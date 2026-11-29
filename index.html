@@ -5105,7 +5105,7 @@ function startGuide() {
     <div class="gbar"><i style="width:${Math.round(done / steps.length * 100)}%"></i></div>
     ${steps.map(([ok, t, sub, a]) => `<button class="grow${ok ? ' ok' : ''}" ${ok || !a ? 'disabled' : a}><span class="gck">${ok ? ic('check', 14) : ''}</span><span style="flex:1;min-width:0;text-align:left"><b>${t}</b><br><span class="small muted">${sub}</span></span>${ok || !a ? '' : `<span class="chev">${CHEV}</span>`}</button>`).join('')}</div>`;
 }
-const PF_IDS = ['body', 'friends', 'year', 'stag', 'chart', 'tiles'], PF_NAMES = {nutri: ['Plan nutrition', 'Nutrition plan'], body: ['Poids et photos', 'Weight & photos'], friends: ['Amis', 'Friends'], year: ['Bilan de l\'année', 'Year review'], stag: ['Rappel de stagnation', 'Plateau reminder'], chart: ['Graphique d\'activité', 'Activity chart'], tiles: ['Tableau de bord (tuiles)', 'Dashboard (tiles)']};
+const PF_IDS = ['body', 'year', 'stag', 'chart', 'tiles'], PF_NAMES = {nutri: ['Plan nutrition', 'Nutrition plan'], body: ['Poids et photos', 'Weight & photos'], friends: ['Amis', 'Friends'], year: ['Bilan de l\'année', 'Year review'], stag: ['Rappel de stagnation', 'Plateau reminder'], chart: ['Graphique d\'activité', 'Activity chart'], tiles: ['Tableau de bord (tuiles)', 'Dashboard (tiles)']};
 function pfOrder() { const o = (S.settings.pfOrder || []).filter(x => PF_IDS.includes(x)); PF_IDS.forEach(x => { if (!o.includes(x)) o.push(x); }); return o; }
 function pfCustom() {
   const o = pfOrder(), hid = S.settings.pfHide || [];
@@ -5131,7 +5131,7 @@ function vProfile() {
   const n0 = new Date();
   const month = S.history.filter(h => { const d = new Date(h.date); return d.getMonth() === n0.getMonth() && d.getFullYear() === n0.getFullYear(); }).length;
   const PFS = {
-    nutri: () => '', body: () => bodyCard(), friends: () => friendsCard(), year: () => yearBanner(), stag: () => stagCard(),
+    nutri: () => '', body: () => bodyCard(), friends: () => '', year: () => yearBanner(), stag: () => stagCard(),
     chart: () => `${!S.history.length ? '' : `<div class="card pfchart"><div class="seg" style="margin:0 0 12px">${[['act', T('Activité', 'Activity')], ['dur', T('Durée', 'Time')], ['vol', 'Volume'], ['reps', T('Réps', 'Reps')]].map(([k, l]) => `<button class="${pfMetric === k ? 'on' : ''}" data-act="pf-metric" data-m="${k}">${l}</button>`).join('')}</div>
     ${pfMetric === 'act' ? actGrid(true) : `<div class="row between"><span>${headline}</span><select style="width:auto" data-pf="range"><option value="12" ${pfWeeks === 12 ? 'selected' : ''}>3 derniers mois</option><option value="26" ${pfWeeks === 26 ? 'selected' : ''}>6 mois</option><option value="52" ${pfWeeks === 52 ? 'selected' : ''}>1 an</option><option value="0" ${pfWeeks === 0 ? 'selected' : ''}>Tout</option></select></div>
     <div style="margin-top:8px">${barsSVG(vals, labels, fmtV, window._chtips, pfSel)}<div class="chtip" id="chtip">${pfSel != null ? window._chtips[pfSel] : T('Touche une barre pour voir le détail · glisse pour voir avant', 'Tap a bar for details · swipe to see earlier weeks')}</div></div>`}</div>`}`,
@@ -7922,9 +7922,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.142.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.142.3'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.142.3', d: '2026-11-28', fr: ['Amis : « Voir les exercices » d\'une séance fonctionne de nouveau', 'Profil : la carte Amis est retirée (l\'onglet Amis est en bas)'], en: ['Friends: “See all exercises” on a workout works again', 'Profile: the Friends card is removed (the Friends tab is at the bottom)']},
   {v: '9.142.2', d: '2026-11-28', fr: ['Nouvelle bannière « Meilleur ami de la nature » : les 10 compagnons réunis'], en: ['New “Nature\'s best friend” banner: all 10 companions together']},
   {v: '9.142.1', d: '2026-11-28', fr: ['Nouvelles bannières illustrées pour les 10 compagnons (rang Meilleur ami)'], en: ['New illustrated banners for the 10 companions (Best friend rank)']},
   {v: '9.142.0', d: '2026-11-28', fr: ['10 nouvelles bannières mythiques, une par classe : tu gagnes celle de ta classe quand tu fais un Prestige avec elle'], en: ['10 new mythic banners, one per class: you earn your class\'s banner when you Prestige with it']},
@@ -12103,7 +12104,7 @@ function vFriends() {
   const feedL = fr.list.length ? feed : []; // sans ami, pas besoin de revoir toutes ses propres séances ici
   const dayLab = d => { const k = dkey(new Date(d)), t = dkey(new Date()), y = dkey(new Date(Date.now() - 864e5)); return k === t ? T('Aujourd\'hui', 'Today') : k === y ? T('Hier', 'Yesterday') : dateFr(d); };
   let lastDay = '';
-  const feedHtml = feedL.length ? feedL.slice(0, frFeedN).map(x => { const k = dkey(new Date(x.s.d)), h = k !== lastDay ? `<div class="frday">${esc(dayLab(x.s.d))}</div>` : ''; lastDay = k; return h + frPost(x); }).join('') + (feedL.length > frFeedN ? `<button class="btn block" data-act="fr-more" style="margin:4px 0 12px">${T(`Voir plus de séances (${feedL.length - frFeedN})`, `Show more workouts (${feedL.length - frFeedN})`)}</button>` : '') : fr.list.length ? `<p class="muted center" style="margin:30px 0">${T('Tes amis n\'ont pas encore de séance partagée.', 'Your friends have no shared workouts yet.')}</p>`
+  const feedHtml = feedL.length ? feedL.slice(0, frFeedN).map(x => { const k = dkey(new Date(x.s.d)), h = k !== lastDay ? `<div class="frday">${esc(dayLab(x.s.d))}</div>` : ''; lastDay = k; return h + frPost(x); }).join('') + (feedL.length > frFeedN ? `<button class="btn block" data-act="fr-feedmore" style="margin:4px 0 12px">${T(`Voir plus de séances (${feedL.length - frFeedN})`, `Show more workouts (${feedL.length - frFeedN})`)}</button>` : '') : fr.list.length ? `<p class="muted center" style="margin:30px 0">${T('Tes amis n\'ont pas encore de séance partagée.', 'Your friends have no shared workouts yet.')}</p>`
     : `<p class="muted center" style="margin:30px 16px">${T('Ajoute un ami avec son @pseudo pour voir ses séances ici.', 'Add a friend with their @username to see their workouts here.')}</p>`;
   setTimeout(socialCheck, 0);
   const cmRec = frCmReceived(), cmHtml = cmRec.length ? `<div class="card"><span class="muted small">💬 ${T('Commentaires reçus', 'Comments received')}</span>${cmRec.map(x => `<div class="small" style="margin-top:6px"><b>${esc(x.n)}</b> : ${esc(x.t)} <span class="muted">· ${x.d ? frAgo(x.d) : ''}</span></div>`).join('')}</div>` : '';
@@ -12992,7 +12993,7 @@ document.addEventListener('click', e => {
     case 'rk-tab': S.settings.rkTab = b.dataset.t; saveLocal(); render(); break;
     case 'gld-all': gldAll = !gldAll; render(); break;
     case 'fr-rkall': frRkAll = !frRkAll; render(); break;
-    case 'fr-more': frFeedN += 6; render(); break;
+    case 'fr-feedmore': frFeedN += 6; render(); break;
     case 'ch-f': chDraft.f = b.dataset.c; chPaint(); break;
     case 'ch-k': chDraft.k = b.dataset.k; chPaint(); break;
     case 'ch-go': { const fr = FRS(); if (!chDraft || !chDraft.f) { toast(T('Choisis un ami', 'Pick a friend')); break; }
