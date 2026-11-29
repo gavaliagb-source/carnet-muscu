@@ -50,6 +50,16 @@ def man(s):
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/rl_widget_info" />
         </receiver>
 '''
+    # Liens d'invitation (ami, guilde) : s'ouvrent directement dans l'appli (vérifiés par assetlinks.json sur gavaliagb-source.github.io)
+    import re as _re
+    link = '''            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="gavaliagb-source.github.io" android:pathPrefix="/carnet-muscu" />
+            </intent-filter>
+'''
+    s = _re.sub(r'(<category android:name="android.intent.category.LAUNCHER" />\s*</intent-filter>\n)', lambda m: m.group(1) + link, s, count=1)
     return s.replace('    </application>', act + '    </application>', 1)
 rw(f'{A}/app/src/main/AndroidManifest.xml', man)
 d = f'{A}/app/src/main/java/app/runelift/'

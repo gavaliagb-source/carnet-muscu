@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
             }
         });
         RLLivePlugin.takeIntent(this, getIntent()); // ouvert depuis le widget ou une notification
+        openLink(getIntent(), true);
         // Barres du haut et du bas sombres comme l'appli (sinon blanches quand le téléphone est en mode clair)
         android.view.Window w = getWindow(); int bg = 0xFF0D0F12;
         w.getDecorView().setBackgroundColor(bg);
@@ -41,6 +42,21 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         RLLivePlugin.takeIntent(this, intent);
+        openLink(intent, false);
+    }
+
+    /* Lien d'invitation (#ami=… ou #guilde=…) : on le passe à la page */
+    private void openLink(Intent it, boolean cold) {
+        try {
+            android.net.Uri d = it != null ? it.getData() : null;
+            if (d == null || !"gavaliagb-source.github.io".equals(d.getHost())) return;
+            String f = d.getFragment();
+            if (f == null || !f.matches("^(ami|guilde)=[A-Za-z0-9@._-]{1,40}$")) return;
+            final String js = "location.hash='#" + f + "'";
+            android.webkit.WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+            if (wv == null) return;
+            wv.postDelayed(() -> wv.evaluateJavascript(js, null), cold ? 4000 : 200);
+        } catch (Exception e) {}
     }
 
     @Override
