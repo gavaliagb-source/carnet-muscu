@@ -2643,7 +2643,7 @@ function finishWorkout() {
   const rtR = S.routines.find(x => x.id === a.routineId), rtCh = routineChanges(a, rtR);
   window._rtUpd = rtCh.length ? {rid: a.routineId, ex: JSON.parse(JSON.stringify(a.exercises))} : null;
   const chest = GAME() ? chestRoll(id, exercises, prs.length) : null;
-  const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = 0 && GAME() ? talFinish(S.history[S.history.length - 1]) + attrFinish(S.history[S.history.length - 1]) : 0; if (GAME()) stCheck(); if (GAME()) evCheck();
+  const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = GAME() ? attrFinish(S.history[S.history.length - 1]) : 0; if (GAME()) stCheck(); if (GAME()) evCheck();
   const cpB = compOn() && GAME() ? compOf(huBefore) : null, cpBond = cpB ? compBondWorkout(S.history[S.history.length - 1], prs.length, !!sysNew.quest) : null;
   const meAfter = medalsEarned(), huAfter = hunter(meAfter), medDefs = meAfter.defs, medNew = Object.keys(meAfter.got).filter(k => !medBefore[k]).map(k => medDefs.find(d => d.id === k)).filter(Boolean);
   const cpA = compOn() && GAME() ? compSync(huAfter) : null, cpEvo = cpB && cpA && cpA.sp && cpB.sp === cpA.sp && cpA.st > cpB.st, cpRdy = cpA && compReady(huAfter.p ? 100 : huAfter.lvl); window._cpEvo = cpEvo ? [cpB, cpA] : null;
@@ -8005,9 +8005,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.154.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.154.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.154.1', d: '2026-11-29', fr: ['Correction : l\'XP de tes attributs (Force, Endurance, Discipline) et de tes talents de classe n\'était plus donnée à la fin des séances depuis la 9.151.2. C\'est réparé.'], en: ['Fix: XP from your attributes (Strength, Endurance, Discipline) and class talents was no longer given at the end of workouts since 9.151.2. It is fixed.']},
   {v: '9.154.0', d: '2026-11-29', fr: ['La bannière « Meilleur ami de la nature » retrouve son image d\'origine, avec les 10 compagnons ensemble.', 'Donjon : une des deux portes est maintenant une porte difficile (objectif plus haut) qui donne +900 XP au lieu de +500 et un meilleur coffre. Le choix compte vraiment.', 'La semaine du donjon va maintenant du lundi au dimanche, comme le raid, les ligues et le pouvoir.'], en: ['The “Nature\'s best friend” banner gets its original art back, with all 10 companions together.', 'Dungeon: one of the two doors is now a hard door (higher goal) that gives +900 XP instead of +500 and a better chest. The choice really matters.', 'The dungeon week now runs Monday to Sunday, like the raid, leagues and power.']},
   {v: '9.153.6', d: '2026-11-29', fr: ['Donjon : le coffre au bout est maintenant un vrai coffre à ouvrir (épique pour les donjons de rang A et S, rare sinon), avec de l\'XP et des fragments. Il apparaît dans « À faire maintenant » en haut de la Guilde.'], en: ['Dungeon: the chest at the end is now a real chest to open (epic for rank A and S dungeons, rare otherwise), with XP and fragments. It shows in “Do this now” at the top of the Guild.']},
   {v: '9.153.5', d: '2026-11-29', fr: ['Donjon : les deux portes proposées sont maintenant toujours différentes, et les jours restants suivent ton premier jour de la semaine (dimanche ou lundi).'], en: ['Dungeon: the two doors offered are now always different, and the days left follow your first day of the week (Sunday or Monday).']},
