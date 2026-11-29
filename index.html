@@ -2643,7 +2643,7 @@ function finishWorkout() {
   const rtR = S.routines.find(x => x.id === a.routineId), rtCh = routineChanges(a, rtR);
   window._rtUpd = rtCh.length ? {rid: a.routineId, ex: JSON.parse(JSON.stringify(a.exercises))} : null;
   const chest = GAME() ? chestRoll(id, exercises, prs.length) : null;
-  const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = GAME() ? talFinish(S.history[S.history.length - 1]) + attrFinish(S.history[S.history.length - 1]) : 0; if (GAME()) stCheck(); if (GAME()) evCheck();
+  const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = 0 && GAME() ? talFinish(S.history[S.history.length - 1]) + attrFinish(S.history[S.history.length - 1]) : 0; if (GAME()) stCheck(); if (GAME()) evCheck();
   const cpB = compOn() && GAME() ? compOf(huBefore) : null, cpBond = cpB ? compBondWorkout(S.history[S.history.length - 1], prs.length, !!sysNew.quest) : null;
   const meAfter = medalsEarned(), huAfter = hunter(meAfter), medDefs = meAfter.defs, medNew = Object.keys(meAfter.got).filter(k => !medBefore[k]).map(k => medDefs.find(d => d.id === k)).filter(Boolean);
   const cpA = compOn() && GAME() ? compSync(huAfter) : null, cpEvo = cpB && cpA && cpA.sp && cpB.sp === cpA.sp && cpA.st > cpB.st, cpRdy = cpA && compReady(huAfter.p ? 100 : huAfter.lvl); window._cpEvo = cpEvo ? [cpB, cpA] : null;
@@ -6157,7 +6157,6 @@ function clsAuto() {
 }
 const clsMode = () => S.pcl && S.pcl.mode === 'fix' && PCL[S.pcl.k] ? 'fix' : 'auto';
 /* Ta classe actuelle (clé), ou '' si pas encore assez de données */
-function clsLegacy() { if (!S.pcl) S.pcl = {mode: 'auto'}; if (clsMode() === 'fix') return S.pcl.k; const a = clsAuto(); return a ? a.k : (S.pcl.auto && PCL[S.pcl.auto] ? S.pcl.auto : ''); }
 /* ---------- (ancien) Attributs : remplacé par le système plus bas ----------
    Force → Guerrier, Endurance → Rôdeur, Discipline → Moine, Esprit → Soigneur ; deux attributs proches → classe hybride.
 */
@@ -6264,42 +6263,11 @@ function attrClasses() { // toutes les classes et comment les obtenir
   modal(`<div class="row between"><h2 style="margin:0">${T('Les classes', 'The classes')}</h2><button class="btn sm" data-act="close">✕</button></div><p class="small muted">${T(`4 classes de départ, et 6 classes avancées qui s'obtiennent par évolution au niveau ${EVO_LV}. Tu peux rechoisir à chaque Prestige.`, `4 starting classes, and 6 advanced classes reached by evolving at level ${EVO_LV}. You can choose again at each Prestige.`)}</p>
     <div class="menu">${PCL_ALL.map(k => `<button class="btn block" style="text-align:left;display:flex;gap:10px;align-items:center" data-act="pcl-info" data-k="${k}"><span style="flex:none">${pclImg(k, 44)}</span><span style="min-width:0"><b>${esc(pclName(k))}</b> <span class="small muted">· ${esc(how(k))}</span><br><span class="small muted" style="font-weight:500">${esc(pclDesc(k))}</span><br><span class="small" style="color:var(--accent);font-weight:700">${T('Son histoire et ses attaques', 'Story and attacks')} ›</span></span></button>`).join('')}</div>`, {id: 'attrcls'});
 }
-/* Mémorise la classe calculée ; annonce quand elle change */
-function clsSync() {
-  if (!GAME()) return; attrSt(); return; // les attributs remplacent la classe automatique
-  S.pcl = S.pcl || {mode: 'auto'}; if (!S.pcl.mode) S.pcl.mode = 'auto';
-  const a = clsAuto(); if (!a || S.pcl.auto === a.k) return;
-  const old = S.pcl.auto; S.pcl.auto = a.k; S.pcl.ac = new Date().toISOString(); saveLocal();
-  if (old && clsMode() === 'auto') setTimeout(() => toast(T(`Ta classe évolue : tu deviens ${pclName(a.k)}`, `Your class evolves: you are now a ${pclName(a.k)}`)), 900);
-}
-/* Ce qu'il te manque pour qu'une autre classe passe devant */
-function clsNextHint() {
-  const a = clsAuto(); if (!a) return '';
-  const sc = a.sc, s0 = sc.s0, cur = a.k;
-  // [unités pour 1 point de score, libellé, maximum réaliste en plus sur 6 semaines]
-  const U = {g: [100, T('séries lourdes (6 reps ou moins)', 'heavy sets (6 reps or fewer)'), 200], r: [400, T('min de cardio', 'min of cardio'), 900], m: [30, T('jours d\'entraînement de plus', 'more training days'), Math.max(0, 42 - s0.days)], s: [12 / .7, T('séances d\'étirements', 'stretching sessions'), 30]};
-  let best = null;
-  PCL_K.forEach(x => { // on simule : combien en plus dans ce style pour que ta classe change ?
-    const mx = U[x][2], st = Math.max(1, Math.round(mx / 60));
-    for (let n = st; n <= mx; n += st) { const k2 = clsPick({...sc, [x]: sc[x] + n / U[x][0]}, cur); if (k2 !== cur) { const r = n / mx; if (!best || r < best.r) best = {k: k2, x, n, r}; break; } }
-  });
-  return best ? T(`Encore ~${best.n} ${U[best.x][1]} sur 6 semaines pour devenir ${pclName(best.k)}`, `About ${best.n} more ${U[best.x][1]} over 6 weeks to become ${pclName(best.k)}`) : '';
-}
+function clsSync() { if (GAME()) attrSt(); }
 /* Pourquoi cette classe (texte court) */
 function clsWhy(k) {
   const s = clsScores().s0, P = {g: T(`${s.heavy} séries lourdes`, `${s.heavy} heavy sets`), r: T(`${s.cm} min de cardio`, `${s.cm} min of cardio`), m: T(`${s.days} jours actifs`, `${s.days} active days`), s: T(`${s.st} étirements · ${s.ex} exercices`, `${s.st} stretches · ${s.ex} exercises`)};
   return pclParts(k).map(x => P[x]).join(' + ') + ' ' + T('en 6 semaines', 'in 6 weeks');
-}
-// Compatibilité (ancien nom)
-function pclSuggest() { const a = clsAuto(); return a ? {k: a.k, why: clsWhy(a.k)} : null; }
-const pclCan = () => !S.pcl || !S.pcl.lc || Date.now() - +new Date(S.pcl.lc) >= 7 * 864e5;
-const pclNext = () => new Date(+new Date(S.pcl.lc) + 7 * 864e5).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'});
-/* Fixer une classe comme objectif (k) ou revenir au calcul automatique (k = 'auto') */
-function pclSet(k) {
-  const p = S.pcl || {}, first = !p.mode || (p.mode === 'auto' && !p.lc && !p.k);
-  if (k === 'auto') S.pcl = {...p, mode: 'auto', lc: first ? '' : new Date().toISOString()};
-  else if (PCL[k]) S.pcl = {...p, mode: 'fix', k, lc: first ? '' : new Date().toISOString()};
-  save();
 }
 /* Points de maîtrise (toute ton histoire) : séries lourdes, cardio, jours actifs, étirements et variété */
 function clsPts() {
@@ -6333,16 +6301,6 @@ function clsBonus(h) { // appelée à la fin d'une séance
 /* Quêtes du jour préférées par chaque classe de base */
 const CLS_Q2 = {g: ['over', 'pr', 'volp'], r: ['cmin', 'over', 'volp'], m: ['over', 'stretch', 'pr'], s: ['stretch', 'over', 'volp']}; // quêtes du jour depuis la v9.109
 const CLS_Q = {g: ['pr', 'vol', 'sets'], r: ['cmin', 'reps', 'dur'], m: ['dur', 'sets', 'ex'], s: ['ex', 'reps', 'dur']};
-function pclPick() {
-  const p = S.pcl || {}, can = pclCan(), a = clsAuto(), cur = clsCur(), fix = clsMode() === 'fix';
-  const row = (k, on) => `<button class="btn block" style="text-align:left;display:flex;gap:10px;align-items:center;${on ? 'border-color:var(--accent)' : ''}" data-act="pcl-info" data-k="${k}"><span style="flex:none">${pclImg(k, 44)}</span><span style="min-width:0"><b>${esc(pclName(k))}</b>${on ? ` <span class="small" style="color:var(--accent)">${T('objectif actuel', 'current goal')}</span>` : ''}<br><span class="small muted" style="font-weight:500">${esc(pclDesc(k))}</span><br><span class="small" style="color:var(--accent);font-weight:700">${T('Son histoire et ses attaques', 'Story and attacks')} ›</span></span></button>`;
-  modal(`<div class="row between"><h2 style="margin:0">${T('Ta classe', 'Your class')}${ib(T('Le monde d\'Aldrun', 'The world of Aldrun'), T(LORE_WORLD[0], LORE_WORLD[1]) + '<br><br>' +  T('Chaque classe donne des quêtes du jour adaptées et +25 % d\'XP sur les séances de ton style. Ta maîtrise monte avec tes résultats.<br><br>Tu peux changer d\'objectif une fois par semaine. En automatique, ta classe suit ton entraînement.', 'Each class gives tailored daily quests and +25% XP on workouts in your style. Mastery grows with your results.<br><br>You can change goal once a week. In automatic mode, your class follows your training.'))}</h2><button class="btn sm" data-act="close">✕</button></div><button class="btn sm block" data-act="lore-world" style="margin:10px 0 2px">${ic('book', 15)} ${T('Lire l\'histoire d\'Aldrun', 'Read the story of Aldrun')}</button><div style="height:8px"></div>
-    <button class="btn block" style="text-align:left;display:flex;gap:10px;align-items:center;${fix ? '' : 'border-color:var(--accent)'}" data-act="pcl-set" data-k="auto"><span style="flex:none">${a ? pclImg(a.k, 44) : pclImg('m', 44)}</span><span style="min-width:0"><b>${T('Automatique', 'Automatic')}</b> <span class="small" style="color:var(--accent)">${fix ? T('recommandé', 'recommended') : T('actif', 'on')}</span><br><span class="small muted" style="font-weight:500">${a ? T(`D'après tes 6 dernières semaines : ${pclName(a.k)} (${clsWhy(a.k)}).`, `From your last 6 weeks: ${pclName(a.k)} (${clsWhy(a.k)}).`) : T('Ta classe se calculera dès tes premières séances.', 'Your class will be computed after your first workouts.')}</span></span></button>
-    <div class="row" style="gap:6px;margin:12px 0 4px;align-items:center"><span class="small muted">${T('Apparence', 'Look')}</span>${['m', 'f'].map(l => `<button class="btn sm ${pclLook() === l ? 'primary' : ''}" data-act="pcl-look" data-v="${l}">${l === 'm' ? T('Homme', 'Male') : T('Femme', 'Female')}</button>`).join('')}</div>
-    <p class="small" style="margin:10px 0 6px"><b>${T('Ou fixe un objectif', 'Or set a goal')}</b></p>
-    <div class="menu">${PCL_ALL.map(k => row(k, fix && p.k === k)).join('')}</div>
-    <p class="small muted" style="margin:10px 0 0">${can ? T('Changement possible une fois par semaine.', 'You can change once a week.') : T('Tu as déjà changé cette semaine : prochain changement le ', 'You already changed this week: next change on ') + esc(pclNext())}</p>`);
-}
 function pclInfo(k) { // fiche d'une classe : grand portrait, style, attaques de raid, pouvoir et histoire
   if (!PCL[k]) return; const M = pclMast(k), b = stBase(k), cb = clsBase(k);
   const atk = raList(k).map(a => { const A = RA_ATK[a]; return `<div class="pclinf-i"><b>${esc(raName(a))}</b> <span class="rdcost">${A[4] === 'med' ? '+' + A[5] : (A[4] === 'refund' ? A[2] - A[5] : A[2]) + ' ' + T('pts', 'pts')}</span><div class="small muted">${esc(T(A[6], A[7]))}</div></div>`; }).join('');
@@ -6357,19 +6315,6 @@ function pclInfo(k) { // fiche d'une classe : grand portrait, style, attaques de
     <div class="pclinf-s"><div class="sysh" style="font-size:11px">[ ${T('POUVOIR DE LA SEMAINE', 'WEEKLY POWER')} ]</div>${pow}</div>
     ${b ? `<div class="pclinf-s"><div class="sysh" style="font-size:11px">[ ${T('HISTOIRE', 'STORY')} ]</div><p class="small" style="margin:4px 0 0"><b>${esc(T(STORY[b][0][0], STORY[b][0][1]))}</b> · ${T('5 chapitres, un titre légendaire à la fin.', '5 chapters, a legendary title at the end.')}</p></div>` : ''}
     ${(() => { const me = clsCur(), A = attrSt(); if (me === k) return `<button class="btn block" style="margin-top:12px" disabled>${T('C\'est ta classe', 'This is your class')}</button>`; if (!me && k.length === 1 && unl('cls')) return `<button class="btn primary block" style="margin-top:12px" data-act="at-cls" data-k="${k}">${T('Choisir cette classe', 'Pick this class')}</button>`; if (k.length === 2) return `<p class="small muted" style="margin:12px 0 0;text-align:center">${T(`Classe avancée : elle s'obtient par évolution au niveau ${EVO_LV}, à partir de ${pclParts(k).map(pclName).join(' ou ')}.`, `Advanced class: reached by evolving at level ${EVO_LV}, from ${pclParts(k).map(pclName).join(' or ')}.`)}</p>`; return `<p class="small muted" style="margin:12px 0 0;text-align:center">${T('Tu pourras changer de classe à ton prochain Prestige.', 'You can change class at your next Prestige.')}</p>`; })()}`);
-}
-const clsName = c => { const x = HCLASSES[c] || HCLASSES.none; return T(x[1][0], x[1][1]); };
-const clsIc = c => (HCLASSES[c] || HCLASSES.none)[0];
-const clsDesc = c => { const x = HCLASSES[c] || HCLASSES.none; return T(x[2][0], x[2][1]); };
-function awakenClass(c, hu) {
-  const o = document.createElement('div'); o.id = 'awaken'; o.style.setProperty('--rc', hu.col);
-  o.innerHTML = `<div class="awk"><div class="sysh">[ ${T('GUILDE', 'GUILD')} ]</div><div class="awt" style="font-size:22px;letter-spacing:5px">${c === 'awk' ? T('INITIATION', 'INITIATION') : T('CHANGEMENT DE CLASSE', 'CLASS CHANGE')}</div>
-    <div class="awcls">${clsIc(c)}</div><div class="awn"><b style="color:var(--rc);font-size:22px">${esc(clsName(c))}</b></div>
-    <div class="muted small" style="margin-top:8px">${esc(clsDesc(c))}</div>
-    <div class="muted small awtap">${T('Touche pour continuer', 'Tap to continue')}</div></div>`;
-  o.addEventListener('click', () => { o.classList.add('out'); setTimeout(() => o.remove(), 350); });
-  document.body.appendChild(o);
-  if (S.settings.haptic !== false) haptic([60, 80, 60, 80, 300]);
 }
 /* ---------- Compagnon : un œuf, puis la créature que TU choisis. Il grandit avec votre lien (cœurs), et chaque « Meilleur ami » donne un nouvel œuf ---------- */
 /* f : fichier image · s : espèce · n : noms des 3 stades · c : couleur · k : classe suggérée · ok : images prêtes · pup : réglages de l'animation par l'appli (un par stade) · an : animations vidéo (1 = toutes, ou [bébé, jeune, adulte]) · old : ancienne image (temporaire) */
@@ -8048,9 +7993,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.151.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.151.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.151.2', d: '2026-11-29', fr: ['Nettoyage : les restes des anciens systèmes de classes et de talents sont retirés de l\'appli, pour éviter les bugs.'], en: ['Cleanup: leftovers of the old class and talent systems are removed from the app, to avoid bugs.']},
   {v: '9.151.1', d: '2026-11-29', fr: ['Tout l\'appli parle maintenant du même système de classes : fiches des classes, aide, tutoriel et butin de raid mis à jour.', 'Les 4 statistiques de ta carte Statut s\'appellent Big 3, Heures, Série et Médailles, pour ne plus les confondre avec tes attributs.', 'Le bonus de +25 % d\'XP de ton style de classe ne compte plus dans les classements, comme les autres bonus de classe.'], en: ['The whole app now describes the same class system: class sheets, help, tutorial and raid loot updated.', 'The 4 stats on your Status card are now called Big 3, Hours, Streak and Medals, so they are not confused with your attributes.', 'The +25% class style XP bonus no longer counts in rankings, like other class bonuses.']},
   {v: '9.151.0', d: '2026-11-29', fr: ['Classements justes : les bonus d\'XP de ta classe et de tes attributs font monter ton niveau, mais ne comptent pas dans les ligues, la saison et les classements de guilde. Tout le monde part à égalité.', 'Pour les nouveaux : les systèmes se débloquent petit à petit. Ta classe au niveau 3, la Forge et le Raid au niveau 5, les Talents au niveau 10. La carte « Prochain déblocage » montre ce qui s\'en vient.'], en: ['Fair rankings: XP bonuses from your class and attributes raise your level but do not count in leagues, the season or guild rankings. Everyone starts equal.', 'For new players: systems unlock bit by bit. Your class at level 3, the Forge and the Raid at level 5, Talents at level 10. The “Next unlock” card shows what is coming.']},
   {v: '9.150.0', d: '2026-11-29', fr: ['Tes attributs servent aussi en dehors du raid : la Force donne de l\'XP sur tes séries lourdes, l\'Endurance sur ton cardio et tes longues séries, la Discipline sur chaque séance, et l\'Esprit te donne de meilleurs coffres.'], en: ['Your attributes now matter outside raids too: Strength gives XP on heavy sets, Endurance on cardio and long sets, Discipline on every workout, and Spirit gives you better chests.']},
@@ -10939,7 +10885,7 @@ function seasonCard() {
 /* ---------- Raid de guilde : tes séances donnent de l'énergie, tu choisis tes attaques de classe ---------- */
 /* Particularité de chaque boss de raid (même ordre que RAID_BOSS) */
 const RA_TRAIT = [
-  ['Armure de pierre', 'Stone armor', 'Bloque 2 fois plus souvent. Purification et Poing de fer passent à travers, et le talent Garde compte double.', 'Blocks twice as often. Purify and Iron fist go through, and the Guard talent counts double.'],
+  ['Armure de pierre', 'Stone armor', 'Bloque 2 fois plus souvent. Purification et Poing de fer passent à travers.', 'Blocks twice as often. Purify and Iron fist go through.'],
   ['Lent et lourd', 'Slow and heavy', 'Les grosses attaques (15 points) font +20 %, les petites (5 points ou moins) font −20 %.', 'Big attacks (15 points) deal +20%, small ones (5 points or less) deal −20%.'],
   ['Il s\'enfouit', 'It burrows', 'Un jour sur deux, il est sous terre et ne prend que la moitié des dégâts.', 'Every other day it is underground and takes only half damage.'],
   ['Venin', 'Venom', 'Chaque attaque bloquée te fait perdre 1 point d\'énergie. Le Piège, les Ronces et les coups critiques font +25 %.', 'Each blocked attack costs you 1 energy point. Trap, Thorns and critical hits deal +25%.'],
@@ -11135,9 +11081,6 @@ function talOpen() {
     ${CT_LV.map((L, i) => { const P = ctPick(cl), on = attrLvl() >= L; return `<div style="margin:0 0 10px"><div class="small muted" style="margin-bottom:4px">${T('Niveau', 'Level')} ${L}${on ? '' : ` · ${T('verrouillé', 'locked')}`}</div><div class="ctrow">${ctOpts(cl, i).map((o, j) => `<button class="ctopt${P[i] === j ? ' on' : ''}" data-act="ct-pick" data-i="${i}" data-j="${j}" ${on ? '' : 'disabled'}><b>${esc(T(o[0], o[1]))}</b><span class="small">${esc(T(o[2], o[3]))}</span></button>`).join('')}</div></div>`; }).join('')}
 `, {id: 'talsheet'});
 }
-function talSet(k, d) { const cl = clsCur(); if (!cl || !TAL[k]) return; const t = talOf(cl), r = +t[k] || 0;
-  if (d > 0 && (talPts(cl) - talSpent(cl) <= 0 || r >= TAL[k][2] || (k === 'pow' && talSpent(cl) < 3))) return;
-  t[k] = Math.max(0, r + d); if (!t[k]) delete t[k]; if (d < 0 && k !== 'pow' && talSpent(cl) - (t.pow || 0) < 3) delete t.pow; save(); closeAll(); talOpen(); }
 function talFinish(h) { const r = talR('xp'); if (!r || !h) return 0; const xp = Math.round((100 + h.exercises.reduce((u, e) => u + work(e.sets).length, 0) * 5) * .05 * r); return giveXp('tal', h.id, xp, '') ? xp : 0; }
 
 /* ---------- Arbre de talents de classe : 5 paliers (niveaux 10, 20, 30, 40, 50), 1 choix sur 2 par palier, modifiable quand tu veux ---------- */
@@ -13106,9 +13049,6 @@ document.addEventListener('click', e => {
     case 'fg-up': { const w = shadowArmy().find(x => norm(x.name) === b.dataset.n); if (!w) break; const F = fgSt(), l = fgLv(w.name), c = fgCost(l); if (l >= FG_MAX || fgLeft() < c) break; F.sp = (F.sp || 0) + c; F.lv[norm(w.name)] = l + 1; save(); RC = {}; closeAll(); toast(T(`${w.name} +${l + 1}`, `${w.name} +${l + 1}`)); fgOpen(w.name); break; }
     case 'pow-open': modal(`<div class="row between"><h2 style="margin:0">${T('Pouvoir de la semaine', 'Power of the week')}</h2><button class="btn sm" data-act="close">✕</button></div>${powRow()}`); break;
     case 'story-open': modal(`<div class="row between"><h2 style="margin:0">${T('Histoire de classe', 'Class story')}</h2><button class="btn sm" data-act="close">✕</button></div>${storyRow()}`); break;
-    case 'tal-up': talSet(b.dataset.k, 1); break;
-    case 'tal-dn': talSet(b.dataset.k, -1); break;
-    case 'tal-reset': { const cl = clsCur(); if (cl && S.tal) { S.tal[cl] = {}; save(); } closeAll(); talOpen(); break; }
     case 'eq-open': eqOpen(); break;
     case 'gtab': S.settings.gTab = b.dataset.k; saveLocal(); navAnim = false; render(); window.scrollTo(0, 0); break;
     case 'eq-set': S.eq = b.dataset.n; save(); closeAll(); toast(T('Arme équipée', 'Weapon equipped')); if (document.querySelector('#app .raidbox')) raRefresh(); else render(); break;
@@ -13174,19 +13114,11 @@ document.addEventListener('click', e => {
     case 'at-look': S.settings.look = b.dataset.v === 'f' ? 'f' : 'm'; save(); closeAll(); render(); attrOpen(); break;
     case 'at-classes': attrClasses(); break;
     case 'pcl-look': S.settings.look = b.dataset.v === 'f' ? 'f' : 'm'; save(); closeAll(); render(); attrOpen(); break;
-    case 'pcl-yes': { const k = b.dataset.k; if ((k !== 'auto' && !PCL[k]) || !pclCan()) { closeAll(); break; } pclSet(k); closeAll(); render(); toast(k === 'auto' ? T('Classe automatique : elle suit ton entraînement', 'Automatic class: it follows your training') : T(`Objectif : ${pclName(k)}`, `Goal: ${pclName(k)}`)); break; }
     case 'pcl-info': pclInfo(b.dataset.k); break;
     case 'lore-c': { const k = b.dataset.i; if (CLS_LORE[k]) loreModal(`<div class="lorei">${pclImg(k, 150)}</div>`, pclName(k), T(CLS_LORE[k][0], CLS_LORE[k][1])); break; }
     case 'lore-b': { const i = +b.dataset.i; if (BOSS_LORE_L[i]) loreModal(`<div class="lorei">${bossArt(i)}</div>`, T(BOSSES[i][0], BOSSES[i][1]), T(BOSS_LORE_L[i][0], BOSS_LORE_L[i][1])); break; }
     case 'lore-r': { const i = +b.dataset.i; if (RAID_LORE[i]) loreModal(`<div class="lorei"><span class="bart"><img src="boss/r${i}.webp" alt=""></span></div>`, T(RAID_BOSS[i][0], RAID_BOSS[i][1]).replace(/^./, c => c.toUpperCase()), T(RAID_LORE[i][0], RAID_LORE[i][1])); break; }
     case 'ibx': { const x = IBX[b.dataset.k]; if (x) modal(`<div class="row between"><h2 style="margin:0">${x[0]}</h2><button class="btn sm" data-act="close">✕</button></div><p style="line-height:1.55;margin:12px 0 4px">${x[1]}</p><button class="btn block" style="margin-top:12px" data-act="close">${T('Compris', 'Got it')}</button>`); break; }
-    case 'pcl-set': { const k = b.dataset.k; if (k !== 'auto' && !PCL[k]) break;
-      const fix = clsMode() === 'fix'; if ((k === 'auto' && !fix) || (fix && S.pcl.k === k)) { closeAll(); break; }
-      const first = !S.pcl || !S.pcl.mode || (S.pcl.mode === 'auto' && !S.pcl.lc && !S.pcl.k);
-      if (!pclCan()) { toast(T('Tu as déjà changé cette semaine : prochain changement le ', 'You already changed this week: next change on ') + pclNext()); break; }
-      const nm = k === 'auto' ? T('Automatique', 'Automatic') : pclName(k);
-      if (!first) { modal(`<h2 style="margin:0 0 8px">${T('Changer de classe ?', 'Change class?')}</h2><p style="margin:0 0 10px">${T('Tu passes à', 'You are switching to')} <b>${esc(nm)}</b>.</p><p class="small" style="margin:0 0 14px;color:var(--warm)">${T('⚠ Tu ne pourras plus changer pendant 7 jours.', '⚠ You won\'t be able to change again for 7 days.')}</p><div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="close">${T('Annuler', 'Cancel')}</button><button class="btn primary" style="flex:1" data-act="pcl-yes" data-k="${k}">${T('Confirmer', 'Confirm')}</button></div>`); break; }
-      pclSet(k); closeAll(); render(); toast(k === 'auto' ? T('Classe automatique : elle suit ton entraînement', 'Automatic class: it follows your training') : T(`Objectif : ${pclName(k)}`, `Goal: ${pclName(k)}`)); break; }
     case 'chest-next': { const o = document.getElementById('chesto'); if (o) o.remove(); const c = chestsPending()[0]; if (c) chestOpen(c.id); break; }
     case 'chest-close': { const o = document.getElementById('chesto'); if (o) o.remove(); RC = {}; DV++; render(); break; }
     case 'cos-eq': { const k = b.dataset.kind, id = b.dataset.id; closeModal();
@@ -13335,13 +13267,6 @@ document.addEventListener('click', e => {
     case 'lab-off': S.settings.lab = false; save(); closeModal(); render(); break;
     case 'comp-evo': if (window._cpEvo) { const [a, z] = window._cpEvo; window._cpEvo = null; b.remove(); compEvolve(a, z); } break;
     case 'comp-name': { const c = compSt(), me = c.own[c.act]; if (!me || !$('#compnm') || me.n) break; const v = ($('#compnm').value || '').trim().slice(0, 20); if (!v) break; if (!confirm(T(`Appeler ton compagnon « ${v} »? Ce nom sera définitif.`, `Name your companion "${v}"? This name will be permanent.`))) break; me.n = v; save(); closeModal(); render(); toast(T('Nom enregistré', 'Name saved')); break; }
-    case 'cls-info': { const hu = hunter(), s = classStyle();
-      modal(`<h2>${clsIc(hu.cls)} ${esc(clsName(hu.cls))}</h2><p class="muted">${esc(clsDesc(hu.cls))}</p>
-        <p class="small" style="margin:12px 0 6px"><b>${T('Les classes', 'The classes')}</b></p>
-        ${['war', 'tank', 'asn', 'mage', 'ftr'].map(c => `<div class="small" style="margin:6px 0">${clsIc(c)} <b>${esc(clsName(c))}</b> — <span class="muted">${esc(clsDesc(c))}</span></div>`).join('')}
-        <p class="small muted" style="margin-top:12px">${T('Au niveau 10 tu deviens Initié. Au niveau 40, la Guilde choisit ta classe d\'après ton style, et elle peut changer si ton entraînement change. Au niveau 100 : Légende de la Guilde.', 'At level 10 you become an Initiate. At level 40, the Guild picks your class from your style, and it can change if your training changes. At level 100: Guild Legend.')}</p>
-        ${s ? `<p class="small muted">${T('Ton style', 'Your style')}${CLN()} ${s.reps.toFixed(1)} ${T('reps par série', 'reps per set')} · ${Math.round(s.sets)} ${T('séries par séance', 'sets per workout')} · ${Math.round(s.cardio * 100)} % ${T('de séances avec cardio', 'of workouts with cardio')} · ${s.ex} ${T('exercices différents', 'different exercises')}</p>` : ''}
-        <button class="btn block" data-act="close">${T('Fermer', 'Close')}</button>`); break; }
     case 'fold-ex': foldEx = +b.dataset.e; foldPaint(); { const t = document.getElementById('wex' + foldEx); if (t) t.scrollIntoView({block: 'start', behavior: 'smooth'}); } break;
     case 'remind-test': remindTest(); break;
     case 'mythm': { const t = myThemes().find(x => x.id === b.dataset.id); if (t) thmApply(t); break; }
@@ -14486,7 +14411,7 @@ window.addEventListener('online', () => setTimeout(authGate, 1500));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(authGate, 1500); });
 function obFinish() {
   if (obSt && obSt.mode === 'demo') { obClose(); closeAll(); setRoot('train'); render(); window.scrollTo(0, 0); toast(T('Fin de l\'aperçu : rien n\'a été changé', 'End of preview: nothing was changed')); setTimeout(() => { if (!tourSt && !modals.length) tourStart('main'); }, 700); return; } // comme un vrai nouveau : la visite « Les bases » suit
-  const u = obSt && obSt.u, mode = obSt && obSt.mode, obSt0h = obSt && obSt.d.h; obApply(); S.settings.onboarded = true; if (mode === 'new' && obSt.d.game && obSt.d.cls && (obSt.d.cls === 'auto' || PCL[obSt.d.cls]) && !(S.pcl && S.pcl.mode)) pclSet(obSt.d.cls);
+  const u = obSt && obSt.u, mode = obSt && obSt.mode, obSt0h = obSt && obSt.d.h; obApply(); S.settings.onboarded = true;
   if (mode === 'new') { S.settings.tourPending = true;
     const seed = new Set(obSt.seedIds || []); if (seed.size) { S.routines = S.routines.filter(r => !seed.has(r.id)); if (S.schedule) S.schedule = S.schedule.map(x => seed.has(x) ? '' : x); }
     if ((obSt.d.start || 'pre') === 'pre' && obSt.d.prog) { const r = progInstall(obSt.d.prog); if (r) S.schedule = obSched(r.rs, +S.settings.goal || 4); }
