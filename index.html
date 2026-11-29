@@ -887,7 +887,7 @@ html.moving :is(.fra-rot .frimg,.fra-pulse .frimg,.fra-sheen::after,.frsp){anima
 .frchip small.frold{color:var(--warn,#f59e0b)}
 
 .frtrain{margin-top:10px}.livec{border-color:#22c55e!important;box-shadow:0 0 14px #22c55e33}.frchip.live .frav{box-shadow:0 0 0 2px var(--card),0 0 0 4px #22c55e}
-.cheero{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;background:var(--card);border:2px solid #f97316;border-radius:18px;padding:14px 20px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 40px #0008,0 0 24px #f9731666;animation:cheerIn .5s cubic-bezier(.2,1.5,.4,1)}.cheero>span{font-size:34px}.eggpar{display:inline-block;flex:none;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;overflow:hidden;background:radial-gradient(circle at 40% 30%,#6d28d9,#1e1b2e 70%);box-shadow:0 0 0 2px #7c3aed,0 0 18px #7c3aed88;vertical-align:middle}.eggpar img{width:100%;height:100%;object-fit:cover;filter:grayscale(.4) hue-rotate(220deg) saturate(1.4) brightness(.8);mix-blend-mode:luminosity;opacity:.85}.eggcard{display:flex;align-items:center;gap:10px;width:100%;border-color:#7c3aed;margin:0 0 10px}.rdwarn{color:#c4b5fd;margin:0 0 8px}.cheero .btn{margin-left:4px}@keyframes cheerIn{from{transform:translateX(-50%) scale(.3);opacity:0}}
+.cheero{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;background:var(--card);border:2px solid #f97316;border-radius:18px;padding:14px 20px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 40px #0008,0 0 24px #f9731666;animation:cheerIn .5s cubic-bezier(.2,1.5,.4,1)}.cheero>span{font-size:34px}.eggpar{display:inline-block;flex:none;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;overflow:hidden;background:radial-gradient(circle at 40% 30%,#6d28d9,#1e1b2e 70%);box-shadow:0 0 0 2px #7c3aed,0 0 18px #7c3aed88;vertical-align:middle}.eggpar img{width:100%;height:100%;object-fit:cover;filter:grayscale(.4) hue-rotate(220deg) saturate(1.4) brightness(.8);mix-blend-mode:luminosity;opacity:.85}.eggcard{display:flex;align-items:center;gap:10px;width:100%;border-color:#7c3aed;margin:0 0 10px}.rdwarn{color:#c4b5fd;margin:0 0 8px}.ggrow{border-left:3px solid var(--warm);padding-left:10px}.cheero .btn{margin-left:4px}@keyframes cheerIn{from{transform:translateX(-50%) scale(.3);opacity:0}}
 .lbrow{gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lbrow:first-child{border-top:0}.lbrow.me{background:color-mix(in srgb,var(--accent) 12%,transparent);margin:4px -6px;padding:10px 6px;border-radius:12px;border-top-color:transparent}.lbrow.me+.lbrow{border-top-color:transparent}.lbn{width:34px;text-align:center}
 .ob{position:fixed;inset:0;z-index:14;background:var(--bg);overflow-y:auto;animation:obIn .25s ease}.ob.out{opacity:0;transition:opacity .25s}
 @keyframes obIn{from{opacity:0}to{opacity:1}}
@@ -8022,9 +8022,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.158.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.159.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.159.0', d: '2026-11-29', fr: ['Défis entre amis : en lançant un défi, choisis le gage du perdant (1 séance, 2 séances, 15 min de cardio, 10 min d\'étirements, ou pas de gage). Ton ami le voit avant d\'accepter. Le perdant a 7 jours pour le faire : fait, +100 XP; pas fait, −150 XP. Le gagnant voit si le gage a été fait. Tes classements ne sont pas touchés.'], en: ['Challenges between friends: when you start a challenge, pick the loser\'s forfeit (1 workout, 2 workouts, 15 min of cardio, 10 min of stretching, or none). Your friend sees it before accepting. The loser has 7 days to do it: done, +100 XP; not done, −150 XP. The winner sees whether it was done. Your rankings are not affected.']},
   {v: '9.158.0', d: '2026-11-29', fr: ['Raid : un boss qui n\'est pas vaincu avant dimanche soir pond un Œuf parasite dans chaque membre de l\'équipe. L\'œuf absorbe 30 % de l\'XP de tes séances. Fais 4 séances pour le faire éclore : tu récupères la moitié de l\'XP et le titre « Briseur de coquille ». Sinon, il éclot seul au bout de 28 jours et garde tout. Tes classements ne sont pas touchés. Ça commence avec le raid de cette semaine (à partir du 30 novembre).'], en: ['Raid: a boss that is not defeated before Sunday night lays a Parasite egg in every team member. The egg absorbs 30% of your workout XP. Do 4 workouts to hatch it: you get back half of the XP and the "Shell breaker" title. Otherwise it hatches by itself after 28 days and keeps everything. Your rankings are not affected. It starts with this week\'s raid (from November 30).']},
   {v: '9.157.0', d: '2026-11-29', fr: ['Amis : quand un ami t\'encourage ou réagit à ta séance, un bouton « Merci » te permet de le remercier (dans la petite bulle pendant ta séance et dans tes notifications). Ton ami reçoit « … te remercie pour ton encouragement ».'], en: ['Friends: when a friend cheers you or reacts to your workout, a "Thank" button lets you thank them (in the little bubble during your workout and in your notifications). Your friend gets "… thanks you for your cheer".']},
   {v: '9.156.2', d: '2026-11-29', fr: ['Corrections d\'après le rapport d\'erreurs : l\'onglet Cardio pouvait planter au tout premier affichage (âge pas encore prêt), et l\'animation d\'évolution du compagnon pouvait planter si on fermait la fenêtre trop vite.'], en: ['Fixes from the error report: the Cardio tab could crash on the very first display, and the companion evolution animation could crash if the window was closed too quickly.']},
@@ -10105,7 +10106,7 @@ async function repSend(k) {
 
 /* ---------- Fiche sociale à part : users/{uid}/x/soc ----------
    Un « j'aime », un commentaire ou un coup au boss ne renvoie plus toute la fiche à chaque ami : seulement cette petite fiche. */
-const SOCK = ['re', 'cm', 'ch', 'ca', 'cn', 'cp', 'rd', 'rdp', 'lw', 'sx', 'sxp', 'cw'];
+const SOCK = ['re', 'cm', 'ch', 'ca', 'cn', 'cp', 'gg', 'rd', 'rdp', 'lw', 'sx', 'sxp', 'cw'];
 async function fbSocOut(body, uid) {
   const fr = FRS(), o = JSON.parse(body), soc = {}; SOCK.forEach(k => { if (k in o) soc[k] = o[k]; });
   const j = JSON.stringify(soc);
@@ -10827,7 +10828,7 @@ function frPhotoPost({f, d, s}) {
     ${frActs(f, s)}${frCmRow(f, s)}</article>`;
 }
 /* ===================== Social : commentaires, défis, raid de guilde, saisons ===================== */
-const XP_PERSO = ['attr', 'tal', 'cls', 'egg', 'eggb']; // bonus d'XP qui dépendent de ta classe : ils font monter ton niveau, mais pas les classements (ligues, saison, guilde)
+const XP_PERSO = ['attr', 'tal', 'cls', 'egg', 'eggb', 'gage', 'gagef']; // bonus d'XP qui dépendent de ta classe : ils font monter ton niveau, mais pas les classements (ligues, saison, guilde)
 const xpRk = x => !XP_PERSO.includes(x.k);
 const xpBonus = (m) => (S.xpb || []).filter(x => !m || String(x.d || '').slice(0, 7) === m).filter(x => !m || xpRk(x)).reduce((a, x) => a + (+x.xp || 0), 0);
 /* ===== Coffres de fin de séance ===== */
@@ -11472,7 +11473,7 @@ function chCard() {
   const row = c => {
     const d = frData[c.other] && frData[c.other].d, nm = d ? d.name : (fr.list.find(f => f.c === c.other) || {}).n || '?';
     const kn = `${CH_KINDS[c.k][1]} ${T(CH_KINDS[c.k][0][0], CH_KINDS[c.k][0][1])}`;
-    if (c.st === 'wait' && c.by !== 'me') return `<div class="chrow"><div class="small"><b>${esc(nm)}</b> ${T('te lance un défi', 'challenges you')}${CLN()} <b>${kn}</b> ${T('pendant 7 jours', 'for 7 days')}${GAME() ? ` · +${CH_XP} XP` : ''}</div><div class="row" style="gap:8px;margin-top:8px"><button class="btn primary sm" style="flex:1" data-act="ch-ok" data-id="${c.id}">${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button></div></div>`;
+    if (c.st === 'wait' && c.by !== 'me') return `<div class="chrow"><div class="small"><b>${esc(nm)}</b> ${T('te lance un défi', 'challenges you')}${CLN()} <b>${kn}</b> ${T('pendant 7 jours', 'for 7 days')}${GAME() ? ` · +${CH_XP} XP` : ''}${ggOf(c) ? `<br><span class="muted">${T('Gage du perdant', 'Loser\'s forfeit')}${CLN()} <b>${esc(ggName(ggOf(c)))}</b></span>` : ''}</div><div class="row" style="gap:8px;margin-top:8px"><button class="btn primary sm" style="flex:1" data-act="ch-ok" data-id="${c.id}">${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button></div></div>`;
     if (c.st !== 'on') return `<div class="chrow"><div class="row between small"><b>${kn}</b><span class="muted">${c.st === 'wait' ? `⏳ ${T('En attente de', 'Waiting for')} ${esc(nm)}` : c.st === 'no' ? `${esc(nm)} ${T('a refusé', 'declined')}` : T('Expiré (pas de réponse)', 'Expired (no answer)')}</span></div></div>`;
     const me = chMine(c), th = chTheirs(c), over = Date.now() >= +new Date(c.until), left = Math.max(0, Math.ceil((+new Date(c.until) - Date.now()) / 864e5));
     const lead = th == null ? '' : me > th ? (over ? `<b style="color:var(--ok)">${T('Gagné! 🏆', 'Won! 🏆')}</b>` : `<span style="color:var(--ok)">${T('Tu mènes', 'You lead')}</span>`) : me < th ? (over ? T('Perdu', 'Lost') : `<span style="color:var(--warm)">${esc(nm)} ${T('mène', 'leads')}</span>`) : T('Égalité', 'Tie');
@@ -11480,16 +11481,57 @@ function chCard() {
     return `<div class="chrow"><div class="row between small"><b>${kn}</b><span class="muted">${over ? T('terminé', 'over') : `${left} ${T('j', 'd')}`}</span></div>
       <div class="chbar"><div style="width:${Math.round(me / tot * 100)}%"></div></div>
       <div class="row between small"><span>${T('Moi', 'Me')}${CLN()} <b>${chFmt(c, me)}</b></span><span>${esc(nm)} : <b>${chFmt(c, th)}</b></span></div>
-      <div class="row between small" style="margin-top:2px"><span>${lead}</span>${c.by !== 'me' && !over ? `<button class="linkbtn small" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button>` : ''}</div></div>`;
+      <div class="row between small" style="margin-top:2px"><span>${lead}${ggOf(c) && !over ? ` <span class="muted">· ${T('gage', 'forfeit')}${CLN()} ${esc(ggName(ggOf(c)))}</span>` : ''}</span>${c.by !== 'me' && !over ? `<button class="linkbtn small" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button>` : ''}</div></div>`;
   };
   return `<div class="card" style="margin:0 0 12px"><div class="row between"><b>⚔️ ${T('Défis', 'Challenges')}</b><button class="btn sm primary" data-act="ch-new">＋ ${T('Lancer un défi', 'Start a challenge')}</button></div>
-    ${L.length ? L.map(row).join('') : ''}${H.length ? `<button class="btn sm block" data-act="ch-hist" style="margin-top:10px">${ic('clock', 15)} ${T(`Historique des défis (${H.length})`, `Challenge history (${H.length})`)}</button>` : ''}${L.length ? '' : `<p class="small muted" style="margin:6px 0 0">${T(`Défie un ami pour 7 jours : le plus de volume, de séances ou de reps.${GAME() ? ` Le gagnant prend +${CH_XP} XP.` : ''}`, `Challenge a friend for 7 days: most volume, workouts or reps.${GAME() ? ` The winner gets +${CH_XP} XP.` : ''}`)}</p>`}</div>`;
+    ${ggRows()}${L.length ? L.map(row).join('') : ''}${H.length ? `<button class="btn sm block" data-act="ch-hist" style="margin-top:10px">${ic('clock', 15)} ${T(`Historique des défis (${H.length})`, `Challenge history (${H.length})`)}</button>` : ''}${L.length ? '' : `<p class="small muted" style="margin:6px 0 0">${T(`Défie un ami pour 7 jours : le plus de volume, de séances ou de reps.${GAME() ? ` Le gagnant prend +${CH_XP} XP.` : ''}`, `Challenge a friend for 7 days: most volume, workouts or reps.${GAME() ? ` The winner gets +${CH_XP} XP.` : ''}`)}</p>`}</div>`;
+}
+/* ---------- Gage : le perdant d'un défi a 7 jours pour le faire (des gages que tout le monde peut faire) ---------- */
+const GG = {s1: [['1 séance', '1 workout'], 1], s2: [['2 séances', '2 workouts'], 2], cd: [['15 min de cardio (la marche compte)', '15 min of cardio (walking counts)'], 15], st: [['10 min d\'étirements', '10 min of stretching'], 10], no: [['Pas de gage', 'No forfeit'], 0]};
+const GG_DAYS = 7, GG_XP = 100, GG_LOSS = 150;
+const ggOf = c => c && GG[c.g] && c.g !== 'no' ? c.g : '';
+const ggName = g => T(GG[g][0][0], GG[g][0][1]);
+const ggUntil = c => +new Date(c.until) + GG_DAYS * 864e5;
+function ggProg(g, a, b) {
+  const H = S.history.filter(h => { const t = +new Date(h.date); return t >= a && t < b; });
+  if (g === 's1' || g === 's2') return H.length;
+  if (g === 'cd') return Math.floor(H.reduce((m, h) => m + h.exercises.reduce((u, e) => u + work(e.sets).reduce((v, x) => v + (x.u === 'c' ? +x.r || 0 : 0), 0), 0), 0));
+  if (g === 'st') return Math.floor((S.stretchLog || []).reduce((m, x) => { const t = +new Date(x.date); return m + (t >= a && t < b ? +x.sec || 0 : 0); }, 0) / 60);
+  return 0;
+}
+const ggFmt = (g, v) => g === 's1' || g === 's2' ? `${Math.min(v, GG[g][1])}/${GG[g][1]}` : `${Math.min(v, GG[g][1])}/${GG[g][1]} min`;
+const ggFriendName = c => { const d = frData[c.other] && frData[c.other].d, f = FRS().list.find(x => x.c === c.other); return (d && d.name) || (f && f.n && f.n !== '…' ? f.n : '') || T('ton ami', 'your friend'); };
+function ggMine() { // défis perdus avec un gage : en cours, fait ou raté
+  const out = []; chList().forEach(c => { const g = ggOf(c); if (!g || c.st !== 'on' || Date.now() < +new Date(c.until) || Date.now() - +new Date(c.until) > 21 * 864e5) return;
+    const me = chMine(c), th = chTheirs(c); if (th == null || me >= th) return; out.push({c, g, p: ggProg(g, +new Date(c.until), ggUntil(c)), st: (S.gage || {})[c.id] || 0}); });
+  return out;
+}
+const ggPending = () => ggMine().filter(x => !x.st && Date.now() < ggUntil(x.c));
+function ggCheck() {
+  const G = S.gage = S.gage || {}; let ch = false;
+  ggMine().forEach(x => { if (x.st) return; const nm = ggFriendName(x.c);
+    if (x.p >= GG[x.g][1]) { G[x.c.id] = 1; ch = true; giveXp('gage', x.c.id, GG_XP, T(`Gage fait! +${GG_XP} XP`, `Forfeit done! +${GG_XP} XP`)); notifAdd({type: 'gg', key: 'ggm:' + x.c.id, name: nm, txt: T(`Tu as fait ton gage contre ${nm} : ${ggName(x.g)}`, `You did your forfeit against ${nm}: ${ggName(x.g)}`)}); }
+    else if (Date.now() >= ggUntil(x.c)) { G[x.c.id] = 2; ch = true; giveXp('gagef', x.c.id, -GG_LOSS, ''); notifAdd({type: 'gg', key: 'ggm:' + x.c.id, name: nm, txt: T(`Gage pas fait contre ${nm} : −${GG_LOSS} XP`, `Forfeit not done against ${nm}: −${GG_LOSS} XP`)}); } });
+  Object.keys(G).forEach(k => { if (!chList().some(c => c.id === k)) delete G[k]; });
+  if (ch) { save(); try { frQueue(true); } catch (e) {} }
+}
+function ggTheirs() { // défis que j'ai gagnés : où en est le gage de mon ami
+  const out = []; chList().forEach(c => { const g = ggOf(c); if (!g || c.st !== 'on' || Date.now() < +new Date(c.until) || Date.now() - +new Date(c.until) > 21 * 864e5) return;
+    const me = chMine(c), th = chTheirs(c); if (th == null || me <= th) return; const d = frData[c.other] && frData[c.other].d, v = d && d.gg && typeof d.gg === 'object' ? +d.gg[c.id] || 0 : 0;
+    out.push({c, g, st: v === 1 || v === 2 ? v : 0, nm: ggFriendName(c)}); });
+  return out;
+}
+function ggScan() { ggTheirs().forEach(x => { if (x.st === 1) notifAdd({type: 'gg', key: 'ggt:' + x.c.id, name: x.nm, txt: T(`${x.nm} a fait son gage : ${ggName(x.g)}`, `${x.nm} did their forfeit: ${ggName(x.g)}`)}); else if (x.st === 2) notifAdd({type: 'gg', key: 'ggt:' + x.c.id, name: x.nm, txt: T(`${x.nm} n'a pas fait son gage (${ggName(x.g)})`, `${x.nm} did not do their forfeit (${ggName(x.g)})`)}); }); }
+function ggRows() {
+  const left = c => Math.max(1, Math.ceil((ggUntil(c) - Date.now()) / 864e5)), mine = ggMine().filter(x => !x.st && Date.now() < ggUntil(x.c)), th = ggTheirs().filter(x => Date.now() - ggUntil(x.c) < 3 * 864e5);
+  return mine.map(x => `<div class="chrow ggrow"><div class="row between small"><b>${T('Ton gage', 'Your forfeit')}${CLN()} ${esc(ggName(x.g))}</b><span class="muted">${left(x.c)} ${T('j', 'd')}</span></div><div class="chbar"><div style="width:${Math.round(Math.min(1, x.p / GG[x.g][1]) * 100)}%"></div></div><div class="small muted">${T(`Vaincu par ${esc(ggFriendName(x.c))}`, `Beaten by ${esc(ggFriendName(x.c))}`)} · ${ggFmt(x.g, x.p)} · ${T(`fait : +${GG_XP} XP, pas fait : −${GG_LOSS} XP`, `done: +${GG_XP} XP, not done: −${GG_LOSS} XP`)}</div></div>`).join('')
+    + th.map(x => `<div class="chrow ggrow"><div class="row between small"><b>${esc(x.nm)}${CLN()} ${esc(ggName(x.g))}</b><span class="${x.st === 1 ? 'okc' : 'muted'}">${x.st === 1 ? T('Gage fait', 'Done') : x.st === 2 ? T('Pas fait', 'Not done') : T('Gage en cours', 'In progress')}</span></div><div class="small muted">${T('Tu as gagné ce défi : ton ami doit faire son gage.', 'You won this challenge: your friend owes a forfeit.')}</div></div>`).join('');
 }
 function chSend(c, m) { const u = fbMe(); if (!u || !fbIs(c)) return; fbDb().collection('inbox').doc(c.slice(3)).collection('m').add({from: u.uid, name: myNm(), t: new Date().toISOString(), ...m}).catch(() => {}); }
 function chNew(pre) {
   const fr = FRS();
   if (!frOn()) { toast(T('💡 Active d\'abord le partage pour lancer un défi', '💡 Turn on sharing first to start a challenge')); return; }
-  chDraft = {f: pre || (fr.list[0] || {}).c, k: 'vol'};
+  chDraft = {f: pre || (fr.list[0] || {}).c, k: 'vol', g: 's1'};
   modal(`<div class="row between"><h2 style="margin:0">⚔️ ${T('Lancer un défi', 'Start a challenge')}</h2><button class="btn sm" data-act="close">✕</button></div><div id="chbox"></div>`, {id: 'chnew'});
   chPaint();
 }
@@ -11498,6 +11540,7 @@ function chPaint() {
   const box = $('#chbox'); if (!box || !chDraft) return; const fr = FRS();
   box.innerHTML = `<label>${T('Contre qui?', 'Against who?')}</label><div class="chips">${fr.list.filter(f => !f.gone).map(f => `<button class="chip ${chDraft.f === f.c ? 'on' : ''}" data-act="ch-f" data-c="${f.c}">${esc(f.n || '?')}</button>`).join('')}</div>
     <label style="margin-top:10px">${T('Le défi (7 jours)', 'The challenge (7 days)')}</label><div class="chips">${Object.entries(CH_KINDS).map(([k, v]) => `<button class="chip ${chDraft.k === k ? 'on' : ''}" data-act="ch-k" data-k="${k}">${v[1]} ${T(v[0][0], v[0][1])}</button>`).join('')}</div>
+    <label style="margin-top:10px">${T('Le gage du perdant', 'The loser\'s forfeit')}${ib(T('Gage', 'Forfeit'), T(`Le perdant a ${GG_DAYS} jours pour faire son gage. Fait : +${GG_XP} XP. Pas fait : −${GG_LOSS} XP. Ton ami voit le gage avant d'accepter.`, `The loser has ${GG_DAYS} days to do the forfeit. Done: +${GG_XP} XP. Not done: −${GG_LOSS} XP. Your friend sees the forfeit before accepting.`))}</label><div class="chips">${Object.keys(GG).map(g => `<button class="chip ${chDraft.g === g ? 'on' : ''}" data-act="ch-g" data-g="${g}">${esc(ggName(g))}</button>`).join('')}</div>
     <p class="small muted">${T('Ça commence maintenant et finit dans 7 jours. Ton ami le voit dans son onglet Amis à sa prochaine ouverture.', 'It starts now and ends in 7 days. Your friend sees it in their Friends tab next time they open the app.')}${GAME() ? T(` Le gagnant prend +${CH_XP} XP.`, ` The winner gets +${CH_XP} XP.`) : ''}</p>
     <button class="btn primary block" data-act="ch-go">${T('Lancer le défi', 'Start the challenge')}</button>`;
 }
@@ -11537,12 +11580,12 @@ function frCmReceived() {
 function frSocial() {
   const fr = FRS(), now = new Date(), m = monKey(now), wk = wkKey(now), pw = wkKey(new Date(+new Date(wk + 'T12:00:00') - 3 * 864e5)), cp = {};
   chList().forEach(c => { if (+new Date(c.until) > Date.now() - 14 * 864e5) cp[c.id] = chMine(c); });
-  const o = {cm: (fr.cm || []).slice(-100), ch: (fr.ch || []).filter(c => +new Date(c.until) > Date.now() - 14 * 864e5), ca: Object.fromEntries(Object.entries(fr.chOk || {}).filter(([, t]) => Date.now() - new Date(t) < 21 * 864e5)), cn: (fr.chNo || []).slice(-30), cp, rd: {wk, r: raDmg(wk), a: raPub(wk)}, rdp: {wk: pw, r: raDmg(pw)}};
+  const o = {cm: (fr.cm || []).slice(-100), ch: (fr.ch || []).filter(c => +new Date(c.until) > Date.now() - 14 * 864e5), ca: Object.fromEntries(Object.entries(fr.chOk || {}).filter(([, t]) => Date.now() - new Date(t) < 21 * 864e5)), cn: (fr.chNo || []).slice(-30), cp, gg: Object.fromEntries(Object.entries(S.gage || {}).filter(([k]) => chList().some(c => c.id === k))), rd: {wk, r: raDmg(wk), a: raPub(wk)}, rdp: {wk: pw, r: raDmg(pw)}};
   const A = S.active; if (A && !A.cl && (A.exercises || []).length) o.lw = {st: A.start, n: String(A.routineName || '').slice(0, 80), ex: A.exercises.slice(0, 25).map(e => { const ws = (e.sets || []).filter(x => x.t !== 'W'), c = ws.some(x => x.u === 'c'); return {n: e.name, ns: Math.max(1, ws.length), r: c ? (+(ws[0] || {}).r || 0) : +((e.target && String(e.target.reps || '').split('-').pop()) || (ws[0] || {}).ph || (ws[0] || {}).r || 0) || 0, ...(c ? {k: 'c'} : rgOf(e.target) ? {rg: rgOf(e.target)} : {})}; })};
   if (GAME()) { o.sx = {m, xp: seasonXp(m)}; o.sxp = {m: prevMon(m), xp: seasonXp(prevMon(m))}; o.cw = Object.keys(S.seasonWon || {}).filter(k => S.seasonWon[k]); }
   return o;
 }
-function socialCheck() { try { eggTick(); } catch (e) {} try { seasonCheck(); raidCheck(); chCheck(); } catch (e) {} raNotif(); try { notifScan(); } catch (e) {} }
+function socialCheck() { try { eggTick(); } catch (e) {} try { seasonCheck(); raidCheck(); chCheck(); } catch (e) {} try { ggCheck(); ggScan(); } catch (e) {} raNotif(); try { notifScan(); } catch (e) {} }
 /* ===================== Récompenses de la Guilde : titres, thèmes et cadres à débloquer ===================== */
 const TITLES = [ // [groupe de médaille, palier (0 = premier), [fr, en]]
   ['gm', 0, ['Grand Maître de la Guilde', 'Guild Grandmaster'], 4],
@@ -12238,6 +12281,7 @@ function doNow() {
     if (compOn() && compOf().st >= 0 && bondPend()) { const ck = compOf(); return {act: 'comp-info', img: `<span style="flex:none"><img src="${ck.img}" alt="" style="width:46px;height:46px;object-fit:contain"></span>`, t: T(`${bondPend()} cœurs à donner à ${ck.name}`, `${bondPend()} hearts to give ${ck.name}`), s: T('Caresse-le pour lui donner les cœurs gagnés.', 'Pet it to give the hearts you earned.'), b: T('Caresser', 'Pet')}; }
     const dg = weekDungeon(); if (dg && !dg.picked && !dg.done) return {act: 'go', v: 'gquests', t: T('Choisis ta porte de donjon', 'Pick your dungeon door'), s: T('Le donjon de la semaine t\'attend.', 'This week\'s dungeon is waiting.'), b: T('Choisir', 'Pick')};
     const q = dailyQuest(); if (q && !q.rest && !q.done) return {act: 'go', v: 'gquests', t: T('Quête du jour', 'Daily quest'), s: `${esc(q.text)} · +150 XP`, b: T('Voir', 'See')};
+    { const gp = ggPending()[0]; if (gp) return {act: 'go', v: 'friends', t: T(`Gage à faire : ${esc(ggName(gp.g))}`, `Forfeit to do: ${esc(ggName(gp.g))}`), s: T(`Vaincu par ${esc(ggFriendName(gp.c))} · ${ggFmt(gp.g, gp.p)} · encore ${Math.max(1, Math.ceil((ggUntil(gp.c) - Date.now()) / 864e5))} j`, `Beaten by ${esc(ggFriendName(gp.c))} · ${ggFmt(gp.g, gp.p)} · ${Math.max(1, Math.ceil((ggUntil(gp.c) - Date.now()) / 864e5))} d left`), b: T('Voir', 'See')}; }
     if (eggOn()) { const E = S.egg; return {act: 'egg-info', img: `<span style="flex:none">${eggImg(E.bi, 46)}</span>`, t: T(`Œuf parasite : ${E.n}/${EGG_N} séances`, `Parasite egg: ${E.n}/${EGG_N} workouts`), s: T(`Il absorbe ${EGG_PCT * 100} % de ton XP. Entraîne-toi pour le faire éclore.`, `It absorbs ${EGG_PCT * 100}% of your XP. Train to hatch it.`), b: T('Voir', 'See')}; }
     if (k && unl('raid')) { const p = powCur(); if (!p || powAgain()) return {act: 'pow-open', t: T('Ton pouvoir est prêt', 'Your power is ready'), s: T('Utilise ton pouvoir de la semaine.', 'Use your weekly power.'), b: T('Voir', 'See')}; }
   } catch (e) {}
@@ -13287,8 +13331,9 @@ document.addEventListener('click', e => {
     case 'fr-feedmore': frFeedN += 6; render(); break;
     case 'ch-f': chDraft.f = b.dataset.c; chPaint(); break;
     case 'ch-k': chDraft.k = b.dataset.k; chPaint(); break;
+    case 'ch-g': if (GG[b.dataset.g]) { chDraft.g = b.dataset.g; chPaint(); } break;
     case 'ch-go': { const fr = FRS(); if (!chDraft || !chDraft.f) { toast(T('Choisis un ami', 'Pick a friend')); break; }
-      const now = new Date(); fr.ch = fr.ch || []; const cid = 'c' + Date.now().toString(36); fr.ch.push({id: cid, to: chDraft.f, k: chDraft.k, from: now.toISOString(), until: new Date(+now + 10 * 864e5).toISOString(), v: 2});
+      const now = new Date(); fr.ch = fr.ch || []; const cid = 'c' + Date.now().toString(36); fr.ch.push({id: cid, to: chDraft.f, k: chDraft.k, ...(GG[chDraft.g] && chDraft.g !== 'no' ? {g: chDraft.g} : {}), from: now.toISOString(), until: new Date(+now + 10 * 864e5).toISOString(), v: 2});
       save(); closeAll(); render(); frQueue(true); chSend(chDraft.f, {type: 'ch', id: cid, k: chDraft.k}); toast(T('⚔️ Défi envoyé! Il commence dès que ton ami accepte.', '⚔️ Challenge sent! It starts as soon as your friend accepts.')); break; }
     case 'ch-ok': { const fr = FRS(); fr.chOk = fr.chOk || {}; fr.chOk[b.dataset.id] = new Date().toISOString(); const c = chList().find(x => x.id === b.dataset.id); NOTIFS().forEach(n => { if (n.key === 'ch:' + b.dataset.id) { n.read = true; n.done = 'ok'; } }); save(); render(); frQueue(true); if (c) chSend(c.by, {type: 'cha', id: c.id, k: c.k}); toast(T('⚔️ Défi accepté! 7 jours, que le meilleur gagne.', '⚔️ Challenge accepted! 7 days, may the best win.')); break; }
     case 'ch-no': { if (!confirm(T('Refuser ce défi?', 'Decline this challenge?'))) break; const fr = FRS(), c = chList().find(x => x.id === b.dataset.id); fr.chNo = fr.chNo || []; fr.chNo.push(b.dataset.id); NOTIFS().forEach(n => { if (n.key === 'ch:' + b.dataset.id) { n.read = true; n.done = 'no'; } }); save(); render(); frQueue(true); if (c) chSend(c.by, {type: 'chn', id: c.id, k: c.k}); break; }
@@ -14270,7 +14315,7 @@ function notifLine(n) {
     : n.type === 'raid' ? T(`${nm} a lancé ${esc(n.txt || '')} sur le boss : ${n.bl ? 'bloqué, ' : n.cr ? 'critique! ' : ''}−${(+n.d || 0).toLocaleString(LOC())}`, `${nm} used ${esc(n.txt || '')} on the boss: ${n.bl ? 'blocked, ' : n.cr ? 'critical! ' : ''}−${(+n.d || 0).toLocaleString(LOC())}`)
     : n.type === 'raide' ? T(`Raid : ${nm} est enragé et bloque plus souvent!`, `Raid: ${nm} is enraged and blocks more often!`)
     : n.type === 'rah' ? T(`Raid : ${nm} a regagné ${(+n.d || 0).toLocaleString(LOC())} PV. Personne ne s'est battu depuis 2 jours.`, `Raid: ${nm} healed ${(+n.d || 0).toLocaleString(LOC())} HP. Nobody fought for 2 days.`)
-    : n.type === 'egg' ? esc(n.txt || '')
+    : n.type === 'egg' || n.type === 'gg' ? esc(n.txt || '')
     : n.type === 'ty' ? T(`${nm} te remercie pour ton encouragement`, `${nm} thanks you for your cheer`)
     : n.type === 'react' ? T(`${nm} a réagi ${esc(n.e || '')} à ${n.txt ? 'ton ' + esc(n.txt) : 'ta séance'}`, `${nm} reacted ${esc(n.e || '')} to ${n.txt ? 'your ' + esc(n.txt) : 'your workout'}`)
     : n.type === 'cmt' ? T(`${nm} a commenté : « ${esc(n.txt || '')} »`, `${nm} commented: “${esc(n.txt || '')}”`)
@@ -14279,7 +14324,7 @@ function notifLine(n) {
     : n.type === 'gi' ? (n.done === 'ok' ? T(`Tu as rejoint « ${esc(n.gn || '')} »`, `You joined "${esc(n.gn || '')}"`) : T(`Invitation de ${nm} refusée`, `Invite from ${nm} declined`))
     : n.type === 'cha' ? T(`${nm} a accepté ton défi ⚔️`, `${nm} accepted your challenge ⚔️`) : n.type === 'chn' ? T(`${nm} a refusé ton défi`, `${nm} declined your challenge`)
     : n.type === 'req' ? (n.done === 'ok' ? T(`Tu es maintenant ami avec ${nm}`, `You're now friends with ${nm}`) : n.done === 'no' ? T(`Demande de ${nm} refusée`, `Request from ${nm} declined`) : T(`${nm} veut être ton ami`, `${nm} wants to be your friend`)) : esc(n.txt || '');
-  const act = n.type === 'egg' ? 'data-act="egg-info"' : ['raid', 'raide', 'rah'].includes(n.type) ? 'data-act="go" data-v="guild"' : n.type === 'react' || n.type === 'cmt' ? `data-act="ntf-open" data-id="${n.id}"` : ['ch', 'cha', 'chn'].includes(n.type) ? 'data-act="go" data-v="friends"' : n.uid ? `data-act="fr-who" data-c="fb:${esc(n.uid)}"` : '';
+  const act = n.type === 'egg' ? 'data-act="egg-info"' : n.type === 'gg' ? 'data-act="go" data-v="friends"' : ['raid', 'raide', 'rah'].includes(n.type) ? 'data-act="go" data-v="guild"' : n.type === 'react' || n.type === 'cmt' ? `data-act="ntf-open" data-id="${n.id}"` : ['ch', 'cha', 'chn'].includes(n.type) ? 'data-act="go" data-v="friends"' : n.uid ? `data-act="fr-who" data-c="fb:${esc(n.uid)}"` : '';
   return `<div class="ntf tap${n.read ? '' : ' unread'}" ${act}>${n.type === 'egg' ? eggImg(S.egg ? S.egg.bi : 0, 32) : `<span class="frav sm">${esc((n.name || '?')[0].toUpperCase())}</span>`}<div style="flex:1;min-width:0" class="small">${txt}<div class="muted">${frAgo(n.t)}</div></div>${(n.type === 'cheer' || n.type === 'react') && (n.uid || n.c) ? thankBtn(n) : ''}${n.read ? '' : '<i class="ndot"></i>'}${act ? '<span class="muted" style="font-size:18px">›</span>' : ''}</div>`;
 }
 /* Ouvrir la séance (ou photo) que l'ami a likée ou commentée */
@@ -14308,7 +14353,7 @@ function vNotifs() {
   const fr = FRS(), ins = fr.reqIn || [], outs = fr.reqOut || [], list = NOTIFS().filter(n => !(n.type === 'req' && !n.done && ins.some(r => r.uid === n.uid)) && !(n.type === 'ch' && !n.done) && !(n.type === 'gi' && !n.done)), gis = NOTIFS().filter(n => n.type === 'gi' && !n.done);
   setTimeout(() => { let ch = false; NOTIFS().forEach(n => { if (!n.read && !((n.type === 'req' || n.type === 'ch' || n.type === 'gi') && !n.done)) { n.read = true; ch = true; } }); if (ch) { saveLocal(); } }, 1500);
   const chi = (() => { try { return chInvites(); } catch (e) { return []; } })();
-  return `${gis.length ? `<div class="sec-t">${T('INVITATIONS DE GUILDE', 'GUILD INVITES')}</div>${gis.map(n => `<div class="ntf unread"><span class="frav sm">${esc((n.name || '?')[0].toUpperCase())}</span><div style="flex:1;min-width:0" class="small"><b>${esc(n.name || '')}</b> ${T('t\'invite dans la guilde', 'invites you to the guild')} <b>« ${esc(n.gn || '')} »</b></div></div><div class="row" style="gap:8px;margin:-2px 0 10px"><button class="btn primary sm" style="flex:1" data-act="gi-ok" data-id="${esc(n.id)}">${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="gi-no" data-id="${esc(n.id)}">${T('Refuser', 'Decline')}</button></div>`).join('')}` : ''}${ins.length ? `<div class="sec-t">${T('DEMANDES D\'AMI', 'FRIEND REQUESTS')}</div>${ins.map(reqRow).join('')}` : ''}${chi.length ? `<div class="sec-t">${T('DÉFIS', 'CHALLENGES')}</div>${chi.map(c => { const d = frData[c.other] && frData[c.other].d; return `<div class="ntf unread"><span class="frav sm">⚔️</span><div style="flex:1;min-width:0" class="small"><b>${esc(d ? d.name : '?')}</b> ${T('te lance un défi', 'challenges you')}${CLN()} <b>${T(CH_KINDS[c.k][0][0], CH_KINDS[c.k][0][1])}</b> (7 ${T('jours', 'days')})</div></div><div class="row" style="gap:8px;margin:-2px 0 10px"><button class="btn primary sm" style="flex:1" data-act="ch-ok" data-id="${c.id}">${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button></div>`; }).join('')}` : ''}
+  return `${gis.length ? `<div class="sec-t">${T('INVITATIONS DE GUILDE', 'GUILD INVITES')}</div>${gis.map(n => `<div class="ntf unread"><span class="frav sm">${esc((n.name || '?')[0].toUpperCase())}</span><div style="flex:1;min-width:0" class="small"><b>${esc(n.name || '')}</b> ${T('t\'invite dans la guilde', 'invites you to the guild')} <b>« ${esc(n.gn || '')} »</b></div></div><div class="row" style="gap:8px;margin:-2px 0 10px"><button class="btn primary sm" style="flex:1" data-act="gi-ok" data-id="${esc(n.id)}">${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="gi-no" data-id="${esc(n.id)}">${T('Refuser', 'Decline')}</button></div>`).join('')}` : ''}${ins.length ? `<div class="sec-t">${T('DEMANDES D\'AMI', 'FRIEND REQUESTS')}</div>${ins.map(reqRow).join('')}` : ''}${chi.length ? `<div class="sec-t">${T('DÉFIS', 'CHALLENGES')}</div>${chi.map(c => { const d = frData[c.other] && frData[c.other].d; return `<div class="ntf unread"><span class="frav sm">⚔️</span><div style="flex:1;min-width:0" class="small"><b>${esc(d ? d.name : '?')}</b> ${T('te lance un défi', 'challenges you')}${CLN()} <b>${T(CH_KINDS[c.k][0][0], CH_KINDS[c.k][0][1])}</b> (7 ${T('jours', 'days')})${ggOf(c) ? `<br><span class="muted">${T('Gage du perdant', 'Loser\'s forfeit')}${CLN()} <b>${esc(ggName(ggOf(c)))}</b></span>` : ''}</div></div><div class="row" style="gap:8px;margin:-2px 0 10px"><button class="btn primary sm" style="flex:1" data-act="ch-ok" data-id="${c.id}">${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button></div>`; }).join('')}` : ''}
     <div class="sec-t">${T('RÉCENT', 'RECENT')}</div>${list.length ? list.map(notifLine).join('') : `<p class="muted center" style="margin:30px 0">${T('Rien de nouveau pour l\'instant.', 'Nothing new yet.')}</p>`}
     ${outs.length ? `<details class="card" style="margin-top:14px"><summary class="small"><b>${ic('mail', 15)} ${T('Demandes envoyées', 'Sent requests')} (${outs.length})</b></summary>${outs.map(r => `<div class="row between small" style="margin-top:8px"><span><b>${esc(r.name || '')}</b> ${r.h ? `<span class="muted">@${esc(r.h)}</span>` : ''}</span><span class="muted">⏳ ${frAgo(r.t)}</span></div>`).join('')}</details>` : ''}`;
 }
