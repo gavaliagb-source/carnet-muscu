@@ -902,6 +902,12 @@ html.moving :is(.fra-rot .frimg,.fra-pulse .frimg,.fra-sheen::after,.frsp){anima
 .wpico.wpflash{animation:wpFlash .9s ease-out}@keyframes wpFlash{0%{transform:scale(1);filter:brightness(1)}30%{transform:scale(1.18);filter:brightness(2.2)}100%{transform:scale(1);filter:brightness(1)}}
 .rdatk .wpico{margin:4px 0 8px}.eqbtn{display:inline-flex;align-items:center;gap:8px}.eqbtn .wprk,.eqbtn .wplv{display:none}
 html.moving .wpico *{animation-play-state:paused!important}
+.gchat{display:flex;flex-direction:column}.gclist{max-height:min(62vh,560px);min-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 2px 8px;overscroll-behavior:contain}
+.gcday{align-self:center;font-size:11px;color:var(--muted);margin:8px 0 2px}.gcsys{align-self:center;font-size:11.5px;color:var(--muted);background:color-mix(in srgb,var(--text) 6%,transparent);border-radius:10px;padding:3px 10px;text-align:center}.gcsys span{opacity:.7;margin-left:4px}
+.gcm{display:flex;gap:6px;align-items:flex-end;max-width:86%}.gcm.me{align-self:flex-end;flex-direction:row-reverse}.gcwho{background:none;border:0;padding:0;flex:none;cursor:pointer}
+.gcb{background:color-mix(in srgb,var(--text) 8%,transparent);border-radius:14px 14px 14px 4px;padding:6px 10px;display:flex;flex-direction:column;min-width:0}.gcm.me .gcb{background:var(--accent);color:#0b0f1a;border-radius:14px 14px 4px 14px}
+.gcb b{font-size:11.5px;color:var(--accent)}.gcb span{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}.gcb i{font-style:normal;font-size:10px;opacity:.6;align-self:flex-end}
+.gcin{display:flex;gap:8px;margin-top:8px}.gcin input{flex:1;min-width:0}.gcbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--warm);color:#fff;font:700 11px/18px system-ui;text-align:center}
 .spline{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--accent)}.ggrow{border-left:3px solid var(--warm);padding-left:10px}.cheero .btn{margin-left:4px}@keyframes cheerIn{from{transform:translateX(-50%) scale(.3);opacity:0}}
 .lbrow{gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lbrow:first-child{border-top:0}.lbrow.me{background:color-mix(in srgb,var(--accent) 12%,transparent);margin:4px -6px;padding:10px 6px;border-radius:12px;border-top-color:transparent}.lbrow.me+.lbrow{border-top-color:transparent}.lbn{width:34px;text-align:center}
 .ob{position:fixed;inset:0;z-index:14;background:var(--bg);overflow-y:auto;animation:obIn .25s ease}.ob.out{opacity:0;transition:opacity .25s}
@@ -8093,9 +8099,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.165.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.166.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.166.0', d: '2026-11-29', fr: ['Chat de guilde : parle avec ta guilde (bouton « Chat » sur la carte du raid et dans Ma guilde). Les attaques du raid s\'affichent aussi dans le chat. Les messages restent 7 jours. Touche un membre pour masquer ses messages.'], en: ['Guild chat: talk with your guild ("Chat" button on the raid card and in My guild). Raid attacks show up in the chat too. Messages stay 7 days. Tap a member to hide their messages.']},
   {v: '9.165.1', d: '2026-11-29', fr: ['L\'Épée (exercices sans élément) a maintenant son image.'], en: ['The Sword (exercises without an element) now has its image.']},
   {v: '9.165.0', d: '2026-11-29', fr: ['Armes : chaque type a maintenant son image (Marteau, Lance, Hache, Dagues, Arc). Le contour prend la couleur du rang, et l\'arme brille selon son niveau de forge : lueur légère de +1 à +3, qui respire de +4 à +6, avec des particules de +7 à +9, et un reflet doré à +10. Petit éclat à chaque amélioration à la forge.'], en: ['Weapons: each type now has its own image (Hammer, Spear, Axe, Daggers, Bow). The frame takes the rank color, and the weapon glows with its forge level: light glow from +1 to +3, breathing from +4 to +6, with particles from +7 to +9, and a golden shine at +10. A little flash on each forge upgrade.']},
   {v: '9.164.0', d: '2026-11-29', fr: ['Partage de séance : nouvelle image au format story (Instagram, Snapchat), avec ta bannière, ta photo, ton niveau, ta classe, tes records et ton arme équipée. Bouton « Partager ma séance » à la fin de chaque séance.'], en: ['Workout sharing: new story-format image (Instagram, Snapchat), with your banner, photo, level, class, records and equipped weapon. "Share my workout" button at the end of each workout.']},
@@ -11529,7 +11536,7 @@ function raidCard() {
     <div class="row between small muted" style="margin-bottom:8px"><span>${T('PV', 'HP')} <b>${fmt(Math.max(0, st.goal - st.tot))}</b> / ${fmt(st.goal)}</span><span>${st.act} ${T(st.act > 1 ? 'aventuriers au combat' : 'aventurier au combat', st.act > 1 ? 'adventurers fighting' : 'adventurer fighting')}</span></div>
     ${fx ? `<div class="rdroles" style="margin:0 0 10px">${fx}</div>` : ''}
     ${st.done ? '' : `<div class="rden"><div class="row between"><b>${T('Tes attaques', 'Your attacks')}</b><span class="rdenv">${T('Énergie', 'Energy')} <b>${en}</b>${ib(T('Énergie', 'Energy'), T('Tes séances donnent de l\'énergie : 1 point par série, 1 par 3 min de cardio, 1 par 3 min d\'étirements. Les points non utilisés sont perdus dimanche soir.', 'Your workouts give energy: 1 point per set, 1 per 3 min of cardio, 1 per 3 min of stretching. Unused points are lost on Sunday night.'))}</span></div>
-      <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sm eqbtn" data-act="eq-open">${(() => { const e = eqCur(); return e ? `${wpArt(e, 30)} ${esc(e.name)} +${Math.round(e.bon * 100)} %` : T('Équiper une arme', 'Equip a weapon'); })()}</button>${cl ? `<button class="btn sm" data-act="tal-open">${T('Talents', 'Talents')}${ctHot() ? ' (' + ctHot() + ')' : ''}</button>` : ''}</div>
+      <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${st.guild ? `<button class="btn sm" data-act="go" data-v="gchat">${ic('chat', 14)} ${T('Chat', 'Chat')}${gcUnread() ? ` <span class="gcbadge">${gcUnread()}</span>` : ''}</button>` : ''}<button class="btn sm eqbtn" data-act="eq-open">${(() => { const e = eqCur(); return e ? `${wpArt(e, 30)} ${esc(e.name)} +${Math.round(e.bon * 100)} %` : T('Équiper une arme', 'Equip a weapon'); })()}</button>${cl ? `<button class="btn sm" data-act="tal-open">${T('Talents', 'Talents')}${ctHot() ? ' (' + ctHot() + ')' : ''}</button>` : ''}</div>
       <div class="rdatks">${raList(cl).map(atk).join('')}${(() => { const wk2 = wpAtkK(); if (!wk2) return ''; const A = RA_ATK[wk2], used = W && W.wpd === dkey(new Date()), ok = !st.done && !used && en >= A[2], e = eqCur();
         return `<button class="rdatk wpatk${ok ? '' : ' off'}" data-act="ra-atk" data-k="${wk2}"${ok ? '' : ' aria-disabled="true"'}><span class="row between"><b>${esc(raName(wk2))} <span class="muted" style="font-weight:500;font-size:11px">· ${esc(wpTypeName(e))}</span></b><span class="rdcost">${used ? T('demain', 'tomorrow') : A[2] + ' ' + T('pts', 'pts')}</span></span><span class="small muted">${esc(T(A[6], A[7]))}</span></button>`; })()}</div>
       ${cl ? '' : `<p class="muted" style="font-size:11.5px;margin:6px 0 0">${T('Choisis une classe pour débloquer ses attaques.', 'Pick a class to unlock its attacks.')}</p>`}</div>`}
@@ -12094,6 +12101,7 @@ function hcTilt(c, x, y) {
   c.style.setProperty('--mx', x.toFixed(3)); c.style.setProperty('--my', y.toFixed(3));
   c.style.transform = `perspective(800px) rotateY(${((x - .5) * 18).toFixed(1)}deg) rotateX(${((.5 - y) * 18).toFixed(1)}deg)`;
 }
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'gcinp') { e.preventDefault(); gcSend(); } });
 document.addEventListener('pointermove', e => { const c = e.target && e.target.closest && e.target.closest('.hcwrap.big .hcard'); if (!c) return; const r = c.getBoundingClientRect(); hcTilt(c, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, {passive: true});
 document.addEventListener('pointerout', e => { const c = e.target && e.target.closest && e.target.closest('.hcwrap.big .hcard'); if (c && !c.contains(e.relatedTarget)) { c.style.transform = ''; c.style.removeProperty('--mx'); c.style.removeProperty('--my'); } }, {passive: true});
 let hcOri = null;
@@ -12229,12 +12237,12 @@ function weekXp() {
 }
 const gldCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; };
 let gldBusy = 0, gldT = 0;
-function gldMemOf(docs, ban, wkk) { return docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || ''), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || ''), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {...m.ra, wk: String(m.ra.wk || '')} : null}; }).filter(m => !ban.includes(m.uid)); }
+function gldMemOf(docs, ban, wkk) { return docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || ''), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || ''), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {...m.ra, wk: String(m.ra.wk || '')} : null, cm: (Array.isArray(m.cm) ? m.cm : []).slice(-GC_KEEP).map(y => ({t: String(y && y.t || '').slice(0, 30), x: String(y && y.x || '').slice(0, GC_LEN)})).filter(y => y.x && /^\d{4}-/.test(y.t))}; }).filter(m => !ban.includes(m.uid)); }
 /* Guilde en direct : quand un membre attaque le boss ou gagne de l'XP, tous les autres le voient tout de suite (seulement pendant que l'onglet Guilde est ouvert) */
 let gldSub = null, gldSubId = '';
 function gldWatch() {
   try {
-    const on = S.guild && cur().v === 'guild' && document.visibilityState === 'visible' && typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser;
+    const on = S.guild && (inGuild() || cur().v === 'gchat') && document.visibilityState === 'visible' && typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser;
     if (!on || gldSubId !== (S.guild && S.guild.id)) { if (gldSub) { gldSub(); gldSub = null; gldSubId = ''; } }
     if (!on || gldSub) return;
     gldSubId = S.guild.id;
@@ -12242,7 +12250,7 @@ function gldWatch() {
       const g = S.guild; if (!g || g.id !== gldSubId) return;
       const wkk = dkey(weekStart(new Date())); g.mem = gldMemOf(qs.docs, g.ban || [], wkk);
       g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); g.t = Date.now();
-      saveLocal(); RC = {}; DV++; try { raidCheck(); } catch (e) {} if (cur().v === 'guild' && !modals.length) { if (document.querySelector('#app .raidbox')) raRefresh(); else render(); }
+      saveLocal(); RC = {}; DV++; try { raidCheck(); } catch (e) {} if (cur().v === 'gchat') { gcRefresh(); return; } if (inGuild() && !modals.length) { if (document.querySelector('#app .raidbox')) raRefresh(); else if (cur().v === 'guild') render(); }
     }, () => { gldSub = null; gldSubId = ''; });
   } catch (e) {}
 }
@@ -12257,7 +12265,7 @@ async function gldSync(force) {
     if ((d.ban || []).includes(u.uid)) { S.guild = null; save(); toast(T('Tu as été retiré de la guilde.', 'You were removed from the guild.')); if (inGuild()) render(); return; }
     const hu = hunter(), wkk = dkey(weekStart(new Date()));
     const rk = wkKey(new Date()), qk = wkKey(new Date(+new Date(rk + 'T12:00:00') - 3 * 864e5));
-    const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString()}, mref = ref.collection('m').doc(u.uid);
+    const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString(), ...(S.gcmOk && !window.gcNo ? {cm: gcMine()} : {})}, mref = ref.collection('m').doc(u.uid);
     const mcl = clsCur() && !window.gldNoCl ? {cl: clsCur(), lk: pclLook(), cv: pclMast(clsCur()).lv} : {}, mra = raPub(rk);
     if (mra && !window.gldNoRa) { try { await mref.set({...mdoc, ...mcl, ra: {...mra, wk: rk}}); } catch (e) { window.gldNoRa = 1; } }
     if (!mra || window.gldNoRa) { if (mcl.cl) { try { await mref.set({...mdoc, ...mcl}); } catch (e) { window.gldNoCl = 1; await mref.set(mdoc); } } else await mref.set(mdoc); } // classe et attaques ajoutées si les règles Firebase l'acceptent
@@ -12265,7 +12273,7 @@ async function gldSync(force) {
     g.name = String(d.name || g.name || '').slice(0, 30); g.emb = d.emb || '⚔️'; g.bn = d.bn || ''; g.owner = d.owner; g.me = u.uid;
     g.mem = gldMemOf(ms.docs, d.ban || [], wkk); g.ban = d.ban || [];
     g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); S.gpeak = Math.max(+S.gpeak || 0, g.lvl); g.t = Date.now(); g.err = '';
-    save(); RC = {}; DV++; try { raidCheck(); } catch (e) {} if (inGuild() && !modals.length) { if (window.raSoft && document.querySelector('#app .raidbox')) raRefresh(); else render(); } window.raSoft = 0; raNotif();
+    save(); RC = {}; DV++; try { raidCheck(); } catch (e) {} if (cur().v === 'gchat') gcRefresh(); else if (inGuild() && !modals.length) { if (window.raSoft && document.querySelector('#app .raidbox')) raRefresh(); else render(); } window.raSoft = 0; raNotif();
   } catch (e) { if (S.guild) { S.guild.err = String(e && e.message || e).slice(0, 140); saveLocal(); } } finally { gldBusy = 0; }
 }
 async function gldCreate(name) {
@@ -12305,6 +12313,43 @@ async function gldKick(uid) {
   g.mem = (g.mem || []).filter(m => m.uid !== uid); save();
 }
 function gldNext() { const L = S.gpeak || 0, r = GLD_REW.find(x => x[2] > L); return r ? {k: r[0], id: r[1], l: r[2], name: rwName(r[0], r[1])} : null; }
+/* ---------- Chat de guilde : chaque membre garde ses 15 derniers messages dans sa propre fiche de membre (aucune lecture en plus) ---------- */
+const GC_KEEP = 15, GC_LEN = 200, GC_DAYS = 7; let gcDraft = '', gcLast = 0;
+const gcMine = () => (S.gcm || []).filter(y => Date.now() - new Date(y.t) < GC_DAYS * 864e5).slice(-GC_KEEP);
+function gcMsgs() { // messages de tous les membres + les actions du raid de la semaine, triés par heure
+  const g = S.guild; if (!g) return []; const mute = S.gmute || {}, out = [];
+  (g.mem || []).forEach(m => { if (m.uid === g.me || mute[m.uid]) return; (m.cm || []).forEach(y => out.push({t: +new Date(y.t), x: y.x, n: m.n, uid: m.uid, cl: m.cl, lk: m.lk})); });
+  gcMine().forEach(y => out.push({t: +new Date(y.t), x: y.x, me: 1}));
+  try { const wk = wkKey(new Date()); (g.mem || []).forEach(m => { const ra = m.ra && m.ra.wk === wk ? raSafe(m.ra) : null; if (m.uid === g.me) return; (ra ? ra.h : []).forEach(h => out.push({t: +h.t, sys: 1, x: `${m.n} : ${raName(h.k)} ${h.bl ? T('(bloqué)', '(blocked)') : h.cr ? T('critique!', 'critical!') : ''} −${Math.round(h.d).toLocaleString(LOC())}`})); });
+    (S.raidW && S.raidW[wk] ? S.raidW[wk].log : []).filter(h => h.k !== 'm3' && !(+h.t > Date.now())).slice(-6).forEach(h => out.push({t: +h.t, sys: 1, x: `${T('Toi', 'You')} : ${raName(h.k)} ${h.bl ? T('(bloqué)', '(blocked)') : h.cr ? T('critique!', 'critical!') : ''} −${Math.round(+h.d || 0).toLocaleString(LOC())}`})); } catch (e) {}
+  return out.filter(y => y.t && Date.now() - y.t < GC_DAYS * 864e5).sort((a, b) => a.t - b.t).slice(-120);
+}
+const gcUnread = () => { if (!S.guild) return 0; const seen = +S.gcSeen || 0; return gcMsgs().filter(y => !y.me && !y.sys && y.t > seen).length; };
+function gcList() {
+  const L = gcMsgs(), hm2 = t => new Date(t).toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit'}), dd = t => dkey(new Date(t)); let prev = '';
+  if (!L.length) return `<p class="small muted center" style="margin:20px 0">${T('Aucun message pour l\'instant. Dis bonjour à ta guilde, ou organisez le raid!', 'No messages yet. Say hi to your guild, or plan the raid!')}</p>`;
+  return L.map(y => { const d = dd(y.t), sep = d !== prev ? `<div class="gcday">${d === dkey(new Date()) ? T('Aujourd\'hui', 'Today') : new Date(y.t).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})}</div>` : ''; prev = d;
+    if (y.sys) return sep + `<div class="gcsys">${esc(y.x)} <span>${hm2(y.t)}</span></div>`;
+    return sep + `<div class="gcm${y.me ? ' me' : ''}">${y.me ? '' : `<button class="gcwho" data-act="gc-who" data-u="${esc(y.uid)}" data-n="${esc(y.n)}">${y.cl ? pclImg(y.cl, 26, y.lk) : `<span class="frav sm">${esc((y.n[0] || '?').toUpperCase())}</span>`}</button>`}<div class="gcb">${y.me ? '' : `<b>${esc(y.n)}</b>`}<span>${esc(y.x)}</span><i>${hm2(y.t)}</i></div></div>`; }).join('');
+}
+function vGChat() {
+  gPrep(); setTimeout(() => { gldSync(); gcScroll(); }, 300); S.gcSeen = Date.now(); saveLocal();
+  if (!S.guild) return `<div class="card"><p class="small muted" style="margin:0 0 10px">${T('Le chat est pour les membres d\'une guilde. Crée ta guilde ou rejoins celle d\'un ami.', 'The chat is for guild members. Create your guild or join a friend\'s.')}</p><button class="btn sm" data-act="go" data-v="gguild">${T('Ma guilde', 'My guild')}</button></div>`;
+  return `<div class="card gchat"><div id="gclist" class="gclist">${gcList()}</div>
+    ${window.gcNo ? `<p class="small" style="color:var(--warm);margin:8px 0 0">${T('Le chat n\'est pas encore activé sur le serveur. Le créateur de l\'appli doit mettre à jour les règles Firebase.', 'The chat is not enabled on the server yet. The app creator must update the Firebase rules.')}</p>` : ''}
+    <form class="gcin" data-act="gc-send" onsubmit="return false"><input id="gcinp" maxlength="${GC_LEN}" autocomplete="off" enterkeyhint="send" placeholder="${T('Écris à ta guilde…', 'Message your guild…')}" value="${esc(gcDraft)}" oninput="gcDraft=this.value"><button class="btn primary" data-act="gc-send" type="button">${T('Envoyer', 'Send')}</button></form>
+    <p class="muted" style="font-size:11px;margin:6px 0 0">${T(`Les messages restent ${GC_DAYS} jours. Les attaques du raid s'affichent ici aussi. Touche un membre pour masquer ses messages.`, `Messages stay ${GC_DAYS} days. Raid attacks show up here too. Tap a member to hide their messages.`)}${Object.keys(S.gmute || {}).length ? ` <button class="btn sm ghost" data-act="gc-unmute" style="padding:2px 8px">${T('Réafficher les messages masqués', 'Show hidden messages')}</button>` : ''}</p></div>`;
+}
+function gcScroll() { const l = document.getElementById('gclist'); if (l) l.scrollTop = l.scrollHeight; }
+function gcRefresh() { const l = document.getElementById('gclist'); if (!l) return; const near = l.scrollHeight - l.scrollTop - l.clientHeight < 80; l.innerHTML = gcList(); if (near) gcScroll(); S.gcSeen = Date.now(); saveLocal(); }
+async function gcSend() {
+  const i = document.getElementById('gcinp'), x = String((i && i.value) || '').replace(/\s+/g, ' ').trim().slice(0, GC_LEN); if (!x || !S.guild) return;
+  if (Date.now() - gcLast < 2000) { toast(T('Doucement : un message toutes les 2 secondes.', 'Slow down: one message every 2 seconds.')); return; } gcLast = Date.now();
+  const u = fbMe(); if (!u) { toast(T('Connecte-toi avec Google pour écrire.', 'Sign in with Google to write.')); return; }
+  const prev = S.gcm; S.gcm = gcMine().concat({t: new Date().toISOString(), x}).slice(-GC_KEEP); gcDraft = ''; if (i) i.value = ''; saveLocal(); gcRefresh(); gcScroll();
+  try { await fbDb().collection('guilds').doc(S.guild.id).collection('m').doc(u.uid).set({cm: S.gcm}, {merge: true}); S.gcmOk = 1; window.gcNo = 0; save(); }
+  catch (e) { S.gcm = prev; saveLocal(); window.gcNo = 1; render(); toast(T('Message non envoyé : le chat n\'est pas encore activé sur le serveur.', 'Message not sent: the chat is not enabled on the server yet.')); }
+}
 function gldBody() {
   const g = S.guild;
   if (!g) return `<p class="small" style="margin:0 0 10px">${T('Crée ta guilde et invite tes amis avec un code. Toute l\'XP gagnée par les membres fait monter le niveau de la guilde, qui débloque des récompenses pour tout le monde.', 'Create your guild and invite your friends with a code. All XP earned by members levels up the guild, which unlocks rewards for everyone.')}</p>
@@ -12316,6 +12361,7 @@ function gldBody() {
     <div class="small muted">${T(`Niveau ${lv + 1} dans ${fmt(b - (g.xp || 0))} XP. Seule l'XP gagnée depuis ton arrivée compte.${mem.length > 6 ? ` Au-delà de 6 membres, chaque membre en plus rapporte un peu moins d'XP de guilde (${Math.round(gldScale(mem.length) * 100)} % à ${mem.length}) pour que les petites guildes puissent suivre.` : ''}`, `Level ${lv + 1} in ${fmt(b - (g.xp || 0))} XP. Only XP earned since joining counts.${mem.length > 6 ? ` Beyond 6 members, each extra member adds a bit less guild XP (${Math.round(gldScale(mem.length) * 100)}% at ${mem.length}) so small guilds can keep up.` : ''}`)}</div>
     <h4 style="margin:14px 0 6px">${T('Membres · classement de la semaine', 'Members · this week\'s ranking')}</h4><div class="gldlist">${rows || `<p class="small muted">${T('Chargement…', 'Loading…')}</p>`}</div>${mem.length > 6 ? `<button class="btn sm ghost block" data-act="gld-all" style="margin-top:6px">${gldAll ? T('Réduire', 'Show less') : T(`Voir tous les membres (${mem.length})`, `See all members (${mem.length})`)}</button>` : ''}
     ${g.err ? `<p class="small" style="color:var(--warm);margin:8px 0 0">${esc(g.err)}</p>` : ''}
+    <button class="btn block gcbtn" data-act="go" data-v="gchat" style="margin-top:12px">${ic('chat', 16)} ${T('Chat de guilde', 'Guild chat')}${gcUnread() ? ` <span class="gcbadge">${gcUnread()}</span>` : ''}</button>
     <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" style="flex:1" data-act="gld-inv">${T('Inviter', 'Invite')} · ${esc(g.id)}</button>${own ? `<button class="btn" data-act="gld-edit">${T('Modifier', 'Edit')}</button>` : ''}<button class="btn" data-act="gld-sync">↻</button><button class="btn danger" data-act="gld-leave">${T('Quitter', 'Leave')}</button></div>${gldRewards()}`;
 }
 function gldRewards() {
@@ -12395,7 +12441,7 @@ function gCustom() {
   <button class="btn primary block" style="margin-top:12px" data-act="close">OK</button>`);
 }
 /* ===== Guilde épurée : chaque onglet montre de petites cartes résumé, le détail s'ouvre dans sa propre page ===== */
-const GVIEWS = ['guild', 'ghero', 'gquests', 'graid', 'gguild', 'gleague', 'gseason', 'garmory'];
+const GVIEWS = ['guild', 'ghero', 'gquests', 'graid', 'gguild', 'gleague', 'gseason', 'garmory', 'gchat'];
 const inGuild = () => GVIEWS.includes(cur().v);
 const gFmt = v => Math.round(v).toLocaleString(LOC());
 const gCap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
@@ -12703,7 +12749,7 @@ const VIEWS = {
   stats: ['Statistiques', () => vStats()], 'st-vol': ['Séries par muscle', () => vVolume()], 'st-radar': ['Répartition musculaire', () => vRadar()],
   'st-body': ['Carte des muscles', () => vBodyMap()], 'st-top': ['Principaux exercices', () => vTopEx()], 'st-rec': ['Records personnels', () => vRecords()],
   'st-month': ['Rapport mensuel', () => vMonth()], exercises: ['Exercices', () => vExList()], exdetail: ['Exercice', () => vExDetail()],
-  measures: ['Mesures et progrès', () => vBody()], clive: ['Cardio en direct', () => vCLive()], stretch: ['Étirements', () => vStretch()], stplay: ['Étirements', () => vStPlay()], timers: ['Intervalles', () => vTimers()], friends: ['Amis', () => vFriends()], notifs: ['Notifications', () => vNotifs()], world: ['Classement mondial', () => vWorld()], cardio: ['Cardio', () => vCardio()], recov: ['Récupération', () => vRecovery()], medals: ['Médailles', () => vMedals()], murank: ['Rangs par muscle', () => vMuscleRanks()], shadows: ['Arsenal', () => vShadows()], compare: ['Comparer deux périodes', () => vCompare()], year: ['Bilan de l\'année', () => vYear()], calendar: ['Calendrier', () => vCal2()], history: ['Séances', () => vHistAll()], settings: ['Réglages', () => vSettings()], setp: ['Réglages', () => vSetPage()], guild: ['Guilde', () => vGuild()], ghero: [() => T('Mon personnage', 'My character'), () => vGHero()], gquests: [() => T('Quêtes', 'Quests'), () => vGQuests()], graid: [() => T('Raid de guilde', 'Guild raid'), () => vGRaid()], gguild: [() => (S.guild && S.guild.name) || T('Ma guilde', 'My guild'), () => vGGuild()], gleague: [() => T('Ligues', 'Leagues'), () => vGLeague()], gseason: [() => T('Saison du mois', 'Monthly season'), () => vGSeason()], garmory: [() => T('Armurerie', 'Armory'), () => vGArmory()]
+  measures: ['Mesures et progrès', () => vBody()], clive: ['Cardio en direct', () => vCLive()], stretch: ['Étirements', () => vStretch()], stplay: ['Étirements', () => vStPlay()], timers: ['Intervalles', () => vTimers()], friends: ['Amis', () => vFriends()], notifs: ['Notifications', () => vNotifs()], world: ['Classement mondial', () => vWorld()], cardio: ['Cardio', () => vCardio()], recov: ['Récupération', () => vRecovery()], medals: ['Médailles', () => vMedals()], murank: ['Rangs par muscle', () => vMuscleRanks()], shadows: ['Arsenal', () => vShadows()], compare: ['Comparer deux périodes', () => vCompare()], year: ['Bilan de l\'année', () => vYear()], calendar: ['Calendrier', () => vCal2()], history: ['Séances', () => vHistAll()], settings: ['Réglages', () => vSettings()], setp: ['Réglages', () => vSetPage()], guild: ['Guilde', () => vGuild()], ghero: [() => T('Mon personnage', 'My character'), () => vGHero()], gquests: [() => T('Quêtes', 'Quests'), () => vGQuests()], graid: [() => T('Raid de guilde', 'Guild raid'), () => vGRaid()], gguild: [() => (S.guild && S.guild.name) || T('Ma guilde', 'My guild'), () => vGGuild()], gchat: [() => T('Chat de guilde', 'Guild chat'), () => vGChat()], gleague: [() => T('Ligues', 'Leagues'), () => vGLeague()], gseason: [() => T('Saison du mois', 'Monthly season'), () => vGSeason()], garmory: [() => T('Armurerie', 'Armory'), () => vGArmory()]
 };
 function headerRight(v) {
   if (['train', 'friends', 'guild'].includes(v)) return bellBtn();
@@ -13364,6 +13410,10 @@ document.addEventListener('click', e => {
     case 'fg-open': closeAll(); fgOpen(b.dataset.n); break;
     case 'fg-up': { const w = shadowArmy().find(x => norm(x.name) === b.dataset.n); if (!w) break; const F = fgSt(), l = fgLv(w.name), c = fgCost(l); if (l >= FG_MAX || fgLeft() < c) break; F.sp = (F.sp || 0) + c; F.lv[norm(w.name)] = l + 1; save(); RC = {}; closeAll(); toast(T(`${w.name} +${l + 1}`, `${w.name} +${l + 1}`)); fgOpen(w.name); setTimeout(() => { const x = document.querySelector('.modal .wpico'); if (x) { x.classList.add('wpflash'); try { sfx('crit'); } catch (e) {} } }, 30); break; }
     case 'egg-info': eggInfo(); break;
+    case 'gc-send': gcSend(); break;
+    case 'gc-unmute': S.gmute = {}; save(); render(); break;
+    case 'gc-who': { const uid = b.dataset.u, nm = b.dataset.n; modal(`<h2 style="margin-top:0">${esc(nm)}</h2><div class="menu"><button class="btn block" data-act="gc-mute" data-u="${esc(uid)}">${T('Masquer ses messages', 'Hide their messages')}</button>${S.guild && S.guild.owner === S.guild.me ? `<p class="small muted" style="margin:6px 0">${T('Tu es le chef : tu peux aussi le retirer de la guilde dans Ma guilde.', 'You are the leader: you can also remove them from the guild in My guild.')}</p>` : ''}<button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`); break; }
+    case 'gc-mute': { (S.gmute = S.gmute || {})[b.dataset.u] = 1; save(); closeModal(); gcRefresh(); toast(T('Messages masqués. Tu peux les réafficher en bas du chat.', 'Messages hidden. You can show them again at the bottom of the chat.')); break; }
     case 'q-full': toast(b.dataset.t || ''); break;
     case 'pow-open': modal(`<div class="row between"><h2 style="margin:0">${T('Pouvoir de la semaine', 'Power of the week')}</h2><button class="btn sm" data-act="close">✕</button></div>${powRow()}`); break;
     case 'story-open': modal(`<div class="row between"><h2 style="margin:0">${T('Histoire de classe', 'Class story')}</h2><button class="btn sm" data-act="close">✕</button></div>${storyRow()}`); break;
