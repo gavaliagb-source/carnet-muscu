@@ -3201,8 +3201,22 @@ function goalFit() { // l'objectif choisi et le poids visé vont-ils dans le mê
   if (d > 0 && o === 'fat') return T('Ton poids visé est plus haut, mais ton objectif est la perte de gras. Pour monter, choisis « Prendre du muscle ».', 'Your target weight is higher but your goal is fat loss. To go up, pick “Build muscle”.');
   return '';
 }
+function recompCard(ws) {
+  const cur = +ws[ws.length - 1].v, d0 = Date.now() - 28 * 864e5, old = ws.filter(x => new Date(x.d + 'T12:00') <= d0).pop() || ws[0], base = S.settings.recomp && S.settings.recomp.v ? +S.settings.recomp.v : +old.v, band = U() === 'kg' ? 1 : 2;
+  const pr = predict(ws.map(x => ({d: x.d + 'T12:00', v: +x.v}))), real = pr ? pr.slope * 30 : null, inBand = Math.abs(cur - base) <= band;
+  const wl = S.body.filter(b => b.m && +b.m.waist > 0).map(b => ({d: b.d, v: +b.m.waist})).sort((a, b) => a.d.localeCompare(b.d)), w0 = wl.find(x => new Date(x.d + 'T12:00') >= d0) || wl[0], w1 = wl[wl.length - 1], dw = w0 && w1 && w0 !== w1 ? w1.v - w0.v : null;
+  const pc = prCounts(), prs = S.history.filter(h => new Date(h.date) >= d0).reduce((a, h) => a + (pc.get(h.id) || 0), 0);
+  const cell = (l, v, ok) => `<div><span class="small muted">${l}</span><b style="${ok === true ? 'color:var(--ok)' : ok === false ? 'color:var(--warm)' : ''}">${v}</b></div>`;
+  const good = [inBand, dw == null ? null : dw <= 0, prs > 0].filter(x => x === true).length;
+  return `<div class="card goalc"><div class="row between"><b>${ic('target', 18)} ${T('Mon objectif', 'My goal')}</b><button class="btn sm" data-act="wg-open">${T('Modifier', 'Edit')}</button></div>
+    <div class="goalh"><span class="small muted">${T('Garder mon poids et prendre du muscle', 'Keep my weight, build muscle')}</span><b>${T('Poids stable', 'Stable weight')} : ${dec1(base - band)} – ${dec1(base + band)} ${U()}</b></div>
+    <p class="small muted" style="margin:6px 0 0">${T('En recomposition, la balance bouge peu : on suit plutôt ton tour de taille (il doit baisser ou rester stable) et ta force (elle doit monter).', 'In a recomposition the scale barely moves: track your waist (it should drop or hold) and your strength (it should go up).')}</p>
+    <div class="goalg">${cell(T('Poids', 'Weight'), `${dec1(cur)} ${U()}${real != null ? ` · ${real > 0 ? '+' : ''}${dec1(real)}/${T('mois', 'mo')}` : ''}`, inBand)}${cell(T('Tour de taille (4 sem.)', 'Waist (4 wk)'), dw == null ? T('à mesurer', 'to measure') : `${dw > 0 ? '+' : ''}${dec1(dw)} ${MU()}`, dw == null ? null : dw <= 0)}${cell(T('Records (4 sem.)', 'PRs (4 wk)'), String(prs), prs > 0)}${cell(T('Protéines visées', 'Protein target'), (nutriPlan() || {}).prot ? nutriPlan().prot + ' g' : '—')}</div>
+    <p class="small" style="margin:8px 0 0">${good >= 2 ? `<b style="color:var(--ok)">${T('Ça avance bien', 'Going well')}</b>` : `<b style="color:var(--warm)">${T('À surveiller', 'Keep an eye on it')}</b>`}${!inBand ? ' · ' + (cur > base ? T('Ton poids monte : enlève environ 150 kcal par jour.', 'Your weight is going up: cut about 150 kcal a day.') : T('Ton poids baisse : ajoute environ 150 kcal par jour.', 'Your weight is going down: add about 150 kcal a day.')) : prs === 0 ? ' · ' + T('Pas de record ce mois-ci : vise une répétition ou un peu de charge de plus à chaque séance.', 'No PR this month: aim for one more rep or a bit more weight each workout.') : ''}</p></div>`;
+}
 function wGoalCard(ws) {
   if (!ws.length) return '';
+  if ((S.settings.obj || 'muscle') === 'recomp') return recompCard(ws);
   const g = wGoal(), cur = +ws[ws.length - 1].v, o = (OB_GOALS().find(x => x[0] === (S.settings.obj || 'muscle')) || [])[2] || '';
   if (!g) return `<div class="card goalc"><div class="row between"><b>${ic('target', 18)} ${T('Mon objectif', 'My goal')}</b><span class="small muted">${esc(o)}</span></div><p class="small" style="margin:6px 0 10px">${T('Fixe un poids visé et un rythme : ton plan nutrition, ta date d\'arrivée et tes conseils s\'adaptent.', 'Set a target weight and a pace: your nutrition plan, finish date and tips adapt to it.')}</p><button class="btn primary block" data-act="wg-open">${T('Fixer mon objectif', 'Set my goal')}</button></div>`;
   const kgU = U() === 'kg' ? 1 : 2.20462, curKg = cur / kgU, gp = goalPace(curKg), tot = g.v - g.from, done = tot ? Math.max(0, Math.min(1, (cur - g.from) / tot)) : 1, left = Math.round(Math.abs(g.v - cur) * 10) / 10;
@@ -3248,11 +3262,11 @@ function wGoalOpen() {
   modal(`<div class="row between"><h2 style="margin:0">${T('Mon objectif', 'My goal')}</h2><button class="btn sm" data-act="close">✕</button></div>
     <p class="muted small" style="margin:6px 0 10px">${T('Ton poids actuel', 'Your current weight')}${CLN()} <b>${cur || '—'} ${U()}</b></p>
     <label>${T('Ce que tu veux', 'What you want')}</label><div class="seg wrap" style="margin-bottom:10px">${OB_GOALS().map(x => `<button class="${o === x[0] ? 'on' : ''}" data-act="wg-obj" data-v="${x[0]}">${esc(x[2])}</button>`).join('')}</div>
-    <label>${T('Poids visé', 'Target weight')} (${U()}) <span class="muted" style="font-weight:500">· ${T('facultatif', 'optional')}</span></label><input id="wgv" inputmode="decimal" value="${g ? g.v : ''}" placeholder="${T('ex.', 'e.g.')} ${cur ? Math.round(+cur + (up ? 10 : o === 'fat' ? -10 : 0)) : ''}">
+    ${o === 'recomp' ? `<p class="small" style="margin:4px 0 0">${T(`On garde ton poids autour de <b>${cur} ${U()}</b>. Tes calories restent au maintien et tes protéines sont plus hautes (environ 2,2 g par kg), pour construire du muscle sans prendre de gras. Ce qui compte : ton tour de taille et ta force.`, `We keep your weight around <b>${cur} ${U()}</b>. Calories stay at maintenance and protein is higher (about 2.2 g per kg), to build muscle without gaining fat. What matters: your waist and your strength.`)}</p><button class="btn primary block" data-act="wg-recomp" style="margin-top:12px">${T('Enregistrer', 'Save')}</button>` : `<label>${T('Poids visé', 'Target weight')} (${U()}) <span class="muted" style="font-weight:500">· ${T('facultatif', 'optional')}</span></label><input id="wgv" inputmode="decimal" value="${g ? g.v : ''}" placeholder="${T('ex.', 'e.g.')} ${cur ? Math.round(+cur + (up ? 10 : o === 'fat' ? -10 : 0)) : ''}">
     <label style="margin-top:10px">${T('Rythme', 'Pace')}</label><div class="seg" style="margin-bottom:4px">${[T('Doux', 'Easy'), T('Recommandé', 'Recommended'), T('Rapide', 'Fast')].map((l, i) => `<button class="${pl === i ? 'on' : ''}" data-act="wg-pace" data-v="${i}">${l}<br><small>${pace[i] ? '≈ ' + (up ? fmtPace(pace[i], 1) : fmtPace(-pace[i], -1)).replace(/^[+-]/, '') : ''}</small></button>`).join('')}</div>
     <p class="small muted">${o === 'fat' ? T('Perdre 0,5 à 1 % de ton poids par semaine garde ton muscle et ton énergie.', 'Losing 0.5 to 1% of your weight per week keeps your muscle and energy.') : up ? (S.settings.exp === 'adv' ? T('Niveau avancé : le muscle vient lentement. Monter plus vite ajoute surtout du gras.', 'Advanced level: muscle comes slowly. Gaining faster mostly adds fat.') : S.settings.exp === 'beg' ? T('Débutant : tu peux prendre du muscle assez vite, profites-en.', 'Beginner: you can build muscle fairly fast, make the most of it.') : T('Prendre lentement limite le gras : le muscle se construit doucement.', 'Gaining slowly limits fat: muscle builds slowly.')) : T('Le rythme sert seulement si ton poids visé est différent de ton poids actuel.', 'The pace only matters if your target weight differs from your current weight.')} ${T('Sans poids visé, ton plan nutrition suit seulement ton objectif.', 'Without a target weight, your nutrition plan just follows your goal.')}</p>
     <button class="btn primary block" data-act="wg-save" style="margin-top:8px">${T('Enregistrer', 'Save')}</button>
-    ${g ? `<button class="btn block" data-act="wg-del" style="margin-top:8px">${T('Retirer le poids visé', 'Remove the target weight')}</button>` : ''}`, {id: 'wgoal'});
+    ${g ? `<button class="btn block" data-act="wg-del" style="margin-top:8px">${T('Retirer le poids visé', 'Remove the target weight')}</button>` : ''}`}`, {id: 'wgoal'});
 }
 function saveBody() {
   const d = $('#bd').value || dkey(new Date());
@@ -5074,16 +5088,16 @@ function nutriPlan() {
   const kg = U() === 'kg' ? +L.w : +L.w / 2.20462, hm = +m.h / 100, f = m.sex === 'f', days = +S.settings.goal || 3, obj = S.settings.obj || 'muscle';
   const bmr = 10 * kg + 6.25 * +m.h - 5 * +m.age + (f ? -161 : 5);
   const act = days <= 1 ? 1.2 : days <= 3 ? 1.375 : days <= 5 ? 1.55 : 1.725, tdee = bmr * act;
-  let adj = {fat: -0.2, muscle: S.settings.exp === 'beg' ? 0.12 : 0.08, force: 0.05, fit: 0}[obj] ?? 0;
+  let adj = {fat: -0.2, muscle: S.settings.exp === 'beg' ? 0.12 : 0.08, force: 0.05, fit: 0, recomp: kg / (hm * hm) > 25 ? -0.05 : 0}[obj] ?? 0;
   /* Objectif de poids avec un rythme : les calories suivent le rythme choisi (1 kg de gras ≈ 7 700 kcal) */
-  const gp = goalPace(kg); if (gp) adj = (gp.kgWk * 7700 / 7) / tdee;
+  const gp = obj === 'recomp' ? null : goalPace(kg); if (gp) adj = (gp.kgWk * 7700 / 7) / tdee;
   let kcal = Math.max(tdee * (1 + adj), f ? 1300 : 1600, bmr * 1.05); kcal = Math.round(kcal / 10) * 10;
-  const ref = Math.min(kg, 25 * hm * hm), prot = Math.round(ref * ({fat: 2.1, muscle: 1.8, force: 1.8, fit: 1.6}[obj] || 1.8) / 5) * 5;
+  const ref = Math.min(kg, 25 * hm * hm), prot = Math.round(ref * ({fat: 2.1, muscle: 1.8, force: 1.8, fit: 1.6, recomp: 2.2}[obj] || 1.8) / 5) * 5;
   const fat = Math.round(Math.max(ref * 0.8, kcal * 0.25 / 9) / 5) * 5, carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4 / 5) * 5);
   return {kcal, prot, fat, carb, tdee: Math.round(tdee / 10) * 10, water: Math.round(kg * 0.035 * 10) / 10, obj, days, adj, gp};
 }
 function nutriCard(full) {
-  const n = nutriPlan(), OBJ = {fat: T('perte de gras', 'fat loss'), muscle: T('prise de muscle', 'muscle gain'), force: T('force', 'strength'), fit: T('rester en forme', 'staying fit')};
+  const n = nutriPlan(), OBJ = {fat: T('perte de gras', 'fat loss'), muscle: T('prise de muscle', 'muscle gain'), force: T('force', 'strength'), fit: T('rester en forme', 'staying fit'), recomp: T('recomposition', 'recomposition')};
   if (n.miss) return `<div class="card nutri"><b>${T('Mon plan nutrition', 'My nutrition plan')}</b><p class="small muted" style="margin:6px 0 10px">${T(`Il manque ${n.miss.join(', ')} pour calculer tes calories et tes macros.`, `Missing ${n.miss.join(', ')} to work out your calories and macros.`)}</p><button class="btn sm" data-act="${n.miss.length === 1 && /poids|weight/.test(n.miss[0]) ? 'go" data-v="measures' : 'ob-edit'}">${T('Compléter', 'Complete')}</button></div>`;
   const bar = (v, c) => `<i style="flex:${v};background:${c}"></i>`, kp = n.prot * 4, kc = n.carb * 4, kf = n.fat * 9;
   return `<div class="card nutri"><div class="row between"><b>${T('Mon plan nutrition', 'My nutrition plan')}</b><span class="small muted">${OBJ[n.obj] || ''}${n.gp ? ` · ${fmtPace(n.gp.kgWk * (U() === 'kg' ? 1 : 2.20462), n.gp.dir)}` : ''}</span></div>
@@ -7926,9 +7940,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.142.4'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.143.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.143.0', d: '2026-11-28', fr: ['Nouvel objectif « Garder mon poids et prendre du muscle » (recomposition) : calories au maintien, protéines plus hautes, et on suit ton poids stable, ton tour de taille et tes records au lieu d\'un poids visé'], en: ['New goal “Keep my weight, build muscle” (recomposition): maintenance calories, higher protein, and we track a stable weight, your waist and your PRs instead of a target weight']},
   {v: '9.142.4', d: '2026-11-28', fr: ['Mon objectif : le rythme de prise de muscle dépend de ton niveau (plus lent quand tu es avancé) et s\'affiche par mois ; le poids visé est facultatif'], en: ['My goal: the muscle-gain pace depends on your level (slower when advanced) and shows per month; the target weight is optional']},
   {v: '9.142.3', d: '2026-11-28', fr: ['Amis : « Voir les exercices » d\'une séance fonctionne de nouveau', 'Profil : la carte Amis est retirée (l\'onglet Amis est en bas)'], en: ['Friends: “See all exercises” on a workout works again', 'Profile: the Friends card is removed (the Friends tab is at the bottom)']},
   {v: '9.142.2', d: '2026-11-28', fr: ['Nouvelle bannière « Meilleur ami de la nature » : les 10 compagnons réunis'], en: ['New “Nature\'s best friend” banner: all 10 companions together']},
@@ -13580,6 +13595,7 @@ document.addEventListener('click', e => {
     case 'body-save': saveBody(); break;
     case 'wg-open': wgPace = null; wGoalOpen(); break;
     case 'wg-obj': { const v = ($('#wgv') || {}).value; S.settings.obj = b.dataset.v; save(); closeAll(); wGoalOpen(); if ($('#wgv') && v) $('#wgv').value = v; break; }
+    case 'wg-recomp': { const ws = bodySeries('w'); S.settings.obj = 'recomp'; delete S.settings.wGoal; if (ws.length) S.settings.recomp = {v: +ws[ws.length - 1].v, u: U()}; save(); closeAll(); render(); toast(T('Objectif enregistré', 'Goal saved')); break; }
     case 'wg-pace': { wgPace = +b.dataset.v; document.querySelectorAll('[data-act="wg-pace"]').forEach(x => x.classList.toggle('on', x === b)); break; }
     case 'wk-recap': weekRecap(false); break;
     case 'wg-del': delete S.settings.wGoal; save(); closeAll(); render(); break;
@@ -13727,7 +13743,7 @@ setTimeout(rotCap, 800);
 let bootRe = 0; try { render(); } catch (e) { bootRe = 1; console.warn('premier affichage reporté', e); } // un écran (ex. Cardio) peut avoir besoin d'une partie du script plus bas : on le refait à la fin, sinon tout le reste du démarrage sautait
 try { const sc = sessionStorage.getItem('cm-scroll'); sessionStorage.removeItem('cm-scroll'); if (sc && stack.length === 1) { const [t, y] = sc.split(':'); if (t === stack[0].v && +y > 0) requestAnimationFrame(() => window.scrollTo(0, +y)); } } catch (e) {}
 /* ===================== Accueil : connexion Google + création du profil ===================== */
-const OB_GOALS = () => [['muscle', '💪', T('Prendre du muscle', 'Build muscle'), T('8 à 12 reps', '8 to 12 reps')], ['force', '⚡', T('Gagner en force', 'Get stronger'), T('4 à 6 reps, charges lourdes', '4 to 6 reps, heavy weights')], ['fat', '🔥', T('Perdre du gras', 'Lose fat'), T('10 à 15 reps et cardio', '10 to 15 reps and cardio')], ['fit', '❤️', T('Rester en forme', 'Stay fit'), T('Équilibré', 'Balanced')]];
+const OB_GOALS = () => [['muscle', '💪', T('Prendre du muscle', 'Build muscle'), T('8 à 12 reps', '8 to 12 reps')], ['force', '⚡', T('Gagner en force', 'Get stronger'), T('4 à 6 reps, charges lourdes', '4 to 6 reps, heavy weights')], ['fat', '🔥', T('Perdre du gras', 'Lose fat'), T('10 à 15 reps et cardio', '10 to 15 reps and cardio')], ['recomp', '⚖️', T('Garder mon poids et prendre du muscle', 'Keep my weight, build muscle'), T('8 à 12 reps, poids stable', '8 to 12 reps, stable weight')], ['fit', '❤️', T('Rester en forme', 'Stay fit'), T('Équilibré', 'Balanced')]];
 const defReps = () => ({force: '4-6', fat: '10-15'})[S.settings.obj] || '8-12';
 const dobAge = dob => { if (!/^\d{4}-\d{2}-\d{2}$/.test(dob || '')) return null; const [y, m, d] = dob.split('-').map(Number), n = new Date(); let a = n.getFullYear() - y; if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d)) a--; return a > 0 && a < 120 ? a : null; };
 const ageOf = () => dobAge(S.settings.dob) || (S.settings.by ? new Date().getFullYear() - S.settings.by : null);
@@ -14152,7 +14168,7 @@ function obRender() {
     <div><label>${T('Poids', 'Weight')} (${d.unit})</label><input id="ob_w" inputmode="decimal" value="${esc(d.w)}" placeholder="${d.unit}"></div></div>
     <div class="ob-note">${ic('lock', 16)}<span>${T('Reste privé : tes amis ne voient jamais ton âge, ta taille ni ton poids.', 'Stays private: your friends never see your age, height or weight.')}</span></div>
     ${nextBtn(T('Continuer', 'Continue'), edit ? '' : `<button class="ob-ghost" data-act="ob-skip" style="order:2">${T('Passer cette étape', 'Skip this step')}</button>`)}`; }
-  else if (step === 'obj') { const GI = {muscle: ['dumbbell', '#4ade80'], force: ['zap', '#facc15'], fat: ['flame', '#fb923c'], fit: ['heart', '#f472b6']};
+  else if (step === 'obj') { const GI = {recomp: ['target', '#38bdf8'], muscle: ['dumbbell', '#4ade80'], force: ['zap', '#facc15'], fat: ['flame', '#fb923c'], fit: ['heart', '#f472b6']};
     h = `${title(T('Ton entraînement', 'Your training'), T('On s\'en sert pour tes répétitions, tes séries et ton programme de départ.', 'We use it for your reps, your sets and your starting program.'))}
     <label>${T('Objectif', 'Goal')}</label><div>${OB_GOALS().map(([k, , l, s]) => `<button class="ob-opt ${d.obj === k ? 'on' : ''}" data-act="ob-seg" data-k="obj" data-v="${k}">${sTile((GI[k] || ['target'])[0], (GI[k] || [])[1], 20)}<span><b>${l}</b><small>${s}</small></span><i class="ob-rad"></i></button>`).join('')}</div>
     <label>${T('Ton niveau', 'Your level')}</label>${obSeg('exp', [['beg', T('Débutant', 'Beginner')], ['int', T('Intermédiaire', 'Intermediate')], ['adv', T('Avancé', 'Advanced')]])}
