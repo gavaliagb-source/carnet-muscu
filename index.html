@@ -7996,9 +7996,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.153.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.153.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.153.2', d: '2026-11-29', fr: ['Talents : un bouton « Confirmer » et la mention « Choisi » sur ton choix. Les classes avancées n\'ont plus deux talents identiques au même palier.'], en: ['Talents: a “Confirm” button and a “Picked” label on your choice. Advanced classes no longer have two identical talents in the same tier.']},
   {v: '9.153.1', d: '2026-11-29', fr: ['Placement des points : l\'appli te demande maintenant si tu veux les placer toi-même ou automatiquement, au lieu de le faire toute seule. Si tes points avaient été placés automatiquement, tu peux les replacer gratuitement une fois (Attributs).'], en: ['Point placement: the app now asks whether you want to place them yourself or automatically, instead of doing it on its own. If your points were placed automatically, you can respec them for free once (Attributes).']},
   {v: '9.153.0', d: '2026-11-29', fr: ['Une carte « À faire maintenant » en haut de la Guilde te montre toujours la prochaine chose à faire : ouvrir un coffre, choisir ton talent, forger ton arme, ta quête du jour…', 'Une seule sorte de fragments de coffre : ils débloquent les récompenses des 4 collections. Rien de ce que tu avais débloqué n\'est perdu.'], en: ['A “Do this now” card at the top of the Guild always shows your next step: open a chest, pick a talent, forge your weapon, your daily quest…', 'One kind of chest fragment: they unlock the rewards of all 4 collections. Nothing you had unlocked is lost.']},
   {v: '9.152.0', d: '2026-11-29', fr: ['Le « boss du mois » s\'appelle maintenant l\'« épreuve du mois » : tu l\'affrontes seul en dépassant une charge cible. Le mot « boss » sert seulement au raid, que tu combats chaque semaine avec ta guilde.'], en: ['The “boss of the month” is now the “monthly trial”: you face it alone by passing a target weight. The word “boss” is now only used for the raid, which you fight every week with your guild.']},
@@ -11089,8 +11090,8 @@ function talOpen() {
   const cl = clsCur(); if (!cl) { toast(T('Choisis d\'abord une classe.', 'Pick a class first.')); return; }
   modal(`<div class="row between"><h2 style="margin:0">${T('Talents', 'Talents')} · ${esc(pclName(cl))}</h2><button class="btn sm" data-act="close">✕</button></div>
     <p class="small muted" style="margin:6px 0 10px">${T('Un nouveau palier s\'ouvre aux niveaux 10, 20, 30, 40 et 50. Choisis 1 talent sur 2 à chaque palier. Tu peux changer quand tu veux, gratuitement.', 'A new tier opens at levels 10, 20, 30, 40 and 50. Pick 1 of 2 talents in each tier. You can change any time, for free.')}</p>
-    ${CT_LV.map((L, i) => { const P = ctPick(cl), on = attrLvl() >= L; return `<div style="margin:0 0 10px"><div class="small muted" style="margin-bottom:4px">${T('Niveau', 'Level')} ${L}${on ? '' : ` · ${T('verrouillé', 'locked')}`}</div><div class="ctrow">${ctOpts(cl, i).map((o, j) => `<button class="ctopt${P[i] === j ? ' on' : ''}" data-act="ct-pick" data-i="${i}" data-j="${j}" ${on ? '' : 'disabled'}><b>${esc(T(o[0], o[1]))}</b><span class="small">${esc(T(o[2], o[3]))}</span></button>`).join('')}</div></div>`; }).join('')}
-`, {id: 'talsheet'});
+    ${CT_LV.map((L, i) => { const P = ctPick(cl), on = attrLvl() >= L; return `<div style="margin:0 0 10px"><div class="small muted" style="margin-bottom:4px">${T('Niveau', 'Level')} ${L}${on ? '' : ` · ${T('verrouillé', 'locked')}`}</div><div class="ctrow">${ctOpts(cl, i).map((o, j) => `<button class="ctopt${P[i] === j ? ' on' : ''}" data-act="ct-pick" data-i="${i}" data-j="${j}" ${on ? '' : 'disabled'}>${P[i] === j && on ? `<span class="small" style="color:var(--accent);font-weight:800">${ic('check', 13)} ${T('Choisi', 'Picked')}</span>` : ''}<b>${esc(T(o[0], o[1]))}</b><span class="small">${esc(T(o[2], o[3]))}</span></button>`).join('')}</div></div>`; }).join('')}
+<button class="btn primary block" data-act="ct-done" style="margin-top:6px">${T('Confirmer', 'Confirm')}</button>`, {id: 'talsheet'});
 }
 function talFinish(h) { const r = talR('xp'); if (!r || !h) return 0; const xp = Math.round((100 + h.exercises.reduce((u, e) => u + work(e.sets).length, 0) * 5) * .05 * r); return giveXp('tal', h.id, xp, '') ? xp : 0; }
 
@@ -11118,7 +11119,7 @@ const CT = {
       [['Lien profond', 'Deep bond', 'Ta bête est 30 % plus forte', 'Your beast is 30% stronger', {beast: .3}], ['Récolte', 'Harvest', '+25 % d\'éclats de forge', '+25% forge shards', {mat: .25}]],
       [['Bénédiction', 'Blessing', '+8 % de coups critiques', '+8% critical hits', {crit: .08}], ['Gardien', 'Guardian', '+12 % de dégâts au raid', '+12% raid damage', {dmg: .12}]]]
 };
-const ctOpts = (k, i) => { const ps = pclParts(k); return ps.length === 1 ? CT[k][i] : [CT[ps[0]][i][0], CT[ps[1]][i][0]]; };
+const ctOpts = (k, i) => { const ps = pclParts(k); if (ps.length === 1) return CT[k][i]; const a = CT[ps[0]][i][0]; let b = CT[ps[1]][i][0]; if (Object.keys(a[4])[0] === Object.keys(b[4])[0]) b = CT[ps[1]][i][1]; return [a, b]; }; // classe avancée : jamais deux fois le même effet
 const ctMig = () => { if (S.ctalV === 2) return; if (S.ctal) Object.keys(S.ctal).forEach(k => { if (Array.isArray(S.ctal[k])) S.ctal[k].unshift(null); }); S.ctalV = 2; }; // 9.149 : nouveau palier au niveau 10 en tête
 const ctPick = k => { ctMig(); return ((S.ctal = S.ctal || {})[k] = S.ctal[k] || []); };
 const ctHot = () => { ctMig(); const k = clsCur(); if (!k || !GAME()) return 0; const P = (S.ctal || {})[k] || [], lv = attrLvl(); return CT_LV.filter((L, i) => lv >= L && P[i] == null).length; };
@@ -13072,7 +13073,8 @@ document.addEventListener('click', e => {
     case 'ra-atk': raAttack(b.dataset.k); break;
     case 'pow-use': powUse(b.dataset.c); break;
     case 'tal-open': talOpen(); break;
-    case 'ct-pick': { const k = clsCur(), i = +b.dataset.i, j = +b.dataset.j; if (!k || attrLvl() < CT_LV[i]) break; const P = ctPick(k); P[i] = P[i] === j ? null : j; save(); RC = {}; closeAll(); talOpen(); break; }
+    case 'ct-pick': { const k = clsCur(), i = +b.dataset.i, j = +b.dataset.j; if (!k || attrLvl() < CT_LV[i]) break; const P = ctPick(k); P[i] = P[i] === j ? null : j; save(); RC = {}; closeAll(); render(); talOpen(); break; }
+    case 'ct-done': closeAll(); RC = {}; render(); toast(T('Talents enregistrés', 'Talents saved')); break;
     case 'fg-open': closeAll(); fgOpen(b.dataset.n); break;
     case 'fg-up': { const w = shadowArmy().find(x => norm(x.name) === b.dataset.n); if (!w) break; const F = fgSt(), l = fgLv(w.name), c = fgCost(l); if (l >= FG_MAX || fgLeft() < c) break; F.sp = (F.sp || 0) + c; F.lv[norm(w.name)] = l + 1; save(); RC = {}; closeAll(); toast(T(`${w.name} +${l + 1}`, `${w.name} +${l + 1}`)); fgOpen(w.name); break; }
     case 'pow-open': modal(`<div class="row between"><h2 style="margin:0">${T('Pouvoir de la semaine', 'Power of the week')}</h2><button class="btn sm" data-act="close">✕</button></div>${powRow()}`); break;
