@@ -7009,6 +7009,7 @@ function dailyQuest0(d, extra) {
   const NEWQ = {over, volp, stretch};
   const byId = id => id === 'cmin' ? cmin() : String(id).startsWith('over|') ? over(String(id).slice(5)) : String(id).startsWith('volp|') ? volp(+String(id).slice(5)) : NEWQ[id] ? NEWQ[id]() : pool.find(x => x.id === id && x.goal != null);
   const today = dkey(new Date()) === k; let qp = (S.qPick || {})[k];
+  if (today && R && qp && !qLog()[k] && (S.qPickR || {})[k] && S.qPickR[k] !== R.id) qp = null; // quête choisie pour la routine prévue, mais tu en fais une autre : on la rechoisit pour celle-ci
   if (today && R && qp && String(qp).startsWith('over|')) { const n = norm(String(qp).slice(5)); // quête choisie pour une autre routine (prévue Push B, faite Push A) : impossible à réussir, on la rechoisit
     if (!R.exercises.some(e => norm(e.name) === n) && !S.history.some(x => dkey(x.date) === k && x.exercises.some(e => norm(e.name) === n)) && !(S.active && S.active.exercises.some(e => norm(e.name) === n))) { delete S.qPick[k]; qp = null; } }
   let q = qp ? byId(qp) : null;
@@ -7020,10 +7021,10 @@ function dailyQuest0(d, extra) {
       const L = ['over', 'pr', 'volp', 'over', 'stretch', 'push']; for (let n = 0; n < L.length && !q; n++) q = byId(L[(sd + n) % L.length]) || null;
     }
     if (!q) { let i = sd % pool.length; for (let n = 0; n < pool.length && pool[i].goal == null; n++) i = (i + 1) % pool.length; q = pool[i]; }
-    if (today) { const P = S.qPick = S.qPick || {}; P[k] = q.pk || q.id; Object.keys(P).forEach(d0 => { if (d0 < dkey(new Date(Date.now() - 60 * 864e5))) delete P[d0]; }); }
+    if (today) { const P = S.qPick = S.qPick || {}; P[k] = q.pk || q.id; const PR_ = S.qPickR = S.qPickR || {}; PR_[k] = R ? R.id : ''; Object.keys(PR_).forEach(d0 => { if (d0 < dkey(new Date(Date.now() - 60 * 864e5))) delete PR_[d0]; }); Object.keys(P).forEach(d0 => { if (d0 < dkey(new Date(Date.now() - 60 * 864e5))) delete P[d0]; }); }
   }
   const hs = S.history.filter(x => dkey(x.date) === k).concat(extra || []), cur = q.cur(hs);
-  return {k, ...q, cur, done: cur >= q.goal, text: T(q.t[0], q.t[1]).replace('#', q.goal.toLocaleString(LOC()))};
+  return {k, ...q, rid: (S.qPickR || {})[k], cur, done: cur >= q.goal, text: T(q.t[0], q.t[1]).replace('#', q.goal.toLocaleString(LOC()))};
 }
 /* Note la quête du jour et le donjon de la semaine quand ils sont réussis. Renvoie ce qui vient d'être accompli. */
 /* Quêtes ratées : −100 XP chacune (−10 avant la v9.40). Une quête est ratée si c'était un jour d'entraînement prévu et qu'elle n'a pas été accomplie.
@@ -7037,7 +7038,19 @@ function plannedDay(d) {
   if (cycleOn()) return !!(S.cycle && S.cycle.days && S.cycle.days[i]);
   const v = S.schedule && S.schedule[i]; return !!v && v !== 'rest' && S.routines.some(r => r.id === v);
 }
+function qUnfair(q, d) { // la quête ne pouvait pas être réussie avec la séance faite ce jour-là
+  try { const k = dkey(d), R = questRoutine(d), hs = S.history.filter(x => dkey(x.date) === k);
+    if (q.rid && R && q.rid !== R.id) return true;
+    if (q.id === 'over' && q.pk) { const n = norm(String(q.pk).slice(5)); return !hs.some(h => h.exercises.some(e => norm(e.name) === n)) && !(R && R.exercises.some(e => norm(e.name) === n)); }
+  } catch (e) {} return false;
+}
+function qFailFix() { // une fois : on rend les −100 XP des quêtes ratées qui visaient une autre routine (bug corrigé en 9.161)
+  if (S.qfFix1) return; S.qfFix1 = 1; let n = 0;
+  Object.keys(qFail()).forEach(k => { const d = new Date(k + 'T12:00:00'); if (Date.now() - d > 60 * 864e5 || !S.history.some(x => dkey(x.date) === k)) return; if (qUnfair(dailyQuest(d), d)) { delete S.qFail[k]; n++; } });
+  save(); if (n) setTimeout(() => toast(T(`${n} quête${n > 1 ? 's' : ''} ratée${n > 1 ? 's' : ''} par erreur : ${n * QFAIL_XP} XP rendus`, `${n} quest${n > 1 ? 's' : ''} failed by mistake: ${n * QFAIL_XP} XP returned`)), 2500);
+}
 function syncQuestFails() {
+  try { qFailFix(); } catch (e) {}
   if (!S.history.length) return;
   const today = dkey(new Date());
   if (!S.qStart) { S.qStart = today; save(); return; }
@@ -7047,7 +7060,8 @@ function syncQuestFails() {
     const k = dkey(d); if (k < S.qStart || qLog()[k] || qFail()[k] || (S.qSafe && S.qSafe[k])) continue;
     const trained = S.history.some(x => dkey(x.date) === k);
     if (!plannedDay(d) && !trained) continue;
-    if (dailyQuest(new Date(d)).done) { qLog()[k] = new Date(d).toISOString(); changed = true; continue; }
+    const dq = dailyQuest(new Date(d)); if (dq.done) { qLog()[k] = new Date(d).toISOString(); changed = true; continue; }
+    if (trained && qUnfair(dq, d)) continue; // quête qui visait une autre routine que celle faite ce jour-là : pas de pénalité
     qFail()[k] = QFAIL_XP; changed = true;
   }
   if (S.qChk !== today) { S.qChk = today; changed = true; }
@@ -8029,9 +8043,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.161.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.161.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.161.2', d: '2026-11-29', fr: ['Quête du jour : si tu fais une autre routine que celle prévue, toute la quête se rechoisit pour ta vraie routine (avant, seule « Bats ton … » était corrigée ; « Soulève plus que la dernière fois » pouvait viser le volume d\'une autre routine).', 'Une quête qui visait une autre routine que celle faite ce jour-là ne compte plus comme ratée. Les −100 XP déjà perdus pour ça sont rendus.'], en: ['Daily quest: if you do a different routine than the planned one, the whole quest is picked again for your real routine (before, only "Beat your …" was fixed; "Lift more than last time" could target another routine\'s volume).', 'A quest that targeted a different routine than the one done that day no longer counts as failed. The −100 XP already lost for this are returned.']},
   {v: '9.161.1', d: '2026-11-29', fr: ['Correction : la quête « Bats ton … sur un exercice » pouvait viser un exercice d\'une autre routine (celle prévue au planning) quand tu en faisais une autre. Elle se rechoisit maintenant dans la routine que tu fais.', 'Pendant la séance, touche la quête pour lire son texte en entier.'], en: ['Fix: the "Beat your … on an exercise" quest could target an exercise from another routine (the planned one) when you did a different one. It now picks again from the routine you are doing.', 'During a workout, tap the quest to read its full text.']},
   {v: '9.161.0', d: '2026-11-29', fr: ['Défis : nouveau type « Progression », où chacun se bat contre sa propre moyenne des 4 dernières semaines. Un débutant peut battre un avancé s\'il s\'améliore plus.', 'Revanche : à la fin d\'un défi, un bouton relance le même défi contre le même ami (tu peux changer le gage).', 'Alertes : tu es prévenu quand ton ami te dépasse dans un défi, et quand tu reprends la tête.', 'L\'Œuf parasite a maintenant sa propre image.'], en: ['Challenges: new "Progress" type, where each person competes against their own average of the last 4 weeks. A beginner can beat an advanced lifter by improving more.', 'Rematch: when a challenge ends, a button restarts the same challenge against the same friend (you can change the forfeit).', 'Alerts: you are told when your friend passes you in a challenge, and when you take the lead back.', 'The Parasite egg has its own image.']},
   {v: '9.160.1', d: '2026-11-29', fr: ['Gage : écris directement dans la case du gage ce que tu as fait (par exemple 10 pompes, puis 10 autres plus tard). Ça s\'additionne jusqu\'au total.'], en: ['Forfeit: enter what you did right in the forfeit box (for example 10 push-ups, then 10 more later). It adds up to the total.']},
