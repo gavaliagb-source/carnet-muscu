@@ -6184,6 +6184,7 @@ function attrSt() {
   const A = S.attr, pr = (S.prestige || []).length;
   if (!A.v2) { A.v2 = 1; if (A.cls) A.pcls = [...new Set([...(A.pcls || []), A.cls])]; A.p = {}; A.cls = ''; A.fresh = 1; } // nouveau système : tout le monde rechoisit sa classe de départ, points rendus
   if (!A.v3) { A.v3 = 1; if (A.manual === 1) A.pm = 'man'; else if (Object.keys(A.p || {}).length) A.free = 1; delete A.manual; } // 9.153.1 : le placement auto doit être choisi ; ceux dont les points ont été placés tout seuls peuvent les replacer gratuitement une fois
+  if (!A.v4) { A.v4 = 1; if (Object.keys(A.p || {}).length && !A.freeUsed) A.free = 1; } // 9.153.3 : ceux qui étaient passés en « je place moi-même » après un placement auto ont aussi droit au replacement gratuit
   if (pr > (A.pp || 0)) { if (A.cls) A.pcls = [...new Set([...(A.pcls || []), A.cls])]; A.p = {}; A.cls = ''; delete A.from; A.pp = pr; A.reborn = 1; } // Prestige : nouvelle classe de départ
   return A;
 }
@@ -7996,9 +7997,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.153.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.153.3'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.153.3', d: '2026-11-29', fr: ['Replacement gratuit des points (1 fois) aussi pour ceux qui étaient déjà passés en « je place moi-même » après un placement automatique.'], en: ['Free point respec (once) also for those who had switched to “place them myself” after an automatic placement.']},
   {v: '9.153.2', d: '2026-11-29', fr: ['Talents : un bouton « Confirmer » et la mention « Choisi » sur ton choix. Les classes avancées n\'ont plus deux talents identiques au même palier.'], en: ['Talents: a “Confirm” button and a “Picked” label on your choice. Advanced classes no longer have two identical talents in the same tier.']},
   {v: '9.153.1', d: '2026-11-29', fr: ['Placement des points : l\'appli te demande maintenant si tu veux les placer toi-même ou automatiquement, au lieu de le faire toute seule. Si tes points avaient été placés automatiquement, tu peux les replacer gratuitement une fois (Attributs).'], en: ['Point placement: the app now asks whether you want to place them yourself or automatically, instead of doing it on its own. If your points were placed automatically, you can respec them for free once (Attributes).']},
   {v: '9.153.0', d: '2026-11-29', fr: ['Une carte « À faire maintenant » en haut de la Guilde te montre toujours la prochaine chose à faire : ouvrir un coffre, choisir ton talent, forger ton arme, ta quête du jour…', 'Une seule sorte de fragments de coffre : ils débloquent les récompenses des 4 collections. Rien de ce que tu avais débloqué n\'est perdu.'], en: ['A “Do this now” card at the top of the Guild always shows your next step: open a chest, pick a talent, forge your weapon, your daily quest…', 'One kind of chest fragment: they unlock the rewards of all 4 collections. Nothing you had unlocked is lost.']},
@@ -13138,7 +13140,7 @@ document.addEventListener('click', e => {
     case 'at-cls': { const A = attrSt(), k = b.dataset.k; if (!PCL[k] || A.cls) break; if (!confirm(T(`Commencer en ${pclName(k)}? Tu pourras changer de classe à ton prochain Prestige.`, `Start as ${pclName(k)}? You can change class at your next Prestige.`))) break; A.cls = k; delete A.reborn; delete A.fresh; save(); RC = {}; DV++; closeAll(); render(); confetti(60); toast(T(`Tu es maintenant ${pclName(k)}`, `You are now a ${pclName(k)}`)); setTimeout(attrOpen, 400); break; }
     case 'at-man': { const A = attrSt(); A.pm = A.pm === 'auto' ? 'man' : 'auto'; attrAuto(); save(); RC = {}; closeAll(); attrOpen(); break; }
     case 'at-pm': { const A = attrSt(); A.pm = b.dataset.v === 'auto' ? 'auto' : 'man'; attrAuto(); save(); RC = {}; closeAll(); attrOpen(); break; }
-    case 'at-free': { const A = attrSt(); if (!A.free) break; if (!confirm(T('Replacer tous tes points gratuitement? Tu pourras les placer comme tu veux.', 'Respec all your points for free? You can place them however you like.'))) break; A.p = {}; delete A.free; A.pm = 'man'; save(); RC = {}; closeAll(); attrOpen(); break; }
+    case 'at-free': { const A = attrSt(); if (!A.free) break; if (!confirm(T('Replacer tous tes points gratuitement? Tu pourras les placer comme tu veux.', 'Respec all your points for free? You can place them however you like.'))) break; A.p = {}; delete A.free; A.freeUsed = 1; A.pm = 'man'; save(); RC = {}; closeAll(); attrOpen(); break; }
     case 'at-det': S.settings.atDet = S.settings.atDet ? 0 : 1; save(); closeAll(); attrOpen(); break;
     case 'at-evoopen': closeAll(); clsEvoOpen(); break;
     case 'at-evo': { const A = attrSt(), h = b.dataset.k, k = clsCur(); if (!clsCanEvo() || !PCL_HY.includes(h) || !h.includes(k)) break; if (!confirm(T(`Évoluer en ${pclName(h)}?`, `Evolve into ${pclName(h)}?`))) break; A.from = k; A.cls = h; save(); RC = {}; DV++; closeAll(); render(); confetti(80); toast(T(`Ta classe évolue : tu deviens ${pclName(h)}`, `Your class evolves: you are now a ${pclName(h)}`)); setTimeout(attrOpen, 400); break; }
