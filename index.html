@@ -7452,8 +7452,12 @@ const stVolTxt = it => { const n = stSets(it), sd = it.sides ? T(' par côté', 
   return `${n > 1 ? n + ' × ' : ''}${+it.sec || 30} s${sd}`; };
 const fmtMin = s => s >= 60 ? Math.round(s / 60) + ' min' : s + ' s';
 /* Image de couverture / miniature d'un étirement : ta photo, sinon l'illustration RepDB */
-const stItImg = it => { const own = exMediaImg(stName(it)); if (own) return own; const L = it.lib ? stLib(it.lib) : null; return L && rdOf(L) ? thumbUrl(L) : ''; };
-const stItBig = it => { const own = exMediaImg(stName(it)); if (own) return own; const L = it.lib ? stLib(it.lib) : null; return L && rdOf(L) ? gifUrl(L) : ''; };
+/* Étirements écrits à la main ou par l'IA (sans lien vers la bibliothèque) : on reconnaît le mouvement par des mots-clés, en français ou en anglais */
+const ST_KW = [[/chat|vache|cat|cow/i, 'cat-cow'], [/bascule|pelvic|r[ée]troversion/i, 'pelvic-tilt'], [/psoas|fl[ée]chisseur|hip flexor|fente basse/i, 'kneeling-hip-flexor-stretch'], [/pont|bridge/i, 'glute-bridge'], [/dead ?bug|insecte mort/i, 'dead-bug'], [/bird ?dog|chien.?oiseau|quadrupédie/i, 'bird-dog'], [/enfant|child/i, 'childs-pose'], [/cobra|sphinx/i, 'cobra-stretch'], [/genou.{0,12}poitrine|knee.{0,6}chest|genoux.{0,12}poitrine/i, 'knee-to-chest'], [/torsion|twist|rotation (couch|lying)/i, 'supine-twist'], [/pigeon/i, 'pigeon-pose'], [/ischio|hamstring/i, 'seated-hamstring-stretch'], [/aiguille|thread the needle/i, 'thread-the-needle'], [/90.?90/i, '90-90-hip'], [/inclinaison lat|side bend|flexion lat/i, 'standing-side-bend'], [/papillon|butterfly/i, 'butterfly-stretch'], [/quadriceps|quad/i, 'lying-quad-stretch'], [/cou|neck|trap[eè]ze/i, 'neck-side-stretch'], [/triceps/i, 'overhead-triceps-stretch'], [/mollet|calf/i, 'standing-calf-stretch'], [/pector|chest|poitrine/i, 'doorway-chest-stretch'], [/piriform|figure ?4|fessier/i, 'bench-figure-4-glute-stretch'], [/grenouille|frog/i, 'frog-stretch'], [/world|plus grand/i, 'worlds-greatest-stretch'], [/[ée]paule|shoulder|delto/i, 'cross-body-shoulder-stretch'], [/dorsal|\blats?\b/i, 'bench-lat-stretch'], [/planche|plank|gainage/i, 'plank']];
+const ST_HAVE = new Set(['dead-bug', 'butterfly-stretch', 'lying-quad-stretch', 'neck-side-stretch', 'overhead-triceps-stretch', 'standing-calf-stretch', 'doorway-chest-stretch', 'bench-figure-4-glute-stretch', 'frog-stretch', 'worlds-greatest-stretch', 'cross-body-shoulder-stretch', 'bench-lat-stretch', 'plank']); // images présentes ; les nouvelles s'ajoutent ici
+const stKw = n => { const x = ST_KW.find(k => k[0].test(n || '')); return x && ST_HAVE.has(x[1]) ? x[1] : ''; };
+const stItImg = it => { const own = exMediaImg(stName(it)); if (own) return own; const L = it.lib ? stLib(it.lib) : null; if (L && rdOf(L)) return thumbUrl(L); const k = stKw(stName(it)); return k ? `rd/${k}-t.webp` : ''; };
+const stItBig = it => { const own = exMediaImg(stName(it)); if (own) return own; const L = it.lib ? stLib(it.lib) : null; if (L && rdOf(L)) return gifUrl(L); const k = stKw(stName(it)); return k ? `rd/${k}.webp` : ''; };
 const stCover = rt => { for (const it of rt.items) { const u = stItBig(it); if (u) return u; } return ''; };
 const stTh = (it, i, sz = 44) => { const u = stItImg(it); return u ? `<span class="stth" style="--s:${sz}px"><img src="${u}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()"></span>` : `<span class="stth none" style="--s:${sz}px">${i + 1}</span>`; };
 const stMeta = rt => `${fmtMin(stDur(rt))} · ${rt.items.length} ${T('étirements', 'stretches')}`;
@@ -7499,7 +7503,7 @@ function vStretchSel() {
   const log = S.stretchLog || [], ws = weekStart(new Date()), wk = log.filter(x => new Date(x.date) >= ws);
   const card = (rt, own) => selX && selX.k === 's' ? selCard(rt.id, T(rt.n[0], rt.n[1] || rt.n[0]), own) : `<div class="card" data-lp="s" data-id="${rt.id}"><div class="row between"><div style="min-width:0"><h3 style="margin:0">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))}</h3><span class="muted small">${rt.d ? esc(T(rt.d[0], rt.d[1])) + ' · ' : ''}${rt.items.length} ${T('étirements', 'stretches')} · ≈ ${fmtMin(stDur(rt))}</span></div>
     <button class="btn sm" data-act="st-menu" data-id="${rt.id}" aria-label="Options">⋯</button></div>
-    <div class="row" style="gap:6px;margin:10px 0;overflow:hidden">${rt.items.slice(0, 6).map(it => thumbL(stLib(it.lib), 36)).join('')}</div>
+    <div class="row" style="gap:6px;margin:10px 0;overflow:hidden">${rt.items.slice(0, 6).map(it => { const u = stItImg(it); return u ? `<span class="th" style="--s:36px"><img src="${u}" alt="" class="thi ok"></span>` : thumbL(null, 36); }).join('')}</div>
     <button class="btn primary block" data-act="st-go" data-id="${rt.id}">▶ ${T('Commencer', 'Start')}</button></div>`;
   return `${selX && selX.k === 's' ? selHint() : ''}<div class="card"><div class="row between"><span>🧘 ${T('Cette semaine', 'This week')}</span><b>${wk.length} ${T('séance' + (wk.length > 1 ? 's' : ''), 'session' + (wk.length !== 1 ? 's' : ''))} · ${fmtMin(wk.reduce((t, x) => t + (+x.sec || 0), 0))}</b></div>
       <label>${T('Préparation entre deux étirements', 'Prep time between stretches')}</label>
@@ -7655,6 +7659,7 @@ function stImg(st) {
   const own = exMediaImg(stName(st.it));
   if (own) return `<div class="stgif own"><img src="${own}" alt=""></div>`;
   if (st.L && rdOf(st.L)) return `<div class="stgif rd"><img src="${gifUrl(st.L)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('none');this.remove()"></div>`;
+  const k = stKw(stName(st.it)); if (k) return `<div class="stgif rd"><img src="rd/${k}.webp" alt="" onerror="this.parentNode.classList.add('none');this.remove()"></div>`;
   return '';
 }
 function stGoto(i) {
@@ -8012,9 +8017,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.154.9'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.155.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.155.0', d: '2026-11-29', fr: ['Étirements : les routines faites par l\'IA ou collées reconnaissent maintenant les mouvements par leur nom (dead bug, papillon, quadriceps, mollets, pectoraux, cou, triceps…) et affichent leur image.'], en: ['Stretching: routines made by AI or pasted now recognize movements by name and show their image.']},
   {v: '9.154.9', d: '2026-11-29', fr: ['Nouvelle image : épaulé-jeté (barre), en 3 étapes.'], en: ['New image: barbell clean and press, in 3 steps.']},
   {v: '9.154.8', d: '2026-11-29', fr: ['Nouvelle image : burpee, en 4 étapes (debout, accroupi, planche, saut).'], en: ['New image: burpee, in 4 steps (standing, squat, plank, jump).']},
   {v: '9.154.7', d: '2026-11-29', fr: ['12 exercices de plus ont une image : ceux qui font le même mouvement qu\'un exercice déjà illustré (rowing assis machine, rowing prise serrée, rowing incliné haltères, développé assis prise neutre, curl assis, curl inversé barre, tractions prise serrée, développé couché prise large, fente arrière barre, rowing menton prise large, extension triceps couché, kickback debout).'], en: ['12 more exercises have an image: those with the same movement as an already illustrated exercise.']},
