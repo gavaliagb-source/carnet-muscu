@@ -2664,7 +2664,7 @@ function finishWorkout() {
       ${evX2 ? `<div style="margin:6px 0">🎪 ${T('Bonus d\'événement (double XP)', 'Event bonus (double XP)')} <b>+${evX2} XP</b></div>` : ''}
       ${clsX ? `<div style="margin:6px 0;display:flex;align-items:center;justify-content:center;gap:8px">${pclImg(clsCur(), 22)} ${T('Bonus de classe', 'Class bonus')} (${esc(pclName(clsCur()))}) <b>+${clsX} XP</b></div>` : ''}
       ${sysNew.quest ? `<div style="margin:6px 0">✨ ${T('Quête quotidienne accomplie', 'Daily quest complete')} <b>+150 XP</b></div>` : ''}
-      ${sysNew.dungeon ? `<div style="margin:6px 0">⚔️ ${T('Donjon nettoyé', 'Dungeon cleared')} <b>+500 XP</b></div>` : ''}
+      ${sysNew.dungeon ? `<div style="margin:6px 0">⚔️ ${T('Donjon nettoyé', 'Dungeon cleared')} <b>+500 XP</b>${sysNew.dgChest ? ` · ${T('un coffre t\'attend dans la Guilde', 'a chest awaits in the Guild')}` : ''}</div>` : ''}
       ${cpBond && (cpBond.add || cpBond.gift) ? `<div class="cpfin" style="--cc:${cpBond.k.col}"><img src="${cpBond.k.img}" alt=""><span><b>${esc(cpBond.k.name)}</b> ${cpBond.add ? `<b class="cph">+${cpBond.add} ${ic('heart', 14)}</b>` : ''}${cpBond.gift ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${cpBond.gift} XP</b>` : ''}${cpBond.egg ? `<br><b style="color:#eab308">${T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')}</b>` : ''}${cpBond.lvA > cpBond.lvB ? `<br><b style="color:var(--cc)">${T('Nouveau lien', 'New bond')} : ${esc(T(BOND[cpBond.lvA][1][0], BOND[cpBond.lvA][1][1]))}</b><br><span class="small muted">${esc(T(BOND[cpBond.lvA][2][0], BOND[cpBond.lvA][2][1]))}</span>` : ''}</span></div>` : ''}
       ${sysNew.boss ? `<div style="margin:8px 0;font-size:17px">☠️ <b>${T('BOSS VAINCU!', 'BOSS DEFEATED!')}</b> ${esc(sysNew.boss.name)} <b>+1 000 XP</b></div>` : ''}
       ${chest ? chestBtn(chest) : ''}
@@ -7042,7 +7042,7 @@ function forgetSession(hid) {
   // quête du jour
   if (qLog()[k] && !dailyQuest(new Date(d)).done) { delete qLog()[k]; if (k < today && k >= (S.qStart || '') && (plannedDay(d) || S.history.some(x => dkey(x.date) === k))) qFail()[k] = QFAIL_XP; }
   // donjon de la semaine
-  const wk = dkey(weekStart(d)); if (dLog()[wk] && !weekDungeon0(d).done) delete dLog()[wk];
+  const wk = dkey(weekStart(d)); if (dLog()[wk] && !weekDungeon0(d).done) { delete dLog()[wk]; S.chests = (S.chests || []).filter(c => !(c.id === 'dg' + wk && !c.open)); }
   // boss du mois (si c'est cette séance qui l'avait vaincu)
   const mk = k.slice(0, 7), bl = bLog()[mk]; if (bl && bl.d && dkey(new Date(bl.d)) === k) { delete bLog()[mk]; if (S.boss && S.boss.k === mk) delete S.boss.done; }
   // coffre de cette séance (XP + fragments)
@@ -7052,11 +7052,17 @@ function forgetSession(hid) {
   S.xpb = (S.xpb || []).filter(x => { if ((x.k === 'chest' || x.k === 'x2' || x.k === 'cls' || x.k === 'pow' || x.k === 'tal') && x.id === hid) return false; if (x.k === 'ev') { const e = evs.find(y => y.id === x.id); if (e && e.q && evProg(e) < e.q.g) return false; } return true; });
   RC = {}; DV++; prcMemo = null;
 }
+/* Le coffre au bout du donjon : un vrai coffre, à ouvrir comme ceux de fin de séance (rang S ou A : épique, sinon rare) */
+function dgChest(dg) {
+  try { S.chests = S.chests || []; const id = 'dg' + dg.k; if (S.chests.some(c => c.id === id)) return null;
+    const rr = ['S', 'A'].includes(dg.rk) ? 2 : 1, C = CHR[rr], xp = Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0])), fr = [0, 1, 2, 4][rr], t1 = FRAG_K[Math.floor(Math.random() * FRAG_K.length)];
+    const c = {id, t: Date.now(), rar: rr, xp, fr, frs: {[t1]: fr}, open: false, dg: 1}; S.chests.push(c); return c; } catch (e) { return null; }
+}
 function syncSystem() {
   syncQuestFails();
   const out = {}, q = dailyQuest(), dg = weekDungeon();
   if (q.done && !qLog()[q.k]) { qLog()[q.k] = new Date().toISOString(); out.quest = q; }
-  if (dg.done && !dLog()[dg.k]) { dLog()[dg.k] = new Date().toISOString(); out.dungeon = dg; }
+  if (dg.done && !dLog()[dg.k]) { dLog()[dg.k] = new Date().toISOString(); out.dungeon = dg; out.dgChest = dgChest(dg); }
   const bo = monthBoss(); if (bo && bo.done && !bLog()[bo.k]) { bLog()[bo.k] = {d: bo.when, ex: bo.ex, t: bo.target}; out.boss = bo; try { sfx(MB_SND[bossIdxOf(bo.nm)], .6); sfx('kill', 1.6); } catch (e) {} }
   if (out.quest || out.dungeon || out.boss) save();
   return out;
@@ -7997,9 +8003,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.153.5'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.153.6'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.153.6', d: '2026-11-29', fr: ['Donjon : le coffre au bout est maintenant un vrai coffre à ouvrir (épique pour les donjons de rang A et S, rare sinon), avec de l\'XP et des fragments. Il apparaît dans « À faire maintenant » en haut de la Guilde.'], en: ['Dungeon: the chest at the end is now a real chest to open (epic for rank A and S dungeons, rare otherwise), with XP and fragments. It shows in “Do this now” at the top of the Guild.']},
   {v: '9.153.5', d: '2026-11-29', fr: ['Donjon : les deux portes proposées sont maintenant toujours différentes, et les jours restants suivent ton premier jour de la semaine (dimanche ou lundi).'], en: ['Dungeon: the two doors offered are now always different, and the days left follow your first day of the week (Sunday or Monday).']},
   {v: '9.153.4', d: '2026-11-29', fr: ['Liste des armes : ton arme équipée est en premier, encadrée, avec l\'étiquette « Équipée ».'], en: ['Weapon list: your equipped weapon comes first, outlined, with an “Equipped” label.']},
   {v: '9.153.3', d: '2026-11-29', fr: ['Replacement gratuit des points (1 fois) aussi pour ceux qui étaient déjà passés en « je place moi-même » après un placement automatique.'], en: ['Free point respec (once) also for those who had switched to “place them myself” after an automatic placement.']},
@@ -11934,7 +11941,7 @@ function vBestiary() {
 function dgMap(dg) {
   const n = 5, f = dg.done ? n : Math.min(n - 1, Math.floor(dg.cur / Math.max(1, dg.goal) * n));
   const room = i => `<span class="dgr${i < f ? ' ok' : i === f ? ' cur' : ''}${i === n - 1 ? ' end' : ''}">${i === n - 1 ? chestSvg(dg.done ? 3 : 1, 20) : i < f ? '<b>✓</b>' : `<b>${i + 1}</b>`}${i === f && !dg.done ? '<i class="dghero"></i>' : ''}</span>`;
-  return `<div class="dgmap">${Array.from({length: n}, (_, i) => room(i)).join('<i class="dgl"></i>')}</div><div class="small muted" style="margin:2px 0 4px">${dg.done ? T('Donjon nettoyé : coffre récupéré.', 'Dungeon cleared: chest looted.') : T(`Salle ${f + 1} sur ${n} · le coffre t'attend au bout.`, `Room ${f + 1} of ${n} · the chest waits at the end.`)}</div>`;
+  return `<div class="dgmap">${Array.from({length: n}, (_, i) => room(i)).join('<i class="dgl"></i>')}</div><div class="small muted" style="margin:2px 0 4px">${dg.done ? ((S.chests || []).some(c => c.id === 'dg' + dg.k && !c.open) ? T('Donjon nettoyé : ton coffre t\'attend en haut de la Guilde.', 'Dungeon cleared: your chest waits at the top of the Guild.') : T('Donjon nettoyé : coffre récupéré.', 'Dungeon cleared: chest looted.')) : T(`Salle ${f + 1} sur ${n} · le coffre t'attend au bout.`, `Room ${f + 1} of ${n} · the chest waits at the end.`)}</div>`;
 }
 
 /* ----- Vraies guildes entre amis (Firebase) ----- */
