@@ -8093,9 +8093,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.165.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.165.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.165.1', d: '2026-11-29', fr: ['L\'Épée (exercices sans élément) a maintenant son image.'], en: ['The Sword (exercises without an element) now has its image.']},
   {v: '9.165.0', d: '2026-11-29', fr: ['Armes : chaque type a maintenant son image (Marteau, Lance, Hache, Dagues, Arc). Le contour prend la couleur du rang, et l\'arme brille selon son niveau de forge : lueur légère de +1 à +3, qui respire de +4 à +6, avec des particules de +7 à +9, et un reflet doré à +10. Petit éclat à chaque amélioration à la forge.'], en: ['Weapons: each type now has its own image (Hammer, Spear, Axe, Daggers, Bow). The frame takes the rank color, and the weapon glows with its forge level: light glow from +1 to +3, breathing from +4 to +6, with particles from +7 to +9, and a golden shine at +10. A little flash on each forge upgrade.']},
   {v: '9.164.0', d: '2026-11-29', fr: ['Partage de séance : nouvelle image au format story (Instagram, Snapchat), avec ta bannière, ta photo, ton niveau, ta classe, tes records et ton arme équipée. Bouton « Partager ma séance » à la fin de chaque séance.'], en: ['Workout sharing: new story-format image (Instagram, Snapchat), with your banner, photo, level, class, records and equipped weapon. "Share my workout" button at the end of each workout.']},
   {v: '9.163.0', d: '2026-11-29', fr: ['Exercice qui stagne : un plan de relance concret en 6 séances, calculé à partir de ta meilleure série (2 séances allégées, 3 dans une autre plage de reps, puis l\'essai du record). Touche « Activer ce plan » : pendant la séance, l\'exercice affiche la charge à faire et un bouton « Remplir ». Le plan s\'arrête tout seul quand tu bats ton record.'], en: ['Stalled exercise: a concrete 6-workout relaunch plan, computed from your best set (2 lighter workouts, 3 in another rep range, then the record attempt). Tap "Start this plan": during the workout, the exercise shows the weight to do and a "Fill in" button. The plan stops by itself when you beat your record.']},
@@ -11098,7 +11099,7 @@ const RA_ATK = {
 const WP_TYPE = {feu: ['Marteau', 'Hammer', 'wpf'], fou: ['Lance', 'Spear', 'wpl'], ter: ['Hache', 'Axe', 'wpt'], gla: ['Dagues', 'Daggers', 'wpg'], ven: ['Arc', 'Bow', 'wpv'], '': ['Épée', 'Sword', 'wpn']};
 const wpType = w => WP_TYPE[(w && wpInfo(w).el) || ''] || WP_TYPE[''];
 const wpTypeName = w => { const t = wpType(w), el = (w && wpInfo(w).el) || ''; return T(t[0], t[1]) + (el && EL[el] ? ' ' + T('de ' + EL[el][0], 'of ' + EL[el][1]) : ''); };
-const WP_ART = {feu: 1, fou: 1, ter: 1, gla: 1, ven: 1}; // images wp/<élément>.webp (ajouter 'neu' quand l'épée existe)
+const WP_ART = {feu: 1, fou: 1, ter: 1, gla: 1, ven: 1, neu: 1}; // images wp/<élément>.webp (neu : l'épée, sans élément)
 function wpArt(w, sz = 48) { // l'image de l'arme : la case prend la couleur du rang, la lueur vient du niveau de forge
   const el = (w && wpInfo(w).el) || '', k = el || 'neu', l = w ? fgLv(w.name) : 0, g = l >= 10 ? 4 : l >= 7 ? 3 : l >= 4 ? 2 : l >= 1 ? 1 : 0, ec = el && EL[el] ? EL[el][2] : '#e5e7eb';
   return `<span class="wpico g${g}" style="--ec:${ec};--rc:${RKC[w && w.rk] || '#9aa3ad'};width:${sz}px;height:${sz}px">${WP_ART[k] ? `<img src="wp/${k}.webp" alt="" decoding="async" draggable="false">` : `<b class="wpnoimg">${esc((w && w.rk) || '')}</b>`}${g >= 3 ? '<i class="wpp"></i><i class="wpp b"></i>' : ''}<b class="wprk">${esc((w && w.rk) || '')}</b>${l ? `<b class="wplv">+${l}</b>` : ''}</span>`;
