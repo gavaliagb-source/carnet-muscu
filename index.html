@@ -7985,9 +7985,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.145.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.145.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.145.1', d: '2026-11-28', fr: ['Sommeil corrigé dans la récupération : quand ta montre et une autre appli enregistrent la même nuit, elle n\'est plus comptée deux fois, et les siestes ne s\'ajoutent plus à ta nuit'], en: ['Fixed sleep in recovery: when your watch and another app record the same night, it is no longer counted twice, and naps no longer add to your night']},
   {v: '9.145.0', d: '2026-11-28', fr: ['Nouvel écran « Mon objectif » : chaque choix est une carte claire avec une courte explication. « Garder mon poids et prendre du muscle » devient « Recomposition », et « Prendre du muscle » devient « Prendre de la masse »'], en: ['New “My goal” screen: each choice is a clear card with a short explanation. “Keep my weight, build muscle” is now “Recomposition”, and “Build muscle” is now “Gain mass”']},
   {v: '9.144.0', d: '2026-11-28', fr: ['Poids tendance : une moyenne lissée qui ignore les variations d\'eau et de sel, utilisée pour ton objectif et ton plan', 'Dépense réelle : note tes calories (bouton « Noter » dans ton plan nutrition) et l\'appli calcule ce que tu dépenses vraiment, d\'après ton poids tendance', 'Bilan de la semaine : ton objectif de calories s\'ajuste une fois par semaine, le lundi, avec un message qui explique le changement', 'Aujourd\'hui : calories et protéines de la journée avec une barre de progression'], en: ['Trend weight: a smoothed average that ignores water and salt swings, used for your goal and plan', 'Real expenditure: log your calories (“Log” button in your nutrition plan) and the app works out what you really burn, from your trend weight', 'Weekly check-in: your calorie target adjusts once a week, on Monday, with a message explaining the change', 'Today: the day\'s calories and protein with a progress bar']},
   {v: '9.143.0', d: '2026-11-28', fr: ['Nouvel objectif « Garder mon poids et prendre du muscle » (recomposition) : calories au maintien, protéines plus hautes, et on suit ton poids stable, ton tour de taille et tes records au lieu d\'un poids visé'], en: ['New goal “Keep my weight, build muscle” (recomposition): maintenance calories, higher protein, and we track a stable weight, your waist and your PRs instead of a target weight']},
@@ -9766,23 +9767,25 @@ async function recFetch(force) {
   if (!hcOn() || recBusy) return; if (!hcSt) await hcStatus(); if (!recOk()) return;
   const now = new Date(), k = dkey(now); if (now.getHours() < 4) return;
   const R = S.rec = S.rec || {}, x0 = R[k];
-  if (!force && x0 && (x0.sl || Date.now() - x0.t < 2 * 3600e3)) return; // une fois par jour ; si le sommeil n'est pas encore arrivé, on réessaie toutes les 2 h
+  if (!force && x0 && x0.v2 && (x0.sl || Date.now() - x0.t < 2 * 3600e3)) return; // une fois par jour ; si le sommeil n'est pas encore arrivé, on réessaie toutes les 2 h
   recBusy = true;
   try {
     const a = new Date(now); a.setDate(a.getDate() - 1); a.setHours(18, 0, 0, 0);
     const r = await HC().readRecovery({start: a.toISOString(), end: now.toISOString()});
-    let sl = 0, deep = 0, rem = 0, s0 = 0, e0 = 0;
-    const mins = y => Math.max(0, (new Date(y.e) - new Date(y.s)) / 60000);
-    (r.sleep || []).filter(y => +new Date(y.e) > +a).forEach(y => { const st = y.st || [];
-      sl += Math.max(0, mins(y) - st.filter(z => [1, 3, 7].includes(+z.k)).reduce((t, z) => t + mins(z), 0)); // 1 éveillé, 3 hors du lit, 7 éveillé au lit
-      deep += st.filter(z => +z.k === 5).reduce((t, z) => t + mins(z), 0); rem += st.filter(z => +z.k === 6).reduce((t, z) => t + mins(z), 0);
-      s0 = s0 ? Math.min(s0, +new Date(y.s)) : +new Date(y.s); e0 = Math.max(e0, +new Date(y.e)); });
+    // Plusieurs applis (ou la même deux fois) peuvent écrire la même nuit : on fusionne les périodes qui se chevauchent au lieu de les additionner, et on garde seulement la nuit principale (pas les siestes)
+    const iv = y => [+new Date(y.s), +new Date(y.e)], uni = L => { const o = []; L.filter(z => z[1] > z[0]).sort((p, q) => p[0] - q[0]).forEach(z => { const l = o[o.length - 1]; if (l && z[0] <= l[1]) l[1] = Math.max(l[1], z[1]); else o.push([z[0], z[1]]); }); return o; };
+    const len = L => L.reduce((t, z) => t + z[1] - z[0], 0) / 60000, clip = (L, c) => L.map(z => [Math.max(z[0], c[0]), Math.min(z[1], c[1])]).filter(z => z[1] > z[0]);
+    const ss = (r.sleep || []).filter(y => +new Date(y.e) > +a);
+    const cl = []; uni(ss.map(iv)).forEach(z => { const l = cl[cl.length - 1]; if (l && z[0] - l[l.length - 1][1] < 2 * 3600e3) l.push(z); else cl.push([z]); });
+    const main = cl.sort((p, q) => len(q) - len(p))[0] || [], span = main.length ? [main[0][0], main[main.length - 1][1]] : [0, 0];
+    const stg = ks => uni(clip(ss.flatMap(y => (y.st || []).filter(z => ks.includes(+z.k)).map(iv)), span));
+    const awake = len(stg([1, 3, 7])), sl = Math.max(0, len(main) - awake), deep = len(stg([5])), rem = len(stg([6])), s0 = span[0], e0 = span[1];
     let rhr = (r.rhr || []).length ? +r.rhr[r.rhr.length - 1].bpm : 0, rs = rhr ? 'hc' : '';
     if (!rhr && s0 && (hcSt.granted || []).includes('heart')) { try { // pas de pouls au repos enregistré : le pouls le plus bas de la nuit (10e centile)
       const hr = await HC().readHeartRate({start: new Date(s0).toISOString(), end: new Date(e0).toISOString()}); const v = (hr.items || []).map(z => +z.bpm).filter(z => z > 30).sort((p, q) => p - q);
       if (v.length >= 20) { rhr = v[Math.floor(v.length * .1)]; rs = 'nuit'; } } catch (e) {} }
     const hv = (r.hrv || []).map(z => +z.ms).filter(z => z > 0), hrv = hv.length ? Math.round(hv.reduce((t, z) => t + z, 0) / hv.length) : 0;
-    R[k] = {sl: Math.round(sl), deep: Math.round(deep), rem: Math.round(rem), rhr: Math.round(rhr), rs, hrv, t: Date.now()};
+    R[k] = {v2: 1, sl: Math.round(sl), deep: Math.round(deep), rem: Math.round(rem), rhr: Math.round(rhr), rs, hrv, t: Date.now()};
     Object.keys(R).sort().slice(0, -40).forEach(z => delete R[z]);
     saveLocal(); if (cur().v === 'train' && !modals.length) render();
   } catch (e) {} finally { recBusy = false; }
