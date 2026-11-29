@@ -887,7 +887,7 @@ html.moving :is(.fra-rot .frimg,.fra-pulse .frimg,.fra-sheen::after,.frsp){anima
 .frchip small.frold{color:var(--warn,#f59e0b)}
 
 .frtrain{margin-top:10px}.livec{border-color:#22c55e!important;box-shadow:0 0 14px #22c55e33}.frchip.live .frav{box-shadow:0 0 0 2px var(--card),0 0 0 4px #22c55e}
-.cheero{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;background:var(--card);border:2px solid #f97316;border-radius:18px;padding:14px 20px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 40px #0008,0 0 24px #f9731666;animation:cheerIn .5s cubic-bezier(.2,1.5,.4,1)}.cheero span{font-size:34px}@keyframes cheerIn{from{transform:translateX(-50%) scale(.3);opacity:0}}
+.cheero{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;background:var(--card);border:2px solid #f97316;border-radius:18px;padding:14px 20px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 40px #0008,0 0 24px #f9731666;animation:cheerIn .5s cubic-bezier(.2,1.5,.4,1)}.cheero>span{font-size:34px}.cheero .btn{margin-left:4px}@keyframes cheerIn{from{transform:translateX(-50%) scale(.3);opacity:0}}
 .lbrow{gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lbrow:first-child{border-top:0}.lbrow.me{background:color-mix(in srgb,var(--accent) 12%,transparent);margin:4px -6px;padding:10px 6px;border-radius:12px;border-top-color:transparent}.lbrow.me+.lbrow{border-top-color:transparent}.lbn{width:34px;text-align:center}
 .ob{position:fixed;inset:0;z-index:14;background:var(--bg);overflow-y:auto;animation:obIn .25s ease}.ob.out{opacity:0;transition:opacity .25s}
 @keyframes obIn{from{opacity:0}to{opacity:1}}
@@ -8022,9 +8022,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.156.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.157.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.157.0', d: '2026-11-29', fr: ['Amis : quand un ami t\'encourage ou réagit à ta séance, un bouton « Merci » te permet de le remercier (dans la petite bulle pendant ta séance et dans tes notifications). Ton ami reçoit « … te remercie pour ton encouragement ».'], en: ['Friends: when a friend cheers you or reacts to your workout, a "Thank" button lets you thank them (in the little bubble during your workout and in your notifications). Your friend gets "… thanks you for your cheer".']},
   {v: '9.156.2', d: '2026-11-29', fr: ['Corrections d\'après le rapport d\'erreurs : l\'onglet Cardio pouvait planter au tout premier affichage (âge pas encore prêt), et l\'animation d\'évolution du compagnon pouvait planter si on fermait la fenêtre trop vite.'], en: ['Fixes from the error report: the Cardio tab could crash on the very first display, and the companion evolution animation could crash if the window was closed too quickly.']},
   {v: '9.156.1', d: '2026-11-29', fr: ['Raid : Éveil (et les autres attaques qui rendent de l\'énergie) demandait plus d\'énergie que le coût affiché. Le coût affiché est maintenant le vrai.'], en: ['Raid: Awakening (and other attacks that refund energy) required more energy than the cost shown. The cost shown is now the real one.']},
   {v: '9.156.0', d: '2026-11-29', fr: ['Compagnon : les cœurs gagnés (séance, record, quête, cardio, étirements) t\'attendent. Caresse ton compagnon pour les lui donner d\'un coup. La Guilde te prévient quand tu as des cœurs à donner.'], en: ['Companion: hearts you earn (workout, record, quest, cardio, stretching) wait for you. Pet your companion to give them all at once. The Guild tells you when you have hearts to give.']},
@@ -10420,10 +10421,20 @@ async function frCheer(c) {
   const u = firebase.auth().currentUser; if (!u || !fbIs(c)) return; cheerT[c] = Date.now();
   try { await fbDb().collection('inbox').doc(c.slice(3)).collection('m').add({from: u.uid, type: 'cheer', e: '🔥', name: myNm(), t: new Date().toISOString()}); toast(T('🔥 Encouragement envoyé!', '🔥 Cheer sent!')); } catch (e) { toast('⚠️ ' + e.message); }
 }
+/* Remercier un ami qui m'a encouragé (un seul petit message, une fois par encouragement) */
+async function frThank(uidTo, nid) {
+  const u = fbMe(), n = nid && NOTIFS().find(x => x.id === nid); if (!u || !uidTo || isBlk(uidTo)) return;
+  if (n && n.ty) return; const k = 'ty:' + uidTo; if (cheerT[k] && Date.now() - cheerT[k] < 60000 && !n) return; cheerT[k] = Date.now();
+  if (n) { n.ty = 1; n.read = true; saveLocal(); }
+  document.querySelectorAll(`[data-act="fr-thank"][data-u="${uidTo}"]${nid ? `[data-id="${nid}"]` : ''}`).forEach(b => { b.outerHTML = `<span class="muted small">${T('Remercié', 'Thanked')}</span>`; });
+  try { await fbDb().collection('inbox').doc(uidTo).collection('m').add({from: u.uid, type: 'ty', name: myNm(), t: new Date().toISOString()}); toast(T('Merci envoyé!', 'Thanks sent!')); }
+  catch (e) { if (n) { n.ty = 0; saveLocal(); } toast('⚠️ ' + e.message); }
+}
+const thankBtn = n => n.ty ? `<span class="muted small" style="flex:none">${T('Remercié', 'Thanked')}</span>` : `<button class="btn sm" style="flex:none" data-act="fr-thank" data-u="${esc(n.uid || String(n.c || '').replace(/^fb:/, ''))}" data-id="${esc(n.id)}">${T('Merci', 'Thank')}</button>`;
 function cheerShow(m) {
   if (Date.now() - new Date(m.t || 0) > 30 * 60000) return;
-  const o = document.createElement('div'); o.className = 'cheero'; o.innerHTML = `<span>${esc(m.e || '🔥')}</span><b>${esc(m.name || '')}</b> ${T('t\'encourage!', 'cheers you on!')}`; document.body.appendChild(o);
-  if (S.settings.haptic !== false) haptic([60, 40, 60]); setTimeout(() => o.remove(), 3600);
+  const o = document.createElement('div'); o.className = 'cheero'; o.innerHTML = `<span>${esc(m.e || '🔥')}</span><div><b>${esc(m.name || '')}</b> ${T('t\'encourage!', 'cheers you on!')}</div>${m.from && m.nid ? `<button class="btn sm primary" data-act="fr-thank" data-u="${esc(m.from)}" data-id="${esc(m.nid)}">${T('Merci', 'Thank')}</button>` : ''}`; document.body.appendChild(o);
+  if (S.settings.haptic !== false) haptic([60, 40, 60]); setTimeout(() => o.remove(), 6000);
 }
 
 /* ===================== Classement mondial (optionnel) ===================== */
@@ -13114,6 +13125,7 @@ document.addEventListener('click', e => {
     case 'bug-copy': navigator.clipboard.writeText(window._bugTxt || '').then(() => toast(T('📋 Copié', '📋 Copied')), () => {}); break;
     case 'cb-popup-restore': closeAll(); cbRestore.popup = true; cbRestore().finally(() => { cbRestore.popup = false; }); break;
     case 'fr-cheer': frCheer(b.dataset.c); break;
+    case 'fr-thank': frThank(b.dataset.u, b.dataset.id); break;
     case 'lb-on': (async () => { try { const u = await fbSignIn(true, true); if (!u) return; S.settings.lbOn = true; delete S.settings.lbOff; save(); await lbPush(); lbData = null; try { localStorage.removeItem(LBKEY); } catch (e) {} render(); } catch (e) { toast('⚠️ ' + e.message); } })(); break;
     case 'lb-off': S.settings.lbOn = false; S.settings.lbOff = 1; save(); try { localStorage.removeItem(LBKEY); } catch (e) {} lbData = null; (async () => { try { const u = firebase.auth().currentUser; if (u) await fbDb().collection('lb').doc(u.uid).delete(); } catch (e) {} })(); render(); break;
     case 'lb-tab': lbTab = b.dataset.t; lbData = null; render(); break;
@@ -14176,7 +14188,8 @@ function fbInboxMsg(m, me) {
   const c = 'fb:' + from, isFr = fr.list.some(f => f.c === c);
   if (!isFr && !['req', 'add', 'acc'].includes(m.type)) return; // encouragements et défis : seulement entre amis
   if (m.type === 'gi') { if (m.gid.length !== 6 || (S.guild && S.guild.id === m.gid)) return; if (notifAdd({type: 'gi', key: 'gi:' + from + ':' + m.gid, uid: from, name: m.name, gid: m.gid, gn: m.gn})) { toast(T(`🛡️ ${m.name} t'invite dans la guilde « ${m.gn} »`, `🛡️ ${m.name} invites you to the guild "${m.gn}"`)); const n = NOTIFS().find(x => x.key === 'gi:' + from + ':' + m.gid); if (n) giShow(n); } return; }
-  if (m.type === 'cheer') { cheerShow(m); notifAdd({type: 'cheer', name: m.name, e: m.e || '🔥', uid: from}); return; }
+  if (m.type === 'cheer') { const nid = uid(); notifAdd({id: nid, type: 'cheer', name: m.name, e: m.e || '🔥', uid: from}); cheerShow(Object.assign({}, m, {from, nid})); return; }
+  if (m.type === 'ty') { if (Date.now() - new Date(m.t || 0) > 7 * 864e5) return; if (notifAdd({type: 'ty', key: 'ty:' + from + ':' + m.t, name: m.name, uid: from, t: m.t})) toast(T(`${m.name} te remercie pour ton encouragement`, `${m.name} thanks you for the cheer`)); return; }
   if (m.type === 'go') { if (Date.now() - new Date(m.t || 0) < 3 * 3600e3 && !S.active) { const rn = sStr(m.rn, 40); toast(rn ? T(`${m.name} commence sa séance : ${rn}`, `${m.name} is starting a workout: ${rn}`) : T(`${m.name} commence sa séance`, `${m.name} is starting a workout`)); } return; }
   if (m.type === 'add' || m.type === 'req') {
     if (isFr) { if (m.type === 'req') fbDb().collection('inbox').doc(from).collection('m').add({from: me, type: 'acc', name: (S.settings.name || '').trim(), h: myH(), t: new Date().toISOString()}).catch(() => {}); return; }
@@ -14208,6 +14221,7 @@ function notifLine(n) {
     : n.type === 'raid' ? T(`${nm} a lancé ${esc(n.txt || '')} sur le boss : ${n.bl ? 'bloqué, ' : n.cr ? 'critique! ' : ''}−${(+n.d || 0).toLocaleString(LOC())}`, `${nm} used ${esc(n.txt || '')} on the boss: ${n.bl ? 'blocked, ' : n.cr ? 'critical! ' : ''}−${(+n.d || 0).toLocaleString(LOC())}`)
     : n.type === 'raide' ? T(`Raid : ${nm} est enragé et bloque plus souvent!`, `Raid: ${nm} is enraged and blocks more often!`)
     : n.type === 'rah' ? T(`Raid : ${nm} a regagné ${(+n.d || 0).toLocaleString(LOC())} PV. Personne ne s'est battu depuis 2 jours.`, `Raid: ${nm} healed ${(+n.d || 0).toLocaleString(LOC())} HP. Nobody fought for 2 days.`)
+    : n.type === 'ty' ? T(`${nm} te remercie pour ton encouragement`, `${nm} thanks you for your cheer`)
     : n.type === 'react' ? T(`${nm} a réagi ${esc(n.e || '')} à ${n.txt ? 'ton ' + esc(n.txt) : 'ta séance'}`, `${nm} reacted ${esc(n.e || '')} to ${n.txt ? 'your ' + esc(n.txt) : 'your workout'}`)
     : n.type === 'cmt' ? T(`${nm} a commenté : « ${esc(n.txt || '')} »`, `${nm} commented: “${esc(n.txt || '')}”`)
     : n.type === 'acc' ? T(`${nm} a accepté ta demande d'ami 🤝`, `${nm} accepted your friend request 🤝`)
@@ -14216,7 +14230,7 @@ function notifLine(n) {
     : n.type === 'cha' ? T(`${nm} a accepté ton défi ⚔️`, `${nm} accepted your challenge ⚔️`) : n.type === 'chn' ? T(`${nm} a refusé ton défi`, `${nm} declined your challenge`)
     : n.type === 'req' ? (n.done === 'ok' ? T(`Tu es maintenant ami avec ${nm}`, `You're now friends with ${nm}`) : n.done === 'no' ? T(`Demande de ${nm} refusée`, `Request from ${nm} declined`) : T(`${nm} veut être ton ami`, `${nm} wants to be your friend`)) : esc(n.txt || '');
   const act = ['raid', 'raide', 'rah'].includes(n.type) ? 'data-act="go" data-v="guild"' : n.type === 'react' || n.type === 'cmt' ? `data-act="ntf-open" data-id="${n.id}"` : ['ch', 'cha', 'chn'].includes(n.type) ? 'data-act="go" data-v="friends"' : n.uid ? `data-act="fr-who" data-c="fb:${esc(n.uid)}"` : '';
-  return `<div class="ntf tap${n.read ? '' : ' unread'}" ${act}><span class="frav sm">${esc((n.name || '?')[0].toUpperCase())}</span><div style="flex:1;min-width:0" class="small">${txt}<div class="muted">${frAgo(n.t)}</div></div>${n.read ? '' : '<i class="ndot"></i>'}${act ? '<span class="muted" style="font-size:18px">›</span>' : ''}</div>`;
+  return `<div class="ntf tap${n.read ? '' : ' unread'}" ${act}><span class="frav sm">${esc((n.name || '?')[0].toUpperCase())}</span><div style="flex:1;min-width:0" class="small">${txt}<div class="muted">${frAgo(n.t)}</div></div>${(n.type === 'cheer' || n.type === 'react') && (n.uid || n.c) ? thankBtn(n) : ''}${n.read ? '' : '<i class="ndot"></i>'}${act ? '<span class="muted" style="font-size:18px">›</span>' : ''}</div>`;
 }
 /* Ouvrir la séance (ou photo) que l'ami a likée ou commentée */
 function notifSid(n) {
