@@ -6729,7 +6729,7 @@ function compEvolve(from, to) {
     <p style="text-align:center;margin:6px 0 2px"><b id="cpevon" style="font-size:18px">${esc(from.name)}</b></p><p class="muted small" style="text-align:center;margin:0 0 12px" id="cpevot">…</p>
     ${hatch && !to.fake ? `<div class="row" id="cpevonm" style="gap:8px;margin:0 0 12px;display:none"><input id="compnm" maxlength="20" placeholder="${esc(to.base)}"><button class="btn primary" data-act="comp-name">OK</button></div>` : ''}
     <button class="btn primary block" data-act="close">${T('Super !', 'Awesome!')}</button>`);
-  setTimeout(() => { const w = $('#cpevo'); if (!w) return; w.classList.add('go'); setTimeout(() => { const t = document.createElement('div'); t.innerHTML = compArt(to); w.querySelector('.cpw').replaceWith(t.firstElementChild); $('#cpevon').textContent = to.name; $('#cpevot').textContent = hatch ? T('Il te suivra dans toute ton aventure. Donne-lui un nom :', 'It will follow you on your whole adventure. Give it a name:') : T(`${from.base} → ${to.base}`, `${from.base} → ${to.base}`); const nb = $('#cpevonm'); if (nb) nb.style.display = ''; if (S.settings.haptic !== false) haptic([40, 60, 40, 60, 200]); }, 560); }, 700);
+  setTimeout(() => { const w = $('#cpevo'); if (!w) return; w.classList.add('go'); setTimeout(() => { const t = document.createElement('div'); t.innerHTML = compArt(to); w.querySelector('.cpw').replaceWith(t.firstElementChild); if (!w.isConnected || !$('#cpevon')) return; $('#cpevon').textContent = to.name; $('#cpevot').textContent = hatch ? T('Il te suivra dans toute ton aventure. Donne-lui un nom :', 'It will follow you on your whole adventure. Give it a name:') : T(`${from.base} → ${to.base}`, `${from.base} → ${to.base}`); const nb = $('#cpevonm'); if (nb) nb.style.display = ''; if (S.settings.haptic !== false) haptic([40, 60, 40, 60, 200]); }, 560); }, 700);
 }
 /* ---------- Boss du mois : battre ton 1RM estimé sur ton exercice principal ---------- */
 const BOSSES = [['Le Golem de fer forgé', 'The Ironforged Golem'], ['La Liche des marais', 'The Swamp Lich'], ['Le Minotaure enragé', 'The Raging Minotaur'], ['L\'Hydre des cavernes', 'The Cavern Hydra'],
@@ -8022,9 +8022,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.156.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.156.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.156.2', d: '2026-11-29', fr: ['Corrections d\'après le rapport d\'erreurs : l\'onglet Cardio pouvait planter au tout premier affichage (âge pas encore prêt), et l\'animation d\'évolution du compagnon pouvait planter si on fermait la fenêtre trop vite.'], en: ['Fixes from the error report: the Cardio tab could crash on the very first display, and the companion evolution animation could crash if the window was closed too quickly.']},
   {v: '9.156.1', d: '2026-11-29', fr: ['Raid : Éveil (et les autres attaques qui rendent de l\'énergie) demandait plus d\'énergie que le coût affiché. Le coût affiché est maintenant le vrai.'], en: ['Raid: Awakening (and other attacks that refund energy) required more energy than the cost shown. The cost shown is now the real one.']},
   {v: '9.156.0', d: '2026-11-29', fr: ['Compagnon : les cœurs gagnés (séance, record, quête, cardio, étirements) t\'attendent. Caresse ton compagnon pour les lui donner d\'un coup. La Guilde te prévient quand tu as des cœurs à donner.'], en: ['Companion: hearts you earn (workout, record, quest, cardio, stretching) wait for you. Pet your companion to give them all at once. The Guild tells you when you have hearts to give.']},
   {v: '9.155.4', d: '2026-11-29', fr: ['Fiche du compagnon plus courte : les explications sont derrière des boutons « i ». C\'est aussi plus clair que chaque action donne ses cœurs une fois par jour (la séance +3 d\'un coup, la caresse +1).'], en: ['Shorter companion sheet: explanations moved behind “i” buttons, and it is clearer that each action gives its hearts once a day.']},
@@ -13950,8 +13951,8 @@ try { const sc = sessionStorage.getItem('cm-scroll'); sessionStorage.removeItem(
 /* ===================== Accueil : connexion Google + création du profil ===================== */
 const OB_GOALS = () => [['muscle', '💪', T('Prendre de la masse', 'Gain mass'), T('8 à 12 reps', '8 to 12 reps')], ['force', '⚡', T('Gagner en force', 'Get stronger'), T('4 à 6 reps, charges lourdes', '4 to 6 reps, heavy weights')], ['fat', '🔥', T('Perdre du gras', 'Lose fat'), T('10 à 15 reps et cardio', '10 to 15 reps and cardio')], ['recomp', '⚖️', T('Recomposition', 'Recomposition'), T('8 à 12 reps, poids stable', '8 to 12 reps, stable weight')], ['fit', '❤️', T('Rester en forme', 'Stay fit'), T('Équilibré', 'Balanced')]];
 const defReps = () => ({force: '4-6', fat: '10-15'})[S.settings.obj] || '8-12';
-const dobAge = dob => { if (!/^\d{4}-\d{2}-\d{2}$/.test(dob || '')) return null; const [y, m, d] = dob.split('-').map(Number), n = new Date(); let a = n.getFullYear() - y; if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d)) a--; return a > 0 && a < 120 ? a : null; };
-const ageOf = () => dobAge(S.settings.dob) || (S.settings.by ? new Date().getFullYear() - S.settings.by : null);
+function dobAge(dob) { if (!/^\d{4}-\d{2}-\d{2}$/.test(dob || '')) return null; const [y, m, d] = dob.split('-').map(Number), n = new Date(); let a = n.getFullYear() - y; if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d)) a--; return a > 0 && a < 120 ? a : null; }
+function ageOf() { return dobAge(S.settings.dob) || (S.settings.by ? new Date().getFullYear() - S.settings.by : null); } // déclaration hissée : utilisable dès le premier affichage
 const dobInput = (id, v) => `<input id="${id}" type="date" value="${esc(v || '')}" min="1920-01-01" max="${dkey(new Date())}" style="color-scheme:dark">`;
 /* ===================== Supprimer mon compte (exigé par Google Play et l'App Store) ===================== */
 function openReset() {
