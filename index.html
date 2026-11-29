@@ -2685,7 +2685,7 @@ function finishWorkout() {
       <p class="muted small" style="margin:6px 0 0">${T('« Garder » : les changements restent seulement dans cette séance.', '“Keep”: the changes stay only in this workout.')}</p></div>` : ''}
     <div id="sessph">${sessPhBox(id)}</div>
     ${wasFree ? `<button class="btn block" data-act="save-as-routine" data-hid="${id}" style="margin-bottom:8px">💾 Enregistrer comme routine</button>` : ''}
-    <div class="grid2" style="margin-bottom:8px"><button class="btn" data-act="hist-img" data-hid="${id}">🖼️ ${T('Image', 'Image')}</button><button class="btn" data-act="hist-share" data-hid="${id}">📤 ${T('Texte', 'Text')}</button></div>
+    <button class="btn block" data-act="hist-img" data-hid="${id}" style="margin-bottom:8px;border-color:var(--accent)">${ic('share', 16)} ${T('Partager ma séance (story)', 'Share my workout (story)')}</button>
     <button class="btn block" data-act="st-go" data-id="${stSuggest(S.history[S.history.length - 1])}" style="margin-bottom:8px">🧘 ${T('Étirements', 'Stretching')} ${esc(T(ST_PRESETS.find(x => x.id === stSuggest(S.history[S.history.length - 1])).n[0], ST_PRESETS.find(x => x.id === stSuggest(S.history[S.history.length - 1])).n[1]).toLowerCase())} (≈ ${fmtMin(stDur(ST_PRESETS.find(x => x.id === stSuggest(S.history[S.history.length - 1]))))})</button>
     <button class="btn primary block" data-act="close">Super</button>`, {id: 'finsheet', onclose: () => { try { localStorage.removeItem('rl-finpend'); } catch (e) {} }});
   try { localStorage.setItem('rl-finpend', JSON.stringify({hid: id, t: Date.now()})); } catch (e) {}
@@ -5930,54 +5930,54 @@ function sessPRs(h) {
 
 /* ----- Image de séance ----- */
 function cssv(n, d) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d; }
-async function shareImage(hid) {
+async function shareImage(hid) { // format story (1080×1920) : ta carte de héros en haut, la séance en dessous
   const h = S.history.find(x => x.id === hid); if (!h) return;
-  const W = 1080, H = Math.min(1350, Math.max(1080, 660 + Math.min(10, h.exercises.length) * 66 + 210)), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const bg = cssv('--bg', '#0d0f12'), card = cssv('--card', '#181b21'), txt = cssv('--text', '#fff'), mut = cssv('--muted', '#9aa3ad'), acc = cssv('--accent', '#c6f135');
-  const F = (w, s) => `${w} ${s}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const bg = '#0d1018', card = '#171b26', txt = '#f4f6fb', mut = '#9aa3b5', acc = cssv('--accent', '#c6f135');
+  const F = (w, sz) => `${w} ${sz}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const img = src => new Promise(r => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+  const rr = (x, y, w, hh, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, hh, r) : g.rect(x, y, w, hh); };
+  const fit = (t, max) => { let s0 = String(t); while (s0.length > 1 && g.measureText(s0).width > max) s0 = s0.slice(0, -2) + '…'; return s0; };
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.fillStyle = acc; g.fillRect(0, 0, W, 14);
-  g.fillStyle = txt; g.font = F(800, 72); g.fillText(h.routineName.slice(0, 22), 70, 150);
-  g.fillStyle = mut; g.font = F(500, 36); g.fillText(new Date(h.date).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}), 70, 210);
+  // Bannière (ta bannière équipée si c'est une image, sinon un dégradé)
+  const hu = GAME() ? hunter() : null, bn = GAME() ? myCos('banner') : '', art = bn && typeof BN_ART === 'object' && BN_ART[bn] ? 'ban/bn-' + bn + '.webp' : '';
+  const bi = await img(art), TOP = 700;
+  if (bi) { const sc = Math.max(W / bi.width, TOP / bi.height), dw = bi.width * sc, dh = bi.height * sc; g.drawImage(bi, (W - dw) / 2, (TOP - dh) * .6, dw, dh); }
+  else { const gr = g.createLinearGradient(0, 0, W, TOP); gr.addColorStop(0, '#1d2540'); gr.addColorStop(1, '#0d1018'); g.fillStyle = gr; g.fillRect(0, 0, W, TOP); }
+  const fade = g.createLinearGradient(0, TOP * .35, 0, TOP); fade.addColorStop(0, 'rgba(13,16,24,0)'); fade.addColorStop(1, bg); g.fillStyle = fade; g.fillRect(0, 0, W, TOP);
+  // Avatar, nom, niveau, classe
+  const nm = (S.settings.name || '').trim().split(' ')[0].slice(0, 18) || T('Aventurier', 'Adventurer'), col = hu ? hu.col : acc, ax = 170, ay = 500, ar = 105;
+  const av = await img(S.settings.avatar || '');
+  g.save(); g.beginPath(); g.arc(ax, ay, ar, 0, Math.PI * 2); g.closePath(); g.fillStyle = card; g.fill(); g.clip();
+  if (av) { const sc = Math.max(ar * 2 / av.width, ar * 2 / av.height); g.drawImage(av, ax - av.width * sc / 2, ay - av.height * sc / 2, av.width * sc, av.height * sc); }
+  else { g.fillStyle = txt; g.font = F(800, 110); g.textAlign = 'center'; g.fillText(nm[0].toUpperCase(), ax, ay + 40); g.textAlign = 'left'; }
+  g.restore(); g.lineWidth = 10; g.strokeStyle = col; g.beginPath(); g.arc(ax, ay, ar + 4, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = txt; g.font = F(800, 72); g.fillText(fit(nm, 640), 320, 485);
+  if (hu) { g.fillStyle = col; g.font = F(700, 38); g.fillText(fit(T(`Niv. ${hu.lvl} · Rang ${hu.rk}`, `Lv. ${hu.lvl} · Rank ${hu.rk}`) + (clsCur() ? ' · ' + pclName(clsCur()) : ''), 680), 320, 543); }
+  // La séance
+  g.fillStyle = txt; g.font = F(800, 64); g.fillText(fit(h.routineName || T('Séance', 'Workout'), W - 140), 70, 770);
+  g.fillStyle = mut; g.font = F(500, 34); g.fillText(new Date(h.date).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}), 70, 822);
   const prs = sessPRs(h), nS = h.exercises.reduce((n, e) => n + work(e.sets).length, 0);
-  const tiles = [[T('Durée', 'Duration'), hm(h.duration)], [T('Volume', 'Volume'), Math.round(sessVol(h)).toLocaleString(LOC()) + ' ' + U()], [T('Séries', 'Sets'), nS], [T('Records', 'Records'), prs.length ? '🏆 ' + prs.length : '0']];
-  tiles.forEach(([l, v], i) => {
-    const x = 70 + (i % 2) * 480, y = 260 + Math.floor(i / 2) * 170;
-    g.fillStyle = card; g.beginPath(); g.roundRect ? g.roundRect(x, y, 460, 150, 28) : g.rect(x, y, 460, 150); g.fill();
-    g.fillStyle = mut; g.font = F(500, 32); g.fillText(l, x + 34, y + 54);
-    g.fillStyle = i === 3 && prs.length ? acc : txt; g.font = F(800, 56); g.fillText(String(v), x + 34, y + 120);
-  });
-  let y = 660; g.font = F(700, 38);
-  const exs = h.exercises.slice(0, 9);
-  exs.forEach(e => {
-    const ws = work(e.sets), b = ws.filter(s => s.u !== 's').reduce((m, s) => !m || e1rm(s.w, s.r) > e1rm(m.w, m.r) ? s : m, null);
-    const isPR = prs.some(p => norm(p.name) === norm(e.name));
-    g.fillStyle = txt; g.font = F(700, 38); g.fillText((isPR ? '🏆 ' : '') + (e.name.length > 30 ? e.name.slice(0, 29) + '…' : e.name), 70, y);
-    g.fillStyle = mut; g.font = F(500, 32);
+  const tiles = [[T('Durée', 'Duration'), hm(h.duration)], [T('Volume', 'Volume'), Math.round(sessVol(h)).toLocaleString(LOC()) + ' ' + U()], [T('Séries', 'Sets'), nS], [T('Records', 'Records'), prs.length]];
+  tiles.forEach(([l, v], i) => { const x = 70 + (i % 2) * 480, y = 862 + Math.floor(i / 2) * 166;
+    g.fillStyle = card; rr(x, y, 460, 150, 28); g.fill(); if (i === 3 && prs.length) { g.strokeStyle = acc; g.lineWidth = 4; rr(x, y, 460, 150, 28); g.stroke(); }
+    g.fillStyle = mut; g.font = F(500, 30); g.fillText(l, x + 34, y + 52); g.fillStyle = i === 3 && prs.length ? acc : txt; g.font = F(800, 56); g.fillText(String(v), x + 34, y + 120); });
+  let y = 1250; const exs = h.exercises.slice(0, 5);
+  exs.forEach(e => { const ws = work(e.sets), b = ws.filter(x => x.u !== 's').reduce((m, x) => !m || e1rm(x.w, x.r) > e1rm(m.w, m.r) ? x : m, null), isPR = prs.some(q => norm(q.name) === norm(e.name));
     const det = `${ws.length} × ` + (b ? `${b.w === '' || b.w == null || +b.w === 0 ? BWL() : b.w + ' ' + U()} × ${b.r}` : ws[0] ? fmtSec(ws[0].r) : '');
-    g.textAlign = 'right'; g.fillText(det, W - 70, y); g.textAlign = 'left';
-    y += 66;
-  });
+    g.font = F(500, 32); const dw = g.measureText(det).width; g.fillStyle = mut; g.textAlign = 'right'; g.fillText(det, W - 70, y); g.textAlign = 'left';
+    let x0 = 70; if (isPR) { g.font = F(800, 22); const tw = g.measureText('RECORD').width + 24; g.fillStyle = acc; rr(x0, y - 28, tw, 36, 18); g.fill(); g.fillStyle = '#10130a'; g.fillText('RECORD', x0 + 12, y - 2); x0 += tw + 14; }
+    g.fillStyle = txt; g.font = F(700, 36); g.fillText(fit(e.name, W - 70 - dw - 30 - x0), x0, y); y += 60; });
   if (h.exercises.length > exs.length) { g.fillStyle = mut; g.font = F(500, 30); g.fillText(T(`+ ${h.exercises.length - exs.length} autres exercices`, `+ ${h.exercises.length - exs.length} more exercises`), 70, y); }
-  // Pied de l'image : la marque à gauche, l'aventurier (nom, niveau, rang) à droite
-  g.fillStyle = cssv('--line', '#2a2f38'); g.fillRect(70, H - 170, W - 140, 2);
-  g.fillStyle = acc; g.font = F(800, 46); try { g.letterSpacing = '6px'; } catch (e) {} g.fillText('RUNELIFT', 70, H - 96); try { g.letterSpacing = '0px'; } catch (e) {}
-  g.fillStyle = mut; g.font = F(500, 26); g.fillText(T('Ton entraînement devient une aventure', 'Turn your workouts into an adventure'), 70, H - 54);
-  try {
-    const nm = (S.settings.name || '').trim().split(' ')[0].slice(0, 16), hu = GAME() ? hunter() : null;
-    let rx = W - 70;
-    if (hu) {
-      const bx = W - 70 - 96, by = H - 150; g.strokeStyle = hu.col; g.lineWidth = 5; g.beginPath(); g.roundRect ? g.roundRect(bx, by, 96, 96, 22) : g.rect(bx, by, 96, 96); g.stroke();
-      g.fillStyle = hu.col; g.font = F(900, 58); g.textAlign = 'center'; g.fillText(hu.rk, bx + 48, by + 69); rx = bx - 24;
-    }
-    g.textAlign = 'right';
-    if (nm) { g.fillStyle = txt; g.font = F(800, 38); g.fillText(nm, rx, H - 100); }
-    if (hu) { g.fillStyle = mut; g.font = F(600, 28); g.fillText(T(`Niv. ${hu.lvl} · Rang ${hu.rk}`, `Lv. ${hu.lvl} · Rank ${hu.rk}`), rx, H - (nm ? 58 : 80)); }
-    g.textAlign = 'left';
-  } catch (e) { g.textAlign = 'left'; }
+  // Arme équipée
+  try { const e = GAME() && eqCur(); if (e) { const l = fgLv(e.name); g.fillStyle = card; rr(70, 1580, W - 140, 110, 26); g.fill(); g.fillStyle = mut; g.font = F(500, 28); g.fillText(T('Arme équipée', 'Equipped weapon'), 104, 1624);
+    g.fillStyle = txt; g.font = F(800, 36); g.fillText(fit(`${wpTypeName(e)} · ${e.name}${l ? ' +' + l : ''}`, W - 220), 104, 1670); } } catch (e) {}
+  // Pied
+  g.fillStyle = '#2a2f3d'; g.fillRect(70, 1735, W - 140, 2);
+  g.fillStyle = acc; g.font = F(800, 50); try { g.letterSpacing = '6px'; } catch (e) {} g.fillText('RUNELIFT', 70, 1815); try { g.letterSpacing = '0px'; } catch (e) {}
+  g.fillStyle = mut; g.font = F(500, 28); g.fillText(T('Ton entraînement devient une aventure', 'Turn your workouts into an adventure'), 70, 1860);
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-  const file = new File([blob], 'seance.png', {type: 'image/png'});
-  const r = await shareOut(new File([blob], 'seance-' + dkey(h.date) + '.png', {type: 'image/png'})); if (r === 'dl') toast(T('🖼️ Image téléchargée', '🖼️ Image downloaded'));
+  const r = await shareOut(new File([blob], 'seance-' + dkey(h.date) + '.png', {type: 'image/png'})); if (r === 'dl') toast(T('Image téléchargée', 'Image downloaded'));
 }
 
 /* ----- Médailles ----- */
@@ -8078,9 +8078,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.163.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.164.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.164.0', d: '2026-11-29', fr: ['Partage de séance : nouvelle image au format story (Instagram, Snapchat), avec ta bannière, ta photo, ton niveau, ta classe, tes records et ton arme équipée. Bouton « Partager ma séance » à la fin de chaque séance.'], en: ['Workout sharing: new story-format image (Instagram, Snapchat), with your banner, photo, level, class, records and equipped weapon. "Share my workout" button at the end of each workout.']},
   {v: '9.163.0', d: '2026-11-29', fr: ['Exercice qui stagne : un plan de relance concret en 6 séances, calculé à partir de ta meilleure série (2 séances allégées, 3 dans une autre plage de reps, puis l\'essai du record). Touche « Activer ce plan » : pendant la séance, l\'exercice affiche la charge à faire et un bouton « Remplir ». Le plan s\'arrête tout seul quand tu bats ton record.'], en: ['Stalled exercise: a concrete 6-workout relaunch plan, computed from your best set (2 lighter workouts, 3 in another rep range, then the record attempt). Tap "Start this plan": during the workout, the exercise shows the weight to do and a "Fill in" button. The plan stops by itself when you beat your record.']},
   {v: '9.162.0', d: '2026-11-29', fr: ['Armes : chaque arme a un type selon le muscle travaillé (jambes : Marteau, poussée : Lance, tirage : Hache, abdos : Dagues, cardio : Arc, autre : Épée).', 'Raid : ton arme équipée donne une attaque spéciale, une fois par jour. Marteau : toujours critique. Lance : jamais bloquée. Hache : le boss saigne et reprend les dégâts 24 h plus tard. Dagues : 2 coups. Arc : gros dégâts pour 5 points. Épée : +60 %.'], en: ['Weapons: each weapon has a type based on the muscle worked (legs: Hammer, push: Spear, pull: Axe, abs: Daggers, cardio: Bow, other: Sword).', 'Raid: your equipped weapon gives a special attack, once a day. Hammer: always critical. Spear: never blocked. Axe: the boss bleeds and takes the damage again 24 h later. Daggers: 2 hits. Bow: big damage for 5 points. Sword: +60%.']},
   {v: '9.161.2', d: '2026-11-29', fr: ['Quête du jour : si tu fais une autre routine que celle prévue, toute la quête se rechoisit pour ta vraie routine (avant, seule « Bats ton … » était corrigée ; « Soulève plus que la dernière fois » pouvait viser le volume d\'une autre routine).', 'Une quête qui visait une autre routine que celle faite ce jour-là ne compte plus comme ratée. Les −100 XP déjà perdus pour ça sont rendus.'], en: ['Daily quest: if you do a different routine than the planned one, the whole quest is picked again for your real routine (before, only "Beat your …" was fixed; "Lift more than last time" could target another routine\'s volume).', 'A quest that targeted a different routine than the one done that day no longer counts as failed. The −100 XP already lost for this are returned.']},
