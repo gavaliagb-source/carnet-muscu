@@ -8022,9 +8022,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.156.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.156.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.156.1', d: '2026-11-29', fr: ['Raid : Éveil (et les autres attaques qui rendent de l\'énergie) demandait plus d\'énergie que le coût affiché. Le coût affiché est maintenant le vrai.'], en: ['Raid: Awakening (and other attacks that refund energy) required more energy than the cost shown. The cost shown is now the real one.']},
   {v: '9.156.0', d: '2026-11-29', fr: ['Compagnon : les cœurs gagnés (séance, record, quête, cardio, étirements) t\'attendent. Caresse ton compagnon pour les lui donner d\'un coup. La Guilde te prévient quand tu as des cœurs à donner.'], en: ['Companion: hearts you earn (workout, record, quest, cardio, stretching) wait for you. Pet your companion to give them all at once. The Guild tells you when you have hearts to give.']},
   {v: '9.155.4', d: '2026-11-29', fr: ['Fiche du compagnon plus courte : les explications sont derrière des boutons « i ». C\'est aussi plus clair que chaque action donne ses cœurs une fois par jour (la séance +3 d\'un coup, la caresse +1).'], en: ['Shorter companion sheet: explanations moved behind “i” buttons, and it is clearer that each action gives its hearts once a day.']},
   {v: '9.155.3', d: '2026-11-29', fr: ['Nouvelle image d\'étirement : psoas (fente à genou).'], en: ['New stretch image: kneeling hip flexor stretch.']},
@@ -11069,7 +11070,7 @@ function raAttack(k) {
   if (!A || !raList(clsCur()).includes(k) || st.rows.length < 2) return;
   if (st.done) { toast(T('Le boss est déjà vaincu cette semaine.', 'The boss is already defeated this week.')); return; }
   if (A[4] === 'med') { if (!S.history.some(h => dkey(new Date(h.date)) === today)) { toast(T('Médite un jour où tu t\'entraînes : fais ta séance d\'abord.', 'Meditate on a training day: do your workout first.')); return; } if (W.med === today) { toast(T('Déjà médité aujourd\'hui. Reviens demain.', 'Already meditated today. Come back tomorrow.')); return; } W.med = today; W.log.push({t: Date.now(), k, d: 0, c: -A[5]}); save(); raRefresh(); sfx(RA_SND[k] || 'zen'); toast(T(`Méditation : +${A[5]} points d'énergie`, `Meditation: +${A[5]} energy points`)); raShare(); return; }
-  if (raAvail(wk, st) < A[2]) { toast(T('Pas assez d\'énergie : entraîne-toi pour en gagner.', 'Not enough energy: train to earn more.')); return; }
+  if (raAvail(wk, st) < (A[4] === 'refund' ? A[2] - A[5] : A[2])) { toast(T('Pas assez d\'énergie : entraîne-toi pour en gagner.', 'Not enough energy: train to earn more.')); return; }
   let tgt = '';
   if (A[4] === 'gift') { const o = st.rows.filter(x => !x.me && x.id && x.ra).sort((a, b) => a.r - b.r)[0]; if (!o) { toast(T('Personne à bénir : tes coéquipiers doivent avoir la dernière version.', 'Nobody to bless: your teammates need the latest version.')); return; } tgt = o; }
   const bi = raBossIdx(wk), hp = 1 - st.tot / st.goal, enr = hp <= raEnrAt(bi);
@@ -11102,7 +11103,7 @@ function raBrief() {
   try {
     if (!GAME() || (!FRS().list.length && !S.guild)) return null;
     const wk = wkKey(new Date()), st = raidState(wk); if (st.rows.length < 2 || st.done) return null;
-    const costs = raList(clsCur()).map(k => RA_ATK[k]).filter(A => A && A[4] !== 'med').map(A => A[2]), en = raAvail(wk, st), W = S.raidW && S.raidW[wk];
+    const costs = raList(clsCur()).map(k => RA_ATK[k]).filter(A => A && A[4] !== 'med').map(A => A[4] === 'refund' ? A[2] - A[5] : A[2]), en = raAvail(wk, st), W = S.raidW && S.raidW[wk];
     const nm = RAID_BOSS[raBossIdx(wk)], bn = T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase());
     return {wk, end: +new Date(wk + 'T00:00:00') + 7 * 864e5, en, can: costs.length && en >= Math.min(...costs) ? 1 : 0, mt: W && W.log.length ? Math.max(...W.log.map(x => +x.t || 0)) : 0, bn};
   } catch (e) { return null; }
@@ -11351,7 +11352,7 @@ function raidCard() {
   const last = r => { const h = r.ra && r.ra.h && r.ra.h[r.ra.h.length - 1]; return h ? `<span class="muted" style="font-size:11px">${esc(raName(h.k))}${h.bl ? ' · ' + T('bloqué', 'blocked') : h.cr ? ' · ' + T('critique', 'critical') : ''}</span>` : ''; };
   const row = r => { const on = r.r > 0, w = Math.min(100, Math.round(r.e / r.cap * 100));
     return `<div class="rdm${on ? '' : ' off'}${r.me ? ' me' : ''}"><div class="row between small"><span class="rdn">${r.cl ? `<span class="rdcl" title="${esc(pclName(r.cl))}">${pclImg(r.cl, 22, r.lk)}</span>` : ''}${esc(r.n || '?')}${r.cl ? ` <span class="muted" style="font-size:11px">${esc(pclName(r.cl))}</span>` : ''}${st.killer === r ? ` <span class="rdok" title="${T('Coup de grâce', 'Finishing blow')}">${T('Coup de grâce', 'Finishing blow')}</span>` : ''}</span><span>${on ? `<b>${fmt(r.e)}</b>${r.r >= r.cap ? ` <span class="rdmax">MAX</span>` : r.r >= RAID_PER ? ' <span class="rdok">✓</span>' : ''}` : `<span class="muted">${T('pas encore au combat', 'not in the fight yet')}</span>`}</span></div>${on ? `<div class="rdbar"><i style="width:${w}%"></i><b style="left:50%"></b></div>${last(r)}` : ''}</div>`; };
-  const atk = k => { const A = RA_ATK[k], med = A[4] === 'med', used = med && W && W.med === dkey(new Date()), cost = A[4] === 'refund' ? A[2] - A[5] : A[2], ok = !st.done && (med ? !used : en >= A[2]);
+  const atk = k => { const A = RA_ATK[k], med = A[4] === 'med', used = med && W && W.med === dkey(new Date()), cost = A[4] === 'refund' ? A[2] - A[5] : A[2], ok = !st.done && (med ? !used : en >= cost); // une attaque qui rend de l'énergie ne demande que son coût net
     return `<button class="rdatk${ok ? '' : ' off'}" data-act="ra-atk" data-k="${k}"${ok ? '' : ' aria-disabled="true"'}><span class="row between"><b>${esc(raName(k))}</b><span class="rdcost">${med ? (used ? T('demain', 'tomorrow') : '+' + A[5]) : cost + ' ' + T('pts', 'pts')}</span></span><span class="small muted">${esc(T(A[6], A[7]))}</span></button>`; };
   const fx = [st.team ? `<span class="rdbon">${T('Équipe', 'Team')} +${Math.round(st.team * 100)} %</span>` : '', st.trap ? `<span class="rdbon">${T('Piège', 'Trap')} +${Math.round(st.trap * 100)} %</span>` : '', st.pure ? `<span class="rdbon">${T('Purifié : ne bloque plus', 'Purified: no blocks')}</span>` : '', st.party ? `<span class="rdbon">${T('Équipe variée', 'Mixed party')} +10 %</span>` : '', st.heal.hp ? `<span class="rdbon warn">${T(`Le boss a regagné ${fmt(st.heal.hp)} PV (2 jours sans combat)`, `The boss healed ${fmt(st.heal.hp)} HP (2 days without fighting)`)}</span>` : '', ph === 'enr' || ph === 'ago' ? `<span class="rdbon warn">${T('Enragé : bloque plus souvent', 'Enraged: blocks more often')}</span>` : ''].join('');
   const log = st.rows.flatMap(r => (r.ra && r.ra.h || []).map(h => ({...h, n: r.me ? T('Toi', 'You') : r.n}))).sort((a, b) => b.t - a.t).slice(0, 8);
