@@ -8027,9 +8027,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.159.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.160.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.160.0', d: '2026-11-29', fr: ['Gages des défis au poids du corps : 10 ou 20 pompes (sur les genoux, ça compte), 30 squats, 20 fentes, 10 burpees ou 1 min de gainage. Le perdant touche « Je l\'ai fait », ou les note dans une séance et ça compte tout seul.'], en: ['Bodyweight challenge forfeits: 10 or 20 push-ups (knee push-ups count), 30 squats, 20 lunges, 10 burpees or a 1-min plank. The loser taps "I did it", or logs them in a workout and it counts by itself.']},
   {v: '9.159.1', d: '2026-11-29', fr: ['Carte de héros : dans la Collection, seul le contour brille (comme ton profil). Touche la carte pour l\'ouvrir en grand et la voir briller en penchant ton téléphone.'], en: ['Hero card: in the Collection, only the border glows (like your profile). Tap the card to open it big and see it shine as you tilt your phone.']},
   {v: '9.159.0', d: '2026-11-29', fr: ['Défis entre amis : en lançant un défi, choisis le gage du perdant (1 séance, 2 séances, 15 min de cardio, 10 min d\'étirements, ou pas de gage). Ton ami le voit avant d\'accepter. Le perdant a 7 jours pour le faire : fait, +100 XP; pas fait, −150 XP. Le gagnant voit si le gage a été fait. Tes classements ne sont pas touchés.'], en: ['Challenges between friends: when you start a challenge, pick the loser\'s forfeit (1 workout, 2 workouts, 15 min of cardio, 10 min of stretching, or none). Your friend sees it before accepting. The loser has 7 days to do it: done, +100 XP; not done, −150 XP. The winner sees whether it was done. Your rankings are not affected.']},
   {v: '9.158.0', d: '2026-11-29', fr: ['Raid : un boss qui n\'est pas vaincu avant dimanche soir pond un Œuf parasite dans chaque membre de l\'équipe. L\'œuf absorbe 30 % de l\'XP de tes séances. Fais 4 séances pour le faire éclore : tu récupères la moitié de l\'XP et le titre « Briseur de coquille ». Sinon, il éclot seul au bout de 28 jours et garde tout. Tes classements ne sont pas touchés. Ça commence avec le raid de cette semaine (à partir du 30 novembre).'], en: ['Raid: a boss that is not defeated before Sunday night lays a Parasite egg in every team member. The egg absorbs 30% of your workout XP. Do 4 workouts to hatch it: you get back half of the XP and the "Shell breaker" title. Otherwise it hatches by itself after 28 days and keeps everything. Your rankings are not affected. It starts with this week\'s raid (from November 30).']},
@@ -11493,23 +11494,29 @@ function chCard() {
     ${ggRows()}${L.length ? L.map(row).join('') : ''}${H.length ? `<button class="btn sm block" data-act="ch-hist" style="margin-top:10px">${ic('clock', 15)} ${T(`Historique des défis (${H.length})`, `Challenge history (${H.length})`)}</button>` : ''}${L.length ? '' : `<p class="small muted" style="margin:6px 0 0">${T(`Défie un ami pour 7 jours : le plus de volume, de séances ou de reps.${GAME() ? ` Le gagnant prend +${CH_XP} XP.` : ''}`, `Challenge a friend for 7 days: most volume, workouts or reps.${GAME() ? ` The winner gets +${CH_XP} XP.` : ''}`)}</p>`}</div>`;
 }
 /* ---------- Gage : le perdant d'un défi a 7 jours pour le faire (des gages que tout le monde peut faire) ---------- */
-const GG = {s1: [['1 séance', '1 workout'], 1], s2: [['2 séances', '2 workouts'], 2], cd: [['15 min de cardio (la marche compte)', '15 min of cardio (walking counts)'], 15], st: [['10 min d\'étirements', '10 min of stretching'], 10], no: [['Pas de gage', 'No forfeit'], 0]};
+const GG = { // [nom, quantité, exercice reconnu dans tes séances, en secondes?]
+  pu10: [['10 pompes', '10 push-ups'], 10, /pompe|push ?-?up/], pu20: [['20 pompes', '20 push-ups'], 20, /pompe|push ?-?up/], sq30: [['30 squats', '30 squats'], 30, /squat/], lu20: [['20 fentes', '20 lunges'], 20, /fente|lunge/],
+  bu10: [['10 burpees', '10 burpees'], 10, /burpee/], pl60: [['1 min de gainage', '1 min plank'], 60, /planche|plank|gainage/, 1], no: [['Pas de gage', 'No forfeit'], 0],
+  s1: [['1 séance', '1 workout'], 1], s2: [['2 séances', '2 workouts'], 2], cd: [['15 min de cardio', '15 min of cardio'], 15], st: [['10 min d\'étirements', '10 min of stretching'], 10]}; // les 4 derniers : anciens gages (défis déjà lancés)
+const GG_PICK = ['pu10', 'pu20', 'sq30', 'lu20', 'bu10', 'pl60', 'no'];
 const GG_DAYS = 7, GG_XP = 100, GG_LOSS = 150;
 const ggOf = c => c && GG[c.g] && c.g !== 'no' ? c.g : '';
 const ggName = g => T(GG[g][0][0], GG[g][0][1]);
 const ggUntil = c => +new Date(c.until) + GG_DAYS * 864e5;
-function ggProg(g, a, b) {
+function ggProg(g, a, b, id) {
+  if (id && (S.gageSelf || {})[id]) return GG[g][1]; // « Je l'ai fait » : sur l'honneur
   const H = S.history.filter(h => { const t = +new Date(h.date); return t >= a && t < b; });
   if (g === 's1' || g === 's2') return H.length;
   if (g === 'cd') return Math.floor(H.reduce((m, h) => m + h.exercises.reduce((u, e) => u + work(e.sets).reduce((v, x) => v + (x.u === 'c' ? +x.r || 0 : 0), 0), 0), 0));
+  if (GG[g][2]) { const re = GG[g][2], sec = GG[g][3]; let n = 0; H.forEach(h => h.exercises.forEach(e => { if (!re.test(norm(e.name))) return; work(e.sets).forEach(x => { if (sec ? x.u === 's' : x.u !== 's' && x.u !== 'c') n += +x.r || 0; }); })); return n; }
   if (g === 'st') return Math.floor((S.stretchLog || []).reduce((m, x) => { const t = +new Date(x.date); return m + (t >= a && t < b ? +x.sec || 0 : 0); }, 0) / 60);
   return 0;
 }
-const ggFmt = (g, v) => g === 's1' || g === 's2' ? `${Math.min(v, GG[g][1])}/${GG[g][1]}` : `${Math.min(v, GG[g][1])}/${GG[g][1]} min`;
+const ggFmt = (g, v) => g === 'cd' || g === 'st' ? `${Math.min(v, GG[g][1])}/${GG[g][1]} min` : GG[g][3] ? `${Math.min(v, GG[g][1])}/${GG[g][1]} s` : `${Math.min(v, GG[g][1])}/${GG[g][1]}`;
 const ggFriendName = c => { const d = frData[c.other] && frData[c.other].d, f = FRS().list.find(x => x.c === c.other); return (d && d.name) || (f && f.n && f.n !== '…' ? f.n : '') || T('ton ami', 'your friend'); };
 function ggMine() { // défis perdus avec un gage : en cours, fait ou raté
   const out = []; chList().forEach(c => { const g = ggOf(c); if (!g || c.st !== 'on' || Date.now() < +new Date(c.until) || Date.now() - +new Date(c.until) > 21 * 864e5) return;
-    const me = chMine(c), th = chTheirs(c); if (th == null || me >= th) return; out.push({c, g, p: ggProg(g, +new Date(c.until), ggUntil(c)), st: (S.gage || {})[c.id] || 0}); });
+    const me = chMine(c), th = chTheirs(c); if (th == null || me >= th) return; out.push({c, g, p: ggProg(g, +new Date(c.until), ggUntil(c), c.id), st: (S.gage || {})[c.id] || 0}); });
   return out;
 }
 const ggPending = () => ggMine().filter(x => !x.st && Date.now() < ggUntil(x.c));
@@ -11530,14 +11537,14 @@ function ggTheirs() { // défis que j'ai gagnés : où en est le gage de mon ami
 function ggScan() { ggTheirs().forEach(x => { if (x.st === 1) notifAdd({type: 'gg', key: 'ggt:' + x.c.id, name: x.nm, txt: T(`${x.nm} a fait son gage : ${ggName(x.g)}`, `${x.nm} did their forfeit: ${ggName(x.g)}`)}); else if (x.st === 2) notifAdd({type: 'gg', key: 'ggt:' + x.c.id, name: x.nm, txt: T(`${x.nm} n'a pas fait son gage (${ggName(x.g)})`, `${x.nm} did not do their forfeit (${ggName(x.g)})`)}); }); }
 function ggRows() {
   const left = c => Math.max(1, Math.ceil((ggUntil(c) - Date.now()) / 864e5)), mine = ggMine().filter(x => !x.st && Date.now() < ggUntil(x.c)), th = ggTheirs().filter(x => Date.now() - ggUntil(x.c) < 3 * 864e5);
-  return mine.map(x => `<div class="chrow ggrow"><div class="row between small"><b>${T('Ton gage', 'Your forfeit')}${CLN()} ${esc(ggName(x.g))}</b><span class="muted">${left(x.c)} ${T('j', 'd')}</span></div><div class="chbar"><div style="width:${Math.round(Math.min(1, x.p / GG[x.g][1]) * 100)}%"></div></div><div class="small muted">${T(`Vaincu par ${esc(ggFriendName(x.c))}`, `Beaten by ${esc(ggFriendName(x.c))}`)} · ${ggFmt(x.g, x.p)} · ${T(`fait : +${GG_XP} XP, pas fait : −${GG_LOSS} XP`, `done: +${GG_XP} XP, not done: −${GG_LOSS} XP`)}</div></div>`).join('')
+  return mine.map(x => `<div class="chrow ggrow"><div class="row between small"><b>${T('Ton gage', 'Your forfeit')}${CLN()} ${esc(ggName(x.g))}</b><span class="muted">${left(x.c)} ${T('j', 'd')}</span></div><div class="chbar"><div style="width:${Math.round(Math.min(1, x.p / GG[x.g][1]) * 100)}%"></div></div><div class="small muted">${T(`Vaincu par ${esc(ggFriendName(x.c))}`, `Beaten by ${esc(ggFriendName(x.c))}`)} · ${ggFmt(x.g, x.p)} · ${T(`fait : +${GG_XP} XP, pas fait : −${GG_LOSS} XP`, `done: +${GG_XP} XP, not done: −${GG_LOSS} XP`)}</div>${GG[x.g][2] ? `<div class="row" style="gap:8px;margin-top:8px;align-items:center"><button class="btn sm primary" data-act="gg-done" data-id="${esc(x.c.id)}">${T('Je l\'ai fait', 'I did it')}</button><span class="small muted" style="flex:1">${T('Ou note-les dans une séance, ça compte tout seul.', 'Or log them in a workout, it counts by itself.')}</span></div>` : ''}</div>`).join('')
     + th.map(x => `<div class="chrow ggrow"><div class="row between small"><b>${esc(x.nm)}${CLN()} ${esc(ggName(x.g))}</b><span class="${x.st === 1 ? 'okc' : 'muted'}">${x.st === 1 ? T('Gage fait', 'Done') : x.st === 2 ? T('Pas fait', 'Not done') : T('Gage en cours', 'In progress')}</span></div><div class="small muted">${T('Tu as gagné ce défi : ton ami doit faire son gage.', 'You won this challenge: your friend owes a forfeit.')}</div></div>`).join('');
 }
 function chSend(c, m) { const u = fbMe(); if (!u || !fbIs(c)) return; fbDb().collection('inbox').doc(c.slice(3)).collection('m').add({from: u.uid, name: myNm(), t: new Date().toISOString(), ...m}).catch(() => {}); }
 function chNew(pre) {
   const fr = FRS();
   if (!frOn()) { toast(T('💡 Active d\'abord le partage pour lancer un défi', '💡 Turn on sharing first to start a challenge')); return; }
-  chDraft = {f: pre || (fr.list[0] || {}).c, k: 'vol', g: 's1'};
+  chDraft = {f: pre || (fr.list[0] || {}).c, k: 'vol', g: 'pu10'};
   modal(`<div class="row between"><h2 style="margin:0">⚔️ ${T('Lancer un défi', 'Start a challenge')}</h2><button class="btn sm" data-act="close">✕</button></div><div id="chbox"></div>`, {id: 'chnew'});
   chPaint();
 }
@@ -11546,7 +11553,7 @@ function chPaint() {
   const box = $('#chbox'); if (!box || !chDraft) return; const fr = FRS();
   box.innerHTML = `<label>${T('Contre qui?', 'Against who?')}</label><div class="chips">${fr.list.filter(f => !f.gone).map(f => `<button class="chip ${chDraft.f === f.c ? 'on' : ''}" data-act="ch-f" data-c="${f.c}">${esc(f.n || '?')}</button>`).join('')}</div>
     <label style="margin-top:10px">${T('Le défi (7 jours)', 'The challenge (7 days)')}</label><div class="chips">${Object.entries(CH_KINDS).map(([k, v]) => `<button class="chip ${chDraft.k === k ? 'on' : ''}" data-act="ch-k" data-k="${k}">${v[1]} ${T(v[0][0], v[0][1])}</button>`).join('')}</div>
-    <label style="margin-top:10px">${T('Le gage du perdant', 'The loser\'s forfeit')}${ib(T('Gage', 'Forfeit'), T(`Le perdant a ${GG_DAYS} jours pour faire son gage. Fait : +${GG_XP} XP. Pas fait : −${GG_LOSS} XP. Ton ami voit le gage avant d'accepter.`, `The loser has ${GG_DAYS} days to do the forfeit. Done: +${GG_XP} XP. Not done: −${GG_LOSS} XP. Your friend sees the forfeit before accepting.`))}</label><div class="chips">${Object.keys(GG).map(g => `<button class="chip ${chDraft.g === g ? 'on' : ''}" data-act="ch-g" data-g="${g}">${esc(ggName(g))}</button>`).join('')}</div>
+    <label style="margin-top:10px">${T('Le gage du perdant', 'The loser\'s forfeit')}${ib(T('Gage', 'Forfeit'), T(`Le perdant a ${GG_DAYS} jours pour faire son gage, au poids du corps (les pompes sur les genoux comptent). Il touche « Je l'ai fait » ou les note dans une séance. Fait : +${GG_XP} XP. Pas fait : −${GG_LOSS} XP. Ton ami voit le gage avant d'accepter.`, `The loser has ${GG_DAYS} days to do the forfeit, bodyweight only (knee push-ups count). They tap "I did it" or log them in a workout. Done: +${GG_XP} XP. Not done: −${GG_LOSS} XP. Your friend sees the forfeit before accepting.`))}</label><div class="chips">${GG_PICK.map(g => `<button class="chip ${chDraft.g === g ? 'on' : ''}" data-act="ch-g" data-g="${g}">${esc(ggName(g))}</button>`).join('')}</div>
     <p class="small muted">${T('Ça commence maintenant et finit dans 7 jours. Ton ami le voit dans son onglet Amis à sa prochaine ouverture.', 'It starts now and ends in 7 days. Your friend sees it in their Friends tab next time they open the app.')}${GAME() ? T(` Le gagnant prend +${CH_XP} XP.`, ` The winner gets +${CH_XP} XP.`) : ''}</p>
     <button class="btn primary block" data-act="ch-go">${T('Lancer le défi', 'Start the challenge')}</button>`;
 }
@@ -13337,6 +13344,7 @@ document.addEventListener('click', e => {
     case 'fr-feedmore': frFeedN += 6; render(); break;
     case 'ch-f': chDraft.f = b.dataset.c; chPaint(); break;
     case 'ch-k': chDraft.k = b.dataset.k; chPaint(); break;
+    case 'gg-done': { const x = ggMine().find(y => y.c.id === b.dataset.id); if (!x || !confirm(T(`Tu as fait ton gage : ${ggName(x.g)}?`, `Did you do your forfeit: ${ggName(x.g)}?`))) break; (S.gageSelf = S.gageSelf || {})[x.c.id] = 1; ggCheck(); render(); break; }
     case 'ch-g': if (GG[b.dataset.g]) { chDraft.g = b.dataset.g; chPaint(); } break;
     case 'ch-go': { const fr = FRS(); if (!chDraft || !chDraft.f) { toast(T('Choisis un ami', 'Pick a friend')); break; }
       const now = new Date(); fr.ch = fr.ch || []; const cid = 'c' + Date.now().toString(36); fr.ch.push({id: cid, to: chDraft.f, k: chDraft.k, ...(GG[chDraft.g] && chDraft.g !== 'no' ? {g: chDraft.g} : {}), from: now.toISOString(), until: new Date(+now + 10 * 864e5).toISOString(), v: 2});
