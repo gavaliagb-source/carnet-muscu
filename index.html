@@ -7077,10 +7077,10 @@ function weekDungeon0(ref) {
     {id: 'dur', ic: '⏱️', goal: Math.max(180, rnd5(hsDur(past) / wkN * 1.1, 15)), t: ['Accumule # d\'entraînement', 'Log # of training'], cur: hsDur, fmt: v => hm(v)}];
   if (hsVol(past) > 0) pool.push({id: 'vol', ic: '🏗️', goal: rnd5(hsVol(past) / wkN * 1.1, u === 'kg' ? 500 : 1000), t: [`Soulève # ${u} cette semaine`, `Lift # ${u} this week`], cur: hsVol});
   const DOOR = {n: ['Porte de l\'endurance', 'Door of endurance'], sets: ['Porte de la forge', 'Door of the forge'], pr: ['Porte du champion', 'Door of the champion'], dur: ['Porte du temps', 'Door of time'], vol: ['Porte du titan', 'Door of the titan']};
-  const d1 = pool[sd % pool.length], d2 = pool[(sd % pool.length + 1 + (sd >> 4) % (pool.length - 1)) % pool.length], pk = S.dgPick && S.dgPick[k], pick = pk && (pk.id || pk), pkT = pk && (pk.t || Date.now()) || 0; // ancien choix sans date : on laisse changer
+  const d1 = pool[sd % pool.length], d2 = pool[(sd % pool.length + 1 + (sd >>> 4) % (pool.length - 1)) % pool.length], pk = S.dgPick && S.dgPick[k], pick = pk && (pk.id || pk), pkT = pk && (pk.t || Date.now()) || 0; // ancien choix sans date : on laisse changer
   const g = pick && pool.find(x => x.id === pick) || d1, doors = [d1, d2].map(x => ({id: x.id, n: T(DOOR[x.id][0], DOOR[x.id][1]), t: T(x.t[0], x.t[1]).replace('#', (x.fmt || (v => Math.round(v).toLocaleString(LOC())))(x.goal))})), hsW = S.history.filter(x => +new Date(x.date) >= +ws && +new Date(x.date) < +ws + 7 * 864e5), cur = g.cur(hsW);
   const fmt = g.fmt || (v => Math.round(v).toLocaleString(LOC()));
-  const left = 7 - dayIdx(new Date());
+  const left = 7 - wOff(new Date()); // la semaine peut commencer le dimanche (réglage)
   const rk = RKS[Math.min(5, sd % 3 + RKS.indexOf(hunterRankBase()))] || 'C';
   return {k, ...g, cur, done: cur >= g.goal, fmt, left, rk, doors, picked: !!pick, canSwap: !!pick && !S.history.some(x => +new Date(x.date) > pkT && +new Date(x.date) >= +ws), text: T(g.t[0], g.t[1]).replace('#', fmt(g.goal))};
 }
@@ -7997,9 +7997,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.153.4'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.153.5'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.153.5', d: '2026-11-29', fr: ['Donjon : les deux portes proposées sont maintenant toujours différentes, et les jours restants suivent ton premier jour de la semaine (dimanche ou lundi).'], en: ['Dungeon: the two doors offered are now always different, and the days left follow your first day of the week (Sunday or Monday).']},
   {v: '9.153.4', d: '2026-11-29', fr: ['Liste des armes : ton arme équipée est en premier, encadrée, avec l\'étiquette « Équipée ».'], en: ['Weapon list: your equipped weapon comes first, outlined, with an “Equipped” label.']},
   {v: '9.153.3', d: '2026-11-29', fr: ['Replacement gratuit des points (1 fois) aussi pour ceux qui étaient déjà passés en « je place moi-même » après un placement automatique.'], en: ['Free point respec (once) also for those who had switched to “place them myself” after an automatic placement.']},
   {v: '9.153.2', d: '2026-11-29', fr: ['Talents : un bouton « Confirmer » et la mention « Choisi » sur ton choix. Les classes avancées n\'ont plus deux talents identiques au même palier.'], en: ['Talents: a “Confirm” button and a “Picked” label on your choice. Advanced classes no longer have two identical talents in the same tier.']},
