@@ -1104,7 +1104,7 @@ html.moving .dghero{animation-play-state:paused}
 .gldlist{display:flex;flex-direction:column;gap:6px}
 .gldcl{flex:none;display:inline-flex;margin:-4px 0}
 .gldm{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;background:var(--card2);border:1px solid var(--line)}.gldm.me{border-color:var(--accent)}
-.gldn{width:18px;text-align:center;font-weight:900;color:var(--muted)}.rkhelp summary{cursor:pointer}.rkhelp{margin-bottom:12px}.cptoday{display:flex;flex-direction:column;gap:4px;margin:6px 0}.cpsrc2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cpsrc2 span{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:4px 8px;border-radius:999px;background:var(--card2);color:var(--muted)}.cpsrc2 span.on{color:var(--cc,var(--accent));background:color-mix(in srgb,var(--cc,var(--accent)) 14%,transparent)}.cpsrc2 b{color:inherit}.fhead{padding:12px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;margin-bottom:6px;gap:8px}.fhn{display:flex;align-items:center;gap:10px;flex:1;min-width:0}.fhn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fhic{width:32px;height:32px;border-radius:10px;background:var(--card2);display:grid;place-items:center;color:var(--accent);flex:none}.fhch{color:var(--muted);font-size:20px;line-height:1;width:20px;text-align:center}.btnexp{border:1.5px solid var(--accent);color:var(--text);justify-content:center;gap:8px}.btnexp .ico{color:var(--accent)}.btnexp .small{color:var(--accent);font-weight:700}.exopts{display:flex;flex-direction:column;gap:8px}.exopt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;text-align:left;cursor:pointer}.exopt b{font-size:18px}.gldmi small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gldmi{flex:1;min-width:0;display:flex;flex-direction:column}.gldmi b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gldmi small{color:var(--muted);font-size:11.5px}
+.gldn{width:18px;text-align:center;font-weight:900;color:var(--muted)}.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 45%}.goalc .goalh{display:flex;flex-direction:column;margin-top:6px}.goalc .goalh b{font-size:24px}.goalg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.goalg div{background:var(--card2);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}.gwrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.gwrow:first-of-type{border-top:0}.gwrow>.ico{color:var(--muted);flex:none}.gwrow.ok>.ico{color:var(--ok)}.rkhelp summary{cursor:pointer}.rkhelp{margin-bottom:12px}.cptoday{display:flex;flex-direction:column;gap:4px;margin:6px 0}.cpsrc2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cpsrc2 span{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:4px 8px;border-radius:999px;background:var(--card2);color:var(--muted)}.cpsrc2 span.on{color:var(--cc,var(--accent));background:color-mix(in srgb,var(--cc,var(--accent)) 14%,transparent)}.cpsrc2 b{color:inherit}.fhead{padding:12px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;margin-bottom:6px;gap:8px}.fhn{display:flex;align-items:center;gap:10px;flex:1;min-width:0}.fhn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fhic{width:32px;height:32px;border-radius:10px;background:var(--card2);display:grid;place-items:center;color:var(--accent);flex:none}.fhch{color:var(--muted);font-size:20px;line-height:1;width:20px;text-align:center}.btnexp{border:1.5px solid var(--accent);color:var(--text);justify-content:center;gap:8px}.btnexp .ico{color:var(--accent)}.btnexp .small{color:var(--accent);font-weight:700}.exopts{display:flex;flex-direction:column;gap:8px}.exopt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;text-align:left;cursor:pointer}.exopt b{font-size:18px}.gldmi small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gldmi{flex:1;min-width:0;display:flex;flex-direction:column}.gldmi b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gldmi small{color:var(--muted);font-size:11.5px}
 .gldchef{font-size:10px;font-weight:900;color:#111;background:#f5c542;border-radius:99px;padding:1px 6px;vertical-align:1px}
 .gldwk{display:flex;flex-direction:column;align-items:flex-end}.gldwk small{color:var(--muted);font-size:10.5px}.gldkick{padding:4px 8px!important;min-height:0}
 .gldrew{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.gldrw{min-width:0;overflow:hidden}.gldrw .armprev{width:100%;min-height:30px}.gldrw .cosbn{display:block;width:100%;height:26px}.gldrw .frav.sm{width:28px;height:28px;font-size:12px}
@@ -3166,7 +3166,7 @@ function vBody() {
   const today = dkey(new Date());
   const lastEntry = S.body.slice().sort((a, b) => a.d.localeCompare(b.d)).pop();
   const nut = NUTRI.map(([k, l, u]) => { const pts = bodySeries(k).filter(x => Date.now() - new Date(x.d + 'T12:00') <= 7 * 864e5); return pts.length ? `<div class="stat"><span class="muted small">${l} · 7 j</span><b>${Math.round(pts.reduce((a, x) => a + +x.v, 0) / pts.length).toLocaleString(LOC())}</b><span class="muted small">${u}/jour</span></div>` : ''; }).join('');
-  return meCard() + nutriCard(false) + photosCard() + stats + wGoalCard(ws) + (nut ? `<div class="row" style="margin-bottom:12px;align-items:stretch">${nut}</div>` : '') + `
+  return meCard() + wGoalCard(ws) + nutriCard(false) + goalWeek() + photosCard() + stats + (nut ? `<div class="row" style="margin-bottom:12px;align-items:stretch">${nut}</div>` : '') + `
     <div class="bmrow">${opts.map(([k, l]) => `<button class="btn sm ${k === bodyMetric ? 'on' : ''}" data-act="bm-pick" data-k="${k}">${esc(l)}</button>`).join('')}</div>
     <div class="card" style="margin-top:12px">${pts.length ? `<canvas id="chart"></canvas>${NUTRI.some(x => x[0] === bodyMetric) ? '' : predictHtml(pts.map(p => ({d: p.d + 'T12:00', v: +p.v})), bodyMetric === 'w' ? 'body' : 'cm')}` : '<div class="empty">Aucune donnée pour cette mesure.</div>'}</div>
     <details class="card" id="bodyNew"><summary class="nomark" style="cursor:pointer;font-weight:800;font-size:16px">＋ Nouvelle mesure</summary>
@@ -3181,28 +3181,74 @@ function vBody() {
     ${S.body.length ? `<div class="card"><h3>Historique</h3><ul class="exlist">${S.body.slice().sort((a, b) => b.d.localeCompare(a.d)).slice(0, 30).map(e => `<li><span>${new Date(e.d + 'T12:00').toLocaleDateString(LOC(), {day: 'numeric', month: 'short', year: 'numeric'})}</span><span class="row"><span class="tag" style="white-space:normal;text-align:right">${[e.w != null ? DN(e.w) + ' ' + U() : '', ...MEAS.filter(([k]) => e.m && e.m[k] != null).map(([k, l]) => `${l.toLowerCase()} ${DN(e.m[k])}`), ...NUTRI.filter(([k]) => e.n && e.n[k] != null).map(([k, l, u]) => `${Math.round(e.n[k]).toLocaleString(LOC())} ${u}`)].filter(Boolean).join(' · ')}</span><button class="btn danger sm" data-act="body-del" data-id="${e.id}">✕</button></span></li>`).join('')}</ul></div>` : ''}`;
 }
 /* Objectif de poids : une cible, une barre de progression et une date estimée d'après la tendance. */
+let wgPace = null;
 function wGoal() { const g = S.settings.wGoal; if (!g || !(+g.v > 0)) return null; const k = g.u === U() ? 1 : U() === 'kg' ? 1 / 2.20462 : 2.20462; return {v: Math.round(g.v * k * 10) / 10, from: Math.round(g.from * k * 10) / 10}; }
+/* Rythme visé selon l'objectif : % du poids par semaine (doux, recommandé, rapide) */
+const GOAL_PACE = {fat: [0.5, 0.75, 1], muscle: [0.15, 0.25, 0.4], force: [0.1, 0.2, 0.3], fit: [0.25, 0.5, 0.75]};
+function goalDir() { const g = wGoal(), ws = bodySeries('w'); if (!g || !ws.length) return 0; const cur = +ws[ws.length - 1].v; return Math.abs(g.v - cur) < .3 ? 0 : g.v > cur ? 1 : -1; }
+function goalPace(kg) { // kg par semaine (+ = prise), ou null si pas d'objectif de poids
+  const g = wGoal(), ws = bodySeries('w'); if (!g || !ws.length) return null; const dir = goalDir(); if (!dir) return null;
+  const obj = S.settings.obj || 'muscle', lv = Math.max(0, Math.min(2, S.settings.wGoal.p ?? 1)), pct = (GOAL_PACE[obj] || GOAL_PACE.fit)[lv];
+  return {kgWk: dir * kg * pct / 100, pct, lv, dir};
+}
+function goalFit() { // l'objectif choisi et le poids visé vont-ils dans le même sens?
+  const d = goalDir(), o = S.settings.obj || 'muscle';
+  if (d < 0 && (o === 'muscle' || o === 'force')) return T('Ton poids visé est plus bas, mais ton objectif est la prise de muscle. Pour descendre, choisis « Perdre du gras ».', 'Your target weight is lower but your goal is muscle gain. To go down, pick “Lose fat”.');
+  if (d > 0 && o === 'fat') return T('Ton poids visé est plus haut, mais ton objectif est la perte de gras. Pour monter, choisis « Prendre du muscle ».', 'Your target weight is higher but your goal is fat loss. To go up, pick “Build muscle”.');
+  return '';
+}
 function wGoalCard(ws) {
   if (!ws.length) return '';
-  const g = wGoal(), cur = +ws[ws.length - 1].v;
-  if (!g) return `<button class="btn block" data-act="wg-open" style="margin-bottom:12px">🎯 ${T('Fixer un objectif de poids', 'Set a weight goal')}</button>`;
-  const tot = g.v - g.from, done = tot ? Math.max(0, Math.min(1, (cur - g.from) / tot)) : 1, left = Math.round(Math.abs(g.v - cur) * 10) / 10;
-  const hit = tot >= 0 ? cur >= g.v : cur <= g.v, pr = predict(ws.map(x => ({d: x.d + 'T12:00', v: +x.v})));
-  let eta = '';
-  if (hit) eta = T('Objectif atteint, bravo!', 'Goal reached, well done!');
-  else if (pr && Math.abs(pr.slope * 7) >= .1 && (g.v - cur) * pr.slope > 0) { const d = (g.v - pr.at(0)) / pr.slope; eta = d > 0 && d < 730 ? T(`À ce rythme : vers le <b>${fmtDay(d)}</b>`, `At this pace: around <b>${fmtDay(d)}</b>`) : T('À ce rythme, c\'est dans plus de 2 ans.', 'At this pace, it is more than 2 years away.'); }
-  else eta = pr ? T('Ta tendance actuelle ne va pas vers ton objectif.', 'Your current trend is not heading toward your goal.') : T('La date estimée apparaîtra après quelques pesées.', 'The estimated date will appear after a few weigh-ins.');
-  return `<div class="card" style="margin-bottom:12px"><div class="row between"><b>🎯 ${T('Objectif', 'Goal')}${CLN()} ${g.v} ${U()}</b><button class="linkbtn" data-act="wg-open">${T('Modifier', 'Edit')}</button></div>
+  const g = wGoal(), cur = +ws[ws.length - 1].v, o = (OB_GOALS().find(x => x[0] === (S.settings.obj || 'muscle')) || [])[2] || '';
+  if (!g) return `<div class="card goalc"><div class="row between"><b>${ic('target', 18)} ${T('Mon objectif', 'My goal')}</b><span class="small muted">${esc(o)}</span></div><p class="small" style="margin:6px 0 10px">${T('Fixe un poids visé et un rythme : ton plan nutrition, ta date d\'arrivée et tes conseils s\'adaptent.', 'Set a target weight and a pace: your nutrition plan, finish date and tips adapt to it.')}</p><button class="btn primary block" data-act="wg-open">${T('Fixer mon objectif', 'Set my goal')}</button></div>`;
+  const kgU = U() === 'kg' ? 1 : 2.20462, curKg = cur / kgU, gp = goalPace(curKg), tot = g.v - g.from, done = tot ? Math.max(0, Math.min(1, (cur - g.from) / tot)) : 1, left = Math.round(Math.abs(g.v - cur) * 10) / 10;
+  const hit = tot >= 0 ? cur >= g.v : cur <= g.v, pr = predict(ws.map(x => ({d: x.d + 'T12:00', v: +x.v}))), real = pr ? pr.slope * 7 : null, plan = gp ? gp.kgWk * kgU : 0;
+  const fmtR = v => `${v > 0 ? '+' : ''}${dec1(v)} ${U()}/${T('sem.', 'wk')}`;
+  let st = '', tip = '';
+  if (hit) st = `<b style="color:var(--ok)">${T('Objectif atteint, bravo!', 'Goal reached, well done!')}</b>`;
+  else if (real == null) st = T('Pèse-toi 3 fois par semaine : ton vrai rythme apparaît après 2 semaines.', 'Weigh yourself 3 times a week: your real pace shows after 2 weeks.');
+  else if (plan) { const ratio = real / plan;
+    st = ratio >= .7 && ratio <= 1.4 ? `<b style="color:var(--ok)">${T('Dans les temps', 'On track')}</b>` : ratio > 1.4 ? `<b style="color:#f5c542">${T('Plus vite que prévu', 'Faster than planned')}</b>` : `<b style="color:var(--warm)">${ratio <= 0 ? T('Dans le mauvais sens', 'Going the wrong way') : T('Plus lent que prévu', 'Slower than planned')}</b>`;
+    if (ratio < .7) tip = plan < 0 ? T('Conseil : enlève environ 150 kcal par jour (une collation), ou ajoute 2 000 pas par jour. Revois dans 2 semaines.', 'Tip: cut about 150 kcal a day (one snack), or add 2,000 steps a day. Check again in 2 weeks.') : T('Conseil : ajoute environ 150 kcal par jour (un verre de lait, une poignée de noix). Revois dans 2 semaines.', 'Tip: add about 150 kcal a day (a glass of milk, a handful of nuts). Check again in 2 weeks.');
+    else if (ratio > 1.4) tip = plan < 0 ? T('Tu perds vite : ajoute 100 à 150 kcal par jour pour garder ton muscle et ton énergie.', 'You are losing fast: add 100 to 150 kcal a day to keep your muscle and energy.') : T('Tu montes vite : enlève 100 à 150 kcal par jour pour prendre moins de gras.', 'You are gaining fast: cut 100 to 150 kcal a day to gain less fat.'); }
+  const eta = !hit && plan ? Math.round(Math.abs((g.v - cur) / plan) * 7) : 0, etaR = !hit && real && (g.v - cur) * real > 0 ? Math.round((g.v - cur) / real * 7) : 0;
+  const warn = goalFit();
+  return `<div class="card goalc"><div class="row between"><b>${ic('target', 18)} ${T('Mon objectif', 'My goal')}</b><button class="btn sm" data-act="wg-open">${T('Modifier', 'Edit')}</button></div>
+    <div class="goalh"><span class="small muted">${esc(o)}</span><b>${dec1(cur)} → ${g.v} ${U()}</b></div>
     <div class="pbar" style="margin:8px 0 6px"><div style="width:${Math.round(done * 100)}%"></div></div>
-    <div class="row between small muted"><span>${g.from} ${U()}</span><span>${hit ? '' : T(`encore ${left} ${U()}`, `${left} ${U()} to go`)}</span><span>${g.v} ${U()}</span></div>
-    <p class="small" style="margin:8px 0 0">${eta}</p></div>`;
+    <div class="row between small muted"><span>${T('départ', 'start')} ${dec1(g.from)}</span><span>${hit ? '' : T(`encore ${dec1(left)} ${U()}`, `${dec1(left)} ${U()} to go`)}</span></div>
+    ${warn ? `<p class="small" style="color:var(--warm);margin:8px 0 0">${warn} <button class="linkbtn small" data-act="wg-open">${T('Corriger', 'Fix')}</button></p>` : ''}
+    <div class="goalg">${plan ? `<div><span class="small muted">${T('Rythme prévu', 'Planned pace')}</span><b>${fmtR(plan)}</b></div>` : ''}<div><span class="small muted">${T('Ton rythme (tendance)', 'Your pace (trend)')}</span><b>${real == null ? '—' : fmtR(real)}</b></div>
+      ${eta && eta < 1500 ? `<div><span class="small muted">${T('Arrivée prévue', 'Planned finish')}</span><b>${fmtDay(eta)}</b></div>` : ''}${etaR && etaR < 1500 ? `<div><span class="small muted">${T('À ton rythme', 'At your pace')}</span><b>${fmtDay(etaR)}</b></div>` : ''}</div>
+    <p class="small" style="margin:8px 0 0">${st}</p>${tip ? `<p class="small muted" style="margin:4px 0 0">${tip}</p>` : ''}</div>`;
+}
+/* Cette semaine : les petites habitudes qui font avancer l'objectif */
+function goalWeek() {
+  if (!S.body.length && !S.history.length) return '';
+  const ws0 = weekStart(new Date()), inWk = d => new Date(d + 'T12:00') >= ws0, wIn = S.body.filter(b => +b.w > 0 && inWk(b.d)).length;
+  const lastPh = allPh().map(p => p.d).sort().pop(), phD = lastPh ? Math.floor((Date.now() - new Date(lastPh + 'T12:00')) / 864e5) : null;
+  const lastWaist = S.body.filter(b => b.m && +b.m.waist > 0).map(b => b.d).sort().pop(), wsD = lastWaist ? Math.floor((Date.now() - new Date(lastWaist + 'T12:00')) / 864e5) : null;
+  const sess = S.history.filter(h => new Date(h.date) >= ws0).length, goal = +S.settings.goal || 3;
+  const n = nutriPlan(), pts = bodySeries('prot').filter(x => Date.now() - new Date(x.d + 'T12:00') <= 7 * 864e5), pAvg = pts.length ? Math.round(pts.reduce((a, x) => a + +x.v, 0) / pts.length) : null;
+  const row = (ok, t, sub, act) => `<div class="gwrow${ok ? ' ok' : ''}">${ic(ok ? 'ccheck' : 'circle', 18)}<span style="flex:1;min-width:0"><b>${t}</b><br><span class="small muted">${sub}</span></span>${act || ''}</div>`;
+  return `<div class="card"><b>${T('Cette semaine', 'This week')}</b>
+    ${row(wIn >= 3, T(`Pesées : ${wIn} / 3`, `Weigh-ins: ${wIn} / 3`), T('Le matin, après les toilettes, avant de manger. La moyenne compte, pas une pesée.', 'In the morning, after the bathroom, before eating. The average counts, not one weigh-in.'), wIn >= 3 ? '' : `<button class="btn sm primary" data-act="bw-quick">+ ${T('Poids', 'Weight')}</button>`)}
+    ${row(sess >= goal, T(`Séances : ${sess} / ${goal}`, `Workouts: ${sess} / ${goal}`), T('Ton objectif de séances par semaine.', 'Your weekly workout goal.'))}
+    ${n && !n.miss ? row(pAvg != null && pAvg >= n.prot * .9, T(`Protéines : ${pAvg == null ? '—' : pAvg + ' g'} / ${n.prot} g`, `Protein: ${pAvg == null ? '—' : pAvg + ' g'} / ${n.prot} g`), T('Moyenne des 7 derniers jours (entre-la dans « Nouvelle mesure »).', 'Average of the last 7 days (enter it in “New measurement”).')) : ''}
+    ${row(phD != null && phD <= 28, phD == null ? T('Photo de progrès : aucune', 'Progress photo: none') : T(`Photo de progrès : il y a ${phD} j`, `Progress photo: ${phD} d ago`), T('Une photo toutes les 2 à 4 semaines, même pose et même lumière.', 'One photo every 2 to 4 weeks, same pose and same light.'), phD != null && phD <= 14 ? '' : `<button class="btn sm" data-act="ph-add">${ic('camera', 15)}</button>`)}
+    ${row(wsD != null && wsD <= 31, wsD == null ? T('Tour de taille : jamais mesuré', 'Waist: never measured') : T(`Tour de taille : il y a ${wsD} j`, `Waist: ${wsD} d ago`), T('Une fois par mois : il montre si tu perds du gras même quand le poids bouge peu.', 'Once a month: it shows fat loss even when the weight barely moves.'))}</div>`;
 }
 function wGoalOpen() {
-  const g = wGoal(), ws = bodySeries('w'), cur = ws.length ? ws[ws.length - 1].v : '';
-  modal(`<h2>🎯 ${T('Objectif de poids', 'Weight goal')}</h2><p class="muted small">${T('Ton poids actuel', 'Your current weight')}${CLN()} ${cur} ${U()}</p>
+  const g = wGoal(), ws = bodySeries('w'), cur = ws.length ? ws[ws.length - 1].v : '', o = S.settings.obj || 'muscle', pl = S.settings.wGoal ? (S.settings.wGoal.p ?? 1) : 1;
+  const kg = cur ? (U() === 'kg' ? +cur : +cur / 2.20462) : 0, pace = (GOAL_PACE[o] || GOAL_PACE.fit).map(pc => Math.round(kg * pc / 100 * (U() === 'kg' ? 1 : 2.20462) * 10) / 10);
+  modal(`<div class="row between"><h2 style="margin:0">${T('Mon objectif', 'My goal')}</h2><button class="btn sm" data-act="close">✕</button></div>
+    <p class="muted small" style="margin:6px 0 10px">${T('Ton poids actuel', 'Your current weight')}${CLN()} <b>${cur || '—'} ${U()}</b></p>
+    <label>${T('Ce que tu veux', 'What you want')}</label><div class="seg wrap" style="margin-bottom:10px">${OB_GOALS().map(x => `<button class="${o === x[0] ? 'on' : ''}" data-act="wg-obj" data-v="${x[0]}">${esc(x[2])}</button>`).join('')}</div>
     <label>${T('Poids visé', 'Target weight')} (${U()})</label><input id="wgv" inputmode="decimal" value="${g ? g.v : ''}" placeholder="${cur}">
-    <button class="btn primary block" data-act="wg-save" style="margin-top:12px">${T('Enregistrer', 'Save')}</button>
-    ${g ? `<button class="btn block" data-act="wg-del" style="margin-top:8px">${T('Retirer l\'objectif', 'Remove the goal')}</button>` : ''}`);
+    <label style="margin-top:10px">${T('Rythme', 'Pace')}</label><div class="seg" style="margin-bottom:4px">${[T('Doux', 'Easy'), T('Recommandé', 'Recommended'), T('Rapide', 'Fast')].map((l, i) => `<button class="${pl === i ? 'on' : ''}" data-act="wg-pace" data-v="${i}">${l}<br><small>${pace[i] ? '≈ ' + dec1(pace[i]) + ' ' + U() + '/' + T('sem.', 'wk') : ''}</small></button>`).join('')}</div>
+    <p class="small muted">${o === 'fat' ? T('Perdre 0,5 à 1 % de ton poids par semaine garde ton muscle et ton énergie.', 'Losing 0.5 to 1% of your weight per week keeps your muscle and energy.') : T('Prendre lentement limite le gras : le muscle se construit doucement.', 'Gaining slowly limits fat: muscle builds slowly.')} ${T('Ton plan nutrition se règle sur ce rythme.', 'Your nutrition plan follows this pace.')}</p>
+    <button class="btn primary block" data-act="wg-save" style="margin-top:8px">${T('Enregistrer', 'Save')}</button>
+    ${g ? `<button class="btn block" data-act="wg-del" style="margin-top:8px">${T('Retirer le poids visé', 'Remove the target weight')}</button>` : ''}`, {id: 'wgoal'});
 }
 function saveBody() {
   const d = $('#bd').value || dkey(new Date());
@@ -3254,7 +3300,8 @@ function setSeance() {
     sGrp(T('Repos', 'Rest'), sSel('rest', T('Repos par défaut', 'Default rest'), rl.map(v => [v, fmtRest(v)]), rest) +
       sSel('restWarm', T('Après un échauffement', 'After a warm-up'), [30, 45, 60, 90, 120].map(v => [v, fmtRest(v)]), +S.settings.restWarm || 45) +
       sSel('restDrop', T('Après un drop set', 'After a drop set'), [['', T('Comme l\'exercice', 'Same as exercise')], ...[30, 60, 90, 120, 180].map(v => [v, fmtRest(v)])], S.settings.restDrop ?? '') +
-      sSel('restSS', T('Entre deux exercices d\'un superset', 'Between superset exercises'), [['', T('Aucun (enchaîner)', 'None (go straight)')], ...[10, 15, 20, 30, 45, 60].map(v => [v, fmtRest(v)])], S.settings.restSS ?? '')) +
+      sSel('ssSmart', T('Repos en superset', 'Superset rest'), [['', T('Réparti (recommandé)', 'Split (recommended)')], ['off', T('Classique', 'Classic')]], S.settings.ssSmart || '', T('Réparti : le repos de chaque exercice est partagé entre les exercices du superset. Quand tu reviens à un exercice, son temps de repos complet s\'est écoulé.', 'Split: each exercise\'s rest is shared across the superset. When you come back to an exercise, its full rest has passed.')) +
+      (S.settings.ssSmart === 'off' ? sSel('restSS', T('Entre deux exercices d\'un superset', 'Between superset exercises'), [['', T('Aucun (enchaîner)', 'None (go straight)')], ...[10, 15, 20, 30, 45, 60].map(v => [v, fmtRest(v)])], S.settings.restSS ?? '') : '')) +
     sGrp(T('Pendant la séance', 'During the workout'), sSel('prevMode', T('Colonne « Précédent »', '“Previous” column'), [['', T('Ma dernière séance', 'My last workout')], ['best', T('Ma meilleure performance', 'My best performance')]], S.settings.prevMode || '') +
       sTog('autoScroll', S.settings.autoScroll !== false, T('Passer à l\'exercice suivant', 'Go to the next exercise'), T('Après la dernière série (et alterner en superset)', 'After the last set (and alternate in supersets)')) +
       sTog('wake', S.settings.wake === true, T('Garder l\'écran allumé', 'Keep the screen on'), T('Consomme de la batterie, pas nécessaire pour le bip.', 'Uses battery, not needed for the beep.')) +
@@ -5023,17 +5070,19 @@ function nutriPlan() {
   const kg = U() === 'kg' ? +L.w : +L.w / 2.20462, hm = +m.h / 100, f = m.sex === 'f', days = +S.settings.goal || 3, obj = S.settings.obj || 'muscle';
   const bmr = 10 * kg + 6.25 * +m.h - 5 * +m.age + (f ? -161 : 5);
   const act = days <= 1 ? 1.2 : days <= 3 ? 1.375 : days <= 5 ? 1.55 : 1.725, tdee = bmr * act;
-  const adj = {fat: -0.2, muscle: S.settings.exp === 'beg' ? 0.12 : 0.08, force: 0.05, fit: 0}[obj] ?? 0;
+  let adj = {fat: -0.2, muscle: S.settings.exp === 'beg' ? 0.12 : 0.08, force: 0.05, fit: 0}[obj] ?? 0;
+  /* Objectif de poids avec un rythme : les calories suivent le rythme choisi (1 kg de gras ≈ 7 700 kcal) */
+  const gp = goalPace(kg); if (gp) adj = (gp.kgWk * 7700 / 7) / tdee;
   let kcal = Math.max(tdee * (1 + adj), f ? 1300 : 1600, bmr * 1.05); kcal = Math.round(kcal / 10) * 10;
   const ref = Math.min(kg, 25 * hm * hm), prot = Math.round(ref * ({fat: 2.1, muscle: 1.8, force: 1.8, fit: 1.6}[obj] || 1.8) / 5) * 5;
   const fat = Math.round(Math.max(ref * 0.8, kcal * 0.25 / 9) / 5) * 5, carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4 / 5) * 5);
-  return {kcal, prot, fat, carb, tdee: Math.round(tdee / 10) * 10, water: Math.round(kg * 0.035 * 10) / 10, obj, days, adj};
+  return {kcal, prot, fat, carb, tdee: Math.round(tdee / 10) * 10, water: Math.round(kg * 0.035 * 10) / 10, obj, days, adj, gp};
 }
 function nutriCard(full) {
   const n = nutriPlan(), OBJ = {fat: T('perte de gras', 'fat loss'), muscle: T('prise de muscle', 'muscle gain'), force: T('force', 'strength'), fit: T('rester en forme', 'staying fit')};
   if (n.miss) return `<div class="card nutri"><b>${T('Mon plan nutrition', 'My nutrition plan')}</b><p class="small muted" style="margin:6px 0 10px">${T(`Il manque ${n.miss.join(', ')} pour calculer tes calories et tes macros.`, `Missing ${n.miss.join(', ')} to work out your calories and macros.`)}</p><button class="btn sm" data-act="${n.miss.length === 1 && /poids|weight/.test(n.miss[0]) ? 'go" data-v="measures' : 'ob-edit'}">${T('Compléter', 'Complete')}</button></div>`;
   const bar = (v, c) => `<i style="flex:${v};background:${c}"></i>`, kp = n.prot * 4, kc = n.carb * 4, kf = n.fat * 9;
-  return `<div class="card nutri"><div class="row between"><b>${T('Mon plan nutrition', 'My nutrition plan')}</b><span class="small muted">${OBJ[n.obj] || ''}</span></div>
+  return `<div class="card nutri"><div class="row between"><b>${T('Mon plan nutrition', 'My nutrition plan')}</b><span class="small muted">${OBJ[n.obj] || ''}${n.gp ? ` · ${n.gp.kgWk > 0 ? '+' : ''}${dec1(n.gp.kgWk * (U() === 'kg' ? 1 : 2.20462))} ${U()}/${T('sem.', 'wk')}` : ''}</span></div>
     <div class="nkcal"><b>${n.kcal.toLocaleString(LOC())}</b> <span class="muted">kcal / ${T('jour', 'day')}</span></div>
     <div class="nbar">${bar(kp, '#60a5fa')}${bar(kc, '#facc15')}${bar(kf, '#fb7185')}</div>
     <div class="nmac"><span><i style="background:#60a5fa"></i>${T('Protéines', 'Protein')}<b>${n.prot} g</b></span><span><i style="background:#facc15"></i>${T('Glucides', 'Carbs')}<b>${n.carb} g</b></span><span><i style="background:#fb7185"></i>${T('Lipides', 'Fat')}<b>${n.fat} g</b></span></div>
@@ -7404,14 +7453,15 @@ function stAiAdd(txt) {
 /* ----- Lecteur guidé ----- */
 let stp = null, stWake = null;
 function stSteps(rt) { const out = []; rt.items.forEach((it, k) => { const L = it.lib ? stLib(it.lib) : null, n = stSets(it); for (let set = 1; set <= n; set++) { if (it.sides) { out.push({it, L, k, side: 1, set, n}); out.push({it, L, k, side: 2, set, n}); } else out.push({it, L, k, side: 0, set, n}); } }); return out; }
-function startStretch(id) {
-  const rt = stAll().find(x => x.id === id); if (!rt || !rt.items.length) return;
+function startStretch(id) { const rt = stAll().find(x => x.id === id); if (rt) startStretchObj(rt); }
+function startStretchObj(rt) {
+  if (!rt || !rt.items.length) return;
   if (stp && !stp.done) { closeAll(); if (!confirm(T('Une séance d\'étirements est déjà en cours. L\'abandonner pour commencer celle-ci?', 'A stretching session is already running. Quit it to start this one?'))) { go('stplay'); return; } }
   if (stp) clearInterval(stp.int);
   closeAll(); ensureAudio();
   const r2 = JSON.parse(JSON.stringify(rt));
   stp = {rt: r2, steps: stSteps(r2), i: 0, phase: 'prep', end: Date.now() + stPrep() * 1000, dur: stPrep(), paused: null, t0: Date.now(), last: -1, held: 0};
-  stRun(); stSave(); go('stplay');
+  stRun(); stSave(); go('stplay'); setTimeout(() => liveSync(true), 300);
 }
 function stRun() { try { if ('wakeLock' in navigator && !stWake) navigator.wakeLock.request('screen').then(w => stWake = w).catch(() => {}); } catch (e) {} clearInterval(stp.int); stp.int = setInterval(stTick, 200); }
 /* séance en cours gardée dans le téléphone : on la retrouve même si l'appli est fermée */
@@ -7423,7 +7473,7 @@ function stRestore() {
     stRun(); stSave();
   } catch (e) {}
 }
-function stopStretch() { if (stp) clearInterval(stp.int); stp = null; stSave(); try { if (stWake) stWake.release(); } catch (e) {} stWake = null; }
+function stopStretch() { if (stp) clearInterval(stp.int); stp = null; stSave(); setTimeout(() => liveSync(true), 100); try { if (stWake) stWake.release(); } catch (e) {} stWake = null; }
 function vStPlay() {
   if (!stp) return `<div class="empty">${T('Aucune séance d\'étirements en cours.', 'No stretching session running.')}<button class="btn primary block" data-act="st-done" style="margin-top:12px">${T('Retour aux étirements', 'Back to stretching')}</button></div>`;
   setTimeout(() => stDraw(false), 0);
@@ -7507,7 +7557,7 @@ function stFinish() {
   setTimeout(() => { try { stCheck(); } catch (e) {} }, 800); (S.stretchLog = S.stretchLog || []).push({id: uid(), date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec});
   try { if (compOn() && GAME()) { const ck = compOf(); if (ck.st >= 0) { const a = bondAdd('st'); if (a) setTimeout(() => toast(T(`${ck.name} : +${a} cœurs`, `${ck.name}: +${a} hearts`)), 900); } } } catch (e) {}
   save(); clearInterval(stp.int); clearNotif(); try { if (frOn()) frQueue(false); } catch (e) {}
-  stp.done = true; stSave(); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, c\'est fini!', 'Well done, all done!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.items.length} ${T('étirements', 'stretches')}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div><button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;
+  stp.done = true; stSave(); setTimeout(() => liveSync(true), 100); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, c\'est fini!', 'Well done, all done!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.items.length} ${T('étirements', 'stretches')}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div><button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;
   try { if (stWake) stWake.release(); } catch (e) {} stWake = null;
   if (cur().v === 'stplay') render(); else go('stplay'); confetti(70);
 }
@@ -7713,7 +7763,9 @@ function cardIn(raw, h) { // carte reçue → carte vérifiée (ou null si ce n'
   const d = safeCard(raw); if (!d || d.app !== 'carnet-muscu') return null;
   d.h = sH(h) || sH(d.h); d.name = sName(d.name, d.h); return d;
 }
-function safeLive(l) { l = safeIn(l); return l && typeof l === 'object' && !Array.isArray(l) ? {r: sStr(l.r, 80), st: sStr(l.st, 40), s: sInt(l.s, 0, 0, 999), e: sInt(l.e, 0, 0, 99), n: sInt(l.n, 0, 0, 99), up: sStr(l.up, 40)} : null; }
+function safeLive(l) { l = safeIn(l); if (!l || typeof l !== 'object' || Array.isArray(l)) return null; const o = {r: sStr(l.r, 80), st: sStr(l.st, 40), s: sInt(l.s, 0, 0, 999), e: sInt(l.e, 0, 0, 99), n: sInt(l.n, 0, 0, 99), up: sStr(l.up, 40)};
+  if (l.k === 'st' && Array.isArray(l.it)) { o.k = 'st'; o.it = l.it.slice(0, 25).filter(x => x && typeof x === 'object').map(x => ({n: sStr(x.n, 80) || '?', k: x.k === 'reps' ? 'reps' : 'hold', sec: sInt(x.sec, 30, 5, 600), sets: sInt(x.sets, 1, 1, 10), sides: !!x.sides, reps: sInt(x.reps, 0, 0, 100), hold: sInt(x.hold, 0, 0, 60)})); }
+  return o; }
 function safeLb(x) { x = safeIn(x); if (!x || typeof x !== 'object') x = {}; return {id: sStr(x.id, 140), n: wMask(sStr(x.n, 24), true), bad: +x.xp > LB_XP_MAX || +x.lx > LG_XP_MAX || +x.l > 2000, l: sInt(x.l, 1, 1, 9999), p: sInt(x.p, 0, 0, 999), rk: RKC[x.rk] ? x.rk : 'E', xp: sNum(x.xp), w: sInt(x.w, 0, 0, 99), f: sStr(x.f, 40), e: sStr(x.e, 40)}; }
 function safeHandle(id, v) { v = safeIn(v); if (!v || typeof v !== 'object') return null; const uid = sUid(v.uid), h = sH(id); return uid && h && !wBad(h) ? {h, uid, n: wMask(sStr(v.n, 40).trim(), true), l: sInt(v.l, 0, 0, 9999)} : null; }
 /* Contenu d'un lien ou d'un code de partage (routines, minuteurs, étirements) */
@@ -7825,9 +7877,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.139.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.140.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.140.0', d: '2026-11-28', fr: ['Mesures et progrès : nouvelle carte « Mon objectif ». Tu choisis ce que tu veux, ton poids visé et ton rythme (doux, recommandé, rapide). Ton plan nutrition suit ce rythme, et tu vois ton rythme réel, la date d\'arrivée et un conseil si tu vas trop vite ou trop lentement.', 'Nouvelle carte « Cette semaine » : pesées, séances, protéines, photo et tour de taille à cocher', 'Superset : le repos est réparti. Quand tu reviens à un exercice, son repos complet s\'est écoulé (réglable dans Réglages → Repos)', 'Amis en direct : un ami qui commence une séance apparaît en quelques secondes', 'Tes étirements apparaissent aussi en direct, et un ami peut te rejoindre', 'Raid de guilde : les attaques des autres membres apparaissent tout de suite pendant que l\'onglet Guilde est ouvert', 'Récupération : explication des montres compatibles (Samsung Health, Google Fit, Fitbit, Garmin, Polar, Withings, Oura…) et bouton pour connecter'], en: ['Measurements & progress: new “My goal” card. Pick what you want, your target weight and your pace (easy, recommended, fast). Your nutrition plan follows that pace, and you see your real pace, finish date and a tip if you go too fast or too slow.', 'New “This week” card: weigh-ins, workouts, protein, photo and waist to tick off', 'Supersets: rest is split. When you come back to an exercise, its full rest has passed (setting in Settings → Rest)', 'Live friends: a friend starting a workout shows up within seconds', 'Your stretching also shows live, and a friend can join you', 'Guild raid: other members\' attacks show up right away while the Guild tab is open', 'Recovery: list of compatible watches (Samsung Health, Google Fit, Fitbit, Garmin, Polar, Withings, Oura…) and a connect button']},
   {v: '9.139.0', d: '2026-11-28', fr: ['Onglets dans un nouvel ordre : Étirements, Cardio, Muscu, Guilde, Amis, Profil (Muscu s\'ouvre toujours en premier)', 'Exercices écrits en français avec l\'équipement entre parenthèses (ex. « Développé Incliné (Haltère) ») : le bon exercice et la bonne image sont reconnus', 'Mesures et progrès : nouveau titre, une seule estimation des calories (celle du plan), et 9 photos à l\'écran avec « Voir toutes les photos »', 'Le plan nutrition n\'est plus en double sur le profil', 'Défis : ceux qui sont finis disparaissent, et un historique des défis', 'Amis : le fil montre 4 séances avec « Voir plus », et le classement montre le podium avec « Voir tout »', 'Guilde : liste des membres plus compacte avec « Voir tous les membres »', 'Version express : tu choisis le temps que tu as (20, 30, 40 min…) et la séance s\'adapte', 'Dossiers de routines plus clairement cliquables', 'Lien vidéo : n\'importe quel lien (YouTube, TikTok, Instagram…)', 'Cardio en direct : affiché seulement quand une montre est connectée', 'Compagnon : on voit ce qui donne des cœurs aujourd\'hui, et la caresse ne recharge plus la fiche', 'Classement mondial : tout le monde y participe de base (on peut le quitter), et la ligne verte ne déborde plus', 'Classements : une explication de chaque classement', 'Médailles : le bouton « Rangs par muscle » en double est retiré', 'Carte de héros : elle bouge de nouveau quand tu penches le téléphone, la bannière s\'affiche en entier, et une bannière légendaire ou mythique la fait briller', 'Classes : bouton pour lire l\'histoire d\'Aldrun, et chaque classe indique où lire son histoire', 'Partage : un lien d\'invitation d\'ami ou de guilde s\'ouvre directement avec un bouton pour accepter', 'Pompes, tractions, dips : la colonne indique la charge ajoutée (+lb), vide = poids du corps'], en: ['Tabs in a new order: Stretching, Cardio, Workout, Guild, Friends, Profile (Workout still opens first)', 'Exercises written in French with the equipment in brackets are now matched to the right exercise and image', 'Measurements & progress: new title, a single calorie estimate (the plan), and 9 photos on screen with “See all photos”', 'The nutrition plan is no longer duplicated on the profile', 'Challenges: finished ones disappear, with a challenge history', 'Friends: the feed shows 4 workouts with “Show more”, and the ranking shows the podium with “See all”', 'Guild: more compact member list with “See all members”', 'Express version: pick how much time you have (20, 30, 40 min…) and the workout adapts', 'Routine folders are clearly tappable', 'Video link: any link (YouTube, TikTok, Instagram…)', 'Live cardio: only shown when a watch is connected', 'Companion: see what gives hearts today, and petting no longer reloads the sheet', 'World ranking: everyone takes part by default (you can leave), and the green line no longer overflows', 'Rankings: an explanation of each ranking', 'Medals: the duplicate “Muscle ranks” button is removed', 'Hero card: tilts again with the phone, the banner shows in full, and a legendary or mythic banner makes it shine', 'Classes: button to read the story of Aldrun, and each class shows where to read its story', 'Sharing: a friend or guild invite link opens straight to an accept button', 'Push-ups, pull-ups, dips: the column shows added weight (+lb), empty = bodyweight']},
   {v: '9.138.1', d: '2026-11-25', fr: ['Étirements : la séance tient maintenant sur un seul écran (image, minuteur et boutons visibles sans faire défiler)'], en: ['Stretching: the session now fits on one screen (image, timer and buttons visible without scrolling)']},
   {v: '9.138.0', d: '2026-11-25', fr: ['Étirements : la séance s\'ouvre maintenant comme une vraie séance de musculation, avec Terminer en haut, Ajouter une série et Abandonner. Elle ne se ferme plus si tu touches ailleurs, et tu la retrouves même après avoir fermé l\'appli (bouton Reprendre dans l\'onglet Étirements).'], en: ['Stretching: the session now opens like a real workout, with Finish at the top, Add a set and Quit. It no longer closes if you tap elsewhere, and you get it back even after closing the app (Resume button in the Stretching tab).']},
@@ -9668,9 +9721,14 @@ function recScore(k = dkey(new Date())) {
   const w = P.reduce((t, z) => t + z[1], 0), sc = Math.round(P.reduce((t, z) => t + z[1] * z[2], 0) / w);
   return {sc, x, bR, bH, L, Tn};
 }
+const HC_APPS = 'Samsung Health, Google Fit, Pixel Watch, Fitbit, Garmin (avec Health Sync), Polar, Withings, Oura, Xiaomi, Amazfit/Zepp';
 function recCard() {
-  if (!HC() || !S.settings.hc) return ''; setTimeout(() => recFetch(false), 0);
-  const r = recScore(); if (!r) return '';
+  if (!HC()) return '';
+  if (!S.settings.hc) return S.settings.recHide ? '' : `<div class="card recc"><div class="row between"><b>${ic('heart', 17)} ${T('Ta récupération du matin', 'Your morning recovery')}</b><button class="btn sm ghost" data-act="rec-hide" aria-label="${T('Masquer', 'Hide')}">✕</button></div>
+    <p class="small" style="margin:6px 0">${T('Connecte ta montre ou ta bague pour voir chaque matin si tu es prêt : sommeil, pouls au repos et VFC.', 'Connect your watch or ring to see each morning if you are ready: sleep, resting pulse and HRV.')}</p>
+    <p class="small muted" style="margin:0 0 10px">${T('Marche avec toute appli qui partage avec Health Connect : ', 'Works with any app that shares with Health Connect: ')}${HC_APPS}. ${T('Dans ton appli de montre, active le partage avec Health Connect.', 'In your watch app, turn on sharing with Health Connect.')}</p>
+    <button class="btn primary block" data-act="hc-on">${T('Connecter avec Health Connect', 'Connect with Health Connect')}</button></div>`; setTimeout(() => recFetch(false), 0);
+  const r = recScore(); if (!r) return S.settings.recHide ? '' : `<div class="card recc"><div class="row between"><b>${ic('heart', 17)} ${T('Récupération', 'Recovery')}</b><button class="btn sm ghost" data-act="rec-hide" aria-label="${T('Masquer', 'Hide')}">✕</button></div><p class="small muted" style="margin:6px 0 0">${T('Pas encore de sommeil ni de pouls reçu. Porte ta montre la nuit, et vérifie dans ton appli de montre que le partage avec Health Connect est activé (sommeil, fréquence cardiaque, VFC).', 'No sleep or pulse received yet. Wear your watch at night, and check that your watch app shares with Health Connect (sleep, heart rate, HRV).')}</p></div>`;
   const c = r.sc >= 75 ? 'var(--ok)' : r.sc >= 50 ? '#f5c542' : 'var(--bad)', x = r.x;
   const lab = r.sc >= 75 ? T('Pleine forme', 'Fully charged') : r.sc >= 50 ? T('Correct', 'Okay') : T('Récupération faible', 'Low recovery');
   const tip = r.sc >= 75 ? T('Bonne journée pour viser un record.', 'A good day to go for a record.') : r.sc >= 50 ? T('Séance normale, sans forcer les records.', 'Normal workout, no need to chase records.') : T('Vas-y doucement : séance légère, cardio doux ou étirements.', 'Take it easy: light workout, easy cardio or stretching.');
@@ -10143,7 +10201,9 @@ setInterval(() => { if (cbOn() && document.visibilityState === 'visible') cbAuto
 
 /* ===================== En direct : qui s'entraîne en ce moment ===================== */
 let liveLast = '', liveAt = 0;
-function liveState() { const a = S.active; if (!a) return null; const ex = a.exercises || [], done = ex.reduce((n, e) => n + (e.sets || []).filter(x => x.done).length, 0), exd = ex.filter(e => (e.sets || []).some(x => x.done)).length; return {r: a.routineName || T('Séance', 'Workout'), st: a.start, s: done, e: exd, n: ex.length}; }
+function liveState() { const a = S.active;
+  if (!a && typeof stp !== 'undefined' && stp && !stp.done && stp.rt) { const st = stp.steps[stp.i] || {k: 0}; return {k: 'st', r: T(stp.rt.n[0], stp.rt.n[1] || stp.rt.n[0]), st: new Date(stp.t0).toISOString(), s: stp.i, e: st.k + 1, n: stp.rt.items.length, it: stp.rt.items.slice(0, 25).map(x => ({n: stName(x), k: stK(x), sec: +x.sec || 30, sets: stSets(x), sides: !!x.sides, reps: +x.reps || 0, hold: +x.hold || 0}))}; }
+  if (!a) return null; const ex = a.exercises || [], done = ex.reduce((n, e) => n + (e.sets || []).filter(x => x.done).length, 0), exd = ex.filter(e => (e.sets || []).some(x => x.done)).length; return {r: a.routineName || T('Séance', 'Workout'), st: a.start, s: done, e: exd, n: ex.length}; }
 async function liveSync(force) {
   const fr = S.settings.fr; if (!fr || !fr.fb || !fr.on || !navigator.onLine) return;
   if (typeof firebase === 'undefined' || !firebase.apps.length) return;
@@ -10153,12 +10213,12 @@ async function liveSync(force) {
   liveLast = k; liveAt = Date.now();
   try { await fbDb().collection('users').doc(u.uid).set({live: st ? {...st, up: new Date().toISOString()} : null}, {merge: true}); } catch (e) {}
 }
-setInterval(() => liveSync(false), 25000);
+setInterval(() => liveSync(false), 5000); // n'écrit que si l'état change (début, nouvelle série, fin) : un ami voit le début en quelques secondes
 const frLw = c => { const d = frData[c] && frData[c].d, w = d && d.lw; if (!w || typeof w !== 'object' || !Array.isArray(w.ex) || !w.ex.length || !(Date.now() - new Date(w.st) < 4 * 3600e3)) return null; return {st: sStr(w.st, 40), n: sStr(w.n, 80), ex: w.ex.slice(0, 25).map(e => e && typeof e === 'object' ? {n: sStr(e.n, 100), ns: sInt(e.ns, 1, 1, 20), r: sNum(e.r), ...(e.k === 'c' ? {k: 'c'} : sRg(e.rg) ? {rg: sRg(e.rg)} : {})} : null).filter(e => e && e.n)}; };
 const frLive = c => { const L = frData[c] && frData[c].live; return L && L.up && Date.now() - new Date(L.up) < 12 * 60000 ? L : null; };
 function liveCard() {
   const fr = FRS(), L = (fr.list || []).map(f => ({f, L: frLive(f.c)})).filter(x => x.L); if (!L.length) return '';
-  return `<div class="card livec"><b>🟢 ${T('En direct', 'Live')}</b>${L.map(({f, L: l}) => `<div class="row between" style="margin-top:8px;gap:8px"><span class="small"><b>${esc(f.n || '')}</b> ${T('s\'entraîne', 'is training')} · ${esc(l.r)}<br><span class="muted">${l.s} ${T('séries', 'sets')} · ${l.e}/${l.n} ${T('exos', 'exercises')} · ${T('depuis', 'for')} ${Math.max(1, Math.round((Date.now() - new Date(l.st)) / 60000))} min</span></span>${frLw(f.c) ? `<button class="btn sm primary" data-act="fr-join" data-c="${esc(f.c)}">${T('Rejoindre', 'Join')}</button>` : ''}<button class="btn sm" data-act="fr-cheer" data-c="${f.c}">🔥 ${T('Encourager', 'Cheer')}</button></div>`).join('')}</div>`;
+  return `<div class="card livec"><b>🟢 ${T('En direct', 'Live')}</b>${L.map(({f, L: l}) => `<div class="row between" style="margin-top:8px;gap:8px"><span class="small"><b>${esc(f.n || '')}</b> ${l.k === 'st' ? T('s\'étire', 'is stretching') : T('s\'entraîne', 'is training')} · ${esc(l.r)}<br><span class="muted">${l.k === 'st' ? `${T('étirement', 'stretch')} ${l.e}/${l.n}` : `${l.s} ${T('séries', 'sets')} · ${l.e}/${l.n} ${T('exos', 'exercises')}`} · ${T('depuis', 'for')} ${Math.max(1, Math.round((Date.now() - new Date(l.st)) / 60000))} min</span></span>${l.k === 'st' && (l.it || []).length ? `<button class="btn sm primary" data-act="fr-stjoin" data-c="${f.c}">${T('Rejoindre', 'Join')}</button>` : ''}${l.k !== 'st' && frLw(f.c) ? `<button class="btn sm primary" data-act="fr-join" data-c="${esc(f.c)}">${T('Rejoindre', 'Join')}</button>` : ''}<button class="btn sm" data-act="fr-cheer" data-c="${f.c}">🔥 ${T('Encourager', 'Cheer')}</button></div>`).join('')}</div>`;
 }
 const cheerT = {};
 async function frCheer(c) {
@@ -11646,6 +11706,24 @@ function weekXp() {
 }
 const gldCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; };
 let gldBusy = 0, gldT = 0;
+function gldMemOf(docs, ban, wkk) { return docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || ''), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || ''), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {...m.ra, wk: String(m.ra.wk || '')} : null}; }).filter(m => !ban.includes(m.uid)); }
+/* Guilde en direct : quand un membre attaque le boss ou gagne de l'XP, tous les autres le voient tout de suite (seulement pendant que l'onglet Guilde est ouvert) */
+let gldSub = null, gldSubId = '';
+function gldWatch() {
+  try {
+    const on = S.guild && cur().v === 'guild' && document.visibilityState === 'visible' && typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser;
+    if (!on || gldSubId !== (S.guild && S.guild.id)) { if (gldSub) { gldSub(); gldSub = null; gldSubId = ''; } }
+    if (!on || gldSub) return;
+    gldSubId = S.guild.id;
+    gldSub = fbDb().collection('guilds').doc(S.guild.id).collection('m').limit(GLD_MAX + 5).onSnapshot(qs => {
+      const g = S.guild; if (!g || g.id !== gldSubId) return;
+      const wkk = dkey(weekStart(new Date())); g.mem = gldMemOf(qs.docs, g.ban || [], wkk);
+      g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); g.t = Date.now();
+      saveLocal(); RC = {}; DV++; try { raidCheck(); } catch (e) {} if (cur().v === 'guild' && !modals.length) { if (document.querySelector('#app .raidbox')) raRefresh(); else render(); }
+    }, () => { gldSub = null; gldSubId = ''; });
+  } catch (e) {}
+}
+setInterval(gldWatch, 3000); document.addEventListener('visibilitychange', gldWatch);
 async function gldSync(force) {
   const g = S.guild; if (!g || gldBusy || !navigator.onLine || (!force && Date.now() - gldT < 60e3)) return; gldBusy = 1; gldT = Date.now();
   try {
@@ -11662,7 +11740,7 @@ async function gldSync(force) {
     if (!mra || window.gldNoRa) { if (mcl.cl) { try { await mref.set({...mdoc, ...mcl}); } catch (e) { window.gldNoCl = 1; await mref.set(mdoc); } } else await mref.set(mdoc); } // classe et attaques ajoutées si les règles Firebase l'acceptent
     const ms = await ref.collection('m').limit(GLD_MAX + 5).get();
     g.name = String(d.name || g.name || '').slice(0, 30); g.emb = d.emb || '⚔️'; g.bn = d.bn || ''; g.owner = d.owner; g.me = u.uid;
-    g.mem = ms.docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || ''), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || ''), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {...m.ra, wk: String(m.ra.wk || '')} : null}; }).filter(m => !(d.ban || []).includes(m.uid));
+    g.mem = gldMemOf(ms.docs, d.ban || [], wkk); g.ban = d.ban || [];
     g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); S.gpeak = Math.max(+S.gpeak || 0, g.lvl); g.t = Date.now(); g.err = '';
     save(); RC = {}; DV++; try { raidCheck(); } catch (e) {} if (inGuild() && !modals.length) { if (window.raSoft && document.querySelector('#app .raidbox')) raRefresh(); else render(); } window.raSoft = 0; raNotif();
   } catch (e) { if (S.guild) { S.guild.err = String(e && e.message || e).slice(0, 140); saveLocal(); } } finally { gldBusy = 0; }
@@ -12371,6 +12449,7 @@ Object.assign(ICP, {
   hash: '<path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/>',
   smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
   cap: '<path d="M22 10 12 5 2 10l10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/><path d="M22 10v6"/>',
+  circle: '<circle cx="12" cy="12" r="9"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   radar: '<path d="M12 2 2 9.5 6 21h12l4-11.5z"/><path d="M12 7.5 7 11l2 6h6l2-6z"/>',
   bed: '<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>',
@@ -12683,6 +12762,7 @@ document.addEventListener('click', e => {
     case 'fr-train': frTrainAsk(b.dataset.c, b.dataset.s); break;
     case 'fr-train-go': { const x = frSessOf(b.dataset.c, b.dataset.s); if (x) frTrainFrom(x.s.n || T('Séance', 'Workout'), x.s.ex, x.d.name || '?'); break; }
     case 'fr-train-save': frTrainSave(b.dataset.c, b.dataset.s); break;
+    case 'fr-stjoin': { const l = frLive(b.dataset.c); if (!l || l.k !== 'st' || !(l.it || []).length) { toast(T('Ses étirements sont terminés', 'Their stretching is over')); break; } const nm = (frData[b.dataset.c] && frData[b.dataset.c].d && frData[b.dataset.c].d.name) || '?'; startStretchObj({id: 'live', n: [l.r, l.r], items: l.it.map(x => ({n: [x.n, x.n], k: x.k, sec: x.sec, sets: x.sets, sides: x.sides, reps: x.reps || undefined, hold: x.hold || undefined}))}); toast(T(`Tu t'étires avec ${nm}`, `Stretching with ${nm}`)); break; }
     case 'fr-join': { const w = frLw(b.dataset.c), d = frData[b.dataset.c] && frData[b.dataset.c].d; if (w) frTrainFrom(w.n || T('Séance', 'Workout'), w.ex, (d && d.name) || '?'); else toast(T('Sa séance n\'est plus en cours', 'Their workout is no longer in progress')); break; }
     case 'fr-copy': try { navigator.clipboard.writeText(frMsg()); toast(T('📋 Code copié : colle-le à ton ami', '📋 Code copied: paste it to your friend')); } catch (e) { toast(FRS().file); } break;
     case 'fr-share': shareText(frMsg()); break;
@@ -12976,6 +13056,7 @@ document.addEventListener('click', e => {
     case 'gd-connect': gdConnect(); break;
     case 'wl-cb': closeModal(); cbEnable(); break;
     case 'wl-gd': window._wlGd = Date.now(); closeModal(); gdConnect(); setTimeout(maybeTourMain, 16000); break;
+    case 'rec-hide': S.settings.recHide = 1; save(); render(); break;
     case 'hc-on': (async () => { if (!HC()) return; let r; try { r = await HC().request(); } catch (e) { toast('⚠️ ' + T('Health Connect indisponible', 'Health Connect unavailable')); return; } hcSt = Object.assign(hcSt || {available: true}, {granted: r.granted || []}); if (!(r.granted || []).length) { toast(T('Accès refusé dans Health Connect', 'Access denied in Health Connect')); render(); return; } S.settings.hc = true; save(); render(); const n = await hcSyncAll(), w = await hcWeights(); render(); toast(T(`❤️ Health Connect activé · ${n} séance${n > 1 ? 's' : ''} envoyée${n > 1 ? 's' : ''}${w ? ` · ${w} poids reçu${w > 1 ? 's' : ''}` : ''}`, `❤️ Health Connect on · ${n} workout${n !== 1 ? 's' : ''} sent${w ? ` · ${w} weight${w > 1 ? 's' : ''} received` : ''}`)); })(); break;
     case 'wear-refresh': wearSt = null; wearPush(true); render(); break;
     case 'hc-off': S.settings.hc = false; save(); render(); toast(T('Health Connect désactivé', 'Health Connect turned off')); break;
@@ -13210,7 +13291,7 @@ document.addEventListener('click', e => {
       s.done = !s.done;
       if (s.done && s.r === '') s.r = s.ph;
       s.pr = s.done && livePR(ei, si);
-      if (s.done) { justChk = ei + '-' + si; if (S.settings.haptic !== false) haptic([45]); }
+      if (s.done) { s.ta = Date.now(); justChk = ei + '-' + si; if (S.settings.haptic !== false) haptic([45]); }
       if (s.done) autoNext(ei);
       if (!s.pr) delete s.pr;
       if (s.done && s.t !== 'W' && s.u !== 's' && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && +s.w > 0 && +s.r > 0) { const v = e1rm(+s.w, +s.r), pv = Math.max(b.cur || 0, A.bossBest || 0), h0 = bossHpPts(b, pv), h1 = bossHpPts(b, Math.max(pv, v)); A.bossBest = Math.max(pv, v); A.bossFx = {t: Date.now(), d: h0 - h1}; } } catch (er) {} }
@@ -13222,7 +13303,15 @@ document.addEventListener('click', e => {
         const grp = e.ss ? A.exercises.map((x, i) => x.ss === e.ss ? i : -1).filter(i => i >= 0) : [];
         const inSS = grp.length > 1 && ei !== grp[grp.length - 1];
         const allDn = A.exercises.every(x => (x.sets || []).every(st => st.done)); // toute dernière série : séance finie, pas de minuteur
+        const rOf = x => +x.rest === -1 || isCardio(x) ? 0 : +x.rest > 0 ? +x.rest : (+S.settings.rest || 150);
+        let nx = null; if (grp.length > 1) { const pos = grp.indexOf(ei); for (let k = 1; k <= grp.length; k++) { const j = grp[(pos + k) % grp.length]; if (A.exercises[j].sets.some(x => !x.done)) { nx = j; break; } } }
         if (allDn) { if (timerEnd) fakeAct('timer-stop'); }
+        else if (grp.length > 1 && nx != null && S.settings.ssSmart !== 'off' && s.t !== 'W') {
+          /* Superset réparti : on attend juste ce qu'il faut pour que le prochain exercice ait eu tout son repos depuis sa dernière série */
+          const Y = A.exercises[nx], last = Math.max(0, ...Y.sets.filter(x => x.done && x.ta).map(x => x.ta));
+          const r = Math.round(last ? rOf(Y) - (Date.now() - last) / 1000 : rOf(e) / grp.length);
+          if (r >= 5) startTimer(r); else if (timerEnd) fakeAct('timer-stop');
+        }
         else if (inSS) { if (+S.settings.restSS > 0) startTimer(+S.settings.restSS); }
         else if (+e.rest !== -1 && !isCardio(e)) startTimer(s.t === 'W' ? (+S.settings.restWarm > 0 ? +S.settings.restWarm : 45) : s.t === 'D' && +S.settings.restDrop > 0 ? +S.settings.restDrop : (+e.rest > 0 ? +e.rest : (+S.settings.rest || 150)));
       }
@@ -13394,12 +13483,14 @@ document.addEventListener('click', e => {
     }
     case 'vol-p': volPeriod = b.dataset.p; render(); break;
     case 'body-save': saveBody(); break;
-    case 'wg-open': wGoalOpen(); break;
+    case 'wg-open': wgPace = null; wGoalOpen(); break;
+    case 'wg-obj': { const v = ($('#wgv') || {}).value; S.settings.obj = b.dataset.v; save(); closeAll(); wGoalOpen(); if ($('#wgv') && v) $('#wgv').value = v; break; }
+    case 'wg-pace': { wgPace = +b.dataset.v; document.querySelectorAll('[data-act="wg-pace"]').forEach(x => x.classList.toggle('on', x === b)); break; }
     case 'wk-recap': weekRecap(false); break;
     case 'wg-del': delete S.settings.wGoal; save(); closeAll(); render(); break;
     case 'wg-save': { const v = parseFloat(String($('#wgv').value).replace(',', '.')), ws = bodySeries('w');
       if (!(v > 0) || v > 1500 || !ws.length) { toast(T('Entre un poids valide.', 'Enter a valid weight.')); break; }
-      const old = S.settings.wGoal; S.settings.wGoal = {v, u: U(), from: old && old.u === U() && Math.abs(old.v - v) < .01 ? old.from : +ws[ws.length - 1].v};
+      const old = S.settings.wGoal; S.settings.wGoal = {v, u: U(), p: wgPace ?? (old ? old.p ?? 1 : 1), from: old && old.u === U() && Math.abs(old.v - v) < .01 ? old.from : +ws[ws.length - 1].v}; wgPace = null;
       save(); closeAll(); render(); toast(T('Objectif enregistré', 'Goal saved')); break; }
     case 'body-del': { snap(); S.body = S.body.filter(x => x.id !== b.dataset.id); save(); render(); undoToast(T('Mesure supprimée', 'Measurement deleted')); break; }
 
@@ -13444,6 +13535,7 @@ document.addEventListener('input', e => {
     else if (t.dataset.set === 'inc') { const v = parseFloat(t.value.replace(',', '.')); if (v > 0) S.settings.inc = v; else delete S.settings.inc; }
     else S.settings[t.dataset.set] = t.dataset.set === 'rest' ? (parseInt(t.value, 10) || 150) : ['goal', 'bar', 'restWarm'].includes(t.dataset.set) ? +t.value : t.dataset.set === 'weekSun' ? !!t.value : t.value;
     if (t.dataset.set === 'fontScale') applyTheme();
+    if (t.dataset.set === 'ssSmart') { save(); render(); return; }
     if (t.dataset.set === 'name') { try { if (frOn()) frQueue(false); } catch (e) {} }
     if (t.dataset.set === 'lockOn' || t.dataset.set === 'bgNotif') setTimeout(() => { lockSync(); bgSync(); }, 0);
     if (/^remind/.test(t.dataset.set)) { if (t.dataset.set === 'remind' && t.checked && !notifOn() && !natRemind()) askNotif().then(ok => { if (ok) { S.settings.notif = true; save(); } remindSync(); render(); }); setTimeout(remindSync, 0); if (t.dataset.set === 'remind') setTimeout(render, 0); }
