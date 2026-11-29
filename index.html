@@ -887,7 +887,7 @@ html.moving :is(.fra-rot .frimg,.fra-pulse .frimg,.fra-sheen::after,.frsp){anima
 .frchip small.frold{color:var(--warn,#f59e0b)}
 
 .frtrain{margin-top:10px}.livec{border-color:#22c55e!important;box-shadow:0 0 14px #22c55e33}.frchip.live .frav{box-shadow:0 0 0 2px var(--card),0 0 0 4px #22c55e}
-.cheero{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;background:var(--card);border:2px solid #f97316;border-radius:18px;padding:14px 20px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 40px #0008,0 0 24px #f9731666;animation:cheerIn .5s cubic-bezier(.2,1.5,.4,1)}.cheero>span{font-size:34px}.eggpar{display:inline-block;flex:none;width:auto;aspect-ratio:200/260;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 0 8px #7c3aed88)}.eggcard{display:flex;align-items:center;gap:10px;width:100%;border-color:#7c3aed;margin:0 0 10px}.rdwarn{color:#c4b5fd;margin:0 0 8px}.rdatk.wpatk{border-color:var(--warm)}.ggrow{border-left:3px solid var(--warm);padding-left:10px}.cheero .btn{margin-left:4px}@keyframes cheerIn{from{transform:translateX(-50%) scale(.3);opacity:0}}
+.cheero{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;background:var(--card);border:2px solid #f97316;border-radius:18px;padding:14px 20px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 40px #0008,0 0 24px #f9731666;animation:cheerIn .5s cubic-bezier(.2,1.5,.4,1)}.cheero>span{font-size:34px}.eggpar{display:inline-block;flex:none;width:auto;aspect-ratio:200/260;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 0 8px #7c3aed88)}.eggcard{display:flex;align-items:center;gap:10px;width:100%;border-color:#7c3aed;margin:0 0 10px}.rdwarn{color:#c4b5fd;margin:0 0 8px}.rdatk.wpatk{border-color:var(--warm)}.spline{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--accent)}.ggrow{border-left:3px solid var(--warm);padding-left:10px}.cheero .btn{margin-left:4px}@keyframes cheerIn{from{transform:translateX(-50%) scale(.3);opacity:0}}
 .lbrow{gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lbrow:first-child{border-top:0}.lbrow.me{background:color-mix(in srgb,var(--accent) 12%,transparent);margin:4px -6px;padding:10px 6px;border-radius:12px;border-top-color:transparent}.lbrow.me+.lbrow{border-top-color:transparent}.lbn{width:34px;text-align:center}
 .ob{position:fixed;inset:0;z-index:14;background:var(--bg);overflow-y:auto;animation:obIn .25s ease}.ob.out{opacity:0;transition:opacity .25s}
 @keyframes obIn{from{opacity:0}to{opacity:1}}
@@ -2648,7 +2648,7 @@ function finishWorkout() {
   const rtR = S.routines.find(x => x.id === a.routineId), rtCh = routineChanges(a, rtR);
   window._rtUpd = rtCh.length ? {rid: a.routineId, ex: JSON.parse(JSON.stringify(a.exercises))} : null;
   const chest = GAME() ? chestRoll(id, exercises, prs.length) : null;
-  const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = GAME() ? attrFinish(S.history[S.history.length - 1]) : 0, eggX = GAME() ? eggFinish(S.history[S.history.length - 1]) : 0; if (GAME()) stCheck(); if (GAME()) evCheck();
+  const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = GAME() ? attrFinish(S.history[S.history.length - 1]) : 0, eggX = GAME() ? eggFinish(S.history[S.history.length - 1]) : 0; try { spCheck(S.history[S.history.length - 1]); } catch (e) {} if (GAME()) stCheck(); if (GAME()) evCheck();
   const cpB = compOn() && GAME() ? compOf(huBefore) : null, cpBond = cpB ? compBondWorkout(S.history[S.history.length - 1], prs.length, !!sysNew.quest) : null;
   const meAfter = medalsEarned(), huAfter = hunter(meAfter), medDefs = meAfter.defs, medNew = Object.keys(meAfter.got).filter(k => !medBefore[k]).map(k => medDefs.find(d => d.id === k)).filter(Boolean);
   const cpA = compOn() && GAME() ? compSync(huAfter) : null, cpEvo = cpB && cpA && cpA.sp && cpB.sp === cpA.sp && cpA.st > cpB.st, cpRdy = cpA && compReady(huAfter.p ? 100 : huAfter.lvl); window._cpEvo = cpEvo ? [cpB, cpA] : null;
@@ -5476,7 +5476,41 @@ function stagnation0(name) {
   const b = ss[lastProg].e, bs = work(b.sets).filter(s => s.u !== 's').reduce((m, s) => (e1rm(s.w, s.r) || (+s.r / 1000)) > (e1rm(m.w, m.r) || (+m.r / 1000)) ? s : m);
   return {k, wk: Math.floor(days / 7), date: ss[lastProg].h.date, best: `${bs.w === '' || bs.w == null ? BWL() : DN(bs.w)}×${bs.r}`, last: ss.slice(lastProg).slice(-7)};
 }
+/* ---------- Plan de relance : 6 séances concrètes pour casser un plateau ---------- */
+const SP_N = 6;
+function spMake(name) { // à partir de ta meilleure série : 2 séances allégées, 3 séances dans une autre plage de reps, puis l'essai du record
+  const st = stagnation(name); if (!st) return null; const b = st.last[0] && st.last[0].e; const bs = b && work(b.sets).filter(x => x.u !== 's' && +x.r > 0).reduce((m, x) => !m || e1rm(x.w, x.r) > e1rm(m.w, m.r) ? x : m, null); if (!bs) return null;
+  const w = +bs.w || 0, r = +bs.r, rd = v => w > 0 ? Math.max(incr(), Math.round(v / incr()) * incr()) : 0, hiRep = r <= 8;
+  return {w, r, steps: [
+    {w: rd(w * .9), r, n: 3, t: ['Allège', 'Lighter']}, {w: rd(w * .9), r: r + 1, n: 3, t: ['Allège', 'Lighter']},
+    {w: rd(hiRep ? w * .85 : w * 1.07), r: hiRep ? 12 : Math.max(4, r - 4), n: 3, t: [hiRep ? 'Plus de reps' : 'Plus lourd', hiRep ? 'More reps' : 'Heavier']},
+    {w: rd(hiRep ? w * .85 : w * 1.1), r: hiRep ? 13 : Math.max(4, r - 4), n: 3, t: [hiRep ? 'Plus de reps' : 'Plus lourd', hiRep ? 'More reps' : 'Heavier']},
+    {w: rd(hiRep ? w * .88 : w * 1.14), r: hiRep ? 14 : Math.max(4, r - 3), n: 3, t: [hiRep ? 'Plus de reps' : 'Plus lourd', hiRep ? 'More reps' : 'Heavier']},
+    {w: w, r: r + 1, n: 3, t: ['Bats ton record', 'Beat your record']}]};
+}
+const spGet = name => (S.stagPlan || {})[norm(name)] || null;
+const spDone = (P, name) => exSessions(name).filter(x => +new Date(x.h.date) >= P.s).length; // séances faites depuis le début du plan
+function spStep(name) { const P = spGet(name); if (!P) return null; const i = spDone(P, name); if (i >= SP_N || Date.now() - P.s > 60 * 864e5) return null; return {P, i, st: P.steps[i]}; }
+const spW = v => v > 0 ? `${DN(v)} ${U()}` : BWL();
+function spCheck(h) { // fin de séance : record battu ou plan terminé
+  const P = S.stagPlan; if (!P || !h) return; let ch = false;
+  Object.keys(P).forEach(k => { const p = P[k], e = h.exercises.find(x => norm(x.name) === k); if (!e) { if (Date.now() - p.s > 60 * 864e5) { delete P[k]; ch = true; } return; }
+    const best = Math.max(0, ...work(e.sets).filter(x => x.u !== 's').map(x => e1rm(x.w, x.r))), beat = best > e1rm(p.w, p.r) + 1e-9;
+    if (beat || spDone(p, e.name) >= SP_N) { delete P[k]; ch = true; (S.settings.stagIgn = S.settings.stagIgn || {}); delete S.settings.stagIgn[k];
+      setTimeout(() => toast(beat ? T(`Plateau cassé sur ${e.name}! Nouveau record.`, `Plateau broken on ${e.name}! New record.`) : T(`Plan de relance terminé sur ${e.name}.`, `Relaunch plan finished on ${e.name}.`)), 3000); } });
+  if (ch) save();
+}
+function spLine(name, ei) { const x = spStep(name); if (!x) return '';
+  return `<div class="last spline"><span>${ic('chart', 13)} ${T('Plan de relance', 'Relaunch plan')} ${x.i + 1}/${SP_N}${CLN()} <b>${esc(T(x.st.t[0], x.st.t[1]))}</b> · ${x.st.n}×${x.st.r} ${T('à', 'at')} ${spW(x.st.w)}</span>${ei != null ? `<button class="btn sm" data-act="sp-fill" data-e="${ei}">${T('Remplir', 'Fill in')}</button>` : ''}</div>`; }
+function spHtml(name, ei) {
+  const cur = spGet(name), pl = cur || spMake(name); if (!pl) return '';
+  const i = cur ? Math.min(SP_N - 1, spDone(cur, name)) : -1;
+  return `<h3>${T('Plan de relance (6 séances)', 'Relaunch plan (6 workouts)')}</h3><div class="card small" style="margin:6px 0 10px">${pl.steps.map((x, j) => `<div class="row between" style="padding:3px 0;${j === i ? 'font-weight:700;color:var(--accent)' : j < i ? 'opacity:.55' : ''}"><span>${j + 1}. ${esc(T(x.t[0], x.t[1]))}</span><span>${x.n}×${x.r} ${T('à', 'at')} ${spW(x.w)}</span></div>`).join('')}
+    <p class="muted" style="margin:6px 0 0">${T(`Ta meilleure série : ${spW(pl.w)} × ${pl.r}. On allège pour récupérer, on change de plage pour relancer le muscle, puis tu attaques ton record.`, `Your best set: ${spW(pl.w)} × ${pl.r}. Lighten to recover, switch rep range to wake the muscle up, then go for your record.`)}</p></div>
+    ${cur ? `<button class="btn block" data-act="sp-stop" data-n="${esc(name)}">${T('Arrêter le plan', 'Stop the plan')}</button>` : `<button class="btn primary block" data-act="sp-on" data-n="${esc(name)}"${ei != null ? ` data-e="${ei}"` : ''}>${T('Activer ce plan', 'Start this plan')}</button>`}`;
+}
 function stagBtn(name, ei) {
+  if (spStep(name)) return spLine(name, ei);
   const st = stagnation(name); if (!st) return '';
   return `<button class="stag" data-act="stag" data-n="${esc(name)}" ${ei != null ? `data-e="${ei}"` : ''}>⚠️ ${T(`Plateau depuis ${st.wk} semaines (${st.k} séances)`, `Plateau for ${st.wk} weeks (${st.k} workouts)`)} <span class="muted">· ${T('voir les solutions', 'see options')} ›</span></button>`;
 }
@@ -5490,7 +5524,8 @@ function openStag(name, ei) {
   modal(`<div class="row between"><h2>⚠️ ${esc(name)}</h2><button class="btn sm" data-act="close">✕</button></div>
     <p class="muted small">${T(`Ta dernière progression date du <b>${dateFr(st.date)}</b> (${st.best}). Depuis, <b>${st.k} séances</b> en ${st.wk} semaines sans faire mieux : ni plus de charge, ni plus de reps à la même charge.`, `Your last progress was on <b>${dateFr(st.date)}</b> (${st.best}). Since then, <b>${st.k} workouts</b> over ${st.wk} weeks without doing better: no more weight, no more reps at the same weight.`)}</p>
     <div class="card small">${hist}</div>
-    <h3>${T('Solutions', 'Options')}</h3>
+    ${spHtml(name, ei)}
+    <h3>${T('Autres solutions', 'Other options')}</h3>
     <ol class="small" style="padding-left:20px;margin:6px 0 12px">
       <li style="margin:6px 0"><b>${T('Change la plage de reps', 'Change the rep range')}</b> : ${T(`passe à ${alt} reps pendant 3-4 semaines${rr ? ` (au lieu de ${esc(rr)})` : ''}, puis reviens.`, `switch to ${alt} reps for 3-4 weeks${rr ? ` (instead of ${esc(rr)})` : ''}, then come back.`)}</li>
       <li style="margin:6px 0"><b>${T('Mini-deload', 'Mini deload')}</b> : ${T('baisse la charge de 10 % pendant une séance, puis remonte. Souvent, tu bats ton record 1-2 séances après.', 'drop the weight by 10 % for one workout, then go back up. You often beat your record 1-2 workouts later.')}</li>
@@ -8043,9 +8078,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.162.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.163.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.163.0', d: '2026-11-29', fr: ['Exercice qui stagne : un plan de relance concret en 6 séances, calculé à partir de ta meilleure série (2 séances allégées, 3 dans une autre plage de reps, puis l\'essai du record). Touche « Activer ce plan » : pendant la séance, l\'exercice affiche la charge à faire et un bouton « Remplir ». Le plan s\'arrête tout seul quand tu bats ton record.'], en: ['Stalled exercise: a concrete 6-workout relaunch plan, computed from your best set (2 lighter workouts, 3 in another rep range, then the record attempt). Tap "Start this plan": during the workout, the exercise shows the weight to do and a "Fill in" button. The plan stops by itself when you beat your record.']},
   {v: '9.162.0', d: '2026-11-29', fr: ['Armes : chaque arme a un type selon le muscle travaillé (jambes : Marteau, poussée : Lance, tirage : Hache, abdos : Dagues, cardio : Arc, autre : Épée).', 'Raid : ton arme équipée donne une attaque spéciale, une fois par jour. Marteau : toujours critique. Lance : jamais bloquée. Hache : le boss saigne et reprend les dégâts 24 h plus tard. Dagues : 2 coups. Arc : gros dégâts pour 5 points. Épée : +60 %.'], en: ['Weapons: each weapon has a type based on the muscle worked (legs: Hammer, push: Spear, pull: Axe, abs: Daggers, cardio: Bow, other: Sword).', 'Raid: your equipped weapon gives a special attack, once a day. Hammer: always critical. Spear: never blocked. Axe: the boss bleeds and takes the damage again 24 h later. Daggers: 2 hits. Bow: big damage for 5 points. Sword: +60%.']},
   {v: '9.161.2', d: '2026-11-29', fr: ['Quête du jour : si tu fais une autre routine que celle prévue, toute la quête se rechoisit pour ta vraie routine (avant, seule « Bats ton … » était corrigée ; « Soulève plus que la dernière fois » pouvait viser le volume d\'une autre routine).', 'Une quête qui visait une autre routine que celle faite ce jour-là ne compte plus comme ratée. Les −100 XP déjà perdus pour ça sont rendus.'], en: ['Daily quest: if you do a different routine than the planned one, the whole quest is picked again for your real routine (before, only "Beat your …" was fixed; "Lift more than last time" could target another routine\'s volume).', 'A quest that targeted a different routine than the one done that day no longer counts as failed. The −100 XP already lost for this are returned.']},
   {v: '9.161.1', d: '2026-11-29', fr: ['Correction : la quête « Bats ton … sur un exercice » pouvait viser un exercice d\'une autre routine (celle prévue au planning) quand tu en faisais une autre. Elle se rechoisit maintenant dans la routine que tu fais.', 'Pendant la séance, touche la quête pour lire son texte en entier.'], en: ['Fix: the "Beat your … on an exercise" quest could target an exercise from another routine (the planned one) when you did a different one. It now picks again from the routine you are doing.', 'During a workout, tap the quest to read its full text.']},
@@ -13934,6 +13970,10 @@ document.addEventListener('click', e => {
     case 'stag': openStag(b.dataset.n, b.dataset.e != null ? +b.dataset.e : null); break;
     case 'stag-ign': { S.settings.stagIgn = S.settings.stagIgn || {}; S.settings.stagIgn[norm(b.dataset.n)] = Date.now() + 28 * 864e5; save(); closeModal(); render(); toast(T('🔕 Alerte masquée 4 semaines', '🔕 Alert hidden for 4 weeks')); break; }
     case 'stag-ai': { const t = stagPrompt(b.dataset.n); closeModal(); copy(t); break; }
+    case 'sp-on': { const n = b.dataset.n, pl = spMake(n); if (!pl) break; (S.stagPlan = S.stagPlan || {})[norm(n)] = {...pl, s: Date.now() - 6e4 * 0}; save(); closeModal(); render(); toast(T('Plan de relance activé : suis les charges affichées sur l\'exercice.', 'Relaunch plan started: follow the weights shown on the exercise.'));
+      if (b.dataset.e != null) setTimeout(() => fakeAct('sp-fill', {e: b.dataset.e}), 50); break; }
+    case 'sp-stop': { if (S.stagPlan) delete S.stagPlan[norm(b.dataset.n)]; save(); closeModal(); render(); break; }
+    case 'sp-fill': { const e = S.active && S.active.exercises[+b.dataset.e], x = e && spStep(e.name); if (!x) break; let n = 0; e.sets.forEach(st => { if (st.done || isW(st)) return; n++; if (n > x.st.n) return; if (x.st.w > 0) st.w = String(x.st.w); st.r = String(x.st.r); }); save(); render(); toast(T('Charges du plan remplies', 'Plan weights filled in')); break; }
     case 'stag-deload': { const e = S.active && S.active.exercises[+b.dataset.e]; if (e) { e.sets.forEach(s => { if (!s.done && !isW(s) && +s.w > 0) s.w = Math.round(+s.w * 0.9 / incr()) * incr(); }); save(); closeModal(); render(); toast(T('🪶 −10 % appliqué', '🪶 −10 % applied')); } break; }
     case 'programs': closeAll(); openPrograms(); break;
     case 'train-more': modal(`<div class="row between"><h2>${T('Plus', 'More')}</h2><button class="btn sm" data-act="close">✕</button></div><div class="menu">
