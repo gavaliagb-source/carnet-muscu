@@ -1005,6 +1005,11 @@ html.moving :is(.fra-rot .frimg,.fra-pulse .frimg,.fra-sheen::after,.frsp){anima
 .hcard.foil .hcfoil{display:block;opacity:.75;mix-blend-mode:color-dodge;background:linear-gradient(115deg,#0000 18%,#ff4d6d66 28%,#ffd54a77 35%,#5ef2d677 42%,#4d9bff66 49%,#b26bff66 56%,#0000 68%);background-size:300% 300%;background-position:calc(var(--mx)*100%) calc(var(--my)*100%)}
 .hcard.foil.myth .hcfoil{opacity:1}
 .hcard.foil .hcglare{background:radial-gradient(circle at calc(var(--mx)*100%) calc(var(--my)*100%),#ffffff66,#fff0 45%);mix-blend-mode:overlay}
+.hcwrap:not(.big) .hcard.foil :is(.hcfoil,.hcglare){display:none}.hcwrap:not(.big) .hcard.foil::after{display:none}
+.hcwrap:not(.big) .hcard.foil{border-color:var(--rr);animation:hcRim 2.6s ease-in-out infinite}.hcwrap:not(.big) .hcard.foil.myth{animation:hcRimM 4s linear infinite}
+@keyframes hcRim{0%,100%{box-shadow:0 6px 22px #0007,0 0 0 1px var(--rr),0 0 10px color-mix(in srgb,var(--rr) 45%,transparent)}50%{box-shadow:0 6px 22px #0007,0 0 0 2px var(--rr),0 0 22px color-mix(in srgb,var(--rr) 75%,transparent)}}
+@keyframes hcRimM{0%,100%{border-color:#ff4d6d;box-shadow:0 6px 22px #0007,0 0 0 1px #ff4d6d,0 0 18px #ff4d6d88}33%{border-color:#ffcc33;box-shadow:0 6px 22px #0007,0 0 0 1px #ffcc33,0 0 18px #ffcc3388}66%{border-color:#4cc9f0;box-shadow:0 6px 22px #0007,0 0 0 1px #4cc9f0,0 0 18px #4cc9f088}}
+html.moving .hcard{animation-play-state:paused!important}
 .hcard.foil::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(45deg,#fff1 0 2px,#0000 2px 7px);mix-blend-mode:overlay;opacity:.6}
 /* Ensembles */
 .setcard{border:1.5px solid color-mix(in srgb,var(--sc) 45%,var(--line));border-radius:12px;padding:10px;margin:0 0 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 10%,var(--card2)),var(--card2))}
@@ -8022,9 +8027,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.159.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.159.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.159.1', d: '2026-11-29', fr: ['Carte de héros : dans la Collection, seul le contour brille (comme ton profil). Touche la carte pour l\'ouvrir en grand et la voir briller en penchant ton téléphone.'], en: ['Hero card: in the Collection, only the border glows (like your profile). Tap the card to open it big and see it shine as you tilt your phone.']},
   {v: '9.159.0', d: '2026-11-29', fr: ['Défis entre amis : en lançant un défi, choisis le gage du perdant (1 séance, 2 séances, 15 min de cardio, 10 min d\'étirements, ou pas de gage). Ton ami le voit avant d\'accepter. Le perdant a 7 jours pour le faire : fait, +100 XP; pas fait, −150 XP. Le gagnant voit si le gage a été fait. Tes classements ne sont pas touchés.'], en: ['Challenges between friends: when you start a challenge, pick the loser\'s forfeit (1 workout, 2 workouts, 15 min of cardio, 10 min of stretching, or none). Your friend sees it before accepting. The loser has 7 days to do it: done, +100 XP; not done, −150 XP. The winner sees whether it was done. Your rankings are not affected.']},
   {v: '9.158.0', d: '2026-11-29', fr: ['Raid : un boss qui n\'est pas vaincu avant dimanche soir pond un Œuf parasite dans chaque membre de l\'équipe. L\'œuf absorbe 30 % de l\'XP de tes séances. Fais 4 séances pour le faire éclore : tu récupères la moitié de l\'XP et le titre « Briseur de coquille ». Sinon, il éclot seul au bout de 28 jours et garde tout. Tes classements ne sont pas touchés. Ça commence avec le raid de cette semaine (à partir du 30 novembre).'], en: ['Raid: a boss that is not defeated before Sunday night lays a Parasite egg in every team member. The egg absorbs 30% of your workout XP. Do 4 workouts to hatch it: you get back half of the XP and the "Shell breaker" title. Otherwise it hatches by itself after 28 days and keeps everything. Your rankings are not affected. It starts with this week\'s raid (from November 30).']},
   {v: '9.157.0', d: '2026-11-29', fr: ['Amis : quand un ami t\'encourage ou réagit à ta séance, un bouton « Merci » te permet de le remercier (dans la petite bulle pendant ta séance et dans tes notifications). Ton ami reçoit « … te remercie pour ton encouragement ».'], en: ['Friends: when a friend cheers you or reacts to your workout, a "Thank" button lets you thank them (in the little bubble during your workout and in your notifications). Your friend gets "… thanks you for your cheer".']},
@@ -11961,8 +11967,8 @@ function hcTilt(c, x, y) {
   c.style.setProperty('--mx', x.toFixed(3)); c.style.setProperty('--my', y.toFixed(3));
   c.style.transform = `perspective(800px) rotateY(${((x - .5) * 18).toFixed(1)}deg) rotateX(${((.5 - y) * 18).toFixed(1)}deg)`;
 }
-document.addEventListener('pointermove', e => { const c = e.target && e.target.closest && e.target.closest('.hcard'); if (!c) return; const r = c.getBoundingClientRect(); hcTilt(c, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, {passive: true});
-document.addEventListener('pointerout', e => { const c = e.target && e.target.closest && e.target.closest('.hcard'); if (c && !c.contains(e.relatedTarget)) { c.style.transform = ''; c.style.removeProperty('--mx'); c.style.removeProperty('--my'); } }, {passive: true});
+document.addEventListener('pointermove', e => { const c = e.target && e.target.closest && e.target.closest('.hcwrap.big .hcard'); if (!c) return; const r = c.getBoundingClientRect(); hcTilt(c, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, {passive: true});
+document.addEventListener('pointerout', e => { const c = e.target && e.target.closest && e.target.closest('.hcwrap.big .hcard'); if (c && !c.contains(e.relatedTarget)) { c.style.transform = ''; c.style.removeProperty('--mx'); c.style.removeProperty('--my'); } }, {passive: true});
 let hcOri = null;
 function heroBig() {
   const on = ev => { const c = document.querySelector('.modal .hcwrap.big .hcard') || document.querySelector('#app .hcwrap.big .hcard'); if (!c || ev.gamma == null) return; hcTilt(c, .5 + ev.gamma / 50, .5 + ((ev.beta || 45) - 45) / 50); };
