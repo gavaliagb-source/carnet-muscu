@@ -6951,7 +6951,7 @@ function woQuest(a) {
     const live = {date: new Date().toISOString(), routineName: a.routineName, duration: Math.max(0, Math.round((Date.now() - new Date(a.start)) / 60000)), exercises: a.exercises.map(e => ({...e, sets: e.sets.filter(s => s.done)}))};
     const q = dailyQuest(new Date(), [live]); if (q.rest) return '';
     const pc = Math.min(100, Math.round(q.cur / Math.max(1, q.goal) * 100)), fmt = v => Math.round(v).toLocaleString(LOC());
-    return `<div class="row between small" style="margin-top:6px;gap:8px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${q.done ? '✅' : '✨'} ${T('Quête', 'Quest')}${CLN()} ${esc(q.text)}</span><b style="flex:none;color:${q.done ? 'var(--ok)' : 'var(--text)'}">${q.done ? T('Réussie! +150 XP', 'Done! +150 XP') : fmt(q.cur) + ' / ' + fmt(q.goal)}</b></div>${q.done ? '' : `<div class="pbar" style="height:4px;margin-top:4px"><div style="width:${pc}%;background:var(--ok)"></div></div>`}`;
+    return `<div class="row between small" style="margin-top:6px;gap:8px;cursor:pointer" data-act="q-full" data-t="${esc(q.text)}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${q.done ? '✅' : '✨'} ${T('Quête', 'Quest')}${CLN()} ${esc(q.text)}</span><b style="flex:none;color:${q.done ? 'var(--ok)' : 'var(--text)'}">${q.done ? T('Réussie! +150 XP', 'Done! +150 XP') : fmt(q.cur) + ' / ' + fmt(q.goal)}</b></div>${q.done ? '' : `<div class="pbar" style="height:4px;margin-top:4px"><div style="width:${pc}%;background:var(--ok)"></div></div>`}`;
   } catch (e) { return ''; }
 }
 function dailyQuest(d, extra) { // version mémorisée pendant un affichage (appelée souvent)
@@ -7008,7 +7008,9 @@ function dailyQuest0(d, extra) {
   const stretch = () => ({id: 'stretch', ic: '🧘', goal: 1, t: ['Fais une séance d\'étirements', 'Do a stretching session'], cur: () => (S.stretchLog || []).filter(x => dkey(x.date) === k).length});
   const NEWQ = {over, volp, stretch};
   const byId = id => id === 'cmin' ? cmin() : String(id).startsWith('over|') ? over(String(id).slice(5)) : String(id).startsWith('volp|') ? volp(+String(id).slice(5)) : NEWQ[id] ? NEWQ[id]() : pool.find(x => x.id === id && x.goal != null);
-  const today = dkey(new Date()) === k, qp = (S.qPick || {})[k];
+  const today = dkey(new Date()) === k; let qp = (S.qPick || {})[k];
+  if (today && R && qp && String(qp).startsWith('over|')) { const n = norm(String(qp).slice(5)); // quête choisie pour une autre routine (prévue Push B, faite Push A) : impossible à réussir, on la rechoisit
+    if (!R.exercises.some(e => norm(e.name) === n) && !S.history.some(x => dkey(x.date) === k && x.exercises.some(e => norm(e.name) === n)) && !(S.active && S.active.exercises.some(e => norm(e.name) === n))) { delete S.qPick[k]; qp = null; } }
   let q = qp ? byId(qp) : null;
   if (!q) {
     // Ta classe oriente la quête du jour (7 jours sur 10) ; une fois choisie, la quête du jour ne change plus.
@@ -8027,9 +8029,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.161.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.161.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.161.1', d: '2026-11-29', fr: ['Correction : la quête « Bats ton … sur un exercice » pouvait viser un exercice d\'une autre routine (celle prévue au planning) quand tu en faisais une autre. Elle se rechoisit maintenant dans la routine que tu fais.', 'Pendant la séance, touche la quête pour lire son texte en entier.'], en: ['Fix: the "Beat your … on an exercise" quest could target an exercise from another routine (the planned one) when you did a different one. It now picks again from the routine you are doing.', 'During a workout, tap the quest to read its full text.']},
   {v: '9.161.0', d: '2026-11-29', fr: ['Défis : nouveau type « Progression », où chacun se bat contre sa propre moyenne des 4 dernières semaines. Un débutant peut battre un avancé s\'il s\'améliore plus.', 'Revanche : à la fin d\'un défi, un bouton relance le même défi contre le même ami (tu peux changer le gage).', 'Alertes : tu es prévenu quand ton ami te dépasse dans un défi, et quand tu reprends la tête.', 'L\'Œuf parasite a maintenant sa propre image.'], en: ['Challenges: new "Progress" type, where each person competes against their own average of the last 4 weeks. A beginner can beat an advanced lifter by improving more.', 'Rematch: when a challenge ends, a button restarts the same challenge against the same friend (you can change the forfeit).', 'Alerts: you are told when your friend passes you in a challenge, and when you take the lead back.', 'The Parasite egg has its own image.']},
   {v: '9.160.1', d: '2026-11-29', fr: ['Gage : écris directement dans la case du gage ce que tu as fait (par exemple 10 pompes, puis 10 autres plus tard). Ça s\'additionne jusqu\'au total.'], en: ['Forfeit: enter what you did right in the forfeit box (for example 10 push-ups, then 10 more later). It adds up to the total.']},
   {v: '9.160.0', d: '2026-11-29', fr: ['Gages des défis au poids du corps : 10 ou 20 pompes (sur les genoux, ça compte), 30 squats, 20 fentes, 10 burpees ou 1 min de gainage. Le perdant touche « Je l\'ai fait », ou les note dans une séance et ça compte tout seul.'], en: ['Bodyweight challenge forfeits: 10 or 20 push-ups (knee push-ups count), 30 squats, 20 lunges, 10 burpees or a 1-min plank. The loser taps "I did it", or logs them in a workout and it counts by itself.']},
@@ -13267,6 +13270,7 @@ document.addEventListener('click', e => {
     case 'fg-open': closeAll(); fgOpen(b.dataset.n); break;
     case 'fg-up': { const w = shadowArmy().find(x => norm(x.name) === b.dataset.n); if (!w) break; const F = fgSt(), l = fgLv(w.name), c = fgCost(l); if (l >= FG_MAX || fgLeft() < c) break; F.sp = (F.sp || 0) + c; F.lv[norm(w.name)] = l + 1; save(); RC = {}; closeAll(); toast(T(`${w.name} +${l + 1}`, `${w.name} +${l + 1}`)); fgOpen(w.name); break; }
     case 'egg-info': eggInfo(); break;
+    case 'q-full': toast(b.dataset.t || ''); break;
     case 'pow-open': modal(`<div class="row between"><h2 style="margin:0">${T('Pouvoir de la semaine', 'Power of the week')}</h2><button class="btn sm" data-act="close">✕</button></div>${powRow()}`); break;
     case 'story-open': modal(`<div class="row between"><h2 style="margin:0">${T('Histoire de classe', 'Class story')}</h2><button class="btn sm" data-act="close">✕</button></div>${storyRow()}`); break;
     case 'eq-open': eqOpen(); break;
