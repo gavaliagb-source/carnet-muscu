@@ -7289,7 +7289,8 @@ function shadowArmy0() {
   const H = S.history.slice().sort((a, b) => a.date.localeCompare(b.date)), map = new Map();
   H.forEach(x => x.exercises.forEach(e => {
     const ws = work(e.sets).filter(s => s.u !== 's'); if (!ws.length) return;
-    const nn = norm(e.name), b = ws.reduce((m, s) => e1rm(s.w, s.r) > e1rm(m.w, m.r) ? s : m), v = e1rm(b.w, b.r);
+    const bw = isBWEx(e.name) ? (bwAt(x.date) || (U() === 'kg' ? 70 : 155)) : 0, val = s => e1rm((+s.w || 0) + bw, s.r); // poids du corps : le corps compte dans la force, sinon une série sans lest vaudrait 0
+    const nn = norm(e.name), b = ws.reduce((m, s) => val(s) > val(m) ? s : m), v = val(b);
     let r = map.get(nn); if (!r) { r = {name: e.name, best: 0, set: null, prs: 0, n: 0, first: x.date, last: null}; map.set(nn, r); }
     r.n++;
     if (v > 0 && r.best > 0 && v > r.best) { r.prs++; r.last = x.date; }
@@ -8138,9 +8139,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.171.3'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.171.4'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.171.4', d: '2026-11-29', fr: ['Armes : les exercices au poids du corps (pompes, tractions, dips…) donnent maintenant des armes quand tu bats tes records de répétitions. Avant, une série sans poids ajouté ne comptait pas.'], en: ['Weapons: bodyweight exercises (push-ups, pull-ups, dips…) now give weapons when you beat your rep records. Before, a set with no added weight did not count.']},
   {v: '9.171.3', d: '2026-11-29', fr: ['Épreuve du mois au poids du corps : si tu ne fais que des exercices au poids du corps, le boss du mois te demande un record de répétitions d\'affilée (par exemple 25 pompes en une série) sur ton exercice le plus fait.'], en: ['Bodyweight monthly trial: if you only do bodyweight exercises, the monthly boss asks for a rep record in one set (for example 25 push-ups in a row) on your most-done exercise.']},
   {v: '9.171.2', d: '2026-11-29', fr: ['Exercices au poids du corps (pompes, tractions, dips…) : si tu écris une grosse charge, comme ton poids du corps, l\'app te prévient qu\'il faut seulement noter le poids ajouté, et peut remettre la série au poids du corps en un toucher.'], en: ['Bodyweight exercises (push-ups, pull-ups, dips…): if you enter a big load, like your body weight, the app warns you to only log the added weight, and can set the set back to bodyweight in one tap.']},
   {v: '9.171.1', d: '2026-11-29', fr: ['Épreuve du mois : un boss vaincu reste vaincu, même si tu modifies ta séance après coup (avant, il revenait à pleine vie alors que la récompense était déjà donnée).', 'L\'épreuve du mois ne choisit plus un exercice au poids du corps (pompes, tractions, dips…) : la charge notée n\'y est qu\'un lest, donc le calcul de force n\'avait pas de sens.'], en: ['Monthly trial: a defeated boss stays defeated, even if you edit your workout afterwards (before, it came back to full health although the reward was already given).', 'The monthly trial no longer picks a bodyweight exercise (push-ups, pull-ups, dips…): the logged load is only extra weight there, so the strength calculation made no sense.']},
