@@ -1,0 +1,97 @@
+# Runelift : fiche de reprise
+
+Ce fichier sert à **continuer le projet avec une autre IA** (ChatGPT, par exemple) quand Claude n'a plus de crédits, puis à **revenir avec Claude** sans rien perdre.
+Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on ajoute une ligne dans le **Journal** tout en bas.
+
+---
+
+## 1. Où sont les choses
+
+| Quoi | Où |
+|---|---|
+| Code de l'appli (web) | dépôt GitHub `gavaliagb-source/carnet-muscu`, branche **main** |
+| Appli en ligne | https://gavaliagb-source.github.io/carnet-muscu/ (GitHub Pages, se met à jour tout seul après un push sur main, environ 1 min) |
+| Coquille Android (Capacitor) + montre Wear OS | même dépôt, branche **android** (le code natif est dans `native/`) |
+| APK de test | GitHub → Releases → `android-test` (`runelift-test.apk` téléphone, `runelift-montre.apk` montre), recompilés à chaque push sur la branche android |
+| Règles Firebase | `firestore.rules` (copie publique, à publier à la main dans la console Firebase) |
+| Politique de confidentialité | `privacy.html` |
+| Test des traductions | `tests/en-scan.js` |
+
+**Fichiers principaux de la branche main**
+- `index.html` : **toute l'appli** (HTML, CSS et JavaScript dans un seul fichier, environ 16 000 lignes).
+- `exos.js` : la bibliothèque d'exercices. `exos-fr.json` et `exos-en.json` : les consignes.
+- `sw.js` : le service worker (hors ligne, cache, notifications de repos).
+- `version.json`, `changelog.json` : la version publiée.
+- Dossiers d'images : `boss/`, `cls/` (classes), `comp/` (compagnons), `chest/`, `pot/`, `shop/`, `wp/` (armes), `frm/`, `ban/`, `emb/`, `rd/` (images d'exercices).
+
+## 2. Règles du projet (à respecter par toutes les IA)
+
+- Répondre **en français**.
+- Penser à **des milliers d'utilisateurs** : Firebase reste sur le plan gratuit **Spark** (50 000 lectures par jour). Ne jamais activer la facturation. Éviter toute lecture en boucle.
+- **Aucun émoji ni icône dessinée à la main dans l'interface.** Les émojis sont permis seulement dans les réactions et les provocations du chat.
+- Ne jamais écrire « gratuit » comme promesse. Ne jamais écrire le nom d'un autre jeu vidéo dans l'interface.
+- Personnages et créatures **100 % originaux**.
+- Prompts d'images (Gemini) : fond uni sombre `#0f1114`, style autocollant de jeu mobile, contours nets. Le fond est retiré ensuite pour obtenir une image webp transparente.
+- **Jamais de secrets** dans le dépôt ni dans une conversation : jetons GitHub ou Google, clé privée, clé de signature Android (keystore), courriel privé. Le courriel public est runelift.app@gmail.com.
+- Tous les textes passent par `T('français', 'anglais')`. Une traduction mot à mot ne suffit pas : l'anglais doit être naturel, avec des contractions.
+
+## 3. Comment le code est organisé (index.html)
+
+- `S` : tout l'état du joueur, sauvegardé dans le stockage du navigateur (`saveLocal()` différé de 400 ms ; `save()` sauvegarde et vide les caches de rendu).
+- `render()`, `setRoot(onglet)`, `go(écran)` : la navigation. La liste des écrans est l'objet `VIEWS`.
+- Les boutons ont un `data-act="…"`, et tout passe par `onClickAct` (un grand `switch`).
+- `modal(html)`, `closeAll()`, `toast(message)`.
+- `GAME()` : vrai si le mode « Carnet + Aventure » est actif.
+- **Économie** : l'XP vient seulement des séances (séance, séries, records, plus le bonus des coffres de séance). Tout le reste paie en **Or** (`goldAdd`, `giveGold`). Constantes : `GOLD`, `GOLD2`, `GOLD_CH`.
+- **Héros** : `hunter()` (niveau, rang), `clsCur()` (classe), `pclMast()` (maîtrise), `attrOpen()` (arbre du héros).
+- **Coffres** : `chestFill()`, `chestRoll()` ; le dé et le « quitte ou double » sont dans la fonction qui ouvre un coffre.
+- **Donjon** : `weekDungeon()`, `dgLine()`, `potDgCheck()` (trésors cachés des salles), `dgChest()`.
+- **Raid** : `raidCard()`, `raAttack()`, `RAID_BOSS`, `RA_SAY` (répliques des boss).
+- **Boutique** : `shopWeek()`, `shopHtml()`, `IT_LORE` (légendes des objets).
+- **Compagnons** : `COMP` (espèces), `COMP_VOICE` (répliques), `COMP_SL` (images endormies).
+- **Lore** : `LORE_WORLD`, `CLS_LORE`, `STORY`, `STORY_TXT`, `BOSS_LORE_L`, `RAID_LORE`, `MENTOR`.
+
+**Piège connu (important)** : beaucoup de lignes contiennent plusieurs instructions. Ne jamais ajouter un commentaire `// …` au milieu d'une ligne : il désactive tout le reste de la ligne. Utiliser `/* … */`.
+
+## 4. Publier une nouvelle version
+
+1. Changer `const APP_VERSION = 'x.y.z';` dans `index.html`.
+2. Ajouter en haut de la liste `CHANGELOG` une entrée `{v: 'x.y.z', d: 'AAAA-MM-JJ', fr: [...], en: [...]}`.
+3. Mettre la même version dans `version.json` : `{"v":"x.y.z"}`.
+4. Commit sur main, puis push. Vérifier ensuite `…/carnet-muscu/version.json`.
+5. Côté joueur : fermer et rouvrir l'appli deux fois, puis vérifier la version en bas des Réglages.
+6. L'APK n'est à réinstaller que si la branche **android** a changé.
+
+Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
+
+## 5. Où on en est (au 30 novembre 2026, version 9.203.0)
+
+**Fait récemment**
+- Économie v2 (une seule monnaie, l'Or).
+- Arbre du héros, navigation en 4 onglets.
+- Refonte narrative FR/EN : noms des boss, mentors, voix des compagnons, Barnabé.
+- Donjon mystère, quitte ou double au dé, légendes de la boutique, aura de maîtrise.
+- Familier parasite secret, avec ses images et ses poses endormies.
+- Audit final de lancement.
+
+**Reste à faire par le propriétaire**
+- Publier la règle Firestore des codes ami : console Firebase → Firestore → Règles → bloc `match /codes/{code}`. Le bloc à copier est dans `firestore.rules`.
+- Créer une **clé de publication Android** (upload key) et la mettre dans les secrets GitHub. Ensuite seulement : compiler un fichier `.aab` de publication pour le Play Store.
+- Tester sur un vrai téléphone : le bouton « Série faite » sur l'écran verrouillé, la montre Wear OS.
+
+**Idées en attente**
+- D'autres easter eggs.
+- Plus de sortes de potions ou d'objets.
+- Un boss qui peut attaquer le joueur.
+
+## 6. Message à coller dans ChatGPT pour reprendre
+
+> Tu reprends le développement de Runelift, une appli de musculation avec un jeu de rôle (PWA en un seul fichier `index.html`, plus une coquille Android). Lis d'abord cette fiche de reprise au complet et respecte ses règles (section 2). Je vais te coller les parties du code dont on a besoin. Pour chaque changement, donne-moi **le texte exact à chercher** dans `index.html` et **le texte exact qui le remplace**, en entier, sans « … », pour que je puisse le coller dans l'éditeur GitHub. Ne réécris jamais tout le fichier. À la fin, donne-moi la ligne à ajouter au Journal de REPRISE.md et la nouvelle version (sections 4 et 7).
+
+Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouvre le fichier, fais Ctrl+F pour trouver la fonction voulue, et colle seulement cette partie à ChatGPT.
+
+## 7. Journal (ajouter une ligne à chaque séance de travail)
+
+| Date | Version | Qui | Ce qui a changé |
+|---|---|---|---|
+| 2026-11-30 | 9.203.0 | Claude | Poses endormies du familier parasite, fiche de reprise créée |
