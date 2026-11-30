@@ -571,6 +571,14 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .cprx{position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;max-width:72vw;background:var(--card);border:1.5px solid var(--cc);border-radius:16px;padding:6px 12px 6px 6px;box-shadow:0 8px 24px -8px #000;animation:cprxin .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none}.cprx img{width:44px;height:44px;object-fit:contain;flex:none}.cprx span{font-size:13px;line-height:1.3}.cprx b{display:block;font-size:11px;color:var(--cc)}.cprx.pr{border-width:2px;box-shadow:0 0 26px -6px var(--cc)}.cprx.pr img{animation:cprxj .5s ease-in-out 3}.cprx.out{opacity:0;transform:translateY(8px);transition:.4s}
 @keyframes cprxin{from{opacity:0;transform:translateY(16px) scale(.9)}}@keyframes cprxj{50%{transform:translateY(-8px)}}
 .chpre{display:flex;flex-direction:column;gap:6px}.chpre button{text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text)}.chpre button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card2))}.chpre small{display:block;color:var(--muted);font-size:12px}
+.dgline{margin-top:10px;text-align:left;background:var(--card2);border-radius:12px;padding:10px 12px}.dgline.big{margin:0;background:none;padding:0}.dgrooms{display:flex;gap:5px;margin:7px 0 6px}.dgrooms i{flex:1;height:10px;border-radius:5px;background:var(--line)}.dgrooms i.on{background:linear-gradient(90deg,#fb923c,#f59e0b)}.dgrooms i.last{flex:1.6;background:color-mix(in srgb,#a78bfa 35%,var(--line))}.dgrooms i.last.on{background:linear-gradient(90deg,#a78bfa,#7c3aed)}
+.prwin{text-align:center}.prhero{position:relative;display:inline-block;margin:4px auto 6px;animation:prlunge .9s cubic-bezier(.3,1.6,.5,1) both}.prhero img{filter:drop-shadow(0 0 18px #f5c54288)}.prtro{color:#f5c542;display:inline-block;padding:20px}
+.prslash{position:absolute;left:-10%;top:45%;width:120%;height:6px;border-radius:3px;background:linear-gradient(90deg,transparent,#fff,#f5c542,transparent);transform:rotate(-28deg) scaleX(0);animation:prslash .45s .45s ease-out forwards;box-shadow:0 0 16px #f5c542}
+@keyframes prlunge{0%{transform:translateX(-40px) scale(.8);opacity:0}55%{transform:translateX(14px) scale(1.06);opacity:1}100%{transform:none}}@keyframes prslash{0%{transform:rotate(-28deg) scaleX(0);opacity:1}80%{opacity:1}100%{transform:rotate(-28deg) scaleX(1);opacity:0}}
+.prex{font-weight:700;font-size:15px;margin-top:6px}.prbig{font-size:34px;font-weight:900;color:#f5c542;letter-spacing:.5px;margin:2px 0 10px;text-shadow:0 0 18px #f5c54266}
+.prch{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card2);border:1.5px solid #a78bfa;border-radius:14px;padding:8px 12px}.prch small{display:block;color:var(--muted);font-size:12px}
+.moonb{display:flex;gap:10px;align-items:center;border:1.5px solid #a78bfa;background:color-mix(in srgb,#a78bfa 12%,var(--card));border-radius:14px;padding:10px 12px;margin-bottom:12px}.moonb .mn{width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f5f3ff,#c4b5fd 55%,#7c3aed);box-shadow:0 0 14px #a78bfa}.moonb b{color:#c4b5fd}.moonb small{display:block;color:var(--muted);font-size:12px}
+.hcal .calsticky{position:static}.hcal{margin-bottom:14px}
 .cdseg{margin:0 0 12px}.trseg button{font-size:12.5px;padding-left:4px;padding-right:4px;white-space:nowrap}.rcmini{cursor:pointer}.rcchips{display:flex;flex-wrap:wrap;gap:6px}.rcchip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:hsl(var(--rh) 70% 45% / .16);color:hsl(var(--rh) 75% 62%);border:1px solid hsl(var(--rh) 70% 45% / .45)}.recwk{display:flex;gap:6px;height:46px;align-items:flex-end;margin-top:12px}.recwk span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end}.recwk i{display:block;width:100%;max-width:22px;border-radius:4px}.recwk small{font-size:10px;color:var(--muted)}.nkcal{margin:8px 0 8px}.nkcal b{font-size:30px;font-weight:900}.nbar{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:2px}.nbar i{display:block}.nmac{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}.nmac span{flex:1;min-width:90px;display:flex;flex-direction:column;font-size:12px;color:var(--muted)}.nmac span i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.nmac b{color:var(--text);font-size:17px}
 .guide .gbar{height:6px;border-radius:4px;background:var(--line);margin:10px 0 6px;overflow:hidden}.guide .gbar i{display:block;height:100%;background:var(--accent)}.grow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 2px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit}.grow.ok{opacity:.55}.gck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:#111}.grow.ok .gck{background:var(--accent);border-color:var(--accent)}nav button{position:relative}.navdot{display:none;position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}nav button.new .navdot{display:block}
 .cpw.slp .cpsq{position:relative;display:block;max-width:100%}.cpw.slp .cpsq img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:fill;animation:cpBr 4.8s ease-in-out infinite}.cpw.slp .cpfx{left:var(--zx);top:var(--zy);right:auto}.cpw.slp .cpfx.b{margin:-.5em 0 0 .7em}@keyframes cpBr{0%,100%{transform:scale(1,1)}50%{transform:scale(1.008,1.03)}}
@@ -2827,10 +2835,10 @@ function finishWorkout() {
       ${evX2 ? `<div style="margin:6px 0">🎪 ${T('Bonus d\'événement (double XP)', 'Event bonus (double XP)')} <b>+${evX2} XP</b></div>` : ''}
       ${clsX ? `<div style="margin:6px 0;display:flex;align-items:center;justify-content:center;gap:8px">${pclImg(clsCur(), 22)} ${T('Bonus de classe', 'Class bonus')} (${esc(pclName(clsCur()))}) <b>+${clsX} XP</b></div>` : ''}
       ${sysNew.quest ? `<div style="margin:6px 0">✨ ${T('Quête quotidienne accomplie', 'Daily quest complete')} <b>+${GOLD.q} ${T('Or', 'Gold')}</b></div>` : ''}
-      ${sysNew.dungeon ? `<div style="margin:6px 0">⚔️ ${T('Donjon nettoyé', 'Dungeon cleared')} <b>+${GOLD.dg + (sysNew.dungeon.hard ? GOLD2.dgh : 0)} ${T('Or', 'Gold')}</b>${sysNew.dgChest ? ` · ${T('un coffre t\'attend dans la Guilde', 'a chest awaits in the Guild')}` : ''}</div>` : ''}
+      ${sysNew.dungeon ? `<div style="margin:6px 0">⚔️ ${T('Donjon de la semaine terminé', 'Dungeon of the week cleared')} <b>+${GOLD.dg + (sysNew.dungeon.hard ? GOLD2.dgh : 0)} ${T('Or', 'Gold')}</b>${sysNew.dgChest ? ` · ${T('un coffre t\'attend dans la Guilde', 'a chest awaits in the Guild')}` : ''}</div>` : ''}
       ${cpBond && (cpBond.add || cpBond.gift) ? `<div class="cpfin" style="--cc:${cpBond.k.col}"><img src="${cpBond.k.img}" alt=""><span><b>${esc(cpBond.k.name)}</b> ${cpBond.add ? `<b class="cph">+${cpBond.add} ${ic('heart', 14)}</b><br><span class="small muted">${T('Caresse-le dans la Guilde pour les lui donner', 'Pet it in the Guild to give them')}</span>` : ''}${cpBond.gift ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${cpBond.gift} ${T('Or', 'Gold')}</b>` : ''}${cpBond.egg ? `<br><b style="color:#eab308">${T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')}</b>` : ''}${cpBond.lvA > cpBond.lvB ? `<br><b style="color:var(--cc)">${T('Nouveau lien', 'New bond')} : ${esc(T(BOND[cpBond.lvA][1][0], BOND[cpBond.lvA][1][1]))}</b><br><span class="small muted">${esc(T(BOND[cpBond.lvA][2][0], BOND[cpBond.lvA][2][1]))}</span>` : ''}</span></div>` : ''}
       ${sysNew.boss ? `<div style="margin:8px 0;font-size:17px">☠️ <b>${T('BOSS VAINCU!', 'BOSS DEFEATED!')}</b> ${esc(sysNew.boss.name)} <b>+${GOLD.boss} ${T('Or', 'Gold')}</b></div>` : ''}
-      ${chest ? chestBtn(chest) : ''}
+      ${chest ? chestBtn(chest) : ''}${GAME() ? dgLine() : ''}
       ${cpEvo ? `<button class="btn block chbtn" style="--cc:${cpA.col}" data-act="comp-evo">✨ ${cpA.st === 3 ? T('Forme dorée !', 'Golden form!') : T('Ton compagnon grandit !', 'Your companion grows!')} <b>${T('Voir', 'See')}</b></button>` : ''}
       ${cpRdy ? `<button class="btn block chbtn" style="--cc:#eab308;margin-top:8px" data-act="comp-choose">${T('Ton œuf est prêt : choisis ton compagnon', 'Your egg is ready: choose your companion')}</button>` : ''}
       ${prs.length ? `<div class="small" style="margin:6px 0;color:var(--accent)">⚔️ ${prs.length > 1 ? T(`${prs.length} armes améliorées !`, `${prs.length} weapons upgraded!`) : T('Arme améliorée !', 'Weapon upgraded!')}${CLN()} ${prs.map(r => esc(r.name)).join(', ')}</div>` : ''}
@@ -4638,7 +4646,7 @@ function sfx(k, delay = 0) { if (!sfxOn() || !FX[k]) return; try { const c = ac(
 /* ---------- Onglet Entraînement ---------- */
 function vTrain() {
   const a = S.active;
-  let h = trSeg('train');
+  let h = trSeg('train'); try { h += moonBanner(); } catch (e) {}
   if (a) h += `<div class="card" style="border-color:var(--accent)"><div class="row between"><div><h3>Séance en cours</h3><span class="muted small">${esc(a.routineName)} · ⏱ <span id="elapsed2">${fmtDur(Date.now() - new Date(a.start))}</span></span></div><button class="btn primary sm" data-act="go-workout">Reprendre</button></div></div>`;
   h += recCard();
   if (!a) h += startGuide();
@@ -5367,8 +5375,7 @@ function vProfile() {
     <div class="grid2">
       <button class="btn tile" data-act="go" data-v="stats">${IC('chart', '📈')} ${T('Statistiques', 'Statistics')}</button>
       <button class="btn tile" data-act="go" data-v="exercises">${IC('dumbbell', '🏋️')} ${T('Exercices', 'Exercises')}</button>
-      <button class="btn tile" data-act="go" data-v="history">${IC('clip', '🕓')} ${T('Historique', 'History')}</button>
-      <button class="btn tile" data-act="go" data-v="calendar">${IC('calendar', '📅')} ${T('Calendrier', 'Calendar')}</button>
+      <button class="btn tile" data-act="go" data-v="history">${IC('calendar', '📅')} ${T('Historique et calendrier', 'History and calendar')}</button>
       ${GAME() ? '' : `<button class="btn tile" data-act="go" data-v="medals">${IC('medal', '🏅')} ${T('Médailles', 'Medals')}</button>`}
     </div>`};
   return `<div class="row pfhead${bannerCls(myCos('banner'))}" style="gap:14px;margin-bottom:16px"><button class="avatar${S.history.length ? rkFrame(GAME() ? hunter().rk : '', myFrame()) : ''}" data-act="avatar" aria-label="${T('Photo de profil', 'Profile photo')}">${S.settings.avatar ? `<img src="${S.settings.avatar}" alt="">` : esc((nm.trim()[0] || '?').toUpperCase())}<span class="cam">📷</span></button>
@@ -5381,9 +5388,13 @@ function stHistCard(x) {
   const rt = stAll().find(r => r.id === x.rid), d = new Date(x.date);
   return `<div class="card sthist">${rt && rt.items[0] ? stTh(rt.items[0], 0, 44) : `<span class="stth none" style="--s:44px">${ic('person', 20)}</span>`}<span class="strn" style="flex:1"><b>${esc(x.name || T('Étirements', 'Stretching'))}</b><span class="muted small">${T('Étirements', 'Stretching')} · ${d.toLocaleDateString(LOC(), {weekday: 'short', day: 'numeric', month: 'short'})} · ${fmtDur((+x.sec || 0) * 1000)}</span></span><button class="btn sm" data-act="sthist-del" data-id="${esc(x.id || x.date)}" aria-label="${T('Supprimer', 'Delete')}">${ic('trash', 16)}</button></div>`;
 }
-function vHistAll() {
+function vHistAll() { // 9.192 : le calendrier en haut, la liste des séances en dessous
+  let cal = ''; try { cal = `<div class="hcal">${vCal2()}</div>`; } catch (e) {}
+  return cal + vHistList();
+}
+function vHistList() {
   const L = [...S.history.map(h => ({t: h.date, h})), ...(S.stretchLog || []).map(x => ({t: x.date, x}))].sort((a, b) => new Date(b.t) - new Date(a.t)), more = L.length - histLim;
-  return `<button class="btn sm block" data-act="hist-new" style="margin-bottom:12px">＋ ${T('Ajouter une séance oubliée', 'Add a missed workout')}</button>` +
+  return ''/* le bouton « Ajouter une séance oubliée » est déjà sous le calendrier */ +
     (L.length ? L.slice(0, histLim).map(o => o.h ? histCard(o.h) : stHistCard(o.x)).join('') + (more > 0 ? `<button class="btn block" data-act="hist-more">${T(`Voir plus (${more} autres)`, `Show more (${more} more)`)}</button>` : '') : `<div class="empty">${T('Aucune séance encore.', 'No workouts yet.')}<button class="btn primary sm" data-tab="train" style="margin-top:12px">${T('Démarrer une séance', 'Start a workout')}</button></div>`);
 }
 
@@ -5427,7 +5438,11 @@ setTimeout(() => { try { if (S.settings.onboarded && !S.active && !modals.length
 try { if (S.settings.lbOn == null && !S.settings.lbOff) S.settings.lbOn = true; } catch (e) {} // classement : tout le monde participe de base
 setTimeout(() => { try { stRestore(); if (stp && cur().v === 'stretch') render(); } catch (e) {} }, 400);
 function vStats() {
-  return (S.history.length ? sysStatsCard() : '') + `<button class="mrow" data-act="wk-recap"><span class="mic">🗓️</span><span style="flex:1"><b>${T('Bilan de la semaine', 'Weekly recap')}</b><br><span class="muted small">${T('Ta dernière semaine : séances, temps, volume et records, comparés à la semaine d\'avant.', 'Your last week: workouts, time, volume and records, compared to the week before.')}</span></span><span class="muted">›</span></button>` + STATS.map(([v, ic, t, d]) => `<button class="mrow" data-act="go" data-v="${v}"><span class="mic">${ic}</span><span style="flex:1"><b>${t}</b><br><span class="muted small">${d}</span></span><span class="muted">›</span></button>`).join('');
+  return ((S.history.length ? sysStatsCard() : '') + `<button class="mrow" data-act="wk-recap"><span class="mic">🗓️</span><span style="flex:1"><b>${T('Bilan de la semaine', 'Weekly recap')}</b><br><span class="muted small">${T('Ta dernière semaine : séances, temps, volume et records, comparés à la semaine d\'avant.', 'Your last week: workouts, time, volume and records, compared to the week before.')}</span></span><span class="muted">›</span></button>` + STATS.map(([v, ic, t, d]) => `<button class="mrow" data-act="go" data-v="${v}"><span class="mic">${ic}</span><span style="flex:1"><b>${t}</b><br><span class="muted small">${d}</span></span><span class="muted">›</span></button>`).join('')) + statsMore();
+}
+function statsMore() { // 9.192 : les rangs par muscle et le bilan de l'année sont dans les Statistiques
+  if (!S.history.length) return ''; const sec = (k, t, body) => `<details class="card stmore"${S.settings[k] ? ' open' : ''}><summary data-act="st-more" data-k="${k}"><b>${t}</b></summary><div style="margin-top:10px">${S.settings[k] ? body() : ''}</div></details>`;
+  return sec('stMr', T('Rangs par muscle', 'Muscle ranks'), vMuscleRanks) + sec('stYr', T('Bilan de l\'année', 'Year review'), vYear);
 }
 const f1c = v => dec1(v);
 const RGROUPS = [['Dos', ['lats', 'upper back', 'spine', 'traps']], ['Pectoraux', ['pectorals']], ['Abdos', ['abs', 'serratus anterior']],
@@ -7047,6 +7062,24 @@ function bossLine(name, ei) {
     <div class="bossopts">${opts.map(x => `<button class="btn sm" data-act="boss-fill" data-e="${ei == null ? '' : ei}" data-w="${x.w}" data-r="${x.r}">${x.w === '' ? `${x.r} reps` : `${x.w} × ${x.r}`}</button>`).join('')}</div>
     <div class="small muted">${T('Touche un choix pour le mettre dans ta prochaine série. Raté? Continue normalement, tu as tout le mois.', 'Tap one to put it in your next set. Missed? Carry on as usual, you have all month.')}</div></div>`;
 }
+/* Record battu en séance (9.192) : un écran à lui, un coffre épique (1 par jour) et un message dans le chat de ta guilde (3 par jour au maximum) */
+function prWin(e, s) {
+  const td = dkey(new Date()), w = +s.w ? `${dec1(+s.w)} ${U()}` : T('poids du corps', 'bodyweight'), line = `${w} × ${+s.r || 0}`; let chest = null;
+  if (S.prChest !== td) { S.prChest = td; chest = chestFill({id: 'pr' + Date.now(), t: Date.now(), open: false, pr: 1}, 2); (S.chests = S.chests || []).push(chest); save(); }
+  try { prChat(e.name, line); } catch (er) {}
+  const k = clsCur();
+  modal(`<div class="prwin"><div class="prhero">${k ? pclImg(k, 150) : `<span class="prtro">${ic('trophy', 72)}</span>`}<i class="prslash"></i></div><div class="sysh" style="color:#f5c542">[ ${T('NOUVEAU RECORD', 'NEW RECORD')} ]</div>
+    <div class="prex">${esc(e.name)}</div><div class="prbig">${esc(line)}</div>
+    ${chest ? `<div class="prch">${chestSvg(2, 54)}<span><b>${T('Coffre épique', 'Epic chest')}</b><small>${T('Il t\'attend avec tes coffres, à ouvrir après ta séance.', 'It waits with your chests, open it after your workout.')}</small></span></div>` : `<p class="small muted" style="margin:8px 0 0">${T('Coffre épique déjà gagné aujourd\'hui : celui-ci est pour la gloire.', 'Epic chest already won today: this one is for glory.')}</p>`}
+    ${S.guild ? `<p class="small muted" style="margin:8px 0 0">${T('Ta guilde vient d\'être prévenue dans le chat.', 'Your guild was just told in the chat.')}</p>` : ''}
+    <button class="btn primary block" style="margin-top:14px" data-act="close">${T('On continue', 'Keep going')}</button></div>`, {id: 'prwin'});
+}
+async function prChat(name, line) { // message automatique dans le chat de guilde
+  if (!S.guild || S.settings.prChat === false) return; const u = fbMe(); if (!u) return; const td = dkey(new Date()), D = S.prChatD && S.prChatD.d === td ? S.prChatD : (S.prChatD = {d: td, n: 0}); if (D.n >= 3) return; D.n++;
+  const x = T(`Nouveau record : ${name} ${line}`, `New record: ${name} ${line}`).slice(0, GC_LEN);
+  S.gcm = gcMine().concat({t: new Date().toISOString(), x}).slice(-GC_KEEP); saveLocal();
+  try { await fbDb().collection('guilds').doc(S.guild.id).collection('m').doc(u.uid).set({cm: S.gcm}, {merge: true}); } catch (er) {}
+}
 function bossKill(b) {
   confetti();
   if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); }
@@ -7348,10 +7381,15 @@ function forgetSession(hid) {
   S.xpb = (S.xpb || []).filter(x => { if ((x.k === 'chest' || x.k === 'x2' || x.k === 'cls' || x.k === 'pow' || x.k === 'tal') && x.id === hid) return false; if (x.k === 'ev') { const e = evs.find(y => y.id === x.id); if (e && e.q && evProg(e) < e.q.g) { if (x.g) S.gold = Math.max(0, goldN() - x.g); return false; } } return true; });
   RC = {}; DV++; prcMemo = null;
 }
-/* Le coffre au bout du donjon : un vrai coffre, à ouvrir comme ceux de fin de séance (rang S ou A : épique, sinon rare) */
+/* Le coffre au bout du donjon (9.192) : chaque séance de la semaine ouvre une salle ; au bout, un coffre épique, à ouvrir comme ceux de fin de séance */
+function dgLine(big) { // la progression du donjon, affichée avec les coffres de séance
+  if (!GAME()) return ''; const dg = weekDungeon(), n = Math.min(dg.cur, dg.goal);
+  const rooms = Array.from({length: dg.goal}, (_, i) => `<i class="${i < n ? 'on' : ''}${i === dg.goal - 1 ? ' last' : ''}"></i>`).join('');
+  return `<div class="dgline${big ? ' big' : ''}"><div class="row between small"><b>${T('Donjon de la semaine', 'Dungeon of the week')}</b><span class="muted">${dg.done ? T('terminé', 'cleared') : T(`salle ${n} / ${dg.goal}`, `room ${n} / ${dg.goal}`)}</span></div><div class="dgrooms">${rooms}</div><div class="small muted">${dg.done ? T('Coffre épique gagné cette semaine. Le donjon revient lundi.', 'Epic chest won this week. The dungeon comes back on Monday.') : T(`Chaque séance ouvre une salle. Salles 2 et 4 : une potion. Au bout : un coffre épique et ${GOLD.dg} Or.`, `Each workout opens a room. Rooms 2 and 4: a potion. At the end: an epic chest and ${GOLD.dg} Gold.`)}</div></div>`;
+}
 function dgChest(dg) {
   try { S.chests = S.chests || []; const id = 'dg' + dg.k; if (S.chests.some(c => c.id === id)) return null;
-    const rr = Math.min(3, (['S', 'A'].includes(dg.rk) ? 2 : 1) + (dg.hard ? 1 : 0)), c = chestFill({id, t: Date.now(), open: false, dg: 1}, rr); // même contenu qu'un coffre de séance de cette rareté
+    const rr = 2, c = chestFill({id, t: Date.now(), open: false, dg: 1}, rr); // même contenu qu'un coffre de séance de cette rareté
     S.chests.push(c); return c; } catch (e) { return null; }
 }
 function syncSystem() {
@@ -7383,11 +7421,11 @@ function weekDungeon0(ref) {
   const DOOR = {n: ['Porte de l\'endurance', 'Door of endurance'], sets: ['Porte de la forge', 'Door of the forge'], pr: ['Porte du champion', 'Door of the champion'], dur: ['Porte du temps', 'Door of time'], vol: ['Porte du titan', 'Door of the titan']};
   const d1 = pool[sd % pool.length], d2 = pool[(sd % pool.length + 1 + (sd >>> 4) % (pool.length - 1)) % pool.length], pk = S.dgPick && S.dgPick[k], pick = pk && (pk.id || pk), pkT = pk && (pk.t || Date.now()) || 0; // ancien choix sans date : on laisse changer
   const hardG = x => x.id === 'pr' ? x.goal + 2 : x.id === 'n' ? x.goal + 1 : rnd5(x.goal * 1.4, x.id === 'vol' ? (u === 'kg' ? 500 : 1000) : x.id === 'dur' ? 15 : 5), d2h = {...d2, goal: hardG(d2), hard: 1};
-  const hard = !!(pick && pick === d2.id && pk && pk.h), g0 = pick && pool.find(x => x.id === pick) || d1, g = hard ? d2h : g0, doors = [d1, d2h].map(x => ({id: x.id, hard: !!x.hard, n: (x.hard ? T('Porte difficile · ', 'Hard door · ') : '') + T(DOOR[x.id][0], DOOR[x.id][1]), t: T(x.t[0], x.t[1]).replace('#', (x.fmt || (v => Math.round(v).toLocaleString(LOC())))(x.goal))})), hsW = S.history.filter(x => +new Date(x.date) >= +ws && +new Date(x.date) < +ws + 7 * 864e5), cur = g.cur(hsW);
+  const hard = false, g = pool[0], doors = [d1, d2h].map(x => ({id: x.id, hard: !!x.hard, n: (x.hard ? T('Porte difficile · ', 'Hard door · ') : '') + T(DOOR[x.id][0], DOOR[x.id][1]), t: T(x.t[0], x.t[1]).replace('#', (x.fmt || (v => Math.round(v).toLocaleString(LOC())))(x.goal))})), hsW = S.history.filter(x => +new Date(x.date) >= +ws && +new Date(x.date) < +ws + 7 * 864e5), cur = g.cur(hsW);
   const fmt = g.fmt || (v => Math.round(v).toLocaleString(LOC()));
   const left = 7 - dayIdx(new Date());
   const rk = RKS[Math.min(5, sd % 3 + RKS.indexOf(hunterRankBase()))] || 'C';
-  return {k, ...g, hard, cur, done: cur >= g.goal, fmt, left, rk, doors, picked: !!pick, canSwap: !!pick && !S.history.some(x => +new Date(x.date) > pkT && +new Date(x.date) >= +ws), text: T(g.t[0], g.t[1]).replace('#', fmt(g.goal))};
+  return {k, ...g, hard, cur, done: cur >= g.goal, fmt, left, rk, doors: [], picked: true, canSwap: !!pick && !S.history.some(x => +new Date(x.date) > pkT && +new Date(x.date) >= +ws), text: T(g.t[0], g.t[1]).replace('#', fmt(g.goal))};
 }
 const hunterRankBase = () => { const r = hunter().rk; return RKS.includes(r) ? r : 'S'; };
 const sysBar = (cur, goal) => `<div class="goal sysbar" style="margin:8px 0 4px"><div style="width:${Math.min(100, Math.round(cur / Math.max(1, goal) * 100))}%"></div></div>`;
@@ -7443,13 +7481,12 @@ function questCard(compact) {
   const head = compact === 'full' ? `<div class="sysh" style="margin:0">[ ${T('QUÊTES', 'QUESTS')} ]</div>` : `<button class="qhead" data-act="q-tog" aria-expanded="${open}"><span class="sysh" style="margin:0">[ ${T('QUÊTES', 'QUESTS')} ]</span><span class="qchev">${open ? '▴' : '▾'}</span></button>`;
   if (!open) return `<div class="card sysw qcard qmin">${head}<div class="qchips">
       ${q.rest ? chip('🌙', T('Repos', 'Rest'), 100, true) : chip(q.ic, T('Quête', 'Quest'), pc(q.cur, q.goal), q.done)}
-      ${chip(rkBadge(dg.rk, 'mrk lvrk'), T('Donjon', 'Dungeon'), pc(dg.cur, dg.goal), dg.done)}
       ${bo ? chip('☠️', T('Épreuve', 'Trial'), pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done) : ''}</div>
       ${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}</div>`;
-  if (compact === 'inner') return `${qh}${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}${dh}${bossRow()}`;
+  if (compact === 'inner') return `${qh}${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}${bossRow()}`;
   return `<div class="card sysw qcard">${head}<div style="height:10px"></div>${qh}
     ${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}
-    ${dh}${bossRow()}</div>`;
+    ${bossRow()}</div>`;
 }
 /* ----- Armée des ombres ----- */
 const SHR = [[1, 'E'], [5, 'D'], [10, 'C'], [20, 'B'], [35, 'A'], [50, 'S']];
@@ -8318,9 +8355,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.191.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.192.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.192.0', d: '2026-11-30', fr: ["Donjon intégré aux coffres : chaque séance de la semaine ouvre une salle (potion aux salles 2 et 4), et au bout t'attend un coffre épique. Plus de porte à choisir.", "Record battu : un écran à lui, avec ton héros qui frappe, le record en grand et un coffre épique (1 par jour). Ta guilde est prévenue dans le chat.", "Lune de chance : une bannière te prévient 3 jours avant, pour garder tes coffres et les ouvrir avec +1 au dé.", "Historique et calendrier réunis : le calendrier en haut, tes séances juste en dessous.", "Statistiques : les rangs par muscle et le bilan de l'année sont maintenant dedans."], en: ["Dungeon merged into chests: each workout of the week opens a room (a potion at rooms 2 and 4), and an epic chest waits at the end. No more door to pick.", "Record broken: its own screen, with your hero striking, the record shown big and an epic chest (1 per day). Your guild is told in the chat.", "Luck moon: a banner warns you 3 days ahead, so you can save your chests and open them with +1 to the dice.", "History and calendar together: the calendar at the top, your workouts right below.", "Statistics: muscle ranks and the year review now live there."]},
   {v: '9.191.0', d: '2026-11-30', fr: ["Marchand : 5 articles par semaine (2 potions, 1 coffre, 1 clé ou article du moment, 1 cadre). Moins de choix, plus de rareté.", "Défis : 3 défis prêts à lancer (le plus de pompes en 3 jours, le plus de séances cette semaine, le plus de volume en 7 jours) et un bouton Personnaliser.", "Ton compagnon t'accompagne pendant la séance : il réagit à tes séries et fête tes records. Ses cœurs viennent seulement de tes séances terminées.", "Premier lancement : choisis entre « Carnet seul » et « Carnet + Aventure ». Un historique importé compte tout de suite dans ton niveau."], en: ["Merchant: 5 items per week (2 potions, 1 chest, 1 key or item of the week, 1 frame). Fewer choices, more rarity.", "Challenges: 3 ready-made challenges (most push-ups in 3 days, most workouts this week, most volume in 7 days) and a Customize button.", "Your companion joins you during the workout: it reacts to your sets and celebrates your records. Its hearts now come only from finished workouts.", "First launch: choose between “Log only” and “Log + Adventure”. Imported history counts toward your level right away."]},
   {v: '9.190.0', d: '2026-11-30', fr: ["Arbre du héros : Attributs, Talents et Pouvoir sont réunis dans un seul écran. 1 point par niveau dans 4 branches (Force, Endurance, Discipline, Esprit), un talent à choisir aux niveaux 10, 20, 30, 40 et 50, et le pouvoir ultime au bout de la branche de ta classe.", "Le pouvoir de classe se débloque maintenant à 20 points dans l'attribut de ta classe. Si tu avais déjà placé des points, tu peux les replacer gratuitement une fois.", "Replacer ses points coûte 100 Or (ou une Pierre d'oubli). L'histoire de ta classe est maintenant dans la fiche de classe, en haut de l'arbre."], en: ["Hero tree: Attributes, Talents and Power are now one screen. 1 point per level across 4 branches (Strength, Endurance, Discipline, Spirit), a talent to pick at levels 10, 20, 30, 40 and 50, and the ultimate power at the end of your class branch.", "Your class power now unlocks at 20 points in your class attribute. If you had already placed points, you can respec them once for free.", "Respeccing costs 100 Gold (or a Stone of oblivion). Your class story now lives in the class sheet, at the top of the tree."]},
   {v: '9.189.0', d: '2026-11-30', fr: ["Navigation plus simple : Muscu, Cardio, Intervalles et Étirements sont réunis dans un seul onglet « Entraînement », avec des sous-onglets en haut. L'onglet du bas rouvre le dernier que tu as utilisé.", "Récupération sur l'accueil : les muscles encore fatigués s'affichent directement dans Entraînement. Touche la carte pour le détail.", "Guilde : 3 onglets au lieu de 4. Le Raid passe en premier et regroupe ce qui était dans « Aujourd'hui » (personnage, quêtes, compagnon).", "Un seul classement : la ligue de la semaine en haut, le cumul de la saison en dessous, et le classement des guildes à ouvrir en bas. Le classement mondial est retiré.", "Collection : Armurerie, Arsenal, Médailles, Bestiaire et Rangs par muscle sont rangés au même endroit (Guilde → Collection)."], en: ["Simpler navigation: Lifting, Cardio, Intervals and Stretching are now in one “Training” tab, with sub-tabs at the top. The bottom tab reopens the last one you used.", "Recovery on the home screen: muscles that are still tired show right in Training. Tap the card for details.", "Guild: 3 tabs instead of 4. Raid comes first and includes what was in “Today” (character, quests, companion).", "One ranking: the weekly league at the top, the season total below, and the guild ranking to open at the bottom. The world ranking is removed.", "Collection: Armory, Arsenal, Medals, Bestiary and Muscle ranks are in one place (Guild → Collection)."]},
@@ -8428,7 +8466,7 @@ const TOURS = {
   guild: [
     {ic: 'swords', gtab: 'raid', t: ['Bienvenue dans la Guilde', 'Welcome to the Guild'], d: ['Chaque séance te donne de l\'XP : monte de niveau et de rang (E, D, C, B, A, S), accomplis des quêtes et débloque des récompenses. Tout se fait en t\'entraînant.', 'Every workout gives you XP: level up and rank up (E, D, C, B, A, S), complete quests and unlock rewards. It all happens just by training.']},
     {ic: 'user', gtab: 'raid', sel: '.ghero', t: ['Ton personnage', 'Your character'], d: ['Ton niveau, ton rang et ta classe. Touche pour voir tes attributs, tes talents, ton arme, ton pouvoir de la semaine et ton histoire. Un point vert veut dire qu\'il y a quelque chose à faire.', 'Your level, rank and class. Tap to see your attributes, talents, weapon, weekly power and story. A green dot means something needs you.']},
-    {ic: 'target', gtab: 'raid', sel: '.gquest', t: ['Quêtes', 'Quests'], d: ['Ta quête du jour, le donjon de la semaine et l\'épreuve du mois. Touche pour les détails. Attention : une quête du jour ratée te coûte de l\'XP.', 'Your daily quest, the dungeon of the week and the trial of the month. Tap for details. Careful: a missed daily quest costs you XP.']},
+    {ic: 'target', gtab: 'raid', sel: '.gquest', t: ['Quêtes', 'Quests'], d: ['Ta quête du jour et l\'épreuve du mois. Le donjon de la semaine avance avec tes séances, à côté de tes coffres.', 'Your daily quest and the trial of the month. The dungeon of the week moves forward with your workouts, next to your chests.']},
     {ic: 'shield', gtab: 'raid', sel: ['.graidsum', '.gguildsum'], t: ['Raid de guilde', 'Guild raid'], d: () => S.guild || FRS().list.length ? ['Chaque semaine, un boss. Tes séances te donnent de l\'énergie : dépense-la en attaques de classe pour faire tomber ses PV avant dimanche soir. Touche pour combattre.', 'A boss every week. Your workouts give you energy: spend it on class attacks to bring its HP down before Sunday night. Tap to fight.'] : ['Avec des amis ou une guilde, vous affrontez un boss chaque semaine : vos séances donnent l\'énergie pour l\'attaquer.', 'With friends or a guild, you face a boss every week: your workouts give the energy to attack it.']},
     {ic: 'users', gtab: 'raid', sel: '.gguildsum', t: ['Ta guilde', 'Your guild'], d: () => S.guild ? ['Toute l\'XP des membres fait monter le niveau de ta guilde et débloque des récompenses pour tous. Touche pour voir les membres et inviter tes amis.', 'All members\' XP levels up your guild and unlocks rewards for everyone. Tap to see the members and invite your friends.'] : ['Crée ou rejoins une guilde avec tes amis : toute l\'XP des membres la fait monter de niveau et débloque des récompenses pour tous.', 'Create or join a guild with your friends: all members\' XP levels it up and unlocks rewards for everyone.']},
     {ic: 'trophy', gtab: 'rank', sel: '.glgsum', t: ['Ligues de la semaine', 'Weekly leagues'], d: ['Chaque semaine, tu affrontes les aventuriers de ta ligue. Seule l\'XP de la semaine compte : le haut du classement monte de ligue, le bas descend.', 'Each week, you face the adventurers in your league. Only this week\'s XP counts: the top moves up a league, the bottom moves down.']},
@@ -10949,6 +10987,13 @@ const potCanFuse = () => potN('luck') >= POT_FUSE && potN('big') < POT_MAX;
 /* Lune de chance : le premier samedi du mois et le dimanche qui suit, +1 au dé des coffres pour tout le monde */
 function moonSat(y, m) { const d = new Date(y, m, 1); d.setDate(1 + (6 - d.getDay() + 7) % 7); return d; }
 function moonOn(d) { d = d || new Date(); const s = moonSat(d.getFullYear(), d.getMonth()), k = dkey(d); return k === dkey(s) || k === dkey(new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1)); }
+function moonBanner() { // 3 jours avant la Lune de chance, et pendant : pour garder ses coffres et les ouvrir au bon moment
+  if (!GAME()) return ''; const n = chestsPending().length;
+  if (moonOn()) return `<div class="moonb"><span class="mn"></span><span><b>${T('Lune de chance : +1 au dé ce week-end', 'Luck moon: +1 to the dice this weekend')}</b><small>${n ? T(`Tu as ${n} coffre${n > 1 ? 's' : ''} à ouvrir : c'est le moment.`, `You have ${n} chest${n > 1 ? 's' : ''} to open: now is the time.`) : T('Chaque coffre ouvert ce week-end a plus de chances de monter en rareté.', 'Every chest opened this weekend has better odds to rise in rarity.')}</small></span>${n ? `<button class="btn sm primary" data-act="chest-open" data-id="${chestsPending()[0].id}" style="flex:none">${T('Ouvrir', 'Open')}</button>` : ''}</div>`;
+  const s = moonNext(), dd = Math.round((+new Date(s.getFullYear(), s.getMonth(), s.getDate()) - +new Date(new Date().toDateString())) / 864e5);
+  if (dd < 1 || dd > 3) return '';
+  return `<div class="moonb"><span class="mn"></span><span><b>${dd === 1 ? T('La Lune de chance arrive demain', 'The luck moon arrives tomorrow') : T(`La Lune de chance arrive dans ${dd} jours`, `The luck moon arrives in ${dd} days`)}</b><small>${T(`Samedi et dimanche : +1 au dé des coffres. Garde tes coffres pour ce moment-là${n ? ` (${n} en attente)` : ''}.`, `Saturday and Sunday: +1 to the chest dice. Save your chests for it${n ? ` (${n} waiting)` : ''}.`)}</small></span></div>`;
+}
 function moonNext() { const n = new Date(); let s = moonSat(n.getFullYear(), n.getMonth()); if (dkey(new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1)) < dkey(n)) s = moonSat(n.getFullYear(), n.getMonth() + 1); return s; }
 function potExtra() {
   const ms = moonNext(), on = moonOn();
@@ -12976,7 +13021,7 @@ function gHeroSum() { // Statut + la prochaine chose à faire (une seule), coll�
 }
 function gQuestSum() {
   const q = dailyQuest(), dg = weekDungeon(), bo = monthBoss(), pen = questPenalty(), pc = (a, b) => Math.round(a / Math.max(1, b) * 100);
-  const nd = (q.rest || q.done ? 1 : 0) + (dg.done ? 1 : 0) + (bo && bo.done ? 1 : 0), tot = bo ? 3 : 2;
+  const nd = (q.rest || q.done ? 1 : 0) + (bo && bo.done ? 1 : 0), tot = bo ? 2 : 1;
   const row = (tile, t, sub, pct, done, cta) => `<span class="gqr${done ? ' ok' : ''}">${tile}<span class="gqt"><b>${t}</b><small>${sub}</small>${cta || ''}</span>${done ? `<span class="gqok">${ic('check', 16)}</span>` : `<span class="gqp">${gBar(pct)}</span>`}</span>`;
   const qr = q.rest ? row(sTile('moon', '#a78bfa'), T('Jour de repos', 'Rest day'), T('Pas de quête aujourd\'hui', 'No quest today'), 100, true)
     : row(sTile('target', '#c6f135'), esc(q.ts ? T(q.ts[0], q.ts[1]) : q.text), `${q.sub ? `<span class="gqsub">${esc(T(q.sub[0], q.sub[1]))}</span>` : ''}${gFmt(Math.min(q.cur, q.goal))} / ${gFmt(q.goal)} · +${GOLD.q} ${T('Or', 'Gold')}${q.note && !q.done ? ` · <span style="color:var(--warm)">${esc(T(q.note[0], q.note[1]))}</span>` : ''}`, pc(q.cur, q.goal), q.done);
@@ -12984,7 +13029,7 @@ function gQuestSum() {
   const dr = row(`<span class="stile gqrk" style="--h:#fb923c">${esc(dg.rk)}</span>`, `${T('Donjon', 'Dungeon')} · ${esc(dg.text)}`, `${gFmt(Math.min(dg.cur, dg.goal))} / ${gFmt(dg.goal)} · ${T('cette semaine', 'this week')}`, pc(dg.cur, dg.goal), dg.done, door ? `<span class="gcta">${T('Choisir ma porte', 'Pick my door')}</span>` : '');
   const br = bo ? row(sTile('skull', '#f87171'), esc(bo.name), bo.done ? T('Épreuve du mois réussie', 'Monthly trial won') : `${T('Épreuve du mois', 'Monthly trial')} · ${bo.left} ${T('j', 'd')}`, pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done) : '';
   const miss = pen && !q.rest ? `<span class="gqmiss">${ic('alert', 14)} ${qfMsg()}</span>` : '';
-  const rows = [[qr, q.rest || q.done], [dr, dg.done], [br, bo && bo.done]].filter(x => x[0]).sort((a, b) => (a[1] ? 1 : 0) - (b[1] ? 1 : 0)).map(x => x[0]).join(''); // ce qui reste à faire en haut, le fini en bas
+  const rows = [[qr, q.rest || q.done], [br, bo && bo.done]].filter(x => x[0]).sort((a, b) => (a[1] ? 1 : 0) - (b[1] ? 1 : 0)).map(x => x[0]).join(''); // ce qui reste à faire en haut, le fini en bas
   return `<div class="card sysw gwin gsum2 gcol gquest" data-act="go" data-v="gquests" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('QUÊTES', 'QUESTS')} ]</span><small>${nd} / ${tot} ${T('accomplies', 'complete')}</small><span class="chev">${CHEV}</span></div>${rows}${miss}</div>`;
 }
 function gRaidSum() {
@@ -13054,15 +13099,15 @@ function vGuild() {
   const tabs = [['raid', T('Raid', 'Raid')], ['rank', T('Classement', 'Ranking')], ['coll', T('Collection', 'Collection')]];
   const bar = `<div class="seg gseg">${tabs.map(([k, l]) => `<button class="${gt === k ? 'on' : ''}" data-act="gtab" data-k="${k}">${l}</button>`).join('')}</div>`;
   const body = {
-    raid: () => `${shopIntro()}${gHeroSum()}${unl('raid') ? gRaidSum() : `<div class="card sysw" style="text-align:center;padding:22px 16px"><div class="sysh">[ RAID ]</div><p style="margin:8px 0 4px"><b>${T(`Se débloque au niveau ${UNL.raid}`, `Unlocks at level ${UNL.raid}`)}</b></p><p class="small muted" style="margin:0">${T('Le raid, c\'est un boss à battre chaque semaine avec tes amis : chaque série que tu fais lui enlève des points de vie. Encore quelques séances et tu y es.', 'The raid is a weekly boss you fight with your friends: every set you do takes away its health. A few more workouts and you are in.')}</p></div>`}${gGuildSum()}<div class="sgrp gl">${gLinks(['friends'])}</div>${gQuestSum()}${compCard()}`,
+    raid: () => `${moonBanner()}${shopIntro()}${gHeroSum()}${unl('raid') ? gRaidSum() : `<div class="card sysw" style="text-align:center;padding:22px 16px"><div class="sysh">[ RAID ]</div><p style="margin:8px 0 4px"><b>${T(`Se débloque au niveau ${UNL.raid}`, `Unlocks at level ${UNL.raid}`)}</b></p><p class="small muted" style="margin:0">${T('Le raid, c\'est un boss à battre chaque semaine avec tes amis : chaque série que tu fais lui enlève des points de vie. Encore quelques séances et tu y es.', 'The raid is a weekly boss you fight with your friends: every set you do takes away its health. A few more workouts and you are in.')}</p></div>`}${gGuildSum()}<div class="sgrp gl">${gLinks(['friends'])}</div>${gQuestSum()}${compCard()}`,
     rank: () => rkUnified(),
-    coll: () => `<div class="gherocard">${heroCard()}</div><div class="small muted" style="margin:12px 2px 6px;font-weight:700;letter-spacing:.5px">${T('ÉQUIPEMENT', 'GEAR')}</div><div class="sgrp gl gcoll">${gLinks(['armory', 'shadows'])}</div><div class="small muted" style="margin:12px 2px 6px;font-weight:700;letter-spacing:.5px">${T('TROPHÉES', 'TROPHIES')}</div><div class="sgrp gl gcoll">${gLinks(['medals', 'bestiary', 'murank'])}</div>`
+    coll: () => `<div class="gherocard">${heroCard()}</div><div class="small muted" style="margin:12px 2px 6px;font-weight:700;letter-spacing:.5px">${T('ÉQUIPEMENT', 'GEAR')}</div><div class="sgrp gl gcoll">${gLinks(['armory', 'shadows'])}</div><div class="small muted" style="margin:12px 2px 6px;font-weight:700;letter-spacing:.5px">${T('TROPHÉES', 'TROPHIES')}</div><div class="sgrp gl gcoll">${gLinks(['medals', 'bestiary'])}</div>`
   };
   return bar + `<div class="gtabbody">${body[gt]()}</div>`;
 }
 /* Pages de détail : les sections complètes, une à la fois */
 function vGHero() { gPrep(); return statusCard(); }
-function vGQuests() { useMark('dg'); gPrep(); return `${chestPendBtn()}${eventCard()}<div class="card sysw gwin" data-gid="today">${questCard('inner')}</div>`; }
+function vGQuests() { useMark('dg'); gPrep(); return `${chestPendBtn()}<div class="card sysw gwin">${dgLine(true)}</div>${eventCard()}<div class="card sysw gwin" data-gid="today">${questCard('inner')}</div>`; }
 function vGRaid() { useMark('raid');
   gPrep(); setTimeout(() => { gldSync(); }, 500);
   const r = raidCard();
@@ -13083,7 +13128,7 @@ function guildStrip() {
   const pc = (a, b) => Math.min(100, Math.round(a / Math.max(1, b) * 100));
   const chip = (ic, label, pct, done, g) => `<span class="qchip ${done ? 'ok' : ''}" data-gsec="${g}"><span class="qci">${ic}</span><span>${label}</span><i><b style="width:${done ? 100 : pct}%"></b></i></span>`;
   return `<div class="card sysw qcard qmin gstrip" data-tab="guild" role="button"><div class="gshead" data-gsec="status"><span class="sysh" style="margin:0">[ ${T('GUILDE', 'GUILD')} ]</span><span class="small muted gslv">${T('Niv.', 'Lv.')} ${hu.lvl} ›</span></div>
-    <div class="qchips">${q.rest ? chip('🌙', T('Repos', 'Rest'), 100, true, 'q') : chip(q.ic, T('Quête', 'Quest'), pc(q.cur, q.goal), q.done, 'q')}${chip(rkBadge(dg.rk, 'mrk lvrk'), T('Donjon', 'Dungeon'), pc(dg.cur, dg.goal), dg.done, 'd')}${bo ? chip('☠️', T('Épreuve', 'Trial'), pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done, 'b') : ''}</div>
+    <div class="qchips">${q.rest ? chip('🌙', T('Repos', 'Rest'), 100, true, 'q') : chip(q.ic, T('Quête', 'Quest'), pc(q.cur, q.goal), q.done, 'q')}${chip(chestSvg(2, 18), T(`Donjon ${Math.min(dg.cur, dg.goal)}/${dg.goal}`, `Dungeon ${Math.min(dg.cur, dg.goal)}/${dg.goal}`), pc(dg.cur, dg.goal), dg.done, 'd')}${bo ? chip('☠️', T('Épreuve', 'Trial'), pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done, 'b') : ''}</div>
     ${ev ? `<div class="small" style="margin-top:8px;color:#f5c542">🎪 ${esc(T(ev.n[0], ev.n[1]))} ${T('en cours', 'live')}</div>` : questPenalty() && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}</div>`;
 }
 function vFriends() {
@@ -13165,7 +13210,7 @@ async function frLanding(code) {
 }
 
 /* ---------- Calendrier façon Hevy ---------- */
-let calMonths = 6, calMode = 'month', calYear = new Date().getFullYear();
+let calMonths = 1, calMode = 'month', calYear = new Date().getFullYear();
 const calWd = () => { const a = isEN() ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']; return sunFirst() ? [a[6], ...a.slice(0, 6)] : a; };
 const calByDay = () => { const o = {}; S.history.forEach(h => { const k = dkey(h.date); (o[k] = o[k] || []).push(h); }); return o; };
 function calMaxMonths() {
@@ -13242,14 +13287,14 @@ const VIEWS = {
   stats: ['Statistiques', () => vStats()], 'st-vol': ['Séries par muscle', () => vVolume()], 'st-radar': ['Répartition musculaire', () => vRadar()],
   'st-body': ['Carte des muscles', () => vBodyMap()], 'st-top': ['Principaux exercices', () => vTopEx()], 'st-rec': ['Records personnels', () => vRecords()],
   'st-month': ['Rapport mensuel', () => vMonth()], exercises: ['Exercices', () => vExList()], exdetail: ['Exercice', () => vExDetail()],
-  measures: ['Mesures et progrès', () => vBody()], clive: ['Cardio en direct', () => vCLive()], stretch: ['Étirements', () => vStretch()], stplay: ['Étirements', () => vStPlay()], timers: ['Intervalles', () => vTimers()], friends: ['Amis', () => vFriends()], notifs: ['Notifications', () => vNotifs()], world: ['Classement de la semaine', () => vGLeague()], cardio: ['Cardio', () => vCardio()], recov: ['Récupération', () => vRecovery()], medals: ['Médailles', () => vMedals()], murank: ['Rangs par muscle', () => vMuscleRanks()], shadows: ['Arsenal', () => vShadows()], compare: ['Comparer deux périodes', () => vCompare()], year: ['Bilan de l\'année', () => vYear()], calendar: ['Calendrier', () => vCal2()], history: ['Séances', () => vHistAll()], settings: ['Réglages', () => vSettings()], setp: ['Réglages', () => vSetPage()], guild: ['Guilde', () => vGuild()], ghero: [() => T('Mon personnage', 'My character'), () => vGHero()], gquests: [() => T('Quêtes', 'Quests'), () => vGQuests()], graid: [() => T('Raid de guilde', 'Guild raid'), () => vGRaid()], gguild: [() => (S.guild && S.guild.name) || T('Ma guilde', 'My guild'), () => vGGuild()], gchat: [() => T('Chat de guilde', 'Guild chat'), () => vGChat()], gleague: [() => T('Ligues', 'Leagues'), () => vGLeague()], gseason: [() => T('Saison du mois', 'Monthly season'), () => vGSeason()], garmory: [() => T('Armurerie', 'Armory'), () => vGArmory()]
+  measures: ['Mesures et progrès', () => vBody()], clive: ['Cardio en direct', () => vCLive()], stretch: ['Étirements', () => vStretch()], stplay: ['Étirements', () => vStPlay()], timers: ['Intervalles', () => vTimers()], friends: ['Amis', () => vFriends()], notifs: ['Notifications', () => vNotifs()], world: ['Classement de la semaine', () => vGLeague()], cardio: ['Cardio', () => vCardio()], recov: ['Récupération', () => vRecovery()], medals: ['Médailles', () => vMedals()], murank: ['Statistiques', () => { S.settings.stMr = 1; return vStats(); }], shadows: ['Arsenal', () => vShadows()], compare: ['Comparer deux périodes', () => vCompare()], year: ['Statistiques', () => { S.settings.stYr = 1; return vStats(); }], calendar: ['Séances', () => vHistAll()], history: ['Séances', () => vHistAll()], settings: ['Réglages', () => vSettings()], setp: ['Réglages', () => vSetPage()], guild: ['Guilde', () => vGuild()], ghero: [() => T('Mon personnage', 'My character'), () => vGHero()], gquests: [() => T('Quêtes', 'Quests'), () => vGQuests()], graid: [() => T('Raid de guilde', 'Guild raid'), () => vGRaid()], gguild: [() => (S.guild && S.guild.name) || T('Ma guilde', 'My guild'), () => vGGuild()], gchat: [() => T('Chat de guilde', 'Guild chat'), () => vGChat()], gleague: [() => T('Ligues', 'Leagues'), () => vGLeague()], gseason: [() => T('Saison du mois', 'Monthly season'), () => vGSeason()], garmory: [() => T('Armurerie', 'Armory'), () => vGArmory()]
 };
 const chatBtn = () => { if (!S.guild) return ''; const k = gcUnread(); return `<button class="hbtn bellb" data-act="go" data-v="gchat" aria-label="${T('Chat de guilde', 'Guild chat')}">${IC('chat', '💬', 24)}${k ? `<b>${k > 9 ? '9+' : k}</b>` : ''}</button>`; };
 function headerRight(v) {
   if (v === 'guild') return chatBtn() + bellBtn();
   if (['graid', 'gguild'].includes(v)) return chatBtn();
   if (['train', 'friends'].includes(v)) return bellBtn();
-  if (v === 'calendar') return `<button class="hbtn calmode" data-act="cal-mode">${calMode === 'year' ? T('Année', 'Year') : T('Mois', 'Month')} ▾</button>`;
+  if (v === 'calendar' || v === 'history') return `<button class="hbtn calmode" data-act="cal-mode">${calMode === 'year' ? T('Année', 'Year') : T('Mois', 'Month')} ▾</button>`;
   if (v === 'profile') return `${bellBtn()}<button class="hbtn" data-act="go" data-v="settings" aria-label="Réglages">${IC('gear', '⚙️', 24)}</button>`;
   if (v === 'stplay' && stp && !stp.done) return `<span class="chrono" id="stel"></span><button class="btn primary sm" data-act="st-end">${T('Terminer', 'Finish')}</button>`;
   if (v === 'workout' && S.active) return '<span class="chrono" id="elapsed"></span><button class="btn primary sm" data-act="finish">Terminer</button>';
@@ -13391,8 +13436,8 @@ function afterRender(c) {
   if (c.v === 'routine') { const r = S.routines.find(x => x.id === c.rid); if (r) drawChart(routinePoints(r)); }
   if (c.v === 'exdetail') { const P = exPoints(c.n); drawChart(P, exMetric === 'vol' ? [] : projPts(P)); }
   if (c.v === 'measures') { const P = bodySeries(bodyMetric).map(p => ({d: p.d + 'T12:00', v: +p.v})); drawChart(P, NUTRI.some(x => x[0] === bodyMetric) ? [] : projPts(P)); }
-  if (c.v === 'calendar' && !c.scrolled) { c.scrolled = true; setTimeout(() => window.scrollTo(0, calMode === 'year' ? 0 : document.body.scrollHeight), 0); }
-  if (c.v === 'calendar') calWatch(); else if (calObs) { calObs.disconnect(); calObs = null; }
+  if (false && c.v === 'calendar' && !c.scrolled) { c.scrolled = true; setTimeout(() => window.scrollTo(0, calMode === 'year' ? 0 : document.body.scrollHeight), 0); }
+  if (false) calWatch(); else if (calObs) { calObs.disconnect(); calObs = null; }
 }
 const fmtDur = ms => { const s = Math.max(0, Math.floor(ms / 1000)), hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60; return hh ? `${hh}:${pad2(mm)}:${pad2(ss)}` : `${mm}:${pad2(ss)}`; };
 function woStats() { const a = S.active; let d = 0, n = 0; a.exercises.forEach(e => e.sets.forEach(s => { n++; if (s.done) d++; })); return {d, n}; }
@@ -14444,7 +14489,7 @@ function onClickAct0(e) {
       save(); render();
       if (s.done) { setFloat(ei, si, e, s); try { compReact(!!s.pr); } catch (er) {} }
       if (s.done && s.t !== 'W' && !A.bossHit && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && bossVal(b, s) >= b.target) { A.bossHit = 1; s.bs = 1; save(); render(); setTimeout(() => bossKill(b), 250); } } catch (er) {} }
-      if (s.pr) { confetti(); toast(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
+      if (s.pr) { confetti(); if (GAME()) { try { prWin(e, s); } catch (er) { toast(T(`Nouveau record! ${s.w || BWL()}×${s.r}`, `New record! ${s.w || BWL()}×${s.r}`)); } } else toast(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
       if (s.done) {
         const grp = e.ss ? A.exercises.map((x, i) => x.ss === e.ss ? i : -1).filter(i => i >= 0) : [];
         const inSS = grp.length > 1 && ei !== grp[grp.length - 1];
@@ -14592,7 +14637,8 @@ function onClickAct0(e) {
       </div><p class="muted small" style="margin:6px 2px 0">💡 ${T('Appuie longtemps sur une routine pour en sélectionner plusieurs, ou sur un dossier pour changer l\'ordre.', 'Long-press a routine to select several, or a folder to reorder.')}</p>`); break;
     case 'prog-add': addProgram(b.dataset.k); break;
     case 'yr': yrSel = +b.dataset.y; render(); break;
-    case 'go-year': yrSel = +b.dataset.y; go('year'); break;
+    case 'go-year': yrSel = +b.dataset.y; S.settings.stYr = 1; go('stats'); break;
+    case 'st-more': e.preventDefault(); { const k = b.dataset.k; if (k === 'stMr' || k === 'stYr') { S.settings[k] = !S.settings[k]; saveLocal(); render(); } } break;
     case 'yr-share': shareYearImage(+b.dataset.y); break;
     case 'yr-text': shareText(yearText(+b.dataset.y)); break;
     case 'hist-share': { if ($('#shmenu')) closeModal(); const hh = S.history.find(x => x.id === b.dataset.hid); if (hh) shareText(workoutText(hh)); break; }
