@@ -875,7 +875,16 @@ html.moving :is(.fra-rot .frimg,.fra-pulse .frimg,.fra-sheen::after,.frsp){anima
 @keyframes chShake{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(-4deg)}74%{transform:rotate(4deg)}82%{transform:rotate(-3deg)}90%{transform:rotate(2deg)}}
 .chbox .clid{transform-box:fill-box;transform-origin:0% 100%;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}.chbox.open .clid{transform:translate(-6px,-20px) rotate(-28deg)}
 .chbox .cglow{transition:opacity .4s;opacity:.7}.chbox.open .cglow{opacity:1}
-.chdice{margin-top:10px;width:100%}.chdq{padding:10px 12px;border-radius:14px;background:#ffffff0d;border:1.5px dashed color-mix(in srgb,var(--cc) 60%,transparent)}.chdq .btn{display:inline-flex;align-items:center;gap:6px}.dgpot{position:absolute;top:-9px;right:-9px;line-height:0}.dgpots{font-size:11.5px;margin:0 0 4px}.dgpi{display:inline-flex;align-items:center;gap:2px;vertical-align:-3px;margin-right:4px}.chpots{display:grid;gap:6px;margin-top:8px}.chpot{display:flex;align-items:center;gap:8px;text-align:left;width:100%;background:#ffffff08;border:1.5px solid #ffffff1f;border-radius:12px;padding:6px 10px;color:#fff;font:inherit;cursor:pointer}.chpot span{display:flex;flex-direction:column;min-width:0}.chpot b{font-size:13px}.chpot small{font-size:11px;color:#a8a29e}.chpot.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 18%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--pc) 50%,transparent)}.chdroll{display:inline-block;animation:dRoll .25s linear infinite}.chdroll.stop{animation:dLand .35s ease-out}@keyframes dRoll{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(180deg) translateY(-8px)}100%{transform:rotate(360deg) translateY(0)}}@keyframes dLand{0%{transform:scale(1.35)}100%{transform:scale(1)}}.chbox.broke{animation:none;filter:grayscale(1) brightness(.55)}.chrew{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(10px);transition:all .4s}.chrew.in{opacity:1;transform:none}
+.chdice{margin-top:10px;width:100%}.chdq{padding:10px 12px;border-radius:14px;background:#ffffff0d;border:1.5px dashed color-mix(in srgb,var(--cc) 60%,transparent)}.chdq .btn{display:inline-flex;align-items:center;gap:6px}.dgpot{position:absolute;top:-9px;right:-9px;line-height:0}.dgpots{font-size:11.5px;margin:0 0 4px}.dgpi{display:inline-flex;align-items:center;gap:2px;vertical-align:-3px;margin-right:4px}.chpots{display:grid;gap:6px;margin-top:8px}.chpot{display:flex;align-items:center;gap:8px;text-align:left;width:100%;background:#ffffff08;border:1.5px solid #ffffff1f;border-radius:12px;padding:6px 10px;color:#fff;font:inherit;cursor:pointer}.chpot span{display:flex;flex-direction:column;min-width:0}.chpot b{font-size:13px}.chpot small{font-size:11px;color:#a8a29e}.chpot.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 18%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--pc) 50%,transparent)}.chdroll{display:inline-block;animation:dRoll .25s linear infinite}.chdroll.stop{animation:dLand .35s ease-out}@keyframes dRoll{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(180deg) translateY(-8px)}100%{transform:rotate(360deg) translateY(0)}}@keyframes dLand{0%{transform:scale(1.35)}100%{transform:scale(1)}}.chbox.broke{animation:none}
+.d3stage{position:relative;height:118px;perspective:520px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px}
+.d3t{transform-style:preserve-3d;transform:rotateX(-22deg) rotateY(-24deg);z-index:1}.d3{--s:62px;position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d}
+.d3f{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;gap:2px;border-radius:13px;background:radial-gradient(circle at 30% 25%,#fffdf6,#efe6d2 60%,#d9ccae);box-shadow:inset 0 0 0 2px #fff8,inset -3px -4px 8px #0000002e;backface-visibility:hidden}
+.d3f i{border-radius:50%;margin:2px}.d3f i.on{background:radial-gradient(circle at 35% 30%,#4a4036,#14100c 70%);box-shadow:inset 0 1px 1px #0008,0 1px 0 #fff8}
+.d3f.f1 i.on{background:radial-gradient(circle at 35% 30%,#ff6b6b,#b91c1c 70%);margin:-1px}
+.f1{transform:translateZ(calc(var(--s)/2))}.f6{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}.f2{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}.f5{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}.f3{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}.f4{transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}
+.d3sh{position:absolute;bottom:6px;left:50%;width:70px;height:14px;margin-left:-35px;border-radius:50%;background:radial-gradient(#000a,#0000 70%)}
+.d3stage.land::after{content:'';position:absolute;left:50%;bottom:10px;width:120px;height:120px;margin-left:-60px;border-radius:50%;border:3px solid var(--cc);opacity:0;animation:d3ring .6s ease-out}
+@keyframes d3ring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.3);opacity:0}}.chrew{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(10px);transition:all .4s}.chrew.in{opacity:1;transform:none}
 .chit{width:100%;display:flex;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:14px;background:#ffffff0d;border:1.5px solid color-mix(in srgb,var(--cc) 60%,transparent)}.chit>span:first-child{font-size:26px}.chit.gold{border-color:#f5c542;box-shadow:0 0 12px #f5c54255}.chit.gold b{color:#f5c542}
 .rkf.frm-tresor{box-shadow:none!important;border:3px solid transparent;background-clip:padding-box,border-box;background-origin:border-box;background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#8a6200,#f5c542,#fff3b0,#f5c542,#8a6200,#d4a017,#8a6200);filter:drop-shadow(0 0 8px #f5c542);animation:frSpin 4s linear infinite}
 .avatar.rkf.frm-tresor{border-width:5px}
@@ -8173,9 +8182,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.177.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.178.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.178.0', d: '2026-11-30', fr: ['Dé des coffres : un vrai dé en 3D, lancé d\'en haut, qui tourne, rebondit et s\'arrête sur le résultat, avec une vibration à chaque rebond.', 'Dé raté : le coffre est maintenant vide (nouvelle image de coffre vide pour chaque rareté) au lieu d\'être brisé.', 'Potions : nouvelles images pour la Fiole de chance, le Grand élixir de chance et la Potion de garde.'], en: ['Chest dice: a real 3D die, thrown from above, spinning, bouncing and landing on the result, with a vibration on each bounce.', 'Missed roll: the chest is now empty (new empty chest image for each rarity) instead of broken.', 'Potions: new pictures for the Luck vial, Great luck elixir and Guard potion.']},
   {v: '9.177.1', d: '2026-11-30', fr: ['Tente ta chance : plus de chances de réussir (un 4 ou plus pour un coffre commun ou rare, un 5 ou un 6 pour un épique), mais un dé raté brise le coffre. La Potion de garde le protège : tu ne perds rien.'], en: ['Try your luck: better odds (4 or higher for a common or rare chest, 5 or 6 for an epic), but a missed roll breaks the chest. The Guard potion protects it: you lose nothing.']},
   {v: '9.177.0', d: '2026-11-30', fr: ['Potions pour le dé des coffres : Fiole de chance (+1 au dé), Grand élixir de chance (+2 au dé) et Potion de garde (si le dé rate, tu ne perds pas d\'XP). Choisis-en une avant de lancer le dé.', 'Où les trouver : en atteignant les salles 2 et 4 du donjon, dans 1 coffre épique sur 4, et dans chaque coffre légendaire. 5 au maximum de chaque sorte.', 'Donjon : une petite fiole sur les salles 2 et 4, et tes potions sont affichées sous la carte.'], en: ['Potions for the chest dice: Luck vial (+1 to the dice), Great luck elixir (+2) and Guard potion (if the dice misses, you lose no XP). Pick one before rolling.', 'Where to find them: reaching dungeon rooms 2 and 4, in 1 epic chest out of 4, and in every legendary chest. 5 max of each kind.', 'Dungeon: a small vial on rooms 2 and 4, and your potions are shown under the map.']},
   {v: '9.176.2', d: '2026-11-30', fr: ['Tente ta chance : le texte dit « avec un 6 » ou « avec un 5 ou un 6 » au lieu de « 6 ou plus ».'], en: ['Try your luck: the text says "on a 6" or "on a 5 or 6" instead of "6 or more".']},
@@ -11097,7 +11107,7 @@ function chestFill(c, rr) { // contenu d'un coffre selon sa rareté
   return Object.assign(c, {rar: rr, xp: Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0])), fr, frs, pot: potFor(rr)});
 }
 /* Potions : elles aident le dé des coffres. On les gagne dans les salles 2 et 4 du donjon, et parfois dans les coffres épiques (1 chance sur 4) et légendaires (toujours). */
-const POT = {luck: {n: ['Fiole de chance', 'Luck vial'], d: ['+1 au dé', '+1 to the dice'], c: '#22c55e', b: 1}, big: {n: ['Grand élixir de chance', 'Great luck elixir'], d: ['+2 au dé', '+2 to the dice'], c: '#f5c542', b: 2}, garde: {n: ['Potion de garde', 'Guard potion'], d: ['Si le dé rate, ton coffre ne se brise pas', 'If the dice misses, your chest does not break'], c: '#38bdf8', b: 0}};
+const POT = {luck: {n: ['Fiole de chance', 'Luck vial'], d: ['+1 au dé', '+1 to the dice'], c: '#22c55e', b: 1}, big: {n: ['Grand élixir de chance', 'Great luck elixir'], d: ['+2 au dé', '+2 to the dice'], c: '#f5c542', b: 2}, garde: {n: ['Potion de garde', 'Guard potion'], d: ['Si le dé rate, ton coffre ne se vide pas', 'If the dice misses, your chest does not empty'], c: '#38bdf8', b: 0}};
 const POT_K = ['luck', 'big', 'garde'], POT_MAX = 5;
 const pots = () => S.pots = S.pots || {};
 const potN = k => +pots()[k] || 0;
@@ -11105,7 +11115,7 @@ const potName = k => T(POT[k].n[0], POT[k].n[1]);
 function potAdd(k) { const P = pots(), b = +P[k] || 0; P[k] = Math.min(POT_MAX, b + 1); return P[k] > b; }
 const potRoll = () => { const r = Math.random(); return r < .5 ? 'luck' : r < .8 ? 'garde' : 'big'; };
 const potFor = rr => rr === 3 || (rr === 2 && Math.random() < .25) ? potRoll() : '';
-function potSvg(k, sz = 22) { const c = (POT[k] || POT.luck).c; return `<svg viewBox="0 0 40 40" width="${sz}" height="${sz}" style="flex:none"><path d="M15 4h10v3h-1v8l9 15a5 5 0 0 1-4 7H11a5 5 0 0 1-4-7l9-15V7h-1z" fill="#ffffff22" stroke="#e7e5e4" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 24h17l4 6.5a3 3 0 0 1-2.6 4.5H10.1a3 3 0 0 1-2.6-4.5z" fill="${c}"/><circle cx="17" cy="29" r="1.6" fill="#fff" opacity=".7"/><circle cx="23" cy="26.5" r="1" fill="#fff" opacity=".6"/></svg>`; }
+function potSvg(k, sz = 22) { return `<img src="pot/${POT[k] ? k : 'luck'}.webp" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false" style="flex:none;object-fit:contain">`; }
 const needTxt = n => n >= 6 ? T('un 6', 'a 6') : n === 5 ? T('un 5 ou un 6', 'a 5 or 6') : T(`un ${n} ou plus`, `${n} or higher`);
 /* Donjon : une potion en atteignant la salle 2, une autre en atteignant la salle 4 */
 function potDgCheck(dg) {
@@ -11124,11 +11134,29 @@ function diceSvg(n, sz = 64) {
 }
 const chestsPending = () => (S.chests || []).filter(c => !c.open);
 const chestFrs = c => c.frs || (c.fr ? {mimic: c.fr} : {});
-function chestSvg(rr, sz, open) { return `<img class="chimg" src="chest/${open ? 'o' : 'c'}${Math.max(0, Math.min(3, rr | 0))}.webp" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false">`; }
+/* Vrai dé en 3D : 6 faces, lancé d'en haut, rebondit et s'arrête sur le résultat */
+const D3_PIPS = {1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9]};
+const D3_END = {1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180]}; // [rotateX, rotateY] qui met la face n devant
+function dice3d() {
+  const face = (n, cls) => `<div class="d3f ${cls}">${Array.from({length: 9}, (_, i) => `<i${D3_PIPS[n].includes(i + 1) ? ' class="on"' : ''}></i>`).join('')}</div>`;
+  return `<div class="d3stage"><div class="d3sh"></div><div class="d3t"><div class="d3">${face(1, 'f1')}${face(6, 'f6')}${face(2, 'f2')}${face(5, 'f5')}${face(3, 'f3')}${face(4, 'f4')}</div></div></div>`;
+}
+function roll3d(st, n, done) {
+  const d = st.querySelector('.d3'), sh = st.querySelector('.d3sh'), [ex, ey] = D3_END[n], sx = Math.random() < .5 ? -1 : 1;
+  const k = (x, y, tx, ty, sc) => `translate3d(${tx}px,${ty}px,0) rotateX(${x}deg) rotateY(${y}deg)${sc ? ` scale(${sc})` : ''}`;
+  const ax = ex + 1080 + 90 * Math.floor(Math.random() * 3), ay = ey + 720 * sx + 90 * Math.floor(Math.random() * 3) * sx;
+  const fr = [[0, ax, ay, -120 * sx, -170, 'ease-in'], [.42, ex + 270, ey + 180 * sx, -20 * sx, 0, 'ease-out'], [.6, ex + 90, ey + 60 * sx, 12 * sx, -46, 'ease-in'], [.76, ex + 18, ey + 12 * sx, 6 * sx, 0, 'ease-out'], [.86, ex + 4, ey + 2 * sx, 2 * sx, -10, 'ease-in'], [.94, ex, ey, 0, 0, 'ease-out'], [1, ex, ey, 0, 0]];
+  if (!d.animate) { d.style.transform = k(ex, ey, 0, 0); done(); return; }
+  d.animate(fr.map(([o, x, y, tx, ty, e]) => ({offset: o, transform: k(x, y, tx, ty), easing: e || 'linear'})), {duration: 1500, fill: 'forwards'});
+  sh.animate(fr.map(([o, , , tx, ty, e]) => ({offset: o, transform: `translateX(${tx}px) scale(${1 - Math.min(.65, -ty / 260)})`, opacity: 1 - Math.min(.7, -ty / 240), easing: e || 'linear'})), {duration: 1500, fill: 'forwards'});
+  if (S.settings.haptic !== false) [630, 1140, 1410].forEach((t, i) => setTimeout(() => haptic([28, 18, 10][i]), t));
+  setTimeout(() => { st.classList.add('land'); done(); }, 1560);
+}
+function chestSvg(rr, sz, open, empty) { return `<img class="chimg" src="chest/${empty ? 'e' : open ? 'o' : 'c'}${Math.max(0, Math.min(3, rr | 0))}.webp" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false">`; }
 /* Bouton du coffre dans l'écran de fin : « Ouvrir ton coffre » tant qu'il est fermé, puis « Coffre ouvert · revoir le butin » */
 function chestBtn(c, st) {
   const C = CHR[c.rar], nm = `<b>${esc(T(C[0], C[1]))}</b>`, sty = `--cc:${C[2]}${st ? ';' + st : ''}`;
-  return c.open ? `<button class="btn block chbtn done" style="${sty}" data-act="chest-open" data-id="${c.id}">${ic('ccheck', 18)} ${c.broke ? T('Coffre brisé au dé', 'Chest broken by the dice') : T(`Coffre ${nm} ouvert`, `${nm} chest opened`)}<span class="muted small"> · ${T('revoir le butin', 'see the loot')}</span></button>`
+  return c.open ? `<button class="btn block chbtn done" style="${sty}" data-act="chest-open" data-id="${c.id}">${ic('ccheck', 18)} ${c.broke ? T('Coffre vide (dé raté)', 'Empty chest (dice missed)') : T(`Coffre ${nm} ouvert`, `${nm} chest opened`)}<span class="muted small"> · ${T('revoir le butin', 'see the loot')}</span></button>`
     : `<button class="btn block chbtn" style="${sty}" data-act="chest-open" data-id="${c.id}">🎁 ${T('Ouvrir ton coffre', 'Open your chest')} ${nm}</button>`;
 }
 function chestBtnSync(c) { document.querySelectorAll('.chbtn[data-id]').forEach(b => { if (b.dataset.id === String(c.id)) { const mb = b.style.marginBottom; b.outerHTML = chestBtn(c, mb ? 'margin-bottom:' + mb : ''); } }); }
@@ -11136,7 +11164,7 @@ function chestOpen(id, fake) {
   const c = fake || (S.chests || []).find(x => x.id === id) || chestsPending()[0]; if (!c) return;
   const C = CHR[c.rar], o = document.createElement('div'); o.id = 'chesto'; o.style.setProperty('--cc', C[2]);
   o.innerHTML = `<div class="chw"><div class="sysh" style="color:var(--cc)">[ ${T('BUTIN DE SÉANCE', 'WORKOUT LOOT')} ]</div><div class="chtt">${T('COFFRE', 'CHEST')} ${esc(T(C[0], C[1])).toUpperCase()}</div>
-    <div class="chbox${c.open ? ' open' : ''}${c.broke ? ' broke' : ''}">${chestSvg(c.rar, 230, c.open)}</div><div class="chrew"></div><div class="muted small chhint">${c.open ? '' : T('Touche le coffre pour l\'ouvrir', 'Tap the chest to open it')}</div><div class="chdice"></div></div>`;
+    <div class="chbox${c.open ? ' open' : ''}${c.broke ? ' broke' : ''}">${chestSvg(c.rar, 230, c.open, c.broke)}</div><div class="chrew"></div><div class="muted small chhint">${c.open ? '' : T('Touche le coffre pour l\'ouvrir', 'Tap the chest to open it')}</div><div class="chdice"></div></div>`;
   document.body.appendChild(o);
   const show = () => {
     const fs = chestFrs(c), got = [];
@@ -11144,7 +11172,7 @@ function chestOpen(id, fake) {
     FRAG_REW.filter(r => r[2] * 4 > bef && r[2] * 4 <= aft && !(frN(r[3]) >= r[2] && frN(r[3]) - (fs[r[3]] || 0) >= r[2])).forEach(r => got.push(r));
     const nx2 = FRAG_REW.filter(r => !frOk(r[3], r[2])).sort((x, y) => x[2] - y[2])[0];
     const fragRows = kk ? `<div class="chit"><span>${fragSvg(Object.keys(fs)[0])}</span><div style="flex:1"><b>+${kk} ${T('fragment' + (kk > 1 ? 's' : '') + ' de coffre', 'chest fragment' + (kk > 1 ? 's' : ''))}</b>${nx2 ? `<div class="goal sysbar" style="margin:5px 0 3px"><div style="width:${Math.min(100, Math.round(aft / (nx2[2] * 4) * 100))}%"></div></div><div class="small muted">${aft} / ${nx2[2] * 4} · ${esc(rwName(nx2[0], nx2[1]))}</div>` : `<div class="small muted">${T('Collections terminées!', 'Collections complete!')}</div>`}</div></div>` : '';
-    o.querySelector('.chrew').innerHTML = c.broke ? `<div class="chit"><span>${diceSvg(c.dice || 1, 34)}</span><div><b>${T('Le coffre s\'est brisé', 'The chest broke')}</b><div class="small muted">${T(`Le dé a fait ${c.dice || 1} : rien cette fois. Le prochain sera le bon!`, `The dice rolled ${c.dice || 1}: nothing this time. Next one's yours!`)}</div></div></div>
+    o.querySelector('.chrew').innerHTML = c.broke ? `<div class="chit"><span>${diceSvg(c.dice || 1, 34)}</span><div><b>${T('Le coffre est vide', 'The chest is empty')}</b><div class="small muted">${T(`Le dé a fait ${c.dice || 1} : le trésor s'est envolé. Le prochain sera le bon!`, `The dice rolled ${c.dice || 1}: the treasure vanished. Next one's yours!`)}</div></div></div>
       <button class="btn primary" data-act="chest-close" style="margin-top:14px;min-width:200px">${T('Dommage', 'Oh well')}</button>${chestsPending().length ? `<button class="btn" data-act="chest-next" style="margin-top:8px;min-width:200px">🎁 ${T('Coffre suivant', 'Next chest')} (${chestsPending().length})</button>` : ''}` : `${c.dice ? `<div class="small" style="color:var(--cc);font-weight:700">${c.miss ? T(`Dé raté (${c.dice}), mais ta potion de garde a protégé ton coffre`, `Dice missed (${c.dice}), but your guard potion saved your chest`) : T(`Le dé a fait ${c.dice}!`, `The dice rolled ${c.dice}!`)}</div>` : ''}<div class="chit gold"><span>✨</span><div><b>+${c.xp} XP</b><div class="small muted">${T('Bonus du coffre', 'Chest bonus')}</div></div></div>
       ${fragRows}
       ${c.pot && POT[c.pot] ? `<div class="chit"><span>${potSvg(c.pot, 34)}</span><div><b>+1 ${esc(potName(c.pot))}</b><div class="small muted">${esc(T(POT[c.pot].d[0], POT[c.pot].d[1]))} · ${T('pour le dé des coffres', 'for the chest dice')}</div></div></div>` : ''}
@@ -11159,8 +11187,8 @@ function chestOpen(id, fake) {
   const diceUi = () => {
     if (c.dice || c.rar >= 3) { dz.innerHTML = ''; return; }
     const need = needOf(), av = POT_K.filter(has), guard = sel === 'garde';
-    dz.innerHTML = `<div class="chdq"><b>${T('Tente ta chance', 'Try your luck')}</b><div class="small muted">${T(`Lance le dé : avec ${needTxt(need)}, ton coffre devient ${esc(CHR[c.rar + 1][0])}. ${guard ? 'Sinon ta potion de garde protège ton coffre : tu ne perds rien.' : 'Sinon il se brise et tu n\'as rien.'}`, `Roll the dice: on ${needTxt(need)}, your chest becomes ${esc(CHR[c.rar + 1][1])}. ${guard ? 'Otherwise your guard potion protects your chest: you lose nothing.' : 'Otherwise it breaks and you get nothing.'}`)}</div>
-      ${av.length ? `<div class="chpots">${av.map(k => `<button class="chpot${sel === k ? ' on' : ''}" data-pot="${k}" style="--pc:${POT[k].c}">${potSvg(k, 22)}<span><b>${esc(potName(k))}</b><small>${esc(T(POT[k].d[0], POT[k].d[1]))}${fake ? '' : ' · ×' + potN(k)}</small></span></button>`).join('')}</div>` : `<div class="small muted" style="margin-top:6px;font-size:11.5px">${T('Potions : salles 2 et 4 du donjon, coffres épiques et légendaires.', 'Potions: dungeon rooms 2 and 4, epic and legendary chests.')}</div>`}
+    dz.innerHTML = `<div class="chdq"><b>${T('Tente ta chance', 'Try your luck')}</b><div class="small muted">${T(`Lance le dé : avec ${needTxt(need)}, ton coffre devient ${esc(CHR[c.rar + 1][0])}. ${guard ? 'Sinon ta potion de garde protège ton coffre : tu ne perds rien.' : 'Sinon il se vide et tu n\'as rien.'}`, `Roll the dice: on ${needTxt(need)}, your chest becomes ${esc(CHR[c.rar + 1][1])}. ${guard ? 'Otherwise your guard potion protects your chest: you lose nothing.' : 'Otherwise it empties and you get nothing.'}`)}</div>
+      ${av.length ? `<div class="chpots">${av.map(k => `<button class="chpot${sel === k ? ' on' : ''}" data-pot="${k}" style="--pc:${POT[k].c}">${potSvg(k, 36)}<span><b>${esc(potName(k))}</b><small>${esc(T(POT[k].d[0], POT[k].d[1]))}${fake ? '' : ' · ×' + potN(k)}</small></span></button>`).join('')}</div>` : `<div class="small muted" style="margin-top:6px;font-size:11.5px">${T('Potions : salles 2 et 4 du donjon, coffres épiques et légendaires.', 'Potions: dungeon rooms 2 and 4, epic and legendary chests.')}</div>`}
       <button class="btn sm" data-dice style="margin-top:8px">${diceSvg(6, 20)} ${sel ? T('Boire et lancer', 'Drink and roll') : T('Lancer le dé', 'Roll the dice')}</button></div>`;
   };
   diceUi();
@@ -11170,15 +11198,17 @@ function chestOpen(id, fake) {
     const need = needOf(), used = sel && has(sel) ? sel : ''; if (used && !fake) pots()[used] = Math.max(0, potN(used) - 1);
     const n = 1 + Math.floor(Math.random() * 6), win = n >= need; c.dice = n; if (used) c.potU = used;
     if (!win) { c.miss = 1; if (used === 'garde') c.guard = 1; else { c.broke = 1; c.xp = 0; c.fr = 0; c.frs = {}; c.pot = ''; c.open = true; } } save();
-    dz.innerHTML = `<div class="chdroll">${diceSvg(1 + Math.floor(Math.random() * 6), 72)}</div>`; const box = dz.firstChild; let k = 0;
-    const tk = setInterval(() => { box.innerHTML = diceSvg(1 + Math.floor(Math.random() * 6), 72); if (S.settings.haptic !== false && k % 3 === 0) haptic(15); if (++k >= 12) { clearInterval(tk); box.innerHTML = diceSvg(n, 72); box.classList.add('stop');
+    dz.innerHTML = dice3d(); const st = dz.firstChild, hn = o.querySelector('.chhint'); hn.style.visibility = 'hidden'; setTimeout(() => { hn.style.visibility = ''; }, 2300);
+    roll3d(st, n, () => {
       setTimeout(() => {
         const pl = used && POT[used].b ? ` <span class="small muted">(${T(`il fallait ${needTxt(need)} avec ta potion`, `you needed ${needTxt(need)} with your potion`)})</span>` : '';
         if (win) { const pot0 = c.pot; chestFill(c, c.rar + 1); if (pot0 && !c.pot) c.pot = pot0; save(); const C2 = CHR[c.rar]; o.style.setProperty('--cc', C2[2]); o.querySelector('.chtt').textContent = `${T('COFFRE', 'CHEST')} ${T(C2[0], C2[1]).toUpperCase()}`; o.querySelector('.chbox').innerHTML = chestSvg(c.rar, 230, false); confetti(90); if (S.settings.haptic !== false) haptic([30, 40, 80]);
           dz.innerHTML = `<div class="chdq"><b style="color:var(--cc)">${n}! ${T(`Ton coffre devient ${esc(C2[0])}`, `Your chest becomes ${esc(C2[1])}`)}</b>${pl}</div>`; }
-        else if (c.guard) { if (S.settings.haptic !== false) haptic([80, 40, 80]); dz.innerHTML = `<div class="chdq"><b>${n}. ${T('Raté!', 'Missed!')}</b>${pl}<div class="small muted">${T(`Ta potion de garde protège ton coffre : il reste ${esc(CHR[c.rar][0])}, sans rien perdre.`, `Your guard potion protects your chest: it stays ${esc(CHR[c.rar][1])}, losing nothing.`)}</div></div>`; }
-        else { const bx = o.querySelector('.chbox'); bx.innerHTML = chestSvg(c.rar, 230, true); bx.classList.add('open', 'broke'); o.querySelector('.chhint').textContent = ''; dz.innerHTML = ''; if (S.settings.haptic !== false) haptic([80, 40, 80]); if (!fake) { RC = {}; DV++; try { chestBtnSync(c); } catch (e) {} } show(); }
-        rolling = false; }, 450); } }, 80);
+        else if (c.guard) { if (S.settings.haptic !== false) haptic([80, 40, 80]); dz.innerHTML = `<div class="chdq"><b>${n}. ${T('Raté!', 'Missed!')}</b>${pl}<div class="small muted">${T(`Ta potion de garde protège ton trésor : ton coffre reste ${esc(CHR[c.rar][0])}, sans rien perdre.`, `Your guard potion protects your chest: it stays ${esc(CHR[c.rar][1])}, losing nothing.`)}</div></div>`; }
+        else { const bx = o.querySelector('.chbox'); bx.innerHTML = chestSvg(c.rar, 230, true, true); bx.classList.add('open', 'broke'); o.querySelector('.chhint').textContent = ''; dz.innerHTML = ''; if (S.settings.haptic !== false) haptic([80, 40, 80]); if (!fake) { RC = {}; DV++; try { chestBtnSync(c); } catch (e) {} } show(); }
+        if (dz.innerHTML && !dz.contains(st)) { st.classList.remove('land'); dz.prepend(st); }
+        rolling = false; }, 650);
+    });
   });
   o.querySelector('.chbox').addEventListener('click', () => {
     if (c.open || rolling) return; dz.innerHTML = ''; c.open = true; if (!fake) { const F = FRAGS(); Object.entries(chestFrs(c)).forEach(([t, k]) => F[t] = (F[t] || 0) + k); S.frag = (S.frag || 0) + (c.fr || 0); if (c.pot && POT[c.pot]) potAdd(c.pot); giveXp('chest', c.id, c.xp); RC = {}; DV++; save(); try { chestBtnSync(c); } catch (e) {} }
@@ -12480,13 +12510,13 @@ function vBestiary() {
 function dgMap(dg) {
   const n = 5, f = dg.done ? n : Math.min(n - 1, Math.floor(dg.cur / Math.max(1, dg.goal) * n));
   const cf = v => dg.id !== 'dur' && v >= 10000 ? Math.round(v / 1000).toLocaleString(LOC()) + ' k' : dg.fmt(v); // sous chaque salle : le total à atteindre (les salles sont des étapes du même objectif)
-  const room = i => `<span class="dgr${i < f ? ' ok' : i === f ? ' cur' : ''}${i === n - 1 ? ' end' : ''}">${i === n - 1 ? chestSvg(dg.done ? 3 : 1, 20) : i < f ? '<b>✓</b>' : `<b>${i + 1}</b>`}${i === f && !dg.done ? '<i class="dghero"></i>' : ''}${(i === 1 || i === 3) && i > f - 1 && !dg.done && f < i + 1 ? `<i class="dgpot">${potSvg(i === 1 ? 'luck' : 'garde', 15)}</i>` : ''}<em class="dgv">${cf(Math.ceil(dg.goal * (i + 1) / n))}</em></span>`;
+  const room = i => `<span class="dgr${i < f ? ' ok' : i === f ? ' cur' : ''}${i === n - 1 ? ' end' : ''}">${i === n - 1 ? chestSvg(dg.done ? 3 : 1, 20) : i < f ? '<b>✓</b>' : `<b>${i + 1}</b>`}${i === f && !dg.done ? '<i class="dghero"></i>' : ''}${(i === 1 || i === 3) && i > f - 1 && !dg.done && f < i + 1 ? `<i class="dgpot">${potSvg(i === 1 ? 'luck' : 'garde', 20)}</i>` : ''}<em class="dgv">${cf(Math.ceil(dg.goal * (i + 1) / n))}</em></span>`;
   const pv = POT_K.filter(k => potN(k) > 0);
   return `<div class="dgmap">${Array.from({length: n}, (_, i) => room(i)).join('<i class="dgl"></i>')}</div><div class="small muted" style="margin:2px 0 4px">${dg.done ? ((S.chests || []).some(c => c.id === 'dg' + dg.k && !c.open) ? T('Donjon nettoyé : ton coffre t\'attend en haut de la Guilde.', 'Dungeon cleared: your chest waits at the top of the Guild.') : T('Donjon nettoyé : coffre récupéré.', 'Dungeon cleared: chest looted.')) : (() => { // chaque salle = 1/5 de l'objectif : on dit combien il reste pour la suivante
       const tx = T(dg.t[0], dg.t[1]), u = (/#\s+(lb|kg|min|séries|sets|reps|répétitions|séances|workouts)\b/.exec(tx) || [])[1] || '', nx = f < n - 1 ? Math.ceil(dg.goal * (f + 1) / n) : dg.goal, rest = dg.fmt(Math.max(0, nx - dg.cur)) + (u ? ' ' + u : '');
       return f < n - 1 ? T(`Ce n'est pas 5 défis : c'est ton seul objectif de la semaine, coupé en 5 étapes. Tu avances d'une salle à chaque cinquième. Encore <b>${rest}</b> pour la salle ${f + 2}.`, `It is not 5 challenges: it is your single weekly goal, split into 5 steps. You move one room every fifth. <b>${rest}</b> more to reach room ${f + 2}.`)
         : T(`Dernière salle : encore <b>${rest}</b> pour ouvrir le coffre.`, `Last room: <b>${rest}</b> more to open the chest.`); })()}</div>
-    <div class="small muted dgpots">${T('Salles 2 et 4 : une potion pour le dé des coffres.', 'Rooms 2 and 4: a potion for the chest dice.')}${pv.length ? ` ${T('Tes potions', 'Your potions')}${CLN()} ${pv.map(k => `<span class="dgpi">${potSvg(k, 14)}×${potN(k)}</span>`).join(' ')}` : ''}</div>`;
+    <div class="small muted dgpots">${T('Salles 2 et 4 : une potion pour le dé des coffres.', 'Rooms 2 and 4: a potion for the chest dice.')}${pv.length ? ` ${T('Tes potions', 'Your potions')}${CLN()} ${pv.map(k => `<span class="dgpi">${potSvg(k, 18)}×${potN(k)}</span>`).join(' ')}` : ''}</div>`;
 }
 
 /* ----- Vraies guildes entre amis (Firebase) ----- */
