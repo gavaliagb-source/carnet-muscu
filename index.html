@@ -7530,7 +7530,7 @@ function dgLine(big) { // la progression du donjon, affichée avec les coffres d
 }
 function dgChest(dg) {
   try { S.chests = S.chests || []; const id = 'dg' + dg.k; if (S.chests.some(c => c.id === id)) return null;
-    const rr = 2, c = chestFill({id, t: Date.now(), open: false, dg: 1}, rr); // même contenu qu'un coffre de séance de cette rareté
+    const rr = 2, c = chestFill({id, t: Date.now(), open: false, dg: 1, noxp: 1}, rr); /* le donjon paie en Or (économie v2) */ // même contenu qu'un coffre de séance de cette rareté
     S.chests.push(c); return c; } catch (e) { return null; }
 }
 function syncSystem() {
@@ -8496,9 +8496,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.198.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.199.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.199.0', d: '2026-11-30', fr: ["Nouveau joueur : plus de cadeau « anciennes séances » de Barnabé après la toute première séance.", "Les coffres de ravitaillement de guilde et le coffre du donjon donnent de l'Or (plus d'XP venue des autres ni de fragments).", "Les vieux coffres achetés qui n'avaient pas d'Or en reçoivent selon leur rareté.", "Moins de lectures en ligne : la guilde reste à jour 10 min après l'avoir quittée, la sauvegarde vérifie toutes les 10 min.", "Suppression du compte : efface aussi tes photos d'exercices perso. Petits textes corrigés."], en: ["New players: no more welcome-back Gold from Barnaby after their very first workout.", "Guild supply chests and the dungeon chest give Gold (no more XP from others or fragments).", "Old bought chests that had no Gold now get Gold for their rarity.", "Fewer online reads: the guild stays up to date 10 min after you leave it, the backup checks every 10 min.", "Account deletion also erases your custom exercise photos. Small text fixes."]},
   {v: '9.198.0', d: '2026-11-30', fr: ["Le marchand ne vend plus de coffres : payer de l'Or pour gagner de l'Or n'avait pas de sens. À la place : le Dé doré et le Pack de fioles.", "L'Élixir de force n'est plus en vente tant que tu n'as ni amis ni guilde (il ne sert qu'au raid).", "Donjon : les salles à potion affichées sont maintenant les bonnes, quel que soit le nombre de salles.", "Défis : la durée affichée suit la durée choisie (1, 3 ou 7 jours).", "Le rang en lettre restant (profil, classement) est remplacé par le chiffre du rang ; les messages ne cachent plus le titre en haut de l'écran.", "Textes corrigés : les quêtes ne donnent plus d'XP, le dé d'un coffre sans XP ne parle plus d'un bonus d'XP perdu, et « Arme améliorée » sans double ponctuation."], en: ["The merchant no longer sells chests: paying Gold to win Gold made no sense. Instead: the Golden die and the Vial pack.", "The Strength elixir is not for sale until you have friends or a guild (it only helps in raids).", "Dungeon: the potion rooms shown are now correct, whatever the number of rooms.", "Challenges: the duration shown follows the chosen one (1, 3 or 7 days).", "The last rank letters (profile, leaderboard) now show the rank number; messages no longer hide the title at the top of the screen.", "Text fixes: quests no longer give XP, the dice of a chest without XP no longer mentions a lost XP bonus, and Weapon upgraded without double punctuation."]},
   {v: '9.197.0', d: '2026-11-30', fr: ["Refonte de l'écriture : nouvelles légendes du monde, des classes et des boss, sans morale plaquée.", "Les boss ont maintenant un nom (Rouillemâche, Mère Vase, Murmagma…) et les boss de raid réagissent à 75 %, 50 %, 25 % et à leur mort.", "Chaque compagnon a sa propre voix pendant le repos : le panda roux, le rhino et le renard ne parlent plus pareil.", "Barnabé a 15 nouvelles répliques, une par jour.", "Le mentor de ta classe te dit un mot au début de la séance ; les armes portent une inscription ; les salles du donjon ont un nom.", "Les rangs deviennent des titres : Recrue, Porte-torche, Garde, Lame, Champion, Gardien des runes, Héros d'Aldrun, Légende. La classe Spartiate devient Lame du Col."], en: ["Writing overhaul: new legends for the world, classes and bosses, without the lecturing.", "Bosses now have names (Rustjaw, Mother Mire, Magmawall…) and raid bosses react at 75%, 50%, 25% and when they fall.", "Each companion has its own voice during rests: the red panda, the rhino and the fox no longer sound alike.", "Barnaby has 15 new lines, one a day.", "Your class mentor says a word when you start a workout; weapons carry an inscription; dungeon rooms have names.", "Ranks are now titles: Recruit, Torchbearer, Guard, Blade, Champion, Runekeeper, Hero of Aldrun, Legend. The Spartan class becomes Blade of the Pass."]},
   {v: '9.196.0', d: '2026-11-30', fr: ["Bibliothèque nettoyée : doublons et variantes masqués, muscles corrigés (pompes, squats, fentes), exercices courants en tête de recherche", "Textes restants traduits en anglais", "Sur ordinateur (écran large), éditeur de routine en deux colonnes : catalogue à gauche, routine à droite"], en: ["Cleaner exercise library: duplicates and variants hidden, muscle groups fixed (push-ups, squats, lunges), common exercises first in search", "Remaining texts translated to English", "On desktop (wide screens), the routine editor shows two columns: catalog on the left, routine on the right"]},
@@ -8537,7 +8538,7 @@ function openNews0(all) {
   modal(`<div class="row between"><h2>🆕 ${T('Nouveautés', 'What\'s new')}</h2><button class="btn sm" data-act="close">✕</button></div>
     ${all ? '' : `<p class="muted small" style="margin:2px 0 8px">${T('Voici ce qui a changé depuis ta dernière visite :', 'Here\'s what changed since your last visit:')}</p>`}
     ${(all ? days : days.slice(0, 3)).map(g => `<div class="card" style="margin:8px 0"><div class="row between"><b>${new Date(g.d + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})}</b><span class="muted small">v${g.v}</span></div>
-      <ul style="margin:6px 0 0;padding-left:18px">${g.items.map(x => `<li style="margin:4px 0">${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+      <ul style="margin:6px 0 0;padding-left:18px">${(all ? g.items : g.items.slice(0, 8)).map(x => `<li style="margin:4px 0">${esc(x)}</li>`).join('')}${!all && g.items.length > 8 ? `<li style="margin:4px 0" class="muted">${T(`et ${g.items.length - 8} autres changements`, `and ${g.items.length - 8} more changes`)}</li>` : ''}</ul></div>`).join('')}
     ${all && !chlogOld ? `<p class="muted small center">${T('Historique complet indisponible hors ligne.', 'Full history unavailable offline.')}</p>` : ''}<button class="btn primary block" data-act="close" style="margin-top:6px">${T('Super!', 'Great!')}</button>`, {onclose: () => { S.settings.seenVer = APP_VERSION; saveLocal(); }});
 }
 /* Les nouveautés s'affichent toutes seules au plus une fois par jour (le reste attend le lendemain ou le bouton « Nouveautés ») */
@@ -10638,7 +10639,7 @@ window.addEventListener('online', () => { if (cbOn()) cpQueue(4000); });
 setInterval(() => { if (cbOn()) cbPush(false); }, 120000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cbOn()) cbPush(false); else if (document.visibilityState === 'visible' && cbOn() && Date.now() - cbPullT > 20000) cbAutoPull(); });
 setTimeout(() => { if (cbOn()) cbAutoPull(); }, 4000);
-setInterval(() => { if (cbOn() && document.visibilityState === 'visible') cbAutoPull(); }, 180000);
+setInterval(() => { if (cbOn() && document.visibilityState === 'visible') cbAutoPull(); }, 600000); /* 9.199 : quota Firebase */
 
 /* ===================== En direct : qui s'entraîne en ce moment ===================== */
 let liveLast = '', liveAt = 0;
@@ -11113,7 +11114,7 @@ function chestRoll(id, exs, nPr) {
 }
 function chestFill(c, rr) { // contenu d'un coffre selon sa rareté (économie v2 : plus de fragments, ils sont remplacés par de l'Or dans GOLD_CH)
   const C = CHR[rr];
-  return Object.assign(c, {rar: rr, xp: c.shop ? 0 : Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0])), fr: 0, frs: {}, pot: potFor(rr), gold: GOLD_CH[rr] + Math.floor(Math.random() * (GOLD_CH[rr] / 2 + 1))}); // coffre acheté : pas d'XP
+  return Object.assign(c, {rar: rr, xp: c.shop || c.noxp ? 0 : Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0])), fr: 0, frs: {}, pot: potFor(rr), gold: GOLD_CH[rr] + Math.floor(Math.random() * (GOLD_CH[rr] / 2 + 1))}); // coffre acheté : pas d'XP
 }
 /* Potions : elles aident le dé des coffres. On les gagne dans les salles 2 et 4 du donjon, et parfois dans les coffres épiques (1 chance sur 4) et légendaires (toujours). */
 const POT = {luck: {n: ['Fiole de chance', 'Luck vial'], d: ['+1 au dé', '+1 to the dice'], c: '#22c55e', b: 1}, big: {n: ['Grand élixir de chance', 'Great luck elixir'], d: ['+2 au dé', '+2 to the dice'], c: '#f5c542', b: 2}, garde: {n: ['Potion de garde', 'Guard potion'], d: ['Si le dé rate, ton coffre ne se vide pas', 'If the dice misses, your chest does not empty'], c: '#38bdf8', b: 0}};
@@ -11160,8 +11161,8 @@ const GOLD = {wo: 15, pr: 5, q: 20, dg: 100, boss: 150, start: 100}, GOLD_CH = [
 const GOLD2 = {raid: 50, rkill: 15, story: 25, ch: 20, gage: 10, ref: 25, dgh: 40, med: 20, comp: [5, 10], lgw: [60, 40, 20]}, FR_GOLD = 10; // ce qui donnait de l'XP avant l'économie v2 · 1 ancien fragment = 10 Or
 const goldN = () => { if (S.gold == null) S.gold = GOLD.start; if (!S.goldVet) goldVet(); return Math.max(0, Math.round(+S.gold || 0)); };
 function goldVet() { // une seule fois : 2 Or par séance déjà faite (500 au maximum), pour que les anciens joueurs ne partent pas de zéro
-  S.goldVet = 1; const b = Math.min(500, 2 * (S.history || []).length); if (!b) return; S.gold = (+S.gold || 0) + b; (S.gk = S.gk || {}).vet = b;
-  setTimeout(() => { try { saveLocal(); if (GAME() && !S.active) toast(T(`Barnabé t'offre ${b} Or pour tes ${S.history.length} séances déjà faites!`, `Barnaby gives you ${b} Gold for your ${S.history.length} past workouts!`)); } catch (e) {} }, 1500);
+  S.goldVet = 1; const nOld = (S.history || []).filter(h => ecoOld(h.date)).length, b = Math.min(500, 2 * nOld); if (!b) return; /* 9.199 : un nouveau joueur n'a pas de séances d'avant : rien */ S.gold = (+S.gold || 0) + b; (S.gk = S.gk || {}).vet = b;
+  setTimeout(() => { try { saveLocal(); if (GAME() && !S.active) toast(T(`Barnabé t'offre ${b} Or pour tes ${nOld} séance${nOld > 1 ? 's' : ''} déjà faite${nOld > 1 ? 's' : ''}!`, `Barnaby gives you ${b} Gold for your ${nOld} past workout${nOld > 1 ? 's' : ''}!`)); } catch (e) {} }, 1500);
 }
 function goldAdd(key, n) { goldN(); const G = S.gk = S.gk || {}; if (key && G[key] != null) return false; S.gold = goldN() + n; if (key) { G[key] = n; const ks = Object.keys(G); if (ks.length > 500) ks.slice(0, ks.length - 400).forEach(k => delete G[k]); } return true; }
 function goldWoOk(exs) { // Or de séance : au moins 3 séries, et 2 séances payées par jour au maximum (le quota est compté au versement)
@@ -12934,9 +12935,11 @@ let gldBusy = 0, gldT = 0;
 function gldMemOf(docs, ban, wkk) { return docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || ''), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || ''), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {...m.ra, wk: String(m.ra.wk || '')} : null, cm: (Array.isArray(m.cm) ? m.cm : []).slice(-GC_KEEP).map(y => ({t: String(y && y.t || '').slice(0, 30), x: String(y && y.x || '').slice(0, GC_LEN)})).filter(y => y.x && /^\d{4}-/.test(y.t)), cr: (Array.isArray(m.cr) ? m.cr : []).slice(-GC_RXN).map(y => ({k: String(y && y.k || '').slice(0, 90), e: Math.round(+(y && y.e))})).filter(y => y.k && y.e >= 0 && y.e < GC_RX.length)}; }).filter(m => !ban.includes(m.uid)); }
 /* Guilde en direct : quand un membre attaque le boss ou gagne de l'XP, tous les autres le voient tout de suite (seulement pendant que l'onglet Guilde est ouvert) */
 let gldSub = null, gldSubId = '';
+var gldSeen = 0; /* 9.199 : quota Firebase, voir gldWatch */
 function gldWatch() {
   try {
-    const on = S.guild && (inGuild() || cur().v === 'gchat') && document.visibilityState === 'visible' && typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser;
+    if (S.guild && (inGuild() || cur().v === 'gchat')) gldSeen = Date.now();
+    const on = S.guild && (Date.now() - gldSeen < 600000) && document.visibilityState === 'visible' && typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser;
     if (!on || gldSubId !== (S.guild && S.guild.id)) { if (gldSub) { gldSub(); gldSub = null; gldSubId = ''; } }
     if (!on || gldSub) return;
     gldSubId = S.guild.id;
@@ -13091,8 +13094,8 @@ function gsSt() { // état de la semaine pour ma guilde
 }
 function gsClaim() {
   const x = gsSt(); if (!x || !x.ready) return; S.chests = S.chests || []; let k = 0;
-  for (let i = x.got; i < x.lv; i++) { const id = 'gs' + x.wk + x.n + '-' + i + '-' + S.guild.id; if (S.chests.some(c => c.id === id)) continue; const rr = Math.min(2, i), C = CHR[rr], xp = Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0])), fr = [1, 2, 3][rr], t1 = FRAG_K[Math.floor(Math.random() * FRAG_K.length)];
-    S.chests.push({id, t: Date.now(), rar: rr, xp, fr, frs: {[t1]: fr}, open: false, gs: 1}); k++; }
+  for (let i = x.got; i < x.lv; i++) { const id = 'gs' + x.wk + x.n + '-' + i + '-' + S.guild.id; if (S.chests.some(c => c.id === id)) continue; const rr = Math.min(2, i);
+    S.chests.push(chestFill({id, t: Date.now(), open: false, gs: 1, noxp: 1}, rr)); k++; } /* 9.199 : de l'Or et parfois une potion, plus d'XP venue des autres ni de fragments */
   S.gsup = {wk: x.wk, g: S.guild.id, n: x.lv}; save(); if (k) { try { sfx('chest'); } catch (e) {} toast(T(k > 1 ? `${k} coffres de ravitaillement récupérés!` : 'Coffre de ravitaillement récupéré!', k > 1 ? `${k} supply chests collected!` : 'Supply chest collected!')); } render();
 }
 function gsCard(compact) {
@@ -14276,7 +14279,7 @@ function onClickAct0(e) {
       con: [T('Série', 'Streak'), T('Ta meilleure série de semaines consécutives avec au moins une séance.', 'Your best streak of consecutive weeks with at least one workout.')],
       med: [T('Médailles', 'Medals'), T('Le nombre de médailles que tu as débloquées sur le total disponible.', 'The number of medals you have unlocked out of the total available.')]}[b.dataset.k];
       if (K) modal(`<h2>${K[0]}</h2><p class="muted">${K[1]}</p><button class="btn primary block" data-act="close">OK</button>`); break; }
-    case 'xp-info': modal(`<h2>${T('Comment gagner de l\'XP', 'How to earn XP')}</h2><p class="small" style="margin:0 0 6px">${T('L\'XP vient seulement de la salle :', 'XP comes only from the gym:')}</p><div class="xpl">${[[T('Séance', 'Workout'), 100], [T('Série', 'Set'), 5], [T('Record', 'Record'), 40]].map(([l, v]) => `<div class="row between"><span>${l}</span><b style="color:var(--ok)">+${v} XP</b></div>`).join('')}</div><p class="small muted">${T('Ta classe, tes talents, ton pouvoir, le bonus de retour et les week-ends double XP augmentent l\'XP de tes séances.', 'Your class, talents, power, the welcome-back bonus and double XP weekends boost the XP of your workouts.')}</p>
+    case 'xp-info': modal(`<h2>${T('Comment gagner de l\'XP', 'How to earn XP')}</h2><p class="small" style="margin:0 0 6px">${T('L\'XP vient seulement de la salle :', 'XP comes only from the gym:')}</p><div class="xpl">${[[T('Séance', 'Workout'), 100], [T('Série', 'Set'), 5], [T('Record', 'Record'), 40]].map(([l, v]) => `<div class="row between"><span>${l}</span><b style="color:var(--ok)">+${v} XP</b></div>`).join('')}</div><p class="small muted">${T('Ta classe, tes talents, ton pouvoir, le bonus de retour et les week-ends double XP augmentent l\'XP de tes séances. Les coffres gagnés en séance et par un record contiennent aussi un bonus d\'XP.', 'Your class, talents, power, the welcome-back bonus and double XP weekends boost the XP of your workouts. Chests earned in a workout or from a record also hold an XP bonus.')}</p>
       <p class="small" style="margin:10px 0 6px">${T('Le reste paie en Or :', 'Everything else pays in Gold:')}</p><div class="xpl">${[[T('Quête du jour', 'Daily quest'), GOLD.q], [T('Donjon', 'Dungeon'), GOLD.dg], [T('Épreuve du mois', 'Monthly trial'), GOLD.boss], [T('Raid réussi', 'Raid cleared'), GOLD2.raid], [T('Défi gagné', 'Challenge won'), GOLD2.ch], [T('Médaille', 'Medal'), GOLD2.med], [T('Chapitre d\'histoire', 'Story chapter'), GOLD2.story]].map(([l, v]) => `<div class="row between"><span>${l}</span><b style="color:#f8cf4a">+${v} ${T('Or', 'Gold')}</b></div>`).join('')}</div><p class="small muted">${T('L\'XP gagnée avant ce changement reste à toi.', 'XP earned before this change stays yours.')}</p><p class="small muted">${ic('star', 14)} ${T('Au niveau 100, tu peux passer le <b>Prestige</b> : retour au niveau 1 avec une étoile et des récompenses exclusives. Tu gardes tes médailles, ta classe et tes cosmétiques.', 'At level 100 you can <b>Prestige</b>: back to level 1 with a star and exclusive rewards. You keep your medals, class and cosmetics.')}</p><button class="btn primary block" data-act="close">OK</button>`); break;
     case 'cos-set': S.settings.cos = S.settings.cos || {}; S.settings.cos[b.dataset.k] = b.dataset.id; save(); armRefresh(); if (frOn() && ['banner', 'emblem'].includes(b.dataset.k)) frQueue(false); if (b.dataset.k === 'fx') { const x = document.querySelector('#app .armit.on'); if (x) setFx(x, false, b.dataset.id); } if (b.dataset.k === 'cele') confetti(120); break;
     case 'cos-prev': cosPreview(b.dataset.kind, b.dataset.id); break;
@@ -15166,7 +15169,7 @@ async function delAccount(btn) {
   }
   clearTimeout(saveT); saveT = 0; // une sauvegarde différée en attente ne doit pas réécrire les données effacées
   try { Object.keys(localStorage).filter(k => /^(carnet|cm-)/.test(k) || [KEY, TKEY, GDKEY, LBKEY, FRCACHE].includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
-  try { indexedDB.deleteDatabase('carnet-muscu-photos'); } catch (e) {}
+  try { indexedDB.deleteDatabase('carnet-muscu-photos'); indexedDB.deleteDatabase('rl-media'); } catch (e) {}
   closeAll(); S = migrate(seed()); try { localStorage.removeItem(KEY); } catch (e) {}
   toast(errs.length ? T('Compte supprimé (certaines données en ligne seront effacées plus tard)', 'Account deleted (some online data will be erased later)') : T('✅ Ton compte a été supprimé', '✅ Your account was deleted'));
   setTimeout(() => location.reload(), 1200);
@@ -15814,15 +15817,16 @@ setTimeout(() => { try { const fr = FRS(); if (frOn() && fr.fb && fr.pubName !==
   if (q) {
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     if (q === 'workout' && S.active) openWorkout();
-    if (q === 'today') { if (S.active) openWorkout(); else { const r = schedR(dayIdx(new Date())); if (r) startWorkout(r.id); else toast("Rien de prévu aujourd'hui dans ton horaire"); } }
+    if (q === 'today') { if (S.active) openWorkout(); else { const r = schedR(dayIdx(new Date())); if (r) startWorkout(r.id); else toast(T('Rien de prévu aujourd\'hui dans ton horaire', 'Nothing planned today in your schedule')); } }
     else if (q === 'empty') startEmpty();
     else if (q === 'profile') { setRoot('profile'); render(); }
     else if (q === 'medals' || q === 'guild') { S.settings.gTab = q === 'guild' ? 'raid' : 'coll'; setRoot(GAME() ? 'guild' : 'profile'); render(); if (!GAME()) go('medals'); else if (q === 'guild') go('graid'); }
-    else if (q === 'quest') { setRoot(GAME() ? 'guild' : 'train'); render(); }
+    else if (q === 'quest') { setRoot(GAME() ? 'guild' : 'train'); render(); if (GAME()) go('gquests'); }
   } }
 if (cloudOn()) setTimeout(() => cloudPush(), 4000);
 setTimeout(remindSync, 3000); try { exmLoad(); } catch (e) {}
 setTimeout(finResume, 1200);
+try { (S.chests || []).forEach(c => { if (c && !c.open && c.gold == null) c.gold = GOLD_CH[Math.max(0, Math.min(3, c.rar | 0))]; }); } catch (e) {}
 ECO_READY = true; try { ecoMigrate(S); if (S.eco2 && !Array.isArray(S.eco2.med)) { medMemo = null; medalsEarned(); } saveLocal(); } catch (e) { console.warn('eco2', e); } // économie v2
 setTimeout(() => { try { if (GAME()) medGold(); } catch (e) {} try { shopChestFix(); } catch (e) {} try { ecoNotice(); } catch (e) {} }, 2500);
 if (bootRe) render(); // tout le script est maintenant chargé
