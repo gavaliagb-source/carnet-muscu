@@ -112,6 +112,16 @@ service cloud.firestore {
       }
     }
 
+    // ---------- Mesure d'usage anonyme : un document par jour et par appareil, écrit une seule fois, jamais relu par l'appli ----------
+    match /use/{id} {
+      allow create: if signedIn() && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9]{12}$')
+        && d().keys().hasOnly(['d','c','v','l']) && str(d().d, 10) && id.matches('^' + d().d + '_.*')
+        && d().c is map && d().c.keys().hasOnly(['shop','dice','raid','ch','dg'])
+        && d().c.get('shop', 0) <= 500 && d().c.get('dice', 0) <= 500 && d().c.get('raid', 0) <= 500
+        && d().c.get('ch', 0) <= 500 && d().c.get('dg', 0) <= 500 && str(d().v, 20) && str(d().l, 2);
+      allow read, update, delete: if false;
+    }
+
     // ---------- Signalements et rapports de bug : écriture seule ----------
     match /reports/{id} {
       allow create: if signedIn() && d().by == request.auth.uid && d().keys().size() <= 10 && (!('txt' in d()) || str(d().txt, 600));

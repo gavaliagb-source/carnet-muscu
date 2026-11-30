@@ -8242,9 +8242,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.186.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.187.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.187.0', d: '2026-11-30', fr: ["Mesure d'usage anonyme : l'appli compte quelles fonctionnalités sont ouvertes (boutique, dé, raid, défis, donjon) et l'envoie une fois par jour, sans lien avec ton compte, pour savoir quoi améliorer.", "Préparation des notifications du marchand (lundi) et de fin de raid, pour la prochaine version de l'appli Android."], en: ["Anonymous usage stats: the app counts which features are opened (shop, dice, raid, challenges, dungeon) and sends it once a day, not linked to your account, to know what to improve.", "Groundwork for merchant (Monday) and raid-ending notifications, for the next Android app version."]},
   {v: '9.186.0', d: '2026-11-30', fr: ["Confirmations dans l'appli, en français et au même style (fini les boutons « CANCEL / OK » du téléphone).", "Messages à la suite : après une séance, l'Or, la potion du compagnon et les autres récompenses s'affichent l'une après l'autre au lieu de s'écraser.", "Accessibilité : les fenêtres sont annoncées comme telles, la touche Échap les ferme, et les boutons à icône ont un nom pour les lecteurs d'écran."], en: ["In-app confirmations, in your language and matching style (no more phone \"CANCEL / OK\" buttons).", "Queued messages: after a workout, Gold, the companion's potion and other rewards show one after another instead of overwriting each other.", "Accessibility: dialogs are announced as such, Escape closes them, and icon buttons have a name for screen readers."]},
   {v: '9.185.3', d: '2026-11-30', fr: ["Mises à jour plus légères : la liste des exercices est dans un fichier à part, gardé en mémoire, qu'on ne retélécharge plus à chaque version.", "Coffre du donjon : même contenu qu'un coffre de séance de sa rareté (avec de l'Or, et parfois une potion)."], en: ["Lighter updates: the exercise list is in a separate cached file, no longer downloaded with every version.", "Dungeon chest: same content as a workout chest of its rarity (with Gold, and sometimes a potion)."]},
   {v: '9.185.2', d: '2026-11-30', fr: ["Classement et guilde : transition en douceur vers les nouvelles règles de sécurité du serveur."], en: ["Rankings and guild: smooth transition to the new server security rules."]},
@@ -10948,7 +10949,7 @@ function shopIntro() { // une seule fois : le marchand se présente en haut de l
   return `<div class="card shintro"><img class="shiman" src="shop/marchand.webp" alt=""><div style="flex:1;min-width:0"><div class="sysh" style="margin:0 0 2px;color:#f8cf4a;text-align:left;justify-content:flex-start">[ ${T('NOUVEAU', 'NEW')} ]</div><b>${T('Un marchand est arrivé!', 'A merchant has arrived!')}</b><p class="small muted" style="margin:3px 0 8px">${T('Barnabé vend des potions, des coffres et des cadres qui changent chaque semaine, contre de l\'Or. Tu gagnes de l\'Or en t\'entraînant.', 'Barnaby sells potions, chests and frames that change every week, for Gold. You earn Gold by training.')}</p><div class="row" style="gap:8px"><button class="btn sm primary" data-act="shop">${goldIc(16)} ${T('Voir sa boutique', 'See his shop')}</button><button class="btn sm" data-act="shop-intro-x">${T('Plus tard', 'Later')}</button></div></div></div>`;
 }
 function shopLeft() { const d = new Date(), left = 7 - dayIdx(d); return left <= 1 ? T('ce soir', 'tonight') : T(`dans ${left} jours`, `in ${left} days`); }
-function shopOpen() { if (GAME()) { S.shopSeen = shopWeek().wk; S.shopIntro = 1; saveLocal(); } closeAll(); modal(shopHtml(), {id: 'shopm', onclose: () => { RC = {}; DV++; render(); }}); }
+function shopOpen() { useMark('shop'); if (GAME()) { S.shopSeen = shopWeek().wk; S.shopIntro = 1; saveLocal(); } closeAll(); modal(shopHtml(), {id: 'shopm', onclose: () => { RC = {}; DV++; render(); }}); }
 function shopRe() { const sh = document.getElementById('shopm'); if (sh) { const y = sh.scrollTop; sh.innerHTML = shopHtml(); try { iconize(sh); } catch (e) {} sh.scrollTop = y; } }
 function shopItem(id) { const w = shopWeek(); return w.items.find(y => y.id === id) || w.frames.find(y => y.id === id) || null; }
 function shopAsk(id) {
@@ -10985,6 +10986,40 @@ function forceRow() { // dans le sac et au raid
   const n = +S.forceN || 0; if (!n && !forceOn()) return '';
   return `<div class="potrow forcerow">${forceIc(46)}<div class="potrt"><b>${T('Élixir de force', 'Strength elixir')}</b><small>${forceOn() ? `<span style="color:#f87171;font-weight:700">${T(`Actif : +10 % de dégâts au raid, encore ${forceLeft()}`, `Active: +10% raid damage, ${forceLeft()} left`)}</span>` : T('+10 % de dégâts au raid pendant 24 h', '+10% raid damage for 24 h')}</small></div>${n && !forceOn() ? `<button class="btn sm primary" data-act="force-drink">${T('Boire', 'Drink')} ×${n}</button>` : `<b class="potn">×${n}</b>`}</div>`;
 }
+/* ===================== Mesure d'usage anonyme =====================
+   Quelles fonctionnalités sont vraiment ouvertes (boutique, dé, raid, défis, donjon) : une fois par fonctionnalité et par ouverture
+   de l'appli, cumulé dans la journée, puis envoyé le lendemain en UN seul document anonyme (identifiant tiré au hasard, pas ton compte). */
+const USE_K = ['shop', 'dice', 'raid', 'ch', 'dg'], useSeen = new Set();
+const useOn = () => S.settings.useStats !== false && GAME();
+function useMark(k) {
+  try { if (!useOn() || !USE_K.includes(k) || useSeen.has(k)) return; useSeen.add(k); const d = dkey(new Date());
+    if (!S.use || S.use.d !== d) { if (S.use && S.use.d) (S.useQ = S.useQ || []).push(S.use); S.use = {d, c: {}}; }
+    S.use.c[k] = Math.min(500, (+S.use.c[k] || 0) + 1); saveLocal(); } catch (e) {}
+}
+async function useFlush() { // les journées terminées partent (une écriture par jour), dès qu'on est connecté
+  try { const today = dkey(new Date()); if (S.use && S.use.d && S.use.d < today) { (S.useQ = S.useQ || []).push(S.use); S.use = null; }
+    const Q = (S.useQ || []).filter(x => x && x.d && Object.keys(x.c || {}).length && x.d >= dkey(new Date(Date.now() - 7 * 864e5))); S.useQ = Q; if (!Q.length || !useOn()) return;
+    const u = fbMe(); if (!u) return; if (!S.useId) S.useId = Array.from({length: 12}, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
+    for (const x of Q.slice()) { const c = {}; USE_K.forEach(k => { if (x.c[k]) c[k] = Math.min(500, Math.round(+x.c[k])); });
+      await fbDb().collection('use').doc(x.d + '_' + S.useId).set({d: x.d, c, v: APP_VERSION, l: isEN() ? 'en' : 'fr'}); S.useQ = S.useQ.filter(y => y !== x); }
+    saveLocal(); } catch (e) {}
+}
+setTimeout(useFlush, 9000);
+/* ===================== Notifications push (Firebase Cloud Messaging, appli Android) =====================
+   L'appli s'abonne à des « sujets » (marchand du lundi, fin de raid) dans ta langue ; les messages partent d'un envoi programmé
+   (GitHub Actions). Sans le module FirebaseMessaging dans l'APK, rien ne se passe. */
+async function pushInit() {
+  try {
+    if (!isNative() || S.settings.push === false || !GAME()) return; const FM = Capacitor.Plugins && Capacitor.Plugins.FirebaseMessaging; if (!FM) return;
+    const p = await FM.requestPermissions(); if (!p || p.receive !== 'granted') return;
+    const lang = isEN() ? 'en' : 'fr', want = ['shop_' + lang].concat(S.guild ? ['raid_' + lang] : []), had = S.pushTopics || [];
+    for (const t of had.filter(x => !want.includes(x))) await FM.unsubscribeFromTopic({topic: t}).catch(() => {});
+    for (const t of want.filter(x => !had.includes(x))) await FM.subscribeToTopic({topic: t});
+    if (want.join() !== had.join()) { S.pushTopics = want; saveLocal(); }
+    if (!pushInit.l) { pushInit.l = 1; FM.addListener('notificationActionPerformed', ev => { const go = ev && ev.notification && ev.notification.data && ev.notification.data.go; if (go === 'shop') shopOpen(); else if (go === 'guild') { S.settings.gTab = 'raid'; setRoot('guild'); render(); } }); }
+  } catch (e) {}
+}
+setTimeout(pushInit, 5000);
 /* Compagnon : à partir de « Grand ami », il trouve parfois une potion après une séance (1 par semaine au maximum) */
 function compPot(hid) {
   try { const c = compSt(), me = c.own[c.act]; if (!me) return ''; const lv = bondLv(+me.h || 0), ch = [0, 0, .12, .18, .25][lv] || 0; if (!ch) return '';
@@ -11073,7 +11108,7 @@ function chestOpen(id, fake) {
   dz.addEventListener('click', e => {
     const pb = e.target.closest('[data-pot]'); if (pb && !rolling && !c.dice) { sel = sel === pb.dataset.pot ? '' : pb.dataset.pot; diceUi(); return; }
     if (e.target.closest('[data-gdie]') && !rolling && !c.dice) { gd = !gd; diceUi(); return; }
-    if (!e.target.closest('[data-dice]') || rolling || c.open || c.dice) return; rolling = true;
+    if (!e.target.closest('[data-dice]') || rolling || c.open || c.dice) return; rolling = true; useMark('dice');
     const need = needOf(), used = sel && has(sel) ? sel : ''; if (used && !fake) pots()[used] = Math.max(0, potN(used) - 1);
     const gUse = gd && (fake || (+S.gdie || 0) > 0); if (gUse && !fake) S.gdie = Math.max(0, +S.gdie - 1); const n0 = 1 + Math.floor(Math.random() * 6), n = gUse && n0 < need ? 1 + Math.floor(Math.random() * 6) : n0, win = n >= need; c.dice = n; if (used) c.potU = used; const rr = gUse && n0 < need ? n0 : 0;
     if (!win) { c.miss = 1; if (used === 'garde') c.guard = 1; else { c.broke = 1; c.xp = 0; c.fr = 0; c.frs = {}; c.pot = ''; c.gold = 0; c.open = true; } } save();
@@ -11868,7 +11903,7 @@ function chLeadCheck() {
   if (ch) saveLocal();
 }
 function chSend(c, m) { const u = fbMe(); if (!u || !fbIs(c)) return; fbDb().collection('inbox').doc(c.slice(3)).collection('m').add({from: u.uid, name: myNm(), t: new Date().toISOString(), ...m}).catch(() => {}); }
-function chNew(pre, k, g) {
+function chNew(pre, k, g) { useMark('ch');
   const fr = FRS();
   if (!frOn()) { toast(T('💡 Active d\'abord le partage pour lancer un défi', '💡 Turn on sharing first to start a challenge')); return; }
   if (chActive() >= CH_ACT) { toast(T(`Tu as déjà ${CH_ACT} défis en cours : termine-en un avant d'en lancer un autre.`, `You already have ${CH_ACT} challenges running: finish one first.`)); return; }
@@ -12897,8 +12932,8 @@ function vGuild() {
 }
 /* Pages de détail : les sections complètes, une à la fois */
 function vGHero() { gPrep(); return statusCard(); }
-function vGQuests() { gPrep(); return `${chestPendBtn()}${eventCard()}<div class="card sysw gwin" data-gid="today">${questCard('inner')}</div>`; }
-function vGRaid() {
+function vGQuests() { useMark('dg'); gPrep(); return `${chestPendBtn()}${eventCard()}<div class="card sysw gwin" data-gid="today">${questCard('inner')}</div>`; }
+function vGRaid() { useMark('raid');
   gPrep(); setTimeout(() => { gldSync(); }, 500);
   const r = raidCard();
   return `<div class="card sysw gwin">${r ? `<div class="raidbox">${r}</div>` : `<p class="small muted" style="margin:0 0 10px">${T('Ajoute des amis ou rejoins une guilde pour combattre des boss de raid ensemble.', 'Add friends or join a guild to fight raid bosses together.')}</p><button class="btn sm" data-act="go" data-v="friends">${T('Mes amis', 'My friends')}</button>`}</div>`;

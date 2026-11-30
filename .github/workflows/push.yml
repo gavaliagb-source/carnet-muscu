@@ -1,0 +1,27 @@
+name: Notifications Runelift
+on:
+  schedule:
+    - cron: '7 12 * * 1'   # lundi 7 h 07 (heure de Montréal, hiver) : nouveau stock du marchand
+    - cron: '7 23 * * 6'   # samedi 18 h 07 (heure de Montréal, hiver) : le raid finit demain
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'shop ou raid'
+        required: true
+        default: 'shop'
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install google-auth==2.35.0 requests==2.32.3
+      - name: Envoyer
+        env:
+          FCM_SA_JSON: ${{ secrets.FCM_SA_JSON }}
+        run: |
+          KIND="${{ github.event.inputs.kind }}"
+          if [ -z "$KIND" ]; then if [ "$(date -u +%u)" = "1" ]; then KIND=shop; else KIND=raid; fi; fi
+          python3 scripts/fcm_send.py "$KIND"
