@@ -106,3 +106,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-11-30 | 9.203.0 | Claude | Poses endormies du familier parasite, fiche de reprise créée |
 | 2026-11-30 | 9.203.0 | Claude | AGENTS.md et CLAUDE.md (lus automatiquement par les agents), vérification automatique sur GitHub |
 | 2026-11-30 | 9.204.0 | Claude | Riposte du boss de raid, 4 nouveaux objets (INV), secrets : Insomniaque, Barnabé tapoté 7 fois, record d'anniversaire, trois 1 au dé, séance oubliée volée, titres secrets (SECRET_T) |
+| 2026-11-30 | 9.205.0 | Claude | Easter egg du fantôme perdu (ghostStart, ghostPaint, ghostTap, COMP.fantome) prêt mais en veille : GHOST_ART = false tant que les images comp/fantome0-2.webp et 0s-2s.webp ne sont pas en ligne |
