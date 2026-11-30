@@ -584,6 +584,7 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
 .setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
 .setrow.swiping{transition:none}.setrow.swok{background:color-mix(in srgb,var(--ok) 18%,transparent);border-radius:10px}
+.wavg{padding:12px 14px}.wavgv{font-size:30px;font-weight:900;line-height:1.1}.wavgv small{font-size:14px;color:var(--muted);font-weight:700}
 .cdseg{margin:0 0 12px}.trseg button{font-size:12.5px;padding-left:4px;padding-right:4px;white-space:nowrap}.rcmini{cursor:pointer}.rcchips{display:flex;flex-wrap:wrap;gap:6px}.rcchip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:hsl(var(--rh) 70% 45% / .16);color:hsl(var(--rh) 75% 62%);border:1px solid hsl(var(--rh) 70% 45% / .45)}.recwk{display:flex;gap:6px;height:46px;align-items:flex-end;margin-top:12px}.recwk span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end}.recwk i{display:block;width:100%;max-width:22px;border-radius:4px}.recwk small{font-size:10px;color:var(--muted)}.nkcal{margin:8px 0 8px}.nkcal b{font-size:30px;font-weight:900}.nbar{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:2px}.nbar i{display:block}.nmac{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}.nmac span{flex:1;min-width:90px;display:flex;flex-direction:column;font-size:12px;color:var(--muted)}.nmac span i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.nmac b{color:var(--text);font-size:17px}
 .guide .gbar{height:6px;border-radius:4px;background:var(--line);margin:10px 0 6px;overflow:hidden}.guide .gbar i{display:block;height:100%;background:var(--accent)}.grow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 2px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit}.grow.ok{opacity:.55}.gck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:#111}.grow.ok .gck{background:var(--accent);border-color:var(--accent)}nav button{position:relative}.navdot{display:none;position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}nav button.new .navdot{display:block}
 .cpw.slp .cpsq{position:relative;display:block;max-width:100%}.cpw.slp .cpsq img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:fill;animation:cpBr 4.8s ease-in-out infinite}.cpw.slp .cpfx{left:var(--zx);top:var(--zy);right:auto}.cpw.slp .cpfx.b{margin:-.5em 0 0 .7em}@keyframes cpBr{0%,100%{transform:scale(1,1)}50%{transform:scale(1.008,1.03)}}
@@ -3335,10 +3336,10 @@ function vBody() {
     const avg = wk.reduce((s, p) => s + +p.v, 0) / wk.length;
     const prev = ws.length > 1 ? ws[ws.length - 2] : null;
     const delta = prev ? +lastE.v - +prev.v : null;
-    stats = `<div class="row" style="margin-bottom:12px">
-      <div class="stat"><span class="muted small">Dernier poids</span><b>${DN(lastE.v)} ${U()}</b></div>
-      <div class="stat"><span class="muted small">Moy. 7 jours</span><b>${dec1(avg)}</b></div>
-      <div class="stat"><span class="muted small">Vs précédent</span><b>${delta == null ? '—' : (delta > 0 ? '+' : '') + DN(Math.round(delta * 10) / 10)}</b></div></div>`;
+    const pw = ws.filter(p => { const t = lastT - new Date(p.d + 'T12:00').getTime(); return t > 6 * 864e5 && t <= 13 * 864e5; }), pavg = pw.length ? pw.reduce((s, p) => s + +p.v, 0) / pw.length : null, dw = pavg == null ? null : avg - pavg;
+    stats = `<div class="card wavg"><div class="row between" style="align-items:flex-end"><div><span class="muted small">${T('Poids moyen sur 7 jours', '7-day average weight')}</span><div class="wavgv">${dec1(avg)} <small>${U()}</small></div></div>
+      <div style="text-align:right"><span class="muted small">${T('vs 7 jours avant', 'vs previous 7 days')}</span><div><b style="color:${dw == null ? 'var(--muted)' : Math.abs(dw) < .05 ? 'var(--text)' : dw < 0 ? '#60a5fa' : '#fb923c'}">${dw == null ? '—' : (dw > 0 ? '+' : '') + dec1(dw) + ' ' + U()}</b></div></div></div>
+      <div class="small muted" style="margin-top:6px">${T('Dernière pesée', 'Last weigh-in')} : ${DN(lastE.v)} ${U()}${delta == null ? '' : ` (${delta > 0 ? '+' : ''}${DN(Math.round(delta * 10) / 10)})`} · ${T('le poids d\'un jour varie avec l\'eau et le sel : la moyenne est plus fiable.', 'one day\'s weight moves with water and salt: the average is more reliable.')}</div></div>`;
   }
   const opts = [['w', 'Poids (' + U() + ')'], ...MEAS.map(([k, l]) => [k, l + ' (' + MU() + ')']), ...NUTRI.map(([k, l, u]) => [k, l + ' (' + u + ')'])];
   const pts = bodySeries(bodyMetric);
@@ -4658,7 +4659,7 @@ function vTrain() {
   const a = S.active;
   let h = trSeg('train'); try { h += moonBanner(); } catch (e) {}
   if (a) h += `<div class="card" style="border-color:var(--accent)"><div class="row between"><div><h3>Séance en cours</h3><span class="muted small">${esc(a.routineName)} · ⏱ <span id="elapsed2">${fmtDur(Date.now() - new Date(a.start))}</span></span></div><button class="btn primary sm" data-act="go-workout">Reprendre</button></div></div>`;
-  h += recCard();
+  if (!a) h += formeCard(); /* 9.195 : une seule carte « Forme du jour » (forme du matin + muscles) */
   if (!a) h += startGuide();
   h += todayCard();
   syncSystem(); if (GAME()) { clsSync(); evCheck(); h += guildStrip(); setTimeout(evAnnounce, 0); }
@@ -4666,7 +4667,6 @@ function vTrain() {
   if (deloadOn()) h += `<div class="card" style="border-color:var(--warm)"><div class="row between"><div><b>🪶 Semaine de récupération</b><br><span class="muted small">Charges −${S.settings.deload.pct} % jusqu'au ${new Date(S.settings.deload.until + 'T12:00').toLocaleDateString(LOC(), {day: 'numeric', month: 'long'})}</span></div><button class="btn sm" data-act="deload-off">Arrêter</button></div></div>`;
   if (!S.history.length && !S.settings.xferHide) h += `<div class="card" style="border-color:var(--accent)"><div class="row between" style="align-items:flex-start"><div><b>📲 ${T('Tu viens d\'une autre appli?', 'Coming from another app?')}</b><br><span class="muted small">${T('Ramène ton historique, tes records et tes routines de Hevy, Strong ou de n\'importe quelle appli qui exporte un fichier CSV.', 'Bring your history, records and routines from Hevy, Strong or any app that exports a CSV file.')}</span></div><button class="btn sm ghost" data-act="xfer-hide" aria-label="${T('Masquer', 'Hide')}">✕</button></div><button class="btn primary block" data-act="xfer-open" style="margin-top:10px">📥 ${T('Importer mon fichier CSV', 'Import my CSV file')}</button></div>`;
   if (FRS().fb && !FRS().list.length && !(FRS().reqOut || []).length && !S.settings.frHintHide) h += `<div class="card" style="border-color:var(--accent)"><div class="row between" style="align-items:flex-start"><div><b>👥 ${T('Entraîne-toi avec tes amis', 'Train with your friends')}</b><br><span class="muted small">${T('Ajoute tes amis avec leur @pseudo : vous voyez vos séances, vous vous encouragez et vous faites les raids ensemble.', 'Add friends by @username: see each other\'s workouts, cheer each other on and do raids together.')}</span></div><button class="btn sm ghost" data-act="frhint-hide" aria-label="${T('Masquer', 'Hide')}">✕</button></div><button class="btn primary block" data-act="fr-add" style="margin-top:10px">＋ ${T('Ajouter des amis', 'Add friends')}</button></div>`;
-  h += recovMini();
   h += `<button class="btn block big" data-act="gen-open" style="margin-bottom:8px">${IC('spark', '✨')} ${T('Séance générée selon ma récupération', 'Generate a workout from my recovery')}</button><button class="btn block big" data-act="start-empty">${IC('plus', '＋')} ${T('Démarrer un entraînement vide', 'Start an empty workout')}</button>
     <div class="row between" style="margin:18px 0 8px"><h2 style="margin:0">Routines</h2><button class="btn sm" data-act="new-folder" aria-label="Nouveau dossier">${IC('folderp', '📁＋')}</button></div>
     <div class="row trow" style="margin-bottom:12px;gap:8px"><button class="btn" style="flex:1" data-act="new-routine">${IC('clip', '📋')} ${T('Nouv. routine', 'New routine')}</button><button class="btn" style="flex:1" data-act="ai-menu">${IC('spark', '🤖')} ${T('Assistant IA', 'AI assistant')}</button><button class="btn" data-act="train-more" aria-label="${T('Plus', 'More')}">${IC('more', '⋯')}</button></div>`;
@@ -5283,6 +5283,18 @@ function realTdee() {
   const avg = kc.reduce((a, v) => a + v, 0) / kc.length, t = avg - dv * 7700 / days;
   return {n: kc.length, tdee: Math.round(t / 10) * 10, avg: Math.round(avg)};
 }
+/* Ajustement automatique (9.195) : toutes les 2 semaines, on compare le poids moyen réel au rythme visé et on corrige de 100 à 200 kcal.
+   Seulement si tu ne notes pas ce que tu manges (sinon la dépense réelle corrige déjà le plan). */
+function nAdjust(kg, obj, gp, tdSrc) {
+  const A = S.settings.kAdj = S.settings.kAdj || {v: 0}; if (tdSrc === 'r') return A;
+  const now = Date.now(); if (A.t && now - A.t < 14 * 864e5) return A;
+  const ws = bodySeries('w'), avgIn = (a, b) => { const L = ws.filter(p => { const t = now - new Date(p.d + 'T12:00'); return t >= a * 864e5 && t < b * 864e5; }); return L.length >= 2 ? L.reduce((s, p) => s + +p.v, 0) / L.length : null; };
+  const w1 = avgIn(0, 7), w0 = avgIn(14, 21); if (w1 == null || w0 == null) { if (!A.t) A.t = now; return A; }
+  const k = U() === 'kg' ? 1 : 1 / 2.20462, act = (w1 - w0) * k / 2, tgt = gp ? gp.kgWk : ({fat: -.005, muscle: .0025, force: .001}[obj] || 0) * kg, diff = act - tgt;
+  let step = 0; if (Math.abs(diff) > .15) step = (diff > 0 ? -1 : 1) * (Math.abs(diff) > .4 ? 200 : 100);
+  A.v = Math.max(-500, Math.min(500, (+A.v || 0) + step)); A.t = now; A.last = step; A.d = dkey(new Date()); try { saveLocal(); } catch (e) {}
+  return A;
+}
 function nutriPlan() {
   const L = S.body.filter(b => b.w != null && +b.w > 0).sort((a, b) => a.d.localeCompare(b.d)).pop(), m = ME();
   const miss = [!L && T('ton poids', 'your weight'), !m.h && T('ta taille', 'your height'), !m.age && T('ton âge', 'your age'), !m.sex && T('ton sexe', 'your sex')].filter(Boolean);
@@ -5296,6 +5308,7 @@ function nutriPlan() {
   /* Objectif de poids avec un rythme : les calories suivent le rythme choisi (1 kg de gras ≈ 7 700 kcal) */
   const gp = obj === 'recomp' ? null : goalPace(kg); if (gp) adj = (gp.kgWk * 7700 / 7) / tdee;
   let kcal = Math.max(tdee * (1 + adj), f ? 1300 : 1600, bmr * 1.05); kcal = Math.round(kcal / 10) * 10;
+  const ka = nAdjust(kg, obj, gp, tdSrc); if (ka.v) kcal = Math.max(f ? 1300 : 1600, kcal + ka.v);
   /* Bilan de la semaine : l'objectif ne bouge qu'une fois par semaine (le lundi), sauf si tu changes d'objectif */
   const wk = dkey(weekStart(new Date())), sig = [obj, S.settings.wGoal ? S.settings.wGoal.v + '/' + (S.settings.wGoal.p ?? 1) : '', days, m.age, m.h].join('|'), ck = S.settings.nck;
   let chk = null;
@@ -5329,7 +5342,7 @@ function nutriCard(full) {
   const bar = (v, c) => `<i style="flex:${v};background:${c}"></i>`, kp = n.prot * 4, kc = n.carb * 4, kf = n.fat * 9;
   return `<div class="card nutri"><div class="row between"><b>${T('Mon plan nutrition', 'My nutrition plan')}</b><span class="small muted">${OBJ[n.obj] || ''}${n.gp ? ` · ${fmtPace(n.gp.kgWk * (U() === 'kg' ? 1 : 2.20462), n.gp.dir)}` : ''}</span></div>
     ${n.chk && !S.settings.nckSeen ? `<div class="nchk"><b>${T('Bilan de la semaine', 'Weekly check-in')}</b><span class="small">${T(`Ton objectif passe de ${n.chk.from.toLocaleString(LOC())} à ${n.chk.to.toLocaleString(LOC())} kcal, d'après ton poids tendance${n.tdSrc === 'r' ? ' et ce que tu as mangé' : ''}.`, `Your target goes from ${n.chk.from.toLocaleString(LOC())} to ${n.chk.to.toLocaleString(LOC())} kcal, based on your trend weight${n.tdSrc === 'r' ? ' and what you ate' : ''}.`)}</span><button class="btn sm" data-act="nck-ok">OK</button></div>` : ''}
-    <div class="nkcal"><b>${n.kcal.toLocaleString(LOC())}</b> <span class="muted">kcal / ${T('jour', 'day')}</span></div>
+    <div class="nkcal"><b>${n.kcal.toLocaleString(LOC())}</b> <span class="muted">kcal / ${T('jour', 'day')}</span></div>${S.settings.kAdj && S.settings.kAdj.v ? `<div class="small muted" style="margin:-4px 0 8px">${T(`Ajusté de ${S.settings.kAdj.v > 0 ? '+' : ''}${S.settings.kAdj.v} kcal d'après ton poids moyen des 2 dernières semaines.`, `Adjusted by ${S.settings.kAdj.v > 0 ? '+' : ''}${S.settings.kAdj.v} kcal from your average weight over the last 2 weeks.`)}</div>` : ''}
     <div class="nbar">${bar(kp, '#60a5fa')}${bar(kc, '#facc15')}${bar(kf, '#fb7185')}</div>
     <div class="nmac"><span><i style="background:#60a5fa"></i>${T('Protéines', 'Protein')}<b>${n.prot} g</b></span><span><i style="background:#facc15"></i>${T('Glucides', 'Carbs')}<b>${n.carb} g</b></span><span><i style="background:#fb7185"></i>${T('Lipides', 'Fat')}<b>${n.fat} g</b></span></div>
     ${nToday(n)}
@@ -5785,6 +5798,42 @@ function recovSVG(shapes, f, dx) {
     if (t === 'r') return `<rect x="${g[0] + dx}" y="${g[1]}" width="${g[2]}" height="${g[3]}" rx="${g[4]}" style="${st}"/>`;
     return `<polygon points="${g[0].split(' ').map(q => { const [x, y] = q.split(',').map(Number); return (x + dx) + ',' + y; }).join(' ')}" style="${st}"/>`;
   }).join('');
+}
+/* Forme du jour (9.195) : la forme du matin (montre) et les muscles de la séance prévue, en une carte qui agit */
+const LIGHT_PCT = 10;
+function rtTired(r, lim = .6) { // muscles principaux de la routine encore fatigués
+  if (!r || !S.history.length) return []; let f; try { f = recovery().f; } catch (e) { return []; } const out = new Set();
+  (r.exercises || []).forEach(e => { const L = libEntry(e.name); if (L) L.p.forEach(m => { if ((f[m] || 0) >= lim) out.add(m); }); }); return [...out];
+}
+function formeData() {
+  let rs = null; try { rs = recScore(); } catch (e) {} let r = null; try { r = schedR(dayIdx(new Date())); } catch (e) {}
+  let f = {}; try { f = recovery().f; } catch (e) {}
+  const ms = new Set(); if (r) (r.exercises || []).forEach(e => { const L = libEntry(e.name); if (L) L.p.forEach(m => ms.add(m)); });
+  const list = ms.size ? [...ms] : Object.keys(f), mu = list.length ? Math.round(100 * (1 - list.reduce((t, m) => t + (f[m] || 0), 0) / list.length)) : 100;
+  const sc = rs ? Math.round(rs.sc * .6 + mu * .4) : mu; return {sc, rs, mu, r, tired: r ? rtTired(r) : [], f};
+}
+function formeCard() {
+  if (!S.history.length) return recCard(); // pas encore de séance : seulement l'invitation à connecter la montre, s'il y a lieu
+  const d = formeData(), lvl = d.sc >= 75 ? 2 : d.sc >= 50 ? 1 : 0, col = ['var(--bad)', '#f5c542', 'var(--ok)'][lvl];
+  const lab = [T('Forme faible', 'Low readiness'), T('Forme correcte', 'Okay'), T('Pleine forme', 'Fully charged')][lvl];
+  const tip = lvl === 2 ? T('Bonne journée pour viser un record.', 'A good day to go for a record.') : lvl === 1 ? T('Séance normale, sans forcer les records.', 'Normal workout, no need to chase records.') : T(`Mieux vaut une séance allégée : −${LIGHT_PCT} % de charge et une série de moins.`, `Better go light today: −${LIGHT_PCT} % load and one set less.`);
+  const x = d.rs && d.rs.x || {}, hm2 = m => `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')}`, det = [];
+  if (x.sl) det.push(`${T('Sommeil', 'Sleep')} ${hm2(x.sl)}`); if (x.rhr) det.push(`${T('Pouls au repos', 'Resting pulse')} ${x.rhr}`); if (x.hrv) det.push(`${T('VFC', 'HRV')} ${x.hrv} ms`);
+  const chip = m => `<span class="rcchip" style="--rh:${Math.round(120 * (1 - (d.f[m] || 0)))}">${esc(musN(m))} ${Math.round((1 - (d.f[m] || 0)) * 100)}&nbsp;%</span>`;
+  const tired = Object.entries(d.f).filter(([m, v]) => v >= .5 && !/^cardio$/i.test(m)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([m]) => m);
+  return `<div class="card recc forme" style="--rc:${col}"><div class="row" style="gap:14px;align-items:center"><div class="recring" style="--p:${d.sc}"><b>${d.sc}</b><small>%</small></div>
+    <div style="flex:1;min-width:0"><div class="row between"><span class="small muted">${T('Forme du jour', 'Today\'s readiness')}</span><button class="btn sm ghost" data-act="go" data-v="recov" aria-label="${T('Détail des muscles', 'Muscle details')}">${CHEV}</button></div>
+    <b style="color:var(--rc)">${lab}</b><div class="small">${tip}</div>${det.length ? `<div class="small muted" style="margin-top:2px">${det.join(' · ')}</div>` : !d.rs ? `<div class="small muted" style="margin-top:2px">${T('D\'après tes séances des 4 derniers jours.', 'From your workouts of the last 4 days.')}</div>` : ''}</div></div>
+    ${d.r && d.tired.length ? `<div class="small" style="margin-top:8px;color:#f5c542">${T(`Encore fatigués pour ${esc(d.r.name)} : `, `Still tired for ${esc(d.r.name)}: `)}${d.tired.map(m => esc(musN(m))).join(', ')}</div>` : tired.length ? `<div class="rcchips" style="margin-top:8px">${tired.map(chip).join('')}</div>` : ''}
+    ${d.r && lvl === 0 ? `<button class="btn primary block" data-act="light-go" data-rid="${d.r.id}" style="margin-top:10px">${T(`Séance allégée : ${esc(d.r.name)}`, `Light workout: ${esc(d.r.name)}`)}</button>` : ''}${HC() && !hcOn() && !S.settings.recHide ? `<button class="btn sm block" data-act="hc-on" style="margin-top:8px;background:none">${ic('heart', 14)} ${T('Ajouter le sommeil et le pouls (montre)', 'Add sleep and pulse (watch)')}</button>` : ''}</div>`;
+}
+function lightStart(rid) { // séance allégée : charges −10 %, une série de travail en moins par exercice
+  startWorkout(rid); const a = S.active; if (!a) return; const inc = incr();
+  a.exercises.forEach(e => { if (isCardio(e) || isTimed(e)) return; const ws = e.sets.map((x, i) => x.t === 'W' ? -1 : i).filter(i => i >= 0);
+    if (ws.length > 1) e.sets.splice(ws[ws.length - 1], 1);
+    e.sets.forEach(x => { if (x.t === 'W') return; ['w', 'ph'].forEach(k => {}); if (x.w !== '' && x.w != null && +x.w > 0) x.w = String(Math.max(inc, Math.round(+x.w * (1 - LIGHT_PCT / 100) / inc) * inc)); });
+    if (e.target && +e.target.sets > 1) e.target.sets = +e.target.sets - 1; });
+  a.light = 1; a.routineName = a.routineName + T(' (allégée)', ' (light)'); saveLocal(); render(); toast(T(`Séance allégée : −${LIGHT_PCT} % et une série de moins`, `Light workout: −${LIGHT_PCT} % and one set less`));
 }
 function recovMini() { // accueil : les muscles prêts et ceux encore fatigués, en un coup d'œil (touche pour le détail)
   if (!S.history.length) return ''; let r; try { r = recovery(); } catch (e) { return ''; }
@@ -8367,9 +8416,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.194.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.195.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.195.0', d: '2026-11-30', fr: ["Nouvelle carte « Forme du jour » : la forme du matin (montre) et la récupération de tes muscles réunies, avec un score.", "Forme faible : bouton « Séance allégée » (charges −10 % et une série de moins par exercice, en une touche).", "Avant de démarrer une routine dont un muscle est encore fatigué, l'appli te prévient et propose la séance allégée.", "Mesures : le poids moyen sur 7 jours passe en premier, comparé à la semaine d'avant.", "Plan nutrition : toutes les 2 semaines, les calories s'ajustent selon l'évolution réelle de ton poids (si tu ne notes pas ce que tu manges).", "Hors ligne : l'appli s'ouvre tout de suite, même sans réseau. Les consignes des exercices et les images de tes routines sont gardées pour la salle.", "Montre Wear OS : une seule source de cardio, moins de réveils écran éteint, et arrêt automatique après 30 min sans activité."], en: ["New “Today's readiness” card: your morning readiness (watch) and your muscle recovery in one place, with a score.", "Low readiness: “Light workout” button (−10 % load and one set less per exercise, in one tap).", "Before you start a routine with a muscle that is still tired, the app warns you and offers the light workout.", "Measures: the 7-day average weight comes first, compared to the week before.", "Nutrition plan: every 2 weeks, calories adjust to your real weight trend (if you do not log what you eat).", "Offline: the app opens instantly, even without network. Exercise instructions and the images of your routines are kept for the gym.", "Wear OS watch: a single heart-rate source, fewer wake-ups with the screen off, and an automatic stop after 30 min without activity."]},
   {v: '9.194.0', d: '2026-11-30', fr: ["Premier lancement : « Essayer sans compte » d'abord, et seulement 3 étapes (objectif, niveau, style). Ton programme de départ est prêt tout seul. Après ta séance, l'appli te propose de la sauvegarder avec Google.", "En séance : la première série est visible sans défiler. L'épreuve du mois tient en une ligne (touche-la pour la déplier) et le mode focus est un petit bouton en haut.", "Plus de visite guidée ni de fenêtre pendant une séance. Un record donne une petite animation tout de suite, et son grand écran arrive à la fin de la séance.", "Valide une série en touchant sa ligne ou en la glissant vers la droite.", "Nouvelle colonne RPE (effort de 6 à 10), à activer dans Réglages → Séance.", "Appli Android : bouton « Série faite » dans la notification de l'écran verrouillé.", "Corrigé : un coffre acheté chez Barnabé n'arrivait pas dans tes coffres depuis la 9.188. Les coffres manquants de cette semaine te sont livrés."], en: ["First launch: “Try without an account” first, and only 3 steps (goal, level, style). Your starting program is ready on its own. After your workout, the app offers to back it up with Google.", "During a workout: the first set is visible without scrolling. The monthly trial fits on one line (tap it to expand) and focus mode is a small button at the top.", "No more tours or pop-ups during a workout. A record gives a small animation right away, and its big screen comes at the end of the workout.", "Log a set by tapping its row or swiping it to the right.", "New RPE column (effort from 6 to 10), to turn on in Settings → Workout.", "Android app: “Set done” button in the lock-screen notification.", "Fixed: a chest bought from Barnaby did not reach your chests since 9.188. This week's missing chests are delivered."]},
   {v: '9.193.0', d: '2026-11-30', fr: ["Supprimer mon compte efface maintenant aussi les copies de tes photos de progrès sauvegardées en ligne et ton code ami.", "Nouveau réglage : Réglages → Confidentialité et compte → Statistiques d'usage anonymes, pour les couper quand tu veux.", "Politique de confidentialité mise à jour : statistiques d'usage anonymes, notifications Android, et comment supprimer ton compte, avec ou sans l'appli.", "Appli Android : les nouvelles de tes amis sont vérifiées toutes les 2 heures au lieu de 15 minutes, pour ménager la batterie et les serveurs."], en: ["Delete my account now also erases the copies of your progress photos saved online and your friend code.", "New setting: Settings → Privacy and account → Anonymous usage statistics, to turn them off any time.", "Privacy policy updated: anonymous usage statistics, Android notifications, and how to delete your account, with or without the app.", "Android app: your friends' news is checked every 2 hours instead of every 15 minutes, to save battery and server load."]},
   {v: '9.192.0', d: '2026-11-30', fr: ["Donjon intégré aux coffres : chaque séance de la semaine ouvre une salle (potion aux salles 2 et 4), et au bout t'attend un coffre épique. Plus de porte à choisir.", "Record battu : un écran à lui, avec ton héros qui frappe, le record en grand et un coffre épique (1 par jour). Ta guilde est prévenue dans le chat.", "Lune de chance : une bannière te prévient 3 jours avant, pour garder tes coffres et les ouvrir avec +1 au dé.", "Historique et calendrier réunis : le calendrier en haut, tes séances juste en dessous.", "Statistiques : les rangs par muscle et le bilan de l'année sont maintenant dedans."], en: ["Dungeon merged into chests: each workout of the week opens a room (a potion at rooms 2 and 4), and an epic chest waits at the end. No more door to pick.", "Record broken: its own screen, with your hero striking, the record shown big and an epic chest (1 per day). Your guild is told in the chat.", "Luck moon: a banner warns you 3 days ahead, so you can save your chests and open them with +1 to the dice.", "History and calendar together: the calendar at the top, your workouts right below.", "Statistics: muscle ranks and the year review now live there."]},
@@ -13869,7 +13919,13 @@ function onClickAct0(e) {
   const A = S.active;
   if (['ai-copy', 'ai-share', 'ai-all', 'ai-history', 'paste', 'edit', 'dup-routine'].includes(act) && b.closest('.sheet') && !b.closest('#pv')) closeModal();
   switch (act) {
-    case 'start': startWorkout(rid); break;
+    case 'start': { const rr = S.routines.find(x => x.id === rid), td = !b.dataset.force && !S.active && rr ? rtTired(rr, .7) : [];
+      if (td.length) { modal(`<h2 style="margin:0 0 6px">${T('Muscles encore fatigués', 'Muscles still tired')}</h2><p class="small">${T(`Pour ${esc(rr.name)}, ces muscles n'ont pas fini de récupérer : `, `For ${esc(rr.name)}, these muscles have not recovered yet: `)}<b>${td.map(m => esc(musN(m))).join(', ')}</b>.</p>
+        <button class="btn primary block" data-act="light-go" data-rid="${rid}" style="margin-top:10px">${T(`Séance allégée (−${LIGHT_PCT} %, une série de moins)`, `Light workout (−${LIGHT_PCT} %, one set less)`)}</button>
+        <button class="btn block" data-act="start" data-rid="${rid}" data-force="1" style="margin-top:8px">${T('Démarrer quand même', 'Start anyway')}</button>
+        <button class="btn block" data-act="close" style="margin-top:8px;background:none">${T('Choisir une autre routine', 'Pick another routine')}</button>`, {id: 'tiredq'}); break; }
+      closeAll(); startWorkout(rid); break; }
+    case 'light-go': closeAll(); lightStart(rid); break;
     case 'back': back(); break;
     case 'test-vib': if (navigator.vibrate || isIOS) { const ok = haptic([200, 100, 200]); toast(ok ? T('📳 Vibration envoyée. Rien senti? Vois les conseils plus bas.', '📳 Vibration sent. Felt nothing? See the tips below.') : T('⚠️ Le téléphone a refusé la vibration', '⚠️ The phone refused the vibration')); } else toast(T('⚠️ Vibration non disponible dans ce navigateur', '⚠️ Vibration not available in this browser')); break;
     case 'test-notif': { const swc = navigator.serviceWorker && navigator.serviceWorker.controller; if (notifOn() && swc) { swc.postMessage({type: 'rest-at', at: Date.now() + 8000, title: T('✅ Repos terminé (test)', '✅ Rest over (test)'), body: T('À toi : Développé couché · 185 lb × 8 (série 2/3)', 'Your turn: Bench press · 185 lb × 8 (set 2/3)')}); toast(T('⌚ Notification dans 8 s : éteins l\'écran maintenant et regarde ta montre', '⌚ Notification in 8 s: turn off the screen now and look at your watch')); break; } toast(T('⌚ Notification dans 5 s : éteins l\'écran ou regarde ta montre', '⌚ Notification in 5 s: turn off the screen or look at your watch')); setTimeout(() => notify(T('✅ Repos terminé (test)', '✅ Rest over (test)'), T('À toi : Développé couché · 185 lb × 8 (série 2/3)', 'Your turn: Bench press · 185 lb × 8 (set 2/3)')), 5000); break; }
@@ -15581,6 +15637,15 @@ setTimeout(() => { window.rlBoot = 1; if (cur().v === 'workout' && S.active && S
 setTimeout(() => { try { const fr = FRS(), x = frHu(); if (frOn() && x && fr.huL !== x.l) { fr.huL = x.l; save(); frQueue(false); } } catch (e) {} }, 6000);
 setTimeout(() => loadTxt(), 5000);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+/* Hors ligne (9.195) : les images des exercices de tes routines et de tes dernières séances sont mises en cache, une fois par jour ou quand elles changent */
+function offlinePrep() { try {
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller || !navigator.onLine) return;
+  const names = new Set(); S.routines.forEach(r => (r.exercises || []).forEach(e => names.add(e.name))); S.history.slice(-10).forEach(h => h.exercises.forEach(e => names.add(e.name)));
+  const urls = []; names.forEach(n => { const L = libEntry(n), k = L && rdOf(L); if (k) urls.push(`rd/${k}-t.webp`, `rd/${k}.webp`); });
+  const sig = dkey(new Date()) + ':' + strHash(urls.join('|')); let old = ''; try { old = localStorage.getItem('rl-offp') || ''; } catch (e) {}
+  if (!urls.length || old === sig) return; navigator.serviceWorker.controller.postMessage({type: 'precache', urls}); try { localStorage.setItem('rl-offp', sig); } catch (e) {}
+} catch (e) {} }
+setTimeout(offlinePrep, 9000);
 </script>
 </body>
 </html>

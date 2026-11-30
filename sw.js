@@ -1,5 +1,5 @@
 const CACHE = 'carnet-muscu-v5';
-const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './changelog.json', './exos.js', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './changelog.json', './exos.js', './exos-fr.json', './exos-en.json', './icon-192.png', './icon-512.png']; // consignes FR/EN : disponibles hors ligne dès l'installation
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'carnet-remind' && k !== 'carnet-img').map(k => caches.delete(k)))));
@@ -13,15 +13,10 @@ self.addEventListener('fetch', e => {
   // La page elle-même : toujours vérifier auprès du serveur (sinon le cache du navigateur peut garder l'ancienne version ~10 min)
   const u = new URL(e.request.url), page = u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname); // seulement la page de l'appli (pas privacy.html)
   if (page) {
-    // La page : on demande la dernière version au serveur, mais si le réseau est lent (> 2,5 s), on ouvre tout de suite
-    // la version en cache — la nouvelle se télécharge quand même en arrière-plan et servira à la prochaine ouverture.
+    // 9.195 : la page s'ouvre tout de suite avec la copie en cache (même sans réseau, sans attendre).
+    // La dernière version se télécharge en arrière-plan et sert à l'ouverture suivante. Pas de copie : on attend le réseau.
     const net = fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin'}).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); } return r; });
-    const cached = () => caches.match('./index.html').then(r => r || caches.match(e.request, {ignoreSearch: true}));
-    e.respondWith(new Promise(res => {
-      let done = false; const fin = r => { if (!done && r) { done = true; res(r); } };
-      const t = setTimeout(() => cached().then(fin), 2500);
-      net.then(r => { clearTimeout(t); fin(r); }).catch(() => { clearTimeout(t); cached().then(r => fin(r || Response.error())); });
-    }));
+    e.respondWith(caches.match('./index.html').then(r => r || caches.match(e.request, {ignoreSearch: true})).then(hit => hit || net).catch(() => net));
     e.waitUntil(net.catch(() => {}));
     return;
   }
@@ -71,6 +66,10 @@ const restShow = d => { if (d.at === lastAt) return Promise.resolve(); lastAt = 
 }); };
 self.addEventListener('message', e => {
   const d = e.data || {};
+  if (d.type === 'precache' && Array.isArray(d.urls)) { // images des exercices de tes routines : gardées pour la salle sans réseau
+    e.waitUntil(caches.open(CACHE).then(c => Promise.all(d.urls.slice(0, 300).map(u => c.match(u).then(hit => hit || fetch(u).then(r => { if (r.ok) return c.put(u, r); }).catch(() => {}))))));
+    return;
+  }
   if (d.type === 'rest-at' || d.type === 'rest-cancel') {
     if (restJob) { clearTimeout(restJob.t); restJob.done(); restJob = null; }
     if (d.type === 'rest-cancel') return;
