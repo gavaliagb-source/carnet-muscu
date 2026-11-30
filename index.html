@@ -2695,7 +2695,7 @@ function finishWorkout() {
   const rtR = S.routines.find(x => x.id === a.routineId), rtCh = routineChanges(a, rtR);
   window._rtUpd = rtCh.length ? {rid: a.routineId, ex: JSON.parse(JSON.stringify(a.exercises))} : null;
   const chest = GAME() ? chestRoll(id, exercises, prs.length) : null;
-  const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = GAME() ? attrFinish(S.history[S.history.length - 1]) : 0, eggX = GAME() ? eggFinish(S.history[S.history.length - 1]) : 0; try { spCheck(S.history[S.history.length - 1]); } catch (e) {} if (GAME()) stCheck(); if (GAME()) evCheck();
+  const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = GAME() ? attrFinish(S.history[S.history.length - 1]) : 0, eggX = GAME() ? eggFinish(S.history[S.history.length - 1]) : 0; try { if (GAME()) backFinish(S.history[S.history.length - 1]); } catch (e) {} try { spCheck(S.history[S.history.length - 1]); } catch (e) {} if (GAME()) stCheck(); if (GAME()) evCheck();
   const cpB = compOn() && GAME() ? compOf(huBefore) : null, cpBond = cpB ? compBondWorkout(S.history[S.history.length - 1], prs.length, !!sysNew.quest) : null;
   const meAfter = medalsEarned(), huAfter = hunter(meAfter), medDefs = meAfter.defs, medNew = Object.keys(meAfter.got).filter(k => !medBefore[k]).map(k => medDefs.find(d => d.id === k)).filter(Boolean);
   const cpA = compOn() && GAME() ? compSync(huAfter) : null, cpEvo = cpB && cpA && cpA.sp && cpB.sp === cpA.sp && cpA.st > cpB.st, cpRdy = cpA && compReady(huAfter.p ? 100 : huAfter.lvl); window._cpEvo = cpEvo ? [cpB, cpA] : null;
@@ -8127,9 +8127,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.170.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.170.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.170.1', d: '2026-11-29', fr: ['Bonus de retour : après 7 jours sans séance, ta première séance rapporte +250 XP. La Guilde te le rappelle dans « À faire ». Ce bonus ne compte pas dans les classements.'], en: ['Welcome-back bonus: after 7 days without a workout, your first workout gives +250 XP. The Guild reminds you in "Do this now". This bonus does not count in rankings.']},
   {v: '9.170.0', d: '2026-11-29', fr: ['Raid : quand ta part est au maximum, une nouvelle action « Renforcer l\'équipe » s\'ouvre pour toutes les classes. Pour 10 points d\'énergie, toute l\'équipe fait +5 % de dégâts pendant 24 h (jusqu\'à 3 renforts en même temps). Ceux qui s\'entraînent beaucoup aident maintenant les autres à finir le boss.'], en: ['Raid: when your share is maxed, a new "Rally the team" action opens for every class. For 10 energy points, the whole team deals +5% damage for 24 h (up to 3 rallies at once). People who train a lot now help the others finish the boss.']},
   {v: '9.169.2', d: '2026-11-29', fr: ['Raid : quand ta part atteint le maximum (MAX), l\'app te le dit et bloque les attaques de dégâts, qui ne servent plus. Ton énergie n\'est plus gaspillée, et les attaques de soutien restent possibles.'], en: ['Raid: when your share reaches the maximum (MAX), the app tells you and blocks damage attacks, which no longer help. Your energy is no longer wasted, and support attacks remain available.']},
   {v: '9.169.1', d: '2026-11-29', fr: ['Guilde : la prochaine chose à faire est maintenant bien collée à ton statut (même contour), les quêtes finies descendent en bas de la carte Quêtes, et sur grand écran les cartes ne s\'étirent plus sur toute la largeur.'], en: ['Guild: the next thing to do now sits flush with your status (same border), finished quests move to the bottom of the Quests card, and on big screens the cards no longer stretch across the full width.']},
@@ -10994,7 +10995,7 @@ function frPhotoPost({f, d, s}) {
     ${frActs(f, s)}${frCmRow(f, s)}</article>`;
 }
 /* ===================== Social : commentaires, défis, raid de guilde, saisons ===================== */
-const XP_PERSO = ['attr', 'tal', 'cls', 'egg', 'eggb', 'gage', 'gagef']; // bonus d'XP qui dépendent de ta classe : ils font monter ton niveau, mais pas les classements (ligues, saison, guilde)
+const XP_PERSO = ['attr', 'tal', 'cls', 'egg', 'eggb', 'gage', 'gagef', 'back']; // bonus d'XP qui dépendent de ta classe : ils font monter ton niveau, mais pas les classements (ligues, saison, guilde)
 const xpRk = x => !XP_PERSO.includes(x.k);
 const xpBonus = (m) => (S.xpb || []).filter(x => !m || String(x.d || '').slice(0, 7) === m).filter(x => !m || xpRk(x)).reduce((a, x) => a + (+x.xp || 0), 0);
 /* ===== Coffres de fin de séance ===== */
@@ -12540,6 +12541,11 @@ const gCap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 const gBar = (pct, col) => `<span class="gbar"><i style="width:${Math.max(0, Math.min(100, pct))}%${col ? ';background:' + col : ''}"></i></span>`;
 function gPrep() { syncSystem(); clsSync(); evCheck(); try { attrAuto(); } catch (e) {} }
 /* La prochaine chose à faire dans le jeu : une seule, la plus utile */
+/* Bonus de retour : après 7 jours sans séance, la première séance rapporte de l'XP en plus (hors classements) */
+const BACK_DAYS = 7, BACK_XP = 250;
+const backGap = () => { const L = S.history; if (!L.length) return 0; return (Date.now() - +new Date(L[L.length - 1].date)) / 864e5; };
+function backFinish(h) { const L = S.history, i = L.indexOf(h); if (i < 1) return 0; const gap = (+new Date(h.date) - +new Date(L[i - 1].date)) / 864e5; if (gap < BACK_DAYS) return 0;
+  if (!giveXp('back', h.id, BACK_XP, '')) return 0; setTimeout(() => toast(T(`Bon retour! +${BACK_XP} XP pour ta première séance après ${Math.floor(gap)} jours`, `Welcome back! +${BACK_XP} XP for your first workout after ${Math.floor(gap)} days`)), 3400); return BACK_XP; }
 function doNow(noQuest) { // noQuest : sans la quête du jour ni la porte du donjon (déjà affichées dans la carte Quêtes juste en dessous)
   try {
     const k = clsCur(), pend = chestsPending().length;
@@ -12554,6 +12560,7 @@ function doNow(noQuest) { // noQuest : sans la quête du jour ni la porte du don
     const q = dailyQuest(); if (!noQuest && q && !q.rest && !q.done) return {act: 'go', v: 'gquests', t: T('Quête du jour', 'Daily quest'), s: `${esc(q.text)} · +150 XP`, b: T('Voir', 'See')};
     { const gp = ggPending()[0]; if (gp) return {act: 'go', v: 'friends', t: T(`Gage à faire : ${esc(ggName(gp.g))}`, `Forfeit to do: ${esc(ggName(gp.g))}`), s: T(`Vaincu par ${esc(ggFriendName(gp.c))} · ${ggFmt(gp.g, gp.p)} · encore ${Math.max(1, Math.ceil((ggUntil(gp.c) - Date.now()) / 864e5))} j`, `Beaten by ${esc(ggFriendName(gp.c))} · ${ggFmt(gp.g, gp.p)} · ${Math.max(1, Math.ceil((ggUntil(gp.c) - Date.now()) / 864e5))} d left`), b: T('Voir', 'See')}; }
     if (eggOn()) { const E = S.egg; return {act: 'egg-info', img: `<span style="flex:none">${eggImg(E.bi, 46)}</span>`, t: T(`Œuf parasite : ${E.n}/${EGG_N} séances`, `Parasite egg: ${E.n}/${EGG_N} workouts`), s: T(`Il absorbe ${EGG_PCT * 100} % de ton XP. Entraîne-toi pour le faire éclore.`, `It absorbs ${EGG_PCT * 100}% of your XP. Train to hatch it.`), b: T('Voir', 'See')}; }
+    if (S.history.length && backGap() >= BACK_DAYS) return {act: 'go', v: 'train', t: T(`Bonus de retour : +${BACK_XP} XP`, `Welcome-back bonus: +${BACK_XP} XP`), s: T(`Ça fait ${Math.floor(backGap())} jours : ta prochaine séance rapporte ${BACK_XP} XP de plus.`, `It has been ${Math.floor(backGap())} days: your next workout gives ${BACK_XP} extra XP.`), b: T('S\'entraîner', 'Train')};
     if (k && unl('raid')) { const p = powCur(); if (!p || powAgain()) return {act: 'pow-open', t: T('Ton pouvoir est prêt', 'Your power is ready'), s: T('Utilise ton pouvoir de la semaine.', 'Use your weekly power.'), b: T('Voir', 'See')}; }
   } catch (e) {}
   return null;
