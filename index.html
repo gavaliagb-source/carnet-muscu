@@ -7088,7 +7088,7 @@ function dailyQuest0(d, extra) {
   const over = pin => { // pin : exercice déjà choisi ce jour-là (gardé dans qPick, pour que la vérification du lendemain porte sur le même)
     if (!pin && (!R || !P)) return null;
     const lastWith = n => (P && P.exercises.some(e => norm(e.name) === norm(n)) ? P : S.history.filter(x => dkey(x.date) < k && x.exercises.some(e => norm(e.name) === norm(n))).pop());
-    const L = (pin ? [pin] : [...new Set(R.exercises.map(e => e.name))]).map(n => { const PP = lastWith(n), pe = PP && PP.exercises.find(e => norm(e.name) === norm(n)); if (!pe) return null;
+    const L = (pin ? [pin] : [...new Set(R.exercises.map(e => e.name))].filter(n => !isBWEx(n))).map(n => { /* poids du corps : la charge notée n'est qu'un lest */ const PP = lastWith(n), pe = PP && PP.exercises.find(e => norm(e.name) === norm(n)); if (!pe) return null;
       const ws = work(pe.sets).filter(x => x.u !== 's' && x.u !== 'c' && +x.w > 0 && +x.r > 0); if (!ws.length) return null;
       const top = ws.reduce((a, x) => e1rm(x.w, x.r) > e1rm(a.w, a.r) ? x : a); let st = null; if (!pin) try { st = stagnation(n); } catch (e) {}
       return {n, pb: e1rm(top.w, top.r), w: +top.w, r: +top.r, st: !!st}; }).filter(Boolean);
@@ -7105,6 +7105,7 @@ function dailyQuest0(d, extra) {
   const byId = id => id === 'cmin' ? cmin() : String(id).startsWith('over|') ? over(String(id).slice(5)) : String(id).startsWith('volp|') ? volp(+String(id).slice(5)) : NEWQ[id] ? NEWQ[id]() : pool.find(x => x.id === id && x.goal != null);
   const today = dkey(new Date()) === k; let qp = (S.qPick || {})[k];
   if (today && R && qp && !qLog()[k] && (S.qPickR || {})[k] && S.qPickR[k] !== R.id) qp = null; // quête choisie pour la routine prévue, mais tu en fais une autre : on la rechoisit pour celle-ci
+  if (today && qp && String(qp).startsWith('over|') && !qLog()[k] && isBWEx(String(qp).slice(5))) qp = null; // ancienne quête sur un exercice au poids du corps : on la rechoisit
   if (today && R && qp && String(qp).startsWith('over|')) { const n = norm(String(qp).slice(5)); // quête choisie pour une autre routine (prévue Push B, faite Push A) : impossible à réussir, on la rechoisit
     if (!R.exercises.some(e => norm(e.name) === n) && !S.history.some(x => dkey(x.date) === k && x.exercises.some(e => norm(e.name) === n)) && !(S.active && S.active.exercises.some(e => norm(e.name) === n))) { delete S.qPick[k]; qp = null; } }
   let q = qp ? byId(qp) : null;
@@ -8139,9 +8140,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.171.4'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.171.5'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.171.5', d: '2026-11-29', fr: ['Quête « Bats ton … » : elle ne vise plus les exercices au poids du corps (pompes, tractions, dips…), où la charge notée n\'est qu\'un lest. Une quête de ce genre déjà choisie aujourd\'hui est remplacée.'], en: ['"Beat your …" quest: it no longer targets bodyweight exercises (push-ups, pull-ups, dips…), where the logged load is only extra weight. Such a quest already picked today is replaced.']},
   {v: '9.171.4', d: '2026-11-29', fr: ['Armes : les exercices au poids du corps (pompes, tractions, dips…) donnent maintenant des armes quand tu bats tes records de répétitions. Avant, une série sans poids ajouté ne comptait pas.'], en: ['Weapons: bodyweight exercises (push-ups, pull-ups, dips…) now give weapons when you beat your rep records. Before, a set with no added weight did not count.']},
   {v: '9.171.3', d: '2026-11-29', fr: ['Épreuve du mois au poids du corps : si tu ne fais que des exercices au poids du corps, le boss du mois te demande un record de répétitions d\'affilée (par exemple 25 pompes en une série) sur ton exercice le plus fait.'], en: ['Bodyweight monthly trial: if you only do bodyweight exercises, the monthly boss asks for a rep record in one set (for example 25 push-ups in a row) on your most-done exercise.']},
   {v: '9.171.2', d: '2026-11-29', fr: ['Exercices au poids du corps (pompes, tractions, dips…) : si tu écris une grosse charge, comme ton poids du corps, l\'app te prévient qu\'il faut seulement noter le poids ajouté, et peut remettre la série au poids du corps en un toucher.'], en: ['Bodyweight exercises (push-ups, pull-ups, dips…): if you enter a big load, like your body weight, the app warns you to only log the added weight, and can set the set back to bodyweight in one tap.']},
