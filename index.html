@@ -8118,9 +8118,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.167.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.167.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.167.1', d: '2026-11-29', fr: ['Chat de guilde : le bouton est maintenant en haut à droite (Guilde, Raid, Ma guilde), avec le nombre de messages non lus.'], en: ['Guild chat: the button is now at the top right (Guild, Raid, My guild), with the number of unread messages.']},
   {v: '9.167.0', d: '2026-11-29', fr: ['Raid : nouvelle présentation. Le boss est en grand en haut avec sa barre de vie, son point faible et sa particularité sont dans deux cases côte à côte, les alertes sont regroupées, et tes attaques sont en grille avec l\'arme, les talents et le chat dans une barre en haut.'], en: ['Raid: new layout. The boss is big at the top with its health bar, its weakness and trait are in two tiles side by side, alerts are grouped, and your attacks are in a grid with the weapon, talents and chat in a bar on top.']},
   {v: '9.166.0', d: '2026-11-29', fr: ['Chat de guilde : parle avec ta guilde (bouton « Chat » sur la carte du raid et dans Ma guilde). Les attaques du raid s\'affichent aussi dans le chat. Les messages restent 7 jours. Touche un membre pour masquer ses messages.'], en: ['Guild chat: talk with your guild ("Chat" button on the raid card and in My guild). Raid attacks show up in the chat too. Messages stay 7 days. Tap a member to hide their messages.']},
   {v: '9.165.1', d: '2026-11-29', fr: ['L\'Épée (exercices sans élément) a maintenant son image.'], en: ['The Sword (exercises without an element) now has its image.']},
@@ -11242,7 +11243,7 @@ function raAttack(k) {
   if (killNow) { sfx(RAID_SND[bi], .3); sfx('kill', .9); sfx('victory', 2.2); const nm = RAID_BOSS[raBossIdx(wk)]; giveXp('rkill', wk, RA_KILL, T(`Coup de grâce sur ${nm[0]}! +${RA_KILL} XP`, `Finishing blow on ${nm[1]}! +${RA_KILL} XP`)); }
   raidCheck(); raShare();
 }
-function raRefresh() { const box = document.querySelector('#app .raidbox'); if (!box) { render(); return; } box.innerHTML = raidCard(); try { snapLater(); } catch (e) {} } // seule la carte du raid est redessinée : pas de rechargement de la page
+function raRefresh() { const box = document.querySelector('#app .raidbox'); if (!box) { render(); return; } box.innerHTML = raidCard(); try { snapLater(); } catch (e) {} try { const hb = document.querySelector('.hbtn[data-v="gchat"]'); if (hb) hb.outerHTML = chatBtn(); } catch (e) {} } // seule la carte du raid est redessinée : pas de rechargement de la page
 let raShT = 0;
 /* Résumé du raid pour les rappels hors de l'appli (téléphone : tâche Android ; web : service worker) */
 function raBrief() {
@@ -11565,7 +11566,7 @@ function raidCard() {
     ${alerts ? `<div class="rdalerts">${alerts}</div>` : ''}${buffs ? `<div class="rdroles" style="margin:0 0 10px">${buffs}</div>` : ''}
     ${eggBanner(st)}
     ${st.done ? '' : `<div class="rden"><div class="row between"><b style="font-size:16px">${T('Tes attaques', 'Your attacks')}</b><span class="rdenpill">${T('Énergie', 'Energy')} <b>${en}</b>${ib(T('Énergie', 'Energy'), T('Tes séances donnent de l\'énergie : 1 point par série, 1 par 3 min de cardio, 1 par 3 min d\'étirements. Les points non utilisés sont perdus dimanche soir.', 'Your workouts give energy: 1 point per set, 1 per 3 min of cardio, 1 per 3 min of stretching. Unused points are lost on Sunday night.'))}</span></div>
-      <div class="rdtools"><button class="rdtool eqbtn" data-act="eq-open">${eqw ? `${wpArt(eqw, 26)}<span>${esc(eqw.name)}<small>+${Math.round(eqw.bon * 100)} % ${T('dégâts', 'damage')}</small></span>` : `<span>${T('Équiper une arme', 'Equip a weapon')}</span>`}</button>${cl ? `<button class="rdtool" data-act="tal-open"><span>${T('Talents', 'Talents')}${ctHot() ? ` <span class="gcbadge">${ctHot()}</span>` : ''}</span></button>` : ''}${st.guild ? `<button class="rdtool" data-act="go" data-v="gchat">${ic('chat', 16)}<span>${T('Chat', 'Chat')}${gcUnread() ? ` <span class="gcbadge">${gcUnread()}</span>` : ''}</span></button>` : ''}</div>
+      <div class="rdtools"><button class="rdtool eqbtn" data-act="eq-open">${eqw ? `${wpArt(eqw, 26)}<span>${esc(eqw.name)}<small>+${Math.round(eqw.bon * 100)} % ${T('dégâts', 'damage')}</small></span>` : `<span>${T('Équiper une arme', 'Equip a weapon')}</span>`}</button>${cl ? `<button class="rdtool" data-act="tal-open"><span>${T('Talents', 'Talents')}${ctHot() ? ` <span class="gcbadge">${ctHot()}</span>` : ''}</span></button>` : ''}</div>
       ${wpTile}<div class="rdatks">${raList(cl).map(atk).join('')}</div>
       ${en < 5 ? `<p class="muted" style="font-size:12px;margin:8px 0 0">${T('Pas assez d\'énergie : fais une séance pour en gagner (1 point par série).', 'Not enough energy: do a workout to earn some (1 point per set).')}</p>` : ''}
       ${cl ? '' : `<p class="muted" style="font-size:11.5px;margin:6px 0 0">${T('Choisis une classe pour débloquer ses attaques.', 'Pick a class to unlock its attacks.')}</p>`}</div>`}
@@ -12390,8 +12391,7 @@ function gldBody() {
     <div class="small muted">${T(`Niveau ${lv + 1} dans ${fmt(b - (g.xp || 0))} XP. Seule l'XP gagnée depuis ton arrivée compte.${mem.length > 6 ? ` Au-delà de 6 membres, chaque membre en plus rapporte un peu moins d'XP de guilde (${Math.round(gldScale(mem.length) * 100)} % à ${mem.length}) pour que les petites guildes puissent suivre.` : ''}`, `Level ${lv + 1} in ${fmt(b - (g.xp || 0))} XP. Only XP earned since joining counts.${mem.length > 6 ? ` Beyond 6 members, each extra member adds a bit less guild XP (${Math.round(gldScale(mem.length) * 100)}% at ${mem.length}) so small guilds can keep up.` : ''}`)}</div>
     <h4 style="margin:14px 0 6px">${T('Membres · classement de la semaine', 'Members · this week\'s ranking')}</h4><div class="gldlist">${rows || `<p class="small muted">${T('Chargement…', 'Loading…')}</p>`}</div>${mem.length > 6 ? `<button class="btn sm ghost block" data-act="gld-all" style="margin-top:6px">${gldAll ? T('Réduire', 'Show less') : T(`Voir tous les membres (${mem.length})`, `See all members (${mem.length})`)}</button>` : ''}
     ${g.err ? `<p class="small" style="color:var(--warm);margin:8px 0 0">${esc(g.err)}</p>` : ''}
-    <button class="btn block gcbtn" data-act="go" data-v="gchat" style="margin-top:12px">${ic('chat', 16)} ${T('Chat de guilde', 'Guild chat')}${gcUnread() ? ` <span class="gcbadge">${gcUnread()}</span>` : ''}</button>
-    <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" style="flex:1" data-act="gld-inv">${T('Inviter', 'Invite')} · ${esc(g.id)}</button>${own ? `<button class="btn" data-act="gld-edit">${T('Modifier', 'Edit')}</button>` : ''}<button class="btn" data-act="gld-sync">↻</button><button class="btn danger" data-act="gld-leave">${T('Quitter', 'Leave')}</button></div>${gldRewards()}`;
+        <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" style="flex:1" data-act="gld-inv">${T('Inviter', 'Invite')} · ${esc(g.id)}</button>${own ? `<button class="btn" data-act="gld-edit">${T('Modifier', 'Edit')}</button>` : ''}<button class="btn" data-act="gld-sync">↻</button><button class="btn danger" data-act="gld-leave">${T('Quitter', 'Leave')}</button></div>${gldRewards()}`;
 }
 function gldRewards() {
   const L = S.gpeak || 0;
@@ -12780,8 +12780,11 @@ const VIEWS = {
   'st-month': ['Rapport mensuel', () => vMonth()], exercises: ['Exercices', () => vExList()], exdetail: ['Exercice', () => vExDetail()],
   measures: ['Mesures et progrès', () => vBody()], clive: ['Cardio en direct', () => vCLive()], stretch: ['Étirements', () => vStretch()], stplay: ['Étirements', () => vStPlay()], timers: ['Intervalles', () => vTimers()], friends: ['Amis', () => vFriends()], notifs: ['Notifications', () => vNotifs()], world: ['Classement mondial', () => vWorld()], cardio: ['Cardio', () => vCardio()], recov: ['Récupération', () => vRecovery()], medals: ['Médailles', () => vMedals()], murank: ['Rangs par muscle', () => vMuscleRanks()], shadows: ['Arsenal', () => vShadows()], compare: ['Comparer deux périodes', () => vCompare()], year: ['Bilan de l\'année', () => vYear()], calendar: ['Calendrier', () => vCal2()], history: ['Séances', () => vHistAll()], settings: ['Réglages', () => vSettings()], setp: ['Réglages', () => vSetPage()], guild: ['Guilde', () => vGuild()], ghero: [() => T('Mon personnage', 'My character'), () => vGHero()], gquests: [() => T('Quêtes', 'Quests'), () => vGQuests()], graid: [() => T('Raid de guilde', 'Guild raid'), () => vGRaid()], gguild: [() => (S.guild && S.guild.name) || T('Ma guilde', 'My guild'), () => vGGuild()], gchat: [() => T('Chat de guilde', 'Guild chat'), () => vGChat()], gleague: [() => T('Ligues', 'Leagues'), () => vGLeague()], gseason: [() => T('Saison du mois', 'Monthly season'), () => vGSeason()], garmory: [() => T('Armurerie', 'Armory'), () => vGArmory()]
 };
+const chatBtn = () => { if (!S.guild) return ''; const k = gcUnread(); return `<button class="hbtn bellb" data-act="go" data-v="gchat" aria-label="${T('Chat de guilde', 'Guild chat')}">${IC('chat', '💬', 24)}${k ? `<b>${k > 9 ? '9+' : k}</b>` : ''}</button>`; };
 function headerRight(v) {
-  if (['train', 'friends', 'guild'].includes(v)) return bellBtn();
+  if (v === 'guild') return chatBtn() + bellBtn();
+  if (['graid', 'gguild'].includes(v)) return chatBtn();
+  if (['train', 'friends'].includes(v)) return bellBtn();
   if (v === 'calendar') return `<button class="hbtn calmode" data-act="cal-mode">${calMode === 'year' ? T('Année', 'Year') : T('Mois', 'Month')} ▾</button>`;
   if (v === 'profile') return `${bellBtn()}<button class="hbtn" data-act="go" data-v="settings" aria-label="Réglages">${IC('gear', '⚙️', 24)}</button>`;
   if (v === 'stplay' && stp && !stp.done) return `<span class="chrono" id="stel"></span><button class="btn primary sm" data-act="st-end">${T('Terminer', 'Finish')}</button>`;
