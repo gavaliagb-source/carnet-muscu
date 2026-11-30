@@ -84,7 +84,18 @@ Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer
 - Plus de sortes de potions ou d'objets.
 - Un boss qui peut attaquer le joueur.
 
-## 6. Message à coller dans ChatGPT pour reprendre
+## 6. Méthode automatique (recommandée) : Codex de ChatGPT
+
+Codex est l'agent de programmation de ChatGPT. Il travaille directement dans le dépôt GitHub : rien à copier ni à coller.
+1. Dans ChatGPT, ouvre **Codex** et connecte ton compte GitHub au dépôt `gavaliagb-source/carnet-muscu`.
+2. Écris ta demande en français, comme tu le ferais avec Claude. Codex lit tout seul `AGENTS.md`, qui l'envoie vers cette fiche.
+3. Codex propose ses changements sous forme de **demande de fusion** (pull request).
+4. GitHub lance tout seul la **Vérification Runelift** (syntaxe et anglais). Un crochet vert veut dire que tu peux fusionner. Une croix rouge : demande à Codex de corriger.
+5. Tu fusionnes (bouton « Merge »), même depuis ton téléphone. L'appli se met à jour en ligne environ 1 minute plus tard.
+
+Garde-fou : si un changement est poussé directement sur main et casse la syntaxe, GitHub l'annule automatiquement.
+
+## 6 b. Méthode manuelle : message à coller dans ChatGPT
 
 > Tu reprends le développement de Runelift, une appli de musculation avec un jeu de rôle (PWA en un seul fichier `index.html`, plus une coquille Android). Lis d'abord cette fiche de reprise au complet et respecte ses règles (section 2). Je vais te coller les parties du code dont on a besoin. Pour chaque changement, donne-moi **le texte exact à chercher** dans `index.html` et **le texte exact qui le remplace**, en entier, sans « … », pour que je puisse le coller dans l'éditeur GitHub. Ne réécris jamais tout le fichier. À la fin, donne-moi la ligne à ajouter au Journal de REPRISE.md et la nouvelle version (sections 4 et 7).
 
@@ -95,3 +106,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | Date | Version | Qui | Ce qui a changé |
 |---|---|---|---|
 | 2026-11-30 | 9.203.0 | Claude | Poses endormies du familier parasite, fiche de reprise créée |
+| 2026-11-30 | 9.203.0 | Claude | AGENTS.md et CLAUDE.md (lus automatiquement par les agents), vérification automatique sur GitHub |

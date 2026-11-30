@@ -1,0 +1,40 @@
+name: Vérification Runelift
+# À chaque changement sur main (ou demande de fusion) : syntaxe + test de l'anglais.
+# Si un push direct sur main casse la syntaxe, le commit est annulé tout seul (l'appli en ligne reste saine).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntaxe
+        id: syn
+        run: python3 scripts/check_syntax.py
+      - name: Annuler le commit cassé (push direct seulement)
+        if: failure() && steps.syn.outcome == 'failure' && github.event_name == 'push'
+        run: |
+          git config user.name "gavaliagb-source"
+          git config user.email "runelift.app@gmail.com"
+          git revert --no-edit HEAD
+          git push
+          echo "::error::Le dernier commit cassait la syntaxe de index.html : il a été annulé automatiquement."
+      - name: Test de l'anglais
+        if: steps.syn.outcome == 'success'
+        run: |
+          npm i --no-save playwright@1.48.2 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          (python3 -m http.server 8770 >/dev/null 2>&1 &)
+          sleep 2
+          node tests/en-scan.js http://localhost:8770/
