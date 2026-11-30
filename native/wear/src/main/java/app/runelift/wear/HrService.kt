@@ -73,7 +73,8 @@ class HrService : Service(), SensorEventListener {
             if (hsOn && fl % 10 == 0 && scr() == "off") try { HealthServices.getClient(this@HrService).exerciseClient.flushAsync() } catch (e: Throwable) {}
             if (!WS.on()) { stopSelf(); return }
             // Activité : une nouvelle série (un nouveau repos commence) ou un cardio en cours. 30 min sans rien : on arrête le service.
-            val now = System.currentTimeMillis(), cardio = WS.cl()?.optInt("st", 0) == 1
+            val now = System.currentTimeMillis()
+            val cardio = WS.cl()?.optInt("st", 0) == 1
             if (WS.restEnd != lastRe) { lastRe = WS.restEnd; lastAct = now }
             if (cardio) lastAct = now
             if (now - lastAct > 30 * 60_000L) { idle = true; dbg("arrêt après 30 min sans activité"); stopSelf(); return }
