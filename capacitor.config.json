@@ -12,7 +12,7 @@
   },
   "android": {
     "backgroundColor": "#0d0f12",
-    "webContentsDebuggingEnabled": true
+    "webContentsDebuggingEnabled": false
   },
   "plugins": {
     "SystemBars": {

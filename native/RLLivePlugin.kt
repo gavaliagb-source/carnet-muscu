@@ -134,10 +134,10 @@ class RLLivePlugin : Plugin() {
             val wm = WorkManager.getInstance(ctx)
             val p = prefs(ctx)
             val rem = try { JSONObject(p.getString("remind", "{}") ?: "{}").optBoolean("on", false) } catch (e: Exception) { false }
-            if (!p.contains("bg") && !rem) { wm.cancelUniqueWork("rl_bg"); return }
-            val req = PeriodicWorkRequestBuilder<RLBgWorker>(15, TimeUnit.MINUTES).build()
-            wm.enqueueUniquePeriodicWork("rl_bg2", ExistingPeriodicWorkPolicy.KEEP, req)
-            wm.cancelUniqueWork("rl_bg") // ancienne tâche (exigeait le réseau)
+            if (!p.contains("bg") && !rem) { wm.cancelUniqueWork("rl_bg"); wm.cancelUniqueWork("rl_bg2"); wm.cancelUniqueWork("rl_bg3"); return }
+            val req = PeriodicWorkRequestBuilder<RLBgWorker>(2, TimeUnit.HOURS).build() // quota Firebase : toutes les 2 h (avant : 15 min)
+            wm.enqueueUniquePeriodicWork("rl_bg3", ExistingPeriodicWorkPolicy.KEEP, req)
+            wm.cancelUniqueWork("rl_bg"); wm.cancelUniqueWork("rl_bg2") // anciennes tâches (réseau obligatoire, puis toutes les 15 min)
         }
     }
 

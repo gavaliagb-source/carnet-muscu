@@ -21,6 +21,8 @@ jobs:
           java-version: 21
       - run: npm install
       - run: npx cap add android
+      - name: Débogage WebView pour le test (coupé dans l'APK distribué)
+        run: python3 -c "import json;p='capacitor.config.json';c=json.load(open(p));c['android']['webContentsDebuggingEnabled']=True;json.dump(c,open(p,'w'),indent=2)"
       - run: npx cap sync android
       - run: python3 native/patch_android.py
       - name: Compiler l'appli téléphone

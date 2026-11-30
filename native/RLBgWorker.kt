@@ -11,7 +11,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-/* Toutes les 15 minutes environ (Android choisit le moment), même appli fermée :
+/* Toutes les 2 heures environ (Android choisit le moment), même appli fermée :
    regarde les messages reçus (demandes d'ami, défis, encouragements) et les dernières séances de tes amis,
    puis affiche une notification pour ce qui est nouveau. Lecture seulement, avec ton propre compte. */
 class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
@@ -76,6 +76,11 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
             // Économie de lectures Firestore : rien la nuit (minuit à 7 h), les fiches des amis au plus une fois par heure
             val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
             if (hour < 7 && p.getBoolean("bgInit", false)) return Result.success()
+            // Quota Firebase (plan gratuit, 50 000 lectures par jour pour toute l'appli) : au plus une vérification réseau toutes les 2 h,
+            // même si une ancienne planification à 15 min tourne encore sur ce téléphone.
+            val nowNet = System.currentTimeMillis()
+            if (p.getBoolean("bgInit", false) && nowNet - p.getLong("bgNetT", 0L) < 110 * 60_000L) return Result.success()
+            p.edit().putLong("bgNetT", nowNet).apply()
             val key = c.optString("key"); val pid = c.optString("pid"); val uid = c.optString("uid")
             var rt = p.getString("bgRt", null) ?: c.optString("rt")
             if (key.isEmpty() || pid.isEmpty() || uid.isEmpty() || rt.isNullOrEmpty()) return Result.success()
@@ -87,6 +92,7 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
             val first = !p.getBoolean("bgInit", false)
             val fr = RLLivePlugin.lang(ctx) != "en"
             val notes = ArrayList<Pair<String, String>>()
+            val goFrom = HashSet<String>() // amis qui ont commencé une séance depuis la dernière vérification (message « go »)
 
             // 1) Messages reçus
             val seen = try { JSONArray(p.getString("bgSeen", "[]")) } catch (e: Exception) { JSONArray() }
@@ -109,6 +115,7 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
                     if (id.isEmpty() || seenSet.contains(id)) continue
                     seenSet.add(id); seen.put(id)
                     val f = d.optJSONObject("fields"); val n = str(f, "name").ifEmpty { if (fr) "Un ami" else "A friend" }
+                    if (str(f, "type") == "go") str(f, "from").takeIf { it.isNotEmpty() }?.let { goFrom.add(it) }
                     val msg = when (str(f, "type")) {
                         "req" -> (if (fr) "Demande d'ami" else "Friend request") to (if (fr) "$n veut être ton ami" else "$n wants to be your friend")
                         "acc" -> (if (fr) "Nouvel ami" else "New friend") to (if (fr) "$n a accepté ta demande" else "$n accepted your request")
@@ -141,30 +148,42 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
                 val rh = f?.optJSONObject("rh")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: return
                 val t = num(rh, "t"); if (raWk.isNotEmpty() && str(rh, "wk") == raWk && t > hitT) { hitT = t; hitN = str(f, "name").ifEmpty { nm } }
             }
-            val frIds = HashSet<String>()
-            val frDue = System.currentTimeMillis() - p.getLong("bgFrT", 0L) > 55 * 60_000L || !p.getBoolean("bgInit", false)
-            if (frDue) p.edit().putLong("bgFrT", System.currentTimeMillis()).apply()
-            for (i in 0 until friends.length()) friends.optJSONArray(i)?.optString(0)?.takeIf { it.isNotEmpty() }?.let { frIds.add(it) }
-            for (i in 0 until if (frDue) minOf(friends.length(), 40) else 0) {
-                val a = friends.optJSONArray(i) ?: continue; val fu = a.optString(0); if (fu.isEmpty()) continue
-                val (fc, ft) = http("$base/users/$fu?mask.fieldPaths=last&mask.fieldPaths=name&mask.fieldPaths=rh", token = tok)
-                if (fc != 200) continue
-                val f = JSONObject(ft).optJSONObject("fields") ?: continue
-                rhSeen(f, a.optString(1))
-                val lf = f.optJSONObject("last")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: continue
-                val sid = str(lf, "id"); if (sid.isEmpty() || last.optString(fu) == sid) continue
-                last.put(fu, sid)
-                val d = str(lf, "d"); val tms = try { java.time.Instant.parse(d).toEpochMilli() } catch (e: Exception) { 0L }
-                if (System.currentTimeMillis() - tms > 36 * 3600_000L) continue
-                val name = str(f, "name").ifEmpty { a.optString(1, if (fr) "Un ami" else "A friend") }
-                val rn = str(lf, "n")
-                notes.add((if (fr) "Séance terminée" else "Workout done") to (if (fr) "$name a terminé $rn" else "$name finished $rn"))
+            val frIds = HashSet<String>(); val frName = HashMap<String, String>()
+            for (i in 0 until friends.length()) friends.optJSONArray(i)?.let { a -> a.optString(0).takeIf { it.isNotEmpty() }?.let { frIds.add(it); frName[it] = a.optString(1) } }
+            // Fiches des amis : seulement celles des amis qui ont commencé une séance (leur « dernière séance » a pu changer),
+            // 10 au plus, en une seule requête groupée. Un ami reste en attente 6 h, le temps de finir sa séance.
+            val nowMs = System.currentTimeMillis()
+            val pend = try { JSONObject(p.getString("bgPend", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
+            goFrom.forEach { if (frIds.contains(it) && !pend.has(it)) pend.put(it, nowMs) }
+            pend.keys().asSequence().toList().forEach { if (nowMs - pend.optLong(it) > 6 * 3600_000L || !frIds.contains(it)) pend.remove(it) }
+            val ask = pend.keys().asSequence().toList().take(10)
+            if (ask.isNotEmpty()) {
+                val body = JSONObject().put("documents", JSONArray(ask.map { "projects/$pid/databases/(default)/documents/users/$it" }))
+                    .put("mask", JSONObject().put("fieldPaths", JSONArray(listOf("last", "name", "rh"))))
+                val (bc, bt) = http("$base:batchGet", "POST", body.toString(), tok, json = true)
+                if (bc == 200) {
+                    val arr = try { JSONArray(bt) } catch (e: Exception) { JSONArray() }
+                    for (k in 0 until arr.length()) {
+                        val d = arr.optJSONObject(k)?.optJSONObject("found") ?: continue
+                        val fu = d.optString("name").substringAfterLast('/'); val f = d.optJSONObject("fields") ?: continue
+                        rhSeen(f, frName[fu] ?: "")
+                        val lf = f.optJSONObject("last")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: continue
+                        val sid = str(lf, "id"); if (sid.isEmpty() || last.optString(fu) == sid) continue
+                        last.put(fu, sid); pend.remove(fu) // séance terminée : plus besoin de relire cet ami
+                        val dd = str(lf, "d"); val tms = try { java.time.Instant.parse(dd).toEpochMilli() } catch (e: Exception) { 0L }
+                        if (nowMs - tms > 36 * 3600_000L) continue
+                        val name = str(f, "name").ifEmpty { frName[fu]?.takeIf { it.isNotEmpty() } ?: if (fr) "Un ami" else "A friend" }
+                        val rn = str(lf, "n")
+                        notes.add((if (fr) "Séance terminée" else "Workout done") to (if (fr) "$name a terminé $rn" else "$name finished $rn"))
+                    }
+                }
             }
+            p.edit().putString("bgPend", pend.toString()).apply()
             // Coéquipiers de guilde qui ne sont pas mes amis : au plus toutes les 3 h, pour économiser les lectures
             val rm = c.optJSONArray("rm")
-            if (ra != null && rm != null && System.currentTimeMillis() - p.getLong("bgRmT", 0L) > 3 * 3600_000L) {
+            if (ra != null && rm != null && System.currentTimeMillis() - p.getLong("bgRmT", 0L) > 6 * 3600_000L) { // au plus toutes les 6 h, 10 coéquipiers
                 p.edit().putLong("bgRmT", System.currentTimeMillis()).apply()
-                for (i in 0 until minOf(rm.length(), 30)) {
+                for (i in 0 until minOf(rm.length(), 10)) {
                     val a = rm.optJSONArray(i) ?: continue; val mu = a.optString(0); if (mu.isEmpty() || mu == uid || frIds.contains(mu)) continue
                     val (mc, mt) = http("$base/users/$mu?mask.fieldPaths=rh&mask.fieldPaths=name", token = tok)
                     if (mc == 200) rhSeen(JSONObject(mt).optJSONObject("fields"), a.optString(1))
