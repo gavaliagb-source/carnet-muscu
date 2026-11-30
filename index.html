@@ -927,6 +927,7 @@ html.moving .wpico *{animation-play-state:paused!important}
 .rden .rdatks{grid-template-columns:1fr 1fr}.rden .rdatk{flex-direction:row;align-items:center;gap:10px}.rdatkt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.rdatkd{font-size:11.5px;color:var(--muted);line-height:1.3}
 .rden .rdatk.wpatk{width:100%;margin-bottom:6px;background:color-mix(in srgb,var(--warm) 8%,transparent)}.rdatk.wpatk .wprk,.rdatk.wpatk .wplv{display:none}.rdatk.wpatk .wpico{margin:0}
 @media (max-width:360px){.rden .rdatks{grid-template-columns:1fr}}
+.hcwrap:not(.big) .hcbn[class*="bn-"]::after{top:0!important;bottom:0!important;aspect-ratio:auto!important;background-size:cover!important;background-position:center 58%!important;-webkit-mask-image:none!important;mask-image:none!important}
 .crbox{position:relative;margin:0 auto;overflow:hidden;border-radius:16px;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.crbox img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}
 .crmask{position:absolute;inset:0;pointer-events:none;border-radius:16px;background:radial-gradient(circle at center,transparent 0,transparent 70%,#000a 70.5%);box-shadow:inset 0 0 0 2px #ffffff55}
 .spline{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--accent)}.ggrow{border-left:3px solid var(--warm);padding-left:10px}.cheero .btn{margin-left:4px}@keyframes cheerIn{from{transform:translateX(-50%) scale(.3);opacity:0}}
@@ -8120,9 +8121,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.168.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.168.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.168.2', d: '2026-11-29', fr: ['Carte de héros : la bannière est maintenant centrée au lieu de montrer seulement le haut de l\'image, surtout sur grand écran.'], en: ['Hero card: the banner is now centered instead of showing only the top of the image, especially on big screens.']},
   {v: '9.168.1', d: '2026-11-29', fr: ['Bannières plus nettes : elles sont maintenant en haute définition sur ta carte de héros, ton profil et la guilde (surtout visible sur grand écran). Les petites vignettes de l\'armurerie restent légères pour charger vite.'], en: ['Sharper banners: they are now high definition on your hero card, profile and guild (most visible on big screens). The small armory thumbnails stay light to load fast.']},
   {v: '9.168.0', d: '2026-11-29', fr: ['Photo de profil : tu peux maintenant la recadrer (glisser pour déplacer, pincer ou curseur pour zoomer), quand tu en choisis une nouvelle ou avec « Recadrer la photo » sur ta photo actuelle.'], en: ['Profile photo: you can now crop it (drag to move, pinch or slider to zoom), when you pick a new one or with "Crop the photo" on your current photo.']},
   {v: '9.167.3', d: '2026-11-29', fr: ['Correction : la liste « Ton arme » s\'affichait en colonnes mélangées depuis la nouvelle page du raid.'], en: ['Fix: the "Your weapon" list was shown in jumbled columns since the new raid page.']},
