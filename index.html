@@ -50,6 +50,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);
   display:flex;align-items:center;justify-content:space-between;gap:8px}
 header h1{font-size:19px;margin:0;letter-spacing:-.3px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 main{padding:16px 16px 90px;max-width:640px;margin:0 auto}
+.rdback{margin:4px 12px 8px;padding:8px 10px;border-radius:10px;background:#7f1d1d33;border:1px solid #f8717155;font-size:12px;text-align:left}.rdback b{display:block;color:#fca5a5;font-size:12px;margin-bottom:2px}.rdback span{color:var(--muted)}
 .rdsay{font-size:12.5px;font-style:italic;color:var(--muted);text-align:center;margin:2px 12px 6px}
 .rdbub{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);background:var(--card);border:1px solid var(--line);color:var(--text);font-size:12.5px;font-style:italic;padding:6px 10px;border-radius:12px;white-space:nowrap;max-width:min(300px,86vw);overflow:hidden;text-overflow:ellipsis;z-index:5;animation:rdbIn .25s ease-out both;transition:opacity .4s}.rdbub.out{opacity:0}
 @keyframes rdbIn{from{opacity:0;transform:translate(-50%,-80%)}to{opacity:1;transform:translate(-50%,-100%)}}
@@ -2934,6 +2935,15 @@ function finishWorkout() {
   if (GAME() && a.prQ && a.prQ.length) setTimeout(() => { const x = a.prQ[a.prQ.length - 1]; try { prWin({name: x.n}, {w: x.w, r: x.r}, true); } catch (er) {} }, 1200); // grand écran de record : à la fin de la séance seulement
 }
 /* L'appli a été rechargée pendant l'écran de fin (souvent quand l'appareil photo s'ouvre sur Android) : on le rouvre en version courte */
+function barnSteal() { /* easter egg (9.204) : une séance oubliée ouverte plus de 5 h, Barnabé passe et se sert dans ton sac */
+  try { const A = S.active; if (!GAME() || !A || A.barn || Date.now() - +new Date(A.start) < 5 * 3600e3) return; A.barn = 1;
+    const g = Math.min(20, goldN()), h = Math.floor((Date.now() - +new Date(A.start)) / 3600e3); S.gold = goldN() - g; save();
+    const msg = g ? T(`Ta séance est restée ouverte ${h} h… Barnabé est passé, a vu ton sac sans surveillance et s'est servi : −${g} Or. Il a laissé un mot : « Tu laisses traîner, je ramasse. »`, `Your workout was left open for ${h} h… Barnaby walked by, saw your bag unattended and helped himself: −${g} Gold. He left a note: "You leave it lying around, I pick it up."`)
+      : T(`Ta séance est restée ouverte ${h} h… Barnabé a fouillé ton sac. Vide. Il a laissé un mot : « Pauvre de toi. »`, `Your workout was left open for ${h} h… Barnaby searched your bag. Empty. He left a note: "Poor thing."`);
+    notifAdd({type: 'egg', key: 'rob:' + A.start, name: '', txt: msg}, true); setTimeout(() => toast(msg), 1200);
+    secretGet('rob', T('Titre secret : Volé par Barnabé.', 'Secret title: Robbed by Barnaby.')); } catch (e) {}
+}
+setTimeout(barnSteal, 3000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(barnSteal, 1500); });
 function finResume() {
   let f = null; try { f = JSON.parse(localStorage.getItem('rl-finpend') || 'null'); } catch (e) {}
   if (!f || Date.now() - f.t > 30 * 60e3 || S.active) { try { localStorage.removeItem('rl-finpend'); } catch (e) {} return; }
@@ -7217,7 +7227,12 @@ function bossLine(name, ei) {
     <div class="small muted">${T('Touche un choix pour le mettre dans ta prochaine série. Raté? Continue normalement, tu as tout le mois.', 'Tap one to put it in your next set. Missed? Carry on as usual, you have all month.')}</div></details>`;
 }
 /* Record battu en séance (9.192) : un écran à lui, un coffre épique (1 par jour) et un message dans le chat de ta guilde (3 par jour au maximum) */
+function bdayCheck() { /* record le jour de ta fête : un coffre légendaire, une fois par année */
+  try { const dob = S.settings.dob; if (!GAME() || !dob || dob.length < 10) return; const n = new Date(), y = n.getFullYear(); if (dob.slice(5, 10) !== dkey(n).slice(5, 10) || S.bdayY === y) return; S.bdayY = y;
+    (S.chests = S.chests || []).push(chestFill({id: 'bday' + y, t: Date.now(), open: false, noxp: 1}, 3)); secretGet('bday', T('Un record le jour de ta fête! Un coffre légendaire t\'attend dans la Guilde. Titre secret : Né dans la fonte.', 'A record on your birthday! A legendary chest awaits in the Guild. Secret title: Born of iron.')); } catch (e) {}
+}
 function prWin(e, s, noChat) {
+  bdayCheck();
   const td = dkey(new Date()), w = +s.w ? `${dec1(+s.w)} ${U()}` : T('poids du corps', 'bodyweight'), line = `${w} × ${+s.r || 0}`; let chest = null;
   if (S.prChest !== td) { S.prChest = td; chest = chestFill({id: 'pr' + Date.now(), t: Date.now(), open: false, pr: 1}, 2); (S.chests = S.chests || []).push(chest); save(); }
   if (!noChat) try { prChat(e.name, line); } catch (er) {}
@@ -8516,9 +8531,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.203.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.204.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).", "4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux.", "Des secrets sont cachés dans Runelift… et des titres secrets dans l'Armurerie. Et attention : une séance oubliée ouverte attire les voleurs."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).", "4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want.", "Secrets are hidden in Runelift… and secret titles in the Armory. And careful: a workout left open attracts thieves."]},
   {v: '9.203.0', d: '2026-11-30', fr: ["Le familier parasite dort maintenant couché, avec ses 3 poses endormies."], en: ["The parasite familiar now sleeps lying down, with its 3 sleeping poses."]},
   {v: '9.202.0', d: '2026-11-30', fr: ["Le familier secret né des œufs parasites a maintenant ses images (larve, parasite, parasite ancien)."], en: ["The secret familiar born from parasite eggs now has its art (grub, parasite, elder parasite)."]},
   {v: '9.201.0', d: '2026-11-30', fr: ["Donjon : chaque salle cache un trésor au hasard (potion, Or… ou rien), et le coffre du bout est une surprise : rare, épique ou légendaire, avec 50 à 150 Or. La dernière case de la barre est alignée.", "Quitte ou double : après un dé réussi, tu peux relancer pour viser le rang suivant. Si tu rates, le coffre revient à son rang de départ.", "Marchand : chaque objet a sa légende, la règle est dans le petit i. Barnabé a maintenant sa ligne dans la Guilde, avec la bonne affaire de la semaine.", "Guilde : la case Amis et défis est retirée (l'onglet Amis est déjà en bas).", "Aux rangs Vétéran, Maître et Grand maître, une aura entoure ton héros. L'image du Sage est nettoyée (plus de blanc dans l'anneau).", "Quelque chose dort peut-être dans les œufs parasites…"], en: ["Dungeon: each room hides a random treasure (potion, Gold… or nothing), and the final chest is a surprise: rare, epic or legendary, with 50 to 150 Gold. The last box of the bar is aligned.", "Double or nothing: after a successful roll, you can roll again for the next rank. Miss and the chest goes back to its starting rank.", "Merchant: each item has its legend, the rule is in the little i. Barnaby now has his own row in the Guild, with the deal of the week.", "Guild: the Friends and challenges row is removed (the Friends tab is already at the bottom).", "At Veteran, Master and Grandmaster ranks, an aura surrounds your hero. The Sage image is cleaned up (no more white in the ring).", "Something may be sleeping inside parasite eggs…"]},
@@ -11130,11 +11146,15 @@ function fragPanelOld() { // avant l'économie v2 (gardé pour référence, plus
 }
 function rwName(k, id) { const x = rwList(k).find(y => y.id === id); return x ? T(x.n[0], x.n[1]) : ''; }
 function chestRoll(id, exs, nPr) {
-  const sets = exs.reduce((a, e) => a + work(e.sets).length, 0); if (sets < 3) return null;
+  const sets = exs.reduce((a, e) => a + work(e.sets).length, 0);
+  try { const hr = new Date().getHours(); if (GAME() && sets >= 3 && hr >= 2 && hr < 5) secretGet('ins', T('Un compagnon fantôme flotte un instant au-dessus de ta barre, te salue… et disparaît. Titre secret : Insomniaque.', 'A ghostly companion floats above your bar for a moment, waves… and vanishes. Secret title: Night prowler.'));
+    if (S.incense && sets >= 3) { const F = fgSt(), b = Math.round(Math.min(30, sets) * .5); F.bonus = (+F.bonus || 0) + b; S.incense = 0; setTimeout(() => toast(T(`Encens de la forge : +${b} éclats de forge`, `Forge incense: +${b} forge shards`)), 2400); } } catch (e) {}
+  if (sets < 3) return null;
   S.chests = S.chests || []; const today = dkey(new Date()); if (S.chests.filter(c => !c.shop && dkey(new Date(c.t)) === today).length >= 3) return null;
   const L = Math.min(28, nPr * 3 + sets / 5 + (GAME() && clsCur() ? attrEv(attrV('s')) * .25 : 0)), r = Math.random() * 100, leg = 2 + L * .15, epi = leg + 10 + L * .5, rar = r + 28 + L < 100 ? 0 : 1;
   const rr = r < leg ? 3 : r < epi ? 2 : r < epi + 28 + L ? 1 : 0;
-  const kU = (+S.gkey || 0) > 0 && rr === 0; if (kU) S.gkey = +S.gkey - 1; /* la Clé dorée ne sert que si le coffre tiré est commun */ const c = chestFill({id, t: Date.now(), open: false, ...(kU ? {key: 1} : {})}, kU ? Math.max(1, rr) : rr); S.chests.push(c); if (S.chests.length > 200) S.chests = S.chests.slice(-200); return c;
+  const kU = (+S.gkey || 0) > 0 && rr === 0; if (kU) S.gkey = +S.gkey - 1; /* la Clé dorée ne sert que si le coffre tiré est commun */ const c = chestFill({id, t: Date.now(), open: false, ...(kU ? {key: 1} : {})}, kU ? Math.max(1, rr) : rr); S.chests.push(c); if (S.echo) { S.echo = 0; const c2 = chestFill({id: id + 'e', t: Date.now() + 1, open: false, noxp: 1}, c.rar); S.chests.push(c2); setTimeout(() => toast(T('Potion d\'écho : ton coffre a un double!', 'Echo potion: your chest has a twin!')), 2600); } /* 9.204 */
+  if (S.chests.length > 200) S.chests = S.chests.slice(-200); return c;
 }
 function chestFill(c, rr) { // contenu d'un coffre selon sa rareté (économie v2 : plus de fragments, ils sont remplacés par de l'Or dans GOLD_CH)
   const C = CHR[rr];
@@ -11156,7 +11176,7 @@ function potRe() { const sh = document.getElementById('potm'); if (sh) { sh.inne
 function potBag(md) {
   const tot = POT_K.reduce((a, k) => a + potN(k), 0);
   return `<div class="card potbag"><div class="row between"><h3 style="margin:0">${T('Sac de potions', 'Potion bag')}${ib(T('Potions', 'Potions'), T(`Les potions servent au dé des coffres (« Tente ta chance »). Une seule par lancer. Tu peux en garder ${POT_MAX} de chaque sorte.<br><br><b>Où les trouver</b> : en atteignant les salles 2 et 4 du donjon de la semaine, dans 1 coffre épique sur 4, et dans chaque coffre légendaire (le Grand élixir est le plus rare).`, `Potions are used for the chest dice ("Try your luck"). One per roll. You can keep ${POT_MAX} of each kind.<br><br><b>Where to find them</b>: reaching rooms 2 and 4 of the weekly dungeon, in 1 epic chest out of 4, and in every legendary chest (the Great elixir is the rarest).`))}</h3>${md ? `<span class="row" style="gap:8px"><span class="shpr" style="margin:0">${goldIc(16)} ${goldN()}</span><button class="btn sm" data-act="close">✕</button></span>` : `<span class="small muted">${tot} ${T(tot > 1 ? 'potions' : 'potion', tot === 1 ? 'potion' : 'potions')}</span>`}</div>
-    <div class="potrows">${forceRow()}${POT_K.map(k => `<div class="potrow${potN(k) ? '' : ' none'}">${potSvg(k, 46)}<div class="potrt"><b>${esc(potName(k))}</b><small>${esc(T(POT[k].d[0], POT[k].d[1]))}</small></div><b class="potn">×${potN(k)}<small>/${POT_MAX}</small></b></div>`).join('')}</div>${potExtra()}</div>`;
+    <div class="potrows">${forceRow()}${invRows()}${POT_K.map(k => `<div class="potrow${potN(k) ? '' : ' none'}">${potSvg(k, 46)}<div class="potrt"><b>${esc(potName(k))}</b><small>${esc(T(POT[k].d[0], POT[k].d[1]))}</small></div><b class="potn">×${potN(k)}<small>/${POT_MAX}</small></b></div>`).join('')}</div>${potExtra()}</div>`;
 }
 /* Alchimie : 3 Fioles de chance → 1 Grand élixir */
 const POT_FUSE = 3;
@@ -11175,7 +11195,7 @@ function moonNext() { const n = new Date(); let s = moonSat(n.getFullYear(), n.g
 function potExtra() {
   const ms = moonNext(), on = moonOn();
   const fuse = `<div class="potx"><div class="potxh"><b>${T('Alchimie', 'Alchemy')}</b><small>${T(`${POT_FUSE} Fioles de chance donnent 1 Grand élixir de chance.`, `${POT_FUSE} Luck vials make 1 Great luck elixir.`)}</small></div><div class="potfuse">${potSvg('luck', 30)}<b>×${POT_FUSE}</b><span class="potarr">→</span>${potSvg('big', 34)}<button class="btn sm${potCanFuse() ? ' primary' : ''}" data-act="pot-fuse" ${potCanFuse() ? '' : 'disabled'}>${T('Fusionner', 'Combine')}</button></div>${!potCanFuse() ? `<small class="muted potxn">${potN('big') >= POT_MAX ? T('Ton sac de Grands élixirs est plein.', 'Your Great elixir slot is full.') : T(`Il te faut ${POT_FUSE} Fioles de chance (tu en as ${potN('luck')}).`, `You need ${POT_FUSE} Luck vials (you have ${potN('luck')}).`)}</small>` : ''}</div>`;
-  const mkt = `<div class="potx"><div class="potxh"><b>${T('Marchand ambulant', 'Wandering merchant')}</b><small>${T('Il vend des potions, l\'Élixir de force, la Clé dorée, le Dé doré et des cadres uniques, contre de l\'Or.', 'He sells potions, the Strength elixir, the Golden key, the Golden die and unique frames, for Gold.')}</small></div><button class="btn sm primary" data-act="shop" style="margin-top:8px">${goldIc(16)} ${T('Voir le marchand', 'See the merchant')} · ${goldN()} ${T('Or', 'Gold')}</button></div>`;
+  const mkt = `<div class="potx"><div class="potxh"><b>${T('Marchand ambulant', 'Wandering merchant')}</b><small>${T('Il vend des potions, des objets rares (encens, parchemins…), la Clé dorée, le Dé doré et des cadres uniques, contre de l\'Or.', 'He sells potions, rare items (incense, scrolls…), the Golden key, the Golden die and unique frames, for Gold.')}</small></div><button class="btn sm primary" data-act="shop" style="margin-top:8px">${goldIc(16)} ${T('Voir le marchand', 'See the merchant')} · ${goldN()} ${T('Or', 'Gold')}</button></div>`;
   const moon = `<div class="potx${on ? ' moon' : ''}"><div class="potxh"><b>${T('Lune de chance', 'Luck moon')}</b><small>${on ? T('C\'est maintenant! Tout le week-end, +1 au dé des coffres pour tout le monde, en plus de ta potion.', 'It\'s on now! All weekend, +1 to the chest dice for everyone, on top of your potion.') : T(`Le premier week-end de chaque mois, +1 au dé des coffres pour tout le monde. Prochaine : ${ms.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} et le lendemain.`, `The first weekend of each month, +1 to the chest dice for everyone. Next: ${ms.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} and the day after.`)}</small></div></div>`;
   return fuse + mkt + moon;
 }
@@ -11225,26 +11245,41 @@ const SHOP_LINES = [
   ["Les héros passent. Les marchands restent. Fais le calcul.", "Heroes come and go. Merchants stay. Do the math."],
   ["Ne touche pas la fiole bleue. Ni la verte. Ni moi.", "Don't touch the blue vial. Or the green one. Or me."]
 ];
-const SHOP_P = {force: 100, luck: 60, garde: 90, big: 150, key: 200, ch1: 150, ch2: 300, ch3: 700, pack3: 150, frag: 120, treat: 80, gdie: 120};
-const SHOP_MO = ['pack3', 'gdie']; // article du moment (9.191 : 1 par semaine ; plus de sac de fragments ni de friandise : les cœurs viennent des séances)
+const SHOP_P = {force: 100, luck: 60, garde: 90, big: 150, key: 200, ch1: 150, ch2: 300, ch3: 700, pack3: 150, frag: 120, treat: 80, gdie: 120, incense: 90, echo: 110, sleeper: 140, scroll: 80};
+const SHOP_MO = ['pack3', 'gdie', 'incense', 'echo', 'sleeper', 'scroll']; // article du moment (9.191 : 1 par semaine ; plus de sac de fragments ni de friandise : les cœurs viennent des séances)
 const pickN = (L, n, seed) => { const a = L.slice(), out = []; let h = seed; while (out.length < n && a.length) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; out.push(a.splice(h % a.length, 1)[0]); } return out; };
 function shopWeek() {
   const wk = wkKey(new Date()), h = hashStr('shop' + wk), r = (h % 1000) / 1000, ch = r < .05 ? 3 : r < .3 ? 2 : 1, key = (hashStr('key' + wk) % 10) < 4;
   const mo = pickN(SHOP_MO, 1, hashStr('mo' + wk)).map(id => ({id, k: 'mo', st: 1, mo: 1}));
   const pot2 = [{id: 'garde', k: 'pot', pot: 'garde', st: 1}, {id: 'big', k: 'pot', pot: 'big', st: 1}, {id: 'force', k: 'force', st: 2}][hashStr('p2' + wk) % 3]; // 9.191 : 5 articles par semaine (2 potions, 1 coffre, 1 clé ou article du moment, 1 cadre)
-  const items = [{id: 'luck', k: 'pot', pot: 'luck', st: 2}, pot2].concat(key ? [mo[0], {id: 'key', k: 'key', st: 1}] : SHOP_MO.map(id => ({id, k: 'mo', st: 1, mo: 1}))); /* 9.198 : plus de coffre au marchand (payer de l'Or pour gagner de l'Or n'avait pas de sens) */
+  const items = [{id: 'luck', k: 'pot', pot: 'luck', st: 2}, pot2].concat(key ? [mo[0], {id: 'key', k: 'key', st: 1}] : pickN(SHOP_MO, 2, hashStr('mo2' + wk)).map(id => ({id, k: 'mo', st: 1, mo: 1}))); /* 9.198 : plus de coffre au marchand (payer de l'Or pour gagner de l'Or n'avait pas de sens) */
   const deal = items[hashStr('deal' + wk) % items.length].id;
   const B = (S.shop && S.shop.wk === wk) ? S.shop.b : {};
-  items.forEach(x => { x.p0 = SHOP_P[x.id]; x.deal = x.id === deal; x.p = x.deal ? Math.round(x.p0 * .75 / 5) * 5 : x.p0; x.left = Math.max(0, x.st - (+B[x.id] || 0)); });
+  items.forEach(x => { x.p0 = SHOP_P[x.id]; x.deal = x.id === deal; x.p = x.deal ? Math.round(x.p0 * .75 / 5) * 5 : x.p0; if (S.barnDisc === wk) x.p = Math.round(x.p * .85 / 5) * 5; x.left = Math.max(0, x.st - (+B[x.id] || 0)); });
   const frames = pickN(SHOP_FR.map(f => f.id), 1, hashStr('fr' + wk)).map(id => ({...SHOP_FR.find(f => f.id === id), k: 'frame'}));
   return {wk, items, frames, line: SHOP_LINES[hashStr('ln' + dkey(new Date())) % SHOP_LINES.length]};
 }
 const shopOwn = id => !!(S.shopOwn || {})[id];
+const INV = { /* 9.204 : objets qu'on garde dans le sac et qu'on utilise quand on veut */
+  incense: {n: ['Encens de la forge', 'Forge incense'], d: ['+50 % d\'éclats de forge à ta prochaine séance (3 séries ou plus).', '+50% forge shards on your next workout (3+ sets).'], img: ['big', 'hue-rotate(-35deg) saturate(1.4)']},
+  echo: {n: ['Potion d\'écho', 'Echo potion'], d: ['Ton prochain coffre de séance arrive en double (le double n\'a pas d\'XP).', 'Your next workout chest comes with a twin (the twin has no XP).'], img: ['luck', 'hue-rotate(150deg)']},
+  sleeper: {n: ['Fiole du dormeur', 'Sleeper\'s vial'], d: ['Protège ta série de semaines pour la semaine en cours, même sans séance.', 'Protects your week streak for the current week, even without a workout.'], img: ['garde', 'hue-rotate(210deg)']},
+  scroll: {n: ['Parchemin de raid', 'Raid scroll'], d: ['+5 points d\'énergie de raid cette semaine.', '+5 raid energy points this week.'], img: ['big', 'hue-rotate(80deg)']}};
+const invN = k => +((S.inv || {})[k]) || 0, INV_MAX = 5;
+const invImg = (k, sz) => `<img src="pot/${k}.webp" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false" style="flex:none;object-fit:contain" onerror="this.onerror=null;this.src='pot/${INV[k].img[0]}.webp';this.style.filter='${INV[k].img[1]}'">`;
+const invOn = k => k === 'incense' ? !!S.incense : k === 'echo' ? !!S.echo : false;
+function invRows() { return Object.keys(INV).filter(k => invN(k) || invOn(k)).map(k => `<div class="potrow">${invImg(k, 46)}<div class="potrt"><b>${T(INV[k].n[0], INV[k].n[1])}</b><small>${invOn(k) ? `<span style="color:var(--accent);font-weight:700">${T('Actif : à ta prochaine séance', 'Active: on your next workout')}</span>` : T(INV[k].d[0], INV[k].d[1])}</small></div>${invN(k) && !invOn(k) ? `<button class="btn sm primary" data-act="inv-use" data-id="${k}">${T('Utiliser', 'Use')} ×${invN(k)}</button>` : `<b class="potn">×${invN(k)}</b>`}</div>`).join(''); }
 const MO_N = {pack3: ['Pack de 3 Fioles de chance', 'Pack of 3 Luck vials'], frag: ['Sac de fragments', 'Fragment sack'], treat: ['Friandise du compagnon', 'Companion treat'], gdie: ['Dé doré', 'Golden die']};
+Object.keys(INV).forEach(k => { MO_N[k] = INV[k].n; });
 const MO_D = {pack3: ['3 fioles pour le prix de 2,5.', '3 vials for the price of 2.5.'], frag: ['+4 fragments de coffre pour tes collections.', '+4 chest fragments for your collections.'], treat: ['+10 cœurs pour ton compagnon, en plus de la limite du jour.', '+10 hearts for your companion, on top of the daily limit.'], gdie: ['Au dé d\'un coffre : si tu rates, il relance tout seul une fois.', 'On a chest roll: if you miss, it rerolls once by itself.']};
+Object.keys(INV).forEach(k => { MO_D[k] = INV[k].d; });
 const itName = x => x.k === 'force' ? T('Élixir de force', 'Strength elixir') : x.k === 'mo' ? T(MO_N[x.id][0], MO_N[x.id][1]) : x.k === 'pot' ? potName(x.pot) : x.k === 'key' ? T('Clé dorée', 'Golden key') : x.k === 'chest' ? T(`Coffre ${CHR[x.rar][0].toLowerCase()}`, `${CHR[x.rar][1]} chest`) : T(x.n[0], x.n[1]);
 const itDesc = x => x.k === 'force' ? T('+10 % de dégâts au raid pendant 24 h. Bois-le quand tu veux, avant ta grosse séance.', '+10% raid damage for 24 h. Drink it whenever you want, before your big workout.') : x.k === 'mo' ? T(MO_D[x.id][0], MO_D[x.id][1]) : x.k === 'pot' ? T(POT[x.pot].d[0], POT[x.pot].d[1]) : x.k === 'key' ? T('Ton prochain coffre de séance sera au moins Rare.', 'Your next workout chest will be at least Rare.') : x.k === 'chest' ? T('Il va dans tes coffres : ouvre-le quand tu veux, avec le dé si tu veux. Il contient de l\'Or et parfois une potion, mais pas d\'XP : l\'XP vient de tes séances.', 'It goes to your chests: open it whenever you want, with the dice if you like. It holds Gold and sometimes a potion, but no XP: XP comes from your workouts.') : T('Cadre de profil, en vente cette semaine seulement. Il reviendra peut-être… un jour.', 'Profile frame, on sale this week only. It may come back… someday.');
 const IT_LORE = { /* 9.201 : une légende par objet ; la règle est dans le petit i */
+  incense: ["Les forgerons de Brasmont en brûlent un bâton avant les grosses commandes. Le métal, dit-on, écoute mieux.", "Brasmont's smiths burn a stick before big orders. Metal, they say, listens better."],
+  echo: ["Une goutte, et chaque trésor que tu trouves a un double qui t'attend juste à côté. Barnabé refuse d'expliquer d'où vient l'écho.", "One drop, and every treasure you find has a twin waiting right beside it. Barnaby won't say where the echo comes from."],
+  sleeper: ["Les Moines de Kael la boivent les semaines où le corps dit non. La série dort, mais elle ne meurt pas.", "The Kael Monks drink it on weeks when the body says no. The streak sleeps, but it doesn't die."],
+  scroll: ["Un vieux cri de guerre recopié à l'encre de forge. Le lire à voix haute donne envie de frapper quelque chose.", "An old war cry copied in forge ink. Reading it aloud makes you want to hit something."],
   luck: ["La légende raconte qu'on la remplit à la source où tomba la première pièce d'Aldrun. Elle sent la menthe, et un peu la chance.", "Legend says it's filled at the spring where Aldrun's first coin fell. It smells of mint, and a little of luck."],
   big: ["Trois fioles réduites sur un feu de sauge, un soir de pleine lune. Barnabé jure que c'est sa recette. Personne ne le croit.", "Three vials boiled down over a sage fire on a full-moon night. Barnaby swears it's his recipe. Nobody believes him."],
   garde: ["Les gardes de Brasmont en buvaient avant la relève de nuit. Sous leur garde, rien ne se perdait. Pas même un coffre.", "Brasmont's guards drank it before the night watch. Nothing got lost on their watch. Not even a chest."],
@@ -11254,15 +11289,15 @@ const IT_LORE = { /* 9.201 : une légende par objet ; la règle est dans le peti
   pack3: ["Trois fioles ficelées ensemble. Barnabé appelle ça une affaire. Pour une fois, il a raison.", "Three vials tied together. Barnaby calls it a deal. For once, he's right."],
   frame: ["Un cadre que Barnabé ne ramène qu'au hasard de ses routes. Quand il repart, personne ne sait s'il reviendra.", "A frame Barnaby only brings back by chance on his travels. When he leaves, nobody knows if it'll return."]};
 const itLore = x => { const L = IT_LORE[x.k === 'pot' ? x.pot : x.k === 'mo' ? x.id : x.k === 'force' || x.k === 'key' || x.k === 'frame' ? x.k : ''] || IT_LORE.frame; return T(L[0], L[1]); };
-const itImg = (x, sz) => x.k === 'force' ? forceIc(sz) : x.k === 'mo' ? (x.id === 'pack3' ? `<span class="shpack">${potSvg('luck', sz * .62)}${potSvg('luck', sz * .74)}${potSvg('luck', sz * .62)}</span>` : x.id === 'frag' ? fragSvg('mimic', sz * .8) : x.id === 'treat' ? `<img src="${compOf().img}" width="${sz}" height="${sz}" alt="" style="object-fit:contain">` : `<span class="gdie">${diceSvg(6, sz * .78)}</span>`) : x.k === 'pot' ? potSvg(x.pot, sz) : x.k === 'key' ? keyIc(sz) : x.k === 'chest' ? chestSvg(x.rar, sz) : `<span class="frav rkf frm-${x.id}" style="--rkc:#888;width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .4)}px">${esc(((S.settings.name || 'M').trim()[0] || 'M').toUpperCase())}</span>`;
+const itImg = (x, sz) => x.k === 'force' ? forceIc(sz) : x.k === 'mo' ? (INV[x.id] ? invImg(x.id, sz) : x.id === 'pack3' ? `<span class="shpack">${potSvg('luck', sz * .62)}${potSvg('luck', sz * .74)}${potSvg('luck', sz * .62)}</span>` : x.id === 'frag' ? fragSvg('mimic', sz * .8) : x.id === 'treat' ? `<img src="${compOf().img}" width="${sz}" height="${sz}" alt="" style="object-fit:contain">` : `<span class="gdie">${diceSvg(6, sz * .78)}</span>`) : x.k === 'pot' ? potSvg(x.pot, sz) : x.k === 'key' ? keyIc(sz) : x.k === 'chest' ? chestSvg(x.rar, sz) : `<span class="frav rkf frm-${x.id}" style="--rkc:#888;width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .4)}px">${esc(((S.settings.name || 'M').trim()[0] || 'M').toUpperCase())}</span>`;
 function shopHot() { if (!GAME()) return false; const w = shopWeek(), d = w.items.find(x => x.deal); return !!(d && d.left && goldN() >= d.p && !(S.shopSeen === w.wk)); }
 function shopHtml() {
   const w = shopWeek(), g = goldN();
-  const card = (x, fr) => { const own = fr && shopOwn(x.id), full = (x.k === 'pot' && potN(x.pot) >= POT_MAX) || (x.id === 'pack3' && potN('luck') > POT_MAX - 3) || (x.id === 'treat' && !compSt().own[compSt().act]), noRaid = x.k === 'force' && !FRS().list.length && !S.guild, out = !fr && !x.left, can = !own && !out && !full && !noRaid && g >= x.p;
+  const card = (x, fr) => { const own = fr && shopOwn(x.id), full = (x.k === 'pot' && potN(x.pot) >= POT_MAX) || (x.id === 'pack3' && potN('luck') > POT_MAX - 3) || (INV[x.id] && invN(x.id) >= INV_MAX) || (x.id === 'treat' && !compSt().own[compSt().act]), noRaid = x.k === 'force' && !FRS().list.length && !S.guild, out = !fr && !x.left, can = !own && !out && !full && !noRaid && g >= x.p;
     return `<div class="shit${x.deal ? ' deal' : ''}${own || out ? ' sold' : ''}" style="--rr:${RAR[x.rar != null ? x.rar : x.k === 'force' ? 2 : x.k === 'key' ? 3 : x.pot === 'big' ? 3 : x.pot === 'garde' ? 2 : 1][2]}">${x.deal && !out ? `<span class="shdeal">${T('Bonne affaire −25 %', 'Deal −25%')}</span>` : x.mo && !out ? `<span class="shdeal mo">${T('Du moment', 'This week only')}</span>` : ''}<span class="shimg">${itImg(x, 56)}</span><b class="shnm">${esc(itName(x))}${ib(itName(x), esc(itDesc(x)))}</b><small class="shlore">${esc(itLore(x))}</small>
       <span class="shpr">${x.deal ? `<s>${x.p0}</s> ` : ''}${goldIc(15)} ${x.p}</span>${!fr && x.st > 1 ? `<small class="shst">${T(`Stock : ${x.left}/${x.st}`, `Stock: ${x.left}/${x.st}`)}</small>` : ''}
       <button class="btn sm${can ? ' primary' : ''}" data-act="shop-ask" data-id="${x.id}" ${can ? '' : 'disabled'}>${own ? T('Acheté', 'Owned') : out ? T('Épuisé', 'Sold out') : noRaid ? T('Raid requis', 'Needs a raid') : full ? (x.id === 'treat' ? T('Pas de compagnon', 'No companion') : T('Sac plein', 'Bag full')) : g < x.p ? T(`Encore ${x.p - g}`, `${x.p - g} more`) : T('Acheter', 'Buy')}</button></div>`; };
-  return `<div class="shhead"><img class="shman" src="shop/marchand.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="shmanph" style="display:none">${goldIc(64)}</span>
+  return `<div class="shhead"><img class="shman" data-act="barn-tap" src="shop/marchand.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="shmanph" style="display:none">${goldIc(64)}</span>
       <div class="shbub"><b>${T('Barnabé le colporteur', 'Barnaby the peddler')}</b><span>« ${esc(T(w.line[0], w.line[1]))} »</span></div><button class="btn sm shx" data-act="close">✕</button></div>
     <div class="shgold">${goldIc(26)}<b>${g.toLocaleString(LOC())}</b><span>${T('Or', 'Gold')}</span>${ib(T('L\'Or', 'Gold'), T(`L'Or se gagne en t'entraînant : +${GOLD.wo} par séance d'au moins 3 séries, 2 par jour au maximum (+${GOLD.pr} par record, 3 au maximum), +${GOLD.q} par quête du jour, de 50 à 150 au bout du donjon, +${GOLD.boss} pour le boss du mois, +${GOLD2.raid} par raid réussi, +${GOLD2.ch} par défi gagné, +${GOLD2.med} par médaille, +${GOLD2.story} par chapitre d'histoire, et dans chaque coffre (plus il est rare, plus il y en a). Il ne compte dans aucun classement, et il ne s'achète jamais avec de l'argent réel.`, `Gold is earned by training: +${GOLD.wo} per workout of at least 3 sets, 2 per day max (+${GOLD.pr} per record, 3 max), +${GOLD.q} per daily quest, 50 to 150 at the end of the dungeon, +${GOLD.boss} for the monthly boss, +${GOLD2.raid} per cleared raid, +${GOLD2.ch} per challenge won, +${GOLD2.med} per medal, +${GOLD2.story} per story chapter, and in every chest (the rarer, the more). It counts in no ranking, and can never be bought with real money.`))}${(+S.gkey || 0) ? `<span class="shkey">${keyIc(20)} ×${S.gkey}</span>` : ''}</div>
     ${chestsPending().length ? `<button class="btn block chbtn" style="--cc:${CHR[chestsPending()[0].rar][2]};margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px" data-act="chest-open" data-id="${chestsPending()[0].id}"><span style="width:30px;height:30px;display:inline-flex">${chestSvg(chestsPending()[0].rar, 30)}</span> ${T(`Ouvrir mes coffres (${chestsPending().length})`, `Open my chests (${chestsPending().length})`)}</button>` : ''}
@@ -11308,6 +11343,7 @@ function shopBuy(id) {
     if (x.id === 'pack3') { for (let i = 0; i < 3; i++) potAdd('luck'); toast(T('+3 Fioles de chance', '+3 Luck vials')); }
     else if (x.id === 'frag') { const F = FRAGS(), t = FRAG_K[Math.floor(Math.random() * FRAG_K.length)]; F[t] = (+F[t] || 0) + 4; RC = {}; toast(T('+4 fragments de coffre', '+4 chest fragments')); }
     else if (x.id === 'treat') { const c = compSt(), me = c.own[c.act]; if (me) { me.pd = (+me.pd || 0) + 10; toast(T(`Friandise prête : caresse ${compOf().name} pour lui donner ses 10 cœurs`, `Treat ready: pet ${compOf().name} to give it 10 hearts`)); } }
+    else if (INV[x.id]) { (S.inv = S.inv || {})[x.id] = invN(x.id) + 1; toast(T(`+1 ${INV[x.id].n[0]} : utilise-le depuis ton sac de potions`, `+1 ${INV[x.id].n[1]}: use it from your potion bag`)); }
     else if (x.id === 'gdie') { S.gdie = (+S.gdie || 0) + 1; toast(T('+1 Dé doré : choisis-le avant de lancer le dé d\'un coffre', '+1 Golden die: pick it before a chest roll')); }
     save(); shopRe(); return; }
   if (x.k === 'pot') { potAdd(x.pot); save(); toast(T(`+1 ${potName(x.pot)}`, `+1 ${potName(x.pot)}`)); shopRe(); return; }
@@ -11460,7 +11496,7 @@ function chestOpen(id, fake) {
     if (!e.target.closest('[data-dice]') || rolling || c.open || (c.dice && !c.again)) return; rolling = true; useMark('dice');
     if (!c.orig) c.orig = {rar: c.rar, xp: c.xp, gold: c.gold, pot: c.pot}; const again = !!c.again; c.again = 0; delete c.miss; delete c.guard; delete c.lost; delete c.back;
     const need = needOf(), used = sel && has(sel) ? sel : ''; if (used && !fake) pots()[used] = Math.max(0, potN(used) - 1);
-    const gUse = gd && (fake || (+S.gdie || 0) > 0); if (gUse && !fake) S.gdie = Math.max(0, +S.gdie - 1); const n0 = 1 + Math.floor(Math.random() * 6), n = gUse && n0 < need ? 1 + Math.floor(Math.random() * 6) : n0, win = n >= need; c.dice = n; if (used) c.potU = used; const rr = gUse && n0 < need ? n0 : 0;
+    const gUse = gd && (fake || (+S.gdie || 0) > 0); if (gUse && !fake) S.gdie = Math.max(0, +S.gdie - 1); const n0 = 1 + Math.floor(Math.random() * 6), n = gUse && n0 < need ? 1 + Math.floor(Math.random() * 6) : n0, win = n >= need; c.dice = n; if (!fake) { S.d1 = n === 1 ? (+S.d1 || 0) + 1 : 0; if (S.d1 >= 3) { S.d1 = 0; potAdd('luck'); secretGet('dice', T('Trois 1 de suite… Barnabé, ému, te glisse une Fiole de chance. Titre secret : Maudit des dés.', 'Three 1s in a row… Barnaby, moved, slips you a Luck vial. Secret title: Dice-cursed.')); } } if (used) c.potU = used; const rr = gUse && n0 < need ? n0 : 0;
     if (!win) { c.miss = 1; if (used === 'garde') c.guard = 1; else if (again) { Object.assign(c, {rar: c.orig.rar, xp: c.orig.xp, gold: c.orig.gold, pot: c.orig.pot}); c.back = 1; } else { c.lost = 1; c.xp = 0; } } save(); // économie v2 : un dé raté ne vide plus le coffre, il retire seulement son bonus d'XP
     dz.innerHTML = dice3d(); const st = dz.firstChild, hn = o.querySelector('.chhint'); hn.style.visibility = 'hidden'; setTimeout(() => { hn.style.visibility = ''; }, 2300);
     roll3d(st, n, () => {
@@ -11712,11 +11748,11 @@ function raidState(wk) {
   const now = Date.now(), bf = rows.flatMap(x => x.ra ? x.ra.b || [] : []).filter(b => b.u > now);
   const team = cw ? Math.min(.25, bf.filter(b => b.k === 'team').reduce((a, b) => a + b.v, 0)) : 0, trap = cw ? Math.min(.3, bf.filter(b => b.k === 'trap').reduce((a, b) => a + b.v, 0)) : 0, pure = cw && bf.some(b => b.k === 'pure');
   const kinds = new Set(act.filter(x => x.cl).map(x => x.cl)), party = kinds.size >= 3 ? .1 : 0;
-  const killer = rows.find(x => x.ra && x.ra.kl);
-  return {rows: rows.sort((a, b) => b.r - a.r), act: act.length, tot, goal, heal, team, trap, pure, party, guild: g, killer, done: act.length > 1 && tot >= goal};
+  const killer = rows.find(x => x.ra && x.ra.kl), bacts = raBossActs(wk, rows), yk = dkey(new Date(Date.now() - 864e5)), curse = cw && bacts.some(x => x.k === 'curse' && x.d === yk) ? .1 : 0;
+  return {rows: rows.sort((a, b) => b.r - a.r), act: act.length, tot, goal, heal, team, trap, pure, party, guild: g, killer, bacts, curse, done: act.length > 1 && tot >= goal};
 }
 function raGiftsIn(wk, st) { const id = raMyId(); return id ? (st || raidState(wk)).rows.reduce((a, x) => a + (!x.me && x.ra && x.ra.g ? +x.ra.g[id] || 0 : 0), 0) : 0; }
-function raAvail(wk, st) { const W = S.raidW && S.raidW[wk]; return Math.max(0, raEarn(wk) + raGiftsIn(wk, st) - (W ? W.log.reduce((a, x) => a + (+x.c || 0), 0) : 0)); }
+function raAvail(wk, st) { const W = S.raidW && S.raidW[wk], bon = S.raBon && S.raBon.wk === wk ? +S.raBon.n || 0 : 0, hit = Object.entries(S.raHitD || {}).filter(([k, v]) => k.startsWith(wk) && v === 'h').length * RA_STRIKE; return Math.max(0, raEarn(wk) + bon + raGiftsIn(wk, st) - hit - (W ? W.log.reduce((a, x) => a + (+x.c || 0), 0) : 0)); }
 function raStreak() { const days = new Set(S.history.map(h => dkey(new Date(h.date)))); let n = 0; const d = new Date(); if (!days.has(dkey(d))) d.setDate(d.getDate() - 1); while (days.has(dkey(d)) && n < 30) { n++; d.setDate(d.getDate() - 1); } return n; }
 function raCardioMin(wk) { const [a, b] = wkRange(wk); let m = 0; S.history.forEach(h => { const t = +new Date(h.date); if (t >= a && t < b) h.exercises.forEach(e => work(e.sets).forEach(s => { if (s.u === 'c') m += +s.r || 0; })); }); return m; }
 function raMult(k) { // multiplicateur réel de l'attaque, avec son bonus si la condition est remplie
@@ -11740,7 +11776,7 @@ function raAttack(k) {
   const bi = raBossIdx(wk), hp = 1 - st.tot / st.goal, enr = hp <= raEnrAt(bi);
   const eq = eqCur(), roll = () => { const crit = A[4] === 'wcrit' || Math.random() < ((A[4] === 'crit' ? A[5] : ['mr'].includes(clsCur()) ? .2 : .1) + Math.min(.25, attrB.crit())) * (bi === 5 ? 2 : 1), blk = !st.pure && A[4] !== 'unblk' && A[4] !== 'pierce' && Math.random() < Math.max(0, (enr ? .22 : .12) * (bi === 0 ? 2 : 1) - .04 * talR('grd') * (bi === 0 ? 2 : 1));
     let tm = bi === 1 ? (A[2] >= 15 ? 1.2 : A[2] <= 5 ? .8 : 1) : bi === 2 && raUnder() ? .5 : bi === 3 && (A[4] === 'trap' || (crit && !blk)) ? 1.25 : bi === 4 && ['m1', 'm2', 'gm', 'gm3'].includes(k) ? 1.3 : 1; if (A[4] === 'pierce') tm = Math.max(1, tm);
-    const d = Math.round(A[2] * RA_PT * raMult(k) * (1 + st.team + st.party) * (1 + st.trap) * (1 + raBon(attrB.dmg() + (eq ? eq.bon : 0) + compRaidB() + compElB(bi) + forceB())) * tm * (crit && !blk ? 2 : 1) * (blk ? .25 : 1));
+    const d = Math.round(A[2] * RA_PT * raMult(k) * (1 + st.team + st.party) * (1 + st.trap) * (1 + raBon(attrB.dmg() + (eq ? eq.bon : 0) + compRaidB() + compElB(bi) + forceB())) * tm * (1 - (st.curse || 0)) * (crit && !blk ? 2 : 1) * (blk ? .25 : 1));
     return {crit, blk, d}; };
   const h1 = roll(), h2 = A[4] === 'dual' ? roll() : null, crit = h1.crit || !!(h2 && h2.crit), blk = h1.blk && (!h2 || h2.blk), d = h1.d + (h2 ? h2.d : 0);
   const c = (A[4] === 'refund' ? A[2] - A[5] : A[2]) + (bi === 3 && (h1.blk || (h2 && h2.blk)) ? 1 : 0), now = Date.now(); // Reine des araignées : le venin d'un blocage coûte 1 point
@@ -11857,7 +11893,7 @@ function ctXp(h) { // bonus d'XP des talents de classe pour une séance
 /* ---------- Forge : chaque série de travail donne des éclats ; ils améliorent tes armes de +1 à +10 ---------- */
 const FG_MAX = 10, fgCost = l => 20 * (l + 1), fgMul = l => 1 + .08 * l;
 function fgSt() { const F = S.forge = S.forge || {sp: 0, lv: {}}; if (!F.t0) F.t0 = new Date(Date.now() - 30 * 864e5).toISOString(); return F; } // départ : tes 30 derniers jours comptent
-function fgEarned() { const F = fgSt(), m = 1 + ctB('mat'); return Math.floor(S.history.filter(h => h.date >= F.t0).reduce((t, h) => t + Math.min(30, h.exercises.reduce((u, e) => u + work(e.sets).length, 0)), 0) * m); }
+function fgEarned() { const F = fgSt(), m = 1 + ctB('mat'); return Math.floor(S.history.filter(h => h.date >= F.t0).reduce((t, h) => t + Math.min(30, h.exercises.reduce((u, e) => u + work(e.sets).length, 0)), 0) * m) + (+F.bonus || 0); }
 const fgLeft = () => Math.max(0, fgEarned() - (fgSt().sp || 0));
 const fgLv = n => +(fgSt().lv[norm(n)] || 0);
 function wpInscr(w) { // « Forgée le … » : la date du premier record, le nombre de records, le meilleur coup
@@ -11967,6 +12003,28 @@ function raDays(wk) { // jours actifs (séance ou attaque) de la semaine
   S.history.forEach(h => { const t = +new Date(h.date); if (t >= a && t < b) s.add(dkey(new Date(h.date))); });
   const W = S.raidW && S.raidW[wk]; (W ? W.log : []).forEach(x => { if (x.t >= a && x.t < b) s.add(dkey(new Date(x.t))); });
   return [...s].sort().slice(-7);
+}
+const RA_STRIKE = 3; /* le boss riposte (9.204) : chaque jour sans aucun coup de l'équipe, il frappe un membre (−3 énergie) ou lance une malédiction (−10 % de dégâts le lendemain) */
+const RA_BACK = [["Vous dormez? Moi, non.", "Sleeping? I'm not."], ["Vos bras sont lourds aujourd'hui.", "Your arms are heavy today."]];
+function raBossActs(wk, rows) {
+  if (rows.some(r => r.r > 0 && !(r.ra && r.ra.ds))) return [];
+  const act = new Set(); rows.forEach(r => (r.ra && r.ra.ds || []).forEach(d => act.add(d)));
+  const ids = rows.filter(r => r.r > 0).map(r => String(r.id)).sort(), [a] = wkRange(wk), today = dkey(new Date()), out = []; let started = false;
+  for (let i = 0; i < 7; i++) { const k = dkey(new Date(a + i * 864e5 + 12 * 3600e3)); if (k >= today) break; if (act.has(k)) { started = true; continue; } if (!started) continue;
+    const h = hashStr('ba' + wk + k); out.push({d: k, k: h % 2 ? 'strike' : 'curse', tgt: ids.length ? ids[h % ids.length] : ''}); }
+  return out;
+}
+function raBossApply(wk, st) { /* un coup sur moi : la potion de garde le bloque (et se consomme), sinon −3 énergie ; décidé une seule fois */
+  try { const me = String(raMyId() || ''), D = S.raHitD = S.raHitD || {}; let ch = false;
+    (st.bacts || []).forEach(x => { if (x.k !== 'strike' || x.tgt !== me) return; const key = wk + ':' + x.d; if (D[key]) return;
+      if (potN('garde') > 0) { pots().garde = potN('garde') - 1; D[key] = 'g'; toast(T('Ta potion de garde a bloqué la riposte du boss!', 'Your guard potion blocked the boss\'s counterattack!')); } else D[key] = 'h'; ch = true; });
+    Object.keys(D).sort().slice(0, -30).forEach(k => delete D[k]); if (ch) save(); } catch (e) {}
+}
+function raBackHtml(wk, st, bi) { const L = (st.bacts || []).slice(-1)[0]; if (!L || st.done) return ''; const y = new Date(); y.setDate(y.getDate() - 1); if (L.d < dkey(new Date(+y - 864e5))) return '';
+  const nm = RAID_BOSS[bi], bn = T(nm[0], nm[1]).split(',')[0], q = RA_BACK[L.k === 'strike' ? 0 : 1], me = String(raMyId() || ''), who = (st.rows.find(r => String(r.id) === L.tgt) || {}).n || '?', hd = (S.raHitD || {})[wk + ':' + L.d];
+  const eff = L.k === 'curse' ? (L.d === dkey(y) ? T('Malédiction : −10 % de dégâts pour toute l\'équipe aujourd\'hui.', 'Curse: −10% damage for the whole team today.') : T('La malédiction est levée.', 'The curse has lifted.'))
+    : L.tgt === me ? (hd === 'g' ? T('Il t\'a visé : ta potion de garde a bloqué le coup.', 'It targeted you: your guard potion blocked the blow.') : T(`Il t'a frappé : −${RA_STRIKE} énergie de raid.`, `It hit you: −${RA_STRIKE} raid energy.`)) : T(`Il a frappé ${who} : −${RA_STRIKE} énergie de raid.`, `It hit ${who}: −${RA_STRIKE} raid energy.`);
+  return `<div class="rdback"><b>${T(`Personne n'a frappé le ${new Date(L.d + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long'})} : ${bn} a riposté.`, `Nobody struck on ${new Date(L.d + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long'})}: ${bn} struck back.`)}</b><span>« ${esc(T(q[0], q[1]))} » ${eff}</span></div>`;
 }
 function raHeal(wk, rows, goal) {
   const fast = raBossIdx(wk) === 4;
@@ -12114,7 +12172,7 @@ const RAID_BOSS = [
 ];
 function raidCard() {
   if (!GAME() || (!FRS().list.length && !S.guild)) return '';
-  const wk = wkKey(new Date()), st = raidState(wk), fmt = v => Math.round(v).toLocaleString(LOC());
+  const wk = wkKey(new Date()), st = raidState(wk), fmt = v => Math.round(v).toLocaleString(LOC()); raBossApply(wk, st);
   if (st.rows.length < 2) return `<p class="small muted" style="margin:0">${st.guild ? T('Le raid commence dès qu\'un autre membre a rejoint ta guilde. Touche Inviter dans Ma guilde.', 'The raid starts as soon as another member joins your guild. Tap Invite in My guild.') : T('Le raid commence dès qu\'un de tes amis a l\'appli à jour.', 'The raid starts as soon as one of your friends has the app up to date.')}</p>`;
   const bi = raBossIdx(wk), nm = RAID_BOSS[bi], hp = st.done ? 0 : Math.max(0, 1 - st.tot / st.goal), ph = st.done ? 'dead' : hp <= .2 ? 'ago' : hp <= raEnrAt(bi) ? 'enr' : '';
   const left = Math.max(0, Math.ceil((+new Date(wk + 'T00:00:00') + 7 * 864e5 - Date.now()) / 864e5)), en = raAvail(wk, st), cl = clsCur(), W = S.raidW && S.raidW[wk];
@@ -12133,9 +12191,9 @@ function raidCard() {
   return `<div class="rdhero ${ph}" style="--ec:${E[2]}">
       <div class="rdtop"><span>${st.guild ? esc(st.guild.name || '') : T('Avec tes amis', 'With your friends')}</span><span class="rdchip">${st.done ? T('VAINCU', 'CLEARED') : `${left} ${T(left > 1 ? 'jours' : 'jour', left > 1 ? 'days' : 'day')} · +${GOLD2.raid} ${T('Or', 'Gold')}`}</span></div>
       <div class="rdstage"><span class="bart rdart ${ph} tr${bi}${raState(bi, st)}"><span class="rdaura"></span><img src="boss/r${bi}.webp" alt="" decoding="async" draggable="false" onerror="this.parentNode.classList.add('noimg')"></span></div>
-      <div class="rdname"><b>${esc(T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase()))}</b>${ph && ph !== 'dead' ? `<span class="rdph">${bossPhaseTxt(ph)}</span>` : ''}</div>${raSayHtml(bi, hp, st.done)}
+      <div class="rdname"><b>${esc(T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase()))}</b>${ph && ph !== 'dead' ? `<span class="rdph">${bossPhaseTxt(ph)}</span>` : ''}</div>${raSayHtml(bi, hp, st.done)}${raBackHtml(wkKey(new Date()), st, bi)}
       <div class="rdhpbar"><i style="width:${Math.round(hp * 100)}%"></i><span>${fmt(Math.max(0, st.goal - st.tot))} / ${fmt(st.goal)} PV</span></div>
-      <div class="rdsub"><span>${st.act} ${T(st.act > 1 ? 'aventuriers au combat' : 'aventurier au combat', st.act > 1 ? 'adventurers fighting' : 'adventurer fighting')} · ${T('avant dimanche soir', 'before Sunday night')}${ib(T('Règles du raid', 'Raid rules'), T(`Infligez ${fmt(st.goal)} dégâts ensemble avant dimanche soir. Chaque membre qui se bat ajoute ${fmt(RAID_PER)} PV au boss. Ta part est faite à ${fmt(RAID_PER)} dégâts (le trait) : personne ne peut porter le groupe seul.<br><br><b>Récompenses :</b> quand le boss tombe, tu les reçois seulement si tu as fait au moins la moitié de ta part, soit <b>${fmt(RAID_PER / 2)} dégâts</b>. En dessous, tu n'as rien, même si l'équipe gagne.<br><br>Le boss bloque parfois une attaque (plus souvent quand il est enragé).`, `Deal ${fmt(st.goal)} damage together before Sunday night. Each member who fights adds ${fmt(RAID_PER)} HP to the boss. Your share is done at ${fmt(RAID_PER)} damage (the mark): nobody can carry the group alone.<br><br><b>Rewards:</b> when the boss falls, you only get them if you did at least half your share, <b>${fmt(RAID_PER / 2)} damage</b>. Below that, you get nothing, even if the team wins.<br><br>The boss sometimes blocks an attack (more often when enraged).`))}</span>${loreBtn('lore-r', bi)}</div>
+      <div class="rdsub"><span>${st.act} ${T(st.act > 1 ? 'aventuriers au combat' : 'aventurier au combat', st.act > 1 ? 'adventurers fighting' : 'adventurer fighting')} · ${T('avant dimanche soir', 'before Sunday night')}${ib(T('Règles du raid', 'Raid rules'), T(`Infligez ${fmt(st.goal)} dégâts ensemble avant dimanche soir. Attention : chaque jour où personne ne frappe, le boss riposte. Il frappe un membre (−${RA_STRIKE} énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain). Chaque membre qui se bat ajoute ${fmt(RAID_PER)} PV au boss. Ta part est faite à ${fmt(RAID_PER)} dégâts (le trait) : personne ne peut porter le groupe seul.<br><br><b>Récompenses :</b> quand le boss tombe, tu les reçois seulement si tu as fait au moins la moitié de ta part, soit <b>${fmt(RAID_PER / 2)} dégâts</b>. En dessous, tu n'as rien, même si l'équipe gagne.<br><br>Le boss bloque parfois une attaque (plus souvent quand il est enragé).`, `Deal ${fmt(st.goal)} damage together before Sunday night. Careful: every day nobody strikes, the boss strikes back. It hits a member (−${RA_STRIKE} energy, blocked by a guard potion) or curses the team (−10% damage the next day). Each member who fights adds ${fmt(RAID_PER)} HP to the boss. Your share is done at ${fmt(RAID_PER)} damage (the mark): nobody can carry the group alone.<br><br><b>Rewards:</b> when the boss falls, you only get them if you did at least half your share, <b>${fmt(RAID_PER / 2)} damage</b>. Below that, you get nothing, even if the team wins.<br><br>The boss sometimes blocks an attack (more often when enraged).`))}</span>${loreBtn('lore-r', bi)}</div>
     </div>
     <div class="rdtiles"><div class="rdtile el" style="--ec:${E[2]}"><small>${T('Point faible', 'Weakness')}</small><b>${esc(T(E[0], E[1]))}</b><span>${T(`Séries de ${E[3]} : +50 % d'énergie`, `${E[4].replace(/^./, c => c.toUpperCase())} sets: +50% energy`)}</span></div>
       <div class="rdtile"><small>${T('Particularité', 'Trait')}${ib(esc(T(RA_TRAIT[bi][0], RA_TRAIT[bi][1])), esc(T(RA_TRAIT[bi][2], RA_TRAIT[bi][3])))}</small><b>${esc(T(RA_TRAIT[bi][0], RA_TRAIT[bi][1]))}</b><span>${esc(T(RA_TRAIT[bi][2], RA_TRAIT[bi][3])).split(/(?<=\.) /)[0]}</span></div></div>
@@ -12483,7 +12541,13 @@ function titleList() { // titres débloqués selon tes médailles
 }
 const clsTitle = k => { const n = pclName(k), t = pclMast(k).title; return n.includes(' ') ? n + ' · ' + t : n + ' ' + t; }; /* « Lame du Col · Novice », « Guerrier Novice » */
 const myTitle = () => { if (!GAME()) return ''; const k = clsCur(); return k ? clsTitle(k) : ''; }; // le titre affiché est celui de ta classe (maîtrise)
-const titleOf = id => { const x = TITLES.find(([g, i]) => g + i === id); return x ? T(x[2][0], x[2][1]) : ''; };
+const SECRET_T = [ /* 9.204 : titres secrets, cachés (« ??? ») tant qu'on ne les a pas trouvés */
+  {id: 'se_ins', n: ['Insomniaque', 'Night prowler'], r: {se: 'ins'}, rar: 3, secret: 1}, {id: 'se_barn', n: ['Ami de Barnabé', 'Barnaby\'s friend'], r: {se: 'barn'}, rar: 2, secret: 1},
+  {id: 'se_bday', n: ['Né dans la fonte', 'Born of iron'], r: {se: 'bday'}, rar: 4, secret: 1}, {id: 'se_dice', n: ['Maudit des dés', 'Dice-cursed'], r: {se: 'dice'}, rar: 3, secret: 1},
+  {id: 'se_par', n: ['Hôte du parasite', 'Parasite host'], r: {se: 'par'}, rar: 4, secret: 1}, {id: 'se_rob', n: ['Volé par Barnabé', 'Robbed by Barnaby'], r: {se: 'rob'}, rar: 2, secret: 1}];
+const titleOf = id => { const x = TITLES.find(([g, i]) => g + i === id); if (x) return T(x[2][0], x[2][1]); const y = SECRET_T.find(t => t.id === id); return y ? T(y.n[0], y.n[1]) : ''; };
+const secretHas = k => !!((S.secrets || {})[k] || (k === 'par' && S.parU));
+function secretGet(k, msg) { if (secretHas(k)) return false; (S.secrets = S.secrets || {})[k] = new Date().toISOString(); RC = {}; save(); setTimeout(() => { try { confetti(120); toast(msg); } catch (e) {} }, 1800); return true; }
 const REWARD_THEMES = [
   {id: 'bronze', n: ['Bronze', 'Bronze'], l: 20, acc: '#d08a4a', bg: '#120d09'}, {id: 'argent', n: ['Argent', 'Silver'], l: 30, acc: '#cfd8e3', bg: '#0d1015'},
   {id: 'orroyal', n: ['Or royal', 'Royal gold'], l: 45, acc: '#ffcc33', bg: '#110e05'}, {id: 'rubis', n: ['Rubis', 'Ruby'], l: 60, acc: '#ff2e63', bg: '#14070b'},
@@ -12527,6 +12591,7 @@ const COS = {
     {id: '💎', n: ['Gemme ancestrale', 'Ancestral gem'], r: {m: ['vol', 4]}, rar: 4}, {id: '🐉', n: ['Dragon', 'Dragon'], r: {all: [{m: ['boss', 4]}, {m: ['dg', 5]}]}, rar: 4},
     {id: '🌟', n: ['Étoile du Prestige', 'Prestige star'], r: {p: 1}, rar: 4}, {id: '♾️', n: ['Ouroboros', 'Ouroboros'], r: {p: 5}, rar: 4}, {id: 'gm', n: ['Sceau du Grand Maître', 'Grandmaster seal'], r: {set: 'emblem'}, rar: 4}, {id: 'gsh', n: ['Bouclier de guilde', 'Guild shield'], r: {gl: 6}, rar: 2}, {id: 'liche', n: ['Écu du Roi-Liche', 'Lich King crest'], r: {fr: 5, ft: 'liche'}, rar: 3}, {id: 'mimic', n: ['Mimique', 'Mimic'], r: {fr: 18, ft: 'mimic'}, rar: 4}]};
 function cosReq(r) { // {ok, why}
+  if (r.se) return {ok: secretHas(r.se), why: T('Secret', 'Secret'), how: T('Un secret de Runelift. Cherche bien…', 'A Runelift secret. Look closely…')};
   if (r.shop) return {ok: shopOwn(r.shop), why: T('Marchand ambulant', 'Wandering merchant'), how: T('Achète-le avec de l\'Or chez le marchand ambulant (fiche du personnage → Marchand).', 'Buy it with Gold at the wandering merchant (character sheet → Merchant).')};
   if (r.all) { const q = r.all.map(cosReq); return {ok: q.every(x => x.ok), why: q.map(x => x.why).join(' + '), how: q.map(x => x.how).filter(Boolean).join(' ')}; }
   if (r.mb != null) { const nm = BOSSES[r.mb] || ['?', '?']; return {ok: mbWon(r.mb), why: T(`Bats ${nm[0]}`, `Defeat ${nm[1]}`), how: T('Réussis l\'épreuve du mois contre lui (Guilde → Quêtes) : il revient une fois par an.', 'Win the monthly trial against it (Guild → Quests): it comes back once a year.')}; }
@@ -12593,7 +12658,7 @@ const emblemOf = e => e && COS.emblem.some(x => x.id === e && x.id) ? `<span cla
 function rwList(kind) {
   if (RC['rw' + kind]) return RC['rw' + kind];
   const me = medalsEarned(); let L;
-  if (kind === 'title') L = [{id: '', n: ['Aucun', 'None'], r: {l: 1}, rar: 0}].concat(TITLES.map(([g, i, t, mr]) => { if (g === 'gm') return {id: 'gm0', n: t, r: {set: 'title'}, rar: 4, secret: 1}; if (CH_TT[g]) return {id: g + i, n: t, r: {fr: i, ft: CH_TT[g]}, rar: mr || 2}; const d = titleDef(me, g, i); return d ? {id: g + i, n: t, r: g === 'n1' ? {id: 'n1'} : {m: [g, i]}, rar: mr ?? RKR[d.rk] ?? 1} : null; }).filter(Boolean));
+  if (kind === 'title') L = [{id: '', n: ['Aucun', 'None'], r: {l: 1}, rar: 0}].concat(TITLES.map(([g, i, t, mr]) => { if (g === 'gm') return {id: 'gm0', n: t, r: {set: 'title'}, rar: 4, secret: 1}; if (CH_TT[g]) return {id: g + i, n: t, r: {fr: i, ft: CH_TT[g]}, rar: mr || 2}; const d = titleDef(me, g, i); return d ? {id: g + i, n: t, r: g === 'n1' ? {id: 'n1'} : {m: [g, i]}, rar: mr ?? RKR[d.rk] ?? 1} : null; }).filter(Boolean)).concat(SECRET_T);
   else if (kind === 'frame') L = FRAMES.map(f => ({...f, rar: f.id ? f.rar ?? rarOf(f.r) : 0, secret: f.r.set ? 1 : 0}));
   else if (kind === 'theme') L = REWARD_THEMES.map(t => ({...t, r: t.r || {l: t.l}, rar: t.rar ?? rarOf({l: t.l}), secret: t.r && t.r.set ? 1 : 0}));
   else L = COS[kind].map(x => ({...x, rar: x.id ? x.rar ?? rarOf(x.r) : 0, secret: x.r.set ? 1 : 0}));
@@ -14366,8 +14431,18 @@ function onClickAct0(e) {
     case 'chest-open': chestOpen(b.dataset.id); break;
     case 'pot-bag': modal(potBag(true), {id: 'potm'}); break;
     case 'shop': shopOpen(); break;
+    case 'inv-use': { const k = b.dataset.id; if (!INV[k] || !invN(k) || invOn(k)) break; const wk = wkKey(new Date());
+      if (k === 'sleeper') { const ws = dkey(weekStart(new Date())); if ((S.powWeeks || []).includes(ws) || S.history.some(h => dkey(weekStart(h.date)) === ws)) { toast(T('Ta semaine compte déjà : garde ta fiole pour une semaine difficile.', 'This week already counts: keep your vial for a tough week.')); break; } (S.powWeeks = S.powWeeks || []).push(ws); toast(T('Fiole du dormeur bue : ta série de semaines est protégée cette semaine.', 'Sleeper\'s vial drunk: your week streak is protected this week.')); }
+      else if (k === 'scroll') { const B = S.raBon = S.raBon && S.raBon.wk === wk ? S.raBon : {wk, n: 0}; B.n += 5; toast(T('Parchemin lu : +5 énergie de raid cette semaine.', 'Scroll read: +5 raid energy this week.')); }
+      else if (k === 'incense') { S.incense = 1; toast(T('Encens allumé : +50 % d\'éclats à ta prochaine séance.', 'Incense lit: +50% shards on your next workout.')); }
+      else if (k === 'echo') { S.echo = 1; toast(T('Potion d\'écho bue : ton prochain coffre de séance aura un double.', 'Echo potion drunk: your next workout chest will have a twin.')); }
+      S.inv[k] = invN(k) - 1; save(); confetti(50); potRe(); break; }
     case 'force-drink': { if (!(+S.forceN > 0) || forceOn()) break; S.forceN = +S.forceN - 1; S.forceU = Date.now() + FORCE_H * 3600e3; save(); confetti(60); toast(T('Élixir de force bu : +10 % de dégâts au raid pendant 24 h', 'Strength elixir drunk: +10% raid damage for 24 h')); potRe(); RC = {}; DV++; render(); break; }
     case 'shop-intro-x': S.shopIntro = 1; save(); render(); toast(T('Tu retrouves le marchand sur la fiche de ton personnage', 'Find the merchant on your character sheet')); break;
+    case 'barn-tap': { window.barnN = (window.barnN || 0) + 1; const L = [[1, 'Oui?', 'Yes?'], [3, 'Tu veux quelque chose?', 'You want something?'], [5, 'Arrête de me tapoter.', 'Stop poking me.'], [6, 'Je te préviens…', 'I\'m warning you…']].find(x => x[0] === window.barnN);
+      if (L) toast(`Barnabé : « ${T(L[1], L[2])} »`);
+      if (window.barnN >= 7) { window.barnN = 0; const wk = shopWeek().wk; if (S.barnDisc !== wk) { S.barnDisc = wk; save(); toast(T('Barnabé : « Bon, bon! Pour que tu me laisses tranquille : −15 % sur tout, cette semaine. »', 'Barnaby: "Fine, fine! If it makes you stop: −15% on everything, this week."')); shopRe(); } secretGet('barn', T('Titre secret : Ami de Barnabé.', 'Secret title: Barnaby\'s friend.')); }
+      break; }
     case 'shop-ask': shopAsk(b.dataset.id); break;
     case 'shop-buy': shopBuy(b.dataset.id); break;
     case 'pot-fuse': { if (!potCanFuse()) break; const P = pots(); P.luck = potN('luck') - POT_FUSE; P.big = Math.min(POT_MAX, potN('big') + 1); save(); confetti(60); toast(T('Fusion réussie : +1 Grand élixir de chance', 'Combined: +1 Great luck elixir')); potRe(); break; }

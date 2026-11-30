@@ -80,9 +80,7 @@ Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer
 - Tester sur un vrai téléphone : le bouton « Série faite » sur l'écran verrouillé, la montre Wear OS.
 
 **Idées en attente**
-- D'autres easter eggs.
-- Plus de sortes de potions ou d'objets.
-- Un boss qui peut attaquer le joueur.
+- Images définitives des 4 nouveaux objets (`pot/incense.webp`, `pot/echo.webp`, `pot/sleeper.webp`, `pot/scroll.webp`) : en attendant, des potions recolorées.
 
 ## 6. Méthode automatique (recommandée) : Codex de ChatGPT
 
@@ -107,3 +105,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 |---|---|---|---|
 | 2026-11-30 | 9.203.0 | Claude | Poses endormies du familier parasite, fiche de reprise créée |
 | 2026-11-30 | 9.203.0 | Claude | AGENTS.md et CLAUDE.md (lus automatiquement par les agents), vérification automatique sur GitHub |
+| 2026-11-30 | 9.204.0 | Claude | Riposte du boss de raid, 4 nouveaux objets (INV), secrets : Insomniaque, Barnabé tapoté 7 fois, record d'anniversaire, trois 1 au dé, séance oubliée volée, titres secrets (SECRET_T) |
