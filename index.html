@@ -1654,6 +1654,7 @@ function migrate(s) {
   if (!s.settings.folded || typeof s.settings.folded !== 'object') s.settings.folded = {};
   if (s.settings.wakeV !== 2) { s.settings.wake = false; s.settings.wakeV = 2; }
   if (!Array.isArray(s.schedule) || s.schedule.length !== 7) s.schedule = ['', '', '', '', '', '', ''];
+  if (ECO_READY) ecoMigrate(s); // économie v2 : fragments → Or (une seule fois ; au démarrage, appelée à la fin du script)
   return s;
 }
 function load() {
@@ -2774,7 +2775,7 @@ function finishWorkout() {
   const chest = GAME() ? chestRoll(id, exercises, prs.length) : null;
   const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = GAME() ? attrFinish(S.history[S.history.length - 1]) : 0, eggX = GAME() ? eggFinish(S.history[S.history.length - 1]) : 0; try { if (GAME()) backFinish(S.history[S.history.length - 1]); } catch (e) {} try { spCheck(S.history[S.history.length - 1]); } catch (e) {} if (GAME()) stCheck(); if (GAME()) evCheck();
   const cpB = compOn() && GAME() ? compOf(huBefore) : null, cpBond = cpB ? compBondWorkout(S.history[S.history.length - 1], prs.length, !!sysNew.quest) : null; if (cpB && cpB.sp) compPot(id); if (GAME() && goldWoOk(exercises)) { const gw = GOLD.wo + GOLD.pr * Math.min(3, prs.length); if (goldAdd('w' + id, gw) && (goldWoPaid(id), true)) setTimeout(() => toast(T(`+${gw} Or`, `+${gw} Gold`)), 1800); }
-  const meAfter = medalsEarned(), huAfter = hunter(meAfter), medDefs = meAfter.defs, medNew = Object.keys(meAfter.got).filter(k => !medBefore[k]).map(k => medDefs.find(d => d.id === k)).filter(Boolean);
+  const meAfter = medalsEarned(), huAfter = hunter(meAfter), medDefs = meAfter.defs, medNew = Object.keys(meAfter.got).filter(k => !medBefore[k]).map(k => medDefs.find(d => d.id === k)).filter(Boolean); let medG = 0; try { if (GAME()) medG = medGold() * GOLD2.med; } catch (e) {}
   const cpA = compOn() && GAME() ? compSync(huAfter) : null, cpEvo = cpB && cpA && cpA.sp && cpB.sp === cpA.sp && cpA.st > cpB.st, cpRdy = cpA && compReady(huAfter.p ? 100 : huAfter.lvl); window._cpEvo = cpEvo ? [cpB, cpA] : null;
   setTimeout(() => queueCloud(1500), 0); setTimeout(remindSync, 500); try { expCheck(); } catch (e) {}
   if (!GAME()) {}
@@ -2792,16 +2793,16 @@ function finishWorkout() {
       ${huAfter.rk !== huBefore.rk ? `<div style="margin:6px 0">${T('Nouveau rang', 'New rank')}${CLN()} ${rkBadge(huAfter.rk, 'mrk lvrk')} <b style="color:var(--rc)">${esc(huAfter.title)}</b></div>` : ''}
       ${evX2 ? `<div style="margin:6px 0">🎪 ${T('Bonus d\'événement (double XP)', 'Event bonus (double XP)')} <b>+${evX2} XP</b></div>` : ''}
       ${clsX ? `<div style="margin:6px 0;display:flex;align-items:center;justify-content:center;gap:8px">${pclImg(clsCur(), 22)} ${T('Bonus de classe', 'Class bonus')} (${esc(pclName(clsCur()))}) <b>+${clsX} XP</b></div>` : ''}
-      ${sysNew.quest ? `<div style="margin:6px 0">✨ ${T('Quête quotidienne accomplie', 'Daily quest complete')} <b>+150 XP</b></div>` : ''}
-      ${sysNew.dungeon ? `<div style="margin:6px 0">⚔️ ${T('Donjon nettoyé', 'Dungeon cleared')} <b>+${sysNew.dungeon.hard ? 900 : 500} XP</b>${sysNew.dgChest ? ` · ${T('un coffre t\'attend dans la Guilde', 'a chest awaits in the Guild')}` : ''}</div>` : ''}
-      ${cpBond && (cpBond.add || cpBond.gift) ? `<div class="cpfin" style="--cc:${cpBond.k.col}"><img src="${cpBond.k.img}" alt=""><span><b>${esc(cpBond.k.name)}</b> ${cpBond.add ? `<b class="cph">+${cpBond.add} ${ic('heart', 14)}</b><br><span class="small muted">${T('Caresse-le dans la Guilde pour les lui donner', 'Pet it in the Guild to give them')}</span>` : ''}${cpBond.gift ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${cpBond.gift} XP</b>` : ''}${cpBond.egg ? `<br><b style="color:#eab308">${T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')}</b>` : ''}${cpBond.lvA > cpBond.lvB ? `<br><b style="color:var(--cc)">${T('Nouveau lien', 'New bond')} : ${esc(T(BOND[cpBond.lvA][1][0], BOND[cpBond.lvA][1][1]))}</b><br><span class="small muted">${esc(T(BOND[cpBond.lvA][2][0], BOND[cpBond.lvA][2][1]))}</span>` : ''}</span></div>` : ''}
-      ${sysNew.boss ? `<div style="margin:8px 0;font-size:17px">☠️ <b>${T('BOSS VAINCU!', 'BOSS DEFEATED!')}</b> ${esc(sysNew.boss.name)} <b>+1 000 XP</b></div>` : ''}
+      ${sysNew.quest ? `<div style="margin:6px 0">✨ ${T('Quête quotidienne accomplie', 'Daily quest complete')} <b>+${GOLD.q} ${T('Or', 'Gold')}</b></div>` : ''}
+      ${sysNew.dungeon ? `<div style="margin:6px 0">⚔️ ${T('Donjon nettoyé', 'Dungeon cleared')} <b>+${GOLD.dg + (sysNew.dungeon.hard ? GOLD2.dgh : 0)} ${T('Or', 'Gold')}</b>${sysNew.dgChest ? ` · ${T('un coffre t\'attend dans la Guilde', 'a chest awaits in the Guild')}` : ''}</div>` : ''}
+      ${cpBond && (cpBond.add || cpBond.gift) ? `<div class="cpfin" style="--cc:${cpBond.k.col}"><img src="${cpBond.k.img}" alt=""><span><b>${esc(cpBond.k.name)}</b> ${cpBond.add ? `<b class="cph">+${cpBond.add} ${ic('heart', 14)}</b><br><span class="small muted">${T('Caresse-le dans la Guilde pour les lui donner', 'Pet it in the Guild to give them')}</span>` : ''}${cpBond.gift ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${cpBond.gift} ${T('Or', 'Gold')}</b>` : ''}${cpBond.egg ? `<br><b style="color:#eab308">${T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')}</b>` : ''}${cpBond.lvA > cpBond.lvB ? `<br><b style="color:var(--cc)">${T('Nouveau lien', 'New bond')} : ${esc(T(BOND[cpBond.lvA][1][0], BOND[cpBond.lvA][1][1]))}</b><br><span class="small muted">${esc(T(BOND[cpBond.lvA][2][0], BOND[cpBond.lvA][2][1]))}</span>` : ''}</span></div>` : ''}
+      ${sysNew.boss ? `<div style="margin:8px 0;font-size:17px">☠️ <b>${T('BOSS VAINCU!', 'BOSS DEFEATED!')}</b> ${esc(sysNew.boss.name)} <b>+${GOLD.boss} ${T('Or', 'Gold')}</b></div>` : ''}
       ${chest ? chestBtn(chest) : ''}
       ${cpEvo ? `<button class="btn block chbtn" style="--cc:${cpA.col}" data-act="comp-evo">✨ ${cpA.st === 3 ? T('Forme dorée !', 'Golden form!') : T('Ton compagnon grandit !', 'Your companion grows!')} <b>${T('Voir', 'See')}</b></button>` : ''}
       ${cpRdy ? `<button class="btn block chbtn" style="--cc:#eab308;margin-top:8px" data-act="comp-choose">${T('Ton œuf est prêt : choisis ton compagnon', 'Your egg is ready: choose your companion')}</button>` : ''}
       ${prs.length ? `<div class="small" style="margin:6px 0;color:var(--accent)">⚔️ ${prs.length > 1 ? T(`${prs.length} armes améliorées !`, `${prs.length} weapons upgraded!`) : T('Arme améliorée !', 'Weapon upgraded!')}${CLN()} ${prs.map(r => esc(r.name)).join(', ')}</div>` : ''}
       <div class="finxp"><div class="row between small"><span id="finlv">${T('Niv.', 'Lv.')} ${huBefore.lvl}</span><b id="finxpn" data-cnt="${huAfter.xp - huBefore.xp}" data-pre="+" data-suf=" XP">+${(huAfter.xp - huBefore.xp).toLocaleString(LOC())} XP</b></div><div class="xpbar"><div id="finbar" style="width:${Math.round(huBefore.cur / huBefore.need * 100)}%"></div></div></div></div>` : ''}
-    ${medNew.length ? `<div class="card" style="border-color:var(--accent);margin:8px 0"><b>🏅 ${T(medNew.length > 1 ? 'Nouvelles médailles!' : 'Nouvelle médaille!', medNew.length > 1 ? 'New medals!' : 'New medal!')}</b>${medNew.map(d => `<div style="margin-top:6px;display:flex;align-items:center;gap:8px">${rkBadge(d.rk, 'mrk lvrk')} ${d.ic} ${esc(d.t)}</div>`).join('')}</div>` : ''}
+    ${medNew.length ? `<div class="card" style="border-color:var(--accent);margin:8px 0"><b>🏅 ${T(medNew.length > 1 ? 'Nouvelles médailles!' : 'Nouvelle médaille!', medNew.length > 1 ? 'New medals!' : 'New medal!')}</b>${medNew.map(d => `<div style="margin-top:6px;display:flex;align-items:center;gap:8px">${rkBadge(d.rk, 'mrk lvrk')} ${d.ic} ${esc(d.t)}</div>`).join('')}${medG ? `<div class="small" style="margin-top:6px;color:#f8cf4a;font-weight:700">${goldIc(14)} +${medG} ${T('Or', 'Gold')}</div>` : ''}</div>` : ''}
     ${rtCh.length ? `<div class="card" id="rtupd" style="border-color:var(--accent);margin:8px 0"><b>✏️ ${T('Tu as modifié cette séance', 'You changed this workout')}</b>
       <ul class="small" style="margin:6px 0 10px;padding-left:18px">${rtCh.slice(0, 6).map(c => `<li>${esc(c)}</li>`).join('')}${rtCh.length > 6 ? `<li>…</li>` : ''}</ul>
       <button class="btn primary block" data-act="rt-upd">${T('Mettre à jour « ' + esc(rtR.name) + ' »', 'Update “' + esc(rtR.name) + '”')}</button>
@@ -5105,9 +5106,10 @@ function evCheck() {
   }
   const now = new Date();
   eventsAround().filter(e => e.q && e.a <= now && dkey(e.b) > EV_START && now < new Date(+e.b + 3 * 864e5)).forEach(e => {
-    if (evProg(e) >= e.q.g && giveXp('ev', e.id, e.q.xp, '')) setTimeout(() => evWin(e), 400);
+    if (evProg(e) >= e.q.g && giveGold('ev', e.id, evGold(e), '')) setTimeout(() => evWin(e), 400);
   });
 }
+const evGold = e => Math.round((+(e.q && e.q.xp) || 0) / 10); // quête d'événement : payée en Or (économie v2)
 /* Annonce d'un événement : une fenêtre la première fois que tu ouvres l'appli pendant l'événement */
 function evAnnounce() {
   if (!GAME() || modals.length || S.active) return;
@@ -5116,7 +5118,7 @@ function evAnnounce() {
   const fmt = v => e.q.k === 'vol' ? `${Math.round(U() === 'kg' ? v : v * 2.20462).toLocaleString(LOC())} ${U()}` : e.q.k === 'car' ? `${v} min` : v.toLocaleString(LOC());
   setTimeout(() => { if (modals.length || S.active || S.evSeen[e.id]) return; S.evSeen[e.id] = 1; save(); modal(`<div style="text-align:center"><div class="sysh" style="color:#f5c542">[ ${T('NOUVEL ÉVÉNEMENT', 'NEW EVENT')} ]</div><div style="font-size:46px;margin:8px 0">🎪</div>
     <h2 style="margin:0 0 6px">${esc(T(e.n[0], e.n[1]))}</h2><p style="margin:0 0 8px">${esc(T(e.d[0], e.d[1])).replace('{g}', e.q ? fmt(e.q.g) : '')}</p>
-    ${e.x2 ? `<div class="evx2">2× XP</div>` : `<b style="color:var(--ok)">${T('Récompense', 'Reward')}${CLN()} +${e.q.xp} XP</b>`}
+    ${e.x2 ? `<div class="evx2">2× XP</div>` : `<b style="color:var(--ok)">${T('Récompense', 'Reward')}${CLN()} +${evGold(e)} ${T('Or', 'Gold')}</b>`}
     <p class="small muted" style="margin:10px 0 0">${T('Jusqu\'au', 'Until')} ${end}. ${T('Tu suis ta progression dans l\'onglet Entraînement.', 'Track your progress in the Workout tab.')}</p>
     <button class="btn primary block" style="margin-top:14px" data-act="close">${T('C\'est parti!', 'Let\'s go!')}</button></div>`); }, 900);
 }
@@ -5124,7 +5126,7 @@ function evWin(e) {
   confetti();
   modal(`<div style="text-align:center"><div class="sysh" style="color:#f5c542">[ ${T('ÉVÉNEMENT RÉUSSI', 'EVENT COMPLETE')} ]</div><div style="font-size:46px;margin:8px 0">🎪</div>
     <h2 style="margin:0 0 6px">${esc(T(e.n[0], e.n[1]))}</h2><p class="small muted" style="margin:0 0 10px">${esc(T(e.d[0], e.d[1])).replace('{g}', '')}</p>
-    <b style="color:var(--ok);font-size:20px">+${e.q.xp} XP</b><button class="btn primary block" style="margin-top:14px" data-act="close">${T('Super!', 'Awesome!')}</button></div>`);
+    <b style="color:var(--ok);font-size:20px">+${evGold(e)} ${T('Or', 'Gold')}</b><button class="btn primary block" style="margin-top:14px" data-act="close">${T('Super!', 'Awesome!')}</button></div>`);
 }
 function evDoubleXp(h) { // appelée à la fin d'une séance
   const e = evNow(new Date(h.date)); if (!e || !e.x2) return 0;
@@ -5140,7 +5142,7 @@ function eventCard() {
   return `<div class="card evcard"><div class="row between"><div class="sysh">[ ${T('ÉVÉNEMENT', 'EVENT')} ]</div><span class="small muted">${left} ${T(left > 1 ? 'jours restants' : 'jour restant', left > 1 ? 'days left' : 'day left')}</span></div>
     <b class="bossn">🎪 ${esc(T(e.n[0], e.n[1]))}</b><p class="small" style="margin:2px 0 6px">${esc(T(e.d[0], e.d[1])).replace('{g}', e.q ? fmt(e.q.g) : '')}</p>
     ${e.x2 ? `<div class="evx2">2× XP</div>` : `<div class="goal"><div style="width:${Math.min(100, Math.round(pr / e.q.g * 100))}%"></div></div>
-    <div class="row between small muted"><span>${done ? `<b style="color:var(--ok)">${T('Réussi!', 'Complete!')}</b>` : `+${e.q.xp} XP`}</span><span>${fmt(Math.min(pr, e.q.g))} / ${fmt(e.q.g)}</span></div>`}</div>`;
+    <div class="row between small muted"><span>${done ? `<b style="color:var(--ok)">${T('Réussi!', 'Complete!')}</b>` : `+${evGold(e)} ${T('Or', 'Gold')}`}</span><span>${fmt(Math.min(pr, e.q.g))} / ${fmt(e.q.g)}</span></div>`}</div>`;
 }
 function goalStreak() {
   const g = +S.settings.goal || 0; if (!g) return 0;
@@ -6171,7 +6173,9 @@ let medMemo = null, huMemo = null;
 const medKey = () => { const h = S.history; return [h.length, h.length && h[h.length - 1].id, h.length && h[h.length - 1].date, Object.keys(S.questLog || {}).length, Object.keys(S.dungeonLog || {}).length, Object.keys(S.bossLog || {}).length, (S.xpb || []).length, Object.keys(S.qFail || {}).length, Object.values(S.seasonWon || {}).filter(Boolean).length, GAME(), isEN(), S.settings.unit, (S.body || []).length, (S.prestige || []).length].join('|'); }; // signature des données dont dépendent médailles et niveau
 function medalsEarned(hist) {
   if (!hist) { const k = medKey();
-    if (medMemo && medMemo.k === k) return medMemo.v; const v = medalsEarned0(); medMemo = {k, v}; return v; }
+    if (medMemo && medMemo.k === k && !(S.eco2 && !Array.isArray(S.eco2.med))) return medMemo.v; const v = medalsEarned0(); medMemo = {k, v};
+    if (S.eco2 && !Array.isArray(S.eco2.med)) { S.eco2.med = Object.keys(v.got); try { saveLocal(); } catch (e) {} } // médailles déjà gagnées : leur XP reste, pas d'Or en plus
+    return v; }
   return medalsEarned0(hist);
 }
 function medalsEarned0(hist) {
@@ -6229,7 +6233,7 @@ function medalsEarned0(hist) {
     st.redeem = red ? 1 : 0; if (red && !got.redeem1) got.redeem1 = red + 'T12:00';
     // niveau : calculé sans les médailles de niveau (sinon elles se donneraient de l'XP entre elles)
     const nm0 = Object.keys(got).filter(k => !/^lvl/.test(k)).length;
-    const xp0 = st.n * 100 + st.sets * 5 + st.pr * 40 + nm0 * 250 + (st.qd || 0) * 150 + (st.dg || 0) * 500 + (st.boss || 0) * 1000 - qFailSum(qf) + (typeof xpBonus === 'function' ? xpBonus() : 0);
+    const xp0 = st.n * 100 + st.sets * 5 + st.pr * 40 + xpOld(got) + (typeof xpBonus === 'function' ? xpBonus() : 0); // nm0 : déjà compté dans xpOld
     const PS = S.prestige || []; st.pst = PS.length; defs.filter(x => x.g === 'pst').forEach(x => { if (!got[x.id] && PS.length >= x.v) got[x.id] = new Date(PS[x.v - 1].t).toISOString(); });
     st.lvl = Math.floor(Math.sqrt(Math.max(0, xp0) / 60)) + 1; defs.filter(x => x.g === 'lvl').forEach(x => { if (!got[x.id] && st.lvl >= x.v) got[x.id] = now; });
   }
@@ -6577,9 +6581,9 @@ const compSync = hu => compOf(hu);
 const compOn = () => COMP_LIVE || !!S.settings.lab; // mode test : ton vrai compagnon est visible pour toi seulement
 var BOND = [[0, ['Nouveau compagnon', 'New companion'], ['Le début de votre aventure.', 'The start of your adventure.']],
   [20, ['Ami', 'Friend'], ['Il t\'accompagne pendant tes repos.', 'Keeps you company during your rests.']],
-  [60, ['Grand ami', 'Great friend'], ['Nouvelle forme, et il te rapporte un cadeau après ta première séance du jour (+25 XP). Il trouve aussi parfois une potion (1 par semaine au maximum).', 'New form, and brings you a gift after your first workout of the day (+25 XP). Sometimes finds a potion too (1 a week max).']],
+  [60, ['Grand ami', 'Great friend'], ['Nouvelle forme, et il te rapporte un cadeau après ta première séance du jour (+5 Or). Il trouve aussi parfois une potion (1 par semaine au maximum).', 'New form, and brings you a gift after your first workout of the day (+5 Gold). Sometimes finds a potion too (1 a week max).']],
   [130, ['Ami fidèle', 'Loyal friend'], ['Nouvelle forme, et +5 % de dégâts au raid de guilde.', 'New form, and +5% damage in the guild raid.']],
-  [250, ['Meilleur ami', 'Best friend'], ['Forme ultime, aura, cadeaux doublés (+50 XP) et un nouvel œuf.', 'Ultimate form, aura, double gifts (+50 XP) and a new egg.']]];
+  [250, ['Meilleur ami', 'Best friend'], ['Forme ultime, aura, cadeaux doublés (+10 Or) et un nouvel œuf.', 'Ultimate form, aura, double gifts (+10 Gold) and a new egg.']]];
 var BOND_SRC = {wo: [3, 1, ['Séance', 'Workout']], pr: [1, 2, ['Record (2 max)', 'Record (2 max)']], q: [2, 1, ['Quête du jour', 'Daily quest']], cd: [2, 1, ['Cardio', 'Cardio']], st: [2, 1, ['Étirements', 'Stretching']], pet: [1, 1, ['Caresse', 'Pet']], rest: [2, 1, ['Jour de repos après une séance', 'Rest day after a workout']]};
 var BOND_DAY = 10;
 const bondH = () => { const c = compSt(), me = c.own[c.act]; return me ? +me.h || 0 : 0; };
@@ -6604,7 +6608,7 @@ function compBondWorkout(h, nPr, quest) { // fin de séance : cœurs, palier, ca
   if (nPr) add += bondAdd('pr', nPr); if (quest) add += bondAdd('q');
   if ((h.exercises || []).some(e => (e.sets || []).some(x => x.u === 'c'))) add += bondAdd('cd');
   const lvA = bondLv(bondH()); let gift = 0;
-  if (lvA >= 2) { const xp = lvA >= 4 ? 50 : 25; if (giveXp('comp', dkey(new Date()), xp)) gift = xp; }
+  if (lvA >= 2) { const g = GOLD2.comp[lvA >= 4 ? 1 : 0]; if (giveGold('comp', dkey(new Date()), g, '')) gift = g; } // cadeau en Or (économie v2)
   save(); return {add, lvB, lvA, gift, egg: (compSt().eggs || 0) > e0, k};
 }
 const compRaidB = () => { try { return compOn() && GAME() && compOf().st >= 0 && bondLv(bondH()) >= 3 ? .05 * (1 + attrB.beast()) : 0; } catch (e) { return 0; } };
@@ -6850,7 +6854,7 @@ function labOpen() {
     <div class="compc${k.st >= 3 ? ' best' : ''}" style="--cc:${k.col};cursor:default">${compArt(k)}<span style="flex:1;min-width:0"><span class="muted small">${T('Compagnon', 'Companion')}${k.st >= 0 ? ` · ${ic('heart', 12)} ${esc(T(BOND[labSel.bl][1][0], BOND[labSel.bl][1][1]))}` : ''}</span><br><b>${esc(k.name)}</b><br><span class="small muted">${esc(compMoodTxt(k))}</span></span></div>
     ${k.st >= 0 ? `<div style="--cc:${k.col}">${bondHtml(k.h + (BOND[labSel.bl + 1] ? Math.round((BOND[labSel.bl + 1][0] - k.h) * .4) : 20), 6, k)}</div>
       <div class="small muted" style="margin:12px 0 6px">${T('Fin de séance', 'End of workout')}</div>
-      <div class="cpfin" style="--cc:${k.col}"><img src="${k.img}" alt=""><span><b>${esc(k.name)}</b> <b class="cph">+5 ${ic('heart', 14)}</b>${labSel.bl >= 2 ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${labSel.bl >= 4 ? 50 : 25} XP</b>` : ''}${labSel.bl >= 4 ? `<br><b style="color:var(--cc)">${T('Un nouvel œuf t\'attend !', 'A new egg is waiting!')}</b>` : ''}</span></div>
+      <div class="cpfin" style="--cc:${k.col}"><img src="${k.img}" alt=""><span><b>${esc(k.name)}</b> <b class="cph">+5 ${ic('heart', 14)}</b>${labSel.bl >= 2 ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${GOLD2.comp[labSel.bl >= 4 ? 1 : 0]} ${T('Or', 'Gold')}</b>` : ''}${labSel.bl >= 4 ? `<br><b style="color:var(--cc)">${T('Un nouvel œuf t\'attend !', 'A new egg is waiting!')}</b>` : ''}</span></div>
       ${labSel.bl >= 1 ? `<div class="small muted" style="margin:12px 0 6px">${T('Pendant le repos', 'During rest')}</div><div class="labrest"><span id="tcompx"><img src="${k.img}" alt=""></span><span style="flex:1">${T('Repos', 'Rest')} <b>1:24</b></span><span class="small muted">« ${esc(T(COMP_LINES[0][0], COMP_LINES[0][1]))} »</span></div>` : ''}` : ''}
     ${COMP[labSel.sp].ok ? `<button class="btn block" data-act="lab-evo" style="margin-top:12px">✨ ${k.st <= 0 ? T('Voir l\'éclosion', 'See the hatching') : T('Voir l\'évolution', 'See the evolution')}</button>` : ''}
     <button class="btn block" data-act="lab-off" style="margin-top:8px">${T('Cacher le mode test', 'Hide test mode')}</button>
@@ -6980,13 +6984,13 @@ function bossKill(b) {
   if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); }
   haptic([120, 80, 120, 80, 400]);
   modal(`<div class="bosskill">${bossArt(bossIdxOf(b.nm), 'kill')}<div class="sysh">[ ${T('BOSS VAINCU', 'BOSS DEFEATED')} ]</div><h2 style="margin:6px 0">${esc(b.name)}</h2>
-    <p class="small muted" style="margin:0 0 14px">${T('Tu l\'as abattu au', 'You took it down on')} <b>${esc(b.ex)}</b>. <b style="color:var(--ok)">+1 000 XP</b> ${T('à la fin de ta séance.', 'when you finish your workout.')}</p>
+    <p class="small muted" style="margin:0 0 14px">${T('Tu l\'as abattu au', 'You took it down on')} <b>${esc(b.ex)}</b>. <b style="color:var(--ok)">+${GOLD.boss} ${T('Or', 'Gold')}</b> ${T('à la fin de ta séance.', 'when you finish your workout.')}</p>
     <button class="btn primary block" data-act="close">${T('Continuer', 'Continue')}</button></div>`);
 }
 function bossRow() {
   const b = monthBoss(); if (!b) return '';
   const base = b.from * .85, hp = b.done ? 0 : Math.max(0, Math.min(100, Math.round((b.target - b.cur) / Math.max(1, b.target - base) * 100))), hpP = bossHpPts(b, b.cur), ph = bossPhase(hpP);
-  return `<div class="bossrow ${b.done ? 'dead' : ''}" data-gq="b"><div class="row between" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="bossh">☠ ${T('ÉPREUVE DU MOIS', 'MONTHLY TRIAL')}</span><span class="small muted" style="margin-left:auto">${b.done ? `<b style="color:var(--ok)">${T('VAINCU', 'DEFEATED')}</b>` : `${b.left} ${T('j restants', 'days left')} · +1 000 XP`}</span></div>
+  return `<div class="bossrow ${b.done ? 'dead' : ''}" data-gq="b"><div class="row between" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="bossh">☠ ${T('ÉPREUVE DU MOIS', 'MONTHLY TRIAL')}</span><span class="small muted" style="margin-left:auto">${b.done ? `<b style="color:var(--ok)">${T('VAINCU', 'DEFEATED')}</b>` : `${b.left} ${T('j restants', 'days left')} · +${GOLD.boss} ${T('Or', 'Gold')}`}</span></div>
     <div class="bossmain">${bossArt(bossIdxOf(b.nm), ph)}<div style="flex:1;min-width:0"><b class="bossn">${esc(b.name)}</b>${loreBtn('lore-b', bossIdxOf(b.nm))}${ph && ph !== 'dead' ? `<span class="bphase">${bossPhaseTxt(ph)}</span>` : ''}
     <div class="small">${b.ty === 'r' ? `${T('Pour le vaincre :', 'To defeat it:')} <b>${b.target} ${T('répétitions d\'affilée', 'reps in a row')}</b> ${T('au', 'on')} <b>${esc(b.ex)}</b>` : `${T('Pour le vaincre : un 1RM estimé de', 'To defeat it: an estimated 1RM of')} <b>${b.target} ${U()}</b> ${T('au', 'on')} <b>${esc(b.ex)}</b>`} <span class="muted">(${T('ton meilleur avant ce mois', 'your best before this month')}${CLN()} ${b.from}${b.ty === 'r' ? ' reps' : ''}${b.done ? ` · ${T('ce mois-ci', 'this month')}${CLN()} ${Math.round(b.cur)}` : ''})</span></div></div></div>
     ${b.done ? '' : b.ty === 'r' ? `<details class="small bosshow"><summary>⚔️ <b>${T('Comment le battre', 'How to beat it')}</b> <span class="muted">${T('(touche pour voir)', '(tap to see)')}</span></summary>${T(`Fais <b>une seule série</b> de <b>${b.target} répétitions ou plus</b> au ${esc(b.ex)}, sans poids ajouté. Le boss tombe dès que la série est enregistrée.`, `Do <b>one single set</b> of <b>${b.target} reps or more</b> of ${esc(b.ex)}, with no added weight. The boss falls as soon as the set is logged.`)}</details>` : (() => { const st = U() === 'kg' ? 2.5 : 5; const w3 = Math.ceil(b.target / 1.1 / st) * st; const ex = [3, 5, 8].map((r, k) => `<div>• ${k ? T('ou ', 'or ') : ''}<b>${Math.ceil(b.target / (1 + r / 30) / st) * st} ${U()}</b> ${T('pour', 'for')} <b>${r} reps</b></div>`).join(''); return `<details class="small bosshow"><summary>⚔️ <b>${T('Comment le battre', 'How to beat it')}</b> <span class="muted">${T('(touche pour voir)', '(tap to see)')}</span></summary>${T('Fais', 'Do')} <b>${T('UNE seule série', 'ONE single set')}</b> ${T('au', 'of')} ${esc(b.ex)}. ${T('Choisis une de ces options :', 'Pick one of these options:')}${ex}<span class="muted">${T(`Ex. : ${w3} ${U()} pour 3 reps = tu soulèves ${w3} ${U()} 3 fois de suite, une seule fois. Plus lourd ou plus de reps, ça marche aussi. Le boss tombe dès que la série est enregistrée.`, `E.g. ${w3} ${U()} for 3 reps = you lift ${w3} ${U()} 3 times in a row, once. Heavier or more reps also works. The boss falls as soon as the set is logged.`)}</span></details>`; })()}
@@ -7001,7 +7005,7 @@ function hunter(me) { // niveau, rang, XP : recalculé seulement quand les donn�
 }
 function hunter0(me) {
   const st = me.st, nm = Object.keys(me.got).filter(k => !/^lvl/.test(k)).length;
-  let xp = Math.round(st.n * 100 + st.sets * 5 + st.pr * 40 + nm * 250 + (st.qd || 0) * 150 + (st.dg || 0) * 500 + (st.boss || 0) * 1000 - qFailSum(S.qFail) + (typeof xpBonus === 'function' ? xpBonus() : 0));
+  let xp = Math.round(st.n * 100 + st.sets * 5 + st.pr * 40 + xpOld(me.got) + (typeof xpBonus === 'function' ? xpBonus() : 0));
   const PR = S.prestige || [], pOff = PR.reduce((a, x) => a + (+x.xp || 0), 0), p = PR.length, raw = xp;
   const peak = Math.floor(Math.sqrt(Math.max(0, raw) / 60)) + 1; // plus haut niveau jamais atteint (garde les cosmétiques après un Prestige)
   xp = raw - pOff; const lvl = Math.floor(Math.sqrt(Math.max(0, xp) / 60)) + 1;
@@ -7136,7 +7140,7 @@ function woQuest(a) {
     const live = {date: new Date().toISOString(), routineName: a.routineName, duration: Math.max(0, Math.round((Date.now() - new Date(a.start)) / 60000)), exercises: a.exercises.map(e => ({...e, sets: e.sets.filter(s => s.done)}))};
     const q = dailyQuest(new Date(), [live]); if (q.rest) return '';
     const pc = Math.min(100, Math.round(q.cur / Math.max(1, q.goal) * 100)), fmt = v => Math.round(v).toLocaleString(LOC());
-    return `<div class="row between small" style="margin-top:6px;gap:8px;cursor:pointer" data-act="q-full" data-t="${esc(q.text)}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${q.done ? '✅' : '✨'} ${T('Quête', 'Quest')}${CLN()} ${esc(q.text)}</span><b style="flex:none;color:${q.done ? 'var(--ok)' : 'var(--text)'}">${q.done ? T('Réussie! +150 XP', 'Done! +150 XP') : fmt(q.cur) + ' / ' + fmt(q.goal)}</b></div>${q.done ? '' : `<div class="pbar" style="height:4px;margin-top:4px"><div style="width:${pc}%;background:var(--ok)"></div></div>`}`;
+    return `<div class="row between small" style="margin-top:6px;gap:8px;cursor:pointer" data-act="q-full" data-t="${esc(q.text)}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${q.done ? '✅' : '✨'} ${T('Quête', 'Quest')}${CLN()} ${esc(q.text)}</span><b style="flex:none;color:${q.done ? 'var(--ok)' : 'var(--text)'}">${q.done ? T(`Réussie! +${GOLD.q} Or`, `Done! +${GOLD.q} Gold`) : fmt(q.cur) + ' / ' + fmt(q.goal)}</b></div>${q.done ? '' : `<div class="pbar" style="height:4px;margin-top:4px"><div style="width:${pc}%;background:var(--ok)"></div></div>`}`;
   } catch (e) { return ''; }
 }
 function dailyQuest(d, extra) { // version mémorisée pendant un affichage (appelée souvent)
@@ -7222,6 +7226,7 @@ const QFAIL_XP = 100; // les anciennes quêtes ratées (valeur 1, avant la v9.40
 const qfXP = v => v === 1 || v === true ? 10 : +v || 0;
 const qFailSum = (o, f) => Object.keys(o || {}).filter(f || (() => true)).reduce((a, k) => a + qfXP(o[k]), 0);
 const qFail = () => (S.qFail = S.qFail || {});
+const qfMsg = () => { const k = dkey(new Date(Date.now() - 864e5)); return ecoOld(k) ? T(`Quête d'hier ratée : −${qfXP(qFail()[k])} XP.`, `Yesterday's quest failed: −${qfXP(qFail()[k])} XP.`) : T('Quête d\'hier ratée : ta série de quêtes repart à zéro.', 'Yesterday\'s quest failed: your quest streak starts over.'); }; // économie v2 : plus de pénalité d'XP
 function plannedDay(d) {
   const i = dayIdx(d);
   if (cycleOn()) return !!(S.cycle && S.cycle.days && S.cycle.days[i]);
@@ -7268,11 +7273,11 @@ function forgetSession(hid) {
   // boss du mois (si c'est cette séance qui l'avait vaincu)
   const mk = k.slice(0, 7), bl = bLog()[mk]; if (bl && bl.d && dkey(new Date(bl.d)) === k) { delete bLog()[mk]; if (S.boss && S.boss.k === mk) delete S.boss.done; }
   goldRevert('w' + hid); // l'Or de cette séance
-  // coffre de cette séance (XP + fragments)
-  const ch = (S.chests || []).find(c => c.id === hid); if (ch) { if (ch.open) { S.frag = Math.max(0, (S.frag || 0) - (ch.fr || 0)); const F = FRAGS(); Object.entries(chestFrs(ch)).forEach(([t, k]) => F[t] = Math.max(0, (F[t] || 0) - k)); } S.chests = S.chests.filter(c => c.id !== hid); }
+  // coffre de cette séance
+  const ch = (S.chests || []).find(c => c.id === hid); if (ch) S.chests = S.chests.filter(c => c.id !== hid);
   // bonus d'XP liés à cette séance (coffre, double XP) et événements qui ne sont plus réussis
   RC = {}; DV++; const evs = typeof eventsAround === 'function' ? eventsAround() : [];
-  S.xpb = (S.xpb || []).filter(x => { if ((x.k === 'chest' || x.k === 'x2' || x.k === 'cls' || x.k === 'pow' || x.k === 'tal') && x.id === hid) return false; if (x.k === 'ev') { const e = evs.find(y => y.id === x.id); if (e && e.q && evProg(e) < e.q.g) return false; } return true; });
+  S.xpb = (S.xpb || []).filter(x => { if ((x.k === 'chest' || x.k === 'x2' || x.k === 'cls' || x.k === 'pow' || x.k === 'tal') && x.id === hid) return false; if (x.k === 'ev') { const e = evs.find(y => y.id === x.id); if (e && e.q && evProg(e) < e.q.g) { if (x.g) S.gold = Math.max(0, goldN() - x.g); return false; } } return true; });
   RC = {}; DV++; prcMemo = null;
 }
 /* Le coffre au bout du donjon : un vrai coffre, à ouvrir comme ceux de fin de séance (rang S ou A : épique, sinon rare) */
@@ -7285,7 +7290,7 @@ function syncSystem() {
   syncQuestFails();
   const out = {}, q = dailyQuest(), dg = weekDungeon();
   if (q.done && !qLog()[q.k]) { qLog()[q.k] = new Date().toISOString(); out.quest = q; goldAdd('q' + q.k, GOLD.q); }
-  if (dg.done && !dLog()[dg.k]) { dLog()[dg.k] = new Date().toISOString(); out.dungeon = dg; out.dgChest = dgChest(dg); if (dg.hard) giveXp('dgh', dg.k, 400, ''); goldAdd('d' + dg.k, GOLD.dg); }
+  if (dg.done && !dLog()[dg.k]) { dLog()[dg.k] = new Date().toISOString(); out.dungeon = dg; out.dgChest = dgChest(dg); if (dg.hard) giveGold('dgh', dg.k, GOLD2.dgh, ''); goldAdd('d' + dg.k, GOLD.dg); }
   if (potDgCheck(dg).length) save();
   const bo = monthBoss(); if (bo && bo.done && !bLog()[bo.k]) { bLog()[bo.k] = {d: bo.when, ex: bo.ex, t: bo.target}; out.boss = bo; goldAdd('b' + bo.k, GOLD.boss); try { sfx(MB_SND[bossIdxOf(bo.nm)], .6); sfx('kill', 1.6); } catch (e) {} }
   if (out.quest || out.dungeon || out.boss) save();
@@ -7362,8 +7367,8 @@ function questCard(compact) {
   const q = dailyQuest(), dg = weekDungeon(), pen = questPenalty();
   const qh = q.rest
     ? `<div class="qrow" data-gq="q"><span class="qic">${'🌙'}</span><div style="flex:1"><b>${T('Jour de repos', 'Rest day')}</b><div class="small muted">${T('La Guilde te laisse récupérer aujourd\'hui. Pas de quête.', 'The Guild lets you rest today. No quest.')}</div></div></div>`
-    : `<div class="qrow" data-gq="q"><span class="qic">${q.ic}</span><div style="flex:1;min-width:0"><b>${esc(q.text)}</b>${q.id === 'pr' ? ` <button class="linkbtn small" data-act="pr-why">🔍 ${T('Quoi battre?', 'What to beat?')}</button>` : ''}${sysBar(q.cur, q.goal)}<div class="row between small muted"><span>${Math.min(q.cur, q.goal).toLocaleString(LOC())} / ${q.goal.toLocaleString(LOC())}</span><span>${q.done ? `<b style="color:var(--ok)">${T('ACCOMPLIE', 'COMPLETE')}</b>` : '+150 XP'}</span></div></div></div>`;
-  const dh = `<div class="qrow" data-gq="d" style="margin-top:12px"><span class="qic">${rkBadge(dg.rk, 'mrk lvrk')}</span><div style="flex:1;min-width:0"><b>${T('Donjon de rang', 'Rank')} ${dg.rk}${T('', ' dungeon')} · ${esc(dg.text)}</b>${!dg.picked && !dg.done && GAME() ? `<div class="small muted" style="margin:6px 0 4px">${T('Choisis ta porte pour cette semaine :', 'Pick your door for this week:')}</div><div class="rdatks">${dg.doors.map(d => `<button class="rdatk${d.hard ? ' dghard' : ''}" data-act="dg-pick" data-k="${dg.k}" data-id="${d.id}"${d.hard ? ' data-h="1"' : ''}><b>${esc(d.n)}</b><span class="small muted">${esc(d.t)}</span><span class="small" style="color:${d.hard ? '#f59e0b' : 'var(--accent)'};font-weight:700">${d.hard ? T('+900 XP et un meilleur coffre', '+900 XP and a better chest') : T('+500 XP et un coffre', '+500 XP and a chest')}</span></button>`).join('')}</div>` : ''}${dgMap(dg)}${dg.canSwap && !dg.done ? `<button class="linkbtn small" data-act="dg-swap" data-k="${dg.k}">${T('Changer de porte', 'Change door')}</button>` : ''}<div class="row between small muted"><span>${dg.fmt(Math.min(dg.cur, dg.goal))} / ${dg.fmt(dg.goal)}</span><span>${dg.done ? `<b style="color:var(--ok)">${T('DONJON NETTOYÉ', 'DUNGEON CLEARED')}</b>` : `${dg.left} ${T('j restants', 'days left')} · +${dg.hard ? 900 : 500} XP`}</span></div></div></div>`;
+    : `<div class="qrow" data-gq="q"><span class="qic">${q.ic}</span><div style="flex:1;min-width:0"><b>${esc(q.text)}</b>${q.id === 'pr' ? ` <button class="linkbtn small" data-act="pr-why">🔍 ${T('Quoi battre?', 'What to beat?')}</button>` : ''}${sysBar(q.cur, q.goal)}<div class="row between small muted"><span>${Math.min(q.cur, q.goal).toLocaleString(LOC())} / ${q.goal.toLocaleString(LOC())}</span><span>${q.done ? `<b style="color:var(--ok)">${T('ACCOMPLIE', 'COMPLETE')}</b>` : `+${GOLD.q} ${T('Or', 'Gold')}`}</span></div></div></div>`;
+  const dh = `<div class="qrow" data-gq="d" style="margin-top:12px"><span class="qic">${rkBadge(dg.rk, 'mrk lvrk')}</span><div style="flex:1;min-width:0"><b>${T('Donjon de rang', 'Rank')} ${dg.rk}${T('', ' dungeon')} · ${esc(dg.text)}</b>${!dg.picked && !dg.done && GAME() ? `<div class="small muted" style="margin:6px 0 4px">${T('Choisis ta porte pour cette semaine :', 'Pick your door for this week:')}</div><div class="rdatks">${dg.doors.map(d => `<button class="rdatk${d.hard ? ' dghard' : ''}" data-act="dg-pick" data-k="${dg.k}" data-id="${d.id}"${d.hard ? ' data-h="1"' : ''}><b>${esc(d.n)}</b><span class="small muted">${esc(d.t)}</span><span class="small" style="color:${d.hard ? '#f59e0b' : 'var(--accent)'};font-weight:700">${d.hard ? T(`+${GOLD.dg + GOLD2.dgh} Or et un meilleur coffre`, `+${GOLD.dg + GOLD2.dgh} Gold and a better chest`) : T(`+${GOLD.dg} Or et un coffre`, `+${GOLD.dg} Gold and a chest`)}</span></button>`).join('')}</div>` : ''}${dgMap(dg)}${dg.canSwap && !dg.done ? `<button class="linkbtn small" data-act="dg-swap" data-k="${dg.k}">${T('Changer de porte', 'Change door')}</button>` : ''}<div class="row between small muted"><span>${dg.fmt(Math.min(dg.cur, dg.goal))} / ${dg.fmt(dg.goal)}</span><span>${dg.done ? `<b style="color:var(--ok)">${T('DONJON NETTOYÉ', 'DUNGEON CLEARED')}</b>` : `${dg.left} ${T('j restants', 'days left')} · +${dg.hard ? 900 : 500} XP`}</span></div></div></div>`;
   const open = compact === 'full' || compact === 'inner' || S.settings.qOpen === true, bo = monthBoss();
   const pc = (a, b) => Math.min(100, Math.round(a / Math.max(1, b) * 100));
   const chip = (ic, label, pct, done) => `<span class="qchip ${done ? 'ok' : ''}" data-gsec="quests"><span class="qci">${ic}</span><span>${label}</span><i><b style="width:${done ? 100 : pct}%"></b></i></span>`;
@@ -7372,10 +7377,10 @@ function questCard(compact) {
       ${q.rest ? chip('🌙', T('Repos', 'Rest'), 100, true) : chip(q.ic, T('Quête', 'Quest'), pc(q.cur, q.goal), q.done)}
       ${chip(rkBadge(dg.rk, 'mrk lvrk'), T('Donjon', 'Dungeon'), pc(dg.cur, dg.goal), dg.done)}
       ${bo ? chip('☠️', T('Épreuve', 'Trial'), pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done) : ''}</div>
-      ${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${T('Quête d\'hier ratée : −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP.', 'Yesterday\'s quest failed: −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP.')}</div>` : ''}</div>`;
-  if (compact === 'inner') return `${qh}${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${T('Quête d\'hier ratée : −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP. Ne rate pas celle d\'aujourd\'hui!', 'Yesterday\'s quest failed: −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP. Don\'t miss today\'s!')}</div>` : ''}${dh}${bossRow()}`;
+      ${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}</div>`;
+  if (compact === 'inner') return `${qh}${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}${dh}${bossRow()}`;
   return `<div class="card sysw qcard">${head}<div style="height:10px"></div>${qh}
-    ${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${T('Quête d\'hier ratée : −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP. Ne rate pas celle d\'aujourd\'hui!', 'Yesterday\'s quest failed: −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP. Don\'t miss today\'s!')}</div>` : ''}
+    ${pen && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}
     ${dh}${bossRow()}</div>`;
 }
 /* ----- Armée des ombres ----- */
@@ -8242,9 +8247,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.187.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.188.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.188.0', d: '2026-11-30', fr: ["Nouvelle économie : ton niveau monte seulement avec tes séances, tes séries et tes records. Quêtes, donjon, boss, raid, défis, médailles, histoire, ligue et parrainage paient maintenant en Or. Toute l'XP déjà gagnée reste à toi : aucun niveau ne baisse.", "Une seule XP : les bonus de classe, de talents et de pouvoir comptent maintenant aussi dans les classements (ligue, saison, guilde).", "Fragments de coffre supprimés : les tiens deviennent de l'Or (10 Or par fragment). Les récompenses de coffre déjà débloquées restent à toi ; les autres s'achètent avec de l'Or dans l'Armurerie, onglet Coffres.", "Défis : plus de mises d'Or (celles déjà en cours se terminent normalement). Un gage pas fait ne retire plus d'XP : le défi reste simplement perdu. Les anciennes pénalités de gage te sont rendues.", "Marchand : les cadres coûtent entre 150 et 400 Or. Un coffre acheté ne donne plus d'XP.", "Dé « Tente ta chance » : un dé raté sans potion de garde ne vide plus ton coffre. Tu perds seulement son bonus d'XP et tu gardes l'Or et la potion."], en: ["New economy: your level now goes up only with your workouts, sets and records. Quests, dungeon, boss, raid, challenges, medals, story, league and referrals now pay in Gold. All XP already earned stays yours: no level drops.", "One XP: class, talent and power bonuses now also count in rankings (league, season, guild).", "Chest fragments removed: yours become Gold (10 Gold per fragment). Chest rewards you already unlocked stay yours; the others are bought with Gold in the Armory, Chests tab.", "Challenges: no more Gold bets (running ones finish normally). An undone forfeit no longer costs XP: the challenge simply stays lost. Past forfeit penalties are given back.", "Merchant: frames cost 150 to 400 Gold. A bought chest no longer gives XP.", "Try your luck dice: a missed roll without a guard potion no longer empties your chest. You only lose its XP bonus and keep the Gold and the potion."]},
   {v: '9.187.0', d: '2026-11-30', fr: ["Mesure d'usage anonyme : l'appli compte quelles fonctionnalités sont ouvertes (boutique, dé, raid, défis, donjon) et l'envoie une fois par jour, sans lien avec ton compte, pour savoir quoi améliorer.", "Préparation des notifications du marchand (lundi) et de fin de raid, pour la prochaine version de l'appli Android."], en: ["Anonymous usage stats: the app counts which features are opened (shop, dice, raid, challenges, dungeon) and sends it once a day, not linked to your account, to know what to improve.", "Groundwork for merchant (Monday) and raid-ending notifications, for the next Android app version."]},
   {v: '9.186.0', d: '2026-11-30', fr: ["Confirmations dans l'appli, en français et au même style (fini les boutons « CANCEL / OK » du téléphone).", "Messages à la suite : après une séance, l'Or, la potion du compagnon et les autres récompenses s'affichent l'une après l'autre au lieu de s'écraser.", "Accessibilité : les fenêtres sont annoncées comme telles, la touche Échap les ferme, et les boutons à icône ont un nom pour les lecteurs d'écran."], en: ["In-app confirmations, in your language and matching style (no more phone \"CANCEL / OK\" buttons).", "Queued messages: after a workout, Gold, the companion's potion and other rewards show one after another instead of overwriting each other.", "Accessibility: dialogs are announced as such, Escape closes them, and icon buttons have a name for screen readers."]},
   {v: '9.185.3', d: '2026-11-30', fr: ["Mises à jour plus légères : la liste des exercices est dans un fichier à part, gardé en mémoire, qu'on ne retélécharge plus à chaque version.", "Coffre du donjon : même contenu qu'un coffre de séance de sa rareté (avec de l'Or, et parfois une potion)."], en: ["Lighter updates: the exercise list is in a separate cached file, no longer downloaded with every version.", "Dungeon chest: same content as a workout chest of its rarity (with Gold, and sometimes a potion)."]},
@@ -10483,9 +10489,7 @@ function lgXp(wk) { // XP gagnée pendant la semaine (même calcul que la saison
   // plafonds par séance : 60 séries, 15 records ; 3 séances par jour au plus
   let xp = 0; const dayN = {};
   hw.forEach(h => { const k = dkey(new Date(h.date)); dayN[k] = (dayN[k] || 0) + 1; if (dayN[k] > 3) return; xp += 100 + Math.min(60, h.exercises.reduce((u, e) => u + work(e.sets).length, 0)) * 5 + Math.min(15, pc.get(h.id) || 0) * 40; });
-  try { xp += Object.values(medalsEarned().got).filter(inD).length * 250; } catch (e) {}
-  xp += Object.keys(S.questLog || {}).filter(inD).length * 150 + Object.values(S.dungeonLog || {}).filter(inD).length * 500 + Object.values(S.bossLog || {}).filter(inD).length * 1000;
-  xp -= qFailSum(S.qFail, inD);
+  try { xp += xpOld(medalsEarned().got, inD); } catch (e) {} // médailles, quêtes, donjon, boss : seulement avant l'économie v2
   xp += (S.xpb || []).filter(x => inD(x.d) && xpRk(x)).reduce((t, x) => t + (+x.xp || 0), 0);
   xp = Math.max(0, Math.min(LG_XP_MAX, Math.round(xp))); wxMemo.set(k, xp); return xp;
 }
@@ -10523,8 +10527,8 @@ async function lgRoll() { // nouvelle semaine : on regarde où j'ai fini la sema
     let t = L.t, mv = 0;
     if (mx > 0 && n >= 2 && r <= lgUp(n) && t < LG.length - 1) { t++; mv = 1; }
     else if (t > 0 && lgDn(n) && (mx === 0 || r > n - lgDn(n))) { t--; mv = -1; }
-    const gain = r >= 1 && r <= 3 && n >= 3 ? [300, 200, 100][r - 1] : 0; if (gain) giveXp('lgw', pw, gain, '');
-    L.h = (L.h || []).concat([{wk: pw, t: L.t, r, n, mv, x: mx, g: gain}]).slice(-20); L.pt = L.t; L.pg = pg; L.t = t; L.best = Math.max(L.best || 0, t); L.wk = wk; L.g = 0; L.gw = ''; save();
+    const gain = r >= 1 && r <= 3 && n >= 3 ? GOLD2.lgw[r - 1] : 0; if (gain) giveGold('lgw', pw, gain, ''); // podium payé en Or (économie v2)
+    L.h = (L.h || []).concat([{wk: pw, t: L.t, r, n, mv, x: mx, gg: gain}]).slice(-20); L.pt = L.t; L.pg = pg; L.t = t; L.best = Math.max(L.best || 0, t); L.wk = wk; L.g = 0; L.gw = ''; save();
     lgData = null; try { localStorage.removeItem('cm-lg'); } catch (e) {} lbPush();
     if (mx > 0 || mv) setTimeout(() => lgResult(L.h[L.h.length - 1]), 700);
   } catch (e) {} finally { lgRolling = false; }
@@ -10533,14 +10537,14 @@ function lgResult(h, n = 0) {
   if (!h) return; if (modals.length || S.active || $('#ob')) { if (n < 40) setTimeout(() => lgResult(h, n + 1), 5000); return; } // une autre fenêtre est ouverte : on attend son tour
   const up = h.mv > 0, dn = h.mv < 0, nt = Math.max(0, Math.min(LG.length - 1, h.t + h.mv));
   modal(`<div style="text-align:center"><div class="sysh">[ ${T('FIN DE LA SEMAINE', 'END OF THE WEEK')} ]</div><h2 style="margin:6px 0">${esc(T('Ligue ' + LG[h.t][0], LG[h.t][1] + ' League'))}</h2>
-    <p>${h.r ? T(`Tu finis <b>${h.r}${h.r === 1 ? 'er' : 'e'}</b> sur ${h.n}`, `You finish <b>#${h.r}</b> of ${h.n}`) : T('Tu ne t\'es pas entraîné cette semaine-là.', 'You did not train that week.')}${h.g ? ` · <b>+${h.g} XP</b>` : ''}</p>
+    <p>${h.r ? T(`Tu finis <b>${h.r}${h.r === 1 ? 'er' : 'e'}</b> sur ${h.n}`, `You finish <b>#${h.r}</b> of ${h.n}`) : T('Tu ne t\'es pas entraîné cette semaine-là.', 'You did not train that week.')}${h.gg ? ` · <b>+${h.gg} ${T('Or', 'Gold')}</b>` : h.g ? ` · <b>+${h.g} XP</b>` : ''}</p>
     <p class="lgbadge" style="--lc:${LG[nt][2]};justify-content:center;font-size:18px"><i></i>${up ? T(`Tu montes en ligue ${lgName(nt)}!`, `You move up to the ${lgName(nt)} league!`) : dn ? T(`Tu descends en ligue ${lgName(nt)}.`, `You drop to the ${lgName(nt)} league.`) : T(`Tu restes en ligue ${lgName(nt)}.`, `You stay in the ${lgName(nt)} league.`)}</p>
     <button class="btn primary block" data-act="close">${T('Super', 'Great')}</button></div>`);
   if (up) { try { confetti(); sfx('lvl'); } catch (e) {} }
 }
 function lgCard() {
   if (!GAME()) return '';
-  const info = ib(T('Ligues de la semaine', 'Weekly leagues'), T(`Chaque semaine, tu es groupé avec les aventuriers de ta ligue (${LG.map(x => x[0]).join(', ')}). Seule l'XP gagnée cette semaine compte. Dimanche soir, le haut 20 % monte d'une ligue et, s'il y a au moins ${LG_MIN} aventuriers actifs, le bas 20 % descend. Le podium gagne 300, 200 et 100 XP. Ton nom et ton niveau sont visibles par les autres participants.`, `Each week you are grouped with the adventurers of your league (${LG.map(x => x[1]).join(', ')}). Only XP earned this week counts. On Sunday night the top 20% move up a league and, if at least ${LG_MIN} adventurers are active, the bottom 20% move down. The podium wins 300, 200 and 100 XP. Your name and level are visible to the other players.`));
+  const info = ib(T('Ligues de la semaine', 'Weekly leagues'), T(`Chaque semaine, tu es groupé avec les aventuriers de ta ligue (${LG.map(x => x[0]).join(', ')}). Seule l'XP gagnée cette semaine compte. Dimanche soir, le haut 20 % monte d'une ligue et, s'il y a au moins ${LG_MIN} aventuriers actifs, le bas 20 % descend. Le podium gagne ${GOLD2.lgw.join(', ').replace(/, (\d+)$/, ' et $1')} Or. Ton nom et ton niveau sont visibles par les autres participants.`, `Each week you are grouped with the adventurers of your league (${LG.map(x => x[1]).join(', ')}). Only XP earned this week counts. On Sunday night the top 20% move up a league and, if at least ${LG_MIN} adventurers are active, the bottom 20% move down. The podium wins ${GOLD2.lgw.join(', ').replace(/, (\d+)$/, ' and $1')} Gold. Your name and level are visible to the other players.`));
   if (!S.settings.lbOn) return `<div class="card sysw gwin" data-gid="league" style="margin-bottom:12px"><div class="gswh" style="margin-bottom:8px"><span class="sysh" style="margin:0">[ ${T('LIGUES DE LA SEMAINE', 'WEEKLY LEAGUES')} ]</span>${info}</div>
     <p class="small" style="margin:0 0 10px">${T('Affronte chaque semaine des aventuriers de ton niveau, même sans amis inscrits. Les meilleurs montent de ligue, de Bronze jusqu\'à Légende.', 'Face adventurers of your level every week, even without friends on the app. The best move up, from Bronze all the way to Legend.')}</p>
     <button class="btn primary block" data-act="lb-on">${T('Rejoindre les ligues', 'Join the leagues')}</button></div>`;
@@ -10808,9 +10812,9 @@ function frPhotoPost({f, d, s}) {
     ${frActs(f, s)}${frCmRow(f, s)}</article>`;
 }
 /* ===================== Social : commentaires, défis, raid de guilde, saisons ===================== */
-const XP_PERSO = ['attr', 'tal', 'cls', 'egg', 'eggb', 'gage', 'gagef', 'back', 'chestb']; // bonus d'XP qui dépendent de ta classe : ils font monter ton niveau, mais pas les classements (ligues, saison, guilde)
-const xpRk = x => !XP_PERSO.includes(x.k);
-const xpBonus = (m) => (S.xpb || []).filter(x => !m || String(x.d || '').slice(0, 7) === m).filter(x => !m || xpRk(x)).reduce((a, x) => a + (+x.xp || 0), 0);
+const XP_PERSO = []; // économie v2 : une seule XP, la même pour ton niveau et pour les classements (ligues, saison, guilde)
+const xpRk = x => x.k !== 'gagef'; // les anciennes pénalités de gage (−150 XP) sont rendues
+const xpBonus = (m) => (S.xpb || []).filter(x => !m || String(x.d || '').slice(0, 7) === m).filter(xpRk).reduce((a, x) => a + (+x.xp || 0), 0);
 /* ===== Coffres de fin de séance ===== */
 const CHR = [['Commun', 'Common', '#a8a29e', '#8b5a2b', '#4a2c12', '#9ca3af', [25, 45], 0], ['Rare', 'Rare', '#38bdf8', '#2563eb', '#172554', '#e5e7eb', [60, 100], .25], ['Épique', 'Epic', '#a78bfa', '#7c3aed', '#2e1065', '#ffd54a', [150, 220], .6], ['Légendaire', 'Legendary', '#f5c542', '#f59e0b', '#7c2d12', '#ffffff', [400, 600], 1]];
 const FRAG_T = {liche: {n: ['Liche', 'Lich'], c: '#4ade80', d: '#14532d', i: '💀'}, dragon: {n: ['Dragon', 'Dragon'], c: '#f87171', d: '#7f1d1d', i: '🐉'}, kraken: {n: ['Kraken', 'Kraken'], c: '#22d3ee', d: '#164e63', i: '🐙'}, mimic: {n: ['Mimique', 'Mimic'], c: '#c084fc', d: '#3b0764', i: '🎁'}};
@@ -10825,9 +10829,17 @@ const frN = t => +(FRAGS()[t || 'mimic']) || 0;
 /* Une seule monnaie de coffre : tous tes fragments comptent pour toutes les collections (seuil × 4, puisqu'il y a 4 collections). Ce qui était déjà débloqué le reste. */
 const frTot = () => FRAG_K.reduce((t, k) => t + (+FRAGS()[k] || 0), 0);
 const frOk = (t, r) => frN(t) >= r || frTot() >= r * 4;
+const chPrice = r => Math.round((100 + (+r.fr || 0) * 10) / 10) * 10; // économie v2 : prix en Or d'une récompense de coffre (150 à 620)
+const chKey = r => (r.ft || 'mimic') + ':' + r.fr;
+const chOwned = r => !!(S.chOwn || {})[chKey(r)];
 const frPrev = () => FRAG_REW.map(r => r[2] * 4).filter(v => v > frTot()).sort((a, b) => a - b)[0] || 0;
 const fragSvg = (t, sz = 34) => { const f = FRAG_T[t] || FRAG_T.mimic; return `<svg viewBox="0 0 40 40" width="${sz}" height="${sz}"><path d="M20 3 L31 15 L24 37 L12 30 L9 13Z" fill="${f.c}" stroke="${f.d}" stroke-width="1.6"/><path d="M20 3 L18 20 L24 37 M9 13 L18 20 L31 15" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/></svg>`; };
-function fragPanel() { // une seule monnaie : tes fragments de coffre
+function fragPanel() { // économie v2 : les récompenses de coffre s'achètent avec de l'Or
+  const own = FRAG_REW.filter(r => chOwned({fr: r[2], ft: r[3]})).length;
+  return `<div class="card" style="padding:12px"><div class="row between"><b class="small">${goldIc(16)} ${T('Ton Or', 'Your Gold')}</b><b>${goldN().toLocaleString(LOC())}</b></div><p class="muted small" style="margin:2px 0 8px">${T('Les récompenses des 4 collections de coffre s\'achètent avec de l\'Or. Touche une récompense pour la voir et l\'acheter.', 'The rewards of the 4 chest collections are bought with Gold. Tap a reward to see and buy it.')}</p>
+    <div class="row" style="gap:12px;flex-wrap:wrap">${FRAG_K.map(t => { const L = FRAG_REW.filter(r => r[3] === t); return `<span class="small muted">${fragSvg(t, 16)} ${T(FRAG_T[t].n[0], FRAG_T[t].n[1])} ${L.filter(r => chOwned({fr: r[2], ft: t})).length}/${L.length}</span>`; }).join('')}</div><div class="muted" style="font-size:11px;margin-top:6px">${T(`Collection : ${own}/${FRAG_REW.length}`, `Collection: ${own}/${FRAG_REW.length}`)}</div></div>`;
+}
+function fragPanelOld() { // avant l'économie v2 (gardé pour référence, plus affiché)
   const n = frTot(), nxt = FRAG_REW.filter(r => !frOk(r[3], r[2])).sort((x, y) => x[2] - y[2])[0];
   return `<div class="card" style="padding:12px"><div class="row between"><b class="small">${T('Fragments de coffre', 'Chest fragments')}</b><b>${n}</b></div><p class="muted small" style="margin:2px 0 8px">${T('Chaque coffre rare, épique ou légendaire te donne des fragments. Ils débloquent les récompenses des 4 collections ci-dessous.', 'Each rare, epic or legendary chest gives you fragments. They unlock the rewards of the 4 collections below.')}</p>
     ${nxt ? `<div class="goal sysbar" style="margin:4px 0 2px"><div style="width:${Math.min(100, Math.round(n / (nxt[2] * 4) * 100))}%"></div></div><div class="muted" style="font-size:11px">${T('Prochaine récompense', 'Next reward')}${CLN()} ${esc(rwName(nxt[0], nxt[1]))} (${n}/${nxt[2] * 4})</div>` : `<div class="muted small">${T('Toutes les collections sont terminées!', 'All collections complete!')}</div>`}
@@ -10841,11 +10853,9 @@ function chestRoll(id, exs, nPr) {
   const rr = r < leg ? 3 : r < epi ? 2 : r < epi + 28 + L ? 1 : 0;
   const kU = (+S.gkey || 0) > 0 && rr === 0; if (kU) S.gkey = +S.gkey - 1; /* la Clé dorée ne sert que si le coffre tiré est commun */ const c = chestFill({id, t: Date.now(), open: false, ...(kU ? {key: 1} : {})}, kU ? Math.max(1, rr) : rr); S.chests.push(c); if (S.chests.length > 200) S.chests = S.chests.slice(-200); return c;
 }
-function chestFill(c, rr) { // contenu d'un coffre selon sa rareté
-  const C = CHR[rr], fr = [Math.random() < .2 ? 1 : 0, 1, 2, 4][rr]; // fragments : commun 20 % de chance, rare 1, épique 2, légendaire 4
-  const t1 = FRAG_K[Math.floor(Math.random() * FRAG_K.length)], frs = {}; if (fr) frs[t1] = fr;
-  if (rr === 3) { const t2 = FRAG_K.filter(x => x !== t1)[Math.floor(Math.random() * 3)]; frs[t1] = 3; frs[t2] = 1; } // légendaire : 2 monstres
-  return Object.assign(c, {rar: rr, xp: Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0])), fr, frs, pot: potFor(rr), gold: GOLD_CH[rr] + Math.floor(Math.random() * (GOLD_CH[rr] / 2 + 1))});
+function chestFill(c, rr) { // contenu d'un coffre selon sa rareté (économie v2 : plus de fragments, ils sont remplacés par de l'Or dans GOLD_CH)
+  const C = CHR[rr];
+  return Object.assign(c, {rar: rr, xp: c.shop ? 0 : Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0])), fr: 0, frs: {}, pot: potFor(rr), gold: GOLD_CH[rr] + Math.floor(Math.random() * (GOLD_CH[rr] / 2 + 1))}); // coffre acheté : pas d'XP
 }
 /* Potions : elles aident le dé des coffres. On les gagne dans les salles 2 et 4 du donjon, et parfois dans les coffres épiques (1 chance sur 4) et légendaires (toujours). */
 const POT = {luck: {n: ['Fiole de chance', 'Luck vial'], d: ['+1 au dé', '+1 to the dice'], c: '#22c55e', b: 1}, big: {n: ['Grand élixir de chance', 'Great luck elixir'], d: ['+2 au dé', '+2 to the dice'], c: '#f5c542', b: 2}, garde: {n: ['Potion de garde', 'Guard potion'], d: ['Si le dé rate, ton coffre ne se vide pas', 'If the dice misses, your chest does not empty'], c: '#38bdf8', b: 0}};
@@ -10881,7 +10891,8 @@ function potExtra() {
 }
 /* ===================== L'Or et le marchand ambulant ===================== */
 /* L'Or : la monnaie du jeu (jamais d'argent réel). Gagné en s'entraînant, dépensé chez le marchand. Ne compte dans aucun classement. */
-const GOLD = {wo: 15, pr: 5, q: 10, dg: 60, boss: 100, start: 100}, GOLD_CH = [10, 25, 60, 150];
+const GOLD = {wo: 15, pr: 5, q: 20, dg: 100, boss: 150, start: 100}, GOLD_CH = [12, 35, 80, 190]; // économie v2 : quêtes, donjon et boss ne donnent plus d'XP, ils paient plus d'Or ; les coffres n'ont plus de fragments
+const GOLD2 = {raid: 50, rkill: 15, story: 25, ch: 20, gage: 10, ref: 25, dgh: 40, med: 20, comp: [5, 10], lgw: [60, 40, 20]}, FR_GOLD = 10; // ce qui donnait de l'XP avant l'économie v2 · 1 ancien fragment = 10 Or
 const goldN = () => { if (S.gold == null) S.gold = GOLD.start; if (!S.goldVet) goldVet(); return Math.max(0, Math.round(+S.gold || 0)); };
 function goldVet() { // une seule fois : 2 Or par séance déjà faite (500 au maximum), pour que les anciens joueurs ne partent pas de zéro
   S.goldVet = 1; const b = Math.min(500, 2 * (S.history || []).length); if (!b) return; S.gold = (+S.gold || 0) + b; (S.gk = S.gk || {}).vet = b;
@@ -10898,18 +10909,18 @@ function goldRevert(key) { const G = S.gk || {}; if (G[key] == null) return; S.g
 function goldIc(sz = 18) { return `<img src="shop/or.webp" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false" style="flex:none;vertical-align:-3px;object-fit:contain">`; }
 function keyIc(sz = 40) { return `<img src="shop/cle.webp" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false" style="flex:none;object-fit:contain">`; }
 const SHOP_FR = [ // cadres du marchand : 2 différents chaque semaine, partis le dimanche soir
-  {id: 'coin', n: ['Pluie de pièces', 'Coin shower'], p: 400, rar: 2},
-  {id: 'caravan', n: ['Caravane du désert', 'Desert caravan'], p: 700, rar: 3},
-  {id: 'jewel', n: ['Joyaux du colporteur', 'Peddler\'s jewels'], p: 1000, rar: 4},
-  {id: 'ember', n: ['Braises du forgeron', 'Smith\'s embers'], p: 500, rar: 2},
-  {id: 'mint', n: ['Menthe givrée', 'Frosted mint'], p: 500, rar: 2},
-  {id: 'velvet', n: ['Velours royal', 'Royal velvet'], p: 750, rar: 3},
-  {id: 'sunset', n: ['Couchant des dunes', 'Dune sunset'], p: 600, rar: 3},
-  {id: 'venom', n: ['Venin du marais', 'Swamp venom'], p: 600, rar: 3},
-  {id: 'ivory', n: ['Ivoire et or', 'Ivory and gold'], p: 900, rar: 4}];
+  {id: 'coin', n: ['Pluie de pièces', 'Coin shower'], p: 150, rar: 2},
+  {id: 'caravan', n: ['Caravane du désert', 'Desert caravan'], p: 300, rar: 3},
+  {id: 'jewel', n: ['Joyaux du colporteur', 'Peddler\'s jewels'], p: 400, rar: 4},
+  {id: 'ember', n: ['Braises du forgeron', 'Smith\'s embers'], p: 200, rar: 2},
+  {id: 'mint', n: ['Menthe givrée', 'Frosted mint'], p: 200, rar: 2},
+  {id: 'velvet', n: ['Velours royal', 'Royal velvet'], p: 300, rar: 3},
+  {id: 'sunset', n: ['Couchant des dunes', 'Dune sunset'], p: 250, rar: 3},
+  {id: 'venom', n: ['Venin du marais', 'Swamp venom'], p: 250, rar: 3},
+  {id: 'ivory', n: ['Ivoire et or', 'Ivory and gold'], p: 400, rar: 4}];
 const SHOP_LINES = [['Approche, approche! Tout est fait main… ou presque.', 'Come closer! Everything is handmade… almost.'], ['On dit que la Clé dorée a été forgée dans un coffre légendaire.', 'They say the Golden key was forged inside a legendary chest.'], ['Tes muscles brillent presque autant que mon or.', 'Your muscles shine almost as much as my gold.'], ['Je reviens chaque lundi, comme toi au gym.', 'I come back every Monday, like you at the gym.'], ['Une fiole par jour éloigne la malchance.', 'A vial a day keeps bad luck away.'], ['Mes prix sont honnêtes. Mes histoires, un peu moins.', 'My prices are honest. My stories, a bit less.'], ['Ce cadre? Un roi me l\'a échangé contre trois potions.', 'This frame? A king traded it for three potions.'], ['Le meilleur trésor, c\'est la séance que tu viens de faire.', 'The best treasure is the workout you just did.']];
 const SHOP_P = {force: 100, luck: 60, garde: 90, big: 150, key: 200, ch1: 150, ch2: 300, ch3: 700, pack3: 150, frag: 120, treat: 80, gdie: 120};
-const SHOP_MO = ['pack3', 'frag', 'treat', 'gdie']; // articles du moment : 2 différents chaque semaine
+const SHOP_MO = ['pack3', 'treat', 'gdie']; // articles du moment : 2 différents chaque semaine (économie v2 : plus de sac de fragments)
 const pickN = (L, n, seed) => { const a = L.slice(), out = []; let h = seed; while (out.length < n && a.length) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; out.push(a.splice(h % a.length, 1)[0]); } return out; };
 function shopWeek() {
   const wk = wkKey(new Date()), h = hashStr('shop' + wk), r = (h % 1000) / 1000, ch = r < .05 ? 3 : r < .3 ? 2 : 1, key = (hashStr('key' + wk) % 10) < 4;
@@ -10925,7 +10936,7 @@ const shopOwn = id => !!(S.shopOwn || {})[id];
 const MO_N = {pack3: ['Pack de 3 Fioles de chance', 'Pack of 3 Luck vials'], frag: ['Sac de fragments', 'Fragment sack'], treat: ['Friandise du compagnon', 'Companion treat'], gdie: ['Dé doré', 'Golden die']};
 const MO_D = {pack3: ['3 fioles pour le prix de 2,5.', '3 vials for the price of 2.5.'], frag: ['+4 fragments de coffre pour tes collections.', '+4 chest fragments for your collections.'], treat: ['+10 cœurs pour ton compagnon, en plus de la limite du jour.', '+10 hearts for your companion, on top of the daily limit.'], gdie: ['Au dé d\'un coffre : si tu rates, il relance tout seul une fois.', 'On a chest roll: if you miss, it rerolls once by itself.']};
 const itName = x => x.k === 'force' ? T('Élixir de force', 'Strength elixir') : x.k === 'mo' ? T(MO_N[x.id][0], MO_N[x.id][1]) : x.k === 'pot' ? potName(x.pot) : x.k === 'key' ? T('Clé dorée', 'Golden key') : x.k === 'chest' ? T(`Coffre ${CHR[x.rar][0].toLowerCase()}`, `${CHR[x.rar][1]} chest`) : T(x.n[0], x.n[1]);
-const itDesc = x => x.k === 'force' ? T('+10 % de dégâts au raid pendant 24 h. Bois-le quand tu veux, avant ta grosse séance.', '+10% raid damage for 24 h. Drink it whenever you want, before your big workout.') : x.k === 'mo' ? T(MO_D[x.id][0], MO_D[x.id][1]) : x.k === 'pot' ? T(POT[x.pot].d[0], POT[x.pot].d[1]) : x.k === 'key' ? T('Ton prochain coffre de séance sera au moins Rare.', 'Your next workout chest will be at least Rare.') : x.k === 'chest' ? T('Il va dans tes coffres : ouvre-le quand tu veux, avec le dé si tu veux. Son XP ne compte pas dans les classements.', 'It goes to your chests: open it whenever you want, with the dice if you like. Its XP doesn\'t count in rankings.') : T('Cadre de profil, en vente cette semaine seulement. Il reviendra peut-être… un jour.', 'Profile frame, on sale this week only. It may come back… someday.');
+const itDesc = x => x.k === 'force' ? T('+10 % de dégâts au raid pendant 24 h. Bois-le quand tu veux, avant ta grosse séance.', '+10% raid damage for 24 h. Drink it whenever you want, before your big workout.') : x.k === 'mo' ? T(MO_D[x.id][0], MO_D[x.id][1]) : x.k === 'pot' ? T(POT[x.pot].d[0], POT[x.pot].d[1]) : x.k === 'key' ? T('Ton prochain coffre de séance sera au moins Rare.', 'Your next workout chest will be at least Rare.') : x.k === 'chest' ? T('Il va dans tes coffres : ouvre-le quand tu veux, avec le dé si tu veux. Il contient de l\'Or et parfois une potion, mais pas d\'XP : l\'XP vient de tes séances.', 'It goes to your chests: open it whenever you want, with the dice if you like. It holds Gold and sometimes a potion, but no XP: XP comes from your workouts.') : T('Cadre de profil, en vente cette semaine seulement. Il reviendra peut-être… un jour.', 'Profile frame, on sale this week only. It may come back… someday.');
 const itImg = (x, sz) => x.k === 'force' ? forceIc(sz) : x.k === 'mo' ? (x.id === 'pack3' ? `<span class="shpack">${potSvg('luck', sz * .62)}${potSvg('luck', sz * .74)}${potSvg('luck', sz * .62)}</span>` : x.id === 'frag' ? fragSvg('mimic', sz * .8) : x.id === 'treat' ? `<img src="${compOf().img}" width="${sz}" height="${sz}" alt="" style="object-fit:contain">` : `<span class="gdie">${diceSvg(6, sz * .78)}</span>`) : x.k === 'pot' ? potSvg(x.pot, sz) : x.k === 'key' ? keyIc(sz) : x.k === 'chest' ? chestSvg(x.rar, sz) : `<span class="frav rkf frm-${x.id}" style="--rkc:#888;width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .4)}px">${esc(((S.settings.name || 'M').trim()[0] || 'M').toUpperCase())}</span>`;
 function shopHot() { if (!GAME()) return false; const w = shopWeek(), d = w.items.find(x => x.deal); return !!(d && d.left && goldN() >= d.p && !(S.shopSeen === w.wk)); }
 function shopHtml() {
@@ -10936,7 +10947,7 @@ function shopHtml() {
       <button class="btn sm${can ? ' primary' : ''}" data-act="shop-ask" data-id="${x.id}" ${can ? '' : 'disabled'}>${own ? T('Acheté', 'Owned') : out ? T('Épuisé', 'Sold out') : full ? (x.id === 'treat' ? T('Pas de compagnon', 'No companion') : T('Sac plein', 'Bag full')) : g < x.p ? T(`Encore ${x.p - g}`, `${x.p - g} more`) : T('Acheter', 'Buy')}</button></div>`; };
   return `<div class="shhead"><img class="shman" src="shop/marchand.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="shmanph" style="display:none">${goldIc(64)}</span>
       <div class="shbub"><b>${T('Barnabé le colporteur', 'Barnaby the peddler')}</b><span>« ${esc(T(w.line[0], w.line[1]))} »</span></div><button class="btn sm shx" data-act="close">✕</button></div>
-    <div class="shgold">${goldIc(26)}<b>${g.toLocaleString(LOC())}</b><span>${T('Or', 'Gold')}</span>${ib(T('L\'Or', 'Gold'), T(`L'Or se gagne en t'entraînant : +${GOLD.wo} par séance d'au moins 3 séries, 2 par jour au maximum (+${GOLD.pr} par record, 3 au maximum), +${GOLD.q} par quête du jour, +${GOLD.dg} pour le donjon, +${GOLD.boss} pour le boss du mois, et dans chaque coffre (plus il est rare, plus il y en a). Il ne compte dans aucun classement, et il ne s'achète jamais avec de l'argent réel.`, `Gold is earned by training: +${GOLD.wo} per workout of at least 3 sets, 2 per day max (+${GOLD.pr} per record, 3 max), +${GOLD.q} per daily quest, +${GOLD.dg} for the dungeon, +${GOLD.boss} for the monthly boss, and in every chest (the rarer, the more). It counts in no ranking, and can never be bought with real money.`))}${(+S.gkey || 0) ? `<span class="shkey">${keyIc(20)} ×${S.gkey}</span>` : ''}</div>
+    <div class="shgold">${goldIc(26)}<b>${g.toLocaleString(LOC())}</b><span>${T('Or', 'Gold')}</span>${ib(T('L\'Or', 'Gold'), T(`L'Or se gagne en t'entraînant : +${GOLD.wo} par séance d'au moins 3 séries, 2 par jour au maximum (+${GOLD.pr} par record, 3 au maximum), +${GOLD.q} par quête du jour, +${GOLD.dg} pour le donjon, +${GOLD.boss} pour le boss du mois, +${GOLD2.raid} par raid réussi, +${GOLD2.ch} par défi gagné, +${GOLD2.med} par médaille, +${GOLD2.story} par chapitre d'histoire, et dans chaque coffre (plus il est rare, plus il y en a). Il ne compte dans aucun classement, et il ne s'achète jamais avec de l'argent réel.`, `Gold is earned by training: +${GOLD.wo} per workout of at least 3 sets, 2 per day max (+${GOLD.pr} per record, 3 max), +${GOLD.q} per daily quest, +${GOLD.dg} for the dungeon, +${GOLD.boss} for the monthly boss, +${GOLD2.raid} per cleared raid, +${GOLD2.ch} per challenge won, +${GOLD2.med} per medal, +${GOLD2.story} per story chapter, and in every chest (the rarer, the more). It counts in no ranking, and can never be bought with real money.`))}${(+S.gkey || 0) ? `<span class="shkey">${keyIc(20)} ×${S.gkey}</span>` : ''}</div>
     ${chestsPending().length ? `<button class="btn block chbtn" style="--cc:${CHR[chestsPending()[0].rar][2]};margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px" data-act="chest-open" data-id="${chestsPending()[0].id}"><span style="width:30px;height:30px;display:inline-flex">${chestSvg(chestsPending()[0].rar, 30)}</span> ${T(`Ouvrir mes coffres (${chestsPending().length})`, `Open my chests (${chestsPending().length})`)}</button>` : ''}
     <div class="sec-t" style="margin:14px 0 8px">${T('CETTE SEMAINE', 'THIS WEEK')} <span class="muted" style="font-weight:600;letter-spacing:0">· ${T('nouveau stock lundi', 'new stock Monday')}</span></div>
     <div class="shgrid">${w.items.map(x => card(x)).join('')}</div>
@@ -10974,7 +10985,7 @@ function shopBuy(id) {
   if (x.k === 'pot') { potAdd(x.pot); save(); toast(T(`+1 ${potName(x.pot)}`, `+1 ${potName(x.pot)}`)); shopRe(); return; }
   if (x.k === 'key') { S.gkey = (+S.gkey || 0) + 1; save(); toast(T('Clé dorée : ton prochain coffre sera au moins Rare', 'Golden key: your next chest will be at least Rare')); shopRe(); return; }
   if (x.k === 'frame') { save(); confetti(80); toast(T(`Cadre « ${itName(x)} » débloqué : équipe-le dans l'Armurerie`, `“${itName(x)}” frame unlocked: equip it in the Armory`)); shopRe(); return; }
-  const c = chestFill({id: 'shop' + Date.now(), t: Date.now(), open: false, shop: 1}, x.rar); (S.chests = S.chests || []).push(c); save(); toast(T(`${itName(x)} ajouté à tes coffres : ouvre-le quand tu veux`, `${itName(x)} added to your chests: open it whenever you want`)); shopRe();
+  const c = chestFill({id: 'shop' + Date.now(), t: Date.now(), open: false, shop: 1}, x.rar); // shop : 1 → pas d'XP (économie v2) (S.chests = S.chests || []).push(c); save(); toast(T(`${itName(x)} ajouté à tes coffres : ouvre-le quand tu veux`, `${itName(x)} added to your chests: open it whenever you want`)); shopRe();
 }
 /* Élixir de force : +10 % de dégâts au raid pendant 24 h, bu au moment choisi */
 const FORCE_B = .1, FORCE_H = 24;
@@ -11083,7 +11094,7 @@ function chestOpen(id, fake) {
     const nx2 = FRAG_REW.filter(r => !frOk(r[3], r[2])).sort((x, y) => x[2] - y[2])[0];
     const fragRows = kk ? `<div class="chit"><span>${fragSvg(Object.keys(fs)[0])}</span><div style="flex:1"><b>+${kk} ${T('fragment' + (kk > 1 ? 's' : '') + ' de coffre', 'chest fragment' + (kk > 1 ? 's' : ''))}</b>${nx2 ? `<div class="goal sysbar" style="margin:5px 0 3px"><div style="width:${Math.min(100, Math.round(aft / (nx2[2] * 4) * 100))}%"></div></div><div class="small muted">${aft} / ${nx2[2] * 4} · ${esc(rwName(nx2[0], nx2[1]))}</div>` : `<div class="small muted">${T('Collections terminées!', 'Collections complete!')}</div>`}</div></div>` : '';
     o.querySelector('.chrew').innerHTML = c.broke ? `<div class="chit"><span>${diceSvg(c.dice || 1, 34)}</span><div><b>${T('Le coffre est vide', 'The chest is empty')}</b><div class="small muted">${T(`Le dé a fait ${c.dice || 1} : le trésor s'est envolé. Le prochain sera le bon!`, `The dice rolled ${c.dice || 1}: the treasure vanished. Next one's yours!`)}</div></div></div>
-      <button class="btn primary" data-act="chest-close" style="margin-top:14px;min-width:200px">${T('Dommage', 'Oh well')}</button>${chestsPending().length ? `<button class="btn" data-act="chest-next" style="margin-top:8px;min-width:200px">🎁 ${T('Coffre suivant', 'Next chest')} (${chestsPending().length})</button>` : ''}` : `${c.dice ? `<div class="small" style="color:var(--cc);font-weight:700">${c.miss ? T(`Dé raté (${c.dice}), mais ta potion de garde a protégé ton coffre`, `Dice missed (${c.dice}), but your guard potion saved your chest`) : T(`Le dé a fait ${c.dice}!`, `The dice rolled ${c.dice}!`)}</div>` : ''}<div class="chit gold"><span>✨</span><div><b>+${c.xp} XP</b><div class="small muted">${T('Bonus du coffre', 'Chest bonus')}</div></div></div>
+      <button class="btn primary" data-act="chest-close" style="margin-top:14px;min-width:200px">${T('Dommage', 'Oh well')}</button>${chestsPending().length ? `<button class="btn" data-act="chest-next" style="margin-top:8px;min-width:200px">🎁 ${T('Coffre suivant', 'Next chest')} (${chestsPending().length})</button>` : ''}` : `${c.dice ? `<div class="small" style="color:var(--cc);font-weight:700">${c.miss ? (c.lost ? T(`Dé raté (${c.dice}) : le bonus d'XP est perdu, le reste est à toi`, `Dice missed (${c.dice}): the XP bonus is lost, the rest is yours`) : T(`Dé raté (${c.dice}), mais ta potion de garde a protégé ton coffre`, `Dice missed (${c.dice}), but your guard potion saved your chest`)) : T(`Le dé a fait ${c.dice}!`, `The dice rolled ${c.dice}!`)}</div>` : ''}${c.xp > 0 ? `<div class="chit gold"><span>✨</span><div><b>+${c.xp} XP</b><div class="small muted">${T('Bonus du coffre', 'Chest bonus')}</div></div></div>` : ''}
       ${fragRows}
       ${c.gold ? `<div class="chit gold"><span>${goldIc(34)}</span><div><b>+${c.gold} ${T('Or', 'Gold')}</b><div class="small muted">${T('Pour le marchand ambulant', 'For the wandering merchant')}</div></div></div>` : ''}
       ${c.key ? `<div class="small" style="color:var(--cc);font-weight:700">${T('Clé dorée utilisée : coffre au moins Rare', 'Golden key used: at least a Rare chest')}</div>` : ''}
@@ -11099,7 +11110,7 @@ function chestOpen(id, fake) {
   const diceUi = () => {
     if (c.dice || c.rar >= 3) { dz.innerHTML = ''; return; }
     const need = needOf(), av = POT_K.filter(has), guard = sel === 'garde';
-    dz.innerHTML = `<div class="chdq"><b>${T('Tente ta chance', 'Try your luck')}</b>${moonOn() ? `<div class="small" style="color:#c4b5fd;font-weight:700">${T('Lune de chance : +1 au dé ce week-end', 'Luck moon: +1 to the dice this weekend')}</div>` : ''}<div class="small muted">${T(`Lance le dé : avec ${needTxt(need)}, ton coffre devient ${esc(CHR[c.rar + 1][0])}. ${guard ? 'Sinon ta potion de garde protège ton coffre : tu ne perds rien.' : 'Sinon il se vide et tu n\'as rien.'}`, `Roll the dice: on ${needTxt(need)}, your chest becomes ${esc(CHR[c.rar + 1][1])}. ${guard ? 'Otherwise your guard potion protects your chest: you lose nothing.' : 'Otherwise it empties and you get nothing.'}`)}</div>
+    dz.innerHTML = `<div class="chdq"><b>${T('Tente ta chance', 'Try your luck')}</b>${moonOn() ? `<div class="small" style="color:#c4b5fd;font-weight:700">${T('Lune de chance : +1 au dé ce week-end', 'Luck moon: +1 to the dice this weekend')}</div>` : ''}<div class="small muted">${T(`Lance le dé : avec ${needTxt(need)}, ton coffre devient ${esc(CHR[c.rar + 1][0])}. ${guard ? 'Sinon ta potion de garde protège ton coffre : tu ne perds rien.' : 'Sinon tu perds son bonus d\'XP, mais tu gardes l\'Or et le reste.'}`, `Roll the dice: on ${needTxt(need)}, your chest becomes ${esc(CHR[c.rar + 1][1])}. ${guard ? 'Otherwise your guard potion protects your chest: you lose nothing.' : 'Otherwise you lose its XP bonus, but keep the Gold and the rest.'}`)}</div>
       ${fake || (+S.gdie || 0) > 0 ? `<button class="chpot${gd ? ' on' : ''}" data-gdie style="--pc:#f8cf4a;margin-top:8px"><span class="gdie">${diceSvg(6, 30)}</span><span><b>${T('Dé doré', 'Golden die')}</b><small>${T('Si tu rates, il relance tout seul une fois', 'If you miss, it rerolls once')}${fake ? '' : ' · ×' + S.gdie}</small></span></button>` : ''}
       ${av.length ? `<div class="chpots">${av.map(k => `<button class="chpot${sel === k ? ' on' : ''}" data-pot="${k}" style="--pc:${POT[k].c}">${potSvg(k, 36)}<span><b>${esc(potName(k))}</b><small>${esc(T(POT[k].d[0], POT[k].d[1]))}${fake ? '' : ' · ×' + potN(k)}</small></span></button>`).join('')}</div>` : `<div class="small muted" style="margin-top:6px;font-size:11.5px">${T('Potions : salles 2 et 4 du donjon, coffres épiques et légendaires.', 'Potions: dungeon rooms 2 and 4, epic and legendary chests.')}</div>`}
       <button class="btn sm" data-dice style="margin-top:8px">${diceSvg(6, 20)} ${sel ? T('Boire et lancer', 'Drink and roll') : T('Lancer le dé', 'Roll the dice')}</button></div>`;
@@ -11111,7 +11122,7 @@ function chestOpen(id, fake) {
     if (!e.target.closest('[data-dice]') || rolling || c.open || c.dice) return; rolling = true; useMark('dice');
     const need = needOf(), used = sel && has(sel) ? sel : ''; if (used && !fake) pots()[used] = Math.max(0, potN(used) - 1);
     const gUse = gd && (fake || (+S.gdie || 0) > 0); if (gUse && !fake) S.gdie = Math.max(0, +S.gdie - 1); const n0 = 1 + Math.floor(Math.random() * 6), n = gUse && n0 < need ? 1 + Math.floor(Math.random() * 6) : n0, win = n >= need; c.dice = n; if (used) c.potU = used; const rr = gUse && n0 < need ? n0 : 0;
-    if (!win) { c.miss = 1; if (used === 'garde') c.guard = 1; else { c.broke = 1; c.xp = 0; c.fr = 0; c.frs = {}; c.pot = ''; c.gold = 0; c.open = true; } } save();
+    if (!win) { c.miss = 1; if (used === 'garde') c.guard = 1; else { c.lost = 1; c.xp = 0; } } save(); // économie v2 : un dé raté ne vide plus le coffre, il retire seulement son bonus d'XP
     dz.innerHTML = dice3d(); const st = dz.firstChild, hn = o.querySelector('.chhint'); hn.style.visibility = 'hidden'; setTimeout(() => { hn.style.visibility = ''; }, 2300);
     roll3d(st, n, () => {
       setTimeout(() => {
@@ -11119,16 +11130,67 @@ function chestOpen(id, fake) {
         if (win) { const pot0 = c.pot; chestFill(c, c.rar + 1); if (pot0 && !c.pot) c.pot = pot0; save(); const C2 = CHR[c.rar]; o.style.setProperty('--cc', C2[2]); o.querySelector('.chtt').textContent = `${T('COFFRE', 'CHEST')} ${T(C2[0], C2[1]).toUpperCase()}`; o.querySelector('.chbox').innerHTML = chestSvg(c.rar, 230, false); confetti(90); if (S.settings.haptic !== false) haptic([30, 40, 80]);
           dz.innerHTML = `<div class="chdq"><b style="color:var(--cc)">${n}! ${T(`Ton coffre devient ${esc(C2[0])}`, `Your chest becomes ${esc(C2[1])}`)}</b>${pl}</div>`; }
         else if (c.guard) { if (S.settings.haptic !== false) haptic([80, 40, 80]); dz.innerHTML = `<div class="chdq"><b>${n}. ${T('Raté!', 'Missed!')}</b>${pl}<div class="small muted">${T(`Ta potion de garde protège ton trésor : ton coffre reste ${esc(CHR[c.rar][0])}, sans rien perdre.`, `Your guard potion protects your chest: it stays ${esc(CHR[c.rar][1])}, losing nothing.`)}</div></div>`; }
+        else if (c.lost) { if (S.settings.haptic !== false) haptic([80, 40, 80]); dz.innerHTML = `<div class="chdq"><b>${n}. ${T('Raté!', 'Missed!')}</b>${pl}<div class="small muted">${T(`Le bonus d'XP s'envole, mais ton coffre ${esc(CHR[c.rar][0])} garde son Or et le reste. Touche-le pour l'ouvrir.`, `The XP bonus flies away, but your ${esc(CHR[c.rar][1])} chest keeps its Gold and the rest. Tap it to open.`)}</div></div>`; }
         else { const bx = o.querySelector('.chbox'); bx.innerHTML = chestSvg(c.rar, 230, true, true); bx.classList.add('open', 'broke'); o.querySelector('.chhint').textContent = ''; dz.innerHTML = ''; if (S.settings.haptic !== false) haptic([80, 40, 80]); if (!fake) { RC = {}; DV++; try { chestBtnSync(c); } catch (e) {} } show(); }
         if (dz.innerHTML && !dz.contains(st)) { st.classList.remove('land'); dz.prepend(st); }
         rolling = false; }, 650);
     });
   });
   o.querySelector('.chbox').addEventListener('click', () => {
-    if (c.open || rolling) return; dz.innerHTML = ''; c.open = true; if (!fake) { const F = FRAGS(); Object.entries(chestFrs(c)).forEach(([t, k]) => F[t] = (F[t] || 0) + k); S.frag = (S.frag || 0) + (c.fr || 0); if (c.pot && POT[c.pot]) potAdd(c.pot); if (c.gold) goldAdd('c' + c.id, c.gold); giveXp(c.shop ? 'chestb' : 'chest', c.id, c.xp); RC = {}; DV++; save(); try { chestBtnSync(c); } catch (e) {} }
+    if (c.open || rolling) return; dz.innerHTML = ''; c.open = true; if (!fake) { const F = FRAGS(); Object.entries(chestFrs(c)).forEach(([t, k]) => F[t] = (F[t] || 0) + k); S.frag = (S.frag || 0) + (c.fr || 0); if (c.pot && POT[c.pot]) potAdd(c.pot); if (c.gold) goldAdd('c' + c.id, c.gold); if (!c.shop && c.xp > 0) giveXp('chest', c.id, c.xp); /* économie v2 : un coffre acheté ne donne pas d'XP */ RC = {}; DV++; save(); try { chestBtnSync(c); } catch (e) {} }
     const bx = o.querySelector('.chbox'); bx.innerHTML = chestSvg(c.rar, 230, true); bx.classList.add('open'); o.querySelector('.chhint').textContent = '';
     if (S.settings.haptic !== false) haptic([40, 60, 120]); setTimeout(() => { confetti(c.rar >= 2 ? 160 : 90); show(); }, 450);
   });
+}
+/* ===== Économie v2 (9.188) : l'XP vient seulement des séances et des records. Les autres récompenses paient en Or.
+   Tout ce qui a été gagné avant (médailles, quêtes, donjons, boss, raids, histoire, défis…) reste acquis : aucun niveau ne baisse. ===== */
+var ECO_READY = false; // vrai seulement quand tout le script est chargé (la migration a besoin des constantes plus bas)
+function ecoT() { return S && S.eco2 && S.eco2.t ? +new Date(S.eco2.t) : Infinity; }
+function ecoOld(v) { v = v && v.d || v; const t = typeof v === 'string' && v.length === 10 ? +new Date(v + 'T12:00:00') : +new Date(v); return !(t >= ecoT()); } // gagné avant l'économie v2 (date inconnue : on le garde)
+function medOld(id) { return !S.eco2 || !Array.isArray(S.eco2.med) || S.eco2.med.includes(id); } // médaille déjà là au passage à l'économie v2
+function xpOld(got, inP) { // XP des anciennes sources (médailles, quêtes, donjons, boss, quêtes ratées), seulement si gagnée avant l'économie v2. inP : période (saison, ligue)
+  const P = inP || (() => true), ok = v => ecoOld(v) && P(v);
+  const nm = Object.entries(got || {}).filter(([k, v]) => (inP || !/^lvl/.test(k)) && medOld(k) && P(v)).length;
+  return nm * 250 + Object.keys(S.questLog || {}).filter(ok).length * 150 + Object.values(S.dungeonLog || {}).filter(ok).length * 500 + Object.values(S.bossLog || {}).filter(ok).length * 1000 - qFailSum(S.qFail, ok);
+}
+function giveGold(k, id, g, msg) { // récompense en Or, une seule fois par (k, id) : notée avec les bonus d'XP pour ne jamais payer deux fois
+  S.xpb = S.xpb || []; if (S.xpb.some(x => x.k === k && x.id === id)) return false;
+  g = Math.max(0, Math.round(+g || 0)); S.xpb.push({k, id, xp: 0, g, d: new Date().toISOString()}); if (g) S.gold = goldN() + g; save();
+  if (GAME() && msg) setTimeout(() => { confetti(); toast(msg); }, 300);
+  return true;
+}
+function ecoPairs() { return FRAG_REW.map(r => [r[3], r[2]]).concat(TITLES.filter(([g]) => CH_TT[g]).map(([g, i]) => [CH_TT[g], i])); } // [type, seuil] de chaque récompense de coffre
+function ecoMigrate(s) { // une seule fois par profil : les fragments deviennent de l'Or, et ce qui était débloqué le reste
+  if (!s || s.eco2) return s;
+  const fresh = !(s.history || []).length && !(s.xpb || []).length;
+  const F = s.frags && typeof s.frags === 'object' ? s.frags : (+s.frag ? {liche: +s.frag, mimic: +s.frag} : {}); // même règle que l'ancien FRAGS()
+  const nOf = t => Math.max(0, Math.floor(+F[t || 'mimic'] || 0)), tot = FRAG_K.reduce((a, k) => a + nOf(k), 0);
+  const own = s.chOwn = s.chOwn && typeof s.chOwn === 'object' ? s.chOwn : {};
+  ecoPairs().forEach(([t, r]) => { if (nOf(t) >= r || tot >= r * 4) own[t + ':' + r] = 1; }); // même règle que l'ancien frOk()
+  (s.chests || []).forEach(c => { if (!c || c.open) return; const fs = c.frs && typeof c.frs === 'object' ? c.frs : (c.fr ? {mimic: c.fr} : {}), k = Object.values(fs).reduce((a, v) => a + Math.max(0, +v || 0), 0);
+    if (k) c.gold = (+c.gold || 0) + k * FR_GOLD; c.fr = 0; c.frs = {}; if (c.shop) c.xp = 0; }); // coffres pas encore ouverts
+  const g = tot * FR_GOLD;
+  if (g) s.gold = (s.gold == null ? GOLD.start : Math.max(0, Math.round(+s.gold || 0))) + g;
+  s.frags = {liche: 0, dragon: 0, kraken: 0, mimic: 0}; s.frag = 0;
+  s.eco2 = {t: new Date().toISOString(), fr: tot, g, ...(fresh ? {med: []} : {})};
+  if (!fresh) s.ecoMsg = 1;
+  return s;
+}
+function medGold() { // chaque médaille gagnée depuis l'économie v2 rapporte de l'Or, une seule fois
+  if (!S.eco2 || !Array.isArray(S.eco2.med)) return 0;
+  const got = medalsEarned().got, P = S.medG = S.medG || [], old = new Set(S.eco2.med); let n = 0;
+  Object.keys(got).forEach(k => { if (old.has(k) || P.includes(k)) return; P.push(k); n++; });
+  if (n) { S.gold = goldN() + n * GOLD2.med; save(); }
+  return n;
+}
+function ecoNotice() { // une fois : explique le changement aux anciens joueurs
+  if (!S.ecoMsg || !GAME() || modals.length || S.active) return; delete S.ecoMsg; saveLocal(); const E = S.eco2 || {};
+  modal(`<div style="text-align:center"><div class="sysh" style="color:#f8cf4a">[ ${T('NOUVELLES RÈGLES', 'NEW RULES')} ]</div><h2 style="margin:6px 0 10px">${T('L\'XP vient de la salle', 'XP comes from the gym')}</h2></div>
+    <p class="small">${T('Ton niveau monte maintenant seulement avec tes séances, tes séries et tes records. Les quêtes, le donjon, le boss, le raid, les défis, les médailles et l\'histoire paient en <b>Or</b>.', 'Your level now goes up only with your workouts, sets and records. Quests, dungeon, boss, raid, challenges, medals and story pay in <b>Gold</b>.')}</p>
+    <p class="small">${T('Toute l\'XP gagnée jusqu\'ici reste à toi : ton niveau ne baisse pas.', 'All the XP you earned so far stays yours: your level does not drop.')}</p>
+    ${E.fr ? `<p class="small">${goldIc(16)} ${T(`Tes <b>${E.fr}</b> fragments de coffre sont devenus <b>${E.g} Or</b>. Les récompenses de coffre que tu avais débloquées restent à toi ; les autres s'achètent avec de l'Or dans l'Armurerie.`, `Your <b>${E.fr}</b> chest fragments became <b>${E.g} Gold</b>. The chest rewards you had unlocked stay yours; the others are bought with Gold in the Armory.`)}</p>` : ''}
+    <p class="small muted">${T('Aussi : un gage pas fait ne retire plus d\'XP, les mises d\'Or sur les défis disparaissent, les cadres du marchand coûtent moins cher, et un dé raté ne vide plus ton coffre (tu perds seulement son bonus d\'XP).', 'Also: an undone forfeit no longer costs XP, Gold bets on challenges are gone, merchant frames are cheaper, and a missed roll no longer empties your chest (you only lose its XP bonus).')}</p>
+    <button class="btn primary block" style="margin-top:12px" data-act="close">${T('Compris', 'Got it')}</button>`);
 }
 function giveXp(k, id, xp, msg) {
   S.xpb = S.xpb || []; if (S.xpb.some(x => x.k === k && x.id === id)) return false;
@@ -11150,10 +11212,7 @@ function seasonXp(m) {
   const pc = prCounts(), hm = S.history.filter(h => { const t = +new Date(h.date); return t >= a && t < b; });
   let xp = hm.length * 100 + hm.reduce((t, h) => t + h.exercises.reduce((u, e) => u + work(e.sets).length, 0), 0) * 5 + hm.reduce((t, h) => t + (pc.get(h.id) || 0), 0) * 40;
   const inM = v => String(v || '').slice(0, 7) === m;
-  try { xp += Object.values(medalsEarned().got).filter(inM).length * 250; } catch (e) {}
-  xp += Object.keys(S.questLog || {}).filter(inM).length * 150 + Object.keys(S.dungeonLog || {}).filter(inM).length * 500;
-  xp += Object.values(S.bossLog || {}).filter(v => inM(v && v.d || v)).length * 1000;
-  xp -= qFailSum(S.qFail, inM);
+  try { xp += xpOld(medalsEarned().got, v => inM(v && v.d || v)); } catch (e) {} // médailles, quêtes, donjon, boss : seulement avant l'économie v2
   xp += xpBonus(m);
   xp = Math.max(0, Math.round(xp)); sxMemo.set(k, xp); return xp;
 }
@@ -11364,7 +11423,7 @@ function raAttack(k) {
   else if (A[4] === 'pure') toast(T('Le boss ne peut plus bloquer pendant 24 h.', 'The boss cannot block for 24 h.'));
   else if (A[4] === 'team') toast(T(`Toute l'équipe fait +${Math.round(A[5] * 100)} % de dégâts pendant 24 h.`, `The whole team deals +${Math.round(A[5] * 100)}% damage for 24 h.`));
   else if (A[4] === 'trap') toast(T(`Le boss prend +${Math.round(A[5] * 100)} % de dégâts pendant 24 h.`, `The boss takes +${Math.round(A[5] * 100)}% damage for 24 h.`));
-  if (killNow) { sfx(RAID_SND[bi], .3); sfx('kill', .9); sfx('victory', 2.2); const nm = RAID_BOSS[raBossIdx(wk)]; giveXp('rkill', wk, RA_KILL, T(`Coup de grâce sur ${nm[0]}! +${RA_KILL} XP`, `Finishing blow on ${nm[1]}! +${RA_KILL} XP`)); }
+  if (killNow) { sfx(RAID_SND[bi], .3); sfx('kill', .9); sfx('victory', 2.2); const nm = RAID_BOSS[raBossIdx(wk)]; giveGold('rkill', wk, GOLD2.rkill, T(`Coup de grâce sur ${nm[0]}! +${GOLD2.rkill} Or`, `Finishing blow on ${nm[1]}! +${GOLD2.rkill} Gold`)); }
   raidCheck(); raShare();
 }
 function raRefresh() { const box = document.querySelector('#app .raidbox'); if (!box) { render(); return; } box.innerHTML = raidCard(); try { snapLater(); } catch (e) {} try { const hb = document.querySelector('.hbtn[data-v="gchat"]'); if (hb) hb.outerHTML = chatBtn(); } catch (e) {} } // seule la carte du raid est redessinée : pas de rechargement de la page
@@ -11389,7 +11448,7 @@ function raidCheck() {
   if (!GAME() || (!FRS().list.length && !S.guild)) return;
   const wk = wkKey(new Date()), pw = wkKey(new Date(+new Date(wk + 'T12:00:00') - 3 * 864e5));
   [pw, wk].forEach(w => { const st = raidState(w), mine = st.rows.find(x => x.me);
-    if (st.done && st.guild) { const G = S.gRaid = S.gRaid || {}, L = G[st.guild.id] = G[st.guild.id] || [], bi = raBossIdx(w); if (!L.includes(bi)) { L.push(bi); save(); } } if (st.done && mine && mine.r >= RAID_PER / 2) { giveXp('raid', w, RAID_XP, T(`Raid réussi! +${RAID_XP} XP`, `Raid cleared! +${RAID_XP} XP`)); raLoot(w); } });
+    if (st.done && st.guild) { const G = S.gRaid = S.gRaid || {}, L = G[st.guild.id] = G[st.guild.id] || [], bi = raBossIdx(w); if (!L.includes(bi)) { L.push(bi); save(); } } if (st.done && mine && mine.r >= RAID_PER / 2) { giveGold('raid', w, GOLD2.raid, T(`Raid réussi! +${GOLD2.raid} Or`, `Raid cleared! +${GOLD2.raid} Gold`)); raLoot(w); } });
   try { eggCheck(pw); } catch (e) {}
 }
 /* ---------- Anciens talents de maîtrise (désactivés, remplacés par l'arbre de talents de classe) ---------- */
@@ -11510,7 +11569,7 @@ function storyFull() { // l'histoire complète : chapitres lus, chapitre en cour
     if (i < X.ch) return `<div class="stch done">${hd}<span class="okc">${T('réussi', 'done')}</span></div><p>${L(i)}</p></div>`;
     if (i > X.ch) return `<div class="stch lock">${hd}<span class="muted">${T('à venir', 'coming')}</span></div></div>`;
     const [k, goal, fr, en] = c, v = Math.min(goal, stSince(X.t)[k] || 0);
-    return `<div class="stch cur">${hd}<span class="muted">+200 XP</span></div><p>${L(i)}</p><div class="stobj"><span class="small">${esc(T(fr, en))}</span>${sysBar(v, goal)}<span class="small muted">${v} / ${goal}</span></div></div>`; }).join('');
+    return `<div class="stch cur">${hd}<span class="muted">+${GOLD2.story} ${T('Or', 'Gold')}</span></div><p>${L(i)}</p><div class="stobj"><span class="small">${esc(T(fr, en))}</span>${sysBar(v, goal)}<span class="small muted">${v} / ${goal}</span></div></div>`; }).join('');
   return `<p class="small muted" style="margin:0 0 8px">${esc(pclName(b))} · <b style="color:var(--text)">${esc(T(nm[0], nm[1]))}</b> · ${T('Chapitre', 'Chapter')} ${Math.min(X.ch + 1, C.length)} / ${C.length}</p>${ch}${X.ch >= C.length ? `<div class="stch cur"><div class="small"><b>${T('Légende', 'Legend')}</b></div><p>${L(5)}</p></div>` : ''}`;
 }
 function stSince(a) {
@@ -11522,14 +11581,14 @@ function stSince(a) {
 function stState(b) { const X = (S.story = S.story || {})[b] = S.story[b] || {ch: 0, t: Date.now()}; return X; }
 function stCheck() { // passe au chapitre suivant quand l'objectif est atteint
   if (!GAME()) return; const b = stBase(clsCur()); if (!b) return; const X = stState(b), C = STORY[b][1]; let moved = false;
-  while (X.ch < C.length) { const [k, goal] = C[X.ch], v = stSince(X.t)[k] || 0; if (v < goal) break; giveXp('story', b + X.ch, 200, ''); X.ch++; X.t = Date.now(); moved = true; }
-  if (moved) { save(); toast(X.ch >= C.length ? T(`Histoire terminée : ${STORY[b][0][0]}! Titre légendaire débloqué.`, `Story complete: ${STORY[b][0][1]}! Legendary title unlocked.`) : T(`Chapitre ${X.ch + 1} débloqué : ${STORY[b][0][0]} (+200 XP)`, `Chapter ${X.ch + 1} unlocked: ${STORY[b][0][1]} (+200 XP)`)); }
+  while (X.ch < C.length) { const [k, goal] = C[X.ch], v = stSince(X.t)[k] || 0; if (v < goal) break; giveGold('story', b + X.ch, GOLD2.story, ''); X.ch++; X.t = Date.now(); moved = true; }
+  if (moved) { save(); toast(X.ch >= C.length ? T(`Histoire terminée : ${STORY[b][0][0]}! Titre légendaire débloqué.`, `Story complete: ${STORY[b][0][1]}! Legendary title unlocked.`) : T(`Chapitre ${X.ch + 1} débloqué : ${STORY[b][0][0]} (+${GOLD2.story} Or)`, `Chapter ${X.ch + 1} unlocked: ${STORY[b][0][1]} (+${GOLD2.story} Gold)`)); }
 }
 function storyRow() {
   if (!GAME()) return ''; const b = stBase(clsCur()); if (!b) return ''; const X = stState(b), C = STORY[b][1], nm = STORY[b][0];
   if (X.ch >= C.length) return `<div class="powrow"><div class="small muted">${T('Histoire de classe', 'Class story')}</div><b>${esc(T(nm[0], nm[1]))}</b> <span class="small okc">${T('terminée · légende', 'complete · legend')}</span></div>`;
   const [k, goal, fr, en] = C[X.ch], v = Math.min(goal, stSince(X.t)[k] || 0);
-  return `<div class="powrow"><div class="row between small muted"><span>${T('Histoire de classe', 'Class story')} · ${esc(T(nm[0], nm[1]))}</span><span>${T('Chapitre', 'Chapter')} ${X.ch + 1} / ${C.length}</span></div><span class="small">${esc(T(fr, en))}</span>${sysBar(v, goal)}<div class="row between small muted"><span>${v} / ${goal}</span><span>+200 XP</span></div></div>`;
+  return `<div class="powrow"><div class="row between small muted"><span>${T('Histoire de classe', 'Class story')} · ${esc(T(nm[0], nm[1]))}</span><span>${T('Chapitre', 'Chapter')} ${X.ch + 1} / ${C.length}</span></div><span class="small">${esc(T(fr, en))}</span>${sysBar(v, goal)}<div class="row between small muted"><span>${v} / ${goal}</span><span>+${GOLD2.story} ${T('Or', 'Gold')}</span></div></div>`;
 }
 function clsTiles() { // page Personnage : attributs, talents, arme, pouvoir, histoire ; un point vert quand il y a quelque chose à faire
   if (!GAME()) return ''; const cl = clsCur(); if (!cl) return '';
@@ -11701,7 +11760,7 @@ function raidCard() {
   const wpTile = (() => { if (!wpk) return ''; const A = RA_ATK[wpk], used = W && W.wpd === dkey(new Date()), ok = !st.done && !used && !capped && en >= A[2];
     return `<button class="rdatk wpatk${ok ? '' : ' off'}" data-act="ra-atk" data-k="${wpk}"${ok ? '' : ' aria-disabled="true"'}>${wpArt(eqw, 40)}<span class="rdatkt"><span class="row between"><b>${esc(raName(wpk))}</b><span class="rdcost">${used ? T('demain', 'tomorrow') : A[2] + ' ' + T('pts', 'pts')}</span></span><span class="rdatkd">${esc(wpTypeName(eqw))} · ${T('1 fois par jour', 'once a day')}</span><span class="rdatkd">${esc(T(A[6], A[7]).replace(/^[^:]+ : /, '').replace(/ Une fois par jour\.| Once a day\./, '').replace(/^./, c => c.toUpperCase()))}</span></span></button>`; })();
   return `<div class="rdhero ${ph}" style="--ec:${E[2]}">
-      <div class="rdtop"><span>${st.guild ? esc(st.guild.name || '') : T('Avec tes amis', 'With your friends')}</span><span class="rdchip">${st.done ? T('VAINCU', 'CLEARED') : `${left} ${T(left > 1 ? 'jours' : 'jour', left > 1 ? 'days' : 'day')} · +${RAID_XP} XP`}</span></div>
+      <div class="rdtop"><span>${st.guild ? esc(st.guild.name || '') : T('Avec tes amis', 'With your friends')}</span><span class="rdchip">${st.done ? T('VAINCU', 'CLEARED') : `${left} ${T(left > 1 ? 'jours' : 'jour', left > 1 ? 'days' : 'day')} · +${GOLD2.raid} ${T('Or', 'Gold')}`}</span></div>
       <div class="rdstage"><span class="bart rdart ${ph} tr${bi}${raState(bi, st)}"><span class="rdaura"></span><img src="boss/r${bi}.webp" alt="" decoding="async" draggable="false" onerror="this.parentNode.classList.add('noimg')"></span></div>
       <div class="rdname"><b>${esc(T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase()))}</b>${ph && ph !== 'dead' ? `<span class="rdph">${bossPhaseTxt(ph)}</span>` : ''}</div>
       <div class="rdhpbar"><i style="width:${Math.round(hp * 100)}%"></i><span>${fmt(Math.max(0, st.goal - st.tot))} / ${fmt(st.goal)} PV</span></div>
@@ -11789,8 +11848,8 @@ const chFmt = (c, v) => v == null ? '—' : c.k === 'push' ? `${v.toLocaleString
 function chCheck() {
   chList().forEach(c => { if (c.st !== 'on' || Date.now() < +new Date(c.until) || !chFinal(c)) return; const me = chMine(c), th = chTheirs(c); if (th == null) return;
     if (me > th) { const f = FRS().list.find(x => x.c === c.other), nm = (frData[c.other] && frData[c.other].d && frData[c.other].d.name) || (f && f.n && f.n !== '…' ? f.n : '') || T('ton ami', 'your friend'), kn = T(CH_KINDS[c.k][0][0], CH_KINDS[c.k][0][1]).toLowerCase();
-      const wk = wkKey(new Date()), nW = (S.xpb || []).filter(x => x.k === 'ch' && x.xp > 0 && wkKey(new Date(x.d)) === wk).length, xp = nW < CH_XPWK ? CH_XP : 0;
-      giveXp('ch', c.id, xp, xp ? T(`🏆 Défi gagné contre ${nm} (${kn}) : ${chFmt(c, me)} contre ${chFmt(c, th)}. +${CH_XP} XP`, `🏆 Challenge won vs ${nm} (${kn}): ${chFmt(c, me)} vs ${chFmt(c, th)}. +${CH_XP} XP`) : T(`🏆 Défi gagné contre ${nm} (${kn})! Tes ${CH_XPWK} victoires avec XP de la semaine sont déjà prises : celle-ci compte pour l'honneur.`, `🏆 Challenge won vs ${nm} (${kn})! Your ${CH_XPWK} XP wins this week are used: this one is for glory.`)); } });
+      const wk = wkKey(new Date()), nW = (S.xpb || []).filter(x => x.k === 'ch' && (x.xp > 0 || x.g > 0) && wkKey(new Date(x.d)) === wk).length, g = nW < CH_XPWK ? GOLD2.ch : 0;
+      giveGold('ch', c.id, g, g ? T(`🏆 Défi gagné contre ${nm} (${kn}) : ${chFmt(c, me)} contre ${chFmt(c, th)}. +${g} Or`, `🏆 Challenge won vs ${nm} (${kn}): ${chFmt(c, me)} vs ${chFmt(c, th)}. +${g} Gold`) : T(`🏆 Défi gagné contre ${nm} (${kn})! Tes ${CH_XPWK} victoires payées de la semaine sont déjà prises : celle-ci compte pour l'honneur.`, `🏆 Challenge won vs ${nm} (${kn})! Your ${CH_XPWK} paid wins this week are used: this one is for glory.`)); } });
 }
 function chHist() {
   const fr = FRS(), H = chList().filter(c => !(c.st === 'on' ? +new Date(c.until) > Date.now() : c.st === 'wait'));
@@ -11808,7 +11867,7 @@ function chCard() {
   const row = c => {
     const d = frData[c.other] && frData[c.other].d, nm = d ? d.name : (fr.list.find(f => f.c === c.other) || {}).n || '?';
     const kn = `${CH_KINDS[c.k][1]} ${T(CH_KINDS[c.k][0][0], CH_KINDS[c.k][0][1])}`;
-    if (c.st === 'wait' && c.by !== 'me') return `<div class="chrow"><div class="small"><b>${esc(nm)}</b> ${T('te lance un défi', 'challenges you')}${CLN()} <b>${kn}</b> · ${chDurLbl(chDays(c)).toLowerCase()}${GAME() ? ` · +${CH_XP} XP` : ''}${ggOf(c) ? `<br><span class="muted">${T('Gage du perdant', 'Loser\'s forfeit')}${CLN()} <b>${esc(ggName(ggOf(c)))}</b></span>` : ''}${betOf(c) ? `<br><span style="color:#f8cf4a">${goldIc(14)} ${T(`Mise : ${betOf(c)} Or chacun, le gagnant prend ${betOf(c) * 2}`, `Bet: ${betOf(c)} Gold each, winner takes ${betOf(c) * 2}`)}${goldN() < betOf(c) ? ` <span class="muted">· ${T(`tu as ${goldN()} Or`, `you have ${goldN()} Gold`)}</span>` : ''}</span>` : ''}</div><div class="row" style="gap:8px;margin-top:8px"><button class="btn primary sm" style="flex:1" data-act="ch-ok" data-id="${c.id}" ${betOf(c) > goldN() ? 'disabled' : ''}>${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button></div></div>`;
+    if (c.st === 'wait' && c.by !== 'me') return `<div class="chrow"><div class="small"><b>${esc(nm)}</b> ${T('te lance un défi', 'challenges you')}${CLN()} <b>${kn}</b> · ${chDurLbl(chDays(c)).toLowerCase()}${GAME() ? ` · +${GOLD2.ch} ${T('Or', 'Gold')}` : ''}${ggOf(c) ? `<br><span class="muted">${T('Gage du perdant', 'Loser\'s forfeit')}${CLN()} <b>${esc(ggName(ggOf(c)))}</b></span>` : ''}${betOf(c) ? `<br><span style="color:#f8cf4a">${goldIc(14)} ${T(`Mise : ${betOf(c)} Or chacun, le gagnant prend ${betOf(c) * 2}`, `Bet: ${betOf(c)} Gold each, winner takes ${betOf(c) * 2}`)}${goldN() < betOf(c) ? ` <span class="muted">· ${T(`tu as ${goldN()} Or`, `you have ${goldN()} Gold`)}</span>` : ''}</span>` : ''}</div><div class="row" style="gap:8px;margin-top:8px"><button class="btn primary sm" style="flex:1" data-act="ch-ok" data-id="${c.id}" ${betOf(c) > goldN() ? 'disabled' : ''}>${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button></div></div>`;
     if (c.st !== 'on') return `<div class="chrow"><div class="row between small"><b>${kn}</b><span class="muted">${c.st === 'wait' ? `⏳ ${T('En attente de', 'Waiting for')} ${esc(nm)}` : c.st === 'no' ? `${esc(nm)} ${T('a refusé', 'declined')}` : T('Expiré (pas de réponse)', 'Expired (no answer)')}</span></div></div>`;
     const me = chMine(c), th = chTheirs(c), over = Date.now() >= +new Date(c.until), msl = +new Date(c.until) - Date.now(), left = msl < 864e5 ? `${Math.max(1, Math.ceil(msl / 3600e3))} h` : `${Math.ceil(msl / 864e5)} ${T('j', 'd')}`;
     const lead = th == null ? '' : me > th ? (over ? `<b style="color:var(--ok)">${T('Gagné! 🏆', 'Won! 🏆')}</b>` : `<span style="color:var(--ok)">${T('Tu mènes', 'You lead')}</span>`) : me < th ? (over ? T('Perdu', 'Lost') : `<span style="color:var(--warm)">${esc(nm)} ${T('mène', 'leads')}</span>`) : T('Égalité', 'Tie');
@@ -11820,14 +11879,14 @@ function chCard() {
       <div class="row between small" style="margin-top:2px"><span>${lead}${ggOf(c) && !over ? ` <span class="muted">· ${T('gage', 'forfeit')}${CLN()} ${esc(ggName(ggOf(c)))}</span>` : ''}${betOf(c) ? ` <span style="color:#f8cf4a">· ${goldIc(13)} ${betOf(c) * 2}</span>` : ''}</span>${c.by !== 'me' && !over ? `<button class="linkbtn small" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button>` : ''}</div></div>`;
   };
   return `<div class="card" style="margin:0 0 12px"><div class="row between"><b>⚔️ ${T('Défis', 'Challenges')}</b><button class="btn sm primary" data-act="ch-new">＋ ${T('Lancer un défi', 'Start a challenge')}</button></div>
-    ${ggRows()}${chRecent()}${L.length ? L.map(row).join('') : ''}${H.length ? `<button class="btn sm block" data-act="ch-hist" style="margin-top:10px">${ic('clock', 15)} ${T(`Historique des défis (${H.length})`, `Challenge history (${H.length})`)}</button>` : ''}${L.length ? '' : `<p class="small muted" style="margin:6px 0 0">${T(`Défie un ami pour 7 jours : le plus de volume, de séances ou de reps.${GAME() ? ` Le gagnant prend +${CH_XP} XP.` : ''}`, `Challenge a friend for 7 days: most volume, workouts or reps.${GAME() ? ` The winner gets +${CH_XP} XP.` : ''}`)}</p>`}</div>`;
+    ${ggRows()}${chRecent()}${L.length ? L.map(row).join('') : ''}${H.length ? `<button class="btn sm block" data-act="ch-hist" style="margin-top:10px">${ic('clock', 15)} ${T(`Historique des défis (${H.length})`, `Challenge history (${H.length})`)}</button>` : ''}${L.length ? '' : `<p class="small muted" style="margin:6px 0 0">${T(`Défie un ami pour 7 jours : le plus de volume, de séances ou de reps.${GAME() ? ` Le gagnant prend +${GOLD2.ch} Or.` : ''}`, `Challenge a friend for 7 days: most volume, workouts or reps.${GAME() ? ` The winner gets +${GOLD2.ch} Gold.` : ''}`)}</p>`}</div>`;
 }
 /* ---------- Gage : le perdant d'un défi a 7 jours pour le faire (des gages que tout le monde peut faire) ---------- */
 const GG = { // [nom, quantité, exercice reconnu dans tes séances, en secondes?]
   pu10: [['10 pompes', '10 push-ups'], 10, /pompe|push ?-?up/], pu20: [['20 pompes', '20 push-ups'], 20, /pompe|push ?-?up/], sq30: [['30 squats', '30 squats'], 30, /squat/], lu20: [['20 fentes', '20 lunges'], 20, /fente|lunge/],
   bu10: [['10 burpees', '10 burpees'], 10, /burpee/], pl60: [['1 min de gainage', '1 min plank'], 60, /planche|plank|gainage/, 1], no: [['Pas de gage', 'No forfeit'], 0]};
 const GG_PICK = ['pu10', 'pu20', 'sq30', 'lu20', 'bu10', 'pl60', 'no'];
-const GG_DAYS = 7, GG_XP = 100, GG_LOSS = 150;
+const GG_DAYS = 7, GG_XP = 100, GG_LOSS = 150; // anciennes valeurs (avant l'économie v2) : le gage fait paie maintenant GOLD2.gage, le gage pas fait ne coûte plus rien
 const ggOf = c => c && GG[c.g] && c.g !== 'no' ? c.g : '';
 const ggName = g => T(GG[g][0][0], GG[g][0][1]);
 const ggUntil = c => +new Date(c.until) + GG_DAYS * 864e5;
@@ -11849,8 +11908,8 @@ const ggPending = () => ggMine().filter(x => !x.st && Date.now() < ggUntil(x.c))
 function ggCheck() {
   const G = S.gage = S.gage || {}; let ch = false;
   ggMine().forEach(x => { if (x.st) return; const nm = ggFriendName(x.c);
-    if (x.p >= GG[x.g][1]) { G[x.c.id] = 1; ch = true; giveXp('gage', x.c.id, GG_XP, T(`Gage fait! +${GG_XP} XP`, `Forfeit done! +${GG_XP} XP`)); notifAdd({type: 'gg', key: 'ggm:' + x.c.id, name: nm, txt: T(`Tu as fait ton gage contre ${nm} : ${ggName(x.g)}`, `You did your forfeit against ${nm}: ${ggName(x.g)}`)}); }
-    else if (Date.now() >= ggUntil(x.c)) { G[x.c.id] = 2; ch = true; giveXp('gagef', x.c.id, -GG_LOSS, ''); notifAdd({type: 'gg', key: 'ggm:' + x.c.id, name: nm, txt: T(`Gage pas fait contre ${nm} : −${GG_LOSS} XP`, `Forfeit not done against ${nm}: −${GG_LOSS} XP`)}); } });
+    if (x.p >= GG[x.g][1]) { G[x.c.id] = 1; ch = true; giveGold('gage', x.c.id, GOLD2.gage, T(`Gage fait! +${GOLD2.gage} Or`, `Forfeit done! +${GOLD2.gage} Gold`)); notifAdd({type: 'gg', key: 'ggm:' + x.c.id, name: nm, txt: T(`Tu as fait ton gage contre ${nm} : ${ggName(x.g)}`, `You did your forfeit against ${nm}: ${ggName(x.g)}`)}); }
+    else if (Date.now() >= ggUntil(x.c)) { G[x.c.id] = 2; ch = true; notifAdd({type: 'gg', key: 'ggm:' + x.c.id, name: nm, txt: T(`Gage pas fait contre ${nm} : le défi reste perdu, sans autre pénalité.`, `Forfeit not done against ${nm}: the challenge stays lost, no other penalty.`)}); } });
   Object.keys(G).forEach(k => { if (!chList().some(c => c.id === k)) delete G[k]; });
   if (ch) { save(); try { frQueue(true); } catch (e) {} }
 }
@@ -11863,7 +11922,7 @@ function ggTheirs() { // défis que j'ai gagnés : où en est le gage de mon ami
 function ggScan() { ggTheirs().forEach(x => { if (x.st === 1) notifAdd({type: 'gg', key: 'ggt:' + x.c.id, name: x.nm, txt: T(`${x.nm} a fait son gage : ${ggName(x.g)}`, `${x.nm} did their forfeit: ${ggName(x.g)}`)}); else if (x.st === 2) notifAdd({type: 'gg', key: 'ggt:' + x.c.id, name: x.nm, txt: T(`${x.nm} n'a pas fait son gage (${ggName(x.g)})`, `${x.nm} did not do their forfeit (${ggName(x.g)})`)}); }); }
 function ggRows() {
   const left = c => Math.max(1, Math.ceil((ggUntil(c) - Date.now()) / 864e5)), mine = ggMine().filter(x => !x.st && Date.now() < ggUntil(x.c)), th = ggTheirs().filter(x => Date.now() - ggUntil(x.c) < 3 * 864e5);
-  return mine.map(x => `<div class="chrow ggrow"><div class="row between small"><b>${T('Ton gage', 'Your forfeit')}${CLN()} ${esc(ggName(x.g))}</b><span class="muted">${left(x.c)} ${T('j', 'd')}</span></div><div class="chbar"><div style="width:${Math.round(Math.min(1, x.p / GG[x.g][1]) * 100)}%"></div></div><div class="small muted">${T(`Vaincu par ${esc(ggFriendName(x.c))}`, `Beaten by ${esc(ggFriendName(x.c))}`)} · ${ggFmt(x.g, x.p)} · ${T(`fait : +${GG_XP} XP, pas fait : −${GG_LOSS} XP`, `done: +${GG_XP} XP, not done: −${GG_LOSS} XP`)}</div>${GG[x.g][2] ? `<div class="row" style="gap:8px;margin-top:8px;align-items:center"><input type="number" inputmode="numeric" min="1" max="999" id="gga-${esc(x.c.id)}" placeholder="${GG[x.g][3] ? T('secondes', 'seconds') : T('combien?', 'how many?')}" style="flex:1;min-width:0" data-noic><button class="btn sm primary" data-act="gg-add" data-id="${esc(x.c.id)}">${T('Ajouter', 'Add')}</button></div><div class="small muted" style="margin-top:4px">${T('Écris ce que tu as fait (tu peux le faire en plusieurs fois). Ce que tu notes dans une séance compte aussi.', 'Enter what you did (you can split it up). What you log in a workout counts too.')}</div>` : ''}</div>`).join('')
+  return mine.map(x => `<div class="chrow ggrow"><div class="row between small"><b>${T('Ton gage', 'Your forfeit')}${CLN()} ${esc(ggName(x.g))}</b><span class="muted">${left(x.c)} ${T('j', 'd')}</span></div><div class="chbar"><div style="width:${Math.round(Math.min(1, x.p / GG[x.g][1]) * 100)}%"></div></div><div class="small muted">${T(`Vaincu par ${esc(ggFriendName(x.c))}`, `Beaten by ${esc(ggFriendName(x.c))}`)} · ${ggFmt(x.g, x.p)} · ${T(`fait : +${GOLD2.gage} Or`, `done: +${GOLD2.gage} Gold`)}</div>${GG[x.g][2] ? `<div class="row" style="gap:8px;margin-top:8px;align-items:center"><input type="number" inputmode="numeric" min="1" max="999" id="gga-${esc(x.c.id)}" placeholder="${GG[x.g][3] ? T('secondes', 'seconds') : T('combien?', 'how many?')}" style="flex:1;min-width:0" data-noic><button class="btn sm primary" data-act="gg-add" data-id="${esc(x.c.id)}">${T('Ajouter', 'Add')}</button></div><div class="small muted" style="margin-top:4px">${T('Écris ce que tu as fait (tu peux le faire en plusieurs fois). Ce que tu notes dans une séance compte aussi.', 'Enter what you did (you can split it up). What you log in a workout counts too.')}</div>` : ''}</div>`).join('')
     + th.map(x => `<div class="chrow ggrow"><div class="row between small"><b>${esc(x.nm)}${CLN()} ${esc(ggName(x.g))}</b><span class="${x.st === 1 ? 'okc' : 'muted'}">${x.st === 1 ? T('Gage fait', 'Done') : x.st === 2 ? T('Pas fait', 'Not done') : T('Gage en cours', 'In progress')}</span></div><div class="small muted">${T('Tu as gagné ce défi : ton ami doit faire son gage.', 'You won this challenge: your friend owes a forfeit.')}</div></div>`).join('');
 }
 /* Gage : il s'ajoute tout seul en haut de la prochaine séance, comme un échauffement. Cocher la série le paie. */
@@ -11917,9 +11976,9 @@ function chPaint() {
   box.innerHTML = `<label>${T('Contre qui?', 'Against who?')}</label><div class="chips">${fr.list.filter(f => !f.gone).map(f => `<button class="chip ${chDraft.f === f.c ? 'on' : ''}" data-act="ch-f" data-c="${f.c}">${esc(f.n || '?')}</button>`).join('')}</div>
     <label style="margin-top:10px">${T('Le défi', 'The challenge')}</label><div class="chips">${Object.entries(CH_KINDS).map(([k, v]) => `<button class="chip ${chDraft.k === k ? 'on' : ''}" data-act="ch-k" data-k="${k}">${v[1]} ${T(v[0][0], v[0][1])}</button>`).join('')}</div>
     <label style="margin-top:10px">${T('Durée', 'Length')}</label><div class="chips">${CH_DUR.map(d => `<button class="chip ${chDraft.d === d ? 'on' : ''}" data-act="ch-d" data-d="${d}">${chDurLbl(d)}</button>`).join('')}</div>
-    <label style="margin-top:10px">${T('Le gage du perdant', 'The loser\'s forfeit')}${ib(T('Gage', 'Forfeit'), T(`Le perdant a ${GG_DAYS} jours pour faire son gage, au poids du corps (les pompes sur les genoux comptent). Il écrit ce qu'il a fait dans la case du gage, sur l'honneur, ou les note dans une séance. Fait : +${GG_XP} XP. Pas fait : −${GG_LOSS} XP. Ton ami voit le gage avant d'accepter.`, `The loser has ${GG_DAYS} days to do the forfeit, bodyweight only (knee push-ups count). They enter what they did in the forfeit box, on their honor, or log them in a workout. Done: +${GG_XP} XP. Not done: −${GG_LOSS} XP. Your friend sees the forfeit before accepting.`))}</label><div class="chips">${GG_PICK.map(g => `<button class="chip ${chDraft.g === g ? 'on' : ''}" data-act="ch-g" data-g="${g}">${esc(ggName(g))}</button>`).join('')}</div>
-    ${GAME() ? `<label style="margin-top:10px">${T('Mise en Or', 'Gold bet')}${ib(T('Mise en Or', 'Gold bet'), T('Vous mettez tous les deux la même somme. Elle est mise de côté jusqu\'à la fin du défi. Le gagnant prend tout (2 fois la mise), et en cas d\'égalité chacun reprend la sienne. Si ton ami refuse ou ne répond pas, ta mise t\'est rendue. Il doit avoir assez d\'Or pour accepter.', 'You both put in the same amount. It\'s held until the challenge ends. The winner takes it all (twice the bet), a tie gives each their bet back. If your friend declines or doesn\'t answer, your bet is returned. They need enough Gold to accept.'))}</label><div class="chips">${BET_OPTS.map(v => `<button class="chip ${chDraft.b === v ? 'on' : ''}" data-act="ch-b" data-b="${v}" ${v > goldN() ? 'disabled style="opacity:.4"' : ''}>${v ? `${goldIc(14)} ${v}` : T('Aucune', 'None')}</button>`).join('')}</div>${chDraft.b ? `<p class="small" style="margin:4px 0 0;color:#f8cf4a">${T(`Le gagnant remporte ${chDraft.b * 2} Or.`, `The winner takes ${chDraft.b * 2} Gold.`)}</p>` : ''}` : ''}
-    <p class="small muted">${T(`Ça commence dès que ton ami accepte et dure ${chDurLbl(chDraft.d).toLowerCase()}.` + ' Ton ami le voit dans son onglet Amis à sa prochaine ouverture.', `It starts when your friend accepts and lasts ${chDurLbl(chDraft.d).toLowerCase()}. Your friend sees it in their Friends tab next time they open the app.`)}${GAME() ? T(` Le gagnant prend +${CH_XP} XP (${CH_XPWK} victoires avec XP par semaine). ${CH_ACT} défis en cours au maximum.`, ` The winner gets +${CH_XP} XP (${CH_XPWK} XP wins per week). ${CH_ACT} running challenges max.`) : ''}</p>
+    <label style="margin-top:10px">${T('Le gage du perdant', 'The loser\'s forfeit')}${ib(T('Gage', 'Forfeit'), T(`Le perdant a ${GG_DAYS} jours pour faire son gage, au poids du corps (les pompes sur les genoux comptent). Il écrit ce qu'il a fait dans la case du gage, sur l'honneur, ou les note dans une séance. Fait : +${GOLD2.gage} Or. Pas fait : aucune pénalité, le défi reste simplement perdu. Ton ami voit le gage avant d'accepter.`, `The loser has ${GG_DAYS} days to do the forfeit, bodyweight only (knee push-ups count). They enter what they did in the forfeit box, on their honor, or log them in a workout. Done: +${GOLD2.gage} Gold. Not done: no penalty, the challenge simply stays lost. Your friend sees the forfeit before accepting.`))}</label><div class="chips">${GG_PICK.map(g => `<button class="chip ${chDraft.g === g ? 'on' : ''}" data-act="ch-g" data-g="${g}">${esc(ggName(g))}</button>`).join('')}</div>
+    <!-- économie v2 : plus de mises d'Or sur les défis (le gage suffit) -->
+    <p class="small muted">${T(`Ça commence dès que ton ami accepte et dure ${chDurLbl(chDraft.d).toLowerCase()}.` + ' Ton ami le voit dans son onglet Amis à sa prochaine ouverture.', `It starts when your friend accepts and lasts ${chDurLbl(chDraft.d).toLowerCase()}. Your friend sees it in their Friends tab next time they open the app.`)}${GAME() ? T(` Le gagnant prend +${GOLD2.ch} Or (${CH_XPWK} victoires payées par semaine). ${CH_ACT} défis en cours au maximum.`, ` The winner gets +${GOLD2.ch} Gold (${CH_XPWK} paid wins per week). ${CH_ACT} running challenges max.`) : ''}</p>
     <button class="btn primary block" data-act="ch-go">${T('Lancer le défi', 'Start the challenge')}</button>`;
 }
 /* ---------- Commentaires ---------- */
@@ -11963,7 +12022,7 @@ function frSocial() {
   if (GAME()) { o.sx = {m, xp: seasonXp(m)}; o.sxp = {m: prevMon(m), xp: seasonXp(prevMon(m))}; o.cw = Object.keys(S.seasonWon || {}).filter(k => S.seasonWon[k]); }
   return o;
 }
-function socialCheck() { try { eggTick(); } catch (e) {} try { seasonCheck(); raidCheck(); chCheck(); } catch (e) {} try { ggCheck(); ggScan(); betCheck(); chLeadCheck(); } catch (e) {} raNotif(); try { notifScan(); } catch (e) {} }
+function socialCheck() { try { eggTick(); } catch (e) {} try { if (GAME()) medGold(); } catch (e) {} try { seasonCheck(); raidCheck(); chCheck(); } catch (e) {} try { ggCheck(); ggScan(); betCheck(); chLeadCheck(); } catch (e) {} raNotif(); try { notifScan(); } catch (e) {} }
 /* ===================== Récompenses de la Guilde : titres, thèmes et cadres à débloquer ===================== */
 const TITLES = [ // [groupe de médaille, palier (0 = premier), [fr, en]]
   ['gm', 0, ['Grand Maître de la Guilde', 'Guild Grandmaster'], 4],
@@ -12040,7 +12099,7 @@ function cosReq(r) { // {ok, why}
   if (r.gl) return {ok: (+S.gpeak || 0) >= r.gl, why: T(`Guilde niv. ${r.gl}`, `Guild lv. ${r.gl}`), how: T('Monte le niveau de ta guilde avec tes amis (Guilde → Ma guilde). Tu gardes la récompense même si tu changes de guilde.', 'Level up your guild with your friends (Guild → My guild). You keep the reward even if you change guilds.')};
   if (r.l) return {ok: myLvl() >= r.l, why: `${T('Niv.', 'Lv.')} ${r.l}`, how: T(`Atteins le niveau ${r.l} en gagnant de l'XP (séances, séries, records, quêtes…).`, `Reach level ${r.l} by earning XP (workouts, sets, records, quests…).`)};
   if (r.p) return {ok: myPrestige() >= r.p, why: `🌟 Prestige ${r.p}`};
-  if (r.fr) { return {ok: frOk(r.ft || 'mimic', r.fr), why: T(`${r.fr * 4} fragments de coffre`, `${r.fr * 4} chest fragments`), how: T('Trouve des fragments dans les coffres de fin de séance : 1 par coffre rare, 2 par épique, 4 par légendaire, et parfois dans les communs.', 'Find fragments in end-of-workout chests: 1 per rare chest, 2 per epic, 4 per legendary, sometimes in commons.')}; }
+  if (r.fr) { return {ok: chOwned(r), why: T(`${chPrice(r)} Or`, `${chPrice(r)} Gold`), how: T('Récompense de coffre : achète-la avec de l\'Or, gagné en t\'entraînant et dans les coffres.', 'Chest reward: buy it with Gold, earned by training and in chests.')}; }
   if (r.set) { const [a, b] = setCount(r.set); return {ok: b > 0 && a >= b, why: T(`Complète toute la collection (${a}/${b})`, `Complete the whole collection (${a}/${b})`)}; }
   if (r.id) { const me = medalsEarned(), d = me.defs.find(x => x.id === r.id); return {ok: !!me.got[r.id], why: d ? d.t : '?', how: d ? medalHow(d) : ''}; }
   const me = medalsEarned(), d = me.defs.filter(x => x.g === (r.m || [])[0]).sort((a, b) => a.v - b.v)[(r.m || [])[1]];
@@ -12113,7 +12172,7 @@ function cosProg(r) {
   if (r.gl) return [{c: Math.min(+S.gpeak || 0, r.gl), m: r.gl}];
   if (r.l) return [{c: Math.min(myLvl(), r.l), m: r.l}];
   if (r.p) return [{c: Math.min(myPrestige(), r.p), m: r.p}];
-  if (r.fr) return [{c: frOk(r.ft || 'mimic', r.fr) ? r.fr * 4 : Math.min(frTot(), r.fr * 4), m: r.fr * 4}];
+  if (r.fr) return [{c: chOwned(r) ? chPrice(r) : Math.min(goldN(), chPrice(r)), m: chPrice(r)}];
   if (r.set) { const [a, b] = setCount(r.set); return [{c: a, m: b}]; }
   const me = medalsEarned(), d = r.id ? me.defs.find(x => x.id === r.id) : me.defs.filter(x => x.g === (r.m || [])[0]).sort((a, b) => a.v - b.v)[(r.m || [])[1]];
   if (!d) return []; const c = me.got[d.id] ? d.v : Math.min(+me.st[d.g] || 0, d.v); return [{c, m: d.v}];
@@ -12167,7 +12226,7 @@ function armoryBody(onlyContent) {
   if (armTab === 'sets' && onlyContent) return setsBody();
   if (armTab === 'chest') { // les 4 collections de coffre, chacune avec ses récompenses
     const sn0 = cosSeen();
-    const content = `<p class="small muted" style="margin:8px 0">${T('Les récompenses qu\'on ne trouve que dans les coffres de fin de séance.', 'Rewards you can only find in end-of-workout chests.')}</p>${fragPanel()}` + FRAG_K.map(t => { const f = FRAG_T[t];
+    const content = `<p class="small muted" style="margin:8px 0">${T('Les récompenses des collections de coffre, à acheter avec de l\'Or.', 'The chest collection rewards, bought with Gold.')}</p>${fragPanel()}` + FRAG_K.map(t => { const f = FRAG_T[t];
       return `<h4 style="margin:16px 0 8px;color:${f.c}">${fragSvg(t, 18)} ${T(f.n[0], f.n[1])}</h4><div class="armgrid">${FRAG_REW.filter(r => r[3] === t).map(([k, id]) => { const x = rwList(k).find(y => y.id === id); if (!x) return ''; const q = cosReq(x.r);
         return armItem({on: rwOn(k, x), ok: q.ok, why: q.why, rar: x.rar, prev: rwPrev(k, x), name: T(x.n[0], x.n[1]), act: RW_ACT[k] || 'cos-set', k, id: x.id, kind: k, prog: q.ok ? null : cosProg(x.r), isNew: q.ok && !sn0[k + ':' + x.id]}); }).join('')}</div>`; }).join('');
     if (onlyContent) return content;
@@ -12216,7 +12275,7 @@ function cosPreview(kind, id) {
     <h2 style="text-align:center;margin:6px 0">${hid ? '???' : esc(T(x.n[0], x.n[1]))}</h2>
     ${q.ok ? `<p class="small" style="text-align:center;color:var(--ok)">✅ ${rwOn(kind, x) ? T('Équipé · débloqué', 'Equipped · unlocked') : T('Débloqué', 'Unlocked')}${when ? ' ' + T('le', 'on') + ' ' + when : ''}</p><p class="small" style="text-align:center">🏅 ${T('Comment tu l\'as eu', 'How you got it')} : <b>${esc(x.r.set ? T('Collection complète', 'Full collection') : q.why)}</b></p>${!x.r.set && q.how ? `<p class="small muted" style="text-align:center;margin-top:-4px">${esc(q.how)}</p>` : ''}`
       : `<p class="small" style="text-align:center">🔒 ${T('Pour le débloquer', 'To unlock it')}${CLN()} <b>${esc(hid ? T('Complète toute la collection', 'Complete the whole collection') : q.why)}</b></p>${!hid && q.how ? `<p class="small muted" style="text-align:center;margin-top:-4px">${esc(q.how)}</p>` : ''}${bars}`}
-    ${q.ok && rwOn(kind, x) ? '' : `<div class="row" style="gap:8px;margin-top:12px">${['fx', 'cele'].includes(kind) && !hid && q.ok ? `<button class="btn block" data-act="cos-try2" data-k="${kind}" data-id="${esc(id)}">▶ ${T('Essayer', 'Try it')}</button>` : ''}${q.ok ? (rwOn(kind, x) ? `<button class="btn block" data-act="close">✓ ${T('Équipé', 'Equipped')}</button>` : `<button class="btn primary block" data-act="cos-eq" data-kind="${kind}" data-id="${esc(id)}">${T('Équiper', 'Equip')}</button>`) : `<button class="btn primary block" data-act="close">OK</button>`}</div>`}</div>`);
+    ${q.ok && rwOn(kind, x) ? '' : `<div class="row" style="gap:8px;margin-top:12px">${['fx', 'cele'].includes(kind) && !hid && q.ok ? `<button class="btn block" data-act="cos-try2" data-k="${kind}" data-id="${esc(id)}">▶ ${T('Essayer', 'Try it')}</button>` : ''}${q.ok ? (rwOn(kind, x) ? `<button class="btn block" data-act="close">✓ ${T('Équipé', 'Equipped')}</button>` : `<button class="btn primary block" data-act="cos-eq" data-kind="${kind}" data-id="${esc(id)}">${T('Équiper', 'Equip')}</button>`) : x.r.fr && !hid ? `<button class="btn block" data-act="close">${T('Plus tard', 'Later')}</button><button class="btn primary block" data-act="ch-buy" data-kind="${kind}" data-id="${esc(id)}" ${goldN() >= chPrice(x.r) ? '' : 'disabled'}>${goldN() >= chPrice(x.r) ? `${T('Acheter', 'Buy')} ${goldIc(15)} ${chPrice(x.r)}` : T(`Encore ${chPrice(x.r) - goldN()} Or`, `${chPrice(x.r) - goldN()} more Gold`)}</button>` : `<button class="btn primary block" data-act="close">OK</button>`}</div>`}</div>`);
 }
 /* Rafraîchit seulement le contenu de l'Armurerie (sans recharger la page ni remettre les onglets au début) */
 function armRefresh(anim) {
@@ -12660,7 +12719,7 @@ function gsCard(compact) {
   const x = gsSt(); if (!x) return ''; const f = Math.round(x.tot).toLocaleString(LOC()), next = Math.min(GS_MAX, x.lv + 1) * x.per, pct = Math.min(100, Math.round(x.tot / (GS_MAX * x.per) * 100));
   const marks = [1, 2, 3].map(i => `<i class="gsmk${x.lv >= i ? ' on' : ''}" style="left:${Math.round(i / GS_MAX * 100)}%"></i>`).join('');
   if (compact) return `<div class="card gsup gsc${x.ready ? ' ready' : ''}"><div class="row between small" style="gap:8px"><b>${T('Ravitaillement', 'Supplies')} ${x.lv}/${GS_MAX}</b><span class="muted">${f} / ${next.toLocaleString(LOC())} XP</span>${x.ready ? `<button class="btn sm primary" data-act="gs-claim">${T('Récupérer', 'Collect')}</button>` : ''}</div><div class="gsbar"><div style="width:${pct}%"></div>${marks}</div></div>`;
-  return `<div class="card gsup${x.ready ? ' ready' : ''}"><div class="row between"><b>${T('Ravitaillement de guilde', 'Guild supplies')}${ib(T('Ravitaillement de guilde', 'Guild supplies'), T(`Toute l'XP gagnée par les membres cette semaine remplit la barre (les bonus personnels ne comptent pas). Chaque palier de ${x.per.toLocaleString(LOC())} XP (${GS_PER.toLocaleString(LOC())} par membre) donne un coffre à chaque membre : commun, puis rare, puis épique. 3 paliers par semaine, remise à zéro le lundi. Un membre qui ne s'entraîne pas rend les paliers plus durs pour tout le monde.`, `All XP earned by members this week fills the bar (personal bonuses do not count). Each ${x.per.toLocaleString(LOC())} XP tier (${GS_PER.toLocaleString(LOC())} per member) gives every member a chest: common, then rare, then epic. 3 tiers a week, reset on Monday. A member who does not train makes the tiers harder for everyone.`))}</b><span class="small muted">${x.lv}/${GS_MAX}</span></div>
+  return `<div class="card gsup${x.ready ? ' ready' : ''}"><div class="row between"><b>${T('Ravitaillement de guilde', 'Guild supplies')}${ib(T('Ravitaillement de guilde', 'Guild supplies'), T(`Toute l'XP gagnée par les membres cette semaine remplit la barre. Chaque palier de ${x.per.toLocaleString(LOC())} XP (${GS_PER.toLocaleString(LOC())} par membre) donne un coffre à chaque membre : commun, puis rare, puis épique. 3 paliers par semaine, remise à zéro le lundi. Un membre qui ne s'entraîne pas rend les paliers plus durs pour tout le monde.`, `All XP earned by members this week fills the bar. Each ${x.per.toLocaleString(LOC())} XP tier (${GS_PER.toLocaleString(LOC())} per member) gives every member a chest: common, then rare, then epic. 3 tiers a week, reset on Monday. A member who does not train makes the tiers harder for everyone.`))}</b><span class="small muted">${x.lv}/${GS_MAX}</span></div>
     <div class="gsbar"><div style="width:${pct}%"></div>${marks}</div>
     <div class="row between small" style="margin-top:6px;gap:8px"><span class="muted">${f} XP${x.lv < GS_MAX ? ` · ${T('prochain coffre à', 'next chest at')} ${next.toLocaleString(LOC())}` : ` · ${T('tous les coffres de la semaine', 'all chests this week')}`}</span>${x.ready ? `<button class="btn sm primary" data-act="gs-claim">${T(x.ready > 1 ? `Récupérer ${x.ready} coffres` : 'Récupérer le coffre', x.ready > 1 ? `Collect ${x.ready} chests` : 'Collect the chest')}</button>` : ''}</div></div>`;
 }
@@ -12702,7 +12761,7 @@ async function glbReward() { // début de mois : la guilde a-t-elle fini dans le
 function glbBody() {
   setTimeout(() => glbLoad(false), 50); const g = S.guild, L = Array.isArray(glbData) ? glbData : null, mine = g ? glbScore() : 0, mi = L && g ? L.findIndex(x => x.id === g.id) : -1;
   const row = (x, i, me) => `<div class="glbr${me ? ' me' : ''}"><span class="glbn">${i + 1}</span><span class="glbc">${embSvg(x.e || '⚔️')}</span><span class="glbt"><b>${esc(x.n || '?')}</b><small>${T('Niv.', 'Lv.')} ${x.l} · ${x.c} ${T(x.c > 1 ? 'membres' : 'membre', x.c > 1 ? 'members' : 'member')}</small></span><b class="glbs">${Math.round(x.s).toLocaleString(LOC())}</b></div>`;
-  const head = `<div class="row between" style="margin-bottom:8px"><b>${T('Classement des guildes', 'Guild ranking')} · ${new Date().toLocaleDateString(LOC(), {month: 'long'})}</b>${ib(T('Classement des guildes', 'Guild ranking'), T('Les guildes sont classées selon l\'XP gagnée par tous leurs membres ce mois-ci (les bonus personnels ne comptent pas). Le classement se met à jour environ toutes les 30 minutes. Au début du mois suivant, les membres des guildes du top 10 reçoivent un titre : Guilde championne (1re), Podium de guilde (top 3), Élite des guildes (top 10). Une guilde apparaît si au moins un de ses membres participe au classement mondial.', 'Guilds are ranked by the XP earned by all their members this month (personal bonuses do not count). The ranking updates about every 30 minutes. At the start of the next month, members of top-10 guilds get a title: Champion guild (1st), Guild podium (top 3), Guild elite (top 10). A guild shows up if at least one of its members is in the world ranking.'))}</div>`;
+  const head = `<div class="row between" style="margin-bottom:8px"><b>${T('Classement des guildes', 'Guild ranking')} · ${new Date().toLocaleDateString(LOC(), {month: 'long'})}</b>${ib(T('Classement des guildes', 'Guild ranking'), T('Les guildes sont classées selon l\'XP gagnée par tous leurs membres ce mois-ci. Le classement se met à jour environ toutes les 30 minutes. Au début du mois suivant, les membres des guildes du top 10 reçoivent un titre : Guilde championne (1re), Podium de guilde (top 3), Élite des guildes (top 10). Une guilde apparaît si au moins un de ses membres participe au classement mondial.', 'Guilds are ranked by the XP earned by all their members this month. The ranking updates about every 30 minutes. At the start of the next month, members of top-10 guilds get a title: Champion guild (1st), Guild podium (top 3), Guild elite (top 10). A guild shows up if at least one of its members is in the world ranking.'))}</div>`;
   if (!L) return `<div class="card">${head}<p class="muted small">${glbData && glbData.err === 'login' ? T('Connecte-toi avec Google (Réglages → Compte) pour voir le classement des guildes.', 'Sign in with Google (Settings → Account) to see the guild ranking.') : glbData && glbData.err ? T('Classement indisponible pour l\'instant.', 'Ranking unavailable right now.') : T('Chargement…', 'Loading…')}</p></div>`;
   return `<div class="card">${head}${L.length ? L.map((x, i) => row(x, i, g && x.id === g.id)).join('') : `<p class="muted small">${T('Aucune guilde classée ce mois-ci pour l\'instant.', 'No guild ranked this month yet.')}</p>`}
     ${g && mi < 0 ? `<div class="glbsep">…</div>${row({id: g.id, n: g.name, e: g.emb, l: g.lvl || 1, c: (g.mem || []).length, s: mine}, 50, true).replace('<span class="glbn">51</span>', '<span class="glbn">—</span>')}<p class="muted" style="font-size:11.5px;margin:6px 0 0">${T('Ta guilde apparaîtra dans le classement d\'ici 30 minutes.', 'Your guild will appear in the ranking within 30 minutes.')}</p>` : ''}
@@ -12823,7 +12882,7 @@ function doNow(noQuest) { // noQuest : sans la quête du jour ni la porte du don
     { const gx = gsSt(); if (gx && gx.ready) return {act: 'gs-claim', t: T(gx.ready > 1 ? `${gx.ready} coffres de ravitaillement` : 'Coffre de ravitaillement', gx.ready > 1 ? `${gx.ready} supply chests` : 'Supply chest'), s: T('Ta guilde a rempli un palier cette semaine.', 'Your guild filled a tier this week.'), b: T('Récupérer', 'Collect')}; }
     if (compOn() && compOf().st >= 0 && bondPend()) { const ck = compOf(); return {act: 'comp-info', img: `<span style="flex:none"><img src="${ck.img}" alt="" style="width:46px;height:46px;object-fit:contain"></span>`, t: T(`${bondPend()} cœurs à donner à ${ck.name}`, `${bondPend()} hearts to give ${ck.name}`), s: T('Caresse-le pour lui donner les cœurs gagnés.', 'Pet it to give the hearts you earned.'), b: T('Caresser', 'Pet')}; }
     const dg = weekDungeon(); if (!noQuest && dg && !dg.picked && !dg.done) return {act: 'go', v: 'gquests', t: T('Choisis ta porte de donjon', 'Pick your dungeon door'), s: T('Le donjon de la semaine t\'attend.', 'This week\'s dungeon is waiting.'), b: T('Choisir', 'Pick')};
-    const q = dailyQuest(); if (!noQuest && q && !q.rest && !q.done) return {act: 'go', v: 'gquests', t: T('Quête du jour', 'Daily quest'), s: `${esc(q.text)} · +150 XP`, b: T('Voir', 'See')};
+    const q = dailyQuest(); if (!noQuest && q && !q.rest && !q.done) return {act: 'go', v: 'gquests', t: T('Quête du jour', 'Daily quest'), s: `${esc(q.text)} · +${GOLD.q} ${T('Or', 'Gold')}`, b: T('Voir', 'See')};
     { const gp = ggPending()[0]; if (gp) return {act: 'go', v: 'friends', t: T(`Gage à faire : ${esc(ggName(gp.g))}`, `Forfeit to do: ${esc(ggName(gp.g))}`), s: T(`Vaincu par ${esc(ggFriendName(gp.c))} · ${ggFmt(gp.g, gp.p)} · encore ${Math.max(1, Math.ceil((ggUntil(gp.c) - Date.now()) / 864e5))} j`, `Beaten by ${esc(ggFriendName(gp.c))} · ${ggFmt(gp.g, gp.p)} · ${Math.max(1, Math.ceil((ggUntil(gp.c) - Date.now()) / 864e5))} d left`), b: T('Voir', 'See')}; }
     if (eggOn()) { const E = S.egg; return {act: 'egg-info', img: `<span style="flex:none">${eggImg(E.bi, 46)}</span>`, t: T(`Œuf parasite : ${E.n}/${EGG_N} séances`, `Parasite egg: ${E.n}/${EGG_N} workouts`), s: T(`Il absorbe ${EGG_PCT * 100} % de ton XP. Entraîne-toi pour le faire éclore.`, `It absorbs ${EGG_PCT * 100}% of your XP. Train to hatch it.`), b: T('Voir', 'See')}; }
     if (S.history.length && backGap() >= BACK_DAYS) return {act: 'go', v: 'train', t: T(`Bonus de retour : +${BACK_XP} XP`, `Welcome-back bonus: +${BACK_XP} XP`), s: T(`Ça fait ${Math.floor(backGap())} jours : ta prochaine séance rapporte ${BACK_XP} XP de plus.`, `It has been ${Math.floor(backGap())} days: your next workout gives ${BACK_XP} extra XP.`), b: T('S\'entraîner', 'Train')};
@@ -12848,11 +12907,11 @@ function gQuestSum() {
   const nd = (q.rest || q.done ? 1 : 0) + (dg.done ? 1 : 0) + (bo && bo.done ? 1 : 0), tot = bo ? 3 : 2;
   const row = (tile, t, sub, pct, done, cta) => `<span class="gqr${done ? ' ok' : ''}">${tile}<span class="gqt"><b>${t}</b><small>${sub}</small>${cta || ''}</span>${done ? `<span class="gqok">${ic('check', 16)}</span>` : `<span class="gqp">${gBar(pct)}</span>`}</span>`;
   const qr = q.rest ? row(sTile('moon', '#a78bfa'), T('Jour de repos', 'Rest day'), T('Pas de quête aujourd\'hui', 'No quest today'), 100, true)
-    : row(sTile('target', '#c6f135'), esc(q.ts ? T(q.ts[0], q.ts[1]) : q.text), `${q.sub ? `<span class="gqsub">${esc(T(q.sub[0], q.sub[1]))}</span>` : ''}${gFmt(Math.min(q.cur, q.goal))} / ${gFmt(q.goal)} · +150 XP${q.note && !q.done ? ` · <span style="color:var(--warm)">${esc(T(q.note[0], q.note[1]))}</span>` : ''}`, pc(q.cur, q.goal), q.done);
+    : row(sTile('target', '#c6f135'), esc(q.ts ? T(q.ts[0], q.ts[1]) : q.text), `${q.sub ? `<span class="gqsub">${esc(T(q.sub[0], q.sub[1]))}</span>` : ''}${gFmt(Math.min(q.cur, q.goal))} / ${gFmt(q.goal)} · +${GOLD.q} ${T('Or', 'Gold')}${q.note && !q.done ? ` · <span style="color:var(--warm)">${esc(T(q.note[0], q.note[1]))}</span>` : ''}`, pc(q.cur, q.goal), q.done);
   const door = !dg.picked && !dg.done && GAME();
   const dr = row(`<span class="stile gqrk" style="--h:#fb923c">${esc(dg.rk)}</span>`, `${T('Donjon', 'Dungeon')} · ${esc(dg.text)}`, `${gFmt(Math.min(dg.cur, dg.goal))} / ${gFmt(dg.goal)} · ${T('cette semaine', 'this week')}`, pc(dg.cur, dg.goal), dg.done, door ? `<span class="gcta">${T('Choisir ma porte', 'Pick my door')}</span>` : '');
   const br = bo ? row(sTile('skull', '#f87171'), esc(bo.name), bo.done ? T('Épreuve du mois réussie', 'Monthly trial won') : `${T('Épreuve du mois', 'Monthly trial')} · ${bo.left} ${T('j', 'd')}`, pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done) : '';
-  const miss = pen && !q.rest ? `<span class="gqmiss">${ic('alert', 14)} ${T('Quête d\'hier ratée : −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP', 'Yesterday\'s quest failed: −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP')}</span>` : '';
+  const miss = pen && !q.rest ? `<span class="gqmiss">${ic('alert', 14)} ${qfMsg()}</span>` : '';
   const rows = [[qr, q.rest || q.done], [dr, dg.done], [br, bo && bo.done]].filter(x => x[0]).sort((a, b) => (a[1] ? 1 : 0) - (b[1] ? 1 : 0)).map(x => x[0]).join(''); // ce qui reste à faire en haut, le fini en bas
   return `<div class="card sysw gwin gsum2 gcol gquest" data-act="go" data-v="gquests" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('QUÊTES', 'QUESTS')} ]</span><small>${nd} / ${tot} ${T('accomplies', 'complete')}</small><span class="chev">${CHEV}</span></div>${rows}${miss}</div>`;
 }
@@ -12954,7 +13013,7 @@ function guildStrip() {
   const chip = (ic, label, pct, done, g) => `<span class="qchip ${done ? 'ok' : ''}" data-gsec="${g}"><span class="qci">${ic}</span><span>${label}</span><i><b style="width:${done ? 100 : pct}%"></b></i></span>`;
   return `<div class="card sysw qcard qmin gstrip" data-tab="guild" role="button"><div class="gshead" data-gsec="status"><span class="sysh" style="margin:0">[ ${T('GUILDE', 'GUILD')} ]</span><span class="small muted gslv">${T('Niv.', 'Lv.')} ${hu.lvl} ›</span></div>
     <div class="qchips">${q.rest ? chip('🌙', T('Repos', 'Rest'), 100, true, 'q') : chip(q.ic, T('Quête', 'Quest'), pc(q.cur, q.goal), q.done, 'q')}${chip(rkBadge(dg.rk, 'mrk lvrk'), T('Donjon', 'Dungeon'), pc(dg.cur, dg.goal), dg.done, 'd')}${bo ? chip('☠️', T('Épreuve', 'Trial'), pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done, 'b') : ''}</div>
-    ${ev ? `<div class="small" style="margin-top:8px;color:#f5c542">🎪 ${esc(T(ev.n[0], ev.n[1]))} ${T('en cours', 'live')}</div>` : questPenalty() && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${T('Quête d\'hier ratée : −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP.', 'Yesterday\'s quest failed: −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP.')}</div>` : ''}</div>`;
+    ${ev ? `<div class="small" style="margin-top:8px;color:#f5c542">🎪 ${esc(T(ev.n[0], ev.n[1]))} ${T('en cours', 'live')}</div>` : questPenalty() && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}</div>`;
 }
 function vFriends() {
   const fr = FRS(), feed = frFeed(), rec = frReceived();
@@ -13821,9 +13880,12 @@ function onClickAct0(e) {
       con: [T('Série', 'Streak'), T('Ta meilleure série de semaines consécutives avec au moins une séance.', 'Your best streak of consecutive weeks with at least one workout.')],
       med: [T('Médailles', 'Medals'), T('Le nombre de médailles que tu as débloquées sur le total disponible.', 'The number of medals you have unlocked out of the total available.')]}[b.dataset.k];
       if (K) modal(`<h2>${K[0]}</h2><p class="muted">${K[1]}</p><button class="btn primary block" data-act="close">OK</button>`); break; }
-    case 'xp-info': modal(`<h2>${T('Comment gagner de l\'XP', 'How to earn XP')}</h2><div class="xpl">${[[T('Séance', 'Workout'), 100], [T('Série', 'Set'), 5], [T('Record', 'Record'), 40], [T('Médaille', 'Medal'), 250], [T('Quête du jour', 'Daily quest'), 150], [T('Donjon', 'Dungeon'), 500], [T('Épreuve du mois', 'Monthly trial'), 1000], [T('Raid réussi', 'Raid cleared'), 400], [T('Défi gagné', 'Challenge won'), 300], [T('Quête ratée', 'Missed quest'), -QFAIL_XP]].map(([l, v]) => `<div class="row between"><span>${l}</span><b style="color:${v < 0 ? 'var(--warm)' : 'var(--ok)'}">${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString(LOC())} XP</b></div>`).join('')}</div><p class="small muted">${T('Les événements donnent aussi des bonus (double XP, quêtes spéciales).', 'Events also give bonuses (double XP, special quests).')}</p><p class="small muted">${ic('star', 14)} ${T('Au niveau 100, tu peux passer le <b>Prestige</b> : retour au niveau 1 avec une étoile et des récompenses exclusives. Tu gardes tes médailles, ta classe et tes cosmétiques.', 'At level 100 you can <b>Prestige</b>: back to level 1 with a star and exclusive rewards. You keep your medals, class and cosmetics.')}</p><button class="btn primary block" data-act="close">OK</button>`); break;
+    case 'xp-info': modal(`<h2>${T('Comment gagner de l\'XP', 'How to earn XP')}</h2><p class="small" style="margin:0 0 6px">${T('L\'XP vient seulement de la salle :', 'XP comes only from the gym:')}</p><div class="xpl">${[[T('Séance', 'Workout'), 100], [T('Série', 'Set'), 5], [T('Record', 'Record'), 40]].map(([l, v]) => `<div class="row between"><span>${l}</span><b style="color:var(--ok)">+${v} XP</b></div>`).join('')}</div><p class="small muted">${T('Ta classe, tes talents, ton pouvoir, le bonus de retour et les week-ends double XP augmentent l\'XP de tes séances.', 'Your class, talents, power, the welcome-back bonus and double XP weekends boost the XP of your workouts.')}</p>
+      <p class="small" style="margin:10px 0 6px">${T('Le reste paie en Or :', 'Everything else pays in Gold:')}</p><div class="xpl">${[[T('Quête du jour', 'Daily quest'), GOLD.q], [T('Donjon', 'Dungeon'), GOLD.dg], [T('Épreuve du mois', 'Monthly trial'), GOLD.boss], [T('Raid réussi', 'Raid cleared'), GOLD2.raid], [T('Défi gagné', 'Challenge won'), GOLD2.ch], [T('Médaille', 'Medal'), GOLD2.med], [T('Chapitre d\'histoire', 'Story chapter'), GOLD2.story]].map(([l, v]) => `<div class="row between"><span>${l}</span><b style="color:#f8cf4a">+${v} ${T('Or', 'Gold')}</b></div>`).join('')}</div><p class="small muted">${T('L\'XP gagnée avant ce changement reste à toi.', 'XP earned before this change stays yours.')}</p><p class="small muted">${ic('star', 14)} ${T('Au niveau 100, tu peux passer le <b>Prestige</b> : retour au niveau 1 avec une étoile et des récompenses exclusives. Tu gardes tes médailles, ta classe et tes cosmétiques.', 'At level 100 you can <b>Prestige</b>: back to level 1 with a star and exclusive rewards. You keep your medals, class and cosmetics.')}</p><button class="btn primary block" data-act="close">OK</button>`); break;
     case 'cos-set': S.settings.cos = S.settings.cos || {}; S.settings.cos[b.dataset.k] = b.dataset.id; save(); armRefresh(); if (frOn() && ['banner', 'emblem'].includes(b.dataset.k)) frQueue(false); if (b.dataset.k === 'fx') { const x = document.querySelector('#app .armit.on'); if (x) setFx(x, false, b.dataset.id); } if (b.dataset.k === 'cele') confetti(120); break;
     case 'cos-prev': cosPreview(b.dataset.kind, b.dataset.id); break;
+    case 'ch-buy': { const x = rwList(b.dataset.kind).find(y => y.id === b.dataset.id); if (!x || !x.r || !x.r.fr || chOwned(x.r)) break; const pr = chPrice(x.r); if (goldN() < pr) { toast(T('Pas assez d\'Or', 'Not enough Gold')); break; }
+      S.gold = goldN() - pr; (S.chOwn = S.chOwn || {})[chKey(x.r)] = 1; RC = {}; DV++; save(); closeModal(); confetti(80); toast(T(`« ${x.n[0]} » débloqué : équipe-le dans l'Armurerie`, `“${x.n[1]}” unlocked: equip it in the Armory`)); try { armRefresh(); } catch (e) { render(); } break; }
     case 'hero-big': heroBig(); break;
     case 'bl-st': blSet(document.getElementById('bl-' + b.dataset.g), b.dataset.s); break;
     case 'bl-all': document.querySelectorAll('#app .blc .bart, .modal .blc .bart').forEach(x => blSet(x, b.dataset.s)); break;
@@ -13909,7 +13971,7 @@ function onClickAct0(e) {
     case 'ch-tx': chTaunt(b.dataset.id, b.dataset.e); break;
     case 'ch-b': { const v = +b.dataset.b; if (BET_OPTS.includes(v) && v <= goldN()) { chDraft.b = v; chPaint(); } break; }
     case 'ch-go': { const fr = FRS(); if (!chDraft || !chDraft.f) { toast(T('Choisis un ami', 'Pick a friend')); break; }
-      const bet = GAME() && BET_OPTS.includes(chDraft.b) ? chDraft.b : 0; if (bet > goldN()) { toast(T('Pas assez d\'Or pour cette mise', 'Not enough Gold for this bet')); break; }
+      const bet = 0; // économie v2 : plus de mises d'Or (les mises déjà en cours se règlent avec betCheck) if (bet > goldN()) { toast(T('Pas assez d\'Or pour cette mise', 'Not enough Gold for this bet')); break; }
       const now = new Date(); fr.ch = fr.ch || []; const cid = 'c' + Date.now().toString(36); if (bet) betEsc(cid, bet); fr.ch.push({id: cid, to: chDraft.f, k: chDraft.k, ...(GG[chDraft.g] && chDraft.g !== 'no' ? {g: chDraft.g} : {}), ...(bet ? {b: bet} : {}), ...(chDraft.d !== 7 ? {d: chDraft.d} : {}), from: now.toISOString(), until: new Date(+now + 10 * 864e5).toISOString(), v: 2});
       save(); closeAll(); render(); frQueue(true); chSend(chDraft.f, {type: 'ch', id: cid, k: chDraft.k}); toast(T('⚔️ Défi envoyé! Il commence dès que ton ami accepte.', '⚔️ Challenge sent! It starts as soon as your friend accepts.')); break; }
     case 'ch-ok': { if (chActive() >= CH_ACT) { toast(T(`Tu as déjà ${CH_ACT} défis en cours : termine-en un avant d'accepter.`, `You already have ${CH_ACT} challenges running: finish one first.`)); break; } { const c0 = chList().find(x => x.id === b.dataset.id), bt = betOf(c0); if (bt) { if (goldN() < bt) { toast(T(`Il te faut ${bt} Or pour accepter cette mise`, `You need ${bt} Gold to accept this bet`)); break; } if (!(S.betEsc || {})[c0.id]) betEsc(c0.id, bt); const frb = FRS(); (frb.chB = frb.chB || {})[c0.id] = bt; } } const fr = FRS(); fr.chOk = fr.chOk || {}; fr.chOk[b.dataset.id] = new Date().toISOString(); const c = chList().find(x => x.id === b.dataset.id); NOTIFS().forEach(n => { if (n.key === 'ch:' + b.dataset.id) { n.read = true; n.done = 'ok'; } }); save(); render(); frQueue(true); if (c) chSend(c.by, {type: 'cha', id: c.id, k: c.k}); toast(T('⚔️ Défi accepté! 7 jours, que le meilleur gagne.', '⚔️ Challenge accepted! 7 days, may the best win.')); break; }
@@ -14028,7 +14090,7 @@ function onClickAct0(e) {
     case 'lab-c': labC[b.dataset.k] = b.dataset.k === 'lv' ? +b.dataset.v : b.dataset.v; labCls(); break;
     case 'lab-chests': labChests(); break;
     case 'lab-frames': labFrames(); break;
-    case 'lab-chest': { const r = +b.dataset.r || 0, C = CHR[r]; chestOpen(null, {id: 'lab' + r, t: Date.now(), rar: r, xp: C[6][0], fr: 1, frs: {mimic: 1}, open: false}); break; }
+    case 'lab-chest': { const r = +b.dataset.r || 0, C = CHR[r]; chestOpen(null, {id: 'lab' + r, t: Date.now(), rar: r, xp: C[6][0], gold: GOLD_CH[r], open: false}); break; }
     case 'lab-set': labSel[b.dataset.k] = b.dataset.k === 'bl' ? +b.dataset.v : b.dataset.v; labOpen(); break;
     case 'lab-choose': compChoose(true); break;
     case 'comp-choose': closeAll(); compChoose(false); break;
@@ -14809,16 +14871,16 @@ function openHandlePick(first) {
   setTimeout(hCheck, 50);
 }
 /* Demandes d'ami */
-/* ---------- Parrainage : un nouveau venu qui rejoint grâce à toi = 250 XP pour vous deux ---------- */
+/* ---------- Parrainage : un nouveau venu qui rejoint grâce à toi = de l'Or pour vous deux (de l'XP avant l'économie v2) ---------- */
 const REF_XP = 250;
 const refNew = () => !S.refBy && FRS().list.length === 0 && S.history.length < 5;
 const refCount = () => (S.xpb || []).filter(x => x.k === 'ref').length;
 function refWin(id, name) { // je suis le parrain : mon ami vient d'arriver
-  if (!giveXp('ref', sUid(id), REF_XP, T(`${name || 'Ton ami'} t'a rejoint! +${REF_XP} XP`, `${name || 'Your friend'} joined you! +${REF_XP} XP`))) return;
+  if (!giveGold('ref', sUid(id), GOLD2.ref, T(`${name || 'Ton ami'} t'a rejoint! +${GOLD2.ref} Or`, `${name || 'Your friend'} joined you! +${GOLD2.ref} Gold`))) return;
   const n = refCount(), t = n === 1 ? 'ref0' : n === 3 ? 'ref1' : n === 10 ? 'ref2' : ''; if (t) setTimeout(() => toast(T('Nouveau titre débloqué : ', 'New title unlocked: ') + titleOf(t)), 2600);
 }
-function refWelcome(id, name) { giveXp('refw', sUid(id), REF_XP, T(`Bienvenue! ${name || 'Ton ami'} t'a invité : +${REF_XP} XP`, `Welcome! ${name || 'Your friend'} invited you: +${REF_XP} XP`)); }
-const refLine = () => `<p class="small muted" style="margin:10px 0 0">${T(`Un ami qui découvre Runelift grâce à toi : <b>+${REF_XP} XP</b> pour vous deux.`, `A friend who discovers Runelift through you: <b>+${REF_XP} XP</b> for both of you.`)}${ib(T('Inviter des amis', 'Inviting friends'), T(`Ça compte quand ton ami t'envoie sa toute première demande d'ami, avant sa 5e séance, et que tu l'acceptes. Chacun reçoit ${REF_XP} XP. Titres : Recruteur (1 ami), Rassembleur (3 amis), Chef de clan (10 amis).`, `It counts when your friend sends you their very first friend request, before their 5th workout, and you accept it. You both get ${REF_XP} XP. Titles: Recruiter (1 friend), Rallier (3 friends), Clan chief (10 friends).`))}${refCount() ? ' · ' + T(`${refCount()} recruté${refCount() > 1 ? 's' : ''}`, `${refCount()} recruited`) : ''}</p>`;
+function refWelcome(id, name) { giveGold('refw', sUid(id), GOLD2.ref, T(`Bienvenue! ${name || 'Ton ami'} t'a invité : +${GOLD2.ref} Or`, `Welcome! ${name || 'Your friend'} invited you: +${GOLD2.ref} Gold`)); }
+const refLine = () => `<p class="small muted" style="margin:10px 0 0">${T(`Un ami qui découvre Runelift grâce à toi : <b>+${GOLD2.ref} Or</b> pour vous deux.`, `A friend who discovers Runelift through you: <b>+${GOLD2.ref} Gold</b> for both of you.`)}${ib(T('Inviter des amis', 'Inviting friends'), T(`Ça compte quand ton ami t'envoie sa toute première demande d'ami, avant sa 5e séance, et que tu l'acceptes. Chacun reçoit ${GOLD2.ref} Or. Titres : Recruteur (1 ami), Rassembleur (3 amis), Chef de clan (10 amis).`, `It counts when your friend sends you their very first friend request, before their 5th workout, and you accept it. You both get ${GOLD2.ref} Gold. Titles: Recruiter (1 friend), Rallier (3 friends), Clan chief (10 friends).`))}${refCount() ? ' · ' + T(`${refCount()} recruté${refCount() > 1 ? 's' : ''}`, `${refCount()} recruited`) : ''}</p>`;
 async function frReqSend(id, name, h) {
   const u = fbMe(), fr = FRS(); if (!u) return; if (id === u.uid) { toast(T('😄 C\'est toi!', '😄 That\'s you!')); return; }
   const c = 'fb:' + id; if (fr.list.some(f => f.c === c)) { toast(T('Vous êtes déjà amis', 'Already friends')); return; }
@@ -15326,6 +15388,8 @@ setTimeout(() => { try { const fr = FRS(); if (frOn() && fr.fb && fr.pubName !==
 if (cloudOn()) setTimeout(() => cloudPush(), 4000);
 setTimeout(remindSync, 3000); try { exmLoad(); } catch (e) {}
 setTimeout(finResume, 1200);
+ECO_READY = true; try { ecoMigrate(S); if (S.eco2 && !Array.isArray(S.eco2.med)) { medMemo = null; medalsEarned(); } saveLocal(); } catch (e) { console.warn('eco2', e); } // économie v2
+setTimeout(() => { try { if (GAME()) medGold(); } catch (e) {} try { ecoNotice(); } catch (e) {} }, 2500);
 if (bootRe) render(); // tout le script est maintenant chargé
 setTimeout(() => { window.rlBoot = 1; if (cur().v === 'workout' && S.active && S.active.cl) render(); }, 0); // rechargée pendant un cardio en direct : on y retourne
 setTimeout(() => { try { const fr = FRS(), x = frHu(); if (frOn() && x && fr.huL !== x.l) { fr.huL = x.l; save(); frQueue(false); } } catch (e) {} }, 6000);
