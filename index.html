@@ -6827,6 +6827,7 @@ const BOSSES = [['Le Golem de fer forgé', 'The Ironforged Golem'], ['La Liche d
   ['Le Titan de granit', 'The Granite Titan'], ['La Wyverne de cendre', 'The Ash Wyvern'], ['Le Kraken des abysses', 'The Abyssal Kraken'], ['Le Seigneur des orages', 'The Storm Lord'],
   ['Le Béhémoth', 'The Behemoth'], ['La Sorcière de jade', 'The Jade Witch'], ['Le Phénix noir', 'The Black Phoenix'], ['Le Dragon d\'obsidienne', 'The Obsidian Dragon']];
 const bLog = () => (S.bossLog = S.bossLog || {});
+const bossVal = (b, s) => b && b.ty === 'r' ? (+s.r || 0) : e1rm(s.w, s.r); // boss de répétitions (poids du corps) ou de force (1RM estimé)
 function monthBoss() { return RC.mb || (RC.mb = monthBoss0()); }
 function monthBoss0() {
   const now = new Date(), k = now.getFullYear() + '-' + pad2(now.getMonth() + 1), ms = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -6837,16 +6838,21 @@ function monthBoss0() {
     const isBig = nn => MR_STD.some(r => r[0](nn) && !r[3]) || /presse|leg press|hip thrust|rowing|row\b|developpe|press/.test(nn) && !/lateral|elevation|curl|extension|oiseau|fly|ecarte|mollet|calf/.test(nn);
     let cands = [...cnt.entries()].filter(([nn, n]) => n >= 3); if (!cands.length) cands = [...cnt.entries()].filter(([nn, n]) => n >= 2); if (!cands.length) cands = [...cnt.entries()];
     const top = cands.filter(([nn]) => MR_STD.some(r => r[0](nn) && !r[3])).sort((a, b) => b[1] - a[1])[0] || cands.filter(([nn]) => isBig(nn)).sort((a, b) => best.get(b[0]).v - best.get(a[0]).v)[0] || cands.sort((a, b) => best.get(b[0]).v - best.get(a[0]).v)[0];
-    if (!top) return null;
+    if (!top) { // que du poids du corps : le boss demande un record de répétitions d'affilée sur l'exercice le plus fait
+      const rc = new Map(), rb = new Map(); past.forEach(x => x.exercises.forEach(e => { if (isCardio(e) || !isBWEx(e.name)) return; const ws = work(e.sets).filter(s => s.u !== 's' && !(+s.w > 0) && +s.r > 0); if (!ws.length) return; const nn = norm(e.name); rc.set(nn, (rc.get(nn) || 0) + 1); const v = Math.max(...ws.map(s => +s.r)); const o = rb.get(nn); if (!o || v > o.v) rb.set(nn, {v, name: e.name}); }));
+      const t2 = [...rc.entries()].sort((a, c) => c[1] - a[1])[0]; if (!t2) return null; const bb = rb.get(t2[0]);
+      b = {k, v: 2, ty: 'r', ex: bb.name, target: Math.max(bb.v + 1, Math.ceil(bb.v * 1.1)), from: bb.v, nm: BOSSES[(now.getFullYear() * 12 + now.getMonth()) % BOSSES.length]}; S.boss = b; save();
+    }
+    if (!b) {
     const bb = best.get(top[0]), step = U() === 'kg' ? 2.5 : 5;
     b = {k, v: 2, ex: bb.name, target: Math.ceil(bb.v * 1.025 / step) * step, from: Math.round(bb.v), nm: BOSSES[(now.getFullYear() * 12 + now.getMonth()) % BOSSES.length]};
-    S.boss = b; save();
+    S.boss = b; save(); }
   }
   if (b.nm && !BOSSES.some(x => x[0] === b.nm[0])) { b.nm = BOSSES[(new Date().getFullYear() * 12 + new Date().getMonth()) % BOSSES.length]; save(); } // anciens noms de boss
   const ms2 = +ms, hs = S.history.filter(x => +new Date(x.date) >= ms2);
   let cur = 0, when = null;
-  hs.slice().sort((a, c) => a.date.localeCompare(c.date)).forEach(x => x.exercises.forEach(e => { if (norm(e.name) !== norm(b.ex)) return; work(e.sets).filter(s => s.u !== 's').forEach(s => { const v = e1rm(s.w, s.r); if (v > cur) cur = v; if (!when && v >= b.target) when = x.date; }); }));
-  if (when && !b.bm) { b.bm = 1; hs.forEach(x => x.exercises.forEach(e => { if (norm(e.name) !== norm(b.ex)) return; const t = work(e.sets).find(s => s.u !== 's' && e1rm(s.w, s.r) >= b.target); if (t) t.bs = 1; })); save(); } // séances de boss déjà faites : on les repère une fois
+  hs.slice().sort((a, c) => a.date.localeCompare(c.date)).forEach(x => x.exercises.forEach(e => { if (norm(e.name) !== norm(b.ex)) return; work(e.sets).filter(s => s.u !== 's').forEach(s => { const v = bossVal(b, s); if (v > cur) cur = v; if (!when && v >= b.target) when = x.date; }); }));
+  if (when && !b.bm) { b.bm = 1; hs.forEach(x => x.exercises.forEach(e => { if (norm(e.name) !== norm(b.ex)) return; const t = work(e.sets).find(s => s.u !== 's' && bossVal(b, s) >= b.target); if (t) t.bs = 1; })); save(); } // séances de boss déjà faites : on les repère une fois
   const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
   const won = (S.bossLog || {})[k]; // déjà battu ce mois-ci (récompense donnée) : reste battu même si la séance est modifiée après
   return {...b, cur: won ? Math.max(cur, b.target) : cur, done: !!when || !!won, when: when || (won && won.d) || (won ? new Date().toISOString() : null), left, name: T(b.nm[0], b.nm[1])};
@@ -6873,12 +6879,12 @@ function bossLine(name, ei) {
   if (!b || norm(b.ex) !== norm(name)) return '';
   const a = S.active;
   if (b.done || (a && a.bossHit)) return `<div class="bossline dead">☠ <b>${esc(b.name)}</b> · ${T('vaincu ✓', 'defeated ✓')}</div>`;
-  const e = a && ei != null ? a.exercises[ei] : null, opts = bossSets(b.target, e && e.target ? e.target.reps : '');
+  const e = a && ei != null ? a.exercises[ei] : null, opts = b.ty === 'r' ? [{w: '', r: b.target}] : bossSets(b.target, e && e.target ? e.target.reps : '');
   const hpN = bossHpPts(b, Math.max(b.cur || 0, a && a.bossBest || 0)), phN = bossPhase(hpN), fx = a && a.bossFx && Date.now() - a.bossFx.t < 1200 ? a.bossFx : null;
   const mini = `<div class="bmini">${bossArt(bossIdxOf(b.nm), (fx ? 'hit ' : '') + phN)}<div style="flex:1;min-width:0"><div class="goal bossbar" style="margin:0 0 3px"><div style="width:${hpN / 10}%"></div></div><div class="small muted">${hpN} / 1 000 ${T('PV', 'HP')}${phN ? ` · <b style="color:#ff4d4d">${bossPhaseTxt(phN)}</b>` : ''}</div></div>${fx ? (fx.d > 0 ? `<span class="bdmg">−${fx.d} ${T('PV', 'HP')}</span>` : `<span class="bdmg blk">${T('Bloqué', 'Blocked')}</span>`) : ''}</div>`;
   return `<div class="bossline">☠ <b>${T('Exercice de l\'épreuve', 'Trial exercise')}</b> · ${esc(b.name)}${mini}
     <div class="small" style="margin-top:3px">${T('Pas de série en plus : réussis <b>un de ces choix</b> dans une de tes séries normales.', 'No extra set: hit <b>one of these</b> in one of your normal sets.')}</div>
-    <div class="bossopts">${opts.map(x => `<button class="btn sm" data-act="boss-fill" data-e="${ei == null ? '' : ei}" data-w="${x.w}" data-r="${x.r}">${x.w} × ${x.r}</button>`).join('')}</div>
+    <div class="bossopts">${opts.map(x => `<button class="btn sm" data-act="boss-fill" data-e="${ei == null ? '' : ei}" data-w="${x.w}" data-r="${x.r}">${x.w === '' ? `${x.r} reps` : `${x.w} × ${x.r}`}</button>`).join('')}</div>
     <div class="small muted">${T('Touche un choix pour le mettre dans ta prochaine série. Raté? Continue normalement, tu as tout le mois.', 'Tap one to put it in your next set. Missed? Carry on as usual, you have all month.')}</div></div>`;
 }
 function bossKill(b) {
@@ -6894,10 +6900,10 @@ function bossRow() {
   const base = b.from * .85, hp = b.done ? 0 : Math.max(0, Math.min(100, Math.round((b.target - b.cur) / Math.max(1, b.target - base) * 100))), hpP = bossHpPts(b, b.cur), ph = bossPhase(hpP);
   return `<div class="bossrow ${b.done ? 'dead' : ''}" data-gq="b"><div class="row between" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="bossh">☠ ${T('ÉPREUVE DU MOIS', 'MONTHLY TRIAL')}</span><span class="small muted" style="margin-left:auto">${b.done ? `<b style="color:var(--ok)">${T('VAINCU', 'DEFEATED')}</b>` : `${b.left} ${T('j restants', 'days left')} · +1 000 XP`}</span></div>
     <div class="bossmain">${bossArt(bossIdxOf(b.nm), ph)}<div style="flex:1;min-width:0"><b class="bossn">${esc(b.name)}</b>${loreBtn('lore-b', bossIdxOf(b.nm))}${ph && ph !== 'dead' ? `<span class="bphase">${bossPhaseTxt(ph)}</span>` : ''}
-    <div class="small">${T('Pour le vaincre : un 1RM estimé de', 'To defeat it: an estimated 1RM of')} <b>${b.target} ${U()}</b> ${T('au', 'on')} <b>${esc(b.ex)}</b> <span class="muted">(${T('ton meilleur avant ce mois', 'your best before this month')}${CLN()} ${b.from}${b.done ? ` · ${T('ce mois-ci', 'this month')}${CLN()} ${Math.round(b.cur)}` : ''})</span></div></div></div>
-    ${b.done ? '' : (() => { const st = U() === 'kg' ? 2.5 : 5; const w3 = Math.ceil(b.target / 1.1 / st) * st; const ex = [3, 5, 8].map((r, k) => `<div>• ${k ? T('ou ', 'or ') : ''}<b>${Math.ceil(b.target / (1 + r / 30) / st) * st} ${U()}</b> ${T('pour', 'for')} <b>${r} reps</b></div>`).join(''); return `<details class="small bosshow"><summary>⚔️ <b>${T('Comment le battre', 'How to beat it')}</b> <span class="muted">${T('(touche pour voir)', '(tap to see)')}</span></summary>${T('Fais', 'Do')} <b>${T('UNE seule série', 'ONE single set')}</b> ${T('au', 'of')} ${esc(b.ex)}. ${T('Choisis une de ces options :', 'Pick one of these options:')}${ex}<span class="muted">${T(`Ex. : ${w3} ${U()} pour 3 reps = tu soulèves ${w3} ${U()} 3 fois de suite, une seule fois. Plus lourd ou plus de reps, ça marche aussi. Le boss tombe dès que la série est enregistrée.`, `E.g. ${w3} ${U()} for 3 reps = you lift ${w3} ${U()} 3 times in a row, once. Heavier or more reps also works. The boss falls as soon as the set is logged.`)}</span></details>`; })()}
+    <div class="small">${b.ty === 'r' ? `${T('Pour le vaincre :', 'To defeat it:')} <b>${b.target} ${T('répétitions d\'affilée', 'reps in a row')}</b> ${T('au', 'on')} <b>${esc(b.ex)}</b>` : `${T('Pour le vaincre : un 1RM estimé de', 'To defeat it: an estimated 1RM of')} <b>${b.target} ${U()}</b> ${T('au', 'on')} <b>${esc(b.ex)}</b>`} <span class="muted">(${T('ton meilleur avant ce mois', 'your best before this month')}${CLN()} ${b.from}${b.ty === 'r' ? ' reps' : ''}${b.done ? ` · ${T('ce mois-ci', 'this month')}${CLN()} ${Math.round(b.cur)}` : ''})</span></div></div></div>
+    ${b.done ? '' : b.ty === 'r' ? `<details class="small bosshow"><summary>⚔️ <b>${T('Comment le battre', 'How to beat it')}</b> <span class="muted">${T('(touche pour voir)', '(tap to see)')}</span></summary>${T(`Fais <b>une seule série</b> de <b>${b.target} répétitions ou plus</b> au ${esc(b.ex)}, sans poids ajouté. Le boss tombe dès que la série est enregistrée.`, `Do <b>one single set</b> of <b>${b.target} reps or more</b> of ${esc(b.ex)}, with no added weight. The boss falls as soon as the set is logged.`)}</details>` : (() => { const st = U() === 'kg' ? 2.5 : 5; const w3 = Math.ceil(b.target / 1.1 / st) * st; const ex = [3, 5, 8].map((r, k) => `<div>• ${k ? T('ou ', 'or ') : ''}<b>${Math.ceil(b.target / (1 + r / 30) / st) * st} ${U()}</b> ${T('pour', 'for')} <b>${r} reps</b></div>`).join(''); return `<details class="small bosshow"><summary>⚔️ <b>${T('Comment le battre', 'How to beat it')}</b> <span class="muted">${T('(touche pour voir)', '(tap to see)')}</span></summary>${T('Fais', 'Do')} <b>${T('UNE seule série', 'ONE single set')}</b> ${T('au', 'of')} ${esc(b.ex)}. ${T('Choisis une de ces options :', 'Pick one of these options:')}${ex}<span class="muted">${T(`Ex. : ${w3} ${U()} pour 3 reps = tu soulèves ${w3} ${U()} 3 fois de suite, une seule fois. Plus lourd ou plus de reps, ça marche aussi. Le boss tombe dès que la série est enregistrée.`, `E.g. ${w3} ${U()} for 3 reps = you lift ${w3} ${U()} 3 times in a row, once. Heavier or more reps also works. The boss falls as soon as the set is logged.`)}</span></details>`; })()}
     <div class="goal bossbar"><div style="width:${hp}%"></div></div>
-    <div class="row between small muted"><span>${T('PV', 'HP')} <b>${hpP}</b> / 1 000</span><span>${b.done ? T('0 PV', '0 HP') : `${T('ce mois-ci', 'this month')}${CLN()} ${Math.round(b.cur)} / ${b.target} ${U()}`}</span></div></div>`;
+    <div class="row between small muted"><span>${T('PV', 'HP')} <b>${hpP}</b> / 1 000</span><span>${b.done ? T('0 PV', '0 HP') : `${T('ce mois-ci', 'this month')}${CLN()} ${Math.round(b.cur)} / ${b.target} ${b.ty === 'r' ? 'reps' : U()}`}</span></div></div>`;
 }
 
 function hunter(me) {
@@ -8132,9 +8138,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.171.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.171.3'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.171.3', d: '2026-11-29', fr: ['Épreuve du mois au poids du corps : si tu ne fais que des exercices au poids du corps, le boss du mois te demande un record de répétitions d\'affilée (par exemple 25 pompes en une série) sur ton exercice le plus fait.'], en: ['Bodyweight monthly trial: if you only do bodyweight exercises, the monthly boss asks for a rep record in one set (for example 25 push-ups in a row) on your most-done exercise.']},
   {v: '9.171.2', d: '2026-11-29', fr: ['Exercices au poids du corps (pompes, tractions, dips…) : si tu écris une grosse charge, comme ton poids du corps, l\'app te prévient qu\'il faut seulement noter le poids ajouté, et peut remettre la série au poids du corps en un toucher.'], en: ['Bodyweight exercises (push-ups, pull-ups, dips…): if you enter a big load, like your body weight, the app warns you to only log the added weight, and can set the set back to bodyweight in one tap.']},
   {v: '9.171.1', d: '2026-11-29', fr: ['Épreuve du mois : un boss vaincu reste vaincu, même si tu modifies ta séance après coup (avant, il revenait à pleine vie alors que la récompense était déjà donnée).', 'L\'épreuve du mois ne choisit plus un exercice au poids du corps (pompes, tractions, dips…) : la charge notée n\'y est qu\'un lest, donc le calcul de force n\'avait pas de sens.'], en: ['Monthly trial: a defeated boss stays defeated, even if you edit your workout afterwards (before, it came back to full health although the reward was already given).', 'The monthly trial no longer picks a bodyweight exercise (push-ups, pull-ups, dips…): the logged load is only extra weight there, so the strength calculation made no sense.']},
   {v: '9.171.0', d: '2026-11-29', fr: ['Ravitaillement de guilde : toute l\'XP gagnée par les membres cette semaine remplit une barre commune. Chaque palier (1 000 XP par membre) donne un coffre à chaque membre : commun, rare, puis épique. Visible dans Ma guilde et dans le chat.', 'Classement des guildes : nouvel onglet « Guildes » dans Classements. Les guildes sont classées selon l\'XP de tous leurs membres ce mois-ci. Le top 10 du mois reçoit un titre exclusif (Guilde championne, Podium de guilde, Élite des guildes).'], en: ['Guild supplies: all XP earned by members this week fills a shared bar. Each tier (1,000 XP per member) gives every member a chest: common, rare, then epic. Shown in My guild and in the chat.', 'Guild ranking: new "Guilds" tab in Rankings. Guilds are ranked by the XP of all their members this month. The month\'s top 10 get an exclusive title (Champion guild, Guild podium, Guild elite).']},
@@ -14086,10 +14093,10 @@ document.addEventListener('click', e => {
       if (s.done) { s.ta = Date.now(); justChk = ei + '-' + si; if (S.settings.haptic !== false) haptic([45]); }
       if (s.done) autoNext(ei);
       if (!s.pr) delete s.pr;
-      if (s.done && s.t !== 'W' && s.u !== 's' && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && +s.w > 0 && +s.r > 0) { const v = e1rm(+s.w, +s.r), pv = Math.max(b.cur || 0, A.bossBest || 0), h0 = bossHpPts(b, pv), h1 = bossHpPts(b, Math.max(pv, v)); A.bossBest = Math.max(pv, v); A.bossFx = {t: Date.now(), d: h0 - h1}; } } catch (er) {} }
+      if (s.done && s.t !== 'W' && s.u !== 's' && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && +s.r > 0) { const v = bossVal(b, s), pv = Math.max(b.cur || 0, A.bossBest || 0), h0 = bossHpPts(b, pv), h1 = bossHpPts(b, Math.max(pv, v)); A.bossBest = Math.max(pv, v); A.bossFx = {t: Date.now(), d: h0 - h1}; } } catch (er) {} }
       save(); render();
       if (s.done) setFloat(ei, si, e, s);
-      if (s.done && s.t !== 'W' && !A.bossHit && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && +s.w > 0 && e1rm(+s.w, +s.r) >= b.target) { A.bossHit = 1; s.bs = 1; save(); render(); setTimeout(() => bossKill(b), 250); } } catch (er) {} }
+      if (s.done && s.t !== 'W' && !A.bossHit && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && bossVal(b, s) >= b.target) { A.bossHit = 1; s.bs = 1; save(); render(); setTimeout(() => bossKill(b), 250); } } catch (er) {} }
       if (s.pr) { confetti(); toast(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
       if (s.done) {
         const grp = e.ss ? A.exercises.map((x, i) => x.ss === e.ss ? i : -1).filter(i => i >= 0) : [];
