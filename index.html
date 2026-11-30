@@ -2726,7 +2726,7 @@ function finishWorkout() {
   window._rtUpd = rtCh.length ? {rid: a.routineId, ex: JSON.parse(JSON.stringify(a.exercises))} : null;
   const chest = GAME() ? chestRoll(id, exercises, prs.length) : null;
   const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = GAME() ? attrFinish(S.history[S.history.length - 1]) : 0, eggX = GAME() ? eggFinish(S.history[S.history.length - 1]) : 0; try { if (GAME()) backFinish(S.history[S.history.length - 1]); } catch (e) {} try { spCheck(S.history[S.history.length - 1]); } catch (e) {} if (GAME()) stCheck(); if (GAME()) evCheck();
-  const cpB = compOn() && GAME() ? compOf(huBefore) : null, cpBond = cpB ? compBondWorkout(S.history[S.history.length - 1], prs.length, !!sysNew.quest) : null; if (cpB && cpB.sp) compPot(id); if (GAME() && goldWoOk(exercises)) { const gw = GOLD.wo + GOLD.pr * Math.min(3, prs.length); if (goldAdd('w' + id, gw)) setTimeout(() => toast(T(`+${gw} Or`, `+${gw} Gold`)), 1800); }
+  const cpB = compOn() && GAME() ? compOf(huBefore) : null, cpBond = cpB ? compBondWorkout(S.history[S.history.length - 1], prs.length, !!sysNew.quest) : null; if (cpB && cpB.sp) compPot(id); if (GAME() && goldWoOk(exercises)) { const gw = GOLD.wo + GOLD.pr * Math.min(3, prs.length); if (goldAdd('w' + id, gw) && (goldWoPaid(id), true)) setTimeout(() => toast(T(`+${gw} Or`, `+${gw} Gold`)), 1800); }
   const meAfter = medalsEarned(), huAfter = hunter(meAfter), medDefs = meAfter.defs, medNew = Object.keys(meAfter.got).filter(k => !medBefore[k]).map(k => medDefs.find(d => d.id === k)).filter(Boolean);
   const cpA = compOn() && GAME() ? compSync(huAfter) : null, cpEvo = cpB && cpA && cpA.sp && cpB.sp === cpA.sp && cpA.st > cpB.st, cpRdy = cpA && compReady(huAfter.p ? 100 : huAfter.lvl); window._cpEvo = cpEvo ? [cpB, cpA] : null;
   setTimeout(() => queueCloud(1500), 0); setTimeout(remindSync, 500); try { expCheck(); } catch (e) {}
@@ -8183,9 +8183,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.184.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.184.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.184.1', d: '2026-11-30', fr: ['Défis : le résultat (XP, gage, mise d\'Or) attend le score final de ton ami, publié après la fin du défi. S\'il n\'arrive pas en 3 jours, ta mise t\'est rendue.', 'Mises : si ton ami a une ancienne version qui n\'a pas mis sa mise de côté, le gagnant récupère sa propre mise au lieu de doubler.', 'Clé dorée : elle n\'est utilisée que si le coffre tiré est commun (un coffre déjà rare ou mieux la garde pour la prochaine fois).', 'Or : supprimer une séance le jour même rend la place dans les 2 séances payées par jour.'], en: ['Challenges: the result (XP, forfeit, Gold bet) waits for your friend\'s final score, published after the challenge ends. If it never comes within 3 days, your bet is returned.', 'Bets: if your friend has an old version that didn\'t hold their bet, the winner gets their own bet back instead of doubling.', 'Golden key: only used when the drawn chest is common (a rare or better chest keeps it for next time).', 'Gold: deleting a workout the same day frees its slot in the 2 paid workouts per day.']},
   {v: '9.184.0', d: '2026-11-30', fr: ['Défis entre amis plus vivants : vos deux photos face à face avec une barre qui penche vers celui qui mène, des emojis de provocation à envoyer (1 par heure), une alerte quand on te dépasse et quand il reste 24 h.', 'Nouveaux défis : le plus de pompes, et le plus lourd au squat. Nouvelles durées : éclair 24 h, 3 jours ou 7 jours.', 'Équilibrage : 3 défis en cours au maximum, +150 XP par victoire, et seulement 2 victoires avec XP par semaine (les autres se jouent pour l\'honneur, le gage et la mise).'], en: ['Livelier friend challenges: your two photos face to face with a bar leaning toward the leader, taunt emojis to send (1 per hour), an alert when you get passed and when 24 h are left.', 'New challenges: most push-ups, and heaviest squat. New lengths: flash 24 h, 3 days or 7 days.', 'Balance: 3 running challenges max, +150 XP per win, and only 2 XP wins per week (the others are for glory, forfeit and bet).']},
   {v: '9.183.2', d: '2026-11-30', fr: ['Grand élixir de chance et Élixir de force : images mieux détourées, sans bavure autour.', 'Carte du marchand : « Nouveau » est aligné avec le titre.'], en: ['Great luck elixir and Strength elixir: cleaner cut-outs, no smudge around them.', 'Merchant card: "New" is aligned with the title.']},
   {v: '9.183.1', d: '2026-11-30', fr: ['Élixir de force : sa vraie image.'], en: ['Strength elixir: its real picture.']},
@@ -10344,7 +10345,7 @@ async function repSend(k) {
 
 /* ---------- Fiche sociale à part : users/{uid}/x/soc ----------
    Un « j'aime », un commentaire ou un coup au boss ne renvoie plus toute la fiche à chaque ami : seulement cette petite fiche. */
-const SOCK = ['re', 'cm', 'ch', 'ca', 'cn', 'cp', 'gg', 'rd', 'rdp', 'lw', 'sx', 'sxp', 'cw'];
+const SOCK = ['re', 'cm', 'ch', 'ca', 'cb', 'cpf', 'cn', 'cp', 'gg', 'rd', 'rdp', 'lw', 'sx', 'sxp', 'cw'];
 async function fbSocOut(body, uid) {
   const fr = FRS(), o = JSON.parse(body), soc = {}; SOCK.forEach(k => { if (k in o) soc[k] = o[k]; });
   const j = JSON.stringify(soc);
@@ -11099,7 +11100,7 @@ function chestRoll(id, exs, nPr) {
   S.chests = S.chests || []; const today = dkey(new Date()); if (S.chests.filter(c => !c.shop && dkey(new Date(c.t)) === today).length >= 3) return null;
   const L = Math.min(28, nPr * 3 + sets / 5 + (GAME() && clsCur() ? attrEv(attrV('s')) * .25 : 0)), r = Math.random() * 100, leg = 2 + L * .15, epi = leg + 10 + L * .5, rar = r + 28 + L < 100 ? 0 : 1;
   const rr = r < leg ? 3 : r < epi ? 2 : r < epi + 28 + L ? 1 : 0;
-  const kU = (+S.gkey || 0) > 0; if (kU) S.gkey = +S.gkey - 1; const c = chestFill({id, t: Date.now(), open: false, ...(kU ? {key: 1} : {})}, kU ? Math.max(1, rr) : rr); S.chests.push(c); if (S.chests.length > 200) S.chests = S.chests.slice(-200); return c;
+  const kU = (+S.gkey || 0) > 0 && rr === 0; if (kU) S.gkey = +S.gkey - 1; /* la Clé dorée ne sert que si le coffre tiré est commun */ const c = chestFill({id, t: Date.now(), open: false, ...(kU ? {key: 1} : {})}, kU ? Math.max(1, rr) : rr); S.chests.push(c); if (S.chests.length > 200) S.chests = S.chests.slice(-200); return c;
 }
 function chestFill(c, rr) { // contenu d'un coffre selon sa rareté
   const C = CHR[rr], fr = [Math.random() < .2 ? 1 : 0, 1, 2, 4][rr]; // fragments : commun 20 % de chance, rare 1, épique 2, légendaire 4
@@ -11148,11 +11149,13 @@ function goldVet() { // une seule fois : 2 Or par séance déjà faite (500 au m
   setTimeout(() => { try { saveLocal(); if (GAME()) toast(T(`Barnabé t'offre ${b} Or pour tes ${S.history.length} séances déjà faites!`, `Barnaby gives you ${b} Gold for your ${S.history.length} past workouts!`)); } catch (e) {} }, 1500);
 }
 function goldAdd(key, n) { goldN(); const G = S.gk = S.gk || {}; if (key && G[key] != null) return false; S.gold = goldN() + n; if (key) { G[key] = n; const ks = Object.keys(G); if (ks.length > 500) ks.slice(0, ks.length - 400).forEach(k => delete G[k]); } return true; }
-function goldWoOk(exs) { // Or de séance : au moins 3 séries, et 2 séances payées par jour au maximum
+function goldWoOk(exs) { // Or de séance : au moins 3 séries, et 2 séances payées par jour au maximum (le quota est compté au versement)
   if (exs.reduce((a, e) => a + work(e.sets).length, 0) < 3) return false;
-  const d = dkey(new Date()), D = S.goldDay && S.goldDay.d === d ? S.goldDay : (S.goldDay = {d, n: 0}); if (D.n >= 2) return false; D.n++; return true;
+  const d = dkey(new Date()), D = S.goldDay && S.goldDay.d === d ? S.goldDay : (S.goldDay = {d, n: 0, w: []}); return D.n < 2;
 }
-function goldRevert(key) { const G = S.gk || {}; if (G[key] == null) return; S.gold = Math.max(0, goldN() - (+G[key] || 0)); delete G[key]; }
+function goldWoPaid(id) { const D = S.goldDay; if (!D) return; D.n = (+D.n || 0) + 1; (D.w = D.w || []).push(id); }
+function goldRevert(key) { const G = S.gk || {}; if (G[key] == null) return; S.gold = Math.max(0, goldN() - (+G[key] || 0)); delete G[key];
+  const D = S.goldDay, wid = key.startsWith('w') ? key.slice(1) : ''; if (wid && D && Array.isArray(D.w) && D.w.includes(wid)) { D.w = D.w.filter(x => x !== wid); D.n = Math.max(0, (+D.n || 0) - 1); } } // séance supprimée le jour même : le quota d'Or est rendu
 function goldIc(sz = 18) { return `<img src="shop/or.webp" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false" style="flex:none;vertical-align:-3px;object-fit:contain">`; }
 function keyIc(sz = 40) { return `<img src="shop/cle.webp" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false" style="flex:none;object-fit:contain">`; }
 const SHOP_FR = [ // cadres du marchand : 2 différents chaque semaine, partis le dimanche soir
@@ -11959,6 +11962,13 @@ function chList() { // tous mes défis : ceux que j'ai lancés + ceux reçus (av
   fr.list.forEach(f => { const d = frData[f.c] && frData[f.c].d; (d && d.ch || []).forEach(c => { if (c.to === fr.file && !no.has(c.id)) out.push({...win(c, ok[c.id], false), by: f.c, other: f.c}); }); });
   return out.filter(c => CH_KINDS[c.k]).sort((a, b) => b.c0.localeCompare(a.c0)); // type de défi inconnu (version plus récente) : ignoré au lieu de planter
 }
+/* Score final de l'ami : on ne tranche un défi que s'il a publié son score APRÈS la fin du défi.
+   cpf = liste des défis terminés au moment de sa publication (versions récentes) ; sinon, date de sa fiche (anciennes versions). */
+function chFinal(c) {
+  const d = frData[c.other] && frData[c.other].d; if (!d) return false;
+  if (Array.isArray(d.cpf) && d.cpf.includes(c.id)) return true;
+  return !!(d.up && String(d.up) > String(c.until));
+}
 /* Mise en Or : les deux mettent la même somme (gardée de côté), le gagnant prend tout, égalité = chacun reprend sa mise */
 const BET_OPTS = [0, 25, 50, 100, 200];
 const betOf = c => Math.max(0, Math.min(1000, Math.round(+(c && c.b) || 0)));
@@ -11971,8 +11981,9 @@ function betCheck() {
     if (c.st === 'no' || c.st === 'exp') { fin('ref', x.b, T(`Défi non accepté : tes ${x.b} Or te sont rendus.`, `Challenge not accepted: your ${x.b} Gold is returned.`)); return; }
     if (c.st !== 'on' || Date.now() < +new Date(c.until)) return;
     const me = chMine(c), th = chTheirs(c);
-    if (th == null) { if (Date.now() > +new Date(c.until) + 5 * 864e5) fin('ref', x.b, T(`Mise de ${x.b} Or rendue (résultat de ton ami introuvable).`, `${x.b} Gold bet returned (friend's result missing).`)); return; }
-    if (me > th) fin('win', x.b * 2, T(`Défi gagné : tu remportes la mise, +${x.b * 2} Or!`, `Challenge won: you take the pot, +${x.b * 2} Gold!`));
+    if (th == null || !chFinal(c)) { if (Date.now() > +new Date(c.until) + 3 * 864e5) fin('ref', x.b, T(`Mise de ${x.b} Or rendue : le score final de ton ami n'est pas arrivé.`, `${x.b} Gold bet returned: your friend's final score never arrived.`)); return; }
+    const d = frData[c.other] && frData[c.other].d, paid = c.by !== 'me' || !!(d && d.cb && +d.cb[c.id] === x.b); // l'ami a bien mis sa mise de côté (sinon : ancienne version)
+    if (me > th) { if (paid) fin('win', x.b * 2, T(`Défi gagné : tu remportes la mise, +${x.b * 2} Or!`, `Challenge won: you take the pot, +${x.b * 2} Gold!`)); else fin('ref', x.b, T(`Défi gagné! Ton ami n'avait pas mis sa mise (ancienne version) : tes ${x.b} Or te sont rendus.`, `Challenge won! Your friend hadn't put in their bet (old version): your ${x.b} Gold is returned.`)); }
     else if (me < th) fin('lost', 0, T(`Défi perdu : ta mise de ${x.b} Or va à ton ami.`, `Challenge lost: your ${x.b} Gold bet goes to your friend.`));
     else fin('ref', x.b, T(`Égalité : chacun reprend sa mise de ${x.b} Or.`, `Tie: each gets their ${x.b} Gold back.`)); });
   if (ch) save();
@@ -12003,7 +12014,7 @@ function chMine(c) {
 const chTheirs = c => { const d = frData[c.other] && frData[c.other].d; return d && d.cp && d.cp[c.id] != null ? +d.cp[c.id] : null; };
 const chFmt = (c, v) => v == null ? '—' : c.k === 'push' ? `${v.toLocaleString(LOC())} ${T('pompes', 'push-ups')}` : c.k === 'squat' ? (v ? `${dec1(U() === 'kg' ? v : v * 2.20462)} ${U()}` : '—') : c.k === 'prog' ? T(`${v} %`, `${v}%`) : c.k === 'duel' ? `${v.toLocaleString(LOC())} ${T('pts d\'énergie', 'energy pts')}` : c.k === 'vol' ? `${Math.round(U() === 'kg' ? v : v * 2.20462).toLocaleString(LOC())} ${U()}` : c.k === 'sess' ? `${v} ${T('séance' + (v > 1 ? 's' : ''), 'workout' + (v !== 1 ? 's' : ''))}` : `${v.toLocaleString(LOC())} reps`;
 function chCheck() {
-  chList().forEach(c => { if (c.st !== 'on' || Date.now() < +new Date(c.until)) return; const me = chMine(c), th = chTheirs(c); if (th == null) return;
+  chList().forEach(c => { if (c.st !== 'on' || Date.now() < +new Date(c.until) || !chFinal(c)) return; const me = chMine(c), th = chTheirs(c); if (th == null) return;
     if (me > th) { const f = FRS().list.find(x => x.c === c.other), nm = (frData[c.other] && frData[c.other].d && frData[c.other].d.name) || (f && f.n && f.n !== '…' ? f.n : '') || T('ton ami', 'your friend'), kn = T(CH_KINDS[c.k][0][0], CH_KINDS[c.k][0][1]).toLowerCase();
       const wk = wkKey(new Date()), nW = (S.xpb || []).filter(x => x.k === 'ch' && x.xp > 0 && wkKey(new Date(x.d)) === wk).length, xp = nW < CH_XPWK ? CH_XP : 0;
       giveXp('ch', c.id, xp, xp ? T(`🏆 Défi gagné contre ${nm} (${kn}) : ${chFmt(c, me)} contre ${chFmt(c, th)}. +${CH_XP} XP`, `🏆 Challenge won vs ${nm} (${kn}): ${chFmt(c, me)} vs ${chFmt(c, th)}. +${CH_XP} XP`) : T(`🏆 Défi gagné contre ${nm} (${kn})! Tes ${CH_XPWK} victoires avec XP de la semaine sont déjà prises : celle-ci compte pour l'honneur.`, `🏆 Challenge won vs ${nm} (${kn})! Your ${CH_XPWK} XP wins this week are used: this one is for glory.`)); } });
@@ -12062,7 +12073,7 @@ const ggFmt = (g, v) => g === 'cd' || g === 'st' ? `${Math.min(v, GG[g][1])}/${G
 const ggFriendName = c => { const d = frData[c.other] && frData[c.other].d, f = FRS().list.find(x => x.c === c.other); return (d && d.name) || (f && f.n && f.n !== '…' ? f.n : '') || T('ton ami', 'your friend'); };
 function ggMine() { // défis perdus avec un gage : en cours, fait ou raté
   const out = []; chList().forEach(c => { const g = ggOf(c); if (!g || c.st !== 'on' || Date.now() < +new Date(c.until) || Date.now() - +new Date(c.until) > 21 * 864e5) return;
-    const me = chMine(c), th = chTheirs(c); if (th == null || me >= th) return; out.push({c, g, p: ggProg(g, +new Date(c.until), ggUntil(c), c.id), st: (S.gage || {})[c.id] || 0}); });
+    if (!chFinal(c)) return; const me = chMine(c), th = chTheirs(c); if (th == null || me >= th) return; out.push({c, g, p: ggProg(g, +new Date(c.until), ggUntil(c), c.id), st: (S.gage || {})[c.id] || 0}); });
   return out;
 }
 const ggPending = () => ggMine().filter(x => !x.st && Date.now() < ggUntil(x.c));
@@ -12178,7 +12189,7 @@ function frCmReceived() {
 function frSocial() {
   const fr = FRS(), now = new Date(), m = monKey(now), wk = wkKey(now), pw = wkKey(new Date(+new Date(wk + 'T12:00:00') - 3 * 864e5)), cp = {};
   chList().forEach(c => { if (+new Date(c.until) > Date.now() - 14 * 864e5) cp[c.id] = chMine(c); });
-  const o = {cm: (fr.cm || []).slice(-100), ch: (fr.ch || []).filter(c => +new Date(c.until) > Date.now() - 14 * 864e5), ca: Object.fromEntries(Object.entries(fr.chOk || {}).filter(([, t]) => Date.now() - new Date(t) < 21 * 864e5)), cn: (fr.chNo || []).slice(-30), cp, gg: Object.fromEntries(Object.entries(S.gage || {}).filter(([k]) => chList().some(c => c.id === k))), rd: {wk, r: raDmg(wk), a: raPub(wk)}, rdp: {wk: pw, r: raDmg(pw)}};
+  const o = {cm: (fr.cm || []).slice(-100), ch: (fr.ch || []).filter(c => +new Date(c.until) > Date.now() - 14 * 864e5), ca: Object.fromEntries(Object.entries(fr.chOk || {}).filter(([, t]) => Date.now() - new Date(t) < 21 * 864e5)), cb: Object.fromEntries(Object.entries(fr.chB || {}).filter(([k]) => (fr.chOk || {})[k] && Date.now() - new Date(fr.chOk[k]) < 21 * 864e5)), cpf: chList().filter(c => c.st === 'on' && Date.now() >= +new Date(c.until) && Date.now() - +new Date(c.until) < 14 * 864e5).map(c => c.id), cn: (fr.chNo || []).slice(-30), cp, gg: Object.fromEntries(Object.entries(S.gage || {}).filter(([k]) => chList().some(c => c.id === k))), rd: {wk, r: raDmg(wk), a: raPub(wk)}, rdp: {wk: pw, r: raDmg(pw)}};
   const A = S.active; if (A && !A.cl && (A.exercises || []).length) o.lw = {st: A.start, n: String(A.routineName || '').slice(0, 80), ex: A.exercises.slice(0, 25).map(e => { const ws = (e.sets || []).filter(x => x.t !== 'W'), c = ws.some(x => x.u === 'c'); return {n: e.name, ns: Math.max(1, ws.length), r: c ? (+(ws[0] || {}).r || 0) : +((e.target && String(e.target.reps || '').split('-').pop()) || (ws[0] || {}).ph || (ws[0] || {}).r || 0) || 0, ...(c ? {k: 'c'} : rgOf(e.target) ? {rg: rgOf(e.target)} : {})}; })};
   if (GAME()) { o.sx = {m, xp: seasonXp(m)}; o.sxp = {m: prevMon(m), xp: seasonXp(prevMon(m))}; o.cw = Object.keys(S.seasonWon || {}).filter(k => S.seasonWon[k]); }
   return o;
@@ -14125,7 +14136,7 @@ document.addEventListener('click', e => {
       const bet = GAME() && BET_OPTS.includes(chDraft.b) ? chDraft.b : 0; if (bet > goldN()) { toast(T('Pas assez d\'Or pour cette mise', 'Not enough Gold for this bet')); break; }
       const now = new Date(); fr.ch = fr.ch || []; const cid = 'c' + Date.now().toString(36); if (bet) betEsc(cid, bet); fr.ch.push({id: cid, to: chDraft.f, k: chDraft.k, ...(GG[chDraft.g] && chDraft.g !== 'no' ? {g: chDraft.g} : {}), ...(bet ? {b: bet} : {}), ...(chDraft.d !== 7 ? {d: chDraft.d} : {}), from: now.toISOString(), until: new Date(+now + 10 * 864e5).toISOString(), v: 2});
       save(); closeAll(); render(); frQueue(true); chSend(chDraft.f, {type: 'ch', id: cid, k: chDraft.k}); toast(T('⚔️ Défi envoyé! Il commence dès que ton ami accepte.', '⚔️ Challenge sent! It starts as soon as your friend accepts.')); break; }
-    case 'ch-ok': { if (chActive() >= CH_ACT) { toast(T(`Tu as déjà ${CH_ACT} défis en cours : termine-en un avant d'accepter.`, `You already have ${CH_ACT} challenges running: finish one first.`)); break; } { const c0 = chList().find(x => x.id === b.dataset.id), bt = betOf(c0); if (bt) { if (goldN() < bt) { toast(T(`Il te faut ${bt} Or pour accepter cette mise`, `You need ${bt} Gold to accept this bet`)); break; } if (!(S.betEsc || {})[c0.id]) betEsc(c0.id, bt); } } const fr = FRS(); fr.chOk = fr.chOk || {}; fr.chOk[b.dataset.id] = new Date().toISOString(); const c = chList().find(x => x.id === b.dataset.id); NOTIFS().forEach(n => { if (n.key === 'ch:' + b.dataset.id) { n.read = true; n.done = 'ok'; } }); save(); render(); frQueue(true); if (c) chSend(c.by, {type: 'cha', id: c.id, k: c.k}); toast(T('⚔️ Défi accepté! 7 jours, que le meilleur gagne.', '⚔️ Challenge accepted! 7 days, may the best win.')); break; }
+    case 'ch-ok': { if (chActive() >= CH_ACT) { toast(T(`Tu as déjà ${CH_ACT} défis en cours : termine-en un avant d'accepter.`, `You already have ${CH_ACT} challenges running: finish one first.`)); break; } { const c0 = chList().find(x => x.id === b.dataset.id), bt = betOf(c0); if (bt) { if (goldN() < bt) { toast(T(`Il te faut ${bt} Or pour accepter cette mise`, `You need ${bt} Gold to accept this bet`)); break; } if (!(S.betEsc || {})[c0.id]) betEsc(c0.id, bt); const frb = FRS(); (frb.chB = frb.chB || {})[c0.id] = bt; } } const fr = FRS(); fr.chOk = fr.chOk || {}; fr.chOk[b.dataset.id] = new Date().toISOString(); const c = chList().find(x => x.id === b.dataset.id); NOTIFS().forEach(n => { if (n.key === 'ch:' + b.dataset.id) { n.read = true; n.done = 'ok'; } }); save(); render(); frQueue(true); if (c) chSend(c.by, {type: 'cha', id: c.id, k: c.k}); toast(T('⚔️ Défi accepté! 7 jours, que le meilleur gagne.', '⚔️ Challenge accepted! 7 days, may the best win.')); break; }
     case 'ch-no': { const e0 = (S.betEsc || {})[b.dataset.id]; if (!confirm(e0 && !e0.done ? T(`Abandonner ce défi? Ta mise de ${e0.b} Or sera perdue.`, `Quit this challenge? Your ${e0.b} Gold bet will be lost.`) : T('Refuser ce défi?', 'Decline this challenge?'))) break; if (e0 && !e0.done) { e0.done = 'quit'; } const fr = FRS(), c = chList().find(x => x.id === b.dataset.id); fr.chNo = fr.chNo || []; fr.chNo.push(b.dataset.id); NOTIFS().forEach(n => { if (n.key === 'ch:' + b.dataset.id) { n.read = true; n.done = 'no'; } }); save(); render(); frQueue(true); if (c) chSend(c.by, {type: 'chn', id: c.id, k: c.k}); break; }
     case 'fr-cm': frCmOpen(b.dataset.c, b.dataset.s); break;
     case 'fr-cm-send': { const t = (($('#cmin') || {}).value || '').trim().slice(0, 200); if (!t) break; const fr = FRS();
