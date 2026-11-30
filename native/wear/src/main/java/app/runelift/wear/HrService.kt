@@ -29,6 +29,10 @@ import androidx.health.services.client.data.ExerciseUpdate
 
 /* Pendant la séance : mesure le cardio, l'envoie au téléphone et fait vibrer à la fin du repos, écran éteint compris. */
 class HrService : Service(), SensorEventListener {
+    companion object { @JvmStatic var idle = false } // arrêté après 30 min sans série ni pas : la prochaine série le relance
+    private var lastAct = System.currentTimeMillis()
+    private var lastRe = 0L
+    private var hrOn = false
     private var sm: SensorManager? = null
     private var wl: PowerManager.WakeLock? = null
     private val h = Handler(Looper.getMainLooper())
@@ -68,7 +72,14 @@ class HrService : Service(), SensorEventListener {
             // Écran éteint, Health Services regroupe les données : on les réclame toutes les 10 s.
             if (hsOn && fl % 10 == 0 && scr() == "off") try { HealthServices.getClient(this@HrService).exerciseClient.flushAsync() } catch (e: Throwable) {}
             if (!WS.on()) { stopSelf(); return }
-            h.postDelayed(this, 1000)
+            // Activité : une nouvelle série (un nouveau repos commence) ou un cardio en cours. 30 min sans rien : on arrête le service.
+            val now = System.currentTimeMillis(), cardio = WS.cl()?.optInt("st", 0) == 1
+            if (WS.restEnd != lastRe) { lastRe = WS.restEnd; lastAct = now }
+            if (cardio) lastAct = now
+            if (now - lastAct > 30 * 60_000L) { idle = true; dbg("arrêt après 30 min sans activité"); stopSelf(); return }
+            // Écran éteint et pas de fin de repos dans les 12 s : une vérification toutes les 5 s suffit (batterie)
+            val soon = WS.restEnd > now && WS.restEnd - now < 12_000L
+            h.postDelayed(this, if (scr() == "off" && !soon && !cardio) 5000 else 1000)
         }
     }
 
@@ -106,7 +117,7 @@ class HrService : Service(), SensorEventListener {
         } catch (e: Exception) { stopSelf(); return }
         try {
             sm = getSystemService(SENSOR_SERVICE) as SensorManager
-            sm?.getDefaultSensor(Sensor.TYPE_HEART_RATE)?.let { sm?.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
+            idle = false; hrSensor(true)
             // Pas (cardio sur tapis) : le téléphone en déduit la distance et la vitesse.
             stepReg()
         } catch (e: Exception) {}
@@ -154,6 +165,12 @@ class HrService : Service(), SensorEventListener {
     }
     private fun scr(): String = try { if ((getSystemService(POWER_SERVICE) as PowerManager).isInteractive) "on" else "off" } catch (e: Throwable) { "?" }
     private fun dbg(m: String) { android.util.Log.i("RLSTEP", "dbg $m"); if (!m.startsWith("exercice montre démarré")) lastErr = m.take(80); try { WS.send(this, JSONObject().put("a", "dbg").put("m", m)) } catch (e: Throwable) {} }
+    // Une seule source de cardio : le capteur direct, sauf quand Health Services suit déjà l'exercice (il mesure aussi le pouls)
+    private fun hrSensor(on: Boolean) {
+        if (on == hrOn) return
+        try { val hs = sm?.getDefaultSensor(Sensor.TYPE_HEART_RATE) ?: return
+            if (on) { sm?.registerListener(this, hs, SensorManager.SENSOR_DELAY_NORMAL); hrOn = true } else { sm?.unregisterListener(this, hs); hrOn = false } } catch (e: Exception) {}
+    }
     private fun hsCheck() {
         val c = WS.cl()
         val act = Build.VERSION.SDK_INT < 29 || checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -172,8 +189,8 @@ class HrService : Service(), SensorEventListener {
                     val cfg = ExerciseConfig.builder(type).setDataTypes(tries[i]).setIsAutoPauseAndResumeEnabled(false).setIsGpsEnabled(false).build()
                     val f = ec.startExerciseAsync(cfg)
                     f.addListener({
-                        try { f.get(); dbg("exercice montre démarré" + if (i > 0) " (essai ${i + 1})" else "") }
-                        catch (e: Throwable) { if (i + 1 < tries.size) go(i + 1) else { hsOn = false; dbg("exercice refusé : " + (e.cause?.message ?: e.message ?: e.javaClass.simpleName).take(120)) } }
+                        try { f.get(); dbg("exercice montre démarré" + if (i > 0) " (essai ${i + 1})" else ""); if (tries[i].contains(DataType.HEART_RATE_BPM)) hrSensor(false) }
+                        catch (e: Throwable) { if (i + 1 < tries.size) go(i + 1) else { hsOn = false; hrSensor(true); dbg("exercice refusé : " + (e.cause?.message ?: e.message ?: e.javaClass.simpleName).take(120)) } }
                     }, mainExecutor)
                 }
                 go(0)
@@ -182,7 +199,7 @@ class HrService : Service(), SensorEventListener {
     }
     private fun hsEnd() {
         if (!hsOn) return
-        hsOn = false; hsT0 = 0L
+        hsOn = false; hsT0 = 0L; hrSensor(true)
         try { val ec = HealthServices.getClient(this).exerciseClient; ec.endExerciseAsync(); ec.clearUpdateCallbackAsync(hsCb) } catch (e: Throwable) {}
     }
     private fun hrHs(b: Int) {

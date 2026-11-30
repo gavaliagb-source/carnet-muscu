@@ -25,6 +25,8 @@ class WatchListener : WearableListenerService() {
             WS.update(DataMapItem.fromDataItem(ev.dataItem).dataMap.getString("j") ?: "{}")
             RLTile.refresh(this)
             if (!wasOn && WS.on() && !WatchActivity.visible) notifyStart()
+            if (WS.on() && HrService.idle && checkSelfPermission(android.Manifest.permission.BODY_SENSORS) == android.content.pm.PackageManager.PERMISSION_GRANTED) { // relancé à la série suivante
+                HrService.idle = false; try { startForegroundService(Intent(this, HrService::class.java)) } catch (e: Exception) {} }
             if (!WS.on()) {
                 try { stopService(Intent(this, HrService::class.java)) } catch (e: Exception) {}
                 try { getSystemService(NotificationManager::class.java).cancel(5) } catch (e: Exception) {}
