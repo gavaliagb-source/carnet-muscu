@@ -15,7 +15,12 @@ class RLLiveReceiver : BroadcastReceiver() {
                 if (o.optString("mode") == "rest") { o.put("end", maxOf(o.optLong("end"), System.currentTimeMillis()) + 30_000); RLLivePlugin.post(ctx, o) }
                 RLLivePlugin.queue(ctx, "add30")
             }
-            "app.runelift.LIVE_SKIP" -> {
+            "app.runelift.LIVE_DONE" -> {
+                // retour immédiat dans la notification ; la page coche la série et met la notification à jour
+                val n = JSONObject(o.toString()).put("mode", "work").put("title", o.optString("wtitle", o.optString("title"))).put("text", o.optString("doneOk", "✓")); n.remove("done"); RLLivePlugin.post(ctx, n)
+                RLLivePlugin.queue(ctx, "done")
+            }
+                        "app.runelift.LIVE_SKIP" -> {
                 if (o.has("wtitle")) RLLivePlugin.post(ctx, JSONObject().put("mode", "work").put("title", o.optString("wtitle")).put("text", o.optString("wtext")).put("start", o.optLong("start")).put("color", o.optInt("color", 0xFF4D9BFF.toInt())))
                 RLLivePlugin.queue(ctx, "skip")
             }

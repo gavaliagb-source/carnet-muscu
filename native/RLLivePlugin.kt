@@ -100,7 +100,9 @@ class RLLivePlugin : Plugin() {
                 b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(o.optLong("end", System.currentTimeMillis())).setShowWhen(true)
                 b.addAction(0, o.optString("add", "+30 s"), action(ctx, "ADD30", 2))
                 b.addAction(0, o.optString("skip", "Passer"), action(ctx, "SKIP", 3))
-            } else {
+            }
+            if (o.optString("done", "").isNotEmpty()) b.addAction(0, o.optString("done"), action(ctx, "DONE", 4)) // « Série faite » : valide la prochaine série sans ouvrir l'appli
+            if (mode != "rest") {
                 val st = o.optLong("start", 0L)
                 if (st > 0) b.setUsesChronometer(true).setWhen(st).setShowWhen(true) else b.setShowWhen(false)
             }
