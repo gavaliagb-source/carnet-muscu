@@ -927,6 +927,8 @@ html.moving .wpico *{animation-play-state:paused!important}
 .rden .rdatks{grid-template-columns:1fr 1fr}.rden .rdatk{flex-direction:row;align-items:center;gap:10px}.rdatkt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.rdatkd{font-size:11.5px;color:var(--muted);line-height:1.3}
 .rden .rdatk.wpatk{width:100%;margin-bottom:6px;background:color-mix(in srgb,var(--warm) 8%,transparent)}.rdatk.wpatk .wprk,.rdatk.wpatk .wplv{display:none}.rdatk.wpatk .wpico{margin:0}
 @media (max-width:360px){.rden .rdatks{grid-template-columns:1fr}}
+.crbox{position:relative;margin:0 auto;overflow:hidden;border-radius:16px;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.crbox img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}
+.crmask{position:absolute;inset:0;pointer-events:none;border-radius:16px;background:radial-gradient(circle at center,transparent 0,transparent 70%,#000a 70.5%);box-shadow:inset 0 0 0 2px #ffffff55}
 .spline{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--accent)}.ggrow{border-left:3px solid var(--warm);padding-left:10px}.cheero .btn{margin-left:4px}@keyframes cheerIn{from{transform:translateX(-50%) scale(.3);opacity:0}}
 .lbrow{gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lbrow:first-child{border-top:0}.lbrow.me{background:color-mix(in srgb,var(--accent) 12%,transparent);margin:4px -6px;padding:10px 6px;border-radius:12px;border-top-color:transparent}.lbrow.me+.lbrow{border-top-color:transparent}.lbn{width:34px;text-align:center}
 .ob{position:fixed;inset:0;z-index:14;background:var(--bg);overflow-y:auto;animation:obIn .25s ease}.ob.out{opacity:0;transition:opacity .25s}
@@ -8118,9 +8120,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.167.3'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.168.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.168.0', d: '2026-11-29', fr: ['Photo de profil : tu peux maintenant la recadrer (glisser pour déplacer, pincer ou curseur pour zoomer), quand tu en choisis une nouvelle ou avec « Recadrer la photo » sur ta photo actuelle.'], en: ['Profile photo: you can now crop it (drag to move, pinch or slider to zoom), when you pick a new one or with "Crop the photo" on your current photo.']},
   {v: '9.167.3', d: '2026-11-29', fr: ['Correction : la liste « Ton arme » s\'affichait en colonnes mélangées depuis la nouvelle page du raid.'], en: ['Fix: the "Your weapon" list was shown in jumbled columns since the new raid page.']},
   {v: '9.167.2', d: '2026-11-29', fr: ['Correction : changer sa photo de profil (ou ajouter une photo) ne faisait rien sur certains téléphones après avoir choisi l\'image. Un message confirme maintenant le changement, et tes amis voient la nouvelle photo plus vite.'], en: ['Fix: changing your profile photo (or adding a photo) did nothing on some phones after picking the image. A message now confirms the change, and your friends see the new photo sooner.']},
   {v: '9.167.1', d: '2026-11-29', fr: ['Chat de guilde : le bouton est maintenant en haut à droite (Guilde, Raid, Ma guilde), avec le nombre de messages non lus.'], en: ['Guild chat: the button is now at the top right (Guild, Raid, My guild), with the number of unread messages.']},
@@ -9206,6 +9209,37 @@ function shrinkImg(file, max, q) {
     im.onerror = () => { URL.revokeObjectURL(url); ko(new Error(T('Image illisible', 'Unreadable image'))); };
     im.src = url;
   });
+}
+/* Recadrer la photo de profil : glisser pour déplacer, pincer ou curseur pour zoomer */
+let CR = null;
+async function avCrop(file) {
+  let src; try { src = await shrinkImg(file, 1400, .9); } catch (e) { toast('⚠️ ' + e.message); return; }
+  const im = new Image(); im.onload = () => {
+    const V = Math.min(300, window.innerWidth - 60); CR = {im, V, z: 1, s0: Math.max(V / im.width, V / im.height)}; CR.ox = (V - im.width * CR.s0) / 2; CR.oy = (V - im.height * CR.s0) / 2;
+    modal(`<h2 style="margin-top:0">${T('Recadre ta photo', 'Crop your photo')}</h2><p class="small muted" style="margin:0 0 10px">${T('Glisse pour déplacer, pince ou utilise le curseur pour zoomer.', 'Drag to move, pinch or use the slider to zoom.')}</p>
+      <div class="crbox" id="crbox" style="width:${V}px;height:${V}px"><img id="crimg" src="${src}" alt="" draggable="false"><span class="crmask"></span></div>
+      <input type="range" id="crz" min="1" max="4" step="0.01" value="1" style="width:100%;margin:14px 0 4px" aria-label="Zoom">
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn" style="flex:1" data-act="close">${T('Annuler', 'Cancel')}</button><button class="btn primary" style="flex:2" data-act="cr-ok">${T('Utiliser cette photo', 'Use this photo')}</button></div>`, {id: 'crop'});
+    setTimeout(crSetup, 30); };
+  im.src = src;
+}
+function crApply() { const c = CR, img = document.getElementById('crimg'); if (!c || !img) return; const sc = c.s0 * c.z, w = c.im.width * sc, h = c.im.height * sc;
+  c.ox = Math.min(0, Math.max(c.V - w, c.ox)); c.oy = Math.min(0, Math.max(c.V - h, c.oy)); img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.transform = `translate(${c.ox}px,${c.oy}px)`; }
+function crZoom(z, cx, cy) { const c = CR; if (!c) return; z = Math.max(1, Math.min(4, z)); cx = cx == null ? c.V / 2 : cx; cy = cy == null ? c.V / 2 : cy; const k = z / c.z; c.ox = cx - (cx - c.ox) * k; c.oy = cy - (cy - c.oy) * k; c.z = z; const r = document.getElementById('crz'); if (r) r.value = z; crApply(); }
+function crSetup() {
+  const box = document.getElementById('crbox'), r = document.getElementById('crz'); if (!box || !CR) return; crApply(); const P = new Map(); let pd = 0, pz = 1;
+  box.addEventListener('pointerdown', e => { box.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (P.size === 2) { const [a, b] = [...P.values()]; pd = Math.hypot(a.x - b.x, a.y - b.y); pz = CR.z; } e.preventDefault(); });
+  box.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) return; e.preventDefault();
+    if (P.size === 1) { CR.ox += e.clientX - p.x; CR.oy += e.clientY - p.y; P.set(e.pointerId, {x: e.clientX, y: e.clientY}); crApply(); return; }
+    P.set(e.pointerId, {x: e.clientX, y: e.clientY}); const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y), rc = box.getBoundingClientRect(); if (pd) crZoom(pz * d / pd, (a.x + b.x) / 2 - rc.left, (a.y + b.y) / 2 - rc.top); });
+  const up = e => { P.delete(e.pointerId); if (P.size < 2) pd = 0; }; box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  box.addEventListener('wheel', e => { e.preventDefault(); const rc = box.getBoundingClientRect(); crZoom(CR.z * (e.deltaY < 0 ? 1.1 : .9), e.clientX - rc.left, e.clientY - rc.top); }, {passive: false});
+  if (r) r.addEventListener('input', () => crZoom(+r.value));
+}
+function crDone() {
+  const c = CR; if (!c) return; const sc = c.s0 * c.z, k = document.createElement('canvas'); k.width = k.height = 320;
+  k.getContext('2d').drawImage(c.im, -c.ox / sc, -c.oy / sc, c.V / sc, c.V / sc, 0, 0, 320, 320); CR = null;
+  S.settings.avatar = k.toDataURL('image/jpeg', .85); save(); closeAll(); render(); toast(T('Photo de profil changée', 'Profile photo changed')); if (frOn()) frQueue(true);
 }
 function pickImage(cb, front) {
   window._pimgCb = cb; window._pimgFront = !!front;
@@ -13368,8 +13402,10 @@ document.addEventListener('click', e => {
       break; }
     case 'st-share': { const rt = stAll().find(x => x.id === b.dataset.id); closeAll(); if (rt) { const c = JSON.parse(JSON.stringify(rt)); delete c.id; shareItem('s', [c], T(rt.n[0], rt.n[1] || rt.n[0])); } break; }
     case 'imp-ok': doImport(); break;
-    case 'avatar': if (S.settings.avatar) { modal(`<h2>${T('Photo de profil', 'Profile photo')}</h2><div class="menu"><button class="btn block" data-act="avatar-new">📷 ${T('Changer la photo', 'Change photo')}</button><button class="btn danger block" data-act="avatar-del">${T('Retirer la photo', 'Remove photo')}</button><button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`); break; } // sinon : choisir tout de suite
-    case 'avatar-new': closeAll(); pickImage(async f => { try { S.settings.avatar = await shrinkImg(f, 240, .82); save(); render(); toast(T('Photo de profil changée', 'Profile photo changed')); if (frOn()) frQueue(true); } catch (e) { toast('⚠️ ' + e.message); } }, true); break;
+    case 'avatar': if (S.settings.avatar) { modal(`<h2>${T('Photo de profil', 'Profile photo')}</h2><div class="menu"><button class="btn block" data-act="avatar-new">📷 ${T('Changer la photo', 'Change photo')}</button><button class="btn block" data-act="av-crop">${T('Recadrer la photo', 'Crop the photo')}</button><button class="btn danger block" data-act="avatar-del">${T('Retirer la photo', 'Remove photo')}</button><button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`); break; } // sinon : choisir tout de suite
+    case 'avatar-new': closeAll(); pickImage(f => avCrop(f), true); break;
+    case 'av-crop': { const a = S.settings.avatar; if (!a) break; closeAll(); fetch(a).then(r => r.blob()).then(b => avCrop(new File([b], 'avatar.jpg', {type: b.type || 'image/jpeg'}))).catch(() => {}); break; }
+    case 'cr-ok': crDone(); break;
     case 'avatar-del': delete S.settings.avatar; save(); closeAll(); render(); if (frOn()) frQueue(false); break;
     case 'bw-quick': bwQuick(); break;
     case 'n-log': nLog(); break;
