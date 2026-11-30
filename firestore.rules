@@ -1,0 +1,126 @@
+rules_version = '2';
+// Règles Firestore de Runelift — plan Spark (pas de Cloud Functions).
+// Principe : chacun n'écrit que SES données ; les scores publiés (classement, guilde) sont bornés
+// et espacés dans le temps. L'Or et les mises restent sur le téléphone : les règles ne peuvent pas les voir.
+// À publier dans la console Firebase → Firestore → Règles, après comparaison avec les règles en place.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function d() { return request.resource.data; }
+    function old() { return resource.data; }
+    function num(x) { return x is int || x is float; }
+    function str(x, n) { return x is string && x.size() <= n; }
+    // Horodatage serveur : le client écrit ts = serverTimestamp(), et on exige un écart minimum avec l'écriture précédente
+    function freshTs(sec) {
+      return d().ts == request.time
+        && (resource == null || !('ts' in old()) || request.time > old().ts + duration.value(sec, 's'));
+    }
+    // Hausse maximale d'un compteur par écriture (une baisse est toujours permise : prestige, séance supprimée)
+    function capRise(f, maxRise) {
+      return !(f in d()) || (num(d()[f]) && d()[f] >= 0
+        && (resource == null || !(f in old()) || d()[f] <= old()[f] + maxRise));
+    }
+    function capMax(f, maxV) { return !(f in d()) || (num(d()[f]) && d()[f] >= 0 && d()[f] <= maxV); }
+    function changed(f) { return resource == null || !(f in old()) || !(f in d()) || d()[f] != old()[f]; }
+
+    // ---------- Fiche publique et données entre amis ----------
+    function friendOf(uid) {
+      let p = /databases/$(database)/documents/users/$(uid);
+      return signedIn() && exists(p) && request.auth.uid in get(p).data.get('fr', []);
+    }
+    match /users/{uid} {
+      allow read: if isMe(uid) || friendOf(uid);
+      allow create, update: if isMe(uid) && (!('fr' in d()) || (d().fr is list && d().fr.size() <= 500));
+      allow delete: if isMe(uid);
+      match /ph/{pid} {           // photos partagées avec les amis
+        allow read: if isMe(uid) || friendOf(uid);
+        allow write: if isMe(uid);
+      }
+      match /x/{doc} {            // fiche sociale (défis, réactions, raid)
+        allow read: if isMe(uid) || friendOf(uid);
+        allow write: if isMe(uid) && (!('j' in d()) || str(d().j, 200000));
+      }
+    }
+
+    // ---------- Boîte de réception : n'importe quel joueur connecté peut m'écrire, en son propre nom ----------
+    match /inbox/{uid}/m/{mid} {
+      allow create: if signedIn() && d().from == request.auth.uid && d().keys().size() <= 16
+        && str(d().type, 10) && (!('name' in d()) || str(d().name, 60));
+      allow read, delete: if isMe(uid);
+      allow update: if false;
+    }
+
+    // ---------- Sauvegarde privée (cloud) : moi seul ----------
+    match /private/{uid} {
+      allow read, write: if isMe(uid);
+      match /{sub=**} { allow read, write: if isMe(uid); }
+    }
+
+    // ---------- Codes ami et pseudos ----------
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && d().keys().hasOnly(['uid']) && d().uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /handles/{h} {
+      allow read: if signedIn();
+      allow create: if signedIn() && d().uid == request.auth.uid;
+      allow update: if signedIn() && old().uid == request.auth.uid && d().uid == request.auth.uid;
+      allow delete: if signedIn() && old().uid == request.auth.uid;
+    }
+
+    // ---------- Classement mondial, ligues et classement des guildes ----------
+    match /lb/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isMe(uid)
+        && d().keys().hasOnly(['n','l','p','rk','xp','w','f','e','t','ts','lk','lx','lt','pk','px','gid','gn','ge','gl','gc','gs'])
+        && str(d().n, 24) && capMax('l', 9999) && capMax('p', 999) && capMax('w', 99)
+        && capMax('xp', 5000000) && capRise('xp', 30000)          // XP totale : +30 000 au plus par écriture
+        && capMax('lx', 12000) && capMax('px', 12000)             // XP de ligue de la semaine
+        && (!('gs' in d()) || (d().gs is int && d().gs % 100000000 <= 20000000)) // score de guilde du mois
+        && freshTs(60);                                           // une écriture par minute au plus
+      allow delete: if isMe(uid);
+    }
+    match /lg/{id} {           // compteur pour répartir les joueurs en groupes de ligue
+      allow read: if signedIn();
+      allow create: if signedIn() && d().keys().hasOnly(['n']) && d().n == 1;
+      allow update: if signedIn() && d().keys().hasOnly(['n']) && d().n == old().n + 1;
+    }
+
+    // ---------- Guildes ----------
+    function guild(gid) { return get(/databases/$(database)/documents/guilds/$(gid)).data; }
+    match /guilds/{gid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && d().owner == request.auth.uid && str(d().name, 30);
+      allow update: if signedIn() && old().owner == request.auth.uid && str(d().name, 30)
+        && (!('ban' in d()) || (d().ban is list && d().ban.size() <= 60));
+      allow delete: if signedIn() && old().owner == request.auth.uid;
+
+      match /m/{uid} {          // fiche d'un membre : seulement la sienne
+        allow read: if signedIn();
+        allow create, update: if isMe(uid) && !(request.auth.uid in guild(gid).get('ban', []))
+          && d().keys().hasOnly(['n','l','r','f','x0','xp','wk','wkk','rp','rk','qp','qk','t','ts','cm','cr','cl','lk','cv','ra'])
+          && capMax('xp', 5000000) && capRise('xp', 30000)
+          && capMax('wk', 200000) && capMax('rp', 200000) && capMax('qp', 200000)
+          && (!('cm' in d()) || (d().cm is list && d().cm.size() <= 15))
+          && (!('cr' in d()) || (d().cr is list && d().cr.size() <= 40))
+          // les scores ne bougent qu'une fois toutes les 15 s ; le chat et les réactions restent libres
+          && ((!changed('xp') && !changed('wk') && !changed('rp')) || freshTs(15));
+        allow delete: if isMe(uid) || (signedIn() && guild(gid).owner == request.auth.uid);
+      }
+    }
+
+    // ---------- Signalements et rapports de bug : écriture seule ----------
+    match /reports/{id} {
+      allow create: if signedIn() && d().by == request.auth.uid && d().keys().size() <= 10 && (!('txt' in d()) || str(d().txt, 600));
+    }
+    match /bugs/{id} {
+      allow create: if signedIn() && d().keys().size() <= 12;
+    }
+
+    // Tout le reste : refusé
+    match /{path=**} { allow read, write: if false; }
+  }
+}

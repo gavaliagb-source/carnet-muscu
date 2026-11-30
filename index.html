@@ -8083,7 +8083,14 @@ function cardIn(raw, h) { // carte reçue → carte vérifiée (ou null si ce n'
 function safeLive(l) { l = safeIn(l); if (!l || typeof l !== 'object' || Array.isArray(l)) return null; const o = {r: sStr(l.r, 80), st: sStr(l.st, 40), s: sInt(l.s, 0, 0, 999), e: sInt(l.e, 0, 0, 99), n: sInt(l.n, 0, 0, 99), up: sStr(l.up, 40)};
   if (l.k === 'st' && Array.isArray(l.it)) { o.k = 'st'; o.it = l.it.slice(0, 25).filter(x => x && typeof x === 'object').map(x => ({n: sStr(x.n, 80) || '?', k: x.k === 'reps' ? 'reps' : 'hold', sec: sInt(x.sec, 30, 5, 600), sets: sInt(x.sets, 1, 1, 10), sides: !!x.sides, reps: sInt(x.reps, 0, 0, 100), hold: sInt(x.hold, 0, 0, 60)})); }
   return o; }
-function safeLb(x) { x = safeIn(x); if (!x || typeof x !== 'object') x = {}; return {id: sStr(x.id, 140), n: wMask(sStr(x.n, 24), true), bad: +x.xp > LB_XP_MAX || +x.lx > LG_XP_MAX || +x.l > 2000, l: sInt(x.l, 1, 1, 9999), p: sInt(x.p, 0, 0, 999), rk: RKC[x.rk] ? x.rk : 'E', xp: sNum(x.xp), w: sInt(x.w, 0, 0, 99), f: sStr(x.f, 40), e: sStr(x.e, 40)}; }
+/* Plafonds de vraisemblance d'une ligne de classement : un score impossible est écarté de l'affichage (sauf le mien) */
+function lbImplausible(x) {
+  const xp = +x.xp || 0, l = +x.l || 1, p = +x.p || 0, lx = +x.lx || 0, px = +x.px || 0, w = +x.w || 0;
+  if (xp > LB_XP_MAX || lx > LG_XP_MAX || px > LG_XP_MAX || l > 2000 || w > 35 || xp < 0) return true; // 35 séances en 7 jours : au-delà, impossible
+  if (!p && xp > 0 && Math.abs(l - (1 + Math.floor(Math.sqrt(xp / 60)))) > 3) return true; // niveau et XP doivent aller ensemble (xpAt)
+  return false;
+}
+function safeLb(x) { x = safeIn(x); if (!x || typeof x !== 'object') x = {}; return {id: sStr(x.id, 140), n: wMask(sStr(x.n, 24), true), bad: lbImplausible(x), l: sInt(x.l, 1, 1, 9999), p: sInt(x.p, 0, 0, 999), rk: RKC[x.rk] ? x.rk : 'E', xp: sNum(x.xp), w: sInt(x.w, 0, 0, 99), f: sStr(x.f, 40), e: sStr(x.e, 40)}; }
 function safeHandle(id, v) { v = safeIn(v); if (!v || typeof v !== 'object') return null; const uid = sUid(v.uid), h = sH(id); return uid && h && !wBad(h) ? {h, uid, n: wMask(sStr(v.n, 40).trim(), true), l: sInt(v.l, 0, 0, 9999)} : null; }
 /* Contenu d'un lien ou d'un code de partage (routines, minuteurs, étirements) */
 function cleanEx(e) {
@@ -8194,9 +8201,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.185.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.185.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.185.1', d: '2026-11-30', fr: ["Classements plus fiables : les scores impossibles (niveau qui ne va pas avec l'XP, trop de séances, guilde au score irréaliste) ne sont plus affichés, et la fiche du classement se met à jour au plus une fois par minute."], en: ["More reliable rankings: impossible scores (level not matching XP, too many workouts, unrealistic guild score) are no longer shown, and your ranking entry updates at most once a minute."]},
   {v: '9.185.0', d: '2026-11-30', fr: ["Appli plus légère et plus fluide : l'historique des nouveautés se charge seulement quand tu l'ouvres, la sauvegarde ne fige plus l'écran quand tu coches tes séries, et ton niveau n'est plus recalculé à chaque affichage."], en: ["Lighter, smoother app: the update history loads only when you open it, saving no longer freezes the screen when you check sets, and your level is no longer recomputed on every screen."]},
   {v: '9.184.1', d: '2026-11-30', fr: ["Défis : le résultat (XP, gage, mise d'Or) attend le score final de ton ami, publié après la fin du défi. S'il n'arrive pas en 3 jours, ta mise t'est rendue.","Mises : si ton ami a une ancienne version qui n'a pas mis sa mise de côté, le gagnant récupère sa propre mise au lieu de doubler.","Clé dorée : elle n'est utilisée que si le coffre tiré est commun (un coffre déjà rare ou mieux la garde pour la prochaine fois).","Or : supprimer une séance le jour même rend la place dans les 2 séances payées par jour."], en: ["Challenges: the result (XP, forfeit, Gold bet) waits for your friend's final score, published after the challenge ends. If it never comes within 3 days, your bet is returned.","Bets: if your friend has an old version that didn't hold their bet, the winner gets their own bet back instead of doubling.","Golden key: only used when the drawn chest is common (a rare or better chest keeps it for next time).","Gold: deleting a workout the same day frees its slot in the 2 paid workouts per day."]},
   {v: '9.184.0', d: '2026-11-30', fr: ["Défis entre amis plus vivants : vos deux photos face à face avec une barre qui penche vers celui qui mène, des emojis de provocation à envoyer (1 par heure), une alerte quand on te dépasse et quand il reste 24 h.","Nouveaux défis : le plus de pompes, et le plus lourd au squat. Nouvelles durées : éclair 24 h, 3 jours ou 7 jours.","Équilibrage : 3 défis en cours au maximum, +150 XP par victoire, et seulement 2 victoires avec XP par semaine (les autres se jouent pour l'honneur, le gage et la mise)."], en: ["Livelier friend challenges: your two photos face to face with a bar leaning toward the leader, taunt emojis to send (1 per hour), an alert when you get passed and when 24 h are left.","New challenges: most push-ups, and heaviest squat. New lengths: flash 24 h, 3 days or 7 days.","Balance: 3 running challenges max, +150 XP per win, and only 2 XP wins per week (the others are for glory, forfeit and bet)."]},
@@ -10363,12 +10371,15 @@ function cheerShow(m) {
 let lbData = null, lbTab = 'xp', lbAt = 0;
 const LB_N = 50, LB_TTL = 10 * 60000, LBKEY = 'cm-lb';
 const lbCache = () => { try { return JSON.parse(localStorage.getItem(LBKEY) || '{}'); } catch (e) { return {}; } };
+let lbLastOk = 0, lbRetryT = 0;
+const fsNow = () => firebase.firestore.FieldValue.serverTimestamp(); // heure du serveur : les règles s'en servent pour espacer les écritures
 async function lbPush() {
+  if (Date.now() - lbLastOk < 65e3) { clearTimeout(lbRetryT); lbRetryT = setTimeout(lbPush, 66e3 - (Date.now() - lbLastOk)); return; } // les règles refusent plus d'une écriture par minute
   if (S.settings.lbOn == null && !S.settings.lbOff) S.settings.lbOn = true; // tout le monde participe de base; on peut quitter
   if (!S.settings.lbOn || !GAME()) return; const u = typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser; if (!u) return;
   const h = hunter(), wk = S.history.filter(x => Date.now() - new Date(x.date) < 7 * 864e5).length;
-  const base = {n: (myNm().replace(/^@/, '') || T('Aventurier', 'Adventurer')).slice(0, 24), l: h.lvl, p: h.p || 0, rk: h.rk, xp: Math.round(h.raw || h.xp), w: wk, f: myFrame() || '', e: myCos('emblem') || '', t: new Date().toISOString(), ...lgFields()}, gf = glbFields();
-  try { await fbDb().collection('lb').doc(u.uid).set({...base, ...gf}); } catch (e) { if (Object.keys(gf).length) { window.glbNo = 1; try { await fbDb().collection('lb').doc(u.uid).set(base); } catch (e2) {} } }
+  const base = {n: (myNm().replace(/^@/, '') || T('Aventurier', 'Adventurer')).slice(0, 24), l: h.lvl, p: h.p || 0, rk: h.rk, xp: Math.round(h.raw || h.xp), w: wk, f: myFrame() || '', e: myCos('emblem') || '', t: new Date().toISOString(), ts: fsNow(), ...lgFields()}, gf = glbFields();
+  try { await fbDb().collection('lb').doc(u.uid).set({...base, ...gf}); lbLastOk = Date.now(); } catch (e) { if (Object.keys(gf).length) { window.glbNo = 1; try { await fbDb().collection('lb').doc(u.uid).set(base); lbLastOk = Date.now(); } catch (e2) {} } }
 }
 async function lbLoad(force) {
   const C = lbCache(), c = C[lbTab];
@@ -12432,7 +12443,7 @@ async function gldSync(force) {
     if ((d.ban || []).includes(u.uid)) { S.guild = null; save(); toast(T('Tu as été retiré de la guilde.', 'You were removed from the guild.')); if (inGuild()) render(); return; }
     const hu = hunter(), wkk = dkey(weekStart(new Date()));
     const rk = wkKey(new Date()), qk = wkKey(new Date(+new Date(rk + 'T12:00:00') - 3 * 864e5));
-    const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString(), ...(S.gcmOk && !window.gcNo ? {cm: gcMine()} : {}), ...(S.gcrOk ? {cr: gcrMine()} : {})}, mref = ref.collection('m').doc(u.uid);
+    const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString(), ts: fsNow(), ...(S.gcmOk && !window.gcNo ? {cm: gcMine()} : {}), ...(S.gcrOk ? {cr: gcrMine()} : {})}, mref = ref.collection('m').doc(u.uid);
     const mcl = clsCur() && !window.gldNoCl ? {cl: clsCur(), lk: pclLook(), cv: pclMast(clsCur()).lv} : {}, mra = raPub(rk);
     if (mra && !window.gldNoRa) { try { await mref.set({...mdoc, ...mcl, ra: {...mra, wk: rk}}); } catch (e) { window.gldNoRa = 1; } }
     if (!mra || window.gldNoRa) { if (mcl.cl) { try { await mref.set({...mdoc, ...mcl}); } catch (e) { window.gldNoCl = 1; await mref.set(mdoc); } } else await mref.set(mdoc); } // classe et attaques ajoutées si les règles Firebase l'acceptent
@@ -12578,6 +12589,7 @@ function gsCard(compact) {
 }
 /* ---------- Classement des guildes (par mois) : chaque membre publie le score de sa guilde dans sa fiche du classement mondial (aucune règle Firebase en plus, 1 requête de 100 fiches gardée 1 h) ---------- */
 const GLB_TTL = 3600e3, GLB_K = 'cm-glb';
+const GLB_MEM_MAX = 80000; // XP de guilde par membre et par mois, au maximum vraisemblable
 const glbMi = d => { d = d || new Date(); return d.getFullYear() * 12 + d.getMonth(); };
 function glbScore() { // XP de la guilde ce mois-ci (somme des semaines dont le lundi est dans le mois)
   const g = S.guild; if (!g || !(g.mem || []).length) return 0; const wk = dkey(weekStart(new Date())), mi = glbMi();
@@ -12594,7 +12606,8 @@ async function glbLoad(force) {
   if (!force && C && C.mi === glbMi() && Date.now() - C.at < GLB_TTL) { if (!glbData) { glbData = C.d; if (cur().v === 'guild') render(); } return; }
   const u = await fbSignIn(false).catch(() => null); if (!u) { glbData = {err: 'login'}; return; }
   try { const mi = glbMi(), qs = await fbDb().collection('lb').where('gs', '>=', mi * 1e8).orderBy('gs', 'desc').limit(100).get(), M = {};
-    qs.docs.forEach(d => { const x = d.data() || {}, id = sStr(x.gid, 12); if (!id) return; const sc = Math.max(0, Math.min(99999999, (+x.gs || 0) - mi * 1e8)); if (!M[id] || sc > M[id].s) M[id] = {id, n: wMask(sStr(x.gn, 30), true), e: sStr(x.ge, 8), l: sInt(x.gl, 1, 1, 999), c: sInt(x.gc, 1, 1, 99), s: sc}; });
+    qs.docs.forEach(d => { const x = d.data() || {}, id = sStr(x.gid, 12); if (!id) return; const sc = Math.max(0, Math.min(99999999, (+x.gs || 0) - mi * 1e8)); const gc = sInt(x.gc, 1, 1, 99); if (sc > gc * GLB_MEM_MAX) return; // score impossible pour ce nombre de membres : écarté
+      if (!M[id] || sc > M[id].s) M[id] = {id, n: wMask(sStr(x.gn, 30), true), e: sStr(x.ge, 8), l: sInt(x.gl, 1, 1, 999), c: gc, s: sc}; });
     glbData = Object.values(M).sort((a, b) => b.s - a.s).slice(0, 50); try { localStorage.setItem(GLB_K, JSON.stringify({at: Date.now(), mi, d: glbData})); } catch (e) {}
   } catch (e) { glbData = {err: e.code || e.message}; }
   if (cur().v === 'guild') render();
