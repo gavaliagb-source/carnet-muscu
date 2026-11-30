@@ -1,12 +1,21 @@
 {
+  "id": "/carnet-muscu/",
   "name": "Runelift",
   "short_name": "Runelift",
+  "description": "Carnet de musculation, cardio et étirements, avec un mode aventure : niveaux, guilde et raids entre amis.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0f1114",
   "theme_color": "#0f1114",
   "lang": "fr",
+  "dir": "ltr",
+  "categories": [
+    "health",
+    "fitness",
+    "sports"
+  ],
   "icons": [
     {
       "src": "icon-192.png",
