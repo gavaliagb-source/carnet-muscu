@@ -8172,9 +8172,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.176.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.176.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.176.1', d: '2026-11-30', fr: ['Mode test : les coffres d\'aperçu ont aussi « Tente ta chance », pour essayer le dé sans rien changer à ta partie.'], en: ['Test mode: preview chests also have "Try your luck", to try the dice without changing your game.']},
   {v: '9.176.0', d: '2026-11-30', fr: ['Coffres : « Tente ta chance ». Avant d\'ouvrir un coffre, tu peux lancer le dé une fois. 5 ou plus : ton coffre monte d\'un rang (commun → rare → épique), et 6 pour qu\'un épique devienne légendaire. Raté : tu gardes ton coffre, avec 30 % d\'XP en moins. C\'est au choix : tu peux toujours l\'ouvrir directement.'], en: ['Chests: "Try your luck". Before opening a chest, you can roll the dice once. 5 or more: your chest goes up a rank (common → rare → epic), and a 6 turns an epic into a legendary. Missed: you keep your chest, with 30% less XP. It\'s optional: you can always just open it.']},
   {v: '9.175.0', d: '2026-11-30', fr: ['Gages : quand tu perds un défi, ton gage s\'ajoute tout seul en haut de ta prochaine séance, comme un échauffement (par exemple « Pompes, 15 »). Coche la série et le gage est payé : ton ami reçoit une notification. Tu peux quand même t\'entraîner normalement.', 'Profil d\'un ami : les gages entre vous deux y sont affichés (en attente, payé ou pas payé).'], en: ['Forfeits: when you lose a challenge, your forfeit is added at the top of your next workout, like a warm-up (e.g. "Push-ups, 15"). Check the set and it\'s paid: your friend gets a notification. You can still train normally.', 'Friend profile: forfeits between you two are shown there (pending, paid or not paid).']},
   {v: '9.174.8', d: '2026-11-30', fr: ['Mesures : les croix ✕ de l\'historique sont alignées à droite, toutes de la même taille, même quand la ligne a beaucoup de texte.'], en: ['Measurements: the ✕ buttons in the history are aligned on the right, all the same size, even when the line has a lot of text.']},
@@ -11129,7 +11130,7 @@ function chestOpen(id, fake) {
   if (c.open) { show(); return; }
   let rolling = false;
   const dz = o.querySelector('.chdice'), need = DICE_NEED[c.rar];
-  const diceUi = () => { dz.innerHTML = !fake && !c.dice && c.rar < 3 ? `<div class="chdq"><b>${T('Tente ta chance', 'Try your luck')}</b><div class="small muted">${T(`Lance le dé : ${need} ou plus, ton coffre devient ${esc(CHR[c.rar + 1][0])}. Sinon tu gardes ton coffre, avec ${Math.round(DICE_LOSS * 100)} % d'XP en moins.`, `Roll the dice: ${need} or more, your chest becomes ${esc(CHR[c.rar + 1][1])}. Otherwise you keep your chest, with ${Math.round(DICE_LOSS * 100)}% less XP.`)}</div><button class="btn sm" data-dice style="margin-top:8px">${diceSvg(6, 20)} ${T('Lancer le dé', 'Roll the dice')}</button></div>` : ''; };
+  const diceUi = () => { dz.innerHTML = !c.dice && c.rar < 3 ? `<div class="chdq"><b>${T('Tente ta chance', 'Try your luck')}</b><div class="small muted">${T(`Lance le dé : ${need} ou plus, ton coffre devient ${esc(CHR[c.rar + 1][0])}. Sinon tu gardes ton coffre, avec ${Math.round(DICE_LOSS * 100)} % d'XP en moins.`, `Roll the dice: ${need} or more, your chest becomes ${esc(CHR[c.rar + 1][1])}. Otherwise you keep your chest, with ${Math.round(DICE_LOSS * 100)}% less XP.`)}</div><button class="btn sm" data-dice style="margin-top:8px">${diceSvg(6, 20)} ${T('Lancer le dé', 'Roll the dice')}</button></div>` : ''; };
   diceUi();
   dz.addEventListener('click', e => {
     if (!e.target.closest('[data-dice]') || rolling || c.open || c.dice) return; rolling = true;
