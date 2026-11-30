@@ -18,7 +18,25 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm install
+      - name: Notifications push (seulement si google-services.json est dans les secrets)
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_B64 }}
+        run: |
+          if [ -n "$GS" ]; then
+            npm install --no-save @capacitor-firebase/messaging@8.6.0 firebase@^12.6.0
+            echo "FCM=1" >> "$GITHUB_ENV"
+          else
+            echo "Pas de secret GOOGLE_SERVICES_B64 : APK sans notifications push (comme avant)"
+          fi
       - run: npx cap add android
+      - name: Fichier Firebase Android (google-services.json)
+        if: env.FCM == '1'
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_B64 }}
+        run: |
+          printf '%s' "$GS" | tr -d ' \r\n\t' | base64 -d > android/app/google-services.json
+          python3 -c "import json;d=json.load(open('android/app/google-services.json'));assert any(c['client_info']['android_client_info']['package_name']=='app.runelift' for c in d['client']), 'google-services.json ne contient pas app.runelift'"
+          echo "google-services.json en place"
       - run: npx cap sync android
       - name: Activité principale, connexion Google et Health Connect
         run: python3 native/patch_android.py

@@ -60,6 +60,9 @@ def man(s):
             </intent-filter>
 '''
     s = _re.sub(r'(<category android:name="android.intent.category.LAUNCHER" />\s*</intent-filter>\n)', lambda m: m.group(1) + link, s, count=1)
+    # notifications push : petite icône Runelift et couleur (sans effet si le module de notifications n'est pas inclus)
+    act += '        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_rl" />\n'
+    act += '        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@android:color/holo_green_light" />\n'
     return s.replace('    </application>', act + '    </application>', 1)
 rw(f'{A}/app/src/main/AndroidManifest.xml', man)
 d = f'{A}/app/src/main/java/app/runelift/'

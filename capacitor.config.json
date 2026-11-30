@@ -17,6 +17,13 @@
   "plugins": {
     "SystemBars": {
       "style": "DARK"
+    },
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "alert",
+        "badge",
+        "sound"
+      ]
     }
   },
   "loggingBehavior": "none"
