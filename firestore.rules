@@ -26,21 +26,24 @@ service cloud.firestore {
     function changed(f) { return resource == null || !(f in old()) || !(f in d()) || d()[f] != old()[f]; }
 
     // ---------- Fiche publique et données entre amis ----------
+    // Ami : dans ma liste « fr ». Une fiche sans liste « fr » (ancienne version de l'appli) reste lisible par les joueurs connectés.
     function friendOf(uid) {
       let p = /databases/$(database)/documents/users/$(uid);
-      return signedIn() && exists(p) && request.auth.uid in get(p).data.get('fr', []);
+      return signedIn() && exists(p) && (!('fr' in get(p).data) || request.auth.uid in get(p).data.fr);
     }
     match /users/{uid} {
-      allow read: if isMe(uid) || friendOf(uid);
+      allow read: if isMe(uid) || (signedIn() && (!('fr' in resource.data) || request.auth.uid in resource.data.fr));
       allow create, update: if isMe(uid) && (!('fr' in d()) || (d().fr is list && d().fr.size() <= 500));
       allow delete: if isMe(uid);
       match /ph/{pid} {           // photos partagées avec les amis
         allow read: if isMe(uid) || friendOf(uid);
-        allow write: if isMe(uid);
+        allow create, update: if isMe(uid) && d().keys().hasOnly(['img','d']) && d().img is string && d().img.size() < 400000 && d().d is string;
+        allow delete: if isMe(uid);
       }
       match /x/{doc} {            // fiche sociale (défis, réactions, raid)
         allow read: if isMe(uid) || friendOf(uid);
-        allow write: if isMe(uid) && (!('j' in d()) || str(d().j, 200000));
+        allow create, update: if isMe(uid) && d().keys().hasOnly(['j','up']) && d().j is string && d().j.size() < 400000;
+        allow delete: if isMe(uid);
       }
     }
 
@@ -66,7 +69,7 @@ service cloud.firestore {
     }
     match /handles/{h} {
       allow read: if signedIn();
-      allow create: if signedIn() && d().uid == request.auth.uid;
+      allow create: if signedIn() && d().uid == request.auth.uid && h.matches('^[a-z0-9._]{3,20}$');
       allow update: if signedIn() && old().uid == request.auth.uid && d().uid == request.auth.uid;
       allow delete: if signedIn() && old().uid == request.auth.uid;
     }
@@ -123,11 +126,14 @@ service cloud.firestore {
     }
 
     // ---------- Signalements et rapports de bug : écriture seule ----------
+    // Lecture réservée à l'administrateur : à ajouter seulement dans la console (adresse privée, jamais dans le dépôt public) :
+    //   allow read, delete: if signedIn() && request.auth.token.email == "<ton adresse>";
     match /reports/{id} {
-      allow create: if signedIn() && d().by == request.auth.uid && d().keys().size() <= 10 && (!('txt' in d()) || str(d().txt, 600));
+      allow create: if signedIn() && d().by == request.auth.uid
+        && d().keys().hasOnly(['by','who','why','ctx','txt','n','t','v']) && str(d().who, 140) && str(d().txt, 300);
     }
     match /bugs/{id} {
-      allow create: if signedIn() && d().keys().size() <= 12;
+      allow create: if signedIn() && d().keys().size() <= 12 && str(d().m, 300);
     }
 
     // Tout le reste : refusé
