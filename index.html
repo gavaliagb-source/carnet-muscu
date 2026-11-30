@@ -875,7 +875,7 @@ html.moving :is(.fra-rot .frimg,.fra-pulse .frimg,.fra-sheen::after,.frsp){anima
 @keyframes chShake{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(-4deg)}74%{transform:rotate(4deg)}82%{transform:rotate(-3deg)}90%{transform:rotate(2deg)}}
 .chbox .clid{transform-box:fill-box;transform-origin:0% 100%;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}.chbox.open .clid{transform:translate(-6px,-20px) rotate(-28deg)}
 .chbox .cglow{transition:opacity .4s;opacity:.7}.chbox.open .cglow{opacity:1}
-.chrew{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(10px);transition:all .4s}.chrew.in{opacity:1;transform:none}
+.chdice{margin-top:10px;width:100%}.chdq{padding:10px 12px;border-radius:14px;background:#ffffff0d;border:1.5px dashed color-mix(in srgb,var(--cc) 60%,transparent)}.chdq .btn{display:inline-flex;align-items:center;gap:6px}.chdroll{display:inline-block;animation:dRoll .25s linear infinite}.chdroll.stop{animation:dLand .35s ease-out}@keyframes dRoll{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(180deg) translateY(-8px)}100%{transform:rotate(360deg) translateY(0)}}@keyframes dLand{0%{transform:scale(1.35)}100%{transform:scale(1)}}.chbox.broke{animation:none;filter:grayscale(1) brightness(.55)}.chrew{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(10px);transition:all .4s}.chrew.in{opacity:1;transform:none}
 .chit{width:100%;display:flex;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:14px;background:#ffffff0d;border:1.5px solid color-mix(in srgb,var(--cc) 60%,transparent)}.chit>span:first-child{font-size:26px}.chit.gold{border-color:#f5c542;box-shadow:0 0 12px #f5c54255}.chit.gold b{color:#f5c542}
 .rkf.frm-tresor{box-shadow:none!important;border:3px solid transparent;background-clip:padding-box,border-box;background-origin:border-box;background-image:linear-gradient(var(--card2),var(--card2)),conic-gradient(from var(--ang),#8a6200,#f5c542,#fff3b0,#f5c542,#8a6200,#d4a017,#8a6200);filter:drop-shadow(0 0 8px #f5c542);animation:frSpin 4s linear infinite}
 .avatar.rkf.frm-tresor{border-width:5px}
@@ -11081,11 +11081,20 @@ function chestRoll(id, exs, nPr) {
   const sets = exs.reduce((a, e) => a + work(e.sets).length, 0); if (sets < 3) return null;
   S.chests = S.chests || []; const today = dkey(new Date()); if (S.chests.filter(c => dkey(new Date(c.t)) === today).length >= 3) return null;
   const L = Math.min(28, nPr * 3 + sets / 5 + (GAME() && clsCur() ? attrEv(attrV('s')) * .25 : 0)), r = Math.random() * 100, leg = 2 + L * .15, epi = leg + 10 + L * .5, rar = r + 28 + L < 100 ? 0 : 1;
-  const rr = r < leg ? 3 : r < epi ? 2 : r < epi + 28 + L ? 1 : 0, C = CHR[rr], xp = Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0]));
-  const fr = [Math.random() < .2 ? 1 : 0, 1, 2, 4][rr]; // fragments : commun 20 % de chance, rare 1, épique 2, légendaire 4
+  const rr = r < leg ? 3 : r < epi ? 2 : r < epi + 28 + L ? 1 : 0;
+  const c = chestFill({id, t: Date.now(), open: false}, rr); S.chests.push(c); if (S.chests.length > 200) S.chests = S.chests.slice(-200); return c;
+}
+function chestFill(c, rr) { // contenu d'un coffre selon sa rareté
+  const C = CHR[rr], fr = [Math.random() < .2 ? 1 : 0, 1, 2, 4][rr]; // fragments : commun 20 % de chance, rare 1, épique 2, légendaire 4
   const t1 = FRAG_K[Math.floor(Math.random() * FRAG_K.length)], frs = {}; if (fr) frs[t1] = fr;
   if (rr === 3) { const t2 = FRAG_K.filter(x => x !== t1)[Math.floor(Math.random() * 3)]; frs[t1] = 3; frs[t2] = 1; } // légendaire : 2 monstres
-  const c = {id, t: Date.now(), rar: rr, xp, fr, frs, open: false}; S.chests.push(c); if (S.chests.length > 200) S.chests = S.chests.slice(-200); return c;
+  return Object.assign(c, {rar: rr, xp: Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0])), fr, frs});
+}
+/* Quitte ou double : avant d'ouvrir, un lancer de dé (une fois par coffre). Réussi : le coffre monte d'un rang. Raté : il se brise, rien dedans. */
+const DICE_NEED = [4, 4, 5]; // commun → rare 4+ (50 %), rare → épique 4+ (50 %), épique → légendaire 5+ (33 %)
+function diceSvg(n, sz = 64) {
+  const P = {1: [[50, 50]], 2: [[30, 30], [70, 70]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[30, 30], [70, 30], [30, 70], [70, 70]], 5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[30, 26], [70, 26], [30, 50], [70, 50], [30, 74], [70, 74]]}[n] || [];
+  return `<svg viewBox="0 0 100 100" width="${sz}" height="${sz}"><rect x="6" y="6" width="88" height="88" rx="18" fill="#f8f5ee" stroke="var(--cc)" stroke-width="4"/>${P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#1c1917"/>`).join('')}</svg>`;
 }
 const chestsPending = () => (S.chests || []).filter(c => !c.open);
 const chestFrs = c => c.frs || (c.fr ? {mimic: c.fr} : {});
@@ -11093,7 +11102,7 @@ function chestSvg(rr, sz, open) { return `<img class="chimg" src="chest/${open ?
 /* Bouton du coffre dans l'écran de fin : « Ouvrir ton coffre » tant qu'il est fermé, puis « Coffre ouvert · revoir le butin » */
 function chestBtn(c, st) {
   const C = CHR[c.rar], nm = `<b>${esc(T(C[0], C[1]))}</b>`, sty = `--cc:${C[2]}${st ? ';' + st : ''}`;
-  return c.open ? `<button class="btn block chbtn done" style="${sty}" data-act="chest-open" data-id="${c.id}">${ic('ccheck', 18)} ${T(`Coffre ${nm} ouvert`, `${nm} chest opened`)}<span class="muted small"> · ${T('revoir le butin', 'see the loot')}</span></button>`
+  return c.open ? `<button class="btn block chbtn done" style="${sty}" data-act="chest-open" data-id="${c.id}">${ic('ccheck', 18)} ${c.broke ? T('Coffre brisé au dé', 'Chest broken by the dice') : T(`Coffre ${nm} ouvert`, `${nm} chest opened`)}<span class="muted small"> · ${T('revoir le butin', 'see the loot')}</span></button>`
     : `<button class="btn block chbtn" style="${sty}" data-act="chest-open" data-id="${c.id}">🎁 ${T('Ouvrir ton coffre', 'Open your chest')} ${nm}</button>`;
 }
 function chestBtnSync(c) { document.querySelectorAll('.chbtn[data-id]').forEach(b => { if (b.dataset.id === String(c.id)) { const mb = b.style.marginBottom; b.outerHTML = chestBtn(c, mb ? 'margin-bottom:' + mb : ''); } }); }
@@ -11101,7 +11110,7 @@ function chestOpen(id, fake) {
   const c = fake || (S.chests || []).find(x => x.id === id) || chestsPending()[0]; if (!c) return;
   const C = CHR[c.rar], o = document.createElement('div'); o.id = 'chesto'; o.style.setProperty('--cc', C[2]);
   o.innerHTML = `<div class="chw"><div class="sysh" style="color:var(--cc)">[ ${T('BUTIN DE SÉANCE', 'WORKOUT LOOT')} ]</div><div class="chtt">${T('COFFRE', 'CHEST')} ${esc(T(C[0], C[1])).toUpperCase()}</div>
-    <div class="chbox${c.open ? ' open' : ''}">${chestSvg(c.rar, 230, c.open)}</div><div class="chrew"></div><div class="muted small chhint">${c.open ? '' : T('Touche le coffre pour l\'ouvrir', 'Tap the chest to open it')}</div></div>`;
+    <div class="chbox${c.open ? ' open' : ''}${c.broke ? ' broke' : ''}">${chestSvg(c.rar, 230, c.open)}</div><div class="chrew"></div><div class="muted small chhint">${c.open ? '' : T('Touche le coffre pour l\'ouvrir', 'Tap the chest to open it')}</div><div class="chdice"></div></div>`;
   document.body.appendChild(o);
   const show = () => {
     const fs = chestFrs(c), got = [];
@@ -11109,15 +11118,31 @@ function chestOpen(id, fake) {
     FRAG_REW.filter(r => r[2] * 4 > bef && r[2] * 4 <= aft && !(frN(r[3]) >= r[2] && frN(r[3]) - (fs[r[3]] || 0) >= r[2])).forEach(r => got.push(r));
     const nx2 = FRAG_REW.filter(r => !frOk(r[3], r[2])).sort((x, y) => x[2] - y[2])[0];
     const fragRows = kk ? `<div class="chit"><span>${fragSvg(Object.keys(fs)[0])}</span><div style="flex:1"><b>+${kk} ${T('fragment' + (kk > 1 ? 's' : '') + ' de coffre', 'chest fragment' + (kk > 1 ? 's' : ''))}</b>${nx2 ? `<div class="goal sysbar" style="margin:5px 0 3px"><div style="width:${Math.min(100, Math.round(aft / (nx2[2] * 4) * 100))}%"></div></div><div class="small muted">${aft} / ${nx2[2] * 4} · ${esc(rwName(nx2[0], nx2[1]))}</div>` : `<div class="small muted">${T('Collections terminées!', 'Collections complete!')}</div>`}</div></div>` : '';
-    o.querySelector('.chrew').innerHTML = `<div class="chit gold"><span>✨</span><div><b>+${c.xp} XP</b><div class="small muted">${T('Bonus du coffre', 'Chest bonus')}</div></div></div>
+    o.querySelector('.chrew').innerHTML = c.broke ? `<div class="chit"><span>${diceSvg(c.dice || 1, 34)}</span><div><b>${T('Le coffre s\'est brisé', 'The chest broke')}</b><div class="small muted">${T(`Le dé a fait ${c.dice || 1} : rien cette fois. Le prochain sera le bon!`, `The dice rolled ${c.dice || 1}: nothing this time. Next one's yours!`)}</div></div></div>
+      <button class="btn primary" data-act="chest-close" style="margin-top:14px;min-width:200px">${T('Dommage', 'Oh well')}</button>${chestsPending().length ? `<button class="btn" data-act="chest-next" style="margin-top:8px;min-width:200px">🎁 ${T('Coffre suivant', 'Next chest')} (${chestsPending().length})</button>` : ''}` : `${c.dice ? `<div class="small" style="color:var(--cc);font-weight:700">${T(`Quitte ou double réussi : le dé a fait ${c.dice}!`, `Double or nothing won: the dice rolled ${c.dice}!`)}</div>` : ''}<div class="chit gold"><span>✨</span><div><b>+${c.xp} XP</b><div class="small muted">${T('Bonus du coffre', 'Chest bonus')}</div></div></div>
       ${fragRows}
       ${got.map(([k, id2]) => `<div class="chit gold"><span>🔓</span><div><b>${T('Débloqué', 'Unlocked')}${CLN()} ${esc(rwName(k, id2))}</b><div class="small muted">${T('Exclusif aux coffres · dans l\'Armurerie', 'Chest exclusive · in the Armory')}</div></div></div>`).join('')}
       <button class="btn primary" data-act="chest-close" style="margin-top:14px;min-width:200px">${T('Super!', 'Great!')}</button>${chestsPending().length ? `<button class="btn" data-act="chest-next" style="margin-top:8px;min-width:200px">🎁 ${T('Coffre suivant', 'Next chest')} (${chestsPending().length})</button>` : ''}`;
     o.querySelector('.chrew').classList.add('in');
   };
   if (c.open) { show(); return; }
+  let rolling = false;
+  const dz = o.querySelector('.chdice'), need = DICE_NEED[c.rar];
+  const diceUi = () => { dz.innerHTML = !fake && !c.dice && c.rar < 3 ? `<div class="chdq"><b>${T('Quitte ou double', 'Double or nothing')}</b><div class="small muted">${T(`Lance le dé : ${need} ou plus, ton coffre devient ${esc(CHR[c.rar + 1][0])}. Sinon il se brise et tu n'as rien.`, `Roll the dice: ${need} or more, your chest becomes ${esc(CHR[c.rar + 1][1])}. Otherwise it breaks and you get nothing.`)}</div><button class="btn sm" data-dice style="margin-top:8px">${diceSvg(6, 20)} ${T('Lancer le dé', 'Roll the dice')}</button></div>` : ''; };
+  diceUi();
+  dz.addEventListener('click', e => {
+    if (!e.target.closest('[data-dice]') || rolling || c.open || c.dice) return; rolling = true;
+    const n = 1 + Math.floor(Math.random() * 6), win = n >= need; c.dice = n; if (!win) { c.broke = 1; c.xp = 0; c.fr = 0; c.frs = {}; c.open = true; } save();
+    dz.innerHTML = `<div class="chdroll">${diceSvg(1 + Math.floor(Math.random() * 6), 72)}</div>`; const box = dz.firstChild; let k = 0;
+    const tk = setInterval(() => { box.innerHTML = diceSvg(1 + Math.floor(Math.random() * 6), 72); if (S.settings.haptic !== false && k % 3 === 0) haptic(15); if (++k >= 12) { clearInterval(tk); box.innerHTML = diceSvg(n, 72); box.classList.add('stop');
+      setTimeout(() => {
+        if (win) { chestFill(c, c.rar + 1); save(); const C2 = CHR[c.rar]; o.style.setProperty('--cc', C2[2]); o.querySelector('.chtt').textContent = `${T('COFFRE', 'CHEST')} ${T(C2[0], C2[1]).toUpperCase()}`; o.querySelector('.chbox').innerHTML = chestSvg(c.rar, 230, false); confetti(90); if (S.settings.haptic !== false) haptic([30, 40, 80]);
+          dz.innerHTML = `<div class="chdq"><b style="color:var(--cc)">${n}! ${T(`Ton coffre devient ${esc(C2[0])}`, `Your chest becomes ${esc(C2[1])}`)}</b></div>`; }
+        else { const bx = o.querySelector('.chbox'); bx.innerHTML = chestSvg(c.rar, 230, true); bx.classList.add('open', 'broke'); o.querySelector('.chhint').textContent = ''; dz.innerHTML = ''; if (S.settings.haptic !== false) haptic([80, 40, 80]); RC = {}; DV++; try { chestBtnSync(c); } catch (e) {} show(); }
+        rolling = false; }, 450); } }, 80);
+  });
   o.querySelector('.chbox').addEventListener('click', () => {
-    if (c.open) return; c.open = true; if (!fake) { const F = FRAGS(); Object.entries(chestFrs(c)).forEach(([t, k]) => F[t] = (F[t] || 0) + k); S.frag = (S.frag || 0) + (c.fr || 0); giveXp('chest', c.id, c.xp); RC = {}; DV++; save(); try { chestBtnSync(c); } catch (e) {} }
+    if (c.open || rolling) return; dz.innerHTML = ''; c.open = true; if (!fake) { const F = FRAGS(); Object.entries(chestFrs(c)).forEach(([t, k]) => F[t] = (F[t] || 0) + k); S.frag = (S.frag || 0) + (c.fr || 0); giveXp('chest', c.id, c.xp); RC = {}; DV++; save(); try { chestBtnSync(c); } catch (e) {} }
     const bx = o.querySelector('.chbox'); bx.innerHTML = chestSvg(c.rar, 230, true); bx.classList.add('open'); o.querySelector('.chhint').textContent = '';
     if (S.settings.haptic !== false) haptic([40, 60, 120]); setTimeout(() => { confetti(c.rar >= 2 ? 160 : 90); show(); }, 450);
   });
