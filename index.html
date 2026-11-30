@@ -8201,9 +8201,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.185.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.185.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.185.2', d: '2026-11-30', fr: ["Classement et guilde : transition en douceur vers les nouvelles règles de sécurité du serveur."], en: ["Rankings and guild: smooth transition to the new server security rules."]},
   {v: '9.185.1', d: '2026-11-30', fr: ["Classements plus fiables : les scores impossibles (niveau qui ne va pas avec l'XP, trop de séances, guilde au score irréaliste) ne sont plus affichés, et la fiche du classement se met à jour au plus une fois par minute."], en: ["More reliable rankings: impossible scores (level not matching XP, too many workouts, unrealistic guild score) are no longer shown, and your ranking entry updates at most once a minute."]},
   {v: '9.185.0', d: '2026-11-30', fr: ["Appli plus légère et plus fluide : l'historique des nouveautés se charge seulement quand tu l'ouvres, la sauvegarde ne fige plus l'écran quand tu coches tes séries, et ton niveau n'est plus recalculé à chaque affichage."], en: ["Lighter, smoother app: the update history loads only when you open it, saving no longer freezes the screen when you check sets, and your level is no longer recomputed on every screen."]},
   {v: '9.184.1', d: '2026-11-30', fr: ["Défis : le résultat (XP, gage, mise d'Or) attend le score final de ton ami, publié après la fin du défi. S'il n'arrive pas en 3 jours, ta mise t'est rendue.","Mises : si ton ami a une ancienne version qui n'a pas mis sa mise de côté, le gagnant récupère sa propre mise au lieu de doubler.","Clé dorée : elle n'est utilisée que si le coffre tiré est commun (un coffre déjà rare ou mieux la garde pour la prochaine fois).","Or : supprimer une séance le jour même rend la place dans les 2 séances payées par jour."], en: ["Challenges: the result (XP, forfeit, Gold bet) waits for your friend's final score, published after the challenge ends. If it never comes within 3 days, your bet is returned.","Bets: if your friend has an old version that didn't hold their bet, the winner gets their own bet back instead of doubling.","Golden key: only used when the drawn chest is common (a rare or better chest keeps it for next time).","Gold: deleting a workout the same day frees its slot in the 2 paid workouts per day."]},
@@ -10373,13 +10374,15 @@ const LB_N = 50, LB_TTL = 10 * 60000, LBKEY = 'cm-lb';
 const lbCache = () => { try { return JSON.parse(localStorage.getItem(LBKEY) || '{}'); } catch (e) { return {}; } };
 let lbLastOk = 0, lbRetryT = 0;
 const fsNow = () => firebase.firestore.FieldValue.serverTimestamp(); // heure du serveur : les règles s'en servent pour espacer les écritures
+/* Écriture avec horodatage serveur ; si les règles publiées ne connaissent pas encore « ts », on réessaie sans (transition en douceur) */
+async function fsSetTs(ref, o) { if (window.fsNoTs) { const {ts, ...r} = o; return ref.set(r); } try { return await ref.set(o); } catch (e) { if (!('ts' in o)) throw e; const {ts, ...r} = o; await ref.set(r); window.fsNoTs = 1; } }
 async function lbPush() {
   if (Date.now() - lbLastOk < 65e3) { clearTimeout(lbRetryT); lbRetryT = setTimeout(lbPush, 66e3 - (Date.now() - lbLastOk)); return; } // les règles refusent plus d'une écriture par minute
   if (S.settings.lbOn == null && !S.settings.lbOff) S.settings.lbOn = true; // tout le monde participe de base; on peut quitter
   if (!S.settings.lbOn || !GAME()) return; const u = typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser; if (!u) return;
   const h = hunter(), wk = S.history.filter(x => Date.now() - new Date(x.date) < 7 * 864e5).length;
   const base = {n: (myNm().replace(/^@/, '') || T('Aventurier', 'Adventurer')).slice(0, 24), l: h.lvl, p: h.p || 0, rk: h.rk, xp: Math.round(h.raw || h.xp), w: wk, f: myFrame() || '', e: myCos('emblem') || '', t: new Date().toISOString(), ts: fsNow(), ...lgFields()}, gf = glbFields();
-  try { await fbDb().collection('lb').doc(u.uid).set({...base, ...gf}); lbLastOk = Date.now(); } catch (e) { if (Object.keys(gf).length) { window.glbNo = 1; try { await fbDb().collection('lb').doc(u.uid).set(base); lbLastOk = Date.now(); } catch (e2) {} } }
+  try { await fsSetTs(fbDb().collection('lb').doc(u.uid), {...base, ...gf}); lbLastOk = Date.now(); } catch (e) { if (Object.keys(gf).length) { window.glbNo = 1; try { await fsSetTs(fbDb().collection('lb').doc(u.uid), base); lbLastOk = Date.now(); } catch (e2) {} } }
 }
 async function lbLoad(force) {
   const C = lbCache(), c = C[lbTab];
@@ -12445,8 +12448,8 @@ async function gldSync(force) {
     const rk = wkKey(new Date()), qk = wkKey(new Date(+new Date(rk + 'T12:00:00') - 3 * 864e5));
     const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString(), ts: fsNow(), ...(S.gcmOk && !window.gcNo ? {cm: gcMine()} : {}), ...(S.gcrOk ? {cr: gcrMine()} : {})}, mref = ref.collection('m').doc(u.uid);
     const mcl = clsCur() && !window.gldNoCl ? {cl: clsCur(), lk: pclLook(), cv: pclMast(clsCur()).lv} : {}, mra = raPub(rk);
-    if (mra && !window.gldNoRa) { try { await mref.set({...mdoc, ...mcl, ra: {...mra, wk: rk}}); } catch (e) { window.gldNoRa = 1; } }
-    if (!mra || window.gldNoRa) { if (mcl.cl) { try { await mref.set({...mdoc, ...mcl}); } catch (e) { window.gldNoCl = 1; await mref.set(mdoc); } } else await mref.set(mdoc); } // classe et attaques ajoutées si les règles Firebase l'acceptent
+    if (mra && !window.gldNoRa) { try { await fsSetTs(mref, {...mdoc, ...mcl, ra: {...mra, wk: rk}}); } catch (e) { window.gldNoRa = 1; } }
+    if (!mra || window.gldNoRa) { if (mcl.cl) { try { await fsSetTs(mref, {...mdoc, ...mcl}); } catch (e) { window.gldNoCl = 1; await fsSetTs(mref, mdoc); } } else await fsSetTs(mref, mdoc); } // classe et attaques ajoutées si les règles Firebase l'acceptent
     const ms = await ref.collection('m').limit(GLD_MAX + 5).get();
     g.name = String(d.name || g.name || '').slice(0, 30); g.emb = d.emb || '⚔️'; g.bn = d.bn || ''; g.owner = d.owner; g.me = u.uid;
     g.mem = gldMemOf(ms.docs, d.ban || [], wkk); g.ban = d.ban || [];
