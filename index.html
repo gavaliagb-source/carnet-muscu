@@ -8118,9 +8118,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.167.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.167.2'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.167.2', d: '2026-11-29', fr: ['Correction : changer sa photo de profil (ou ajouter une photo) ne faisait rien sur certains téléphones après avoir choisi l\'image. Un message confirme maintenant le changement, et tes amis voient la nouvelle photo plus vite.'], en: ['Fix: changing your profile photo (or adding a photo) did nothing on some phones after picking the image. A message now confirms the change, and your friends see the new photo sooner.']},
   {v: '9.167.1', d: '2026-11-29', fr: ['Chat de guilde : le bouton est maintenant en haut à droite (Guilde, Raid, Ma guilde), avec le nombre de messages non lus.'], en: ['Guild chat: the button is now at the top right (Guild, Raid, My guild), with the number of unread messages.']},
   {v: '9.167.0', d: '2026-11-29', fr: ['Raid : nouvelle présentation. Le boss est en grand en haut avec sa barre de vie, son point faible et sa particularité sont dans deux cases côte à côte, les alertes sont regroupées, et tes attaques sont en grille avec l\'arme, les talents et le chat dans une barre en haut.'], en: ['Raid: new layout. The boss is big at the top with its health bar, its weakness and trait are in two tiles side by side, alerts are grouped, and your attacks are in a grid with the weapon, talents and chat in a bar on top.']},
   {v: '9.166.0', d: '2026-11-29', fr: ['Chat de guilde : parle avec ta guilde (bouton « Chat » sur la carte du raid et dans Ma guilde). Les attaques du raid s\'affichent aussi dans le chat. Les messages restent 7 jours. Touche un membre pour masquer ses messages.'], en: ['Guild chat: talk with your guild ("Chat" button on the raid card and in My guild). Raid attacks show up in the chat too. Messages stay 7 days. Tap a member to hide their messages.']},
@@ -9194,6 +9195,9 @@ function addCardio(name, min) {
 /* La photo de profil est petite (dans les réglages). Les photos de progrès sont gardées dans une base locale du téléphone (IndexedDB) :
    elles ne partent dans aucune sauvegarde, elles restent privées sur ce téléphone. */
 function shrinkImg(file, max, q) {
+  if (/hei[cf]/i.test(file.type || '') || /\.hei[cf]$/i.test(file.name || '')) { // photo HEIC (iPhone) : le navigateur ne sait pas toujours la lire, on essaie quand même
+    if (typeof createImageBitmap === 'function') return createImageBitmap(file).then(b => { const k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); }).catch(() => { throw new Error(T('Ce format de photo (HEIC) ne peut pas être lu ici. Choisis une autre photo ou une capture d\'écran.', 'This photo format (HEIC) cannot be read here. Pick another photo or a screenshot.')); });
+  }
   return new Promise((ok, ko) => {
     const url = URL.createObjectURL(file), im = new Image();
     im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
@@ -13364,7 +13368,7 @@ document.addEventListener('click', e => {
     case 'st-share': { const rt = stAll().find(x => x.id === b.dataset.id); closeAll(); if (rt) { const c = JSON.parse(JSON.stringify(rt)); delete c.id; shareItem('s', [c], T(rt.n[0], rt.n[1] || rt.n[0])); } break; }
     case 'imp-ok': doImport(); break;
     case 'avatar': if (S.settings.avatar) { modal(`<h2>${T('Photo de profil', 'Profile photo')}</h2><div class="menu"><button class="btn block" data-act="avatar-new">📷 ${T('Changer la photo', 'Change photo')}</button><button class="btn danger block" data-act="avatar-del">${T('Retirer la photo', 'Remove photo')}</button><button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`); break; } // sinon : choisir tout de suite
-    case 'avatar-new': closeAll(); pickImage(async f => { try { S.settings.avatar = await shrinkImg(f, 240, .82); save(); render(); if (frOn()) frQueue(false); } catch (e) { toast('⚠️ ' + e.message); } }, true); break;
+    case 'avatar-new': closeAll(); pickImage(async f => { try { S.settings.avatar = await shrinkImg(f, 240, .82); save(); render(); toast(T('Photo de profil changée', 'Profile photo changed')); if (frOn()) frQueue(true); } catch (e) { toast('⚠️ ' + e.message); } }, true); break;
     case 'avatar-del': delete S.settings.avatar; save(); closeAll(); render(); if (frOn()) frQueue(false); break;
     case 'bw-quick': bwQuick(); break;
     case 'n-log': nLog(); break;
@@ -13596,7 +13600,12 @@ document.addEventListener('click', e => {
     case 'me-edit': closeAll(); openOnboard('edit'); break;
     case 'me-sex': window._meSex = b.dataset.s; b.parentNode.querySelectorAll('.btn').forEach(x => x.classList.toggle('primary', x === b)); break;
     case 'me-ok': saveMe(); break;
-    case 'pimg-cam': case 'pimg-alb': { const cb = window._pimgCb; closeModal(); const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (act === 'pimg-cam') i.setAttribute('capture', window._pimgFront ? 'user' : 'environment'); i.onchange = () => { if (i.files[0] && cb) cb(i.files[0]); }; i.click(); break; }
+    case 'pimg-cam': case 'pimg-alb': { // le champ fichier est ajouté à la page : sinon certains téléphones (iPhone, WebView Android) ne préviennent jamais quand la photo est choisie
+      const cb = window._pimgCb; closeModal(); document.querySelectorAll('input.pimgin').forEach(x => x.remove());
+      const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.className = 'pimgin'; i.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+      if (act === 'pimg-cam') i.setAttribute('capture', window._pimgFront ? 'user' : 'environment');
+      const done = () => { const f = i.files && i.files[0]; setTimeout(() => i.remove(), 1000); if (f && cb) cb(f); };
+      i.addEventListener('change', done); document.body.appendChild(i); i.click(); break; }
     case 'rt-upd': applyRoutineUpdate(); break;
     case 'rt-keep': { window._rtUpd = null; const c = $('#rtupd'); if (c) c.innerHTML = `<span class="small muted">✅ ${T('Routine gardée comme avant. Les changements restent dans cette séance seulement.', 'Routine kept as it was. The changes stay in this workout only.')}</span>`; break; }
     case 'h2r': h2rModal([b.dataset.hid]); break;
