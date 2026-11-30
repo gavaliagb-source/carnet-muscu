@@ -33,7 +33,8 @@ service cloud.firestore {
     }
     match /users/{uid} {
       allow read: if isMe(uid) || (signedIn() && (!('fr' in resource.data) || request.auth.uid in resource.data.fr));
-      allow create, update: if isMe(uid) && (!('fr' in d()) || (d().fr is list && d().fr.size() <= 500));
+      allow create, update: if isMe(uid) && (!('fr' in d()) || (d().fr is list && d().fr.size() <= 500))
+        && (!('rh' in d()) || (d().rh is map && d().rh.keys().hasOnly(['wk', 't']) && d().rh.wk is string && d().rh.wk.size() == 10 && d().rh.t is number));
       allow delete: if isMe(uid);
       match /ph/{pid} {           // photos partagées avec les amis
         allow read: if isMe(uid) || friendOf(uid);
@@ -50,7 +51,8 @@ service cloud.firestore {
     // ---------- Boîte de réception : n'importe quel joueur connecté peut m'écrire, en son propre nom ----------
     match /inbox/{uid}/m/{mid} {
       allow create: if signedIn() && d().from == request.auth.uid && d().keys().size() <= 16
-        && str(d().type, 10) && (!('name' in d()) || str(d().name, 60));
+        && str(d().type, 10) && (!('name' in d()) || str(d().name, 60))
+        && (!('ref' in d()) || (d().ref == 1 && d().type == 'req'));
       allow read, delete: if isMe(uid);
       allow update: if false;
     }
@@ -79,7 +81,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, update: if isMe(uid)
         && d().keys().hasOnly(['n','l','p','rk','xp','w','f','e','t','ts','lk','lx','lt','pk','px','gid','gn','ge','gl','gc','gs'])
-        && str(d().n, 24) && capMax('l', 9999) && capMax('p', 999) && capMax('w', 99)
+        && str(d().n, 24) && capMax('l', 2000) && capMax('p', 999) && capMax('w', 99)
         && capMax('xp', 5000000) && capRise('xp', 30000)          // XP totale : +30 000 au plus par écriture
         && capMax('lx', 12000) && capMax('px', 12000)             // XP de ligue de la semaine
         && (!('gs' in d()) || (d().gs is int && d().gs % 100000000 <= 20000000)) // score de guilde du mois
@@ -109,6 +111,10 @@ service cloud.firestore {
           && capMax('wk', 200000) && capMax('rp', 200000) && capMax('qp', 200000)
           && (!('cm' in d()) || (d().cm is list && d().cm.size() <= 15))
           && (!('cr' in d()) || (d().cr is list && d().cr.size() <= 40))
+          && (!('ra' in d()) || (d().ra is map && d().ra.keys().hasOnly(['wk', 'd', 'b', 'g', 'h', 'kl', 'ds'])
+            && d().ra.wk is string && d().ra.d is number && d().ra.b is list && d().ra.b.size() <= 8
+            && d().ra.g is map && d().ra.g.size() <= 20 && d().ra.h is list && d().ra.h.size() <= 4
+            && d().ra.ds is list && d().ra.ds.size() <= 7))
           // les scores ne bougent qu'une fois toutes les 15 s ; le chat et les réactions restent libres
           && ((!changed('xp') && !changed('wk') && !changed('rp')) || freshTs(15));
         allow delete: if isMe(uid) || (signedIn() && guild(gid).owner == request.auth.uid);
