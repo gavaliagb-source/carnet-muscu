@@ -408,8 +408,8 @@ html.moving :is(.rkf,.pfhead,.frhero,.armit,.chbtn,.cpw,.frm-glow,[class*="bn-"]
 .gtops{display:flex;gap:6px;margin-top:12px}.gtop{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:var(--card2);border-radius:10px;padding:7px 8px;font-size:12.5px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .gtop i{font-style:normal;font-weight:900;color:var(--muted);flex:none}.gtop em{font-style:normal;color:var(--muted);font-size:11px;margin-left:auto;flex:none}.gtop.me{outline:1.5px solid var(--accent)}.gtop.me i{color:var(--accent)}
 .gherocard{margin:0 0 12px}
-.ghwrap{margin:0 0 12px}.ghwrap .ghero{margin-bottom:0}.ghwrap.hasnext .ghero{border-bottom-left-radius:0;border-bottom-right-radius:0}
-.ghnext.clsnag{width:100%;margin:0;border-radius:0 0 18px 18px;border-top:0;padding:10px 14px;gap:10px;font:inherit;cursor:pointer}.ghnext b{display:block;font-size:14.5px}.ghnext small{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px}
+.gtabbody,.gseg{max-width:680px;margin-left:auto!important;margin-right:auto!important}.ghwrap{margin:0 0 12px}.ghwrap .ghero{margin-bottom:0}.ghwrap.hasnext .ghero{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.ghnext.clsnag,.ghnext.clsnag.seen{width:100%;margin:0;border-radius:0 0 18px 18px;border:1px solid color-mix(in srgb,var(--rc) 40%,var(--line));border-top:1px dashed color-mix(in srgb,var(--text) 10%,transparent);background:var(--card);padding:10px 14px;gap:10px;font:inherit;cursor:pointer}.ghnext b{display:block;font-size:14.5px}.ghnext small{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px}
 .ghnic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
 /* Guilde épurée */
 .gtabbody{margin-top:12px}
@@ -8127,9 +8127,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.169.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.169.1'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.169.1', d: '2026-11-29', fr: ['Guilde : la prochaine chose à faire est maintenant bien collée à ton statut (même contour), les quêtes finies descendent en bas de la carte Quêtes, et sur grand écran les cartes ne s\'étirent plus sur toute la largeur.'], en: ['Guild: the next thing to do now sits flush with your status (same border), finished quests move to the bottom of the Quests card, and on big screens the cards no longer stretch across the full width.']},
   {v: '9.169.0', d: '2026-11-29', fr: ['Guilde, onglet Aujourd\'hui : plus simple et sans doublons. Ton statut est en haut avec, juste dessous, la seule prochaine chose à faire (coffre, talent, forge…). La quête du jour et le donjon restent dans la carte Quêtes, juste en dessous, au lieu d\'apparaître deux fois. Le prochain déblocage est écrit sous ta barre d\'XP.'], en: ['Guild, Today tab: simpler and without duplicates. Your status is at the top with, right below it, the one next thing to do (chest, talent, forge…). The daily quest and dungeon stay in the Quests card just below, instead of showing twice. The next unlock is written under your XP bar.']},
   {v: '9.168.6', d: '2026-11-29', fr: ['« À faire maintenant » ne clignote plus : la carte est plus sobre, et une fois que tu l\'as touchée, elle devient discrète pour le reste de la journée.'], en: ['"Do this now" no longer blinks: the card is calmer, and once you have tapped it, it stays discreet for the rest of the day.']},
   {v: '9.168.5', d: '2026-11-29', fr: ['Historique des séances : les séries d\'un exercice passent à la ligne au lieu de sortir de l\'écran quand il y en a beaucoup.'], en: ['Workout history: an exercise\'s sets wrap to the next line instead of going off screen when there are many.']},
@@ -12555,7 +12556,7 @@ function gHeroSum() { // Statut + la prochaine chose à faire (une seule), coll�
   const nx = GAME() ? unlNext() : null, todo = GAME() ? doNow(true) : null;
   const dnk = todo ? dkey(new Date()) + '|' + todo.act + '|' + String(todo.t).replace(/<[^>]+>/g, '').slice(0, 40) : '', dnSeen = todo && (S.dnSeen || {})[dnk];
   const next = todo ? `<button class="ghnext clsnag${dnSeen ? ' seen' : ''}" data-act="${todo.act}" data-dn="${esc(dnk)}"${todo.v ? ` data-v="${todo.v}"` : ''}>${todo.img ? todo.img.replace(/46px|46\)/g, m => m.replace('46', '36')) : `<span class="ghnic">${ic('spark', 18)}</span>`}<span style="flex:1;min-width:0;text-align:left"><b>${todo.t}</b><small>${todo.s}</small></span><span class="btn sm primary" style="flex:none">${todo.b}</span></button>` : '';
-  return `<div class="ghwrap${next ? ' hasnext' : ''}"><div class="card sysw gwin gsum2 ghero" data-act="go" data-v="ghero" role="button" style="--rc:${hu.col}">
+  return `<div class="ghwrap${next ? ' hasnext' : ''}" style="--rc:${hu.col}"><div class="card sysw gwin gsum2 ghero" data-act="go" data-v="ghero" role="button" style="--rc:${hu.col}">
     <div class="ghinfo"><div class="sysh gsh">[ ${T('STATUT', 'STATUS')} ]</div>
       <div class="ghlv">${rkBadge(hu.rk, 'rkbig ghrk')}<div><small>${T('Niveau', 'Level')}</small><b>${hu.lvl}</b></div></div>
       <b class="ghname">${k ? esc(pclName(k) + ' ' + pclMast(k).title) : esc(hu.title)}</b>
@@ -12572,7 +12573,8 @@ function gQuestSum() {
   const dr = row(`<span class="stile gqrk" style="--h:#fb923c">${esc(dg.rk)}</span>`, `${T('Donjon', 'Dungeon')} · ${esc(dg.text)}`, `${gFmt(Math.min(dg.cur, dg.goal))} / ${gFmt(dg.goal)} · ${T('cette semaine', 'this week')}`, pc(dg.cur, dg.goal), dg.done, door ? `<span class="gcta">${T('Choisir ma porte', 'Pick my door')}</span>` : '');
   const br = bo ? row(sTile('skull', '#f87171'), esc(bo.name), bo.done ? T('Épreuve du mois réussie', 'Monthly trial won') : `${T('Épreuve du mois', 'Monthly trial')} · ${bo.left} ${T('j', 'd')}`, pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done) : '';
   const miss = pen && !q.rest ? `<span class="gqmiss">${ic('alert', 14)} ${T('Quête d\'hier ratée : −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP', 'Yesterday\'s quest failed: −' + qfXP(qFail()[dkey(new Date(Date.now() - 864e5))]) + ' XP')}</span>` : '';
-  return `<div class="card sysw gwin gsum2 gcol gquest" data-act="go" data-v="gquests" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('QUÊTES', 'QUESTS')} ]</span><small>${nd} / ${tot} ${T('accomplies', 'complete')}</small><span class="chev">${CHEV}</span></div>${qr}${dr}${br}${miss}</div>`;
+  const rows = [[qr, q.rest || q.done], [dr, dg.done], [br, bo && bo.done]].filter(x => x[0]).sort((a, b) => (a[1] ? 1 : 0) - (b[1] ? 1 : 0)).map(x => x[0]).join(''); // ce qui reste à faire en haut, le fini en bas
+  return `<div class="card sysw gwin gsum2 gcol gquest" data-act="go" data-v="gquests" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('QUÊTES', 'QUESTS')} ]</span><small>${nd} / ${tot} ${T('accomplies', 'complete')}</small><span class="chev">${CHEV}</span></div>${rows}${miss}</div>`;
 }
 function gRaidSum() {
   const fr = FRS().list.length;
