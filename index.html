@@ -7079,7 +7079,9 @@ function dailyQuest0(d, extra) {
       const top = ws.reduce((a, x) => e1rm(x.w, x.r) > e1rm(a.w, a.r) ? x : a); let st = null; if (!pin) try { st = stagnation(n); } catch (e) {}
       return {n, pb: e1rm(top.w, top.r), w: +top.w, r: +top.r, st: !!st}; }).filter(Boolean);
     if (!L.length) return null; const sg = L.filter(x => x.st), C = sg.length ? sg : L, x = C[sd % C.length], wv = (+x.w.toFixed(2)).toLocaleString(LOC());
-    return {id: 'over', pk: 'over|' + x.n, ic: '📈', goal: 1, t: [`Bats ton ${wv}×${x.r} sur ${x.n}`, `Beat your ${wv}×${x.r} on ${x.n}`],
+    const tdS = S.history.filter(h => dkey(h.date) === k).flatMap(h => h.exercises.filter(e => norm(e.name) === norm(x.n))).flatMap(e => work(e.sets)).filter(y => y.u !== 's' && y.u !== 'c' && +y.w > 0 && +y.r > 0), tb = tdS.length ? tdS.reduce((a, y) => e1rm(y.w, y.r) > e1rm(a.w, a.r) ? y : a) : null;
+    const tbx = tb && e1rm(tb.w, tb.r) <= x.pb + 1e-9 ? [` (aujourd'hui : ${(+(+tb.w).toFixed(2)).toLocaleString(LOC())}×${tb.r}${Math.abs(e1rm(tb.w, tb.r) - x.pb) < 1e-6 ? ', égalité : il faut faire mieux' : ''})`, ` (today: ${(+(+tb.w).toFixed(2)).toLocaleString(LOC())}×${tb.r}${Math.abs(e1rm(tb.w, tb.r) - x.pb) < 1e-6 ? ', a tie: you need to do better' : ''})`] : ['', ''];
+    return {id: 'over', pk: 'over|' + x.n, ic: '📈', goal: 1, t: [`Bats ton ${wv}×${x.r} sur ${x.n}${tbx[0]}`, `Beat your ${wv}×${x.r} on ${x.n}${tbx[1]}`],
       cur: hs => hs.some(h => h.exercises.some(e => norm(e.name) === norm(x.n) && exBest(e) > x.pb + 1e-9)) ? 1 : 0};
   };
   const vst = u === 'kg' ? 50 : 100;
@@ -8122,9 +8124,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.168.3'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.168.4'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [
+  {v: '9.168.4', d: '2026-11-29', fr: ['Quête « Bats ton … » : si tu as fait l\'exercice sans battre ta marque, la quête affiche ce que tu as fait aujourd\'hui (et dit quand c\'est une égalité).'], en: ['"Beat your …" quest: if you did the exercise without beating your mark, the quest shows what you did today (and says when it is a tie).']},
   {v: '9.168.3', d: '2026-11-29', fr: ['Carte de héros : elle a maintenant la même forme que les bannières, pour qu\'on voie l\'image en entier (sur grand écran, la carte ne s\'étire plus sur toute la largeur).'], en: ['Hero card: it now has the same shape as the banners, so you see the whole image (on big screens, the card no longer stretches across the full width).']},
   {v: '9.168.2', d: '2026-11-29', fr: ['Carte de héros : la bannière est maintenant centrée au lieu de montrer seulement le haut de l\'image, surtout sur grand écran.'], en: ['Hero card: the banner is now centered instead of showing only the top of the image, especially on big screens.']},
   {v: '9.168.1', d: '2026-11-29', fr: ['Bannières plus nettes : elles sont maintenant en haute définition sur ta carte de héros, ton profil et la guilde (surtout visible sur grand écran). Les petites vignettes de l\'armurerie restent légères pour charger vite.'], en: ['Sharper banners: they are now high definition on your hero card, profile and guild (most visible on big screens). The small armory thumbnails stay light to load fast.']},
