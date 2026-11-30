@@ -30,9 +30,19 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open('carnet-img').then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }))));
     return;
   }
+  // Images de l'appli (coffres, boss, bannières, armes…) : la copie en cache s'affiche tout de suite, la nouvelle se télécharge en arrière-plan.
+  // Si le réseau coupe, on ne renvoie jamais la page à la place d'une image (sinon : image cassée).
+  if (u.origin === location.origin && /\.(webp|png|jpe?g|gif|svg)$/i.test(u.pathname)) {
+    e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(hit => {
+      const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net.catch(() => Response.error());
+    })));
+    return;
+  }
   e.respondWith(fetch(e.request).then(r => {
-    const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
-  }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
+    const copy = r.clone(); if (r.ok) caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
+  }).catch(() => caches.match(e.request).then(r => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
 });
 // Toucher une notification (cell ou montre) ramène à l'appli, sur la séance
 self.addEventListener('notificationclick', e => {
