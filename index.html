@@ -579,6 +579,11 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .prch{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card2);border:1.5px solid #a78bfa;border-radius:14px;padding:8px 12px}.prch small{display:block;color:var(--muted);font-size:12px}
 .moonb{display:flex;gap:10px;align-items:center;border:1.5px solid #a78bfa;background:color-mix(in srgb,#a78bfa 12%,var(--card));border-radius:14px;padding:10px 12px;margin-bottom:12px}.moonb .mn{width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f5f3ff,#c4b5fd 55%,#7c3aed);box-shadow:0 0 14px #a78bfa}.moonb b{color:#c4b5fd}.moonb small{display:block;color:var(--muted);font-size:12px}
 .hcal .calsticky{position:static}.hcal{margin-bottom:14px}
+.ob-gsec{margin-top:10px;background:transparent!important;border:1px solid var(--line)!important;color:var(--text)!important;box-shadow:none!important}.svcard{border:1.5px solid #60a5fa;background:color-mix(in srgb,#60a5fa 10%,var(--card));border-radius:14px;padding:12px;margin-top:12px;text-align:left}
+.wfoc{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-width:32px;height:26px;padding:0 6px;font-size:14px;line-height:1}
+.bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
+.setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
+.setrow.swiping{transition:none}.setrow.swok{background:color-mix(in srgb,var(--ok) 18%,transparent);border-radius:10px}
 .cdseg{margin:0 0 12px}.trseg button{font-size:12.5px;padding-left:4px;padding-right:4px;white-space:nowrap}.rcmini{cursor:pointer}.rcchips{display:flex;flex-wrap:wrap;gap:6px}.rcchip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:hsl(var(--rh) 70% 45% / .16);color:hsl(var(--rh) 75% 62%);border:1px solid hsl(var(--rh) 70% 45% / .45)}.recwk{display:flex;gap:6px;height:46px;align-items:flex-end;margin-top:12px}.recwk span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end}.recwk i{display:block;width:100%;max-width:22px;border-radius:4px}.recwk small{font-size:10px;color:var(--muted)}.nkcal{margin:8px 0 8px}.nkcal b{font-size:30px;font-weight:900}.nbar{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:2px}.nbar i{display:block}.nmac{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}.nmac span{flex:1;min-width:90px;display:flex;flex-direction:column;font-size:12px;color:var(--muted)}.nmac span i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.nmac b{color:var(--text);font-size:17px}
 .guide .gbar{height:6px;border-radius:4px;background:var(--line);margin:10px 0 6px;overflow:hidden}.guide .gbar i{display:block;height:100%;background:var(--accent)}.grow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 2px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit}.grow.ok{opacity:.55}.gck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:#111}.grow.ok .gck{background:var(--accent);border-color:var(--accent)}nav button{position:relative}.navdot{display:none;position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}nav button.new .navdot{display:block}
 .cpw.slp .cpsq{position:relative;display:block;max-width:100%}.cpw.slp .cpsq img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:fill;animation:cpBr 4.8s ease-in-out infinite}.cpw.slp .cpfx{left:var(--zx);top:var(--zy);right:auto}.cpw.slp .cpfx.b{margin:-.5em 0 0 .7em}@keyframes cpBr{0%,100%{transform:scale(1,1)}50%{transform:scale(1.008,1.03)}}
@@ -2791,7 +2796,7 @@ function finishWorkout() {
     const tm = isTimed(e);
     const o = {name: e.name, sets: e.sets.filter(s => s.done || (s.r !== '' && +s.r > 0)).map(s => {
       const x = {w: s.w === '' ? '' : +s.w, r: +s.r || +s.ph || 0};
-      if (s.t) x.t = s.t; if (s.n) x.n = s.n; if (s.bs) x.bs = 1; if (s.rir != null && s.rir !== '') x.rir = +s.rir; if (tm) x.u = 's';
+      if (s.t) x.t = s.t; if (s.n) x.n = s.n; if (s.bs) x.bs = 1; if (s.rir != null && s.rir !== '') x.rir = +s.rir; if (+s.rpe) x.rpe = +s.rpe; if (tm) x.u = 's';
       if (isCardio(e)) { x.u = 'c'; x.w = ''; if (s.km !== '' && s.km != null) x.km = +s.km; if (s.inc !== '' && s.inc != null) x.inc = +s.inc; const c = cardioCalc(CARDIO_KIND(e.name), x.r, x.km, x.inc, bodyKg()); if (c) { x.kc = c.kcal; x.st = c.steps; } }
       return x;
     })};
@@ -2839,7 +2844,7 @@ function finishWorkout() {
       ${sysNew.dungeon ? `<div style="margin:6px 0">⚔️ ${T('Donjon de la semaine terminé', 'Dungeon of the week cleared')} <b>+${GOLD.dg + (sysNew.dungeon.hard ? GOLD2.dgh : 0)} ${T('Or', 'Gold')}</b>${sysNew.dgChest ? ` · ${T('un coffre t\'attend dans la Guilde', 'a chest awaits in the Guild')}` : ''}</div>` : ''}
       ${cpBond && (cpBond.add || cpBond.gift) ? `<div class="cpfin" style="--cc:${cpBond.k.col}"><img src="${cpBond.k.img}" alt=""><span><b>${esc(cpBond.k.name)}</b> ${cpBond.add ? `<b class="cph">+${cpBond.add} ${ic('heart', 14)}</b><br><span class="small muted">${T('Caresse-le dans la Guilde pour les lui donner', 'Pet it in the Guild to give them')}</span>` : ''}${cpBond.gift ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${cpBond.gift} ${T('Or', 'Gold')}</b>` : ''}${cpBond.egg ? `<br><b style="color:#eab308">${T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')}</b>` : ''}${cpBond.lvA > cpBond.lvB ? `<br><b style="color:var(--cc)">${T('Nouveau lien', 'New bond')} : ${esc(T(BOND[cpBond.lvA][1][0], BOND[cpBond.lvA][1][1]))}</b><br><span class="small muted">${esc(T(BOND[cpBond.lvA][2][0], BOND[cpBond.lvA][2][1]))}</span>` : ''}</span></div>` : ''}
       ${sysNew.boss ? `<div style="margin:8px 0;font-size:17px">☠️ <b>${T('BOSS VAINCU!', 'BOSS DEFEATED!')}</b> ${esc(sysNew.boss.name)} <b>+${GOLD.boss} ${T('Or', 'Gold')}</b></div>` : ''}
-      ${chest ? chestBtn(chest) : ''}${GAME() ? dgLine() : ''}
+      ${chest ? chestBtn(chest) : ''}${GAME() ? dgLine() : ''}${svCard()}
       ${cpEvo ? `<button class="btn block chbtn" style="--cc:${cpA.col}" data-act="comp-evo">✨ ${cpA.st === 3 ? T('Forme dorée !', 'Golden form!') : T('Ton compagnon grandit !', 'Your companion grows!')} <b>${T('Voir', 'See')}</b></button>` : ''}
       ${cpRdy ? `<button class="btn block chbtn" style="--cc:#eab308;margin-top:8px" data-act="comp-choose">${T('Ton œuf est prêt : choisis ton compagnon', 'Your egg is ready: choose your companion')}</button>` : ''}
       ${prs.length ? `<div class="small" style="margin:6px 0;color:var(--accent)">⚔️ ${prs.length > 1 ? T(`${prs.length} armes améliorées !`, `${prs.length} weapons upgraded!`) : T('Arme améliorée !', 'Weapon upgraded!')}${CLN()} ${prs.map(r => esc(r.name)).join(', ')}</div>` : ''}
@@ -2857,6 +2862,7 @@ function finishWorkout() {
     <button class="btn primary block" data-act="close">Super</button>`, {id: 'finsheet', onclose: () => { try { localStorage.removeItem('rl-finpend'); } catch (e) {} }});
   try { localStorage.setItem('rl-finpend', JSON.stringify({hid: id, t: Date.now()})); } catch (e) {}
   setTimeout(() => finAnim(huBefore, huAfter), 60);
+  if (GAME() && a.prQ && a.prQ.length) setTimeout(() => { const x = a.prQ[a.prQ.length - 1]; try { prWin({name: x.n}, {w: x.w, r: x.r}, true); } catch (er) {} }, 1200); // grand écran de record : à la fin de la séance seulement
 }
 /* L'appli a été rechargée pendant l'écran de fin (souvent quand l'appareil photo s'ouvre sur Android) : on le rouvre en version courte */
 function finResume() {
@@ -3074,8 +3080,8 @@ function vWorkout() {
   if (!a) { setRoot('train'); return vTrain(); }
   if (!a.exercises.length) return `<div class="empty">Séance vide. Ajoute ton premier exercice.</div><button class="btn primary block" data-act="add-exo">＋ Ajouter un exercice</button><div class="gap"></div><button class="btn danger block" data-act="cancel-workout">Abandonner</button>`;
   const {d: dS, n: nS} = woStats(), ce = curEx();
-  const ftog = `<button class="btn sm block ftog" data-act="focus-tog">⛶ ${focusOn ? T('Voir toute la séance', 'Show the whole workout') : T('Mode focus (une série à la fois)', 'Focus mode (one set at a time)')}</button>`;
-  const prog = `<div class="wprog"><div class="row between small"><span>${ce >= 0 ? T(`Exercice ${ce + 1}/${a.exercises.length}`, `Exercise ${ce + 1}/${a.exercises.length}`) : T('✅ Tout est fait!', '✅ All done!')}</span><span class="row" style="gap:10px"><span id="hrlive">${hrLiveTxt()}</span><span class="muted">${dS}/${nS} ${T('séries', 'sets')}</span></span></div><div class="pbar"><div style="width:${nS ? Math.round(dS / nS * 100) : 0}%"></div></div>${woQuest(a)}</div>`;
+  const ftog = ''; // 9.194 : le mode focus est un petit bouton dans la barre du haut (la 1re série reste visible sans défiler)
+  const prog = `<div class="wprog"><div class="row between small"><span>${ce >= 0 ? T(`Exercice ${ce + 1}/${a.exercises.length}`, `Exercise ${ce + 1}/${a.exercises.length}`) : T('✅ Tout est fait!', '✅ All done!')}</span><span class="row" style="gap:10px"><span id="hrlive">${hrLiveTxt()}</span><span class="muted">${dS}/${nS} ${T('séries', 'sets')}</span><button class="wfoc" data-act="focus-tog" aria-label="${focusOn ? T('Voir toute la séance', 'Show the whole workout') : T('Mode focus', 'Focus mode')}">${focusOn ? '☰' : '⛶'}</button></span></div><div class="pbar"><div style="width:${nS ? Math.round(dS / nS * 100) : 0}%"></div></div>${woQuest(a)}</div>`;
   if (focusOn) return prog + vFocus();
   return prog + ftog + (deloadOn() ? `<div class="card" style="border-color:var(--warm);padding:10px 14px"><span class="small">🪶 Semaine de récupération : charges −${S.settings.deload.pct} %</span></div>` : '') + a.exercises.map((e, ei) => {
     const last = lastFor(e.name), prev = prevFor(e.name), tm = isTimed(e);
@@ -3092,16 +3098,17 @@ function vWorkout() {
       ${sideOf(e.name) ? `<div class="last sidenote" data-act="ex-menu" data-e="${ei}">${ic('scale', 13)} ${sideNote(e.name)}</div>` : ''}${hurtNote(e.name, ei)}
       ${e.mach ? `<div class="last">⚖️ ${T('Machine', 'Machine')}${CLN()} ${dec1(e.mach.v)} ${e.mach.u} = ${dec1(e.mach.u === 'kg' ? e.mach.v * KG : e.mach.v / KG)} ${U()}</div>` : ''}
       ${(() => { const sg = suggestFor(e); return sg ? `<div class="sug"><span>💡 Haut de la fourchette atteint (${esc(sg.from)}). Essaie <b>${dec1(sg.top)} ${U()}${sg.bw ? ' de lest' : ''}</b>${sideOf(e.name) && !sg.bw ? ` (${dec1(+wShow(e.name, sg.top))} ${T('par côté', 'per side')})` : ''}.${(() => { const lw = Math.max(...e.sets.filter(s => s.t !== 'W').map(s => +s.w || 0)); return lw > 0 && (sg.top - lw) / lw > 0.1 ? `<br><span class="small muted">${T('Gros saut : vise d\'abord le bas de ta plage de reps avec la nouvelle charge.', 'Big jump: aim for the bottom of your rep range with the new weight first.')}</span>` : ''; })()}</span><span class="row" style="gap:4px;flex-direction:column"><button class="btn primary sm" data-act="apply-sug" data-e="${ei}">Appliquer</button><button class="linkbtn small" data-act="inc-menu" data-e="${ei}">${isDB(e.name) && +S.settings.dbStep > 0 ? T('haltères ', 'dumbbells ') + dec1(+S.settings.dbStep) : '+' + dec1(incFor(e.name))} ${U()} ⚙️</button></span></div>` : ''; })()}
-      <div class="colhead w5"><span>#</span><span>${S.settings.prevMode === 'best' ? T('Meilleur', 'Best') : 'Précédent'}</span><span>${isBWEx(e.name) ? '+' + U() : sideOf(e.name) ? U() + T('/côté', '/side') : U()}</span><span>${tm ? 'Sec' : 'Reps'}</span><span></span></div>
+      <div class="colhead w5${S.settings.rpeCol ? ' rpe' : ''}"><span>#</span><span>${S.settings.prevMode === 'best' ? T('Meilleur', 'Best') : T('Précédent', 'Previous')}</span><span>${isBWEx(e.name) ? '+' + U() : sideOf(e.name) ? U() + T('/côté', '/side') : U()}</span><span>${tm ? 'Sec' : 'Reps'}</span>${S.settings.rpeCol ? '<span>RPE</span>' : ''}<span></span></div>
       ${e.sets.map((s, si) => {
         const k = s.t === 'W' ? wu++ : wi++;
         const running = sw && sw.ei === ei && sw.si === si;
         const chk = tm && !s.done && (s.r === '' || s.r == null) ? (running ? `<span id="swv">${fmtSec((Date.now() - sw.t0) / 1000)}</span>` : '▶') : '✓';
-        return `<div class="setrow w5 ${s.done ? 'done' : ''}">
+        return `<div class="setrow w5${S.settings.rpeCol ? ' rpe' : ''} ${s.done ? 'done' : ''}" data-se="${ei}-${si}">
           <button class="nb t-${s.t || 'N'} ${s.n || (s.rir != null && s.rir !== '') ? 'hasn' : ''}" data-act="set-menu" data-e="${ei}" data-s="${si}" aria-label="Type, RIR et note de la série">${s.t === 'W' ? 'É' : s.t === 'D' ? 'D' : wi}</button>
           <button class="prev" data-act="use-prev" data-e="${ei}" data-s="${si}" aria-label="Reprendre la performance précédente">${prevCell(prev, s, k, e.name)}</button>
           <input inputmode="decimal" value="${esc(wShow(e.name, s.w))}" placeholder="${isBWEx(e.name) ? BWL() : '—'}" data-in="w" data-e="${ei}" data-s="${si}">
           <input inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(s.ph)}" data-in="r" data-e="${ei}" data-s="${si}">
+          ${S.settings.rpeCol ? `<button class="rpeb${s.rpe ? ' on' : ''}" data-act="rpe-cyc" data-e="${ei}" data-s="${si}" aria-label="RPE">${s.rpe ? dec1(+s.rpe) : '—'}</button>` : ''}
           <button class="check ${running ? 'run' : ''} ${s.done && s.pr ? 'pr' : ''} ${justChk === ei + '-' + si ? 'pop' : ''}" data-act="done" data-e="${ei}" data-s="${si}" aria-label="${tm ? 'Chrono / valider' : 'Valider la série'}">${s.done && s.pr ? '🏆' : chk}</button>
         </div>${s.n || (s.rir != null && s.rir !== '') ? `<div class="last">${s.rir != null && s.rir !== '' ? 'RIR ' + esc(s.rir) + ' ' : ''}${s.n ? '📝 ' + esc(s.n) : ''}</div>` : ''}`;
       }).join('')}
@@ -3497,6 +3504,7 @@ function setSeance() {
       sTog('autoScroll', S.settings.autoScroll !== false, T('Passer à l\'exercice suivant', 'Go to the next exercise'), T('Après la dernière série (et alterner en superset)', 'After the last set (and alternate in supersets)')) +
       sTog('wake', S.settings.wake === true, T('Garder l\'écran allumé', 'Keep the screen on'), T('Consomme de la batterie, pas nécessaire pour le bip.', 'Uses battery, not needed for the beep.')) +
       sTog('stagOn', !S.settings.stagOff, T('Alertes de plateau', 'Plateau alerts')) +
+      sTog('rpeCol', S.settings.rpeCol === true, T('Colonne RPE', 'RPE column'), T('Note ton effort de 6 à 10 après chaque série (10 = plus aucune répétition possible).', 'Rate your effort from 6 to 10 after each set (10 = no rep left).')) +
       sTog('bwVol', S.settings.bwVol !== false, T('Poids de corps dans le volume', 'Bodyweight in volume'), bw)) +
     sGrp(T('Intensité', 'Intensity'), sSel('effort', T('Intensité de tes séries', 'How hard you train your sets'), EFFORTS(), S.settings.effort || 'normal') +
       sBtn('smart-all', T('Appliquer le plan auto à toutes mes routines', 'Apply the auto plan to all my routines'), {nochev: true}),
@@ -5156,6 +5164,7 @@ function evCheck() {
 const evGold = e => Math.round((+(e.q && e.q.xp) || 0) / 10); // quête d'événement : payée en Or (économie v2)
 /* Annonce d'un événement : une fenêtre la première fois que tu ouvres l'appli pendant l'événement */
 function evAnnounce() {
+  if (S.active) return; // pas de fenêtre pendant une séance
   if (!GAME() || modals.length || S.active) return;
   const e = evNow(); if (!e) return; S.evSeen = S.evSeen || {}; if (S.evSeen[e.id]) return;
   const end = new Date(+e.b - 1).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'});
@@ -7059,16 +7068,17 @@ function bossLine(name, ei) {
   const e = a && ei != null ? a.exercises[ei] : null, opts = b.ty === 'r' ? [{w: '', r: b.target}] : bossSets(b.target, e && e.target ? e.target.reps : '');
   const hpN = bossHpPts(b, Math.max(b.cur || 0, a && a.bossBest || 0)), phN = bossPhase(hpN), fx = a && a.bossFx && Date.now() - a.bossFx.t < 1200 ? a.bossFx : null;
   const mini = `<div class="bmini">${bossArt(bossIdxOf(b.nm), (fx ? 'hit ' : '') + phN)}<div style="flex:1;min-width:0"><div class="goal bossbar" style="margin:0 0 3px"><div style="width:${hpN / 10}%"></div></div><div class="small muted">${hpN} / 1 000 ${T('PV', 'HP')}${phN ? ` · <b style="color:#ff4d4d">${bossPhaseTxt(phN)}</b>` : ''}</div></div>${fx ? (fx.d > 0 ? `<span class="bdmg">−${fx.d} ${T('PV', 'HP')}</span>` : `<span class="bdmg blk">${T('Bloqué', 'Blocked')}</span>`) : ''}</div>`;
-  return `<div class="bossline">☠ <b>${T('Exercice de l\'épreuve', 'Trial exercise')}</b> · ${esc(b.name)}${mini}
+  const o0 = opts[0] || {}, aim = o0.w === '' || o0.w == null ? `${o0.r} reps` : `${o0.w} × ${o0.r}`;
+  return `<details class="bossline bossfold"${a && a.bossOpen ? ' open' : ''}><summary data-act="boss-fold">☠ <b>${T('Épreuve', 'Trial')}</b> · ${T('vise', 'aim for')} <b>${esc(aim)}</b> <span class="muted">· ${hpN} / 1 000 ${T('PV', 'HP')}</span></summary>${mini}
     <div class="small" style="margin-top:3px">${T('Pas de série en plus : réussis <b>un de ces choix</b> dans une de tes séries normales.', 'No extra set: hit <b>one of these</b> in one of your normal sets.')}</div>
     <div class="bossopts">${opts.map(x => `<button class="btn sm" data-act="boss-fill" data-e="${ei == null ? '' : ei}" data-w="${x.w}" data-r="${x.r}">${x.w === '' ? `${x.r} reps` : `${x.w} × ${x.r}`}</button>`).join('')}</div>
-    <div class="small muted">${T('Touche un choix pour le mettre dans ta prochaine série. Raté? Continue normalement, tu as tout le mois.', 'Tap one to put it in your next set. Missed? Carry on as usual, you have all month.')}</div></div>`;
+    <div class="small muted">${T('Touche un choix pour le mettre dans ta prochaine série. Raté? Continue normalement, tu as tout le mois.', 'Tap one to put it in your next set. Missed? Carry on as usual, you have all month.')}</div></details>`;
 }
 /* Record battu en séance (9.192) : un écran à lui, un coffre épique (1 par jour) et un message dans le chat de ta guilde (3 par jour au maximum) */
-function prWin(e, s) {
+function prWin(e, s, noChat) {
   const td = dkey(new Date()), w = +s.w ? `${dec1(+s.w)} ${U()}` : T('poids du corps', 'bodyweight'), line = `${w} × ${+s.r || 0}`; let chest = null;
   if (S.prChest !== td) { S.prChest = td; chest = chestFill({id: 'pr' + Date.now(), t: Date.now(), open: false, pr: 1}, 2); (S.chests = S.chests || []).push(chest); save(); }
-  try { prChat(e.name, line); } catch (er) {}
+  if (!noChat) try { prChat(e.name, line); } catch (er) {}
   const k = clsCur();
   modal(`<div class="prwin"><div class="prhero">${k ? pclImg(k, 150) : `<span class="prtro">${ic('trophy', 72)}</span>`}<i class="prslash"></i></div><div class="sysh" style="color:#f5c542">[ ${T('NOUVEAU RECORD', 'NEW RECORD')} ]</div>
     <div class="prex">${esc(e.name)}</div><div class="prbig">${esc(line)}</div>
@@ -8357,9 +8367,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.193.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.194.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.194.0', d: '2026-11-30', fr: ["Premier lancement : « Essayer sans compte » d'abord, et seulement 3 étapes (objectif, niveau, style). Ton programme de départ est prêt tout seul. Après ta séance, l'appli te propose de la sauvegarder avec Google.", "En séance : la première série est visible sans défiler. L'épreuve du mois tient en une ligne (touche-la pour la déplier) et le mode focus est un petit bouton en haut.", "Plus de visite guidée ni de fenêtre pendant une séance. Un record donne une petite animation tout de suite, et son grand écran arrive à la fin de la séance.", "Valide une série en touchant sa ligne ou en la glissant vers la droite.", "Nouvelle colonne RPE (effort de 6 à 10), à activer dans Réglages → Séance.", "Appli Android : bouton « Série faite » dans la notification de l'écran verrouillé.", "Corrigé : un coffre acheté chez Barnabé n'arrivait pas dans tes coffres depuis la 9.188. Les coffres manquants de cette semaine te sont livrés."], en: ["First launch: “Try without an account” first, and only 3 steps (goal, level, style). Your starting program is ready on its own. After your workout, the app offers to back it up with Google.", "During a workout: the first set is visible without scrolling. The monthly trial fits on one line (tap it to expand) and focus mode is a small button at the top.", "No more tours or pop-ups during a workout. A record gives a small animation right away, and its big screen comes at the end of the workout.", "Log a set by tapping its row or swiping it to the right.", "New RPE column (effort from 6 to 10), to turn on in Settings → Workout.", "Android app: “Set done” button in the lock-screen notification.", "Fixed: a chest bought from Barnaby did not reach your chests since 9.188. This week's missing chests are delivered."]},
   {v: '9.193.0', d: '2026-11-30', fr: ["Supprimer mon compte efface maintenant aussi les copies de tes photos de progrès sauvegardées en ligne et ton code ami.", "Nouveau réglage : Réglages → Confidentialité et compte → Statistiques d'usage anonymes, pour les couper quand tu veux.", "Politique de confidentialité mise à jour : statistiques d'usage anonymes, notifications Android, et comment supprimer ton compte, avec ou sans l'appli.", "Appli Android : les nouvelles de tes amis sont vérifiées toutes les 2 heures au lieu de 15 minutes, pour ménager la batterie et les serveurs."], en: ["Delete my account now also erases the copies of your progress photos saved online and your friend code.", "New setting: Settings → Privacy and account → Anonymous usage statistics, to turn them off any time.", "Privacy policy updated: anonymous usage statistics, Android notifications, and how to delete your account, with or without the app.", "Android app: your friends' news is checked every 2 hours instead of every 15 minutes, to save battery and server load."]},
   {v: '9.192.0', d: '2026-11-30', fr: ["Donjon intégré aux coffres : chaque séance de la semaine ouvre une salle (potion aux salles 2 et 4), et au bout t'attend un coffre épique. Plus de porte à choisir.", "Record battu : un écran à lui, avec ton héros qui frappe, le record en grand et un coffre épique (1 par jour). Ta guilde est prévenue dans le chat.", "Lune de chance : une bannière te prévient 3 jours avant, pour garder tes coffres et les ouvrir avec +1 au dé.", "Historique et calendrier réunis : le calendrier en haut, tes séances juste en dessous.", "Statistiques : les rangs par muscle et le bilan de l'année sont maintenant dedans."], en: ["Dungeon merged into chests: each workout of the week opens a room (a potion at rooms 2 and 4), and an epic chest waits at the end. No more door to pick.", "Record broken: its own screen, with your hero striking, the record shown big and an epic chest (1 per day). Your guild is told in the chat.", "Luck moon: a banner warns you 3 days ahead, so you can save your chests and open them with +1 to the dice.", "History and calendar together: the calendar at the top, your workouts right below.", "Statistics: muscle ranks and the year review now live there."]},
   {v: '9.191.0', d: '2026-11-30', fr: ["Marchand : 5 articles par semaine (2 potions, 1 coffre, 1 clé ou article du moment, 1 cadre). Moins de choix, plus de rareté.", "Défis : 3 défis prêts à lancer (le plus de pompes en 3 jours, le plus de séances cette semaine, le plus de volume en 7 jours) et un bouton Personnaliser.", "Ton compagnon t'accompagne pendant la séance : il réagit à tes séries et fête tes records. Ses cœurs viennent seulement de tes séances terminées.", "Premier lancement : choisis entre « Carnet seul » et « Carnet + Aventure ». Un historique importé compte tout de suite dans ton niveau."], en: ["Merchant: 5 items per week (2 potions, 1 chest, 1 key or item of the week, 1 frame). Fewer choices, more rarity.", "Challenges: 3 ready-made challenges (most push-ups in 3 days, most workouts this week, most volume in 7 days) and a Customize button.", "Your companion joins you during the workout: it reacts to your sets and celebrates your records. Its hearts now come only from finished workouts.", "First launch: choose between “Log only” and “Log + Adventure”. Imported history counts toward your level right away."]},
@@ -8531,7 +8542,7 @@ const TOUR_VIEW = {stretch: 'stretch', cardio: 'cardio', timers: 'timers', profi
 const TOUR_LIST = [['main', '🏋️', ['Les bases', 'The basics'], 'train'], ['wo', '✓', ['Pendant une séance', 'During a workout'], 'workout'], ['stretch', '🧘', ['Étirements', 'Stretching'], 'stretch'], ['cardio', '❤️', ['Cardio', 'Cardio'], 'cardio'], ['timers', '⏱', ['Intervalles et chrono', 'Intervals & stopwatch'], 'timers'], ['profile', '📈', ['Profil et progrès', 'Profile & progress'], 'profile'], ['body', '📸', ['Mesures et photos', 'Measures & photos'], 'measures'], ['friends', '👥', ['Amis', 'Friends'], 'friends'], ['guild', '⚔️', ['La Guilde', 'The Guild'], 'guild']];
 function maybeTourView(v) {
   const k = TOUR_VIEW[v];
-  if (!k || tourSt || modals.length || cur().v !== v || !S.settings.onboarded || (S.settings.tour || {})[k]) return;
+  if (!k || tourSt || modals.length || cur().v !== v || !S.settings.onboarded || (S.settings.tour || {})[k] || S.active) return;
   if (k !== 'body' && k !== 'friends' && stack.length > 1) return;
   if (k === 'guild' && !S.history.length) return; // Guilde vide (aucune séance) : la visite attendra la 1re séance
   tourStart(k);
@@ -8539,12 +8550,13 @@ function maybeTourView(v) {
 function tourReplay(k) {
   S.settings.tour = S.settings.tour || {}; delete S.settings.tour[k]; saveLocal(); closeAll();
   if (k === 'main') return tourStart('main');
-  if (k === 'wo') { if (S.active) { go('workout'); setTimeout(maybeTourWo, 600); } else { setRoot('train'); render(); toast(T('▶ Lance une séance : la visite démarrera', '▶ Start a workout: the tour will begin')); } return; }
+  if (k === 'wo') { if (S.active) { go('workout'); setTimeout(() => maybeTourWo(true), 600); } else { setRoot('train'); render(); toast(T('▶ Lance une séance : la visite démarrera', '▶ Start a workout: the tour will begin')); } return; }
   const v = TOUR_LIST.find(x => x[0] === k)[3];
   if (['measures', 'friends'].includes(v)) { setRoot('profile'); go(v); } else { setRoot(v); render(); }
   window.scrollTo(0, 0);
 }
-function maybeTourWo() {
+function maybeTourWo(force) {
+  if (!force) return; // 9.194 : aucune visite guidée pendant une séance (on peut la relancer dans Réglages → Aide)
   if (tourSt || modals.length || !S.active || cur().v !== 'workout') return;
   if (!S.settings.onboarded || (S.settings.tour || {}).wo) return;
   if (!document.querySelector('.setrow .check')) return;
@@ -9806,6 +9818,7 @@ function lockSync0(alert) {
       const c = liveCur(), wt = c ? `${c.n} · ${c.w ? T('échauffement', 'warm-up') : T('série', 'set') + ' ' + c.k + '/' + c.tot}` : T('Toutes les séries sont faites', 'All sets done');
       if (!alert && timerEnd > Date.now() + 400) o = {mode: 'rest', title: T('Repos', 'Rest') + ' · ' + a.routineName, text: c ? T('Ensuite : ', 'Next: ') + wt : '', end: timerEnd, start: +new Date(a.start), wtitle: a.routineName, wtext: wt, add: '+30 s', skip: T('Passer', 'Skip')};
       else o = {mode: 'work', title: (alert ? T('Repos terminé · ', 'Rest over · ') : '') + a.routineName, text: wt, start: +new Date(a.start), alert: !!alert};
+      if (c) { o.done = T('Série faite', 'Set done'); o.doneOk = T('Série validée', 'Set logged'); } // bouton « Série faite » sur l'écran verrouillé
       o.color = accInt();
     }
     const j = JSON.stringify(o); if (j === lockLast) return; lockLast = j; LV().live(o).catch(() => {});
@@ -9839,7 +9852,10 @@ async function bgSync() {
     const j = JSON.stringify(o); if (j === bgLast) return; bgLast = j; L.bg(o).catch(() => {});
   } catch (e) {}
 }
-function liveAct(a) { if (a === 'add30' && timerEnd > Date.now()) fakeAct('timer-add'); else if (a === 'skip' && timerEnd) fakeAct('timer-stop'); }
+function liveAct(a) { if (a === 'add30' && timerEnd > Date.now()) fakeAct('timer-add'); else if (a === 'skip' && timerEnd) fakeAct('timer-stop'); else if (a === 'done') liveDone(); }
+function liveDone() { // « Série faite » depuis la notification : valide la prochaine série non cochée
+  const A = S.active; if (!A) return; for (let ei = 0; ei < A.exercises.length; ei++) { const e = A.exercises[ei], si = e.sets.findIndex(x => !x.done); if (si < 0) continue; if (isCardio(e) || (isTimed(e) && (e.sets[si].r === '' || e.sets[si].r == null))) return; fakeAct('done', {e: ei, s: si}); return; }
+}
 function launchAct(v) {
   if (!v || !S.settings.onboarded) return;
   if (v === 'friends') { closeAll(); setRoot('friends'); render(); return; }
@@ -11012,7 +11028,7 @@ const GOLD2 = {raid: 50, rkill: 15, story: 25, ch: 20, gage: 10, ref: 25, dgh: 4
 const goldN = () => { if (S.gold == null) S.gold = GOLD.start; if (!S.goldVet) goldVet(); return Math.max(0, Math.round(+S.gold || 0)); };
 function goldVet() { // une seule fois : 2 Or par séance déjà faite (500 au maximum), pour que les anciens joueurs ne partent pas de zéro
   S.goldVet = 1; const b = Math.min(500, 2 * (S.history || []).length); if (!b) return; S.gold = (+S.gold || 0) + b; (S.gk = S.gk || {}).vet = b;
-  setTimeout(() => { try { saveLocal(); if (GAME()) toast(T(`Barnabé t'offre ${b} Or pour tes ${S.history.length} séances déjà faites!`, `Barnaby gives you ${b} Gold for your ${S.history.length} past workouts!`)); } catch (e) {} }, 1500);
+  setTimeout(() => { try { saveLocal(); if (GAME() && !S.active) toast(T(`Barnabé t'offre ${b} Or pour tes ${S.history.length} séances déjà faites!`, `Barnaby gives you ${b} Gold for your ${S.history.length} past workouts!`)); } catch (e) {} }, 1500);
 }
 function goldAdd(key, n) { goldN(); const G = S.gk = S.gk || {}; if (key && G[key] != null) return false; S.gold = goldN() + n; if (key) { G[key] = n; const ks = Object.keys(G); if (ks.length > 500) ks.slice(0, ks.length - 400).forEach(k => delete G[k]); } return true; }
 function goldWoOk(exs) { // Or de séance : au moins 3 séries, et 2 séances payées par jour au maximum (le quota est compté au versement)
@@ -11086,6 +11102,13 @@ function shopAsk(id) {
     <div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="close">${T('Annuler', 'Cancel')}</button><button class="btn primary" style="flex:1.4" data-act="shop-buy" data-id="${x.id}">${T('Acheter pour', 'Buy for')} ${goldIc(16)} ${x.p}</button></div>
     <p class="muted center" style="font-size:11.5px;margin:8px 0 0">${T(`Il te restera ${Math.max(0, goldN() - x.p)} Or.`, `You'll have ${Math.max(0, goldN() - x.p)} Gold left.`)}</p></div>`, {id: 'shopask'});
 }
+function shopChestFix() { // 9.194 : de la 9.188 à la 9.193, un coffre acheté chez Barnabé n'arrivait pas dans les coffres. On livre ceux qui manquent (semaine en cours).
+  if (S.fixShop1) return; S.fixShop1 = 1; const w = shopWeek(); if (!S.shop || S.shop.wk !== w.wk || !S.shop.b) return;
+  const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const t0 = +d; let n = 0;
+  Object.entries(S.shop.b).forEach(([k, v]) => { const m = /^ch(\d)$/.exec(k); if (!m) return; const rar = +m[1], have = (S.chests || []).filter(c => c && c.shop && c.rar === rar && (+c.t || 0) >= t0).length;
+    for (let i = have; i < +v; i++) { (S.chests = S.chests || []).push(chestFill({id: 'shop' + Date.now() + 'f' + i + rar, t: Date.now(), open: false, shop: 1}, rar)); n++; } });
+  if (n) { save(); setTimeout(() => toast(T(`Barnabé a retrouvé ${n} coffre${n > 1 ? 's' : ''} que tu avais acheté${n > 1 ? 's' : ''} : ${n > 1 ? 'ils sont' : 'il est'} dans tes coffres`, `Barnaby found ${n} chest${n > 1 ? 's' : ''} you had bought: ${n > 1 ? 'they are' : 'it is'} in your chests`)), 3000); }
+}
 function shopBuy(id) {
   const x = shopItem(id); if (!x) return; const g = goldN();
   if (g < x.p) { toast(T('Pas assez d\'Or', 'Not enough Gold')); return; }
@@ -11102,7 +11125,7 @@ function shopBuy(id) {
   if (x.k === 'pot') { potAdd(x.pot); save(); toast(T(`+1 ${potName(x.pot)}`, `+1 ${potName(x.pot)}`)); shopRe(); return; }
   if (x.k === 'key') { S.gkey = (+S.gkey || 0) + 1; save(); toast(T('Clé dorée : ton prochain coffre sera au moins Rare', 'Golden key: your next chest will be at least Rare')); shopRe(); return; }
   if (x.k === 'frame') { save(); confetti(80); toast(T(`Cadre « ${itName(x)} » débloqué : équipe-le dans l'Armurerie`, `“${itName(x)}” frame unlocked: equip it in the Armory`)); shopRe(); return; }
-  const c = chestFill({id: 'shop' + Date.now(), t: Date.now(), open: false, shop: 1}, x.rar); // shop : 1 → pas d'XP (économie v2) (S.chests = S.chests || []).push(c); save(); toast(T(`${itName(x)} ajouté à tes coffres : ouvre-le quand tu veux`, `${itName(x)} added to your chests: open it whenever you want`)); shopRe();
+  const c = chestFill({id: 'shop' + Date.now(), t: Date.now(), open: false, shop: 1}, x.rar); /* shop : 1 → pas d'XP (économie v2) */ (S.chests = S.chests || []).push(c); save(); toast(T(`${itName(x)} ajouté à tes coffres : ouvre-le quand tu veux`, `${itName(x)} added to your chests: open it whenever you want`)); shopRe();
 }
 /* Élixir de force : +10 % de dégâts au raid pendant 24 h, bu au moment choisi */
 const FORCE_B = .1, FORCE_H = 24;
@@ -13824,6 +13847,13 @@ document.addEventListener('focusin', e => {
 });
 /* ===================== Événements ===================== */
 document.addEventListener('click', e => onClickAct(e));
+/* Ligne de série (9.194) : toucher la ligne hors des cases, ou la glisser vers la droite, valide la série */
+document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('.setrow[data-se]'); if (!r || e.target.closest('input,button,select,textarea,a,label')) return; const c = r.querySelector('.check'); if (c && !r.classList.contains('done')) c.click(); });
+(() => { let sx = 0, sy = 0, row = null;
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; row = e.target.closest && e.target.closest('.setrow[data-se]'); if (row && e.target.closest('input')) row = null; sx = t.clientX; sy = t.clientY; }, {passive: true});
+  document.addEventListener('touchmove', e => { if (!row) return; const t = e.touches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy); if (dy > 24) { row.style.transform = ''; row = null; return; } if (dx > 0) { row.style.transform = `translateX(${Math.min(dx, 90)}px)`; row.classList.toggle('swok', dx > 70); } }, {passive: true});
+  document.addEventListener('touchend', e => { if (!row) return; const t = e.changedTouches[0], dx = t.clientX - sx, r = row; row = null; r.style.transform = ''; r.classList.remove('swok'); if (dx > 70 && Math.abs(t.clientY - sy) < 24 && !r.classList.contains('done')) { const c = r.querySelector('.check'); if (c) c.click(); } }, {passive: true});
+})();
 function onClickAct(e) {
   const b0 = e.target && e.target.closest && e.target.closest('[data-act]'); actCtx = b0 ? {b: b0} : null;
   try { return onClickAct0(e); } finally { actCtx = null; }
@@ -14099,7 +14129,7 @@ function onClickAct0(e) {
     case 'ch-tx': chTaunt(b.dataset.id, b.dataset.e); break;
     case 'ch-b': { const v = +b.dataset.b; if (BET_OPTS.includes(v) && v <= goldN()) { chDraft.b = v; chPaint(); } break; }
     case 'ch-go': { const fr = FRS(); if (!chDraft || !chDraft.f) { toast(T('Choisis un ami', 'Pick a friend')); break; }
-      const bet = 0; // économie v2 : plus de mises d'Or (les mises déjà en cours se règlent avec betCheck) if (bet > goldN()) { toast(T('Pas assez d\'Or pour cette mise', 'Not enough Gold for this bet')); break; }
+      const bet = 0; /* économie v2 : plus de mises d'Or (les mises déjà en cours se règlent avec betCheck) */ if (bet > goldN()) { toast(T('Pas assez d\'Or pour cette mise', 'Not enough Gold for this bet')); break; }
       const now = new Date(); fr.ch = fr.ch || []; const cid = 'c' + Date.now().toString(36); if (bet) betEsc(cid, bet); fr.ch.push({id: cid, to: chDraft.f, k: chDraft.k, ...(GG[chDraft.g] && chDraft.g !== 'no' ? {g: chDraft.g} : {}), ...(bet ? {b: bet} : {}), ...(chDraft.d !== 7 ? {d: chDraft.d} : {}), from: now.toISOString(), until: new Date(+now + 10 * 864e5).toISOString(), v: 2});
       save(); closeAll(); render(); frQueue(true); chSend(chDraft.f, {type: 'ch', id: cid, k: chDraft.k}); toast(T('⚔️ Défi envoyé! Il commence dès que ton ami accepte.', '⚔️ Challenge sent! It starts as soon as your friend accepts.')); break; }
     case 'ch-ok': { if (chActive() >= CH_ACT) { toast(T(`Tu as déjà ${CH_ACT} défis en cours : termine-en un avant d'accepter.`, `You already have ${CH_ACT} challenges running: finish one first.`)); break; } { const c0 = chList().find(x => x.id === b.dataset.id), bt = betOf(c0); if (bt) { if (goldN() < bt) { toast(T(`Il te faut ${bt} Or pour accepter cette mise`, `You need ${bt} Gold to accept this bet`)); break; } if (!(S.betEsc || {})[c0.id]) betEsc(c0.id, bt); const frb = FRS(); (frb.chB = frb.chB || {})[c0.id] = bt; } } const fr = FRS(); fr.chOk = fr.chOk || {}; fr.chOk[b.dataset.id] = new Date().toISOString(); const c = chList().find(x => x.id === b.dataset.id); NOTIFS().forEach(n => { if (n.key === 'ch:' + b.dataset.id) { n.read = true; n.done = 'ok'; } }); save(); render(); frQueue(true); if (c) chSend(c.by, {type: 'cha', id: c.id, k: c.k}); toast(T('⚔️ Défi accepté! 7 jours, que le meilleur gagne.', '⚔️ Challenge accepted! 7 days, may the best win.')); break; }
@@ -14186,6 +14216,9 @@ function onClickAct0(e) {
     case 'gc-vis': { const h = S.settings.gHide = (S.settings.gHide || []).filter(x => x !== b.dataset.id); if (!b.checked) h.push(b.dataset.id); save(); render(); break; }
     case 'gc-mv': { const o = gSecOrder(), i = o.indexOf(b.dataset.id), j = i + +b.dataset.d; if (j >= 0 && j < o.length) { [o[i], o[j]] = [o[j], o[i]]; S.settings.gOrder = o; save(); closeModal(); render(); gCustom(); } break; }
     case 'med-f': medFilter = b.dataset.f; Object.keys(PGS).forEach(k => { if (k.startsWith('med:')) PGS[k] = 0; }); render(); break;
+    case 'rpe-cyc': { const a = S.active; if (!a) break; const st = a.exercises[+b.dataset.e] && a.exercises[+b.dataset.e].sets[+b.dataset.s]; if (!st) break;
+      const L = ['', 6, 7, 7.5, 8, 8.5, 9, 9.5, 10], i = L.findIndex(v => String(v) === String(st.rpe ?? '')); st.rpe = L[(i + 1) % L.length]; saveLocal(); render(); break; } // RPE : effort ressenti de 6 à 10
+    case 'boss-fold': e.preventDefault(); if (S.active) { S.active.bossOpen = !S.active.bossOpen; saveLocal(); render(); } break;
     case 'focus-tog': focusOn = !focusOn; focusKeep(); focusEx = null; focusWakeSet(focusOn); render(); window.scrollTo(0, 0); break;
     case 'f-nav': { const A2 = S.active; if (!A2) break; const c0 = focusEx != null ? focusEx : Math.max(0, curEx()); focusEx = Math.max(0, Math.min(A2.exercises.length - 1, c0 + +b.dataset.d)); render(); break; }
     case 'boss-fill': { const A3 = S.active, e3 = A3 && A3.exercises[+b.dataset.e]; if (!e3) break;
@@ -14332,6 +14365,9 @@ function onClickAct0(e) {
     case 'tm-next': if (tmp) { if (tmp.i + 1 >= tmp.seq.length) tmFinish(); else tmGoto(tmp.i + 1); } break;
     case 'tm-prev': if (tmp) tmGoto(Math.max(0, (tmp.end - Date.now()) / 1000 < tmp.seq[tmp.i].sec - 2 ? tmp.i : tmp.i - 1)); break;
     case 'ob-google': if (obSt && obSt.mode === 'demo') { obSt.u = {demo: 1}; obSt.i = 1; obRender(); break; } obGoogle(); break;
+    case 'first-save': firstSave(b); break;
+    case 'sv-no': S.settings.svNo = 1; saveLocal(); { const c = b.closest('.svcard'); if (c) c.remove(); } break;
+    case 'ob-try': if (obSt) { obSt.i = 1; obRender(); } break; // essai sans compte : la connexion se propose après la 1re séance
     case 'ag-login': agLogin(); break;
     case 'ag-later': agLater = Date.now() + 15 * 60e3; { const g = document.getElementById('authgate'); if (g) g.remove(); } break;
     case 'ob-noacc': obSt.i = 1; obRender(); break;
@@ -14492,7 +14528,7 @@ function onClickAct0(e) {
       save(); render();
       if (s.done) { setFloat(ei, si, e, s); try { compReact(!!s.pr); } catch (er) {} }
       if (s.done && s.t !== 'W' && !A.bossHit && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && bossVal(b, s) >= b.target) { A.bossHit = 1; s.bs = 1; save(); render(); setTimeout(() => bossKill(b), 250); } } catch (er) {} }
-      if (s.pr) { confetti(); if (GAME()) { try { prWin(e, s); } catch (er) { toast(T(`Nouveau record! ${s.w || BWL()}×${s.r}`, `New record! ${s.w || BWL()}×${s.r}`)); } } else toast(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
+      if (s.pr) { confetti(); if (GAME()) { toast(T(`Nouveau record! ${s.w || BWL()}×${s.r}`, `New record! ${s.w || BWL()}×${s.r}`)); try { (A.prQ = A.prQ || []).push({n: e.name, w: s.w, r: s.r}); prChat(e.name, `${+s.w ? `${dec1(+s.w)} ${U()}` : T('poids du corps', 'bodyweight')} × ${+s.r || 0}`); } catch (er) {} } else toast(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
       if (s.done) {
         const grp = e.ss ? A.exercises.map((x, i) => x.ss === e.ss ? i : -1).filter(i => i >= 0) : [];
         const inSS = grp.length > 1 && ei !== grp[grp.length - 1];
@@ -15185,7 +15221,7 @@ function obEl() { let o = document.getElementById('ob'); if (!o) { o = document.
 function openOnboard(mode = 'new') {
   const st = S.settings, lastW = S.body.filter(b => b.w != null).sort((a, b) => a.d.localeCompare(b.d)).pop();
   const demo = mode === 'demo';
-  obSt = {mode, i: 0, steps: mode === 'edit' ? ['toi', 'obj'] : demo ? ['home', 'prof', 'pseudo', 'toi', 'obj', 'style', 'prog', 'ready'] : ['home', 'prof', 'toi', 'obj', 'style', 'prog', 'ready'], u: null, lang0: st.lang, seedIds: mode === 'new' && !S.history.length ? S.routines.map(r => r.id) : [],
+  obSt = {mode, i: 0, steps: mode === 'edit' ? ['toi', 'obj', 'lvl'] : ['home', 'obj', 'lvl', 'style'], u: null, /* 9.194 : 3 étapes (objectif, niveau, style) ; le reste se demande plus tard, quand il sert */ lang0: st.lang, seedIds: mode === 'new' && !S.history.length ? S.routines.map(r => r.id) : [],
     d: {name: st.name || '', avatar: st.avatar || '', unit: U(), sex: st.sex || '', age: ageOf() || '', dob: st.dob || '', ht: st.ht || '', w: lastW ? lastW.w : '', obj: st.obj || 'muscle', days: +st.goal || 4, game: st.game !== false, exp: st.exp || 'int', cls: 'auto'}};
   if (demo) obSt.d = {name: '', avatar: '', unit: U(), sex: '', age: '', dob: '', ht: '', w: '', obj: 'muscle', days: 4, game: true, exp: 'int', cls: 'auto'}; // aperçu : comme un tout nouveau compte, rien n'est enregistré
   if (mode === 'new') fbLoad().catch(() => {}); // prêt pour que la fenêtre Google s'ouvre tout de suite au toucher
@@ -15245,8 +15281,9 @@ function obRender() {
     h = `<div class="ob-top"><span class="ob-brand"><img src="icon-192.png" alt="">Runelift</span><div class="ob-lang">${['fr', 'en'].map(l => `<button class="${(isEN() ? 'en' : 'fr') === l ? 'on' : ''}" data-act="wl-lang" data-v="${l}">${l.toUpperCase()}</button>`).join('')}</div></div>
     <div class="ob-car" id="obcar">${sl.map(x => `<div class="ob-sl">${x.art}<h1 class="ob-h1">${x.t}</h1><p>${x.s}</p></div>`).join('')}</div>
     <div class="ob-pg" id="obpg">${sl.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
-    <div class="ob-bot"><button class="ob-gbtn" data-act="ob-google">${G_SVG}${T('Continuer avec Google', 'Continue with Google')}</button>
-    <p class="ob-legal">${T('Ton compte Google sauvegarde tes séances et te relie à tes amis. En continuant, tu acceptes la', 'Your Google account backs up your workouts and connects you with your friends. By continuing, you accept the')} <a href="privacy.html" target="_blank" rel="noopener">${T('politique de confidentialité', 'privacy policy')}</a>.</p></div>`; }
+    <div class="ob-bot"><button class="btn primary block ob-big" data-act="ob-try">${T('Essayer sans compte', 'Try without an account')}</button>
+    <button class="ob-gbtn ob-gsec" data-act="ob-google">${G_SVG}${T('J\'ai déjà un compte · Google', 'I have an account · Google')}</button>
+    <p class="ob-legal">${T('Tout reste sur ton téléphone. Après ta première séance, tu pourras la sauvegarder avec Google et retrouver tes amis. En continuant, tu acceptes la', 'Everything stays on your phone. After your first workout, you can back it up with Google and find your friends. By continuing, you accept the')} <a href="privacy.html" target="_blank" rel="noopener">${T('politique de confidentialité', 'privacy policy')}</a>.</p></div>`; }
   else if (step === 'back') h = `<div class="ob-av big" style="margin-top:9vh">${d.avatar ? `<img src="${d.avatar}" alt="">` : esc((obSt.bk.name || d.name || '?')[0].toUpperCase())}</div>
     <h1 class="ob-h1 center" style="margin-top:16px">${T('Bon retour', 'Welcome back')}${obSt.bk.name ? ' ' + esc(obSt.bk.name) : ''}!</h1><p class="ob-sub center">${T('Ton compte a été retrouvé.', 'Your account was found.')}</p>
     <div class="sgrp" style="margin-top:22px">${sInfo(T('Séances', 'Workouts'), `<b style="color:var(--text)">${obSt.bk.sess}</b>`)}${sInfo('Routines', `<b style="color:var(--text)">${obSt.bk.rout}</b>`)}${sInfo(T('Records, amis et Guilde', 'Records, friends and Guild'), `<span style="color:var(--accent);display:flex">${ic('check', 18)}</span>`)}</div>
@@ -15271,16 +15308,19 @@ function obRender() {
   else if (step === 'obj') { const GI = {recomp: ['target', '#38bdf8'], muscle: ['dumbbell', '#4ade80'], force: ['zap', '#facc15'], fat: ['flame', '#fb923c'], fit: ['heart', '#f472b6']};
     h = `${title(T('Ton entraînement', 'Your training'), T('On s\'en sert pour tes répétitions, tes séries et ton programme de départ.', 'We use it for your reps, your sets and your starting program.'))}
     <label>${T('Objectif', 'Goal')}</label><div>${OB_GOALS().map(([k, , l, s]) => `<button class="ob-opt ${d.obj === k ? 'on' : ''}" data-act="ob-seg" data-k="obj" data-v="${k}">${sTile((GI[k] || ['target'])[0], (GI[k] || [])[1], 20)}<span><b>${l}</b><small>${s}</small></span><i class="ob-rad"></i></button>`).join('')}</div>
-    <label>${T('Ton niveau', 'Your level')}</label>${obSeg('exp', [['beg', T('Débutant', 'Beginner')], ['int', T('Intermédiaire', 'Intermediate')], ['adv', T('Avancé', 'Advanced')]])}
+    ${nextBtn(T('Continuer', 'Continue'))}`; }
+  else if (step === 'lvl') h = `${title(T('Ton niveau', 'Your level'), T('Pour choisir tes charges de départ et ton programme.', 'To pick your starting weights and your program.'))}
+    <div style="margin-top:14px">${obSeg('exp', [['beg', T('Débutant', 'Beginner')], ['int', T('Intermédiaire', 'Intermediate')], ['adv', T('Avancé', 'Advanced')]])}</div>
     <p class="ob-hint">${EXP_WHAT()[d.exp]}</p>
     <label>${T('Séances par semaine', 'Workouts per week')}</label><div class="ob-chips">${[2, 3, 4, 5, 6].map(x => `<button class="${+d.days === x ? 'on' : ''}" data-act="ob-seg" data-k="days" data-v="${x}">${x}</button>`).join('')}</div>
-    ${nextBtn(edit ? T('Enregistrer', 'Save') : T('Continuer', 'Continue'))}`; }
+    ${obSt.mode === 'new' || obSt.mode === 'demo' ? `<p class="ob-hint">${T('Ton programme de départ sera prêt dans l\'onglet Entraînement. Tu pourras le changer ou importer Hevy, Strong ou FitNotes dans Réglages.', 'Your starting program will be ready in the Training tab. You can change it or import Hevy, Strong or FitNotes in Settings.')}</p>` : ''}
+    ${nextBtn(edit ? T('Enregistrer', 'Save') : T('Continuer', 'Continue'))}`;
   else if (step === 'style') h = `${title(T('Ton style', 'Your style'), T('Tu peux changer quand tu veux dans Réglages → Général.', 'You can change it anytime in Settings → General.'))}
     <div style="margin-top:18px"><button class="ob-mode ${d.game ? 'on' : ''}" data-act="ob-seg" data-k="game" data-v="1"><span class="ob-mhd">${sTile('swords', '#c6f135', 20)}<b>${T('Carnet + Aventure', 'Log + Adventure')}</b><i class="ob-rad"></i></span><span class="ob-mtx">${T('Gagne de l\'XP, monte de rang dans la Guilde, accomplis des quêtes, affronte des boss et débloque des récompenses.', 'Earn XP, rank up in the Guild, complete quests, fight bosses and unlock rewards.')}</span>
       <span class="ob-mimg"><img src="cls/g-m.webp" alt=""><img src="boss/b0.webp" alt=""><img src="chest/c2.webp" alt=""></span></button>
     <button class="ob-mode ${d.game ? '' : 'on'}" data-act="ob-seg" data-k="game" data-v=""><span class="ob-mhd">${sTile('book', '#94a3b8', 20)}<b>${T('Carnet seul', 'Log only')}</b><i class="ob-rad"></i></span><span class="ob-mtx">${T('Juste ton carnet : séances, records et statistiques. Sans jeu.', 'Just your log: workouts, records and stats. No game.')}</span></button></div>
     ${d.game ? `<p class="ob-hint">${T('Ta classe se choisit toute seule d\'après tes séances. Tu pourras la changer dans la Guilde.', 'Your class is picked for you based on your workouts. You can change it in the Guild.')}</p>` : ''}
-    ${nextBtn(T('Continuer', 'Continue'))}`;
+    ${nextBtn(obSt.steps[obSt.steps.length - 1] === 'style' ? T('Commencer', 'Let\'s go') : T('Continuer', 'Continue'))}`;
   else if (step === 'prog') { const st = d.start || 'pre', L = obProgs(d); if (!d.prog || !PROGRAMS.some(x => x[0] === d.prog)) d.prog = L[0].k;
     const opt = (k, icn, hue, t, s) => `<button class="ob-opt ${st === k ? 'on' : ''}" data-act="ob-seg" data-k="start" data-v="${k}">${sTile(icn, hue, 20)}<span><b>${t}</b><small>${s}</small></span><i class="ob-rad"></i></button>`;
     const mine = S.routines.filter(r => !(obSt.seedIds || []).includes(r.id)).length;
@@ -15334,9 +15374,22 @@ async function obGoogle() {
   if (!u || !obSt) return; obSt.u = u;
   if (!obSt.d.name && u.displayName) obSt.d.name = u.displayName.trim().split(/\s+/)[0];
   try { const m = await cbMeta(u.uid); if (m && (m.sess || m.rout)) { let name = ''; try { const ud = await fbDb().collection('users').doc(u.uid).get(); name = ud.exists ? ud.data().name || '' : ''; } catch (e) {} obSt.bk = {sess: m.sess || 0, rout: m.rout || 0, name}; obSt.steps = ['home', 'back']; obSt.i = 1; obRender(); return; } } catch (e) {}
-  obSt.steps = ['home', 'prof', 'pseudo', 'toi', 'obj', 'style', 'prog', 'ready']; obSt.i = 1; obRender();
+  obSt.steps = ['home', 'obj', 'lvl', 'style']; obSt.i = 1; obRender(); // nouveau compte Google : mêmes 3 étapes, le pseudo se choisit plus tard dans Amis
 }
 /* Compte Google : amis + sauvegarde activés tout seuls, sans fenêtre de code */
+/* Essai sans compte (9.194) : après une séance, on propose de la sauvegarder avec Google */
+function svCard() {
+  if (fbMe() || cloudOn() || S.settings.svNo || S.history.length > 5) return '';
+  return `<div class="svcard"><b>${T('Sauvegarde ta séance', 'Back up your workout')}</b><div class="small muted" style="margin:4px 0 10px">${T('Pour l\'instant, tout est seulement sur ce téléphone. Avec Google, tes séances sont sauvegardées et tu retrouves tes amis.', 'For now, everything is only on this phone. With Google, your workouts are backed up and you can find your friends.')}</div>
+    <button class="ob-gbtn" data-act="first-save" style="width:100%">${G_SVG}${T('Sauvegarder avec Google', 'Back up with Google')}</button><button class="btn sm block" data-act="sv-no" style="margin-top:6px;background:none">${T('Plus tard', 'Later')}</button></div>`;
+}
+async function firstSave(btn) {
+  let u; try { u = await fbSignIn(true, true); } catch (e) { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('⚠️ ' + (e.message || e)); return; }
+  if (!u) return; if (btn) btn.disabled = true;
+  try { const m = await cbMeta(u.uid); if (m && m.n) { const base = fbDb().collection('private').doc(u.uid); let body = ''; for (let i = 0; i < m.n; i++) { const d = await base.collection('b').doc(String(i)).get(); body += (d.exists && d.data().d) || ''; } mergeData(S, JSON.parse(body)); } } catch (e) { console.warn('firstSave', e); } // compte déjà utilisé : on garde tout, des deux côtés
+  if (!S.settings.name && u.displayName) S.settings.name = u.displayName.trim().split(/\s+/)[0];
+  save(); await obCloudOn(u); closeAll(); RC = {}; DV++; render(); toast(T('Séances sauvegardées avec Google', 'Workouts backed up with Google'));
+}
 async function obCloudOn(u, h) {
   try {
     const fr = FRS(); fr.list = fr.list || []; fr.hide = fr.hide || [];
@@ -15392,6 +15445,7 @@ function obFinish() {
   const u = obSt && obSt.u, mode = obSt && obSt.mode, obSt0h = obSt && obSt.d.h; obApply(); S.settings.onboarded = true;
   if (mode === 'new') { S.settings.tourPending = true;
     const seed = new Set(obSt.seedIds || []); if (seed.size) { S.routines = S.routines.filter(r => !seed.has(r.id)); if (S.schedule) S.schedule = S.schedule.map(x => seed.has(x) ? '' : x); }
+    if (!obSt.d.prog && !obSt.steps.includes('prog') && !S.history.length) { obSt.d.start = 'pre'; obSt.d.prog = obProgs(obSt.d)[0].k; } // 9.194 : programme conseillé installé sans étape de plus
     if ((obSt.d.start || 'pre') === 'pre' && obSt.d.prog) { const r = progInstall(obSt.d.prog); if (r) S.schedule = obSched(r.rs, +S.settings.goal || 4); }
     if (obSt.d.start === 'imp' && obSt.imp && obSt.d.h2r !== false) h2rAuto(T('Mes routines', 'My routines')); }
   save(); obClose(); applyTheme(); render();
@@ -15521,7 +15575,7 @@ if (cloudOn()) setTimeout(() => cloudPush(), 4000);
 setTimeout(remindSync, 3000); try { exmLoad(); } catch (e) {}
 setTimeout(finResume, 1200);
 ECO_READY = true; try { ecoMigrate(S); if (S.eco2 && !Array.isArray(S.eco2.med)) { medMemo = null; medalsEarned(); } saveLocal(); } catch (e) { console.warn('eco2', e); } // économie v2
-setTimeout(() => { try { if (GAME()) medGold(); } catch (e) {} try { ecoNotice(); } catch (e) {} }, 2500);
+setTimeout(() => { try { if (GAME()) medGold(); } catch (e) {} try { shopChestFix(); } catch (e) {} try { ecoNotice(); } catch (e) {} }, 2500);
 if (bootRe) render(); // tout le script est maintenant chargé
 setTimeout(() => { window.rlBoot = 1; if (cur().v === 'workout' && S.active && S.active.cl) render(); }, 0); // rechargée pendant un cardio en direct : on y retourne
 setTimeout(() => { try { const fr = FRS(), x = frHu(); if (frOn() && x && fr.huL !== x.l) { fr.huL = x.l; save(); frQueue(false); } } catch (e) {} }, 6000);
