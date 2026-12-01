@@ -64,7 +64,7 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 1er décembre 2026, version 9.217.0)
+## 5. Où on en est (au 1er décembre 2026, version 9.218.0)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -117,3 +117,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-01 | 9.215.0 | Codex | Chargement des réglages d’expérience avant le premier calcul de la Forme du jour sur le Web. |
 | 2026-12-01 | 9.216.0 | Codex | La carte distingue la récupération musculaire estimée de la forme générale et cible les options d’allègement. |
 | 2026-12-01 | 9.217.0 | Codex | Refonte de l’écran Récupération avec carte musculaire interactive et détail par muscle. |
+| 2026-12-01 | 9.218.0 | Codex | Résultats du donjon dans les notifications, motif de déblocage des récompenses, origine des coffres et carte partagée dans Rangs par muscle. |
