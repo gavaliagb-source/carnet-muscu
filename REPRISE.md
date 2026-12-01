@@ -64,7 +64,7 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 30 novembre 2026, version 9.206.0)
+## 5. Où on en est (au 30 novembre 2026, version 9.207.0)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -106,3 +106,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-11-30 | 9.204.0 | Claude | Riposte du boss de raid, 4 nouveaux objets (INV), secrets : Insomniaque, Barnabé tapoté 7 fois, record d'anniversaire, trois 1 au dé, séance oubliée volée, titres secrets (SECRET_T) |
 | 2026-11-30 | 9.205.0 | Claude | Easter egg du fantôme perdu (ghostStart, ghostPaint, ghostTap, COMP.fantome) prêt mais en veille : GHOST_ART = false tant que les images comp/fantome0-2.webp et 0s-2s.webp ne sont pas en ligne |
 | 2026-11-30 | 9.206.0 | Codex | Détourage et intégration des quatre visuels de Barnabé et des six poses du Fantôme perdu. Activation de la découverte et des poses endormies. |
+| 2026-11-30 | 9.207.0 | Codex | Rencontre du Fantôme perdu rejouable dans le mode test. Aperçu des formes et des poses endormies du Fantôme et du Familier parasite. |
