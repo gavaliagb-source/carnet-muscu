@@ -1,0 +1,57 @@
+--------- beginning of main
+12-01 19:22:51.032  5145  5145 I RLSTEP  : send n=0 hs=0 capteur=0 ecran=on
+12-01 19:22:51.051  5145  5145 I RLSTEP  : rappel enregistré
+12-01 19:22:51.071  5145  5145 I RLSTEP  : dbg exercice montre démarré
+12-01 19:22:51.084  5145  5145 I RLSTEP  : maj #1 etat=USER_STARTING types=
+12-01 19:22:51.086  5145  5145 I RLSTEP  : maj #2 etat=ACTIVE types=
+12-01 19:22:51.088  5145  5145 I RLSTEP  : dispo Steps ACQUIRING
+12-01 19:22:51.088  5145  5145 I RLSTEP  : dispo HeartRate ACQUIRING
+12-01 19:22:52.077  5145  5145 I RLSTEP  : dispo Steps AVAILABLE
+12-01 19:22:52.078  5145  5145 I RLSTEP  : dispo HeartRate AVAILABLE
+12-01 19:22:52.086  5145  5145 I RLSTEP  : maj #3 etat=ACTIVE types=HeartRate, Steps
+12-01 19:22:52.086  5145  5145 I RLSTEP  : pouls hs 60
+12-01 19:22:53.081  5145  5145 I RLSTEP  : send n=2 hs=2 capteur=0 ecran=on
+12-01 19:22:54.082  5145  5145 I RLSTEP  : send n=4 hs=4 capteur=0 ecran=on
+12-01 19:22:55.082  5145  5145 I RLSTEP  : send n=6 hs=6 capteur=0 ecran=on
+12-01 19:22:56.087  5145  5145 I RLSTEP  : send n=8 hs=8 capteur=0 ecran=on
+12-01 19:22:58.033  5145  5145 I RLSTEP  : send n=10 hs=10 capteur=0 ecran=on
+12-01 19:22:59.033  5145  5145 I RLSTEP  : send n=12 hs=12 capteur=0 ecran=on
+12-01 19:23:00.033  5145  5145 I RLSTEP  : send n=14 hs=14 capteur=0 ecran=on
+12-01 19:23:01.035  5145  5145 I RLSTEP  : send n=16 hs=16 capteur=0 ecran=on
+12-01 19:23:02.035  5145  5145 I RLSTEP  : send n=18 hs=18 capteur=0 ecran=on
+12-01 19:23:03.035  5145  5145 I RLSTEP  : send n=20 hs=20 capteur=0 ecran=on
+12-01 19:23:04.036  5145  5145 I RLSTEP  : send n=22 hs=22 capteur=0 ecran=on
+12-01 19:23:05.042  5145  5145 I RLSTEP  : send n=24 hs=24 capteur=0 ecran=on
+12-01 19:23:06.044  5145  5145 I RLSTEP  : send n=26 hs=26 capteur=0 ecran=on
+12-01 19:23:07.045  5145  5145 I RLSTEP  : send n=28 hs=28 capteur=0 ecran=on
+12-01 19:23:08.046  5145  5145 I RLSTEP  : send n=30 hs=30 capteur=0 ecran=on
+12-01 19:23:09.047  5145  5145 I RLSTEP  : send n=32 hs=32 capteur=0 ecran=on
+12-01 19:23:09.091  5145  5145 I RLSTEP  : maj #20 etat=ACTIVE types=HeartRate, Steps
+12-01 19:23:10.047  5145  5145 I RLSTEP  : send n=34 hs=34 capteur=0 ecran=on
+12-01 19:23:11.047  5145  5145 I RLSTEP  : send n=36 hs=36 capteur=0 ecran=on
+12-01 19:23:12.093  5145  5145 I RLSTEP  : send n=40 hs=40 capteur=0 ecran=on
+12-01 19:23:13.093  5145  5145 I RLSTEP  : send n=42 hs=42 capteur=0 ecran=on
+12-01 19:23:14.093  5145  5145 I RLSTEP  : send n=44 hs=44 capteur=0 ecran=on
+12-01 19:23:15.094  5145  5145 I RLSTEP  : send n=46 hs=46 capteur=0 ecran=on
+12-01 19:23:16.098  5145  5145 I RLSTEP  : send n=48 hs=48 capteur=0 ecran=on
+12-01 19:23:18.059  5145  5145 I RLSTEP  : send n=50 hs=50 capteur=0 ecran=on
+12-01 19:23:19.060  5145  5145 I RLSTEP  : send n=52 hs=52 capteur=0 ecran=on
+12-01 19:23:20.061  5145  5145 I RLSTEP  : send n=54 hs=54 capteur=0 ecran=on
+12-01 19:23:21.062  5145  5145 I RLSTEP  : send n=56 hs=56 capteur=0 ecran=on
+12-01 19:23:22.062  5145  5145 I RLSTEP  : send n=58 hs=58 capteur=0 ecran=on
+12-01 19:23:23.063  5145  5145 I RLSTEP  : send n=60 hs=60 capteur=0 ecran=on
+12-01 19:23:24.064  5145  5145 I RLSTEP  : send n=62 hs=62 capteur=0 ecran=on
+12-01 19:23:25.065  5145  5145 I RLSTEP  : send n=64 hs=64 capteur=0 ecran=on
+12-01 19:23:26.065  5145  5145 I RLSTEP  : send n=66 hs=66 capteur=0 ecran=on
+12-01 19:23:27.073  5145  5145 I RLSTEP  : send n=68 hs=68 capteur=0 ecran=off
+12-01 19:23:30.084  5145  5145 I RLSTEP  : send n=74 hs=74 capteur=0 ecran=off
+12-01 19:23:40.095  5145  5145 I RLSTEP  : maj #40 etat=ACTIVE types=HeartRate
+12-01 19:23:40.100  5145  5145 I RLSTEP  : send n=94 hs=94 capteur=0 ecran=off
+12-01 19:23:50.112  5145  5145 I RLSTEP  : send n=116 hs=116 capteur=0 ecran=off
+12-01 19:24:00.127  5145  5145 I RLSTEP  : send n=136 hs=136 capteur=0 ecran=off
+12-01 19:24:10.138  5145  5145 I RLSTEP  : send n=156 hs=156 capteur=0 ecran=off
+12-01 19:24:20.148  5145  5145 I RLSTEP  : send n=176 hs=176 capteur=0 ecran=off
+12-01 19:24:30.125  5145  5145 I RLSTEP  : send n=196 hs=196 capteur=0 ecran=on
+12-01 19:24:31.146  5145  5145 I RLSTEP  : send n=198 hs=198 capteur=0 ecran=on
+12-01 19:24:32.147  5145  5145 I RLSTEP  : send n=200 hs=200 capteur=0 ecran=on
+12-01 19:24:33.148  5145  5145 I RLSTEP  : send n=202 hs=202 capteur=0 ecran=on
