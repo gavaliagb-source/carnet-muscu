@@ -38,4 +38,5 @@ jobs:
           (python3 -m http.server 8770 >/dev/null 2>&1 &)
           sleep 2
           node tests/data-integrity.js http://localhost:8770/
+          node tests/exercise-identity.js http://localhost:8770/
           node tests/en-scan.js http://localhost:8770/
