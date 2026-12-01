@@ -5921,6 +5921,8 @@ function maxTable(rec) {
 }
 
 /* ----- Récupération musculaire ----- */
+const EXP_ORD = ['beg', 'int', 'adv'];
+const EXP_REQ = {int: {n: 36, mo: 3}, adv: {n: 150, mo: 12}}; // séances et mois d'entraînement pour passer au niveau suivant
 function recovery() {
   const now = Date.now(), f = {}, last = {};
   S.history.forEach(h => {
@@ -8661,10 +8663,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.214.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.215.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.214.0', d: '2026-12-01', fr: ["Mise à jour de l’historique des nouveautés."], en: ["Updated the release notes history."]},
+  {v: '9.215.0', d: '2026-12-01', fr: ["La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
   {v: '9.201.0', d: '2026-11-30', fr: ["Donjon : chaque salle cache un trésor au hasard (potion, Or… ou rien), et le coffre du bout est une surprise : rare, épique ou légendaire, avec 50 à 150 Or. La dernière case de la barre est alignée.","Quitte ou double : après un dé réussi, tu peux relancer pour viser le rang suivant. Si tu rates, le coffre revient à son rang de départ.","Marchand : chaque objet a sa légende, la règle est dans le petit i. Barnabé a maintenant sa ligne dans la Guilde, avec la bonne affaire de la semaine.","Guilde : la case Amis et défis est retirée (l'onglet Amis est déjà en bas).","Aux rangs Vétéran, Maître et Grand maître, une aura entoure ton héros. L'image du Sage est nettoyée (plus de blanc dans l'anneau)."], en: ["Dungeon: each room hides a random treasure (potion, Gold… or nothing), and the final chest is a surprise: rare, epic or legendary, with 50 to 150 Gold. The last box of the bar is aligned.","Double or nothing: after a successful roll, you can roll again for the next rank. Miss and the chest goes back to its starting rank.","Merchant: each item has its legend, the rule is in the little i. Barnaby now has his own row in the Guild, with the deal of the week.","Guild: the Friends and challenges row is removed (the Friends tab is already at the bottom).","At Veteran, Master and Grandmaster ranks, an aura surrounds your hero. The Sage image is cleaned up (no more white in the ring)."]},
@@ -15444,9 +15446,7 @@ async function delAccount(btn) {
   setTimeout(() => location.reload(), 1200);
 }
 /* ===================== Niveau d'expérience : choisi à l'accueil, puis il monte tout seul avec tes séances ===================== */
-var EXP_ORD = ['beg', 'int', 'adv'];
 function EXP_NAME(k) { return ({beg: T('Débutant', 'Beginner'), int: T('Intermédiaire', 'Intermediate'), adv: T('Avancé', 'Advanced')})[k] || ''; }
-var EXP_REQ = {int: {n: 36, mo: 3}, adv: {n: 150, mo: 12}}; // séances et mois d'entraînement pour passer au niveau suivant
 function expMonths() { if (!S.history.length) return 0; const f = S.history.reduce((a, h) => h.date < a ? h.date : a, S.history[0].date); return (Date.now() - new Date(f)) / (30.4 * 864e5); }
 function expAuto() { const n = S.history.length, mo = expMonths(); return n >= EXP_REQ.adv.n && mo >= EXP_REQ.adv.mo ? 'adv' : n >= EXP_REQ.int.n && mo >= EXP_REQ.int.mo ? 'int' : 'beg'; }
 function expLv() { const st = S.settings; if (!st.exp) st.exp = expAuto(); const a = expAuto(); return EXP_ORD.indexOf(a) > EXP_ORD.indexOf(st.exp) ? a : st.exp; }
