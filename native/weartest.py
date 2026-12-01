@@ -46,6 +46,11 @@ def tap_text(t, wait=2.5):
     sh(f"am start -n {PKG}/app.runelift.wear.WatchActivity --es rl_tap '{t}'")
     log('toucher', repr(t)); time.sleep(wait); wait_app(20); return True
 
+def expect_text(t):
+    if t not in [text for text, _, _ in nodes()]:
+        shot('echec_interface')
+        raise AssertionError(f'Texte absent : {t!r}')
+
 def wait_app(maxs=60):
     for i in range(maxs):
         if 'WatchActivity' in sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"'):
@@ -79,10 +84,21 @@ tap_text('Épaule bras'); shot('detail_routine')
 swipe(W / 2, H * 0.75, W / 2, H * 0.3, 300); shot('detail_bas'); swipe(W / 2, H * 0.3, W / 2, H * 0.8, 300)
 sh(f'dumpsys gfxinfo {PKG} reset')
 tap_text('Commencer', 4); shot('serie')
-# roue de la charge : petit glissement puis coup de doigt fort
-tap_text('✓', 2); shot('repos')
+expect_text('Valider')
+tap_text('Augmenter la charge', 1)
+expect_text('20,5')
+tap_text('Diminuer la charge', 1)
+expect_text('20')
+tap_text('Reps 13', 1)
+tap_text('Augmenter les reps', 1)
+expect_text('14')
+expect_text('20')
+tap_text('Diminuer les reps', 1)
+tap_text('Valider', 2); shot('repos')
+expect_text('Passer')
 tap_text('+30', 1); shot('repos_plus30')
 tap_text('Passer', 1.5); shot('serie_2')
+expect_text('Valider')
 wx, rx, cy = W * 0.346, W * 0.645, H * 0.476
 swipe(wx, cy + 20, wx, cy - 22, 350, 2); shot('roue_charge_lent')
 swipe(wx, cy + 45, wx, cy - 70, 45, 3); shot('roue_charge_coup_fort')
@@ -90,10 +106,10 @@ swipe(rx, cy - 20, rx, cy + 22, 350, 2); shot('roue_reps_baisse')
 r = sh('input rotaryencoder scroll --axis SCROLL -1'); log('lunette :', r.strip()[:100]); time.sleep(1.5); shot('lunette')
 tap_text('Série suivante', 1.5); shot('fleche_suivante')
 tap_text('Série précédente', 1.5); shot('fleche_precedente')
-swipe(W * 0.12, H / 2, W * 0.88, H / 2, 120, 1.5); shot('liste_exos')
+tap_text('Exos', 1.5); shot('liste_exos')
 swipe(W / 2, H * 0.8, W / 2, H * 0.25, 300); swipe(W / 2, H * 0.8, W / 2, H * 0.25, 300); shot('liste_exos_bas')
-swipe(W * 0.88, H / 2, W * 0.12, H / 2, 120, 1.5)
-swipe(W * 0.88, H / 2, W * 0.12, H / 2, 120, 1.5); shot('options')
+tap_text('Options', 1.5); shot('options')
+expect_text('Ajouter une série')
 tap_text('Remplacer', 2); shot('remplacer')
 swipe(W / 2, H * 0.8, W / 2, H * 0.25, 300); shot('remplacer_bas')
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.5); shot('retour_options')
@@ -112,8 +128,7 @@ for k in range(3):
     if 'WatchActivity' in sh('dumpsys window | grep -E "mCurrentFocus"'): break
     sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity'); time.sleep(4)
 time.sleep(4); shot('serie_texte_grand')
-swipe(W * 0.12, H / 2, W * 0.88, H / 2, 120, 1.5); shot('liste_texte_grand')
-swipe(W * 0.88, H / 2, W * 0.12, H / 2, 120, 1.5)
+tap_text('Exos', 1.5); shot('liste_texte_grand')
 sh('settings put system font_scale 1.0'); time.sleep(4)
 sh('am start -n app.runelift/app.runelift.wear.WatchActivity --ez rl_tapmode true')
 time.sleep(4); shot('reprise_apres_relance')

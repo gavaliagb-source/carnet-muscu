@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -22,20 +24,20 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
+import android.widget.ProgressBar
 import android.widget.TextView
 import org.json.JSONObject
 import kotlin.math.abs
 
-/* Écran de la montre, façon Hevy : 3 pages pendant la séance (glisser à gauche / droite).
+/* Trois pages pendant une séance. Les onglets et les gestes donnent accès aux mêmes écrans.
    Page 0 = tous les exercices, page 1 = série en cours, page 2 = options. */
 class WatchActivity : Activity() {
     companion object { @Volatile var visible = false; @Volatile var demoMode = false }
 
-    private val BG = Color.parseColor("#0D0F12")
-    private val MUTED = Color.parseColor("#8A93A0")
+    private val BG = Color.parseColor("#101214")
+    private val MUTED = Color.parseColor("#A8B0BA")
     private val HEART = Color.parseColor("#EF5A6F")
-    private val CARD = Color.parseColor("#262C35")
+    private val CARD = Color.parseColor("#282D33")
     private val RED = Color.parseColor("#FF5A5A")
     private val ACC get() = WS.acc()
     private val ON_ACC get() = WS.onAcc()
@@ -57,11 +59,8 @@ class WatchActivity : Activity() {
     private var tvCl: TextView? = null; private var tvZ: TextView? = null; private var tvD: TextView? = null; private var tvK: TextView? = null
     private var tvHr: TextView? = null
     private var tvBig: TextView? = null
-    private var rotAcc = 0f
-    private var lastRot = 0L
-    private var streak = 0
+    private var restProgress: ProgressBar? = null
     private var dragging = false
-    private var fling: Runnable? = null
     private var askAb = false      // page « Es-tu sûr de vouloir abandonner ? »
     private var swapFor = -1       // liste pour remplacer un exercice
     private lateinit var gd: GestureDetector
@@ -78,39 +77,27 @@ class WatchActivity : Activity() {
         isClickable = true; isFocusable = true
         setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); click(v) }
     }
-    /* Flèche ‹ › dessinée dans un rond : plus grosse et plus nette qu'un caractère, comme dans Hevy. */
-    private fun arrowBtn(dir: Int, desc: String, click: (View) -> Unit): View = object : View(this) {
-        private val pb = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        private val pl = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE; style = android.graphics.Paint.Style.STROKE
-            strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+    private fun action(label: String, desc: String, color: Int, fg: Int, frac: Float, click: () -> Unit) =
+        tp(label, frac, fg, true).apply {
+            background = RippleDrawable(ColorStateList.valueOf(0x30FFFFFF), bg(color, 40f), null)
+            contentDescription = desc
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                click()
+            }
         }
-        private val path = android.graphics.Path()
-        override fun onDraw(c: android.graphics.Canvas) {
-            val cx = width / 2f; val cy = height / 2f; val r = minOf(width, height) / 2f
-            pb.color = if (isPressed) Color.parseColor("#3A424E") else CARD
-            c.drawCircle(cx, cy, r, pb)
-            val a = r * 0.40f; val b = r * 0.20f
-            pl.strokeWidth = r * 0.14f
-            path.reset(); path.moveTo(cx - dir * b, cy - a); path.lineTo(cx + dir * b, cy); path.lineTo(cx - dir * b, cy + a)
-            c.drawPath(path, pl)
-        }
-        override fun drawableStateChanged() { super.drawableStateChanged(); invalidate() }
-    }.apply {
-        contentDescription = desc; isClickable = true; isFocusable = true
-        setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); click(v) }
-    }
-    /* Nom trop long : il défile tout seul, comme dans Hevy. */
-    private fun marquee(text: String, sp: Float, color: Int) = tv(text, sp, color, true).apply {
-        isSingleLine = true; ellipsize = TextUtils.TruncateAt.MARQUEE; marqueeRepeatLimit = -1
-        setHorizontallyScrolling(true); isSelected = true
-    }
+
     private fun add(v: View, top: Float = 6f, full: Boolean = true) {
         col.addView(v, LinearLayout.LayoutParams(if (full) -1 else -2, -2).apply { topMargin = dp(top); gravity = Gravity.CENTER_HORIZONTAL })
     }
-    private fun row(vararg vs: View): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-        vs.forEach { addView(it, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(3f), 0, dp(3f), 0) }) }
+    private fun marquee(text: String, sp: Float, color: Int) = tv(text, sp, color, true).apply {
+        isSingleLine = true
+        ellipsize = TextUtils.TruncateAt.MARQUEE
+        marqueeRepeatLimit = -1
+        setHorizontallyScrolling(true)
+        isSelected = true
     }
     /* Image ronde de l'exercice ; tant qu'elle n'est pas là, une lettre de couleur. */
     private fun img(key: String?, name: String, size: Float): View {
@@ -158,7 +145,7 @@ class WatchActivity : Activity() {
                 if (abs(dx) < dp(45f) || abs(dx) < abs(dy) * 1.4f) return false
                 val lo = if (WS.cl() != null) 1 else 0
                 val np = if (dx < 0) (page + 1).coerceAtMost(2) else (page - 1).coerceAtLeast(lo)
-                if (np != page) { page = np; scroll.scrollTo(0, 0); scroll.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); paint() }
+                if (np != page) showPage(np)
                 return true
             }
         })
@@ -205,13 +192,13 @@ class WatchActivity : Activity() {
     override fun onBackPressed() {
         if (askAb || swapFor >= 0) { askAb = false; swapFor = -1; paint(); return }
         if (!WS.on() && detail != null) { detail = null; paint(); return }
-        if (WS.on() && page != 1) { page = 1; paint(); return }
+        if (WS.on() && page != 1) { showPage(1); return }
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     /* Lunette / couronne : ajuste la charge ou les répétitions de la série en cours. */
     override fun onGenericMotionEvent(ev: MotionEvent): Boolean {
-        if (ev.action == MotionEvent.ACTION_SCROLL && ev.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER) && WS.on() && page == 1 && WS.restEnd <= System.currentTimeMillis()) {
+        if (ev.action == MotionEvent.ACTION_SCROLL && ev.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER) && WS.on() && page == 1 && !askAb && swapFor < 0 && WS.cl() == null && WS.restEnd <= System.currentTimeMillis()) {
             val c = WS.cur()
             if (c != null && WS.ex(c.first)?.optInt("c", 0) != 1) {
                 val v = -ev.getAxisValue(MotionEvent.AXIS_SCROLL)
@@ -298,7 +285,11 @@ class WatchActivity : Activity() {
         tvClock?.let { set(it, clock(WS.elapsedMs())) }
         tvHr?.let { set(it, hrPrefix + hrLine()) }
         val now = System.currentTimeMillis()
-        if (WS.restEnd > now) tvBig?.let { set(it, clock(WS.restEnd - now + 999)) }
+        if (WS.restEnd > now) {
+            val remaining = WS.restEnd - now
+            tvBig?.let { set(it, clock(remaining + 999)) }
+            restProgress?.progress = (remaining * 100 / (WS.restTot.coerceAtLeast(1) * 1000L)).toInt().coerceIn(0, 100)
+        }
         else if (sig.contains("|rest|")) paint()
     }
 
@@ -312,22 +303,26 @@ class WatchActivity : Activity() {
         val now = System.currentTimeMillis()
         val c = WS.cur()
         val resting = on && WS.restEnd > now
-        val ns = listOf(on, page, detail, WS.cl()?.optLong("pat") ?: -1L, WS.cl() != null, if (resting) "|rest|" else "|set|", c, field, WS.ver, WS.pending.keys.sorted(), WS.edits.entries.joinToString { it.key + it.value.joinToString() }, if (armed(arm)) arm else "", WS.exSel, Img.version, WS.isLocal(), askAb, swapFor).joinToString("#")
+        val ns = listOf(on, page, detail, WS.cl()?.optLong("pat") ?: -1L, WS.cl() != null, if (resting) "|rest|" else "|set|", c, field, WS.ver, WS.pending.keys.sorted(), WS.edits.toMap(), if (armed(arm)) arm else "", WS.exSel, Img.version, WS.isLocal(), askAb, swapFor).joinToString("#")
         if (ns == sig) { paintLight(); return }
         sig = ns
-        col.removeAllViews(); tvClock = null; tvHr = null; tvBig = null; tvCl = null; tvZ = null; tvD = null; tvK = null; hrPrefix = ""
+        col.removeAllViews(); tvClock = null; tvHr = null; tvBig = null; tvCl = null; tvZ = null; tvD = null; tvK = null; restProgress = null; hrPrefix = ""
         col.gravity = if (on && page == 1) Gravity.CENTER else Gravity.CENTER_HORIZONTAL
         val sw = resources.displayMetrics.widthPixels; val shh = resources.displayMetrics.heightPixels
         if (on && page == 1 && !askAb && swapFor < 0) col.setPadding((sw * 0.07).toInt(), (shh * 0.04).toInt(), (sw * 0.07).toInt(), (shh * 0.04).toInt())
         else col.setPadding((sw * 0.12).toInt(), (shh * 0.15).toInt(), (sw * 0.12).toInt(), (shh * 0.22).toInt())
-        scroll.locked = on && page == 1 && !askAb && swapFor < 0
+        val compact = on && page == 1 && !askAb && swapFor < 0
+        scroll.locked = compact
+        if (compact) col.post {
+            if (sig == ns) scroll.locked = col.height <= scroll.height
+        }
         if (!on) { if (detail != null) routineDetail(detail!!) else idle(); return }
         if (askAb) { col.gravity = Gravity.CENTER; abandonView(); return }
         if (swapFor >= 0) { swapView(swapFor); return }
         val cl = WS.cl()
         if (cl != null && cl.optLong("t0") != permT0) { permT0 = cl.optLong("t0"); perms() }
-        if (cl != null) { if (page < 1) page = 1; col.gravity = Gravity.CENTER; col.setPadding((sw * 0.07).toInt(), (shh * 0.05).toInt(), (sw * 0.07).toInt(), (shh * 0.05).toInt()); scroll.locked = true; clDots(); if (page == 2) clControls(cl) else clView(cl); return }
-        dots()
+        if (cl != null) { if (page < 1) page = 1; col.gravity = Gravity.CENTER; col.setPadding((sw * 0.07).toInt(), (shh * 0.05).toInt(), (sw * 0.07).toInt(), (shh * 0.05).toInt()); tabs(WS.t("Cardio", "Cardio"), cardio = true); if (page == 2) clControls(cl) else clView(cl); return }
+        tabs(if (resting) WS.t("Repos", "Rest") else WS.t("Série", "Set"))
         when (page) {
             0 -> overview()
             2 -> options(c)
@@ -335,12 +330,32 @@ class WatchActivity : Activity() {
         }
     }
 
-    private fun dots() {
-        val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        for (i in 0..2) r.addView(View(this).apply { background = bg(if (i == page) Color.WHITE else Color.parseColor("#4A515C"), 10f) }, LinearLayout.LayoutParams(dp(6f), dp(6f)).apply { setMargins(dp(3f), 0, dp(3f), 0) })
-        add(r, 0f)
+    private fun showPage(next: Int) {
+        page = next
+        scroll.scrollTo(0, 0)
+        paint()
     }
 
+    private fun tabs(center: String, cardio: Boolean = false) {
+        val labels = if (cardio) listOf(center, WS.t("Options", "Controls"))
+            else listOf(WS.t("Exos", "Workout"), center, WS.t("Options", "Options"))
+        val first = if (cardio) 1 else 0
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = bg(BG, 40f)
+        }
+        labels.forEachIndexed { i, label ->
+            val target = i + first
+            val selected = page == target
+            val tab = action(label, label, if (selected) CARD else BG, if (selected) ACC else MUTED, 0.048f) {
+                if (page != target) showPage(target)
+            }
+            tab.isSelected = selected
+            bar.addView(tab, LinearLayout.LayoutParams(0, (W * 0.16f).toInt(), 1f))
+        }
+        col.addView(bar, lp((W * (if (cardio) 0.56f else 0.72f)).toInt(), -2))
+    }
 
     /* ---------- Cardio en direct (lancé depuis le téléphone) ---------- */
     private fun clMs(c: org.json.JSONObject): Long {
@@ -358,11 +373,6 @@ class WatchActivity : Activity() {
         }
     }
 
-    private fun clDots() {
-        val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        for (i in 1..2) r.addView(View(this).apply { background = bg(if (i == page) Color.WHITE else Color.parseColor("#4A515C"), 10f) }, LinearLayout.LayoutParams(dp(6f), dp(6f)).apply { setMargins(dp(3f), 0, dp(3f), 0) })
-        col.addView(r, lp(-2, -2, 0f))
-    }
     /* Page « commandes » : Pause / Reprendre, Terminer, Abandonner */
     private fun clControls(c: org.json.JSONObject) {
         val paused = c.optLong("pat") > 0
@@ -391,13 +401,14 @@ class WatchActivity : Activity() {
         tvZ = tp("♥ –", 0.10f, Color.WHITE, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
         if (c.optInt("g", 0) == 1) tvD = tp("", 0.05f, Color.WHITE, false).also { col.addView(it, lp(-2, -2, 0.012f)) }
         tvK = tp("", 0.05f, MUTED, false).also { col.addView(it, lp(-2, -2, 0.008f)) }
-        col.addView(tp(WS.t("‹ glisse : commandes", "‹ swipe: controls"), 0.04f, MUTED, false), lp(-2, -2, 0.03f))
         clUpdate(c)
     }
 
     /* ---------- Hors séance : routines ---------- */
     private fun idle() {
-        add(tv("Runelift", 17f, ACC, true), 0f)
+        add(tv("Runelift", 20f, ACC, true), 0f)
+        val ob = WS.outboxCount()
+        if (ob > 0) add(tv(WS.t("$ob séance(s) en attente d’envoi", "$ob workout(s) waiting to sync"), 11f, ACC), 4f)
         // Cardio : lancé d'ici, le téléphone garde le chrono, le GPS et les calories ; la montre donne le pouls
         add(pill(WS.t("Cardio", "Cardio"), CARD, Color.WHITE, 15f, 9f) { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); detail = "#cardio"; scroll.scrollTo(0, 0); paint() }, 8f)
         val rts = WS.routines()
@@ -405,8 +416,6 @@ class WatchActivity : Activity() {
             add(tv(WS.t("Ouvre Runelift sur ton téléphone pour voir tes routines.", "Open Runelift on your phone to see your routines."), 13f, MUTED), 8f)
             return
         }
-        val ob = WS.outboxCount()
-        if (ob > 0) add(tv(WS.t("$ob séance(s) en attente d'envoi au téléphone", "$ob workout(s) waiting to be sent to the phone"), 11f, ACC), 4f)
         add(tv(WS.t("Mes routines", "My routines"), 13f, Color.WHITE, true), 6f)
         for (i in 0 until rts.length()) {
             val r = rts.optJSONObject(i) ?: continue
@@ -483,16 +492,24 @@ class WatchActivity : Activity() {
         }
         add(pill(if (armed("fin")) WS.t("Confirmer : terminer", "Confirm: finish") else WS.t("Terminer l'entraînement", "Finish workout"), ACC, ON_ACC, 13f, 9f) { confirmOr("fin") { WS.finish(this) } }, 12f)
         add(pill(WS.t("Abandonner", "Discard"), CARD, RED, 13f, 9f) { askAb = true; paint() }, 6f)
-        add(tv(WS.t("Images : ${Img.ok} ok · ${Img.fail} en attente · ${Img.empty} sans lien", "Images: ${Img.ok} ok · ${Img.fail} pending · ${Img.empty} no link"), 9f, Color.parseColor("#5A626E")), 10f)
     }
 
     /* ---------- Page 1 : série en cours ---------- */
     private fun rest(c: Pair<Int, Int>?) {
-        col.addView(tp(WS.t("Repos", "Rest"), 0.055f, MUTED), lp(-2, -2, 0.02f))
-        tvBig = tp(clock(WS.restEnd - System.currentTimeMillis() + 999), 0.17f, Color.WHITE, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
+        tvBig = tp(clock(WS.restEnd - System.currentTimeMillis() + 999), 0.19f, Color.WHITE, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
+        restProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progressTintList = ColorStateList.valueOf(ACC)
+            progressBackgroundTintList = ColorStateList.valueOf(CARD)
+            contentDescription = WS.t("Temps de repos restant", "Rest time remaining")
+        }.also { col.addView(it, lp((W * 0.46f).toInt(), dp(4f), 0.022f)) }
+        paintLight()
         tvHr = tp(hrLine(), 0.05f, HEART, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
         val next = if (c != null) WS.t("Ensuite : ", "Next: ") + (WS.ex(c.first)?.optString("n") ?: "") + (WS.set(c.first, c.second)?.optString("p", "")?.takeIf { it.isNotEmpty() }?.let { WS.t(" · dernière fois : ", " · last time: ") + it } ?: "") else WS.t("Dernière série faite", "Last set done")
-        col.addView(marquee(next, 12f, Color.WHITE).apply { setTextSize(TypedValue.COMPLEX_UNIT_PX, W * 0.052f) }, lp((W * 0.72f).toInt(), -2, 0.02f))
+        col.addView(tp(next, 0.048f, Color.WHITE, true).apply {
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }, lp((W * 0.74f).toInt(), -2, 0.02f))
         val bh = (W * 0.15f).toInt()
         col.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
@@ -516,96 +533,135 @@ class WatchActivity : Activity() {
     private fun lp(w: Int, h: Int, top: Float = 0f) = LinearLayout.LayoutParams(w, h).apply { topMargin = (W * top).toInt(); gravity = Gravity.CENTER_HORIZONTAL }
 
     private fun setView(e: Int, s: Int) {
-        val x = WS.ex(e); val st = WS.set(e, s)
-        col.addView(marquee((x?.optString("n") ?: "") + (st?.optString("p", "")?.takeIf { it.isNotEmpty() }?.let { WS.t(" · dernière fois : ", " · last time: ") + it } ?: ""), 13f, Color.WHITE).apply { setTextSize(TypedValue.COMPLEX_UNIT_PX, W * 0.062f) }, lp((W * 0.70f).toInt(), -2, 0.012f))
-        val warm = st?.optString("t") == "W"
-        val (dd, nn) = s + 1 to WS.nSets(e)
-        hrPrefix = (if (warm) WS.t("Échauf. · ", "Warm-up · ") else "") + "$dd/$nn   "
-        tvHr = tp(hrPrefix + hrLine(), 0.048f, Color.WHITE, true).also { col.addView(it, lp(-2, -2, 0.008f)) }
-        if (x?.optInt("c", 0) == 1) {
-            col.addView(tp(WS.t("Exercice chronométré ou cardio :\nà faire sur le téléphone", "Timed or cardio exercise:\nuse the phone"), 0.038f, MUTED), lp((W * 0.66f).toInt(), -2, 0.03f))
-            col.addView(pill(WS.t("Suivant ›", "Next ›"), ACC, ON_ACC, 14f, 8f) { move(1) }, lp(-2, -2, 0.04f))
+        val exercise = WS.ex(e) ?: return
+        val set = WS.set(e, s) ?: return
+        val name = exercise.optString("n")
+        col.addView(tp(name, 0.062f, Color.WHITE, true).apply {
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            contentDescription = name
+        }, lp((W * 0.76f).toInt(), -2, 0.012f))
+
+        val kind = if (set.optString("t") == "W") WS.t("Échauffement", "Warm-up") else WS.t("Série", "Set")
+        val (doneCount, total) = WS.doneCount()
+        hrPrefix = "$kind ${s + 1}/${WS.nSets(e)} · $doneCount/$total · "
+        tvHr = tp(hrPrefix + hrLine(), 0.041f, MUTED).also {
+            col.addView(it, lp((W * 0.81f).toInt(), -2, 0.01f))
+        }
+
+        if (exercise.optInt("c", 0) == 1) {
+            col.addView(tp(WS.t("Suis cet exercice sur le téléphone.", "Track this exercise on your phone."), 0.05f, MUTED), lp((W * 0.66f).toInt(), -2, 0.025f))
+            col.addView(pill(WS.t("Série suivante", "Next set"), ACC, ON_ACC, 14f) { move(1) }, lp(-2, -2, 0.04f))
             return
         }
-        val u = WS.st?.optString("u", "lb") ?: "lb"
-        fun fmt(f: Int, v: Double) = if (f == 0) (if (v <= 0 && !WS.hasW(e, s)) WS.t("PDC", "BW") else String.format(java.util.Locale.FRANCE, "%.1f", v)) else WS.num(v)
-        fun box(label: String, f: Int): LinearLayout {
-            val sel = field == f
-            val above = tp("", 0.046f, if (sel) ACC else MUTED).apply { alpha = 0.55f }
-            val mid = tp("", 0.108f, if (sel) ACC else Color.WHITE, true)
-            val below = tp("", 0.046f, if (sel) ACC else MUTED).apply { alpha = 0.55f }
-            fun upd() {
-                val v = if (f == 0) WS.w(e, s) else WS.r(e, s); val stp = if (f == 0) WS.step() else 1.0
-                above.text = if (v - stp >= (if (f == 0) 0.0 else 1.0)) fmt(f, v - stp) else " "
-                mid.text = fmt(f, v); below.text = fmt(f, v + stp)
+
+        val unit = WS.st?.optString("u", "lb") ?: "lb"
+        val weightLabel = WS.t("Charge", "Weight")
+        val repsLabel = WS.t("Reps", "Reps")
+        fun metric(f: Int): View {
+            val selected = f == field
+            val label = if (f == 0) weightLabel else repsLabel
+            val view = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                background = bg(CARD, 18f, if (selected) ACC else 0)
+                isClickable = true
+                isFocusable = true
+                isSelected = selected
+                setOnClickListener {
+                    field = f
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    paint()
+                }
             }
-            upd()
-            val wheel = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-                background = bg(BG, 14f, if (sel) ACC else Color.parseColor("#4A515C"))
-                setPadding(0, (W * 0.014f).toInt(), 0, (W * 0.014f).toInt())
-                addView(above); addView(mid, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (W * 0.008f).toInt(); bottomMargin = (W * 0.008f).toInt() }); addView(below)
+            val value = tp("", 0.090f, Color.WHITE, true).apply { isSingleLine = true }
+            fun refresh() {
+                val shown = if (f == 1) WS.num(WS.r(e, s)) else if (WS.hasW(e, s)) WS.num(WS.w(e, s)) else WS.t("PDC", "BW")
+                value.text = shown
+                view.contentDescription = if (f == 0 && WS.hasW(e, s)) "$label $shown $unit" else "$label $shown"
             }
-            var y0 = 0f; var acc = 0f; var moved = false
-            var vt: android.view.VelocityTracker? = null
-            wheel.setOnTouchListener { v, ev ->
-                when (ev.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { fling?.let { h.removeCallbacks(it) }; fling = null; dragging = true; v.parent.requestDisallowInterceptTouchEvent(true); y0 = ev.y; acc = 0f; moved = false; vt = android.view.VelocityTracker.obtain(); vt?.addMovement(ev) }
-                    MotionEvent.ACTION_MOVE -> {
-                        vt?.addMovement(ev)
-                        acc += y0 - ev.y; y0 = ev.y
-                        val stepPx = dp(18f).toFloat()
-                        while (acc >= stepPx) { acc -= stepPx; moved = true; WS.adjust(e, s, f, 1.0, true); upd(); v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
-                        while (acc <= -stepPx) { acc += stepPx; moved = true; WS.adjust(e, s, f, -1.0, true); upd(); v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+            view.addView(tp(if (f == 0) "$label · $unit" else label, 0.043f, if (selected) ACC else MUTED, true))
+            view.addView(value)
+            refresh()
+
+            val stepPx = dp(20f).coerceAtLeast(1)
+            var lastY = 0f
+            var downX = 0f
+            var moved = false
+            view.setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        lastY = event.y
+                        downX = event.x
+                        moved = false
                     }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        vt?.addMovement(ev); vt?.computeCurrentVelocity(1000)
-                        val vy = vt?.yVelocity ?: 0f; vt?.recycle(); vt = null
-                        if (!moved && ev.actionMasked == MotionEvent.ACTION_UP) { dragging = false; field = f; paint() }
-                        else {
-                            // Coup de doigt fort = défile vite ; la lunette sert à être précis.
-                            val total = (abs(vy) / dp(220f)).toInt().coerceAtMost(22)
-                            var n = total
-                            val dir = if (vy < 0) 1.0 else -1.0
-                            if (n > 0) {
-                                // Rapide au début, ralentit à la fin (environ 1 seconde au maximum).
-                                val r = object : Runnable { override fun run() {
-                                    if (n-- <= 0) { fling = null; dragging = false; field = f; paint(); return }
-                                    WS.adjust(e, s, f, dir, true); upd()
-                                    if (n % 3 == 0) wheel.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                    val q = (total - n).toFloat() / total; h.postDelayed(this, 26L + (110f * q * q).toLong())
-                                } }
-                                fling = r; h.post(r)
-                            } else { dragging = false; field = f; paint() }
+                    MotionEvent.ACTION_MOVE -> {
+                        val delta = lastY - event.y
+                        if (abs(delta) >= stepPx && (moved || abs(delta) > abs(event.x - downX) * 1.4f)) {
+                            moved = true
+                            dragging = true
+                            v.parent.requestDisallowInterceptTouchEvent(true)
+                            val steps = (delta / stepPx).toInt()
+                            lastY -= steps * stepPx
+                            WS.adjust(e, s, f, steps.toDouble(), quiet = true)
+                            refresh()
+                            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         }
+                    }
+                    MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> {
+                        v.parent.requestDisallowInterceptTouchEvent(false)
+                        dragging = false
+                        if (moved) { field = f; paint() }
+                        else if (event.actionMasked == MotionEvent.ACTION_UP) v.performClick()
                     }
                 }
                 true
             }
-            return LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                addView(tp(label, 0.044f, if (sel) ACC else MUTED, true))
-                addView(wheel, LinearLayout.LayoutParams((W * 0.35f).toInt(), -2).apply { topMargin = (W * 0.01f).toInt() })
+            return view
+        }
+        col.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            for (f in 0..1) addView(metric(f), LinearLayout.LayoutParams((W * 0.34f).toInt(), (W * 0.19f).toInt()).apply {
+                marginStart = (W * 0.012f).toInt()
+                marginEnd = (W * 0.012f).toInt()
+            })
+        }, lp(-2, -2, 0.02f))
+
+        val selectedLabel = if (field == 0) weightLabel else repsLabel
+        col.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            fun adjust(direction: Int): View {
+                val label = if (field == 0) {
+                    if (direction < 0) WS.t("Diminuer la charge", "Decrease weight") else WS.t("Augmenter la charge", "Increase weight")
+                } else {
+                    if (direction < 0) WS.t("Diminuer les reps", "Decrease reps") else WS.t("Augmenter les reps", "Increase reps")
+                }
+                return action(if (direction < 0) "−" else "+", label, CARD, Color.WHITE, 0.085f) {
+                    WS.adjust(e, s, field, direction.toDouble())
+                }
             }
-        }
+            val b = (W * 0.19f).toInt()
+            val height = (W * 0.18f).toInt()
+            addView(adjust(-1), LinearLayout.LayoutParams(b, height))
+            val prev = set.optString("p").takeIf { it.isNotEmpty() }
+            addView(tp(prev?.let { WS.t("Précédent\n", "Previous\n") + it } ?: selectedLabel, 0.041f, MUTED).apply {
+                maxLines = 3; ellipsize = TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams((W * 0.29f).toInt(), -2))
+            addView(adjust(1), LinearLayout.LayoutParams(b, height))
+        }, lp(-2, -2, 0.014f))
+
         col.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            addView(box(u.replaceFirstChar { it.uppercase() }, 0), LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (W * 0.022f).toInt() })
-            addView(box(WS.t("Répétitions", "Reps"), 1), LinearLayout.LayoutParams(-2, -2).apply { leftMargin = (W * 0.022f).toInt() })
-        }, lp(-2, -2, 0.022f))
-        val p = st?.optString("p") ?: ""
-        col.addView(tp(if (p.isNotEmpty()) WS.t("précéd. ", "prev. ") + p else " ", 0.044f, MUTED), lp(-2, -2, 0.016f))
-        val bd = (W * 0.15f).toInt()
-        val done = tp("✓", 0.085f, ON_ACC, true).apply {
-            background = bg(ACC, 40f); gravity = Gravity.CENTER; isClickable = true
-            setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); field = 0; WS.done(this@WatchActivity, e, s) }
-        }
-        col.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            addView(arrowBtn(-1, WS.t("Série précédente", "Previous set")) { move(-1) }, LinearLayout.LayoutParams(bd, bd).apply { rightMargin = (W * 0.03f).toInt() })
-            addView(done, LinearLayout.LayoutParams((W * 0.27f).toInt(), (W * 0.15f).toInt()))
-            addView(arrowBtn(1, WS.t("Série suivante", "Next set")) { move(1) }, LinearLayout.LayoutParams(bd, bd).apply { leftMargin = (W * 0.03f).toInt() })
-        }, lp(-2, -2, 0.022f))
+            gravity = Gravity.CENTER
+            val side = (W * 0.145f).toInt()
+            val height = (W * 0.17f).toInt()
+            addView(action("‹", WS.t("Série précédente", "Previous set"), CARD, Color.WHITE, 0.090f) { move(-1) },
+                LinearLayout.LayoutParams(side, height).apply { marginEnd = (W * 0.013f).toInt() })
+            val doneLabel = WS.t("Valider", "Log set")
+            addView(action(doneLabel, doneLabel, ACC, ON_ACC, 0.056f) { field = 0; WS.done(this@WatchActivity, e, s) },
+                LinearLayout.LayoutParams((W * 0.36f).toInt(), height))
+            addView(action("›", WS.t("Série suivante", "Next set"), CARD, Color.WHITE, 0.090f) { move(1) },
+                LinearLayout.LayoutParams(side, height).apply { marginStart = (W * 0.013f).toInt() })
+        }, lp(-2, -2, 0.018f))
     }
 
     /* ---------- Abandonner : demande de confirmation ---------- */

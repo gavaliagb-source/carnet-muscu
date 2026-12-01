@@ -27,7 +27,13 @@ object WS {
     var bpmT = 0L
     var exSel = -1
     var selE = -1; var selS = -1 // série choisie avec les flèches (prioritaire tant que non cochée)
-    val edits = HashMap<String, DoubleArray>()
+    data class SetEdit(val weight: Double? = null, val reps: Int? = null) {
+        fun applyTo(target: JSONObject) {
+            weight?.let { target.put("w", it) }
+            reps?.let { target.put("r", it) }
+        }
+    }
+    val edits = HashMap<String, SetEdit>()
     var lastState = 0L
     @Volatile var ver = 0          // change à chaque modification de la séance (évite de tout recalculer)
     private var lastFlush = 0L
@@ -180,14 +186,16 @@ object WS {
     }
 
     /* Charge et répétitions affichées : celles modifiées sur la montre, sinon celles de la séance. */
-    fun w(e: Int, s: Int): Double = edits["$e:$s"]?.get(0) ?: (set(e, s)?.opt("w") as? Number)?.toDouble() ?: set(e, s)?.optString("w")?.toDoubleOrNull() ?: 0.0
-    fun r(e: Int, s: Int): Double = edits["$e:$s"]?.get(1) ?: set(e, s)?.optDouble("r", 0.0) ?: 0.0
-    fun hasW(e: Int, s: Int) = edits.containsKey("$e:$s") || (set(e, s)?.optString("w") ?: "").isNotEmpty()
+    fun w(e: Int, s: Int): Double = edits["$e:$s"]?.weight ?: set(e, s)?.optDouble("w", 0.0) ?: 0.0
+    fun r(e: Int, s: Int): Double = edits["$e:$s"]?.reps?.toDouble() ?: set(e, s)?.optDouble("r", 0.0) ?: 0.0
+    fun hasW(e: Int, s: Int) = edits["$e:$s"]?.weight != null || (set(e, s)?.optString("w") ?: "").isNotEmpty()
     fun step() = 0.5
     fun adjust(e: Int, s: Int, field: Int, d: Double, quiet: Boolean = false) {
-        val a = doubleArrayOf(w(e, s), r(e, s))
-        a[field] = if (field == 0) maxOf(0.0, Math.round((a[field] + d * step()) * 2) / 2.0) else maxOf(1.0, a[field] + d)
-        edits["$e:$s"] = a
+        if (isDone(e, s) || set(e, s) == null) return
+        val key = "$e:$s"
+        val edit = edits[key] ?: SetEdit()
+        edits[key] = if (field == 0) edit.copy(weight = maxOf(0.0, Math.round((w(e, s) + d * step()) * 100) / 100.0))
+            else edit.copy(reps = maxOf(1, (r(e, s) + d).toInt()))
         if (!quiet) changed()
     }
 
@@ -271,12 +279,12 @@ object WS {
         val now = System.currentTimeMillis()
         if (local != null) {
             val x = set(e, s) ?: return
-            edits["$e:$s"]?.let { x.put("w", it[0]).put("r", it[1].toInt()) }
+            edits["$e:$s"]?.applyTo(x)
             x.put("d", 1); edits.remove("$e:$s"); saveLocal()
         } else {
             pending["$e:$s"] = now
             val m = JSONObject().put("a", "done").put("e", e).put("s", s)
-            edits["$e:$s"]?.let { m.put("w", it[0]).put("r", it[1].toInt()) }
+            edits["$e:$s"]?.applyTo(m)
             edits.remove("$e:$s")
             send(ctx, m); ver++
         }
@@ -394,6 +402,7 @@ object WS {
 
     fun num(v: Any?): String {
         val d = (v as? Number)?.toDouble() ?: v?.toString()?.toDoubleOrNull() ?: return ""
-        return if (d % 1.0 == 0.0) d.toLong().toString() else String.format(java.util.Locale.US, "%.1f", d)
+        val text = String.format(java.util.Locale.US, "%.2f", d).trimEnd('0').trimEnd('.')
+        return if (en()) text else text.replace('.', ',')
     }
 }
