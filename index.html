@@ -2938,7 +2938,7 @@ function finishWorkout() {
 }
 /* L'appli a été rechargée pendant l'écran de fin (souvent quand l'appareil photo s'ouvre sur Android) : on le rouvre en version courte */
 /* ===== Easter egg (9.205) : un fantôme perdu dans les limbes de l'appli. Il se cache dans un écran ; touche-le 3 fois (il change d'écran à chaque fois) pour le ramener : il devient ton compagnon ===== */
-var GHOST_ART = false; /* passe à true quand les images comp/fantome0-2.webp (et 0s-2s) sont en ligne */
+var GHOST_ART = true;
 const GH_VIEWS = ['history', 'stats', 'exercises', 'measures', 'settings', 'bestiary', 'shadows', 'garmory', 'friends', 'timers', 'stretch', 'year'];
 const GH_SAY = [["Oh! Tu me vois? Je suis perdu… je crois que je venais d'ailleurs.", "Oh! You can see me? I'm lost… I think I came from somewhere else."], ["C'est plus froid ici. On s'approche, je le sens.", "It's colder here. We're getting close, I can feel it."], ["Ma lanterne… elle se rallume! Je peux rester avec toi?", "My lantern… it's glowing again! Can I stay with you?"]];
 function ghostStart() { if (S.ghost || !GAME()) return; const h = hashStr('gh' + Date.now()); S.ghost = {n: 0, v: GH_VIEWS[h % GH_VIEWS.length]}; save(); if (GHOST_ART) setTimeout(() => toast(T('Quelque chose de froid vient de passer près de toi…', 'Something cold just brushed past you…')), 3500); }
@@ -2951,8 +2951,8 @@ function ghostPaint(c) {
 }
 function ghostTap() {
   const G = S.ghost; if (!G || G.done) return; const L = GH_SAY[Math.min(G.n, 2)]; G.n++;
-  if (G.n >= 3) { G.done = 1; const c = compSt(); if (!c.own.fantome) c.own.fantome = {h: 0, at: new Date().toISOString()}; save(); document.querySelectorAll('.ghostf').forEach(x => x.remove());
-    modal(`<div style="text-align:center"><img src="comp/fantome0.webp" alt="" style="width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 0 18px #67e8f9)"><h2 style="margin:8px 0 4px">${T('Le fantôme a retrouvé son chemin', 'The ghost found its way')}</h2><p>« ${esc(T(L[0], L[1]))} »</p><p class="small muted">${T('Un nouveau compagnon a rejoint ta Guilde : choisis-le dans tes compagnons.', 'A new companion joined your Guild: pick it from your companions.')}</p><button class="btn primary block" data-act="close">${T('Bienvenue!', 'Welcome!')}</button></div>`);
+  if (G.n >= 3) { G.done = 1; const c = compSt(); if (!c.own.fantome) c.own.fantome = {h: 0, at: new Date().toISOString()}; if (!c.act) c.act = 'fantome'; save(); document.querySelectorAll('.ghostf').forEach(x => x.remove());
+    modal(`<div style="text-align:center"><img src="comp/fantome0.webp" alt="" style="width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 0 18px #67e8f9)"><h2 style="margin:8px 0 4px">${T('Le fantôme a retrouvé son chemin', 'The ghost found its way')}</h2><p>« ${esc(T(L[0], L[1]))} »</p><p class="small muted">${T('Tu le retrouveras dans tes compagnons, dans la Guilde.', 'You’ll find it with your companions in the Guild.')}</p><button class="btn primary block" data-act="close">${T('Bienvenue!', 'Welcome!')}</button></div>`);
     confetti(140); secretGet('ghost', T('Titre secret : Guide des âmes.', 'Secret title: Soul guide.')); return; }
   const rest = GH_VIEWS.filter(v => v !== G.v); G.v = rest[hashStr('gv' + G.n + Date.now()) % rest.length]; save();
   document.querySelectorAll('.ghostf').forEach(x => { x.classList.add('out'); setTimeout(() => x.remove(), 600); });
@@ -6807,6 +6807,7 @@ var COMP = {
       {eyes: [[0.18, 0.415, 0.03, 0.03], [-1, -1, 0.01, 0.01]], head: [[0.16, 0.42], [0.28, 0.48], 0.16], tail: [[0.55, 0.25], [0.56, 0.12], 0.14], glow: [[0.56, 0.14, 0.08], [0.65, 0.45, 0.2]], ts: 0.5},
       {eyes: [[0.177, 0.473, 0.025, 0.02], [-1, -1, 0.01, 0.01]], head: [[0.15, 0.49], [0.27, 0.55], 0.14], tail: [[0.45, 0.25], [0.45, 0.05], 0.1], glow: [[0.45, 0.04, 0.08], [0.7, 0.55, 0.2]], ts: 0.5}]}};
 var COMP_SL = {"parasite":[[922,440,14,18],[815,440,74,22],[860,440,86,28]],"panda":[[534,440,34,7],[730,440,35,6],[553,440,32,2]],"rhino":[[579,440,30,2],[636,440,29,4],[549,440,21,21]],"axolotl":[[459,440,28,13],[426,440,46,9],[562,440,35,4]],"lion":[[527,440,34,2],[578,440,32,7],[457,440,46,2]],"sanglier":[[562,440,29,7],[532,440,31,11],[463,440,35,2]],"panthere":[[706,440,40,2],[768,440,73,11],[794,440,47,25]],"ours":[[502,440,20,19],[634,440,35,34],[627,440,23,15]],"pegase":[[671,440,27,2],[700,440,19,10],[605,440,22,2]],"renard":[[460,440,39,2],[615,440,17,6],[574,440,17,15]],"tortue":[[600,440,22,27],[426,440,14,52],[356,440,26,56]]}; // images couchées (largeur, hauteur, point au-dessus de la tête en %) pour le Repos
+COMP_SL.fantome = [[781,440,64,8],[728,440,61,8],[725,440,75,8]];
 var HATCH_LV = 5; // le premier œuf éclot au niveau 5 (environ 3 séances)
 var COMP_LIVE = true; // false = compagnons visibles seulement dans le mode test (Réglages, 7 touches sur la version)
 if (!COMP.fantome) COMP.fantome = {f: 'fantome', s: ['Fantôme perdu', 'Lost ghost'], n: [['Petit fantôme', 'Little ghost'], ['Fantôme à lanterne', 'Lantern ghost'], ['Gardien spectral', 'Spectral warden']], c: '#67e8f9', k: '', ok: 0, egg: 1}; /* secret : retrouvé dans les limbes de l'appli */
@@ -7097,9 +7098,10 @@ function compPick(s) {
 /* Mode test caché (7 touches sur le numéro de version) : voir toutes les créatures, stades, liens et humeurs sans rien changer à ta partie */
 var labSel = {sp: 'panda', bl: 1, mood: 'happy'};
 var SBL = [0, 2, 3, 4]; // palier de lien qui donne chaque stade
+const compPreviewReady = sp => COMP[sp].ok || (sp === 'fantome' && GHOST_ART);
 function compFake(sp, bl, mood) {
   const D = COMP[sp];
-  if (bl < 0 || !D.ok) { const nm = T('Œuf mystérieux', 'Mystery egg'); return {sp, st: -1, L: HATCH_LV, h: 0, img: 'comp/oeuf.webp', base: nm, name: nm, col: D.c, mood: 'egg', gap: 1, ready: true, key: '-1:'}; }
+  if (bl < 0 || !compPreviewReady(sp)) { const nm = T('Œuf mystérieux', 'Mystery egg'); return {sp, st: -1, L: HATCH_LV, h: 0, img: 'comp/oeuf.webp', base: nm, name: nm, col: D.c, mood: 'egg', gap: 1, ready: true, key: '-1:'}; }
   const h = BOND[bl][0], st = compStage(h), s2 = Math.min(st, 2), base = T(D.n[s2][0], D.n[s2][1]) + (st === 3 ? T(' doré', ' (golden)') : '');
   return {sp, st, L: 30, h, img: `comp/${D.f}${s2}.webp`, base, name: base, col: D.c, mood, gap: mood === 'sad' ? 9 : 1, ready: false, key: st + ':' + sp};
 }
@@ -7107,7 +7109,7 @@ function labOpen() {
   const k = compFake(labSel.sp, labSel.bl, labSel.mood), chip = (a, v, l, on) => `<button class="btn sm${on ? ' primary' : ''}" data-act="lab-set" data-k="${a}" data-v="${v}">${l}</button>`;
   const html = `<h2>🧪 ${T('Mode test', 'Test mode')}</h2><p class="small muted" style="margin-top:0">${T('Rien ici ne change ta partie : c\'est juste un aperçu. Ton vrai compagnon est dans Guilde, onglet Aujourd\'hui.', 'Nothing here changes your progress: it\'s just a preview. Your real companion is in Guild, Today tab.')}</p>
     <button class="btn primary block" data-act="lab-choose" style="margin:4px 0 10px">${T('Voir l\'écran de choix', 'See the choice screen')}</button>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${Object.keys(COMP).filter(c => !COMP[c].egg || (c === 'fantome' ? GHOST_ART : PAR_ART)).map(c => chip('sp', c, `${esc(T(COMP[c].s[0], COMP[c].s[1]))}${COMP[c].ok ? '' : ` <span class="small" style="opacity:.7">· ${T('à venir', 'coming')}</span>`}`, labSel.sp === c)).join('')}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${Object.keys(COMP).filter(c => !COMP[c].egg || (c === 'fantome' ? GHOST_ART : PAR_ART)).map(c => chip('sp', c, `${esc(T(COMP[c].s[0], COMP[c].s[1]))}${compPreviewReady(c) ? '' : ` <span class="small" style="opacity:.7">· ${T('à venir', 'coming')}</span>`}`, labSel.sp === c)).join('')}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${chip('bl', -1, T('Œuf', 'Egg'), labSel.bl === -1)}${BOND.map((b, i) => chip('bl', i, esc(T(b[1][0], b[1][1])), labSel.bl === i)).join('')}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${[['happy', T('Content', 'Happy')], ['sleep', T('Repos', 'Resting')], ['idle', T('Impatient', 'Eager')], ['sad', T('Triste', 'Sad')]].map(([v, l]) => chip('mood', v, l, labSel.mood === v)).join('')}</div>
     <div class="cpbig" style="--cc:${k.col}">${compArt(k)}</div><p class="muted small" style="text-align:center;margin:0 0 10px">${esc(compMoodTxt(k))}</p>
@@ -7116,7 +7118,7 @@ function labOpen() {
       <div class="small muted" style="margin:12px 0 6px">${T('Fin de séance', 'End of workout')}</div>
       <div class="cpfin" style="--cc:${k.col}"><img src="${k.img}" alt=""><span><b>${esc(k.name)}</b> <b class="cph">+5 ${ic('heart', 14)}</b>${labSel.bl >= 2 ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${GOLD2.comp[labSel.bl >= 4 ? 1 : 0]} ${T('Or', 'Gold')}</b>` : ''}${labSel.bl >= 4 ? `<br><b style="color:var(--cc)">${T('Un nouvel œuf t\'attend !', 'A new egg is waiting!')}</b>` : ''}</span></div>
       ${labSel.bl >= 1 ? `<div class="small muted" style="margin:12px 0 6px">${T('Pendant le repos', 'During rest')}</div><div class="labrest"><span id="tcompx"><img src="${k.img}" alt=""></span><span style="flex:1">${T('Repos', 'Rest')} <b>1:24</b></span><span class="small muted">« ${esc((l => T(l[0], l[1]))(compVoice('gen', k.sp)))} »</span></div>` : ''}` : ''}
-    ${COMP[labSel.sp].ok ? `<button class="btn block" data-act="lab-evo" style="margin-top:12px">✨ ${k.st <= 0 ? T('Voir l\'éclosion', 'See the hatching') : T('Voir l\'évolution', 'See the evolution')}</button>` : ''}
+    ${compPreviewReady(labSel.sp) ? `<button class="btn block" data-act="lab-evo" style="margin-top:12px">✨ ${k.st <= 0 ? T('Voir l\'éclosion', 'See the hatching') : T('Voir l\'évolution', 'See the evolution')}</button>` : ''}
     <button class="btn block" data-act="lab-off" style="margin-top:8px">${T('Cacher le mode test', 'Hide test mode')}</button>
     <button class="btn block" data-act="close" style="margin-top:8px">${T('Fermer', 'Close')}</button>`;
   const m = document.querySelector('.modal .labm');
@@ -8556,9 +8558,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.205.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.206.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.206.0', d: '2026-11-30', fr: ["Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid.", "Quelque chose rôde dans les limbes de l'appli…"], en: ["New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll.", "Something lurks in the app's limbo…"]},
   {v: '9.205.0', d: '2026-11-30', fr: ["Quelque chose rôde dans les limbes de l'appli… (bientôt)."], en: ["Something lurks in the app's limbo… (soon)."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).", "4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux.", "Des secrets sont cachés dans Runelift… et des titres secrets dans l'Armurerie. Et attention : une séance oubliée ouverte attire les voleurs."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).", "4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want.", "Secrets are hidden in Runelift… and secret titles in the Armory. And careful: a workout left open attracts thieves."]},
   {v: '9.203.0', d: '2026-11-30', fr: ["Le familier parasite dort maintenant couché, avec ses 3 poses endormies."], en: ["The parasite familiar now sleeps lying down, with its 3 sleeping poses."]},
