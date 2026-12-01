@@ -1,5 +1,5 @@
 name: Vérification Runelift
-# À chaque changement sur main (ou demande de fusion) : syntaxe + test de l'anglais.
+# À chaque changement sur main (ou demande de fusion) : syntaxe, anglais et intégrité des données.
 # Si un push direct sur main casse la syntaxe, le commit est annulé tout seul (l'appli en ligne reste saine).
 on:
   push:
@@ -30,11 +30,12 @@ jobs:
           git revert --no-edit HEAD
           git push
           echo "::error::Le dernier commit cassait la syntaxe de index.html : il a été annulé automatiquement."
-      - name: Test de l'anglais
+      - name: Tests dans le navigateur
         if: steps.syn.outcome == 'success'
         run: |
           npm i --no-save playwright@1.48.2 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           (python3 -m http.server 8770 >/dev/null 2>&1 &)
           sleep 2
+          node tests/data-integrity.js http://localhost:8770/
           node tests/en-scan.js http://localhost:8770/

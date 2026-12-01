@@ -1840,8 +1840,9 @@ function isDB(name) { const L = typeof libEntry === 'function' ? libEntry(name) 
 /* Charge écrite par côté : tu écris les disques d'un seul côté, l'appli garde le vrai total (côté × 2 + barre) pour le volume, les records et les stats */
 const sideOf = n => { const x = (S.side || {})[norm(n || '')]; return x && x.on ? x : null; };
 const sideBarDef = n => /barre|barbell|smith|\bez\b|trap bar|hex/i.test(n || '') && !/halt[eè]re|dumbbell|poulie|c[aâ]ble|cable/i.test(n || '') ? (S.settings.bar != null ? +S.settings.bar : (U() === 'kg' ? 20 : 45)) : 0;
+const weightText = w => w === '' || w == null || !Number.isFinite(+w) ? w : String(Math.round(+w * 100) / 100);
 const sideText = (w, bar) => String(Math.round(((+w - bar) / 2) * 100) / 100);
-const wShow = (n, w) => { const x = sideOf(n); return !x || w === '' || w == null || isNaN(+w) ? w : sideText(w, +x.bar || 0); };
+const wShow = (n, w) => { const x = sideOf(n); return !x || w === '' || w == null || isNaN(+w) ? weightText(w) : sideText(w, +x.bar || 0); };
 const wSave = (n, v) => { const x = sideOf(n); if (!x || v === '' || v == null) return v; const t = +String(v).replace(',', '.'); return isNaN(t) ? v : String(Math.round((t * 2 + (+x.bar || 0)) * 100) / 100); };
 /* Les charges préremplies sont déjà des totaux. Seule une saisie manuelle peut être réinterprétée lors du changement de mode. */
 function setLiveWeight(st, w, entry) {
@@ -2478,6 +2479,7 @@ function openSetMenu(sets, si, name, onchange) {
 }
 function sideMenu(n) { // « Comment tu écris la charge » : total ou par côté
   const x = (S.side || {})[norm(n)] || {}, on = !!x.on, bar = x.bar != null ? +x.bar : sideBarDef(n), bars = U() === 'kg' ? [0, 10, 15, 20] : [0, 15, 25, 35, 45];
+  if (!bars.includes(bar)) bars.push(bar);
   const conv = S.history.reduce((a, h) => a + (h.exercises || []).filter(e => norm(e.name) === norm(n)).reduce((b, e) => b + e.sets.filter(st => st.sc != null).length, 0), 0);
   return `<label>${T('Comment tu écris la charge', 'How you write the weight')}</label>
     <div class="seg"><button class="${on ? '' : 'on'}" data-act="side-set" data-n="${esc(n)}" data-v="">${T('Le total', 'The total')}</button><button class="${on ? 'on' : ''}" data-act="side-set" data-n="${esc(n)}" data-v="1">${T('Un seul côté', 'One side')}</button></div>
@@ -2515,6 +2517,59 @@ function openExMenu(ei) {
 /* ---------- Séance ---------- */
 /* ----- Conversion lb ↔ kg (machine dans l'autre unité) ----- */
 const KG = 2.20462;
+function scaleAmount(obj, key, factor) {
+  const v = obj[key];
+  if (v === '' || v == null || !Number.isFinite(+v)) return;
+  const raw = +v * factor, hundredth = Math.round(raw * 100) / 100;
+  const n = Math.abs(raw - hundredth) < 1e-7 ? hundredth : Math.round(raw * 1e8) / 1e8;
+  obj[key] = typeof v === 'string' ? String(n) : n;
+}
+function scaleWorkoutWeights(workout, factor) {
+  for (const e of workout.exercises || []) {
+    for (const s of e.sets || []) {
+      scaleAmount(s, 'w', factor);
+      scaleAmount(s, 'sc', factor);
+    }
+  }
+}
+function convertWeightUnit(unit) {
+  if (!['lb', 'kg'].includes(unit) || unit === U()) return;
+  const factor = unit === 'kg' ? 1 / KG : KG;
+  const scale = (obj, key) => scaleAmount(obj, key, factor);
+  const convertedSets = new WeakSet();
+  const routine = r => r.exercises.forEach(e => {
+    scale(e, 'weight');
+    for (const s of e.sl || []) {
+      if (convertedSets.has(s)) continue;
+      convertedSets.add(s);
+      scale(s, 'w');
+    }
+  });
+  S.history.forEach(h => scaleWorkoutWeights(h, factor));
+  S.routines.forEach(routine);
+  if (S.active) {
+    scaleWorkoutWeights(S.active, factor);
+    routine({exercises: S.active.exercises.map(e => e.target).filter(Boolean)});
+    (S.active.prQ || []).forEach(s => scale(s, 'w'));
+  }
+  if (cur().v === 'redit' && rdraft) routine(rdraft);
+  const lenFactor = unit === 'kg' ? 2.54 : 1 / 2.54;
+  S.body.forEach(b => {
+    scale(b, 'w');
+    Object.keys(b.m || {}).forEach(k => scaleAmount(b.m, k, lenFactor));
+  });
+  for (const key of ['inc', 'dbStep', 'bar', 'bwDefault']) scale(S.settings, key);
+  Object.keys(S.incs || {}).forEach(k => scale(S.incs, k));
+  Object.values(S.side || {}).forEach(x => scale(x, 'bar'));
+  Object.values(S.stagPlan || {}).forEach(p => {
+    scale(p, 'w');
+    (p.steps || []).forEach(s => scale(s, 'w'));
+  });
+  if (S.settings.recomp) { scale(S.settings.recomp, 'v'); S.settings.recomp.u = unit; }
+  S.settings.unit = unit;
+  PC = {}; prcMemo = null; bwMemo.clear();
+  save();
+}
 function convVal() { const x = parseFloat((($('#convin') || {}).value || '').replace(',', '.')); if (!(x > 0)) return 0; const v = U() === 'lb' ? x * KG : x / KG; return Math.round(v * 10) / 10; }
 function openConv(ei) {
   const e = S.active.exercises[ei], other = U() === 'lb' ? 'kg' : 'lb';
@@ -2896,6 +2951,10 @@ function startEmpty() {
 }
 function finishWorkout() {
   const a = S.active; if (!a) return;
+  if (a.exercises.some(e => e.sets.some(s => (s.done || +s.r > 0) && s.w && !Number.isFinite(+s.w)))) {
+    toast(T('Corrige la charge invalide avant de terminer la séance.', 'Correct the invalid weight before finishing the workout.'));
+    return;
+  }
   const un = a.exercises.reduce((n, e) => n + e.sets.filter(s => !s.done).length, 0);
   if (un && !ask(T(`${un} série${un > 1 ? 's ne sont pas cochées' : " n'est pas cochée"}. Les séries remplies seront gardées, les vides ignorées. Terminer quand même?`, `${un} set${un > 1 ? 's are' : ' is'} not checked. Filled sets will be kept, empty ones ignored. Finish anyway?`))) return;
   sw = null;
@@ -2936,7 +2995,7 @@ function finishWorkout() {
   if (!GAME()) {}
   else if (huAfter.rk !== huBefore.rk) setTimeout(() => awaken(huBefore.rk, huAfter), 900);
   focusOn = false; focusKeep(); focusEx = null; foldEx = null; focusWakeSet(false);
-  S.active = null; save(); stopTimer(); clearNotif(); setRoot('profile'); render(); setTimeout(() => confetti(prs.length ? 160 : 90), 200);
+  S.active = null; save(); saveLocalNow(); stopTimer(); clearNotif(); setRoot('profile'); render(); setTimeout(() => confetti(prs.length ? 160 : 90), 200);
   modal(`<h2>Séance enregistrée 💪</h2>
     <div class="row" style="margin:10px 0"><div class="stat"><span class="muted small">Durée</span><b>${hm((Date.now() - new Date(a.start)) / 60000)}</b></div><div class="stat"><span class="muted small">Exercices</span><b data-cnt="${exercises.length}">${exercises.length}</b></div><div class="stat"><span class="muted small">Séries</span><b data-cnt="${exercises.reduce((n, e) => n + work(e.sets).length, 0)}">${exercises.reduce((n, e) => n + work(e.sets).length, 0)}</b></div></div>
     ${prs.length ? `<div class="pr" style="margin:10px 0 4px">🏆 ${prs.length > 1 ? prs.length + ' nouveaux records' : 'Nouveau record'}!</div>${prs.map(r => `<p style="margin:4px 0">${esc(r.name)} : <span class="muted">${esc(r.from)}</span> → <b class="pr">${esc(r.to)}</b></p>`).join('')}` : ''}
@@ -3685,10 +3744,15 @@ function setSeance() {
 }
 function setCharges() {
   const own = (S.settings.plates || {})[U()] || PLATES[U()];
-  return sGrp(T('Progression', 'Progression'), sInp('inc', T('Augmentation suggérée', 'Suggested increase'), incr(), U(), 'inputmode="decimal"'),
+  const bar = S.settings.bar != null ? +S.settings.bar : (U() === 'kg' ? 20 : 45);
+  const bars = U() === 'kg' ? [20, 15, 10, 0] : [45, 35, 25, 15, 0];
+  const db = +S.settings.dbStep || 0, steps = U() === 'kg' ? [1, 2, 2.5] : [2.5, 5];
+  if (!bars.includes(bar)) bars.unshift(bar);
+  if (db && !steps.includes(db)) steps.unshift(db);
+  return sGrp(T('Progression', 'Progression'), sInp('inc', T('Augmentation suggérée', 'Suggested increase'), weightText(incr()), U(), 'inputmode="decimal"'),
       T('Épaules et bras : +2,5 lb par défaut. Change-le par exercice avec l\'engrenage pendant la séance.', 'Shoulders and arms: +2.5 lb by default. Change it per exercise with the gear during the workout.')) +
-    sGrp(T('Matériel de ton gym', 'Your gym’s equipment'), sSel('dbStep', T('Haltères', 'Dumbbells'), [['', T('Pas d\'arrondi', 'No rounding')], ...(U() === 'kg' ? [1, 2, 2.5] : [2.5, 5]).map(v => [v, T('De ' + dec1(v) + ' en ' + dec1(v), 'Every ' + dec1(v)) + ' ' + U()])], S.settings.dbStep ?? '', T('Écart entre deux haltères', 'Step between two dumbbells')) +
-      sSel('bar', T('Barre par défaut', 'Default bar'), (U() === 'kg' ? [20, 15, 10, 0] : [45, 35, 25, 15, 0]).map(b => [b, b ? b + ' ' + U() : T('Aucune (machine)', 'None (machine)')]), S.settings.bar != null ? +S.settings.bar : (U() === 'kg' ? 20 : 45)) +
+    sGrp(T('Matériel de ton gym', 'Your gym’s equipment'), sSel('dbStep', T('Haltères', 'Dumbbells'), [['', T('Pas d\'arrondi', 'No rounding')], ...steps.map(v => [v, T('De ' + DN(v) + ' en ' + DN(v), 'Every ' + DN(v)) + ' ' + U()])], db || '', T('Écart entre deux haltères', 'Step between two dumbbells')) +
+      sSel('bar', T('Barre par défaut', 'Default bar'), bars.map(b => [b, b ? DN(b) + ' ' + U() : T('Aucune (machine)', 'None (machine)')]), bar) +
       `<div class="srow col" data-st="${esc(T('Disques', 'Plates'))}">${sLab(T('Disques', 'Plates'), T('Ceux de ton gym, pour le calculateur', 'Those at your gym, for the calculator'))}<div class="chips" style="margin:0">${PLATES_ALL[U()].map(v => `<button class="chip ${own.includes(v) ? 'on' : ''}" data-act="plate-tog" data-v="${v}">${dec1(v)}</button>`).join('')}${(S.settings.plates || {})[U()] ? `<button class="chip" data-act="plate-reset" aria-label="${T('Remettre par défaut', 'Reset')}">↺</button>` : ''}</div></div>` +
       sBtn('plates-free', T('Calculateur de disques', 'Plate calculator')),
       T('Les suggestions de charge aux haltères tombent toujours sur un haltère qui existe.', 'Dumbbell weight suggestions always land on a dumbbell that exists.'));
@@ -3886,7 +3950,7 @@ function editorHtml() {
     <div class="gap"></div>
     ${d.exercises.map((e, ei) => `<div class="card">
       <div class="row between"><h3>${exl(e.name)}</h3><button class="btn danger sm" data-act="ed-ex-del" data-e="${ei}">🗑</button></div>
-      <div class="colhead"><span></span><span>${U()}${sideOf(e.name) ? T('/côté', '/side') : ''}</span><span>Reps</span><span></span></div>
+      <div class="colhead"><span></span><span>${U()}${sideOf(e.name) ? T('/côté', '/side') : ''}</span><span>${e.sets.some(s => s.u === 'c') ? 'Min' : e.sets.some(s => s.u === 's') ? T('Sec', 'Sec') : 'Reps'}</span><span></span></div>
       ${e.sets.map((s, si) => `<div class="setrow">
         <button class="nb t-${s.t || 'N'} ${s.n ? 'hasn' : ''}" data-act="ed-set-menu" data-e="${ei}" data-s="${si}">${s.t === 'W' ? 'É' : s.t === 'D' ? 'D' : si + 1}</button>
         <input inputmode="decimal" value="${esc(wShow(e.name, s.w))}" placeholder="—" data-edw="w" data-e="${ei}" data-s="${si}">
@@ -3899,14 +3963,20 @@ function editorHtml() {
 }
 function saveEditor() {
   const d = draft;
-  d.exercises.forEach(e => { e.sets = e.sets.filter(s => +s.r > 0).map(s => { const o = {w: s.w === '' || s.w == null ? '' : +s.w, r: +s.r}; if (s.t) o.t = s.t; if (s.n) o.n = s.n; if (s.rir != null && s.rir !== '') o.rir = +s.rir; if (s.u) o.u = s.u; if (s.sc != null) o.sc = s.sc; return o; }); });
-  d.exercises = d.exercises.filter(e => e.sets.length);
-  if (!d.exercises.length) { toast('Ajoute au moins une série avec des reps'); return false; }
-  d.duration = +d.duration || 0; delete d.isNew;
+  const exercises = d.exercises.map(e => ({...e, sets: e.sets.filter(s => +s.r > 0).map(s => ({
+    ...s, w: s.w === '' || s.w == null ? '' : +s.w, r: +s.r
+  }))})).filter(e => e.sets.length);
+  if (!exercises.length) { toast(T('Ajoute au moins une série avec des reps', 'Add at least one set with reps')); return false; }
+  if (exercises.some(e => e.sets.some(s => s.w !== '' && !Number.isFinite(s.w)))) {
+    toast(T('Corrige la charge invalide avant d’enregistrer.', 'Correct the invalid weight before saving.'));
+    return false;
+  }
+  d.exercises = exercises;
+  d.duration = +d.duration || 0; delete d.isNew; d.editedAt = Date.now();
   const i = S.history.findIndex(x => x.id === d.id);
   if (i >= 0) S.history[i] = d; else S.history.push(d); RC = {}; DV++;
   S.history.sort((a, b) => a.date.localeCompare(b.date));
-  save(); return true;
+  PC = {}; prcMemo = null; save(); return true;
 }
 function openNewPast() {
   modal(`<h2>Ajouter une séance oubliée</h2>
@@ -3938,14 +4008,17 @@ function importHelp() { return `
 async function exportCsv() {
   const sep = isEN() ? ',' : ';', q = v => { const s = v == null ? '' : String(v); return /[";,\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const num = v => v === '' || v == null ? '' : (isEN() ? String(v) : String(v).replace('.', ','));
-  const head = isEN() ? ['Date', 'Time', 'Routine', 'Duration (min)', 'Exercise', 'Set', 'Type', 'Weight', 'Unit', 'Reps', 'Seconds', 'RIR', 'Set note', 'Exercise note']
-    : ['Date', 'Heure', 'Routine', 'Durée (min)', 'Exercice', 'Série', 'Type', 'Charge', 'Unité', 'Réps', 'Secondes', 'RIR', 'Note série', 'Note exercice'];
+  const head = isEN() ? ['Date', 'Time', 'Routine', 'Duration (min)', 'Exercise', 'Set', 'Type', 'Weight', 'Unit', 'Reps', 'Seconds', 'RIR', 'Set note', 'Exercise note', 'RPE', 'Cardio minutes', 'Distance (km)', 'Incline (%)', 'Calories', 'Steps', 'Timestamp', 'Rep range', 'Superset', 'Trial set']
+    : ['Date', 'Heure', 'Routine', 'Durée (min)', 'Exercice', 'Série', 'Type', 'Charge', 'Unité', 'Réps', 'Secondes', 'RIR', 'Note série', 'Note exercice', 'RPE', 'Minutes cardio', 'Distance (km)', 'Pente (%)', 'Calories', 'Pas', 'Horodatage', 'Plage de reps', 'Superset', 'Série épreuve'];
   const TY = {W: T('Échauffement', 'Warm-up'), F: T('Échec', 'Failure'), D: 'Drop set'};
   const rows = [head.join(sep)];
   S.history.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(h => {
     const d = new Date(h.date), ds = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`, ts = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     h.exercises.forEach(e => { let k = 0; e.sets.forEach(s => { const n = s.t === 'W' ? 'W' : ++k;
-      rows.push([ds, ts, h.routineName, h.duration, e.name, n, TY[s.t] || T('Normale', 'Normal'), num(s.w), U(), s.u === 's' ? '' : s.r, s.u === 's' ? s.r : '', s.rir ?? '', s.n || '', e.note || ''].map(q).join(sep)); }); });
+      rows.push([ds, ts, h.routineName, h.duration, e.name, n, TY[s.t] || T('Normale', 'Normal'), num(s.w), U(),
+        s.u ? '' : s.r, s.u === 's' ? s.r : '', s.rir ?? '', s.n || '', e.note || '', s.rpe,
+        s.u === 'c' ? s.r : '', num(s.km), num(s.inc), s.kc, s.st, Number.isFinite(+d) ? d.toISOString() : '',
+        e.rg, e.ss, s.bs ? 1 : ''].map(q).join(sep)); }); });
   });
   const name = `carnet-muscu-${new Date().toISOString().slice(0, 10)}.csv`;
   const file = new File(['﻿' + rows.join('\r\n')], name, {type: 'text/csv'});
@@ -3960,13 +4033,13 @@ async function exportData() {
   const r = await shareOut(file, name);
   if (r === 'shared' || r === 'dl') { done(); toast(r === 'dl' ? T('✅ Fichier exporté', '✅ File exported') : T('✅ Choisis où garder ta sauvegarde', '✅ Pick where to keep your backup')); }
 }
-function parseCsv(txt) {
+function parseCsv(txt, separator = ',') {
   const rows = []; let row = [], f = '', q = false;
   for (let i = 0; i < txt.length; i++) {
     const c = txt[i];
     if (q) { if (c === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
     else if (c === '"') q = true;
-    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === separator) { row.push(f); f = ''; }
     else if (c === '\n' || c === '\r') { if (c === '\r' && txt[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
     else f += c;
   }
@@ -4040,41 +4113,72 @@ function importHevyCsv(txt) {
 function importOtherCsv(txt) {
   txt = txt.replace(/^﻿/, '');
   const first = txt.split(/\r?\n/)[0] || '', semi = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length;
-  const rows = semi ? parseCsv(txt.replace(/;/g, '\u0001').replace(/,/g, '\u0002').replace(/\u0001/g, ',')).map(r => r.map(c => c.replace(/\u0002/g, ','))) : parseCsv(txt);
-  const hd = rows[0].map(x => norm(x.trim()));
+  const rows = parseCsv(txt, semi ? ';' : ',');
+  const hd = (rows[0] || []).map(x => norm(x.trim()));
   const col = (...ns) => { for (const n of ns) { const i = hd.findIndex(x => x === n); if (i >= 0) return i; } for (const n of ns) { const i = hd.findIndex(x => x.startsWith(n)); if (i >= 0) return i; } return -1; };
   const cD = col('date', 'start time', 'start_time', 'workout date'), cN = col('workout name', 'title', 'workout', 'routine', 'routine name'),
-        cX = col('exercise name', 'exercise', 'exercise_title', 'exercice'), cW = col('weight', 'poids', 'charge'), cWU = col('weight unit', 'unit'),
-        cR = col('reps', 'repetitions', 'repetition'), cSec = col('seconds', 'duration_seconds', 'time'), cO = col('set order', 'set'), cDur = col('duration', 'duree'),
-        cNote = col('notes', 'exercise notes', 'note');
+        cX = col('exercise name', 'exercise', 'exercise_title', 'exercice'), cW = col('weight', 'poids', 'charge'), cWU = col('weight unit', 'unit', 'unite'),
+        cR = col('reps', 'repetitions', 'repetition'), cClock = hd.findIndex(x => x === 'time' || x === 'heure'), cO = col('set order', 'set', 'serie'),
+        cDur = col('duration', 'duree'), cType = col('type', 'set type'), cRir = col('rir'), cRpe = col('rpe'),
+        cSetNote = col('set note', 'note serie'), cNote = col('exercise note', 'note exercice', 'notes', 'exercise notes', 'note'),
+        cCardio = col('cardio minutes', 'minutes cardio'), cKm = col('distance (km)'), cInc = col('incline (%)', 'pente (%)'),
+        cKc = col('calories'), cSteps = col('steps', 'pas'), cStamp = col('timestamp', 'horodatage'),
+        cRange = col('rep range', 'plage de reps'), cSuper = hd.indexOf('superset'), cTrial = col('trial set', 'serie epreuve');
   if (cD < 0 || cX < 0 || cR < 0) throw new Error('format');
-  const unitOf = (r) => { const u = (cWU >= 0 ? r[cWU] : hd[cW] || '').toLowerCase(); return /kg/.test(u) ? 'kg' : /lb/.test(u) ? 'lb' : U(); };
+  const ownFormat = cClock >= 0 && hd[cN] === 'routine' && cSetNote >= 0 && cType >= 0;
+  const cSec = col('seconds', 'secondes', 'duration_seconds', ...(ownFormat ? [] : ['time']));
+  const number = v => v == null || !String(v).trim() ? null : Number(String(v).replace(',', '.'));
+  const unitOf = (r) => { const u = (r[cWU] || hd[cW] || '').toLowerCase(); return /kg/.test(u) ? 'kg' : /lb/.test(u) ? 'lb' : U(); };
   const durMin = s => { s = String(s || '').toLowerCase().trim(); if (!s) return 0; if (/^\d+$/.test(s)) return +s > 600 ? Math.round(+s / 60) : +s;
     const hh = (s.match(/(\d+)\s*h/) || [])[1] || 0, mm = (s.match(/(\d+)\s*m/) || [])[1] || 0; return (+hh) * 60 + (+mm); };
   const map = new Map();
   rows.slice(1).forEach(r => {
     if (!r[cX] || !String(r[cX]).trim()) return;
-    const dRaw = String(r[cD] || '').trim(), name = cN >= 0 && r[cN] ? r[cN].trim() : T('Séance importée', 'Imported workout'), key = dRaw + '|' + name;
+    const day = String(r[cD] || '').trim(), clock = String(r[cClock] || '').trim();
+    const stamp = ownFormat && r[cStamp] && new Date(r[cStamp]);
+    const dRaw = stamp && Number.isFinite(+stamp) ? stamp.toISOString()
+      : /^\d{4}-\d{2}-\d{2}$/.test(day) && /^\d{1,2}:\d{2}(:\d{2})?$/.test(clock) ? day + ' ' + clock : day;
+    const name = cN >= 0 && r[cN] ? r[cN].trim() : T('Séance importée', 'Imported workout'), key = dRaw + '|' + name;
     if (!map.has(key)) {
-      let d = /^\d{4}-\d{2}-\d{2}$/.test(dRaw) ? new Date(dRaw + 'T12:00') : parseHevyDate(dRaw);
+      const d = stamp && Number.isFinite(+stamp) ? stamp : /^\d{4}-\d{2}-\d{2}$/.test(dRaw) ? new Date(dRaw + 'T12:00') : parseHevyDate(dRaw);
       map.set(key, {id: uid(), routineName: name, date: isNaN(d) ? null : d.toISOString(), duration: cDur >= 0 ? durMin(r[cDur]) : 0, exercises: []});
     }
     const s = map.get(key), xn = r[cX].trim();
     let e = s.exercises.find(x => x.name === xn);
     if (!e) { e = {name: xn, sets: []}; s.exercises.push(e); }
     if (cNote >= 0 && r[cNote] && !e.note) e.note = r[cNote];
-    let w = cW >= 0 && r[cW] !== '' ? parseFloat(String(r[cW]).replace(',', '.')) : '';
-    if (w !== '' && !isNaN(w)) { const u = unitOf(r); if (u !== U()) w = u === 'kg' ? w * 2.20462 : w / 2.20462; w = Math.round(w * 2) / 2; } else w = '';
-    const sec = cSec >= 0 ? +r[cSec] || 0 : 0, reps = parseInt(r[cR]) || 0;
-    if (reps > 0 || sec > 0) {
-      const set = {w: w === 0 ? '' : w, r: reps || sec}; if (!reps && sec) set.u = 's';
-      const o = cO >= 0 ? String(r[cO]).toUpperCase() : ''; if (o === 'W') set.t = 'W'; else if (o === 'D') set.t = 'D'; else if (o === 'F') set.t = 'F';
+    if (ownFormat) {
+      const range = sRg(r[cRange]);
+      if (range) e.rg = range;
+      if (/^[A-Z]$/.test(r[cSuper] || '')) e.ss = r[cSuper];
+    }
+    const weight = number(r[cW]), weightUnit = unitOf(r), cardio = number(r[cCardio]);
+    const sec = +r[cSec] || 0, reps = parseInt(r[cR]) || 0;
+    if (reps > 0 || sec > 0 || cardio > 0) {
+      const set = {w: Number.isFinite(weight) ? weight : '', r: cardio > 0 ? cardio : reps || sec};
+      if (weightUnit !== U()) scaleAmount(set, 'w', U() === 'kg' ? 1 / KG : KG);
+      if (cardio > 0) {
+        set.u = 'c'; set.w = '';
+        for (const [k, i] of [['km', cKm], ['inc', cInc], ['kc', cKc], ['st', cSteps]]) {
+          const v = number(r[i]); if (Number.isFinite(v)) set[k] = v;
+        }
+      } else if (!reps && sec) set.u = 's';
+      const order = String(r[cO] || '').toUpperCase(), type = norm(r[cType] || '');
+      if (order === 'W' || /^(warm|echauf)/.test(type)) set.t = 'W';
+      else if (order === 'D' || type.startsWith('drop')) set.t = 'D';
+      else if (order === 'F' || /^(fail|echec)/.test(type)) set.t = 'F';
+      for (const [k, i] of [['rir', cRir], ['rpe', cRpe]]) {
+        const v = number(r[i]); if (Number.isFinite(v)) set[k] = v;
+      }
+      if (r[cSetNote]) set.n = r[cSetNote];
+      if (ownFormat && r[cTrial] === '1') set.bs = 1;
       e.sets.push(set);
     }
   });
-  const known = new Set(S.history.map(x => x.date.slice(0, 16)));
+  const identity = h => h.date.slice(0, ownFormat && cStamp >= 0 ? undefined : 16) + (ownFormat ? '|' + h.routineName : '');
+  const known = new Set(S.history.map(identity));
   const all = [...map.values()]; importBad = all.filter(s => !s.date).length;
-  const add = all.filter(s => s.date && s.exercises.some(e => e.sets.length) && !known.has(s.date.slice(0, 16)));
+  const add = all.filter(s => s.date && s.exercises.some(e => e.sets.length) && !known.has(identity(s)));
   add.forEach(s => s.exercises = s.exercises.filter(e => e.sets.length));
   S.history.push(...add); S.history.sort((a, b) => a.date.localeCompare(b.date)); RC = {}; DV++;
   return add.length;
@@ -4356,6 +4460,7 @@ function restoreAll(d) {
   const ph = [...(Array.isArray(d.photos) ? d.photos : [])]; keep.photos.forEach(p => { if (!ph.some(q => q.id === p.id)) ph.push(p); });
   ph.sort((a, b) => (a.d || '').localeCompare(b.d || ''));
   S = migrate({...x, active: null, cloud: keep.cloud, gd: keep.gd, cb: keep.cb, photos: ph});
+  PC = {}; prcMemo = null; bwMemo.clear();
 }
 /* Photos de progrès : les images sont dans IndexedDB ; pour les sauvegardes on les regroupe {id: image} */
 const PH_SESS = 3; // photos par séance au plus
@@ -5058,7 +5163,7 @@ function vRoutineEditor0(d, RS, fl) {
       <div class="colhead c3"><span>SÉRIE</span><span>${U().toUpperCase()}</span><span>${isTimed(e) ? 'DURÉE (SEC)' : 'PLAGE DE RÉPS'}</span><span></span></div>
       ${e.sl.map((s, si) => `<div class="setrow c3">
         <button class="nb t-${s.t || 'N'}" data-act="rd-set-type" data-e="${ei}" data-s="${si}" aria-label="Type de série">${s.t === 'W' ? 'É' : s.t === 'D' ? 'D' : ++n}</button>
-        <input inputmode="decimal" placeholder="—" value="${esc(s.w ?? '')}" data-rdw="${ei}" data-s="${si}">
+        <input inputmode="decimal" placeholder="—" value="${esc(weightText(s.w) ?? '')}" data-rdw="${ei}" data-s="${si}">
         <div class="rng">${(() => { const [lo, hi] = String(s.r ?? '').split('-'); return `<input inputmode="numeric" placeholder="${isTimed(e) ? '30' : '8'}" value="${esc(lo || '')}" data-rdlo="${ei}" data-s="${si}"><span>à</span><input inputmode="numeric" placeholder="${isTimed(e) ? '60' : '12'}" value="${esc(hi || '')}" data-rdhi="${ei}" data-s="${si}">`; })()}</div>
         <button class="check" data-act="rd-set-del" data-e="${ei}" data-s="${si}" aria-label="Supprimer la série">✕</button></div>`).join('')}
       <button class="btn sm block" style="margin-top:10px" data-act="rd-add-set" data-e="${ei}">＋ Ajouter une série</button>
@@ -5812,7 +5917,7 @@ function vExDetail() {
       <h2 style="margin-top:8px">${esc(name)}</h2>
       ${L ? `<div class="chips" style="justify-content:center">${L.p.map(m => `<span class="chip main">${esc(musN(m))}</span>`).join('')}${L.s.map(m => `<span class="chip">${esc(musN(m))}</span>`).join('')}</div>` : ''}
       <button class="btn sm" data-act="exo" data-n="${esc(name)}">📖 ${T('Instructions, photo et vidéo', 'Instructions, photo and video')}</button>${exYt(name) ? ` <a class="btn sm" href="${esc(exYt(name))}" target="_blank" rel="noopener">${ic('play', 16)} ${T('Vidéo', 'Video')}</a>` : ''}</div>
-    ${rec ? `<div class="row" style="align-items:stretch;margin-bottom:12px">${rec.best ? `<div class="stat"><span class="muted small">Top série</span><b class="pr">${DN(rec.best.w)}×${rec.best.r}</b></div><div class="stat"><span class="muted small">1RM estimé</span><b>${Math.round(rec.best.v)}</b></div><div class="stat"><span class="muted small">Charge max</span><b>${rec.heavy ? rec.heavy.w : '—'}</b></div>` : `<div class="stat"><span class="muted small">Réps max</span><b class="pr">${rec.reps.r}</b></div><div class="stat"><span class="muted small">Séances</span><b>${rec.count}</b></div>`}</div>` : ''}
+    ${rec ? `<div class="row" style="align-items:stretch;margin-bottom:12px">${rec.best ? `<div class="stat"><span class="muted small">Top série</span><b class="pr">${DN(rec.best.w)}×${rec.best.r}</b></div><div class="stat"><span class="muted small">1RM estimé</span><b>${Math.round(rec.best.v)}</b></div><div class="stat"><span class="muted small">Charge max</span><b>${rec.heavy ? DN(rec.heavy.w) : '—'}</b></div>` : `<div class="stat"><span class="muted small">Réps max</span><b class="pr">${rec.reps.r}</b></div><div class="stat"><span class="muted small">Séances</span><b>${rec.count}</b></div>`}</div>` : ''}
     ${stagBtn(name)}
     <div class="card">${pts.length ? '<canvas id="chart"></canvas>' : '<div class="empty">Pas encore de données pour ce graphique.</div>'}${exMetric === 'vol' ? '' : predictHtml(pts, exMetric === 'reps' ? 'reps' : 'w')}<div class="chips" style="margin-bottom:0">${chips}</div></div>
     ${maxTable(rec)}
@@ -8786,10 +8891,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.220.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.221.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.220.0', d: '2026-12-01', fr: ["Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
+  {v: '9.221.0', d: '2026-12-01', fr: ["Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
   {v: '9.201.0', d: '2026-11-30', fr: ["Donjon : chaque salle cache un trésor au hasard (potion, Or… ou rien), et le coffre du bout est une surprise : rare, épique ou légendaire, avec 50 à 150 Or. La dernière case de la barre est alignée.","Quitte ou double : après un dé réussi, tu peux relancer pour viser le rang suivant. Si tu rates, le coffre revient à son rang de départ.","Marchand : chaque objet a sa légende, la règle est dans le petit i. Barnabé a maintenant sa ligne dans la Guilde, avec la bonne affaire de la semaine.","Guilde : la case Amis et défis est retirée (l'onglet Amis est déjà en bas).","Aux rangs Vétéran, Maître et Grand maître, une aura entoure ton héros. L'image du Sage est nettoyée (plus de blanc dans l'anneau)."], en: ["Dungeon: each room hides a random treasure (potion, Gold… or nothing), and the final chest is a surprise: rare, epic or legendary, with 50 to 150 Gold. The last box of the bar is aligned.","Double or nothing: after a successful roll, you can roll again for the next rank. Miss and the chest goes back to its starting rank.","Merchant: each item has its legend, the rule is in the little i. Barnaby now has his own row in the Guild, with the deal of the week.","Guild: the Friends and challenges row is removed (the Friends tab is already at the bottom).","At Veteran, Master and Grandmaster ranks, an aura surrounds your hero. The Sage image is cleaned up (no more white in the ring)."]},
@@ -10783,7 +10888,17 @@ function mergeData(B, R) {
   if (!R || typeof R !== 'object') return B;
   const del = new Set([...(B.hDel || []), ...(R.hDel || [])]); B.hDel = [...del].slice(-400);
   const uni = (a, b, key) => { const m = new Map(); (a || []).forEach(x => x && m.set(key(x), x)); (b || []).forEach(x => { if (x && !m.has(key(x))) m.set(key(x), x); }); return [...m.values()]; };
-  B.history = uni(B.history, R.history, x => x.id).filter(x => !del.has(x.id)).sort((a, b) => new Date(a.date) - new Date(b.date));
+  const unit = B.settings?.unit || 'lb', incomingUnit = R.settings?.unit || 'lb';
+  const byId = new Map((B.history || []).map(h => [h.id, h]));
+  for (const h of R.history || []) {
+    const local = byId.get(h.id);
+    if (local && (+local.editedAt || 0) >= (+h.editedAt || 0)) continue;
+    const incoming = unit !== incomingUnit ? clone(h) : h;
+    if (incoming !== h) scaleWorkoutWeights(incoming, unit === 'kg' ? 1 / KG : KG);
+    byId.set(h.id, incoming);
+  }
+  B.history = [...byId.values()].filter(x => !del.has(x.id)).sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (B === S) prcMemo = null;
   B.stretchLog = uni(B.stretchLog, R.stretchLog, x => x.id || x.date);
   B.xpb = uni(B.xpb, R.xpb, x => x.k + '|' + x.id);
   const RW = R.raidW || {}, W = B.raidW = B.raidW || {};
@@ -10800,7 +10915,7 @@ function mergeData(B, R) {
   if (R.pow && (!B.pow || R.pow.wk > B.pow.wk || (R.pow.wk === B.pow.wk && ((R.pow.used && !B.pow.used) || (R.pow.second && !B.pow.second))))) B.pow = R.pow;
   return B;
 }
-const mergeSig = X => { try { const W = X.raidW || {}; return strHash(JSON.stringify([(X.history || []).map(h => h.id).sort(), (X.stretchLog || []).map(x => x.id || x.date).sort(), (X.xpb || []).map(x => x.k + '|' + x.id).sort(), Object.keys(W).sort().map(k => [(W[k].log || []).length, (W[k].b || []).length, W[k].g, W[k].med || '', W[k].kill || 0]), ['dgPick', 'qPick', 'qLog', 'qFail', 'qSafe', 'bossLog', 'raidLoot', 'gRaid', 'story'].map(k => Object.keys(X[k] || {}).sort().join()), Object.values(X.story || {}).map(v => v.ch), X.pow || null, (X.powWeeks || []).length, (X.hDel || []).length])); } catch (e) { return ''; } };
+const mergeSig = X => { try { const W = X.raidW || {}; return strHash(JSON.stringify([(X.history || []).map(h => h.id + ':' + (+h.editedAt || 0)).sort(), (X.stretchLog || []).map(x => x.id || x.date).sort(), (X.xpb || []).map(x => x.k + '|' + x.id).sort(), Object.keys(W).sort().map(k => [(W[k].log || []).length, (W[k].b || []).length, W[k].g, W[k].med || '', W[k].kill || 0]), ['dgPick', 'qPick', 'qLog', 'qFail', 'qSafe', 'bossLog', 'raidLoot', 'gRaid', 'story'].map(k => Object.keys(X[k] || {}).sort().join()), Object.values(X.story || {}).map(v => v.ch), X.pow || null, (X.powWeeks || []).length, (X.hDel || []).length])); } catch (e) { return ''; } };
 /* Synchro entre appareils : si un autre appareil a sauvegardé plus récent, on le récupère tout seul (sans rien perdre ici) */
 let cbPullT = 0, cbPulling = false;
 async function cbAutoPull(fromPush) {
@@ -15071,7 +15186,7 @@ function onClickAct0(e) {
     case 'ob-demo': closeAll(); openOnboard('demo'); break;
     case 'wl-lang': if (obSt && obSt.mode === 'demo') { S.settings.lang = b.dataset.v; obRender(); break; } if (b.dataset.v !== (isEN() ? 'en' : 'fr')) { S.settings.lang = b.dataset.v; save(); location.reload(); } break;
     case 'wl-game': S.settings.game = b.dataset.v === '1'; save(); b.parentElement.querySelectorAll('.btn').forEach(x => x.classList.toggle('on', x === b)); break;
-    case 'wl-unit': S.settings.unit = b.dataset.v; save(); b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
+    case 'wl-unit': convertWeightUnit(b.dataset.v); b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
     case 'wl-eff': S.settings.effort = b.dataset.v; S.settings.failDefault = b.dataset.v === 'fail'; save(); b.parentElement.querySelectorAll('.btn').forEach(x => x.classList.toggle('on', x === b)); break;
     case 'wl-ok': { const n = (($('#wlname') || {}).value || '').trim(); if (n) S.settings.name = n; S.settings.onboarded = true; save(); closeAll(); render(); toast(T(`💪 Bienvenue ${n}!`, `💪 Welcome ${n}!`).replace(' !', '!')); break; }
     case 'st-go': startStretch(b.dataset.id); break;
@@ -15477,6 +15592,7 @@ document.addEventListener('input', e => {
   if (t.dataset.stnote !== undefined && setCtx) { const s = setCtx.sets[setCtx.si]; if (t.value.trim()) s.n = t.value; else delete s.n; }
   if (t.dataset.exnote !== undefined && S.active) { const x = S.active.exercises[+t.dataset.exnote]; setExNote(x.name, t.value); x.note = t.value.trim(); }
   if (t.dataset.set) {
+    if (t.dataset.set === 'unit') { convertWeightUnit(t.value); return; }
     if (t.dataset.set === 'effort') { S.settings.effort = t.value; S.settings.failDefault = t.value === 'fail'; save(); return; }
     if (t.dataset.set === 'gameMode') { S.settings.game = t.value === '1'; save(); render(); try { if (frOn()) frQueue(false); } catch (e) {} toast(GAME() ? T('⚔️ Mode jeu activé', '⚔️ Game mode on') : T('📒 Mode classique', '📒 Classic mode')); return; }
     if (t.dataset.set === 'stagOn') S.settings.stagOff = !t.checked;
@@ -16079,7 +16195,7 @@ function obCollect() {
 }
 function obApply() {
   const d = obSt.d, st = S.settings;
-  if (obSt.mode === 'new') { if (d.name.trim()) st.name = d.name.trim(); if (d.avatar) st.avatar = d.avatar; st.unit = d.unit; st.game = !!d.game; }
+  if (obSt.mode === 'new') { if (d.name.trim()) st.name = d.name.trim(); if (d.avatar) st.avatar = d.avatar; convertWeightUnit(d.unit); st.game = !!d.game; }
   if (d.exp) st.exp = d.exp;
   if (d.sex) st.sex = d.sex; if (d.dob) { st.dob = d.dob; st.by = +d.dob.slice(0, 4); } else if (d.age) st.by = new Date().getFullYear() - d.age; if (d.ht) st.ht = d.ht;
   st.obj = d.obj; st.goal = +d.days;

@@ -64,7 +64,7 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 1er décembre 2026, version 9.220.0)
+## 5. Où on en est (au 1er décembre 2026, version 9.221.0)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -120,3 +120,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-01 | 9.218.0 | Codex | Résultats du donjon dans les notifications, motif de déblocage des récompenses, origine des coffres et carte partagée dans Rangs par muscle. |
 | 2026-12-01 | 9.219.0 | Codex | Silhouettes anatomiques avant et arrière plus détaillées pour Récupération et Rangs par muscle. |
 | 2026-12-01 | 9.220.0 | Codex | Correction des charges par côté dans les séances et au préremplissage. Unités explicites dans l’historique et retrait de la conversion en bloc des anciennes charges. |
+| 2026-12-01 | 9.221.0 | Codex | Audit des écrans et de l’intégrité du carnet. Conversion lb/kg, conservation des données à l’édition, recalcul du bilan, import/export CSV et fusion des corrections entre appareils. Tests FR/EN en CI. |
