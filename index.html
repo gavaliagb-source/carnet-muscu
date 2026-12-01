@@ -1264,6 +1264,28 @@ html.moving .dghero{animation-play-state:paused}
 .setpc .armprev{width:100%;overflow:hidden}.setpc .cosbn{width:100%;min-width:0;height:36px}
 .pgbar{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0 4px}.pgbar .btn{min-width:46px}.pgbar .btn:disabled{opacity:.3}
 .gsep{height:1px;background:var(--line);margin:14px 0 0}
+.recovery-layout{display:grid;gap:12px;align-items:start}
+.recovery-layout .card{margin:0}
+.recovery-layout h3{margin:0;font-size:16px}
+.recovery-map{min-width:0}
+.recovery-figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.recovery-figures figure{min-width:0;margin:0;padding:10px 4px 8px;border:1px solid #343f50;border-radius:12px;background:radial-gradient(ellipse at 50% 38%,#243044 0%,#151c28 62%,#101620 100%);color:#c9d3e1;text-align:center}
+.recovery-figures canvas{display:block;width:100%;max-width:156px;height:auto;margin:auto;cursor:pointer}
+.recovery-figures figcaption{font-size:12px;font-weight:600;margin:6px 0 2px}
+.recovery-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 5px;color:var(--muted);font-size:11px}
+.recovery-legend span{display:flex;align-items:center;gap:6px}
+.recovery-legend i{width:7px;height:7px;border-radius:50%;background:var(--tone);flex:none}
+.recovery-selection{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.recovery-selection b{color:var(--text)}
+.recovery-list{display:grid;gap:6px;margin-top:8px}
+.recovery-row{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 12px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--text);text-align:left;font:inherit;cursor:pointer}
+.recovery-row small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.recovery-row strong{white-space:nowrap;color:var(--tone);font-size:14px;font-variant-numeric:tabular-nums}
+.recovery-row[aria-pressed="true"]{border-color:var(--tone)}
+.recovery-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.recovery-meter{grid-column:1/-1;height:3px;border-radius:4px;background:var(--line);overflow:hidden}
+.recovery-meter i{display:block;height:100%;background:var(--tone);border-radius:4px}
+@media(min-width:760px){.recovery-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -5937,15 +5959,86 @@ function recovery() {
   Object.keys(f).forEach(m => f[m] = Math.min(1, f[m]));
   return {f, last};
 }
-function recovSVG(shapes, f, dx) {
-  return shapes.map(([t, m, ...g]) => {
-    const v = m ? (f[m] || 0) : 0;
-    const st = !m ? 'fill:var(--card2)' : `fill:hsl(${Math.round(120 * (1 - v))} 70% 45%)`;
-    if (t === 'c') return `<circle cx="${g[0] + dx}" cy="${g[1]}" r="${g[2]}" style="${st}"/>`;
-    if (t === 'e') return `<ellipse cx="${g[0] + dx}" cy="${g[1]}" rx="${g[2]}" ry="${g[3]}" style="${st}"/>`;
-    if (t === 'r') return `<rect x="${g[0] + dx}" y="${g[1]}" width="${g[2]}" height="${g[3]}" rx="${g[4]}" style="${st}"/>`;
-    return `<polygon points="${g[0].split(' ').map(q => { const [x, y] = q.split(',').map(Number); return (x + dx) + ',' + y; }).join(' ')}" style="${st}"/>`;
-  }).join('');
+const RECOVERY_OUTLINE = 'M80 8 C66 7 60 15 60 29 Q59 39 65 47 L65 55 Q59 61 45 64 Q28 69 25 88 L19 127 Q11 151 9 175 L5 190 Q5 199 10 201 L16 186 L16 199 Q21 204 23 195 L29 179 Q37 155 42 138 L48 111 Q53 126 52 140 Q45 157 47 179 L54 219 Q51 241 58 263 L63 281 L56 290 Q52 300 64 299 L75 296 L76 281 Q70 266 73 242 L72 218 L79 170 H81 L88 218 L87 242 Q90 266 84 281 L85 296 L96 299 Q108 300 104 290 L97 281 L102 263 Q109 241 106 219 L113 179 Q115 157 108 140 Q107 126 112 111 L118 138 Q123 155 131 179 L137 195 Q139 204 144 199 L144 186 L150 201 Q155 199 155 190 L151 175 Q149 151 141 127 L135 88 Q132 69 115 64 Q101 61 95 55 L95 47 Q101 39 100 29 C100 15 94 7 80 8Z';
+const RECOVERY_COMMON = [
+  ['delts', 'M46 67 Q29 70 28 88 L27 98 Q39 96 50 80 L54 67Z'],
+  ['forearms', 'M23 133 Q30 137 35 132 Q34 150 25 171 L17 178 Q15 165 18 149Z']
+];
+const RECOVERY_REGIONS = {
+  front: RECOVERY_COMMON.concat([
+    ['levator scapulae', 'M66 47 L76 55 L77 67 L58 63 Q64 56 66 47Z'],
+    ['traps', 'M65 56 L57 62 L50 65 L73 68Z'],
+    ['pectorals', 'M78 71 Q67 65 55 69 L47 83 Q46 96 58 98 Q71 98 78 89Z'],
+    ['biceps', 'M29 101 Q38 94 44 90 Q47 104 39 121 Q36 131 26 130 Q23 124 29 101Z'],
+    ['serratus anterior', 'M48 97 L58 102 L55 121 L50 118Z'],
+    ['abs', 'M61 103 Q68 100 78 95 L78 112 L60 112Z M60 115 H78 V127 H58Z M58 130 H78 V153 Q67 145 58 140Z'],
+    ['quads', 'M54 147 Q65 150 70 167 Q72 188 64 210 L57 216 Q55 211 53 192 Q47 166 54 147Z'],
+    ['adductors', 'M69 153 L77 160 Q78 173 70 189 Q71 169 69 153Z'],
+    ['calves', 'M57 224 Q64 229 64 243 L68 278 L64 277 Q54 247 57 224Z']
+  ]),
+  back: RECOVERY_COMMON.concat([
+    ['traps', 'M77 47 L79 87 Q75 94 72 108 Q66 84 53 70 Q65 65 69 58Z'],
+    ['upper back', 'M53 76 Q66 82 71 100 L57 104 L47 89Z'],
+    ['lats', 'M48 93 Q58 105 71 105 L67 132 L54 139 Q56 118 48 93Z'],
+    ['spine', 'M77 108 L79 148 L66 143 Q66 127 77 108Z'],
+    ['triceps', 'M29 100 Q39 93 46 88 Q46 104 38 121 Q34 132 26 129 Q24 117 29 100Z'],
+    ['abductors', 'M54 143 L60 141 Q55 155 53 173 L50 174 Q48 162 54 143Z'],
+    ['glutes', 'M62 147 L77 152 Q81 171 68 179 Q59 180 54 174 Q54 160 62 147Z'],
+    ['hamstrings', 'M54 178 Q67 185 73 173 L69 205 Q67 217 60 220 Q55 213 53 197Z'],
+    ['calves', 'M57 224 Q62 227 66 225 Q72 234 67 254 L65 271 Q55 249 57 224Z']
+  ])
+};
+const RECOVERY_COLORS = {
+  low: ['#802c48', '#e98095'],
+  mid: ['#715027', '#e7ba75'],
+  high: ['#1b594f', '#63c9b2'],
+  unknown: ['#253044', '#4d5b73']
+};
+const recoveryBand = score => score == null ? 'unknown' : score < 50 ? 'low' : score < 75 ? 'mid' : 'high';
+let recoverySelection = '';
+function paintRecoveryMap() {
+  const {f} = recovery();
+  document.querySelectorAll('[data-recovery-map]').forEach(canvas => {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, 160, 300);
+    const outline = new Path2D(RECOVERY_OUTLINE), regions = RECOVERY_REGIONS[canvas.dataset.recoveryMap];
+    const shade = ctx.createLinearGradient(0, 0, 160, 0);
+    shade.addColorStop(0, '#273143');
+    shade.addColorStop(.5, '#1b2433');
+    shade.addColorStop(1, '#273143');
+    ctx.fillStyle = shade;
+    ctx.fill(outline);
+    ctx.strokeStyle = '#58657c';
+    ctx.lineWidth = .8;
+    ctx.stroke(outline);
+    const hits = [];
+    for (const [muscle, shape] of regions) {
+      const path = new Path2D(), half = new Path2D(shape);
+      path.addPath(half);
+      path.addPath(half, new DOMMatrix([-1, 0, 0, 1, 160, 0]));
+      const band = recoveryBand(muscle in f ? Math.round((1 - f[muscle]) * 100) : null);
+      const [base, edge] = RECOVERY_COLORS[band];
+      const tint = ctx.createLinearGradient(22, 0, 138, 0);
+      tint.addColorStop(0, edge);
+      tint.addColorStop(.5, base);
+      tint.addColorStop(1, edge);
+      ctx.fillStyle = tint;
+      ctx.fill(path);
+      ctx.strokeStyle = muscle === recoverySelection ? '#f5f6fa' : edge;
+      ctx.lineWidth = muscle === recoverySelection ? 1.6 : .65;
+      ctx.stroke(path);
+      hits.push([muscle, path]);
+    }
+    canvas.onclick = e => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * canvas.width / rect.width;
+      const y = (e.clientY - rect.top) * canvas.height / rect.height;
+      const hit = hits.findLast(([, path]) => ctx.isPointInPath(path, x, y));
+      if (hit) { recoverySelection = hit[0]; render(); }
+    };
+  });
 }
 /* Forme du jour (9.195) : la forme du matin (montre) et les muscles de la séance prévue, en une carte qui agit */
 const LIGHT_PCT = 10;
@@ -5998,16 +6091,28 @@ function recovMini() { // accueil : les muscles prêts et ceux encore fatigués,
 }
 function vRecovery() {
   const {f, last} = recovery();
-  const rows = Object.entries(f).filter(([m]) => !/^cardio$/i.test(m)).sort((a, b) => b[1] - a[1]);
-  const fresh = rows.filter(([m, v]) => v < 0.25).length;
-  return `<p class="muted small" style="margin:0 0 10px">${T('Vert = prêt, rouge = encore fatigué.', 'Green = ready, red = still tired.')}${ib(T('Récupération', 'Recovery'), T(`Estimation selon tes séries des 4 derniers jours : à ton niveau (${EXP_NAME(expLv()).toLowerCase()}), les gros muscles récupèrent en ~${Math.round(72 * expRecov())} h, les petits en ~${Math.round(48 * expRecov())} h. Vert = prêt, rouge = encore fatigué.`, `Estimate based on your sets from the last 4 days: at your level (${EXP_NAME(expLv()).toLowerCase()}), big muscles recover in ~${Math.round(72 * expRecov())} h, small ones in ~${Math.round(48 * expRecov())} h. Green = ready, red = still tired.`))}</p>
-    <div class="card"><svg viewBox="0 0 300 312" width="100%" role="img" aria-label="${T('Récupération des muscles', 'Muscle recovery')}">${recovSVG(BODY_F, f, 0)}${recovSVG(BODY_B, f, 160)}
-      <text x="70" y="308" text-anchor="middle" style="fill:var(--muted);font-size:12px">${T('Avant', 'Front')}</text><text x="230" y="308" text-anchor="middle" style="fill:var(--muted);font-size:12px">${T('Arrière', 'Back')}</text></svg>
-      <div class="row" style="justify-content:center;gap:8px;margin-top:6px"><span class="small muted">${T('Prêt', 'Ready')}</span><span style="width:120px;height:10px;border-radius:5px;background:linear-gradient(90deg,hsl(120 70% 45%),hsl(60 70% 45%),hsl(0 70% 45%))"></span><span class="small muted">${T('Fatigué', 'Tired')}</span></div></div>
-    <div class="card"><h3>${T('Muscles travaillés récemment', 'Recently trained muscles')}</h3>
-    ${rows.length ? rows.map(([m, v]) => `<div class="bar"><span>${esc(musN(m))}</span><div class="track"><div class="fill" style="width:${Math.max(4, (1 - v) * 100)}%;background:hsl(${Math.round(120 * (1 - v))} 70% 45%)"></div></div><b style="white-space:nowrap">${Math.round((1 - v) * 100)}&nbsp;%</b></div><div class="small muted" style="margin:-4px 0 8px">${T('il y a', '')} ${Math.round(last[m])} h${isEN() ? ' ago' : ''}</div>`).join('')
-      : `<div class="empty">${T('Tout est récupéré 💪 Aucun muscle travaillé ces 4 derniers jours.', 'Everything is recovered 💪 No muscle trained in the last 4 days.')}</div>`}
-    ${rows.length ? `<p class="small" style="margin:8px 0 0">${T(`✅ ${fresh} muscle${fresh > 1 ? 's' : ''} prêt${fresh > 1 ? 's' : ''} sur ${rows.length} travaillés récemment. Les muscles absents de la liste sont reposés.`, `✅ ${fresh} of ${rows.length} recently trained muscles ready. Muscles not listed are rested.`)}</p>` : ''}</div>`;
+  const rows = Object.entries(f).filter(([m]) => !/^cardio/i.test(m)).sort((a, b) => b[1] - a[1]);
+  const scoreOf = m => m in f ? Math.round((1 - f[m]) * 100) : null;
+  const score = scoreOf(recoverySelection);
+  const figure = (side, label) => `<figure><canvas data-recovery-map="${side}" width="320" height="600" role="img" aria-label="${label}"></canvas><figcaption>${label}</figcaption></figure>`;
+  const legend = (band, label) => `<span style="--tone:${RECOVERY_COLORS[band][1]}"><i></i>${label}</span>`;
+  return `<div class="recovery-layout">
+    <section class="card recovery-map">
+      <div class="row between"><h3>${T('Carte musculaire', 'Muscle map')}</h3>${ib(T('Récupération', 'Recovery'), T('Estimation d’après tes séries des quatre derniers jours. Le gris indique une zone sans activité récente enregistrée.', 'Estimated from your sets over the last four days. Gray shows an area with no recent activity logged.'))}</div>
+      <div class="recovery-figures">${figure('front', T('Avant', 'Front'))}${figure('back', T('Arrière', 'Back'))}</div>
+      <div class="recovery-legend">
+        ${legend('low', T('Encore fatigué', 'Still fatigued'))}${legend('mid', T('En récupération', 'Recovering'))}${legend('high', T('Bien récupéré', 'Well recovered'))}${legend('unknown', T('Sans données', 'No data'))}
+      </div>
+      <div class="recovery-selection" aria-live="polite">${recoverySelection
+        ? `<b>${esc(musN(recoverySelection))}</b><span>${score == null ? T('Aucune série récente', 'No recent sets') : `${score}&nbsp;% · ${T(`il y a ${Math.round(last[recoverySelection])} h`, `${Math.round(last[recoverySelection])} h ago`)}`}</span>`
+        : `<span>${T('Sélectionne un muscle pour voir son détail.', 'Select a muscle to see its details.')}</span>`}</div>
+    </section>
+    <section class="card recovery-muscles"><h3>${T('Muscles travaillés récemment', 'Recently trained muscles')}</h3>
+      ${rows.length ? `<div class="recovery-list">${rows.map(([m]) => {
+        const n = scoreOf(m), tone = RECOVERY_COLORS[recoveryBand(n)][1];
+        return `<button class="recovery-row" data-act="recovery-muscle" data-m="${esc(m)}" aria-pressed="${m === recoverySelection}" style="--tone:${tone}"><span><b>${esc(musN(m))}</b><small>${T(`il y a ${Math.round(last[m])} h`, `${Math.round(last[m])} h ago`)}</small></span><strong>${n}&nbsp;%</strong><span class="recovery-meter"><i style="width:${n}%"></i></span></button>`;
+      }).join('')}</div>` : `<p class="small muted">${T('Aucune série de musculation enregistrée ces quatre derniers jours.', 'No strength sets logged in the last four days.')}</p>`}
+    </section></div>`;
 }
 
 /* ----- Programmes prêts à importer ----- */
@@ -8669,10 +8774,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.216.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.217.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.216.0', d: '2026-12-01', fr: ["La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
+  {v: '9.217.0', d: '2026-12-01', fr: ["Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
   {v: '9.201.0', d: '2026-11-30', fr: ["Donjon : chaque salle cache un trésor au hasard (potion, Or… ou rien), et le coffre du bout est une surprise : rare, épique ou légendaire, avec 50 à 150 Or. La dernière case de la barre est alignée.","Quitte ou double : après un dé réussi, tu peux relancer pour viser le rang suivant. Si tu rates, le coffre revient à son rang de départ.","Marchand : chaque objet a sa légende, la règle est dans le petit i. Barnabé a maintenant sa ligne dans la Guilde, avec la bonne affaire de la semaine.","Guilde : la case Amis et défis est retirée (l'onglet Amis est déjà en bas).","Aux rangs Vétéran, Maître et Grand maître, une aura entoure ton héros. L'image du Sage est nettoyée (plus de blanc dans l'anneau)."], en: ["Dungeon: each room hides a random treasure (potion, Gold… or nothing), and the final chest is a surprise: rare, epic or legendary, with 50 to 150 Gold. The last box of the bar is aligned.","Double or nothing: after a successful roll, you can roll again for the next rank. Miss and the chest goes back to its starting rank.","Merchant: each item has its legend, the rule is in the little i. Barnaby now has his own row in the Guild, with the deal of the week.","Guild: the Friends and challenges row is removed (the Friends tab is already at the bottom).","At Veteran, Master and Grandmaster ranks, an aura surrounds your hero. The Sage image is cleaned up (no more white in the ring)."]},
@@ -13962,6 +14067,7 @@ function render() {
   if (GAME() && !S.active && S.history.length) setTimeout(revealCheck, 1500);
 }
 function afterRender(c) {
+  if (c.v === 'recov') paintRecoveryMap();
   try { ghostPaint(c); } catch (e) {}
   document.body.classList.toggle('rdw', c.v === 'redit' && rdWide());
   if (c.v === 'redit') { if (rdWas !== null && rdWas !== rdWide()) { render(); return; } rdCatRender(); }
@@ -14407,6 +14513,12 @@ function onClickAct0(e) {
     case 'fix-import': { const bad = new Set(brokenImports()); hTomb([...bad].map(x => x.id)); S.history = S.history.filter(x => !bad.has(x)); save(); closeAll(); render(); toast(`🧹 ${bad.size} séances retirées — choisis ton fichier CSV Hevy`); $('#fileIn').click(); break; }
     case 'go': if (b.dataset.v === 'friends') { closeAll(); setRoot('friends'); render(); window.scrollTo(0, 0); break; } if (b.dataset.v === 'settings' && b.closest('.nag, .card') && !cloudOn() && !cbOn() && /Activer|Turn on/.test(b.textContent)) { go('settings'); go('setp', {k: 'cloud'}); break; } go(b.dataset.v, {n: b.dataset.n, rid: b.dataset.rid}); break;
     case 'setp': go('setp', {k: b.dataset.k, hl: b.dataset.hl || ''}); break;
+    case 'recovery-muscle': {
+      recoverySelection = b.dataset.m;
+      render();
+      document.querySelector('.recovery-row[aria-pressed="true"]')?.focus({preventScroll: true});
+      break;
+    }
     case 'start-empty': startEmpty(); break;
     case 'gen-open': genSt.lightAsk = b.dataset.light === '1'; openGen(); break;
     case 'gen-min': genSt.min = +b.dataset.m; openGen(true); break;
