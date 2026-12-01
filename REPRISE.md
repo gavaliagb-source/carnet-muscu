@@ -121,3 +121,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-01 | 9.219.0 | Codex | Silhouettes anatomiques avant et arrière plus détaillées pour Récupération et Rangs par muscle. |
 | 2026-12-01 | 9.220.0 | Codex | Correction des charges par côté dans les séances et au préremplissage. Unités explicites dans l’historique et retrait de la conversion en bloc des anciennes charges. |
 | 2026-12-01 | 9.221.0 | Codex | Audit des écrans et de l’intégrité du carnet. Conversion lb/kg, conservation des données à l’édition, recalcul du bilan, import/export CSV et fusion des corrections entre appareils. Tests FR/EN en CI. |
+| 2026-12-01 | Wear OS | Codex | Écran de séance adapté à la montre ronde, boutons de réglage, navigation tactile et compteur de repos. Les ajustements de reps préservent la charge prévue. |
