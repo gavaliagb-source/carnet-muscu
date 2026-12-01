@@ -64,7 +64,7 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 30 novembre 2026, version 9.203.0)
+## 5. Où on en est (au 30 novembre 2026, version 9.207.0)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -73,14 +73,12 @@ Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer
 - Donjon mystère, quitte ou double au dé, légendes de la boutique, aura de maîtrise.
 - Familier parasite secret, avec ses images et ses poses endormies.
 - Audit final de lancement.
+- Visuels définitifs des quatre objets de Barnabé et activation du Fantôme perdu avec ses six poses.
 
 **Reste à faire par le propriétaire**
 - Publier la règle Firestore des codes ami : console Firebase → Firestore → Règles → bloc `match /codes/{code}`. Le bloc à copier est dans `firestore.rules`.
 - Créer une **clé de publication Android** (upload key) et la mettre dans les secrets GitHub. Ensuite seulement : compiler un fichier `.aab` de publication pour le Play Store.
 - Tester sur un vrai téléphone : le bouton « Série faite » sur l'écran verrouillé, la montre Wear OS.
-
-**Idées en attente**
-- Images définitives des 4 nouveaux objets (`pot/incense.webp`, `pot/echo.webp`, `pot/sleeper.webp`, `pot/scroll.webp`) : en attendant, des potions recolorées.
 
 ## 6. Méthode automatique (recommandée) : Codex de ChatGPT
 
@@ -107,3 +105,5 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-11-30 | 9.203.0 | Claude | AGENTS.md et CLAUDE.md (lus automatiquement par les agents), vérification automatique sur GitHub |
 | 2026-11-30 | 9.204.0 | Claude | Riposte du boss de raid, 4 nouveaux objets (INV), secrets : Insomniaque, Barnabé tapoté 7 fois, record d'anniversaire, trois 1 au dé, séance oubliée volée, titres secrets (SECRET_T) |
 | 2026-11-30 | 9.205.0 | Claude | Easter egg du fantôme perdu (ghostStart, ghostPaint, ghostTap, COMP.fantome) prêt mais en veille : GHOST_ART = false tant que les images comp/fantome0-2.webp et 0s-2s.webp ne sont pas en ligne |
+| 2026-11-30 | 9.206.0 | Codex | Détourage et intégration des quatre visuels de Barnabé et des six poses du Fantôme perdu. Activation de la découverte et des poses endormies. |
+| 2026-11-30 | 9.207.0 | Codex | Rencontre du Fantôme perdu rejouable dans le mode test. Aperçu des formes et des poses endormies du Fantôme et du Familier parasite. |
