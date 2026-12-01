@@ -2941,22 +2941,56 @@ function finishWorkout() {
 var GHOST_ART = true;
 const GH_VIEWS = ['history', 'stats', 'exercises', 'measures', 'settings', 'bestiary', 'shadows', 'garmory', 'friends', 'timers', 'stretch', 'year'];
 const GH_SAY = [["Oh! Tu me vois? Je suis perdu… je crois que je venais d'ailleurs.", "Oh! You can see me? I'm lost… I think I came from somewhere else."], ["C'est plus froid ici. On s'approche, je le sens.", "It's colder here. We're getting close, I can feel it."], ["Ma lanterne… elle se rallume! Je peux rester avec toi?", "My lantern… it's glowing again! Can I stay with you?"]];
-function ghostStart() { if (S.ghost || !GAME()) return; const h = hashStr('gh' + Date.now()); S.ghost = {n: 0, v: GH_VIEWS[h % GH_VIEWS.length]}; save(); if (GHOST_ART) setTimeout(() => toast(T('Quelque chose de froid vient de passer près de toi…', 'Something cold just brushed past you…')), 3500); }
+const GH_TEST_VIEWS = [
+  ['settings', 'Réglages', 'Settings'],
+  ['stats', 'Statistiques', 'Statistics'],
+  ['exercises', 'Exercices', 'Exercises']
+];
+let labGhostRun = null;
+function ghostStart() { if (labGhostRun || S.ghost || !GAME()) return; const h = hashStr('gh' + Date.now()); S.ghost = {n: 0, v: GH_VIEWS[h % GH_VIEWS.length]}; save(); if (GHOST_ART) setTimeout(() => toast(T('Quelque chose de froid vient de passer près de toi…', 'Something cold just brushed past you…')), 3500); }
 function ghostPaint(c) {
-  document.querySelectorAll('.ghostf').forEach(x => x.remove()); const G = S.ghost;
-  if (!GHOST_ART || !G || G.done || !GAME() || c.v !== G.v || S.active) return; const app = $('#app'); if (!app) return;
+  document.querySelectorAll('.ghostf').forEach(x => x.remove());
+  ghostTestStatus();
+  const G = labGhostRun || S.ghost;
+  if (!GHOST_ART || !G || G.done || (!labGhostRun && !GAME()) || c.v !== G.v || S.active) return; const app = $('#app'); if (!app) return;
   const h = hashStr('gp' + G.v + G.n), el = document.createElement('button'); el.className = 'ghostf'; el.setAttribute('data-act', 'ghost-tap'); el.setAttribute('aria-label', T('Fantôme', 'Ghost'));
   el.style.left = (8 + h % 70) + '%'; el.style.top = (app.getBoundingClientRect().top + window.scrollY) + Math.max(120, Math.min(app.scrollHeight - 80, 140 + (h >>> 3) % Math.max(200, app.scrollHeight - 220))) + 'px';
   el.innerHTML = `<img src="comp/fantome0.webp" alt="">`; document.body.appendChild(el);
 }
 function ghostTap() {
-  const G = S.ghost; if (!G || G.done) return; const L = GH_SAY[Math.min(G.n, 2)]; G.n++;
-  if (G.n >= 3) { G.done = 1; const c = compSt(); if (!c.own.fantome) c.own.fantome = {h: 0, at: new Date().toISOString()}; if (!c.act) c.act = 'fantome'; save(); document.querySelectorAll('.ghostf').forEach(x => x.remove());
-    modal(`<div style="text-align:center"><img src="comp/fantome0.webp" alt="" style="width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 0 18px #67e8f9)"><h2 style="margin:8px 0 4px">${T('Le fantôme a retrouvé son chemin', 'The ghost found its way')}</h2><p>« ${esc(T(L[0], L[1]))} »</p><p class="small muted">${T('Tu le retrouveras dans tes compagnons, dans la Guilde.', 'You’ll find it with your companions in the Guild.')}</p><button class="btn primary block" data-act="close">${T('Bienvenue!', 'Welcome!')}</button></div>`);
-    confetti(140); secretGet('ghost', T('Titre secret : Guide des âmes.', 'Secret title: Soul guide.')); return; }
-  const rest = GH_VIEWS.filter(v => v !== G.v); G.v = rest[hashStr('gv' + G.n + Date.now()) % rest.length]; save();
-  document.querySelectorAll('.ghostf').forEach(x => { x.classList.add('out'); setTimeout(() => x.remove(), 600); });
-  toast(`« ${T(L[0], L[1])} »`);
+  const test = !!labGhostRun, G = labGhostRun || S.ghost;
+  if (!G || G.done || G.v !== cur().v || S.active) return;
+  const line = GH_SAY[G.n++];
+  if (G.n === GH_SAY.length) {
+    if (test) {
+      labGhostRun = null;
+      ghostPaint(cur());
+    } else {
+      G.done = 1;
+      const c = compSt();
+      if (!c.own.fantome) c.own.fantome = {h: 0, at: new Date().toISOString()};
+      if (!c.act) c.act = 'fantome';
+      save();
+      document.querySelectorAll('.ghostf').forEach(x => x.remove());
+    }
+    const result = test
+      ? T('Guide des âmes : titre obtenu dans le test.', 'Soul guide: title earned in the test.')
+      : T('Tu le retrouveras dans tes compagnons, dans la Guilde.', 'You’ll find it with your companions in the Guild.');
+    modal(`<div style="text-align:center"><img src="comp/fantome0.webp" alt="" style="width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 0 18px #67e8f9)"><h2 style="margin:8px 0 4px">${T('Le fantôme a retrouvé son chemin', 'The ghost found its way')}</h2><p>« ${esc(T(...line))} »</p><p class="small muted">${result}</p><button class="btn primary block" data-act="close">${T('Bienvenue!', 'Welcome!')}</button></div>`);
+    confetti(140);
+    if (!test) secretGet('ghost', T('Titre secret : Guide des âmes.', 'Secret title: Soul guide.'));
+    return;
+  }
+  if (test) {
+    G.v = GH_TEST_VIEWS[G.n][0];
+    ghostTestStatus();
+  } else {
+    const rest = GH_VIEWS.filter(v => v !== G.v);
+    G.v = rest[hashStr('gv' + G.n + Date.now()) % rest.length];
+    save();
+  }
+  document.querySelectorAll('.ghostf').forEach(x => { x.classList.add('out'); x.disabled = true; setTimeout(() => x.remove(), 600); });
+  toast(`« ${T(...line)} »`);
 }
 setTimeout(() => { try { if (!S.ghost && GAME() && S.history.length >= 20 && hashStr('ghd' + dkey(new Date()) + (S.useId || '')) % 60 === 0) ghostStart(); } catch (e) {} }, 5000); /* un hasard rare pour les habitués */
 function barnSteal() { /* easter egg (9.204) : une séance oubliée ouverte plus de 5 h, Barnabé passe et se sert dans ton sac */
@@ -7154,7 +7188,7 @@ function labOpen() {
   const speciesChip = sp => chip('sp', sp, `${esc(T(...COMP[sp].s))}${compPreviewReady(sp) ? '' : ` <span class="small" style="opacity:.7">· ${T('à venir', 'coming')}</span>`}`, labSel.sp === sp);
   const secrets = labSecretCompanions();
   const html = `<h2>🧪 ${T('Mode test', 'Test mode')}</h2><p class="small muted" style="margin-top:0">${T('Rien ici ne change ta partie : c\'est juste un aperçu. Ton vrai compagnon est dans Guilde, onglet Aujourd\'hui.', 'Nothing here changes your progress: it\'s just a preview. Your real companion is in Guild, Today tab.')}</p>
-    ${GHOST_ART ? `<button class="btn primary block" data-act="lab-ghost" data-step="0" style="margin:4px 0 10px">${T('Tester la rencontre du fantôme', 'Test the ghost encounter')}</button>` : ''}
+    ${GHOST_ART ? `<button class="btn primary block" data-act="lab-ghost" style="margin:4px 0 10px">${T('Tester la rencontre du fantôme', 'Test the ghost encounter')}</button>` : ''}
     ${secrets.length ? `<h3 class="small">${T('Créatures secrètes', 'Secret creatures')}</h3><div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${secrets.map(speciesChip).join('')}</div>` : ''}
     <button class="btn block" data-act="lab-choose" style="margin:4px 0 10px">${T('Voir l\'écran de choix', 'See the choice screen')}</button>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${Object.keys(COMP).filter(sp => !COMP[sp].egg).map(speciesChip).join('')}</div>
@@ -7172,24 +7206,26 @@ function labOpen() {
   const m = document.querySelector('.modal .labm');
   if (m) m.innerHTML = html; else modal(`<div class="labm">${html}</div>`);
 }
-function labGhost(step) {
-  const total = GH_SAY.length, done = step === total, last = GH_SAY[step - 1];
-  const sheet = document.getElementById('lab-ghost');
-  const content = `<p class="small muted">${T('Les récompenses de ce test sont simulées.', 'This test only simulates the rewards.')}</p>
-    <div class="card" style="margin:10px 0;text-align:center">
-      <p class="small" role="status">${T(`Rencontres : ${step}/${total}`, `Encounters: ${step}/${total}`)}${last ? `<br>« ${esc(T(...last))} »` : ''}</p>
-      ${done ? `<img src="comp/fantome0.webp" width="96" height="96" style="object-fit:contain" alt="">
-        <p><b>${T('Le fantôme a retrouvé son chemin', 'The ghost found its way')}</b><br>${T('Titre secret', 'Secret title')} · ${esc(titleOf('se_gh'))}</p>` :
-      `<p class="small muted">${T('Touche le fantôme.', 'Tap the ghost.')}</p>
-        <div class="row" style="justify-content:${['flex-start', 'flex-end', 'center'][step]}">
-          <button class="btn" data-act="lab-ghost" data-step="${step + 1}" aria-label="${T('Toucher le fantôme', 'Tap the ghost')}"><img src="comp/fantome0.webp" width="64" height="64" style="object-fit:contain" alt=""></button>
-        </div>`}
-    </div>
-    ${done ? `<button class="btn primary block" data-act="lab-ghost" data-step="0">${T('Rejouer', 'Play again')}</button>` : ''}
-    <button class="btn block" data-act="close" style="margin-top:8px">${T('Retour au mode test', 'Back to test mode')}</button>`;
-  const panel = sheet || modal(`<h2>${T('Rencontre du Fantôme perdu', 'Lost ghost encounter')}</h2><div class="labghost"></div>`, {id: 'lab-ghost'}).firstElementChild;
-  panel.querySelector('.labghost').innerHTML = content;
-  panel.querySelector('[data-act="lab-ghost"]').focus({preventScroll: true});
+function ghostTestStatus() {
+  $('#ghost-test-status')?.remove();
+  if (!labGhostRun || !$('#app')) return;
+  const [view, fr, en] = GH_TEST_VIEWS[labGhostRun.n];
+  const panel = document.createElement('div');
+  panel.id = 'ghost-test-status';
+  panel.className = 'card';
+  panel.innerHTML = `<div class="row between"><b class="small" role="status">${T(`Test du fantôme · ${labGhostRun.n}/3`, `Ghost test · ${labGhostRun.n}/3`)}</b>
+    <button class="btn sm" data-act="lab-ghost-cancel">${T('Quitter le test', 'End test')}</button></div>
+    <details><summary class="small">${T('Indice', 'Hint')}</summary><p class="small" style="margin:6px 0">${T(fr, en)}</p>
+    ${cur().v === view ? '' : `<button class="btn sm" data-act="go" data-v="${view}">${T('Ouvrir ce menu', 'Open this menu')}</button>`}</details>`;
+  $('#app').prepend(panel);
+}
+function labGhost() {
+  if (S.active) { toast(T('Termine ta séance avant de lancer le test.', 'Finish your workout before starting the test.')); return; }
+  labGhostRun = {n: 0, v: GH_TEST_VIEWS[0][0]};
+  closeAll();
+  setRoot('profile');
+  go(labGhostRun.v);
+  toast(T('Cherche le fantôme dans les menus. Le test ne donne aucune récompense dans ta partie.', 'Look for the ghost in the menus. The test doesn’t give you any rewards in your game.'));
 }
 /* Mode test : aperçu des classes et des coffres, sans rien changer à ta partie */
 var labC = {k: 'g', look: 'm', lv: 0};
@@ -8625,10 +8661,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.212.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.213.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.212.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.", "Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.", "Parasite ancien : ses cinq yeux clignent l’un après l’autre et sa larme part de sa joue.", "Le Fantôme perdu et le Familier parasite s’animent à tous les stades, comme les autres compagnons.", "Mode test : rejoue la rencontre du Fantôme perdu et explore les formes et les poses de repos des créatures secrètes.", "Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid.", "Quelque chose rôde dans les limbes de l'appli…"], en: ["The fox kit now closes both eyes fully when it blinks.", "Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.", "Elder Parasite: its five eyes blink one at a time, and its tear starts on its cheek.", "The Lost Ghost and Parasite Familiar are animated at every stage, just like the other companions.", "Test mode: replay the Lost Ghost encounter and preview the secret creatures’ forms and sleeping poses.", "New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll.", "Something lurks in the app's limbo…"]},
+  {v: '9.213.0', d: '2026-11-30', fr: ["Mode test : le Fantôme perdu se cache dans les vrais menus et change d’écran après chaque rencontre.", "Les paupières du Renardeau se ferment correctement sur les deux yeux.", "Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.", "Parasite ancien : ses cinq yeux clignent l’un après l’autre et sa larme part de sa joue.", "Le Fantôme perdu et le Familier parasite s’animent à tous les stades, comme les autres compagnons.", "Mode test : rejoue la rencontre du Fantôme perdu et explore les formes et les poses de repos des créatures secrètes.", "Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid.", "Quelque chose rôde dans les limbes de l'appli…"], en: ["Test mode: the Lost Ghost hides in the real menus and moves to a different screen after each encounter.", "The fox kit now closes both eyes fully when it blinks.", "Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.", "Elder Parasite: its five eyes blink one at a time, and its tear starts on its cheek.", "The Lost Ghost and Parasite Familiar are animated at every stage, just like the other companions.", "Test mode: replay the Lost Ghost encounter and preview the secret creatures’ forms and sleeping poses.", "New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll.", "Something lurks in the app's limbo…"]},
   {v: '9.205.0', d: '2026-11-30', fr: ["Quelque chose rôde dans les limbes de l'appli… (bientôt)."], en: ["Something lurks in the app's limbo… (soon)."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).", "4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux.", "Des secrets sont cachés dans Runelift… et des titres secrets dans l'Armurerie. Et attention : une séance oubliée ouverte attire les voleurs."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).", "4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want.", "Secrets are hidden in Runelift… and secret titles in the Armory. And careful: a workout left open attracts thieves."]},
   {v: '9.203.0', d: '2026-11-30', fr: ["Le familier parasite dort maintenant couché, avec ses 3 poses endormies."], en: ["The parasite familiar now sleeps lying down, with its 3 sleeping poses."]},
@@ -14728,7 +14764,8 @@ function onClickAct0(e) {
       break; }
     case 'ver-tap': { window._vt = (window._vt || 0) + 1; clearTimeout(window._vtT); window._vtT = setTimeout(() => window._vt = 0, 2500); if (window._vt >= 7) { window._vt = 0; S.settings.lab = true; save(); render(); labOpen(); } else if (window._vt >= 4) toast(T(`Encore ${7 - window._vt}…`, `${7 - window._vt} more…`)); break; }
     case 'lab': labOpen(); break;
-    case 'lab-ghost': if (S.settings.lab && GHOST_ART) labGhost(+b.dataset.step); break;
+    case 'lab-ghost': if (S.settings.lab && GHOST_ART) labGhost(); break;
+    case 'lab-ghost-cancel': labGhostRun = null; ghostPaint(cur()); break;
     case 'lab-cls': labCls(); break;
     case 'lab-c': labC[b.dataset.k] = b.dataset.k === 'lv' ? +b.dataset.v : b.dataset.v; labCls(); break;
     case 'lab-chests': labChests(); break;
@@ -14741,7 +14778,7 @@ function onClickAct0(e) {
     case 'comp-pick': compPick(b.dataset.k); break;
     case 'comp-act': { const c = compSt(); if (c.own[b.dataset.k]) { c.act = b.dataset.k; save(); closeModal(); compInfo(); render(); toast(T(`${compOf().name} t'accompagne`, `${compOf().name} is with you`)); } break; }
     case 'lab-evo': { const z = compFake(labSel.sp, labSel.bl < 0 ? 0 : labSel.bl, 'happy'), a = z.st <= 0 ? compFake(labSel.sp, -1, 'happy') : compFake(labSel.sp, SBL[z.st - 1], 'happy'); compEvolve(a, {...z, fake: 1}); break; }
-    case 'lab-off': S.settings.lab = false; save(); closeModal(); render(); break;
+    case 'lab-off': labGhostRun = null; S.settings.lab = false; save(); closeModal(); render(); break;
     case 'comp-evo': if (window._cpEvo) { const [a, z] = window._cpEvo; window._cpEvo = null; b.remove(); compEvolve(a, z); } break;
     case 'comp-name': { const c = compSt(), me = c.own[c.act]; if (!me || !$('#compnm') || me.n) break; const v = ($('#compnm').value || '').trim().slice(0, 20); if (!v) break; if (!ask(T(`Appeler ton compagnon « ${v} »? Ce nom sera définitif.`, `Name your companion "${v}"? This name will be permanent.`))) break; me.n = v; save(); closeModal(); render(); toast(T('Nom enregistré', 'Name saved')); break; }
     case 'fold-ex': foldEx = +b.dataset.e; foldPaint(); { const t = document.getElementById('wex' + foldEx); if (t) t.scrollIntoView({block: 'start', behavior: 'smooth'}); } break;

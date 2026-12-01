@@ -64,7 +64,7 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 30 novembre 2026, version 9.212.0)
+## 5. Où on en est (au 30 novembre 2026, version 9.213.0)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -112,3 +112,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-11-30 | 9.210.0 | Codex | Clignement des deux yeux du Sanglier de bronze aux trois stades. Les quatre objets spéciaux de Barnabé sont proposés chaque semaine. |
 | 2026-11-30 | 9.211.0 | Codex | Affichage des quatre objets spéciaux dans le sac de potions, même à zéro. |
 | 2026-11-30 | 9.212.0 | Codex | Recentrage et ajustement des deux zones de clignement du Renardeau. |
+| 2026-11-30 | 9.213.0 | Codex | Test du Fantôme dans les vrais menus avec déplacement après chaque rencontre, indice facultatif et progression séparée de la quête. |
