@@ -169,9 +169,9 @@ class WatchActivity : Activity() {
             if (v is android.view.ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i))?.let { return it }
             return null
         }
-        var v: View? = find(col) ?: return
+        var v: View? = find(col)
         while (v != null && !v.isClickable) v = v.parent as? View
-        v?.performClick()
+        android.util.Log.i("RLWatchTest", "tap $t: ${v?.performClick() == true}")
     }
 
     /* Lunette tactile / couronne : on la prend avant la liste qui défile, pour monter ou descendre les chiffres. */
@@ -496,14 +496,15 @@ class WatchActivity : Activity() {
 
     /* ---------- Page 1 : série en cours ---------- */
     private fun rest(c: Pair<Int, Int>?) {
-        tvBig = tp(clock(WS.restEnd - System.currentTimeMillis() + 999), 0.19f, Color.WHITE, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
+        val remaining = WS.restEnd - System.currentTimeMillis()
+        tvBig = tp(clock(remaining + 999), 0.19f, Color.WHITE, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
         restProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
+            progress = (remaining * 100 / (WS.restTot.coerceAtLeast(1) * 1000L)).toInt().coerceIn(0, 100)
             progressTintList = ColorStateList.valueOf(ACC)
             progressBackgroundTintList = ColorStateList.valueOf(CARD)
             contentDescription = WS.t("Temps de repos restant", "Rest time remaining")
         }.also { col.addView(it, lp((W * 0.46f).toInt(), dp(4f), 0.022f)) }
-        paintLight()
         tvHr = tp(hrLine(), 0.05f, HEART, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
         val next = if (c != null) WS.t("Ensuite : ", "Next: ") + (WS.ex(c.first)?.optString("n") ?: "") + (WS.set(c.first, c.second)?.optString("p", "")?.takeIf { it.isNotEmpty() }?.let { WS.t(" · dernière fois : ", " · last time: ") + it } ?: "") else WS.t("Dernière série faite", "Last set done")
         col.addView(tp(next, 0.048f, Color.WHITE, true).apply {
@@ -653,15 +654,15 @@ class WatchActivity : Activity() {
         col.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER
             val side = (W * 0.145f).toInt()
-            val height = (W * 0.17f).toInt()
+            val height = (W * 0.155f).toInt()
             addView(action("‹", WS.t("Série précédente", "Previous set"), CARD, Color.WHITE, 0.090f) { move(-1) },
                 LinearLayout.LayoutParams(side, height).apply { marginEnd = (W * 0.013f).toInt() })
             val doneLabel = WS.t("Valider", "Log set")
             addView(action(doneLabel, doneLabel, ACC, ON_ACC, 0.056f) { field = 0; WS.done(this@WatchActivity, e, s) },
-                LinearLayout.LayoutParams((W * 0.36f).toInt(), height))
+                LinearLayout.LayoutParams((W * 0.33f).toInt(), height))
             addView(action("›", WS.t("Série suivante", "Next set"), CARD, Color.WHITE, 0.090f) { move(1) },
                 LinearLayout.LayoutParams(side, height).apply { marginStart = (W * 0.013f).toInt() })
-        }, lp(-2, -2, 0.018f))
+        }, lp(-2, -2, 0.012f))
     }
 
     /* ---------- Abandonner : demande de confirmation ---------- */

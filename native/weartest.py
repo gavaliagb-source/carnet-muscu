@@ -41,10 +41,15 @@ def nodes():
         res.append((nd.get('text') or '', (b[0] + b[2]) // 2, (b[1] + b[3]) // 2))
     return res
 
-def tap_text(t, wait=2.5):
+def tap_text(t, wait=2.5, verify=False):
     # Appuie sur le bouton par son texte (crochet de test de l'appli en mode démo).
     sh(f"am start -n {PKG}/app.runelift.wear.WatchActivity --es rl_tap '{t}'")
-    log('toucher', repr(t)); time.sleep(wait); wait_app(20); return True
+    log('toucher', repr(t)); time.sleep(wait); wait_app(20)
+    if verify:
+        clicks = adb('logcat', '-d', '-s', 'RLWatchTest:I').decode('utf-8', 'ignore')
+        if f'tap {t}: true' not in clicks:
+            shot('echec_interface')
+            raise AssertionError(f'Commande introuvable : {t!r}')
 
 def expect_text(t):
     if t not in [text for text, _, _ in nodes()]:
@@ -95,9 +100,8 @@ expect_text('14')
 expect_text('20')
 tap_text('Diminuer les reps', 1)
 tap_text('Valider', 2); shot('repos')
-expect_text('Passer')
-tap_text('+30', 1); shot('repos_plus30')
-tap_text('Passer', 1.5); shot('serie_2')
+tap_text('+30', 1, verify=True); shot('repos_plus30')
+tap_text('Passer', 1.5, verify=True); shot('serie_2')
 expect_text('Valider')
 wx, rx, cy = W * 0.346, W * 0.645, H * 0.476
 swipe(wx, cy + 20, wx, cy - 22, 350, 2); shot('roue_charge_lent')
@@ -128,7 +132,7 @@ for k in range(3):
     if 'WatchActivity' in sh('dumpsys window | grep -E "mCurrentFocus"'): break
     sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity'); time.sleep(4)
 time.sleep(4); shot('serie_texte_grand')
-tap_text('Exos', 1.5); shot('liste_texte_grand')
+swipe(W * 0.12, H / 2, W * 0.88, H / 2, 120, 1.5); shot('liste_texte_grand')
 sh('settings put system font_scale 1.0'); time.sleep(4)
 sh('am start -n app.runelift/app.runelift.wear.WatchActivity --ez rl_tapmode true')
 time.sleep(4); shot('reprise_apres_relance')
