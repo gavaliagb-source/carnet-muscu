@@ -5959,34 +5959,40 @@ function recovery() {
   Object.keys(f).forEach(m => f[m] = Math.min(1, f[m]));
   return {f, last};
 }
-const RECOVERY_OUTLINE = 'M80 8 C66 7 60 15 60 29 Q59 39 65 47 L65 55 Q59 61 45 64 Q28 69 25 88 L19 127 Q11 151 9 175 L5 190 Q5 199 10 201 L16 186 L16 199 Q21 204 23 195 L29 179 Q37 155 42 138 L48 111 Q53 126 52 140 Q45 157 47 179 L54 219 Q51 241 58 263 L63 281 L56 290 Q52 300 64 299 L75 296 L76 281 Q70 266 73 242 L72 218 L79 170 H81 L88 218 L87 242 Q90 266 84 281 L85 296 L96 299 Q108 300 104 290 L97 281 L102 263 Q109 241 106 219 L113 179 Q115 157 108 140 Q107 126 112 111 L118 138 Q123 155 131 179 L137 195 Q139 204 144 199 L144 186 L150 201 Q155 199 155 190 L151 175 Q149 151 141 127 L135 88 Q132 69 115 64 Q101 61 95 55 L95 47 Q101 39 100 29 C100 15 94 7 80 8Z';
-const RECOVERY_COMMON = [
-  ['delts', 'M46 67 Q29 70 28 88 L27 98 Q39 96 50 80 L54 67Z'],
-  ['forearms', 'M23 133 Q30 137 35 132 Q34 150 25 171 L17 178 Q15 165 18 149Z']
-];
-const RECOVERY_REGIONS = {
-  front: RECOVERY_COMMON.concat([
-    ['levator scapulae', 'M66 47 L76 55 L77 67 L58 63 Q64 56 66 47Z'],
-    ['traps', 'M65 56 L57 62 L50 65 L73 68Z'],
-    ['pectorals', 'M78 71 Q67 65 55 69 L47 83 Q46 96 58 98 Q71 98 78 89Z'],
-    ['biceps', 'M29 101 Q38 94 44 90 Q47 104 39 121 Q36 131 26 130 Q23 124 29 101Z'],
-    ['serratus anterior', 'M48 97 L58 102 L55 121 L50 118Z'],
-    ['abs', 'M61 103 Q68 100 78 95 L78 112 L60 112Z M60 115 H78 V127 H58Z M58 130 H78 V153 Q67 145 58 140Z'],
-    ['quads', 'M54 147 Q65 150 70 167 Q72 188 64 210 L57 216 Q55 211 53 192 Q47 166 54 147Z'],
-    ['adductors', 'M69 153 L77 160 Q78 173 70 189 Q71 169 69 153Z'],
-    ['calves', 'M57 224 Q64 229 64 243 L68 278 L64 277 Q54 247 57 224Z']
-  ]),
-  back: RECOVERY_COMMON.concat([
-    ['traps', 'M77 47 L79 87 Q75 94 72 108 Q66 84 53 70 Q65 65 69 58Z'],
-    ['upper back', 'M53 76 Q66 82 71 100 L57 104 L47 89Z'],
-    ['lats', 'M48 93 Q58 105 71 105 L67 132 L54 139 Q56 118 48 93Z'],
-    ['spine', 'M77 108 L79 148 L66 143 Q66 127 77 108Z'],
-    ['triceps', 'M29 100 Q39 93 46 88 Q46 104 38 121 Q34 132 26 129 Q24 117 29 100Z'],
-    ['abductors', 'M54 143 L60 141 Q55 155 53 173 L50 174 Q48 162 54 143Z'],
-    ['glutes', 'M62 147 L77 152 Q81 171 68 179 Q59 180 54 174 Q54 160 62 147Z'],
-    ['hamstrings', 'M54 178 Q67 185 73 173 L69 205 Q67 217 60 220 Q55 213 53 197Z'],
-    ['calves', 'M57 224 Q62 227 66 225 Q72 234 67 254 L65 271 Q55 249 57 224Z']
-  ])
+/* Les contours de gauche sont réfléchis à droite. Les faisceaux gardent le score du groupe musculaire de la bibliothèque. */
+const MUSCLE_MAP_OUTLINE = 'M80 5 C68 5 61 13 62 26 C59 24 58 29 61 34 L65 38 Q66 44 70 47 L68 53 C65 57 58 59 48 61 C37 61 31 67 28 79 L23 107 Q20 117 20 125 C14 138 11 154 8 166 L2 174 Q0 178 4 178 L10 174 L6 184 Q4 188 7 189 Q9 190 11 186 L14 180 L12 191 Q12 195 15 193 L19 181 L18 190 Q19 194 21 190 L24 180 L25 186 Q27 188 29 183 L30 173 Q31 165 27 160 L37 135 Q42 125 42 117 L48 99 Q49 113 54 126 Q54 138 51 150 C44 172 49 187 53 210 Q55 217 53 225 C49 249 59 270 60 279 Q61 284 57 288 L51 293 Q47 298 54 300 Q68 302 75 297 Q77 294 75 288 L72 276 Q71 264 74 245 Q76 230 72 219 Q75 208 77 191 L79 167 H81 L83 191 Q85 208 88 219 Q84 230 86 245 Q89 264 88 276 L85 288 Q83 294 85 297 Q92 302 106 300 Q113 298 109 293 L103 288 Q99 284 100 279 C101 270 111 249 107 225 Q105 217 107 210 C111 187 116 172 109 150 Q106 138 106 126 Q111 113 112 99 L118 117 Q118 125 123 135 L133 160 Q129 165 130 173 L131 183 Q133 188 135 186 L136 180 L139 190 Q141 194 142 190 L141 181 L145 193 Q148 195 148 191 L146 180 L149 186 Q151 190 153 189 Q156 188 154 184 L150 174 L156 178 Q160 178 158 174 L152 166 C149 154 146 138 140 125 Q140 117 137 107 L132 79 C129 67 123 61 112 61 C102 59 95 57 92 53 L90 47 Q94 44 95 38 L99 34 C102 29 101 24 98 26 C99 13 92 5 80 5Z';
+const MUSCLE_MAP_FOREARMS = ['forearms', 'M21 128 C22 136 24 140 27 143 C23 150 20 158 15 166 L10 166 C13 151 16 139 21 128Z M28 141 Q36 133 39 126 Q38 137 33 146 L26 162 L19 166 Q24 151 28 141Z'];
+const MUSCLE_MAP_REGIONS = {
+  front: [
+    ['levator scapulae', 'M69 48 Q72 53 76 55 L79 72 Q72 69 70 61Z'],
+    ['traps', 'M67 55 Q59 62 50 62 L65 65 L73 69 Q69 63 67 55Z'],
+    ['delts', 'M47 64 C37 63 30 71 29 83 L29 91 Q34 81 40 77 C42 72 46 68 51 67Z M41 79 Q46 73 53 69 L56 72 Q52 81 46 89 L37 94 Q39 85 41 79Z'],
+    ['pectorals', 'M54 71 C64 67 74 68 78 74 L78 94 Q75 102 65 103 C54 103 48 99 45 92 Q47 81 54 71Z'],
+    ['biceps', 'M31 93 Q36 91 41 87 Q46 95 42 110 Q39 123 32 128 Q26 125 26 118 Q27 105 31 93Z M26 98 Q23 112 23 120 Q23 125 27 127 Q23 119 28 104Z'],
+    MUSCLE_MAP_FOREARMS,
+    ['serratus anterior', 'M46 98 Q51 102 56 104 L57 109 Q50 108 48 105Z M49 108 Q54 110 57 111 L57 116 Q53 115 50 112Z M51 115 L57 118 L57 122 Q53 121 51 115Z'],
+    ['abs', 'M59 106 Q69 102 78 100 L78 111 Q69 110 59 114Z M59 117 Q69 113 78 114 L78 123 Q67 122 59 126Z M59 129 Q68 125 78 126 L78 136 Q68 135 60 138Z M62 141 Q70 138 78 139 L78 159 Q73 158 69 153Z M51 122 Q56 125 57 130 L59 146 Q55 144 53 140 Q54 132 51 122Z'],
+    ['quads', 'M52 150 Q56 154 60 167 Q58 186 60 203 L55 209 Q50 201 49 185 Q47 163 52 150Z M57 152 Q62 150 65 155 Q70 169 68 186 Q66 199 62 206 Q57 190 61 172 Q61 161 57 152Z M67 170 Q73 183 70 199 Q69 213 63 215 L60 212 Q64 199 67 190Z'],
+    ['adductors', 'M62 149 Q68 145 75 156 L79 166 Q76 177 74 190 Q71 170 68 163Z M68 163 Q73 173 74 189 L72 204 L70 207 Q74 186 68 174Z'],
+    ['calves', 'M55 223 Q59 220 63 227 Q64 236 61 246 L65 274 L61 276 Q56 260 53 242 Q51 229 55 223Z M66 230 Q71 228 72 238 Q73 249 69 258 L67 270 L64 250 Q65 238 66 230Z']
+  ],
+  back: [
+    ['traps', 'M69 49 Q73 47 77 50 L77 69 L79 82 L79 111 Q76 108 72 101 Q69 87 62 78 Q56 71 46 66 L62 60 Q67 56 69 49Z'],
+    ['delts', 'M46 65 Q32 64 29 80 L28 88 Q35 83 39 80 Q44 74 52 71Z M44 78 Q49 72 54 73 L58 80 Q51 88 41 89Z'],
+    ['upper back', 'M55 75 Q66 83 69 97 Q61 99 54 95 L48 90 Q54 86 59 83Z M53 96 Q59 101 68 100 L72 108 Q64 108 58 105Z'],
+    ['lats', 'M47 94 Q52 96 58 106 Q65 111 74 110 Q69 127 63 137 L56 142 Q54 132 54 122 Q50 109 47 94Z'],
+    ['spine', 'M78 113 L79 151 Q73 145 63 145 Q67 134 73 127 Q76 120 78 113Z'],
+    ['triceps', 'M29 91 Q34 86 41 87 Q38 102 34 110 Q28 118 26 124 Q24 119 26 107Z M41 90 Q45 95 43 105 Q41 116 36 125 L32 130 Q29 130 29 126 Q33 116 38 110Z'],
+    MUSCLE_MAP_FOREARMS,
+    ['abductors', 'M54 144 Q58 142 63 142 L59 149 Q54 157 53 169 L50 177 Q48 163 54 144Z'],
+    ['glutes', 'M59 150 Q68 145 77 152 Q81 163 75 174 Q69 181 59 177 L54 174 Q54 160 59 150Z M56 155 Q59 148 65 149 Q72 148 77 152 L78 156 Q71 151 65 153 Q60 154 56 160Z'],
+    ['hamstrings', 'M53 178 Q57 181 61 181 Q62 195 60 205 L55 216 Q51 207 50 193 Q49 183 53 178Z M63 182 Q68 182 72 178 Q71 192 67 203 L63 214 L61 207 Q64 196 63 182Z M73 175 L78 167 Q76 190 72 207 L68 216 L65 215 Q71 194 73 175Z'],
+    ['calves', 'M55 222 Q57 218 60 223 Q66 233 62 248 Q61 254 56 252 Q52 245 52 234 Q52 225 55 222Z M62 224 Q66 219 69 224 Q73 233 71 243 L67 254 Q62 253 63 246 Q67 233 62 224Z M57 255 Q62 258 64 251 L65 275 L61 277 Q59 266 57 255Z']
+  ]
+};
+const MUSCLE_MAP_LANDMARKS = {
+  front: 'M64 37 Q71 52 80 51 Q89 52 96 37 M68 55 L79 71 L92 55 M22 170 L17 173 M138 170 L143 173 M55 214 Q61 219 69 216 M91 216 Q99 219 105 214 M60 281 Q65 278 73 281 M87 281 Q95 278 100 281',
+  back: 'M67 39 Q72 47 80 46 Q88 47 93 39 M79 49 Q77 67 80 79 Q83 67 81 49 M22 170 L17 173 M138 170 L143 173 M55 216 Q61 211 69 217 M91 217 Q99 211 105 216 M63 279 L67 254 M97 279 L93 254'
 };
 const RECOVERY_COLORS = {
   low: ['#802c48', '#e98095'],
@@ -6006,7 +6012,7 @@ function paintMuscleMap(colors, selection, pick) {
     if (!ctx) return;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.clearRect(0, 0, 160, 300);
-    const outline = new Path2D(RECOVERY_OUTLINE), regions = RECOVERY_REGIONS[canvas.dataset.muscleMap];
+    const outline = new Path2D(MUSCLE_MAP_OUTLINE), side = canvas.dataset.muscleMap;
     const shade = ctx.createLinearGradient(0, 0, 160, 0);
     shade.addColorStop(0, '#273143');
     shade.addColorStop(.5, '#1b2433');
@@ -6016,8 +6022,11 @@ function paintMuscleMap(colors, selection, pick) {
     ctx.strokeStyle = '#58657c';
     ctx.lineWidth = .8;
     ctx.stroke(outline);
+    ctx.strokeStyle = '#68768c';
+    ctx.lineWidth = .55;
+    ctx.stroke(new Path2D(MUSCLE_MAP_LANDMARKS[side]));
     const hits = [];
-    for (const [muscle, shape] of regions) {
+    for (const [muscle, shape] of MUSCLE_MAP_REGIONS[side]) {
       const path = new Path2D(), half = new Path2D(shape);
       path.addPath(half);
       path.addPath(half, new DOMMatrix([-1, 0, 0, 1, 160, 0]));
@@ -6029,7 +6038,7 @@ function paintMuscleMap(colors, selection, pick) {
       ctx.fillStyle = tint;
       ctx.fill(path);
       ctx.strokeStyle = muscle === selection ? '#f5f6fa' : edge;
-      ctx.lineWidth = muscle === selection ? 1.6 : .65;
+      ctx.lineWidth = muscle === selection ? 1.25 : .60;
       ctx.stroke(path);
       hits.push([muscle, path]);
     }
@@ -8763,10 +8772,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.218.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.219.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.218.0', d: '2026-12-01', fr: ["Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
+  {v: '9.219.0', d: '2026-12-01', fr: ["Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
   {v: '9.201.0', d: '2026-11-30', fr: ["Donjon : chaque salle cache un trésor au hasard (potion, Or… ou rien), et le coffre du bout est une surprise : rare, épique ou légendaire, avec 50 à 150 Or. La dernière case de la barre est alignée.","Quitte ou double : après un dé réussi, tu peux relancer pour viser le rang suivant. Si tu rates, le coffre revient à son rang de départ.","Marchand : chaque objet a sa légende, la règle est dans le petit i. Barnabé a maintenant sa ligne dans la Guilde, avec la bonne affaire de la semaine.","Guilde : la case Amis et défis est retirée (l'onglet Amis est déjà en bas).","Aux rangs Vétéran, Maître et Grand maître, une aura entoure ton héros. L'image du Sage est nettoyée (plus de blanc dans l'anneau)."], en: ["Dungeon: each room hides a random treasure (potion, Gold… or nothing), and the final chest is a surprise: rare, epic or legendary, with 50 to 150 Gold. The last box of the bar is aligned.","Double or nothing: after a successful roll, you can roll again for the next rank. Miss and the chest goes back to its starting rank.","Merchant: each item has its legend, the rule is in the little i. Barnaby now has his own row in the Guild, with the deal of the week.","Guild: the Friends and challenges row is removed (the Friends tab is already at the bottom).","At Veteran, Master and Grandmaster ranks, an aura surrounds your hero. The Sage image is cleaned up (no more white in the ring)."]},
