@@ -6810,8 +6810,18 @@ var COMP_SL = {"parasite":[[922,440,14,18],[815,440,74,22],[860,440,86,28]],"pan
 COMP_SL.fantome = [[781,440,64,8],[728,440,61,8],[725,440,75,8]];
 var HATCH_LV = 5; // le premier œuf éclot au niveau 5 (environ 3 séances)
 var COMP_LIVE = true; // false = compagnons visibles seulement dans le mode test (Réglages, 7 touches sur la version)
-if (!COMP.fantome) COMP.fantome = {f: 'fantome', s: ['Fantôme perdu', 'Lost ghost'], n: [['Petit fantôme', 'Little ghost'], ['Fantôme à lanterne', 'Lantern ghost'], ['Gardien spectral', 'Spectral warden']], c: '#67e8f9', k: '', ok: 0, egg: 1}; /* secret : retrouvé dans les limbes de l'appli */
-if (!COMP.parasite) COMP.parasite = {f: 'parasite', s: ['Familier parasite', 'Parasite familiar'], n: [['Larve parasite', 'Parasite grub'], ['Parasite', 'Parasite'], ['Parasite ancien', 'Elder parasite']], c: '#84cc16', k: '', ok: 0, egg: 1}; /* secret : né d'un œuf de raid */
+if (!COMP.fantome) COMP.fantome = {f: 'fantome', s: ['Fantôme perdu', 'Lost ghost'], n: [['Petit fantôme', 'Little ghost'], ['Fantôme à lanterne', 'Lantern ghost'], ['Gardien spectral', 'Spectral warden']], c: '#67e8f9', k: '', ok: 0, egg: 1, blinkArt: false,
+  pup: [
+    {eyes: [[.48, .347, .064, .075], [.70, .335, .047, .068]], head: [[.55, .33], [.53, .57], .31], tail: [[.38, .76], [.16, .66], .20], glow: [[.82, .73, .10]], ts: .72},
+    {eyes: [[.488, .345, .064, .073], [.685, .334, .049, .068]], head: [[.53, .32], [.51, .54], .30], tail: [[.36, .73], [.13, .72], .20], glow: [[.82, .70, .10]], ts: .72},
+    {eyes: [[.516, .312, .028, .022], [.608, .308, .024, .023]], head: [[.56, .29], [.57, .44], .18], tail: [[.36, .63], [.18, .71], .23], glow: [[.56, .14, .13], [.82, .62, .12]], ts: .68}
+  ]}; /* secret : retrouvé dans les limbes de l'appli */
+if (!COMP.parasite) COMP.parasite = {f: 'parasite', s: ['Familier parasite', 'Parasite familiar'], n: [['Larve parasite', 'Parasite grub'], ['Parasite', 'Parasite'], ['Parasite ancien', 'Elder parasite']], c: '#84cc16', k: '', ok: 0, egg: 1, blinkArt: false,
+  pup: [
+    {eyes: [[.185, .37, .037, .040], [.397, .376, .045, .038]], head: [[.32, .32], [.51, .48], .29], tail: [[.48, .78], [.17, .74], .22], ts: .62},
+    {eyes: [[.683, .383, .061, .054], [.902, .386, .039, .053]], head: [[.74, .37], [.60, .56], .28], tail: [[.36, .67], [.12, .71], .20], ts: .58},
+    {eyes: [[.69, .374, .043, .035], [.837, .374, .029, .039]], head: [[.74, .36], [.66, .52], .20], tail: [[.16, .70], [.18, .30], .21], glow: [[.37, .49, .14]], ts: .75}
+  ]}; /* secret : né d'un œuf de raid */
 const compList = () => Object.keys(COMP).filter(k => COMP[k].ok); // créatures qu'on peut choisir maintenant
 const compSugg = () => { let c = ''; try { c = clsCur(); } catch (e) {} return Object.keys(COMP).find(k => COMP[k].k === c && COMP[k].ok) || ''; };
 const compStage = h => h >= 250 ? 3 : h >= 130 ? 2 : h >= 60 ? 1 : 0; // bébé, jeune (Grand ami), adulte (Ami fidèle), doré (Meilleur ami)
@@ -6963,7 +6973,7 @@ class RlPup extends HTMLElement {
         [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE)); });
       gl.uniform1i(this._U.tex, 0); gl.uniform1i(this._U.tex2, 1);
       const sc = this.getAttribute('src') || ''; // vraie image « yeux fermés » (fichier ...c.webp) : remplace l'œil effacé dès qu'elle est chargée
-      if (/(^|\/)comp\/[a-z]+\d\.webp$/.test(sc)) { const im2 = new Image(); im2.onload = () => { if (!this._gl || !this._t2) return;
+      if (!this.hasAttribute('data-procedural-blink') && /(^|\/)comp\/[a-z]+\d\.webp$/.test(sc)) { const im2 = new Image(); im2.onload = () => { if (!this._gl || !this._t2) return;
         try { const c4 = document.createElement('canvas'); c4.width = c4.height = S; const g4 = c4.getContext('2d'); g4.drawImage(im2, (S - im.width * k) / 2, S - im.height * k, im.width * k, im.height * k);
           this._real = 1; // en repos on affiche TON image yeux fermés en entier ; pour un clignement, seulement la zone des yeux
           gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this._t2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c4); } catch (e) {} }; im2.src = sc.replace(/\.webp$/, 'c.webp') + '?v=' + APP_VERSION; }
@@ -7042,7 +7052,7 @@ function compArt(k, cls = '') {
   if (sl) { const src = `comp/${COMP[k.sp].f}${Math.min(k.st, 2)}s.webp?v=6`; // v= : à augmenter quand on remplace ces images (sinon l'ancienne reste en cache) // au repos le compagnon dort couché : image dédiée, respiration lente, « z » au-dessus de sa tête
     return `<div class="cpw ${cls} slp m-sleep${k.st === 3 ? ' gold' : ''}" style="--cpm:url(${src})"><span class="cpsq" style="width:${Math.min(100, sl[0] / sl[1] * 100).toFixed(1)}%;aspect-ratio:${sl[0]}/${sl[1]};--zx:${sl[2]}%;--zy:${sl[3]}%"><img src="${src}" onerror="this.onerror=null;this.src='${k.img}'" alt="${esc(k.name)}" loading="lazy"><i class="cpfx">z</i><i class="cpfx b">z</i></span></div>`; }
   const own = k.st >= 0 && (COMP_MOODV[k.img.slice(5, -5)] || []).includes(k.mood), D = COMP[k.sp], pc = k.st >= 0 && D && D.pup && D.pup[Math.min(k.st, 2)];
-  if (pc && !compStill() && pupOk()) return `<div class="cpw ${cls} pup m-${k.mood}${k.st === 3 ? ' gold' : ''}" style="--cpm:url(${k.img})"><rl-pup src="${k.img}" mood="${k.mood}" cfg='${JSON.stringify(pc)}'></rl-pup><i class="cpfx">${k.mood === 'sleep' ? 'z' : k.mood === 'sad' ? '💧' : '✦'}</i><i class="cpfx b">${k.mood === 'sleep' ? 'z' : '✦'}</i></div>`;
+  if (pc && !compStill() && pupOk()) return `<div class="cpw ${cls} pup m-${k.mood}${k.st === 3 ? ' gold' : ''}" style="--cpm:url(${k.img})"><rl-pup src="${k.img}" mood="${k.mood}" cfg='${JSON.stringify(pc)}'${D.blinkArt === false ? ' data-procedural-blink' : ''}></rl-pup><i class="cpfx">${k.mood === 'sleep' ? 'z' : k.mood === 'sad' ? '💧' : '✦'}</i><i class="cpfx b">${k.mood === 'sleep' ? 'z' : '✦'}</i></div>`;
   return `<div class="cpw ${cls} ${k.st < 0 ? 'egg' + (k.ready || k.L >= HATCH_LV - 1 ? ' near' : '') : own ? 'own' : 'm-' + k.mood}${k.st === 3 ? ' gold' : ''}" style="--cpm:url(${k.img})"><img src="${compSrc(k)}" onerror="this.onerror=null;this.src='${k.img}'" alt="${esc(k.name)}" loading="lazy"><i class="cpfx">${k.mood === 'sleep' ? 'z' : k.mood === 'sad' ? '💧' : '✦'}</i><i class="cpfx b">${k.mood === 'sleep' ? 'z' : '✦'}</i></div>`;
 }
 function compMoodTxt(k) {
@@ -8582,10 +8592,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.207.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.208.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.207.0', d: '2026-11-30', fr: ["Mode test : rejoue la rencontre du Fantôme perdu et explore les formes et les poses de repos des créatures secrètes.", "Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid.", "Quelque chose rôde dans les limbes de l'appli…"], en: ["Test mode: replay the Lost Ghost encounter and preview the secret creatures’ forms and sleeping poses.", "New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll.", "Something lurks in the app's limbo…"]},
+  {v: '9.208.0', d: '2026-11-30', fr: ["Le Fantôme perdu et le Familier parasite s’animent à tous les stades, comme les autres compagnons.", "Mode test : rejoue la rencontre du Fantôme perdu et explore les formes et les poses de repos des créatures secrètes.", "Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid.", "Quelque chose rôde dans les limbes de l'appli…"], en: ["The Lost Ghost and Parasite Familiar are animated at every stage, just like the other companions.", "Test mode: replay the Lost Ghost encounter and preview the secret creatures’ forms and sleeping poses.", "New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll.", "Something lurks in the app's limbo…"]},
   {v: '9.205.0', d: '2026-11-30', fr: ["Quelque chose rôde dans les limbes de l'appli… (bientôt)."], en: ["Something lurks in the app's limbo… (soon)."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).", "4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux.", "Des secrets sont cachés dans Runelift… et des titres secrets dans l'Armurerie. Et attention : une séance oubliée ouverte attire les voleurs."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).", "4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want.", "Secrets are hidden in Runelift… and secret titles in the Armory. And careful: a workout left open attracts thieves."]},
   {v: '9.203.0', d: '2026-11-30', fr: ["Le familier parasite dort maintenant couché, avec ses 3 poses endormies."], en: ["The parasite familiar now sleeps lying down, with its 3 sleeping poses."]},
