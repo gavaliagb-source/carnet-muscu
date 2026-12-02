@@ -1744,14 +1744,14 @@ for (const [fr, en] of Object.entries({...EXN_EN, ...PROG_EN})) {
 ].forEach(([id, fr, en]) => addExNames(id, fr, en));
 addExAlias('0586', 'Leg Curl Allongé');
 const EX_SEARCH_WORDS = new Map([...EX_TERMS].map(([id, names]) => [id, [...new Set([...names].flatMap(words))]]));
-function exerciseId(name) {
+function exerciseId(name, state = S) {
   const id = EX_IDS.get(exToken(name)); if (!id) return null;
   const k = norm(name);
-  if (String(S.links?.[k] || '').startsWith('c_') || S.custom?.some(c => norm(c.name) === k)) return null;
+  if (String(state.links?.[k] || '').startsWith('c_') || state.custom?.some(c => norm(c.name) === k)) return null;
   return id;
 }
-function exerciseKey(name) {
-  const id = exerciseId(name);
+function exerciseKey(name, state = S) {
+  const id = exerciseId(name, state);
   return id ? 'lib:' + id : norm(name);
 }
 /* Vue de lecture : une ancienne séance peut contenir deux entrées pour le même exercice. */
@@ -2042,7 +2042,8 @@ function saveLocal(now) { if (now) { saveLocalNow(); return; } clearTimeout(save
 window.addEventListener('pagehide', () => { if (saveT) saveLocalNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) saveLocalNow(); });
 function save() {
-  RC = {}; DV++; saveLocal(); if (typeof queueCloud === 'function') queueCloud(); if (typeof gdQueue === 'function') gdQueue(); }
+  RC = {}; DV++; saveLocal(); if (typeof queueCloud === 'function') queueCloud(); if (typeof gdQueue === 'function') gdQueue(); cbQueue();
+}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* ---------- Navigation façon Hevy (pile d'écrans) ---------- */
@@ -7067,6 +7068,11 @@ function attrSt() {
   if (pr > (A.pp || 0)) { if (A.cls) A.pcls = [...new Set([...(A.pcls || []), A.cls])]; A.p = {}; A.cls = ''; delete A.from; A.pp = pr; A.reborn = 1; } // Prestige : nouvelle classe de départ
   return A;
 }
+function saveHero() {
+  const A = attrSt();
+  A.updatedAt = Math.max(Date.now(), (+A.updatedAt || 0) + 1);
+  save();
+}
 const attrPts = () => { try { const h = hunter(); return Math.max(0, h.lvl - 1) + 5 * (h.p || 0); } catch (e) { return 0; } };
 const attrSpent = () => Object.values(attrSt().p).reduce((a, v) => a + (+v || 0), 0);
 const attrPl = k => +attrSt().p[k] || 0; // points placés
@@ -9089,10 +9095,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.223.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.224.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.223.0', d: '2026-12-01', fr: ["Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
+  {v: '9.224.0', d: '2026-12-01', fr: ["Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
   {v: '9.201.0', d: '2026-11-30', fr: ["Donjon : chaque salle cache un trésor au hasard (potion, Or… ou rien), et le coffre du bout est une surprise : rare, épique ou légendaire, avec 50 à 150 Or. La dernière case de la barre est alignée.","Quitte ou double : après un dé réussi, tu peux relancer pour viser le rang suivant. Si tu rates, le coffre revient à son rang de départ.","Marchand : chaque objet a sa légende, la règle est dans le petit i. Barnabé a maintenant sa ligne dans la Guilde, avec la bonne affaire de la semaine.","Guilde : la case Amis et défis est retirée (l'onglet Amis est déjà en bas).","Aux rangs Vétéran, Maître et Grand maître, une aura entoure ton héros. L'image du Sage est nettoyée (plus de blanc dans l'anneau)."], en: ["Dungeon: each room hides a random treasure (potion, Gold… or nothing), and the final chest is a surprise: rare, epic or legendary, with 50 to 150 Gold. The last box of the bar is aligned.","Double or nothing: after a successful roll, you can roll again for the next rank. Miss and the chest goes back to its starting rank.","Merchant: each item has its legend, the rule is in the little i. Barnaby now has his own row in the Guild, with the deal of the week.","Guild: the Friends and challenges row is removed (the Friends tab is already at the bottom).","At Veteran, Master and Grandmaster ranks, an aura surrounds your hero. The Sage image is cleaned up (no more white in the ring)."]},
@@ -11062,31 +11068,127 @@ async function fbStart() {
 /* ===================== Sauvegarde automatique Firebase (sans fenêtre Google) ===================== */
 const CB = () => (S.cb = S.cb || {});
 const cbOn = () => !!(S.cb && S.cb.on);
-let cbBusy = false, cbT = null;
-async function cbPush(force) {
-  if (!cbOn() || cbBusy || !navigator.onLine) return;
-  let u = null; try { u = await fbSignIn(false); } catch (e) {} if (!u) return;
-  const body = backupBody(), hs = strHash(body), c = CB();
-  if (!force && hs === c.hash) return;
-  if (!force && c.hash && await cbAutoPull(true)) return; // un autre appareil a sauvegardé plus récent : on le récupère d'abord, sans l'écraser
-  cbBusy = true;
-  try {
-    const db = fbDb(), base = db.collection('private').doc(u.uid), SZ = 700000, parts = [];
-    for (let i = 0; i < body.length; i += SZ) parts.push(body.slice(i, i + SZ));
-    for (let i = 0; i < parts.length; i++) await base.collection('b').doc(String(i)).set({d: parts[i]});
-    await base.set({n: parts.length, t: new Date().toISOString(), size: body.length, h: hs, sess: S.history.length, rout: S.routines.length}, {merge: true});
-    Object.assign(c, {hash: hs, rh: hs, last: new Date().toISOString(), err: ''});
-  } catch (e) { c.err = e.code === 'permission-denied' ? T('accès refusé (règles Firebase)', 'access denied (Firebase rules)') : (e.message || String(e)); }
-  cbBusy = false; saveLocal();
-  if (onSet()) render();
+let cbBusy = false, cbT = null, cbPullT = 0;
+const CB_CHUNK = 700000;
+const cbRevision = m => m?.n ? (m.h || m.t || '') : '';
+async function cbReadData(base, meta) {
+  const parts = await Promise.all(Array.from({length: meta.n}, (_, i) =>
+    base.collection('b').doc(String(i)).get({source: 'server'})));
+  const body = parts.map(d => d.exists ? d.data().d : '').join('');
+  if (parts.some(d => !d.exists) || (meta.h && strHash(body) !== meta.h)) throw new Error('backup-changed');
+  return JSON.parse(body);
 }
-/* Fusion entre appareils : séances, étirements, raid, XP bonus, quêtes… de chaque appareil sont gardés (rien ne s'écrase) */
+function cbQueue(delay = 8000) {
+  if (!cbOn()) return;
+  clearTimeout(cbT);
+  cbT = setTimeout(() => cbPush(false), delay);
+}
+async function cbSyncBackup(force, pullOnly) {
+  if (!cbOn() || cbBusy || !navigator.onLine || (pullOnly && S.active)) return false;
+  const c = CB();
+  if (!force && !pullOnly && strHash(backupBody()) === c.hash) return false;
+  cbBusy = true;
+  let merged = false;
+  try {
+    const u = await fbSignIn(false);
+    if (!u || !cbOn() || CB() !== c) return false;
+    const db = fbDb(), base = db.collection('private').doc(u.uid);
+    const snap = await base.get({source: 'server'}), meta = snap.exists ? snap.data() : null;
+    const revision = cbRevision(meta);
+    cbPullT = Date.now();
+    if (revision && revision !== c.hash && revision !== c.rh) {
+      /* Les champs d'une séance ouverte utilisent encore ses unités et son mode de saisie. */
+      if (S.active) return false;
+      const remote = await cbReadData(base, meta);
+      if (S.active || !cbOn() || CB() !== c) return false;
+      const current = backupBody(), mine = JSON.parse(current), dirty = strHash(current) !== c.hash;
+      if (dirty) mergeData(S, remote);
+      else { restoreAll(remote); mergeData(S, mine); }
+      c.rh = revision;
+      c.last = meta.t || new Date().toISOString();
+      c.err = '';
+      if (!dirty && mergeSig(S) === mergeSig(remote)) c.hash = strHash(backupBody());
+      merged = true;
+      RC = {}; DV++; PC = {}; saveLocal(true); applyTheme(); render();
+      if (S.guild) gldSync(true);
+      toast(T('Synchronisé depuis ton autre appareil', 'Synced from your other device'));
+    }
+    if (!cbOn() || CB() !== c || (S.active && merged)) return false;
+    const body = backupBody(), hash = strHash(body);
+    if ((pullOnly && !merged) || (!force && hash === c.hash)) return merged;
+    const parts = [];
+    for (let i = 0; i < body.length; i += CB_CHUNK) parts.push(body.slice(i, i + CB_CHUNK));
+    const saved = {n: parts.length, t: new Date().toISOString(), size: body.length, h: hash, sess: S.history.length, rout: S.routines.length};
+    await db.runTransaction(async tx => {
+      const latest = await tx.get(base);
+      if (cbRevision(latest.exists ? latest.data() : null) !== revision) throw new Error('backup-changed');
+      parts.forEach((part, i) => tx.set(base.collection('b').doc(String(i)), {d: part}));
+      tx.set(base, saved, {merge: true});
+    });
+    Object.assign(c, {hash, rh: hash, last: saved.t, err: ''});
+    if (strHash(backupBody()) !== hash) cbQueue();
+    return true;
+  } catch (e) {
+    if (e.message === 'backup-changed') {
+      c.rh = '';
+      if (force || merged || strHash(backupBody()) !== c.hash) cbQueue();
+      return false;
+    }
+    c.err = e.code === 'permission-denied' ? T('accès refusé (règles Firebase)', 'access denied (Firebase rules)') : (e.message || String(e));
+    return false;
+  } finally {
+    cbBusy = false; saveLocal();
+    if (onSet()) render();
+  }
+}
+const cbPush = force => cbSyncBackup(force, false);
+const cbAutoPull = () => cbSyncBackup(false, true);
+/* Préférences de charge : associer les anciennes clés FR/EN, garder le dernier choix explicite. */
+function sideSettings(state) {
+  const entries = new Map();
+  for (const [key, value] of Object.entries(state.side || {})) {
+    if (![true, false, 0, 1].includes(value?.on)) continue;
+    const id = key.startsWith('lib:') ? canonicalExId(key.slice(4)) : null;
+    const canonical = id ? 'lib:' + id : exerciseKey(key, state);
+    const old = entries.get(canonical);
+    const t = +value.updatedAt || 0, oldT = +old?.updatedAt || 0;
+    if (!old || t > oldT || (t === oldT && key === canonical)) entries.set(canonical, value);
+  }
+  return entries;
+}
+function mergeAccountChoices(B, R, unit, incomingUnit) {
+  const here = B.attr, other = R.attr;
+  const prestige = (B.prestige || []).length, incomingPrestige = (R.prestige || []).length;
+  if (incomingPrestige > prestige) B.prestige = clone(R.prestige);
+  const hereClass = here?.v2 && PCL[here.cls], otherClass = other?.v2 && PCL[other.cls];
+  const newerHero = (+other?.updatedAt || 0) > (+here?.updatedAt || 0);
+  const evolved = hereClass && otherClass && here.cls.length === 1 && other.from === here.cls && other.cls.length === 2;
+  if (other && (incomingPrestige > prestige || (incomingPrestige === prestige && otherClass &&
+      (!hereClass || newerHero || (evolved && !here.updatedAt && !other.updatedAt))))) {
+    const attr = B.attr = clone(other);
+    if (here?.stones != null) attr.stones = here.stones;
+  }
+  if (R.shopIntro || R.shopSeen) B.shopIntro = 1;
+  if (R.shopSeen && (!B.shopSeen || R.shopSeen > B.shopSeen)) B.shopSeen = R.shopSeen;
+  if (!R.side) return;
+  const sides = sideSettings(B);
+  for (const [key, incoming] of sideSettings(R)) {
+    const local = sides.get(key);
+    if (local && (+local.updatedAt || 0) >= (+incoming.updatedAt || 0)) continue;
+    const value = {...incoming, on: !!incoming.on};
+    if (unit !== incomingUnit) scaleAmount(value, 'bar', unit === 'kg' ? 1 / KG : KG);
+    sides.set(key, value);
+  }
+  B.side = Object.fromEntries(sides);
+}
+/* Fusion entre appareils : séances, étirements, raid, XP bonus, quêtes et préférences. */
 const hTomb = ids => { const T0 = S.hDel = S.hDel || []; ids.forEach(id => { if (id && !T0.includes(id)) T0.push(id); }); if (T0.length > 400) S.hDel = T0.slice(-400); };
 function mergeData(B, R) {
   if (!R || typeof R !== 'object') return B;
   const del = new Set([...(B.hDel || []), ...(R.hDel || [])]); B.hDel = [...del].slice(-400);
   const uni = (a, b, key) => { const m = new Map(); (a || []).forEach(x => x && m.set(key(x), x)); (b || []).forEach(x => { if (x && !m.has(key(x))) m.set(key(x), x); }); return [...m.values()]; };
   const unit = B.settings?.unit || 'lb', incomingUnit = R.settings?.unit || 'lb';
+  mergeAccountChoices(B, R, unit, incomingUnit);
   const byId = new Map((B.history || []).map(h => [h.id, h]));
   for (const h of R.history || []) {
     const local = byId.get(h.id);
@@ -11113,30 +11215,8 @@ function mergeData(B, R) {
   if (R.pow && (!B.pow || R.pow.wk > B.pow.wk || (R.pow.wk === B.pow.wk && ((R.pow.used && !B.pow.used) || (R.pow.second && !B.pow.second))))) B.pow = R.pow;
   return B;
 }
-const mergeSig = X => { try { const W = X.raidW || {}; return strHash(JSON.stringify([(X.history || []).map(h => h.id + ':' + (+h.editedAt || 0)).sort(), (X.stretchLog || []).map(x => x.id || x.date).sort(), (X.xpb || []).map(x => x.k + '|' + x.id).sort(), Object.keys(W).sort().map(k => [(W[k].log || []).length, (W[k].b || []).length, W[k].g, W[k].med || '', W[k].kill || 0]), ['dgPick', 'qPick', 'qLog', 'qFail', 'qSafe', 'bossLog', 'raidLoot', 'gRaid', 'story'].map(k => Object.keys(X[k] || {}).sort().join()), Object.values(X.story || {}).map(v => v.ch), X.pow || null, (X.powWeeks || []).length, (X.hDel || []).length])); } catch (e) { return ''; } };
-/* Synchro entre appareils : si un autre appareil a sauvegardé plus récent, on le récupère tout seul (sans rien perdre ici) */
-let cbPullT = 0, cbPulling = false;
-async function cbAutoPull(fromPush) {
-  const c = CB(); if (!cbOn() || cbPulling || !navigator.onLine || S.active || !c.hash) return false;
-  cbPulling = true;
-  try {
-    const u = await fbSignIn(false); if (!u) return false;
-    const m = await cbMeta(u.uid); if (!m || !m.h || m.h === c.hash || m.h === c.rh) return false; // rien de nouveau dans le cloud
-    const localChanged = strHash(backupBody()) !== c.hash;
-    const base = fbDb().collection('private').doc(u.uid); let body = '';
-    for (let i = 0; i < m.n; i++) { const d = await base.collection('b').doc(String(i)).get(); body += (d.exists && d.data().d) || ''; }
-    if (S.active) return false;
-    const data = JSON.parse(body), cb = CB(), mine = JSON.parse(backupBody());
-    if (localChanged) { mergeData(S, data); } // ce téléphone a aussi changé : on garde ses réglages et on ajoute ce que l'autre appareil a fait
-    else { restoreAll(data); mergeData(S, mine); } // rien de neuf ici : on prend tout l'autre appareil (sans perdre ce qui était ici)
-    const more = mergeSig(S) !== mergeSig(data) || localChanged; // ce qui est ici a des choses que le cloud n'a pas
-    S.cb = cb; S.cb.on = true; S.cb.rh = m.h; S.cb.hash = more ? m.h : strHash(backupBody()); S.cb.last = new Date().toISOString();
-    RC = {}; DV++; PC = {}; saveLocal(); applyTheme(); render(); try { if (typeof gldSync === 'function' && S.guild) gldSync(true); } catch (e) {}
-    if (more) setTimeout(() => cbPush(true), 500); // le résultat fusionné repart dans le cloud pour l'autre appareil
-    toast(T('☁️ Synchronisé depuis ton autre appareil', '☁️ Synced from your other device')); return true;
-  } catch (e) { console.warn('autopull', e); return false; } finally { cbPulling = false; cbPullT = Date.now(); }
-}
-const cbQueue = () => { clearTimeout(cbT); cbT = setTimeout(() => cbPush(false), 8000); };
+const mergeSig = X => { try { const W = X.raidW || {}; return strHash(JSON.stringify([(X.history || []).map(h => h.id + ':' + (+h.editedAt || 0)).sort(), (X.stretchLog || []).map(x => x.id || x.date).sort(), (X.xpb || []).map(x => x.k + '|' + x.id).sort(), Object.keys(W).sort().map(k => [(W[k].log || []).length, (W[k].b || []).length, W[k].g, W[k].med || '', W[k].kill || 0]), ['dgPick', 'qPick', 'qLog', 'qFail', 'qSafe', 'bossLog', 'raidLoot', 'gRaid', 'story'].map(k => Object.keys(X[k] || {}).sort().join()), Object.values(X.story || {}).map(v => v.ch), X.pow || null, (X.powWeeks || []).length, (X.hDel || []).length,
+    X.attr || null, X.prestige || [], !!X.shopIntro, X.shopSeen || '', [...sideSettings(X)].sort(([a], [b]) => a.localeCompare(b))])); } catch (e) { return ''; } };
 async function cbMeta(uid) { const m = await fbDb().collection('private').doc(uid).get(); return m.exists && m.data().n ? m.data() : null; }
 async function cbRestore(ask = true) {
   let u; try { u = await fbSignIn(true, cbRestore.popup); } catch (e) { if (e.message === 'needpopup') { modal(`<h2>☁️ ${T('Connexion', 'Sign in')}</h2><p>${T('Connecte-toi avec Google pour retrouver ta sauvegarde.', 'Sign in with Google to get your backup back.')}</p><button class="btn primary block" data-act="cb-popup-restore">${T('Se connecter avec Google', 'Sign in with Google')}</button>`); } else toast('⚠️ ' + e.message); return; }
@@ -11144,9 +11224,8 @@ async function cbRestore(ask = true) {
   try {
     const m = await cbMeta(u.uid); if (!m) { toast(T('Aucune sauvegarde dans le cloud', 'No cloud backup yet')); return; }
     if (ask && !await askConfirm(T(`Remplacer les données de ce téléphone par la sauvegarde du ${dateFr(m.t)} (${m.sess} séances)?`, `Replace this phone's data with the backup from ${dateFr(m.t)} (${m.sess} workouts)?`))) return;
-    const base = fbDb().collection('private').doc(u.uid); let body = '';
-    for (let i = 0; i < m.n; i++) { const d = await base.collection('b').doc(String(i)).get(); body += (d.exists && d.data().d) || ''; }
-    const data = JSON.parse(body), cb = CB(); restoreAll(data); S.cb = cb; S.cb.on = true; S.cb.hash = strHash(backupBody());
+    const base = fbDb().collection('private').doc(u.uid), data = await cbReadData(base, m), cb = CB();
+    restoreAll(data); S.cb = cb; S.cb.on = true; S.cb.hash = strHash(backupBody()); S.cb.rh = cbRevision(m);
     saveLocal(); applyTheme(); setRoot('train'); closeAll(); render();
     setTimeout(() => cpPull().then(n => { if (!n && gdOn()) gdPullPhotos(); }), 400);
     toast(T(`✅ ${S.history.length} séances et ${S.routines.length} routines restaurées`, `✅ ${S.history.length} workouts and ${S.routines.length} routines restored`));
@@ -11887,7 +11966,7 @@ function shopRow() { /* 9.201 : le marchand toujours visible dans la Guilde */
   return `<div class="sgrp gl"><button class="srow sbtn" data-act="shop"><span class="stile shtile" style="--h:#f8cf4a"><img src="shop/marchand.webp" alt=""></span>${sLab(T('Marchand · Barnabé', 'Merchant · Barnaby'), d ? T(`Bonne affaire : ${itName(d)}`, `Deal: ${itName(d)}`) : T('Potions, Dé doré, Clé dorée, cadres', 'Potions, Golden die, Golden key, frames'))}<span class="sval">${goldIc(14)} ${goldN().toLocaleString(LOC())}</span><span class="chev">${CHEV}</span></button></div>`;
 }
 function shopLeft() { const d = new Date(), left = 7 - dayIdx(d); return left <= 1 ? T('ce soir', 'tonight') : T(`dans ${left} jours`, `in ${left} days`); }
-function shopOpen() { useMark('shop'); if (GAME()) { S.shopSeen = shopWeek().wk; S.shopIntro = 1; saveLocal(); } closeAll(); modal(shopHtml(), {id: 'shopm', onclose: () => { RC = {}; DV++; render(); }}); }
+function shopOpen() { useMark('shop'); if (GAME()) { const wk = shopWeek().wk; if (!S.shopIntro || S.shopSeen !== wk) { S.shopSeen = wk; S.shopIntro = 1; save(); } } closeAll(); modal(shopHtml(), {id: 'shopm', onclose: () => { RC = {}; DV++; render(); }}); }
 function shopRe() { const sh = document.getElementById('shopm'); if (sh) { const y = sh.scrollTop; sh.innerHTML = shopHtml(); try { iconize(sh); } catch (e) {} sh.scrollTop = y; } }
 function shopItem(id) { const w = shopWeek(); return w.items.find(y => y.id === id) || w.frames.find(y => y.id === id) || null; }
 function shopAsk(id) {
@@ -14956,7 +15035,7 @@ function onClickAct0(e) {
     case 'cb-on': cbEnable(); break;
     case 'cb-popup-on': closeAll(); cbEnable.popup = true; cbEnable().finally(() => { cbEnable.popup = false; }); break;
     case 'cb-off': CB().on = false; save(); render(); break;
-    case 'cb-push': toast('⬆'); cbPush(true).then(() => toast(S.cb.err ? '⚠️ ' + S.cb.err : T('✅ Sauvegardé', '✅ Backed up'))); break;
+    case 'cb-push': cbPush(true).then(done => toast(done ? T('Sauvegardé', 'Backed up') : CB().err || T('Sauvegarde en attente', 'Backup pending'))); break;
     case 'cb-restore': cbRestore(); break;
     case 'cp-drive': cpFromDrive(); break;
     case 'bug-list': bugList(); break;
@@ -15006,7 +15085,7 @@ function onClickAct0(e) {
       <p class="small">✅ ${T('Tu gardes : médailles, classe, cosmétiques débloqués, titres, historique.', 'You keep: medals, class, unlocked cosmetics, titles, history.')}</p>
       <p class="small">🎁 ${T('Prestige 1 : cadre et emblème « Étoile du Prestige », aura « Chute d\'étoiles », titre « Renaissant ». Prestige 2, 3 et 5 : encore plus.', 'Prestige 1: “Prestige star” frame and emblem, “Starfall” aura, “Reborn” title. Prestige 2, 3 and 5: even more.')}</p>
       <div class="row" style="gap:8px;margin-top:12px"><button class="btn block" data-act="close">${T('Pas maintenant', 'Not now')}</button><button class="btn primary block" data-act="prestige-go">🌟 ${T('Confirmer', 'Confirm')}</button></div>`); break; }
-    case 'prestige-go': { const hu = hunter(); if (hu.lvl < 100) break; S.prestige = (S.prestige || []).concat([{t: Date.now(), xp: hu.raw - (S.prestige || []).reduce((a, x) => a + (+x.xp || 0), 0)}]); RC = {}; DV++; save(); closeModal();
+    case 'prestige-go': { const hu = hunter(); if (hu.lvl < 100) break; S.prestige = (S.prestige || []).concat([{t: Date.now(), xp: hu.raw - (S.prestige || []).reduce((a, x) => a + (+x.xp || 0), 0)}]); RC = {}; DV++; saveHero(); closeModal();
       const n = S.prestige.length, o = document.createElement('div'); o.id = 'prestigeo';
       o.innerHTML = `<div class="awk"><div class="sysh">[ ${T('GUILDE', 'GUILD')} ]</div><div class="pbig">🌟</div><div class="awt" style="font-size:26px;letter-spacing:5px">PRESTIGE ${n}</div><div class="awn">${T('L\'ascension recommence.', 'The climb begins again.')}</div><div class="muted small awtap">${T('Touche pour continuer', 'Tap to continue')}</div></div>`;
       o.addEventListener('click', () => { o.remove(); render(); }); document.body.appendChild(o); confetti(200); if (S.settings.haptic !== false) haptic([80, 60, 80, 60, 400]); break; }
@@ -15064,21 +15143,21 @@ function onClickAct0(e) {
     case 'shop-buy': shopBuy(b.dataset.id); break;
     case 'pot-fuse': { if (!potCanFuse()) break; const P = pots(); P.luck = potN('luck') - POT_FUSE; P.big = Math.min(POT_MAX, potN('big') + 1); save(); confetti(60); toast(T('Fusion réussie : +1 Grand élixir de chance', 'Combined: +1 Great luck elixir')); potRe(); break; }
     case 'pcl-pick': closeAll(); attrOpen(); break;
-    case 'at-u': { const A = attrSt(), k = b.dataset.k; if (!ATTR[k] || !A.cls || attrPts() - attrSpent() - atDT() <= 0) break; if (!A.pm) { A.pm = 'man'; save(); } atD[k] = (atD[k] || 0) + 1; attrRe(); break; }
+    case 'at-u': { const A = attrSt(), k = b.dataset.k; if (!ATTR[k] || !A.cls || attrPts() - attrSpent() - atDT() <= 0) break; if (!A.pm) { A.pm = 'man'; saveHero(); } atD[k] = (atD[k] || 0) + 1; attrRe(); break; }
     case 'at-d': { const k = b.dataset.k; if (!(atD[k] > 0)) break; atD[k]--; if (!atD[k]) delete atD[k]; attrRe(); break; }
     case 'at-x': atD = {}; attrRe(); break;
-    case 'at-ok': { const A = attrSt(), n = atDT(); if (!A.cls || !n || n > attrPts() - attrSpent()) { atD = {}; attrRe(); break; } Object.keys(atD).forEach(k => { if (ATTR[k]) A.p[k] = attrPl(k) + atD[k]; }); atD = {}; save(); RC = {}; DV++; render(); attrRe(); toast(T(`${n} point${n > 1 ? 's' : ''} placé${n > 1 ? 's' : ''}`, `${n} point${n > 1 ? 's' : ''} placed`)); break; }
-    case 'at-cls': { const A = attrSt(), k = b.dataset.k; if (!PCL[k] || A.cls) break; if (!ask(T(`Commencer en ${pclName(k)}? Tu pourras changer de classe à ton prochain Prestige.`, `Start as ${pclName(k)}? You can change class at your next Prestige.`))) break; A.cls = k; delete A.reborn; delete A.fresh; save(); RC = {}; DV++; closeAll(); render(); confetti(60); toast(T(`Tu es maintenant ${pclName(k)}`, `You are now a ${pclName(k)}`)); setTimeout(attrOpen, 400); break; }
-    case 'at-man': { const A = attrSt(); A.pm = A.pm === 'auto' ? 'man' : 'auto'; attrAuto(); save(); RC = {}; render(); closeAll(); attrOpen(); break; }
-    case 'at-pm': { const A = attrSt(); A.pm = b.dataset.v === 'auto' ? 'auto' : 'man'; attrAuto(); save(); RC = {}; render(); closeAll(); attrOpen(); break; }
-    case 'at-free': { const A = attrSt(); if (!A.free) break; if (!ask(T('Replacer tous tes points gratuitement? Tu pourras les placer comme tu veux.', 'Respec all your points for free? You can place them however you like.'))) break; A.p = {}; delete A.free; A.freeUsed = 1; A.pm = 'man'; save(); RC = {}; render(); closeAll(); attrOpen(); break; }
+    case 'at-ok': { const A = attrSt(), n = atDT(); if (!A.cls || !n || n > attrPts() - attrSpent()) { atD = {}; attrRe(); break; } Object.keys(atD).forEach(k => { if (ATTR[k]) A.p[k] = attrPl(k) + atD[k]; }); atD = {}; saveHero(); RC = {}; DV++; render(); attrRe(); toast(T(`${n} point${n > 1 ? 's' : ''} placé${n > 1 ? 's' : ''}`, `${n} point${n > 1 ? 's' : ''} placed`)); break; }
+    case 'at-cls': { const A = attrSt(), k = b.dataset.k; if (!PCL[k] || A.cls) break; if (!ask(T(`Commencer en ${pclName(k)}? Tu pourras changer de classe à ton prochain Prestige.`, `Start as ${pclName(k)}? You can change class at your next Prestige.`))) break; A.cls = k; delete A.reborn; delete A.fresh; saveHero(); RC = {}; DV++; closeAll(); render(); confetti(60); toast(T(`Tu es maintenant ${pclName(k)}`, `You are now a ${pclName(k)}`)); setTimeout(attrOpen, 400); break; }
+    case 'at-man': { const A = attrSt(); A.pm = A.pm === 'auto' ? 'man' : 'auto'; attrAuto(); saveHero(); RC = {}; render(); closeAll(); attrOpen(); break; }
+    case 'at-pm': { const A = attrSt(); A.pm = b.dataset.v === 'auto' ? 'auto' : 'man'; attrAuto(); saveHero(); RC = {}; render(); closeAll(); attrOpen(); break; }
+    case 'at-free': { const A = attrSt(); if (!A.free) break; if (!ask(T('Replacer tous tes points gratuitement? Tu pourras les placer comme tu veux.', 'Respec all your points for free? You can place them however you like.'))) break; A.p = {}; delete A.free; A.freeUsed = 1; A.pm = 'man'; saveHero(); RC = {}; render(); closeAll(); attrOpen(); break; }
     case 'at-det': S.settings.atDet = S.settings.atDet ? 0 : 1; save(); attrRe(); break;
     case 'at-evoopen': closeAll(); clsEvoOpen(); break;
-    case 'at-evo': { const A = attrSt(), h = b.dataset.k, k = clsCur(); if (!clsCanEvo() || !PCL_HY.includes(h) || !h.includes(k)) break; if (!ask(T(`Évoluer en ${pclName(h)}?`, `Evolve into ${pclName(h)}?`))) break; A.from = k; A.cls = h; save(); RC = {}; DV++; closeAll(); render(); confetti(80); toast(T(`Ta classe évolue : tu deviens ${pclName(h)}`, `Your class evolves: you are now a ${pclName(h)}`)); setTimeout(attrOpen, 400); break; }
-    case 'at-stone': { const A = attrSt(); if (!(A.stones > 0) || !attrSpent()) break; if (!ask(T('Utiliser une Pierre d\'oubli? Tous tes points placés te sont rendus. Ta classe ne change pas.', 'Use a Stone of oblivion? All your placed points are refunded. Your class stays.'))) break; A.stones--; A.p = {}; save(); RC = {}; DV++; render(); closeAll(); attrOpen(); break; }
+    case 'at-evo': { const A = attrSt(), h = b.dataset.k, k = clsCur(); if (!clsCanEvo() || !PCL_HY.includes(h) || !h.includes(k)) break; if (!ask(T(`Évoluer en ${pclName(h)}?`, `Evolve into ${pclName(h)}?`))) break; A.from = k; A.cls = h; saveHero(); RC = {}; DV++; closeAll(); render(); confetti(80); toast(T(`Ta classe évolue : tu deviens ${pclName(h)}`, `Your class evolves: you are now a ${pclName(h)}`)); setTimeout(attrOpen, 400); break; }
+    case 'at-stone': { const A = attrSt(); if (!(A.stones > 0) || !attrSpent()) break; if (!ask(T('Utiliser une Pierre d\'oubli? Tous tes points placés te sont rendus. Ta classe ne change pas.', 'Use a Stone of oblivion? All your placed points are refunded. Your class stays.'))) break; A.stones--; A.p = {}; saveHero(); RC = {}; DV++; render(); closeAll(); attrOpen(); break; }
     case 'tree-reset': { const A = attrSt(); if (!attrSpent()) break; const how = A.free ? 'free' : A.stones > 0 ? 'stone' : 'gold'; if (how === 'gold' && goldN() < TREE_RESET) { toast(T('Pas assez d\'Or', 'Not enough Gold')); break; }
       if (!ask(how === 'gold' ? T(`Replacer tous tes points pour ${TREE_RESET} Or? Ta classe et tes talents ne changent pas.`, `Respec all your points for ${TREE_RESET} Gold? Your class and talents stay.`) : T('Replacer tous tes points? Ta classe et tes talents ne changent pas.', 'Respec all your points? Your class and talents stay.'))) break;
-      if (how === 'free') { delete A.free; A.freeUsed = 1; } else if (how === 'stone') A.stones--; else S.gold = goldN() - TREE_RESET; A.p = {}; A.pm = 'man'; atD = {}; save(); RC = {}; DV++; render(); attrRe(); toast(T('Points rendus : place-les comme tu veux', 'Points refunded: place them however you like')); break; }
+      if (how === 'free') { delete A.free; A.freeUsed = 1; } else if (how === 'stone') A.stones--; else S.gold = goldN() - TREE_RESET; A.p = {}; A.pm = 'man'; atD = {}; saveHero(); RC = {}; DV++; render(); attrRe(); toast(T('Points rendus : place-les comme tu veux', 'Points refunded: place them however you like')); break; }
     case 'tr-story': e.preventDefault(); S.settings.trSt = !S.settings.trSt; saveLocal(); attrRe(); break;
     case 'at-look': S.settings.look = b.dataset.v === 'f' ? 'f' : 'm'; save(); closeAll(); render(); attrOpen(); break;
     case 'at-classes': attrClasses(); break;
@@ -15622,6 +15701,7 @@ function onClickAct0(e) {
           x.bar = +b.dataset.v;
           sideUpdateLive(n, previousBar);
         }
+        x.updatedAt = Math.max(Date.now(), (+x.updatedAt || 0) + 1);
       }
       save(); closeAll(); render();
       const i = S.active?.exercises.findIndex(e => e.name === n);

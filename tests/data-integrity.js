@@ -127,10 +127,109 @@ async function audit(browser, lang) {
   }
 }
 
+async function syncBetweenDevices(browser) {
+  const records = new Map();
+  const metaPath = 'private/test-account';
+  const url = process.argv[2] || 'http://localhost:8770/';
+  const pc = await browser.newPage({serviceWorkers: 'block'});
+  const phone = await browser.newPage({serviceWorkers: 'block', viewport: {width: 390, height: 844}});
+  const name = 'Hack Squat (Machine)';
+  let race;
+  try {
+    for (const page of [pc, phone]) {
+      await page.route(/^https:\/\//, route => route.abort());
+      page.on('dialog', dialog => dialog.accept());
+      await page.exposeFunction('backupRead', path => records.get(path) || null);
+      await page.exposeFunction('backupCommit', (expected, writes) => {
+        if (race) { race(); race = null; }
+        if (JSON.stringify(records.get(metaPath) || null) !== expected) return false;
+        for (const {path, value, merge} of writes) {
+          records.set(path, merge ? {...records.get(path), ...value} : value);
+        }
+        return true;
+      });
+      await page.goto(url);
+      await page.evaluate(() => {
+        obClose(); closeAll();
+        Object.assign(S.settings, {onboarded: true, game: true, seenVer: APP_VERSION, obAsk: true, tour: {main: 1, wo: 1}});
+        S.history = []; S.routines = []; S.active = null;
+        const doc = path => ({
+          path, collection: name => ({doc: id => doc(path + '/' + name + '/' + id)}),
+          get: async () => {
+            const data = await backupRead(path);
+            return {exists: !!data, data: () => data};
+          }
+        });
+        const db = {
+          collection: name => ({doc: id => doc(name + '/' + id)}),
+          runTransaction: async run => {
+            for (let i = 0; i < 2; i++) {
+              const writes = [];
+              let expected;
+              await run({
+                get: async ref => { const snap = await ref.get(); expected = JSON.stringify(snap.data()); return snap; },
+                set: (ref, value, options) => writes.push({path: ref.path, value, merge: !!options?.merge})
+              });
+              if (await backupCommit(expected, writes)) return;
+            }
+            throw Error('Transaction contention');
+          }
+        };
+        window.firebase = {firestore: () => db, auth: () => ({currentUser: null}), apps: []};
+        fbSignIn = async () => ({uid: 'test-account'});
+        S.cb = {on: true};
+      });
+    }
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+    assert.equal(await phone.evaluate(() => cbAutoPull()), true);
+
+    await pc.evaluate(() => fakeAct('at-cls', {k: 'g'}));
+    await pc.locator('[data-askc="1"]').click();
+    const selected = await pc.evaluate(name => {
+      shopOpen(); closeAll();
+      fakeAct('side-set', {n: name, v: 1});
+      fakeAct('side-bar', {n: name, v: 45});
+      const state = {class: clsCur(), intro: S.shopIntro, side: !!sideOf(name), queued: cbT != null};
+      clearTimeout(cbT);
+      return state;
+    }, name);
+    assert.deepEqual(selected, {class: 'g', intro: 1, side: true, queued: true});
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+
+    await phone.evaluate(() => {
+      S.settings.unit = 'kg';
+      S.history.push({id: 'phone-workout', routineName: 'Séance', date: '2026-12-01T18:00:00Z', duration: 5, exercises: []});
+      delete S.cb.hash;
+    });
+    assert.equal(await phone.evaluate(() => cbPush(true)), true);
+    const recovered = await phone.evaluate(name => ({
+      cls: clsCur(), intro: !!S.shopIntro, reappears: !!shopIntro(), perSide: !!sideOf(name),
+      bar: Math.round(sideOf(name).bar * 100) / 100, workouts: S.history.map(h => h.id)
+    }), name);
+    assert.deepEqual(recovered, {cls: 'g', intro: true, reappears: false, perSide: true, bar: 20.41, workouts: ['phone-workout']});
+
+    await pc.evaluate(name => {
+      fakeAct('side-set', {n: name, v: ''}); clearTimeout(cbT);
+    }, name);
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+    await phone.evaluate(() => cbAutoPull());
+    assert.equal(await phone.evaluate(name => sideOf(name), name), null);
+
+    const last = records.get(metaPath);
+    race = () => records.set(metaPath, {...last, h: 'concurrent-revision'});
+    assert.equal(await pc.evaluate(() => cbPush(true)), false);
+    assert.equal(records.get(metaPath).h, 'concurrent-revision');
+    console.log('Deux appareils : classe, marchand, charges par côté, changement d’unité et sauvegarde concurrente');
+  } finally {
+    await Promise.all([pc.close(), phone.close()]);
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
     for (const lang of ['fr', 'en']) await audit(browser, lang);
+    await syncBetweenDevices(browser);
   } finally {
     await browser.close();
   }

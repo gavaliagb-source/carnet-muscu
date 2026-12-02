@@ -64,7 +64,7 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 1er décembre 2026, version 9.223.0)
+## 5. Où on en est (au 1er décembre 2026, version 9.224.0)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -124,3 +124,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-01 | Wear OS | Codex | Écran de séance adapté à la montre ronde, boutons de réglage, navigation tactile et compteur de repos. Les ajustements de reps préservent la charge prévue. |
 | 2026-12-01 | 9.222.0 | Codex | Audit du catalogue FR/EN et des programmes. Identité partagée par les alias vérifiés pour l’historique, les charges, les records et la recherche, sans réécrire les séances. Test de régression du Leg Curl en CI. |
 | 2026-12-01 | 9.223.0 | Codex | Audit des consignes FR/EN et des illustrations. Corrections de technique, consignes cardio, visuels liés à un mouvement identifié et chargement indépendant de chaque fiche. Contrôle du catalogue et des WebP en CI. |
+| 2026-12-01 | 9.224.0 | Codex | Synchronisation entre appareils de la classe, de la présentation de Barnabé et des préférences de charge par côté. Lecture avant sauvegarde, écriture atomique et test de deux appareils en CI. |
