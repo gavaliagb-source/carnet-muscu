@@ -981,14 +981,24 @@ html.moving .wpico *{animation-play-state:paused!important}
 html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex;flex-direction:column;margin-bottom:0}.gsup.gsc{padding:10px 14px;margin-bottom:10px}.gsc .gsbar{margin:6px 0 0}.gclist{max-height:min(62vh,560px);min-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 2px 8px;overscroll-behavior:contain}
 .gcday{align-self:center;font-size:11px;color:var(--muted);margin:8px 0 2px}.gcsys{align-self:center;font-size:11.5px;color:var(--muted);background:color-mix(in srgb,var(--text) 6%,transparent);border-radius:10px;padding:3px 10px;text-align:center}.gcsys span{opacity:.7;margin-left:4px}
 .gcm{display:flex;gap:6px;align-items:flex-end;max-width:86%}.gcm.me{align-self:flex-end;flex-direction:row-reverse}.gcwho{background:none;border:0;padding:0;flex:none;cursor:pointer}
-.gcb{background:color-mix(in srgb,var(--text) 8%,transparent);border-radius:14px 14px 14px 4px;padding:6px 10px;display:flex;flex-direction:column;min-width:0}.gcm.me .gcb{background:var(--accent);color:#0b0f1a;border-radius:14px 14px 4px 14px}
-.gcb b{font-size:11.5px;color:var(--accent)}.gcb span{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}.gcb i{font-style:normal;font-size:10px;opacity:.6;align-self:flex-end}
+.gcb{background:color-mix(in srgb,var(--text) 8%,transparent);border-radius:14px 14px 14px 4px;padding:6px 10px;display:flex;flex-direction:column;min-width:0}.gcm.me .gcb{background:var(--accent);color:var(--gc-ink);border-radius:14px 14px 4px 14px}
+.gcb b{font-size:11.5px;color:var(--accent)}.gcb span{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}.gcb time{font-size:11px;color:var(--muted);align-self:flex-end;white-space:nowrap}
+.gcm.me .gcb:not(.gc-record) time{color:inherit}
+.gcm{--gc-avatar:28px;--gc-gap:6px;align-items:flex-start}.gcwho{width:var(--gc-avatar);display:grid;place-items:center}
+.gcwho .frav{width:var(--gc-avatar);height:var(--gc-avatar)}.gcm.joined{margin-top:-2px}.gcm.joined:not(.me){padding-left:calc(var(--gc-avatar) + var(--gc-gap))}
+.gcday{display:flex;align-items:center;gap:10px;align-self:stretch;white-space:nowrap}.gcday::before,.gcday::after{content:"";height:1px;background:var(--line);flex:1}
+.gcm .gcb.gc-record{background:var(--card2);color:var(--text);border:1px solid var(--line);border-inline-start:3px solid var(--accent);padding:8px 10px}
+.gc-record .gc-record-label{display:flex;align-items:center;gap:6px;color:var(--text);margin:2px 0}.gc-record .gc-record-label svg{flex:none;color:var(--warm)}
+#hdr .ibtn{width:42px;height:42px;margin:0}
 .stch{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.stch p{margin:6px 0 0;font-size:14.5px;line-height:1.5}.stch.lock{opacity:.5}.stch.cur{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 6%,transparent)}.stobj{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:4px}.stobj .small:first-child{color:var(--accent);font-weight:600}
 .fhtx{display:flex;flex-direction:column;min-width:0;line-height:1.25}.fhtx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fhtx .small{white-space:nowrap}
 .gqsub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gqt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .gcin{display:flex;gap:8px;margin-top:8px;align-items:center}.gcb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}.gcb.press{transform:scale(.97);transition:transform .15s}
 .gcmw{display:flex;flex-direction:column;align-items:flex-start;min-width:0}.gcm.me .gcmw{align-items:flex-end}.gcrx{display:flex;gap:4px;flex-wrap:wrap;margin:-4px 6px 0;position:relative;z-index:1}.gcrx button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:1px 7px;font-size:13px;line-height:20px;cursor:pointer}.gcrx button.mine{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--card))}.gcrx b{font-size:11.5px;margin-left:3px}
-.gcpick{position:fixed;z-index:9999;display:flex;gap:2px;padding:6px 8px;border-radius:26px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 28px #000a;animation:gcpIn .16s ease-out}.gcpick button{border:0;background:none;font-size:26px;line-height:1;padding:4px 5px;border-radius:50%;cursor:pointer}.gcpick button.on{background:color-mix(in srgb,var(--accent) 25%,transparent)}@keyframes gcpIn{from{transform:scale(.6);opacity:0}}.gcsys em{font-style:normal;font-weight:700;margin-left:4px;opacity:.85}.gcin input{flex:1;min-width:0}.gcbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--warm);color:#fff;font:700 11px/18px system-ui;text-align:center}
+.gcpick{display:flex;flex-wrap:wrap;gap:2px;padding:4px;max-width:100%;margin-bottom:5px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.gcpick button{border:0;background:none;color:var(--text);font-size:22px;min-width:34px;min-height:36px;padding:0;border-radius:10px;cursor:pointer}
+.gcpick button.on{background:color-mix(in srgb,var(--accent) 25%,transparent)}
+.gcsys em{font-style:normal;font-weight:700;margin-left:4px;opacity:.85}.gcin input{flex:1;min-width:0}.gcbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--warm);color:#fff;font:700 11px/18px system-ui;text-align:center}
 .rdhero{position:relative;margin:-2px -2px 10px;padding:12px 14px 12px;border-radius:18px;color:#f4f6fb;background:radial-gradient(120% 80% at 50% 38%,color-mix(in srgb,var(--ec) 28%,#1a2030) 0%,#0e1220 70%);overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff14}
 .rdhero.enr,.rdhero.ago{background:radial-gradient(120% 80% at 50% 38%,#5a1820 0%,#12101a 72%)}
 .rdtop{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#c9d0de}.rdchip{background:#ffffff1a;border-radius:99px;padding:3px 10px;font-weight:700;color:#fff}
@@ -1959,6 +1969,16 @@ function myThemesHtml() {
 }
 const THEMES = [['noir', 'Noir & lime', '#c6f135'], ['oled', 'Noir OLED', '#c6f135'], ['clair', 'Clair', '#1f9d55'], ['bleu', 'Bleu glace', '#4cc9f0'],
   ['hevy', 'Bleu électrique', '#1e88ff'], ['rouge', 'Rouge', '#ff5a5f'], ['violet', 'Violet', '#b388ff'], ['orange', 'Orange', '#ff9f1c'], ['rose', 'Rose', '#ff6fae'], ['menthe', 'Menthe', '#3ee6b0'], ['or', 'Or', '#f5c542'], ['foret', 'Forêt', '#7bc96f'], ['auto', 'Auto (système)', 'linear-gradient(90deg,#f3f4f6 50%,#0f1114 50%)']];
+function gcBubbleInk(accent) {
+  const match = /^#([a-f0-9]{6})$/i.exec(accent);
+  if (!match) return '#000000';
+  const rgb = match[1].match(/../g).map(channel => {
+    const value = parseInt(channel, 16) / 255;
+    return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+  });
+  const luminance = .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+  return (luminance + .05) / .05 >= 1.05 / (luminance + .05) ? '#000000' : '#ffffff';
+}
 function applyTheme() {
   try { document.body.style.zoom = {sm: '0.9', lg: '1.15', xl: '1.3'}[S.settings.fontScale] || ''; } catch (e) {}
   let t = S.settings.theme || 'oled';
@@ -1995,8 +2015,10 @@ function applyTheme() {
       }
     }
   } else BGV.forEach(k => de.style.removeProperty(k));
+  const computed = getComputedStyle(de);
+  de.style.setProperty('--gc-ink', gcBubbleInk(computed.getPropertyValue('--accent').trim()));
   const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (m) m.content = computed.getPropertyValue('--bg').trim();
   if (typeof updAppIcon === 'function') updAppIcon();
 }
 
@@ -3240,7 +3262,8 @@ function finishWorkout() {
     <button class="btn primary block" data-act="close">Super</button>`, {id: 'finsheet', onclose: () => { try { localStorage.removeItem('rl-finpend'); } catch (e) {} }});
   try { localStorage.setItem('rl-finpend', JSON.stringify({hid: id, t: Date.now()})); } catch (e) {}
   setTimeout(() => finAnim(huBefore, huAfter), 60);
-  if (GAME() && a.prQ && a.prQ.length) setTimeout(() => { const x = a.prQ[a.prQ.length - 1]; try { prWin({name: x.n}, {w: x.w, r: x.r}, true); } catch (er) {} }, 1200); // grand écran de record : à la fin de la séance seulement
+  if (GAME()) gcPostRecords(a.exercises);
+  if (GAME() && a.prQ && a.prQ.length) setTimeout(() => { const x = a.prQ[a.prQ.length - 1]; try { prWin({name: x.n}, {w: x.w, r: x.r}); } catch (er) {} }, 1200); // grand écran de record : à la fin de la séance seulement
 }
 /* L'appli a été rechargée pendant l'écran de fin (souvent quand l'appareil photo s'ouvre sur Android) : on le rouvre en version courte */
 /* ===== Easter egg (9.205) : un fantôme perdu dans les limbes de l'appli. Il se cache dans un écran ; touche-le 3 fois (il change d'écran à chaque fois) pour le ramener : il devient ton compagnon ===== */
@@ -7895,22 +7918,16 @@ function bdayCheck() { /* record le jour de ta fête : un coffre légendaire, un
   try { const dob = S.settings.dob; if (!GAME() || !dob || dob.length < 10) return; const n = new Date(), y = n.getFullYear(); if (dob.slice(5, 10) !== dkey(n).slice(5, 10) || S.bdayY === y) return; S.bdayY = y;
     (S.chests = S.chests || []).push(chestFill({id: 'bday' + y, t: Date.now(), open: false, noxp: 1}, 3)); secretGet('bday', T('Un record le jour de ta fête! Un coffre légendaire t\'attend dans la Guilde. Titre secret : Né dans la fonte.', 'A record on your birthday! A legendary chest awaits in the Guild. Secret title: Born of iron.')); } catch (e) {}
 }
-function prWin(e, s, noChat) {
+function prWin(e, s) {
   bdayCheck();
   const td = dkey(new Date()), w = +s.w ? `${dec1(+s.w)} ${U()}` : T('poids du corps', 'bodyweight'), line = `${w} × ${+s.r || 0}`; let chest = null;
   if (S.prChest !== td) { S.prChest = td; chest = chestFill({id: 'pr' + Date.now(), t: Date.now(), open: false, pr: 1}, 2); (S.chests = S.chests || []).push(chest); save(); }
-  if (!noChat) try { prChat(e.name, line); } catch (er) {}
   const k = clsCur();
   modal(`<div class="prwin"><div class="prhero">${k ? pclImg(k, 150) : `<span class="prtro">${ic('trophy', 72)}</span>`}<i class="prslash"></i></div><div class="sysh" style="color:#f5c542">[ ${T('NOUVEAU RECORD', 'NEW RECORD')} ]</div>
     <div class="prex">${esc(e.name)}</div><div class="prbig">${esc(line)}</div><div class="prrune">${T('Une rune de plus brille sur Aldrun.', 'One more rune glows over Aldrun.')}</div>
     ${chest ? `<div class="prch">${chestSvg(2, 54)}<span><b>${T('Coffre épique', 'Epic chest')}</b><small>${T('Il t\'attend avec tes coffres, à ouvrir après ta séance.', 'It waits with your chests, open it after your workout.')}</small></span></div>` : `<p class="small muted" style="margin:8px 0 0">${T('Coffre épique déjà gagné aujourd\'hui : celui-ci est pour la gloire.', 'Epic chest already won today: this one is for glory.')}</p>`}
-    ${S.guild ? `<p class="small muted" style="margin:8px 0 0">${T('Ta guilde l\'a entendu.', 'Your guild heard it.')}</p>` : ''}
+    ${S.guild ? `<p class="small muted" style="margin:8px 0 0">${T('Tes meilleurs records peuvent apparaître dans le chat de guilde.', 'Your best records can appear in guild chat.')}</p>` : ''}
     <button class="btn primary block" style="margin-top:14px" data-act="close">${T('On continue', 'Keep going')}</button></div>`, {id: 'prwin'});
-}
-async function prChat(name, line) { // message automatique dans le chat de guilde
-  if (!S.guild || S.settings.prChat === false) return; const u = fbMe(); if (!u) return; const td = dkey(new Date()), D = S.prChatD && S.prChatD.d === td ? S.prChatD : (S.prChatD = {d: td, n: 0}); if (D.n >= 3) return; D.n++;
-  const x = T(`Nouveau record : ${name} ${line}`, `New record: ${name} ${line}`).slice(0, GC_LEN);
-  try { await gcPost(S.guild.id, u.uid, x); } catch (er) {}
 }
 function bossKill(b) {
   confetti();
@@ -9234,7 +9251,7 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-02', fr: ["Après ta séance du jour, la carte de récupération cible l’entraînement de demain s’il est planifié.", "Tu peux masquer le compagnon du minuteur, laisser un coffre en attente avant de lancer le dé et rouvrir une séance d’étirements dans l’historique.", "Barnabé sépare les effets de ses objets de leur histoire. Le sac affiche les plafonds et un surplus de coffre se transforme en Or.", "Les notifications ouvrent la demande, le défi, la séance, le raid ou la récompense concernés.", "Les défis entre amis proposent de nouveaux formats rapides, six métriques et un gage facultatif.", "Les compagnons ont des pouvoirs de raid liés à leur humeur et à leur lien. De nouveaux consommables sont disponibles chez Barnabé et en Alchimie.", "Les coffres de séance peuvent donner des éclats de forge, de l’énergie de raid ou des objets tactiques.", "Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["Once today’s workout is done, the recovery card focuses on tomorrow’s workout if one is scheduled.", "Hide the rest timer companion, leave a chest pending before rolling, and expand a stretching session in your history.", "Barnaby separates item effects from their lore. The bag shows inventory limits and excess chest potions turn into Gold.", "Notifications open the relevant request, challenge, workout, raid, or reward.", "Friend challenges offer new quick formats, six metrics, and an optional forfeit.", "Familiars gain raid powers based on their mood and bond. New consumables are available from Barnaby and Alchemy.", "Workout chests can award forge shards, raid energy or tactical items.", "Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-02', fr: ["Chat de guilde : bulles plus lisibles, messages regroupés par auteur, séparateurs par jour et réactions au-dessus des messages. Le chat affiche la meilleure performance par exercice à la fin de la séance.", "Après ta séance du jour, la carte de récupération cible l’entraînement de demain s’il est planifié.", "Tu peux masquer le compagnon du minuteur, laisser un coffre en attente avant de lancer le dé et rouvrir une séance d’étirements dans l’historique.", "Barnabé sépare les effets de ses objets de leur histoire. Le sac affiche les plafonds et un surplus de coffre se transforme en Or.", "Les notifications ouvrent la demande, le défi, la séance, le raid ou la récompense concernés.", "Les défis entre amis proposent de nouveaux formats rapides, six métriques et un gage facultatif.", "Les compagnons ont des pouvoirs de raid liés à leur humeur et à leur lien. De nouveaux consommables sont disponibles chez Barnabé et en Alchimie.", "Les coffres de séance peuvent donner des éclats de forge, de l’énergie de raid ou des objets tactiques.", "Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["Guild chat: clearer bubbles, messages grouped by sender, day dividers, and reactions above messages. The chat shows your best performance per exercise after your workout.", "Once today’s workout is done, the recovery card focuses on tomorrow’s workout if one is scheduled.", "Hide the rest timer companion, leave a chest pending before rolling, and expand a stretching session in your history.", "Barnaby separates item effects from their lore. The bag shows inventory limits and excess chest potions turn into Gold.", "Notifications open the relevant request, challenge, workout, raid, or reward.", "Friend challenges offer new quick formats, six metrics, and an optional forfeit.", "Familiars gain raid powers based on their mood and bond. New consumables are available from Barnaby and Alchemy.", "Workout chests can award forge shards, raid energy or tactical items.", "Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
   {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
@@ -14491,7 +14508,12 @@ async function gldKick(uid) {
 function gldNext() { const L = S.gpeak || 0, r = GLD_REW.find(x => x[2] > L); return r ? {k: r[0], id: r[1], l: r[2], name: rwName(r[0], r[1])} : null; }
 /* ---------- Chat de guilde : chaque membre garde ses 15 derniers messages dans sa propre fiche de membre (aucune lecture en plus) ---------- */
 const GC_KEEP = 15, GC_LEN = 200, GC_DAYS = 7; let gcDraft = '', gcLast = 0;
-const GC_RX = ['👍', '❤️', '😂', '😮', '😢', '🔥'], GC_RXN = 40;
+/* Garder les six indices historiques utilisés par les réactions enregistrées. */
+const GC_RX = ['👍', '❤️', '😂', '😮', '💪', '🔥'], GC_RXN = 40;
+const GC_RX_LABELS = [
+  ['J’aime', 'Like'], ['Cœur', 'Heart'], ['Rire', 'Laugh'], ['Surprise', 'Surprise'],
+  ['Force', 'Strength'], ['Feu', 'Fire']
+];
 const gcPending = new Set();
 function gcRecent(rows, reactions = false) {
   const age = (GC_DAYS + (reactions ? 1 : 0)) * 864e5, now = Date.now();
@@ -14518,14 +14540,62 @@ async function gcWrite(gid, uid, field, change) {
     gcRefresh();
   }
 }
+function gcAppend(rows, texts, sentAt) {
+  const used = new Set(rows.map(y => Date.parse(y.t)));
+  const added = texts.map(x => {
+    while (used.has(sentAt)) sentAt++;
+    return {t: new Date(sentAt++).toISOString(), x};
+  });
+  return gcRecent(rows.concat(added));
+}
 function gcPost(gid, uid, x) {
   const sentAt = Date.now();
-  return gcWrite(gid, uid, 'cm', rows => {
-    const used = new Set(rows.map(y => Date.parse(y.t)));
-    let t = sentAt;
-    while (used.has(t)) t++;
-    return gcRecent(rows.concat({t: new Date(t).toISOString(), x}));
+  return gcWrite(gid, uid, 'cm', rows => gcAppend(rows, [x], sentAt));
+}
+function gcBestRecords(exercises) {
+  const best = new Map();
+  for (const ex of exercises) {
+    const key = exerciseKey(ex.name);
+    for (const set of ex.sets) {
+      const reps = +set.r, weight = +set.w || 0;
+      if (!set.done || !set.pr || isW(set) || !(reps > 0) || !Number.isFinite(weight) || !Number.isFinite(reps)) continue;
+      const score = weight > 0 ? e1rm(weight, reps) : reps;
+      const saved = best.get(key);
+      // Une série chargée se compare au 1RM estimé et une série au poids du corps aux répétitions.
+      if (saved && (saved.weight > 0) === (weight > 0) && saved.score >= score) continue;
+      if (saved?.weight > 0 && weight <= 0) continue;
+      best.set(key, {name: ex.name, weight, reps, score});
+    }
+  }
+  return [...best.values()];
+}
+function gcRecordBody(text) {
+  const match = /^(?:Nouveau record|New record)\s*:\s*(.+)$/is.exec(text);
+  if (!match) return null;
+  return match[1].replace(/(?:poids du corps|bodyweight)(?=\s*×\s*\d+\s*$)/i, T('poids du corps', 'bodyweight'));
+}
+async function gcPostRecords(exercises) {
+  const guild = S.guild, user = fbMe();
+  if (!guild || !user || S.settings.prChat === false) return;
+  const records = gcBestRecords(exercises);
+  if (!records.length) return;
+  const sentAt = Date.now(), day = dkey(sentAt);
+  const daily = S.prChatD?.d === day ? S.prChatD : (S.prChatD = {d: day, n: 0});
+  const remaining = 3 - daily.n;
+  if (remaining <= 0) return;
+  const texts = records.slice(0, remaining).map(record => {
+    const weight = record.weight > 0 ? `${dec1(record.weight)} ${U()}` : T('poids du corps', 'bodyweight');
+    const suffix = ` ${weight} × ${record.reps}`, prefix = T('Nouveau record : ', 'New record: ');
+    return prefix + record.name.slice(0, GC_LEN - prefix.length - suffix.length) + suffix;
   });
+  // Réserver le quota avant l’écriture pour les deux appels rapprochés sur le même appareil.
+  daily.n += texts.length;
+  try {
+    await gcWrite(guild.id, user.uid, 'cm', rows => gcAppend(rows, texts, sentAt));
+    saveLocal();
+  } catch (e) {
+    daily.n -= texts.length;
+  }
 }
 function gcRxOf() {
   const g = S.guild, reactions = Object.create(null);
@@ -14559,21 +14629,50 @@ async function gcReact(k, e, remove = false) {
   } catch (er) { toast(T('Réaction non envoyée. Réessaie quand tu es connecté.', 'Reaction not sent. Try again when you’re online.')); }
   finally { gcPending.delete(pending); }
 }
-function gcPick(el) { // petite barre d'emojis au-dessus du message
-  document.querySelectorAll('.gcpick').forEach(x => x.remove()); const k = el.dataset.k; if (!k) return; const mine = (gcRxOf()[k] || {}).me, r = el.getBoundingClientRect();
-  const p = document.createElement('div'); p.className = 'gcpick'; p.innerHTML = GC_RX.map((x, i) => `<button data-e="${i}"${i === mine ? ' class="on"' : ''}>${x}</button>`).join(''); document.body.appendChild(p);
-  const w = p.offsetWidth, h = p.offsetHeight; p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; p.style.top = (r.top - h - 8 < 60 ? r.bottom + 8 : r.top - h - 8) + 'px';
-  const off = ev => { if (p.contains(ev.target)) return; p.remove(); document.removeEventListener('pointerdown', off, true); };
-  setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
-  p.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; p.remove(); document.removeEventListener('pointerdown', off, true); gcReact(k, +b.dataset.e, +b.dataset.e === mine); });
-  try { navigator.vibrate && navigator.vibrate(15); } catch (er) {}
+function gcPick(message) {
+  const current = document.querySelector('.gcpick');
+  const k = message?.dataset.k, bubble = message?.querySelector('.gcb');
+  if (!k || !bubble) return;
+  if (current?.parentElement === bubble.parentElement) return;
+  current?.remove();
+  const mine = (gcRxOf()[k] || {}).me;
+  const picker = document.createElement('div');
+  picker.className = 'gcpick';
+  picker.setAttribute('role', 'group');
+  picker.setAttribute('aria-label', T('Réagir au message', 'React to message'));
+  picker.innerHTML = GC_RX.map((emoji, i) =>
+    `<button type="button" data-e="${i}" aria-pressed="${i === mine}" aria-label="${T(...GC_RX_LABELS[i])}"${i === mine ? ' class="on"' : ''}>${emoji}</button>`).join('');
+  bubble.before(picker);
+  picker.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  picker.addEventListener('click', event => {
+    const button = event.target.closest('button[data-e]');
+    if (!button) return;
+    const emoji = +button.dataset.e;
+    picker.remove();
+    gcReact(k, emoji, emoji === mine);
+  });
+  haptic(15);
 }
-(() => { let tm = 0, x0 = 0, y0 = 0, el = null; const stop = () => { clearTimeout(tm); tm = 0; if (el) el.classList.remove('press'); el = null; };
-  document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.gcm[data-k] .gcb'); if (!b) return; el = b; x0 = e.clientX; y0 = e.clientY; b.classList.add('press'); tm = setTimeout(() => { const m = b.closest('.gcm'); stop(); gcPick(m); }, 450); }, {passive: true});
-  document.addEventListener('pointermove', e => { if (tm && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); }, {passive: true});
-  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { if (tm) stop(); }, {passive: true}));
-  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.gcm[data-k] .gcb')) e.preventDefault(); });
-  document.addEventListener('scroll', () => document.querySelectorAll('.gcpick').forEach(x => x.remove()), true); })();
+(() => {
+  let timer = 0, x = 0, y = 0, bubble = null;
+  const stop = () => { clearTimeout(timer); timer = 0; bubble?.classList.remove('press'); bubble = null; };
+  document.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    const target = e.target.closest('.gcm[data-k] .gcb');
+    if (!e.target.closest('.gcpick') && target?.parentElement !== document.querySelector('.gcpick')?.parentElement) {
+      document.querySelector('.gcpick')?.remove();
+    }
+    if (!target) return;
+    stop(); bubble = target; x = e.clientX; y = e.clientY; bubble.classList.add('press');
+    timer = setTimeout(() => { const message = bubble.closest('.gcm'); stop(); gcPick(message); }, 450);
+  }, {passive: true});
+  document.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); }, {passive: true});
+  ['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, stop, {passive: true}));
+  document.addEventListener('contextmenu', e => {
+    const message = e.target.closest('.gcm[data-k] .gcb')?.closest('.gcm');
+    if (message) { e.preventDefault(); stop(); gcPick(message); }
+  });
+})();
 function gcMsgs() { // messages de tous les membres + les actions du raid de la semaine, triés par heure
   const g = S.guild; if (!g) return []; const mute = S.gmute || {}, out = [];
   (g.mem || []).forEach(m => {
@@ -14586,21 +14685,51 @@ function gcMsgs() { // messages de tous les membres + les actions du raid de la 
   return out.filter(y => y.t && Date.now() - y.t < GC_DAYS * 864e5).sort((a, b) => a.t - b.t).slice(-120);
 }
 const gcUnread = () => { if (!S.guild) return 0; const seen = +S.gcSeen || 0; return gcMsgs().filter(y => !y.me && !y.sys && y.t > seen).length; };
+function gcTimeline(messages, now = new Date()) {
+  const today = dkey(now);
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const previousDay = dkey(yesterday);
+  const rows = [];
+  for (const message of messages) {
+    const day = dkey(message.t), last = rows.at(-1), newDay = day !== last?.day;
+    if (!newDay && message.sys && last.sys && message.x === last.x && message.t - last.t < 120e3) {
+      last.n2 = (last.n2 || 1) + 1;
+      continue;
+    }
+    const divider = !newDay ? '' : day === today ? T('Aujourd’hui', 'Today') : day === previousDay ? T('Hier', 'Yesterday')
+      : new Date(message.t).toLocaleDateString(LOC(), {day: 'numeric', month: 'short'});
+    const joined = !newDay && !message.sys && !last.sys && message.uid === last.uid;
+    rows.push({...message, day, divider, joined});
+  }
+  return rows;
+}
 function gcList() {
-  const L = gcMsgs(), RX = gcRxOf(), hm2 = t => new Date(t).toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit'}), dd = t => dkey(new Date(t)); let prev = '';
-  if (!L.length) return `<p class="small muted center" style="margin:20px 0">${T('Aucun message pour l\'instant. Dis bonjour à ta guilde, ou organisez le raid!', 'No messages yet. Say hi to your guild, or plan the raid!')}</p>`;
-  const G = []; L.forEach(y => { const p = G[G.length - 1]; if (y.sys && p && p.sys && p.x === y.x && Math.abs(p.t - y.t) < 120e3) p.n2 = (p.n2 || 1) + 1; else G.push(Object.assign({}, y)); }); // même attaque répétée (plusieurs coups d'un coup) : une seule ligne « ×3 »
-  return G.map(y => { const d = dd(y.t), sep = d !== prev ? `<div class="gcday">${d === dkey(new Date()) ? T('Aujourd\'hui', 'Today') : new Date(y.t).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})}</div>` : ''; prev = d;
-    if (y.sys) return sep + `<div class="gcsys">${esc(y.x)}${y.n2 ? `<em>×${y.n2}</em>` : ''} <span>${hm2(y.t)}</span></div>`;
-    const rx = RX[y.k], chips = rx ? Object.keys(rx.c).sort((a, b) => rx.c[b].length - rx.c[a].length).map(e => `<button data-act="gc-rx" data-k="${esc(y.k)}" data-e="${e}" class="${+e === rx.me ? 'mine' : ''}" title="${esc(rx.c[e].join(', '))}">${GC_RX[e]}${rx.c[e].length > 1 ? `<b>${rx.c[e].length}</b>` : ''}</button>`).join('') : '';
-    return sep + `<div class="gcm${y.me ? ' me' : ''}" data-k="${esc(y.k || '')}">${y.me ? '' : `<button class="gcwho" data-act="gc-who" data-u="${esc(y.uid)}" data-n="${esc(y.n)}">${y.cl ? pclImg(y.cl, 26, y.lk) : `<span class="frav sm">${esc((y.n[0] || '?').toUpperCase())}</span>`}</button>`}<div class="gcmw"><div class="gcb">${y.me ? '' : `<b>${esc(y.n)}</b>`}<span>${esc(y.x)}</span><i>${hm2(y.t)}</i></div>${chips ? `<div class="gcrx">${chips}</div>` : ''}</div></div>`; }).join('');
+  const messages = gcMsgs(), reactions = gcRxOf();
+  if (!messages.length) return `<p class="small muted center" style="margin:20px 0">${T('Aucun message pour l’instant. Dis bonjour à ta guilde, ou organisez le raid!', 'No messages yet. Say hi to your guild, or plan the raid!')}</p>`;
+  return gcTimeline(messages).map(y => {
+    const divider = y.divider ? `<div class="gcday">${esc(y.divider)}</div>` : '';
+    const time = new Date(y.t).toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit'});
+    if (y.sys) return divider + `<div class="gcsys">${esc(y.x)}${y.n2 ? `<em>×${y.n2}</em>` : ''} <span>${time}</span></div>`;
+    const rx = reactions[y.k];
+    const chips = rx ? Object.keys(rx.c).sort((a, b) => rx.c[b].length - rx.c[a].length).map(e =>
+      `<button data-act="gc-rx" data-k="${esc(y.k)}" data-e="${e}" class="${+e === rx.me ? 'mine' : ''}" title="${esc(rx.c[e].join(', '))}">${GC_RX[e]}${rx.c[e].length > 1 ? `<b>${rx.c[e].length}</b>` : ''}</button>`).join('') : '';
+    const showAuthor = !y.me && !y.joined;
+    const avatar = showAuthor ? `<button class="gcwho" data-act="gc-who" data-u="${esc(y.uid)}" data-n="${esc(y.n)}" aria-label="${esc(y.n)}">${y.cl ? pclImg(y.cl, 26, y.lk) : `<span class="frav sm">${esc((y.n[0] || '?').toUpperCase())}</span>`}</button>` : '';
+    const record = gcRecordBody(y.x);
+    const label = record ? `<b class="gc-record-label">${ic('trophy', 14)} ${T('Nouveau record', 'New record')}</b>` : '';
+    return divider + `<div class="gcm${y.me ? ' me' : ''}${y.joined ? ' joined' : ''}" data-k="${esc(y.k)}">${avatar}
+      <div class="gcmw"><div class="gcb${record ? ' gc-record' : ''}">${showAuthor ? `<b>${esc(y.n)}</b>` : ''}
+        ${label}<span>${esc(record || y.x)}</span><time datetime="${new Date(y.t).toISOString()}">${time}</time></div>
+        ${chips ? `<div class="gcrx">${chips}</div>` : ''}</div></div>`;
+  }).join('');
 }
 function vGChat() {
   gPrep(); setTimeout(() => { gldWatch(); gldSync(); gcFit(); }, 300); requestAnimationFrame(gcFit); S.gcSeen = Date.now(); saveLocal();
   if (!S.guild) return `<div class="card"><p class="small muted" style="margin:0 0 10px">${T('Le chat est pour les membres d\'une guilde. Crée ta guilde ou rejoins celle d\'un ami.', 'The chat is for guild members. Create your guild or join a friend\'s.')}</p><button class="btn sm" data-act="go" data-v="gguild">${T('Ma guilde', 'My guild')}</button></div>`;
   return `${gsCard(true)}<div class="card gchat"><div id="gclist" class="gclist">${gcList()}</div>
     ${window.gcNo ? `<p class="small" style="color:var(--warm);margin:8px 0 0">${T('Le chat n\'est pas encore activé sur le serveur. Le créateur de l\'appli doit mettre à jour les règles Firebase.', 'The chat is not enabled on the server yet. The app creator must update the Firebase rules.')}</p>` : ''}
-    <form class="gcin" data-act="gc-send" onsubmit="return false"><input id="gcinp" maxlength="${GC_LEN}" autocomplete="off" enterkeyhint="send" placeholder="${T('Écris à ta guilde…', 'Message your guild…')}" value="${esc(gcDraft)}" oninput="gcDraft=this.value"><button class="btn primary" data-act="gc-send" type="button">${T('Envoyer', 'Send')}</button>${ib(T('Chat de guilde', 'Guild chat'), T(`Les messages restent ${GC_DAYS} jours. Laisse ton doigt sur un message pour y réagir. Les attaques du raid s'affichent ici aussi. Touche un membre pour masquer ses messages.`, `Messages stay ${GC_DAYS} days. Hold your finger on a message to react to it. Raid attacks show up here too. Tap a member to hide their messages.`))}</form>
+    <form class="gcin" data-act="gc-send" onsubmit="return false"><input id="gcinp" maxlength="${GC_LEN}" autocomplete="off" enterkeyhint="send" placeholder="${T('Écris à ta guilde…', 'Message your guild…')}" value="${esc(gcDraft)}" oninput="gcDraft=this.value"><button class="btn primary" data-act="gc-send" type="button">${T('Envoyer', 'Send')}</button></form>
     ${Object.keys(S.gmute || {}).length ? `<button class="btn sm ghost" data-act="gc-unmute" style="padding:2px 8px;margin-top:6px;align-self:flex-start">${T('Réafficher les messages masqués', 'Show hidden messages')}</button>` : ''}</div>`;
 }
 function gcFit() { // la page du chat tient dans l'écran : seule la liste des messages défile
@@ -15108,6 +15237,9 @@ const chatBtn = () => { if (!S.guild) return ''; const k = gcUnread(); return `<
 function headerRight(v) {
   if (v === 'guild') return chatBtn() + bellBtn();
   if (['graid', 'gguild'].includes(v)) return chatBtn();
+  if (v === 'gchat') return ib(T('Chat de guilde', 'Guild chat'), T(
+    `Les messages restent ${GC_DAYS} jours. Fais un appui long sur un message pour y réagir. Les attaques du raid apparaissent ici. Touche l’avatar d’un membre pour masquer ses messages.`,
+    `Messages stay for ${GC_DAYS} days. Press and hold a message to react. Raid attacks appear here. Tap a member’s avatar to hide their messages.`));
   if (['train', 'friends'].includes(v)) return bellBtn();
   if (v === 'calendar' || v === 'history') return `<button class="hbtn calmode" data-act="cal-mode">${calMode === 'year' ? T('Année', 'Year') : T('Mois', 'Month')} ▾</button>`;
   if (v === 'profile') return `${bellBtn()}<button class="hbtn" data-act="go" data-v="settings" aria-label="Réglages">${IC('gear', '⚙️', 24)}</button>`;
@@ -16416,7 +16548,7 @@ function onClickAct0(e) {
       save(); render();
       if (s.done) { setFloat(ei, si, e, s); try { compReact(!!s.pr); } catch (er) {} }
       if (s.done && s.t !== 'W' && !A.bossHit && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && bossVal(b, s) >= b.target) { A.bossHit = 1; s.bs = 1; save(); render(); setTimeout(() => bossKill(b), 250); } } catch (er) {} }
-      if (s.pr) { confetti(); if (GAME()) { toast(T(`Nouveau record! ${s.w || BWL()}×${s.r}`, `New record! ${s.w || BWL()}×${s.r}`)); try { (A.prQ = A.prQ || []).push({n: e.name, w: s.w, r: s.r}); prChat(e.name, `${+s.w ? `${dec1(+s.w)} ${U()}` : T('poids du corps', 'bodyweight')} × ${+s.r || 0}`); } catch (er) {} } else toast(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
+      if (s.pr) { confetti(); if (GAME()) { toast(T(`Nouveau record! ${s.w || BWL()}×${s.r}`, `New record! ${s.w || BWL()}×${s.r}`)); try { (A.prQ = A.prQ || []).push({n: e.name, w: s.w, r: s.r}); } catch (er) {} } else toast(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
       if (s.done) {
         const grp = e.ss ? A.exercises.map((x, i) => x.ss === e.ss ? i : -1).filter(i => i >= 0) : [];
         const inSS = grp.length > 1 && ei !== grp[grp.length - 1];

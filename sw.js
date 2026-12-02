@@ -1,4 +1,4 @@
-const CACHE = 'carnet-muscu-v9';
+const CACHE = 'carnet-muscu-v10';
 const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './changelog.json', './exos.js', './runelift-config.js', './raid-talents.js', './raid-familiars.js', './raid-tactics.js', './raid-engine.js', './raid-beta.js', './exos-fr.json', './exos-en.json', './icon-192.png', './icon-512.png']; // consignes FR/EN : disponibles hors ligne dès l'installation
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(path => new Request(path, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
