@@ -9153,9 +9153,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.226.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.227.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
+  {v: '9.227.0', d: '2026-12-02', fr: ["L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["Refreshing the raid preserves guild chat messages and reactions."]},
   {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
@@ -11652,7 +11653,17 @@ const lbCache = () => { try { return JSON.parse(localStorage.getItem(LBKEY) || '
 let lbLastOk = 0, lbRetryT = 0;
 const fsNow = () => firebase.firestore.FieldValue.serverTimestamp(); // heure du serveur : les règles s'en servent pour espacer les écritures
 /* Écriture avec horodatage serveur ; si les règles publiées ne connaissent pas encore « ts », on réessaie sans (transition en douceur) */
-async function fsSetTs(ref, o) { if (window.fsNoTs) { const {ts, ...r} = o; return ref.set(r); } try { return await ref.set(o); } catch (e) { if (!('ts' in o)) throw e; const {ts, ...r} = o; await ref.set(r); window.fsNoTs = 1; } }
+async function fsSetTs(ref, o, merge = false) {
+  const write = data => merge ? ref.set(data, {mergeFields: Object.keys(data)}) : ref.set(data);
+  const {ts, ...rest} = o;
+  if (window.fsNoTs) return write(rest);
+  try { return await write(o); }
+  catch (e) {
+    if (!('ts' in o)) throw e;
+    await write(rest);
+    window.fsNoTs = 1;
+  }
+}
 async function lbPush() {
   if (Date.now() - lbLastOk < 65e3) { clearTimeout(lbRetryT); lbRetryT = setTimeout(lbPush, 66e3 - (Date.now() - lbLastOk)); return; } // les règles refusent plus d'une écriture par minute
   if (S.settings.lbOn == null && !S.settings.lbOff) S.settings.lbOn = true; // tout le monde participe de base; on peut quitter
@@ -14037,8 +14048,13 @@ async function gldSync(force) {
     const rk = wkKey(new Date()), qk = wkKey(new Date(+new Date(rk + 'T12:00:00') - 3 * 864e5));
     const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString(), ts: fsNow()}, mref = ref.collection('m').doc(u.uid);
     const mcl = clsCur() && !window.gldNoCl ? {cl: clsCur(), lk: pclLook(), cv: pclMast(clsCur()).lv} : {}, mra = raPub(rk);
-    if (mra && !window.gldNoRa) { try { await fsSetTs(mref, {...mdoc, ...mcl, ra: {...mra, wk: rk}}); } catch (e) { window.gldNoRa = 1; } }
-    if (!mra || window.gldNoRa) { if (mcl.cl) { try { await fsSetTs(mref, {...mdoc, ...mcl}); } catch (e) { window.gldNoCl = 1; await fsSetTs(mref, mdoc); } } else await fsSetTs(mref, mdoc); } // classe et attaques ajoutées si les règles Firebase l'acceptent
+    if (mra && !window.gldNoRa) { try { await fsSetTs(mref, {...mdoc, ...mcl, ra: {...mra, wk: rk}}, true); } catch (e) { window.gldNoRa = 1; } }
+    if (!mra || window.gldNoRa) {
+      if (mcl.cl) {
+        try { await fsSetTs(mref, {...mdoc, ...mcl}, true); }
+        catch (e) { window.gldNoCl = 1; await fsSetTs(mref, mdoc, true); }
+      } else await fsSetTs(mref, mdoc, true);
+    }
     const ms = await ref.collection('m').limit(GLD_MAX + 5).get();
     g.name = String(d.name || g.name || '').slice(0, 30); g.emb = d.emb || '⚔️'; g.bn = d.bn || ''; g.owner = d.owner; g.me = u.uid;
     g.mem = gldMemOf(ms.docs, d.ban || [], wkk); g.ban = d.ban || [];
@@ -14086,6 +14102,7 @@ function gldNext() { const L = S.gpeak || 0, r = GLD_REW.find(x => x[2] > L); re
 /* ---------- Chat de guilde : chaque membre garde ses 15 derniers messages dans sa propre fiche de membre (aucune lecture en plus) ---------- */
 const GC_KEEP = 15, GC_LEN = 200, GC_DAYS = 7; let gcDraft = '', gcLast = 0;
 const GC_RX = ['👍', '❤️', '😂', '😮', '😢', '🔥'], GC_RXN = 40;
+const gcPending = new Set();
 function gcRecent(rows, reactions = false) {
   const age = (GC_DAYS + (reactions ? 1 : 0)) * 864e5, now = Date.now();
   return (Array.isArray(rows) ? rows : []).filter(y => y && typeof y.t === 'string' && now - Date.parse(y.t) < age)
@@ -14098,8 +14115,9 @@ async function gcWrite(gid, uid, field, change) {
   const rows = await db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new Error('guild-member-missing');
-    const next = change(gcRecent(snap.data()[field], field === 'cr'));
-    tx.set(ref, {[field]: next}, {merge: true});
+    const current = gcRecent(snap.data()[field], field === 'cr');
+    const next = change(current);
+    if (next !== current) tx.set(ref, {[field]: next}, {merge: true});
     return next;
   });
   const g = S.guild;
@@ -14132,18 +14150,24 @@ function gcRxOf() {
   }
   return reactions;
 }
-async function gcReact(k, e) {
+async function gcReact(k, e, remove = false) {
   if (!S.guild || !Number.isInteger(e) || e < 0 || e >= GC_RX.length || !k) return;
   const u = fbMe();
   if (!u) { toast(T('Connecte-toi avec Google pour réagir.', 'Sign in with Google to react.')); return; }
+  const gid = S.guild.id, pending = gid + '|' + k;
+  if (gcPending.has(pending)) return;
+  gcPending.add(pending);
   const t = new Date().toISOString();
   try {
-    await gcWrite(S.guild.id, u.uid, 'cr', rows => {
+    await gcWrite(gid, u.uid, 'cr', rows => {
+      const selected = rows.some(y => y.k === k && y.e === e);
+      if (remove ? !selected : selected) return rows;
       const other = rows.filter(y => y.k !== k);
-      return rows.some(y => y.k === k && y.e === e) ? other : gcRecent(other.concat({k, e, t}), true);
+      return remove ? other : gcRecent(other.concat({k, e, t}), true);
     });
     haptic(12);
   } catch (er) { toast(T('Réaction non envoyée. Réessaie quand tu es connecté.', 'Reaction not sent. Try again when you’re online.')); }
+  finally { gcPending.delete(pending); }
 }
 function gcPick(el) { // petite barre d'emojis au-dessus du message
   document.querySelectorAll('.gcpick').forEach(x => x.remove()); const k = el.dataset.k; if (!k) return; const mine = (gcRxOf()[k] || {}).me, r = el.getBoundingClientRect();
@@ -14151,7 +14175,7 @@ function gcPick(el) { // petite barre d'emojis au-dessus du message
   const w = p.offsetWidth, h = p.offsetHeight; p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; p.style.top = (r.top - h - 8 < 60 ? r.bottom + 8 : r.top - h - 8) + 'px';
   const off = ev => { if (p.contains(ev.target)) return; p.remove(); document.removeEventListener('pointerdown', off, true); };
   setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
-  p.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; p.remove(); document.removeEventListener('pointerdown', off, true); gcReact(k, +b.dataset.e); });
+  p.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; p.remove(); document.removeEventListener('pointerdown', off, true); gcReact(k, +b.dataset.e, +b.dataset.e === mine); });
   try { navigator.vibrate && navigator.vibrate(15); } catch (er) {}
 }
 (() => { let tm = 0, x0 = 0, y0 = 0, el = null; const stop = () => { clearTimeout(tm); tm = 0; if (el) el.classList.remove('press'); el = null; };
@@ -15387,7 +15411,7 @@ function onClickAct0(e) {
     case 'gs-claim': gsClaim(); break;
     case 'gc-send': gcSend(); break;
     case 'gc-unmute': S.gmute = {}; save(); render(); break;
-    case 'gc-rx': gcReact(b.dataset.k, +b.dataset.e); break;
+    case 'gc-rx': gcReact(b.dataset.k, +b.dataset.e, b.classList.contains('mine')); break;
     case 'gc-who': { const uid = b.dataset.u, nm = b.dataset.n; modal(`<h2 style="margin-top:0">${esc(nm)}</h2><div class="menu"><button class="btn block" data-act="gc-mute" data-u="${esc(uid)}">${T('Masquer ses messages', 'Hide their messages')}</button>${S.guild && S.guild.owner === S.guild.me ? `<p class="small muted" style="margin:6px 0">${T('Tu es le chef : tu peux aussi le retirer de la guilde dans Ma guilde.', 'You are the leader: you can also remove them from the guild in My guild.')}</p>` : ''}<button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`); break; }
     case 'gc-mute': { (S.gmute = S.gmute || {})[b.dataset.u] = 1; save(); closeModal(); gcRefresh(); toast(T('Messages masqués. Tu peux les réafficher en bas du chat.', 'Messages hidden. You can show them again at the bottom of the chat.')); break; }
     case 'q-full': toast(b.dataset.t || ''); break;

@@ -140,6 +140,9 @@ async function syncBetweenDevices(browser) {
       await page.route(/^https:\/\//, route => route.abort());
       page.on('dialog', dialog => dialog.accept());
       await page.exposeFunction('backupRead', path => records.get(path) || null);
+      await page.exposeFunction('guildMembers', path => [...records]
+        .filter(([key]) => key.startsWith(path + '/'))
+        .map(([key, data]) => [key.slice(path.length + 1), data]));
       await page.exposeFunction('backupCommit', (expected, writes) => {
         if (race) { race(); race = null; }
         if (expected && JSON.stringify(records.get(expected.path) || null) !== expected.data) return false;
@@ -157,15 +160,27 @@ async function syncBetweenDevices(browser) {
         obClose(); closeAll();
         Object.assign(S.settings, {onboarded: true, game: true, seenVer: APP_VERSION, obAsk: true, tour: {main: 1, wo: 1}});
         S.history = []; S.routines = []; S.active = null;
+        const collection = path => ({
+          doc: id => doc(path + '/' + id),
+          limit: count => ({get: async () => ({
+            docs: (await guildMembers(path)).slice(0, count).map(([id, data]) => ({id, data: () => data}))
+          })})
+        });
         const doc = path => ({
-          path, collection: name => ({doc: id => doc(path + '/' + name + '/' + id)}),
+          path, collection: name => collection(path + '/' + name),
           get: async () => {
             const data = await backupRead(path);
             return {exists: !!data, data: () => data};
+          },
+          set: async (value, options) => {
+            if (window.rejectGuildTimestamp && path.startsWith('guilds/') && 'ts' in value) throw Error('Timestamp unsupported');
+            const fields = options?.mergeFields;
+            const data = fields ? Object.fromEntries(fields.map(key => [key, value[key]])) : value;
+            await backupCommit(null, [{path, value: data, merge: !!(fields || options?.merge)}]);
           }
         });
         const db = {
-          collection: name => ({doc: id => doc(name + '/' + id)}),
+          collection,
           batch: () => {
             const writes = [];
             return {
@@ -187,14 +202,19 @@ async function syncBetweenDevices(browser) {
             throw Error('Transaction contention');
           }
         };
-        const firestore = Object.assign(() => db, {FieldValue: {arrayUnion: id => ({union: id}), arrayRemove: id => ({remove: id})}});
+        const firestore = Object.assign(() => db, {FieldValue: {
+          arrayUnion: id => ({union: id}), arrayRemove: id => ({remove: id}), serverTimestamp: () => new Date().toISOString()
+        }});
         window.firebase = {firestore, auth: () => ({currentUser: null}), apps: []};
         fbSignIn = async () => ({uid: 'test-account'});
+        const syncBackup = cbSyncBackup;
+        window.pullForTest = () => syncBackup(false, true);
+        cbSyncBackup = (force, pullOnly) => force ? syncBackup(force, pullOnly) : Promise.resolve(false);
         S.cb = {on: true};
       });
     }
     assert.equal(await pc.evaluate(() => cbPush(true)), true);
-    assert.equal(await phone.evaluate(() => cbAutoPull()), true);
+    assert.equal(await phone.evaluate(() => pullForTest()), true);
 
     await pc.evaluate(() => fakeAct('at-cls', {k: 'g'}));
     await pc.locator('[data-askc="1"]').click();
@@ -225,7 +245,7 @@ async function syncBetweenDevices(browser) {
       fakeAct('side-set', {n: name, v: ''}); clearTimeout(cbT);
     }, name);
     assert.equal(await pc.evaluate(() => cbPush(true)), true);
-    await phone.evaluate(() => cbAutoPull());
+    await phone.evaluate(() => pullForTest());
     assert.equal(await phone.evaluate(name => sideOf(name), name), null);
 
     await pc.evaluate(name => {
@@ -243,13 +263,13 @@ async function syncBetweenDevices(browser) {
       save();
     });
     assert.equal(await pc.evaluate(() => cbPush(true)), true);
-    assert.equal(await phone.evaluate(() => cbAutoPull()), true);
+    assert.equal(await phone.evaluate(() => pullForTest()), true);
     const merged = await phone.evaluate(name => ({
       plans: S.routines.map(r => r.id).sort(), note: S.exNotes[norm(name)], size: S.settings.fontScale,
       measure: S.body.find(b => b.id === 'measure').w, hearts: S.comp.own.test.h, notificationPermission: S.settings.notif
     }), name);
     assert.deepEqual(merged, {plans: ['pc-plan', 'phone-plan'], note: 'Réglage 2', size: 1.1, measure: 175, hearts: 12, notificationPermission: true});
-    await pc.evaluate(() => cbAutoPull());
+    await pc.evaluate(() => pullForTest());
     assert.equal(await pc.evaluate(() => S.settings.notif), undefined);
     await pc.evaluate(() => {
       S.routines = S.routines.filter(r => r.id !== 'phone-plan');
@@ -260,7 +280,7 @@ async function syncBetweenDevices(browser) {
     });
     const activeId = await pc.evaluate(() => S.active.syncId);
     assert.equal(await pc.evaluate(() => cbPush(true)), true);
-    assert.equal(await phone.evaluate(() => cbAutoPull()), true);
+    assert.equal(await phone.evaluate(() => pullForTest()), true);
     const continued = await phone.evaluate(() => ({
       id: S.active.syncId, done: !!S.active.exercises[0].sets[0].done,
       rest: S.active.restState.t, deleted: !S.routines.some(r => r.id === 'phone-plan')
@@ -269,7 +289,7 @@ async function syncBetweenDevices(browser) {
     await phone.evaluate(() => { S.active.exercises[0].sets.splice(1); finishWorkout(); closeAll(); });
     assert.equal(await phone.evaluate(() => cbPush(true)), true);
     await pc.evaluate(() => { closeAll(); document.activeElement?.blur(); });
-    assert.equal(await pc.evaluate(() => cbAutoPull()), true);
+    assert.equal(await pc.evaluate(() => pullForTest()), true);
     assert.deepEqual(await pc.evaluate(id => ({active: S.active, copies: S.history.filter(w => w.id === id).length}), activeId), {active: null, copies: 1});
 
     const gif = 'data:image/gif;base64,' + 'A'.repeat(660000);
@@ -279,7 +299,7 @@ async function syncBetweenDevices(browser) {
       clearTimeout(cpT);
     }, {name, gif});
     assert.equal(await pc.evaluate(() => cbPush(true)), true);
-    assert.equal(await phone.evaluate(() => cbAutoPull()), true);
+    assert.equal(await phone.evaluate(() => pullForTest()), true);
     await phone.waitForFunction(({name, length}) => exMediaImg(name).length === length, {name, length: gif.length});
     assert.equal(await phone.evaluate(name => strHash(exMediaImg(name)), name), await pc.evaluate(name => strHash(exMediaImg(name)), name));
     assert.equal(await pc.evaluate(async name => {
@@ -292,7 +312,7 @@ async function syncBetweenDevices(browser) {
       saveSessionState('syncInterval', {t: tmAll()[0], i: 0, t0: Date.now(), end: Date.now() + 19000, paused: 19000});
     });
     assert.equal(await pc.evaluate(() => cbPush(true)), true);
-    assert.equal(await phone.evaluate(() => cbAutoPull()), true);
+    assert.equal(await phone.evaluate(() => pullForTest()), true);
     assert.deepEqual(await phone.evaluate(() => {
       stRestore(S.syncStretch);
       return {step: stp.i, stretchPaused: stp.paused, intervalPaused: S.syncInterval.paused};
@@ -304,7 +324,7 @@ async function syncBetweenDevices(browser) {
     });
     assert.equal(await phone.evaluate(() => cbPush(true)), true);
     await pc.evaluate(() => { closeAll(); document.activeElement?.blur(); });
-    await pc.evaluate(() => cbAutoPull());
+    await pc.evaluate(() => pullForTest());
     assert.deepEqual(await pc.evaluate(() => [S.syncStretch, S.syncInterval]), [null, null]);
 
     const wallets = await pc.evaluate(() => {
@@ -317,6 +337,7 @@ async function syncBetweenDevices(browser) {
     assert.deepEqual(wallets, [140, 170]);
 
     const guild = 'TEST01', memberPath = `guilds/${guild}/m/test-account`;
+    records.set(`guilds/${guild}`, {name: 'Guilde test', owner: 'test-account'});
     records.set(memberPath, {n: 'Test'});
     const readGuild = page => page.evaluate(async guild => {
       const ref = fbDb().collection('guilds').doc(guild).collection('m').doc('test-account');
@@ -331,10 +352,24 @@ async function syncBetweenDevices(browser) {
     const [onPc, onPhone] = await Promise.all([readGuild(pc), readGuild(phone)]);
     assert.deepEqual(onPc, onPhone);
     assert.deepEqual(onPhone.map(m => m.text).sort(), ['Depuis le Web', 'Depuis le cell']);
-    await pc.evaluate(key => gcReact(key, 5), onPc[0].key);
+    await Promise.all([pc, phone].map(page => page.evaluate(key => gcReact(key, 1), onPc[0].key)));
+    await pc.evaluate(() => gldSync(true));
+    assert.equal(records.get(memberPath).cr?.[0]?.e, 1);
+    assert.equal(records.get(memberPath).cm?.length, 2);
+    await phone.evaluate(async () => {
+      window.rejectGuildTimestamp = true;
+      await gldSync(true);
+      window.rejectGuildTimestamp = false;
+    });
+    assert.equal(await phone.evaluate(() => window.fsNoTs), 1);
+    assert.equal(records.get(memberPath).cr?.[0]?.e, 1);
+    assert.equal(records.get(memberPath).cm?.length, 2);
     await readGuild(phone);
-    assert.equal(await phone.evaluate(key => gcRxOf()[key].me, onPc[0].key), 5);
-    await phone.evaluate(key => gcReact(key, 5), onPc[0].key);
+    assert.equal(await phone.evaluate(key => gcRxOf()[key].me, onPc[0].key), 1);
+    await phone.evaluate(key => gcReact(key, 1), onPc[0].key);
+    assert.equal(records.get(memberPath).cr?.[0]?.e, 1);
+    await Promise.all([pc, phone].map(page => page.evaluate(key => gcReact(key, 1, true), onPc[0].key)));
+    await phone.evaluate(() => gldSync(true));
     await readGuild(pc);
     assert.equal(await pc.evaluate(key => gcRxOf()[key]?.me, onPc[0].key), undefined);
     assert.equal(await pc.evaluate(() => 'cm' in accountSnapshot().guild.mem[0]), false);
