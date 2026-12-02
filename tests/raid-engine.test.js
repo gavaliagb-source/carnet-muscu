@@ -4,7 +4,7 @@ const raid = require('../raid-engine.js');
 
 const week = '2026-12-07', day = week;
 const now = Date.parse(day + 'T17:00:00Z'), end = now + 6 * 86400000;
-const newRaid = (bossId = 1) => raid.createRaid(week, bossId, end);
+const newRaid = (bossId = 1) => raid.createRaid(week, bossId, end, 'v10_0_beta');
 const noCrit = () => .99;
 const strike = (state, attackerId, damage, effect = '', opts = {}) =>
   raid.resolveAttack(state, {attackerId, damage, effect, now, day, cost: 5, key: 'g1', name: attackerId,

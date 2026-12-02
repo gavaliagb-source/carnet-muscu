@@ -2,11 +2,17 @@
 const RaidEngine = (() => {
   const config = typeof module !== 'undefined'
     ? require('./runelift-config.js')
-    : {CURRENT_RAID_RULES_VERSION, RAID_BETA_START_WEEK, TIER_HP_CONFIG};
-  const {CURRENT_RAID_RULES_VERSION: current, RAID_BETA_START_WEEK: startWeek, TIER_HP_CONFIG: tiers} = config;
+    : {CURRENT_RAID_RULES_VERSION, RAID_BETA_START_WEEK, TIER_HP_CONFIG,
+      RAID_RULES_V10_0: typeof RAID_RULES_V10_0 === 'undefined' ? 'v10_0_beta' : RAID_RULES_V10_0,
+      RAID_RULES_V10_1: typeof RAID_RULES_V10_1 === 'undefined' ? 'v10_1_beta' : RAID_RULES_V10_1};
+  const {CURRENT_RAID_RULES_VERSION: current, RAID_BETA_START_WEEK: startWeek, TIER_HP_CONFIG: tiers,
+    RAID_RULES_V10_0: v10, RAID_RULES_V10_1: v11} = config;
+  const tactics = typeof module !== 'undefined' ? require('./raid-tactics.js')
+    : typeof RaidTactics === 'undefined' ? null : RaidTactics;
   const hour = 3600000;
   const rulesVersion = (week, stored) => stored || (week >= startWeek ? current : week >= '2026-12-07' ? 'v9_233' : 'legacy');
-  const usesBeta = (week, stored) => rulesVersion(week, stored) === current;
+  const usesBeta = (week, stored) => [v10, v11].includes(rulesVersion(week, stored));
+  const usesTactics = state => state.rulesVersion === v11;
   const tierHP = tier => tiers[Math.min(tiers.length, tier) - 1];
   const isEnraged = state => state.tier > 1 || state.hp <= tierHP(1) * (state.bossId === 5 ? .7 : .5);
   const getGuardInterval = (bossId, enraged) => bossId === 0 ? 2 : enraged ? 3 : 4;
@@ -14,10 +20,13 @@ const RaidEngine = (() => {
     nominal * damagePerEnergy * multiplier * (1 + team + party) * (1 + trap)
       * (1 + personal) * (1 + elixir) * (1 - curse);
 
-  function createRaid(week, bossId, endsAt) {
-    return {week, bossId, endsAt, rulesVersion: rulesVersion(week), tier: 1, hp: tierHP(1),
+  function createRaid(week, bossId, endsAt, stored) {
+    const state = {week, bossId, endsAt, rulesVersion: rulesVersion(week, stored), tier: 1, hp: tierHP(1),
       resonanceQueue: [], guardHitCounter: 0, isGuardActive: false, guardDisabledUntil: null,
       players: {}, pending: [], healedDays: [], finisher: null, updatedAt: 0, revision: 0};
+    if (usesTactics(state)) Object.assign(state, {activeElementalMark: null, nextHitGuaranteedCrit: false, nextHitCritChance: null,
+      comboLog: [], breachUntil: null, overheatUntil: null, lastFireAt: null, lastAttackPlayerId: null, nextAllyBoosts: []});
+    return state;
   }
 
   function player(state, id) {
@@ -121,6 +130,10 @@ const RaidEngine = (() => {
   }
 
   function resolveAttack(previous, attack, rng = Math.random) {
+    if (usesTactics(previous)) {
+      if (!tactics) throw Error('raid-update-required');
+      return tactics.resolveAttack(previous, attack, rng, {tierHP, isEnraged, scaleDamage, advanceRaid, player, creditDamage});
+    }
     const {attackerId, effect, now} = attack;
     const state = advanceRaid(previous, now, attack.healDays);
     const contributor = player(state, attackerId);
@@ -179,7 +192,7 @@ const RaidEngine = (() => {
     return {gold, chests};
   }
 
-  return {rulesVersion, usesBeta, tierHP, isEnraged, getGuardInterval, scaleDamage, createRaid,
+  return {rulesVersion, usesBeta, usesTactics, tierHP, isEnraged, getGuardInterval, scaleDamage, createRaid,
     advanceRaid, resolveAttack, rewards};
 })();
 

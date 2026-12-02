@@ -101,10 +101,45 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/guilds/$(gid)/m/$(request.auth.uid))
         && !(request.auth.uid in guild(gid).get('ban', []));
     }
+    function raidMark(mark) {
+      return mark == null || (mark is map && mark.keys().hasOnly(['element', 'appliedByPlayerId', 'expiresAt'])
+        && mark.element in ['feu', 'foudre', 'terre', 'glace', 'vent']
+        && str(mark.appliedByPlayerId, 128) && mark.expiresAt is int);
+    }
+    function raidComboEntry(entry) {
+      return entry is map && entry.keys().hasOnly(['timestamp', 'playerId', 'summary', 'tags'])
+        && entry.timestamp is int && str(entry.playerId, 128) && str(entry.summary, 24)
+        && entry.tags is list && entry.tags.size() <= 12;
+    }
+    function raidComboLog(log) {
+      return log is list && log.size() <= 10
+        && (log.size() < 1 || raidComboEntry(log[0]))
+        && (log.size() < 2 || raidComboEntry(log[1]))
+        && (log.size() < 3 || raidComboEntry(log[2]))
+        && (log.size() < 4 || raidComboEntry(log[3]))
+        && (log.size() < 5 || raidComboEntry(log[4]))
+        && (log.size() < 6 || raidComboEntry(log[5]))
+        && (log.size() < 7 || raidComboEntry(log[6]))
+        && (log.size() < 8 || raidComboEntry(log[7]))
+        && (log.size() < 9 || raidComboEntry(log[8]))
+        && (log.size() < 10 || raidComboEntry(log[9]));
+    }
+    function raidTactics(state) {
+      return raidMark(state.activeElementalMark) && state.nextHitGuaranteedCrit is bool
+        && (state.nextHitCritChance == null || state.nextHitCritChance == 0.75)
+        && raidComboLog(state.comboLog)
+        && (state.breachUntil == null || state.breachUntil is int)
+        && (state.overheatUntil == null || state.overheatUntil is int)
+        && (state.lastFireAt == null || state.lastFireAt is int)
+        && (state.lastAttackPlayerId == null || str(state.lastAttackPlayerId, 128))
+        && state.nextAllyBoosts is list && state.nextAllyBoosts.size() <= 500;
+    }
     function raidWeek(week) {
       return signedIn() && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d().lastActor == request.auth.uid && d().state is map && d().state.week == week
-        && d().state.rulesVersion == 'v10_0_beta' && d().state.endsAt is int
+        && (d().state.rulesVersion == 'v10_0_beta'
+          || (d().state.rulesVersion == 'v10_1_beta' && raidTactics(d().state)))
+        && d().state.endsAt is int
         && d().state.endsAt > request.time.toMillis()
         && d().state.endsAt <= request.time.toMillis() + 608400000
         && d().state.bossId is int && d().state.bossId >= 0 && d().state.bossId < 6

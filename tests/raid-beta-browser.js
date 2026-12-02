@@ -4,16 +4,27 @@ const {chromium} = require('playwright');
 const url = process.argv[2] || 'http://localhost:8770/';
 const shared = new Map();
 const pages = new Set();
+let conflicts = 0;
+let race = null;
 
-async function setup(browser, uid, lang = 'fr') {
+async function setup(browser, uid, lang = 'fr', missingTactics = false) {
   const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto'});
   if (uid) pages.add(page);
   page.on('close', () => pages.delete(page));
   await page.clock.setFixedTime(new Date('2026-12-07T18:00:00Z'));
   await page.route(/^https:\/\//, route => route.abort());
+  if (missingTactics) await page.route('**/raid-tactics.js', route => route.abort());
   await page.exposeFunction('readRaidTest', key => shared.get(key) || null);
-  await page.exposeFunction('writeRaidTest', (key, revision, data) => {
-    if ((shared.get(key)?.state.revision || 0) !== revision) return false;
+  await page.exposeFunction('writeRaidTest', async (key, revision, data) => {
+    if (race?.revision === revision) await new Promise(resolve => {
+      race.waiters.push(resolve);
+      if (race.waiters.length === 2) {
+        const {waiters} = race;
+        race = null;
+        waiters.forEach(release => release());
+      }
+    });
+    if ((shared.get(key)?.state.revision || 0) !== revision) { conflicts++; return false; }
     shared.set(key, data);
     for (const peer of pages) peer.evaluate(({key, data}) => window.raidListeners?.get(key)?.({
       exists: true, data: () => data
@@ -66,6 +77,11 @@ async function setup(browser, uid, lang = 'fr') {
 async function main() {
   const browser = await chromium.launch();
   try {
+    const pendingUpdate = await setup(browser, '', 'en', true);
+    assert.match(await pendingUpdate.locator('.rden').textContent(), /Reload the app to access this raid/);
+    assert.equal(await pendingUpdate.locator('.raidbox [data-k="g2"]').isDisabled(), true);
+    await pendingUpdate.close();
+
     const solo = await setup(browser, '', 'en');
     assert.equal(await solo.locator('.rdchip').textContent(), 'Tier 1');
     assert.match(await solo.locator('[data-raid-guard]').textContent(), /Guard in 2 hits/);
@@ -87,7 +103,7 @@ async function main() {
         chests: (S.chests || []).filter(c => c.id.startsWith('raid:')).length, label: APP_DISPLAY_VERSION};
     });
     assert.ok(final.tier >= 2 && final.hits >= 3000);
-    assert.deepEqual({gold: final.gold, chests: final.chests, label: final.label}, {gold: 1, chests: 0, label: 'v10.0-beta'});
+    assert.deepEqual({gold: final.gold, chests: final.chests, label: final.label}, {gold: 1, chests: 0, label: 'v10.1-beta'});
     await solo.reload();
     await solo.evaluate(() => { obClose(); closeAll(); setRoot('guild'); go('graid'); });
     assert.equal(await solo.evaluate(() => raidState(wkKey(new Date())).state.tier), final.tier);
@@ -108,7 +124,9 @@ async function main() {
     const [alice, bob] = await Promise.all([setup(browser, 'alice'), setup(browser, 'bob')]);
     await Promise.all([alice, bob].map(page =>
       page.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'g1'))));
-    const record = shared.get('guilds/raid-test/raidWeeks/2026-12-07').state;
+    const key = 'guilds/raid-test/raidWeeks/2026-12-07';
+    const record = shared.get(key).state;
+    assert.equal(record.rulesVersion, 'v10_1_beta');
     assert.equal(record.revision, 2);
     assert.equal(record.guardHitCounter, 0);
     assert.equal(record.isGuardActive, true);
@@ -118,9 +136,51 @@ async function main() {
     for (const page of [alice, bob]) {
       await page.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 2);
       assert.match(await page.locator('[data-raid-guard]').textContent(), /Garde ACTIVE/);
-      assert.match(await page.locator('.rdlist').textContent(), /Résonance déclenchée par les alliés/);
+      assert.match(await page.locator('.rdlist:not([data-raid-combo])').textContent(), /Résonance déclenchée par les alliés/);
     }
-    console.log('Raid bêta · aperçu, confirmation, solo, rechargement, butin hebdomadaire, boutique et synchronisation de deux combattants');
+
+    const setupArcher = page => page.evaluate(() => {
+      const name = 'Treadmill';
+      S.history = [1, 2].map((i) => ({id: 'cardio-' + i, date: new Date(Date.now() - (3 - i) * 864e5).toISOString(),
+        duration: 30, exercises: [{name, cardio: true, sets: [{u: 'c', w: i + 5, r: 20}]}]}));
+      S.eq = norm(name);
+      PC = {};
+      return wpAtkK();
+    });
+    assert.deepEqual(await Promise.all([alice, bob].map(setupArcher)), ['wpv', 'wpv']);
+    const seeded = {...record, revision: 3, isGuardActive: false, guardHitCounter: 1,
+      activeElementalMark: {element: 'feu', appliedByPlayerId: 'donor', expiresAt: record.updatedAt + 864e5},
+      resonanceQueue: [{playerId: 'donor', amount: 30}], players: {...record.players}};
+    shared.set(key, {state: seeded, lastActor: 'alice'});
+    for (const page of [alice, bob]) await page.evaluate(({key, seeded}) => window.raidListeners.get(key)({
+      exists: true, data: () => ({state: seeded})
+    }), {key, seeded});
+    assert.match(await alice.locator('[data-raid-mark]').textContent(), /Marque de Feu.*Embrasement/s);
+    race = {revision: 3, waiters: []};
+    await Promise.all([alice, bob].map(page =>
+      page.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'wpv'))));
+    assert.ok(conflicts > 0);
+    const after = shared.get(key).state;
+    assert.equal(after.revision, 5);
+    assert.equal(after.isGuardActive, false);
+    assert.equal(after.guardHitCounter, 0);
+    assert.equal(after.players.donor.resonanceTriggeredByOthers, 30);
+    assert.equal(after.resonanceQueue.some(b => b.playerId === 'donor'), false);
+    assert.equal(after.activeElementalMark.element, 'vent');
+    assert.equal(after.comboLog.filter(entry => entry.tags.includes('ignition:200')).length, 1);
+    await alice.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 5);
+    assert.match(await alice.locator('[data-raid-combo]').textContent(), /Embrasement \+200 dégâts/);
+
+    const old = await alice.evaluate(() => {
+      const context = raidBetaContext(wkKey(new Date()));
+      return {...RaidEngine.createRaid(context.week, 0, Date.now() + 5 * 864e5, 'v10_0_beta'), revision: 5};
+    });
+    shared.set(key, {state: old, lastActor: 'alice'});
+    await alice.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'g1'));
+    assert.equal(shared.get(key).state.rulesVersion, 'v10_0_beta');
+    assert.equal(shared.get(key).state.revision, 6);
+    assert.equal(shared.get(key).state.comboLog, undefined);
+    console.log('Raid bêta · solo, butin, Garde et Résonance simultanées, Embrasement unique et raid v10.0 conservé');
   } finally {
     await browser.close();
   }

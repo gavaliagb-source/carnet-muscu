@@ -1310,6 +1310,8 @@ html.moving .dghero{animation-play-state:paused}
 
 <script src="exos.js"></script>
 <script src="runelift-config.js"></script>
+<script src="raid-talents.js"></script>
+<script src="raid-tactics.js"></script>
 <script src="raid-engine.js"></script>
 <script src="raid-beta.js"></script>
 <script>
@@ -7111,7 +7113,7 @@ const attrSpent = () => Object.values(attrSt().p).reduce((a, v) => a + (+v || 0)
 const attrPl = k => +attrSt().p[k] || 0; // points placés
 const attrV = k => { const A = attrSt(); return A.cls ? clsBase(A.cls)[k] + attrPl(k) : 0; }; // valeur totale
 const attrEv = v => Math.min(v, 20) + Math.max(0, Math.min(v, 40) - 20) * .5 + Math.max(0, v - 40) * .25; // paliers
-const attrB = {dmg: () => ctB('dmg'), crit: () => attrEv(attrV('s')) * .004 + ctB('crit'), nrg: () => Math.floor(attrEv(attrV('e')) / 5) + ctB('nrg'), xp: () => attrEv(attrV('d')) * .008, beast: () => attrEv(attrV('s')) * .03 + ctB('beast')};
+const attrB = {dmg: (legacy) => ctB('dmg', legacy), crit: (legacy) => attrEv(attrV('s')) * .004 + ctB('crit', legacy), nrg: (legacy) => Math.floor(attrEv(attrV('e')) / 5) + ctB('nrg', legacy), xp: () => attrEv(attrV('d')) * .008, beast: (legacy) => attrEv(attrV('s')) * .03 + ctB('beast', legacy)};
 function clsCur() { const A = attrSt(); return A.cls && PCL[A.cls] ? A.cls : ''; }
 const attrLvl = () => { try { return hunter().lvl; } catch (e) { return 0; } };
 const clsCanEvo = () => { const k = clsCur(); return !!k && k.length === 1 && attrLvl() >= EVO_LV; };
@@ -7126,11 +7128,11 @@ function attrAuto() { // placement automatique des points selon la classe (sauf 
 const SCL = {S: 1, A: .85, B: .65, C: .45, D: .25, E: .1};
 const WP_SC = {feu: {f: 'A', e: 'C'}, fou: {f: 'B', d: 'C'}, ter: {d: 'B', f: 'C'}, gla: {d: 'B', s: 'C'}, ven: {e: 'A', s: 'D'}, '': {f: 'C', s: 'C'}};
 const WP_REQ = {E: 0, D: 0, C: 12, B: 16, A: 22, S: 28};
-function wpInfo(w) {
+function wpInfo(w, legacy = false) {
   let el = ''; try { el = exEl({name: w.name, sets: []}) || ''; } catch (e) {}
   const sc = WP_SC[el] || WP_SC[''], main = Object.keys(sc)[0], req = WP_REQ[w.rk] || 0, ok = !clsCur() || attrV(main) >= req;
   const base = EQ_BON[w.rk] || 0, add = ok ? Object.keys(sc).reduce((t, k) => t + SCL[sc[k]] * attrEv(attrV(k)) * .006, 0) : 0;
-  const fl = fgLv(w.name), mul = fgMul(fl) * (1 + ctB('wp'));
+  const fl = fgLv(w.name), mul = fgMul(fl) * (1 + ctB('wp', legacy));
   return {el, sc, main, req, ok, base, add, fl, bon: (ok ? base + add : base * .5) * mul};
 }
 const scTxt = sc => Object.keys(sc).map(k => `${T(ATTR[k][0], ATTR[k][1])} <b>${sc[k]}</b>`).join(' · ');
@@ -7395,7 +7397,7 @@ function compBondWorkout(h, nPr, quest) { // fin de séance : cœurs, palier, ca
   if (lvA >= 2) { const g = GOLD2.comp[lvA >= 4 ? 1 : 0]; if (giveGold('comp', dkey(new Date()), g, '')) gift = g; } // cadeau en Or (économie v2)
   save(); return {add, lvB, lvA, gift, egg: (compSt().eggs || 0) > e0, k};
 }
-const compRaidB = () => { try { return compOn() && GAME() && compOf().st >= 0 && bondLv(bondH()) >= 3 ? .05 * (1 + attrB.beast()) : 0; } catch (e) { return 0; } };
+const compRaidB = (legacy = false) => { try { return compOn() && GAME() && compOf().st >= 0 && bondLv(bondH()) >= 3 ? .05 * (1 + attrB.beast(legacy)) : 0; } catch (e) { return 0; } };
 function compRest() { try { if (!compOn() || !GAME() || !S.history.length) return null; const k = compOf(); return k.st >= 0 && bondLv(bondH()) >= 1 ? k : null; } catch (e) { return null; } }
 var COMP_LINES_OLD = [['Respire, tu gères.', 'Breathe, you\'ve got this.'], ['Bois une gorgée d\'eau.', 'Take a sip of water.'], ['Encore une série, on y va.', 'One more set, let\'s go.'], ['Relâche les épaules.', 'Relax your shoulders.'], ['Je suis fier de toi.', 'I\'m proud of you.'], ['Concentre-toi sur la prochaine.', 'Focus on the next one.']];
 let compLineT = null; const compLineNow = () => compLineT || (compLineT = compVoice('gen'));
@@ -9177,7 +9179,7 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-02', fr: ["Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-02', fr: ["Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
   {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
@@ -11827,9 +11829,9 @@ async function checkUpdate() {
   try {
     if (S.active || !navigator.onLine || modals.length || document.getElementById('chesto')) return;
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
-    const v = (await r.json()).v; if (!v || verCmp(v, APP_VERSION) <= 0) return;
+    const {v, display} = await r.json(); if (!v || verCmp(v, APP_VERSION) <= 0) return;
     const k = 'cm-upd-' + v; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1');
-    toast(T(`⬆️ Mise à jour ${v}…`, `⬆️ Updating to ${v}…`));
+    toast(T(`Mise à jour ${display || v}…`, `Updating to ${display || v}…`));
     if ('serviceWorker' in navigator) { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} }
     setTimeout(() => location.reload(), 900);
   } catch (e) {}
@@ -12703,11 +12705,11 @@ function raList(cl) { // 3 attaques propres à chaque classe
   return ['g1', 'g2'];
 }
 function raW(wk) { const R = S.raidW = S.raidW || {}; Object.keys(R).forEach(k => { if (k < wkKey(new Date(Date.now() - 14 * 864e5))) delete R[k]; }); const W = R[wk] = R[wk] || {log: [], b: [], g: {}}; W.rulesVersion ||= raidBalanced(wk) ? 'v9_233' : 'legacy'; return W; }
-function raEarn(wk) { // énergie gagnée par les séances de la semaine : 1 point par série, 1 par 3 min de cardio, 1 par 3 min d'étirements
+function raEarn(wk, legacy = true) { // énergie gagnée par les séances de la semaine : 1 point par série, 1 par 3 min de cardio, 1 par 3 min d'étirements
   const [a, b] = wkRange(wk); let p = 0;
   S.history.forEach(h => { const t = +new Date(h.date); if (t < a || t >= b) return; h.exercises.forEach(e => work(e.sets).forEach(s => { p += s.u === 'c' ? (+s.r || 0) / 3 : 1; })); });
   (S.stretchLog || []).forEach(x => { const t = +new Date(x.date); if (t >= a && t < b) p += (+x.sec || 0) / 180; });
-  const tn = Math.min(4, attrB.nrg()); if (tn) p += tn * S.history.filter(h => { const t = +new Date(h.date); return t >= a && t < b; }).length;
+  const tn = Math.min(4, attrB.nrg(legacy)); if (tn) p += tn * S.history.filter(h => { const t = +new Date(h.date); return t >= a && t < b; }).length;
   p += raWeakBonus(wk); // séries de l'élément qui fait mal au boss : +50 %
   return Math.floor(p);
 }
@@ -12717,7 +12719,8 @@ function raPub(wk) { // ce que je partage avec ma guilde / mes amis
   const c = raidBetaContext(wk);
   if (c) {
     const state = raidBetaStored(c), p = state?.players[c.playerId];
-    return {d: p?.directDamage || 0, b: [], g: {}, h: (p?.hits || []).slice(-4), kl: state?.finisher?.attackerId === c.playerId ? 1 : 0, ds: raDays(wk)};
+    return {d: p?.directDamage || 0, b: [], g: {}, h: (p?.hits || []).slice(-4), kl: state?.finisher?.attackerId === c.playerId ? 1 : 0,
+      ds: raDays(wk, raBossIdx(wk) === 4 && RaidEngine.usesTactics?.(state || {rulesVersion: RaidEngine.rulesVersion(wk)}))};
   }
   const W = S.raidW && S.raidW[wk] || {log: [], b: [], g: {}}, now = Date.now();
   return {d: raDmg(wk), b: (W.b || []).filter(x => x.u > now).slice(-6), g: W.g || {}, h: (W.log || []).filter(x => x.k !== 'm3' && !(+x.t > now)).slice(-4).map(x => ({k: x.k, d: x.d, t: x.t, cr: x.cr ? 1 : 0, bl: x.bl ? 1 : 0})), kl: W.kill ? 1 : 0, ds: raDays(wk)};
@@ -12767,13 +12770,13 @@ function legacyRaidState(wk) {
 }
 function raGiftsIn(wk, st) { const id = raMyId(); return id ? (st || raidState(wk)).rows.reduce((a, x) => a + (!x.me && x.ra && x.ra.g ? +x.ra.g[id] || 0 : 0), 0) : 0; }
 function raAvail(wk, st) { if (st?.context) return raidBetaEnergy(st); const W = S.raidW && S.raidW[wk], bon = S.raBon && S.raBon.wk === wk ? +S.raBon.n || 0 : 0, hit = Object.entries(S.raHitD || {}).filter(([k, v]) => k.startsWith(wk) && v === 'h').length * RA_STRIKE; return Math.max(0, raEarn(wk) + bon + raGiftsIn(wk, st) - hit - (W ? W.log.reduce((a, x) => a + (+x.c || 0), 0) : 0)); }
-function raStreak() { const days = new Set(S.history.map(h => dkey(new Date(h.date)))); let n = 0; const d = new Date(); if (!days.has(dkey(d))) d.setDate(d.getDate() - 1); while (days.has(dkey(d)) && n < 30) { n++; d.setDate(d.getDate() - 1); } return n; }
+function raStreak(now = Date.now()) { const days = new Set(S.history.map(h => dkey(new Date(h.date)))); let n = 0; const d = new Date(now); if (!days.has(dkey(d))) d.setDate(d.getDate() - 1); while (days.has(dkey(d)) && n < 30) { n++; d.setDate(d.getDate() - 1); } return n; }
 function raCardioMin(wk) { const [a, b] = wkRange(wk); let m = 0; S.history.forEach(h => { const t = +new Date(h.date); if (t >= a && t < b) h.exercises.forEach(e => work(e.sets).forEach(s => { if (s.u === 'c') m += +s.r || 0; })); }); return m; }
-function raMult(k) { // multiplicateur réel de l'attaque, avec son bonus si la condition est remplie
+function raMult(k, now = Date.now()) { // multiplicateur réel de l'attaque, avec son bonus si la condition est remplie
   const A = RA_ATK[k]; let m = A[3];
-  if (A[4] === 'cardio' && raCardioMin(wkKey(new Date())) >= 20) m += A[5];
-  if (A[4] === 'streak') m += Math.min(.5, raStreak() * A[5]);
-  if (A[4] === 'today' && S.history.some(h => dkey(new Date(h.date)) === dkey(new Date()))) m += A[5];
+  if (A[4] === 'cardio' && raCardioMin(wkKey(new Date(now))) >= 20) m += A[5];
+  if (A[4] === 'streak') m += Math.min(.5, raStreak(now) * A[5]);
+  if (A[4] === 'today' && S.history.some(h => dkey(new Date(h.date)) === dkey(now))) m += A[5];
   return m;
 }
 function raAttack(k) {
@@ -12790,9 +12793,9 @@ function raAttack(k) {
   let tgt = '';
   if (A[4] === 'gift') { const o = st.rows.filter(x => !x.me && x.id && x.ra).sort((a, b) => a.r - b.r)[0]; if (!o) { toast(T('Personne à bénir : tes coéquipiers doivent avoir la dernière version.', 'Nobody to bless: your teammates need the latest version.')); return; } tgt = o; }
   const bi = raBossIdx(wk), hp = 1 - st.tot / st.goal, enr = hp <= raEnrAt(bi);
-  const eq = eqCur(), roll = () => { const crit = A[4] === 'wcrit' || Math.random() < ((A[4] === 'crit' ? A[5] : ['mr'].includes(clsCur()) ? .2 : .1) + Math.min(.25, attrB.crit())) * raCritMult(bi, wk), blk = !st.pure && A[4] !== 'unblk' && A[4] !== 'pierce' && Math.random() < Math.max(0, (enr ? .22 : .12) * (bi === 0 ? 2 : 1) - .04 * talR('grd') * (bi === 0 ? 2 : 1));
+  const eq = eqCur(true), roll = () => { const crit = A[4] === 'wcrit' || Math.random() < ((A[4] === 'crit' ? A[5] : ['mr'].includes(clsCur()) ? .2 : .1) + Math.min(.25, attrB.crit(true))) * raCritMult(bi, wk), blk = !st.pure && A[4] !== 'unblk' && A[4] !== 'pierce' && Math.random() < Math.max(0, (enr ? .22 : .12) * (bi === 0 ? 2 : 1) - .04 * talR('grd') * (bi === 0 ? 2 : 1));
     let tm = bi === 1 ? (A[2] >= 15 ? 1.2 : A[2] <= 5 ? .8 : 1) : bi === 2 && raUnder() ? .5 : bi === 3 && (A[4] === 'trap' || (crit && !blk)) ? 1.25 : bi === 4 && ['m1', 'm2', 'gm', 'gm3'].includes(k) ? 1.3 : 1; if (A[4] === 'pierce') tm = Math.max(1, tm);
-    const d = Math.round(A[2] * RA_PT * raMult(k) * (1 + st.team + st.party) * (1 + st.trap) * (1 + raBon(attrB.dmg() + (eq ? eq.bon : 0) + compRaidB() + compElB(bi) + (forceOn() ? .1 : 0))) * tm * (1 - (st.curse || 0)) * (crit && !blk ? 2 : 1) * (blk ? .25 : 1));
+    const d = Math.round(A[2] * RA_PT * raMult(k) * (1 + st.team + st.party) * (1 + st.trap) * (1 + raBon(attrB.dmg(true) + (eq ? eq.bon : 0) + compRaidB(true) + compElB(bi) + (forceOn() ? .1 : 0))) * tm * (1 - (st.curse || 0)) * (crit && !blk ? 2 : 1) * (blk ? .25 : 1));
     return {crit, blk, d}; };
   const h1 = roll(), h2 = A[4] === 'dual' ? roll() : null, crit = h1.crit || !!(h2 && h2.crit), blk = h1.blk && (!h2 || h2.blk), d = h1.d + (h2 ? h2.d : 0);
   const c = (A[4] === 'refund' ? A[2] - A[5] : A[2]) + (bi === 3 && (h1.blk || (h2 && h2.blk)) ? 1 : 0), now = Date.now(); // Reine des araignées : le venin d'un blocage coûte 1 point
@@ -12876,7 +12879,7 @@ function talFinish(h) { const r = talR('xp'); if (!r || !h) return 0; const xp =
 
 /* ---------- Arbre de talents de classe : 5 paliers (niveaux 10, 20, 30, 40, 50), 1 choix sur 2 par palier, modifiable quand tu veux ---------- */
 const CT_LV = [10, 20, 30, 40, 50];
-const CT = {
+const CT_LEGACY = {
   g: [[['Poigne', 'Grip', '+5 % de dégâts au raid', '+5% raid damage', {dmg: .05}], ['Vigueur', 'Vigor', '+1 énergie de raid par séance', '+1 raid energy per workout', {nrg: 1}]],
       [['Bras de fer', 'Iron arm', '+8 % de dégâts au raid', '+8% raid damage', {dmg: .08}], ['Charge lourde', 'Heavy load', '+15 % d\'XP quand tu fais 5 séries lourdes ou plus (6 reps ou moins)', '+15% XP when you do 5+ heavy sets (6 reps or fewer)', {xpHeavy: .15}]],
       [['Maître d\'armes', 'Weapon master', '+15 % sur le bonus de ton arme', '+15% on your weapon bonus', {wp: .15}], ['Sang de fer', 'Iron blood', '+1 énergie de raid par séance', '+1 raid energy per workout', {nrg: 1}]],
@@ -12898,14 +12901,29 @@ const CT = {
       [['Lien profond', 'Deep bond', 'Ta bête est 30 % plus forte', 'Your beast is 30% stronger', {beast: .3}], ['Récolte', 'Harvest', '+25 % d\'éclats de forge', '+25% forge shards', {mat: .25}]],
       [['Bénédiction', 'Blessing', '+8 % de coups critiques', '+8% critical hits', {crit: .08}], ['Gardien', 'Guardian', '+12 % de dégâts au raid', '+12% raid damage', {dmg: .12}]]]
 };
-const ctOpts = (k, i) => { const ps = pclParts(k); if (ps.length === 1) return CT[k][i]; const a = CT[ps[0]][i][0]; let b = CT[ps[1]][i][0]; if (Object.keys(a[4])[0] === Object.keys(b[4])[0]) b = CT[ps[1]][i][1]; return [a, b]; }; // classe avancée : jamais deux fois le même effet
+const ctOpts = (k, i, legacy = false) => {
+  if (!legacy) return RaidTalents.choices(k, i).map(([id, fr, en, descFr, descEn, passive = {}]) => [fr, en, descFr, descEn, passive, id]);
+  const ps = pclParts(k);
+  if (ps.length === 1) return CT_LEGACY[k][i];
+  const first = CT_LEGACY[ps[0]][i][0], second = CT_LEGACY[ps[1]][i];
+  return [first, second[Object.keys(first[4])[0] === Object.keys(second[0][4])[0] ? 1 : 0]];
+};
 const ctMig = () => { if (S.ctalV === 2) return; if (S.ctal) Object.keys(S.ctal).forEach(k => { if (Array.isArray(S.ctal[k])) S.ctal[k].unshift(null); }); S.ctalV = 2; }; // 9.149 : nouveau palier au niveau 10 en tête
 const ctPick = k => { ctMig(); return ((S.ctal = S.ctal || {})[k] = S.ctal[k] || []); };
 const ctHot = () => { ctMig(); const k = clsCur(); if (!k || !GAME()) return 0; const P = (S.ctal || {})[k] || [], lv = attrLvl(); return CT_LV.filter((L, i) => lv >= L && P[i] == null).length; };
 const attrHot = () => { if (!GAME()) return false; const A = attrSt(); return !clsCur() || clsCanEvo() || !A.pm || (A.pm !== 'auto' && attrPts() - attrSpent() > 0); };
 const armHot = () => { if (!GAME() || !unl('forge')) return false; const L = shadowArmy(); if (!L.length) return false; const e = S.eq && L.find(x => norm(x.name) === S.eq); if (!e) return true; const l = fgLv(e.name); return l < FG_MAX && fgLeft() >= fgCost(l); };
-function ctB(key) { ctMig(); const k = clsCur(); if (!k || !GAME()) return 0; const lv = attrLvl(), P = (S.ctal || {})[k] || []; let t = 0;
-  CT_LV.forEach((L, i) => { if (lv >= L && P[i] != null) { const o = ctOpts(k, i)[P[i]]; if (o && o[4][key]) t += o[4][key]; } }); return t; }
+function ctSelected(legacy = false) {
+  ctMig();
+  const k = clsCur();
+  if (!k || !GAME()) return [];
+  const lv = attrLvl(), picks = (S.ctal || {})[k] || [];
+  return CT_LV.flatMap((level, i) => {
+    const pick = lv >= level ? ctOpts(k, i, legacy)[picks[i]] : null;
+    return pick ? [pick] : [];
+  });
+}
+const ctB = (key, legacy = false) => ctSelected(legacy).reduce((total, option) => total + (option[4][key] || 0), 0);
 function ctXp(h) { // bonus d'XP des talents de classe pour une séance
   let r = ctB('xp'); if (!h) return r; const ws = h.exercises.flatMap(e => work(e.sets));
   if (ctB('xpHeavy') && ws.filter(x => x.u !== 's' && x.u !== 'c' && +x.w > 0 && +x.r > 0 && +x.r <= 6).length >= 5) r += ctB('xpHeavy');
@@ -12930,12 +12948,14 @@ function fgOpen(n) {
   modal(`<div class="row between"><h2 style="margin:0">${T('Forge', 'Forge')}</h2><button class="btn sm" data-act="close">✕</button></div>
     <div class="row" style="gap:12px;align-items:center;margin:8px 0">${wpArt(w, 84)}<div><b>${esc(w.name)} ${l ? `+${l}` : ''}</b><br><span class="small muted">${esc(wpTypeName(w))}</span><br><span class="small muted">${T('Bonus au raid', 'Raid bonus')} : <b>+${Math.round(inf.bon * 100)} %</b></span></div></div>
     <p class="wpins">${esc(wpInscr(w))}</p>
+    <div class="small muted"><b>+5</b> · ${T('L’attaque d’arme retire un cran de préparation de Garde ou pose une Marque de 48 h.', 'Your weapon attack removes a Guard tick or applies a 48h Mark.')}<br>
+    <b>+10</b> · ${T('L’attaque d’arme génère 50 % de Résonance de base.', 'Your weapon attack generates 50% base Resonance.')}</div>
     <p class="small">${T(`Tes éclats de forge : <b>${have}</b>`, `Your forge shards: <b>${have}</b>`)}${ib(T('Éclats de forge', 'Forge shards'), T('Chaque série de travail te donne 1 éclat (30 au maximum par séance). Chaque amélioration ajoute 8 % au bonus de l\'arme, jusqu\'à +10.', 'Each working set gives you 1 shard (30 max per workout). Each upgrade adds 8% to the weapon bonus, up to +10.'))}</p>
     ${l >= FG_MAX ? `<p class="small okc">${T('Arme au maximum (+10).', 'Weapon maxed out (+10).')}</p>` : `<p class="small muted">${T(`+${l + 1} : bonus de l'arme ×${fgMul(l + 1).toFixed(2).replace('.', ',')} au lieu de ×${fgMul(l).toFixed(2).replace('.', ',')}`, `+${l + 1}: weapon bonus ×${fgMul(l + 1).toFixed(2)} instead of ×${fgMul(l).toFixed(2)}`)}</p><button class="btn primary block" data-act="fg-up" data-n="${esc(norm(w.name))}" ${have >= c ? '' : 'disabled'}>${T(`Améliorer en +${l + 1} (${c} éclats)`, `Upgrade to +${l + 1} (${c} shards)`)}</button>${have < c ? `<p class="small muted" style="margin:6px 0 0">${T(`Encore ${c - have} éclats : environ ${Math.ceil((c - have) / 18)} séance(s).`, `${c - have} more shards: about ${Math.ceil((c - have) / 18)} workout(s).`)}</p>` : ''}`}`, {id: 'forge'});
 }
 /* ---------- Équipement : une arme de ton Arsenal donne un bonus de dégâts au raid ---------- */
 const EQ_BON = {E: .02, D: .04, C: .06, B: .08, A: .1, S: .12};
-const eqCur = () => { const n = S.eq; if (!n) return null; const w = shadowArmy().find(x => norm(x.name) === n); return w ? {...w, ...wpInfo(w)} : null; };
+const eqCur = (legacy = false) => { const n = S.eq; if (!n) return null; const w = shadowArmy().find(x => norm(x.name) === n); return w ? {...w, ...wpInfo(w, legacy)} : null; };
 function eqOpen() {
   const cur = eqCur(), L = shadowArmy().slice().sort((a, b) => (cur && norm(b.name) === norm(cur.name) ? 1 : 0) - (cur && norm(a.name) === norm(cur.name) ? 1 : 0)); // l'arme équipée en premier
   modal(`<div class="row between"><h2 style="margin:0">${T('Ton arme', 'Your weapon')}${ib(T('Armes', 'Weapons'), T('Chaque exercice où tu bats des records devient une arme. Son rang (E à S) donne ses dégâts de base. Les lettres disent avec quels attributs elle monte : S monte le plus, E le moins. Les armes de rang C et plus demandent un minimum dans leur attribut principal, sinon leur bonus est divisé par 2. Le type d\'arme vient du muscle travaillé (jambes : Marteau, poussée : Lance, tirage : Hache, abdos : Dagues, cardio : Arc, autre : Épée) et donne une attaque spéciale au raid, une fois par jour.', 'Each exercise where you break records becomes a weapon. Its rank (E to S) sets its base damage. The letters show which attributes it scales with: S scales most, E least. Rank C and above require a minimum in their main attribute, otherwise their bonus is halved. The weapon type comes from the muscle worked (legs: Hammer, push: Spear, pull: Axe, abs: Daggers, cardio: Bow, other: Sword) and gives a special raid attack, once a day.'))}</h2><button class="btn sm" data-act="close">✕</button></div><div style="height:8px"></div>
@@ -13022,9 +13042,10 @@ const raBossIdx = wk => Math.floor(+new Date(wk + 'T12:00:00') / (7 * 864e5)) % 
 const RA_FX = {gm1: 'slash', gm3: 'fire', gs1: 'holy', gs3: 'light', gr1: 'slash', gr3: 'roar', mr1: 'shadow', mr3: 'shadow', rs1: 'nature', rs3: 'nature', ms1: 'holy', ms3: 'zen', g1: 'slash', g2: 'slash', g3: 'roar', r1: 'arrow', r2: 'arrow', r3: 'nature', m1: 'fire', m2: 'fire', m3: 'zen', s1: 'light', s2: 'light', s3: 'light', gm: 'fire', gs: 'holy', gr: 'slash', mr: 'shadow', rs: 'nature', ms: 'holy'};
 function raFx(el, k, blk) { if (!el) return; const f = document.createElement('span'); f.className = 'rdfx fx-' + (blk ? 'shield' : RA_FX[k] || 'slash'); el.appendChild(f); setTimeout(() => f.remove(), 1000); }
 /* Le boss contre-attaque : chaque jour terminé où l'équipe n'a rien fait depuis 2 jours, il regagne 6 % de ses PV (30 % au plus) */
-function raDays(wk) { // jours actifs (séance ou attaque) de la semaine
+function raDays(wk, stretch = false) { // jours actifs (séance ou attaque) de la semaine
   const [a, b] = wkRange(wk), s = new Set();
   S.history.forEach(h => { const t = +new Date(h.date); if (t >= a && t < b) s.add(dkey(new Date(h.date))); });
+  if (stretch) (S.stretchLog || []).forEach(h => { const t = +new Date(h.date); if (t >= a && t < b && h.sec > 0) s.add(dkey(t)); });
   const W = S.raidW && S.raidW[wk]; (W ? W.log : []).forEach(x => { if (x.t >= a && x.t < b) s.add(dkey(new Date(x.t))); });
   const c = raidBetaContext(wk);
   if (c) (raidBetaStored(c)?.players[c.playerId]?.days || []).forEach(day => s.add(day));
@@ -13052,11 +13073,11 @@ function raBackHtml(wk, st, bi) { const L = (st.bacts || []).slice(-1)[0]; if (!
     : L.tgt === me ? (hd === 'g' ? T('Il t\'a visé : ta potion de garde a bloqué le coup.', 'It targeted you: your guard potion blocked the blow.') : T(`Il t'a frappé : −${RA_STRIKE} énergie de raid.`, `It hit you: −${RA_STRIKE} raid energy.`)) : T(`Il a frappé ${who} : −${RA_STRIKE} énergie de raid.`, `It hit ${who}: −${RA_STRIKE} raid energy.`);
   return `<div class="rdback"><b>${T(`Personne n'a frappé le ${new Date(L.d + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long'})} : ${bn} a riposté.`, `Nobody struck on ${new Date(L.d + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long'})}: ${bn} struck back.`)}</b><span>« ${esc(T(q[0], q[1]))} » ${eff}</span></div>`;
 }
-function raHeal(wk, rows, goal) {
+function raHeal(wk, rows, goal, now = Date.now()) {
   const fast = raBossIdx(wk) === 4;
   if (rows.some(r => r.r > 0 && !(r.ra && r.ra.ds))) return {hp: 0, days: []}; // un membre avec une ancienne version : on ne sait pas ses jours, pas de soin
   const act = new Set(); rows.forEach(r => (r.ra && r.ra.ds || []).forEach(d => act.add(d)));
-  const [a] = wkRange(wk), today = dkey(new Date()); let heal = 0, started = false, prevIdle = false; const days = [];
+  const [a] = wkRange(wk), today = dkey(now); let heal = 0, started = false, prevIdle = false; const days = [];
   for (let i = 0; i < 7; i++) { const d = new Date(a + i * 864e5 + 12 * 3600e3), k = dkey(d); if (k >= today) break; const on = act.has(k);
     if (on) started = true; else if (started && (prevIdle || fast)) { heal += .06; days.push(k); } prevIdle = !on; }
   return {hp: Math.round(Math.min(.3, heal) * goal), days};
