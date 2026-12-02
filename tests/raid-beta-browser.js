@@ -111,7 +111,7 @@ async function main() {
         chests: (S.chests || []).filter(c => c.id.startsWith('raid:')).length, label: APP_DISPLAY_VERSION};
     });
     assert.ok(final.tier >= 2 && final.hits >= 3000);
-    assert.deepEqual({gold: final.gold, chests: final.chests, label: final.label}, {gold: 1, chests: 0, label: 'v10.2-beta'});
+    assert.deepEqual({gold: final.gold, chests: final.chests, label: final.label}, {gold: 1, chests: 0, label: require('../runelift-config').APP_DISPLAY_VERSION});
     await solo.reload();
     await solo.evaluate(() => { obClose(); closeAll(); setRoot('guild'); go('graid'); });
     assert.equal(await solo.evaluate(() => raidState(wkKey(new Date())).state.tier), final.tier);
