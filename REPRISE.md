@@ -64,7 +64,7 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 2 décembre 2026, version 9.229.0)
+## 5. Où on en est (au 2 décembre 2026, version 9.230.0)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -130,3 +130,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-02 | 9.227.0 | Codex | Mise à jour ciblée de la fiche de guilde pour préserver le chat. Ajout et retrait explicites des réactions, test d’actualisation du raid et de reprise sur un autre appareil. |
 | 2026-12-02 | 9.228.0 | Codex | Nouveau détourage de la Fiole du dormeur depuis l’illustration originale et adoucissement du bord inférieur des douze portraits de classes hybrides. |
 | 2026-12-02 | 9.229.0 | Codex | Retouche du buste du Sage masculin, cadrage de la carte Statut et suppression de l’ombre lourde sur la carte et la fiche de classe. Vérification en thème clair et sombre. |
+| 2026-12-02 | 9.230.0 | Codex | Vérification des 20 portraits de classe. Retouche des flammes du Moine et des particules du Soigneur sur les deux apparences de chaque classe. |
