@@ -1308,9 +1308,15 @@ const KEY = 'carnet-muscu-v1';
 const TXT = {fr: null, en: null}, txtP = {};
 function loadTxt(lang = isEN() ? 'en' : 'fr') {
   if (TXT[lang]) return Promise.resolve(TXT[lang]);
-  return txtP[lang] = txtP[lang] || fetch(`exos-${lang}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => (TXT[lang] = d)).catch(() => { delete txtP[lang]; return null; });
+  return txtP[lang] = txtP[lang] || fetch(`exos-${lang}.json`, {cache: 'no-cache'}).then(r => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }).then(d => {
+    if (!Array.isArray(d) || d.length !== EXOS.length) throw new Error('Exercise instructions: invalid catalog length');
+    return TXT[lang] = d;
+  }).catch(() => { delete txtP[lang]; return null; });
 }
-const instrHtml = L => { const a = isEN() ? L.en : L.fr; return a.length ? `<details class="card" style="margin:10px 0" open><summary style="cursor:pointer;font-weight:700">Instructions</summary><ol style="margin:8px 0 0;padding-left:20px" class="small">${a.map(t => `<li style="margin:4px 0">${esc(t)}</li>`).join('')}</ol></details>` : ''; };
+const instrHtml = (L, lang) => { const a = L[lang]; return a.length ? `<details class="card" style="margin:10px 0" open><summary style="cursor:pointer;font-weight:700">Instructions</summary><ol style="margin:8px 0 0;padding-left:20px" class="small">${a.map(t => `<li style="margin:4px 0">${esc(t)}</li>`).join('')}</ol></details>` : ''; };
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const $ = s => document.querySelector(s);
@@ -1446,33 +1452,59 @@ const LIB = EXOS.map((r, i) => {
 const LIBMAP = Object.fromEntries(LIB.map(l => [l.id, l]));
 const LIBBYNAME = Object.fromEntries(LIB.map(l => [l.key, l.id]));
 
-/* Exercices populaires absents de la base : ajoutés avec l'animation d'un mouvement très proche */
-const HT_FR = ['Assieds-toi au sol, le haut du dos appuyé contre un banc, la charge posée sur les hanches (avec un coussin).', 'Pieds à plat, écartés à la largeur des hanches, tibias verticaux en haut du mouvement.', 'Pousse dans les talons et monte les hanches jusqu\'à ce que le corps soit aligné des épaules aux genoux. Serre les fessiers 1 seconde.', 'Redescends lentement les hanches sans toucher le sol, puis recommence.'];
-const HT_EN = ['Sit on the floor with your upper back against a bench and the weight resting on your hips (use a pad).', 'Feet flat, hip-width apart, shins vertical at the top of the movement.', 'Drive through your heels and lift your hips until your body is in line from shoulders to knees. Squeeze your glutes for 1 second.', 'Lower your hips slowly without touching the floor, then repeat.'];
+/* Exercices populaires absents de la base */
 const EXTRA = [
-  ['x_cw', 'Tapis roulant (marche)', 'cardiovascular system', 'calves,quads', 'body weight', 'Walking On Incline Treadmill', 'cardio treadmill tapis roulant marche inclinaison incline walk', '', ''],
-  ['x_cr', 'Tapis roulant (course)', 'cardiovascular system', 'quads,calves', 'body weight', 'Run (Equipment)', 'cardio treadmill tapis roulant course jogging run', '', ''],
-  ['x_cb', 'Vélo stationnaire', 'cardiovascular system', 'quads,calves', 'stationary bike', 'Stationary Bike Walk', 'cardio velo bike spinning stationary bicycle', '', ''],
-  ['x_ce', 'Elliptique', 'cardiovascular system', 'quads,glutes', 'elliptical machine', 'Walk Elliptical Cross Trainer', 'cardio elliptique elliptical cross trainer', '', ''],
-  ['x_cs', 'Escaliers (StairMaster)', 'cardiovascular system', 'glutes,quads', 'stepmill machine', 'Walking On Stepmill', 'cardio escaliers stairmaster stepmill marches', '', ''],
-  ['x_cj', 'Corde à sauter', 'cardiovascular system', 'calves', 'rope', 'Jump Rope', 'cardio corde a sauter jump rope', '', ''],
-  ['x_co', 'Course extérieure', 'cardiovascular system', 'quads,calves', 'body weight', 'Run', 'cardio course jogging run outdoor dehors', '', ''],
-  ['x_cm', 'Marche extérieure', 'cardiovascular system', 'calves', 'body weight', 'Walking On Incline Treadmill', 'cardio marche walk outdoor dehors promenade', '', ''],
-  ['x_cv', 'Rameur', 'cardiovascular system', 'lats,quads', 'body weight', 'Push To Run', 'cardio rameur rowing machine ergometre aviron', '', ''],
+  ['x_cw', 'Tapis roulant (marche)', 'cardiovascular system', 'calves,quads', 'body weight', 'Walking On Incline Treadmill', 'cardio treadmill tapis roulant marche inclinaison incline walk',
+    ['Attache la pince de sécurité et démarre le tapis à basse vitesse.', 'Marche au centre du tapis, le regard devant toi, avec des pas naturels.', 'Ralentis puis arrête le tapis avant de descendre.'],
+    ['Clip on the safety key and start the treadmill at a low speed.', 'Walk in the middle of the belt with your eyes ahead and a natural stride.', 'Slow down and stop the belt before stepping off.']],
+  ['x_cr', 'Tapis roulant (course)', 'cardiovascular system', 'quads,calves', 'body weight', 'Run (Equipment)', 'cardio treadmill tapis roulant course jogging run',
+    ['Attache la pince de sécurité et commence en marchant.', 'Augmente progressivement la vitesse pour courir au centre du tapis. Garde le regard devant toi.', 'Reviens à la marche et arrête le tapis avant de descendre.'],
+    ['Clip on the safety key and start by walking.', 'Gradually build up to a run in the middle of the belt. Keep your eyes ahead.', 'Slow to a walk and stop the belt before stepping off.']],
+  ['x_cb', 'Vélo stationnaire', 'cardiovascular system', 'quads,calves', 'stationary bike', 'Stationary Bike Walk', 'cardio velo bike spinning stationary bicycle',
+    ['Règle la selle pour garder le genou légèrement fléchi quand la pédale est au plus loin.', 'Pose les pieds sur les pédales et pédale régulièrement en gardant les épaules détendues.'],
+    ['Adjust the seat so your knee stays slightly bent when the pedal is farthest away.', 'Put your feet on the pedals and pedal smoothly with relaxed shoulders.']],
+  ['x_ce', 'Elliptique', 'cardiovascular system', 'quads,glutes', 'elliptical machine', 'Walk Elliptical Cross Trainer', 'cardio elliptique elliptical cross trainer',
+    ['Tiens les poignées et pose un pied sur chaque pédale.', 'Commence à pédaler doucement en gardant le torse droit. Si tu tiens les poignées mobiles, laisse tes bras suivre le mouvement.'],
+    ['Hold the handles and place one foot on each pedal.', 'Start moving gently with your torso upright. If you hold the moving handles, let your arms follow their motion.']],
+  ['x_cs', 'Escaliers (StairMaster)', 'cardiovascular system', 'glutes,quads', 'stepmill machine', 'Walking On Stepmill', 'cardio escaliers stairmaster stepmill marches',
+    ['Tiens la rampe pour monter sur la machine et démarre lentement.', 'Monte une marche à la fois, le torse droit et les mains sur la rampe au besoin pour l’équilibre.', 'Arrête les marches avant de descendre.'],
+    ['Hold the rail as you step onto the machine and start slowly.', 'Climb one step at a time, stay upright and use the rail for balance as needed.', 'Stop the steps before getting off.']],
+  ['x_cj', 'Corde à sauter', 'cardiovascular system', 'calves', 'rope', 'Jump Rope', 'cardio corde a sauter jump rope',
+    ['Place la corde derrière tes talons, une poignée dans chaque main et les coudes près du corps.', 'Fais tourner la corde avec les poignets et saute juste assez haut pour la laisser passer. Atterris doucement.'],
+    ['Start with the rope behind your heels, a handle in each hand and your elbows close to your sides.', 'Turn the rope with your wrists and jump just high enough to clear it. Land softly.']],
+  ['x_co', 'Course extérieure', 'cardiovascular system', 'quads,calves', 'body weight', 'Run', 'cardio course jogging run outdoor dehors',
+    ['Commence par marcher sur un parcours dégagé.', 'Passe progressivement à la course avec une foulée naturelle et les épaules détendues. Ralentis à la marche pour terminer.'],
+    ['Start with a walk on a clear route.', 'Gradually ease into a run with a natural stride and relaxed shoulders. Slow to a walk to finish.']],
+  ['x_cm', 'Marche extérieure', 'cardiovascular system', 'calves', 'body weight', 'Walking On Incline Treadmill', 'cardio marche walk outdoor dehors promenade',
+    ['Marche sur un parcours dégagé, le regard devant toi.', 'Garde une foulée naturelle et laisse tes bras accompagner tes pas. Adapte ton allure au terrain.'],
+    ['Walk on a clear route with your eyes ahead.', 'Keep a natural stride and let your arms swing with your steps. Adjust your pace to the terrain.']],
+  ['x_cv', 'Rameur', 'cardiovascular system', 'lats,quads', 'body weight', 'Push To Run', 'cardio rameur rowing machine ergometre aviron',
+    ['Assieds-toi sur le rameur, attache les pieds et tiens la poignée, bras tendus.', 'Pousse avec les jambes, bascule légèrement le torse vers l’arrière, puis tire la poignée vers le bas des côtes.', 'Tends les bras, incline légèrement le torse vers l’avant, puis plie les genoux pour revenir.'],
+    ['Sit on the rower, strap in your feet and hold the handle with your arms straight.', 'Push with your legs, lean back slightly, then pull the handle to your lower ribs.', 'Straighten your arms, lean forward slightly, then bend your knees to return.']],
   ['x_ezsk', 'EZ Bar Skull Crusher', 'triceps', 'delts', 'ez barbell', 'Barbell Lying Triceps Extension Skull Crusher', 'barre au front skull crusher',
     ['Allonge-toi sur un banc et tiens la barre EZ au-dessus de toi.', 'Plie les coudes pour abaisser la barre vers le front, puis tends les bras.'],
     ['Lie on a bench and hold the EZ bar above you.', 'Bend your elbows to lower the bar toward your forehead, then straighten your arms.']],
-  ['x_ht', 'Barbell Hip Thrust', 'glutes', 'hamstrings,quads', 'barbell', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers barre', HT_FR, HT_EN],
-  ['x_htd', 'Dumbbell Hip Thrust', 'glutes', 'hamstrings,quads', 'dumbbell', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers haltere', HT_FR, HT_EN],
-  ['x_htm', 'Machine Hip Thrust', 'glutes', 'hamstrings,quads', 'leverage machine', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers machine', HT_FR, HT_EN],
-  ['x_hts', 'Smith Machine Hip Thrust', 'glutes', 'hamstrings,quads', 'smith machine', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers smith', HT_FR, HT_EN],
-  ['x_ht1', 'Single Leg Hip Thrust', 'glutes', 'hamstrings', 'body weight', 'Glute Bridge March', 'hip thrust unilateral une jambe pont fessier fessiers', HT_FR, HT_EN],
+  ['x_ht', 'Barbell Hip Thrust', 'glutes', 'hamstrings,quads', 'barbell', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers barre',
+    ['Appuie le haut du dos sur un banc stable, pose les pieds à plat et centre la barre rembourrée au pli des hanches.', 'Pousse dans les pieds pour monter les hanches, sans cambrer le dos, puis redescends lentement.'],
+    ['Rest your upper back against a stable bench, plant your feet and centre the padded bar across your hip crease.', 'Push through your feet to lift your hips without arching your back, then lower slowly.']],
+  ['x_htd', 'Dumbbell Hip Thrust', 'glutes', 'hamstrings,quads', 'dumbbell', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers haltere',
+    ['Appuie le haut du dos sur un banc stable, les pieds à plat, et tiens un haltère au pli des hanches avec les deux mains.', 'Pousse dans les pieds pour monter les hanches en stabilisant l’haltère, puis redescends lentement.'],
+    ['Rest your upper back against a stable bench, plant your feet and hold a dumbbell across your hip crease with both hands.', 'Push through your feet to lift your hips while keeping the dumbbell steady, then lower slowly.']],
+  ['x_htm', 'Machine Hip Thrust', 'glutes', 'hamstrings,quads', 'leverage machine', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers machine',
+    ['Installe-toi contre le dossier, les pieds à plat sur la plateforme. Place la ceinture ou le coussin sur le pli des hanches selon le modèle.', 'Pousse dans les pieds pour soulever les hanches sans cambrer le dos. Reviens lentement au point de départ.'],
+    ['Set up against the back pad with your feet flat on the platform. Set the belt or pad across your hip crease according to the machine design.', 'Push through your feet to lift your hips without arching your back. Lower slowly to the starting position.']],
+  ['x_hts', 'Smith Machine Hip Thrust', 'glutes', 'hamstrings,quads', 'smith machine', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers smith',
+    ['Place un banc stable dans la machine pour que la barre guidée rembourrée arrive au pli des hanches. Règle les butées de sécurité.', 'Appuie le haut du dos sur le banc, pieds à plat. Déverrouille la barre, monte les hanches puis redescends lentement. Raccroche la barre à la fin.'],
+    ['Position a stable bench so the padded Smith bar lines up with your hip crease. Set the safety stops.', 'Brace your upper back on the bench and plant your feet. Unrack the bar, lift your hips and lower slowly. Rack the bar when done.']],
+  ['x_ht1', 'Single Leg Hip Thrust', 'glutes', 'hamstrings', 'body weight', 'Glute Bridge March', 'hip thrust unilateral une jambe pont fessier fessiers',
+    ['Appuie le haut du dos sur un banc stable, pose un pied à plat et soulève l’autre du sol.', 'Pousse dans le pied au sol pour monter les hanches. Garde le bassin de niveau, redescends lentement puis change de jambe à la fin.'],
+    ['Rest your upper back against a stable bench, plant one foot and lift the other off the floor.', 'Push through the planted foot to lift your hips. Keep your pelvis level, lower slowly and switch sides when done.']],
   ['x_bss', 'Dumbbell Bulgarian Split Squat', 'quads', 'glutes,hamstrings', 'dumbbell', 'Dumbbell Single Leg Split Squat', 'squat bulgare fentes bulgares bulgarian split',
     ['Dos à un banc, pose le dessus du pied arrière sur le banc, un haltère dans chaque main.', 'Descends en pliant le genou avant jusqu\'à ce que la cuisse soit presque parallèle au sol.', 'Pousse dans le pied avant pour remonter. Fais toutes les reps, puis change de jambe.'],
     ['Stand in front of a bench, rest the top of your back foot on it, a dumbbell in each hand.', 'Lower by bending the front knee until the thigh is nearly parallel to the floor.', 'Push through the front foot to stand back up. Do all reps, then switch legs.']],
   ['x_pend', 'Pendulum Squat', 'quads', 'glutes', 'sled machine', 'Sled Hack Squat', 'squat pendule pendulum machine',
-    ['Place-toi dans la machine, épaules sous les coussins, pieds au milieu de la plateforme.', 'Descends lentement le plus bas possible en gardant le dos collé au dossier.', 'Pousse dans les pieds pour remonter sans verrouiller les genoux.'],
-    ['Get into the machine with your shoulders under the pads and feet in the middle of the platform.', 'Lower slowly as deep as you can, keeping your back against the pad.', 'Push through your feet to come back up without locking your knees.']],
+    ['Place-toi dans la machine, épaules sous les coussins, pieds au milieu de la plateforme.', 'Descends lentement dans une amplitude confortable, le dos contre le dossier.', 'Pousse dans les pieds pour remonter sans verrouiller les genoux.'],
+    ['Get into the machine with your shoulders under the pads and feet in the middle of the platform.', 'Lower slowly through a comfortable range with your back against the pad.', 'Push through your feet to come back up without locking your knees.']],
   ['x_belt', 'Belt Squat', 'quads', 'glutes,hamstrings', 'leverage machine', 'Sled Hack Squat', 'squat ceinture belt machine',
     ['Attache la ceinture à la machine et place-toi debout, pieds à la largeur des épaules.', 'Descends en squat en gardant le torse droit.', 'Remonte en poussant dans les talons.'],
     ['Attach the belt to the machine and stand with feet shoulder-width apart.', 'Squat down while keeping your torso upright.', 'Stand back up by driving through your heels.']],
@@ -1515,11 +1547,10 @@ function customEntry(c) {
 }
 const REPO = 'hasaneyldrm/exercises-dataset';
 /* Illustrations RepDB (licence gratuite avec mention « Exercise data by RepDB (repdb.co) ») : seulement l'image change, jamais le nom ni l'identifiant de l'exercice, donc l'historique et les records restent intacts. */
-const RD = {"3293":"archer-pull-ups","3294":"archer-push-ups","0017":"assisted-pull-ups","1432":"assisted-pull-ups","3297":"back-lever","0970":"band-assisted-pull-ups","0991":"band-pull-through","0024":"front-squat","0025":"bench-press","1316":"bent-arm-barbell-pullover","0027":"barbell-row","0030":"close-grip-bench-press","0031":"barbell-curl","0032":"deadlift","0033":"decline-bench-press-barbell","0038":"drag-curl","0041":"barbell-front-raise","0042":"front-squat","0043":"squat","1461":"squat","1545":"zercher-squat","1409":"barbell-glute-bridge","0044":"good-morning","x_ht":"hip-thrust","0047":"incline-bench-press","1719":"close-grip-incline-bench","0054":"barbell-lunge","0060":"skull-crusher","0069":"overhead-squat","3017":"pendlay-row","0070":"barbell-preacher-curl","0073":"barbell-pullover","0074":"rack-pull","0076":"barbell-rear-delt-row","0080":"reverse-curl","0118":"reverse-grip-bent-over-row","0085":"romanian-deadlift","0091":"seated-barbell-overhead-press","0095":"shrug","1372":"barbell-calf-raise","0106":"close-grip-barbell-curl","0117":"sumo-deadlift","3305":"thruster","0120":"upright-row","0119":"upright-row","0126":"barbell-wrist-curl","0125":"barbell-wrist-curl","0127":"zercher-squat","3360":"bear-crawl","0129":"bench-dips","3019":"pull-up","1494":"butterfly-stretch","0150":"lat-pulldown","0868":"cable-curl","0162":"cable-front-raise","x_kbc":"cable-kickback","0165":"cable-hammer-curl","0175":"cable-crunch","0178":"cable-lateral-raise","1723":"single-arm-tricep-pushdown","0194":"cable-overhead-tricep-extension","0196":"cable-pull-through","0201":"tricep-pushdown","0200":"tricep-pushdown","1323":"seated-cable-row","0861":"seated-cable-row","0218":"wide-grip-seated-cable-row","0225":"cable-reverse-fly","0227":"cable-fly","1269":"cable-fly","0238":"straight-arm-pulldown","0237":"straight-arm-pulldown","0246":"cable-upright-row","0247":"cable-wrist-curl","1377":"standing-calf-stretch","1271":"doorway-chest-stretch","0251":"dips","x_csr":"chest-supported-db-row","1326":"chin-ups","1273":"clap-push-ups","0259":"close-grip-push-ups","0260":"cocoons","0262":"cross-body-crunch","0274":"crunches","0276":"dead-bug","0277":"decline-crunch","0279":"decline-push-up","0283":"diamond-push-ups","0284":"donkey-calf-raise","2137":"arnold-press","0287":"arnold-press","0289":"db-bench-press","0291":"db-squat","0293":"bent-over-db-row","0294":"bicep-curl","x_bss":"bulgarian-split-squat","1731":"close-grip-db-bench-press","0296":"close-grip-db-bench-press","0297":"concentration-curl","0298":"cross-body-hammer-curl","1657":"cross-body-hammer-curl","0300":"dumbbell-deadlift","0301":"decline-bench-press","0302":"decline-db-fly","0308":"db-fly","0310":"dumbbell-front-raise","0309":"dumbbell-front-raise","1760":"db-goblet-squat","0313":"hammer-curl","0312":"hammer-curl","x_htd":"dumbbell-hip-thrust","0314":"incline-db-press","0318":"incline-db-curl","0317":"incline-db-curl","0319":"incline-dumbbell-fly","0320":"incline-hammer-curl","0334":"lateral-raise","0336":"db-lunge","0361":"one-arm-dumbbell-shoulder-press","0360":"one-arm-dumbbell-shoulder-press","1671":"single-arm-hammer-curl","0363":"dumbbell-upright-row","0372":"db-preacher-curl","0374":"spider-curl","0375":"db-pullover","1700":"dumbbell-push-press","0378":"dumbbell-reverse-fly","0380":"dumbbell-reverse-fly","0381":"reverse-lunge","0383":"dumbbell-reverse-fly","0385":"db-reverse-wrist-curl","1459":"dumbbell-romanian-deadlift","0391":"seated-dumbbell-curl","0396":"seated-dumbbell-lateral-raise","0395":"seated-dumbbell-lateral-raise","0405":"seated-db-press","0406":"db-shrug","0407":"dumbbell-side-bend","0410":"dumbbell-split-squat","0413":"db-squat","0417":"dumbbell-calf-raise","0428":"db-preacher-curl","0429":"db-reverse-curl","0430":"overhead-tricep-extension","0437":"dumbbell-upright-row","0439":"zottman-curl","0446":"close-grip-ez-bar-curl","0447":"ez-bar-curl","0454":"ez-bar-spider-curl","1628":"ez-bar-spider-curl","2432":"close-grip-ez-bar-bench-press","0459":"flutter-kicks","3296":"front-lever","3299":"planche","0471":"handstand-push-ups","0472":"hanging-leg-raise","0473":"hanging-pike","0489":"back-extension","1471":"inchworm","3698":"inchworm","0493":"incline-push-ups","0507":"jackknife-sit-up","0514":"jump-squat","0513":"jump-squat","0527":"double-kettlebell-jerk","0528":"double-kettlebell-push-press","0534":"goblet-squat","1298":"one-arm-kettlebell-floor-press","0540":"one-arm-kettlebell-push-press","0541":"one-arm-kettlebell-row","0544":"kettlebell-pistol-squat","0548":"kettlebell-sumo-high-pull","0549":"kettlebell-swing","1346":"bench-lat-stretch","3300":"planche-lean-floor","0570":"bench-leg-pull-in","0573":"machine-back-extension","0575":"machine-bicep-curl","0577":"chest-press-machine","0576":"chest-press-machine","0585":"leg-extension","0586":"leg-curl","0592":"machine-preacher-curl","1614":"machine-preacher-curl","0594":"seated-calf-raise","1452":"machine-seated-crunch","3760":"machine-seated-crunch","1451":"seated-dip-machine","0596":"machine-chest-fly","0599":"seated-leg-curl","0602":"machine-reverse-fly","0869":"machine-shoulder-press","0605":"standing-calf-raise","0606":"t-bar-row","0607":"machine-triceps-extension","0613":"lying-quad-stretch","0620":"lying-leg-raise","1403":"neck-side-stretch","x_nord":"nordic-hamstring-curl","0643":"overhead-triceps-stretch","1306":"plyo-push-up","0651":"neutral-grip-pull-ups","0652":"pull-up","0662":"push-up","0655":"stability-ball-push-up","0656":"stability-ball-push-up","0659":"wall-push-ups","0658":"wall-push-ups","0669":"cross-body-shoulder-stretch","0872":"reverse-crunches","0673":"reverse-grip-lat-pulldown","0677":"ring-dips","2571":"frog-stretch","0687":"russian-twist","0688":"scapular-pull-ups","1424":"bench-figure-4-glute-stretch","2567":"bench-figure-4-glute-stretch","3667":"side-lying-hip-adduction","x_ht1":"single-leg-hip-thrust","1489":"sissy-squat","0735":"sit-ups","1463":"leg-press","0743":"hack-squat","0748":"smith-machine-bench-press","1359":"smith-machine-bent-over-row","0753":"smith-machine-decline-bench-press","3281":"smith-machine-squat","0757":"smith-machine-incline-bench-press","x_hts":"smith-machine-hip-thrust","1361":"smith-machine-reverse-grip-bent-over-row","0765":"seated-smith-machine-shoulder-press","0766":"smith-machine-shoulder-press","0767":"smith-machine-shrug","0770":"smith-machine-squat","0775":"smith-machine-upright-row","1363":"pilates-spine-stretch-forward","2368":"split-squat","0788":"behind-the-neck-press","0814":"dips","1366":"upward-dog","3655":"walking-lunge","1460":"walking-lunge","0841":"weighted-pull-up","0856":"svend-press","1429":"wide-grip-pull-ups","1604":"worlds-greatest-stretch","0603":"machine-shoulder-press","0432":"dumbbell-romanian-deadlift"};
-RD.x_plank = 'plank'; RD.x_ezsk = RD['0060']; Object.assign(RD, {'0739': 'leg-press', '0587': 'machine-shoulder-press', '0601': 'machine-reverse-fly', '0595': 'machine-seated-crunch', '0433': 'db-pullover', '0434': 'dumbbell-romanian-deadlift', '0333': 'dumbbell-kickback', '0354': 'dumbbell-kickback', '0426': 'dumbbell-standing-overhead-press', '0431': 'dumbbell-step-up', '2133': 'farmers-walk', '1350': 'seated-cable-row', '0588': 'seated-cable-row', '0123': 'upright-row', '0061': 'skull-crusher', '0327': 'chest-supported-db-row', '0404': 'seated-db-press', '1677': 'seated-dumbbell-curl', '0110': 'reverse-curl', '1327': 'chin-ups', '0122': 'bench-press', '0078': 'reverse-lunge', '0420': 'dumbbell-kickback', '1160': 'burpee', '0028': 'barbell-clean-and-press'}); // variantes : même mouvement qu'une image existante // mêmes exercices qu'une image existante
+const RD = {"3293":"archer-pull-ups","3294":"archer-push-ups","0017":"assisted-pull-ups","3297":"back-lever","0970":"band-assisted-pull-ups","0991":"band-pull-through","0025":"bench-press","1316":"bent-arm-barbell-pullover","0027":"barbell-row","0030":"close-grip-bench-press","0031":"barbell-curl","0032":"deadlift","0033":"decline-bench-press-barbell","0038":"drag-curl","0041":"barbell-front-raise","0042":"front-squat","0043":"squat","1461":"squat","1545":"zercher-squat","1409":"barbell-glute-bridge","0044":"good-morning","x_ht":"hip-thrust","0047":"incline-bench-press","1719":"close-grip-incline-bench","0054":"barbell-lunge","0069":"overhead-squat","3017":"pendlay-row","0070":"barbell-preacher-curl","0073":"barbell-pullover","0074":"rack-pull","0076":"barbell-rear-delt-row","0080":"reverse-curl","0118":"reverse-grip-bent-over-row","0085":"romanian-deadlift","0091":"seated-barbell-overhead-press","0095":"shrug","1372":"barbell-calf-raise","0106":"close-grip-barbell-curl","0117":"sumo-deadlift","3305":"thruster","0120":"upright-row","0119":"upright-row","0126":"barbell-wrist-curl","0125":"barbell-wrist-curl","0127":"zercher-squat","3360":"bear-crawl","0129":"bench-dips","1494":"butterfly-stretch","0868":"cable-curl","0162":"cable-front-raise","x_kbc":"cable-kickback","0165":"cable-hammer-curl","0175":"cable-crunch","0178":"cable-lateral-raise","1723":"single-arm-tricep-pushdown","0194":"cable-overhead-tricep-extension","0196":"cable-pull-through","0201":"tricep-pushdown","0861":"seated-cable-row","0218":"wide-grip-seated-cable-row","0225":"cable-reverse-fly","0227":"cable-fly","1269":"cable-fly","0238":"straight-arm-pulldown","0237":"straight-arm-pulldown","0246":"cable-upright-row","0247":"cable-wrist-curl","1377":"standing-calf-stretch","1271":"doorway-chest-stretch","0251":"dips","x_csr":"chest-supported-db-row","1326":"chin-ups","1273":"clap-push-ups","0259":"close-grip-push-ups","0260":"cocoons","0262":"cross-body-crunch","0274":"crunches","0276":"dead-bug","0277":"decline-crunch","0279":"decline-push-up","0283":"diamond-push-ups","0284":"donkey-calf-raise","2137":"arnold-press","0287":"arnold-press","0289":"db-bench-press","0293":"bent-over-db-row","0294":"bicep-curl","x_bss":"bulgarian-split-squat","1731":"close-grip-db-bench-press","0296":"close-grip-db-bench-press","0297":"concentration-curl","0298":"cross-body-hammer-curl","1657":"cross-body-hammer-curl","0300":"dumbbell-deadlift","0301":"decline-bench-press","0302":"decline-db-fly","0308":"db-fly","0310":"dumbbell-front-raise","0309":"dumbbell-front-raise","1760":"db-goblet-squat","0313":"hammer-curl","0312":"hammer-curl","x_htd":"dumbbell-hip-thrust","0314":"incline-db-press","0318":"incline-db-curl","0317":"incline-db-curl","0319":"incline-dumbbell-fly","0320":"incline-hammer-curl","0334":"lateral-raise","0336":"db-lunge","0361":"one-arm-dumbbell-shoulder-press","0360":"one-arm-dumbbell-shoulder-press","1671":"single-arm-hammer-curl","0372":"db-preacher-curl","0374":"spider-curl","0375":"db-pullover","1700":"dumbbell-push-press","0378":"dumbbell-reverse-fly","0380":"dumbbell-reverse-fly","0381":"reverse-lunge","0383":"dumbbell-reverse-fly","0385":"db-reverse-wrist-curl","1459":"dumbbell-romanian-deadlift","0391":"seated-dumbbell-curl","0396":"seated-dumbbell-lateral-raise","0395":"seated-dumbbell-lateral-raise","0405":"seated-db-press","0406":"db-shrug","0407":"dumbbell-side-bend","0410":"bulgarian-split-squat","0413":"db-squat","0417":"dumbbell-calf-raise","0429":"db-reverse-curl","0430":"overhead-tricep-extension","0437":"dumbbell-upright-row","0439":"zottman-curl","0446":"close-grip-ez-bar-curl","0447":"ez-bar-curl","0454":"ez-bar-spider-curl","1628":"ez-bar-spider-curl","2432":"close-grip-ez-bar-bench-press","0459":"flutter-kicks","3296":"front-lever","3299":"planche","0471":"handstand-push-ups","0473":"hanging-pike","0489":"back-extension","1471":"inchworm","3698":"inchworm","0493":"incline-push-ups","0507":"jackknife-sit-up","0514":"jump-squat","0513":"jump-squat","0527":"double-kettlebell-jerk","0528":"double-kettlebell-push-press","0534":"goblet-squat","1298":"one-arm-kettlebell-floor-press","0540":"one-arm-kettlebell-push-press","0541":"one-arm-kettlebell-row","0544":"kettlebell-pistol-squat","0548":"kettlebell-sumo-high-pull","0549":"kettlebell-swing","1346":"bench-lat-stretch","3300":"planche-lean-floor","0570":"bench-leg-pull-in","0573":"machine-back-extension","0575":"machine-bicep-curl","0577":"chest-press-machine","0576":"chest-press-machine","0585":"leg-extension","0586":"leg-curl","0592":"machine-preacher-curl","1614":"machine-preacher-curl","0594":"seated-calf-raise","1452":"machine-seated-crunch","3760":"machine-seated-crunch","1451":"seated-dip-machine","0596":"machine-chest-fly","0599":"seated-leg-curl","0602":"machine-reverse-fly","0869":"machine-shoulder-press","0605":"standing-calf-raise","0606":"t-bar-row","0607":"machine-triceps-extension","0613":"lying-quad-stretch","1403":"neck-side-stretch","x_nord":"nordic-hamstring-curl","0643":"overhead-triceps-stretch","1306":"plyo-push-up","0651":"neutral-grip-pull-ups","0652":"pull-up","0662":"push-up","0659":"wall-push-ups","0658":"wall-push-ups","0669":"cross-body-shoulder-stretch","0872":"reverse-crunches","0673":"reverse-grip-lat-pulldown","0677":"ring-dips","2571":"frog-stretch","0687":"russian-twist","0688":"scapular-pull-ups","1424":"bench-figure-4-glute-stretch","2567":"bench-figure-4-glute-stretch","3667":"side-lying-hip-adduction","x_ht1":"single-leg-hip-thrust","1489":"sissy-squat","0735":"sit-ups","1463":"leg-press","0743":"hack-squat","0748":"smith-machine-bench-press","1359":"smith-machine-bent-over-row","0753":"smith-machine-decline-bench-press","3281":"smith-machine-squat","x_hts":"smith-machine-hip-thrust","1361":"smith-machine-reverse-grip-bent-over-row","0765":"seated-smith-machine-shoulder-press","0766":"smith-machine-shoulder-press","0767":"smith-machine-shrug","0770":"smith-machine-squat","0775":"smith-machine-upright-row","1363":"pilates-spine-stretch-forward","2368":"split-squat","0788":"behind-the-neck-press","0814":"dips","1366":"upward-dog","1460":"walking-lunge","0841":"weighted-pull-up","0856":"svend-press","1429":"wide-grip-pull-ups","1604":"worlds-greatest-stretch","0603":"machine-shoulder-press"};
+RD.x_plank = 'plank'; RD.x_ezsk = 'skull-crusher'; Object.assign(RD, {'0739': 'leg-press', '0587': 'machine-shoulder-press', '0601': 'machine-reverse-fly', '0595': 'machine-seated-crunch', '0433': 'db-pullover', '0333': 'dumbbell-kickback', '0354': 'dumbbell-kickback', '0426': 'dumbbell-standing-overhead-press', '0431': 'dumbbell-step-up', '2133': 'farmers-walk', '0327': 'chest-supported-db-row', '1677': 'seated-dumbbell-curl', '0110': 'reverse-curl', '1160': 'burpee', '0028': 'barbell-clean-and-press'}); // variantes : même mouvement qu'une image existante // mêmes exercices qu'une image existante
 const rdOf = L => L && !L.custom && RD[L.id] ? RD[L.id] : '';
 const gifUrl = L => rdOf(L) ? `rd/${rdOf(L)}.webp` : '';
-const gifUrl2 = L => rdOf(L) ? `rd/${rdOf(L)}.webp` : '';
 
 /* Traduction français -> mots de recherche anglais (bibliothèque) */
 const FR_TOK = {
@@ -1711,6 +1742,7 @@ for (const [fr, en] of Object.entries({...EXN_EN, ...PROG_EN})) {
   ['x_cm', 'Marche extérieure', 'Outdoor Walk'],
   ['x_cv', 'Rameur', 'Rowing Machine']
 ].forEach(([id, fr, en]) => addExNames(id, fr, en));
+addExAlias('0586', 'Leg Curl Allongé');
 const EX_SEARCH_WORDS = new Map([...EX_TERMS].map(([id, names]) => [id, [...new Set([...names].flatMap(words))]]));
 function exerciseId(name) {
   const id = EX_IDS.get(exToken(name)); if (!id) return null;
@@ -1824,6 +1856,15 @@ function libId(name) {
   return autoMemo.get(k);
 }
 const libEntry = name => { const id = libId(name); return id ? LIBMAP[id] : null; };
+/* Une suggestion de recherche ne suffit pas à associer des consignes ou une image. */
+function exerciseGuideEntry(name) {
+  const key = norm(name), linked = S.links?.[key];
+  if (linked === 0) return null;
+  if (linked && LIBMAP[linked]) return LIBMAP[linked];
+  const custom = S.custom?.find(c => norm(c.name) === key);
+  if (custom) return LIBMAP[customEntry(custom)];
+  return LIBMAP[exerciseId(name)] || null;
+}
 
 /* ===================== État ===================== */
 const DEF_FOLDER = 'Mes routines';
@@ -2491,7 +2532,8 @@ function renderPicker() {
     if (mine.length) html += `<div class="pkh">${T('Mes exercices', 'My exercises')}</div>` + mine.map(n => add('mine', n, '')).join('');
   }
   if (q || muscles) {
-    const used = new Set(myNames().map(n => libId(n)).filter(Boolean)), vis = L => !!rdOf(L) || used.has(L.id);
+    const used = new Set(myNames().map(n => libId(n)).filter(Boolean)), exact = q ? exerciseId(q) : null;
+    const vis = L => !!rdOf(L) || used.has(L.id) || canonicalExId(L.id) === exact;
     const all = searchLib(q, {limit: 400, muscles}).filter(L => !shown.has(exerciseKey(L.name))), res = all.filter(vis).slice(0, 40), rest = all.filter(L => !vis(L));
     if (res.length) html += `<div class="pkh">${T('Bibliothèque', 'Library')}</div>` + res.map(L => add('lib', L.name, [L.p.map(m => musN(m)).join(', '), eqN(L.eq)].filter(Boolean).join(' · '), L.id)).join('');
     if (rest.length) {
@@ -2554,31 +2596,44 @@ function doPick(i) {
 
 /* ---------- Fiche exercice (animation) ---------- */
 function openExo(name) {
-  const L = libEntry(name);
+  const L = exerciseGuideEntry(name), own = exMediaImg(name), lang = T('fr', 'en');
+  const noImage = T('Aucune illustration fournie pour cet exercice. Tu peux ajouter une photo ou un lien vidéo ci-dessous.', 'No illustration is available for this exercise. You can add a photo or video link below.');
+  const loading = T('Chargement des instructions…', 'Loading instructions…');
+  const unavailable = T('Instructions indisponibles pour le moment.', 'Instructions are currently unavailable.');
+  const guide = L && !L.custom;
   let body = '';
   if (L && L.custom) {
-    body = `<div class="chips">${L.p.map(m => `<span class="chip main">${esc(musN(m))}</span>`).join('')}</div><p class="muted small">${T('Exercice perso : pas d\'animation, mais il compte dans tes statistiques et la récupération.', 'Custom exercise: no animation, but it counts in your stats and recovery.')}</p>`;
-  } else if (L) {
-    body = `${rdOf(L) ? `<div class="exoimg" id="exoimg"><img alt="" referrerpolicy="no-referrer" src="${gifUrl(L)}" data-id="${L.id}"></div>` : `<p class="muted small" id="noimgnote" style="margin:0 0 6px">${T('Pas d\'illustration fournie pour cet exercice : ajoute ta propre photo ou un lien vidéo ci-dessous.', 'No illustration provided for this exercise: add your own photo or a video link below.')}</p>`}
+    body = `<div class="chips">${L.p.map(m => `<span class="chip main">${esc(musN(m))}</span>`).join('')}</div><p class="muted small">${T('Cet exercice personnel compte dans tes statistiques et ta récupération.', 'This custom exercise counts toward your stats and recovery.')}</p>`;
+  } else if (guide) {
+    const animation = !own && gifUrl(L);
+    body = `${animation ? `<div class="exoimg" data-exercise-animation><img alt="" referrerpolicy="no-referrer" src="${animation}"></div>` : own ? '' : `<p class="muted small" style="margin:0 0 6px">${noImage}</p>`}
       <div class="chips">${L.p.map(m => `<span class="chip main">${esc(musN(m))}</span>`).join('')}${L.s.map(m => `<span class="chip">${esc(musN(m))}</span>`).join('')}</div>
-      <p class="muted small" style="margin:4px 0">${L.eq ? 'Équipement : ' + esc(eqN(L.eq)) + ' · ' : ''}<b style="color:var(--accent)">Muscle principal</b> / secondaires<br>Bibliothèque : ${esc(L.name)}</p>
-      <div id="exotxt">${instrHtml(L)}</div>
-      <p class="muted small" style="font-size:11px">${rdOf(L) ? `Exercise data by <a href="https://repdb.co" target="_blank" rel="noopener" style="color:inherit">RepDB (repdb.co)</a> · ` : ''}base <a href="https://github.com/${REPO}" target="_blank" rel="noopener" style="color:inherit">${REPO}</a> (MIT)</p>`;
-  } else body = `<p class="muted">Aucune animation liée à cet exercice. Choisis-en une dans la bibliothèque.</p>`;
-  if (L && !L.custom && !TXT[isEN() ? 'en' : 'fr']) loadTxt().then(() => { const b = $('#exotxt'); if (b) b.innerHTML = instrHtml(L); });
-  const own = exMediaImg(name);
-  if (own) body = `<div class="exoimg own"><img alt="" src="${own}"></div>` + body.replace(/<div class="exoimg" id="exoimg">[\s\S]*?<\/div>/, '');
+      <p class="muted small" style="margin:4px 0">${L.eq ? T('Équipement : ', 'Equipment: ') + esc(eqN(L.eq)) + ' · ' : ''}<b style="color:var(--accent)">${T('Muscle principal', 'Main muscle')}</b> / ${T('secondaires', 'secondary')}<br>${T('Bibliothèque : ', 'Library: ')}${esc(exerciseLabel(L.name))}</p>
+      <div data-exercise-instructions>${instrHtml(L, lang) || `<p class="muted small" role="status">${TXT[lang] ? unavailable : loading}</p>`}</div>
+      <p class="muted small" style="font-size:11px">${animation ? `Exercise data by <a href="https://repdb.co" target="_blank" rel="noopener" style="color:inherit">RepDB (repdb.co)</a> · ` : ''}${T('Base', 'Dataset')} <a href="https://github.com/${REPO}" target="_blank" rel="noopener" style="color:inherit">${REPO}</a> (MIT)</p>`;
+  } else {
+    body = `<p class="muted">${T('Choisis l’exercice correspondant dans la bibliothèque pour afficher ses instructions.', 'Choose the matching exercise from the library to see its instructions.')}</p>`;
+  }
+  if (own) body = `<div class="exoimg own"><img alt="" src="${own}"></div>` + body;
   const m = modal(`
     <div class="row between"><h2>${esc(exerciseLabel(name))}</h2><button class="btn sm" data-act="close">✕</button></div>
     ${body}${exmBox(name)}
-    <div class="row wrap"><button class="btn sm" data-act="exo-link" data-n="${esc(name)}">🔗 ${L ? 'Changer' : 'Choisir'} l'exercice lié</button>
-    ${L ? `<button class="btn sm" data-act="exo-unlink" data-n="${esc(name)}">Retirer le lien</button>` : ''}</div>`);
-  m.querySelectorAll('.exoimg img').forEach(img => img.addEventListener('error', () => {
-    if (!img.dataset.fb) { img.dataset.fb = 1; img.src = gifUrl2(LIBMAP[img.dataset.id]); return; }
-    img.remove();
-    const box = $('#exoimg');
-    if (box && !box.querySelector('.fail')) box.insertAdjacentHTML('beforeend', '<div class="fail">Animation indisponible.<br>Connecte-toi à Internet une fois pour la télécharger.</div>');
-  }));
+    <div class="row wrap"><button class="btn sm" data-act="exo-link" data-n="${esc(name)}">${T(L ? 'Changer l’exercice lié' : 'Choisir l’exercice lié', L ? 'Change linked exercise' : 'Choose linked exercise')}</button>
+    ${L ? `<button class="btn sm" data-act="exo-unlink" data-n="${esc(name)}">${T('Retirer le lien', 'Remove link')}</button>` : ''}</div>`);
+  if (guide && !TXT[lang] && !L[lang].length) {
+    const box = m.querySelector('[data-exercise-instructions]');
+    loadTxt(lang).then(() => {
+      if (m.isConnected) box.innerHTML = instrHtml(L, lang) || `<p class="muted small">${unavailable}</p>`;
+    });
+  }
+  const animation = m.querySelector('[data-exercise-animation]');
+  if (animation) {
+    const failure = T('L’animation n’a pas pu être chargée.', 'The animation could not be loaded.');
+    const img = animation.querySelector('img');
+    img.addEventListener('error', () => {
+      animation.innerHTML = `<div class="fail">${failure}</div>`;
+    }, {once: true});
+  }
 }
 
 /* ---------- Menus de série / d'exercice ---------- */
@@ -4409,7 +4464,7 @@ function chartPoints() {
 /* ---------- Miniatures rondes ---------- */
 const thumbUrl = L => rdOf(L) ? `rd/${rdOf(L)}-t.webp` : '';
 const thumbL = (L, sz = 42) => `<span class="th${rdOf(L) ? '' : ' noimg'}" style="--s:${sz}px">${rdOf(L) ? `<img src="${thumbUrl(L)}" alt="" decoding="async" referrerpolicy="no-referrer" class="thi" onload="this.classList.add('ok')" onerror="this.parentNode.classList.add('noimg');this.remove()">` : ''}</span>`;
-const thumb = (name, sz = 42) => { const own = typeof exMediaImg === 'function' ? exMediaImg(name) : ''; return own ? `<span class="th" style="--s:${sz}px"><img src="${own}" alt="" class="thi ok"></span>` : thumbL(libEntry(name), sz); };
+const thumb = (name, sz = 42) => { const own = typeof exMediaImg === 'function' ? exMediaImg(name) : ''; return own ? `<span class="th" style="--s:${sz}px"><img src="${own}" alt="" class="thi ok"></span>` : thumbL(exerciseGuideEntry(name), sz); };
 
 /* ---------- Séries détaillées des routines ---------- */
 const setsOf = e => (Array.isArray(e.sl) && e.sl.length) ? e.sl : Array.from({length: Math.max(1, +e.sets || 1)}, () => ({w: e.weight ?? '', r: String(e.reps ?? '')}));
@@ -6056,7 +6111,7 @@ function exPoints(name) {
   }).filter(p => p.v > 0);
 }
 function vExDetail() {
-  const name = cur().n, L = libEntry(name), ss = exSessions(name);
+  const name = cur().n, L = exerciseGuideEntry(name), ss = exSessions(name);
   const rec = computeRecords().find(r => exerciseKey(r.name) === exerciseKey(name));
   const pts = exPoints(name);
   const chips = [['1rm', '1RM estimé'], ['max', 'Charge max'], ['vol', 'Volume'], ['reps', 'Réps max']].map(([k, l]) => `<button class="chip ${exMetric === k ? 'on' : ''}" data-act="ex-metric" data-m="${k}">${l}</button>`).join('');
@@ -8439,7 +8494,7 @@ const ST_PRESETS = [
     SI('Croix de fer (rotation)', 'Iron cross (rotation)', 'Iron Cross Stretch', 30, 1),
     SI('Grenouille', 'Rocking frog', 'Rocking Frog Stretch', 40),
     SI('Haut du dos', 'Upper back', 'Upper Back Stretch', 30)]}];
-const stLib = lib => { const id = LIBBYNAME[norm(lib)] || libId(lib); return id ? LIBMAP[id] : null; };
+const stLib = it => LIBMAP[LIBBYNAME[norm(it.lib)]] || exerciseGuideEntry(it.lib || stName(it));
 const stName = it => T(it.n[0], it.n[1] || it.n[0]);
 const hidPre = () => (S.settings.hidePre = S.settings.hidePre || []);
 /* ordre perso des éléments « prêts » (glisser ≡ en mode sélection) */
@@ -8456,13 +8511,9 @@ const stVolTxt = it => { const n = stSets(it), sd = it.sides ? T(' par côté', 
   if (stK(it) === 'reps') return `${n > 1 ? n + ' × ' : ''}${esc(String(it.reps || 10))} ${T('rép.', 'reps')}${+it.hold > 0 ? ' · ' + T(`tenir ${+it.hold} s`, `hold ${+it.hold} s`) : ''}${sd}`;
   return `${n > 1 ? n + ' × ' : ''}${+it.sec || 30} s${sd}`; };
 const fmtMin = s => s >= 60 ? Math.round(s / 60) + ' min' : s + ' s';
-/* Image de couverture / miniature d'un étirement : ta photo, sinon l'illustration RepDB */
-/* Étirements écrits à la main ou par l'IA (sans lien vers la bibliothèque) : on reconnaît le mouvement par des mots-clés, en français ou en anglais */
-const ST_KW = [[/chat|vache|cat|cow/i, 'cat-cow'], [/bascule|pelvic|r[ée]troversion/i, 'pelvic-tilt'], [/psoas|fl[ée]chisseur|hip flexor|fente basse/i, 'kneeling-hip-flexor-stretch'], [/pont|bridge/i, 'glute-bridge'], [/dead ?bug|insecte mort/i, 'dead-bug'], [/bird ?dog|chien.?oiseau|quadrupédie/i, 'bird-dog'], [/enfant|child/i, 'childs-pose'], [/cobra|sphinx/i, 'cobra-stretch'], [/genou.{0,12}poitrine|knee.{0,6}chest|genoux.{0,12}poitrine/i, 'knee-to-chest'], [/torsion|twist|rotation (couch|lying)/i, 'supine-twist'], [/pigeon/i, 'pigeon-pose'], [/ischio|hamstring/i, 'seated-hamstring-stretch'], [/aiguille|thread the needle/i, 'thread-the-needle'], [/90.?90/i, '90-90-hip'], [/inclinaison lat|side bend|flexion lat/i, 'standing-side-bend'], [/papillon|butterfly/i, 'butterfly-stretch'], [/quadriceps|quad/i, 'lying-quad-stretch'], [/cou|neck|trap[eè]ze/i, 'neck-side-stretch'], [/triceps/i, 'overhead-triceps-stretch'], [/mollet|calf/i, 'standing-calf-stretch'], [/pector|chest|poitrine/i, 'doorway-chest-stretch'], [/piriform|figure ?4|fessier/i, 'bench-figure-4-glute-stretch'], [/grenouille|frog/i, 'frog-stretch'], [/world|plus grand/i, 'worlds-greatest-stretch'], [/[ée]paule|shoulder|delto/i, 'cross-body-shoulder-stretch'], [/dorsal|\blats?\b/i, 'bench-lat-stretch'], [/planche|plank|gainage/i, 'plank']];
-const ST_HAVE = new Set(['kneeling-hip-flexor-stretch', 'standing-side-bend', 'bird-dog', 'knee-to-chest', 'dead-bug', 'butterfly-stretch', 'lying-quad-stretch', 'neck-side-stretch', 'overhead-triceps-stretch', 'standing-calf-stretch', 'doorway-chest-stretch', 'bench-figure-4-glute-stretch', 'frog-stretch', 'worlds-greatest-stretch', 'cross-body-shoulder-stretch', 'bench-lat-stretch', 'plank']); // images présentes ; les nouvelles s'ajoutent ici
-const stKw = n => { const x = ST_KW.find(k => k[0].test(n || '')); return x && ST_HAVE.has(x[1]) ? x[1] : ''; };
-const stItImg = it => { const own = exMediaImg(stName(it)); if (own) return own; const L = it.lib ? stLib(it.lib) : null; if (L && rdOf(L)) return thumbUrl(L); const k = stKw(stName(it)); return k ? `rd/${k}-t.webp` : ''; };
-const stItBig = it => { const own = exMediaImg(stName(it)); if (own) return own; const L = it.lib ? stLib(it.lib) : null; if (L && rdOf(L)) return gifUrl(L); const k = stKw(stName(it)); return k ? `rd/${k}.webp` : ''; };
+/* Un étirement sans exercice identifié peut afficher sa photo personnelle. */
+const stItImg = it => exMediaImg(stName(it)) || thumbUrl(stLib(it));
+const stItBig = it => exMediaImg(stName(it)) || gifUrl(stLib(it));
 const stCover = rt => { for (const it of rt.items) { const u = stItBig(it); if (u) return u; } return ''; };
 const stTh = (it, i, sz = 44) => { const u = stItImg(it); return u ? `<span class="stth" style="--s:${sz}px"><img src="${u}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()"></span>` : `<span class="stth none" style="--s:${sz}px">${i + 1}</span>`; };
 const stMeta = rt => `${fmtMin(stDur(rt))} · ${rt.items.length} ${T('étirements', 'stretches')}`;
@@ -8599,7 +8650,7 @@ function stAiAdd(txt) {
 }
 /* ----- Lecteur guidé ----- */
 let stp = null, stWake = null;
-function stSteps(rt) { const out = []; rt.items.forEach((it, k) => { const L = it.lib ? stLib(it.lib) : null, n = stSets(it); for (let set = 1; set <= n; set++) { if (it.sides) { out.push({it, L, k, side: 1, set, n}); out.push({it, L, k, side: 2, set, n}); } else out.push({it, L, k, side: 0, set, n}); } }); return out; }
+function stSteps(rt) { const out = []; rt.items.forEach((it, k) => { const L = stLib(it), n = stSets(it); for (let set = 1; set <= n; set++) { if (it.sides) { out.push({it, L, k, side: 1, set, n}); out.push({it, L, k, side: 2, set, n}); } else out.push({it, L, k, side: 0, set, n}); } }); return out; }
 function startStretch(id) { const rt = stAll().find(x => x.id === id); if (rt) startStretchObj(rt); }
 function startStretchObj(rt) {
   if (!rt || !rt.items.length) return;
@@ -8624,6 +8675,13 @@ function stopStretch() { if (stp) clearInterval(stp.int); stp = null; stSave(); 
 function vStPlay() {
   if (!stp) return `<div class="empty">${T('Aucune séance d\'étirements en cours.', 'No stretching session running.')}<button class="btn primary block" data-act="st-done" style="margin-top:12px">${T('Retour aux étirements', 'Back to stretching')}</button></div>`;
   setTimeout(() => stDraw(false), 0);
+  const lang = T('fr', 'en');
+  if (!TXT[lang]) {
+    const session = stp;
+    loadTxt(lang).then(data => {
+      if (data && stp === session && lang === T('fr', 'en')) stDraw(true);
+    });
+  }
   return `<div id="stpl">${stHtml()}</div>`;
 }
 const sideTxt = s => s === 1 ? T('Côté gauche', 'Left side') : s === 2 ? T('Côté droit', 'Right side') : '';
@@ -8667,7 +8725,6 @@ function stImg(st) {
   const own = exMediaImg(stName(st.it));
   if (own) return `<div class="stgif own"><img src="${own}" alt=""></div>`;
   if (st.L && rdOf(st.L)) return `<div class="stgif rd"><img src="${gifUrl(st.L)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('none');this.remove()"></div>`;
-  const k = stKw(stName(st.it)); if (k) return `<div class="stgif rd"><img src="rd/${k}.webp" alt="" onerror="this.parentNode.classList.add('none');this.remove()"></div>`;
   return '';
 }
 function stGoto(i) {
@@ -9032,10 +9089,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.222.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.223.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.222.0', d: '2026-12-01', fr: ["Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
+  {v: '9.223.0', d: '2026-12-01', fr: ["Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
   {v: '9.201.0', d: '2026-11-30', fr: ["Donjon : chaque salle cache un trésor au hasard (potion, Or… ou rien), et le coffre du bout est une surprise : rare, épique ou légendaire, avec 50 à 150 Or. La dernière case de la barre est alignée.","Quitte ou double : après un dé réussi, tu peux relancer pour viser le rang suivant. Si tu rates, le coffre revient à son rang de départ.","Marchand : chaque objet a sa légende, la règle est dans le petit i. Barnabé a maintenant sa ligne dans la Guilde, avec la bonne affaire de la semaine.","Guilde : la case Amis et défis est retirée (l'onglet Amis est déjà en bas).","Aux rangs Vétéran, Maître et Grand maître, une aura entoure ton héros. L'image du Sage est nettoyée (plus de blanc dans l'anneau)."], en: ["Dungeon: each room hides a random treasure (potion, Gold… or nothing), and the final chest is a surprise: rare, epic or legendary, with 50 to 150 Gold. The last box of the bar is aligned.","Double or nothing: after a successful roll, you can roll again for the next rank. Miss and the chest goes back to its starting rank.","Merchant: each item has its legend, the rule is in the little i. Barnaby now has his own row in the Guild, with the deal of the week.","Guild: the Friends and challenges row is removed (the Friends tab is already at the bottom).","At Veteran, Master and Grandmaster ranks, an aura surrounds your hero. The Sage image is cleaned up (no more white in the ring)."]},
@@ -15452,8 +15509,8 @@ function onClickAct0(e) {
 
     /* fiche exercice / bibliothèque */
     case 'exo': openExo(b.dataset.n); break;
-    case 'exo-link': { const nm = b.dataset.n; closeModal(); openPicker({title: `Lier « ${nm} »`, libOnly: true, cb: p => { if (p.lib) { S.links[norm(nm)] = p.lib; save(); render(); toast('🔗 Exercice lié'); openExo(nm); } }}); break; }
-    case 'exo-unlink': { const nm = b.dataset.n; S.links[norm(nm)] = 0; save(); closeModal(); render(); toast('Image retirée'); break; }
+    case 'exo-link': { const nm = b.dataset.n; closeModal(); openPicker({title: T(`Lier « ${nm} »`, `Link “${nm}”`), libOnly: true, cb: p => { if (p.lib) { S.links[norm(nm)] = p.lib; save(); render(); toast(T('Exercice lié', 'Exercise linked')); openExo(nm); } }}); break; }
+    case 'exo-unlink': { const nm = b.dataset.n; S.links[norm(nm)] = 0; save(); closeModal(); render(); toast(T('Lien retiré', 'Link removed')); break; }
     case 'pk-chip': { const i = +b.dataset.i; pk.chip = pk.chip === i ? -1 : i; renderPicker(); break; }
     case 'pick': doPick(+b.dataset.i); break;
 
@@ -16559,7 +16616,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 function offlinePrep() { try {
   if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller || !navigator.onLine) return;
   const names = new Set(); S.routines.forEach(r => (r.exercises || []).forEach(e => names.add(e.name))); S.history.slice(-10).forEach(h => h.exercises.forEach(e => names.add(e.name)));
-  const urls = []; names.forEach(n => { const L = libEntry(n), k = L && rdOf(L); if (k) urls.push(`rd/${k}-t.webp`, `rd/${k}.webp`); });
+  const urls = []; names.forEach(n => { const k = rdOf(exerciseGuideEntry(n)); if (k) urls.push(`rd/${k}-t.webp`, `rd/${k}.webp`); });
   const sig = dkey(new Date()) + ':' + strHash(urls.join('|')); let old = ''; try { old = localStorage.getItem('rl-offp') || ''; } catch (e) {}
   if (!urls.length || old === sig) return; navigator.serviceWorker.controller.postMessage({type: 'precache', urls}); try { localStorage.setItem('rl-offp', sig); } catch (e) {}
 } catch (e) {} }
