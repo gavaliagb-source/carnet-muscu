@@ -224,6 +224,8 @@ button.chip{cursor:pointer}
 .bar .track{height:14px;background:var(--card2);border-radius:7px;overflow:hidden}
 .bar .fill{height:100%;background:var(--accent);border-radius:7px}
 .bar b{text-align:right;font-variant-numeric:tabular-nums}
+.bm-muscle{width:100%;padding:8px 4px;border:0;border-radius:8px;background:none;color:var(--text);text-align:left}
+.bm-muscle[aria-pressed="true"]{background:var(--card2);box-shadow:inset 0 0 0 1px var(--accent)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.grid2>*{min-width:0}
 .ie{display:inline-flex;vertical-align:-.18em;line-height:1}.ie .ico{flex:none}
 .mythm{display:flex;gap:0;align-items:stretch}.mythm .btn:first-child{flex:1;min-width:0;text-align:left;border-radius:10px 0 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mythm .btn+.btn{border-radius:0 10px 10px 0;border-left:0;padding:0 10px}
@@ -1276,6 +1278,10 @@ html.moving .dghero{animation-play-state:paused}
 .recovery-figures figure{min-width:0;margin:0;padding:10px 4px 8px;border:1px solid #343f50;border-radius:12px;background:radial-gradient(ellipse at 50% 38%,#243044 0%,#151c28 62%,#101620 100%);color:#c9d3e1;text-align:center}
 .recovery-figures canvas{display:block;width:100%;max-width:156px;height:auto;margin:auto;cursor:pointer}
 .recovery-figures figcaption{font-size:12px;font-weight:600;margin:6px 0 2px}
+.sthist-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:0;border:0;background:none;color:var(--text);text-align:left}
+.sthist-main .strn{flex:1;min-width:0}
+.sthist-main .strn b{overflow-wrap:anywhere}
+.ntf-message{white-space:pre-wrap;overflow-wrap:anywhere}
 .recovery-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 5px;color:var(--muted);font-size:11px}
 .recovery-legend span{display:flex;align-items:center;gap:6px}
 .recovery-legend i{width:7px;height:7px;border-radius:50%;background:var(--tone);flex:none}
@@ -2041,7 +2047,7 @@ const INC_OPTS = () => S.settings.unit === 'kg' ? [0.5, 1, 1.25, 2, 2.5, 5] : [1
 /* Sauvegarde différée : plusieurs actions rapprochées (séries cochées) = une seule écriture, 400 ms après la dernière.
    Écriture immédiate quand l'appli passe en arrière-plan ou se ferme, pour ne rien perdre. */
 let saveT = 0;
-function saveLocalNow() { clearTimeout(saveT); saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast(T('⚠️ Sauvegarde impossible : la mémoire du navigateur est pleine. Exporte tes données dans Réglages.', '⚠️ Could not save: browser storage is full. Export your data in Settings.')); } }
+function saveLocalNow() { clearTimeout(saveT); saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast(T('⚠️ Sauvegarde impossible : la mémoire du navigateur est pleine. Exporte tes données dans Réglages.', '⚠️ Could not save: browser storage is full. Export your data in Settings.'), false); } }
 function saveLocal(now) { if (now) { saveLocalNow(); return; } clearTimeout(saveT); saveT = setTimeout(saveLocalNow, 400); }
 window.addEventListener('pagehide', () => { if (saveT) saveLocalNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) saveLocalNow(); });
@@ -2101,13 +2107,16 @@ let undoSnap = null, undoT = null;
 function snap() { undoSnap = JSON.stringify(S); }
 function undoToast(msg) {
   const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span> <button class="btn sm" data-act="undo" style="margin-left:10px">↩ ${T('Annuler', 'Undo')}</button>`;
-  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show'); undoSnap = null; }, 5000);
+  t.classList.add('show'); toastOn = true; clearTimeout(toastT);
+  toastT = setTimeout(() => { undoSnap = null; toastNext(); }, 5000);
+  rememberToast(msg);
 }
 /* Messages : une file d'attente, chaque message a son temps d'affichage (les récompenses de fin de séance ne s'écrasent plus) */
 const toastQ = []; let toastOn = false;
-function toast(msg) {
+function toast(msg, persist = true) {
   msg = String(msg ?? ''); if (!msg) return; const cur = $('#toast');
   if ((toastOn && cur.textContent === msg) || toastQ.includes(msg)) return; // pas de doublon
+  rememberToast(msg, persist);
   toastQ.push(msg); if (toastQ.length > 5) toastQ.splice(0, toastQ.length - 5); if (!toastOn) toastNext();
 }
 function toastNext() {
@@ -2115,7 +2124,7 @@ function toastNext() {
   if (msg == null) { toastOn = false; t.classList.remove('show'); return; }
   toastOn = true; t.textContent = msg; t.setAttribute('role', 'status'); t.classList.add('show');
   const ms = Math.min(7000, Math.max(2400, msg.length * 55)) - (toastQ.length ? 600 : 0); // plus court s'il y en a d'autres qui attendent
-  toastT = setTimeout(() => { if (toastQ.length) { t.classList.remove('show'); setTimeout(toastNext, 220); } else { toastOn = false; t.classList.remove('show'); } }, ms);
+  toastT = setTimeout(() => { if (toastQ.length) { t.classList.remove('show'); toastT = setTimeout(toastNext, 220); } else { toastOn = false; t.classList.remove('show'); } }, ms);
 }
 /* Confirmation maison (remplace la boîte du téléphone, en anglais sur Android) */
 function askConfirm(msg, ok, danger) {
@@ -5891,9 +5900,26 @@ function vProfile() {
     ${secEdit === 'pf' ? '' : `<button class="linkbtn" style="margin:14px auto 0;display:block" data-act="pfcust">${T('Personnaliser le profil', 'Customize profile')}</button>`}`;
 }
 let histLim = 40;
+function stHistItems(x) {
+  if (Array.isArray(x.items)) return x.items;
+  const routines = stAll();
+  const rt = routines.find(r => r.id === x.rid);
+  if (rt) return rt.items;
+  const name = norm(x.name || '');
+  const matches = name ? routines.filter(r => r.n.some(n => norm(n || '') === name)) : [];
+  return matches.length === 1 ? matches[0].items : [];
+}
 function stHistCard(x) {
-  const rt = stAll().find(r => r.id === x.rid), d = new Date(x.date);
-  return `<div class="card sthist">${rt && rt.items[0] ? stTh(rt.items[0], 0, 44) : `<span class="stth none" style="--s:44px">${ic('person', 20)}</span>`}<span class="strn" style="flex:1"><b>${esc(x.name || T('Étirements', 'Stretching'))}</b><span class="muted small">${T('Étirements', 'Stretching')} · ${d.toLocaleDateString(LOC(), {weekday: 'short', day: 'numeric', month: 'short'})} · ${fmtDur((+x.sec || 0) * 1000)}</span></span><button class="btn sm" data-act="sthist-del" data-id="${esc(x.id || x.date)}" aria-label="${T('Supprimer', 'Delete')}">${ic('trash', 16)}</button></div>`;
+  const [first] = stHistItems(x), d = new Date(x.date), id = esc(x.id || x.date);
+  return `<div class="card sthist"><button class="sthist-main" data-act="sthist-open" data-id="${id}">${first ? stTh(first, 0, 44) : `<span class="stth none" style="--s:44px">${ic('person', 20)}</span>`}<span class="strn"><b>${esc(x.name || T('Étirements', 'Stretching'))}</b><span class="muted small">${T('Étirements', 'Stretching')} · ${d.toLocaleDateString(LOC(), {weekday: 'short', day: 'numeric', month: 'short'})} · ${fmtDur((+x.sec || 0) * 1000)}</span></span><span class="muted" aria-hidden="true">›</span></button><button class="btn sm" data-act="sthist-del" data-id="${id}" aria-label="${T('Supprimer', 'Delete')}">${ic('trash', 16)}</button></div>`;
+}
+function stHistOpen(id) {
+  const x = (S.stretchLog || []).find(entry => (entry.id || entry.date) === id);
+  if (!x) return;
+  const items = stHistItems(x), date = new Date(x.date).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+  modal(`<div class="row between" style="gap:10px"><h2 style="margin:0">${esc(x.name || T('Étirements', 'Stretching'))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
+    <p class="muted small">${date} · ${fmtDur((+x.sec || 0) * 1000)}</p>
+    ${items.length ? `<h3>${Array.isArray(x.items) ? T('Exercices de la séance', 'Session exercises') : T('Exercices de la routine actuelle', 'Exercises in the current routine')}</h3><div class="stdl">${items.map((it, i) => `<div class="stdi">${stTh(it, i, 46)}<span class="strn"><b>${esc(stName(it))}</b><span class="muted small">${stVolTxt(it)}</span></span></div>`).join('')}</div>` : `<p class="muted small">${T('La liste des exercices de cette séance est introuvable.', 'The exercise list for this session is unavailable.')}</p>`}`, {id: 'sthistdetail'});
 }
 function pfHist() { /* 9.200 : les dernières séances directement sous le tableau de bord (au lieu d'une case) */
   const L = [...S.history.map(h => ({t: h.date, h})), ...(S.stretchLog || []).map(x => ({t: x.date, x}))].sort((a, b) => new Date(b.t) - new Date(a.t));
@@ -5981,49 +6007,28 @@ function vRadar() {
     <div class="card">${RGROUPS.map(([l], i) => `<div class="row between" style="padding:7px 0;border-bottom:1px dashed var(--line)"><span>${l}</span><span><b>${f1c(cv[i])}</b> <span class="muted small">séries (avant : ${f1c(pv[i])})</span></span></div>`).join('')}
     <p class="muted small" style="margin:10px 0 0">${T('Comment on compte', 'How it counts')}${ib(T('Comment on compte', 'How it counts'), T('Muscle principal = 1 série, muscle secondaire = 0,5. Les séries d\'échauffement ne comptent pas.', 'Main muscle = 1 set, secondary muscle = 0.5. Warm-up sets do not count.'))}</p></div>`;
 }
-/* Carte thermique : [forme, muscle, géométrie…] ; forme c=cercle e=ellipse r=rectangle p=polygone */
-const BODY_BASE = [['c', null, 70, 22, 15], ['r', null, 63, 34, 14, 12, 3], ['r', null, 45, 44, 50, 98, 18], ['r', null, 20, 52, 20, 92, 10], ['r', null, 100, 52, 20, 92, 10],
-  ['r', null, 46, 138, 23, 142, 11], ['r', null, 71, 138, 23, 142, 11], ['e', null, 56, 286, 9, 5], ['e', null, 84, 286, 9, 5]];
-const BODY_F = BODY_BASE.concat([['p', 'traps', '56,45 84,45 79,53 61,53'],
-  ['e', 'delts', 40, 60, 13, 12], ['e', 'delts', 100, 60, 13, 12], ['e', 'pectorals', 58, 70, 14, 11], ['e', 'pectorals', 82, 70, 14, 11],
-  ['e', 'biceps', 30, 88, 8, 16], ['e', 'biceps', 110, 88, 8, 16], ['e', 'forearms', 29, 124, 7, 17], ['e', 'forearms', 111, 124, 7, 17],
-  ['r', 'abs', 58, 85, 24, 50, 8], ['r', 'abs', 49, 89, 8, 40, 4], ['r', 'abs', 83, 89, 8, 40, 4],
-  ['e', 'quads', 57, 186, 11, 34], ['e', 'quads', 83, 186, 11, 34], ['e', 'adductors', 70, 164, 4, 16],
-  ['e', 'calves', 57, 252, 8, 24], ['e', 'calves', 83, 252, 8, 24]]);
-const BODY_B = BODY_BASE.concat([['p', 'traps', '54,44 86,44 92,58 70,82 48,58'],
-  ['e', 'delts', 40, 60, 13, 12], ['e', 'delts', 100, 60, 13, 12], ['r', 'upper back', 58, 64, 24, 26, 6],
-  ['p', 'lats', '47,70 57,74 60,112 50,106'], ['p', 'lats', '93,70 83,74 80,112 90,106'], ['r', 'spine', 59, 112, 22, 24, 6],
-  ['e', 'triceps', 30, 88, 8, 16], ['e', 'triceps', 110, 88, 8, 16], ['e', 'forearms', 29, 124, 7, 17], ['e', 'forearms', 111, 124, 7, 17],
-  ['e', 'abductors', 47, 148, 5, 10], ['e', 'abductors', 93, 148, 5, 10], ['e', 'glutes', 59, 152, 12, 13], ['e', 'glutes', 81, 152, 12, 13],
-  ['e', 'hamstrings', 57, 194, 10, 30], ['e', 'hamstrings', 83, 194, 10, 30], ['e', 'calves', 57, 250, 9, 24], ['e', 'calves', 83, 250, 9, 24]]);
 const HEAT = ['#38bdf8', '#34d399', '#facc15', '#fb923c', '#ef4444'];
 const heatLv = (v, max) => v > 0 ? Math.min(4, Math.floor(v / max * 5 - 1e-9)) : -1;
 function heatLegend() {
   return `<div class="heatleg"><span class="small muted">${T('Peu', 'Little')}</span>${HEAT.map(c => `<i style="background:${c}"></i>`).join('')}<span class="small muted">${T('Beaucoup', 'A lot')}</span></div>`;
 }
-function bodySVG(shapes, vals, max, dx) {
-  return shapes.map(([t, m, ...g]) => {
-    const v = m ? (vals[m] || 0) : 0;
-    const lv = heatLv(v, max), st = !m ? 'fill:var(--card2)' : lv >= 0 ? `fill:${HEAT[lv]};stroke:var(--bg);stroke-width:1` : 'fill:var(--line)';
-    if (t === 'c') return `<circle cx="${g[0] + dx}" cy="${g[1]}" r="${g[2]}" style="${st}"/>`;
-    if (t === 'e') return `<ellipse cx="${g[0] + dx}" cy="${g[1]}" rx="${g[2]}" ry="${g[3]}" style="${st}"/>`;
-    if (t === 'r') return `<rect x="${g[0] + dx}" y="${g[1]}" width="${g[2]}" height="${g[3]}" rx="${g[4]}" style="${st}"/>`;
-    return `<polygon points="${g[0].split(' ').map(q => { const [x, y] = q.split(',').map(Number); return (x + dx) + ',' + y; }).join(' ')}" style="${st}"/>`;
-  }).join('');
-}
-let bmP = 7;
-function vBodyMap() {
+let bmP = 7, bmSelection = '';
+function bodyVolumeMap() {
   const now = new Date(), D = 864e5;
   const {out, sessions} = volumeBy(new Date(+now - bmP * D), new Date(+now + D));
-  const max = Math.max(1, ...Object.values(out));
-  const seg = [[7, '7 jours'], [30, '30 jours'], [90, '3 mois']].map(([k, l]) => `<button class="${bmP === k ? 'on' : ''}" data-act="bm-p" data-p="${k}">${l}</button>`).join('');
+  return {out, sessions, max: Math.max(1, ...Object.values(out))};
+}
+function vBodyMap() {
+  const {out, sessions, max} = RC.bodyVolumeMap = bodyVolumeMap();
+  const seg = [[7, T('7 jours', '7 days')], [30, T('30 jours', '30 days')], [90, T('3 mois', '3 months')]].map(([k, l]) => `<button class="${bmP === k ? 'on' : ''}" data-act="bm-p" data-p="${k}">${l}</button>`).join('');
   const rows = Object.entries(out).sort((a, b) => b[1] - a[1]);
+  const count = f1c(out[bmSelection] || 0);
   return `<div class="seg">${seg}</div>
-    <div class="card"><svg viewBox="0 0 300 312" width="100%" role="img" aria-label="Carte des muscles travaillés">${bodySVG(BODY_F, out, max, 0)}${bodySVG(BODY_B, out, max, 160)}
-      <text x="70" y="308" text-anchor="middle" style="fill:var(--muted);font-size:12px">Avant</text><text x="230" y="308" text-anchor="middle" style="fill:var(--muted);font-size:12px">Arrière</text></svg>
-      ${heatLegend()}</div>
-    <div class="card"><h3>Séries par muscle</h3><p class="muted small" style="margin:2px 0 8px">${sessions} séance${sessions > 1 ? 's' : ''} sur ${bmP} jours</p>
-    ${rows.length ? rows.map(([m, v]) => `<div class="bar"><span>${esc(musN(m))}</span><div class="track"><div class="fill" style="width:${Math.max(3, v / max * 100)}%;background:${HEAT[Math.max(0, heatLv(v, max))]}"></div></div><b>${f1c(v)}</b></div>`).join('') : '<div class="empty">Aucune donnée pour cette période.</div>'}</div>`;
+    <div class="card">${muscleMapFigures()}${heatLegend()}
+      <div class="recovery-selection" aria-live="polite">${bmSelection ? `<b>${esc(musN(bmSelection))}</b><span>${T(`${count} séries sur cette période`, `${count} sets in this period`)}</span>` : `<span>${T('Touche un muscle pour voir son volume.', 'Tap a muscle to see its training volume.')}</span>`}</div>
+    </div>
+    <div class="card"><h3>${T('Séries par muscle', 'Sets per muscle')}</h3><p class="muted small" style="margin:2px 0 8px">${T(`${sessions} séance${sessions > 1 ? 's' : ''} sur ${bmP} jours`, `${sessions} workout${sessions !== 1 ? 's' : ''} over ${bmP} days`)}</p>
+    ${rows.length ? rows.map(([m, v]) => `<button class="bar bm-muscle" data-act="bm-muscle" data-m="${esc(m)}" aria-pressed="${m === bmSelection}"><span>${esc(musN(m))}</span><span class="track"><span class="fill" style="display:block;width:${Math.max(3, v / max * 100)}%;background:${HEAT[Math.max(0, heatLv(v, max))]}"></span></span><b>${f1c(v)}</b></button>`).join('') : `<div class="empty">${T('Aucune donnée pour cette période.', 'No data for this period.')}</div>`}</div>`;
 }
 let topP = 90;
 function vTopEx() {
@@ -8824,8 +8829,11 @@ function stTick() {
   stDraw(false);
 }
 function stFinish() {
+  if (!stp || stp.done) return;
   const sec = Math.round((Date.now() - stp.t0) / 1000), rt = stp.rt;
-  setTimeout(() => { try { stCheck(); } catch (e) {} }, 800); (S.stretchLog = S.stretchLog || []).push({id: 'stretch-' + stp.t0, date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec});
+  const items = rt.items.map(({n, lib, k, sets, reps, hold, sides, sec}) => ({n: [...n], lib, k, sets, reps, hold, sides, sec}));
+  setTimeout(() => { try { stCheck(); } catch (e) {} }, 800);
+  (S.stretchLog = S.stretchLog || []).push({id: 'stretch-' + stp.t0, date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec, items});
   try { if (compOn() && GAME()) { const ck = compOf(); if (ck.st >= 0) { const a = bondAdd('st'); if (a) setTimeout(() => toast(T(`${ck.name} : +${a} cœurs à lui donner (caresse-le)`, `${ck.name}: +${a} hearts to give (pet it)`)), 900); } } } catch (e) {}
   save(); clearInterval(stp.int); clearNotif(); try { if (frOn()) frQueue(false); } catch (e) {}
   stp.done = true; stSave(); setTimeout(() => liveSync(true), 100); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, c\'est fini!', 'Well done, all done!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.items.length} ${T('étirements', 'stretches')}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div><button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;
@@ -9164,10 +9172,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.231.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.232.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.231.0', d: '2026-12-02', fr: ["Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
+  {v: '9.232.0', d: '2026-12-02', fr: ["Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
   {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
@@ -11157,7 +11165,7 @@ function cbParts(body) {
   return parts;
 }
 const CB_DEVICE_SETTINGS = ['hc', 'hcLast', 'hcType', 'hcW', 'hcxAuto', 'hcxOff', 'push', 'notif', 'notifStart', 'iosHintOff', 'lab', 'seenVer', 'newsDay'];
-const CB_DEVICE_FIELDS = ['pushTopics', 'use', 'useId', 'useQ', 'hcX', 'hcx', 'notifInit'];
+const CB_DEVICE_FIELDS = ['pushTopics', 'use', 'useId', 'useQ', 'hcX', 'hcx', 'notifInit', 'appMessages'];
 const CB_CHAT_FIELDS = ['gcm', 'gcr', 'gcmOk', 'gcrOk'];
 function accountSnapshot(state = S) {
   const {active, cb, cloud, gd, syncWorkout, ...data} = state;
@@ -14860,6 +14868,13 @@ function render() {
   if (GAME() && !S.active && S.history.length) setTimeout(revealCheck, 1500);
 }
 function afterRender(c) {
+  if (c.v === 'st-body') {
+    const {out, max} = RC.bodyVolumeMap || bodyVolumeMap();
+    paintMuscleMap(m => {
+      const color = HEAT[heatLv(out[m] || 0, max)];
+      return color ? [color, color] : RECOVERY_COLORS.unknown;
+    }, bmSelection, m => { bmSelection = m; render(); });
+  }
   if (c.v === 'recov') {
     const {f} = RC.recoveryMap || recovery();
     paintMuscleMap(m => RECOVERY_COLORS[recoveryBand(m in f ? Math.round((1 - f[m]) * 100) : null)], recoverySelection,
@@ -15860,6 +15875,7 @@ function onClickAct0(e) {
     case 'st-save': { if (!stDraft.items.length) { toast(T('Ajoute au moins un étirement', 'Add at least one stretch')); break; } S.stretches = S.stretches || []; const i = S.stretches.findIndex(x => x.id === stDraft.id); if (i >= 0) S.stretches[i] = stDraft; else S.stretches.push(stDraft); save(); stDraft = null; closeAll(); render(); toast(T('🧘 Routine enregistrée', '🧘 Routine saved')); break; }
     case 'st-pause': if (stp) { if (stp.paused) { stp.end = Date.now() + stp.paused; stp.paused = null; } else stp.paused = Math.max(0, stp.end - Date.now()); stDraw(true); } break;
     case 'st-next': if (stp) { if (stp.phase === 'reps') { stp.held += Math.round((Date.now() - (stp.r0 || Date.now())) / 1000); haptic([60, 40, 60]); } if (stp.i + 1 >= stp.steps.length) stFinish(); else stGoto(stp.i + 1); } break;
+    case 'sthist-open': stHistOpen(b.dataset.id); break;
     case 'sthist-del': if (ask(T('Supprimer cette séance d\'étirements?', 'Delete this stretching session?'))) { snap(); S.stretchLog = (S.stretchLog || []).filter(x => (x.id || x.date) !== b.dataset.id); save(); render(); undoToast(T('Séance supprimée', 'Session deleted')); } break;
     case 'st-end': if (stp && !stp.done && ask(T('Terminer la séance d\'étirements maintenant?', 'Finish the stretching session now?'))) stFinish(); break;
     case 'st-quit': if (stp && ask(T('Abandonner la séance? Elle ne sera pas enregistrée.', 'Quit the session? It will not be saved.'))) { stopStretch(); clearNotif(); setRoot('stretch'); render(); } break;
@@ -15892,6 +15908,7 @@ function onClickAct0(e) {
     case 'ex-metric': exMetric = b.dataset.m; animNext = true; render(); break;
     case 'rad-p': radP = +b.dataset.p; render(); break;
     case 'bm-p': bmP = +b.dataset.p; render(); break;
+    case 'bm-muscle': bmSelection = b.dataset.m; render(); break;
     case 'top-p': topP = +b.dataset.p; render(); break;
     case 'month-prev': mon.m--; if (mon.m < 0) { mon.m = 11; mon.y--; } render(); break;
     case 'month-next': mon.m++; if (mon.m > 11) { mon.m = 0; mon.y++; } render(); break;
@@ -15947,7 +15964,13 @@ function onClickAct0(e) {
     }}); break;
     case 'del-routine': if (r) { snap(); S.routines = S.routines.filter(x => x.id !== rid); rdraft = null; rdirty = false; save(); closeAll(); setRoot('train'); render(); undoToast(T(`« ${r.name} » supprimée`, `“${r.name}” deleted`)); } break;
     case 'close': closeModal(); break;
-    case 'undo': if (undoSnap) { const keepCloud = S.cloud; S = migrate(JSON.parse(undoSnap)); S.cloud = keepCloud; undoSnap = null; save(); closeAll(); render(); $('#toast').classList.remove('show'); toast(T('↩ Annulé', '↩ Undone')); } break;
+    case 'undo': if (undoSnap) {
+      const {cloud, appMessages} = S;
+      S = migrate({...JSON.parse(undoSnap), cloud, appMessages});
+      undoSnap = null; save(); closeAll(); render();
+      clearTimeout(toastT); toastOn = false; $('#toast').classList.remove('show');
+      toast(T('↩ Annulé', '↩ Undone'));
+    } break;
 
     /* fiche exercice / bibliothèque */
     case 'exo': openExo(b.dataset.n); break;
@@ -16449,7 +16472,17 @@ var H_RE = /^[a-z0-9._]{3,20}$/;
 function hNorm(s) { return norm(String(s || '')).trim().replace(/^@+/, '').replace(/\s+/g, '.').replace(/[^a-z0-9._]/g, '').slice(0, 20); }
 function myH() { return S.settings.handle || ''; }
 function NOTIFS() { return (S.notifs = S.notifs || []); }
-function notifUnread() { return NOTIFS().filter(n => !n.read).length; }
+function notifUnread() { return [...NOTIFS(), ...(S.appMessages || [])].filter(n => !n.read).length; }
+function rememberToast(txt, persist = true) {
+  if (obSt?.mode === 'demo') return;
+  const now = Date.now(), recent = n => n.txt === txt && now - new Date(n.t).getTime() < 60000;
+  const messages = S.appMessages = S.appMessages || [];
+  if (messages.some(recent) || (S.notifs || []).some(recent)) return;
+  messages.unshift({type: 'toast', txt, t: new Date(now).toISOString(), read: false});
+  if (messages.length > 60) messages.length = 60;
+  if (persist) saveLocal();
+  bellUpd();
+}
 function notifAdd(n, read) {
   const a = NOTIFS(); if (n.key && a.some(x => x.key === n.key)) return false;
   a.unshift(Object.assign({id: uid(), t: new Date().toISOString(), read: !!read}, n)); if (a.length > 60) a.length = 60;
@@ -16600,6 +16633,7 @@ function notifScan() {
   if (first) { S.notifInit = 1; saveLocal(); }
 }
 function notifLine(n) {
+  if (n.type === 'toast') return `<div class="ntf${n.read ? '' : ' unread'}"><span class="frav sm">${ic('bell', 16)}</span><div style="flex:1;min-width:0" class="small"><div class="ntf-message">${esc(n.txt)}</div><div class="muted">${frAgo(n.t)}</div></div>${n.read ? '' : '<i class="ndot"></i>'}</div>`;
   const nm = `<b>${esc(n.name || '')}</b>`;
   const txt = n.type === 'cheer' ? T(`${nm} t'a envoyé ${esc(n.e || '🔥')} pendant ta séance`, `${nm} sent you ${esc(n.e || '🔥')} during your workout`)
     : n.type === 'raid' ? T(`${nm} a lancé ${esc(n.txt || '')} sur le boss : ${n.bl ? 'bloqué, ' : n.cr ? 'critique! ' : ''}−${(+n.d || 0).toLocaleString(LOC())}`, `${nm} used ${esc(n.txt || '')} on the boss: ${n.bl ? 'blocked, ' : n.cr ? 'critical! ' : ''}−${(+n.d || 0).toLocaleString(LOC())}`)
@@ -16644,7 +16678,13 @@ function reqRow(r) { return `<div class="ntf unread"><span class="frav sm">${esc
   <div class="row" style="gap:8px;margin:-2px 0 10px"><button class="btn primary sm" style="flex:1" data-act="req-ok" data-u="${esc(r.uid)}">${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="req-no" data-u="${esc(r.uid)}">${T('Refuser', 'Decline')}</button></div>`; }
 function vNotifs() {
   const fr = FRS(), ins = fr.reqIn || [], outs = fr.reqOut || [], list = NOTIFS().filter(n => !(n.type === 'req' && !n.done && ins.some(r => r.uid === n.uid)) && !(n.type === 'ch' && !n.done) && !(n.type === 'gi' && !n.done)), gis = NOTIFS().filter(n => n.type === 'gi' && !n.done);
-  setTimeout(() => { let ch = false; NOTIFS().forEach(n => { if (!n.read && !((n.type === 'req' || n.type === 'ch' || n.type === 'gi') && !n.done)) { n.read = true; ch = true; } }); if (ch) { saveLocal(); } }, 1500);
+  list.push(...(S.appMessages || []));
+  list.sort((a, b) => new Date(b.t) - new Date(a.t));
+  setTimeout(() => {
+    if (cur().v !== 'notifs') return;
+    const unread = list.filter(n => !n.read && !(['req', 'ch', 'gi'].includes(n.type) && !n.done));
+    if (unread.length) { unread.forEach(n => { n.read = true; }); saveLocal(); }
+  }, 1500);
   const chi = (() => { try { return chInvites(); } catch (e) { return []; } })();
   return `${gis.length ? `<div class="sec-t">${T('INVITATIONS DE GUILDE', 'GUILD INVITES')}</div>${gis.map(n => `<div class="ntf unread"><span class="frav sm">${esc((n.name || '?')[0].toUpperCase())}</span><div style="flex:1;min-width:0" class="small"><b>${esc(n.name || '')}</b> ${T('t\'invite dans la guilde', 'invites you to the guild')} <b>« ${esc(n.gn || '')} »</b></div></div><div class="row" style="gap:8px;margin:-2px 0 10px"><button class="btn primary sm" style="flex:1" data-act="gi-ok" data-id="${esc(n.id)}">${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="gi-no" data-id="${esc(n.id)}">${T('Refuser', 'Decline')}</button></div>`).join('')}` : ''}${ins.length ? `<div class="sec-t">${T('DEMANDES D\'AMI', 'FRIEND REQUESTS')}</div>${ins.map(reqRow).join('')}` : ''}${chi.length ? `<div class="sec-t">${T('DÉFIS', 'CHALLENGES')}</div>${chi.map(c => { const d = frData[c.other] && frData[c.other].d; return `<div class="ntf unread"><span class="frav sm">⚔️</span><div style="flex:1;min-width:0" class="small"><b>${esc(d ? d.name : '?')}</b> ${T('te lance un défi', 'challenges you')}${CLN()} <b>${T(CH_KINDS[c.k][0][0], CH_KINDS[c.k][0][1])}</b> (7 ${T('jours', 'days')})${ggOf(c) ? `<br><span class="muted">${T('Gage du perdant', 'Loser\'s forfeit')}${CLN()} <b>${esc(ggName(ggOf(c)))}</b></span>` : ''}</div></div><div class="row" style="gap:8px;margin:-2px 0 10px"><button class="btn primary sm" style="flex:1" data-act="ch-ok" data-id="${c.id}">${T('Accepter', 'Accept')}</button><button class="btn sm" style="flex:1" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button></div>`; }).join('')}` : ''}
     <div class="sec-t">${T('RÉCENT', 'RECENT')}</div>${list.length ? list.map(notifLine).join('') : `<p class="muted center" style="margin:30px 0">${T('Rien de nouveau pour l\'instant.', 'Nothing new yet.')}</p>`}
