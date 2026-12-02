@@ -1,0 +1,209 @@
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+
+async function main() {
+  const browser = await chromium.launch({headless: true});
+  try {
+    const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', locale: 'fr-CA'});
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const date = '2026-12-02T18:00:00Z';
+    await page.clock.setFixedTime(new Date(date));
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({
+        settings: {onboarded: true, game: true, lang: 'fr', seenVer: '10.3.0', newsDay: '2026-12-02',
+          obAsk: true, tour: {main: 1, wo: 1}, name: 'Test'}
+      }));
+    });
+    await page.goto(process.argv[2] || 'http://localhost:8770/');
+    await page.evaluate(() => {
+      obClose(); closeAll();
+      S.settings.lang = 'fr';
+      startTimer(120);
+      bigTimerOpen();
+    });
+    const timer = page.locator('#fstimer');
+    const toggle = timer.locator('button.bt-toggle');
+    await toggle.waitFor();
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+    await toggle.click();
+    assert.equal(await timer.count(), 1);
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+    assert.match(await timer.getAttribute('class'), /minimal/);
+    assert.equal(await timer.locator('.btbtns button:visible').count(), 3);
+    assert.equal(await timer.locator('.btcomp:visible').count(), 0);
+    await page.reload();
+    await page.evaluate(() => { obClose(); closeAll(); go('setp', {k: 'son'}); });
+    assert.equal(await page.locator('[data-set="restCompanion"]').isChecked(), false);
+    await page.locator('[data-set="restCompanion"]').check();
+    assert.equal(await page.evaluate(() => restCompanionOn()), true);
+    await page.evaluate(() => {
+      closeAll();
+      S.chests = [{id: 'first', rar: 0, open: false}, {id: 'second', rar: 0, open: false},
+        {id: 'overflow', rar: 2, open: false, pot: 'luck', raidLoot: {item: 'scroll'}}];
+      S.pots = {luck: 7, big: 5};
+      S.inv = {scroll: 4, oil: 5, breach: 5};
+      S.gold = 500;
+      chestOpen('first');
+    });
+    const dismiss = page.locator('#chesto .ch-dismiss');
+    await dismiss.click();
+    assert.equal(await page.locator('#chesto').count(), 0);
+    assert.equal(await page.evaluate(() => S.chests[0].open), false);
+    const notice = await page.evaluate(() => ({entries: notifEntries(), actual: $('#toast').textContent, lang: S.settings.lang}));
+    assert.ok(notice.entries.some(n => n.txt === 'Coffre gardé en attente'), JSON.stringify({notice, errors}));
+
+    await page.evaluate(() => chestOpen('overflow'));
+    const goldBefore = await page.evaluate(() => goldN());
+    await page.locator('#chesto .chbox').click();
+    assert.equal(await dismiss.isVisible(), false);
+    assert.equal(await dismiss.isDisabled(), true);
+    await page.getByText('Stock max', {exact: false}).first().waitFor();
+    const overflow = await page.evaluate(() => ({gold: goldN(), scroll: invN('scroll'), luck: potN('luck')}));
+    assert.deepEqual(overflow, {gold: goldBefore + 70, scroll: 4, luck: 7});
+    await page.locator('#chesto [data-act="chest-close"]').click();
+    await page.evaluate(() => chestOpen('second'));
+    await page.locator('#chesto [data-dice]').click();
+    assert.equal(await dismiss.isVisible(), false);
+    assert.equal(await dismiss.isDisabled(), true);
+    assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem(KEY)).chests.find(c => c.id === 'second').dice));
+    await page.locator('#chesto .chbox').click();
+    assert.equal(await dismiss.isVisible(), false);
+
+    await page.evaluate(() => {
+      document.getElementById('chesto').remove();
+      modal(potBag(true), {id: 'potm'});
+    });
+    const bag = page.locator('#potm');
+    assert.match(await bag.locator('.potrow').filter({hasText: 'Parchemin de raid'}).textContent(), /×4\/3/);
+    assert.match(await bag.locator('.potrow').filter({hasText: 'Fiole de chance'}).textContent(), /×7\/5/);
+    assert.equal(await bag.locator('[data-act="pot-fuse"][data-id="oil"]').isDisabled(), true);
+    assert.match(await bag.locator('[data-act="pot-fuse"][data-id="oil"]').textContent(), /Stock max/);
+    await page.evaluate(() => { closeAll(); shopOpen(); });
+    const shop = page.locator('#shopm');
+    const oil = shop.locator('.shit').filter({has: page.locator('[data-act="shop-ask"][data-id="oil"]')});
+    assert.equal(await oil.locator('.ibtn').count(), 1);
+    assert.equal(await oil.locator('.shlore').evaluate(el => getComputedStyle(el).fontStyle), 'italic');
+    assert.ok(await oil.locator('.sheffect').textContent());
+    assert.equal(await oil.locator('[data-act="shop-ask"]').isDisabled(), true);
+    assert.match(await oil.locator('[data-act="shop-ask"]').textContent(), /Stock max/);
+    const luck = shop.locator('.shit').filter({has: page.locator('[data-act="shop-ask"][data-id="luck"]')});
+    assert.equal(await luck.locator('.ibtn').count(), 0);
+    await page.evaluate(() => {
+      closeAll();
+      S.stretchLog = [{id: 'stretch-record', name: 'Mobilité du dos', date: new Date().toISOString(), sec: 420,
+        items: [SI('Spine', 'Spine', 'Spine Stretch', 30)]}];
+      S.history = [{id: 'push', routineId: 'push-routine', routineName: 'Push B', duration: 25,
+        date: new Date(Date.now() - 3600e3).toISOString(), exercises: [{name: 'Développé couché (Barre)', sets: [{w: 100, r: 10}]}]}];
+      setRoot('profile');
+      render();
+    });
+    const stretch = page.locator('details[data-hid="stretch-record"]');
+    assert.equal(await stretch.locator('[data-act="sthist-del"]').isVisible(), false);
+    assert.equal(await stretch.locator('summary button').count(), 0);
+    await stretch.locator('summary').click();
+    assert.equal(await stretch.locator('[data-act="sthist-del"]').isVisible(), true);
+    assert.match(await stretch.textContent(), /Spine/);
+    await stretch.locator('[data-act="sthist-del"]').click();
+    await page.locator('[data-askc="0"]').click();
+    assert.equal(await stretch.count(), 1);
+
+    await page.evaluate(() => {
+      const fr = FRS();
+      fr.on = true; fr.fb = true; fr.file = 'fb:self'; fr.list = [{c: 'fb:friend', n: 'Testeur'}];
+      S.notifs = []; S.appMessages = []; S.notifSeen = {};
+      notifAdd({id: 'like', type: 'react', s: 'push', c: 'fb:friend', name: 'Testeur', e: '🔥', txt: 'Push B'});
+      notifAdd({id: 'request', type: 'acc', name: 'Testeur'});
+      go('notifs');
+    });
+    assert.equal(await page.locator('.ntf.unread').count(), 2);
+    await page.locator('[data-act="ntf-open"][data-id="like"]').click();
+    assert.equal(await page.evaluate(() => cur().v), 'history');
+    assert.equal(await page.locator('details[data-hid="push"]').evaluate(el => el.open), true);
+    assert.equal(await page.evaluate(() => NOTIFS().find(n => n.id === 'like').read), true);
+    await page.evaluate(() => go('notifs'));
+    await page.locator('[data-act="ntf-open"][data-id="request"]').click();
+    assert.equal(await page.evaluate(() => cur().v), 'friends');
+    assert.equal(await page.locator('[data-friend-requests].ntf-focus').count(), 1);
+    await page.evaluate(() => {
+      notifAdd({id: 'moon', type: 'moon', txt: 'Lune de chance'});
+      go('notifs');
+    });
+    await page.locator('[data-act="ntf-open"][data-id="moon"]').click();
+    assert.equal(await page.evaluate(() => cur().v), 'garmory');
+    assert.equal(await page.evaluate(() => stack[0].v), 'guild');
+    assert.equal(await page.locator('[data-act="arm-tab"][data-t="chest"].on').count(), 1);
+    await page.evaluate(() => {
+      window.originalRaidView = VIEWS.graid[1];
+      VIEWS.graid[1] = () => '<div class="raidbox"><div data-raid-combo>Journal de combo</div></div>';
+      notifAdd({id: 'combo', type: 'raidCombo', txt: 'Résonance déclenchée'});
+      go('notifs');
+    });
+    await page.locator('[data-act="ntf-open"][data-id="combo"]').click();
+    assert.equal(await page.evaluate(() => cur().v), 'graid');
+    assert.equal(await page.locator('[data-raid-combo].ntf-focus').count(), 1);
+    await page.evaluate(() => {
+      VIEWS.graid[1] = window.originalRaidView;
+      notifAdd({id: 'test-event', type: 'raidEvent', txt: 'Palier validé'});
+      go('notifs');
+    });
+    await page.locator('[data-act="ntf-read-all"]').click();
+    assert.equal(await page.locator('.ntf.unread').count(), 0);
+    await page.evaluate(() => chNew('fb:friend'));
+    const challenge = page.locator('#chbox');
+    assert.equal(await challenge.locator('.chpre button').count(), 3);
+    assert.equal(await challenge.locator('[data-act="ch-g"][data-g="no"].on').count(), 1);
+    await challenge.locator('[data-act="ch-tab"][data-mode="custom"]').click();
+    assert.equal(await challenge.locator('.chpre').count(), 0);
+    assert.equal(await challenge.locator('[data-act="ch-k"]').count(), 6);
+    assert.equal(await challenge.locator('[data-k="squat"], [data-k="push"]').count(), 0);
+    await challenge.locator('[data-act="ch-d"][data-d="1"]').click();
+    await challenge.locator('[data-act="ch-k"][data-k="sess"]').click();
+    assert.equal(await challenge.locator('[data-act="ch-d"][data-d="1"]').count(), 0);
+    assert.equal(await challenge.locator('[data-act="ch-d"][data-d="3"].on').count(), 1);
+    await challenge.locator('[data-act="ch-tab"][data-mode="quick"]').click();
+    assert.equal(await challenge.locator('.chpre button').count(), 3);
+    await page.evaluate(() => {
+      closeAll();
+      const fr = FRS(), start = new Date(Date.now() - 9 * 864e5).toISOString();
+      fr.ch = [{id: 'old-push', to: 'fb:friend', k: 'push', from: start, until: start, d: 3, g: 'pu10', v: 2}];
+      frData['fb:friend'] = {d: {name: 'Testeur', ca: {'old-push': start}, cp: {'old-push': 30}, cpf: ['old-push']}};
+      frLoad = async () => {};
+      window.outbox = [];
+      window.firebase = {
+        apps: [{}],
+        auth: () => ({currentUser: {uid: 'self'}}),
+        firestore: () => ({collection: () => ({doc: () => ({collection: () => ({
+          add: async data => window.outbox.push(data)
+        })})})})
+      };
+      notifAdd({id: 'old-challenge', type: 'gg', key: 'ch-end:old-push', txt: 'Défi terminé'});
+      setRoot('friends'); render();
+    });
+    assert.equal(await page.locator('[data-challenge-id="old-push"] [data-act="gg-done"]').count(), 1);
+    await page.evaluate(() => go('notifs'));
+    await page.locator('[data-act="ntf-open"][data-id="old-challenge"]').click();
+    const old = page.locator('[data-challenge-id="old-push"]');
+    assert.equal(await old.locator('[data-act="gg-done"]').count(), 1);
+    assert.match(await old.textContent(), /pompes/);
+    assert.match(await old.getAttribute('class'), /ntf-focus/);
+    const beforeForfeit = await page.evaluate(() => goldN());
+    await old.locator('[data-act="gg-done"]').click();
+    await page.locator('[data-askc="1"]').click();
+    await page.waitForFunction(() => window.outbox.some(m => m.type === 'gage'));
+    const gage = await page.evaluate(() => ({status: S.gage['old-push'], gold: goldN(), msg: window.outbox.find(m => m.type === 'gage')}));
+    assert.equal(gage.gold, beforeForfeit);
+    assert.equal(gage.status, 1);
+    assert.equal(gage.msg.from, 'self');
+    assert.equal(gage.msg.id, 'old-push');
+    assert.equal(gage.msg.type, 'gage');
+    assert.deepEqual(Object.keys(gage.msg).sort(), ['from', 'id', 'name', 't', 'type']);
+    assert.deepEqual(errors, []);
+    console.log('Parcours UX vérifiés dans Chromium.');
+  } finally {
+    await browser.close();
+  }
+}
+main().catch(e => { console.error(e); process.exitCode = 1; });

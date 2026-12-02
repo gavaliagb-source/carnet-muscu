@@ -30,8 +30,8 @@ jobs:
           git revert --no-edit HEAD
           git push
           echo "::error::Le dernier commit cassait la syntaxe de index.html : il a été annulé automatiquement."
-      - name: Tests unitaires du raid
-        run: node --test tests/raid-engine.test.js tests/raid-tactics.test.js tests/raid-familiars.test.js
+      - name: Tests unitaires du raid et de l’interface
+        run: node --test tests/raid-engine.test.js tests/raid-tactics.test.js tests/raid-familiars.test.js tests/ux.test.js
       - name: Tests dans le navigateur
         if: steps.syn.outcome == 'success'
         run: |
@@ -42,4 +42,5 @@ jobs:
           node tests/data-integrity.js http://localhost:8770/
           node tests/raid-beta-browser.js http://localhost:8770/
           node tests/exercise-identity.js http://localhost:8770/
+          node tests/ux-browser.js http://localhost:8770/
           node tests/en-scan.js http://localhost:8770/
