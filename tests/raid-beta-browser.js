@@ -164,6 +164,11 @@ async function main() {
     assert.equal(record.players.alice.directDamage + record.players.bob.directDamage, 200);
     assert.equal(record.players.alice.resonanceTriggeredByOthers + record.players.bob.resonanceTriggeredByOthers, 25);
     assert.equal(record.hp, 2775);
+    for (const p of [record.players.alice, record.players.bob]) {
+      assert.equal(p.familiar.id, '');
+      assert.equal(p.familiarRank, 0);
+      assert.equal(p.familiarRankDay, '2026-12-07');
+    }
     for (const page of [alice, bob]) {
       await page.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 2);
       assert.match(await page.locator('[data-raid-guard]').textContent(), /Garde ACTIVE/);
@@ -266,6 +271,45 @@ async function main() {
     assert.equal(shared.get(key).state.revision, 10);
     assert.equal(shared.get(key).state.comboLog.length, 1);
     assert.equal(shared.get(key).state.players.bob.familiar, undefined);
+
+    // À 02 h UTC le mardi, la date de l'action est encore le lundi à Toronto.
+    await bob.clock.setFixedTime(new Date('2026-12-08T02:00:00Z'));
+    const cases = [
+      {id: 'plain', hearts: 20, chance: .75, guaranteed: false, rank: 1, familiar: 'axolotl'},
+      {id: 'turtle-one', hearts: 20, chance: .9375, guaranteed: false, rank: 1, familiar: 'tortue'},
+      {id: 'turtle-two', hearts: 130, chance: null, guaranteed: true, rank: 2, familiar: 'tortue'},
+      {id: 'turtle-best', hearts: 250, chance: null, guaranteed: true, rank: 2, familiar: 'tortue'}
+    ];
+    for (const {id, hearts, chance, guaranteed, rank, familiar} of cases) {
+      const context = {week: '2026-12-07', id: '2026-12-07', guildId: id, playerId: 'bob'};
+      const before = await bob.evaluate(({context, hearts, familiar}) => {
+        attrSt().cls = 's';
+        S.xpb = [{id: 'test-level', k: 'chest', xp: xpAt(40)}];
+        S.ctalV = 2;
+        S.ctal = {s: [null, null, null, 1]};
+        S.history = [{id: 'today', date: new Date().toISOString(), exercises: []}];
+        S.comp = {act: familiar, own: {[familiar]: {h: hearts}}};
+        DV++;
+        const state = raidBetaEmpty(context);
+        state.activeElementalMark = {element: 'foudre', appliedByPlayerId: 'ally', expiresAt: Date.now() + 3600000};
+        const action = raidBetaAction(raidBetaSnapshot(context, state), 's1', Date.now());
+        return {state, talents: action.talents, ultimate: action.familiar.ultimate,
+          maxSummaryLength: Math.max(...Object.keys(RA_ATK).map(key => key.length))};
+      }, {context, hearts, familiar});
+      assert.ok(before.talents.includes('deepBond'));
+      assert.equal(before.ultimate, hearts === 250);
+      assert.equal(before.maxSummaryLength, 3);
+      const path = `guilds/${id}/raidWeeks/${context.week}`;
+      shared.set(path, {state: before.state, lastActor: 'ally'});
+      await bob.evaluate(c => raidBetaAttack(c, 's1'), context);
+      const written = shared.get(path).state;
+      assert.equal(written.revision, 1);
+      assert.equal(written.comboLog.at(-1).summary, 's1');
+      assert.equal(written.players.bob.familiarRank, rank);
+      assert.equal(written.players.bob.familiarRankDay, '2026-12-07');
+      assert.equal(written.nextHitCritChance, chance);
+      assert.equal(written.nextHitGuaranteedCrit, guaranteed);
+    }
     console.log('Raid bêta · butin, Alchimie, mode test, Résonance et Infestation simultanées, reçu quotidien unique et raids v10.0/v10.1 conservés');
   } finally {
     await browser.close();

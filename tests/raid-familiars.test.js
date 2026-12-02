@@ -244,6 +244,9 @@ test('Schéma Firestore v10.2 et reçu quotidien atomique, validation statique',
   assert.match(rules, /!exists\(path\) && getAfter\(path\)/);
   assert.match(rules, /allow create: if isMe\(uid\) && raidDay\(day\)/);
   assert.match(rules, /hit\.kind == 'ember'/);
+  assert.match(rules, /str\(entry\.summary, 3\)/);
+  assert.match(rules, /p\.familiarRank in \[0, 1, 2\] && raidDay\(p\.familiarRankDay\)/);
+  assert.match(rules, /state\.nextHitCritChance == null \|\| state\.nextHitCritChance == 0\.75\s*\|\| \(familiars && state\.nextHitCritChance == 0\.9375\)/);
   assert.equal(v11.rulesVersion, 'v10_1_beta');
   assert.equal(hit(v11, 'panda', {consumable: 'horn'}).state.pending.length, 0);
 });

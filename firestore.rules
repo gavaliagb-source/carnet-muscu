@@ -107,8 +107,9 @@ service cloud.firestore {
         && str(mark.appliedByPlayerId, 128) && mark.expiresAt is int);
     }
     function raidComboEntry(entry) {
+      // Le moteur stocke la clé RA_ATK (3 caractères max) et l'interface affiche son libellé traduit.
       return entry is map && entry.keys().hasOnly(['timestamp', 'playerId', 'summary', 'tags'])
-        && entry.timestamp is int && str(entry.playerId, 128) && str(entry.summary, 24)
+        && entry.timestamp is int && str(entry.playerId, 128) && str(entry.summary, 3)
         && entry.tags is list && entry.tags.size() <= 12;
     }
     function raidComboLog(log) {
@@ -126,9 +127,10 @@ service cloud.firestore {
     }
     function raidTactics(state) {
       let familiars = state.rulesVersion == 'v10_2_beta';
+      // Dès 100 %, le moteur utilise nextHitGuaranteedCrit et remet la chance à null.
       return raidMark(state.activeElementalMark, familiars) && state.nextHitGuaranteedCrit is bool
         && (state.nextHitCritChance == null || state.nextHitCritChance == 0.75
-          || (familiars && state.nextHitCritChance in [0.9375]))
+          || (familiars && state.nextHitCritChance == 0.9375))
         && raidComboLog(state.comboLog)
         && (state.breachUntil == null || state.breachUntil is int)
         && (state.overheatUntil == null || state.overheatUntil is int)
@@ -143,6 +145,7 @@ service cloud.firestore {
       return item in ['oil', 'breach', 'horn'];
     }
     function raidFamiliarPlayer(p) {
+      // Le pouvoir ultime est distinct du rang. La date est celle de l'action, même sans familier.
       return p.familiar is map && p.familiar.keys().hasOnly(['id', 'swaps'])
         && p.familiar.id in ['', 'panda', 'rhino', 'renard', 'axolotl', 'lion', 'pegase', 'sanglier',
           'panthere', 'ours', 'tortue', 'fantome', 'parasite']
