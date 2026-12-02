@@ -13,7 +13,7 @@ async function main() {
     await page.route(/^https:\/\//, route => route.abort());
     await page.addInitScript(() => {
       if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({
-        settings: {onboarded: true, game: true, lang: 'fr', seenVer: '10.3.0', newsDay: '2026-12-02',
+        settings: {onboarded: true, game: true, lang: 'fr', seenVer: '10.4.0', newsDay: '2026-12-02',
           obAsk: true, tour: {main: 1, wo: 1}, name: 'Test'}
       }));
     });
