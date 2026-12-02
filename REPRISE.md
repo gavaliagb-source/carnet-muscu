@@ -66,7 +66,7 @@ Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer
 
 À la sortie Play Store, mettre `APP_DISPLAY_VERSION` et `version.json.display` à `1.0.0`. La détection des mises à jour compare seulement `APP_VERSION` et `version.json.v` avec `verCmp`. Ces deux valeurs doivent rester égales et croissantes (par exemple `10.2.1` après `10.2.0`). Côté Android, continuer également à incrémenter le `versionCode` du Play Store. La version stockée des règles d’un raid en cours reste celle du lancement.
 
-## 5. Où on en est (au 2 décembre 2026, version v10.1-beta)
+## 5. Où on en est (au 2 décembre 2026, version v10.2-beta)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -138,3 +138,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-02 | 9.233.0 | Codex | Équilibrage du raid à partir du 7 décembre : réserve de dégâts libérée par les coéquipiers, soutien et attaques toujours accessibles, progression avec renforts et bonus critique de Tordorage réduit. |
 | 2026-12-02 | v10.0-beta | Codex | Moteur de raid à paliers, Résonance, Garde visible, butin et boutique. La bascule hebdomadaire est prévue le 7 décembre. Les règles Firestore de la bêta doivent être déployées avant la mise en service des raids partagés. |
 | 2026-12-02 | v10.1-beta | Codex | Réactions élémentaires, six boss tactiques, talents et Forge +5/+10. Les nouvelles règles sont sélectionnées pour les nouveaux raids bêta à partir du 7 décembre. Les règles Firestore sont préparées dans le dépôt pour la publication groupée après la v10.2-beta. |
+| 2026-12-02 | v10.2-beta | Codex | Douze familiers de raid, humeurs, consommables tactiques, Alchimie et butin de séance. La transaction enregistre le reçu quotidien et le combat ensemble. Règles Firebase préparées dans le dépôt, vérifiées statiquement et à publier séparément. |

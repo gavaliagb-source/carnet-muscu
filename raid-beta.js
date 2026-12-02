@@ -24,8 +24,10 @@ const raidBetaDoc = c => c.guildId
   ? fbDb().collection('guilds').doc(c.guildId).collection('raidWeeks').doc(c.id)
   : fbDb().collection('friendRaidWeeks').doc(c.id);
 const raidBetaStored = c => c.local ? S.raidBetaSolo?.[c.week] : raidBetaCache.get(raidBetaKey(c));
-const raidTacticalUpdate = state => state.rulesVersion === 'v10_1_beta'
-  && (typeof RaidTactics === 'undefined' || typeof ctSelected !== 'function' || !RaidEngine.usesTactics);
+const raidTacticalUpdate = state => (state.rulesVersion === 'v10_1_beta' || state.rulesVersion === 'v10_2_beta')
+  && (typeof RaidTactics === 'undefined' || typeof ctSelected !== 'function' || !RaidEngine.usesTactics
+    || (state.rulesVersion === 'v10_2_beta' && (typeof RaidFamiliars === 'undefined' || !RaidEngine.usesFamiliars)));
+const raidTacticalDoc = (playerId, day) => fbDb().collection('raidTacticalUsers').doc(playerId).collection('days').doc(day);
 function raidBetaEmpty(c) {
   const end = new Date(c.week + 'T00:00:00');
   end.setDate(end.getDate() + 7);
@@ -56,7 +58,14 @@ function raidBetaRows(c, state) {
 
 function raidBetaSnapshot(c, base = raidBetaStored(c) || raidBetaEmpty(c), now = Date.now()) {
   const activity = raidBetaRows(c, base);
-  const newHeal = raHeal(c.week, activity, 3000, now).days.map(key => {
+  const v12 = RaidEngine.usesFamiliars?.(base);
+  const familiar = v12 && !raidTacticalUpdate(base) && raidFamiliarProfile(base, c.playerId, now);
+  const liveBear = familiar?.id === 'ours' && familiar.rank === 2;
+  const cover = v12 ? [
+    ...Object.entries(base.players).flatMap(([id, p]) => liveBear && id === c.playerId ? [] : p.bearRestDays || []),
+    ...raidBearDays(base, familiar, now)
+  ] : [];
+  const newHeal = raHeal(c.week, activity, 3000, now, cover).days.map(key => {
     const end = new Date(key + 'T00:00:00');
     end.setDate(end.getDate() + 1);
     return {key, at: +end};
@@ -66,22 +75,101 @@ function raidBetaSnapshot(c, base = raidBetaStored(c) || raidBetaEmpty(c), now =
   const buffs = Object.values(state.players).flatMap(p => p.buffs).filter(b => b.until > now);
   const sum = (kind, max) => Math.min(max, buffs.filter(b => b.kind === kind).reduce((n, b) => n + b.value, 0));
   const bacts = raBossActs(c.week, rows);
-  const curse = bacts.some(b => b.k === 'curse' && b.d === dkey(new Date(now - 864e5))) ? .1 : 0;
+  const curseDay = bacts.find(b => b.k === 'curse' && b.d === raidAdjacentDay(now, -1)
+    && b.d !== state.dispelledCurseDay)?.d || '';
+  const curse = curseDay ? .1 : 0;
   const killers = state.finisher ? [state.finisher.attackerId, state.finisher.sourceId] : [];
   const cap = RaidEngine.tierHP(state.tier);
   return {context: c, state, rows, goal: cap, tot: cap - state.hp, done: state.tier > 1,
     act: rows.filter(r => r.r > 0).length, guild: S.guild?.id === c.guildId ? S.guild : null,
     team: sum('team', .25), trap: sum('trap', .3), pure: state.guardDisabledUntil > now,
     party: new Set(rows.filter(r => r.r > 0 && r.cl).map(r => r.cl)).size >= 3 ? .1 : 0,
-    heal: {hp: state.healedHP || 0, days: state.healedDays}, bacts, curse,
+    heal: {hp: state.healedHP || 0, days: state.healedDays}, bacts, curse, curseDay,
+    familiar, healAttempt: state.healedDays.length > base.healedDays.length,
     killer: rows.find(r => killers.includes(r.id)), killers};
 }
 
-function raidBetaEnergy(st) {
+function raidAdjacentDay(now, offset) {
+  const date = new Date(now);
+  date.setDate(date.getDate() + offset);
+  return dkey(date);
+}
+
+const raidElements = {feu: 'feu', fou: 'foudre', ter: 'terre', gla: 'glace', ven: 'vent', lum: 'lumiere'};
+
+function raidFamiliarProfile(state, playerId, now) {
+  const c = compSt();
+  const prior = state.players[playerId]?.familiar;
+  const active = compOn() && GAME() && c.own[c.act] ? c.act : '';
+  const id = prior?.swaps >= 1 ? prior.id : active;
+  const owned = c.own[id];
+  const stats = RaidFamiliars.profile({id, stage: owned ? bondLv(+owned.h || 0) + 1 : 0,
+    mood: compRaidMood(now), modifier: attrB.beast(), weakness: raidElements[RA_WEAK[state.bossId]]});
+  return {...stats, id, locked: id !== active};
+}
+
+function raidWorkouts(week, now, includeStretch = false) {
+  const [start, end] = wkRange(week);
+  return [...S.history, ...(includeStretch ? S.stretchLog || [] : [])].filter(h => {
+    const t = +new Date(h.date);
+    return t >= start && t < end && t <= now;
+  });
+}
+
+function raidBearDays(state, familiar, now) {
+  if (familiar?.id !== 'ours' || familiar.rank < 2) return [];
+  return raidWorkouts(state.week, now, true).map(h => dkey(h.date)).sort();
+}
+
+function raidStrikeProtection(st) {
+  const {state, context, familiar} = st;
+  const saved = state.players[context.playerId]?.strikeProtection || {};
+  const strikes = st.bacts.filter(event => event.k === 'strike' && event.tgt === context.playerId).map(event => event.d);
+  return RaidFamiliars.strikeProtection(saved, strikes, day => S.raHitD?.[context.week + ':' + day] === 'g', familiar);
+}
+
+const raidBearEnergy = (st, now) => st.familiar?.id === 'ours'
+  ? Math.min(st.familiar.rank, raidWorkouts(st.context.week, now, true).length) : 0;
+
+function raidChestEnergy(week, beforeDay = '') {
+  return Object.values(S.raidChestLoot || {}).filter(x => x.week === week && (!beforeDay || x.day < beforeDay))
+    .reduce((total, x) => total + (x.energy || 0), 0);
+}
+
+function raidBetaEnergy(st, now = Date.now()) {
   const {week, playerId} = st.context, p = st.state.players[playerId];
-  const bonus = S.raBon?.wk === week ? +S.raBon.n || 0 : 0;
-  const penalty = Object.entries(S.raHitD || {}).filter(([key, value]) => key.startsWith(week + ':') && value === 'h').length * RA_STRIKE;
-  return Math.max(0, raEarn(week, !RaidEngine.usesTactics?.(st.state)) + bonus + (p?.received || 0) - penalty - (p?.spent || 0));
+  const bonus = (S.raBon?.wk === week ? +S.raBon.n || 0 : 0) + raidChestEnergy(week);
+  const penalty = RaidEngine.usesFamiliars?.(st.state)
+    ? Object.values(raidStrikeProtection(st)).reduce((sum, kind) => sum + RaidFamiliars.strikeLoss(kind, RA_STRIKE), 0)
+    : Object.entries(S.raHitD || {}).filter(([key, value]) => key.startsWith(week + ':') && value === 'h').length * RA_STRIKE;
+  const bear = Math.max(p?.bearEnergy || 0, raidBearEnergy(st, now));
+  return Math.max(0, raEarn(week, !RaidEngine.usesTactics?.(st.state), undefined, bear) + bonus + (p?.received || 0) - penalty - (p?.spent || 0));
+}
+
+function raidFamiliarAttack(st, now) {
+  const {state, context, familiar} = st;
+  const day = dkey(now), yesterday = raidAdjacentDay(now, -1);
+  const p = state.players[context.playerId];
+  const midnight = +new Date(day + 'T00:00:00');
+  const strikes = raidStrikeProtection(st);
+  const yesterdayPenalty = Object.entries(strikes).filter(([d]) => d < yesterday)
+    .reduce((sum, [, kind]) => sum + RaidFamiliars.strikeLoss(kind, RA_STRIKE), 0);
+  const oldSpend = (p?.spent || 0) - (p?.received || 0) - (p?.dailyNetEnergy?.[day] || 0);
+  const cardioToken = familiar.id === 'pegase' && raidWorkouts(context.week, now, true).filter(h => h.sec > 0 || h.exercises?.some(e =>
+    work(e.sets).some(s => s.u === 'c' && s.r > 0)))
+    .map(h => new Date(h.date).toISOString() + '/' + h.id).sort().at(-1) || '';
+  const weakness = raidElements[RA_WEAK[state.bossId]];
+  const element = familiar.element;
+  const validElement = el => Object.values(RaidTactics.elements).includes(el);
+  const bearEnergy = raidBearEnergy(st, now);
+  const scrollEnergy = S.raBon?.wk === context.week
+    ? Object.entries(S.raBon.days || {}).filter(([date]) => date < day).reduce((sum, [, points]) => sum + points, 0) : 0;
+  return {familiar,
+    companionElement: familiar.bond && validElement(element) ? element : '', bossWeakness: weakness,
+    companionBond: familiar.bond, yesterday, cardioToken, curseDay: st.curseDay, healAttempt: st.healAttempt,
+    bearRestDays: raidBearDays(state, familiar, now), bearEnergy, strikeProtection: strikes,
+    ambushEnergy: familiar.id === 'fantome' && familiar.ultimate ? raEarn(context.week, false, midnight, p?.bearEnergy || 0) + raidChestEnergy(context.week, day)
+      + scrollEnergy - oldSpend - yesterdayPenalty : 0};
 }
 
 function raidTacticalProfile({week, bossId}, now) {
@@ -112,7 +200,7 @@ function raidTacticalProfile({week, bossId}, now) {
     bossWeakness: elements[RA_WEAK[bossId]], companionBond: compRaidB()};
 }
 
-function raidBetaAction(st, key, now) {
+function raidBetaAction(st, key, now, consumable = '') {
   const {state, context} = st, {playerId} = context, atk = RA_ATK[key], p = state.players[playerId];
   const day = dkey(new Date(now)), weapon = key.startsWith('wp');
   const rallyCount = (p?.buffs || []).filter(b => b.rally && b.until > now).length;
@@ -129,7 +217,10 @@ function raidBetaAction(st, key, now) {
     : bi === 2 && raUnder() ? .5 : bi === 3 && effect === 'trap' ? 1.25
     : bi === 4 && ['m1', 'm2', 'gm', 'gm3'].includes(key) ? 1.3 : 1;
   const equipped = eqCur(!tactical);
-  const rawPersonal = attrB.dmg(!tactical) + (equipped?.bon || 0) + compRaidB(!tactical) + compElB(bi);
+  const v12 = RaidEngine.usesFamiliars?.(state);
+  if (consumable && (!v12 || !RaidFamiliars.hasItem(consumable) || !invN(consumable) || S.raidTacticalClaims?.[day])) return null;
+  const rawPersonal = attrB.dmg(!tactical) + (equipped?.bon || 0)
+    + (v12 ? st.familiar.bond + st.familiar.affinity : compRaidB(!tactical) + compElB(bi));
   const scale = {nominal, damagePerEnergy: RA_PT, multiplier: raMult(key, now), team: st.team,
     party: st.party, trap: st.trap, personal: raBon(rawPersonal), elixir: forceB(), curse: st.curse};
   const damage = RaidEngine.scaleDamage(scale);
@@ -142,13 +233,17 @@ function raidBetaAction(st, key, now) {
     nominal, baseCrit, critBonus, rawPersonal, scale, trap: st.trap,
     weaponElement: RaidTactics.elements[wpAtkK()], forgeLevel: equipped?.fl || 0
   } : {};
-  return {key, attackerId: playerId, classId: clsCur(), name: myNm().slice(0, 24), day, now, weapon,
+  const pet = v12 ? (st.familiarAttack ||= raidFamiliarAttack(st, now)) : null;
+  const oilElement = pet && (tactics.weaponElement || (RaidFamiliars.validMark(st.familiar.element) ? st.familiar.element : ''));
+  const action = {key, attackerId: playerId, classId: clsCur(), name: myNm().slice(0, 24), day, now, weapon,
     cost, effect, value, targetId, damage, critChance, trait: effect === 'pierce' ? Math.max(1, trait) : trait,
-    criticalTrait: bi === 3 ? 1.25 : effect === 'pierce' ? Math.max(1, trait) : trait, ...tactics};
+    criticalTrait: bi === 3 ? 1.25 : effect === 'pierce' ? Math.max(1, trait) : trait, ...tactics,
+    ...(v12 ? {...pet, consumable, oilElement} : {})};
+  return v12 && RaidFamiliars.actionError(p, action) ? null : action;
 }
 
-function raidBetaPreview(c, key) {
-  const now = Date.now(), st = raidBetaSnapshot(c, undefined, now), attack = raidBetaAction(st, key, now);
+function raidBetaPreview(c, key, consumable = '') {
+  const now = Date.now(), st = raidBetaSnapshot(c, undefined, now), attack = raidBetaAction(st, key, now, consumable);
   if (!attack) return null;
   const rolls = attack.effect === 'dual' ? [[0, 0], [0, 1], [1, 0], [1, 1]] : [[0], [1]];
   const outcomes = rolls.map(sequence => {
@@ -160,13 +255,15 @@ function raidBetaPreview(c, key) {
     return [Math.min(...values), Math.max(...values)];
   };
   const cost = limits('energyCost');
-  return {direct: limits('directDamage'), resonance: limits('resonanceTriggered'), cost, attack,
+  const generated = outcomes.map(r => r.resonanceGenerated || 0);
+  return {direct: limits('directDamage'), resonance: limits('resonanceTriggered'), generated: [Math.min(...generated), Math.max(...generated)], cost, attack,
     guard: outcomes.some(r => r.hits.some(hit => hit.guarded)), enough: raidBetaEnergy(st) >= cost[1]};
 }
 
 function raidBetaAsk(key) {
   const c = raidBetaContext(wkKey(new Date())), preview = c && raidBetaPreview(c, key);
   if (!preview) { toast(T('Cette attaque est indisponible.', 'This attack is unavailable.')); return; }
+  if (RaidEngine.usesFamiliars?.(raidBetaStored(c) || raidBetaEmpty(c))) return raidFamiliarConfirm(c, key, preview);
   const {direct, resonance, cost, guard, attack, enough} = preview;
   if (!enough) { toast(T('Pas assez d’énergie de raid.', 'Not enough raid energy.')); return; }
   const range = ([a, b]) => a === b ? a.toLocaleString(LOC()) : `${a.toLocaleString(LOC())}–${b.toLocaleString(LOC())}`;
@@ -183,7 +280,48 @@ function raidBetaAsk(key) {
   askConfirm(text + warning + price, raName(key)).then(ok => { if (ok) raidBetaAttack(c, key); });
 }
 
-async function raidBetaAttack(c, key) {
+function raidFamiliarConfirm(c, key, base) {
+  const ids = Object.keys(RaidFamiliars.items).filter(id => invN(id) && raidBetaPreview(c, key, id));
+  const range = ([a, b]) => a === b ? a.toLocaleString(LOC()) : `${a.toLocaleString(LOC())}–${b.toLocaleString(LOC())}`;
+  const modalRoot = modal(`<h2>${esc(raName(key))}</h2>
+    ${ids.length ? `<label for="raid-tactical-select">${T('Consommable tactique', 'Tactical consumable')}</label>
+      <select id="raid-tactical-select"><option value="">${T('Aucun', 'None')}</option>${ids.map(id =>
+        `<option value="${id}">${esc(T(...RaidFamiliars.items[id].n))} · ×${invN(id)}</option>`).join('')}</select>` : ''}
+    <p class="small" data-raid-estimate aria-live="polite"></p><p class="small muted" data-raid-item></p>
+    <div class="row"><button class="btn" data-act="close">${T('Annuler', 'Cancel')}</button>
+    <button class="btn primary" data-raid-commit>${T('Attaquer', 'Attack')}</button></div>`, {id: 'raid-confirm'});
+  const node = modalRoot.querySelector('#raid-confirm');
+  const select = node.querySelector('select'), button = node.querySelector('[data-raid-commit]');
+  const update = () => {
+    const id = select?.value || '';
+    const p = id ? raidBetaPreview(c, key, id) : base;
+    button.disabled = !p?.enough;
+    node.querySelector('[data-raid-estimate]').textContent = p
+      ? T(`Dégâts estimés ${range(p.direct)} · Résonance ${range(p.resonance)} · Résonance générée ${range(p.generated)} · Énergie ${range(p.cost)}.`,
+        `Estimated damage ${range(p.direct)} · Resonance ${range(p.resonance)} · Resonance generated ${range(p.generated)} · Energy ${range(p.cost)}.`)
+        + (p.guard ? T(' La Garde réduit un coup.', ' Guard reduces one hit.') : '')
+      : T('Cette attaque est indisponible.', 'This attack is unavailable.');
+    node.querySelector('[data-raid-item]').textContent = id ? T(...RaidFamiliars.items[id].d) : '';
+  };
+  select?.addEventListener('change', update);
+  button.addEventListener('click', () => { const id = select?.value || ''; closeModal(); raidBetaAttack(c, key, id); });
+  update();
+}
+
+function raidReconcileTactics(c, state) {
+  if (!RaidEngine.usesFamiliars?.(state)) return;
+  for (const [day, item] of Object.entries(state.players[c.playerId]?.tacticalUses || {})) raidClaimItem(day, item);
+}
+
+function raidClaimItem(day, item) {
+  if (!RaidFamiliars.hasItem(item)) return;
+  const claimed = S.raidTacticalClaims ||= {};
+  if (claimed[day]) return;
+  claimed[day] = item;
+  saveLocal(true);
+}
+
+async function raidBetaAttack(c, key, consumable = '') {
   if (raidBetaBusy || c.week !== wkKey(new Date())) return;
   raidBetaBusy = true;
   try {
@@ -191,11 +329,11 @@ async function raidBetaAttack(c, key) {
     const play = base => {
       if (!RaidEngine.usesBeta(c.week, base.rulesVersion)) return null;
       const now = Math.max(Date.now(), base.updatedAt);
-      const st = raidBetaSnapshot(c, base, now), attack = raidBetaAction(st, key, now);
+      const st = raidBetaSnapshot(c, base, now), attack = raidBetaAction(st, key, now, consumable);
       if (!attack) return null;
       let roll = 0;
       const result = RaidEngine.resolveAttack(st.state, attack, () => rolls[roll++]);
-      return raidBetaEnergy(st) >= result.energyCost ? result : null;
+      return !result.error && raidBetaEnergy(st, now) >= result.energyCost ? result : null;
     };
     let result;
     if (c.local) {
@@ -209,9 +347,22 @@ async function raidBetaAttack(c, key) {
         const doc = await tx.get(ref);
         const next = play(doc.exists ? doc.data().state : raidBetaEmpty(c));
         if (!next) return null;
+        if (consumable) {
+          const day = dkey(next.state.updatedAt);
+          const receipt = raidTacticalDoc(c.playerId, day);
+          const used = await tx.get(receipt);
+          if (used.exists) return {used: {day, item: used.data().item}};
+          tx.set(receipt, {item: consumable, week: c.week, raid: raidBetaKey(c), at: next.state.updatedAt});
+        }
         tx.set(ref, {state: next.state, lastActor: c.playerId, ...(c.participants ? {participants: c.participants} : {})});
         return next;
       });
+      if (result?.used) {
+        raidClaimItem(result.used.day, result.used.item);
+        if (cur().v === 'graid') raRefresh();
+        toast(T('Tu as déjà utilisé un consommable tactique aujourd’hui.', 'You already used a tactical consumable today.'));
+        return;
+      }
       if (result) raidBetaAccept(c, result.state);
     }
     if (!result) {
@@ -220,6 +371,7 @@ async function raidBetaAttack(c, key) {
       return;
     }
     raidBetaRemember(c);
+    raidReconcileTactics(c, result.state);
     save();
     raidBetaReward(c, result.state);
     if (cur().v === 'graid') raRefresh();
@@ -295,6 +447,7 @@ function raidBetaAccept(c, raw) {
   const key = raidBetaKey(c);
   if (!raw || raw.revision < (raidBetaCache.get(key)?.revision || 0)) return;
   raidBetaCache.set(key, raw);
+  raidReconcileTactics(c, raw);
   raidBetaReward(c, raw);
   if (c.week === wkKey(new Date()) && cur().v === 'graid') raRefresh();
   if (c.week === wkKey(new Date()) && cur().v === 'gchat') gcRefresh();
@@ -322,7 +475,7 @@ function raidBetaTier(tier) {
     : T(`Palier ${tier} – Prestige`, `Tier ${tier} – Prestige`);
 }
 
-const RAID_ELEMENT_ART = {feu: 'feu', foudre: 'fou', terre: 'ter', glace: 'gla', vent: 'ven'};
+const RAID_ELEMENT_ART = {feu: 'feu', foudre: 'fou', terre: 'ter', glace: 'gla', vent: 'ven', lumiere: 'lum'};
 
 function raidElementName(element) {
   const name = EL[RAID_ELEMENT_ART[element]];
@@ -351,7 +504,9 @@ function raidComboDetail(tag) {
     case 'ignition':
     case 'fracture': return T(`${raidReactionName(event)} +${Number(value)} dégâts`, `${raidReactionName(event)} +${Number(value)} damage`);
     case 'overload': return T('Surcharge · critique prêt', 'Overload · guaranteed crit ready');
-    case 'companionOverload': return T('Surcharge du compagnon · 75 % de critique', 'Companion Overload · 75% crit chance');
+    case 'companionOverload': return T(`Surcharge du compagnon · ${Number(value || 75)} % de critique`, `Companion Overload · ${Number(value || 75)}% crit chance`);
+    case 'siphon': return T('Siphon · +1 énergie', 'Siphon · +1 energy');
+    case 'parasitePulse': return T(`Siphon · +${Number(value || 80)} de Résonance`, `Siphon · +${Number(value || 80)} Resonance`);
     default: return '';
   }
 }
@@ -368,13 +523,14 @@ function raidTacticalHtml({state, rows, context}, now) {
     RaidTactics.isUnderground(state, day) && T('Sous terre · Résonance ×2', 'Underground · Resonance ×2'),
     RaidTactics.isCold(state, now) && T('Garde gelée · tous les 2 coups', 'Frozen Guard · every 2 hits'),
     state.nextHitGuaranteedCrit && T('Surcharge · critique garanti prêt', 'Overload · guaranteed crit ready'),
-    state.nextHitCritChance && T('Surcharge du compagnon · 75 % de critique', 'Companion Overload · 75% crit chance')
+    state.nextHitCritChance && raidComboDetail('companionOverload:' + Math.round(state.nextHitCritChance * 100)),
+    state.infestationUntil > now && T('Infestation (+15 % Résonance)', 'Infestation (+15% Resonance)')
   ].filter(Boolean);
   const reaction = mark && mark.appliedByPlayerId !== context.playerId && weaponElement
     ? raidReactionName(RaidTactics.reactionFor(mark.element, weaponElement)) : '';
   const markTime = mark && Math.ceil((mark.expiresAt - now) / 60000);
   return `${markName ? `<div class="rdtile el" style="margin:8px 0;--ec:${EL[RAID_ELEMENT_ART[mark.element]][2]}" data-raid-mark>
-      <span class="row" style="gap:6px;align-items:center"><img src="wp/${RAID_ELEMENT_ART[mark.element]}.webp" alt="" width="24" height="24">
+      <span class="row" style="gap:6px;align-items:center">${mark.element === 'lumiere' ? ic('spark', 24) : `<img src="wp/${RAID_ELEMENT_ART[mark.element]}.webp" alt="" width="24" height="24">`}
         <b>${T(`Marque de ${markName}`, `${markName} Mark`)}</b></span>
       <span>${esc(name(mark.appliedByPlayerId))} · ${markTime >= 60 ? T(`${Math.ceil(markTime / 60)} h restantes`, `${Math.ceil(markTime / 60)}h left`) : T(`${markTime} min restantes`, `${markTime}m left`)}</span>
       ${reaction ? `<b>${T(`Ton arme peut déclencher ${reaction}`, `Your weapon can trigger ${reaction}`)}</b>` : ''}
@@ -391,6 +547,31 @@ function raidComboHtml({state, rows}) {
     const when = new Date(entry.timestamp).toLocaleTimeString(LOC(), {hour: 'numeric', minute: '2-digit'});
     return `<div class="rdm"><div class="row between"><b>${esc(name)} · ${esc(action)}</b><span class="small muted">${esc(when)}</span></div>${details.length ? `<div class="small muted">${details.map(esc).join(' · ')}</div>` : ''}</div>`;
   }).join('')}</div>`;
+}
+
+function raidFamiliarBadge({familiar: pet, state, context}, now) {
+  const info = RaidFamiliars.species[pet.id];
+  if (!info || !COMP[pet.id]) return '';
+  const p = state.players[context.playerId];
+  const h = compSt().own[pet.id]?.h || 0;
+  const day = dkey(now);
+  const limits = {
+    panda: p?.familiarDays?.ember === day, rhino: pet.rank === 1 && p?.familiarDays?.rhino === day,
+    renard: pet.rank === 2 && p?.familiarDays?.fox === day, pegase: (p?.familiarUses?.pegasus || 0) >= pet.rank,
+    fantome: (p?.familiarUses?.spectral || 0) >= pet.rank, parasite: (p?.familiarUses?.siphon || 0) >= (pet.rank === 2 ? 3 : 2)
+  };
+  const status = !pet.rank ? T('En veille', 'On standby') : limits[pet.id] ? T('Utilisé', 'Used') : T('Prêt', 'Ready');
+  const help = [
+    pet.rank ? T(...info[1]) : T('Le pouvoir demande au moins le stade Ami. Repos maintient le rang 1.', 'The power unlocks at Friend. Resting keeps rank 1 active.'),
+    pet.rank === 2 ? T(...info[2]) : '',
+    pet.ultimate ? T(...(info[3] || ['Ta première attaque du jour pose sa Marque.', 'Your first attack of the day places its Mark.'])) : '',
+    pet.locked ? T('Tu as déjà changé de familier cette semaine. Celui-ci reste équipé pour ce raid.', 'You already switched familiars this week. This one stays equipped for this raid.') : ''
+  ].filter(Boolean).join(' ');
+  const species = COMP[pet.id];
+  const name = compSt().own[pet.id]?.n || T(...species.s);
+  return `<div class="row small" data-raid-familiar style="gap:6px;align-items:center;margin:6px 0">
+    <img src="comp/${species.f}${Math.min(2, compStage(h))}.webp" alt="" width="32" height="32"><b>${esc(name)} · ${status}</b>
+    ${ib(T('Pouvoir du familier', 'Familiar power'), help)}${pet.locked ? `<span class="muted">${T('Équipé pour la semaine', 'Equipped for the week')}</span>` : ''}</div>`;
 }
 
 function raidBetaCard(st) {
@@ -415,7 +596,8 @@ function raidBetaCard(st) {
     : T(RA_TRAIT[bi][2], RA_TRAIT[bi][3]);
   const untilGuard = (tactical ? RaidTactics.guardInterval(state, now, enraged) : RaidEngine.getGuardInterval(bi, enraged)) - state.guardHitCounter;
   const guardActive = !st.pure && (state.isGuardActive || untilGuard <= 0);
-  const penetration = tactical && ctSelected().some(t => t[5] === 'ironBlood') ? 70 : 50;
+  const penetration = st.familiar?.id === 'sanglier' && st.familiar.rank === 2 ? 75
+    : tactical && ctSelected().some(t => t[5] === 'ironBlood') ? 70 : 50;
   const guard = st.pure ? T('Garde désactivée', 'Guard disabled')
     : guardActive ? T(`Garde ACTIVE · prochain coup ×0,${penetration}`, `Guard ACTIVE · next hit ×0.${penetration}`)
     : T(`Garde dans ${untilGuard} coup${untilGuard > 1 ? 's' : ''}`, `Guard in ${untilGuard} hit${untilGuard > 1 ? 's' : ''}`);
@@ -455,6 +637,7 @@ function raidBetaCard(st) {
     ${rewards.length ? `<p class="small muted">${T('Coffres des paliers validés', 'Cleared tier chests')} · ${rewards.join(' · ')}${state.tier > 5 ? ` · +${state.tier - 5}` : ''}</p>` : ''}
     ${eggBanner({...st, done: st.done || context.local || (!context.guildId && context.participants?.length === 1)})}
     <div class="rden"><div class="row between"><b>${T('Tes attaques', 'Your attacks')}</b><span class="rdenpill">${T('Énergie', 'Energy')} <b>${fmt(energy)}</b></span></div>
+    ${st.familiar?.id ? raidFamiliarBadge(st, now) : ''}
     ${updateNeeded ? `<p class="small muted">${T('Recharge l’application pour accéder à ce raid.', 'Reload the app to access this raid.')}</p>` : ''}
     ${forceRow()}<div class="rdtools"><button class="rdtool eqbtn" data-act="eq-open">${equipped ? `${wpArt(equipped, 26)}<span>${esc(equipped.name)}</span>` : T('Équiper une arme', 'Equip a weapon')}</button><button class="rdtool" data-act="tal-open">${T('Talents', 'Talents')}</button></div>
     <div class="rdatks">${keys.map(atk).join('')}</div></div>

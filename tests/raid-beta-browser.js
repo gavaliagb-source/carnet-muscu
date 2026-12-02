@@ -15,8 +15,8 @@ async function setup(browser, uid, lang = 'fr', missingTactics = false) {
   await page.route(/^https:\/\//, route => route.abort());
   if (missingTactics) await page.route('**/raid-tactics.js', route => route.abort());
   await page.exposeFunction('readRaidTest', key => shared.get(key) || null);
-  await page.exposeFunction('writeRaidTest', async (key, revision, data) => {
-    if (race?.revision === revision) await new Promise(resolve => {
+  await page.exposeFunction('writeRaidTest', async (reads, writes) => {
+    if (race && reads.some(([key, value]) => key === race.key && value?.state?.revision === race.revision)) await new Promise(resolve => {
       race.waiters.push(resolve);
       if (race.waiters.length === 2) {
         const {waiters} = race;
@@ -24,9 +24,12 @@ async function setup(browser, uid, lang = 'fr', missingTactics = false) {
         waiters.forEach(release => release());
       }
     });
-    if ((shared.get(key)?.state.revision || 0) !== revision) { conflicts++; return false; }
-    shared.set(key, data);
-    for (const peer of pages) peer.evaluate(({key, data}) => window.raidListeners?.get(key)?.({
+    if (reads.some(([key, value]) => JSON.stringify(shared.get(key) || null) !== JSON.stringify(value))) {
+      conflicts++;
+      return false;
+    }
+    for (const [key, data] of writes) shared.set(key, data);
+    for (const [key, data] of writes) for (const peer of pages) peer.evaluate(({key, data}) => window.raidListeners?.get(key)?.({
       exists: true, data: () => data
     }), {key, data}).catch(() => {});
     return true;
@@ -53,12 +56,17 @@ async function setup(browser, uid, lang = 'fr', missingTactics = false) {
         collection: name => make(name),
         runTransaction: async callback => {
           for (;;) {
-            let key, revision, data;
+            const reads = [], writes = [];
             const result = await callback({
-              get: async ref => { key = ref.path; const d = await ref.get(); revision = d.data()?.state.revision || 0; return d; },
-              set: (ref, value) => { data = value; }
+              get: async ref => {
+                if (writes.length) throw Error('Transaction read after write');
+                const d = await ref.get();
+                reads.push([ref.path, d.data()]);
+                return d;
+              },
+              set: (ref, value) => { writes.push([ref.path, value]); }
             });
-            if (!data || await writeRaidTest(key, revision, data)) return result;
+            if (!writes.length || await writeRaidTest(reads, writes)) return result;
           }
         }
       };
@@ -87,11 +95,11 @@ async function main() {
     assert.match(await solo.locator('[data-raid-guard]').textContent(), /Guard in 2 hits/);
     const strike = solo.locator('.raidbox [data-k="g2"]');
     await strike.click();
-    assert.match(await solo.locator('.askc').textContent(), /Estimated damage 405–810/);
-    await solo.locator('[data-askc="0"]').click();
+    assert.match(await solo.locator('[data-raid-estimate]').textContent(), /Estimated damage 405–810/);
+    await solo.locator('#raid-confirm [data-act="close"]').click();
     assert.equal(await solo.evaluate(() => raidState(wkKey(new Date())).state.revision), 0);
     await strike.click();
-    await solo.locator('[data-askc="1"]').click();
+    await solo.locator('[data-raid-commit]').click();
     await solo.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 1);
     const final = await solo.evaluate(async () => {
       const week = wkKey(new Date());
@@ -103,7 +111,7 @@ async function main() {
         chests: (S.chests || []).filter(c => c.id.startsWith('raid:')).length, label: APP_DISPLAY_VERSION};
     });
     assert.ok(final.tier >= 2 && final.hits >= 3000);
-    assert.deepEqual({gold: final.gold, chests: final.chests, label: final.label}, {gold: 1, chests: 0, label: 'v10.1-beta'});
+    assert.deepEqual({gold: final.gold, chests: final.chests, label: final.label}, {gold: 1, chests: 0, label: 'v10.2-beta'});
     await solo.reload();
     await solo.evaluate(() => { obClose(); closeAll(); setRoot('guild'); go('graid'); });
     assert.equal(await solo.evaluate(() => raidState(wkKey(new Date())).state.tier), final.tier);
@@ -119,6 +127,29 @@ async function main() {
     assert.equal(rewards.force, 70);
     assert.match(rewards.shop, /\+5 raid energy/);
     assert.match(rewards.guard, /inactivity counterattack/);
+    await solo.evaluate(() => {
+      closeAll();
+      S.pots = {luck: 4};
+      S.inv = {};
+      S.raBon = {wk: wkKey(new Date()), n: 300};
+      saveLocal(true);
+      modal(potBag(true), {id: 'potm'});
+    });
+    await solo.locator('[data-act="pot-fuse"][data-id="oil"]').click();
+    await solo.locator('[data-act="pot-fuse"][data-id="breach"]').click();
+    assert.deepEqual(await solo.evaluate(() => [potN('luck'), invN('oil'), invN('breach')]), [0, 1, 1]);
+    const chestLoot = await solo.evaluate(() => {
+      const wk = wkKey(new Date()), before = fgEarned();
+      const c = chestFill({id: 'test-workout-chest', workoutLoot: true}, 3);
+      grantRaidChestLoot(c); grantRaidChestLoot(c);
+      return {gained: fgEarned() - before, energy: raidChestEnergy(wk), gold: c.gold, stock: shopWeek().items.filter(x => RaidFamiliars.hasItem(x.id)).map(x => [x.id, x.st, x.p0])};
+    });
+    assert.deepEqual(chestLoot.stock, [['oil', 2, 50], ['breach', 2, 50], ['horn', 2, 60]]);
+    assert.equal(chestLoot.gained, 16);
+    assert.equal(chestLoot.energy, 2);
+    assert.ok(chestLoot.gold >= 290 && chestLoot.gold <= 385);
+    await solo.evaluate(() => { closeAll(); labSel = {sp: 'panda', bl: 4, mood: 'sleep'}; labOpen(); });
+    assert.match(await solo.locator('[data-comp-raid]').textContent(), /Rank 1 active/);
     await solo.close();
 
     const [alice, bob] = await Promise.all([setup(browser, 'alice'), setup(browser, 'bob')]);
@@ -126,7 +157,7 @@ async function main() {
       page.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'g1'))));
     const key = 'guilds/raid-test/raidWeeks/2026-12-07';
     const record = shared.get(key).state;
-    assert.equal(record.rulesVersion, 'v10_1_beta');
+    assert.equal(record.rulesVersion, 'v10_2_beta');
     assert.equal(record.revision, 2);
     assert.equal(record.guardHitCounter, 0);
     assert.equal(record.isGuardActive, true);
@@ -156,7 +187,7 @@ async function main() {
       exists: true, data: () => ({state: seeded})
     }), {key, seeded});
     assert.match(await alice.locator('[data-raid-mark]').textContent(), /Marque de Feu.*Embrasement/s);
-    race = {revision: 3, waiters: []};
+    race = {key, revision: 3, waiters: []};
     await Promise.all([alice, bob].map(page =>
       page.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'wpv'))));
     assert.ok(conflicts > 0);
@@ -171,16 +202,71 @@ async function main() {
     await alice.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 5);
     assert.match(await alice.locator('[data-raid-combo]').textContent(), /Embrasement \+200 dégâts/);
 
+    await Promise.all([alice, bob].map(page => page.evaluate(() => {
+      S.comp = {act: 'parasite', own: {parasite: {h: 250}}};
+      S.inv = {horn: 2};
+      S.history.push({id: 'today', date: new Date().toISOString(), exercises: [{name: 'Treadmill', sets: [{u: 'c', r: 20}]}]});
+      PC = {};
+      raRefresh();
+    })));
+    assert.match(await alice.locator('[data-raid-familiar]').textContent(), /Prêt/);
+    const fresh = {...after, revision: 6, guardDisabledUntil: after.updatedAt + 864e5, isGuardActive: false,
+      activeElementalMark: null, resonanceQueue: [{playerId: 'external', amount: 30}],
+      players: Object.fromEntries(Object.entries(after.players).map(([id, p]) =>
+        [id, {...p, weaponDay: '', familiar: {id: '', swaps: 0}}]))};
+    shared.set(key, {state: fresh, lastActor: 'alice'});
+    for (const page of [alice, bob]) await page.evaluate(({key, fresh}) => window.raidListeners.get(key)({
+      exists: true, data: () => ({state: fresh})
+    }), {key, fresh});
+    await alice.locator('.raidbox [data-k="wpv"]').click();
+    const beforeItem = await alice.locator('[data-raid-estimate]').textContent();
+    await alice.locator('#raid-tactical-select').selectOption('horn');
+    assert.notEqual(await alice.locator('[data-raid-estimate]').textContent(), beforeItem);
+    race = {key, revision: 6, waiters: []};
+    await Promise.all([
+      alice.locator('[data-raid-commit]').click(),
+      bob.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'wpv', 'horn'))
+    ]);
+    await alice.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 8);
+    const infected = shared.get(key).state;
+    assert.ok(infected.infestationUntil > infected.updatedAt);
+    assert.equal(infected.players.external.resonanceTriggeredByOthers, 30);
+    assert.equal(infected.players.alice.tacticalUses['2026-12-07'], 'horn');
+    assert.equal(infected.players.bob.tacticalUses['2026-12-07'], 'horn');
+    assert.equal(shared.get('raidTacticalUsers/alice/days/2026-12-07').item, 'horn');
+    assert.match(await alice.locator('[data-raid-state]').filter({hasText: 'Infestation'}).textContent(), /Infestation/);
+    assert.equal(await alice.evaluate(() => invN('horn')), 1);
+    await alice.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'g1', 'horn'));
+    assert.equal(shared.get(key).state.revision, 8);
+    assert.equal(await alice.evaluate(() => invN('horn')), 1);
+    const alternate = 'guilds/alternate/raidWeeks/2026-12-07';
+    await alice.evaluate(async () => {
+      const saved = S.raidTacticalClaims;
+      delete S.raidTacticalClaims;
+      await raidBetaAttack({...raidBetaContext(wkKey(new Date())), guildId: 'alternate'}, 'g1', 'horn');
+      S.raidTacticalClaims = saved;
+    });
+    assert.equal(shared.has(alternate), false);
     const old = await alice.evaluate(() => {
       const context = raidBetaContext(wkKey(new Date()));
-      return {...RaidEngine.createRaid(context.week, 0, Date.now() + 5 * 864e5, 'v10_0_beta'), revision: 5};
+      return {...RaidEngine.createRaid(context.week, 0, Date.now() + 5 * 864e5, 'v10_0_beta'), revision: 8};
     });
     shared.set(key, {state: old, lastActor: 'alice'});
     await alice.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'g1'));
     assert.equal(shared.get(key).state.rulesVersion, 'v10_0_beta');
-    assert.equal(shared.get(key).state.revision, 6);
+    assert.equal(shared.get(key).state.revision, 9);
     assert.equal(shared.get(key).state.comboLog, undefined);
-    console.log('Raid bêta · solo, butin, Garde et Résonance simultanées, Embrasement unique et raid v10.0 conservé');
+    const v11 = await bob.evaluate(() => {
+      const context = raidBetaContext(wkKey(new Date()));
+      return {...RaidEngine.createRaid(context.week, 0, Date.now() + 5 * 864e5, 'v10_1_beta'), revision: 9};
+    });
+    shared.set(key, {state: v11, lastActor: 'bob'});
+    await bob.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'g1'));
+    assert.equal(shared.get(key).state.rulesVersion, 'v10_1_beta');
+    assert.equal(shared.get(key).state.revision, 10);
+    assert.equal(shared.get(key).state.comboLog.length, 1);
+    assert.equal(shared.get(key).state.players.bob.familiar, undefined);
+    console.log('Raid bêta · butin, Alchimie, mode test, Résonance et Infestation simultanées, reçu quotidien unique et raids v10.0/v10.1 conservés');
   } finally {
     await browser.close();
   }

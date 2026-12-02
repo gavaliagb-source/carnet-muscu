@@ -218,8 +218,9 @@ async function syncBetweenDevices(browser) {
 
     await pc.evaluate(() => fakeAct('at-cls', {k: 'g'}));
     await pc.locator('[data-askc="1"]').click();
+    await pc.locator('.modal .atcls').waitFor();
     const selected = await pc.evaluate(name => {
-      shopOpen(); closeAll();
+      closeAll(); shopOpen(); closeAll();
       fakeAct('side-set', {n: name, v: 1});
       fakeAct('side-bar', {n: name, v: 45});
       const state = {class: clsCur(), intro: S.shopIntro, side: !!sideOf(name), queued: cbT != null};

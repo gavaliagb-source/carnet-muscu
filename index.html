@@ -1311,6 +1311,7 @@ html.moving .dghero{animation-play-state:paused}
 <script src="exos.js"></script>
 <script src="runelift-config.js"></script>
 <script src="raid-talents.js"></script>
+<script src="raid-familiars.js"></script>
 <script src="raid-tactics.js"></script>
 <script src="raid-engine.js"></script>
 <script src="raid-beta.js"></script>
@@ -7195,7 +7196,11 @@ function attrOpen(keep) {
   try { attrOpen0(A, cur, attrPts() - attrSpent(), dt); } finally { A.p = P0; RC = {}; }
 }
 function attrOpen0(A, cur, left, dt) {
-  const det = !!S.settings.atDet, base = clsBase(cur), e = eqCur(), cb = compRaidB();
+  const det = !!S.settings.atDet, base = clsBase(cur), e = eqCur();
+  const context = raidBetaContext(wkKey(new Date()));
+  const raid = context && (raidBetaStored(context) || raidBetaEmpty(context));
+  const familiar = raid && RaidEngine.usesFamiliars?.(raid) && !raidTacticalUpdate(raid) ? raidFamiliarProfile(raid, context.playerId, Date.now()) : null;
+  const cb = familiar ? familiar.bond : compRaidB();
   const eff = {f: () => T(`+${Math.round(attrEv(attrV('f')) * .25)} XP par série lourde`, `+${Math.round(attrEv(attrV('f')) * .25)} XP per heavy set`) + (e && e.sc.f ? T(` · ton arme +${Math.round(e.bon * 100)} %`, ` · weapon +${Math.round(e.bon * 100)}%`) : ''), e: () => T(`+${Math.round(attrEv(attrV('e')) * .05 * 30)} XP pour 30 min de cardio · +${Math.min(4, attrB.nrg())} énergie de raid`, `+${Math.round(attrEv(attrV('e')) * .05 * 30)} XP per 30 min of cardio · +${Math.min(4, attrB.nrg())} raid energy`), d: () => T(`+${Math.round(attrB.xp() * 100)} % d'XP par séance`, `+${Math.round(attrB.xp() * 100)}% XP per workout`), s: () => T(`Coffres plus rares · bête +${Math.round(attrB.beast() * 100)} % · +${(Math.min(.25, attrB.crit()) * 100).toFixed(1).replace('.', ',')} % critique`, `Rarer chests · beast +${Math.round(attrB.beast() * 100)}% · +${(Math.min(.25, attrB.crit()) * 100).toFixed(1)}% crit`)};
   const row = k => { const v = attrV(k), a = ATTR[k], cap = v >= 40 ? T('palier 40 : bonus ÷ 4', 'cap 40: bonus ÷ 4') : v >= 20 ? T('palier 20 : bonus ÷ 2', 'cap 20: bonus ÷ 2') : ''; return `<div class="atrow"><span style="flex:1;min-width:0"><b>${esc(T(a[0], a[1]))}</b>${det ? ` <span class="small muted">${base[k]}${attrPl(k) ? ` + ${attrPl(k)}` : ''}</span><br><span class="small muted">${esc(T(a[3], a[4]))}</span>` : ''}<br><span class="small" style="color:var(--accent)">${eff[k]()}</span>${cap && det ? ` <span class="small" style="color:#facc15">· ${cap}</span>` : ''}</span><b class="atv">${v}${atD[k] ? `<span class="small" style="color:var(--accent);display:block;text-align:center">+${atD[k]}</span>` : ''}</b>${A.pm !== 'auto' ? `<button class="btn sm" data-act="at-d" data-k="${k}" ${atD[k] > 0 ? '' : 'disabled'} aria-label="−">−</button><button class="btn sm primary" data-act="at-u" data-k="${k}" ${left > 0 ? '' : 'disabled'} aria-label="+">+</button>` : ''}</div>`; };
   const sb = stBase(cur), sX = sb ? stState(sb) : null, sN = sb ? STORY[sb][1].length : 0;
@@ -7212,7 +7217,8 @@ function attrOpen0(A, cur, left, dt) {
     <div class="trsec"><span>3 · ${T('POUVOIR ULTIME', 'ULTIMATE POWER')}</span><span>${T('bout de la branche', 'end of the branch')} ${esc(T(ATTR[clsBranch(cur)][0], ATTR[clsBranch(cur)][1]))}</span></div>${treePower(cur)}
     ${attrSpent() && A.pm !== 'auto' ? `<button class="btn block" data-act="tree-reset" style="margin-top:14px" ${A.free || A.stones > 0 || goldN() >= TREE_RESET ? '' : 'disabled'}>${ic('refresh', 15)} ${treeResetTxt(A)}</button>` : ''}
     <div class="ercard"><div class="row between"><b>${T('Arme équipée', 'Equipped weapon')}</b><button class="btn sm" data-act="eq-open">${T('Changer', 'Change')}</button></div>${e ? `<p class="small" style="margin:6px 0 0"><b>${esc(e.name)}${e.fl ? ` +${e.fl}` : ''}</b> · ${T('rang', 'rank')} ${e.rk}${det ? ` · ${scTxt(e.sc)}` : ''}</p><p class="small" style="margin:2px 0 0">${e.ok ? (det ? T(`Dégâts au raid : +${Math.round(e.base * 100)} % de base, +${Math.round(e.add * 100)} % grâce à tes attributs`, `Raid damage: +${Math.round(e.base * 100)}% base, +${Math.round(e.add * 100)}% from your attributes`) : T(`Dégâts au raid : +${Math.round(e.bon * 100)} %`, `Raid damage: +${Math.round(e.bon * 100)}%`)) : `<span style="color:#f87171">${T(`Requis : ${ATTR[e.main][0]} ${e.req}. Tu la manies mal : bonus divisé par 2.`, `Requires ${ATTR[e.main][1]} ${e.req}. You wield it poorly: bonus halved.`)}</span>`}</p>` : `<p class="small muted" style="margin:6px 0 0">${T('Aucune. Chaque exercice où tu bats un record devient une arme.', 'None. Each exercise where you break a record becomes a weapon.')}</p>`}</div>
-    <div class="ercard"><b>${T('Ta bête', 'Your beast')}</b><p class="small" style="margin:6px 0 0">${cb ? T(`Elle t'aide au raid : +${Math.round(cb * 100)} % de dégâts (monte avec ton Esprit).`, `It helps you in raids: +${Math.round(cb * 100)}% damage (scales with your Spirit).`) : T('Ta bête aide au raid quand votre lien atteint le niveau 3. Sa force monte avec ton Esprit.', 'Your beast helps in raids once your bond reaches level 3. Its strength scales with your Spirit.')}</p></div>
+    <div class="ercard"><b>${T('Ta bête', 'Your beast')}</b><p class="small" style="margin:6px 0 0">${cb ? T(`Elle t'aide au raid : +${Math.round(cb * 100)} % de dégâts (monte avec ton Esprit).`, `It helps you in raids: +${Math.round(cb * 100)}% damage (scales with your Spirit).`) : familiar ? T('Le bonus dépend du lien, de l’humeur et de ton Esprit. Consulte la fiche du compagnon pour ses pouvoirs.', 'The bonus depends on your bond, mood and Spirit. See the familiar’s profile for its powers.')
+      : T('Ta bête aide au raid quand votre lien atteint le niveau 3. Sa force monte avec ton Esprit.', 'Your beast helps in raids once your bond reaches level 3. Its strength scales with your Spirit.')}</p></div>
     <button class="btn sm ghost block" data-act="at-det" style="margin-top:10px">${det ? T('Masquer les détails', 'Hide details') : T('Voir les détails (pour les joueurs avancés)', 'Show details (for advanced players)')}</button>
     ${det ? `<p class="small muted" style="margin:6px 0 0">${T('Chaque arme monte avec 1 ou 2 attributs : la lettre S monte le plus, E le moins. Les armes de rang C et plus demandent un minimum dans leur attribut principal, sinon leur bonus est divisé par 2. Après 20 points dans un attribut, chaque point compte pour moitié, et après 40, pour un quart.', 'Each weapon scales with 1 or 2 attributes: S scales most, E least. Rank C+ weapons require a minimum in their main attribute, otherwise their bonus is halved. Past 20 points in an attribute each point counts half, past 40 a quarter.')}</p>` : ''}
     <div class="row" style="gap:6px;margin:14px 0 4px;align-items:center"><span class="small muted">${T('Apparence', 'Look')}</span>${['m', 'f'].map(l => `<button class="btn sm ${pclLook() === l ? 'primary' : ''}" data-act="at-look" data-v="${l}">${l === 'm' ? T('Homme', 'Male') : T('Femme', 'Female')}</button>`).join('')}</div>
@@ -7353,13 +7359,25 @@ function compReady(L) { // un œuf attend d'éclore
   const c = compSt(); if (L == null) { try { const hu = hunter(); L = hu.p ? 100 : hu.lvl; } catch (e) { L = 0; } }
   return (!c.act && L >= HATCH_LV) || ((c.eggs || 0) > 0 && compList().some(k => !c.own[k]));
 }
+function compRaidMood(now = Date.now()) {
+  let last = 0;
+  for (const h of [...S.history, ...(S.stretchLog || [])]) {
+    const date = +new Date(h.date);
+    if (date <= now) last = Math.max(last, date);
+  }
+  if (!last) return 'sad';
+  if (dkey(last) === dkey(now)) return 'happy';
+  const gap = (Date.parse(dkey(now)) - Date.parse(dkey(last))) / 864e5;
+  if (gap <= 2) return 'sleep';
+  return gap >= 7 ? 'sad' : 'idle';
+}
 function compOf(hu) {
   hu = hu || hunter(); const L = hu.p ? 100 : hu.lvl, c = compSt(), sp = c.act, me = sp && c.own[sp];
   const last = S.history.length ? S.history[S.history.length - 1].date : null, gap = last ? Math.floor((Date.now() - new Date(last)) / 864e5) : 99;
   if (!me) { const ready = L >= HATCH_LV, nm = T('Œuf mystérieux', 'Mystery egg'); return {sp: '', st: -1, L, h: 0, img: 'comp/oeuf.webp', base: nm, name: nm, col: '#eab308', mood: 'egg', gap, ready, key: '-1:'}; }
   const D = COMP[sp], h = +me.h || 0, st = compStage(h), s2 = Math.min(st, 2);
   const base = T(D.n[s2][0], D.n[s2][1]) + (st === 3 ? T(' doré', ' (golden)') : '');
-  const mood = gap < 1 && new Date(last).toDateString() === new Date().toDateString() ? 'happy' : gap >= 7 ? 'sad' : gap <= 2 ? 'sleep' : 'idle';
+  const mood = compRaidMood();
   return {sp, st, L, h, img: `comp/${D.f}${s2}.webp`, base, name: me.n || base, col: D.c, mood, gap, ready: false, key: st + ':' + sp};
 }
 const compSync = hu => compOf(hu);
@@ -7368,7 +7386,7 @@ const compOn = () => COMP_LIVE || !!S.settings.lab; // mode test : ton vrai comp
 var BOND = [[0, ['Nouveau compagnon', 'New companion'], ['Le début de votre aventure.', 'The start of your adventure.']],
   [20, ['Ami', 'Friend'], ['Il t\'accompagne pendant tes repos.', 'Keeps you company during your rests.']],
   [60, ['Grand ami', 'Great friend'], ['Nouvelle forme, et il te rapporte un cadeau après ta première séance du jour (+5 Or). Il trouve aussi parfois une potion (1 par semaine au maximum).', 'New form, and brings you a gift after your first workout of the day (+5 Gold). Sometimes finds a potion too (1 a week max).']],
-  [130, ['Ami fidèle', 'Loyal friend'], ['Nouvelle forme, et +5 % de dégâts au raid de guilde.', 'New form, and +5% damage in the guild raid.']],
+  [130, ['Ami fidèle', 'Loyal friend'], ['Nouvelle forme et pouvoir de raid amélioré.', 'New form and upgraded raid power.']],
   [250, ['Meilleur ami', 'Best friend'], ['Forme ultime, aura, cadeaux doublés (+10 Or) et un nouvel œuf.', 'Ultimate form, aura, double gifts (+10 Gold) and a new egg.']]];
 var BOND_SRC = {wo: [3, 1, ['Séance', 'Workout']], pr: [1, 2, ['Record (2 max)', 'Record (2 max)']], q: [2, 1, ['Quête du jour', 'Daily quest']], cd: [2, 1, ['Cardio', 'Cardio']], st: [2, 1, ['Étirements', 'Stretching']], }; // 9.191 : les cœurs viennent seulement des séances terminées (caresser donne les cœurs gagnés, sans en ajouter)
 var BOND_DAY = 10;
@@ -7612,6 +7630,20 @@ function compCard() {
   const pd = k.st >= 0 ? bondPend() : 0;
   return `<button class="compc${bl >= 4 ? ' best' : ''}${pd ? ' cppend' : ''}" data-act="${k.ready ? 'comp-choose' : 'comp-info'}" style="--cc:${k.col}">${compArt(k)}<span style="flex:1;min-width:0"><span class="muted small">${T('Compagnon', 'Companion')}${bl >= 0 ? ` · ${ic('heart', 12)} ${esc(T(BOND[bl][1][0], BOND[bl][1][1]))}` : ''}</span><br><b>${esc(k.name)}</b><br><span class="small muted">${esc(compMoodTxt(k))}</span>${pd ? `<br><b class="small" style="color:var(--cc)">${ic('heart', 13)} ${T(`${pd} cœur${pd > 1 ? 's' : ''} à lui donner : touche pour le caresser`, `${pd} heart${pd > 1 ? 's' : ''} to give: tap to pet`)}</b>` : sub ? `<br><span class="small" style="color:var(--accent)">${sub}</span>` : ''}</span></button>`;
 }
+function compRaidDetails(k, stage = k.st < 0 ? 0 : bondLv(k.h) + 1) {
+  if (typeof RaidFamiliars === 'undefined') return '';
+  const info = RaidFamiliars.species[k.sp];
+  if (!stage || !info) return `<p class="small muted">${T('Œuf · aucun effet en raid.', 'Egg · no raid effect.')}</p>`;
+  const {bond, rank, ultimate} = RaidFamiliars.profile({id: k.sp, stage, mood: k.mood});
+  const element = info[0];
+  const standard = element !== 'spectral' && element !== 'siphon';
+  const ult = info[3] || ['La première attaque du jour pose la Marque du familier (Lumière peut être posée, mais ne déclenche pas de Réaction).',
+    'Your first attack of the day places your familiar’s Mark (Light can be placed and has no Reaction).'];
+  return `<div class="rdtile" data-comp-raid><b>${T('Pouvoir de raid', 'Raid power')} · ${T(`+${Math.round(bond * 1000) / 10} % de base`, `+${Math.round(bond * 1000) / 10}% base`)}</b>
+    <span>${rank ? T(`Rang ${rank} actif`, `Rank ${rank} active`) : T('Pouvoir en veille', 'Power on standby')}${stage >= 3 && standard ? ' · ' + T('Affinité +10 % contre la faiblesse correspondante', '+10% affinity against the matching weakness') : ''}</span>
+    ${[[1, stage >= 2, info[1]], [2, stage >= 4, info[2]], [3, stage >= 5, ult]].map(([level, unlocked, txt]) =>
+      `<small class="${unlocked ? '' : 'muted'}"><b>${level === 3 ? T('Ultime', 'Ultimate') : T(`Rang ${level}`, `Rank ${level}`)}${!unlocked ? ' · ' + T('Verrouillé', 'Locked') : level === 3 && ultimate ? ' · ' + T('Actif', 'Active') : ''}</b> · ${esc(T(...txt))}</small>`).join('')}</div>`;
+}
 function compInfo() {
   const k = compOf(); if (k.st < 0) { if (k.ready) compChoose(); else modal(`<h2>${esc(k.name)}</h2><div class="cpbig" style="--cc:${k.col}">${compArt(k)}</div><p class="muted" style="text-align:center">${esc(compMoodTxt(k))}</p><p class="small muted">${T(`Ton œuf éclot au niveau ${HATCH_LV}. Tu choisiras alors ton compagnon parmi toutes les créatures, celle de ta classe est suggérée.`, `Your egg hatches at level ${HATCH_LV}. You will then choose your companion among all the creatures, your class's one is suggested.`)}</p><button class="btn block" data-act="close">${T('Fermer', 'Close')}</button>`); return; }
   bondRest(); const c = compSt(), D = COMP[k.sp], me = c.own[k.sp];
@@ -7621,7 +7653,7 @@ function compInfo() {
     <div class="cphero"><div class="cpbig" style="--cc:${k.col}">${compArt(k)}</div><div class="cpside"><p class="small muted" style="margin:0">${esc(compMoodTxt(k))}</p><b class="small">${esc(stages[Math.max(0, Math.min(3, k.st))][1])}</b>
     <div class="cpstages">${stages.map((s, i) => { const got = k.st >= i; return `<div class="${got ? (k.st === i ? 'on' : '') : 'off'}" title="${got ? esc(s[1]) : '???'}">${got ? `<img src="${s[0]}" alt=""${i === 3 ? ' style="filter:sepia(.9) saturate(2.4) brightness(1.08)"' : ''}>` : `<span class="cpq">?</span>`}<span>${s[2]}${ic('heart', 9)}</span></div>`; }).join('')}</div>
     <div class="row" style="justify-content:flex-end;margin:-2px 0 0">${ib(T('Comment il grandit', 'How it grows'), T('Il grandit avec votre lien : nouvelle forme à 60 cœurs, puis à 130, et sa forme ultime à 250, où tu reçois aussi un nouvel œuf. Il est content quand tu t\'entraînes et s\'ennuie si tu arrêtes trop longtemps, mais il ne perd jamais rien.', 'It grows with your bond: a new form at 60 hearts, then at 130, and its ultimate form at 250, where you also get a new egg. It\'s happy when you train and gets bored if you stop for too long, but it never loses anything.'))}</div></div></div>
-    ${bondHtml(k.h, bondDay().n, k)}<button class="btn primary block" data-act="comp-pet" style="margin:10px 0 12px">${ic('heart', 18)} ${(() => { const n = bondPend() + (bondDay().g.pet ? 0 : 1); return n ? T(`Caresser ${k.name} : +${n} cœur${n > 1 ? 's' : ''}`, `Pet ${k.name}: +${n} heart${n > 1 ? 's' : ''}`) : T(`${k.name} a eu ses câlins aujourd'hui`, `${k.name} got cuddles today`); })()}</button>
+    ${bondHtml(k.h, bondDay().n, k)}${compRaidDetails(k)}<button class="btn primary block" data-act="comp-pet" style="margin:10px 0 12px">${ic('heart', 18)} ${(() => { const n = bondPend() + (bondDay().g.pet ? 0 : 1); return n ? T(`Caresser ${k.name} : +${n} cœur${n > 1 ? 's' : ''}`, `Pet ${k.name}: +${n} heart${n > 1 ? 's' : ''}`) : T(`${k.name} a eu ses câlins aujourd'hui`, `${k.name} got cuddles today`); })()}</button>
     ${compReady(k.L) ? `<button class="btn block chbtn" style="--cc:#eab308;margin-bottom:12px" data-act="comp-choose">${T('Un nouvel œuf t\'attend : choisis ton compagnon', 'A new egg is waiting: choose your companion')}</button>` : ''}
     ${others.length ? `<label class="small muted">${T('Mes compagnons', 'My companions')}</label><div class="cpown">${others.map(s => { const o = compOfSp(s); return `<div class="cpo" style="--cc:${o.col}"><img src="${o.img}" alt=""><span style="flex:1;min-width:0"><b>${esc(o.name)}</b><br><span class="small muted">${ic('heart', 11)} ${esc(T(BOND[bondLv(o.h)][1][0], BOND[bondLv(o.h)][1][1]))} · ${o.h}</span></span><button class="btn sm" data-act="comp-act" data-k="${s}">${T('Le prendre', 'Take along')}</button></div>`; }).join('')}</div>
       <p class="small muted" style="margin:6px 0 12px">${T('Seul ton compagnon actif gagne des cœurs. Chacun garde les siens quand tu changes.', 'Only your active companion earns hearts. Each one keeps its own when you switch.')}</p>` : ''}
@@ -7675,6 +7707,7 @@ function labOpen() {
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${[['happy', T('Content', 'Happy')], ['sleep', T('Repos', 'Resting')], ['idle', T('Impatient', 'Eager')], ['sad', T('Triste', 'Sad')]].map(([v, l]) => chip('mood', v, l, labSel.mood === v)).join('')}</div>
     <div class="cpbig" style="--cc:${k.col}">${compArt(k)}</div><p class="muted small" style="text-align:center;margin:0 0 10px">${esc(compMoodTxt(k))}</p>
     <div class="compc${k.st >= 3 ? ' best' : ''}" style="--cc:${k.col};cursor:default">${compArt(k)}<span style="flex:1;min-width:0"><span class="muted small">${T('Compagnon', 'Companion')}${k.st >= 0 ? ` · ${ic('heart', 12)} ${esc(T(BOND[labSel.bl][1][0], BOND[labSel.bl][1][1]))}` : ''}</span><br><b>${esc(k.name)}</b><br><span class="small muted">${esc(compMoodTxt(k))}</span></span></div>
+    ${compRaidDetails(k, labSel.bl + 1)}
     ${k.st >= 0 ? `<div style="--cc:${k.col}">${bondHtml(k.h + (BOND[labSel.bl + 1] ? Math.round((BOND[labSel.bl + 1][0] - k.h) * .4) : 20), 6, k)}</div>
       <div class="small muted" style="margin:12px 0 6px">${T('Fin de séance', 'End of workout')}</div>
       <div class="cpfin" style="--cc:${k.col}"><img src="${k.img}" alt=""><span><b>${esc(k.name)}</b> <b class="cph">+5 ${ic('heart', 14)}</b>${labSel.bl >= 2 ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${GOLD2.comp[labSel.bl >= 4 ? 1 : 0]} ${T('Or', 'Gold')}</b>` : ''}${labSel.bl >= 4 ? `<br><b style="color:var(--cc)">${T('Un nouvel œuf t\'attend !', 'A new egg is waiting!')}</b>` : ''}</span></div>
@@ -9179,7 +9212,7 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-02', fr: ["Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-02', fr: ["Les compagnons ont des pouvoirs de raid liés à leur humeur et à leur lien. De nouveaux consommables sont disponibles chez Barnabé et en Alchimie.", "Les coffres de séance peuvent donner des éclats de forge, de l’énergie de raid ou des objets tactiques.", "Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["Familiars gain raid powers based on their mood and bond. New consumables are available from Barnaby and Alchemy.", "Workout chests can award forge shards, raid energy or tactical items.", "Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
   {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
@@ -11469,7 +11502,7 @@ function mergeData(B, R) {
     a.log = uni(a.log, b.log, x => x.t + '|' + x.k).sort((x, y) => x.t - y.t); a.b = uni(a.b, b.b, x => x.k + '|' + x.u);
     a.g = a.g || {}; Object.entries(b.g || {}).forEach(([k, v]) => { a.g[k] = Math.max(+a.g[k] || 0, +v || 0); });
     if ((b.med || '') > (a.med || '')) a.med = b.med; if (b.kill) a.kill = 1; });
-  ['dgPick', 'qPick', 'qLog', 'qFail', 'qSafe', 'bossLog', 'raidLoot'].forEach(k => { const r = R[k]; if (!r || typeof r !== 'object' || Array.isArray(r)) return; const b = B[k] = B[k] && typeof B[k] === 'object' ? B[k] : {}; Object.keys(r).forEach(x => { if (!(x in b)) b[x] = r[x]; }); });
+  ['dgPick', 'qPick', 'qLog', 'qFail', 'qSafe', 'bossLog', 'raidLoot', 'raidChestLoot', 'raidTacticalClaims'].forEach(k => { const r = R[k]; if (!r || typeof r !== 'object' || Array.isArray(r)) return; const b = B[k] = B[k] && typeof B[k] === 'object' ? B[k] : {}; Object.keys(r).forEach(x => { if (!(x in b)) b[x] = r[x]; }); });
   if (R.raidLoot && B.raidLoot) B.raidLoot.mvp = Math.max(+B.raidLoot.mvp || 0, +R.raidLoot.mvp || 0) || undefined;
   B.powWeeks = [...new Set([...(B.powWeeks || []), ...(R.powWeeks || [])])].slice(-20);
   const G = B.gRaid = B.gRaid || {}; Object.entries(R.gRaid || {}).forEach(([g, L]) => { G[g] = [...new Set([...(G[g] || []), ...(L || [])])]; });
@@ -12109,12 +12142,13 @@ function chestRoll(id, exs, nPr) {
   S.chests = S.chests || []; const today = dkey(new Date()); if (S.chests.filter(c => !c.shop && dkey(new Date(c.t)) === today).length >= 3) return null;
   const L = Math.min(28, nPr * 3 + sets / 5 + (GAME() && clsCur() ? attrEv(attrV('s')) * .25 : 0)), r = Math.random() * 100, leg = 2 + L * .15, epi = leg + 10 + L * .5, rar = r + 28 + L < 100 ? 0 : 1;
   const rr = r < leg ? 3 : r < epi ? 2 : r < epi + 28 + L ? 1 : 0;
-  const kU = (+S.gkey || 0) > 0 && rr === 0; if (kU) S.gkey = +S.gkey - 1; /* la Clé dorée ne sert que si le coffre tiré est commun */ const c = chestFill({id, t: Date.now(), open: false, ...(kU ? {key: 1} : {})}, kU ? Math.max(1, rr) : rr); S.chests.push(c); if (S.echo) { S.echo = 0; const c2 = chestFill({id: id + 'e', t: Date.now() + 1, open: false, noxp: 1, echo: 1}, c.rar); S.chests.push(c2); setTimeout(() => toast(T('Potion d\'écho : ton coffre a un double!', 'Echo potion: your chest has a twin!')), 2600); } /* 9.204 */
+  const kU = (+S.gkey || 0) > 0 && rr === 0; if (kU) S.gkey = +S.gkey - 1; /* la Clé dorée ne sert que si le coffre tiré est commun */ const c = chestFill({id, t: Date.now(), open: false, workoutLoot: true, ...(kU ? {key: 1} : {})}, kU ? Math.max(1, rr) : rr); S.chests.push(c); if (S.echo) { S.echo = 0; const c2 = chestFill({id: id + 'e', t: Date.now() + 1, open: false, noxp: 1, echo: 1}, c.rar); S.chests.push(c2); setTimeout(() => toast(T('Potion d\'écho : ton coffre a un double!', 'Echo potion: your chest has a twin!')), 2600); } /* 9.204 */
   if (S.chests.length > 200) S.chests = S.chests.slice(-200); return c;
 }
 function chestFill(c, rr) { // contenu d'un coffre selon sa rareté (économie v2 : plus de fragments, ils sont remplacés par de l'Or dans GOLD_CH)
   const C = CHR[rr];
-  return Object.assign(c, {rar: rr, xp: c.shop || c.noxp ? 0 : Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0])), fr: 0, frs: {}, pot: potFor(rr), gold: GOLD_CH[rr] + Math.floor(Math.random() * (GOLD_CH[rr] / 2 + 1))}); // coffre acheté : pas d'XP
+  const raidLoot = c.workoutLoot ? RaidFamiliars.rollChest(rr) : {};
+  return Object.assign(c, {raidLoot, rar: rr, xp: c.shop || c.noxp ? 0 : Math.round(C[6][0] + Math.random() * (C[6][1] - C[6][0])), fr: 0, frs: {}, pot: potFor(rr), gold: GOLD_CH[rr] + (raidLoot.gold || 0) + Math.floor(Math.random() * (GOLD_CH[rr] / 2 + 1))}); // coffre acheté : pas d'XP
 }
 /* Potions : elles aident le dé des coffres. On les gagne dans les salles 2 et 4 du donjon, et parfois dans les coffres épiques (1 chance sur 4) et légendaires (toujours). */
 const POT = {luck: {n: ['Fiole de chance', 'Luck vial'], d: ['+1 au dé', '+1 to the dice'], c: '#22c55e', b: 1}, big: {n: ['Grand élixir de chance', 'Great luck elixir'], d: ['+2 au dé', '+2 to the dice'], c: '#f5c542', b: 2}, garde: {n: ['Potion de garde', 'Guard potion'], d: ['Si le dé rate, tu gardes ton XP et la rareté du coffre. En raid, bloque aussi une riposte d’inactivité.', 'On a missed roll, keep your XP and chest rarity. In a raid, it also blocks one inactivity counterattack.'], c: '#38bdf8', b: 0}};
@@ -12153,7 +12187,11 @@ function potExtra() {
   const fuse = `<div class="potx"><div class="potxh"><b>${T('Alchimie', 'Alchemy')}</b><small>${T(`${POT_FUSE} Fioles de chance donnent 1 Grand élixir de chance.`, `${POT_FUSE} Luck vials make 1 Great luck elixir.`)}</small></div><div class="potfuse">${potSvg('luck', 30)}<b>×${POT_FUSE}</b><span class="potarr">→</span>${potSvg('big', 34)}<button class="btn sm${potCanFuse() ? ' primary' : ''}" data-act="pot-fuse" ${potCanFuse() ? '' : 'disabled'}>${T('Fusionner', 'Combine')}</button></div>${!potCanFuse() ? `<small class="muted potxn">${potN('big') >= POT_MAX ? T('Ton sac de Grands élixirs est plein.', 'Your Great elixir slot is full.') : T(`Il te faut ${POT_FUSE} Fioles de chance (tu en as ${potN('luck')}).`, `You need ${POT_FUSE} Luck vials (you have ${potN('luck')}).`)}</small>` : ''}</div>`;
   const mkt = `<div class="potx"><div class="potxh"><b>${T('Marchand ambulant', 'Wandering merchant')}</b><small>${T('Il vend des potions, quatre objets spéciaux, la Clé dorée, le Dé doré et des cadres uniques, contre de l\'Or.', 'He sells potions, four special items, the Golden key, the Golden die and unique frames, for Gold.')}</small></div><button class="btn sm primary" data-act="shop" style="margin-top:8px">${goldIc(16)} ${T('Voir le marchand', 'See the merchant')} · ${goldN()} ${T('Or', 'Gold')}</button></div>`;
   const moon = `<div class="potx${on ? ' moon' : ''}"><div class="potxh"><b>${T('Lune de chance', 'Luck moon')}</b><small>${on ? T('C\'est maintenant! Tout le week-end, +1 au dé des coffres pour tout le monde, en plus de ta potion.', 'It\'s on now! All weekend, +1 to the chest dice for everyone, on top of your potion.') : T(`Le premier week-end de chaque mois, +1 au dé des coffres pour tout le monde. Prochaine : ${ms.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} et le lendemain.`, `The first weekend of each month, +1 to the chest dice for everyone. Next: ${ms.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} and the day after.`)}</small></div></div>`;
-  return fuse + mkt + moon;
+  const recipes = Object.entries(RaidFamiliars.items).filter(([, item]) => item.recipe).map(([id, item]) => {
+    const available = RaidFamiliars.craft(id, potN('luck'), {[id]: invN(id)}, INV_MAX);
+    return `<div class="potx"><div class="potxh"><b>${T(...item.n)}</b><small>${T(...item.d)}</small></div><div class="potfuse">${potSvg('luck', 30)}<b>×${item.recipe}</b><span class="potarr">→</span>${invImg(id, 34)}<button class="btn sm${available ? ' primary' : ''}" data-act="pot-fuse" data-id="${id}" ${available ? '' : 'disabled'}>${T('Fusionner', 'Combine')}</button></div></div>`;
+  }).join('');
+  return fuse + recipes + mkt + moon;
 }
 /* ===================== L'Or et le marchand ambulant ===================== */
 /* L'Or : la monnaie du jeu (jamais d'argent réel). Gagné en s'entraînant, dépensé chez le marchand. Ne compte dans aucun classement. */
@@ -12201,7 +12239,7 @@ const SHOP_LINES = [
   ["Les héros passent. Les marchands restent. Fais le calcul.", "Heroes come and go. Merchants stay. Do the math."],
   ["Ne touche pas la fiole bleue. Ni la verte. Ni moi.", "Don't touch the blue vial. Or the green one. Or me."]
 ];
-const SHOP_P = {force: 70, luck: 60, garde: 90, big: 150, key: 200, ch1: 150, ch2: 300, ch3: 700, pack3: 150, frag: 120, treat: 80, gdie: 120, incense: 90, echo: 110, sleeper: 140, scroll: 80};
+const SHOP_P = {...Object.fromEntries(Object.entries(RaidFamiliars.items).map(([id, item]) => [id, item.price])), force: 70, luck: 60, garde: 90, big: 150, key: 200, ch1: 150, ch2: 300, ch3: 700, pack3: 150, frag: 120, treat: 80, gdie: 120, incense: 90, echo: 110, sleeper: 140, scroll: 80};
 const SHOP_MO = ['pack3', 'gdie'];
 const pickN = (L, n, seed) => { const a = L.slice(), out = []; let h = seed; while (out.length < n && a.length) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; out.push(a.splice(h % a.length, 1)[0]); } return out; };
 function shopWeek() {
@@ -12209,7 +12247,7 @@ function shopWeek() {
   const mo = pickN(SHOP_MO, 1, hashStr('mo' + wk)).map(id => ({id, k: 'mo', st: 1, mo: 1}));
   const pot2 = [{id: 'garde', k: 'pot', pot: 'garde', st: 1}, {id: 'big', k: 'pot', pot: 'big', st: 1}, {id: 'force', k: 'force', st: 2}][hashStr('p2' + wk) % 3]; // 9.191 : 5 articles par semaine (2 potions, 1 coffre, 1 clé ou article du moment, 1 cadre)
   const items = [{id: 'luck', k: 'pot', pot: 'luck', st: 2}, pot2].concat(key ? [mo[0], {id: 'key', k: 'key', st: 1}] : pickN(SHOP_MO, 2, hashStr('mo2' + wk)).map(id => ({id, k: 'mo', st: 1, mo: 1}))); /* 9.198 : plus de coffre au marchand (payer de l'Or pour gagner de l'Or n'avait pas de sens) */
-  items.push(...Object.keys(INV).map(id => ({id, k: 'mo', st: 1})));
+  items.push(...Object.keys(INV).map(id => ({id, k: 'mo', st: RaidFamiliars.hasItem(id) ? 2 : 1})));
   const deal = items[hashStr('deal' + wk) % items.length].id;
   const B = (S.shop && S.shop.wk === wk) ? S.shop.b : {};
   items.forEach(x => { x.p0 = SHOP_P[x.id]; x.deal = x.id === deal; x.p = x.deal ? Math.round(x.p0 * .75 / 5) * 5 : x.p0; if (S.barnDisc === wk) x.p = Math.round(x.p * .85 / 5) * 5; x.left = Math.max(0, x.st - (+B[x.id] || 0)); });
@@ -12217,15 +12255,30 @@ function shopWeek() {
   return {wk, items, frames, line: SHOP_LINES[hashStr('ln' + dkey(new Date())) % SHOP_LINES.length]};
 }
 const shopOwn = id => !!(S.shopOwn || {})[id];
-const INV = { /* 9.204 : objets qu'on garde dans le sac et qu'on utilise quand on veut */
+const INV = {...RaidFamiliars.items, /* 9.204 : objets qu'on garde dans le sac et qu'on utilise quand on veut */
   incense: {n: ['Encens de la forge', 'Forge incense'], d: ['+50 % d\'éclats de forge à ta prochaine séance (3 séries ou plus).', '+50% forge shards on your next workout (3+ sets).'], img: ['big', 'hue-rotate(-35deg) saturate(1.4)']},
   echo: {n: ['Potion d\'écho', 'Echo potion'], d: ['Ton prochain coffre de séance arrive en double (le double n\'a pas d\'XP).', 'Your next workout chest comes with a twin (the twin has no XP).'], img: ['luck', 'hue-rotate(150deg)']},
   sleeper: {n: ['Fiole du dormeur', 'Sleeper\'s vial'], d: ['Protège ta série de semaines pour la semaine en cours, même sans séance.', 'Protects your week streak for the current week, even without a workout.'], img: ['garde', 'hue-rotate(210deg)']},
   scroll: {n: ['Parchemin de raid', 'Raid scroll'], d: ['+5 points d\'énergie de raid cette semaine.', '+5 raid energy points this week.'], img: ['big', 'hue-rotate(80deg)']}};
-const invN = k => +((S.inv || {})[k]) || 0, INV_MAX = 5;
-const invImg = (k, sz) => `<img src="pot/${k}.webp${k === 'sleeper' ? '?v=2' : ''}" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false" style="flex:none;object-fit:contain" onerror="this.onerror=null;this.src='pot/${INV[k].img[0]}.webp';this.style.filter='${INV[k].img[1]}'">`;
+const INV_MAX = 5;
+const invN = k => {
+  const total = +S.inv?.[k] || 0;
+  return RaidFamiliars.hasItem(k)
+    ? Math.max(0, total - Object.values(S.raidTacticalClaims || {}).filter(item => item === k).length) : total;
+};
+function invAdd(k) {
+  if (invN(k) >= INV_MAX) return false;
+  const inventory = S.inv ||= {};
+  inventory[k] = (+inventory[k] || 0) + 1;
+  return true;
+}
+const invImg = (k, sz) => {
+  const [fallback, filter] = INV[k].img;
+  const tactical = RaidFamiliars.hasItem(k);
+  return `<img src="pot/${tactical ? fallback : k}.webp${k === 'sleeper' ? '?v=2' : ''}" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false" style="flex:none;object-fit:contain${tactical ? ';filter:' + filter : ''}" onerror="this.onerror=null;this.src='pot/${fallback}.webp';this.style.filter='${filter}'">`;
+};
 const invOn = k => k === 'incense' ? !!S.incense : k === 'echo' ? !!S.echo : false;
-function invRows() { return Object.keys(INV).map(k => `<div class="potrow${invN(k) || invOn(k) ? '' : ' none'}">${invImg(k, 46)}<div class="potrt"><b>${T(INV[k].n[0], INV[k].n[1])}</b><small>${invOn(k) ? `<span style="color:var(--accent);font-weight:700">${T('Actif : à ta prochaine séance', 'Active: on your next workout')}</span>` : T(INV[k].d[0], INV[k].d[1])}</small></div>${invN(k) && !invOn(k) ? `<button class="btn sm primary" data-act="inv-use" data-id="${k}">${T('Utiliser', 'Use')} ×${invN(k)}</button>` : `<b class="potn">×${invN(k)}</b>`}</div>`).join(''); }
+function invRows() { return Object.keys(INV).map(k => `<div class="potrow${invN(k) || invOn(k) ? '' : ' none'}">${invImg(k, 46)}<div class="potrt"><b>${T(INV[k].n[0], INV[k].n[1])}</b><small>${invOn(k) ? `<span style="color:var(--accent);font-weight:700">${T('Actif : à ta prochaine séance', 'Active: on your next workout')}</span>` : T(INV[k].d[0], INV[k].d[1])}</small></div>${invN(k) && !invOn(k) && !RaidFamiliars.hasItem(k) ? `<button class="btn sm primary" data-act="inv-use" data-id="${k}">${T('Utiliser', 'Use')} ×${invN(k)}</button>` : `<b class="potn">×${invN(k)}</b>`}</div>`).join(''); }
 const MO_N = {pack3: ['Pack de 3 Fioles de chance', 'Pack of 3 Luck vials'], frag: ['Sac de fragments', 'Fragment sack'], treat: ['Friandise du compagnon', 'Companion treat'], gdie: ['Dé doré', 'Golden die']};
 Object.keys(INV).forEach(k => { MO_N[k] = INV[k].n; });
 const MO_D = {pack3: ['3 fioles pour le prix de 2,5.', '3 vials for the price of 2.5.'], frag: ['+4 fragments de coffre pour tes collections.', '+4 chest fragments for your collections.'], treat: ['+10 cœurs pour ton compagnon, en plus de la limite du jour.', '+10 hearts for your companion, on top of the daily limit.'], gdie: ['Au dé d\'un coffre : si tu rates, il relance tout seul une fois.', 'On a chest roll: if you miss, it rerolls once by itself.']};
@@ -12240,7 +12293,7 @@ function shopEffect(x) {
   if (x.k === 'frame') return T('Cadre de profil', 'Profile frame');
   return itDesc(x);
 }
-const IT_LORE = { /* 9.201 : une légende par objet ; la règle est dans le petit i */
+const IT_LORE = {...Object.fromEntries(Object.entries(RaidFamiliars.items).map(([id, item]) => [id, item.lore])), /* 9.201 : une légende par objet ; la règle est dans le petit i */
   incense: ["Les forgerons de Brasmont en brûlent un bâton avant les grosses commandes. Le métal, dit-on, écoute mieux.", "Brasmont's smiths burn a stick before big orders. Metal, they say, listens better."],
   echo: ["Une goutte, et chaque trésor que tu trouves a un double qui t'attend juste à côté. Barnabé refuse d'expliquer d'où vient l'écho.", "One drop, and every treasure you find has a twin waiting right beside it. Barnaby won't say where the echo comes from."],
   sleeper: ["Les Moines de Kael la boivent les semaines où le corps dit non. La série dort, mais elle ne meurt pas.", "The Kael Monks drink it on weeks when the body says no. The streak sleeps, but it doesn't die."],
@@ -12311,7 +12364,9 @@ function shopBuy(id) {
     if (x.id === 'pack3') { for (let i = 0; i < 3; i++) potAdd('luck'); toast(T('+3 Fioles de chance', '+3 Luck vials')); }
     else if (x.id === 'frag') { const F = FRAGS(), t = FRAG_K[Math.floor(Math.random() * FRAG_K.length)]; F[t] = (+F[t] || 0) + 4; RC = {}; toast(T('+4 fragments de coffre', '+4 chest fragments')); }
     else if (x.id === 'treat') { const c = compSt(), me = c.own[c.act]; if (me) { me.pd = (+me.pd || 0) + 10; toast(T(`Friandise prête : caresse ${compOf().name} pour lui donner ses 10 cœurs`, `Treat ready: pet ${compOf().name} to give it 10 hearts`)); } }
-    else if (INV[x.id]) { (S.inv = S.inv || {})[x.id] = invN(x.id) + 1; toast(T(`+1 ${INV[x.id].n[0]} : utilise-le depuis ton sac de potions`, `+1 ${INV[x.id].n[1]}: use it from your potion bag`)); }
+    else if (INV[x.id]) { invAdd(x.id);
+      if (RaidFamiliars.hasItem(x.id)) toast(T(`+1 ${INV[x.id].n[0]} · à choisir avant une attaque de raid`, `+1 ${INV[x.id].n[1]} · select before a raid attack`));
+      else toast(T(`+1 ${INV[x.id].n[0]} : utilise-le depuis ton sac de potions`, `+1 ${INV[x.id].n[1]}: use it from your potion bag`)); }
     else if (x.id === 'gdie') { S.gdie = (+S.gdie || 0) + 1; toast(T('+1 Dé doré : choisis-le avant de lancer le dé d\'un coffre', '+1 Golden die: pick it before a chest roll')); }
     save(); shopRe(); return; }
   if (x.k === 'pot') { potAdd(x.pot); save(); toast(T(`+1 ${potName(x.pot)}`, `+1 ${potName(x.pot)}`)); shopRe(); return; }
@@ -12433,6 +12488,15 @@ function chestBtn(c, st) {
     : `<button class="btn block chbtn" style="${sty}" data-act="chest-open" data-id="${c.id}">🎁 ${T('Ouvrir ton coffre', 'Open your chest')} ${nm}</button>`;
 }
 function chestBtnSync(c) { document.querySelectorAll('.chbtn[data-id]').forEach(b => { if (b.dataset.id === String(c.id)) { const mb = b.style.marginBottom; b.outerHTML = chestBtn(c, mb ? 'margin-bottom:' + mb : ''); } }); }
+function grantRaidChestLoot(chest) {
+  const {shards = 0, energy = 0, item} = chest.raidLoot;
+  if (!shards && !energy && !item) return;
+  const log = S.raidChestLoot ||= {};
+  const key = String(chest.id);
+  if (Object.hasOwn(log, key)) return;
+  log[key] = {week: wkKey(new Date()), day: dkey(new Date()), shards, energy};
+  if (INV[item]) invAdd(item);
+}
 function chestOpen(id, fake) {
   const c = fake || (S.chests || []).find(x => x.id === id) || chestsPending()[0]; if (!c) return;
   const C = CHR[c.rar], o = document.createElement('div'); o.id = 'chesto'; o.style.setProperty('--cc', C[2]);
@@ -12456,6 +12520,9 @@ function chestOpen(id, fake) {
     o.querySelector('.chrew').innerHTML = c.broke ? `<div class="chit"><span>${diceSvg(c.dice || 1, 34)}</span><div><b>${T('Le coffre est vide', 'The chest is empty')}</b><div class="small muted">${T(`Le dé a fait ${c.dice || 1} : le trésor s'est envolé. Le prochain sera le bon!`, `The dice rolled ${c.dice || 1}: the treasure vanished. Next one's yours!`)}</div></div></div>
       <button class="btn primary" data-act="chest-close" style="margin-top:14px;min-width:200px">${T('Dommage', 'Oh well')}</button>${chestsPending().length ? `<button class="btn" data-act="chest-next" style="margin-top:8px;min-width:200px">🎁 ${T('Coffre suivant', 'Next chest')} (${chestsPending().length})</button>` : ''}` : `${c.dice ? `<div class="small" style="color:var(--cc);font-weight:700">${c.miss ? (c.back ? T(`Quitte ou double raté (${c.dice}) : coffre revenu à son rang d'origine`, `Double or nothing missed (${c.dice}): chest back to its starting rank`) : c.lost ? (c.xp ? T(`Dé raté (${c.dice}) : le bonus d'XP est perdu, le reste est à toi`, `Dice missed (${c.dice}): the XP bonus is lost, the rest is yours`) : T(`Dé raté (${c.dice}) : ton coffre reste tel quel`, `Dice missed (${c.dice}): your chest stays as it is`)) : T(`Dé raté (${c.dice}), mais ta potion de garde a protégé ton coffre`, `Dice missed (${c.dice}), but your guard potion saved your chest`)) : T(`Le dé a fait ${c.dice}!`, `The dice rolled ${c.dice}!`)}</div>` : ''}${c.xp > 0 ? `<div class="chit gold"><span>✨</span><div><b>+${c.xp} XP</b><div class="small muted">${T('Bonus du coffre', 'Chest bonus')}</div></div></div>` : ''}
       ${fragRows}
+      ${c.raidLoot?.shards ? `<div class="chit">${ic('hammer', 24)}<b>${T(`+${c.raidLoot.shards} éclats de forge`, `+${c.raidLoot.shards} forge shards`)}</b></div>` : ''}
+      ${c.raidLoot?.energy ? `<div class="chit">${ic('zap', 24)}<b>${T('+2 énergie de raid · cette semaine', '+2 raid energy · this week')}</b></div>` : ''}
+      ${c.raidLoot?.item && INV[c.raidLoot.item] ? `<div class="chit">${invImg(c.raidLoot.item, 32)}<b>+1 ${esc(T(...INV[c.raidLoot.item].n))}</b></div>` : ''}
       ${c.gold ? `<div class="chit gold"><span>${goldIc(34)}</span><div><b>+${c.gold} ${T('Or', 'Gold')}</b><div class="small muted">${T('Pour le marchand ambulant', 'For the wandering merchant')}</div></div></div>` : ''}
       ${c.key ? `<div class="small" style="color:var(--cc);font-weight:700">${T('Clé dorée utilisée : coffre au moins Rare', 'Golden key used: at least a Rare chest')}</div>` : ''}
       ${c.pot && POT[c.pot] ? `<div class="chit"><span>${potSvg(c.pot, 34)}</span><div><b>+1 ${esc(potName(c.pot))}</b><div class="small muted">${esc(T(POT[c.pot].d[0], POT[c.pot].d[1]))} · ${T('pour le dé des coffres', 'for the chest dice')}</div></div></div>` : ''}
@@ -12481,10 +12548,10 @@ function chestOpen(id, fake) {
     if (e.target.closest('[data-again]') && !rolling) { sel = ''; gd = false; diceUi(); return; }
     if (e.target.closest('[data-gdie]') && !rolling && (!c.dice || c.again)) { gd = !gd; diceUi(); return; }
     if (!e.target.closest('[data-dice]') || rolling || c.open || (c.dice && !c.again)) return; rolling = true; useMark('dice');
-    if (!c.orig) c.orig = {rar: c.rar, xp: c.xp, gold: c.gold, pot: c.pot}; const again = !!c.again; c.again = 0; delete c.miss; delete c.guard; delete c.lost; delete c.back;
+    if (!c.orig) c.orig = {rar: c.rar, xp: c.xp, gold: c.gold, pot: c.pot, raidLoot: c.raidLoot || {}}; const again = !!c.again; c.again = 0; delete c.miss; delete c.guard; delete c.lost; delete c.back;
     const need = needOf(), used = sel && has(sel) ? sel : ''; if (used && !fake) pots()[used] = Math.max(0, potN(used) - 1);
     const gUse = gd && (fake || (+S.gdie || 0) > 0); if (gUse && !fake) S.gdie = Math.max(0, +S.gdie - 1); const n0 = 1 + Math.floor(Math.random() * 6), n = gUse && n0 < need ? 1 + Math.floor(Math.random() * 6) : n0, win = n >= need; c.dice = n; if (!fake) { S.d1 = n === 1 ? (+S.d1 || 0) + 1 : 0; if (S.d1 >= 3) { S.d1 = 0; potAdd('luck'); secretGet('dice', T('Trois 1 de suite… Barnabé, ému, te glisse une Fiole de chance. Titre secret : Maudit des dés.', 'Three 1s in a row… Barnaby, moved, slips you a Luck vial. Secret title: Dice-cursed.')); } } if (used) c.potU = used; const rr = gUse && n0 < need ? n0 : 0;
-    if (!win) { c.miss = 1; if (used === 'garde') c.guard = 1; else if (again) { Object.assign(c, {rar: c.orig.rar, xp: c.orig.xp, gold: c.orig.gold, pot: c.orig.pot}); c.back = 1; } else { c.lost = 1; c.xp = 0; } } save(); // économie v2 : un dé raté ne vide plus le coffre, il retire seulement son bonus d'XP
+    if (!win) { c.miss = 1; if (used === 'garde') c.guard = 1; else if (again) { Object.assign(c, {rar: c.orig.rar, xp: c.orig.xp, gold: c.orig.gold, pot: c.orig.pot, raidLoot: c.orig.raidLoot || {}}); c.back = 1; } else { c.lost = 1; c.xp = 0; } } save(); // économie v2 : un dé raté ne vide plus le coffre, il retire seulement son bonus d'XP
     dz.innerHTML = dice3d(); const st = dz.firstChild, hn = o.querySelector('.chhint'); hn.style.visibility = 'hidden'; setTimeout(() => { hn.style.visibility = ''; }, 2300);
     roll3d(st, n, () => {
       setTimeout(() => {
@@ -12500,7 +12567,8 @@ function chestOpen(id, fake) {
     });
   });
   o.querySelector('.chbox').addEventListener('click', () => {
-    if (c.open || rolling) return; dz.innerHTML = ''; c.open = true; if (!fake) { const F = FRAGS(); Object.entries(chestFrs(c)).forEach(([t, k]) => F[t] = (F[t] || 0) + k); S.frag = (S.frag || 0) + (c.fr || 0); if (c.pot && POT[c.pot]) potAdd(c.pot); if (c.gold) goldAdd('c' + c.id, c.gold); if (!c.shop && c.xp > 0) giveXp('chest', c.id, c.xp); /* économie v2 : un coffre acheté ne donne pas d'XP */ RC = {}; DV++; save(); try { chestBtnSync(c); } catch (e) {} }
+    if (c.open || rolling) return; dz.innerHTML = ''; c.open = true; if (!fake) { const F = FRAGS(); Object.entries(chestFrs(c)).forEach(([t, k]) => F[t] = (F[t] || 0) + k); S.frag = (S.frag || 0) + (c.fr || 0); if (c.pot && POT[c.pot]) potAdd(c.pot); if (c.gold) goldAdd('c' + c.id, c.gold);
+      if (c.raidLoot && !c.broke) grantRaidChestLoot(c); if (!c.shop && c.xp > 0) giveXp('chest', c.id, c.xp); /* économie v2 : un coffre acheté ne donne pas d'XP */ RC = {}; DV++; save(); try { chestBtnSync(c); } catch (e) {} }
     const bx = o.querySelector('.chbox'); bx.innerHTML = chestSvg(c.rar, 230, true); bx.classList.add('open'); o.querySelector('.chhint').textContent = '';
     if (S.settings.haptic !== false) haptic([40, 60, 120]); setTimeout(() => { confetti(c.rar >= 2 ? 160 : 90); show(); }, 450);
   });
@@ -12691,7 +12759,7 @@ function exEl(e) {
   if (isCardio(e)) return 'ven'; const L = libEntry(e.name), m = L && L.p ? L.p[0] : '';
   return ['quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors'].includes(m) ? 'feu' : ['pectorals', 'delts', 'triceps', 'serratus anterior'].includes(m) ? 'fou' : ['lats', 'upper back', 'biceps', 'forearms', 'traps', 'levator scapulae', 'spine'].includes(m) ? 'ter' : ['abs', 'waist'].includes(m) ? 'gla' : '';
 }
-function raWeakBonus(wk) { const w = RA_WEAK[raBossIdx(wk)], [a, b] = wkRange(wk); let p = 0;
+function raWeakBonus(wk, until = Infinity) { const w = RA_WEAK[raBossIdx(wk)], [a, end] = wkRange(wk), b = Math.min(end, until); let p = 0;
   if (w === 'lum') (S.stretchLog || []).forEach(x => { const t = +new Date(x.date); if (t >= a && t < b) p += (+x.sec || 0) / 360; });
   else S.history.forEach(h => { const t = +new Date(h.date); if (t < a || t >= b) return; h.exercises.forEach(e => { if (exEl(e) !== w) return; work(e.sets).forEach(s => { p += s.u === 'c' ? (+s.r || 0) / 6 : .5; }); }); });
   return p; }
@@ -12705,12 +12773,16 @@ function raList(cl) { // 3 attaques propres à chaque classe
   return ['g1', 'g2'];
 }
 function raW(wk) { const R = S.raidW = S.raidW || {}; Object.keys(R).forEach(k => { if (k < wkKey(new Date(Date.now() - 14 * 864e5))) delete R[k]; }); const W = R[wk] = R[wk] || {log: [], b: [], g: {}}; W.rulesVersion ||= raidBalanced(wk) ? 'v9_233' : 'legacy'; return W; }
-function raEarn(wk, legacy = true) { // énergie gagnée par les séances de la semaine : 1 point par série, 1 par 3 min de cardio, 1 par 3 min d'étirements
-  const [a, b] = wkRange(wk); let p = 0;
+function raEarn(wk, legacy = true, until = Infinity, bear = 0) { // énergie gagnée par les séances de la semaine : 1 point par série, 1 par 3 min de cardio, 1 par 3 min d'étirements
+  const [a, end] = wkRange(wk), b = Math.min(end, until); let p = 0;
   S.history.forEach(h => { const t = +new Date(h.date); if (t < a || t >= b) return; h.exercises.forEach(e => work(e.sets).forEach(s => { p += s.u === 'c' ? (+s.r || 0) / 3 : 1; })); });
   (S.stretchLog || []).forEach(x => { const t = +new Date(x.date); if (t >= a && t < b) p += (+x.sec || 0) / 180; });
   const tn = Math.min(4, attrB.nrg(legacy)); if (tn) p += tn * S.history.filter(h => { const t = +new Date(h.date); return t >= a && t < b; }).length;
-  p += raWeakBonus(wk); // séries de l'élément qui fait mal au boss : +50 %
+  if (bear) {
+    const first = raidWorkouts(wk, b - 1, true).sort((x, y) => +new Date(x.date) - +new Date(y.date)).slice(0, bear);
+    p += first.filter(h => h.sec > 0 || tn < 4).length;
+  }
+  p += raWeakBonus(wk, until); // séries de l'élément qui fait mal au boss : +50 %
   return Math.floor(p);
 }
 const raDmg = wk => { const c = raidBetaContext(wk); if (c) return raidBetaStored(c)?.players[c.playerId]?.directDamage || 0; const now = Date.now(); return Math.round((S.raidW && S.raidW[wk] ? S.raidW[wk].log : []).reduce((a, x) => a + (+x.t > now ? 0 : +x.d || 0), 0)); }; // le saignement de la Hache compte seulement quand il arrive
@@ -12769,7 +12841,7 @@ function legacyRaidState(wk) {
   return {...progress, rows: rows.sort((a, b) => b.r - a.r), team, trap, pure, party, guild: g, killer, bacts, curse};
 }
 function raGiftsIn(wk, st) { const id = raMyId(); return id ? (st || raidState(wk)).rows.reduce((a, x) => a + (!x.me && x.ra && x.ra.g ? +x.ra.g[id] || 0 : 0), 0) : 0; }
-function raAvail(wk, st) { if (st?.context) return raidBetaEnergy(st); const W = S.raidW && S.raidW[wk], bon = S.raBon && S.raBon.wk === wk ? +S.raBon.n || 0 : 0, hit = Object.entries(S.raHitD || {}).filter(([k, v]) => k.startsWith(wk) && v === 'h').length * RA_STRIKE; return Math.max(0, raEarn(wk) + bon + raGiftsIn(wk, st) - hit - (W ? W.log.reduce((a, x) => a + (+x.c || 0), 0) : 0)); }
+function raAvail(wk, st) { if (st?.context) return raidBetaEnergy(st); const W = S.raidW && S.raidW[wk], bon = S.raBon && S.raBon.wk === wk ? +S.raBon.n || 0 : 0, hit = Object.entries(S.raHitD || {}).filter(([k, v]) => k.startsWith(wk) && v === 'h').length * RA_STRIKE; return Math.max(0, raEarn(wk) + raidChestEnergy(wk) + bon + raGiftsIn(wk, st) - hit - (W ? W.log.reduce((a, x) => a + (+x.c || 0), 0) : 0)); }
 function raStreak(now = Date.now()) { const days = new Set(S.history.map(h => dkey(new Date(h.date)))); let n = 0; const d = new Date(now); if (!days.has(dkey(d))) d.setDate(d.getDate() - 1); while (days.has(dkey(d)) && n < 30) { n++; d.setDate(d.getDate() - 1); } return n; }
 function raCardioMin(wk) { const [a, b] = wkRange(wk); let m = 0; S.history.forEach(h => { const t = +new Date(h.date); if (t >= a && t < b) h.exercises.forEach(e => work(e.sets).forEach(s => { if (s.u === 'c') m += +s.r || 0; })); }); return m; }
 function raMult(k, now = Date.now()) { // multiplicateur réel de l'attaque, avec son bonus si la condition est remplie
@@ -12935,7 +13007,7 @@ function ctXp(h) { // bonus d'XP des talents de classe pour une séance
 /* ---------- Forge : chaque série de travail donne des éclats ; ils améliorent tes armes de +1 à +10 ---------- */
 const FG_MAX = 10, fgCost = l => 20 * (l + 1), fgMul = l => 1 + .08 * l;
 function fgSt() { const F = S.forge = S.forge || {sp: 0, lv: {}}; if (!F.t0) F.t0 = new Date(Date.now() - 30 * 864e5).toISOString(); return F; } // départ : tes 30 derniers jours comptent
-function fgEarned() { const F = fgSt(), m = 1 + ctB('mat'); return Math.floor(S.history.filter(h => h.date >= F.t0).reduce((t, h) => t + Math.min(30, h.exercises.reduce((u, e) => u + work(e.sets).length, 0)), 0) * m) + (+F.bonus || 0); }
+function fgEarned() { const F = fgSt(), m = 1 + ctB('mat'); return Object.values(S.raidChestLoot || {}).reduce((total, item) => total + (item.shards || 0), 0) + Math.floor(S.history.filter(h => h.date >= F.t0).reduce((t, h) => t + Math.min(30, h.exercises.reduce((u, e) => u + work(e.sets).length, 0)), 0) * m) + (+F.bonus || 0); }
 const fgLeft = () => Math.max(0, fgEarned() - (fgSt().sp || 0));
 const fgLv = n => +(fgSt().lv[norm(n)] || 0);
 function wpInscr(w) { // « Forgée le … » : la date du premier record, le nombre de records, le meilleur coup
@@ -13064,21 +13136,33 @@ function raBossActs(wk, rows) {
 function raBossApply(wk, st) { /* un coup sur moi : la potion de garde le bloque (et se consomme), sinon −3 énergie ; décidé une seule fois */
   try { const me = String(st.context?.playerId || raMyId() || ''), D = S.raHitD = S.raHitD || {}; let ch = false;
     (st.bacts || []).forEach(x => { if (x.k !== 'strike' || x.tgt !== me) return; const key = wk + ':' + x.d; if (D[key]) return;
+      if (RaidEngine.usesFamiliars?.(st.state || {}) &&
+          (st.state.players[me]?.strikeProtection?.[x.d] || raidStrikeProtection(st)[x.d] === 'ghost')) return;
       if (potN('garde') > 0) { pots().garde = potN('garde') - 1; D[key] = 'g'; toast(T('Ta potion de garde a bloqué la riposte du boss!', 'Your guard potion blocked the boss\'s counterattack!')); } else D[key] = 'h'; ch = true; });
     Object.keys(D).sort().slice(0, -30).forEach(k => delete D[k]); if (ch) save(); } catch (e) {}
 }
 function raBackHtml(wk, st, bi) { const L = (st.bacts || []).slice(-1)[0]; if (!L || st.done) return ''; const y = new Date(); y.setDate(y.getDate() - 1); if (L.d < dkey(new Date(+y - 864e5))) return '';
   const nm = RAID_BOSS[bi], bn = T(nm[0], nm[1]).split(',')[0], q = RA_BACK[L.k === 'strike' ? 0 : 1], me = String(st.context?.playerId || raMyId() || ''), who = (st.rows.find(r => String(r.id) === L.tgt) || {}).n || '?', hd = (S.raHitD || {})[wk + ':' + L.d];
-  const eff = L.k === 'curse' ? (L.d === dkey(y) ? T('Malédiction : −10 % de dégâts pour toute l\'équipe aujourd\'hui.', 'Curse: −10% damage for the whole team today.') : T('La malédiction est levée.', 'The curse has lifted.'))
-    : L.tgt === me ? (hd === 'g' ? T('Il t\'a visé : ta potion de garde a bloqué le coup.', 'It targeted you: your guard potion blocked the blow.') : T(`Il t'a frappé : −${RA_STRIKE} énergie de raid.`, `It hit you: −${RA_STRIKE} raid energy.`)) : T(`Il a frappé ${who} : −${RA_STRIKE} énergie de raid.`, `It hit ${who}: −${RA_STRIKE} raid energy.`);
+  const protection = st.familiar && raidStrikeProtection(st)[L.d];
+  const eff = L.k === 'curse'
+    ? L.d === st.state?.dispelledCurseDay ? T('Le Pégase a dissipé la Malédiction.', 'The Pegasus dispelled the Curse.')
+      : L.d === dkey(y) ? T('Malédiction · −10 % de dégâts pour toute l’équipe aujourd’hui.', 'Curse · −10% team damage today.')
+      : T('La malédiction est levée.', 'The curse has lifted.')
+    : L.tgt === me && protection === 'ghost' ? T('Ton familier a absorbé la riposte.', 'Your familiar absorbed the counterattack.')
+      : L.tgt === me && (hd === 'g' || protection === 'potion') ? T('Ta potion de garde a bloqué le coup.', 'Your guard potion blocked the blow.')
+      : L.tgt === me ? T(`Il t’a frappé · −${protection === 'bear' ? RA_STRIKE - 1 : RA_STRIKE} énergie de raid.`, `It hit you · −${protection === 'bear' ? RA_STRIKE - 1 : RA_STRIKE} raid energy.`)
+      : T(`Il a frappé ${who} · −${RA_STRIKE} énergie de raid.`, `It hit ${who} · −${RA_STRIKE} raid energy.`);
   return `<div class="rdback"><b>${T(`Personne n'a frappé le ${new Date(L.d + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long'})} : ${bn} a riposté.`, `Nobody struck on ${new Date(L.d + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long'})}: ${bn} struck back.`)}</b><span>« ${esc(T(q[0], q[1]))} » ${eff}</span></div>`;
 }
-function raHeal(wk, rows, goal, now = Date.now()) {
+function raHeal(wk, rows, goal, now = Date.now(), cover = []) {
   const fast = raBossIdx(wk) === 4;
   if (rows.some(r => r.r > 0 && !(r.ra && r.ra.ds))) return {hp: 0, days: []}; // un membre avec une ancienne version : on ne sait pas ses jours, pas de soin
   const act = new Set(); rows.forEach(r => (r.ra && r.ra.ds || []).forEach(d => act.add(d)));
-  const [a] = wkRange(wk), today = dkey(now); let heal = 0, started = false, prevIdle = false; const days = [];
-  for (let i = 0; i < 7; i++) { const d = new Date(a + i * 864e5 + 12 * 3600e3), k = dkey(d); if (k >= today) break; const on = act.has(k);
+  const [a] = wkRange(wk), today = dkey(now); let heal = 0, started = false, prevIdle = false, covered = 0, iCover = 0; const days = [];
+  const credits = [...cover].sort();
+  for (let i = 0; i < 7; i++) { const d = new Date(a + i * 864e5 + 12 * 3600e3), k = dkey(d); if (k >= today) break; while (iCover < credits.length && credits[iCover] < k) { iCover++; covered++; }
+    const on = act.has(k) || (started && covered > 0);
+    if (on && !act.has(k)) covered--;
     if (on) started = true; else if (started && (prevIdle || fast)) { heal += .06; days.push(k); } prevIdle = !on; }
   return {hp: Math.round(Math.min(.3, heal) * goal), days};
 }
@@ -15596,9 +15680,9 @@ function onClickAct0(e) {
     case 'chest-open': chestOpen(b.dataset.id); break;
     case 'pot-bag': modal(potBag(true), {id: 'potm'}); break;
     case 'shop': shopOpen(); break;
-    case 'inv-use': { const k = b.dataset.id; if (!INV[k] || !invN(k) || invOn(k)) break; const wk = wkKey(new Date());
+    case 'inv-use': { const k = b.dataset.id; if (RaidFamiliars.hasItem(k) || !INV[k] || !invN(k) || invOn(k)) break; const wk = wkKey(new Date());
       if (k === 'sleeper') { const ws = dkey(weekStart(new Date())); if ((S.powWeeks || []).includes(ws) || S.history.some(h => dkey(weekStart(h.date)) === ws)) { toast(T('Ta semaine compte déjà : garde ta fiole pour une semaine difficile.', 'This week already counts: keep your vial for a tough week.')); break; } (S.powWeeks = S.powWeeks || []).push(ws); toast(T('Fiole du dormeur bue : ta série de semaines est protégée cette semaine.', 'Sleeper\'s vial drunk: your week streak is protected this week.')); }
-      else if (k === 'scroll') { const B = S.raBon = S.raBon && S.raBon.wk === wk ? S.raBon : {wk, n: 0}; B.n += 5; toast(T('Parchemin lu : +5 énergie de raid cette semaine.', 'Scroll read: +5 raid energy this week.')); }
+      else if (k === 'scroll') { const B = S.raBon = S.raBon && S.raBon.wk === wk ? S.raBon : {wk, n: 0}; B.n += 5; const day = dkey(new Date()), days = B.days ||= {}; days[day] = (days[day] || 0) + 5; toast(T('Parchemin lu : +5 énergie de raid cette semaine.', 'Scroll read: +5 raid energy this week.')); }
       else if (k === 'incense') { S.incense = 1; toast(T('Encens allumé : +50 % d\'éclats à ta prochaine séance.', 'Incense lit: +50% shards on your next workout.')); }
       else if (k === 'echo') { S.echo = 1; toast(T('Potion d\'écho bue : ton prochain coffre de séance aura un double.', 'Echo potion drunk: your next workout chest will have a twin.')); }
       S.inv[k] = invN(k) - 1; save(); confetti(50); potRe(); break; }
@@ -15611,7 +15695,14 @@ function onClickAct0(e) {
       break; }
     case 'shop-ask': shopAsk(b.dataset.id); break;
     case 'shop-buy': shopBuy(b.dataset.id); break;
-    case 'pot-fuse': { if (!potCanFuse()) break; const P = pots(); P.luck = potN('luck') - POT_FUSE; P.big = Math.min(POT_MAX, potN('big') + 1); save(); confetti(60); toast(T('Fusion réussie : +1 Grand élixir de chance', 'Combined: +1 Great luck elixir')); potRe(); break; }
+    case 'pot-fuse': {
+      if (b.dataset.id) {
+        const id = b.dataset.id, made = RaidFamiliars.craft(id, potN('luck'), {[id]: invN(id)}, INV_MAX);
+        if (!made) break;
+        pots().luck = made.vials; invAdd(id); save(); potRe();
+        toast(T(`Fusion réussie · +1 ${INV[id].n[0]}`, `Combined · +1 ${INV[id].n[1]}`)); break;
+      }
+      if (!potCanFuse()) break; const P = pots(); P.luck = potN('luck') - POT_FUSE; P.big = Math.min(POT_MAX, potN('big') + 1); save(); confetti(60); toast(T('Fusion réussie : +1 Grand élixir de chance', 'Combined: +1 Great luck elixir')); potRe(); break; }
     case 'pcl-pick': closeAll(); attrOpen(); break;
     case 'at-u': { const A = attrSt(), k = b.dataset.k; if (!ATTR[k] || !A.cls || attrPts() - attrSpent() - atDT() <= 0) break; if (!A.pm) { A.pm = 'man'; saveHero(); } atD[k] = (atD[k] || 0) + 1; attrRe(); break; }
     case 'at-d': { const k = b.dataset.k; if (!(atD[k] > 0)) break; atD[k]--; if (!atD[k]) delete atD[k]; attrRe(); break; }
