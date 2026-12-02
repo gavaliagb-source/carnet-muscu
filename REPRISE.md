@@ -64,7 +64,7 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 2 décembre 2026, version 9.227.0)
+## 5. Où on en est (au 2 décembre 2026, version 9.228.0)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -128,3 +128,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-01 | 9.225.0 | Codex | Synchronisation du carnet, des réglages, de la progression, des séances, étirements et minuteurs en cours et des images personnelles. Fusion à partir de la dernière sauvegarde commune, avec tests sur deux profils. |
 | 2026-12-01 | 9.226.0 | Codex | Chat du raid et réactions lus depuis la fiche de guilde, envois et changements de réaction transactionnels. Test de deux appareils sur le même compte. |
 | 2026-12-02 | 9.227.0 | Codex | Mise à jour ciblée de la fiche de guilde pour préserver le chat. Ajout et retrait explicites des réactions, test d’actualisation du raid et de reprise sur un autre appareil. |
+| 2026-12-02 | 9.228.0 | Codex | Nouveau détourage de la Fiole du dormeur depuis l’illustration originale et adoucissement du bord inférieur des douze portraits de classes hybrides. |
