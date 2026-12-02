@@ -2042,6 +2042,7 @@ function saveLocal(now) { if (now) { saveLocalNow(); return; } clearTimeout(save
 window.addEventListener('pagehide', () => { if (saveT) saveLocalNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) saveLocalNow(); });
 function save() {
+  if (S.active && !S.active.syncId) S.active.syncId = 'workout-' + uid();
   RC = {}; DV++; saveLocal(); if (typeof queueCloud === 'function') queueCloud(); if (typeof gdQueue === 'function') gdQueue(); cbQueue();
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -2151,6 +2152,7 @@ function closeModal() {
   const m = modals.pop(); if (!m) return;
   m.remove(); clearInterval(exoTimer);
   if (m._onclose) m._onclose();
+  if (!modals.length) cbResumeDeferred();
 }
 function closeAll() { while (modals.length) closeModal(); }
 
@@ -2711,8 +2713,8 @@ function scaleWorkoutWeights(workout, factor) {
     }
   }
 }
-function convertWeightUnit(unit) {
-  if (!['lb', 'kg'].includes(unit) || unit === U()) return;
+function scaleStateWeights(state, unit, extraRoutine) {
+  if (!['lb', 'kg'].includes(unit) || unit === (state.settings.unit || 'lb')) return;
   const factor = unit === 'kg' ? 1 / KG : KG;
   const scale = (obj, key) => scaleAmount(obj, key, factor);
   const convertedSets = new WeakSet();
@@ -2724,28 +2726,33 @@ function convertWeightUnit(unit) {
       scale(s, 'w');
     }
   });
-  S.history.forEach(h => scaleWorkoutWeights(h, factor));
-  S.routines.forEach(routine);
-  if (S.active) {
-    scaleWorkoutWeights(S.active, factor);
-    routine({exercises: S.active.exercises.map(e => e.target).filter(Boolean)});
-    (S.active.prQ || []).forEach(s => scale(s, 'w'));
+  (state.history || []).forEach(h => scaleWorkoutWeights(h, factor));
+  (state.routines || []).forEach(routine);
+  const active = state.active || state.syncWorkout;
+  if (active) {
+    scaleWorkoutWeights(active, factor);
+    routine({exercises: active.exercises.map(e => e.target).filter(Boolean)});
+    (active.prQ || []).forEach(s => scale(s, 'w'));
   }
-  if (cur().v === 'redit' && rdraft) routine(rdraft);
+  if (extraRoutine) routine(extraRoutine);
   const lenFactor = unit === 'kg' ? 2.54 : 1 / 2.54;
-  S.body.forEach(b => {
+  (state.body || []).forEach(b => {
     scale(b, 'w');
     Object.keys(b.m || {}).forEach(k => scaleAmount(b.m, k, lenFactor));
   });
-  for (const key of ['inc', 'dbStep', 'bar', 'bwDefault']) scale(S.settings, key);
-  Object.keys(S.incs || {}).forEach(k => scale(S.incs, k));
-  Object.values(S.side || {}).forEach(x => scale(x, 'bar'));
-  Object.values(S.stagPlan || {}).forEach(p => {
+  for (const key of ['inc', 'dbStep', 'bar', 'bwDefault']) scale(state.settings, key);
+  Object.keys(state.incs || {}).forEach(k => scale(state.incs, k));
+  Object.values(state.side || {}).forEach(x => scale(x, 'bar'));
+  Object.values(state.stagPlan || {}).forEach(p => {
     scale(p, 'w');
     (p.steps || []).forEach(s => scale(s, 'w'));
   });
-  if (S.settings.recomp) { scale(S.settings.recomp, 'v'); S.settings.recomp.u = unit; }
-  S.settings.unit = unit;
+  if (state.settings.recomp) { scale(state.settings.recomp, 'v'); state.settings.recomp.u = unit; }
+  state.settings.unit = unit;
+}
+function convertWeightUnit(unit) {
+  if (!['lb', 'kg'].includes(unit) || unit === U()) return;
+  scaleStateWeights(S, unit, cur().v === 'redit' ? rdraft : null);
   PC = {}; prcMemo = null; bwMemo.clear();
   save();
 }
@@ -3149,7 +3156,7 @@ function finishWorkout() {
     if (e.note) o.note = e.note; if (e.ss) o.ss = e.ss; if (!tm && !isCardio(e)) { const rg = rgOf(e.target); if (rg) o.rg = rg; } return o;
   }).filter(e => e.sets.length);
   if (!exercises.length) { if (ask('Aucune série remplie. Abandonner la séance?')) { S.active = null; save(); stopTimer(); setRoot('train'); render(); } return; }
-  const id = uid(), prs = [];
+  const id = a.syncId || uid(), prs = [];
   const bestOf = sets => sets.reduce((b, s) => e1rm(s.w, s.r) > e1rm(b.w, b.r) ? s : b, sets[0]);
   exercises.forEach(e => {
     const ws = work(e.sets); if (!ws.length || ws.some(s => s.u === 'c')) return;
@@ -3336,11 +3343,18 @@ function addExercise(pick) {
 /* ---------- Minuteur ---------- */
 let timerEnd = 0, timerInt = null;
 /* Le repos en cours est gardé sur le téléphone : si la page se rafraîchit ou se recharge, le minuteur reprend où il en était. */
-function restSave() { try { localStorage.setItem('rn_rest', JSON.stringify({e: timerEnd, t: timerTot})); } catch (e) {} }
-function restForget() { try { localStorage.removeItem('rn_rest'); } catch (e) {} }
+function restSave() {
+  const rest = {e: timerEnd, t: timerTot};
+  if (S.active) { S.active.restState = rest; save(); }
+  try { localStorage.setItem('rn_rest', JSON.stringify(rest)); } catch (e) {}
+}
+function restForget() {
+  if (S.active?.restState) { delete S.active.restState; save(); }
+  try { localStorage.removeItem('rn_rest'); } catch (e) {}
+}
 function restResume() {
   try {
-    const r = JSON.parse(localStorage.getItem('rn_rest') || 'null');
+    const r = S.active?.restState || JSON.parse(localStorage.getItem('rn_rest') || 'null');
     if (!r || !S.active || !(r.e > Date.now() + 500) || r.e - Date.now() > 3600e3) { restForget(); return; }
     timerEnd = r.e; timerTot = Math.max(1, +r.t || 1);
     timerBtns(); $('#timer').classList.add('show');
@@ -4028,10 +4042,10 @@ function setAide() {
 }
 function setCloud() {
   const c = S.cb || {}, on = cbOn(), lb = S.settings.lastBackup;
-  const st = on ? (c.last ? T('Sauvegardé ', 'Backed up ') + ago(c.last) : T('Pas encore sauvegardé', 'Not backed up yet')) : T('Tout se sauvegarde tout seul, en privé. Sur un nouveau téléphone, connecte-toi et tout revient.', 'Everything backs up on its own, privately. On a new phone, sign in and everything comes back.');
+  const st = on ? (strHash(accountBody()) !== c.hash ? T('Synchronisation en attente', 'Sync pending') : c.last ? T('Synchronisé ', 'Synced ') + ago(c.last) : T('Pas encore sauvegardé', 'Not backed up yet')) : T('Tes données peuvent te suivre entre le navigateur et l’appli avec le même compte.', 'Your data can follow you between the browser and app when you use the same account.');
   return `<div class="sgrp shero"><div class="row" style="gap:14px;align-items:center">${sTile('cloud', '#60a5fa', 24)}<span class="stx"><b>${on ? T('Sauvegarde automatique activée', 'Automatic backup on') : T('Sauvegarde automatique', 'Automatic backup')}</b><small>${st}</small></span></div>
       ${c.err && on ? `<p class="snote" style="color:var(--warm);margin:10px 0 0">${esc(c.err)}</p>` : ''}${on ? '' : `<button class="btn primary block" data-act="cb-on" style="margin-top:12px">${T('Activer', 'Turn on')}</button>`}</div>` +
-    sGrp('', (on ? sBtn('cb-push', T('Sauvegarder maintenant', 'Back up now'), {ic: 'up', h: '#60a5fa', nochev: true}) : '') +
+    sGrp('', (on ? sBtn('cb-push', T('Synchroniser maintenant', 'Sync now'), {ic: 'up', h: '#60a5fa', nochev: true}) : '') +
       sBtn('cb-restore', T('Restaurer ma sauvegarde', 'Restore my backup'), {ic: 'down', h: '#60a5fa'}) +
       (on ? sInfo(T('Photos sauvegardées', 'Photos backed up'), `${(c.phUp || []).length} / ${PH_MAX}`, c.phFull ? T('Limite atteinte : les plus récentes d\'abord', 'Limit reached: most recent first') : c.phErr ? esc(c.phErr) : '') + sBtn('cb-off', T('Désactiver', 'Turn off'), {dng: true, nochev: true}) : ''),
       T(`Privé : toi seul peux lire ta sauvegarde. Tes photos aussi (jusqu'à ${PH_MAX}).`, `Private: only you can read your backup. Your photos too (up to ${PH_MAX}).`)) +
@@ -4210,7 +4224,7 @@ async function exportCsv() {
   const r = await shareOut(file, name); if (r === 'dl') toast(T(`✅ ${rows.length - 1} séries exportées`, `✅ ${rows.length - 1} sets exported`));
 }
 async function exportData() {
-  let photoData = {}; try { photoData = await phAll(); } catch (e) {}
+  let photoData = {}; try { photoData = await phBackupData(); } catch (e) {}
   const data = JSON.stringify({...S, active: null, cloud: undefined, gd: undefined, photoData, exportedAt: new Date().toISOString()});
   const name = `carnet-muscu-${new Date().toISOString().slice(0, 10)}.json`;
   const file = new File([data], name, {type: 'application/json'});
@@ -4651,8 +4665,8 @@ function restoreAll(d) {
 const PH_SESS = 3; // photos par séance au plus
 const hPhs = h => h ? [h.ph, ...(Array.isArray(h.phx) ? h.phx : [])].filter(Boolean) : []; // h.ph = la première (cartes d'amis, anciennes versions), h.phx = les suivantes
 function hPhDrop(h, id) { if (!h) return; const L = hPhs(h).filter(x => x !== id); if (L[0]) h.ph = L[0]; else delete h.ph; if (L.length > 1) h.phx = L.slice(1); else delete h.phx; }
-const phIds = () => [...(S.photos || []).map(p => p.id), ...S.history.flatMap(hPhs)];
-async function phAll() { const out = {}; for (const id of phIds()) { try { const d = await phGet(id); if (d) out[id] = d; } catch (e) {} } return out; }
+const phIds = () => [...(S.photos || []).map(p => p.id), ...S.history.flatMap(hPhs), ...Object.values(S.exerciseMedia || {}).filter(Boolean)];
+async function phBackupData() { const out = {}; for (const id of phIds()) { try { const d = await phGet(id); if (d) out[id] = d; } catch (e) {} } return out; }
 async function phRestore(map) { let n = 0; for (const [id, d] of Object.entries(map || {})) { if (typeof d === 'string' && d.startsWith('data:image')) { try { await phPut(id, d); phCache[id] = d; n++; } catch (e) {} } } return n; }
 function cloudRestoreData(d) {
   const c = S.cloud;
@@ -5932,7 +5946,7 @@ function weekRecap(auto) {
 }
 setTimeout(() => { try { if (S.settings.onboarded && !S.active && !modals.length && !$('#ob')) weekRecap(true); } catch (e) {} }, 2600);
 try { if (S.settings.lbOn == null && !S.settings.lbOff) S.settings.lbOn = true; } catch (e) {} // classement : tout le monde participe de base
-setTimeout(() => { try { stRestore(); if (stp && cur().v === 'stretch') render(); } catch (e) {} }, 400);
+setTimeout(() => { try { stRestore(S.syncStretch); if (stp && cur().v === 'stretch') render(); } catch (e) {} }, 400);
 function vStats() {
   return ((S.history.length ? sysStatsCard() : '') + `<button class="mrow" data-act="wk-recap"><span class="mic">🗓️</span><span style="flex:1"><b>${T('Bilan de la semaine', 'Weekly recap')}</b><br><span class="muted small">${T('Ta dernière semaine : séances, temps, volume et records, comparés à la semaine d\'avant.', 'Your last week: workouts, time, volume and records, compared to the week before.')}</span></span><span class="muted">›</span></button>` + STATS.map(([v, ic, t, d]) => `<button class="mrow" data-act="go" data-v="${v}"><span class="mic">${ic}</span><span style="flex:1"><b>${t}</b><br><span class="muted small">${d}</span></span><span class="muted">›</span></button>`).join(''));
 }
@@ -8415,22 +8429,45 @@ function yearBanner() {
 }
 
 
-/* ===================== Mes photos et vidéos d'exercices =====================
-   Une photo (ou un GIF) prise par toi remplace l'animation d'un exercice, pour toi seulement. Les images restent sur ce téléphone (IndexedDB),
-   le lien YouTube est gardé avec tes données. */
+/* ===================== Mes photos et vidéos d'exercices ===================== */
 const EXM = {img: {}, ready: false};
 function exmDb() { return new Promise((ok, ko) => { try { const r = indexedDB.open('rl-media', 1); r.onupgradeneeded = () => r.result.createObjectStore('img'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); }
 async function exmLoad() {
-  try { const db = await exmDb(), req = db.transaction('img').objectStore('img').openCursor(); let n = 0;
-    req.onsuccess = () => { const c = req.result; if (c) { EXM.img[c.key] = c.value; n++; c.continue(); } else { EXM.ready = true; if (n) render(); } }; req.onerror = () => { EXM.ready = true; };
-  } catch (e) { EXM.ready = true; }
+  try {
+    const db = await exmDb(), req = db.transaction('img').objectStore('img').openCursor();
+    const legacy = await new Promise((resolve, reject) => {
+      const rows = [];
+      req.onsuccess = () => {
+        const c = req.result;
+        if (c) { rows.push([c.key, c.value]); c.continue(); }
+        else resolve(rows);
+      };
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    for (const [key, value] of legacy) {
+      EXM.img[key] = value;
+      if (!Object.hasOwn(S.exerciseMedia || {}, exerciseKey(key))) await exmPut(key, value);
+    }
+    await Promise.all(Object.values(S.exerciseMedia || {}).filter(Boolean).map(phSrc));
+    if (legacy.length || Object.keys(S.exerciseMedia || {}).length) render();
+  } catch (e) { console.warn('exercise media', e); }
+  finally { EXM.ready = true; }
 }
 async function exmPut(k, v) {
-  const db = await exmDb();
-  await new Promise((ok, ko) => { const tx = db.transaction('img', 'readwrite'), st = tx.objectStore('img'); if (v) st.put(v, k); else st.delete(k); tx.oncomplete = ok; tx.onerror = () => ko(tx.error); });
-  if (v) EXM.img[k] = v; else delete EXM.img[k];
+  const key = exerciseKey(k), id = v ? 'he' + uid() : null;
+  if (id) { await phPut(id, v); phCache[id] = v; }
+  const map = S.exerciseMedia || (S.exerciseMedia = {});
+  const old = map[key];
+  map[key] = id;
+  save();
+  if (old) { cpGone(old); phDel(old).catch(() => {}); delete phCache[old]; }
+  if (id) cpQueue(1500);
 }
-const exMediaImg = name => EXM.img[norm(name || '')] || '';
+const exMediaImg = name => {
+  const key = exerciseKey(name || ''), map = S.exerciseMedia || {};
+  return Object.hasOwn(map, key) ? phCache[map[key]] || '' : EXM.img[norm(name || '')] || '';
+};
 const exYt = name => ((S.exYt || {})[norm(name || '')]) || '';
 const ytOk = u => { const v = String(u || '').trim(); if (!/^https?:\/\/[^\s/]+\.[^\s]{2,}/i.test(v) || v.length > 500) return false; try { const x = new URL(v); return x.protocol === 'https:' || x.protocol === 'http:'; } catch (e) { return false; } }; // n'importe quel lien web (YouTube, TikTok, Instagram…)
 /* Photo choisie : réduite à 600 px (JPEG), un GIF léger garde son animation */
@@ -8450,7 +8487,7 @@ function exmBox(name) {
   return `<div class="exmbox"><label>${T('Ma photo et ma vidéo', 'My photo and video')}</label>
     <div class="row wrap" style="gap:8px"><button class="btn sm" data-act="exm-pick" data-n="${esc(name)}">${ic('camera', 16)} ${own ? T('Changer ma photo', 'Change my photo') : T('Ajouter ma photo', 'Add my photo')}</button>${own ? `<button class="btn sm" data-act="exm-rm" data-n="${esc(name)}">${T('Retirer ma photo', 'Remove my photo')}</button>` : ''}${yt ? `<a class="btn sm" href="${esc(yt)}" target="_blank" rel="noopener">${ic('play', 16)} ${T('Voir la vidéo', 'Watch the video')}</a>` : ''}</div>
     <div class="row" style="gap:8px;margin-top:8px"><input id="exmyt" inputmode="url" placeholder="${T('Lien vidéo : YouTube, TikTok, Instagram… (optionnel)', 'Video link: YouTube, TikTok, Instagram… (optional)')}" value="${esc(yt)}"><button class="btn sm" data-act="exm-yt" data-n="${esc(name)}">OK</button></div>
-    <p class="muted small" style="margin:6px 0 0">${T('Ta photo remplace l\'animation pour toi seulement et reste sur ce téléphone.', 'Your photo replaces the animation for you only and stays on this phone.')}</p></div>`;
+    <p class="muted small" style="margin:6px 0 0">${T('Ta photo remplace l’animation pour toi. La sauvegarde automatique la garde en privé sur ton compte.', 'Your photo replaces the animation for you. Automatic backup keeps it private in your account.')}</p></div>`;
 }
 /* ===================== Étirements et mobilité (minuteur guidé) ===================== */
 const SI = (fr, en, lib, sec, sides) => ({n: [fr, en], lib, sec, sides: !!sides});
@@ -8541,7 +8578,8 @@ function vStretch0() {
   const tile = rt => `<div class="sttile" data-lp="s" data-id="${rt.id}" data-act="st-open" role="button" tabindex="0"><div class="sttc">${cov(rt, 'stti')}<span class="stico">${ic('person', 30)}</span></div><b>${esc(T(rt.n[0], rt.n[1] || rt.n[0]))}</b><span class="muted small">${stMeta(rt)}</span></div>`;
   const row = rt => `<div class="strow" data-lp="s" data-id="${rt.id}"><button class="strw" data-act="st-open" data-id="${rt.id}">${rt.items[0] ? stTh(rt.items[0], 0, 52) : `<span class="stth none" style="--s:52px">${ic('person', 22)}</span>`}<span class="strn"><b>${esc(T(rt.n[0], rt.n[1] || rt.n[0]))}</b><span class="muted small">${stMeta(rt)}</span></span></button><button class="stplay" data-act="st-go" data-id="${rt.id}" aria-label="${T('Commencer', 'Start')}">${ic('play', 20)}</button></div>`;
   const mine = S.stretches || [], pre = stPre().filter(x => !sug || x.id !== sug.id);
-  const run = stp && !stp.done ? `<button class="card strun" data-act="st-resume"><span class="stplay">${ic('play', 20)}</span><span class="strn" style="flex:1"><b>${T('Séance en cours', 'Session in progress')}</b><span class="muted small">${esc(T(stp.rt.n[0], stp.rt.n[1] || stp.rt.n[0]))} · ${stp.i}/${stp.steps.length} ${T('étapes', 'steps')}</span></span><b style="color:var(--accent)">${T('Reprendre', 'Resume')}</b></button>` : '';
+  const stretch = stp && !stp.done ? stp : S.syncStretch;
+  const run = stretch ? `<button class="card strun" data-act="st-resume"><span class="stplay">${ic('play', 20)}</span><span class="strn" style="flex:1"><b>${T('Séance en cours', 'Session in progress')}</b><span class="muted small">${esc(T(stretch.rt.n[0], stretch.rt.n[1] || stretch.rt.n[0]))}</span></span><b style="color:var(--accent)">${T('Reprendre', 'Resume')}</b></button>` : '';
   return run + `<div class="card stweek"><div class="row between"><div><span class="muted small">${T('Cette semaine', 'This week')}</span><div class="stwk"><b>${wk.length}</b> ${T('séance' + (wk.length > 1 ? 's' : ''), 'session' + (wk.length !== 1 ? 's' : ''))}<span class="muted"> · ${fmtMin(wk.reduce((t, x) => t + (+x.sec || 0), 0))}</span></div></div>
       <div class="stdays">${days.map(d => `<span class="${d.on ? 'on' : ''}${d.today ? ' td' : ''}"><i></i>${esc(d.l)}</span>`).join('')}</div></div></div>
     ${sug ? `<div class="card sthero" data-act="st-open" data-id="${sug.id}" role="button" tabindex="0">
@@ -8660,7 +8698,7 @@ function stSteps(rt) { const out = []; rt.items.forEach((it, k) => { const L = s
 function startStretch(id) { const rt = stAll().find(x => x.id === id); if (rt) startStretchObj(rt); }
 function startStretchObj(rt) {
   if (!rt || !rt.items.length) return;
-  if (stp && !stp.done) { closeAll(); if (!ask(T('Une séance d\'étirements est déjà en cours. L\'abandonner pour commencer celle-ci?', 'A stretching session is already running. Quit it to start this one?'))) { go('stplay'); return; } }
+  if ((stp && !stp.done) || S.syncStretch) { closeAll(); if (!ask(T('Une séance d\'étirements est déjà en cours. L\'abandonner pour commencer celle-ci?', 'A stretching session is already running. Quit it to start this one?'))) { stRestore(S.syncStretch); go('stplay'); return; } }
   if (stp) clearInterval(stp.int);
   closeAll(); ensureAudio();
   const r2 = JSON.parse(JSON.stringify(rt));
@@ -8668,16 +8706,28 @@ function startStretchObj(rt) {
   stRun(); stSave(); go('stplay'); setTimeout(() => liveSync(true), 300);
 }
 function stRun() { try { if ('wakeLock' in navigator && !stWake) navigator.wakeLock.request('screen').then(w => stWake = w).catch(() => {}); } catch (e) {} clearInterval(stp.int); stp.int = setInterval(stTick, 200); }
-/* séance en cours gardée dans le téléphone : on la retrouve même si l'appli est fermée */
-function stSave() { try { if (!stp || stp.done) localStorage.removeItem('rn_st'); else localStorage.setItem('rn_st', JSON.stringify({rt: stp.rt, i: stp.i, phase: stp.phase, end: stp.end, dur: stp.dur, paused: stp.paused, t0: stp.t0, held: stp.held, r0: stp.r0})); } catch (e) {} }
-function stRestore() {
-  try { const o = JSON.parse(localStorage.getItem('rn_st') || 'null'); if (!o || !o.rt || !Array.isArray(o.rt.items) || !o.rt.items.length || stp) return;
+function saveSessionState(key, value) {
+  const old = S[key];
+  if (sameData(old ? {...old, updatedAt: undefined} : old ?? null, value ? {...value, updatedAt: undefined} : null)) return;
+  S[key] = value ? {...clone(value), updatedAt: Date.now()} : null;
+  save();
+}
+function stSave() {
+  if (!stp || stp.done) saveSessionState('syncStretch', null);
+  else {
+    const {rt, i, phase, end, dur, paused, t0, held, r0} = stp;
+    saveSessionState('syncStretch', {rt, i, phase, end, dur, paused, t0, held, ...(r0 ? {r0} : {})});
+  }
+  try { localStorage.removeItem('rn_st'); } catch (e) {}
+}
+function stRestore(snapshot) {
+  try { const o = snapshot ?? (S.syncStretch === undefined ? JSON.parse(localStorage.getItem('rn_st') || 'null') : null); if (!o || !o.rt || !Array.isArray(o.rt.items) || !o.rt.items.length || stp) return;
     stp = {...o, steps: stSteps(o.rt), last: -1}; if (stp.i >= stp.steps.length) stp.i = stp.steps.length - 1;
     if (stp.paused == null) { const left = stp.end - Date.now(); if (left > 0 && stp.phase !== 'reps') stp.paused = left; else if (stp.phase !== 'reps') { stp.phase = 'prep'; stp.dur = stPrep(); stp.paused = stp.dur * 1000; } }
     stRun(); stSave();
   } catch (e) {}
 }
-function stopStretch() { if (stp) clearInterval(stp.int); stp = null; stSave(); setTimeout(() => liveSync(true), 100); try { if (stWake) stWake.release(); } catch (e) {} stWake = null; }
+function stopStretch(persist = true) { if (stp) clearInterval(stp.int); stp = null; if (persist) stSave(); setTimeout(() => liveSync(true), 100); try { if (stWake) stWake.release(); } catch (e) {} stWake = null; }
 function vStPlay() {
   if (!stp) return `<div class="empty">${T('Aucune séance d\'étirements en cours.', 'No stretching session running.')}<button class="btn primary block" data-act="st-done" style="margin-top:12px">${T('Retour aux étirements', 'Back to stretching')}</button></div>`;
   setTimeout(() => stDraw(false), 0);
@@ -8765,7 +8815,7 @@ function stTick() {
 }
 function stFinish() {
   const sec = Math.round((Date.now() - stp.t0) / 1000), rt = stp.rt;
-  setTimeout(() => { try { stCheck(); } catch (e) {} }, 800); (S.stretchLog = S.stretchLog || []).push({id: uid(), date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec});
+  setTimeout(() => { try { stCheck(); } catch (e) {} }, 800); (S.stretchLog = S.stretchLog || []).push({id: 'stretch-' + stp.t0, date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec});
   try { if (compOn() && GAME()) { const ck = compOf(); if (ck.st >= 0) { const a = bondAdd('st'); if (a) setTimeout(() => toast(T(`${ck.name} : +${a} cœurs à lui donner (caresse-le)`, `${ck.name}: +${a} hearts to give (pet it)`)), 900); } } } catch (e) {}
   save(); clearInterval(stp.int); clearNotif(); try { if (frOn()) frQueue(false); } catch (e) {}
   stp.done = true; stSave(); setTimeout(() => liveSync(true), 100); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, c\'est fini!', 'Well done, all done!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.items.length} ${T('étirements', 'stretches')}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div><button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;
@@ -8825,7 +8875,7 @@ function tmCard(t) {
     <button class="btn primary" data-act="tm-go" data-id="${t.id}">▶ ${T('Commencer', 'Start')}</button></div></div>`;
 }
 function vTimers() {
-  return `${selX ? '' : cdSeg('timers') + chrCard()}<div class="row between" style="margin:0 0 10px"><p class="muted" style="margin:0">${T('Minuteurs d\'intervalles : travail, repos, tempo, tabata…', 'Interval timers: work, rest, tempo, tabata…')}</p><span class="row" style="gap:6px"><button class="btn sm" data-act="pcode" data-k="t">📥 ${T('Coller', 'Paste')}</button><button class="btn sm" data-act="tm-new">＋ ${T('Créer', 'Create')}</button></span></div>
+  return `${selX ? '' : cdSeg('timers') + chrCard()}${S.syncInterval && !selX ? `<button class="btn primary block" style="margin:0 0 12px" data-act="tm-resume">${T('Reprendre le minuteur', 'Resume timer')}</button>` : ''}<div class="row between" style="margin:0 0 10px"><p class="muted" style="margin:0">${T('Minuteurs d\'intervalles : travail, repos, tempo, tabata…', 'Interval timers: work, rest, tempo, tabata…')}</p><span class="row" style="gap:6px"><button class="btn sm" data-act="pcode" data-k="t">📥 ${T('Coller', 'Paste')}</button><button class="btn sm" data-act="tm-new">＋ ${T('Créer', 'Create')}</button></span></div>
     ${selX && selX.k === 't' ? selHint() : ''}
     ${(S.timers || []).length ? `<p class="muted small" style="margin:0 0 6px">${T('Mes minuteurs', 'My timers')}</p><div class="sellistx" data-k="t">` + S.timers.map(tmCard).join('') + '</div>' : ''}
     ${tmPre().length ? `<p class="muted small" style="margin:14px 0 6px">${T('Minuteurs prêts', 'Ready-made timers')}</p><div class="sellistx" data-k="tp">${tmPre().map(tmCard).join('')}</div>` : ''}
@@ -8868,15 +8918,24 @@ function renderTmEdit() {
 }
 /* ----- Lecteur plein écran ----- */
 let tmp = null, tmWake = null;
-function startTimerRun(id) {
-  const t = tmAll().find(x => x.id === id); if (!t) return; const seq = tmSeq(t); if (!seq.length) return;
+function startTimerRun(id, snapshot) {
+  const t = snapshot?.t || tmAll().find(x => x.id === id); if (!t) return; const seq = tmSeq(t); if (!seq.length) return;
   closeAll(); ensureAudio();
   tmp = {t, seq, i: 0, end: Date.now() + (seq[0].reps ? 864e5 : seq[0].sec * 1000), paused: null, last: -1, t0: Date.now()};
+  if (snapshot && seq[snapshot.i]) {
+    tmp.i = snapshot.i; tmp.t0 = snapshot.t0; tmp.end = snapshot.end;
+    tmp.paused = snapshot.paused ?? Math.max(1000, Math.min(seq[tmp.i].sec * 1000, snapshot.end - Date.now()));
+  }
+  tmSave();
   modal(`<div id="tmpl"></div>`, {id: 'tmplayer', onclose: stopTimerRun});
   try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(w => tmWake = w).catch(() => {}); } catch (e) {}
   tmDraw(true); tmp.int = setInterval(tmTick, 150); try { if (S.settings.sound !== false) playSnd(false, actx.currentTime, false); } catch (e) {}
 }
-function stopTimerRun() { if (tmp) clearInterval(tmp.int); tmp = null; try { if (tmWake) tmWake.release(); } catch (e) {} tmWake = null; const sh = $('#tmplayer'); if (sh) sh.style.background = ''; }
+function tmSave() {
+  if (!tmp || tmp.done) saveSessionState('syncInterval', null);
+  else { const {t, i, end, paused, t0} = tmp; saveSessionState('syncInterval', {t, i, end, paused, t0}); }
+}
+function stopTimerRun() { if (tmp) clearInterval(tmp.int); tmp = null; tmSave(); try { if (tmWake) tmWake.release(); } catch (e) {} tmWake = null; const sh = $('#tmplayer'); if (sh) sh.style.background = ''; }
 function tmDraw(full) {
   const box = $('#tmpl'); if (!box || !tmp) return;
   const ph = tmp.seq[tmp.i], nx = tmp.seq[tmp.i + 1], sheet = $('#tmplayer');
@@ -8896,7 +8955,7 @@ function tmDraw(full) {
   if (bf) bf.style.width = `${(1 - left / Math.max(0.001, ph.sec)) * 100}%`;
   if (rm) rm.textContent = `${T('Reste', 'Left')} ${mmss(Math.ceil(remain))}`;
 }
-function tmGoto(i) { tmp.i = i; tmp.end = Date.now() + (tmp.seq[i].reps ? 864e5 : tmp.seq[i].sec * 1000); tmp.last = -1; if (tmp.paused != null) tmp.paused = tmp.seq[i].sec * 1000; tmDraw(true); }
+function tmGoto(i) { tmp.i = i; tmp.end = Date.now() + (tmp.seq[i].reps ? 864e5 : tmp.seq[i].sec * 1000); tmp.last = -1; if (tmp.paused != null) tmp.paused = tmp.seq[i].sec * 1000; tmSave(); tmDraw(true); }
 function tmTick() {
   if (!tmp || tmp.paused != null || tmp.seq[tmp.i].reps) return;
   const left = (tmp.end - Date.now()) / 1000, s = Math.ceil(left);
@@ -8914,7 +8973,7 @@ function tmTick() {
   tmDraw(false);
 }
 function tmFinish() {
-  const sec = Math.round((Date.now() - tmp.t0) / 1000); clearInterval(tmp.int);
+  const sec = Math.round((Date.now() - tmp.t0) / 1000); clearInterval(tmp.int); tmp.done = true; tmSave();
   try { if (S.settings.sound !== false) playSnd(true, actx.currentTime, false); } catch (e) {}
   haptic([300, 120, 300, 120, 500]);
   const sh = $('#tmplayer'); if (sh) sh.style.background = '';
@@ -9095,10 +9154,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.224.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.225.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.224.0', d: '2026-12-01', fr: ["Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
+  {v: '9.225.0', d: '2026-12-01', fr: ["Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
   {v: '9.201.0', d: '2026-11-30', fr: ["Donjon : chaque salle cache un trésor au hasard (potion, Or… ou rien), et le coffre du bout est une surprise : rare, épique ou légendaire, avec 50 à 150 Or. La dernière case de la barre est alignée.","Quitte ou double : après un dé réussi, tu peux relancer pour viser le rang suivant. Si tu rates, le coffre revient à son rang de départ.","Marchand : chaque objet a sa légende, la règle est dans le petit i. Barnabé a maintenant sa ligne dans la Guilde, avec la bonne affaire de la semaine.","Guilde : la case Amis et défis est retirée (l'onglet Amis est déjà en bas).","Aux rangs Vétéran, Maître et Grand maître, une aura entoure ton héros. L'image du Sage est nettoyée (plus de blanc dans l'anneau)."], en: ["Dungeon: each room hides a random treasure (potion, Gold… or nothing), and the final chest is a surprise: rare, epic or legendary, with 50 to 150 Gold. The last box of the bar is aligned.","Double or nothing: after a successful roll, you can roll again for the next rank. Miss and the chest goes back to its starting rank.","Merchant: each item has its legend, the rule is in the little i. Barnaby now has his own row in the Guild, with the deal of the week.","Guild: the Friends and challenges row is removed (the Friends tab is already at the bottom).","At Veteran, Master and Grandmaster ranks, an aura surrounds your hero. The Sage image is cleaned up (no more white in the ring)."]},
@@ -9441,7 +9500,7 @@ async function gdPush(force) {
 async function gdPushPhotos() {
   const ids = phIds(), ph = ids.join(',');
   if (ph === (S.gd.phHash || '')) return;
-  const map = await phAll();
+  const map = await phBackupData();
   if (ids.some(id => !map[id])) return; // une image manque sur ce téléphone : on n'écrase pas la copie complète du Drive
   const body = JSON.stringify(map);
   let id = S.gd.phFile;
@@ -9660,9 +9719,12 @@ function selXSortables() {
 }
 
 /* ===================== Chronomètre ===================== */
-let chr = (() => { try { return JSON.parse(localStorage.getItem('carnet-muscu-chrono') || 'null'); } catch (e) { return null; } })() || {acc: 0, start: null, laps: []};
+let chr = S.syncChrono || (() => { try { return JSON.parse(localStorage.getItem('carnet-muscu-chrono') || 'null'); } catch (e) { return null; } })() || {acc: 0, start: null, laps: []};
 let chrInt = null;
-const chrSave = () => { try { localStorage.setItem('carnet-muscu-chrono', JSON.stringify(chr)); } catch (e) {} };
+const chrSave = () => {
+  saveSessionState('syncChrono', chr);
+  try { localStorage.removeItem('carnet-muscu-chrono'); } catch (e) {}
+};
 const chrNow = () => chr.acc + (chr.start ? Date.now() - chr.start : 0);
 function chrFmt(ms, cs = true) { const t = Math.floor(ms / 10), c = t % 100, s = Math.floor(t / 100) % 60, m = Math.floor(t / 6000) % 60, hh = Math.floor(t / 360000);
   return (hh ? hh + ':' + pad2(m) : pad2(m)) + ':' + pad2(s) + (cs ? '<small>.' + pad2(c) + '</small>' : ''); }
@@ -11068,9 +11130,141 @@ async function fbStart() {
 /* ===================== Sauvegarde automatique Firebase (sans fenêtre Google) ===================== */
 const CB = () => (S.cb = S.cb || {});
 const cbOn = () => !!(S.cb && S.cb.on);
-let cbBusy = false, cbT = null, cbPullT = 0;
+let cbBusy = false, cbT = null, cbPullT = 0, cbDeferred = false;
 const CB_CHUNK = 700000;
 const cbRevision = m => m?.n ? (m.h || m.t || '') : '';
+function cbParts(body) {
+  const bytes = new TextEncoder(), parts = [];
+  for (let start = 0; start < body.length;) {
+    let end = Math.min(body.length, start + CB_CHUNK);
+    while (bytes.encode(body.slice(start, end)).length > CB_CHUNK)
+      end = start + Math.floor((end - start) / 2);
+    if (end < body.length && body.charCodeAt(end) >= 0xdc00 && body.charCodeAt(end) <= 0xdfff) end--;
+    parts.push(body.slice(start, end));
+    start = end;
+  }
+  return parts;
+}
+const CB_DEVICE_SETTINGS = ['hc', 'hcLast', 'hcType', 'hcW', 'hcxAuto', 'hcxOff', 'push', 'notif', 'notifStart', 'iosHintOff', 'lab', 'seenVer', 'newsDay'];
+const CB_DEVICE_FIELDS = ['pushTopics', 'use', 'useId', 'useQ', 'hcX', 'hcx', 'notifInit'];
+function accountSnapshot(state = S) {
+  const {active, cb, cloud, gd, syncWorkout, ...data} = state;
+  const settings = {...data.settings};
+  CB_DEVICE_SETTINGS.forEach(k => delete settings[k]);
+  CB_DEVICE_FIELDS.forEach(k => delete data[k]);
+  if (data.side) data.side = Object.fromEntries(sideSettings(state));
+  return {...data, syncVersion: 1, settings, active: null, ...(active || syncWorkout ? {syncWorkout: active || syncWorkout} : {})};
+}
+const accountBody = () => JSON.stringify(accountSnapshot());
+const cbBaseKey = uid => 'account-base:' + uid;
+const dataObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+function sameData(a, b) {
+  if (a === b) return true;
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-7;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => sameData(v, b[i]));
+  if (!dataObject(a) || !dataObject(b)) return false;
+  const ak = Object.keys(a), bk = Object.keys(b);
+  return ak.length === bk.length && ak.every(k => Object.hasOwn(b, k) && sameData(a[k], b[k]));
+}
+const CB_LIST_KEYS = {
+  history: x => x.id, routines: x => x.id, timers: x => x.id, stretches: x => x.id,
+  body: x => x.id || x.d, photos: x => x.id, chests: x => x.id,
+  stretchLog: x => x.id || x.date, custom: x => norm(x.name),
+  xpb: x => x.k + '|' + x.id, folders: x => x, hDel: x => x, 'settings.fr.list': x => x.c,
+  'settings.fr.hide': x => x, powWeeks: x => x, notifs: x => x.key || x.id
+};
+const CB_BALANCES = /^(?:forceN|inv\.[^.]+|pots\.[^.]+|comp\.own\.[^.]+\.h)$/;
+function mergeSnapshotValue(base, here, there, path = '') {
+  if (sameData(here, base)) return there;
+  if (sameData(there, base) || sameData(here, there)) return here;
+  if (here === undefined || there === undefined) return base === undefined ? here ?? there : undefined;
+  if (typeof here === 'number' && typeof there === 'number' && typeof base === 'number' && CB_BALANCES.test(path))
+    return Math.max(0, here + there - base);
+  if (path === 'syncStretch' || path === 'syncInterval' || path === 'syncChrono') {
+    if (!here || !there) { const live = here || there; return base?.t0 === live?.t0 ? null : live; }
+    return (+there.updatedAt || 0) > (+here.updatedAt || 0) ? there : here;
+  }
+  if (dataObject(here) && dataObject(there)) {
+    if (path === 'syncWorkout' && here.syncId !== there.syncId) return here;
+    if (path === 'attr' && (here.pp !== there.pp || here.cls !== there.cls)) {
+      if ((+there.pp || 0) !== (+here.pp || 0)) return (+there.pp || 0) > (+here.pp || 0) ? there : here;
+      if ((+there.updatedAt || 0) !== (+here.updatedAt || 0)) return (+there.updatedAt || 0) > (+here.updatedAt || 0) ? there : here;
+    }
+    return Object.fromEntries([...new Set([...Object.keys(here), ...Object.keys(there)])].flatMap(k => {
+      const value = mergeSnapshotValue(base?.[k], here[k], there[k], path ? path + '.' + k : k);
+      return value === undefined ? [] : [[k, value]];
+    }));
+  }
+  if (!Array.isArray(here) || !Array.isArray(there)) return here;
+  const key = Object.hasOwn(CB_LIST_KEYS, path) ? CB_LIST_KEYS[path] : null;
+  if (key && [...here, ...there].every(v => v != null && key(v) != null)) {
+    const index = rows => new Map((Array.isArray(rows) ? rows : []).map(v => [key(v), v]));
+    const a = index(base), b = index(here), c = index(there);
+    return [...new Set([...b.keys(), ...c.keys()])].flatMap(id => {
+      const l = b.get(id), r = c.get(id);
+      if (path === 'history' && l && r && (+l.editedAt || 0) !== (+r.editedAt || 0))
+        return [(+l.editedAt || 0) > (+r.editedAt || 0) ? l : r];
+      return [mergeSnapshotValue(a.get(id), l, r, path + '.*')].filter(v => v !== undefined);
+    });
+  }
+  const aligned = Array.isArray(base) && here.length === base.length && there.length === base.length;
+  if (aligned && (path === 'schedule' || path.startsWith('syncWorkout.'))) {
+    if (path.endsWith('.exercises') && here.some((e, i) => e.name !== base[i].name || there[i].name !== base[i].name)) return here;
+    return here.map((v, i) => mergeSnapshotValue(base[i], v, there[i], path + '.*'));
+  }
+  return here;
+}
+function reconcileAccount(base, here, there) {
+  if (!base) {
+    const copy = clone(here);
+    const unit = copy.settings.unit || 'lb';
+    const incoming = clone(there);
+    scaleStateWeights(incoming, unit);
+    mergeData(copy, incoming);
+    return mergeSnapshotValue(undefined, copy, incoming);
+  }
+  const unit = mergeSnapshotValue(base.settings.unit, here.settings.unit, there.settings.unit) || 'lb';
+  const versions = [base, here, there].map(v => { const copy = clone(v); scaleStateWeights(copy, unit); return copy; });
+  const result = mergeSnapshotValue(...versions);
+  const dead = new Set(result.hDel || []);
+  result.history = (result.history || []).filter(h => !dead.has(h.id)).sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (typeof base.gold === 'number' && typeof here.gold === 'number' && typeof there.gold === 'number') {
+    /* Une récompense identique peut avoir été encaissée hors ligne sur les deux appareils. */
+    const old = base.gk || {}, local = here.gk || {}, remote = there.gk || {};
+    if (!sameData(here.gold, there.gold) || !sameData(local, remote)) {
+      const duplicate = Object.keys(local).reduce((sum, k) =>
+        sum + (!Object.hasOwn(old, k) && Object.hasOwn(remote, k) ? Math.max(0, Math.min(+local[k] || 0, +remote[k] || 0)) : 0), 0);
+      result.gold = Math.max(0, here.gold + there.gold - base.gold - duplicate);
+    }
+  }
+  return result;
+}
+function applyAccount(data) {
+  const previous = S.active, {syncWorkout, ...next} = clone(data);
+  const stretchChanged = !sameData(S.syncStretch, next.syncStretch);
+  const active = syncWorkout && !(next.history || []).some(h => h.id === syncWorkout.syncId) &&
+    !(next.hDel || []).includes(syncWorkout.syncId) ? syncWorkout : null;
+  CB_DEVICE_SETTINGS.forEach(k => { if (Object.hasOwn(S.settings, k)) next.settings[k] = S.settings[k]; });
+  CB_DEVICE_FIELDS.forEach(k => { if (Object.hasOwn(S, k)) next[k] = S[k]; });
+  S = migrate({...next, active, cb: S.cb, cloud: S.cloud, gd: S.gd});
+  PC = {}; prcMemo = null; bwMemo.clear(); autoMemo.clear();
+  if (S.syncChrono) chr = clone(S.syncChrono);
+  if (!sameData(previous?.setStopwatch, active?.setStopwatch)) sw = active?.setStopwatch || null;
+  if (stretchChanged && stp) {
+    stopStretch(false);
+    if (cur().v === 'stplay') {
+      if (S.syncStretch) stRestore(S.syncStretch);
+      else setRoot('stretch');
+    }
+  }
+  if (previous && !active) {
+    sw = null; clStop(); stopTimer();
+    if (['workout', 'clive'].includes(cur().v)) setRoot('train');
+  } else if (!sameData(previous?.restState, active?.restState)) {
+    if (active?.restState?.e > Date.now() + 500) restResume();
+    else stopTimer();
+  }
+}
 async function cbReadData(base, meta) {
   const parts = await Promise.all(Array.from({length: meta.n}, (_, i) =>
     base.collection('b').doc(String(i)).get({source: 'server'})));
@@ -11083,41 +11277,72 @@ function cbQueue(delay = 8000) {
   clearTimeout(cbT);
   cbT = setTimeout(() => cbPush(false), delay);
 }
+function cbResumeDeferred() {
+  if (!cbDeferred || modals.length) return;
+  cbDeferred = false;
+  setTimeout(() => cbAutoPull(), 0);
+}
+document.addEventListener('focusout', event => {
+  if (!event.relatedTarget?.matches?.('input,textarea,select,[contenteditable="true"]')) cbResumeDeferred();
+});
 async function cbSyncBackup(force, pullOnly) {
-  if (!cbOn() || cbBusy || !navigator.onLine || (pullOnly && S.active)) return false;
+  if (!cbOn() || cbBusy || !navigator.onLine) return false;
   const c = CB();
-  if (!force && !pullOnly && strHash(backupBody()) === c.hash) return false;
+  if (!force && !pullOnly && strHash(accountBody()) === c.hash) return false;
   cbBusy = true;
   let merged = false;
   try {
     const u = await fbSignIn(false);
     if (!u || !cbOn() || CB() !== c) return false;
+    const linked = S.settings.fr?.fbPtr;
+    if ((c.uid && c.uid !== u.uid) || (linked?.startsWith('fb:') && linked.slice(3) !== u.uid)) {
+      c.err = T('Reconnecte-toi avec le compte Google lié à ce carnet.', 'Sign back in with the Google account linked to this log.');
+      return false;
+    }
+    c.uid = u.uid;
     const db = fbDb(), base = db.collection('private').doc(u.uid);
     const snap = await base.get({source: 'server'}), meta = snap.exists ? snap.data() : null;
     const revision = cbRevision(meta);
     cbPullT = Date.now();
     if (revision && revision !== c.hash && revision !== c.rh) {
-      /* Les champs d'une séance ouverte utilisent encore ses unités et son mode de saisie. */
-      if (S.active) return false;
       const remote = await cbReadData(base, meta);
-      if (S.active || !cbOn() || CB() !== c) return false;
-      const current = backupBody(), mine = JSON.parse(current), dirty = strHash(current) !== c.hash;
-      if (dirty) mergeData(S, remote);
-      else { restoreAll(remote); mergeData(S, mine); }
+      const checkpoint = await phGet(cbBaseKey(u.uid)).catch(() => null);
+      if (!cbOn() || CB() !== c) return false;
+      const mine = JSON.parse(accountBody()), theirs = accountSnapshot(remote);
+      const baseData = checkpoint?.data;
+      if (!remote.syncVersion && baseData) {
+        for (const key of ['syncWorkout', 'syncStretch', 'syncInterval', 'syncChrono']) {
+          if (!Object.hasOwn(remote, key) && baseData[key]) theirs[key] = baseData[key];
+        }
+      }
+      if (mine.syncWorkout && theirs.syncWorkout && mine.syncWorkout.syncId !== theirs.syncWorkout.syncId &&
+          !theirs.history?.some(h => h.id === mine.syncWorkout.syncId)) {
+        c.err = T('Une autre séance est en cours sur ton compte. Termine ou abandonne cette séance pour synchroniser.', 'Another workout is in progress on your account. Finish or discard this workout to sync.');
+        return false;
+      }
+      if (modals.length || document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')) {
+        cbDeferred = true;
+        return false;
+      }
+      const dirty = strHash(JSON.stringify(mine)) !== c.hash;
+      const next = baseData ? reconcileAccount(baseData, mine, theirs) :
+        dirty ? reconcileAccount(null, mine, theirs) : reconcileAccount(null, theirs, mine);
+      applyAccount(next);
+      await phPut(cbBaseKey(u.uid), {revision, data: theirs}).catch(() => {});
       c.rh = revision;
       c.last = meta.t || new Date().toISOString();
       c.err = '';
-      if (!dirty && mergeSig(S) === mergeSig(remote)) c.hash = strHash(backupBody());
+      if (sameData(accountSnapshot(), theirs)) c.hash = strHash(accountBody());
       merged = true;
       RC = {}; DV++; PC = {}; saveLocal(true); applyTheme(); render();
       if (S.guild) gldSync(true);
       toast(T('Synchronisé depuis ton autre appareil', 'Synced from your other device'));
     }
-    if (!cbOn() || CB() !== c || (S.active && merged)) return false;
-    const body = backupBody(), hash = strHash(body);
+    if (meta?.phs?.length) cpPull(false, meta.phs);
+    if (!cbOn() || CB() !== c) return false;
+    const body = accountBody(), hash = strHash(body);
     if ((pullOnly && !merged) || (!force && hash === c.hash)) return merged;
-    const parts = [];
-    for (let i = 0; i < body.length; i += CB_CHUNK) parts.push(body.slice(i, i + CB_CHUNK));
+    const parts = cbParts(body);
     const saved = {n: parts.length, t: new Date().toISOString(), size: body.length, h: hash, sess: S.history.length, rout: S.routines.length};
     await db.runTransaction(async tx => {
       const latest = await tx.get(base);
@@ -11126,12 +11351,13 @@ async function cbSyncBackup(force, pullOnly) {
       tx.set(base, saved, {merge: true});
     });
     Object.assign(c, {hash, rh: hash, last: saved.t, err: ''});
-    if (strHash(backupBody()) !== hash) cbQueue();
+    await phPut(cbBaseKey(u.uid), {revision: hash, data: JSON.parse(body)}).catch(() => {});
+    if (strHash(accountBody()) !== hash) cbQueue();
     return true;
   } catch (e) {
     if (e.message === 'backup-changed') {
       c.rh = '';
-      if (force || merged || strHash(backupBody()) !== c.hash) cbQueue();
+      if (force || merged || strHash(accountBody()) !== c.hash) cbQueue();
       return false;
     }
     c.err = e.code === 'permission-denied' ? T('accès refusé (règles Firebase)', 'access denied (Firebase rules)') : (e.message || String(e));
@@ -11215,8 +11441,6 @@ function mergeData(B, R) {
   if (R.pow && (!B.pow || R.pow.wk > B.pow.wk || (R.pow.wk === B.pow.wk && ((R.pow.used && !B.pow.used) || (R.pow.second && !B.pow.second))))) B.pow = R.pow;
   return B;
 }
-const mergeSig = X => { try { const W = X.raidW || {}; return strHash(JSON.stringify([(X.history || []).map(h => h.id + ':' + (+h.editedAt || 0)).sort(), (X.stretchLog || []).map(x => x.id || x.date).sort(), (X.xpb || []).map(x => x.k + '|' + x.id).sort(), Object.keys(W).sort().map(k => [(W[k].log || []).length, (W[k].b || []).length, W[k].g, W[k].med || '', W[k].kill || 0]), ['dgPick', 'qPick', 'qLog', 'qFail', 'qSafe', 'bossLog', 'raidLoot', 'gRaid', 'story'].map(k => Object.keys(X[k] || {}).sort().join()), Object.values(X.story || {}).map(v => v.ch), X.pow || null, (X.powWeeks || []).length, (X.hDel || []).length,
-    X.attr || null, X.prestige || [], !!X.shopIntro, X.shopSeen || '', [...sideSettings(X)].sort(([a], [b]) => a.localeCompare(b))])); } catch (e) { return ''; } };
 async function cbMeta(uid) { const m = await fbDb().collection('private').doc(uid).get(); return m.exists && m.data().n ? m.data() : null; }
 async function cbRestore(ask = true) {
   let u; try { u = await fbSignIn(true, cbRestore.popup); } catch (e) { if (e.message === 'needpopup') { modal(`<h2>☁️ ${T('Connexion', 'Sign in')}</h2><p>${T('Connecte-toi avec Google pour retrouver ta sauvegarde.', 'Sign in with Google to get your backup back.')}</p><button class="btn primary block" data-act="cb-popup-restore">${T('Se connecter avec Google', 'Sign in with Google')}</button>`); } else toast('⚠️ ' + e.message); return; }
@@ -11224,8 +11448,9 @@ async function cbRestore(ask = true) {
   try {
     const m = await cbMeta(u.uid); if (!m) { toast(T('Aucune sauvegarde dans le cloud', 'No cloud backup yet')); return; }
     if (ask && !await askConfirm(T(`Remplacer les données de ce téléphone par la sauvegarde du ${dateFr(m.t)} (${m.sess} séances)?`, `Replace this phone's data with the backup from ${dateFr(m.t)} (${m.sess} workouts)?`))) return;
-    const base = fbDb().collection('private').doc(u.uid), data = await cbReadData(base, m), cb = CB();
-    restoreAll(data); S.cb = cb; S.cb.on = true; S.cb.hash = strHash(backupBody()); S.cb.rh = cbRevision(m);
+    const base = fbDb().collection('private').doc(u.uid), data = accountSnapshot(await cbReadData(base, m)), cb = CB();
+    applyAccount(data); S.cb = cb; S.cb.on = true; S.cb.uid = u.uid; S.cb.hash = strHash(accountBody()); S.cb.rh = cbRevision(m);
+    await phPut(cbBaseKey(u.uid), {revision: cb.rh, data}).catch(() => {});
     saveLocal(); applyTheme(); setRoot('train'); closeAll(); render();
     setTimeout(() => cpPull().then(n => { if (!n && gdOn()) gdPullPhotos(); }), 400);
     toast(T(`✅ ${S.history.length} séances et ${S.routines.length} routines restaurées`, `✅ ${S.history.length} workouts and ${S.routines.length} routines restored`));
@@ -11253,6 +11478,27 @@ function cbCard() {
    Plus besoin de Google Drive. Limite : PH_MAX photos par personne (les plus récentes d'abord). */
 const PH_MAX = 500;
 let cpBusy = false, cpT = null, cpPulled = false;
+const cpChunks = v => v.match(/.{1,650000}/gs) || [];
+function cpPhotoRef(base, id, suffix = '') { return base.collection('b').doc('ph-' + id + suffix); }
+async function cpWritePhoto(base, id, data) {
+  const parts = cpChunks(data), ref = cpPhotoRef(base, id), batch = fbDb().batch();
+  if (parts.length > 1) {
+    parts.forEach((d, i) => batch.set(cpPhotoRef(base, id, '-' + i), {d}));
+    batch.set(ref, {n: parts.length});
+  } else batch.set(ref, {d: data});
+  batch.set(base, {phs: firebase.firestore.FieldValue.arrayUnion(id)}, {merge: true});
+  await batch.commit();
+}
+async function cpDeletePhoto(base, id) {
+  const ref = cpPhotoRef(base, id), batch = fbDb().batch();
+  if (id.startsWith('he')) {
+    const snap = await ref.get();
+    for (let i = 0; i < (snap.data()?.n || 0); i++) batch.delete(cpPhotoRef(base, id, '-' + i));
+  }
+  batch.delete(ref);
+  batch.set(base, {phs: firebase.firestore.FieldValue.arrayRemove(id)}, {merge: true});
+  await batch.commit();
+}
 function phLight(src) {
   return new Promise(ok => { const im = new Image(); im.onload = () => { const enc = (mx, q) => { const k = Math.min(1, mx / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
     let d = enc(1080, .72); if (d.length > 115000) d = enc(1080, .6); if (d.length > 115000) d = enc(900, .58); ok(d); }; im.onerror = () => ok(''); im.src = src; });
@@ -11264,33 +11510,49 @@ async function cpInit(base, c) { if (c.phInit) return; const m = await base.get(
 async function cpSync() {
   if (!cbOn() || cpBusy || !navigator.onLine) return;
   const base = await cpBase(); if (!base) return;
-  cpBusy = true; const c = CB(); c.phUp = c.phUp || []; let ch = false;
+  cpBusy = true; const c = CB(); c.phUp = c.phUp || [];
   try {
     await cpInit(base, c);
-    for (const id of (c.phDel || []).slice()) { await base.collection('b').doc('ph-' + id).delete(); c.phUp = c.phUp.filter(x => x !== id); c.phDel = c.phDel.filter(x => x !== id); ch = true; saveLocal(); }
+    for (const id of (c.phDel || []).slice()) { await cpDeletePhoto(base, id); c.phUp = c.phUp.filter(x => x !== id); c.phDel = c.phDel.filter(x => x !== id); saveLocal(); }
     const want = phIds().slice().reverse(); let full = false;
     for (const id of want) {
       if (c.phUp.includes(id)) continue; if (c.phUp.length >= PH_MAX) { full = true; break; }
       if (document.visibilityState !== 'visible' || S.active) break; // jamais pendant une séance, ni appli en arrière-plan
       await new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, {timeout: 4000}) : setTimeout(r, 400))); await new Promise(r => setTimeout(r, 1500));
-      const src = await phSrc(id); if (!src) continue; const d = await phLight(src); if (!d) continue;
-      await base.collection('b').doc('ph-' + id).set({d}); c.phUp.push(id); ch = true; saveLocal();
+      const src = await phSrc(id); if (!src) continue;
+      const d = id.startsWith('he') ? src : await phLight(src); if (!d) continue;
+      await cpWritePhoto(base, id, d); c.phUp.push(id); saveLocal();
     }
     if (full && !c.phFull) toast(T(`📸 Limite de ${PH_MAX} photos sauvegardées atteinte : supprime de vieilles photos pour sauvegarder les nouvelles.`, `📸 ${PH_MAX} saved photos limit reached: delete old photos to back up new ones.`));
     c.phFull = full ? 1 : 0;
-    if (ch) await base.set({phs: c.phUp}, {merge: true});
     c.phErr = ''; c.phLast = new Date().toISOString();
   } catch (e) { c.phErr = e.message || String(e); }
   cpBusy = false; saveLocal(); cpRetireDrive();
 }
 /* Nouveau téléphone (ou après une restauration) : les photos qui manquent ici reviennent de la sauvegarde */
-async function cpPull(force) {
+async function cpPull(force, knownIds) {
   if (!cbOn() || !navigator.onLine) return 0;
-  const base = await cpBase(); if (!base) return 0; const c = CB(); let n = 0;
+  const c = CB(); let n = 0;
   try {
+    if (knownIds) {
+      c.phUp = [...new Set([...(c.phUp || []), ...knownIds])];
+      c.phInit = 1;
+      if (!(await cpMissing()).some(id => knownIds.includes(id))) return 0;
+    }
+    const base = await cpBase(); if (!base) return 0;
     await cpInit(base, c);
     if (force) { const m = await base.get(); if (m.exists) c.phUp = [...new Set([...(m.data().phs || []), ...(c.phUp || [])])]; }
-    for (const id of phIds()) { if (!c.phUp.includes(id) || await phSrc(id)) continue; const d = await base.collection('b').doc('ph-' + id).get(); const v = d.exists && d.data().d; if (v) { await phPut(id, v); phCache[id] = v; n++; } }
+    for (const id of phIds()) {
+      if (!c.phUp.includes(id) || await phSrc(id)) continue;
+      const snap = await cpPhotoRef(base, id).get(), info = snap.data();
+      if (!info) continue;
+      let value = info.d;
+      if (id.startsWith('he') && info.n && !value) {
+        const parts = await Promise.all(Array.from({length: info.n}, (_, i) => cpPhotoRef(base, id, '-' + i).get()));
+        if (parts.every(p => p.exists)) value = parts.map(p => p.data().d).join('');
+      }
+      if (value) { await phPut(id, value); phCache[id] = value; n++; }
+    }
   } catch (e) {}
   cpPulled = true; if (n) { render(); toast(T(`📸 ${n} photo${n > 1 ? 's' : ''} récupérée${n > 1 ? 's' : ''}`, `📸 ${n} photo${n > 1 ? 's' : ''} restored`)); }
   return n;
@@ -11322,9 +11584,9 @@ setTimeout(async () => {
   } catch (e) {}
 }, 7000);
 setInterval(() => { if (cbOn()) cpSync(); }, 300000);
-window.addEventListener('online', () => { if (cbOn()) cpQueue(4000); });
+window.addEventListener('online', () => { if (cbOn()) { cpQueue(4000); cbAutoPull(); if (strHash(accountBody()) !== CB().hash) cbQueue(); } });
 setInterval(() => { if (cbOn()) cbPush(false); }, 120000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cbOn()) cbPush(false); else if (document.visibilityState === 'visible' && cbOn() && Date.now() - cbPullT > 20000) cbAutoPull(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cbOn()) cbPush(false); else if (document.visibilityState === 'visible' && cbOn() && Date.now() - cbPullT > 5000) cbAutoPull(); });
 setTimeout(() => { if (cbOn()) cbAutoPull(); }, 4000);
 setInterval(() => { if (cbOn() && document.visibilityState === 'visible') cbAutoPull(); }, 600000); /* 9.199 : quota Firebase */
 
@@ -15406,6 +15668,7 @@ function onClickAct0(e) {
     case 'pcode-ok': pasteCodeOk(); break;
     case 'pcode-clip': navigator.clipboard.readText().then(t => { $('#pcode').value = t; }).catch(() => toast(T('Colle avec un appui long dans la case', 'Long-press the box to paste'))); break;
     case 'tm-go': startTimerRun(b.dataset.id); break;
+    case 'tm-resume': if (S.syncInterval) startTimerRun('', S.syncInterval); break;
     case 'tm-new': openTmEdit(null); break;
     case 'tm-share': { const t = tmAll().find(x => x.id === b.dataset.id); if (t) { const c = JSON.parse(JSON.stringify(t)); c.n = tmN(t); c.blocks = JSON.parse(JSON.stringify(tmBlocks(t))); ['prep', 'rounds', 'steps', 'skipLast', 'cool'].forEach(k => delete c[k]); delete c.id; shareItem('t', [c], c.n); } break; }
     case 'tm-menu': { const t = tmAll().find(x => x.id === b.dataset.id), own = (S.timers || []).some(x => x.id === t.id);
@@ -15440,7 +15703,7 @@ function onClickAct0(e) {
     case 'tm-bdel': tmDraft.blocks.splice(+b.dataset.b, 1); closeModal(); renderTmEdit(); break;
     case 'tm-done': if (tmp) { try { if (S.settings.sound !== false) playSnd(true, actx.currentTime, false); } catch (e) {} if (tmp.i + 1 >= tmp.seq.length) tmFinish(); else tmGoto(tmp.i + 1); } break;
     case 'tm-save': { if (!$('#tmedbox')) break; ['prep', 'rounds', 'steps', 'skipLast', 'cool'].forEach(k => delete tmDraft[k]); S.timers = S.timers || []; const i = S.timers.findIndex(x => x.id === tmDraft.id); if (i >= 0) S.timers[i] = tmDraft; else S.timers.unshift(tmDraft); save(); tmDraft = null; closeAll(); render(); toast(T('⏱ Minuteur enregistré', '⏱ Timer saved')); break; }
-    case 'tm-pause': if (tmp) { if (tmp.paused != null) { tmp.end = Date.now() + tmp.paused; tmp.paused = null; } else tmp.paused = Math.max(0, tmp.end - Date.now()); tmDraw(true); } break;
+    case 'tm-pause': if (tmp) { if (tmp.paused != null) { tmp.end = Date.now() + tmp.paused; tmp.paused = null; } else tmp.paused = Math.max(0, tmp.end - Date.now()); tmSave(); tmDraw(true); } break;
     case 'tm-next': if (tmp) { if (tmp.i + 1 >= tmp.seq.length) tmFinish(); else tmGoto(tmp.i + 1); } break;
     case 'tm-prev': if (tmp) tmGoto(Math.max(0, (tmp.end - Date.now()) / 1000 < tmp.seq[tmp.i].sec - 2 ? tmp.i : tmp.i - 1)); break;
     case 'ob-google': if (obSt && obSt.mode === 'demo') { obSt.u = {demo: 1}; obSt.i = 1; obRender(); break; } obGoogle(); break;
@@ -15501,7 +15764,7 @@ function onClickAct0(e) {
     case 'st-end': if (stp && !stp.done && ask(T('Terminer la séance d\'étirements maintenant?', 'Finish the stretching session now?'))) stFinish(); break;
     case 'st-quit': if (stp && ask(T('Abandonner la séance? Elle ne sera pas enregistrée.', 'Quit the session? It will not be saved.'))) { stopStretch(); clearNotif(); setRoot('stretch'); render(); } break;
     case 'st-done': stopStretch(); setRoot('stretch'); render(); break;
-    case 'st-resume': go('stplay'); break;
+    case 'st-resume': stRestore(S.syncStretch); go('stplay'); break;
     case 'st-item': if (stp) { const k = stp.steps[stp.i].k + (+b.dataset.d), j = stp.steps.findIndex(x => x.k === k); if (j >= 0) stGoto(j); } break;
     case 'st-addset': if (stp) { const st = stp.steps[stp.i], it = stp.rt.items[st.k]; if (stSets(it) >= 10) { toast(T('10 séries maximum', '10 sets max')); break; } it.sets = stSets(it) + 1; stp.steps = stSteps(stp.rt); stp.i = stp.steps.findIndex(x => x.k === st.k && x.set === st.set && x.side === st.side); stDraw(true); toast(T('Série ajoutée', 'Set added')); } break;
     case 'st-add15': if (stp && stp.phase !== 'reps') { if (stp.paused) stp.paused += 15000; else stp.end += 15000; stp.dur += 15; stDraw(false); } break;
@@ -15597,8 +15860,8 @@ function onClickAct0(e) {
     case 'done': {
       const s = A.exercises[ei].sets[si], e = A.exercises[ei];
       if (isTimed(e) && !s.done && (s.r === '' || s.r == null)) {
-        if (sw && sw.ei === ei && sw.si === si) { s.r = String(Math.max(1, Math.round((Date.now() - sw.t0) / 1000))); sw = null; }
-        else { sw = {ei, si, t0: Date.now()}; ensureAudio(); render(); break; }
+        if (sw && sw.ei === ei && sw.si === si) { s.r = String(Math.max(1, Math.round((Date.now() - sw.t0) / 1000))); sw = null; delete A.setStopwatch; }
+        else { sw = A.setStopwatch = {ei, si, t0: Date.now()}; save(); ensureAudio(); render(); break; }
       }
       s.done = !s.done;
       if (s.done && s.r === '') s.r = s.ph;
@@ -16495,7 +16758,15 @@ function svCard() {
 async function firstSave(btn) {
   let u; try { u = await fbSignIn(true, true); } catch (e) { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('⚠️ ' + (e.message || e)); return; }
   if (!u) return; if (btn) btn.disabled = true;
-  try { const m = await cbMeta(u.uid); if (m && m.n) { const base = fbDb().collection('private').doc(u.uid); let body = ''; for (let i = 0; i < m.n; i++) { const d = await base.collection('b').doc(String(i)).get(); body += (d.exists && d.data().d) || ''; } mergeData(S, JSON.parse(body)); } } catch (e) { console.warn('firstSave', e); } // compte déjà utilisé : on garde tout, des deux côtés
+  try {
+    const m = await cbMeta(u.uid);
+    if (m) {
+      const base = fbDb().collection('private').doc(u.uid), remote = accountSnapshot(await cbReadData(base, m));
+      applyAccount(reconcileAccount(null, JSON.parse(accountBody()), remote));
+      CB().rh = cbRevision(m);
+      await phPut(cbBaseKey(u.uid), {revision: CB().rh, data: remote}).catch(() => {});
+    }
+  } catch (e) { console.warn('firstSave', e); } // compte déjà utilisé : on garde tout, des deux côtés
   if (!S.settings.name && u.displayName) S.settings.name = u.displayName.trim().split(/\s+/)[0];
   save(); await obCloudOn(u); closeAll(); RC = {}; DV++; render(); toast(T('Séances sauvegardées avec Google', 'Workouts backed up with Google'));
 }
@@ -16639,7 +16910,7 @@ function runSave() {
   try {
     const o = {ts: Date.now()};
     if (sw && S.active) o.sw = {ei: sw.ei, si: sw.si, t0: sw.t0};
-    if (tmp) o.tm = {id: tmp.t.id, i: tmp.i, end: tmp.end, paused: tmp.paused, t0: tmp.t0};
+    if (tmp && !tmp.done) o.tm = {id: tmp.t.id, i: tmp.i, end: tmp.end, paused: tmp.paused, t0: tmp.t0};
     if (stp && !stp.done) stSave(); // les étirements ont leur propre sauvegarde (rn_st)
     if (o.sw || o.tm || o.st) localStorage.setItem('rn_run', JSON.stringify(o)); else if (localStorage.getItem('rn_run')) localStorage.removeItem('rn_run');
   } catch (e) {}
@@ -16648,11 +16919,15 @@ function runResume() {
   let o = null; try { o = JSON.parse(localStorage.getItem('rn_run') || 'null'); } catch (e) {}
   try {
     if (o && Date.now() - o.ts < 15 * 60e3) {
-      if (o.sw && S.active) { const e = S.active.exercises[o.sw.ei], st = e && e.sets[o.sw.si]; if (st && !st.done) { sw = {ei: o.sw.ei, si: o.sw.si, t0: o.sw.t0}; render(); } }
-      if (o.tm && !$('.modal.show')) { startTimerRun(o.tm.id); if (tmp && tmp.seq[o.tm.i]) { tmp.i = o.tm.i; tmp.t0 = o.tm.t0; tmp.last = -1; if (o.tm.paused != null) tmp.paused = o.tm.paused; else tmp.end = Math.max(o.tm.end, Date.now() + 1000); tmDraw(true); } }
+      if (o.sw && S.active && !S.active.setStopwatch) {
+        const e = S.active.exercises[o.sw.ei], st = e && e.sets[o.sw.si];
+        if (st && !st.done) { S.active.setStopwatch = o.sw; save(); }
+      }
+      if (o.tm && S.syncInterval === undefined && !$('.modal.show')) { startTimerRun(o.tm.id); if (tmp && tmp.seq[o.tm.i]) { tmp.i = o.tm.i; tmp.t0 = o.tm.t0; tmp.last = -1; if (o.tm.paused != null) tmp.paused = o.tm.paused; else tmp.end = Math.max(o.tm.end, Date.now() + 1000); tmSave(); tmDraw(true); } }
       // (étirements : repris par stRestore)
     }
   } catch (e) {}
+  if (S.active?.setStopwatch) { sw = S.active.setStopwatch; render(); }
   setInterval(runSave, 1500); addEventListener('pagehide', runSave);
 }
 setTimeout(runResume, 350);

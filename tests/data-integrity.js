@@ -142,9 +142,13 @@ async function syncBetweenDevices(browser) {
       await page.exposeFunction('backupRead', path => records.get(path) || null);
       await page.exposeFunction('backupCommit', (expected, writes) => {
         if (race) { race(); race = null; }
-        if (JSON.stringify(records.get(metaPath) || null) !== expected) return false;
+        if (expected != null && JSON.stringify(records.get(metaPath) || null) !== expected) return false;
         for (const {path, value, merge} of writes) {
-          records.set(path, merge ? {...records.get(path), ...value} : value);
+          if (value === null) { records.delete(path); continue; }
+          const before = records.get(path) || {}, after = merge ? {...before, ...value} : value;
+          if (value.phs?.union) after.phs = [...new Set([...(before.phs || []), value.phs.union])];
+          if (value.phs?.remove) after.phs = (before.phs || []).filter(id => id !== value.phs.remove);
+          records.set(path, after);
         }
         return true;
       });
@@ -162,6 +166,14 @@ async function syncBetweenDevices(browser) {
         });
         const db = {
           collection: name => ({doc: id => doc(name + '/' + id)}),
+          batch: () => {
+            const writes = [];
+            return {
+              set: (ref, value, options) => writes.push({path: ref.path, value, merge: !!options?.merge}),
+              delete: ref => writes.push({path: ref.path, value: null}),
+              commit: () => backupCommit(null, writes)
+            };
+          },
           runTransaction: async run => {
             for (let i = 0; i < 2; i++) {
               const writes = [];
@@ -175,7 +187,8 @@ async function syncBetweenDevices(browser) {
             throw Error('Transaction contention');
           }
         };
-        window.firebase = {firestore: () => db, auth: () => ({currentUser: null}), apps: []};
+        const firestore = Object.assign(() => db, {FieldValue: {arrayUnion: id => ({union: id}), arrayRemove: id => ({remove: id})}});
+        window.firebase = {firestore, auth: () => ({currentUser: null}), apps: []};
         fbSignIn = async () => ({uid: 'test-account'});
         S.cb = {on: true};
       });
@@ -215,11 +228,99 @@ async function syncBetweenDevices(browser) {
     await phone.evaluate(() => cbAutoPull());
     assert.equal(await phone.evaluate(name => sideOf(name), name), null);
 
+    await pc.evaluate(name => {
+      S.routines = [{id: 'pc-plan', name: 'Jambes B', exercises: [{name, sets: 2, weight: 80, reps: '8'}]}];
+      S.body = [{id: 'measure', d: '2026-12-01', w: 175}];
+      S.settings.theme = 'noir';
+      S.exNotes = {[norm(name)]: 'Réglage 2'};
+      S.comp = {own: {test: {h: 12}}, act: 'test'};
+      save();
+    }, name);
+    await phone.evaluate(() => {
+      S.routines.push({id: 'phone-plan', name: 'Bras', exercises: []});
+      S.settings.notif = true;
+      S.settings.fontScale = 1.1;
+      save();
+    });
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+    assert.equal(await phone.evaluate(() => cbAutoPull()), true);
+    const merged = await phone.evaluate(name => ({
+      plans: S.routines.map(r => r.id).sort(), note: S.exNotes[norm(name)], size: S.settings.fontScale,
+      measure: S.body.find(b => b.id === 'measure').w, hearts: S.comp.own.test.h, notificationPermission: S.settings.notif
+    }), name);
+    assert.deepEqual(merged, {plans: ['pc-plan', 'phone-plan'], note: 'Réglage 2', size: 1.1, measure: 175, hearts: 12, notificationPermission: true});
+    await pc.evaluate(() => cbAutoPull());
+    assert.equal(await pc.evaluate(() => S.settings.notif), undefined);
+    await pc.evaluate(() => {
+      S.routines = S.routines.filter(r => r.id !== 'phone-plan');
+      startWorkout('pc-plan');
+      S.active.exercises[0].sets[0].r = '8';
+      S.active.exercises[0].sets[0].done = true;
+      startTimer(60);
+    });
+    const activeId = await pc.evaluate(() => S.active.syncId);
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+    assert.equal(await phone.evaluate(() => cbAutoPull()), true);
+    const continued = await phone.evaluate(() => ({
+      id: S.active.syncId, done: !!S.active.exercises[0].sets[0].done,
+      rest: S.active.restState.t, deleted: !S.routines.some(r => r.id === 'phone-plan')
+    }));
+    assert.deepEqual(continued, {id: activeId, done: true, rest: 60, deleted: true});
+    await phone.evaluate(() => { S.active.exercises[0].sets.splice(1); finishWorkout(); closeAll(); });
+    assert.equal(await phone.evaluate(() => cbPush(true)), true);
+    await pc.evaluate(() => { closeAll(); document.activeElement?.blur(); });
+    assert.equal(await pc.evaluate(() => cbAutoPull()), true);
+    assert.deepEqual(await pc.evaluate(id => ({active: S.active, copies: S.history.filter(w => w.id === id).length}), activeId), {active: null, copies: 1});
+
+    const gif = 'data:image/gif;base64,' + 'A'.repeat(660000);
+    await pc.evaluate(async ({name, gif}) => {
+      await exmPut(norm(name), gif);
+      await cpWritePhoto(await cpBase(), S.exerciseMedia[exerciseKey(name)], gif);
+      clearTimeout(cpT);
+    }, {name, gif});
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+    assert.equal(await phone.evaluate(() => cbAutoPull()), true);
+    await phone.waitForFunction(({name, length}) => exMediaImg(name).length === length, {name, length: gif.length});
+    assert.equal(await phone.evaluate(name => strHash(exMediaImg(name)), name), await pc.evaluate(name => strHash(exMediaImg(name)), name));
+    assert.equal(await pc.evaluate(async name => {
+      const id = S.exerciseMedia[exerciseKey(name)];
+      return (await phBackupData())[id] === exMediaImg(name);
+    }, name), true);
+
+    await pc.evaluate(() => {
+      startStretch('p_full'); stGoto(1); stp.paused = 15000; stSave();
+      saveSessionState('syncInterval', {t: tmAll()[0], i: 0, t0: Date.now(), end: Date.now() + 19000, paused: 19000});
+    });
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+    assert.equal(await phone.evaluate(() => cbAutoPull()), true);
+    assert.deepEqual(await phone.evaluate(() => {
+      stRestore(S.syncStretch);
+      return {step: stp.i, stretchPaused: stp.paused, intervalPaused: S.syncInterval.paused};
+    }), {step: 1, stretchPaused: 15000, intervalPaused: 19000});
+    await phone.evaluate(() => {
+      stopStretch(); startTimerRun('', S.syncInterval);
+      if (tmp.paused !== 19000) throw Error('Interval did not resume');
+      closeAll();
+    });
+    assert.equal(await phone.evaluate(() => cbPush(true)), true);
+    await pc.evaluate(() => { closeAll(); document.activeElement?.blur(); });
+    await pc.evaluate(() => cbAutoPull());
+    assert.deepEqual(await pc.evaluate(() => [S.syncStretch, S.syncInterval]), [null, null]);
+
+    const wallets = await pc.evaluate(() => {
+      const base = {settings: {unit: 'lb'}, gold: 100};
+      const one = {...base, gold: 130, gk: {reward: 30}};
+      const two = {...base, gold: 140, gk: {reward: 30, second: 10}};
+      return [reconcileAccount(base, one, two).gold,
+        reconcileAccount(base, {...one, gk: {first: 30}}, two).gold];
+    });
+    assert.deepEqual(wallets, [140, 170]);
+
     const last = records.get(metaPath);
     race = () => records.set(metaPath, {...last, h: 'concurrent-revision'});
     assert.equal(await pc.evaluate(() => cbPush(true)), false);
     assert.equal(records.get(metaPath).h, 'concurrent-revision');
-    console.log('Deux appareils : classe, marchand, charges par côté, changement d’unité et sauvegarde concurrente');
+    console.log('Deux appareils : carnet, préférences, progression, séance et repos en cours, image privée, suppressions et conflit de sauvegarde');
   } finally {
     await Promise.all([pc.close(), phone.close()]);
   }
