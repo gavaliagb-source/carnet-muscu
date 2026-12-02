@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
+const {APP_VERSION} = require('../runelift-config');
 
 async function main() {
   const browser = await chromium.launch({headless: true});
@@ -11,33 +12,32 @@ async function main() {
     const date = '2026-12-02T18:00:00Z';
     await page.clock.setFixedTime(new Date(date));
     await page.route(/^https:\/\//, route => route.abort());
-    await page.addInitScript(() => {
+    await page.addInitScript(version => {
       if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({
-        settings: {onboarded: true, game: true, lang: 'fr', seenVer: '10.4.0', newsDay: '2026-12-02',
+        settings: {onboarded: true, game: true, lang: 'fr', seenVer: version, newsDay: '2026-12-02',
           obAsk: true, tour: {main: 1, wo: 1}, name: 'Test'}
       }));
-    });
+    }, APP_VERSION);
     await page.goto(process.argv[2] || 'http://localhost:8770/');
     await page.evaluate(() => {
       obClose(); closeAll();
       S.settings.lang = 'fr';
-      startTimer(120);
-      bigTimerOpen();
+      go('setp', {k: 'son'});
     });
+    const setting = page.locator('[data-set="restCompanion"]');
+    assert.equal(await setting.isChecked(), true);
+    await setting.uncheck();
+    await page.evaluate(() => { saveLocal(true); startTimer(120); bigTimerOpen(); });
     const timer = page.locator('#fstimer');
-    const toggle = timer.locator('button.bt-toggle');
-    await toggle.waitFor();
-    assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
-    await toggle.click();
-    assert.equal(await timer.count(), 1);
-    assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+    await timer.waitFor();
+    assert.equal(await timer.locator('.bt-toggle').count(), 0);
     assert.match(await timer.getAttribute('class'), /minimal/);
     assert.equal(await timer.locator('.btbtns button:visible').count(), 3);
     assert.equal(await timer.locator('.btcomp:visible').count(), 0);
     await page.reload();
     await page.evaluate(() => { obClose(); closeAll(); go('setp', {k: 'son'}); });
-    assert.equal(await page.locator('[data-set="restCompanion"]').isChecked(), false);
-    await page.locator('[data-set="restCompanion"]').check();
+    assert.equal(await setting.isChecked(), false);
+    await setting.check();
     assert.equal(await page.evaluate(() => restCompanionOn()), true);
     await page.evaluate(() => {
       closeAll();

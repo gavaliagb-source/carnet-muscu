@@ -625,16 +625,52 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 @keyframes cpSp{0%{opacity:0;transform:scale(.4)}30%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(.6) translateY(-14px)}}
 @keyframes cpTear{0%,30%{opacity:0;transform:translateY(0)}45%{opacity:1}100%{opacity:0;transform:translateY(22px)}}
 .cpbig{width:220px;height:220px;margin:6px auto 4px;position:relative}
-.cphero{display:flex;gap:10px;align-items:center;margin-top:6px}#cpinfo .cpbig{width:132px;height:132px;margin:0;flex:none}.cpside{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-#cpinfo .cpstages{margin:2px 0 0;gap:4px}#cpinfo .cpstages img{height:30px}#cpinfo .cpstages .cpq{height:30px;font-size:18px}#cpinfo .cpstages div{font-size:10px;line-height:1.1;display:flex;flex-direction:column;align-items:center;gap:2px}#cpinfo .cpstages span{white-space:nowrap}
-#cpinfo .cpbond{padding:10px 12px;margin-top:8px}#cpinfo .cpsrc2{gap:4px;margin-top:5px}#cpinfo .cpsrc2 span{font-size:11.5px;padding:3px 7px}#cpinfo .cpsrc2 .ico{width:12px;height:12px}#cpinfo .goal{margin:5px 0 6px!important}
+#cpinfo{display:flex;flex-direction:column;max-height:92vh;max-height:92dvh;overflow:hidden;padding:0}
+.cpfscroll{min-height:0;overflow:auto;overscroll-behavior:contain}
+.cpfhero{position:relative;padding:12px 16px 20px;text-align:center;background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--cc) 24%,var(--card)),transparent 70%),linear-gradient(var(--card),var(--bg))}
+.cpfclose{position:absolute;top:12px;right:12px;display:grid;place-items:center;min-height:44px;min-width:44px;z-index:1}
+#cpinfo .cpfhero .cpbig{width:clamp(132px,45vw,204px);height:auto;aspect-ratio:1;margin:0 auto 6px}
+html.lux #cpinfo .cpfname,#cpinfo .cpfname{font-size:clamp(26px,7vw,36px);line-height:1.1;margin:0;overflow-wrap:anywhere}
+.cpfkind{margin:5px 0 11px;color:var(--muted)}
+.cpfmood{display:inline-flex;align-items:center;gap:7px;border:1px solid color-mix(in srgb,var(--cc) 40%,var(--line));background:color-mix(in srgb,var(--cc) 10%,var(--card));padding:5px 12px;border-radius:99px;font-weight:700;font-size:12px}
+.cpfmood::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cc)}
+.cpfbody{display:grid;gap:16px;padding:0 16px 16px}
+.cpfhead,.cpftop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cpfhead h3,.cpftop h3{margin:0;font-size:16px}
+.cpfstages{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 0;padding:0;position:relative}
+.cpfstages::before{content:"";position:absolute;top:23px;left:12.5%;right:12.5%;height:2px;background:var(--line)}
+.cpfstages li{min-width:0;position:relative;display:grid;justify-items:center;gap:6px}
+.cpfstageart{display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--line);border-radius:14px;background:var(--card2);color:var(--muted)}
+.cpfstageart img{width:100%;height:100%;object-fit:contain}
+.cpfstages .current .cpfstageart{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 16%,var(--card));box-shadow:0 0 10px color-mix(in srgb,var(--cc) 15%,transparent)}
+.cpfstagepoints,.cpfbadge{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border-radius:99px;background:var(--card2);border:1px solid var(--line);padding:3px 7px;font-size:11px;font-weight:700}
+.cpfstages .current .cpfstagepoints,.cprank[data-state=active] .cpfbadge{border-color:var(--cc)}
+.cpfstagepoints .ico,.cpfactions .ico,.cpftop .ico,.cpsrc2 .ico{flex:none}
+.cpfprogress{height:9px;border-radius:99px;background:var(--line);overflow:hidden;margin:9px 0 7px}
+.cpfprogress b{display:block;height:100%;border-radius:inherit;background:var(--cc)}
+.cpfnext{color:var(--muted);font-size:12px;margin:0}
+.cpfdaily{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.cpfdaily .cpftop>b{font-size:13px}
+.cpbond .cpsrc2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 0}
+.cpbond .cpsrc2 .cpheart-src{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12px;color:var(--text)}
+.cpheart-src .cpheart-text{min-width:0;flex:1;overflow-wrap:anywhere}.cpheart-src .cpheart-text small{display:block;color:var(--muted)}
+.cpbond .cpsrc2 .on{border-color:color-mix(in srgb,var(--cc) 55%,var(--line));background:color-mix(in srgb,var(--cc) 9%,var(--card))}
+.cpranks{display:grid;gap:8px;margin-top:8px}.cprank{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px}
+.cprank[data-state=active]{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 9%,var(--card))}
+.cprank[data-state=locked]{color:var(--muted);background:var(--card2)}
+.cprank p{margin:6px 0 0;font-size:13px;line-height:1.45}
+.cpfactions{flex:none;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.cpfactions .btn{min-height:44px;white-space:normal;line-height:1.25}
+.rpe-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.rpe-options .btn{min-height:44px;padding:6px}
+.rest-setting .sval{max-width:46%;text-align:right}
+.cpfbody>.cpbond{margin:0}.cpfbadge .ico{flex:none}
 .cpbond{margin:10px 0 0;padding:12px;border-radius:14px;background:var(--card2);border:1px solid color-mix(in srgb,var(--cc) 35%,var(--line))}.cpbond .ico{color:var(--cc);vertical-align:-2px}
 .cpbl{display:flex;flex-direction:column;gap:8px;margin:10px 0 8px}.cpbl>div{display:flex;gap:8px;align-items:flex-start;opacity:.55}.cpbl>div.on{opacity:1}.cpbl>div .ico{flex:none;margin-top:2px}
 .cpsrc{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:6px}.cpbond summary{cursor:pointer;color:var(--accent);font-weight:600}
 .compc.best{box-shadow:0 0 0 1.5px var(--cc),0 0 18px color-mix(in srgb,var(--cc) 55%,transparent)}.compc .ico{vertical-align:-2px;color:var(--cc)}
 .cpfin{display:flex;gap:10px;align-items:center;text-align:left;margin:8px 0;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--cc) 12%,transparent)}.cpfin img{width:52px;height:52px;object-fit:contain;flex:none}.cpfin .cph{color:#f472b6;white-space:nowrap}.cpfin .ico{vertical-align:-2px}
 #tcomp{display:flex;align-items:center;margin-right:8px;cursor:pointer}#tcomp img{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 1px 2px #0006)}
-#fstimer .bt-toggle{position:absolute;top:calc(var(--sat) + 6px);right:12px;min-width:44px;min-height:44px;border:1px solid #ffffff35;border-radius:10px;background:#0003;color:#d1d5db}
 #fstimer.minimal{background:#08090b;color:white;animation:none}#fstimer.minimal .btlab,#fstimer.minimal .bthint,#fstimer.minimal .btprog,#fstimer.minimal .btcomp{display:none}
 #chesto .chw{position:relative}#chesto .ch-dismiss{position:absolute;top:0;right:0;min-width:44px;min-height:44px}#chesto .ch-dismiss[hidden]{display:none}
 .shit .shlore{font-style:italic;color:var(--muted)}.shit .sheffect{display:block;background:color-mix(in srgb,var(--accent) 9%,var(--bg));color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:4px 0}
@@ -2212,6 +2248,17 @@ const fmtW = w => (w === '' || w == null) ? BWL() : `${DN(w)} ${U()}`;
 const tagW = w => (w === '' || w == null) ? '' : ` · ${w} ${U()}`;
 const isW = s => s.t === 'W';
 const fmtRest = v => v < 0 ? 'Désactivé' : v >= 60 ? `${Math.floor(v / 60)} min${v % 60 ? ' ' + (v % 60) + ' s' : ''}` : `${v} s`;
+const RPE_VALUES = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+function rpeOpen(ei, si) {
+  const set = S.active?.exercises?.[ei]?.sets?.[si];
+  if (!set) return;
+  const attrs = `data-act="rpe-set" data-e="${ei}" data-s="${si}"`;
+  modal(`<div class="row between"><h2 style="margin:0">${T('Effort ressenti (RPE)', 'Perceived effort (RPE)')}</h2>
+    <button class="btn sm" data-act="close" aria-label="${T('Annuler', 'Cancel')}">${ic('x', 17)}</button></div>
+    <p class="small muted">${T('Évalue l’effort de cette série. À 10, tu ne pouvais plus faire une répétition.', 'Rate the effort for this set. At 10, you couldn’t do another rep.')}</p>
+    <div class="rpe-options">${RPE_VALUES.map(value => `<button class="btn${+set.rpe === value ? ' primary' : ''}" ${attrs} data-v="${value}" aria-pressed="${+set.rpe === value}">${dec1(value)}</button>`).join('')}</div>
+    ${+set.rpe ? `<button class="btn block" ${attrs} data-v="">${T('Effacer la note', 'Clear rating')}</button>` : ''}`, {id: 'rpe-sheet'});
+}
 const REST_OPTS = [30, 45, 60, 90, 120, 150, 180, 240, 300];
 const work = sets => sets.filter(s => !isW(s));
 /* Série qui a fait tomber le boss (bs) : une charge exceptionnelle, ignorée pour le « précédent » et le poids proposé. Elle prend la valeur de la série voisine. */
@@ -3587,7 +3634,7 @@ function vWorkout() {
           <button class="prev" data-act="use-prev" data-e="${ei}" data-s="${si}" aria-label="Reprendre la performance précédente">${prevCell(prev, s, k, e.name)}</button>
           <input inputmode="decimal" value="${esc(wShow(e.name, s.w))}" placeholder="${isBWEx(e.name) ? BWL() : '—'}" data-in="w" data-e="${ei}" data-s="${si}">
           <input inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(s.ph)}" data-in="r" data-e="${ei}" data-s="${si}">
-          ${S.settings.rpeCol ? `<button class="rpeb${s.rpe ? ' on' : ''}" data-act="rpe-cyc" data-e="${ei}" data-s="${si}" aria-label="RPE">${s.rpe ? dec1(+s.rpe) : '—'}</button>` : ''}
+          ${S.settings.rpeCol ? `<button class="rpeb${s.rpe ? ' on' : ''}" data-act="rpe-open" data-e="${ei}" data-s="${si}" aria-haspopup="dialog" aria-label="${s.rpe ? T(`RPE ${dec1(+s.rpe)} · Modifier`, `RPE ${dec1(+s.rpe)} · Edit`) : T('Choisir le RPE', 'Choose RPE')}">${s.rpe ? dec1(+s.rpe) : '—'}</button>` : ''}
           <button class="check ${running ? 'run' : ''} ${s.done && s.pr ? 'pr' : ''} ${justChk === ei + '-' + si ? 'pop' : ''}" data-act="done" data-e="${ei}" data-s="${si}" aria-label="${tm ? 'Chrono / valider' : 'Valider la série'}">${s.done && s.pr ? '🏆' : chk}</button>
         </div>${s.n || (s.rir != null && s.rir !== '') ? `<div class="last">${s.rir != null && s.rir !== '' ? 'RIR ' + esc(s.rir) + ' ' : ''}${s.n ? '📝 ' + esc(s.n) : ''}</div>` : ''}`;
       }).join('')}
@@ -3974,11 +4021,11 @@ function setSeance() {
   const bw = S.body.some(b => +b.w > 0) ? T('Utilise ton poids noté dans Mesures (tractions, dips, pompes…)', 'Uses your weight from Measures (pull-ups, dips, push-ups…)') : T('Ajoute ton poids dans Profil → Mesures pour l\'activer.', 'Add your weight in Profile → Measures to use it.');
   return sGrp(T('Unités', 'Units'), sSeg('unit', T('Poids', 'Weight'), [['lb', 'lb'], ['kg', 'kg']], U(), T('Mensurations en po ou en cm', 'Measurements in in or cm')) +
       sSeg('dist', T('Distance (cardio)', 'Distance (cardio)'), [['km', 'km'], ['mi', T('milles', 'miles')]], kmU())) +
-    sGrp(T('Repos', 'Rest'), sSel('rest', T('Repos par défaut', 'Default rest'), rl.map(v => [v, fmtRest(v)]), rest) +
+    `<div class="rest-setting">${sGrp(T('Repos entre les séries', 'Rest between sets'), sSel('rest', T('Repos par défaut', 'Default rest'), rl.map(v => [v, fmtRest(v)]), rest, T('Quand l’exercice n’a pas de durée personnalisée', 'When an exercise has no custom rest time')) +
       sSel('restWarm', T('Après un échauffement', 'After a warm-up'), [30, 45, 60, 90, 120].map(v => [v, fmtRest(v)]), +S.settings.restWarm || 45) +
-      sSel('restDrop', T('Après un drop set', 'After a drop set'), [['', T('Comme l\'exercice', 'Same as exercise')], ...[30, 60, 90, 120, 180].map(v => [v, fmtRest(v)])], S.settings.restDrop ?? '') +
-      sSel('ssSmart', T('Repos en superset', 'Superset rest'), [['', T('Réparti (recommandé)', 'Split (recommended)')], ['off', T('Classique', 'Classic')]], S.settings.ssSmart || '', T('Réparti : le repos de chaque exercice est partagé entre les exercices du superset. Quand tu reviens à un exercice, son temps de repos complet s\'est écoulé.', 'Split: each exercise\'s rest is shared across the superset. When you come back to an exercise, its full rest has passed.')) +
-      (S.settings.ssSmart === 'off' ? sSel('restSS', T('Entre deux exercices d\'un superset', 'Between superset exercises'), [['', T('Aucun (enchaîner)', 'None (go straight)')], ...[10, 15, 20, 30, 45, 60].map(v => [v, fmtRest(v)])], S.settings.restSS ?? '') : '')) +
+      sSel('restDrop', T('Après un drop set', 'After a drop set'), [['', T('Comme l\'exercice', 'Same as exercise')], ...[30, 60, 90, 120, 180].map(v => [v, fmtRest(v)])], S.settings.restDrop ?? '')) +
+    sGrp(T('Repos en superset', 'Superset rest'), sSel('ssSmart', T('Mode de repos', 'Rest mode'), [['', T('Réparti (recommandé)', 'Split (recommended)')], ['off', T('Classique', 'Classic')]], S.settings.ssSmart || '', S.settings.ssSmart === 'off' ? T('Choisis une pause entre les exercices.', 'Choose a pause between exercises.') : T('Le repos est réparti entre les exercices.', 'Rest is split between exercises.')) +
+      (S.settings.ssSmart === 'off' ? sSel('restSS', T('Entre les exercices', 'Between exercises'), [['', T('Aucun (enchaîner)', 'None (go straight)')], ...[10, 15, 20, 30, 45, 60].map(v => [v, fmtRest(v)])], S.settings.restSS ?? '') : ''))}</div>` +
     sGrp(T('Pendant la séance', 'During the workout'), sSel('prevMode', T('Colonne « Précédent »', '“Previous” column'), [['', T('Ma dernière séance', 'My last workout')], ['best', T('Ma meilleure performance', 'My best performance')]], S.settings.prevMode || '') +
       sTog('autoScroll', S.settings.autoScroll !== false, T('Passer à l\'exercice suivant', 'Go to the next exercise'), T('Après la dernière série (et alterner en superset)', 'After the last set (and alternate in supersets)')) +
       sTog('wake', S.settings.wake === true, T('Garder l\'écran allumé', 'Keep the screen on'), T('Consomme de la batterie, pas nécessaire pour le bip.', 'Uses battery, not needed for the beep.')) +
@@ -7432,7 +7479,7 @@ var BOND = [[0, ['Nouveau compagnon', 'New companion'], ['Le début de votre ave
   [60, ['Grand ami', 'Great friend'], ['Nouvelle forme, et il te rapporte un cadeau après ta première séance du jour (+5 Or). Il trouve aussi parfois une potion (1 par semaine au maximum).', 'New form, and brings you a gift after your first workout of the day (+5 Gold). Sometimes finds a potion too (1 a week max).']],
   [130, ['Ami fidèle', 'Loyal friend'], ['Nouvelle forme et pouvoir de raid amélioré.', 'New form and upgraded raid power.']],
   [250, ['Meilleur ami', 'Best friend'], ['Forme ultime, aura, cadeaux doublés (+10 Or) et un nouvel œuf.', 'Ultimate form, aura, double gifts (+10 Gold) and a new egg.']]];
-var BOND_SRC = {wo: [3, 1, ['Séance', 'Workout']], pr: [1, 2, ['Record (2 max)', 'Record (2 max)']], q: [2, 1, ['Quête du jour', 'Daily quest']], cd: [2, 1, ['Cardio', 'Cardio']], st: [2, 1, ['Étirements', 'Stretching']], }; // 9.191 : les cœurs viennent seulement des séances terminées (caresser donne les cœurs gagnés, sans en ajouter)
+var BOND_SRC = {wo: [3, 1, ['Séance', 'Workout']], pr: [1, 2, ['Record', 'Record']], q: [2, 1, ['Quête du jour', 'Daily quest']], cd: [2, 1, ['Cardio', 'Cardio']], st: [2, 1, ['Étirements', 'Stretching']], }; // 9.191 : les cœurs viennent seulement des séances terminées (caresser donne les cœurs gagnés, sans en ajouter)
 var BOND_DAY = 10;
 const bondH = () => { const c = compSt(), me = c.own[c.act]; return me ? +me.h || 0 : 0; };
 function bondLv(h) { let i = 0; BOND.forEach((b, j) => { if (h >= b[0]) i = j; }); return i; }
@@ -7470,14 +7517,25 @@ function compRestPaint() {
   if (!el) { el = document.createElement('span'); el.id = 'tcomp'; el.setAttribute('data-act', 'timer-go'); t.insertBefore(el, t.firstChild); }
   el.innerHTML = `<img src="${k.img}" alt="${esc(k.name)}">`; compLineT = compVoice('gen');
 }
-function bondHtml(h, today, k) { // carte du lien (fiche du compagnon et mode test) : l'essentiel visible, les explications derrière les « i »
-  const lv = bondLv(h), nx = BOND[lv + 1], pc = nx ? Math.round((h - BOND[lv][0]) / (nx[0] - BOND[lv][0]) * 100) : 100, g = bondDay().g || {};
-  const how = `<p>${T('Les cœurs que tu gagnes en t\'entraînant attendent : <b>caresse ton compagnon pour les lui donner</b>.', 'Hearts you earn by training wait for you: <b>pet your companion to give them</b>.')}</p><p>${T('Chaque action te donne ses cœurs <b>une fois par jour</b> (le record : jusqu\'à 2 fois). Par exemple, une séance donne +3 d\'un coup, la caresse seulement +1.', 'Each action gives its hearts <b>once a day</b> (records: up to 2 times). For example, a workout gives +3 at once, petting only +1.')}</p><p>${T(`Au plus ${BOND_DAY} cœurs par jour. Le lien ne baisse jamais, même si tu prends une pause.`, `At most ${BOND_DAY} hearts a day. The bond never goes down, even if you take a break.`)}</p>`;
-  return `<div class="cpbond" style="--cc:${k.col}"><div class="row between"><b>${ic('heart', 16)} ${T('Lien', 'Bond')} : ${esc(T(BOND[lv][1][0], BOND[lv][1][1]))}</b><span class="small muted">${nx ? `${h} / ${nx[0]}` : h} ${T('cœurs', 'hearts')}</span></div>
-    <div class="goal" style="margin:6px 0 8px"><div style="width:${pc}%;background:var(--cc)"></div></div>
-    <div class="row between" style="align-items:center"><b class="small">${T(`Aujourd'hui : ${today} / ${BOND_DAY} cœurs gagnés`, `Today: ${today} / ${BOND_DAY} hearts earned`)}${bondPend() ? ` · <span style="color:var(--cc)">${T(`${bondPend()} à lui donner`, `${bondPend()} to give`)}</span>` : ''}</b>${ib(T('Gagner des cœurs', 'Earning hearts'), how)}</div>
-    <div class="cpsrc2">${Object.entries(BOND_SRC).map(([key, r]) => { const got = g[key] || 0, done = got >= r[1]; return `<span class="${done ? 'on' : ''}">${ic(done ? 'ccheck' : 'heart', 14)} ${esc(T(r[2][0], r[2][1]))} <b>+${r[0]}</b></span>`; }).join('')}</div>
-    <div class="row between cpnext" style="margin-top:8px;align-items:center"><span class="small muted">${nx ? T(`Prochain palier : <b style="color:var(--text)">${esc(nx[1][0])}</b> à ${nx[0]} cœurs`, `Next stage: <b style="color:var(--text)">${esc(nx[1][1])}</b> at ${nx[0]} hearts`) : T('Palier maximal atteint', 'Top stage reached')}</span>${ib(T('Les paliers du lien', 'Bond stages'), BOND.slice(1).map((b, i) => `<p>${lv >= i + 1 ? ic('ccheck', 13) : ic('lock', 13)} <b>${esc(T(b[1][0], b[1][1]))}</b> · ${b[0]} ${T('cœurs', 'hearts')}<br>${esc(T(b[2][0], b[2][1]))}</p>`).join(''))}</div></div>`;
+function bondHtml(h, today, k) {
+  const lv = bondLv(h), current = BOND[lv], next = BOND[lv + 1];
+  const progress = next ? Math.max(0, Math.round((h - current[0]) / (next[0] - current[0]) * 100)) : 100;
+  const earned = bondDay().g || {}, pending = bondPend();
+  const hearts = T('cœurs', 'hearts');
+  const destination = next ? T(`${T(...next[1])} à ${next[0]} cœurs`, `${T(...next[1])} at ${next[0]} hearts`) : T('Palier maximal atteint', 'Top stage reached');
+  const how = T('Les cœurs gagnés en t’entraînant attendent. Caresse ton compagnon pour les lui donner. Tu peux gagner jusqu’à 10 cœurs par jour, et votre lien ne baisse jamais.', 'Hearts earned in training wait for you to give them to your companion by petting them. You can earn up to 10 hearts per day, and your bond never goes down.');
+  return `<section class="cpbond" style="--cc:${k.col}"><div class="cpfhead"><h3>${T('Lien', 'Bond')}${ib(T('Les paliers du lien', 'Bond stages'), BOND.slice(1).map(([hearts, label, description]) => `<p><b>${esc(T(...label))}</b> · ${hearts} ${T('cœurs', 'hearts')}<br>${esc(T(...description))}</p>`).join(''))}</h3><b class="small">${esc(T(...current[1]))}</b></div>
+    <div class="cpfprogress" role="progressbar" aria-label="${esc(T('Progression du lien', 'Bond progress'))}" aria-valuenow="${progress}" aria-valuetext="${esc(`${h} ${hearts} · ${destination}`)}"><b style="width:${progress}%"></b></div>
+    <div class="cpftop"><p class="cpfnext">${esc(destination)}</p><span class="small">${h}${next ? ' / ' + next[0] : ''} ${hearts}</span></div>
+    <div class="cpfdaily"><div class="cpfhead"><h3>${T('Cœurs du jour', 'Daily hearts')}${ib(T('Gagner des cœurs', 'Earning hearts'), how)}</h3><span class="cpfbadge">${today} / ${BOND_DAY} ${ic('heart', 12)}</span></div>
+      ${pending ? `<p class="cpfnext" style="margin-top:4px">${T(`${pending} à lui donner`, `${pending} to give`)}</p>` : ''}
+      <div class="cpsrc2">${Object.entries(BOND_SRC).map(([key, [amount, limit, [fr, en]]]) => {
+        const got = earned[key] || 0, done = got >= limit;
+        const status = done ? T('Validé', 'Complete') : today >= BOND_DAY ? T('Limite du jour', 'Daily limit') : T('Disponible', 'Available');
+        return `<div class="cpheart-src${done ? ' on' : ''}" data-heart-source="${key}">${ic(done ? 'ccheck' : 'heart', 14)}
+          <div class="cpheart-text">${T(fr, en)}<small>${status}${limit > 1 ? ` · ${got}/${limit}` : ''}</small></div><b>+${amount}</b></div>`;
+      }).join('')}</div>
+    </div></section>`;
 }
 /* ---------- Marionnette : anime l'image fixe d'un compagnon en déformant une grille (WebGL), sans vidéo ----------
    Réglages par stade (coordonnées de 0 à 1 dans l'image) : eyes [[x, y, rayonX, rayonY]…], head [centre, cou, rayon], tail [base, centre, rayon], glow [[x, y, rayon]…], ts/hs = force queue/tête.
@@ -7680,29 +7738,63 @@ function compRaidDetails(k, stage = k.st < 0 ? 0 : bondLv(k.h) + 1) {
   const info = RaidFamiliars.species[k.sp];
   if (!stage || !info) return `<p class="small muted">${T('Œuf · aucun effet en raid.', 'Egg · no raid effect.')}</p>`;
   const {bond, rank, ultimate} = RaidFamiliars.profile({id: k.sp, stage, mood: k.mood});
-  const element = info[0];
-  const standard = element !== 'spectral' && element !== 'siphon';
+  const base = RaidFamiliars.profile({id: k.sp, stage, mood: 'happy'}).bond;
+  const standard = !['spectral', 'siphon'].includes(info[0]);
   const ult = info[3] || ['La première attaque du jour pose la Marque du familier (Lumière peut être posée, mais ne déclenche pas de Réaction).',
     'Your first attack of the day places your familiar’s Mark (Light can be placed and has no Reaction).'];
-  return `<div class="rdtile" data-comp-raid><b>${T('Pouvoir de raid', 'Raid power')} · ${T(`+${Math.round(bond * 1000) / 10} % de base`, `+${Math.round(bond * 1000) / 10}% base`)}</b>
-    <span>${rank ? T(`Rang ${rank} actif`, `Rank ${rank} active`) : T('Pouvoir en veille', 'Power on standby')}${stage >= 3 && standard ? ' · ' + T('Affinité +10 % contre la faiblesse correspondante', '+10% affinity against the matching weakness') : ''}</span>
-    ${[[1, stage >= 2, info[1]], [2, stage >= 4, info[2]], [3, stage >= 5, ult]].map(([level, unlocked, txt]) =>
-      `<small class="${unlocked ? '' : 'muted'}"><b>${level === 3 ? T('Ultime', 'Ultimate') : T(`Rang ${level}`, `Rank ${level}`)}${!unlocked ? ' · ' + T('Verrouillé', 'Locked') : level === 3 && ultimate ? ' · ' + T('Actif', 'Active') : ''}</b> · ${esc(T(...txt))}</small>`).join('')}</div>`;
+  const pct = bonus => T(`+${dec1(bonus * 100)} %`, `+${dec1(bonus * 100)}%`);
+  return `<section data-comp-raid><div class="cpfhead"><h3>${T('Pouvoir de raid', 'Raid power')}</h3>
+    <b class="cpfbadge">${pct(base)} ${T('de base', 'base')}</b></div>
+    ${bond !== base ? `<p class="cpfnext" style="margin-top:5px">${T('Bonus avec l’humeur du jour', 'Bonus with today’s mood')} · ${pct(bond)}</p>` : ''}
+    ${stage >= 3 && standard ? `<p class="cpfnext" style="margin-top:5px">${T('Affinité +10 % contre la faiblesse correspondante', '+10% affinity against the matching weakness')}</p>` : ''}
+    <div class="cpranks">${[[2, rank === 1, info[1]], [4, rank === 2, info[2]], [5, ultimate, ult]].map(([needed, active, description], index) => {
+      const state = stage < needed ? 'locked' : active ? 'active' : 'ready';
+      const status = state === 'locked' ? T('Verrouillé', 'Locked') : active ? T('Actif', 'Active') : T('Débloqué', 'Unlocked');
+      return `<article class="cprank" data-rank="${index + 1}" data-state="${state}"><div class="cpftop">
+        <b class="cpfbadge">${index === 2 ? T('Ultime', 'Ultimate') : T(`Rang ${index + 1}`, `Rank ${index + 1}`)}</b>
+        <span class="small">${state === 'locked' ? `${ic('lock', 12)} ${status} · ${esc(T(...BOND[needed - 1][1]))}` : status}</span></div>
+        <p>${esc(T(...description))}</p></article>`;
+    }).join('')}</div></section>`;
+}
+function compEvolutionTrack(k, species) {
+  return `<section><div class="cpfhead"><h3>${T('Évolution', 'Evolution')}</h3>
+    ${ib(T('Comment il grandit', 'How it grows'), T('Ton compagnon évolue à 60, 130 et 250 cœurs. Sa dernière évolution donne aussi un nouvel œuf.', 'Your companion evolves at 60, 130, and 250 hearts. Its final evolution also earns a new egg.'))}</div>
+    <ol class="cpfstages">${STAGE_H.map((hearts, i) => {
+      const unlocked = i <= k.st, current = i === k.st;
+      const name = i === 3 ? T('Doré', 'Golden') : T(...species.n[i]);
+      return `<li data-hearts="${hearts}" class="${current ? 'current' : ''}"${current ? ' aria-current="step"' : ''}>
+        <span class="cpfstageart" title="${esc(unlocked ? name : T('Forme verrouillée', 'Locked form'))}">${unlocked
+          ? `<img src="comp/${species.f}${Math.min(i, 2)}.webp" alt="${esc(name)}"${i === 3 ? ' style="filter:sepia(.9) saturate(2.4) brightness(1.08)"' : ''}>`
+          : ic('lock', 17)}</span>
+        <b class="cpfstagepoints" aria-label="${T(`${hearts} cœurs`, `${hearts} hearts`)}">${hearts} ${ic('heart', 12)}</b></li>`;
+    }).join('')}</ol></section>`;
 }
 function compInfo() {
   const k = compOf(); if (k.st < 0) { if (k.ready) compChoose(); else modal(`<h2>${esc(k.name)}</h2><div class="cpbig" style="--cc:${k.col}">${compArt(k)}</div><p class="muted" style="text-align:center">${esc(compMoodTxt(k))}</p><p class="small muted">${T(`Ton œuf éclot au niveau ${HATCH_LV}. Tu choisiras alors ton compagnon parmi toutes les créatures, celle de ta classe est suggérée.`, `Your egg hatches at level ${HATCH_LV}. You will then choose your companion among all the creatures, your class's one is suggested.`)}</p><button class="btn block" data-act="close">${T('Fermer', 'Close')}</button>`); return; }
   bondRest(); const c = compSt(), D = COMP[k.sp], me = c.own[k.sp];
-  const stages = [0, 1, 2, 3].map(i => [`comp/${D.f}${Math.min(i, 2)}.webp`, i === 3 ? T('Doré', 'Golden') : T(D.n[i][0], D.n[i][1]), STAGE_H[i]]);
   const others = Object.keys(c.own).filter(s => s !== k.sp && COMP[s]);
-  modal(`<div class="row between" style="align-items:center"><h2 style="margin:0">${esc(k.name)}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">✕</button></div>
-    <div class="cphero"><div class="cpbig" style="--cc:${k.col}">${compArt(k)}</div><div class="cpside"><p class="small muted" style="margin:0">${esc(compMoodTxt(k))}</p><b class="small">${esc(stages[Math.max(0, Math.min(3, k.st))][1])}</b>
-    <div class="cpstages">${stages.map((s, i) => { const got = k.st >= i; return `<div class="${got ? (k.st === i ? 'on' : '') : 'off'}" title="${got ? esc(s[1]) : '???'}">${got ? `<img src="${s[0]}" alt=""${i === 3 ? ' style="filter:sepia(.9) saturate(2.4) brightness(1.08)"' : ''}>` : `<span class="cpq">?</span>`}<span>${s[2]}${ic('heart', 9)}</span></div>`; }).join('')}</div>
-    <div class="row" style="justify-content:flex-end;margin:-2px 0 0">${ib(T('Comment il grandit', 'How it grows'), T('Il grandit avec votre lien : nouvelle forme à 60 cœurs, puis à 130, et sa forme ultime à 250, où tu reçois aussi un nouvel œuf. Il est content quand tu t\'entraînes et s\'ennuie si tu arrêtes trop longtemps, mais il ne perd jamais rien.', 'It grows with your bond: a new form at 60 hearts, then at 130, and its ultimate form at 250, where you also get a new egg. It\'s happy when you train and gets bored if you stop for too long, but it never loses anything.'))}</div></div></div>
-    ${bondHtml(k.h, bondDay().n, k)}${compRaidDetails(k)}<button class="btn primary block" data-act="comp-pet" style="margin:10px 0 12px">${ic('heart', 18)} ${(() => { const n = bondPend() + (bondDay().g.pet ? 0 : 1); return n ? T(`Caresser ${k.name} : +${n} cœur${n > 1 ? 's' : ''}`, `Pet ${k.name}: +${n} heart${n > 1 ? 's' : ''}`) : T(`${k.name} a eu ses câlins aujourd'hui`, `${k.name} got cuddles today`); })()}</button>
+  const element = {feu: 'feu', foudre: 'fou', terre: 'ter', glace: 'gla', vent: 'ven', lumiere: 'lum'}[RaidFamiliars.species[k.sp]?.[0]];
+  const hue = EL[element]?.[2] || k.col;
+  const mood = {happy: T('Content', 'Happy'), sleep: T('Au repos', 'Resting'), idle: T('Impatient', 'Eager'), sad: T('Triste', 'Sad')}[k.mood];
+  const pending = bondPend();
+  modal(`<div class="cpfscroll" style="--cc:${hue}"><div class="cpfhero">
+    <button class="btn sm cpfclose" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 19)}</button>
+    <div class="cpbig">${compArt(k)}</div>
+    <h2 class="cpfname">${esc(k.name)}</h2>
+    <p class="cpfkind">${esc(T(...D.s))}</p>
+    <span class="cpfmood" title="${esc(compMoodTxt(k))}">${mood}</span>
+    </div><div class="cpfbody">
+    ${compEvolutionTrack(k, D)}
+    ${bondHtml(k.h, bondDay().n, k)}
+    ${compRaidDetails(k)}
     ${compReady(k.L) ? `<button class="btn block chbtn" style="--cc:#eab308;margin-bottom:12px" data-act="comp-choose">${T('Un nouvel œuf t\'attend : choisis ton compagnon', 'A new egg is waiting: choose your companion')}</button>` : ''}
     ${others.length ? `<label class="small muted">${T('Mes compagnons', 'My companions')}</label><div class="cpown">${others.map(s => { const o = compOfSp(s); return `<div class="cpo" style="--cc:${o.col}"><img src="${o.img}" alt=""><span style="flex:1;min-width:0"><b>${esc(o.name)}</b><br><span class="small muted">${ic('heart', 11)} ${esc(T(BOND[bondLv(o.h)][1][0], BOND[bondLv(o.h)][1][1]))} · ${o.h}</span></span><button class="btn sm" data-act="comp-act" data-k="${s}">${T('Le prendre', 'Take along')}</button></div>`; }).join('')}</div>
       <p class="small muted" style="margin:6px 0 12px">${T('Seul ton compagnon actif gagne des cœurs. Chacun garde les siens quand tu changes.', 'Only your active companion earns hearts. Each one keeps its own when you switch.')}</p>` : ''}
-    ${me.n ? '' : `<label class="small muted">${T('Son nom', 'Its name')}</label>`}${me.n ? '' : `<div class="row" style="gap:8px;margin-top:4px"><input id="compnm" maxlength="20" value="${esc(me.n || '')}" placeholder="${esc(k.base)}"><button class="btn primary" data-act="comp-name">OK</button></div><p class="small muted" style="margin:4px 0 0">${T('Choisis bien : son nom sera définitif.', 'Choose carefully: its name will be permanent.')}</p>`}`, {id: 'cpinfo'});
+    ${me.n ? '' : `<div><label for="compnm" class="small muted">${T('Son nom', 'Its name')}</label>
+      <div class="row" style="gap:8px;margin-top:4px"><input id="compnm" maxlength="20" placeholder="${esc(k.base)}"><button class="btn primary" data-act="comp-name">${T('OK', 'OK')}</button></div>
+      <p class="small muted" style="margin:4px 0 0">${T('Choisis bien : son nom sera définitif.', 'Choose carefully: its name will be permanent.')}</p></div>`}
+    </div></div><footer class="cpfactions"><button class="btn primary block" data-act="comp-pet">
+      ${ic('heart', 18)} ${T('Caresser', 'Pet companion')}${pending ? ` · +${pending} ${pending === 1 ? T('cœur', 'heart') : T('cœurs', 'hearts')}` : ''}</button></footer>`, {id: 'cpinfo'});
 }
 function compOfSp(sp) { const c = compSt(), a = c.act; c.act = sp; try { return compOf(); } finally { c.act = a; } }
 /* Choisir son compagnon à l'éclosion : toutes les créatures, celle de ta classe en premier (pv = aperçu du mode test, ne change rien) */
@@ -9251,7 +9343,7 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-02', fr: ["Chat de guilde : bulles plus lisibles, messages regroupés par auteur, séparateurs par jour et réactions au-dessus des messages. Le chat affiche la meilleure performance par exercice à la fin de la séance.", "Après ta séance du jour, la carte de récupération cible l’entraînement de demain s’il est planifié.", "Tu peux masquer le compagnon du minuteur, laisser un coffre en attente avant de lancer le dé et rouvrir une séance d’étirements dans l’historique.", "Barnabé sépare les effets de ses objets de leur histoire. Le sac affiche les plafonds et un surplus de coffre se transforme en Or.", "Les notifications ouvrent la demande, le défi, la séance, le raid ou la récompense concernés.", "Les défis entre amis proposent de nouveaux formats rapides, six métriques et un gage facultatif.", "Les compagnons ont des pouvoirs de raid liés à leur humeur et à leur lien. De nouveaux consommables sont disponibles chez Barnabé et en Alchimie.", "Les coffres de séance peuvent donner des éclats de forge, de l’énergie de raid ou des objets tactiques.", "Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["Guild chat: clearer bubbles, messages grouped by sender, day dividers, and reactions above messages. The chat shows your best performance per exercise after your workout.", "Once today’s workout is done, the recovery card focuses on tomorrow’s workout if one is scheduled.", "Hide the rest timer companion, leave a chest pending before rolling, and expand a stretching session in your history.", "Barnaby separates item effects from their lore. The bag shows inventory limits and excess chest potions turn into Gold.", "Notifications open the relevant request, challenge, workout, raid, or reward.", "Friend challenges offer new quick formats, six metrics, and an optional forfeit.", "Familiars gain raid powers based on their mood and bond. New consumables are available from Barnaby and Alchemy.", "Workout chests can award forge shards, raid energy or tactical items.", "Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-02', fr: ["La fiche du familier montre son humeur, son évolution, les cœurs du jour et ses pouvoirs de raid. Le bouton Caresser reste visible en bas.", "Choisis directement le RPE d’une série. Les réglages de repos sont regroupés, l’affichage du compagnon se règle dans Minuteur et son, et tu peux annuler « Parle-nous de toi ».", "Chat de guilde : bulles plus lisibles, messages regroupés par auteur, séparateurs par jour et réactions au-dessus des messages. Le chat affiche la meilleure performance par exercice à la fin de la séance.", "Après ta séance du jour, la carte de récupération cible l’entraînement de demain s’il est planifié.", "Tu peux masquer le compagnon du minuteur, laisser un coffre en attente avant de lancer le dé et rouvrir une séance d’étirements dans l’historique.", "Barnabé sépare les effets de ses objets de leur histoire. Le sac affiche les plafonds et un surplus de coffre se transforme en Or.", "Les notifications ouvrent la demande, le défi, la séance, le raid ou la récompense concernés.", "Les défis entre amis proposent de nouveaux formats rapides, six métriques et un gage facultatif.", "Les compagnons ont des pouvoirs de raid liés à leur humeur et à leur lien. De nouveaux consommables sont disponibles chez Barnabé et en Alchimie.", "Les coffres de séance peuvent donner des éclats de forge, de l’énergie de raid ou des objets tactiques.", "Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["The familiar sheet shows its mood, evolution, daily hearts and raid powers. The pet button stays visible at the bottom.", "Pick a set’s RPE directly. Rest options are grouped, companion visibility is in Timer and sound, and you can cancel “Tell us about you”.", "Guild chat: clearer bubbles, messages grouped by sender, day dividers, and reactions above messages. The chat shows your best performance per exercise after your workout.", "Once today’s workout is done, the recovery card focuses on tomorrow’s workout if one is scheduled.", "Hide the rest timer companion, leave a chest pending before rolling, and expand a stretching session in your history.", "Barnaby separates item effects from their lore. The bag shows inventory limits and excess chest potions turn into Gold.", "Notifications open the relevant request, challenge, workout, raid, or reward.", "Friend challenges offer new quick formats, six metrics, and an optional forfeit.", "Familiars gain raid powers based on their mood and bond. New consumables are available from Barnaby and Alchemy.", "Workout chests can award forge shards, raid energy or tactical items.", "Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
   {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
@@ -15254,29 +15346,11 @@ let navAnim = false, enterT = null;
 function bigTimerOpen() {
   if (document.getElementById('fstimer')) return;
   const o = document.createElement('div'); o.id = 'fstimer';
-  const cl = compLineNow();
-  const art = () => {
-    const ck = restCompanionOn() && compRest();
-    return ck ? `<img src="${ck.img}" alt=""><span>${esc(T(...cl))}</span>` : '';
-  };
-  const companion = art();
-  const label = T('Afficher le compagnon sur le minuteur', 'Show companion on rest timer');
-  o.classList.toggle('minimal', !restCompanionOn());
-  o.innerHTML = `<button type="button" class="bt-toggle" title="${label}" aria-label="${label}" aria-pressed="${restCompanionOn()}">${ic('eye', 17)}</button><div class="btprog"><b id="btp"></b></div><div class="btcomp" style="${companion ? '' : 'display:none'}">${companion}</div><div class="btlab">${T('REPOS', 'REST')}</div><div id="btv">${$('#tval') ? $('#tval').textContent : '0:00'}</div>
+  const visible = restCompanionOn(), ck = visible && compRest();
+  o.classList.toggle('minimal', !visible);
+  o.innerHTML = `<div class="btprog"><b id="btp"></b></div>${ck ? `<div class="btcomp"><img src="${ck.img}" alt="${esc(ck.name)}"><span>${esc(T(...compLineNow()))}</span></div>` : ''}<div class="btlab">${T('REPOS', 'REST')}</div><div id="btv">${$('#tval') ? $('#tval').textContent : '0:00'}</div>
     <div class="btbtns"><button data-act="timer-sub">−15 s</button><button data-act="timer-add">+30 s</button><button data-act="timer-stop">${T('Passer', 'Skip')}</button></div>
-    <div class="bthint">${T('Touche l\'écran pour fermer', 'Tap the screen to close')}</div>`;
-  const toggle = o.querySelector('.bt-toggle');
-  toggle.addEventListener('click', ev => {
-    ev.stopPropagation();
-    S.settings.restCompanion = !restCompanionOn();
-    saveLocal(true);
-    o.classList.toggle('minimal', !restCompanionOn());
-    toggle.setAttribute('aria-pressed', restCompanionOn());
-    const comp = o.querySelector('.btcomp');
-    comp.innerHTML = art();
-    comp.style.display = comp.innerHTML ? '' : 'none';
-    compRestPaint();
-  });
+    <div class="bthint">${T('Touche l’écran pour fermer', 'Tap the screen to close')}</div>`;
   o.addEventListener('click', ev => { if (ev.target.closest('button')) return; bigTimerClose(); });
   document.body.appendChild(o); bigTimerSync();
   // pas de vrai « plein écran » du navigateur : il affiche un message par-dessus. Le minuteur couvre déjà tout l'écran.
@@ -16214,8 +16288,18 @@ function onClickAct0(e) {
     case 'gc-vis': { const h = S.settings.gHide = (S.settings.gHide || []).filter(x => x !== b.dataset.id); if (!b.checked) h.push(b.dataset.id); save(); render(); break; }
     case 'gc-mv': { const o = gSecOrder(), i = o.indexOf(b.dataset.id), j = i + +b.dataset.d; if (j >= 0 && j < o.length) { [o[i], o[j]] = [o[j], o[i]]; S.settings.gOrder = o; save(); closeModal(); render(); gCustom(); } break; }
     case 'med-f': medFilter = b.dataset.f; Object.keys(PGS).forEach(k => { if (k.startsWith('med:')) PGS[k] = 0; }); render(); break;
-    case 'rpe-cyc': { const a = S.active; if (!a) break; const st = a.exercises[+b.dataset.e] && a.exercises[+b.dataset.e].sets[+b.dataset.s]; if (!st) break;
-      const L = ['', 6, 7, 7.5, 8, 8.5, 9, 9.5, 10], i = L.findIndex(v => String(v) === String(st.rpe ?? '')); st.rpe = L[(i + 1) % L.length]; saveLocal(); render(); break; } // RPE : effort ressenti de 6 à 10
+    case 'rpe-open': rpeOpen(+b.dataset.e, +b.dataset.s); break;
+    case 'rpe-set': {
+      const ei = +b.dataset.e, si = +b.dataset.s, set = S.active?.exercises?.[ei]?.sets?.[si];
+      const value = b.dataset.v === '' ? '' : +b.dataset.v;
+      if (!set || (value !== '' && !RPE_VALUES.includes(value))) break;
+      set.rpe = value;
+      save();
+      closeModal();
+      render();
+      document.querySelector(`[data-act="rpe-open"][data-e="${ei}"][data-s="${si}"]`)?.focus({preventScroll:true});
+      break;
+    }
     case 'boss-fold': e.preventDefault(); if (S.active) { S.active.bossOpen = !S.active.bossOpen; saveLocal(); render(); } break;
     case 'focus-tog': focusOn = !focusOn; focusKeep(); focusEx = null; focusWakeSet(focusOn); render(); window.scrollTo(0, 0); break;
     case 'f-nav': { const A2 = S.active; if (!A2) break; const c0 = focusEx != null ? focusEx : Math.max(0, curEx()); focusEx = Math.max(0, Math.min(A2.exercises.length - 1, c0 + +b.dataset.d)); render(); break; }
@@ -16239,8 +16323,8 @@ function onClickAct0(e) {
     case 'comp-info': compInfo(); break;
     case 'comp-pet': { const k = compOf(); if (k.st < 0) break; const lv0 = bondLv(bondH()), e0 = compSt().eggs || 0, p = bondCollect(), a = bondAdd('pet'), tot = p + a;
       if (!tot) { toast(T(`Pas de cœurs à donner pour l'instant : termine une séance et ${k.name} en gagnera.`, `No hearts to give yet: finish a workout and ${k.name} will earn some.`)); break; } save();
-      const w = document.querySelector('.modal .cpbig'); if (w) { for (let i = 0; i < Math.min(8, 3 + tot); i++) { const hEl = document.createElement('i'); hEl.className = 'cpheart'; hEl.style.setProperty('--x', (Math.random() * 120 - 60).toFixed(0) + 'px'); hEl.style.animationDelay = (i * .12) + 's'; hEl.innerHTML = ic('heart', 22); w.appendChild(hEl); setTimeout(() => hEl.remove(), 1800); } }
       const lv1 = bondLv(bondH()); RC = {}; closeAll(); render(); compInfo();
+      const w = document.querySelector('#cpinfo .cpbig'); if (w) { for (let i = 0; i < Math.min(8, 3 + tot); i++) { const hEl = document.createElement('i'); hEl.className = 'cpheart'; hEl.style.setProperty('--x', (Math.random() * 120 - 60).toFixed(0) + 'px'); hEl.style.animationDelay = (i * .12) + 's'; hEl.innerHTML = ic('heart', 22); w.appendChild(hEl); setTimeout(() => hEl.remove(), 1800); } }
       toast(T(`${k.name} : +${tot} cœur${tot > 1 ? 's' : ''}`, `${k.name}: +${tot} heart${tot > 1 ? 's' : ''}`));
       if (lv1 > lv0) setTimeout(() => { confetti(60); toast(T(`Nouveau lien : ${BOND[lv1][1][0]}`, `New bond: ${BOND[lv1][1][1]}`)); }, 1200);
       if ((compSt().eggs || 0) > e0) setTimeout(() => toast(T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')), 2400);
@@ -16376,6 +16460,12 @@ function onClickAct0(e) {
     case 'ob-noacc': obSt.i = 1; obRender(); break;
     case 'ob-back': obCollect(); obSt.i = Math.max(0, obSt.i - 1); if (obSt.steps[obSt.i] === 'home' && obSt.steps.includes('back')) obSt.steps = ['home', 'prof', 'toi', 'obj', 'style', 'prog', 'ready']; obRender(); break;
     case 'ob-later': obClose(); break;
+    case 'ob-cancel-toi': {
+      if (obSt?.steps[obSt.i] !== 'toi') break;
+      if (obSt.mode === 'edit' || obSt.i === 0) obClose();
+      else { obSt.i--; obRender(); }
+      break;
+    }
     case 'ob-skip': obSt.i++; obRender(); break;
     case 'ob-next': obCollect(); if (obSt.steps[obSt.i] === 'prof' && !obSt.d.name.trim()) { toast(T('Écris ton nom', 'Enter your name')); break; }
       if (obSt.steps[obSt.i] === 'pseudo' && hOk !== obSt.d.h && obSt.mode !== 'demo') { toast(H_RE.test(obSt.d.h || '') ? T('Choisis un pseudo disponible', 'Pick an available username') : T('3 caractères min.', '3 characters min.')); break; } if (obSt.i >= obSt.steps.length - 1) obFinish(); else { obSt.i++; obRender(); window.scrollTo && document.getElementById('ob').scrollTo(0, 0); } break;
@@ -17472,7 +17562,7 @@ function obSched(rs, days) { const sc = ['rest', 'rest', 'rest', 'rest', 'rest',
 function obRender() {
   if (!obSt) return; const o = obEl(), d = obSt.d, step = obSt.steps[obSt.i], edit = obSt.mode === 'edit';
   const n = obSt.steps.filter(s => s !== 'home').length, k = obSt.steps.slice(0, obSt.i + 1).filter(s => s !== 'home').length;
-  const head = step === 'home' ? '' : `<div class="ob-hd"><button class="ob-back" data-act="${obSt.i > 0 ? 'ob-back' : 'ob-later'}" aria-label="${T('Retour', 'Back')}">${ic('back', 22)}</button>${n > 1 && step !== 'back' ? `<div class="ob-prog"><i style="width:${Math.round(k / n * 100)}%"></i></div>` : '<span style="flex:1"></span>'}<span style="width:40px"></span></div>`;
+  const head = step === 'home' ? '' : `<div class="ob-hd"><button class="ob-back" data-act="${obSt.i > 0 ? 'ob-back' : 'ob-later'}" aria-label="${T('Retour', 'Back')}">${ic('back', 22)}</button>${n > 1 && step !== 'back' ? `<div class="ob-prog"><i style="width:${Math.round(k / n * 100)}%"></i></div>` : '<span style="flex:1"></span>'}${step === 'toi' ? `<button class="ob-back" data-act="ob-cancel-toi" type="button" aria-label="${T('Annuler', 'Cancel')}" title="${T('Annuler', 'Cancel')}">${ic('x', 22)}</button>` : '<span style="width:40px"></span>'}</div>`;
   const nextBtn = (lbl, extra = '') => `<div class="ob-bot">${extra}<button class="btn primary block ob-big" data-act="ob-next">${lbl}</button></div>`;
   const title = (t, s) => `<h2 class="ob-h2">${t}</h2>${s ? `<p class="ob-sub">${s}</p>` : ''}`;
   let h = '';

@@ -149,7 +149,9 @@ async function main() {
     assert.equal(chestLoot.energy, 2);
     assert.ok(chestLoot.gold >= 290 && chestLoot.gold <= 385);
     await solo.evaluate(() => { closeAll(); labSel = {sp: 'panda', bl: 4, mood: 'sleep'}; labOpen(); });
-    assert.match(await solo.locator('[data-comp-raid]').textContent(), /Rank 1 active/);
+    const activePower = solo.locator('[data-comp-raid] .cprank[data-state="active"]');
+    assert.equal(await activePower.count(), 1);
+    assert.equal(await activePower.getAttribute('data-rank'), '1');
     await solo.close();
 
     const [alice, bob] = await Promise.all([setup(browser, 'alice'), setup(browser, 'bob')]);
