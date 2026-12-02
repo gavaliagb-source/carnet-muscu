@@ -55,16 +55,18 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 ## 4. Publier une nouvelle version
 
-1. Changer `const APP_VERSION = 'x.y.z';` dans `index.html`.
+1. Changer la version affichée et la révision croissante dans `runelift-config.js`. Modifier la version des règles de raid seulement si la mécanique change.
 2. Ajouter en haut de la liste `CHANGELOG` une entrée `{v: 'x.y.z', d: 'AAAA-MM-JJ', fr: [...], en: [...]}`.
-3. Mettre la même version dans `version.json` : `{"v":"x.y.z"}`.
+3. Reporter la révision et la version affichée dans `version.json`.
 4. Commit sur main, puis push. Vérifier ensuite `…/carnet-muscu/version.json`.
 5. Côté joueur : fermer et rouvrir l'appli deux fois, puis vérifier la version en bas des Réglages.
 6. L'APK n'est à réinstaller que si la branche **android** a changé.
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 2 décembre 2026, version 9.233.0)
+À la sortie Play Store, mettre `APP_DISPLAY_VERSION` et `version.json.display` à `1.0.0`. La détection des mises à jour compare seulement `APP_VERSION` et `version.json.v` avec `verCmp`. Ces deux valeurs doivent rester égales et croissantes (par exemple `10.2.1` après `10.2.0`). Côté Android, continuer également à incrémenter le `versionCode` du Play Store. La version stockée des règles d’un raid en cours reste celle du lancement.
+
+## 5. Où on en est (au 2 décembre 2026, version v10.2-beta)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -134,3 +136,7 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-02 | 9.231.0 | Codex | Retrait de l’ombre portée commune aux portraits de classe. Vérification de Mon personnage et de la liste des classes en thème clair et sombre, avec l’aura de maîtrise. |
 | 2026-12-02 | 9.232.0 | Codex | Détail des étirements depuis l’historique avec copie des exercices, silhouette interactive dans Carte des muscles et conservation locale des messages temporaires dans Notifications. |
 | 2026-12-02 | 9.233.0 | Codex | Équilibrage du raid à partir du 7 décembre : réserve de dégâts libérée par les coéquipiers, soutien et attaques toujours accessibles, progression avec renforts et bonus critique de Tordorage réduit. |
+| 2026-12-02 | v10.0-beta | Codex | Moteur de raid à paliers, Résonance, Garde visible, butin et boutique. La bascule hebdomadaire est prévue le 7 décembre. Les règles Firestore de la bêta doivent être déployées avant la mise en service des raids partagés. |
+| 2026-12-02 | v10.1-beta | Codex | Réactions élémentaires, six boss tactiques, talents et Forge +5/+10. Les nouvelles règles sont sélectionnées pour les nouveaux raids bêta à partir du 7 décembre. Les règles Firestore sont préparées dans le dépôt pour la publication groupée après la v10.2-beta. |
+| 2026-12-02 | v10.2-beta | Codex | Douze familiers de raid, humeurs, consommables tactiques, Alchimie et butin de séance. La transaction enregistre le reçu quotidien et le combat ensemble. Règles Firebase préparées dans le dépôt, vérifiées statiquement et à publier séparément. |
+| 2026-12-02 | v10.2-beta | Codex | Validation Firestore alignée sur les clés de combo de 3 caractères. Tests des écritures de rang, de date locale et de Surcharge avec Lien profond et Tortue des runes. |

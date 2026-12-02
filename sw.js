@@ -1,6 +1,6 @@
-const CACHE = 'carnet-muscu-v5';
-const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './changelog.json', './exos.js', './exos-fr.json', './exos-en.json', './icon-192.png', './icon-512.png']; // consignes FR/EN : disponibles hors ligne dès l'installation
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
+const CACHE = 'carnet-muscu-v8';
+const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './changelog.json', './exos.js', './runelift-config.js', './raid-talents.js', './raid-familiars.js', './raid-tactics.js', './raid-engine.js', './raid-beta.js', './exos-fr.json', './exos-en.json', './icon-192.png', './icon-512.png']; // consignes FR/EN : disponibles hors ligne dès l'installation
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(path => new Request(path, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'carnet-remind' && k !== 'carnet-img').map(k => caches.delete(k)))));
   self.clients.claim();

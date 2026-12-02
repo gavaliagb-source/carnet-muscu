@@ -218,8 +218,9 @@ async function syncBetweenDevices(browser) {
 
     await pc.evaluate(() => fakeAct('at-cls', {k: 'g'}));
     await pc.locator('[data-askc="1"]').click();
+    await pc.locator('.modal .atcls').waitFor();
     const selected = await pc.evaluate(name => {
-      shopOpen(); closeAll();
+      closeAll(); shopOpen(); closeAll();
       fakeAct('side-set', {n: name, v: 1});
       fakeAct('side-bar', {n: name, v: 45});
       const state = {class: clsCur(), intro: S.shopIntro, side: !!sideOf(name), queued: cbT != null};
@@ -253,7 +254,7 @@ async function syncBetweenDevices(browser) {
       S.body = [{id: 'measure', d: '2026-12-01', w: 175}];
       S.settings.theme = 'noir';
       S.exNotes = {[norm(name)]: 'Réglage 2'};
-      S.comp = {own: {test: {h: 12}}, act: 'test'};
+      S.comp = {own: {panda: {h: 12}}, act: 'panda'};
       save();
     }, name);
     await phone.evaluate(() => {
@@ -266,14 +267,16 @@ async function syncBetweenDevices(browser) {
     assert.equal(await phone.evaluate(() => pullForTest()), true);
     const merged = await phone.evaluate(name => ({
       plans: S.routines.map(r => r.id).sort(), note: S.exNotes[norm(name)], size: S.settings.fontScale,
-      measure: S.body.find(b => b.id === 'measure').w, hearts: S.comp.own.test.h, notificationPermission: S.settings.notif
+      measure: S.body.find(b => b.id === 'measure').w, hearts: S.comp.own.panda.h, notificationPermission: S.settings.notif
     }), name);
     assert.deepEqual(merged, {plans: ['pc-plan', 'phone-plan'], note: 'Réglage 2', size: 1.1, measure: 175, hearts: 12, notificationPermission: true});
+    await pc.evaluate(() => { closeAll(); document.activeElement?.blur(); });
     await pc.evaluate(() => pullForTest());
     assert.equal(await pc.evaluate(() => S.settings.notif), undefined);
     await pc.evaluate(() => {
       S.routines = S.routines.filter(r => r.id !== 'phone-plan');
       startWorkout('pc-plan');
+      closeAll();
       S.active.exercises[0].sets[0].r = '8';
       S.active.exercises[0].sets[0].done = true;
       startTimer(60);
@@ -398,7 +401,7 @@ async function auditRaidBalance(browser) {
       S.guild = {id: 'raid-test', name: 'Guilde test', me: 'leader', mem: [
         {uid: 'leader', rk: wk, rp: 2273}, {uid: 'ally', n: 'Allié', rk: wk, rp: 0}, {uid: 'third', n: 'Troisième', rk: wk, rp: 0}
       ]};
-      S.raidW = {[wk]: {log: [{k: 'g1', d: 2273, t: Date.now() - 1000}], b: [], g: {}}};
+      S.raidW = {[wk]: {rulesVersion: 'v9_233', log: [{k: 'g1', d: 2273, t: Date.now() - 1000}], b: [], g: {}}};
       S.raBon = {wk, n: 100};
       Math.random = () => .99;
       setRoot('guild'); go('graid');

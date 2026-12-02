@@ -97,12 +97,141 @@ service cloud.firestore {
 
     // ---------- Guildes ----------
     function guild(gid) { return get(/databases/$(database)/documents/guilds/$(gid)).data; }
+    function isGuildMember(gid) {
+      return signedIn() && exists(/databases/$(database)/documents/guilds/$(gid)/m/$(request.auth.uid))
+        && !(request.auth.uid in guild(gid).get('ban', []));
+    }
+    function raidMark(mark, familiars) {
+      return mark == null || (mark is map && mark.keys().hasOnly(['element', 'appliedByPlayerId', 'expiresAt'])
+        && (mark.element in ['feu', 'foudre', 'terre', 'glace', 'vent'] || (familiars && mark.element == 'lumiere'))
+        && str(mark.appliedByPlayerId, 128) && mark.expiresAt is int);
+    }
+    function raidComboEntry(entry) {
+      // Le moteur stocke la clé RA_ATK (3 caractères max) et l'interface affiche son libellé traduit.
+      return entry is map && entry.keys().hasOnly(['timestamp', 'playerId', 'summary', 'tags'])
+        && entry.timestamp is int && str(entry.playerId, 128) && str(entry.summary, 3)
+        && entry.tags is list && entry.tags.size() <= 12;
+    }
+    function raidComboLog(log) {
+      return log is list && log.size() <= 10
+        && (log.size() < 1 || raidComboEntry(log[0]))
+        && (log.size() < 2 || raidComboEntry(log[1]))
+        && (log.size() < 3 || raidComboEntry(log[2]))
+        && (log.size() < 4 || raidComboEntry(log[3]))
+        && (log.size() < 5 || raidComboEntry(log[4]))
+        && (log.size() < 6 || raidComboEntry(log[5]))
+        && (log.size() < 7 || raidComboEntry(log[6]))
+        && (log.size() < 8 || raidComboEntry(log[7]))
+        && (log.size() < 9 || raidComboEntry(log[8]))
+        && (log.size() < 10 || raidComboEntry(log[9]));
+    }
+    function raidTactics(state) {
+      let familiars = state.rulesVersion == 'v10_2_beta';
+      // Dès 100 %, le moteur utilise nextHitGuaranteedCrit et remet la chance à null.
+      return raidMark(state.activeElementalMark, familiars) && state.nextHitGuaranteedCrit is bool
+        && (state.nextHitCritChance == null || state.nextHitCritChance == 0.75
+          || (familiars && state.nextHitCritChance == 0.9375))
+        && raidComboLog(state.comboLog)
+        && (state.breachUntil == null || state.breachUntil is int)
+        && (state.overheatUntil == null || state.overheatUntil is int)
+        && (state.lastFireAt == null || state.lastFireAt is int)
+        && (state.lastAttackPlayerId == null || str(state.lastAttackPlayerId, 128))
+        && state.nextAllyBoosts is list && state.nextAllyBoosts.size() <= 500;
+    }
+    function raidDay(day) {
+      return day is string && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    function raidItem(item) {
+      return item in ['oil', 'breach', 'horn'];
+    }
+    function raidFamiliarPlayer(p) {
+      // Le pouvoir ultime est distinct du rang. La date est celle de l'action, même sans familier.
+      return p.familiar is map && p.familiar.keys().hasOnly(['id', 'swaps'])
+        && p.familiar.id in ['', 'panda', 'rhino', 'renard', 'axolotl', 'lion', 'pegase', 'sanglier',
+          'panthere', 'ours', 'tortue', 'fantome', 'parasite']
+        && p.familiar.swaps in [0, 1]
+        && p.familiarRank in [0, 1, 2] && raidDay(p.familiarRankDay)
+        && p.familiarUses is map && p.familiarUses.keys().hasOnly(['spectral', 'pegasus', 'ambush', 'siphon', 'infestation'])
+        && p.familiarUses.get('spectral', 0) in [0, 1, 2] && p.familiarUses.get('pegasus', 0) in [0, 1, 2]
+        && p.familiarUses.get('ambush', 0) in [0, 1] && p.familiarUses.get('siphon', 0) in [0, 1, 2, 3]
+        && p.familiarUses.get('infestation', 0) in [0, 1]
+        && p.familiarDays is map && p.familiarDays.keys().hasOnly(['fox', 'rhino', 'pegasusCurse', 'ember', 'ultimateMark', 'parasitePulse'])
+        && p.tacticalUses is map && p.tacticalUses.size() <= 7
+        && p.activityDays is list && p.activityDays.size() <= 7
+        && p.dailyNetEnergy is map && p.dailyNetEnergy.size() <= 7
+        && p.bearRestDays is list && p.bearRestDays.size() <= 49 && p.bearEnergy in [0, 1, 2]
+        && p.strikeProtection is map && p.strikeProtection.size() <= 7
+        && (!('pegasusToken' in p) || str(p.pegasusToken, 180))
+        && (!('lastStrikeDay' in p) || raidDay(p.lastStrikeDay));
+    }
+    function raidDelayed(hit) {
+      return hit is map && hit.keys().hasOnly(['t', 'playerId', 'amount', 'kind', 'resonance'])
+        && hit.t is int && str(hit.playerId, 128) && hit.amount is int && hit.amount > 0
+        && (!('kind' in hit) || (hit.kind == 'ember' && hit.amount in [60, 110] && hit.resonance is bool));
+    }
+    function raidTacticalReceipt(state, id) {
+      let day = state.tacticalDay;
+      let uid = request.auth.uid;
+      let path = /databases/$(database)/documents/raidTacticalUsers/$(uid)/days/$(day);
+      return raidDay(day) && raidItem(state.players[uid].tacticalUses[day])
+        && !exists(path) && getAfter(path).data.item == state.players[uid].tacticalUses[day]
+        && getAfter(path).data.week == state.week && getAfter(path).data.raid == id
+        && getAfter(path).data.at == state.updatedAt;
+    }
+    function raidFamiliars(state, id) {
+      let uid = request.auth.uid;
+      let p = state.players[uid];
+      let prev = resource == null ? {} : old().state.players.get(uid, {});
+      let prior = prev.get('familiar', {'id': p.familiar.id, 'swaps': 0});
+      let oldUses = prev.get('tacticalUses', {});
+      let changes = p.tacticalUses.diff(oldUses);
+      return raidTactics(state) && raidFamiliarPlayer(p)
+        && p.familiar.swaps == prior.swaps + (p.familiar.id == prior.id ? 0 : 1)
+        && (state.infestationUntil == null || state.infestationUntil is int)
+        && (state.dispelledCurseDay == null || raidDay(state.dispelledCurseDay))
+        && (state.pending.size() == 0 || raidDelayed(state.pending[state.pending.size() - 1]))
+        && changes.removedKeys().size() == 0 && changes.changedKeys().size() == 0
+        && (state.tacticalDay == null
+          ? changes.addedKeys().size() == 0
+          : changes.addedKeys().hasOnly([state.tacticalDay]) && changes.addedKeys().size() == 1 && raidTacticalReceipt(state, id));
+    }
+    function raidWeek(week, id) {
+      return signedIn() && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d().lastActor == request.auth.uid && d().state is map && d().state.week == week
+        && (d().state.rulesVersion == 'v10_0_beta'
+          || (d().state.rulesVersion == 'v10_1_beta' && raidTactics(d().state))
+          || (d().state.rulesVersion == 'v10_2_beta' && raidFamiliars(d().state, id)))
+        && d().state.endsAt is int
+        && d().state.endsAt > request.time.toMillis()
+        && d().state.endsAt <= request.time.toMillis() + 608400000
+        && d().state.bossId is int && d().state.bossId >= 0 && d().state.bossId < 6
+        && d().state.tier is int && d().state.tier >= 1
+        && d().state.hp is int && d().state.hp > 0 && d().state.hp <= 3500
+        && d().state.guardHitCounter is int && d().state.guardHitCounter >= 0 && d().state.guardHitCounter < 4
+        && d().state.isGuardActive is bool
+        && (d().state.guardDisabledUntil == null || d().state.guardDisabledUntil is int)
+        && d().state.players is map && d().state.resonanceQueue is list
+        && d().state.pending is list && d().state.healedDays is list && d().state.healedDays.size() <= 5
+        && d().state.revision is int
+        && (resource == null
+          ? d().state.revision == 1
+          : d().state.revision == old().state.revision + 1
+            && d().state.rulesVersion == old().state.rulesVersion
+            && d().state.endsAt == old().state.endsAt
+            && d().state.updatedAt >= old().state.updatedAt
+            && d().state.bossId == old().state.bossId && d().state.tier >= old().state.tier);
+    }
     match /guilds/{gid} {
       allow read: if signedIn();
       allow create: if signedIn() && d().owner == request.auth.uid && str(d().name, 30);
       allow update: if signedIn() && old().owner == request.auth.uid && str(d().name, 30)
         && (!('ban' in d()) || (d().ban is list && d().ban.size() <= 60));
       allow delete: if signedIn() && old().owner == request.auth.uid;
+
+      match /raidWeeks/{week} {
+        allow get: if isGuildMember(gid);
+        allow create, update: if isGuildMember(gid) && d().keys().hasOnly(['state', 'lastActor']) && raidWeek(week, gid + '/' + week);
+      }
 
       match /m/{uid} {          // fiche d'un membre : seulement la sienne
         allow read: if signedIn();
@@ -120,6 +249,25 @@ service cloud.firestore {
           && ((!changed('xp') && !changed('wk') && !changed('rp')) || freshTs(15));
         allow delete: if isMe(uid) || (signedIn() && guild(gid).owner == request.auth.uid);
       }
+    }
+
+    // Une escouade d'amis a une liste fixe pour la semaine, incluant les raids solo connectés.
+    match /friendRaidWeeks/{id} {
+      allow get: if signedIn() && (resource == null || request.auth.uid in old().participants);
+      allow create, update: if signedIn() && d().keys().hasOnly(['state', 'lastActor', 'participants'])
+        && d().participants is list && d().participants.size() > 0 && d().participants.size() <= 500
+        && request.auth.uid in d().participants
+        && (resource == null || old().participants == d().participants)
+        && id.matches('^' + d().state.week + '~[0-9]+~[0-9]+~[0-9]+$')
+        && raidWeek(d().state.week, id);
+    }
+
+    // Reçu immuable partagé entre appareils, même si le joueur change de raid.
+    match /raidTacticalUsers/{uid}/days/{day} {
+      allow get: if isMe(uid);
+      allow create: if isMe(uid) && raidDay(day) && d().keys().hasOnly(['item', 'week', 'raid', 'at'])
+        && raidItem(d().item) && raidDay(d().week) && str(d().raid, 240)
+        && d().at is int && d().at >= request.time.toMillis() - 900000 && d().at <= request.time.toMillis() + 900000;
     }
 
     // ---------- Mesure d'usage anonyme : un document par jour et par appareil, écrit une seule fois, jamais relu par l'appli ----------
