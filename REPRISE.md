@@ -64,7 +64,7 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 2 décembre 2026, version 9.232.0)
+## 5. Où on en est (au 2 décembre 2026, version 9.233.0)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -133,3 +133,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-02 | 9.230.0 | Codex | Vérification des 20 portraits de classe. Retouche des flammes du Moine et des particules du Soigneur sur les deux apparences de chaque classe. |
 | 2026-12-02 | 9.231.0 | Codex | Retrait de l’ombre portée commune aux portraits de classe. Vérification de Mon personnage et de la liste des classes en thème clair et sombre, avec l’aura de maîtrise. |
 | 2026-12-02 | 9.232.0 | Codex | Détail des étirements depuis l’historique avec copie des exercices, silhouette interactive dans Carte des muscles et conservation locale des messages temporaires dans Notifications. |
+| 2026-12-02 | 9.233.0 | Codex | Équilibrage du raid à partir du 7 décembre : réserve de dégâts libérée par les coéquipiers, soutien et attaques toujours accessibles, progression avec renforts et bonus critique de Tordorage réduit. |

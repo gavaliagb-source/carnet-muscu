@@ -385,9 +385,67 @@ async function syncBetweenDevices(browser) {
   }
 }
 
+async function auditRaidBalance(browser) {
+  const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto'});
+  await page.clock.setFixedTime(new Date('2026-12-07T18:00:00Z'));
+  try {
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.goto(process.argv[2] || 'http://localhost:8770/');
+    const first = await page.evaluate(() => {
+      obClose(); closeAll();
+      Object.assign(S.settings, {game: true, sound: false, lang: 'fr', onboarded: true, obAsk: true, seenVer: APP_VERSION});
+      const wk = wkKey(new Date());
+      S.guild = {id: 'raid-test', name: 'Guilde test', me: 'leader', mem: [
+        {uid: 'leader', rk: wk, rp: 2273}, {uid: 'ally', n: 'Allié', rk: wk, rp: 0}, {uid: 'third', n: 'Troisième', rk: wk, rp: 0}
+      ]};
+      S.raidW = {[wk]: {log: [{k: 'g1', d: 2273, t: Date.now() - 1000}], b: [], g: {}}};
+      S.raBon = {wk, n: 100};
+      Math.random = () => .99;
+      setRoot('guild'); go('graid');
+      const st = raidState(wk);
+      const old = raidProgress('2026-11-30', [{r: 2273}, {r: 0}]);
+      return {credited: st.tot, goal: st.goal, done: st.done, old: old.tot, oldGoal: old.goal, crit: raCritMult(5, wk), oldCrit: raCritMult(5, '2026-11-30')};
+    });
+    assert.deepEqual(first, {credited: 1800, goal: 3000, done: false, old: 2273, oldGoal: 3000, crit: 1.5, oldCrit: 2});
+    assert.match(await page.locator('.rdcap').textContent(), /473 dégâts en réserve/);
+    await page.locator('[data-act="ra-atk"][data-k="g1"]').click();
+    await page.locator('[data-act="ra-atk"][data-k="rf"]').click();
+    const after = await page.evaluate(() => {
+      const wk = wkKey(new Date()), alone = raidState(wk);
+      const pts = [0, 1, 100, 410, 1000].map(damage => {
+        const st = raidProgress(wk, [{r: 2400}, {r: 410}, {r: damage}]);
+        return st.goal - st.tot;
+      });
+      S.guild.mem[1].rp = 400;
+      const duo = raidState(wk);
+      return {alone: alone.tot, reserve: alone.rows[0].r - alone.rows[0].e, rally: alone.team, duo: duo.tot, pts};
+    });
+    assert.equal(after.alone, 1800);
+    assert.ok(after.reserve > 473);
+    assert.equal(after.rally, .05);
+    assert.equal(after.duo, 2600);
+    assert.ok(after.pts.every((hp, i) => i === 0 || hp <= after.pts[i - 1]));
+    const win = await page.evaluate(() => {
+      const wk = wkKey(new Date()), current = S.raidW[wk];
+      S.guild.mem[0].rp = 2600;
+      S.guild.me = 'ally';
+      current.log = [{k: 'g1', d: 599, t: Date.now() - 1000}];
+      const before = raidState(wk);
+      raAttack('g1');
+      const after = raidState(wk);
+      return {before: before.goal - before.tot, won: after.done, finisher: after.killer?.id};
+    });
+    assert.deepEqual(win, {before: 2, won: true, finisher: 'ally'});
+    console.log('Raid : continuité de la semaine en cours, réserve, renfort, arrivée d’un joueur et coup de grâce');
+  } finally {
+    await page.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
+    await auditRaidBalance(browser);
     for (const lang of ['fr', 'en']) await audit(browser, lang);
     await syncBetweenDevices(browser);
   } finally {
