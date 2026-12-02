@@ -7834,8 +7834,7 @@ function prWin(e, s, noChat) {
 async function prChat(name, line) { // message automatique dans le chat de guilde
   if (!S.guild || S.settings.prChat === false) return; const u = fbMe(); if (!u) return; const td = dkey(new Date()), D = S.prChatD && S.prChatD.d === td ? S.prChatD : (S.prChatD = {d: td, n: 0}); if (D.n >= 3) return; D.n++;
   const x = T(`Nouveau record : ${name} ${line}`, `New record: ${name} ${line}`).slice(0, GC_LEN);
-  S.gcm = gcMine().concat({t: new Date().toISOString(), x}).slice(-GC_KEEP); saveLocal();
-  try { await fbDb().collection('guilds').doc(S.guild.id).collection('m').doc(u.uid).set({cm: S.gcm}, {merge: true}); } catch (er) {}
+  try { await gcPost(S.guild.id, u.uid, x); } catch (er) {}
 }
 function bossKill(b) {
   confetti();
@@ -9154,10 +9153,10 @@ function doImport() {
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
-const APP_VERSION = '9.225.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
+const APP_VERSION = '9.226.0'; // ⚠️ Mettre aussi le même numéro dans version.json (sinon pas de mise à jour automatique)
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: '9.225.0', d: '2026-12-01', fr: ["Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
+  {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
   {v: '9.201.0', d: '2026-11-30', fr: ["Donjon : chaque salle cache un trésor au hasard (potion, Or… ou rien), et le coffre du bout est une surprise : rare, épique ou légendaire, avec 50 à 150 Or. La dernière case de la barre est alignée.","Quitte ou double : après un dé réussi, tu peux relancer pour viser le rang suivant. Si tu rates, le coffre revient à son rang de départ.","Marchand : chaque objet a sa légende, la règle est dans le petit i. Barnabé a maintenant sa ligne dans la Guilde, avec la bonne affaire de la semaine.","Guilde : la case Amis et défis est retirée (l'onglet Amis est déjà en bas).","Aux rangs Vétéran, Maître et Grand maître, une aura entoure ton héros. L'image du Sage est nettoyée (plus de blanc dans l'anneau)."], en: ["Dungeon: each room hides a random treasure (potion, Gold… or nothing), and the final chest is a surprise: rare, epic or legendary, with 50 to 150 Gold. The last box of the bar is aligned.","Double or nothing: after a successful roll, you can roll again for the next rank. Miss and the chest goes back to its starting rank.","Merchant: each item has its legend, the rule is in the little i. Barnaby now has his own row in the Guild, with the deal of the week.","Guild: the Friends and challenges row is removed (the Friends tab is already at the bottom).","At Veteran, Master and Grandmaster ranks, an aura surrounds your hero. The Sage image is cleaned up (no more white in the ring)."]},
@@ -11147,11 +11146,15 @@ function cbParts(body) {
 }
 const CB_DEVICE_SETTINGS = ['hc', 'hcLast', 'hcType', 'hcW', 'hcxAuto', 'hcxOff', 'push', 'notif', 'notifStart', 'iosHintOff', 'lab', 'seenVer', 'newsDay'];
 const CB_DEVICE_FIELDS = ['pushTopics', 'use', 'useId', 'useQ', 'hcX', 'hcx', 'notifInit'];
+const CB_CHAT_FIELDS = ['gcm', 'gcr', 'gcmOk', 'gcrOk'];
 function accountSnapshot(state = S) {
   const {active, cb, cloud, gd, syncWorkout, ...data} = state;
   const settings = {...data.settings};
   CB_DEVICE_SETTINGS.forEach(k => delete settings[k]);
-  CB_DEVICE_FIELDS.forEach(k => delete data[k]);
+  [...CB_DEVICE_FIELDS, ...CB_CHAT_FIELDS].forEach(k => delete data[k]);
+  if (data.guild?.mem) {
+    data.guild = {...data.guild, mem: data.guild.mem.map(({cm, cr, ...member}) => member)};
+  }
   if (data.side) data.side = Object.fromEntries(sideSettings(state));
   return {...data, syncVersion: 1, settings, active: null, ...(active || syncWorkout ? {syncWorkout: active || syncWorkout} : {})};
 }
@@ -11171,7 +11174,7 @@ const CB_LIST_KEYS = {
   body: x => x.id || x.d, photos: x => x.id, chests: x => x.id,
   stretchLog: x => x.id || x.date, custom: x => norm(x.name),
   xpb: x => x.k + '|' + x.id, folders: x => x, hDel: x => x, 'settings.fr.list': x => x.c,
-  'settings.fr.hide': x => x, powWeeks: x => x, notifs: x => x.key || x.id
+  'settings.fr.hide': x => x, 'settings.fr.re': x => x.to + '|' + x.s, powWeeks: x => x, notifs: x => x.key || x.id
 };
 const CB_BALANCES = /^(?:forceN|inv\.[^.]+|pots\.[^.]+|comp\.own\.[^.]+\.h)$/;
 function mergeSnapshotValue(base, here, there, path = '') {
@@ -11242,12 +11245,21 @@ function reconcileAccount(base, here, there) {
 function applyAccount(data) {
   const previous = S.active, {syncWorkout, ...next} = clone(data);
   const stretchChanged = !sameData(S.syncStretch, next.syncStretch);
+  const reactionsChanged = !sameData(S.settings.fr?.re || [], next.settings.fr?.re || []);
+  if (next.guild && next.guild.id === S.guild?.id) {
+    const cached = new Map((S.guild.mem || []).map(m => [m.uid, m]));
+    next.guild.mem = (next.guild.mem || []).map(m => {
+      const old = cached.get(m.uid);
+      return old ? {...m, cm: old.cm, cr: old.cr} : m;
+    });
+  }
   const active = syncWorkout && !(next.history || []).some(h => h.id === syncWorkout.syncId) &&
     !(next.hDel || []).includes(syncWorkout.syncId) ? syncWorkout : null;
   CB_DEVICE_SETTINGS.forEach(k => { if (Object.hasOwn(S.settings, k)) next.settings[k] = S.settings[k]; });
   CB_DEVICE_FIELDS.forEach(k => { if (Object.hasOwn(S, k)) next[k] = S[k]; });
   S = migrate({...next, active, cb: S.cb, cloud: S.cloud, gd: S.gd});
   PC = {}; prcMemo = null; bwMemo.clear(); autoMemo.clear();
+  if (reactionsChanged && frOn()) frQueue(true);
   if (S.syncChrono) chr = clone(S.syncChrono);
   if (!sameData(previous?.setStopwatch, active?.setStopwatch)) sw = active?.setStopwatch || null;
   if (stretchChanged && stp) {
@@ -13993,7 +14005,7 @@ function weekXp() {
 }
 const gldCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; };
 let gldBusy = 0, gldT = 0;
-function gldMemOf(docs, ban, wkk) { return docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || ''), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || ''), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {...m.ra, wk: String(m.ra.wk || '')} : null, cm: (Array.isArray(m.cm) ? m.cm : []).slice(-GC_KEEP).map(y => ({t: String(y && y.t || '').slice(0, 30), x: String(y && y.x || '').slice(0, GC_LEN)})).filter(y => y.x && /^\d{4}-/.test(y.t)), cr: (Array.isArray(m.cr) ? m.cr : []).slice(-GC_RXN).map(y => ({k: String(y && y.k || '').slice(0, 90), e: Math.round(+(y && y.e))})).filter(y => y.k && y.e >= 0 && y.e < GC_RX.length)}; }).filter(m => !ban.includes(m.uid)); }
+function gldMemOf(docs, ban, wkk) { return docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || ''), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || ''), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {...m.ra, wk: String(m.ra.wk || '')} : null, cm: gcRecent(m.cm), cr: gcRecent(m.cr, true)}; }).filter(m => !ban.includes(m.uid)); }
 /* Guilde en direct : quand un membre attaque le boss ou gagne de l'XP, tous les autres le voient tout de suite (seulement pendant que l'onglet Guilde est ouvert) */
 let gldSub = null, gldSubId = '';
 var gldSeen = 0; /* 9.199 : quota Firebase, voir gldWatch */
@@ -14023,7 +14035,7 @@ async function gldSync(force) {
     if ((d.ban || []).includes(u.uid)) { S.guild = null; save(); toast(T('Tu as été retiré de la guilde.', 'You were removed from the guild.')); if (inGuild()) render(); return; }
     const hu = hunter(), wkk = dkey(weekStart(new Date()));
     const rk = wkKey(new Date()), qk = wkKey(new Date(+new Date(rk + 'T12:00:00') - 3 * 864e5));
-    const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString(), ts: fsNow(), ...(S.gcmOk && !window.gcNo ? {cm: gcMine()} : {}), ...(S.gcrOk ? {cr: gcrMine()} : {})}, mref = ref.collection('m').doc(u.uid);
+    const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString(), ts: fsNow()}, mref = ref.collection('m').doc(u.uid);
     const mcl = clsCur() && !window.gldNoCl ? {cl: clsCur(), lk: pclLook(), cv: pclMast(clsCur()).lv} : {}, mra = raPub(rk);
     if (mra && !window.gldNoRa) { try { await fsSetTs(mref, {...mdoc, ...mcl, ra: {...mra, wk: rk}}); } catch (e) { window.gldNoRa = 1; } }
     if (!mra || window.gldNoRa) { if (mcl.cl) { try { await fsSetTs(mref, {...mdoc, ...mcl}); } catch (e) { window.gldNoCl = 1; await fsSetTs(mref, mdoc); } } else await fsSetTs(mref, mdoc); } // classe et attaques ajoutées si les règles Firebase l'acceptent
@@ -14073,21 +14085,65 @@ async function gldKick(uid) {
 function gldNext() { const L = S.gpeak || 0, r = GLD_REW.find(x => x[2] > L); return r ? {k: r[0], id: r[1], l: r[2], name: rwName(r[0], r[1])} : null; }
 /* ---------- Chat de guilde : chaque membre garde ses 15 derniers messages dans sa propre fiche de membre (aucune lecture en plus) ---------- */
 const GC_KEEP = 15, GC_LEN = 200, GC_DAYS = 7; let gcDraft = '', gcLast = 0;
-const gcMine = () => (S.gcm || []).filter(y => Date.now() - new Date(y.t) < GC_DAYS * 864e5).slice(-GC_KEEP);
-/* Réactions (appui long sur un message, comme Messenger) : chacun garde ses 40 dernières réactions dans sa fiche de membre */
 const GC_RX = ['👍', '❤️', '😂', '😮', '😢', '🔥'], GC_RXN = 40;
-const gcrMine = () => (S.gcr || []).filter(y => Date.now() - new Date(y.t) < (GC_DAYS + 1) * 864e5).slice(-GC_RXN);
-function gcRxOf() { // clé du message → {emoji: [noms]}, et ma réaction
-  const g = S.guild, R = {}; if (!g) return R; const add = (k, e, n, me) => { const o = R[k] = R[k] || {c: {}, me: -1}; (o.c[e] = o.c[e] || []).push(n); if (me) o.me = e; };
-  (g.mem || []).forEach(m => { if (m.uid === g.me) return; (m.cr || []).forEach(y => add(y.k, y.e, m.n)); });
-  gcrMine().forEach(y => add(y.k, y.e, T('Toi', 'You'), 1)); return R;
+function gcRecent(rows, reactions = false) {
+  const age = (GC_DAYS + (reactions ? 1 : 0)) * 864e5, now = Date.now();
+  return (Array.isArray(rows) ? rows : []).filter(y => y && typeof y.t === 'string' && now - Date.parse(y.t) < age)
+    .map(y => reactions ? {k: String(y.k || '').slice(0, 90), e: +y.e, t: y.t} : {x: String(y.x || '').slice(0, GC_LEN), t: y.t})
+    .filter(y => reactions ? y.k && Number.isInteger(y.e) && y.e >= 0 && y.e < GC_RX.length : y.x)
+    .sort((a, b) => a.t.localeCompare(b.t)).slice(-(reactions ? GC_RXN : GC_KEEP));
+}
+async function gcWrite(gid, uid, field, change) {
+  const db = fbDb(), ref = db.collection('guilds').doc(gid).collection('m').doc(uid);
+  const rows = await db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new Error('guild-member-missing');
+    const next = change(gcRecent(snap.data()[field], field === 'cr'));
+    tx.set(ref, {[field]: next}, {merge: true});
+    return next;
+  });
+  const g = S.guild;
+  if (g?.id === gid) {
+    const own = (g.mem || []).find(m => m.uid === uid);
+    if (own) own[field] = rows;
+    gldWatch();
+    gcRefresh();
+  }
+}
+function gcPost(gid, uid, x) {
+  const sentAt = Date.now();
+  return gcWrite(gid, uid, 'cm', rows => {
+    const used = new Set(rows.map(y => Date.parse(y.t)));
+    let t = sentAt;
+    while (used.has(t)) t++;
+    return gcRecent(rows.concat({t: new Date(t).toISOString(), x}));
+  });
+}
+function gcRxOf() {
+  const g = S.guild, reactions = Object.create(null);
+  if (!g) return reactions;
+  for (const m of g.mem || []) {
+    const me = m.uid === g.me;
+    for (const y of gcRecent(m.cr, true)) {
+      const row = reactions[y.k] ||= {c: {}, me: -1};
+      (row.c[y.e] ||= []).push(me ? T('Toi', 'You') : m.n);
+      if (me) row.me = y.e;
+    }
+  }
+  return reactions;
 }
 async function gcReact(k, e) {
-  if (!S.guild || !(e >= 0 && e < GC_RX.length) || !k) return; const u = fbMe(); if (!u) { toast(T('Connecte-toi avec Google pour réagir.', 'Sign in with Google to react.')); return; }
-  const prev = S.gcr, L = gcrMine().filter(y => y.k !== k), had = (prev || []).find(y => y.k === k && y.e === e);
-  S.gcr = (had ? L : L.concat({k, e, t: new Date().toISOString()})).slice(-GC_RXN); saveLocal(); gcRefresh(); try { navigator.vibrate && navigator.vibrate(12); } catch (er) {}
-  try { await fbDb().collection('guilds').doc(S.guild.id).collection('m').doc(u.uid).set({cr: S.gcr}, {merge: true}); S.gcrOk = 1; save(); }
-  catch (er) { S.gcr = prev; saveLocal(); gcRefresh(); toast(T('Réaction non envoyée : elle n\'est pas encore activée sur le serveur.', 'Reaction not sent: not enabled on the server yet.')); }
+  if (!S.guild || !Number.isInteger(e) || e < 0 || e >= GC_RX.length || !k) return;
+  const u = fbMe();
+  if (!u) { toast(T('Connecte-toi avec Google pour réagir.', 'Sign in with Google to react.')); return; }
+  const t = new Date().toISOString();
+  try {
+    await gcWrite(S.guild.id, u.uid, 'cr', rows => {
+      const other = rows.filter(y => y.k !== k);
+      return rows.some(y => y.k === k && y.e === e) ? other : gcRecent(other.concat({k, e, t}), true);
+    });
+    haptic(12);
+  } catch (er) { toast(T('Réaction non envoyée. Réessaie quand tu es connecté.', 'Reaction not sent. Try again when you’re online.')); }
 }
 function gcPick(el) { // petite barre d'emojis au-dessus du message
   document.querySelectorAll('.gcpick').forEach(x => x.remove()); const k = el.dataset.k; if (!k) return; const mine = (gcRxOf()[k] || {}).me, r = el.getBoundingClientRect();
@@ -14106,8 +14162,11 @@ function gcPick(el) { // petite barre d'emojis au-dessus du message
   document.addEventListener('scroll', () => document.querySelectorAll('.gcpick').forEach(x => x.remove()), true); })();
 function gcMsgs() { // messages de tous les membres + les actions du raid de la semaine, triés par heure
   const g = S.guild; if (!g) return []; const mute = S.gmute || {}, out = [];
-  (g.mem || []).forEach(m => { if (m.uid === g.me || mute[m.uid]) return; (m.cm || []).forEach(y => out.push({t: +new Date(y.t), x: y.x, n: m.n, uid: m.uid, cl: m.cl, lk: m.lk, k: m.uid + '|' + y.t})); });
-  gcMine().forEach(y => out.push({t: +new Date(y.t), x: y.x, me: 1, k: (g.me || '') + '|' + y.t}));
+  (g.mem || []).forEach(m => {
+    const me = m.uid === g.me;
+    if (!me && mute[m.uid]) return;
+    gcRecent(m.cm).forEach(y => out.push({t: Date.parse(y.t), x: y.x, me, n: m.n, uid: m.uid, cl: m.cl, lk: m.lk, k: m.uid + '|' + y.t}));
+  });
   try { const wk = wkKey(new Date()); (g.mem || []).forEach(m => { const ra = m.ra && m.ra.wk === wk ? raSafe(m.ra) : null; if (m.uid === g.me) return; (ra ? ra.h : []).forEach(h => out.push({t: +h.t, sys: 1, x: `${m.n} : ${raName(h.k)} ${h.bl ? T('(bloqué)', '(blocked)') : h.cr ? T('critique!', 'critical!') : ''} −${Math.round(h.d).toLocaleString(LOC())}`})); });
     (S.raidW && S.raidW[wk] ? S.raidW[wk].log : []).filter(h => h.k !== 'm3' && !(+h.t > Date.now())).slice(-6).forEach(h => out.push({t: +h.t, sys: 1, x: `${T('Toi', 'You')} : ${raName(h.k)} ${h.bl ? T('(bloqué)', '(blocked)') : h.cr ? T('critique!', 'critical!') : ''} −${Math.round(+h.d || 0).toLocaleString(LOC())}`})); } catch (e) {}
   return out.filter(y => y.t && Date.now() - y.t < GC_DAYS * 864e5).sort((a, b) => a.t - b.t).slice(-120);
@@ -14123,7 +14182,7 @@ function gcList() {
     return sep + `<div class="gcm${y.me ? ' me' : ''}" data-k="${esc(y.k || '')}">${y.me ? '' : `<button class="gcwho" data-act="gc-who" data-u="${esc(y.uid)}" data-n="${esc(y.n)}">${y.cl ? pclImg(y.cl, 26, y.lk) : `<span class="frav sm">${esc((y.n[0] || '?').toUpperCase())}</span>`}</button>`}<div class="gcmw"><div class="gcb">${y.me ? '' : `<b>${esc(y.n)}</b>`}<span>${esc(y.x)}</span><i>${hm2(y.t)}</i></div>${chips ? `<div class="gcrx">${chips}</div>` : ''}</div></div>`; }).join('');
 }
 function vGChat() {
-  gPrep(); setTimeout(() => { gldSync(); gcFit(); }, 300); requestAnimationFrame(gcFit); S.gcSeen = Date.now(); saveLocal();
+  gPrep(); setTimeout(() => { gldWatch(); gldSync(); gcFit(); }, 300); requestAnimationFrame(gcFit); S.gcSeen = Date.now(); saveLocal();
   if (!S.guild) return `<div class="card"><p class="small muted" style="margin:0 0 10px">${T('Le chat est pour les membres d\'une guilde. Crée ta guilde ou rejoins celle d\'un ami.', 'The chat is for guild members. Create your guild or join a friend\'s.')}</p><button class="btn sm" data-act="go" data-v="gguild">${T('Ma guilde', 'My guild')}</button></div>`;
   return `${gsCard(true)}<div class="card gchat"><div id="gclist" class="gclist">${gcList()}</div>
     ${window.gcNo ? `<p class="small" style="color:var(--warm);margin:8px 0 0">${T('Le chat n\'est pas encore activé sur le serveur. Le créateur de l\'appli doit mettre à jour les règles Firebase.', 'The chat is not enabled on the server yet. The app creator must update the Firebase rules.')}</p>` : ''}
@@ -14142,9 +14201,15 @@ async function gcSend() {
   const i = document.getElementById('gcinp'), x = String((i && i.value) || '').replace(/\s+/g, ' ').trim().slice(0, GC_LEN); if (!x || !S.guild) return;
   if (Date.now() - gcLast < 2000) { toast(T('Doucement : un message toutes les 2 secondes.', 'Slow down: one message every 2 seconds.')); return; } gcLast = Date.now();
   const u = fbMe(); if (!u) { toast(T('Connecte-toi avec Google pour écrire.', 'Sign in with Google to write.')); return; }
-  const prev = S.gcm; S.gcm = gcMine().concat({t: new Date().toISOString(), x}).slice(-GC_KEEP); gcDraft = ''; if (i) i.value = ''; saveLocal(); gcRefresh(); gcScroll();
-  try { await fbDb().collection('guilds').doc(S.guild.id).collection('m').doc(u.uid).set({cm: S.gcm}, {merge: true}); S.gcmOk = 1; window.gcNo = 0; save(); }
-  catch (e) { S.gcm = prev; saveLocal(); window.gcNo = 1; render(); toast(T('Message non envoyé : le chat n\'est pas encore activé sur le serveur.', 'Message not sent: the chat is not enabled on the server yet.')); }
+  try {
+    await gcPost(S.guild.id, u.uid, x);
+    if (i && i.value.trim().replace(/\s+/g, ' ').slice(0, GC_LEN) === x) { gcDraft = ''; i.value = ''; }
+    window.gcNo = 0;
+    gcScroll();
+  } catch (e) {
+    window.gcNo = e.code === 'permission-denied' ? 1 : 0;
+    toast(T('Message non envoyé. Réessaie quand tu es connecté.', 'Message not sent. Try again when you’re online.'));
+  }
 }
 /* ---------- Ravitaillement de guilde : l'XP de la semaine de tous les membres remplit une barre commune, chaque palier = un coffre pour chacun ---------- */
 const GS_PER = 1000, GS_MAX = 3;

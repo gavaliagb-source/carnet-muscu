@@ -64,7 +64,7 @@ Règle d'or : à la fin de chaque séance de travail, quelle que soit l'IA, on a
 
 Avant chaque push, vérifier la syntaxe : extraire le grand `<script>` et lancer `node --check` dessus. Pour tester en local : `python3 -m http.server 8770` dans le dossier, puis ouvrir http://localhost:8770/.
 
-## 5. Où on en est (au 1er décembre 2026, version 9.225.0)
+## 5. Où on en est (au 1er décembre 2026, version 9.226.0)
 
 **Fait récemment**
 - Économie v2 (une seule monnaie, l'Or).
@@ -126,3 +126,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-01 | 9.223.0 | Codex | Audit des consignes FR/EN et des illustrations. Corrections de technique, consignes cardio, visuels liés à un mouvement identifié et chargement indépendant de chaque fiche. Contrôle du catalogue et des WebP en CI. |
 | 2026-12-01 | 9.224.0 | Codex | Synchronisation entre appareils de la classe, de la présentation de Barnabé et des préférences de charge par côté. Lecture avant sauvegarde, écriture atomique et test de deux appareils en CI. |
 | 2026-12-01 | 9.225.0 | Codex | Synchronisation du carnet, des réglages, de la progression, des séances, étirements et minuteurs en cours et des images personnelles. Fusion à partir de la dernière sauvegarde commune, avec tests sur deux profils. |
+| 2026-12-01 | 9.226.0 | Codex | Chat du raid et réactions lus depuis la fiche de guilde, envois et changements de réaction transactionnels. Test de deux appareils sur le même compte. |

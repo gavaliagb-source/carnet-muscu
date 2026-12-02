@@ -142,7 +142,7 @@ async function syncBetweenDevices(browser) {
       await page.exposeFunction('backupRead', path => records.get(path) || null);
       await page.exposeFunction('backupCommit', (expected, writes) => {
         if (race) { race(); race = null; }
-        if (expected != null && JSON.stringify(records.get(metaPath) || null) !== expected) return false;
+        if (expected && JSON.stringify(records.get(expected.path) || null) !== expected.data) return false;
         for (const {path, value, merge} of writes) {
           if (value === null) { records.delete(path); continue; }
           const before = records.get(path) || {}, after = merge ? {...before, ...value} : value;
@@ -179,7 +179,7 @@ async function syncBetweenDevices(browser) {
               const writes = [];
               let expected;
               await run({
-                get: async ref => { const snap = await ref.get(); expected = JSON.stringify(snap.data()); return snap; },
+                get: async ref => { const snap = await ref.get(); expected = {path: ref.path, data: JSON.stringify(snap.data())}; return snap; },
                 set: (ref, value, options) => writes.push({path: ref.path, value, merge: !!options?.merge})
               });
               if (await backupCommit(expected, writes)) return;
@@ -316,11 +316,35 @@ async function syncBetweenDevices(browser) {
     });
     assert.deepEqual(wallets, [140, 170]);
 
+    const guild = 'TEST01', memberPath = `guilds/${guild}/m/test-account`;
+    records.set(memberPath, {n: 'Test'});
+    const readGuild = page => page.evaluate(async guild => {
+      const ref = fbDb().collection('guilds').doc(guild).collection('m').doc('test-account');
+      const snap = await ref.get();
+      S.guild = {id: guild, me: 'test-account', mem: gldMemOf([{id: 'test-account', data: snap.data}], [], '')};
+      firebase.auth = () => ({currentUser: {uid: 'test-account'}});
+      firebase.apps = [{}];
+      gldWatch = () => {};
+      return gcMsgs().filter(m => m.me && !m.sys).map(m => ({text: m.x, key: m.k}));
+    }, guild);
+    await Promise.all([pc, phone].map((page, i) => page.evaluate(([guild, text]) => gcPost(guild, 'test-account', text), [guild, ['Depuis le Web', 'Depuis le cell'][i]])));
+    const [onPc, onPhone] = await Promise.all([readGuild(pc), readGuild(phone)]);
+    assert.deepEqual(onPc, onPhone);
+    assert.deepEqual(onPhone.map(m => m.text).sort(), ['Depuis le Web', 'Depuis le cell']);
+    await pc.evaluate(key => gcReact(key, 5), onPc[0].key);
+    await readGuild(phone);
+    assert.equal(await phone.evaluate(key => gcRxOf()[key].me, onPc[0].key), 5);
+    await phone.evaluate(key => gcReact(key, 5), onPc[0].key);
+    await readGuild(pc);
+    assert.equal(await pc.evaluate(key => gcRxOf()[key]?.me, onPc[0].key), undefined);
+    assert.equal(await pc.evaluate(() => 'cm' in accountSnapshot().guild.mem[0]), false);
+    await Promise.all([pc, phone].map(page => page.evaluate(() => { S.guild = null; firebase.apps = []; })));
+
     const last = records.get(metaPath);
     race = () => records.set(metaPath, {...last, h: 'concurrent-revision'});
     assert.equal(await pc.evaluate(() => cbPush(true)), false);
     assert.equal(records.get(metaPath).h, 'concurrent-revision');
-    console.log('Deux appareils : carnet, préférences, progression, séance et repos en cours, image privée, suppressions et conflit de sauvegarde');
+    console.log('Deux appareils : carnet, progression, séances, photos, messages du raid et ajout/retrait de réactions');
   } finally {
     await Promise.all([pc.close(), phone.close()]);
   }
