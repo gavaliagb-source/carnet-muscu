@@ -290,6 +290,8 @@ function raidBetaAsk(key) {
 
 function raidFamiliarConfirm(c, key, base) {
   const ids = Object.keys(RaidFamiliars.items).filter(id => invN(id) && raidBetaPreview(c, key, id));
+  /* 10.5.13 : sans consommable à choisir, la confirmation n'apportait rien : on frappe tout de suite. */
+  if (!ids.length) return raidBetaAttack(c, key);
   const range = ([a, b]) => a === b ? a.toLocaleString(LOC()) : `${a.toLocaleString(LOC())}–${b.toLocaleString(LOC())}`;
   const modalRoot = modal(`<h2>${esc(raName(key))}</h2>
     ${ids.length ? `<label for="raid-tactical-select">${T('Consommable tactique', 'Tactical consumable')}</label>
@@ -399,6 +401,11 @@ async function raidBetaAttack(c, key, consumable = '') {
     if (cur().v === 'graid') raRefresh();
     const {directDamage, resonanceTriggered, hits} = result;
     const hit = document.querySelector('#app .rdart');
+    /* 10.5.13 : les attaques sont loin sous le boss. On saute dessus pour que le coup se voie. */
+    try {
+      const box = hit?.getBoundingClientRect();
+      if (box && (box.top < 56 || box.bottom > innerHeight - 40)) hit.scrollIntoView({block: 'center', behavior: 'auto'});
+    } catch (e) {}
     raFx(hit, key, hits.some(h => h.guarded), c, result);
     if (hits.length) sfx(hits.some(h => h.guarded) ? 'block' : RA_SND[key] || 'slash');
     if (directDamage) toast(T(`${directDamage} dégâts directs · ${resonanceTriggered} de Résonance déclenchée`, `${directDamage} direct damage · ${resonanceTriggered} Resonance triggered`));
@@ -589,17 +596,6 @@ function raidTacticalHtml({state, rows, context}, now) {
     ${buffs.map(buff => `<div class="rdst" data-raid-state>${esc(buff)}</div>`).join('')}`;
 }
 
-function raidComboHtml({state, rows}) {
-  if (!state.comboLog?.length) return '';
-  return `<h4>${T('Journal de combo', 'Combo log')}</h4><div class="rdlist" data-raid-combo>${state.comboLog.slice().reverse().map(entry => {
-    const name = rows.find(r => r.id === entry.playerId)?.n || state.players[entry.playerId]?.name || T('Aventurier', 'Adventurer');
-    const action = Object.hasOwn(RA_ATK, entry.summary) ? raName(entry.summary) : '';
-    const details = entry.tags.filter(tag => typeof tag === 'string').map(raidComboDetail).filter(Boolean);
-    const when = new Date(entry.timestamp).toLocaleTimeString(LOC(), {hour: 'numeric', minute: '2-digit'});
-    return `<div class="rdm"><div class="row between"><b>${esc(name)} · ${esc(action)}</b><span class="small muted">${esc(when)}</span></div>${details.length ? `<div class="small muted">${details.map(esc).join(' · ')}</div>` : ''}</div>`;
-  }).join('')}</div>`;
-}
-
 function raidFamiliarBadge({familiar: pet, state, context}, now) {
   const info = RaidFamiliars.species[pet.id];
   if (!info || !COMP[pet.id]) return '';
@@ -692,6 +688,5 @@ function raidBetaCard(st) {
     ${updateNeeded ? `<p class="small muted">${T('Recharge l’application pour accéder à ce raid.', 'Reload the app to access this raid.')}</p>` : ''}
     ${forceRow()}<div class="rdtools"><button class="rdtool eqbtn" data-act="eq-open">${equipped ? `${wpArt(equipped, 26)}<span>${esc(equipped.name)}</span>` : T('Équiper une arme', 'Equip a weapon')}</button><button class="rdtool" data-act="tal-open">${T('Talents', 'Talents')}</button></div>
     <div class="rdatks">${keys.map(atk).join('')}</div></div>
-    ${tactical ? raidComboHtml(st) : ''}
     <h4>${T('L’équipe', 'The team')}</h4><div class="rdlist">${rows.map(r => `<div class="rdm${r.me ? ' me' : ''}"><div class="row between"><b>${esc(r.n)}</b><b>${fmt(r.e)}</b></div><div class="small muted">${T(`${fmt(r.r)} dégâts directs · ${fmt(r.resonance)} de Résonance déclenchée par les alliés`, `${fmt(r.r)} direct damage · ${fmt(r.resonance)} Resonance triggered by allies`)}${st.killers.includes(r.id) ? ' · ' + T(st.killers.length > 1 ? 'Coup de grâce combiné' : 'Coup de grâce', st.killers.length > 1 ? 'Combined finishing blow' : 'Finishing blow') : ''}</div></div>`).join('')}</div>`;
 }

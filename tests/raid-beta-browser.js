@@ -114,7 +114,6 @@ async function checkEarlyGuildRaid(browser) {
   assert.equal(await page.locator('.rdhero [role="progressbar"]').getAttribute('aria-valuenow'), '3000');
   assert.equal(shared.has(prefix + earlyWeek), false);
   await page.locator('.raidbox [data-act="ra-atk"][data-k="g1"]').click();
-  await page.locator('[data-raid-commit]').click();
   await page.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 1 && window.raidToasts.length > 0);
   assert.match((await page.evaluate(() => window.raidToasts)).at(-1), /\d+ dégâts directs/);
 
@@ -289,24 +288,22 @@ async function checkRaidPresentation(browser) {
   await team.locator('summary').click();
   assert.deepEqual(await team.locator('li').allTextContents(), ['Bob', 'Sam']);
 
-  await attack('ms1').click();
+  /* 10.5.13 : sans consommable à choisir, une seule touche attaque (plus de confirmation). */
+  assert.equal(shared.get(model.key).state.revision, 0);
+  await attack('ms1').scrollIntoViewIfNeeded();
   await sticky.waitFor();
   assert.match(await sticky.textContent(), /Tordorage.*Résonance 0/s);
   assert.ok(await sticky.evaluate(el => Math.abs(el.getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom) < 2));
-  assert.equal(await attack('ms1').getAttribute('aria-current'), 'true');
-  assert.equal(await page.locator('#raid-confirm .raid-effect-badge').textContent(), 'Dégâts directs');
-  await page.locator('#raid-confirm [data-act="close"]').click();
-  assert.equal(await attack('ms1').getAttribute('aria-current'), null);
-  assert.equal(shared.get(model.key).state.revision, 0);
   await attack('ms3').click();
-  await page.locator('[data-raid-commit]').click();
   await page.waitForFunction(() => document.querySelector('[data-raid-impact]')?.textContent.includes('+2 énergie'));
+  assert.equal(await page.locator('#raid-confirm').count(), 0);
   assert.equal(await health.getAttribute('aria-valuenow'), '3000');
   await page.evaluate(() => { Math.random = () => 0; });
   await attack('ms1').click();
-  await page.locator('[data-raid-commit]').click();
   await page.waitForFunction(() => /−\d+ PV · Critique ! · \+\d+ Résonance/.test(document.querySelector('.raid-sticky [data-raid-impact]')?.textContent));
   assert.ok(Number(await health.getAttribute('aria-valuenow')) < 3000);
+  /* 10.5.13 : le coup a ramené la vue sur le boss ; on redescend pour revoir la barre collante. */
+  await attack('ms1').scrollIntoViewIfNeeded();
   assert.equal(await sticky.getByRole('progressbar').getAttribute('aria-valuenow'), await health.getAttribute('aria-valuenow'));
   assert.match(await team.locator('.raid-team-row.me').textContent(), /dégâts directs/);
   assert.equal(await team.locator('details').evaluate(el => el.open), true);
@@ -319,7 +316,6 @@ async function checkRaidPresentation(browser) {
   assert.equal(await team.locator('.raid-loot.eligible').count(), 0);
   await page.evaluate(() => { Array.prototype.findLast = undefined; });
   await attack('wpt').click();
-  await page.locator('[data-raid-commit]').click();
   await page.waitForFunction(() => document.querySelector('[data-raid-impact]')?.textContent.includes('Saignement prévu'));
   assert.equal(await attack('wpt').isDisabled(), true);
   assert.equal(await team.locator('.raid-loot.eligible').count(), 1);
@@ -387,12 +383,8 @@ async function main() {
     await help.getByRole('button', {name: 'Close'}).click();
     assert.match(await solo.locator('[data-raid-guard]').textContent(), /Guard in 2 hits/);
     const strike = solo.locator('.raidbox [data-k="g2"]');
-    await strike.click();
-    assert.match(await solo.locator('[data-raid-estimate]').textContent(), /Estimated damage 405–810/);
-    await solo.locator('#raid-confirm [data-act="close"]').click();
     assert.equal(await solo.evaluate(() => raidState(wkKey(new Date())).state.revision), 0);
     await strike.click();
-    await solo.locator('[data-raid-commit]').click();
     await solo.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 1);
     const final = await solo.evaluate(async () => {
       const week = wkKey(new Date());
