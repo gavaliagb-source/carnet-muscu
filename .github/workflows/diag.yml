@@ -19,7 +19,7 @@ jobs:
         run: npx firebase emulators:exec --only firestore --project demo-diag "node diag/run.js"
       - name: Marge
         if: always()
-        run: npx firebase emulators:exec --only firestore --project demo-diag "node diag/margin.js diag/old.rules && node diag/margin.js firestore.rules"
+        run: npx firebase emulators:exec --only firestore --project demo-diag "node diag/margin.js"
       - name: Test emulateur existant
         if: always()
         run: npx firebase emulators:exec --only firestore --project demo-diag "RUNELIFT_FIRESTORE_EMULATOR=127.0.0.1:8080 node --test tests/raid-firestore.test.js"
