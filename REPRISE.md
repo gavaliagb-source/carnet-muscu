@@ -152,3 +152,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-03 | 10.5.6 | Codex | Démarrage protégé si le module de raid manque et mise en conformité des sessions de guilde reprises après une fusion de sauvegardes. |
 | 2026-12-03 | 10.5.6 | Codex | Corrigé dans les règles Firestore le dépassement du plafond de 1 000 expressions lors d’une attaque sur un raid existant. Reproduction et validation sur l’émulateur local. Le bloc Raid doit être publié dans Firebase. |
 | 2026-12-03 | 10.5.7 | Claude | Diagnostic copiable quand Firebase refuse une action de raid (état lu, état envoyé, chemin), pour trouver la règle qui bloque. |
+| 2026-12-03 | 10.5.8 | Claude | Réglages affiche le numéro complet (ex. 10.5.8). Le service worker (cache v13) revalide les scripts de l’appli à chaque chargement pour que les correctifs arrivent tout de suite. |

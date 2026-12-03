@@ -1,4 +1,4 @@
-const CACHE = 'carnet-muscu-v12';
+const CACHE = 'carnet-muscu-v13';
 const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './changelog.json', './exos.js', './runelift-config.js', './raid-talents.js', './raid-familiars.js', './raid-tactics.js', './raid-engine.js', './raid-beta.js', './exos-fr.json', './exos-en.json', './icon-192.png', './icon-512.png']; // consignes FR/EN : disponibles hors ligne dès l'installation
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(path => new Request(path, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -35,7 +35,9 @@ self.addEventListener('fetch', e => {
     })));
     return;
   }
-  e.respondWith(fetch(e.request).then(r => {
+  /* 10.5.8 : les scripts de l'appli revalident toujours auprès du serveur (sinon le cache HTTP garde l'ancien script ~10 min) */
+  const fresh = u.origin === location.origin && e.request.destination === 'script';
+  e.respondWith((fresh ? fetch(e.request, {cache: 'no-cache'}) : fetch(e.request)).then(r => {
     if (!r.ok && u.origin === location.origin && e.request.destination === 'script') {
       return caches.match(e.request).then(hit => hit || r);
     }
