@@ -5,7 +5,7 @@ const {APP_VERSION} = require('../runelift-config');
 async function main() {
   const browser = await chromium.launch({headless: true});
   try {
-    const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', locale: 'fr-CA'});
+    const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', locale: 'fr-CA', serviceWorkers: 'block'});
     page.setDefaultTimeout(6000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -172,12 +172,15 @@ async function main() {
       frData['fb:friend'] = {d: {name: 'Testeur', ca: {'old-push': start}, cp: {'old-push': 30}, cpf: ['old-push']}};
       frLoad = async () => {};
       window.outbox = [];
+      const firestore = () => ({collection: () => ({doc: () => ({
+        set: async () => {},
+        collection: () => ({add: async data => window.outbox.push(data)})
+      })})});
+      firestore.FieldValue = {serverTimestamp: () => new Date()};
       window.firebase = {
         apps: [{}],
         auth: () => ({currentUser: {uid: 'self'}}),
-        firestore: () => ({collection: () => ({doc: () => ({collection: () => ({
-          add: async data => window.outbox.push(data)
-        })})})})
+        firestore
       };
       notifAdd({id: 'old-challenge', type: 'gg', key: 'ch-end:old-push', txt: 'Défi terminé'});
       setRoot('friends'); render();

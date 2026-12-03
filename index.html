@@ -8302,7 +8302,7 @@ function forgetSession(hid) {
   // quête du jour
   if (qLog()[k] && !dailyQuest(new Date(d)).done) { delete qLog()[k]; if (k < today && k >= (S.qStart || '') && (plannedDay(d) || S.history.some(x => dkey(x.date) === k))) qFail()[k] = QFAIL_XP; }
   // donjon de la semaine
-  const wk = wkKey(d); if (dLog()[wk] && !weekDungeon0(d).done) { delete dLog()[wk]; S.chests = (S.chests || []).filter(c => !(c.id === 'dg' + wk && !c.open)); }
+  const wk = calendarWeekKey(d); if (dLog()[wk] && !weekDungeon0(d).done) { delete dLog()[wk]; S.chests = (S.chests || []).filter(c => !(c.id === 'dg' + wk && !c.open)); }
   // boss du mois (si c'est cette séance qui l'avait vaincu)
   const mk = k.slice(0, 7), bl = bLog()[mk]; if (bl && bl.d && dkey(new Date(bl.d)) === k) { delete bLog()[mk]; if (S.boss && S.boss.k === mk) delete S.boss.done; }
   goldRevert('w' + hid); // l'Or de cette séance
@@ -8344,7 +8344,7 @@ function questPenalty() {
 }
 function weekDungeon() { return RC.wd || (RC.wd = weekDungeon0()); }
 function weekDungeon0(ref) {
-  const ws = new Date(wkKey(ref || new Date()) + 'T00:00:00'), k = dkey(ws), // semaine du jeu : toujours du lundi au dimanche, comme le raid, les ligues et le pouvoir
+  const ws = new Date(calendarWeekKey(ref || new Date()) + 'T00:00:00'), k = dkey(ws), // semaine du jeu : toujours du lundi au dimanche, comme le raid, les ligues et le pouvoir
     sd = hashStr('d' + k), u = U();
   const past = S.history.filter(x => x.date < ws.toISOString() && +new Date(x.date) > +ws - 56 * 864e5), wkN = 8;
   const per = past.length / wkN;
@@ -9343,7 +9343,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-02', fr: ["La fiche du familier montre son humeur, son évolution, les cœurs du jour et ses pouvoirs de raid. Le bouton Caresser reste visible en bas.", "Choisis directement le RPE d’une série. Les réglages de repos sont regroupés, l’affichage du compagnon se règle dans Minuteur et son, et tu peux annuler « Parle-nous de toi ».", "Chat de guilde : bulles plus lisibles, messages regroupés par auteur, séparateurs par jour et réactions au-dessus des messages. Le chat affiche la meilleure performance par exercice à la fin de la séance.", "Après ta séance du jour, la carte de récupération cible l’entraînement de demain s’il est planifié.", "Tu peux masquer le compagnon du minuteur, laisser un coffre en attente avant de lancer le dé et rouvrir une séance d’étirements dans l’historique.", "Barnabé sépare les effets de ses objets de leur histoire. Le sac affiche les plafonds et un surplus de coffre se transforme en Or.", "Les notifications ouvrent la demande, le défi, la séance, le raid ou la récompense concernés.", "Les défis entre amis proposent de nouveaux formats rapides, six métriques et un gage facultatif.", "Les compagnons ont des pouvoirs de raid liés à leur humeur et à leur lien. De nouveaux consommables sont disponibles chez Barnabé et en Alchimie.", "Les coffres de séance peuvent donner des éclats de forge, de l’énergie de raid ou des objets tactiques.", "Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["The familiar sheet shows its mood, evolution, daily hearts and raid powers. The pet button stays visible at the bottom.", "Pick a set’s RPE directly. Rest options are grouped, companion visibility is in Timer and sound, and you can cancel “Tell us about you”.", "Guild chat: clearer bubbles, messages grouped by sender, day dividers, and reactions above messages. The chat shows your best performance per exercise after your workout.", "Once today’s workout is done, the recovery card focuses on tomorrow’s workout if one is scheduled.", "Hide the rest timer companion, leave a chest pending before rolling, and expand a stretching session in your history.", "Barnaby separates item effects from their lore. The bag shows inventory limits and excess chest potions turn into Gold.", "Notifications open the relevant request, challenge, workout, raid, or reward.", "Friend challenges offer new quick formats, six metrics, and an optional forfeit.", "Familiars gain raid powers based on their mood and bond. New consumables are available from Barnaby and Alchemy.", "Workout chests can award forge shards, raid energy or tactical items.", "Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-03', fr: ["Le raid bêta de guilde ouvre en avance et se termine dimanche 6 décembre au soir. Le cycle hebdomadaire reprend lundi 7 décembre."], en: ["The guild raid beta opens early and ends Sunday night, December 6. The weekly cycle resumes Monday, December 7."]},
+  {v: '10.5.0', display: 'v10.5-beta', d: '2026-12-02', fr: ["La fiche du familier montre son humeur, son évolution, les cœurs du jour et ses pouvoirs de raid. Le bouton Caresser reste visible en bas.", "Choisis directement le RPE d’une série. Les réglages de repos sont regroupés, l’affichage du compagnon se règle dans Minuteur et son, et tu peux annuler « Parle-nous de toi ».", "Chat de guilde : bulles plus lisibles, messages regroupés par auteur, séparateurs par jour et réactions au-dessus des messages. Le chat affiche la meilleure performance par exercice à la fin de la séance.", "Après ta séance du jour, la carte de récupération cible l’entraînement de demain s’il est planifié.", "Tu peux masquer le compagnon du minuteur, laisser un coffre en attente avant de lancer le dé et rouvrir une séance d’étirements dans l’historique.", "Barnabé sépare les effets de ses objets de leur histoire. Le sac affiche les plafonds et un surplus de coffre se transforme en Or.", "Les notifications ouvrent la demande, le défi, la séance, le raid ou la récompense concernés.", "Les défis entre amis proposent de nouveaux formats rapides, six métriques et un gage facultatif.", "Les compagnons ont des pouvoirs de raid liés à leur humeur et à leur lien. De nouveaux consommables sont disponibles chez Barnabé et en Alchimie.", "Les coffres de séance peuvent donner des éclats de forge, de l’énergie de raid ou des objets tactiques.", "Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["The familiar sheet shows its mood, evolution, daily hearts and raid powers. The pet button stays visible at the bottom.", "Pick a set’s RPE directly. Rest options are grouped, companion visibility is in Timer and sound, and you can cancel “Tell us about you”.", "Guild chat: clearer bubbles, messages grouped by sender, day dividers, and reactions above messages. The chat shows your best performance per exercise after your workout.", "Once today’s workout is done, the recovery card focuses on tomorrow’s workout if one is scheduled.", "Hide the rest timer companion, leave a chest pending before rolling, and expand a stretching session in your history.", "Barnaby separates item effects from their lore. The bag shows inventory limits and excess chest potions turn into Gold.", "Notifications open the relevant request, challenge, workout, raid, or reward.", "Friend challenges offer new quick formats, six metrics, and an optional forfeit.", "Familiars gain raid powers based on their mood and bond. New consumables are available from Barnaby and Alchemy.", "Workout chests can award forge shards, raid energy or tactical items.", "Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
   {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
   {v: '9.204.0', d: '2026-11-30', fr: ["Le boss de raid riposte : chaque jour où personne ne frappe, il frappe un membre (−3 énergie, bloqué par une potion de garde) ou maudit l'équipe (−10 % de dégâts le lendemain).","4 nouveaux objets chez Barnabé : Encens de la forge, Potion d'écho, Fiole du dormeur, Parchemin de raid. Ils se gardent dans le sac et s'utilisent quand tu veux."], en: ["The raid boss strikes back: every day nobody hits it, it strikes a member (−3 energy, blocked by a guard potion) or curses the team (−10% damage the next day).","4 new items at Barnaby's: Forge incense, Echo potion, Sleeper's vial, Raid scroll. Keep them in your bag and use them whenever you want."]},
@@ -11887,13 +11888,13 @@ function vWorld() {
    Le haut 20 % monte, le bas 20 % descend (dès 5 actifs). Données dans lb/{uid} : lk/lx = semaine en cours, pk/px = semaine passée. */
 const LG = [['Bronze', 'Bronze', '#cd7f32'], ['Argent', 'Silver', '#cbd5e1'], ['Or', 'Gold', '#f5c542'], ['Platine', 'Platinum', '#67e8f9'], ['Diamant', 'Diamond', '#a78bfa'], ['Maître', 'Master', '#f472b6'], ['Légende', 'Legend', '#ef4444']];
 const LG_CUT = .2, LG_MIN = 5, LG_SIZE = 30, LG_XP_MAX = 12000, LB_XP_MAX = 5e6; // au-delà : score impossible, écarté (et refusé par les règles) // groupes de 30 au plus : avec des milliers de joueurs, chaque ligue a plusieurs groupes
-const lgS = () => (S.lg = S.lg || {t: 0, wk: wkKey(new Date()), best: 0, h: []});
+const lgS = () => (S.lg = S.lg || {t: 0, wk: calendarWeekKey(new Date()), best: 0, h: []});
 const lgKey = (wk, t, g) => wk + ':' + t + (g ? ':' + g : ''); // groupe 0 = ancienne clé, pour rester compatible
 const lgG = (L, wk) => L.gw === wk ? +L.g || 0 : 0;
 /* Entrée dans un groupe pour la semaine : dans l'ordre d'arrivée (compteur lg/{semaine_ligue}), 30 par groupe */
 let lgJoining = false;
 async function lgJoin() {
-  if (!S.settings.lbOn || !GAME() || lgJoining) return; const L = lgS(), wk = wkKey(new Date()); if (L.wk !== wk || L.gw === wk) return;
+  if (!S.settings.lbOn || !GAME() || lgJoining) return; const L = lgS(), wk = calendarWeekKey(new Date()); if (L.wk !== wk || L.gw === wk) return;
   const u = await fbSignIn(false).catch(() => null); if (!u) return; lgJoining = true;
   try {
     const ref = fbDb().collection('lg').doc(wk + '_' + L.t);
@@ -11904,7 +11905,7 @@ async function lgJoin() {
   finally { lgJoining = false; }
 }
 const lgName = t => T(LG[t][0], LG[t][1]);
-const prevWk = wk => wkKey(new Date(+new Date(wk + 'T12:00:00') - 7 * 864e5));
+const prevWk = wk => calendarWeekKey(new Date(+new Date(wk + 'T12:00:00') - 7 * 864e5));
 const lgUp = n => Math.max(1, Math.round(n * LG_CUT)), lgDn = n => n >= LG_MIN ? Math.max(1, Math.round(n * LG_CUT)) : 0;
 const wxMemo = new Map();
 function lgXp(wk) { // XP gagnée pendant la semaine (même calcul que la saison du mois)
@@ -11920,27 +11921,27 @@ function lgXp(wk) { // XP gagnée pendant la semaine (même calcul que la saison
   xp = Math.max(0, Math.min(LG_XP_MAX, Math.round(xp))); wxMemo.set(k, xp); return xp;
 }
 function lgFields() { // ce que j'ajoute à ma fiche du classement
-  const L = lgS(), wk = wkKey(new Date()), o = {lk: lgKey(wk, L.wk === wk ? L.t : L.t, lgG(L, wk)), lx: lgXp(wk), lt: L.t};
+  const L = lgS(), wk = calendarWeekKey(new Date()), o = {lk: lgKey(wk, L.wk === wk ? L.t : L.t, lgG(L, wk)), lx: lgXp(wk), lt: L.t};
   if (L.wk !== wk) { o.pk = lgKey(L.wk, L.t, lgG(L, L.wk)); o.px = lgXp(L.wk); } // semaine passée pas encore clôturée ici
   else if (L.pt != null) { const pw = prevWk(wk); o.pk = lgKey(pw, L.pt, +L.pg || 0); o.px = lgXp(pw); }
   return o;
 }
 let lgData = null, lgAt = 0, lgRolling = false;
 async function lgLoad(force) {
-  if (!S.settings.lbOn || !GAME()) return; const L = lgS(), wk0 = wkKey(new Date()), key = lgKey(wk0, L.t, lgG(L, wk0));
+  if (!S.settings.lbOn || !GAME()) return; const L = lgS(), wk0 = calendarWeekKey(new Date()), key = lgKey(wk0, L.t, lgG(L, wk0));
   if (!force && lgData && lgData.key === key && Date.now() - lgAt < LB_TTL) return;
   if (!force) { try { const c = JSON.parse(localStorage.getItem('cm-lg') || 'null'); if (c && c.key === key && Date.now() - c.at < LB_TTL) { lgData = c; lgAt = c.at; return; } } catch (e) {} }
   const u = await fbSignIn(false).catch(() => null); if (!u) return;
   try {
     const qs = await fbDb().collection('lb').where('lk', '==', key).limit(100).get();
     const rows = qs.docs.map(d => { const x = safeLb({id: d.id, ...d.data()}); return {id: d.id, n: x.n, l: x.l, rk: x.rk, e: x.e, bad: x.bad, x: Math.max(0, Math.round(+d.data().lx || 0))}; }).filter(r => r.id !== u.uid && !r.bad && !isBlk(r.id));
-    rows.push({id: u.uid, me: true, n: (S.settings.name || '').trim() || T('Moi', 'Me'), l: hunter().lvl, rk: hunter().rk, x: lgXp(wkKey(new Date()))});
+    rows.push({id: u.uid, me: true, n: (S.settings.name || '').trim() || T('Moi', 'Me'), l: hunter().lvl, rk: hunter().rk, x: lgXp(calendarWeekKey(new Date()))});
     lgData = {key, at: Date.now(), rows: rows.sort((p, q) => q.x - p.x)}; lgAt = lgData.at; try { localStorage.setItem('cm-lg', JSON.stringify(lgData)); } catch (e) {}
   } catch (e) { lgData = {key, err: e.code || e.message}; }
   if (((cur().v === 'guild' && S.settings.gTab === 'rank') || cur().v === 'gleague') && !modals.length) render();
 }
 async function lgRoll() { // nouvelle semaine : on regarde où j'ai fini la semaine passée, puis je monte, descends ou reste
-  if (!S.settings.lbOn || !GAME() || lgRolling) return; const L = lgS(), wk = wkKey(new Date()); if (L.wk === wk) return;
+  if (!S.settings.lbOn || !GAME() || lgRolling) return; const L = lgS(), wk = calendarWeekKey(new Date()); if (L.wk === wk) return;
   const u = await fbSignIn(false).catch(() => null); if (!u) return; lgRolling = true;
   try {
     const pw = L.wk, pg = lgG(L, pw), key = lgKey(pw, L.t, pg), db = fbDb().collection('lb');
@@ -11978,10 +11979,10 @@ function lgCard() {
     <p class="small" style="margin:0 0 10px">${T('Affronte chaque semaine des aventuriers de ton niveau, même sans amis inscrits. Les meilleurs montent de ligue, de Bronze jusqu\'à Légende.', 'Face adventurers of your level every week, even without friends on the app. The best move up, from Bronze all the way to Legend.')}</p>
     <button class="btn primary block" data-act="lb-on">${T('Rejoindre les ligues', 'Join the leagues')}</button></div>`;
   const L = lgS(); setTimeout(() => { lgRoll().then(() => lgJoin()).then(() => lgLoad(false)); }, 0);
-  const left = Math.max(0, Math.ceil((wkRange(wkKey(new Date()))[1] - Date.now()) / 864e5)), lc = LG[L.t][2];
+  const left = Math.max(0, Math.ceil((wkRange(calendarWeekKey(new Date()))[1] - Date.now()) / 864e5)), lc = LG[L.t][2];
   const head = `<div class="row between" style="margin-bottom:8px"><span class="lgbadge" style="--lc:${lc}"><i></i>${esc(T('Ligue ' + LG[L.t][0], LG[L.t][1] + ' League'))}</span><span class="small muted">${left} ${T(left > 1 ? 'j restants' : 'j restant', left > 1 ? 'days left' : 'day left')}</span></div>`;
   let body;
-  if (!lgData || lgData.key !== lgKey(wkKey(new Date()), L.t, lgG(L, wkKey(new Date())))) body = `<p class="muted small center" style="margin:14px 0">${T('Chargement…', 'Loading…')}</p>`;
+  if (!lgData || lgData.key !== lgKey(calendarWeekKey(new Date()), L.t, lgG(L, calendarWeekKey(new Date())))) body = `<p class="muted small center" style="margin:14px 0">${T('Chargement…', 'Loading…')}</p>`;
   else if (lgData.err) body = `<p class="muted small center" style="margin:14px 0">${esc(lgData.err)}</p>`;
   else {
     const R = lgData.rows, act = R.filter(r => r.x > 0).length, up = L.t < LG.length - 1 ? lgUp(act) : 0, dn = L.t > 0 ? lgDn(act) : 0;
@@ -12378,7 +12379,7 @@ const SHOP_P = {...Object.fromEntries(Object.entries(RaidFamiliars.items).map(([
 const SHOP_MO = ['pack3', 'gdie'];
 const pickN = (L, n, seed) => { const a = L.slice(), out = []; let h = seed; while (out.length < n && a.length) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; out.push(a.splice(h % a.length, 1)[0]); } return out; };
 function shopWeek() {
-  const wk = wkKey(new Date()), h = hashStr('shop' + wk), r = (h % 1000) / 1000, ch = r < .05 ? 3 : r < .3 ? 2 : 1, key = (hashStr('key' + wk) % 10) < 4;
+  const wk = calendarWeekKey(new Date()), h = hashStr('shop' + wk), r = (h % 1000) / 1000, ch = r < .05 ? 3 : r < .3 ? 2 : 1, key = (hashStr('key' + wk) % 10) < 4;
   const mo = pickN(SHOP_MO, 1, hashStr('mo' + wk)).map(id => ({id, k: 'mo', st: 1, mo: 1}));
   const pot2 = [{id: 'garde', k: 'pot', pot: 'garde', st: 1}, {id: 'big', k: 'pot', pot: 'big', st: 1}, {id: 'force', k: 'force', st: 2}][hashStr('p2' + wk) % 3]; // 9.191 : 5 articles par semaine (2 potions, 1 coffre, 1 clé ou article du moment, 1 cadre)
   const items = [{id: 'luck', k: 'pot', pot: 'luck', st: 2}, pot2].concat(key ? [mo[0], {id: 'key', k: 'key', st: 1}] : pickN(SHOP_MO, 2, hashStr('mo2' + wk)).map(id => ({id, k: 'mo', st: 1, mo: 1}))); /* 9.198 : plus de coffre au marchand (payer de l'Or pour gagner de l'Or n'avait pas de sens) */
@@ -12568,7 +12569,7 @@ setTimeout(pushInit, 5000);
 /* Compagnon : à partir de « Grand ami », il trouve parfois une potion après une séance (1 par semaine au maximum) */
 function compPot(hid) {
   try { const c = compSt(), me = c.own[c.act]; if (!me) return ''; const lv = bondLv(+me.h || 0), ch = [0, 0, .12, .18, .25][lv] || 0; if (!ch) return '';
-    const wk = wkKey(new Date()), P = S.cpPot = S.cpPot || {}; if (P[wk]) return ''; if ((hashStr('cp' + hid) % 1000) / 1000 >= ch) return '';
+    const wk = calendarWeekKey(new Date()), P = S.cpPot = S.cpPot || {}; if (P[wk]) return ''; if ((hashStr('cp' + hid) % 1000) / 1000 >= ch) return '';
     const k = lv >= 4 && hashStr('cpk' + hid) % 3 === 0 ? 'garde' : 'luck'; if (!potAdd(k)) return ''; P[wk] = 1; Object.keys(P).sort().slice(0, -4).forEach(x => delete P[x]); save();
     const nm = compOf().name; setTimeout(() => toast(T(`${nm} a trouvé une ${potName(k)} pour toi!`, `${nm} found a ${potName(k)} for you!`)), 2600); return k; } catch (e) { return ''; }
 }
@@ -12870,8 +12871,9 @@ const raidBalanced = wk => {
   return stored ? stored === 'v9_233' : wk >= RAID_BALANCE_WEEK;
 };
 const raCritMult = (bi, wk) => bi !== 5 ? 1 : raidBalanced(wk) ? 1.5 : 2;
-const wkKey = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dkey(x); }; // toujours lundi, pour que tous les amis aient la même semaine
-const wkRange = wk => { const a = +new Date(wk + 'T00:00:00'); return [a, a + 7 * 864e5]; };
+const calendarWeekKey = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dkey(x); }; // toujours lundi
+const wkKey = d => RaidEngine.raidWeekKey(dkey(d), calendarWeekKey(d), Boolean(S.guild));
+const wkRange = wk => { const a = +new Date(wk + 'T00:00:00'); return [a, RaidEngine.raidEndsAt(wk, a + 7 * 864e5)]; };
 function myWeekReps(wk) { // ancienne règle (amis qui n'ont pas encore la mise à jour)
   const [a, b] = wkRange(wk);
   return S.history.filter(h => { const t = +new Date(h.date); return t >= a && t < b; }).reduce((t, h) => t + h.exercises.reduce((u, e) => isCardio(e) ? u : u + work(e.sets).reduce((v, s) => v + (s.u === 's' || s.u === 'c' ? 0 : (+s.r || 0)), 0), 0), 0);
@@ -13094,13 +13096,14 @@ function raRm() { // les autres combattants du raid (guilde, sinon amis) : [uid,
 function raShare() { clearTimeout(raShT); raShT = setTimeout(() => { try { const u = fbMe(), W = S.raidW && S.raidW[wkKey(new Date())], t = W && W.log.length ? Math.max(0, ...W.log.map(x => +x.t || 0).filter(t => t <= Date.now())) : 0; if (u && t && t !== raShare.t) { raShare.t = t; fbDb().collection('users').doc(u.uid).set({rh: {wk: wkKey(new Date()), t}}, {merge: true}).catch(() => {}); } } catch (e) {} try { bgSync(); remindSync(); } catch (e) {} try { if (S.guild && typeof gldSync === 'function') { window.raSoft = 1; gldSync(true); } } catch (e) {} try { if (FRS().list.length && typeof frPublish === 'function') frPublish(true); } catch (e) {} try { if (cbOn()) cbPush(false); } catch (e) {} }, 1500); }
 function raidCheck() {
   if (!GAME()) return;
-  const wk = wkKey(new Date()), pw = wkKey(new Date(+new Date(wk + 'T12:00:00') - 3 * 864e5));
-  [...new Set([pw, wk, ...Object.keys(S.raidBetaSessions || {})])].forEach(w => {
+  const now = new Date(), wk = wkKey(now), calendar = calendarWeekKey(now), pw = prevWk(calendar);
+  const earlyClosed = S.guild && calendar === RAID_EARLY_WINDOW.end;
+  [...new Set([pw, calendar, wk, ...(earlyClosed ? [RAID_EARLY_WINDOW.week] : []), ...Object.keys(S.raidBetaSessions || {})])].forEach(w => {
     if (raidBetaContext(w)) { raidBetaCheck(w); return; }
     if (!FRS().list.length && !S.guild) return;
     const st = raidState(w), mine = st.rows.find(x => x.me);
     if (st.done && st.guild) { const G = S.gRaid = S.gRaid || {}, L = G[st.guild.id] = G[st.guild.id] || [], bi = raBossIdx(w); if (!L.includes(bi)) { L.push(bi); save(); } } if (st.done && mine && mine.r >= RAID_PER / 2) { giveGold('raid', w, GOLD2.raid, T(`Raid réussi! +${GOLD2.raid} Or`, `Raid cleared! +${GOLD2.raid} Gold`)); raLoot(w); } });
-  if (!raidBetaContext(pw)) try { eggCheck(pw); } catch (e) {}
+  if (!earlyClosed && !raidBetaContext(pw)) try { eggCheck(pw); } catch (e) {}
 }
 /* ---------- Anciens talents de maîtrise (désactivés, remplacés par l'arbre de talents de classe) ---------- */
 const TAL = {
@@ -13435,7 +13438,7 @@ const POW = { // [mécanique, nom, nom en, description, description en]
   ms: ['boost', 'Illumination', 'Enlightenment', '+50 % d\'XP sur ta prochaine séance.', '+50% XP on your next workout.']
 };
 const powOpts = cl => POW[cl] && powOk() ? [cl] : []; // Arbre du héros : le pouvoir se débloque à 20 points dans la branche de ta classe
-const powCur = () => S.pow && S.pow.wk === wkKey(new Date()) ? S.pow : null;
+const powCur = () => S.pow && S.pow.wk === calendarWeekKey(new Date()) ? S.pow : null;
 const powAgain = () => { const p = powCur(); return !!(p && p.used && !p.second && talR('pow')); };
 function powRow() {
   if (!GAME()) return ''; const cl = clsCur(), o = powOpts(cl); if (!o.length) return '';
@@ -13445,7 +13448,7 @@ function powRow() {
 }
 function powUse(c) {
   if (!POW[c] || !powOpts(clsCur()).includes(c) || (powCur() && !powAgain())) return; const again = powAgain();
-  const wk = wkKey(new Date()), today = dkey(new Date());
+  const wk = calendarWeekKey(new Date()), today = dkey(new Date());
   S.pow = {wk, c, t: Date.now(), used: 0, second: again ? 1 : 0};
   if (POW[c][0] === 'souffle') { (S.qSafe = S.qSafe || {})[today] = 1; S.pow.used = 1; }
   if (POW[c][0] === 'disc') { (S.powWeeks = S.powWeeks || []).push(dkey(weekStart(new Date()))); S.powWeeks = S.powWeeks.slice(-20); S.pow.used = 1; RC = {}; DV++; }
@@ -13658,7 +13661,7 @@ function chMine(c) {
 const chTheirs = c => { const d = frData[c.other] && frData[c.other].d; return d && d.cp && d.cp[c.id] != null ? +d.cp[c.id] : null; };
 const chFmt = (c, v) => v == null ? '—' : c.k === 'push' ? `${v.toLocaleString(LOC())} ${T('pompes', 'push-ups')}` : c.k === 'squat' ? (v ? `${dec1(U() === 'kg' ? v : v * 2.20462)} ${U()}` : '—') : c.k === 'prog' ? T(`${v} %`, `${v}%`) : c.k === 'duel' ? `${v.toLocaleString(LOC())} ${T('pts d\'énergie', 'energy pts')}` : c.k === 'vol' ? `${Math.round(U() === 'kg' ? v : v * 2.20462).toLocaleString(LOC())} ${U()}` : c.k === 'mins' ? `${v} min` : c.k === 'sess' ? `${v} ${T('séance' + (v > 1 ? 's' : ''), 'workout' + (v !== 1 ? 's' : ''))}` : `${v.toLocaleString(LOC())} reps`;
 function chCheck() {
-  const now = Date.now(), week = wkKey(new Date());
+  const now = Date.now(), week = calendarWeekKey(new Date());
   chList().forEach(c => {
     const end = +new Date(c.until);
     if (c.st !== 'on' || now < end || !chFinal(c)) return;
@@ -13668,7 +13671,7 @@ function chCheck() {
     const result = me > them ? T('Défi gagné', 'Challenge won') : me < them ? T('Défi perdu', 'Challenge lost') : T('Défi à égalité', 'Challenge tied');
     let wonNow = false;
     if (me > them) {
-      const paid = (S.xpb || []).filter(x => x.k === 'ch' && (x.xp > 0 || x.g > 0) && wkKey(new Date(x.d)) === week).length;
+      const paid = (S.xpb || []).filter(x => x.k === 'ch' && (x.xp > 0 || x.g > 0) && calendarWeekKey(new Date(x.d)) === week).length;
       wonNow = giveGold('ch', c.id, paid < CH_XPWK ? GOLD2.ch : 0, '');
     }
     if (now - end > 14 * 864e5) return;
@@ -13899,7 +13902,7 @@ function frCmReceived() {
 }
 /* ---------- Ce que ma carte publie en plus ---------- */
 function frSocial() {
-  const fr = FRS(), now = new Date(), m = monKey(now), wk = wkKey(now), pw = wkKey(new Date(+new Date(wk + 'T12:00:00') - 3 * 864e5)), cp = {};
+  const fr = FRS(), now = new Date(), m = monKey(now), wk = calendarWeekKey(now), pw = calendarWeekKey(new Date(+new Date(wk + 'T12:00:00') - 3 * 864e5)), cp = {};
   chList().forEach(c => { if (+new Date(c.until) > Date.now() - 14 * 864e5) cp[c.id] = chMine(c); });
   const o = {cm: (fr.cm || []).slice(-100), ch: (fr.ch || []).filter(c => +new Date(c.until) > Date.now() - 14 * 864e5), ca: Object.fromEntries(Object.entries(fr.chOk || {}).filter(([, t]) => Date.now() - new Date(t) < 21 * 864e5)), cb: Object.fromEntries(Object.entries(fr.chB || {}).filter(([k]) => (fr.chOk || {})[k] && Date.now() - new Date(fr.chOk[k]) < 21 * 864e5)), cpf: chList().filter(c => c.st === 'on' && Date.now() >= +new Date(c.until) && Date.now() - +new Date(c.until) < 14 * 864e5).map(c => c.id), cn: (fr.chNo || []).slice(-30), cp, gg: Object.fromEntries(Object.entries(S.gage || {}).filter(([k]) => chList().some(c => c.id === k))), rd: {wk, r: raDmg(wk), a: raPub(wk)}, rdp: {wk: pw, r: raDmg(pw)}};
   const A = S.active; if (A && !A.cl && (A.exercises || []).length) o.lw = {st: A.start, n: String(A.routineName || '').slice(0, 80), ex: A.exercises.slice(0, 25).map(e => { const ws = (e.sets || []).filter(x => x.t !== 'W'), c = ws.some(x => x.u === 'c'); return {n: e.name, ns: Math.max(1, ws.length), r: c ? (+(ws[0] || {}).r || 0) : +((e.target && String(e.target.reps || '').split('-').pop()) || (ws[0] || {}).ph || (ws[0] || {}).r || 0) || 0, ...(c ? {k: 'c'} : rgOf(e.target) ? {rg: rgOf(e.target)} : {})}; })};
@@ -14544,7 +14547,8 @@ async function gldSync(force) {
     const d = gd.data() || {};
     if ((d.ban || []).includes(u.uid)) { S.guild = null; save(); toast(T('Tu as été retiré de la guilde.', 'You were removed from the guild.')); if (inGuild()) render(); return; }
     const hu = hunter(), wkk = dkey(weekStart(new Date()));
-    const rk = wkKey(new Date()), qk = wkKey(new Date(+new Date(rk + 'T12:00:00') - 3 * 864e5));
+    const now = new Date(), rk = wkKey(now), calendar = calendarWeekKey(now);
+    const qk = rk === calendar ? prevWk(calendar) : calendar;
     const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString(), ts: fsNow()}, mref = ref.collection('m').doc(u.uid);
     const mcl = clsCur() && !window.gldNoCl ? {cl: clsCur(), lk: pclLook(), cv: pclMast(clsCur()).lv} : {}, mra = raPub(rk);
     if (mra && !window.gldNoRa) { try { await fsSetTs(mref, {...mdoc, ...mcl, ra: {...mra, wk: rk}}, true); } catch (e) { window.gldNoRa = 1; } }
@@ -15088,9 +15092,9 @@ function gGuildSum() {
 function gLeagueSum() {
   if (!S.settings.lbOn) return `<div class="card sysw gwin gsum2 glgsum" data-act="go" data-v="gleague" role="button"><div class="sysh gsh">[ ${T('LIGUES DE LA SEMAINE', 'WEEKLY LEAGUES')} ]</div><div class="row" style="gap:12px;align-items:center">${sTile('trophy', '#fb923c', 22)}<small class="muted" style="flex:1">${T('Affronte chaque semaine des aventuriers de ton niveau, même sans amis inscrits.', 'Face adventurers at your level every week, even without friends signed up.')}</small><span class="chev">${CHEV}</span></div></div>`;
   const L = lgS(); setTimeout(() => { lgRoll().then(() => lgJoin()).then(() => lgLoad(false)); }, 0);
-  const left = Math.max(0, Math.ceil((wkRange(wkKey(new Date()))[1] - Date.now()) / 864e5)), lc = LG[L.t][2];
+  const left = Math.max(0, Math.ceil((wkRange(calendarWeekKey(new Date()))[1] - Date.now()) / 864e5)), lc = LG[L.t][2];
   let pos = '', sub = T('Chargement…', 'Loading…'), top = '';
-  if (lgData && lgData.key === lgKey(wkKey(new Date()), L.t, lgG(L, wkKey(new Date()))) && !lgData.err) {
+  if (lgData && lgData.key === lgKey(calendarWeekKey(new Date()), L.t, lgG(L, calendarWeekKey(new Date()))) && !lgData.err) {
     const R = lgData.rows, i = R.findIndex(r => r.me), act = R.filter(r => r.x > 0).length, up = L.t < LG.length - 1 ? lgUp(act) : 0, dn = L.t > 0 ? lgDn(act) : 0;
     pos = i >= 0 ? T(i + 1 + (i ? 'e' : 'er'), '#' + (i + 1)) : '';
     sub = (i >= 0 ? `${T('sur', 'of')} ${R.length}` : `${R.length} ${T('aventuriers', 'adventurers')}`) + (i < 0 ? '' : up && i < up && act ? ` · <span style="color:var(--ok)">${T('zone de montée', 'promotion zone')}</span>` : dn && i >= act - dn ? ` · <span style="color:var(--warm)">${T('zone de descente', 'demotion zone')}</span>` : '');
@@ -15473,6 +15477,13 @@ function render() {
   if (GAME() && !S.active && S.history.length) setTimeout(revealCheck, 1500);
 }
 document.addEventListener('visibilitychange', raNoticeObserve);
+const earlyRaidTimeLeft = RaidEngine.raidEndsAt(RAID_EARLY_WINDOW.week) - Date.now();
+if (earlyRaidTimeLeft > 0 && dkey(Date.now()) >= RAID_EARLY_WINDOW.week) setTimeout(() => {
+  if (!S.guild || !GAME()) return;
+  raidCheck();
+  raNoticeObserve();
+  if (['graid', 'guild', 'gchat'].includes(cur().v) && !modals.length) render();
+}, earlyRaidTimeLeft);
 function afterRender(c) {
   raNoticeObserve();
   if (c.v === 'graid' && c.focusRaidCombo) setTimeout(() => { if (cur() === c) focusRaidNotice(); }, 0);

@@ -6,7 +6,7 @@ async function main() {
   const browser = await chromium.launch({headless: true});
   try {
     const page = await browser.newPage({
-      viewport: {width: 320, height: 690}, timezoneId: 'America/Toronto', locale: 'fr-CA'
+      viewport: {width: 320, height: 690}, timezoneId: 'America/Toronto', locale: 'fr-CA', serviceWorkers: 'block'
     });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -34,11 +34,15 @@ async function main() {
         ]}
       ]};
       const document = field => S.guild.mem.find(m => m.uid === 'me')[field] || [];
+      const emptyRaid = {exists: false};
       window.firebase = {
         apps: [{}],
         auth: () => ({currentUser: {uid: 'me'}}),
         firestore: () => ({
-          collection: () => ({doc: () => ({collection: () => ({doc: () => ({})})})}),
+          collection: () => ({doc: () => ({collection: name => ({doc: () => name === 'raidWeeks' ? {
+            get: async () => emptyRaid,
+            onSnapshot: next => { next(emptyRaid); return () => {}; }
+          } : {}})})}),
           runTransaction: async fn => fn({
             get: async () => ({exists: true, data: () => ({cm: document('cm'), cr: document('cr')})}),
             set: (ref, fields) => window.chatChanges.push(fields)
@@ -78,7 +82,7 @@ async function main() {
       assert.ok(await bubble.evaluate((el, {x, y}) => el.contains(document.elementFromPoint(x, y)), {x, y}));
       await page.mouse.move(x, y);
       await page.mouse.down();
-      const picker = chat.locator('.gcpick');
+      const picker = bubble.locator('..').locator('.gcpick');
       await picker.waitFor();
       await page.mouse.up();
       const b = await bubble.boundingBox(), p = await picker.boundingBox();
@@ -97,10 +101,17 @@ async function main() {
     assert.equal(await chat.locator('.gcm.me .gcrx').last().textContent(), '💪');
 
     const record = chat.locator('.gc-record').first();
+    const recordKey = await record.evaluate(el => el.closest('.gcm').dataset.k);
+    assert.match(recordKey, /^them\|/);
     await record.scrollIntoViewIfNeeded();
     const recordPicker = await checkPicker(record, 'left');
     await recordPicker.getByRole('button', {name: 'Cœur'}).click();
-    await page.waitForFunction(() => window.chatChanges.some(change => change.cr?.some(r => r.e === 1 && r.k.startsWith('them|'))));
+    try {
+      await page.waitForFunction(key => window.chatChanges.some(change => change.cr?.some(r => r.e === 1 && r.k === key)), recordKey);
+    } catch (error) {
+      const details = await page.evaluate(() => ({changes: window.chatChanges, toast: $('#toast').textContent}));
+      throw new Error(`Réaction attendue sur ${recordKey} · ${JSON.stringify({details, errors})}`, {cause: error});
+    }
     await page.evaluate(() => {
       S.settings.lang = 'en'; render();
     });
