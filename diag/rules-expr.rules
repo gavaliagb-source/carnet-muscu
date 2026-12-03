@@ -359,6 +359,8 @@ service cloud.firestore {
     function e10() { return request.time != null && request.time != null && request.time != null && request.time != null && request.time != null && request.time != null && request.time != null && request.time != null && request.time != null && request.time != null; }
     function e100() { return [e10(), e10(), e10(), e10(), e10(), e10(), e10(), e10(), e10(), e10()].hasOnly([true]); }
     match /exprtest/{id} { allow write: if [e100(), e100(), e100(), e100(), e100(), e100(), e100(), e100(), e100(), e100(), e100(), e100()].hasOnly([true]); }
+    match /exprtiny/{id} { allow write: if e10(); }
+    match /exprone/{id} { allow write: if e100(); }
     match /exprsmall/{id} { allow write: if [e100(), e100(), e100()].hasOnly([true]); }
     match /{path=**} { allow read, write: if false; }
   }
