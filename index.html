@@ -1122,6 +1122,21 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .raid-team-waiting{margin-top:5px;padding:7px 4px 1px;border-top:1px solid var(--raid-edge);color:var(--muted);font-size:12px}
 .raid-team-waiting summary{cursor:pointer}.raid-team-waiting ul{display:flex;gap:3px 14px;flex-wrap:wrap;padding:4px 0 0 16px;margin:0}
 #raid-confirm[data-raid-effect] h2{margin-bottom:6px}#raid-confirm .raid-effect-badge{--raid-tint:#6f9aed;margin:0 0 10px}
+.raid-rules-trigger{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#hdr .raid-rules-trigger{padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:700 12px system-ui}
+@media(max-width:360px){header:has(.raid-rules-trigger){padding-inline:10px;gap:5px}header:has(.raid-rules-trigger) #hdr{gap:5px}}
+#raid-rules{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden;padding:0}
+.raid-rules-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,#668bc9 13%,var(--card)),var(--card));box-shadow:0 4px 14px #0002}
+.raid-rules-head h2{margin:0;font-size:clamp(17px,5vw,24px);line-height:1.15}.raid-rules-head .btn{flex:none;min-height:40px;padding:6px 10px}
+.raid-rules-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px calc(16px + env(safe-area-inset-bottom));line-height:1.5}
+.raid-rules-section{--rules-tint:#6e9fe1;margin:0 0 10px;padding:12px;border:1px solid color-mix(in srgb,var(--rules-tint) 35%,var(--line));border-radius:13px;background:linear-gradient(145deg,color-mix(in srgb,var(--rules-tint) 10%,var(--card)),var(--card) 60%)}
+.raid-rules-section[data-raid-rule-section="lexicon"]{--rules-tint:#a18ae2}.raid-rules-section[data-raid-rule-section="rewards"]{--rules-tint:#dba86a}
+.raid-rules-section h3{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:16px}.raid-rules-section h3 .ico{flex:none;color:color-mix(in srgb,var(--rules-tint) 60%,var(--text))}
+.raid-rules-section ol{padding-inline-start:21px;margin:0}.raid-rules-section li::marker{color:color-mix(in srgb,var(--rules-tint) 55%,var(--text));font-weight:700}
+.raid-rules-section ol li+li,.raid-rules-section dl>div+div{margin-top:7px}.raid-rules-section dl,.raid-rules-section dd{margin:0}
+.raid-rules-section dt{font-weight:750}.raid-rules-section dd,.raid-rules-section p,.raid-rules-section li{font-size:13px;overflow-wrap:anywhere}
+.raid-rules-section p{margin:5px 0 0}.raid-rules-section h4{margin:10px 0 2px;font-size:14px}
+.raid-rules-lore{padding:7px 10px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:13px}.raid-rules-lore summary{cursor:pointer}.raid-rules-lore p{margin:6px 0 0}
 @media(min-width:680px){.raid-presentation .rden .rdatks{grid-template-columns:repeat(2,minmax(0,1fr))}.raid-loadout .row.between{flex:1 1 220px}}
 @media(prefers-reduced-motion:reduce){.raid-presentation .rdart .rdfx{animation:none}.raid-presentation .rdatk{transition:none}}
 .hcwrap:not(.big) .hcard{aspect-ratio:800/446;max-width:620px;margin:0 auto;display:flex;flex-direction:column;justify-content:space-between}
@@ -9422,7 +9437,7 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-03', fr: ["Le raid de guilde garde les PV à l’écran pendant le défilement, montre les dernières actions et indique les dégâts requis pour le butin.", "Un Œuf parasite absorbe aussi 25 % de l’Or de séance. Une éclosion maîtrisée rend la moitié de l’Or et de l’XP absorbés.", "Le raid de guilde affiche les effets et les dégâts estimés des attaques, leur impact après le coup et un résumé de l’équipe.", "Le raid bêta de guilde ouvre en avance et se termine dimanche 6 décembre au soir. Le cycle hebdomadaire reprend lundi 7 décembre."], en: ["Guild raids keep boss health visible as you scroll, show recent moves, and track the damage you need for loot.", "A Parasite egg also absorbs 25% of workout Gold. A controlled hatch returns half the Gold and XP it absorbed.", "Guild raids show attack effects and damage estimates, what landed after each action, and a compact team overview.", "The guild raid beta opens early and ends Sunday night, December 6. The weekly cycle resumes Monday, December 7."]},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-03', fr: ["Ouvre Règles dans le raid de guilde pour retrouver les étapes, le lexique et les récompenses.", "Le raid de guilde garde les PV à l’écran pendant le défilement, montre les dernières actions et indique les dégâts requis pour le butin.", "Un Œuf parasite absorbe aussi 25 % de l’Or de séance. Une éclosion maîtrisée rend la moitié de l’Or et de l’XP absorbés.", "Le raid de guilde affiche les effets et les dégâts estimés des attaques, leur impact après le coup et un résumé de l’équipe.", "Le raid bêta de guilde ouvre en avance et se termine dimanche 6 décembre au soir. Le cycle hebdomadaire reprend lundi 7 décembre."], en: ["Open Rules in the guild raid to see the steps, glossary, and rewards.", "Guild raids keep boss health visible as you scroll, show recent moves, and track the damage you need for loot.", "A Parasite egg also absorbs 25% of workout Gold. A controlled hatch returns half the Gold and XP it absorbed.", "Guild raids show attack effects and damage estimates, what landed after each action, and a compact team overview.", "The guild raid beta opens early and ends Sunday night, December 6. The weekly cycle resumes Monday, December 7."]},
   {v: '10.5.0', display: 'v10.5-beta', d: '2026-12-02', fr: ["La fiche du familier montre son humeur, son évolution, les cœurs du jour et ses pouvoirs de raid. Le bouton Caresser reste visible en bas.", "Choisis directement le RPE d’une série. Les réglages de repos sont regroupés, l’affichage du compagnon se règle dans Minuteur et son, et tu peux annuler « Parle-nous de toi ».", "Chat de guilde : bulles plus lisibles, messages regroupés par auteur, séparateurs par jour et réactions au-dessus des messages. Le chat affiche la meilleure performance par exercice à la fin de la séance.", "Après ta séance du jour, la carte de récupération cible l’entraînement de demain s’il est planifié.", "Tu peux masquer le compagnon du minuteur, laisser un coffre en attente avant de lancer le dé et rouvrir une séance d’étirements dans l’historique.", "Barnabé sépare les effets de ses objets de leur histoire. Le sac affiche les plafonds et un surplus de coffre se transforme en Or.", "Les notifications ouvrent la demande, le défi, la séance, le raid ou la récompense concernés.", "Les défis entre amis proposent de nouveaux formats rapides, six métriques et un gage facultatif.", "Les compagnons ont des pouvoirs de raid liés à leur humeur et à leur lien. De nouveaux consommables sont disponibles chez Barnabé et en Alchimie.", "Les coffres de séance peuvent donner des éclats de forge, de l’énergie de raid ou des objets tactiques.", "Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["The familiar sheet shows its mood, evolution, daily hearts and raid powers. The pet button stays visible at the bottom.", "Pick a set’s RPE directly. Rest options are grouped, companion visibility is in Timer and sound, and you can cancel “Tell us about you”.", "Guild chat: clearer bubbles, messages grouped by sender, day dividers, and reactions above messages. The chat shows your best performance per exercise after your workout.", "Once today’s workout is done, the recovery card focuses on tomorrow’s workout if one is scheduled.", "Hide the rest timer companion, leave a chest pending before rolling, and expand a stretching session in your history.", "Barnaby separates item effects from their lore. The bag shows inventory limits and excess chest potions turn into Gold.", "Notifications open the relevant request, challenge, workout, raid, or reward.", "Friend challenges offer new quick formats, six metrics, and an optional forfeit.", "Familiars gain raid powers based on their mood and bond. New consumables are available from Barnaby and Alchemy.", "Workout chests can award forge shards, raid energy or tactical items.", "Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
   {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
@@ -13676,6 +13691,64 @@ const RAID_BOSS = [
 ];
 const raidUiRange = ([min, max]) => min === max ? gFmt(min) : `${gFmt(min)}–${gFmt(max)}`;
 
+function raidRulesOpen(trigger) {
+  const context = raidBetaContext(wkKey(new Date()));
+  if (!context) return;
+  const {bossId, rulesVersion} = raidBetaStored(context) || raidBetaEmpty(context);
+  const min = gFmt(RaidEngine.lootThreshold);
+  const tactical = RaidEngine.usesTactics({rulesVersion});
+  const steps = [
+    [T('Gagne de l’énergie', 'Earn energy'), T('Enregistre tes séances. Les exercices du point faible du boss donnent 50 % d’énergie en plus.', 'Log your workouts. Training the boss’s weakness gives you 50% more energy.')],
+    [T('Attaque le boss', 'Attack the boss'), T(`Dépense ton énergie pour lancer ${raName('wpt')}, ${raName('ms1')} ou ${raName('ms')}, selon ton arme et ta classe. ${raName('ms3')} te rend de l’énergie.`,
+      `Spend energy on moves like ${raName('wpt')}, ${raName('ms1')} or ${raName('ms')}, depending on your weapon and class. ${raName('ms3')} gives you energy back.`)],
+    [T('Joue en équipe', 'Work as a team'), T('Tes coups mettent des dégâts de côté dans la Résonance. Tes alliés peuvent déclencher ces dégâts quand ils attaquent.', 'Your hits bank bonus damage as Resonance. Allies can trigger that damage when they attack.')],
+    [T('Fais tomber les paliers', 'Clear tiers'), T(`Vide autant de barres de vie que possible avant dimanche soir. Il te faut ${min} dégâts directs pour recevoir le butin.`,
+      `Clear as many health bars as you can by Sunday night. You need ${min} direct damage to earn loot.`)]
+  ];
+  const lexicon = [
+    [T('Palier', 'Tier'), T('Chaque palier a sa propre barre de vie. Quand tu la vides, tu gagnes ce palier et le suivant commence. Chaque palier gagné ajoute un coffre.',
+      'Each tier has its own health bar. Empty it to clear the tier and start the next one. Every tier you clear adds a chest.')],
+    [T('Énergie', 'Energy'), T('Tes séances donnent 1 point par série, ou 1 point pour 3 minutes de cardio ou d’étirements. Tu dépenses cette énergie pour utiliser tes attaques de raid.',
+      'Earn 1 point per set, or 1 point per 3 minutes of cardio or stretching. Spend that energy on raid moves.')],
+    [T('Point faible', 'Weakness'), T('Le type d’entraînement qui te rapporte 50 % d’énergie en plus cette semaine. Regarde la carte du boss pour savoir lequel.',
+      'The type of training that earns you 50% more energy this week. Check the boss card to see which one.')],
+    [T('Résonance', 'Resonance'), T('Le taux de base est de 25 % des dégâts que tu infliges, et seuls les coups de tes alliés peuvent déclencher ta réserve.',
+      'By default, your hits bank 25% of their damage, and only allies’ hits can trigger your pool.') +
+      (tactical ? ' ' + T('Contre Tordorage, un critique ajoute 15 % des dégâts de ce coup à la réserve.', 'Against Stormcoil, a critical hit adds an extra 15% of that hit’s damage to the pool.') : '')],
+    [T('Garde', 'Guard'), T('La protection du boss se prépare en général en 4 coups, ou en 3 quand il est enragé. Elle réduit de moitié les dégâts du prochain coup bloqué, sauf effet qui modifie ou traverse la Garde.',
+      'The boss usually readies its Guard after 4 hits, or 3 when enraged. Guard halves the damage of the next blocked hit unless a move changes or bypasses it.')],
+    [T('Particularité et Enragement', 'Trait and Enrage'), T('La particularité est l’effet propre au boss, comme les critiques plus fréquents chez Tordorage. Le boss s’enrage à 50 % des PV du premier palier, ou à 70 % pour Tordorage, et le reste aux paliers suivants.',
+      'A trait is a boss’s special effect, like Stormcoil’s more frequent critical hits. Bosses enrage at 50% health in Tier 1, or 70% for Stormcoil, and stay enraged in later tiers.')],
+    [T('Seuil de butin', 'Loot threshold'), T(`Inflige au moins ${min} dégâts directs dans le raid. Les dégâts de Résonance comptent pour l’équipe, mais pas pour ton seuil personnel.`,
+      `Deal at least ${min} direct damage in the raid. Resonance damage helps the team but doesn’t count toward your personal threshold.`)]
+  ];
+  const title = T('Règles et lexique du raid', 'Raid rules and glossary');
+  modal(`<div class="raid-rules-head"><h2>${title}</h2><button class="btn sm" data-act="close">${T('Fermer', 'Close')}</button></div>
+    <div class="raid-rules-body" tabindex="0">
+      <section class="raid-rules-section" data-raid-rule-section="steps"><h3>${ic('target', 17)}${T('Comment ça marche', 'How it works')}</h3>
+        <ol>${steps.map(([name, text]) => `<li><b>${esc(name)}</b><br>${esc(text)}</li>`).join('')}</ol></section>
+      <section class="raid-rules-section" data-raid-rule-section="lexicon"><h3>${ic('book', 17)}${T('Lexique', 'Glossary')}</h3>
+        <dl>${lexicon.map(([term, text]) => `<div><dt>${esc(term)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></section>
+      <section class="raid-rules-section" data-raid-rule-section="rewards"><h3>${ic('gift', 17)}${T('Récompenses et Œuf parasite', 'Rewards and Parasite egg')}</h3>
+        <h4>${T('Si le premier palier est tombé', 'If you clear Tier 1')}</h4>
+        <p>${T(`À la clôture du raid, avec au moins ${min} dégâts directs, tu reçois ${GOLD2.raid} Or et les coffres des paliers gagnés. Le premier donne un coffre rare, le deuxième un épique, le troisième un légendaire et les suivants un rare chacun.`,
+          `When the raid ends, if you dealt at least ${min} direct damage, you get ${GOLD2.raid} Gold and chests for the tiers you cleared. Tier 1 gives a Rare chest, Tier 2 an Epic, Tier 3 a Legendary, and each later tier a Rare.`)}</p>
+        <p>${T('La victoire donne aussi une pierre d’oubli et débloque le titre du boss.', 'Victory also awards a Stone of oblivion and unlocks the boss’s title.')}</p>
+        <h4>${T('Si le premier palier tient encore', 'If Tier 1 is still standing')}</h4>
+        <p>${T('Si la guilde a attaqué et que le premier palier tient toujours à la clôture, chaque membre ayant accès au raid reçoit un Œuf parasite, même sans avoir attaqué. Tu portes un seul œuf à la fois.',
+          'If the guild attacked and Tier 1 is still standing when the raid ends, every member with raid access gets a Parasite egg, even if they didn’t attack. You can carry one egg at a time.')}</p>
+        <p>${eggRates()}</p>
+        <p>${T(`Termine ${EGG_N} séances en ${EGG_DAYS} jours pour récupérer la moitié de l’XP et de l’Or absorbés et gagner le titre « Briseur de coquille ». Si le délai expire, tu perds tout ce que l’œuf a absorbé.`,
+          `Finish ${EGG_N} workouts within ${EGG_DAYS} days to recover half the XP and Gold it absorbed and earn the “Shell breaker” title. If time runs out, you lose everything the egg absorbed.`)}</p>
+      </section>
+      <details class="raid-rules-lore"><summary>${T('Légende du boss', 'Boss legend')} · ${esc(T(...RAID_BOSS[bossId]).split(',')[0])}</summary>
+        <p>${esc(T(...RAID_LORE[bossId]))}</p></details>
+    </div>`, {id: 'raid-rules', onclose: () => {
+      const source = trigger.isConnected ? trigger : document.querySelector('#hdr [data-act="raid-rules"]');
+      source?.focus({preventScroll: true});
+    }});
+}
+
 function raidUiEffect(key, preview) {
   const [, , , , effect, baseValue] = RA_ATK[key];
   const value = preview?.attack.talents ? RaidTactics.actionTerms(preview.attack).value : baseValue;
@@ -13749,6 +13822,11 @@ function raidUiCard(st) {
   const deadline = hero.querySelector('.rdsub > span');
   deadline.classList.add('raid-deadline');
   deadline.insertAdjacentHTML('afterbegin', ic('clock', 14));
+  const rulesLabel = T('Règles du raid', 'Raid rules');
+  const info = deadline.querySelector('[data-act="ibx"]');
+  info.dataset.act = 'raid-rules';
+  info.setAttribute('aria-label', rulesLabel);
+  hero.querySelector('[data-act="lore-r"]').outerHTML = loreBtn('raid-rules', state.bossId, T('Règles', 'Rules'));
   const [weakness, trait] = panel.querySelector('.rdtiles').children;
   weakness.insertAdjacentHTML('afterbegin', `<small class="raid-label">${ic('target', 14)}${T('Point faible', 'Weakness')}</small>`);
   trait.classList.add('raid-trait');
@@ -15713,6 +15791,9 @@ const VIEWS = {
 const chatBtn = () => { if (!S.guild) return ''; const k = gcUnread(); return `<button class="hbtn bellb" data-act="go" data-v="gchat" aria-label="${T('Chat de guilde', 'Guild chat')}">${IC('chat', '💬', 24)}${k ? `<b>${k > 9 ? '9+' : k}</b>` : ''}</button>`; };
 function headerRight(v) {
   if (v === 'guild') return chatBtn() + bellBtn();
+  if (v === 'graid' && raidBetaContext(wkKey(new Date()))) {
+    return `<button class="raid-rules-trigger" data-act="raid-rules" aria-label="${T('Règles du raid', 'Raid rules')}">${ic('book', 16)}${T('Règles', 'Rules')}</button>` + chatBtn();
+  }
   if (['graid', 'gguild'].includes(v)) return chatBtn();
   if (v === 'gchat') return ib(T('Chat de guilde', 'Guild chat'), T(
     `Les messages restent ${GC_DAYS} jours. Fais un appui long sur un message pour y réagir. Les attaques du raid apparaissent ici. Touche l’avatar d’un membre pour masquer ses messages.`,
@@ -16556,6 +16637,7 @@ function onClickAct0(e) {
     case 'at-classes': attrClasses(); break;
     case 'pcl-look': S.settings.look = b.dataset.v === 'f' ? 'f' : 'm'; save(); closeAll(); render(); attrOpen(); break;
     case 'pcl-info': pclInfo(b.dataset.k); break;
+    case 'raid-rules': raidRulesOpen(b); break;
     case 'lore-c': { const k = b.dataset.i; if (CLS_LORE[k]) loreModal(`<div class="lorei">${pclImg(k, 150)}</div>`, pclName(k), T(CLS_LORE[k][0], CLS_LORE[k][1])); break; }
     case 'lore-b': { const i = +b.dataset.i; if (BOSS_LORE_L[i]) loreModal(`<div class="lorei">${bossArt(i)}</div>`, T(BOSSES[i][0], BOSSES[i][1]), T(BOSS_LORE_L[i][0], BOSS_LORE_L[i][1])); break; }
     case 'lore-r': { const i = +b.dataset.i; if (RAID_LORE[i]) loreModal(`<div class="lorei"><span class="bart"><img src="boss/r${i}.webp" alt=""></span></div>`, T(RAID_BOSS[i][0], RAID_BOSS[i][1]).replace(/^./, c => c.toUpperCase()), T(RAID_LORE[i][0], RAID_LORE[i][1])); break; }

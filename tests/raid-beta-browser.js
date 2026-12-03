@@ -188,6 +188,29 @@ async function checkRaidPresentation(browser) {
   assert.match(await page.locator('.raid-status').textContent(), /Garde dans 4 coups.*Résonance déclenchable.*Œuf parasite/s);
   assert.match(await page.locator('.raid-loadout').textContent(), /Énergie.*kiwi · Prêt/s);
 
+  const rules = page.getByRole('dialog', {name: 'Règles et lexique du raid'});
+  const headerRules = page.locator('#hdr').getByRole('button', {name: 'Règles du raid'});
+  await headerRules.click();
+  assert.deepEqual(await rules.locator('section > h3').allTextContents(), ['Comment ça marche', 'Lexique', 'Récompenses et Œuf parasite']);
+  assert.equal(await rules.locator('ol li').count(), 4);
+  assert.equal(await rules.locator('dl dt').count(), 7);
+  assert.match(await rules.locator('[data-raid-rule-section="lexicon"]').textContent(), /25 %.*15 %.*750 dégâts directs/s);
+  assert.match(await rules.locator('[data-raid-rule-section="rewards"]').textContent(), /750 dégâts directs.*coffre rare.*30 % de l’XP et 25 % de l’Or.*4 séances en 28 jours.*Briseur de coquille/s);
+  const scroll = rules.locator('.raid-rules-body');
+  assert.ok(await scroll.evaluate(el => { el.scrollTop = el.scrollHeight; return el.scrollTop > 0 && el.scrollWidth === el.clientWidth; }));
+  await rules.locator('.raid-rules-lore summary').click();
+  assert.equal(await rules.locator('.raid-rules-lore p').isVisible(), true);
+  await rules.getByRole('button', {name: 'Fermer'}).click();
+  assert.equal(await rules.count(), 0);
+  assert.equal(await headerRules.evaluate(el => document.activeElement === el), true);
+  await boss.getByRole('button', {name: 'Règles du raid'}).click();
+  await rules.waitFor();
+  await page.keyboard.press('Escape');
+  await boss.getByRole('button', {name: 'Règles', exact: true}).click();
+  await rules.waitFor();
+  await rules.getByRole('button', {name: 'Fermer'}).click();
+  assert.equal(shared.get(model.key).state.revision, 0);
+
   const attacks = page.locator('.raid-presentation .rdatks');
   const attack = key => attacks.locator(`[data-k="${key}"]`);
   assert.match(await attack('wpt').textContent(), /Entaille.*saignement sous 24 h/s);
@@ -286,6 +309,10 @@ async function main() {
 
     const solo = await setup(browser, '', 'en');
     assert.equal(await solo.locator('.rdchip').textContent(), 'Tier 1');
+    await solo.locator('#hdr').getByRole('button', {name: 'Raid rules'}).click();
+    const help = solo.getByRole('dialog', {name: 'Raid rules and glossary'});
+    assert.deepEqual(await help.locator('section > h3').allTextContents(), ['How it works', 'Glossary', 'Rewards and Parasite egg']);
+    await help.getByRole('button', {name: 'Close'}).click();
     assert.match(await solo.locator('[data-raid-guard]').textContent(), /Guard in 2 hits/);
     const strike = solo.locator('.raidbox [data-k="g2"]');
     await strike.click();
