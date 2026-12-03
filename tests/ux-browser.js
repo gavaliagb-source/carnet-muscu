@@ -172,12 +172,15 @@ async function main() {
       frData['fb:friend'] = {d: {name: 'Testeur', ca: {'old-push': start}, cp: {'old-push': 30}, cpf: ['old-push']}};
       frLoad = async () => {};
       window.outbox = [];
+      const firestore = () => ({collection: () => ({doc: () => ({
+        set: async () => {},
+        collection: () => ({add: async data => window.outbox.push(data)})
+      })})});
+      firestore.FieldValue = {serverTimestamp: () => new Date()};
       window.firebase = {
         apps: [{}],
         auth: () => ({currentUser: {uid: 'self'}}),
-        firestore: () => ({collection: () => ({doc: () => ({collection: () => ({
-          add: async data => window.outbox.push(data)
-        })})})})
+        firestore
       };
       notifAdd({id: 'old-challenge', type: 'gg', key: 'ch-end:old-push', txt: 'Défi terminé'});
       setRoot('friends'); render();
