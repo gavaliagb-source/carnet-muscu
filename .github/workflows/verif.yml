@@ -31,7 +31,7 @@ jobs:
           git push
           echo "::error::Le dernier commit cassait la syntaxe de index.html : il a été annulé automatiquement."
       - name: Tests unitaires du raid et de l’interface
-        run: node --test tests/raid-engine.test.js tests/raid-tactics.test.js tests/raid-familiars.test.js tests/ux.test.js tests/guild-chat.test.js tests/workout-polish.test.js
+        run: node --test tests/raid-engine.test.js tests/raid-tactics.test.js tests/raid-familiars.test.js tests/raid-firestore.test.js tests/ux.test.js tests/guild-chat.test.js tests/workout-polish.test.js
       - name: Installer Chromium pour les tests
         if: steps.syn.outcome == 'success'
         run: |
