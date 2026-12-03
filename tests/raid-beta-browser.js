@@ -431,7 +431,7 @@ async function main() {
       grantRaidChestLoot(c); grantRaidChestLoot(c);
       return {gained: fgEarned() - before, energy: raidChestEnergy(wk), gold: c.gold, stock: shopWeek().items.filter(x => RaidFamiliars.hasItem(x.id)).map(x => [x.id, x.st, x.p0])};
     });
-    assert.deepEqual(chestLoot.stock, [['oil', 2, 50], ['breach', 2, 50], ['horn', 2, 60]]);
+    assert.deepEqual(chestLoot.stock, [['oil', 3, 50], ['breach', 3, 50], ['horn', 3, 60]]);
     assert.equal(chestLoot.gained, 16);
     assert.equal(chestLoot.energy, 2);
     assert.ok(chestLoot.gold >= 290 && chestLoot.gold <= 385);

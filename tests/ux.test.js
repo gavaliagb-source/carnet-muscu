@@ -33,7 +33,7 @@ test('Une séance terminée cible seulement la séance planifiée du lendemain',
     S, T: fr => fr, dayIdx: () => 1, schedR: i => routines[i - 1],
     cycleOn: () => false, dkey: date => new Date(date).toISOString().slice(0, 10),
     recScore: () => null, recovery: () => ({f: {push: .9, pull: .7}}), libEntry: name => ({p: [name]}),
-    HC: () => false, esc: x => x, musN: x => x, norm: x => x.toLowerCase(), CHEV: '›'
+    HC: () => false, esc: x => x, musN: x => x, musTN: x => x, norm: x => x.toLowerCase(), CHEV: '›'
   });
   assert.equal(call.formeData().done, true);
   assert.match(call.formeCard(), /Pour Pull B demain/);
