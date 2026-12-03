@@ -277,7 +277,8 @@ async function checkRaidPresentation(browser) {
   assert.match(await attack('wpt').textContent(), /Entaille.*saignement sous 24 h/s);
   assert.equal(await attack('wpt').getAttribute('data-raid-kind'), 'weapon');
   assert.match(await attack('ms1').textContent(), /Orbe de lumière.*Dégâts directs.*dégâts estimés.*Résonance générée/s);
-  assert.match(await attack('ms').textContent(), /Éveil.*−11.*4 énergie rendue/s);
+  /* 10.5.17 : le coût est passé sous le nom, avec les dégâts. */
+  assert.match(await attack('ms').textContent(), /Éveil.*4 énergie rendue.*−11/s);
   assert.equal(await attack('ms').locator('.raid-spend').getAttribute('aria-label'), 'Coût de 11 énergie');
   assert.match(await attack('ms3').textContent(), /Méditation profonde.*Gain d’énergie \+2/s);
   assert.equal(await attack('ms3').locator('.raid-gain').getAttribute('aria-label'), 'Gain de 2 énergie');

@@ -1102,8 +1102,8 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .raid-presentation .rdchip{position:absolute;top:10px;left:10px;z-index:2;margin:0;padding:5px 12px;border-radius:11px;
   background:linear-gradient(180deg,#f2d48a,#b8873a);color:#2a1c06;font-weight:800;font-size:12px;letter-spacing:.2px;
   border:1px solid #ffeab5;box-shadow:0 3px 10px #0008,inset 0 1px 0 #fff8}
-.raid-title{margin:-26px 14px 8px;position:relative;z-index:2;text-align:center;font-size:17px;font-weight:800;color:#f0d79a;
-  text-shadow:0 2px 6px #000c,0 0 16px #00000099}
+.raid-title{margin:9px 14px 7px;text-align:center;font-size:16.5px;font-weight:800;color:#f0d79a;text-shadow:0 2px 6px #000c}
+.raid-presentation .rdtop{padding:7px 12px 0;font-size:11.5px;color:#8fb3d4}
 .raid-gauge{position:relative;margin:0 16px 10px;display:flex;align-items:center;gap:7px}
 .raid-gauge::before,.raid-gauge::after{content:'';flex:none;width:13px;height:13px;transform:rotate(45deg);border-radius:3px;
   background:linear-gradient(135deg,#f6dc9c,#9a6f2c);border:1px solid #ffeab5;box-shadow:0 1px 4px #0009}
@@ -1138,17 +1138,19 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
   background:linear-gradient(165deg,color-mix(in srgb,var(--raid-tint) 70%,#122033),color-mix(in srgb,var(--raid-tint) 26%,#0a1220));
   border:1px solid color-mix(in srgb,var(--raid-tint) 72%,#38506c);box-shadow:inset 0 1px 0 #ffffff33,0 2px 7px #0007;color:#f2f8ff}
 .raid-presentation .rden .rdatk .raid-action-icon svg{width:27px;height:27px}
-.raid-presentation .rden .rdatk b{font-size:13.5px;line-height:1.16;color:#f4f9ff;text-shadow:0 1px 3px #0009}
+.raid-presentation .rden .rdatk b{font-size:12.5px;line-height:1.17;color:#f4f9ff;text-shadow:0 1px 3px #0009;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .raid-presentation .rden .rdatk .rdatkd,.raid-presentation .rden .rdatk .raid-effect-badge,
 .raid-presentation .rden .rdatk .raid-estimates{display:none}
 .raid-presentation .rden .rdatk .rdatkt>.row.between{flex-direction:column;align-items:flex-start;gap:3px}
-.raid-presentation .rden .rdatk .rdatkt{min-width:0;padding-right:40px}
+.raid-presentation .rden .rdatk .rdatkt{min-width:0;padding-right:2px;gap:0}
 .raid-presentation .rden .rdatk b{overflow-wrap:normal;word-break:normal;hyphens:none}
-.raid-presentation .rden .rdatk .rdcost{position:absolute;top:5px;right:5px;z-index:2;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;
+.raid-tile-meta{display:flex;align-items:center;gap:7px;margin-top:4px;flex-wrap:wrap}
+.raid-presentation .rden .rdatk .rdcost{flex:none;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;
   background:linear-gradient(180deg,#b2443a,#7d241f);border:1px solid #e79b86;color:#fff;box-shadow:0 2px 6px #0008}
 .raid-presentation .rden .rdatk .rdcost.raid-gain{background:linear-gradient(180deg,#2f8f62,#1c5f41);border-color:#8fe0b4}
 .raid-tile-dmg{display:block;font-size:11.5px;font-weight:800;color:#ffd9a0;line-height:1.1}
-.raid-presentation .rden .rdatk:disabled{filter:grayscale(.6) brightness(.72)}
+.raid-presentation .rden .rdatk:disabled{opacity:.52;filter:saturate(.75)}
 @media (max-width:330px){.raid-presentation .rden .rdatks{grid-template-columns:1fr}}
 .rddmg{position:absolute;left:50%;top:38%;z-index:6;pointer-events:none;font-weight:800;font-size:30px;color:#fff;
   text-shadow:0 2px 0 #7a1420,0 0 14px #ff6b7a;animation:rddmg 1s cubic-bezier(.2,.7,.3,1) forwards}
@@ -14016,6 +14018,12 @@ function raidUiCard(st) {
     cost.classList.add(gain ? 'raid-gain' : 'raid-spend');
     cost.innerHTML = `${gain ? '+' : '−'}${esc(amount)} ${ic('zap', 13)}`;
     cost.setAttribute('aria-label', gain ? T(`Gain de ${amount} énergie`, `Gain ${amount} energy`) : T(`Coût de ${amount} énergie`, `Costs ${amount} energy`));
+    /* 10.5.17 : coût et dégâts sur une même ligne sous le nom. Le badge flottant rognait le nom,
+       qui se cassait en syllabes (« Mé dita tion prof onde »). */
+    const meta = document.createElement('span');
+    meta.className = 'raid-tile-meta';
+    meta.append(cost);
+    button.querySelector('.rdatkt')?.append(meta);
     if (!preview) continue;
     const estimates = [preview.direct[1] > 0 && T(`${raidUiRange(preview.direct)} dégâts estimés`, `${raidUiRange(preview.direct)} estimated damage`),
       preview.resonance[1] > 0 && T(`+${raidUiRange(preview.resonance)} Résonance déclenchée`, `+${raidUiRange(preview.resonance)} Resonance triggered`),
@@ -14023,7 +14031,7 @@ function raidUiCard(st) {
     if (estimates.length) desc.insertAdjacentHTML('afterend', `<span class="raid-estimates">${estimates.map(value => `<span>${esc(value)}</span>`).join('')}</span>`);
     /* 10.5.16 : la tuile de la barre d'action n'a de place que pour le chiffre. */
     const punch = preview.direct[1] > 0 ? raidUiRange(preview.direct) : preview.generated[1] > 0 ? '+' + raidUiRange(preview.generated) : '';
-    if (punch) button.querySelector('.rdatkt')?.insertAdjacentHTML('beforeend', `<span class="raid-tile-dmg">${esc(punch)}</span>`);
+    if (punch) button.querySelector('.raid-tile-meta')?.insertAdjacentHTML('beforeend', `<span class="raid-tile-dmg">${esc(punch)}</span>`);
   }
 
   /* 10.5.16 : écran de combat — bannière, jauge ornée, bandeau d'état, puis la grille d'attaques.
