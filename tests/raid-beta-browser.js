@@ -8,7 +8,7 @@ let conflicts = 0;
 let race = null;
 
 async function setup(browser, uid, lang = 'fr', missingTactics = false, now = '2026-12-07T18:00:00Z') {
-  const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto'});
+  const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', serviceWorkers: 'block'});
   if (uid) pages.add(page);
   page.on('close', () => pages.delete(page));
   await page.clock.setFixedTime(new Date(now));

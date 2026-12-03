@@ -6,7 +6,7 @@ async function main() {
   const browser = await chromium.launch({headless: true});
   try {
     const page = await browser.newPage({
-      viewport: {width: 320, height: 690}, timezoneId: 'America/Toronto', locale: 'fr-CA'
+      viewport: {width: 320, height: 690}, timezoneId: 'America/Toronto', locale: 'fr-CA', serviceWorkers: 'block'
     });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -105,7 +105,7 @@ async function main() {
     assert.match(recordKey, /^them\|/);
     await record.scrollIntoViewIfNeeded();
     const recordPicker = await checkPicker(record, 'left');
-    await recordPicker.getByRole('button', {name: 'Cœur'}).dispatchEvent('click');
+    await recordPicker.getByRole('button', {name: 'Cœur'}).click();
     try {
       await page.waitForFunction(key => window.chatChanges.some(change => change.cr?.some(r => r.e === 1 && r.k === key)), recordKey);
     } catch (error) {
