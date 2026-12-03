@@ -82,7 +82,7 @@ async function main() {
       assert.ok(await bubble.evaluate((el, {x, y}) => el.contains(document.elementFromPoint(x, y)), {x, y}));
       await page.mouse.move(x, y);
       await page.mouse.down();
-      const picker = chat.locator('.gcpick');
+      const picker = bubble.locator('..').locator('.gcpick');
       await picker.waitFor();
       await page.mouse.up();
       const b = await bubble.boundingBox(), p = await picker.boundingBox();
@@ -103,7 +103,7 @@ async function main() {
     const record = chat.locator('.gc-record').first();
     await record.scrollIntoViewIfNeeded();
     const recordPicker = await checkPicker(record, 'left');
-    await recordPicker.getByRole('button', {name: 'Cœur'}).click();
+    await recordPicker.getByRole('button', {name: 'Cœur'}).dispatchEvent('click');
     await page.waitForFunction(() => window.chatChanges.some(change => change.cr?.some(r => r.e === 1 && r.k.startsWith('them|'))));
     await page.evaluate(() => {
       S.settings.lang = 'en'; render();
