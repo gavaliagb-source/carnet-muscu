@@ -6,5 +6,6 @@ const {doc, setDoc} = require('firebase/firestore');
   const db = env.authenticatedContext('U1').firestore();
   try { await setDoc(doc(db, 'exprtest/a'), {x: 1}); console.log('EXPR ACCEPTE (pas de plafond dans l emulateur)'); }
   catch (e) { console.log('EXPR REFUSE', e.message.slice(0, 400)); }
+  try { await setDoc(doc(db, 'exprsmall/a'), {x: 1}); console.log('SMALL ACCEPTE'); } catch (e) { console.log('SMALL REFUSE', e.message.slice(0, 300)); }
   await env.cleanup(); process.exit(0);
 })();
