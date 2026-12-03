@@ -150,45 +150,39 @@ service cloud.firestore {
     function raidItem(item) {
       return item in ['oil', 'breach', 'horn'];
     }
-    function raidFamiliarPlayer(p) {
+    function raidFamiliarPlayer(p, prev) {
       let familiar = p.familiar;
       let uses = p.familiarUses;
-      let activity = p.activityDays;
-      let energy = p.dailyNetEnergy;
-      let rest = p.bearRestDays;
-      let shield = p.strikeProtection;
-      let tactical = p.tacticalUses;
+      // Les champs inchangés du joueur ont déjà été validés. Ne contrôler que les
+      // changements garde l'écriture loin du plafond de 1 000 expressions.
+      let same = prev == {} ? [].toSet() : p.keys().toSet().difference(p.diff(prev).affectedKeys());
       // Le pouvoir ultime est distinct du rang. La date est celle de l'action, même sans familier.
-      return [
-        familiar.keys().hasOnly(['id', 'swaps']),
-        familiar.id in ['', 'panda', 'rhino', 'renard', 'axolotl', 'lion', 'pegase', 'sanglier',
-          'panthere', 'ours', 'tortue', 'fantome', 'parasite'],
-        familiar.swaps in [0, 1],
-        p.familiarRank in [0, 1, 2],
-        raidDay(p.familiarRankDay),
-        uses == {} || [
+      return (same.hasAll(['familiar', 'familiarRank', 'familiarRankDay']) || [
+          familiar.keys().hasOnly(['id', 'swaps']),
+          familiar.id in ['', 'panda', 'rhino', 'renard', 'axolotl', 'lion', 'pegase', 'sanglier',
+            'panthere', 'ours', 'tortue', 'fantome', 'parasite'],
+          familiar.swaps in [0, 1],
+          p.familiarRank in [0, 1, 2],
+          raidDay(p.familiarRankDay)
+        ].hasOnly([true]))
+        && (same.hasAll(['familiarUses']) || uses == {} || [
           uses.keys().hasOnly(['spectral', 'pegasus', 'ambush', 'siphon', 'infestation']),
           uses.get('spectral', 0) in [0, 1, 2],
           uses.get('pegasus', 0) in [0, 1, 2],
           uses.get('ambush', 0) in [0, 1],
           uses.get('siphon', 0) in [0, 1, 2, 3],
           uses.get('infestation', 0) in [0, 1]
-        ].hasOnly([true]),
-        p.familiarDays.keys().hasOnly(['fox', 'rhino', 'pegasusCurse', 'ember', 'ultimateMark', 'parasitePulse']),
-        tactical is map,
-        tactical.size() <= 7,
-        activity is list,
-        activity.size() <= 7,
-        energy is map,
-        energy.size() <= 7,
-        rest is list,
-        rest.size() <= 49,
-        p.bearEnergy in [0, 1, 2],
-        shield is map,
-        shield.size() <= 7,
-        str(p.get('pegasusToken', ''), 180),
-        raidDay(p.get('lastStrikeDay', p.familiarRankDay))
-      ].hasOnly([true]);
+        ].hasOnly([true]))
+        && (same.hasAll(['familiarDays'])
+          || p.familiarDays.keys().hasOnly(['fox', 'rhino', 'pegasusCurse', 'ember', 'ultimateMark', 'parasitePulse']))
+        && (same.hasAll(['tacticalUses']) || (p.tacticalUses is map && p.tacticalUses.size() <= 7))
+        && (same.hasAll(['activityDays']) || (p.activityDays is list && p.activityDays.size() <= 7))
+        && (same.hasAll(['dailyNetEnergy']) || (p.dailyNetEnergy is map && p.dailyNetEnergy.size() <= 7))
+        && (same.hasAll(['bearRestDays']) || (p.bearRestDays is list && p.bearRestDays.size() <= 49))
+        && (same.hasAll(['bearEnergy']) || p.bearEnergy in [0, 1, 2])
+        && (same.hasAll(['strikeProtection']) || (p.strikeProtection is map && p.strikeProtection.size() <= 7))
+        && str(p.get('pegasusToken', ''), 180)
+        && raidDay(p.get('lastStrikeDay', p.familiarRankDay));
     }
     function raidDelayed(hit) {
       let amount = hit.amount;
@@ -220,7 +214,7 @@ service cloud.firestore {
         state.dispelledCurseDay == null || raidDay(state.dispelledCurseDay),
         pending == [] || (priorRaid != null && pending == priorRaid.pending) || raidDelayed(pending[pending.size() - 1]),
         day == null
-          ? p.tacticalUses == oldUses && raidFamiliarPlayer(p)
+          ? p.tacticalUses == oldUses && raidFamiliarPlayer(p, prev)
           : !(day in oldUses)
             && p.tacticalUses.diff(oldUses).affectedKeys() == [day].toSet()
             && raidTacticalReceipt(day, id)
@@ -229,11 +223,17 @@ service cloud.firestore {
     function raidWeek(week, id) {
       let next = request.resource.data.state;
       let prior = resource == null ? null : resource.data.state;
+      return request.resource.data.lastActor == request.auth.uid && raidCore(next, prior, week)
+        && (next.rulesVersion == 'v10_0_beta'
+          || (next.rulesVersion == 'v10_1_beta' && raidTactics(next, prior))
+          || (next.rulesVersion == 'v10_2_beta' && raidFamiliars(next, prior, id)));
+    }
+    function raidCore(next, prior, week) {
       let now = request.time.toMillis();
       let stable = ['week', 'rulesVersion', 'endsAt', 'bossId'];
       let checked = ['guardDisabledUntil', 'isGuardActive', 'pending', 'resonanceQueue', 'healedDays'];
       let changed = prior == null ? checked.toSet() : next.diff(prior).affectedKeys();
-      return request.resource.data.lastActor == request.auth.uid && next.endsAt > now
+      return next.endsAt > now
         && (prior == null ? [
           raidDay(week),
           next.week == week,
@@ -263,10 +263,27 @@ service cloud.firestore {
         && (!changed.hasAny(['guardDisabledUntil', 'isGuardActive'])
           || ((next.guardDisabledUntil == null || next.guardDisabledUntil is int) && next.isGuardActive is bool))
         && (!changed.hasAny(['pending', 'resonanceQueue', 'healedDays'])
-          || (next.resonanceQueue is list && next.pending is list && next.healedDays is list && next.healedDays.size() <= 5))
-        && (next.rulesVersion == 'v10_0_beta'
-          || (next.rulesVersion == 'v10_1_beta' && raidTactics(next, prior))
-          || (next.rulesVersion == 'v10_2_beta' && raidFamiliars(next, prior, id)));
+          || (next.resonanceQueue is list && next.pending is list && next.healedDays is list && next.healedDays.size() <= 5));
+    }
+    // Sonde de diagnostic (10.5.10) : rejoue chaque partie du contrôle du raid sur une écriture
+    // refusée, pour savoir laquelle bloque. Elle n'écrit que dans le dossier du joueur.
+    function raidProbe(k, data) {
+      let next = data.state;
+      let raidPath = /databases/$(database)/documents/guilds/$(data.gid)/raidWeeks/$(data.week);
+      let prior = exists(raidPath) ? get(raidPath).data.state : null;
+      let uid = request.auth.uid;
+      return k == 'in' || (k == 'member' && isGuildMember(data.gid))
+        || (k == 'core' && raidCore(next, prior, data.week))
+        || (k == 'tactics' && raidTactics(next, prior))
+        || (k == 'player' && raidFamiliarPlayer(next.players[uid], prior == null ? {} : prior.players.get(uid, {})))
+        || (k == 'fam' && raidFamiliars(next, prior, data.gid + '/' + data.week))
+        || (k == 'all' && isGuildMember(data.gid) && raidCore(next, prior, data.week)
+          && raidFamiliars(next, prior, data.gid + '/' + data.week));
+    }
+    match /raidProbe/{uid}/p/{k} {
+      allow create, update: if isMe(uid) && d().keys().hasOnly(['state', 'gid', 'week']) && str(d().gid, 40)
+        && raidDay(d().week) && raidProbe(k, d());
+      allow delete: if isMe(uid);
     }
     match /guilds/{gid} {
       allow read: if signedIn();
@@ -324,7 +341,7 @@ service cloud.firestore {
       // Le reçu partage les contrôles de cette écriture atomique pour rester
       // sous la limite d'expressions de Firestore.
       return raid.lastActor == uid && raid.state.week == receipt.week && raid.state.tacticalDay == day
-        && p.tacticalUses[day] == receipt.item && raid.state.updatedAt == receipt.at && raidFamiliarPlayer(p);
+        && p.tacticalUses[day] == receipt.item && raid.state.updatedAt == receipt.at && raidFamiliarPlayer(p, {});
     }
     match /raidTacticalUsers/{uid}/days/{day} {
       allow get: if isMe(uid);

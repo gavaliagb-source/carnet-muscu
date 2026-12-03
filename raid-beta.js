@@ -416,7 +416,19 @@ async function raidBetaAttack(c, key, consumable = '') {
     } else if (code === 'permission-denied') {
       try { const txt = JSON.stringify({v: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '', action: key, consumable, stage, ...dbg}, (k, v) => typeof v === 'number' && (!Number.isFinite(v) || Object.is(v, -0)) ? '__' + (Object.is(v, -0) ? '-0' : v) + '__' : v === undefined ? '__undef__' : v); localStorage.setItem('rl-raiddbg', txt); window.raidDbgTxt = txt; } catch (e) {}
       toast(T('Le serveur a refusé cette action de raid.', 'The server rejected this raid action.'));
-      setTimeout(() => modal(`<h2 style="margin:0 0 6px">${T('Le serveur a refusé cette action de raid', 'The server rejected this raid action')}</h2><p class="small muted">${T('Pour trouver la cause, copie le diagnostic et envoie-le à ton assistant.', 'To find the cause, copy the diagnostic and send it to your assistant.')}</p><button class="btn primary block" onclick="try{navigator.clipboard.writeText(window.raidDbgTxt||localStorage.getItem('rl-raiddbg')||'');this.textContent='${T('Copié!', 'Copied!')}'}catch(e){}">${T('Copier le diagnostic', 'Copy diagnostic')}</button><button class="btn block" style="margin-top:8px" data-act="close">${T('Fermer', 'Close')}</button>`), 1500);
+      const showDbg = () => modal(`<h2 style="margin:0 0 6px">${T('Le serveur a refusé cette action de raid', 'The server rejected this raid action')}</h2><p class="small muted">${T('Pour trouver la cause, copie le diagnostic et envoie-le à ton assistant.', 'To find the cause, copy the diagnostic and send it to your assistant.')}</p><button class="btn primary block" onclick="try{navigator.clipboard.writeText(window.raidDbgTxt||localStorage.getItem('rl-raiddbg')||'');this.textContent='${T('Copié!', 'Copied!')}'}catch(e){}">${T('Copier le diagnostic', 'Copy diagnostic')}</button><button class="btn block" style="margin-top:8px" data-act="close">${T('Fermer', 'Close')}</button>`);
+      /* 10.5.10 : des sondes rejouent chaque partie du contrôle serveur pour trouver celle qui bloque */
+      const probe = async () => {
+        if (!c.guildId || !dbg.next) return;
+        const out = {};
+        for (const k of ['in', 'member', 'core', 'tactics', 'player', 'fam', 'all']) {
+          const ref = fbDb().collection('raidProbe').doc(c.playerId).collection('p').doc(k);
+          try { await ref.set({state: raidBetaClean(dbg.next), gid: c.guildId, week: c.week}); out[k] = 'ok'; ref.delete().catch(() => {}); }
+          catch (e) { out[k] = String(e?.code || e?.message || e).replace(/^firestore\//, ''); }
+        }
+        try { const txt = JSON.stringify({...JSON.parse(window.raidDbgTxt), probes: out}); localStorage.setItem('rl-raiddbg', txt); window.raidDbgTxt = txt; } catch (e) {}
+      };
+      Promise.race([probe().catch(() => {}), new Promise(done => setTimeout(done, 12000))]).then(() => setTimeout(showDbg, 300));
     } else if (code === 'invalid-argument') {
       toast(T('Les données de l’action de raid sont invalides.', 'The raid action data is invalid.'));
     } else if (!navigator.onLine) {
