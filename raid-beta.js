@@ -400,12 +400,10 @@ async function raidBetaAttack(c, key, consumable = '') {
     raidBetaReward(c, result.state);
     if (cur().v === 'graid') raRefresh();
     const {directDamage, resonanceTriggered, hits} = result;
-    const hit = document.querySelector('#app .rdart');
-    /* 10.5.13 : les attaques sont loin sous le boss. On saute dessus pour que le coup se voie. */
-    try {
-      const box = hit?.getBoundingClientRect();
-      if (box && (box.top < 56 || box.bottom > innerHeight - 40)) hit.scrollIntoView({block: 'center', behavior: 'auto'});
-    } catch (e) {}
+    /* 10.5.14 : jouer le coup sur le boss que l'on voit — le grand, ou le petit en haut si on est descendu. */
+    const visible = el => { const b = el?.getBoundingClientRect(); return b && b.bottom > 60 && b.top < innerHeight - 30; };
+    const arts = [...document.querySelectorAll('#app .rdart')];
+    const hit = arts.find(visible) || arts[0];
     raFx(hit, key, hits.some(h => h.guarded), c, result);
     if (hits.length) sfx(hits.some(h => h.guarded) ? 'block' : RA_SND[key] || 'slash');
     if (directDamage) toast(T(`${directDamage} dégâts directs · ${resonanceTriggered} de Résonance déclenchée`, `${directDamage} direct damage · ${resonanceTriggered} Resonance triggered`));

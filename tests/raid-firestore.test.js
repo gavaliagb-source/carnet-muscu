@@ -118,7 +118,7 @@ function client(savedContext) {
     S: {guild: {id: guildId, me: uid, mem: []}, raidBetaSessions: {[week]: savedContext},
       history: [{id: 'today', date: new Date(now).toISOString(), exercises: []}]},
     navigator: {onLine: true}, console: {warn: (_label, _details, error) => errors.push(error)},
-    document: {addEventListener() {}, querySelector: () => null},
+    document: {addEventListener() {}, querySelector: () => null, querySelectorAll: () => []},
     dkey: dayKey, wkKey: () => week, wkRange: () => [Date.parse(week), Date.parse('2026-12-07')],
     fbMe: () => ({uid}), fbSignIn: async () => ({uid}), fbDb: () => db,
     FRS: () => ({list: []}), frData: {}, cardRa: () => null, raBossIdx: () => 5, raHeal: () => ({days: []}),
