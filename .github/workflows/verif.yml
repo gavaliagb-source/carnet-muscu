@@ -32,17 +32,26 @@ jobs:
           echo "::error::Le dernier commit cassait la syntaxe de index.html : il a été annulé automatiquement."
       - name: Tests unitaires du raid et de l’interface
         run: node --test tests/raid-engine.test.js tests/raid-tactics.test.js tests/raid-familiars.test.js tests/ux.test.js tests/guild-chat.test.js tests/workout-polish.test.js
-      - name: Tests dans le navigateur
+      - name: Installer Chromium pour les tests
         if: steps.syn.outcome == 'success'
         run: |
           npm i --no-save playwright@1.48.2 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
+      - name: Tests dans le navigateur
+        if: steps.syn.outcome == 'success'
+        run: |
           (python3 -m http.server 8770 >/dev/null 2>&1 &)
           sleep 2
-          node tests/data-integrity.js http://localhost:8770/
-          node tests/raid-beta-browser.js http://localhost:8770/
-          node tests/exercise-identity.js http://localhost:8770/
-          node tests/ux-browser.js http://localhost:8770/
-          node tests/guild-chat-browser.js http://localhost:8770/
-          node tests/workout-polish-browser.js http://localhost:8770/
-          node tests/en-scan.js http://localhost:8770/
+          for test in data-integrity raid-beta-browser exercise-identity ux-browser guild-chat-browser workout-polish-browser en-scan; do
+            if output=$(node "tests/$test.js" http://localhost:8770/ 2>&1); then
+              printf '%s\n' "$output"
+            else
+              printf '%s\n' "$output"
+              detail=$(printf '%s\n' "$output" | tail -25)
+              detail=${detail//'%'/'%25'}
+              detail=${detail//$'\r'/'%0D'}
+              detail=${detail//$'\n'/'%0A'}
+              printf '::error title=%s::%s\n' "$test" "$detail"
+              exit 1
+            fi
+          done
