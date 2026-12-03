@@ -34,11 +34,15 @@ async function main() {
         ]}
       ]};
       const document = field => S.guild.mem.find(m => m.uid === 'me')[field] || [];
+      const emptyRaid = {exists: false};
       window.firebase = {
         apps: [{}],
         auth: () => ({currentUser: {uid: 'me'}}),
         firestore: () => ({
-          collection: () => ({doc: () => ({collection: () => ({doc: () => ({})})})}),
+          collection: () => ({doc: () => ({collection: name => ({doc: () => name === 'raidWeeks' ? {
+            get: async () => emptyRaid,
+            onSnapshot: next => { next(emptyRaid); return () => {}; }
+          } : {}})})}),
           runTransaction: async fn => fn({
             get: async () => ({exists: true, data: () => ({cm: document('cm'), cr: document('cr')})}),
             set: (ref, fields) => window.chatChanges.push(fields)
