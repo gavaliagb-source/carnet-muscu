@@ -1096,8 +1096,13 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .raid-presentation .rdhero{padding:0 0 12px;overflow:hidden}
 .raid-stage{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;border-radius:21px 21px 0 0;background:#060b13}
 .raid-stage>.rdart{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:0;margin:0}
-.raid-stage>.rdart>img{width:100%;height:100%;object-fit:contain;object-position:50% 50%;position:relative;z-index:1}
-.raid-stage-back{position:absolute;inset:0;z-index:0;background-size:cover;background-position:50% 45%;filter:blur(22px) saturate(1.25) brightness(.62);transform:scale(1.22)}
+.raid-stage>.rdart{z-index:1}
+.raid-stage>.rdart>img{width:100%;height:100%;object-fit:contain;object-position:50% 52%;
+  filter:drop-shadow(0 10px 16px #02060cb3) drop-shadow(0 0 22px #00000066)}
+/* 10.5.19 : décor large derrière le boss. Sans image de décor, le dégradé d'ambiance reste seul. */
+.raid-stage-back{position:absolute;inset:0;z-index:0;background-size:cover;background-position:50% 50%}
+.raid-stage-floor{position:absolute;left:50%;bottom:7%;z-index:0;width:62%;height:13%;transform:translateX(-50%);
+  background:radial-gradient(ellipse at center,#00000090,transparent 72%);filter:blur(5px)}
 .raid-stage::after{content:'';position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(130% 90% at 50% 35%,transparent 36%,#040810cc 86%),linear-gradient(180deg,#040810a6 0,transparent 24%,transparent 58%,#060c15f2 100%)}
 .raid-presentation .rdchip{position:absolute;top:10px;left:10px;z-index:2;margin:0;padding:5px 12px;border-radius:11px;
@@ -3488,6 +3493,7 @@ function finishWorkout() {
 /* L'appli a été rechargée pendant l'écran de fin (souvent quand l'appareil photo s'ouvre sur Android) : on le rouvre en version courte */
 /* ===== Easter egg (9.205) : un fantôme perdu dans les limbes de l'appli. Il se cache dans un écran ; touche-le 3 fois (il change d'écran à chaque fois) pour le ramener : il devient ton compagnon ===== */
 var GHOST_ART = true;
+var BOSS_BG = false; /* passe à true quand boss/bg0..bg5.webp existent */
 const GH_VIEWS = ['history', 'stats', 'exercises', 'measures', 'settings', 'bestiary', 'shadows', 'garmory', 'friends', 'timers', 'stretch', 'year'];
 const GH_SAY = [["Oh! Tu me vois? Je suis perdu… je crois que je venais d'ailleurs.", "Oh! You can see me? I'm lost… I think I came from somewhere else."], ["C'est plus froid ici. On s'approche, je le sens.", "It's colder here. We're getting close, I can feel it."], ["Ma lanterne… elle se rallume! Je peux rester avec toi?", "My lantern… it's glowing again! Can I stay with you?"]];
 const GH_TEST_VIEWS = [
@@ -14043,8 +14049,8 @@ function raidUiCard(st) {
   const stage = hero.querySelector('.rdstage');
   if (stage) {
     stage.classList.add('raid-stage');
-    const src = stage.querySelector('img')?.getAttribute('src');
-    if (src) stage.insertAdjacentHTML('afterbegin', `<span class="raid-stage-back" style="background-image:url('${src}')"></span>`);
+    stage.insertAdjacentHTML('afterbegin', `<span class="raid-stage-floor"></span>`);
+    if (BOSS_BG) stage.insertAdjacentHTML('afterbegin', `<span class="raid-stage-back" style="background-image:url('boss/bg${state.bossId}.webp')"></span>`);
     const chip = hero.querySelector('.rdchip');
     if (chip) stage.append(chip);
   }
