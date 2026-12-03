@@ -150,45 +150,39 @@ service cloud.firestore {
     function raidItem(item) {
       return item in ['oil', 'breach', 'horn'];
     }
-    function raidFamiliarPlayer(p) {
+    function raidFamiliarPlayer(p, prev) {
       let familiar = p.familiar;
       let uses = p.familiarUses;
-      let activity = p.activityDays;
-      let energy = p.dailyNetEnergy;
-      let rest = p.bearRestDays;
-      let shield = p.strikeProtection;
-      let tactical = p.tacticalUses;
+      // Les champs inchangés du joueur ont déjà été validés. Ne contrôler que les
+      // changements garde l'écriture loin du plafond de 1 000 expressions.
+      let same = prev == {} ? [].toSet() : p.keys().toSet().difference(p.diff(prev).affectedKeys());
       // Le pouvoir ultime est distinct du rang. La date est celle de l'action, même sans familier.
-      return [
-        familiar.keys().hasOnly(['id', 'swaps']),
-        familiar.id in ['', 'panda', 'rhino', 'renard', 'axolotl', 'lion', 'pegase', 'sanglier',
-          'panthere', 'ours', 'tortue', 'fantome', 'parasite'],
-        familiar.swaps in [0, 1],
-        p.familiarRank in [0, 1, 2],
-        raidDay(p.familiarRankDay),
-        uses == {} || [
+      return (same.hasAll(['familiar', 'familiarRank', 'familiarRankDay']) || [
+          familiar.keys().hasOnly(['id', 'swaps']),
+          familiar.id in ['', 'panda', 'rhino', 'renard', 'axolotl', 'lion', 'pegase', 'sanglier',
+            'panthere', 'ours', 'tortue', 'fantome', 'parasite'],
+          familiar.swaps in [0, 1],
+          p.familiarRank in [0, 1, 2],
+          raidDay(p.familiarRankDay)
+        ].hasOnly([true]))
+        && (same.hasAll(['familiarUses']) || uses == {} || [
           uses.keys().hasOnly(['spectral', 'pegasus', 'ambush', 'siphon', 'infestation']),
           uses.get('spectral', 0) in [0, 1, 2],
           uses.get('pegasus', 0) in [0, 1, 2],
           uses.get('ambush', 0) in [0, 1],
           uses.get('siphon', 0) in [0, 1, 2, 3],
           uses.get('infestation', 0) in [0, 1]
-        ].hasOnly([true]),
-        p.familiarDays.keys().hasOnly(['fox', 'rhino', 'pegasusCurse', 'ember', 'ultimateMark', 'parasitePulse']),
-        tactical is map,
-        tactical.size() <= 7,
-        activity is list,
-        activity.size() <= 7,
-        energy is map,
-        energy.size() <= 7,
-        rest is list,
-        rest.size() <= 49,
-        p.bearEnergy in [0, 1, 2],
-        shield is map,
-        shield.size() <= 7,
-        str(p.get('pegasusToken', ''), 180),
-        raidDay(p.get('lastStrikeDay', p.familiarRankDay))
-      ].hasOnly([true]);
+        ].hasOnly([true]))
+        && (same.hasAll(['familiarDays'])
+          || p.familiarDays.keys().hasOnly(['fox', 'rhino', 'pegasusCurse', 'ember', 'ultimateMark', 'parasitePulse']))
+        && (same.hasAll(['tacticalUses']) || (p.tacticalUses is map && p.tacticalUses.size() <= 7))
+        && (same.hasAll(['activityDays']) || (p.activityDays is list && p.activityDays.size() <= 7))
+        && (same.hasAll(['dailyNetEnergy']) || (p.dailyNetEnergy is map && p.dailyNetEnergy.size() <= 7))
+        && (same.hasAll(['bearRestDays']) || (p.bearRestDays is list && p.bearRestDays.size() <= 49))
+        && (same.hasAll(['bearEnergy']) || p.bearEnergy in [0, 1, 2])
+        && (same.hasAll(['strikeProtection']) || (p.strikeProtection is map && p.strikeProtection.size() <= 7))
+        && str(p.get('pegasusToken', ''), 180)
+        && raidDay(p.get('lastStrikeDay', p.familiarRankDay));
     }
     function raidDelayed(hit) {
       let amount = hit.amount;
@@ -220,7 +214,7 @@ service cloud.firestore {
         state.dispelledCurseDay == null || raidDay(state.dispelledCurseDay),
         pending == [] || (priorRaid != null && pending == priorRaid.pending) || raidDelayed(pending[pending.size() - 1]),
         day == null
-          ? p.tacticalUses == oldUses && raidFamiliarPlayer(p)
+          ? p.tacticalUses == oldUses && raidFamiliarPlayer(p, prev)
           : !(day in oldUses)
             && p.tacticalUses.diff(oldUses).affectedKeys() == [day].toSet()
             && raidTacticalReceipt(day, id)
