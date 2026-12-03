@@ -687,7 +687,7 @@ function raidBetaCard(st) {
     <div class="rdtile"><b>${T(RA_TRAIT[bi][0], RA_TRAIT[bi][1])}</b><span>${esc(trait)}</span></div></div>
     <div class="rdst${guardActive ? ' warn' : ''}" data-raid-guard aria-live="polite">${guard}</div>
     ${tactical ? raidTacticalHtml(st, now) : ''}
-    <div class="rdtile" style="margin:8px 0"><b>${T('Résonance déclenchable', 'Available Resonance')} · ${fmt(available)}</b><div class="rdbar"><i style="width:${totalResonance ? 100 * available / totalResonance : 0}%"></i></div><small>${T(`${fmt(own)} en attente d’un coéquipier`, `${fmt(own)} waiting for a teammate`)}</small></div>
+    <div class="rdtile" style="margin:8px 0"><b>${T('Résonance déclenchable', 'Available Resonance')} · ${fmt(available)}</b><div class="rdbar"><i style="width:${totalResonance ? 100 * available / totalResonance : 0}%"></i></div><small>${rows.length > 1 ? T(`${fmt(own)} en attente d’un coéquipier`, `${fmt(own)} waiting for a teammate`) : T(`${fmt(own)} en attente : il faut un coéquipier dans ta guilde pour la déclencher`, `${fmt(own)} waiting: you need a teammate in your guild to set it off`)}</small></div>
     ${rewards.length ? `<p class="small muted">${T('Coffres des paliers validés', 'Cleared tier chests')} · ${rewards.join(' · ')}${state.tier > 5 ? ` · +${state.tier - 5}` : ''}</p>` : ''}
     ${eggBanner({...st, done: st.done || context.local || (!context.guildId && context.participants?.length === 1)})}
     <div class="rden"><div class="row between"><b>${T('Tes attaques', 'Your attacks')}</b><span class="rdenpill">${T('Énergie', 'Energy')} <b>${fmt(energy)}</b></span></div>
