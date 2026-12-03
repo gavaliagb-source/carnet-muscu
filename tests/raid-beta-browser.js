@@ -7,13 +7,16 @@ const pages = new Set();
 let conflicts = 0;
 let race = null;
 
-async function setup(browser, uid, lang = 'fr', missingTactics = false, now = '2026-12-07T18:00:00Z') {
+async function setup(browser, uid, lang = 'fr', missingScript = '', now = '2026-12-07T18:00:00Z', errors = []) {
   const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', serviceWorkers: 'block'});
   if (uid) pages.add(page);
   page.on('close', () => pages.delete(page));
   await page.clock.setFixedTime(new Date(now));
   await page.route(/^https:\/\//, route => route.abort());
-  if (missingTactics) await page.route('**/raid-tactics.js', route => route.abort());
+  if (missingScript) {
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/' + missingScript, route => route.abort());
+  }
   await page.exposeFunction('readRaidTest', key => shared.get(key) || null);
   await page.exposeFunction('writeRaidTest', async (reads, writes) => {
     if (race && reads.some(([key, value]) => key === race.key && value?.state?.revision === race.revision)) await new Promise(resolve => {
@@ -359,10 +362,22 @@ async function main() {
     await checkEarlyGuildRaid(browser);
     await checkRaidPresentation(browser);
     await checkEggWorkout(browser);
-    const pendingUpdate = await setup(browser, '', 'en', true);
+    const pendingUpdate = await setup(browser, '', 'en', 'raid-tactics.js');
     assert.match(await pendingUpdate.locator('.rden').textContent(), /Reload the app to access this raid/);
     assert.equal(await pendingUpdate.locator('.raidbox [data-k="g2"]').isDisabled(), true);
     await pendingUpdate.close();
+    const errors = [];
+    const missingClient = await setup(browser, 'alice', 'fr', 'raid-beta.js', undefined, errors);
+    assert.match(await missingClient.locator('.raidbox [role="status"]').textContent(), /Le module de raid n’a pas chargé/);
+    assert.equal(await missingClient.locator('.raidbox [data-act="ra-atk"]').count(), 0);
+    assert.equal(await missingClient.evaluate(() => {
+      setRoot('train'); render();
+      raNotif();
+      raidCheck();
+      return !raidContext(wkKey(new Date()));
+    }), true);
+    assert.deepEqual(errors, []);
+    await missingClient.close();
 
     const solo = await setup(browser, '', 'en');
     assert.equal(await solo.locator('.rdchip').textContent(), 'Tier 1');
