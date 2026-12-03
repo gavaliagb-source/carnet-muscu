@@ -16,7 +16,7 @@ jobs:
           java-version: '21'
       - run: npm i --no-save firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10 >/dev/null 2>&1
       - name: Payload reel
-        run: npx firebase emulators:exec --only firestore --project demo-diag "node diag/run.js"
+        run: npx firebase emulators:exec --only firestore --project demo-diag "node diag/run.js && DIAG_RULES=diag/compact.rules node diag/run.js"
       - name: Marge
         if: always()
         run: npx firebase emulators:exec --only firestore --project demo-diag "node diag/margin.js"
