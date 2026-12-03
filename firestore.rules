@@ -318,7 +318,7 @@ service cloud.firestore {
       // Le reçu partage les contrôles de cette écriture atomique pour rester
       // sous la limite d'expressions de Firestore.
       return raid.lastActor == uid && raid.state.week == receipt.week && raid.state.tacticalDay == day
-        && p.tacticalUses[day] == receipt.item && raid.state.updatedAt == receipt.at && raidFamiliarPlayer(p);
+        && p.tacticalUses[day] == receipt.item && raid.state.updatedAt == receipt.at && raidFamiliarPlayer(p, {});
     }
     match /raidTacticalUsers/{uid}/days/{day} {
       allow get: if isMe(uid);

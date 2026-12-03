@@ -4,11 +4,11 @@ const {doc, setDoc} = require('firebase/firestore');
 (async () => {
   const base = fs.readFileSync('firestore.rules', 'utf8');
   const {prior, next} = JSON.parse(fs.readFileSync('diag/payload.json', 'utf8'));
-  const e10 = Array(10).fill('request.time != null').join(' && ');
+  const e10 = '[' + Array(10).fill('true').join(', ') + '].hasOnly([true])';
   const path = 'guilds/G1/raidWeeks/2026-12-02';
   const res = {};
-  for (const K of [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26]) {
-    const pad = K ? '[' + Array(K).fill('e10()').join(', ') + '].hasOnly([true])' : 'true';
+  for (const K of [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340]) {
+    const pad = K ? '[' + Array(K / 10).fill('e10()').join(', ') + '].hasOnly([true])' : 'true';
     let r = base.replace("    match /{path=**} { allow read, write: if false; }", "    function e10() { return " + e10 + "; }\n    match /pad/{id} { allow write: if " + pad + "; }\n    match /{path=**} { allow read, write: if false; }");
     r = r.replace("&& raidWeek(week, gid + '/' + week);", "&& raidWeek(week, gid + '/' + week) && " + pad + ";");
     const env = await initializeTestEnvironment({projectId: 'demo-m' + K, firestore: {host: '127.0.0.1', port: 8080, rules: r}});
