@@ -17,6 +17,9 @@ jobs:
       - run: npm i --no-save firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10 >/dev/null 2>&1
       - name: Payload reel
         run: npx firebase emulators:exec --only firestore --project demo-diag "node diag/run.js"
+      - name: Marge
+        if: always()
+        run: npx firebase emulators:exec --only firestore --project demo-diag "node diag/margin.js"
       - name: Plafond
         if: always()
         run: npx firebase emulators:exec --only firestore --project demo-diag "node diag/expr.js"
