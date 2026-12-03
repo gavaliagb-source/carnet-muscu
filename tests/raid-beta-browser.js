@@ -153,10 +153,85 @@ async function checkEarlyGuildRaid(browser) {
   await page.close();
 }
 
+async function checkRaidPresentation(browser) {
+  const page = await setup(browser, 'sage');
+  page.setDefaultTimeout(6500);
+  const model = await page.evaluate(() => {
+    S.guild.id = 'raid-ui';
+    S.guild.mem = [{uid: 'sage', n: 'Camille'}, {uid: 'bob', n: 'Bob'}, {uid: 'sam', n: 'Sam'}];
+    attrSt().cls = 'ms';
+    const name = 'Rowing Assis (Machine)';
+    S.history = [80, 100].map((w, i) => ({id: 'row-' + i, date: new Date(Date.now() - (2 - i) * 60000).toISOString(),
+      exercises: [{name, sets: [{w, r: 10}]}]}));
+    S.eq = norm(name);
+    S.comp = {act: 'ours', own: {ours: {h: 170, n: 'kiwi'}}};
+    PC = {};
+    const context = raidBetaContext(wkKey(new Date()));
+    const state = RaidEngine.createRaid(context.week, 5, raidBetaEmpty(context).endsAt);
+    raidBetaAccept(context, state);
+    raNoticeObserve();
+    return {key: raidBetaDoc(context).path, state};
+  });
+  shared.set(model.key, {state: model.state, lastActor: 'sage'});
+  await page.setViewportSize({width: 320, height: 740});
+
+  const boss = page.locator('.raid-presentation .rdhero');
+  assert.match(await boss.locator('.rdname').textContent(), /Tordorage/);
+  assert.equal(await boss.locator('.rdart img').getAttribute('src'), 'boss/r5.webp');
+  assert.equal(await boss.locator('.rdchip').textContent(), 'Palier 1');
+  const health = boss.getByRole('progressbar', {name: 'Vie du boss'});
+  assert.equal(await health.getAttribute('aria-valuenow'), '3000');
+  assert.match(await boss.locator('.raid-deadline').textContent(), /Jusqu’au dimanche soir/);
+  assert.match(await page.locator('.rdtiles').textContent(), /Point faible\s*Terre.*\+50 % d’énergie.*Particularité\s*Tempête/s);
+  assert.match(await page.locator('.raid-status').textContent(), /Garde dans 4 coups.*Résonance déclenchable.*Œuf parasite/s);
+  assert.match(await page.locator('.raid-loadout').textContent(), /Énergie.*kiwi · Prêt/s);
+
+  const attacks = page.locator('.raid-presentation .rdatks');
+  const attack = key => attacks.locator(`[data-k="${key}"]`);
+  assert.match(await attack('wpt').textContent(), /Entaille.*saignement sous 24 h/s);
+  assert.equal(await attack('wpt').getAttribute('data-raid-kind'), 'weapon');
+  assert.match(await attack('ms1').textContent(), /Orbe de lumière.*Dégâts directs.*dégâts estimés.*Résonance générée/s);
+  assert.match(await attack('ms').textContent(), /Éveil.*11 pts.*4 énergie rendue/s);
+  assert.match(await attack('ms3').textContent(), /Méditation profonde.*Gain d’énergie \+2/s);
+  assert.equal(await attacks.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+
+  const team = page.locator('[data-raid-team]');
+  assert.equal(await team.locator('.raid-team-row').count(), 1);
+  assert.match(await team.locator('.raid-team-row.me').textContent(), /Moi/);
+  assert.match(await team.locator('summary').textContent(), /2 membres en attente/);
+  await team.locator('summary').click();
+  assert.deepEqual(await team.locator('li').allTextContents(), ['Bob', 'Sam']);
+
+  await attack('ms1').click();
+  assert.equal(await attack('ms1').getAttribute('aria-current'), 'true');
+  assert.equal(await page.locator('#raid-confirm .raid-effect-badge').textContent(), 'Dégâts directs');
+  await page.locator('#raid-confirm [data-act="close"]').click();
+  assert.equal(await attack('ms1').getAttribute('aria-current'), null);
+  assert.equal(shared.get(model.key).state.revision, 0);
+  await attack('ms3').click();
+  await page.locator('[data-raid-commit]').click();
+  await page.waitForFunction(() => document.querySelector('[data-raid-impact]')?.textContent.includes('+2 énergie'));
+  assert.equal(await health.getAttribute('aria-valuenow'), '3000');
+  await attack('ms1').click();
+  await page.locator('[data-raid-commit]').click();
+  await page.waitForFunction(() => document.querySelector('[data-raid-impact]')?.textContent.includes('dégâts directs au boss'));
+  assert.ok(Number(await health.getAttribute('aria-valuenow')) < 3000);
+  assert.match(await team.locator('.raid-team-row.me').textContent(), /dégâts directs/);
+  assert.equal(await team.locator('details').evaluate(el => el.open), true);
+  await attack('wpt').click();
+  await page.locator('[data-raid-commit]').click();
+  await page.waitForFunction(() => document.querySelector('[data-raid-impact]')?.textContent.includes('Saignement prévu'));
+  assert.equal(await attack('wpt').isDisabled(), true);
+  await page.evaluate(() => { S.settings.theme = 'clair'; applyTheme(); });
+  assert.equal(await attacks.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+  await page.close();
+}
+
 async function main() {
   const browser = await chromium.launch();
   try {
     await checkEarlyGuildRaid(browser);
+    await checkRaidPresentation(browser);
     const pendingUpdate = await setup(browser, '', 'en', true);
     assert.match(await pendingUpdate.locator('.rden').textContent(), /Reload the app to access this raid/);
     assert.equal(await pendingUpdate.locator('.raidbox [data-k="g2"]').isDisabled(), true);
