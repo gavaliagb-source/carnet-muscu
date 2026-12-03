@@ -147,3 +147,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-03 | 10.5.2 | Codex | Interface du raid de guilde, effets et aperçu des attaques, retour d’impact et équipe compacte. |
 | 2026-12-03 | 10.5.3 | Codex | Mini-barre de raid, impact du coup confirmé, fil de combat et seuil du butin. L’Œuf parasite absorbe aussi 25 % de l’Or de séance. |
 | 2026-12-03 | 10.5.4 | Codex | Aide intégrée au raid de guilde avec les étapes, le lexique, les récompenses et la légende du boss. |
+| 2026-12-03 | 10.5.5 | Codex | Le raid affiche les coups confirmés sans dépendre des animations et distingue les refus Firestore des erreurs d’affichage. |

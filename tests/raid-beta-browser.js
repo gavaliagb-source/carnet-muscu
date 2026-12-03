@@ -63,8 +63,19 @@ async function setup(browser, uid, lang = 'fr', missingTactics = false, now = '2
                 reads.push([ref.path, d.data()]);
                 return d;
               },
-              set: (ref, value) => { writes.push([ref.path, value]); }
+              set: (ref, value) => {
+                JSON.stringify(value, (field, data) => {
+                  if (data === undefined || (typeof data === 'number' && !Number.isFinite(data))) {
+                    throw Object.assign(new Error('Invalid raid field: ' + field), {code: 'invalid-argument'});
+                  }
+                  return data;
+                });
+                writes.push([ref.path, value]);
+              }
             });
+            if (writes.length && window.raidWriteError) {
+              throw Object.assign(new Error('Raid test write rejected'), {code: window.raidWriteError});
+            }
             if (!writes.length || await writeRaidTest(reads, writes)) return result;
           }
         }
@@ -88,16 +99,21 @@ async function checkEarlyGuildRaid(browser) {
   const prefix = 'guilds/raid-test/raidWeeks/';
   const page = await setup(browser, 'alice', 'fr', false, now);
   await page.evaluate(week => {
+    Element.prototype.animate = undefined;
+    window.raidToasts = [];
+    toast = message => window.raidToasts.push(message);
     S.raidW = {[week]: {rulesVersion: 'legacy', log: [{k: 'g1', t: Date.now() - 1000, d: 1400}], b: [], g: {}}};
     S.raBon = null;
     S.history = [{id: 'early-workout', date: new Date(Date.now() - 3600000).toISOString(),
       exercises: [{name: 'Bench Press', sets: Array.from({length: 10}, () => ({w: 100, r: 10}))}]}];
   }, legacyWeek);
   assert.equal(await page.locator('.rdchip').textContent(), 'Palier 1');
+  assert.equal(await page.locator('.rdhero [role="progressbar"]').getAttribute('aria-valuenow'), '3000');
   assert.equal(shared.has(prefix + earlyWeek), false);
   await page.locator('.raidbox [data-act="ra-atk"][data-k="g1"]').click();
   await page.locator('[data-raid-commit]').click();
-  await page.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 1);
+  await page.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 1 && window.raidToasts.length > 0);
+  assert.match((await page.evaluate(() => window.raidToasts)).at(-1), /\d+ dégâts directs/);
 
   const document = shared.get(prefix + earlyWeek);
   assert.equal(shared.has(prefix + legacyWeek), false);
@@ -109,7 +125,7 @@ async function checkEarlyGuildRaid(browser) {
   assert.equal(state.revision, 1);
   assert.equal(state.endsAt, Date.parse(end));
   assert.ok(state.endsAt > Date.parse(now) && state.endsAt <= Date.parse(now) + 608400000);
-  assert.ok(Number.isInteger(state.bossId) && state.bossId >= 0 && state.bossId < 6);
+  assert.equal(state.bossId, 5);
   assert.equal(state.tier, 1);
   assert.ok(Number.isInteger(state.hp) && state.hp > 0 && state.hp < 3000);
   assert.equal(state.guardHitCounter, 1);
@@ -119,6 +135,8 @@ async function checkEarlyGuildRaid(browser) {
   assert.deepEqual(state.healedDays, []);
   assert.deepEqual(Object.keys(state.players), ['alice']);
   const player = state.players.alice;
+  assert.equal(player.directDamage, 3000 - state.hp);
+  assert.deepEqual(state.resonanceQueue, [{playerId: 'alice', amount: Math.round(player.directDamage * .25)}]);
   assert.deepEqual(player.familiar, {id: '', swaps: 0});
   assert.equal(player.familiarRank, 0);
   assert.equal(player.familiarRankDay, earlyWeek);
@@ -126,6 +144,8 @@ async function checkEarlyGuildRaid(browser) {
     assert.deepEqual(player[field], {});
   }
   assert.ok(Array.isArray(player.activityDays) && player.activityDays.length <= 7);
+  assert.deepEqual(player.activityDays, [earlyWeek]);
+  assert.equal(player.lastStrikeDay, earlyWeek);
   assert.ok(player.dailyNetEnergy && !Array.isArray(player.dailyNetEnergy) && Object.keys(player.dailyNetEnergy).length <= 7);
   assert.deepEqual(player.bearRestDays, []);
   assert.equal(player.bearEnergy, 0);
@@ -142,6 +162,42 @@ async function checkEarlyGuildRaid(browser) {
   assert.equal(combo.timestamp, Date.parse(now));
   assert.equal(combo.summary, 'g1');
   assert.ok(Array.isArray(combo.tags) && combo.tags.length <= 12);
+
+  const errors = await page.evaluate(async () => {
+    const context = raidBetaContext(wkKey(new Date()));
+    const logs = [];
+    console.warn = (message, details) => { if (message.startsWith('[raid]')) logs.push(details); };
+    const failures = [];
+    for (const code of ['permission-denied', 'firestore/invalid-argument', 'unavailable']) {
+      window.raidWriteError = code;
+      await raidBetaAttack(context, 'g1');
+      failures.push(window.raidToasts.at(-1));
+    }
+    delete window.raidWriteError;
+    return {failures, logs};
+  });
+  assert.deepEqual(errors, {
+    failures: ['Le serveur a refusé cette action de raid.', 'Les données de l’action de raid sont invalides.',
+      'Le serveur du raid est temporairement indisponible. Réessaie dans un instant.'],
+    logs: ['permission-denied', 'invalid-argument', 'unavailable'].map(code => ({action: 'g1', stage: 'write', code}))
+  });
+  assert.deepEqual(shared.get(prefix + earlyWeek), document);
+
+  const confirmed = await page.evaluate(async () => {
+    const context = raidBetaContext(wkKey(new Date()));
+    raFx = () => { throw new Error('Raid effect failed after commit'); };
+    await raidBetaAttack(context, 'g1');
+    return window.raidToasts.at(-1);
+  });
+  assert.match(confirmed, /^Action enregistrée/);
+  const updated = shared.get(prefix + earlyWeek).state;
+  assert.equal(updated.revision, 2);
+  assert.ok(updated.hp < state.hp);
+  assert.equal(updated.endsAt, state.endsAt);
+  assert.equal(updated.rulesVersion, state.rulesVersion);
+  assert.equal(updated.bossId, state.bossId);
+  assert.ok(updated.updatedAt >= state.updatedAt);
+  assert.ok(updated.tier >= state.tier);
 
   await page.clock.setFixedTime(new Date(end));
   const rollover = await page.evaluate(legacy => {
@@ -258,6 +314,7 @@ async function checkRaidPresentation(browser) {
   await page.evaluate(state => raidBetaAccept(raidBetaContext(wkKey(new Date())), state), setupLoot);
   assert.match(await team.locator('[data-raid-loot]').textContent(), /749 \/ 750/);
   assert.equal(await team.locator('.raid-loot.eligible').count(), 0);
+  await page.evaluate(() => { Array.prototype.findLast = undefined; });
   await attack('wpt').click();
   await page.locator('[data-raid-commit]').click();
   await page.waitForFunction(() => document.querySelector('[data-raid-impact]')?.textContent.includes('Saignement prévu'));
