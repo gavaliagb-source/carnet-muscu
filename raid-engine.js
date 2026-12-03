@@ -11,6 +11,7 @@ const RaidEngine = (() => {
   const tactics = typeof module !== 'undefined' ? require('./raid-tactics.js')
     : typeof RaidTactics === 'undefined' ? null : RaidTactics;
   const hour = 3600000;
+  const lootThreshold = 750;
   const raidWeekKey = (day, calendarWeek, inGuild) => inGuild && day >= early.week && day < early.end ? early.week : calendarWeek;
   const rulesVersion = (week, stored) => stored || (week === early.week ? v12 : week >= startWeek ? current : week >= '2026-12-07' ? 'v9_233' : 'legacy');
   const raidEndsAt = (week, ordinaryEnd) => week === early.week ? +new Date(early.end + 'T00:00:00') : ordinaryEnd;
@@ -201,12 +202,12 @@ const RaidEngine = (() => {
       ? (playerId === first.attackerId || playerId === first.sourceId ? 10 : 0)
       : first?.attackerId === playerId ? 15 : 0;
     const completed = state.tier - 1;
-    const chests = hasEnded && completed > 0 && p?.directDamage >= 750
+    const chests = hasEnded && completed > 0 && p?.directDamage >= lootThreshold
       ? Array.from({length: completed}, (_, i) => [1, 2, 3][i] || 1) : [];
     return {gold, chests};
   }
 
-  return {raidWeekKey, rulesVersion, raidEndsAt, usesBeta, usesTactics, usesFamiliars, tierHP, isEnraged, getGuardInterval, scaleDamage, createRaid,
+  return {raidWeekKey, rulesVersion, raidEndsAt, usesBeta, usesTactics, usesFamiliars, tierHP, isEnraged, getGuardInterval, scaleDamage, createRaid, lootThreshold,
     advanceRaid, resolveAttack, rewards};
 })();
 

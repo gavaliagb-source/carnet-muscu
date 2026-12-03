@@ -145,3 +145,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-02 | v10.5-beta | Codex | Fiche familier avec vitrine, frise d’évolution, cœurs du jour et pouvoirs de raid. Le choix du RPE devient direct, les réglages de repos sont séparés par usage et « Parle-nous de toi » peut être annulé. Le compagnon du minuteur se règle dans Minuteur et son. |
 | 2026-12-03 | 10.5.1 | Codex | Raid bêta de guilde anticipé jusqu’au dimanche 6 décembre au soir, document distinct et retour automatique au cycle du lundi 7 décembre. |
 | 2026-12-03 | 10.5.2 | Codex | Interface du raid de guilde, effets et aperçu des attaques, retour d’impact et équipe compacte. |
+| 2026-12-03 | 10.5.3 | Codex | Mini-barre de raid, impact du coup confirmé, fil de combat et seuil du butin. L’Œuf parasite absorbe aussi 25 % de l’Or de séance. |
