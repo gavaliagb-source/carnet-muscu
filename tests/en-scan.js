@@ -3,6 +3,7 @@
    Sortie : la liste des textes suspects par écran ; code de sortie 1 s'il en reste. */
 const {chromium} = require('playwright');
 const URL = process.argv[2] || 'http://localhost:8770/';
+const ENGLISH_SHOP_QUOTE = '« Looking or buying? Starting tomorrow, I charge for looking. »';
 const FR = /[àâçéèêëîïôûùüÿœ]|\b(le|la|les|des|du|une|un|et|ou|avec|pour|dans|sur|tes|ton|ta|mes|mon|ma|vos|votre|aucun|aucune|séance|séances|série|séries|semaine|jours?|aujourd|hier|demain|ajouter|démarrer|reprendre|terminer|modifier|supprimer|enregistrer|annuler|fermer|choisis|touche|encore|déjà|plus|moins|fois|poids|mesures?|récup|exercices?|minutes?|secondes?|heures?|mois|année|niveau|repos|charge|répétitions|objectif|historique|réglages|statistiques)\b/i;
 const OK = /^(OK|Mon|EVERY MINUTE|Français|Upper|Lower|Push|Pull|Legs|PPL|RPE|RIR|XP|kg|lb|km|min|s|Runelift|Cardio|Total|Volume|Records?|Note|Notes|Superset|Focus|Guide|Plan|Stop|Pause|Go|Max|Score|Sets?|Reps?|Top|Bonus|Combo|Raid|Boss|Rang|Arsenal|Bestiaire|Dragon|Liche|Kraken|Mimic)$/;
 (async () => {
@@ -18,7 +19,7 @@ const OK = /^(OK|Mon|EVERY MINUTE|Français|Upper|Lower|Push|Pull|Legs|PPL|RPE|R
   const grab = () => p.evaluate(() => { const t = []; ['#app', '#title', '.modal', '#nav'].forEach(sel => document.querySelectorAll(sel).forEach(el => t.push(...el.innerText.split('\n')))); return t.map(x => x.trim()).filter(Boolean); });
   const out = {};
   const check = async (name, fn) => { try { await p.evaluate(fn[0], fn[1]); } catch (e) { out[name] = ['ERREUR ' + e.message]; return; } await p.waitForTimeout(350);
-    const L = (await grab()).filter(x => FR.test(x) && !OK.test(x) && !/Bench Press|Squat|Push|@/.test(x)); if (L.length) out[name] = [...new Set(L)].slice(0, 12); };
+    const L = (await grab()).filter(x => FR.test(x) && !OK.test(x) && x !== ENGLISH_SHOP_QUOTE && !/Bench Press|Squat|Push|@/.test(x)); if (L.length) out[name] = [...new Set(L)].slice(0, 12); };
   const ROOT = ['train', 'cardio', 'stretch', 'timers', 'guild', 'friends', 'profile'];
   for (const v of views) await check(v, [v => { closeAll(); if (['train', 'cardio', 'stretch', 'timers', 'guild', 'friends', 'profile'].includes(v)) { setRoot(v); render(); } else { setRoot('profile'); render(); go(v); } }, v]);
   for (const k of setp) await check('Réglages:' + k, [k => { closeAll(); setRoot('settings'); render(); go('setp', {k}); }, k]);

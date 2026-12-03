@@ -83,12 +83,15 @@ async function setup(browser, uid, lang = 'fr', missingTactics = false, now = '2
 }
 
 async function checkEarlyGuildRaid(browser) {
-  const earlyWeek = '2026-12-03', legacyWeek = '2026-11-30', regularWeek = '2026-12-07';
-  const now = '2026-12-03T18:00:00Z', end = '2026-12-07T05:00:00Z';
+  const earlyWeek = '2026-12-02', legacyWeek = '2026-11-30', regularWeek = '2026-12-07';
+  const now = '2026-12-03T00:10:00Z', end = '2026-12-07T05:00:00Z';
   const prefix = 'guilds/raid-test/raidWeeks/';
   const page = await setup(browser, 'alice', 'fr', false, now);
   await page.evaluate(week => {
     S.raidW = {[week]: {rulesVersion: 'legacy', log: [{k: 'g1', t: Date.now() - 1000, d: 1400}], b: [], g: {}}};
+    S.raBon = null;
+    S.history = [{id: 'early-workout', date: new Date(Date.now() - 3600000).toISOString(),
+      exercises: [{name: 'Bench Press', sets: Array.from({length: 10}, () => ({w: 100, r: 10}))}]}];
   }, legacyWeek);
   assert.equal(await page.locator('.rdchip').textContent(), 'Palier 1');
   assert.equal(shared.has(prefix + earlyWeek), false);

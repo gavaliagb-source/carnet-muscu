@@ -11,10 +11,10 @@ const strike = (state, attackerId, damage, effect = '', opts = {}) =>
     critChance: .1, trait: 1, criticalTrait: 1, ...opts}, opts.rng || noCrit);
 
 test('raid de guilde anticipé jusqu’au dimanche soir, puis reprise du lundi', () => {
-  const legacyWeek = '2026-11-30', earlyWeek = '2026-12-03';
+  const legacyWeek = '2026-11-30', earlyWeek = '2026-12-02';
   const earlyEnd = +new Date(2026, 11, 7);
   const normalEnd = +new Date(2026, 11, 14);
-  assert.equal(raid.raidWeekKey('2026-12-02', legacyWeek, true), legacyWeek);
+  assert.equal(raid.raidWeekKey('2026-12-01', legacyWeek, true), legacyWeek);
   assert.equal(raid.raidWeekKey(earlyWeek, legacyWeek, false), legacyWeek);
   assert.equal(raid.rulesVersion(legacyWeek), 'legacy');
   for (const date of [earlyWeek, '2026-12-06']) {
