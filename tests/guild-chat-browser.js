@@ -101,10 +101,17 @@ async function main() {
     assert.equal(await chat.locator('.gcm.me .gcrx').last().textContent(), '💪');
 
     const record = chat.locator('.gc-record').first();
+    const recordKey = await record.evaluate(el => el.closest('.gcm').dataset.k);
+    assert.match(recordKey, /^them\|/);
     await record.scrollIntoViewIfNeeded();
     const recordPicker = await checkPicker(record, 'left');
     await recordPicker.getByRole('button', {name: 'Cœur'}).dispatchEvent('click');
-    await page.waitForFunction(() => window.chatChanges.some(change => change.cr?.some(r => r.e === 1 && r.k.startsWith('them|'))));
+    try {
+      await page.waitForFunction(key => window.chatChanges.some(change => change.cr?.some(r => r.e === 1 && r.k === key)), recordKey);
+    } catch (error) {
+      const details = await page.evaluate(() => ({changes: window.chatChanges, toast: $('#toast').textContent}));
+      throw new Error(`Réaction attendue sur ${recordKey} · ${JSON.stringify({details, errors})}`, {cause: error});
+    }
     await page.evaluate(() => {
       S.settings.lang = 'en'; render();
     });
