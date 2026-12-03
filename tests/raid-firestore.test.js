@@ -34,11 +34,11 @@ function assertRaidWrite({path, data}, previous) {
   assert.equal(state.rulesVersion, 'v10_2_beta');
   assert.equal(state.bossId, 5);
   assert.ok(Number.isInteger(state.endsAt) && state.endsAt > now);
-  assert.ok(state.endsAt - now <= ruleLimit(/endsAt <= request\.time\.toMillis\(\) \+ (\d+)/));
+  assert.ok(state.endsAt - now <= ruleLimit(/endsAt <= now \+ (\d+)/));
   assert.ok(Number.isInteger(state.tier) && state.tier >= 1);
-  assert.ok(Number.isInteger(state.hp) && state.hp > 0 && state.hp <= ruleLimit(/\.state\.hp <= (\d+)/));
-  assert.ok(Number.isInteger(state.guardHitCounter) && state.guardHitCounter >= 0
-    && state.guardHitCounter < ruleLimit(/\.state\.guardHitCounter < (\d+)/));
+  assert.ok(Number.isInteger(state.hp) && state.hp > 0 && state.hp <= ruleLimit(/next\.hp <= (\d+)/));
+  const guardTicks = rules.match(/next\.guardHitCounter in \[([0-9, ]+)\]/)[1].split(',').map(Number);
+  assert.ok(guardTicks.includes(state.guardHitCounter));
   assert.equal(typeof state.isGuardActive, 'boolean');
   assert.ok(state.guardDisabledUntil === null || Number.isInteger(state.guardDisabledUntil));
   assert.equal(state.revision, previous ? previous.revision + 1 : 1);
@@ -64,7 +64,7 @@ function assertRaidWrite({path, data}, previous) {
     assert.ok(typeof mark.appliedByPlayerId === 'string' && mark.appliedByPlayerId.length <= 128);
   }
   const summaryLimit = ruleLimit(/str\(entry\.summary, (\d+)\)/);
-  assert.ok(Array.isArray(state.comboLog) && state.comboLog.length <= ruleLimit(/log\.size\(\) <= (\d+)/));
+  assert.ok(Array.isArray(state.comboLog) && state.comboLog.length <= ruleLimit(/size > 0 && size <= (\d+)/));
   for (const entry of state.comboLog) {
     assert.deepEqual(Object.keys(entry).sort(), ['playerId', 'summary', 'tags', 'timestamp']);
     assert.ok(Number.isInteger(entry.timestamp));
@@ -175,5 +175,98 @@ test('Une session fusionnée utilise le chemin et les champs d’un raid de guil
     const write = await app.attack('ms1');
     assertRaidWrite(write);
     assert.ok(write.data.state.hp < 3000);
+  }
+});
+
+const emulator = process.env.RUNELIFT_FIRESTORE_EMULATOR;
+test('Le moteur Firestore accepte le combat après méditation et impose le reçu atomique', {skip: !emulator}, async () => {
+  assert.match(emulator, /^127\.0\.0\.1:\d+$/);
+  const {initializeTestEnvironment, assertFails} = require('@firebase/rules-unit-testing');
+  const {doc, getDoc, runTransaction, setDoc, writeBatch} = require('firebase/firestore');
+  const env = await initializeTestEnvironment({projectId: 'demo-raid-' + Date.now().toString(36),
+    firestore: {host: '127.0.0.1', port: Number(emulator.split(':')[1]), rules}});
+  try {
+    const app = client();
+    const {data: meditate} = await app.attack('ms3');
+    const {data: orb} = await app.attack('ms1');
+    const {data: gash} = await app.attack('wpt');
+    const serverNow = Date.now();
+    for (const write of [meditate, orb, gash]) {
+      write.state.endsAt = serverNow + 86400000;
+      write.state.updatedAt = serverNow;
+    }
+
+    for (const friends of [false, true]) {
+      const guild = 'raid-test-' + serverNow;
+      const id = friends ? week + '~' + serverNow + '~1~2' : guild + '/' + week;
+      const path = friends ? 'friendRaidWeeks/' + id : 'guilds/' + guild + '/raidWeeks/' + week;
+      const asRaid = data => friends ? {...data, participants: [uid, 'other']} : data;
+      const db = env.authenticatedContext(uid).firestore();
+      const ref = doc(db, path);
+      await env.withSecurityRulesDisabled(async ctx => {
+        const admin = ctx.firestore();
+        await setDoc(doc(admin, 'guilds', guild), {owner: uid, name: 'Test'});
+        await setDoc(doc(admin, 'guilds', guild, 'm', uid), {n: 'Sage'});
+      });
+      await setDoc(ref, asRaid(meditate));
+      await runTransaction(db, async tx => {
+        const previous = (await tx.get(ref)).data();
+        assert.equal(previous.state.revision, 1);
+        tx.set(ref, asRaid(orb));
+      });
+      assert.equal((await getDoc(ref)).data().state.hp, orb.state.hp);
+
+      const prior = structuredClone(orb);
+      prior.state.comboLog = Array.from({length: 10}, (_, i) => ({...orb.state.comboLog[0], timestamp: now + i}));
+      const next = structuredClone(gash);
+      next.state.comboLog = [...prior.state.comboLog.slice(1), gash.state.comboLog.at(-1)];
+      const outsider = env.authenticatedContext('outsider').firestore();
+      await assertFails(getDoc(doc(outsider, path)));
+      await env.withSecurityRulesDisabled(async ctx => {
+        await setDoc(doc(ctx.firestore(), path), asRaid(prior));
+      });
+      await assertFails(setDoc(ref, asRaid({...next, lastActor: 'other'})));
+      const tooLong = structuredClone(next);
+      tooLong.state.comboLog.at(-1).summary = 'wrong';
+      await assertFails(setDoc(ref, asRaid(tooLong)));
+      const day = friends ? '2026-12-03' : week;
+      next.state.tacticalDay = day;
+      next.state.players[uid].tacticalUses[day] = 'horn';
+      const receipt = doc(db, 'raidTacticalUsers', uid, 'days', day);
+      const use = {item: 'horn', week, raid: id, at: serverNow};
+      await assertFails(setDoc(ref, asRaid(next)));
+      await assertFails(setDoc(receipt, use));
+      const mismatched = writeBatch(db);
+      mismatched.set(ref, asRaid(next));
+      mismatched.set(receipt, {...use, item: 'oil'});
+      await assertFails(mismatched.commit());
+      const batch = writeBatch(db);
+      batch.set(ref, asRaid(next));
+      batch.set(receipt, use);
+      await batch.commit();
+      assert.equal((await getDoc(ref)).data().state.comboLog.length, 10);
+      assert.equal((await getDoc(receipt)).data().item, 'horn');
+      const secondUse = structuredClone(next);
+      secondUse.state.revision++;
+      secondUse.state.comboLog = [...next.state.comboLog.slice(1), next.state.comboLog.at(-1)];
+      await assertFails(setDoc(ref, asRaid(secondUse)));
+    }
+
+    const db = env.authenticatedContext(uid).firestore();
+    for (const version of ['v10_0_beta', 'v10_1_beta']) {
+      const ref = doc(db, 'friendRaidWeeks', week + (version === 'v10_0_beta' ? '~1~2~3' : '~1~2~4'));
+      const attack = {key: 'g1', attackerId: uid, classId: 'g', name: 'Test', day: week, now: serverNow,
+        weapon: false, cost: 5, effect: '', damage: 100, critChance: 0, trait: 1, criticalTrait: 1};
+      const empty = RaidEngine.createRaid(week, 5, Date.parse('2026-12-07'), version);
+      empty.endsAt = serverNow + 86400000;
+      const write = state => ({state, lastActor: uid, participants: [uid]});
+      const first = RaidEngine.resolveAttack(empty, attack, () => .99).state;
+      const second = RaidEngine.resolveAttack(first, attack, () => .99).state;
+      await setDoc(ref, write(first));
+      await setDoc(ref, write(second));
+      await assertFails(setDoc(ref, write({...second, revision: 3, rulesVersion: 'v10_2_beta'})));
+    }
+  } finally {
+    await env.cleanup();
   }
 });

@@ -230,12 +230,12 @@ test('Journal limité à dix actions et schéma Firestore compatible avec les va
   assert.equal(state.comboLog.length, 10);
   assert.equal(state.comboLog[0].timestamp, now + 2);
   const src = fs.readFileSync(path.join(__dirname, '../firestore.rules'), 'utf8');
-  const tacticsRules = src.slice(src.indexOf('function raidTactics(state)'), src.indexOf('function raidWeek(week)'));
+  const tacticsRules = src.slice(src.indexOf('function raidTactics('), src.indexOf('function raidWeek('));
   const betaFields = Object.keys(create()).filter(k => !(k in create(0, 'v10_0_beta')));
   for (const field of betaFields) assert.match(tacticsRules, new RegExp('state\\.' + field));
-  assert.match(src, /rulesVersion == 'v10_0_beta'\s*\|\| \(d\(\)\.state\.rulesVersion == 'v10_1_beta' && raidTactics\(d\(\)\.state\)\)/);
-  assert.match(src, /d\(\)\.state\.rulesVersion == old\(\)\.state\.rulesVersion/);
-  assert.match(src, /log\.size\(\) <= 10/);
+  assert.match(src, /next\.rulesVersion == 'v10_0_beta'\s*\|\| \(next\.rulesVersion == 'v10_1_beta' && raidTactics\(next, prior\)\)/);
+  assert.match(src, /stable = \['week', 'rulesVersion', 'endsAt', 'bossId'\][\s\S]+!changed\.hasAny\(stable\)/);
+  assert.match(src, /size > 0 && size <= 10/);
   assert.match(src, /match \/guilds\/\{gid\}[\s\S]+match \/m\/\{uid\}[\s\S]+d\(\)\.ra\.ds\.size\(\) <= 7/);
 });
 
