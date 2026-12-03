@@ -114,8 +114,9 @@ async function checkEarlyGuildRaid(browser) {
   assert.equal(await page.locator('.rdhero [role="progressbar"]').getAttribute('aria-valuenow'), '3000');
   assert.equal(shared.has(prefix + earlyWeek), false);
   await page.locator('.raidbox [data-act="ra-atk"][data-k="g1"]').click();
-  await page.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 1 && window.raidToasts.length > 0);
-  assert.match((await page.evaluate(() => window.raidToasts)).at(-1), /\d+ dégâts directs/);
+  /* 10.5.15 : les dégâts s'affichent sous la barre de vie du boss au lieu d'une bulle qui le recouvre. */
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-raid-impact]')].some(el => /−\d+ PV/.test(el.textContent)));
+  await page.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 1);
 
   const document = shared.get(prefix + earlyWeek);
   assert.equal(shared.has(prefix + legacyWeek), false);

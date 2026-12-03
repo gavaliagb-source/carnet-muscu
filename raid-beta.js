@@ -406,7 +406,9 @@ async function raidBetaAttack(c, key, consumable = '') {
     const hit = arts.find(visible) || arts[0];
     raFx(hit, key, hits.some(h => h.guarded), c, result);
     if (hits.length) sfx(hits.some(h => h.guarded) ? 'block' : RA_SND[key] || 'slash');
-    if (directDamage) toast(T(`${directDamage} dégâts directs · ${resonanceTriggered} de Résonance déclenchée`, `${directDamage} direct damage · ${resonanceTriggered} Resonance triggered`));
+    /* 10.5.15 : la bulle recouvrait le boss au moment du coup, et répétait la ligne déjà affichée sous sa barre de vie. */
+    const ligneAffichee = [...document.querySelectorAll('.raid-presentation [data-raid-impact]')].some(el => el.textContent.trim());
+    if (directDamage && !ligneAffichee) toast(T(`${directDamage} dégâts directs · ${resonanceTriggered} de Résonance déclenchée`, `${directDamage} direct damage · ${resonanceTriggered} Resonance triggered`));
     else if (key === 'rf') toast(T('Renfort actif · +5 % de dégâts pendant 24 h', 'Rally active · +5% damage for 24 h'));
     else if (result.energyCost < 0) toast(T(`+${-result.energyCost} énergie de raid`, `+${-result.energyCost} raid energy`));
     raShare();
