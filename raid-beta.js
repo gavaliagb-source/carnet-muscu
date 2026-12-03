@@ -324,6 +324,7 @@ function raidClaimItem(day, item) {
 async function raidBetaAttack(c, key, consumable = '') {
   if (raidBetaBusy || c.week !== wkKey(new Date())) return;
   raidBetaBusy = true;
+  let stage = c.local ? 'local' : 'auth';
   try {
     const rolls = [Math.random(), Math.random()];
     const play = base => {
@@ -348,16 +349,21 @@ async function raidBetaAttack(c, key, consumable = '') {
       if (!account || account.uid !== c.playerId) throw Error('raid-auth');
       const ref = raidBetaDoc(c);
       result = await fbDb().runTransaction(async tx => {
+        stage = 'read';
         const doc = await tx.get(ref);
+        stage = 'resolve';
         const next = play(doc.exists ? doc.data().state : raidBetaEmpty(c));
         if (!next) return null;
         if (consumable) {
           const day = dkey(next.state.updatedAt);
           const receipt = raidTacticalDoc(c.playerId, day);
+          stage = 'read';
           const used = await tx.get(receipt);
           if (used.exists) return {used: {day, item: used.data().item}};
+          stage = 'write';
           tx.set(receipt, {item: consumable, week: c.week, raid: raidBetaKey(c), at: next.state.updatedAt});
         }
+        stage = 'write';
         tx.set(ref, {state: next.state, lastActor: c.playerId, ...(c.participants ? {participants: c.participants} : {})});
         return next;
       });
@@ -367,13 +373,14 @@ async function raidBetaAttack(c, key, consumable = '') {
         toast(T('Tu as déjà utilisé un consommable tactique aujourd’hui.', 'You already used a tactical consumable today.'));
         return;
       }
-      if (result) raidBetaAccept(c, result.state);
     }
     if (!result) {
       if (cur().v === 'graid') raRefresh();
       toast(T('Le raid a changé. Vérifie l’énergie et la Garde avant de réessayer.', 'The raid changed. Check energy and Guard before trying again.'));
       return;
     }
+    stage = 'confirmed';
+    if (!c.local) raidBetaAccept(c, result.state);
     raidBetaRemember(c);
     raidReconcileTactics(c, result.state);
     save();
@@ -388,9 +395,24 @@ async function raidBetaAttack(c, key, consumable = '') {
     else if (result.energyCost < 0) toast(T(`+${-result.energyCost} énergie de raid`, `+${-result.energyCost} raid energy`));
     raShare();
   } catch (error) {
-    toast(error?.message === 'raid-auth'
-      ? T('Connecte-toi avec Google pour attaquer dans ce raid partagé.', 'Sign in with Google to attack in this shared raid.')
-      : T('Le raid partagé est indisponible. Réessaie une fois connecté.', 'The shared raid is unavailable. Try again once connected.'));
+    const code = typeof error?.code === 'string' ? error.code.split('/').pop()
+      : error?.message === 'raid-auth' ? 'unauthenticated' : 'unexpected';
+    console.warn('[raid] Échec de traitement', {action: key, stage, code}, error);
+    if (stage === 'confirmed') {
+      toast(T('Action enregistrée. Actualise le raid si l’affichage tarde à se mettre à jour.', 'Action saved. Refresh the raid if the display is slow to update.'));
+    } else if (code === 'unauthenticated') {
+      toast(T('Connecte-toi avec Google pour attaquer dans ce raid partagé.', 'Sign in with Google to attack in this shared raid.'));
+    } else if (code === 'permission-denied') {
+      toast(T('Le serveur a refusé cette action de raid.', 'The server rejected this raid action.'));
+    } else if (code === 'invalid-argument') {
+      toast(T('Les données de l’action de raid sont invalides.', 'The raid action data is invalid.'));
+    } else if (!navigator.onLine) {
+      toast(T('Le raid partagé est indisponible. Réessaie une fois connecté.', 'The shared raid is unavailable. Try again once connected.'));
+    } else if (code === 'unavailable') {
+      toast(T('Le serveur du raid est temporairement indisponible. Réessaie dans un instant.', 'The raid server is temporarily unavailable. Try again in a moment.'));
+    } else {
+      toast(T('Impossible de confirmer l’action de raid. Actualise le raid avant de réessayer.', 'Could not confirm the raid action. Refresh the raid before trying again.'));
+    }
   } finally {
     raidBetaBusy = false;
   }
