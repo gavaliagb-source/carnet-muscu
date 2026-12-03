@@ -1092,6 +1092,70 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .raid-status .rdbar i{background:linear-gradient(90deg,#795ad9,#ae82ff)}
 .raid-sticky-anchor{position:sticky;top:var(--raid-sticky-top,54px);z-index:4;height:0;margin-bottom:-12px}
 .raid-sticky{padding:6px 10px;color:#f3f6fb;background:#142437;border:1px solid #537998;border-radius:0 0 12px 12px;box-shadow:0 5px 14px #050b1660}
+/* 10.5.16 : écran de combat — tout tient dans un écran, à la manière des jeux de raid. */
+.raid-presentation .rdhero{padding:0 0 12px;overflow:hidden}
+.raid-stage{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;border-radius:21px 21px 0 0;background:#060b13}
+.raid-stage>.rdart{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:0;margin:0}
+.raid-stage>.rdart>img{width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+.raid-stage::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(130% 90% at 50% 35%,transparent 36%,#040810cc 86%),linear-gradient(180deg,#040810a6 0,transparent 24%,transparent 58%,#060c15f2 100%)}
+.raid-presentation .rdchip{position:absolute;top:10px;left:10px;z-index:2;margin:0;padding:5px 12px;border-radius:11px;
+  background:linear-gradient(180deg,#f2d48a,#b8873a);color:#2a1c06;font-weight:800;font-size:12px;letter-spacing:.2px;
+  border:1px solid #ffeab5;box-shadow:0 3px 10px #0008,inset 0 1px 0 #fff8}
+.raid-title{margin:-26px 14px 8px;position:relative;z-index:2;text-align:center;font-size:17px;font-weight:800;color:#f0d79a;
+  text-shadow:0 2px 6px #000c,0 0 16px #00000099}
+.raid-gauge{position:relative;margin:0 16px 10px;display:flex;align-items:center;gap:7px}
+.raid-gauge::before,.raid-gauge::after{content:'';flex:none;width:13px;height:13px;transform:rotate(45deg);border-radius:3px;
+  background:linear-gradient(135deg,#f6dc9c,#9a6f2c);border:1px solid #ffeab5;box-shadow:0 1px 4px #0009}
+.raid-presentation .raid-gauge .rdhpbar{flex:1;height:25px;margin:0;border-radius:7px;background:#160d10;
+  border:1px solid #c79a4e;box-shadow:inset 0 2px 7px #000a,0 0 0 1px #0007,0 2px 10px #0006;overflow:hidden}
+.raid-presentation .raid-gauge .rdhpbar i{background:linear-gradient(180deg,#ff9a4d,#ef4a32 58%,#b51f22);box-shadow:inset 0 1px 0 #ffd0a6a8}
+.raid-presentation .raid-gauge .rdhpbar span{font-size:12.5px;font-weight:800;line-height:23px;text-shadow:0 1px 3px #000}
+.raid-presentation .rdsub{margin:8px 14px 0;font-size:11.5px;opacity:.72}
+.raid-rule{height:1px;margin:0 16px 10px;background:linear-gradient(90deg,transparent,#3a5f80,transparent);position:relative}
+.raid-rule::after{content:'';position:absolute;left:50%;top:-3px;width:7px;height:7px;transform:translateX(-50%) rotate(45deg);
+  background:#6e9ec4;border-radius:2px}
+.raid-chips{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:0 12px 2px}
+.raid-chips{gap:6px}
+.raid-chips .raid-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;
+  color:#dceaf8;background:linear-gradient(180deg,#16293d,#0e1a28);border:1px solid #33587a;box-shadow:inset 0 1px 0 #ffffff14}
+.raid-chips .raid-chip b{color:#9fd4ff}
+.raid-chips .raid-chip.wk b{color:#9ce89a}
+.raid-chips .raid-chip svg{width:14px;height:14px;flex:none}
+.raid-ready{display:flex;align-items:center;gap:9px;margin:0 0 10px}
+.raid-energy{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 12px;
+  color:#e9f5ff;font-weight:800;font-size:14px;background:linear-gradient(180deg,#2a6fa8,#143f66);border:1px solid #5aa2d8;
+  border-radius:9px;box-shadow:inset 0 1px 0 #ffffff33,0 2px 9px #0007;text-shadow:0 1px 2px #0008}
+.raid-presentation .rden{padding:12px;border-radius:18px}
+.raid-presentation .rden .rdatks{display:grid;gap:9px;grid-template-columns:1fr 1fr}
+.raid-presentation .rden .rdatk{--raid-tint:#6f9aed;position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:9px;width:100%;min-height:74px;
+  margin:0;padding:9px;border-radius:14px;text-align:left;
+  background:linear-gradient(170deg,color-mix(in srgb,var(--raid-tint) 46%,#0d1724),color-mix(in srgb,var(--raid-tint) 14%,#09111b));
+  border:1px solid color-mix(in srgb,var(--raid-tint) 62%,#2a3c52);
+  box-shadow:inset 0 1px 0 #ffffff2e,inset 0 -2px 7px #0006,0 3px 10px #04070c99}
+.raid-presentation .rden .rdatk:active{transform:translateY(1px)}
+.raid-presentation .rden .rdatk .raid-action-icon{width:52px;height:52px;border-radius:11px;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--raid-tint) 70%,#122033),color-mix(in srgb,var(--raid-tint) 26%,#0a1220));
+  border:1px solid color-mix(in srgb,var(--raid-tint) 72%,#38506c);box-shadow:inset 0 1px 0 #ffffff33,0 2px 7px #0007;color:#f2f8ff}
+.raid-presentation .rden .rdatk .raid-action-icon svg{width:27px;height:27px}
+.raid-presentation .rden .rdatk b{font-size:13.5px;line-height:1.16;color:#f4f9ff;text-shadow:0 1px 3px #0009}
+.raid-presentation .rden .rdatk .rdatkd,.raid-presentation .rden .rdatk .raid-effect-badge,
+.raid-presentation .rden .rdatk .raid-estimates{display:none}
+.raid-presentation .rden .rdatk .rdatkt>.row.between{flex-direction:column;align-items:flex-start;gap:3px}
+.raid-presentation .rden .rdatk .rdatkt{min-width:0;padding-right:40px}
+.raid-presentation .rden .rdatk b{overflow-wrap:normal;word-break:normal;hyphens:none}
+.raid-presentation .rden .rdatk .rdcost{position:absolute;top:5px;right:5px;z-index:2;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;
+  background:linear-gradient(180deg,#b2443a,#7d241f);border:1px solid #e79b86;color:#fff;box-shadow:0 2px 6px #0008}
+.raid-presentation .rden .rdatk .rdcost.raid-gain{background:linear-gradient(180deg,#2f8f62,#1c5f41);border-color:#8fe0b4}
+.raid-tile-dmg{display:block;font-size:11.5px;font-weight:800;color:#ffd9a0;line-height:1.1}
+.raid-presentation .rden .rdatk:disabled{filter:grayscale(.6) brightness(.72)}
+@media (max-width:330px){.raid-presentation .rden .rdatks{grid-template-columns:1fr}}
+.rddmg{position:absolute;left:50%;top:38%;z-index:6;pointer-events:none;font-weight:800;font-size:30px;color:#fff;
+  text-shadow:0 2px 0 #7a1420,0 0 14px #ff6b7a;animation:rddmg 1s cubic-bezier(.2,.7,.3,1) forwards}
+.rddmg.crit{font-size:38px;color:#ffe08a;text-shadow:0 2px 0 #7a4a14,0 0 18px #ffb648}
+.raid-sticky .rddmg{font-size:17px;top:14%}
+@keyframes rddmg{0%{transform:translate(-50%,0) scale(.6);opacity:0}18%{transform:translate(-50%,-10px) scale(1.15);opacity:1}100%{transform:translate(-50%,-62px) scale(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){.rddmg{animation:none;opacity:0}}
 .raid-sticky-art:not([hidden]){display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:9px}
 .raid-sticky-art>.raid-mini-art{grid-row:1/span 2;width:54px;height:54px}
 .raid-sticky-art>.raid-sticky-title,.raid-sticky-art>.rdhpbar,.raid-sticky-art>.raid-boss-impact{grid-column:2}
@@ -1104,14 +1168,15 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .raid-loadout{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--raid-edge)}
 .raid-loadout .row.between{flex:1 1 100%;gap:6px}.raid-loadout .rdenpill{color:var(--text);padding:4px 10px;background:color-mix(in srgb,var(--accent) 17%,var(--card));font-variant-numeric:tabular-nums}
 .raid-loadout [data-raid-familiar]{flex-wrap:wrap;margin:0!important}.raid-presentation .rdtools{flex-wrap:wrap}.raid-presentation .rdtool{max-width:100%}
-.raid-presentation .rden .rdatks{display:grid;gap:7px;grid-template-columns:1fr}
-.raid-presentation .rden .rdatk{--raid-tint:#6f9aed;display:flex;align-items:flex-start;gap:9px;width:100%;min-width:0;margin:0;padding:10px;border:1px solid color-mix(in srgb,var(--raid-tint) 33%,var(--raid-edge));border-inline-start:3px solid var(--raid-tint);border-radius:12px;background:linear-gradient(120deg,color-mix(in srgb,var(--raid-tint) 13%,var(--card)),var(--card) 82%);color:var(--text);text-align:start;transition:background .18s,box-shadow .18s}
+
+
 .raid-presentation .rden .rdatk[data-raid-kind="weapon"]{--raid-tint:#d9a552}.raid-presentation .rden .rdatk[data-raid-kind="energy"]{--raid-tint:#47bd9b}.raid-presentation .rden .rdatk[data-raid-kind="support"]{--raid-tint:#ae8df3}
 .raid-presentation .rden .rdatk:disabled{opacity:.75;cursor:default}.raid-presentation .rdatk[aria-current="true"],.raid-presentation .rdatk:focus-visible{outline:2px solid var(--raid-tint);outline-offset:1px;box-shadow:0 0 0 3px color-mix(in srgb,var(--raid-tint) 18%,transparent)}
 .raid-action-icon{width:32px;height:32px;display:grid;place-items:center;flex:none;border-radius:9px;background:color-mix(in srgb,var(--raid-tint) 23%,var(--card));color:color-mix(in srgb,var(--raid-tint) 55%,var(--text))}
 .raid-action-icon .wpico{margin:0}.raid-action-icon .wprk,.raid-action-icon .wplv{display:none}
 .raid-presentation .rdatkt{gap:4px}.raid-presentation .rdatkt .between{align-items:baseline;gap:4px 8px}.raid-presentation .rdatkt .between b{overflow-wrap:anywhere}
-.raid-presentation .rdcost{flex:none;color:var(--text);font-size:12px;white-space:nowrap}.raid-presentation .rdatkd{font-size:12px}
+.raid-presentation .rdcost{flex:none;color:var(--text);font-size:12px;white-space:nowrap}
+.raid-presentation .rdatkd{font-size:12px}
 .raid-presentation .rdcost{display:inline-flex;align-items:center;gap:3px;padding:3px 6px;border-radius:6px;background:color-mix(in srgb,#d99c49 16%,var(--card))}
 .raid-presentation .rdcost.raid-gain{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--card))}
 .raid-effect-badge{width:fit-content;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--raid-tint) 18%,var(--card));color:var(--text);font-size:11px;font-weight:700}
@@ -1145,7 +1210,7 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .raid-rules-section dt{font-weight:750}.raid-rules-section dd,.raid-rules-section p,.raid-rules-section li{font-size:13px;overflow-wrap:anywhere}
 .raid-rules-section p{margin:5px 0 0}.raid-rules-section h4{margin:10px 0 2px;font-size:14px}
 .raid-rules-lore{padding:7px 10px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:13px}.raid-rules-lore summary{cursor:pointer}.raid-rules-lore p{margin:6px 0 0}
-@media(min-width:680px){.raid-presentation .rden .rdatks{grid-template-columns:repeat(2,minmax(0,1fr))}.raid-loadout .row.between{flex:1 1 220px}}
+@media(min-width:680px){.raid-loadout .row.between{flex:1 1 220px}}
 @media(prefers-reduced-motion:reduce){.raid-presentation .rdart .rdfx{animation:none}.raid-presentation .rdatk{transition:none}}
 .hcwrap:not(.big) .hcard{aspect-ratio:800/446;max-width:620px;margin:0 auto;display:flex;flex-direction:column;justify-content:space-between}
 .hcwrap:not(.big) .hcbn[class*="bn-"]::after{top:0!important;bottom:0!important;aspect-ratio:auto!important;background-size:cover!important;background-position:center 58%!important;-webkit-mask-image:none!important;mask-image:none!important}
@@ -9446,7 +9511,7 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-03', fr: ["Le boss encaisse pour vrai : il tressaille et s’illumine au moment du coup, et la bulle qui le recouvrait est partie.", "Une seule touche pour attaquer dans le raid, une seule liste des dernières actions, et le boss te suit en haut de l’écran : tu le vois encaisser sans remonter.", "Les pannes silencieuses (refus du serveur, sauvegarde manquée) apparaissent maintenant dans les rapports de bugs.", "Entre 2 h et 5 h, le fantôme se cache dès le début de la séance. S’il reste introuvable, il appelle à l’aide à la fin.", "L’appli s’ouvre même si le module de raid n’a pas chargé. La synchronisation conserve le bon document pour les raids de guilde.", "Les attaques de raid mettent à jour les PV même si l’animation de la jauge est indisponible.", "Ouvre Règles dans le raid de guilde pour retrouver les étapes, le lexique et les récompenses.", "Le raid de guilde garde les PV à l’écran pendant le défilement, montre les dernières actions et indique les dégâts requis pour le butin.", "Un Œuf parasite absorbe aussi 25 % de l’Or de séance. Une éclosion maîtrisée rend la moitié de l’Or et de l’XP absorbés.", "Le raid de guilde affiche les effets et les dégâts estimés des attaques, leur impact après le coup et un résumé de l’équipe.", "Le raid bêta de guilde ouvre en avance et se termine dimanche 6 décembre au soir. Le cycle hebdomadaire reprend lundi 7 décembre."], en: ["The boss now reacts to hits: it shakes and flashes on impact, and the bubble that covered it is gone.", "One tap to attack in a raid, a single recent-actions list, and the boss follows you at the top of the screen so you see every hit land.", "Silent failures (server refusals, missed saves) now show up in the bug reports.", "Between 2 and 5 AM, the ghost hides from the start of the workout. If you still haven’t found it, it calls for help at the end.", "The app opens even if the raid module couldn’t load. Sync keeps guild raids on the right document.", "Raid attacks update boss health even when the health bar can’t animate.", "Open Rules in the guild raid to see the steps, glossary, and rewards.", "Guild raids keep boss health visible as you scroll, show recent moves, and track the damage you need for loot.", "A Parasite egg also absorbs 25% of workout Gold. A controlled hatch returns half the Gold and XP it absorbed.", "Guild raids show attack effects and damage estimates, what landed after each action, and a compact team overview.", "The guild raid beta opens early and ends Sunday night, December 6. The weekly cycle resumes Monday, December 7."]},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-03', fr: ["Le raid devient un vrai écran de combat : bannière du boss, jauge de vie ornée, état en pastilles et attaques en grille, le tout sur un seul écran.", "Le boss encaisse pour vrai : il tressaille et s’illumine au moment du coup, et la bulle qui le recouvrait est partie.", "Une seule touche pour attaquer dans le raid, une seule liste des dernières actions, et le boss te suit en haut de l’écran : tu le vois encaisser sans remonter.", "Les pannes silencieuses (refus du serveur, sauvegarde manquée) apparaissent maintenant dans les rapports de bugs.", "Entre 2 h et 5 h, le fantôme se cache dès le début de la séance. S’il reste introuvable, il appelle à l’aide à la fin.", "L’appli s’ouvre même si le module de raid n’a pas chargé. La synchronisation conserve le bon document pour les raids de guilde.", "Les attaques de raid mettent à jour les PV même si l’animation de la jauge est indisponible.", "Ouvre Règles dans le raid de guilde pour retrouver les étapes, le lexique et les récompenses.", "Le raid de guilde garde les PV à l’écran pendant le défilement, montre les dernières actions et indique les dégâts requis pour le butin.", "Un Œuf parasite absorbe aussi 25 % de l’Or de séance. Une éclosion maîtrisée rend la moitié de l’Or et de l’XP absorbés.", "Le raid de guilde affiche les effets et les dégâts estimés des attaques, leur impact après le coup et un résumé de l’équipe.", "Le raid bêta de guilde ouvre en avance et se termine dimanche 6 décembre au soir. Le cycle hebdomadaire reprend lundi 7 décembre."], en: ["Raids now look like a real battle screen: boss banner, ornate health gauge, status pills and a grid of attacks, all on one screen.", "The boss now reacts to hits: it shakes and flashes on impact, and the bubble that covered it is gone.", "One tap to attack in a raid, a single recent-actions list, and the boss follows you at the top of the screen so you see every hit land.", "Silent failures (server refusals, missed saves) now show up in the bug reports.", "Between 2 and 5 AM, the ghost hides from the start of the workout. If you still haven’t found it, it calls for help at the end.", "The app opens even if the raid module couldn’t load. Sync keeps guild raids on the right document.", "Raid attacks update boss health even when the health bar can’t animate.", "Open Rules in the guild raid to see the steps, glossary, and rewards.", "Guild raids keep boss health visible as you scroll, show recent moves, and track the damage you need for loot.", "A Parasite egg also absorbs 25% of workout Gold. A controlled hatch returns half the Gold and XP it absorbed.", "Guild raids show attack effects and damage estimates, what landed after each action, and a compact team overview.", "The guild raid beta opens early and ends Sunday night, December 6. The weekly cycle resumes Monday, December 7."]},
   {v: '10.5.0', display: 'v10.5-beta', d: '2026-12-02', fr: ["La fiche du familier montre son humeur, son évolution, les cœurs du jour et ses pouvoirs de raid. Le bouton Caresser reste visible en bas.", "Choisis directement le RPE d’une série. Les réglages de repos sont regroupés, l’affichage du compagnon se règle dans Minuteur et son, et tu peux annuler « Parle-nous de toi ».", "Chat de guilde : bulles plus lisibles, messages regroupés par auteur, séparateurs par jour et réactions au-dessus des messages. Le chat affiche la meilleure performance par exercice à la fin de la séance.", "Après ta séance du jour, la carte de récupération cible l’entraînement de demain s’il est planifié.", "Tu peux masquer le compagnon du minuteur, laisser un coffre en attente avant de lancer le dé et rouvrir une séance d’étirements dans l’historique.", "Barnabé sépare les effets de ses objets de leur histoire. Le sac affiche les plafonds et un surplus de coffre se transforme en Or.", "Les notifications ouvrent la demande, le défi, la séance, le raid ou la récompense concernés.", "Les défis entre amis proposent de nouveaux formats rapides, six métriques et un gage facultatif.", "Les compagnons ont des pouvoirs de raid liés à leur humeur et à leur lien. De nouveaux consommables sont disponibles chez Barnabé et en Alchimie.", "Les coffres de séance peuvent donner des éclats de forge, de l’énergie de raid ou des objets tactiques.", "Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["The familiar sheet shows its mood, evolution, daily hearts and raid powers. The pet button stays visible at the bottom.", "Pick a set’s RPE directly. Rest options are grouped, companion visibility is in Timer and sound, and you can cancel “Tell us about you”.", "Guild chat: clearer bubbles, messages grouped by sender, day dividers, and reactions above messages. The chat shows your best performance per exercise after your workout.", "Once today’s workout is done, the recovery card focuses on tomorrow’s workout if one is scheduled.", "Hide the rest timer companion, leave a chest pending before rolling, and expand a stretching session in your history.", "Barnaby separates item effects from their lore. The bag shows inventory limits and excess chest potions turn into Gold.", "Notifications open the relevant request, challenge, workout, raid, or reward.", "Friend challenges offer new quick formats, six metrics, and an optional forfeit.", "Familiars gain raid powers based on their mood and bond. New consumables are available from Barnaby and Alchemy.", "Workout chests can award forge shards, raid energy or tactical items.", "Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
   {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
@@ -13956,18 +14021,62 @@ function raidUiCard(st) {
       preview.resonance[1] > 0 && T(`+${raidUiRange(preview.resonance)} Résonance déclenchée`, `+${raidUiRange(preview.resonance)} Resonance triggered`),
       preview.generated[1] > 0 && T(`${raidUiRange(preview.generated)} Résonance générée`, `${raidUiRange(preview.generated)} Resonance generated`)].filter(Boolean);
     if (estimates.length) desc.insertAdjacentHTML('afterend', `<span class="raid-estimates">${estimates.map(value => `<span>${esc(value)}</span>`).join('')}</span>`);
+    /* 10.5.16 : la tuile de la barre d'action n'a de place que pour le chiffre. */
+    const punch = preview.direct[1] > 0 ? raidUiRange(preview.direct) : preview.generated[1] > 0 ? '+' + raidUiRange(preview.generated) : '';
+    if (punch) button.querySelector('.rdatkt')?.insertAdjacentHTML('beforeend', `<span class="raid-tile-dmg">${esc(punch)}</span>`);
   }
 
-  /* 10.5.14 : le boss et les attaques sont collés, pour voir le coup partir sans défiler.
-     Le reste (dernières actions, point faible, récompenses) descend sous les attaques. */
+  /* 10.5.16 : écran de combat — bannière, jauge ornée, bandeau d'état, puis la grille d'attaques.
+     Tout ce qui ne sert pas à frapper (équipe, journal, détails) passe sous l'écran. */
+  const stage = hero.querySelector('.rdstage');
+  if (stage) {
+    stage.classList.add('raid-stage');
+    const chip = hero.querySelector('.rdchip');
+    if (chip) stage.append(chip);
+  }
+  hero.querySelector('.rdname')?.classList.add('raid-title');
+  const gauge = document.createElement('div');
+  gauge.className = 'raid-gauge';
+  hp.before(gauge);
+  gauge.append(hp);
+  gauge.insertAdjacentHTML('afterend', '<div class="raid-rule"></div>');
+
   const statusBlock = panel.querySelector('.raid-status');
   const feed = panel.querySelector('[data-raid-feed]');
   const tiles = panel.querySelector('.rdtiles');
-  if (statusBlock) {
-    statusBlock.after(actions);
-    if (feed) actions.after(feed);
-    if (tiles) (feed || actions).after(tiles);
+  const list = actions.querySelector('.rdatks');
+  const tools = actions.querySelector('.rdtools');
+  const chiffre = txt => (String(txt).match(/\d[\d\u202f\u00a0 ]*/g) || []).pop()?.replace(/[^\d]/g, '') || '';
+  const chips = document.createElement('div');
+  chips.className = 'raid-chips';
+  const garde = chiffre((guard.textContent.match(/\d+/) || [])[0] || '');
+  const reso = chiffre(resonance.querySelector('b')?.textContent);
+  const faible = weakness.querySelector('b')?.textContent.trim() || '';
+  chips.innerHTML = [
+    garde ? `<span class="raid-chip">${ic('shield', 14)}${T('Garde', 'Guard')} <b>${esc(garde)}</b></span>` : '',
+    reso ? `<span class="raid-chip">${ic('link', 14)}${T('Résonance', 'Resonance')} <b>${esc(reso)}</b></span>` : '',
+    faible ? `<span class="raid-chip wk">${ic('target', 14)}${esc(faible)} <b>+50 %</b></span>` : ''
+  ].join('');
+  panel.querySelector('.raid-rule').after(chips);
+  const sub = hero.querySelector('.rdsub');
+  if (sub) chips.after(sub);
+
+  const ready = document.createElement('div');
+  ready.className = 'raid-ready';
+  ready.innerHTML = `<div class="raid-energy">${ic('zap', 16)}${T('Énergie', 'Energy')} <b>${gFmt(raidBetaEnergy(st))}</b></div>`;
+  const pet = loadout.querySelector('[data-raid-familiar]');
+  if (pet) ready.append(pet);
+  loadout.remove();
+  actions.prepend(ready);
+  if (list) {
+    ready.after(list);
+    if (tools) list.after(tools);
   }
+  sticky.after(actions);
+  if (statusBlock) actions.after(statusBlock);
+  if (feed) (statusBlock || actions).after(feed);
+  if (tiles) (feed || statusBlock || actions).after(tiles);
+
   const team = panel.lastElementChild;
   team.previousElementSibling.remove();
   team.insertAdjacentHTML('beforebegin', raidUiTeam(st));
@@ -14033,6 +14142,16 @@ function raidUiImpact(panel, key, guarded, context, result) {
   const guard = guarded ? T('Coup réduit par la Garde', 'Hit reduced by Guard') : '';
   const effect = key === 'rf' ? T('Renfort actif', 'Rally active') : '';
   const details = [pv, crit, generated, resonance, energy, guard, effect, ...effects].filter(Boolean);
+  /* 10.5.16 : les dégâts jaillissent du boss, comme dans un jeu. */
+  if (damage > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const art of panel.querySelectorAll('.rdart')) {
+      const n = document.createElement('span');
+      n.className = 'rddmg' + (crit ? ' crit' : '');
+      n.textContent = '−' + gFmt(damage);
+      art.append(n);
+      setTimeout(() => n.remove(), 1100);
+    }
+  }
   raidImpactShown = {raid: panel.dataset.raidKey, text: [raName(key), ...details].join(' · ')};
   raidUiShowImpact(panel);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

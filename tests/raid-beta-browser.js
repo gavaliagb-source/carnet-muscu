@@ -245,7 +245,9 @@ async function checkRaidPresentation(browser) {
   assert.match(await boss.locator('.raid-deadline').textContent(), /Jusqu’au dimanche soir/);
   assert.match(await page.locator('.rdtiles').textContent(), /Point faible\s*Terre.*\+50 % d’énergie.*Particularité\s*Tempête/s);
   assert.match(await page.locator('.raid-status').textContent(), /Garde dans 4 coups.*Résonance déclenchable.*Œuf parasite/s);
-  assert.match(await page.locator('.raid-loadout').textContent(), /Énergie.*kiwi · Prêt/s);
+  /* 10.5.16 : l'énergie et le familier sont sur la ligne juste au-dessus des attaques. */
+  assert.match(await page.locator('.raid-ready').textContent(), /Énergie.*kiwi · Prêt/s);
+  assert.match(await page.locator('.raid-chips').textContent(), /Garde\s*4.*Résonance\s*0.*Terre/s);
 
   const rules = page.getByRole('dialog', {name: 'Règles et lexique du raid'});
   const headerRules = page.locator('#hdr').getByRole('button', {name: 'Règles du raid'});
@@ -291,7 +293,7 @@ async function checkRaidPresentation(browser) {
 
   /* 10.5.13 : sans consommable à choisir, une seule touche attaque (plus de confirmation). */
   assert.equal(shared.get(model.key).state.revision, 0);
-  await attack('ms1').scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo({top: 520, behavior: 'instant'}));
   await sticky.waitFor();
   assert.match(await sticky.textContent(), /Tordorage.*Résonance 0/s);
   assert.ok(await sticky.evaluate(el => Math.abs(el.getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom) < 2));
@@ -303,8 +305,7 @@ async function checkRaidPresentation(browser) {
   await attack('ms1').click();
   await page.waitForFunction(() => /−\d+ PV · Critique ! · \+\d+ Résonance/.test(document.querySelector('.raid-sticky [data-raid-impact]')?.textContent));
   assert.ok(Number(await health.getAttribute('aria-valuenow')) < 3000);
-  /* 10.5.13 : le coup a ramené la vue sur le boss ; on redescend pour revoir la barre collante. */
-  await attack('ms1').scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo({top: 520, behavior: 'instant'}));
   assert.equal(await sticky.getByRole('progressbar').getAttribute('aria-valuenow'), await health.getAttribute('aria-valuenow'));
   assert.match(await team.locator('.raid-team-row.me').textContent(), /dégâts directs/);
   assert.equal(await team.locator('details').evaluate(el => el.open), true);
