@@ -153,3 +153,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-03 | 10.5.6 | Codex | Corrigé dans les règles Firestore le dépassement du plafond de 1 000 expressions lors d’une attaque sur un raid existant. Reproduction et validation sur l’émulateur local. Le bloc Raid doit être publié dans Firebase. |
 | 2026-12-03 | 10.5.7 | Claude | Diagnostic copiable quand Firebase refuse une action de raid (état lu, état envoyé, chemin), pour trouver la règle qui bloque. |
 | 2026-12-03 | 10.5.8 | Claude | Réglages affiche le numéro complet (ex. 10.5.8). Le service worker (cache v13) revalide les scripts de l’appli à chaque chargement pour que les correctifs arrivent tout de suite. |
+| 2026-12-03 | 10.5.9 | Claude | Avant d’écrire le raid, le client remplace NaN, Infinity et -0 (refusés par les règles). Le diagnostic de refus marque ces valeurs. Émulateur Firestore (branche diag-rules) : la vraie écriture refusée passe avec les règles du dépôt. |

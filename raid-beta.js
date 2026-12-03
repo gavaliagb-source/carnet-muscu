@@ -29,6 +29,13 @@ const raidTacticalUpdate = state => (state.rulesVersion === 'v10_1_beta' || stat
   && (typeof RaidTactics === 'undefined' || typeof ctSelected !== 'function' || !RaidEngine.usesTactics
     || (state.rulesVersion === 'v10_2_beta' && (typeof RaidFamiliars === 'undefined' || !RaidEngine.usesFamiliars)));
 const raidTacticalDoc = (playerId, day) => fbDb().collection('raidTacticalUsers').doc(playerId).collection('days').doc(day);
+/* 10.5.8 : Firestore enregistre NaN, Infinity et -0 comme décimaux, que les règles refusent. Le client les remplace avant l'écriture. */
+function raidBetaClean(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? (Object.is(value, -0) ? 0 : value) : null;
+  if (Array.isArray(value)) return value.map(raidBetaClean);
+  if (value && typeof value === 'object') { const out = {}; for (const k in value) if (value[k] !== undefined) out[k] = raidBetaClean(value[k]); return out; }
+  return value;
+}
 function raidBetaEmpty(c) {
   const end = new Date(c.week + 'T00:00:00');
   end.setDate(end.getDate() + 7);
@@ -367,6 +374,7 @@ async function raidBetaAttack(c, key, consumable = '') {
         }
         stage = 'write';
         dbg.next = next.state; dbg.at = Date.now();
+        next.state = raidBetaClean(next.state);
         tx.set(ref, {state: next.state, lastActor: c.playerId, ...(!c.guildId && c.participants ? {participants: c.participants} : {})});
         return next;
       });
@@ -406,7 +414,7 @@ async function raidBetaAttack(c, key, consumable = '') {
     } else if (code === 'unauthenticated') {
       toast(T('Connecte-toi avec Google pour attaquer dans ce raid partagé.', 'Sign in with Google to attack in this shared raid.'));
     } else if (code === 'permission-denied') {
-      try { const txt = JSON.stringify({v: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '', action: key, consumable, stage, ...dbg}); localStorage.setItem('rl-raiddbg', txt); window.raidDbgTxt = txt; } catch (e) {}
+      try { const txt = JSON.stringify({v: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '', action: key, consumable, stage, ...dbg}, (k, v) => typeof v === 'number' && (!Number.isFinite(v) || Object.is(v, -0)) ? '__' + (Object.is(v, -0) ? '-0' : v) + '__' : v === undefined ? '__undef__' : v); localStorage.setItem('rl-raiddbg', txt); window.raidDbgTxt = txt; } catch (e) {}
       toast(T('Le serveur a refusé cette action de raid.', 'The server rejected this raid action.'));
       setTimeout(() => modal(`<h2 style="margin:0 0 6px">${T('Le serveur a refusé cette action de raid', 'The server rejected this raid action')}</h2><p class="small muted">${T('Pour trouver la cause, copie le diagnostic et envoie-le à ton assistant.', 'To find the cause, copy the diagnostic and send it to your assistant.')}</p><button class="btn primary block" onclick="try{navigator.clipboard.writeText(window.raidDbgTxt||localStorage.getItem('rl-raiddbg')||'');this.textContent='${T('Copié!', 'Copied!')}'}catch(e){}">${T('Copier le diagnostic', 'Copy diagnostic')}</button><button class="btn block" style="margin-top:8px" data-act="close">${T('Fermer', 'Close')}</button>`), 1500);
     } else if (code === 'invalid-argument') {
