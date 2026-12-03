@@ -220,6 +220,12 @@ service cloud.firestore {
             && raidTacticalReceipt(day, id)
       ].hasOnly([true]);
     }
+    // IMPORTANT (10.5.10) : Firestore limite chaque écriture à 1 000 expressions, et le
+    // vrai service compte plus sévèrement que l'émulateur — une règle qui passe en local
+    // peut être refusée en production (permission-denied sans autre explication).
+    // raidWeek est découpée en raidCore + raidTactics + raidFamiliars, et les contrôles du
+    // joueur ne portent que sur les champs modifiés. Ne pas rajouter de contrôles sur des
+    // champs inchangés : c'est ce qui avait bloqué toutes les attaques de raid.
     function raidWeek(week, id) {
       let next = request.resource.data.state;
       let prior = resource == null ? null : resource.data.state;
