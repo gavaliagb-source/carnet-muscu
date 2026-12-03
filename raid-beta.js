@@ -333,7 +333,11 @@ async function raidBetaAttack(c, key, consumable = '') {
       if (!attack) return null;
       let roll = 0;
       const result = RaidEngine.resolveAttack(st.state, attack, () => rolls[roll++]);
-      return !result.error && raidBetaEnergy(st, now) >= result.energyCost ? result : null;
+      if (result.error || raidBetaEnergy(st, now) < result.energyCost) return null;
+      const hit = result.state.players[c.playerId].hits.at(-1);
+      hit.rev = result.state.revision;
+      if (result.resonanceTriggered) hit.rt = result.resonanceTriggered;
+      return result;
     };
     let result;
     if (c.local) {
@@ -377,7 +381,7 @@ async function raidBetaAttack(c, key, consumable = '') {
     if (cur().v === 'graid') raRefresh();
     const {directDamage, resonanceTriggered, hits} = result;
     const hit = document.querySelector('#app .rdart');
-    raFx(hit, key, hits.some(h => h.guarded));
+    raFx(hit, key, hits.some(h => h.guarded), c, result);
     if (hits.length) sfx(hits.some(h => h.guarded) ? 'block' : RA_SND[key] || 'slash');
     if (directDamage) toast(T(`${directDamage} dégâts directs · ${resonanceTriggered} de Résonance déclenchée`, `${directDamage} direct damage · ${resonanceTriggered} Resonance triggered`));
     else if (key === 'rf') toast(T('Renfort actif · +5 % de dégâts pendant 24 h', 'Rally active · +5% damage for 24 h'));

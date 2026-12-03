@@ -181,3 +181,46 @@ test('La révision de mise à jour est indépendante du numéro affiché et des 
   assert.equal(CURRENT_RAID_RULES_VERSION, 'v10_2_beta');
   assert.ok(vm.runInContext("verCmp('10.3.0', '10.2.0') > 0 && verCmp('10.5.0', '10.4.0') > 0", scope));
 });
+
+test('L’Œuf prend 25 % de l’Or de séance et rend la moitié au quatrième entraînement', () => {
+  const S = {egg: {wk: '2026-11-30', t0: Date.now(), n: 0, x: 0}, xpb: [], gold: 100};
+  const {scope, call} = load(['eggFinish', 'eggReturn', 'eggTick', 'giveXp', 'goldAdd'], {
+    S, T: fr => fr, gFmt: String, GAME: () => true, goldN: () => S.gold, prCounts: () => new Map(),
+    work: sets => sets, save: () => {}, setTimeout: () => {}, parGrant: () => {}, notifAdd: () => {},
+    eggOn: () => !S.egg.done, FRS: () => ({list: []}),
+    EGG_PCT: .3, EGG_GOLD_PCT: .25, EGG_N: 4, EGG_DAYS: 28, EGG_BACK: .5,
+    eggResources: (xp, gold) => `${xp} XP et ${gold} Or`
+  });
+  vm.runInContext(source.match(/const eggGoldTotal = [\s\S]+?, 0\);/)[0], scope);
+  const workout = id => ({id, date: new Date().toISOString(), exercises: [{sets: [{}, {}, {}]}]});
+  for (const [id, gross, taken] of [['a', 15, 4], ['b', 20, 5], ['c', 0, 0], ['d', 30, 8]]) {
+    const h = workout(id), result = call.eggFinish(h, gross);
+    assert.equal(result.xp, 35);
+    assert.equal(result.gold, taken);
+    assert.equal(call.eggFinish(h, gross), null);
+    if (gross) call.goldAdd('w' + id, gross - taken);
+  }
+  assert.equal(S.egg.done, 'ok');
+  assert.equal(S.egg.n, 4);
+  assert.equal(S.xpb.find(entry => entry.k === 'eggb').xp, 70);
+  assert.equal(S.gk['egg-return:2026-11-30'], 9);
+  assert.equal(S.gold, 100 + 11 + 15 + 22 + 9);
+  call.eggReturn(S.egg, .5);
+  assert.equal(S.gold, 157);
+
+  S.egg = {wk: '2026-12-07', t0: Date.now() - 28 * 864e5, n: 1, x: 35};
+  S.xpb.push({k: 'egg', id: 'expired', eggWeek: S.egg.wk, goldAbsorbed: 4});
+  call.eggTick();
+  assert.equal(S.egg.done, 'lost');
+  assert.equal(S.gold, 157);
+
+  S.egg = {wk: '2026-12-14', t0: Date.now(), n: 2, x: 70};
+  S.guild = {};
+  scope.raidState = () => ({done: true});
+  scope.toast = () => {};
+  S.xpb.push({k: 'egg', id: 'cleared', eggWeek: S.egg.wk, goldAbsorbed: 5});
+  call.eggTick();
+  assert.equal(S.egg.done, 'lift');
+  assert.equal(S.gk['egg-return:2026-12-14'], 5);
+  assert.equal(S.xpb.find(entry => entry.k === 'eggb' && entry.id === S.egg.wk).xp, 70);
+});

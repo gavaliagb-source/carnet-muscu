@@ -1075,14 +1075,23 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .raid-presentation .rdtiles b{color:var(--text);font-size:15px}.raid-presentation .rdtiles span{color:var(--text);font-size:12px}
 .raid-label{display:flex;align-items:center;gap:5px;font-weight:700;color:var(--muted)}
 .raid-label .ico{color:color-mix(in srgb,var(--raid-tint) 60%,var(--text));flex:none}
-.raid-status{display:grid;gap:6px;padding:6px;border:1px solid var(--raid-edge);border-radius:16px;background:var(--card)}
+.raid-status{padding:8px 10px;border:1px solid var(--raid-edge);border-radius:14px;background:var(--card)}
+.raid-status-grid{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:4px 8px}
 .raid-status .rdst,.raid-status .rdtile,.raid-status .rdwarn{margin:0!important;border-radius:10px}
-.raid-status [data-raid-guard],.raid-status .rdwarn{display:flex;align-items:center;gap:7px;padding:8px 10px}
-.raid-status [data-raid-guard]{color:var(--text);background:color-mix(in srgb,#6389d8 15%,var(--card));font-weight:700}
-.raid-status [data-raid-guard].warn{background:color-mix(in srgb,#e65d49 19%,var(--card))}
-.raid-status .rdwarn{background:color-mix(in srgb,#9d72db 12%,var(--card));color:var(--text)}
-.raid-status [data-raid-resonance]{border:0;background:color-mix(in srgb,#986cdd 12%,var(--card))}
+.raid-status [data-raid-guard],.raid-status .rdwarn{display:flex;align-items:center;gap:5px;padding:3px 0;font-size:12px}
+.raid-status [data-raid-guard]{color:var(--text);background:none;font-weight:700}
+.raid-status [data-raid-guard].warn{color:var(--danger)}
+.raid-status .rdwarn,.raid-status .eggcard{grid-column:1/-1;color:var(--text);border-top:1px solid var(--raid-edge);border-radius:0}
+.raid-status .eggcard{margin:0;padding:5px 0 0;background:none;box-shadow:none;border-inline:0;border-bottom:0}
+.raid-status [data-raid-resonance]{border:0;background:none;padding:0}.raid-status [data-raid-resonance] b{font-size:12px;color:var(--text)}
 .raid-status .rdbar i{background:linear-gradient(90deg,#795ad9,#ae82ff)}
+.raid-sticky-anchor{position:sticky;top:var(--raid-sticky-top,54px);z-index:4;height:0;margin-bottom:-12px}
+.raid-sticky{padding:6px 10px;color:#f3f6fb;background:#142437;border:1px solid #537998;border-radius:0 0 12px 12px;box-shadow:0 5px 14px #050b1660}
+.raid-sticky-title,.raid-sticky-title span{display:flex;align-items:center;gap:5px}.raid-sticky-title{justify-content:space-between;font-size:12px}.raid-sticky-title span{color:#e1cfff}
+.raid-presentation .raid-sticky .rdhpbar{height:17px;margin:3px 0 0}.raid-presentation .raid-sticky .rdhpbar span{font-size:11px;line-height:15px}
+.raid-feed{padding:8px 10px;border:1px solid var(--raid-edge);border-radius:14px;background:var(--card)}
+.raid-feed ul{list-style:none;margin:0;padding:0}.raid-feed li{display:flex;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;padding:3px 0;font-size:12px;overflow-wrap:anywhere}
+.raid-feed li+li{border-top:1px solid var(--raid-edge)}.raid-feed small{font-size:11px;color:var(--muted)}
 .raid-presentation .rden{margin:0;padding:12px;border:1px solid var(--raid-edge);border-radius:18px;background:var(--card);box-shadow:none}
 .raid-loadout{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--raid-edge)}
 .raid-loadout .row.between{flex:1 1 100%;gap:6px}.raid-loadout .rdenpill{color:var(--text);padding:4px 10px;background:color-mix(in srgb,var(--accent) 17%,var(--card));font-variant-numeric:tabular-nums}
@@ -1095,23 +1104,26 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .raid-action-icon .wpico{margin:0}.raid-action-icon .wprk,.raid-action-icon .wplv{display:none}
 .raid-presentation .rdatkt{gap:4px}.raid-presentation .rdatkt .between{align-items:baseline;gap:4px 8px}.raid-presentation .rdatkt .between b{overflow-wrap:anywhere}
 .raid-presentation .rdcost{flex:none;color:var(--text);font-size:12px;white-space:nowrap}.raid-presentation .rdatkd{font-size:12px}
+.raid-presentation .rdcost{display:inline-flex;align-items:center;gap:3px;padding:3px 6px;border-radius:6px;background:color-mix(in srgb,#d99c49 16%,var(--card))}
+.raid-presentation .rdcost.raid-gain{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--card))}
 .raid-effect-badge{width:fit-content;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--raid-tint) 18%,var(--card));color:var(--text);font-size:11px;font-weight:700}
 .raid-estimates{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:11.5px;font-weight:700;color:var(--text)}
 .raid-impact{margin:6px 0;padding:7px 9px;border:1px solid var(--raid-edge);border-radius:9px;background:color-mix(in srgb,#6f9aed 14%,var(--card));font-size:12px;overflow-wrap:anywhere}
 .raid-impact:empty{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0;border:0}
-.raid-presentation .raid-impact-flash{animation:raidImpact .46s ease-out}
-@keyframes raidImpact{0%{box-shadow:0 0 0 2px #91c7ff,inset 0 0 16px #91c7ff70}100%{box-shadow:none}}
+.raid-boss-impact:not(:empty){color:#fff;background:#223b55;border-color:#80a6c2;margin-bottom:0}
+.raid-sticky .raid-boss-impact:not(:empty){padding:3px 5px;margin-top:4px;font-size:11px}
 .raid-presentation h4{margin:0 0 4px}.raid-presentation h4:has(+[data-raid-combo]){margin-bottom:-6px}
 .raid-team{padding:10px 12px;border:1px solid var(--raid-edge);border-radius:16px;background:var(--card)}
 .raid-team .rdlist{gap:0}.raid-team-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:9px;padding:7px 4px;border-top:1px solid var(--raid-edge);align-items:center;font-size:13px}
 .raid-team-row.me{background:color-mix(in srgb,var(--accent) 10%,var(--card));border-radius:8px;padding-inline:7px}
 .raid-team-name{display:flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere}.raid-team-name .ico{flex:none}
 .raid-team-detail{grid-column:1/-1;color:var(--muted);font-size:11.5px;overflow-wrap:anywhere}
+.raid-loot{grid-column:1/-1;display:flex;align-items:center;gap:4px;color:var(--muted);font-size:11.5px}.raid-loot.eligible{color:var(--ok);font-weight:700}
 .raid-team-waiting{margin-top:5px;padding:7px 4px 1px;border-top:1px solid var(--raid-edge);color:var(--muted);font-size:12px}
 .raid-team-waiting summary{cursor:pointer}.raid-team-waiting ul{display:flex;gap:3px 14px;flex-wrap:wrap;padding:4px 0 0 16px;margin:0}
 #raid-confirm[data-raid-effect] h2{margin-bottom:6px}#raid-confirm .raid-effect-badge{--raid-tint:#6f9aed;margin:0 0 10px}
 @media(min-width:680px){.raid-presentation .rden .rdatks{grid-template-columns:repeat(2,minmax(0,1fr))}.raid-loadout .row.between{flex:1 1 220px}}
-@media(prefers-reduced-motion:reduce){.raid-presentation .raid-impact-flash,.raid-presentation .rdart .rdfx{animation:none}.raid-presentation .rdatk{transition:none}}
+@media(prefers-reduced-motion:reduce){.raid-presentation .rdart .rdfx{animation:none}.raid-presentation .rdatk{transition:none}}
 .hcwrap:not(.big) .hcard{aspect-ratio:800/446;max-width:620px;margin:0 auto;display:flex;flex-direction:column;justify-content:space-between}
 .hcwrap:not(.big) .hcbn[class*="bn-"]::after{top:0!important;bottom:0!important;aspect-ratio:auto!important;background-size:cover!important;background-position:center 58%!important;-webkit-mask-image:none!important;mask-image:none!important}
 .crbox{position:relative;margin:0 auto;overflow:hidden;border-radius:16px;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.crbox img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}
@@ -3325,8 +3337,16 @@ function finishWorkout() {
   const rtR = S.routines.find(x => x.id === a.routineId), rtCh = routineChanges(a, rtR);
   window._rtUpd = rtCh.length ? {rid: a.routineId, ex: JSON.parse(JSON.stringify(a.exercises))} : null;
   const chest = GAME() ? chestRoll(id, exercises, prs.length) : null;
-  const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = GAME() ? attrFinish(S.history[S.history.length - 1]) : 0, eggX = GAME() ? eggFinish(S.history[S.history.length - 1]) : 0; try { if (GAME()) backFinish(S.history[S.history.length - 1]); } catch (e) {} try { spCheck(S.history[S.history.length - 1]); } catch (e) {} if (GAME()) stCheck(); if (GAME()) evCheck();
-  const cpB = compOn() && GAME() ? compOf(huBefore) : null, cpBond = cpB ? compBondWorkout(S.history[S.history.length - 1], prs.length, !!sysNew.quest) : null; if (cpB && cpB.sp) compPot(id); if (GAME() && goldWoOk(exercises)) { const gw = GOLD.wo + GOLD.pr * Math.min(3, prs.length); if (goldAdd('w' + id, gw) && (goldWoPaid(id), true)) setTimeout(() => toast(prs.length ? T(`Séance terminée et records battus : +${gw} Or`, `Workout completed and records broken: +${gw} Gold`) : T(`Séance terminée : +${gw} Or`, `Workout completed: +${gw} Gold`)), 1800); }
+  const sysNew = syncSystem(); const evX2 = GAME() ? evDoubleXp(S.history[S.history.length - 1]) : 0, clsX = GAME() ? clsBonus(S.history[S.history.length - 1]) : 0, powX = GAME() ? powFinish(S.history[S.history.length - 1]) : 0, talX = GAME() ? attrFinish(S.history[S.history.length - 1]) : 0; try { if (GAME()) backFinish(S.history[S.history.length - 1]); } catch (e) {} try { spCheck(S.history[S.history.length - 1]); } catch (e) {} if (GAME()) stCheck(); if (GAME()) evCheck();
+  const session = S.history.at(-1);
+  const grossGold = GAME() && S.gk?.['w' + id] == null && goldWoOk(exercises) ? GOLD.wo + GOLD.pr * Math.min(3, prs.length) : 0;
+  const egg = GAME() ? eggFinish(session, grossGold) : null;
+  const workoutGold = grossGold - (egg?.gold || 0);
+  if (grossGold && goldAdd('w' + id, workoutGold)) {
+    goldWoPaid(id);
+    setTimeout(() => toast(T(`Séance terminée · +${workoutGold} Or`, `Workout complete · +${workoutGold} Gold`)), 1800);
+  }
+  const cpB = compOn() && GAME() ? compOf(huBefore) : null, cpBond = cpB ? compBondWorkout(S.history[S.history.length - 1], prs.length, !!sysNew.quest) : null; if (cpB && cpB.sp) compPot(id);
   const meAfter = medalsEarned(), huAfter = hunter(meAfter), medDefs = meAfter.defs, medNew = Object.keys(meAfter.got).filter(k => !medBefore[k]).map(k => medDefs.find(d => d.id === k)).filter(Boolean); let medG = 0; try { if (GAME()) medG = medGold() * GOLD2.med; } catch (e) {}
   const cpA = compOn() && GAME() ? compSync(huAfter) : null, cpEvo = cpB && cpA && cpA.sp && cpB.sp === cpA.sp && cpA.st > cpB.st, cpRdy = cpA && compReady(huAfter.p ? 100 : huAfter.lvl); window._cpEvo = cpEvo ? [cpB, cpA] : null;
   setTimeout(() => queueCloud(1500), 0); setTimeout(remindSync, 500); try { expCheck(); } catch (e) {}
@@ -3353,6 +3373,7 @@ function finishWorkout() {
       ${cpEvo ? `<button class="btn block chbtn" style="--cc:${cpA.col}" data-act="comp-evo">✨ ${cpA.st === 3 ? T('Forme dorée !', 'Golden form!') : T('Ton compagnon grandit !', 'Your companion grows!')} <b>${T('Voir', 'See')}</b></button>` : ''}
       ${cpRdy ? `<button class="btn block chbtn" style="--cc:#eab308;margin-top:8px" data-act="comp-choose">${T('Ton œuf est prêt : choisis ton compagnon', 'Your egg is ready: choose your companion')}</button>` : ''}
       ${prs.length ? `<div class="small" style="margin:6px 0;color:var(--accent)">⚔️ ${prs.length > 1 ? T(`${prs.length} armes améliorées`, `${prs.length} weapons upgraded`) : T('Arme améliorée', 'Weapon upgraded')}${CLN()} ${prs.map(r => esc(r.name)).join(', ')}</div>` : ''}
+      ${egg ? `<p class="small muted" data-egg-workout>${esc(T(`Œuf parasite · ${eggResources(egg.xp, egg.gold)} absorbés`, `Parasite egg · ${eggResources(egg.xp, egg.gold)} absorbed`))}</p>` : ''}
       <div class="finxp"><div class="row between small"><span id="finlv">${T('Niv.', 'Lv.')} ${huBefore.lvl}</span><b id="finxpn" data-cnt="${huAfter.xp - huBefore.xp}" data-pre="+" data-suf=" XP">+${(huAfter.xp - huBefore.xp).toLocaleString(LOC())} XP</b></div><div class="xpbar"><div id="finbar" style="width:${Math.round(huBefore.cur / huBefore.need * 100)}%"></div></div></div></div>` : ''}
     ${medNew.length ? `<div class="card" style="border-color:var(--accent);margin:8px 0"><b>🏅 ${T(medNew.length > 1 ? 'Nouvelles médailles!' : 'Nouvelle médaille!', medNew.length > 1 ? 'New medals!' : 'New medal!')}</b>${medNew.map(d => `<div style="margin-top:6px;display:flex;align-items:center;gap:8px">${rkBadge(d.rk, 'mrk lvrk')} ${d.ic} ${esc(d.t)}</div>`).join('')}${medG ? `<div class="small" style="margin-top:6px;color:#f8cf4a;font-weight:700">${goldIc(14)} +${medG} ${T('Or', 'Gold')}</div>` : ''}</div>` : ''}
     ${rtCh.length ? `<div class="card" id="rtupd" style="border-color:var(--accent);margin:8px 0"><b>✏️ ${T('Tu as modifié cette séance', 'You changed this workout')}</b>
@@ -9401,7 +9422,7 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-03', fr: ["Le raid de guilde affiche les effets et les dégâts estimés des attaques, leur impact après le coup et un résumé de l’équipe.", "Le raid bêta de guilde ouvre en avance et se termine dimanche 6 décembre au soir. Le cycle hebdomadaire reprend lundi 7 décembre."], en: ["Guild raids show attack effects and damage estimates, what landed after each action, and a compact team overview.", "The guild raid beta opens early and ends Sunday night, December 6. The weekly cycle resumes Monday, December 7."]},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-03', fr: ["Le raid de guilde garde les PV à l’écran pendant le défilement, montre les dernières actions et indique les dégâts requis pour le butin.", "Un Œuf parasite absorbe aussi 25 % de l’Or de séance. Une éclosion maîtrisée rend la moitié de l’Or et de l’XP absorbés.", "Le raid de guilde affiche les effets et les dégâts estimés des attaques, leur impact après le coup et un résumé de l’équipe.", "Le raid bêta de guilde ouvre en avance et se termine dimanche 6 décembre au soir. Le cycle hebdomadaire reprend lundi 7 décembre."], en: ["Guild raids keep boss health visible as you scroll, show recent moves, and track the damage you need for loot.", "A Parasite egg also absorbs 25% of workout Gold. A controlled hatch returns half the Gold and XP it absorbed.", "Guild raids show attack effects and damage estimates, what landed after each action, and a compact team overview.", "The guild raid beta opens early and ends Sunday night, December 6. The weekly cycle resumes Monday, December 7."]},
   {v: '10.5.0', display: 'v10.5-beta', d: '2026-12-02', fr: ["La fiche du familier montre son humeur, son évolution, les cœurs du jour et ses pouvoirs de raid. Le bouton Caresser reste visible en bas.", "Choisis directement le RPE d’une série. Les réglages de repos sont regroupés, l’affichage du compagnon se règle dans Minuteur et son, et tu peux annuler « Parle-nous de toi ».", "Chat de guilde : bulles plus lisibles, messages regroupés par auteur, séparateurs par jour et réactions au-dessus des messages. Le chat affiche la meilleure performance par exercice à la fin de la séance.", "Après ta séance du jour, la carte de récupération cible l’entraînement de demain s’il est planifié.", "Tu peux masquer le compagnon du minuteur, laisser un coffre en attente avant de lancer le dé et rouvrir une séance d’étirements dans l’historique.", "Barnabé sépare les effets de ses objets de leur histoire. Le sac affiche les plafonds et un surplus de coffre se transforme en Or.", "Les notifications ouvrent la demande, le défi, la séance, le raid ou la récompense concernés.", "Les défis entre amis proposent de nouveaux formats rapides, six métriques et un gage facultatif.", "Les compagnons ont des pouvoirs de raid liés à leur humeur et à leur lien. De nouveaux consommables sont disponibles chez Barnabé et en Alchimie.", "Les coffres de séance peuvent donner des éclats de forge, de l’énergie de raid ou des objets tactiques.", "Les attaques d’arme déclenchent des réactions élémentaires en équipe. Chaque boss a ses propres états de combat.", "Les talents de classe et les paliers +5 et +10 de la Forge évoluent.", "Le raid bêta introduit les paliers, la Résonance et la Garde visible à partir du 7 décembre.", "Barnabé affiche les effets des objets et propose l’Élixir de force à 70 Or.", "Ouvre une séance d’étirements depuis ton historique pour revoir ses exercices.", "La Carte des muscles utilise la silhouette détaillée. Touche un muscle pour voir le nombre de séries sur la période choisie.", "Les messages temporaires de l’appli restent consultables dans Notifications.", "Les vignettes de classe s’affichent sans halo sombre dans Mon personnage et dans la liste des classes.", "Le contour des flammes du Moine et des étincelles du Soigneur est plus net.", "Le portrait du Sage a un contour net et les portraits sont mieux cadrés dans la Guilde.", "La Fiole du dormeur a un détourage plus propre et le bas des portraits des classes hybrides est adouci.", "L’actualisation du raid conserve les messages et les réactions du chat de guilde."], en: ["The familiar sheet shows its mood, evolution, daily hearts and raid powers. The pet button stays visible at the bottom.", "Pick a set’s RPE directly. Rest options are grouped, companion visibility is in Timer and sound, and you can cancel “Tell us about you”.", "Guild chat: clearer bubbles, messages grouped by sender, day dividers, and reactions above messages. The chat shows your best performance per exercise after your workout.", "Once today’s workout is done, the recovery card focuses on tomorrow’s workout if one is scheduled.", "Hide the rest timer companion, leave a chest pending before rolling, and expand a stretching session in your history.", "Barnaby separates item effects from their lore. The bag shows inventory limits and excess chest potions turn into Gold.", "Notifications open the relevant request, challenge, workout, raid, or reward.", "Friend challenges offer new quick formats, six metrics, and an optional forfeit.", "Familiars gain raid powers based on their mood and bond. New consumables are available from Barnaby and Alchemy.", "Workout chests can award forge shards, raid energy or tactical items.", "Weapon attacks trigger elemental reactions with allies. Each boss has its own combat states.", "Class talents and the +5 and +10 Forge tiers have been updated.", "The beta raid introduces tiers, Resonance, and visible Guard starting December 7.", "Barnaby displays item effects and offers the Strength elixir for 70 Gold.", "Open a stretching session from your history to see its exercises.", "The Muscle Map uses the detailed body outline. Tap a muscle to see how many sets you logged in the selected period.", "You can reread temporary app messages in Notifications.", "Class thumbnails no longer have dark halos on My Character or in the class list.", "The Monk’s flames and the Healer’s sparks have cleaner edges.", "The Sage portrait has a clean outline, and portraits fit better in the Guild.", "The Sleeper’s Vial has a cleaner cutout and hybrid class portraits have softer bottom edges.", "Refreshing the raid preserves guild chat messages and reactions."]},
   {v: '9.226.0', d: '2026-12-01', fr: ["Tes messages et tes réactions dans le chat du raid restent visibles quand tu passes du navigateur à l’appli.", "Ton carnet, tes réglages et ta progression se synchronisent entre le navigateur et l’appli. Reprends aussi une séance, un minuteur ou un étirement en cours sur l’autre appareil.", "Ta classe, l’accueil du marchand et le réglage de charge par côté se retrouvent sur tes appareils connectés au même compte.", "Consignes d’exercices corrigées et complétées en français et en anglais, notamment pour le Leg Curl, le hip thrust et le cardio. Les fiches affichent uniquement les illustrations associées au mouvement.", "Les noms français et anglais d’un même exercice partagent son historique, ses charges et ses records. La recherche reconnaît les deux noms.", "Le passage entre lb et kg convertit les charges, les routines et les mesures.", "Modifier une séance conserve ses détails et actualise le bilan. L’import et l’export CSV préservent les heures, les détails cardio et les notes de série.", "Les charges saisies par côté sont correctement reprises à la séance suivante. Changer le mode de saisie ne double plus les charges préremplies.", "Les cartes de récupération et de rangs par muscle ont des silhouettes plus détaillées.", "Les résultats des salles du donjon restent dans les notifications. Les récompenses débloquées et les coffres indiquent leur origine.", "La nouvelle silhouette interactive est aussi disponible dans Rangs par muscle.", "Nouvelle carte musculaire de récupération : sélectionne un muscle sur la silhouette ou dans la liste pour voir son estimation.", "La carte de récupération indique quels muscles sont pris en compte lorsque le score repose sur tes séances.", "La Forme du jour est calculée correctement dès l’ouverture de l’appli web.", "Mise à jour de l’historique des nouveautés."], en: ["Your messages and reactions in raid chat stay visible when you switch between the browser and the app.", "Your log, settings and progress sync between the browser and app. You can also pick up an in-progress workout, timer or stretch on another device.", "Your class, the merchant introduction and your per-side weight settings carry over between devices signed in to the same account.", "Exercise instructions have been corrected and expanded in French and English, including leg curls, hip thrusts and cardio. Exercise cards only show illustrations linked to that movement.", "French and English names for the same exercise share its history, weights and records. You can search using either name.", "Switching between lb and kg converts weights, routines and measurements.", "Editing a workout keeps its details and refreshes the review. CSV import and export preserve workout times, cardio details and set notes.", "Per-side weights carry over correctly to your next workout. Changing the entry mode no longer doubles prefilled weights.", "The recovery and muscle rank maps have more detailed figures.", "Dungeon room results stay in Notifications. Reward reveals and chests show how you earned them.", "Muscle Ranks now uses the redesigned interactive figure too.", "The redesigned recovery map lets you select a muscle on the diagram or in the list to see its estimate.", "The recovery card makes it clear which muscles the score covers when it’s based on your workouts.", "Readiness is calculated correctly as soon as you open the web app.", "Updated the release notes history."]},
   {v: '9.213.0', d: '2026-11-30', fr: ["Les paupières du Renardeau se ferment correctement sur les deux yeux.","Le Sanglier de bronze cligne des deux yeux à tous les stades. Les quatre objets spéciaux sont en vente chaque semaine chez Barnabé et restent visibles dans le sac, même à zéro.","Nouveaux visuels pour l'Encens de la forge, la Potion d'écho, la Fiole du dormeur et le Parchemin de raid."], en: ["The fox kit now closes both eyes fully when it blinks.","Both of the Bronze Boar’s eyes blink at every stage. Barnaby stocks all four special items every week, and they stay visible in your bag even when you have none.","New artwork for the Forge incense, Echo potion, Sleeper's vial and Raid scroll."]},
@@ -12857,9 +12878,9 @@ function ecoNotice() { // une fois : explique le changement aux anciens joueurs
     <p class="small muted">${T('Aussi : un gage pas fait ne retire plus d\'XP, les mises d\'Or sur les défis disparaissent, les cadres du marchand coûtent moins cher, et un dé raté ne vide plus ton coffre (tu perds seulement son bonus d\'XP).', 'Also: an undone forfeit no longer costs XP, Gold bets on challenges are gone, merchant frames are cheaper, and a missed roll no longer empties your chest (you only lose its XP bonus).')}</p>
     <button class="btn primary block" style="margin-top:12px" data-act="close">${T('Compris', 'Got it')}</button>`);
 }
-function giveXp(k, id, xp, msg) {
+function giveXp(k, id, xp, msg, details = {}) {
   S.xpb = S.xpb || []; if (S.xpb.some(x => x.k === k && x.id === id)) return false;
-  S.xpb.push({k, id, xp, d: new Date().toISOString()}); save();
+  S.xpb.push({k, id, xp, d: new Date().toISOString(), ...details}); save();
   if (GAME() && msg) setTimeout(() => { confetti(); toast(msg); }, 300);
   return true;
 }
@@ -13138,10 +13159,11 @@ function raRefresh() {
   const box = document.querySelector('#app .raidbox');
   if (!box) { render(); return; }
   const prior = box.querySelector('.raid-presentation');
-  const meterSelectors = ['.rdhpbar i', '[data-raid-resonance] .rdbar i'];
+  const meterSelectors = ['.rdhero .rdhpbar i', '.raid-sticky .rdhpbar i', '[data-raid-resonance] .rdbar i'];
   const widths = prior && meterSelectors.map(selector => prior.querySelector(selector).getBoundingClientRect().width);
   box.innerHTML = raidCard();
   raidUiRefresh(prior, box.querySelector('.raid-presentation'), meterSelectors, widths);
+  raidUiSticky();
   focusRaidNotice();
   try { snapLater(); } catch (e) {}
   try { const hb = document.querySelector('.hbtn[data-v="gchat"]'); if (hb) hb.outerHTML = chatBtn(); } catch (e) {}
@@ -13360,9 +13382,10 @@ function raStateTxt(bi, st) {
 const raBossIdx = wk => Math.floor(+new Date(wk + 'T12:00:00') / (7 * 864e5)) % RAID_BOSS.length;
 /* Effets visuels des attaques sur le boss */
 const RA_FX = {gm1: 'slash', gm3: 'fire', gs1: 'holy', gs3: 'light', gr1: 'slash', gr3: 'roar', mr1: 'shadow', mr3: 'shadow', rs1: 'nature', rs3: 'nature', ms1: 'holy', ms3: 'zen', g1: 'slash', g2: 'slash', g3: 'roar', r1: 'arrow', r2: 'arrow', r3: 'nature', m1: 'fire', m2: 'fire', m3: 'zen', s1: 'light', s2: 'light', s3: 'light', gm: 'fire', gs: 'holy', gr: 'slash', mr: 'shadow', rs: 'nature', ms: 'holy'};
-function raFx(el, k, blk) {
+function raFx(el, k, blk, context, result) {
   if (!el) return;
-  raidUiImpact(el.closest('.raid-presentation'), k, blk);
+  const panel = el.closest('.raid-presentation');
+  if (panel && result && panel.dataset.raidKey === raidBetaKey(context)) raidUiImpact(panel, k, blk, context, result);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const f = document.createElement('span');
   f.className = 'rdfx fx-' + (blk ? 'shield' : RA_FX[k] || 'slash');
@@ -13545,16 +13568,42 @@ function powFinish(h) { // fin de séance : Rage et Récupération s'appliquent 
   return xp;
 }
 /* ---------- Œuf parasite : un raid raté laisse un œuf dans chaque membre de l'équipe ---------- */
-const EGG_PCT = .3, EGG_N = 4, EGG_DAYS = 28, EGG_BACK = .5, EGG_START = '2026-11-30'; // premier raid qui compte : semaine du 30 novembre
+const EGG_PCT = .3, EGG_GOLD_PCT = .25, EGG_N = 4, EGG_DAYS = 28, EGG_BACK = .5, EGG_START = '2026-11-30';
 const eggOn = () => !!(S.egg && !S.egg.done && Date.now() - S.egg.t0 < EGG_DAYS * 864e5);
 const eggEnd = () => S.egg ? new Date(S.egg.t0 + EGG_DAYS * 864e5).toLocaleDateString(LOC(), {day: 'numeric', month: 'long'}) : '';
 const eggImg = (bi, sz) => `<img class="eggpar" src="boss/egg.webp" alt="" decoding="async" style="height:${sz}px">`;
-const EGG_RULES = () => T(`Si le boss de raid n'est pas vaincu avant dimanche soir, il pond un Œuf parasite dans chaque membre de l'équipe, même ceux qui ne se sont pas battus. L'œuf absorbe ${EGG_PCT * 100} % de l'XP de chaque séance. Fais ${EGG_N} séances pour le faire éclore : tu récupères la moitié de l'XP absorbée et un titre. Sinon, il éclot tout seul au bout de ${EGG_DAYS} jours et garde tout. Un seul œuf à la fois. Tes classements (ligues, saison, guilde) ne sont pas touchés, seulement ton niveau.`,
-  `If the raid boss is not defeated before Sunday night, it lays a Parasite egg in every team member, even those who did not fight. The egg absorbs ${EGG_PCT * 100}% of the XP of each workout. Do ${EGG_N} workouts to hatch it: you get back half of the absorbed XP and a title. Otherwise it hatches by itself after ${EGG_DAYS} days and keeps everything. One egg at a time. Your rankings (leagues, season, guild) are not affected, only your level.`);
-function eggTick() { // fin de l'œuf : éclos seul au bout de 28 jours, ou retiré si le raid a finalement été gagné (données en retard)
+const eggResources = (xp, gold) => T(`${gFmt(xp)} XP et ${gFmt(gold)} Or`, `${gFmt(xp)} XP and ${gFmt(gold)} Gold`);
+const eggGoldTotal = egg => (S.xpb || []).reduce((total, entry) =>
+  entry.k === 'egg' && entry.eggWeek === egg.wk ? total + (+entry.goldAbsorbed || 0) : total, 0);
+const eggRates = () => T(`Absorbe ${EGG_PCT * 100} % de l’XP et ${EGG_GOLD_PCT * 100} % de l’Or de séance, bonus de record inclus.`,
+  `Absorbs ${EGG_PCT * 100}% of workout XP and ${EGG_GOLD_PCT * 100}% of workout Gold, including record bonuses.`);
+const EGG_RULES = () => T(`Si le boss survit jusqu’à la fin du raid, il laisse un Œuf parasite à chaque membre. ${eggRates()} Termine ${EGG_N} séances pour récupérer la moitié de l’XP et de l’Or absorbés et gagner un titre. Au bout de ${EGG_DAYS} jours, l’œuf éclot seul et garde tout. Tu peux porter un seul œuf à la fois.`,
+  `If the boss survives the raid, every team member gets a Parasite egg. ${eggRates()} Finish ${EGG_N} workouts to recover half your absorbed XP and Gold and earn a title. After ${EGG_DAYS} days the egg hatches on its own and keeps everything. You can carry one egg at a time.`);
+function eggReturn(egg, portion) {
+  const xp = Math.round(egg.x * portion), gold = Math.round(eggGoldTotal(egg) * portion);
+  if (xp) giveXp('eggb', egg.wk, xp, '');
+  if (gold) goldAdd('egg-return:' + egg.wk, gold);
+  return eggResources(xp, gold);
+}
+function eggTick() {
   const E = S.egg; if (!E || E.done) return;
-  if (Date.now() - E.t0 >= EGG_DAYS * 864e5) { E.done = 'lost'; save(); notifAdd({type: 'egg', key: 'egl:' + E.wk, name: '', txt: T(`L'Œuf parasite a éclos tout seul : les ${E.x.toLocaleString(LOC())} XP absorbés sont perdus.`, `The Parasite egg hatched by itself: the ${E.x.toLocaleString(LOC())} absorbed XP are lost.`)}); return; }
-  if (Date.now() - E.t0 < 4 * 864e5 && (FRS().list.length || S.guild)) { try { if (raidState(E.wk).done) { E.done = 'lift'; if (E.x) giveXp('eggb', E.wk, E.x, ''); save(); toast(T('Le raid a finalement été gagné : l\'Œuf parasite disparaît et ton XP revient.', 'The raid was won after all: the Parasite egg is gone and your XP is back.')); } } catch (e) {} }
+  if (Date.now() - E.t0 >= EGG_DAYS * 864e5) {
+    E.done = 'lost';
+    save();
+    const lost = eggResources(E.x, eggGoldTotal(E));
+    notifAdd({type: 'egg', key: 'egl:' + E.wk, name: '', txt: T(`L’Œuf parasite a éclos seul. Perte définitive de ${lost}.`, `The Parasite egg hatched on its own. You lost ${lost}.`)});
+    return;
+  }
+  if (Date.now() - E.t0 < 4 * 864e5 && (FRS().list.length || S.guild)) {
+    try {
+      if (raidState(E.wk).done) {
+        E.done = 'lift';
+        const returned = eggReturn(E, 1);
+        save();
+        toast(T(`Raid finalement gagné · ${returned} récupérés.`, `Raid cleared after all · recovered ${returned}.`));
+      }
+    } catch (e) {}
+  }
 }
 function eggCheck(pw) { // appelé par raidCheck : le raid de la semaine passée est-il raté?
   if (!unl('raid') || pw < EGG_START || (S.egg && S.egg.wk >= pw) || eggOn()) return;
@@ -13570,29 +13619,40 @@ function parGrant(fresh) { /* le familier parasite : seulement pour ceux qui ont
   try { if (!S.parU || !PAR_ART || !COMP.parasite) return; const c = compSt(); if (c.own.parasite) return; c.own.parasite = {h: 0, at: new Date().toISOString()}; save();
     setTimeout(() => notifAdd({type: 'egg', key: 'par:1', name: '', txt: T('Quelque chose est sorti de l\'œuf… et il te suit. Un familier parasite a rejoint tes compagnons.', 'Something crawled out of the egg… and it follows you. A parasite familiar joined your companions.')}, true), fresh ? 4200 : 1500); } catch (e) {}
 }
-function eggFinish(h) { // fin de séance : l'œuf absorbe une partie de l'XP, et éclot après 4 séances
-  const E = S.egg; if (!eggOn() || !h || +new Date(h.date) < E.t0 - 6 * 3600e3) return 0;
-  const sets = h.exercises.reduce((u, e) => u + work(e.sets).length, 0), base = 100 + Math.min(60, sets) * 5 + Math.min(15, prCounts().get(h.id) || 0) * 40, xp = Math.round(base * EGG_PCT);
-  if (!giveXp('egg', h.id, -xp, '')) return 0; E.x += xp; E.n++;
-  if (E.n >= EGG_N) { E.done = 'ok'; const back = Math.round(E.x * EGG_BACK); (S.raidLoot = S.raidLoot || {}).egg = 1; save(); giveXp('eggb', E.wk, back, '');
-    if (!S.parU) { S.parU = 1; save(); parGrant(true); } /* easter egg : un familier parasite (9.201) */
-    setTimeout(() => toast(T(`L'Œuf parasite a éclos! +${back.toLocaleString(LOC())} XP récupérés et titre « Briseur de coquille »`, `The Parasite egg hatched! +${back.toLocaleString(LOC())} XP recovered and the "Shell breaker" title`)), 2600); }
-  else { save(); setTimeout(() => toast(T(`L'Œuf parasite a absorbé ${xp} XP · éclosion ${E.n}/${EGG_N}`, `The Parasite egg absorbed ${xp} XP · hatching ${E.n}/${EGG_N}`)), 2600); }
-  return xp;
+function eggFinish(h, grossGold = 0) {
+  const E = S.egg;
+  if (!eggOn() || !h || +new Date(h.date) < E.t0 - 6 * 3600e3) return null;
+  const sets = h.exercises.reduce((total, ex) => total + work(ex.sets).length, 0);
+  const base = 100 + Math.min(60, sets) * 5 + Math.min(15, prCounts().get(h.id) || 0) * 40;
+  const xp = Math.round(base * EGG_PCT), gold = Math.round(grossGold * EGG_GOLD_PCT);
+  if (!giveXp('egg', h.id, -xp, '', {eggWeek: E.wk, goldAbsorbed: gold})) return null;
+  E.x += xp; E.n++;
+  if (E.n >= EGG_N) {
+    E.done = 'ok';
+    const returned = eggReturn(E, EGG_BACK);
+    (S.raidLoot = S.raidLoot || {}).egg = 1;
+    if (!S.parU) { S.parU = 1; parGrant(true); }
+    setTimeout(() => toast(T(`Œuf parasite éclos · ${returned} récupérés et titre « Briseur de coquille ».`, `Parasite egg hatched · recovered ${returned} and earned the “Shell breaker” title.`)), 2600);
+  } else {
+    const absorbed = eggResources(xp, gold);
+    setTimeout(() => toast(T(`Œuf parasite · ${absorbed} absorbés · éclosion ${E.n}/${EGG_N}`, `Parasite egg · ${absorbed} absorbed · hatching ${E.n}/${EGG_N}`)), 2600);
+  }
+  save();
+  return {xp, gold};
 }
 function eggInfo(fresh) {
   const E = S.egg, on = eggOn(), bi = E ? E.bi : raBossIdx(wkKey(new Date())), nm = RAID_BOSS[bi];
   modal(`<div class="row between"><h2 style="margin:0">${T('Œuf parasite', 'Parasite egg')}</h2><button class="btn sm" data-act="close">✕</button></div>
     <div class="center" style="margin:12px 0">${eggImg(bi, 110)}</div>
     ${on ? `<p class="small">${fresh ? T(`Le raid de la semaine passée est raté. ${esc(nm[0].replace(/^./, c => c.toUpperCase()))} a pondu un œuf dans chaque membre de l'équipe.`, `Last week's raid failed. ${esc(nm[1].replace(/^./, c => c.toUpperCase()))} laid an egg in every team member.`) : T('Un œuf est accroché à toi depuis le raid raté.', 'An egg is attached to you since the failed raid.')}</p>
-      <p class="small">${T(`Il absorbe <b>${EGG_PCT * 100} % de l'XP</b> de chaque séance.`, `It absorbs <b>${EGG_PCT * 100}% of the XP</b> of each workout.`)} ${T('Déjà absorbé', 'Absorbed so far')}${CLN()} <b>${E.x.toLocaleString(LOC())} XP</b></p>
+      <p class="small">${eggRates()} ${T('Déjà absorbé', 'Absorbed so far')}${CLN()} <b>${eggResources(E.x, eggGoldTotal(E))}</b></p>
       <div class="small row between"><span>${T('Éclosion', 'Hatching')}</span><b>${E.n}/${EGG_N} ${T('séances', 'workouts')}</b></div><div class="goal" style="margin:6px 0 10px"><div style="width:${Math.round(E.n / EGG_N * 100)}%"></div></div>
-      <p class="small muted">${T(`Fais encore ${EGG_N - E.n} séance${EGG_N - E.n > 1 ? 's' : ''} pour le faire éclore : tu récupères la moitié de l'XP absorbée et le titre « Briseur de coquille ». Sinon, il éclot seul le ${eggEnd()} et garde tout.`, `Do ${EGG_N - E.n} more workout${EGG_N - E.n > 1 ? 's' : ''} to hatch it: you get back half of the absorbed XP and the "Shell breaker" title. Otherwise it hatches by itself on ${eggEnd()} and keeps everything.`)}</p>`
+      <p class="small muted">${T(`Fais encore ${EGG_N - E.n} séance${EGG_N - E.n > 1 ? 's' : ''} pour le faire éclore : tu récupères la moitié de l’XP et de l’Or absorbés et le titre « Briseur de coquille ». Sinon, il éclot seul le ${eggEnd()} et garde tout.`, `Do ${EGG_N - E.n} more workout${EGG_N - E.n > 1 ? 's' : ''} to hatch it: you get back half of the absorbed XP and Gold and the "Shell breaker" title. Otherwise it hatches by itself on ${eggEnd()} and keeps everything.`)}</p>`
     : `<p class="small">${EGG_RULES()}</p>`}
     <button class="btn primary block" data-act="close">${on ? T('Compris', 'Got it') : 'OK'}</button>`);
 }
 function eggBanner(st) {
-  if (eggOn()) { const E = S.egg; return `<button class="card eggcard" data-act="egg-info">${eggImg(E.bi, 44)}<span style="flex:1;min-width:0;text-align:left"><b>${T('Œuf parasite', 'Parasite egg')} · ${E.n}/${EGG_N}</b><br><span class="small muted">${T(`Absorbe ${EGG_PCT * 100} % de ton XP. Toute l'équipe en porte un.`, `Absorbs ${EGG_PCT * 100}% of your XP. The whole team carries one.`)}</span></span></button>`; }
+  if (eggOn()) { const E = S.egg; return `<button class="card eggcard" data-act="egg-info">${eggImg(E.bi, 44)}<span style="flex:1;min-width:0;text-align:left"><b>${T('Œuf parasite', 'Parasite egg')} · ${E.n}/${EGG_N}</b><br><span class="small muted">${eggRates()}</span></span></button>`; }
   return st && !st.done && wkKey(new Date()) >= EGG_START ? `<div class="small rdwarn">${T('Raté = un Œuf parasite pour chaque membre', 'Failed = a Parasite egg for every member')}${ib(T('Œuf parasite', 'Parasite egg'), EGG_RULES())}</div>` : '';
 }
 const RA_SAY = [
@@ -13651,12 +13711,24 @@ function raidUiTeam({rows, state, killers}) {
       const finisher = killers.includes(r.id) ? T(killers.length > 1 ? 'Coup de grâce combiné' : 'Coup de grâce',
         killers.length > 1 ? 'Combined finishing blow' : 'Finishing blow') : '';
       const joined = state.players[r.id]?.hits?.length;
+      const threshold = RaidEngine.lootThreshold, eligible = r.r >= threshold;
+      const loot = r.me ? `<small class="raid-loot${eligible ? ' eligible' : ''}" data-raid-loot>${ic(eligible ? 'check' : 'gift', 13)}${T(`${gFmt(r.r)} / ${gFmt(threshold)} pour le butin`, `${gFmt(r.r)} / ${gFmt(threshold)} for loot`)}</small>` : '';
       return `<div class="raid-team-row${r.me ? ' me' : ''}"><b class="raid-team-name">${ic(r.me ? 'user' : 'pulse', 15)}${esc(r.n)}</b>
         ${r.e > 0 ? `<b>${gFmt(r.e)}</b>` : `<span class="small muted">${joined ? T('En soutien', 'Supporting') : T('En attente', 'Waiting')}</span>`}
-        ${stats || finisher ? `<div class="raid-team-detail">${[stats, finisher].filter(Boolean).map(esc).join(' · ')}</div>` : ''}</div>`;
+        ${stats || finisher ? `<div class="raid-team-detail">${[stats, finisher].filter(Boolean).map(esc).join(' · ')}</div>` : ''}${loot}</div>`;
     }).join('')}</div>
     ${waiting.length ? `<details class="raid-team-waiting"><summary>${esc(waitingLabel)}</summary><ul>${waiting.map(r => `<li>${esc(r.n)}</li>`).join('')}</ul></details>` : ''}
     </section>`;
+}
+
+function raidUiRecent(rows) {
+  const recent = rows.flatMap(row => (row.ra?.h || []).filter(hit => Object.hasOwn(RA_ATK, hit.k))
+    .map(hit => ({...hit, name: row.n}))).sort((a, b) => b.t - a.t || (b.rev || 0) - (a.rev || 0)).slice(0, 3);
+  if (!recent.length) return '';
+  return `<section class="raid-feed" data-raid-feed><h4>${T('Dernières actions', 'Recent actions')}</h4><ul>${recent.map(hit => {
+    const damage = (+hit.d || 0) + (+hit.rt || 0);
+    return `<li><span><b>${esc(hit.name)}</b> · ${esc(raName(hit.k))}</span><small>${damage > 0 ? `−${gFmt(damage)} ${T('PV', 'HP')}` : ''}${hit.rt > 0 ? ` · ${T('Résonance', 'Resonance')}` : ''}</small></li>`;
+  }).join('')}</ul></section>`;
 }
 
 function raidUiCard(st) {
@@ -13664,8 +13736,7 @@ function raidUiCard(st) {
   const {state, context} = st;
   const panel = document.createElement('div');
   panel.className = 'raid-presentation';
-  Object.assign(panel.dataset, {raidKey: raidBetaKey(context), revision: state.revision,
-    resonanceTotal: st.rows.reduce((total, row) => total + row.resonance, 0)});
+  panel.dataset.raidKey = raidBetaKey(context);
   panel.innerHTML = raidBetaCard(st);
   const hero = panel.querySelector('.rdhero');
   hero.style.setProperty('--raid-aura', ['#cb5d4090', '#786bb08c', '#ab804d8c', '#77539888', '#587dccaa', '#1678adad'][state.bossId]);
@@ -13687,30 +13758,42 @@ function raidUiCard(st) {
   const resonance = [...panel.children].find(el => el.matches('.rdtile') && el.querySelector('.rdbar'));
   const status = document.createElement('div');
   status.className = 'raid-status';
+  status.innerHTML = `<h4>${T('État du combat', 'Battle status')}</h4><div class="raid-status-grid"></div>`;
+  const grid = status.lastElementChild;
   guard.before(status);
   guard.insertAdjacentHTML('afterbegin', ic('shield', 16));
   resonance.dataset.raidResonance = '';
   resonance.querySelector('b').classList.add('raid-label');
   resonance.querySelector('b').insertAdjacentHTML('afterbegin', ic('link', 15));
-  status.append(guard, resonance);
+  grid.append(guard, resonance);
   const egg = panel.querySelector('.rdwarn, .eggcard');
   if (egg) {
     if (egg.matches('.rdwarn')) egg.insertAdjacentHTML('afterbegin', ic('shield', 15));
-    status.append(egg);
+    grid.append(egg);
   }
+  const sticky = document.createElement('div');
+  sticky.className = 'raid-sticky-anchor';
+  sticky.innerHTML = `<div class="raid-sticky" hidden><div class="raid-sticky-title"><b>${esc(T(...RAID_BOSS[state.bossId]).split(',')[0])}</b>
+    <span>${ic('link', 14)}${T('Résonance', 'Resonance')} ${gFmt(state.resonanceQueue.reduce((total, block) => total + (block.playerId === context.playerId ? 0 : block.amount), 0))}</span></div></div>`;
+  const mini = sticky.firstElementChild;
+  const miniHp = hp.cloneNode(true);
+  miniHp.setAttribute('aria-label', T('Vie du boss (mini-barre)', 'Boss health (mini bar)'));
+  mini.append(miniHp);
+  hero.after(sticky);
+  for (const target of [hero, mini]) target.insertAdjacentHTML('beforeend', '<div class="raid-impact raid-boss-impact" data-raid-impact></div>');
 
   const actions = panel.querySelector('.rden');
   const loadout = document.createElement('div');
   loadout.className = 'raid-loadout';
   const actionHeading = actions.firstElementChild;
   const energy = actionHeading.querySelector('.rdenpill');
-  panel.dataset.energy = raidBetaEnergy(st);
   energy.insertAdjacentHTML('afterbegin', ic('zap', 14));
   actionHeading.before(loadout);
   loadout.append(actionHeading);
   const familiar = actions.querySelector('[data-raid-familiar]');
   if (familiar) loadout.append(familiar);
   loadout.insertAdjacentHTML('afterend', '<div class="raid-impact" role="status" data-raid-impact></div>');
+  actions.insertAdjacentHTML('beforebegin', raidUiRecent(st.rows));
 
   const equipped = eqCur();
   const selected = modals.at(-1)?.dataset.raidAction;
@@ -13726,25 +13809,19 @@ function raidUiCard(st) {
     desc.insertAdjacentHTML('beforebegin', `<span class="raid-effect-badge">${esc(label)}</span>`);
     if (key === 'wpt') desc.textContent = T('Le saignement suit un coup passé à travers la Garde. Une fois par jour.', 'Bleed follows a hit that gets through Guard. Once a day.');
     if (key === 'wpf') desc.textContent = T('Le Marteau inflige un critique sauf si la Garde réduit le coup. Une fois par jour.', 'The Hammer lands a critical hit unless Guard reduces it. Once a day.');
-    if (!preview) continue;
     const cost = button.querySelector('.rdcost');
-    if (preview.cost[1] >= 0) cost.textContent = `${raidUiRange(preview.cost)} ${T('pts', 'pts')}`;
+    const gain = RA_ATK[key][4] === 'med';
+    const amount = preview ? raidUiRange(preview.cost.map(Math.abs).sort((a, b) => a - b)) : cost.textContent.replace(/[^\d]/g, '');
+    cost.classList.add(gain ? 'raid-gain' : 'raid-spend');
+    cost.innerHTML = `${gain ? '+' : '−'}${esc(amount)} ${ic('zap', 13)}`;
+    cost.setAttribute('aria-label', gain ? T(`Gain de ${amount} énergie`, `Gain ${amount} energy`) : T(`Coût de ${amount} énergie`, `Costs ${amount} energy`));
+    if (!preview) continue;
     const estimates = [preview.direct[1] > 0 && T(`${raidUiRange(preview.direct)} dégâts estimés`, `${raidUiRange(preview.direct)} estimated damage`),
       preview.resonance[1] > 0 && T(`+${raidUiRange(preview.resonance)} Résonance déclenchée`, `+${raidUiRange(preview.resonance)} Resonance triggered`),
       preview.generated[1] > 0 && T(`${raidUiRange(preview.generated)} Résonance générée`, `${raidUiRange(preview.generated)} Resonance generated`)].filter(Boolean);
     if (estimates.length) desc.insertAdjacentHTML('afterend', `<span class="raid-estimates">${estimates.map(value => `<span>${esc(value)}</span>`).join('')}</span>`);
   }
 
-  const hit = state.players[context.playerId]?.hits?.at(-1);
-  if (hit) {
-    panel.dataset.lastAction = hit.k;
-    panel.dataset.lastDamage = hit.d;
-    const combo = state.comboLog?.findLast(entry => entry.playerId === context.playerId && entry.timestamp === hit.t && entry.summary === hit.k);
-    const effects = (combo?.tags || []).map(raidComboDetail).filter(Boolean);
-    const bleed = hit.k === 'wpt' && !hit.bl && state.pending.findLast(next => !next.kind && next.playerId === context.playerId && next.t >= hit.t);
-    if (bleed) effects.push(T(`Saignement prévu · ${gFmt(bleed.amount)} dégâts`, `Bleed scheduled · ${gFmt(bleed.amount)} damage`));
-    panel.dataset.lastEffects = effects.join(' · ');
-  }
   const team = panel.lastElementChild;
   team.previousElementSibling.remove();
   team.insertAdjacentHTML('beforebegin', raidUiTeam(st));
@@ -13775,13 +13852,8 @@ function raidUiAsk(key) {
 
 function raidUiRefresh(prior, panel, meterSelectors, widths) {
   if (!prior || !panel || panel.dataset.raidKey !== prior.dataset.raidKey) return;
-  const sameAction = panel.dataset.revision === prior.dataset.revision;
-  panel.dataset.energyChange = sameAction ? prior.dataset.energyChange || 0 : Number(panel.dataset.energy) - Number(prior.dataset.energy);
-  if (sameAction) panel.dataset.resonanceChange = prior.dataset.resonanceChange || 0;
-  else if (Number(panel.dataset.revision) === Number(prior.dataset.revision) + 1) {
-    panel.dataset.resonanceChange = Number(panel.dataset.resonanceTotal) - Number(prior.dataset.resonanceTotal);
-  }
-  if (sameAction) panel.querySelector('[data-raid-impact]').replaceWith(prior.querySelector('[data-raid-impact]'));
+  panel.querySelector('.raid-sticky').hidden = prior.querySelector('.raid-sticky').hidden;
+  raidUiShowImpact(panel);
   const waiting = panel.querySelector('.raid-team-waiting');
   if (waiting && prior.querySelector('.raid-team-waiting')?.open) waiting.open = true;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -13791,19 +13863,59 @@ function raidUiRefresh(prior, panel, meterSelectors, widths) {
   });
 }
 
-function raidUiImpact(panel, key, guarded) {
-  if (!panel || panel.dataset.lastAction !== key) return;
-  const {lastDamage, lastEffects, energyChange, resonanceChange} = panel.dataset;
-  const delta = Number(energyChange) || 0;
-  const changedEnergy = delta ? `${delta > 0 ? '+' : '−'}${gFmt(Math.abs(delta))} ${T('énergie', 'energy')}` : '';
-  const damage = Number(lastDamage) > 0 ? T(`${gFmt(Number(lastDamage))} dégâts directs au boss`, `${gFmt(Number(lastDamage))} direct damage to the boss`) : '';
-  const resonance = Number(resonanceChange) > 0 ? T(`+${gFmt(Number(resonanceChange))} Résonance déclenchée`, `+${gFmt(Number(resonanceChange))} Resonance triggered`) : '';
+let raidImpactShown = null, raidImpactTimeout;
+
+function raidUiShowImpact(panel) {
+  const text = raidImpactShown?.raid === panel.dataset.raidKey ? raidImpactShown.text : '';
+  panel.querySelectorAll('[data-raid-impact]').forEach(el => { el.textContent = text; });
+}
+
+function raidUiImpact(panel, key, guarded, context, result) {
+  const {state, directDamage, resonanceTriggered, resonanceGenerated, energyCost, hits} = result;
+  const hit = state.players[context.playerId].hits.at(-1);
+  const combo = state.comboLog?.at(-1);
+  const effects = (combo?.tags || []).map(raidComboDetail).filter(Boolean);
+  const bleed = key === 'wpt' && !guarded && state.pending.findLast(next => !next.kind && next.playerId === context.playerId && next.t >= hit.t);
+  if (bleed) effects.push(T(`Saignement prévu · ${gFmt(bleed.amount)} dégâts`, `Bleed scheduled · ${gFmt(bleed.amount)} damage`));
+  const damage = directDamage + resonanceTriggered;
+  const pv = damage > 0 ? `−${gFmt(damage)} ${T('PV', 'HP')}` : '';
+  const crit = hits.some(strike => strike.critical) ? T('Critique !', 'Critical hit!') : '';
+  const resonance = resonanceTriggered ? T(`${gFmt(resonanceTriggered)} Résonance déclenchée`, `${gFmt(resonanceTriggered)} Resonance triggered`) : '';
+  const generated = resonanceGenerated ? T(`+${gFmt(resonanceGenerated)} Résonance`, `+${gFmt(resonanceGenerated)} Resonance`) : '';
+  const energy = energyCost ? `${energyCost < 0 ? '+' : '−'}${gFmt(Math.abs(energyCost))} ${T('énergie', 'energy')}` : '';
   const guard = guarded ? T('Coup réduit par la Garde', 'Hit reduced by Guard') : '';
   const effect = key === 'rf' ? T('Renfort actif', 'Rally active') : '';
-  const details = [damage, resonance, changedEnergy, guard, effect, lastEffects].filter(Boolean);
-  panel.querySelector('[data-raid-impact]').textContent = [raName(key), ...details].join(' · ');
-  panel.querySelector(damage ? '.rdhpbar' : '.rdenpill').classList.add('raid-impact-flash');
+  const details = [pv, crit, generated, resonance, energy, guard, effect, ...effects].filter(Boolean);
+  raidImpactShown = {raid: panel.dataset.raidKey, text: [raName(key), ...details].join(' · ')};
+  raidUiShowImpact(panel);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    panel.querySelectorAll(damage ? '.rdhpbar' : '.rdenpill').forEach(el => {
+      el.animate([{boxShadow: '0 0 0 2px #91c7ff, inset 0 0 16px #91c7ff70'}, {boxShadow: 'none'}], {duration: 500, easing: 'ease-out'});
+    });
+  }
+  clearTimeout(raidImpactTimeout);
+  raidImpactTimeout = setTimeout(() => {
+    raidImpactShown = null;
+    const current = document.querySelector('#app .raid-presentation');
+    if (current) raidUiShowImpact(current);
+  }, 2100);
 }
+
+function raidUiSticky() {
+  const panel = document.querySelector('#app .raid-presentation');
+  if (!panel) return;
+  const headerBottom = document.querySelector('header').getBoundingClientRect().bottom;
+  panel.style.setProperty('--raid-sticky-top', `${headerBottom}px`);
+  const sticky = panel.querySelector('.raid-sticky');
+  sticky.hidden = panel.querySelector('.rdhero').getBoundingClientRect().bottom > headerBottom;
+}
+
+let raidStickyFrame = 0;
+function raidUiQueueSticky() {
+  if (!raidStickyFrame && cur().v === 'graid') raidStickyFrame = requestAnimationFrame(() => { raidStickyFrame = 0; raidUiSticky(); });
+}
+addEventListener('scroll', raidUiQueueSticky, {passive: true, capture: true});
+addEventListener('resize', raidUiQueueSticky);
 
 function raidCard() {
   if (!GAME()) return '';
@@ -15301,7 +15413,7 @@ function doNow(noQuest) { // noQuest : sans la quête du jour ni la porte du don
     const dg = weekDungeon(); if (!noQuest && dg && !dg.picked && !dg.done) return {act: 'go', v: 'gquests', t: T('Choisis ta porte de donjon', 'Pick your dungeon door'), s: T('Le donjon de la semaine t\'attend.', 'This week\'s dungeon is waiting.'), b: T('Choisir', 'Pick')};
     const q = dailyQuest(); if (!noQuest && q && !q.rest && !q.done) return {act: 'go', v: 'gquests', t: T('Quête du jour', 'Daily quest'), s: `${esc(q.text)} · +${GOLD.q} ${T('Or', 'Gold')}`, b: T('Voir', 'See')};
     { const gp = ggPending()[0]; if (gp) return {act: 'go', v: 'friends', t: T(`Gage à faire : ${esc(ggName(gp.g))}`, `Forfeit to do: ${esc(ggName(gp.g))}`), s: T(`Vaincu par ${esc(ggFriendName(gp.c))} · ${ggFmt(gp.g, gp.p)} · encore ${Math.max(1, Math.ceil((ggUntil(gp.c) - Date.now()) / 864e5))} j`, `Beaten by ${esc(ggFriendName(gp.c))} · ${ggFmt(gp.g, gp.p)} · ${Math.max(1, Math.ceil((ggUntil(gp.c) - Date.now()) / 864e5))} d left`), b: T('Voir', 'See')}; }
-    if (eggOn()) { const E = S.egg; return {act: 'egg-info', img: `<span style="flex:none">${eggImg(E.bi, 46)}</span>`, t: T(`Œuf parasite : ${E.n}/${EGG_N} séances`, `Parasite egg: ${E.n}/${EGG_N} workouts`), s: T(`Il absorbe ${EGG_PCT * 100} % de ton XP. Entraîne-toi pour le faire éclore.`, `It absorbs ${EGG_PCT * 100}% of your XP. Train to hatch it.`), b: T('Voir', 'See')}; }
+    if (eggOn()) { const E = S.egg; return {act: 'egg-info', img: `<span style="flex:none">${eggImg(E.bi, 46)}</span>`, t: T(`Œuf parasite : ${E.n}/${EGG_N} séances`, `Parasite egg: ${E.n}/${EGG_N} workouts`), s: eggRates(), b: T('Voir', 'See')}; }
     if (S.history.length && backGap() >= BACK_DAYS) return {act: 'go', v: 'train', t: T(`Bonus de retour : +${BACK_XP} XP`, `Welcome-back bonus: +${BACK_XP} XP`), s: T(`Ça fait ${Math.floor(backGap())} jours : ta prochaine séance rapporte ${BACK_XP} XP de plus.`, `It has been ${Math.floor(backGap())} days: your next workout gives ${BACK_XP} extra XP.`), b: T('S\'entraîner', 'Train')};
     if (k && unl('raid')) { const p = powCur(); if (!p || powAgain()) return {act: 'pow-open', t: T('Ton pouvoir est prêt', 'Your power is ready'), s: T('Utilise ton pouvoir de la semaine.', 'Use your weekly power.'), b: T('Voir', 'See')}; }
   } catch (e) {}
@@ -15755,6 +15867,11 @@ if (earlyRaidTimeLeft > 0 && dkey(Date.now()) >= RAID_EARLY_WINDOW.week) setTime
 }, earlyRaidTimeLeft);
 function afterRender(c) {
   raNoticeObserve();
+  if (c.v === 'graid') {
+    const panel = document.querySelector('#app .raid-presentation');
+    if (panel) raidUiShowImpact(panel);
+    raidUiQueueSticky();
+  }
   if (c.v === 'graid' && c.focusRaidCombo) setTimeout(() => { if (cur() === c) focusRaidNotice(); }, 0);
   if (c.v === 'notifs') setTimeout(notifRestorePending, 0);
   if (GAME() && moonOn()) setTimeout(moonNotice, 0);
