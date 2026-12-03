@@ -1,0 +1,361 @@
+rules_version = '2';
+// Règles Firestore de Runelift — plan Spark (pas de Cloud Functions).
+// Principe : chacun n'écrit que SES données ; les scores publiés (classement, guilde) sont bornés
+// et espacés dans le temps. L'Or et les mises restent sur le téléphone : les règles ne peuvent pas les voir.
+// À publier dans la console Firebase → Firestore → Règles, après comparaison avec les règles en place.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function d() { return request.resource.data; }
+    function old() { return resource.data; }
+    function num(x) { return x is int || x is float; }
+    function str(x, n) { return x is string && x.size() <= n; }
+    // Horodatage serveur : le client écrit ts = serverTimestamp(), et on exige un écart minimum avec l'écriture précédente
+    function freshTs(sec) {
+      return d().ts == request.time
+        && (resource == null || !('ts' in old()) || request.time > old().ts + duration.value(sec, 's'));
+    }
+    // Hausse maximale d'un compteur par écriture (une baisse est toujours permise : prestige, séance supprimée)
+    function capRise(f, maxRise) {
+      return !(f in d()) || (num(d()[f]) && d()[f] >= 0
+        && (resource == null || !(f in old()) || d()[f] <= old()[f] + maxRise));
+    }
+    function capMax(f, maxV) { return !(f in d()) || (num(d()[f]) && d()[f] >= 0 && d()[f] <= maxV); }
+    function changed(f) { return resource == null || !(f in old()) || !(f in d()) || d()[f] != old()[f]; }
+
+    // ---------- Fiche publique et données entre amis ----------
+    // Ami : dans ma liste « fr ». Une fiche sans liste « fr » (ancienne version de l'appli) reste lisible par les joueurs connectés.
+    function friendOf(uid) {
+      let p = /databases/$(database)/documents/users/$(uid);
+      return signedIn() && exists(p) && (!('fr' in get(p).data) || request.auth.uid in get(p).data.fr);
+    }
+    match /users/{uid} {
+      allow read: if isMe(uid) || (signedIn() && (!('fr' in resource.data) || request.auth.uid in resource.data.fr));
+      allow create, update: if isMe(uid) && (!('fr' in d()) || (d().fr is list && d().fr.size() <= 500))
+        && (!('rh' in d()) || (d().rh is map && d().rh.keys().hasOnly(['wk', 't']) && d().rh.wk is string && d().rh.wk.size() == 10 && d().rh.t is number));
+      allow delete: if isMe(uid);
+      match /ph/{pid} {           // photos partagées avec les amis
+        allow read: if isMe(uid) || friendOf(uid);
+        allow create, update: if isMe(uid) && d().keys().hasOnly(['img','d']) && d().img is string && d().img.size() < 400000 && d().d is string;
+        allow delete: if isMe(uid);
+      }
+      match /x/{doc} {            // fiche sociale (défis, réactions, raid)
+        allow read: if isMe(uid) || friendOf(uid);
+        allow create, update: if isMe(uid) && d().keys().hasOnly(['j','up']) && d().j is string && d().j.size() < 400000;
+        allow delete: if isMe(uid);
+      }
+    }
+
+    // ---------- Boîte de réception : n'importe quel joueur connecté peut m'écrire, en son propre nom ----------
+    match /inbox/{uid}/m/{mid} {
+      allow create: if signedIn() && d().from == request.auth.uid && d().keys().size() <= 16
+        && str(d().type, 10) && (!('name' in d()) || str(d().name, 60))
+        && (!('ref' in d()) || (d().ref == 1 && d().type == 'req'));
+      allow read, delete: if isMe(uid);
+      allow update: if false;
+    }
+
+    // ---------- Sauvegarde privée (cloud) : moi seul ----------
+    match /private/{uid} {
+      allow read, write: if isMe(uid);
+      match /{sub=**} { allow read, write: if isMe(uid); }
+    }
+
+    // ---------- Codes ami et pseudos ----------
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && d().keys().hasOnly(['uid']) && d().uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if signedIn() && old().uid == request.auth.uid; // suppression du compte (Google Play)
+    }
+    match /handles/{h} {
+      allow read: if signedIn();
+      allow create: if signedIn() && d().uid == request.auth.uid && h.matches('^[a-z0-9._]{3,20}$');
+      allow update: if signedIn() && old().uid == request.auth.uid && d().uid == request.auth.uid;
+      allow delete: if signedIn() && old().uid == request.auth.uid;
+    }
+
+    // ---------- Classement mondial, ligues et classement des guildes ----------
+    match /lb/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isMe(uid)
+        && d().keys().hasOnly(['n','l','p','rk','xp','w','f','e','t','ts','lk','lx','lt','pk','px','gid','gn','ge','gl','gc','gs'])
+        && str(d().n, 24) && capMax('l', 2000) && capMax('p', 999) && capMax('w', 99)
+        && capMax('xp', 5000000) && capRise('xp', 30000)          // XP totale : +30 000 au plus par écriture
+        && capMax('lx', 12000) && capMax('px', 12000)             // XP de ligue de la semaine
+        && (!('gs' in d()) || (d().gs is int && d().gs % 100000000 <= 20000000)) // score de guilde du mois
+        && freshTs(60);                                           // une écriture par minute au plus
+      allow delete: if isMe(uid);
+    }
+    match /lg/{id} {           // compteur pour répartir les joueurs en groupes de ligue
+      allow read: if signedIn();
+      allow create: if signedIn() && d().keys().hasOnly(['n']) && d().n == 1;
+      allow update: if signedIn() && d().keys().hasOnly(['n']) && d().n == old().n + 1;
+    }
+
+    // ---------- Guildes ----------
+    function guild(gid) { return get(/databases/$(database)/documents/guilds/$(gid)).data; }
+    function isGuildMember(gid) {
+      return signedIn() && exists(/databases/$(database)/documents/guilds/$(gid)/m/$(request.auth.uid))
+        && !(request.auth.uid in guild(gid).get('ban', []));
+    }
+    function raidMark(mark, familiars) {
+      return mark == null || (mark is map && mark.keys().hasOnly(['element', 'appliedByPlayerId', 'expiresAt'])
+        && (mark.element in ['feu', 'foudre', 'terre', 'glace', 'vent'] || (familiars && mark.element == 'lumiere'))
+        && str(mark.appliedByPlayerId, 128) && mark.expiresAt is int);
+    }
+    function raidComboEntry(entry) {
+      // Le moteur stocke la clé RA_ATK (3 caractères max) et l'interface affiche son libellé traduit.
+      return entry is map && entry.keys().hasOnly(['timestamp', 'playerId', 'summary', 'tags'])
+        && entry.timestamp is int && str(entry.playerId, 128) && str(entry.summary, 3)
+        && entry.tags is list && entry.tags.size() <= 12;
+    }
+    function raidComboLog(log, before) {
+      let size = log is list ? log.size() : 0;
+      let entry = size > 0 && size <= 10 ? log[size - 1] : null;
+      // Le client conserve les entrées récentes. Une ancienne entrée doit
+      // provenir du journal déjà validé, y compris lorsque le journal est plein.
+      return raidComboEntry(entry)
+        && (before.size() < 10
+          ? log == before.concat([entry])
+          : before.size() == 10 && size == 10 && log.removeAll(before).hasOnly([entry]));
+    }
+    function raidTactics(state, prior) {
+      let familiars = state.rulesVersion == 'v10_2_beta';
+      // Les champs inchangés ont déjà été validés. Limiter les contrôles aux
+      // changements évite de dépasser les 1 000 expressions par écriture.
+      let changed = prior == null ? ['activeElementalMark', 'nextHitCritChance', 'breachUntil', 'lastAttackPlayerId', 'nextAllyBoosts'].toSet()
+        : state.diff(prior).affectedKeys();
+      // Dès 100 %, le moteur utilise nextHitGuaranteedCrit et remet la chance à null.
+      return [
+        raidComboLog(state.comboLog, prior == null ? [] : prior.comboLog),
+        !changed.hasAny(['activeElementalMark']) || raidMark(state.activeElementalMark, familiars),
+        !changed.hasAny(['nextHitGuaranteedCrit', 'nextHitCritChance'])
+          || (state.nextHitGuaranteedCrit is bool && (state.nextHitCritChance in [null, 0.75]
+            || (familiars && state.nextHitCritChance == 0.9375))),
+        !changed.hasAny(['breachUntil', 'overheatUntil', 'lastFireAt']) || [
+          state.breachUntil == null || state.breachUntil is int,
+          state.overheatUntil == null || state.overheatUntil is int,
+          state.lastFireAt == null || state.lastFireAt is int
+        ].hasOnly([true]),
+        !changed.hasAny(['lastAttackPlayerId']) || state.lastAttackPlayerId == null || str(state.lastAttackPlayerId, 128),
+        !changed.hasAny(['nextAllyBoosts']) || (state.nextAllyBoosts is list && state.nextAllyBoosts.size() <= 500)
+      ].hasOnly([true]);
+    }
+    function raidDay(day) {
+      return day is string && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    function raidItem(item) {
+      return item in ['oil', 'breach', 'horn'];
+    }
+    function raidFamiliarPlayer(p) {
+      let familiar = p.familiar;
+      let uses = p.familiarUses;
+      let activity = p.activityDays;
+      let energy = p.dailyNetEnergy;
+      let rest = p.bearRestDays;
+      let shield = p.strikeProtection;
+      let tactical = p.tacticalUses;
+      // Le pouvoir ultime est distinct du rang. La date est celle de l'action, même sans familier.
+      return [
+        familiar.keys().hasOnly(['id', 'swaps']),
+        familiar.id in ['', 'panda', 'rhino', 'renard', 'axolotl', 'lion', 'pegase', 'sanglier',
+          'panthere', 'ours', 'tortue', 'fantome', 'parasite'],
+        familiar.swaps in [0, 1],
+        p.familiarRank in [0, 1, 2],
+        raidDay(p.familiarRankDay),
+        uses == {} || [
+          uses.keys().hasOnly(['spectral', 'pegasus', 'ambush', 'siphon', 'infestation']),
+          uses.get('spectral', 0) in [0, 1, 2],
+          uses.get('pegasus', 0) in [0, 1, 2],
+          uses.get('ambush', 0) in [0, 1],
+          uses.get('siphon', 0) in [0, 1, 2, 3],
+          uses.get('infestation', 0) in [0, 1]
+        ].hasOnly([true]),
+        p.familiarDays.keys().hasOnly(['fox', 'rhino', 'pegasusCurse', 'ember', 'ultimateMark', 'parasitePulse']),
+        tactical is map,
+        tactical.size() <= 7,
+        activity is list,
+        activity.size() <= 7,
+        energy is map,
+        energy.size() <= 7,
+        rest is list,
+        rest.size() <= 49,
+        p.bearEnergy in [0, 1, 2],
+        shield is map,
+        shield.size() <= 7,
+        str(p.get('pegasusToken', ''), 180),
+        raidDay(p.get('lastStrikeDay', p.familiarRankDay))
+      ].hasOnly([true]);
+    }
+    function raidDelayed(hit) {
+      let amount = hit.amount;
+      return [
+        hit.keys().hasOnly(['t', 'playerId', 'amount', 'kind', 'resonance']),
+        hit.t is int,
+        str(hit.playerId, 128),
+        amount is int,
+        amount > 0,
+        !('kind' in hit) || (hit.kind == 'ember' && amount in [60, 110] && hit.resonance is bool)
+      ].hasOnly([true]);
+    }
+    function raidTacticalReceipt(day, id) {
+      let receiptPath = /databases/$(database)/documents/raidTacticalUsers/$(request.auth.uid)/days/$(day);
+      return !exists(receiptPath) && getAfter(receiptPath).data.raid == id;
+    }
+    function raidFamiliars(state, priorRaid, id) {
+      let uid = request.auth.uid;
+      let p = state.players[uid];
+      let prev = priorRaid == null ? {} : priorRaid.players.get(uid, {});
+      let prior = prev.get('familiar', {'id': p.familiar.id, 'swaps': 0});
+      let oldUses = prev.get('tacticalUses', {});
+      let day = state.tacticalDay;
+      let pending = state.pending;
+      return [
+        raidTactics(state, priorRaid),
+        p.familiar.swaps == prior.swaps + (p.familiar.id == prior.id ? 0 : 1),
+        state.infestationUntil == null || state.infestationUntil is int,
+        state.dispelledCurseDay == null || raidDay(state.dispelledCurseDay),
+        pending == [] || (priorRaid != null && pending == priorRaid.pending) || raidDelayed(pending[pending.size() - 1]),
+        day == null
+          ? p.tacticalUses == oldUses && raidFamiliarPlayer(p)
+          : !(day in oldUses)
+            && p.tacticalUses.diff(oldUses).affectedKeys() == [day].toSet()
+            && raidTacticalReceipt(day, id)
+      ].hasOnly([true]);
+    }
+    function raidWeek(week, id) {
+      let next = request.resource.data.state;
+      let prior = resource == null ? null : resource.data.state;
+      let now = request.time.toMillis();
+      let stable = ['week', 'rulesVersion', 'endsAt', 'bossId'];
+      let checked = ['guardDisabledUntil', 'isGuardActive', 'pending', 'resonanceQueue', 'healedDays'];
+      let changed = prior == null ? checked.toSet() : next.diff(prior).affectedKeys();
+      return request.resource.data.lastActor == request.auth.uid && next.endsAt > now
+        && (prior == null ? [
+          raidDay(week),
+          next.week == week,
+          next.endsAt is int,
+          next.endsAt <= now + 608400000,
+          next.bossId is int,
+          next.bossId in [0, 1, 2, 3, 4, 5],
+          next.revision == 1,
+          next.tier >= 1
+        ].hasOnly([true]) : [
+          !changed.hasAny(stable),
+          next.week == week,
+          next.revision == prior.revision + 1,
+          next.updatedAt >= prior.updatedAt,
+          next.tier >= prior.tier
+        ].hasOnly([true]))
+        && [
+          next.tier is int,
+          next.hp is int,
+          next.hp > 0,
+          next.hp <= 3500,
+          next.guardHitCounter is int,
+          next.guardHitCounter in [0, 1, 2, 3],
+          next.players is map,
+          next.revision is int
+        ].hasOnly([true])
+        && (!changed.hasAny(['guardDisabledUntil', 'isGuardActive'])
+          || ((next.guardDisabledUntil == null || next.guardDisabledUntil is int) && next.isGuardActive is bool))
+        && (!changed.hasAny(['pending', 'resonanceQueue', 'healedDays'])
+          || (next.resonanceQueue is list && next.pending is list && next.healedDays is list && next.healedDays.size() <= 5))
+        && (next.rulesVersion == 'v10_0_beta'
+          || (next.rulesVersion == 'v10_1_beta' && raidTactics(next, prior))
+          || (next.rulesVersion == 'v10_2_beta' && raidFamiliars(next, prior, id)));
+    }
+    match /guilds/{gid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && d().owner == request.auth.uid && str(d().name, 30);
+      allow update: if signedIn() && old().owner == request.auth.uid && str(d().name, 30)
+        && (!('ban' in d()) || (d().ban is list && d().ban.size() <= 60));
+      allow delete: if signedIn() && old().owner == request.auth.uid;
+
+      match /raidWeeks/{week} {
+        allow get: if isGuildMember(gid);
+        allow create, update: if isGuildMember(gid) && d().keys().hasOnly(['state', 'lastActor']) && raidWeek(week, gid + '/' + week);
+      }
+
+      match /m/{uid} {          // fiche d'un membre : seulement la sienne
+        allow read: if signedIn();
+        allow create, update: if isMe(uid) && !(request.auth.uid in guild(gid).get('ban', []))
+          && d().keys().hasOnly(['n','l','r','f','x0','xp','wk','wkk','rp','rk','qp','qk','t','ts','cm','cr','cl','lk','cv','ra'])
+          && capMax('xp', 5000000) && capRise('xp', 30000)
+          && capMax('wk', 200000) && capMax('rp', 200000) && capMax('qp', 200000)
+          && (!('cm' in d()) || (d().cm is list && d().cm.size() <= 15))
+          && (!('cr' in d()) || (d().cr is list && d().cr.size() <= 40))
+          && (!('ra' in d()) || (d().ra is map && d().ra.keys().hasOnly(['wk', 'd', 'b', 'g', 'h', 'kl', 'ds'])
+            && d().ra.wk is string && d().ra.d is number && d().ra.b is list && d().ra.b.size() <= 8
+            && d().ra.g is map && d().ra.g.size() <= 20 && d().ra.h is list && d().ra.h.size() <= 4
+            && d().ra.ds is list && d().ra.ds.size() <= 7))
+          // les scores ne bougent qu'une fois toutes les 15 s ; le chat et les réactions restent libres
+          && ((!changed('xp') && !changed('wk') && !changed('rp')) || freshTs(15));
+        allow delete: if isMe(uid) || (signedIn() && guild(gid).owner == request.auth.uid);
+      }
+    }
+
+    // Une escouade d'amis a une liste fixe pour la semaine, incluant les raids solo connectés.
+    match /friendRaidWeeks/{id} {
+      allow get: if signedIn() && (resource == null || request.auth.uid in old().participants);
+      function friendRaidWrite(data) {
+        let participants = data.participants;
+        let week = data.state.week;
+        return signedIn() && data.keys().hasOnly(['state', 'lastActor', 'participants'])
+          && participants is list && participants.size() <= 500 && request.auth.uid in participants
+          && (resource == null || resource.data.participants == participants)
+          && id.matches('^' + week + '~[0-9]+~[0-9]+~[0-9]+$')
+          && raidWeek(week, id);
+      }
+      allow create, update: if friendRaidWrite(request.resource.data);
+    }
+
+    // Reçu immuable partagé entre appareils, même si le joueur change de raid.
+    function raidReceiptMatchesAttack(receipt, uid, day) {
+      let parts = receipt.raid.split('/');
+      let raidPath = parts.size() == 2 && parts[1] == receipt.week
+        ? /databases/$(database)/documents/guilds/$(parts[0])/raidWeeks/$(receipt.week)
+        : /databases/$(database)/documents/friendRaidWeeks/$(receipt.raid);
+      let raid = getAfter(raidPath).data;
+      let p = raid.state.players[uid];
+      // Le reçu partage les contrôles de cette écriture atomique pour rester
+      // sous la limite d'expressions de Firestore.
+      return raid.lastActor == uid && raid.state.week == receipt.week && raid.state.tacticalDay == day
+        && p.tacticalUses[day] == receipt.item && raid.state.updatedAt == receipt.at && raidFamiliarPlayer(p);
+    }
+    match /raidTacticalUsers/{uid}/days/{day} {
+      allow get: if isMe(uid);
+      allow create: if isMe(uid) && raidDay(day) && d().keys().hasOnly(['item', 'week', 'raid', 'at'])
+        && raidItem(d().item) && raidDay(d().week) && str(d().raid, 240)
+        && d().at is int && d().at >= request.time.toMillis() - 900000 && d().at <= request.time.toMillis() + 900000
+        && raidReceiptMatchesAttack(d(), uid, day);
+    }
+
+    // ---------- Mesure d'usage anonyme : un document par jour et par appareil, écrit une seule fois, jamais relu par l'appli ----------
+    match /use/{id} {
+      allow create: if signedIn() && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9]{12}$')
+        && d().keys().hasOnly(['d','c','v','l']) && str(d().d, 10) && id.matches('^' + d().d + '_.*')
+        && d().c is map && d().c.keys().hasOnly(['shop','dice','raid','ch','dg'])
+        && d().c.get('shop', 0) <= 500 && d().c.get('dice', 0) <= 500 && d().c.get('raid', 0) <= 500
+        && d().c.get('ch', 0) <= 500 && d().c.get('dg', 0) <= 500 && str(d().v, 20) && str(d().l, 2);
+      allow read, update, delete: if false;
+    }
+
+    // ---------- Signalements et rapports de bug : écriture seule ----------
+    // Lecture réservée à l'administrateur : à ajouter seulement dans la console (adresse privée, jamais dans le dépôt public) :
+    //   allow read, delete: if signedIn() && request.auth.token.email == "<ton adresse>";
+    match /reports/{id} {
+      allow create: if signedIn() && d().by == request.auth.uid
+        && d().keys().hasOnly(['by','who','why','ctx','txt','n','t','v']) && str(d().who, 140) && str(d().txt, 300);
+    }
+    match /bugs/{id} {
+      allow create: if signedIn() && d().keys().size() <= 12 && str(d().m, 300);
+    }
+
+    // Tout le reste : refusé
+    match /{path=**} { allow read, write: if false; }
+  }
+}
