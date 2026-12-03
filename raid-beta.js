@@ -325,7 +325,7 @@ function raidClaimItem(day, item) {
 async function raidBetaAttack(c, key, consumable = '') {
   if (raidBetaBusy || c.week !== wkKey(new Date())) return;
   raidBetaBusy = true;
-  let stage = c.local ? 'local' : 'auth';
+  let stage = c.local ? 'local' : 'auth', dbg = {}; /* diagnostic d'un refus Firestore (copiable) */
   try {
     const rolls = [Math.random(), Math.random()];
     const play = base => {
@@ -352,6 +352,7 @@ async function raidBetaAttack(c, key, consumable = '') {
       result = await fbDb().runTransaction(async tx => {
         stage = 'read';
         const doc = await tx.get(ref);
+        dbg = {path: ref.path, uid: c.playerId, exists: doc.exists, prior: doc.exists ? doc.data() : null};
         stage = 'resolve';
         const next = play(doc.exists ? doc.data().state : raidBetaEmpty(c));
         if (!next) return null;
@@ -362,9 +363,10 @@ async function raidBetaAttack(c, key, consumable = '') {
           const used = await tx.get(receipt);
           if (used.exists) return {used: {day, item: used.data().item}};
           stage = 'write';
-          tx.set(receipt, {item: consumable, week: c.week, raid: raidBetaKey(c), at: next.state.updatedAt});
+          tx.set(receipt, {item: consumable, week: c.week, raid: raidBetaKey(c), at: next.state.updatedAt}); dbg.receipt = {path: receipt.path, item: consumable};
         }
         stage = 'write';
+        dbg.next = next.state; dbg.at = Date.now();
         tx.set(ref, {state: next.state, lastActor: c.playerId, ...(!c.guildId && c.participants ? {participants: c.participants} : {})});
         return next;
       });
@@ -404,7 +406,8 @@ async function raidBetaAttack(c, key, consumable = '') {
     } else if (code === 'unauthenticated') {
       toast(T('Connecte-toi avec Google pour attaquer dans ce raid partagé.', 'Sign in with Google to attack in this shared raid.'));
     } else if (code === 'permission-denied') {
-      toast(T('Le serveur a refusé cette action de raid.', 'The server rejected this raid action.'));
+      try { const txt = JSON.stringify({v: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '', action: key, consumable, stage, ...dbg}); localStorage.setItem('rl-raiddbg', txt); window.raidDbgTxt = txt; } catch (e) {}
+      modal(`<h2 style="margin:0 0 6px">${T('Le serveur a refusé cette action de raid', 'The server rejected this raid action')}</h2><p class="small muted">${T('Pour trouver la cause, copie le diagnostic et envoie-le à ton assistant.', 'To find the cause, copy the diagnostic and send it to your assistant.')}</p><button class="btn primary block" onclick="try{navigator.clipboard.writeText(window.raidDbgTxt||localStorage.getItem('rl-raiddbg')||'');this.textContent='${T('Copié!', 'Copied!')}'}catch(e){}">${T('Copier le diagnostic', 'Copy diagnostic')}</button><button class="btn block" style="margin-top:8px" data-act="close">${T('Fermer', 'Close')}</button>`);
     } else if (code === 'invalid-argument') {
       toast(T('Les données de l’action de raid sont invalides.', 'The raid action data is invalid.'));
     } else if (!navigator.onLine) {
