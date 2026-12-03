@@ -6,6 +6,7 @@ function raidBetaContext(week) {
   const saved = S.raidBetaSessions?.[week];
   if (!RaidEngine.usesBeta(week, S.raidW?.[week]?.rulesVersion)) return null;
   if (!saved && S.raidW?.[week]?.log?.length) return null;
+  if (saved?.guildId) return {week, guildId: saved.guildId, id: week, playerId: saved.playerId};
   if (saved) return saved;
   const uid = fbMe()?.uid || (fbIs(FRS().file || '') ? FRS().file.slice(3) : '');
   if (S.guild) return {week, guildId: S.guild.id, id: week, playerId: uid || S.guild.me || ''};
@@ -19,9 +20,9 @@ function raidBetaContext(week) {
   return {week, id: week + '~' + fingerprint, playerId: uid, participants};
 }
 
-const raidBetaKey = c => c.guildId ? c.guildId + '/' + c.id : c.id;
+const raidBetaKey = c => c.guildId ? c.guildId + '/' + c.week : c.id;
 const raidBetaDoc = c => c.guildId
-  ? fbDb().collection('guilds').doc(c.guildId).collection('raidWeeks').doc(c.id)
+  ? fbDb().collection('guilds').doc(c.guildId).collection('raidWeeks').doc(c.week)
   : fbDb().collection('friendRaidWeeks').doc(c.id);
 const raidBetaStored = c => c.local ? S.raidBetaSolo?.[c.week] : raidBetaCache.get(raidBetaKey(c));
 const raidTacticalUpdate = state => (state.rulesVersion === 'v10_1_beta' || state.rulesVersion === 'v10_2_beta')
@@ -364,7 +365,7 @@ async function raidBetaAttack(c, key, consumable = '') {
           tx.set(receipt, {item: consumable, week: c.week, raid: raidBetaKey(c), at: next.state.updatedAt});
         }
         stage = 'write';
-        tx.set(ref, {state: next.state, lastActor: c.playerId, ...(c.participants ? {participants: c.participants} : {})});
+        tx.set(ref, {state: next.state, lastActor: c.playerId, ...(!c.guildId && c.participants ? {participants: c.participants} : {})});
         return next;
       });
       if (result?.used) {

@@ -149,3 +149,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-03 | 10.5.4 | Codex | Aide intégrée au raid de guilde avec les étapes, le lexique, les récompenses et la légende du boss. |
 | 2026-12-03 | 10.5.5 | Codex | Le raid affiche les coups confirmés sans dépendre des animations et distingue les refus Firestore des erreurs d’affichage. |
 | 2026-12-03 | 10.5.5 | Codex | Tests du contenu de la transaction de raid pour la création et la mise à jour après Méditation profonde, sans accès à Firebase. |
+| 2026-12-03 | 10.5.6 | Codex | Démarrage protégé si le module de raid manque et mise en conformité des sessions de guilde reprises après une fusion de sauvegardes. |

@@ -95,7 +95,7 @@ function assertRaidWrite({path, data}, previous) {
   }
 }
 
-function client() {
+function client(savedContext) {
   class RaidDate extends Date {
     constructor(...args) { super(...(args.length ? args : [now])); }
     static now() { return now; }
@@ -115,12 +115,13 @@ function client() {
   };
   const sandbox = vm.createContext({
     Date: RaidDate, RaidEngine, RaidTactics, RaidFamiliars,
-    S: {guild: {id: guildId, me: uid, mem: []}, history: [{id: 'today', date: new Date(now).toISOString(), exercises: []}]},
+    S: {guild: {id: guildId, me: uid, mem: []}, raidBetaSessions: {[week]: savedContext},
+      history: [{id: 'today', date: new Date(now).toISOString(), exercises: []}]},
     navigator: {onLine: true}, console: {warn: (_label, _details, error) => errors.push(error)},
     document: {addEventListener() {}, querySelector: () => null},
     dkey: dayKey, wkKey: () => week, wkRange: () => [Date.parse(week), Date.parse('2026-12-07')],
     fbMe: () => ({uid}), fbSignIn: async () => ({uid}), fbDb: () => db,
-    FRS: () => ({list: []}), frData: {}, raBossIdx: () => 5, raHeal: () => ({days: []}),
+    FRS: () => ({list: []}), frData: {}, cardRa: () => null, raBossIdx: () => 5, raHeal: () => ({days: []}),
     raDays: () => [week], raBossActs: () => [], raEarn: () => 28,
     compSt: () => ({act: 'ours', own: {ours: {h: 170}}}), compOn: () => true, GAME: () => true,
     bondLv: () => 3, compOf: () => ({st: 1}), compRaidMood: () => 'happy', compRaidB: () => 0, COMP_EL: {ours: 'ter'},
@@ -163,6 +164,15 @@ test('Le client crée puis met à jour le même raid après Méditation profonde
 test('Orbe de lumière et Entaille peuvent créer le raid sans Méditation', async () => {
   for (const key of ['ms1', 'wpt']) {
     const write = await client().attack(key);
+    assertRaidWrite(write);
+    assert.ok(write.data.state.hp < 3000);
+  }
+});
+
+test('Une session fusionnée utilise le chemin et les champs d’un raid de guilde', async () => {
+  for (const id of [week, week + '~1~2~3']) {
+    const app = client({week, guildId, playerId: uid, id, participants: [uid, 'ami']});
+    const write = await app.attack('ms1');
     assertRaidWrite(write);
     assert.ok(write.data.state.hp < 3000);
   }
