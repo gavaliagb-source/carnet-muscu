@@ -266,10 +266,9 @@ async function checkRaidPresentation(browser) {
   assert.equal(await headerRules.evaluate(el => document.activeElement === el), true);
   await boss.getByRole('button', {name: 'Règles du raid'}).click();
   await rules.waitFor();
-  await page.keyboard.press('Escape');
-  await boss.getByRole('button', {name: 'Règles', exact: true}).click();
-  await rules.waitFor();
   await rules.getByRole('button', {name: 'Fermer'}).click();
+  /* 10.5.23 : le bouton Règles de la bannière doublait celui de l'en-tête, il a été retiré. */
+  assert.equal(await boss.getByRole('button', {name: 'Règles', exact: true}).count(), 0);
   assert.equal(shared.get(model.key).state.revision, 0);
 
   const attacks = page.locator('.raid-presentation .rdatks');

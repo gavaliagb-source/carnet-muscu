@@ -268,12 +268,19 @@ function raidBetaPreview(c, key, consumable = '') {
     guard: outcomes.some(r => r.hits.some(hit => hit.guarded)), enough: raidBetaEnergy(st) >= cost[1]};
 }
 
+/* 10.5.23 : sans énergie, la touche ne faisait rien du tout. Maintenant elle répond : son, secousse, message. */
+function raidBetaRefuse(key, message) {
+  try { sfx('block'); } catch (e) {}
+  const tile = document.querySelector(`#app .rdatk[data-k="${key}"]`);
+  if (tile) { tile.classList.remove('rdno'); void tile.offsetWidth; tile.classList.add('rdno'); setTimeout(() => tile.classList.remove('rdno'), 340); }
+  toast(message);
+}
 function raidBetaAsk(key) {
   const c = raidBetaContext(wkKey(new Date())), preview = c && raidBetaPreview(c, key);
-  if (!preview) { toast(T('Cette attaque est indisponible.', 'This attack is unavailable.')); return; }
+  if (!preview) { raidBetaRefuse(key, T('Cette attaque est indisponible.', 'This attack is unavailable.')); return; }
+  if (!preview.enough) { raidBetaRefuse(key, T('Pas assez d’énergie de raid. Fais une séance pour en regagner.', 'Not enough raid energy. Train to earn more.')); return; }
   if (RaidEngine.usesFamiliars?.(raidBetaStored(c) || raidBetaEmpty(c))) return raidFamiliarConfirm(c, key, preview);
-  const {direct, resonance, cost, guard, attack, enough} = preview;
-  if (!enough) { toast(T('Pas assez d’énergie de raid.', 'Not enough raid energy.')); return; }
+  const {direct, resonance, cost, guard, attack} = preview;
   const range = ([a, b]) => a === b ? a.toLocaleString(LOC()) : `${a.toLocaleString(LOC())}–${b.toLocaleString(LOC())}`;
   const text = T(`Dégâts estimés ${range(direct)} · Résonance ${range(resonance)}.`,
     `Estimated damage ${range(direct)} · Resonance ${range(resonance)}.`);
@@ -662,7 +669,7 @@ function raidBetaCard(st) {
       : a[4] === 'med' ? T(`Une fois par jour d’entraînement, rend ${value} énergie.`, `Once per workout day, restores ${value} energy.`)
       : a[4] === 'gift' ? T(`Transfère ${value} énergie à l’allié ayant fait le moins de dégâts.`, `Transfers ${value} energy to the ally with the least damage.`)
       : T(a[6], a[7]);
-    return `<button class="rdatk${ready ? '' : ' off'}" data-act="ra-atk" data-k="${key}" ${ready ? '' : 'disabled'}><span class="rdatkt"><span class="row between"><b>${esc(raName(key))}</b><span class="rdcost">${cost} ${T('pts', 'pts')}</span></span><span class="rdatkd">${esc(desc)}</span></span></button>`;
+    return `<button class="rdatk${ready ? '' : ' off'}" data-act="ra-atk" data-k="${key}"${ready ? '' : ' aria-disabled="true"'}><span class="rdatkt"><span class="row between"><b>${esc(raName(key))}</b><span class="rdcost">${cost} ${T('pts', 'pts')}</span></span><span class="rdatkd">${esc(desc)}</span></span></button>`;
   };
   const equipped = eqCur(), keys = [...(equipped ? [wpAtkK()] : []), ...raList(clsCur()), ...(me?.directDamage >= RAID_SOLO_CAP ? ['rf'] : [])];
   const totalResonance = own + available;
