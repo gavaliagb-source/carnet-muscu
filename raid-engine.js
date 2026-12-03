@@ -2,16 +2,18 @@
 const RaidEngine = (() => {
   const config = typeof module !== 'undefined'
     ? require('./runelift-config.js')
-    : {CURRENT_RAID_RULES_VERSION, RAID_BETA_START_WEEK, TIER_HP_CONFIG,
+    : {CURRENT_RAID_RULES_VERSION, RAID_BETA_START_WEEK, RAID_EARLY_WINDOW, TIER_HP_CONFIG,
       RAID_RULES_V10_0: typeof RAID_RULES_V10_0 === 'undefined' ? 'v10_0_beta' : RAID_RULES_V10_0,
       RAID_RULES_V10_1: typeof RAID_RULES_V10_1 === 'undefined' ? 'v10_1_beta' : RAID_RULES_V10_1,
       RAID_RULES_V10_2: typeof RAID_RULES_V10_2 === 'undefined' ? 'v10_2_beta' : RAID_RULES_V10_2};
-  const {CURRENT_RAID_RULES_VERSION: current, RAID_BETA_START_WEEK: startWeek, TIER_HP_CONFIG: tiers,
+  const {CURRENT_RAID_RULES_VERSION: current, RAID_BETA_START_WEEK: startWeek, RAID_EARLY_WINDOW: early, TIER_HP_CONFIG: tiers,
     RAID_RULES_V10_0: v10, RAID_RULES_V10_1: v11, RAID_RULES_V10_2: v12} = config;
   const tactics = typeof module !== 'undefined' ? require('./raid-tactics.js')
     : typeof RaidTactics === 'undefined' ? null : RaidTactics;
   const hour = 3600000;
-  const rulesVersion = (week, stored) => stored || (week >= startWeek ? current : week >= '2026-12-07' ? 'v9_233' : 'legacy');
+  const raidWeekKey = (day, calendarWeek, inGuild) => inGuild && day >= early.week && day < early.end ? early.week : calendarWeek;
+  const rulesVersion = (week, stored) => stored || (week === early.week ? v12 : week >= startWeek ? current : week >= '2026-12-07' ? 'v9_233' : 'legacy');
+  const raidEndsAt = (week, ordinaryEnd) => week === early.week ? +new Date(early.end + 'T00:00:00') : ordinaryEnd;
   const usesBeta = (week, stored) => [v10, v11, v12].includes(rulesVersion(week, stored));
   const usesFamiliars = state => state.rulesVersion === v12;
   const usesTactics = state => state.rulesVersion === v11 || usesFamiliars(state);
@@ -23,7 +25,7 @@ const RaidEngine = (() => {
       * (1 + personal) * (1 + elixir) * (1 - curse);
 
   function createRaid(week, bossId, endsAt, stored) {
-    const state = {week, bossId, endsAt, rulesVersion: rulesVersion(week, stored), tier: 1, hp: tierHP(1),
+    const state = {week, bossId, endsAt: raidEndsAt(week, endsAt), rulesVersion: rulesVersion(week, stored), tier: 1, hp: tierHP(1),
       resonanceQueue: [], guardHitCounter: 0, isGuardActive: false, guardDisabledUntil: null,
       players: {}, pending: [], healedDays: [], finisher: null, updatedAt: 0, revision: 0};
     if (usesTactics(state)) Object.assign(state, {activeElementalMark: null, nextHitGuaranteedCrit: false, nextHitCritChance: null,
@@ -204,7 +206,7 @@ const RaidEngine = (() => {
     return {gold, chests};
   }
 
-  return {rulesVersion, usesBeta, usesTactics, usesFamiliars, tierHP, isEnraged, getGuardInterval, scaleDamage, createRaid,
+  return {raidWeekKey, rulesVersion, raidEndsAt, usesBeta, usesTactics, usesFamiliars, tierHP, isEnraged, getGuardInterval, scaleDamage, createRaid,
     advanceRaid, resolveAttack, rewards};
 })();
 

@@ -10,6 +10,26 @@ const strike = (state, attackerId, damage, effect = '', opts = {}) =>
   raid.resolveAttack(state, {attackerId, damage, effect, now, day, cost: 5, key: 'g1', name: attackerId,
     critChance: .1, trait: 1, criticalTrait: 1, ...opts}, opts.rng || noCrit);
 
+test('raid de guilde anticipé jusqu’au dimanche soir, puis reprise du lundi', () => {
+  const legacyWeek = '2026-11-30', earlyWeek = '2026-12-03';
+  const earlyEnd = +new Date(2026, 11, 7);
+  const normalEnd = +new Date(2026, 11, 14);
+  assert.equal(raid.raidWeekKey('2026-12-02', legacyWeek, true), legacyWeek);
+  assert.equal(raid.raidWeekKey(earlyWeek, legacyWeek, false), legacyWeek);
+  assert.equal(raid.rulesVersion(legacyWeek), 'legacy');
+  for (const date of [earlyWeek, '2026-12-06']) {
+    assert.equal(raid.raidWeekKey(date, legacyWeek, true), earlyWeek);
+  }
+  const early = raid.createRaid(earlyWeek, 1, +new Date(2026, 11, 10));
+  assert.equal(early.rulesVersion, 'v10_2_beta');
+  assert.equal(early.endsAt, earlyEnd);
+  assert.equal(raid.rulesVersion(earlyWeek, 'v10_1_beta'), 'v10_1_beta');
+  assert.equal(raid.raidWeekKey(week, week, true), week);
+  const regular = raid.createRaid(week, 2, normalEnd);
+  assert.equal(regular.rulesVersion, 'v10_2_beta');
+  assert.equal(regular.endsAt, normalEnd);
+});
+
 test('victoire solo sans consommer sa réserve', () => {
   const before = newRaid();
   const first = strike(before, 'a', 500);

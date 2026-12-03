@@ -7,11 +7,11 @@ const pages = new Set();
 let conflicts = 0;
 let race = null;
 
-async function setup(browser, uid, lang = 'fr', missingTactics = false) {
+async function setup(browser, uid, lang = 'fr', missingTactics = false, now = '2026-12-07T18:00:00Z') {
   const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto'});
   if (uid) pages.add(page);
   page.on('close', () => pages.delete(page));
-  await page.clock.setFixedTime(new Date('2026-12-07T18:00:00Z'));
+  await page.clock.setFixedTime(new Date(now));
   await page.route(/^https:\/\//, route => route.abort());
   if (missingTactics) await page.route('**/raid-tactics.js', route => route.abort());
   await page.exposeFunction('readRaidTest', key => shared.get(key) || null);
@@ -38,7 +38,6 @@ async function setup(browser, uid, lang = 'fr', missingTactics = false) {
   await page.evaluate(({uid, lang}) => {
     obClose(); closeAll();
     Object.assign(S.settings, {name: uid || 'Solo', lang, game: true, sound: false, onboarded: true, obAsk: true, seenVer: APP_VERSION});
-    S.raBon = {wk: wkKey(new Date()), n: 300};
     S.history = [];
     if (uid) {
       window.raidListeners = new Map();
@@ -75,6 +74,7 @@ async function setup(browser, uid, lang = 'fr', missingTactics = false) {
       S.guild = {id: 'raid-test', name: 'Guilde test', me: uid, mem: [{uid: 'alice', n: 'Alice'}, {uid: 'bob', n: 'Bob'}]};
       gldSync = async () => {};
     }
+    S.raBon = {wk: wkKey(new Date()), n: 300};
     raShare = () => {};
     Math.random = () => .99;
     setRoot('guild'); go('graid');
@@ -82,9 +82,78 @@ async function setup(browser, uid, lang = 'fr', missingTactics = false) {
   return page;
 }
 
+async function checkEarlyGuildRaid(browser) {
+  const earlyWeek = '2026-12-03', legacyWeek = '2026-11-30', regularWeek = '2026-12-07';
+  const now = '2026-12-03T18:00:00Z', end = '2026-12-07T05:00:00Z';
+  const prefix = 'guilds/raid-test/raidWeeks/';
+  const page = await setup(browser, 'alice', 'fr', false, now);
+  await page.evaluate(week => {
+    S.raidW = {[week]: {rulesVersion: 'legacy', log: [{k: 'g1', t: Date.now() - 1000, d: 1400}], b: [], g: {}}};
+  }, legacyWeek);
+  assert.equal(await page.locator('.rdchip').textContent(), 'Palier 1');
+  assert.equal(shared.has(prefix + earlyWeek), false);
+  await page.locator('.raidbox [data-act="ra-atk"][data-k="g1"]').click();
+  await page.locator('[data-raid-commit]').click();
+  await page.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 1);
+
+  const document = shared.get(prefix + earlyWeek);
+  assert.equal(shared.has(prefix + legacyWeek), false);
+  assert.deepEqual(Object.keys(document).sort(), ['lastActor', 'state']);
+  assert.equal(document.lastActor, 'alice');
+  const {state} = document;
+  assert.equal(state.week, earlyWeek);
+  assert.equal(state.rulesVersion, 'v10_2_beta');
+  assert.equal(state.revision, 1);
+  assert.equal(state.endsAt, Date.parse(end));
+  assert.ok(state.endsAt > Date.parse(now) && state.endsAt <= Date.parse(now) + 608400000);
+  assert.ok(Number.isInteger(state.bossId) && state.bossId >= 0 && state.bossId < 6);
+  assert.equal(state.tier, 1);
+  assert.ok(Number.isInteger(state.hp) && state.hp > 0 && state.hp < 3000);
+  assert.equal(state.guardHitCounter, 1);
+  assert.equal(state.isGuardActive, false);
+  assert.equal(state.guardDisabledUntil, null);
+  assert.ok(Array.isArray(state.resonanceQueue));
+  assert.deepEqual(state.healedDays, []);
+  assert.deepEqual(Object.keys(state.players), ['alice']);
+  const player = state.players.alice;
+  assert.deepEqual(player.familiar, {id: '', swaps: 0});
+  assert.equal(player.familiarRank, 0);
+  assert.equal(player.familiarRankDay, earlyWeek);
+  for (const field of ['familiarUses', 'familiarDays', 'tacticalUses', 'strikeProtection']) {
+    assert.deepEqual(player[field], {});
+  }
+  assert.ok(Array.isArray(player.activityDays) && player.activityDays.length <= 7);
+  assert.ok(player.dailyNetEnergy && !Array.isArray(player.dailyNetEnergy) && Object.keys(player.dailyNetEnergy).length <= 7);
+  assert.deepEqual(player.bearRestDays, []);
+  assert.equal(player.bearEnergy, 0);
+  for (const field of ['activeElementalMark', 'nextHitCritChance', 'breachUntil', 'overheatUntil', 'lastFireAt',
+    'infestationUntil', 'dispelledCurseDay', 'tacticalDay']) assert.equal(state[field], null);
+  assert.equal(state.nextHitGuaranteedCrit, false);
+  assert.equal(state.lastAttackPlayerId, 'alice');
+  assert.deepEqual(state.nextAllyBoosts, []);
+  assert.deepEqual(state.pending, []);
+  assert.equal(state.comboLog.length, 1);
+  const [combo] = state.comboLog;
+  assert.deepEqual(Object.keys(combo).sort(), ['playerId', 'summary', 'tags', 'timestamp']);
+  assert.equal(combo.playerId, 'alice');
+  assert.equal(combo.timestamp, Date.parse(now));
+  assert.equal(combo.summary, 'g1');
+  assert.ok(Array.isArray(combo.tags) && combo.tags.length <= 12);
+
+  await page.clock.setFixedTime(new Date(end));
+  const rollover = await page.evaluate(legacy => {
+    const week = wkKey(new Date()), raid = raidState(week);
+    return {week, endsAt: raid.state.endsAt, revision: raid.state.revision, oldDamage: raDmg(legacy)};
+  }, legacyWeek);
+  assert.deepEqual(rollover, {week: regularWeek, endsAt: Date.parse('2026-12-14T05:00:00Z'), revision: 0, oldDamage: 1400});
+  assert.equal(shared.has(prefix + regularWeek), false);
+  await page.close();
+}
+
 async function main() {
   const browser = await chromium.launch();
   try {
+    await checkEarlyGuildRaid(browser);
     const pendingUpdate = await setup(browser, '', 'en', true);
     assert.match(await pendingUpdate.locator('.rden').textContent(), /Reload the app to access this raid/);
     assert.equal(await pendingUpdate.locator('.raidbox [data-k="g2"]').isDisabled(), true);
