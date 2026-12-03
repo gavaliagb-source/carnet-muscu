@@ -223,11 +223,17 @@ service cloud.firestore {
     function raidWeek(week, id) {
       let next = request.resource.data.state;
       let prior = resource == null ? null : resource.data.state;
+      return request.resource.data.lastActor == request.auth.uid && raidCore(next, prior, week)
+        && (next.rulesVersion == 'v10_0_beta'
+          || (next.rulesVersion == 'v10_1_beta' && raidTactics(next, prior))
+          || (next.rulesVersion == 'v10_2_beta' && raidFamiliars(next, prior, id)));
+    }
+    function raidCore(next, prior, week) {
       let now = request.time.toMillis();
       let stable = ['week', 'rulesVersion', 'endsAt', 'bossId'];
       let checked = ['guardDisabledUntil', 'isGuardActive', 'pending', 'resonanceQueue', 'healedDays'];
       let changed = prior == null ? checked.toSet() : next.diff(prior).affectedKeys();
-      return request.resource.data.lastActor == request.auth.uid && next.endsAt > now
+      return next.endsAt > now
         && (prior == null ? [
           raidDay(week),
           next.week == week,
@@ -257,10 +263,27 @@ service cloud.firestore {
         && (!changed.hasAny(['guardDisabledUntil', 'isGuardActive'])
           || ((next.guardDisabledUntil == null || next.guardDisabledUntil is int) && next.isGuardActive is bool))
         && (!changed.hasAny(['pending', 'resonanceQueue', 'healedDays'])
-          || (next.resonanceQueue is list && next.pending is list && next.healedDays is list && next.healedDays.size() <= 5))
-        && (next.rulesVersion == 'v10_0_beta'
-          || (next.rulesVersion == 'v10_1_beta' && raidTactics(next, prior))
-          || (next.rulesVersion == 'v10_2_beta' && raidFamiliars(next, prior, id)));
+          || (next.resonanceQueue is list && next.pending is list && next.healedDays is list && next.healedDays.size() <= 5));
+    }
+    // Sonde de diagnostic (10.5.10) : rejoue chaque partie du contrôle du raid sur une écriture
+    // refusée, pour savoir laquelle bloque. Elle n'écrit que dans le dossier du joueur.
+    function raidProbe(k, data) {
+      let next = data.state;
+      let raidPath = /databases/$(database)/documents/guilds/$(data.gid)/raidWeeks/$(data.week);
+      let prior = exists(raidPath) ? get(raidPath).data.state : null;
+      let uid = request.auth.uid;
+      return k == 'in' || (k == 'member' && isGuildMember(data.gid))
+        || (k == 'core' && raidCore(next, prior, data.week))
+        || (k == 'tactics' && raidTactics(next, prior))
+        || (k == 'player' && raidFamiliarPlayer(next.players[uid], prior == null ? {} : prior.players.get(uid, {})))
+        || (k == 'fam' && raidFamiliars(next, prior, data.gid + '/' + data.week))
+        || (k == 'all' && isGuildMember(data.gid) && raidCore(next, prior, data.week)
+          && raidFamiliars(next, prior, data.gid + '/' + data.week));
+    }
+    match /raidProbe/{uid}/p/{k} {
+      allow create, update: if isMe(uid) && d().keys().hasOnly(['state', 'gid', 'week']) && str(d().gid, 40)
+        && raidDay(d().week) && raidProbe(k, d());
+      allow delete: if isMe(uid);
     }
     match /guilds/{gid} {
       allow read: if signedIn();

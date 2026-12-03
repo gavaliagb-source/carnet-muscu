@@ -9,11 +9,10 @@ const {doc, setDoc} = require('firebase/firestore');
   const rep = (s, a, b) => { if (!s.includes(a)) throw Error('absent: ' + a); return s.replace(a, b); };
   const variants = {
     complet: s => s,
-    sansFamiliars: s => rep(s, "raidFamiliars(next, prior, id)", "true"),
+    sansFamiliars: s => rep(s, "(next.rulesVersion == 'v10_2_beta' && raidFamiliars(next, prior, id))", "true"),
     sansTactics: s => rep(s, "        raidTactics(state, priorRaid),", "        true,"),
-    sansJoueur: s => rep(s, "raidFamiliarPlayer(p, prev)", "true"),
+    sansJoueur: s => rep(s, "? p.tacticalUses == oldUses && raidFamiliarPlayer(p, prev)", "? p.tacticalUses == oldUses"),
     sansCombo: s => rep(s, "        raidComboLog(state.comboLog, prior == null ? [] : prior.comboLog),", "        true,"),
-    membreSeul: s => rep(s, "&& raidWeek(week, gid + '/' + week)", ""),
     sansMembre: s => rep(s, "allow create, update: if isGuildMember(gid) && d().keys()", "allow create, update: if d().keys()")
   };
   let n = 0;
