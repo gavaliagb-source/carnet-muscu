@@ -766,10 +766,10 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const listed = [...ui.match(/const ART = new Set\(\[(.*?)\]\)/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
-  const expected = [...Runes.CATALOG.map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), 'arena_dungeon_bg'].sort();
-  assert.deepEqual(listed, expected, 'les 24 Runes, les 11 ennemis et le fond d’arène');
+  const expected = [...Runes.CATALOG.map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg'].sort();
+  assert.deepEqual(listed, expected, 'les 24 Runes, les 11 ennemis, les 4 potions, les 8 Reliques et les 3 décors');
   const weight = files.reduce((sum, f) => sum + fs.statSync(path.join(__dirname, '..', 'assets', 'dungeon', f)).size, 0);
-  assert.ok(weight < 1.2e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+  assert.ok(weight < 1.5e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
 });
 
 /* ---------- 10.5.34 : Parchemins, Éditions, intérêts, passifs d'ennemis ---------- */

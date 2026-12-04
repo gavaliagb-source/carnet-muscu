@@ -113,9 +113,19 @@ async function main() {
     /* Boutique : achat, relance (25 puis 40 Or), vente à moitié prix */
     await page.evaluate(() => { const r = S.rogue.run; r.gold = 400; r.runes = [{id: 'titan'}, null, null, null]; const o = RogueEngine.openShop(r); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'shop'}); RogueUI.draw(); });
     assert.equal(await phase(), 'shop');
-    assert.equal(await page.locator('#rogue [data-rg="buy"]').count(), 3);
+    /* Étalage : 3 grandes cartes de Runes côte à côte, le prix sous chacune, et une rangée d'objets, le tout visible sans défiler */
+    assert.equal(await page.locator('#rogue .dnjware.big').count(), 3);
+    assert.ok(await page.locator('#rogue .dnjshelf.low .dnjware').count() >= 4, 'Parchemins, Relique et potions sur l’étagère du bas');
+    assert.equal(await page.locator('#rogue .dnjware .dnjtag').count(), await page.locator('#rogue .dnjware').count(), 'un prix sous chaque objet');
+    const stall = await page.evaluate(() => { const b = [...document.querySelectorAll('#rogue .dnjware.big')].map(x => x.getBoundingClientRect()), body = document.querySelector('#rogue .dnjstall');
+      return {row: Math.abs(b[0].top - b[2].top) < 2 && b[0].right <= b[1].left && b[1].right <= b[2].left, noScroll: body.scrollHeight <= body.clientHeight + 1, bg: getComputedStyle(document.getElementById('rogue')).backgroundImage.includes('shop_bg')}; });
+    assert.deepEqual(stall, {row: true, noScroll: true, bg: true});
+    assert.equal(await page.locator('#rogue .dnjpot img, #rogue .dnjrel img').count() > 0, true, 'les potions et Reliques ont leur illustration');
     const price = await page.evaluate(() => S.rogue.run.pending.shop.items[0].price);
-    await page.locator('#rogue [data-rg="buy"]').first().click();
+    await page.click('#rogue [data-k="b0"]');
+    assert.ok((await page.locator('#rogue .dnjpopin').innerText()).includes(String(price)), 'la pop-up de détail affiche le prix');
+    await page.click('#rogue .dnjpop [data-rg="buy"]');
+    assert.equal(await page.locator('#rogue .dnjpop').count(), 0);
     assert.equal(await page.evaluate(() => S.rogue.run.gold), 400 - price);
     assert.equal(await page.evaluate(() => S.rogue.run.runes.filter(Boolean).length), 2);
     assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('25'));
@@ -123,7 +133,8 @@ async function main() {
     assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('40'), 'la relance suivante coûte 40 Or');
     assert.equal(await page.evaluate(() => S.rogue.run.rerolled), true);
     const before = await page.evaluate(() => S.rogue.run.gold);
-    await page.locator('#rogue [data-rg="sell"]').first().click();
+    await page.click('#rogue [data-rg-slot="0"]');
+    await page.click('#rogue .dnjpop [data-rg="sell"]');
     assert.equal(await page.evaluate(() => S.rogue.run.gold), before + 75, 'Titan revendu 75 Or');
     await page.click('#rogue [data-rg="skip"]');
     assert.equal(await phase(), 'map');
@@ -147,6 +158,10 @@ async function main() {
     await page.locator('#rogue [data-rg="forge"]').first().click();
     assert.equal(await page.evaluate(() => S.rogue.run.runes.filter(r => r && r.plus).length), 1, 'Forger crée une Rune +');
     await page.evaluate(() => { const r = S.rogue.run; r.phase = 'camp'; RogueUI.draw(); });
+    const camp = await page.evaluate(() => { const c = [...document.querySelectorAll('#rogue .dnjchoice')].map(x => x.getBoundingClientRect());
+      return {two: c.length === 2 && Math.abs(c[0].top - c[1].top) < 2 && c[0].right <= c[1].left, bottom: c[0].top > innerHeight * .5, bg: getComputedStyle(document.getElementById('rogue')).backgroundImage.includes('campfire_bg'), fire: !!document.querySelector('#rogue .dnjfire')}; });
+    assert.deepEqual(camp, {two: true, bottom: true, bg: true, fire: true}, 'Feu de camp : décor, lueur et 2 cartes côte à côte en bas');
+    assert.ok(/PV/.test(await page.locator('#rogue .dnjchoice.rest').innerText()), 'la carte Se reposer affiche les PV');
     await page.click('#rogue [data-rg="rest"]');
     assert.equal(await page.evaluate(() => S.rogue.run.hp), await page.evaluate(() => 10 + Math.round(S.rogue.run.player.maxHp * .5)));
 
@@ -229,9 +244,11 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => S.rogue.combat.potions), [null, 'soin'], 'la potion bue quitte la sacoche, sans coûter de PA');
     assert.equal(await page.locator('#rogue .dnjap i.bonus.on').count(), 2, 'les PA bonus sont marqués');
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; const o = RogueEngine.openShop(r, RogueRunes.starters()); o.shop.relic = {id: 'sablier', price: 130}; Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'shop'}); RogueUI.draw(); });
-    await page.click('#rogue [data-rg="buyrelic"]');
+    await page.click('#rogue [data-k="x"]');
+    await page.click('#rogue .dnjpop [data-rg="buyrelic"]');
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.relics, S.rogue.run.gold]), [['coeur', 'sablier'], 270], 'la Relique achetée reste pour la run');
-    await page.click('#rogue [data-rg="buypotion"][data-k="0"]');
+    await page.click('#rogue [data-k="q0"]');
+    await page.click('#rogue .dnjpop [data-rg="buypotion"]');
     assert.equal(await page.evaluate(() => S.rogue.run.potions.filter(Boolean).length), 2);
     await page.evaluate(() => { S.rogue.run = null; RogueUI.draw(); });
 
@@ -274,7 +291,8 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => ['or', 'prisme', 'neg'].map(ed => document.querySelectorAll('#rogue .dnjslots .dnjrune.ed-' + ed).length)), [1, 1, 1], 'les Éditions se voient');
     assert.equal(await page.evaluate(() => { const b = document.querySelector('#rogue .dnjslots').getBoundingClientRect(); return b.right <= innerWidth && b.left >= 0; }), true, 'la barre tient dans l’écran');
     const scroll = await page.evaluate(() => S.rogue.run.pending.shop.scrolls[0]);
-    await page.click('#rogue [data-rg="buyscroll"][data-k="0"]');
+    await page.click('#rogue [data-k="c0"]');
+    await page.click('#rogue .dnjpop [data-rg="buyscroll"]');
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.mastery, S.rogue.run.gold]), [{[scroll.id]: 1}, 400 - scroll.price], 'le Parchemin monte l’action d’un niveau');
     await page.evaluate(() => { const r = S.rogue.run; r.mastery = {basic: 1}; r.pending = null; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'givrefer', 1); c.frozen = 'parry'; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
     assert.ok(/Niv\. 2/.test(await page.locator('#rogue [data-t="basic"]').innerText()));
