@@ -1,0 +1,146 @@
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const {APP_VERSION} = require('../runelift-config');
+
+/* Donjon roguelite, étape 2 : carte, combat, récompenses, sauvegarde, Or de run séparé, Clés. */
+async function main() {
+  const browser = await chromium.launch({headless: true});
+  try {
+    const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', locale: 'fr-CA', serviceWorkers: 'block'});
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.addInitScript(version => {
+      if (localStorage.getItem('carnet-muscu-v1')) return;
+      localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: true, lang: 'fr', seenVer: version, obAsk: true, tour: {main: 1, wo: 1, guild: 1}, name: 'Test'}}));
+    }, APP_VERSION);
+    const url = process.argv[2] || 'http://localhost:8770/';
+    await page.goto(url);
+    await page.waitForFunction(() => typeof RogueUI === 'object' && typeof render === 'function');
+    const idle = () => page.waitForFunction(() => !document.querySelector('#rogue.busy'));
+    const phase = () => page.evaluate(() => document.getElementById('rogue')?.dataset.phase);
+    const act = async type => { await page.click(`#rogue [data-t="${type}"]`); await page.click('#rogue .dnjtop b').catch(() => {}); await idle(); };
+
+    await page.evaluate(() => {
+      try { obClose(); } catch (e) {} closeAll();
+      const day = 864e5;
+      for (let k = 0; k < 40; k++) S.history.push({id: 'h' + k, routineName: 'A', date: new Date(Date.now() - (45 - k) * day).toISOString(), duration: 60,
+        exercises: [{name: 'Bench Press', sets: Array.from({length: 20}, () => ({w: 60, r: 8, done: true}))}]});
+      save(); setRoot('guild'); S.settings.gTab = 'raid'; render();
+    });
+    await page.waitForTimeout(2200);
+    await page.evaluate(() => closeAll()); /* les fenêtres de bienvenue de l'appli (médailles, cadeaux) ne doivent pas gêner le test */
+    assert.ok(await page.evaluate(() => hunter().lvl >= 5), 'le joueur de test a le niveau requis');
+    assert.ok(await page.locator('.grogue').count(), 'la carte Donjon est dans la Guilde');
+    assert.ok(!(await page.evaluate(() => document.body.innerText)).includes('Donjon de la semaine'), 'l’ancien donjon est renommé');
+
+    await page.click('.grogue');
+    assert.equal(await phase(), 'lobby');
+    assert.equal(await page.locator('#rogue .dnjkey.on').count(), 3, '3 Clés offertes au départ');
+    await page.click('#rogue [data-rg="start"]');
+    assert.equal(await phase(), 'map');
+    assert.equal(await page.evaluate(() => S.rogue.keys), 2, 'une run coûte 1 Clé');
+    assert.equal(await page.evaluate(() => S.rogue.run.gold), 0, 'l’Or de run repart à 0');
+    assert.equal(await page.locator('#rogue .dnjnode').count(), await page.evaluate(() => S.rogue.run.map.floors.flat().length));
+    assert.equal(await page.locator('#rogue .dnjnode.boss').count(), 1);
+    const open = await page.locator('#rogue .dnjnode.open').count();
+    assert.ok(open >= 2 && open <= 3, 'les cases de l’étage 1 sont jouables');
+    assert.equal(await page.evaluate(() => /[\u{1F300}-\u{1FAFF}⚔☠]/u.test(document.getElementById('rogue').innerText)), false, 'aucun emoji sur la carte');
+
+    /* Une run préparée : un loup, des Runes, pour tester le combat sans dépendre du hasard de la carte */
+    await page.evaluate(() => {
+      const r = S.rogue.run; r.runes = [{id: 'titan'}, {id: 'lingot'}, null, null]; r.gold = 100;
+      r.map.floors[0].forEach(n => { n.enemy = 'loup'; });
+      RogueUI.draw();
+    });
+    await page.click('#rogue .dnjnode.open');
+    assert.equal(await phase(), 'combat');
+    assert.equal(await page.locator('#rogue .dnjact').count(), 4, '4 boutons d’action');
+    assert.ok(await page.locator('#rogue .dnjintent span').count(), 'l’intention ennemie est affichée');
+    assert.equal(await page.locator('#rogue .dnjap i.on').count(), 3, '3 PA');
+
+    /* Réordonner : Titan (×2) à gauche puis à droite de Lingot (+10) change les dégâts */
+    await page.click('#rogue [data-rg-slot="0"]');
+    assert.ok((await page.locator('#rogue .dnjinfo b').first().innerText()).includes('Titan'));
+    await page.click('#rogue [data-rg="move"][data-d="1"]');
+    assert.deepEqual(await page.evaluate(() => S.rogue.combat.runes.map(r => r && r.id)), ['lingot', 'titan', null, null]);
+    assert.equal(await page.evaluate(() => S.rogue.combat.ap), 3, 'réordonner est gratuit');
+    const hpBefore = await page.evaluate(() => { S.rogue.combat.player.critChance = 0; return S.rogue.combat.enemy.hp; });
+    await act('basic');
+    const base = await page.evaluate(() => S.rogue.combat.player.baseDmg);
+    const dealt = hpBefore - await page.evaluate(() => S.rogue.combat.enemy.hp);
+    assert.equal(dealt, (base + 10) * 2, 'Lingot (+10) puis Titan (×2)');
+    assert.equal(await page.evaluate(() => S.rogue.combat.ap), 2);
+
+    /* Sauvegarde : on recharge la page en plein combat et on retrouve exactement le même état */
+    const saved = await page.evaluate(() => { saveLocalNow(); return JSON.stringify(S.rogue.combat); });
+    await page.reload();
+    await page.waitForFunction(() => typeof RogueUI === 'object' && typeof render === 'function');
+    assert.equal(await page.evaluate(() => JSON.stringify(S.rogue.combat)), saved, 'le combat survit à un rechargement');
+    await page.evaluate(() => { closeAll(); RogueUI.open(); });
+    assert.equal(await phase(), 'combat');
+
+    /* On gagne le combat */
+    for (let k = 0; k < 30 && await phase() === 'combat'; k++) {
+      const type = await page.evaluate(() => { const a = RogueEngine.available(S.rogue.combat); return a.weapon ? 'weapon' : a.basic ? 'basic' : 'endTurn'; });
+      await act(type);
+      await page.waitForTimeout(60);
+    }
+    await page.waitForFunction(() => document.getElementById('rogue')?.dataset.phase === 'reward');
+    const run = await page.evaluate(() => S.rogue.run);
+    assert.ok(run.gold >= 135 && run.gold <= 155, `Or de run après un combat : ${run.gold}`);
+    assert.equal(run.stats.wins, 1);
+    assert.equal(await page.locator('#rogue [data-rg="take"]').count(), 3, '3 Runes au choix');
+    await page.locator('#rogue [data-rg="take"]').first().click();
+    assert.equal(await phase(), 'map');
+    assert.equal(await page.evaluate(() => S.rogue.run.runes.filter(Boolean).length), 3);
+
+    /* Feu de camp : repos ou forge */
+    await page.evaluate(() => { const r = S.rogue.run; r.hp = 10; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
+    await page.click('#rogue [data-rg="toforge"]');
+    await page.locator('#rogue [data-rg="forge"]').first().click();
+    assert.equal(await page.evaluate(() => S.rogue.run.runes.filter(r => r && r.plus).length), 1, 'Forger crée une Rune +');
+    await page.evaluate(() => { const r = S.rogue.run; r.phase = 'camp'; RogueUI.draw(); });
+    await page.click('#rogue [data-rg="rest"]');
+    assert.equal(await page.evaluate(() => S.rogue.run.hp), await page.evaluate(() => 10 + Math.round(S.rogue.run.player.maxHp * .5)));
+
+    /* Défaite : la run s'arrête, un petit Or réel plafonné est versé, rien d'autre ne change */
+    const xpBefore = await page.evaluate(() => hunter().xp), historyBefore = await page.evaluate(() => S.history.length);
+    const goldBefore = await page.evaluate(() => goldN()), paidBefore = await page.evaluate(() => (S.xpb || []).filter(x => x.k === 'rogue').length);
+    assert.equal(paidBefore, 0, 'aucun Or réel versé pendant la run');
+    await page.evaluate(() => {
+      const r = S.rogue.run; r.hp = 1; r.phase = 'combat'; r.nodeType = 'combat';
+      S.rogue.combat = RogueEngine.startCombat(r, 'golem', 6); RogueUI.draw();
+    });
+    for (let k = 0; k < 6 && await phase() === 'combat'; k++) { await act('endTurn'); await page.waitForTimeout(60); }
+    await page.waitForFunction(() => document.getElementById('rogue')?.dataset.phase === 'lobby');
+    assert.equal(await page.evaluate(() => S.rogue.run), null);
+    assert.equal(await page.evaluate(() => S.rogue.last.reason), 'lose');
+    assert.deepEqual(await page.evaluate(() => (S.xpb || []).filter(x => x.k === 'rogue').map(x => [x.g, x.xp])), [[5, 0]], '1 combat gagné = 5 Or réel, versé une seule fois, sans XP');
+    assert.ok(await page.evaluate(() => goldN()) >= goldBefore + 5);
+    assert.equal(await page.evaluate(() => hunter().xp), xpBefore, 'aucune XP perdue ni gagnée');
+    assert.equal(await page.evaluate(() => S.history.length), historyBefore);
+    assert.equal(await page.evaluate(() => S.rogue.keys), 2);
+
+    /* Plafond d'Or réel, Clés gagnées par les séances */
+    assert.equal(await page.evaluate(() => RogueUI.payout({stats: {wins: 40}, bossDown: true, infWins: 30})), 150);
+    assert.equal(await page.evaluate(() => RogueUI.payout({stats: {wins: 6}, bossDown: true, infWins: 0})), 80);
+    await page.evaluate(() => {
+      const session = k => ({id: 'key' + k, exercises: [{name: 'Bench Press', sets: [{w: 50, r: 8, done: true}, {w: 50, r: 8, done: true}, {w: 50, r: 8, done: true}]}]});
+      rogueKey({id: 'short', exercises: [{name: 'Bench Press', sets: [{w: 50, r: 8, done: true}]}]});
+      for (let k = 0; k < 6; k++) rogueKey(session(k));
+      rogueKey(session(0));
+    });
+    assert.equal(await page.evaluate(() => S.rogue.keys), 5, 'une Clé par séance de 3 séries ou plus, 5 au maximum');
+
+    /* Fermeture propre */
+    await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
+    assert.equal(await page.locator('#rogue').count(), 0);
+    assert.deepEqual(errors, []);
+    console.log('Donjon : carte, combat, Runes, sauvegarde, Or de run et Clés vérifiés.');
+  } finally {
+    await browser.close();
+  }
+}
+main().catch(e => { console.error(e); process.exit(1); });
