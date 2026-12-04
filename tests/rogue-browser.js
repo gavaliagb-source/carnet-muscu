@@ -128,9 +128,9 @@ async function main() {
     assert.equal(await page.locator('#rogue .dnjpop').count(), 0);
     assert.equal(await page.evaluate(() => S.rogue.run.gold), 400 - price);
     assert.equal(await page.evaluate(() => S.rogue.run.runes.filter(Boolean).length), 2);
-    assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('25'));
+    assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('8 Or'), 'la relance coûte 8 Or');
     await page.click('#rogue [data-rg="reroll"]');
-    assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('40'), 'la relance suivante coûte 40 Or');
+    assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('12 Or'), 'la relance suivante coûte 12 Or');
     assert.equal(await page.evaluate(() => S.rogue.run.rerolled), true);
     const before = await page.evaluate(() => S.rogue.run.gold);
     await page.click('#rogue [data-rg-slot="0"]');
@@ -159,8 +159,8 @@ async function main() {
     assert.equal(await page.evaluate(() => S.rogue.run.runes.filter(r => r && r.plus).length), 1, 'Forger crée une Rune +');
     await page.evaluate(() => { const r = S.rogue.run; r.phase = 'camp'; RogueUI.draw(); });
     const camp = await page.evaluate(() => { const c = [...document.querySelectorAll('#rogue .dnjchoice')].map(x => x.getBoundingClientRect());
-      return {two: c.length === 2 && Math.abs(c[0].top - c[1].top) < 2 && c[0].right <= c[1].left, bottom: c[0].top > innerHeight * .5, bg: getComputedStyle(document.getElementById('rogue')).backgroundImage.includes('campfire_bg'), fire: !!document.querySelector('#rogue .dnjfire')}; });
-    assert.deepEqual(camp, {two: true, bottom: true, bg: true, fire: true}, 'Feu de camp : décor, lueur et 2 cartes côte à côte en bas');
+      return {two: c.length === 3 && Math.abs(c[0].top - c[2].top) < 2 && c[0].right <= c[1].left && c[1].right <= c[2].left && c[2].right <= innerWidth, bottom: c[0].top > innerHeight * .5, bg: getComputedStyle(document.getElementById('rogue')).backgroundImage.includes('campfire_bg'), fire: !!document.querySelector('#rogue .dnjfire')}; });
+    assert.deepEqual(camp, {two: true, bottom: true, bg: true, fire: true}, 'Feu de camp : décor, lueur et 3 cartes côte à côte en bas (Se reposer, Forger, Épurer)');
     assert.ok(/PV/.test(await page.locator('#rogue .dnjchoice.rest').innerText()), 'la carte Se reposer affiche les PV');
     await page.click('#rogue [data-rg="rest"]');
     assert.equal(await page.evaluate(() => S.rogue.run.hp), await page.evaluate(() => 10 + Math.round(S.rogue.run.player.maxHp * .5)));
@@ -174,6 +174,13 @@ async function main() {
       S.rogue.combat = RogueEngine.startCombat(r, 'golem', 6); RogueUI.draw();
     });
     for (let k = 0; k < 6 && await phase() === 'combat'; k++) { await act('endTurn'); await page.waitForTimeout(60); }
+    /* Défaite : écran de fin de run détaillé, puis retour au hall */
+    await page.waitForFunction(() => document.getElementById('rogue')?.dataset.phase === 'summary');
+    const endText = await page.locator('#rogue').innerText();
+    for (const word of ['Défaite', 'Catacombes Runiques', 'Palier', 'Étage atteint', 'Plus gros coup', 'Or de run généré', 'Tes Runes à la fin', 'Tes Reliques', '+5 Or réel']) assert.ok(endText.toLowerCase().includes(word.toLowerCase()), 'écran de fin : ' + word);
+    assert.ok(await page.locator('#rogue .dnjsumrunes .dnjrune').count() >= 1);
+    assert.equal(await page.locator('#rogue [data-rg="replay"]').count(), 1);
+    await page.click('#rogue [data-rg="hall"]');
     await page.waitForFunction(() => document.getElementById('rogue')?.dataset.phase === 'lobby');
     assert.equal(await page.evaluate(() => S.rogue.run), null);
     assert.equal(await page.evaluate(() => S.rogue.last.reason), 'lose');
@@ -198,10 +205,10 @@ async function main() {
     await page.evaluate(() => { S.rogue.unlocked = ['titan']; RogueUI.draw(); });
     await page.click('#rogue [data-rg="grimoire"]');
     assert.equal(await phase(), 'grimoire');
-    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 48);
+    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 50);
     assert.equal(await page.locator('#rogue .dnjh').count(), 7, '7 familles de Runes');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjoffer.grim img')].filter(x => !x.getAttribute('src').includes('rune_')).length), 0);
-    assert.equal(await page.locator('#rogue .dnjoffer.grim.locked').count(), 13, 'Titan est débloquée, 13 restent verrouillées');
+    assert.equal(await page.locator('#rogue .dnjoffer.grim.locked').count(), 14, 'Titan est débloquée, 14 restent verrouillées');
     assert.ok((await page.locator('#rogue .dnjoffer.grim.locked').first().innerText()).includes('Jouer 4 actions'), 'la condition de déblocage est écrite');
     await page.click('#rogue [data-rg="ungrimoire"]');
     assert.equal(await phase(), 'lobby');
@@ -262,6 +269,8 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => [S.rogue.keys, S.rogue.testKeys, S.rogue.run.test]), [4, 4, true]);
     const goldTest = await page.evaluate(() => goldN());
     await page.evaluate(() => { S.rogue.run.stats.wins = 6; S.rogue.run.bossDown = true; RogueUI._endRun('quit'); });
+    assert.ok(/Aucun Or réel/.test(await page.locator('#rogue').innerText()) && /Clé de test/.test(await page.locator('#rogue').innerText()));
+    await page.click('#rogue [data-rg="hall"]');
     assert.deepEqual(await page.evaluate(g => [goldN() === g, S.rogue.last.gold, S.rogue.run], goldTest), [true, 0, null], 'aucun Or réel pour une run de test');
 
     /* Une run sauvegardée avant les potions et les Reliques (10.5.30) se rouvre sans écran noir, et le combat se joue */
@@ -423,8 +432,13 @@ async function main() {
     await page.click('#rogue .dnjbelt [data-k="rsceau"]');
     assert.ok(await page.evaluate(() => !!document.querySelector('#rogue .dnjpopin') && /Sceau du Vide/.test(document.querySelector('#rogue .dnjpopin').innerText)));
     await page.click('#rogue .dnjpop');
-    await page.evaluate(() => RogueUI._endRun('quit'));
-    assert.deepEqual(await page.evaluate(() => [S.rogue.last.relics, [...document.querySelectorAll('#rogue .dnjlastrel img')].map(x => x.getAttribute('src').replace(/.*\/|\.webp/g, ''))]), [['sceau'], ['relic_sceau']], 'le récapitulatif de la dernière run montre ses Reliques');
+    await page.evaluate(() => { S.rogue.keys = 2; RogueUI._endRun('quit'); });
+    assert.ok(/Victoire/.test(await page.locator('#rogue .dnjfin').innerText()) && /Palier 4 ouvert/.test(await page.locator('#rogue').innerText()) && /Mode Infini/.test(await page.locator('#rogue').innerText()));
+    assert.deepEqual(await page.evaluate(() => [S.rogue.last.relics, [...document.querySelectorAll('#rogue .dnjlastrel img')].map(x => x.getAttribute('src').replace(/.*\/|\.webp/g, ''))]), [['sceau'], ['relic_sceau']], 'le récapitulatif de la run montre ses Reliques');
+    /* Rejouer en un toucher : une nouvelle run démarre, une Clé est dépensée */
+    await page.click('#rogue [data-rg="replay"]');
+    assert.deepEqual(await page.evaluate(() => [!!S.rogue.run, S.rogue.run.phase, S.rogue.keys, S.rogue.run.biome]), [true, 'map', 1, 'forge']);
+    assert.equal(await phase(), 'map');
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; RogueUI.draw(); });
     /* Une run sauvegardée sur l'ancienne carte à 6 étages se termine toujours par son Boss */
     await page.evaluate(() => { const E = RogueEngine, r = E.newRun({seed: 5, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'})});
@@ -434,6 +448,65 @@ async function main() {
     await page.click('#rogue [data-t="basic"]');
     await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.bossDown, S.rogue.run.top]), [true, 6]);
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
+
+    /* 10.5.40 : Scellé d'Édition, vente de Relique, Épurer, Colporteur, Runes de position, musique */
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 3; RogueUI.draw(); });
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+    await page.evaluate(() => {
+      const E = RogueEngine, r = E.newRun({seed: 11, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'}), gold: 500});
+      r.runes = [{id: 'repeteur'}, {id: 'titan'}, {id: 'lame', ed: 'or'}, null]; r.relics = ['jeton', 'calice'];
+      S.rogue.run = {...r, id: 'eco', phase: 'map', floor: 3, nodeId: null, path: [], top: 12};
+      const o = E.openShop(S.rogue.run, RogueRunes.starters()); o.shop.seal = {ed: 'prisme', price: 140, sold: false};
+      Object.assign(S.rogue.run, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'shop'}); RogueUI.draw();
+    });
+    assert.equal(await page.evaluate(() => RogueMusic.mood), 'calm', 'boutique : ambiance calme');
+    assert.equal(await page.evaluate(() => { const body = document.querySelector('#rogue .dnjstall'); return body.scrollHeight <= body.clientHeight + 1; }), true, 'la boutique tient toujours sans défiler');
+    await page.click('#rogue [data-k="z"]');
+    assert.equal(await page.locator('#rogue .dnjsealpick button').count(), 2, 'seules les Runes sans Édition sont proposées');
+    await page.click('#rogue .dnjsealpick [data-k="1"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.runes[1], S.rogue.run.gold, S.rogue.run.pending.shop.seal.sold]), [{id: 'titan', ed: 'prisme'}, 360, true]);
+    await page.click('#rogue .dnjbelt [data-k="rcalice"]');
+    assert.equal(await page.locator('#rogue .dnjpop [data-rg="sellrelic"]').count(), 0, 'une Relique de Boss ne se vend pas');
+    await page.click('#rogue .dnjpop');
+    await page.click('#rogue .dnjbelt [data-k="rjeton"]');
+    await page.click('#rogue .dnjpop [data-rg="sellrelic"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.relics, S.rogue.run.gold]), [['calice'], 405]);
+    /* Feu de camp : Épurer */
+    await page.evaluate(() => { const r = S.rogue.run; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
+    const maxHp = await page.evaluate(() => S.rogue.run.player.maxHp);
+    await page.click('#rogue [data-rg="topurge"]');
+    assert.equal(await page.locator('#rogue [data-rg="purge"]').count(), 3);
+    await page.click('#rogue [data-rg="purge"][data-k="2"]');
+    assert.deepEqual(await page.evaluate(m => [S.rogue.run.runes[2], S.rogue.run.player.maxHp === Math.round(m * 1.06), S.rogue.run.phase], maxHp), [null, true, 'map'], 'Épurer retire la Rune et donne +6 % de PV max');
+    /* Colporteur : choix payants */
+    await page.evaluate(() => { const r = S.rogue.run; r.pending = {event: {id: 'colporteur'}}; r.phase = 'event'; RogueUI.draw(); });
+    assert.ok(/65 Or/.test(await page.locator('#rogue [data-k="buyrune"]').innerText()) && /45 Or/.test(await page.locator('#rogue [data-k="polish"]').innerText()));
+    await page.click('#rogue [data-k="polish"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.gold, S.rogue.run.runes.filter(x => x && x.plus).length]), [360, 1]);
+    await page.click('#rogue [data-rg="skip"]');
+    /* Écho Runique en combat : le badge saute sur l'Écho, puis sur la Rune rejouée */
+    await page.evaluate(() => { const r = S.rogue.run; r.runes = [{id: 'repeteur'}, {id: 'titan'}, {id: 'ampli'}, {id: 'lame'}]; r.phase = 'combat'; r.pending = null; const c = RogueEngine.startCombat(r, 'golem', 1); c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
+    assert.equal(await page.evaluate(() => RogueMusic.mood), 'fight', 'combat normal : ambiance tendue');
+    assert.ok(/50\s?%/.test(await page.evaluate(() => { document.querySelector('#rogue [data-rg-slot="0"]').click(); return document.querySelector('#rogue .dnjpopin').innerText; })));
+    await page.click('#rogue .dnjpop');
+    const flat = await page.evaluate(() => RogueEngine.preview(S.rogue.combat).basic.dmg);
+    await page.click('#rogue [data-t="basic"]');
+    await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 3);
+    assert.ok(await page.evaluate(b => Math.abs(S.rogue.combat.stats.maxHit - Math.round(b * 1.5 * 2 * 1.35)) <= 2, flat), 'Écho ×1,5, Titan ×2, Amplificateur ×1,35');
+    await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = RogueEngine.startCombat(r, 'colosse', 12); RogueUI.draw(); });
+    assert.equal(await page.evaluate(() => RogueMusic.mood), 'boss', 'Boss : ambiance intense');
+    await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = RogueEngine.startCombat(r, 'hydre', 6, {guardian: true}); RogueUI.draw(); });
+    assert.equal(await page.evaluate(() => RogueMusic.mood), 'boss', 'Gardien : ambiance intense');
+    /* Réglages audio : volumes, muet, pause en arrière-plan */
+    assert.deepEqual(await page.evaluate(() => [RogueMusic.playing, RogueMusic.volume() > 0]), [true, true]);
+    assert.deepEqual(await page.evaluate(() => { S.settings.audioMute = true; const v = RogueMusic.volume(); S.settings.audioMute = false; S.settings.musicVol = 0; const z = RogueMusic.volume(); S.settings.musicVol = 60; return [v, z, RogueMusic.volume()]; }), [0, 0, .6]);
+    assert.deepEqual(await page.evaluate(() => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); document.dispatchEvent(new Event('visibilitychange')); const away = RogueMusic.playing;
+      Object.defineProperty(document, 'hidden', {configurable: true, get: () => false}); document.dispatchEvent(new Event('visibilitychange')); return [away, RogueMusic.playing, RogueMusic.mood]; }), [false, true, 'boss'], 'la musique se met en pause en arrière-plan et reprend au retour');
+    const rows = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = RogueMusic.settingsRows(); document.body.appendChild(d);
+      const m = d.querySelector('[data-dnjvol="musicVol"]'); m.value = 25; m.dispatchEvent(new Event('input', {bubbles: true}));
+      const out = [d.querySelectorAll('input[type=range]').length, !!d.querySelector('[data-set="audioMute"]'), S.settings.musicVol, d.querySelector('[data-dnjvl="musicVol"]').textContent]; d.remove(); return out; });
+    assert.deepEqual(rows, [2, true, 25, '25 %'], 'Réglages : 2 curseurs de volume et un bouton Muet');
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
 
     /* Fermeture propre */

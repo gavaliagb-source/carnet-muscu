@@ -1,4 +1,4 @@
-/* Donjon roguelite (V1) : catalogue des 48 Runes et évaluateur pur.
+/* Donjon roguelite (V1) : catalogue des 50 Runes et évaluateur pur.
    Règle centrale : à chaque action, on part de la valeur de base puis on parcourt les Runes de GAUCHE à DROITE.
    Une Rune d'addition ajoute au total courant, une Rune multiplicative multiplie le total courant : l'ordre compte.
    Aucun plafond de dégâts. Aucun accès au DOM, à l'horloge ni au hasard : tout est testable. */
@@ -138,7 +138,14 @@ const RogueRunes = (() => {
       'Chaque attaque ennemie entièrement bloquée ajoute +# dégâts à cette Rune pour toute la run.', 'Each enemy attack you fully block adds +# damage to this Rune for the whole run.'),
     R('forgeron', 'Rune Cœur de Forge', 'Forge Heart Rune', 'epic', 140, 'fort', {v: 1.5, p: 1.75, m: 1.25, mp: 1.375},
       '×# dégâts si tu as du Bouclier au moment d’attaquer, et tes Parades donnent +25 % de Bouclier.', '×# damage if you have Shield when you attack, and your Parries give +25% Shield.',
-      'Bloquer entièrement 3 attaques dans le même combat', 'Fully block 3 attacks in the same fight')
+      'Bloquer entièrement 3 attaques dans le même combat', 'Fully block 3 attacks in the same fight'),
+
+    /* ---- Runes de position : leur effet dépend de leurs voisines dans la barre ---- */
+    R('repeteur', 'Rune Écho Runique', 'Runic Echo Rune', 'rare', 95, 'echo', {v: .5, p: .75},
+      'Rejoue l’effet de la Rune juste à sa droite, à #% de sa puissance.', 'Replays the effect of the Rune just to its right, at #% of its power.'),
+    R('ampli', 'Rune Amplificateur', 'Amplifier Rune', 'epic', 140, 'alch', {v: 1.35, p: 1.5, c: .15, cp: .22},
+      '×# dégâts s’il y a une Rune juste à sa gauche, et +15 % de chance de critique s’il y en a une juste à sa droite.', '×# damage if there is a Rune just to its left, and +15% critical chance if there is one just to its right.',
+      'Gagner un combat avec 5 Runes ou plus dans ta barre', 'Win a fight with 5 or more Runes in your bar')
   ];
   /* Runes qui grandissent : ce que vaut leur compteur en ce moment (pour la pop-up et le Grimoire). null si la Rune n'a pas de compteur. */
   const STACKS = ['scalpel', 'frenesie', 'client', 'couronne', 'marteau', 'horloge', 'phenix'];
@@ -189,13 +196,14 @@ const RogueRunes = (() => {
     let total = ctx.base, critChance = ctx.critChance || 0, critMult = 2, critAdd = 0, usedFam = false, forceCrit = false, nextCrit = 0;
     const rolls = (ctx.rolls || []).slice(), proc = ctx.proc || [];
     const steps = [];
-    const plus = (r, n) => { if (!n) return; total += n; steps.push({slot: r.slot, id: r.id, op: '+', value: n, total}); };
-    const times = (r, m) => { if (m === 1) return; total *= m; steps.push({slot: r.slot, id: r.id, op: '×', value: m, total}); };
+    /* pw : puissance de l'effet en cours. 1 en temps normal, 0,5 ou 0,75 quand l'Écho Runique rejoue sa voisine. */
+    let pw = 1;
+    const plus = (r, n) => { if (pw !== 1) n = Math.round(n * pw); if (!n) return; total += n; steps.push({slot: r.slot, id: r.id, op: '+', value: n, total, ...(pw !== 1 ? {echo: true} : {})}); };
+    const times = (r, m) => { if (pw !== 1) m = 1 + (m - 1) * pw; if (m === 1) return; total *= m; steps.push({slot: r.slot, id: r.id, op: '×', value: m, total, ...(pw !== 1 ? {echo: true} : {})}); };
+    const crit = (r, n) => { critChance += n * pw; steps.push({slot: r.slot, id: r.id, op: 'crit', value: n * pw, total}); };
     const attack = ctx.kind === 'damage', scale = ctx.scale || {}, kd = scale.d || 1, ks = scale.s || 1;
-    for (const r of eff) {
-      const v = amount(r, scale);
-      if (!attack) { if (ctx.action === 'parry') { if (r.id === 'rempart') plus(r, v); else if (r.id === 'forgeron') times(r, val(r, 'm')); } continue; }
-      const ed = (slots[r.slot] || {}).ed, before = steps.length;
+    const at = slot => eff.find(x => x.slot === slot);
+    function fire(r, v) {
       switch (r.id) {
         case 'surcharge': plus(r, v * (ctx.hitsThisTurn || 0)); break;
         case 'tempo': if (ctx.tempo) times(r, v); break;
@@ -206,14 +214,14 @@ const RogueRunes = (() => {
         case 'plaie': if (ctx.enemyBleed > 0) plus(r, v); break;
         case 'sanguinaire': if (ctx.enemyBleed > 0) times(r, v); break;
         case 'lingot': plus(r, v * Math.floor((ctx.gold || 0) / 20)); break;
-        case 'critique': critChance += v; critMult = Math.max(critMult, val(r, 'cm')); steps.push({slot: r.slot, id: r.id, op: 'crit', value: v, total}); break;
+        case 'critique': critMult = Math.max(critMult, val(r, 'cm')); crit(r, v); break;
         case 'familier': if (ctx.famCharge) { times(r, val(r, 'm')); usedFam = true; } break;
         case 'dette': if (ctx.rerolled) times(r, v); break;
         case 'titan': times(r, v); break;
-        case 'oeil': critChance += v; steps.push({slot: r.slot, id: r.id, op: 'crit', value: v, total}); break;
+        case 'oeil': crit(r, v); break;
         case 'execution': if (ctx.enemyHpPct != null && ctx.enemyHpPct < v) { forceCrit = true; steps.push({slot: r.slot, id: r.id, op: 'crit', value: 1, total}); } break;
-        case 'scalpel': critAdd += v * r.n; break;
-        case 'destin': { const roll = rolls.length ? rolls.shift() : 1; if (roll < 1 / 3) times(r, v); else nextCrit += val(r, 'c'); break; }
+        case 'scalpel': critAdd += v * r.n * pw; break;
+        case 'destin': { const roll = rolls.length ? rolls.shift() : 1; if (roll < 1 / 3) times(r, v); else nextCrit += val(r, 'c') * pw; break; }
         case 'alambic': if (ctx.potions) times(r, 1 + v * ctx.potions); break;
         case 'collection': if (ctx.relics) times(r, Math.pow(v, ctx.relics)); break;
         case 'erudit': if (ctx.scrolls) times(r, Math.pow(v, ctx.scrolls)); break;
@@ -227,7 +235,19 @@ const RogueRunes = (() => {
         case 'couronne': if (r.n) times(r, 1 + v * r.n); break;
         case 'riposte': if (ctx.action === 'riposte') times(r, v); break;
         case 'forgeron': if ((ctx.shield || 0) > 0) times(r, v); break;
+        /* Amplificateur : regarde ses deux voisines */
+        case 'ampli': if (at(r.slot - 1)) times(r, v); if (at(r.slot + 1)) crit(r, val(r, 'c')); break;
       }
+    }
+    for (const r of eff) {
+      const v = amount(r, scale);
+      if (!attack) { if (ctx.action === 'parry') { if (r.id === 'rempart') plus(r, v); else if (r.id === 'forgeron') times(r, val(r, 'm')); } continue; }
+      const ed = (slots[r.slot] || {}).ed, before = steps.length;
+      if (r.id === 'repeteur') {
+        /* Écho Runique : rejoue la voisine de droite à puissance réduite. Le badge s'affiche sur l'Écho. Deux Échos ne s'enchaînent pas. */
+        const right = at(r.slot + 1);
+        if (right && right.id !== 'repeteur') { pw = v; fire({...right, slot: r.slot}, amount(right, scale)); pw = 1; }
+      } else fire(r, v);
       /* Gravure (événements) : des dégâts fixes ajoutés à cette Rune pour la run */
       if (slots[r.slot] && slots[r.slot].b) { plus(r, Math.round(slots[r.slot].b * kd)); steps[steps.length - 1].engraved = true; }
       if (ed === 'or') plus(r, Math.round(EDITIONS.or.add * kd));
