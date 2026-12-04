@@ -5,16 +5,16 @@
 const RogueEngine = (() => {
   const Runes = typeof module !== 'undefined' ? require('./rogue-runes.js') : RogueRunes;
   const MapGen = typeof module !== 'undefined' ? require('./rogue-map.js') : RogueMap;
-  const AP = 3, WEAPON_MULT = 2.2, WEAPON_COOLDOWN = 2, HEAL_AFTER_WIN = .3, WEAK = .75, FAMILIAR_CHARGES = 3, FAMILIAR_TURNS = 2;
+  const AP = 3, WEAPON_MULT = 2.2, WEAPON_COOLDOWN = 2, HEAL_AFTER_WIN = .15, WEAK = .75, FAMILIAR_CHARGES = 3, FAMILIAR_TURNS = 2;
   const clone = value => JSON.parse(JSON.stringify(value));
   /* Équilibrage : les ennemis se mesurent au joueur. Les valeurs des fiches d'ennemis sont écrites pour un héros de référence
      (20 dégâts de base, 110 PV). Leurs PV et leur Garde suivent les dégâts de base du joueur, leurs coups suivent ses PV max :
      un monstre normal tient 4 à 5 tours sans Rune, une Élite ou un Boss demande un vrai combo, à tout niveau. */
-  const TUNE = {refDmg: 20, refHp: 110, hp: {mob: 2.2, elite: 3.4, boss: 3.8}, dmg: {mob: 1.45, elite: 1.15, boss: .92}, guard: 1.6,
+  const TUNE = {refDmg: 20, refHp: 110, hp: {mob: 2.2, elite: 3.0, boss: 3.8}, dmg: {mob: 1.45, elite: 1.15, boss: .92}, guard: 1.6,
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 10 % plus fort à chaque tour après le 8e. On ne gagne pas en parant sans fin. */
-    fury: .1, furyFrom: 8, furyPierce: .05, furyPierceMax: .5, bastionCap: 1};
+    fury: .1, furyFrom: 8, furyPierce: .05, furyPierceMax: .5, furyPierceDelay: 4, bastionCap: 1};
 
   /* Compétence de classe (2 PA). Les 4 classes de base et le Sage suivent le cahier des charges ; les 5 autres hybrides sont des propositions. */
   const SKILLS = {
@@ -53,7 +53,7 @@ const RogueEngine = (() => {
     coeur: {name: ['Cœur de pierre', 'Stone heart'], price: 120, hp: .15, desc: ['+15 % de PV max pour toute la run.', '+15% max HP for the whole run.']},
     jeton: {name: ['Jeton du marchand', 'Merchant’s token'], price: 90, desc: ['La première relance de chaque boutique est gratuite.', 'The first reroll in every shop is free.']},
     pierre: {name: ['Pierre à aiguiser', 'Whetstone'], price: 140, dmg: 1.1, desc: ['+10 % de dégâts de base.', '+10% base damage.']},
-    bandage: {name: ['Bandages bénis', 'Blessed bandages'], price: 110, heal: .45, desc: ['Après une victoire, tu récupères 45 % de tes PV max au lieu de 30 %.', 'After a win, you recover 45% of your max HP instead of 30%.']},
+    bandage: {name: ['Bandages bénis', 'Blessed bandages'], price: 110, heal: .3, desc: ['Après une victoire, tu récupères 30 % de tes PV max au lieu de 15 %.', 'After a win, you recover 30% of your max HP instead of 15%.']},
     bourse: {name: ['Bourse sans fond', 'Bottomless purse'], price: 100, gold: 1.25, desc: ['+25 % d’Or gagné en combat.', '+25% Gold earned from fights.']},
     egide: {name: ['Égide', 'Aegis'], price: 120, desc: ['Tu commences chaque combat avec une Parade de Bouclier.', 'You start every fight with one Parry of Shield.']},
     croc: {name: ['Croc de loup', 'Wolf fang'], price: 110, bleed: 8, desc: ['Ton premier coup de chaque combat applique du Saignement.', 'Your first hit of every fight applies Bleed.']},
@@ -102,7 +102,7 @@ const RogueEngine = (() => {
   }
   /* Intérêts : après une victoire, +5 Or par tranche de 50 Or de run déjà en poche, 25 au plus */
   const INTEREST = {per: 50, gain: 5, cap: 25};
-  const POISON = .8, POTION_BOOST = 1.5, GUARDIAN_HP = 1.3;
+  const POISON = .8, POTION_BOOST = 1.5, GUARDIAN_HP = 1.1;
   /* Biomes : un décor, un Boss attitré, une règle et des familles de Runes favorisées. Les Catacombes sont le mode classique. */
   const BIOMES = {
     catacombes: {name: ['Les Catacombes Runiques', 'The Runic Catacombs'], rule: ['Mode classique', 'Classic mode'], boss: null, loot: [],
@@ -291,8 +291,8 @@ const RogueEngine = (() => {
   const enraged = c => { const def = ENEMIES[c.enemy.id]; return def.enrage && c.enemy.hp <= c.enemy.maxHp / 2 ? def.enrage : 1; };
   const scaled = (c, value) => Math.round(value * c.enemy.scale);
   const fury = c => c.flat || c.enemy.tier === 'mob' ? 1 : 1 + TUNE.fury * Math.max(0, c.turn - furyStart(c));
-  /* En Fureur, à chaque tour de plus, 5 % des dégâts traversent le Bouclier (50 % au plus) : un combat qui traîne finit par devenir dangereux */
-  const furyPierce = c => c.flat || c.enemy.tier === 'mob' ? 0 : Math.min(TUNE.furyPierceMax, TUNE.furyPierce * Math.max(0, c.turn - furyStart(c)));
+  /* Après 4 tours de Fureur, à chaque tour de plus, 5 % des dégâts traversent le Bouclier (50 % au plus) : un combat qui traîne finit par devenir dangereux */
+  const furyPierce = c => c.flat || c.enemy.tier === 'mob' ? 0 : Math.min(TUNE.furyPierceMax, TUNE.furyPierce * Math.max(0, c.turn - furyStart(c) - TUNE.furyPierceDelay));
   /* Froid Mordant : −10 % tant qu'aucune Parade n'a été jouée. Chaleur de l'Enclume : +15 % pour tout le monde. */
   const climate = c => ((biome(c).cold && !c.parriedOnce) || c.player.chill ? CHILL : 1) * (biome(c).heat || 1) * (has(c, 'roi') ? RELICS.roi.dmg : 1);
 
@@ -710,7 +710,7 @@ const RogueEngine = (() => {
   }
 
   /* ---------- Boutique de Runes ---------- */
-  const SHOP = {size: 3, edition: .14, scrolls: 2, reroll: 8, rerollStep: 4, sell: .5, seals: {or: 120, prisme: 140, neg: 160}, purge: .06, debt: 250, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
+  const SHOP = {size: 3, edition: .14, scrolls: 2, reroll: 5, rerollStep: 2, sell: .5, seals: {or: 120, prisme: 140, neg: 160}, purge: .06, debt: 250, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
   const sellValue = rune => Math.floor(Runes.price(rune) * SHOP.sell);
   const rerollCost = shop => shop.free > 0 ? 0 : Math.round((SHOP.reroll + SHOP.rerollStep * shop.rerolls) * (shop.rerollMult || 1));
   function stock(run, unlocked, r) {

@@ -380,10 +380,10 @@ test('déterminisme : même graine et mêmes actions donnent exactement le même
   assert.deepEqual(JSON.parse(JSON.stringify(run())), run());
 });
 
-test('victoire : +30 % des PV max ; défaite : seule la run s’arrête', () => {
+test('victoire : +15 % des PV max ; défaite : seule la run s’arrête', () => {
   const base = run({hp: 40});
   const won = Engine.finishCombat(base, {...Engine.startCombat(base, 'loup'), over: 'win'});
-  assert.equal(won.hp, 40 + Math.round(base.player.maxHp * .3));
+  assert.equal(won.hp, 40 + Math.round(base.player.maxHp * .15));
   assert.equal(won.over, null);
   assert.equal(won.stats.wins, 1);
   let state = Engine.startCombat(run({hp: 5}), 'golem');
@@ -564,8 +564,8 @@ test('reliques : chaque passif fait ce qu’il annonce', () => {
   const fang = play(Engine.startCombat(withRelic('croc'), 'chevalier', 1, {flat: true}), 'basic', 'basic');
   assert.equal(fang.state.enemy.bleed, 8, 'une seule fois par combat');
   const won = c => Engine.finishCombat(c.run, {...Engine.startCombat(c.run, 'loup', 1, {flat: true}), over: 'win'});
-  assert.equal(won({run: withRelic('bandage', {hp: 10})}).hp, 10 + Math.round(160 * .45));
-  assert.equal(won({run: run({hp: 10})}).hp, 10 + Math.round(160 * .3));
+  assert.equal(won({run: withRelic('bandage', {hp: 10})}).hp, 10 + Math.round(160 * .3));
+  assert.equal(won({run: run({hp: 10})}).hp, 10 + Math.round(160 * .15));
   for (let seed = 1; seed <= 30; seed++) {
     const plain = Engine.rollReward({...run(), rng: seed}, 'boss').reward.gold, rich = Engine.rollReward({...withRelic('bourse'), rng: seed}, 'boss').reward.gold;
     assert.equal(rich, Math.round(plain * 1.25));
@@ -616,7 +616,7 @@ test('boutique : 2 potions et 1 Relique en vente, relance gratuite avec le Jeton
   const free = Engine.shopReroll({...base, relics: ['jeton']}, token);
   assert.equal(free.run.gold, 500);
   assert.equal(free.run.rerolled, true, 'une relance gratuite arme quand même Dette d’Or');
-  assert.equal(Engine.rerollCost(free.shop), 8, 'la suivante reprend à 8 Or');
+  assert.equal(Engine.rerollCost(free.shop), 5, 'la suivante reprend à 5 Or');
 });
 
 test('aperçu des actions : les vrais chiffres de chaque bouton', () => {
@@ -669,14 +669,14 @@ test('boutique : acheter, remplacer (l’ancienne est revendue à 50 %), vendre'
   assert.equal(base.gold, 300, 'la run de départ n’est jamais modifiée');
 });
 
-test('boutique : la relance coûte 8 Or puis +4 à chaque fois, et arme la Rune Dette d’Or', () => {
+test('boutique : la relance coûte 5 Or puis +2 à chaque fois, et arme la Rune Dette d’Or', () => {
   let state = {run: {...run(), rng: 9, gold: 500}, ...{shop: Engine.openShop({...run(), rng: 9}).shop}};
   const costs = [];
   for (let k = 0; k < 4; k++) { costs.push(Engine.rerollCost(state.shop)); const before = state.shop.items.map(i => i.id).join(); state = Engine.shopReroll(state.run, state.shop); assert.equal(state.shop.items.length, 3); assert.ok(state.shop.items.every(i => !i.sold)); assert.notEqual(state.shop.items.map(i => i.id).join(), before + 'x'); }
-  assert.deepEqual(costs, [8, 12, 16, 20]);
-  assert.equal(state.run.gold, 500 - 56);
+  assert.deepEqual(costs, [5, 7, 9, 11]);
+  assert.equal(state.run.gold, 500 - 32);
   assert.equal(state.run.rerolled, true);
-  assert.equal(Engine.shopReroll({...run(), gold: 7}, Engine.openShop(run()).shop).error, 'gold');
+  assert.equal(Engine.shopReroll({...run(), gold: 4}, Engine.openShop(run()).shop).error, 'gold');
   const c = Engine.startCombat({...state.run, runes: bar('dette')}, 'chevalier', 1, {flat: true});
   assert.equal(hits(play(c, 'basic').events)[0].dmg, 44, 'Dette d’Or : ×2 après une relance');
   const after = Engine.finishCombat({...state.run, runes: bar('dette')}, {...c, over: 'win'});
@@ -1225,7 +1225,7 @@ test('Biomes : un combat se joue de bout en bout dans chaque Biome, pour les tro
 test('Gardien : une Élite renforcée, qui laisse le choix entre 3 Reliques de Boss différentes', () => {
   const r = {...Engine.newRun({seed: 5, player: HEROES.confirme}), rng: 5};
   const plain = Engine.startCombat(r, 'chevalier', 6), guard = Engine.startCombat(r, 'chevalier', 6, {guardian: true});
-  assert.ok(Math.abs(guard.enemy.maxHp - plain.enemy.maxHp * 1.3) <= 1);
+  assert.ok(Math.abs(guard.enemy.maxHp - plain.enemy.maxHp * 1.1) <= 1);
   assert.equal(guard.guardian, true);
   for (let seed = 1; seed <= 60; seed++) {
     const {reward} = Engine.rollReward({...r, rng: seed}, 'guardian');
@@ -1331,10 +1331,10 @@ test('Paliers : chaque Palier ajoute une règle, l’Or de combat monte de 8 % p
   assert.ok(Math.abs(hit(3) / hit(1) - 1.1) < .03 && Math.abs(hit(9) / hit(1) - 1.2) < .03);
   assert.equal(Engine.campHeal(at(4)), Math.round(at(4).player.maxHp * .5 * .75));
   const won = tier => { const r = {...at(tier), hp: 10}; return Engine.finishCombat(r, {...Engine.startCombat(r, 'loup'), over: 'win'}).hp; };
-  assert.equal(won(4), 10 + Math.round(at(4).player.maxHp * .3 * .75));
+  assert.equal(won(4), 10 + Math.round(at(4).player.maxHp * .15 * .75));
   const s5 = Engine.openShop({...at(5), rng: 3}).shop, s1 = Engine.openShop({...at(1), rng: 3}).shop;
-  assert.deepEqual([Engine.rerollCost(s1), Engine.rerollCost(s5)], [8, 12], 'Palier 5 : relance 50 % plus chère');
-  assert.equal(Engine.rerollCost({...s5, rerolls: 2}), 24);
+  assert.deepEqual([Engine.rerollCost(s1), Engine.rerollCost(s5)], [5, 8], 'Palier 5 : relance 50 % plus chère');
+  assert.equal(Engine.rerollCost({...s5, rerolls: 2}), 14);
   assert.deepEqual(Engine.openShop({...at(8), rng: 3}).shop.items.map(i => i.price), s1.items.map(i => Math.round(i.price * 1.15)));
   const fury = (tier, turn) => Engine.intentView({...Engine.startCombat(at(tier), 'chevalier', 3), turn}).fury;
   assert.deepEqual([fury(6, 8), fury(7, 8), fury(7, 7)], [0, 10, 0]);
@@ -1685,7 +1685,7 @@ test('Decks de départ : Aventurier, Chasseur, Alchimiste, Marchand', () => {
   const shop = Engine.openShop({...merchant, rng: 3}).shop;
   assert.deepEqual([shop.free, Engine.rerollCost(shop)], [1, 0]);
   const again = Engine.shopReroll(merchant, shop);
-  assert.deepEqual([again.run.gold, Engine.rerollCost(again.shop)], [50, 8], 'la 1re relance est gratuite, la suivante coûte 8 Or');
+  assert.deepEqual([again.run.gold, Engine.rerollCost(again.shop)], [50, 5], 'la 1re relance est gratuite, la suivante coûte 5 Or');
   assert.equal(Engine.openShop({...merchant, relics: ['jeton'], rng: 3}).shop.free, 2, 'se cumule avec le Jeton du marchand');
   assert.equal(Engine.openShop({...classic, rng: 3}).shop.free, 0);
   assert.equal(Engine.newRun({seed: 4, player: base, deck: 'marchand', biome: 'random'}).gold, 75, '+50 du Marchand, +25 d’Aléatoire');
@@ -1711,15 +1711,16 @@ test('10.5.46 : Bastion garde le Bouclier d’un tour à l’autre, mais pas plu
   assert.ok(state.player.shield > 0, 'le Bouclier reste bien d’un tour à l’autre');
 });
 
-test('10.5.46 : en Fureur, 5 % des dégâts des Élites et Boss traversent le Bouclier par tour de plus, 50 % au plus', () => {
+test('10.5.46 : en Fureur, 5 % des dégâts des Élites et Boss traversent le Bouclier par tour de plus après 4 tours, 50 % au plus', () => {
   const real = turn => { const c = Engine.startCombat(run(), 'chevalier', 1); c.turn = turn; c.enemy.intent = {dmg: 10}; return c; };
   assert.equal(Engine.intentView(real(8)).through, 0, 'rien avant la Fureur');
-  assert.ok(Math.abs(Engine.intentView(real(10)).through - .1) < 1e-9);
+  assert.equal(Engine.intentView(real(12)).through, 0, 'ni pendant ses 4 premiers tours');
+  assert.ok(Math.abs(Engine.intentView(real(14)).through - .1) < 1e-9);
   assert.equal(Engine.intentView(real(40)).through, .5);
   const mob = Engine.startCombat(run(), 'golem', 1); mob.turn = 30; mob.enemy.intent = {dmg: 10};
   assert.equal(Engine.intentView(mob).through, 0, 'jamais pour un ennemi normal');
   /* le coup passe vraiment au travers */
-  const c = real(18); c.player.shield = 100000; const hp = c.player.hp;
+  const c = real(22); c.player.shield = 100000; const hp = c.player.hp;
   const out = Engine.act(c, {type: 'endTurn'});
   const hurt = out.events.find(e => e.t === 'hurt');
   assert.equal(hurt.loss, Math.round(hurt.dmg * .5), 'la moitié du coup passe au travers');

@@ -128,9 +128,9 @@ async function main() {
     assert.equal(await page.locator('#rogue .dnjpop').count(), 0);
     assert.equal(await page.evaluate(() => S.rogue.run.gold), 400 - price);
     assert.equal(await page.evaluate(() => S.rogue.run.runes.filter(Boolean).length), 2);
-    assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('8 Or'), 'la relance coûte 8 Or');
+    assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('5 Or'), 'la relance coûte 5 Or');
     await page.click('#rogue [data-rg="reroll"]');
-    assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('12 Or'), 'la relance suivante coûte 12 Or');
+    assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('7 Or'), 'la relance suivante coûte 7 Or');
     assert.equal(await page.evaluate(() => S.rogue.run.rerolled), true);
     const before = await page.evaluate(() => S.rogue.run.gold);
     await page.click('#rogue [data-rg-slot="0"]');
@@ -686,7 +686,7 @@ async function main() {
     assert.equal(typeof doc.combats[0].orAvant, 'number');
     { const e = doc.economie; assert.equal(e.orDepart + e.orGagne + e.orVentes + e.orEvenements - e.orDepense, e.orRestant, 'les comptes d’Or tombent juste'); }
     /* Fureur : l'annonce dit quelle part du coup traverse le Bouclier */
-    await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'chevalier', 1); c.turn = 12; c.enemy.intent = {dmg: 10}; S.rogue.combat = c; RogueUI.draw(); });
+    await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'chevalier', 1); c.turn = 16; c.enemy.intent = {dmg: 10}; S.rogue.combat = c; RogueUI.draw(); });
     assert.ok(/20 % traverse le Bouclier/i.test(await page.locator('#rogue').innerText()), 'annonce de Fureur');
     await page.evaluate(() => { S.rogue.combat = null; S.rogue.run.phase = 'map'; RogueUI.draw(); });
     await page.evaluate(() => { const p = document.querySelector('#rogue .dnjpop'); if (p) p.click(); });
