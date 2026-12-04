@@ -389,6 +389,7 @@ async function main() {
     await page.click('#rogue [data-t="basic"]');
     await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
     assert.equal(await page.locator('#rogue .dnjbossrel').count(), 3, '3 Reliques de Boss au choix');
+    assert.equal(await page.locator('#rogue .dnjbossrel .dnjrel img').count(), 3, 'chaque Relique de Boss a son illustration');
     await page.evaluate(() => { S.rogue.run.pending.bossRelics = ['sceau', 'calice', 'roi']; RogueUI.draw(); });
     const maxBefore = await page.evaluate(() => S.rogue.run.player.maxHp);
     await page.click('#rogue .dnjbossrel[data-id="sceau"]');
@@ -418,6 +419,12 @@ async function main() {
     assert.ok(/Palier 4 ouvert/.test(await page.locator('#rogue').innerText()));
     await page.click('#rogue [data-rg="infinite"]');
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.map.floors.length, S.rogue.run.infinite, S.rogue.run.phase]), [13, true, 'map'], 'Mode Infini : étage 13');
+    assert.ok(await page.evaluate(() => document.querySelector('#rogue .dnjbelt .dnjrel img').getAttribute('src').includes('relic_sceau')), 'la barre de Reliques montre l’illustration');
+    await page.click('#rogue .dnjbelt [data-k="rsceau"]');
+    assert.ok(await page.evaluate(() => !!document.querySelector('#rogue .dnjpopin') && /Sceau du Vide/.test(document.querySelector('#rogue .dnjpopin').innerText)));
+    await page.click('#rogue .dnjpop');
+    await page.evaluate(() => RogueUI._endRun('quit'));
+    assert.deepEqual(await page.evaluate(() => [S.rogue.last.relics, [...document.querySelectorAll('#rogue .dnjlastrel img')].map(x => x.getAttribute('src').replace(/.*\/|\.webp/g, ''))]), [['sceau'], ['relic_sceau']], 'le récapitulatif de la dernière run montre ses Reliques');
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; RogueUI.draw(); });
     /* Une run sauvegardée sur l'ancienne carte à 6 étages se termine toujours par son Boss */
     await page.evaluate(() => { const E = RogueEngine, r = E.newRun({seed: 5, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'})});
