@@ -39,6 +39,8 @@ const RogueUI = (() => {
 
   const RAR = {common: ['Commune', 'Common', '#9aa4b2'], rare: ['Rare', 'Rare', '#60a5fa'], epic: ['Épique', 'Epic', '#c084fc']};
   const ARCH = {echo: 'repeat', fort: 'shield', bleed: 'drop', gold: 'coin'};
+  /* Tant que le Donjon est en bêta : bouton « +5 Clés » dans le hall. Passer à false pour le retirer. */
+  const BETA_KEYS = true;
   const TIER = {mob: '#7c8798', elite: '#c084fc', boss: '#ffb020'};
   const POT_C = {soin: '#ef4444', energie: '#ffc857', rage: '#fb923c', bouclier: '#7dd3fc'};
   const REL_I = {sablier: ['hourglass', '#ffc857'], coeur: ['heart', '#ef4444'], jeton: ['coin', '#c6f135'], pierre: ['combat', '#cbd5e1'], bandage: ['plus', '#4ade80'], bourse: ['coin', '#ffc857'], egide: ['shield', '#7dd3fc'], croc: ['drop', '#ff6b6b']};
@@ -99,7 +101,7 @@ const RogueUI = (() => {
     if (!session || G.seen.includes(session.id) || hsSets([session]) < 3) return;
     G.seen = [...G.seen, session.id].slice(-30);
     if (G.keys >= KEY_MAX) return;
-    G.keys++;
+    G.keys++; G.testKeys = Math.min(G.testKeys || 0, G.keys - 1);
     setTimeout(() => toast(t(`Clé de Donjon gagnée (${G.keys}/${KEY_MAX})`, `Dungeon Key earned (${G.keys}/${KEY_MAX})`)), 5200);
   }
 
@@ -124,16 +126,19 @@ const RogueUI = (() => {
   function start() {
     const G = st();
     if (G.run || G.keys < 1) return;
+    /* Clés de test (bêta) : elles partent en premier, et la run ne rapporte pas d'Or réel */
+    const test = (G.testKeys || 0) > 0;
+    if (test) G.testKeys--;
     G.keys--; G.runs++;
     const seed = (hashStr('rg' + Date.now() + '|' + G.runs) ^ Math.floor(Math.random() * 2 ** 31)) | 0;
-    G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses()}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0};
+    G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses()}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, ...(test ? {test: true} : {})};
     persist(); draw();
   }
   function payout(r) { return Math.min(PAY.cap, Math.min(PAY.winCap, r.stats.wins * PAY.win) + (r.bossDown ? PAY.boss : 0) + r.infWins * PAY.infinite); }
   function endRun(reason) {
     const G = st(), r = G.run;
     if (!r) return;
-    const gold = payout(r);
+    const gold = r.test ? 0 : payout(r);
     G.best = Math.max(G.best || 0, r.floor);
     G.last = {reason, floor: r.floor, wins: r.stats.wins, maxHit: r.stats.maxHit, gold, runes: r.runes.filter(Boolean), boss: r.bossDown};
     G.run = null; G.combat = null;
@@ -404,6 +409,7 @@ const RogueUI = (() => {
       <div class="dnjhero">${i('boss', 40)}<h2>${t('Le Donjon', 'The Dungeon')}</h2><p>${t('6 étages, un Boss au sommet. Les ennemis sont à ta mesure : sans Runes bien rangées, les Élites et le Boss ne tombent pas.', '6 floors, a Boss at the top. Enemies match your strength: without well-ordered Runes, Elites and the Boss will not fall.')}</p></div>
       ${lastHtml}
       <div class="dnjcard"><div class="dnjrow"><b>${t('Clés de Donjon', 'Dungeon Keys')}</b><span class="dnjkeys">${keys}</span></div><small>${t(`1 Clé par séance de 3 séries ou plus (${KEY_MAX} au maximum). Une run coûte 1 Clé.`, `1 Key per workout of 3 sets or more (${KEY_MAX} max). A run costs 1 Key.`)}</small></div>
+      ${BETA_KEYS ? `<div class="dnjcard"><div class="dnjrow"><b>${t('Test bêta', 'Beta test')}</b><button class="dnjbuy" data-rg="testkeys" ${G.keys >= KEY_MAX ? 'disabled' : ''}>${t(`+${KEY_MAX} Clés (Test bêta)`, `+${KEY_MAX} Keys (Beta test)`)}</button></div><small>${t('Bouton temporaire pour enchaîner les runs. Une run lancée avec une Clé de test ne rapporte pas d’Or réel.', 'Temporary button to chain runs. A run started with a test Key pays no real Gold.')}${G.testKeys ? ' ' + t(`Clés de test : ${G.testKeys}.`, `Test Keys: ${G.testKeys}.`) : ''}</small></div>` : ''}
       <div class="dnjcard"><b>${t('Bonus de séance du jour', 'Today’s workout bonuses')}</b>${Object.keys(BONUS).map(k => `<div class="dnjbonus${b[k] ? ' on' : ''}">${i(b[k] ? 'check' : 'lock', 15)}<span><b>${name(BONUS[k][0])}</b><small>${name(BONUS[k][1])}</small></span></div>`).join('')}</div>
       <div class="dnjcard"><b>${t('Ton héros au combat', 'Your hero in battle')}</b>
         <div class="dnjstats"><span>${i('heart', 15)} ${s.maxHp} ${t('PV', 'HP')}</span><span>${i('combat', 15)} ${s.baseDmg} ${t('dégâts', 'damage')}</span><span>${i('shield', 15)} ${s.parry} ${t('Parade', 'Parry')}</span><span>${i('star', 15)} ${Math.round(s.critChance * 100)} % ${t('critique', 'crit')}</span></div>
@@ -586,6 +592,7 @@ const RogueUI = (() => {
     const a = b.dataset.rg, r = run();
     if (a === 'close') close();
     else if (a === 'start') start();
+    else if (a === 'testkeys' && BETA_KEYS) { const G = st(), add = KEY_MAX - G.keys; if (add > 0) { G.keys = KEY_MAX; G.testKeys = (G.testKeys || 0) + add; persist(); RogueSfx.play('gold'); draw(); } }
     else if (a === 'rune') { const k = +b.dataset.k, list = combat() && r.phase === 'combat' ? combat().runes : r.runes; sel = list[k] && sel !== k ? k : -1; tip = null; RogueSfx.play('tick'); draw(); }
     else if (a === 'tip') { tip = tip === b.dataset.k ? null : b.dataset.k; sel = -1; RogueSfx.play('tick'); draw(); }
     else if (a === 'drink') { const k = +b.dataset.k; tip = null; doAct({type: 'potion', slot: k}); }
@@ -746,7 +753,7 @@ const RogueUI = (() => {
     document.head.appendChild(s);
   }
 
-  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, _state: st};
+  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, _state: st, _endRun: endRun};
 })();
 function rogueKey(session) { try { RogueUI.onWorkout(session); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }

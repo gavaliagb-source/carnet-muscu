@@ -217,6 +217,16 @@ async function main() {
     assert.equal(await page.evaluate(() => S.rogue.run.potions.filter(Boolean).length), 2);
     await page.evaluate(() => { S.rogue.run = null; RogueUI.draw(); });
 
+    /* Clés de test (bêta) : +5 d'un coup, et la run de test ne rapporte pas d'Or réel */
+    await page.evaluate(() => { S.rogue.keys = 0; S.rogue.testKeys = 0; RogueUI.draw(); });
+    await page.click('#rogue [data-rg="testkeys"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.keys, S.rogue.testKeys]), [5, 5]);
+    await page.click('#rogue [data-rg="start"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.keys, S.rogue.testKeys, S.rogue.run.test]), [4, 4, true]);
+    const goldTest = await page.evaluate(() => goldN());
+    await page.evaluate(() => { S.rogue.run.stats.wins = 6; S.rogue.run.bossDown = true; RogueUI._endRun('quit'); });
+    assert.deepEqual(await page.evaluate(g => [goldN() === g, S.rogue.last.gold, S.rogue.run], goldTest), [true, 0, null], 'aucun Or réel pour une run de test');
+
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
     assert.equal(await page.locator('#rogue').count(), 0);
