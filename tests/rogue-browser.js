@@ -187,6 +187,36 @@ async function main() {
     await page.click('#rogue [data-rg="ungrimoire"]');
     assert.equal(await phase(), 'lobby');
 
+    /* 10.5.31 : potions, Reliques, boutons chiffrés, familier expliqué, carte */
+    await page.evaluate(() => {
+      const E = RogueEngine, pl = E.playerStats({level: 20, endurance: 6, weaponBonus: .2, power: 20, classKey: 'ms', weapon: 't', familiar: 'damage'});
+      const r = E.newRun({seed: 11, player: pl, gold: 400}); r.potions = ['energie', 'soin']; r.relics = ['coeur'];
+      S.rogue.run = {...r, id: 'pot', phase: 'map', floor: 1, nodeId: null, path: []}; S.rogue.combat = null; RogueUI.draw();
+    });
+    assert.equal(await phase(), 'map');
+    const centred = await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjnode')].every(n => { const a = n.getBoundingClientRect(), g = n.querySelector('svg.dnji, img').getBoundingClientRect(); return Math.abs((a.left + a.right) / 2 - (g.left + g.right) / 2) < 1.5 && Math.abs((a.top + a.bottom) / 2 - (g.top + g.bottom) / 2) < 1.5; }));
+    assert.ok(centred, 'chaque icône est au centre de sa salle');
+    assert.ok((await page.locator('#rogue .dnjplaque').innerText()).length > 8, 'le nom du Boss est affiché en haut de la carte');
+    await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; S.rogue.combat = RogueEngine.startCombat(r, 'araignee', 1); S.rogue.combat.player.critChance = 0; RogueUI.draw(); });
+    const pv = await page.evaluate(() => RogueEngine.preview(S.rogue.combat));
+    assert.ok((await page.locator('#rogue [data-t="basic"]').innerText()).includes(String(pv.basic.dmg)), 'le bouton Attaque affiche ses dégâts');
+    assert.ok((await page.locator('#rogue [data-t="parry"]').innerText()).includes('+' + pv.parry.shield), 'le bouton Parade affiche son Bouclier');
+    assert.ok(/Rend 1 PA/.test(await page.locator('#rogue [data-t="skill"]').innerText()), 'Éveil dit qu’il rend 1 PA');
+    assert.ok(/Saignement/.test(await page.locator('#rogue [data-t="weapon"]').innerText()) && /Recharge 2/.test(await page.locator('#rogue [data-t="weapon"]').innerText()), 'Entaille affiche Saignement et recharge');
+    await page.click('#rogue [data-k="fam"]');
+    assert.ok(/3 points/.test(await page.locator('#rogue .dnjinfo').innerText()), 'la jauge du familier s’explique');
+    await page.click('#rogue [data-k="p0"]');
+    await page.click('#rogue [data-rg="drink"]');
+    await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 5);
+    assert.deepEqual(await page.evaluate(() => S.rogue.combat.potions), [null, 'soin'], 'la potion bue quitte la sacoche, sans coûter de PA');
+    assert.equal(await page.locator('#rogue .dnjap i.bonus.on').count(), 2, 'les PA bonus sont marqués');
+    await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; const o = RogueEngine.openShop(r, RogueRunes.starters()); o.shop.relic = {id: 'sablier', price: 130}; Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'shop'}); RogueUI.draw(); });
+    await page.click('#rogue [data-rg="buyrelic"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.relics, S.rogue.run.gold]), [['coeur', 'sablier'], 270], 'la Relique achetée reste pour la run');
+    await page.click('#rogue [data-rg="buypotion"][data-k="0"]');
+    assert.equal(await page.evaluate(() => S.rogue.run.potions.filter(Boolean).length), 2);
+    await page.evaluate(() => { S.rogue.run = null; RogueUI.draw(); });
+
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
     assert.equal(await page.locator('#rogue').count(), 0);

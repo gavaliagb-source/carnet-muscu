@@ -1,0 +1,44 @@
+/* Donjon roguelite : sons synthétisés (WebAudio), aucun fichier audio.
+   On réutilise le moteur de sons de l'appli (ac, osc, nz, hit) : même volume, même réglage « Sons du jeu ».
+   Chaque son est court et sec, pensé pour s'enchaîner pendant un combo sans saturer. */
+const RogueSfx = (() => {
+  const partial = (type, freq, t, dur, peak) => osc(type, freq, freq * .996, t, dur, peak, .002);
+  const S_ = {
+    /* Impact sourd : un « boum » grave qui descend, un claquement de chair et un petit clic d'attaque. k = force de 0,4 à 1 */
+    impact(t, k = .7) { osc('sine', 165, 44, t, .2, .95 * k, .003); hit(t, .75 * k); nz(t, .035, 'highpass', 3200, 0, 1, .22 * k, .001); },
+    /* Gros coup : plus long, plus bas, avec un souffle de poussière */
+    slam(t) { osc('sine', 130, 30, t, .42, 1, .003); osc('triangle', 230, 60, t, .22, .4, .002); hit(t, 1); hit(t + .028, .7); nz(t + .02, .32, 'lowpass', 700, 110, 1, .5, .01); },
+    /* Critique : le gros coup, doublé d'un tintement aigu qui reste une demi-seconde */
+    crit(t) { S_.slam(t); partial('sine', 1760, t + .03, .55, .13); partial('sine', 2637, t + .05, .42, .08); nz(t, .06, 'highpass', 5000, 0, 1, .3, .001); },
+    /* Clang métallique : partiels non harmoniques, comme une lame sur un bouclier */
+    clang(t, k = 1) {
+      [[523, .5, .2], [1187, .42, .17], [1873, .33, .13], [2794, .26, .1], [3961, .18, .07]].forEach(([f, d, p]) => partial('square', f, t, d, p * k * .55));
+      partial('triangle', 311, t, .3, .3 * k); nz(t, .03, 'highpass', 6000, 0, 1, .35 * k, .001); hit(t, .25 * k);
+    },
+    /* Bouclier gagné : un clang étouffé, plus grave */
+    shield(t) { [[392, .28, .2], [884, .2, .12], [1405, .14, .08]].forEach(([f, d, p]) => partial('triangle', f, t, d, p)); nz(t, .02, 'highpass', 4000, 0, 1, .15, .001); },
+    /* Pop d'une Rune : il monte d'un ton à chaque Rune de la chaîne (n = rang dans la chaîne) */
+    pop(t, n = 0) { const f = 392 * Math.pow(2, Math.min(18, n) * 2 / 12); osc('triangle', f, f * 1.06, t, .085, .34, .002); osc('sine', f * 2, f * 2.02, t, .06, .13, .002); nz(t, .012, 'highpass', 7000, 0, 1, .12, .001); },
+    /* Rune multiplicative : même note, avec une octave brillante en plus */
+    mult(t, n = 0) { S_.pop(t, n); const f = 392 * Math.pow(2, Math.min(18, n) * 2 / 12); osc('sine', f * 3, f * 3.4, t + .015, .12, .12, .002); },
+    retrigger(t) { S_.pop(t, 9); S_.pop(t + .07, 12); },
+    /* Tu encaisses : un coup mat et un grognement grave */
+    hurt(t) { osc('sawtooth', 96, 48, t, .24, .32, .004); osc('sine', 140, 50, t, .2, .7, .003); hit(t, .9); },
+    bleed(t) { nz(t, .09, 'bandpass', 900, 300, 2, .35, .005); osc('sine', 220, 120, t, .08, .2, .003); },
+    heal(t) { [523, 659, 784].forEach((f, k) => partial('sine', f, t + k * .06, .28, .16)); },
+    potion(t) { [0, .07, .14, .2].forEach((d, k) => osc('sine', 320 + k * 90, 520 + k * 120, t + d, .07, .22, .004)); nz(t, .25, 'bandpass', 1400, 2600, 3, .08, .02); },
+    gold(t) { partial('sine', 1568, t, .16, .2); partial('sine', 2093, t + .07, .24, .2); },
+    ap(t) { osc('triangle', 660, 990, t, .1, .25, .003); osc('triangle', 990, 1320, t + .08, .14, .22, .003); },
+    tick(t) { osc('triangle', 880, 860, t, .03, .14, .001); },
+    drop(t) { osc('triangle', 520, 390, t, .06, .22, .002); nz(t, .02, 'highpass', 3000, 0, 1, .12, .001); },
+    enemy(t) { osc('sawtooth', 70, 110, t, .16, .22, .02); nz(t, .14, 'lowpass', 300, 600, 1, .25, .02); },
+    win(t) { [523, 659, 784, 1047].forEach((f, k) => { partial('triangle', f, t + k * .09, .5, .2); partial('sine', f * 2, t + k * .09, .3, .06); }); },
+    lose(t) { [392, 330, 262, 196].forEach((f, k) => partial('triangle', f, t + k * .14, .5, .2)); osc('sine', 98, 49, t + .5, .7, .5, .01); }
+  };
+  function play(name, arg) {
+    try { if (!sfxOn() || !S_[name]) return; const c = ac(); S_[name](c.currentTime + .012, arg); } catch (e) {}
+  }
+  return {play, names: Object.keys(S_)};
+})();
+
+if (typeof module !== 'undefined') module.exports = RogueSfx;
