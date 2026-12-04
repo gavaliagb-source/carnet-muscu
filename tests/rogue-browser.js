@@ -497,17 +497,61 @@ async function main() {
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = RogueEngine.startCombat(r, 'colosse', 12); RogueUI.draw(); });
     assert.equal(await page.evaluate(() => RogueMusic.mood), 'boss', 'Boss : ambiance intense');
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = RogueEngine.startCombat(r, 'hydre', 6, {guardian: true}); RogueUI.draw(); });
-    assert.equal(await page.evaluate(() => RogueMusic.mood), 'boss', 'Gardien : ambiance intense');
+    assert.equal(await page.evaluate(() => RogueMusic.mood), 'guardian', 'Gardien : sa propre piste');
     /* Réglages audio : volumes, muet, pause en arrière-plan */
     assert.deepEqual(await page.evaluate(() => [RogueMusic.playing, RogueMusic.volume() > 0]), [true, true]);
     assert.deepEqual(await page.evaluate(() => { S.settings.audioMute = true; const v = RogueMusic.volume(); S.settings.audioMute = false; S.settings.musicVol = 0; const z = RogueMusic.volume(); S.settings.musicVol = 60; return [v, z, RogueMusic.volume()]; }), [0, 0, .6]);
     assert.deepEqual(await page.evaluate(() => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); document.dispatchEvent(new Event('visibilitychange')); const away = RogueMusic.playing;
-      Object.defineProperty(document, 'hidden', {configurable: true, get: () => false}); document.dispatchEvent(new Event('visibilitychange')); return [away, RogueMusic.playing, RogueMusic.mood]; }), [false, true, 'boss'], 'la musique se met en pause en arrière-plan et reprend au retour');
+      Object.defineProperty(document, 'hidden', {configurable: true, get: () => false}); document.dispatchEvent(new Event('visibilitychange')); return [away, RogueMusic.playing, RogueMusic.mood]; }), [false, true, 'guardian'], 'la musique se met en pause en arrière-plan et reprend au retour');
     const rows = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = RogueMusic.settingsRows(); document.body.appendChild(d);
       const m = d.querySelector('[data-dnjvol="musicVol"]'); m.value = 25; m.dispatchEvent(new Event('input', {bubbles: true}));
       const out = [d.querySelectorAll('input[type=range]').length, !!d.querySelector('[data-set="audioMute"]'), S.settings.musicVol, d.querySelector('[data-dnjvl="musicVol"]').textContent]; d.remove(); return out; });
     assert.deepEqual(rows, [2, true, 25, '25 %'], 'Réglages : 2 curseurs de volume et un bouton Muet');
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
+
+    /* 10.5.41 : les 5 pistes sont de vrais fichiers, avec fondu entre ambiances, reprise, fondu de boucle, secours en synthèse */
+    const music = () => page.evaluate(() => RogueMusic.state());
+    await page.evaluate(() => { S.settings.audioMute = false; S.settings.musicVol = 50; S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+    await page.waitForFunction(() => { const s = RogueMusic.state(); return s.source === 'file' && s.time > .3 && s.level > .3; }, null, {timeout: 15000});
+    assert.deepEqual(await page.evaluate(() => [RogueMusic.state().mood, RogueMusic.state().file]), ['calm', 'music_exploration'], 'hall : piste d’exploration');
+    const calmAt = (await music()).time;
+    await page.evaluate(() => { const E = RogueEngine, r = E.newRun({seed: 4, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'})}); S.rogue.run = {...r, id: 'mu', phase: 'combat', floor: 1, nodeId: r.map.floors[0][0].id, path: [], top: 12, infWins: 0, bossDown: false};
+      const c = E.startCombat(S.rogue.run, 'loup', 1); c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
+    assert.equal((await music()).file, 'music_combat');
+    await page.waitForFunction(() => RogueMusic.state().players === 2, null, {timeout: 5000});
+    await page.waitForFunction(() => { const s = RogueMusic.state(); return s.players === 1 && s.level > .3; }, null, {timeout: 6000});
+    for (const [setup, file, mood] of [[c => { c.guardian = true; }, 'music_gardien', 'guardian'], [c => { c.guardian = false; c.enemy.tier = 'boss'; }, 'music_boss', 'boss'], [c => { c.enemy.tier = 'mob'; S.rogue.run.infinite = true; }, 'music_boss', 'boss']]) {
+      await page.evaluate(fn => { (0, eval)('(' + fn + ')')(S.rogue.combat); RogueUI.draw(); }, setup.toString());
+      assert.deepEqual(await page.evaluate(() => [RogueMusic.state().file, RogueMusic.mood]), [file, mood]);
+    }
+    await page.evaluate(() => { S.rogue.run.infinite = false; S.rogue.combat = null; S.rogue.run.phase = 'map'; RogueUI.draw(); });
+    await page.waitForFunction(t => { const s = RogueMusic.state(); return s.file === 'music_exploration' && s.time > t + .2 && s.players === 1; }, calmAt, {timeout: 8000});
+    assert.ok((await music()).time < calmAt + 6, 'la piste d’exploration reprend là où elle s’était arrêtée');
+    /* Fondu de boucle : la fin de la piste se croise avec son début */
+    await page.evaluate(() => RogueMusic._loopWindow(9999));
+    await page.waitForFunction(() => RogueMusic.state().players === 2, null, {timeout: 5000});
+    await page.evaluate(() => RogueMusic._loopWindow());
+    await page.waitForFunction(() => { const s = RogueMusic.state(); return s.players === 1 && s.time < 6 && s.level > .3; }, null, {timeout: 9000});
+    /* Fin de run : piste de victoire */
+    await page.evaluate(() => RogueUI._endRun('quit'));
+    assert.deepEqual(await page.evaluate(() => [RogueMusic.state().file, RogueMusic.mood]), ['music_victoire', 'victory']);
+    await page.click('#rogue [data-rg="hall"]');
+    assert.equal((await music()).file, 'music_exploration');
+    /* Muet, puis pause en arrière-plan */
+    await page.evaluate(() => { S.settings.audioMute = true; });
+    await page.waitForFunction(() => RogueMusic.state().level === 0, null, {timeout: 5000});
+    await page.evaluate(() => { S.settings.audioMute = false; });
+    await page.waitForFunction(() => RogueMusic.state().level > .3, null, {timeout: 5000});
+    assert.deepEqual(await page.evaluate(() => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); document.dispatchEvent(new Event('visibilitychange')); const s = RogueMusic.state();
+      const paused = [...Array(1)].map(() => [s.source, s.players]); Object.defineProperty(document, 'hidden', {configurable: true, get: () => false}); document.dispatchEvent(new Event('visibilitychange')); return [paused[0], RogueMusic.state().source]; }), [[null, 0], 'file'], 'arrière-plan : tout s’arrête, puis ça reprend');
+    /* Un fichier introuvable ne bloque rien : la synthèse prend le relais pour cette ambiance */
+    await page.evaluate(() => { RogueMusic._reset(); RogueMusic.TRACKS.fight = 'music_absente'; const E = RogueEngine, r = E.newRun({seed: 4, player: E.playerStats({level: 20})}); S.rogue.run = {...r, id: 'mu2', phase: 'combat', floor: 1, nodeId: r.map.floors[0][0].id, path: [], top: 12, infWins: 0};
+      S.rogue.combat = E.startCombat(S.rogue.run, 'loup', 1); RogueUI.draw(); });
+    await page.waitForFunction(() => RogueMusic.state().source === 'synth' && RogueMusic.state().broken.includes('fight'), null, {timeout: 8000});
+    await page.evaluate(() => { RogueMusic._reset(); RogueMusic.TRACKS.fight = 'music_combat'; S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
+    await page.waitForFunction(() => RogueMusic.state().source === 'file', null, {timeout: 8000});
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
 
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });

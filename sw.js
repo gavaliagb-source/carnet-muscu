@@ -20,6 +20,8 @@ self.addEventListener('fetch', e => {
     e.waitUntil(net.catch(() => {}));
     return;
   }
+  /* Musique du Donjon : le navigateur la lit par morceaux (requêtes partielles), on ne s'en mêle pas et on ne la met pas dans le cache de l'appli */
+  if (u.origin === location.origin && /\.(mp3|ogg|m4a)$/i.test(u.pathname)) return;
   // Images des exercices : elles ne changent jamais, donc cache d'abord (plus rapide, pas de mauvaise image qui clignote)
   if (/raw\.githubusercontent\.com$/.test(u.hostname) && /\/images\//.test(u.pathname)) {
     e.respondWith(caches.open('carnet-img').then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }))));

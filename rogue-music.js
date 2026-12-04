@@ -1,12 +1,15 @@
 /* Donjon roguelite : musique d'ambiance, 100 % instrumentale.
-   Trois ambiances en boucle : calm (carte, boutique, feu de camp), fight (combat normal et Élite), boss (Gardien et Boss).
-   Si un fichier existe dans assets/audio/ (son nom doit être listé dans TRACKS), il est joué. Sinon, une boucle est synthétisée
-   en Web Audio : rien à télécharger, et la musique ne bloque jamais le jeu.
+   Cinq ambiances : calm (carte, boutique, feu de camp, salles Mystère), fight (combat normal et Élite), guardian (Gardien de l'étage 6),
+   boss (Boss de l'étage 12 et Mode Infini), victory (écran de fin de run).
+   Chaque ambiance joue son fichier de assets/audio/ (listé dans TRACKS), en boucle avec un fondu enchaîné : la fin de la piste se fond dans son début.
+   Changer d'ambiance fait aussi un fondu, et une piste reprend là où elle s'était arrêtée. Si un fichier manque ou ne se charge pas,
+   une boucle synthétisée en Web Audio prend le relais : la musique ne bloque jamais le jeu.
    Réglages : S.settings.musicVol (0 à 100), S.settings.sfxVol (0 à 100), S.settings.audioMute. La musique se met en pause quand l'appli passe en arrière-plan. */
 const RogueMusic = (() => {
-  /* Fichiers présents dans assets/audio/ : ajouter ici 'dungeon_calm', 'dungeon_fight' ou 'dungeon_boss' quand le .mp3 est dans le dépôt */
-  const TRACKS = new Set([]);
-  const DIR = 'assets/audio/', LOOK = .35, TICK = 90;
+  /* Fichier .mp3 de chaque ambiance, dans assets/audio/. Une ambiance sans fichier est synthétisée. */
+  const TRACKS = {calm: 'music_exploration', fight: 'music_combat', guardian: 'music_gardien', boss: 'music_boss', victory: 'music_victoire'};
+  /* SWAP : fondu entre deux ambiances. LOOP : fondu de la fin d'une piste vers son début. FILE_LEVEL : niveau des fichiers au volume 100 %. */
+  const DIR = 'assets/audio/', LOOK = .35, TICK = 90, SWAP = .7, LOOP = 2.4, FILE_LEVEL = .8;
   const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
   /* Chaque ambiance : tempo, 4 accords (note de basse en MIDI et intervalles), et ce que joue chaque pas de double-croche */
   const MOODS = {
@@ -14,7 +17,12 @@ const RogueMusic = (() => {
     fight: {bpm: 112, level: 1, chords: [[38, [0, 3, 7]], [38, [0, 3, 7]], [34, [0, 4, 7]], [36, [0, 4, 7]]]},
     boss: {bpm: 134, level: 1, chords: [[36, [0, 3, 6]], [36, [0, 3, 7]], [39, [0, 3, 7]], [35, [0, 3, 6]]]}
   };
-  let ctx = null, out = null, filter = null, noiseBuf = null, timer = null, mood = null, wanted = null, step = 0, nextAt = 0, audio = null, hidden = false;
+  /* Ambiances sans partition à elles : en synthèse, le Gardien reprend celle du Boss et la fin de run celle du calme */
+  const SYNTH = {calm: 'calm', fight: 'fight', guardian: 'boss', boss: 'boss', victory: 'calm'};
+  let ctx = null, out = null, filter = null, noiseBuf = null, timer = null, mood = null, wanted = null, step = 0, nextAt = 0, hidden = false;
+  /* decks : pour chaque ambiance, deux lecteurs du même fichier (le 2e sert au fondu de boucle). broken : fichiers qui n'ont pas pu se charger. */
+  const decks = {}, broken = new Set();
+  let fileTimer = null, synthOn = false, retry = null, loopWindow = LOOP;
 
   const setting = (key, fallback) => { try { const v = S.settings[key]; return v == null ? fallback : v; } catch (e) { return fallback; } };
   const muted = () => !!setting('audioMute', false) || setting('sfx', true) === false;
@@ -91,52 +99,101 @@ const RogueMusic = (() => {
 
   function schedule() {
     if (!ctx || !mood || hidden) return;
-    const m = MOODS[mood], len = 60 / m.bpm / 4, target = volume() * m.level;
+    if (!synthOn) return;
+    const key = SYNTH[mood] || 'calm', m = MOODS[key], len = 60 / m.bpm / 4, target = volume() * m.level;
     out.gain.setTargetAtTime(target, ctx.currentTime, .25);
     if (!target) { nextAt = Math.max(nextAt, ctx.currentTime + .05); return; }
     if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + .06;
     while (nextAt < ctx.currentTime + LOOK) {
       const n = step % 16, bar = Math.floor(step / 16) % 4;
-      try { PLAY[mood](nextAt, n, bar, len, m.chords[bar]); } catch (e) {}
+      try { PLAY[key](nextAt, n, bar, len, m.chords[bar]); } catch (e) {}
       step++; nextAt += len;
     }
   }
-  function stopSynth() { if (timer) { clearInterval(timer); timer = null; } if (ctx && out) { try { out.gain.setTargetAtTime(0, ctx.currentTime, .12); } catch (e) {} } }
-  function stopFile() { if (audio) { try { audio.pause(); } catch (e) {} audio = null; } }
+  function stopSynth() { synthOn = false; if (timer) { clearInterval(timer); timer = null; } if (ctx && out) { try { out.gain.setTargetAtTime(0, ctx.currentTime, .12); } catch (e) {} } }
   function startSynth() {
     if (!ready()) return;
-    step = 0; nextAt = 0;
+    synthOn = true; step = 0; nextAt = 0;
     if (!timer) timer = setInterval(schedule, TICK);
     schedule();
   }
-  function start() {
-    stopFile(); stopSynth();
-    if (!mood || hidden) return;
-    const file = 'dungeon_' + mood;
-    if (TRACKS.has(file)) {
-      try {
-        const a = new Audio(DIR + file + '.mp3');
-        a.loop = true; a.volume = volume(); audio = a;
-        a.addEventListener('error', () => { if (audio === a) { audio = null; startSynth(); } });
-        const p = a.play(); if (p && p.catch) p.catch(() => { if (audio === a) { audio = null; startSynth(); } });
-        if (!timer) timer = setInterval(() => { if (audio) audio.volume = volume(); }, 400);
-        return;
-      } catch (e) { audio = null; }
+
+  /* ---------- Lecture des fichiers ---------- */
+  /* Un lecteur : la balise audio, et si possible un gain Web Audio (sur iPhone, audio.volume ne se règle pas) */
+  function player(name) {
+    const a = new Audio(DIR + TRACKS[name] + '.mp3');
+    a.preload = 'auto'; a.loop = false;
+    const p = {a, g: null, level: 0, goal: 0, on: false};
+    try { if (ready()) { const src = ctx.createMediaElementSource(a); p.g = ctx.createGain(); p.g.gain.value = 0; src.connect(p.g); p.g.connect(ctx.destination); } } catch (e) { p.g = null; }
+    if (!p.g) a.volume = 0;
+    a.addEventListener('error', () => fail(name));
+    return p;
+  }
+  const setLevel = (p, v) => { p.level = v; try { if (p.g) p.g.gain.value = v; else p.a.volume = Math.max(0, Math.min(1, v)); } catch (e) {} };
+  function fail(name) {
+    broken.add(name);
+    const d = decks[name]; if (d) { d.forEach(p => { try { p.a.pause(); } catch (e) {} }); delete decks[name]; }
+    if (mood === name && !hidden) startSynth();
+  }
+  function begin(p, name) {
+    p.on = true;
+    let started;
+    try { started = p.a.play(); } catch (e) { started = null; }
+    /* Lecture refusée (aucun toucher récent) : on réessaie au prochain toucher de l'écran */
+    if (started && started.catch) started.catch(err => {
+      if (err && err.name === 'NotAllowedError') {
+        p.on = false;
+        if (!retry) { retry = () => { document.removeEventListener('pointerdown', retry, true); retry = null; if (mood && !hidden && !synthOn) start(); }; document.addEventListener('pointerdown', retry, true); }
+      } else if (err && err.name !== 'AbortError') fail(name);
+    });
+  }
+  function tickFiles() {
+    const step = TICK / 1000, vol = volume() * FILE_LEVEL;
+    let alive = false;
+    for (const [name, pair] of Object.entries(decks)) {
+      const active = name === mood && !hidden;
+      pair.forEach((p, k) => {
+        const other = pair[1 - k], a = p.a;
+        /* Boucle : à l'approche de la fin, l'autre lecteur repart du début et les deux se croisent */
+        if (active && p.on && p.goal > 0 && a.duration && a.currentTime > a.duration - loopWindow && !other.on) { other.a.currentTime = 0; other.goal = 1; begin(other, name); p.goal = 0; p.ending = true; }
+        const want = active ? p.goal * vol : 0, speed = (p.ending ? step / LOOP : step / SWAP) * Math.max(vol, .2);
+        if (p.level !== want) setLevel(p, p.level < want ? Math.min(want, p.level + speed) : Math.max(want, p.level - speed));
+        if (p.on && p.level === 0 && want === 0 && (!active || p.ending)) { try { a.pause(); } catch (e) {} p.on = false; if (p.ending) { p.ending = false; try { a.currentTime = 0; } catch (e) {} } }
+        if (p.on && a.ended) { p.on = false; p.ending = false; }
+        if (p.on) alive = true;
+      });
     }
+    if (!alive && !(mood && decks[mood])) { clearInterval(fileTimer); fileTimer = null; }
+  }
+  function startFile(name) {
+    const pair = decks[name] || (decks[name] = [player(name), player(name)]);
+    /* On reprend le lecteur qui jouait déjà cette piste, là où il s'était arrêté */
+    const lead = pair.find(p => p.goal > 0 && !p.ending) || pair[0];
+    pair.forEach(p => { if (p !== lead && !p.on) p.goal = 0; });
+    lead.goal = 1; lead.ending = false;
+    if (!lead.on) begin(lead, name);
+    if (!fileTimer) fileTimer = setInterval(tickFiles, TICK);
+  }
+  const hasFile = name => !!TRACKS[name] && !broken.has(name);
+  function start() {
+    stopSynth();
+    if (!mood || hidden) return;
+    if (hasFile(mood)) { try { startFile(mood); return; } catch (e) { broken.add(mood); } }
     startSynth();
   }
-  /* Demande une ambiance ('calm', 'fight', 'boss') ou null pour couper */
+  /* Demande une ambiance ('calm', 'fight', 'guardian', 'boss', 'victory') ou null pour couper */
   function play(name) {
-    wanted = MOODS[name] ? name : null;
-    if (wanted === mood && (timer || audio)) return;
+    wanted = TRACKS[name] || SYNTH[name] ? name : null;
+    if (wanted === mood && (synthOn || (mood && decks[mood] && decks[mood].some(p => p.on)))) return;
     mood = wanted;
-    if (!mood) { stopFile(); stopSynth(); return; }
+    if (!mood) { stopSynth(); if (!fileTimer && Object.keys(decks).length) fileTimer = setInterval(tickFiles, TICK); return; }
     start();
   }
   const stop = () => play(null);
   function onVisibility() {
     hidden = document.hidden;
-    if (hidden) { stopFile(); stopSynth(); } else if (wanted) { mood = wanted; start(); }
+    if (hidden) { stopSynth(); for (const pair of Object.values(decks)) pair.forEach(p => { if (p.on) { try { p.a.pause(); } catch (e) {} p.on = false; setLevel(p, 0); } }); }
+    else if (wanted) { mood = wanted; start(); }
   }
   try { document.addEventListener('visibilitychange', onVisibility); } catch (e) {}
 
@@ -156,7 +213,14 @@ const RogueMusic = (() => {
     });
   } catch (e) {}
 
-  return {play, stop, settingsRows, MOODS, TRACKS, get mood() { return mood; }, get playing() { return !!(timer || audio) && !!mood && !hidden; }, volume};
+  /* Pour les tests et le diagnostic : ce qui joue en ce moment */
+  const state = () => ({mood, source: !mood || hidden ? null : synthOn ? 'synth' : decks[mood] && decks[mood].some(p => p.on) ? 'file' : null,
+    file: mood && decks[mood] ? TRACKS[mood] : null, time: mood && decks[mood] ? Math.max(...decks[mood].map(p => p.on ? p.a.currentTime : 0)) : 0,
+    level: mood && decks[mood] ? Math.max(...decks[mood].map(p => p.level)) : 0, players: Object.values(decks).flat().filter(p => p.on).length, broken: [...broken]});
+  /* Tests : fait croire que la piste arrive à sa fin (fenêtre de boucle très large), pour vérifier le fondu de boucle sans attendre 2 minutes */
+  const _loopWindow = seconds => { loopWindow = seconds == null ? LOOP : seconds; };
+  const _reset = () => { for (const [name, pair] of Object.entries(decks)) { pair.forEach(p => { try { p.a.pause(); } catch (e) {} }); delete decks[name]; } broken.clear(); stopSynth(); mood = null; };
+  return {play, stop, settingsRows, MOODS, TRACKS, LOOP, state, _loopWindow, _reset, get mood() { return mood; }, get playing() { const s = state(); return !!s.source; }, volume};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueMusic;

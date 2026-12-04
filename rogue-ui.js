@@ -792,8 +792,8 @@ const RogueUI = (() => {
     el.innerHTML = html + pop; el.dataset.phase = screen || (r ? r.phase : 'lobby');
     el.classList.toggle('arena', !!r && r.phase === 'combat' && ART.has('arena_dungeon_bg'));
     el.dataset.biome = r && r.biome ? r.biome : '';
-    /* Musique : intense contre le Gardien et les Boss, tendue en combat, calme partout ailleurs */
-    try { const c = combat(); RogueMusic.play(r && !screen && r.phase === 'combat' && c ? (c.enemy.tier === 'boss' || c.guardian ? 'boss' : 'fight') : 'calm'); } catch (e) {}
+    /* Musique : une piste pour le Gardien, une pour les Boss et tout le Mode Infini, une pour les combats, une pour la fin de run, et l'exploration partout ailleurs */
+    try { const c = combat(); RogueMusic.play(!r && screen === 'summary' ? 'victory' : r && !screen && r.phase === 'combat' && c ? (c.guardian ? 'guardian' : c.enemy.tier === 'boss' || r.infinite ? 'boss' : 'fight') : 'calm'); } catch (e) {}
     el.classList.toggle('camp', !!r && r.phase === 'camp' && screen !== 'grimoire');
     el.classList.toggle('shop', !!r && r.phase === 'shop' && screen !== 'grimoire');
     if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'); if (here) here.scrollIntoView({block: 'center'}); }
