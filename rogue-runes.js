@@ -3,7 +3,23 @@
    Une Rune d'addition ajoute au total courant, une Rune multiplicative multiplie le total courant : l'ordre compte.
    Aucun plafond de dégâts. Aucun accès au DOM, à l'horloge ni au hasard : tout est testable. */
 const RogueRunes = (() => {
-  const SLOTS = 4;
+  const SLOTS = 4, MAX_SLOTS = 6;
+  /* Éditions spéciales : un bonus posé sur la Rune, en plus de son effet. Il s'applique à chaque coup, à la place de la Rune dans la barre. */
+  const EDITIONS = {
+    or: {name: ['Dorée', 'Gilded'], add: 20, price: 30, desc: ['+# dégâts à chaque coup, en plus de son effet.', '+# damage on every hit, on top of its effect.']},
+    prisme: {name: ['Prismatique', 'Prismatic'], mult: 1.5, price: 55, desc: ['×1,5 dégâts à chaque coup, en plus de son effet.', '×1.5 damage on every hit, on top of its effect.']},
+    neg: {name: ['Négative', 'Negative'], slot: 1, price: 70, desc: ['+1 emplacement de Rune tant que tu la gardes.', '+1 Rune slot for as long as you keep it.']}
+  };
+  /* Nombre d'emplacements : 4, plus 1 par Rune Négative (6 au maximum) */
+  const capacity = runes => Math.min(MAX_SLOTS, SLOTS + (runes || []).filter(r => r && r.ed === 'neg').length);
+  /* Remet la barre à la bonne longueur. null si elle contient plus de Runes que d'emplacements. */
+  function fit(runes) {
+    const list = (runes || []).slice(), cap = capacity(list);
+    if (list.filter(Boolean).length > cap) return null;
+    while (list.length > cap) list.splice(list.lastIndexOf(null), 1);
+    while (list.length < cap) list.push(null);
+    return list;
+  }
   /* v = valeur normale, p = valeur de la version « + » (bonus augmenté de 50 %) */
   const add = v => ({v, p: Math.round(v * 1.5)});
   const mul = m => ({v: m, p: Math.round((1 + (m - 1) * 1.5) * 1000) / 1000});
@@ -78,12 +94,12 @@ const RogueRunes = (() => {
   /* Liste des Runes qui agissent vraiment, dans l'ordre. Le Miroir prend l'identité de la Rune à sa droite.
      Un Miroir « + » copie sa voisine en version « + ». Une Rune désactivée (Dévoreur) est inerte et ne se copie pas. */
   function effective(slots, disabledSlot = -1) {
-    const list = (slots || []).slice(0, SLOTS);
+    const list = (slots || []).slice(0, MAX_SLOTS);
     const resolve = (i, depth) => {
       const r = list[i];
       if (!r || i === disabledSlot || !BY_ID[r.id]) return null;
       if (r.id !== 'miroir') return {id: r.id, plus: !!r.plus};
-      if (depth > SLOTS) return null;
+      if (depth > MAX_SLOTS) return null;
       const right = resolve(i + 1, depth + 1);
       return right && {id: right.id, plus: right.plus || !!r.plus};
     };
@@ -107,6 +123,7 @@ const RogueRunes = (() => {
     for (const r of eff) {
       const v = amount(r, scale);
       if (!attack) { if (r.id === 'rempart' && ctx.action === 'parry') plus(r, v); continue; }
+      const ed = (slots[r.slot] || {}).ed, before = steps.length;
       switch (r.id) {
         case 'surcharge': plus(r, v * (ctx.hitsThisTurn || 0)); break;
         case 'tempo': if (ctx.tempo) times(r, v); break;
@@ -122,6 +139,9 @@ const RogueRunes = (() => {
         case 'dette': if (ctx.rerolled) times(r, v); break;
         case 'titan': times(r, v); break;
       }
+      if (ed === 'or') plus(r, Math.round(EDITIONS.or.add * kd));
+      else if (ed === 'prisme') times(r, EDITIONS.prisme.mult);
+      if ((ed === 'or' || ed === 'prisme') && steps.length > before) steps[steps.length - 1].ed = ed;
     }
     return {total, critChance: Math.min(1, critChance), critMult, steps, used: {famCharge: usedFam}};
   }
@@ -136,9 +156,9 @@ const RogueRunes = (() => {
     return String(n);
   }
 
-  const price = rune => { const d = BY_ID[rune.id]; return Math.round(d.price * (rune.plus ? 1.5 : 1)); };
+  const price = rune => { const d = BY_ID[rune.id]; return Math.round(d.price * (rune.plus ? 1.5 : 1)) + (EDITIONS[rune.ed] ? EDITIONS[rune.ed].price : 0); };
   const starters = () => CATALOG.filter(r => !r.locked).map(r => r.id);
-  return {SLOTS, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
+  return {SLOTS, MAX_SLOTS, EDITIONS, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueRunes;

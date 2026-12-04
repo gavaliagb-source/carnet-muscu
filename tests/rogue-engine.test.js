@@ -294,7 +294,7 @@ test('Or : Lingot compte l’Or possédé, Midas paie chaque critique', () => {
   const hammer = play(fight({player: player({weapon: 'f'}), runes: bar('midas')}, 'chevalier'), 'weapon');
   assert.equal(hits(hammer.events)[0].crit, true);
   assert.equal(hammer.state.goldEarned, 15);
-  assert.equal(Engine.finishCombat(run({gold: 40}), {...hammer.state, over: 'win'}).gold, 55);
+  assert.equal(Engine.finishCombat(run({gold: 40}), {...hammer.state, over: 'win'}).gold, 55 + 5, '55 Or, plus 5 d’intérêts');
 });
 
 test('Lien du Familier donne du Bouclier et ×1,5 sur la prochaine attaque ; Titan coûte 10 % des PV à l’Attaque d’arme', () => {
@@ -320,9 +320,9 @@ test('mécaniques spéciales : épines de la Sentinelle, vol de vie du Spectre, 
   const sentinel = play(fight({}, 'sentinelle'), 'endTurn', 'basic');
   assert.equal(sentinel.state.player.hp, sentinel.state.player.maxHp - 6 - 4, 'frapper sa Garde renvoie 4');
   const specter = play(play(fight({}, 'spectre'), 'basic').state, 'endTurn');
-  assert.equal(specter.state.enemy.hp, 90 - 22 + Math.round(90 * .04), 'il reprend 4 % de ses PV');
+  assert.equal(specter.state.enemy.hp, 82 - 22 + 11, 'il se soigne de 100 % des dégâts non bloqués');
   const guardedSpecter = play(fight({}, 'spectre'), 'basic', 'parry', 'endTurn');
-  assert.equal(guardedSpecter.state.enemy.hp, 90 - 22 - 22, 'avec du Bouclier il ne se soigne pas (et la Riposte le touche)');
+  assert.equal(guardedSpecter.state.enemy.hp, 82 - 22 - 22, 'avec du Bouclier il ne se soigne pas (et la Riposte le touche)');
   const boss = fight({}, 'givrefer', 6);
   assert.equal(Engine.intentView(boss).enraged, false);
   const hurt = {...boss, enemy: {...boss.enemy, hp: Math.floor(boss.enemy.maxHp / 2)}};
@@ -343,7 +343,7 @@ test('le Dévoreur désactive la Rune la plus à gauche pendant 1 tour, tous les
 
 test('le Colosse garde son armure d’un tour à l’autre ; l’Hydre frappe 2 fois ; l’Alchimiste affaiblit', () => {
   const colossus = play(fight({}, 'colosse'), 'endTurn', 'endTurn', 'endTurn');
-  assert.equal(colossus.state.enemy.guard, 30);
+  assert.equal(colossus.state.enemy.guard, 22 + 16 * 3, 'sa Garde de départ, plus 16 par tour');
   assert.equal(Engine.intentView(fight({}, 'hydre')).hits, 2);
   const weak = play(fight({}, 'alchimiste'), 'endTurn', 'basic');
   assert.equal(hits(weak.events)[0].dmg, Math.round(22 * .75));
@@ -448,7 +448,7 @@ function bot(state, smart) {
   let parries = 0;
   for (let i = 0; i < 500 && !state.over; i++) {
     const can = Engine.available(state), view = Engine.intentView(state), incoming = view.dmg * view.hits;
-    let type = can.weapon ? 'weapon' : can.basic ? 'basic' : 'endTurn';
+    let type = can.weapon ? 'weapon' : can.basic ? 'basic' : can.skill ? 'skill' : 'endTurn';
     if (smart && incoming >= state.player.maxHp * .12 && state.player.shield < incoming && can.parry && parries < 2) type = 'parry';
     parries = type === 'parry' ? parries + 1 : type === 'endTurn' ? 0 : parries;
     state = Engine.act(state, {type}).state;
@@ -490,7 +490,8 @@ test('sans Rune, les Élites battent celui qui ne pare pas, et aucun Boss ne tom
 test('avec un vrai combo de Runes, chaque Élite et chaque Boss peut être battu', () => {
   const builds = [[rune('lame', true), 'plaie', rune('sanguinaire', true), 'hemorragie'], [rune('echo', true), rune('surcharge', true), 'tempo', 'critique'], ['lame', 'plaie', 'sanguinaire', 'titan']];
   for (const [who, hero] of Object.entries(HEROES)) for (const enemy of [...MapGen.ELITES, ...MapGen.BOSSES]) {
-    const wins = builds.filter(build => duel(hero, enemy, FLOOR[enemy] || 6, build, true).over === 'win').length;
+    /* Le gel du Seigneur Givre-Fer dépend du hasard : un combo « gagne » s'il l'emporte sur au moins 3 graines sur 5 */
+    const wins = builds.filter(build => [1, 2, 3, 4, 5].filter(seed => duel(hero, enemy, FLOOR[enemy] || 6, build, true, seed).over === 'win').length >= 3).length;
     assert.ok(wins >= 2, `${who} contre ${enemy} : ${wins} combos gagnants sur 3`);
   }
 });
@@ -614,7 +615,7 @@ test('aperçu des actions : les vrais chiffres de chaque bouton', () => {
   const hero = Engine.playerStats({level: 50, weaponBonus: .375, classKey: 'ms', weapon: 't', familiar: 'damage'});
   assert.deepEqual([hero.maxHp, hero.baseDmg, hero.parry], [300, 35, 39]);
   const c = Engine.startCombat(Engine.newRun({seed: 1, player: hero}), 'loup', 1), v = Engine.preview(c);
-  assert.deepEqual(v.basic, {dmg: 35, familiar: true});
+  assert.deepEqual(v.basic, {dmg: 35, familiar: true, lv: 1});
   assert.equal(v.parry.shield, 39);
   assert.deepEqual([v.skill.dmg, v.skill.ap], [56, 1], 'Éveil : 56 dégâts, rend 1 PA');
   assert.deepEqual([v.weapon.dmg, v.weapon.bleed, v.weapon.cooldown], [77, Math.round(15 * 35 / 20), 2], 'Entaille : 77 dégâts, Saignement, recharge 2 tours');
@@ -630,7 +631,7 @@ test('boutique : 3 Runes différentes, jamais une Rune équipée ni verrouillée
   for (let seed = 1; seed <= 80; seed++) {
     const {shop, run: after} = Engine.openShop({...run(), rng: seed, runes: bar('echo', 'lame')});
     assert.equal(new Set(shop.items.map(i => i.id)).size, 3);
-    assert.ok(shop.items.every(i => !Runes.get(i.id).locked && !['echo', 'lame'].includes(i.id) && i.price === Runes.get(i.id).price && !i.sold));
+    assert.ok(shop.items.every(i => !Runes.get(i.id).locked && !['echo', 'lame'].includes(i.id) && i.price === Runes.price(i) && !i.sold));
     assert.notEqual(after.rng, seed);
   }
   const all = Runes.CATALOG.map(r => r.id), seen = new Set();
@@ -769,4 +770,161 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   assert.deepEqual(listed, expected, 'les 24 Runes, les 11 ennemis et le fond d’arène');
   const weight = files.reduce((sum, f) => sum + fs.statSync(path.join(__dirname, '..', 'assets', 'dungeon', f)).size, 0);
   assert.ok(weight < 1.2e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+});
+
+/* ---------- 10.5.34 : Parchemins, Éditions, intérêts, passifs d'ennemis ---------- */
+
+test('Parchemins de Maîtrise : chaque niveau renforce son action, Niv. 3 d’arme réduit la recharge, Niv. 5 au plus', () => {
+  let r = run();
+  for (const k of Engine.ACTIONS) r = Engine.addScroll(r, k);
+  assert.deepEqual(r.mastery, {basic: 1, parry: 1, skill: 1, weapon: 1});
+  const c = Engine.startCombat(r, 'chevalier', 1, {flat: true}), v = Engine.preview(c);
+  assert.deepEqual([v.basic.lv, v.basic.dmg, v.parry.shield, v.skill.dmg, v.weapon.dmg], [2, Math.round(22 * 1.15), Math.round(26 * 1.2), Math.round(22 * 1.6 * 1.15), Math.round(22 * 2.6 * 1.15)]);
+  assert.equal(hits(play(c, 'basic').events)[0].dmg, Math.round(22 * 1.15));
+  assert.equal(play(c, 'parry').state.player.shield, Math.round(26 * 1.2));
+  assert.equal(Engine.preview(c).weapon.cooldown, 2);
+  const quick = Engine.startCombat(Engine.addScroll(r, 'weapon'), 'chevalier', 1, {flat: true});
+  assert.equal(Engine.preview(quick).weapon.cooldown, 1, 'Niv. 3 : recharge 1 tour');
+  assert.equal(play(quick, 'weapon', 'endTurn', 'endTurn').state.weaponReadyTurn, 3);
+  let top = run();
+  for (let i = 0; i < 4; i++) top = Engine.addScroll(top, 'basic');
+  assert.equal(Engine.addScroll(top, 'basic'), null, 'pas au-delà du Niv. 5');
+  assert.equal(Engine.scrollPrice(run(), 'basic'), 60);
+  assert.equal(Engine.scrollPrice(top, 'basic'), 60 + 4 * 25);
+});
+
+test('boutique : 2 Parchemins différents, achat = +1 niveau ; Élites : parfois un Parchemin en butin', () => {
+  const {shop} = Engine.openShop({...run({gold: 200}), rng: 9});
+  assert.equal(shop.scrolls.length, 2);
+  assert.notEqual(shop.scrolls[0].id, shop.scrolls[1].id);
+  const out = Engine.shopBuyScroll(run({gold: 200}), shop, 0);
+  assert.equal(out.run.mastery[shop.scrolls[0].id], 1);
+  assert.equal(out.run.gold, 200 - 60);
+  assert.equal(Engine.shopBuyScroll(out.run, out.shop, 0).error, 'sold');
+  assert.equal(Engine.shopBuyScroll(run({gold: 10}), shop, 1).error, 'gold');
+  let found = 0;
+  for (let seed = 1; seed <= 60; seed++) if (Engine.rollReward({...run(), rng: seed}, 'elite').reward.scroll) found++;
+  assert.ok(found > 12 && found < 40, `${found} Parchemins sur 60 Élites`);
+});
+
+test('Éditions : Dorée ajoute, Prismatique multiplie, à la place de la Rune dans la barre', () => {
+  assert.equal(dmg([{id: 'tempo', ed: 'or'}, null, null, null], {}), 20 + 20, 'Dorée : +20 même si la Rune ne se déclenche pas');
+  assert.equal(dmg([{id: 'tempo', ed: 'prisme'}, null, null, null], {}), 30);
+  assert.equal(dmg([{id: 'tempo', ed: 'or'}, {id: 'tempo', ed: 'prisme'}, null, null], {}), (20 + 20) * 1.5, 'de gauche à droite');
+  assert.equal(dmg([{id: 'tempo', ed: 'prisme'}, {id: 'tempo', ed: 'or'}, null, null], {}), 20 * 1.5 + 20);
+  assert.equal(dmg([{id: 'tempo', ed: 'or'}, null, null, null], {scale: {d: 2}}), 20 + 40, 'le bonus Doré suit le héros');
+  assert.equal(Runes.evaluate([{id: 'rempart', ed: 'or'}, null, null, null], {kind: 'shield', action: 'parry', base: 26}).total, 26 + Runes.amount({id: 'rempart'}, {}), 'aucun effet sur le Bouclier');
+  assert.equal(Runes.price({id: 'tempo', ed: 'neg'}), Runes.get('tempo').price + 70);
+  const devoured = Engine.startCombat(run({runes: [{id: 'tempo', ed: 'or'}, null, null, null]}), 'chevalier', 1, {flat: true});
+  devoured.runes[0].off = true;
+  assert.equal(hits(play(devoured, 'basic').events)[0].dmg, 22, 'une Rune éteinte perd aussi son Édition');
+});
+
+test('Édition Négative : +1 emplacement par Rune, 6 au plus ; elle entre même dans une barre pleine', () => {
+  const full = run({runes: bar('echo', 'lame', 'plaie', 'tempo')});
+  assert.equal(Engine.addRune(full, 'surcharge'), null, 'barre pleine');
+  const five = Engine.addRune(full, 'surcharge', false, 'neg');
+  assert.equal(five.runes.length, 5);
+  assert.deepEqual(five.runes[4], {id: 'surcharge', ed: 'neg'});
+  assert.equal(Engine.addRune(five, 'critique'), null);
+  const six = Engine.addRune(five, 'critique', false, 'neg'), seven = Engine.addRune({...six, runes: [...six.runes.slice(0, 5), null]}, 'midas', false, 'neg');
+  assert.equal(six.runes.length, 6);
+  assert.equal(seven.runes.length, 6, 'jamais plus de 6 emplacements');
+  const c = Engine.startCombat(six, 'chevalier', 1, {flat: true});
+  assert.equal(c.runes.length, 6);
+  const swapped = Engine.act(c, {type: 'reorder', order: [5, 4, 3, 2, 1, 0]});
+  assert.equal(swapped.state.runes[0].id, 'critique');
+  assert.equal(Engine.act(c, {type: 'reorder', order: [0, 1, 2, 3]}).error, 'order');
+  assert.equal(Engine.finishCombat(six, {...swapped.state, over: 'win'}).runes[0].ed, 'neg', 'l’Édition survit au combat');
+  assert.equal(Engine.shopSell(five, 4).error, undefined);
+  assert.equal(Engine.shopSell(five, 4).run.runes.length, 4, 'vendre la Négative retire sa place');
+  const moved = {...five, runes: [five.runes[4], ...five.runes.slice(0, 4)]};
+  assert.equal(Engine.shopSell(moved, 0).run.runes.length, 4);
+  assert.equal(Engine.shopSell(moved, 1).run.runes.length, 5, 'vendre une autre Rune garde les 5 emplacements');
+  const plain = {items: [{id: 'midas', price: 100, sold: false}], rerolls: 0, spent: 0};
+  assert.equal(Engine.shopBuy({...five, gold: 300}, plain, 0, 4).error, 'slots', 'remplacer la Négative par une Rune normale ne rentre pas : 5 Runes pour 4 places');
+  assert.equal(Engine.shopBuy({...five, gold: 300}, plain, 0, 0).run.runes[0].id, 'midas');
+  const shop = {items: [{id: 'midas', price: 100, ed: 'neg', sold: false}], rerolls: 0, spent: 0};
+  assert.equal(Engine.shopBuy({...full, gold: 300}, shop, 0).run.runes.length, 5, 'achetée barre pleine, elle se pose au bout');
+});
+
+test('Éditions en boutique et en butin : rares, et le prix suit', () => {
+  let shopEd = 0, lootEd = 0, items = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    for (const it of Engine.openShop({...run(), rng: seed}).shop.items) { items++; if (it.ed) { shopEd++; assert.equal(it.price, Runes.price(it)); assert.ok(Runes.EDITIONS[it.ed]); } }
+    lootEd += Object.keys(Engine.rollReward({...run(), rng: seed}, 'combat').reward.eds).length;
+  }
+  assert.ok(shopEd / items > .07 && shopEd / items < .22, `boutique : ${shopEd} sur ${items}`);
+  assert.ok(lootEd > 15 && lootEd < 90, `butin : ${lootEd} sur 600`);
+});
+
+test('intérêts : +5 Or par tranche de 50 Or après une victoire, 25 au plus, rien après une défaite', () => {
+  const won = gold => Engine.finishCombat(run({gold}), {...fight({gold}), over: 'win'});
+  assert.deepEqual([won(0), won(49), won(50), won(149), won(250), won(900)].map(r => r.interest), [0, 0, 5, 10, 25, 25]);
+  assert.equal(won(149).gold, 159);
+  const lost = Engine.finishCombat(run({gold: 200}), {...fight({gold: 200}), over: 'lose'});
+  assert.equal(lost.gold, 200);
+});
+
+test('chaque ennemi a un passif écrit dans les deux langues', () => {
+  for (const [id, def] of Object.entries(Engine.ENEMIES)) {
+    assert.ok(def.passive && def.passive.name.length === 2 && def.passive.desc.length === 2 && def.passive.desc.every(x => x.length > 20), id);
+  }
+});
+
+test('Araignée : sa morsure empoisonne (−20 % de dégâts) jusqu’à la prochaine Parade ; bloquée, elle n’empoisonne pas', () => {
+  const bitten = play(fight({}, 'araignee'), 'endTurn');
+  assert.equal(bitten.state.player.poison, true);
+  assert.equal(hits(play(bitten.state, 'basic').events)[0].dmg, Math.round(22 * .8));
+  assert.equal(Engine.preview(bitten.state).basic.dmg, Math.round(22 * .8));
+  const cured = play(bitten.state, 'parry');
+  assert.equal(cured.state.player.poison, false);
+  assert.ok(cured.events.some(e => e.t === 'cure'));
+  assert.equal(hits(play(cured.state, 'basic').events)[0].dmg, 22);
+  assert.equal(play(fight({}, 'araignee'), 'parry', 'endTurn').state.player.poison, false);
+});
+
+test('Colosse : briser toute sa Garde l’étourdit, il subit ×2 jusqu’à la fin du tour et saute son attaque', () => {
+  const c = fight({}, 'colosse');
+  assert.equal(c.enemy.guard, 22);
+  const first = play(c, 'basic');
+  assert.deepEqual([first.state.enemy.guard, first.state.enemy.stunned, first.state.enemy.hp], [0, true, c.enemy.hp]);
+  assert.ok(first.events.some(e => e.t === 'break'));
+  const second = play(first.state, 'basic');
+  assert.equal(second.state.enemy.hp, c.enemy.hp - 44, '×2 dégâts');
+  const after = play(second.state, 'endTurn');
+  assert.equal(after.state.player.hp, c.player.hp, 'il n’attaque pas');
+  assert.deepEqual([after.state.enemy.stunned, after.state.enemy.broken, after.state.enemy.guard], [false, false, 0]);
+  assert.ok(after.events.some(e => e.t === 'stunned'));
+  const next = play(after.state, 'endTurn');
+  assert.equal(next.state.enemy.guard, 16, 'il reprend de la Garde au tour suivant');
+  assert.ok(next.state.player.hp < c.player.hp);
+  assert.equal(play(fight({}, 'golem'), 'endTurn', 'basic', 'basic').state.enemy.stunned, false, 'les autres ennemis ne sont pas étourdis');
+});
+
+test('Seigneur Givre-Fer : un bouton gelé tous les 2 tours, pendant 1 tour, annoncé un tour avant', () => {
+  const c = fight({}, 'givrefer');
+  assert.equal(c.frozen, null);
+  assert.equal(Engine.intentView(c).freezeNext, true);
+  const t2 = play(c, 'endTurn');
+  assert.ok(Engine.ACTIONS.includes(t2.state.frozen));
+  assert.ok(t2.events.some(e => e.t === 'freeze' && e.action === t2.state.frozen));
+  assert.equal(Engine.available(t2.state)[t2.state.frozen], false);
+  assert.equal(Engine.act(t2.state, {type: t2.state.frozen}).error, 'frozen');
+  assert.equal(Engine.ACTIONS.filter(k => Engine.available(t2.state)[k]).length, 3);
+  const t3 = play(t2.state, 'endTurn');
+  assert.equal(t3.state.frozen, null);
+  assert.ok(play(t3.state, 'endTurn').state.frozen);
+  const seen = new Set();
+  for (let seed = 1; seed <= 40; seed++) seen.add(play({...c, rng: seed}, 'endTurn').state.frozen);
+  assert.equal(seen.size, 4, 'les 4 boutons peuvent geler');
+});
+
+test('Dévoreur : annonce au tour 3, Rune la plus à gauche éteinte pendant le tour 4 seulement', () => {
+  const c = play(fight({runes: bar('tempo', 'surcharge')}, 'devoreur'), 'endTurn', 'endTurn').state;
+  assert.equal(Engine.intentView(c).devour, true);
+  const moved = Engine.act(c, {type: 'reorder', order: [1, 0, 2, 3]}).state, t4 = play(moved, 'endTurn').state;
+  assert.deepEqual(t4.runes.map(r => r && !!r.off), [true, false, null, null]);
+  assert.equal(t4.runes[0].id, 'surcharge', 'la Rune glissée à gauche est sacrifiée à la place');
+  assert.ok(play(t4, 'endTurn').state.runes.every(r => !r || !r.off));
 });

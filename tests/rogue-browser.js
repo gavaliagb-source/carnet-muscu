@@ -63,7 +63,9 @@ async function main() {
 
     /* Réordonner : Titan (×2) à gauche puis à droite de Lingot (+10) change les dégâts */
     await page.click('#rogue [data-rg-slot="0"]');
-    assert.ok((await page.locator('#rogue .dnjinfo b').first().innerText()).includes('Titan'), 'un simple toucher ouvre la description');
+    assert.ok((await page.locator('#rogue .dnjpopin b').first().innerText()).includes('Titan'), 'un simple toucher ouvre la description');
+    await page.click('#rogue .dnjpop [data-rg="untip"]');
+    assert.equal(await page.locator('#rogue .dnjpop').count(), 0);
     assert.equal(await page.locator('#rogue [data-rg="move"]').count(), 0, 'plus de boutons flèches');
     /* Glisser-déposer : pendant le geste, la Rune voisine glisse déjà pour faire de la place */
     const a0 = await page.locator('#rogue [data-rg-slot="0"]').boundingBox(), a1 = await page.locator('#rogue [data-rg-slot="1"]').boundingBox();
@@ -101,7 +103,7 @@ async function main() {
     }
     await page.waitForFunction(() => document.getElementById('rogue')?.dataset.phase === 'reward');
     const run = await page.evaluate(() => S.rogue.run);
-    assert.ok(run.gold >= 135 && run.gold <= 155, `Or de run après un combat : ${run.gold}`);
+    assert.ok(run.gold >= 145 && run.gold <= 165, `Or de run après un combat, intérêts compris : ${run.gold}`);
     assert.equal(run.stats.wins, 1);
     assert.equal(await page.locator('#rogue [data-rg="take"]').count(), 3, '3 Runes au choix');
     await page.locator('#rogue [data-rg="take"]').first().click();
@@ -203,8 +205,24 @@ async function main() {
     assert.ok((await page.locator('#rogue [data-t="parry"]').innerText()).includes('+' + pv.parry.shield), 'le bouton Parade affiche son Bouclier');
     assert.ok(/Rend 1 PA/.test(await page.locator('#rogue [data-t="skill"]').innerText()), 'Éveil dit qu’il rend 1 PA');
     assert.ok(/Saignement/.test(await page.locator('#rogue [data-t="weapon"]').innerText()) && /Recharge 2/.test(await page.locator('#rogue [data-t="weapon"]').innerText()), 'Entaille affiche Saignement et recharge');
+    const barsAt = () => page.evaluate(() => ['[data-rg-ehp]', '[data-rg-php]', '.dnjintent', '.dnjacts'].map(q => { const b = document.querySelector('#rogue ' + q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; }));
+    const barsBefore = await barsAt();
     await page.click('#rogue [data-k="fam"]');
-    assert.ok(/3 points/.test(await page.locator('#rogue .dnjinfo').innerText()), 'la jauge du familier s’explique');
+    assert.ok(/3 points/.test(await page.locator('#rogue .dnjpopin').innerText()), 'la jauge du familier s’explique');
+    assert.deepEqual(await barsAt(), barsBefore, 'la bulle est une pop-up : rien ne bouge dessous');
+    await page.click('#rogue .dnjpop');
+    assert.equal(await page.locator('#rogue .dnjpop').count(), 0, 'un toucher ferme la pop-up');
+    assert.equal(await page.locator('#rogue .dnjinfo').count(), 0, 'plus de texte d’aide sous la barre de Runes');
+    await page.click('#rogue [data-k="help"]');
+    assert.ok(/gauche à droite/.test(await page.locator('#rogue .dnjpopin').innerText()), 'l’aide est derrière le bouton i');
+    await page.click('#rogue .dnjpop');
+    await page.click('#rogue [data-k="foe"]');
+    assert.ok(/Venin/.test(await page.locator('#rogue .dnjpopin').innerText()), 'le passif de l’ennemi se lit');
+    await page.click('#rogue .dnjpop');
+    assert.ok(/Niv\. 1/.test(await page.locator('#rogue [data-t="basic"]').innerText()), 'le niveau de l’action est affiché');
+    /* Rien ne se chevauche : intention, portrait, nom, PV ennemi, puis PV du joueur, dans l'ordre */
+    const stack = await page.evaluate(() => ['.dnjintent', '.dnjport', '.dnjnamerow', '.dnjenemy .dnjbar', '.dnjme', '.dnjacts'].map(q => { const b = document.querySelector('#rogue ' + q).getBoundingClientRect(); return [b.top, b.bottom]; }));
+    for (let k = 1; k < stack.length; k++) assert.ok(stack[k][0] >= stack[k - 1][1] - 1, 'bloc ' + k + ' sous le précédent');
     await page.click('#rogue [data-k="p0"]');
     await page.click('#rogue [data-rg="drink"]');
     await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 5);
@@ -243,6 +261,41 @@ async function main() {
     await page.click('#rogue [data-rg="rescue"]');
     assert.deepEqual(await page.evaluate(() => [S.rogue.run, S.rogue.keys]), [null, 3]);
     assert.equal(await phase(), 'lobby');
+
+    /* 10.5.34 : Parchemins, Éditions (5 emplacements), intérêts, boutons gelés */
+    await page.evaluate(() => {
+      const E = RogueEngine, r = E.newRun({seed: 11, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'}), gold: 400});
+      r.runes = [{id: 'lame', ed: 'or'}, {id: 'plaie'}, {id: 'tempo', ed: 'prisme'}, {id: 'echo'}, {id: 'surcharge', ed: 'neg'}];
+      S.rogue.run = {...r, id: 'ed', phase: 'map', floor: 1, nodeId: null, path: []}; S.rogue.combat = null;
+      const o = E.openShop(S.rogue.run, RogueRunes.starters());
+      Object.assign(S.rogue.run, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'shop'}); RogueUI.draw();
+    });
+    assert.equal(await page.locator('#rogue .dnjslot').count(), 5, 'une Rune Négative ajoute un 5e emplacement');
+    assert.deepEqual(await page.evaluate(() => ['or', 'prisme', 'neg'].map(ed => document.querySelectorAll('#rogue .dnjslots .dnjrune.ed-' + ed).length)), [1, 1, 1], 'les Éditions se voient');
+    assert.equal(await page.evaluate(() => { const b = document.querySelector('#rogue .dnjslots').getBoundingClientRect(); return b.right <= innerWidth && b.left >= 0; }), true, 'la barre tient dans l’écran');
+    const scroll = await page.evaluate(() => S.rogue.run.pending.shop.scrolls[0]);
+    await page.click('#rogue [data-rg="buyscroll"][data-k="0"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.mastery, S.rogue.run.gold]), [{[scroll.id]: 1}, 400 - scroll.price], 'le Parchemin monte l’action d’un niveau');
+    await page.evaluate(() => { const r = S.rogue.run; r.mastery = {basic: 1}; r.pending = null; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'givrefer', 1); c.frozen = 'parry'; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
+    assert.ok(/Niv\. 2/.test(await page.locator('#rogue [data-t="basic"]').innerText()));
+    assert.ok(/Gelé/.test(await page.locator('#rogue [data-t="parry"]').innerText()), 'le bouton gelé est marqué');
+    await page.click('#rogue [data-t="parry"]', {force: true});
+    assert.equal(await page.evaluate(() => S.rogue.combat.ap), 3, 'un bouton gelé ne se joue pas');
+    /* Glisser la 5e Rune tout à gauche */
+    const s4 = await page.locator('#rogue [data-rg-slot="4"]').boundingBox(), s0 = await page.locator('#rogue [data-rg-slot="0"]').boundingBox();
+    await page.mouse.move(s4.x + s4.width / 2, s4.y + s4.height / 2); await page.mouse.down();
+    await page.mouse.move(s0.x + s0.width / 2 - 4, s0.y + s0.height / 2, {steps: 10}); await page.mouse.up();
+    await page.waitForFunction(() => S.rogue.combat.runes[0].id === 'surcharge');
+    assert.equal(await page.evaluate(() => S.rogue.combat.runes.length), 5);
+    /* Victoire : les intérêts sont affichés et versés */
+    await page.evaluate(() => { const c = S.rogue.combat; c.frozen = null; c.enemy.hp = 1; RogueUI.draw(); });
+    await page.click('#rogue [data-t="basic"]');
+    await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
+    const paid = await page.evaluate(() => [S.rogue.run.pending.interest, S.rogue.run.pending.gold, S.rogue.run.gold]);
+    assert.equal(paid[0], 25, 'plus de 250 Or en poche : 25 Or d’intérêts');
+    assert.equal(paid[2], 400 - scroll.price + 25 + paid[1]);
+    assert.ok(/25 Or d’intérêts/.test(await page.locator('#rogue .dnjinterest').innerText()), 'les intérêts sont écrits sur l’écran de victoire');
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
 
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
