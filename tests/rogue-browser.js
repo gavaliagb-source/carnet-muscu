@@ -227,6 +227,23 @@ async function main() {
     await page.evaluate(() => { S.rogue.run.stats.wins = 6; S.rogue.run.bossDown = true; RogueUI._endRun('quit'); });
     assert.deepEqual(await page.evaluate(g => [goldN() === g, S.rogue.last.gold, S.rogue.run], goldTest), [true, 0, null], 'aucun Or réel pour une run de test');
 
+    /* Une run sauvegardée avant les potions et les Reliques (10.5.30) se rouvre sans écran noir, et le combat se joue */
+    await page.evaluate(() => {
+      const E = RogueEngine, r = E.newRun({seed: 5, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'}), gold: 0});
+      const run = {...r, id: 'old', phase: 'combat', floor: 1, nodeId: r.map.floors[0][0].id, nodeType: 'combat', pending: null}, c = E.startCombat(run, 'araignee', 1);
+      delete run.potions; delete run.relics; delete run.path; delete c.potions; delete c.relics; delete c.rage; c.player.critChance = 0;
+      S.rogue.run = run; S.rogue.combat = c; RogueUI.draw();
+    });
+    assert.equal(await phase(), 'combat');
+    assert.equal(await page.locator('#rogue .dnjact').count(), 4, 'les 4 actions sont affichées');
+    await page.click('#rogue [data-t="basic"]');
+    await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 2);
+    /* Et si une sauvegarde est vraiment illisible : un écran de secours rend la Clé, jamais d'écran noir */
+    await page.evaluate(() => { S.rogue.keys = 2; S.rogue.combat.enemy = null; RogueUI.draw(); });
+    await page.click('#rogue [data-rg="rescue"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run, S.rogue.keys]), [null, 3]);
+    assert.equal(await phase(), 'lobby');
+
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
     assert.equal(await page.locator('#rogue').count(), 0);

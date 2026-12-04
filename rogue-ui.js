@@ -10,7 +10,14 @@ const RogueUI = (() => {
   const ART = new Set(['arena_dungeon_bg', 'boss_colosse', 'boss_devoreur', 'boss_givrefer', 'elite_alchimiste', 'elite_chevalier', 'elite_hydre', 'mob_araignee', 'mob_golem', 'mob_loup', 'mob_sentinelle', 'mob_spectre', 'rune_bastion', 'rune_belier', 'rune_citadelle', 'rune_contre', 'rune_critique', 'rune_dette', 'rune_echo', 'rune_epines', 'rune_familier', 'rune_faucheuse', 'rune_hemorragie', 'rune_lame', 'rune_lingot', 'rune_metronome', 'rune_midas', 'rune_miroir', 'rune_plaie', 'rune_rempart', 'rune_sanguinaire', 'rune_surcharge', 'rune_tempete', 'rune_tempo', 'rune_titan', 'rune_vampire']);
   const ART_DIR = 'assets/dungeon/';
   const t = (fr, en) => T(fr, en);
-  const st = () => (S.rogue = S.rogue || {keys: START_KEYS, seen: [], unlocked: [], run: null, combat: null, best: 0, runs: 0});
+  /* Une run ou un combat sauvegardé par une version plus ancienne n'a pas encore de sacoche ni de Reliques : on les ajoute, sinon l'écran reste noir */
+  function upgrade(G) {
+    const pots = list => [0, 1].map(k => (list || [])[k] || null);
+    if (G.run) { G.run.potions = pots(G.run.potions); G.run.relics = G.run.relics || []; G.run.path = G.run.path || []; }
+    if (G.combat) { G.combat.potions = pots(G.combat.potions || (G.run && G.run.potions)); G.combat.relics = G.combat.relics || []; G.combat.rage = !!G.combat.rage; }
+    return G;
+  }
+  const st = () => upgrade(S.rogue = S.rogue || {keys: START_KEYS, seen: [], unlocked: [], run: null, combat: null, best: 0, runs: 0});
 
   /* ---------- Icônes au trait, dans le style de l'appli ---------- */
   const P = {
@@ -578,7 +585,14 @@ const RogueUI = (() => {
   function draw() {
     if (!el) return;
     const r = run();
-    const html = screen === 'grimoire' ? grimoireView() : !r ? lobby() : r.phase === 'combat' && combat() ? combatView() : r.phase === 'reward' ? rewardView() : r.phase === 'camp' ? campView() : r.phase === 'shop' ? shopView() : r.phase === 'event' ? eventView() : r.phase === 'note' ? noteView() : r.phase === 'bossWin' ? bossWinView() : mapView();
+    let html;
+    try {
+      html = screen === 'grimoire' ? grimoireView() : !r ? lobby() : r.phase === 'combat' && combat() ? combatView() : r.phase === 'reward' ? rewardView() : r.phase === 'camp' ? campView() : r.phase === 'shop' ? shopView() : r.phase === 'event' ? eventView() : r.phase === 'note' ? noteView() : r.phase === 'bossWin' ? bossWinView() : mapView();
+    } catch (err) {
+      /* Jamais d'écran noir : si une sauvegarde est illisible, on propose de sortir de la run */
+      try { console.error(err); } catch (e) {}
+      html = `${top(null, t('Donjon', 'Dungeon'))}<div class="dnjbody"><div class="dnjcard"><b>${t('Cette run ne peut pas être reprise', 'This run cannot be resumed')}</b><small>${t('Elle vient d’une version plus ancienne. Termine-la pour en relancer une : ta Clé t’est rendue.', 'It comes from an older version. End it to start a new one: your Key is refunded.')}</small></div></div><div class="dnjfoot"><button class="dnjbtn primary" data-rg="rescue">${t('Terminer la run', 'End the run')}</button></div>`;
+    }
     el.innerHTML = html; el.dataset.phase = screen || (r ? r.phase : 'lobby');
     el.classList.toggle('arena', !!r && r.phase === 'combat' && ART.has('arena_dungeon_bg'));
     if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'); if (here) here.scrollIntoView({block: 'center'}); }
@@ -592,6 +606,7 @@ const RogueUI = (() => {
     const a = b.dataset.rg, r = run();
     if (a === 'close') close();
     else if (a === 'start') start();
+    else if (a === 'rescue') { const G = st(); if (G.run) { G.keys = Math.min(KEY_MAX, G.keys + 1); G.run = null; G.combat = null; persist(); } screen = null; draw(); }
     else if (a === 'testkeys' && BETA_KEYS) { const G = st(), add = KEY_MAX - G.keys; if (add > 0) { G.keys = KEY_MAX; G.testKeys = (G.testKeys || 0) + add; persist(); RogueSfx.play('gold'); draw(); } }
     else if (a === 'rune') { const k = +b.dataset.k, list = combat() && r.phase === 'combat' ? combat().runes : r.runes; sel = list[k] && sel !== k ? k : -1; tip = null; RogueSfx.play('tick'); draw(); }
     else if (a === 'tip') { tip = tip === b.dataset.k ? null : b.dataset.k; sel = -1; RogueSfx.play('tick'); draw(); }
