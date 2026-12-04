@@ -56,6 +56,11 @@ async function main() {
       RogueUI.draw();
     });
     await page.click('#rogue .dnjnode.open');
+    /* Le pari avant un combat normal : combattre ou esquiver contre un Présage */
+    assert.equal(await phase(), 'ante');
+    assert.equal(await page.locator('#rogue .dnjchoice').count(), 2);
+    assert.ok(await page.evaluate(() => !!RogueEngine.OMENS[S.rogue.run.pending.ante.omen]));
+    await page.click('#rogue [data-rg="fight"]');
     assert.equal(await phase(), 'combat');
     assert.equal(await page.locator('#rogue .dnjact').count(), 4, '4 boutons d’action');
     assert.ok(await page.locator('#rogue .dnjintent span').count(), 'l’intention ennemie est affichée');
@@ -697,6 +702,57 @@ async function main() {
     await page.click('#rogue .dnjlogc [data-rg="copylog"]');
     await page.waitForFunction(() => /abandon/.test(window.__clip));
     await page.click('#rogue [data-rg="hall"]');
+
+    /* 10.5.48 : Défi du jour, Présages, Sceaux de Deck, écran de fin plus parlant */
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 3; S.rogue.daily = null; S.rogue.seals = {}; S.rogue.best = 0; S.rogue.biome = 'givre'; S.rogue.deck = 'marchand'; S.rogue.tiers = {};
+      S.guild = {id: 'g1', me: 'moi', name: 'Test', mem: [{uid: 'moi', n: 'Moi'}, {uid: 'a', n: 'Alix', dj: {d: RogueUI.dailyOf().day, f: 12, h: 900, w: 1}}, {uid: 'b', n: 'Bo', dj: {d: RogueUI.dailyOf().day, f: 3, h: 4000, w: 0}}, {uid: 'c', n: 'Hier', dj: {d: '2020-01-01', f: 12, h: 9, w: 1}}]}; RogueUI.draw(); });
+    const dj = await page.evaluate(() => RogueUI.dailyOf());
+    assert.ok(/^DJ-\d{8}$/.test(dj.code) && dj.tier >= 1 && dj.tier <= 3);
+    assert.deepEqual(await page.evaluate(() => [RogueUI.dailyOf('2026-12-04'), RogueUI.dailyOf('2026-12-04')].map(x => JSON.stringify(x)).reduce((a, b) => a === b)), true, 'le même défi pour tout le monde ce jour-là');
+    assert.notEqual(await page.evaluate(() => RogueUI.dailyOf('2026-12-04').code), await page.evaluate(() => RogueUI.dailyOf('2026-12-05').code));
+    assert.equal(await page.locator('#rogue .dnjdaily .dnjrank span').count(), 2, 'seuls les résultats du jour sont classés');
+    assert.ok(/1\. Alix/.test(await page.locator('#rogue .dnjdaily .dnjrank').innerText()), 'Boss vaincu passe devant');
+    assert.equal(await page.evaluate(() => RogueUI.dailyPub()), null, 'rien à publier avant d’avoir joué');
+    await page.click('#rogue [data-rg="daily"]');
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.code, r.biome, r.deck, r.tier, r.shared, r.daily, S.rogue.keys, S.rogue.daily.on]; }), [dj.code, dj.biome, dj.deck, dj.tier, true, dj.day, 2, 1], 'le défi impose Seed, Biome, Deck et Palier');
+    assert.equal(await page.evaluate(() => RogueUI.dailyPub()), null, 'une tentative en cours n’est pas publiée');
+    /* Esquive : le Présage est appliqué, sans Or ni Rune, et le journal le note */
+    await page.evaluate(() => { const r = S.rogue.run; r.map.floors[0].forEach(n => { n.type = 'combat'; n.enemy = 'loup'; }); r.hp = 10; RogueUI.draw(); });
+    await page.click('#rogue .dnjnode.open');
+    assert.equal(await phase(), 'ante');
+    await page.evaluate(() => { S.rogue.run.pending.ante.omen = 'souffle'; RogueUI.draw(); });
+    assert.ok(/Souffle/i.test(await page.locator('#rogue .dnjchoice.dodgec').innerText()));
+    const dodgeGold = await page.evaluate(() => S.rogue.run.gold);
+    await page.click('#rogue [data-rg="dodge"]');
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.phase, r.floor, r.gold, r.hp, r.dodges, r.log.path[r.log.path.length - 1].salle, r.runes.filter(Boolean).length]; }),
+      ['map', 1, dodgeGold, 10 + await page.evaluate(() => Math.round(S.rogue.run.player.maxHp * .15 * (RogueEngine.tierMods(S.rogue.run.tier).heal))), 1, 'esquive:souffle', await page.evaluate(() => RogueEngine.DECKS[S.rogue.run.deck].rune ? 1 : 0)]);
+    /* Pas d'esquive devant une Élite, un Gardien ou un Boss */
+    await page.evaluate(() => { const r = S.rogue.run, b = r.map.floors[11][0]; r.floor = 12; r.nodeId = b.id; r.nodeType = 'boss'; r.phase = 'combat'; r.pending = null; r.stats.maxHit = 777;
+      const c = RogueEngine.startCombat(r, b.enemy, 12); c.enemy.hp = 1; c.enemy.guard = 0; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
+    await page.click('#rogue [data-t="basic"]');
+    await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
+    assert.deepEqual(await page.evaluate(() => [S.rogue.seals[S.rogue.run.deck][S.rogue.run.biome], S.rogue.run.sealUp]), [dj.tier, dj.tier], 'Sceau du Deck gagné au Palier du défi');
+    assert.equal(await page.evaluate(() => S.rogue.tiers[S.rogue.run.biome] || 1), dj.tier === 1 ? 2 : 1, 'le défi n’ouvre un Palier que si c’était ton Palier le plus haut');
+    await page.evaluate(() => RogueUI._endRun('cash'));
+    const pub = await page.evaluate(() => RogueUI.dailyPub());
+    assert.deepEqual([pub.d, pub.f, pub.w, pub.h >= 777], [dj.day, 12, 1, true]);
+    const endTxt = await page.locator('#rogue').innerText();
+    assert.ok(/Nouveau record : étage 12/i.test(endTxt) && /Sceau gagné/i.test(endTxt) && /Défi du jour terminé/i.test(endTxt) && /Prochain objectif/i.test(endTxt), 'écran de fin : record, Sceau, défi, objectif');
+    await page.click('#rogue [data-rg="hall"]');
+    assert.equal(await page.locator('#rogue [data-rg="daily"]').count(), 0, 'une seule tentative par jour');
+    assert.ok(/Toi/.test(await page.locator('#rogue .dnjdaily .dnjrank span.me').innerText()));
+    assert.equal(await page.locator('#rogue .dnjdaily .dnjrank span').count(), 3);
+    assert.equal(await page.locator('#rogue .dnjseals i.on').count(), 1);
+    assert.equal(await page.locator('#rogue .dnjseals i').count(), 16);
+    /* Défaite : on voit contre qui, et ce qu'il lui restait */
+    await page.click('#rogue [data-rg="start"]');
+    await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'chevalier', 1); c.player.hp = 1; c.player.shield = 0; c.enemy.intent = {dmg: 50}; S.rogue.combat = c; RogueUI.draw(); });
+    await page.click('#rogue [data-t="endTurn"]');
+    await page.waitForFunction(() => !S.rogue.run && S.rogue.last && S.rogue.last.killer, null, {timeout: 20000});
+    assert.ok(/Tombé contre Chevalier/i.test(await page.locator('#rogue').innerText()) && /Il lui restait 100 % de ses PV/i.test(await page.locator('#rogue').innerText()));
+    assert.equal(await page.evaluate(() => S.rogue.last.record), false);
+    await page.click('#rogue [data-rg="hall"]');
+    await page.evaluate(() => { S.guild = null; S.rogue.biome = 'catacombes'; S.rogue.deck = 'aventurier'; RogueUI.draw(); });
 
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });

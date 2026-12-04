@@ -624,6 +624,26 @@ const RogueEngine = (() => {
     const fams = biome(run).loot, liked = fams.length ? options.filter(x => fams.includes(x.arch)) : [];
     return fams.length && r.next() < BIOME_LOOT && liked.length ? r.pick(liked) : r.pick(options);
   }
+  /* Le pari : avant un combat normal, on peut l'esquiver contre un Présage. On renonce à l'Or, à la Rune et aux intérêts de ce combat. */
+  const OMENS = {
+    butin: {name: ['Butin doublé', 'Double loot'], desc: ['L’Or de ton prochain combat gagné est doublé.', 'The Gold of your next won fight is doubled.']},
+    bon: {name: ['Bon du marchand', 'Merchant’s voucher'], free: 2, desc: ['2 relances gratuites dans ta prochaine Boutique.', '2 free rerolls in your next Shop.']},
+    eclat: {name: ['Éclat runique', 'Runic shard'], desc: ['Les prochaines Runes gagnées en combat portent toutes une Édition.', 'The next Runes won in a fight all carry an Edition.']},
+    souffle: {name: ['Souffle', 'Breather'], heal: .15, desc: ['Tu récupères 15 % de tes PV max tout de suite.', 'You recover 15% of your max HP right away.']}
+  };
+  function omenFor(run) {
+    const r = MapGen.rng(run.rng), id = r.pick(Object.keys(OMENS).filter(k => k !== 'souffle' || !has(run, 'calice')));
+    return {run: {...run, rng: r.state}, omen: id};
+  }
+  function dodge(run, id) {
+    if (!OMENS[id]) return null;
+    const next = {...run, dodges: (run.dodges || 0) + 1};
+    if (id === 'butin') next.ambush = true;
+    else if (id === 'bon') next.omenFree = (run.omenFree || 0) + OMENS.bon.free;
+    else if (id === 'eclat') next.omenEd = true;
+    else if (id === 'souffle') next.hp = Math.min(run.player.maxHp, run.hp + healOut(run, run.player.maxHp * OMENS.souffle.heal));
+    return next;
+  }
   const rollEdition = (r, chance) => r.next() < chance ? r.weighted([['or', 50], ['prisme', 35], ['neg', 15]]) : null;
   /* Pose une Rune : dans l'emplacement demandé, sinon le premier libre, sinon au bout (une Négative apporte sa place). null si ça ne rentre pas. */
   function place(runes, rune, slot, extra = 0) {
@@ -658,11 +678,12 @@ const RogueEngine = (() => {
     if (has(run, 'bourse')) reward.gold = Math.round(reward.gold * RELICS.bourse.gold);
     reward.gold = goldOf(run, reward.gold);
     /* Éditions spéciales et Parchemin : tirés en dernier, pour ne pas changer le reste du butin d'une même graine */
-    for (const id of [...reward.offer, reward.rune].filter(Boolean)) { const ed = rollEdition(r, (type === 'elite' ? .2 : .08) * (biome(run).editions || 1)); if (ed) reward.eds[id] = ed; }
+    for (const id of [...reward.offer, reward.rune].filter(Boolean)) { const ed = rollEdition(r, run.omenEd ? 1 : (type === 'elite' ? .2 : .08) * (biome(run).editions || 1)); if (ed) reward.eds[id] = ed; }
+    const shard = !!run.omenEd && [...reward.offer, reward.rune].some(Boolean);
     if (type === 'elite' && r.next() < .4) { const open = ACTIONS.filter(k => lvl(run, k) < MASTERY.max); if (open.length) reward.scroll = r.pick(open); }
     /* Le Gardien laisse le choix entre 3 Reliques de Boss */
     if (guardian) { const left = BOSS_RELICS.filter(id => !has(run, id)); reward.bossRelics = []; while (reward.bossRelics.length < 3 && left.length) reward.bossRelics.push(left.splice(Math.floor(r.next() * left.length), 1)[0]); }
-    return {run: {...run, rng: r.state}, reward};
+    return {run: {...run, rng: r.state, ...(shard ? {omenEd: false} : {})}, reward};
   }
 
   /* Place une Rune dans le premier emplacement libre. Renvoie null si la barre est pleine. */
@@ -742,8 +763,8 @@ const RogueEngine = (() => {
     const left = SHOP_RELICS.filter(id => !has(run, id)), relicId = left.length ? r.pick(left) : null;
     const open = ACTIONS.filter(k => lvl(run, k) < MASTERY.max), scrolls = [];
     while (scrolls.length < SHOP.scrolls + (biome(run).scrolls || 0) && open.length) { const k = r.pick(open); open.splice(open.indexOf(k), 1); scrolls.push({id: k, price: priceOf(run, scrollPrice(run, k)), sold: false}); }
-    return {run: {...run, rng: r.state}, shop: {items, scrolls, potions: [first, second].map(id => ({id, price: priceOf(run, POTIONS[id].price), sold: false})),
-      relic: relicId ? {id: relicId, price: priceOf(run, RELICS[relicId].price), sold: false} : null, rerolls: 0, spent: 0, free: (has(run, 'jeton') ? 1 : 0) + (deckOf(run).reroll || 0), rerollMult: mods(run).reroll,
+    return {run: {...run, rng: r.state, omenFree: 0}, shop: {items, scrolls, potions: [first, second].map(id => ({id, price: priceOf(run, POTIONS[id].price), sold: false})),
+      relic: relicId ? {id: relicId, price: priceOf(run, RELICS[relicId].price), sold: false} : null, rerolls: 0, spent: 0, free: (has(run, 'jeton') ? 1 : 0) + (deckOf(run).reroll || 0) + (run.omenFree || 0), rerollMult: mods(run).reroll,
       seal: (ed => ({ed, price: priceOf(run, SHOP.seals[ed]), sold: false}))(r.pick(Object.keys(SHOP.seals)))}};
   }
   function shopReroll(run, shop, unlocked = Runes.starters()) {
@@ -935,7 +956,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.min(run.gold, run.shopDebt || 0); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {AP, TUNE, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {AP, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

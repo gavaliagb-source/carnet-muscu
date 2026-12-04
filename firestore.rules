@@ -306,7 +306,11 @@ service cloud.firestore {
       match /m/{uid} {          // fiche d'un membre : seulement la sienne
         allow read: if signedIn();
         allow create, update: if isMe(uid) && !(request.auth.uid in guild(gid).get('ban', []))
-          && d().keys().hasOnly(['n','l','r','f','x0','xp','wk','wkk','rp','rk','qp','qk','t','ts','cm','cr','cl','lk','cv','ra'])
+          && d().keys().hasOnly(['n','l','r','f','x0','xp','wk','wkk','rp','rk','qp','qk','t','ts','cm','cr','cl','lk','cv','ra','dj'])
+          // Défi du jour du Donjon : date, étage, plus gros coup, Boss vaincu
+          && (!('dj' in d()) || (d().dj is map && d().dj.keys().hasOnly(['d', 'f', 'h', 'w'])
+            && d().dj.d is string && d().dj.d.size() == 10 && d().dj.f is int && d().dj.f >= 0 && d().dj.f <= 200
+            && d().dj.h is number && d().dj.h >= 0 && d().dj.w is int && d().dj.w >= 0 && d().dj.w <= 1))
           && capMax('xp', 5000000) && capRise('xp', 30000)
           && capMax('wk', 200000) && capMax('rp', 200000) && capMax('qp', 200000)
           && (!('cm' in d()) || (d().cm is list && d().cm.size() <= 15))

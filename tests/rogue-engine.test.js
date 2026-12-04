@@ -1745,3 +1745,33 @@ test('10.5.46 : le Gardien n’est jamais aussi une Élite de la même carte', (
     assert.deepEqual(MapGen.generate(seed), map, 'toujours reproductible');
   }
 });
+
+test('10.5.48 : esquiver un combat contre un Présage (butin doublé, relances gratuites, Éditions, souffle)', () => {
+  const base = {...run({gold: 100}), hp: 50};
+  const a = Engine.omenFor({...base, rng: 3}), b = Engine.omenFor({...base, rng: 3});
+  assert.equal(a.omen, b.omen, 'même graine, même Présage');
+  assert.ok(Engine.OMENS[a.omen]);
+  const seen = new Set(); for (let s = 1; s <= 80; s++) seen.add(Engine.omenFor({...base, rng: s}).omen);
+  assert.deepEqual([...seen].sort(), Object.keys(Engine.OMENS).sort(), 'les 4 Présages peuvent sortir');
+  for (let s = 1; s <= 80; s++) assert.notEqual(Engine.omenFor({...base, relics: ['calice'], rng: s}).omen, 'souffle', 'jamais de soin avec le Calice');
+  for (const o of Object.values(Engine.OMENS)) assert.ok(o.name[1] && o.desc[0].length > 10 && o.desc[1].length > 10);
+  assert.equal(Engine.dodge(base, 'inconnu'), null);
+  /* rien n'est gagné sur le moment : ni Or, ni Rune */
+  for (const id of Object.keys(Engine.OMENS)) { const out = Engine.dodge(base, id); assert.equal(out.gold, 100); assert.deepEqual(out.runes, base.runes); assert.equal(out.dodges, 1); }
+  assert.equal(Engine.dodge(base, 'butin').ambush, true);
+  assert.equal(Engine.dodge(base, 'souffle').hp, 50 + Math.round(base.player.maxHp * .15));
+  assert.equal(Engine.dodge({...base, hp: base.player.maxHp - 2}, 'souffle').hp, base.player.maxHp, 'jamais au-dessus du maximum');
+  /* Bon du marchand : 2 relances gratuites dans la prochaine Boutique, puis c'est consommé */
+  const bon = Engine.dodge(base, 'bon'), shop = Engine.openShop(bon);
+  assert.deepEqual([bon.omenFree, shop.shop.free, shop.run.omenFree], [2, 2, 0]);
+  assert.equal(Engine.rerollCost(shop.shop), 0);
+  assert.equal(Engine.openShop(shop.run).shop.free, 0);
+  /* Éclat runique : toutes les Runes du prochain butin portent une Édition, une seule fois */
+  const ec = Engine.dodge(base, 'eclat');
+  for (let s = 1; s <= 30; s++) {
+    const out = Engine.rollReward({...ec, rng: s}, 'combat');
+    assert.ok(out.reward.offer.length && out.reward.offer.every(id => out.reward.eds[id]), 'chaque Rune offerte a une Édition');
+    assert.equal(out.run.omenEd, false);
+  }
+  assert.equal(Engine.rollReward({...ec, rng: 4}, 'boss').run.omenEd, true, 'un butin sans Rune ne consomme pas l’Éclat');
+});
