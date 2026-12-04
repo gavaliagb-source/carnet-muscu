@@ -1,0 +1,123 @@
+/* Donjon roguelite (V1) : hasard reproductible et carte procédurale.
+   Une carte = 6 étages du bas vers le haut. Étage 1 : 2 ou 3 combats. Étages 2 à 5 : 2 ou 3 cases reliées. Étage 6 : le Boss.
+   Tout dépend d'une graine : la même graine redonne exactement la même carte (sauvegarde et tests). */
+const RogueMap = (() => {
+  const FLOORS = 6, INFINITE_GROWTH = 1.45, FLOOR_GROWTH = .15;
+  const MOBS = ['loup', 'golem', 'araignee', 'sentinelle', 'spectre'];
+  const ELITES = ['chevalier', 'hydre', 'alchimiste'];
+  const BOSSES = ['givrefer', 'devoreur', 'colosse'];
+  const TYPES = ['combat', 'elite', 'mystery', 'shop', 'camp', 'boss'];
+
+  /* mulberry32 : l'état est un simple entier, donc il se sauvegarde dans la run */
+  function step(state) {
+    const a = (state + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return [((t ^ (t >>> 14)) >>> 0) / 4294967296, a];
+  }
+  function rng(seed) {
+    let state = seed | 0;
+    const next = () => { const [value, after] = step(state); state = after; return value; };
+    return {
+      next, int: (min, max) => min + Math.floor(next() * (max - min + 1)),
+      pick: list => list[Math.floor(next() * list.length)],
+      weighted: entries => { let roll = next() * entries.reduce((a, e) => a + e[1], 0); for (const [item, weight] of entries) { if ((roll -= weight) < 0) return item; } return entries[entries.length - 1][0]; },
+      get state() { return state; }
+    };
+  }
+
+  /* Types permis par étage : pas d'Élite ni de Feu de camp trop tôt */
+  const WEIGHTS = {combat: 40, mystery: 22, elite: 16, shop: 12, camp: 10};
+  const allowed = floor => floor <= 2 ? ['combat', 'mystery'] : floor === 3 ? ['combat', 'elite', 'mystery', 'shop'] : ['combat', 'elite', 'mystery', 'shop', 'camp'];
+  const withEnemy = (node, r) => node.type === 'combat' ? {...node, enemy: r.pick(MOBS)} : node.type === 'elite' ? {...node, enemy: r.pick(ELITES)} : node;
+
+  /* Relie deux étages : chaque case du bas a au moins une sortie, chaque case du haut au moins une entrée, et les chemins peuvent se croiser */
+  function link(lower, upper, r) {
+    lower.forEach((node, i) => {
+      const anchor = lower.length === 1 ? Math.floor((upper.length - 1) / 2) : Math.round(i * (upper.length - 1) / (lower.length - 1));
+      const targets = new Set([anchor]);
+      if (upper.length > 1 && r.next() < .5) targets.add(Math.max(0, Math.min(upper.length - 1, anchor + (r.next() < .5 ? -1 : 1))));
+      node.next = [...targets].sort((a, b) => a - b).map(j => upper[j].id);
+    });
+    upper.forEach((node, j) => {
+      if (lower.some(n => n.next.includes(node.id))) return;
+      const from = lower[Math.round(j * (lower.length - 1) / Math.max(1, upper.length - 1))];
+      from.next = [...from.next, node.id];
+    });
+  }
+
+  function floorNodes(floor, r) {
+    const n = r.int(2, 3), kinds = allowed(floor), used = new Set();
+    return Array.from({length: n}, (_, col) => {
+      const options = kinds.filter(k => !((k === 'shop' || k === 'camp') && used.has(k))).map(k => [k, WEIGHTS[k]]);
+      const type = floor === 1 ? 'combat' : r.weighted(options);
+      used.add(type);
+      return {id: `${floor}-${col}`, floor, col, type, next: []};
+    });
+  }
+
+  function generate(seed) {
+    const r = rng(seed), floors = [];
+    for (let floor = 1; floor < FLOORS; floor++) floors.push(floorNodes(floor, r));
+    const flat = () => floors.flat();
+    const swap = (type, okFloors, from) => {
+      if (flat().some(n => n.type === type)) return;
+      const pool = flat().filter(n => okFloors.includes(n.floor) && from.includes(n.type));
+      const fallback = flat().filter(n => okFloors.includes(n.floor) && n.type !== 'camp');
+      const node = (pool.length ? r.pick(pool) : r.pick(fallback));
+      node.type = type;
+    };
+    /* Garanties d'une run intéressante : un Feu de camp avant le Boss, au moins une Boutique et une Élite */
+    if (!floors[4].some(n => n.type === 'camp')) r.pick(floors[4]).type = 'camp';
+    swap('shop', [3, 4], ['combat', 'mystery']);
+    swap('elite', [3, 4, 5], ['combat', 'mystery']);
+    floors.forEach((nodes, i) => { floors[i] = nodes.map(n => withEnemy(n, r)); });
+    const boss = r.pick(BOSSES);
+    floors.push([{id: `${FLOORS}-0`, floor: FLOORS, col: 0, type: 'boss', enemy: boss, next: []}]);
+    for (let i = 0; i < floors.length - 1; i++) link(floors[i], floors[i + 1], r);
+    return {seed: seed | 0, rng: r.state, boss, floors};
+  }
+
+  /* Mode Infini : ajoute l'étage suivant. Un Boss revient tous les 3 étages. */
+  function extend(map) {
+    const r = rng(map.rng), floor = map.floors.length + 1;
+    let nodes;
+    if ((floor - FLOORS) % 3 === 0) nodes = [{id: `${floor}-0`, floor, col: 0, type: 'boss', enemy: r.pick(BOSSES), next: []}];
+    else nodes = floorNodes(floor, r).map(n => withEnemy(n, r));
+    const floors = map.floors.map(list => list.map(n => ({...n, next: [...n.next]})));
+    floors.push(nodes);
+    link(floors[floors.length - 2], nodes, r);
+    return {...map, rng: r.state, floors};
+  }
+
+  /* PV et dégâts des ennemis : +15 % par étage jusqu'au Boss, puis +45 % par étage en Mode Infini */
+  const scale = floor => floor <= FLOORS ? 1 + FLOOR_GROWTH * (floor - 1)
+    : (1 + FLOOR_GROWTH * (FLOORS - 1)) * Math.pow(INFINITE_GROWTH, floor - FLOORS);
+
+  const node = (map, id) => map.floors.flat().find(n => n.id === id) || null;
+  const choices = (map, currentId) => currentId ? (node(map, currentId)?.next || []).map(id => node(map, id)) : map.floors[0].slice();
+
+  /* Vérifie les règles de structure. Renvoie la liste des problèmes (vide = carte valide). */
+  function validate(map) {
+    const problems = [], floors = map.floors;
+    if (floors.length < FLOORS) problems.push('floors');
+    floors.forEach((nodes, i) => {
+      const floor = i + 1, top = floor >= FLOORS && nodes.length === 1 && nodes[0].type === 'boss';
+      if (floor === FLOORS && !top) problems.push('boss-top');
+      if (floor === 1 && nodes.some(n => n.type !== 'combat')) problems.push('floor1-combat');
+      if (!top && (nodes.length < 2 || nodes.length > 3)) problems.push(`count-${floor}`);
+      nodes.forEach(n => {
+        if (!TYPES.includes(n.type)) problems.push(`type-${n.id}`);
+        if ((n.type === 'combat' || n.type === 'elite' || n.type === 'boss') && !n.enemy) problems.push(`enemy-${n.id}`);
+        if (i < floors.length - 1 && !n.next.length) problems.push(`no-exit-${n.id}`);
+        if (n.next.some(id => !floors[i + 1]?.some(m => m.id === id))) problems.push(`bad-link-${n.id}`);
+        if (i > 0 && !floors[i - 1].some(m => m.next.includes(n.id))) problems.push(`no-entry-${n.id}`);
+      });
+    });
+    return problems;
+  }
+
+  return {FLOORS, MOBS, ELITES, BOSSES, TYPES, INFINITE_GROWTH, rng, step, generate, extend, scale, node, choices, validate};
+})();
+
+if (typeof module !== 'undefined') module.exports = RogueMap;
