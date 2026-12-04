@@ -18,7 +18,8 @@ async function main() {
     const url = process.argv[2] || 'http://localhost:8770/';
     await page.goto(url);
     await page.waitForFunction(() => typeof RogueUI === 'object' && typeof render === 'function');
-    const idle = () => page.waitForFunction(() => !document.querySelector('#rogue.busy'));
+    /* au repos = plus d'animation, et un combat terminé a bien été refermé (la transition prend 0,7 s) */
+    const idle = () => page.waitForFunction(() => !document.querySelector('#rogue.busy') && !(S.rogue.combat && S.rogue.combat.over));
     const phase = () => page.evaluate(() => document.getElementById('rogue')?.dataset.phase);
     const act = async type => { await page.click(`#rogue [data-t="${type}"]`); await page.click('#rogue .dnjtop b').catch(() => {}); await idle(); };
 

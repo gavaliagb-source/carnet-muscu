@@ -483,3 +483,16 @@ test('2 000 combats joués au hasard : jamais de plantage, de NaN ni de PV néga
     if (state.over) assert.doesNotThrow(() => Engine.finishCombat(base, state));
   }
 });
+
+/* ---------- Images ---------- */
+test('chaque image annoncée par l’interface existe en WebP dans assets/dungeon, et rien ne traîne en trop', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'rogue-ui.js'), 'utf8');
+  const listed = [...ui.match(/const ART = new Set\(\[(.*?)\]\)/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
+  const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
+  assert.deepEqual(files, listed.map(n => n + '.webp'));
+  const expected = [...Runes.CATALOG.map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), 'arena_dungeon_bg'].sort();
+  assert.deepEqual(listed, expected, 'les 24 Runes, les 11 ennemis et le fond d’arène');
+  const weight = files.reduce((sum, f) => sum + fs.statSync(path.join(__dirname, '..', 'assets', 'dungeon', f)).size, 0);
+  assert.ok(weight < 1.2e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+});

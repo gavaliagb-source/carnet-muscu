@@ -6,8 +6,9 @@ const RogueUI = (() => {
   const R = RogueRunes, M = RogueMap, E = RogueEngine;
   const KEY_MAX = 5, START_KEYS = 3, UNLOCK_LV = 5;
   const PAY = {win: 5, winCap: 30, boss: 50, infinite: 10, cap: 150};
-  /* Images déjà livrées dans dungeon/ (sans l'extension .webp). Tant qu'une image manque, un dessin de remplacement est affiché, sans requête réseau. */
-  const ART = new Set([]);
+  /* Images déjà livrées dans assets/dungeon/ (sans l'extension .webp). Tant qu'une image manque, un dessin de remplacement est affiché, sans requête réseau. */
+  const ART = new Set(['arena_dungeon_bg', 'boss_colosse', 'boss_devoreur', 'boss_givrefer', 'elite_alchimiste', 'elite_chevalier', 'elite_hydre', 'mob_araignee', 'mob_golem', 'mob_loup', 'mob_sentinelle', 'mob_spectre', 'rune_bastion', 'rune_belier', 'rune_citadelle', 'rune_contre', 'rune_critique', 'rune_dette', 'rune_echo', 'rune_epines', 'rune_familier', 'rune_faucheuse', 'rune_hemorragie', 'rune_lame', 'rune_lingot', 'rune_metronome', 'rune_midas', 'rune_miroir', 'rune_plaie', 'rune_rempart', 'rune_sanguinaire', 'rune_surcharge', 'rune_tempete', 'rune_tempo', 'rune_titan', 'rune_vampire']);
+  const ART_DIR = 'assets/dungeon/';
   const t = (fr, en) => T(fr, en);
   const st = () => (S.rogue = S.rogue || {keys: START_KEYS, seen: [], unlocked: [], run: null, combat: null, best: 0, runs: 0});
 
@@ -50,11 +51,11 @@ const RogueUI = (() => {
     return raw.replace('#', num(shown)) + (rune.plus && PLUS_NOTE[rune.id] ? ' ' + name(PLUS_NOTE[rune.id]) : '');
   }
   const runeName = rune => name(R.get(rune.id).name) + (rune.plus ? ' +' : '');
-  const art = (file, fallback) => ART.has(file) ? `<img src="dungeon/${file}.webp" alt="" decoding="async" draggable="false">` : fallback;
+  const art = (file, fallback) => ART.has(file) ? `<img src="${ART_DIR}${file}.webp" alt="" decoding="async" draggable="false">` : fallback;
   function runeTile(rune, cls = '') {
     if (!rune) return `<span class="dnjrune vide ${cls}">${i('plus', 20)}</span>`;
     const d = R.get(rune.id), c = RAR[d.rarity][2];
-    return `<span class="dnjrune ${cls}${rune.off ? ' off' : ''}" style="--rc:${c}">${art('rune_' + rune.id, i(ARCH[d.arch], 26))}${rune.plus ? '<em>+</em>' : ''}<small>${esc(name(d.name).replace(/^Rune (d’)?/, ''))}</small></span>`;
+    return `<span class="dnjrune ${cls}${rune.off ? ' off' : ''}${ART.has('rune_' + rune.id) ? ' art' : ''}" style="--rc:${c}">${art('rune_' + rune.id, i(ARCH[d.arch], 26))}${rune.plus ? '<em>+</em>' : ''}<small>${esc(name(d.name).replace(/^Rune (d’)?/, ''))}</small></span>`;
   }
   const enemyArt = (id, tier) => art((tier === 'mob' ? 'mob_' : tier + '_') + id, `<span class="dnjph" style="--tc:${TIER[tier]}">${i(tier === 'boss' ? 'boss' : tier === 'elite' ? 'elite' : 'combat', 64)}</span>`);
 
@@ -381,6 +382,7 @@ const RogueUI = (() => {
     const r = run();
     const html = !r ? lobby() : r.phase === 'combat' && combat() ? combatView() : r.phase === 'reward' ? rewardView() : r.phase === 'camp' ? campView() : r.phase === 'note' ? noteView() : r.phase === 'bossWin' ? bossWinView() : mapView();
     el.innerHTML = html; el.dataset.phase = r ? r.phase : 'lobby';
+    el.classList.toggle('arena', !!r && r.phase === 'combat' && ART.has('arena_dungeon_bg'));
     if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'); if (here) here.scrollIntoView({block: 'center'}); }
   }
 
@@ -464,7 +466,7 @@ const RogueUI = (() => {
 .dnjrunes{padding:2px 12px 6px;position:relative;max-width:560px;width:100%;margin:0 auto}.dnjslots{display:flex;align-items:center;justify-content:center;gap:2px}.dnjsep{width:10px;height:2px;background:#3a4050;border-radius:2px}
 .dnjslot{background:none;border:0;padding:0;touch-action:none;transition:transform .12s}.dnjslot.on .dnjrune{box-shadow:0 0 0 2px #fff,0 0 18px -2px var(--rc,#fff)}
 .dnjrune{--rc:#3a4050;width:66px;height:66px;border-radius:14px;border:2px solid var(--rc);background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 28%,#14161b),#14161b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;color:var(--rc);flex:none;overflow:hidden}
-.dnjrune img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}.dnjrune small{font-size:9.5px;color:#dfe3ea;line-height:1.05;text-align:center;padding:0 3px;max-height:21px;overflow:hidden;position:relative}.dnjrune em{position:absolute;top:1px;right:5px;font-style:normal;font-weight:900;color:#ffc857;font-size:15px}
+.dnjrune img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}.dnjrune.art small{position:absolute;left:0;right:0;bottom:0;padding:9px 2px 3px;background:linear-gradient(#0000,#000d 55%);font-weight:700;max-height:none;white-space:nowrap;text-overflow:ellipsis}.dnjrune.art em{text-shadow:0 1px 3px #000;z-index:1}.dnjrune small{font-size:9.5px;color:#dfe3ea;line-height:1.05;text-align:center;padding:0 3px;max-height:21px;overflow:hidden;position:relative}.dnjrune em{position:absolute;top:1px;right:5px;font-style:normal;font-weight:900;color:#ffc857;font-size:15px}
 .dnjrune.vide{border-style:dashed;color:#3a4050}.dnjrune.vide b{font-size:20px;font-weight:400}.dnjrune.off{filter:grayscale(1) brightness(.5)}
 .dnjslot.pop .dnjrune{animation:dnjPop .3s ease}@keyframes dnjPop{0%{transform:scale(1)}40%{transform:scale(1.22);box-shadow:0 0 22px 2px var(--rc)}100%{transform:scale(1)}}
 .dnjtotal{position:absolute;left:50%;top:70px;transform:translateX(-50%) scale(.9);background:#000c;border:1px solid #ffc85766;color:#ffc857;border-radius:99px;padding:3px 12px;font-size:14px;opacity:0;transition:opacity .1s,transform .1s;white-space:nowrap;z-index:4;pointer-events:none}.dnjtotal.on{opacity:1;transform:translateX(-50%) scale(1)}
@@ -473,7 +475,8 @@ const RogueUI = (() => {
 .dnjstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 14px;position:relative}.dnjstage:before{content:'';position:absolute;left:8%;right:8%;bottom:6%;height:26%;border-radius:50%;background:radial-gradient(closest-side,#7c5cff22,#0000);pointer-events:none}
 .dnjenemy{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:330px}
 .dnjintent{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:28px}.dnjintent span{display:inline-flex;align-items:center;gap:5px;background:#181b20;border:1px solid #2c313a;border-radius:99px;padding:4px 10px;font-weight:800;font-size:13px}.dnjintent .atk{color:#ff8a8a;border-color:#ef444466}.dnjintent .warn{color:#ffc857;border-color:#ffc85766}
-.dnjport{width:min(40vw,150px);aspect-ratio:1;border-radius:22px;overflow:hidden;display:grid;place-items:center;transition:opacity .5s,transform .5s}.dnjport img{width:100%;height:100%;object-fit:cover}.dnjport.dead{opacity:0;transform:scale(.7) rotate(8deg)}
+.dnj.arena{background:linear-gradient(#0c0d12f2 0,#0c0d1299 20%,#0c0d1233 46%,#0c0d12cc 66%,#0c0d12 80%),url(assets/dungeon/arena_dungeon_bg.webp) center 30%/cover no-repeat,#0c0d12}.dnj.arena .dnjstage:before{display:none}
+.dnjport{box-shadow:0 14px 34px -10px #000;width:min(52vw,210px);aspect-ratio:1;border-radius:22px;overflow:hidden;display:grid;place-items:center;transition:opacity .5s,transform .5s}.dnjport img{width:100%;height:100%;object-fit:cover}.dnjport.mob{border:2px solid #7c879899}.dnjport.elite{border:2px solid #c084fc}.dnjport.boss{border:2px solid #ffb020;box-shadow:0 0 34px -6px #ffb02088,0 14px 34px -10px #000}.dnjport.dead{opacity:0;transform:scale(.7) rotate(8deg)}
 .dnjph{width:100%;height:100%;display:grid;place-items:center;color:var(--tc);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--tc) 30%,#14161b),#14161b 75%);border:2px solid color-mix(in srgb,var(--tc) 55%,#14161b);border-radius:22px}
 .dnjport.shake{animation:dnjShake .28s}.dnjme.shake{animation:dnjShake .28s}@keyframes dnjShake{0%,100%{transform:none}25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}.dnjport.lunge{animation:dnjLunge .3s}@keyframes dnjLunge{50%{transform:translateY(16px) scale(1.06)}}
 .dnjname{font-size:15px}.dnjbar{position:relative;display:block;width:100%;height:18px;border-radius:9px;background:#0008;border:1px solid #2c313a;overflow:hidden}.dnjbar i{position:absolute;inset:0 auto 0 0;transition:width .3s ease}.dnjbar b{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;text-shadow:0 1px 2px #000}
@@ -497,7 +500,7 @@ const RogueUI = (() => {
 @keyframes dnjPulse{50%{box-shadow:0 0 0 6px #c6f13533,0 0 26px #c6f13588}}
 .dnjlegend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;color:#8d95a3;font-size:11.5px;padding:2px 0 6px}.dnjlegend span{display:inline-flex;align-items:center;gap:4px}.dnjpick{text-align:center}
 .dnjoffer{display:flex;gap:12px;align-items:center;text-align:left;background:#181b20;border:1px solid #2c313a;border-radius:14px;padding:10px;width:100%}.dnjoffer>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.dnjoffer em{font-style:normal;font-size:11px;color:#8d95a3}.dnjoffer:disabled{opacity:.45}.dnjoffer:active{transform:scale(.98)}
-@media (max-height:700px){.dnjrune{width:56px;height:56px}.dnjport{width:min(30vw,110px)}.dnjact{min-height:50px;padding:8px 10px}.dnjtotal{top:60px}}
+@media (max-height:700px){.dnjrune{width:56px;height:56px}.dnjport{width:min(34vw,130px)}.dnjact{min-height:50px;padding:8px 10px}.dnjtotal{top:60px}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
