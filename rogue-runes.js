@@ -11,10 +11,11 @@ const RogueRunes = (() => {
     neg: {name: ['Négative', 'Negative'], slot: 1, price: 70, desc: ['+1 emplacement de Rune tant que tu la gardes.', '+1 Rune slot for as long as you keep it.']}
   };
   /* Nombre d'emplacements : 4, plus 1 par Rune Négative (6 au maximum) */
-  const capacity = runes => Math.min(MAX_SLOTS, SLOTS + (runes || []).filter(r => r && r.ed === 'neg').length);
+  /* extra : emplacements offerts par une Relique (Sceau du Vide) */
+  const capacity = (runes, extra = 0) => Math.min(MAX_SLOTS, SLOTS + extra + (runes || []).filter(r => r && r.ed === 'neg').length);
   /* Remet la barre à la bonne longueur. null si elle contient plus de Runes que d'emplacements. */
-  function fit(runes) {
-    const list = (runes || []).slice(), cap = capacity(list);
+  function fit(runes, extra = 0) {
+    const list = (runes || []).slice(), cap = capacity(list, extra);
     if (list.filter(Boolean).length > cap) return null;
     while (list.length > cap) list.splice(list.lastIndexOf(null), 1);
     while (list.length < cap) list.push(null);
@@ -227,6 +228,8 @@ const RogueRunes = (() => {
         case 'riposte': if (ctx.action === 'riposte') times(r, v); break;
         case 'forgeron': if ((ctx.shield || 0) > 0) times(r, v); break;
       }
+      /* Gravure (événements) : des dégâts fixes ajoutés à cette Rune pour la run */
+      if (slots[r.slot] && slots[r.slot].b) { plus(r, Math.round(slots[r.slot].b * kd)); steps[steps.length - 1].engraved = true; }
       if (ed === 'or') plus(r, Math.round(EDITIONS.or.add * kd));
       else if (ed === 'prisme') times(r, EDITIONS.prisme.mult);
       if ((ed === 'or' || ed === 'prisme') && steps.length > before) steps[steps.length - 1].ed = ed;

@@ -369,6 +369,66 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.runes[0].plus, S.rogue.run.hp === 10 + Math.round(S.rogue.run.player.maxHp * .2)]), [true, true], 'Forge Abyssale : forger soigne aussi 20 % des PV');
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; RogueUI.draw(); });
 
+    /* 10.5.38 : Paliers, carte à 12 étages, Gardien et Relique de Boss, événements à deux choix, Mode Infini */
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 3; S.rogue.testKeys = 0; S.rogue.biome = 'forge'; S.rogue.tiers = {forge: 3}; S.rogue.tierSel = {}; RogueUI.draw(); });
+    assert.equal(await page.locator('#rogue .dnjtier').count(), 10);
+    assert.equal(await page.locator('#rogue .dnjtier:not([disabled])').count(), 3, 'Paliers 1 à 3 ouverts pour ce Biome');
+    await page.click('#rogue .dnjtier[data-k="3"]');
+    assert.ok(/\+12 % de PV/.test(await page.locator('#rogue .dnjtierinfo').innerText()) && /\+10 % de dégâts/.test(await page.locator('#rogue .dnjtierinfo').innerText()), 'les règles du Palier sont listées');
+    await page.click('#rogue .dnjbiome[data-id="givre"]');
+    assert.equal(await page.locator('#rogue .dnjtier:not([disabled])').count(), 1, 'chaque Biome a ses propres Paliers');
+    await page.click('#rogue .dnjbiome[data-id="forge"]');
+    await page.click('#rogue [data-rg="start"]');
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.tier, r.map.floors.length, r.map.floors[5][0].type, r.map.floors[11][0].type, r.top]; }), [3, 12, 'guardian', 'boss', 12]);
+    assert.equal(await page.locator('#rogue .dnjnode.guardian').count(), 1);
+    assert.equal(await page.locator('#rogue .dnjbio').innerText(), 'Forge · P3');
+    assert.ok(await page.evaluate(() => { const w = document.querySelector('#rogue .dnjmapwrap'); return w.scrollHeight > w.clientHeight + 200 && w.scrollTop > 100; }), 'la carte défile et s’ouvre en bas, sur les salles à choisir');
+    /* Gardien : victoire, puis choix d'une Relique de Boss */
+    await page.evaluate(() => { const r = S.rogue.run, g = r.map.floors[5][0]; r.floor = 6; r.nodeId = g.id; r.nodeType = 'guardian'; r.phase = 'combat'; r.runes = [{id: 'lame'}, {id: 'plaie'}, {id: 'tempo'}, {id: 'echo'}];
+      const c = RogueEngine.startCombat(r, g.enemy, 6, {guardian: true}); c.enemy.hp = 1; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
+    await page.click('#rogue [data-t="basic"]');
+    await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
+    assert.equal(await page.locator('#rogue .dnjbossrel').count(), 3, '3 Reliques de Boss au choix');
+    await page.evaluate(() => { S.rogue.run.pending.bossRelics = ['sceau', 'calice', 'roi']; RogueUI.draw(); });
+    const maxBefore = await page.evaluate(() => S.rogue.run.player.maxHp);
+    await page.click('#rogue .dnjbossrel[data-id="sceau"]');
+    assert.deepEqual(await page.evaluate(h => { const r = S.rogue.run; return [r.relics.includes('sceau'), r.runes.length, r.player.maxHp === Math.round(h * .8), r.phase]; }, maxBefore), [true, 5, true, 'reward'], 'Sceau du Vide : 5e emplacement, −20 % de PV max');
+    await page.click('#rogue [data-rg="skip"]');
+    assert.equal(await phase(), 'map');
+    assert.equal(await page.locator('#rogue .dnjslot').count(), 5);
+    assert.equal(await page.evaluate(() => RogueMap.choices(S.rogue.run.map, S.rogue.run.nodeId)[0].floor), 7, 'la run continue vers l’étage 7');
+    /* Événement à deux choix */
+    await page.evaluate(() => { const r = S.rogue.run; r.hp = 50; r.gold = 0; r.pending = {event: {id: 'braises'}}; r.phase = 'event'; RogueUI.draw(); });
+    assert.equal(await page.locator('#rogue .dnjoffer[data-rg="event"]').count(), 2);
+    await page.click('#rogue [data-k="sharpen"]');
+    assert.equal(await page.evaluate(() => S.rogue.run.runes[0].b), 10);
+    assert.ok(/affûtée/.test(await page.locator('#rogue').innerText()));
+    await page.click('#rogue [data-rg="skip"]');
+    await page.click('#rogue [data-rg-slot="0"]');
+    assert.ok(/Gravure : \+\d+ dégâts/.test(await page.locator('#rogue .dnjpopin').innerText()), 'la gravure est rappelée dans la pop-up de la Rune');
+    await page.click('#rogue .dnjpop');
+    /* Boss de l'étage 12 : le Palier suivant s'ouvre, puis Mode Infini */
+    await page.evaluate(() => { const r = S.rogue.run, b = r.map.floors[11][0]; r.floor = 12; r.nodeId = b.id; r.nodeType = 'boss'; r.phase = 'combat'; r.pending = null;
+      const c = RogueEngine.startCombat(r, b.enemy, 12); c.enemy.hp = 1; c.enemy.guard = 0; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
+    await page.click('#rogue [data-t="basic"]');
+    await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.bossDown, S.rogue.tiers.forge]), [true, 4], 'battre le Boss au Palier 3 ouvre le Palier 4');
+    await page.click('#rogue [data-rg="skip"]');
+    assert.equal(await phase(), 'bossWin');
+    assert.ok(/Palier 4 ouvert/.test(await page.locator('#rogue').innerText()));
+    await page.click('#rogue [data-rg="infinite"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.map.floors.length, S.rogue.run.infinite, S.rogue.run.phase]), [13, true, 'map'], 'Mode Infini : étage 13');
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; RogueUI.draw(); });
+    /* Une run sauvegardée sur l'ancienne carte à 6 étages se termine toujours par son Boss */
+    await page.evaluate(() => { const E = RogueEngine, r = E.newRun({seed: 5, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'})});
+      r.map.floors = r.map.floors.slice(0, 5).concat([[{id: '6-0', floor: 6, col: 0, type: 'boss', enemy: 'colosse', next: []}]]); r.map.floors[4].forEach(n => { n.next = ['6-0']; }); r.map.boss = 'colosse';
+      delete r.tier; S.rogue.run = {...r, id: 'six', phase: 'combat', floor: 6, nodeId: '6-0', nodeType: 'boss', path: [], pending: null, bossDown: false, infWins: 0};
+      const c = E.startCombat(S.rogue.run, 'colosse', 6); c.enemy.hp = 1; c.enemy.guard = 0; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
+    await page.click('#rogue [data-t="basic"]');
+    await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.bossDown, S.rogue.run.top]), [true, 6]);
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
+
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
     assert.equal(await page.locator('#rogue').count(), 0);

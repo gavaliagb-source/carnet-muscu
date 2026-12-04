@@ -56,8 +56,34 @@ const RogueEngine = (() => {
     bandage: {name: ['Bandages bénis', 'Blessed bandages'], price: 110, heal: .45, desc: ['Après une victoire, tu récupères 45 % de tes PV max au lieu de 30 %.', 'After a win, you recover 45% of your max HP instead of 30%.']},
     bourse: {name: ['Bourse sans fond', 'Bottomless purse'], price: 100, gold: 1.25, desc: ['+25 % d’Or gagné en combat.', '+25% Gold earned from fights.']},
     egide: {name: ['Égide', 'Aegis'], price: 120, desc: ['Tu commences chaque combat avec une Parade de Bouclier.', 'You start every fight with one Parry of Shield.']},
-    croc: {name: ['Croc de loup', 'Wolf fang'], price: 110, bleed: 8, desc: ['Ton premier coup de chaque combat applique du Saignement.', 'Your first hit of every fight applies Bleed.']}
+    croc: {name: ['Croc de loup', 'Wolf fang'], price: 110, bleed: 8, desc: ['Ton premier coup de chaque combat applique du Saignement.', 'Your first hit of every fight applies Bleed.']},
+    /* Reliques de Boss : offertes par le Gardien de l'étage 6, un gros bonus et une contrepartie. Jamais en boutique ni sur les Élites. */
+    calice: {boss: true, name: ['Calice de Sang Noir', 'Black Blood Chalice'], desc: ['+1 PA à chaque tour. Mais tu ne te soignes plus hors combat : ni au Feu de camp, ni après une victoire, ni dans les salles Mystère.', '+1 AP every turn. But you no longer heal outside fights: not at the Campfire, not after a win, not in Mystery rooms.']},
+    sceau: {boss: true, hp: .2, name: ['Sceau du Vide', 'Void Seal'], desc: ['+1 emplacement de Rune (6 au plus). Mais tu perds 20 % de tes PV max.', '+1 Rune slot (6 at most). But you lose 20% of your max HP.']},
+    maudite: {boss: true, gold: 1.5, price: 1.2, name: ['Bourse du Marchand Maudit', 'Cursed Merchant’s Purse'], desc: ['+50 % d’Or gagné en combat et en intérêts. Mais tous les prix en Boutique montent de 20 %.', '+50% Gold from fights and interest. But every Shop price rises by 20%.']},
+    coeurtitan: {boss: true, hp: .35, parry: 1.15, name: ['Cœur de Titan', 'Titan Heart'], desc: ['+35 % de PV max et +15 % de Bouclier sur tes Parades. Mais tes attaques coûtent +1 PA dès que tu as joué 2 actions dans le tour.', '+35% max HP and +15% Shield on your Parries. But your attacks cost +1 AP once you have played 2 actions in the turn.']},
+    ages: {boss: true, fury: 6, name: ['Sablier des Âges', 'Hourglass of Ages'], desc: ['Tes Runes à compteur gagnent le double à chaque déclenchement. Mais la Fureur des Élites et des Boss commence dès le tour 6.', 'Your counter Runes gain double on every trigger. But Elite and Boss Fury starts on turn 6.']},
+    roi: {boss: true, dmg: 1.25, name: ['Lame Brisée du Roi', 'King’s Broken Blade'], desc: ['×1,25 dégâts sur toutes tes attaques. Mais tu commences chaque combat sans Bouclier et tu ne peux plus faire de Parade parfaite.', '×1.25 damage on all your attacks. But you start every fight with no Shield and can no longer land a Perfect Parry.']}
   };
+  const BOSS_RELICS = Object.keys(RELICS).filter(id => RELICS[id].boss), SHOP_RELICS = Object.keys(RELICS).filter(id => !RELICS[id].boss);
+  /* Paliers de difficulté : chaque Palier ajoute UNE règle à celles d'avant. L'Or gagné en combat monte de 8 % par Palier. */
+  const TIER_MAX = 10, TIER_GOLD = .08;
+  const TIER_STEPS = [null, null,
+    {hp: .12, text: ['Ennemis : +12 % de PV', 'Enemies: +12% HP']},
+    {dmg: .1, text: ['Ennemis : +10 % de dégâts', 'Enemies: +10% damage']},
+    {heal: -.25, text: ['Soins hors combat réduits de 25 %', 'Out-of-fight healing cut by 25%']},
+    {reroll: .5, text: ['Relances de Boutique 50 % plus chères', 'Shop rerolls cost 50% more']},
+    {hp: .12, text: ['Ennemis : encore +12 % de PV', 'Enemies: another +12% HP']},
+    {fury: 1, text: ['Fureur des Élites et des Boss 1 tour plus tôt', 'Elite and Boss Fury starts 1 turn earlier']},
+    {price: .15, text: ['Prix en Boutique : +15 %', 'Shop prices: +15%']},
+    {dmg: .1, text: ['Ennemis : encore +10 % de dégâts', 'Enemies: another +10% damage']},
+    {big: .25, text: ['Élites, Gardien et Boss : +25 % de PV', 'Elites, Guardian and Bosses: +25% HP']}];
+  function tierMods(tier) {
+    const t = Math.max(1, Math.min(TIER_MAX, tier | 0 || 1)), m = {tier: t, hp: 1, dmg: 1, heal: 1, reroll: 1, price: 1, fury: 0, big: 1, gold: 1 + TIER_GOLD * (t - 1)};
+    for (let k = 2; k <= t; k++) for (const key of ['hp', 'dmg', 'heal', 'reroll', 'price', 'fury', 'big']) if (TIER_STEPS[k][key]) m[key] += TIER_STEPS[k][key];
+    return m;
+  }
+  const mods = x => tierMods(x && x.tier);
   const has = (x, id) => (x.relics || []).includes(id);
   /* Parchemins de Maîtrise : chaque niveau gagné renforce une des 4 actions pour toute la run (Niv. 1 au départ, Niv. 5 au maximum) */
   const MASTERY = {max: 4, price: 60, priceStep: 25,
@@ -76,7 +102,7 @@ const RogueEngine = (() => {
   }
   /* Intérêts : après une victoire, +5 Or par tranche de 50 Or de run déjà en poche, 25 au plus */
   const INTEREST = {per: 50, gain: 5, cap: 25};
-  const POISON = .8, POTION_BOOST = 1.5;
+  const POISON = .8, POTION_BOOST = 1.5, GUARDIAN_HP = 1.3;
   /* Biomes : un décor, un Boss attitré, une règle et des familles de Runes favorisées. Les Catacombes sont le mode classique. */
   const BIOMES = {
     catacombes: {name: ['Les Catacombes Runiques', 'The Runic Catacombs'], rule: ['Mode classique', 'Classic mode'], boss: null, loot: [],
@@ -93,6 +119,17 @@ const RogueEngine = (() => {
   };
   const BIOME_LOOT = .2, RANDOM_BIOME_GOLD = 25;
   const biome = x => BIOMES[x && x.biome] || BIOMES.catacombes;
+  const pickBiome = seed => Object.keys(BIOMES)[Math.abs(seed | 0) % 4];
+  /* Ce qui dépend des Reliques de Boss et du Palier */
+  const slotsOf = x => has(x, 'sceau') ? 1 : 0;
+  const fitRunes = (x, list) => Runes.fit(list, slotsOf(x));
+  const healOut = (run, amount) => has(run, 'calice') ? 0 : Math.max(0, Math.round(amount * mods(run).heal));
+  const priceOf = (run, base) => Math.round(base * mods(run).price * (has(run, 'maudite') ? RELICS.maudite.price : 1));
+  const goldOf = (run, base) => Math.round(base * mods(run).gold * (has(run, 'maudite') ? RELICS.maudite.gold : 1));
+  const furyStart = c => Math.min(biome(c).furyFrom || TUNE.furyFrom, has(c, 'ages') ? RELICS.ages.fury : TUNE.furyFrom) - mods(c).fury;
+  const grow = x => has(x, 'ages') ? 2 : 1;
+  const campHeal = run => healOut(run, run.player.maxHp * .5);
+  const forgeHeal = run => healOut(run, run.player.maxHp * (biome(run).campHeal || 0));
 
   /* Ennemis : PV de base à l'étage 1 et suite d'intentions selon le numéro du tour. Les valeurs sont multipliées par l'échelle de l'étage. */
   const cycle = (turn, list) => list[(turn - 1) % list.length];
@@ -132,12 +169,12 @@ const RogueEngine = (() => {
   }
 
   /* biome : 'catacombes', 'givre', 'forge', 'neant', ou 'random' (un des quatre au hasard, +25 Or de départ) */
-  function newRun({seed, player, gold = 0, bonuses = {}, biome: wanted = 'catacombes'} = {}) {
+  function newRun({seed, player, gold = 0, bonuses = {}, biome: wanted = 'catacombes', tier = 1} = {}) {
     const map = MapGen.generate(seed), random = wanted === 'random';
-    const id = random ? Object.keys(BIOMES)[Math.abs(seed | 0) % 4] : BIOMES[wanted] ? wanted : 'catacombes', boss = BIOMES[id].boss;
+    const id = random ? pickBiome(seed) : BIOMES[wanted] ? wanted : 'catacombes', boss = BIOMES[id].boss;
     if (boss) { map.boss = boss; const top = map.floors[map.floors.length - 1]; top.forEach(n => { if (n.type === 'boss') n.enemy = boss; }); }
     if (random) gold += RANDOM_BIOME_GOLD;
-    return {seed: seed | 0, biome: id, rng: map.rng, map, floor: 0, nodeId: null, player, hp: player.maxHp, runes: [null, null, null, null], gold: Math.max(0, Math.floor(gold)),
+    return {seed: seed | 0, biome: id, tier: tierMods(tier).tier, rng: map.rng, map, floor: 0, nodeId: null, player, hp: player.maxHp, runes: [null, null, null, null], gold: Math.max(0, Math.floor(gold)),
       rerolled: false, bonuses: {pr: !!bonuses.pr, cardio: !!bonuses.cardio, heavy: !!bonuses.heavy}, potions: ['soin', null], relics: [],
       mastery: {}, stats: {perfectParries: 0, maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, wins: 0}, earned: [], over: null};
   }
@@ -146,16 +183,18 @@ const RogueEngine = (() => {
   function startCombat(run, enemyId, floor = run.floor || 1, opts = {}) {
     const def = ENEMIES[enemyId];
     if (!def) throw new Error('unknown-enemy');
-    const floorScale = MapGen.scale(floor), hard = opts.hard || 1;
+    const floorScale = MapGen.scale(floor), tm = opts.flat ? tierMods(1) : mods(run), hard = (opts.hard || 1);
+    const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? GUARDIAN_HP : 1);
     const byDmg = opts.flat ? 1 : run.player.baseDmg / TUNE.refDmg, byHp = opts.flat ? 1 : (run.player.scaleHp || run.player.maxHp) / TUNE.refHp;
-    const hp = Math.round(def.hp * floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]));
-    const scale = floorScale * hard * (opts.flat ? 1 : byHp * TUNE.dmg[def.tier]), gscale = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.guard);
-    const hpUnit = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]);
+    const hp = Math.round(def.hp * floorScale * hard * tough * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]));
+    const scale = floorScale * hard * tm.dmg * (opts.flat ? 1 : byHp * TUNE.dmg[def.tier]), gscale = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.guard);
+    const hpUnit = floorScale * hard * tough * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]);
     /* kd, ks : échelle des bonus fixes des Runes (dégâts et Bouclier) pour ce héros */
     const kd = opts.flat ? 1 : byDmg, ks = opts.flat ? 1 : run.player.parry / (TUNE.refHp * TUNE.parry);
     const combat = {
-      turn: 1, ap: AP + (run.bonuses.cardio ? 1 : 0) + (has(run, 'sablier') ? 1 : 0), apBonusNext: 0, shieldNext: 0, over: null, floor, rng: run.rng, kd, ks, flat: !!opts.flat,
-      player: {...run.player, hp: run.hp, shield: (has(run, 'egide') ? run.player.parry : 0) + Math.round(run.player.maxHp * (biome(run).shield || 0)), bleed: 0, weak: 0, poison: false},
+      turn: 1, apPlus: (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), tier: run.tier || 1, guardian: !!opts.guardian,
+      ap: AP + (run.bonuses.cardio ? 1 : 0) + (has(run, 'sablier') ? 1 : 0) + (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), apBonusNext: 0, shieldNext: 0, over: null, floor, rng: run.rng, kd, ks, flat: !!opts.flat,
+      player: {...run.player, hp: run.hp, shield: has(run, 'roi') ? 0 : (has(run, 'egide') ? run.player.parry : 0) + Math.round(run.player.maxHp * (biome(run).shield || 0)), bleed: 0, weak: 0, poison: false},
       biome: run.biome || 'catacombes', parriedOnce: false,
       mastery: {...(run.mastery || {})}, frozen: null,
       potions: [0, 1].map(k => (run.potions || [])[k] || null), relics: [...(run.relics || [])], rage: false,
@@ -177,7 +216,7 @@ const RogueEngine = (() => {
   const disabledSlot = c => c.runes.findIndex(r => r && r.off);
   /* Runes qui grandissent : +1 au compteur de chaque vraie Rune de ce nom (pas les copies du Miroir, pas une Rune éteinte) */
   function stack(c, ev, id) {
-    c.runes.forEach((r, slot) => { if (r && r.id === id && !r.off) { r.n = (r.n || 0) + 1; ev.push({t: 'stack', id, slot, n: r.n}); } });
+    c.runes.forEach((r, slot) => { if (r && r.id === id && !r.off) { r.n = (r.n || 0) + grow(c); ev.push({t: 'stack', id, slot, n: r.n, by: grow(c)}); } });
   }
   function bloodPact(c, ev) {
     const list = eff(c).filter(r => r.id === 'pacte'), p = c.player;
@@ -193,9 +232,9 @@ const RogueEngine = (() => {
   const flat = (c, value, kind = 'd') => Math.round(value * (kind === 'd' ? c.kd || 1 : c.ks || 1));
   const enraged = c => { const def = ENEMIES[c.enemy.id]; return def.enrage && c.enemy.hp <= c.enemy.maxHp / 2 ? def.enrage : 1; };
   const scaled = (c, value) => Math.round(value * c.enemy.scale);
-  const fury = c => c.flat || c.enemy.tier === 'mob' ? 1 : 1 + TUNE.fury * Math.max(0, c.turn - (biome(c).furyFrom || TUNE.furyFrom));
+  const fury = c => c.flat || c.enemy.tier === 'mob' ? 1 : 1 + TUNE.fury * Math.max(0, c.turn - furyStart(c));
   /* Froid Mordant : −10 % tant qu'aucune Parade n'a été jouée. Chaleur de l'Enclume : +15 % pour tout le monde. */
-  const climate = c => (biome(c).cold && !c.parriedOnce ? biome(c).cold : 1) * (biome(c).heat || 1);
+  const climate = c => (biome(c).cold && !c.parriedOnce ? biome(c).cold : 1) * (biome(c).heat || 1) * (has(c, 'roi') ? RELICS.roi.dmg : 1);
 
   /* Ce que l'ennemi annonce pour son prochain tour, avec les vrais chiffres (échelle d'étage et rage comprises) */
   function intentView(c) {
@@ -274,7 +313,7 @@ const RogueEngine = (() => {
     const base = p.baseDmg * mult * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * climate(c), opening = !c.firstHitDone;
     /* Horloge Infernale : chaque coup avance son compteur ; au 5e, elle sonne. Dé du Destin : un tirage par dé. */
     const proc = [];
-    c.runes.forEach((r, slot) => { if (r && r.id === 'horloge' && !r.off) { r.n = (r.n || 0) + 1; if (r.n >= Runes.CLOCK) { r.n = 0; proc.push(slot); } } });
+    c.runes.forEach((r, slot) => { if (r && r.id === 'horloge' && !r.off) { r.n = (r.n || 0) + grow(c); if (r.n >= Runes.CLOCK) { r.n -= Runes.CLOCK; proc.push(slot); } } });
     const rolls = list.filter(r => r.id === 'destin').map(() => rand(c));
     const res = Runes.evaluate(c.runes, {kind: 'damage', action, base, hitsThisTurn: c.hitsThisTurn, tempo: c.tempo, retriggers: c.retriggers,
       shield: p.shield, enemyBleed: e.bleed, gold: c.gold + c.goldEarned, famCharge: c.famCharge, rerolled: c.rerolled, critChance: p.critChance + (c.destin || 0), scale: sc(c),
@@ -304,10 +343,12 @@ const RogueEngine = (() => {
   }
 
   const COST = {basic: 1, parry: 1, skill: 2, weapon: 2};
+  /* Cœur de Titan : les attaques coûtent 1 PA de plus dès la 3e action du tour */
+  const cost = (c, type) => COST[type] + (type !== 'parry' && has(c, 'coeurtitan') && c.actionsThisTurn >= 2 ? 1 : 0);
   function available(c) {
     const open = !c.over;
     const free = k => c.frozen !== k;
-    return {basic: open && c.ap >= 1 && free('basic'), parry: open && c.ap >= 1 && free('parry'), skill: open && c.ap >= 2 && free('skill'), weapon: open && c.ap >= 2 && c.turn >= c.weaponReadyTurn && free('weapon'),
+    return {basic: open && c.ap >= cost(c, 'basic') && free('basic'), parry: open && c.ap >= cost(c, 'parry') && free('parry'), skill: open && c.ap >= cost(c, 'skill') && free('skill'), weapon: open && c.ap >= cost(c, 'weapon') && c.turn >= c.weaponReadyTurn && free('weapon'),
       weaponIn: Math.max(0, c.weaponReadyTurn - c.turn), frozen: c.frozen || null, endTurn: open, reorder: open};
   }
 
@@ -320,7 +361,7 @@ const RogueEngine = (() => {
     c.fam.charges++;
   }
   function playParry(c, ev) {
-    const res = Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: c.player.parry * ML(c, 'parry'), scale: sc(c)}, disabledSlot(c));
+    const res = Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: c.player.parry * ML(c, 'parry') * (has(c, 'coeurtitan') ? RELICS.coeurtitan.parry : 1), scale: sc(c)}, disabledSlot(c));
     const gain = Math.round(res.total);
     c.player.shield += gain; c.parried = true;
     if (biome(c).cold && !c.parriedOnce) ev.push({t: 'thaw'});
@@ -387,7 +428,7 @@ const RogueEngine = (() => {
     if (view.weak) p.weak = Math.max(p.weak, view.weak);
     if (view.poison && lost > 0 && !p.poison) { p.poison = true; ev.push({t: 'poison'}); }
     if (view.devour) { const first = c.runes.find(Boolean); if (first) { first.off = true; ev.push({t: 'devour', slot: c.runes.indexOf(first)}); } }
-    if (c.parried && attacked > 0 && lost === 0) {
+    if (c.parried && attacked > 0 && lost === 0 && !has(c, 'roi')) {
       c.stats.perfectParries++; c.apBonusNext++;
       ev.push({t: 'perfectParry'});
       hit(c, ev, {action: 'riposte'});
@@ -416,7 +457,7 @@ const RogueEngine = (() => {
     if (c.over) return;
     const list = eff(c), keep = Runes.count(list, 'bastion');
     p.shield = (keep ? p.shield + Runes.sum(list, 'bastion', 'v', sc(c)) : Math.round(p.shield * Math.min(1, Runes.sum(list, 'armure')))) + c.shieldNext;
-    c.turn++; c.ap = AP + c.apBonusNext; c.apBonusNext = 0; c.shieldNext = 0;
+    c.turn++; c.ap = AP + (c.apPlus || 0) + c.apBonusNext; c.apBonusNext = 0; c.shieldNext = 0;
     c.hitsThisTurn = 0; c.actionsThisTurn = 0; c.tempo = false; c.basicUsed = false; c.parried = false; c.critsThisTurn = 0;
     c.enemy.intent = ENEMIES[c.enemy.id].intent(c.turn);
     bloodPact(c, ev);
@@ -452,8 +493,8 @@ const RogueEngine = (() => {
     }
     if (type === 'endTurn') { endTurn(c, ev); return {state: c, events: ev}; }
     if (!COST[type]) return refuse('unknown');
-    if (!can[type]) return refuse(c.frozen === type ? 'frozen' : type === 'weapon' && c.ap >= 2 ? 'cooldown' : 'ap');
-    c.ap -= COST[type];
+    if (!can[type]) return refuse(c.frozen === type ? 'frozen' : type === 'weapon' && c.ap >= cost(c, 'weapon') ? 'cooldown' : 'ap');
+    c.ap -= cost(c, type);
     ({basic: playBasic, parry: playParry, skill: playSkill, weapon: playWeapon})[type](c, ev);
     c.actionsThisTurn++; c.stats.maxActionsTurn = Math.max(c.stats.maxActionsTurn, c.actionsThisTurn);
     return {state: c, events: ev};
@@ -482,7 +523,8 @@ const RogueEngine = (() => {
   function finishCombat(run, combat) {
     if (!combat.over) throw new Error('combat-running');
     const next = clone(run), s = combat.stats;
-    next.rng = combat.rng; next.runes = combat.runes.map(r => r ? {id: r.id, ...(r.plus ? {plus: true} : {}), ...(r.ed ? {ed: r.ed} : {}), ...(r.n ? {n: r.n} : {}), ...(r.on ? {on: true} : {})} : null);
+    next.rng = combat.rng; next.runes = combat.runes.map(r => r ? {id: r.id, ...(r.plus ? {plus: true} : {}), ...(r.ed ? {ed: r.ed} : {}), ...(r.n ? {n: r.n} : {}), ...(r.on ? {on: true} : {}), ...(r.b ? {b: r.b} : {})} : null);
+    next.nextAp = 0;
     next.gold = run.gold + combat.goldEarned; next.rerolled = false; next.potions = [0, 1].map(k => (combat.potions || run.potions || [])[k] || null);
     next.earned = [...new Set([...run.earned, ...unlocksFrom(run, combat)])];
     next.stats.perfectParries += s.perfectParries;
@@ -491,9 +533,9 @@ const RogueEngine = (() => {
     next.stats.wins++;
     const worn = Runes.effective(next.runes);
     next.interestCap = INTEREST.cap + Runes.sum(worn, 'banquier');
-    next.interest = Math.min(next.interestCap, Math.floor(next.gold / INTEREST.per) * INTEREST.gain); next.gold += next.interest;
+    next.interest = Math.round(Math.min(next.interestCap, Math.floor(next.gold / INTEREST.per) * INTEREST.gain) * (has(run, 'maudite') ? RELICS.maudite.gold : 1)); next.gold += next.interest;
     next.crown = worn.filter(r => r.id === 'couronne').reduce((a, r) => a + Runes.val(r, 'g'), 0); next.gold += next.crown;
-    next.hp = Math.min(run.player.maxHp, combat.player.hp + Math.round(run.player.maxHp * (has(run, 'bandage') ? RELICS.bandage.heal : HEAL_AFTER_WIN)));
+    next.hp = Math.min(run.player.maxHp, combat.player.hp + healOut(run, run.player.maxHp * (has(run, 'bandage') ? RELICS.bandage.heal : HEAL_AFTER_WIN)));
     return next;
   }
 
@@ -504,10 +546,10 @@ const RogueEngine = (() => {
   }
   const rollEdition = (r, chance) => r.next() < chance ? r.weighted([['or', 50], ['prisme', 35], ['neg', 15]]) : null;
   /* Pose une Rune : dans l'emplacement demandé, sinon le premier libre, sinon au bout (une Négative apporte sa place). null si ça ne rentre pas. */
-  function place(runes, rune, slot) {
+  function place(runes, rune, slot, extra = 0) {
     const list = runes.slice();
     if (slot == null) { const k = list.findIndex(x => !x); if (k >= 0) list[k] = rune; else list.push(rune); } else list[slot] = rune;
-    return Runes.fit(list);
+    return Runes.fit(list, extra);
   }
   /* Récompense d'une case : Or, et choix de Runes parmi celles que le joueur a débloquées (jamais une Rune déjà équipée) */
   function rollReward(run, type, unlocked = Runes.starters()) {
@@ -517,7 +559,9 @@ const RogueEngine = (() => {
       const options = pool.filter(x => rarities.includes(x.rarity) && !taken.includes(x.id));
       return options.length ? favoured(run, r, options).id : null;
     };
-    const reward = {gold: 0, offer: [], alt: 0, rune: null, potion: null, relic: null, scroll: null, eds: {}};
+    const reward = {gold: 0, offer: [], alt: 0, rune: null, potion: null, relic: null, scroll: null, eds: {}, bossRelics: null};
+    const guardian = type === 'guardian';
+    if (guardian) type = 'elite';
     if (type === 'combat') {
       reward.gold = r.int(35, 55); reward.alt = 25;
       for (let i = 0; i < 3; i++) {
@@ -530,18 +574,21 @@ const RogueEngine = (() => {
     } else if (type === 'boss') reward.gold = 150;
     /* Butin en plus : 1 combat sur 3 laisse une potion, une Élite laisse une Relique */
     if (type === 'combat' && r.next() < .34) reward.potion = r.pick(Object.keys(POTIONS));
-    if (type === 'elite') { const left = Object.keys(RELICS).filter(id => !has(run, id)); if (left.length) reward.relic = r.pick(left); }
+    if (type === 'elite' && !guardian) { const left = SHOP_RELICS.filter(id => !has(run, id)); if (left.length) reward.relic = r.pick(left); }
     if (has(run, 'bourse')) reward.gold = Math.round(reward.gold * RELICS.bourse.gold);
+    reward.gold = goldOf(run, reward.gold);
     /* Éditions spéciales et Parchemin : tirés en dernier, pour ne pas changer le reste du butin d'une même graine */
     for (const id of [...reward.offer, reward.rune].filter(Boolean)) { const ed = rollEdition(r, (type === 'elite' ? .2 : .08) * (biome(run).editions || 1)); if (ed) reward.eds[id] = ed; }
     if (type === 'elite' && r.next() < .4) { const open = ACTIONS.filter(k => lvl(run, k) < MASTERY.max); if (open.length) reward.scroll = r.pick(open); }
+    /* Le Gardien laisse le choix entre 3 Reliques de Boss */
+    if (guardian) { const left = BOSS_RELICS.filter(id => !has(run, id)); reward.bossRelics = []; while (reward.bossRelics.length < 3 && left.length) reward.bossRelics.push(left.splice(Math.floor(r.next() * left.length), 1)[0]); }
     return {run: {...run, rng: r.state}, reward};
   }
 
   /* Place une Rune dans le premier emplacement libre. Renvoie null si la barre est pleine. */
   function addRune(run, id, plus = false, ed = null) {
     if (!Runes.get(id)) return null;
-    const runes = place(run.runes, {id, ...(plus ? {plus: true} : {}), ...(ed ? {ed} : {})});
+    const runes = place(run.runes, {id, ...(plus ? {plus: true} : {}), ...(ed ? {ed} : {})}, null, slotsOf(run));
     return runes && {...run, runes};
   }
 
@@ -556,9 +603,13 @@ const RogueEngine = (() => {
   function addRelic(run, id) {
     if (!RELICS[id] || has(run, id)) return null;
     let next = {...run, relics: [...(run.relics || []), id]};
-    if (id === 'coeur') {
-      const before = run.player.maxHp, maxHp = Math.round(before * (1 + RELICS.coeur.hp));
+    if (id === 'coeur' || id === 'coeurtitan') {
+      const before = run.player.maxHp, maxHp = Math.round(before * (1 + RELICS[id].hp));
       next = {...next, player: {...run.player, scaleHp: run.player.scaleHp || before, maxHp}, hp: run.hp + (maxHp - before)};
+    }
+    if (id === 'sceau') {
+      const before = run.player.maxHp, maxHp = Math.max(1, Math.round(before * (1 - RELICS.sceau.hp)));
+      next = {...next, player: {...run.player, scaleHp: run.player.scaleHp || before, maxHp}, hp: Math.max(1, Math.min(run.hp, maxHp)), runes: Runes.fit(run.runes, 1) || run.runes};
     }
     return next;
   }
@@ -566,9 +617,10 @@ const RogueEngine = (() => {
   function preview(c) {
     const p = c.player, s = SKILLS[p.classKey], w = WEAPONS[p.weapon];
     const b0 = p.baseDmg * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * climate(c), m = ML(c, 'skill');
-    const shield = Math.round(Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: p.parry * ML(c, 'parry'), scale: sc(c)}, disabledSlot(c)).total);
+    const shield = Math.round(Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: p.parry * ML(c, 'parry') * (has(c, 'coeurtitan') ? RELICS.coeurtitan.parry : 1), scale: sc(c)}, disabledSlot(c)).total);
     return {
       basic: {dmg: Math.round(b0 * ML(c, 'basic')), familiar: !!p.familiar, lv: lvl(c, 'basic') + 1},
+      cost: {basic: cost(c, 'basic'), parry: cost(c, 'parry'), skill: cost(c, 'skill'), weapon: cost(c, 'weapon')}, noPerfect: has(c, 'roi'),
       parry: {shield, lv: lvl(c, 'parry') + 1, cure: !!p.poison, thaw: !!biome(c).cold && !c.parriedOnce},
       skill: {dmg: Math.round(b0 * m * (s.opener && c.actionsThisTurn === 0 ? s.opener : s.mult)), hits: s.hits || 1, pierce: !!s.pierce, mark: s.mark || 0, heal: s.heal ? Math.round(p.maxHp * s.heal * m) : 0,
         shield: s.shield ? flat(c, s.shield * m, 's') : 0, bleed: s.bleed ? flat(c, s.bleed * m) : 0, ap: s.ap || 0, crit: s.crit || 0, opener: !!s.opener, lv: lvl(c, 'skill') + 1},
@@ -580,38 +632,38 @@ const RogueEngine = (() => {
   /* ---------- Boutique de Runes ---------- */
   const SHOP = {size: 3, edition: .14, scrolls: 2, reroll: 25, rerollStep: 15, sell: .5, debt: 250, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
   const sellValue = rune => Math.floor(Runes.price(rune) * SHOP.sell);
-  const rerollCost = shop => shop.free > 0 ? 0 : SHOP.reroll + SHOP.rerollStep * shop.rerolls;
+  const rerollCost = shop => shop.free > 0 ? 0 : Math.round((SHOP.reroll + SHOP.rerollStep * shop.rerolls) * (shop.rerollMult || 1));
   function stock(run, unlocked, r) {
     const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), pool = Runes.CATALOG.filter(x => unlocked.includes(x.id) && !owned.has(x.id)), items = [];
     for (let i = 0; i < SHOP.size; i++) {
       const rarity = r.weighted(SHOP.weights), free = pool.filter(x => !items.some(it => it.id === x.id));
       const options = free.filter(x => x.rarity === rarity);
       const pick = options.length ? favoured(run, r, options) : free.length ? r.pick(free) : null;
-      if (pick) items.push({id: pick.id, price: pick.price, sold: false});
+      if (pick) items.push({id: pick.id, price: priceOf(run, pick.price), sold: false});
     }
-    for (const it of items) { const ed = rollEdition(r, SHOP.edition * (biome(run).editions || 1)); if (ed) { it.ed = ed; it.price = Runes.price({id: it.id, ed}); } }
+    for (const it of items) { const ed = rollEdition(r, SHOP.edition * (biome(run).editions || 1)); if (ed) { it.ed = ed; it.price = priceOf(run, Runes.price({id: it.id, ed})); } }
     return items;
   }
   /* Dépenser 250 Or ou plus dans une seule boutique débloque la Rune Dette d'Or */
   /* Après chaque achat ou relance : déblocage de Dette d'Or, et +1 au compteur de Client Fidèle */
   const debtCheck = (run, shop) => {
     const next = shop.spent >= SHOP.debt && !run.earned.includes('dette') ? {...run, earned: [...run.earned, 'dette']} : run;
-    return next.runes.some(r => r && r.id === 'client') ? {...next, runes: next.runes.map(r => r && r.id === 'client' ? {...r, n: (r.n || 0) + 1} : r)} : next;
+    return next.runes.some(r => r && r.id === 'client') ? {...next, runes: next.runes.map(r => r && r.id === 'client' ? {...r, n: (r.n || 0) + grow(next)} : r)} : next;
   };
   /* En quittant la Boutique : la Couronne d'Or grandit si tu as dépensé moins de 50 Or */
   const CROWN_SPEND = 50;
   function leaveShop(run, shop) {
     if (!shop || shop.spent >= CROWN_SPEND || !run.runes.some(r => r && r.id === 'couronne')) return {run, crown: false};
-    return {run: {...run, runes: run.runes.map(r => r && r.id === 'couronne' ? {...r, n: (r.n || 0) + 1} : r)}, crown: true};
+    return {run: {...run, runes: run.runes.map(r => r && r.id === 'couronne' ? {...r, n: (r.n || 0) + grow(run)} : r)}, crown: true};
   }
   function openShop(run, unlocked = Runes.starters()) {
     const r = MapGen.rng(run.rng), items = stock(run, unlocked, r);
     const ids = Object.keys(POTIONS), first = r.pick(ids), second = r.pick(ids.filter(id => id !== first));
-    const left = Object.keys(RELICS).filter(id => !has(run, id)), relicId = left.length ? r.pick(left) : null;
+    const left = SHOP_RELICS.filter(id => !has(run, id)), relicId = left.length ? r.pick(left) : null;
     const open = ACTIONS.filter(k => lvl(run, k) < MASTERY.max), scrolls = [];
-    while (scrolls.length < SHOP.scrolls + (biome(run).scrolls || 0) && open.length) { const k = r.pick(open); open.splice(open.indexOf(k), 1); scrolls.push({id: k, price: scrollPrice(run, k), sold: false}); }
-    return {run: {...run, rng: r.state}, shop: {items, scrolls, potions: [first, second].map(id => ({id, price: POTIONS[id].price, sold: false})),
-      relic: relicId ? {id: relicId, price: RELICS[relicId].price, sold: false} : null, rerolls: 0, spent: 0, free: has(run, 'jeton') ? 1 : 0}};
+    while (scrolls.length < SHOP.scrolls + (biome(run).scrolls || 0) && open.length) { const k = r.pick(open); open.splice(open.indexOf(k), 1); scrolls.push({id: k, price: priceOf(run, scrollPrice(run, k)), sold: false}); }
+    return {run: {...run, rng: r.state}, shop: {items, scrolls, potions: [first, second].map(id => ({id, price: priceOf(run, POTIONS[id].price), sold: false})),
+      relic: relicId ? {id: relicId, price: priceOf(run, RELICS[relicId].price), sold: false} : null, rerolls: 0, spent: 0, free: has(run, 'jeton') ? 1 : 0, rerollMult: mods(run).reroll}};
   }
   function shopReroll(run, shop, unlocked = Runes.starters()) {
     const cost = rerollCost(shop);
@@ -627,7 +679,7 @@ const RogueEngine = (() => {
     if (run.gold < item.price) return {error: 'gold'};
     const fresh = {id: item.id, ...(item.ed ? {ed: item.ed} : {})}, old = slot == null ? null : run.runes[slot];
     if (slot != null && (slot < 0 || slot >= run.runes.length)) return {error: 'full'};
-    const runes = place(run.runes, fresh, slot);
+    const runes = place(run.runes, fresh, slot, slotsOf(run));
     /* Barre pleine : il faut choisir une Rune à remplacer. Remplacer une Négative qui porte une Rune en trop est refusé. */
     if (!runes) return {error: slot == null ? 'full' : 'slots'};
     const next = {...shop, items: shop.items.map((it, k) => k === index ? {...it, sold: true} : it), spent: shop.spent + item.price};
@@ -664,33 +716,51 @@ const RogueEngine = (() => {
     const rune = run.runes[slot];
     if (!rune) return {error: 'empty'};
     const list = run.runes.slice(); list[slot] = null;
-    const runes = Runes.fit(list);
+    const runes = fitRunes(run, list);
     /* Vendre une Négative alors que sa place en plus est occupée : il faut d'abord libérer un emplacement */
     if (!runes) return {error: 'slots'};
     return {run: {...run, runes, gold: run.gold + sellValue(rune)}};
   }
 
   /* ---------- Événements mystère : toujours un choix risqué et une porte de sortie ---------- */
-  const EVENT = {altar: .25, smith: 60, ambush: 1.3};
-  function rollEvent(run) {
+  const EVENT = {altar: .25, smith: 60, ambush: 1.3, drink: .4, smash: .1, smashGold: 25, pray: .25, deal: .7, curse: 15, trap: .12, disarm: 45, read: .15, readDmg: 25, burnGold: 30, warm: .2, sharpen: 10};
+  function rollEvent(run, unlocked = Runes.starters()) {
     const r = MapGen.rng(run.rng), runes = run.runes.filter(Boolean);
-    const pool = ['altar', 'ambush', ...(runes.length ? ['mirror'] : []), ...(runes.some(x => !x.plus) ? ['smith'] : [])];
-    const id = r.pick(pool);
-    return {run: {...run, rng: r.state}, event: {id, ...(id === 'ambush' ? {enemy: r.pick(MapGen.MOBS)} : {})}};
+    const pool = ['altar', 'ambush', ...(runes.length ? ['mirror'] : []), ...(runes.some(x => !x.plus) ? ['smith'] : []), 'fontaine', 'stele', 'ombres', 'coffre', 'tome', 'braises'];
+    const id = r.pick(pool), event = {id};
+    if (id === 'ambush') event.enemy = r.pick(MapGen.MOBS);
+    if (id === 'ombres') {
+      /* Le Marchand d'Ombres vend une Relique (ou une Rune si tu les as toutes) à −30 % */
+      const relics = SHOP_RELICS.filter(x => !has(run, x)), owned = new Set(runes.map(x => x.id));
+      if (relics.length) { const pick = r.pick(relics); event.offer = {kind: 'relic', id: pick, price: Math.round(priceOf(run, RELICS[pick].price) * EVENT.deal)}; }
+      else { const pick = r.pick(Runes.CATALOG.filter(x => unlocked.includes(x.id) && !owned.has(x.id))); event.offer = {kind: 'rune', id: pick.id, price: Math.round(priceOf(run, pick.price) * EVENT.deal)}; }
+    }
+    return {run: {...run, rng: r.state}, event};
   }
   /* Ce que le joueur peut choisir, avec ce qui bloque chaque choix. « leave » est toujours possible. */
   function eventOptions(run, event) {
-    const runes = run.runes.filter(Boolean), free = run.runes.some(x => !x), cost = Math.round(run.player.maxHp * EVENT.altar);
-    if (event.id === 'altar') return [{key: 'sacrifice', cost, ok: run.hp > cost, why: run.hp > cost ? null : 'hp'}, {key: 'leave', ok: true}];
-    if (event.id === 'mirror') return [{key: 'copy', ok: runes.length > 0 && free, why: !runes.length ? 'none' : free ? null : 'full'}, {key: 'leave', ok: true}];
-    if (event.id === 'smith') { const can = runes.some(x => !x.plus); return [{key: 'upgrade', cost: EVENT.smith, ok: can && run.gold >= EVENT.smith, why: !can ? 'none' : run.gold >= EVENT.smith ? null : 'gold'}, {key: 'leave', ok: true}]; }
-    return [{key: 'fight', ok: true}, {key: 'leave', ok: true}];
+    const runes = run.runes.filter(Boolean), free = run.runes.some(x => !x), cost = Math.round(run.player.maxHp * EVENT.altar), pct = k => Math.round(run.player.maxHp * k), leave = {key: 'leave', ok: true};
+    if (event.id === 'altar') return [{key: 'sacrifice', cost, ok: run.hp > cost, why: run.hp > cost ? null : 'hp'}, leave];
+    if (event.id === 'mirror') return [{key: 'copy', ok: runes.length > 0 && free, why: !runes.length ? 'none' : free ? null : 'full'}, leave];
+    if (event.id === 'smith') { const can = runes.some(x => !x.plus); return [{key: 'upgrade', cost: EVENT.smith, ok: can && run.gold >= EVENT.smith, why: !can ? 'none' : run.gold >= EVENT.smith ? null : 'gold'}, leave]; }
+    if (event.id === 'fontaine') return [{key: 'drink', heal: healOut(run, pct(EVENT.drink)), ok: true}, {key: 'smash', cost: pct(EVENT.smash), gold: EVENT.smashGold, ok: run.hp > pct(EVENT.smash), why: 'hp'}, leave];
+    if (event.id === 'stele') { const can = ACTIONS.some(k => lvl(run, k) < MASTERY.max); return [{key: 'pray', cost: pct(EVENT.pray), ok: true}, {key: 'engrave', ok: can, why: 'max'}, leave]; }
+    if (event.id === 'ombres') { const o = event.offer, fits = o.kind === 'relic' || !!place(run.runes, {id: o.id}, null, slotsOf(run));
+      return [{key: 'deal', cost: o.price, curse: EVENT.curse, ok: run.gold >= o.price && fits, why: run.gold < o.price ? 'gold' : 'full'}, leave]; }
+    if (event.id === 'coffre') return [{key: 'open', cost: pct(EVENT.trap), ok: true}, {key: 'disarm', gold: EVENT.disarm, ok: true}, leave];
+    if (event.id === 'tome') return [{key: 'read', cost: pct(EVENT.read), ok: runes.length > 0 && run.hp > pct(EVENT.read), why: runes.length ? 'hp' : 'none'}, {key: 'burn', gold: EVENT.burnGold, ok: true}, leave];
+    if (event.id === 'braises') return [{key: 'warm', heal: healOut(run, pct(EVENT.warm)), ok: true}, {key: 'sharpen', ok: runes.length > 0, why: 'none'}, leave];
+    return [{key: 'fight', ok: true}, leave];
   }
   function eventChoose(run, event, key, slot) {
     const option = eventOptions(run, event).find(o => o.key === key);
     if (!option || !option.ok) return {error: option ? option.why : 'unknown'};
     if (key === 'leave') return {run, result: {type: 'leave'}};
     const r = MapGen.rng(run.rng);
+    const note = (next, data = {}) => ({run: {...next, rng: r.state}, result: {type: 'note', event: event.id, key, ...data}});
+    const hurt = n => Math.max(1, run.hp - n), healed = n => Math.min(run.player.maxHp, run.hp + n);
+    const potions = count => { let next = run; const got = []; for (let k = 0; k < count; k++) { const id = r.pick(Object.keys(POTIONS)), w = addPotion(next, id); if (w) { next = w; got.push(id); } } return {next, got}; };
+    const engrave = (k, amount) => run.runes.map((x, i) => i === k ? {...x, b: (x.b || 0) + amount} : x);
     if (event.id === 'altar') {
       const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), epics = Runes.CATALOG.filter(x => x.rarity === 'epic' && !owned.has(x.id));
       return {run: {...run, rng: r.state, hp: run.hp - option.cost}, result: {type: 'rune', rune: r.pick(epics).id, cost: option.cost}};
@@ -706,10 +776,46 @@ const RogueEngine = (() => {
       const runes = run.runes.slice(); runes[slot] = {...rune, plus: true};
       return {run: {...run, runes, gold: run.gold - option.cost}, result: {type: 'upgrade', rune: rune.id}};
     }
+    if (event.id === 'fontaine') {
+      if (key === 'drink') return note({...run, hp: healed(option.heal), nextAp: (run.nextAp || 0) + 1}, {heal: healed(option.heal) - run.hp});
+      const p = potions(1);
+      return note({...p.next, hp: hurt(option.cost), gold: run.gold + option.gold}, {potions: p.got, gold: option.gold, cost: option.cost});
+    }
+    if (event.id === 'stele') {
+      if (key === 'engrave') { const k = r.pick(ACTIONS.filter(a => lvl(run, a) < MASTERY.max)); return note(addScroll(run, k), {action: k}); }
+      if (r.next() < .5) {
+        const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), rares = Runes.CATALOG.filter(x => x.rarity === 'rare' && !owned.has(x.id));
+        return {run: {...run, rng: r.state}, result: {type: 'rune', event: 'stele', rune: r.pick(rares).id}};
+      }
+      return note({...run, hp: hurt(option.cost)}, {cost: run.hp - hurt(option.cost), failed: true});
+    }
+    if (event.id === 'ombres') {
+      const o = event.offer, paid = {...run, gold: run.gold - o.price, shopDebt: (run.shopDebt || 0) + EVENT.curse};
+      if (o.kind === 'relic') return note(addRelic(paid, o.id), {relic: o.id, price: o.price});
+      return note({...paid, runes: place(run.runes, {id: o.id}, null, slotsOf(run))}, {rune: o.id, price: o.price});
+    }
+    if (event.id === 'coffre') {
+      if (key === 'disarm') return note({...run, gold: run.gold + option.gold}, {gold: option.gold});
+      const p = potions(2);
+      return note({...p.next, hp: hurt(option.cost)}, {potions: p.got, cost: run.hp - hurt(option.cost)});
+    }
+    if (event.id === 'tome') {
+      if (key === 'read') { const slots = run.runes.map((x, i) => x ? i : -1).filter(i => i >= 0), k = r.pick(slots);
+        return note({...run, runes: engrave(k, EVENT.readDmg), hp: run.hp - option.cost}, {rune: run.runes[k].id, bonus: EVENT.readDmg, cost: option.cost}); }
+      const open = ['skill', 'weapon'].filter(a => lvl(run, a) < MASTERY.max), k = open.length ? r.pick(open) : null;
+      return note({...(k ? addScroll(run, k) : run), gold: run.gold + option.gold}, {gold: option.gold, action: k});
+    }
+    if (event.id === 'braises') {
+      if (key === 'warm') return note({...run, hp: healed(option.heal)}, {heal: healed(option.heal) - run.hp});
+      const k = run.runes.findIndex(Boolean);
+      return note({...run, runes: engrave(k, EVENT.sharpen)}, {rune: run.runes[k].id, bonus: EVENT.sharpen});
+    }
     return {run, result: {type: 'fight', enemy: event.enemy, hard: EVENT.ambush}};
   }
+  /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
+  function shopToll(run) { const toll = Math.min(run.gold, run.shopDebt || 0); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {AP, TUNE, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {AP, TUNE, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 
