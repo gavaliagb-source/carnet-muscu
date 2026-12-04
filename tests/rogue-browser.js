@@ -681,7 +681,14 @@ async function main() {
     assert.ok(/^runelift-run-RL-7777-.*\.json$/.test(dl.suggestedFilename()), dl.suggestedFilename());
     const doc = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
     assert.deepEqual([doc.seed, doc.resultat.type, doc.combats.length, doc.buildFinal.runes[0].id, doc.version], ['RL-7777', 'en cours', 1, 'lame', await page.evaluate(() => APP_VERSION)]);
-    for (const k of ['version', 'seed', 'biome', 'palier', 'deckDepart', 'resultat', 'economie', 'combats', 'buildFinal']) assert.ok(k in doc, k);
+    for (const k of ['version', 'seed', 'biome', 'palier', 'deckDepart', 'resultat', 'economie', 'combats', 'buildFinal', 'chemin', 'acquisitions']) assert.ok(k in doc, k);
+    assert.ok(doc.acquisitions.some(x => x.type === 'rune' && x.id === 'lame'), 'la Rune obtenue est datée dans le journal');
+    assert.equal(typeof doc.combats[0].orAvant, 'number');
+    { const e = doc.economie; assert.equal(e.orDepart + e.orGagne + e.orVentes + e.orEvenements - e.orDepense, e.orRestant, 'les comptes d’Or tombent juste'); }
+    /* Fureur : l'annonce dit quelle part du coup traverse le Bouclier */
+    await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'chevalier', 1); c.turn = 12; c.enemy.intent = {dmg: 10}; S.rogue.combat = c; RogueUI.draw(); });
+    assert.ok(/20 % traverse le Bouclier/i.test(await page.locator('#rogue').innerText()), 'annonce de Fureur');
+    await page.evaluate(() => { S.rogue.combat = null; S.rogue.run.phase = 'map'; RogueUI.draw(); });
     await page.evaluate(() => { const p = document.querySelector('#rogue .dnjpop'); if (p) p.click(); });
     /* Fin de run : le journal est gardé avec le résumé, et les deux boutons sont là */
     await page.evaluate(() => { window.__clip = ''; RogueUI._endRun('quit'); });

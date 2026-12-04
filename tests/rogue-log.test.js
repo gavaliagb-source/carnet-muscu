@@ -45,7 +45,7 @@ test('journal : économie, résultat et build final dans le document exporté', 
   const meta = {version: '10.5.45', seed: 'RL-1234', biome: 'forge', palier: 3, deck: 'chasseur', deckRunes: ['oeil'], reason: 'lose', boss: false, floor: 4, top: 12, goldTotal: 140, gold: 70,
     runes: [{id: 'oeil', name: 'Œil de Faucon', plus: true, ed: 'or', n: 3}, null], relics: ['calice'], mastery: {basic: 2}};
   const d = Log.build(meta, log);
-  assert.deepEqual(d.economie, {orGagne: 140, orDepense: 70, orRestant: 70, achats: 2, relances: 1, epurations: 1, ventes: 1, evenementsPayants: 1});
+  assert.deepEqual(d.economie, {orDepart: 0, orGagne: 140, orVentes: 0, orEvenements: 0, orDepense: 70, orRestant: 70, achats: 2, relances: 1, epurations: 1, ventes: 1, evenementsPayants: 1});
   assert.equal(d.resultat.type, 'defaite');
   assert.equal(d.resultat.etageAtteint, 4);
   assert.equal(d.resultat.combatsGagnes, 1);
@@ -72,4 +72,30 @@ test('journal : reste léger (plafond de combats, vieux journaux réparés)', ()
   const old = {log: {fights: 'x'}};
   assert.deepEqual(Log.ensure(old).fights, []);
   assert.equal(Log.build({version: 'x', biome: 'catacombes', reason: 'quit', floor: 0, top: 12}, undefined).combats.length, 0);
+});
+
+test('journal 10.5.46 : chemin, acquisitions datées, Or des ventes et des événements, Bouclier max', () => {
+  const log = Log.fresh();
+  Log.spend(log, 'depart', 40); Log.spend(log, 'vente', 35); Log.spend(log, 'gainEvenement', 60); Log.spend(log, 'achat', 50);
+  Log.visit(log, 1, 'combat'); Log.visit(log, 2, 'shop');
+  Log.sync(log, 0, ['oeil'], []);
+  assert.deepEqual(log.gets, [], 'le premier relevé ne compte pas comme une acquisition');
+  Log.sync(log, 2, ['oeil', 'lame'], ['calice']);
+  Log.sync(log, 2, ['oeil', 'lame'], ['calice']);
+  Log.sync(log, 5, ['lame', 'lame'], ['calice']);
+  assert.deepEqual(log.gets, [{etage: 2, type: 'rune', id: 'lame'}, {etage: 2, type: 'relique', id: 'calice'}, {etage: 5, type: 'rune', id: 'lame'}]);
+  Log.note(log, [{t: 'hurt', loss: 3}], 100, 40); Log.note(log, [], 97, 25);
+  const row = Log.fight(log, {floor: 1, id: 'golem', name: 'Golem', type: 'combat', turns: 2, hp: 97, maxHp: 100, goldBefore: 75, result: 'victoire'});
+  assert.deepEqual([row.bouclierMax, row.orAvant], [40, 75]);
+  const d = Log.build({version: 'x', biome: 'forge', reason: 'quit', floor: 5, top: 12, goldTotal: 100, gold: 185}, log);
+  const e = d.economie;
+  assert.equal(e.orDepart + e.orGagne + e.orVentes + e.orEvenements - e.orDepense, e.orRestant, 'les comptes tombent juste');
+  assert.deepEqual(d.chemin, [{etage: 1, salle: 'combat'}, {etage: 2, salle: 'shop'}]);
+  assert.equal(d.acquisitions.length, 3);
+  assert.match(Log.text(d), /Chemin : 1:combat > 2:shop/);
+  assert.match(Log.text(d), /Et\.2 relique calice/);
+  /* un journal de la 10.5.45, sans ces champs, est complété sans rien perdre */
+  const old = {log: {eco: {depense: 5, achats: 1, relances: 0, epurations: 0, ventes: 0, evenements: 0}, fights: [{etage: 1}], cur: null}};
+  const fixed = Log.ensure(old);
+  assert.deepEqual([fixed.fights.length, fixed.path, fixed.gets, fixed.eco.ventesOr, fixed.eco.depense], [1, [], [], 0, 5]);
 });

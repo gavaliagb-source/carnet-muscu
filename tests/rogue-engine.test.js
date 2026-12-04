@@ -413,7 +413,8 @@ test('les 7 déblocages de combat se déclenchent sur leurs conditions', () => {
 });
 
 test('un vrai combat produit un coup de plus de 1 000 dégâts et débloque Titan', () => {
-  let state = fight({player: player({weapon: 't', baseDmg: 30}), runes: bar('bastion', 'belier', 'titan', 'citadelle')}, 'colosse', 7);
+  /* Bastion plafonne le Bouclier gardé à 100 % des PV max : il faut un héros solide pour dépasser 1 000 */
+  let state = fight({player: player({weapon: 't', baseDmg: 30, maxHp: 420}), runes: bar('bastion', 'belier', 'titan', 'citadelle')}, 'colosse', 7);
   const turn = ['parry', 'parry', 'parry', 'endTurn'];
   state = play(state, ...turn, ...turn, ...turn, ...turn, ...turn, ...turn, 'weapon').state;
   assert.ok(state.stats.maxHit >= 1000, `plus gros coup : ${state.stats.maxHit}`);
@@ -1688,4 +1689,58 @@ test('Decks de départ : Aventurier, Chasseur, Alchimiste, Marchand', () => {
   assert.equal(Engine.openShop({...merchant, relics: ['jeton'], rng: 3}).shop.free, 2, 'se cumule avec le Jeton du marchand');
   assert.equal(Engine.openShop({...classic, rng: 3}).shop.free, 0);
   assert.equal(Engine.newRun({seed: 4, player: base, deck: 'marchand', biome: 'random'}).gold, 75, '+50 du Marchand, +25 d’Aléatoire');
+});
+
+test('10.5.46 : Avarice plafonne à ×3 et Lingot à 25 tranches, quel que soit l’Or gardé', () => {
+  const total = (id, gold) => Runes.evaluate(bar(id), {kind: 'damage', action: 'basic', base: 100, gold}).total;
+  assert.equal(total('avarice', 0), 100);
+  assert.ok(total('avarice', 250) > 100 && total('avarice', 250) < 300);
+  assert.equal(total('avarice', 600), 300);
+  assert.equal(total('avarice', 5000), 300, 'plus de croissance sans fin');
+  assert.equal(total('lingot', 500), total('lingot', 5000));
+  assert.ok(total('lingot', 500) > total('lingot', 480));
+  assert.deepEqual(Runes.GOLD_CAP, {lingot: 25, avarice: 3});
+});
+
+test('10.5.46 : Bastion garde le Bouclier d’un tour à l’autre, mais pas plus que 100 % des PV max', () => {
+  let state = fight({runes: bar('bastion')}, 'colosse', 1);
+  const cap = state.player.maxHp;
+  for (let k = 0; k < 14 && !state.over; k++) state = play(state, 'parry', 'parry', 'parry', 'endTurn').state;
+  assert.ok(!state.over);
+  assert.ok(state.player.shield <= cap, `Bouclier ${state.player.shield} pour ${cap} PV max`);
+  assert.ok(state.player.shield > 0, 'le Bouclier reste bien d’un tour à l’autre');
+});
+
+test('10.5.46 : en Fureur, 5 % des dégâts des Élites et Boss traversent le Bouclier par tour de plus, 50 % au plus', () => {
+  const real = turn => { const c = Engine.startCombat(run(), 'chevalier', 1); c.turn = turn; c.enemy.intent = {dmg: 10}; return c; };
+  assert.equal(Engine.intentView(real(8)).through, 0, 'rien avant la Fureur');
+  assert.ok(Math.abs(Engine.intentView(real(10)).through - .1) < 1e-9);
+  assert.equal(Engine.intentView(real(40)).through, .5);
+  const mob = Engine.startCombat(run(), 'golem', 1); mob.turn = 30; mob.enemy.intent = {dmg: 10};
+  assert.equal(Engine.intentView(mob).through, 0, 'jamais pour un ennemi normal');
+  /* le coup passe vraiment au travers */
+  const c = real(18); c.player.shield = 100000; const hp = c.player.hp;
+  const out = Engine.act(c, {type: 'endTurn'});
+  const hurt = out.events.find(e => e.t === 'hurt');
+  assert.equal(hurt.loss, Math.round(hurt.dmg * .5), 'la moitié du coup passe au travers');
+  assert.equal(out.state.player.hp, hp - hurt.loss);
+});
+
+test('10.5.46 : Mode Infini, les PV montent plus vite que les dégâts', () => {
+  assert.equal(MapGen.scaleDmg(12), MapGen.scale(12));
+  assert.equal(MapGen.scaleDmg(5), MapGen.scale(5));
+  assert.ok(Math.abs(MapGen.scaleDmg(18) / MapGen.scaleDmg(12) - Math.pow(1.2, 6)) < 1e-9);
+  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(12) - Math.pow(1.35, 6)) < 1e-9);
+  const at = floor => Engine.startCombat(run(), 'devoreur', floor);
+  assert.ok(at(18).enemy.maxHp / at(12).enemy.maxHp > 5.9);
+  assert.ok(at(18).enemy.scale / at(12).enemy.scale < 3.1);
+});
+
+test('10.5.46 : le Gardien n’est jamais aussi une Élite de la même carte', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const map = MapGen.generate(seed), nodes = map.floors.flat(), warden = nodes.find(n => n.type === 'guardian');
+    assert.ok(warden && MapGen.ELITES.includes(warden.enemy));
+    assert.ok(nodes.filter(n => n.type === 'elite').every(n => n.enemy !== warden.enemy && MapGen.ELITES.includes(n.enemy)), `seed ${seed}`);
+    assert.deepEqual(MapGen.generate(seed), map, 'toujours reproductible');
+  }
 });

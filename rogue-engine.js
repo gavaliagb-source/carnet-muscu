@@ -14,7 +14,7 @@ const RogueEngine = (() => {
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 10 % plus fort à chaque tour après le 8e. On ne gagne pas en parant sans fin. */
-    fury: .1, furyFrom: 8};
+    fury: .1, furyFrom: 8, furyPierce: .05, furyPierceMax: .5, bastionCap: 1};
 
   /* Compétence de classe (2 PA). Les 4 classes de base et le Sage suivent le cahier des charges ; les 5 autres hybrides sont des propositions. */
   const SKILLS = {
@@ -230,11 +230,11 @@ const RogueEngine = (() => {
   function startCombat(run, enemyId, floor = run.floor || 1, opts = {}) {
     const def = ENEMIES[enemyId];
     if (!def) throw new Error('unknown-enemy');
-    const floorScale = MapGen.scale(floor), tm = opts.flat ? tierMods(1) : mods(run), hard = (opts.hard || 1);
+    const floorScale = MapGen.scale(floor), dmgScale = MapGen.scaleDmg(floor), tm = opts.flat ? tierMods(1) : mods(run), hard = (opts.hard || 1);
     const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? GUARDIAN_HP : 1);
     const byDmg = opts.flat ? 1 : run.player.baseDmg / TUNE.refDmg, byHp = opts.flat ? 1 : (run.player.scaleHp || run.player.maxHp) / TUNE.refHp;
     const hp = Math.round(def.hp * floorScale * hard * tough * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]));
-    const scale = floorScale * hard * tm.dmg * (opts.flat ? 1 : byHp * TUNE.dmg[def.tier]), gscale = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.guard);
+    const scale = dmgScale * hard * tm.dmg * (opts.flat ? 1 : byHp * TUNE.dmg[def.tier]), gscale = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.guard);
     const hpUnit = floorScale * hard * tough * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]);
     /* kd, ks : échelle des bonus fixes des Runes (dégâts et Bouclier) pour ce héros */
     const kd = opts.flat ? 1 : byDmg, ks = opts.flat ? 1 : run.player.parry / (TUNE.refHp * TUNE.parry);
@@ -291,13 +291,15 @@ const RogueEngine = (() => {
   const enraged = c => { const def = ENEMIES[c.enemy.id]; return def.enrage && c.enemy.hp <= c.enemy.maxHp / 2 ? def.enrage : 1; };
   const scaled = (c, value) => Math.round(value * c.enemy.scale);
   const fury = c => c.flat || c.enemy.tier === 'mob' ? 1 : 1 + TUNE.fury * Math.max(0, c.turn - furyStart(c));
+  /* En Fureur, à chaque tour de plus, 5 % des dégâts traversent le Bouclier (50 % au plus) : un combat qui traîne finit par devenir dangereux */
+  const furyPierce = c => c.flat || c.enemy.tier === 'mob' ? 0 : Math.min(TUNE.furyPierceMax, TUNE.furyPierce * Math.max(0, c.turn - furyStart(c)));
   /* Froid Mordant : −10 % tant qu'aucune Parade n'a été jouée. Chaleur de l'Enclume : +15 % pour tout le monde. */
   const climate = c => ((biome(c).cold && !c.parriedOnce) || c.player.chill ? CHILL : 1) * (biome(c).heat || 1) * (has(c, 'roi') ? RELICS.roi.dmg : 1);
 
   /* Ce que l'ennemi annonce pour son prochain tour, avec les vrais chiffres (échelle d'étage et rage comprises) */
   function intentView(c) {
     const i = c.enemy.intent || {}, rage = enraged(c), fur = fury(c);
-    return {dmg: i.dmg ? Math.round(scaled(c, i.dmg) * rage * fur * (biome(c).heat || 1) * power(c)) : 0, chill: !!i.chill, temper: i.temper || 0, drain: i.drain || 0, sap: i.sap || 0, pierce: i.pierce || 0, distort: !!i.distort, petrify: !!i.petrify,
+    return {dmg: i.dmg ? Math.round(scaled(c, i.dmg) * rage * fur * (biome(c).heat || 1) * power(c)) : 0, chill: !!i.chill, temper: i.temper || 0, drain: i.drain || 0, sap: i.sap || 0, pierce: i.pierce || 0, through: i.dmg ? furyPierce(c) : 0, distort: !!i.distort, petrify: !!i.petrify,
       ramp: Math.round((power(c) - 1) * 100), fury: Math.round((fur - 1) * 100), hits: i.dmg ? i.hits || 1 : 0, guard: i.guard ? Math.round(i.guard * (c.enemy.gscale || c.enemy.scale)) : 0,
       bleed: i.bleed ? scaled(c, i.bleed) : 0, weak: i.weak || 0, heal: i.heal ? Math.round(c.enemy.maxHp * i.heal) : 0,
       devour: !!i.devour, charge: !!i.charge, poison: !!i.poison, stunned: !!c.enemy.stunned, enraged: rage > 1,
@@ -333,8 +335,9 @@ const RogueEngine = (() => {
     ev.push({t: 'break'});
   }
   /* pierce : part du Bouclier que le coup ignore (Gardien Astral) */
-  function hurtPlayer(c, ev, amount, source, pierce = 0) {
-    const p = c.player, absorbed = source === 'bleed' ? 0 : Math.min(amount, Math.floor(p.shield * (1 - pierce))), loss = amount - absorbed;
+  /* through : part des dégâts qui traverse le Bouclier quoi qu'il arrive (Fureur) */
+  function hurtPlayer(c, ev, amount, source, pierce = 0, through = 0) {
+    const p = c.player, direct = Math.round(amount * through), absorbed = source === 'bleed' ? 0 : Math.min(amount - direct, Math.floor(p.shield * (1 - pierce))), loss = amount - absorbed;
     p.shield -= absorbed; p.hp = Math.max(0, p.hp - loss);
     ev.push({t: 'hurt', source, dmg: amount, absorbed, loss});
     if (loss > 0) stack(c, ev, 'frenesie');
@@ -481,7 +484,7 @@ const RogueEngine = (() => {
     for (let i = 0; i < view.hits && !c.over; i++) {
       const shieldBefore = p.shield, thorns = Math.round(shieldBefore * Runes.sum(list, 'epines') * (c.kd || 1) / (c.ks || 1));
       attacked += view.dmg;
-      const loss = hurtPlayer(c, ev, view.dmg, 'attack', view.pierce);
+      const loss = hurtPlayer(c, ev, view.dmg, 'attack', view.pierce, view.through);
       lost += loss;
       if (def.lifesteal && loss > 0 && e.hp > 0) { const drain = Math.min(e.maxHp - e.hp, Math.round(loss * def.lifesteal)); e.hp += drain; if (drain) ev.push({t: 'drain', amount: drain}); }
       if (thorns && c.over !== 'lose') hurtEnemy(c, ev, thorns, {source: 'thorns'});
@@ -530,7 +533,7 @@ const RogueEngine = (() => {
     if (p.bleed > 0) { hurtPlayer(c, ev, p.bleed, 'bleed'); p.bleed = Math.max(0, p.bleed - Math.max(1, Math.round(c.enemy.scale))); }
     if (c.over) return;
     const list = eff(c), keep = Runes.count(list, 'bastion');
-    p.shield = (keep ? p.shield + Runes.sum(list, 'bastion', 'v', sc(c)) : Math.round(p.shield * Math.min(1, Runes.sum(list, 'armure')))) + c.shieldNext;
+    p.shield = (keep ? Math.min(Math.round(p.maxHp * TUNE.bastionCap), p.shield + Runes.sum(list, 'bastion', 'v', sc(c))) : Math.round(p.shield * Math.min(1, Runes.sum(list, 'armure')))) + c.shieldNext;
     c.turn++; c.ap = Math.max(1, AP + (c.apPlus || 0) + c.apBonusNext); c.apBonusNext = 0; c.shieldNext = 0;
     c.hitsThisTurn = 0; c.actionsThisTurn = 0; c.tempo = false; c.basicUsed = false; c.parried = false; c.critsThisTurn = 0;
     c.enemy.intent = nextIntent(c);

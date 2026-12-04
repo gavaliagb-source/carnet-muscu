@@ -145,7 +145,7 @@ const RogueUI = (() => {
     draw();
   }
   const close = () => { if (el && modals[modals.length - 1] === el) closeModal(); };
-  const persist = () => { try { save(); } catch (e) {} };
+  const persist = () => { try { const r = S.rogue && S.rogue.run; if (r && r.log && r.runes) RogueLog.sync(r.log, r.floor || 0, r.runes.filter(Boolean).map(x => x.id), r.relics || []); } catch (e) {} try { save(); } catch (e) {} };
 
   /* ---------- Déroulement d'une run ---------- */
   const run = () => st().run, combat = () => st().combat;
@@ -174,13 +174,14 @@ const RogueUI = (() => {
     G.seedInput = '';
     G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: G.biome || 'catacombes', tier: tierPick(G.biome || 'catacombes'), deck: G.deck || 'aventurier'}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, code, ...(typed ? {shared: true} : {}), ...(test ? {test: true} : {})};
     RogueLog.ensure(G.run).start = G.run.runes.filter(Boolean).map(x => x.id);
+    RogueLog.spend(G.run.log, 'depart', G.run.gold);
     persist(); draw();
   }
   function payout(r) { const k = 1 + PAY.tier * ((r.tier || 1) - 1); return Math.round(Math.min(PAY.cap, Math.min(PAY.winCap, r.stats.wins * PAY.win) + (r.bossDown ? PAY.boss : 0) + r.infWins * PAY.infinite) * k); }
   /* Journal de run (bêta) : document compact, exportable en fin de run ou en cours de route */
   function logFight(r, c, result) {
     const d = E.ENEMIES[c.enemy.id] || {};
-    RogueLog.fight(RogueLog.ensure(r), {floor: c.floor || r.floor, id: c.enemy.id, name: d.name ? d.name[0] : c.enemy.id, type: c.guardian ? 'gardien' : c.enemy.tier === 'mob' ? 'combat' : c.enemy.tier, turns: c.turn, hp: c.player.hp, maxHp: c.player.maxHp, maxHit: c.stats.maxHit, enemyMaxHp: c.enemy.maxHp, gold: c.goldEarned || 0, result});
+    RogueLog.fight(RogueLog.ensure(r), {floor: c.floor || r.floor, id: c.enemy.id, name: d.name ? d.name[0] : c.enemy.id, type: c.guardian ? 'gardien' : c.enemy.tier === 'mob' ? 'combat' : c.enemy.tier, turns: c.turn, hp: c.player.hp, maxHp: c.player.maxHp, maxHit: c.stats.maxHit, enemyMaxHp: c.enemy.maxHp, gold: c.goldEarned || 0, goldBefore: c.gold, result});
   }
   function logDoc(r, reason) {
     return RogueLog.build({version: APP_VERSION, date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', seed: r.code || '', biome: r.biome, palier: r.tier || 1, deck: r.deck || 'aventurier', deckRunes: (r.log && r.log.start) || [], reason, boss: r.bossDown, floor: r.floor, top: r.top || M.FLOORS, infinite: r.infinite, test: r.test, goldTotal: r.goldTotal || 0, gold: r.gold || 0,
@@ -225,6 +226,7 @@ const RogueUI = (() => {
     const G = st(), r = G.run, node = M.choices(r.map, r.nodeId).find(n => n.id === id);
     if (!node || r.phase !== 'map') return;
     r.floor = node.floor; r.nodeId = node.id; r.nodeType = node.type;
+    RogueLog.visit(RogueLog.ensure(r), node.floor, node.type);
     if (node.enemy) {
       r.player = freshPlayer(r); r.bonuses = todayBonuses(); r.rng = nodeRng(r, 'fight');
       G.combat = E.startCombat(r, node.enemy, node.floor, {guardian: node.type === 'guardian'}); r.phase = 'combat'; sel = -1; tip = null;
@@ -293,7 +295,7 @@ const RogueUI = (() => {
     if (out.error === 'full' && kind === 'buy') { r.pending.pick = k; draw(); return; }
     if (out.error) { toast(out.error === 'gold' ? t('Pas assez d’Or de run.', 'Not enough run Gold.') : out.error === 'full' ? t('Ta sacoche est pleine : 2 potions au maximum.', 'Your pouch is full: 2 potions max.') : out.error === 'slots' ? t('Cette Rune Négative porte un emplacement occupé : remplace-en une autre.', 'This Negative Rune holds a slot in use: replace another one.') : t('Impossible.', 'Not possible.'), false, false); RogueSfx.play('tick'); return; }
     RogueSfx.play(kind === 'reroll' ? 'reroll' : kind === 'sell' ? 'gold' : 'buy');
-    RogueLog.spend(RogueLog.ensure(r), kind === 'reroll' ? 'relance' : kind === 'sell' ? 'vente' : 'achat', r.gold - out.run.gold);
+    RogueLog.spend(RogueLog.ensure(r), kind === 'reroll' ? 'relance' : kind === 'sell' ? 'vente' : 'achat', kind === 'sell' ? out.run.gold - r.gold : r.gold - out.run.gold);
     apply(out);
     run().pending = {shop: out.shop || shop};
     persist(); draw();
@@ -302,6 +304,7 @@ const RogueUI = (() => {
     const r = run(), event = r.pending.event, out = E.eventChoose(r, event, key, slot);
     if (out.error) { RogueSfx.play('tick'); return; }
     if (out.run && out.run.gold < r.gold) RogueLog.spend(RogueLog.ensure(r), 'evenement', r.gold - out.run.gold);
+    else if (out.run && out.run.gold > r.gold) RogueLog.spend(RogueLog.ensure(r), 'gainEvenement', out.run.gold - r.gold);
     apply(out);
     const now = run(), res = out.result;
     if (res.type === 'leave') { afterNode(); return; }
@@ -493,7 +496,7 @@ const RogueUI = (() => {
       return;
     }
     const c0 = G.combat;
-    if (G.run && action.type !== 'reorder') RogueLog.note(RogueLog.ensure(G.run), out.events, c0.player.hp);
+    if (G.run && action.type !== 'reorder') RogueLog.note(RogueLog.ensure(G.run), out.events, c0.player.hp, Math.max(c0.player.shield || 0, out.state.player.shield || 0));
     G.combat = out.state; persist();
     if (action.type === 'reorder') { RogueSfx.play('drop'); draw(); return; }
     busy = true; fast = false; pendingAp = 0; frozenNote = null; pactNote = null; tip = null; sel = -1;
@@ -541,7 +544,7 @@ const RogueUI = (() => {
       const what = f.kind === 'damage' ? t(`Il frappe : ${f.dmg} dégâts.`, `It strikes: ${f.dmg} damage.`) : f.kind === 'heal' ? t(`Il te soigne de ${f.heal} PV.`, `It heals you for ${f.heal} HP.`) : t('Il brise toute la Garde ennemie.', 'It breaks all enemy Guard.');
       return box(`${t('Ton familier', 'Your familiar')} · ${f.charges}/${f.need}`, '#d8b4fe', `<small>${what}</small><small>${t(`Chaque Attaque de base donne 1 point. À ${f.need} points (ou tous les ${f.every} tours), il agit à la fin de ton tour.`, `Each Basic attack gives 1 point. At ${f.need} points (or every ${f.every} turns), it acts at the end of your turn.`)}</small>`);
     }
-    if (tip === 'foe' && live) { const d = E.ENEMIES[c.enemy.id]; return box(`${esc(name(d.name))} · ${esc(name(d.passive.name))}`, TIER[c.enemy.tier] === '#7c8798' ? '#cbd5e1' : TIER[c.enemy.tier], `<small>${esc(name(d.passive.desc))}</small>${c.enemy.tier !== 'mob' ? `<small>${t('Fureur : après le tour 8, il frappe 10 % plus fort à chaque tour.', 'Fury: after turn 8, it hits 10% harder every turn.')}</small>` : ''}`); }
+    if (tip === 'foe' && live) { const d = E.ENEMIES[c.enemy.id]; return box(`${esc(name(d.name))} · ${esc(name(d.passive.name))}`, TIER[c.enemy.tier] === '#7c8798' ? '#cbd5e1' : TIER[c.enemy.tier], `<small>${esc(name(d.passive.desc))}</small>${c.enemy.tier !== 'mob' ? `<small>${t('Fureur : après le tour 8, il frappe 10 % plus fort à chaque tour et 5 % de ses dégâts de plus traversent ton Bouclier (50 % au maximum).', 'Fury: after turn 8, it hits 10% harder every turn and 5% more of its damage goes through your Shield (50% at most).')}</small>` : ''}`); }
     const shop = r.phase === 'shop' && r.pending && r.pending.shop;
     const buyBtn = (it, act, k) => it.sold ? '' : `<button class="dnjbtn primary" data-rg="${act}" ${k == null ? '' : `data-k="${k}"`} ${r.gold < it.price ? 'disabled' : ''}>${r.gold < it.price ? t(`Il te manque ${it.price - r.gold} Or`, `You need ${it.price - r.gold} more Gold`) : t(`Acheter · ${it.price} Or`, `Buy · ${it.price} Gold`)}</button>`;
     const head = (tile, lines) => `<div class="dnjpoph">${tile}<span>${lines}</span></div>`;
@@ -668,6 +671,7 @@ const RogueUI = (() => {
     if (v.chill) parts.push(`<span class="ice">${t('Te glace s’il te touche', 'Chills you if it lands')}</span>`);
     if (v.drain) parts.push(`<span class="warn">${i('shield', 14)} ${t('Dissout la moitié de ton Bouclier', 'Dissolves half your Shield')}</span>`);
     if (v.sap) parts.push(`<span class="warn">${i('zap', 14)} ${t('−1 PA s’il te touche', '−1 AP if it lands')}</span>`);
+    if (v.through) parts.push(`<span class="warn">${i('shield', 14)} ${t(`${Math.round(v.through * 100)} % traverse le Bouclier`, `${Math.round(v.through * 100)}% goes through your Shield`)}</span>`);
     if (v.pierce) parts.push(`<span class="warn">${i('shield', 14)} ${t('Ignore la moitié du Bouclier', 'Ignores half your Shield')}</span>`);
     if (v.petrify) parts.push(`<span class="warn">${i('lock', 14)} ${t('Va pétrifier une Rune', 'Will petrify a Rune')}</span>`);
     if (v.distort) parts.push(`<span class="warn">${i('repeat', 14)} ${t('Va mélanger et verrouiller tes Runes', 'Will shuffle and lock your Runes')}</span>`);
@@ -930,7 +934,7 @@ const RogueUI = (() => {
     else if (a === 'hall') { screen = null; draw(); }
     else if (a === 'topurge') { r.pending = {purge: true}; draw(); }
     else if (a === 'purge') { const out = E.purge(r, +b.dataset.k); if (out) { RogueLog.spend(RogueLog.ensure(r), 'epuration', r.gold - (out.gold == null ? r.gold : out.gold)); Object.assign(r, out); RogueSfx.play('drop'); afterNode(); } }
-    else if (a === 'sellrelic') { const out = E.shopSellRelic(r, b.dataset.id); if (!out.error) { tip = null; RogueLog.spend(RogueLog.ensure(r), 'vente', 0); Object.assign(r, out.run); RogueSfx.play('gold'); persist(); draw(); } }
+    else if (a === 'sellrelic') { const out = E.shopSellRelic(r, b.dataset.id); if (!out.error) { tip = null; RogueLog.spend(RogueLog.ensure(r), 'vente', out.run.gold - r.gold); Object.assign(r, out.run); RogueSfx.play('gold'); persist(); draw(); } }
     else if (a === 'buyseal') shopDo('seal', +b.dataset.k);
     else if (a === 'skip') {
       if (r.phase === 'shop' && r.pending && r.pending.shop) { const out = E.leaveShop(r, r.pending.shop); if (out.crown) { r.runes = out.run.runes; RogueSfx.play('gold'); toast(t('Couronne d’Or : +0,25× dégâts pour la run.', 'Golden Crown: +0.25× damage for the run.'), false, false); } }

@@ -2,7 +2,7 @@
    Une carte = 12 étages du bas vers le haut. Étage 1 : 2 ou 3 combats. Étage 6 : le Gardien, seul et obligatoire. Étage 12 : le Boss. Les autres : 2 ou 3 cases reliées.
    Tout dépend d'une graine : la même graine redonne exactement la même carte (sauvegarde et tests). */
 const RogueMap = (() => {
-  const FLOORS = 12, MID = 6, INFINITE_GROWTH = 1.35, FLOOR_GROWTH = .09;
+  const FLOORS = 12, MID = 6, INFINITE_GROWTH = 1.35, INFINITE_DMG = 1.2, FLOOR_GROWTH = .09;
   const MOBS = ['loup', 'golem', 'araignee', 'sentinelle', 'spectre'];
   const ELITES = ['chevalier', 'hydre', 'alchimiste'];
   /* BOSSES : ceux des Catacombes. ALL_BOSSES : tous, pour le Mode Infini (ceux des Biomes compris). */
@@ -76,6 +76,9 @@ const RogueMap = (() => {
     swap('shop', [8, 9, 10], ['combat', 'mystery']);
     swap('elite', [7, 8, 9, 10], ['combat', 'mystery']);
     floors.forEach((nodes, i) => { floors[i] = nodes.map(n => n.type === 'guardian' ? {...n, enemy: r.pick(ELITES)} : withEnemy(n, r)); });
+    /* Le Gardien est unique : les salles d'Élite de la carte tirent un autre ennemi que lui */
+    const warden = (floors[MID - 1][0] || {}).enemy;
+    floors.forEach(nodes => nodes.forEach(n => { if (n.type === 'elite' && n.enemy === warden) n.enemy = r.pick(ELITES.filter(x => x !== warden)); }));
     const boss = r.pick(BOSSES);
     floors.push([{id: `${FLOORS}-0`, floor: FLOORS, col: 0, type: 'boss', enemy: boss, next: []}]);
     for (let i = 0; i < floors.length - 1; i++) link(floors[i], floors[i + 1], r);
@@ -97,6 +100,8 @@ const RogueMap = (() => {
   /* PV et dégâts des ennemis : +9 % par étage jusqu'au Boss (×2 à l'étage 12), puis +35 % par étage en Mode Infini */
   const scale = floor => floor <= FLOORS ? 1 + FLOOR_GROWTH * (floor - 1)
     : (1 + FLOOR_GROWTH * (FLOORS - 1)) * Math.pow(INFINITE_GROWTH, floor - FLOORS);
+  /* Dégâts des ennemis : comme les PV jusqu'au Boss, puis +20 % par étage seulement en Mode Infini (les PV montent plus vite que les coups : on perd à l'usure, pas sur un coup fatal au tour 1) */
+  const scaleDmg = floor => floor <= FLOORS ? scale(floor) : scale(FLOORS) * Math.pow(INFINITE_DMG, floor - FLOORS);
 
   const node = (map, id) => map.floors.flat().find(n => n.id === id) || null;
   const choices = (map, currentId) => currentId ? (node(map, currentId)?.next || []).map(id => node(map, id)) : map.floors[0].slice();
@@ -122,7 +127,7 @@ const RogueMap = (() => {
     return problems;
   }
 
-  return {FLOORS, MID, MOBS, ELITES, BOSSES, ALL_BOSSES, TYPES, INFINITE_GROWTH, rng, step, generate, extend, scale, node, choices, validate};
+  return {FLOORS, MID, MOBS, ELITES, BOSSES, ALL_BOSSES, TYPES, INFINITE_GROWTH, INFINITE_DMG, rng, step, generate, extend, scale, scaleDmg, node, choices, validate};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueMap;

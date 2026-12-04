@@ -46,7 +46,7 @@ const RogueRunes = (() => {
     R('epines', 'Rune Épines', 'Thorns Rune', 'common', 50, 'fort', {v: .5, p: .75},
       'Quand tu encaisses un coup avec du Bouclier, renvoie #% de ton Bouclier en dégâts.', 'When you take a hit with Shield up, deal #% of your Shield back as damage.'),
     R('bastion', 'Rune Bastion', 'Bastion Rune', 'rare', 95, 'fort', {v: 0, p: 5},
-      'Ton Bouclier ne disparaît plus à la fin du tour : il s’accumule.', 'Your Shield no longer fades at end of turn: it stacks.'),
+      'Ton Bouclier ne disparaît plus à la fin du tour : il s’accumule, jusqu’à 100 % de tes PV max.', 'Your Shield no longer fades at end of turn: it stacks, up to 100% of your max HP.'),
     R('belier', 'Rune Bouclier-Bélier', 'Shield-Ram Rune', 'rare', 90, 'fort', {v: 1, p: 1.5},
       'Ton Attaque d’arme ajoute #% de ton Bouclier actuel à ses dégâts.', 'Your Weapon attack adds #% of your current Shield to its damage.'),
     R('contre', 'Rune Contre-maître', 'Countermaster Rune', 'epic', 125, 'fort', mul(2.5),
@@ -70,7 +70,7 @@ const RogueRunes = (() => {
       'Chaque fois que le Saignement se déclenche, il augmente de #% au lieu de diminuer.', 'Each time Bleed triggers, it grows by #% instead of shrinking.',
       'Tuer un Boss uniquement avec des dégâts de Saignement', 'Kill a Boss with Bleed damage only'),
     R('lingot', 'Rune Lingot', 'Ingot Rune', 'common', 50, 'gold', add(2),
-      '+# dégâts par tranche de 20 Or en ta possession.', '+# damage per 20 Gold you hold.'),
+      '+# dégâts par tranche de 20 Or en ta possession (25 tranches au maximum).', '+# damage per 20 Gold you hold (25 steps at most).'),
     R('midas', 'Rune Midas', 'Midas Rune', 'rare', 85, 'gold', {v: 15, p: 22},
       'Chaque coup critique te rapporte +# Or immédiatement.', 'Each critical hit earns you +# Gold right away.'),
     R('critique', 'Rune Critique affûté', 'Honed Critical Rune', 'common', 50, 'gold', {v: .15, p: .22, cm: 2.2, cmp: 2.3},
@@ -124,7 +124,7 @@ const RogueRunes = (() => {
     R('banquier', 'Rune Banquier', 'Banker Rune', 'common', 50, 'gold', {v: 15, p: 22},
       'Le plafond des intérêts de fin de combat monte de +# Or.', 'The end-of-fight interest cap rises by +# Gold.'),
     R('avarice', 'Rune Avarice', 'Greed Rune', 'rare', 95, 'gold', mul(1.05),
-      '×# dégâts par tranche de 25 Or en ta possession.', '×# damage per 25 Gold you hold.'),
+      '×# dégâts par tranche de 25 Or en ta possession (×3 au maximum).', '×# damage per 25 Gold you hold (×3 at most).'),
     R('client', 'Rune Client Fidèle', 'Loyal Customer Rune', 'rare', 85, 'gold', add(10),
       'Chaque achat ou relance en Boutique ajoute +# dégâts à cette Rune pour toute la run.', 'Each purchase or reroll in a Shop adds +# damage to this Rune for the whole run.'),
     R('couronne', 'Rune Couronne d’Or', 'Golden Crown Rune', 'epic', 145, 'gold', {v: .25, p: .375, g: 30, gp: 45},
@@ -166,6 +166,8 @@ const RogueRunes = (() => {
   const val = (rune, key = 'v') => { const d = BY_ID[rune.id]; return rune.plus ? d[key === 'v' ? 'p' : key + 'p'] : d[key]; };
   /* Les bonus fixes suivent le héros : « +12 dégâts » est écrit pour 20 dégâts de base et grandit avec les dégâts du joueur (d),
      « +10 Bouclier » grandit avec sa Parade (s). Sans échelle (1), on retrouve les valeurs du catalogue. */
+  /* Plafonds des Runes d'Or : garder tout son Or ne doit pas multiplier les dégâts sans limite */
+  const GOLD_CAP = {lingot: 25, avarice: 3};
   const FLAT = {surcharge: 'd', tempete: 'd', plaie: 'd', lingot: 'd', lame: 'd', rempart: 's', familier: 's', metronome: 's', bastion: 's', frenesie: 'd', client: 'd', marteau: 'd', elan: 's'};
   const amount = (rune, scale = {}) => { const v = val(rune), k = FLAT[rune.id] === 'd' ? scale.d : FLAT[rune.id] === 's' ? scale.s : 0; return k ? Math.round(v * k) : v; };
 
@@ -213,7 +215,7 @@ const RogueRunes = (() => {
         case 'citadelle': if ((ctx.shield || 0) > Math.round(50 * ks)) times(r, v); break;
         case 'plaie': if (ctx.enemyBleed > 0) plus(r, v); break;
         case 'sanguinaire': if (ctx.enemyBleed > 0) times(r, v); break;
-        case 'lingot': plus(r, v * Math.floor((ctx.gold || 0) / 20)); break;
+        case 'lingot': plus(r, v * Math.min(GOLD_CAP.lingot, Math.floor((ctx.gold || 0) / 20))); break;
         case 'critique': critMult = Math.max(critMult, val(r, 'cm')); crit(r, v); break;
         case 'familier': if (ctx.famCharge) { times(r, val(r, 'm')); usedFam = true; } break;
         case 'dette': if (ctx.rerolled) times(r, v); break;
@@ -231,7 +233,7 @@ const RogueRunes = (() => {
         case 'pacte': if (ctx.pacte) times(r, v); break;
         case 'frenesie': case 'client': case 'marteau': plus(r, v * r.n); break;
         case 'phenix': if (r.on) times(r, v); break;
-        case 'avarice': times(r, Math.pow(v, Math.floor((ctx.gold || 0) / 25))); break;
+        case 'avarice': times(r, Math.min(GOLD_CAP.avarice, Math.pow(v, Math.floor((ctx.gold || 0) / 25)))); break;
         case 'couronne': if (r.n) times(r, 1 + v * r.n); break;
         case 'riposte': if (ctx.action === 'riposte') times(r, v); break;
         case 'forgeron': if ((ctx.shield || 0) > 0) times(r, v); break;
@@ -269,7 +271,7 @@ const RogueRunes = (() => {
 
   const price = rune => { const d = BY_ID[rune.id]; return Math.round(d.price * (rune.plus ? 1.5 : 1)) + (EDITIONS[rune.ed] ? EDITIONS[rune.ed].price : 0); };
   const starters = () => CATALOG.filter(r => !r.locked).map(r => r.id);
-  return {SLOTS, MAX_SLOTS, EDITIONS, STACKS, CLOCK, status, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
+  return {GOLD_CAP, SLOTS, MAX_SLOTS, EDITIONS, STACKS, CLOCK, status, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueRunes;
