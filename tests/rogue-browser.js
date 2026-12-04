@@ -339,6 +339,36 @@ async function main() {
     assert.equal(await page.evaluate(() => S.rogue.run.runes[2].n), 1, 'quitter la boutique sans dépenser fait grandir la Couronne d’Or');
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
 
+    /* 10.5.37 : choix du Biome dans le hall, badge, règle en pop-up, décors et Boss attitré */
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 2; S.rogue.testKeys = 0; delete S.rogue.biome; RogueUI.draw(); });
+    assert.equal(await page.locator('#rogue .dnjbiome').count(), 5, '4 Biomes et Aléatoire');
+    assert.equal(await page.locator('#rogue .dnjbiome.on').getAttribute('data-id'), 'catacombes', 'les Catacombes par défaut');
+    assert.ok(/Seigneur Givre-Fer/.test(await page.locator('#rogue .dnjbiome[data-id="givre"]').innerText()), 'le Boss du Biome est annoncé');
+    await page.click('#rogue .dnjbiome[data-id="givre"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.biome, S.rogue.keys]), ['givre', 2], 'choisir un Biome ne dépense pas de Clé');
+    await page.click('#rogue [data-rg="start"]');
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.biome, r.map.boss, S.rogue.keys, document.getElementById('rogue').dataset.biome]; }), ['givre', 'givrefer', 1, 'givre']);
+    assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector('#rogue .dnjmap')).backgroundImage.includes('biome_givre_map')), 'la carte a le fond du Biome');
+    assert.equal(await page.locator('#rogue .dnjbio').innerText(), 'Givre');
+    await page.click('#rogue .dnjbio');
+    assert.ok(/Froid Mordant/.test(await page.locator('#rogue .dnjpopin').innerText()), 'le badge rouvre la règle du Biome');
+    await page.click('#rogue .dnjpop');
+    await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'golem', 1); c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
+    assert.ok(await page.evaluate(() => getComputedStyle(document.getElementById('rogue')).backgroundImage.includes('biome_givre_arena')), 'le combat a le fond du Biome');
+    assert.equal(await page.locator('#rogue .dnjbio').count(), 1, 'le badge est aussi en combat');
+    assert.ok(/Froid/.test(await page.locator('#rogue .dnjme').innerText()) && /Chasse le Froid/.test(await page.locator('#rogue [data-t="parry"]').innerText()));
+    await page.click('#rogue [data-t="parry"]');
+    await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 2);
+    assert.equal(await page.locator('#rogue .dnjchip.ice').count(), 0, 'le Froid part après une Parade');
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'random'; S.rogue.keys = 1; RogueUI.draw(); });
+    await page.click('#rogue [data-rg="start"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.gold, Object.keys(RogueEngine.BIOMES).includes(S.rogue.run.biome)]), [25, true], 'Aléatoire : +25 Or de départ');
+    await page.evaluate(() => { const r = S.rogue.run; r.biome = 'forge'; r.hp = 10; r.runes = [{id: 'lame'}, null, null, null]; r.phase = 'camp'; r.nodeType = 'camp'; r.pending = null; RogueUI.draw(); });
+    await page.click('#rogue [data-rg="toforge"]');
+    await page.click('#rogue [data-rg="forge"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.runes[0].plus, S.rogue.run.hp === 10 + Math.round(S.rogue.run.player.maxHp * .2)]), [true, true], 'Forge Abyssale : forger soigne aussi 20 % des PV');
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; RogueUI.draw(); });
+
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
     assert.equal(await page.locator('#rogue').count(), 0);

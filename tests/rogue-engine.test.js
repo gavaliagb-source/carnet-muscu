@@ -768,10 +768,10 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const listed = [...ui.match(/const ART = new Set\(\[(.*?)\]\)/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
-  const expected = [...Runes.CATALOG.map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg'].sort();
-  assert.deepEqual(listed, expected, 'les 48 Runes, les 11 ennemis, les 4 potions, les 8 Reliques et les 3 décors');
+  const expected = [...Runes.CATALOG.map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg'].sort();
+  assert.deepEqual(listed, expected, 'les 48 Runes, les 11 ennemis, les 4 potions, les 8 Reliques, les 3 décors et les 6 fonds de Biome');
   const weight = files.reduce((sum, f) => sum + fs.statSync(path.join(__dirname, '..', 'assets', 'dungeon', f)).size, 0);
-  assert.ok(weight < 1.9e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+  assert.ok(weight < 2.3e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
 });
 
 /* ---------- 10.5.34 : Parchemins, Éditions, intérêts, passifs d'ennemis ---------- */
@@ -1134,5 +1134,81 @@ test('Pack 2 · chaque Rune a une version + plus forte, et aucune ne casse un co
       assert.ok(end.over, d.id);
       assert.ok(Number.isFinite(end.enemy.hp) && Number.isFinite(end.player.hp) && Number.isFinite(end.ap), d.id);
     }
+  }
+});
+
+/* ---------- 10.5.37 : Biomes ---------- */
+const inBiome = (biome, over = {}) => ({...Engine.newRun({seed: over.seed || 7, player: over.player || player(), gold: over.gold || 0, biome}), ...over});
+
+test('Biomes : 4 Biomes, Boss attitré, Aléatoire donne +25 Or et tire un des quatre', () => {
+  assert.deepEqual(Object.keys(Engine.BIOMES), ['catacombes', 'givre', 'forge', 'neant']);
+  for (const b of Object.values(Engine.BIOMES)) assert.ok(b.name[1] && b.rule[1] && b.desc[0].length > 20 && b.desc[1].length > 20);
+  const boss = r => r.map.floors[r.map.floors.length - 1][0].enemy;
+  for (let seed = 1; seed <= 12; seed++) {
+    assert.equal(boss(Engine.newRun({seed, player: player(), biome: 'givre'})), 'givrefer');
+    assert.equal(boss(Engine.newRun({seed, player: player(), biome: 'forge'})), 'colosse');
+    const v = Engine.newRun({seed, player: player(), biome: 'neant'});
+    assert.deepEqual([boss(v), v.map.boss, v.biome], ['devoreur', 'devoreur', 'neant']);
+    assert.ok(MapGen.validate(v.map));
+  }
+  const classic = Engine.newRun({seed: 3, player: player()});
+  assert.equal(classic.biome, 'catacombes');
+  assert.deepEqual(Engine.newRun({seed: 3, player: player(), biome: 'catacombes'}).map, MapGen.generate(3), 'les Catacombes ne changent rien à la carte');
+  const seen = new Set();
+  for (let seed = 1; seed <= 40; seed++) { const r = Engine.newRun({seed, player: player(), biome: 'random', gold: 10}); seen.add(r.biome); assert.equal(r.gold, 35); }
+  assert.equal(seen.size, 4);
+  assert.equal(Engine.newRun({seed: 1, player: player(), biome: 'inconnu'}).biome, 'catacombes');
+});
+
+test('Crypte de Givre : Bouclier au départ, −10 % de dégâts jusqu’à la 1re Parade du combat', () => {
+  const c = Engine.startCombat(inBiome('givre'), 'chevalier', 1, {flat: true});
+  assert.equal(c.player.shield, Math.round(c.player.maxHp * .15));
+  assert.equal(hits(play(c, 'basic').events)[0].dmg, Math.round(22 * .9));
+  assert.equal(Engine.preview(c).basic.dmg, Math.round(22 * .9));
+  assert.equal(Engine.preview(c).parry.thaw, true);
+  const warm = play(c, 'parry');
+  assert.ok(warm.events.some(e => e.t === 'thaw'));
+  assert.equal(hits(play(warm.state, 'basic').events)[0].dmg, 22);
+  assert.equal(hits(play(warm.state, 'endTurn', 'basic').events).pop().dmg, 22, 'une seule Parade suffit pour tout le combat');
+  assert.equal(Engine.startCombat(inBiome('catacombes'), 'chevalier', 1, {flat: true}).player.shield, 0);
+});
+
+test('Forge Abyssale : +15 % de dégâts pour le héros et pour les ennemis, un Parchemin de plus en Boutique', () => {
+  const hot = Engine.startCombat(inBiome('forge'), 'loup', 1, {flat: true}), cold = Engine.startCombat(inBiome('catacombes'), 'loup', 1, {flat: true});
+  assert.equal(hits(play(hot, 'basic').events)[0].dmg, Math.round(22 * 1.15));
+  assert.equal(Engine.intentView(hot).dmg, Math.round(Engine.intentView(cold).dmg * 1.15));
+  assert.equal(play(hot, 'endTurn').state.player.hp, hot.player.hp - Engine.intentView(hot).dmg * 2);
+  assert.equal(Engine.openShop({...inBiome('forge'), rng: 4}).shop.scrolls.length, 3);
+  assert.equal(Engine.openShop({...inBiome('givre'), rng: 4}).shop.scrolls.length, 2);
+  assert.equal(Engine.BIOMES.forge.campHeal, .2);
+});
+
+test('Sanctuaire du Néant : Éditions 2 fois plus fréquentes, Fureur dès le tour 6', () => {
+  const count = biome => { let n = 0, all = 0; for (let seed = 1; seed <= 400; seed++) for (const it of Engine.openShop({...inBiome(biome), rng: seed}).shop.items) { all++; if (it.ed) n++; } return n / all; };
+  const plain = count('catacombes'), voided = count('neant');
+  assert.ok(voided > plain * 1.6 && voided < plain * 2.4, `${plain.toFixed(3)} puis ${voided.toFixed(3)}`);
+  const loot = biome => { let n = 0; for (let seed = 1; seed <= 400; seed++) n += Object.keys(Engine.rollReward({...inBiome(biome), rng: seed}, 'combat').reward.eds).length; return n; };
+  assert.ok(loot('neant') > loot('catacombes') * 1.5);
+  const at = (biome, turn) => Engine.intentView({...Engine.startCombat(inBiome(biome, {player: HEROES.confirme}), 'chevalier', 3), turn, enemy: {...Engine.startCombat(inBiome(biome, {player: HEROES.confirme}), 'chevalier', 3).enemy, intent: {dmg: 42}}}).fury;
+  assert.deepEqual([at('neant', 6), at('neant', 7), at('neant', 9), at('catacombes', 8), at('catacombes', 9)], [0, 10, 30, 0, 10]);
+});
+
+test('Biomes : les familles favorisées sortent plus souvent, en Boutique comme en récompense', () => {
+  const share = (biome, fams) => { let hit = 0, all = 0;
+    for (let seed = 1; seed <= 500; seed++) {
+      for (const it of Engine.openShop({...inBiome(biome), rng: seed}).shop.items) { all++; if (fams.includes(Runes.get(it.id).arch)) hit++; }
+      for (const id of Engine.rollReward({...inBiome(biome), rng: seed}, 'combat').reward.offer) { all++; if (fams.includes(Runes.get(id).arch)) hit++; }
+    } return hit / all; };
+  for (const [id, b] of Object.entries(Engine.BIOMES)) {
+    if (!b.loot.length) continue;
+    const base = share('catacombes', b.loot), boosted = share(id, b.loot);
+    assert.ok(boosted > base + .06 && boosted < base + .22, `${id} : ${base.toFixed(3)} puis ${boosted.toFixed(3)}`);
+  }
+});
+
+test('Biomes : un combat se joue de bout en bout dans chaque Biome, pour les trois héros', () => {
+  for (const id of Object.keys(Engine.BIOMES)) for (const hero of Object.values(HEROES)) {
+    const end = bot(Engine.startCombat({...Engine.newRun({seed: 3, player: hero, biome: id}), runes: bar('lame', 'plaie', 'sanguinaire')}, 'golem', 1), true);
+    assert.equal(end.over, 'win', id);
   }
 });
