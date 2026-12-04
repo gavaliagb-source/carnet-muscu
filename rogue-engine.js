@@ -7,6 +7,12 @@ const RogueEngine = (() => {
   const MapGen = typeof module !== 'undefined' ? require('./rogue-map.js') : RogueMap;
   const AP = 3, WEAPON_MULT = 2.2, WEAPON_COOLDOWN = 2, HEAL_AFTER_WIN = .3, WEAK = .75, FAMILIAR_CHARGES = 3, FAMILIAR_TURNS = 2;
   const clone = value => JSON.parse(JSON.stringify(value));
+  /* Équilibrage : les ennemis se mesurent au joueur. Les valeurs des fiches d'ennemis sont écrites pour un héros de référence
+     (20 dégâts de base, 110 PV). Leurs PV et leur Garde suivent les dégâts de base du joueur, leurs coups suivent ses PV max :
+     un monstre normal tient 4 à 5 tours sans Rune, une Élite ou un Boss demande un vrai combo, à tout niveau. */
+  const TUNE = {refDmg: 20, refHp: 110, hp: {mob: 3.2, elite: 3.4, boss: 3.8}, dmg: {mob: 1, elite: 1.2, boss: 1.15}, guard: 1.6,
+    /* Fureur : une Élite ou un Boss frappe 10 % plus fort à chaque tour après le 8e. On ne gagne pas en parant sans fin. */
+    fury: .1, furyFrom: 8};
 
   /* Compétence de classe (2 PA). Les 4 classes de base et le Sage suivent le cahier des charges ; les 5 autres hybrides sont des propositions. */
   const SKILLS = {
@@ -36,15 +42,15 @@ const RogueEngine = (() => {
   const cycle = (turn, list) => list[(turn - 1) % list.length];
   const ENEMIES = {
     loup: {name: ['Loup des cendres', 'Ash wolf'], tier: 'mob', hp: 95, intent: t => cycle(t, [{dmg: 6, hits: 2}, {dmg: 13}])},
-    golem: {name: ['Golem de givre', 'Frost golem'], tier: 'mob', hp: 120, intent: t => cycle(t, [{guard: 18}, {dmg: 22}])},
+    golem: {name: ['Golem de givre', 'Frost golem'], tier: 'mob', hp: 100, intent: t => cycle(t, [{guard: 18}, {dmg: 22}])},
     araignee: {name: ['Araignée runique', 'Runic spider'], tier: 'mob', hp: 90, intent: t => cycle(t, [{dmg: 5, bleed: 4}, {dmg: 10}, {dmg: 10}])},
-    sentinelle: {name: ['Sentinelle de fer', 'Iron sentinel'], tier: 'mob', hp: 110, thorns: 4, intent: t => cycle(t, [{guard: 16, dmg: 6}, {dmg: 12}])},
-    spectre: {name: ['Spectre affamé', 'Starving specter'], tier: 'mob', hp: 100, lifesteal: true, intent: t => cycle(t, [{dmg: 11}, {dmg: 11}, {dmg: 15}])},
+    sentinelle: {name: ['Sentinelle de fer', 'Iron sentinel'], tier: 'mob', hp: 95, thorns: 4, intent: t => cycle(t, [{guard: 16, dmg: 6}, {dmg: 12}])},
+    spectre: {name: ['Spectre affamé', 'Starving specter'], tier: 'mob', hp: 90, lifesteal: .04, intent: t => cycle(t, [{dmg: 11}, {dmg: 11}, {dmg: 15}])},
     chevalier: {name: ['Chevalier d’obsidienne', 'Obsidian knight'], tier: 'elite', hp: 230, intent: t => cycle(t, [{guard: 35}, {charge: true}, {dmg: 42}])},
     hydre: {name: ['Hydre des brumes', 'Mist hydra'], tier: 'elite', hp: 210, intent: t => cycle(t, [{dmg: 9, hits: 2}, {dmg: 9, hits: 2}, {dmg: 7, hits: 2, bleed: 3}])},
     alchimiste: {name: ['Alchimiste fou', 'Mad alchemist'], tier: 'elite', hp: 200, intent: t => cycle(t, [{weak: 2, dmg: 8}, {dmg: 16}, {heal: .12, guard: 10}])},
-    givrefer: {name: ['Seigneur Givre-Fer', 'Lord Frost-Iron'], tier: 'boss', hp: 430, enrage: 1.5, intent: t => cycle(t, [{dmg: 16}, {guard: 25, dmg: 8}, {dmg: 12, hits: 2}])},
-    devoreur: {name: ['Dévoreur de Runes', 'Rune devourer'], tier: 'boss', hp: 400, intent: t => cycle(t, [{dmg: 17}, {dmg: 10, bleed: 5}, {devour: true, dmg: 14}])},
+    givrefer: {name: ['Seigneur Givre-Fer', 'Lord Frost-Iron'], tier: 'boss', hp: 430, enrage: 1.3, intent: t => cycle(t, [{dmg: 16}, {guard: 25, dmg: 8}, {dmg: 12, hits: 2}])},
+    devoreur: {name: ['Dévoreur de Runes', 'Rune devourer'], tier: 'boss', hp: 400, intent: t => cycle(t, [{dmg: 14}, {dmg: 8, bleed: 4}, {devour: true, dmg: 11}])},
     colosse: {name: ['Colosse de la Forge', 'Forge colossus'], tier: 'boss', hp: 380, keepGuard: true, intent: t => cycle(t, [{guard: 10, dmg: 13}, {guard: 10, dmg: 13}, {guard: 10, dmg: 13}, {guard: 10, dmg: 26}])}
   };
 
@@ -53,7 +59,7 @@ const RogueEngine = (() => {
     return {
       maxHp: 100 + level * 4 + endurance * 2,
       baseDmg: 20 + Math.max(0, Math.min(15, Math.round(weaponBonus * 40 + power * .2))),
-      parry: 22 + Math.floor(level / 5) + Math.floor(endurance / 4),
+      parry: Math.round(22 * (100 + level * 4 + endurance * 2) / 104),
       critChance, classKey: SKILLS[classKey] ? classKey : 'g', weapon: WEAPONS[weapon] ? weapon : 'n', familiar: FAMILIARS[familiar] ? familiar : null
     };
   }
@@ -65,14 +71,21 @@ const RogueEngine = (() => {
       stats: {perfectParries: 0, maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, wins: 0}, earned: [], over: null};
   }
 
-  function startCombat(run, enemyId, floor = run.floor || 1) {
+  /* opts.flat : sans mise à l'échelle du joueur (tests de règles). opts.hard : multiplicateur d'un combat surprise. */
+  function startCombat(run, enemyId, floor = run.floor || 1, opts = {}) {
     const def = ENEMIES[enemyId];
     if (!def) throw new Error('unknown-enemy');
-    const scale = MapGen.scale(floor), hp = Math.round(def.hp * scale);
+    const floorScale = MapGen.scale(floor), hard = opts.hard || 1;
+    const byDmg = opts.flat ? 1 : run.player.baseDmg / TUNE.refDmg, byHp = opts.flat ? 1 : run.player.maxHp / TUNE.refHp;
+    const hp = Math.round(def.hp * floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]));
+    const scale = floorScale * hard * (opts.flat ? 1 : byHp * TUNE.dmg[def.tier]), gscale = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.guard);
+    const hpUnit = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]);
+    /* kd, ks : échelle des bonus fixes des Runes (dégâts et Bouclier) pour ce héros */
+    const kd = opts.flat ? 1 : byDmg, ks = opts.flat ? 1 : run.player.parry / 22;
     const combat = {
-      turn: 1, ap: AP + (run.bonuses.cardio ? 1 : 0), apBonusNext: 0, shieldNext: 0, over: null, floor, rng: run.rng,
+      turn: 1, ap: AP + (run.bonuses.cardio ? 1 : 0), apBonusNext: 0, shieldNext: 0, over: null, floor, rng: run.rng, kd, ks, flat: !!opts.flat,
       player: {...run.player, hp: run.hp, shield: 0, bleed: 0, weak: 0},
-      enemy: {id: enemyId, tier: def.tier, hp, maxHp: hp, guard: 0, bleed: 0, marked: 0, scale, intent: null},
+      enemy: {id: enemyId, tier: def.tier, hp, maxHp: hp, guard: 0, bleed: 0, marked: 0, scale, gscale, hpUnit, intent: null},
       runes: clone(run.runes), gold: run.gold, goldEarned: 0, rerolled: !!run.rerolled, bonuses: {...run.bonuses},
       hitsThisTurn: 0, actionsThisTurn: 0, tempo: false, basicUsed: false, parried: false, retriggers: 0, famCharge: false, firstHitDone: false,
       fam: {charges: 0, turns: 0}, weaponReadyTurn: 1,
@@ -85,13 +98,16 @@ const RogueEngine = (() => {
   const rand = c => { const [value, state] = MapGen.step(c.rng); c.rng = state; return value; };
   const disabledSlot = c => c.runes.findIndex(r => r && r.off);
   const eff = c => Runes.effective(c.runes, disabledSlot(c));
+  const sc = c => ({d: c.kd || 1, s: c.ks || 1});
+  const flat = (c, value, kind = 'd') => Math.round(value * (kind === 'd' ? c.kd || 1 : c.ks || 1));
   const enraged = c => { const def = ENEMIES[c.enemy.id]; return def.enrage && c.enemy.hp <= c.enemy.maxHp / 2 ? def.enrage : 1; };
   const scaled = (c, value) => Math.round(value * c.enemy.scale);
+  const fury = c => c.flat || c.enemy.tier === 'mob' ? 1 : 1 + TUNE.fury * Math.max(0, c.turn - TUNE.furyFrom);
 
   /* Ce que l'ennemi annonce pour son prochain tour, avec les vrais chiffres (échelle d'étage et rage comprises) */
   function intentView(c) {
-    const i = c.enemy.intent || {}, rage = enraged(c);
-    return {dmg: i.dmg ? Math.round(scaled(c, i.dmg) * rage) : 0, hits: i.dmg ? i.hits || 1 : 0, guard: i.guard ? scaled(c, i.guard) : 0,
+    const i = c.enemy.intent || {}, rage = enraged(c), fur = fury(c);
+    return {dmg: i.dmg ? Math.round(scaled(c, i.dmg) * rage * fur) : 0, fury: Math.round((fur - 1) * 100), hits: i.dmg ? i.hits || 1 : 0, guard: i.guard ? Math.round(i.guard * (c.enemy.gscale || c.enemy.scale)) : 0,
       bleed: i.bleed ? scaled(c, i.bleed) : 0, weak: i.weak || 0, heal: i.heal ? Math.round(c.enemy.maxHp * i.heal) : 0,
       devour: !!i.devour, charge: !!i.charge, enraged: rage > 1};
   }
@@ -136,7 +152,7 @@ const RogueEngine = (() => {
     const heal = Math.round(dmg * Runes.sum(list, 'vampire'));
     if (heal) c.player.hp = Math.min(c.player.maxHp, c.player.hp + heal);
     const growth = Runes.sum(list, 'faucheuse');
-    e.bleed = growth ? Math.ceil(e.bleed * (1 + growth)) : e.bleed - 1;
+    e.bleed = growth ? Math.ceil(e.bleed * (1 + growth)) : Math.max(0, e.bleed - Math.max(1, Math.round(c.kd || 1)));
     c.stats.maxBleed = Math.max(c.stats.maxBleed, e.bleed);
     ev.push({t: 'bleedTick', dmg, heal, left: e.bleed});
   }
@@ -147,7 +163,7 @@ const RogueEngine = (() => {
     const p = c.player, e = c.enemy, list = eff(c), def = ENEMIES[e.id];
     const base = p.baseDmg * mult * (p.weak > 0 ? WEAK : 1);
     const res = Runes.evaluate(c.runes, {kind: 'damage', action, base, hitsThisTurn: c.hitsThisTurn, tempo: c.tempo, retriggers: c.retriggers,
-      shield: p.shield, enemyBleed: e.bleed, gold: c.gold + c.goldEarned, famCharge: c.famCharge, rerolled: c.rerolled, critChance: p.critChance}, disabledSlot(c));
+      shield: p.shield, enemyBleed: e.bleed, gold: c.gold + c.goldEarned, famCharge: c.famCharge, rerolled: c.rerolled, critChance: p.critChance, scale: sc(c)}, disabledSlot(c));
     if (res.used.famCharge) c.famCharge = false;
     const roll = rand(c), guaranteed = forceCrit || (c.bonuses.pr && !c.firstHitDone);
     const crit = guaranteed || roll < Math.min(1, res.critChance + critBonus);
@@ -156,7 +172,7 @@ const RogueEngine = (() => {
     const dealt = hurtEnemy(c, ev, dmg, {ignore: pierce});
     c.hitsThisTurn++; c.tempo = true;
     c.stats.maxHit = Math.max(c.stats.maxHit, dealt); c.stats.maxAttacksTurn = Math.max(c.stats.maxAttacksTurn, c.hitsThisTurn);
-    ev.push({t: 'hit', action, dmg: dealt, crit, retrigger, steps: res.steps});
+    ev.push({t: 'hit', action, base: Math.round(base), dmg: dealt, crit, critMult: res.critMult, retrigger, steps: res.steps});
     if (crit) { const gain = Runes.sum(list, 'midas'); if (gain) { c.goldEarned += gain; ev.push({t: 'gold', amount: gain}); } }
     if (guarded && def.thorns && action !== 'riposte') hurtPlayer(c, ev, scaled(c, def.thorns), 'thorns');
     if (Runes.count(list, 'vampire')) bleedTick(c, ev);
@@ -173,13 +189,13 @@ const RogueEngine = (() => {
   function playBasic(c, ev) {
     const first = !c.basicUsed, extra = first ? Runes.sum(eff(c), 'echo') : 0;
     c.basicUsed = true;
-    const strike = retrigger => { hit(c, ev, {action: 'basic', retrigger}); applyBleed(c, ev, Runes.sum(eff(c), 'lame')); };
+    const strike = retrigger => { hit(c, ev, {action: 'basic', retrigger}); applyBleed(c, ev, Runes.sum(eff(c), 'lame', 'v', sc(c))); };
     strike(false);
     for (let i = 0; i < extra && !c.over; i++) { c.retriggers++; ev.push({t: 'retrigger', count: c.retriggers}); strike(true); }
     c.fam.charges++;
   }
   function playParry(c, ev) {
-    const res = Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: c.player.parry}, disabledSlot(c));
+    const res = Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: c.player.parry, scale: sc(c)}, disabledSlot(c));
     const gain = Math.round(res.total);
     c.player.shield += gain; c.parried = true;
     ev.push({t: 'shield', amount: gain, total: c.player.shield, steps: res.steps});
@@ -190,15 +206,15 @@ const RogueEngine = (() => {
     for (let i = 0; i < (s.hits || 1) && !c.over; i++) hit(c, ev, {action: 'skill', mult, pierce: s.pierce || 0, critBonus: s.crit || 0});
     if (s.mark && !c.over) { c.enemy.marked = s.mark; ev.push({t: 'mark', value: s.mark}); }
     if (s.heal) { const heal = Math.round(p.maxHp * s.heal); p.hp = Math.min(p.maxHp, p.hp + heal); ev.push({t: 'heal', amount: heal}); }
-    if (s.shield) { p.shield += s.shield; ev.push({t: 'shield', amount: s.shield, total: p.shield, steps: []}); }
-    if (s.bleed) applyBleed(c, ev, s.bleed);
+    if (s.shield) { const gain = flat(c, s.shield, 's'); p.shield += gain; ev.push({t: 'shield', amount: gain, total: p.shield, steps: []}); }
+    if (s.bleed) applyBleed(c, ev, flat(c, s.bleed));
     if (s.ap) { c.ap += s.ap; ev.push({t: 'ap', amount: s.ap}); }
   }
   function playWeapon(c, ev) {
     const w = WEAPONS[c.player.weapon], p = c.player, list = eff(c);
     for (let i = 0; i < Runes.count(list, 'titan'); i++) { const cost = Math.floor(p.hp * .1); p.hp -= cost; ev.push({t: 'titan', cost}); }
     for (let i = 0; i < (w.hits || 1) && !c.over; i++) hit(c, ev, {action: 'weapon', mult: w.mult || WEAPON_MULT, pierce: w.pierce || 0, forceCrit: !!w.crit});
-    if (w.bleed) applyBleed(c, ev, w.bleed);
+    if (w.bleed) applyBleed(c, ev, flat(c, w.bleed));
     const factor = Runes.prod(list, 'hemorragie');
     if (factor > 1 && c.enemy.bleed > 0 && !c.over) applyBleed(c, ev, c.enemy.bleed * (factor - 1));
     if (w.ap) c.apBonusNext += w.ap;
@@ -214,7 +230,7 @@ const RogueEngine = (() => {
     if (kind === 'damage') hurtEnemy(c, ev, Math.round(c.player.baseDmg * FAMILIARS.damage), {source: 'familiar'});
     else if (kind === 'heal') c.player.hp = Math.min(c.player.maxHp, c.player.hp + Math.round(c.player.maxHp * FAMILIARS.heal));
     else if (kind === 'break') c.enemy.guard = 0;
-    const list = eff(c), shield = Runes.sum(list, 'familier');
+    const list = eff(c), shield = Runes.sum(list, 'familier', 'v', sc(c));
     if (shield) { c.player.shield += shield; c.famCharge = true; ev.push({t: 'shield', amount: shield, total: c.player.shield, steps: []}); }
   }
 
@@ -228,11 +244,11 @@ const RogueEngine = (() => {
     if (view.guard) e.guard += view.guard;
     let attacked = 0, lost = 0;
     for (let i = 0; i < view.hits && !c.over; i++) {
-      const shieldBefore = p.shield, thorns = Math.round(shieldBefore * Runes.sum(list, 'epines'));
+      const shieldBefore = p.shield, thorns = Math.round(shieldBefore * Runes.sum(list, 'epines') * (c.kd || 1) / (c.ks || 1));
       attacked += view.dmg;
       const loss = hurtPlayer(c, ev, view.dmg, 'attack');
       lost += loss;
-      if (def.lifesteal && shieldBefore === 0 && loss > 0 && e.hp > 0) e.hp = Math.min(e.maxHp, e.hp + loss);
+      if (def.lifesteal && shieldBefore === 0 && loss > 0 && e.hp > 0) e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * def.lifesteal));
       if (thorns && c.over !== 'lose') hurtEnemy(c, ev, thorns, {source: 'thorns'});
     }
     if (c.over) return;
@@ -252,7 +268,7 @@ const RogueEngine = (() => {
     const p = c.player;
     c.stats.maxActionsTurn = Math.max(c.stats.maxActionsTurn, c.actionsThisTurn);
     const metronome = eff(c).filter(r => r.id === 'metronome');
-    if (c.actionsThisTurn === 3 && metronome.length) { c.apBonusNext += metronome.length; c.shieldNext += Runes.sum(metronome, 'metronome'); ev.push({t: 'metronome'}); }
+    if (c.actionsThisTurn === 3 && metronome.length) { c.apBonusNext += metronome.length; c.shieldNext += Runes.sum(metronome, 'metronome', 'v', sc(c)); ev.push({t: 'metronome'}); }
     if (p.weak > 0) p.weak--;
     familiarTurn(c, ev);
     bleedTick(c, ev);
@@ -260,10 +276,10 @@ const RogueEngine = (() => {
     c.hitsThisTurn = 0; c.tempo = false;
     enemyTurn(c, ev);
     if (c.over) return;
-    if (p.bleed > 0) { hurtPlayer(c, ev, p.bleed, 'bleed'); p.bleed--; }
+    if (p.bleed > 0) { hurtPlayer(c, ev, p.bleed, 'bleed'); p.bleed = Math.max(0, p.bleed - Math.max(1, Math.round(c.enemy.scale))); }
     if (c.over) return;
     const list = eff(c), keep = Runes.count(list, 'bastion');
-    p.shield = (keep ? p.shield + Runes.sum(list, 'bastion') : 0) + c.shieldNext;
+    p.shield = (keep ? p.shield + Runes.sum(list, 'bastion', 'v', sc(c)) : 0) + c.shieldNext;
     c.turn++; c.ap = AP + c.apBonusNext; c.apBonusNext = 0; c.shieldNext = 0;
     c.hitsThisTurn = 0; c.actionsThisTurn = 0; c.tempo = false; c.basicUsed = false; c.parried = false;
     c.enemy.intent = ENEMIES[c.enemy.id].intent(c.turn);
@@ -348,7 +364,93 @@ const RogueEngine = (() => {
     return {...run, runes};
   }
 
-  return {AP, SKILLS, WEAPONS, ENEMIES, FAMILIARS, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune};
+  /* ---------- Boutique de Runes ---------- */
+  const SHOP = {size: 3, reroll: 25, rerollStep: 15, sell: .5, debt: 250, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
+  const sellValue = rune => Math.floor(Runes.price(rune) * SHOP.sell);
+  const rerollCost = shop => SHOP.reroll + SHOP.rerollStep * shop.rerolls;
+  function stock(run, unlocked, r) {
+    const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), pool = Runes.CATALOG.filter(x => unlocked.includes(x.id) && !owned.has(x.id)), items = [];
+    for (let i = 0; i < SHOP.size; i++) {
+      const rarity = r.weighted(SHOP.weights), free = pool.filter(x => !items.some(it => it.id === x.id));
+      const options = free.filter(x => x.rarity === rarity);
+      const pick = options.length ? r.pick(options) : free.length ? r.pick(free) : null;
+      if (pick) items.push({id: pick.id, price: pick.price, sold: false});
+    }
+    return items;
+  }
+  /* Dépenser 250 Or ou plus dans une seule boutique débloque la Rune Dette d'Or */
+  const debtCheck = (run, shop) => shop.spent >= SHOP.debt && !run.earned.includes('dette') ? {...run, earned: [...run.earned, 'dette']} : run;
+  function openShop(run, unlocked = Runes.starters()) {
+    const r = MapGen.rng(run.rng), items = stock(run, unlocked, r);
+    return {run: {...run, rng: r.state}, shop: {items, rerolls: 0, spent: 0}};
+  }
+  function shopReroll(run, shop, unlocked = Runes.starters()) {
+    const cost = rerollCost(shop);
+    if (run.gold < cost) return {error: 'gold'};
+    const r = MapGen.rng(run.rng), items = stock(run, unlocked, r);
+    const next = {items, rerolls: shop.rerolls + 1, spent: shop.spent + cost};
+    return {run: debtCheck({...run, rng: r.state, gold: run.gold - cost, rerolled: true}, next), shop: next};
+  }
+  /* slot absent : premier emplacement libre. slot occupé : la Rune remplacée est revendue à 50 %. */
+  function shopBuy(run, shop, index, slot) {
+    const item = shop.items[index];
+    if (!item || item.sold) return {error: 'sold'};
+    if (run.gold < item.price) return {error: 'gold'};
+    const target = slot == null ? run.runes.findIndex(x => !x) : slot;
+    if (target < 0 || target >= Runes.SLOTS) return {error: 'full'};
+    const old = run.runes[target], runes = run.runes.slice();
+    runes[target] = {id: item.id};
+    const next = {...shop, items: shop.items.map((it, k) => k === index ? {...it, sold: true} : it), spent: shop.spent + item.price};
+    return {run: debtCheck({...run, runes, gold: run.gold - item.price + (old ? sellValue(old) : 0)}, next), shop: next};
+  }
+  function shopSell(run, slot) {
+    const rune = run.runes[slot];
+    if (!rune) return {error: 'empty'};
+    const runes = run.runes.slice(); runes[slot] = null;
+    return {run: {...run, runes, gold: run.gold + sellValue(rune)}};
+  }
+
+  /* ---------- Événements mystère : toujours un choix risqué et une porte de sortie ---------- */
+  const EVENT = {altar: .25, smith: 60, ambush: 1.3};
+  function rollEvent(run) {
+    const r = MapGen.rng(run.rng), runes = run.runes.filter(Boolean);
+    const pool = ['altar', 'ambush', ...(runes.length ? ['mirror'] : []), ...(runes.some(x => !x.plus) ? ['smith'] : [])];
+    const id = r.pick(pool);
+    return {run: {...run, rng: r.state}, event: {id, ...(id === 'ambush' ? {enemy: r.pick(MapGen.MOBS)} : {})}};
+  }
+  /* Ce que le joueur peut choisir, avec ce qui bloque chaque choix. « leave » est toujours possible. */
+  function eventOptions(run, event) {
+    const runes = run.runes.filter(Boolean), free = run.runes.some(x => !x), cost = Math.round(run.player.maxHp * EVENT.altar);
+    if (event.id === 'altar') return [{key: 'sacrifice', cost, ok: run.hp > cost, why: run.hp > cost ? null : 'hp'}, {key: 'leave', ok: true}];
+    if (event.id === 'mirror') return [{key: 'copy', ok: runes.length > 0 && free, why: !runes.length ? 'none' : free ? null : 'full'}, {key: 'leave', ok: true}];
+    if (event.id === 'smith') { const can = runes.some(x => !x.plus); return [{key: 'upgrade', cost: EVENT.smith, ok: can && run.gold >= EVENT.smith, why: !can ? 'none' : run.gold >= EVENT.smith ? null : 'gold'}, {key: 'leave', ok: true}]; }
+    return [{key: 'fight', ok: true}, {key: 'leave', ok: true}];
+  }
+  function eventChoose(run, event, key, slot) {
+    const option = eventOptions(run, event).find(o => o.key === key);
+    if (!option || !option.ok) return {error: option ? option.why : 'unknown'};
+    if (key === 'leave') return {run, result: {type: 'leave'}};
+    const r = MapGen.rng(run.rng);
+    if (event.id === 'altar') {
+      const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), epics = Runes.CATALOG.filter(x => x.rarity === 'epic' && !owned.has(x.id));
+      return {run: {...run, rng: r.state, hp: run.hp - option.cost}, result: {type: 'rune', rune: r.pick(epics).id, cost: option.cost}};
+    }
+    if (event.id === 'mirror') {
+      const source = r.pick(run.runes.filter(Boolean)), runes = run.runes.slice();
+      runes[runes.findIndex(x => !x)] = {...source};
+      return {run: {...run, rng: r.state, runes}, result: {type: 'copy', rune: source.id}};
+    }
+    if (event.id === 'smith') {
+      const rune = run.runes[slot];
+      if (!rune || rune.plus) return {error: 'slot'};
+      const runes = run.runes.slice(); runes[slot] = {...rune, plus: true};
+      return {run: {...run, runes, gold: run.gold - option.cost}, result: {type: 'upgrade', rune: rune.id}};
+    }
+    return {run, result: {type: 'fight', enemy: event.enemy, hard: EVENT.ambush}};
+  }
+
+  return {AP, TUNE, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+    openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueEngine;

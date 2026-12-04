@@ -63,15 +63,26 @@ async function main() {
 
     /* Réordonner : Titan (×2) à gauche puis à droite de Lingot (+10) change les dégâts */
     await page.click('#rogue [data-rg-slot="0"]');
-    assert.ok((await page.locator('#rogue .dnjinfo b').first().innerText()).includes('Titan'));
-    await page.click('#rogue [data-rg="move"][data-d="1"]');
+    assert.ok((await page.locator('#rogue .dnjinfo b').first().innerText()).includes('Titan'), 'un simple toucher ouvre la description');
+    assert.equal(await page.locator('#rogue [data-rg="move"]').count(), 0, 'plus de boutons flèches');
+    /* Glisser-déposer : pendant le geste, la Rune voisine glisse déjà pour faire de la place */
+    const a0 = await page.locator('#rogue [data-rg-slot="0"]').boundingBox(), a1 = await page.locator('#rogue [data-rg-slot="1"]').boundingBox();
+    await page.mouse.move(a0.x + a0.width / 2, a0.y + a0.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a1.x + a1.width / 2 + 4, a1.y + a1.height / 2, {steps: 6});
+    assert.ok(await page.evaluate(() => /translateX\(-/.test(document.querySelector('#rogue [data-rg-slot="1"]').style.transform)), 'la voisine se pousse en temps réel');
+    assert.ok(await page.evaluate(() => document.querySelector('#rogue [data-rg-slot="0"]').classList.contains('drag')));
+    await page.mouse.up();
+    await page.waitForFunction(() => !document.querySelector('#rogue.dragging'));
     assert.deepEqual(await page.evaluate(() => S.rogue.combat.runes.map(r => r && r.id)), ['lingot', 'titan', null, null]);
     assert.equal(await page.evaluate(() => S.rogue.combat.ap), 3, 'réordonner est gratuit');
     const hpBefore = await page.evaluate(() => { S.rogue.combat.player.critChance = 0; return S.rogue.combat.enemy.hp; });
+    await page.evaluate(() => { window.__badges = 0; new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('dnjbadge')) window.__badges++; }))).observe(document.getElementById('rogue'), {childList: true, subtree: true}); });
     await act('basic');
     const base = await page.evaluate(() => S.rogue.combat.player.baseDmg);
+    assert.ok(await page.evaluate(() => window.__badges >= 2), 'chaque Rune affiche son badge pendant l’attaque');
     const dealt = hpBefore - await page.evaluate(() => S.rogue.combat.enemy.hp);
-    assert.equal(dealt, (base + 10) * 2, 'Lingot (+10) puis Titan (×2)');
+    assert.equal(dealt, (base + await page.evaluate(() => RogueRunes.amount({id: 'lingot'}, {d: S.rogue.combat.kd}) * 5)) * 2, 'Lingot (5 tranches de 20 Or) puis Titan (×2)');
     assert.equal(await page.evaluate(() => S.rogue.combat.ap), 2);
 
     /* Sauvegarde : on recharge la page en plein combat et on retrouve exactement le même état */
@@ -96,6 +107,37 @@ async function main() {
     await page.locator('#rogue [data-rg="take"]').first().click();
     assert.equal(await phase(), 'map');
     assert.equal(await page.evaluate(() => S.rogue.run.runes.filter(Boolean).length), 3);
+
+    /* Boutique : achat, relance (25 puis 40 Or), vente à moitié prix */
+    await page.evaluate(() => { const r = S.rogue.run; r.gold = 400; r.runes = [{id: 'titan'}, null, null, null]; const o = RogueEngine.openShop(r); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'shop'}); RogueUI.draw(); });
+    assert.equal(await phase(), 'shop');
+    assert.equal(await page.locator('#rogue [data-rg="buy"]').count(), 3);
+    const price = await page.evaluate(() => S.rogue.run.pending.shop.items[0].price);
+    await page.locator('#rogue [data-rg="buy"]').first().click();
+    assert.equal(await page.evaluate(() => S.rogue.run.gold), 400 - price);
+    assert.equal(await page.evaluate(() => S.rogue.run.runes.filter(Boolean).length), 2);
+    assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('25'));
+    await page.click('#rogue [data-rg="reroll"]');
+    assert.ok((await page.locator('#rogue [data-rg="reroll"]').innerText()).includes('40'), 'la relance suivante coûte 40 Or');
+    assert.equal(await page.evaluate(() => S.rogue.run.rerolled), true);
+    const before = await page.evaluate(() => S.rogue.run.gold);
+    await page.locator('#rogue [data-rg="sell"]').first().click();
+    assert.equal(await page.evaluate(() => S.rogue.run.gold), before + 75, 'Titan revendu 75 Or');
+    await page.click('#rogue [data-rg="skip"]');
+    assert.equal(await phase(), 'map');
+
+    /* Événement mystère : un vrai choix, et on peut toujours partir */
+    await page.evaluate(() => { const r = S.rogue.run; r.hp = r.player.maxHp; r.pending = {event: {id: 'altar'}}; r.phase = 'event'; r.nodeType = 'mystery'; RogueUI.draw(); });
+    assert.equal(await page.locator('#rogue [data-rg="event"]').count(), 2, 'le choix risqué et la sortie');
+    await page.click('#rogue [data-rg="event"][data-k="sacrifice"]');
+    assert.equal(await phase(), 'reward');
+    assert.equal(await page.evaluate(() => S.rogue.run.hp), await page.evaluate(() => S.rogue.run.player.maxHp - Math.round(S.rogue.run.player.maxHp * .25)));
+    assert.equal(await page.evaluate(() => RogueRunes.get(S.rogue.run.pending.rune).rarity), 'epic');
+    await page.click('#rogue [data-rg="take"]');
+    assert.equal(await phase(), 'map');
+    await page.evaluate(() => { const r = S.rogue.run; r.runes = [{id: 'echo'}, {id: 'lame'}, null, null]; r.pending = {event: {id: 'ambush', enemy: 'loup'}}; r.phase = 'event'; RogueUI.draw(); });
+    await page.click('#rogue [data-rg="event"][data-k="leave"]');
+    assert.equal(await phase(), 'map');
 
     /* Feu de camp : repos ou forge */
     await page.evaluate(() => { const r = S.rogue.run; r.hp = 10; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
@@ -134,6 +176,16 @@ async function main() {
       rogueKey(session(0));
     });
     assert.equal(await page.evaluate(() => S.rogue.keys), 5, 'une Clé par séance de 3 séries ou plus, 5 au maximum');
+
+    /* Grimoire : les 24 Runes, dont 8 verrouillées au départ avec leur condition */
+    await page.evaluate(() => { S.rogue.unlocked = ['titan']; RogueUI.draw(); });
+    await page.click('#rogue [data-rg="grimoire"]');
+    assert.equal(await phase(), 'grimoire');
+    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 24);
+    assert.equal(await page.locator('#rogue .dnjoffer.grim.locked').count(), 7, 'Titan est débloquée, 7 restent verrouillées');
+    assert.ok((await page.locator('#rogue .dnjoffer.grim.locked').first().innerText()).includes('Jouer 4 actions'), 'la condition de déblocage est écrite');
+    await page.click('#rogue [data-rg="ungrimoire"]');
+    assert.equal(await phase(), 'lobby');
 
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });

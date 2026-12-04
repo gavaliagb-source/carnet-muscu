@@ -70,6 +70,10 @@ const RogueRunes = (() => {
   const BY_ID = Object.fromEntries(CATALOG.map(r => [r.id, r]));
   const get = id => BY_ID[id] || null;
   const val = (rune, key = 'v') => { const d = BY_ID[rune.id]; return rune.plus ? d[key === 'v' ? 'p' : key + 'p'] : d[key]; };
+  /* Les bonus fixes suivent le héros : « +12 dégâts » est écrit pour 20 dégâts de base et grandit avec les dégâts du joueur (d),
+     « +10 Bouclier » grandit avec sa Parade (s). Sans échelle (1), on retrouve les valeurs du catalogue. */
+  const FLAT = {surcharge: 'd', tempete: 'd', plaie: 'd', lingot: 'd', lame: 'd', rempart: 's', familier: 's', metronome: 's', bastion: 's'};
+  const amount = (rune, scale = {}) => { const v = val(rune), k = FLAT[rune.id] === 'd' ? scale.d : FLAT[rune.id] === 's' ? scale.s : 0; return k ? Math.round(v * k) : v; };
 
   /* Liste des Runes qui agissent vraiment, dans l'ordre. Le Miroir prend l'identité de la Rune à sa droite.
      Un Miroir « + » copie sa voisine en version « + ». Une Rune désactivée (Dévoreur) est inerte et ne se copie pas. */
@@ -86,12 +90,12 @@ const RogueRunes = (() => {
     return list.map((r, slot) => { const e = resolve(slot, 0); return e && {...e, slot, mirror: r.id === 'miroir'}; }).filter(Boolean);
   }
   const count = (eff, id) => eff.filter(r => r.id === id).length;
-  const sum = (eff, id, key = 'v') => eff.filter(r => r.id === id).reduce((a, r) => a + val(r, key), 0);
+  const sum = (eff, id, key = 'v', scale) => eff.filter(r => r.id === id).reduce((a, r) => a + (key === 'v' ? amount(r, scale) : val(r, key)), 0);
   const prod = (eff, id, key = 'v') => eff.filter(r => r.id === id).reduce((a, r) => a * val(r, key), 1);
 
   /* Évalue UNE action. ctx décrit la situation au moment du coup :
      {kind: 'damage'|'shield', action: 'basic'|'skill'|'weapon'|'riposte'|'parry', base, hitsThisTurn, tempo (bool),
-      retriggers, shield, enemyBleed, gold, famCharge (bool), rerolled (bool), critChance}
+      retriggers, shield, enemyBleed, gold, famCharge (bool), rerolled (bool), critChance, scale: {d, s}}
      Retour : {total, critChance, critMult, steps[], used: {famCharge}} — steps sert aux animations (une entrée par Rune qui a agi). */
   function evaluate(slots, ctx, disabledSlot = -1) {
     const eff = effective(slots, disabledSlot);
@@ -99,17 +103,17 @@ const RogueRunes = (() => {
     const steps = [];
     const plus = (r, n) => { if (!n) return; total += n; steps.push({slot: r.slot, id: r.id, op: '+', value: n, total}); };
     const times = (r, m) => { if (m === 1) return; total *= m; steps.push({slot: r.slot, id: r.id, op: '×', value: m, total}); };
-    const attack = ctx.kind === 'damage';
+    const attack = ctx.kind === 'damage', scale = ctx.scale || {}, kd = scale.d || 1, ks = scale.s || 1;
     for (const r of eff) {
-      const v = val(r);
+      const v = amount(r, scale);
       if (!attack) { if (r.id === 'rempart' && ctx.action === 'parry') plus(r, v); continue; }
       switch (r.id) {
         case 'surcharge': plus(r, v * (ctx.hitsThisTurn || 0)); break;
         case 'tempo': if (ctx.tempo) times(r, v); break;
         case 'tempete': plus(r, v * (ctx.retriggers || 0)); break;
-        case 'belier': if (ctx.action === 'weapon') plus(r, Math.round(v * (ctx.shield || 0))); break;
+        case 'belier': if (ctx.action === 'weapon') plus(r, Math.round(v * (ctx.shield || 0) * kd / ks)); break;
         case 'contre': if (ctx.action === 'riposte') times(r, v); break;
-        case 'citadelle': if ((ctx.shield || 0) > 50) times(r, v); break;
+        case 'citadelle': if ((ctx.shield || 0) > Math.round(50 * ks)) times(r, v); break;
         case 'plaie': if (ctx.enemyBleed > 0) plus(r, v); break;
         case 'sanguinaire': if (ctx.enemyBleed > 0) times(r, v); break;
         case 'lingot': plus(r, v * Math.floor((ctx.gold || 0) / 20)); break;
@@ -134,7 +138,7 @@ const RogueRunes = (() => {
 
   const price = rune => { const d = BY_ID[rune.id]; return Math.round(d.price * (rune.plus ? 1.5 : 1)); };
   const starters = () => CATALOG.filter(r => !r.locked).map(r => r.id);
-  return {SLOTS, CATALOG, get, val, effective, count, sum, prod, evaluate, fmt, price, starters};
+  return {SLOTS, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueRunes;
