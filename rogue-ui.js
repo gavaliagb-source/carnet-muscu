@@ -14,6 +14,7 @@ const RogueUI = (() => {
   function upgrade(G) {
     const pots = list => [0, 1].map(k => (list || [])[k] || null);
     if (G.run) { G.run.potions = pots(G.run.potions); G.run.relics = G.run.relics || []; G.run.path = G.run.path || []; G.run.mastery = G.run.mastery || {}; G.run.biome = G.run.biome || 'catacombes'; G.run.tier = G.run.tier || 1; G.run.top = G.run.top || (G.run.infinite ? 6 : G.run.map.floors.length); G.run.runes = E.fitRunes(G.run, G.run.runes) || G.run.runes; }
+    if (G.run) RogueLog.ensure(G.run);
     G.tiers = G.tiers || {}; G.tierSel = G.tierSel || {};
     if (G.combat) { G.combat.potions = pots(G.combat.potions || (G.run && G.run.potions)); G.combat.relics = G.combat.relics || []; G.combat.rage = !!G.combat.rage; G.combat.mastery = G.combat.mastery || {}; G.combat.biome = G.combat.biome || (G.run && G.run.biome) || 'catacombes'; G.combat.frozen = G.combat.frozen || null; }
     return G;
@@ -172,16 +173,41 @@ const RogueUI = (() => {
     const typed = codeOf(G.seedInput), code = typed || 'RL-' + String(1000 + Math.floor(Math.random() * 9000)), seed = seedOf(code);
     G.seedInput = '';
     G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: G.biome || 'catacombes', tier: tierPick(G.biome || 'catacombes'), deck: G.deck || 'aventurier'}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, code, ...(typed ? {shared: true} : {}), ...(test ? {test: true} : {})};
+    RogueLog.ensure(G.run).start = G.run.runes.filter(Boolean).map(x => x.id);
     persist(); draw();
   }
   function payout(r) { const k = 1 + PAY.tier * ((r.tier || 1) - 1); return Math.round(Math.min(PAY.cap, Math.min(PAY.winCap, r.stats.wins * PAY.win) + (r.bossDown ? PAY.boss : 0) + r.infWins * PAY.infinite) * k); }
+  /* Journal de run (bêta) : document compact, exportable en fin de run ou en cours de route */
+  function logFight(r, c, result) {
+    const d = E.ENEMIES[c.enemy.id] || {};
+    RogueLog.fight(RogueLog.ensure(r), {floor: c.floor || r.floor, id: c.enemy.id, name: d.name ? d.name[0] : c.enemy.id, type: c.guardian ? 'gardien' : c.enemy.tier === 'mob' ? 'combat' : c.enemy.tier, turns: c.turn, hp: c.player.hp, maxHp: c.player.maxHp, maxHit: c.stats.maxHit, enemyMaxHp: c.enemy.maxHp, gold: c.goldEarned || 0, result});
+  }
+  function logDoc(r, reason) {
+    return RogueLog.build({version: APP_VERSION, date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', seed: r.code || '', biome: r.biome, palier: r.tier || 1, deck: r.deck || 'aventurier', deckRunes: (r.log && r.log.start) || [], reason, boss: r.bossDown, floor: r.floor, top: r.top || M.FLOORS, infinite: r.infinite, test: r.test, goldTotal: r.goldTotal || 0, gold: r.gold || 0,
+      runes: r.runes.filter(Boolean).map(x => ({...x, name: R.get(x.id) ? R.get(x.id).name[0] : x.id})), relics: [...(r.relics || [])], mastery: {...(r.mastery || {})}, potions: r.potions}, r.log);
+  }
+  const curDoc = () => { const G = st(); return G.run ? logDoc(G.run, 'running') : G.last && G.last.log; };
+  function exportLog(kind) {
+    const d = curDoc();
+    if (!d) { toast(t('Aucun journal pour cette run.', 'No log for this run.'), false, false); return; }
+    if (kind === 'copy') {
+      const txt = RogueLog.text(d), ok = () => toast(t('Journal copié.', 'Log copied.'), false, false);
+      const old = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); let done = false; try { done = document.execCommand('copy'); } catch (e) {} ta.remove(); if (done) ok(); else toast(t('Copie impossible ici.', 'Copy is not possible here.'), false, false); };
+      try { navigator.clipboard.writeText(txt).then(ok, old); } catch (e) { old(); }
+      return;
+    }
+    try { shareOut(new File([JSON.stringify(d, null, 1)], RogueLog.fileName(d, 'json'), {type: 'application/json'}), t('Journal de run', 'Run log')); } catch (e) { toast(t('Export impossible ici : utilise Copier.', 'Export is not possible here: use Copy.'), false, false); }
+  }
+  const logBtns = () => `<button class="dnjbtn" data-rg="exportlog">${t('Exporter le log', 'Export log')}</button><button class="dnjbtn" data-rg="copylog">${t('Copier le log', 'Copy log')}</button>`;
   function endRun(reason) {
     const G = st(), r = G.run;
     if (!r) return;
+    if (G.combat && !G.combat.over) logFight(r, G.combat, 'interrompu');
+    const doc = logDoc(r, reason);
     const gold = r.test ? 0 : payout(r);
     G.best = Math.max(G.best || 0, r.floor);
     G.last = {reason, floor: r.floor, wins: r.stats.wins, maxHit: r.stats.maxHit, gold, runes: r.runes.filter(Boolean), relics: [...(r.relics || [])], biome: r.biome, tier: r.tier || 1, boss: r.bossDown,
-      code: r.code || '', deck: r.deck || 'aventurier', goldTotal: r.goldTotal || 0, fresh: [...(r.fresh || [])], tierUp: r.tierUp || 0, infinite: !!r.infinite, top: r.top || M.FLOORS, test: !!r.test, mastery: {...(r.mastery || {})}};
+      code: r.code || '', deck: r.deck || 'aventurier', goldTotal: r.goldTotal || 0, fresh: [...(r.fresh || [])], tierUp: r.tierUp || 0, infinite: !!r.infinite, top: r.top || M.FLOORS, test: !!r.test, mastery: {...(r.mastery || {})}, log: doc};
     G.run = null; G.combat = null; screen = 'summary'; tip = null; sel = -1;
     if (gold) giveGold('rogue', r.id, gold); else persist();
     draw();
@@ -218,6 +244,7 @@ const RogueUI = (() => {
   }
   function combatDone() {
     const G = st(), c = G.combat, before = G.run;
+    logFight(before, c, c.over === 'lose' ? 'defaite' : 'victoire');
     const r = {...E.finishCombat(before, c), id: before.id, phase: before.phase, pending: null, bossDown: before.bossDown, infWins: before.infWins, infinite: before.infinite, nodeType: before.nodeType, top: before.top, test: before.test, path: before.path, shopDebt: before.shopDebt};
     G.run = r; G.combat = null; unlockNew(r);
     if (c.over === 'lose') { endRun('lose'); return; }
@@ -266,6 +293,7 @@ const RogueUI = (() => {
     if (out.error === 'full' && kind === 'buy') { r.pending.pick = k; draw(); return; }
     if (out.error) { toast(out.error === 'gold' ? t('Pas assez d’Or de run.', 'Not enough run Gold.') : out.error === 'full' ? t('Ta sacoche est pleine : 2 potions au maximum.', 'Your pouch is full: 2 potions max.') : out.error === 'slots' ? t('Cette Rune Négative porte un emplacement occupé : remplace-en une autre.', 'This Negative Rune holds a slot in use: replace another one.') : t('Impossible.', 'Not possible.'), false, false); RogueSfx.play('tick'); return; }
     RogueSfx.play(kind === 'reroll' ? 'reroll' : kind === 'sell' ? 'gold' : 'buy');
+    RogueLog.spend(RogueLog.ensure(r), kind === 'reroll' ? 'relance' : kind === 'sell' ? 'vente' : 'achat', r.gold - out.run.gold);
     apply(out);
     run().pending = {shop: out.shop || shop};
     persist(); draw();
@@ -273,6 +301,7 @@ const RogueUI = (() => {
   function eventDo(key, slot) {
     const r = run(), event = r.pending.event, out = E.eventChoose(r, event, key, slot);
     if (out.error) { RogueSfx.play('tick'); return; }
+    if (out.run && out.run.gold < r.gold) RogueLog.spend(RogueLog.ensure(r), 'evenement', r.gold - out.run.gold);
     apply(out);
     const now = run(), res = out.result;
     if (res.type === 'leave') { afterNode(); return; }
@@ -464,6 +493,7 @@ const RogueUI = (() => {
       return;
     }
     const c0 = G.combat;
+    if (G.run && action.type !== 'reorder') RogueLog.note(RogueLog.ensure(G.run), out.events, c0.player.hp);
     G.combat = out.state; persist();
     if (action.type === 'reorder') { RogueSfx.play('drop'); draw(); return; }
     busy = true; fast = false; pendingAp = 0; frozenNote = null; pactNote = null; tip = null; sel = -1;
@@ -501,7 +531,7 @@ const RogueUI = (() => {
     const box = (title, color, body, action = '') => `<div class="dnjpop" data-rg="untip"><div class="dnjpopin" role="dialog" aria-label="${title.replace(/<[^>]+>/g, '')}"><b style="color:${color}">${title}</b>${body}<div class="dnjpopf">${action}<button class="dnjbtn" data-rg="untip">${t('Fermer', 'Close')}</button></div></div></div>`;
     if (tip === 'bio') { const b = E.BIOMES[r.biome] || E.BIOMES.catacombes;
       return box(esc(name(b.name)), BIO[r.biome][2], `<em>${t('Règle', 'Rule')} : ${esc(name(b.rule))}</em><small>${esc(name(b.desc))}</small>${b.lootText ? `<small>${esc(name(b.lootText))}</small>` : ''}<small>${t('Boss', 'Boss')} : <b>${esc(name(E.ENEMIES[r.map.boss].name))}</b> · ${t('Deck', 'Deck')} : <b>${esc(name((E.DECKS[r.deck] || E.DECKS.aventurier).name))}</b></small>${tierList(r.tier || 1)}`,
-        r.code ? `<button class="dnjbtn" data-rg="copyseed" data-code="${esc(r.code)}">Seed ${esc(r.code)} · ${t('Copier', 'Copy')}</button>` : ''); }
+        (r.code ? `<button class="dnjbtn" data-rg="copyseed" data-code="${esc(r.code)}">Seed ${esc(r.code)} · ${t('Copier', 'Copy')}</button>` : '') + logBtns()); }
     if (tip === 'help') return box(t('Comment marchent les Runes', 'How Runes work'), '#eef0f3',
       `<small>${t('Les Runes agissent de gauche à droite, à chaque coup. L’ordre compte : un bonus « + » placé avant un « × » est multiplié lui aussi.', 'Runes resolve left to right, on every hit. Order matters: a “+” bonus placed before a “×” gets multiplied too.')}</small>
        <small>${t('Glisse une Rune pour changer l’ordre. Touche-la pour la lire.', 'Drag a Rune to reorder. Tap it to read it.')}</small>
@@ -618,7 +648,7 @@ const RogueUI = (() => {
         <div class="dnjfloors" aria-hidden="true">${marks}</div>
         <svg width="${W}" height="${H}" aria-hidden="true">${lines}</svg>${nodes}</div>
         <div class="dnjlegend">${['combat', 'elite', 'mystery', 'shop', 'camp', 'guardian', 'boss'].map(k => `<span style="color:${NODE_C[k]}">${i(k === 'guardian' ? 'elite' : k, 14)} <b>${name(NODE[k])}</b></span>`).join('')}</div></div>
-      <div class="dnjfoot"><small class="dnjpick">${t('Choisis une salle allumée pour avancer.', 'Pick a lit room to move on.')}</small>${r.code ? `<button class="dnjseedtag" data-rg="copyseed" data-code="${esc(r.code)}">Seed ${esc(r.code)} · ${t('Copier', 'Copy')}</button>` : ''}<button class="dnjlink" data-rg="quit">${t('Abandonner la run', 'Abandon the run')}</button></div>`;
+      <div class="dnjfoot"><small class="dnjpick">${t('Choisis une salle allumée pour avancer.', 'Pick a lit room to move on.')}</small>${r.code ? `<button class="dnjseedtag" data-rg="copyseed" data-code="${esc(r.code)}">Seed ${esc(r.code)} · ${t('Copier', 'Copy')}</button>` : ''}<button class="dnjseedtag" data-rg="exportlog">${t('Exporter le log', 'Export log')}</button><button class="dnjlink" data-rg="quit">${t('Abandonner la run', 'Abandon the run')}</button></div>`;
   }
 
   const apHtml = ap => `${i('zap', 15)}${Array.from({length: Math.max(E.AP, ap)}, (_, k) => `<i class="${k < ap ? 'on' : ''}${k >= E.AP ? ' bonus' : ''}"></i>`).join('')}<b>${ap} ${t('PA', 'AP')}</b>`;
@@ -816,6 +846,7 @@ const RogueUI = (() => {
       <div class="dnjcard"><b>${t('Tes Runes à la fin', 'Your Runes at the end')}</b>${L.runes.length ? `<div class="dnjsumrunes">${L.runes.map(x => `<span>${runeTile(x)}</span>`).join('')}</div>` : `<small>${t('Aucune Rune.', 'No Rune.')}</small>`}
         ${lv.length ? `<small>${t('Maîtrise', 'Mastery')} : ${lv.map(([k, n]) => `${name(E.MASTERY[k].name).replace(/^Parchemin (d’|de )|^| scroll$/g, '')} ${t('Niv.', 'Lv.')} ${n + 1}`).join(' · ')}</small>` : ''}</div>
       <div class="dnjcard"><b>${t('Tes Reliques', 'Your Relics')}</b>${(L.relics || []).filter(id => E.RELICS[id]).length ? `<div class="dnjlastrel">${L.relics.filter(id => E.RELICS[id]).map(id => relBtn(id)).join('')}</div><small>${L.relics.filter(id => E.RELICS[id]).map(id => esc(name(E.RELICS[id].name))).join(' · ')}</small>` : `<small>${t('Aucune Relique.', 'No Relic.')}</small>`}</div>
+      ${L.log ? `<div class="dnjcard dnjlogc"><b>${t('Journal de run (bêta)', 'Run log (beta)')}</b><small>${t(`${L.log.combats.length} combats, économie et build final. Envoie-le pour aider à régler l’équilibrage.`, `${L.log.combats.length} fights, economy and final build. Send it to help tune the balance.`)}</small><div class="dnjlogb">${logBtns()}</div></div>` : ''}
     </div><div class="dnjfoot"><button class="dnjbtn" data-rg="hall">${t('Retour au hall', 'Back to the hall')}</button><button class="dnjbtn primary" data-rg="replay" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Plus de Clé', 'No Key left') : t('Rejouer (1 Clé)', 'Play again (1 Key)')}</button></div>`;
   }
   function grimoireView() {
@@ -868,6 +899,8 @@ const RogueUI = (() => {
     else if (a === 'bossrelic') { Object.assign(r, E.addRelic(r, b.dataset.id) || {}); r.pending.bossRelics = null; r.pending.bossTaken = b.dataset.id; RogueSfx.play('win'); persist(); draw(); }
     else if (a === 'deck') { st().deck = b.dataset.id; persist(); RogueSfx.play('tick'); const y = el.querySelector('.dnjbody').scrollTop; draw(); el.querySelector('.dnjbody').scrollTop = y; }
     else if (a === 'copyseed') copySeed(b.dataset.code);
+    else if (a === 'exportlog') exportLog('file');
+    else if (a === 'copylog') exportLog('copy');
     else if (a === 'biome') { st().biome = b.dataset.id; persist(); RogueSfx.play('tick'); const y = el.querySelector('.dnjbody').scrollTop; draw(); el.querySelector('.dnjbody').scrollTop = y; }
     else if (a === 'rescue') { const G = st(); if (G.run) { G.keys = Math.min(KEY_MAX, G.keys + 1); G.run = null; G.combat = null; persist(); } screen = null; draw(); }
     else if (a === 'testkeys' && BETA_KEYS) { const G = st(), add = KEY_MAX - G.keys; if (add > 0) { G.keys = KEY_MAX; G.testKeys = (G.testKeys || 0) + add; persist(); RogueSfx.play('gold'); draw(); } }
@@ -896,8 +929,8 @@ const RogueUI = (() => {
     else if (a === 'replay') { screen = null; start(); }
     else if (a === 'hall') { screen = null; draw(); }
     else if (a === 'topurge') { r.pending = {purge: true}; draw(); }
-    else if (a === 'purge') { const out = E.purge(r, +b.dataset.k); if (out) { Object.assign(r, out); RogueSfx.play('drop'); afterNode(); } }
-    else if (a === 'sellrelic') { const out = E.shopSellRelic(r, b.dataset.id); if (!out.error) { tip = null; Object.assign(r, out.run); RogueSfx.play('gold'); persist(); draw(); } }
+    else if (a === 'purge') { const out = E.purge(r, +b.dataset.k); if (out) { RogueLog.spend(RogueLog.ensure(r), 'epuration', r.gold - (out.gold == null ? r.gold : out.gold)); Object.assign(r, out); RogueSfx.play('drop'); afterNode(); } }
+    else if (a === 'sellrelic') { const out = E.shopSellRelic(r, b.dataset.id); if (!out.error) { tip = null; RogueLog.spend(RogueLog.ensure(r), 'vente', 0); Object.assign(r, out.run); RogueSfx.play('gold'); persist(); draw(); } }
     else if (a === 'buyseal') shopDo('seal', +b.dataset.k);
     else if (a === 'skip') {
       if (r.phase === 'shop' && r.pending && r.pending.shop) { const out = E.leaveShop(r, r.pending.shop); if (out.crown) { r.runes = out.run.runes; RogueSfx.play('gold'); toast(t('Couronne d’Or : +0,25× dégâts pour la run.', 'Golden Crown: +0.25× damage for the run.'), false, false); } }
@@ -1132,6 +1165,7 @@ const RogueUI = (() => {
 .dnjlock{width:fit-content;margin-left:auto;margin-right:auto;display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:#dcc0ff;background:#c084fc26;border:1px solid #c084fc88;border-radius:99px;padding:2px 10px;margin-bottom:6px}
 .dnjdecks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dnj .dnjdeck{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;padding:9px 11px;border-radius:12px;border:1.5px solid #2c313a;background:#14161b;color:#eef0f3}.dnj .dnjdeck.on{border-color:#c6f135;background:#c6f13518}.dnjdeck b{font-size:14.5px}.dnjdeck.on b{color:#c6f135}.dnjdeck em{font-style:normal;font-size:11.5px;color:#8d95a3}
 .dnj .dnjseedin{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1.5px solid #2c313a;background:#0f1116;color:#eef0f3;font:700 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}.dnj .dnjseedin::placeholder{font-weight:500;letter-spacing:0;text-transform:none;color:#6c7480}.dnj .dnjseedin:focus{outline:none;border-color:#c6f135}
+.dnj .dnjlogb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.dnj .dnjlogb .dnjbtn{flex:1 1 140px}.dnj .dnjpopf{flex-wrap:wrap}
 .dnj .dnjseedtag{background:#ffffff10;border:1px solid #3a4050;border-radius:99px;padding:5px 12px;color:#c9cfd8;font:700 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
 @media (max-height:700px){.dnjrune{width:56px;height:56px}.dnjslots.n5 .dnjrune{width:52px;height:52px}.dnjslots.n6 .dnjrune{width:47px;height:47px}.dnjport{width:min(34vw,130px)}.dnjact{min-height:50px;padding:8px 10px}.dnjtotal{font-size:28px}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;

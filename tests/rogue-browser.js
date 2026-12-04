@@ -603,7 +603,7 @@ async function main() {
     await page.click('#rogue [data-rg="start"]');
     const runA = await snapshot(), lootA = await visit();
     assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.code, r.shared, r.deck, r.runes[0], S.rogue.seedInput]; }), ['RL-4829', true, 'chasseur', {id: 'oeil'}, '']);
-    assert.ok(/Seed RL-4829/.test(await page.locator('#rogue .dnjfoot .dnjseedtag').innerText()), 'le code est affiché sur la carte, avec Copier');
+    assert.ok(/Seed RL-4829/.test(await page.locator('#rogue .dnjfoot .dnjseedtag[data-rg="copyseed"]').innerText()), 'le code est affiché sur la carte, avec Copier');
     await page.click('#rogue .dnjbio');
     assert.ok(/RL-4829/.test(await page.locator('#rogue .dnjpopin').innerText()) && /Chasseur/.test(await page.locator('#rogue .dnjpopin').innerText()));
     await page.click('#rogue .dnjpop [data-rg="untip"]');
@@ -648,6 +648,48 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => ['buy', 'reroll', 'crit'].map(n => RogueSfx.names.includes(n))), [true, true, true]);
     await page.evaluate(() => { S.settings.audioMute = false; S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; S.rogue.deck = 'aventurier'; RogueUI.draw(); });
     if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+
+    /* Journal de run exportable : combats, économie et build, en cours de run puis sur l'écran de fin */
+    await page.evaluate(() => { S.rogue.keys = 2; S.rogue.seedInput = ''; RogueUI.draw(); window.__clip = ''; try { Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: x => { window.__clip = x; return Promise.resolve(); }}}); } catch (e) {} });
+    await page.fill('#rogue [data-rg-seed]', 'RL-7777');
+    await page.click('#rogue [data-rg="start"]');
+    assert.deepEqual(await page.evaluate(() => S.rogue.run.log.fights.length), 0);
+    assert.equal(await page.locator('#rogue .dnjfoot [data-rg="exportlog"]').count(), 1, 'bouton Exporter le log sur la carte');
+    await page.evaluate(() => { const r = S.rogue.run; r.runes = [{id: 'lame'}, null, null, null]; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'medusa', 1); c.player.critChance = 0; c.player.shield = 0; S.rogue.combat = c; RogueUI.draw(); });
+    const logHp = await page.evaluate(() => S.rogue.combat.player.hp);
+    await act('endTurn');
+    assert.ok(await page.evaluate(() => !!S.rogue.run.log.cur && S.rogue.run.log.cur.pris >= 0), 'le combat en cours est suivi');
+    await page.evaluate(() => { const c = S.rogue.combat; c.frozen = null; c.enemy.hp = 1; c.enemy.guard = 0; RogueUI.draw(); });
+    await act('basic');
+    await page.waitForFunction(() => !S.rogue.combat);
+    const row = await page.evaluate(() => S.rogue.run.log.fights[0]);
+    assert.deepEqual([row.id, row.ennemi, row.type, row.issue, row.pvAvant, row.etage], ['medusa', 'Méduse Pétrifiante', 'boss', 'victoire', logHp, 1]);
+    assert.ok(row.tours >= 2 && row.degatsSubis === row.pvAvant - row.pvApres, 'tours et dégâts notés : ' + JSON.stringify(row));
+    assert.equal(await page.evaluate(() => S.rogue.run.log.cur), null);
+    /* Un vieux run sans journal ne casse rien */
+    await page.evaluate(() => { const keep = S.rogue.run.log; delete S.rogue.run.log; RogueUI.draw(); window.__ok = !!S.rogue.run.log && S.rogue.run.log.fights.length === 0; S.rogue.run.log = keep; RogueUI.draw(); });
+    assert.equal(await page.evaluate(() => window.__ok), true);
+    /* En cours de run : pop-up du Biome (le « menu pause » de la run) */
+    await page.click('#rogue .dnjbio');
+    assert.equal(await page.locator('#rogue .dnjpop [data-rg="exportlog"]').count(), 1);
+    await page.click('#rogue .dnjpop [data-rg="copylog"]');
+    await page.waitForFunction(() => /RUNELIFT DONJON/.test(window.__clip));
+    const live = await page.evaluate(() => window.__clip);
+    assert.ok(/Seed RL-7777/.test(live) && /en cours/.test(live) && /Méduse Pétrifiante \[boss\] victoire/.test(live), 'journal lisible copié en cours de run');
+    await page.evaluate(() => { navigator.canShare = () => false; });
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#rogue .dnjpop [data-rg="exportlog"]')]);
+    assert.ok(/^runelift-run-RL-7777-.*\.json$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+    const doc = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
+    assert.deepEqual([doc.seed, doc.resultat.type, doc.combats.length, doc.buildFinal.runes[0].id, doc.version], ['RL-7777', 'en cours', 1, 'lame', await page.evaluate(() => APP_VERSION)]);
+    for (const k of ['version', 'seed', 'biome', 'palier', 'deckDepart', 'resultat', 'economie', 'combats', 'buildFinal']) assert.ok(k in doc, k);
+    await page.evaluate(() => { const p = document.querySelector('#rogue .dnjpop'); if (p) p.click(); });
+    /* Fin de run : le journal est gardé avec le résumé, et les deux boutons sont là */
+    await page.evaluate(() => { window.__clip = ''; RogueUI._endRun('quit'); });
+    assert.equal(await page.locator('#rogue .dnjlogc [data-rg="exportlog"], #rogue .dnjlogc [data-rg="copylog"]').count(), 2, 'boutons sur l’écran de fin');
+    assert.deepEqual(await page.evaluate(() => { const d = S.rogue.last.log; return [d.resultat.type, d.resultat.fin, d.combats.length, typeof d.economie.orGagne, typeof d.economie.orDepense]; }), ['abandon', 'quit', 1, 'number', 'number']);
+    await page.click('#rogue .dnjlogc [data-rg="copylog"]');
+    await page.waitForFunction(() => /abandon/.test(window.__clip));
+    await page.click('#rogue [data-rg="hall"]');
 
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
