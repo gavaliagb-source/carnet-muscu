@@ -579,11 +579,74 @@ async function main() {
     assert.equal(await page.locator('#rogue .dnjslots .dnjrune.stone').count(), 0, 'elle redevient normale au tour suivant');
     /* Archonte : la barre est mélangée, et on peut la remettre en ordre */
     await page.evaluate(() => { const r = S.rogue.run; r.hp = r.player.maxHp; r.runes = [{id: 'tempo'}, {id: 'lame'}, {id: 'plaie'}, {id: 'echo'}]; const c = RogueEngine.startCombat(r, 'archonte', 1); c.turn = 3; c.enemy.intent = RogueEngine.ENEMIES.archonte.intent(3); S.rogue.combat = c; RogueUI.draw(); });
-    assert.ok(/mélanger tes Runes/.test(await page.locator('#rogue .dnjintent').innerText()));
+    assert.ok(/mélanger et verrouiller tes Runes/.test(await page.locator('#rogue .dnjintent').innerText()));
     await act('endTurn');
     assert.notEqual(await page.evaluate(() => S.rogue.combat.runes.map(r => r.id).join()), 'tempo,lame,plaie,echo');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjslots .dnjrune')].length), 4);
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; RogueUI.draw(); });
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+
+    /* 10.5.44 : Decks, Seed, verrou de l'Archonte, cascade de Runes, tremblement, sons de boutique */
+    await page.evaluate(() => { S.settings.audioMute = true; S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 5; S.rogue.testKeys = 0; S.rogue.biome = 'forge'; S.rogue.tiers = {forge: 2}; S.rogue.tierSel = {forge: 2}; S.rogue.deck = 'aventurier'; RogueUI.draw(); });
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+    assert.equal(await page.locator('#rogue .dnjdeck').count(), 4);
+    await page.click('#rogue .dnjdeck[data-id="marchand"]');
+    assert.ok(/\+50 Or/.test(await page.locator('#rogue .dnjdecks + small').innerText()), 'le Deck choisi est décrit');
+    await page.fill('#rogue [data-rg-seed]', 'rl 4829');
+    await page.click('#rogue .dnjdeck[data-id="chasseur"]');
+    assert.equal(await page.inputValue('#rogue [data-rg-seed]'), 'rl 4829', 'la Seed tapée survit au redessin du hall');
+    const snapshot = () => page.evaluate(() => { const r = S.rogue.run; return JSON.stringify([r.code, r.shared, r.seed, r.biome, r.tier, r.deck, r.map.floors.map(f => f.map(n => [n.type, n.enemy || '', n.next.join()]))]); });
+    const visit = () => page.evaluate(() => { const E = RogueEngine, r = S.rogue.run, out = []; const shopNode = r.map.floors.flat().find(n => n.type === 'shop'), fight = r.map.floors[0][0];
+      const rng = (tag, n) => (r.seed ^ hashStr(tag + '|' + n.id + '|' + n.floor)) | 0, all = RogueRunes.CATALOG.map(d => d.id);
+      const shop = E.openShop({...r, rng: rng('shop', shopNode)}, all).shop; out.push(shop.items.map(i => [i.id, i.ed || '', i.price]), shop.relic && shop.relic.id, shop.seal.ed, shop.potions.map(p => p.id));
+      const loot = E.rollReward({...r, rng: rng('loot', fight)}, 'combat', all).reward; out.push(loot.offer, loot.gold, loot.potion); return JSON.stringify(out); });
+    await page.click('#rogue [data-rg="start"]');
+    const runA = await snapshot(), lootA = await visit();
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.code, r.shared, r.deck, r.runes[0], S.rogue.seedInput]; }), ['RL-4829', true, 'chasseur', {id: 'oeil'}, '']);
+    assert.ok(/Seed RL-4829/.test(await page.locator('#rogue .dnjfoot .dnjseedtag').innerText()), 'le code est affiché sur la carte, avec Copier');
+    await page.click('#rogue .dnjbio');
+    assert.ok(/RL-4829/.test(await page.locator('#rogue .dnjpopin').innerText()) && /Chasseur/.test(await page.locator('#rogue .dnjpopin').innerText()));
+    await page.click('#rogue .dnjpop [data-rg="untip"]');
+    /* La vraie boutique de la run, ouverte par l'interface, est bien celle que la Seed annonce */
+    await page.evaluate(() => { const r = S.rogue.run, n = r.map.floors.flat().find(x => x.type === 'shop'); r.nodeId = null; r.floor = n.floor - 1; r.phase = 'map'; r.map.floors[0][0].next = [n.id]; r.nodeId = r.map.floors[0][0].id; RogueUI.draw(); });
+    await page.click('#rogue .dnjnode.shop.open');
+    const seenShop = await page.evaluate(() => JSON.stringify(S.rogue.run.pending.shop.items.map(i => [i.id, i.ed || '', i.price])));
+    assert.equal(seenShop, JSON.stringify(JSON.parse(lootA)[0]));
+    await page.evaluate(() => RogueUI._endRun('quit'));
+    assert.ok(/RL-4829/.test(await page.locator('#rogue .dnjsum').innerText()) && /Chasseur/i.test(await page.locator('#rogue .dnjsum').innerText()), 'Seed et Deck sur l’écran de fin de run');
+    await page.click('#rogue [data-rg="hall"]');
+    /* Même Seed, même Biome, même Palier : tout est identique, même avec un autre joueur (autres Runes débloquées) */
+    await page.evaluate(() => { S.rogue.unlocked = ['titan', 'miroir', 'vampire']; });
+    await page.fill('#rogue [data-rg-seed]', 'RL-4829');
+    await page.click('#rogue [data-rg="start"]');
+    assert.equal(await snapshot(), runA, 'même carte et mêmes ennemis');
+    assert.equal(await visit(), lootA, 'mêmes boutiques et mêmes récompenses');
+    await page.evaluate(() => RogueUI._endRun('quit')); await page.click('#rogue [data-rg="hall"]');
+    await page.fill('#rogue [data-rg-seed]', 'RL-4830');
+    await page.click('#rogue [data-rg="start"]');
+    assert.notEqual(await snapshot(), runA, 'une autre Seed donne une autre run');
+    await page.evaluate(() => RogueUI._endRun('quit')); await page.click('#rogue [data-rg="hall"]');
+    await page.click('#rogue [data-rg="start"]');
+    assert.deepEqual(await page.evaluate(() => [/^RL-\d{4}$/.test(S.rogue.run.code), !!S.rogue.run.shared]), [true, false], 'sans Seed tapée : un code est tiré au hasard');
+    /* Archonte : après le mélange, la barre est verrouillée pendant un tour */
+    await page.evaluate(() => { const r = S.rogue.run; r.hp = r.player.maxHp; r.runes = [{id: 'titan'}, {id: 'lame'}, {id: 'plaie'}, {id: 'echo'}]; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'archonte', 1); c.turn = 3; c.enemy.intent = RogueEngine.ENEMIES.archonte.intent(3); c.player.critChance = 1; S.rogue.combat = c; RogueUI.draw(); });
+    await act('endTurn');
+    assert.equal(await page.locator('#rogue .dnjrunes.locked .dnjlock').count(), 1, 'cadenas sur la barre');
+    const order = await page.evaluate(() => S.rogue.combat.runes.map(r => r.id).join());
+    const l0 = await page.locator('#rogue [data-rg-slot="0"]').boundingBox(), l3 = await page.locator('#rogue [data-rg-slot="3"]').boundingBox();
+    await page.mouse.move(l0.x + l0.width / 2, l0.y + l0.height / 2); await page.mouse.down(); await page.mouse.move(l3.x + l3.width / 2 + 4, l3.y + l3.height / 2, {steps: 8}); await page.mouse.up();
+    assert.equal(await page.evaluate(() => S.rogue.combat.runes.map(r => r.id).join()), order, 'le glisser-déposer est bloqué');
+    await page.evaluate(() => { const p = document.querySelector('#rogue .dnjpop'); if (p) p.click(); });
+    /* Cascade et tremblement : pendant le combo, la Rune qui agit est « lit », et un critique fait trembler l'écran */
+    await page.click('#rogue [data-t="basic"]');
+    await page.waitForFunction(() => !!document.querySelector('#rogue .dnjslots.chain .dnjslot.lit'), null, {timeout: 4000});
+    await page.waitForFunction(() => /quake/.test(document.getElementById('rogue').className), null, {timeout: 6000});
+    await idle();
+    assert.equal(await page.locator('#rogue .dnjslots.chain, #rogue .dnjslot.lit').count(), 0, 'tout revient à la normale après le combo');
+    await act('endTurn');
+    assert.equal(await page.locator('#rogue .dnjrunes.locked').count(), 0, 'le verrou saute au tour suivant');
+    assert.deepEqual(await page.evaluate(() => ['buy', 'reroll', 'crit'].map(n => RogueSfx.names.includes(n))), [true, true, true]);
+    await page.evaluate(() => { S.settings.audioMute = false; S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; S.rogue.deck = 'aventurier'; RogueUI.draw(); });
     if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
 
     /* Fermeture propre */

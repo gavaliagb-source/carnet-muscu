@@ -1654,6 +1654,38 @@ test('Sanctuaire du Néant : Siphon de l’Acolyte, coups imprévisibles du Gard
   assert.ok(mixed.events.some(e => e.t === 'distort'));
   assert.notDeepEqual(mixed.state.runes.map(r => r.id), ['tempo', 'surcharge', 'lame', 'plaie']);
   assert.deepEqual(mixed.state.runes.map(r => r.id).sort(), ['lame', 'plaie', 'surcharge', 'tempo'], 'aucune Rune perdue');
-  assert.equal(Engine.act(mixed.state, {type: 'reorder', order: [0, 1, 2, 3]}).error, undefined, 'on peut la remettre en ordre');
+  assert.equal(Engine.act(mixed.state, {type: 'reorder', order: [0, 1, 2, 3]}).error, 'locked', 'la barre est verrouillée pendant le tour qui suit');
+  assert.deepEqual([mixed.state.locked, Engine.available(mixed.state).reorder, Engine.available(mixed.state).locked], [true, false, true]);
+  assert.equal(Engine.act(mixed.state, {type: 'basic'}).error, undefined, 'on peut toujours attaquer');
+  const freed = play(mixed.state, 'endTurn').state;
+  assert.deepEqual([freed.locked, Engine.act(freed, {type: 'reorder', order: [3, 2, 1, 0]}).error], [false, undefined], 'le verrou saute au tour d’après');
   assert.equal(play(fight({runes: bar('tempo')}, 'archonte'), 'endTurn', 'endTurn', 'endTurn').state.runes[0].id, 'tempo');
+});
+
+/* ---------- 10.5.44 : Decks de départ ---------- */
+test('Decks de départ : Aventurier, Chasseur, Alchimiste, Marchand', () => {
+  assert.deepEqual(Object.keys(Engine.DECKS), ['aventurier', 'chasseur', 'alchimiste', 'marchand']);
+  for (const d of Object.values(Engine.DECKS)) assert.ok(d.name[1] && d.tag[1] && d.desc[0].length > 20 && d.desc[1].length > 20);
+  const base = player(), mk = deck => Engine.newRun({seed: 4, player: base, deck});
+  const classic = mk('aventurier');
+  assert.deepEqual([classic.deck, classic.runes, classic.potions, classic.gold, classic.player.maxHp], ['aventurier', [null, null, null, null], ['soin', null], 0, base.maxHp]);
+  assert.deepEqual(Engine.newRun({seed: 4, player: base}), classic, 'sans choix : le départ classique, inchangé');
+  assert.equal(mk('inconnu').deck, 'aventurier');
+  const hunter = mk('chasseur');
+  assert.deepEqual([hunter.runes[0], hunter.player.maxHp, hunter.hp], [{id: 'oeil'}, Math.round(base.maxHp * .9), Math.round(base.maxHp * .9)]);
+  assert.ok(Math.abs(Engine.startCombat(hunter, 'loup', 1, {flat: true}).player.critChance - (base.critChance + .05)) < 1e-9, '+5 % de critique en combat');
+  assert.equal(Engine.startCombat(classic, 'loup', 1, {flat: true}).player.critChance, base.critChance);
+  assert.equal(Engine.intentView(Engine.startCombat(hunter, 'loup', 1)).dmg, Engine.intentView(Engine.startCombat(classic, 'loup', 1)).dmg, 'les ennemis ne frappent pas moins fort');
+  const alch = mk('alchimiste');
+  assert.deepEqual([alch.runes[0], alch.potions, alch.player.maxHp], [{id: 'lame'}, ['soin', 'soin'], base.maxHp]);
+  assert.ok(play(Engine.startCombat(alch, 'chevalier', 1, {flat: true}), 'basic').state.enemy.bleed > 0);
+  const merchant = mk('marchand');
+  assert.deepEqual([merchant.gold, merchant.player.maxHp, merchant.runes], [50, Math.round(base.maxHp * .85), [null, null, null, null]]);
+  const shop = Engine.openShop({...merchant, rng: 3}).shop;
+  assert.deepEqual([shop.free, Engine.rerollCost(shop)], [1, 0]);
+  const again = Engine.shopReroll(merchant, shop);
+  assert.deepEqual([again.run.gold, Engine.rerollCost(again.shop)], [50, 8], 'la 1re relance est gratuite, la suivante coûte 8 Or');
+  assert.equal(Engine.openShop({...merchant, relics: ['jeton'], rng: 3}).shop.free, 2, 'se cumule avec le Jeton du marchand');
+  assert.equal(Engine.openShop({...classic, rng: 3}).shop.free, 0);
+  assert.equal(Engine.newRun({seed: 4, player: base, deck: 'marchand', biome: 'random'}).gold, 75, '+50 du Marchand, +25 d’Aléatoire');
 });

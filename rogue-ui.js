@@ -138,6 +138,7 @@ const RogueUI = (() => {
     el._onclose = () => { el = null; sel = -1; busy = false; screen = null; tip = null; try { RogueMusic.stop(); } catch (e) {} try { render(); } catch (e) {} };
     el.addEventListener('click', onClick);
     el.addEventListener('pointerdown', onDown);
+    el.addEventListener('input', e => { if (e.target && e.target.dataset && e.target.dataset.rgSeed != null) st().seedInput = e.target.value; });
     document.body.appendChild(el); modals.push(el);
     try { hSync(); } catch (e) {}
     draw();
@@ -150,6 +151,17 @@ const RogueUI = (() => {
   /* Paliers : par Biome, le Palier N+1 s'ouvre en battant le Boss au Palier N. Aléatoire : le plus haut Palier ouvert dans les 4 Biomes. */
   const tierOpen = b => { const G = st(); return b === 'random' ? Math.min(...Object.keys(E.BIOMES).map(k => G.tiers[k] || 1)) : G.tiers[b] || 1; };
   const tierPick = b => Math.max(1, Math.min(tierOpen(b), st().tierSel[b] || 1));
+  /* Seed : un code court que deux joueurs peuvent partager. Le code donne la graine de la run ; chaque salle en tire son propre hasard,
+     donc la carte, les ennemis, les boutiques et les récompenses sont les mêmes quels que soient le chemin et le déroulé des combats.
+     Une run lancée avec un code tapé (shared) tire ses Runes dans tout le Grimoire, pour que les deux joueurs voient les mêmes offres. */
+  const codeOf = text => { const raw = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), body = raw.startsWith('RL') ? raw.slice(2) : raw; return body ? 'RL-' + body.slice(0, 10) : ''; };
+  const seedOf = code => hashStr('seed|' + code) | 0;
+  const nodeRng = (r, tag) => (r.seed ^ hashStr(tag + '|' + r.nodeId + '|' + r.floor)) | 0;
+  const poolFor = r => r && r.shared ? R.CATALOG.map(d => d.id) : pool();
+  function copySeed(code) {
+    const done = () => toast(t(`Seed ${code} copiée.`, `Seed ${code} copied.`), false, false);
+    try { navigator.clipboard.writeText(code).then(done, () => toast(t(`Seed : ${code}`, `Seed: ${code}`), false, false)); } catch (e) { toast(t(`Seed : ${code}`, `Seed: ${code}`), false, false); }
+  }
   function start() {
     const G = st();
     if (G.run || G.keys < 1) return;
@@ -157,8 +169,9 @@ const RogueUI = (() => {
     const test = (G.testKeys || 0) > 0;
     if (test) G.testKeys--;
     G.keys--; G.runs++;
-    const seed = (hashStr('rg' + Date.now() + '|' + G.runs) ^ Math.floor(Math.random() * 2 ** 31)) | 0;
-    G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: G.biome || 'catacombes', tier: tierPick(G.biome || 'catacombes')}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, ...(test ? {test: true} : {})};
+    const typed = codeOf(G.seedInput), code = typed || 'RL-' + String(1000 + Math.floor(Math.random() * 9000)), seed = seedOf(code);
+    G.seedInput = '';
+    G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: G.biome || 'catacombes', tier: tierPick(G.biome || 'catacombes'), deck: G.deck || 'aventurier'}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, code, ...(typed ? {shared: true} : {}), ...(test ? {test: true} : {})};
     persist(); draw();
   }
   function payout(r) { const k = 1 + PAY.tier * ((r.tier || 1) - 1); return Math.round(Math.min(PAY.cap, Math.min(PAY.winCap, r.stats.wins * PAY.win) + (r.bossDown ? PAY.boss : 0) + r.infWins * PAY.infinite) * k); }
@@ -168,7 +181,7 @@ const RogueUI = (() => {
     const gold = r.test ? 0 : payout(r);
     G.best = Math.max(G.best || 0, r.floor);
     G.last = {reason, floor: r.floor, wins: r.stats.wins, maxHit: r.stats.maxHit, gold, runes: r.runes.filter(Boolean), relics: [...(r.relics || [])], biome: r.biome, tier: r.tier || 1, boss: r.bossDown,
-      goldTotal: r.goldTotal || 0, fresh: [...(r.fresh || [])], tierUp: r.tierUp || 0, infinite: !!r.infinite, top: r.top || M.FLOORS, test: !!r.test, mastery: {...(r.mastery || {})}};
+      code: r.code || '', deck: r.deck || 'aventurier', goldTotal: r.goldTotal || 0, fresh: [...(r.fresh || [])], tierUp: r.tierUp || 0, infinite: !!r.infinite, top: r.top || M.FLOORS, test: !!r.test, mastery: {...(r.mastery || {})}};
     G.run = null; G.combat = null; screen = 'summary'; tip = null; sel = -1;
     if (gold) giveGold('rogue', r.id, gold); else persist();
     draw();
@@ -187,12 +200,12 @@ const RogueUI = (() => {
     if (!node || r.phase !== 'map') return;
     r.floor = node.floor; r.nodeId = node.id; r.nodeType = node.type;
     if (node.enemy) {
-      r.player = freshPlayer(r); r.bonuses = todayBonuses();
+      r.player = freshPlayer(r); r.bonuses = todayBonuses(); r.rng = nodeRng(r, 'fight');
       G.combat = E.startCombat(r, node.enemy, node.floor, {guardian: node.type === 'guardian'}); r.phase = 'combat'; sel = -1; tip = null;
     } else if (node.type === 'camp') r.phase = 'camp';
-    else if (node.type === 'mystery') { const out = E.rollEvent(r, pool()); Object.assign(r, {rng: out.run.rng, pending: {event: out.event}, phase: 'event'}); }
+    else if (node.type === 'mystery') { r.rng = nodeRng(r, 'event'); const out = E.rollEvent(r, poolFor(r)); Object.assign(r, {rng: out.run.rng, pending: {event: out.event}, phase: 'event'}); }
     else { const toll = E.shopToll(r); Object.assign(r, {gold: toll.run.gold, shopDebt: 0}); if (toll.toll) toast(t(`Malédiction du Marchand d’Ombres : −${toll.toll} Or.`, `Shadow Merchant’s curse: −${toll.toll} Gold.`), false, false);
-      const out = E.openShop(r, pool()); Object.assign(r, {rng: out.run.rng, pending: {shop: out.shop}, phase: 'shop'}); }
+      r.rng = nodeRng(r, 'shop'); const out = E.openShop(r, poolFor(r)); Object.assign(r, {rng: out.run.rng, pending: {shop: out.shop}, phase: 'shop'}); }
     persist(); draw();
   }
   function afterNode() {
@@ -214,7 +227,8 @@ const RogueUI = (() => {
       /* Boss du Biome battu : le Palier suivant de ce Biome s'ouvre */
       if ((r.tier || 1) >= (G.tiers[r.biome] || 1) && (r.tier || 1) < E.TIER_MAX) { G.tiers[r.biome] = (r.tier || 1) + 1; r.tierUp = G.tiers[r.biome]; }
     }
-    const out = E.rollReward(r, r.nodeType === 'guardian' ? 'guardian' : c.enemy.tier === 'mob' ? 'combat' : c.enemy.tier, pool());
+    r.rng = nodeRng(r, 'loot');
+    const out = E.rollReward(r, r.nodeType === 'guardian' ? 'guardian' : c.enemy.tier === 'mob' ? 'combat' : c.enemy.tier, poolFor(r));
     if (r.ambush) { out.reward.gold *= 2; out.reward.double = true; r.ambush = false; }
     if (out.reward.potion) { const w = E.addPotion(r, out.reward.potion); if (w) r.potions = w.potions; else out.reward.potionLost = true; }
     if (out.reward.relic) Object.assign(r, E.addRelic(r, out.reward.relic) || {});
@@ -248,10 +262,10 @@ const RogueUI = (() => {
   function shopDo(kind, k, slot) {
     const r = run(), shop = r.pending.shop;
     tip = null; sel = -1;
-    const out = kind === 'reroll' ? E.shopReroll(r, shop, pool()) : kind === 'buy' ? E.shopBuy(r, shop, k, slot) : kind === 'potion' ? E.shopBuyPotion(r, shop, k) : kind === 'scroll' ? E.shopBuyScroll(r, shop, k) : kind === 'relic' ? E.shopBuyRelic(r, shop) : kind === 'seal' ? E.shopBuySeal(r, shop, k) : E.shopSell(r, k);
+    const out = kind === 'reroll' ? E.shopReroll(r, shop, poolFor(r)) : kind === 'buy' ? E.shopBuy(r, shop, k, slot) : kind === 'potion' ? E.shopBuyPotion(r, shop, k) : kind === 'scroll' ? E.shopBuyScroll(r, shop, k) : kind === 'relic' ? E.shopBuyRelic(r, shop) : kind === 'seal' ? E.shopBuySeal(r, shop, k) : E.shopSell(r, k);
     if (out.error === 'full' && kind === 'buy') { r.pending.pick = k; draw(); return; }
     if (out.error) { toast(out.error === 'gold' ? t('Pas assez d’Or de run.', 'Not enough run Gold.') : out.error === 'full' ? t('Ta sacoche est pleine : 2 potions au maximum.', 'Your pouch is full: 2 potions max.') : out.error === 'slots' ? t('Cette Rune Négative porte un emplacement occupé : remplace-en une autre.', 'This Negative Rune holds a slot in use: replace another one.') : t('Impossible.', 'Not possible.'), false, false); RogueSfx.play('tick'); return; }
-    RogueSfx.play(kind === 'reroll' ? 'drop' : 'gold');
+    RogueSfx.play(kind === 'reroll' ? 'reroll' : kind === 'sell' ? 'gold' : 'buy');
     apply(out);
     run().pending = {shop: out.shop || shop};
     persist(); draw();
@@ -306,6 +320,19 @@ const RogueUI = (() => {
     f.style.left = 30 + Math.random() * 40 + '%';
     host.appendChild(f); setTimeout(() => f.remove(), 1100);
   }
+  /* Cascade : la Rune qui agit s'allume et grossit, les autres s'effacent un instant */
+  function light(slot) {
+    if (!el) return;
+    el.querySelectorAll('.dnjslot.lit').forEach(n => n.classList.remove('lit'));
+    const n = slot >= 0 && el.querySelector(`[data-rg-slot="${slot}"]`);
+    if (n) { void n.offsetWidth; n.classList.add('lit'); }
+  }
+  /* Tremblement de l'écran sur les critiques et les gros coups (coupé si le téléphone demande moins d'animations) */
+  function quake(strong) {
+    if (!el) return;
+    el.classList.remove('quake', 'quake2'); void el.offsetWidth; el.classList.add(strong ? 'quake2' : 'quake');
+    setTimeout(() => { if (el) el.classList.remove('quake', 'quake2'); }, 420);
+  }
   const bump = (target, cls) => { const n = el && el.querySelector(target); if (!n) return; n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); };
   function bars() {
     if (!el || !view) return;
@@ -347,7 +374,9 @@ const RogueUI = (() => {
           total.className = 'dnjtotal on'; total.style.setProperty('--z', 1); total.textContent = R.fmt(ev.base);
           await wait(240 * quick);
           let k = 0;
+          const row = el.querySelector('.dnjslots'); if (row) row.classList.add('chain');
           for (const s of ev.steps) {
+            light(s.slot);
             if (s.slot >= 0) badge(s.slot, stepText(s), s.op === '×' ? 'mul' : s.op === 'crit' ? 'crit' : 'add'); else float('.dnjrunes', t('Rage ×2', 'Rage ×2'), 'note');
             RogueSfx.play(s.op === '×' ? 'mult' : 'pop', chain++);
             if (s.op !== 'crit') { total.textContent = R.fmt(s.total); total.style.setProperty('--z', 1 + Math.min(1, ++k * .2)); total.classList.remove('pulse'); void total.offsetWidth; total.classList.add('pulse'); }
@@ -355,6 +384,7 @@ const RogueUI = (() => {
             await wait(310 * quick);
           }
           if (ev.crit) { total.textContent = R.fmt(ev.dmg); total.classList.add('crit'); total.classList.remove('pulse'); void total.offsetWidth; total.classList.add('pulse'); float('.dnjrunes', t('CRITIQUE ×', 'CRIT ×') + num(ev.critMult || 2), 'note'); RogueSfx.play('mult', chain++); await wait(300 * quick); }
+          light(-1); if (row) row.classList.remove('chain');
           total.classList.add('fly'); await wait(170 * quick);
           total.className = 'dnjtotal';
         }
@@ -364,6 +394,7 @@ const RogueUI = (() => {
         if (ev.action === 'riposte') RogueSfx.play('clang', 1);
         RogueSfx.play(ev.crit ? 'crit' : big ? 'slam' : 'impact', absorbed >= ev.dmg ? .45 : .8);
         if (absorbed > 0) RogueSfx.play('clang', .5);
+        if (ev.crit || big) quake(ev.crit && big);
         try { if (ev.crit || big) haptic(30); } catch (e) {}
         absorbed = 0;
         bars(); await wait((ev.retrigger ? 240 : 330) * quick);
@@ -396,7 +427,7 @@ const RogueUI = (() => {
       else if (ev.t === 'siphon') { RogueSfx.play('bleed'); view.sh -= ev.amount; float('.dnjme', '−' + ev.amount + ' ' + t('Bouclier', 'Shield'), 'hurt'); bars(); await wait(300); }
       else if (ev.t === 'sap') { RogueSfx.play('drop'); float('.dnjme', t('−1 PA au prochain tour', '−1 AP next turn'), 'note wide'); await wait(420); }
       else if (ev.t === 'petrify') { RogueSfx.play('clang', .6); badge(ev.slot, t('PIERRE', 'STONE'), 'hurt'); const tile = el && el.querySelector(`[data-rg-slot="${ev.slot}"] .dnjrune`); if (tile) tile.classList.add('stone'); float('.dnjrunes', t('Regard pétrifiant : une Rune changée en pierre', 'Petrifying gaze: a Rune turned to stone'), 'note wide'); await wait(620); }
-      else if (ev.t === 'distort') { RogueSfx.play('retrigger'); float('.dnjrunes', t('Distorsion : tes Runes sont mélangées', 'Distortion: your Runes are shuffled'), 'note wide'); bump('.dnjslots', 'shake'); await wait(560); }
+      else if (ev.t === 'distort') { RogueSfx.play('retrigger'); float('.dnjrunes', t('Distorsion : tes Runes sont mélangées et verrouillées', 'Distortion: your Runes are shuffled and locked'), 'note wide'); bump('.dnjslots', 'shake'); await wait(560); }
       else if (ev.t === 'thaw') { float('.dnjme', t('Froid chassé : dégâts normaux', 'Cold dispelled: normal damage'), 'note wide'); await wait(260); }
       else if (ev.t === 'cure') { RogueSfx.play('heal'); float('.dnjme', t('Venin soigné', 'Venom cured'), 'heal'); await wait(200); }
       else if (ev.t === 'drain') { RogueSfx.play('bleed'); view.ehp += ev.amount; float('.dnjenemy', '+' + R.fmt(ev.amount) + ' ' + t('PV', 'HP'), 'heal'); bars(); await wait(240); }
@@ -428,7 +459,7 @@ const RogueUI = (() => {
     if (busy || !G.combat) return;
     const out = E.act(G.combat, action);
     if (out.error) {
-      const why = out.error === 'frozen' ? t('Ce bouton est gelé pour ce tour.', 'This button is frozen this turn.') : out.error === 'ap' ? t('Pas assez de PA.', 'Not enough AP.') : out.error === 'cooldown' ? t('Ton arme se recharge.', 'Your weapon is recharging.') : '';
+      const why = out.error === 'locked' ? t('Ta barre de Runes est verrouillée pour ce tour.', 'Your Rune bar is locked this turn.') : out.error === 'frozen' ? t('Ce bouton est gelé pour ce tour.', 'This button is frozen this turn.') : out.error === 'ap' ? t('Pas assez de PA.', 'Not enough AP.') : out.error === 'cooldown' ? t('Ton arme se recharge.', 'Your weapon is recharging.') : '';
       if (why) { toast(why, false, false); RogueSfx.play('tick'); }
       return;
     }
@@ -469,7 +500,8 @@ const RogueUI = (() => {
     if (!tip || !r) return '';
     const box = (title, color, body, action = '') => `<div class="dnjpop" data-rg="untip"><div class="dnjpopin" role="dialog" aria-label="${title.replace(/<[^>]+>/g, '')}"><b style="color:${color}">${title}</b>${body}<div class="dnjpopf">${action}<button class="dnjbtn" data-rg="untip">${t('Fermer', 'Close')}</button></div></div></div>`;
     if (tip === 'bio') { const b = E.BIOMES[r.biome] || E.BIOMES.catacombes;
-      return box(esc(name(b.name)), BIO[r.biome][2], `<em>${t('Règle', 'Rule')} : ${esc(name(b.rule))}</em><small>${esc(name(b.desc))}</small>${b.lootText ? `<small>${esc(name(b.lootText))}</small>` : ''}<small>${t('Boss', 'Boss')} : <b>${esc(name(E.ENEMIES[r.map.boss].name))}</b></small>${tierList(r.tier || 1)}`); }
+      return box(esc(name(b.name)), BIO[r.biome][2], `<em>${t('Règle', 'Rule')} : ${esc(name(b.rule))}</em><small>${esc(name(b.desc))}</small>${b.lootText ? `<small>${esc(name(b.lootText))}</small>` : ''}<small>${t('Boss', 'Boss')} : <b>${esc(name(E.ENEMIES[r.map.boss].name))}</b> · ${t('Deck', 'Deck')} : <b>${esc(name((E.DECKS[r.deck] || E.DECKS.aventurier).name))}</b></small>${tierList(r.tier || 1)}`,
+        r.code ? `<button class="dnjbtn" data-rg="copyseed" data-code="${esc(r.code)}">Seed ${esc(r.code)} · ${t('Copier', 'Copy')}</button>` : ''); }
     if (tip === 'help') return box(t('Comment marchent les Runes', 'How Runes work'), '#eef0f3',
       `<small>${t('Les Runes agissent de gauche à droite, à chaque coup. L’ordre compte : un bonus « + » placé avant un « × » est multiplié lui aussi.', 'Runes resolve left to right, on every hit. Order matters: a “+” bonus placed before a “×” gets multiplied too.')}</small>
        <small>${t('Glisse une Rune pour changer l’ordre. Touche-la pour la lire.', 'Drag a Rune to reorder. Tap it to read it.')}</small>
@@ -507,7 +539,8 @@ const RogueUI = (() => {
   }
   function runeBar(runes, inCombat) {
     const list = runes.map(x => x || null), n = list.length;
-    return `<div class="dnjrunes"><div class="dnjslots n${n}">${list.map((r, k) => `<button class="dnjslot${sel === k ? ' on' : ''}" data-rg="rune" data-k="${k}" data-rg-slot="${k}" aria-label="${r ? esc(runeName(r)) : t('Emplacement vide', 'Empty slot')}">${runeTile(r)}</button>`).join('<i class="dnjsep"></i>')}
+    const locked = inCombat && combat() && combat().locked;
+    return `<div class="dnjrunes${locked ? ' locked' : ''}">${locked ? `<span class="dnjlock">${i('lock', 13)} ${t('Barre verrouillée ce tour', 'Bar locked this turn')}</span>` : ''}<div class="dnjslots n${n}">${list.map((r, k) => `<button class="dnjslot${sel === k ? ' on' : ''}" data-rg="rune" data-k="${k}" data-rg-slot="${k}" aria-label="${r ? esc(runeName(r)) : t('Emplacement vide', 'Empty slot')}">${runeTile(r)}</button>`).join('<i class="dnjsep"></i>')}
       <button class="dnjhelp" data-rg="tip" data-k="help" aria-label="${t('Comment marchent les Runes', 'How Runes work')}">i</button></div>
       ${inCombat ? '<b class="dnjtotal" data-rg-total></b>' : ''}</div>`;
   }
@@ -532,6 +565,12 @@ const RogueUI = (() => {
       ${(last.relics || []).filter(id => E.RELICS[id]).length ? `<div class="dnjlastrel">${last.relics.filter(id => E.RELICS[id]).map(id => `<span title="${esc(name(E.RELICS[id].name))}">${relBtn(id)}</span>`).join('')}</div><small>${last.relics.filter(id => E.RELICS[id]).map(id => esc(name(E.RELICS[id].name))).join(' · ')}</small>` : ''}</div>` : '';
     return `${top(null, t('Donjon', 'Dungeon') + ' <em class="dnjbeta">' + t('BÊTA', 'BETA') + '</em>')}<div class="dnjbody">
       <div class="dnjhero">${i('boss', 40)}<h2>${t('Le Donjon', 'The Dungeon')}</h2><p>${t('12 étages : un Gardien à mi-parcours, un Boss au sommet, puis le Mode Infini. Les ennemis sont à ta mesure : sans Runes bien rangées, les Élites et le Boss ne tombent pas.', '12 floors: a Guardian halfway, a Boss at the top, then Endless Mode. Enemies match your strength: without well-ordered Runes, Elites and the Boss will not fall.')}</p></div>
+      <div class="dnjcard"><b>${t('Choisis ton Deck de départ', 'Choose your starting Deck')}</b>
+        <div class="dnjdecks">${Object.entries(E.DECKS).map(([id, d]) => `<button class="dnjdeck${(G.deck || 'aventurier') === id ? ' on' : ''}" data-rg="deck" data-id="${id}" aria-pressed="${(G.deck || 'aventurier') === id}"><b>${name(d.name)}</b><em>${name(d.tag)}</em></button>`).join('')}</div>
+        <small>${esc(name((E.DECKS[G.deck] || E.DECKS.aventurier).desc))}</small></div>
+      <div class="dnjcard"><b>${t('Seed (défi entre amis)', 'Seed (challenge a friend)')}</b>
+        <input class="dnjseedin" data-rg-seed type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="${t('Entrer une Seed, ex. RL-4829', 'Enter a Seed, e.g. RL-4829')}" value="${esc(G.seedInput || '')}" aria-label="${t('Entrer une Seed', 'Enter a Seed')}">
+        <small>${t('Facultatif. Avec la même Seed, le même Biome et le même Palier, deux joueurs ont la même carte, les mêmes ennemis, les mêmes boutiques et les mêmes récompenses. Laisse vide pour une run au hasard.', 'Optional. With the same Seed, Biome and tier, two players get the same map, enemies, shops and rewards. Leave empty for a random run.')}</small></div>
       <div class="dnjcard dnjbiomes"><b>${t('Choisis ton Biome', 'Choose your Biome')}</b>
         ${[...Object.keys(E.BIOMES), 'random'].map(id => { const b = E.BIOMES[id], on = (G.biome || 'catacombes') === id, pic = id === 'catacombes' ? 'arena_dungeon_bg' : id === 'random' ? '' : `biome_${id}_arena`;
           return `<button class="dnjbiome${on ? ' on' : ''}" style="--bc:${BIO[id][2]}" data-rg="biome" data-id="${id}" aria-pressed="${on}"><span class="dnjbthumb">${pic ? art(pic, i('boss', 22)) : i('mystery', 24)}</span>
@@ -579,7 +618,7 @@ const RogueUI = (() => {
         <div class="dnjfloors" aria-hidden="true">${marks}</div>
         <svg width="${W}" height="${H}" aria-hidden="true">${lines}</svg>${nodes}</div>
         <div class="dnjlegend">${['combat', 'elite', 'mystery', 'shop', 'camp', 'guardian', 'boss'].map(k => `<span style="color:${NODE_C[k]}">${i(k === 'guardian' ? 'elite' : k, 14)} <b>${name(NODE[k])}</b></span>`).join('')}</div></div>
-      <div class="dnjfoot"><small class="dnjpick">${t('Choisis une salle allumée pour avancer.', 'Pick a lit room to move on.')}</small><button class="dnjlink" data-rg="quit">${t('Abandonner la run', 'Abandon the run')}</button></div>`;
+      <div class="dnjfoot"><small class="dnjpick">${t('Choisis une salle allumée pour avancer.', 'Pick a lit room to move on.')}</small>${r.code ? `<button class="dnjseedtag" data-rg="copyseed" data-code="${esc(r.code)}">Seed ${esc(r.code)} · ${t('Copier', 'Copy')}</button>` : ''}<button class="dnjlink" data-rg="quit">${t('Abandonner la run', 'Abandon the run')}</button></div>`;
   }
 
   const apHtml = ap => `${i('zap', 15)}${Array.from({length: Math.max(E.AP, ap)}, (_, k) => `<i class="${k < ap ? 'on' : ''}${k >= E.AP ? ' bonus' : ''}"></i>`).join('')}<b>${ap} ${t('PA', 'AP')}</b>`;
@@ -601,7 +640,7 @@ const RogueUI = (() => {
     if (v.sap) parts.push(`<span class="warn">${i('zap', 14)} ${t('−1 PA s’il te touche', '−1 AP if it lands')}</span>`);
     if (v.pierce) parts.push(`<span class="warn">${i('shield', 14)} ${t('Ignore la moitié du Bouclier', 'Ignores half your Shield')}</span>`);
     if (v.petrify) parts.push(`<span class="warn">${i('lock', 14)} ${t('Va pétrifier une Rune', 'Will petrify a Rune')}</span>`);
-    if (v.distort) parts.push(`<span class="warn">${i('repeat', 14)} ${t('Va mélanger tes Runes', 'Will shuffle your Runes')}</span>`);
+    if (v.distort) parts.push(`<span class="warn">${i('repeat', 14)} ${t('Va mélanger et verrouiller tes Runes', 'Will shuffle and lock your Runes')}</span>`);
     if (v.ramp && v.dmg) parts.push(`<span class="warn">${i('camp', 14)} +${v.ramp} %</span>`);
     if (v.freezeNext) parts.push(`<span class="ice">${t('Gèlera un bouton', 'Will freeze a button')}</span>`);
     return parts.join('') || `<span>${t('Il attend', 'Waiting')}</span>`;
@@ -768,6 +807,7 @@ const RogueUI = (() => {
       <div class="dnjcard"><div class="dnjsum">
         ${stat('mystery', t('Biome', 'Biome'), `<i style="color:${BIO[L.biome] ? BIO[L.biome][2] : '#d9c39a'}">${esc(name(b.name))}</i>`)}${stat('star', t('Palier', 'Tier'), L.tier || 1)}
         ${stat('boss', t('Étage atteint', 'Floor reached'), `${L.floor} / ${L.top || M.FLOORS}${L.infinite ? '+' : ''}`)}${stat('combat', t('Combats gagnés', 'Fights won'), L.wins)}
+        ${stat('key', t('Deck', 'Deck'), esc(name((E.DECKS[L.deck] || E.DECKS.aventurier).name)))}${L.code ? `<span><small>Seed</small><b><button class="dnjseedtag" data-rg="copyseed" data-code="${esc(L.code)}">${esc(L.code)} · ${t('Copier', 'Copy')}</button></b></span>` : stat('star', 'Seed', '—')}
         ${stat('zap', t('Plus gros coup', 'Biggest hit'), R.fmt(L.maxHit))}${stat('coin', t('Or de run généré', 'Run Gold generated'), R.fmt(L.goldTotal || 0))}
       </div></div>
       <div class="dnjinterest">${i('coin', 16)}<span><b>${L.gold ? t(`+${L.gold} Or réel`, `+${L.gold} real Gold`) : t('Aucun Or réel', 'No real Gold')}</b><small>${L.test ? t('Run lancée avec une Clé de test : elle ne rapporte pas d’Or réel.', 'Run started with a test Key: it pays no real Gold.') : L.gold ? t('Versé sur ton compte de chasseur.', 'Paid to your hunter account.') : t('Gagne au moins un combat pour en recevoir.', 'Win at least one fight to earn some.')}</small></span></div>
@@ -826,6 +866,8 @@ const RogueUI = (() => {
     else if (a === 'start') start();
     else if (a === 'tier') { const G = st(); G.tierSel[G.biome || 'catacombes'] = +b.dataset.k; persist(); RogueSfx.play('tick'); const y = el.querySelector('.dnjbody').scrollTop; draw(); el.querySelector('.dnjbody').scrollTop = y; }
     else if (a === 'bossrelic') { Object.assign(r, E.addRelic(r, b.dataset.id) || {}); r.pending.bossRelics = null; r.pending.bossTaken = b.dataset.id; RogueSfx.play('win'); persist(); draw(); }
+    else if (a === 'deck') { st().deck = b.dataset.id; persist(); RogueSfx.play('tick'); const y = el.querySelector('.dnjbody').scrollTop; draw(); el.querySelector('.dnjbody').scrollTop = y; }
+    else if (a === 'copyseed') copySeed(b.dataset.code);
     else if (a === 'biome') { st().biome = b.dataset.id; persist(); RogueSfx.play('tick'); const y = el.querySelector('.dnjbody').scrollTop; draw(); el.querySelector('.dnjbody').scrollTop = y; }
     else if (a === 'rescue') { const G = st(); if (G.run) { G.keys = Math.min(KEY_MAX, G.keys + 1); G.run = null; G.combat = null; persist(); } screen = null; draw(); }
     else if (a === 'testkeys' && BETA_KEYS) { const G = st(), add = KEY_MAX - G.keys; if (add > 0) { G.keys = KEY_MAX; G.testKeys = (G.testKeys || 0) + add; persist(); RogueSfx.play('gold'); draw(); } }
@@ -878,6 +920,8 @@ const RogueUI = (() => {
     const list = combat() && run().phase === 'combat' ? combat().runes : run().runes;
     const last = slots.length - 1;
     if (!list[from] || slots.length < 4) return;
+    /* Distorsion de l'Archonte : on peut lire ses Runes, pas les déplacer */
+    if (combat() && run().phase === 'combat' && combat().locked) return;
     const rects = slots.map(s => s.getBoundingClientRect()), step = rects[1].left - rects[0].left;
     const lo = rects[0].left - rects[from].left, hi = rects[last].left - rects[from].left, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     let dragging = false, to = from;
@@ -1076,6 +1120,19 @@ const RogueUI = (() => {
 .dnjsumrunes{display:flex;flex-wrap:wrap;gap:8px}.dnjsumrunes .dnjrune{width:58px;height:58px}
 .dnjfin.won h2{color:#ffd98a}.dnjfin.won{color:#ffb020}.dnjfin.lost h2{color:#ff8a8a}.dnjfin.lost{color:#ef4444}
 .dnjrune.stone{border-color:#9aa3ad!important;box-shadow:inset 0 0 0 2px #cfd6dd55,0 0 10px -2px #cfd6dd88!important;background:#8f979f}.dnjrune.stone img,.dnjrune.stone .dnji{filter:grayscale(1) brightness(1.25) contrast(.75);opacity:.75}.dnjrune.stone small{background:#5d646bcc;color:#e9edf1}.dnjrune.stone.off{filter:none}
+.dnjslots.chain .dnjslot{transition:opacity .12s,filter .12s;opacity:.5;filter:saturate(.6)}.dnjslots.chain .dnjslot.lit{opacity:1;filter:none;z-index:3;animation:dnjLit .3s cubic-bezier(.2,1.6,.4,1) both}.dnjslot.lit .dnjrune{box-shadow:0 0 0 2px #fff,0 0 22px 4px var(--rc)}
+@keyframes dnjLit{0%{transform:scale(1)}45%{transform:scale(1.24) translateY(-5px);filter:brightness(1.7)}100%{transform:scale(1.1) translateY(-2px);filter:brightness(1.15)}}
+.dnj.quake{animation:dnjQuake .26s linear}.dnj.quake2{animation:dnjQuake2 .38s linear}
+@keyframes dnjQuake{20%{transform:translate(-3px,2px)}40%{transform:translate(3px,-2px)}60%{transform:translate(-2px,-1px)}80%{transform:translate(2px,1px)}}
+@keyframes dnjQuake2{10%{transform:translate(-6px,3px) rotate(-.3deg)}25%{transform:translate(6px,-4px) rotate(.3deg)}40%{transform:translate(-5px,-2px)}55%{transform:translate(4px,3px)}70%{transform:translate(-3px,1px)}85%{transform:translate(2px,-1px)}}
+@media (prefers-reduced-motion:reduce){.dnj.quake,.dnj.quake2{animation:none}.dnjslots.chain .dnjslot.lit{animation:none}}
+.dnjrune.stone:after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.9;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%231c2126' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 0l-4 11 7 8-9 10 5 9-8 12 4 14M26 11l-12-3M33 19l13-5 6 4M24 29L9 33l-6-4M29 38l12 6 3 10 9 4M21 50l-10 6'/%3E%3Cpath stroke='%23f2f5f8' stroke-width='.7' opacity='.7' d='M31 1l-4 10 7 8-9 10 5 9-8 12 4 13'/%3E%3C/svg%3E") center/cover}
+.dnjrune.stone{animation:dnjStone .45s ease-out}@keyframes dnjStone{0%{filter:brightness(2.4)}100%{filter:none}}
+.dnjrunes.locked .dnjslots{outline:1.5px dashed #c084fc;outline-offset:5px;border-radius:14px}.dnjrunes.locked .dnjslot{cursor:not-allowed}.dnjrunes.locked .dnjsep{background:#c084fc66}
+.dnjlock{width:fit-content;margin-left:auto;margin-right:auto;display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:#dcc0ff;background:#c084fc26;border:1px solid #c084fc88;border-radius:99px;padding:2px 10px;margin-bottom:6px}
+.dnjdecks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dnj .dnjdeck{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;padding:9px 11px;border-radius:12px;border:1.5px solid #2c313a;background:#14161b;color:#eef0f3}.dnj .dnjdeck.on{border-color:#c6f135;background:#c6f13518}.dnjdeck b{font-size:14.5px}.dnjdeck.on b{color:#c6f135}.dnjdeck em{font-style:normal;font-size:11.5px;color:#8d95a3}
+.dnj .dnjseedin{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1.5px solid #2c313a;background:#0f1116;color:#eef0f3;font:700 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}.dnj .dnjseedin::placeholder{font-weight:500;letter-spacing:0;text-transform:none;color:#6c7480}.dnj .dnjseedin:focus{outline:none;border-color:#c6f135}
+.dnj .dnjseedtag{background:#ffffff10;border:1px solid #3a4050;border-radius:99px;padding:5px 12px;color:#c9cfd8;font:700 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
 @media (max-height:700px){.dnjrune{width:56px;height:56px}.dnjslots.n5 .dnjrune{width:52px;height:52px}.dnjslots.n6 .dnjrune{width:47px;height:47px}.dnjport{width:min(34vw,130px)}.dnjact{min-height:50px;padding:8px 10px}.dnjtotal{font-size:28px}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);

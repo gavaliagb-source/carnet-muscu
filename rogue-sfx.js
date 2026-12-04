@@ -9,7 +9,7 @@ const RogueSfx = (() => {
     /* Gros coup : plus long, plus bas, avec un souffle de poussière */
     slam(t) { osc('sine', 130, 30, t, .42, 1, .003); osc('triangle', 230, 60, t, .22, .4, .002); hit(t, 1); hit(t + .028, .7); nz(t + .02, .32, 'lowpass', 700, 110, 1, .5, .01); },
     /* Critique : le gros coup, doublé d'un tintement aigu qui reste une demi-seconde */
-    crit(t) { S_.slam(t); partial('sine', 1760, t + .03, .55, .13); partial('sine', 2637, t + .05, .42, .08); nz(t, .06, 'highpass', 5000, 0, 1, .3, .001); },
+    crit(t) { S_.slam(t); [0, .06, .12].forEach((d, k) => partial('triangle', 1319 * Math.pow(1.26, k), t + .05 + d, .2, .1)); partial('sine', 1760, t + .03, .55, .13); partial('sine', 2637, t + .05, .42, .08); nz(t, .06, 'highpass', 5000, 0, 1, .3, .001); },
     /* Clang métallique : partiels non harmoniques, comme une lame sur un bouclier */
     clang(t, k = 1) {
       [[523, .5, .2], [1187, .42, .17], [1873, .33, .13], [2794, .26, .1], [3961, .18, .07]].forEach(([f, d, p]) => partial('square', f, t, d, p * k * .55));
@@ -27,6 +27,10 @@ const RogueSfx = (() => {
     bleed(t) { nz(t, .09, 'bandpass', 900, 300, 2, .35, .005); osc('sine', 220, 120, t, .08, .2, .003); },
     heal(t) { [523, 659, 784].forEach((f, k) => partial('sine', f, t + k * .06, .28, .16)); },
     potion(t) { [0, .07, .14, .2].forEach((d, k) => osc('sine', 320 + k * 90, 520 + k * 120, t + d, .07, .22, .004)); nz(t, .25, 'bandpass', 1400, 2600, 3, .08, .02); },
+    /* Achat en Boutique : pièces qui tombent, puis un petit « clac » de tiroir */
+    buy(t) { [0, .045, .09].forEach((d, k) => partial('sine', 1760 + k * 330, t + d, .12, .16)); partial('triangle', 2637, t + .15, .22, .14); hit(t + .16, .32); nz(t + .16, .03, 'highpass', 4500, 0, 1, .16, .001); },
+    /* Relance : trois cartes battues, de plus en plus aiguës */
+    reroll(t) { [0, .055, .11].forEach((d, k) => { nz(t + d, .035, 'bandpass', 1800 + k * 700, 0, 2, .3, .002); osc('triangle', 420 + k * 140, 520 + k * 160, t + d, .045, .16, .002); }); partial('sine', 1320, t + .17, .14, .1); },
     gold(t) { partial('sine', 1568, t, .16, .2); partial('sine', 2093, t + .07, .24, .2); },
     ap(t) { osc('triangle', 660, 990, t, .1, .25, .003); osc('triangle', 990, 1320, t + .08, .14, .22, .003); },
     tick(t) { osc('triangle', 880, 860, t, .03, .14, .001); },

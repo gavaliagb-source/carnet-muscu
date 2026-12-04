@@ -117,6 +117,17 @@ const RogueEngine = (() => {
       desc: ['Les Éditions spéciales apparaissent 2 fois plus souvent, mais la Fureur des Élites et des Boss commence dès le tour 6 au lieu du tour 8.', 'Special Editions show up twice as often, but Elite and Boss Fury starts on turn 6 instead of turn 8.'],
       lootText: ['Runes d’Alchimie et d’Économie plus fréquentes.', 'Alchemy and Economy Runes show up more often.']}
   };
+  /* Decks de départ : un profil choisi dans le hall. L'Aventurier est la run classique. */
+  const DECKS = {
+    aventurier: {name: ['Aventurier', 'Adventurer'], tag: ['Classique', 'Classic'], desc: ['Le départ d’origine, équilibré : aucune Rune, une Potion de soin.', 'The original, balanced start: no Rune, one Healing potion.']},
+    chasseur: {name: ['Chasseur', 'Hunter'], tag: ['Critiques', 'Crits'], rune: 'oeil', crit: .05, hp: -.1,
+      desc: ['Démarre avec la Rune Œil de Faucon et +5 % de chance de critique. Mais −10 % de PV max.', 'Starts with the Hawkeye Rune and +5% critical chance. But −10% max HP.']},
+    alchimiste: {name: ['Alchimiste', 'Alchemist'], tag: ['Saignement', 'Bleed'], rune: 'lame', potions: ['soin', 'soin'],
+      desc: ['Démarre avec la Rune Lame crantée (Saignement à chaque Attaque) et 2 Potions de soin au lieu d’une.', 'Starts with the Serrated Blade Rune (Bleed on every Attack) and 2 Healing potions instead of one.']},
+    marchand: {name: ['Marchand', 'Merchant'], tag: ['Économie', 'Economy'], gold: 50, reroll: 1, hp: -.15,
+      desc: ['Démarre avec +50 Or et une première relance gratuite dans chaque Boutique. Mais −15 % de PV max.', 'Starts with +50 Gold and a free first reroll in every Shop. But −15% max HP.']}
+  };
+  const deckOf = x => DECKS[x && x.deck] || DECKS.aventurier;
   const BIOME_LOOT = .2, RANDOM_BIOME_GOLD = 25;
   const biome = x => BIOMES[x && x.biome] || BIOMES.catacombes;
   const pickBiome = seed => Object.keys(BIOMES)[Math.abs(seed | 0) % 4];
@@ -180,7 +191,7 @@ const RogueEngine = (() => {
       random: [{dmg: 20}, {dmg: 10, hits: 2}, {guard: 24, dmg: 8}, {dmg: 14, pierce: .5}],
       passive: {name: ['Rythme astral', 'Astral rhythm'], desc: ['Ses actions ne suivent aucun ordre : lis son intention à chaque tour. Ses coups précis ignorent la moitié de ton Bouclier.', 'Its actions follow no order: read its intent every turn. Its precise strikes ignore half your Shield.']}},
     archonte: {name: ['Archonte du Néant', 'Void archon'], tier: 'boss', hp: 310, art: 'boss_neant_archonte', biome: 'neant', intent: t => cycle(t, [{dmg: 16}, {dmg: 10, hits: 2}, {distort: true, dmg: 20}]),
-      passive: {name: ['Distorsion runique', 'Runic distortion'], desc: ['Il frappe lourd. Tous les 3 tours, il mélange l’ordre de ta barre de Runes : remets-la en ordre avant d’attaquer.', 'It hits hard. Every 3 turns, it shuffles the order of your Rune bar: put it back in order before you attack.']}}
+      passive: {name: ['Distorsion runique', 'Runic distortion'], desc: ['Il frappe lourd. Tous les 3 tours, il mélange l’ordre de ta barre de Runes et la verrouille pendant le tour suivant : tu dois jouer ce tour avec l’ordre qu’il t’impose.', 'It hits hard. Every 3 turns, it shuffles the order of your Rune bar and locks it for the next turn: you must play that turn with the order it gives you.']}}
   };
   /* Ennemis propres à chaque Biome : ils remplacent la moitié des combats normaux et des Élites, le Gardien de l'étage 6 et le Boss de l'étage 12 */
   const BIOME_FOES = {givre: {mob: 'revenant', elite: 'sentinelle_glace', boss: 'blizzard'}, forge: {mob: 'golem_laitier', elite: 'forgeron', boss: 'titan_enclume'}, neant: {mob: 'acolyte', elite: 'gardien_astral', boss: 'archonte'}};
@@ -197,7 +208,11 @@ const RogueEngine = (() => {
   }
 
   /* biome : 'catacombes', 'givre', 'forge', 'neant', ou 'random' (un des quatre au hasard, +25 Or de départ) */
-  function newRun({seed, player, gold = 0, bonuses = {}, biome: wanted = 'catacombes', tier = 1} = {}) {
+  function newRun({seed, player, gold = 0, bonuses = {}, biome: wanted = 'catacombes', tier = 1, deck = 'aventurier'} = {}) {
+    const kit = DECKS[deck] ? deck : 'aventurier', d = DECKS[kit];
+    /* Malus de PV du Deck : les ennemis gardent leur force (scaleHp reste celui du héros) */
+    if (d.hp) player = {...player, scaleHp: player.scaleHp || player.maxHp, maxHp: Math.max(1, Math.round(player.maxHp * (1 + d.hp)))};
+    gold += d.gold || 0;
     const map = MapGen.generate(seed), random = wanted === 'random';
     const id = random ? pickBiome(seed) : BIOMES[wanted] ? wanted : 'catacombes', boss = BIOMES[id].boss;
     if (boss) { map.boss = boss; const top = map.floors[map.floors.length - 1]; top.forEach(n => { if (n.type === 'boss') n.enemy = boss; }); }
@@ -206,8 +221,8 @@ const RogueEngine = (() => {
     if (foes) { const pick = MapGen.rng((seed | 0) ^ 0x5bd1e995);
       map.floors.flat().forEach(n => { const swap = pick.next() < .5; if (n.type === 'guardian' || (n.type === 'elite' && swap)) n.enemy = foes.elite; else if (n.type === 'combat' && swap) n.enemy = foes.mob; }); }
     if (random) gold += RANDOM_BIOME_GOLD;
-    return {seed: seed | 0, biome: id, tier: tierMods(tier).tier, rng: map.rng, map, floor: 0, nodeId: null, player, hp: player.maxHp, runes: [null, null, null, null], gold: Math.max(0, Math.floor(gold)),
-      rerolled: false, bonuses: {pr: !!bonuses.pr, cardio: !!bonuses.cardio, heavy: !!bonuses.heavy}, potions: ['soin', null], relics: [],
+    return {seed: seed | 0, biome: id, tier: tierMods(tier).tier, deck: kit, rng: map.rng, map, floor: 0, nodeId: null, player, hp: player.maxHp, runes: [d.rune ? {id: d.rune} : null, null, null, null], gold: Math.max(0, Math.floor(gold)),
+      rerolled: false, bonuses: {pr: !!bonuses.pr, cardio: !!bonuses.cardio, heavy: !!bonuses.heavy}, potions: d.potions ? [...d.potions] : ['soin', null], relics: [],
       mastery: {}, stats: {perfectParries: 0, maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, wins: 0}, earned: [], over: null};
   }
 
@@ -226,7 +241,7 @@ const RogueEngine = (() => {
     const combat = {
       turn: 1, apPlus: (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), tier: run.tier || 1, guardian: !!opts.guardian,
       ap: AP + (run.bonuses.cardio ? 1 : 0) + (has(run, 'sablier') ? 1 : 0) + (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), apBonusNext: 0, shieldNext: 0, over: null, floor, rng: run.rng, kd, ks, flat: !!opts.flat,
-      player: {...run.player, hp: run.hp, shield: has(run, 'roi') ? 0 : (has(run, 'egide') ? run.player.parry : 0) + Math.round(run.player.maxHp * (biome(run).shield || 0)), bleed: 0, weak: 0, poison: false},
+      player: {...run.player, critChance: Math.min(1, run.player.critChance + (deckOf(run).crit || 0)), hp: run.hp, shield: has(run, 'roi') ? 0 : (has(run, 'egide') ? run.player.parry : 0) + Math.round(run.player.maxHp * (biome(run).shield || 0)), bleed: 0, weak: 0, poison: false},
       biome: run.biome || 'catacombes', parriedOnce: false,
       mastery: {...(run.mastery || {})}, frozen: null,
       potions: [0, 1].map(k => (run.potions || [])[k] || null), relics: [...(run.relics || [])], rage: false,
@@ -394,7 +409,7 @@ const RogueEngine = (() => {
     const open = !c.over;
     const free = k => c.frozen !== k;
     return {basic: open && c.ap >= cost(c, 'basic') && free('basic'), parry: open && c.ap >= cost(c, 'parry') && free('parry'), skill: open && c.ap >= cost(c, 'skill') && free('skill'), weapon: open && c.ap >= cost(c, 'weapon') && c.turn >= c.weaponReadyTurn && free('weapon'),
-      weaponIn: Math.max(0, c.weaponReadyTurn - c.turn), frozen: c.frozen || null, endTurn: open, reorder: open};
+      weaponIn: Math.max(0, c.weaponReadyTurn - c.turn), frozen: c.frozen || null, endTurn: open, reorder: open && !c.locked, locked: !!c.locked};
   }
 
   function playBasic(c, ev) {
@@ -453,6 +468,7 @@ const RogueEngine = (() => {
   function enemyTurn(c, ev) {
     const e = c.enemy, p = c.player, def = ENEMIES[e.id], view = intentView(c), list = eff(c);
     c.runes.forEach(r => { if (r) { delete r.off; delete r.stone; } });
+    c.locked = false;
     e.marked = 0;
     if (e.stunned) { e.stunned = false; e.broken = false; ev.push({t: 'stunned'}); return; }
     if (!def.keepGuard) e.guard = 0;
@@ -481,6 +497,8 @@ const RogueEngine = (() => {
       /* Mélange de la barre : on tire jusqu'à obtenir un ordre différent */
       const before = c.runes.map(r => r && r.id).join();
       for (let tries = 0; tries < 6; tries++) { for (let k = c.runes.length - 1; k > 0; k--) { const j = Math.floor(rand(c) * (k + 1)); [c.runes[k], c.runes[j]] = [c.runes[j], c.runes[k]]; } if (c.runes.map(r => r && r.id).join() !== before) break; }
+      /* La barre reste verrouillée pendant tout le tour qui suit : impossible de la remettre en ordre */
+      c.locked = true;
       ev.push({t: 'distort'});
     }
     if (view.devour) { const first = c.runes.find(Boolean); if (first) { first.off = true; ev.push({t: 'devour', slot: c.runes.indexOf(first)}); } }
@@ -528,6 +546,7 @@ const RogueEngine = (() => {
     const c = clone(combat), ev = [], can = available(c), type = action && action.type;
     const refuse = reason => ({state: combat, events: [], error: reason});
     if (c.over) return refuse('over');
+    if (type === 'reorder' && combat.locked) return refuse('locked');
     if (type === 'reorder') {
       const order = action.order || [];
       if (order.length !== c.runes.length || [...order].sort().join() !== c.runes.map((_, k) => k).join()) return refuse('order');
@@ -721,7 +740,7 @@ const RogueEngine = (() => {
     const open = ACTIONS.filter(k => lvl(run, k) < MASTERY.max), scrolls = [];
     while (scrolls.length < SHOP.scrolls + (biome(run).scrolls || 0) && open.length) { const k = r.pick(open); open.splice(open.indexOf(k), 1); scrolls.push({id: k, price: priceOf(run, scrollPrice(run, k)), sold: false}); }
     return {run: {...run, rng: r.state}, shop: {items, scrolls, potions: [first, second].map(id => ({id, price: priceOf(run, POTIONS[id].price), sold: false})),
-      relic: relicId ? {id: relicId, price: priceOf(run, RELICS[relicId].price), sold: false} : null, rerolls: 0, spent: 0, free: has(run, 'jeton') ? 1 : 0, rerollMult: mods(run).reroll,
+      relic: relicId ? {id: relicId, price: priceOf(run, RELICS[relicId].price), sold: false} : null, rerolls: 0, spent: 0, free: (has(run, 'jeton') ? 1 : 0) + (deckOf(run).reroll || 0), rerollMult: mods(run).reroll,
       seal: (ed => ({ed, price: priceOf(run, SHOP.seals[ed]), sold: false}))(r.pick(Object.keys(SHOP.seals)))}};
   }
   function shopReroll(run, shop, unlocked = Runes.starters()) {
@@ -913,7 +932,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.min(run.gold, run.shopDebt || 0); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {AP, TUNE, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {AP, TUNE, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 
