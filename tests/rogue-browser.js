@@ -194,12 +194,14 @@ async function main() {
     });
     assert.equal(await page.evaluate(() => S.rogue.keys), 5, 'une Clé par séance de 3 séries ou plus, 5 au maximum');
 
-    /* Grimoire : les 24 Runes, dont 8 verrouillées au départ avec leur condition */
+    /* Grimoire : les 48 Runes par famille, dont 14 verrouillées au départ avec leur condition */
     await page.evaluate(() => { S.rogue.unlocked = ['titan']; RogueUI.draw(); });
     await page.click('#rogue [data-rg="grimoire"]');
     assert.equal(await phase(), 'grimoire');
-    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 24);
-    assert.equal(await page.locator('#rogue .dnjoffer.grim.locked').count(), 7, 'Titan est débloquée, 7 restent verrouillées');
+    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 48);
+    assert.equal(await page.locator('#rogue .dnjh').count(), 7, '7 familles de Runes');
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjoffer.grim img')].filter(x => !x.getAttribute('src').includes('rune_')).length), 0);
+    assert.equal(await page.locator('#rogue .dnjoffer.grim.locked').count(), 13, 'Titan est débloquée, 13 restent verrouillées');
     assert.ok((await page.locator('#rogue .dnjoffer.grim.locked').first().innerText()).includes('Jouer 4 actions'), 'la condition de déblocage est écrite');
     await page.click('#rogue [data-rg="ungrimoire"]');
     assert.equal(await phase(), 'lobby');
@@ -313,6 +315,28 @@ async function main() {
     assert.equal(paid[0], 25, 'plus de 250 Or en poche : 25 Or d’intérêts');
     assert.equal(paid[2], 400 - scroll.price + 25 + paid[1]);
     assert.ok(/25 Or d’intérêts/.test(await page.locator('#rogue .dnjinterest').innerText()), 'les intérêts sont écrits sur l’écran de victoire');
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
+
+    /* 10.5.36 : Runes à compteur (valeur dans la pop-up, compteur sur la tuile) et Couronne d'Or en quittant la boutique */
+    await page.evaluate(() => {
+      const E = RogueEngine, r = E.newRun({seed: 11, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'}), gold: 0});
+      r.runes = [{id: 'horloge', n: 4}, {id: 'frenesie', n: 3}, {id: 'couronne'}, {id: 'scalpel', n: 2, plus: true}];
+      S.rogue.run = {...r, id: 'p2', phase: 'combat', floor: 1, nodeId: r.map.floors[0][0].id, path: [], nodeType: 'combat', pending: null};
+      const c = E.startCombat(S.rogue.run, 'golem', 1); c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw();
+    });
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjslots .dnjrune s')].map(x => x.textContent)), ['4/5', '3', '2'], 'les compteurs sont écrits sur les Runes');
+    await page.click('#rogue [data-rg-slot="1"]');
+    assert.ok(/Actuellement : \+\d+ dégâts \(3 fois\)/.test(await page.locator('#rogue .dnjpopin').innerText()), 'la pop-up donne la valeur actuelle');
+    await page.click('#rogue .dnjpop');
+    const baseHit = await page.evaluate(() => RogueEngine.preview(S.rogue.combat).basic.dmg);
+    await page.click('#rogue [data-t="basic"]');
+    await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 2);
+    assert.equal(await page.evaluate(() => S.rogue.combat.runes[0].n), 0, 'l’Horloge a sonné au 5e coup et repart de 0');
+    assert.ok(await page.evaluate(b => S.rogue.combat.stats.maxHit > b * 2.4, base), 'le 5e coup fait ×2,5');
+    assert.equal(await page.locator('#rogue .dnjslots .dnjrune s').first().innerText(), '0/5');
+    await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; const o = RogueEngine.openShop(r, RogueRunes.starters()); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'shop'}); RogueUI.draw(); });
+    await page.click('#rogue [data-rg="skip"]');
+    assert.equal(await page.evaluate(() => S.rogue.run.runes[2].n), 1, 'quitter la boutique sans dépenser fait grandir la Couronne d’Or');
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
 
     /* Fermeture propre */

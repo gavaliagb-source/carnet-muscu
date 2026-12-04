@@ -19,14 +19,16 @@ const hits = events => events.filter(e => e.t === 'hit');
 const dmg = (slots, ctx) => Runes.evaluate(slots, {kind: 'damage', action: 'basic', base: 20, ...ctx}).total;
 
 /* ---------- Catalogue ---------- */
-test('le Grimoire contient 24 Runes : 16 de départ, 8 verrouillées, aux prix du cahier des charges', () => {
-  assert.equal(Runes.CATALOG.length, 24);
-  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 24);
-  assert.equal(Runes.starters().length, 16);
+test('le Grimoire contient 48 Runes : 34 de départ, 14 verrouillées, aux prix du cahier des charges', () => {
+  assert.equal(Runes.CATALOG.length, 48);
+  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 48);
+  assert.equal(Runes.starters().length, 34);
   const locked = Runes.CATALOG.filter(r => r.locked);
-  assert.deepEqual(locked.map(r => r.id).sort(), ['citadelle', 'contre', 'dette', 'faucheuse', 'miroir', 'tempete', 'titan', 'vampire']);
+  assert.deepEqual(locked.map(r => r.id).sort(), ['catalyseur', 'citadelle', 'contre', 'couronne', 'destin', 'dette', 'faucheuse', 'forgeron', 'horloge', 'miroir', 'phenix', 'tempete', 'titan', 'vampire']);
+  const tally = k => Runes.CATALOG.slice(24).filter(r => r.rarity === k).length;
+  assert.deepEqual([tally('common'), tally('rare'), tally('epic')], [6, 12, 6], 'Pack 2 : 6 communes, 12 rares, 6 épiques');
   assert.ok(locked.every(r => r.rarity === 'epic' && r.unlock[0] && r.unlock[1]));
-  const prices = Object.fromEntries(Runes.CATALOG.map(r => [r.id, r.price]));
+  const prices = Object.fromEntries(Runes.CATALOG.slice(0, 24).map(r => [r.id, r.price]));
   assert.deepEqual(prices, {echo: 50, surcharge: 55, tempo: 85, metronome: 90, miroir: 130, tempete: 140, rempart: 45, epines: 50, bastion: 95, belier: 90,
     contre: 125, citadelle: 135, lame: 50, plaie: 55, sanguinaire: 90, hemorragie: 95, vampire: 130, faucheuse: 140, lingot: 50, midas: 85, critique: 50,
     familier: 85, dette: 120, titan: 150});
@@ -391,7 +393,7 @@ test('victoire : +30 % des PV max ; défaite : seule la run s’arrête', () => 
 
 test('les 7 déblocages de combat se déclenchent sur leurs conditions', () => {
   const r0 = run();
-  const stats = over => ({...Engine.startCombat(r0, 'givrefer'), over: 'win', stats: {maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, perfectParries: 0, bleedDmg: 0, otherDmg: 10, endShield: 0, ...over}});
+  const stats = over => ({...Engine.startCombat(r0, 'givrefer'), turn: 9, over: 'win', stats: {maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, perfectParries: 0, bleedDmg: 0, otherDmg: 10, endShield: 0, ...over}});
   assert.deepEqual(Engine.unlocksFrom(r0, stats({})), []);
   assert.deepEqual(Engine.unlocksFrom(r0, stats({maxActionsTurn: 4})), ['miroir']);
   assert.deepEqual(Engine.unlocksFrom(r0, stats({maxAttacksTurn: 5})), ['tempete']);
@@ -767,9 +769,9 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
   const expected = [...Runes.CATALOG.map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg'].sort();
-  assert.deepEqual(listed, expected, 'les 24 Runes, les 11 ennemis, les 4 potions, les 8 Reliques et les 3 décors');
+  assert.deepEqual(listed, expected, 'les 48 Runes, les 11 ennemis, les 4 potions, les 8 Reliques et les 3 décors');
   const weight = files.reduce((sum, f) => sum + fs.statSync(path.join(__dirname, '..', 'assets', 'dungeon', f)).size, 0);
-  assert.ok(weight < 1.5e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+  assert.ok(weight < 1.9e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
 });
 
 /* ---------- 10.5.34 : Parchemins, Éditions, intérêts, passifs d'ennemis ---------- */
@@ -927,4 +929,210 @@ test('Dévoreur : annonce au tour 3, Rune la plus à gauche éteinte pendant le 
   assert.deepEqual(t4.runes.map(r => r && !!r.off), [true, false, null, null]);
   assert.equal(t4.runes[0].id, 'surcharge', 'la Rune glissée à gauche est sacrifiée à la place');
   assert.ok(play(t4, 'endTurn').state.runes.every(r => !r || !r.off));
+});
+
+/* ---------- 10.5.36 : Pack 2, 24 nouvelles Runes ---------- */
+const one = (id, extra = {}) => [{id, ...extra}, null, null, null];
+const lastHit = out => hits(out.events).pop();
+
+test('Pack 2 · critique : Œil de Faucon, Exécution, Scalpel, Dé du Destin', () => {
+  assert.equal(Runes.evaluate(one('oeil'), {kind: 'damage', action: 'basic', base: 20}).critChance, .12);
+  assert.equal(Runes.evaluate(one('oeil', {plus: true}), {kind: 'damage', action: 'basic', base: 20}).critChance, .18);
+  const eye = fight({runes: one('oeil'), player: {...player(), familiar: 'damage'}});
+  eye.player.critChance = 1;
+  const struck = play(eye, 'basic');
+  assert.equal(struck.state.fam.charges, 2, '1 point pour l’Attaque, 1 pour le critique');
+  assert.equal(Runes.evaluate(one('execution'), {kind: 'damage', action: 'basic', base: 20, enemyHpPct: .34}).forceCrit, true);
+  assert.equal(Runes.evaluate(one('execution'), {kind: 'damage', action: 'basic', base: 20, enemyHpPct: .35}).forceCrit, false);
+  assert.equal(Runes.evaluate(one('execution', {plus: true}), {kind: 'damage', action: 'basic', base: 20, enemyHpPct: .49}).forceCrit, true);
+  const low = fight({runes: one('execution')}, 'chevalier');
+  low.enemy.hp = Math.floor(low.enemy.maxHp * .3);
+  assert.equal(lastHit(play(low, 'basic')).crit, true);
+  assert.equal(lastHit(play(fight({runes: one('execution')}, 'chevalier'), 'basic')).crit, false);
+  assert.equal(Runes.evaluate(one('scalpel', {n: 3}), {kind: 'damage', action: 'basic', base: 20}).critMult, 2.3);
+  assert.equal(Runes.evaluate([{id: 'scalpel', n: 3}, {id: 'critique'}, null, null], {kind: 'damage', action: 'basic', base: 20}).critMult, 2.5, 'il s’ajoute au ×2,2 de Critique affûté');
+  const cut = fight({runes: one('scalpel')}, 'chevalier');
+  cut.player.critChance = 1;
+  const two = play(cut, 'basic', 'basic');
+  assert.equal(two.state.runes[0].n, 2);
+  assert.deepEqual(hits(two.events).map(h => h.dmg), [44, Math.round(22 * 2.1)], 'le 2e critique profite déjà du 1er');
+  assert.equal(Engine.finishCombat(run({runes: one('scalpel')}), {...two.state, over: 'win'}).runes[0].n, 2, 'le compteur reste pour la run');
+  assert.equal(dmg(one('destin'), {rolls: [.2]}), 60);
+  assert.equal(dmg(one('destin', {plus: true}), {rolls: [.2]}), 80);
+  const miss = Runes.evaluate(one('destin'), {kind: 'damage', action: 'basic', base: 20, rolls: [.5]});
+  assert.deepEqual([miss.total, miss.nextCrit], [20, .2]);
+  let wins = 0, bonus = 0;
+  for (let seed = 1; seed <= 300; seed++) { const out = play({...fight({runes: one('destin')}, 'chevalier'), rng: seed}, 'basic'); if (lastHit(out).dmg === 66) wins++; else { assert.equal(out.state.destin, .2); bonus++; } }
+  assert.ok(wins > 70 && wins < 130, `${wins} réussites sur 300`);
+  assert.equal(wins + bonus, 300);
+});
+
+test('Pack 2 · alchimie : Alambic, Collectionneur, Érudit, Catalyseur', () => {
+  const still = Engine.act(fight({runes: one('alambic')}, 'chevalier'), {type: 'potion', slot: 0});
+  assert.equal(still.state.ap, 4, '+1 PA');
+  assert.equal(lastHit(play(still.state, 'basic')).dmg, Math.round(22 * 1.25));
+  const twice = Engine.act({...still.state, potions: ['soin', null]}, {type: 'potion', slot: 0});
+  assert.equal(lastHit(play(twice.state, 'basic')).dmg, Math.round(22 * 1.5), 'chaque Potion bue compte');
+  assert.equal(dmg(one('collection'), {relics: 3}), 20 * 1.15 ** 3);
+  assert.equal(dmg(one('collection'), {relics: 0}), 20);
+  assert.equal(lastHit(play(fight({runes: one('collection'), relics: ['jeton', 'bourse']}, 'chevalier'), 'basic')).dmg, Math.round(22 * 1.15 * 1.15));
+  assert.ok(Math.abs(dmg(one('erudit'), {scrolls: 4}) - 20 * 1.1 ** 4) < 1e-9);
+  assert.equal(lastHit(play(fight({runes: one('erudit'), mastery: {parry: 2, skill: 1}}, 'chevalier'), 'basic')).dmg, Math.round(22 * 1.1 ** 3));
+  let made = 0;
+  for (let seed = 1; seed <= 200; seed++) { const c = Engine.startCombat({...run({runes: one('catalyseur')}), rng: seed}, 'golem', 1, {flat: true}); if (c.potions[1]) { made++; assert.ok(Engine.POTIONS[c.potions[1]]); } }
+  assert.ok(made > 70 && made < 130, `${made} Potions créées sur 200`);
+  assert.deepEqual(Engine.startCombat({...run({runes: one('catalyseur'), potions: ['soin', 'rage']}), rng: 3}, 'golem', 1, {flat: true}).potions, ['soin', 'rage'], 'sacoche pleine : rien');
+  const strong = fight({runes: one('catalyseur'), potions: ['energie', 'rage']}, 'chevalier');
+  strong.potions = ['energie', 'rage'];
+  const drunk = Engine.act(Engine.act(strong, {type: 'potion', slot: 0}).state, {type: 'potion', slot: 1});
+  assert.equal(drunk.state.ap, 3 + 3, 'Potion d’énergie : +3 PA au lieu de +2');
+  assert.equal(lastHit(play(drunk.state, 'basic')).dmg, 22 * 3, 'Rage ×3 au lieu de ×2');
+  const hurt = fight({runes: one('catalyseur'), potions: ['soin', 'bouclier']}, 'chevalier');
+  hurt.potions = ['soin', 'bouclier']; hurt.player.hp = 1;
+  const healed = Engine.act(Engine.act(hurt, {type: 'potion', slot: 0}).state, {type: 'potion', slot: 1}).state;
+  assert.deepEqual([healed.player.hp, healed.player.shield], [1 + Math.round(hurt.player.maxHp * .35 * 1.5), Math.round(hurt.player.maxHp * .27 * 1.5)]);
+});
+
+test('Pack 2 · tempo : Élan, Sablier Noir, Cascade, Horloge Infernale', () => {
+  const three = play(fight({runes: one('elan')}, 'chevalier'), 'basic', 'basic', 'basic', 'endTurn');
+  assert.equal(three.state.ap, 4);
+  assert.equal(play(fight({runes: one('elan')}, 'chevalier'), 'basic', 'basic', 'endTurn').state.ap, 3);
+  const four = play(fight({runes: one('elan')}, 'loup', 6), 'parry', 'endTurn', 'basic', 'basic', 'basic', 'basic', 'endTurn');
+  assert.equal(four.state.ap, 4, '3 actions OU PLUS : 4 actions comptent aussi');
+  assert.equal(play(fight({runes: one('elan', {plus: true})}, 'chevalier'), 'basic', 'basic', 'basic', 'endTurn').state.player.shield, 10, 'version + : aussi du Bouclier');
+  const black = fight({runes: one('sablier_noir')}, 'chevalier');
+  assert.equal(Engine.preview(black).weapon.cooldown, 1);
+  const fired = play(black, 'weapon');
+  assert.equal(lastHit(fired).dmg, Math.round(22 * 2.6 * 1.25));
+  assert.equal(fired.state.weaponReadyTurn, 3);
+  assert.equal(lastHit(play(black, 'basic')).dmg, 22, 'seulement l’Attaque d’arme');
+  assert.equal(Engine.preview(fight({runes: [{id: 'sablier_noir'}, {id: 'sablier_noir'}, null, null], mastery: {weapon: 2}}, 'chevalier')).weapon.cooldown, 1, 'jamais moins de 1 tour');
+  const flow = play(fight({runes: one('cascade')}, 'chevalier'), 'skill', 'basic');
+  assert.equal(hits(flow.events).filter(h => h.action === 'basic').length, 2);
+  assert.equal(flow.state.cascade, 0);
+  assert.equal(hits(play(flow.state, 'endTurn', 'basic').events).length, 1, 'une seule fois');
+  assert.equal(hits(play(fight({runes: [{id: 'cascade', plus: true}, {id: 'echo'}, null, null]}, 'chevalier'), 'skill', 'basic').events).filter(h => h.action === 'basic').length, 4, 'se cumule avec l’Écho');
+  const clock = fight({runes: one('horloge', {n: 3})}, 'chevalier');
+  const ticks = play(clock, 'basic', 'basic', 'basic');
+  assert.deepEqual(hits(ticks.events).map(h => h.dmg), [22, 55, 22], 'le 5e coup fait ×2,5');
+  assert.equal(ticks.state.runes[0].n, 1);
+  assert.equal(Engine.finishCombat(run({runes: one('horloge')}), {...ticks.state, over: 'win'}).runes[0].n, 1, 'compteur gardé entre les combats');
+  const mirrored = play(fight({runes: [{id: 'miroir'}, {id: 'horloge', n: 4}, null, null]}, 'chevalier'), 'basic');
+  assert.equal(lastHit(mirrored).dmg, Math.round(22 * 2.5 * 2.5), 'le Miroir sonne avec l’Horloge, sans avoir son propre compteur');
+  assert.equal(mirrored.state.runes[0].n, undefined);
+});
+
+test('Pack 2 · sang : Berserk, Pacte de Sang, Frénésie, Cendre du Phénix', () => {
+  assert.equal(dmg(one('berserk'), {missing: .4}), 28);
+  assert.equal(dmg(one('berserk', {plus: true}), {missing: .4}), 32);
+  assert.equal(dmg(one('berserk'), {missing: 0}), 20);
+  const pact = fight({runes: one('pacte')}, 'chevalier'), cost = Math.round(pact.player.maxHp * .05);
+  assert.deepEqual([pact.ap, pact.player.hp, pact.pacte], [4, pact.player.maxHp - cost, true], 'dès le 1er tour');
+  assert.equal(lastHit(play(pact, 'basic')).dmg, Math.round(22 * 1.3));
+  const next = play(pact, 'parry', 'endTurn');
+  assert.ok(next.events.some(e => e.t === 'pacte' && e.cost === cost));
+  assert.equal(next.state.ap, 4, '3 PA, +1 du Pacte');
+  const dying = fight({runes: one('pacte')}, 'chevalier');
+  dying.player.hp = 2;
+  assert.equal(play(dying, 'parry', 'endTurn').state.player.hp, 1, 'jamais sous 1 PV');
+  const fr = play(fight({runes: one('frenesie')}, 'loup'), 'endTurn');
+  assert.equal(fr.state.runes[0].n, 2, 'le Loup mord deux fois : 2 pertes de PV');
+  assert.equal(lastHit(play(fr.state, 'basic')).dmg, 22 + 16);
+  assert.equal(play(fight({runes: one('frenesie')}, 'loup'), 'parry', 'endTurn').state.runes[0].n || 0, 0, 'tout bloquer ne compte pas');
+  assert.equal(fight({runes: [{id: 'pacte'}, {id: 'frenesie'}, null, null]}, 'chevalier').runes[1].n, 1, 'le Pacte de Sang nourrit la Frénésie');
+  const doomed = fight({runes: one('phenix')}, 'golem');
+  doomed.player.hp = 1;
+  const risen = play(doomed, 'endTurn', 'endTurn');
+  assert.equal(risen.state.over, null);
+  assert.equal(risen.state.player.hp, Math.round(doomed.player.maxHp * .4));
+  assert.equal(risen.state.runes[0].on, true);
+  assert.ok(risen.events.some(e => e.t === 'phenix'));
+  assert.equal(lastHit(play(risen.state, 'basic')).dmg, 44, '×2 ensuite');
+  const again = {...risen.state, player: {...risen.state.player, hp: 1, shield: 0}};
+  assert.equal(play(again, 'endTurn', 'endTurn').state.over, 'lose', 'une seule fois par run');
+  assert.equal(Engine.finishCombat(run({runes: one('phenix')}), {...risen.state, over: 'win'}).runes[0].on, true);
+  assert.equal(dmg(one('phenix'), {}), 20, 'rien tant qu’elle n’a pas servi');
+});
+
+test('Pack 2 · économie : Banquier, Avarice, Client Fidèle, Couronne d’Or', () => {
+  const won = (gold, runes = bar()) => Engine.finishCombat(run({gold, runes}), {...fight({gold, runes}), over: 'win'});
+  assert.deepEqual([won(900, one('banquier')).interest, won(900, one('banquier')).interestCap, won(900).interest], [40, 40, 25]);
+  assert.equal(won(900, one('banquier', {plus: true})).interest, 47, 'version + : plafond à 47');
+  assert.equal(won(100, one('banquier')).interest, 10);
+  assert.ok(Math.abs(dmg(one('avarice'), {gold: 110}) - 20 * 1.05 ** 4) < 1e-9);
+  assert.equal(dmg(one('avarice'), {gold: 24}), 20);
+  const shop = Engine.openShop({...run({gold: 500, runes: one('client')}), rng: 5}).shop;
+  let r = run({gold: 500, runes: one('client')});
+  let out = Engine.shopReroll(r, shop);
+  assert.equal(out.run.runes[0].n, 1, 'une relance compte');
+  out = Engine.shopBuyPotion(out.run, out.shop, 0);
+  out = Engine.shopBuyScroll(out.run, out.shop, 0);
+  out = Engine.shopBuy(out.run, out.shop, 0);
+  assert.equal(out.run.runes[0].n, 4);
+  assert.equal(lastHit(play(Engine.startCombat(out.run, 'chevalier', 1, {flat: true}), 'basic')).dmg >= 22 + 40, true);
+  assert.equal(dmg(one('client', {n: 3}), {}), 50);
+  assert.equal(dmg(one('client', {n: 3, plus: true}), {scale: {d: 2}}), 20 + 90);
+  assert.equal(Engine.shopSell(out.run, 1).run.runes[0].n, 4, 'vendre ne compte pas');
+  const crown = won(0, one('couronne'));
+  assert.deepEqual([crown.crown, crown.gold], [30, 30]);
+  assert.equal(won(0, one('couronne', {plus: true})).gold, 45);
+  const idle = Engine.leaveShop(run({runes: one('couronne')}), {spent: 49});
+  assert.deepEqual([idle.crown, idle.run.runes[0].n], [true, 1]);
+  assert.equal(Engine.leaveShop(run({runes: one('couronne')}), {spent: 50}).crown, false);
+  assert.equal(Engine.leaveShop(run({runes: one('lame')}), {spent: 0}).crown, false);
+  assert.equal(dmg(one('couronne', {n: 2}), {}), 30);
+  assert.equal(dmg(one('couronne'), {}), 20);
+});
+
+test('Pack 2 · garde : Riposte Vive, Armure Vivante, Marteau-Bouclier, Cœur de Forge', () => {
+  const rip = play(fight({runes: one('riposte')}, 'loup', 6), 'parry', 'endTurn');
+  assert.equal(hits(rip.events).find(h => h.action === 'riposte').dmg, 44);
+  assert.equal(rip.state.enemy.bleed, 8);
+  assert.equal(hits(play(fight({runes: [{id: 'riposte'}, {id: 'contre'}, null, null]}, 'loup', 6), 'parry', 'endTurn').events).find(h => h.action === 'riposte').dmg, 110, 'se multiplie avec Contre-maître');
+  const kept = play(fight({runes: one('armure')}, 'chevalier'), 'parry', 'parry', 'endTurn');
+  assert.equal(kept.state.player.shield, 26, 'la moitié des 52 de Bouclier');
+  assert.equal(play(fight({runes: one('armure', {plus: true})}, 'chevalier'), 'parry', 'parry', 'endTurn').state.player.shield, 39);
+  assert.equal(play(fight({}, 'chevalier'), 'parry', 'parry', 'endTurn').state.player.shield, 0);
+  const ham = play(fight({runes: one('marteau')}, 'loup'), 'parry', 'endTurn');
+  assert.equal(ham.state.runes[0].n, 2, 'deux morsures entièrement bloquées');
+  assert.equal(ham.state.stats.fullBlocks, 2);
+  assert.equal(hits(play(ham.state, 'basic').events).pop().dmg, 22 + 24);
+  assert.equal(play(fight({runes: one('marteau')}, 'loup'), 'endTurn').state.runes[0].n || 0, 0);
+  const forge = fight({runes: one('forgeron')}, 'chevalier');
+  assert.equal(lastHit(play(forge, 'basic')).dmg, 22, 'sans Bouclier : rien');
+  const guarded = play(forge, 'parry');
+  assert.equal(guarded.state.player.shield, Math.round(26 * 1.25));
+  assert.equal(lastHit(play(guarded.state, 'basic')).dmg, 33);
+});
+
+test('Pack 2 · déblocages des 6 épiques et valeurs affichées', () => {
+  const r0 = run(), base = Engine.startCombat(r0, 'givrefer');
+  const end = (over, extra = {}) => ({...base, turn: 9, over: 'win', ...extra, stats: {...base.stats, otherDmg: 10, ...over}});
+  assert.deepEqual(Engine.unlocksFrom(r0, end({maxCritsTurn: 3})), ['destin']);
+  assert.deepEqual(Engine.unlocksFrom(r0, end({potions: 2})), ['catalyseur']);
+  assert.deepEqual(Engine.unlocksFrom(r0, end({}, {turn: 3})), ['horloge']);
+  assert.deepEqual(Engine.unlocksFrom(r0, end({}, {player: {...base.player, hp: 5}})), ['phenix']);
+  assert.deepEqual(Engine.unlocksFrom(r0, end({}, {goldEarned: 300})), ['couronne']);
+  assert.deepEqual(Engine.unlocksFrom(r0, end({fullBlocks: 3})), ['forgeron']);
+  const crits = fight({}, 'chevalier'); crits.player.critChance = 1;
+  assert.equal(play(crits, 'basic', 'basic', 'basic').state.stats.maxCritsTurn, 3);
+  assert.equal(Engine.act(Engine.act({...fight({}, 'chevalier'), potions: ['soin', 'rage']}, {type: 'potion', slot: 0}).state, {type: 'potion', slot: 1}).state.stats.potions, 2);
+  assert.match(Runes.status({id: 'scalpel', n: 4})[0], /\+0,4×/);
+  assert.match(Runes.status({id: 'frenesie', n: 3}, {d: 2})[0], /\+48 dégâts/);
+  assert.match(Runes.status({id: 'couronne', n: 2})[0], /×1,5/);
+  assert.match(Runes.status({id: 'horloge', n: 3})[0], /3 \/ 5/);
+  assert.match(Runes.status({id: 'phenix', on: true})[0], /utilisée/);
+  assert.equal(Runes.status({id: 'lame'}), null);
+  for (const id of Runes.STACKS) assert.ok(Runes.status({id})[1].length > 5, id);
+});
+
+test('Pack 2 · chaque Rune a une version + plus forte, et aucune ne casse un combat joué de bout en bout', () => {
+  for (const d of Runes.CATALOG.slice(24)) {
+    assert.ok(d.p > d.v || ['elan'].includes(d.id), `${d.id} : la version + est plus forte`);
+    for (const plus of [false, true]) {
+      const end = bot(Engine.startCombat({...Engine.newRun({seed: 4, player: HEROES.confirme}), runes: bar({id: d.id, plus, n: 2}, 'lame', 'plaie')}, 'golem', 1), true);
+      assert.ok(end.over, d.id);
+      assert.ok(Number.isFinite(end.enemy.hp) && Number.isFinite(end.player.hp) && Number.isFinite(end.ap), d.id);
+    }
+  }
 });

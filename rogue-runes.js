@@ -1,4 +1,4 @@
-/* Donjon roguelite (V1) : catalogue des 24 Runes et évaluateur pur.
+/* Donjon roguelite (V1) : catalogue des 48 Runes et évaluateur pur.
    Règle centrale : à chaque action, on part de la valeur de base puis on parcourt les Runes de GAUCHE à DROITE.
    Une Rune d'addition ajoute au total courant, une Rune multiplicative multiplie le total courant : l'ordre compte.
    Aucun plafond de dégâts. Aucun accès au DOM, à l'horloge ni au hasard : tout est testable. */
@@ -81,14 +81,84 @@ const RogueRunes = (() => {
       'Dépenser 250 Or ou plus dans une seule boutique', 'Spend 250 or more Gold in a single shop'),
     R('titan', 'Rune Titan', 'Titan Rune', 'epic', 150, 'gold', mul(2),
       'Multiplie tes dégâts par ×#, mais chaque Attaque d’arme te coûte 10 % de tes PV actuels.', 'Multiplies your damage by ×#, but each Weapon attack costs 10% of your current HP.',
-      'Faire 1 000 dégâts ou plus en un seul coup', 'Deal 1,000 or more damage in a single hit')
+      'Faire 1 000 dégâts ou plus en un seul coup', 'Deal 1,000 or more damage in a single hit'),
+
+    /* ---- Pack 2 : 24 Runes. Celles qui grandissent pendant la run gardent leur compteur dans rune.n (rune.on pour le Phénix). ---- */
+    R('oeil', 'Rune Œil de Faucon', 'Hawkeye Rune', 'common', 50, 'crit', {v: .12, p: .18},
+      '+#% de chance de critique ; chaque critique donne +1 point de Familier.', '+#% critical chance; each crit gives +1 Familiar point.'),
+    R('execution', 'Rune Exécution', 'Execution Rune', 'rare', 90, 'crit', {v: .35, p: .5},
+      'Tes attaques contre un ennemi sous #% de PV sont des critiques garantis.', 'Your attacks against an enemy under #% HP are guaranteed crits.'),
+    R('scalpel', 'Rune Scalpel', 'Scalpel Rune', 'rare', 95, 'crit', {v: .1, p: .15},
+      'Chaque critique infligé augmente tes dégâts critiques de +#× pour toute la run.', 'Each crit you land raises your critical damage by +#× for the whole run.'),
+    R('destin', 'Rune Dé du Destin', 'Die of Fate Rune', 'epic', 135, 'crit', {v: 3, p: 4, c: .2, cp: .3},
+      '1 chance sur 3 d’infliger ×# dégâts ; sinon, +20 % de chance de critique sur ton coup suivant.', '1 chance in 3 to deal ×# damage; otherwise, +20% critical chance on your next hit.',
+      'Infliger 3 critiques dans le même tour', 'Land 3 crits in the same turn'),
+    R('alambic', 'Rune Alambic', 'Alembic Rune', 'common', 55, 'alch', {v: .25, p: .375},
+      'Chaque Potion bue te donne +#% de dégâts jusqu’à la fin du combat et +1 PA.', 'Each Potion you drink gives +#% damage until the end of the fight and +1 AP.'),
+    R('collection', 'Rune Collectionneur', 'Collector Rune', 'rare', 90, 'alch', mul(1.15),
+      '×# dégâts pour chaque Relique que tu possèdes.', '×# damage for each Relic you own.'),
+    R('erudit', 'Rune Érudit', 'Scholar Rune', 'rare', 85, 'alch', mul(1.1),
+      '×# dégâts pour chaque niveau de Maîtrise gagné par Parchemin durant la run.', '×# damage for each Mastery level gained from a Scroll during the run.'),
+    R('catalyseur', 'Rune Catalyseur', 'Catalyst Rune', 'epic', 130, 'alch', {v: .5, p: .75},
+      '#% de chance de créer une Potion au hasard au début du combat si tu as une place libre ; tes Potions sont 50 % plus puissantes.', '#% chance to create a random Potion at the start of the fight if you have a free slot; your Potions are 50% stronger.',
+      'Boire 2 Potions dans le même combat', 'Drink 2 Potions in the same fight'),
+    R('elan', 'Rune Élan', 'Momentum Rune', 'common', 50, 'echo', {v: 0, p: 10},
+      'Si tu joues 3 actions ou plus dans le même tour, gagne +1 PA au tour suivant.', 'If you play 3 or more actions in the same turn, gain +1 AP next turn.'),
+    R('sablier_noir', 'Rune Sablier Noir', 'Black Hourglass Rune', 'rare', 90, 'echo', mul(1.25),
+      'Réduit la recharge de ton Attaque d’arme de 1 tour (1 au minimum) et lui donne ×# dégâts.', 'Cuts your Weapon attack recharge by 1 turn (1 at least) and gives it ×# damage.'),
+    R('cascade', 'Rune Cascade', 'Cascade Rune', 'rare', 85, 'echo', {v: 1, p: 2},
+      'Après ta Compétence de classe, ta prochaine Attaque de base se déclenche # fois de plus.', 'After your Class skill, your next Basic attack triggers # more time(s).'),
+    R('horloge', 'Rune Horloge Infernale', 'Infernal Clock Rune', 'epic', 140, 'echo', mul(2.5),
+      'Tous les 5 coups (le compteur se garde d’un combat à l’autre), ton attaque inflige ×# dégâts.', 'Every 5 hits (the counter carries over between fights), your attack deals ×# damage.',
+      'Gagner un combat en 3 tours ou moins', 'Win a fight in 3 turns or fewer'),
+    R('berserk', 'Rune Berserk', 'Berserk Rune', 'common', 50, 'sang', {v: 1, p: 1.5},
+      '+# % de dégâts pour chaque 1 % de PV qu’il te manque.', '+#% damage for each 1% of HP you are missing.'),
+    R('pacte', 'Rune Pacte de Sang', 'Blood Pact Rune', 'rare', 95, 'sang', mul(1.3),
+      'Au début de ton tour, perds 5 % de tes PV max (jamais sous 1 PV) pour gagner +1 PA et ×# dégâts ce tour-ci.', 'At the start of your turn, lose 5% of your max HP (never below 1 HP) to gain +1 AP and ×# damage this turn.'),
+    R('frenesie', 'Rune Frénésie', 'Frenzy Rune', 'rare', 90, 'sang', add(8),
+      'Chaque fois que tu perds des PV, cette Rune gagne +# dégâts pour toute la run.', 'Each time you lose HP, this Rune gains +# damage for the whole run.'),
+    R('phenix', 'Rune Cendre du Phénix', 'Phoenix Ash Rune', 'epic', 150, 'sang', {v: 2, p: 2.5, h: .4, hp: .6},
+      'Une fois par run, si tu dois mourir, tu survis avec 40 % de tes PV et cette Rune fait ensuite ×# dégâts.', 'Once per run, if you would die, you survive with 40% of your HP and this Rune then deals ×# damage.',
+      'Gagner un combat avec moins de 10 % de tes PV', 'Win a fight with less than 10% of your HP'),
+    R('banquier', 'Rune Banquier', 'Banker Rune', 'common', 50, 'gold', {v: 15, p: 22},
+      'Le plafond des intérêts de fin de combat monte de +# Or.', 'The end-of-fight interest cap rises by +# Gold.'),
+    R('avarice', 'Rune Avarice', 'Greed Rune', 'rare', 95, 'gold', mul(1.05),
+      '×# dégâts par tranche de 25 Or en ta possession.', '×# damage per 25 Gold you hold.'),
+    R('client', 'Rune Client Fidèle', 'Loyal Customer Rune', 'rare', 85, 'gold', add(10),
+      'Chaque achat ou relance en Boutique ajoute +# dégâts à cette Rune pour toute la run.', 'Each purchase or reroll in a Shop adds +# damage to this Rune for the whole run.'),
+    R('couronne', 'Rune Couronne d’Or', 'Golden Crown Rune', 'epic', 145, 'gold', {v: .25, p: .375, g: 30, gp: 45},
+      '+30 Or par victoire. Si tu quittes une Boutique en ayant dépensé moins de 50 Or, cette Rune gagne +#× dégâts pour toute la run.', '+30 Gold per win. If you leave a Shop having spent less than 50 Gold, this Rune gains +#× damage for the whole run.',
+      'Avoir 300 Or de run ou plus à la fin d’un combat', 'Hold 300 or more run Gold at the end of a fight'),
+    R('riposte', 'Rune Riposte Vive', 'Swift Riposte Rune', 'common', 55, 'fort', {v: 2, p: 2.5, b: 8, bp: 12},
+      'Tes Ripostes de Parade parfaite infligent ×# dégâts et font saigner l’ennemi.', 'Your Perfect-Parry Ripostes deal ×# damage and make the enemy bleed.'),
+    R('armure', 'Rune Armure Vivante', 'Living Armour Rune', 'rare', 90, 'fort', {v: .5, p: .75},
+      'Au début de ton tour, tu conserves #% du Bouclier qu’il te restait.', 'At the start of your turn, you keep #% of the Shield you had left.'),
+    R('marteau', 'Rune Marteau-Bouclier', 'Shield-Hammer Rune', 'rare', 90, 'fort', add(12),
+      'Chaque attaque ennemie entièrement bloquée ajoute +# dégâts à cette Rune pour toute la run.', 'Each enemy attack you fully block adds +# damage to this Rune for the whole run.'),
+    R('forgeron', 'Rune Cœur de Forge', 'Forge Heart Rune', 'epic', 140, 'fort', {v: 1.5, p: 1.75, m: 1.25, mp: 1.375},
+      '×# dégâts si tu as du Bouclier au moment d’attaquer, et tes Parades donnent +25 % de Bouclier.', '×# damage if you have Shield when you attack, and your Parries give +25% Shield.',
+      'Bloquer entièrement 3 attaques dans le même combat', 'Fully block 3 attacks in the same fight')
   ];
+  /* Runes qui grandissent : ce que vaut leur compteur en ce moment (pour la pop-up et le Grimoire). null si la Rune n'a pas de compteur. */
+  const STACKS = ['scalpel', 'frenesie', 'client', 'couronne', 'marteau', 'horloge', 'phenix'];
+  const CLOCK = 5;
+  function status(rune, scale = {}) {
+    const n = rune.n || 0, v = STACKS.includes(rune.id) ? amount(rune, scale) : 0, x = k => String(Math.round(k * 1000) / 1000).replace('.', ',');
+    switch (rune.id) {
+      case 'scalpel': return [`Actuellement : +${x(v * n)}× sur tes critiques (${n} critique${n > 1 ? 's' : ''}).`, `Right now: +${v * n}× on your crits (${n} crit${n > 1 ? 's' : ''}).`];
+      case 'frenesie': case 'client': case 'marteau': return [`Actuellement : +${v * n} dégâts (${n} fois).`, `Right now: +${v * n} damage (${n} time${n > 1 ? 's' : ''}).`];
+      case 'couronne': return [`Actuellement : ×${x(1 + v * n)} dégâts.`, `Right now: ×${1 + v * n} damage.`];
+      case 'horloge': return [`Compteur : ${n} / ${CLOCK} coups.`, `Counter: ${n} / ${CLOCK} hits.`];
+      case 'phenix': return rune.on ? [`Renaissance utilisée : ×${x(v)} dégâts.`, `Rebirth used: ×${v} damage.`] : ['Renaissance prête.', 'Rebirth ready.'];
+    }
+    return null;
+  }
   const BY_ID = Object.fromEntries(CATALOG.map(r => [r.id, r]));
   const get = id => BY_ID[id] || null;
   const val = (rune, key = 'v') => { const d = BY_ID[rune.id]; return rune.plus ? d[key === 'v' ? 'p' : key + 'p'] : d[key]; };
   /* Les bonus fixes suivent le héros : « +12 dégâts » est écrit pour 20 dégâts de base et grandit avec les dégâts du joueur (d),
      « +10 Bouclier » grandit avec sa Parade (s). Sans échelle (1), on retrouve les valeurs du catalogue. */
-  const FLAT = {surcharge: 'd', tempete: 'd', plaie: 'd', lingot: 'd', lame: 'd', rempart: 's', familier: 's', metronome: 's', bastion: 's'};
+  const FLAT = {surcharge: 'd', tempete: 'd', plaie: 'd', lingot: 'd', lame: 'd', rempart: 's', familier: 's', metronome: 's', bastion: 's', frenesie: 'd', client: 'd', marteau: 'd', elan: 's'};
   const amount = (rune, scale = {}) => { const v = val(rune), k = FLAT[rune.id] === 'd' ? scale.d : FLAT[rune.id] === 's' ? scale.s : 0; return k ? Math.round(v * k) : v; };
 
   /* Liste des Runes qui agissent vraiment, dans l'ordre. Le Miroir prend l'identité de la Rune à sa droite.
@@ -98,10 +168,10 @@ const RogueRunes = (() => {
     const resolve = (i, depth) => {
       const r = list[i];
       if (!r || i === disabledSlot || !BY_ID[r.id]) return null;
-      if (r.id !== 'miroir') return {id: r.id, plus: !!r.plus};
+      if (r.id !== 'miroir') return {id: r.id, plus: !!r.plus, n: r.n || 0, on: !!r.on, src: i};
       if (depth > MAX_SLOTS) return null;
       const right = resolve(i + 1, depth + 1);
-      return right && {id: right.id, plus: right.plus || !!r.plus};
+      return right && {...right, plus: right.plus || !!r.plus};
     };
     return list.map((r, slot) => { const e = resolve(slot, 0); return e && {...e, slot, mirror: r.id === 'miroir'}; }).filter(Boolean);
   }
@@ -115,14 +185,15 @@ const RogueRunes = (() => {
      Retour : {total, critChance, critMult, steps[], used: {famCharge}} — steps sert aux animations (une entrée par Rune qui a agi). */
   function evaluate(slots, ctx, disabledSlot = -1) {
     const eff = effective(slots, disabledSlot);
-    let total = ctx.base, critChance = ctx.critChance || 0, critMult = 2, usedFam = false;
+    let total = ctx.base, critChance = ctx.critChance || 0, critMult = 2, critAdd = 0, usedFam = false, forceCrit = false, nextCrit = 0;
+    const rolls = (ctx.rolls || []).slice(), proc = ctx.proc || [];
     const steps = [];
     const plus = (r, n) => { if (!n) return; total += n; steps.push({slot: r.slot, id: r.id, op: '+', value: n, total}); };
     const times = (r, m) => { if (m === 1) return; total *= m; steps.push({slot: r.slot, id: r.id, op: '×', value: m, total}); };
     const attack = ctx.kind === 'damage', scale = ctx.scale || {}, kd = scale.d || 1, ks = scale.s || 1;
     for (const r of eff) {
       const v = amount(r, scale);
-      if (!attack) { if (r.id === 'rempart' && ctx.action === 'parry') plus(r, v); continue; }
+      if (!attack) { if (ctx.action === 'parry') { if (r.id === 'rempart') plus(r, v); else if (r.id === 'forgeron') times(r, val(r, 'm')); } continue; }
       const ed = (slots[r.slot] || {}).ed, before = steps.length;
       switch (r.id) {
         case 'surcharge': plus(r, v * (ctx.hitsThisTurn || 0)); break;
@@ -138,12 +209,29 @@ const RogueRunes = (() => {
         case 'familier': if (ctx.famCharge) { times(r, val(r, 'm')); usedFam = true; } break;
         case 'dette': if (ctx.rerolled) times(r, v); break;
         case 'titan': times(r, v); break;
+        case 'oeil': critChance += v; steps.push({slot: r.slot, id: r.id, op: 'crit', value: v, total}); break;
+        case 'execution': if (ctx.enemyHpPct != null && ctx.enemyHpPct < v) { forceCrit = true; steps.push({slot: r.slot, id: r.id, op: 'crit', value: 1, total}); } break;
+        case 'scalpel': critAdd += v * r.n; break;
+        case 'destin': { const roll = rolls.length ? rolls.shift() : 1; if (roll < 1 / 3) times(r, v); else nextCrit += val(r, 'c'); break; }
+        case 'alambic': if (ctx.potions) times(r, 1 + v * ctx.potions); break;
+        case 'collection': if (ctx.relics) times(r, Math.pow(v, ctx.relics)); break;
+        case 'erudit': if (ctx.scrolls) times(r, Math.pow(v, ctx.scrolls)); break;
+        case 'sablier_noir': if (ctx.action === 'weapon') times(r, v); break;
+        case 'horloge': if (proc.includes(r.src)) times(r, v); break;
+        case 'berserk': if (ctx.missing > 0) times(r, 1 + Math.round(ctx.missing * 100) / 100 * v); break;
+        case 'pacte': if (ctx.pacte) times(r, v); break;
+        case 'frenesie': case 'client': case 'marteau': plus(r, v * r.n); break;
+        case 'phenix': if (r.on) times(r, v); break;
+        case 'avarice': times(r, Math.pow(v, Math.floor((ctx.gold || 0) / 25))); break;
+        case 'couronne': if (r.n) times(r, 1 + v * r.n); break;
+        case 'riposte': if (ctx.action === 'riposte') times(r, v); break;
+        case 'forgeron': if ((ctx.shield || 0) > 0) times(r, v); break;
       }
       if (ed === 'or') plus(r, Math.round(EDITIONS.or.add * kd));
       else if (ed === 'prisme') times(r, EDITIONS.prisme.mult);
       if ((ed === 'or' || ed === 'prisme') && steps.length > before) steps[steps.length - 1].ed = ed;
     }
-    return {total, critChance: Math.min(1, critChance), critMult, steps, used: {famCharge: usedFam}};
+    return {total, critChance: Math.min(1, critChance), critMult: Math.round((critMult + critAdd) * 1000) / 1000, forceCrit, nextCrit, steps, used: {famCharge: usedFam}};
   }
 
   /* 12.4k, 1.2M, 3.4Md… : lisible même quand un combo explose */
@@ -158,7 +246,7 @@ const RogueRunes = (() => {
 
   const price = rune => { const d = BY_ID[rune.id]; return Math.round(d.price * (rune.plus ? 1.5 : 1)) + (EDITIONS[rune.ed] ? EDITIONS[rune.ed].price : 0); };
   const starters = () => CATALOG.filter(r => !r.locked).map(r => r.id);
-  return {SLOTS, MAX_SLOTS, EDITIONS, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
+  return {SLOTS, MAX_SLOTS, EDITIONS, STACKS, CLOCK, status, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueRunes;
