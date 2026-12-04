@@ -352,11 +352,11 @@ async function main() {
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 2; S.rogue.testKeys = 0; delete S.rogue.biome; RogueUI.draw(); });
     assert.equal(await page.locator('#rogue .dnjbiome').count(), 5, '4 Biomes et Aléatoire');
     assert.equal(await page.locator('#rogue .dnjbiome.on').getAttribute('data-id'), 'catacombes', 'les Catacombes par défaut');
-    assert.ok(/Seigneur Givre-Fer/.test(await page.locator('#rogue .dnjbiome[data-id="givre"]').innerText()), 'le Boss du Biome est annoncé');
+    assert.ok(/Seigneur du Blizzard/.test(await page.locator('#rogue .dnjbiome[data-id="givre"]').innerText()), 'le Boss du Biome est annoncé');
     await page.click('#rogue .dnjbiome[data-id="givre"]');
     assert.deepEqual(await page.evaluate(() => [S.rogue.biome, S.rogue.keys]), ['givre', 2], 'choisir un Biome ne dépense pas de Clé');
     await page.click('#rogue [data-rg="start"]');
-    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.biome, r.map.boss, S.rogue.keys, document.getElementById('rogue').dataset.biome]; }), ['givre', 'givrefer', 1, 'givre']);
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.biome, r.map.boss, S.rogue.keys, document.getElementById('rogue').dataset.biome]; }), ['givre', 'blizzard', 1, 'givre']);
     assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector('#rogue .dnjmap')).backgroundImage.includes('biome_givre_map')), 'la carte a le fond du Biome');
     assert.equal(await page.locator('#rogue .dnjbio').innerText(), 'Givre');
     await page.click('#rogue .dnjbio');
@@ -551,6 +551,39 @@ async function main() {
     await page.waitForFunction(() => RogueMusic.state().source === 'synth' && RogueMusic.state().broken.includes('fight'), null, {timeout: 8000});
     await page.evaluate(() => { RogueMusic._reset(); RogueMusic.TRACKS.fight = 'music_combat'; S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
     await page.waitForFunction(() => RogueMusic.state().source === 'file', null, {timeout: 8000});
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+
+    /* 10.5.42 : ennemis des Biomes, portraits, Méduse et Rune pétrifiée */
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 3; S.rogue.biome = 'neant'; S.rogue.tierSel = {}; RogueUI.draw(); });
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+    assert.ok(/Archonte du Néant/.test(await page.locator('#rogue .dnjbiome[data-id="neant"]').innerText()) && /Seigneur du Blizzard/.test(await page.locator('#rogue .dnjbiome[data-id="givre"]').innerText()) && /Titan de l’Enclume/.test(await page.locator('#rogue .dnjbiome[data-id="forge"]').innerText()), 'le hall annonce le nouveau Boss de chaque Biome');
+    await page.click('#rogue [data-rg="start"]');
+    assert.deepEqual(await page.evaluate(() => { const f = S.rogue.run.map.floors; return [f[5][0].enemy, f[11][0].enemy]; }), ['gardien_astral', 'archonte']);
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('#rogue .dnjnode.guardian img').getAttribute('src'), document.querySelector('#rogue .dnjnode.boss img').getAttribute('src')].map(x => x.replace(/.*\/|\.webp/g, ''))), ['enemy_neant_gardien', 'boss_neant_archonte'], 'portraits du Gardien et du Boss sur la carte');
+    assert.ok(/Archonte du Néant/.test(await page.locator('#rogue .dnjplaque').innerText()));
+    for (const [id, file] of [['acolyte', 'enemy_neant_acolyte'], ['sentinelle_glace', 'enemy_givre_sentinelle'], ['titan_enclume', 'boss_forge_titan'], ['medusa', 'boss_medusa']]) {
+      await page.evaluate(e => { const r = S.rogue.run; r.runes = [{id: 'tempo'}, {id: 'lame'}, {id: 'plaie'}, null]; r.phase = 'combat'; const c = RogueEngine.startCombat(r, e, 2); c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); }, id);
+      await page.waitForFunction(f => { const im = document.querySelector('#rogue .dnjport img'); return im && im.getAttribute('src').includes(f + '.webp') && im.naturalWidth > 0; }, file, {timeout: 8000});
+      assert.ok((await page.locator('#rogue .dnjpass').innerText()).length > 3);
+    }
+    /* Méduse : au tour 2 elle annonce son regard, puis une Rune devient de pierre pour un tour */
+    await act('endTurn');
+    assert.ok(/pétrifier une Rune/.test(await page.locator('#rogue .dnjintent').innerText()), 'le regard est annoncé un tour avant');
+    await act('endTurn');
+    assert.equal(await page.locator('#rogue .dnjslots .dnjrune.stone').count(), 1, 'la Rune pétrifiée est grise');
+    const stoneSlot = await page.evaluate(() => S.rogue.combat.runes.findIndex(r => r && r.stone));
+    await page.click(`#rogue [data-rg-slot="${stoneSlot}"]`);
+    assert.ok(/pierre/.test(await page.locator('#rogue .dnjpopin').innerText()));
+    await page.click('#rogue .dnjpop');
+    await act('endTurn');
+    assert.equal(await page.locator('#rogue .dnjslots .dnjrune.stone').count(), 0, 'elle redevient normale au tour suivant');
+    /* Archonte : la barre est mélangée, et on peut la remettre en ordre */
+    await page.evaluate(() => { const r = S.rogue.run; r.hp = r.player.maxHp; r.runes = [{id: 'tempo'}, {id: 'lame'}, {id: 'plaie'}, {id: 'echo'}]; const c = RogueEngine.startCombat(r, 'archonte', 1); c.turn = 3; c.enemy.intent = RogueEngine.ENEMIES.archonte.intent(3); S.rogue.combat = c; RogueUI.draw(); });
+    assert.ok(/mélanger tes Runes/.test(await page.locator('#rogue .dnjintent').innerText()));
+    await act('endTurn');
+    assert.notEqual(await page.evaluate(() => S.rogue.combat.runes.map(r => r.id).join()), 'tempo,lame,plaie,echo');
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjslots .dnjrune')].length), 4);
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; RogueUI.draw(); });
     if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
 
     /* Fermeture propre */

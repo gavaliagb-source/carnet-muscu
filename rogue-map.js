@@ -5,7 +5,9 @@ const RogueMap = (() => {
   const FLOORS = 12, MID = 6, INFINITE_GROWTH = 1.35, FLOOR_GROWTH = .09;
   const MOBS = ['loup', 'golem', 'araignee', 'sentinelle', 'spectre'];
   const ELITES = ['chevalier', 'hydre', 'alchimiste'];
-  const BOSSES = ['givrefer', 'devoreur', 'colosse'];
+  /* BOSSES : ceux des Catacombes. ALL_BOSSES : tous, pour le Mode Infini (ceux des Biomes compris). */
+  const BOSSES = ['givrefer', 'devoreur', 'colosse', 'medusa'];
+  const ALL_BOSSES = [...BOSSES, 'blizzard', 'titan_enclume', 'archonte'];
   const TYPES = ['combat', 'elite', 'mystery', 'shop', 'camp', 'boss', 'guardian'];
 
   /* mulberry32 : l'état est un simple entier, donc il se sauvegarde dans la run */
@@ -84,7 +86,7 @@ const RogueMap = (() => {
   function extend(map) {
     const r = rng(map.rng), floor = map.floors.length + 1;
     let nodes;
-    if ((floor - FLOORS) % 3 === 0) nodes = [{id: `${floor}-0`, floor, col: 0, type: 'boss', enemy: r.pick(BOSSES), next: []}];
+    if ((floor - FLOORS) % 3 === 0) nodes = [{id: `${floor}-0`, floor, col: 0, type: 'boss', enemy: r.pick(ALL_BOSSES), next: []}];
     else nodes = floorNodes(floor, r).map(n => withEnemy(n, r));
     const floors = map.floors.map(list => list.map(n => ({...n, next: [...n.next]})));
     floors.push(nodes);
@@ -120,7 +122,7 @@ const RogueMap = (() => {
     return problems;
   }
 
-  return {FLOORS, MID, MOBS, ELITES, BOSSES, TYPES, INFINITE_GROWTH, rng, step, generate, extend, scale, node, choices, validate};
+  return {FLOORS, MID, MOBS, ELITES, BOSSES, ALL_BOSSES, TYPES, INFINITE_GROWTH, rng, step, generate, extend, scale, node, choices, validate};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueMap;

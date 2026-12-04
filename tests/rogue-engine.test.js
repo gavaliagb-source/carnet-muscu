@@ -774,10 +774,10 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const listed = [...ui.match(/const ART = new Set\(\[(.*?)\]\)/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
-  const expected = [...Runes.CATALOG.filter(r => !['repeteur', 'ampli'].includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg'].sort();
-  assert.deepEqual(listed, expected, 'les 48 Runes, les 11 ennemis, les 4 potions, les 14 Reliques, les 3 décors et les 6 fonds de Biome');
+  const expected = [...Runes.CATALOG.filter(r => !['repeteur', 'ampli'].includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg'].sort();
+  assert.deepEqual(listed, expected, 'les Runes, les 21 ennemis, les 4 potions, les 14 Reliques, les 3 décors et les 6 fonds de Biome');
   const weight = files.reduce((sum, f) => sum + fs.statSync(path.join(__dirname, '..', 'assets', 'dungeon', f)).size, 0);
-  assert.ok(weight < 2.3e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+  assert.ok(weight < 2.9e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
 });
 
 /* ---------- 10.5.34 : Parchemins, Éditions, intérêts, passifs d'ennemis ---------- */
@@ -1151,10 +1151,10 @@ test('Biomes : 4 Biomes, Boss attitré, Aléatoire donne +25 Or et tire un des q
   for (const b of Object.values(Engine.BIOMES)) assert.ok(b.name[1] && b.rule[1] && b.desc[0].length > 20 && b.desc[1].length > 20);
   const boss = r => r.map.floors[r.map.floors.length - 1][0].enemy;
   for (let seed = 1; seed <= 12; seed++) {
-    assert.equal(boss(Engine.newRun({seed, player: player(), biome: 'givre'})), 'givrefer');
-    assert.equal(boss(Engine.newRun({seed, player: player(), biome: 'forge'})), 'colosse');
+    assert.equal(boss(Engine.newRun({seed, player: player(), biome: 'givre'})), 'blizzard');
+    assert.equal(boss(Engine.newRun({seed, player: player(), biome: 'forge'})), 'titan_enclume');
     const v = Engine.newRun({seed, player: player(), biome: 'neant'});
-    assert.deepEqual([boss(v), v.map.boss, v.biome], ['devoreur', 'devoreur', 'neant']);
+    assert.deepEqual([boss(v), v.map.boss, v.biome], ['archonte', 'archonte', 'neant']);
     assert.ok(MapGen.validate(v.map));
   }
   const classic = Engine.newRun({seed: 3, player: player()});
@@ -1527,4 +1527,133 @@ test('musique : les 5 pistes annoncées existent dans assets/audio, en MP3 lége
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!/music_/.test(sw), 'les musiques ne sont pas préchargées à l’installation');
   assert.ok(/mp3\|ogg\|m4a/.test(sw), 'le service worker laisse le navigateur lire l’audio');
+});
+
+/* ---------- 10.5.42 : Méduse et ennemis des Biomes ---------- */
+
+test('21 ennemis : chacun a un passif, un portrait et un combat jouable ; chaque Biome a son monstre, son Élite et son Boss', () => {
+  assert.equal(Object.keys(Engine.ENEMIES).length, 21);
+  for (const [id, def] of Object.entries(Engine.ENEMIES)) assert.ok(def.passive.desc[0].length > 20 && def.passive.desc[1].length > 20 && def.name[1], id);
+  assert.deepEqual(MapGen.BOSSES, ['givrefer', 'devoreur', 'colosse', 'medusa']);
+  assert.equal(MapGen.ALL_BOSSES.length, 7);
+  for (const [b, foes] of Object.entries(Engine.BIOME_FOES)) {
+    assert.deepEqual([Engine.ENEMIES[foes.mob].tier, Engine.ENEMIES[foes.elite].tier, Engine.ENEMIES[foes.boss].tier], ['mob', 'elite', 'boss']);
+    assert.equal(Engine.BIOMES[b].boss, foes.boss);
+    for (const k of ['mob', 'elite', 'boss']) assert.equal(Engine.ENEMIES[foes[k]].biome, b);
+  }
+  for (const id of Object.keys(Engine.ENEMIES)) for (const hero of Object.values(HEROES)) {
+    const end = bot(Engine.startCombat({...Engine.newRun({seed: 3, player: hero}), runes: bar('lame', 'plaie', 'sanguinaire', 'tempo')}, id, 2), true);
+    assert.ok(end.over && Number.isFinite(end.player.hp) && Number.isFinite(end.enemy.hp), id);
+  }
+});
+
+test('Biomes : la carte mêle les ennemis du Biome aux autres, le Gardien et le Boss sont ceux du Biome', () => {
+  for (const [b, foes] of Object.entries(Engine.BIOME_FOES)) {
+    let own = 0, other = 0, eliteOwn = 0, eliteOther = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = Engine.newRun({seed, player: player(), biome: b}), nodes = r.map.floors.flat();
+      assert.equal(r.map.floors[5][0].enemy, foes.elite, 'Gardien du Biome');
+      assert.equal(r.map.floors[11][0].enemy, foes.boss, 'Boss du Biome');
+      assert.deepEqual(MapGen.validate(r.map), []);
+      for (const n of nodes) { if (n.type === 'combat') n.enemy === foes.mob ? own++ : other++; if (n.type === 'elite') n.enemy === foes.elite ? eliteOwn++ : eliteOther++; }
+      assert.deepEqual(Engine.newRun({seed, player: player(), biome: b}).map, r.map, 'reproductible');
+    }
+    assert.ok(own > other * .7 && own < other * 1.4, `${b} : ${own} monstres du Biome, ${other} autres`);
+    assert.ok(eliteOwn > 10 && eliteOther > 10);
+  }
+  const classic = Engine.newRun({seed: 8, player: player()}).map.floors.flat().filter(n => n.enemy).map(n => n.enemy);
+  assert.ok(classic.every(id => !Engine.ENEMIES[id].biome), 'les Catacombes gardent les ennemis d’origine');
+  const seen = new Set();
+  for (let seed = 1; seed <= 80; seed++) seen.add(Engine.newRun({seed, player: player()}).map.boss);
+  assert.deepEqual([...seen].sort(), ['colosse', 'devoreur', 'givrefer', 'medusa'], 'la Méduse est un des Boss des Catacombes');
+  let map = MapGen.generate(3); const inf = new Set();
+  for (let k = 0; k < 90; k++) { map = MapGen.extend(map); const top = map.floors[map.floors.length - 1]; if (top[0].type === 'boss') inf.add(top[0].enemy); }
+  assert.ok(inf.has('medusa') && inf.size >= 6, 'Mode Infini : tous les Boss reviennent, la Méduse aussi');
+});
+
+test('Méduse : son regard change une Rune au hasard en pierre pendant 1 tour, tous les 2 ou 3 tours', () => {
+  const c = fight({runes: bar('tempo', 'surcharge', 'lame')}, 'medusa');
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(turn => !!Engine.ENEMIES.medusa.intent(turn).petrify), [false, true, false, false, true, false, true, false, false, true], 'tours 2, 5, 7, 10 : un écart de 2 ou 3 tours');
+  const t2 = play(c, 'endTurn').state;
+  assert.equal(Engine.intentView(t2).petrify, true, 'annoncé dans son intention');
+  assert.ok(Engine.intentView(t2).dmg > 0, 'elle frappe quand même');
+  const t3 = play(t2, 'endTurn');
+  const stone = t3.state.runes.filter(r => r && r.stone);
+  assert.equal(stone.length, 1);
+  assert.equal(stone[0].off, true);
+  assert.ok(t3.events.some(e => e.t === 'petrify' && t3.state.runes[e.slot].stone));
+  assert.ok(t3.state.player.hp < c.player.hp);
+  const t4 = play(t3.state, 'endTurn').state;
+  assert.ok(t4.runes.every(r => !r || (!r.stone && !r.off)), 'elle redevient normale au tour suivant');
+  const slots = new Set();
+  for (let seed = 1; seed <= 60; seed++) slots.add(play({...t2, rng: seed}, 'endTurn').state.runes.findIndex(r => r && r.stone));
+  assert.deepEqual([...slots].sort(), [0, 1, 2], 'n’importe quelle Rune peut être touchée, jamais un emplacement vide');
+  const lone = play(play(fight({runes: [null, {id: 'titan'}, null, null]}, 'medusa'), 'endTurn').state, 'endTurn').state;
+  assert.equal(hits(play(lone, 'basic').events)[0].dmg, 22, 'une Rune pétrifiée ne se déclenche pas');
+  assert.equal(play(play(fight({}, 'medusa'), 'endTurn').state, 'endTurn').state.over, null, 'sans Rune : rien à pétrifier, pas d’erreur');
+});
+
+test('Crypte de Givre : le Revenant et le Blizzard glacent, la Sentinelle de Glace garde sa Garde et pique', () => {
+  const rev = play(fight({}, 'revenant'), 'endTurn', 'endTurn');
+  assert.equal(rev.state.player.chill, true);
+  assert.ok(rev.events.some(e => e.t === 'chill'));
+  assert.equal(hits(play(rev.state, 'basic').events)[0].dmg, Math.round(22 * .9));
+  const warm = play(rev.state, 'parry');
+  assert.equal(warm.state.player.chill, false);
+  assert.equal(hits(play(warm.state, 'basic').events)[0].dmg, 22);
+  assert.equal(play(fight({}, 'revenant'), 'endTurn', 'parry', 'endTurn').state.player.chill, false, 'coup bloqué : pas de froid');
+  const inCrypt = Engine.startCombat({...run(), biome: 'givre'}, 'revenant', 1, {flat: true});
+  assert.equal(hits(play(play(inCrypt, 'endTurn', 'endTurn').state, 'basic').events)[0].dmg, Math.round(22 * .9), 'le froid ne se cumule pas avec celui du Biome');
+  const ice = play(fight({}, 'sentinelle_glace'), 'endTurn', 'endTurn');
+  assert.equal(ice.state.enemy.guard, 44, 'sa Garde s’accumule');
+  assert.ok(play(ice.state, 'basic').state.player.hp < ice.state.player.hp, 'frapper sa Garde renvoie des dégâts');
+  const storm = play(fight({}, 'blizzard'), 'endTurn', 'endTurn');
+  assert.deepEqual([Engine.intentView(storm.state).hits, Engine.intentView(storm.state).chill], [3, true]);
+  assert.ok(storm.state.enemy.guard > 0);
+  assert.equal(play(storm.state, 'endTurn').state.player.chill, true);
+});
+
+test('Forge Abyssale : le Golem de Laitier et le Titan montent en dégâts, le Forgeron trempe son arme', () => {
+  const g = fight({}, 'golem_laitier');
+  assert.deepEqual([1, 2, 4].map(turn => Engine.intentView({...g, turn, enemy: {...g.enemy, intent: {dmg: 20}}}).dmg), [20, 23, 29], '+15 % par tour');
+  assert.equal(Engine.intentView({...g, turn: 4}).ramp, 45);
+  const smith = fight({}, 'forgeron');
+  assert.deepEqual([Engine.intentView(smith).temper, Engine.intentView(smith).dmg], [.25, 0], 'il trempe au lieu de frapper');
+  const t2 = play(smith, 'endTurn');
+  assert.ok(t2.events.some(e => e.t === 'temper' && e.total === 25));
+  assert.equal(t2.state.player.hp, smith.player.hp);
+  assert.equal(Engine.intentView(t2.state).dmg, Math.round(15 * 1.25));
+  assert.equal(Engine.intentView(play(t2.state, 'endTurn', 'endTurn', 'endTurn').state).dmg, Math.round(15 * 1.5), 'chaque trempe s’ajoute');
+  const titan = fight({}, 'titan_enclume');
+  assert.equal(Engine.intentView(play(titan, 'endTurn').state).charge, true);
+  assert.equal(Engine.intentView(play(titan, 'endTurn', 'endTurn').state).dmg, Math.round(30 * 1.08), 'coup massif au tour 3, avec +4 % par tour');
+});
+
+test('Sanctuaire du Néant : Siphon de l’Acolyte, coups imprévisibles du Gardien Astral, Distorsion de l’Archonte', () => {
+  const a = play(fight({}, 'acolyte'), 'endTurn', 'parry', 'parry');
+  assert.equal(a.state.player.shield, 52);
+  const drained = play(a.state, 'endTurn');
+  assert.ok(drained.events.some(e => e.t === 'siphon' && e.amount === 26), 'la moitié du Bouclier dissoute avant le coup');
+  assert.equal(drained.state.player.hp, a.state.player.hp);
+  const sapped = play(drained.state, 'endTurn');
+  assert.ok(sapped.events.some(e => e.t === 'sap'));
+  assert.equal(sapped.state.ap, 2, '1 PA de moins au tour suivant');
+  assert.equal(play(drained.state, 'parry', 'endTurn').state.ap, 4, 'coup bloqué : pas de PA perdu (et Parade parfaite)');
+  const seen = new Set(); let twice = 0;
+  for (let seed = 1; seed <= 30; seed++) { let c = {...fight({}, 'gardien_astral'), rng: seed}, last = null;
+    for (let k = 0; k < 8 && !c.over; k++) { const v = Engine.intentView(c), key = [v.dmg, v.hits, v.guard, v.pierce].join(); seen.add(key); if (key === last) twice++; last = key; c = play({...c, player: {...c.player, hp: 999}}, 'endTurn').state; } }
+  assert.equal(seen.size, 4, '4 actions possibles');
+  assert.equal(twice, 0, 'jamais deux fois de suite la même');
+  const astral = {...fight({}, 'gardien_astral'), enemy: {...fight({}, 'gardien_astral').enemy, intent: {dmg: 14, pierce: .5}}};
+  const pierced = play({...astral, ap: 9}, 'parry', 'endTurn');
+  assert.equal(pierced.state.player.hp, astral.player.hp - (14 - 13), 'la moitié du Bouclier (26) ne compte pas');
+  assert.ok(!pierced.events.some(e => e.t === 'perfectParry'));
+  const arch = play(fight({runes: bar('tempo', 'surcharge', 'lame', 'plaie')}, 'archonte'), 'endTurn', 'endTurn').state;
+  assert.equal(Engine.intentView(arch).distort, true);
+  const mixed = play(arch, 'endTurn');
+  assert.ok(mixed.events.some(e => e.t === 'distort'));
+  assert.notDeepEqual(mixed.state.runes.map(r => r.id), ['tempo', 'surcharge', 'lame', 'plaie']);
+  assert.deepEqual(mixed.state.runes.map(r => r.id).sort(), ['lame', 'plaie', 'surcharge', 'tempo'], 'aucune Rune perdue');
+  assert.equal(Engine.act(mixed.state, {type: 'reorder', order: [0, 1, 2, 3]}).error, undefined, 'on peut la remettre en ordre');
+  assert.equal(play(fight({runes: bar('tempo')}, 'archonte'), 'endTurn', 'endTurn', 'endTurn').state.runes[0].id, 'tempo');
 });
