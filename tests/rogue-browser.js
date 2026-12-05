@@ -916,6 +916,16 @@ async function main() {
     assert.equal(await page.evaluate(() => document.getElementById('rogue').classList.contains('ambient')), false);
     await page.click('#rogue [data-rg="hall"]');
 
+    /* Bêta : le Donjon s'essaie à n'importe quel niveau, même au niveau 1 */
+    await page.evaluate(() => { window.__hunter = hunter; window.hunter = () => ({...window.__hunter(), lvl: 1}); S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 2; S.rogue.daily = null; RogueUI.draw(); });
+    assert.equal(await page.locator('#rogue [data-rg="start"]:not([disabled])').count(), 1, 'niveau 1 : on peut entrer');
+    assert.equal(await page.locator('#rogue [data-rg="daily"]').count(), 1, 'et lancer le Défi du jour');
+    assert.ok(!/Se débloque au niveau/.test(await page.locator('#rogue').innerText()));
+    await page.click('#rogue [data-rg="start"]');
+    assert.deepEqual(await page.evaluate(() => [!!S.rogue.run, S.rogue.keys, S.rogue.run.dice.length]), [true, 1, 5]);
+    await page.evaluate(() => { RogueUI._endRun('quit'); window.hunter = window.__hunter; });
+    await page.click('#rogue [data-rg="hall"]');
+
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
     assert.equal(await page.locator('#rogue').count(), 0);
