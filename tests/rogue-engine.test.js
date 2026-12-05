@@ -1531,12 +1531,12 @@ test('musique : les 5 pistes annoncées existent dans assets/audio, en MP3 lége
   const fs = require('node:fs'), path = require('node:path');
   const src = fs.readFileSync(path.join(__dirname, '..', 'rogue-music.js'), 'utf8');
   const tracks = Object.fromEntries([...src.match(/const TRACKS = \{(.*?)\};/s)[1].matchAll(/(\w+): '([^']+)'/g)].map(m => [m[1], m[2]]));
-  assert.deepEqual(tracks, {calm: 'music_exploration', fight: 'music_combat', guardian: 'music_gardien', boss: 'music_boss', victory: 'music_victoire'});
+  assert.deepEqual(tracks, {calm: 'music_exploration', camp: 'music_feu', fight: 'music_combat', guardian: 'music_gardien', boss: 'music_boss', victory: 'music_victoire'});
   const dir = path.join(__dirname, '..', 'assets', 'audio'), files = fs.readdirSync(dir).sort();
   assert.deepEqual(files, Object.values(tracks).map(n => n + '.mp3').sort());
   let total = 0;
   for (const f of files) { const size = fs.statSync(path.join(dir, f)).size; total += size; assert.ok(size > 2e5 && size < 1.6e6, `${f} : ${size} octets`); }
-  assert.ok(total < 6.5e6, `poids total : ${total}`);
+  assert.ok(total < 7.6e6, `poids total : ${total}`);
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!/music_/.test(sw), 'les musiques ne sont pas préchargées à l’installation');
   assert.ok(/mp3\|ogg\|m4a/.test(sw), 'le service worker laisse le navigateur lire l’audio');

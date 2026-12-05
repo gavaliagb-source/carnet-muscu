@@ -279,13 +279,34 @@ const RogueUI = (() => {
       r.rng = nodeRng(r, 'shop'); const out = E.openShop(r, poolFor(r)); Object.assign(r, {rng: out.run.rng, omenFree: 0, pending: {shop: out.shop}, phase: 'shop'}); }
     persist(); draw();
   }
-  function afterNode() {
+  function afterNode(hold) {
     const r = run();
     r.pending = null; r.phase = 'map';
     if (r.floor >= r.map.floors.length) {
       if (!r.infinite) { r.phase = 'bossWin'; } else r.map = M.extend(r.map);
     }
-    persist(); draw();
+    persist(); if (!hold) draw();
+  }
+  /* Feu de camp : le choix est déjà appliqué et sauvegardé, on montre juste son effet 500 ms avant de revenir à la carte.
+     Un draw() venu d'ailleurs enlève la classe campfx : rien ne dépend de ce délai. */
+  const CAMP_FX = 500;
+  function campFx(kind, node) {
+    if (!el) return;
+    el.classList.add('campfx');
+    const halo = document.createElement('div'); halo.className = 'dnjcampfx ' + kind; halo.setAttribute('aria-hidden', 'true'); el.appendChild(halo);
+    if (node) {
+      node.classList.add('fx' + kind);
+      const tile = kind === 'rest' ? null : node.querySelector('.dnjrune');
+      if (tile) {
+        const burst = document.createElement('span'); burst.className = 'dnjburst ' + kind; burst.setAttribute('aria-hidden', 'true');
+        burst.style.left = (tile.offsetLeft + tile.offsetWidth / 2) + 'px'; burst.style.top = (tile.offsetTop + tile.offsetHeight / 2) + 'px';
+        /* Forger : gerbe en éventail vers le haut, comme sur une enclume. Épurer : volutes qui montent doucement. */
+        burst.innerHTML = Array.from({length: kind === 'forge' ? 14 : 9}, (_, k) => { const a = kind === 'forge' ? -Math.PI * (.08 + .84 * Math.random()) : -Math.PI * (.3 + .4 * Math.random()), d = kind === 'forge' ? 34 + Math.random() * 44 : 22 + Math.random() * 30;
+          return `<i style="--bx:${Math.round(Math.cos(a) * d)}px;--by:${Math.round(Math.sin(a) * d)}px;--d:${Math.round(Math.random() * (kind === 'forge' ? 70 : 160))}ms;--s:${(3 + Math.random() * 3).toFixed(1)}px"></i>`; }).join('');
+        node.appendChild(burst);
+      }
+    }
+    setTimeout(() => { if (el && el.classList.contains('campfx')) draw(); }, CAMP_FX);
   }
   function combatDone() {
     const G = st(), c = G.combat, before = G.run;
@@ -558,10 +579,26 @@ const RogueUI = (() => {
     }
   }
   /* Mort d'un Boss ou d'un Gardien, environ 1,2 s : arrêt sur image et flash, puis le portrait se fissure et se dissout en braises sous le bandeau « VAINCU ! » */
+  /* Mort de l'ennemi, selon son rang : normal 400 ms (flash, chute, cendres), Élite 750 ms (secousse, éclat violet, dissolution),
+     Gardien et Boss 1,2 s (arrêt sur image, fissures, braises, bannière). */
+  const DEATH_MS = {mob: 400, elite: 750, big: 1200};
   async function slainSeq(c) {
     const pause = ms => new Promise(done => setTimeout(done, ms));
     if (!el) return;
     const port = el.querySelector('.dnjport'), stage = el.querySelector('.dnjenemy');
+    const rank = c.enemy.tier === 'boss' || c.guardian ? 'big' : c.enemy.tier === 'elite' ? 'elite' : 'mob';
+    if (rank !== 'big') {
+      const n = rank === 'elite' ? 16 : 9, gap = rank === 'elite' ? 10 : 4;
+      if (rank === 'elite') { try { haptic([20, 30, 30]); } catch (e) {} RogueSfx.play('slam'); quake(false); }
+      if (port) port.classList.add(rank === 'elite' ? 'shatter' : 'fall');
+      if (stage) {
+        const embers = document.createElement('div'); embers.className = 'dnjembers ' + (rank === 'elite' ? 'steel' : 'ash');
+        embers.innerHTML = Array.from({length: n}, (_, k) => `<i style="--x:${Math.round(22 + Math.random() * 56)}%;--dx:${Math.round(-30 + Math.random() * 60)}px;--d:${k * gap}ms;--s:${(5 + Math.random() * 4).toFixed(1)}px"></i>`).join('');
+        stage.appendChild(embers);
+      }
+      await pause(DEATH_MS[rank]);
+      return;
+    }
     try { haptic([30, 40, 60]); } catch (e) {}
     el.classList.add('dnjfreeze'); if (port) port.classList.add('fatal');
     RogueSfx.play('slam'); quake(true);
@@ -600,7 +637,7 @@ const RogueUI = (() => {
     busy = false; view = null;
     if (!el) return;
     el.classList.remove('busy');
-    if (out.state.over) { draw(); const big = out.state.over === 'win' && (out.state.enemy.tier === 'boss' || out.state.guardian); if (big) await slainSeq(out.state); else await new Promise(done => setTimeout(done, 700)); if (st().combat === out.state) combatDone(); return; }
+    if (out.state.over) { draw(); if (out.state.over === 'win') await slainSeq(out.state); else await new Promise(done => setTimeout(done, 700)); if (st().combat === out.state) combatDone(); return; }
     draw();
     if (action.type === 'volley') { RogueSfx.play('reroll'); if (el) el.querySelectorAll('.dnjdie').forEach((n, k) => { n.style.animationDelay = (k * 35) + 'ms'; n.classList.add('roll'); }); }
     /* Relances bonus du nouveau tour (Parade parfaite, Métronome, Calice) : on le montre, sinon on ne comprend pas pourquoi on en a 3 */
@@ -846,7 +883,7 @@ const RogueUI = (() => {
     return `${top(r, t(`Étage ${c.floor}`, `Floor ${c.floor}`) + ' · ' + t(`Tour ${c.turn}`, `Turn ${c.turn}`))}
       ${belt(r)}${runeBar(c.runes, true)}
       <div class="dnjstage">
-        <div class="dnjenemy"><div class="dnjintent">${intentHtml(c)}</div><div class="dnjport ${c.enemy.tier}${c.over === 'win' ? (c.enemy.tier === 'boss' || c.guardian ? ' slain' : ' dead') : ''}">${enemyArt(c.enemy.id, c.enemy.tier)}</div>
+        <div class="dnjenemy"><div class="dnjintent">${intentHtml(c)}</div><div class="dnjport ${c.enemy.tier}${c.over === 'win' ? ' slain' : ''}">${enemyArt(c.enemy.id, c.enemy.tier)}</div>
           <div class="dnjnamerow"><b class="dnjname">${esc(name(def.name))}</b><button class="dnjpass ${c.enemy.tier}" data-rg="tip" data-k="foe" aria-label="${t('Passif de l’ennemi', 'Enemy passive')}">${esc(name(def.passive.name))}<u>?</u></button></div>${hpBar(c.enemy.hp, c.enemy.maxHp, 'ehp', '#ef4444')}<div class="dnjchips">${chips}</div></div>
       </div>
       <div class="dnjme"><div class="dnjrow"><span class="dnjhp">${i('heart', 15)}${hpBar(p.hp, p.maxHp, 'php', '#22c55e')}</span><span class="dnjshield${p.shield > 0 ? ' on' : ''}">${i('shield', 16)}<b data-rg-sh>${R.fmt(p.shield)}</b></span></div>
@@ -885,6 +922,8 @@ const RogueUI = (() => {
     return `${top(r, head)}<div class="dnjbody"><div class="dnjtitle"><h2>${head}</h2><p>${w.text ? esc(w.text) : `+${w.gold} ${t('Or de run', 'run Gold')}${w.double ? ' ' + t('(doublé)', '(doubled)') : ''}${w.interest ? ' · ' + t(`+${w.interest} d’intérêts`, `+${w.interest} interest`) : ''}${w.crown ? ' · ' + t(`+${w.crown} Couronne d’Or`, `+${w.crown} Golden Crown`) : ''}`} · ${t('PV', 'HP')} ${r.hp} / ${r.player.maxHp}</p></div>${loot}${body}</div>
       <div class="dnjfoot">${w.alt ? `<button class="dnjbtn" data-rg="alt">${i('coin', 16)} ${t(`Prendre +${w.alt} Or à la place`, `Take +${w.alt} Gold instead`)}</button>` : `<button class="dnjbtn${w.rune ? '' : ' primary'}" data-rg="skip">${w.rune ? t('Laisser la Rune', 'Leave the Rune') : t('Continuer', 'Continue')}</button>`}</div>`;
   }
+  /* Ambiance du Feu de camp : la lueur qui vacille et des braises qui montent lentement. Valeurs fixes : un redessin ne les fait pas sauter. */
+  const campAmb = () => `<div class="dnjfire" aria-hidden="true"><i></i><i></i></div><div class="dnjsparks" aria-hidden="true">${Array.from({length: 10}, (_, k) => `<i style="--x:${((k * 37) % 23 - 11) * 4}px;--dx:${((k * 53) % 17 - 8) * 7}px;--d:${-((k * 1.37) % 7).toFixed(2)}s;--t:${(5.5 + (k * 0.83) % 3.5).toFixed(2)}s;--s:${2 + (k % 3)}px"></i>`).join('')}</div>`;
   function campView() {
     const r = run(), heal = E.campHeal(r), can = r.runes.some(x => x && !x.plus);
     const some = r.runes.some(Boolean), gain = Math.round(r.player.maxHp * (1 + E.SHOP.purge)) - r.player.maxHp;
@@ -895,7 +934,7 @@ const RogueUI = (() => {
       ${r.runes.map((x, k) => x && !x.plus ? `<button class="dnjoffer" data-rg="forge" data-k="${k}">${runeTile(x)}<span><b>${esc(runeName(x))} → +</b><small>${esc(runeText({...x, plus: true}))}</small></span></button>` : '').join('')}</div>
       <div class="dnjfoot"><button class="dnjbtn" data-rg="unforge">${t('Retour', 'Back')}</button></div>`;
     const after = Math.min(r.player.maxHp, r.hp + heal), pct = n => Math.round(100 * n / r.player.maxHp);
-    return `${top(r, t('Feu de camp', 'Campfire'))}<div class="dnjfire" aria-hidden="true"><i></i><i></i></div>
+    return `${top(r, t('Feu de camp', 'Campfire'))}${campAmb()}
       <div class="dnjcampbox"><div class="dnjcamphead"><h2>${t('Feu de camp', 'Campfire')}</h2><p>${t('Tu es à l’abri. Un seul choix parmi trois.', 'You are safe here. One choice out of three.')}</p></div>
       <div class="dnjcamp">
         <button class="dnjchoice rest" data-rg="rest"><span class="dnjmed">${i('heart', 34)}</span><b>${t('Se reposer', 'Rest')}</b>
@@ -1071,8 +1110,8 @@ const RogueUI = (() => {
     el.classList.toggle('ambient', lone || (!!r && !screen && ['event', 'note', 'ante', 'reward', 'bossWin'].includes(r.phase)));
     el.dataset.biome = r && r.biome ? r.biome : lone && hallBiome && E.BIOMES[hallBiome] && hallBiome !== 'catacombes' ? hallBiome : '';
     /* Musique : une piste pour le Gardien, une pour les Boss et tout le Mode Infini, une pour les combats, une pour la fin de run, et l'exploration partout ailleurs */
-    try { const c = combat(); RogueMusic.play(!r && screen === 'summary' ? 'victory' : r && !screen && r.phase === 'combat' && c ? (c.guardian ? 'guardian' : c.enemy.tier === 'boss' || r.infinite ? 'boss' : 'fight') : 'calm'); } catch (e) {}
-    el.classList.toggle('camp', !!r && r.phase === 'camp' && screen !== 'grimoire');
+    try { const c = combat(); RogueMusic.play(!r && screen === 'summary' ? 'victory' : r && !screen && r.phase === 'combat' && c ? (c.guardian ? 'guardian' : c.enemy.tier === 'boss' || r.infinite ? 'boss' : 'fight') : r && !screen && r.phase === 'camp' ? 'camp' : 'calm'); } catch (e) {}
+    el.classList.toggle('camp', !!r && r.phase === 'camp' && screen !== 'grimoire'); el.classList.remove('campfx');
     el.classList.toggle('shop', !!r && r.phase === 'shop' && screen !== 'grimoire');
     fitTop();
     if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'); if (here) here.scrollIntoView({block: 'center'}); }
@@ -1133,17 +1172,17 @@ const RogueUI = (() => {
     else if (a === 'hall') { screen = null; hall = 'play'; draw(); }
     else if (a === 'htab') { hall = b.dataset.k; tip = null; RogueSfx.play('tick'); draw(); const bd = el.querySelector('.dnjbody'); if (bd) bd.scrollTop = 0; }
     else if (a === 'topurge') { r.pending = {purge: true}; draw(); }
-    else if (a === 'purge') { const out = E.purge(r, +b.dataset.k); if (out) { RogueLog.spend(RogueLog.ensure(r), 'epuration', r.gold - (out.gold == null ? r.gold : out.gold)); Object.assign(r, out); RogueSfx.play('drop'); afterNode(); } }
+    else if (a === 'purge') { const out = E.purge(r, +b.dataset.k); if (out) { RogueLog.spend(RogueLog.ensure(r), 'epuration', r.gold - (out.gold == null ? r.gold : out.gold)); Object.assign(r, out); RogueSfx.play('drop'); afterNode(true); campFx('purge', b); } }
     else if (a === 'sellrelic') { const out = E.shopSellRelic(r, b.dataset.id); if (!out.error) { tip = null; RogueLog.spend(RogueLog.ensure(r), 'vente', out.run.gold - r.gold); Object.assign(r, out.run); RogueSfx.play('gold'); persist(); draw(); } }
     else if (a === 'buyseal') shopDo('seal', +b.dataset.k);
     else if (a === 'skip') {
       if (r.phase === 'shop' && r.pending && r.pending.shop) { const out = E.leaveShop(r, r.pending.shop); if (out.crown) { r.runes = out.run.runes; RogueSfx.play('gold'); toast(t('Couronne d’Or : +0,25× dégâts pour la run.', 'Golden Crown: +0.25× damage for the run.'), false, false); } }
       afterNode();
     }
-    else if (a === 'rest') { r.hp = Math.min(r.player.maxHp, r.hp + E.campHeal(r)); afterNode(); }
+    else if (a === 'rest') { r.hp = Math.min(r.player.maxHp, r.hp + E.campHeal(r)); RogueSfx.play('heal'); const bar = b.querySelector('.dnjhpmini i:last-child'); afterNode(true); campFx('rest', b); if (bar) { void bar.offsetWidth; bar.style.width = Math.round(100 * r.hp / r.player.maxHp) + '%'; } }
     else if (a === 'toforge') { r.pending = {forge: true}; draw(); }
     else if (a === 'unforge') { r.pending = null; draw(); }
-    else if (a === 'forge') { r.runes[+b.dataset.k] = {...r.runes[+b.dataset.k], plus: true}; r.hp = Math.min(r.player.maxHp, r.hp + E.forgeHeal(r)); afterNode(); }
+    else if (a === 'forge') { r.runes[+b.dataset.k] = {...r.runes[+b.dataset.k], plus: true}; r.hp = Math.min(r.player.maxHp, r.hp + E.forgeHeal(r)); RogueSfx.play('clang'); afterNode(true); campFx('forge', b); }
     else if (a === 'cash') endRun('cash');
     else if (a === 'infinite') { r.infinite = true; r.map = M.extend(r.map); r.phase = 'map'; persist(); draw(); }
     else if (a === 'quit') askConfirm(t('Abandonner la run ? Ta Clé est déjà dépensée.', 'Abandon the run? Your Key is already spent.')).then(ok => { if (ok && el) endRun('quit'); });
@@ -1534,11 +1573,47 @@ const RogueUI = (() => {
 .dnjtop.tighter>b{font-size:12px;letter-spacing:-.01em}.dnj .dnjtop.tighter .dnjbio{font-size:9.5px;padding:5px 5px}.dnjtop.tighter .dnjgold .dnji{display:none}
 .dnjbiogrid .dnjbiome b{font-size:clamp(8px,2.25vw,9.6px);text-overflow:clip}
 .dnjsum.four{grid-template-columns:1.38fr .62fr .9fr 1.1fr}.dnjsum.four b{font-size:13px;text-overflow:clip}
+/* v11.5 : mort de chaque ennemi selon son rang, Feu de camp vivant */
+.dnjport.fall{animation:dnjFall .4s linear both}
+@keyframes dnjFall{0%{opacity:1;transform:scale(1.05);filter:brightness(2.8) saturate(.5)}18%{opacity:1;transform:translate(-4px,-4px) scale(1.03) rotate(-3deg);filter:brightness(2) saturate(.7)}42%{opacity:1;transform:translate(1px,3px) scale(.98) rotate(2deg);filter:brightness(.8)}100%{opacity:0;transform:translate(6px,30px) scale(.86) rotate(8deg);filter:brightness(.18) grayscale(.7)}}
+.dnjport.shatter{position:relative;animation:dnjShatter .75s cubic-bezier(.5,0,.85,.45) both}
+.dnjport.shatter:after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle,#ede9fe 0,#a78bfa 34%,#94a3b866 60%,#0000 78%);animation:dnjFlashOut .4s ease-out both}
+@keyframes dnjFlashOut{0%{opacity:1}100%{opacity:0}}
+@keyframes dnjShatter{0%{opacity:1;transform:scale(1.04);filter:brightness(1.9) saturate(1.2)}10%{transform:translateX(-6px)}20%{transform:translateX(6px)}30%{transform:translateX(-4px)}40%{opacity:1;transform:translateX(3px) scale(1);filter:brightness(.85) saturate(.7)}70%{opacity:.7;transform:scale(.94);filter:brightness(.45) grayscale(.6) blur(.6px)}100%{opacity:0;transform:scale(.82);filter:brightness(.15) grayscale(1) blur(4px)}}
+.dnjembers.ash i{top:56%;background:radial-gradient(#fff,#d1d5db 50%,#9ca3af 80%,#0000);box-shadow:0 0 8px 1px #e5e7ebcc;animation:dnjAsh .36s ease-out var(--d) both}
+@keyframes dnjAsh{0%{opacity:0;transform:translate(0,0) scale(1)}20%{opacity:1}65%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-84px) scale(.55)}}
+.dnjembers.steel i{background:radial-gradient(#f5f3ff,#a78bfa 45%,#64748b 80%,#0000);box-shadow:0 0 10px 2px #8b5cf6;animation:dnjEmber2 .58s ease-out var(--d) both}
+@keyframes dnjEmber2{0%{opacity:0;transform:translate(0,0) scale(1)}15%{opacity:1}65%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-130px) scale(.5)}}
+.dnjfire:before{content:"";position:absolute;left:0;top:0;width:min(30vw,150px);height:min(38vw,190px);border-radius:50%;transform:translate(-50%,-56%);mix-blend-mode:screen;background:radial-gradient(ellipse,#ffe2a05c 0,#ffab4a2e 42%,#0000 70%);animation:dnjFlicker 1.7s steps(1,end) infinite}
+@keyframes dnjFlicker{0%{opacity:.75}9%{opacity:1}17%{opacity:.62}26%{opacity:.9}38%{opacity:.7}47%{opacity:1}58%{opacity:.8}66%{opacity:.58}78%{opacity:.95}89%{opacity:.72}100%{opacity:.75}}
+.dnjsparks{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.dnjsparks i{position:absolute;left:calc(50% + var(--x));top:60%;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(#fff1c4,#ffb347 50%,#e0652a 85%,#0000);box-shadow:0 0 6px #ff9a3c;opacity:0;animation:dnjSpark var(--t) linear var(--d) infinite}
+@keyframes dnjSpark{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:.85}55%{opacity:.6;transform:translate(calc(var(--dx)*.7),-22vh) scale(.8)}100%{opacity:0;transform:translate(var(--dx),-40vh) scale(.35)}}
+.dnj.campfx .dnjchoice,.dnj.campfx .dnjoffer,.dnj.campfx .dnjfoot{pointer-events:none}
+.dnj.campfx .dnjoffer{position:relative;overflow:visible}
+.dnjcampfx{position:absolute;inset:0;pointer-events:none;z-index:6;animation:dnjHalo .5s ease-out both}
+.dnjcampfx.rest{background:radial-gradient(circle at 50% 62%,#fde68a59 0,#4ade8040 32%,#22c55e1a 55%,#0000 74%)}
+.dnjcampfx.forge{background:radial-gradient(circle at 50% 50%,#ffd27a2e 0,#0000 60%)}
+.dnjcampfx.purge{background:radial-gradient(circle at 50% 50%,#a78bfa2b 0,#0000 60%)}
+@keyframes dnjHalo{0%{opacity:0;transform:scale(.9)}35%{opacity:1}100%{opacity:0;transform:scale(1.12)}}
+.dnjchoice.fxrest{border-color:#86efac!important;box-shadow:0 0 0 1px #86efac80,0 0 26px -2px #4ade80aa}
+.dnjchoice.fxrest .dnjhpmini i:last-child{transition:width .45s cubic-bezier(.2,.7,.3,1),background .45s;background:#4ade80}
+.dnjoffer.fxforge .dnjrune{animation:dnjForged .5s ease-out both}
+@keyframes dnjForged{0%{transform:scale(1);filter:brightness(1)}18%{transform:scale(.9);filter:brightness(3) saturate(.5)}45%{transform:scale(1.14);filter:brightness(1.7) drop-shadow(0 0 10px #ffc857)}100%{transform:scale(1);filter:brightness(1.15) drop-shadow(0 0 6px #ffc85799)}}
+.dnjoffer.fxpurge .dnjrune{animation:dnjPurged .5s ease-in both}
+.dnjoffer.fxpurge>span{transition:opacity .4s;opacity:.35}
+@keyframes dnjPurged{0%{opacity:1;transform:scale(1);filter:none}30%{opacity:1;filter:brightness(1.4) hue-rotate(-40deg) drop-shadow(0 0 10px #a78bfa)}100%{opacity:0;transform:translateY(-12px) scale(1.18);filter:blur(5px) hue-rotate(-60deg) drop-shadow(0 0 14px #8b5cf6)}}
+.dnjburst{position:absolute;width:0;height:0;pointer-events:none;z-index:3}
+.dnjburst i{position:absolute;left:0;top:0;width:var(--s);height:var(--s);margin:calc(var(--s)/-2);border-radius:50%;opacity:0;animation:dnjBurst .5s cubic-bezier(.1,.7,.3,1) var(--d) both}
+.dnjburst.forge i{background:radial-gradient(#fffbe6,#ffc857 50%,#f59e0b 85%,#0000);box-shadow:0 0 7px 1px #ffb347}
+.dnjburst.purge i{background:radial-gradient(#f5f3ff,#a78bfa 55%,#0000);box-shadow:0 0 8px 1px #8b5cf6;animation-duration:.55s}
+@keyframes dnjBurst{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translate(var(--bx),var(--by)) scale(.3)}}
+@media (prefers-reduced-motion:reduce){.dnjsparks,.dnjfire:before,.dnjcampfx,.dnjburst{display:none}.dnj .dnjfire i{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
 
-  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
+  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, DEATH_MS, dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
 })();
 function rogueKey(session) { try { RogueUI.onWorkout(session); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }

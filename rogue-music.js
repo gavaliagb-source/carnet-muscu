@@ -1,5 +1,5 @@
 /* Donjon roguelite : musique d'ambiance, 100 % instrumentale.
-   Cinq ambiances : calm (carte, boutique, feu de camp, salles Mystère), fight (combat normal et Élite), guardian (Gardien de l'étage 6),
+   Six ambiances : calm (carte, boutique, salles Mystère), camp (Feu de camp), fight (combat normal et Élite), guardian (Gardien de l'étage 6),
    boss (Boss de l'étage 12 et Mode Infini), victory (écran de fin de run).
    Chaque ambiance joue son fichier de assets/audio/ (listé dans TRACKS), en boucle avec un fondu enchaîné : la fin de la piste se fond dans son début.
    Changer d'ambiance fait aussi un fondu, et une piste reprend là où elle s'était arrêtée. Si un fichier manque ou ne se charge pas,
@@ -7,9 +7,9 @@
    Réglages : S.settings.musicVol (0 à 100), S.settings.sfxVol (0 à 100), S.settings.audioMute. La musique se met en pause quand l'appli passe en arrière-plan. */
 const RogueMusic = (() => {
   /* Fichier .mp3 de chaque ambiance, dans assets/audio/. Une ambiance sans fichier est synthétisée. */
-  const TRACKS = {calm: 'music_exploration', fight: 'music_combat', guardian: 'music_gardien', boss: 'music_boss', victory: 'music_victoire'};
+  const TRACKS = {calm: 'music_exploration', camp: 'music_feu', fight: 'music_combat', guardian: 'music_gardien', boss: 'music_boss', victory: 'music_victoire'};
   /* SWAP : fondu entre deux ambiances. LOOP : fondu de la fin d'une piste vers son début. FILE_LEVEL : niveau des fichiers au volume 100 %. */
-  const DIR = 'assets/audio/', LOOK = .35, TICK = 90, SWAP = .7, LOOP = 2.4, FILE_LEVEL = .8;
+  const DIR = 'assets/audio/', LOOK = .35, TICK = 90, SWAP = .6, LOOP = 2.4, FILE_LEVEL = .8;
   const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
   /* Chaque ambiance : tempo, 4 accords (note de basse en MIDI et intervalles), et ce que joue chaque pas de double-croche */
   const MOODS = {
@@ -18,7 +18,7 @@ const RogueMusic = (() => {
     boss: {bpm: 134, level: 1, chords: [[36, [0, 3, 6]], [36, [0, 3, 7]], [39, [0, 3, 7]], [35, [0, 3, 6]]]}
   };
   /* Ambiances sans partition à elles : en synthèse, le Gardien reprend celle du Boss et la fin de run celle du calme */
-  const SYNTH = {calm: 'calm', fight: 'fight', guardian: 'boss', boss: 'boss', victory: 'calm'};
+  const SYNTH = {calm: 'calm', camp: 'calm', fight: 'fight', guardian: 'boss', boss: 'boss', victory: 'calm'};
   let ctx = null, out = null, filter = null, noiseBuf = null, timer = null, mood = null, wanted = null, step = 0, nextAt = 0, hidden = false;
   /* decks : pour chaque ambiance, deux lecteurs du même fichier (le 2e sert au fondu de boucle). broken : fichiers qui n'ont pas pu se charger. */
   const decks = {}, broken = new Set();

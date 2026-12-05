@@ -1027,10 +1027,35 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjbossrel .dnjkind')].map(n => n.textContent)), ['RELIQUE', 'RELIQUE', 'RELIQUE']);
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#rogue .dnjbossrel .dnjrel')).borderTopLeftRadius), '50%', 'Reliques de Boss en médaillons');
     await page.click('#rogue [data-rg="nobossrelic"]');
-    /* un ennemi normal meurt comme avant, sans bandeau */
-    await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; r.nodeType = 'combat'; const c = RogueEngine.startCombat(r, 'golem', 7); c.player.critChance = 0; c.weaponReadyTurn = 99; c.enemy.hp = 1; c.enemy.guard = 0; c.hand = ['epee', 'or', 'or', 'bouclier', 'poison'].map(f => ({f, lock: false})); S.rogue.combat = c; RogueUI.draw(); });
-    await page.click('#rogue [data-rg="volley"]');
+    /* v11.5 : Feu de camp vivant (lueur, braises, musique de repos) et effet de 500 ms sur le choix, sans que l'état en dépende */
+    await page.evaluate(() => { const r = S.rogue.run; r.hp = 10; r.runes = [{id: 'lame'}, {id: 'echo'}, null, null]; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
+    assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjsparks i').length, getComputedStyle(document.querySelector('#rogue .dnjfire'), ':before').animationName, getComputedStyle(document.querySelector('#rogue .dnjsparks i')).animationIterationCount, RogueMusic.mood, RogueMusic.TRACKS.camp]), [10, 'dnjFlicker', 'infinite', 'camp', 'music_feu'], 'Feu de camp : flamme qui vacille, braises en boucle, musique de repos');
+    await page.click('#rogue [data-rg="rest"]');
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run, el = document.getElementById('rogue'); return [r.phase, r.hp > 10, el.classList.contains('campfx'), !!el.querySelector('.dnjcampfx.rest'), !!el.querySelector('.dnjchoice.fxrest'), el.querySelector('.dnjchoice.rest .dnjhpmini i:last-child').style.width === Math.round(100 * r.hp / r.player.maxHp) + '%']; }), ['map', true, true, true, true, true], 'Se reposer : soin appliqué tout de suite, halo et barre de PV qui monte');
+    await page.waitForFunction(() => !document.querySelector('#rogue.campfx') && !document.querySelector('#rogue .dnjcampfx') && document.getElementById('rogue').dataset.phase === 'map', null, {timeout: 5000});
+    assert.equal(await page.evaluate(() => RogueMusic.mood), 'calm', 'en quittant le Feu de camp, la musique d’exploration revient');
+    for (const [open, pick, kind] of [['toforge', 'forge', 'forge'], ['topurge', 'purge', 'purge']]) {
+      await page.evaluate(() => { const r = S.rogue.run; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
+      await page.click(`#rogue [data-rg="${open}"]`);
+      await page.locator(`#rogue [data-rg="${pick}"]`).first().click();
+      assert.deepEqual(await page.evaluate(k => { const el = document.getElementById('rogue'); return [S.rogue.run.phase, !!el.querySelector('.dnjcampfx.' + k), el.querySelectorAll('.dnjoffer.fx' + k + ' .dnjburst.' + k + ' i').length >= 8]; }, kind), ['map', true, true], kind + ' : étincelles sur la Rune choisie');
+      await page.waitForFunction(() => !document.querySelector('#rogue.campfx'), null, {timeout: 5000});
+    }
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.runes[0], S.rogue.run.runes.filter(Boolean).length]), [null, 1], 'Forger puis Épurer ont bien eu lieu une seule fois chacun');
+    /* Élite : séquence intermédiaire (secousse, éclat, dissolution), sans bandeau */
+    const kill = async (enemy, tier) => { await page.evaluate(([e, tr]) => { const r = S.rogue.run; r.pending = null; r.phase = 'combat'; r.nodeType = tr === 'elite' ? 'elite' : 'combat'; const c = RogueEngine.startCombat(r, e, 7); c.enemy.tier = tr; c.player.critChance = 0; c.weaponReadyTurn = 99; c.enemy.hp = 1; c.enemy.guard = 0; c.hand = ['epee', 'or', 'or', 'bouclier', 'poison'].map(f => ({f, lock: false})); S.rogue.combat = c; RogueUI.draw(); }, [enemy, tier]); await page.click('#rogue [data-rg="volley"]'); };
+    await kill('golem', 'elite');
+    await page.waitForSelector('#rogue .dnjport.shatter', {timeout: 15000});
+    assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjembers.steel i').length >= 8, document.querySelectorAll('#rogue .dnjslain').length, S.rogue.run.phase]), [true, 0, 'combat']);
     await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 15000});
+    /* un ennemi normal : flash, chute et cendres, en moins d'une demi-seconde, sans bandeau */
+    await kill('golem', 'mob');
+    await page.waitForSelector('#rogue .dnjport.fall', {timeout: 15000});
+    const tFall = Date.now();
+    assert.ok(await page.evaluate(() => document.querySelectorAll('#rogue .dnjembers.ash i').length >= 5 && !document.querySelector('#rogue .dnjslain')));
+    await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 15000});
+    assert.ok(Date.now() - tFall < 1500, 'la mort d’un ennemi normal ne casse pas le rythme');
+    assert.equal(await page.evaluate(() => RogueUI.DEATH_MS && [RogueUI.DEATH_MS.mob, RogueUI.DEATH_MS.elite, RogueUI.DEATH_MS.big].join()), '400,750,1200');
     assert.equal(await page.locator('#rogue .dnjslain').count(), 0);
     /* Récompense : badge RUNE sur les cartes de Runes */
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue [data-rg="take"] .dnjkind')].map(n => n.textContent)), ['RUNE', 'RUNE', 'RUNE']);
