@@ -778,10 +778,9 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const listed = [...ui.match(/const ART = new Set\(\[(.*?)\]\)/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
-  const expected = [...Runes.CATALOG.filter(r => !['repeteur', 'ampli'].includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), /* v12 : l'Huile de Miroir et le Sceau d'Entrave n'ont pas encore d'illustration (icône du jeu à la place) */
-    ...Object.keys(Engine.POTIONS).filter(id => !['miroir', 'entrave'].includes(id)).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
+  const expected = [...Runes.CATALOG.filter(r => !['repeteur', 'ampli'].includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
     /* v11.1 : une illustration par face de dé */
-    ...Object.keys(Engine.Dice.FACES).filter(f => f !== 'vide').map(f => 'face_' + f),
+    ...Object.keys(Engine.Dice.FACES).map(f => 'face_' + f),
     /* v11.2 : illustrations de la Boutique */
     'shop_booster', 'shop_combo', 'shop_scroll', 'shop_prisme'].sort();
   assert.deepEqual(listed, expected, 'les Runes, les 21 ennemis, les 4 potions, les 14 Reliques, les 3 décors, les 6 fonds de Biome et les 11 faces de dé');

@@ -1055,7 +1055,7 @@ async function main() {
     }
     await page.setViewportSize({width: 390, height: 844});
     /* Malédiction : Face Vide, hors combinaison, ni verrouillée ni relancée */
-    assert.deepEqual(await page.evaluate(() => [S.rogue.combat.hand[3].f, !!document.querySelector('#rogue .dnjdie.cursed .dnjface.void')]), ['vide', true]);
+    assert.deepEqual(await page.evaluate(() => [S.rogue.combat.hand[3].f, !!document.querySelector('#rogue .dnjdie.cursed img[src*="face_vide"]')]), ['vide', true]);
     await page.click('#rogue [data-rg="die"][data-k="3"]');
     assert.equal(await page.evaluate(() => S.rogue.combat.hand[3].lock), false);
     /* Brûlure : le dé affiche ce qu'il coûtera ; le relancer l'éteint */
