@@ -7,7 +7,7 @@ const RogueUI = (() => {
   const KEY_MAX = 5, START_KEYS = 3, UNLOCK_LV = 5;
   const PAY = {win: 5, winCap: 30, boss: 50, infinite: 10, cap: 150, tier: .05};
   /* Images déjà livrées dans assets/dungeon/ (sans l'extension .webp). Tant qu'une image manque, un dessin de remplacement est affiché, sans requête réseau. */
-  const ART = new Set(['arena_dungeon_bg', 'boss_medusa', 'boss_givre_blizzard', 'boss_forge_titan', 'boss_neant_archonte', 'enemy_givre_revenant', 'enemy_givre_sentinelle', 'enemy_forge_golem', 'enemy_forge_forgeron', 'enemy_neant_acolyte', 'enemy_neant_gardien', 'biome_givre_arena', 'biome_givre_map', 'biome_forge_arena', 'biome_forge_map', 'biome_neant_arena', 'biome_neant_map', 'rune_alambic', 'rune_armure', 'rune_avarice', 'rune_banquier', 'rune_berserk', 'rune_cascade', 'rune_catalyseur', 'rune_client', 'rune_collection', 'rune_couronne', 'rune_destin', 'rune_elan', 'rune_erudit', 'rune_execution', 'rune_forgeron', 'rune_frenesie', 'rune_horloge', 'rune_marteau', 'rune_oeil', 'rune_pacte', 'rune_phenix', 'rune_riposte', 'rune_sablier_noir', 'rune_scalpel', 'campfire_bg', 'shop_bg', 'potion_soin', 'potion_energie', 'potion_rage', 'potion_bouclier', 'relic_calice', 'relic_sceau', 'relic_maudite', 'relic_coeurtitan', 'relic_ages', 'relic_roi', 'relic_sablier', 'relic_coeur', 'relic_jeton', 'relic_pierre', 'relic_bandage', 'relic_bourse', 'relic_egide', 'relic_croc', 'boss_colosse', 'boss_devoreur', 'boss_givrefer', 'elite_alchimiste', 'elite_chevalier', 'elite_hydre', 'mob_araignee', 'mob_golem', 'mob_loup', 'mob_sentinelle', 'mob_spectre', 'rune_bastion', 'rune_belier', 'rune_citadelle', 'rune_contre', 'rune_critique', 'rune_dette', 'rune_echo', 'rune_epines', 'rune_familier', 'rune_faucheuse', 'rune_hemorragie', 'rune_lame', 'rune_lingot', 'rune_metronome', 'rune_midas', 'rune_miroir', 'rune_plaie', 'rune_rempart', 'rune_sanguinaire', 'rune_surcharge', 'rune_tempete', 'rune_tempo', 'rune_titan', 'rune_vampire', 'face_epee', 'face_bouclier', 'face_surcharge', 'face_or', 'face_poison', 'face_epee2', 'face_epineux', 'face_surcharge2', 'face_lingot', 'face_joker', 'face_poison2']);
+  const ART = new Set(['arena_dungeon_bg', 'boss_medusa', 'boss_givre_blizzard', 'boss_forge_titan', 'boss_neant_archonte', 'enemy_givre_revenant', 'enemy_givre_sentinelle', 'enemy_forge_golem', 'enemy_forge_forgeron', 'enemy_neant_acolyte', 'enemy_neant_gardien', 'biome_givre_arena', 'biome_givre_map', 'biome_forge_arena', 'biome_forge_map', 'biome_neant_arena', 'biome_neant_map', 'rune_alambic', 'rune_armure', 'rune_avarice', 'rune_banquier', 'rune_berserk', 'rune_cascade', 'rune_catalyseur', 'rune_client', 'rune_collection', 'rune_couronne', 'rune_destin', 'rune_elan', 'rune_erudit', 'rune_execution', 'rune_forgeron', 'rune_frenesie', 'rune_horloge', 'rune_marteau', 'rune_oeil', 'rune_pacte', 'rune_phenix', 'rune_riposte', 'rune_sablier_noir', 'rune_scalpel', 'campfire_bg', 'shop_bg', 'potion_soin', 'potion_energie', 'potion_rage', 'potion_bouclier', 'relic_calice', 'relic_sceau', 'relic_maudite', 'relic_coeurtitan', 'relic_ages', 'relic_roi', 'relic_sablier', 'relic_coeur', 'relic_jeton', 'relic_pierre', 'relic_bandage', 'relic_bourse', 'relic_egide', 'relic_croc', 'boss_colosse', 'boss_devoreur', 'boss_givrefer', 'elite_alchimiste', 'elite_chevalier', 'elite_hydre', 'mob_araignee', 'mob_golem', 'mob_loup', 'mob_sentinelle', 'mob_spectre', 'rune_bastion', 'rune_belier', 'rune_citadelle', 'rune_contre', 'rune_critique', 'rune_dette', 'rune_echo', 'rune_epines', 'rune_familier', 'rune_faucheuse', 'rune_hemorragie', 'rune_lame', 'rune_lingot', 'rune_metronome', 'rune_midas', 'rune_miroir', 'rune_plaie', 'rune_rempart', 'rune_sanguinaire', 'rune_surcharge', 'rune_tempete', 'rune_tempo', 'rune_titan', 'rune_vampire', 'face_epee', 'face_bouclier', 'face_surcharge', 'face_or', 'face_poison', 'face_epee2', 'face_epineux', 'face_surcharge2', 'face_lingot', 'face_joker', 'face_poison2', 'shop_booster', 'shop_combo', 'shop_scroll', 'shop_prisme']);
   const ART_DIR = 'assets/dungeon/';
   const t = (fr, en) => T(fr, en);
   /* Une run ou un combat sauvegardé par une version plus ancienne n'a pas encore de sacoche ni de Reliques : on les ajoute, sinon l'écran reste noir */
@@ -43,6 +43,10 @@ const RogueUI = (() => {
     hourglass: '<path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/>',
     left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', close: '<path d="M18 6 6 18M6 6l12 12"/>',
     lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    wind: '<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2"/>',
+    copy: '<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>',
     paw: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.05Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10z"/>',
     target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
     weak: '<path d="M12 5v14M19 12l-7 7-7-7"/>', check: '<path d="M20 6 9 17l-5-5"/>', star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>'
@@ -55,7 +59,7 @@ const RogueUI = (() => {
   const BETA_KEYS = true;
   const TIER = {mob: '#7c8798', elite: '#c084fc', boss: '#ffb020'};
   const POT_C = {soin: '#ef4444', energie: '#ffc857', rage: '#fb923c', bouclier: '#7dd3fc'};
-  const REL_I = {sablier: ['hourglass', '#ffc857'], coeur: ['heart', '#ef4444'], jeton: ['coin', '#c6f135'], pierre: ['combat', '#cbd5e1'], bandage: ['plus', '#4ade80'], bourse: ['coin', '#ffc857'], egide: ['shield', '#7dd3fc'], croc: ['drop', '#ff6b6b'],
+  const REL_I = {sablier: ['hourglass', '#ffc857'], coeur: ['heart', '#ef4444'], jeton: ['coin', '#e8b54a'], pierre: ['combat', '#cbd5e1'], bandage: ['plus', '#4ade80'], bourse: ['coin', '#ffc857'], egide: ['shield', '#7dd3fc'], croc: ['drop', '#ff6b6b'],
     calice: ['drop', '#e11d48'], sceau: ['plus', '#c084fc'], maudite: ['coin', '#a3e635'], coeurtitan: ['heart', '#ffb020'], ages: ['hourglass', '#7dd3fc'], roi: ['combat', '#ffd27a']};
   const ED_C = {or: '#ffc857', prisme: '#7dd3fc', neg: '#c084fc'}, ED_TAG = {or: ['Or', 'Gold'], prisme: ['Prisme', 'Prism'], neg: ['Nég.', 'Neg.']};
   /* Dés Runiques : icône et couleur de chaque famille de face, et petit badge des faces spéciales */
@@ -69,7 +73,7 @@ const RogueUI = (() => {
   const kindName = k => k === 'J' ? name(E.Dice.FACES.joker.name) : name(E.Dice.FACES[E.Dice.KINDS[k]].name);
   const comboText = (id, levels) => name(E.Dice.COMBOS[id].desc).replace('#', num(E.Dice.multOf(levels, id)));
   const ACT_I = {basic: ['combat', '#ef6b6b'], parry: ['shield', '#7dd3fc'], skill: ['star', '#c084fc'], weapon: ['zap', '#ffb020']};
-  const BIO = {catacombes: ['Catacombes', 'Catacombs', '#d9c39a'], givre: ['Givre', 'Frost', '#7dd3fc'], forge: ['Forge', 'Forge', '#fb923c'], neant: ['Néant', 'Void', '#c084fc'], random: ['Aléatoire', 'Random', '#c6f135']};
+  const BIO = {catacombes: ['Catacombes', 'Catacombs', '#d9c39a'], givre: ['Givre', 'Frost', '#7dd3fc'], forge: ['Forge', 'Forge', '#fb923c'], neant: ['Néant', 'Void', '#c084fc'], random: ['Aléatoire', 'Random', '#e8b54a']};
   const NODE_C = {guardian: '#f472b6', combat: '#ef6b6b', elite: '#c084fc', mystery: '#7dd3fc', shop: '#ffc857', camp: '#fb923c', boss: '#ffb020'};
   const NODE = {combat: ['Combat', 'Fight'], elite: ['Élite', 'Elite'], mystery: ['Mystère', 'Mystery'], shop: ['Boutique', 'Shop'], camp: ['Feu de camp', 'Campfire'], boss: ['Boss', 'Boss'], guardian: ['Gardien', 'Guardian']};
   const PLUS_NOTE = {miroir: ['Version + : copie sa voisine en version +.', 'Plus version: copies its neighbour as a plus Rune.'], familier: ['Version + : la prochaine attaque fait ×1,75.', 'Plus version: the next attack deals ×1.75.'],
@@ -148,7 +152,7 @@ const RogueUI = (() => {
   function open() {
     if (el) return;
     css();
-    el = document.createElement('div'); el.id = 'rogue'; el.className = 'dnj';
+    el = document.createElement('div'); el.id = 'rogue'; el.className = 'dnj opening'; { const node = el; setTimeout(() => { try { node.classList.remove('opening'); } catch (e) {} }, 320); }
     el._onclose = () => { el = null; sel = -1; busy = false; screen = null; tip = null; try { RogueMusic.stop(); } catch (e) {} try { render(); } catch (e) {} };
     el.addEventListener('click', onClick);
     el.addEventListener('pointerdown', onDown);
@@ -390,6 +394,8 @@ const RogueUI = (() => {
     if (!host) return;
     const f = document.createElement('b'); f.className = 'dnjfloat ' + cls; f.textContent = text;
     f.style.left = 30 + Math.random() * 40 + '%';
+    /* Sur l'ennemi : au centre de son portrait, jamais sur ses intentions */
+    if (target === '.dnjenemy') { const port = host.querySelector('.dnjport'); if (port) { f.style.left = 38 + Math.random() * 24 + '%'; f.style.top = Math.round(port.offsetTop + port.offsetHeight * (/\bup\b/.test(cls) ? .2 : .5) - 18) + 'px'; } }
     host.appendChild(f); setTimeout(() => f.remove(), 1100);
   }
   /* Cascade : la Rune qui agit s'allume et grossit, les autres s'effacent un instant */
@@ -420,6 +426,8 @@ const RogueUI = (() => {
     if (!host) return;
     const b = document.createElement('b'); b.className = 'dnjbadge ' + cls; b.textContent = text;
     host.appendChild(b); setTimeout(() => b.remove(), 900);
+    /* Jamais coupé par le bord : on le ramène vers l'intérieur s'il dépasse */
+    try { const h = host.getBoundingClientRect(), w = el.getBoundingClientRect(), half = b.offsetWidth * 1.25 / 2 + 4, mid = h.left + h.width / 2, over = Math.max(0, w.left + half - mid) - Math.max(0, mid + half - w.right); if (over) b.style.marginLeft = Math.round(over) + 'px'; } catch (e) {}
     bump(`[data-rg-slot="${slot}"]`, 'pop');
   }
   /* Fait réagir toutes les Runes d'un type donné (Miroir compris) */
@@ -455,7 +463,7 @@ const RogueUI = (() => {
             try { haptic(8); } catch (e) {}
             await wait(310 * quick);
           }
-          if (ev.crit) { total.textContent = R.fmt(ev.dmg); total.classList.add('crit'); total.classList.remove('pulse'); void total.offsetWidth; total.classList.add('pulse'); float('.dnjrunes', t('CRITIQUE ×', 'CRIT ×') + num(ev.critMult || 2), 'note'); RogueSfx.play('mult', chain++); await wait(300 * quick); }
+          if (ev.crit) { total.textContent = R.fmt(ev.dmg); total.classList.add('crit'); total.classList.remove('pulse'); void total.offsetWidth; total.classList.add('pulse'); float('.dnjenemy', t('CRITIQUE ×', 'CRIT ×') + num(ev.critMult || 2), 'note up'); RogueSfx.play('mult', chain++); await wait(300 * quick); }
           light(-1); if (row) row.classList.remove('chain');
           total.classList.add('fly'); await wait(170 * quick);
           total.className = 'dnjtotal';
@@ -588,7 +596,7 @@ const RogueUI = (() => {
   }
 
   /* ---------- Affichage ---------- */
-  const hpBar = (cur, max, tag, color) => `<span class="dnjbar"><i data-rg-${tag} style="width:${Math.max(0, Math.min(100, cur / max * 100))}%;background:${color}"></i><b data-rg-${tag}t>${tag === 'ehp' ? R.fmt(cur) + ' / ' + R.fmt(max) : cur + ' / ' + max}</b></span>`;
+  const hpBar = (cur, max, tag, color) => `<span class="dnjbar ${tag}"><i data-rg-${tag} style="width:${Math.max(0, Math.min(100, cur / max * 100))}%"></i><b data-rg-${tag}t>${tag === 'ehp' ? R.fmt(cur) + ' / ' + R.fmt(max) : cur + ' / ' + max}</b></span>`;
   /* Bulles d'info : une vraie pop-up au-dessus de tout, qui ne décale rien. Un toucher n'importe où la ferme. */
   const tierList = tier => tier < 2 ? `<small>${t('Palier 1 : aucune règle en plus.', 'Tier 1: no extra rule.')}</small>`
     : `<em>${t(`Palier ${tier}`, `Tier ${tier}`)} · ${t(`+${Math.round((E.tierMods(tier).gold - 1) * 100)} % d’Or en combat`, `+${Math.round((E.tierMods(tier).gold - 1) * 100)}% Gold from fights`)}</em>${E.TIER_STEPS.slice(2, tier + 1).map(x => `<small>· ${name(x.text)}</small>`).join('')}`;
@@ -649,8 +657,8 @@ const RogueUI = (() => {
       ${inCombat ? '<b class="dnjtotal" data-rg-total></b>' : ''}</div>`;
   }
   /* Sacoche (2 potions) et Reliques de la run */
-  const sealTile = ed => `<span class="dnjrune dnjscroll dnjseal ed-${ed}" style="--rc:${ED_C[ed]}">${i('star', 24)}<u>${name(ED_TAG[ed])}</u></span>`;
-  const scrollTile = k => `<span class="dnjrune dnjscroll" style="--rc:${ACT_I[k][1]}">${i(ACT_I[k][0], 26)}</span>`;
+  const sealTile = ed => `<span class="dnjrune dnjscroll dnjseal dnjpic ed-${ed}" style="--rc:${ED_C[ed]}">${art('shop_prisme', i('star', 24))}<u>${name(ED_TAG[ed])}</u></span>`;
+  const scrollTile = k => `<span class="dnjrune dnjscroll dnjpic" style="--rc:${ACT_I[k][1]}">${art('shop_scroll', i(ACT_I[k][0], 26))}<em class="dnjpicb">${i(ACT_I[k][0], 12)}</em></span>`;
   const potBtn = (id, extra = '') => `<span class="dnjpot" style="--pc:${POT_C[id]}" ${extra}>${art('potion_' + id, i('flask', 19))}</span>`;
   const relBtn = (id, extra = '') => `<span class="dnjrel" style="--pc:${REL_I[id][1]}" ${extra}>${art('relic_' + id, i(REL_I[id][0], 17))}</span>`;
   function belt(r) {
@@ -736,7 +744,7 @@ const RogueUI = (() => {
         <div class="dnjfloors" aria-hidden="true">${marks}</div>
         <svg width="${W}" height="${H}" aria-hidden="true">${lines}</svg>${nodes}</div>
         <div class="dnjlegend">${['combat', 'elite', 'mystery', 'shop', 'camp', 'guardian', 'boss'].map(k => `<span style="color:${NODE_C[k]}">${i(k === 'guardian' ? 'elite' : k, 14)} <b>${name(NODE[k])}</b></span>`).join('')}</div></div>
-      <div class="dnjfoot"><small class="dnjpick">${t('Choisis une salle allumée pour avancer.', 'Pick a lit room to move on.')}</small>${r.code ? `<button class="dnjseedtag" data-rg="copyseed" data-code="${esc(r.code)}">Seed ${esc(r.code)} · ${t('Copier', 'Copy')}</button>` : ''}<button class="dnjseedtag" data-rg="exportlog">${t('Exporter le log', 'Export log')}</button><button class="dnjlink" data-rg="quit">${t('Abandonner la run', 'Abandon the run')}</button></div>`;
+      <div class="dnjfoot dnjmapfoot"><small class="dnjpick">${t('Choisis une salle allumée pour avancer.', 'Pick a lit room to move on.')}</small><div class="dnjmbar">${r.code ? `<button class="dnjseedtag" data-rg="copyseed" data-code="${esc(r.code)}" aria-label="${t('Copier la Seed', 'Copy the Seed')}">${i('copy', 13)}<span>Seed ${esc(r.code)}</span></button>` : ''}<button data-rg="exportlog" aria-label="${t('Exporter le log', 'Export log')}">${i('download', 13)}<span>${t('Log', 'Log')}</span></button><button class="quit" data-rg="quit" aria-label="${t('Abandonner la run', 'Abandon the run')}">${i('flag', 13)}<span>${t('Abandonner', 'Abandon')}</span></button></div></div>`;
   }
 
   function intentHtml(c) {
@@ -827,10 +835,10 @@ const RogueUI = (() => {
     const body = w.rune ? `<div class="dnjcard"><b>${t('Rune trouvée', 'Rune found')}</b></div>${runeCard(w.rune, 'take', '', eds[w.rune])}`
       : w.offer && w.offer.length ? `<div class="dnjcard"><b>${t('Choisis une récompense', 'Pick a reward')}</b><small>${t('1 Rune parmi 3, ou de l’Or.', '1 Rune out of 3, or Gold.')}</small></div>${w.offer.map(id => runeCard(id, 'take', '', eds[id])).join('')}` : '';
     const head = w.title || t('Victoire', 'Victory');
-    const scrollCard = (k, right = '') => `<span class="dnjrune" style="--rc:${ACT_I[k][1]}">${i(ACT_I[k][0], 26)}</span><span><b style="color:${ACT_I[k][1]}">${esc(name(E.MASTERY[k].name))}</b><small>${esc(name(E.MASTERY[k].desc))}</small></span>${right}`;
+    const scrollCard = (k, right = '') => `${scrollTile(k)}<span><b style="color:${ACT_I[k][1]}">${esc(name(E.MASTERY[k].name))}</b><small>${esc(name(E.MASTERY[k].desc))}</small></span>${right}`;
     const loot = (w.interest ? `<div class="dnjinterest">${i('coin', 16)}<span><b>+${w.interest} ${t('Or d’intérêts', 'Gold interest')}</b><small>${t(`+${E.INTEREST.gain} Or par tranche de ${E.INTEREST.per} Or en poche, ${w.interestCap || E.INTEREST.cap} au plus par combat.`, `+${E.INTEREST.gain} Gold per ${E.INTEREST.per} Gold held, ${w.interestCap || E.INTEREST.cap} at most per fight.`)}</small></span></div>` : '')
       + (w.scroll ? `<div class="dnjoffer grim">${scrollCard(w.scroll)}</div>` : '') + (w.relic ? `<div class="dnjoffer grim">${relBtn(w.relic)}<span><b style="color:${REL_I[w.relic][1]}">${t('Relique', 'Relic')} : ${esc(name(E.RELICS[w.relic].name))}</b><small>${esc(name(E.RELICS[w.relic].desc))}</small></span></div>` : '')
-      + (w.comboTaken ? `<div class="dnjoffer grim"><span class="dnjrune" style="--rc:#f5b942">${i('star', 26)}</span><span><b style="color:#f5b942">${t('Sceau de Combinaison', 'Combination Seal')} : ${esc(name(E.Dice.COMBOS[w.comboTaken].name))}</b><small>${t(`Niv. ${E.Dice.levelOf(r.combos, w.comboTaken)} pour toute la run.`, `Lv. ${E.Dice.levelOf(r.combos, w.comboTaken)} for the whole run.`)}</small></span></div>` : '')
+      + (w.comboTaken ? `<div class="dnjoffer grim"><span class="dnjrune dnjpic" style="--rc:#f5b942">${art('shop_combo', i('star', 26))}</span><span><b style="color:#f5b942">${t('Sceau de Combinaison', 'Combination Seal')} : ${esc(name(E.Dice.COMBOS[w.comboTaken].name))}</b><small>${t(`Niv. ${E.Dice.levelOf(r.combos, w.comboTaken)} pour toute la run.`, `Lv. ${E.Dice.levelOf(r.combos, w.comboTaken)} for the whole run.`)}</small></span></div>` : '')
       + (w.combos && w.combos.length ? `<div class="dnjcard"><b>${t('Sceau de Combinaison', 'Combination Seal')}</b><small>${t('Choisis 1 combinaison parmi 3 : +1 niveau pour toute la run.', 'Pick 1 combination out of 3: +1 level for the whole run.')}</small></div>${w.combos.map(id => comboCard(id, r.combos, `data-rg="takecombo" data-id="${id}"`)).join('')}` : '')
       + (w.potion ? `<div class="dnjoffer grim">${potBtn(w.potion)}<span><b style="color:${POT_C[w.potion]}">${esc(name(E.POTIONS[w.potion].name))}</b><small>${w.potionLost ? t('Ta sacoche est pleine : la potion reste là.', 'Your pouch is full: the potion stays here.') : esc(name(E.POTIONS[w.potion].desc))}</small></span></div>` : '');
     return `${top(r, head)}<div class="dnjbody"><div class="dnjhero mini">${i('star', 30)}<h2>${head}</h2><p>${w.text ? esc(w.text) : `+${w.gold} ${t('Or de run', 'run Gold')}${w.double ? ' ' + t('(doublé)', '(doubled)') : ''}${w.interest ? ' · ' + t(`+${w.interest} d’intérêts`, `+${w.interest} interest`) : ''}${w.crown ? ' · ' + t(`+${w.crown} Couronne d’Or`, `+${w.crown} Golden Crown`) : ''}`} · ${t('PV', 'HP')} ${r.hp} / ${r.player.maxHp}</p></div>${loot}${body}</div>
@@ -859,7 +867,7 @@ const RogueUI = (() => {
       </div></div>`;
   }
   const comboCard = (id, levels, attrs) => { const D = E.Dice, lv = D.levelOf(levels, id), up = D.levelUp(levels, id) || levels;
-    return `<button class="dnjoffer" ${attrs}><span class="dnjrune" style="--rc:#f5b942">${i('star', 26)}</span><span><b style="color:#f5b942">${esc(name(D.COMBOS[id].name))}</b><em>${t('Niv.', 'Lv.')} ${lv} → ${lv + 1} · ×${num(D.multOf(levels, id))} → ×${num(D.multOf(up, id))}</em><small>${esc(comboText(id, up))}</small></span></button>`; };
+    return `<button class="dnjoffer" ${attrs}><span class="dnjrune dnjpic" style="--rc:#f5b942">${art('shop_combo', i('star', 26))}</span><span><b style="color:#f5b942">${esc(name(D.COMBOS[id].name))}</b><em>${t('Niv.', 'Lv.')} ${lv} → ${lv + 1} · ×${num(D.multOf(levels, id))} → ×${num(D.multOf(up, id))}</em><small>${esc(comboText(id, up))}</small></span></button>`; };
   function shopView() {
     const r = run(), shop = r.pending.shop, cost = E.rerollCost(shop);
     if (r.pending.pick != null) { const it = shop.items[r.pending.pick];
@@ -880,7 +888,9 @@ const RogueUI = (() => {
     const tag = it => `<em class="dnjtag${it.sold ? ' sold' : r.gold < it.price ? ' poor' : ''}">${it.sold ? t('Vendu', 'Sold') : `${i('coin', 12)} ${it.price}`}</em>`;
     const items = shop.items.map((it, k) => { const d = R.get(it.id), rune = {id: it.id, ...(it.ed ? {ed: it.ed} : {})};
       return `<button class="dnjware big${it.sold ? ' sold' : ''}" data-rg="tip" data-k="b${k}" aria-label="${esc(runeName(rune))}">${runeTile(rune)}<b style="color:${RAR[d.rarity][2]}">${esc(name(d.name))}</b>${tag(it)}</button>`; }).join('');
-    const diceWares = (shop.booster ? `<button class="dnjware${shop.booster.sold ? ' sold' : ''}" data-rg="boost" ${shop.booster.sold ? 'disabled' : ''} aria-label="${t('Booster de Faces', 'Face Booster')}"><span class="dnjrune" style="--rc:#c084fc">${i('repeat', 24)}</span><small class="dnjwlab">${t('Booster de Faces', 'Face Booster')}</small>${tag(shop.booster)}</button>` : '') + (shop.combo ? `<button class="dnjware${shop.combo.sold ? ' sold' : ''}" data-rg="combo" ${shop.combo.sold ? 'disabled' : ''} aria-label="${t('Sceau de Combinaison', 'Combination Seal')}"><span class="dnjrune" style="--rc:#f5b942">${i('star', 24)}</span><small class="dnjwlab">${t('Sceau de Combinaison', 'Combination Seal')}</small>${tag(shop.combo)}</button>` : '');
+    const diceCard = (it, act, pic, title, desc) => it ? `<button class="dnjdcard${it.sold ? ' sold' : ''}" data-rg="${act}" ${it.sold ? 'disabled' : ''} aria-label="${title}"><span class="dnjdart">${art(pic, i('star', 30))}</span><b>${title}</b><small>${desc}</small>${tag(it)}</button>` : '';
+    const diceWares = diceCard(shop.booster, 'boost', 'shop_booster', t('Booster de Faces', 'Face Booster'), t('1 face spéciale parmi 3, à poser sur un dé.', '1 special face out of 3, to set on a die.'))
+      + diceCard(shop.combo, 'combo', 'shop_combo', t('Sceau de Combinaison', 'Combination Seal'), t('+1 niveau à 1 combinaison parmi 3.', '+1 level to 1 combination out of 3.'));
     const small = [
       ...(shop.scrolls || []).map((it, k) => `<button class="dnjware${it.sold ? ' sold' : ''}" data-rg="tip" data-k="c${k}" aria-label="${esc(name(E.MASTERY[it.id].name))}">${scrollTile(it.id)}${tag(it)}</button>`),
       ...(shop.relic ? [`<button class="dnjware${shop.relic.sold ? ' sold' : ''}" data-rg="tip" data-k="x" aria-label="${esc(name(E.RELICS[shop.relic.id].name))}">${relBtn(shop.relic.id)}${tag(shop.relic)}</button>`] : []),
@@ -987,7 +997,7 @@ const RogueUI = (() => {
     return `${top(r, t('Combat', 'Fight'))}<div class="dnjbody"><div class="dnjhero mini dnjante"><div class="dnjport mob">${enemyArt(a.enemy, 'mob')}</div><h2>${esc(name(d.name))}</h2>${d.passive ? `<p><b>${esc(name(d.passive.name))}</b> : ${esc(name(d.passive.desc))}</p>` : ''}</div>
       <div class="dnjcamp">
         <button class="dnjchoice fightc" data-rg="fight"><span class="dnjmed">${i('combat', 34)}</span><b>${t('Combattre', 'Fight')}</b><small>${t('Si tu gagnes : de l’Or, une Rune au choix et tes intérêts.', 'If you win: Gold, a Rune of your choice and your interest.')}</small></button>
-        <button class="dnjchoice dodgec" data-rg="dodge"><span class="dnjmed">${i('left', 34)}</span><b>${t('Esquiver', 'Dodge')}</b><strong>${esc(name(o.name))}</strong><small>${esc(name(o.desc))} ${t('Mais ni Or, ni Rune, ni intérêts pour cette salle.', 'But no Gold, no Rune and no interest for this room.')}</small></button>
+        <button class="dnjchoice dodgec" data-rg="dodge"><span class="dnjmed">${i('wind', 34)}</span><b>${t('Esquiver', 'Dodge')}</b><strong>${esc(name(o.name))}</strong><small>${esc(name(o.desc))} ${t('Mais ni Or, ni Rune, ni intérêts pour cette salle.', 'But no Gold, no Rune and no interest for this room.')}</small></button>
       </div></div>`;
   }
   const noteView = () => { const r = run(); return `${top(r, name(NODE[r.nodeType] || NODE.mystery))}<div class="dnjbody"><div class="dnjhero mini">${i(r.nodeType === 'shop' ? 'shop' : 'mystery', 34)}<h2>${name(NODE[r.nodeType] || NODE.mystery)}</h2><p>${esc(r.pending.note)}</p></div></div><div class="dnjfoot"><button class="dnjbtn primary" data-rg="skip">${t('Continuer', 'Continue')}</button></div>`; };
@@ -1009,6 +1019,7 @@ const RogueUI = (() => {
     try { pop = popHtml(); } catch (err) { tip = null; }
     el.innerHTML = html + pop; el.dataset.phase = screen || (r ? r.phase : 'lobby');
     el.classList.toggle('arena', !!r && r.phase === 'combat' && ART.has('arena_dungeon_bg'));
+    el.classList.toggle('ambient', !!r && !screen && ['event', 'note', 'ante', 'reward', 'bossWin'].includes(r.phase));
     el.dataset.biome = r && r.biome ? r.biome : '';
     /* Musique : une piste pour le Gardien, une pour les Boss et tout le Mode Infini, une pour les combats, une pour la fin de run, et l'exploration partout ailleurs */
     try { const c = combat(); RogueMusic.play(!r && screen === 'summary' ? 'victory' : r && !screen && r.phase === 'combat' && c ? (c.guardian ? 'guardian' : c.enemy.tier === 'boss' || r.infinite ? 'boss' : 'fight') : 'calm'); } catch (e) {}
@@ -1137,19 +1148,19 @@ const RogueUI = (() => {
     if (styled) return; styled = true;
     const s = document.createElement('style');
     s.textContent = `
-.dnj{position:fixed;inset:0;z-index:15;background:radial-gradient(120% 70% at 50% 0%,#1d1730 0%,#0c0d12 60%);color:#eef0f3;display:flex;flex-direction:column;padding:calc(var(--sat,0px) + 6px) 0 env(safe-area-inset-bottom);font-size:14px;overflow:hidden;animation:dnjIn .22s ease both;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.dnj{position:fixed;inset:0;z-index:15;background:radial-gradient(120% 70% at 50% 0%,#1d1730 0%,#0c0d12 60%);color:#eef0f3;display:flex;flex-direction:column;padding:calc(var(--sat,0px) + 6px) 0 env(safe-area-inset-bottom);font-size:14px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 @keyframes dnjIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .dnj *{box-sizing:border-box}.dnj button{font:inherit;color:inherit;cursor:pointer}.dnj small{color:#9aa3b2;font-size:12px;line-height:1.35}.dnj .dnji{flex:none;vertical-align:-3px}
 .dnjtop{display:flex;align-items:center;gap:10px;padding:4px 12px 8px;position:relative}.dnjtop>b{flex:1;font-size:16px}.dnjx{background:#ffffff14;border:0;border-radius:10px;width:36px;height:36px;display:grid;place-items:center}
 .dnjgold{display:inline-flex;align-items:center;gap:5px;background:#ffb02022;color:#ffc857;border-radius:99px;padding:5px 10px;font-weight:800}.dnjbeta{font-style:normal;font-size:10px;background:#c084fc33;color:#d8b4fe;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
 .dnjbody{flex:1;overflow-y:auto;padding:4px 14px 12px;display:flex;flex-direction:column;gap:10px;max-width:560px;width:100%;margin:0 auto}
 .dnjfoot{padding:8px 14px 10px;display:flex;flex-direction:column;gap:8px;max-width:560px;width:100%;margin:0 auto}
-.dnjbtn{border:1px solid #2c313a;background:#20242b;border-radius:12px;padding:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}.dnj .dnjbtn.primary{background:#c6f135;color:#141a00;border-color:#c6f135}.dnjbtn:disabled{opacity:.45}
+.dnjbtn{border:1px solid #2c313a;background:#20242b;border-radius:12px;padding:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}.dnj .dnjbtn.primary{background:#e8b54a;color:#141a00;border-color:#e8b54a}.dnjbtn:disabled{opacity:.45}
 .dnjlink{background:none;border:0;color:#8d95a3;text-decoration:underline;padding:6px;font-size:12.5px}
 .dnjhero{text-align:center;padding:14px 8px 6px;color:#d8b4fe}.dnjhero h2{margin:6px 0 4px;color:#fff;font-size:22px}.dnjhero p{margin:0;color:#aab2c0;line-height:1.4}.dnjhero.mini{padding:6px 8px 2px}.dnjhero.mini h2{font-size:19px}
 .dnjcard{background:#181b20;border:1px solid #2c313a;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}.dnjrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .dnjkeys{display:flex;gap:4px}.dnjkey{color:#3a4050}.dnjkey.on{color:#ffc857}
-.dnjbonus{display:flex;gap:9px;align-items:flex-start;color:#6b7383}.dnjbonus span{display:flex;flex-direction:column}.dnjbonus b{font-size:13px}.dnjbonus.on{color:#c6f135}.dnjbonus.on b{color:#eef0f3}
+.dnjbonus{display:flex;gap:9px;align-items:flex-start;color:#6b7383}.dnjbonus span{display:flex;flex-direction:column}.dnjbonus b{font-size:13px}.dnjbonus.on{color:#e8b54a}.dnjbonus.on b{color:#eef0f3}
 .dnjstats{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.dnjstats span{display:flex;align-items:center;gap:6px;font-weight:700}.dnjnote{color:#8d95a3;font-size:12px;line-height:1.4;margin:0;text-align:center}
 .dnjrunes{padding:2px 12px 6px;position:relative;max-width:560px;width:100%;margin:0 auto}.dnjslots{display:flex;align-items:center;justify-content:center;gap:2px}.dnjsep{width:10px;height:2px;background:#3a4050;border-radius:2px}
 .dnjslot{background:none;border:0;padding:0;touch-action:none;position:relative;transition:transform .18s cubic-bezier(.2,.9,.3,1.25)}.dnjslot.drag{transition:none;z-index:6;filter:drop-shadow(0 12px 14px #000a)}.dnjslot.drop{transition:transform .14s ease-out;z-index:6}.dnj.dragging .dnjsep{opacity:0}.dnjsep{transition:opacity .12s}.dnjslot.on .dnjrune{box-shadow:0 0 0 2px #fff,0 0 18px -2px var(--rc,#fff)}
@@ -1181,7 +1192,7 @@ const RogueUI = (() => {
 .dnjacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 14px 10px;max-width:560px;width:100%;margin:0 auto}
 .dnjact{position:relative;text-align:left;border:1px solid #2c313a;background:#1b1f26;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-height:58px}.dnjact b{font-size:14.5px;padding-right:42px}.dnjact em{position:absolute;top:9px;right:10px;font-style:normal;font-size:11.5px;font-weight:800;color:#ffc857}
 .dnjact.basic{border-color:#ef444477}.dnjact.parry{border-color:#7dd3fc77}.dnjact.skill{border-color:#c084fc77}.dnjact.weapon{border-color:#ffb02077}.dnjact[aria-disabled="true"]{opacity:.42}.dnjact:active{transform:scale(.97)}
-.dnj .dnjend{grid-column:1/-1;border:0;border-radius:12px;background:#c6f135;color:#141a00;font-weight:900;padding:12px}.dnj.busy .dnjacts{opacity:.6}
+.dnj .dnjend{grid-column:1/-1;border:0;border-radius:12px;background:#e8b54a;color:#141a00;font-weight:900;padding:12px}.dnj.busy .dnjacts{opacity:.6}
 .dnjfloat{position:absolute;top:34%;font-size:26px;font-weight:900;color:#fff;text-shadow:0 2px 6px #000,0 0 2px #000;pointer-events:none;animation:dnjFloat 1.05s ease-out forwards;z-index:6;white-space:nowrap;transform:translateX(-50%)}
 .dnjfloat.crit{color:#ffc857;font-size:36px}.dnjfloat.bleed{color:#ff6b6b;font-size:21px}.dnjfloat.hurt{color:#ff6b6b}.dnjfloat.shield{color:#7dd3fc;font-size:20px}.dnjfloat.heal{color:#4ade80;font-size:20px}.dnjfloat.note{color:#d8b4fe;font-size:16px}.dnjfloat.rip{color:#7dd3fc}.dnjfloat.gold{color:#ffc857;font-size:15px;top:30px;left:auto!important;right:12px;transform:none}
 @keyframes dnjFloat{0%{opacity:0;margin-top:14px;scale:.6}15%{opacity:1;scale:1.15}30%{scale:1}100%{opacity:0;margin-top:-46px}}
@@ -1189,8 +1200,8 @@ const RogueUI = (() => {
 
 .dnjnode{position:absolute;transform:translate(-50%,-50%);width:50px;height:50px;border-radius:50%;border:2px solid #3a4050;background:#181b20;color:#8d95a3;display:grid;place-items:center;padding:0}.dnjnode:disabled{opacity:.75}
 .dnjnode.elite{color:#c084fc;border-color:#c084fc88}.dnjnode.shop{color:#ffc857;border-color:#ffc85788}.dnjnode.camp{color:#fb923c;border-color:#fb923c88}.dnjnode.mystery{color:#7dd3fc;border-color:#7dd3fc88}.dnjnode.combat{color:#ff8a8a;border-color:#ef444488}
-.dnjnode.boss{width:68px;height:68px;color:#ffc857;border-color:#ffc857;background:#2a2110}.dnjnode.open{opacity:1;box-shadow:0 0 0 3px #c6f13555,0 0 20px #c6f13566;border-color:#c6f135;animation:dnjPulse 1.4s ease-in-out infinite}.dnjnode.here{background:#c6f135;color:#141a00;border-color:#c6f135;opacity:1}.dnjnode.done{opacity:.4}
-@keyframes dnjPulse{50%{box-shadow:0 0 0 6px #c6f13533,0 0 26px #c6f13588}}
+.dnjnode.boss{width:68px;height:68px;color:#ffc857;border-color:#ffc857;background:#2a2110}.dnjnode.open{opacity:1;box-shadow:0 0 0 3px #e8b54a55,0 0 20px #e8b54a66;border-color:#e8b54a;animation:dnjPulse 1.4s ease-in-out infinite}.dnjnode.here{background:#e8b54a;color:#141a00;border-color:#e8b54a;opacity:1}.dnjnode.done{opacity:.4}
+@keyframes dnjPulse{50%{box-shadow:0 0 0 6px #e8b54a33,0 0 26px #e8b54a88}}
 .dnjlegend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;color:#8d95a3;font-size:11.5px;padding:2px 0 6px}.dnjlegend span{display:inline-flex;align-items:center;gap:4px}.dnjpick{text-align:center}
 .dnjoffer{display:flex;gap:12px;align-items:center;text-align:left;background:#181b20;border:1px solid #2c313a;border-radius:14px;padding:10px;width:100%}.dnjoffer>span:nth-child(2){display:flex;flex-direction:column;gap:2px;min-width:0}.dnjoffer em{font-style:normal;font-size:11px;color:#8d95a3}.dnjoffer:disabled{opacity:.45}.dnjoffer.shopit>span:nth-child(2){flex:1}.dnjoffer.sold{opacity:.4}.dnjbuy{flex:none;border:0;border-radius:10px;background:#ffc857;color:#201600;font-weight:900;padding:9px 11px;display:inline-flex;align-items:center;gap:5px;min-width:64px;justify-content:center}.dnj .dnjbuy{color:#201600}.dnjbuy:disabled{background:#2c313a;color:#8d95a3}.dnj .dnjbuy:disabled{color:#8d95a3}.dnjbuy.sell{background:#20242b;border:1px solid #3a4050}.dnj .dnjbuy.sell{color:#eef0f3}.dnjh{margin:8px 2px 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#d8b4fe}.dnjoffer.grim{cursor:default}.dnjoffer.locked{background:#131519}.dnjrune.sil img{filter:grayscale(1) brightness(.3) contrast(1.3) blur(.6px)}.dnjrune.sil>.dnji{opacity:.25}.dnjrune.sil>i{position:absolute;inset:0;display:grid;place-items:center;color:#8d95a3}.dnjoffer:active{transform:scale(.98)}
 .dnjbelt{display:flex;align-items:center;gap:7px;padding:0 14px 6px;max-width:560px;width:100%;margin:0 auto;min-height:36px}.dnjbelt small{font-size:11.5px}.dnjbsep{width:1px;height:22px;background:#3a4050;margin:0 3px}
@@ -1200,11 +1211,11 @@ const RogueUI = (() => {
 .dnjinfo>.dnjbuy{margin-left:auto}
 .dnjact{min-height:74px;gap:1px}.dnjact strong{font-size:13.5px;font-weight:800;color:#eef0f3}.dnjact.basic strong{color:#ff9d9d}.dnjact.parry strong{color:#9bdcff}.dnjact.skill strong{color:#dcc0ff}.dnjact.weapon strong{color:#ffd27a}.dnjact small{font-size:11.5px;line-height:1.25}
 .dnjfam{background:#ffffff10;border:1px solid #c084fc55;border-radius:99px;padding:4px 8px 4px 7px;display:inline-flex;align-items:center;gap:4px;color:#c084fc}.dnjfam.on{background:#c084fc33}.dnjfam u{text-decoration:none;font-size:11px;font-weight:900;width:15px;height:15px;border-radius:50%;background:#c084fc;color:#14101d;display:grid;place-items:center;margin-left:2px}
-.dnjap i.bonus.on{background:#c6f135;border-color:#c6f135;box-shadow:0 0 8px #c6f135}.dnjap.gain{animation:dnjGain .5s ease-out}@keyframes dnjGain{30%{transform:scale(1.25);filter:brightness(1.6)}}
-.dnjfloat.ap{color:#c6f135;font-size:30px;top:10%}.dnjfloat.wide{font-size:14px;white-space:normal;width:260px;text-align:center;left:50%!important}
+.dnjap i.bonus.on{background:#e8b54a;border-color:#e8b54a;box-shadow:0 0 8px #e8b54a}.dnjap.gain{animation:dnjGain .5s ease-out}@keyframes dnjGain{30%{transform:scale(1.25);filter:brightness(1.6)}}
+.dnjfloat.ap{color:#e8b54a;font-size:30px;top:10%}.dnjfloat.wide{font-size:14px;white-space:normal;width:260px;text-align:center;left:50%!important}
 .dnjmapwrap{background:#0b0908}.dnjmap{border-radius:18px;border:1px solid #4a3a28;box-shadow:inset 0 0 60px 18px #000c,inset 0 0 0 4px #1b140d,0 10px 30px -12px #000;margin:4px 0 2px;
   background:radial-gradient(120% 80% at 50% 0%,#3a2c1d55,#0000 60%),radial-gradient(90% 60% at 20% 70%,#2d241955,#0000 70%),radial-gradient(70% 50% at 85% 40%,#33271b44,#0000 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .55  0 0 0 0 .45  0 0 0 0 .32  0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(#1c1610,#120e0a)}
-.dnjmap>svg{position:absolute;inset:0;overflow:visible}.dnjmap>svg path{fill:none;stroke:var(--p1,#7a6548);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:1 9;opacity:.75}.dnjmap>svg path.done{stroke:var(--p2,#d9c39a);stroke-dasharray:7 7;opacity:.95}.dnjmap>svg path.live{stroke:#c6f135;stroke-dasharray:7 8;opacity:1;animation:dnjDash 1s linear infinite;filter:drop-shadow(0 0 4px #c6f13599)}@keyframes dnjDash{to{stroke-dashoffset:-15}}
+.dnjmap>svg{position:absolute;inset:0;overflow:visible}.dnjmap>svg path{fill:none;stroke:var(--p1,#7a6548);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:1 9;opacity:.75}.dnjmap>svg path.done{stroke:var(--p2,#d9c39a);stroke-dasharray:7 7;opacity:.95}.dnjmap>svg path.live{stroke:#e8b54a;stroke-dasharray:7 8;opacity:1;animation:dnjDash 1s linear infinite;filter:drop-shadow(0 0 4px #e8b54a99)}@keyframes dnjDash{to{stroke-dashoffset:-15}}
 .dnjplaque{position:absolute;left:50%;top:12px;transform:translateX(-50%);text-align:center;padding:5px 22px 7px;white-space:nowrap;background:linear-gradient(#2a1f12,#1a130b);border:1px solid #8a6a2f;border-radius:6px;box-shadow:0 4px 14px #000a,inset 0 0 0 2px #120d07}.dnjplaque:before,.dnjplaque:after{content:'';position:absolute;top:50%;width:18px;height:1px;background:#8a6a2f}.dnjplaque:before{right:100%}.dnjplaque:after{left:100%}
 .dnjplaque small{display:block;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#b8975a}.dnjplaque b{font-size:16px;color:#ffd98a;font-family:Georgia,'Times New Roman',serif;letter-spacing:.02em}
 .dnjfloors i{position:absolute;left:8px;transform:translateY(-50%);font-style:normal;font-size:11px;font-family:Georgia,serif;color:#6e5b43}
@@ -1213,9 +1224,9 @@ const RogueUI = (() => {
 .dnjnode>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;overflow:hidden}.dnjnode .dnji{display:block;margin:0;vertical-align:0;filter:drop-shadow(0 1px 2px #000)}.dnjnode img{width:100%;height:100%;object-fit:cover}
 .dnjnode:disabled{filter:saturate(.75) brightness(.8)}.dnjnode.done{filter:grayscale(.85) brightness(.55);box-shadow:0 0 0 3px #0e0a07}
 .dnj .dnjnode.boss{width:84px;height:84px;border-width:3px;background:#1a1208;box-shadow:0 0 0 3px #0e0a07,0 0 0 5px #8a6a2f,0 0 30px -2px #ffb020aa,0 8px 14px -4px #000}.dnjnode.boss:disabled{filter:none}.dnjnode.boss em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);color:#ffd98a;filter:drop-shadow(0 2px 3px #000);font-style:normal}
-.dnj .dnjnode.open{filter:none;border-color:#c6f135;box-shadow:0 0 0 3px #0e0a07,0 0 0 5px #c6f13588,0 0 22px #c6f13599,inset 0 -5px 9px #000a;animation:dnjPulse 1.4s ease-in-out infinite}
+.dnj .dnjnode.open{filter:none;border-color:#e8b54a;box-shadow:0 0 0 3px #0e0a07,0 0 0 5px #e8b54a88,0 0 22px #e8b54a99,inset 0 -5px 9px #000a;animation:dnjPulse 1.4s ease-in-out infinite}
 .dnj .dnjnode.here{filter:none;background:radial-gradient(circle at 35% 28%,#e9ff8a,#9fc81f 75%);color:#141a00;border-color:#f0ffb0}
-@keyframes dnjPulse{50%{box-shadow:0 0 0 3px #0e0a07,0 0 0 8px #c6f13544,0 0 30px #c6f135cc,inset 0 -5px 9px #000a}}
+@keyframes dnjPulse{50%{box-shadow:0 0 0 3px #0e0a07,0 0 0 8px #e8b54a44,0 0 30px #e8b54acc,inset 0 -5px 9px #000a}}
 .dnjlegend b{font-weight:600;color:#a89a84}
 .dnjslots.n5 .dnjrune{width:58px;height:58px}.dnjslots.n5 .dnjsep{width:5px}.dnjslots.n6 .dnjrune{width:49px;height:49px;border-radius:11px}.dnjslots.n6 .dnjsep{width:3px}.dnjslots.n6 .dnjrune small{font-size:8.5px}
 .dnjhelp{flex:none;width:24px;height:24px;margin-left:6px;border-radius:50%;border:1px solid #4a5263;background:#1b1f26;color:#b8c0cc;font:italic 700 13px Georgia,serif;display:grid;place-items:center;padding:0}
@@ -1273,8 +1284,8 @@ const RogueUI = (() => {
 .dnjreroll{align-self:center;width:auto;padding:10px 18px;border-radius:99px;background:#1b1f26e6}
 .dnjpoph{display:flex;gap:12px;align-items:center}.dnjpoph>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}.dnjpoph>.dnjpot,.dnjpoph>.dnjrel{width:64px;height:64px;border-radius:14px}.dnjpoph>.dnjpot{border-radius:50%}
 .dnjpopf{flex-wrap:wrap}.dnjpopf .dnjbtn{flex:1 1 120px}.dnj .dnjbtn.sellb{background:#2a2118;border-color:#8a6a2f;color:#ffd98a}
-.dnjrune s{position:absolute;top:0;right:0;z-index:2;text-decoration:none;font-size:9.5px;font-weight:900;line-height:1;padding:3px 5px;border-radius:0 0 0 8px;color:#14161b;background:#c6f135;box-shadow:-1px 1px 4px #0008}.dnjrune em+s{top:15px;border-radius:8px 0 0 8px}
-.dnjware.big .dnjrune s{font-size:12px;padding:4px 7px}.dnjstat{display:block;color:#c6f135!important;font-weight:700}
+.dnjrune s{position:absolute;top:0;right:0;z-index:2;text-decoration:none;font-size:9.5px;font-weight:900;line-height:1;padding:3px 5px;border-radius:0 0 0 8px;color:#14161b;background:#e8b54a;box-shadow:-1px 1px 4px #0008}.dnjrune em+s{top:15px;border-radius:8px 0 0 8px}
+.dnjware.big .dnjrune s{font-size:12px;padding:4px 7px}.dnjstat{display:block;color:#e8b54a!important;font-weight:700}
 .dnj[data-biome=givre] .dnjmap,.dnj[data-biome=forge] .dnjmap,.dnj[data-biome=neant] .dnjmap{background:linear-gradient(#0000004d,#0000004d),var(--mapbg) center/100% 100% no-repeat,#120e0a;border-color:var(--p1);box-shadow:inset 0 0 0 1px #0008,0 10px 30px -12px #000}
 .dnjbio{--bc:#d9c39a;flex:none;border-radius:99px;border:1px solid color-mix(in srgb,var(--bc) 60%,#0000);background:color-mix(in srgb,var(--bc) 14%,#14161b);color:var(--bc);font-size:11.5px;font-weight:800;padding:4px 9px}
 .dnjbiomes{gap:8px}.dnj .dnjbiome{--bc:#d9c39a;display:flex;gap:10px;align-items:center;text-align:left;width:100%;padding:8px;border-radius:12px;border:1.5px solid #2c313a;background:#14161b;color:#eef0f3}
@@ -1283,8 +1294,8 @@ const RogueUI = (() => {
 .dnjbiome>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.dnjbiome b{font-size:14.5px;color:var(--bc)}.dnjbiome em{font-style:normal;font-size:11.5px;font-weight:700;color:#c9cfd8}.dnjbiome small{font-size:11.5px;line-height:1.3;color:#8d95a3}
 .dnjchip.ice{color:#bfe9ff;background:#7dd3fc22}
 .dnj .dnjnode.guardian{width:72px;height:72px;border-width:3px;box-shadow:0 0 0 3px #0e0a07,0 0 0 5px #f472b688,0 0 26px -2px #f472b6aa,0 8px 14px -4px #000}.dnjnode.guardian em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#f9a8d4;text-shadow:0 1px 4px #000;white-space:nowrap}
-.dnjtierrow{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.dnj .dnjtier{height:34px;border-radius:9px;border:1.5px solid #2c313a;background:#14161b;color:#c9cfd8;font-weight:900;font-size:13.5px;padding:0;display:grid;place-items:center}.dnj .dnjtier.on{border-color:#c6f135;background:#c6f13522;color:#c6f135}.dnj .dnjtier:disabled{opacity:.45}
-.dnjtierinfo{display:flex;flex-direction:column;gap:2px}.dnjtierinfo em{font-style:normal;font-weight:800;font-size:12.5px;color:#c6f135}.dnjtierinfo small{color:#c9cfd8}
+.dnjtierrow{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.dnj .dnjtier{height:34px;border-radius:9px;border:1.5px solid #2c313a;background:#14161b;color:#c9cfd8;font-weight:900;font-size:13.5px;padding:0;display:grid;place-items:center}.dnj .dnjtier.on{border-color:#e8b54a;background:#e8b54a22;color:#e8b54a}.dnj .dnjtier:disabled{opacity:.45}
+.dnjtierinfo{display:flex;flex-direction:column;gap:2px}.dnjtierinfo em{font-style:normal;font-weight:800;font-size:12.5px;color:#e8b54a}.dnjtierinfo small{color:#c9cfd8}
 .dnjlastrel{display:flex;flex-wrap:wrap;gap:6px}.dnjbossrel>.dnjrel{width:64px!important;height:64px!important;border-radius:14px}
 .dnjbossrel{border-color:color-mix(in srgb,var(--pc) 55%,#0000)!important;box-shadow:0 0 18px -8px var(--pc)}.dnjbossrel u{text-decoration:none;font-weight:800;color:#ff8a8a}
 .dnjact em.up{color:#ff8a8a;font-weight:900}
@@ -1305,8 +1316,8 @@ const RogueUI = (() => {
 .dnjrune.stone{animation:dnjStone .45s ease-out}@keyframes dnjStone{0%{filter:brightness(2.4)}100%{filter:none}}
 .dnjrunes.locked .dnjslots{outline:1.5px dashed #c084fc;outline-offset:5px;border-radius:14px}.dnjrunes.locked .dnjslot{cursor:not-allowed}.dnjrunes.locked .dnjsep{background:#c084fc66}
 .dnjlock{width:fit-content;margin-left:auto;margin-right:auto;display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:#dcc0ff;background:#c084fc26;border:1px solid #c084fc88;border-radius:99px;padding:2px 10px;margin-bottom:6px}
-.dnjdecks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dnj .dnjdeck{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;padding:9px 11px;border-radius:12px;border:1.5px solid #2c313a;background:#14161b;color:#eef0f3}.dnj .dnjdeck.on{border-color:#c6f135;background:#c6f13518}.dnjdeck b{font-size:14.5px}.dnjdeck.on b{color:#c6f135}.dnjdeck em{font-style:normal;font-size:11.5px;color:#8d95a3}
-.dnj .dnjseedin{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1.5px solid #2c313a;background:#0f1116;color:#eef0f3;font:700 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}.dnj .dnjseedin::placeholder{font-weight:500;letter-spacing:0;text-transform:none;color:#6c7480}.dnj .dnjseedin:focus{outline:none;border-color:#c6f135}
+.dnjdecks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dnj .dnjdeck{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;padding:9px 11px;border-radius:12px;border:1.5px solid #2c313a;background:#14161b;color:#eef0f3}.dnj .dnjdeck.on{border-color:#e8b54a;background:#e8b54a18}.dnjdeck b{font-size:14.5px}.dnjdeck.on b{color:#e8b54a}.dnjdeck em{font-style:normal;font-size:11.5px;color:#8d95a3}
+.dnj .dnjseedin{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1.5px solid #2c313a;background:#0f1116;color:#eef0f3;font:700 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}.dnj .dnjseedin::placeholder{font-weight:500;letter-spacing:0;text-transform:none;color:#6c7480}.dnj .dnjseedin:focus{outline:none;border-color:#e8b54a}
 .dnjchoice.fightc{--hc:#ef4444}.dnjchoice.dodgec{--hc:#7dd3fc}.dnjchoice strong{color:var(--hc)}.dnjante .dnjport{width:132px;margin:0 auto 4px;box-shadow:none}
 .dnjdaily{border-color:#f5b94266}.dnjrank{display:grid;gap:4px;margin-top:8px}.dnjrank span{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:10px;background:#ffffff0a;font-size:13px}.dnjrank span.me{background:#f5b9421f;color:#ffe2a3}.dnjrank em{font-style:normal;color:#aeb6c2}
 .dnjseals{display:grid;grid-template-columns:auto repeat(4,1fr);gap:4px;margin-top:8px;font-size:12px;align-items:center}.dnjseals i{font-style:normal;text-align:center;padding:5px 2px;border-radius:8px;background:#ffffff0a;color:#6f7786;font-weight:800}.dnjseals i.on{background:color-mix(in srgb,var(--bc) 22%,#14161b);color:var(--bc)}.dnjseals em{font-style:normal;color:#aeb6c2;text-align:center;font-size:10.5px}.dnjseals b{font-size:12px}
@@ -1348,6 +1359,64 @@ const RogueUI = (() => {
 .dnj .dnjlogb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.dnj .dnjlogb .dnjbtn{flex:1 1 140px}.dnj .dnjpopf{flex-wrap:wrap}
 .dnj .dnjseedtag{background:#ffffff10;border:1px solid #3a4050;border-radius:99px;padding:5px 12px;color:#c9cfd8;font:700 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
 @media (max-height:700px){.dnjrune{width:56px;height:56px}.dnjslots.n5 .dnjrune{width:52px;height:52px}.dnjslots.n6 .dnjrune{width:47px;height:47px}.dnjport{width:min(34vw,130px)}.dnjact{min-height:50px;padding:8px 10px}.dnjtotal{font-size:28px}}
+/* ================= v11.2 : habillage dark fantasy (or vieilli, rouge sang, fer et pierre) ================= */
+.dnj{--gold1:#f3cf7a;--gold2:#d9a441;--gold3:#8a5a16;--iron1:#4b4436;--iron2:#211d17;--blood1:#b3262f;--blood2:#5e0f17;isolation:isolate;box-shadow:0 0 0 80px #0c0d12}
+.dnj.opening{animation:dnjIn .22s ease both}
+/* Boutons : acier sombre pour les secondaires, or forgé pour l'action principale, rouge sang pour le combat */
+.dnj .dnjbtn{border:1px solid #4b4436;border-radius:11px;background:linear-gradient(#2c2a27,#191816);color:#e9e2d2;box-shadow:inset 0 1px 0 #ffffff1c,inset 0 -2px 0 #0007,0 2px 0 #08080a,0 6px 10px -6px #000;text-shadow:0 1px 0 #000a;transition:transform .1s,filter .1s}
+.dnj .dnjbtn:active{transform:translateY(2px);filter:brightness(.92);box-shadow:inset 0 1px 0 #ffffff1c,0 0 0 #000}
+.dnj .dnjbtn.primary{border:1px solid #f6dc9a;background:linear-gradient(#f1c865 0%,#d39a34 46%,#a66f18 100%);color:#2a1800;text-shadow:0 1px 0 #ffe9a866;box-shadow:inset 0 1px 0 #fff3c9cc,inset 0 -3px 0 #6f4708,0 0 0 1px #4a3006,0 3px 0 #2b1b03,0 8px 14px -6px #000}
+.dnj .dnjbtn.primary:disabled,.dnj .dnjbtn:disabled{filter:grayscale(.7) brightness(.75);opacity:.6}
+.dnj .dnjdbtns .dnjbtn.primary{border-color:#e0b458;background:linear-gradient(#c5303a 0%,#8f1822 50%,#5a0d14 100%);color:#ffe9d2;text-shadow:0 1px 2px #000c;box-shadow:inset 0 1px 0 #ff9aa066,inset 0 -3px 0 #3a060b,0 0 0 1px #2a0508,0 3px 0 #1c0305,0 0 16px -4px #c5303a,0 8px 14px -6px #000}
+.dnj .dnjend{background:linear-gradient(#f1c865,#a66f18);color:#2a1800}
+.dnj .dnjx{background:linear-gradient(#2c2a27,#191816);border:1px solid #4b4436;box-shadow:inset 0 1px 0 #ffffff1c}
+.dnj .dnjlink{color:#a89b82}
+/* Barres de PV : cadre de fer, liquide en dégradé avec reflet */
+.dnj .dnjbar{height:20px;border-radius:7px;border:1px solid #6b5b3a;background:linear-gradient(#050506,#17140f);box-shadow:inset 0 2px 5px #000,0 0 0 1px #0b0a08,0 0 0 2px #2e281d,0 2px 4px #000a}
+.dnjbar i{border-radius:5px 3px 3px 5px;box-shadow:inset 0 1px 0 #ffffff59,inset 0 -5px 6px #0007,2px 0 6px -1px #000}
+.dnjbar.ehp i{background:linear-gradient(#f0525a 0%,#b81c28 42%,#7a0e18 100%)}.dnjbar.php i{background:linear-gradient(#63c97b 0%,#2b8a47 45%,#145a2b 100%)}
+.dnjbar i:after{content:"";position:absolute;inset:2px 3px auto 3px;height:4px;border-radius:3px;background:linear-gradient(#ffffff5c,#fff0)}
+.dnj .dnjbar b{color:#fff;font-weight:900;letter-spacing:.02em;text-shadow:0 1px 2px #000,0 0 3px #000}
+.dnjhp{color:#e0525a}.dnjshield.on{color:#9bdcff}
+/* Panneaux : pierre et fer biseauté, liseré doré discret */
+.dnj .dnjcard,.dnj .dnjoffer{border:1px solid #4b4436;background:linear-gradient(160deg,#24211d,#15130f);box-shadow:inset 0 1px 0 #ffffff14,inset 0 0 0 1px #0006,0 6px 14px -8px #000}
+.dnj .dnjoffer:active{transform:translateY(1px)}
+.dnj .dnjcombo{border:1px solid #5a4d33;border-radius:10px;background:linear-gradient(#26231d,#14120e);box-shadow:inset 0 1px 0 #ffffff1a,inset 0 -2px 0 #0008,0 0 0 1px #0b0a08,0 4px 8px -5px #000}
+.dnj .dnjcombo.on{border-color:var(--gold2);background:linear-gradient(#3b2d10,#1a140a);box-shadow:inset 0 1px 0 #ffe7a855,inset 0 -2px 0 #0008,0 0 0 1px #2a1c05,0 0 18px -5px var(--gold2)}
+.dnjcombo.on b{color:#ffe7b0}.dnjcombo.on strong{color:var(--gold1);text-shadow:0 0 10px #d9a44188}
+.dnjslots .dnjrune{box-shadow:inset 0 1px 0 #ffffff33,inset 0 -4px 6px #000a,0 0 0 1px #0b0a08,0 0 0 2px #3a3223,0 4px 8px -3px #000}
+.dnjslots .dnjrune:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(150deg,#ffffff24 0%,#fff0 32%,#0000 66%,#0000004d 100%)}
+.dnj .dnjsep{background:linear-gradient(90deg,#3a3223,#8a6a2c,#3a3223);height:2px}
+.dnjintent span{border-color:#4b4436;background:linear-gradient(#24211d,#15130f);box-shadow:inset 0 1px 0 #ffffff12}
+.dnj .dnjchip{border-color:#4b4436}.dnjplan span,.dnjplan b{box-shadow:inset 0 0 0 1px #ffffff12}
+.dnj .dnjpopin{border:1px solid #5a4d33;background:linear-gradient(170deg,#25221d,#131110);box-shadow:inset 0 1px 0 #ffffff1a,0 0 0 1px #0b0a08,0 22px 50px -10px #000}
+.dnjbeta{background:#3b2d10!important;color:var(--gold1)!important;border:1px solid #6b5220}
+.dnj .dnjdeck.on{border-color:var(--gold2);background:linear-gradient(#3b2d10,#1a140a);box-shadow:0 0 14px -6px var(--gold2)}.dnjdeck.on b{color:#ffe7b0}
+/* Boutique : tuiles illustrées et cartes Booster / Sceau jumelles */
+.dnjpic{padding:0;overflow:hidden}.dnjpic img{width:100%;height:100%;object-fit:cover;display:block}.dnjpic .dnji{margin:auto}
+.dnjpicb{position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:#0d0f13e6;border:1px solid var(--rc);color:var(--rc)}
+.dnjseal.ed-or img{filter:sepia(1) saturate(2.4) hue-rotate(-14deg) brightness(1.05)}.dnjseal.ed-neg img{filter:grayscale(1) contrast(1.25) brightness(.8)}
+.dnjwares.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+.dnj .dnjdcard{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 8px 10px;height:100%;border-radius:13px;border:1px solid #5a4d33;background:linear-gradient(165deg,#28241e,#14120e);box-shadow:inset 0 1px 0 #ffffff1a,0 0 0 1px #0b0a08,0 6px 12px -6px #000;color:#eee6d6;text-align:center}
+.dnjdart{width:62px;height:62px;border-radius:11px;overflow:hidden;flex:none;border:1px solid #8a6a2c;box-shadow:0 0 12px -3px #d9a44166,inset 0 0 0 1px #0008;display:grid;place-items:center}.dnjdart img{width:100%;height:100%;object-fit:cover;display:block}
+.dnjdcard b{font-size:13px;line-height:1.15;color:#ffe7b0}.dnjdcard small{font-size:11px;line-height:1.25;color:#b9ae98;flex:1}.dnjdcard .dnjtag{margin-top:auto}.dnj .dnjdcard.sold{opacity:.55;filter:grayscale(.6)}.dnjdcard:active{transform:translateY(2px)}
+@media (max-height:700px){.dnj .dnjdcard{padding:6px 6px 8px;gap:3px}.dnjdart{width:44px;height:44px}.dnjdcard small{display:none}.dnjdcard b{font-size:12px}}
+/* Fond d'ambiance du Biome, assombri et un peu flou, sur Événement, Récompense et Avant-combat */
+.dnj.ambient:before{content:"";position:absolute;inset:-28px;z-index:-1;background:var(--arena) center 30%/cover no-repeat;filter:blur(5px) brightness(.42) saturate(.85)}
+.dnj.ambient:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0c0d12e6 0,#0c0d1266 22%,#0c0d1233 55%,#0c0d12cc 100%)}
+.dnj.ambient .dnjhero h2,.dnj.ambient .dnjhero p{text-shadow:0 2px 6px #000}
+/* Avant-combat : même police que le reste du jeu */
+.dnjante+.dnjcamp .dnjchoice b,.dnjchoice.fightc b,.dnjchoice.dodgec b{font:800 17px inherit;font-family:inherit;letter-spacing:0;color:#fff}
+.dnjchoice.fightc{--hc:#d0353f}.dnjchoice.dodgec{--hc:#8fd3e8}.dnjante+.dnjcamp{grid-template-columns:1fr 1fr;gap:10px}.dnjante+.dnjcamp .dnjchoice small{font-size:12px}
+/* Bas de la carte : une seule ligne discrète */
+.dnjmapfoot{gap:5px;padding-top:5px;padding-bottom:6px}.dnjmapfoot .dnjpick{font-size:11.5px;color:#a89b82}
+.dnjmbar{display:flex;gap:6px;justify-content:center;align-items:center}
+.dnj .dnjmbar button{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:9px;border:1px solid #3d372b;background:#17151299;color:#b9ae98;font:700 11.5px inherit;font-family:inherit;letter-spacing:0;white-space:nowrap;min-height:32px}
+.dnjmbar button span{overflow:hidden;text-overflow:ellipsis}.dnj .dnjmbar button,.dnj .dnjmbar .dnjseedtag{height:34px;min-height:0;box-sizing:border-box;padding:0 11px;border-radius:9px;font-size:11.5px;letter-spacing:0}.dnj .dnjmbar .dnjseedtag{font-family:ui-monospace,Menlo,Consolas,monospace;color:#d8c9a3;background:#17151299;border-color:#3d372b}.dnj .dnjmbar .quit{color:#c98686;border-color:#4a2a2a}
+/* Animations de combo : rien ne sort de l'écran, rien ne recouvre les barres */
+.dnjslot:first-child,.dnjslot:first-child .dnjrune{transform-origin:left center}.dnjslot:last-child,.dnjslot:last-child .dnjrune{transform-origin:right center}
+.dnjme .dnjfloat.note{top:auto;bottom:calc(100% + 2px)}.dnjenemy .dnjfloat.note.up{font-size:17px;color:var(--gold1)}
+.dnjfloat.ap{color:var(--gold1)}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
