@@ -236,7 +236,8 @@ test('le familier agit à 3 charges ou tous les 2 tours', () => {
   assert.ok(!slow.events.some(e => e.t === 'familiar'));
   assert.ok(play(slow.state, 'endTurn').events.some(e => e.t === 'familiar'), 'sinon il agit au 2e tour');
   const breaker = play(withFam('break'), 'endTurn', 'endTurn');
-  assert.equal(breaker.state.enemy.guard, 0);
+  /* v12.2 : au tour où il arme son coup, le Chevalier se couvre d'une petite Garde */
+  assert.equal(breaker.state.enemy.guard, Engine.FOE.idleGuard);
 });
 
 /* ---------- Combat : Runes ---------- */
@@ -465,7 +466,8 @@ function bot(state, smart) {
   }
   return state;
 }
-const duel = (hero, enemy, floor, runes, smart, seed = 3) => bot(Engine.startCombat({...Engine.newRun({seed, player: hero}), runes: bar(...(runes || []))}, enemy, floor), smart);
+/* v12.2 : ces tests mesurent la difficulté moyenne. L'ennemi y joue donc son intention exacte ; ses vrais lancers ont la même moyenne (vérifié dans rogue-dice.test.js). */
+const duel = (hero, enemy, floor, runes, smart, seed = 3) => bot(Engine.startCombat({...Engine.newRun({seed, player: hero}), runes: bar(...(runes || []))}, enemy, floor, {duel: false}), smart);
 const FLOOR = {loup: 1, golem: 1, araignee: 2, sentinelle: 2, spectre: 3, chevalier: 3, hydre: 4, alchimiste: 5};
 
 test('sans Rune et sans parer, un monstre normal tient 3 à 6 tours et coûte cher en PV, à tout niveau', () => {
@@ -537,10 +539,10 @@ test('une seule Parade ne bloque plus un coup normal de monstre, et les monstres
 });
 
 /* ---------- Potions et Reliques ---------- */
-test('potions : 2 emplacements, gratuites, hors décompte des actions, et gardées d’un combat à l’autre', () => {
+test('potions : 3 emplacements, gratuites, hors décompte des actions, et gardées d’un combat à l’autre', () => {
   const base = run({hp: 60, potions: ['soin', 'energie']});
   const c = fight({hp: 60, potions: ['soin', 'energie']}, 'chevalier');
-  assert.deepEqual(c.potions, ['soin', 'energie']);
+  assert.deepEqual(c.potions, ['soin', 'energie', null]);
   const healed = play(c, {type: 'potion', slot: 0});
   assert.equal(healed.state.player.hp, 60 + Math.round(160 * .35));
   assert.equal(healed.state.ap, 3);
@@ -548,14 +550,16 @@ test('potions : 2 emplacements, gratuites, hors décompte des actions, et gardé
   assert.equal(Engine.act(healed.state, {type: 'potion', slot: 0}).error, 'empty');
   const energised = play(healed.state, {type: 'potion', slot: 1});
   assert.equal(energised.state.ap, 5);
-  assert.deepEqual(Engine.finishCombat(base, {...energised.state, over: 'win'}).potions, [null, null]);
-  assert.deepEqual(Engine.finishCombat(base, {...c, over: 'win'}).potions, ['soin', 'energie']);
+  assert.deepEqual(Engine.finishCombat(base, {...energised.state, over: 'win'}).potions, [null, null, null]);
+  assert.deepEqual(Engine.finishCombat(base, {...c, over: 'win'}).potions, ['soin', 'energie', null]);
   const rage = play(fight({potions: ['rage', 'bouclier'], runes: bar('plaie')}, 'chevalier'), {type: 'potion', slot: 0}, {type: 'potion', slot: 1}, 'basic', 'basic');
   assert.deepEqual(hits(rage.events).map(h => h.dmg), [44, 22], 'Rage : ×2 sur le prochain coup seulement');
   assert.equal(rage.state.player.shield, Math.round(160 * .27));
-  assert.deepEqual(Engine.newRun({seed: 1, player: player()}).potions, ['soin', null], 'une potion de soin offerte au départ');
-  assert.equal(Engine.addPotion({...base, potions: ['soin', 'rage']}, 'energie'), null, 'sacoche pleine');
-  assert.deepEqual(Engine.addPotion({...base, potions: [null, 'rage']}, 'energie').potions, ['energie', 'rage']);
+  assert.deepEqual(Engine.newRun({seed: 1, player: player()}).potions, ['soin', null, null], 'une potion de soin offerte au départ');
+  assert.equal(Engine.POTION_SLOTS, 3);
+  assert.deepEqual(Engine.addPotion({...base, potions: ['soin', 'rage']}, 'energie').potions, ['soin', 'rage', 'energie'], 'une 3e place');
+  assert.equal(Engine.addPotion({...base, potions: ['soin', 'rage', 'bouclier']}, 'energie'), null, 'ceinture pleine');
+  assert.deepEqual(Engine.addPotion({...base, potions: [null, 'rage']}, 'energie').potions, ['energie', 'rage', null]);
 });
 
 test('reliques : chaque passif fait ce qu’il annonce', () => {
@@ -603,10 +607,10 @@ test('boutique : 2 potions et 1 Relique en vente, relance gratuite avec le Jeton
   assert.notEqual(shop.potions[0].id, shop.potions[1].id);
   assert.ok(Engine.RELICS[shop.relic.id] && shop.relic.price === Engine.RELICS[shop.relic.id].price);
   const p1 = Engine.shopBuyPotion(base, shop, 0);
-  assert.deepEqual(p1.run.potions, [shop.potions[0].id, null]);
+  assert.deepEqual(p1.run.potions, [shop.potions[0].id, null, null]);
   assert.equal(p1.run.gold, 500 - shop.potions[0].price);
   assert.equal(Engine.shopBuyPotion(p1.run, p1.shop, 0).error, 'sold');
-  assert.equal(Engine.shopBuyPotion({...base, potions: ['soin', 'rage']}, shop, 0).error, 'full');
+  assert.equal(Engine.shopBuyPotion({...base, potions: ['soin', 'rage', 'bouclier']}, shop, 0).error, 'full');
   const r1 = Engine.shopBuyRelic(p1.run, p1.shop);
   assert.deepEqual(r1.run.relics, [shop.relic.id]);
   assert.equal(r1.shop.spent, shop.potions[0].price + shop.relic.price);
@@ -1001,7 +1005,7 @@ test('Pack 2 · alchimie : Alambic, Collectionneur, Érudit, Catalyseur', () => 
   let made = 0;
   for (let seed = 1; seed <= 200; seed++) { const c = Engine.startCombat({...run({runes: one('catalyseur')}), rng: seed}, 'golem', 1, {flat: true}); if (c.potions[1]) { made++; assert.ok(Engine.POTIONS[c.potions[1]]); } }
   assert.ok(made > 70 && made < 130, `${made} Potions créées sur 200`);
-  assert.deepEqual(Engine.startCombat({...run({runes: one('catalyseur'), potions: ['soin', 'rage']}), rng: 3}, 'golem', 1, {flat: true}).potions, ['soin', 'rage'], 'sacoche pleine : rien');
+  assert.deepEqual(Engine.startCombat({...run({runes: one('catalyseur'), potions: ['soin', 'rage', 'bouclier']}), rng: 3}, 'golem', 1, {flat: true}).potions, ['soin', 'rage', 'bouclier'], 'ceinture pleine : rien');
   const strong = fight({runes: one('catalyseur'), potions: ['energie', 'rage']}, 'chevalier');
   strong.potions = ['energie', 'rage'];
   const drunk = Engine.act(Engine.act(strong, {type: 'potion', slot: 0}).state, {type: 'potion', slot: 1});
@@ -1395,7 +1399,7 @@ test('Événements : Coffre de l’Alchimiste, Tome Interdit, Carrefour des Brai
   const base = {...run({hp: 50, gold: 10, runes: bar('lame', 'plaie'), potions: [null, null]}), rng: 4}, max = base.player.maxHp;
   const open = Engine.eventChoose(base, {id: 'coffre'}, 'open');
   assert.deepEqual([open.run.potions.filter(Boolean).length, open.run.hp, open.result.potions.length], [2, 50 - Math.round(max * .12), 2]);
-  assert.equal(Engine.eventChoose({...base, potions: ['soin', null]}, {id: 'coffre'}, 'open').result.potions.length, 1, 'une seule place : une seule Potion');
+  assert.equal(Engine.eventChoose({...base, potions: ['soin', 'rage', null]}, {id: 'coffre'}, 'open').result.potions.length, 1, 'une seule place : une seule Potion');
   assert.equal(Engine.eventChoose({...base, hp: 2}, {id: 'coffre'}, 'open').run.hp, 1);
   assert.equal(Engine.eventChoose(base, {id: 'coffre'}, 'disarm').run.gold, 55);
   const read = Engine.eventChoose(base, {id: 'tome'}, 'read');
@@ -1681,7 +1685,7 @@ test('Decks de départ : Aventurier, Chasseur, Alchimiste, Marchand', () => {
   for (const d of Object.values(Engine.DECKS)) assert.ok(d.name[1] && d.tag[1] && d.desc[0].length > 20 && d.desc[1].length > 20);
   const base = player(), mk = deck => Engine.newRun({seed: 4, player: base, deck});
   const classic = mk('aventurier');
-  assert.deepEqual([classic.deck, classic.runes, classic.potions, classic.gold, classic.player.maxHp], ['aventurier', [null, null, null, null], ['soin', null], 0, base.maxHp]);
+  assert.deepEqual([classic.deck, classic.runes, classic.potions, classic.gold, classic.player.maxHp], ['aventurier', [null, null, null, null], ['soin', null, null], 0, base.maxHp]);
   assert.deepEqual(Engine.newRun({seed: 4, player: base}), classic, 'sans choix : le départ classique, inchangé');
   assert.equal(mk('inconnu').deck, 'aventurier');
   const hunter = mk('chasseur');
@@ -1690,7 +1694,7 @@ test('Decks de départ : Aventurier, Chasseur, Alchimiste, Marchand', () => {
   assert.equal(Engine.startCombat(classic, 'loup', 1, {flat: true}).player.critChance, base.critChance);
   assert.equal(Engine.intentView(Engine.startCombat(hunter, 'loup', 1)).dmg, Engine.intentView(Engine.startCombat(classic, 'loup', 1)).dmg, 'les ennemis ne frappent pas moins fort');
   const alch = mk('alchimiste');
-  assert.deepEqual([alch.runes[0], alch.potions, alch.player.maxHp], [{id: 'lame'}, ['soin', 'soin'], base.maxHp]);
+  assert.deepEqual([alch.runes[0], alch.potions, alch.player.maxHp], [{id: 'lame'}, ['soin', 'soin', null], base.maxHp]);
   assert.ok(play(Engine.startCombat(alch, 'chevalier', 1, {flat: true}), 'basic').state.enemy.bleed > 0);
   const merchant = mk('marchand');
   assert.deepEqual([merchant.gold, merchant.player.maxHp, merchant.runes], [50, Math.round(base.maxHp * .85), [null, null, null, null]]);

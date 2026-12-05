@@ -14,7 +14,7 @@ const RogueUI = (() => {
   const t = (fr, en) => T(fr, en);
   /* Une run ou un combat sauvegardé par une version plus ancienne n'a pas encore de sacoche ni de Reliques : on les ajoute, sinon l'écran reste noir */
   function upgrade(G) {
-    const pots = list => [0, 1].map(k => (list || [])[k] || null);
+    const pots = list => Array.from({length: E.POTION_SLOTS}, (_, k) => (list || [])[k] || null);
     if (G.run) { G.run.potions = pots(G.run.potions); G.run.relics = G.run.relics || []; G.run.path = G.run.path || []; G.run.mastery = G.run.mastery || {}; G.run.biome = G.run.biome || 'catacombes'; G.run.tier = G.run.tier || 1; G.run.top = G.run.top || (G.run.infinite ? 6 : G.run.map.floors.length); G.run.runes = E.fitRunes(G.run, G.run.runes) || G.run.runes; }
     /* v11 : une run commencée avant les Dés Runiques ne peut pas continuer. On la referme proprement et on rend la Clé. */
     if (G.run && !E.Dice.valid(G.run.dice)) { const test = !!G.run.test; if (G.run.daily && G.daily && G.daily.on) G.daily = null; G.run = null; G.combat = null; G.keys = Math.min(KEY_MAX, (G.keys || 0) + 1); if (test) G.testKeys = (G.testKeys || 0) + 1; G.v11reset = true; }
@@ -292,6 +292,8 @@ const RogueUI = (() => {
   }
   function afterNode(hold) {
     const r = run();
+    /* Potion gagnée avec la ceinture pleine, sans choix : elle n'est jamais perdue, elle devient de l'Or */
+    if (r.pending && r.pending.potion && r.pending.potionFull) { r.gold += E.POTION_CASH; r.goldTotal = (r.goldTotal || 0) + E.POTION_CASH; }
     r.pending = null; r.phase = 'map';
     if (r.floor >= r.map.floors.length) {
       if (!r.infinite) { r.phase = 'bossWin'; } else r.map = M.extend(r.map);
@@ -337,7 +339,7 @@ const RogueUI = (() => {
     r.rng = nodeRng(r, 'loot');
     const out = E.rollReward(r, r.nodeType === 'guardian' ? 'guardian' : c.enemy.tier === 'mob' ? 'combat' : c.enemy.tier, poolFor(r));
     if (r.ambush) { out.reward.gold *= 2; out.reward.double = true; r.ambush = false; }
-    if (out.reward.potion) { const w = E.addPotion(r, out.reward.potion); if (w) r.potions = w.potions; else out.reward.potionLost = true; }
+    if (out.reward.potion) { const w = E.addPotion(r, out.reward.potion); if (w) r.potions = w.potions; else out.reward.potionFull = true; }
     if (out.reward.relic) Object.assign(r, E.addRelic(r, out.reward.relic) || {});
     if (out.reward.scroll) { const up = E.addScroll(r, out.reward.scroll); if (up) r.mastery = up.mastery; else out.reward.scroll = null; }
     out.reward.interest = r.interest || 0; out.reward.interestCap = r.interestCap || E.INTEREST.cap; out.reward.crown = r.crown || 0;
@@ -369,9 +371,11 @@ const RogueUI = (() => {
   function shopDo(kind, k, slot) {
     const r = run(), shop = r.pending.shop;
     tip = null; sel = -1;
-    const out = kind === 'reroll' ? E.shopReroll(r, shop, poolFor(r)) : kind === 'buy' ? E.shopBuy(r, shop, k, slot) : kind === 'potion' ? E.shopBuyPotion(r, shop, k) : kind === 'scroll' ? E.shopBuyScroll(r, shop, k) : kind === 'relic' ? E.shopBuyRelic(r, shop) : kind === 'seal' ? E.shopBuySeal(r, shop, k) : kind === 'booster' ? E.shopBuyBooster(r, shop, k, slot[0], slot[1]) : kind === 'temper' ? E.shopBuyTemper(r, shop, k, slot) : kind === 'combo' ? E.shopBuyCombo(r, shop, k) : E.shopSell(r, k);
+    const out = kind === 'reroll' ? E.shopReroll(r, shop, poolFor(r)) : kind === 'buy' ? E.shopBuy(r, shop, k, slot) : kind === 'potion' ? E.shopBuyPotion(r, shop, k, slot) : kind === 'scroll' ? E.shopBuyScroll(r, shop, k) : kind === 'relic' ? E.shopBuyRelic(r, shop) : kind === 'seal' ? E.shopBuySeal(r, shop, k) : kind === 'booster' ? E.shopBuyBooster(r, shop, k, slot[0], slot[1]) : kind === 'temper' ? E.shopBuyTemper(r, shop, k, slot) : kind === 'combo' ? E.shopBuyCombo(r, shop, k) : E.shopSell(r, k);
     if (out.error === 'full' && kind === 'buy') { r.pending.pick = k; draw(); return; }
-    if (out.error) { toast(out.error === 'gold' ? t('Pas assez d’Or de run.', 'Not enough run Gold.') : out.error === 'full' ? t('Ta sacoche est pleine : 2 potions au maximum.', 'Your pouch is full: 2 potions max.') : out.error === 'slots' ? t('Cette Rune Négative porte un emplacement occupé : remplace-en une autre.', 'This Negative Rune holds a slot in use: replace another one.') : t('Impossible.', 'Not possible.'), false, false); RogueSfx.play('tick'); return; }
+    /* Ceinture pleine : on choisit la potion à remplacer, ou on annule */
+    if (out.error === 'full' && kind === 'potion') { r.pending.potPick = k; draw(); return; }
+    if (out.error) { toast(out.error === 'gold' ? t('Pas assez d’Or de run.', 'Not enough run Gold.') : out.error === 'full' ? t('Ta ceinture est pleine : 3 potions au maximum.', 'Your belt is full: 3 potions max.') : out.error === 'slots' ? t('Cette Rune Négative porte un emplacement occupé : remplace-en une autre.', 'This Negative Rune holds a slot in use: replace another one.') : t('Impossible.', 'Not possible.'), false, false); RogueSfx.play('tick'); return; }
     RogueSfx.play(kind === 'reroll' ? 'reroll' : kind === 'sell' ? 'gold' : 'buy');
     RogueLog.spend(RogueLog.ensure(r), kind === 'reroll' ? 'relance' : kind === 'sell' ? 'vente' : 'achat', kind === 'sell' ? out.run.gold - r.gold : r.gold - out.run.gold);
     apply(out);
@@ -422,7 +426,21 @@ const RogueUI = (() => {
   }
 
   /* ---------- Actions de combat et animations ---------- */
-  const wait = ms => new Promise(done => setTimeout(done, fast ? Math.min(ms, 30) : ms));
+  /* Vitesse de combat (×1 ou ×2), réglage partagé avec les Réglages : toutes les attentes et toutes les animations du combat sont divisées par 2 */
+  const speed = () => rogueSpeed(S.settings);
+  const wait = ms => new Promise(done => setTimeout(done, rogueMs(fast ? Math.min(ms, 30) : ms, S.settings)));
+  let hurryUntil = 0, hurrying = false;
+  function hurry(ms = 1500) {
+    hurryUntil = Math.max(hurryUntil, Date.now() + ms);
+    if (hurrying || speed() === 1) return;
+    hurrying = true;
+    const tick = () => {
+      if (!el || speed() === 1 || (!busy && Date.now() > hurryUntil)) { hurrying = false; return; }
+      try { el.getAnimations({subtree: true}).forEach(a => { const tm = a.effect && a.effect.getComputedTiming(); if (tm && tm.iterations !== Infinity && a.playbackRate !== speed()) a.playbackRate = speed(); }); } catch (e) {}
+      setTimeout(tick, 40);
+    };
+    tick();
+  }
   function float(target, text, cls = '') {
     const host = el && el.querySelector(target);
     if (!host) return;
@@ -605,8 +623,9 @@ const RogueUI = (() => {
      Gardien et Boss 1,2 s (arrêt sur image, fissures, braises, bannière). */
   const DEATH_MS = {mob: 400, elite: 750, big: 1200};
   async function slainSeq(c) {
-    const pause = ms => new Promise(done => setTimeout(done, ms));
+    const pause = ms => new Promise(done => setTimeout(done, rogueMs(ms, S.settings)));
     if (!el) return;
+    hurry(2000);
     const port = el.querySelector('.dnjport'), stage = el.querySelector('.dnjenemy');
     const rank = c.enemy.tier === 'boss' || c.guardian ? 'big' : c.enemy.tier === 'elite' ? 'elite' : 'mob';
     if (rank !== 'big') {
@@ -659,6 +678,7 @@ const RogueUI = (() => {
     busy = true; fast = false; pendingAp = 0; frozenNote = null; pactNote = null; gustNote = false; saboNote = null; foeRolled = false; tip = null; sel = -1;
     view = {ehp: c0.enemy.hp, emax: c0.enemy.maxHp, php: c0.player.hp, pmax: c0.player.maxHp, sh: c0.player.shield, guard: c0.enemy.guard, bleed: c0.enemy.bleed};
     if (el) el.classList.add('busy');
+    hurry();
     await playback(out.events);
     busy = false; view = null;
     if (!el) return;
@@ -666,6 +686,7 @@ const RogueUI = (() => {
     if (out.state.over) { draw(); if (out.state.over === 'win') await slainSeq(out.state); else await new Promise(done => setTimeout(done, 700)); if (st().combat === out.state) combatDone(); return; }
     draw();
     /* Nouveau tour : l'ennemi lance ses dés en premier (350 ms), les tiens suivent */
+    hurry();
     if (foeRolled) rollFoe();
     if (action.type === 'volley') { RogueSfx.play('reroll'); if (el) el.querySelectorAll('.dnjdie').forEach((n, k) => { n.style.animationDelay = (160 + k * 35) + 'ms'; n.classList.add('roll'); }); }
     if (saboNote) { const n = saboNote.die + 1; RogueSfx.play(saboNote.k === 'brulure' ? 'hurt' : 'drop');
@@ -704,7 +725,8 @@ const RogueUI = (() => {
     if (tip === 'dice') { const D = E.Dice, dice = live ? c.dice : D.valid(r.dice) ? r.dice : D.forDeck(r.deck), levels = live ? c.combos : r.combos || {};
       return box(t('Dés Runiques', 'Runic Dice'), '#eef0f3',
         `<small>${t('Chaque tour, tes 5 dés sont lancés. Touche ceux que tu gardes, relance les autres (2 fois), puis lance la barre : les Boucliers, les Surcharges, les Épées, le Poison et l’Or s’appliquent dans cet ordre. Chaque Épée est une Attaque de base qui déclenche tes Runes de gauche à droite. Chaque Bouclier est une Parade.', 'Each turn your 5 dice are rolled. Tap the ones you keep, reroll the others (twice), then launch the bar: Shields, Overloads, Swords, Poison and Gold apply in that order. Each Sword is a Basic attack that triggers your Runes left to right. Each Shield is a Parry.')}</small>
-         <small><b style="color:#ff8080">${t('Dés de l’ennemi', 'Enemy dice')}</b> : ${t('Au début de chaque tour, l’ennemi lance ses dés avant toi : 2 pour un ennemi normal, 3 pour une Élite, un Gardien ou un Boss. Ils montrent tout ce qu’il fera à la fin de ton tour. Touche un dé pour le lire.', 'At the start of each turn the enemy rolls its dice before you: 2 for a normal enemy, 3 for an Elite, a Guardian or a Boss. They show everything it will do at the end of your turn. Tap a die to read it.')}</small>
+         <small><b style="color:#ff8080">${t('Dés de l’ennemi', 'Enemy dice')}</b> : ${t('Au début de chaque tour, l’ennemi lance ses 5 dés avant toi. Ses dés d’Attaque et de Garde ont des faces plus ou moins fortes (1 à 3 points), et plusieurs dés sur la même face forment une combinaison, comme les tiens : Paire, Double Paire, Brelan, Full, Carré, Quinte. Le résumé sous ses dés donne le total du tour. Briser un dé avec un Sceau d’Entrave peut casser sa combinaison. Touche un dé pour le lire.', 'At the start of each turn the enemy rolls its 5 dice before you. Its Attack and Guard dice have weaker or stronger faces (1 to 3 pips), and several dice on the same face form a combination, like yours: Pair, Two pairs, Three of a kind, Full house, Four of a kind, Five of a kind. The summary under its dice gives the total for the turn. Breaking a die with a Binding seal can ruin its combination. Tap a die to read it.')}</small>
+         <small><b style="color:#ffc857">${t('Potions', 'Potions')}</b> : ${t(`Ta ceinture porte ${E.POTION_SLOTS} potions. Pleine, tu choisis laquelle remplacer ; une potion gagnée en récompense peut aussi devenir +${E.POTION_CASH} Or.`, `Your belt holds ${E.POTION_SLOTS} potions. When it is full you pick which one to replace; a potion won as a reward can also become +${E.POTION_CASH} Gold.`)}</small>
          <small><b style="color:#c4b5fd">${t('Sabotages', 'Sabotage')}</b> : ${t('Élites, Gardiens et Boss peuvent viser un de tes dés. Gel : il reste sur sa face, impossible de le relancer. Brûlure : tu perds des PV en lançant la barre, sauf si tu relances ce dé avant. Malédiction : il devient une Face Vide pour ce tour, hors combinaison. Un ennemi qui sabote frappe un peu moins fort ce tour-là.', 'Elites, Guardians and Bosses can target one of your dice. Frost: it stays on its face and cannot be rerolled. Burn: you lose HP when you launch the bar, unless you reroll that die first. Curse: it becomes a Void face this turn, outside any combination. An enemy that sabotages hits a little softer that turn.')}</small>
          <small><b style="color:#fca5a5">${t('Relance forcée', 'Forced reroll')}</b> : ${t(`À 0 Relance, tu peux Forcer : une relance de plus pour ${Math.round(E.FORCE.cost * 100)} % de tes PV max, ${E.FORCE.max} fois par tour au plus, jamais en dessous de 1 PV.`, `At 0 Rerolls you can Force: one more reroll for ${Math.round(E.FORCE.cost * 100)}% of your max HP, ${E.FORCE.max} times per turn at most, never below 1 HP.`)}</small>
          <small><b style="color:#e0b458">${t('Matériaux', 'Materials')}</b> : ${t('La Trempe de Dé (en Boutique) change le corps d’un dé pour toute la run, un seul Matériau par dé. Verre : face ×2, mais 25 % de chances de se briser à chaque volée, jusqu’à la fin du combat. Acier : +15 Bouclier s’il est verrouillé quand tu lances la barre. Lourd : face +50 %, mais il reste sur son premier jet.', 'Die Tempering (in the Shop) changes the body of a die for the whole run, one Material per die. Glass: face ×2, but 25% chance to shatter on each volley, until the end of the fight. Steel: +15 Shield if it is locked when you launch the bar. Heavy: face +50%, but it stays on its first roll.')}</small>
@@ -734,7 +756,7 @@ const RogueUI = (() => {
     if (shop && tip[0] === 'c') { const k = +tip.slice(1), it = (shop.scrolls || [])[k]; if (!it) return ''; const lv = ((r.mastery || {})[it.id] || 0) + 1;
       return box(esc(name(E.MASTERY[it.id].name)), ACT_I[it.id][1], head(scrollTile(it.id), `<em>${it.sold ? t(`Niv. ${lv}`, `Lv. ${lv}`) : t(`Niv. ${lv} → ${lv + 1}`, `Lv. ${lv} → ${lv + 1}`)}</em><small>${esc(name(E.MASTERY[it.id].desc))}</small>`) + `<small>${t('Pour toute la run, Niv. 5 au plus.', 'For the whole run, Lv. 5 at most.')}</small>`, buyBtn(it, 'buyscroll', k)); }
     if (shop && tip[0] === 'q') { const k = +tip.slice(1), it = (shop.potions || [])[k]; if (!it) return '';
-      return box(esc(name(E.POTIONS[it.id].name)), POT_C[it.id], head(potBtn(it.id), `<small>${esc(name(E.POTIONS[it.id].desc))}</small>`) + `<small>${t('2 dans ta sacoche au maximum. Boire est gratuit en combat.', '2 in your pouch at most. Drinking is free in a fight.')}</small>`, buyBtn(it, 'buypotion', k)); }
+      return box(esc(name(E.POTIONS[it.id].name)), POT_C[it.id], head(potBtn(it.id), `<small>${esc(name(E.POTIONS[it.id].desc))}</small>`) + `<small>${t('3 à ta ceinture au maximum. Si elle est pleine, tu choisis laquelle remplacer. Boire est gratuit en combat.', '3 on your belt at most. If it is full, you pick which one to replace. Drinking is free in a fight.')}</small>`, buyBtn(it, 'buypotion', k)); }
     if (shop && tip === 'z' && shop.seal) { const it = shop.seal, poor = r.gold < it.price, list = r.runes.map((x, k) => [x, k]).filter(([x]) => x && !x.ed);
       return box(`${t('Scellé d’Édition', 'Edition seal')} ${name(R.EDITIONS[it.ed].name)}`, ED_C[it.ed], head(sealTile(it.ed), `<small>${esc(edText(it.ed))}</small>`) + (it.sold ? '' : `<small>${poor ? t(`Il te manque ${it.price - r.gold} Or (prix : ${it.price}).`, `You need ${it.price - r.gold} more Gold (price: ${it.price}).`) : list.length ? t(`Choisis la Rune qui reçoit l’Édition, pour ${it.price} Or :`, `Pick the Rune that gets the Edition, for ${it.price} Gold:`) : t('Aucune de tes Runes ne peut le recevoir : elles ont déjà une Édition, ou ta barre est vide.', 'None of your Runes can take it: they already have an Edition, or your bar is empty.')}</small>
         ${poor ? '' : `<div class="dnjsealpick">${list.map(([x, k]) => `<button data-rg="buyseal" data-k="${k}" aria-label="${esc(runeName(x))}">${runeTile(x)}</button>`).join('')}</div>`}`)); }
@@ -758,17 +780,17 @@ const RogueUI = (() => {
       <button class="dnjhelp" data-rg="tip" data-k="help" aria-label="${t('Comment marchent les Runes', 'How Runes work')}">i</button></div>
       ${inCombat ? '<b class="dnjtotal" data-rg-total></b>' : ''}</div>`;
   }
-  /* Sacoche (2 potions) et Reliques de la run */
+  /* Ceinture (3 potions) et Reliques de la run */
   const sealTile = ed => `<span class="dnjrune dnjscroll dnjseal dnjpic ed-${ed}" style="--rc:${ED_C[ed]}">${art('shop_prisme', i('star', 24))}<u>${name(ED_TAG[ed])}</u></span>`;
   const scrollTile = k => `<span class="dnjrune dnjscroll dnjpic" style="--rc:${ACT_I[k][1]}">${art('shop_scroll', i(ACT_I[k][0], 26))}<em class="dnjpicb">${i(ACT_I[k][0], 12)}</em></span>`;
   const potBtn = (id, extra = '') => `<span class="dnjpot" style="--pc:${POT_C[id]};color:${POT_C[id]}" ${extra}>${art('potion_' + id, i(POT_I[id] || 'flask', 19))}</span>`;
   const relBtn = (id, extra = '') => `<span class="dnjrel" style="--pc:${REL_I[id][1]}" ${extra}>${art('relic_' + id, i(REL_I[id][0], 17))}</span>`;
   function belt(r) {
-    const c = combat(), live = !!c && r.phase === 'combat', pots = live ? c.potions : r.potions || [null, null], rel = r.relics || [];
-    return `<div class="dnjbelt"><button class="dnjbtnc dnjdicebtn${tip === 'dice' ? ' on' : ''}" data-rg="tip" data-k="dice" aria-label="${t('Tes dés et tes combinaisons', 'Your dice and combinations')}">${i('repeat', 17)}</button>${[0, 1].map(k => pots[k] ? `<button class="dnjbtnc${tip === 'p' + k ? ' on' : ''}" data-rg="tip" data-k="p${k}" aria-label="${esc(name(E.POTIONS[pots[k]].name))}">${potBtn(pots[k])}</button>` : `<span class="dnjpot none">${i('flask', 17)}</span>`).join('')}
+    const c = combat(), live = !!c && r.phase === 'combat', pots = live ? c.potions : r.potions || [], rel = r.relics || [];
+    return `<div class="dnjbelt"><button class="dnjbtnc dnjdicebtn${tip === 'dice' ? ' on' : ''}" data-rg="tip" data-k="dice" aria-label="${t('Tes dés et tes combinaisons', 'Your dice and combinations')}">${i('repeat', 17)}</button>${Array.from({length: E.POTION_SLOTS}, (_, k) => k).map(k => pots[k] ? `<button class="dnjbtnc${tip === 'p' + k ? ' on' : ''}" data-rg="tip" data-k="p${k}" aria-label="${esc(name(E.POTIONS[pots[k]].name))}">${potBtn(pots[k])}</button>` : `<span class="dnjpot none">${i('flask', 17)}</span>`).join('')}
       <i class="dnjbsep"></i>${rel.length ? rel.map(id => `<button class="dnjbtnc${tip === 'r' + id ? ' on' : ''}" data-rg="tip" data-k="r${id}" aria-label="${esc(name(E.RELICS[id].name))}">${relBtn(id)}</button>`).join('') : `<small>${t('Aucune Relique', 'No Relic')}</small>`}</div>`;
   }
-  const top = (r, title) => `<div class="dnjtop"><button class="dnjx" data-rg="close" aria-label="${t('Fermer', 'Close')}">${i('close', 20)}</button><b>${title}</b>${r && r.biome && BIO[r.biome] ? `<button class="dnjbio" style="--bc:${BIO[r.biome][2]}" data-rg="tip" data-k="bio" aria-label="${t('Règle du Biome', 'Biome rule')}">${name(BIO[r.biome])}${(r.tier || 1) > 1 ? ' · P' + r.tier : ''}</button>` : ''}<span class="dnjgold">${i('coin', 15)} ${R.fmt(r ? r.gold + (combat() ? combat().goldEarned : 0) : 0)}</span></div>`;
+  const top = (r, title) => `<div class="dnjtop"><button class="dnjx" data-rg="close" aria-label="${t('Fermer', 'Close')}">${i('close', 20)}</button><b>${title}</b>${r && r.phase === 'combat' && combat() ? `<button class="dnjspd${speed() > 1 ? ' on' : ''}" data-rg="speed" aria-pressed="${speed() > 1}" aria-label="${t(`Vitesse du combat : ×${speed()}. Toucher pour passer en ×${speed() > 1 ? 1 : 2}`, `Fight speed: ×${speed()}. Tap to switch to ×${speed() > 1 ? 1 : 2}`)}">×${speed()}</button>` : ''}${r && r.biome && BIO[r.biome] ? `<button class="dnjbio" style="--bc:${BIO[r.biome][2]}" data-rg="tip" data-k="bio" aria-label="${t('Règle du Biome', 'Biome rule')}">${name(BIO[r.biome])}${(r.tier || 1) > 1 ? ' · P' + r.tier : ''}</button>` : ''}<span class="dnjgold">${i('coin', 15)} ${R.fmt(r ? r.gold + (combat() ? combat().goldEarned : 0) : 0)}</span></div>`;
 
   /* Hall en 3 onglets : Jouer (tout ce qu'il faut pour lancer une run, presque sans défiler), Défi & Seed, Progression */
   function lobby() {
@@ -862,10 +884,11 @@ const RogueUI = (() => {
 
   /* Ce que dit un dé de l'ennemi quand on le touche : [titre, explication] */
   function foeText(c, d) {
-    const n = d.die == null ? 0 : d.die + 1, v = R.fmt(d.v || 0);
+    const n = d.die == null ? 0 : d.die + 1, v = R.fmt(d.v || 0), view = E.intentView(c);
+    const comboLine = d.hot && view.combo && !d.x ? ' ' + t(`Il fait partie de sa combinaison (${name(E.FOE.names[view.combo])}, ×${num(view.comboMult)}) : le briser la casse.`, `It is part of its combination (${name(E.FOE.names[view.combo])}, ×${num(view.comboMult)}): breaking it ruins it.`) : '';
     return ({
-      atk: [t('Attaque', 'Attack') + ' ' + v + (d.hits > 1 ? ' × ' + d.hits : ''), d.hits > 1 ? t(`Il frappe ${d.hits} fois à ${v}. Ton Bouclier encaisse d’abord.`, `It hits ${d.hits} times for ${v}. Your Shield takes it first.`) : t(`Une part de son attaque : ${v} dégâts. Ton Bouclier encaisse d’abord.`, `One part of its attack: ${v} damage. Your Shield takes it first.`)],
-      guard: [t('Garde', 'Guard') + ' ' + v, t(`Il gagne ${v} de Garde : tes coups devront la traverser.`, `It gains ${v} Guard: your hits must go through it.`)],
+      atk: [(d.f ? name(E.FOE.faces[d.f].name) : t('Attaque', 'Attack')) + ' · ' + v, t(`Ce dé ajoute ${v} à son attaque du tour${view.hits > 1 ? `, partagée en ${view.hits} coups` : ''}. Ton Bouclier encaisse d’abord.`, `This die adds ${v} to its attack this turn${view.hits > 1 ? `, split into ${view.hits} hits` : ''}. Your Shield takes it first.`) + comboLine],
+      guard: [(d.f ? name(E.FOE.faces[d.f].name) : t('Garde', 'Guard')) + ' · ' + v, t(`Ce dé lui donne ${v} de Garde : tes coups devront la traverser.`, `This die gives it ${v} Guard: your hits must go through it.`) + comboLine],
       charge: [t('Charge', 'Wind-up'), t('Il prépare un gros coup pour le tour suivant. Garde tes Boucliers pour ce tour-là.', 'It winds up a big hit for next turn. Save your Shields for that turn.')],
       weak: [t('Affaiblissement', 'Weaken'), t(`Tu fais −25 % de dégâts pendant ${d.v} tours.`, `You deal −25% damage for ${d.v} turns.`)],
       bleed: [t('Saignement', 'Bleed') + ' ' + v, t(`Tu saignes : ${v} PV perdus à la fin du tour, puis un peu moins à chaque tour.`, `You bleed: ${v} HP lost at the end of the turn, then a little less each turn.`)],
@@ -882,7 +905,7 @@ const RogueUI = (() => {
       gel: [t('Gel', 'Frost'), t(`Ton dé n° ${n} est pris dans la glace : il reste sur sa face, impossible de le relancer ce tour.`, `Your die no. ${n} is caught in ice: it stays on its face and cannot be rerolled this turn.`)],
       brulure: [t('Brûlure', 'Burn') + ' ' + v, t(`Ton dé n° ${n} est en flammes : s’il l’est encore quand tu lances la barre, tu perds ${v} PV, sans que ton Bouclier compte. Le relancer éteint les flammes.`, `Your die no. ${n} is on fire: if it still is when you launch the bar, you lose ${v} HP, ignoring your Shield. Rerolling it puts the fire out.`)],
       malediction: [t('Malédiction', 'Curse'), t(`Ton dé n° ${n} est une Face Vide pour ce tour : il ne fait rien, ne se relance pas et ne compte dans aucune combinaison.`, `Your die no. ${n} is a Void face this turn: it does nothing, cannot be rerolled and counts in no combination.`)],
-      idle: [t('Dé éteint', 'Dark die'), t('Ce dé ne fait rien ce tour.', 'This die does nothing this turn.')]
+      idle: ['', '']
     })[d.k] || ['', ''];
   }
   /* Ce qui change la force de ses coups ce tour (Fureur, montée en puissance, Bouclier traversé) */
@@ -896,17 +919,19 @@ const RogueUI = (() => {
     return out;
   }
   const foeMods = (c, d) => d.k === 'atk' ? foeModList(c).filter(m => !m[0]).map(m => `<small style="color:#ffc857">${esc(m[1])}</small>`).join('') : '';
-  const foeVal = d => d.k === 'atk' ? R.fmt(d.v) + (d.hits > 1 ? '×' + d.hits : '') : d.k === 'guard' || d.k === 'bleed' ? R.fmt(d.v) : d.k === 'heal' ? '+' + R.fmt(d.v) : d.k === 'weak' ? d.v + t(' t.', ' t.') : d.k === 'temper' ? '+' + d.v + '%' : d.k === 'drain' ? '−' + d.v + '%' : d.k === 'sap' || d.k === 'gust' ? '−' + d.v : d.k === 'brulure' ? '−' + R.fmt(d.v) : '';
-  /* Les dés de l'ennemi, au-dessus de son portrait : 2 ou 3 dés sombres, lancés au début du tour */
+  const foeVal = d => d.k === 'atk' || d.k === 'guard' || d.k === 'bleed' ? R.fmt(d.v) : d.k === 'heal' ? '+' + R.fmt(d.v) : d.k === 'weak' ? d.v + t(' t.', ' t.') : d.k === 'temper' ? '+' + d.v + '%' : d.k === 'drain' ? '−' + d.v + '%' : d.k === 'sap' || d.k === 'gust' ? '−' + d.v : d.k === 'brulure' ? '−' + R.fmt(d.v) : '';
+  /* Les 5 dés de l'ennemi sur une ligne, au-dessus de son portrait, puis le résumé chiffré du tour : combinaison, Attaque, Garde */
   function foeDiceHtml(c) {
     const v = E.intentView(c);
     if (v.stunned) return `<span class="warn">${t('Étourdi : il saute son tour · ×2 dégâts', 'Stunned: skips its turn · ×2 damage')}</span>`;
     const dice = E.enemyDice(c), binding = aim && aim.id === 'entrave';
     if (!dice.length) return intentHtml(c);
-    const mods = foeModList(c);
-    return dice.map((d, k) => { const [title] = foeText(c, d), val = foeVal(d), open = binding && !d.x && !d.done && d.k !== 'idle';
-      return `<button class="dnjedie ${d.k}${d.x ? ' broken' : ''}${d.done ? ' done' : ''}${open ? ' pick' : ''}${tip === 'e' + k ? ' on' : ''}" style="--ec:${FOE_I[d.k][1]}" data-rg="foedie" data-k="${k}" aria-label="${t('Dé ennemi', 'Enemy die')} ${k + 1} : ${esc(title)}${d.x ? ', ' + t('brisé', 'broken') : ''}">${FOE_I[d.k][0] ? i(FOE_I[d.k][0], val ? 17 : 22) : ''}${val ? `<b>${val}</b>` : ''}${d.die != null && !d.x && !d.done ? `<u>${d.die + 1}</u>` : ''}</button>`; }).join('')
-      + (mods.length ? `<div class="dnjemods">${mods.map(m => `<i class="${m[0]}">${esc(m[1])}</i>`).join('')}</div>` : '');
+    const mods = foeModList(c), blow = v.strikes.length ? v.strikes[v.strikes.length - 1] : 0;
+    const sum = [v.combo ? `<b>${esc(name(E.FOE.names[v.combo]))}</b>` : '', v.total ? `<span class="atk">${i('combat', 13)} ${v.hits > 1 ? `${R.fmt(blow)} × ${v.hits}` : R.fmt(v.total)}</span>` : '', v.guard ? `<span class="grd">${i('shield', 13)} ${R.fmt(v.guard)}</span>` : '',
+      !v.total && !v.guard ? `<span>${t('Aucune attaque', 'No attack')}</span>` : '', ...mods.map(m => `<i class="${m[0]}">${esc(m[1])}</i>`)].filter(Boolean).join('');
+    return dice.map((d, k) => { const [title] = foeText(c, d), val = foeVal(d), open = binding && !d.x && !d.done;
+      return `<button class="dnjedie ${d.k}${d.f ? ' ' + d.f.toLowerCase() : ''}${d.hot && !d.x ? ' hot' : ''}${d.x ? ' broken' : ''}${d.done ? ' done' : ''}${open ? ' pick' : ''}${tip === 'e' + k ? ' on' : ''}" style="--ec:${FOE_I[d.k][1]}" data-rg="foedie" data-k="${k}" aria-label="${t('Dé ennemi', 'Enemy die')} ${k + 1} : ${esc(title)}${d.x ? ', ' + t('brisé', 'broken') : ''}">${d.f ? '<i class="dnjpips"><span></span></i>' : ''}${FOE_I[d.k][0] ? i(FOE_I[d.k][0], val ? 17 : 22) : ''}${val ? `<b>${val}</b>` : ''}${d.die != null && !d.x && !d.done ? `<u>${d.die + 1}</u>` : ''}</button>`; }).join('')
+      + `<div class="dnjesum" role="status" aria-label="${t('Ce que l’ennemi fera ce tour', 'What the enemy will do this turn')}">${sum}</div>`;
   }
   function intentHtml(c) {
     const v = E.intentView(c), parts = [];
@@ -1016,7 +1041,9 @@ const RogueUI = (() => {
       + (w.scroll ? `<div class="dnjoffer grim">${scrollCard(w.scroll)}</div>` : '') + (w.relic ? `<div class="dnjoffer grim">${relBtn(w.relic)}<span><b style="color:${REL_I[w.relic][1]}">${esc(name(E.RELICS[w.relic].name))}</b><small>${esc(name(E.RELICS[w.relic].desc))}</small></span><i class="dnjkind rel">${t('RELIQUE', 'RELIC')}</i></div>` : '')
       + (w.comboTaken ? `<div class="dnjoffer grim">${comboTile(w.comboTaken)}<span><b style="color:${COMBO_UI[w.comboTaken][1]}">${t('Sceau de Combinaison', 'Combination Seal')} : ${esc(name(E.Dice.COMBOS[w.comboTaken].name))}</b><small>${t(`Niv. ${E.Dice.levelOf(r.combos, w.comboTaken)} pour toute la run.`, `Lv. ${E.Dice.levelOf(r.combos, w.comboTaken)} for the whole run.`)}</small></span></div>` : '')
       + (w.combos && w.combos.length ? `<p class="dnjsub rule"><b>${t('Sceau de Combinaison', 'Combination Seal')}</b> ${t('Choisis 1 combinaison parmi 3 : +1 niveau pour toute la run.', 'Pick 1 combination out of 3: +1 level for the whole run.')}</p>${w.combos.map(id => comboCard(id, r.combos, `data-rg="takecombo" data-id="${id}"`)).join('')}` : '')
-      + (w.potion ? `<div class="dnjoffer grim">${potBtn(w.potion)}<span><b style="color:${POT_C[w.potion]}">${esc(name(E.POTIONS[w.potion].name))}</b><small>${w.potionLost ? t('Ta sacoche est pleine : la potion reste là.', 'Your pouch is full: the potion stays here.') : esc(name(E.POTIONS[w.potion].desc))}</small></span></div>` : '');
+      + (w.potion ? `<div class="dnjoffer grim">${potBtn(w.potion)}<span><b style="color:${POT_C[w.potion]}">${esc(name(E.POTIONS[w.potion].name))}</b><small>${esc(name(E.POTIONS[w.potion].desc))}</small></span></div>` : '')
+      + (w.potion && w.potionFull ? `<div class="dnjpswap"><small>${t(`Ta ceinture est pleine. Touche une de tes 3 potions pour la remplacer, ou convertis la nouvelle en +${E.POTION_CASH} Or.`, `Your belt is full. Tap one of your 3 potions to replace it, or turn the new one into +${E.POTION_CASH} Gold.`)}</small><div>${(r.potions || []).map((id, k) => id ? `<button class="dnjpsw" data-rg="potswap" data-k="${k}" aria-label="${t('Remplacer', 'Replace')} ${esc(name(E.POTIONS[id].name))}">${potBtn(id)}${esc(name(E.POTIONS[id].name))}</button>` : '').join('')}</div><button class="dnjbtn" data-rg="potcash">${i('coin', 15)} ${t(`Convertir en +${E.POTION_CASH} Or`, `Turn into +${E.POTION_CASH} Gold`)}</button></div>` : '')
+      + (w.potionCashed ? `<div class="dnjoffer grim">${potBtn(w.potionCashed)}<span><b>${t(`Potion convertie : +${E.POTION_CASH} Or`, `Potion turned into +${E.POTION_CASH} Gold`)}</b></span></div>` : '');
     return `${top(r, head)}<div class="dnjbody"><div class="dnjtitle"><h2>${head}</h2><p>${w.text ? esc(w.text) : `+${w.gold} ${t('Or de run', 'run Gold')}${w.double ? ' ' + t('(doublé)', '(doubled)') : ''}${w.interest ? ' · ' + t(`+${w.interest} d’intérêts`, `+${w.interest} interest`) : ''}${w.crown ? ' · ' + t(`+${w.crown} Couronne d’Or`, `+${w.crown} Golden Crown`) : ''}`} · ${t('PV', 'HP')} ${r.hp} / ${r.player.maxHp}</p></div>${loot}${body}</div>
       <div class="dnjfoot">${w.alt ? `<button class="dnjbtn" data-rg="alt">${i('coin', 16)} ${t(`Prendre +${w.alt} Or à la place`, `Take +${w.alt} Gold instead`)}</button>` : `<button class="dnjbtn${w.rune ? '' : ' primary'}" data-rg="skip">${w.rune ? t('Laisser la Rune', 'Leave the Rune') : t('Continuer', 'Continue')}</button>`}</div>`;
   }
@@ -1055,6 +1082,10 @@ const RogueUI = (() => {
       return `${top(r, t('Barre pleine', 'Bar full'))}<div class="dnjbody"><div class="dnjcard"><b>${t('Quelle Rune remplacer ?', 'Which Rune to replace?')}</b><small>${t(`Tu achètes ${name(R.get(it.id).name)} pour ${it.price} Or. La Rune remplacée est revendue à moitié prix.`, `You buy ${name(R.get(it.id).name)} for ${it.price} Gold. The replaced Rune is sold back at half price.`)}</small></div>
         ${r.runes.map((x, k) => x ? `<button class="dnjoffer" data-rg="shopreplace" data-k="${k}">${runeTile(x)}<span><b>${esc(runeName(x))}</b><em>${t(`Revendue +${E.sellValue(x)} Or`, `Sold back +${E.sellValue(x)} Gold`)}</em><small>${esc(runeText(x))}</small></span></button>` : '').join('')}</div>
         <div class="dnjfoot"><button class="dnjbtn" data-rg="shopback">${t('Retour', 'Back')}</button></div>`; }
+    if (r.pending.potPick != null) { const it = shop.potions[r.pending.potPick];
+      return `${top(r, t('Ceinture pleine', 'Belt full'))}<div class="dnjbody"><div class="dnjcard"><b>${t('Quelle potion remplacer ?', 'Which potion to replace?')}</b><small>${t(`Tu achètes ${name(E.POTIONS[it.id].name)} pour ${it.price} Or. La potion remplacée est perdue.`, `You buy ${name(E.POTIONS[it.id].name)} for ${it.price} Gold. The replaced potion is lost.`)}</small></div>
+        ${(r.potions || []).map((id, k) => id ? `<button class="dnjoffer" data-rg="shoppot" data-k="${k}">${potBtn(id)}<span><b style="color:${POT_C[id]}">${esc(name(E.POTIONS[id].name))}</b><small>${esc(name(E.POTIONS[id].desc))}</small></span></button>` : '').join('')}</div>
+        <div class="dnjfoot"><button class="dnjbtn" data-rg="shopback">${t('Annuler', 'Cancel')}</button></div>`; }
     const D = E.Dice, bo = r.pending.boost;
     if (bo && bo.pick == null) return `${top(r, t('Booster de Faces', 'Face Booster'))}<div class="dnjbody"><div class="dnjcard"><b>${t('Choisis 1 face parmi 3', 'Pick 1 face out of 3')}</b><small>${t(`Elle remplacera une face d’un de tes 5 dés. Prix : ${shop.booster.price} Or.`, `It will replace one face of one of your 5 dice. Price: ${shop.booster.price} Gold.`)}</small></div>
       ${shop.booster.faces.map((f, n) => `<button class="dnjoffer" data-rg="boostpick" data-k="${n}"><span class="dnjrune dnjfacet" style="--rc:${KIND_I[D.FACES[f].kind][1]}">${faceHtml(f, 26)}</span><span><b style="color:${KIND_I[D.FACES[f].kind][1]}">${esc(name(D.FACES[f].name))}</b><small>${esc(name(D.FACES[f].desc))}</small></span></button>`).join('')}</div>
@@ -1223,7 +1254,7 @@ const RogueUI = (() => {
     try { const c = combat(); RogueMusic.play(!r && screen === 'summary' ? 'victory' : r && !screen && r.phase === 'combat' && c ? (c.guardian ? 'guardian' : c.enemy.tier === 'boss' || r.infinite ? 'boss' : 'fight') : r && !screen && r.phase === 'camp' ? 'camp' : 'calm'); } catch (e) {}
     el.classList.toggle('camp', !!r && r.phase === 'camp' && screen !== 'grimoire'); el.classList.remove('campfx');
     /* Début d'un combat : l'ennemi lance ses dés */
-    if (foeFresh && r && r.phase === 'combat' && !screen) { foeFresh = false; rollFoe(); }
+    if (foeFresh && r && r.phase === 'combat' && !screen) { foeFresh = false; hurry(); rollFoe(); }
     el.classList.toggle('shop', !!r && r.phase === 'shop' && screen !== 'grimoire');
     fitTop();
     if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'); if (here) here.scrollIntoView({block: 'center'}); }
@@ -1273,7 +1304,11 @@ const RogueUI = (() => {
     else if (a === 'ungrimoire') { screen = null; draw(); }
     else if (a === 'buy') shopDo('buy', +b.dataset.k);
     else if (a === 'shopreplace') { const k = r.pending.pick; delete r.pending.pick; shopDo('buy', k, +b.dataset.k); }
-    else if (a === 'shopback') { delete r.pending.pick; draw(); }
+    else if (a === 'shopback') { delete r.pending.pick; delete r.pending.potPick; draw(); }
+    else if (a === 'shoppot') shopDo('potion', r.pending.potPick, +b.dataset.k);
+    else if (a === 'potswap' && r && r.phase === 'reward' && r.pending.potionFull) { const w = E.swapPotion(r, +b.dataset.k, r.pending.potion); if (w) { r.potions = w.potions; r.pending.potionFull = false; RogueSfx.play('potion'); persist(); draw(); } }
+    else if (a === 'potcash' && r && r.phase === 'reward' && r.pending.potionFull) { r.gold += E.POTION_CASH; r.goldTotal = (r.goldTotal || 0) + E.POTION_CASH; r.pending.potionCashed = r.pending.potion; r.pending.potion = null; r.pending.potionFull = false; RogueSfx.play('gold'); persist(); draw(); }
+    else if (a === 'speed') { S.settings.rogueFast = !S.settings.rogueFast; try { save(); } catch (e) {} RogueSfx.play('tick'); draw(); }
     else if (a === 'sell') shopDo('sell', +b.dataset.k);
     else if (a === 'reroll') shopDo('reroll');
     else if (a === 'event') eventDo(b.dataset.k, b.dataset.slot == null ? undefined : +b.dataset.slot);
@@ -1794,11 +1829,31 @@ const RogueUI = (() => {
 .dnjtpick button .dnjtf .dnjface{transform:none}.dnjtpick button .dnjtf svg{width:10px;height:10px}
 .dnjtpick button[disabled]{opacity:.45}
 @media (max-height:680px){.dnjdie u.dnjmatt{font-size:8px;top:-7px;padding:0 4px}}
+/* v12.2 : 5 dés ennemis sur une ligne et leur résumé chiffré, ceinture à 3 potions, vitesse ×1 / ×2 */
+.dnjintent{gap:5px 6px}
+.dnjedie{width:44px;height:44px}
+.dnjedie.a1{color:#e0a3a3}.dnjedie.a3{border-color:#c2412d;background:radial-gradient(circle at 32% 24%,#4a2a26 0,#231414 55%,#0e0909 100%)}
+.dnjedie.g2{border-color:#7f9bb5;background:radial-gradient(circle at 32% 24%,#2c3a47 0,#161d25 55%,#0a0d11 100%)}
+.dnjedie i.dnjpips{position:absolute;left:3px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;font-style:normal}.dnjedie i.dnjpips:before,.dnjedie i.dnjpips:after,.dnjedie i.dnjpips span{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.9;display:block}
+.dnjedie.a1 i.dnjpips:after,.dnjedie.a1 i.dnjpips span,.dnjedie.g1 i.dnjpips:after,.dnjedie.g1 i.dnjpips span{display:none}.dnjedie.a2 i.dnjpips span,.dnjedie.g2 i.dnjpips span{display:none}
+.dnjedie.hot{box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -3px 0 #0009,0 0 0 1.5px #ffc857,0 4px 0 #050405,0 0 12px -1px #ffc857aa}
+.dnjedie.broken.hot{box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -3px 0 #0009,0 0 0 1px #050405,0 4px 0 #050405}
+.dnjesum{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 9px;font-size:12.5px;line-height:1.15;font-weight:900;color:#f1ece4;margin-top:1px}
+.dnjesum b{color:#ffc857;white-space:nowrap}.dnjesum span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.dnjesum .atk{color:#ff8f8f}.dnjesum .grd{color:#a9bdd1}
+.dnjesum i{font-style:normal;font-size:10.5px;font-weight:800;color:#ffc857;white-space:nowrap}.dnjesum i.ice{color:#9bdcff}
+.dnjspd{flex:none;min-width:34px;height:28px;padding:0 7px;border-radius:9px;border:1px solid #3a3f4a;background:#14171c;color:#aeb6c2;font-weight:900;font-size:12.5px;font-family:inherit;line-height:1}
+.dnjspd.on{border-color:#e0b458;color:#ffe7b0;background:linear-gradient(#3a2f18,#1c170c)}
+.dnjpswap{display:grid;gap:7px;margin:2px 0 4px;padding:10px;border-radius:13px;border:1px solid #5a4d33;background:linear-gradient(#26231d,#14120e)}
+.dnjpswap>small{color:#d7cdb8;font-size:12px;line-height:1.3}.dnjpswap>div{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.dnj .dnjpswap button.dnjpsw{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 3px;border-radius:11px;border:1px solid #3a3f4a;background:#171a20;color:#eef0f3;font-family:inherit;font-size:11px;line-height:1.15;font-weight:800;min-height:72px}
+.dnjpswap button.dnjpsw .dnjpot{width:34px;height:34px}
+@media (max-height:680px){.dnjintent{flex-wrap:nowrap;gap:4px;justify-content:center}.dnjedie{width:36px;height:36px;border-radius:9px}.dnjedie i.dnjpips{left:2px}.dnjedie i.dnjpips:before,.dnjedie i.dnjpips:after,.dnjedie i.dnjpips span{width:3px;height:3px}
+  .dnjedie{flex:none}.dnjesum{flex:1 1 0;min-width:0;max-width:128px;flex-direction:row;flex-wrap:wrap;align-items:center;align-content:center;justify-content:flex-start;gap:1px 5px;font-size:11.5px;margin:0 0 0 2px}.dnjintent .dnjesum span{padding:0;border:0;background:none;box-shadow:none;font-size:11.5px;gap:2px}.dnjesum i{font-size:9px;white-space:normal;line-height:1.05}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
 
-  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, DEATH_MS, _aim: () => aim, dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
+  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
 })();
 function rogueKey(session) { try { RogueUI.onWorkout(session); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }

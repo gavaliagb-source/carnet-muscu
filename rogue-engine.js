@@ -44,8 +44,10 @@ const RogueEngine = (() => {
     n: {name: ['Estoc', 'Thrust'], mult: 2.6}
   };
   const FAMILIARS = {damage: .6, heal: .08, break: 1};
-  /* Potions : 2 emplacements, utilisables gratuitement pendant un combat (elles ne comptent pas comme une action) */
-  const POTION_SLOTS = 2;
+  /* Potions : 3 emplacements, utilisables gratuitement pendant un combat (elles ne comptent pas comme une action).
+     POTION_CASH : Or reçu quand on convertit une potion gagnée alors que la ceinture est pleine. */
+  const POTION_SLOTS = 3, POTION_CASH = 10;
+  const belt = list => Array.from({length: POTION_SLOTS}, (_, k) => (list || [])[k] || null);
   const POTIONS = {
     soin: {name: ['Potion de soin', 'Healing potion'], price: 50, heal: .35, desc: ['Rend 35 % de tes PV max.', 'Restores 35% of your max HP.']},
     energie: {name: ['Fiole de Relance', 'Reroll vial'], price: 55, ap: 2, desc: ['+2 Relances tout de suite, pour le tour en cours.', '+2 Rerolls right away, for the current turn.']},
@@ -58,7 +60,18 @@ const RogueEngine = (() => {
   /* Dés de l'ennemi (v12) : 2 dés pour un ennemi normal, 3 pour une Élite, un Gardien ou un Boss. Ils découpent l'intention du tour, sans changer son total.
      Sabotage (Élites, Gardiens, Boss) : quand un dé est libre, il peut devenir Gel, Brûlure ou Malédiction. from : jamais avant ce tour. burn : dégâts de base de la Brûlure.
      cost : un ennemi qui sabote frappe moins fort ce tour-là (il y consacre un dé), pour que la difficulté d'ensemble ne bouge pas. */
-  const EDICE = {mob: 2, elite: 3, boss: 3};
+  const EDICE = {mob: 5, elite: 5, boss: 5};
+  /* Duel 5 contre 5 (v12.2) : l'ennemi lance 5 vrais dés. Les dés d'Attaque et de Garde ont 6 faces de force différente (x), et forment des combinaisons
+     quand plusieurs montrent la même face. La valeur de base est réglée pour que la moyenne du tour reste exactement l'intention prévue :
+     un bon lancer frappe plus fort, un mauvais moins fort. idleGuard : Garde de base d'un tour sans attaque ni Garde (il se couvre en préparant son coup). */
+  const FOE = {
+    faces: {A1: {k: 'atk', x: .7, name: ['Griffe', 'Claw']}, A2: {k: 'atk', x: 1, name: ['Frappe', 'Strike']}, A3: {k: 'atk', x: 1.4, name: ['Coup lourd', 'Heavy blow']},
+      G1: {k: 'guard', x: 1, name: ['Garde', 'Guard']}, G2: {k: 'guard', x: 1.5, name: ['Rempart', 'Bulwark']}},
+    dice: {mob: {atk: ['A1', 'A1', 'A1', 'A2', 'A2', 'A3'], guard: ['G1', 'G1', 'G1', 'G1', 'G2', 'G2']}, elite: {atk: ['A1', 'A2', 'A2', 'A2', 'A3', 'A3'], guard: ['G1', 'G1', 'G1', 'G2', 'G2', 'G2']}},
+    combos: {quinte: 1.75, carre: 1.5, full: 1.35, brelan: 1.25, double: 1.15, paire: 1.1}, order: ['quinte', 'carre', 'full', 'brelan', 'double', 'paire'],
+    names: {quinte: ['Quinte', 'Five of a kind'], carre: ['Carré', 'Four of a kind'], full: ['Full', 'Full house'], brelan: ['Brelan', 'Three of a kind'], double: ['Double Paire', 'Two pairs'], paire: ['Paire', 'Pair']},
+    idleGuard: 6, plain: {atk: 'A2', guard: 'G1'}
+  };
   const SABOTAGE = {chance: {elite: .4, boss: .5}, from: 2, burn: 5, cost: .15, kinds: ['gel', 'brulure', 'malediction'], home: {givre: 'gel', forge: 'brulure', neant: 'malediction'}, homeWeight: 2};
   /* Relance forcée : à 0 Relance, on peut en payer une en PV, 2 fois par tour au plus, jamais en dessous de 1 PV */
   const FORCE = {cost: .1, max: 2};
@@ -238,7 +251,7 @@ const RogueEngine = (() => {
       map.floors.flat().forEach(n => { const swap = pick.next() < .5; if (n.type === 'guardian' || (n.type === 'elite' && swap)) n.enemy = foes.elite; else if (n.type === 'combat' && swap) n.enemy = foes.mob; }); }
     if (random) gold += RANDOM_BIOME_GOLD;
     return {seed: seed | 0, biome: id, tier: tierMods(tier).tier, deck: kit, rng: map.rng, map, floor: 0, nodeId: null, player, hp: player.maxHp, runes: [d.rune ? {id: d.rune} : null, null, null, null], gold: Math.max(0, Math.floor(gold)),
-      rerolled: false, bonuses: {pr: !!bonuses.pr, cardio: !!bonuses.cardio, heavy: !!bonuses.heavy}, potions: d.potions ? [...d.potions] : ['soin', null], relics: [],
+      rerolled: false, bonuses: {pr: !!bonuses.pr, cardio: !!bonuses.cardio, heavy: !!bonuses.heavy}, potions: belt(d.potions || ['soin']), relics: [],
       dice: Dice.forDeck(kit), combos: {}, mats: Array(Dice.DICE).fill(null),
       mastery: {}, stats: {perfectParries: 0, maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, wins: 0}, earned: [], over: null};
   }
@@ -261,7 +274,7 @@ const RogueEngine = (() => {
       player: {...run.player, critChance: Math.min(1, run.player.critChance + (deckOf(run).crit || 0)), hp: run.hp, shield: has(run, 'roi') ? 0 : (has(run, 'egide') ? run.player.parry : 0) + Math.round(run.player.maxHp * (biome(run).shield || 0)), bleed: 0, weak: 0, poison: false},
       biome: run.biome || 'catacombes', parriedOnce: false,
       mastery: {...(run.mastery || {})}, frozen: null,
-      potions: [0, 1].map(k => (run.potions || [])[k] || null), relics: [...(run.relics || [])], rage: false,
+      potions: belt(run.potions), relics: [...(run.relics || [])], rage: false,
       enemy: {id: enemyId, tier: def.tier, hp, maxHp: hp, guard: def.startGuard ? Math.round(def.startGuard * gscale) : 0, bleed: 0, marked: 0, stunned: false, broken: false, scale, gscale, hpUnit, intent: null},
       runes: clone(run.runes), gold: run.gold, goldEarned: 0, rerolled: !!run.rerolled, bonuses: {...run.bonuses},
       hitsThisTurn: 0, actionsThisTurn: 0, tempo: false, basicUsed: false, parried: false, retriggers: 0, famCharge: false, firstHitDone: false,
@@ -275,6 +288,8 @@ const RogueEngine = (() => {
     combat.mats = combat.dice.map((_, k) => Dice.MATS[(run.mats || [])[k]] ? run.mats[k] : null); combat.broken = combat.dice.map(() => false); combat.grow = combat.dice.map(() => 0);
     combat.drng = ((run.rng | 0) ^ 0x2545f491) | 0; combat.hand = []; combat.rolls = 0; combat.spikes = 0; combat.vol = null; combat.enemy.poison = 0;
     combat.erng = ((run.rng | 0) ^ 0x1f123bb5) | 0; combat.sabotage = opts.sabotage == null ? !opts.flat : !!opts.sabotage;
+    /* duel : les dés de l'ennemi sont vraiment lancés. Sans cela (tests de règles), il joue toujours ses faces simples et fait exactement son intention. */
+    combat.duel = opts.duel == null ? !opts.flat : !!opts.duel;
     combat.enemy.intent = nextIntent(combat);
     /* Catalyseur : une Potion au hasard si une place est libre. Pacte de Sang : il agit dès le 1er tour. */
     for (const r of eff(combat).filter(x => x.id === 'catalyseur')) { const k = combat.potions.indexOf(null); if (k >= 0 && rand(combat) < Runes.val(r)) combat.potions[k] = Object.keys(POTIONS)[Math.min(3, Math.floor(rand(combat) * 4))]; }
@@ -350,45 +365,72 @@ const RogueEngine = (() => {
   const sig = c => JSON.stringify(c.enemy.intent || {});
   const erand = c => { const [value, state] = MapGen.step(c.erng | 0); c.erng = state; return value; };
   /* Les dés du tour ne valent que pour l'intention qui les a créés (une vieille sauvegarde ou un test qui change l'intention retombe sur l'intention brute) */
-  const liveDice = c => Array.isArray(c.edice) && c.esig === sig(c) ? c.edice : null;
-  /* Découpe l'intention en dés : l'attaque, la Garde, puis un dé par effet. Les dés libres servent au sabotage, puis à partager l'attaque ou la Garde. */
-  function layoutDice(c, sabo) {
-    const i = c.enemy.intent || {}, n = EDICE[c.enemy.tier] || 2, raw = rawView(c), hits = i.dmg ? i.hits || 1 : 0, out = [];
-    if (hits) out.push({k: 'atk', hit: hits > 1 ? -1 : 0, share: 1});
-    if (i.guard) out.push({k: 'guard', share: 1});
-    for (const k of EFFECTS) if (i[k]) out.push({k});
-    if (sabo && out.length < n) out.push({k: sabo.k, die: sabo.die});
-    /* Plusieurs coups : un dé par coup s'il y a la place */
-    if (hits > 1 && n - out.length >= hits - 1) out.splice(0, 1, ...Array.from({length: hits}, (_, h) => ({k: 'atk', hit: h, share: 1})));
-    /* Dés encore libres : on partage le plus gros dé d'attaque (sinon de Garde) en 60 / 40, tant que chaque part vaut au moins 1 */
-    while (out.length < n) {
-      const worth = d => (d.k === 'atk' ? raw.dmg : raw.guard) * d.share;
-      const pool = out.filter(d => d.k === 'atk' && d.hit >= 0).length ? out.filter(d => d.k === 'atk' && d.hit >= 0) : out.filter(d => d.k === 'guard');
-      const big = pool.sort((a, b) => b.share - a.share)[0];
-      if (!big || Math.round(worth(big) * .4) < 1) { out.push({k: 'idle'}); continue; }
-      const at = out.indexOf(big), share = big.share;
-      out.splice(at, 1, {...big, share: share * .6}, {...big, share: share * .4});
-    }
-    const rank = d => d.k === 'atk' ? 0 : d.k === 'guard' ? 1 : SABOTAGE.kinds.includes(d.k) ? 3 : d.k === 'idle' ? 4 : 2;
-    return out.map((d, k) => [d, k]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+  const liveDice = c => Array.isArray(c.edice) && c.esig === sig(c) && c.edice.every(d => d && d.k !== 'idle' && (d.k === 'atk' || d.k === 'guard' ? !!FOE.faces[d.f] : true)) && c.eexp ? c.edice : null;
+  /* La combinaison des dés d'Attaque et de Garde encore actifs : plusieurs dés sur la même face */
+  function foeCombo(faces) {
+    const count = {};
+    for (const f of faces) count[f] = (count[f] || 0) + 1;
+    const groups = Object.entries(count).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)), a = groups[0] ? groups[0][1] : 0, b = groups[1] ? groups[1][1] : 0;
+    const id = a >= 5 ? 'quinte' : a === 4 ? 'carre' : a === 3 && b >= 2 ? 'full' : a === 3 ? 'brelan' : a === 2 && b === 2 ? 'double' : a === 2 ? 'paire' : null;
+    const two = id === 'full' || id === 'double';
+    return {id, mult: id ? FOE.combos[id] : 1, faces: !id ? [] : two ? [groups[0][0], groups[1][0]] : [groups[0][0]]};
+  }
+  /* Poids d'un lancer : la somme des forces des faces, combinaison comprise, pour l'Attaque et pour la Garde */
+  function foeWeight(faces) {
+    const k = foeCombo(faces), w = {atk: 0, guard: 0};
+    for (const f of faces) w[FOE.faces[f].k] += FOE.faces[f].x * (k.faces.includes(f) ? k.mult : 1);
+    return {w, k};
+  }
+  /* Poids moyen de tous les lancers possibles de na dés d'Attaque et ng dés de Garde : c'est lui qui cale la valeur de base */
+  const expectCache = {};
+  function foeExpect(tier, na, ng) {
+    const key = tier + na + ng;
+    if (expectCache[key]) return expectCache[key];
+    const set = FOE.dice[tier], sum = {atk: 0, guard: 0}; let n = 0;
+    const walk = (hand, a, g) => {
+      if (!a && !g) { const {w} = foeWeight(hand); sum.atk += w.atk; sum.guard += w.guard; n++; return; }
+      for (const f of (a ? set.atk : set.guard)) walk([...hand, f], a ? a - 1 : 0, a ? g : g - 1);
+    };
+    walk([], na, ng);
+    return expectCache[key] = {atk: sum.atk / n, guard: sum.guard / n};
   }
   const burnDmg = c => Math.max(1, scaled(c, SABOTAGE.burn));
-  /* Valeur affichée de chaque dé, avec les vrais chiffres du moment. Les parts d'un même coup tombent toujours juste sur son total. */
-  function valuesOf(c, dice, raw) {
-    const i = c.enemy.intent || {}, split = (list, total) => { let left = total; list.slice(1).forEach(d => { d.v = Math.round(total * d.share); left -= d.v; }); if (list[0]) list[0].v = Math.max(0, left); };
-    const out = dice.map(d => ({...d, v: 0}));
-    const hits = [...new Set(out.filter(d => d.k === 'atk').map(d => d.hit))];
-    for (const h of hits) { const list = out.filter(d => d.k === 'atk' && d.hit === h); if (h < 0) list.forEach(d => { d.v = raw.dmg; d.hits = raw.hits; }); else split(list, raw.dmg); }
-    split(out.filter(d => d.k === 'guard'), raw.guard);
+  /* Compose les 5 dés du tour : un dé par effet de l'intention, le sabotage éventuel, et le reste en dés d'Attaque et de Garde */
+  function layoutDice(c, sabo, random) {
+    const i = c.enemy.intent || {}, tier = c.enemy.tier === 'mob' ? 'mob' : 'elite', hasA = !!i.dmg, hasG = !!i.guard;
+    const specials = EFFECTS.filter(k => i[k]).map(k => ({k}));
+    let free = Math.max(1, Dice.DICE - specials.length);
+    if (sabo && free - 1 >= (hasA && hasG ? 2 : 1)) { specials.push({k: sabo.k, die: sabo.die}); free--; }
+    /* Attaque et Garde le même tour : les dés se partagent selon ce que pèse chacune */
+    let na = hasA ? free : 0, ng = hasA ? 0 : free;
+    if (hasA && hasG) { const a = i.dmg * (i.hits || 1); na = Math.max(1, Math.min(free - 1, Math.round(free * a / (a + i.guard)))); ng = free - na; }
+    const face = kind => random ? FOE.dice[tier][kind][Math.min(5, Math.floor(erand(c) * 6))] : FOE.plain[kind];
+    const dice = [...Array.from({length: na}, () => ({k: 'atk', f: face('atk')})), ...Array.from({length: ng}, () => ({k: 'guard', f: face('guard')})), ...specials];
+    const value = dice.filter(d => d.f).map(d => d.f);
+    return {dice, exp: random ? foeExpect(tier, na, ng) : foeWeight(value).w, idle: !hasA && !hasG};
+  }
+  /* Ce que valent les dés en ce moment : la combinaison des dés encore actifs, le total d'Attaque et de Garde, et la part de chaque dé */
+  function foeNow(c, dice, raw) {
+    const live = dice.filter(d => d.f && !d.x), {w, k} = foeWeight(live.map(d => d.f)), exp = c.eexp || {atk: 0, guard: 0};
+    const budget = {atk: raw.dmg * raw.hits, guard: c.eidle ? Math.round(FOE.idleGuard * (c.enemy.gscale || c.enemy.scale || 1)) : raw.guard};
+    const total = {atk: exp.atk ? Math.round(budget.atk * w.atk / exp.atk) : 0, guard: exp.guard ? Math.round(budget.guard * w.guard / exp.guard) : 0};
+    const out = dice.map(d => ({...d, v: 0, hot: false}));
+    for (const kind of ['atk', 'guard']) {
+      const list = out.filter(d => d.k === kind && d.f && !d.x); let left = total[kind];
+      list.forEach(d => { const F = FOE.faces[d.f]; d.hot = k.faces.includes(d.f); d.v = w[kind] ? Math.round(total[kind] * F.x * (d.hot ? k.mult : 1) / w[kind]) : 0; left -= d.v; });
+      /* les arrondis retombent sur le plus gros dé : la somme des dés est toujours le total affiché */
+      if (list.length && left) { const big = list.slice().sort((a, b) => b.v - a.v)[0]; big.v = Math.max(0, big.v + left); }
+    }
+    const i = c.enemy.intent || {};
     for (const d of out) {
       if (d.k === 'bleed') d.v = raw.bleed; else if (d.k === 'weak') d.v = raw.weak; else if (d.k === 'heal') d.v = raw.heal; else if (d.k === 'temper') d.v = Math.round(raw.temper * 100);
       else if (d.k === 'drain') d.v = Math.round(raw.drain * 100); else if (d.k === 'sap') d.v = raw.sap; else if (d.k === 'gust') d.v = i.gust || 0; else if (d.k === 'brulure') d.v = burnDmg(c);
     }
-    return out;
+    return {dice: out, combo: k, total};
   }
-  /* Les dés de l'ennemi tels qu'on les montre : {k, v, hits, x: brisé, done: sabotage éteint, die: ton dé visé} */
-  function enemyDice(c) { const dice = liveDice(c); return dice ? valuesOf(c, dice, rawView(c)) : []; }
-  /* Début de tour : l'ennemi lance ses dés, avant le joueur. Le sabotage s'applique tout de suite au dé visé. */
+  /* Les dés de l'ennemi tels qu'on les montre : {k, f, v, hot: dans la combinaison, x: brisé, done: sabotage éteint, die: ton dé visé} */
+  function enemyDice(c) { const dice = liveDice(c); return dice ? foeNow(c, dice, rawView(c)).dice : []; }
+  /* Début de tour : l'ennemi lance ses 5 dés, avant le joueur. Le sabotage s'applique tout de suite au dé visé. */
   function rollEnemyDice(c, ev) {
     const def = ENEMIES[c.enemy.id], tier = c.guardian ? 'boss' : c.enemy.tier;
     let sabo = null;
@@ -399,17 +441,18 @@ const RogueEngine = (() => {
       const home = SABOTAGE.home[c.biome], pool = SABOTAGE.kinds.flatMap(k => Array(k === home ? SABOTAGE.homeWeight : 1).fill(k));
       if (roll < SABOTAGE.chance[tier]) sabo = {k: pool[Math.min(pool.length - 1, Math.floor(pick * pool.length))], die};
     }
-    c.esig = sig(c); c.edice = layoutDice(c, sabo);
+    const made = layoutDice(c, sabo, !!c.duel);
+    c.esig = sig(c); c.edice = made.dice; c.eexp = made.exp; c.eidle = made.idle;
     const hit = c.edice.find(d => SABOTAGE.kinds.includes(d.k));
     if (hit) {
       if (hit.k === 'gel') { c.frozen = hit.die; ev.push({t: 'freeze', die: hit.die}); }
       else if (hit.k === 'brulure') { c.burnt = hit.die; ev.push({t: 'sabotage', k: 'brulure', die: hit.die, dmg: burnDmg(c)}); }
       else { const h = c.hand[hit.die]; h.was = h.f; h.f = 'vide'; h.lock = false; c.cursed = hit.die; ev.push({t: 'sabotage', k: 'malediction', die: hit.die}); }
     }
-    ev.push({t: 'foeRoll', dice: enemyDice(c).map(d => d.k)});
+    ev.push({t: 'foeRoll', dice: c.edice.map(d => d.f || d.k)});
   }
-  /* Pour une sauvegarde d'avant la v12, ou une intention changée à la main : des dés sans sabotage */
-  function ensureDice(c) { if (c && c.enemy && !liveDice(c)) { c.esig = sig(c); c.edice = layoutDice(c, null); } return c; }
+  /* Pour une sauvegarde d'avant le 5 contre 5, ou une intention changée à la main : 5 dés simples, sans sabotage, qui font exactement l'intention */
+  function ensureDice(c) { if (c && c.enemy && !liveDice(c)) { const made = layoutDice(c, null, false); c.esig = sig(c); c.edice = made.dice; c.eexp = made.exp; c.eidle = made.idle; } return c; }
   /* Brise un dé ennemi (Sceau d'Entrave). Un sabotage brisé est défait tout de suite. */
   function bindDie(c, k) {
     const d = c.edice[k], i = c.enemy.intent || {};
@@ -419,15 +462,15 @@ const RogueEngine = (() => {
     if (d.k === 'malediction' && c.cursed === d.die) { const h = c.hand[d.die]; h.f = h.was || h.f; delete h.was; c.cursed = null; if (matOf(c, d.die) === 'lourd') h.lock = true; }
     if (d.k === 'gust') { c.rolls = (c.rolls || 0) + (i.gust || 0); c.rollsMax = Math.max(c.rollsMax || 0, c.rolls); }
   }
-  /* Ce que l'ennemi fera vraiment à son tour : l'intention, moins les dés brisés. strikes : les dégâts de chaque coup. */
+  /* Ce que l'ennemi fera vraiment à son tour : ses dés, combinaison comprise, moins les dés brisés. strikes : les dégâts de chaque coup. */
   function intentView(c) {
     const raw = rawView(c), dice = liveDice(c);
-    if (!dice) return {...raw, strikes: Array(raw.hits).fill(raw.dmg), total: raw.dmg * raw.hits};
-    const list = valuesOf(c, dice, raw), on = k => list.some(d => d.k === k && !d.x), sum = k => list.filter(d => d.k === k && !d.x).reduce((a, d) => a + d.v, 0);
-    const atk = list.filter(d => d.k === 'atk'), merged = atk.find(d => d.hit < 0);
-    const strikes = merged ? (merged.x ? [] : Array(raw.hits).fill(raw.dmg)) : Array.from({length: raw.hits}, (_, h) => atk.filter(d => d.hit === h && !d.x).reduce((a, d) => a + d.v, 0)).filter(v => v > 0);
+    if (!dice) return {...raw, strikes: Array(raw.hits).fill(raw.dmg), total: raw.dmg * raw.hits, combo: null, comboMult: 1};
+    const now = foeNow(c, dice, raw), list = now.dice, on = k => list.some(d => d.k === k && !d.x);
+    /* Le total d'Attaque se partage entre ses coups (le reste de la division va au premier) */
+    const n = raw.hits, each = n ? Math.floor(now.total.atk / n) : 0, strikes = Array.from({length: n}, (_, h) => each + (h === 0 ? now.total.atk - each * n : 0)).filter(v => v > 0);
     const flag = k => !!raw[k] && on(k), amount = k => raw[k] && on(k) ? raw[k] : 0;
-    return {...raw, strikes, total: strikes.reduce((a, v) => a + v, 0), hits: strikes.length, dmg: strikes.length ? raw.dmg : 0, guard: sum('guard'),
+    return {...raw, strikes, total: now.total.atk, hits: strikes.length, dmg: strikes.length ? strikes[strikes.length - 1] : 0, guard: now.total.guard, combo: now.combo.id, comboMult: now.combo.mult,
       chill: flag('chill'), temper: amount('temper'), drain: amount('drain'), sap: amount('sap'), gust: amount('gust'), distort: flag('distort'), petrify: flag('petrify'),
       bleed: amount('bleed'), weak: amount('weak'), heal: amount('heal'), devour: flag('devour'), charge: flag('charge'), poison: flag('poison'),
       pierce: strikes.length ? raw.pierce : 0, through: strikes.length ? raw.through : 0};
@@ -750,7 +793,7 @@ const RogueEngine = (() => {
       if (!def) return refuse('empty');
       /* Potions à cible : rien n'est bu tant que la cible n'est pas bonne */
       if (def.mirror) { const a = c.hand[action.from], b = c.hand[action.to]; if (!a || !b || action.from === action.to || a.f === 'vide' || a.f === b.f || b.dead) return refuse('target'); }
-      if (def.bind) { ensureDice(c); const d = c.edice[action.die]; if (!d || d.x || d.done || d.k === 'idle') return refuse('target'); }
+      if (def.bind) { ensureDice(c); const d = c.edice[action.die]; if (!d || d.x || d.done) return refuse('target'); }
       c.potions[action.slot] = null;
       const out = {t: 'potion', id}, list = eff(c), strong = Runes.count(list, 'catalyseur') ? POTION_BOOST : 1, still = Runes.count(list, 'alambic');
       if (def.heal) { out.heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * def.heal * strong)); p.hp += out.heal; }
@@ -830,7 +873,7 @@ const RogueEngine = (() => {
     const next = clone(run), s = combat.stats;
     next.rng = combat.rng; next.runes = combat.runes.map(r => r ? {id: r.id, ...(r.plus ? {plus: true} : {}), ...(r.ed ? {ed: r.ed} : {}), ...(r.n ? {n: r.n} : {}), ...(r.on ? {on: true} : {}), ...(r.b ? {b: r.b} : {})} : null);
     next.nextAp = 0;
-    next.gold = run.gold + combat.goldEarned; next.rerolled = false; next.potions = [0, 1].map(k => (combat.potions || run.potions || [])[k] || null);
+    next.gold = run.gold + combat.goldEarned; next.rerolled = false; next.potions = belt(combat.potions || run.potions);
     next.earned = [...new Set([...run.earned, ...unlocksFrom(run, combat)])];
     next.stats.perfectParries += s.perfectParries;
     for (const key of ['maxHit', 'maxBleed', 'maxActionsTurn', 'maxAttacksTurn']) next.stats[key] = Math.max(next.stats[key], s[key]);
@@ -923,11 +966,20 @@ const RogueEngine = (() => {
 
   /* Range une potion dans le premier emplacement libre. null si la sacoche est pleine. */
   function addPotion(run, id) {
-    const potions = [0, 1].map(k => (run.potions || [])[k] || null), slot = potions.indexOf(null);
+    const potions = belt(run.potions), slot = potions.indexOf(null);
     if (slot < 0 || !POTIONS[id]) return null;
     potions[slot] = id;
     return {...run, potions};
   }
+  /* Ceinture pleine : la nouvelle potion prend la place d'une des 3 (l'ancienne est perdue) */
+  function swapPotion(run, slot, id) {
+    if (!POTIONS[id] || (slot | 0) !== slot || slot < 0 || slot >= POTION_SLOTS) return null;
+    const potions = belt(run.potions);
+    potions[slot] = id;
+    return {...run, potions};
+  }
+  /* Ceinture pleine, potion gagnée en récompense : on peut la convertir en Or de run */
+  const cashPotion = (run, id) => POTIONS[id] ? {...run, gold: run.gold + POTION_CASH} : null;
   /* Une Relique s'applique tout de suite. Cœur de pierre : les ennemis restent réglés sur tes PV d'origine, le bonus est donc un vrai gain. */
   function addRelic(run, id) {
     if (!RELICS[id] || has(run, id)) return null;
@@ -1023,12 +1075,13 @@ const RogueEngine = (() => {
     const next = {...shop, items: shop.items.map((it, k) => k === index ? {...it, sold: true} : it), spent: shop.spent + item.price};
     return {run: debtCheck({...run, runes, gold: run.gold - item.price + (old ? sellValue(old) : 0)}, next), shop: next};
   }
-  function shopBuyPotion(run, shop, index) {
+  /* slot : ceinture pleine, la potion achetée remplace celle de cet emplacement */
+  function shopBuyPotion(run, shop, index, slot) {
     const item = (shop.potions || [])[index];
     if (!item || item.sold) return {error: 'sold'};
     if (run.gold < item.price) return {error: 'gold'};
-    const withPotion = addPotion(run, item.id);
-    if (!withPotion) return {error: 'full'};
+    const withPotion = addPotion(run, item.id) || (slot == null ? null : swapPotion(run, slot, item.id));
+    if (!withPotion) return {error: slot == null ? 'full' : 'slot'};
     const next = {...shop, potions: shop.potions.map((it, k) => k === index ? {...it, sold: true} : it), spent: shop.spent + item.price};
     return {run: debtCheck({...withPotion, gold: run.gold - item.price}, next), shop: next};
   }
@@ -1233,7 +1286,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.min(run.gold, run.shopDebt || 0); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {AP, ROLLS: Dice.ROLLS, Dice, setMat, shopBuyTemper, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {AP, ROLLS: Dice.ROLLS, Dice, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

@@ -349,63 +349,101 @@ const E12 = Engine;
 const real = (enemy, opts = {}, over = {}) => { const c = E12.startCombat(run(over), enemy, opts.floor || 1, {sabotage: false, ...opts}); c.weaponReadyTurn = 99; return c; };
 /* Pose un sabotage à la main, comme le ferait le lancer de l'ennemi */
 const sabotaged = (kind, die = 2, enemy = 'chevalier') => { const c = real(enemy); c.turn = 3; c.enemy.intent = {dmg: 40}; c.esig = JSON.stringify(c.enemy.intent);
-  c.edice = [{k: 'atk', hit: 0, share: .6}, {k: 'atk', hit: 0, share: .4}, {k: kind, die}];
+  c.edice = [{k: 'atk', f: 'A3'}, {k: 'atk', f: 'A2'}, {k: 'atk', f: 'A2'}, {k: 'atk', f: 'A1'}, {k: kind, die}]; c.eexp = {atk: 1.4 + 2 * 1.1 + .7, guard: 0}; c.eidle = false;
   c.hand = ['epee', 'epee', 'bouclier', 'or', 'surcharge'].map(f => ({f, lock: false}));
   if (kind === 'gel') c.frozen = die; if (kind === 'brulure') c.burnt = die; if (kind === 'malediction') { c.hand[die].was = c.hand[die].f; c.hand[die].f = 'vide'; c.cursed = die; }
   return c; };
 
-test('v12 dés ennemis : 2 dés pour un ennemi normal, 3 pour une Élite, un Gardien ou un Boss, et leur somme est l’intention du tour', () => {
-  assert.deepEqual(E12.EDICE, {mob: 2, elite: 3, boss: 3});
+test('v12.2 duel 5 contre 5 : tous les ennemis lancent 5 vrais dés, un par effet et le reste en Attaque et en Garde', () => {
+  assert.deepEqual(E12.EDICE, {mob: 5, elite: 5, boss: 5});
   for (const [id, def] of Object.entries(E12.ENEMIES)) {
     const intents = def.random || Array.from({length: 6}, (_, k) => def.intent(k + 1));
     intents.forEach((intent, k) => {
       const c = real(id); c.turn = k + 1; c.enemy.intent = intent; c.esig = null; E12.ensureDice(c);
-      const dice = E12.enemyDice(c), view = E12.intentView(c), n = E12.EDICE[def.tier];
-      assert.equal(dice.length, n, `${id} tour ${k + 1} : ${n} dés`);
-      /* la somme des dés d'attaque = dégâts annoncés, coup par coup */
-      const atk = dice.filter(d => d.k === 'atk'), total = atk.reduce((a, d) => a + d.v * (d.hits || 1), 0), hits = intent.dmg ? intent.hits || 1 : 0;
-      assert.equal(total, view.dmg * hits, `${id} tour ${k + 1} : attaque`);
-      assert.deepEqual(view.strikes, Array(hits).fill(view.dmg), `${id} tour ${k + 1} : coups`);
-      assert.equal(dice.filter(d => d.k === 'guard').reduce((a, d) => a + d.v, 0), view.guard, `${id} tour ${k + 1} : Garde`);
-      /* chaque effet de l'intention a son dé */
-      for (const fx of ['charge', 'weak', 'bleed', 'poison', 'chill', 'heal', 'temper', 'drain', 'sap', 'gust', 'petrify', 'distort', 'devour']) assert.equal(dice.some(d => d.k === fx), !!intent[fx], `${id} tour ${k + 1} : ${fx}`);
-      for (const d of atk) assert.ok(d.v >= 1);
+      const dice = E12.enemyDice(c), view = E12.intentView(c), where = `${id} tour ${k + 1}`;
+      assert.equal(dice.length, 5, where + ' : 5 dés');
+      assert.equal(dice.some(d => d.k === 'idle' || (!d.f && !d.k)), false, where + ' : aucun dé vide');
+      for (const fx of ['charge', 'weak', 'bleed', 'poison', 'chill', 'heal', 'temper', 'drain', 'sap', 'gust', 'petrify', 'distort', 'devour']) assert.equal(dice.filter(d => d.k === fx).length, intent[fx] ? 1 : 0, where + ' : ' + fx);
+      assert.equal(dice.filter(d => d.k === 'atk').length > 0, !!intent.dmg, where + ' : dés d’Attaque');
+      if (intent.guard) assert.ok(dice.some(d => d.k === 'guard'), where + ' : dés de Garde');
+      for (const d of dice.filter(x => x.f)) assert.ok(E12.FOE.faces[d.f] && E12.FOE.faces[d.f].k === d.k);
+      /* sans lancer (faces simples), il fait exactement son intention, et la somme des dés est le total affiché */
+      const hits = intent.dmg ? intent.hits || 1 : 0, raw = E12.intentView({...c, edice: null});
+      assert.deepEqual([view.total, view.hits, view.dmg], [raw.dmg * hits, hits, raw.dmg], where + ' : attaque');
+      assert.equal(dice.filter(d => d.k === 'atk').reduce((a, d) => a + d.v, 0), view.total, where + ' : somme des dés d’Attaque');
+      assert.equal(dice.filter(d => d.k === 'guard').reduce((a, d) => a + d.v, 0), view.guard, where + ' : somme des dés de Garde');
+      if (intent.guard) assert.equal(view.guard, raw.guard, where + ' : Garde');
     });
   }
-});
-
-test('v12 dés ennemis : un coup seul est partagé en deux dés, plusieurs coups ont un dé chacun, et rien ne change au total', () => {
-  const golem = real('golem'), hit = E12.act({...golem, turn: 2, enemy: {...golem.enemy, intent: {dmg: 22}}, esig: null, edice: null}, {type: 'endTurn'});
-  const c = real('golem'); c.turn = 2; c.enemy.intent = {dmg: 22}; c.esig = null; E12.ensureDice(c);
-  const dice = E12.enemyDice(c), view = E12.intentView(c);
-  assert.deepEqual(dice.map(d => d.k), ['atk', 'atk']);
-  assert.equal(dice[0].v + dice[1].v, view.dmg);
-  assert.ok(dice[0].v > dice[1].v, 'un gros dé et un petit');
-  /* avec ou sans dés, le tour ennemi fait exactement les mêmes dégâts, en un seul coup */
-  const withDice = E12.act(c, {type: 'endTurn'});
-  assert.equal(withDice.state.player.hp, hit.state.player.hp);
-  assert.equal(withDice.events.filter(e => e.t === 'hurt' && e.source === 'attack').length, 1);
-  const wolf = real('loup');
-  assert.deepEqual(E12.enemyDice(wolf).map(d => [d.k, d.hit]), [['atk', 0], ['atk', 1]], 'Meute : un dé par morsure');
-  const storm = real('blizzard'); storm.turn = 3; storm.enemy.intent = E12.ENEMIES.blizzard.intent(3); storm.esig = null; E12.ensureDice(storm);
-  assert.deepEqual(E12.enemyDice(storm).map(d => [d.k, d.hits || 0]), [['atk', 3], ['chill', 0], ['gust', 0]], 'Tempête : les 3 coups sur un seul dé');
-  const knight = real('chevalier'); knight.turn = 2; knight.enemy.intent = {charge: true}; knight.esig = null; E12.ensureDice(knight);
-  assert.deepEqual(E12.enemyDice(knight).map(d => d.k), ['charge', 'idle', 'idle']);
+  /* Attaque et Garde le même tour : les dés se partagent selon ce que pèse chacune */
+  const mix = real('sentinelle'); assert.deepEqual(E12.enemyDice(mix).map(d => d.k).sort(), ['atk', 'guard', 'guard', 'guard', 'guard']);
+  /* un tour sans attaque ni Garde (le Chevalier arme son coup) : il se couvre avec une petite Garde, jamais de dé vide */
+  const knight = real('chevalier', {flat: true}); knight.turn = 2; knight.enemy.intent = {charge: true}; knight.esig = null; E12.ensureDice(knight);
+  assert.deepEqual(E12.enemyDice(knight).map(d => d.k), ['guard', 'guard', 'guard', 'guard', 'charge']);
+  assert.deepEqual([E12.intentView(knight).guard, E12.intentView(knight).total, E12.intentView(knight).charge], [E12.FOE.idleGuard, 0, true]);
   /* les dés sont lancés à chaque début de tour, avant le joueur */
   const next = E12.act(real('loup'), {type: 'volley'});
-  assert.ok(next.events.some(e => e.t === 'foeRoll'));
   assert.ok(next.events.findIndex(e => e.t === 'foeRoll') > next.events.findIndex(e => e.t === 'roll' && e.first));
-  assert.equal(E12.enemyDice(next.state).length, 2);
+  assert.equal(next.events.find(e => e.t === 'foeRoll').dice.length, 5);
 });
 
-test('v12 sabotage : jamais pour un ennemi normal ni au tour 1, sur un dé libre seulement, et le Biome oriente le tirage', () => {
+test('v12.2 combinaisons ennemies : Paire, Double Paire, Brelan, Full, Carré, Quinte, sur les dés qui montrent la même face', () => {
+  const combo = faces => E12.foeCombo(faces);
+  assert.deepEqual(combo(['A1', 'A2', 'A3', 'G1', 'G2']), {id: null, mult: 1, faces: []});
+  assert.deepEqual(combo(['A2', 'A2', 'A3', 'G1', 'G2']), {id: 'paire', mult: 1.1, faces: ['A2']});
+  assert.deepEqual(combo(['A2', 'A2', 'G1', 'G1', 'A3']), {id: 'double', mult: 1.15, faces: ['A2', 'G1']});
+  assert.deepEqual(combo(['A2', 'A2', 'A2', 'G1', 'A3']), {id: 'brelan', mult: 1.25, faces: ['A2']});
+  assert.deepEqual(combo(['A2', 'A2', 'A2', 'G1', 'G1']), {id: 'full', mult: 1.35, faces: ['A2', 'G1']});
+  assert.deepEqual(combo(['A2', 'A2', 'A2', 'A2', 'G1']), {id: 'carre', mult: 1.5, faces: ['A2']});
+  assert.deepEqual(combo(['A3', 'A3', 'A3', 'A3', 'A3']), {id: 'quinte', mult: 1.75, faces: ['A3']});
+  assert.deepEqual(combo([]), {id: null, mult: 1, faces: []});
+  assert.deepEqual(E12.FOE.order, ['quinte', 'carre', 'full', 'brelan', 'double', 'paire']);
+  for (const id of E12.FOE.order) assert.ok(E12.FOE.names[id][0] && E12.FOE.names[id][1] && E12.FOE.combos[id] > 1);
+  /* faces plus modestes sur un ennemi normal, plus fortes sur une Élite ou un Boss */
+  const mean = list => list.reduce((a, f) => a + E12.FOE.faces[f].x, 0) / list.length;
+  assert.ok(mean(E12.FOE.dice.mob.atk) < mean(E12.FOE.dice.elite.atk) && mean(E12.FOE.dice.mob.guard) < mean(E12.FOE.dice.elite.guard));
+  /* en combat : seuls les dés de la combinaison sont multipliés, et le résumé donne la combinaison et les totaux */
+  const c = real('chevalier'); c.turn = 3; c.enemy.intent = {dmg: 40}; c.esig = JSON.stringify(c.enemy.intent); c.eidle = false;
+  c.edice = [{k: 'atk', f: 'A3'}, {k: 'atk', f: 'A3'}, {k: 'atk', f: 'A3'}, {k: 'atk', f: 'A1'}, {k: 'weak'}]; c.eexp = {atk: 4, guard: 0};
+  const budget = E12.intentView({...c, edice: null}).dmg, v = E12.intentView(c), dice = E12.enemyDice(c);
+  assert.deepEqual([v.combo, v.comboMult, dice.map(d => d.hot)], ['brelan', 1.25, [true, true, true, false, false]]);
+  assert.equal(v.total, Math.round(budget * (3 * 1.4 * 1.25 + .7) / 4));
+  assert.equal(dice[0].v > dice[3].v * 2, true);
+  assert.equal(dice.slice(0, 4).reduce((a, d) => a + d.v, 0), v.total);
+  /* plusieurs coups : le total se partage, le reste de la division va au premier coup */
+  const multi = {...c, enemy: {...c.enemy, intent: {dmg: 10, hits: 3}}}; multi.esig = JSON.stringify(multi.enemy.intent);
+  const mv = E12.intentView(multi);
+  assert.equal(mv.strikes.length, 3);
+  assert.equal(mv.strikes.reduce((a, n) => a + n, 0), mv.total);
+  assert.ok(mv.strikes[0] - mv.strikes[2] >= 0 && mv.strikes[0] - mv.strikes[2] < 3 && mv.strikes[1] === mv.strikes[2] && mv.dmg === mv.strikes[2]);
+  assert.equal(E12.act({...multi, player: {...multi.player, shield: 0, hp: 1e6, maxHp: 1e6}}, {type: 'endTurn'}).events.filter(e => e.t === 'hurt' && e.source === 'attack').length, 3);
+});
+
+test('v12.2 équilibrage : les vrais lancers gardent en moyenne exactement les dégâts et la Garde de l’intention', () => {
+  const mean = (enemy, duel, floor = 6) => { let atk = 0, guard = 0, n = 0, combos = new Set(), spread = new Set();
+    for (let seed = 1; seed <= 300; seed++) { let c = E12.startCombat({...run(), rng: seed * 7919}, enemy, floor, {duel, sabotage: false}); c.enemy.hp = c.enemy.maxHp = 1e9; c.player.hp = c.player.maxHp = 1e9;
+      for (let t = 0; t < 6; t++) { const v = E12.intentView(c); atk += v.total; guard += v.guard; n++; if (v.combo) combos.add(v.combo); if (t === 0) spread.add(v.total); c = E12.act(c, {type: 'endTurn'}).state; } }
+    return {atk: atk / n, guard: guard / n, combos, spread}; };
+  for (const enemy of ['loup', 'golem', 'sentinelle', 'chevalier', 'hydre', 'givrefer', 'blizzard', 'colosse', 'gardien_astral']) {
+    const flat = mean(enemy, false), rolled = mean(enemy, true);
+    assert.ok(Math.abs(rolled.atk - flat.atk) <= Math.max(1, flat.atk * .03), `${enemy} : attaque moyenne ${rolled.atk.toFixed(1)} au lieu de ${flat.atk.toFixed(1)}`);
+    assert.ok(Math.abs(rolled.guard - flat.guard) <= Math.max(1, flat.guard * .03), `${enemy} : Garde moyenne ${rolled.guard.toFixed(1)} au lieu de ${flat.guard.toFixed(1)}`);
+    if (!E12.ENEMIES[enemy].random) assert.equal(flat.spread.size <= 2, true, enemy + ' : sans lancer, le même coup à chaque fois');
+    assert.ok(rolled.combos.size >= 3, `${enemy} : plusieurs combinaisons différentes (${[...rolled.combos]})`);
+  }
+  assert.ok(mean('loup', true).spread.size >= 6, 'un vrai lancer : le coup du tour 1 varie');
+  /* un combat « à plat » des tests de règles ne lance pas : toujours l'intention exacte */
+  assert.deepEqual([fight({}, 'loup').duel, real('loup').duel, E12.startCombat(run(), 'loup', 1, {duel: false}).duel], [false, true, false]);
+});
+
+test('v12 sabotage : jamais pour un ennemi normal ni au tour 1, un seul par tour, et le Biome oriente le tirage', () => {
   assert.deepEqual([E12.SABOTAGE.kinds, E12.SABOTAGE.cost, E12.SABOTAGE.chance], [['gel', 'brulure', 'malediction'], .15, {elite: .4, boss: .5}]);
   const kinds = (enemy, biome, guardian) => { const seen = {}; let turns = 0;
-    for (let seed = 1; seed <= 40; seed++) { let c = E12.startCombat({...run({biome}), rng: seed * 7919, hp: 1e6, player: player({maxHp: 1e6})}, enemy, 1, {sabotage: true, guardian}); c.enemy.hp = c.enemy.maxHp = 1e9;
+    for (let seed = 1; seed <= 40; seed++) { let c = E12.startCombat({...run({biome}), rng: seed * 7919, hp: 1e6, player: player({maxHp: 1e6})}, enemy, 1, {sabotage: true, duel: false, guardian}); c.enemy.hp = c.enemy.maxHp = 1e9;
       assert.equal(E12.enemyDice(c).some(d => E12.SABOTAGE.kinds.includes(d.k)), false, 'rien au tour 1');
       for (let k = 0; k < 6; k++) { c = E12.act(c, {type: 'endTurn'}).state; turns++; const s = E12.enemyDice(c).filter(d => E12.SABOTAGE.kinds.includes(d.k));
         assert.ok(s.length <= 1, 'un seul sabotage par tour'); if (s[0]) { seen[s[0].k] = (seen[s[0].k] || 0) + 1; assert.ok(s[0].die >= 0 && s[0].die < 5);
-          assert.equal(E12.enemyDice(c).length, 3); const soft = E12.intentView(c), full = E12.intentView({...c, edice: null}); assert.equal(soft.soft, true); assert.ok(Math.abs(soft.dmg - full.dmg * (1 - E12.SABOTAGE.cost)) <= 1, 'un tour de sabotage frappe 15 % moins fort'); assert.equal(soft.total, soft.dmg * soft.hits); } } }
+          assert.equal(E12.enemyDice(c).length, 5); const soft = E12.intentView(c), full = E12.intentView({...c, edice: null}); assert.equal(soft.soft, true); assert.ok(Math.abs(soft.dmg - full.dmg * (1 - E12.SABOTAGE.cost)) <= 1, 'un tour de sabotage frappe 15 % moins fort'); } } }
     return {seen, turns}; };
   assert.deepEqual(kinds('loup').seen, {});
   const elite = kinds('hydre'), boss = kinds('medusa'), guard = kinds('hydre', undefined, true);
@@ -437,7 +475,7 @@ test('v12 Gel : le dé visé reste sur sa face, ni relance ni verrouillage', () 
 
 test('v12 Brûlure : des dégâts en lançant la barre, sauf si le dé est relancé avant', () => {
   const c = sabotaged('brulure', 1), cost = E12.available(c).burn;
-  assert.deepEqual([E12.available(c).burnt, cost, E12.enemyDice(c)[2].v], [1, Math.max(1, Math.round(E12.SABOTAGE.burn * c.enemy.scale)), cost]);
+  assert.deepEqual([E12.available(c).burnt, cost, E12.enemyDice(c)[4].v], [1, Math.max(1, Math.round(E12.SABOTAGE.burn * c.enemy.scale)), cost]);
   /* gardé : la Brûlure frappe les PV sans passer par le Bouclier, avant la volée */
   const kept = {...c, player: {...c.player, shield: 500}}, out = play(kept, 'volley');
   const burn = out.events.find(e => e.t === 'hurt' && e.source === 'burn');
@@ -451,7 +489,7 @@ test('v12 Brûlure : des dégâts en lançant la barre, sauf si le dé est relan
   const rolled = play(c, 'reroll');
   assert.equal(rolled.state.burnt, null);
   assert.ok(rolled.events.some(e => e.t === 'quench' && e.die === 1));
-  assert.equal(E12.enemyDice(rolled.state)[2].done, true);
+  assert.equal(E12.enemyDice(rolled.state)[4].done, true);
   assert.equal(play(rolled.state, 'volley').events.some(e => e.source === 'burn'), false);
   /* une Brûlure peut achever : la volée ne part pas */
   const dying = play({...c, player: {...c.player, hp: 1}}, 'volley');
@@ -535,45 +573,51 @@ test('v12 potions : Fiole de Relance, Huile de Miroir et Sceau d’Entrave', () 
   const hex = withPot(sabotaged('malediction', 2), 'miroir');
   assert.equal(E12.act(hex, {type: 'potion', slot: 0, from: 2, to: 0}).error, 'target');
   const cleansed = play(hex, {type: 'potion', slot: 0, from: 0, to: 2}).state;
-  assert.deepEqual([cleansed.hand[2].f, cleansed.cursed, E12.enemyDice(cleansed)[2].done], ['epee', null, true]);
+  assert.deepEqual([cleansed.hand[2].f, cleansed.cursed, E12.enemyDice(cleansed)[4].done], ['epee', null, true]);
   /* sur un dé gelé : il change de face mais reste gelé */
   const iced = play(withPot(sabotaged('gel', 3), 'miroir'), {type: 'potion', slot: 0, from: 0, to: 3}).state;
   assert.deepEqual([iced.hand[3].f, iced.frozen], ['epee', 3]);
 
-  /* Sceau d'Entrave : brise un dé de l'ennemi pour ce tour */
-  const seal = withPot(sabotaged('gel', 3), 'entrave'), before = E12.intentView(seal);
-  assert.deepEqual([before.strikes, before.total], [[before.dmg], E12.enemyDice(seal)[0].v + E12.enemyDice(seal)[1].v]);
+  /* Sceau d'Entrave : brise un dé de l'ennemi pour ce tour. Sa combinaison et son total sont recalculés tout de suite. */
+  const seal = withPot(sabotaged('gel', 3), 'entrave'), before = E12.intentView(seal), dice0 = E12.enemyDice(seal);
+  assert.deepEqual([before.combo, before.strikes, dice0.map(d => d.hot)], ['paire', [before.total], [false, true, true, false, false]], 'A3, A2, A2, A1 : une Paire de Frappes');
+  assert.equal(dice0.slice(0, 4).reduce((a, d) => a + d.v, 0), before.total);
   for (const bad of [{}, {die: 7}]) assert.equal(E12.act(seal, {type: 'potion', slot: 0, ...bad}).error, 'target');
-  const broken = play(seal, {type: 'potion', slot: 0, die: 0}).state, small = E12.enemyDice(seal)[1].v;
-  assert.equal(E12.enemyDice(broken)[0].x, true);
-  assert.deepEqual(E12.intentView(broken).strikes, [small], 'il ne reste que le petit dé');
-  assert.equal(E12.act(withPot(broken, 'entrave'), {type: 'potion', slot: 0, die: 0}).error, 'target', 'pas deux fois le même dé');
+  /* briser une Frappe casse la Paire : il perd le dé ET le multiplicateur de l'autre */
+  const broken = play(seal, {type: 'potion', slot: 0, die: 1}).state, after = E12.intentView(broken), budget = E12.intentView({...seal, edice: null}).dmg;
+  assert.deepEqual([E12.enemyDice(broken)[1].x, after.combo, after.comboMult, E12.enemyDice(broken).map(d => d.hot)], [true, null, 1, [false, false, false, false, false]]);
+  assert.equal(before.total, Math.round(budget * (1.4 + 2 * 1.1 + .7) / 4.3));
+  assert.equal(after.total, Math.round(budget * (1.4 + 1 + .7) / 4.3), 'le total suit');
+  assert.ok(before.total - after.total > dice0[1].v - 2, 'la menace baisse de plus que la valeur du dé seul');
+  assert.equal(E12.enemyDice(broken).filter(d => d.k === 'atk').reduce((a, d) => a + d.v, 0), after.total, 'la somme des dés restants est le nouveau total');
+  assert.equal(E12.act(withPot(broken, 'entrave'), {type: 'potion', slot: 0, die: 1}).error, 'target', 'pas deux fois le même dé');
   const hp = c => play({...c, player: {...c.player, shield: 0}}, 'endTurn').state.player.hp;
-  assert.equal(seal.player.hp - hp(broken), small);
-  /* les deux dés d'attaque brisés : il ne frappe pas du tout */
-  const both = play(withPot(broken, 'entrave'), {type: 'potion', slot: 0, die: 1}).state;
-  assert.deepEqual([E12.intentView(both).strikes, E12.intentView(both).hits, hp(both)], [[], 0, seal.player.hp]);
+  assert.equal(seal.player.hp - hp(broken), after.total, 'et c’est bien ce qu’il inflige');
+  /* briser un dé hors combinaison : la Paire tient */
+  const side = E12.intentView(play(seal, {type: 'potion', slot: 0, die: 0}).state);
+  assert.deepEqual([side.combo, side.total], ['paire', Math.round(budget * (2 * 1.1 + .7) / 4.3)]);
+  /* tous les dés d'attaque brisés : il ne frappe pas du tout */
+  let none = seal; for (const die of [0, 1, 2, 3]) none = play(withPot(none, 'entrave'), {type: 'potion', slot: 0, die}).state;
+  assert.deepEqual([E12.intentView(none).strikes, E12.intentView(none).hits, E12.intentView(none).total, hp(none)], [[], 0, 0, seal.player.hp]);
   /* un sabotage brisé est défait tout de suite */
-  assert.equal(play(seal, {type: 'potion', slot: 0, die: 2}).state.frozen, null);
-  assert.equal(play(withPot(sabotaged('brulure', 1), 'entrave'), {type: 'potion', slot: 0, die: 2}).state.burnt, null);
-  const freed = play(withPot(sabotaged('malediction', 2), 'entrave'), {type: 'potion', slot: 0, die: 2}).state;
+  assert.equal(play(seal, {type: 'potion', slot: 0, die: 4}).state.frozen, null);
+  assert.equal(play(withPot(sabotaged('brulure', 1), 'entrave'), {type: 'potion', slot: 0, die: 4}).state.burnt, null);
+  const freed = play(withPot(sabotaged('malediction', 2), 'entrave'), {type: 'potion', slot: 0, die: 4}).state;
   assert.deepEqual([freed.hand[2].f, freed.cursed], ['bouclier', null]);
   /* Garde, effets : un dé brisé n'agit pas */
-  const g = real('golem'); assert.deepEqual(E12.enemyDice(g).map(d => d.k), ['guard', 'guard']);
-  const cut = play(withPot(g, 'entrave'), {type: 'potion', slot: 0, die: 0}).state;
-  assert.equal(E12.intentView(cut).guard, E12.enemyDice(g)[1].v);
-  assert.equal(play(cut, 'endTurn').state.enemy.guard, E12.enemyDice(g)[1].v);
-  const spider = withPot(real('araignee'), 'entrave'), venom = E12.enemyDice(spider).findIndex(d => d.k === 'poison');
+  const g = real('golem', {duel: false}); assert.deepEqual(E12.enemyDice(g).map(d => [d.k, d.f].join()), Array(5).fill('guard,G1'));
+  const cut = play(withPot(g, 'entrave'), {type: 'potion', slot: 0, die: 0}).state, full = E12.intentView(g).guard;
+  assert.deepEqual([E12.intentView(g).combo, E12.intentView(cut).combo], ['quinte', 'carre']);
+  assert.equal(E12.intentView(cut).guard, Math.round(full * (4 * 1.5) / (5 * 1.75)), 'la Quinte devient un Carré');
+  assert.equal(play(cut, 'endTurn').state.enemy.guard, E12.intentView(cut).guard);
+  const spider = withPot(real('araignee', {duel: false}), 'entrave'), venom = E12.enemyDice(spider).findIndex(d => d.k === 'poison');
   assert.ok(venom >= 0);
   const safe = play(play(spider, {type: 'potion', slot: 0, die: venom}).state, 'endTurn');
   assert.equal(safe.state.player.poison, false, 'le Venin brisé n’empoisonne pas');
   assert.ok(safe.events.some(e => e.t === 'hurt' && e.loss > 0), 'mais la morsure touche quand même');
   /* la Tempête brisée rend la Relance volée */
   const storm = real('blizzard'); storm.turn = 3; storm.enemy.intent = E12.ENEMIES.blizzard.intent(3); storm.esig = null; E12.ensureDice(storm); storm.rolls = 1;
-  assert.equal(play(withPot(storm, 'entrave'), {type: 'potion', slot: 0, die: 2}).state.rolls, 2);
-  /* un dé éteint ne se brise pas */
-  const knight = real('chevalier'); knight.enemy.intent = {charge: true}; knight.esig = null; E12.ensureDice(knight);
-  assert.equal(E12.act(withPot(knight, 'entrave'), {type: 'potion', slot: 0, die: 1}).error, 'target');
+  assert.equal(play(withPot(storm, 'entrave'), {type: 'potion', slot: 0, die: E12.enemyDice(storm).findIndex(d => d.k === 'gust')}).state.rolls, 2);
 });
 
 test('v12 : une sauvegarde d’avant les dés ennemis se joue quand même', () => {
@@ -581,8 +625,12 @@ test('v12 : une sauvegarde d’avant les dés ennemis se joue quand même', () =
   assert.deepEqual(E12.enemyDice(old), []);
   assert.deepEqual(E12.intentView(old).strikes.length, 2);
   const out = play(old, 'volley');
-  assert.equal(E12.enemyDice(out.state).length, 2);
-  assert.equal(E12.enemyDice(E12.ensureDice({...old})).length, 2);
+  assert.equal(E12.enemyDice(out.state).length, 5);
+  assert.equal(E12.enemyDice(E12.ensureDice({...old})).length, 5);
+  /* des dés d'une version précédente (2 ou 3 dés, autre format) sont refaits à neuf */
+  const v121 = {...real('loup'), edice: [{k: 'atk', hit: 0, share: 1}, {k: 'atk', hit: 1, share: 1}], eexp: undefined};
+  assert.deepEqual(E12.enemyDice(v121), []);
+  assert.equal(E12.enemyDice(E12.ensureDice(v121)).length, 5);
 });
 
 /* ---------- v12.1 : la Forge des Dés ---------- */
@@ -689,8 +737,8 @@ test('v12.1 Dé Lourd : verrouillé d’office sur son premier jet, jamais relan
   assert.deepEqual(play(c, 'volley').state.hand.map(h => h.lock), [false, true, false, false, false]);
   /* Malédiction puis Sceau d'Entrave : il retrouve sa face et son verrou */
   const hex = {...c, potions: ['entrave', null], cursed: 1, hand: c.hand.map((h, k) => k === 1 ? {f: 'vide', was: 'epee', lock: false} : h), enemy: {...c.enemy, intent: {dmg: 5}}};
-  hex.esig = JSON.stringify(hex.enemy.intent); hex.edice = [{k: 'atk', hit: 0, share: 1}, {k: 'malediction', die: 1}];
-  assert.deepEqual(play(hex, {type: 'potion', slot: 0, die: 1}).state.hand[1], {f: 'epee', lock: true});
+  hex.esig = JSON.stringify(hex.enemy.intent); hex.edice = [{k: 'atk', f: 'A2'}, {k: 'atk', f: 'A2'}, {k: 'atk', f: 'A2'}, {k: 'atk', f: 'A2'}, {k: 'malediction', die: 1}]; hex.eexp = {atk: 6, guard: 0};
+  assert.deepEqual(play(hex, {type: 'potion', slot: 0, die: 4}).state.hand[1], {f: 'epee', lock: true});
 });
 
 test('v12.1 Face Écho : copie le dé de gauche, le dé n° 1 copie le dé n° 5, et les Échos s’enchaînent', () => {
@@ -786,4 +834,45 @@ test('v12.1 Boutique : la Trempe de Dé propose les 3 Matériaux et en pose 1 su
   for (let seed = 1; seed <= 80; seed++) Engine.openShop({...run(), rng: seed * 104729}).shop.booster.faces.forEach(f => faces.add(f));
   for (const f of ['echo', 'croissance', 'berserk']) assert.ok(faces.has(f), `${f} dans un Booster`);
   assert.equal(faces.has('vide'), false);
+});
+
+test('v12.2 ceinture : 3 potions, et pleine, on remplace une potion ou on convertit la nouvelle en +10 Or', () => {
+  assert.deepEqual([E12.POTION_SLOTS, E12.POTION_CASH], [3, 10]);
+  const full = run({potions: ['soin', 'rage', 'bouclier'], gold: 100});
+  assert.equal(E12.addPotion(full, 'miroir'), null, 'pleine : rien n’est rangé tout seul');
+  /* remplacer une des 3 */
+  const swapped = E12.swapPotion(full, 1, 'miroir');
+  assert.deepEqual([swapped.potions, swapped.gold, full.potions], [['soin', 'miroir', 'bouclier'], 100, ['soin', 'rage', 'bouclier']]);
+  for (const bad of [[3, 'miroir'], [-1, 'miroir'], [1.5, 'miroir'], [0, 'inconnue']]) assert.equal(E12.swapPotion(full, ...bad), null);
+  /* ou convertir la potion gagnée en Or */
+  const cashed = E12.cashPotion(full, 'miroir');
+  assert.deepEqual([cashed.gold, cashed.potions], [110, ['soin', 'rage', 'bouclier']]);
+  assert.equal(E12.cashPotion(full, 'inconnue'), null);
+  /* Boutique : pleine sans emplacement choisi, l'achat attend ; avec un emplacement, la potion remplace l'ancienne */
+  const {shop} = E12.openShop({...full, rng: 8}), want = shop.potions[0];
+  assert.equal(E12.shopBuyPotion(full, shop, 0).error, 'full');
+  const bought = E12.shopBuyPotion(full, shop, 0, 2);
+  assert.deepEqual([bought.run.potions, bought.run.gold, bought.shop.potions[0].sold], [['soin', 'rage', want.id], 100 - want.price, true]);
+  assert.equal(E12.shopBuyPotion(full, shop, 0, 5).error, 'slot');
+  assert.equal(E12.shopBuyPotion({...full, gold: 0}, shop, 0, 2).error, 'gold', 'toujours payant');
+  /* avec une place libre, l'emplacement demandé ne sert pas : rien n'est écrasé */
+  assert.deepEqual(E12.shopBuyPotion({...full, potions: ['soin', null, 'bouclier']}, shop, 0, 0).run.potions, ['soin', want.id, 'bouclier']);
+  /* les 3 potions suivent en combat et reviennent après */
+  const c = E12.startCombat(full, 'golem', 1, {flat: true});
+  assert.deepEqual(c.potions, ['soin', 'rage', 'bouclier']);
+  const drunk = play(c, {type: 'potion', slot: 2});
+  assert.deepEqual(E12.finishCombat(full, {...drunk.state, over: 'win'}).potions, ['soin', 'rage', null]);
+  /* une vieille sauvegarde à 2 emplacements gagne le 3e */
+  assert.deepEqual(E12.startCombat({...full, potions: ['soin', 'rage']}, 'golem', 1, {flat: true}).potions, ['soin', 'rage', null]);
+  assert.deepEqual(E12.addPotion({...full, potions: ['soin', 'rage']}, 'miroir').potions, ['soin', 'rage', 'miroir']);
+});
+
+test('v12.2 vitesse de combat : ×1 par défaut, ×2 divise toutes les durées par 2', () => {
+  const cfg = require('../runelift-config.js');
+  assert.deepEqual(cfg.ROGUE_SPEEDS, [1, 2]);
+  assert.deepEqual([cfg.rogueSpeed({}), cfg.rogueSpeed(null), cfg.rogueSpeed(undefined), cfg.rogueSpeed({rogueFast: false}), cfg.rogueSpeed({rogueFast: 'oui'})], [1, 1, 1, 1, 1], 'tout ce qui n’est pas le réglage coché reste en ×1');
+  assert.equal(cfg.rogueSpeed({rogueFast: true}), 2);
+  assert.deepEqual([350, 420, 400, 750, 1200, 0, 1].map(ms => cfg.rogueMs(ms, {rogueFast: true})), [175, 210, 200, 375, 600, 0, 1]);
+  assert.deepEqual([350, 420, 1200].map(ms => cfg.rogueMs(ms, {})), [350, 420, 1200]);
+  assert.equal(cfg.rogueMs(-5, {rogueFast: true}), 0);
 });
