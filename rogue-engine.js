@@ -5,16 +5,21 @@
 const RogueEngine = (() => {
   const Runes = typeof module !== 'undefined' ? require('./rogue-runes.js') : RogueRunes;
   const MapGen = typeof module !== 'undefined' ? require('./rogue-map.js') : RogueMap;
+  const Dice = typeof module !== 'undefined' ? require('./rogue-dice.js') : RogueDice;
   const AP = 3, WEAPON_MULT = 2.2, WEAPON_COOLDOWN = 2, HEAL_AFTER_WIN = .15, WEAK = .75, FAMILIAR_CHARGES = 3, FAMILIAR_TURNS = 2;
   const clone = value => JSON.parse(JSON.stringify(value));
   /* Équilibrage : les ennemis se mesurent au joueur. Les valeurs des fiches d'ennemis sont écrites pour un héros de référence
      (20 dégâts de base, 110 PV). Leurs PV et leur Garde suivent les dégâts de base du joueur, leurs coups suivent ses PV max :
      un monstre normal tient 4 à 5 tours sans Rune, une Élite ou un Boss demande un vrai combo, à tout niveau. */
-  const TUNE = {refDmg: 20, refHp: 110, hp: {mob: 2.2, elite: 3.0, boss: 3.8}, dmg: {mob: 1.45, elite: 1.15, boss: .92}, guard: 1.6,
+  const TUNE = {refDmg: 20, refHp: 110, hp: {mob: 3.4, elite: 4.8, boss: 6}, dmg: {mob: 1.9, elite: 1.5, boss: 1.2}, guard: 1.6,
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 10 % plus fort à chaque tour après le 8e. On ne gagne pas en parant sans fin. */
-    fury: .1, furyFrom: 8, furyPierce: .05, furyPierceMax: .5, furyPierceDelay: 4, bastionCap: 1};
+    fury: .1, furyFrom: 8, furyPierce: .05, furyPierceMax: .5, furyPierceDelay: 4, bastionCap: 1,
+    /* Dés Runiques (v11). sword, shield : ce que vaut une face par rapport à une Attaque de base ou une Parade entière.
+       over, overCrit : bonus d'une Surcharge pour le tour. poison : part des dégâts de base posée en Poison, poisonKeep : ce qu'il en reste après chaque fin de tour (1 : il ne baisse pas).
+       gold : Or d'une face Or. spikes : dégâts renvoyés par un Bouclier Épineux. skillAt : nombre de Surcharges qui déclenche la Compétence de classe. */
+    dice: {sword: .5, shield: .45, over: .25, overCrit: .1, poison: .5, poisonKeep: 1, gold: 3, spikes: .5, skillAt: 2}};
 
   /* Compétence de classe (2 PA). Les 4 classes de base et le Sage suivent le cahier des charges ; les 5 autres hybrides sont des propositions. */
   const SKILLS = {
@@ -43,25 +48,25 @@ const RogueEngine = (() => {
   const POTION_SLOTS = 2;
   const POTIONS = {
     soin: {name: ['Potion de soin', 'Healing potion'], price: 50, heal: .35, desc: ['Rend 35 % de tes PV max.', 'Restores 35% of your max HP.']},
-    energie: {name: ['Potion d’énergie', 'Energy potion'], price: 55, ap: 2, desc: ['+2 PA tout de suite.', '+2 AP right away.']},
+    energie: {name: ['Potion d’énergie', 'Energy potion'], price: 55, ap: 2, desc: ['+2 Relances tout de suite.', '+2 Rerolls right away.']},
     rage: {name: ['Potion de rage', 'Rage potion'], price: 55, rage: 2, desc: ['Ton prochain coup fait ×2 dégâts.', 'Your next hit deals ×2 damage.']},
     bouclier: {name: ['Potion de bouclier', 'Shield potion'], price: 45, shield: .27, desc: ['Bouclier égal à 27 % de tes PV max.', 'Shield equal to 27% of your max HP.']}
   };
   /* Reliques : un passif pour toute la run, sans prendre de place dans la barre de Runes */
   const RELICS = {
-    sablier: {name: ['Sablier fêlé', 'Cracked hourglass'], price: 130, desc: ['+1 PA au tour 1 de chaque combat.', '+1 AP on turn 1 of every fight.']},
+    sablier: {name: ['Sablier fêlé', 'Cracked hourglass'], price: 130, desc: ['+1 Relance au tour 1 de chaque combat.', '+1 Reroll on turn 1 of every fight.']},
     coeur: {name: ['Cœur de pierre', 'Stone heart'], price: 120, hp: .15, desc: ['+15 % de PV max pour toute la run.', '+15% max HP for the whole run.']},
     jeton: {name: ['Jeton du marchand', 'Merchant’s token'], price: 90, desc: ['La première relance de chaque boutique est gratuite.', 'The first reroll in every shop is free.']},
     pierre: {name: ['Pierre à aiguiser', 'Whetstone'], price: 140, dmg: 1.1, desc: ['+10 % de dégâts de base.', '+10% base damage.']},
     bandage: {name: ['Bandages bénis', 'Blessed bandages'], price: 110, heal: .3, desc: ['Après une victoire, tu récupères 30 % de tes PV max au lieu de 15 %.', 'After a win, you recover 30% of your max HP instead of 15%.']},
     bourse: {name: ['Bourse sans fond', 'Bottomless purse'], price: 100, gold: 1.25, desc: ['+25 % d’Or gagné en combat.', '+25% Gold earned from fights.']},
-    egide: {name: ['Égide', 'Aegis'], price: 120, desc: ['Tu commences chaque combat avec une Parade de Bouclier.', 'You start every fight with one Parry of Shield.']},
+    egide: {name: ['Égide', 'Aegis'], price: 120, desc: ['Tu commences chaque combat avec une Parade entière de Bouclier.', 'You start every fight with one full Parry of Shield.']},
     croc: {name: ['Croc de loup', 'Wolf fang'], price: 110, bleed: 8, desc: ['Ton premier coup de chaque combat applique du Saignement.', 'Your first hit of every fight applies Bleed.']},
     /* Reliques de Boss : offertes par le Gardien de l'étage 6, un gros bonus et une contrepartie. Jamais en boutique ni sur les Élites. */
-    calice: {boss: true, name: ['Calice de Sang Noir', 'Black Blood Chalice'], desc: ['+1 PA à chaque tour. Mais tu ne te soignes plus hors combat : ni au Feu de camp, ni après une victoire, ni dans les salles Mystère.', '+1 AP every turn. But you no longer heal outside fights: not at the Campfire, not after a win, not in Mystery rooms.']},
+    calice: {boss: true, name: ['Calice de Sang Noir', 'Black Blood Chalice'], desc: ['+1 Relance à chaque tour. Mais tu ne te soignes plus hors combat : ni au Feu de camp, ni après une victoire, ni dans les salles Mystère.', '+1 Reroll every turn. But you no longer heal outside fights: not at the Campfire, not after a win, not in Mystery rooms.']},
     sceau: {boss: true, hp: .2, name: ['Sceau du Vide', 'Void Seal'], desc: ['+1 emplacement de Rune (6 au plus). Mais tu perds 20 % de tes PV max.', '+1 Rune slot (6 at most). But you lose 20% of your max HP.']},
     maudite: {boss: true, gold: 1.5, price: 1.2, name: ['Bourse du Marchand Maudit', 'Cursed Merchant’s Purse'], desc: ['+50 % d’Or gagné en combat et en intérêts. Mais tous les prix en Boutique montent de 20 %.', '+50% Gold from fights and interest. But every Shop price rises by 20%.']},
-    coeurtitan: {boss: true, hp: .35, parry: 1.15, name: ['Cœur de Titan', 'Titan Heart'], desc: ['+35 % de PV max et +15 % de Bouclier sur tes Parades. Mais tes attaques coûtent +1 PA dès que tu as joué 2 actions dans le tour.', '+35% max HP and +15% Shield on your Parries. But your attacks cost +1 AP once you have played 2 actions in the turn.']},
+    coeurtitan: {boss: true, hp: .35, parry: 1.15, name: ['Cœur de Titan', 'Titan Heart'], desc: ['+35 % de PV max et +15 % de Bouclier sur tes Parades. Mais tu as 1 Relance de moins à chaque tour.', '+35% max HP and +15% Shield on your Parries. But you have 1 fewer Reroll every turn.']},
     ages: {boss: true, fury: 6, name: ['Sablier des Âges', 'Hourglass of Ages'], desc: ['Tes Runes à compteur gagnent le double à chaque déclenchement. Mais la Fureur des Élites et des Boss commence dès le tour 6.', 'Your counter Runes gain double on every trigger. But Elite and Boss Fury starts on turn 6.']},
     roi: {boss: true, dmg: 1.25, name: ['Lame Brisée du Roi', 'King’s Broken Blade'], desc: ['×1,25 dégâts sur toutes tes attaques. Mais tu commences chaque combat sans Bouclier et tu ne peux plus faire de Parade parfaite.', '×1.25 damage on all your attacks. But you start every fight with no Shield and can no longer land a Perfect Parry.']}
   };
@@ -87,8 +92,8 @@ const RogueEngine = (() => {
   const has = (x, id) => (x.relics || []).includes(id);
   /* Parchemins de Maîtrise : chaque niveau gagné renforce une des 4 actions pour toute la run (Niv. 1 au départ, Niv. 5 au maximum) */
   const MASTERY = {max: 4, price: 60, priceStep: 25,
-    basic: {step: .15, name: ['Parchemin d’Attaque', 'Attack scroll'], desc: ['Attaque : +15 % de dégâts par niveau.', 'Attack: +15% damage per level.']},
-    parry: {step: .2, name: ['Parchemin de Parade', 'Parry scroll'], desc: ['Parade : +20 % de Bouclier par niveau.', 'Parry: +20% Shield per level.']},
+    basic: {step: .15, name: ['Parchemin d’Attaque', 'Attack scroll'], desc: ['Attaque (tes Épées) : +15 % de dégâts par niveau.', 'Attack (your Swords): +15% damage per level.']},
+    parry: {step: .2, name: ['Parchemin de Parade', 'Parry scroll'], desc: ['Parade (tes Boucliers) : +20 % de Bouclier par niveau.', 'Parry (your Shields): +20% Shield per level.']},
     skill: {step: .15, name: ['Parchemin de Compétence', 'Skill scroll'], desc: ['Compétence de classe : +15 % de dégâts et d’effets par niveau.', 'Class skill: +15% damage and effects per level.']},
     weapon: {step: .15, quick: 2, name: ['Parchemin d’Arme', 'Weapon scroll'], desc: ['Attaque d’arme : +15 % de dégâts par niveau. Au Niv. 3, recharge réduite de 1 tour.', 'Weapon attack: +15% damage per level. At Lv. 3, recharge reduced by 1 turn.']}};
   const ACTIONS = ['basic', 'parry', 'skill', 'weapon'];
@@ -119,13 +124,13 @@ const RogueEngine = (() => {
   };
   /* Decks de départ : un profil choisi dans le hall. L'Aventurier est la run classique. */
   const DECKS = {
-    aventurier: {name: ['Aventurier', 'Adventurer'], tag: ['Classique', 'Classic'], desc: ['Le départ d’origine, équilibré : aucune Rune, une Potion de soin.', 'The original, balanced start: no Rune, one Healing potion.']},
+    aventurier: {name: ['Aventurier', 'Adventurer'], tag: ['Classique', 'Classic'], desc: ['Le départ d’origine, équilibré : aucune Rune, une Potion de soin. Dés classiques : 2 Épées, 2 Boucliers, 1 Surcharge, 1 Or.', 'The original, balanced start: no Rune, one Healing potion. Classic dice: 2 Swords, 2 Shields, 1 Overload, 1 Gold.']},
     chasseur: {name: ['Chasseur', 'Hunter'], tag: ['Critiques', 'Crits'], rune: 'oeil', crit: .05, hp: -.1,
-      desc: ['Démarre avec la Rune Œil de Faucon et +5 % de chance de critique. Mais −10 % de PV max.', 'Starts with the Hawkeye Rune and +5% critical chance. But −10% max HP.']},
-    alchimiste: {name: ['Alchimiste', 'Alchemist'], tag: ['Saignement', 'Bleed'], rune: 'lame', potions: ['soin', 'soin'],
-      desc: ['Démarre avec la Rune Lame crantée (Saignement à chaque Attaque) et 2 Potions de soin au lieu d’une.', 'Starts with the Serrated Blade Rune (Bleed on every Attack) and 2 Healing potions instead of one.']},
+      desc: ['Démarre avec la Rune Œil de Faucon et +5 % de chance de critique. Ses dés ont 2 Surcharges, mais un seul Bouclier. −10 % de PV max.', 'Starts with the Hawkeye Rune and +5% critical chance. Its dice have 2 Overloads but a single Shield. −10% max HP.']},
+    alchimiste: {name: ['Alchimiste', 'Alchemist'], tag: ['Poison', 'Poison'], rune: 'lame', potions: ['soin', 'soin'],
+      desc: ['Démarre avec la Rune Lame crantée (Saignement à chaque Attaque) et 2 Potions de soin. Ses dés ont 2 faces Poison à la place d’une Épée et de l’Or.', 'Starts with the Serrated Blade Rune (Bleed on every Attack) and 2 Healing potions. Its dice have 2 Poison faces instead of one Sword and the Gold.']},
     marchand: {name: ['Marchand', 'Merchant'], tag: ['Économie', 'Economy'], gold: 50, reroll: 1, hp: -.15,
-      desc: ['Démarre avec +50 Or et une première relance gratuite dans chaque Boutique. Mais −15 % de PV max.', 'Starts with +50 Gold and a free first reroll in every Shop. But −15% max HP.']}
+      desc: ['Démarre avec +50 Or et une première relance gratuite dans chaque Boutique. Ses dés ont 2 faces Or, sans Surcharge. −15 % de PV max.', 'Starts with +50 Gold and a free first reroll in every Shop. Its dice have 2 Gold faces and no Overload. −15% max HP.']}
   };
   const deckOf = x => DECKS[x && x.deck] || DECKS.aventurier;
   const BIOME_LOOT = .2, RANDOM_BIOME_GOLD = 25;
@@ -151,7 +156,7 @@ const RogueEngine = (() => {
       passive: {name: ['Carapace', 'Shell'], desc: ['Il se protège un tour, puis frappe très fort le suivant. Frappe-le quand sa Garde est tombée, pare son gros coup.', 'It guards one turn, then hits very hard the next. Strike when its Guard is down, parry its big hit.']}},
     araignee: {name: ['Araignée runique', 'Runic spider'], tier: 'mob', hp: 90, intent: t => cycle(t, [{dmg: 7, poison: true}, {dmg: 12}, {dmg: 12}]),
       passive: {name: ['Venin', 'Venom'], desc: ['Sa morsure empoisonne si elle te touche : tes dégâts baissent de 20 % jusqu’à ta prochaine Parade.', 'Its bite poisons you if it lands: your damage drops by 20% until your next Parry.']}},
-    sentinelle: {name: ['Sentinelle de fer', 'Iron sentinel'], tier: 'mob', hp: 95, thorns: 4, intent: t => cycle(t, [{guard: 16, dmg: 6}, {dmg: 12}]),
+    sentinelle: {name: ['Sentinelle de fer', 'Iron sentinel'], tier: 'mob', hp: 95, thorns: 2, intent: t => cycle(t, [{guard: 16, dmg: 6}, {dmg: 12}]),
       passive: {name: ['Piquants', 'Spikes'], desc: ['Tant qu’elle a de la Garde, chaque coup que tu lui portes te renvoie des dégâts.', 'While it has Guard, every hit you land on it deals damage back to you.']}},
     spectre: {name: ['Spectre affamé', 'Starving specter'], tier: 'mob', hp: 82, lifesteal: 1, intent: t => cycle(t, [{dmg: 11}, {dmg: 11}, {dmg: 15}]),
       passive: {name: ['Faim', 'Hunger'], desc: ['Il se soigne de 100 % des dégâts que tu ne bloques pas. Pare, ou tue-le vite.', 'It heals for 100% of the damage you do not block. Parry, or kill it fast.']}},
@@ -162,7 +167,7 @@ const RogueEngine = (() => {
     alchimiste: {name: ['Alchimiste fou', 'Mad alchemist'], tier: 'elite', hp: 200, intent: t => cycle(t, [{weak: 2, dmg: 8}, {dmg: 16}, {heal: .12, guard: 10}]),
       passive: {name: ['Fioles', 'Vials'], desc: ['Il t’affaiblit (−25 % de dégâts pendant 2 tours), puis se soigne de 12 % de ses PV un tour sur trois.', 'It weakens you (−25% damage for 2 turns), then heals 12% of its HP every third turn.']}},
     givrefer: {name: ['Seigneur Givre-Fer', 'Lord Frost-Iron'], tier: 'boss', hp: 300, enrage: 1.3, freeze: 2, intent: t => cycle(t, [{dmg: 16}, {guard: 25, dmg: 8}, {dmg: 12, hits: 2}]),
-      passive: {name: ['Gel', 'Frost'], desc: ['Tous les 2 tours, il gèle au hasard un de tes 4 boutons pendant 1 tour. Sous 50 % de PV, il frappe 30 % plus fort.', 'Every 2 turns, it freezes one of your 4 buttons at random for 1 turn. Under 50% HP, it hits 30% harder.']}},
+      passive: {name: ['Gel', 'Frost'], desc: ['Tous les 2 tours, il gèle au hasard un de tes 5 dés pendant 1 tour : impossible de le relancer. Sous 50 % de PV, il frappe 30 % plus fort.', 'Every 2 turns, it freezes one of your 5 dice at random for 1 turn: it cannot be rerolled. Under 50% HP, it hits 30% harder.']}},
     devoreur: {name: ['Dévoreur de Runes', 'Rune devourer'], tier: 'boss', hp: 400, intent: t => cycle(t, [{dmg: 14}, {dmg: 8, bleed: 4}, {devour: true, dmg: 11}]),
       passive: {name: ['Dévoration', 'Devouring'], desc: ['Tous les 3 tours, il éteint ta Rune la plus à gauche pendant 1 tour. Il l’annonce un tour avant : glisse une Rune moins utile à gauche.', 'Every 3 turns, it switches off your leftmost Rune for 1 turn. It warns you a turn ahead: drag a less useful Rune to the left.']}},
     colosse: {name: ['Colosse de la Forge', 'Forge colossus'], tier: 'boss', hp: 380, keepGuard: true, breakStun: true, startGuard: 22, intent: t => cycle(t, [{guard: 16, dmg: 13}, {guard: 16, dmg: 13}, {guard: 16, dmg: 13}, {guard: 16, dmg: 26}]),
@@ -173,10 +178,10 @@ const RogueEngine = (() => {
     /* ---- Crypte de Givre ---- */
     revenant: {name: ['Revenant du Givre', 'Frost revenant'], tier: 'mob', hp: 86, art: 'enemy_givre_revenant', biome: 'givre', intent: t => cycle(t, [{dmg: 6, hits: 2}, {dmg: 10, chill: true}, {dmg: 6, hits: 2}]),
       passive: {name: ['Morsure du froid', 'Bite of cold'], desc: ['Il frappe vite, souvent deux fois. Un tour sur trois, son coup te glace s’il te touche : −10 % de dégâts jusqu’à ta prochaine Parade.', 'It strikes fast, often twice. Every third turn, its hit chills you if it lands: −10% damage until your next Parry.']}},
-    sentinelle_glace: {name: ['Sentinelle de Glace', 'Ice sentinel'], tier: 'elite', hp: 225, art: 'enemy_givre_sentinelle', biome: 'givre', thorns: 6, keepGuard: true, intent: t => cycle(t, [{guard: 34}, {dmg: 18, guard: 10}, {dmg: 30}]),
+    sentinelle_glace: {name: ['Sentinelle de Glace', 'Ice sentinel'], tier: 'elite', hp: 225, art: 'enemy_givre_sentinelle', biome: 'givre', thorns: 3, keepGuard: true, intent: t => cycle(t, [{guard: 26}, {dmg: 18, guard: 8}, {dmg: 30}]),
       passive: {name: ['Armure de givre', 'Frost armour'], desc: ['Sa Garde ne tombe jamais toute seule, et tant qu’elle en a, chaque coup que tu lui portes te renvoie des dégâts. Perce-la ou fais-la saigner.', 'Its Guard never drops by itself, and while it has some, every hit you land deals damage back to you. Pierce it or make it bleed.']}},
-    blizzard: {name: ['Seigneur du Blizzard', 'Lord of the Blizzard'], tier: 'boss', hp: 320, art: 'boss_givre_blizzard', biome: 'givre', intent: t => cycle(t, [{dmg: 17}, {guard: 30, heal: .03}, {dmg: 8, hits: 3, chill: true}]),
-      passive: {name: ['Tempête glaciale', 'Glacial storm'], desc: ['Tous les 3 tours, sa tempête frappe 3 fois et te glace si elle te touche : −10 % de dégâts jusqu’à ta prochaine Parade. Le tour d’avant, il se protège et se soigne un peu.', 'Every 3 turns, its storm hits 3 times and chills you if it lands: −10% damage until your next Parry. The turn before, it guards and heals a little.']}},
+    blizzard: {name: ['Seigneur du Blizzard', 'Lord of the Blizzard'], tier: 'boss', hp: 320, art: 'boss_givre_blizzard', biome: 'givre', intent: t => cycle(t, [{dmg: 17}, {guard: 30, heal: .03}, {dmg: 8, hits: 3, chill: true, gust: 1}]),
+      passive: {name: ['Tempête glaciale', 'Glacial storm'], desc: ['Tous les 3 tours, sa tempête frappe 3 fois et te glace si elle te touche : −10 % de dégâts jusqu’à ta prochaine Parade. Ce tour-là, le vent t’enlève 1 Relance. Le tour d’avant, il se protège et se soigne un peu.', 'Every 3 turns, its storm hits 3 times and chills you if it lands: −10% damage until your next Parry. On that turn the wind takes 1 Reroll from you. The turn before, it guards and heals a little.']}},
     /* ---- Forge Abyssale ---- */
     golem_laitier: {name: ['Golem de Laitier', 'Slag golem'], tier: 'mob', hp: 102, art: 'enemy_forge_golem', biome: 'forge', ramp: .15, intent: t => cycle(t, [{dmg: 9}, {dmg: 9}, {guard: 12, dmg: 7}]),
       passive: {name: ['Coulée', 'Molten flow'], desc: ['Il chauffe : ses coups font +15 % de dégâts à chaque tour qui passe. Ne fais pas durer le combat.', 'It heats up: its hits deal +15% damage with every passing turn. Do not let the fight drag on.']}},
@@ -186,7 +191,7 @@ const RogueEngine = (() => {
       passive: {name: ['Coup d’enclume', 'Anvil blow'], desc: ['Un tour sur quatre, il arme un coup massif : garde ta Parade pour le tour suivant. Tous ses coups font +4 % de dégâts à chaque tour qui passe.', 'Every fourth turn, it winds up a massive blow: save your Parry for the next turn. All its hits deal +4% damage with every passing turn.']}},
     /* ---- Sanctuaire du Néant ---- */
     acolyte: {name: ['Acolyte du Vide', 'Void acolyte'], tier: 'mob', hp: 84, art: 'enemy_neant_acolyte', biome: 'neant', intent: t => cycle(t, [{dmg: 10}, {dmg: 8, drain: .5}, {dmg: 9, sap: 1}]),
-      passive: {name: ['Siphon', 'Siphon'], desc: ['Un tour sur trois, il dissout la moitié de ton Bouclier avant de frapper. Le tour suivant, si son coup te touche, tu as 1 PA de moins au tour d’après.', 'Every third turn, it dissolves half your Shield before hitting. The turn after, if its hit lands, you have 1 less AP next turn.']}},
+      passive: {name: ['Siphon', 'Siphon'], desc: ['Un tour sur trois, il dissout la moitié de ton Bouclier avant de frapper. Le tour suivant, si son coup te touche, tu as 1 Relance de moins au tour d’après.', 'Every third turn, it dissolves half your Shield before hitting. The turn after, if its hit lands, you have 1 fewer Reroll next turn.']}},
     gardien_astral: {name: ['Gardien Astral', 'Astral guardian'], tier: 'elite', hp: 200, art: 'enemy_neant_gardien', biome: 'neant', intent: () => ({dmg: 18}),
       random: [{dmg: 20}, {dmg: 10, hits: 2}, {guard: 24, dmg: 8}, {dmg: 14, pierce: .5}],
       passive: {name: ['Rythme astral', 'Astral rhythm'], desc: ['Ses actions ne suivent aucun ordre : lis son intention à chaque tour. Ses coups précis ignorent la moitié de ton Bouclier.', 'Its actions follow no order: read its intent every turn. Its precise strikes ignore half your Shield.']}},
@@ -223,6 +228,7 @@ const RogueEngine = (() => {
     if (random) gold += RANDOM_BIOME_GOLD;
     return {seed: seed | 0, biome: id, tier: tierMods(tier).tier, deck: kit, rng: map.rng, map, floor: 0, nodeId: null, player, hp: player.maxHp, runes: [d.rune ? {id: d.rune} : null, null, null, null], gold: Math.max(0, Math.floor(gold)),
       rerolled: false, bonuses: {pr: !!bonuses.pr, cardio: !!bonuses.cardio, heavy: !!bonuses.heavy}, potions: d.potions ? [...d.potions] : ['soin', null], relics: [],
+      dice: Dice.forDeck(kit), combos: {},
       mastery: {}, stats: {perfectParries: 0, maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, wins: 0}, earned: [], over: null};
   }
 
@@ -252,14 +258,29 @@ const RogueEngine = (() => {
       potionsDrunk: 0, cascade: 0, destin: 0, pacte: false, critsThisTurn: 0,
       stats: {maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, perfectParries: 0, bleedDmg: 0, otherDmg: 0, endShield: 0, maxCritsTurn: 0, potions: 0, fullBlocks: 0}
     };
+    combat.dice = Dice.valid(run.dice) ? clone(run.dice) : Dice.forDeck(run.deck); combat.combos = {...(run.combos || {})};
+    /* Les dés ont leur propre suite de hasard, tirée de la graine : ils ne décalent pas les critiques ni le reste du combat */
+    combat.drng = ((run.rng | 0) ^ 0x2545f491) | 0; combat.hand = []; combat.rolls = 0; combat.spikes = 0; combat.vol = null; combat.enemy.poison = 0;
     combat.enemy.intent = nextIntent(combat);
     /* Catalyseur : une Potion au hasard si une place est libre. Pacte de Sang : il agit dès le 1er tour. */
     for (const r of eff(combat).filter(x => x.id === 'catalyseur')) { const k = combat.potions.indexOf(null); if (k >= 0 && rand(combat) < Runes.val(r)) combat.potions[k] = Object.keys(POTIONS)[Math.min(3, Math.floor(rand(combat) * 4))]; }
     bloodPact(combat, []);
+    dealHand(combat, [], combat.ap - AP);
     return combat;
   }
 
   const rand = c => { const [value, state] = MapGen.step(c.rng); c.rng = state; return value; };
+  const drand = c => { const [value, state] = MapGen.step(c.drng | 0); c.drng = state; return value; };
+  const rollDie = (c, k) => { const d = c.dice[k]; return d[Math.min(d.length - 1, Math.floor(drand(c) * d.length))]; };
+  /* Début de tour : les 5 dés sont lancés. extra = Relances en plus des 2 de base (les anciens « +1 PA »). */
+  function dealHand(c, ev, extra = 0) {
+    const gust = (c.enemy.intent || {}).gust || 0;
+    c.rolls = Math.max(0, Dice.ROLLS + extra - (has(c, 'coeurtitan') ? 1 : 0) - gust); c.rollsMax = Math.max(Dice.ROLLS, c.rolls);
+    c.hand = c.dice.map((_, k) => ({f: rollDie(c, k), lock: false}));
+    c.spikes = 0; c.vol = null;
+    ev.push({t: 'roll', hand: c.hand.map(h => h.f), rolls: c.rolls, first: true});
+    if (gust) ev.push({t: 'gust', amount: gust});
+  }
   const disabledSlot = c => c.runes.findIndex(r => r && r.off);
   /* Runes qui grandissent : +1 au compteur de chaque vraie Rune de ce nom (pas les copies du Miroir, pas une Rune éteinte) */
   function stack(c, ev, id) {
@@ -299,7 +320,7 @@ const RogueEngine = (() => {
   /* Ce que l'ennemi annonce pour son prochain tour, avec les vrais chiffres (échelle d'étage et rage comprises) */
   function intentView(c) {
     const i = c.enemy.intent || {}, rage = enraged(c), fur = fury(c);
-    return {dmg: i.dmg ? Math.round(scaled(c, i.dmg) * rage * fur * (biome(c).heat || 1) * power(c)) : 0, chill: !!i.chill, temper: i.temper || 0, drain: i.drain || 0, sap: i.sap || 0, pierce: i.pierce || 0, through: i.dmg ? furyPierce(c) : 0, distort: !!i.distort, petrify: !!i.petrify,
+    return {dmg: i.dmg ? Math.round(scaled(c, i.dmg) * rage * fur * (biome(c).heat || 1) * power(c)) : 0, chill: !!i.chill, temper: i.temper || 0, drain: i.drain || 0, sap: i.sap || 0, gust: i.gust || 0, pierce: i.pierce || 0, through: i.dmg ? furyPierce(c) : 0, distort: !!i.distort, petrify: !!i.petrify,
       ramp: Math.round((power(c) - 1) * 100), fury: Math.round((fur - 1) * 100), hits: i.dmg ? i.hits || 1 : 0, guard: i.guard ? Math.round(i.guard * (c.enemy.gscale || c.enemy.scale)) : 0,
       bleed: i.bleed ? scaled(c, i.bleed) : 0, weak: i.weak || 0, heal: i.heal ? Math.round(c.enemy.maxHp * i.heal) : 0,
       devour: !!i.devour, charge: !!i.charge, poison: !!i.poison, stunned: !!c.enemy.stunned, enraged: rage > 1,
@@ -315,9 +336,10 @@ const RogueEngine = (() => {
     const e = c.enemy;
     if (c.over || amount <= 0) return 0;
     let dmg = amount;
-    if (source !== 'bleed' && e.marked) dmg = Math.round(dmg * (1 + e.marked));
-    if (source !== 'bleed' && e.broken) dmg *= 2;
-    if (source === 'bleed') ignore = 1;
+    const dot = source === 'bleed' || source === 'poison';
+    if (!dot && e.marked) dmg = Math.round(dmg * (1 + e.marked));
+    if (!dot && e.broken) dmg *= 2;
+    if (dot) ignore = 1;
     else if (source === 'direct' && c.bonuses.heavy) ignore = Math.max(ignore, .5);
     const guard = Math.floor(e.guard * (1 - ignore)), absorbed = Math.min(dmg, guard), loss = Math.min(e.hp, dmg - absorbed);
     e.guard -= absorbed; e.hp -= loss;
@@ -373,20 +395,21 @@ const RogueEngine = (() => {
   function hit(c, ev, {action, mult = 1, pierce = 0, forceCrit = false, critBonus = 0, retrigger = false}) {
     if (c.over) return 0;
     const p = c.player, e = c.enemy, list = eff(c), def = ENEMIES[e.id];
-    const base = p.baseDmg * mult * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * climate(c), opening = !c.firstHitDone;
+    const vol = c.vol || null;
+    const base = p.baseDmg * mult * (vol ? vol.dmg : 1) * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * climate(c), opening = !c.firstHitDone;
     /* Horloge Infernale : chaque coup avance son compteur ; au 5e, elle sonne. Dé du Destin : un tirage par dé. */
     const proc = [];
     c.runes.forEach((r, slot) => { if (r && r.id === 'horloge' && !r.off) { r.n = (r.n || 0) + grow(c); if (r.n >= Runes.CLOCK) { r.n -= Runes.CLOCK; proc.push(slot); } } });
     const rolls = list.filter(r => r.id === 'destin').map(() => rand(c));
     const res = Runes.evaluate(c.runes, {kind: 'damage', action, base, hitsThisTurn: c.hitsThisTurn, tempo: c.tempo, retriggers: c.retriggers,
-      shield: p.shield, enemyBleed: e.bleed, gold: c.gold + c.goldEarned, famCharge: c.famCharge, rerolled: c.rerolled, critChance: p.critChance + (c.destin || 0), scale: sc(c),
+      shield: p.shield, enemyBleed: e.bleed + (e.poison || 0), gold: c.gold + c.goldEarned, famCharge: c.famCharge, rerolled: c.rerolled, critChance: p.critChance + (c.destin || 0), scale: sc(c),
       enemyHpPct: e.hp / e.maxHp, relics: (c.relics || []).length, scrolls: Object.values(c.mastery || {}).reduce((a, n) => a + n, 0), potions: c.potionsDrunk || 0,
-      missing: 1 - p.hp / p.maxHp, pacte: !!c.pacte, proc, rolls}, disabledSlot(c));
+      missing: 1 - p.hp / p.maxHp, pacte: !!c.pacte, proc, rolls, again: !!(vol && vol.again)}, disabledSlot(c));
     c.destin = res.nextCrit;
     if (res.used.famCharge) c.famCharge = false;
     if (c.rage) { const fury = c.rage === true ? POTIONS.rage.rage : c.rage; res.total *= fury; res.steps.push({slot: -1, id: 'rage', op: '×', value: fury, total: res.total}); c.rage = false; }
-    const roll = rand(c), guaranteed = forceCrit || res.forceCrit || (c.bonuses.pr && !c.firstHitDone);
-    const crit = guaranteed || roll < Math.min(1, res.critChance + critBonus);
+    const roll = rand(c), guaranteed = forceCrit || res.forceCrit || (c.bonuses.pr && !c.firstHitDone) || !!(vol && vol.crit);
+    const crit = guaranteed || roll < Math.min(1, res.critChance + critBonus + (vol ? vol.critPlus : 0));
     const dmg = Math.round(res.total * (crit ? res.critMult : 1)), guarded = e.guard > 0;
     c.firstHitDone = true;
     const dealt = hurtEnemy(c, ev, dmg, {ignore: pierce});
@@ -407,24 +430,25 @@ const RogueEngine = (() => {
 
   const COST = {basic: 1, parry: 1, skill: 2, weapon: 2};
   /* Cœur de Titan : les attaques coûtent 1 PA de plus dès la 3e action du tour */
-  const cost = (c, type) => COST[type] + (type !== 'parry' && has(c, 'coeurtitan') && c.actionsThisTurn >= 2 ? 1 : 0);
+  const cost = (c, type) => COST[type];
   function available(c) {
     const open = !c.over;
     const free = k => c.frozen !== k;
     return {basic: open && c.ap >= cost(c, 'basic') && free('basic'), parry: open && c.ap >= cost(c, 'parry') && free('parry'), skill: open && c.ap >= cost(c, 'skill') && free('skill'), weapon: open && c.ap >= cost(c, 'weapon') && c.turn >= c.weaponReadyTurn && free('weapon'),
-      weaponIn: Math.max(0, c.weaponReadyTurn - c.turn), frozen: c.frozen || null, endTurn: open, reorder: open && !c.locked, locked: !!c.locked};
+      weaponIn: Math.max(0, c.weaponReadyTurn - c.turn), frozen: c.frozen == null ? null : c.frozen, endTurn: open, reorder: open && !c.locked, locked: !!c.locked,
+      rolls: c.rolls || 0, rollsMax: Math.max(Dice.ROLLS, c.rollsMax || 0), reroll: open && (c.rolls || 0) > 0 && (c.hand || []).some((h, k) => !h.lock && c.frozen !== k), volley: open && (c.hand || []).length === Dice.DICE};
   }
 
-  function playBasic(c, ev) {
+  function playBasic(c, ev, m = 1) {
     const first = !c.basicUsed, extra = (first ? Runes.sum(eff(c), 'echo') : 0) + (c.cascade || 0);
     c.basicUsed = true; c.cascade = 0;
-    const strike = retrigger => { hit(c, ev, {action: 'basic', mult: ML(c, 'basic'), retrigger}); applyBleed(c, ev, Runes.sum(eff(c), 'lame', 'v', sc(c))); };
+    const strike = retrigger => { hit(c, ev, {action: 'basic', mult: ML(c, 'basic') * m, retrigger}); applyBleed(c, ev, Runes.sum(eff(c), 'lame', 'v', sc(c))); };
     strike(false);
     for (let i = 0; i < extra && !c.over; i++) { c.retriggers++; ev.push({t: 'retrigger', count: c.retriggers}); strike(true); }
     c.fam.charges++;
   }
-  function playParry(c, ev) {
-    const res = Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: c.player.parry * ML(c, 'parry') * (has(c, 'coeurtitan') ? RELICS.coeurtitan.parry : 1), scale: sc(c)}, disabledSlot(c));
+  function playParry(c, ev, m = 1) {
+    const res = Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: c.player.parry * m * ML(c, 'parry') * (has(c, 'coeurtitan') ? RELICS.coeurtitan.parry : 1), scale: sc(c)}, disabledSlot(c));
     const gain = Math.round(res.total);
     c.player.shield += gain; c.parried = true;
     if ((biome(c).cold && !c.parriedOnce) || c.player.chill) ev.push({t: 'thaw'});
@@ -440,14 +464,14 @@ const RogueEngine = (() => {
     if (s.heal) { const heal = Math.round(p.maxHp * s.heal * m); p.hp = Math.min(p.maxHp, p.hp + heal); ev.push({t: 'heal', amount: heal}); }
     if (s.shield) { const gain = flat(c, s.shield * m, 's'); p.shield += gain; ev.push({t: 'shield', amount: gain, total: p.shield, steps: []}); }
     if (s.bleed) applyBleed(c, ev, flat(c, s.bleed * m));
-    if (s.ap) { c.ap += s.ap; ev.push({t: 'ap', amount: s.ap}); }
+    if (s.ap) { c.ap += s.ap; if (c.vol) c.apBonusNext += s.ap; else c.rolls = (c.rolls || 0) + s.ap; ev.push({t: 'ap', amount: s.ap}); }
     const cascade = Runes.sum(eff(c), 'cascade');
     if (cascade && !c.over) { c.cascade = (c.cascade || 0) + cascade; ev.push({t: 'cascade', amount: c.cascade}); }
   }
-  function playWeapon(c, ev) {
+  function playWeapon(c, ev, m = 1) {
     const w = WEAPONS[c.player.weapon], p = c.player, list = eff(c);
     for (let i = 0; i < Runes.count(list, 'titan'); i++) { const cost = Math.floor(p.hp * .1); p.hp -= cost; ev.push({t: 'titan', cost}); }
-    for (let i = 0; i < (w.hits || 1) && !c.over; i++) hit(c, ev, {action: 'weapon', mult: (w.mult || WEAPON_MULT) * ML(c, 'weapon'), pierce: w.pierce || 0, forceCrit: !!w.crit});
+    for (let i = 0; i < (w.hits || 1) && !c.over; i++) hit(c, ev, {action: 'weapon', mult: (w.mult || WEAPON_MULT) * ML(c, 'weapon') * m, pierce: w.pierce || 0, forceCrit: !!w.crit});
     if (w.bleed) applyBleed(c, ev, flat(c, w.bleed));
     const factor = Runes.prod(list, 'hemorragie');
     if (factor > 1 && c.enemy.bleed > 0 && !c.over) applyBleed(c, ev, c.enemy.bleed * (factor - 1));
@@ -455,6 +479,39 @@ const RogueEngine = (() => {
     c.weaponReadyTurn = c.turn + cooldown(c) + 1;
   }
 
+  /* Le Poison frappe les PV directement à chaque fin de tour, sans tenir compte de la Garde, et il ne baisse pas */
+  function poisonTick(c, ev) {
+    const e = c.enemy;
+    if (c.over || !(e.poison > 0)) return;
+    const dmg = e.poison;
+    hurtEnemy(c, ev, dmg, {source: 'poison'});
+    e.poison = Math.floor(e.poison * TUNE.dice.poisonKeep);
+    ev.push({t: 'poisonTick', dmg, left: e.poison});
+  }
+  /* « Lancer la barre » : les 5 dés s'appliquent (Boucliers, Surcharges, Épées, Poison, Or), chaque Épée déclenchant la barre de Runes de gauche à droite */
+  function playVolley(c, ev) {
+    const hand = c.hand.map(h => h.f), k = Dice.combo(hand, c.combos), T = TUNE.dice;
+    const m = kind => k.kinds.includes(kind) ? k.mult : 1;
+    /* Un Joker joue comme une face simple de la famille qu'il rejoint */
+    const of = kind => hand.map((f, i) => ({i, x: Dice.FACES[f].kind === 'J' ? 1 : Dice.FACES[f].x, thorns: !!Dice.FACES[f].thorns})).filter(d => k.as[d.i] === kind);
+    const B = of('B'), S = of('S'), E = of('E'), P = of('P'), O = of('O'), total = list => list.reduce((a, d) => a + d.x, 0);
+    c.vol = {dmg: 1 + T.over * total(S) * m('S'), crit: k.crit, critPlus: T.overCrit * total(S) * m('S'), again: k.again, swords: E.length, combo: k.id};
+    c.stats.combos = c.stats.combos || {};
+    if (k.id) c.stats.combos[k.id] = (c.stats.combos[k.id] || 0) + 1;
+    c.stats.maxActionsTurn = Math.max(c.stats.maxActionsTurn, k.size);
+    ev.push({t: 'volley', hand, combo: k.id, level: k.level, mult: k.mult, kinds: k.kinds, crit: k.crit, again: k.again});
+    for (const d of B) { playParry(c, ev, T.shield * d.x * m('B')); if (d.thorns) c.spikes += Math.max(1, Math.round(c.player.baseDmg * T.spikes * m('B'))); }
+    if (S.length) ev.push({t: 'over', dmg: Math.round((c.vol.dmg - 1) * 100), crit: Math.round(c.vol.critPlus * 100)});
+    if (S.length >= T.skillAt && !c.over) { ev.push({t: 'skill'}); playSkill(c, ev); }
+    E.forEach((d, n) => {
+      if (c.over) return;
+      const mult = T.sword * d.x * m('E');
+      if (n === 0 && c.turn >= c.weaponReadyTurn) { ev.push({t: 'weapon'}); playWeapon(c, ev, mult); } else playBasic(c, ev, mult);
+      c.actionsThisTurn++;
+    });
+    if (P.length && !c.over) { const amount = Math.max(1, Math.round(c.player.baseDmg * T.poison * total(P) * m('P'))); c.enemy.poison = (c.enemy.poison || 0) + amount; ev.push({t: 'poisoned', amount, total: c.enemy.poison}); }
+    if (O.length) { const amount = Math.round(T.gold * total(O) * m('O')); c.goldEarned += amount; ev.push({t: 'gold', amount}); }
+  }
   function familiarTurn(c, ev) {
     const kind = c.player.familiar;
     c.fam.turns++;
@@ -488,6 +545,7 @@ const RogueEngine = (() => {
       lost += loss;
       if (def.lifesteal && loss > 0 && e.hp > 0) { const drain = Math.min(e.maxHp - e.hp, Math.round(loss * def.lifesteal)); e.hp += drain; if (drain) ev.push({t: 'drain', amount: drain}); }
       if (thorns && c.over !== 'lose') hurtEnemy(c, ev, thorns, {source: 'thorns'});
+      if (c.spikes && !c.over) hurtEnemy(c, ev, c.spikes, {source: 'thorns'});
     }
     if (c.over) return;
     if (view.bleed) p.bleed += view.bleed;
@@ -521,11 +579,15 @@ const RogueEngine = (() => {
     c.stats.maxActionsTurn = Math.max(c.stats.maxActionsTurn, c.actionsThisTurn);
     const metronome = eff(c).filter(r => r.id === 'metronome');
     const elan = eff(c).filter(r => r.id === 'elan');
-    if (c.actionsThisTurn >= 3 && elan.length) { c.apBonusNext += elan.length; c.shieldNext += Runes.sum(elan, 'elan', 'v', sc(c)); ev.push({t: 'elan'}); }
-    if (c.actionsThisTurn === 3 && metronome.length) { c.apBonusNext += metronome.length; c.shieldNext += Runes.sum(metronome, 'metronome', 'v', sc(c)); ev.push({t: 'metronome'}); }
+    /* Avec les dés : Élan demande 3 Épées ou plus dans la volée, Métronome un Brelan tout juste */
+    const vol = c.vol, quick = vol ? vol.swords >= 3 : c.actionsThisTurn >= 3, exact = vol ? vol.combo === 'brelan' : c.actionsThisTurn === 3;
+    c.vol = null;
+    if (quick && elan.length) { c.apBonusNext += elan.length; c.shieldNext += Runes.sum(elan, 'elan', 'v', sc(c)); ev.push({t: 'elan'}); }
+    if (exact && metronome.length) { c.apBonusNext += metronome.length; c.shieldNext += Runes.sum(metronome, 'metronome', 'v', sc(c)); ev.push({t: 'metronome'}); }
     if (p.weak > 0) p.weak--;
     familiarTurn(c, ev);
     bleedTick(c, ev);
+    poisonTick(c, ev);
     if (c.over) return;
     c.hitsThisTurn = 0; c.tempo = false;
     enemyTurn(c, ev);
@@ -534,14 +596,18 @@ const RogueEngine = (() => {
     if (c.over) return;
     const list = eff(c), keep = Runes.count(list, 'bastion');
     p.shield = (keep ? Math.min(Math.round(p.maxHp * TUNE.bastionCap), p.shield + Runes.sum(list, 'bastion', 'v', sc(c))) : Math.round(p.shield * Math.min(1, Runes.sum(list, 'armure')))) + c.shieldNext;
+    const extra = (c.apPlus || 0) + c.apBonusNext;
     c.turn++; c.ap = Math.max(1, AP + (c.apPlus || 0) + c.apBonusNext); c.apBonusNext = 0; c.shieldNext = 0;
+    const apBefore = c.ap;
     c.hitsThisTurn = 0; c.actionsThisTurn = 0; c.tempo = false; c.basicUsed = false; c.parried = false; c.critsThisTurn = 0;
     c.enemy.intent = nextIntent(c);
     bloodPact(c, ev);
     ev.push({t: 'turn', turn: c.turn, ap: c.ap});
     const def = ENEMIES[c.enemy.id];
+    dealHand(c, ev, extra + (c.ap - apBefore));
+    /* Gel (Givre-Fer) : un dé au hasard est pris dans la glace, impossible de le relancer ce tour */
     c.frozen = null;
-    if (def.freeze && c.turn % def.freeze === 0) { c.frozen = ACTIONS[Math.min(3, Math.floor(rand(c) * 4))]; ev.push({t: 'freeze', action: c.frozen}); }
+    if (def.freeze && c.turn % def.freeze === 0) { c.frozen = Math.min(Dice.DICE - 1, Math.floor(rand(c) * Dice.DICE)); ev.push({t: 'freeze', die: c.frozen}); }
   }
 
   /* Point d'entrée unique du combat. action = {type: 'basic'|'parry'|'skill'|'weapon'|'endTurn'} ou {type: 'reorder', order: [2, 0, 1, 3]} */
@@ -562,12 +628,34 @@ const RogueEngine = (() => {
       c.potions[action.slot] = null;
       const out = {t: 'potion', id}, list = eff(c), strong = Runes.count(list, 'catalyseur') ? POTION_BOOST : 1, still = Runes.count(list, 'alambic');
       if (def.heal) { out.heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * def.heal * strong)); p.hp += out.heal; }
-      if (def.ap) { out.ap = Math.round(def.ap * strong); c.ap += out.ap; }
+      if (def.ap) { out.ap = Math.round(def.ap * strong); c.ap += out.ap; c.rolls = (c.rolls || 0) + out.ap; c.rollsMax = Math.max(c.rollsMax || 0, c.rolls); }
       if (def.rage) c.rage = strong > 1 ? def.rage * strong : true;
       if (def.shield) { out.shield = Math.round(p.maxHp * def.shield * strong); p.shield += out.shield; }
       c.potionsDrunk = (c.potionsDrunk || 0) + 1; c.stats.potions = (c.stats.potions || 0) + 1;
-      if (still) { c.ap += still; out.ap = (out.ap || 0) + still; out.alambic = true; }
+      if (still) { c.ap += still; c.rolls = (c.rolls || 0) + still; c.rollsMax = Math.max(c.rollsMax || 0, c.rolls); out.ap = (out.ap || 0) + still; out.alambic = true; }
       return {state: c, events: [out]};
+    }
+    /* Dés : verrouiller, relancer, puis lancer la barre (la volée joue les dés et termine le tour) */
+    if (type === 'lock') {
+      const h = c.hand[action.k];
+      if (!h) return refuse('die');
+      if (c.frozen === action.k) return refuse('frozen');
+      h.lock = !h.lock;
+      return {state: c, events: [{t: 'lock', k: action.k, lock: h.lock}]};
+    }
+    if (type === 'reroll') {
+      if (!(c.rolls > 0)) return refuse('rolls');
+      const open = c.hand.map((h, k) => !h.lock && c.frozen !== k);
+      if (!open.some(Boolean)) return refuse('locked');
+      c.hand.forEach((h, k) => { if (open[k]) h.f = rollDie(c, k); });
+      c.rolls--;
+      return {state: c, events: [{t: 'roll', hand: c.hand.map(h => h.f), rolls: c.rolls, rolled: open}]};
+    }
+    if (type === 'volley') {
+      if (!can.volley) return refuse('hand');
+      playVolley(c, ev);
+      if (!c.over) endTurn(c, ev);
+      return {state: c, events: ev};
     }
     if (type === 'endTurn') { endTurn(c, ev); return {state: c, events: ev}; }
     if (!COST[type]) return refuse('unknown');
@@ -659,7 +747,7 @@ const RogueEngine = (() => {
       const options = pool.filter(x => rarities.includes(x.rarity) && !taken.includes(x.id));
       return options.length ? favoured(run, r, options).id : null;
     };
-    const reward = {gold: 0, offer: [], alt: 0, rune: null, potion: null, relic: null, scroll: null, eds: {}, bossRelics: null};
+    const reward = {gold: 0, offer: [], alt: 0, rune: null, potion: null, relic: null, scroll: null, eds: {}, bossRelics: null, combos: null};
     const guardian = type === 'guardian';
     if (guardian) type = 'elite';
     if (type === 'combat') {
@@ -683,6 +771,8 @@ const RogueEngine = (() => {
     if (type === 'elite' && r.next() < .4) { const open = ACTIONS.filter(k => lvl(run, k) < MASTERY.max); if (open.length) reward.scroll = r.pick(open); }
     /* Le Gardien laisse le choix entre 3 Reliques de Boss */
     if (guardian) { const left = BOSS_RELICS.filter(id => !has(run, id)); reward.bossRelics = []; while (reward.bossRelics.length < 3 && left.length) reward.bossRelics.push(left.splice(Math.floor(r.next() * left.length), 1)[0]); }
+    /* Une Élite laisse aussi un Sceau de Combinaison au choix parmi 3 (tiré en tout dernier) */
+    if (type === 'elite' && !guardian) { const left = Dice.ORDER.filter(id => Dice.levelOf(run.combos, id) < Dice.LEVEL_MAX); reward.combos = []; while (reward.combos.length < 3 && left.length) reward.combos.push(left.splice(Math.floor(r.next() * left.length), 1)[0]); }
     return {run: {...run, rng: r.state, ...(shard ? {omenEd: false} : {})}, reward};
   }
 
@@ -720,6 +810,7 @@ const RogueEngine = (() => {
     const b0 = p.baseDmg * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * climate(c), m = ML(c, 'skill');
     const shield = Math.round(Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: p.parry * ML(c, 'parry') * (has(c, 'coeurtitan') ? RELICS.coeurtitan.parry : 1), scale: sc(c)}, disabledSlot(c)).total);
     return {
+      dice: {sword: Math.round(b0 * ML(c, 'basic') * TUNE.dice.sword), shield: Math.round(shield * TUNE.dice.shield), poison: Math.max(1, Math.round(p.baseDmg * TUNE.dice.poison)), gold: TUNE.dice.gold, spikes: Math.max(1, Math.round(p.baseDmg * TUNE.dice.spikes)), over: Math.round(TUNE.dice.over * 100), overCrit: Math.round(TUNE.dice.overCrit * 100), skillAt: TUNE.dice.skillAt, weaponReady: c.turn >= c.weaponReadyTurn, weaponIn: Math.max(0, c.weaponReadyTurn - c.turn)},
       basic: {dmg: Math.round(b0 * ML(c, 'basic')), familiar: !!p.familiar, lv: lvl(c, 'basic') + 1},
       cost: {basic: cost(c, 'basic'), parry: cost(c, 'parry'), skill: cost(c, 'skill'), weapon: cost(c, 'weapon')}, noPerfect: has(c, 'roi'),
       parry: {shield, lv: lvl(c, 'parry') + 1, cure: !!p.poison, thaw: (!!biome(c).cold && !c.parriedOnce) || !!p.chill},
@@ -731,7 +822,7 @@ const RogueEngine = (() => {
   }
 
   /* ---------- Boutique de Runes ---------- */
-  const SHOP = {size: 3, edition: .14, scrolls: 2, reroll: 5, rerollStep: 2, sell: .5, seals: {or: 120, prisme: 140, neg: 160}, purge: .06, debt: 250, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
+  const SHOP = {size: 3, edition: .14, scrolls: 2, booster: 35, combo: 30, reroll: 5, rerollStep: 2, sell: .5, seals: {or: 120, prisme: 140, neg: 160}, purge: .06, debt: 250, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
   const sellValue = rune => Math.floor(Runes.price(rune) * SHOP.sell);
   const rerollCost = shop => shop.free > 0 ? 0 : Math.round((SHOP.reroll + SHOP.rerollStep * shop.rerolls) * (shop.rerollMult || 1));
   function stock(run, unlocked, r) {
@@ -763,9 +854,14 @@ const RogueEngine = (() => {
     const left = SHOP_RELICS.filter(id => !has(run, id)), relicId = left.length ? r.pick(left) : null;
     const open = ACTIONS.filter(k => lvl(run, k) < MASTERY.max), scrolls = [];
     while (scrolls.length < SHOP.scrolls + (biome(run).scrolls || 0) && open.length) { const k = r.pick(open); open.splice(open.indexOf(k), 1); scrolls.push({id: k, price: priceOf(run, scrollPrice(run, k)), sold: false}); }
-    return {run: {...run, rng: r.state, omenFree: 0}, shop: {items, scrolls, potions: [first, second].map(id => ({id, price: priceOf(run, POTIONS[id].price), sold: false})),
+    const sealEd = r.pick(Object.keys(SHOP.seals));
+    /* Booster de Faces et Sceau de Combinaison : tirés en dernier */
+    const draw3 = list => { const left = list.slice(), out = []; while (out.length < 3 && left.length) out.push(left.splice(Math.floor(r.next() * left.length), 1)[0]); return out; };
+    const booster = {price: priceOf(run, SHOP.booster), faces: draw3(Dice.SPECIAL), sold: false};
+    const comboOffer = draw3(Dice.ORDER.filter(id => Dice.levelOf(run.combos, id) < Dice.LEVEL_MAX)), combo = comboOffer.length ? {price: priceOf(run, SHOP.combo), offer: comboOffer, sold: false} : null;
+    return {run: {...run, rng: r.state, omenFree: 0}, shop: {items, scrolls, booster, combo, potions: [first, second].map(id => ({id, price: priceOf(run, POTIONS[id].price), sold: false})),
       relic: relicId ? {id: relicId, price: priceOf(run, RELICS[relicId].price), sold: false} : null, rerolls: 0, spent: 0, free: (has(run, 'jeton') ? 1 : 0) + (deckOf(run).reroll || 0) + (run.omenFree || 0), rerollMult: mods(run).reroll,
-      seal: (ed => ({ed, price: priceOf(run, SHOP.seals[ed]), sold: false}))(r.pick(Object.keys(SHOP.seals)))}};
+      seal: {ed: sealEd, price: priceOf(run, SHOP.seals[sealEd]), sold: false}}};
   }
   function shopReroll(run, shop, unlocked = Runes.starters()) {
     const cost = rerollCost(shop);
@@ -803,6 +899,29 @@ const RogueEngine = (() => {
     const up = addScroll(run, item.id);
     if (!up) return {error: 'max'};
     const next = {...shop, scrolls: shop.scrolls.map((it, k) => k === index ? {...it, sold: true} : it), spent: shop.spent + item.price};
+    return {run: debtCheck({...up, gold: run.gold - item.price}, next), shop: next};
+  }
+  /* Booster de Faces : on choisit 1 face parmi 3, puis le dé et la face à remplacer */
+  function shopBuyBooster(run, shop, pick, die, side) {
+    const item = shop.booster, face = item && item.faces[pick];
+    if (!item || item.sold) return {error: 'sold'};
+    if (!face) return {error: 'pick'};
+    if (run.gold < item.price) return {error: 'gold'};
+    const dice = Dice.setFace(Dice.valid(run.dice) ? run.dice : Dice.forDeck(run.deck), die, side, face);
+    if (!dice) return {error: 'slot'};
+    const next = {...shop, booster: {...item, sold: true}, spent: shop.spent + item.price};
+    return {run: debtCheck({...run, dice, gold: run.gold - item.price}, next), shop: next};
+  }
+  /* Sceau de Combinaison : +1 niveau sur une combinaison pour toute la run */
+  const addCombo = (run, id) => { const combos = Dice.levelUp(run.combos, id); return combos && {...run, combos}; };
+  function shopBuyCombo(run, shop, pick) {
+    const item = shop.combo, id = item && item.offer[pick];
+    if (!item || item.sold) return {error: 'sold'};
+    if (!id) return {error: 'pick'};
+    if (run.gold < item.price) return {error: 'gold'};
+    const up = addCombo(run, id);
+    if (!up) return {error: 'max'};
+    const next = {...shop, combo: {...item, sold: true}, spent: shop.spent + item.price};
     return {run: debtCheck({...up, gold: run.gold - item.price}, next), shop: next};
   }
   /* Scellé d'Édition : pose une Édition sur une Rune équipée qui n'en a pas */
@@ -956,7 +1075,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.min(run.gold, run.shopDebt || 0); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {AP, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {AP, ROLLS: Dice.ROLLS, Dice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

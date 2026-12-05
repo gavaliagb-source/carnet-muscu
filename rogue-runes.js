@@ -34,10 +34,10 @@ const RogueRunes = (() => {
     R('tempo', 'Rune Tempo', 'Tempo Rune', 'rare', 85, 'echo', mul(1.35),
       'Chaque attaque jouée ce tour multiplie les dégâts de la suivante par ×#.', 'Each attack played this turn multiplies the next one by ×#.'),
     R('metronome', 'Rune Métronome', 'Metronome Rune', 'rare', 90, 'echo', {v: 0, p: 10},
-      'Si tu joues exactement 3 actions dans un tour, gagne +1 PA au tour suivant.', 'If you play exactly 3 actions in a turn, gain +1 AP next turn.'),
+      'Si ta volée fait un Brelan tout juste, gagne +1 Relance au tour suivant.', 'If your volley is exactly a Three of a kind, gain +1 Reroll next turn.'),
     R('miroir', 'Rune Miroir', 'Mirror Rune', 'epic', 130, 'echo', {v: 0, p: 1},
       'Copie intégralement l’effet de la Rune placée immédiatement à sa droite.', 'Fully copies the effect of the Rune immediately to its right.',
-      'Jouer 4 actions en un seul tour', 'Play 4 actions in a single turn'),
+      'Réussir un Carré ou une Quinte', 'Roll a Four or Five of a kind'),
     R('tempete', 'Rune Tempête d’acier', 'Steel Storm Rune', 'epic', 140, 'echo', add(15),
       'Chaque fois qu’une attaque se redéclenche, toutes tes attaques gagnent +# dégâts pour le combat.', 'Each time an attack retriggers, all your attacks gain +# damage for the fight.',
       'Déclencher 5 attaques en un seul tour', 'Trigger 5 attacks in a single turn'),
@@ -48,7 +48,7 @@ const RogueRunes = (() => {
     R('bastion', 'Rune Bastion', 'Bastion Rune', 'rare', 95, 'fort', {v: 0, p: 5},
       'Ton Bouclier ne disparaît plus à la fin du tour : il s’accumule, jusqu’à 100 % de tes PV max.', 'Your Shield no longer fades at end of turn: it stacks, up to 100% of your max HP.'),
     R('belier', 'Rune Bouclier-Bélier', 'Shield-Ram Rune', 'rare', 90, 'fort', {v: 1, p: 1.5},
-      'Ton Attaque d’arme ajoute #% de ton Bouclier actuel à ses dégâts.', 'Your Weapon attack adds #% of your current Shield to its damage.'),
+      'Ton Attaque d’arme (ta 1re Épée quand l’arme est prête) ajoute #% de ton Bouclier actuel à ses dégâts.', 'Your Weapon attack adds #% of your current Shield to its damage.'),
     R('contre', 'Rune Contre-maître', 'Countermaster Rune', 'epic', 125, 'fort', mul(2.5),
       'Tes Ripostes de Parade parfaite font ×# dégâts et doublent ton Bouclier actuel.', 'Your Perfect-Parry Ripostes deal ×# damage and double your current Shield.',
       'Terminer un combat avec 60 de Bouclier ou plus', 'Finish a fight with 60 or more Shield'),
@@ -58,9 +58,9 @@ const RogueRunes = (() => {
     R('lame', 'Rune Lame crantée', 'Serrated Blade Rune', 'common', 50, 'bleed', add(6),
       'Tes Attaques de base appliquent # de Saignement.', 'Your Basic attacks apply # Bleed.'),
     R('plaie', 'Rune Plaie ouverte', 'Open Wound Rune', 'common', 55, 'bleed', add(20),
-      '+# dégâts contre les ennemis qui saignent.', '+# damage against bleeding enemies.'),
+      '+# dégâts contre les ennemis qui saignent ou sont empoisonnés.', '+# damage against bleeding or poisoned enemies.'),
     R('sanguinaire', 'Rune Sanguinaire', 'Bloodthirst Rune', 'rare', 90, 'bleed', mul(1.5),
-      'Si l’ennemi saigne, tes attaques font ×# dégâts.', 'If the enemy is bleeding, your attacks deal ×# damage.'),
+      'Si l’ennemi saigne ou est empoisonné, tes attaques font ×# dégâts.', 'If the enemy is bleeding or poisoned, your attacks deal ×# damage.'),
     R('hemorragie', 'Rune Hémorragie', 'Hemorrhage Rune', 'rare', 95, 'bleed', {v: 2, p: 3},
       'Ton Attaque d’arme multiplie par # le Saignement actuel de l’ennemi.', 'Your Weapon attack multiplies the enemy’s current Bleed by #.'),
     R('vampire', 'Rune Vampire', 'Vampire Rune', 'epic', 130, 'bleed', {v: .1, p: .15},
@@ -95,7 +95,7 @@ const RogueRunes = (() => {
       '1 chance sur 3 d’infliger ×# dégâts ; sinon, +20 % de chance de critique sur ton coup suivant.', '1 chance in 3 to deal ×# damage; otherwise, +20% critical chance on your next hit.',
       'Infliger 3 critiques dans le même tour', 'Land 3 crits in the same turn'),
     R('alambic', 'Rune Alambic', 'Alembic Rune', 'common', 55, 'alch', {v: .25, p: .375},
-      'Chaque Potion bue te donne +#% de dégâts jusqu’à la fin du combat et +1 PA.', 'Each Potion you drink gives +#% damage until the end of the fight and +1 AP.'),
+      'Chaque Potion bue te donne +#% de dégâts jusqu’à la fin du combat et +1 Relance.', 'Each Potion you drink gives +#% damage until the end of the fight and +1 Reroll.'),
     R('collection', 'Rune Collectionneur', 'Collector Rune', 'rare', 90, 'alch', mul(1.15),
       '×# dégâts pour chaque Relique que tu possèdes.', '×# damage for each Relic you own.'),
     R('erudit', 'Rune Érudit', 'Scholar Rune', 'rare', 85, 'alch', mul(1.1),
@@ -104,7 +104,7 @@ const RogueRunes = (() => {
       '#% de chance de créer une Potion au hasard au début du combat si tu as une place libre ; tes Potions sont 50 % plus puissantes.', '#% chance to create a random Potion at the start of the fight if you have a free slot; your Potions are 50% stronger.',
       'Boire 2 Potions dans le même combat', 'Drink 2 Potions in the same fight'),
     R('elan', 'Rune Élan', 'Momentum Rune', 'common', 50, 'echo', {v: 0, p: 10},
-      'Si tu joues 3 actions ou plus dans le même tour, gagne +1 PA au tour suivant.', 'If you play 3 or more actions in the same turn, gain +1 AP next turn.'),
+      'Si ta volée contient 3 Épées ou plus, gagne +1 Relance au tour suivant.', 'If your volley holds 3 Swords or more, gain +1 Reroll next turn.'),
     R('sablier_noir', 'Rune Sablier Noir', 'Black Hourglass Rune', 'rare', 90, 'echo', mul(1.25),
       'Réduit la recharge de ton Attaque d’arme de 1 tour (1 au minimum) et lui donne ×# dégâts.', 'Cuts your Weapon attack recharge by 1 turn (1 at least) and gives it ×# damage.'),
     R('cascade', 'Rune Cascade', 'Cascade Rune', 'rare', 85, 'echo', {v: 1, p: 2},
@@ -115,7 +115,7 @@ const RogueRunes = (() => {
     R('berserk', 'Rune Berserk', 'Berserk Rune', 'common', 50, 'sang', {v: 1, p: 1.5},
       '+# % de dégâts pour chaque 1 % de PV qu’il te manque.', '+#% damage for each 1% of HP you are missing.'),
     R('pacte', 'Rune Pacte de Sang', 'Blood Pact Rune', 'rare', 95, 'sang', mul(1.3),
-      'Au début de ton tour, perds 5 % de tes PV max (jamais sous 1 PV) pour gagner +1 PA et ×# dégâts ce tour-ci.', 'At the start of your turn, lose 5% of your max HP (never below 1 HP) to gain +1 AP and ×# damage this turn.'),
+      'Au début de ton tour, perds 5 % de tes PV max (jamais sous 1 PV) pour gagner +1 Relance et ×# dégâts ce tour-ci.', 'At the start of your turn, lose 5% of your max HP (never below 1 HP) to gain +1 Reroll and ×# damage this turn.'),
     R('frenesie', 'Rune Frénésie', 'Frenzy Rune', 'rare', 90, 'sang', add(8),
       'Chaque fois que tu perds des PV, cette Rune gagne +# dégâts pour toute la run.', 'Each time you lose HP, this Rune gains +# damage for the whole run.'),
     R('phenix', 'Rune Cendre du Phénix', 'Phoenix Ash Rune', 'epic', 150, 'sang', {v: 2, p: 2.5, h: .4, hp: .6},
@@ -250,6 +250,8 @@ const RogueRunes = (() => {
         const right = at(r.slot + 1);
         if (right && right.id !== 'repeteur') { pw = v; fire({...right, slot: r.slot}, amount(right, scale)); pw = 1; }
       } else fire(r, v);
+      /* Full (dés) : la 1re Rune de la barre se déclenche une 2e fois */
+      if (ctx.again && r === eff[0] && r.id !== 'repeteur') { const from = steps.length; fire(r, v); for (let k = from; k < steps.length; k++) steps[k].again = true; }
       /* Gravure (événements) : des dégâts fixes ajoutés à cette Rune pour la run */
       if (slots[r.slot] && slots[r.slot].b) { plus(r, Math.round(slots[r.slot].b * kd)); steps[steps.length - 1].engraved = true; }
       if (ed === 'or') plus(r, Math.round(EDITIONS.or.add * kd));

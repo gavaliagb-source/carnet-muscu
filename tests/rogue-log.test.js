@@ -99,3 +99,22 @@ test('journal 10.5.46 : chemin, acquisitions datées, Or des ventes et des évé
   const fixed = Log.ensure(old);
   assert.deepEqual([fixed.fights.length, fixed.path, fixed.gets, fixed.eco.ventesOr, fixed.eco.depense], [1, [], [], 0, 5]);
 });
+
+test('journal v11 : combinaisons réalisées par combat, total de la run, niveaux et dés du build final', () => {
+  const log = Log.fresh();
+  Log.fight(log, {floor: 1, id: 'golem', name: 'Golem', type: 'combat', turns: 3, hp: 90, maxHp: 100, result: 'victoire', combos: {paire: 2, brelan: 1}});
+  Log.fight(log, {floor: 2, id: 'loup', name: 'Loup', type: 'combat', turns: 2, hp: 80, maxHp: 100, result: 'victoire', combos: {brelan: 1, carre: 1}});
+  Log.fight(log, {floor: 3, id: 'loup', name: 'Loup', type: 'combat', turns: 1, hp: 80, maxHp: 100, result: 'victoire', combos: {}});
+  assert.deepEqual(log.fights.map(f => f.combinaisons), [{paire: 2, brelan: 1}, {brelan: 1, carre: 1}, undefined]);
+  const dice = Array.from({length: 5}, () => ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or']); dice[2][5] = 'joker';
+  const d = Log.build({version: '11.0.0', biome: 'forge', deck: 'aventurier', reason: 'quit', floor: 3, top: 12, combos: {brelan: 2, full: 1}, dice}, log);
+  assert.deepEqual(d.combinaisons, {paire: 2, brelan: 2, carre: 1});
+  assert.deepEqual(d.buildFinal.niveauxCombinaisons, {paire: 1, double: 1, brelan: 3, full: 2, carre: 1});
+  assert.equal(d.buildFinal.des.length, 5);
+  assert.equal(d.buildFinal.des[2][5], 'joker');
+  const txt = Log.text(d);
+  assert.match(txt, /paire 2, brelan 1/);
+  assert.match(txt, /Combinaisons \(niveaux\) : .*brelan 3/);
+  assert.match(txt, /Des : .*joker/);
+  assert.deepEqual(JSON.parse(JSON.stringify(d)), d);
+});

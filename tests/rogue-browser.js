@@ -21,7 +21,11 @@ async function main() {
     /* au repos = plus d'animation, et un combat terminé a bien été refermé (la transition prend 0,7 s) */
     const idle = () => page.waitForFunction(() => !document.querySelector('#rogue.busy') && !(S.rogue.combat && S.rogue.combat.over));
     const phase = () => page.evaluate(() => document.getElementById('rogue')?.dataset.phase);
-    const act = async type => { await page.click(`#rogue [data-t="${type}"]`); await page.click('#rogue .dnjtop b').catch(() => {}); await idle(); };
+    /* Les anciennes actions (Attaque, Parade, Fin du tour) restent des gestes internes du moteur : les tests de règles les jouent par RogueUI._act.
+       Les vrais gestes du joueur (verrouiller, relancer, lancer la barre) sont testés par des clics dans le bloc « Dés Runiques ». */
+    const fire = type => page.evaluate(k => { RogueUI._act({type: k}); }, type);
+    const act = async type => { await fire(type); await page.click('#rogue .dnjtop b').catch(() => {}); await idle(); };
+    const setHand = faces => page.evaluate(list => { S.rogue.combat.hand = list.map(f => ({f, lock: false})); RogueUI.draw(); }, faces);
 
     await page.evaluate(() => {
       try { obClose(); } catch (e) {} closeAll();
@@ -62,9 +66,10 @@ async function main() {
     assert.ok(await page.evaluate(() => !!RogueEngine.OMENS[S.rogue.run.pending.ante.omen]));
     await page.click('#rogue [data-rg="fight"]');
     assert.equal(await phase(), 'combat');
-    assert.equal(await page.locator('#rogue .dnjact').count(), 4, '4 boutons d’action');
+    assert.equal(await page.locator('#rogue .dnjdie').count(), 5, '5 Dés Runiques');
+    assert.equal(await page.locator('#rogue [data-rg="volley"]').count(), 1, 'bouton Lancer la barre');
     assert.ok(await page.locator('#rogue .dnjintent span').count(), 'l’intention ennemie est affichée');
-    assert.equal(await page.locator('#rogue .dnjap i.on').count(), 3, '3 PA');
+    assert.ok(/\(2\/2\)/.test(await page.locator('#rogue [data-rg="roll"]').innerText()), '2 Relances');
 
     /* Réordonner : Titan (×2) à gauche puis à droite de Lingot (+10) change les dégâts */
     await page.click('#rogue [data-rg-slot="0"]');
@@ -214,7 +219,7 @@ async function main() {
     assert.equal(await page.locator('#rogue .dnjh').count(), 7, '7 familles de Runes');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjoffer.grim img')].filter(x => !x.getAttribute('src').includes('rune_')).length), 0);
     assert.equal(await page.locator('#rogue .dnjoffer.grim.locked').count(), 14, 'Titan est débloquée, 14 restent verrouillées');
-    assert.ok((await page.locator('#rogue .dnjoffer.grim.locked').first().innerText()).includes('Jouer 4 actions'), 'la condition de déblocage est écrite');
+    assert.ok((await page.locator('#rogue .dnjoffer.grim.locked').first().innerText()).includes('Réussir un Carré'), 'la condition de déblocage est écrite');
     await page.click('#rogue [data-rg="ungrimoire"]');
     assert.equal(await phase(), 'lobby');
 
@@ -230,11 +235,14 @@ async function main() {
     assert.ok((await page.locator('#rogue .dnjplaque').innerText()).length > 8, 'le nom du Boss est affiché en haut de la carte');
     await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; S.rogue.combat = RogueEngine.startCombat(r, 'araignee', 1); S.rogue.combat.player.critChance = 0; RogueUI.draw(); });
     const pv = await page.evaluate(() => RogueEngine.preview(S.rogue.combat));
-    assert.ok((await page.locator('#rogue [data-t="basic"]').innerText()).includes(String(pv.basic.dmg)), 'le bouton Attaque affiche ses dégâts');
-    assert.ok((await page.locator('#rogue [data-t="parry"]').innerText()).includes('+' + pv.parry.shield), 'le bouton Parade affiche son Bouclier');
-    assert.ok(/Rend 1 PA/.test(await page.locator('#rogue [data-t="skill"]').innerText()), 'Éveil dit qu’il rend 1 PA');
-    assert.ok(/Saignement/.test(await page.locator('#rogue [data-t="weapon"]').innerText()) && /Recharge 2/.test(await page.locator('#rogue [data-t="weapon"]').innerText()), 'Entaille affiche Saignement et recharge');
-    const barsAt = () => page.evaluate(() => ['[data-rg-ehp]', '[data-rg-php]', '.dnjintent', '.dnjacts'].map(q => { const b = document.querySelector('#rogue ' + q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; }));
+    await setHand(['epee', 'bouclier', 'or', 'poison', 'surcharge']);
+    const planTxt = await page.locator('#rogue .dnjplan').innerText();
+    assert.ok(planTxt.includes('1 × ' + Math.round(pv.dice.sword * (1 + pv.dice.over / 100))), 'la volée annonce les dégâts de ses Épées : ' + planTxt);
+    assert.ok(planTxt.includes('+' + pv.dice.shield), 'et le Bouclier de ses Boucliers');
+    await setHand(['surcharge', 'surcharge', 'or', 'poison', 'bouclier']);
+    assert.ok(/Éveil/.test(await page.locator('#rogue .dnjplan').innerText()), '2 Surcharges : la Compétence de classe est annoncée');
+    assert.ok(/Entaille/.test(await page.locator('#rogue .dnjwline').innerText()), 'l’état de l’arme est affiché sous les dés');
+    const barsAt = () => page.evaluate(() => ['[data-rg-ehp]', '[data-rg-php]', '.dnjintent', '.dnjdicebox'].map(q => { const b = document.querySelector('#rogue ' + q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; }));
     const barsBefore = await barsAt();
     await page.click('#rogue [data-k="fam"]');
     assert.ok(/3 points/.test(await page.locator('#rogue .dnjpopin').innerText()), 'la jauge du familier s’explique');
@@ -248,15 +256,16 @@ async function main() {
     await page.click('#rogue [data-k="foe"]');
     assert.ok(/Venin/.test(await page.locator('#rogue .dnjpopin').innerText()), 'le passif de l’ennemi se lit');
     await page.click('#rogue .dnjpop');
-    assert.ok(/Niv\. 1/.test(await page.locator('#rogue [data-t="basic"]').innerText()), 'le niveau de l’action est affiché');
+    await setHand(['epee', 'epee', 'or', 'poison', 'bouclier']);
+    assert.ok(/Paire/.test(await page.locator('#rogue .dnjcombo').innerText()) && /Niv\. 1/.test(await page.locator('#rogue .dnjcombo').innerText()) && /×1,25/.test(await page.locator('#rogue .dnjcombo').innerText()), 'la combinaison et son niveau sont affichés en direct');
     /* Rien ne se chevauche : intention, portrait, nom, PV ennemi, puis PV du joueur, dans l'ordre */
-    const stack = await page.evaluate(() => ['.dnjintent', '.dnjport', '.dnjnamerow', '.dnjenemy .dnjbar', '.dnjme', '.dnjacts'].map(q => { const b = document.querySelector('#rogue ' + q).getBoundingClientRect(); return [b.top, b.bottom]; }));
+    const stack = await page.evaluate(() => ['.dnjintent', '.dnjport', '.dnjnamerow', '.dnjenemy .dnjbar', '.dnjme', '.dnjdicebox'].map(q => { const b = document.querySelector('#rogue ' + q).getBoundingClientRect(); return [b.top, b.bottom]; }));
     for (let k = 1; k < stack.length; k++) assert.ok(stack[k][0] >= stack[k - 1][1] - 1, 'bloc ' + k + ' sous le précédent');
     await page.click('#rogue [data-k="p0"]');
     await page.click('#rogue [data-rg="drink"]');
     await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 5);
     assert.deepEqual(await page.evaluate(() => S.rogue.combat.potions), [null, 'soin'], 'la potion bue quitte la sacoche, sans coûter de PA');
-    assert.equal(await page.locator('#rogue .dnjap i.bonus.on').count(), 2, 'les PA bonus sont marqués');
+    assert.ok(/\(4\/4\)/.test(await page.locator('#rogue [data-rg="roll"]').innerText()), 'la Potion d’énergie donne 2 Relances de plus');
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; const o = RogueEngine.openShop(r, RogueRunes.starters()); o.shop.relic = {id: 'sablier', price: 130}; Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'shop'}); RogueUI.draw(); });
     await page.click('#rogue [data-k="x"]');
     await page.click('#rogue .dnjpop [data-rg="buyrelic"]');
@@ -286,8 +295,8 @@ async function main() {
       S.rogue.run = run; S.rogue.combat = c; RogueUI.draw();
     });
     assert.equal(await phase(), 'combat');
-    assert.equal(await page.locator('#rogue .dnjact').count(), 4, 'les 4 actions sont affichées');
-    await page.click('#rogue [data-t="basic"]');
+    assert.equal(await page.locator('#rogue .dnjdie').count(), 5, 'les 5 dés sont affichés');
+    await fire('basic');
     await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 2);
     /* Et si une sauvegarde est vraiment illisible : un écran de secours rend la Clé, jamais d'écran noir */
     await page.evaluate(() => { S.rogue.keys = 2; S.rogue.combat.enemy = null; RogueUI.draw(); });
@@ -310,11 +319,13 @@ async function main() {
     await page.click('#rogue [data-k="c0"]');
     await page.click('#rogue .dnjpop [data-rg="buyscroll"]');
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.mastery, S.rogue.run.gold]), [{[scroll.id]: 1}, 400 - scroll.price], 'le Parchemin monte l’action d’un niveau');
-    await page.evaluate(() => { const r = S.rogue.run; r.mastery = {basic: 1}; r.pending = null; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'givrefer', 1); c.frozen = 'parry'; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
-    assert.ok(/Niv\. 2/.test(await page.locator('#rogue [data-t="basic"]').innerText()));
-    assert.ok(/Gelé/.test(await page.locator('#rogue [data-t="parry"]').innerText()), 'le bouton gelé est marqué');
-    await page.click('#rogue [data-t="parry"]', {force: true});
-    assert.equal(await page.evaluate(() => S.rogue.combat.ap), 3, 'un bouton gelé ne se joue pas');
+    await page.evaluate(() => { const r = S.rogue.run; r.mastery = {basic: 1}; r.pending = null; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'givrefer', 1); c.frozen = 1; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
+    assert.equal(await page.locator('#rogue .dnjdie.frozen').count(), 1, 'le dé gelé est marqué');
+    await page.locator('#rogue .dnjdie').nth(1).click({force: true});
+    assert.equal(await page.evaluate(() => S.rogue.combat.hand[1].lock), false, 'un dé gelé ne se verrouille pas');
+    const iced = await page.evaluate(() => S.rogue.combat.hand[1].f);
+    await page.click('#rogue [data-rg="roll"]'); await idle();
+    assert.deepEqual(await page.evaluate(() => [S.rogue.combat.hand[1].f, S.rogue.combat.rolls]), [iced, 1], 'ni se relancer');
     /* Glisser la 5e Rune tout à gauche */
     const s4 = await page.locator('#rogue [data-rg-slot="4"]').boundingBox(), s0 = await page.locator('#rogue [data-rg-slot="0"]').boundingBox();
     await page.mouse.move(s4.x + s4.width / 2, s4.y + s4.height / 2); await page.mouse.down();
@@ -323,7 +334,7 @@ async function main() {
     assert.equal(await page.evaluate(() => S.rogue.combat.runes.length), 5);
     /* Victoire : les intérêts sont affichés et versés */
     await page.evaluate(() => { const c = S.rogue.combat; c.frozen = null; c.enemy.hp = 1; RogueUI.draw(); });
-    await page.click('#rogue [data-t="basic"]');
+    await fire('basic');
     await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
     const paid = await page.evaluate(() => [S.rogue.run.pending.interest, S.rogue.run.pending.gold, S.rogue.run.gold]);
     assert.equal(paid[0], 25, 'plus de 250 Or en poche : 25 Or d’intérêts');
@@ -343,7 +354,7 @@ async function main() {
     assert.ok(/Actuellement : \+\d+ dégâts \(3 fois\)/.test(await page.locator('#rogue .dnjpopin').innerText()), 'la pop-up donne la valeur actuelle');
     await page.click('#rogue .dnjpop');
     const baseHit = await page.evaluate(() => RogueEngine.preview(S.rogue.combat).basic.dmg);
-    await page.click('#rogue [data-t="basic"]');
+    await fire('basic');
     await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 2);
     assert.equal(await page.evaluate(() => S.rogue.combat.runes[0].n), 0, 'l’Horloge a sonné au 5e coup et repart de 0');
     assert.ok(await page.evaluate(b => S.rogue.combat.stats.maxHit > b * 2.4, base), 'le 5e coup fait ×2,5');
@@ -370,8 +381,8 @@ async function main() {
     await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'golem', 1); c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
     assert.ok(await page.evaluate(() => getComputedStyle(document.getElementById('rogue')).backgroundImage.includes('biome_givre_arena')), 'le combat a le fond du Biome');
     assert.equal(await page.locator('#rogue .dnjbio').count(), 1, 'le badge est aussi en combat');
-    assert.ok(/Froid/.test(await page.locator('#rogue .dnjme').innerText()) && /Chasse le Froid/.test(await page.locator('#rogue [data-t="parry"]').innerText()));
-    await page.click('#rogue [data-t="parry"]');
+    assert.ok(/Froid/.test(await page.locator('#rogue .dnjme').innerText()) && /Froid/.test(await page.locator('#rogue .dnjme').innerText()));
+    await fire('parry');
     await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 2);
     assert.equal(await page.locator('#rogue .dnjchip.ice').count(), 0, 'le Froid part après une Parade');
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'random'; S.rogue.keys = 1; RogueUI.draw(); });
@@ -400,7 +411,7 @@ async function main() {
     /* Gardien : victoire, puis choix d'une Relique de Boss */
     await page.evaluate(() => { const r = S.rogue.run, g = r.map.floors[5][0]; r.floor = 6; r.nodeId = g.id; r.nodeType = 'guardian'; r.phase = 'combat'; r.runes = [{id: 'lame'}, {id: 'plaie'}, {id: 'tempo'}, {id: 'echo'}];
       const c = RogueEngine.startCombat(r, g.enemy, 6, {guardian: true}); c.enemy.hp = 1; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
-    await page.click('#rogue [data-t="basic"]');
+    await fire('basic');
     await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
     assert.equal(await page.locator('#rogue .dnjbossrel').count(), 3, '3 Reliques de Boss au choix');
     assert.equal(await page.locator('#rogue .dnjbossrel .dnjrel img').count(), 3, 'chaque Relique de Boss a son illustration');
@@ -425,7 +436,7 @@ async function main() {
     /* Boss de l'étage 12 : le Palier suivant s'ouvre, puis Mode Infini */
     await page.evaluate(() => { const r = S.rogue.run, b = r.map.floors[11][0]; r.floor = 12; r.nodeId = b.id; r.nodeType = 'boss'; r.phase = 'combat'; r.pending = null;
       const c = RogueEngine.startCombat(r, b.enemy, 12); c.enemy.hp = 1; c.enemy.guard = 0; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
-    await page.click('#rogue [data-t="basic"]');
+    await fire('basic');
     await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.bossDown, S.rogue.tiers.forge]), [true, 4], 'battre le Boss au Palier 3 ouvre le Palier 4');
     await page.click('#rogue [data-rg="skip"]');
@@ -450,7 +461,7 @@ async function main() {
       r.map.floors = r.map.floors.slice(0, 5).concat([[{id: '6-0', floor: 6, col: 0, type: 'boss', enemy: 'colosse', next: []}]]); r.map.floors[4].forEach(n => { n.next = ['6-0']; }); r.map.boss = 'colosse';
       delete r.tier; S.rogue.run = {...r, id: 'six', phase: 'combat', floor: 6, nodeId: '6-0', nodeType: 'boss', path: [], pending: null, bossDown: false, infWins: 0};
       const c = E.startCombat(S.rogue.run, 'colosse', 6); c.enemy.hp = 1; c.enemy.guard = 0; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
-    await page.click('#rogue [data-t="basic"]');
+    await fire('basic');
     await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.bossDown, S.rogue.run.top]), [true, 6]);
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
@@ -496,7 +507,7 @@ async function main() {
     assert.ok(/50\s?%/.test(await page.evaluate(() => { document.querySelector('#rogue [data-rg-slot="0"]').click(); return document.querySelector('#rogue .dnjpopin').innerText; })));
     await page.click('#rogue .dnjpop');
     const flat = await page.evaluate(() => RogueEngine.preview(S.rogue.combat).basic.dmg);
-    await page.click('#rogue [data-t="basic"]');
+    await fire('basic');
     await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat.ap === 3);
     assert.ok(await page.evaluate(b => Math.abs(S.rogue.combat.stats.maxHit - Math.round(b * 1.5 * 2 * 1.35)) <= 2, flat), 'Écho ×1,5, Titan ×2, Amplificateur ×1,35');
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = RogueEngine.startCombat(r, 'colosse', 12); RogueUI.draw(); });
@@ -643,7 +654,7 @@ async function main() {
     assert.equal(await page.evaluate(() => S.rogue.combat.runes.map(r => r.id).join()), order, 'le glisser-déposer est bloqué');
     await page.evaluate(() => { const p = document.querySelector('#rogue .dnjpop'); if (p) p.click(); });
     /* Cascade et tremblement : pendant le combo, la Rune qui agit est « lit », et un critique fait trembler l'écran */
-    await page.click('#rogue [data-t="basic"]');
+    await fire('basic');
     await page.waitForFunction(() => !!document.querySelector('#rogue .dnjslots.chain .dnjslot.lit'), null, {timeout: 4000});
     await page.waitForFunction(() => /quake/.test(document.getElementById('rogue').className), null, {timeout: 6000});
     await idle();
@@ -729,7 +740,7 @@ async function main() {
     /* Pas d'esquive devant une Élite, un Gardien ou un Boss */
     await page.evaluate(() => { const r = S.rogue.run, b = r.map.floors[11][0]; r.floor = 12; r.nodeId = b.id; r.nodeType = 'boss'; r.phase = 'combat'; r.pending = null; r.stats.maxHit = 777;
       const c = RogueEngine.startCombat(r, b.enemy, 12); c.enemy.hp = 1; c.enemy.guard = 0; c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
-    await page.click('#rogue [data-t="basic"]');
+    await fire('basic');
     await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
     assert.deepEqual(await page.evaluate(() => [S.rogue.seals[S.rogue.run.deck][S.rogue.run.biome], S.rogue.run.sealUp]), [dj.tier, dj.tier], 'Sceau du Deck gagné au Palier du défi');
     assert.equal(await page.evaluate(() => S.rogue.tiers[S.rogue.run.biome] || 1), dj.tier === 1 ? 2 : 1, 'le défi n’ouvre un Palier que si c’était ton Palier le plus haut');
@@ -747,12 +758,92 @@ async function main() {
     /* Défaite : on voit contre qui, et ce qu'il lui restait */
     await page.click('#rogue [data-rg="start"]');
     await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'chevalier', 1); c.player.hp = 1; c.player.shield = 0; c.enemy.intent = {dmg: 50}; S.rogue.combat = c; RogueUI.draw(); });
-    await page.click('#rogue [data-t="endTurn"]');
+    await fire('endTurn');
     await page.waitForFunction(() => !S.rogue.run && S.rogue.last && S.rogue.last.killer, null, {timeout: 20000});
     assert.ok(/Tombé contre Chevalier/i.test(await page.locator('#rogue').innerText()) && /Il lui restait 100 % de ses PV/i.test(await page.locator('#rogue').innerText()));
     assert.equal(await page.evaluate(() => S.rogue.last.record), false);
     await page.click('#rogue [data-rg="hall"]');
     await page.evaluate(() => { S.guild = null; S.rogue.biome = 'catacombes'; S.rogue.deck = 'aventurier'; RogueUI.draw(); });
+
+    /* v11 : les 5 Dés Runiques, joués avec de vrais clics */
+    await page.evaluate(() => { S.guild = null; S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 3; S.rogue.deck = 'aventurier'; S.rogue.biome = 'catacombes'; S.rogue.tierSel = {}; S.rogue.seedInput = ''; RogueUI.draw(); });
+    assert.equal(await page.locator('#rogue .dnjdeckf i').count(), 6, 'le hall montre les 6 faces du Deck choisi');
+    await page.click('#rogue [data-rg="deck"][data-id="alchimiste"]');
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdeckf i')].filter(n => n.title === 'Poison').length), 2, 'Alchimiste : 2 faces Poison');
+    await page.click('#rogue [data-rg="deck"][data-id="aventurier"]');
+    await page.click('#rogue [data-rg="start"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.dice.length, S.rogue.run.dice[0].length, S.rogue.run.combos]), [5, 6, {}]);
+    await page.evaluate(() => { const r = S.rogue.run; r.runes = [{id: 'surcharge'}, null, null, null]; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'golem', 1); c.player.critChance = 0; c.weaponReadyTurn = 9; c.enemy.hp = c.enemy.maxHp = 100000; S.rogue.combat = c; RogueUI.draw(); });
+    await setHand(['epee', 'or', 'epee', 'bouclier', 'epee']);
+    /* Les dés sont assez gros pour le pouce et tout tient à l'écran sans défiler */
+    const vDieBox = await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdie')].map(n => { const b = n.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height), b.bottom <= innerHeight, b.left >= 0 && b.right <= innerWidth]; }));
+    assert.ok(vDieBox.every(b => b[0] >= 48 && b[1] >= 48 && b[2] && b[3]), 'dés de 48 px ou plus, visibles : ' + JSON.stringify(vDieBox));
+    assert.ok(await page.evaluate(() => { const b = document.querySelector('#rogue [data-rg="volley"]').getBoundingClientRect(); return b.bottom <= innerHeight; }), 'les boutons sont visibles sans défiler');
+    assert.ok(/Brelan/.test(await page.locator('#rogue .dnjcombo').innerText()) && /×1,75/.test(await page.locator('#rogue .dnjcombo').innerText()), 'la combinaison est détectée en direct');
+    assert.equal(await page.locator('#rogue .dnjdie.hot').count(), 3, 'les dés de la combinaison sont mis en valeur');
+    /* Verrouiller les 3 Épées, relancer les 2 autres */
+    for (const k of [0, 2, 4]) await page.locator('#rogue .dnjdie').nth(k).click();
+    assert.deepEqual(await page.evaluate(() => S.rogue.combat.hand.map(h => h.lock)), [true, false, true, false, true]);
+    assert.equal(await page.locator('#rogue .dnjdie.lock').count(), 3);
+    assert.equal(await page.locator('#rogue .dnjdie[aria-pressed="true"]').count(), 3);
+    await page.click('#rogue [data-rg="roll"]'); await idle();
+    assert.deepEqual(await page.evaluate(() => [S.rogue.combat.rolls, S.rogue.combat.hand.filter(h => h.f === 'epee').length >= 3, S.rogue.combat.hand[0].f, S.rogue.combat.hand[2].f, S.rogue.combat.hand[4].f]), [1, true, 'epee', 'epee', 'epee'], 'seuls les dés libres sont relancés');
+    assert.ok(/\(1\/2\)/.test(await page.locator('#rogue [data-rg="roll"]').innerText()));
+    await page.click('#rogue [data-rg="roll"]'); await idle();
+    assert.equal(await page.locator('#rogue [data-rg="roll"]').getAttribute('aria-disabled'), 'true', 'plus de Relance après 2');
+    await page.click('#rogue [data-rg="roll"]', {force: true});
+    assert.equal(await page.evaluate(() => S.rogue.combat.rolls), 0);
+    /* Lancer la barre : Brelan d'Épées, 3 Attaques de base qui passent par la Rune, puis l'ennemi joue et de nouveaux dés arrivent */
+    await setHand(['epee', 'or', 'epee', 'bouclier', 'epee']);
+    const vBefore = await page.evaluate(() => ({hp: S.rogue.combat.enemy.hp, turn: S.rogue.combat.turn, gold: S.rogue.combat.goldEarned}));
+    await page.click('#rogue [data-rg="volley"]');
+    await page.waitForFunction(() => !document.querySelector('#rogue.busy') && S.rogue.combat && S.rogue.combat.turn === 2, null, {timeout: 30000});
+    const vAfter = await page.evaluate(() => ({hp: S.rogue.combat.enemy.hp, turn: S.rogue.combat.turn, gold: S.rogue.combat.goldEarned, hand: S.rogue.combat.hand.length, rolls: S.rogue.combat.rolls, combos: S.rogue.combat.stats.combos, locks: S.rogue.combat.hand.filter(h => h.lock).length}));
+    assert.deepEqual([vAfter.turn, vAfter.hand, vAfter.rolls, vAfter.combos, vAfter.locks, vAfter.gold - vBefore.gold], [2, 5, 2, {brelan: 1}, 0, 3], 'tour suivant : 5 nouveaux dés, 2 Relances, rien de verrouillé');
+    assert.ok(vBefore.hp - vAfter.hp > 0, 'les Épées ont frappé');
+    assert.equal(await page.locator('#rogue .dnjdie').count(), 5);
+    /* Fenêtre « Dés Runiques » : combinaisons avec leurs niveaux, et les 30 faces */
+    await page.click('#rogue .dnjcombo');
+    assert.equal(await page.locator('#rogue .dnjpop .dnjcombos span').count(), 5);
+    assert.equal(await page.locator('#rogue .dnjpop .dnjdlist i').count(), 30);
+    assert.ok(/Carré \/ Quinte/.test(await page.locator('#rogue .dnjpop').innerText()) && /×3/.test(await page.locator('#rogue .dnjpop').innerText()));
+    await page.evaluate(() => document.querySelector('#rogue .dnjpop').click());
+    /* Boutique : Booster de Faces (1 face parmi 3, puis le dé et la face à remplacer) et Sceau de Combinaison */
+    await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.gold = 100; r.phase = 'shop'; r.nodeType = 'shop'; const o = RogueEngine.openShop(r); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}}); RogueUI.draw(); });
+    const vWares = await page.evaluate(() => { const s = S.rogue.run.pending.shop; return [s.booster.price, s.booster.faces, s.combo.price, s.combo.offer]; });
+    assert.deepEqual([vWares[0], vWares[1].length, vWares[2], vWares[3].length], [35, 3, 30, 3]);
+    await page.click('#rogue [data-rg="boost"]');
+    assert.equal(await page.locator('#rogue [data-rg="boostpick"]').count(), 3);
+    await page.locator('#rogue [data-rg="boostpick"]').nth(1).click();
+    assert.equal(await page.locator('#rogue [data-rg="boostface"]').count(), 30, 'les 30 faces de tes dés');
+    await page.click('#rogue [data-rg="boostface"][data-k="2"][data-s="5"]');
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.dice[2][5], r.gold, r.pending.shop.booster.sold, r.phase, !!r.pending.boost, r.log.eco.achats]; }), [vWares[1][1], 65, true, 'shop', false, 1], 'la face est remplacée pour toute la run');
+    await page.click('#rogue [data-rg="combo"]');
+    assert.equal(await page.locator('#rogue [data-rg="combobuy"]').count(), 3);
+    assert.ok(/Niv\. 1 → 2/.test(await page.locator('#rogue [data-rg="combobuy"]').first().innerText()));
+    await page.locator('#rogue [data-rg="combobuy"]').first().click();
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.combos, r.gold, r.pending.shop.combo.sold]; }), [{[vWares[3][0]]: 1}, 35, true]);
+    await page.click('#rogue [data-rg="boost"]', {force: true});
+    assert.equal(await page.locator('#rogue [data-rg="boostpick"]').count(), 0, 'un Booster vendu ne se rachète pas');
+    /* La face achetée et le niveau gagné arrivent bien en combat */
+    await page.evaluate(() => { const r = S.rogue.run; r.pending = null; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'golem', 1); S.rogue.combat = c; RogueUI.draw(); });
+    assert.deepEqual(await page.evaluate(() => [S.rogue.combat.dice[2][5], S.rogue.combat.combos]), [vWares[1][1], {[vWares[3][0]]: 1}]);
+    /* Récompense d'Élite : un Sceau de Combinaison au choix parmi 3 */
+    await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; const o = RogueEngine.rollReward({...r, combos: {}}, 'elite'); r.combos = {}; Object.assign(r, {pending: {...o.reward, rune: null, relic: null}, phase: 'reward'}); RogueUI.draw(); });
+    assert.equal(await page.locator('#rogue [data-rg="takecombo"]').count(), 3);
+    const vPicked = await page.locator('#rogue [data-rg="takecombo"]').nth(2).getAttribute('data-id');
+    await page.locator('#rogue [data-rg="takecombo"]').nth(2).click();
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.combos, S.rogue.run.pending.combos]), [{[vPicked]: 1}, null]);
+    assert.equal(await page.locator('#rogue [data-rg="takecombo"]').count(), 0);
+    /* Journal : combinaisons réalisées, niveaux et dés */
+    const doc11 = await page.evaluate(() => { const r = S.rogue.run; r.log.fights.push({etage: 1, ennemi: 'Golem', id: 'golem', type: 'combat', tours: 2, pvAvant: 1, pvApres: 1, pvMax: 1, degatsSubis: 0, plusGrosCoup: 1, issue: 'victoire', combinaisons: {brelan: 2, paire: 1}}); RogueUI._endRun('quit'); return S.rogue.last.log; });
+    assert.deepEqual([doc11.combinaisons, doc11.buildFinal.niveauxCombinaisons[vPicked], doc11.buildFinal.des.length, doc11.buildFinal.des[2][5], doc11.version], [{brelan: 2, paire: 1}, 2, 5, vWares[1][1], await page.evaluate(() => APP_VERSION)]);
+    await page.click('#rogue [data-rg="hall"]');
+    /* Migration : une run v10 (sans dés) est refermée proprement et la Clé est rendue */
+    await page.evaluate(() => { S.rogue.keys = 1; S.rogue.testKeys = 0; S.rogue.run = {id: 'vieux', phase: 'combat', floor: 3, runes: [null, null, null, null], relics: [], gold: 40, player: {maxHp: 100}, hp: 50, map: {floors: []}, stats: {}}; S.rogue.combat = {turn: 2, ap: 3, enemy: {id: 'golem'}, player: {hp: 50}}; RogueUI.draw(); });
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run, S.rogue.combat, S.rogue.keys, S.rogue.v11reset]), [null, null, 2, true]);
+    assert.ok(/Version 11/.test(await page.locator('#rogue').innerText()), 'le hall explique la réinitialisation');
+    assert.equal(await page.locator('#rogue [data-rg="rescue"]').count(), 0);
 
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });

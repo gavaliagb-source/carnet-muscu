@@ -16,6 +16,8 @@ const play = (combat, ...types) => types.reduce((acc, type) => {
   return {state: out.state, events: acc.events.concat(out.events)};
 }, {state: combat, events: []});
 const hits = events => events.filter(e => e.t === 'hit');
+/* Une main neutre (5 faces Or) : la volée ne frappe pas et ne pare pas, elle passe juste le tour */
+const idle = c => ({...c, hand: ['or', 'or', 'or', 'or', 'or'].map(f => ({f, lock: false}))});
 const dmg = (slots, ctx) => Runes.evaluate(slots, {kind: 'damage', action: 'basic', base: 20, ...ctx}).total;
 
 /* ---------- Catalogue ---------- */
@@ -325,7 +327,7 @@ test('réordonner les Runes est gratuit, possible en plein combat, et change le 
 /* ---------- Ennemis ---------- */
 test('mécaniques spéciales : épines de la Sentinelle, vol de vie du Spectre, rage du Seigneur Givre-Fer', () => {
   const sentinel = play(fight({}, 'sentinelle'), 'endTurn', 'basic');
-  assert.equal(sentinel.state.player.hp, sentinel.state.player.maxHp - 6 - 4, 'frapper sa Garde renvoie 4');
+  assert.equal(sentinel.state.player.hp, sentinel.state.player.maxHp - 6 - 2, 'frapper sa Garde renvoie 2');
   const specter = play(play(fight({}, 'spectre'), 'basic').state, 'endTurn');
   assert.equal(specter.state.enemy.hp, 82 - 22 + 11, 'il se soigne de 100 % des dégâts non bloqués');
   const guardedSpecter = play(fight({}, 'spectre'), 'basic', 'parry', 'endTurn');
@@ -529,7 +531,8 @@ test('une seule Parade ne bloque plus un coup normal de monstre, et les monstres
   }
   const mine = Engine.playerStats({level: 50});
   const wolf = Engine.startCombat(Engine.newRun({seed: 1, player: {...mine, baseDmg: 35}}), 'loup', 1);
-  assert.ok(wolf.enemy.maxHp >= 320 && wolf.enemy.maxHp <= 380, `loup pour 35 dégâts de base : ${wolf.enemy.maxHp} PV`);
+  /* v11 : les 5 dés donnent plus de coups par tour, les ennemis ont plus de PV */
+  assert.ok(wolf.enemy.maxHp >= 520 && wolf.enemy.maxHp <= 610, `loup pour 35 dégâts de base : ${wolf.enemy.maxHp} PV`);
   assert.ok(Engine.intentView(wolf).dmg * 2 >= 40, 'il frappe à 40 ou plus pour 300 PV');
 });
 
@@ -911,22 +914,25 @@ test('Colosse : briser toute sa Garde l’étourdit, il subit ×2 jusqu’à la 
   assert.equal(play(fight({}, 'golem'), 'endTurn', 'basic', 'basic').state.enemy.stunned, false, 'les autres ennemis ne sont pas étourdis');
 });
 
-test('Seigneur Givre-Fer : un bouton gelé tous les 2 tours, pendant 1 tour, annoncé un tour avant', () => {
-  const c = fight({}, 'givrefer');
+test('Seigneur Givre-Fer : un dé gelé tous les 2 tours, pendant 1 tour, annoncé un tour avant', () => {
+  const c = idle(fight({}, 'givrefer'));
   assert.equal(c.frozen, null);
   assert.equal(Engine.intentView(c).freezeNext, true);
-  const t2 = play(c, 'endTurn');
-  assert.ok(Engine.ACTIONS.includes(t2.state.frozen));
-  assert.ok(t2.events.some(e => e.t === 'freeze' && e.action === t2.state.frozen));
-  assert.equal(Engine.available(t2.state)[t2.state.frozen], false);
-  assert.equal(Engine.act(t2.state, {type: t2.state.frozen}).error, 'frozen');
-  assert.equal(Engine.ACTIONS.filter(k => Engine.available(t2.state)[k]).length, 3);
-  const t3 = play(t2.state, 'endTurn');
+  const t2 = play(c, 'volley');
+  assert.ok(t2.state.frozen >= 0 && t2.state.frozen <= 4);
+  assert.ok(t2.events.some(e => e.t === 'freeze' && e.die === t2.state.frozen));
+  assert.equal(Engine.available(t2.state).frozen, t2.state.frozen);
+  assert.equal(Engine.act(t2.state, {type: 'lock', k: t2.state.frozen}).error, 'frozen');
+  /* le dé gelé garde sa face quand on relance tout le reste */
+  const face = t2.state.hand[t2.state.frozen].f, again = play(t2.state, 'reroll');
+  assert.equal(again.state.hand[t2.state.frozen].f, face);
+  assert.equal(again.events[0].rolled[t2.state.frozen], false);
+  const t3 = play(idle(t2.state), 'volley');
   assert.equal(t3.state.frozen, null);
-  assert.ok(play(t3.state, 'endTurn').state.frozen);
+  assert.ok(play(idle(t3.state), 'volley').state.frozen != null);
   const seen = new Set();
-  for (let seed = 1; seed <= 40; seed++) seen.add(play({...c, rng: seed}, 'endTurn').state.frozen);
-  assert.equal(seen.size, 4, 'les 4 boutons peuvent geler');
+  for (let seed = 1; seed <= 60; seed++) seen.add(play({...c, rng: seed}, 'volley').state.frozen);
+  assert.equal(seen.size, 5, 'les 5 dés peuvent geler');
 });
 
 test('Dévoreur : annonce au tour 3, Rune la plus à gauche éteinte pendant le tour 4 seulement', () => {
@@ -1282,12 +1288,11 @@ test('Reliques de Boss : Bourse du Marchand Maudit et Cœur de Titan', () => {
   assert.deepEqual([big.player.maxHp, big.hp], [Math.round(base.player.maxHp * 1.35), 100 + Math.round(base.player.maxHp * 1.35) - base.player.maxHp]);
   const c = Engine.startCombat({...big, bonuses: {cardio: true}}, 'chevalier', 1, {flat: true});
   assert.equal(play(c, 'parry').state.player.shield, Math.round(26 * 1.15));
-  const two = play(c, 'basic', 'basic').state;
-  assert.deepEqual([two.ap, Engine.preview(two).cost.basic, Engine.preview(two).cost.parry, Engine.preview(two).cost.skill], [2, 2, 1, 3]);
-  assert.equal(play(two, 'basic').state.ap, 0, 'la 3e action coûte 2 PA');
-  assert.equal(Engine.available({...two, ap: 1}).basic, false);
-  assert.equal(Engine.available({...two, ap: 1}).parry, true);
-  assert.equal(play(play(two, 'basic').state, 'endTurn').state.ap, 3);
+  /* v11 : la contrepartie du Cœur de Titan est 1 Relance de moins à chaque tour */
+  const plainFight = Engine.startCombat(base, 'chevalier', 1, {flat: true}), titanFight = Engine.startCombat(big, 'chevalier', 1, {flat: true});
+  assert.deepEqual([plainFight.rolls, titanFight.rolls, c.rolls], [2, 1, 2], 'le bonus cardio rend la Relance au tour 1');
+  assert.equal(play(idle(titanFight), 'volley').state.rolls, 1);
+  assert.match(Engine.RELICS.coeurtitan.desc[0], /1 Relance de moins/);
   assert.equal(Engine.preview(play(c, 'endTurn').state).cost.basic, 1, 'le compte repart à chaque tour');
 });
 
@@ -1606,7 +1611,7 @@ test('Crypte de Givre : le Revenant et le Blizzard glacent, la Sentinelle de Gla
   const inCrypt = Engine.startCombat({...run(), biome: 'givre'}, 'revenant', 1, {flat: true});
   assert.equal(hits(play(play(inCrypt, 'endTurn', 'endTurn').state, 'basic').events)[0].dmg, Math.round(22 * .9), 'le froid ne se cumule pas avec celui du Biome');
   const ice = play(fight({}, 'sentinelle_glace'), 'endTurn', 'endTurn');
-  assert.equal(ice.state.enemy.guard, 44, 'sa Garde s’accumule');
+  assert.equal(ice.state.enemy.guard, 34, 'sa Garde s’accumule');
   assert.ok(play(ice.state, 'basic').state.player.hp < ice.state.player.hp, 'frapper sa Garde renvoie des dégâts');
   const storm = play(fight({}, 'blizzard'), 'endTurn', 'endTurn');
   assert.deepEqual([Engine.intentView(storm.state).hits, Engine.intentView(storm.state).chill], [3, true]);

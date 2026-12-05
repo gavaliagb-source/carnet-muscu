@@ -44,6 +44,8 @@ const RogueLog = (() => {
     if (info.gold) row.or = info.gold;
     if (info.goldBefore != null) row.orAvant = info.goldBefore;
     if (cur.bmax) row.bouclierMax = cur.bmax;
+    /* v11 : combinaisons de dés réalisées dans ce combat */
+    if (info.combos && Object.keys(info.combos).length) row.combinaisons = {...info.combos};
     if (Object.keys(cur.fx).length) row.effets = cur.fx;
     if (log.fights.length < MAX_FIGHTS) log.fights.push(row);
     log.cur = null;
@@ -73,9 +75,12 @@ const RogueLog = (() => {
       resultat: {type, fin: meta.reason, etageAtteint: meta.floor, etages: meta.top, bossVaincu: !!meta.boss, modeInfini: !!meta.infinite, cleDeTest: !!meta.test, combatsGagnes: l.fights.filter(f => f.issue === 'victoire').length},
       economie: {orDepart: e.depart || 0, orGagne: meta.goldTotal || 0, orVentes: e.ventesOr || 0, orEvenements: e.evenementsOr || 0, orDepense: e.depense, orRestant: meta.gold || 0, achats: e.achats, relances: e.relances, epurations: e.epurations, ventes: e.ventes, evenementsPayants: e.evenements},
       chemin: l.path || [],
+      combinaisons: l.fights.reduce((sum, f) => { for (const [id, n] of Object.entries(f.combinaisons || {})) sum[id] = (sum[id] || 0) + n; return sum; }, {}),
       combats: l.fights,
       acquisitions: l.gets || [],
-      buildFinal: {runes: (meta.runes || []).filter(Boolean).map(runeRow), reliques: meta.relics || [], maitrise: meta.mastery || {}, potions: (meta.potions || []).filter(Boolean)}
+      buildFinal: {runes: (meta.runes || []).filter(Boolean).map(runeRow), reliques: meta.relics || [], maitrise: meta.mastery || {}, potions: (meta.potions || []).filter(Boolean),
+        /* v11 : niveau de chaque combinaison (1 = de base) et les 6 faces de chacun des 5 dés */
+        niveauxCombinaisons: Object.fromEntries(['paire', 'double', 'brelan', 'full', 'carre'].map(id => [id, 1 + ((meta.combos || {})[id] | 0)])), des: (meta.dice || []).map(d => d.slice())}
     };
   }
   /* Version lisible, pour coller dans un message */
@@ -90,13 +95,15 @@ const RogueLog = (() => {
       `Chemin : ${(d.chemin || []).map(s => `${s.etage}:${s.salle}`).join(' > ') || '-'}`,
       `Economie : Or de depart ${d.economie.orDepart}, ventes ${d.economie.orVentes}, evenements ${d.economie.orEvenements}, gagne ${d.economie.orGagne}, depense ${d.economie.orDepense}, restant ${d.economie.orRestant} | achats ${d.economie.achats}, relances ${d.economie.relances}, epurations ${d.economie.epurations}, ventes ${d.economie.ventes}, evenements payants ${d.economie.evenementsPayants}`,
       '', 'COMBATS',
-      ...d.combats.map((f, k) => `${String(k + 1).padStart(2, ' ')}. Et.${f.etage} ${f.ennemi} [${f.type}] ${f.issue} | ${f.tours} tours | PV ${f.pvAvant} -> ${f.pvApres}/${f.pvMax} | subis ${f.degatsSubis} | max ${f.plusGrosCoup}${f.bouclierMax ? ' | bouclier max ' + f.bouclierMax : ''}${f.orAvant != null ? ' | Or ' + f.orAvant : ''}${fx(f)}`),
+      ...d.combats.map((f, k) => `${String(k + 1).padStart(2, ' ')}. Et.${f.etage} ${f.ennemi} [${f.type}] ${f.issue} | ${f.tours} tours | PV ${f.pvAvant} -> ${f.pvApres}/${f.pvMax} | subis ${f.degatsSubis} | max ${f.plusGrosCoup}${f.bouclierMax ? ' | bouclier max ' + f.bouclierMax : ''}${f.orAvant != null ? ' | Or ' + f.orAvant : ''}${f.combinaisons ? ' | ' + Object.entries(f.combinaisons).map(([id, n]) => `${id} ${n}`).join(', ') : ''}${fx(f)}`),
       '', 'ACQUISITIONS',
       (d.acquisitions || []).map(a => `Et.${a.etage} ${a.type} ${a.id}`).join(', ') || '-',
       '', 'BUILD FINAL',
       `Runes : ${d.buildFinal.runes.map(rune).join(', ') || '-'}`,
       `Reliques : ${d.buildFinal.reliques.join(', ') || '-'}`,
-      `Maitrise : ${m || '-'}`
+      `Maitrise : ${m || '-'}`,
+      `Combinaisons (niveaux) : ${Object.entries(d.buildFinal.niveauxCombinaisons || {}).map(([id, n]) => `${id} ${n}`).join(', ') || '-'}`,
+      `Des : ${(d.buildFinal.des || []).map(x => x.join('/')).join(' | ') || '-'}`
     ].join('\n');
   }
   const fileName = (d, ext) => `runelift-run-${String(d.seed || 'sans-seed').replace(/[^A-Za-z0-9-]/g, '')}-${d.biome}-p${d.palier}.${ext}`;
