@@ -1787,3 +1787,24 @@ test('10.5.48 : esquiver un combat contre un Présage (butin doublé, relances g
   }
   assert.equal(Engine.rollReward({...ec, rng: 4}, 'boss').run.omenEd, true, 'un butin sans Rune ne consomme pas l’Éclat');
 });
+
+test('11.4 : jamais 2 Boutiques ni 2 Feux de camp d’affilée sur deux salles reliées, et les garanties tiennent toujours', () => {
+  const linked = map => map.floors.flatMap((nodes, i) => nodes.flatMap(n => n.next.map(id => [n, (map.floors[i + 1] || []).find(x => x.id === id)]))).filter(([, up]) => up);
+  let fixed = 0;
+  for (let seed = 1; seed <= 600; seed++) {
+    const map = MapGen.generate(seed), nodes = map.floors.flat();
+    for (const [low, up] of linked(map)) assert.ok(!(low.type === up.type && ['shop', 'camp'].includes(low.type)), `seed ${seed} : ${low.type} ${low.id} puis ${up.id}`);
+    assert.deepEqual(MapGen.validate(map), [], `seed ${seed}`);
+    assert.ok(map.floors[4].some(n => n.type === 'camp') && map.floors[10].some(n => n.type === 'camp'), `Feu de camp avant le Gardien et avant le Boss, seed ${seed}`);
+    assert.ok(nodes.some(n => n.type === 'shop' && [3, 4].includes(n.floor)) && nodes.some(n => n.type === 'shop' && [8, 9, 10].includes(n.floor)), `une Boutique dans chaque moitié, seed ${seed}`);
+    assert.ok(nodes.filter(n => n.type === 'combat' || n.type === 'elite').every(n => n.enemy), 'chaque combat a son ennemi');
+    assert.deepEqual(MapGen.generate(seed), map, 'toujours reproductible');
+    /* Mode Infini : la règle vaut aussi pour les étages ajoutés */
+    let far = map; for (let k = 0; k < 8; k++) far = MapGen.extend(far);
+    for (const [low, up] of linked(far)) assert.ok(!(low.type === up.type && ['shop', 'camp'].includes(low.type)), `Infini, seed ${seed}`);
+    if (nodes.some(n => n.type === 'combat' && n.floor > 2 && n.floor !== 6)) fixed++;
+  }
+  /* le validateur signale bien une carte fautive */
+  const bad = MapGen.generate(3); const a = bad.floors[6][0], b = bad.floors[7].find(n => n.id === a.next[0]); a.type = 'shop'; b.type = 'shop';
+  assert.ok(MapGen.validate(bad).includes('repeat-' + a.id));
+});

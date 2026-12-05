@@ -557,6 +557,27 @@ const RogueUI = (() => {
       else if (ev.t === 'lose') RogueSfx.play('lose');
     }
   }
+  /* Mort d'un Boss ou d'un Gardien, environ 1,2 s : arrêt sur image et flash, puis le portrait se fissure et se dissout en braises sous le bandeau « VAINCU ! » */
+  async function slainSeq(c) {
+    const pause = ms => new Promise(done => setTimeout(done, ms));
+    if (!el) return;
+    const port = el.querySelector('.dnjport'), stage = el.querySelector('.dnjenemy');
+    try { haptic([30, 40, 60]); } catch (e) {}
+    el.classList.add('dnjfreeze'); if (port) port.classList.add('fatal');
+    RogueSfx.play('slam'); quake(true);
+    await pause(150);
+    if (!el) return;
+    el.classList.remove('dnjfreeze'); RogueSfx.play('doom');
+    if (port) { port.classList.remove('fatal'); port.classList.add('dissolve'); }
+    if (stage) {
+      const embers = document.createElement('div'); embers.className = 'dnjembers';
+      embers.innerHTML = Array.from({length: 16}, (_, k) => `<i style="--x:${Math.round(8 + Math.random() * 84)}%;--dx:${Math.round(-34 + Math.random() * 68)}px;--d:${Math.round(k * 38)}ms;--s:${(3 + Math.random() * 4).toFixed(1)}px"></i>`).join('');
+      const flag = document.createElement('div'); flag.className = 'dnjslain'; flag.setAttribute('role', 'status');
+      flag.textContent = c.guardian ? t('GARDIEN VAINCU !', 'GUARDIAN DEFEATED!') : t('BOSS VAINCU !', 'BOSS DEFEATED!');
+      stage.appendChild(embers); stage.appendChild(flag);
+    }
+    await pause(1050);
+  }
   let pendingAp = 0, frozenNote = null, pactNote = null, gustNote = false;
   async function doAct(action) {
     const G = st();
@@ -579,7 +600,7 @@ const RogueUI = (() => {
     busy = false; view = null;
     if (!el) return;
     el.classList.remove('busy');
-    if (out.state.over) { draw(); await new Promise(done => setTimeout(done, 700)); if (st().combat === out.state) combatDone(); return; }
+    if (out.state.over) { draw(); const big = out.state.over === 'win' && (out.state.enemy.tier === 'boss' || out.state.guardian); if (big) await slainSeq(out.state); else await new Promise(done => setTimeout(done, 700)); if (st().combat === out.state) combatDone(); return; }
     draw();
     if (action.type === 'volley') { RogueSfx.play('reroll'); if (el) el.querySelectorAll('.dnjdie').forEach((n, k) => { n.style.animationDelay = (k * 35) + 'ms'; n.classList.add('roll'); }); }
     /* Relances bonus du nouveau tour (Parade parfaite, Métronome, Calice) : on le montre, sinon on ne comprend pas pourquoi on en a 3 */
@@ -815,13 +836,17 @@ const RogueUI = (() => {
       k.crit && `<b>${t('Critique garanti', 'Guaranteed crit')}</b>`, k.again && `<b>${t('1re Rune ×2', '1st Rune ×2')}</b>`].filter(Boolean).join('');
     const banner = k.id ? `<b>${esc(name(D.COMBOS[k.id].name))} <i>${t('Niv.', 'Lv.')} ${k.level}</i></b><strong>×${num(k.mult)}</strong><small>${k.kinds.map(kindName).join(' + ')}</small>`
       : `<b>${t('Aucune combinaison', 'No combination')}</b><strong>×1</strong><small>${t('Touche pour voir les combinaisons', 'Tap to see the combinations')}</small>`;
+    /* Ce que vaut un dé verrouillé en ce moment, avec la combinaison en cours (avant les Runes) */
+    const dieValue = n => { const kind = k.as[n], x = D.FACES[c.hand[n].f].kind === 'J' ? 1 : D.FACES[c.hand[n].f].x;
+      return kind === 'E' ? `${i('combat', 9)}${R.fmt(Math.round(v.dice.sword * x * m('E') * over))}` : kind === 'B' ? `${i('shield', 9)}+${R.fmt(Math.round(v.dice.shield * x * m('B')))}` : kind === 'S' ? `+${Math.round(T.over * x * m('S') * 100)} %`
+        : kind === 'P' ? `${i('drop', 9)}+${R.fmt(Math.max(1, Math.round(p.baseDmg * T.poison * x * m('P'))))}` : `${i('coin', 9)}+${Math.round(T.gold * x * m('O'))}`; };
     const dice = c.hand.map((h, n) => { const d = D.FACES[h.f], ice = can.frozen === n, hot = k.id && k.kinds.includes(k.as[n]);
-      return `<button class="dnjdie${h.lock ? ' lock' : ''}${ice ? ' frozen' : ''}${hot ? ' hot' : ''}" style="--fc:${KIND_I[d.kind][1]}" data-rg="die" data-k="${n}" aria-pressed="${h.lock}" aria-label="${t('Dé', 'Die')} ${n + 1} : ${esc(name(d.name))}${h.lock ? ', ' + t('verrouillé', 'locked') : ''}${ice ? ', ' + t('gelé', 'frozen') : ''}"><span class="dnjdiein">${faceHtml(h.f, 30)}</span>${h.lock || ice ? `<s>${i('lock', 12)}</s>` : ''}</button>`; }).join('');
+      return `<button class="dnjdie${h.lock ? ' lock' : ''}${ice ? ' frozen' : ''}${hot ? ' hot' : ''}" style="--fc:${KIND_I[d.kind][1]}" data-rg="die" data-k="${n}" aria-pressed="${h.lock}" aria-label="${t('Dé', 'Die')} ${n + 1} : ${esc(name(d.name))}${h.lock ? ', ' + t('verrouillé', 'locked') : ''}${ice ? ', ' + t('gelé', 'frozen') : ''}"><span class="dnjdiein">${faceHtml(h.f, 30)}</span>${h.lock || ice ? `<s>${i('lock', 12)}</s>` : ''}${h.lock ? `<q class="dnjdval" style="--fc:${KIND_I[k.as[n]][1]}">${dieValue(n)}</q>` : ''}</button>`; }).join('');
     const weaponLine = v.dice.weaponReady ? t(`${name(w.name)} prête : ta 1re Épée devient l’Attaque d’arme`, `${name(w.name)} ready: your 1st Sword becomes the Weapon attack`) : t(`${name(w.name)} : prête dans ${v.dice.weaponIn} tour${v.dice.weaponIn > 1 ? 's' : ''}`, `${name(w.name)}: ready in ${v.dice.weaponIn} turn${v.dice.weaponIn > 1 ? 's' : ''}`);
     return `${top(r, t(`Étage ${c.floor}`, `Floor ${c.floor}`) + ' · ' + t(`Tour ${c.turn}`, `Turn ${c.turn}`))}
       ${belt(r)}${runeBar(c.runes, true)}
       <div class="dnjstage">
-        <div class="dnjenemy"><div class="dnjintent">${intentHtml(c)}</div><div class="dnjport ${c.enemy.tier}${c.over === 'win' ? ' dead' : ''}">${enemyArt(c.enemy.id, c.enemy.tier)}</div>
+        <div class="dnjenemy"><div class="dnjintent">${intentHtml(c)}</div><div class="dnjport ${c.enemy.tier}${c.over === 'win' ? (c.enemy.tier === 'boss' || c.guardian ? ' slain' : ' dead') : ''}">${enemyArt(c.enemy.id, c.enemy.tier)}</div>
           <div class="dnjnamerow"><b class="dnjname">${esc(name(def.name))}</b><button class="dnjpass ${c.enemy.tier}" data-rg="tip" data-k="foe" aria-label="${t('Passif de l’ennemi', 'Enemy passive')}">${esc(name(def.passive.name))}<u>?</u></button></div>${hpBar(c.enemy.hp, c.enemy.maxHp, 'ehp', '#ef4444')}<div class="dnjchips">${chips}</div></div>
       </div>
       <div class="dnjme"><div class="dnjrow"><span class="dnjhp">${i('heart', 15)}${hpBar(p.hp, p.maxHp, 'php', '#22c55e')}</span><span class="dnjshield${p.shield > 0 ? ' on' : ''}">${i('shield', 16)}<b data-rg-sh>${R.fmt(p.shield)}</b></span></div>
@@ -837,7 +862,7 @@ const RogueUI = (() => {
 
   function runeCard(id, act, extra = '', ed = null) {
     const rune = {id, ...(ed ? {ed} : {})}, d = R.get(id);
-    return `<button class="dnjoffer" data-rg="${act}" data-id="${id}" ${extra}>${runeTile(rune)}<span><b style="color:${RAR[d.rarity][2]}">${esc(runeName(rune))}</b><em>${name(RAR[d.rarity])}</em><small>${esc(runeText(rune))}</small>${edLine(rune)}</span></button>`;
+    return `<button class="dnjoffer" data-rg="${act}" data-id="${id}" ${extra}>${runeTile(rune)}<span><b style="color:${RAR[d.rarity][2]}">${esc(runeName(rune))}</b><em>${name(RAR[d.rarity])}</em><small>${esc(runeText(rune))}</small>${edLine(rune)}</span><i class="dnjkind">${t('RUNE', 'RUNE')}</i></button>`;
   }
   function rewardView() {
     const r = run(), w = r.pending;
@@ -845,7 +870,7 @@ const RogueUI = (() => {
       ${r.runes.map((x, k) => x ? `<button class="dnjoffer" data-rg="replace" data-k="${k}">${runeTile(x)}<span><b>${esc(runeName(x))}</b><small>${esc(runeText(x))}</small></span></button>` : '').join('')}</div>
       <div class="dnjfoot"><button class="dnjbtn" data-rg="unchoose">${t('Retour', 'Back')}</button></div>`;
     if (w.bossRelics && w.bossRelics.length) return `${top(r, t('Gardien vaincu', 'Guardian defeated'))}<div class="dnjbody"><div class="dnjtitle"><h2>${t('Relique de Boss', 'Boss Relic')}</h2><p>${t('Choisis-en une. Chacune a un gros bonus et une contrepartie, pour toute la run.', 'Pick one. Each has a big bonus and a drawback, for the whole run.')}</p></div>
-      ${w.bossRelics.map(id => `<button class="dnjoffer dnjbossrel" data-rg="bossrelic" data-id="${id}" style="--pc:${REL_I[id][1]}">${relBtn(id)}<span><b style="color:${REL_I[id][1]}">${esc(name(E.RELICS[id].name))}</b><small>${esc(name(E.RELICS[id].desc)).replace(/(Mais|But) /, '<br><u>$1</u> ')}</small></span></button>`).join('')}</div>
+      ${w.bossRelics.map(id => `<button class="dnjoffer dnjbossrel" data-rg="bossrelic" data-id="${id}" style="--pc:${REL_I[id][1]}">${relBtn(id)}<span><b style="color:${REL_I[id][1]}">${esc(name(E.RELICS[id].name))}</b><small>${esc(name(E.RELICS[id].desc)).replace(/(Mais|But) /, '<br><u>$1</u> ')}</small></span><i class="dnjkind rel">${t('RELIQUE', 'RELIC')}</i></button>`).join('')}</div>
       <div class="dnjfoot"><button class="dnjlink" data-rg="nobossrelic">${t('N’en prendre aucune', 'Take none')}</button></div>`;
     const eds = w.eds || {};
     const body = w.rune ? `<div class="dnjcard"><b>${t('Rune trouvée', 'Rune found')}</b></div>${runeCard(w.rune, 'take', '', eds[w.rune])}`
@@ -853,9 +878,9 @@ const RogueUI = (() => {
     const head = w.title || t('Victoire', 'Victory');
     const scrollCard = (k, right = '') => `${scrollTile(k)}<span><b style="color:${ACT_I[k][1]}">${esc(name(E.MASTERY[k].name))}</b><small>${esc(name(E.MASTERY[k].desc))}</small></span>${right}`;
     const loot = (w.interest ? `<div class="dnjinterest">${i('coin', 16)}<span><b>+${w.interest} ${t('Or d’intérêts', 'Gold interest')}</b><small>${t(`+${E.INTEREST.gain} Or par tranche de ${E.INTEREST.per} Or en poche, ${w.interestCap || E.INTEREST.cap} au plus par combat.`, `+${E.INTEREST.gain} Gold per ${E.INTEREST.per} Gold held, ${w.interestCap || E.INTEREST.cap} at most per fight.`)}</small></span></div>` : '')
-      + (w.scroll ? `<div class="dnjoffer grim">${scrollCard(w.scroll)}</div>` : '') + (w.relic ? `<div class="dnjoffer grim">${relBtn(w.relic)}<span><b style="color:${REL_I[w.relic][1]}">${t('Relique', 'Relic')} : ${esc(name(E.RELICS[w.relic].name))}</b><small>${esc(name(E.RELICS[w.relic].desc))}</small></span></div>` : '')
-      + (w.comboTaken ? `<div class="dnjoffer grim"><span class="dnjrune dnjpic" style="--rc:#f5b942">${art('shop_combo', i('star', 26))}</span><span><b style="color:#f5b942">${t('Sceau de Combinaison', 'Combination Seal')} : ${esc(name(E.Dice.COMBOS[w.comboTaken].name))}</b><small>${t(`Niv. ${E.Dice.levelOf(r.combos, w.comboTaken)} pour toute la run.`, `Lv. ${E.Dice.levelOf(r.combos, w.comboTaken)} for the whole run.`)}</small></span></div>` : '')
-      + (w.combos && w.combos.length ? `<div class="dnjcard"><b>${t('Sceau de Combinaison', 'Combination Seal')}</b><small>${t('Choisis 1 combinaison parmi 3 : +1 niveau pour toute la run.', 'Pick 1 combination out of 3: +1 level for the whole run.')}</small></div>${w.combos.map(id => comboCard(id, r.combos, `data-rg="takecombo" data-id="${id}"`)).join('')}` : '')
+      + (w.scroll ? `<div class="dnjoffer grim">${scrollCard(w.scroll)}</div>` : '') + (w.relic ? `<div class="dnjoffer grim">${relBtn(w.relic)}<span><b style="color:${REL_I[w.relic][1]}">${esc(name(E.RELICS[w.relic].name))}</b><small>${esc(name(E.RELICS[w.relic].desc))}</small></span><i class="dnjkind rel">${t('RELIQUE', 'RELIC')}</i></div>` : '')
+      + (w.comboTaken ? `<div class="dnjoffer grim">${comboTile(w.comboTaken)}<span><b style="color:${COMBO_UI[w.comboTaken][1]}">${t('Sceau de Combinaison', 'Combination Seal')} : ${esc(name(E.Dice.COMBOS[w.comboTaken].name))}</b><small>${t(`Niv. ${E.Dice.levelOf(r.combos, w.comboTaken)} pour toute la run.`, `Lv. ${E.Dice.levelOf(r.combos, w.comboTaken)} for the whole run.`)}</small></span></div>` : '')
+      + (w.combos && w.combos.length ? `<p class="dnjsub rule"><b>${t('Sceau de Combinaison', 'Combination Seal')}</b> ${t('Choisis 1 combinaison parmi 3 : +1 niveau pour toute la run.', 'Pick 1 combination out of 3: +1 level for the whole run.')}</p>${w.combos.map(id => comboCard(id, r.combos, `data-rg="takecombo" data-id="${id}"`)).join('')}` : '')
       + (w.potion ? `<div class="dnjoffer grim">${potBtn(w.potion)}<span><b style="color:${POT_C[w.potion]}">${esc(name(E.POTIONS[w.potion].name))}</b><small>${w.potionLost ? t('Ta sacoche est pleine : la potion reste là.', 'Your pouch is full: the potion stays here.') : esc(name(E.POTIONS[w.potion].desc))}</small></span></div>` : '');
     return `${top(r, head)}<div class="dnjbody"><div class="dnjtitle"><h2>${head}</h2><p>${w.text ? esc(w.text) : `+${w.gold} ${t('Or de run', 'run Gold')}${w.double ? ' ' + t('(doublé)', '(doubled)') : ''}${w.interest ? ' · ' + t(`+${w.interest} d’intérêts`, `+${w.interest} interest`) : ''}${w.crown ? ' · ' + t(`+${w.crown} Couronne d’Or`, `+${w.crown} Golden Crown`) : ''}`} · ${t('PV', 'HP')} ${r.hp} / ${r.player.maxHp}</p></div>${loot}${body}</div>
       <div class="dnjfoot">${w.alt ? `<button class="dnjbtn" data-rg="alt">${i('coin', 16)} ${t(`Prendre +${w.alt} Or à la place`, `Take +${w.alt} Gold instead`)}</button>` : `<button class="dnjbtn${w.rune ? '' : ' primary'}" data-rg="skip">${w.rune ? t('Laisser la Rune', 'Leave the Rune') : t('Continuer', 'Continue')}</button>`}</div>`;
@@ -882,8 +907,11 @@ const RogueUI = (() => {
           <strong>${some ? t(`+${gain} PV max`, `+${gain} max HP`) : t('Rien à épurer', 'Nothing to purge')}</strong><small>${some ? t('Retire une Rune pour de bon, pour faire de la place.', 'Remove a Rune for good, to make room.') : t('Ta barre est vide.', 'Your bar is empty.')}</small></button>
       </div></div>`;
   }
+  /* Chaque combinaison a sa teinte et son motif, pour ne plus voir 3 vignettes identiques */
+  const COMBO_UI = {paire: ['×2', '#7dd3fc', 190], double: ['2+2', '#8fd05a', 85], brelan: ['×3', '#f5b942', 0], full: ['3+2', '#fb923c', -22], carre: ['4/5', '#ef6b6b', -48]};
+  const comboTile = id => `<span class="dnjrune dnjpic dnjcseal" style="--rc:${COMBO_UI[id][1]};--hue:${COMBO_UI[id][2]}deg">${art('shop_combo', i('star', 26))}<u class="dnjmotif">${COMBO_UI[id][0]}</u></span>`;
   const comboCard = (id, levels, attrs) => { const D = E.Dice, lv = D.levelOf(levels, id), up = D.levelUp(levels, id) || levels;
-    return `<button class="dnjoffer" ${attrs}><span class="dnjrune dnjpic" style="--rc:#f5b942">${art('shop_combo', i('star', 26))}</span><span><b style="color:#f5b942">${esc(name(D.COMBOS[id].name))}</b><em>${t('Niv.', 'Lv.')} ${lv} → ${lv + 1} · ×${num(D.multOf(levels, id))} → ×${num(D.multOf(up, id))}</em><small>${esc(comboText(id, up))}</small></span></button>`; };
+    return `<button class="dnjoffer dnjcoffer" ${attrs} style="--rc:${COMBO_UI[id][1]}">${comboTile(id)}<span><b style="color:${COMBO_UI[id][1]}">${esc(name(D.COMBOS[id].name))}</b><em>${t('Niv.', 'Lv.')} ${lv} → ${lv + 1} · ×${num(D.multOf(levels, id))} → ×${num(D.multOf(up, id))}</em><small>${esc(comboText(id, up))}</small></span></button>`; };
   function shopView() {
     const r = run(), shop = r.pending.shop, cost = E.rerollCost(shop);
     if (r.pending.pick != null) { const it = shop.items[r.pending.pick];
@@ -898,7 +926,7 @@ const RogueUI = (() => {
       return `${top(r, t('Booster de Faces', 'Face Booster'))}<div class="dnjbody"><div class="dnjcard"><b>${t(`Quelle face remplacer par ${name(D.FACES[f].name)} ?`, `Which face to replace with ${name(D.FACES[f].name)}?`)}</b><small>${t('Touche une face d’un de tes dés. Le remplacement vaut pour toute la run.', 'Tap a face on one of your dice. The swap lasts for the whole run.')}</small></div>
         <div class="dnjdpick">${dice.map((d, n) => `<div><b>${t('Dé', 'Die')} ${n + 1}</b>${d.map((x, side) => `<button data-rg="boostface" data-k="${n}" data-s="${side}" style="--fc:${KIND_I[D.FACES[x].kind][1]}" aria-label="${t('Dé', 'Die')} ${n + 1}, ${esc(name(D.FACES[x].name))}">${faceHtml(x, 20)}</button>`).join('')}</div>`).join('')}</div></div>
         <div class="dnjfoot"><button class="dnjbtn" data-rg="boostback">${t('Retour', 'Back')}</button></div>`; }
-    if (r.pending.comboPick) return `${top(r, t('Sceau de Combinaison', 'Combination Seal'))}<div class="dnjbody"><div class="dnjcard"><b>${t('Choisis 1 combinaison parmi 3', 'Pick 1 combination out of 3')}</b><small>${t(`Elle gagne +1 niveau pour toute la run. Prix : ${shop.combo.price} Or.`, `It gains +1 level for the whole run. Price: ${shop.combo.price} Gold.`)}</small></div>
+    if (r.pending.comboPick) return `${top(r, t('Sceau de Combinaison', 'Combination Seal'))}<div class="dnjbody"><div class="dnjtitle small"><h2>${t('Choisis 1 combinaison parmi 3', 'Pick 1 combination out of 3')}</h2><p>${t(`Elle gagne +1 niveau pour toute la run. Prix : ${shop.combo.price} Or.`, `It gains +1 level for the whole run. Price: ${shop.combo.price} Gold.`)}</p></div>
       ${shop.combo.offer.map((id, n) => comboCard(id, r.combos, `data-rg="combobuy" data-k="${n}"`)).join('')}</div>
       <div class="dnjfoot"><button class="dnjbtn" data-rg="boostback">${t('Retour', 'Back')}</button></div>`;
     const tag = it => `<em class="dnjtag${it.sold ? ' sold' : r.gold < it.price ? ' poor' : ''}">${it.sold ? t('Vendu', 'Sold') : `${i('coin', 12)} ${it.price}`}</em>`;
@@ -1015,9 +1043,15 @@ const RogueUI = (() => {
       </div></div>`;
   }
   const noteView = () => { const r = run(); return `${top(r, name(NODE[r.nodeType] || NODE.mystery))}<div class="dnjbody"><div class="dnjhero mini">${i(r.nodeType === 'shop' ? 'shop' : 'mystery', 34)}<h2>${name(NODE[r.nodeType] || NODE.mystery)}</h2><p>${esc(r.pending.note)}</p></div></div><div class="dnjfoot"><button class="dnjbtn primary" data-rg="skip">${t('Continuer', 'Continue')}</button></div>`; };
-  const bossWinView = () => { const r = run(); return `${top(r, t('Boss vaincu', 'Boss defeated'))}<div class="dnjbody"><div class="dnjhero">${i('boss', 44)}<h2>${t('Le Donjon est vaincu', 'The Dungeon is beaten')}</h2><p>${t(`Tu peux encaisser maintenant (+${payout(r)} Or réel), ou continuer en Mode Infini : chaque étage donne aux ennemis 35 % de PV et 20 % de dégâts en plus, avec un Boss tous les 3 étages. Si tu tombes, tu gardes quand même ta récompense.`, `Cash out now (+${payout(r)} real Gold), or continue in Endless Mode: each floor gives enemies 35% more HP and 20% more damage, with a Boss every 3 floors. If you fall, you still keep your reward.`)}</p></div>${r.tierUp ? `<div class="dnjinterest">${i('star', 16)}<span><b>${t(`Palier ${r.tierUp} ouvert`, `Tier ${r.tierUp} opened`)}</b><small>${t(`Tu peux maintenant lancer ${name(E.BIOMES[r.biome].name)} au Palier ${r.tierUp}.`, `You can now run ${name(E.BIOMES[r.biome].name)} at Tier ${r.tierUp}.`)}</small></span></div>` : ''}</div>
+  const bossWinView = () => { const r = run(); return `${top(r, t('Boss vaincu', 'Boss defeated'))}<div class="dnjbody"><div class="dnjtitle dnjfin won"><h2>${t('Le Donjon est vaincu', 'The Dungeon is beaten')}</h2><p>${t(`Tu peux encaisser maintenant (+${payout(r)} Or réel), ou continuer en Mode Infini : chaque étage donne aux ennemis 35 % de PV et 20 % de dégâts en plus, avec un Boss tous les 3 étages. Si tu tombes, tu gardes quand même ta récompense.`, `Cash out now (+${payout(r)} real Gold), or continue in Endless Mode: each floor gives enemies 35% more HP and 20% more damage, with a Boss every 3 floors. If you fall, you still keep your reward.`)}</p></div>${r.tierUp ? `<div class="dnjinterest">${i('star', 16)}<span><b>${t(`Palier ${r.tierUp} ouvert`, `Tier ${r.tierUp} opened`)}</b><small>${t(`Tu peux maintenant lancer ${name(E.BIOMES[r.biome].name)} au Palier ${r.tierUp}.`, `You can now run ${name(E.BIOMES[r.biome].name)} at Tier ${r.tierUp}.`)}</small></span></div>` : ''}</div>
     <div class="dnjfoot"><button class="dnjbtn primary" data-rg="cash">${i('coin', 16)} ${t('Encaisser et finir', 'Cash out and finish')}</button><button class="dnjbtn" data-rg="infinite">${t('Continuer en Mode Infini', 'Continue in Endless Mode')}</button></div>`; };
 
+  /* Barre du haut : si le badge du Biome ne tient pas à côté du titre, on resserre d'un cran, puis de deux. Rien n'est jamais coupé. */
+  function fitTop() {
+    const bar = el && el.querySelector('.dnjtop'), bio = bar && bar.querySelector('.dnjbio');
+    if (!bar || !bio) return;
+    for (const cls of ['tight', 'tighter']) { if (bio.scrollWidth <= bio.clientWidth + 1) break; bar.classList.add(cls); }
+  }
   function draw() {
     if (!el) return;
     const r = run();
@@ -1040,6 +1074,7 @@ const RogueUI = (() => {
     try { const c = combat(); RogueMusic.play(!r && screen === 'summary' ? 'victory' : r && !screen && r.phase === 'combat' && c ? (c.guardian ? 'guardian' : c.enemy.tier === 'boss' || r.infinite ? 'boss' : 'fight') : 'calm'); } catch (e) {}
     el.classList.toggle('camp', !!r && r.phase === 'camp' && screen !== 'grimoire');
     el.classList.toggle('shop', !!r && r.phase === 'shop' && screen !== 'grimoire');
+    fitTop();
     if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'); if (here) here.scrollIntoView({block: 'center'}); }
   }
 
@@ -1422,12 +1457,12 @@ const RogueUI = (() => {
 .dnj.ambient:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0c0d12e6 0,#0c0d1266 22%,#0c0d1233 55%,#0c0d12cc 100%)}
 .dnj.ambient .dnjhero h2,.dnj.ambient .dnjhero p{text-shadow:0 2px 6px #000}
 /* Avant-combat : même police que le reste du jeu */
-.dnjante+.dnjcamp .dnjchoice b,.dnjchoice.fightc b,.dnjchoice.dodgec b{font:800 17px inherit;font-family:inherit;letter-spacing:0;color:#fff}
+.dnjante+.dnjcamp .dnjchoice b,.dnjchoice.fightc b,.dnjchoice.dodgec b{font-weight:800;font-size:17px;font-family:inherit;letter-spacing:0;color:#fff}
 .dnjchoice.fightc{--hc:#d0353f}.dnjchoice.dodgec{--hc:#8fd3e8}.dnjante+.dnjcamp{grid-template-columns:1fr 1fr;gap:10px}.dnjante+.dnjcamp .dnjchoice small{font-size:12px}
 /* Bas de la carte : une seule ligne discrète */
 .dnjmapfoot{gap:5px;padding-top:5px;padding-bottom:6px}.dnjmapfoot .dnjpick{font-size:11.5px;color:#a89b82}
 .dnjmbar{display:flex;gap:6px;justify-content:center;align-items:center}
-.dnj .dnjmbar button{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:9px;border:1px solid #3d372b;background:#17151299;color:#b9ae98;font:700 11.5px inherit;font-family:inherit;letter-spacing:0;white-space:nowrap;min-height:32px}
+.dnj .dnjmbar button{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:9px;border:1px solid #3d372b;background:#17151299;color:#b9ae98;font-weight:700;font-size:11.5px;font-family:inherit;letter-spacing:0;white-space:nowrap;min-height:32px}
 .dnjmbar button span{overflow:hidden;text-overflow:ellipsis}.dnj .dnjmbar button,.dnj .dnjmbar .dnjseedtag{height:34px;min-height:0;box-sizing:border-box;padding:0 11px;border-radius:9px;font-size:11.5px;letter-spacing:0}.dnj .dnjmbar .dnjseedtag{font-family:ui-monospace,Menlo,Consolas,monospace;color:#d8c9a3;background:#17151299;border-color:#3d372b}.dnj .dnjmbar .quit{color:#c98686;border-color:#4a2a2a}
 /* Animations de combo : rien ne sort de l'écran, rien ne recouvre les barres */
 .dnjslot:first-child,.dnjslot:first-child .dnjrune{transform-origin:left center}.dnjslot:last-child,.dnjslot:last-child .dnjrune{transform-origin:right center}
@@ -1435,7 +1470,7 @@ const RogueUI = (() => {
 .dnjfloat.ap{color:var(--gold1)}
 /* ================= v11.3 : Hall en onglets, titres sobres, fin de run compacte ================= */
 .dnjtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 14px 8px;max-width:532px;width:calc(100% - 28px);align-self:center;border-radius:11px;border:1px solid #4b4436;background:#12100ecc;padding:3px;box-shadow:inset 0 1px 0 #ffffff12,0 4px 10px -6px #000}
-.dnj .dnjtabs button{border:0;background:none;color:#a89b82;font:800 13px inherit;font-family:inherit;padding:9px 4px;border-radius:8px;min-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dnj .dnjtabs button{border:0;background:none;color:#a89b82;font-weight:800;font-size:13px;font-family:inherit;padding:9px 4px;border-radius:8px;min-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dnj .dnjtabs button.on{color:#2a1800;background:linear-gradient(#f1c865,#b47a1e);box-shadow:inset 0 1px 0 #fff3c9aa,inset 0 -2px 0 #6f4708,0 2px 6px -2px #000}
 .dnjhallb{gap:8px;padding-top:0}.dnj .dnjcard.tight{padding:10px 11px;display:flex;flex-direction:column;gap:7px}.dnjcard.tight>small{line-height:1.3;font-size:11.5px}
 .dnjstrip{display:flex;align-items:center;gap:10px}.dnj .dnjdstrip{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center;text-align:left;padding:8px 11px;border-radius:11px;border:1px solid #7a5e22;background:linear-gradient(#33270f,#191308);color:#eee6d6;box-shadow:inset 0 1px 0 #ffe7a833,0 4px 10px -6px #000}
@@ -1451,7 +1486,7 @@ const RogueUI = (() => {
 .dnjbiogrid .dnjbiome b{letter-spacing:-.02em;font-size:9.6px;line-height:1.1;color:#b9ae98;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dnj .dnjbiogrid .dnjbiome.on{border-color:var(--bc);background:color-mix(in srgb,var(--bc) 16%,#14120e);box-shadow:0 0 12px -4px var(--bc)}.dnjbiogrid .dnjbiome.on b{color:#fff}
 .dnjbioinfo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.dnjtierhead{margin-top:2px}.dnj .dnjtierq{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:#b9ae98;font:700 11.5px inherit;font-family:inherit;padding:4px 0;min-height:26px}
+.dnjtierhead{margin-top:2px}.dnj .dnjtierq{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:#b9ae98;font-weight:700;font-size:11.5px;font-family:inherit;padding:4px 0;min-height:26px}
 .dnjcard.tight .dnjtierrow{gap:4px}.dnjseedon{display:flex;align-items:center;gap:6px;justify-content:center;color:#d8c9a3;font-size:11.5px}
 .dnjbetarow{margin-top:8px;gap:10px;align-items:center}.dnjbetarow small{flex:1}
 /* Titre sobre avec filet doré, à la place des icônes génériques */
@@ -1463,11 +1498,47 @@ const RogueUI = (() => {
 .dnjsum.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 8px}.dnjsum.four small{font-size:9.5px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dnjsum.four b{font-size:13.5px;gap:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.dnjsum.four i{font-style:normal}
 .dnj .dnjsum.four .dnjseedtag{padding:0;border:0;background:none;font-size:12.5px;color:#d8c9a3;text-decoration:underline dotted;min-height:0;height:auto}
 .dnjlogc{margin-top:2px}
+/* ================= v11.4 : confort, lisibilité et finitions ================= */
+/* Valeur d'un dé verrouillé */
+.dnjdval{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);z-index:2;display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:8px;background:#0d0f13f2;border:1px solid var(--fc);color:var(--fc);font-weight:900;font-size:10.5px;line-height:1.1;font-family:inherit;white-space:nowrap;box-shadow:0 2px 5px #000b;quotes:none}.dnjdval .dnji{width:9px;height:9px}
+.dnjdice{padding-bottom:11px}
+/* Reliques : toujours des médaillons ronds à double cerclage doré. Les Runes restent des tablettes carrées. */
+.dnj .dnjrel,.dnj .dnjware>.dnjrel,.dnj .dnjpoph>.dnjrel,.dnj .dnjbossrel>.dnjrel,.dnj .dnjoffer>.dnjrel{border-radius:50%!important;border:2px solid #d9a441;overflow:hidden;box-shadow:0 0 0 1.5px #3a2a08,0 0 0 3px color-mix(in srgb,var(--pc) 70%,#6b4c12),0 3px 8px -2px #000,inset 0 2px 3px #ffffff40,inset 0 -4px 6px #000a}
+.dnjrel img{border-radius:50%}
+.dnjoffer{position:relative}.dnjkind{position:absolute;top:5px;right:8px;font-weight:800;font-size:8.5px;line-height:1;font-family:inherit;font-style:normal;letter-spacing:.14em;color:#b9ae98;border:1px solid #4b4436;border-radius:5px;padding:2px 5px;background:#12100ecc}.dnjkind.rel{color:#f1c865;border-color:#7a5e22}
+.dnjoffer>span:nth-child(2)>b:first-child{padding-right:0}.dnjoffer:has(>.dnjkind)>span:nth-child(2)>b:first-child{padding-right:58px}
+/* Sceaux de Combinaison : une teinte et un motif par combinaison */
+.dnjcseal{position:relative;box-shadow:0 0 14px -2px var(--rc),inset 0 0 0 1px #0008}.dnjcseal img{filter:hue-rotate(var(--hue)) saturate(1.25)}
+.dnj .dnjrune u.dnjmotif{position:absolute;top:auto;left:50%;bottom:3px;transform:translateX(-50%);z-index:2;text-decoration:none;font-weight:900;font-size:12px;line-height:1;font-family:inherit;padding:3px 6px;border-radius:7px;background:#0d0f13f0;color:var(--rc);border:1.5px solid var(--rc);white-space:nowrap;letter-spacing:.02em}
+.dnj .dnjcoffer{border-color:color-mix(in srgb,var(--rc) 55%,#4b4436)}
+/* Mort d'un Boss ou d'un Gardien */
+.dnj.dnjfreeze .dnjstage{filter:contrast(1.25) saturate(1.3)}.dnj.dnjfreeze *{animation-play-state:paused!important}
+.dnjport.slain{opacity:1;transition:none}.dnjport.fatal{animation:dnjFatal .15s linear both!important;animation-play-state:running!important}
+@keyframes dnjFatal{0%{filter:brightness(1)}35%{filter:brightness(3.2) sepia(1) saturate(4) hue-rotate(-12deg)}100%{filter:brightness(1.7) sepia(.8) saturate(3) hue-rotate(-38deg)}}
+.dnjport.dissolve{position:relative;animation:dnjDissolve 1.05s cubic-bezier(.5,0,.8,.4) both}
+.dnjport.dissolve:after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;animation:dnjCrack 1.05s linear both;background:linear-gradient(115deg,#0000 47%,#000 48.5%,#000 50%,#0000 51%) 0 0/62% 100%,linear-gradient(64deg,#0000 47.5%,#000 49%,#000 50.5%,#0000 52%) 30% 0/74% 100%,linear-gradient(158deg,#0000 48%,#000 49.5%,#000 50.5%,#0000 52%) 0 20%/100% 58%}
+@keyframes dnjDissolve{0%{opacity:1;transform:scale(1);filter:brightness(1.6) saturate(1.4)}22%{opacity:1;transform:scale(1.03);filter:brightness(.8) saturate(.7)}60%{opacity:.75;transform:scale(.93);filter:brightness(.42) grayscale(.6) blur(.6px)}100%{opacity:0;transform:scale(.8);filter:brightness(.15) grayscale(1) blur(4px)}}
+@keyframes dnjCrack{0%{opacity:0}18%{opacity:.85}100%{opacity:1}}
+.dnjembers{position:absolute;inset:0;pointer-events:none;z-index:3}.dnjembers i{position:absolute;left:var(--x);top:58%;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(#fff3c9,#ffb347 45%,#e0452a 80%,#0000);box-shadow:0 0 8px 1px #ff9a3c;opacity:0;animation:dnjEmber .95s ease-out var(--d) both}
+@keyframes dnjEmber{0%{opacity:0;transform:translate(0,0) scale(.6)}18%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-150px) scale(.2)}}
+.dnjslain{position:absolute;left:50%;top:50%;z-index:4;transform:translate(-50%,-50%);white-space:nowrap;font-weight:900;font-size:23px;line-height:1.1;font-family:inherit;letter-spacing:.06em;color:#ffe7b0;padding:10px 20px;text-shadow:0 2px 0 #3a2a08,0 0 18px #d9a441;background:linear-gradient(90deg,#0000,#000d 16%,#000d 84%,#0000);border-top:1.5px solid #d9a441;border-bottom:1.5px solid #d9a441;animation:dnjSlain 1.05s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes dnjSlain{0%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}22%{opacity:1;transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:1;transform:translate(-50%,-50%) scale(1.03)}}
+/* Finitions */
+.dnjtitle.small h2{font-size:18px}.dnjsub.rule{padding-bottom:9px;margin-bottom:2px;background:linear-gradient(90deg,#0000,#d9a441 35%,#f6dc9a 50%,#d9a441 65%,#0000) bottom center/min(60%,200px) 1.5px no-repeat}
+.dnj .dnjcamphead h2,.dnj .dnjchoice b{font-family:inherit;font-weight:800;letter-spacing:0}
+.dnj .dnjbuy{border:1px solid #f6dc9a;background:linear-gradient(#f1c865 0%,#d39a34 46%,#a66f18 100%);color:#2a1800;text-shadow:0 1px 0 #ffe9a866;box-shadow:inset 0 1px 0 #fff3c9cc,inset 0 -2px 0 #6f4708,0 0 0 1px #4a3006,0 2px 0 #2b1b03}
+.dnj .dnjbuy:disabled{border-color:#4b4436;background:linear-gradient(#2c2a27,#191816);color:#8d8676;text-shadow:none;box-shadow:inset 0 1px 0 #ffffff14}.dnj .dnjbuy.sell{border-color:#4b4436;background:linear-gradient(#2c2a27,#191816);color:#e9e2d2;text-shadow:none;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 0 #08080a}
+/* Barre du haut : le titre reste entier sur une ligne, c'est le badge du Biome qui se serre */
+.dnjtop{gap:8px}.dnjtop>b{flex:1 0 auto;white-space:nowrap;font-size:clamp(13px,4.1vw,16px);max-width:100%}.dnj .dnjbio{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip;padding-left:8px;padding-right:8px}.dnjtop .dnjgold{flex:none;white-space:nowrap}
+.dnjtop.tight{gap:6px}.dnjtop.tight>b{font-size:13px}.dnj .dnjtop.tight .dnjbio{font-size:10.5px;padding:5px 7px;letter-spacing:-.01em}.dnjtop.tight .dnjgold{font-size:12px;padding-left:7px;padding-right:7px}.dnjtop.tight .dnjx{width:32px;height:32px}
+.dnjtop.tighter>b{font-size:12px;letter-spacing:-.01em}.dnj .dnjtop.tighter .dnjbio{font-size:9.5px;padding:5px 5px}.dnjtop.tighter .dnjgold .dnji{display:none}
+.dnjbiogrid .dnjbiome b{font-size:clamp(8px,2.25vw,9.6px);text-overflow:clip}
+.dnjsum.four{grid-template-columns:1.38fr .62fr .9fr 1.1fr}.dnjsum.four b{font-size:13px;text-overflow:clip}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
 
-  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }};
+  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
 })();
 function rogueKey(session) { try { RogueUI.onWorkout(session); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }

@@ -36,6 +36,8 @@ const RogueSfx = (() => {
     tick(t) { osc('triangle', 880, 860, t, .03, .14, .001); },
     drop(t) { osc('triangle', 520, 390, t, .06, .22, .002); nz(t, .02, 'highpass', 3000, 0, 1, .12, .001); },
     enemy(t) { osc('sawtooth', 70, 110, t, .16, .22, .02); nz(t, .14, 'lowpass', 300, 600, 1, .25, .02); },
+    /* Boss ou Gardien abattu : coup sourd, grondement, puis l'accord de victoire une octave plus bas */
+    doom(t) { osc('sine', 110, 28, t, .95, 1, .004); osc('triangle', 170, 40, t, .5, .5, .003); nz(t + .02, .7, 'lowpass', 420, 70, 1, .55, .01); [262, 330, 392, 523].forEach((f, k) => { partial('triangle', f, t + .42 + k * .1, .7, .2); partial('sine', f / 2, t + .42 + k * .1, .6, .12); }); },
     win(t) { [523, 659, 784, 1047].forEach((f, k) => { partial('triangle', f, t + k * .09, .5, .2); partial('sine', f * 2, t + k * .09, .3, .06); }); },
     lose(t) { [392, 330, 262, 196].forEach((f, k) => partial('triangle', f, t + k * .14, .5, .2)); osc('sine', 98, 49, t + .5, .7, .5, .01); }
   };

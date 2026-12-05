@@ -991,6 +991,71 @@ async function main() {
     await page.click('#rogue [data-rg="hall"]');
     await page.evaluate(() => { S.rogue.biome = 'catacombes'; S.rogue.deck = 'aventurier'; RogueUI.draw(); });
 
+    /* v11.4 : valeur des dés verrouillés, médaillons de Reliques, Sceaux différenciés, mort des Boss, finitions */
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 3; S.rogue.seedInput = ''; S.rogue.biome = 'catacombes'; S.rogue.tiers = {catacombes: 3}; S.rogue.tierSel = {catacombes: 3}; RogueUI.draw(); });
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjbiome b')].every(n => n.scrollWidth <= n.clientWidth + 1)), '« Catacombes » n’est plus coupé dans le hall');
+    await tab('daily');
+    assert.ok(/gradient/.test(await page.evaluate(() => getComputedStyle(document.querySelector('#rogue [data-rg="testkeys"]')).backgroundImage)) || await page.evaluate(() => document.querySelector('#rogue [data-rg="testkeys"]').disabled), 'le bouton +5 Clés n’est plus un jaune plat');
+    await tab('play');
+    await page.click('#rogue [data-rg="start"]');
+    await page.evaluate(() => { const r = S.rogue.run; r.relics = ['sablier', 'jeton']; r.gold = 1234; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'golem', 1); c.player.critChance = 0; c.weaponReadyTurn = 9; S.rogue.combat = c; RogueUI.draw(); });
+    await setHand(['epee', 'epee', 'bouclier', 'surcharge', 'or']);
+    assert.equal(await page.locator('#rogue .dnjdval').count(), 0, 'pas de badge tant que rien n’est verrouillé');
+    for (const k of [0, 2, 3, 4]) await page.locator('#rogue .dnjdie').nth(k).click();
+    const vals = await page.evaluate(() => { const pv = RogueEngine.preview(S.rogue.combat).dice, T = RogueEngine.TUNE.dice; return {got: [...document.querySelectorAll('#rogue .dnjdie')].map(n => (n.querySelector('.dnjdval') || {textContent: ''}).textContent.trim()), sword: String(Math.round(pv.sword * 1.25 * (1 + T.over))), shield: '+' + pv.shield, over: '+' + Math.round(T.over * 100) + ' %', gold: '+' + T.gold}; });
+    assert.deepEqual(vals.got, [vals.sword, '', vals.shield, vals.over, vals.gold], 'chaque dé verrouillé affiche sa valeur, avec la Paire d’Épées et la Surcharge');
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdval')].every(n => { const r = n.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.height <= 24; })), 'badges discrets et dans l’écran : ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdval')].map(n => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.height)]; }))));
+    /* la valeur suit la combinaison en direct : en verrouillant la 2e Épée, rien ne change ; en changeant la main, la Paire disparaît */
+    await page.evaluate(() => { S.rogue.combat.hand[1].f = 'poison'; RogueUI.draw(); });
+    assert.equal(await page.evaluate(() => document.querySelector('#rogue .dnjdie .dnjdval').textContent.trim()), await page.evaluate(() => String(Math.round(RogueEngine.preview(S.rogue.combat).dice.sword * (1 + RogueEngine.TUNE.dice.over)))), 'sans la Paire, l’Épée verrouillée revient à sa valeur simple');
+    /* Reliques en médaillons ronds, Runes en tablettes carrées */
+    const shapes = await page.evaluate(() => { const rel = getComputedStyle(document.querySelector('#rogue .dnjbelt .dnjrel')), rune = getComputedStyle(document.querySelector('#rogue .dnjslots .dnjrune')); return [rel.borderTopLeftRadius, parseFloat(rune.borderTopLeftRadius) < 20]; });
+    assert.deepEqual(shapes, ['50%', true]);
+    /* Barre du haut : titre entier sur une ligne, badge du Biome jamais coupé */
+    assert.ok(await page.evaluate(() => { const b = document.querySelector('#rogue .dnjtop b'), bio = document.querySelector('#rogue .dnjbio'); return b.getBoundingClientRect().height < 26 && b.scrollWidth <= b.clientWidth + 1 && bio.scrollWidth <= bio.clientWidth + 1; }), 'barre du haut sans coupure');
+    /* Mort d'un Gardien : environ 1,2 s de séquence avec le bandeau, puis la récompense */
+    await page.evaluate(() => { const r = S.rogue.run, g = r.map.floors[5][0]; r.floor = 6; r.nodeId = g.id; r.nodeType = 'guardian'; const c = RogueEngine.startCombat(r, g.enemy, 6, {guardian: true}); c.player.critChance = 0; c.weaponReadyTurn = 99; c.enemy.hp = 1; c.enemy.guard = 0; c.hand = ['epee', 'or', 'or', 'bouclier', 'poison'].map(f => ({f, lock: false})); S.rogue.combat = c; RogueUI.draw(); });
+    const t0 = Date.now();
+    await page.click('#rogue [data-rg="volley"]');
+    await page.waitForSelector('#rogue .dnjslain', {timeout: 15000});
+    assert.equal(await page.locator('#rogue .dnjslain').innerText(), 'GARDIEN VAINCU !');
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('#rogue .dnjport').classList.contains('dissolve'), document.querySelectorAll('#rogue .dnjembers i').length >= 10, S.rogue.run.phase, !!S.rogue.combat]), [true, true, 'combat', true], 'le portrait se dissout en braises avant la récompense');
+    const tBanner = Date.now();
+    await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 15000});
+    assert.ok(Date.now() - tBanner >= 600 && Date.now() - t0 >= 1100, `la séquence dure un peu plus d’une seconde (${Date.now() - t0} ms)`);
+    assert.equal(await page.locator('#rogue [data-rg="bossrelic"]').count(), 3);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjbossrel .dnjkind')].map(n => n.textContent)), ['RELIQUE', 'RELIQUE', 'RELIQUE']);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#rogue .dnjbossrel .dnjrel')).borderTopLeftRadius), '50%', 'Reliques de Boss en médaillons');
+    await page.click('#rogue [data-rg="nobossrelic"]');
+    /* un ennemi normal meurt comme avant, sans bandeau */
+    await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; r.nodeType = 'combat'; const c = RogueEngine.startCombat(r, 'golem', 7); c.player.critChance = 0; c.weaponReadyTurn = 99; c.enemy.hp = 1; c.enemy.guard = 0; c.hand = ['epee', 'or', 'or', 'bouclier', 'poison'].map(f => ({f, lock: false})); S.rogue.combat = c; RogueUI.draw(); });
+    await page.click('#rogue [data-rg="volley"]');
+    await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 15000});
+    assert.equal(await page.locator('#rogue .dnjslain').count(), 0);
+    /* Récompense : badge RUNE sur les cartes de Runes */
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue [data-rg="take"] .dnjkind')].map(n => n.textContent)), ['RUNE', 'RUNE', 'RUNE']);
+    /* Sceaux de Combinaison : sous-titre à filet doré, et chaque vignette a sa teinte et son motif */
+    await page.evaluate(() => { const r = S.rogue.run; r.gold = 200; r.combos = {}; r.phase = 'shop'; r.nodeType = 'shop'; const o = RogueEngine.openShop(r); o.shop.combo.offer = ['paire', 'full', 'carre']; Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}}); RogueUI.draw(); });
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#rogue .dnjware .dnjrel')).borderTopLeftRadius), '50%', 'Relique en médaillon en Boutique');
+    await page.click('#rogue [data-rg="combo"]');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue [data-rg="combobuy"] .dnjmotif')].map(n => n.textContent)), ['×2', '3+2', '4/5']);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('#rogue [data-rg="combobuy"] .dnjmotif')].every(n => { const m = n.getBoundingClientRect(), tile = n.closest('.dnjcseal').getBoundingClientRect(), cs = getComputedStyle(n); return m.width >= 18 && m.height >= 14 && m.bottom <= tile.bottom + 1 && m.top > tile.top + tile.height / 2 && cs.color !== cs.backgroundColor && parseFloat(cs.fontSize) >= 11; })), 'le motif est lisible, en bas de la vignette');
+    assert.equal(await page.evaluate(() => new Set([...document.querySelectorAll('#rogue [data-rg="combobuy"] .dnjcseal')].map(n => getComputedStyle(n.querySelector('img')).filter + getComputedStyle(n).boxShadow)).size), 3, '3 teintes différentes');
+    assert.deepEqual(await page.evaluate(() => [!!document.querySelector('#rogue .dnjtitle h2'), !!document.querySelector('#rogue .dnjbody > .dnjcard'), document.querySelector('#rogue .dnjtop b').getBoundingClientRect().height < 26]), [true, false, true], 'sous-titre sans boîte, titre de la barre sur une ligne');
+    await page.click('#rogue [data-rg="boostback"]');
+    /* Feu de camp : même police que le reste */
+    await page.evaluate(() => { const r = S.rogue.run; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
+    assert.equal(await page.evaluate(() => { const base = getComputedStyle(document.querySelector('#rogue .dnjtop b')).fontFamily; return [...document.querySelectorAll('#rogue .dnjcamphead h2, #rogue .dnjchoice b')].every(n => getComputedStyle(n).fontFamily === base) && document.querySelectorAll('#rogue .dnjchoice b').length >= 2; }), true, 'Feu de camp, Se reposer, Forger, Épurer : même police');
+    /* Boss vaincu : titre à filet doré, plus de couronne */
+    await page.evaluate(() => { const r = S.rogue.run; r.bossDown = true; r.phase = 'bossWin'; RogueUI.draw(); });
+    assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjbody .dnjhero').length, document.querySelectorAll('#rogue .dnjtitle svg').length, !!document.querySelector('#rogue .dnjtitle h2'), document.querySelector('#rogue .dnjtop b').getBoundingClientRect().height < 26]), [0, 0, true, true]);
+    /* Fin de run : « Catacombes » entier, Reliques en médaillons */
+    await page.evaluate(() => RogueUI._endRun('cash'));
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjsum.four b')].every(n => n.scrollWidth <= n.clientWidth + 1) && /Catacombes/.test(document.querySelector('#rogue .dnjsum').innerText)), 'rien n’est coupé dans la grille de fin de run');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#rogue .dnjlastrel .dnjrel')).borderTopLeftRadius), '50%');
+    await page.click('#rogue [data-rg="hall"]');
+    await page.evaluate(() => { S.rogue.tiers = {}; S.rogue.tierSel = {}; RogueUI.draw(); });
+
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
     assert.equal(await page.locator('#rogue').count(), 0);

@@ -30,6 +30,7 @@ const RogueMap = (() => {
 
   /* Types permis par étage : pas d'Élite ni de Feu de camp trop tôt */
   const WEIGHTS = {combat: 40, mystery: 22, elite: 16, shop: 12, camp: 10};
+  const REPEATLESS = ['shop', 'camp'];
   const allowed = floor => floor <= 2 ? ['combat', 'mystery'] : floor === 3 ? ['combat', 'elite', 'mystery', 'shop'] : ['combat', 'elite', 'mystery', 'shop', 'camp'];
   const withEnemy = (node, r) => node.type === 'combat' ? {...node, enemy: r.pick(MOBS)} : node.type === 'elite' ? {...node, enemy: r.pick(ELITES)} : node;
 
@@ -82,6 +83,15 @@ const RogueMap = (() => {
     const boss = r.pick(BOSSES);
     floors.push([{id: `${FLOORS}-0`, floor: FLOORS, col: 0, type: 'boss', enemy: boss, next: []}]);
     for (let i = 0; i < floors.length - 1; i++) link(floors[i], floors[i + 1], r);
+    /* Jamais 2 Boutiques ni 2 Feux de camp d'affilée sur deux salles reliées. On garde la salle promise par les garanties
+       (Feu de camp aux étages 5 et 11, Boutique aux étages 3-4 et 8-10) et l'autre devient un combat. */
+    const kept = n => n.type === 'camp' ? [MID - 1, FLOORS - 1].includes(n.floor) : [3, 4, 8, 9, 10].includes(n.floor);
+    for (let i = 0; i < floors.length - 1; i++) for (const low of floors[i]) for (const id of low.next) {
+      const up = floors[i + 1].find(n => n.id === id);
+      if (!up || up.type !== low.type || !REPEATLESS.includes(low.type)) continue;
+      const out = kept(up) && !kept(low) ? low : up;
+      out.type = 'combat'; out.enemy = r.pick(MOBS);
+    }
     return {seed: seed | 0, rng: r.state, boss, floors};
   }
 
@@ -94,6 +104,7 @@ const RogueMap = (() => {
     const floors = map.floors.map(list => list.map(n => ({...n, next: [...n.next]})));
     floors.push(nodes);
     link(floors[floors.length - 2], nodes, r);
+    for (const low of floors[floors.length - 2]) for (const id of low.next) { const up = nodes.find(n => n.id === id); if (up && up.type === low.type && REPEATLESS.includes(up.type)) { up.type = 'combat'; up.enemy = r.pick(MOBS); } }
     return {...map, rng: r.state, floors};
   }
 
@@ -117,6 +128,7 @@ const RogueMap = (() => {
       if (floor === 1 && nodes.some(n => n.type !== 'combat')) problems.push('floor1-combat');
       if (!top && (nodes.length < 2 || nodes.length > 3)) problems.push(`count-${floor}`);
       nodes.forEach(n => {
+        if (REPEATLESS.includes(n.type) && floors[i + 1] && n.next.some(id => (floors[i + 1].find(x => x.id === id) || {}).type === n.type)) problems.push(`repeat-${n.id}`);
         if (!TYPES.includes(n.type)) problems.push(`type-${n.id}`);
         if ((n.type === 'combat' || n.type === 'elite' || n.type === 'boss' || n.type === 'guardian') && !n.enemy) problems.push(`enemy-${n.id}`);
         if (i < floors.length - 1 && !n.next.length) problems.push(`no-exit-${n.id}`);
