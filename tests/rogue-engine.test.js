@@ -82,7 +82,7 @@ test('chaque Rune de dégâts respecte sa condition', () => {
   assert.equal(dmg(bar('citadelle'), {shield: 51}), 36);
   assert.equal(dmg(bar('lingot'), {gold: 199}), 20 + 2 * 9);
   assert.equal(dmg(bar('dette'), {rerolled: false}), 20);
-  assert.equal(dmg(bar('dette'), {rerolled: true}), 40);
+  assert.equal(dmg(bar('dette'), {rerolled: true}), 30, 'v12.3 : ×1,5 (la Boutique s’ouvre après chaque combat)');
   assert.equal(dmg(bar('contre'), {action: 'riposte'}), 50);
   assert.equal(dmg(bar('contre')), 20);
   const crit = Runes.evaluate(bar('critique'), {kind: 'damage', action: 'basic', base: 20, critChance: .1});
@@ -118,8 +118,9 @@ test('500 graines donnent 500 cartes valides : 12 étages, Gardien à l’étage
     assert.equal(map.floors[11][0].enemy, map.boss);
     assert.ok(MapGen.BOSSES.includes(map.boss));
     const half = (a, b) => map.floors.slice(a - 1, b).flat().map(n => n.type);
-    assert.ok(half(1, 5).includes('shop') && half(1, 5).includes('elite'), `boutique et élite avant le Gardien (graine ${seed})`);
-    assert.ok(half(7, 11).includes('shop') && half(7, 11).includes('elite'), `2e boutique et élite après le Gardien (graine ${seed})`);
+    assert.ok(half(1, 5).includes('elite'), `une Élite avant le Gardien (graine ${seed})`);
+    assert.equal(map.floors.flat().some(n => n.type === 'shop'), false, `v12.3 : plus de salle Boutique sur la carte (graine ${seed})`);
+    assert.ok(half(7, 11).includes('elite'), `une Élite après le Gardien (graine ${seed})`);
     assert.ok(map.floors[4].some(n => n.type === 'camp') && map.floors[10].some(n => n.type === 'camp'), `feu de camp avant le Gardien et avant le Boss (graine ${seed})`);
     assert.ok(map.floors[1].every(n => ['combat', 'mystery'].includes(n.type)));
   }
@@ -685,7 +686,7 @@ test('boutique : la relance coûte 5 Or puis +2 à chaque fois, et arme la Rune 
   assert.equal(state.run.rerolled, true);
   assert.equal(Engine.shopReroll({...run(), gold: 4}, Engine.openShop(run()).shop).error, 'gold');
   const c = Engine.startCombat({...state.run, runes: bar('dette')}, 'chevalier', 1, {flat: true});
-  assert.equal(hits(play(c, 'basic').events)[0].dmg, 44, 'Dette d’Or : ×2 après une relance');
+  assert.equal(hits(play(c, 'basic').events)[0].dmg, 33, 'Dette d’Or : ×1,5 après une relance');
   const after = Engine.finishCombat({...state.run, runes: bar('dette')}, {...c, over: 'win'});
   assert.equal(after.rerolled, false, 'l’effet ne vaut que pour le combat suivant');
 });
@@ -1104,7 +1105,7 @@ test('Pack 2 · économie : Banquier, Avarice, Client Fidèle, Couronne d’Or',
   assert.deepEqual([idle.crown, idle.run.runes[0].n], [true, 1]);
   assert.equal(Engine.leaveShop(run({runes: one('couronne')}), {spent: 50}).crown, false);
   assert.equal(Engine.leaveShop(run({runes: one('lame')}), {spent: 0}).crown, false);
-  assert.equal(dmg(one('couronne', {n: 2}), {}), 30);
+  assert.equal(dmg(one('couronne', {n: 2}), {}), 24, 'v12.3 : +0,1× par Boutique quittée');
   assert.equal(dmg(one('couronne'), {}), 20);
 });
 
@@ -1143,7 +1144,7 @@ test('Pack 2 · déblocages des 6 épiques et valeurs affichées', () => {
   assert.equal(Engine.act(Engine.act({...fight({}, 'chevalier'), potions: ['soin', 'rage']}, {type: 'potion', slot: 0}).state, {type: 'potion', slot: 1}).state.stats.potions, 2);
   assert.match(Runes.status({id: 'scalpel', n: 4})[0], /\+0,4×/);
   assert.match(Runes.status({id: 'frenesie', n: 3}, {d: 2})[0], /\+48 dégâts/);
-  assert.match(Runes.status({id: 'couronne', n: 2})[0], /×1,5/);
+  assert.match(Runes.status({id: 'couronne', n: 2})[0], /×1,2/);
   assert.match(Runes.status({id: 'horloge', n: 3})[0], /3 \/ 5/);
   assert.match(Runes.status({id: 'phenix', on: true})[0], /utilisée/);
   assert.equal(Runes.status({id: 'lame'}), null);
@@ -1792,7 +1793,7 @@ test('10.5.48 : esquiver un combat contre un Présage (butin doublé, relances g
   assert.equal(Engine.rollReward({...ec, rng: 4}, 'boss').run.omenEd, true, 'un butin sans Rune ne consomme pas l’Éclat');
 });
 
-test('11.4 : jamais 2 Boutiques ni 2 Feux de camp d’affilée sur deux salles reliées, et les garanties tiennent toujours', () => {
+test('11.4 : jamais 2 Feux de camp d’affilée sur deux salles reliées, et les garanties tiennent toujours', () => {
   const linked = map => map.floors.flatMap((nodes, i) => nodes.flatMap(n => n.next.map(id => [n, (map.floors[i + 1] || []).find(x => x.id === id)]))).filter(([, up]) => up);
   let fixed = 0;
   for (let seed = 1; seed <= 600; seed++) {
@@ -1800,7 +1801,7 @@ test('11.4 : jamais 2 Boutiques ni 2 Feux de camp d’affilée sur deux salles r
     for (const [low, up] of linked(map)) assert.ok(!(low.type === up.type && ['shop', 'camp'].includes(low.type)), `seed ${seed} : ${low.type} ${low.id} puis ${up.id}`);
     assert.deepEqual(MapGen.validate(map), [], `seed ${seed}`);
     assert.ok(map.floors[4].some(n => n.type === 'camp') && map.floors[10].some(n => n.type === 'camp'), `Feu de camp avant le Gardien et avant le Boss, seed ${seed}`);
-    assert.ok(nodes.some(n => n.type === 'shop' && [3, 4].includes(n.floor)) && nodes.some(n => n.type === 'shop' && [8, 9, 10].includes(n.floor)), `une Boutique dans chaque moitié, seed ${seed}`);
+    assert.equal(nodes.some(n => n.type === 'shop'), false, `aucune salle Boutique, seed ${seed}`);
     assert.ok(nodes.filter(n => n.type === 'combat' || n.type === 'elite').every(n => n.enemy), 'chaque combat a son ennemi');
     assert.deepEqual(MapGen.generate(seed), map, 'toujours reproductible');
     /* Mode Infini : la règle vaut aussi pour les étages ajoutés */
@@ -1809,6 +1810,6 @@ test('11.4 : jamais 2 Boutiques ni 2 Feux de camp d’affilée sur deux salles r
     if (nodes.some(n => n.type === 'combat' && n.floor > 2 && n.floor !== 6)) fixed++;
   }
   /* le validateur signale bien une carte fautive */
-  const bad = MapGen.generate(3); const a = bad.floors[6][0], b = bad.floors[7].find(n => n.id === a.next[0]); a.type = 'shop'; b.type = 'shop';
+  const bad = MapGen.generate(3); const a = bad.floors[6][0], b = bad.floors[7].find(n => n.id === a.next[0]); a.type = 'camp'; b.type = 'camp';
   assert.ok(MapGen.validate(bad).includes('repeat-' + a.id));
 });

@@ -1012,18 +1012,27 @@ const RogueEngine = (() => {
   }
 
   /* ---------- Boutique de Runes ---------- */
-  const SHOP = {size: 3, edition: .14, scrolls: 2, booster: 35, combo: 30, temper: 40, reroll: 5, rerollStep: 2, sell: .5, seals: {or: 120, prisme: 140, neg: 160}, purge: .06, debt: 250, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
+  const SHOP = {size: 3, edition: .14, scrolls: 2, booster: 35, combo: 30, temper: 40, reroll: 5, rerollStep: 2, sell: .5, seals: {or: 120, prisme: 140, neg: 160}, purge: .06, debt: 150, markup: 1.2, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
+  /* v12.3 : la Boutique s'ouvre après chaque combat gagné. Son étal dépend de l'ennemi battu : petit après un combat normal,
+     plus fourni après une Élite (qui laisse déjà une Relique en butin), complet après un Gardien. dice : nombre d'articles de dés (Booster de Faces,
+     Sceau de Combinaison, Trempe de Dé). SHOP.markup : les prix de ces étals sont 20 % plus hauts que ceux des anciennes salles Boutique.
+     Réglé par simulation de runs entières (1 500 par profil) : Boss vaincu +2 points par rapport à la v12.2. */
+  const STALL = {
+    combat: {runes: 2, potions: 1, scrolls: 0, relic: false, seal: false, dice: .5},
+    elite: {runes: 3, potions: 1, scrolls: 1, relic: false, seal: true, dice: 1},
+    guardian: {runes: 3, potions: 2, scrolls: 2, relic: true, seal: true, dice: 3}
+  };
   const sellValue = rune => Math.floor(Runes.price(rune) * SHOP.sell);
   const rerollCost = shop => shop.free > 0 ? 0 : Math.round((SHOP.reroll + SHOP.rerollStep * shop.rerolls) * (shop.rerollMult || 1));
-  function stock(run, unlocked, r) {
+  function stock(run, unlocked, r, size = SHOP.size, markup = 1) {
     const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), pool = Runes.CATALOG.filter(x => unlocked.includes(x.id) && !owned.has(x.id)), items = [];
-    for (let i = 0; i < SHOP.size; i++) {
+    for (let i = 0; i < size; i++) {
       const rarity = r.weighted(SHOP.weights), free = pool.filter(x => !items.some(it => it.id === x.id));
       const options = free.filter(x => x.rarity === rarity);
       const pick = options.length ? favoured(run, r, options) : free.length ? r.pick(free) : null;
-      if (pick) items.push({id: pick.id, price: priceOf(run, pick.price), sold: false});
+      if (pick) items.push({id: pick.id, price: priceOf(run, pick.price * markup), sold: false});
     }
-    for (const it of items) { const ed = rollEdition(r, SHOP.edition * (biome(run).editions || 1)); if (ed) { it.ed = ed; it.price = priceOf(run, Runes.price({id: it.id, ed})); } }
+    for (const it of items) { const ed = rollEdition(r, SHOP.edition * (biome(run).editions || 1)); if (ed) { it.ed = ed; it.price = priceOf(run, Runes.price({id: it.id, ed}) * markup); } }
     return items;
   }
   /* Dépenser 250 Or ou plus dans une seule boutique débloque la Rune Dette d'Or */
@@ -1038,7 +1047,29 @@ const RogueEngine = (() => {
     if (!shop || shop.spent >= CROWN_SPEND || !run.runes.some(r => r && r.id === 'couronne')) return {run, crown: false};
     return {run: {...run, runes: run.runes.map(r => r && r.id === 'couronne' ? {...r, n: (r.n || 0) + grow(run)} : r)}, crown: true};
   }
-  function openShop(run, unlocked = Runes.starters()) {
+  /* Étal d'après-combat : moins d'articles qu'une ancienne salle Boutique, mais à chaque victoire */
+  function openStall(run, unlocked, kind) {
+    const S0 = STALL[kind], M = SHOP.markup, r = MapGen.rng(run.rng), items = stock(run, unlocked, r, S0.runes, M);
+    const ids = Object.keys(POTIONS), potions = [];
+    while (potions.length < S0.potions) { const id = r.pick(ids.filter(x => !potions.includes(x))); potions.push(id); }
+    const left = SHOP_RELICS.filter(id => !has(run, id)), relicId = S0.relic && left.length ? r.pick(left) : null;
+    const open = ACTIONS.filter(k => lvl(run, k) < MASTERY.max), scrolls = [];
+    while (scrolls.length < S0.scrolls + (S0.scrolls ? biome(run).scrolls || 0 : 0) && open.length) { const k = r.pick(open); open.splice(open.indexOf(k), 1); scrolls.push({id: k, price: priceOf(run, scrollPrice(run, k) * M), sold: false}); }
+    const sealEd = S0.seal ? r.pick(Object.keys(SHOP.seals)) : null;
+    const draw3 = list => { const rest = list.slice(), out = []; while (out.length < 3 && rest.length) out.push(rest.splice(Math.floor(r.next() * rest.length), 1)[0]); return out; };
+    /* Articles de dés : tirés parmi les trois, sans doublon */
+    /* dice peut être une fraction : 0,5 = un article de dés une fois sur deux */
+    const nDice = Math.floor(S0.dice) + (S0.dice % 1 && r.next() < S0.dice % 1 ? 1 : 0), kinds = ['booster', 'combo', 'temper'], on = []; while (on.length < nDice) on.push(kinds.splice(Math.floor(r.next() * kinds.length), 1)[0]);
+    const booster = on.includes('booster') ? {price: priceOf(run, SHOP.booster * M), faces: draw3(Dice.SPECIAL), sold: false} : null;
+    const comboOffer = on.includes('combo') ? draw3(Dice.ORDER.filter(id => Dice.levelOf(run.combos, id) < Dice.LEVEL_MAX)) : [], combo = comboOffer.length ? {price: priceOf(run, SHOP.combo * M), offer: comboOffer, sold: false} : null;
+    const temper = on.includes('temper') ? {price: priceOf(run, SHOP.temper * M), offer: Object.keys(Dice.MATS), sold: false} : null;
+    return {run: {...run, rng: r.state, omenFree: 0}, shop: {stall: kind, items, scrolls, booster, combo, temper, potions: potions.map(id => ({id, price: priceOf(run, POTIONS[id].price * M), sold: false})),
+      relic: relicId ? {id: relicId, price: priceOf(run, RELICS[relicId].price * M), sold: false} : null, rerolls: 0, spent: 0, free: (has(run, 'jeton') ? 1 : 0) + (deckOf(run).reroll || 0) + (run.omenFree || 0), rerollMult: mods(run).reroll,
+      seal: sealEd ? {ed: sealEd, price: priceOf(run, SHOP.seals[sealEd] * M), sold: false} : null}};
+  }
+  /* kind : 'combat', 'elite' ou 'guardian' pour l'étal d'après-combat. Sans kind : l'ancienne Boutique complète (Colporteur, anciennes sauvegardes). */
+  function openShop(run, unlocked = Runes.starters(), kind = null) {
+    if (STALL[kind]) return openStall(run, unlocked, kind);
     const r = MapGen.rng(run.rng), items = stock(run, unlocked, r);
     const ids = Object.keys(POTIONS), first = r.pick(ids), second = r.pick(ids.filter(id => id !== first));
     const left = SHOP_RELICS.filter(id => !has(run, id)), relicId = left.length ? r.pick(left) : null;
@@ -1058,7 +1089,7 @@ const RogueEngine = (() => {
   function shopReroll(run, shop, unlocked = Runes.starters()) {
     const cost = rerollCost(shop);
     if (run.gold < cost) return {error: 'gold'};
-    const r = MapGen.rng(run.rng), items = stock(run, unlocked, r);
+    const r = MapGen.rng(run.rng), items = stock(run, unlocked, r, STALL[shop.stall] ? STALL[shop.stall].runes : SHOP.size, STALL[shop.stall] ? SHOP.markup : 1);
     const next = {...shop, items, rerolls: shop.rerolls + (shop.free > 0 ? 0 : 1), free: Math.max(0, (shop.free || 0) - 1), spent: shop.spent + cost};
     return {run: debtCheck({...run, rng: r.state, gold: run.gold - cost, rerolled: true}, next), shop: next};
   }
@@ -1222,7 +1253,8 @@ const RogueEngine = (() => {
     const r = MapGen.rng(run.rng);
     const note = (next, data = {}) => ({run: {...next, rng: r.state}, result: {type: 'note', event: event.id, key, ...data}});
     const hurt = n => Math.max(1, run.hp - n), healed = n => Math.min(run.player.maxHp, run.hp + n);
-    const potions = count => { let next = run; const got = []; for (let k = 0; k < count; k++) { const id = r.pick(Object.keys(POTIONS)), w = addPotion(next, id); if (w) { next = w; got.push(id); } } return {next, got}; };
+    /* lost : les potions trouvées qui ne rentrent pas dans la ceinture. L'interface propose alors d'en remplacer une ou de les convertir en Or. */
+    const potions = count => { let next = run; const got = [], lost = []; for (let k = 0; k < count; k++) { const id = r.pick(Object.keys(POTIONS)), w = addPotion(next, id); if (w) { next = w; got.push(id); } else lost.push(id); } return {next, got, lost}; };
     const engrave = (k, amount) => run.runes.map((x, i) => i === k ? {...x, b: (x.b || 0) + amount} : x);
     if (event.id === 'altar') {
       const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), epics = Runes.CATALOG.filter(x => x.rarity === 'epic' && !owned.has(x.id));
@@ -1242,7 +1274,7 @@ const RogueEngine = (() => {
     if (event.id === 'fontaine') {
       if (key === 'drink') return note({...run, hp: healed(option.heal), nextAp: (run.nextAp || 0) + 1}, {heal: healed(option.heal) - run.hp});
       const p = potions(1);
-      return note({...p.next, hp: hurt(option.cost), gold: run.gold + option.gold}, {potions: p.got, gold: option.gold, cost: option.cost});
+      return note({...p.next, hp: hurt(option.cost), gold: run.gold + option.gold}, {potions: p.got, potionsLost: p.lost, gold: option.gold, cost: option.cost});
     }
     if (event.id === 'stele') {
       if (key === 'offer') { const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), rares = Runes.CATALOG.filter(x => x.rarity === 'rare' && !owned.has(x.id));
@@ -1268,7 +1300,7 @@ const RogueEngine = (() => {
     if (event.id === 'coffre') {
       if (key === 'disarm') return note({...run, gold: run.gold + option.gold}, {gold: option.gold});
       const p = potions(2);
-      return note({...p.next, hp: hurt(option.cost)}, {potions: p.got, cost: run.hp - hurt(option.cost)});
+      return note({...p.next, hp: hurt(option.cost)}, {potions: p.got, potionsLost: p.lost, cost: run.hp - hurt(option.cost)});
     }
     if (event.id === 'tome') {
       if (key === 'read') { const slots = run.runes.map((x, i) => x ? i : -1).filter(i => i >= 0), k = r.pick(slots);
@@ -1286,7 +1318,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.min(run.gold, run.shopDebt || 0); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {AP, ROLLS: Dice.ROLLS, Dice, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

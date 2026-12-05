@@ -29,9 +29,10 @@ const RogueMap = (() => {
   }
 
   /* Types permis par étage : pas d'Élite ni de Feu de camp trop tôt */
-  const WEIGHTS = {combat: 40, mystery: 22, elite: 16, shop: 12, camp: 10};
-  const REPEATLESS = ['shop', 'camp'];
-  const allowed = floor => floor <= 2 ? ['combat', 'mystery'] : floor === 3 ? ['combat', 'elite', 'mystery', 'shop'] : ['combat', 'elite', 'mystery', 'shop', 'camp'];
+  /* v12.3 : plus de salle Boutique sur la carte. La Boutique s'ouvre toute seule après chaque combat gagné. */
+  const WEIGHTS = {combat: 46, mystery: 26, elite: 17, camp: 11};
+  const REPEATLESS = ['camp'];
+  const allowed = floor => floor <= 2 ? ['combat', 'mystery'] : floor === 3 ? ['combat', 'elite', 'mystery'] : ['combat', 'elite', 'mystery', 'camp'];
   const withEnemy = (node, r) => node.type === 'combat' ? {...node, enemy: r.pick(MOBS)} : node.type === 'elite' ? {...node, enemy: r.pick(ELITES)} : node;
 
   /* Relie deux étages : chaque case du bas a au moins une sortie, chaque case du haut au moins une entrée, et les chemins peuvent se croiser */
@@ -52,7 +53,7 @@ const RogueMap = (() => {
   function floorNodes(floor, r) {
     const n = r.int(2, 3), kinds = allowed(floor), used = new Set();
     return Array.from({length: n}, (_, col) => {
-      const options = kinds.filter(k => !((k === 'shop' || k === 'camp') && used.has(k))).map(k => [k, WEIGHTS[k]]);
+      const options = kinds.filter(k => !(k === 'camp' && used.has(k))).map(k => [k, WEIGHTS[k]]);
       const type = floor === 1 ? 'combat' : r.weighted(options);
       used.add(type);
       return {id: `${floor}-${col}`, floor, col, type, next: []};
@@ -70,11 +71,9 @@ const RogueMap = (() => {
       const node = (pool.length ? r.pick(pool) : r.pick(fallback));
       node.type = type;
     };
-    /* Garanties : un Feu de camp avant le Gardien et un avant le Boss, une Boutique et une Élite dans chaque moitié */
+    /* Garanties : un Feu de camp avant le Gardien et un avant le Boss, une Élite dans chaque moitié */
     for (const k of [MID - 2, FLOORS - 2]) if (!floors[k].some(n => n.type === 'camp')) r.pick(floors[k]).type = 'camp';
-    swap('shop', [3, 4], ['combat', 'mystery']);
     swap('elite', [3, 4], ['combat', 'mystery']);
-    swap('shop', [8, 9, 10], ['combat', 'mystery']);
     swap('elite', [7, 8, 9, 10], ['combat', 'mystery']);
     floors.forEach((nodes, i) => { floors[i] = nodes.map(n => n.type === 'guardian' ? {...n, enemy: r.pick(ELITES)} : withEnemy(n, r)); });
     /* Le Gardien est unique : les salles d'Élite de la carte tirent un autre ennemi que lui */
@@ -83,9 +82,8 @@ const RogueMap = (() => {
     const boss = r.pick(BOSSES);
     floors.push([{id: `${FLOORS}-0`, floor: FLOORS, col: 0, type: 'boss', enemy: boss, next: []}]);
     for (let i = 0; i < floors.length - 1; i++) link(floors[i], floors[i + 1], r);
-    /* Jamais 2 Boutiques ni 2 Feux de camp d'affilée sur deux salles reliées. On garde la salle promise par les garanties
-       (Feu de camp aux étages 5 et 11, Boutique aux étages 3-4 et 8-10) et l'autre devient un combat. */
-    const kept = n => n.type === 'camp' ? [MID - 1, FLOORS - 1].includes(n.floor) : [3, 4, 8, 9, 10].includes(n.floor);
+    /* Jamais 2 Feux de camp d'affilée sur deux salles reliées. On garde celui promis par les garanties (étages 5 et 11) et l'autre devient un combat. */
+    const kept = n => [MID - 1, FLOORS - 1].includes(n.floor);
     for (let i = 0; i < floors.length - 1; i++) for (const low of floors[i]) for (const id of low.next) {
       const up = floors[i + 1].find(n => n.id === id);
       if (!up || up.type !== low.type || !REPEATLESS.includes(low.type)) continue;

@@ -876,3 +876,86 @@ test('v12.2 vitesse de combat : ×1 par défaut, ×2 divise toutes les durées p
   assert.deepEqual([350, 420, 1200].map(ms => cfg.rogueMs(ms, {})), [350, 420, 1200]);
   assert.equal(cfg.rogueMs(-5, {rogueFast: true}), 0);
 });
+
+/* ---------- v12.3 : Boutique après chaque victoire ---------- */
+test('v12.3 carte : plus aucune salle Boutique, et les autres salles gardent leurs règles', () => {
+  const MapGen = require('../rogue-map.js'), seen = new Set();
+  for (let seed = 1; seed <= 300; seed++) {
+    const map = MapGen.generate(seed);
+    for (const n of map.floors.flat()) seen.add(n.type);
+    assert.deepEqual(MapGen.validate(map), [], `graine ${seed}`);
+    let far = map; for (let k = 0; k < 9; k++) far = MapGen.extend(far);
+    assert.equal(far.floors.flat().some(n => n.type === 'shop'), false, `Mode Infini, graine ${seed}`);
+  }
+  assert.deepEqual([...seen].sort(), ['boss', 'camp', 'combat', 'elite', 'guardian', 'mystery']);
+});
+
+test('v12.3 étal d’après-combat : petit après un combat, plus fourni après une Élite, complet après un Gardien', () => {
+  assert.deepEqual(Object.keys(E12.STALL), ['combat', 'elite', 'guardian']);
+  assert.equal(E12.SHOP.markup, 1.2);
+  const open = (kind, seed = 5, over = {}) => E12.openShop({...run({gold: 500, ...over}), rng: seed * 7919}, undefined, kind).shop;
+  const count = s => [s.booster, s.combo, s.temper].filter(Boolean).length;
+  let diceCombat = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const c = open('combat', seed), e = open('elite', seed), g = open('guardian', seed);
+    assert.deepEqual([c.stall, c.items.length, c.potions.length, c.scrolls.length, c.relic, c.seal], ['combat', 2, 1, 0, null, null]);
+    assert.ok(count(c) <= 1); diceCombat += count(c);
+    assert.deepEqual([e.stall, e.items.length, e.potions.length, e.scrolls.length, e.relic, !!e.seal, count(e)], ['elite', 3, 1, 1, null, true, 1], 'une Élite laisse déjà une Relique en butin');
+    assert.deepEqual([g.stall, g.items.length, g.potions.length, g.scrolls.length, !!g.relic, !!g.seal, count(g)], ['guardian', 3, 2, 2, true, true, 3]);
+    assert.notEqual(g.potions[0].id, g.potions[1].id);
+    for (const s of [c, e, g]) { assert.equal(new Set(s.items.map(i => i.id)).size, s.items.length); assert.deepEqual([s.rerolls, s.spent], [0, 0]); }
+  }
+  assert.ok(Math.abs(diceCombat / 200 - .5) < .1, `un article de dés une fois sur deux après un combat normal (${diceCombat}/200)`);
+  /* prix 20 % plus hauts que dans une ancienne salle Boutique */
+  const g = open('guardian'), old = E12.openShop({...run({gold: 500}), rng: 5 * 7919}).shop;
+  assert.equal(old.stall, undefined, 'sans kind : l’ancienne Boutique complète, inchangée');
+  assert.deepEqual([old.items.length, old.potions.length, old.scrolls.length, !!old.relic, !!old.booster, !!old.temper], [3, 2, 2, true, true, true]);
+  assert.deepEqual([g.booster.price, g.temper.price, g.combo.price], [Math.round(35 * 1.2), Math.round(40 * 1.2), Math.round(30 * 1.2)]);
+  for (const it of g.potions) assert.equal(it.price, Math.round(E12.POTIONS[it.id].price * 1.2));
+  for (const it of g.items.filter(i => !i.ed)) assert.equal(it.price, Math.round(Runes.get(it.id).price * 1.2));
+  assert.equal(g.relic.price, Math.round(E12.RELICS[g.relic.id].price * 1.2));
+  /* la relance garde la taille de l'étal et ses prix, et coûte comme avant : 5 Or puis +2 */
+  const r0 = {...run({gold: 500}), rng: 9}, c = E12.openShop(r0, undefined, 'combat'), again = E12.shopReroll(c.run, c.shop);
+  assert.deepEqual([E12.rerollCost(c.shop), again.shop.items.length, again.shop.stall, E12.rerollCost(again.shop), again.run.gold], [5, 2, 'combat', 7, 495]);
+  for (const it of again.shop.items.filter(i => !i.ed)) assert.equal(it.price, Math.round(Runes.get(it.id).price * 1.2));
+  /* acheter dans un étal marche comme dans une Boutique */
+  const buy = E12.shopBuyPotion(c.run, c.shop, 0);
+  assert.equal(buy.run.gold, 500 - c.shop.potions[0].price);
+  assert.equal(E12.shopBuyRelic(c.run, c.shop).error !== undefined, true, 'pas de Relique dans un petit étal');
+  /* Jeton du marchand : 1re relance gratuite dans chaque étal */
+  assert.equal(E12.rerollCost(E12.openShop({...r0, relics: ['jeton']}, undefined, 'combat').shop), 0);
+});
+
+test('v12.3 économie : Dette d’Or ×1,5, Couronne d’Or +0,1× par Boutique, déblocage de la Dette à 150 Or', () => {
+  assert.equal(Runes.val({id: 'dette'}), 1.5);
+  assert.equal(Runes.val({id: 'couronne'}), .1);
+  assert.equal(E12.SHOP.debt, 150);
+  const r = {...run({gold: 500}), rng: 3}, g = E12.openShop(r, undefined, 'guardian');
+  let s = g, spent = 0;
+  for (let k = 0; k < 3 && spent < 150; k++) { const out = E12.shopBuy(s.run, s.shop, k); if (!out.error) { s = out; spent = out.shop.spent; } }
+  if (spent < 150) { const out = E12.shopBuyRelic(s.run, s.shop); if (!out.error) { s = out; spent = out.shop.spent; } }
+  assert.ok(spent >= 150, 'un étal de Gardien permet de dépenser 150 Or');
+  assert.ok(s.run.earned.includes('dette'));
+  /* dix Boutiques quittées sans presque rien dépenser : ×2, comme les 3 ou 4 Boutiques d'avant donnaient ×1,75 à ×2 */
+  let crown = run({runes: bar('couronne')});
+  for (let k = 0; k < 10; k++) crown = E12.leaveShop(crown, {spent: 0}).run;
+  assert.equal(crown.runes[0].n, 10);
+  assert.match(Runes.status(crown.runes[0])[0], /×2\b/);
+});
+
+test('v12.3 Événements : une potion trouvée qui ne rentre pas est signalée, pour être remplacée ou convertie', () => {
+  const base = {...run({hp: 50, gold: 10, potions: ['soin', 'rage', null]}), rng: 4};
+  const open = E12.eventChoose(base, {id: 'coffre'}, 'open');
+  assert.deepEqual([open.result.potions.length, open.result.potionsLost.length, open.run.potions.filter(Boolean).length], [1, 1, 3], 'une place : une potion rangée, l’autre à choisir');
+  assert.ok(E12.POTIONS[open.result.potionsLost[0]]);
+  const full = E12.eventChoose({...base, potions: ['soin', 'rage', 'bouclier']}, {id: 'coffre'}, 'open');
+  assert.deepEqual([full.result.potions, full.result.potionsLost.length, full.run.potions], [[], 2, ['soin', 'rage', 'bouclier']]);
+  const none = E12.eventChoose({...base, potions: [null, null, null]}, {id: 'coffre'}, 'open');
+  assert.deepEqual([none.result.potions.length, none.result.potionsLost], [2, []]);
+  const fountain = E12.eventChoose({...base, potions: ['soin', 'rage', 'bouclier']}, {id: 'fontaine'}, 'smash');
+  assert.deepEqual([fountain.result.potions, fountain.result.potionsLost.length], [[], 1]);
+  /* puis l'interface applique le même choix que pour une récompense */
+  const id = fountain.result.potionsLost[0];
+  assert.deepEqual(E12.swapPotion(fountain.run, 0, id).potions, [id, 'rage', 'bouclier']);
+  assert.equal(E12.cashPotion(fountain.run, id).gold, fountain.run.gold + 10);
+});
