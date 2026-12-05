@@ -16,7 +16,9 @@ const RogueDice = (() => {
     surcharge2: {kind: 'S', x: 2, special: true, name: ['Surcharge ×2', 'Overload ×2'], desc: ['+50 % de dégâts et +20 % de chance de critique ce tour.', '+50% damage and +20% critical chance this turn.']},
     poison2: {kind: 'P', x: 2, special: true, name: ['Poison+', 'Poison+'], desc: ['Deux fois plus de Poison.', 'Twice as much Poison.']},
     lingot: {kind: 'O', x: 3, special: true, name: ['Lingot d’Or', 'Gold Ingot'], desc: ['+9 Or de run.', '+9 run Gold.']},
-    joker: {kind: 'J', x: 1, special: true, name: ['Joker', 'Joker'], desc: ['Compte comme la face qu’il te faut pour compléter une combinaison.', 'Counts as whatever face you need to complete a combination.']}
+    joker: {kind: 'J', x: 1, special: true, name: ['Joker', 'Joker'], desc: ['Compte comme la face qu’il te faut pour compléter une combinaison.', 'Counts as whatever face you need to complete a combination.']},
+    /* Face Vide (v12) : posée par une Malédiction ennemie pour un tour. Elle ne fait rien et ne compte dans aucune combinaison. */
+    vide: {kind: 'V', x: 0, curse: true, name: ['Face Vide', 'Void face'], desc: ['Maudite pour ce tour : elle ne fait rien et ne compte dans aucune combinaison.', 'Cursed for this turn: it does nothing and counts in no combination.']}
   };
   const KINDS = {E: 'epee', B: 'bouclier', S: 'surcharge', O: 'or', P: 'poison'};
   const SPECIAL = Object.keys(FACES).filter(id => FACES[id].special);
@@ -28,7 +30,7 @@ const RogueDice = (() => {
     marchand: ['epee', 'epee', 'bouclier', 'bouclier', 'or', 'or']
   };
   const forDeck = deck => Array.from({length: DICE}, () => (DECK_FACES[deck] || DECK_FACES.aventurier).slice());
-  const valid = dice => Array.isArray(dice) && dice.length === DICE && dice.every(d => Array.isArray(d) && d.length === SIDES && d.every(f => FACES[f]));
+  const valid = dice => Array.isArray(dice) && dice.length === DICE && dice.every(d => Array.isArray(d) && d.length === SIDES && d.every(f => FACES[f] && !FACES[f].curse));
 
   /* Combinaisons, de la plus forte à la plus faible. base : multiplicateur au Niv. 1. step : gain par niveau de Sceau. */
   const COMBOS = {
@@ -51,7 +53,7 @@ const RogueDice = (() => {
      Retour : {id, level, mult, kinds: familles boostées, as: famille jouée par chaque dé, size: taille du plus gros groupe, crit, again} */
   function combo(hand, levels) {
     const kinds = (hand || []).map(f => (FACES[f] || FACES.epee).kind), count = {};
-    for (const k of kinds) if (k !== 'J') count[k] = (count[k] || 0) + 1;
+    for (const k of kinds) if (k !== 'J' && k !== 'V') count[k] = (count[k] || 0) + 1;
     const jokers = kinds.filter(k => k === 'J').length;
     /* À égalité de taille, l'ordre des familles départage toujours de la même façon */
     const groups = Object.entries(count).sort((a, b) => b[1] - a[1] || 'EBSPO'.indexOf(a[0]) - 'EBSPO'.indexOf(b[0]));
@@ -67,7 +69,7 @@ const RogueDice = (() => {
 
   /* Remplace une face d'un dé (Booster de Faces). null si la demande n'a pas de sens. */
   function setFace(dice, die, side, face) {
-    if (!valid(dice) || !FACES[face] || !(die >= 0 && die < DICE) || !(side >= 0 && side < SIDES)) return null;
+    if (!valid(dice) || !FACES[face] || FACES[face].curse || !(die >= 0 && die < DICE) || !(side >= 0 && side < SIDES)) return null;
     const next = dice.map(d => d.slice());
     next[die][side] = face;
     return next;

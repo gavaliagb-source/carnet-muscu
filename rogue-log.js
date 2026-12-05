@@ -3,7 +3,7 @@
    Le journal vit dans run.log : quelques compteurs et une ligne par combat. */
 const RogueLog = (() => {
   /* Effets notables comptés pendant un combat : nom de l'événement du moteur -> nom dans le journal */
-  const FX = {petrify: 'petrifications', distort: 'melangesBarre', freeze: 'gels', chill: 'engourdissements', temper: 'trempes', siphon: 'siphons', sap: 'sapes', poison: 'poisons', drain: 'drains', break: 'brisures', stunned: 'etourdissements', phenix: 'phenix', perfectParry: 'paradesParfaites', potion: 'potions', cure: 'soins'};
+  const FX = {petrify: 'petrifications', distort: 'melangesBarre', freeze: 'gels', chill: 'engourdissements', temper: 'trempes', siphon: 'siphons', sap: 'sapes', poison: 'poisons', drain: 'drains', break: 'brisures', stunned: 'etourdissements', phenix: 'phenix', perfectParry: 'paradesParfaites', potion: 'potions', cure: 'soins', force: 'relancesForcees', sabotage: 'sabotages', burn: 'brulures'};
   const MAX_FIGHTS = 80, MAX_ROWS = 160;
   const fresh = () => ({eco: {depense: 0, achats: 0, relances: 0, epurations: 0, ventes: 0, evenements: 0, ventesOr: 0, evenementsOr: 0, depart: 0}, fights: [], path: [], gets: [], have: null, cur: null});
   const ensure = run => {

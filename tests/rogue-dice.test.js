@@ -343,3 +343,244 @@ test('équilibrage v11 : le soin après victoire est de 15 % et la relance de Bo
   assert.equal(Engine.finishCombat(r, {...c, over: 'win'}).hp, 10 + Math.round(r.player.maxHp * .15));
   assert.equal(Engine.rerollCost(Engine.openShop(run()).shop), 5);
 });
+
+/* ---------- v12 : le Duel de Dés ---------- */
+const E12 = Engine;
+const real = (enemy, opts = {}, over = {}) => { const c = E12.startCombat(run(over), enemy, opts.floor || 1, {sabotage: false, ...opts}); c.weaponReadyTurn = 99; return c; };
+/* Pose un sabotage à la main, comme le ferait le lancer de l'ennemi */
+const sabotaged = (kind, die = 2, enemy = 'chevalier') => { const c = real(enemy); c.turn = 3; c.enemy.intent = {dmg: 40}; c.esig = JSON.stringify(c.enemy.intent);
+  c.edice = [{k: 'atk', hit: 0, share: .6}, {k: 'atk', hit: 0, share: .4}, {k: kind, die}];
+  c.hand = ['epee', 'epee', 'bouclier', 'or', 'surcharge'].map(f => ({f, lock: false}));
+  if (kind === 'gel') c.frozen = die; if (kind === 'brulure') c.burnt = die; if (kind === 'malediction') { c.hand[die].was = c.hand[die].f; c.hand[die].f = 'vide'; c.cursed = die; }
+  return c; };
+
+test('v12 dés ennemis : 2 dés pour un ennemi normal, 3 pour une Élite, un Gardien ou un Boss, et leur somme est l’intention du tour', () => {
+  assert.deepEqual(E12.EDICE, {mob: 2, elite: 3, boss: 3});
+  for (const [id, def] of Object.entries(E12.ENEMIES)) {
+    const intents = def.random || Array.from({length: 6}, (_, k) => def.intent(k + 1));
+    intents.forEach((intent, k) => {
+      const c = real(id); c.turn = k + 1; c.enemy.intent = intent; c.esig = null; E12.ensureDice(c);
+      const dice = E12.enemyDice(c), view = E12.intentView(c), n = E12.EDICE[def.tier];
+      assert.equal(dice.length, n, `${id} tour ${k + 1} : ${n} dés`);
+      /* la somme des dés d'attaque = dégâts annoncés, coup par coup */
+      const atk = dice.filter(d => d.k === 'atk'), total = atk.reduce((a, d) => a + d.v * (d.hits || 1), 0), hits = intent.dmg ? intent.hits || 1 : 0;
+      assert.equal(total, view.dmg * hits, `${id} tour ${k + 1} : attaque`);
+      assert.deepEqual(view.strikes, Array(hits).fill(view.dmg), `${id} tour ${k + 1} : coups`);
+      assert.equal(dice.filter(d => d.k === 'guard').reduce((a, d) => a + d.v, 0), view.guard, `${id} tour ${k + 1} : Garde`);
+      /* chaque effet de l'intention a son dé */
+      for (const fx of ['charge', 'weak', 'bleed', 'poison', 'chill', 'heal', 'temper', 'drain', 'sap', 'gust', 'petrify', 'distort', 'devour']) assert.equal(dice.some(d => d.k === fx), !!intent[fx], `${id} tour ${k + 1} : ${fx}`);
+      for (const d of atk) assert.ok(d.v >= 1);
+    });
+  }
+});
+
+test('v12 dés ennemis : un coup seul est partagé en deux dés, plusieurs coups ont un dé chacun, et rien ne change au total', () => {
+  const golem = real('golem'), hit = E12.act({...golem, turn: 2, enemy: {...golem.enemy, intent: {dmg: 22}}, esig: null, edice: null}, {type: 'endTurn'});
+  const c = real('golem'); c.turn = 2; c.enemy.intent = {dmg: 22}; c.esig = null; E12.ensureDice(c);
+  const dice = E12.enemyDice(c), view = E12.intentView(c);
+  assert.deepEqual(dice.map(d => d.k), ['atk', 'atk']);
+  assert.equal(dice[0].v + dice[1].v, view.dmg);
+  assert.ok(dice[0].v > dice[1].v, 'un gros dé et un petit');
+  /* avec ou sans dés, le tour ennemi fait exactement les mêmes dégâts, en un seul coup */
+  const withDice = E12.act(c, {type: 'endTurn'});
+  assert.equal(withDice.state.player.hp, hit.state.player.hp);
+  assert.equal(withDice.events.filter(e => e.t === 'hurt' && e.source === 'attack').length, 1);
+  const wolf = real('loup');
+  assert.deepEqual(E12.enemyDice(wolf).map(d => [d.k, d.hit]), [['atk', 0], ['atk', 1]], 'Meute : un dé par morsure');
+  const storm = real('blizzard'); storm.turn = 3; storm.enemy.intent = E12.ENEMIES.blizzard.intent(3); storm.esig = null; E12.ensureDice(storm);
+  assert.deepEqual(E12.enemyDice(storm).map(d => [d.k, d.hits || 0]), [['atk', 3], ['chill', 0], ['gust', 0]], 'Tempête : les 3 coups sur un seul dé');
+  const knight = real('chevalier'); knight.turn = 2; knight.enemy.intent = {charge: true}; knight.esig = null; E12.ensureDice(knight);
+  assert.deepEqual(E12.enemyDice(knight).map(d => d.k), ['charge', 'idle', 'idle']);
+  /* les dés sont lancés à chaque début de tour, avant le joueur */
+  const next = E12.act(real('loup'), {type: 'volley'});
+  assert.ok(next.events.some(e => e.t === 'foeRoll'));
+  assert.ok(next.events.findIndex(e => e.t === 'foeRoll') > next.events.findIndex(e => e.t === 'roll' && e.first));
+  assert.equal(E12.enemyDice(next.state).length, 2);
+});
+
+test('v12 sabotage : jamais pour un ennemi normal ni au tour 1, sur un dé libre seulement, et le Biome oriente le tirage', () => {
+  assert.deepEqual([E12.SABOTAGE.kinds, E12.SABOTAGE.cost, E12.SABOTAGE.chance], [['gel', 'brulure', 'malediction'], .15, {elite: .4, boss: .5}]);
+  const kinds = (enemy, biome, guardian) => { const seen = {}; let turns = 0;
+    for (let seed = 1; seed <= 40; seed++) { let c = E12.startCombat({...run({biome}), rng: seed * 7919, hp: 1e6, player: player({maxHp: 1e6})}, enemy, 1, {sabotage: true, guardian}); c.enemy.hp = c.enemy.maxHp = 1e9;
+      assert.equal(E12.enemyDice(c).some(d => E12.SABOTAGE.kinds.includes(d.k)), false, 'rien au tour 1');
+      for (let k = 0; k < 6; k++) { c = E12.act(c, {type: 'endTurn'}).state; turns++; const s = E12.enemyDice(c).filter(d => E12.SABOTAGE.kinds.includes(d.k));
+        assert.ok(s.length <= 1, 'un seul sabotage par tour'); if (s[0]) { seen[s[0].k] = (seen[s[0].k] || 0) + 1; assert.ok(s[0].die >= 0 && s[0].die < 5);
+          assert.equal(E12.enemyDice(c).length, 3); const soft = E12.intentView(c), full = E12.intentView({...c, edice: null}); assert.equal(soft.soft, true); assert.ok(Math.abs(soft.dmg - full.dmg * (1 - E12.SABOTAGE.cost)) <= 1, 'un tour de sabotage frappe 15 % moins fort'); assert.equal(soft.total, soft.dmg * soft.hits); } } }
+    return {seen, turns}; };
+  assert.deepEqual(kinds('loup').seen, {});
+  const elite = kinds('hydre'), boss = kinds('medusa'), guard = kinds('hydre', undefined, true);
+  const count = x => Object.values(x.seen).reduce((a, n) => a + n, 0);
+  assert.deepEqual(Object.keys(elite.seen).sort(), ['brulure', 'gel', 'malediction']);
+  assert.ok(Math.abs(count(elite) / elite.turns - .4) < .1, `Élite : environ 40 % des tours (${count(elite)}/${elite.turns})`);
+  assert.ok(Math.abs(count(boss) / boss.turns - .5) < .1, `Boss : environ 50 % des tours (${count(boss)}/${boss.turns})`);
+  assert.ok(count(guard) > count(elite), 'un Gardien sabote comme un Boss');
+  const forge = kinds('forgeron', 'forge').seen, givre = kinds('sentinelle_glace', 'givre').seen;
+  assert.ok(forge.brulure > forge.gel && forge.brulure > forge.malediction, 'Forge : surtout des Brûlures');
+  assert.ok(givre.gel > givre.brulure && givre.gel > givre.malediction, 'Givre : surtout du Gel');
+  /* combat « à plat » des tests de règles : pas de sabotage au hasard */
+  let flat = fight({}, 'hydre'); for (let k = 0; k < 8; k++) { flat = E12.act(flat, {type: 'endTurn'}).state; assert.equal(E12.enemyDice(flat).some(d => E12.SABOTAGE.kinds.includes(d.k)), false); }
+});
+
+test('v12 Gel : le dé visé reste sur sa face, ni relance ni verrouillage', () => {
+  const c = sabotaged('gel', 3);
+  assert.equal(E12.available(c).frozen, 3);
+  assert.equal(E12.act(c, {type: 'lock', k: 3}).error, 'frozen');
+  const out = play(c, 'reroll');
+  assert.equal(out.state.hand[3].f, 'or');
+  assert.equal(out.events[0].rolled[3], false);
+  /* le Gel du Seigneur Givre-Fer passe par un dé ennemi, tous les 2 tours */
+  const boss = play(fight({}, 'givrefer'), 'volley').state;
+  assert.equal(boss.turn, 2);
+  const ice = E12.enemyDice(boss).find(d => d.k === 'gel');
+  assert.ok(ice && ice.die === boss.frozen);
+});
+
+test('v12 Brûlure : des dégâts en lançant la barre, sauf si le dé est relancé avant', () => {
+  const c = sabotaged('brulure', 1), cost = E12.available(c).burn;
+  assert.deepEqual([E12.available(c).burnt, cost, E12.enemyDice(c)[2].v], [1, Math.max(1, Math.round(E12.SABOTAGE.burn * c.enemy.scale)), cost]);
+  /* gardé : la Brûlure frappe les PV sans passer par le Bouclier, avant la volée */
+  const kept = {...c, player: {...c.player, shield: 500}}, out = play(kept, 'volley');
+  const burn = out.events.find(e => e.t === 'hurt' && e.source === 'burn');
+  assert.deepEqual([burn.loss, burn.absorbed], [cost, 0]);
+  assert.ok(out.events.findIndex(e => e.t === 'burn') < out.events.findIndex(e => e.t === 'volley'));
+  assert.equal(out.state.burnt, null);
+  /* verrouillé pendant la relance : il brûle toujours */
+  const locked = play(play(c, {type: 'lock', k: 1}).state, 'reroll').state;
+  assert.equal(locked.burnt, 1);
+  /* relancé : les flammes s'éteignent, plus aucun dégât */
+  const rolled = play(c, 'reroll');
+  assert.equal(rolled.state.burnt, null);
+  assert.ok(rolled.events.some(e => e.t === 'quench' && e.die === 1));
+  assert.equal(E12.enemyDice(rolled.state)[2].done, true);
+  assert.equal(play(rolled.state, 'volley').events.some(e => e.source === 'burn'), false);
+  /* une Brûlure peut achever : la volée ne part pas */
+  const dying = play({...c, player: {...c.player, hp: 1}}, 'volley');
+  assert.equal(dying.state.over, 'lose');
+  assert.equal(dying.events.some(e => e.t === 'volley'), false);
+});
+
+test('v12 Malédiction : une Face Vide pour ce tour, hors combinaison, ni relancée ni verrouillée', () => {
+  assert.equal(Dice.FACES.vide.kind, 'V');
+  assert.equal(Dice.combo(['epee', 'epee', 'vide', 'vide', 'vide']).id, 'paire', 'les Faces Vides ne forment pas de combinaison');
+  assert.equal(Dice.combo(['vide', 'vide', 'vide', 'vide', 'vide']).id, null);
+  assert.equal(Dice.combo(['epee', 'joker', 'vide', 'or', 'bouclier']).id, 'paire', 'un Joker ne rejoint jamais une Face Vide');
+  assert.equal(Dice.setFace(Dice.forDeck('aventurier'), 0, 0, 'vide'), null, 'jamais sur un vrai dé');
+  assert.equal(Dice.SPECIAL.includes('vide'), false);
+  const c = sabotaged('malediction', 2);
+  assert.deepEqual([c.hand[2].f, E12.available(c).cursed], ['vide', 2]);
+  assert.equal(E12.act(c, {type: 'lock', k: 2}).error, 'cursed');
+  const rolled = play(c, 'reroll');
+  assert.equal(rolled.state.hand[2].f, 'vide');
+  assert.equal(rolled.events[0].rolled[2], false);
+  /* la volée joue 4 dés : le Bouclier maudit ne donne rien */
+  const out = play(c, 'volley');
+  assert.equal(out.events.some(e => e.t === 'shield'), false);
+  assert.equal(out.events.find(e => e.t === 'volley').combo, 'paire');
+  /* au tour suivant, le dé est de nouveau normal */
+  assert.equal(out.state.cursed, null);
+  assert.ok(out.state.hand.every(h => h.f !== 'vide' && h.was === undefined));
+});
+
+test('v12 relance forcée : à 0 Relance, −10 % des PV max, 2 fois par tour, jamais sous 1 PV', () => {
+  assert.deepEqual(E12.FORCE, {cost: .1, max: 2});
+  const base = fight({}, 'golem', ['epee', 'or', 'or', 'bouclier', 'surcharge']), cost = Math.round(base.player.maxHp * .1);
+  assert.equal(E12.available(base).force, false, 'pas tant qu’il reste des Relances');
+  assert.equal(E12.act(base, {type: 'force'}).error, 'force');
+  const dry = {...base, rolls: 0};
+  assert.deepEqual([E12.available(dry).force, E12.available(dry).forceCost, E12.available(dry).forceLeft, E12.available(dry).reroll], [true, cost, 2, false]);
+  assert.equal(E12.act(dry, {type: 'reroll'}).error, 'rolls');
+  const one = play({...dry, hand: dry.hand.map((h, k) => ({...h, lock: k < 2}))}, 'force');
+  assert.equal(one.state.player.hp, dry.player.hp - cost);
+  assert.deepEqual([one.state.rolls, one.state.forced], [0, 1]);
+  assert.deepEqual(one.events.find(e => e.t === 'force'), {t: 'force', cost, left: 1});
+  assert.deepEqual(one.events.find(e => e.t === 'roll').rolled, [false, false, true, true, true], 'les dés verrouillés ne bougent pas');
+  const two = play(one.state, 'force');
+  assert.equal(two.state.player.hp, dry.player.hp - 2 * cost);
+  assert.deepEqual([E12.available(two.state).force, E12.available(two.state).forceLeft], [false, 0]);
+  assert.equal(E12.act(two.state, {type: 'force'}).error, 'force', '2 fois par tour au plus');
+  /* le compteur repart au tour suivant */
+  assert.equal(play(two.state, 'volley').state.forced, 0);
+  /* pas assez de PV pour survivre au coût : bouton éteint */
+  const weak = {...dry, player: {...dry.player, hp: cost}};
+  assert.equal(E12.available(weak).force, false);
+  assert.equal(E12.act(weak, {type: 'force'}).error, 'force');
+  assert.equal(play({...dry, player: {...dry.player, hp: cost + 1}}, 'force').state.player.hp, 1);
+  /* tout est verrouillé : rien à relancer, rien à payer */
+  assert.equal(E12.available({...dry, hand: dry.hand.map(h => ({...h, lock: true}))}).force, false);
+  /* le sacrifice nourrit la Rune Frénésie, comme toute perte de PV */
+  const fr = play({...dry, runes: bar('frenesie')}, 'force');
+  assert.ok(fr.events.some(e => e.t === 'stack' && e.id === 'frenesie'));
+});
+
+test('v12 potions : Fiole de Relance, Huile de Miroir et Sceau d’Entrave', () => {
+  assert.deepEqual(Object.keys(E12.POTIONS), ['soin', 'energie', 'rage', 'bouclier', 'miroir', 'entrave']);
+  for (const p of Object.values(E12.POTIONS)) assert.ok(p.name[0] && p.name[1] && p.desc[0] && p.desc[1] && p.price > 0);
+  assert.equal(E12.POTIONS.energie.name[0], 'Fiole de Relance');
+  const withPot = (c, id) => ({...c, potions: [id, null]});
+  /* Fiole de Relance : +2 Relances tout de suite */
+  const base = fight({}, 'golem', ['epee', 'or', 'or', 'bouclier', 'surcharge']);
+  const vial = play(withPot({...base, rolls: 0}, 'energie'), {type: 'potion', slot: 0});
+  assert.deepEqual([vial.state.rolls, vial.state.potions[0], E12.available(vial.state).force], [2, null, false]);
+  /* Huile de Miroir : le second dé copie le premier, la combinaison suit */
+  const oil = withPot(base, 'miroir');
+  assert.equal(Dice.combo(oil.hand.map(h => h.f)).id, 'paire');
+  for (const bad of [{}, {from: 0}, {from: 0, to: 0}, {from: 9, to: 1}, {from: 1, to: 2}]) { const out = E12.act(oil, {type: 'potion', slot: 0, ...bad}); assert.equal(out.error, 'target'); assert.equal(out.state.potions[0], 'miroir', 'la potion n’est pas perdue'); }
+  const copied = play(oil, {type: 'potion', slot: 0, from: 1, to: 0});
+  assert.deepEqual(copied.state.hand.map(h => h.f), ['or', 'or', 'or', 'bouclier', 'surcharge']);
+  assert.equal(Dice.combo(copied.state.hand.map(h => h.f)).id, 'brelan');
+  assert.equal(copied.state.potions[0], null);
+  assert.deepEqual([copied.events[0].from, copied.events[0].to, copied.events[0].face], [1, 0, 'or']);
+  assert.equal(play(copied.state, 'volley').state.hand.length, 5);
+  /* sur un dé maudit : la copie chasse la Face Vide ; une Face Vide ne se copie pas */
+  const hex = withPot(sabotaged('malediction', 2), 'miroir');
+  assert.equal(E12.act(hex, {type: 'potion', slot: 0, from: 2, to: 0}).error, 'target');
+  const cleansed = play(hex, {type: 'potion', slot: 0, from: 0, to: 2}).state;
+  assert.deepEqual([cleansed.hand[2].f, cleansed.cursed, E12.enemyDice(cleansed)[2].done], ['epee', null, true]);
+  /* sur un dé gelé : il change de face mais reste gelé */
+  const iced = play(withPot(sabotaged('gel', 3), 'miroir'), {type: 'potion', slot: 0, from: 0, to: 3}).state;
+  assert.deepEqual([iced.hand[3].f, iced.frozen], ['epee', 3]);
+
+  /* Sceau d'Entrave : brise un dé de l'ennemi pour ce tour */
+  const seal = withPot(sabotaged('gel', 3), 'entrave'), before = E12.intentView(seal);
+  assert.deepEqual([before.strikes, before.total], [[before.dmg], E12.enemyDice(seal)[0].v + E12.enemyDice(seal)[1].v]);
+  for (const bad of [{}, {die: 7}]) assert.equal(E12.act(seal, {type: 'potion', slot: 0, ...bad}).error, 'target');
+  const broken = play(seal, {type: 'potion', slot: 0, die: 0}).state, small = E12.enemyDice(seal)[1].v;
+  assert.equal(E12.enemyDice(broken)[0].x, true);
+  assert.deepEqual(E12.intentView(broken).strikes, [small], 'il ne reste que le petit dé');
+  assert.equal(E12.act(withPot(broken, 'entrave'), {type: 'potion', slot: 0, die: 0}).error, 'target', 'pas deux fois le même dé');
+  const hp = c => play({...c, player: {...c.player, shield: 0}}, 'endTurn').state.player.hp;
+  assert.equal(seal.player.hp - hp(broken), small);
+  /* les deux dés d'attaque brisés : il ne frappe pas du tout */
+  const both = play(withPot(broken, 'entrave'), {type: 'potion', slot: 0, die: 1}).state;
+  assert.deepEqual([E12.intentView(both).strikes, E12.intentView(both).hits, hp(both)], [[], 0, seal.player.hp]);
+  /* un sabotage brisé est défait tout de suite */
+  assert.equal(play(seal, {type: 'potion', slot: 0, die: 2}).state.frozen, null);
+  assert.equal(play(withPot(sabotaged('brulure', 1), 'entrave'), {type: 'potion', slot: 0, die: 2}).state.burnt, null);
+  const freed = play(withPot(sabotaged('malediction', 2), 'entrave'), {type: 'potion', slot: 0, die: 2}).state;
+  assert.deepEqual([freed.hand[2].f, freed.cursed], ['bouclier', null]);
+  /* Garde, effets : un dé brisé n'agit pas */
+  const g = real('golem'); assert.deepEqual(E12.enemyDice(g).map(d => d.k), ['guard', 'guard']);
+  const cut = play(withPot(g, 'entrave'), {type: 'potion', slot: 0, die: 0}).state;
+  assert.equal(E12.intentView(cut).guard, E12.enemyDice(g)[1].v);
+  assert.equal(play(cut, 'endTurn').state.enemy.guard, E12.enemyDice(g)[1].v);
+  const spider = withPot(real('araignee'), 'entrave'), venom = E12.enemyDice(spider).findIndex(d => d.k === 'poison');
+  assert.ok(venom >= 0);
+  const safe = play(play(spider, {type: 'potion', slot: 0, die: venom}).state, 'endTurn');
+  assert.equal(safe.state.player.poison, false, 'le Venin brisé n’empoisonne pas');
+  assert.ok(safe.events.some(e => e.t === 'hurt' && e.loss > 0), 'mais la morsure touche quand même');
+  /* la Tempête brisée rend la Relance volée */
+  const storm = real('blizzard'); storm.turn = 3; storm.enemy.intent = E12.ENEMIES.blizzard.intent(3); storm.esig = null; E12.ensureDice(storm); storm.rolls = 1;
+  assert.equal(play(withPot(storm, 'entrave'), {type: 'potion', slot: 0, die: 2}).state.rolls, 2);
+  /* un dé éteint ne se brise pas */
+  const knight = real('chevalier'); knight.enemy.intent = {charge: true}; knight.esig = null; E12.ensureDice(knight);
+  assert.equal(E12.act(withPot(knight, 'entrave'), {type: 'potion', slot: 0, die: 1}).error, 'target');
+});
+
+test('v12 : une sauvegarde d’avant les dés ennemis se joue quand même', () => {
+  const old = real('loup'); delete old.edice; delete old.esig; delete old.erng; delete old.sabotage;
+  assert.deepEqual(E12.enemyDice(old), []);
+  assert.deepEqual(E12.intentView(old).strikes.length, 2);
+  const out = play(old, 'volley');
+  assert.equal(E12.enemyDice(out.state).length, 2);
+  assert.equal(E12.enemyDice(E12.ensureDice({...old})).length, 2);
+});
