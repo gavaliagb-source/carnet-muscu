@@ -842,8 +842,7 @@ async function main() {
     assert.deepEqual([vWares[0], vWares[1].length, vWares[2], vWares[3].length], [35, 3, 30, 3]);
     await page.click('#rogue [data-rg="boost"]');
     assert.equal(await page.locator('#rogue [data-rg="boostpick"]').count(), 3);
-    /* v12.1 : Écho, Croissance et Berserk attendent leur illustration (icône du jeu à la place) */
-    assert.equal(await page.locator('#rogue [data-rg="boostpick"] img').count(), vWares[1].filter(f => !['echo', 'croissance', 'berserk'].includes(f)).length, 'le Booster montre l’illustration de chaque face qui en a une');
+    assert.equal(await page.locator('#rogue [data-rg="boostpick"] img').count(), 3, 'le Booster montre les illustrations des 3 faces');
     await page.locator('#rogue [data-rg="boostpick"]').nth(1).click();
     assert.equal(await page.locator('#rogue [data-rg="boostface"]').count(), 30, 'les 30 faces de tes dés');
     assert.equal(await page.locator('#rogue [data-rg="boostface"] img').count(), 30, 'la grille 5 × 6 montre les illustrations');
@@ -921,7 +920,7 @@ async function main() {
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.gold = 300; r.phase = 'shop'; r.nodeType = 'shop'; const o = RogueEngine.openShop(r); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}}); RogueUI.draw(); });
     await page.waitForFunction(() => [...document.querySelectorAll('#rogue .dnjdcard img, #rogue .dnjscroll img')].every(n => n.complete && n.naturalWidth > 0));
     const srcs = await page.evaluate(() => [...new Set([...document.querySelectorAll('#rogue .dnjstall img')].map(n => n.getAttribute('src').split('/').pop()))]);
-    for (const f of ['shop_booster.webp', 'shop_combo.webp', 'shop_scroll.webp', 'shop_prisme.webp']) assert.ok(srcs.includes(f), f + ' affichée en Boutique');
+    for (const f of ['shop_booster.webp', 'shop_combo.webp', 'shop_trempe.webp', 'shop_scroll.webp', 'shop_prisme.webp']) assert.ok(srcs.includes(f), f + ' affichée en Boutique');
     const cards = await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdcard')].map(n => { const b = n.getBoundingClientRect(), tg = n.querySelector('.dnjtag').getBoundingClientRect(), im = n.querySelector('.dnjdart').getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height), Math.round(b.width), Math.round(tg.bottom - b.top), Math.round(im.top - b.top), [...n.children].map(c => c.tagName).join()]; }));
     assert.equal(cards.length, 3, 'Booster, Sceau et Trempe de Dé');
     assert.deepEqual(cards[1].slice(0, 5), cards[2].slice(0, 5), 'la Trempe de Dé est alignée comme les deux autres');
