@@ -7,7 +7,7 @@ const RogueUI = (() => {
   const KEY_MAX = 5, START_KEYS = 3, UNLOCK_LV = 5;
   const PAY = {win: 5, winCap: 30, boss: 50, infinite: 10, cap: 150, tier: .05};
   /* Images déjà livrées dans assets/dungeon/ (sans l'extension .webp). Tant qu'une image manque, un dessin de remplacement est affiché, sans requête réseau. */
-  const ART = new Set(['arena_dungeon_bg', 'boss_medusa', 'boss_givre_blizzard', 'boss_forge_titan', 'boss_neant_archonte', 'enemy_givre_revenant', 'enemy_givre_sentinelle', 'enemy_forge_golem', 'enemy_forge_forgeron', 'enemy_neant_acolyte', 'enemy_neant_gardien', 'biome_givre_arena', 'biome_givre_map', 'biome_forge_arena', 'biome_forge_map', 'biome_neant_arena', 'biome_neant_map', 'rune_alambic', 'rune_armure', 'rune_avarice', 'rune_banquier', 'rune_berserk', 'rune_cascade', 'rune_catalyseur', 'rune_client', 'rune_collection', 'rune_couronne', 'rune_destin', 'rune_elan', 'rune_erudit', 'rune_execution', 'rune_forgeron', 'rune_frenesie', 'rune_horloge', 'rune_marteau', 'rune_oeil', 'rune_pacte', 'rune_phenix', 'rune_riposte', 'rune_sablier_noir', 'rune_scalpel', 'campfire_bg', 'shop_bg', 'potion_soin', 'potion_energie', 'potion_rage', 'potion_bouclier', 'relic_calice', 'relic_sceau', 'relic_maudite', 'relic_coeurtitan', 'relic_ages', 'relic_roi', 'relic_sablier', 'relic_coeur', 'relic_jeton', 'relic_pierre', 'relic_bandage', 'relic_bourse', 'relic_egide', 'relic_croc', 'boss_colosse', 'boss_devoreur', 'boss_givrefer', 'elite_alchimiste', 'elite_chevalier', 'elite_hydre', 'mob_araignee', 'mob_golem', 'mob_loup', 'mob_sentinelle', 'mob_spectre', 'rune_bastion', 'rune_belier', 'rune_citadelle', 'rune_contre', 'rune_critique', 'rune_dette', 'rune_echo', 'rune_epines', 'rune_familier', 'rune_faucheuse', 'rune_hemorragie', 'rune_lame', 'rune_lingot', 'rune_metronome', 'rune_midas', 'rune_miroir', 'rune_plaie', 'rune_rempart', 'rune_sanguinaire', 'rune_surcharge', 'rune_tempete', 'rune_tempo', 'rune_titan', 'rune_vampire']);
+  const ART = new Set(['arena_dungeon_bg', 'boss_medusa', 'boss_givre_blizzard', 'boss_forge_titan', 'boss_neant_archonte', 'enemy_givre_revenant', 'enemy_givre_sentinelle', 'enemy_forge_golem', 'enemy_forge_forgeron', 'enemy_neant_acolyte', 'enemy_neant_gardien', 'biome_givre_arena', 'biome_givre_map', 'biome_forge_arena', 'biome_forge_map', 'biome_neant_arena', 'biome_neant_map', 'rune_alambic', 'rune_armure', 'rune_avarice', 'rune_banquier', 'rune_berserk', 'rune_cascade', 'rune_catalyseur', 'rune_client', 'rune_collection', 'rune_couronne', 'rune_destin', 'rune_elan', 'rune_erudit', 'rune_execution', 'rune_forgeron', 'rune_frenesie', 'rune_horloge', 'rune_marteau', 'rune_oeil', 'rune_pacte', 'rune_phenix', 'rune_riposte', 'rune_sablier_noir', 'rune_scalpel', 'campfire_bg', 'shop_bg', 'potion_soin', 'potion_energie', 'potion_rage', 'potion_bouclier', 'relic_calice', 'relic_sceau', 'relic_maudite', 'relic_coeurtitan', 'relic_ages', 'relic_roi', 'relic_sablier', 'relic_coeur', 'relic_jeton', 'relic_pierre', 'relic_bandage', 'relic_bourse', 'relic_egide', 'relic_croc', 'boss_colosse', 'boss_devoreur', 'boss_givrefer', 'elite_alchimiste', 'elite_chevalier', 'elite_hydre', 'mob_araignee', 'mob_golem', 'mob_loup', 'mob_sentinelle', 'mob_spectre', 'rune_bastion', 'rune_belier', 'rune_citadelle', 'rune_contre', 'rune_critique', 'rune_dette', 'rune_echo', 'rune_epines', 'rune_familier', 'rune_faucheuse', 'rune_hemorragie', 'rune_lame', 'rune_lingot', 'rune_metronome', 'rune_midas', 'rune_miroir', 'rune_plaie', 'rune_rempart', 'rune_sanguinaire', 'rune_surcharge', 'rune_tempete', 'rune_tempo', 'rune_titan', 'rune_vampire', 'face_epee', 'face_bouclier', 'face_surcharge', 'face_or', 'face_poison', 'face_epee2', 'face_epineux', 'face_surcharge2', 'face_lingot', 'face_joker']);
   const ART_DIR = 'assets/dungeon/';
   const t = (fr, en) => T(fr, en);
   /* Une run ou un combat sauvegardé par une version plus ancienne n'a pas encore de sacoche ni de Reliques : on les ajoute, sinon l'écran reste noir */
@@ -61,7 +61,11 @@ const RogueUI = (() => {
   /* Dés Runiques : icône et couleur de chaque famille de face, et petit badge des faces spéciales */
   const KIND_I = {E: ['combat', '#ef6b6b'], B: ['shield', '#7dd3fc'], S: ['zap', '#f5b942'], O: ['coin', '#ffc857'], P: ['drop', '#8fd05a'], J: ['star', '#c084fc']};
   const FACE_TAG = {epee2: '×2', surcharge2: '×2', poison2: '×2', lingot: '×3'};
-  const faceHtml = (f, size = 30) => { const d = E.Dice.FACES[f] || E.Dice.FACES.epee, k = KIND_I[d.kind]; return `<span class="dnjface" style="--fc:${k[1]}">${i(k[0], size)}${FACE_TAG[f] ? `<u>${FACE_TAG[f]}</u>` : f === 'epineux' ? `<u>${i('combat', 11)}</u>` : ''}</span>`; };
+  /* Chaque face a son illustration (Poison+ reprend celle du Poison, avec un badge ×2). Sans image, on retombe sur l'icône. */
+  const FACE_ART = {poison2: 'face_poison'};
+  const faceHtml = (f, size = 30) => { const d = E.Dice.FACES[f] || E.Dice.FACES.epee, k = KIND_I[d.kind], file = FACE_ART[f] || 'face_' + f;
+    if (ART.has(file)) return `<span class="dnjface img" style="--fc:${k[1]}">${art(file, '')}${FACE_ART[f] && FACE_TAG[f] ? `<u>${FACE_TAG[f]}</u>` : ''}</span>`;
+    return `<span class="dnjface" style="--fc:${k[1]}">${i(k[0], size)}${FACE_TAG[f] ? `<u>${FACE_TAG[f]}</u>` : f === 'epineux' ? `<u>${i('combat', 11)}</u>` : ''}</span>`; };
   const kindName = k => k === 'J' ? name(E.Dice.FACES.joker.name) : name(E.Dice.FACES[E.Dice.KINDS[k]].name);
   const comboText = (id, levels) => name(E.Dice.COMBOS[id].desc).replace('#', num(E.Dice.multOf(levels, id)));
   const ACT_I = {basic: ['combat', '#ef6b6b'], parry: ['shield', '#7dd3fc'], skill: ['star', '#c084fc'], weapon: ['zap', '#ffb020']};
@@ -529,7 +533,16 @@ const RogueUI = (() => {
       else if (ev.t === 'poisonTick') { RogueSfx.play('bleed'); view.ehp -= ev.dmg; float('.dnjenemy', R.fmt(ev.dmg), 'bleed'); bars(); await wait(300); }
       else if (ev.t === 'gust') { gustNote = true; }
       else if (ev.t === 'roll' && ev.first) { if (ev.rolls > E.ROLLS) pendingAp = ev.rolls - E.ROLLS; }
-      else if (ev.t === 'roll') { RogueSfx.play('reroll'); if (el) el.querySelectorAll('.dnjdie').forEach((n, k) => { if (ev.rolled[k]) n.classList.add('roll'); }); await wait(330); }
+      else if (ev.t === 'roll') {
+        /* Roulement : chaque dé relancé décolle l'un après l'autre, et sa nouvelle face apparaît pendant qu'il tourne */
+        RogueSfx.play('reroll');
+        const dice = el ? [...el.querySelectorAll('.dnjdie')] : [];
+        dice.forEach((n, k) => { if (ev.rolled[k]) { n.style.animationDelay = (k * 35) + 'ms'; const inner = n.querySelector('.dnjdiein'); if (inner) inner.style.animationDelay = (k * 35) + 'ms'; n.classList.remove('hot'); n.classList.add('roll'); } });
+        await wait(200);
+        dice.forEach((n, k) => { const inner = n.querySelector('.dnjdiein'); if (ev.rolled[k] && inner) inner.innerHTML = faceHtml(ev.hand[k], 30); });
+        try { haptic(12); } catch (e) {}
+        await wait(360);
+      }
       else if (ev.t === 'win') RogueSfx.play('win');
       else if (ev.t === 'lose') RogueSfx.play('lose');
     }
@@ -558,7 +571,7 @@ const RogueUI = (() => {
     el.classList.remove('busy');
     if (out.state.over) { draw(); await new Promise(done => setTimeout(done, 700)); if (st().combat === out.state) combatDone(); return; }
     draw();
-    if (action.type === 'volley') { RogueSfx.play('reroll'); if (el) el.querySelectorAll('.dnjdie').forEach(n => n.classList.add('roll')); }
+    if (action.type === 'volley') { RogueSfx.play('reroll'); if (el) el.querySelectorAll('.dnjdie').forEach((n, k) => { n.style.animationDelay = (k * 35) + 'ms'; n.classList.add('roll'); }); }
     /* Relances bonus du nouveau tour (Parade parfaite, Métronome, Calice) : on le montre, sinon on ne comprend pas pourquoi on en a 3 */
     if (pendingAp > 0) { RogueSfx.play('ap'); float('.dnjdicebox', '+' + pendingAp + ' ' + t(pendingAp > 1 ? 'Relances bonus' : 'Relance bonus', pendingAp > 1 ? 'bonus Rerolls' : 'bonus Reroll'), 'ap'); bump('.dnjdbtns', 'gain'); pendingAp = 0; }
     if (gustNote) { float('.dnjdicebox', t('Tempête : −1 Relance ce tour', 'Storm: −1 Reroll this turn'), 'note wide'); gustNote = false; }
@@ -779,7 +792,7 @@ const RogueUI = (() => {
     const banner = k.id ? `<b>${esc(name(D.COMBOS[k.id].name))} <i>${t('Niv.', 'Lv.')} ${k.level}</i></b><strong>×${num(k.mult)}</strong><small>${k.kinds.map(kindName).join(' + ')}</small>`
       : `<b>${t('Aucune combinaison', 'No combination')}</b><strong>×1</strong><small>${t('Touche pour voir les combinaisons', 'Tap to see the combinations')}</small>`;
     const dice = c.hand.map((h, n) => { const d = D.FACES[h.f], ice = can.frozen === n, hot = k.id && k.kinds.includes(k.as[n]);
-      return `<button class="dnjdie${h.lock ? ' lock' : ''}${ice ? ' frozen' : ''}${hot ? ' hot' : ''}" style="--fc:${KIND_I[d.kind][1]}" data-rg="die" data-k="${n}" aria-pressed="${h.lock}" aria-label="${t('Dé', 'Die')} ${n + 1} : ${esc(name(d.name))}${h.lock ? ', ' + t('verrouillé', 'locked') : ''}${ice ? ', ' + t('gelé', 'frozen') : ''}">${faceHtml(h.f, 30)}<em>${esc(name(d.name))}</em>${h.lock || ice ? `<s>${i('lock', 11)}</s>` : ''}</button>`; }).join('');
+      return `<button class="dnjdie${h.lock ? ' lock' : ''}${ice ? ' frozen' : ''}${hot ? ' hot' : ''}" style="--fc:${KIND_I[d.kind][1]}" data-rg="die" data-k="${n}" aria-pressed="${h.lock}" aria-label="${t('Dé', 'Die')} ${n + 1} : ${esc(name(d.name))}${h.lock ? ', ' + t('verrouillé', 'locked') : ''}${ice ? ', ' + t('gelé', 'frozen') : ''}"><span class="dnjdiein">${faceHtml(h.f, 30)}</span>${h.lock || ice ? `<s>${i('lock', 12)}</s>` : ''}</button>`; }).join('');
     const weaponLine = v.dice.weaponReady ? t(`${name(w.name)} prête : ta 1re Épée devient l’Attaque d’arme`, `${name(w.name)} ready: your 1st Sword becomes the Weapon attack`) : t(`${name(w.name)} : prête dans ${v.dice.weaponIn} tour${v.dice.weaponIn > 1 ? 's' : ''}`, `${name(w.name)}: ready in ${v.dice.weaponIn} turn${v.dice.weaponIn > 1 ? 's' : ''}`);
     return `${top(r, t(`Étage ${c.floor}`, `Floor ${c.floor}`) + ' · ' + t(`Tour ${c.turn}`, `Turn ${c.turn}`))}
       ${belt(r)}${runeBar(c.runes, true)}
@@ -855,7 +868,7 @@ const RogueUI = (() => {
         <div class="dnjfoot"><button class="dnjbtn" data-rg="shopback">${t('Retour', 'Back')}</button></div>`; }
     const D = E.Dice, bo = r.pending.boost;
     if (bo && bo.pick == null) return `${top(r, t('Booster de Faces', 'Face Booster'))}<div class="dnjbody"><div class="dnjcard"><b>${t('Choisis 1 face parmi 3', 'Pick 1 face out of 3')}</b><small>${t(`Elle remplacera une face d’un de tes 5 dés. Prix : ${shop.booster.price} Or.`, `It will replace one face of one of your 5 dice. Price: ${shop.booster.price} Gold.`)}</small></div>
-      ${shop.booster.faces.map((f, n) => `<button class="dnjoffer" data-rg="boostpick" data-k="${n}"><span class="dnjrune" style="--rc:${KIND_I[D.FACES[f].kind][1]}">${faceHtml(f, 26)}</span><span><b style="color:${KIND_I[D.FACES[f].kind][1]}">${esc(name(D.FACES[f].name))}</b><small>${esc(name(D.FACES[f].desc))}</small></span></button>`).join('')}</div>
+      ${shop.booster.faces.map((f, n) => `<button class="dnjoffer" data-rg="boostpick" data-k="${n}"><span class="dnjrune dnjfacet" style="--rc:${KIND_I[D.FACES[f].kind][1]}">${faceHtml(f, 26)}</span><span><b style="color:${KIND_I[D.FACES[f].kind][1]}">${esc(name(D.FACES[f].name))}</b><small>${esc(name(D.FACES[f].desc))}</small></span></button>`).join('')}</div>
       <div class="dnjfoot"><button class="dnjbtn" data-rg="boostback">${t('Retour', 'Back')}</button></div>`;
     if (bo) { const f = shop.booster.faces[bo.pick], dice = D.valid(r.dice) ? r.dice : D.forDeck(r.deck);
       return `${top(r, t('Booster de Faces', 'Face Booster'))}<div class="dnjbody"><div class="dnjcard"><b>${t(`Quelle face remplacer par ${name(D.FACES[f].name)} ?`, `Which face to replace with ${name(D.FACES[f].name)}?`)}</b><small>${t('Touche une face d’un de tes dés. Le remplacement vaut pour toute la run.', 'Tap a face on one of your dice. The swap lasts for the whole run.')}</small></div>
@@ -1302,12 +1315,26 @@ const RogueUI = (() => {
 .dnjcombo b{font-size:14px;color:#eef0f3;white-space:nowrap}.dnjcombo b i{font-style:normal;font-size:11px;color:#8d95a3;font-weight:800}.dnjcombo strong{font-size:17px;font-weight:900;color:#8d95a3}.dnjcombo small{flex:1;text-align:right;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dnj .dnjcombo.on{border-color:#f5b942;background:linear-gradient(160deg,#3a2c0c,#1d1a12);box-shadow:0 0 18px -6px #f5b942}.dnjcombo.on b{color:#ffe2a3}.dnjcombo.on strong{color:#f5b942}.dnjcombo.gain{animation:dnjGain .5s ease-out}
 .dnjdice{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
-.dnj .dnjdie{position:relative;aspect-ratio:1;min-height:52px;border-radius:14px;border:2px solid color-mix(in srgb,var(--fc) 45%,#20242b);background:linear-gradient(160deg,color-mix(in srgb,var(--fc) 16%,#1b1f26),#14171c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;color:var(--fc);transition:transform .12s,box-shadow .12s}
-.dnjdie em{font-style:normal;font-size:9.5px;font-weight:800;color:#c9cfd9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1}
-.dnjdie.hot{box-shadow:0 0 14px -3px var(--fc)}.dnj .dnjdie.lock{border-color:#c6f135;background:linear-gradient(160deg,#2b3510,#161a0c);transform:translateY(-4px);box-shadow:0 5px 0 -1px #c6f13566}
-.dnjdie s{position:absolute;top:3px;right:4px;color:#c6f135;text-decoration:none;line-height:0}.dnj .dnjdie.frozen{border-color:#7dd3fc;background:linear-gradient(160deg,#17324a,#132030);box-shadow:inset 0 0 16px #7dd3fc44}.dnjdie.frozen s{color:#7dd3fc}
-.dnjdie:active{transform:scale(.94)}.dnjdie.roll{animation:dnjRoll .32s ease-out}@keyframes dnjRoll{0%{transform:rotate(0) scale(1)}40%{transform:rotate(-14deg) scale(.86)}75%{transform:rotate(10deg) scale(1.06)}100%{transform:rotate(0) scale(1)}}
+.dnj .dnjdie{position:relative;aspect-ratio:1;min-height:52px;padding:0;border:0;border-radius:15px;background:#0c0d10;color:var(--fc);transform:translateY(0);transition:transform .14s cubic-bezier(.3,1.5,.5,1),box-shadow .14s;
+  /* relief : tranche sombre sous le dé, ombre portée, puis liseré clair en haut */
+  box-shadow:0 5px 0 #06070a,0 9px 14px -3px #000c,0 0 0 1px #000}
+.dnjdiein{position:absolute;inset:0;border-radius:15px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,color-mix(in srgb,var(--fc) 16%,#1b1f26),#14171c)}
+.dnjdiein::after{content:"";position:absolute;inset:0;border-radius:15px;pointer-events:none;box-shadow:inset 0 2px 1px #ffffff38,inset 0 -5px 7px #000b,inset 2px 0 2px #ffffff14,inset -2px 0 3px #0008;background:linear-gradient(155deg,#ffffff1f 0%,#fff0 34%,#0000 62%,#00000059 100%)}
+.dnjface.img{display:block;width:100%;height:100%}.dnjface.img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}.dnjface.img u{right:2px;bottom:2px;font-size:10px;background:#0d0f13e6}
+/* cadre doré : dé verrouillé ou dé d'une combinaison */
+.dnj .dnjdie.hot,.dnj .dnjdie.lock{box-shadow:0 0 0 2.5px #ffd24a,0 0 0 4px #7a5200,0 0 16px 3px #ffc83d99,0 5px 0 #06070a,0 9px 14px -3px #000c}
+.dnj .dnjdie.lock{transform:translateY(-6px);box-shadow:0 0 0 2.5px #ffd24a,0 0 0 4px #7a5200,0 0 18px 4px #ffc83dbb,0 11px 0 -2px #06070a,0 16px 16px -4px #000d}
+.dnjdie.hot .dnjdiein::after,.dnjdie.lock .dnjdiein::after{box-shadow:inset 0 0 0 1px #fff3b0aa,inset 0 2px 1px #ffffff55,inset 0 -5px 7px #000a}
+.dnjdie s{position:absolute;top:-6px;right:-5px;z-index:2;width:20px;height:20px;border-radius:50%;background:#ffd24a;color:#3a2600;display:flex;align-items:center;justify-content:center;text-decoration:none;line-height:0;box-shadow:0 2px 4px #000a}
+.dnj .dnjdie.frozen{box-shadow:0 0 0 2.5px #7dd3fc,0 0 14px 2px #7dd3fc88,0 5px 0 #06070a,0 9px 14px -3px #000c}.dnjdie.frozen .dnjdiein{filter:saturate(.45) brightness(.9)}.dnjdie.frozen .dnjdiein::after{background:linear-gradient(160deg,#bfe9ff66,#7dd3fc22 55%,#0b2a4466)}.dnjdie.frozen s{background:#7dd3fc;color:#06283d}
+.dnjdie:active{transform:translateY(2px) scale(.96)}
+/* roulement : le dé décolle, tourne sur lui-même et retombe avec un petit rebond */
+.dnjdie.roll{animation:dnjRoll .42s cubic-bezier(.3,.7,.3,1)}.dnjdie.roll .dnjdiein{animation:dnjRollIn .42s linear}
+@keyframes dnjRoll{0%{transform:translateY(0) rotate(0) scale(1)}30%{transform:translateY(-16px) rotate(-170deg) scale(.82)}62%{transform:translateY(-5px) rotate(-330deg) scale(.96)}82%{transform:translateY(3px) rotate(-366deg) scale(1.05)}100%{transform:translateY(0) rotate(-360deg) scale(1)}}
+@keyframes dnjRollIn{0%{filter:blur(0) brightness(1)}35%{filter:blur(2.5px) brightness(1.5)}70%{filter:blur(1.5px) brightness(1.25)}100%{filter:blur(0) brightness(1)}}
+@media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjdiein{animation:none}}
 .dnjface{position:relative;display:inline-flex;color:var(--fc);line-height:0}.dnjface u{position:absolute;right:-9px;bottom:-4px;text-decoration:none;font-size:9.5px;font-weight:900;line-height:1;padding:2px 3px;border-radius:6px;background:#0d0f13;color:var(--fc);border:1px solid var(--fc);display:inline-flex}
+.dnjdice{padding:8px 3px 6px}.dnjfacet{overflow:hidden;padding:0}.dnjdlist i,.dnjdeckf i,.dnj .dnjdpick button{overflow:hidden;padding:0;position:relative;box-shadow:0 2px 0 #06070a,inset 0 1px 0 #ffffff22}
 .dnjplan{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;min-height:22px}.dnjplan span,.dnjplan b{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:800;padding:2px 7px;border-radius:999px;background:#ffffff0d;color:var(--fc,#c9cfd9)}.dnjplan b{color:#ffe2a3;background:#f5b9421f}
 .dnjwline{text-align:center;color:#8d95a3;font-size:11px;line-height:1.2}.dnjdbtns{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}.dnjdbtns .dnjbtn{padding:12px 8px;font-size:14.5px}.dnjdbtns .dnjbtn[aria-disabled="true"]{opacity:.45}.dnjdbtns.gain{animation:dnjGain .5s ease-out}
 .dnj.busy .dnjdicebox{opacity:.75;pointer-events:none}.dnj .dnjdicebtn{color:#c9cfd9}
@@ -1317,7 +1344,7 @@ const RogueUI = (() => {
 .dnjdpick{display:grid;gap:8px}.dnjdpick div{display:flex;align-items:center;gap:6px}.dnjdpick b{width:42px;font-size:12px;color:#aeb6c2}.dnj .dnjdpick button{flex:1;aspect-ratio:1;max-width:52px;min-height:42px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--fc) 50%,#20242b);background:#1b1f26;display:inline-flex;align-items:center;justify-content:center}
 .dnjwares.duo{display:flex;gap:12px;justify-content:center}.dnjwares.duo .dnjware{flex:1;max-width:170px;flex-direction:row;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}.dnj .dnjpopin{max-height:88vh;overflow-y:auto}
 .dnjwlab{display:block;font-size:10px;line-height:1.15;color:#c9cfd9;text-align:center}
-@media (max-height:680px){.dnjdie{min-height:44px}.dnjdie em{display:none}.dnjwline{display:none}.dnjdbtns .dnjbtn{padding:9px 8px}}
+@media (max-height:680px){.dnjdie{min-height:44px}.dnjwline{display:none}.dnjdbtns .dnjbtn{padding:9px 8px}}
 .dnj .dnjlogb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.dnj .dnjlogb .dnjbtn{flex:1 1 140px}.dnj .dnjpopf{flex-wrap:wrap}
 .dnj .dnjseedtag{background:#ffffff10;border:1px solid #3a4050;border-radius:99px;padding:5px 12px;color:#c9cfd8;font:700 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
 @media (max-height:700px){.dnjrune{width:56px;height:56px}.dnjslots.n5 .dnjrune{width:52px;height:52px}.dnjslots.n6 .dnjrune{width:47px;height:47px}.dnjport{width:min(34vw,130px)}.dnjact{min-height:50px;padding:8px 10px}.dnjtotal{font-size:28px}}

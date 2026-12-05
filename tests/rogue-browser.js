@@ -781,12 +781,24 @@ async function main() {
     assert.ok(await page.evaluate(() => { const b = document.querySelector('#rogue [data-rg="volley"]').getBoundingClientRect(); return b.bottom <= innerHeight; }), 'les boutons sont visibles sans défiler');
     assert.ok(/Brelan/.test(await page.locator('#rogue .dnjcombo').innerText()) && /×1,75/.test(await page.locator('#rogue .dnjcombo').innerText()), 'la combinaison est détectée en direct');
     assert.equal(await page.locator('#rogue .dnjdie.hot').count(), 3, 'les dés de la combinaison sont mis en valeur');
+    /* v11.1 : chaque dé montre son illustration en plein cadre, avec un cadre doré sur la combinaison */
+    await page.waitForFunction(() => [...document.querySelectorAll('#rogue .dnjdie img')].length === 5 && [...document.querySelectorAll('#rogue .dnjdie img')].every(n => n.complete && n.naturalWidth > 0), null, {timeout: 15000});
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdie img')].map(n => n.getAttribute('src').split('/').pop())), ['face_epee.webp', 'face_or.webp', 'face_epee.webp', 'face_bouclier.webp', 'face_epee.webp']);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdie')].every(n => { const d = n.getBoundingClientRect(), m = n.querySelector('img').getBoundingClientRect(); return Math.abs(d.width - m.width) < 2 && Math.abs(d.height - m.height) < 2; })), 'l’image remplit tout le dé');
+    const glow = await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdie')].map(n => /255, 210, 74/.test(getComputedStyle(n).boxShadow)));
+    assert.deepEqual(glow, [true, false, true, false, true], 'cadre doré sur les 3 dés du Brelan seulement');
+    assert.ok(await page.evaluate(() => /0px 5px 0px/.test(getComputedStyle(document.querySelectorAll('#rogue .dnjdie')[1]).boxShadow)), 'relief : tranche sous le dé');
     /* Verrouiller les 3 Épées, relancer les 2 autres */
     for (const k of [0, 2, 4]) await page.locator('#rogue .dnjdie').nth(k).click();
     assert.deepEqual(await page.evaluate(() => S.rogue.combat.hand.map(h => h.lock)), [true, false, true, false, true]);
     assert.equal(await page.locator('#rogue .dnjdie.lock').count(), 3);
     assert.equal(await page.locator('#rogue .dnjdie[aria-pressed="true"]').count(), 3);
-    await page.click('#rogue [data-rg="roll"]'); await idle();
+    assert.ok(await page.evaluate(() => [0, 2, 4].every(k => /255, 210, 74/.test(getComputedStyle(document.querySelectorAll('#rogue .dnjdie')[k]).boxShadow))), 'cadre doré sur les dés verrouillés');
+    await page.click('#rogue [data-rg="roll"]');
+    await page.waitForFunction(() => document.querySelectorAll('#rogue .dnjdie.roll').length === 2, null, {timeout: 5000});
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdie')].map(n => n.classList.contains('roll'))), [false, true, false, true, false], 'seuls les dés relancés roulent');
+    await idle();
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdie img')].map(n => n.getAttribute('src').split('/').pop().replace('face_', '').replace('.webp', ''))), await page.evaluate(() => S.rogue.combat.hand.map(h => h.f)), 'après le roulement, chaque dé montre sa nouvelle face');
     assert.deepEqual(await page.evaluate(() => [S.rogue.combat.rolls, S.rogue.combat.hand.filter(h => h.f === 'epee').length >= 3, S.rogue.combat.hand[0].f, S.rogue.combat.hand[2].f, S.rogue.combat.hand[4].f]), [1, true, 'epee', 'epee', 'epee'], 'seuls les dés libres sont relancés');
     assert.ok(/\(1\/2\)/.test(await page.locator('#rogue [data-rg="roll"]').innerText()));
     await page.click('#rogue [data-rg="roll"]'); await idle();
@@ -814,8 +826,10 @@ async function main() {
     assert.deepEqual([vWares[0], vWares[1].length, vWares[2], vWares[3].length], [35, 3, 30, 3]);
     await page.click('#rogue [data-rg="boost"]');
     assert.equal(await page.locator('#rogue [data-rg="boostpick"]').count(), 3);
+    assert.equal(await page.locator('#rogue [data-rg="boostpick"] img').count(), 3, 'le Booster montre les illustrations des 3 faces');
     await page.locator('#rogue [data-rg="boostpick"]').nth(1).click();
     assert.equal(await page.locator('#rogue [data-rg="boostface"]').count(), 30, 'les 30 faces de tes dés');
+    assert.equal(await page.locator('#rogue [data-rg="boostface"] img').count(), 30, 'la grille 5 × 6 montre les illustrations');
     await page.click('#rogue [data-rg="boostface"][data-k="2"][data-s="5"]');
     assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.dice[2][5], r.gold, r.pending.shop.booster.sold, r.phase, !!r.pending.boost, r.log.eco.achats]; }), [vWares[1][1], 65, true, 'shop', false, 1], 'la face est remplacée pour toute la run');
     await page.click('#rogue [data-rg="combo"]');
