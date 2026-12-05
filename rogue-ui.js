@@ -150,11 +150,11 @@ const RogueUI = (() => {
   }
 
   /* ---------- Fenêtre plein écran ---------- */
-  let el = null, sel = -1, busy = false, fast = false, view = null, screen = null, tip = null;
+  let el = null, sel = -1, busy = false, fast = false, view = null, screen = null, tip = null, hall = 'play';
   function open() {
     if (el) return;
     css();
-    el = document.createElement('div'); el.id = 'rogue'; el.className = 'dnj opening'; { const node = el; setTimeout(() => { try { node.classList.remove('opening'); } catch (e) {} }, 320); }
+    el = document.createElement('div'); hall = 'play'; el.id = 'rogue'; el.className = 'dnj opening'; { const node = el; setTimeout(() => { try { node.classList.remove('opening'); } catch (e) {} }, 320); }
     el._onclose = () => { el = null; sel = -1; busy = false; screen = null; tip = null; try { RogueMusic.stop(); } catch (e) {} try { render(); } catch (e) {} };
     el.addEventListener('click', onClick);
     el.addEventListener('pointerdown', onDown);
@@ -604,8 +604,11 @@ const RogueUI = (() => {
     : `<em>${t(`Palier ${tier}`, `Tier ${tier}`)} · ${t(`+${Math.round((E.tierMods(tier).gold - 1) * 100)} % d’Or en combat`, `+${Math.round((E.tierMods(tier).gold - 1) * 100)}% Gold from fights`)}</em>${E.TIER_STEPS.slice(2, tier + 1).map(x => `<small>· ${name(x.text)}</small>`).join('')}`;
   function popHtml() {
     const r = run(), c = combat(), live = !!c && !!r && r.phase === 'combat';
-    if (!tip || !r) return '';
+    if (!tip || (!r && tip !== 'tier')) return '';
     const box = (title, color, body, action = '') => `<div class="dnjpop" data-rg="untip"><div class="dnjpopin" role="dialog" aria-label="${title.replace(/<[^>]+>/g, '')}"><b style="color:${color}">${title}</b>${body}<div class="dnjpopf">${action}<button class="dnjbtn" data-rg="untip">${t('Fermer', 'Close')}</button></div></div></div>`;
+    if (tip === 'tier' && !r) { const G = st(), bm = G.biome || 'catacombes', pick = tierPick(bm);
+      return box(t(`Palier ${pick}`, `Tier ${pick}`), '#e8b54a', `<div class="dnjtierinfo">${tierList(pick)}</div><small>${bm === 'random' ? t('Aléatoire : le Palier le plus haut que tu as ouvert dans les 4 Biomes.', 'Random: the highest tier you have opened in all 4 Biomes.') : t(`${tierOpen(bm)} Paliers sur ${E.TIER_MAX} ouverts dans ce Biome. Bats son Boss pour ouvrir le suivant. L’Or réel de fin de run monte de 5 % par Palier.`, `${tierOpen(bm)} of ${E.TIER_MAX} tiers open in this Biome. Beat its Boss to open the next one. End-of-run real Gold rises by 5% per tier.`)}</small>`); }
+    if (!r) return '';
     if (tip === 'bio') { const b = E.BIOMES[r.biome] || E.BIOMES.catacombes;
       return box(esc(name(b.name)), BIO[r.biome][2], `<em>${t('Règle', 'Rule')} : ${esc(name(b.rule))}</em><small>${esc(name(b.desc))}</small>${b.lootText ? `<small>${esc(name(b.lootText))}</small>` : ''}<small>${t('Boss', 'Boss')} : <b>${esc(name(E.ENEMIES[r.map.boss].name))}</b> · ${t('Deck', 'Deck')} : <b>${esc(name((E.DECKS[r.deck] || E.DECKS.aventurier).name))}</b></small>${tierList(r.tier || 1)}`,
         (r.code ? `<button class="dnjbtn" data-rg="copyseed" data-code="${esc(r.code)}">Seed ${esc(r.code)} · ${t('Copier', 'Copy')}</button>` : '') + logBtns()); }
@@ -670,55 +673,66 @@ const RogueUI = (() => {
   }
   const top = (r, title) => `<div class="dnjtop"><button class="dnjx" data-rg="close" aria-label="${t('Fermer', 'Close')}">${i('close', 20)}</button><b>${title}</b>${r && r.biome && BIO[r.biome] ? `<button class="dnjbio" style="--bc:${BIO[r.biome][2]}" data-rg="tip" data-k="bio" aria-label="${t('Règle du Biome', 'Biome rule')}">${name(BIO[r.biome])}${(r.tier || 1) > 1 ? ' · P' + r.tier : ''}</button>` : ''}<span class="dnjgold">${i('coin', 15)} ${R.fmt(r ? r.gold + (combat() ? combat().goldEarned : 0) : 0)}</span></div>`;
 
+  /* Hall en 3 onglets : Jouer (tout ce qu'il faut pour lancer une run, presque sans défiler), Défi & Seed, Progression */
   function lobby() {
-    const G = st(), s = sheet(), b = todayBonuses(), last = G.last, lvl = hunter().lvl;
+    const G = st(), s = sheet(), bonus = todayBonuses(), last = G.last, lvl = hunter().lvl;
     const keys = Array.from({length: KEY_MAX}, (_, k) => `<span class="dnjkey${k < G.keys ? ' on' : ''}">${i('key', 20)}</span>`).join('');
-    const skill = E.SKILLS[s.classKey], weapon = E.WEAPONS[s.weapon];
-    const lastHtml = last ? `<div class="dnjcard"><b>${last.reason === 'lose' ? t('Dernière run : vaincu', 'Last run: defeated') : last.boss ? t('Dernière run : Boss vaincu', 'Last run: Boss defeated') : t('Dernière run', 'Last run')}</b>
-      <small>${t(`Étage ${last.floor} · ${last.wins} combat${last.wins > 1 ? 's' : ''} gagné${last.wins > 1 ? 's' : ''} · plus gros coup ${R.fmt(last.maxHit)}`, `Floor ${last.floor} · ${last.wins} fight${last.wins > 1 ? 's' : ''} won · biggest hit ${R.fmt(last.maxHit)}`)}${last.gold ? ' · ' + t(`+${last.gold} Or`, `+${last.gold} Gold`) : ''}${last.biome && E.BIOMES[last.biome] ? ' · ' + esc(name(E.BIOMES[last.biome].name)) + (last.tier > 1 ? ' · ' + t(`Palier ${last.tier}`, `Tier ${last.tier}`) : '') : ''}</small>
-      ${(last.relics || []).filter(id => E.RELICS[id]).length ? `<div class="dnjlastrel">${last.relics.filter(id => E.RELICS[id]).map(id => `<span title="${esc(name(E.RELICS[id].name))}">${relBtn(id)}</span>`).join('')}</div><small>${last.relics.filter(id => E.RELICS[id]).map(id => esc(name(E.RELICS[id].name))).join(' · ')}</small>` : ''}</div>` : '';
-    return `${top(null, t('Donjon', 'Dungeon') + ' <em class="dnjbeta">' + t('BÊTA', 'BETA') + '</em>')}<div class="dnjbody">
-      <div class="dnjhero">${i('boss', 40)}<h2>${t('Le Donjon', 'The Dungeon')}</h2><p>${t('12 étages : un Gardien à mi-parcours, un Boss au sommet, puis le Mode Infini. À chaque tour, lance tes 5 Dés Runiques, garde les bonnes faces, puis lance la barre : sans combinaisons et sans Runes bien rangées, les Élites et le Boss ne tombent pas.', '12 floors: a Guardian halfway, a Boss at the top, then Endless Mode. Each turn, roll your 5 Runic Dice, keep the right faces, then launch the bar: without combinations and well-ordered Runes, Elites and the Boss will not fall.')}</p></div>
-      ${(() => { const dj = dailyOf(), mine = dailyMine(), rows = dailyRows(), b = E.BIOMES[dj.biome];
-        return `<div class="dnjcard dnjdaily"><div class="dnjrow"><b>${t('Défi du jour', 'Daily Challenge')}</b><small>${dj.code}</small></div>
-          <small><b>${esc(name(b.name))}</b> · ${t('Deck', 'Deck')} <b>${esc(name(E.DECKS[dj.deck].name))}</b> · ${t('Palier', 'Tier')} <b>${dj.tier}</b>. ${t('La même run pour tout le monde, une seule tentative par jour. Toutes les Runes peuvent apparaître.', 'The same run for everyone, one attempt per day. Every Rune can show up.')}</small>
-          ${mine && !mine.on ? `<small>${t(`Ton résultat : étage ${mine.f}${mine.w ? ', Boss vaincu' : ''}, plus gros coup ${R.fmt(mine.h)}.`, `Your result: floor ${mine.f}${mine.w ? ', Boss beaten' : ''}, biggest hit ${R.fmt(mine.h)}.`)}</small>` : ''}
-          ${rows.length ? `<div class="dnjrank">${rows.map((x, k) => `<span class="${x.me ? 'me' : ''}"><b>${k + 1}. ${esc(x.n)}</b><em>${x.w ? t('Boss vaincu', 'Boss beaten') + ' · ' : ''}${t('étage', 'floor')} ${x.f} · ${R.fmt(x.h)}</em></span>`).join('')}</div>` : ''}
-          <small>${S.guild ? t('Classement de ta guilde pour aujourd’hui : étage atteint, puis plus gros coup.', 'Your guild’s ranking for today: floor reached, then biggest hit.') : t('Rejoins une guilde pour comparer ton résultat avec les autres.', 'Join a guild to compare your result with others.')}</small>
-          ${!mine && lvl >= UNLOCK_LV ? `<button class="dnjbtn primary" data-rg="daily" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Plus de Clé', 'No Key left') : t('Lancer le défi (1 Clé)', 'Start the challenge (1 Key)')}</button>` : ''}</div>`; })()}
-      <div class="dnjcard"><b>${t('Choisis ton Deck de départ', 'Choose your starting Deck')}</b>
-        <div class="dnjdecks">${Object.entries(E.DECKS).map(([id, d]) => `<button class="dnjdeck${(G.deck || 'aventurier') === id ? ' on' : ''}" data-rg="deck" data-id="${id}" aria-pressed="${(G.deck || 'aventurier') === id}"><b>${name(d.name)}</b><em>${name(d.tag)}</em></button>`).join('')}</div>
-        <small>${esc(name((E.DECKS[G.deck] || E.DECKS.aventurier).desc))}</small>
-        <div class="dnjdeckf"><em>${t('Les 6 faces de chacun de tes 5 dés', 'The 6 faces of each of your 5 dice')}</em>${E.Dice.DECK_FACES[G.deck || 'aventurier'].map(f => `<i title="${esc(name(E.Dice.FACES[f].name))}">${faceHtml(f, 17)}</i>`).join('')}</div></div>
-      ${(() => { const bs = Object.keys(E.BIOMES), ds = Object.keys(E.DECKS), sum = ds.reduce((n, d) => n + bs.reduce((m, b) => m + ((G.seals[d] || {})[b] || 0), 0), 0);
-        return `<div class="dnjcard"><div class="dnjrow"><b>${t('Sceaux de Deck', 'Deck Seals')}</b><small>${sum} / ${bs.length * ds.length * E.TIER_MAX}</small></div>
+    const skill = E.SKILLS[s.classKey], weapon = E.WEAPONS[s.weapon], deck = G.deck || 'aventurier', biome = G.biome || 'catacombes';
+    const dj = dailyOf(), mine = dailyMine(), rows = dailyRows(), typed = codeOf(G.seedInput);
+    if (!['play', 'daily', 'prog'].includes(hall)) hall = 'play';
+    const tabs = [['play', t('Jouer', 'Play')], ['daily', t('Défi & Seed', 'Challenge & Seed')], ['prog', t('Progression', 'Progress')]];
+    const tabBar = `<div class="dnjtabs" role="tablist">${tabs.map(([k, label]) => `<button role="tab" class="${hall === k ? 'on' : ''}" data-rg="htab" data-k="${k}" aria-selected="${hall === k}">${label}</button>`).join('')}</div>`;
+    const dailyCard = `<div class="dnjcard dnjdaily"><div class="dnjrow"><b>${t('Défi du jour', 'Daily Challenge')}</b><small>${dj.code}</small></div>
+      <small><b>${esc(name(E.BIOMES[dj.biome].name))}</b> · ${t('Deck', 'Deck')} <b>${esc(name(E.DECKS[dj.deck].name))}</b> · ${t('Palier', 'Tier')} <b>${dj.tier}</b>. ${t('La même run pour tout le monde, une seule tentative par jour. Toutes les Runes peuvent apparaître.', 'The same run for everyone, one attempt per day. Every Rune can show up.')}</small>
+      ${mine && !mine.on ? `<small>${t(`Ton résultat : étage ${mine.f}${mine.w ? ', Boss vaincu' : ''}, plus gros coup ${R.fmt(mine.h)}.`, `Your result: floor ${mine.f}${mine.w ? ', Boss beaten' : ''}, biggest hit ${R.fmt(mine.h)}.`)}</small>` : ''}
+      ${rows.length ? `<div class="dnjrank">${rows.map((x, k) => `<span class="${x.me ? 'me' : ''}"><b>${k + 1}. ${esc(x.n)}</b><em>${x.w ? t('Boss vaincu', 'Boss beaten') + ' · ' : ''}${t('étage', 'floor')} ${x.f} · ${R.fmt(x.h)}</em></span>`).join('')}</div>` : ''}
+      <small>${S.guild ? t('Classement de ta guilde pour aujourd’hui : étage atteint, puis plus gros coup.', 'Your guild’s ranking for today: floor reached, then biggest hit.') : t('Rejoins une guilde pour comparer ton résultat avec les autres.', 'Join a guild to compare your result with others.')}</small>
+      ${!mine && lvl >= UNLOCK_LV ? `<button class="dnjbtn primary" data-rg="daily" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Plus de Clé', 'No Key left') : t('Lancer le défi (1 Clé)', 'Start the challenge (1 Key)')}</button>` : ''}</div>`;
+    let body = '';
+    if (hall === 'play') {
+      const b = E.BIOMES[biome], open = tierOpen(biome), pick = tierPick(biome);
+      body = `<div class="dnjstrip"><button class="dnjdstrip${mine ? ' done' : ''}" data-rg="htab" data-k="daily"><b>${t('Défi du jour', 'Daily Challenge')}</b><small>${esc(name(BIO[dj.biome]))} · ${esc(name(E.DECKS[dj.deck].name))} · P${dj.tier}</small><em>${mine && !mine.on ? t(`Fait : étage ${mine.f}`, `Done: floor ${mine.f}`) : mine ? t('En cours', 'In progress') : t('À jouer', 'To play')}</em></button><span class="dnjkeys" aria-label="${t(`${G.keys} Clés sur ${KEY_MAX}`, `${G.keys} Keys out of ${KEY_MAX}`)}">${keys}</span></div>
+        <div class="dnjcard tight"><div class="dnjrow"><b>${t('Deck de départ', 'Starting Deck')}</b><small>${esc(name(E.DECKS[deck].tag))}</small></div>
+          <div class="dnjdecks four">${Object.entries(E.DECKS).map(([id, d]) => `<button class="dnjdeck${deck === id ? ' on' : ''}" data-rg="deck" data-id="${id}" aria-pressed="${deck === id}"><b>${name(d.name)}</b></button>`).join('')}</div>
+          <div class="dnjdeckf">${E.Dice.DECK_FACES[deck].map(f => `<i title="${esc(name(E.Dice.FACES[f].name))}">${faceHtml(f, 17)}</i>`).join('')}</div>
+          <small>${esc(name(E.DECKS[deck].desc))}</small></div>
+        <div class="dnjcard tight"><div class="dnjrow"><b>${t('Biome', 'Biome')}</b><small>${b ? t('Boss', 'Boss') + ' : ' + (b.boss ? esc(name(E.ENEMIES[b.boss].name)) : t('au hasard', 'random')) : t(`+${E.RANDOM_BIOME_GOLD} Or de départ`, `+${E.RANDOM_BIOME_GOLD} starting Gold`)}</small></div>
+          <div class="dnjbiogrid">${[...Object.keys(E.BIOMES), 'random'].map(id => { const on = biome === id, pic = id === 'catacombes' ? 'arena_dungeon_bg' : id === 'random' ? '' : `biome_${id}_arena`;
+            return `<button class="dnjbiome${on ? ' on' : ''}" style="--bc:${BIO[id][2]}" data-rg="biome" data-id="${id}" aria-pressed="${on}" aria-label="${E.BIOMES[id] ? esc(name(E.BIOMES[id].name)) : t('Aléatoire', 'Random')}"><span class="dnjbthumb">${pic ? art(pic, i('boss', 22)) : i('mystery', 24)}</span><b>${esc(name(BIO[id]))}</b></button>`; }).join('')}</div>
+          <small class="dnjbioinfo"><b style="color:${BIO[biome][2]}">${b ? esc(name(b.name)) : t('Aléatoire', 'Random')}</b> : ${b ? esc(name(b.rule)) + '. ' + esc(name(b.desc)) : t('un des 4 Biomes est tiré au sort quand tu entres.', 'one of the 4 Biomes is drawn when you enter.')}</small>
+          <div class="dnjrow dnjtierhead"><b>${t('Palier', 'Tier')} ${pick}</b><button class="dnjtierq" data-rg="tip" data-k="tier" aria-label="${t('Règles de ce Palier', 'Rules of this tier')}">${pick < 2 ? t('Aucune règle en plus', 'No extra rule') : t(`${pick - 1} règle${pick > 2 ? 's' : ''} en plus`, `${pick - 1} extra rule${pick > 2 ? 's' : ''}`)} ${i('mystery', 13)}</button></div>
+          <div class="dnjtierrow">${Array.from({length: E.TIER_MAX}, (_, k) => `<button class="dnjtier${k + 1 === pick ? ' on' : ''}" data-rg="tier" data-k="${k + 1}" ${k + 1 > open ? 'disabled' : ''} aria-label="${t('Palier', 'Tier')} ${k + 1}">${k + 1 > open ? i('lock', 13) : k + 1}</button>`).join('')}</div></div>
+        ${typed ? `<small class="dnjseedon">${i('copy', 12)} ${t(`Seed ${typed} : elle sera utilisée pour cette run.`, `Seed ${typed}: it will be used for this run.`)}</small>` : ''}`;
+    } else if (hall === 'daily') {
+      body = `${dailyCard}
+        <div class="dnjcard"><b>${t('Seed (défi entre amis)', 'Seed (challenge a friend)')}</b>
+          <input class="dnjseedin" data-rg-seed type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="${t('Entrer une Seed, ex. RL-4829', 'Enter a Seed, e.g. RL-4829')}" value="${esc(G.seedInput || '')}" aria-label="${t('Entrer une Seed', 'Enter a Seed')}">
+          <small>${t('Facultatif. Avec la même Seed, le même Biome et le même Palier, deux joueurs ont la même carte, les mêmes ennemis, les mêmes boutiques et les mêmes récompenses. Laisse vide pour une run au hasard.', 'Optional. With the same Seed, Biome and tier, two players get the same map, enemies, shops and rewards. Leave empty for a random run.')}</small></div>
+        <div class="dnjcard"><div class="dnjrow"><b>${t('Clés de Donjon', 'Dungeon Keys')}</b><span class="dnjkeys">${keys}</span></div><small>${t(`1 Clé par séance de 3 séries ou plus (${KEY_MAX} au maximum). Une run coûte 1 Clé.`, `1 Key per workout of 3 sets or more (${KEY_MAX} max). A run costs 1 Key.`)}</small>
+          ${BETA_KEYS ? `<div class="dnjrow dnjbetarow"><small>${t('Test bêta : une run lancée avec une Clé de test ne rapporte pas d’Or réel.', 'Beta test: a run started with a test Key pays no real Gold.')}${G.testKeys ? ' ' + t(`Clés de test : ${G.testKeys}.`, `Test Keys: ${G.testKeys}.`) : ''}</small><button class="dnjbuy" data-rg="testkeys" ${G.keys >= KEY_MAX ? 'disabled' : ''}>${t(`+${KEY_MAX} Clés (Test bêta)`, `+${KEY_MAX} Keys (Beta test)`)}</button></div>` : ''}</div>`;
+    } else {
+      const bs = Object.keys(E.BIOMES), ds = Object.keys(E.DECKS), sum = ds.reduce((n, d) => n + bs.reduce((m, x) => m + ((G.seals[d] || {})[x] || 0), 0), 0);
+      const note11 = !!G.v11reset;
+      if (note11) G.v11reset = false;
+      body = `<div class="dnjcard"><div class="dnjrow"><b>${t('Sceaux de Deck', 'Deck Seals')}</b><small>${sum} / ${bs.length * ds.length * E.TIER_MAX}</small></div>
           <small>${t('Bats le Boss d’un Biome avec un Deck : son Sceau garde le plus haut Palier réussi.', 'Beat a Biome’s Boss with a Deck: its Seal keeps the highest tier cleared.')}</small>
-          <div class="dnjseals"><span></span>${bs.map(b => `<em style="color:${BIO[b][2]}">${esc(name(BIO[b]))}</em>`).join('')}
-            ${ds.map(d => `<b>${esc(name(E.DECKS[d].name))}</b>${bs.map(b => { const n = (G.seals[d] || {})[b] || 0; return `<i class="${n ? 'on' : ''}" style="--bc:${BIO[b][2]}">${n ? 'P' + n : '–'}</i>`; }).join('')}`).join('')}</div></div>`; })()}
-      <div class="dnjcard"><b>${t('Seed (défi entre amis)', 'Seed (challenge a friend)')}</b>
-        <input class="dnjseedin" data-rg-seed type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="${t('Entrer une Seed, ex. RL-4829', 'Enter a Seed, e.g. RL-4829')}" value="${esc(G.seedInput || '')}" aria-label="${t('Entrer une Seed', 'Enter a Seed')}">
-        <small>${t('Facultatif. Avec la même Seed, le même Biome et le même Palier, deux joueurs ont la même carte, les mêmes ennemis, les mêmes boutiques et les mêmes récompenses. Laisse vide pour une run au hasard.', 'Optional. With the same Seed, Biome and tier, two players get the same map, enemies, shops and rewards. Leave empty for a random run.')}</small></div>
-      <div class="dnjcard dnjbiomes"><b>${t('Choisis ton Biome', 'Choose your Biome')}</b>
-        ${[...Object.keys(E.BIOMES), 'random'].map(id => { const b = E.BIOMES[id], on = (G.biome || 'catacombes') === id, pic = id === 'catacombes' ? 'arena_dungeon_bg' : id === 'random' ? '' : `biome_${id}_arena`;
-          return `<button class="dnjbiome${on ? ' on' : ''}" style="--bc:${BIO[id][2]}" data-rg="biome" data-id="${id}" aria-pressed="${on}"><span class="dnjbthumb">${pic ? art(pic, i('boss', 22)) : i('mystery', 24)}</span>
-            <span><b>${b ? esc(name(b.name)) : t('Aléatoire', 'Random')}</b><em>${b ? `${esc(name(b.rule))} · ${t('Boss', 'Boss')} : ${b.boss ? esc(name(E.ENEMIES[b.boss].name)) : t('au hasard', 'random')}` : t(`+${E.RANDOM_BIOME_GOLD} Or de départ`, `+${E.RANDOM_BIOME_GOLD} starting Gold`)}</em>
-            <small>${b ? esc(name(b.desc)) : t('Un des 4 Biomes est tiré au sort quand tu entres.', 'One of the 4 Biomes is drawn when you enter.')}</small></span></button>`; }).join('')}</div>
-      ${(() => { const b = G.biome || 'catacombes', open = tierOpen(b), pick = tierPick(b);
-        return `<div class="dnjcard dnjtiers"><div class="dnjrow"><b>${t('Palier de difficulté', 'Difficulty tier')}</b><small>${t(`${open} sur ${E.TIER_MAX} ouverts`, `${open} of ${E.TIER_MAX} open`)}</small></div>
-          <div class="dnjtierrow">${Array.from({length: E.TIER_MAX}, (_, k) => `<button class="dnjtier${k + 1 === pick ? ' on' : ''}" data-rg="tier" data-k="${k + 1}" ${k + 1 > open ? 'disabled' : ''} aria-label="${t('Palier', 'Tier')} ${k + 1}">${k + 1 > open ? i('lock', 13) : k + 1}</button>`).join('')}</div>
-          <div class="dnjtierinfo">${tierList(pick)}</div>
-          <small>${b === 'random' ? t('Aléatoire : le Palier le plus haut que tu as ouvert dans les 4 Biomes.', 'Random: the highest tier you have opened in all 4 Biomes.') : t('Bats le Boss de ce Biome pour ouvrir le Palier suivant. L’Or réel de fin de run monte de 5 % par Palier.', 'Beat this Biome’s Boss to open the next tier. End-of-run real Gold rises by 5% per tier.')}</small></div>`; })()}
-      ${G.v11reset ? `<div class="dnjcard dnjdaily"><b>${t('Version 11 : les Dés Runiques', 'Version 11: Runic Dice')}</b><small>${t('Le combat a changé : ta run en cours a été refermée et ta Clé t’a été rendue.', 'Combat has changed: your run in progress was closed and your Key was given back.')}</small></div>` : ''}
-      ${lastHtml}
-      <div class="dnjcard"><div class="dnjrow"><b>${t('Clés de Donjon', 'Dungeon Keys')}</b><span class="dnjkeys">${keys}</span></div><small>${t(`1 Clé par séance de 3 séries ou plus (${KEY_MAX} au maximum). Une run coûte 1 Clé.`, `1 Key per workout of 3 sets or more (${KEY_MAX} max). A run costs 1 Key.`)}</small></div>
-      ${BETA_KEYS ? `<div class="dnjcard"><div class="dnjrow"><b>${t('Test bêta', 'Beta test')}</b><button class="dnjbuy" data-rg="testkeys" ${G.keys >= KEY_MAX ? 'disabled' : ''}>${t(`+${KEY_MAX} Clés (Test bêta)`, `+${KEY_MAX} Keys (Beta test)`)}</button></div><small>${t('Bouton temporaire pour enchaîner les runs. Une run lancée avec une Clé de test ne rapporte pas d’Or réel.', 'Temporary button to chain runs. A run started with a test Key pays no real Gold.')}${G.testKeys ? ' ' + t(`Clés de test : ${G.testKeys}.`, `Test Keys: ${G.testKeys}.`) : ''}</small></div>` : ''}
-      <div class="dnjcard"><b>${t('Bonus de séance du jour', 'Today’s workout bonuses')}</b>${Object.keys(BONUS).map(k => `<div class="dnjbonus${b[k] ? ' on' : ''}">${i(b[k] ? 'check' : 'lock', 15)}<span><b>${name(BONUS[k][0])}</b><small>${name(BONUS[k][1])}</small></span></div>`).join('')}</div>
-      <div class="dnjcard"><b>${t('Ton héros au combat', 'Your hero in battle')}</b>
-        <div class="dnjstats"><span>${i('heart', 15)} ${s.maxHp} ${t('PV', 'HP')}</span><span>${i('combat', 15)} ${s.baseDmg} ${t('dégâts', 'damage')}</span><span>${i('shield', 15)} ${s.parry} ${t('Parade', 'Parry')}</span><span>${i('star', 15)} ${Math.round(s.critChance * 100)} % ${t('critique', 'crit')}</span></div>
-        <small>${t('Compétence', 'Skill')} : <b>${esc(name(skill.name))}</b> · ${t('Arme', 'Weapon')} : <b>${esc(name(weapon.name))}</b>${s.familiar ? ' · ' + t('Familier actif', 'Familiar active') : ''}</small></div>
-      <p class="dnjnote">${t('Perdre une run ne coûte que la Clé : jamais d’XP ni de progression. L’Or trouvé dans le Donjon reste dans la run ; à la fin, tu reçois un peu d’Or réel selon ton parcours.', 'Losing a run only costs the Key: never XP or progress. Gold found in the Dungeon stays in the run; at the end you receive some real Gold based on how far you got.')}</p>
-    </div><div class="dnjfoot">${lvl < UNLOCK_LV ? `<button class="dnjbtn" data-rg="grimoire">${i('star', 16)} ${t('Grimoire des Runes', 'Rune Grimoire')}</button><button class="dnjbtn" disabled>${i('lock', 16)} ${t(`Se débloque au niveau ${UNLOCK_LV}`, `Unlocks at level ${UNLOCK_LV}`)}</button>`
-      : `<button class="dnjbtn" data-rg="grimoire">${i('star', 16)} ${t(`Grimoire des Runes (${pool().length}/${R.CATALOG.length})`, `Rune Grimoire (${pool().length}/${R.CATALOG.length})`)}</button><button class="dnjbtn primary" data-rg="start" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Fais une séance pour gagner une Clé', 'Do a workout to earn a Key') : t('Entrer dans le Donjon (1 Clé)', 'Enter the Dungeon (1 Key)')}</button>`}</div>`;
+          <div class="dnjseals"><span></span>${bs.map(x => `<em style="color:${BIO[x][2]}">${esc(name(BIO[x]))}</em>`).join('')}
+            ${ds.map(d => `<b>${esc(name(E.DECKS[d].name))}</b>${bs.map(x => { const n = (G.seals[d] || {})[x] || 0; return `<i class="${n ? 'on' : ''}" style="--bc:${BIO[x][2]}">${n ? 'P' + n : '–'}</i>`; }).join('')}`).join('')}</div></div>
+        ${last ? `<div class="dnjcard"><b>${last.reason === 'lose' ? t('Dernière run : vaincu', 'Last run: defeated') : last.boss ? t('Dernière run : Boss vaincu', 'Last run: Boss defeated') : t('Dernière run', 'Last run')}</b>
+          <small>${t(`Étage ${last.floor} · ${last.wins} combat${last.wins > 1 ? 's' : ''} gagné${last.wins > 1 ? 's' : ''} · plus gros coup ${R.fmt(last.maxHit)}`, `Floor ${last.floor} · ${last.wins} fight${last.wins > 1 ? 's' : ''} won · biggest hit ${R.fmt(last.maxHit)}`)}${last.gold ? ' · ' + t(`+${last.gold} Or`, `+${last.gold} Gold`) : ''}${last.biome && E.BIOMES[last.biome] ? ' · ' + esc(name(E.BIOMES[last.biome].name)) + (last.tier > 1 ? ' · ' + t(`Palier ${last.tier}`, `Tier ${last.tier}`) : '') : ''}</small>
+          ${(last.relics || []).filter(id => E.RELICS[id]).length ? `<div class="dnjlastrel">${last.relics.filter(id => E.RELICS[id]).map(id => `<span title="${esc(name(E.RELICS[id].name))}">${relBtn(id)}</span>`).join('')}</div><small>${last.relics.filter(id => E.RELICS[id]).map(id => esc(name(E.RELICS[id].name))).join(' · ')}</small>` : ''}</div>` : ''}
+        <div class="dnjcard"><b>${t('Bonus de séance du jour', 'Today’s workout bonuses')}</b>${Object.keys(BONUS).map(k => `<div class="dnjbonus${bonus[k] ? ' on' : ''}">${i(bonus[k] ? 'check' : 'lock', 15)}<span><b>${name(BONUS[k][0])}</b><small>${name(BONUS[k][1])}</small></span></div>`).join('')}</div>
+        <div class="dnjcard"><b>${t('Ton héros au combat', 'Your hero in battle')}</b>
+          <div class="dnjstats"><span>${i('heart', 15)} ${s.maxHp} ${t('PV', 'HP')}</span><span>${i('combat', 15)} ${s.baseDmg} ${t('dégâts', 'damage')}</span><span>${i('shield', 15)} ${s.parry} ${t('Parade', 'Parry')}</span><span>${i('star', 15)} ${Math.round(s.critChance * 100)} % ${t('critique', 'crit')}</span></div>
+          <small>${t('Compétence', 'Skill')} : <b>${esc(name(skill.name))}</b> · ${t('Arme', 'Weapon')} : <b>${esc(name(weapon.name))}</b>${s.familiar ? ' · ' + t('Familier actif', 'Familiar active') : ''}</small></div>
+        <div class="dnjcard"><b>${t('Notes', 'Notes')}</b>
+          ${note11 ? `<small><b>${t('Version 11 : les Dés Runiques.', 'Version 11: Runic Dice.')}</b> ${t('Le combat a changé : ta run en cours a été refermée et ta Clé t’a été rendue.', 'Combat has changed: your run in progress was closed and your Key was given back.')}</small>` : ''}
+          <small>${t('12 étages : un Gardien à mi-parcours, un Boss au sommet, puis le Mode Infini. À chaque tour, lance tes 5 Dés Runiques, garde les bonnes faces, puis lance la barre.', '12 floors: a Guardian halfway, a Boss at the top, then Endless Mode. Each turn, roll your 5 Runic Dice, keep the right faces, then launch the bar.')}</small>
+          <small>${t('Perdre une run ne coûte que la Clé : jamais d’XP ni de progression. L’Or trouvé dans le Donjon reste dans la run ; à la fin, tu reçois un peu d’Or réel selon ton parcours.', 'Losing a run only costs the Key: never XP or progress. Gold found in the Dungeon stays in the run; at the end you receive some real Gold based on how far you got.')}</small></div>`;
+    }
+    return `${top(null, t('Donjon', 'Dungeon') + ' <em class="dnjbeta">' + t('BÊTA', 'BETA') + '</em>')}${tabBar}<div class="dnjbody dnjhallb" role="tabpanel">${body}
+    </div><div class="dnjfoot dnjhallf">${lvl < UNLOCK_LV ? `<button class="dnjbtn" data-rg="grimoire">${i('star', 16)} ${t('Grimoire', 'Grimoire')}</button><button class="dnjbtn" disabled>${i('lock', 16)} ${t(`Se débloque au niveau ${UNLOCK_LV}`, `Unlocks at level ${UNLOCK_LV}`)}</button>`
+      : `<button class="dnjbtn" data-rg="grimoire" aria-label="${t('Grimoire des Runes', 'Rune Grimoire')}">${i('star', 16)} ${t('Grimoire', 'Grimoire')} ${pool().length}/${R.CATALOG.length}</button><button class="dnjbtn primary" data-rg="start" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Fais une séance pour une Clé', 'Do a workout for a Key') : t('Entrer (1 Clé)', 'Enter (1 Key)')}</button>`}</div>`;
   }
 
   function mapView() {
@@ -830,12 +844,12 @@ const RogueUI = (() => {
     if (w.choose) return `${top(r, t('Barre pleine', 'Bar full'))}<div class="dnjbody"><div class="dnjcard"><b>${t('Quelle Rune remplacer ?', 'Which Rune to replace?')}</b><small>${t(`Tu prends ${name(R.get(w.choose).name)}.`, `You take ${name(R.get(w.choose).name)}.`)}</small></div>
       ${r.runes.map((x, k) => x ? `<button class="dnjoffer" data-rg="replace" data-k="${k}">${runeTile(x)}<span><b>${esc(runeName(x))}</b><small>${esc(runeText(x))}</small></span></button>` : '').join('')}</div>
       <div class="dnjfoot"><button class="dnjbtn" data-rg="unchoose">${t('Retour', 'Back')}</button></div>`;
-    if (w.bossRelics && w.bossRelics.length) return `${top(r, t('Gardien vaincu', 'Guardian defeated'))}<div class="dnjbody"><div class="dnjhero mini">${i('boss', 34)}<h2>${t('Relique de Boss', 'Boss Relic')}</h2><p>${t('Choisis-en une. Chacune a un gros bonus et une contrepartie, pour toute la run.', 'Pick one. Each has a big bonus and a drawback, for the whole run.')}</p></div>
+    if (w.bossRelics && w.bossRelics.length) return `${top(r, t('Gardien vaincu', 'Guardian defeated'))}<div class="dnjbody"><div class="dnjtitle"><h2>${t('Relique de Boss', 'Boss Relic')}</h2><p>${t('Choisis-en une. Chacune a un gros bonus et une contrepartie, pour toute la run.', 'Pick one. Each has a big bonus and a drawback, for the whole run.')}</p></div>
       ${w.bossRelics.map(id => `<button class="dnjoffer dnjbossrel" data-rg="bossrelic" data-id="${id}" style="--pc:${REL_I[id][1]}">${relBtn(id)}<span><b style="color:${REL_I[id][1]}">${esc(name(E.RELICS[id].name))}</b><small>${esc(name(E.RELICS[id].desc)).replace(/(Mais|But) /, '<br><u>$1</u> ')}</small></span></button>`).join('')}</div>
       <div class="dnjfoot"><button class="dnjlink" data-rg="nobossrelic">${t('N’en prendre aucune', 'Take none')}</button></div>`;
     const eds = w.eds || {};
     const body = w.rune ? `<div class="dnjcard"><b>${t('Rune trouvée', 'Rune found')}</b></div>${runeCard(w.rune, 'take', '', eds[w.rune])}`
-      : w.offer && w.offer.length ? `<div class="dnjcard"><b>${t('Choisis une récompense', 'Pick a reward')}</b><small>${t('1 Rune parmi 3, ou de l’Or.', '1 Rune out of 3, or Gold.')}</small></div>${w.offer.map(id => runeCard(id, 'take', '', eds[id])).join('')}` : '';
+      : w.offer && w.offer.length ? `<p class="dnjsub"><b>${t('Choisis une récompense', 'Pick a reward')}</b> ${t('1 Rune parmi 3, ou de l’Or.', '1 Rune out of 3, or Gold.')}</p>${w.offer.map(id => runeCard(id, 'take', '', eds[id])).join('')}` : '';
     const head = w.title || t('Victoire', 'Victory');
     const scrollCard = (k, right = '') => `${scrollTile(k)}<span><b style="color:${ACT_I[k][1]}">${esc(name(E.MASTERY[k].name))}</b><small>${esc(name(E.MASTERY[k].desc))}</small></span>${right}`;
     const loot = (w.interest ? `<div class="dnjinterest">${i('coin', 16)}<span><b>+${w.interest} ${t('Or d’intérêts', 'Gold interest')}</b><small>${t(`+${E.INTEREST.gain} Or par tranche de ${E.INTEREST.per} Or en poche, ${w.interestCap || E.INTEREST.cap} au plus par combat.`, `+${E.INTEREST.gain} Gold per ${E.INTEREST.per} Gold held, ${w.interestCap || E.INTEREST.cap} at most per fight.`)}</small></span></div>` : '')
@@ -843,7 +857,7 @@ const RogueUI = (() => {
       + (w.comboTaken ? `<div class="dnjoffer grim"><span class="dnjrune dnjpic" style="--rc:#f5b942">${art('shop_combo', i('star', 26))}</span><span><b style="color:#f5b942">${t('Sceau de Combinaison', 'Combination Seal')} : ${esc(name(E.Dice.COMBOS[w.comboTaken].name))}</b><small>${t(`Niv. ${E.Dice.levelOf(r.combos, w.comboTaken)} pour toute la run.`, `Lv. ${E.Dice.levelOf(r.combos, w.comboTaken)} for the whole run.`)}</small></span></div>` : '')
       + (w.combos && w.combos.length ? `<div class="dnjcard"><b>${t('Sceau de Combinaison', 'Combination Seal')}</b><small>${t('Choisis 1 combinaison parmi 3 : +1 niveau pour toute la run.', 'Pick 1 combination out of 3: +1 level for the whole run.')}</small></div>${w.combos.map(id => comboCard(id, r.combos, `data-rg="takecombo" data-id="${id}"`)).join('')}` : '')
       + (w.potion ? `<div class="dnjoffer grim">${potBtn(w.potion)}<span><b style="color:${POT_C[w.potion]}">${esc(name(E.POTIONS[w.potion].name))}</b><small>${w.potionLost ? t('Ta sacoche est pleine : la potion reste là.', 'Your pouch is full: the potion stays here.') : esc(name(E.POTIONS[w.potion].desc))}</small></span></div>` : '');
-    return `${top(r, head)}<div class="dnjbody"><div class="dnjhero mini">${i('star', 30)}<h2>${head}</h2><p>${w.text ? esc(w.text) : `+${w.gold} ${t('Or de run', 'run Gold')}${w.double ? ' ' + t('(doublé)', '(doubled)') : ''}${w.interest ? ' · ' + t(`+${w.interest} d’intérêts`, `+${w.interest} interest`) : ''}${w.crown ? ' · ' + t(`+${w.crown} Couronne d’Or`, `+${w.crown} Golden Crown`) : ''}`} · ${t('PV', 'HP')} ${r.hp} / ${r.player.maxHp}</p></div>${loot}${body}</div>
+    return `${top(r, head)}<div class="dnjbody"><div class="dnjtitle"><h2>${head}</h2><p>${w.text ? esc(w.text) : `+${w.gold} ${t('Or de run', 'run Gold')}${w.double ? ' ' + t('(doublé)', '(doubled)') : ''}${w.interest ? ' · ' + t(`+${w.interest} d’intérêts`, `+${w.interest} interest`) : ''}${w.crown ? ' · ' + t(`+${w.crown} Couronne d’Or`, `+${w.crown} Golden Crown`) : ''}`} · ${t('PV', 'HP')} ${r.hp} / ${r.player.maxHp}</p></div>${loot}${body}</div>
       <div class="dnjfoot">${w.alt ? `<button class="dnjbtn" data-rg="alt">${i('coin', 16)} ${t(`Prendre +${w.alt} Or à la place`, `Take +${w.alt} Gold instead`)}</button>` : `<button class="dnjbtn${w.rune ? '' : ' primary'}" data-rg="skip">${w.rune ? t('Laisser la Rune', 'Leave the Rune') : t('Continuer', 'Continue')}</button>`}</div>`;
   }
   function campView() {
@@ -951,7 +965,7 @@ const RogueUI = (() => {
       : card('event', 'zap', '#ffb020', t(`Améliorer une Rune (${main.cost} Or)`, `Upgrade a Rune (${main.cost} Gold)`), why, false);
     else if (ev.id !== 'ambush') body = opts.filter(o => EVENT_OPT[o.key]).map(o => { const [icon, color, title, text] = EVENT_OPT[o.key](o, r, ev); return card('event', icon, color, esc(title), o.ok ? esc(text) : esc(text) + ' <b style="color:#ff8a8a">' + whyOf(o) + '</b>', o.ok, `data-k="${o.key}"`); }).join('');
     else body = card('event', 'combat', '#ef4444', t('Ouvrir le coffre', 'Open the chest'), t(`Combat surprise contre ${name(E.ENEMIES[ev.enemy].name)}, 30 % plus fort. Si tu gagnes, l’Or du combat est doublé.`, `Surprise fight against ${name(E.ENEMIES[ev.enemy].name)}, 30% stronger. If you win, the fight’s Gold is doubled.`), true, 'data-k="fight"');
-    return `${top(r, name(tx[0]))}<div class="dnjbody"><div class="dnjhero mini">${i('mystery', 34)}<h2>${name(tx[0])}</h2><p>${name(tx[1])}</p></div>${body}</div>
+    return `${top(r, name(tx[0]))}<div class="dnjbody"><div class="dnjtitle"><h2>${name(tx[0])}</h2><p>${name(tx[1])}</p></div>${body}</div>
       <div class="dnjfoot"><button class="dnjbtn" data-rg="event" data-k="leave">${t('Passer mon chemin', 'Walk away')}</button></div>`;
   }
   /* Écran de fin de run : tout le récapitulatif, et Rejouer en un toucher */
@@ -959,15 +973,13 @@ const RogueUI = (() => {
     const G = st(), L = G.last, b = E.BIOMES[L.biome] || E.BIOMES.catacombes, won = L.boss, lost = L.reason === 'lose';
     const title = lost ? t('Défaite', 'Defeat') : won ? t('Victoire', 'Victory') : t('Run terminée', 'Run over');
     const sub = lost ? t(`Tu es tombé à l’étage ${L.floor}.`, `You fell on floor ${L.floor}.`) : won ? (L.infinite ? t(`Boss vaincu, puis Mode Infini jusqu’à l’étage ${L.floor}.`, `Boss beaten, then Endless Mode up to floor ${L.floor}.`) : t('Le Boss du Biome est vaincu.', 'The Biome Boss is beaten.')) : t(`Tu as quitté le Donjon à l’étage ${L.floor}.`, `You left the Dungeon on floor ${L.floor}.`);
-    const stat = (icon, label, value) => `<span><small>${label}</small><b>${i(icon, 15)} ${value}</b></span>`;
+    const stat = (icon, label, value) => `<span><small>${label}</small><b>${value}</b></span>`;
     const lv = Object.entries(L.mastery || {}).filter(([, n]) => n > 0);
     return `${top(null, t('Fin de la run', 'End of run'))}<div class="dnjbody">
-      <div class="dnjhero dnjfin ${lost ? 'lost' : won ? 'won' : ''}">${i(lost ? 'elite' : won ? 'boss' : 'star', 44)}<h2>${title}</h2><p>${sub}</p></div>
-      <div class="dnjcard"><div class="dnjsum">
-        ${stat('mystery', t('Biome', 'Biome'), `<i style="color:${BIO[L.biome] ? BIO[L.biome][2] : '#d9c39a'}">${esc(name(b.name))}</i>`)}${stat('star', t('Palier', 'Tier'), L.tier || 1)}
-        ${stat('boss', t('Étage atteint', 'Floor reached'), `${L.floor} / ${L.top || M.FLOORS}${L.infinite ? '+' : ''}`)}${stat('combat', t('Combats gagnés', 'Fights won'), L.wins)}
-        ${stat('key', t('Deck', 'Deck'), esc(name((E.DECKS[L.deck] || E.DECKS.aventurier).name)))}${L.code ? `<span><small>Seed</small><b><button class="dnjseedtag" data-rg="copyseed" data-code="${esc(L.code)}">${esc(L.code)} · ${t('Copier', 'Copy')}</button></b></span>` : stat('star', 'Seed', '—')}
-        ${stat('zap', t('Plus gros coup', 'Biggest hit'), R.fmt(L.maxHit))}${stat('coin', t('Or de run généré', 'Run Gold generated'), R.fmt(L.goldTotal || 0))}
+      <div class="dnjtitle dnjfin ${lost ? 'lost' : won ? 'won' : ''}"><h2>${title}</h2><p>${sub}</p></div>
+      <div class="dnjcard tight"><div class="dnjsum four">
+        ${stat('mystery', t('Biome', 'Biome'), `<i style="color:${BIO[L.biome] ? BIO[L.biome][2] : '#d9c39a'}">${esc(name(BIO[L.biome] || BIO.catacombes))}</i>`)}${stat('star', t('Palier', 'Tier'), L.tier || 1)}${stat('boss', t('Étage', 'Floor'), `${L.floor}/${L.top || M.FLOORS}${L.infinite ? '+' : ''}`)}${stat('combat', t('Combats', 'Fights'), L.wins)}
+        ${stat('key', t('Deck', 'Deck'), esc(name((E.DECKS[L.deck] || E.DECKS.aventurier).name)))}${stat('zap', t('Coup max', 'Max hit'), R.fmt(L.maxHit))}${stat('coin', t('Or de run', 'Run Gold'), R.fmt(L.goldTotal || 0))}${L.code ? `<span><small>Seed</small><b><button class="dnjseedtag" data-rg="copyseed" data-code="${esc(L.code)}" aria-label="${t('Copier la Seed', 'Copy the Seed')}">${esc(L.code)}</button></b></span>` : stat('star', 'Seed', '—')}
       </div></div>
       <div class="dnjinterest">${i('coin', 16)}<span><b>${L.gold ? t(`+${L.gold} Or réel`, `+${L.gold} real Gold`) : t('Aucun Or réel', 'No real Gold')}</b><small>${L.test ? t('Run lancée avec une Clé de test : elle ne rapporte pas d’Or réel.', 'Run started with a test Key: it pays no real Gold.') : L.gold ? t('Versé sur ton compte de chasseur.', 'Paid to your hunter account.') : t('Gagne au moins un combat pour en recevoir.', 'Win at least one fight to earn some.')}</small></span></div>
       ${L.killer && E.ENEMIES[L.killer.id] ? `<div class="dnjinterest">${i('elite', 16)}<span><b>${t(`Tombé contre ${name(E.ENEMIES[L.killer.id].name)}`, `Fell to ${name(E.ENEMIES[L.killer.id].name)}`)}</b><small>${t(`Il lui restait ${L.killer.pct} % de ses PV.`, `It had ${L.killer.pct}% of its HP left.`)}</small></span></div>` : ''}
@@ -977,10 +989,10 @@ const RogueUI = (() => {
       ${L.goal && R.get(L.goal) && R.get(L.goal).unlock ? `<div class="dnjinterest">${i('lock', 16)}<span><b>${t(`Prochain objectif : ${name(R.get(L.goal).name)}`, `Next goal: ${name(R.get(L.goal).name)}`)}</b><small>${esc(name(R.get(L.goal).unlock))}</small></span></div>` : ''}
       ${L.tierUp ? `<div class="dnjinterest">${i('star', 16)}<span><b>${t(`Palier ${L.tierUp} ouvert`, `Tier ${L.tierUp} opened`)}</b><small>${esc(name(b.name))}</small></span></div>` : ''}
       ${(L.fresh || []).length ? `<div class="dnjcard"><b>${t('Runes débloquées pour toujours', 'Runes unlocked forever')}</b><div class="dnjsumrunes">${L.fresh.filter(id => R.get(id)).map(id => `<span>${runeTile({id})}</span>`).join('')}</div><small>${L.fresh.filter(id => R.get(id)).map(id => esc(name(R.get(id).name))).join(' · ')}</small></div>` : ''}
-      <div class="dnjcard"><b>${t('Tes Runes à la fin', 'Your Runes at the end')}</b>${L.runes.length ? `<div class="dnjsumrunes">${L.runes.map(x => `<span>${runeTile(x)}</span>`).join('')}</div>` : `<small>${t('Aucune Rune.', 'No Rune.')}</small>`}
-        ${lv.length ? `<small>${t('Maîtrise', 'Mastery')} : ${lv.map(([k, n]) => `${name(E.MASTERY[k].name).replace(/^Parchemin (d’|de )|^| scroll$/g, '')} ${t('Niv.', 'Lv.')} ${n + 1}`).join(' · ')}</small>` : ''}</div>
-      <div class="dnjcard"><b>${t('Tes Reliques', 'Your Relics')}</b>${(L.relics || []).filter(id => E.RELICS[id]).length ? `<div class="dnjlastrel">${L.relics.filter(id => E.RELICS[id]).map(id => relBtn(id)).join('')}</div><small>${L.relics.filter(id => E.RELICS[id]).map(id => esc(name(E.RELICS[id].name))).join(' · ')}</small>` : `<small>${t('Aucune Relique.', 'No Relic.')}</small>`}</div>
-      ${L.log ? `<div class="dnjcard dnjlogc"><b>${t('Journal de run (bêta)', 'Run log (beta)')}</b><small>${t(`${L.log.combats.length} combat${L.log.combats.length > 1 ? 's' : ''}, économie et build final. Envoie-le pour aider à régler l’équilibrage.`, `${L.log.combats.length} fight${L.log.combats.length > 1 ? 's' : ''}, economy and final build. Send it to help tune the balance.`)}</small><div class="dnjlogb">${logBtns()}</div></div>` : ''}
+      ${L.runes.length || lv.length ? `<div class="dnjcard"><b>${t('Tes Runes à la fin', 'Your Runes at the end')}</b>${L.runes.length ? `<div class="dnjsumrunes">${L.runes.map(x => `<span>${runeTile(x)}</span>`).join('')}</div>` : ''}
+        ${lv.length ? `<small>${t('Maîtrise', 'Mastery')} : ${lv.map(([k, n]) => `${name(E.MASTERY[k].name).replace(/^Parchemin (d’|de )|^| scroll$/g, '')} ${t('Niv.', 'Lv.')} ${n + 1}`).join(' · ')}</small>` : ''}</div>` : ''}
+      ${(L.relics || []).filter(id => E.RELICS[id]).length ? `<div class="dnjcard"><b>${t('Tes Reliques', 'Your Relics')}</b><div class="dnjlastrel">${L.relics.filter(id => E.RELICS[id]).map(id => relBtn(id)).join('')}</div><small>${L.relics.filter(id => E.RELICS[id]).map(id => esc(name(E.RELICS[id].name))).join(' · ')}</small></div>` : ''}
+      ${L.log ? `<div class="dnjmbar dnjlogc"><button data-rg="exportlog">${i('download', 13)}<span>${t('Exporter le log', 'Export log')}</span></button><button data-rg="copylog">${i('copy', 13)}<span>${t('Copier le log', 'Copy log')}</span></button></div>` : ''}
     </div><div class="dnjfoot"><button class="dnjbtn" data-rg="hall">${t('Retour au hall', 'Back to the hall')}</button><button class="dnjbtn primary" data-rg="replay" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Plus de Clé', 'No Key left') : t('Rejouer (1 Clé)', 'Play again (1 Key)')}</button></div>`;
   }
   function grimoireView() {
@@ -1021,8 +1033,9 @@ const RogueUI = (() => {
     try { pop = popHtml(); } catch (err) { tip = null; }
     el.innerHTML = html + pop; el.dataset.phase = screen || (r ? r.phase : 'lobby');
     el.classList.toggle('arena', !!r && r.phase === 'combat' && ART.has('arena_dungeon_bg'));
-    el.classList.toggle('ambient', !!r && !screen && ['event', 'note', 'ante', 'reward', 'bossWin'].includes(r.phase));
-    el.dataset.biome = r && r.biome ? r.biome : '';
+    const G0 = st(), lone = !r && screen !== 'grimoire', hallBiome = screen === 'summary' && G0.last ? G0.last.biome : G0.biome;
+    el.classList.toggle('ambient', lone || (!!r && !screen && ['event', 'note', 'ante', 'reward', 'bossWin'].includes(r.phase)));
+    el.dataset.biome = r && r.biome ? r.biome : lone && hallBiome && E.BIOMES[hallBiome] && hallBiome !== 'catacombes' ? hallBiome : '';
     /* Musique : une piste pour le Gardien, une pour les Boss et tout le Mode Infini, une pour les combats, une pour la fin de run, et l'exploration partout ailleurs */
     try { const c = combat(); RogueMusic.play(!r && screen === 'summary' ? 'victory' : r && !screen && r.phase === 'combat' && c ? (c.guardian ? 'guardian' : c.enemy.tier === 'boss' || r.infinite ? 'boss' : 'fight') : 'calm'); } catch (e) {}
     el.classList.toggle('camp', !!r && r.phase === 'camp' && screen !== 'grimoire');
@@ -1082,7 +1095,8 @@ const RogueUI = (() => {
     else if (a === 'unchoose') { delete r.pending.choose; draw(); }
     else if (a === 'alt') { r.gold += r.pending.alt; r.goldTotal = (r.goldTotal || 0) + r.pending.alt; afterNode(); }
     else if (a === 'replay') { screen = null; start(); }
-    else if (a === 'hall') { screen = null; draw(); }
+    else if (a === 'hall') { screen = null; hall = 'play'; draw(); }
+    else if (a === 'htab') { hall = b.dataset.k; tip = null; RogueSfx.play('tick'); draw(); const bd = el.querySelector('.dnjbody'); if (bd) bd.scrollTop = 0; }
     else if (a === 'topurge') { r.pending = {purge: true}; draw(); }
     else if (a === 'purge') { const out = E.purge(r, +b.dataset.k); if (out) { RogueLog.spend(RogueLog.ensure(r), 'epuration', r.gold - (out.gold == null ? r.gold : out.gold)); Object.assign(r, out); RogueSfx.play('drop'); afterNode(); } }
     else if (a === 'sellrelic') { const out = E.shopSellRelic(r, b.dataset.id); if (!out.error) { tip = null; RogueLog.spend(RogueLog.ensure(r), 'vente', out.run.gold - r.gold); Object.assign(r, out.run); RogueSfx.play('gold'); persist(); draw(); } }
@@ -1419,6 +1433,36 @@ const RogueUI = (() => {
 .dnjslot:first-child,.dnjslot:first-child .dnjrune{transform-origin:left center}.dnjslot:last-child,.dnjslot:last-child .dnjrune{transform-origin:right center}
 .dnjme .dnjfloat.note{top:auto;bottom:calc(100% + 2px)}.dnjenemy .dnjfloat.note.up{font-size:17px;color:var(--gold1)}
 .dnjfloat.ap{color:var(--gold1)}
+/* ================= v11.3 : Hall en onglets, titres sobres, fin de run compacte ================= */
+.dnjtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 14px 8px;max-width:532px;width:calc(100% - 28px);align-self:center;border-radius:11px;border:1px solid #4b4436;background:#12100ecc;padding:3px;box-shadow:inset 0 1px 0 #ffffff12,0 4px 10px -6px #000}
+.dnj .dnjtabs button{border:0;background:none;color:#a89b82;font:800 13px inherit;font-family:inherit;padding:9px 4px;border-radius:8px;min-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dnj .dnjtabs button.on{color:#2a1800;background:linear-gradient(#f1c865,#b47a1e);box-shadow:inset 0 1px 0 #fff3c9aa,inset 0 -2px 0 #6f4708,0 2px 6px -2px #000}
+.dnjhallb{gap:8px;padding-top:0}.dnj .dnjcard.tight{padding:10px 11px;display:flex;flex-direction:column;gap:7px}.dnjcard.tight>small{line-height:1.3;font-size:11.5px}
+.dnjstrip{display:flex;align-items:center;gap:10px}.dnj .dnjdstrip{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center;text-align:left;padding:8px 11px;border-radius:11px;border:1px solid #7a5e22;background:linear-gradient(#33270f,#191308);color:#eee6d6;box-shadow:inset 0 1px 0 #ffe7a833,0 4px 10px -6px #000}
+.dnjdstrip b{font-size:13px;color:#ffe7b0}.dnjdstrip small{grid-column:1;font-size:11px;color:#b9ae98;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dnjdstrip em{grid-row:1/3;grid-column:2;font-style:normal;font-size:11.5px;font-weight:800;color:#2a1800;background:linear-gradient(#f1c865,#b47a1e);padding:5px 9px;border-radius:8px;white-space:nowrap}.dnjdstrip.done em{background:#2c2a27;color:#d8c9a3;border:1px solid #4b4436}
+.dnjstrip .dnjkeys{display:flex;gap:1px;flex:none}.dnjstrip .dnjkey{width:19px}.dnjstrip .dnjkey .dnji{width:17px;height:17px}
+.dnjdecks.four{grid-template-columns:repeat(4,1fr);gap:5px}.dnj .dnjdecks.four .dnjdeck{padding:8px 2px;min-height:38px;text-align:center;align-items:center}.dnjdecks.four .dnjdeck b{font-size:12px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dnjcard.tight .dnjdeckf{margin-top:0;gap:4px}.dnjcard.tight .dnjdeckf i{width:34px;height:34px}
+.dnjbiogrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.dnj .dnjbiogrid .dnjbiome{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:3px 3px 5px;border-radius:10px;border:1.5px solid #3d372b;background:#17151299;text-align:center;min-width:0}
+.dnjbiogrid .dnjbthumb{width:auto;height:auto;aspect-ratio:1.15;border-radius:7px;overflow:hidden;display:grid;place-items:center;background:#0c0d12;color:var(--bc)}.dnjbiogrid .dnjbthumb img{width:100%;height:100%;object-fit:cover}
+.dnjfoot.dnjhallf{flex-direction:row;gap:8px}.dnjhallf .dnjbtn{flex:1 1 0;min-width:0;white-space:nowrap;padding-left:8px;padding-right:8px}.dnjhallf .dnjbtn.primary{flex:1.5 1 0}
+@media (max-height:700px){.dnjcard.tight>small:not(.dnjbioinfo){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.dnjcard.tight .dnjdeckf i{width:30px;height:30px}.dnjbioinfo{-webkit-line-clamp:1}}
+.dnjbiogrid .dnjbiome b{letter-spacing:-.02em;font-size:9.6px;line-height:1.1;color:#b9ae98;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dnj .dnjbiogrid .dnjbiome.on{border-color:var(--bc);background:color-mix(in srgb,var(--bc) 16%,#14120e);box-shadow:0 0 12px -4px var(--bc)}.dnjbiogrid .dnjbiome.on b{color:#fff}
+.dnjbioinfo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dnjtierhead{margin-top:2px}.dnj .dnjtierq{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:#b9ae98;font:700 11.5px inherit;font-family:inherit;padding:4px 0;min-height:26px}
+.dnjcard.tight .dnjtierrow{gap:4px}.dnjseedon{display:flex;align-items:center;gap:6px;justify-content:center;color:#d8c9a3;font-size:11.5px}
+.dnjbetarow{margin-top:8px;gap:10px;align-items:center}.dnjbetarow small{flex:1}
+/* Titre sobre avec filet doré, à la place des icônes génériques */
+.dnjtitle{text-align:center;padding:10px 10px 2px}.dnjtitle h2{margin:0;font-size:22px;color:#f3ead9;letter-spacing:.01em;text-shadow:0 2px 6px #000}
+.dnjtitle h2:after{content:"";display:block;width:min(64%,210px);height:9px;margin:7px auto 6px;background:linear-gradient(90deg,#0000,#d9a441 30%,#f6dc9a 50%,#d9a441 70%,#0000) center/100% 1.5px no-repeat,radial-gradient(circle,#f6dc9a 0 2.5px,#0000 3.5px) center/9px 9px no-repeat}
+.dnjtitle p{margin:0;color:#c9bfa9;line-height:1.4;font-size:13.5px;text-shadow:0 1px 4px #000}.dnjtitle.dnjfin.won h2{color:#ffd98a}.dnjtitle.dnjfin.lost h2{color:#ff9a9a}.dnjtitle.dnjfin.lost h2:after{filter:hue-rotate(-38deg) saturate(1.3)}
+.dnjsub{margin:2px 0 0;text-align:center;color:#c9bfa9;font-size:13px}.dnjsub b{color:#ffe7b0;margin-right:4px}
+/* Fin de run : grille serrée et boutons de log discrets */
+.dnjsum.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 8px}.dnjsum.four small{font-size:9.5px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dnjsum.four b{font-size:13.5px;gap:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.dnjsum.four i{font-style:normal}
+.dnj .dnjsum.four .dnjseedtag{padding:0;border:0;background:none;font-size:12.5px;color:#d8c9a3;text-decoration:underline dotted;min-height:0;height:auto}
+.dnjlogc{margin-top:2px}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }

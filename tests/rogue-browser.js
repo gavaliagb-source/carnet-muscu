@@ -25,6 +25,8 @@ async function main() {
        Les vrais gestes du joueur (verrouiller, relancer, lancer la barre) sont testés par des clics dans le bloc « Dés Runiques ». */
     const fire = type => page.evaluate(k => { RogueUI._act({type: k}); }, type);
     const act = async type => { await fire(type); await page.click('#rogue .dnjtop b').catch(() => {}); await idle(); };
+    /* Hall en 3 onglets : play (Jouer), daily (Défi & Seed), prog (Progression) */
+    const tab = k => page.click(`#rogue [data-rg="htab"][data-k="${k}"]`);
     const setHand = faces => page.evaluate(list => { S.rogue.combat.hand = list.map(f => ({f, lock: false})); RogueUI.draw(); }, faces);
 
     await page.evaluate(() => {
@@ -187,7 +189,7 @@ async function main() {
     /* Défaite : écran de fin de run détaillé, puis retour au hall */
     await page.waitForFunction(() => document.getElementById('rogue')?.dataset.phase === 'summary');
     const endText = await page.locator('#rogue').innerText();
-    for (const word of ['Défaite', 'Catacombes Runiques', 'Palier', 'Étage atteint', 'Plus gros coup', 'Or de run généré', 'Tes Runes à la fin', 'Tes Reliques', '+5 Or réel']) assert.ok(endText.toLowerCase().includes(word.toLowerCase()), 'écran de fin : ' + word);
+    for (const word of ['Défaite', 'Catacombes', 'Palier', 'Étage', 'Coup max', 'Or de run', '+5 Or réel']) assert.ok(endText.toLowerCase().includes(word.toLowerCase()), 'écran de fin : ' + word);
     assert.ok(await page.locator('#rogue .dnjsumrunes .dnjrune').count() >= 1);
     assert.equal(await page.locator('#rogue [data-rg="replay"]').count(), 1);
     await page.click('#rogue [data-rg="hall"]');
@@ -277,7 +279,9 @@ async function main() {
 
     /* Clés de test (bêta) : +5 d'un coup, et la run de test ne rapporte pas d'Or réel */
     await page.evaluate(() => { S.rogue.keys = 0; S.rogue.testKeys = 0; RogueUI.draw(); });
+    await tab('daily');
     await page.click('#rogue [data-rg="testkeys"]');
+    await tab('play');
     assert.deepEqual(await page.evaluate(() => [S.rogue.keys, S.rogue.testKeys]), [5, 5]);
     await page.click('#rogue [data-rg="start"]');
     assert.deepEqual(await page.evaluate(() => [S.rogue.keys, S.rogue.testKeys, S.rogue.run.test]), [4, 4, true]);
@@ -368,8 +372,8 @@ async function main() {
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 2; S.rogue.testKeys = 0; delete S.rogue.biome; RogueUI.draw(); });
     assert.equal(await page.locator('#rogue .dnjbiome').count(), 5, '4 Biomes et Aléatoire');
     assert.equal(await page.locator('#rogue .dnjbiome.on').getAttribute('data-id'), 'catacombes', 'les Catacombes par défaut');
-    assert.ok(/Seigneur du Blizzard/.test(await page.locator('#rogue .dnjbiome[data-id="givre"]').innerText()), 'le Boss du Biome est annoncé');
     await page.click('#rogue .dnjbiome[data-id="givre"]');
+    assert.ok(/Seigneur du Blizzard/.test(await page.locator('#rogue .dnjhallb').innerText()), 'le Boss du Biome choisi est annoncé');
     assert.deepEqual(await page.evaluate(() => [S.rogue.biome, S.rogue.keys]), ['givre', 2], 'choisir un Biome ne dépense pas de Clé');
     await page.click('#rogue [data-rg="start"]');
     assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.biome, r.map.boss, S.rogue.keys, document.getElementById('rogue').dataset.biome]; }), ['givre', 'blizzard', 1, 'givre']);
@@ -399,7 +403,9 @@ async function main() {
     assert.equal(await page.locator('#rogue .dnjtier').count(), 10);
     assert.equal(await page.locator('#rogue .dnjtier:not([disabled])').count(), 3, 'Paliers 1 à 3 ouverts pour ce Biome');
     await page.click('#rogue .dnjtier[data-k="3"]');
-    assert.ok(/\+12 % de PV/.test(await page.locator('#rogue .dnjtierinfo').innerText()) && /\+10 % de dégâts/.test(await page.locator('#rogue .dnjtierinfo').innerText()), 'les règles du Palier sont listées');
+    await page.click('#rogue .dnjtierq');
+    assert.ok(/\+12 % de PV/.test(await page.locator('#rogue .dnjpop .dnjtierinfo').innerText()) && /\+10 % de dégâts/.test(await page.locator('#rogue .dnjpop .dnjtierinfo').innerText()), 'les règles du Palier sont listées');
+    await page.evaluate(() => document.querySelector('#rogue .dnjpop').click());
     await page.click('#rogue .dnjbiome[data-id="givre"]');
     assert.equal(await page.locator('#rogue .dnjtier:not([disabled])').count(), 1, 'chaque Biome a ses propres Paliers');
     await page.click('#rogue .dnjbiome[data-id="forge"]');
@@ -572,7 +578,7 @@ async function main() {
     /* 10.5.42 : ennemis des Biomes, portraits, Méduse et Rune pétrifiée */
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 3; S.rogue.biome = 'neant'; S.rogue.tierSel = {}; RogueUI.draw(); });
     if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
-    assert.ok(/Archonte du Néant/.test(await page.locator('#rogue .dnjbiome[data-id="neant"]').innerText()) && /Seigneur du Blizzard/.test(await page.locator('#rogue .dnjbiome[data-id="givre"]').innerText()) && /Titan de l’Enclume/.test(await page.locator('#rogue .dnjbiome[data-id="forge"]').innerText()), 'le hall annonce le nouveau Boss de chaque Biome');
+    for (const [id, boss] of [['givre', /Seigneur du Blizzard/], ['forge', /Titan de l’Enclume/], ['neant', /Archonte du Néant/]]) { await page.click(`#rogue .dnjbiome[data-id="${id}"]`); assert.ok(boss.test(await page.locator('#rogue .dnjhallb').innerText()), 'le hall annonce le Boss du Biome choisi : ' + id); }
     await page.click('#rogue [data-rg="start"]');
     assert.deepEqual(await page.evaluate(() => { const f = S.rogue.run.map.floors; return [f[5][0].enemy, f[11][0].enemy]; }), ['gardien_astral', 'archonte']);
     assert.deepEqual(await page.evaluate(() => [document.querySelector('#rogue .dnjnode.guardian img').getAttribute('src'), document.querySelector('#rogue .dnjnode.boss img').getAttribute('src')].map(x => x.replace(/.*\/|\.webp/g, ''))), ['enemy_neant_gardien', 'boss_neant_archonte'], 'portraits du Gardien et du Boss sur la carte');
@@ -607,10 +613,14 @@ async function main() {
     if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
     assert.equal(await page.locator('#rogue .dnjdeck').count(), 4);
     await page.click('#rogue .dnjdeck[data-id="marchand"]');
-    assert.ok(/\+50 Or/.test(await page.locator('#rogue .dnjdecks + small').innerText()), 'le Deck choisi est décrit');
+    assert.ok(/\+50 Or/.test(await page.locator('#rogue .dnjhallb').innerText()), 'le Deck choisi est décrit');
+    await tab('daily');
     await page.fill('#rogue [data-rg-seed]', 'rl 4829');
+    await tab('play');
+    assert.ok(/Seed RL-4829/.test(await page.locator('#rogue .dnjseedon').innerText()), 'l’onglet Jouer rappelle la Seed tapée');
     await page.click('#rogue .dnjdeck[data-id="chasseur"]');
-    assert.equal(await page.inputValue('#rogue [data-rg-seed]'), 'rl 4829', 'la Seed tapée survit au redessin du hall');
+    await tab('daily');
+    assert.equal(await page.inputValue('#rogue [data-rg-seed]'), 'rl 4829', 'la Seed tapée survit au redessin du hall et au changement d’onglet');
     const snapshot = () => page.evaluate(() => { const r = S.rogue.run; return JSON.stringify([r.code, r.shared, r.seed, r.biome, r.tier, r.deck, r.map.floors.map(f => f.map(n => [n.type, n.enemy || '', n.next.join()]))]); });
     const visit = () => page.evaluate(() => { const E = RogueEngine, r = S.rogue.run, out = []; const shopNode = r.map.floors.flat().find(n => n.type === 'shop'), fight = r.map.floors[0][0];
       const rng = (tag, n) => (r.seed ^ hashStr(tag + '|' + n.id + '|' + n.floor)) | 0, all = RogueRunes.CATALOG.map(d => d.id);
@@ -633,11 +643,13 @@ async function main() {
     await page.click('#rogue [data-rg="hall"]');
     /* Même Seed, même Biome, même Palier : tout est identique, même avec un autre joueur (autres Runes débloquées) */
     await page.evaluate(() => { S.rogue.unlocked = ['titan', 'miroir', 'vampire']; });
+    await tab('daily');
     await page.fill('#rogue [data-rg-seed]', 'RL-4829');
     await page.click('#rogue [data-rg="start"]');
     assert.equal(await snapshot(), runA, 'même carte et mêmes ennemis');
     assert.equal(await visit(), lootA, 'mêmes boutiques et mêmes récompenses');
     await page.evaluate(() => RogueUI._endRun('quit')); await page.click('#rogue [data-rg="hall"]');
+    await tab('daily');
     await page.fill('#rogue [data-rg-seed]', 'RL-4830');
     await page.click('#rogue [data-rg="start"]');
     assert.notEqual(await snapshot(), runA, 'une autre Seed donne une autre run');
@@ -667,6 +679,7 @@ async function main() {
 
     /* Journal de run exportable : combats, économie et build, en cours de run puis sur l'écran de fin */
     await page.evaluate(() => { S.rogue.keys = 2; S.rogue.seedInput = ''; RogueUI.draw(); window.__clip = ''; try { Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: x => { window.__clip = x; return Promise.resolve(); }}}); } catch (e) {} });
+    await tab('daily');
     await page.fill('#rogue [data-rg-seed]', 'RL-7777');
     await page.click('#rogue [data-rg="start"]');
     assert.deepEqual(await page.evaluate(() => S.rogue.run.log.fights.length), 0);
@@ -721,6 +734,7 @@ async function main() {
     assert.ok(/^DJ-\d{8}$/.test(dj.code) && dj.tier >= 1 && dj.tier <= 3);
     assert.deepEqual(await page.evaluate(() => [RogueUI.dailyOf('2026-12-04'), RogueUI.dailyOf('2026-12-04')].map(x => JSON.stringify(x)).reduce((a, b) => a === b)), true, 'le même défi pour tout le monde ce jour-là');
     assert.notEqual(await page.evaluate(() => RogueUI.dailyOf('2026-12-04').code), await page.evaluate(() => RogueUI.dailyOf('2026-12-05').code));
+    await tab('daily');
     assert.equal(await page.locator('#rogue .dnjdaily .dnjrank span').count(), 2, 'seuls les résultats du jour sont classés');
     assert.ok(/1\. Alix/.test(await page.locator('#rogue .dnjdaily .dnjrank').innerText()), 'Boss vaincu passe devant');
     assert.equal(await page.evaluate(() => RogueUI.dailyPub()), null, 'rien à publier avant d’avoir joué');
@@ -750,9 +764,11 @@ async function main() {
     const endTxt = await page.locator('#rogue').innerText();
     assert.ok(/Nouveau record : étage 12/i.test(endTxt) && /Sceau gagné/i.test(endTxt) && /Défi du jour terminé/i.test(endTxt) && /Prochain objectif/i.test(endTxt), 'écran de fin : record, Sceau, défi, objectif');
     await page.click('#rogue [data-rg="hall"]');
+    await tab('daily');
     assert.equal(await page.locator('#rogue [data-rg="daily"]').count(), 0, 'une seule tentative par jour');
     assert.ok(/Toi/.test(await page.locator('#rogue .dnjdaily .dnjrank span.me').innerText()));
     assert.equal(await page.locator('#rogue .dnjdaily .dnjrank span').count(), 3);
+    await tab('prog');
     assert.equal(await page.locator('#rogue .dnjseals i.on').count(), 1);
     assert.equal(await page.locator('#rogue .dnjseals i').count(), 16);
     /* Défaite : on voit contre qui, et ce qu'il lui restait */
@@ -856,7 +872,11 @@ async function main() {
     /* Migration : une run v10 (sans dés) est refermée proprement et la Clé est rendue */
     await page.evaluate(() => { S.rogue.keys = 1; S.rogue.testKeys = 0; S.rogue.run = {id: 'vieux', phase: 'combat', floor: 3, runes: [null, null, null, null], relics: [], gold: 40, player: {maxHp: 100}, hp: 50, map: {floors: []}, stats: {}}; S.rogue.combat = {turn: 2, ap: 3, enemy: {id: 'golem'}, player: {hp: 50}}; RogueUI.draw(); });
     assert.deepEqual(await page.evaluate(() => [S.rogue.run, S.rogue.combat, S.rogue.keys, S.rogue.v11reset]), [null, null, 2, true]);
+    await tab('prog');
     assert.ok(/Version 11/.test(await page.locator('#rogue').innerText()), 'le hall explique la réinitialisation');
+    await page.evaluate(() => RogueUI.draw());
+    assert.ok(!/Version 11/.test(await page.locator('#rogue').innerText()) && await page.evaluate(() => S.rogue.v11reset === false), 'la note disparaît une fois vue');
+    await tab('play');
     assert.equal(await page.locator('#rogue [data-rg="rescue"]').count(), 0);
 
     /* v11.2 : habillage dark fantasy et correctifs d'affichage */
@@ -913,18 +933,63 @@ async function main() {
     await page.evaluate(() => { const r = S.rogue.run; const o = RogueEngine.rollReward(r, 'guardian'); Object.assign(r, {pending: o.reward, phase: 'reward'}); RogueUI.draw(); });
     assert.ok(await page.evaluate(() => document.getElementById('rogue').classList.contains('ambient') && document.querySelectorAll('#rogue [data-rg="bossrelic"]').length === 3), 'Relique de Boss');
     await page.evaluate(() => RogueUI._endRun('quit'));
-    assert.equal(await page.evaluate(() => document.getElementById('rogue').classList.contains('ambient')), false);
+    assert.equal(await page.evaluate(() => document.getElementById('rogue').classList.contains('ambient')), true, 'la fin de run garde le décor du Biome en fond');
     await page.click('#rogue [data-rg="hall"]');
 
     /* Bêta : le Donjon s'essaie à n'importe quel niveau, même au niveau 1 */
     await page.evaluate(() => { window.__hunter = hunter; window.hunter = () => ({...window.__hunter(), lvl: 1}); S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 2; S.rogue.daily = null; RogueUI.draw(); });
     assert.equal(await page.locator('#rogue [data-rg="start"]:not([disabled])').count(), 1, 'niveau 1 : on peut entrer');
+    await tab('daily');
     assert.equal(await page.locator('#rogue [data-rg="daily"]').count(), 1, 'et lancer le Défi du jour');
     assert.ok(!/Se débloque au niveau/.test(await page.locator('#rogue').innerText()));
     await page.click('#rogue [data-rg="start"]');
     assert.deepEqual(await page.evaluate(() => [!!S.rogue.run, S.rogue.keys, S.rogue.run.dice.length]), [true, 1, 5]);
     await page.evaluate(() => { RogueUI._endRun('quit'); window.hunter = window.__hunter; });
     await page.click('#rogue [data-rg="hall"]');
+
+    /* v11.3 : Hall en 3 onglets, titres sobres, fin de run compacte */
+    const vp0 = page.viewportSize();
+    await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 3; S.rogue.seedInput = ''; S.rogue.biome = 'forge'; S.rogue.deck = 'alchimiste'; RogueUI.draw(); });
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjtabs button')].map(n => [n.dataset.k, n.classList.contains('on')])), [['play', true], ['daily', false], ['prog', false]]);
+    assert.ok(await page.evaluate(() => { const el = document.getElementById('rogue'); return el.classList.contains('ambient') && el.dataset.biome === 'forge' && /biome_forge_arena/.test(getComputedStyle(el, ':before').backgroundImage); }), 'fond d’ambiance du Biome choisi');
+    for (const [w, h, max] of [[390, 844, 2], [360, 640, 60]]) {
+      await page.setViewportSize({width: w, height: h}); await page.evaluate(() => RogueUI.draw());
+      const fit = await page.evaluate(() => { const b = document.querySelector('#rogue .dnjbody'); return b.scrollHeight - b.clientHeight; });
+      assert.ok(fit <= max, `onglet Jouer en ${w} × ${h} : ${fit} px à défiler (maximum ${max})`);
+      const row = await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjbiome')].map(n => { const r = n.getBoundingClientRect(); return [Math.round(r.top), r.left >= 0 && r.right <= innerWidth, Math.round(r.width)]; }));
+      assert.ok(row.length === 5 && row.every(x => x[0] === row[0][0] && x[1] && x[2] >= 44), `les 5 Biomes sur une ligne en ${w} px : ` + JSON.stringify(row));
+      assert.equal(await page.evaluate(() => new Set([...document.querySelectorAll('#rogue .dnjdeck')].map(n => Math.round(n.getBoundingClientRect().top))).size), 1, '4 Decks sur une ligne');
+      assert.ok(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjfoot .dnjbtn')].every(n => { const r = n.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && n.scrollWidth <= n.clientWidth + 1; })), 'boutons du bas lisibles en ' + w);
+    }
+    await page.setViewportSize(vp0); await page.evaluate(() => RogueUI.draw());
+    assert.equal(await page.locator('#rogue .dnjdeckf i img').count(), 6, 'aperçu des 6 faces sous les Decks');
+    assert.equal(await page.locator('#rogue .dnjtier').count(), 10, 'Paliers sous les Biomes');
+    assert.equal(await page.locator('#rogue .dnjstrip .dnjkey.on').count(), 3, 'compteur de Clés en haut');
+    assert.equal(await page.locator('#rogue [data-rg-seed], #rogue [data-rg="testkeys"], #rogue .dnjseals').count(), 0, 'la Seed, le test bêta et les Sceaux ne sont plus sur l’onglet Jouer');
+    await page.click('#rogue .dnjdstrip');
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('#rogue .dnjtabs .on').dataset.k, !!document.querySelector('#rogue .dnjdaily'), !!document.querySelector('#rogue [data-rg-seed]'), !!document.querySelector('#rogue [data-rg="testkeys"]')]), ['daily', true, true, true], 'le bandeau du Défi ouvre l’onglet Défi & Seed');
+    await tab('prog');
+    assert.deepEqual(await page.evaluate(() => [!!document.querySelector('#rogue .dnjseals'), document.querySelectorAll('#rogue .dnjbonus').length, !!document.querySelector('#rogue .dnjstats'), /Dernière run/.test(document.querySelector('#rogue .dnjhallb').innerText)]), [true, 3, true, true], 'Progression : Sceaux, dernière run, bonus du jour, héros');
+    await tab('play');
+    /* Titres sobres : plus d'icône générique en haut de Victoire, Événement, Relique de Boss, Fin de run */
+    await page.click('#rogue [data-rg="start"]');
+    await page.evaluate(() => { const r = S.rogue.run; const o = RogueEngine.rollReward({...r, rng: 5}, 'combat'); Object.assign(r, {pending: o.reward, phase: 'reward'}); RogueUI.draw(); });
+    assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjtitle svg').length, document.querySelectorAll('#rogue .dnjhero').length, !!document.querySelector('#rogue .dnjtitle h2'), /gradient/.test(getComputedStyle(document.querySelector('#rogue .dnjtitle h2'), ':after').backgroundImage)]), [0, 0, true, true], 'Victoire : titre avec filet doré, sans icône');
+    assert.ok(await page.evaluate(() => { const n = document.querySelector('#rogue .dnjsub'); return !!n && /Choisis une récompense/.test(n.innerText) && !n.closest('.dnjcard'); }), '« Choisis une récompense » est un simple sous-titre');
+    assert.equal(await page.locator('#rogue [data-rg="take"]').count(), 3);
+    await page.evaluate(() => { const r = S.rogue.run; const o = RogueEngine.rollEvent(r); Object.assign(r, {rng: o.run.rng, pending: {event: o.event}, phase: 'event'}); RogueUI.draw(); });
+    assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjtitle svg').length, document.querySelectorAll('#rogue .dnjhero').length]), [0, 0], 'Événement');
+    await page.evaluate(() => { const r = S.rogue.run; const o = RogueEngine.rollReward(r, 'guardian'); Object.assign(r, {pending: o.reward, phase: 'reward'}); RogueUI.draw(); });
+    assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjtitle svg').length, document.querySelectorAll('#rogue .dnjhero').length]), [0, 0], 'Relique de Boss');
+    /* Fin de run : 8 stats en grille serrée, pas de carte vide, log sur une ligne */
+    await page.evaluate(() => { const r = S.rogue.run; r.runes = [null, null, null, null]; r.relics = []; r.mastery = {}; RogueUI._endRun('quit'); });
+    const endBox = await page.evaluate(() => { const cells = [...document.querySelectorAll('#rogue .dnjsum.four span')].map(n => n.getBoundingClientRect()), txt = document.querySelector('#rogue .dnjbody').innerText, logs = [...document.querySelectorAll('#rogue .dnjlogc button')].map(n => n.getBoundingClientRect());
+      return [cells.length, new Set(cells.map(c => Math.round(c.top))).size, cells.every(c => c.left >= 0 && c.right <= innerWidth), /Tes Runes|Tes Reliques|Aucune Rune|Aucune Relique|Journal de run/.test(txt), logs.length, logs[0].top === logs[1].top, logs[0].height <= 40, document.querySelectorAll('#rogue .dnjtitle svg').length]; });
+    assert.deepEqual(endBox, [8, 2, true, false, 2, true, true, 0], 'fin de run compacte : ' + JSON.stringify(endBox));
+    for (const word of ['Biome', 'Palier', 'Étage', 'Combats', 'Deck', 'Coup max', 'Or de run', 'Seed']) assert.ok((await page.locator('#rogue .dnjsum').innerText()).toLowerCase().includes(word.toLowerCase()), word);
+    await page.click('#rogue [data-rg="hall"]');
+    await page.evaluate(() => { S.rogue.biome = 'catacombes'; S.rogue.deck = 'aventurier'; RogueUI.draw(); });
 
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
