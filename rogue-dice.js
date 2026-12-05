@@ -17,9 +17,26 @@ const RogueDice = (() => {
     poison2: {kind: 'P', x: 2, special: true, name: ['Poison+', 'Poison+'], desc: ['Deux fois plus de Poison.', 'Twice as much Poison.']},
     lingot: {kind: 'O', x: 3, special: true, name: ['Lingot d’Or', 'Gold Ingot'], desc: ['+9 Or de run.', '+9 run Gold.']},
     joker: {kind: 'J', x: 1, special: true, name: ['Joker', 'Joker'], desc: ['Compte comme la face qu’il te faut pour compléter une combinaison.', 'Counts as whatever face you need to complete a combination.']},
+    /* Faces à synergie (v12.1), par un Booster de Faces. copy : prend la face du dé de gauche. grow : dégâts gagnés à chaque fois qu'elle est jouée. recoil : part des PV max perdue. */
+    echo: {kind: 'X', x: 1, copy: true, special: true, name: ['Face Écho', 'Echo face'], desc: ['Copie la face du dé juste à sa gauche, y compris pour les combinaisons. Sur le dé n° 1, elle copie le dé n° 5.', 'Copies the face of the die just to its left, combinations included. On die no. 1, it copies die no. 5.']},
+    croissance: {kind: 'E', x: 1, grow: 6, special: true, name: ['Face Croissance', 'Growth face'], desc: ['Une Attaque de base qui gagne +6 dégâts à chaque fois qu’elle est jouée, jusqu’à la fin du combat.', 'One Basic attack that gains +6 damage every time it is played, until the end of the fight.']},
+    berserk: {kind: 'E', x: 2.5, recoil: .05, special: true, name: ['Face Berserk', 'Berserk face'], desc: ['Une Attaque de base qui fait ×2,5 dégâts, mais tu perds 5 % de tes PV max (jamais en dessous de 1 PV).', 'One Basic attack dealing ×2.5 damage, but you lose 5% of your max HP (never below 1 HP).']},
     /* Face Vide (v12) : posée par une Malédiction ennemie pour un tour. Elle ne fait rien et ne compte dans aucune combinaison. */
     vide: {kind: 'V', x: 0, curse: true, name: ['Face Vide', 'Void face'], desc: ['Maudite pour ce tour : elle ne fait rien et ne compte dans aucune combinaison.', 'Cursed for this turn: it does nothing and counts in no combination.']}
   };
+  /* Matériaux (v12.1) : le corps du dé. Un seul par dé, pour toute la run. x : multiplicateur de la valeur de la face.
+     shatter : chance de se briser à chaque volée (jusqu'à la fin du combat). shield : Bouclier donné si le dé est verrouillé. fixed : jamais relancé. */
+  const MATS = {
+    verre: {x: 2, shatter: .25, name: ['Dé en Verre', 'Glass die'], desc: ['La valeur de sa face est ×2. À chaque fois qu’il est joué, 25 % de chances de se briser : il ne fait plus rien jusqu’à la fin du combat, puis il est réparé.', 'Its face is worth ×2. Each time it is played, 25% chance to shatter: it does nothing until the end of the fight, then it is repaired.']},
+    acier: {x: 1, shield: 15, name: ['Dé d’Acier', 'Steel die'], desc: ['S’il est verrouillé quand tu lances la barre : +15 Bouclier, en plus de sa face.', 'If it is locked when you launch the bar: +15 Shield, on top of its face.']},
+    lourd: {x: 1.5, fixed: true, name: ['Dé Lourd', 'Heavy die'], desc: ['Sa face vaut +50 %, mais il reste sur son premier jet : impossible de le relancer.', 'Its face is worth +50%, but it stays on its first roll: it cannot be rerolled.']}
+  };
+  const matX = mat => MATS[mat] ? MATS[mat].x : 1;
+  /* Les faces réellement jouées : une Face Écho prend la face du dé à sa gauche (en chaîne s'il le faut). Cinq Échos ne copient rien. */
+  function resolve(hand) {
+    const n = (hand || []).length, copy = f => !!(FACES[f] && FACES[f].copy);
+    return (hand || []).map((f, i) => { let j = i, steps = 0; while (copy(hand[j]) && steps < n) { j = (j - 1 + n) % n; steps++; } return copy(hand[j]) ? 'vide' : hand[j]; });
+  }
   const KINDS = {E: 'epee', B: 'bouclier', S: 'surcharge', O: 'or', P: 'poison'};
   const SPECIAL = Object.keys(FACES).filter(id => FACES[id].special);
   /* Les 6 faces d'un dé, selon le Deck de départ */
@@ -50,9 +67,9 @@ const RogueDice = (() => {
   }
 
   /* La meilleure combinaison d'un lancer. Les Jokers rejoignent le plus gros groupe.
-     Retour : {id, level, mult, kinds: familles boostées, as: famille jouée par chaque dé, size: taille du plus gros groupe, crit, again} */
+     Retour : {id, level, mult, kinds: familles boostées, as: famille jouée par chaque dé, faces: face jouée par chaque dé (Échos résolus), size: taille du plus gros groupe, crit, again} */
   function combo(hand, levels) {
-    const kinds = (hand || []).map(f => (FACES[f] || FACES.epee).kind), count = {};
+    const faces = resolve(hand), kinds = faces.map(f => (FACES[f] || FACES.epee).kind), count = {};
     for (const k of kinds) if (k !== 'J' && k !== 'V') count[k] = (count[k] || 0) + 1;
     const jokers = kinds.filter(k => k === 'J').length;
     /* À égalité de taille, l'ordre des familles départage toujours de la même façon */
@@ -62,9 +79,9 @@ const RogueDice = (() => {
     groups[0][1] += jokers;
     const as = kinds.map(k => k === 'J' ? top : k), a = groups[0][1], b = groups[1] ? groups[1][1] : 0;
     const id = a >= 4 ? 'carre' : a === 3 && b >= 2 ? 'full' : a === 3 ? 'brelan' : a === 2 && b === 2 ? 'double' : a === 2 ? 'paire' : null;
-    if (!id) return {id: null, level: 0, mult: 1, kinds: [], as, size: a, crit: false, again: false};
+    if (!id) return {id: null, level: 0, mult: 1, kinds: [], as, faces, size: a, crit: false, again: false};
     const two = id === 'full' || id === 'double';
-    return {id, level: levelOf(levels, id), mult: multOf(levels, id), kinds: two ? [groups[0][0], groups[1][0]] : [groups[0][0]], as, size: a, crit: !!COMBOS[id].crit, again: !!COMBOS[id].again};
+    return {id, level: levelOf(levels, id), mult: multOf(levels, id), kinds: two ? [groups[0][0], groups[1][0]] : [groups[0][0]], as, faces, size: a, crit: !!COMBOS[id].crit, again: !!COMBOS[id].again};
   }
 
   /* Remplace une face d'un dé (Booster de Faces). null si la demande n'a pas de sens. */
@@ -74,7 +91,7 @@ const RogueDice = (() => {
     next[die][side] = face;
     return next;
   }
-  return {DICE, SIDES, ROLLS, LEVEL_MAX, FACES, KINDS, SPECIAL, DECK_FACES, COMBOS, ORDER, forDeck, valid, levelOf, multOf, levelUp, combo, setFace};
+  return {DICE, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, KINDS, SPECIAL, DECK_FACES, COMBOS, ORDER, forDeck, valid, levelOf, multOf, levelUp, combo, setFace};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueDice;

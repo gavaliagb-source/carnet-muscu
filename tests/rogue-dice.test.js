@@ -26,7 +26,7 @@ test('dés : 5 dés de 6 faces, et chaque Deck a ses faces', () => {
   for (const deck of Object.keys(Engine.DECKS)) { const d = Dice.forDeck(deck); assert.ok(Dice.valid(d)); assert.deepEqual(d[0], Dice.DECK_FACES[deck]); assert.notEqual(d[0], d[1], 'chaque dé est indépendant'); }
   assert.ok(Dice.valid(Dice.forDeck('inconnu')));
   assert.equal(Dice.valid([['epee']]), false);
-  assert.deepEqual(Dice.SPECIAL.sort(), ['epee2', 'epineux', 'joker', 'lingot', 'poison2', 'surcharge2']);
+  assert.deepEqual(Dice.SPECIAL.sort(), ['berserk', 'croissance', 'echo', 'epee2', 'epineux', 'joker', 'lingot', 'poison2', 'surcharge2']);
   for (const f of Object.values(Dice.FACES)) assert.ok(f.name[0] && f.name[1] && f.desc[0] && f.desc[1]);
   for (const c of Object.values(Dice.COMBOS)) assert.ok(c.name[0] && c.name[1] && c.desc[0].includes('#') && c.desc[1].includes('#'));
 });
@@ -583,4 +583,207 @@ test('v12 : une sauvegarde d’avant les dés ennemis se joue quand même', () =
   const out = play(old, 'volley');
   assert.equal(E12.enemyDice(out.state).length, 2);
   assert.equal(E12.enemyDice(E12.ensureDice({...old})).length, 2);
+});
+
+/* ---------- v12.1 : la Forge des Dés ---------- */
+const forged = (mats, hand, over = {}) => { const c = fight({mats, ...over}, 'golem', hand); return c; };
+const shieldOf = ev => ev.filter(e => e.t === 'shield').reduce((a, e) => a + e.amount, 0);
+
+test('v12.1 Matériaux : un seul par dé, posés pour toute la run', () => {
+  assert.deepEqual(Object.keys(Dice.MATS), ['verre', 'acier', 'lourd']);
+  assert.deepEqual([Dice.matX('verre'), Dice.matX('acier'), Dice.matX('lourd'), Dice.matX(null), Dice.matX('inconnu')], [2, 1, 1.5, 1, 1]);
+  for (const m of Object.values(Dice.MATS)) assert.ok(m.name[0] && m.name[1] && m.desc[0] && m.desc[1]);
+  const r = run();
+  assert.deepEqual(r.mats, [null, null, null, null, null]);
+  const a = Engine.setMat(r, 2, 'verre');
+  assert.deepEqual(a.mats, [null, null, 'verre', null, null]);
+  assert.deepEqual(r.mats, [null, null, null, null, null], 'la run d’origine ne bouge pas');
+  assert.deepEqual(Engine.setMat(a, 2, 'lourd').mats, [null, null, 'lourd', null, null], 'le nouveau Matériau remplace l’ancien');
+  for (const bad of [[5, 'verre'], [-1, 'verre'], [1.5, 'verre'], [0, 'bois']]) assert.equal(Engine.setMat(r, ...bad), null);
+  assert.equal(Engine.setMat(a, 2, 'verre'), null, 'déjà ce Matériau : rien à faire');
+  /* une vieille sauvegarde sans Matériaux se joue quand même */
+  const old = run(); delete old.mats;
+  assert.deepEqual(Engine.startCombat(old, 'golem', 1, {flat: true}).mats, [null, null, null, null, null]);
+  assert.deepEqual(Engine.setMat(old, 0, 'acier').mats, ['acier', null, null, null, null]);
+  assert.deepEqual(Engine.startCombat({...run(), mats: ['verre', 'bois', null, null, 'lourd']}, 'golem', 1, {flat: true}).mats, ['verre', null, null, null, 'lourd']);
+});
+
+test('v12.1 Dé en Verre : face ×2, 25 % de chances de se briser à chaque volée, réparé au combat suivant', () => {
+  const plain = play(forged([], ['epee', 'or', 'bouclier', 'surcharge', 'poison']), 'volley');
+  const glass = c => play(c, 'volley');
+  /* ×2 sur chaque famille de face */
+  const sword = glass(forged(['verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison']));
+  assert.deepEqual([hits(plain.events)[0].base, hits(sword.events)[0].base], [sw(1, 1, 1 + T.over), sw(2, 1, 1 + T.over)]);
+  assert.equal(glass(forged([null, 'verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison'])).events.find(e => e.t === 'gold').amount, T.gold * 2);
+  assert.equal(shieldOf(glass(forged([null, null, 'verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison'])).events), shieldOf(plain.events) * 2);
+  assert.equal(glass(forged([null, null, null, 'verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison'])).events.find(e => e.t === 'over').dmg, Math.round(T.over * 2 * 100));
+  assert.equal(glass(forged([null, null, null, null, 'verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison'])).events.find(e => e.t === 'poisoned').amount, plain.events.find(e => e.t === 'poisoned').amount * 2);
+  /* avec une combinaison : ×2 du Verre et multiplicateur de la Paire */
+  const pair = glass(forged(['verre'], ['epee', 'epee', 'or', 'bouclier', 'surcharge']));
+  assert.deepEqual(hits(pair.events).filter(h => !h.retrigger).map(h => h.base), [sw(2, 1.25, 1 + T.over), sw(1, 1.25, 1 + T.over)]);
+  /* bris : environ 1 volée sur 4, jamais sans Verre */
+  let broke = 0, total = 0;
+  for (let seed = 1; seed <= 400; seed++) { const out = glass({...forged(['verre'], ['epee', 'or', 'or', 'bouclier', 'surcharge']), drng: seed * 7919}); total++; if (out.events.some(e => e.t === 'shatter')) { broke++; assert.deepEqual(out.state.broken, [true, false, false, false, false]); } }
+  assert.ok(Math.abs(broke / total - .25) < .06, `bris : ${broke}/${total}`);
+  for (let seed = 1; seed <= 40; seed++) assert.equal(glass({...forged([], ['epee', 'or', 'or', 'bouclier', 'surcharge']), drng: seed * 7919}).events.some(e => e.t === 'shatter'), false);
+  /* brisé : une Face Vide jusqu'à la fin du combat, ni relancée ni verrouillée, hors combinaison */
+  let c = forged(['verre', 'verre'], ['epee', 'epee', 'or', 'bouclier', 'surcharge']);
+  for (let k = 0; k < 60 && !c.broken[0]; k++) c = E12.act({...c, enemy: {...c.enemy, intent: {}}, esig: null}, {type: 'volley'}).state;
+  assert.equal(c.broken[0], true);
+  assert.deepEqual([c.hand[0].f, c.hand[0].dead, c.hand[0].lock], ['vide', true, false]);
+  assert.equal(E12.act(c, {type: 'lock', k: 0}).error, 'dead');
+  const rolled = play(c, 'reroll');
+  assert.deepEqual([rolled.state.hand[0].f, rolled.events[0].rolled[0]], ['vide', false]);
+  const dead = play({...c, hand: c.hand.map((h, k) => k ? {...h, f: 'or'} : h)}, 'volley');
+  assert.equal(hits(dead.events).length, 0);
+  assert.equal(dead.state.hand[0].f, 'vide', 'toujours brisé au tour suivant');
+  assert.equal(dead.events.some(e => e.t === 'shatter' && e.die === 0), false, 'un dé brisé ne se brise pas deux fois');
+  /* l'Huile de Miroir ne répare pas un dé brisé */
+  assert.equal(E12.act({...c, potions: ['miroir', null]}, {type: 'potion', slot: 0, from: 2, to: 0}).error, 'target');
+  /* combat suivant : réparé */
+  const next = Engine.startCombat({...run(), mats: ['verre', 'verre', null, null, null]}, 'golem', 2, {flat: true});
+  assert.deepEqual(next.broken, [false, false, false, false, false]);
+  assert.ok(next.hand.every(h => h.f !== 'vide' && !h.dead));
+  /* une Face Vide (Malédiction) sur un Dé en Verre n'est pas « jouée » : pas de bris */
+  for (let seed = 1; seed <= 60; seed++) { const hex = {...forged(['verre'], ['vide', 'or', 'or', 'bouclier', 'surcharge']), drng: seed * 7919, cursed: 0}; assert.equal(glass(hex).events.some(e => e.t === 'shatter'), false); }
+});
+
+test('v12.1 Dé d’Acier : +15 Bouclier par dé verrouillé (ou gelé) au moment de lancer la barre', () => {
+  assert.equal(Dice.MATS.acier.shield, 15);
+  const hand = ['epee', 'or', 'or', 'surcharge', 'poison'], lock = (c, ...ks) => ({...c, hand: c.hand.map((h, k) => ({...h, lock: ks.includes(k)}))});
+  const free = play(forged(['acier', 'acier'], hand), 'volley');
+  assert.equal(free.events.some(e => e.t === 'steel'), false, 'pas verrouillé : rien');
+  const one = play(lock(forged(['acier', 'acier'], hand), 0), 'volley');
+  assert.deepEqual(one.events.find(e => e.t === 'steel'), {t: 'steel', amount: 15, dice: 1, total: 15});
+  assert.deepEqual(play(lock(forged(['acier', 'acier'], hand), 0, 1), 'volley').events.find(e => e.t === 'steel').amount, 30, 'cumulable');
+  /* en plus de sa face : un Bouclier d'Acier verrouillé donne sa Parade et les 15 */
+  const both = play(lock(forged(['acier'], ['bouclier', 'or', 'or', 'surcharge', 'poison']), 0), 'volley'), parry = play(forged([], ['bouclier', 'or', 'or', 'surcharge', 'poison']), 'volley');
+  assert.equal(both.events.find(e => e.t === 'steel').amount + shieldOf(both.events), 15 + shieldOf(parry.events));
+  /* le Bouclier d'Acier encaisse le coup du tour */
+  const hurt = c => play({...c, enemy: {...c.enemy, intent: {dmg: 10}}, esig: null}, 'volley').state.player.hp;
+  assert.equal(hurt(lock(forged(['acier'], hand), 0)) - hurt(forged(['acier'], hand)), 10);
+  /* un dé d'Acier gelé compte comme verrouillé ; verrouiller un autre dé ne donne rien */
+  assert.equal(play({...forged(['acier'], hand), frozen: 0}, 'volley').events.find(e => e.t === 'steel').amount, 15);
+  assert.equal(play(lock(forged(['acier'], hand), 3), 'volley').events.some(e => e.t === 'steel'), false);
+  /* mise à l'échelle du héros, comme les bonus fixes des Runes */
+  const real = Engine.startCombat({...run(), mats: ['acier', null, null, null, null]}, 'golem', 1);
+  assert.equal(Engine.preview(real).dice.steel, Math.round(15 * real.ks));
+});
+
+test('v12.1 Dé Lourd : verrouillé d’office sur son premier jet, jamais relancé, face +50 %', () => {
+  const c = Engine.startCombat({...run(), mats: [null, 'lourd', null, null, null]}, 'golem', 1, {flat: true});
+  assert.deepEqual(c.hand.map(h => h.lock), [false, true, false, false, false]);
+  assert.equal(E12.act(c, {type: 'lock', k: 1}).error, 'heavy');
+  let s = c; const first = c.hand[1].f;
+  for (let k = 0; k < 2; k++) { const out = play(s, 'reroll'); assert.equal(out.events[0].rolled[1], false); s = out.state; assert.equal(s.hand[1].f, first); }
+  assert.equal(play({...s, rolls: 0}, 'force').state.hand[1].f, first, 'même une relance forcée ne le bouge pas');
+  /* tous les dés Lourds : plus rien à relancer */
+  const all = Engine.startCombat({...run(), mats: Array(5).fill('lourd')}, 'golem', 1, {flat: true});
+  assert.deepEqual([Engine.available(all).reroll, E12.act(all, {type: 'reroll'}).error], [false, 'locked']);
+  /* +50 % sur la face */
+  const heavy = play(forged(['lourd'], ['epee', 'or', 'bouclier', 'surcharge', 'poison']), 'volley'), plain = play(forged([], ['epee', 'or', 'bouclier', 'surcharge', 'poison']), 'volley');
+  assert.equal(hits(heavy.events)[0].base, sw(1.5, 1, 1 + T.over));
+  assert.ok(hits(heavy.events)[0].base > hits(plain.events)[0].base);
+  assert.equal(play(forged([null, 'lourd'], ['epee', 'or', 'bouclier', 'surcharge', 'poison']), 'volley').events.find(e => e.t === 'gold').amount, Math.round(T.gold * 1.5));
+  /* au tour suivant, il est de nouveau verrouillé sur son nouveau premier jet */
+  assert.deepEqual(play(c, 'volley').state.hand.map(h => h.lock), [false, true, false, false, false]);
+  /* Malédiction puis Sceau d'Entrave : il retrouve sa face et son verrou */
+  const hex = {...c, potions: ['entrave', null], cursed: 1, hand: c.hand.map((h, k) => k === 1 ? {f: 'vide', was: 'epee', lock: false} : h), enemy: {...c.enemy, intent: {dmg: 5}}};
+  hex.esig = JSON.stringify(hex.enemy.intent); hex.edice = [{k: 'atk', hit: 0, share: 1}, {k: 'malediction', die: 1}];
+  assert.deepEqual(play(hex, {type: 'potion', slot: 0, die: 1}).state.hand[1], {f: 'epee', lock: true});
+});
+
+test('v12.1 Face Écho : copie le dé de gauche, le dé n° 1 copie le dé n° 5, et les Échos s’enchaînent', () => {
+  assert.deepEqual(Dice.resolve(['epee', 'echo', 'or', 'bouclier', 'surcharge']), ['epee', 'epee', 'or', 'bouclier', 'surcharge']);
+  assert.deepEqual(Dice.resolve(['echo', 'or', 'or', 'bouclier', 'surcharge']), ['surcharge', 'or', 'or', 'bouclier', 'surcharge'], 'le dé n° 1 copie le dé n° 5');
+  assert.deepEqual(Dice.resolve(['epee', 'echo', 'echo', 'echo', 'or']), ['epee', 'epee', 'epee', 'epee', 'or'], 'en chaîne');
+  assert.deepEqual(Dice.resolve(['echo', 'echo', 'or', 'bouclier', 'poison']), ['poison', 'poison', 'or', 'bouclier', 'poison'], 'la chaîne fait le tour');
+  assert.deepEqual(Dice.resolve(['echo', 'echo', 'echo', 'echo', 'echo']), ['vide', 'vide', 'vide', 'vide', 'vide'], 'cinq Échos ne copient rien');
+  assert.deepEqual(Dice.resolve(['vide', 'echo', 'or', 'or', 'or']), ['vide', 'vide', 'or', 'or', 'or'], 'copier une Face Vide donne une Face Vide');
+  assert.deepEqual(Dice.resolve([]), []);
+  /* le type copié compte pour les combinaisons */
+  assert.equal(Dice.combo(['epee', 'echo', 'or', 'bouclier', 'surcharge']).id, 'paire');
+  assert.deepEqual([Dice.combo(['epee', 'echo', 'echo', 'echo', 'or']).id, Dice.combo(['epee', 'echo', 'echo', 'echo', 'echo']).id], ['carre', 'carre']);
+  assert.deepEqual(Dice.combo(['epee', 'echo', 'or', 'bouclier', 'surcharge']).faces, ['epee', 'epee', 'or', 'bouclier', 'surcharge']);
+  assert.equal(Dice.combo(['joker', 'echo', 'or', 'bouclier', 'surcharge']).id, 'brelan', 'un Joker copié reste un Joker');
+  /* en combat : l'Écho joue vraiment la face copiée, avec sa force */
+  const out = play(forged([], ['epee2', 'echo', 'or', 'bouclier', 'poison']), 'volley');
+  assert.deepEqual(hits(out.events).filter(h => !h.retrigger).map(h => h.base), [sw(2, 1.25), sw(2, 1.25)]);
+  assert.deepEqual([out.events.find(e => e.t === 'volley').hand[1], out.events.find(e => e.t === 'volley').faces[1], out.events.find(e => e.t === 'volley').combo], ['echo', 'epee2', 'paire']);
+  /* il copie la face, pas le Matériau : chaque dé garde le sien */
+  const mats = play(forged(['verre', null], ['epee', 'echo', 'or', 'bouclier', 'poison']), 'volley');
+  assert.deepEqual(hits(mats.events).filter(h => !h.retrigger).map(h => h.base), [sw(2, 1.25), sw(1, 1.25)]);
+  assert.equal(play(forged([], ['or', 'echo', 'echo', 'bouclier', 'poison']), 'volley').events.find(e => e.t === 'gold').amount, Math.round(T.gold * 3 * Dice.multOf({}, 'brelan')));
+  /* un Booster peut la poser sur un dé, et l'Huile de Miroir peut la copier */
+  assert.ok(Dice.setFace(Dice.forDeck('aventurier'), 0, 0, 'echo'));
+  assert.equal(play({...forged([], ['echo', 'or', 'bouclier', 'surcharge', 'epee']), potions: ['miroir', null]}, {type: 'potion', slot: 0, from: 0, to: 1}).state.hand[1].f, 'echo');
+});
+
+test('v12.1 Face Croissance : +6 dégâts à chaque fois qu’elle est jouée, jusqu’à la fin du combat', () => {
+  assert.deepEqual([Dice.FACES.croissance.kind, Dice.FACES.croissance.grow], ['E', 6]);
+  let c = forged([], ['croissance', 'or', 'or', 'bouclier', 'surcharge']);
+  assert.deepEqual(c.grow, [0, 0, 0, 0, 0]);
+  const seen = [];
+  for (let turn = 0; turn < 3; turn++) { c = {...c, hand: ['croissance', 'or', 'bouclier', 'poison', 'poison'].map(f => ({f, lock: false})), enemy: {...c.enemy, intent: {}}, esig: null}; const out = play(c, 'volley'); seen.push(hits(out.events)[0].base); assert.deepEqual(out.events.find(e => e.t === 'grow'), {t: 'grow', die: 0, total: 6 * (turn + 1)}); c = out.state; }
+  assert.deepEqual(seen, [sw(), sw() + 6, sw() + 12], 'comme une Épée, puis +6 à chaque fois');
+  assert.deepEqual(c.grow, [18, 0, 0, 0, 0]);
+  /* chaque dé a son compteur : un Écho qui la copie fait grandir le sien */
+  const duo = play(forged([], ['croissance', 'echo', 'or', 'bouclier', 'poison']), 'volley');
+  assert.deepEqual(duo.state.grow, [6, 6, 0, 0, 0]);
+  assert.deepEqual(duo.events.filter(e => e.t === 'grow').map(e => e.die), [0, 1]);
+  /* elle compte comme une Épée dans les combinaisons, et le compteur s'ajoute après le multiplicateur */
+  const pair = play({...forged([], ['croissance', 'epee', 'or', 'bouclier', 'poison']), grow: [12, 0, 0, 0, 0]}, 'volley');
+  assert.equal(pair.events.find(e => e.t === 'volley').combo, 'paire');
+  assert.deepEqual(hits(pair.events).filter(h => !h.retrigger).map(h => h.base), [sw(1, 1.25) + 12, sw(1, 1.25)]);
+  /* nouveau combat : le compteur repart de zéro */
+  assert.deepEqual(Engine.startCombat(run(), 'golem', 2, {flat: true}).grow, [0, 0, 0, 0, 0]);
+  assert.equal(Engine.preview(forged([], ['croissance', 'or', 'or', 'bouclier', 'surcharge'])).dice.grow, 6);
+});
+
+test('v12.1 Face Berserk : une Attaque plus forte que la Double Épée, payée 5 % des PV max, jamais sous 1 PV', () => {
+  assert.deepEqual([Dice.FACES.berserk.kind, Dice.FACES.berserk.x, Dice.FACES.berserk.recoil], ['E', 2.5, .05]);
+  assert.ok(Dice.FACES.berserk.x > Dice.FACES.epee2.x, 'sinon la Double Épée serait toujours meilleure');
+  const c = forged([], ['berserk', 'or', 'or', 'bouclier', 'poison']), cost = Math.round(c.player.maxHp * .05);
+  const out = play({...c, enemy: {...c.enemy, intent: {}}, esig: null}, 'volley');
+  assert.equal(hits(out.events)[0].base, sw(2.5, 1));
+  assert.deepEqual(out.events.find(e => e.t === 'recoil'), {t: 'recoil', die: 0, cost});
+  assert.equal(out.state.player.hp, c.player.hp - cost);
+  assert.equal(Engine.preview(c).dice.recoil, cost);
+  /* le recul ne passe pas par le Bouclier, et ne tue jamais */
+  const low = play({...c, player: {...c.player, hp: 2, shield: 500}, enemy: {...c.enemy, intent: {}}, esig: null}, 'volley');
+  assert.deepEqual([low.state.player.hp, low.state.over, low.events.find(e => e.t === 'recoil').cost], [1, null, 1]);
+  const last = play({...c, player: {...c.player, hp: 1}, enemy: {...c.enemy, intent: {}}, esig: null}, 'volley');
+  assert.deepEqual([last.state.player.hp, last.events.some(e => e.t === 'recoil')], [1, false]);
+  /* deux Berserk : deux reculs ; avec la Rune Frénésie, chaque recul la nourrit */
+  const two = play({...forged([], ['berserk', 'berserk', 'or', 'bouclier', 'poison'], {runes: bar('frenesie')}), enemy: {...c.enemy, intent: {}}, esig: null}, 'volley');
+  assert.equal(two.events.filter(e => e.t === 'recoil').length, 2);
+  assert.equal(two.events.filter(e => e.t === 'stack' && e.id === 'frenesie').length, 2);
+  assert.equal(two.events.find(e => e.t === 'volley').combo, 'paire');
+});
+
+test('v12.1 Boutique : la Trempe de Dé propose les 3 Matériaux et en pose 1 sur un dé', () => {
+  assert.equal(Engine.SHOP.temper, 40);
+  const r = run({gold: 100}), {shop} = Engine.openShop(r);
+  assert.deepEqual(shop.temper, {price: 40, offer: ['verre', 'acier', 'lourd'], sold: false});
+  /* elle ne décale aucun tirage de la Boutique */
+  const base = Engine.openShop(run({gold: 100})).shop;
+  assert.deepEqual([shop.items, shop.booster, shop.combo, shop.potions], [base.items, base.booster, base.combo, base.potions]);
+  const out = Engine.shopBuyTemper(r, shop, 1, 3);
+  assert.deepEqual([out.run.mats, out.run.gold, out.shop.temper.sold, out.shop.spent], [[null, null, null, 'acier', null], 60, true, 40]);
+  assert.equal(Engine.shopBuyTemper(out.run, out.shop, 0, 0).error, 'sold', 'une seule Trempe par Boutique');
+  assert.equal(Engine.shopBuyTemper({...r, gold: 39}, shop, 0, 0).error, 'gold');
+  assert.equal(Engine.shopBuyTemper(r, shop, 7, 0).error, 'pick');
+  assert.equal(Engine.shopBuyTemper(r, shop, 0, 9).error, 'slot');
+  assert.equal(Engine.shopBuyTemper({...r, mats: ['verre', null, null, null, null]}, shop, 0, 0).error, 'slot', 'ce dé a déjà ce Matériau : l’Or n’est pas dépensé');
+  /* remplacer un Matériau */
+  const again = Engine.shopBuyTemper({...r, mats: ['verre', null, null, null, null]}, shop, 2, 0);
+  assert.deepEqual(again.run.mats, ['lourd', null, null, null, null]);
+  /* le Matériau suit la run au combat suivant, et relancer la Boutique garde la Trempe */
+  assert.deepEqual(Engine.startCombat(out.run, 'golem', 2, {flat: true}).mats, [null, null, null, 'acier', null]);
+  assert.deepEqual(Engine.shopReroll(r, shop).shop.temper, shop.temper);
+  /* les 3 nouvelles faces sortent des Boosters */
+  const faces = new Set();
+  for (let seed = 1; seed <= 80; seed++) Engine.openShop({...run(), rng: seed * 104729}).shop.booster.faces.forEach(f => faces.add(f));
+  for (const f of ['echo', 'croissance', 'berserk']) assert.ok(faces.has(f), `${f} dans un Booster`);
+  assert.equal(faces.has('vide'), false);
 });

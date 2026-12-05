@@ -842,7 +842,8 @@ async function main() {
     assert.deepEqual([vWares[0], vWares[1].length, vWares[2], vWares[3].length], [35, 3, 30, 3]);
     await page.click('#rogue [data-rg="boost"]');
     assert.equal(await page.locator('#rogue [data-rg="boostpick"]').count(), 3);
-    assert.equal(await page.locator('#rogue [data-rg="boostpick"] img').count(), 3, 'le Booster montre les illustrations des 3 faces');
+    /* v12.1 : Écho, Croissance et Berserk attendent leur illustration (icône du jeu à la place) */
+    assert.equal(await page.locator('#rogue [data-rg="boostpick"] img').count(), vWares[1].filter(f => !['echo', 'croissance', 'berserk'].includes(f)).length, 'le Booster montre l’illustration de chaque face qui en a une');
     await page.locator('#rogue [data-rg="boostpick"]').nth(1).click();
     assert.equal(await page.locator('#rogue [data-rg="boostface"]').count(), 30, 'les 30 faces de tes dés');
     assert.equal(await page.locator('#rogue [data-rg="boostface"] img').count(), 30, 'la grille 5 × 6 montre les illustrations');
@@ -922,7 +923,8 @@ async function main() {
     const srcs = await page.evaluate(() => [...new Set([...document.querySelectorAll('#rogue .dnjstall img')].map(n => n.getAttribute('src').split('/').pop()))]);
     for (const f of ['shop_booster.webp', 'shop_combo.webp', 'shop_scroll.webp', 'shop_prisme.webp']) assert.ok(srcs.includes(f), f + ' affichée en Boutique');
     const cards = await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdcard')].map(n => { const b = n.getBoundingClientRect(), tg = n.querySelector('.dnjtag').getBoundingClientRect(), im = n.querySelector('.dnjdart').getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height), Math.round(b.width), Math.round(tg.bottom - b.top), Math.round(im.top - b.top), [...n.children].map(c => c.tagName).join()]; }));
-    assert.equal(cards.length, 2);
+    assert.equal(cards.length, 3, 'Booster, Sceau et Trempe de Dé');
+    assert.deepEqual(cards[1].slice(0, 5), cards[2].slice(0, 5), 'la Trempe de Dé est alignée comme les deux autres');
     assert.deepEqual(cards[0].slice(0, 5), cards[1].slice(0, 5), 'même position, même hauteur, illustration et prix alignés : ' + JSON.stringify(cards));
     assert.equal(cards[0][5], cards[1][5], 'même structure interne');
     assert.ok(await page.evaluate(() => { const b = document.querySelector('#rogue .dnjdcard').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }));
@@ -1111,6 +1113,70 @@ async function main() {
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.gold = 300; r.potions = [null, null]; r.phase = 'shop'; r.nodeType = 'shop'; const o = RogueEngine.openShop(r); o.shop.potions = ['miroir', 'entrave'].map(id => ({id, price: RogueEngine.POTIONS[id].price, sold: false})); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}}); RogueUI.draw(); });
     for (const [k, title] of [[0, 'Huile de Miroir'], [1, 'Sceau d’Entrave']]) { await page.click(`#rogue [data-rg="tip"][data-k="q${k}"]`); assert.equal(await page.locator('#rogue .dnjpopin > b').innerText(), title); await page.click('#rogue [data-rg="buypotion"]'); }
     assert.deepEqual(await page.evaluate(() => S.rogue.run.potions), ['miroir', 'entrave']);
+    /* ---------- v12.1 : la Forge des Dés ---------- */
+    const forge = (fn, mats = ['verre', 'acier', 'lourd', 'acier', null]) => page.evaluate(([fn, mats]) => { const r = S.rogue.run; r.hp = r.player.maxHp; r.mats = mats; r.runes = [null, null, null, null]; r.potions = [null, null]; r.pending = null; r.phase = 'combat'; r.nodeType = 'combat';
+      const c = RogueEngine.startCombat(r, 'chevalier', 5, {sabotage: false}); c.player.critChance = 0; c.weaponReadyTurn = 99; c.enemy.hp = c.enemy.maxHp = 1e6; c.turn = 3; c.enemy.intent = {dmg: 40}; c.esig = JSON.stringify(c.enemy.intent); c.edice = [{k: 'atk', hit: 0, share: .6}, {k: 'atk', hit: 0, share: .4}, {k: 'idle'}];
+      c.hand = ['epee', 'bouclier', 'epee', 'or', 'surcharge'].map((x, k) => ({f: x, lock: k === 2})); S.rogue.combat = c; (0, eval)('(' + fn + ')')(c); RogueUI.draw(); }, [fn.toString(), mats]);
+    /* un cadre par Matériau, posé par-dessus le dé, et son nom sur le dé */
+    await forge(() => {});
+    const frames = await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdie')].map(n => { const cs = getComputedStyle(n, '::before'), tag = n.querySelector('.dnjmatt'); return [[...n.classList].find(x => x.startsWith('mat-')) || '', cs.content !== 'none' ? cs.borderTopWidth + ' ' + cs.borderTopColor : '', tag ? tag.textContent : '']; }));
+    assert.deepEqual(frames.map(f => [f[0], f[2]]), [['mat-verre', 'Verre'], ['mat-acier', 'Acier'], ['mat-lourd', 'Lourd'], ['mat-acier', 'Acier'], ['', '']]);
+    assert.equal(new Set(frames.slice(0, 3).map(f => f[1])).size, 3, 'trois cadres différents');
+    assert.equal(frames[4][1], '', 'un dé sans Matériau n’a pas de cadre');
+    /* Dé Lourd : verrouillé d'office, il affiche sa valeur tout de suite et ne se déverrouille pas */
+    assert.deepEqual(await page.evaluate(() => { const d = document.querySelectorAll('#rogue .dnjdie')[2], c = S.rogue.combat, v = RogueEngine.preview(c).dice; return [d.classList.contains('lock'), +d.querySelector('.dnjdval').textContent.replace(/\D/g, '') === Math.round(v.sword * 1.5 * 1.25 * 1.25)]; }), [true, true], 'Lourd : +50 % dans le badge (Paire d’Épées et Surcharge comprises)');
+    await page.click('#rogue [data-rg="die"][data-k="2"]');
+    assert.equal(await page.evaluate(() => S.rogue.combat.hand[2].lock), true);
+    /* Verre et Acier : le badge du dé verrouillé change tout de suite */
+    await page.click('#rogue [data-rg="die"][data-k="0"]'); await page.click('#rogue [data-rg="die"][data-k="1"]'); await page.click('#rogue [data-rg="die"][data-k="3"]');
+    assert.deepEqual(await page.evaluate(() => { const c = S.rogue.combat, v = RogueEngine.preview(c).dice, val = k => document.querySelectorAll('#rogue .dnjdie')[k].querySelector('.dnjdval').textContent.replace(/\s/g, '');
+      return [val(0) === String(Math.round(v.sword * 2 * 1.25 * 1.25)), val(1) === '+' + (v.shield + v.steel), val(3) === '+3+' + v.steel, document.querySelector('#rogue .dnjplan').textContent.includes('+' + (v.shield + 2 * v.steel))]; }), [true, true, true, true], 'Verre ×2, Acier +15 Bouclier sur chaque dé verrouillé, et le total suit');
+    /* lisibles avec un sabotage, sur les deux tailles d'écran : rien ne se chevauche sur le dé, rien ne déborde */
+    for (const [w, h] of [[390, 844], [360, 640]]) {
+      await page.setViewportSize({width: w, height: h});
+      for (const [kind, die] of [['gel', 1], ['brulure', 0], ['malediction', 2], ['brulure', 3], ['gel', 2]]) {
+        await forge((0, eval)(`(c => { c.edice[2] = {k: '${kind}', die: ${die}}; c.hand[0].lock = true; c.hand[3].lock = true; if ('${kind}' === 'gel') c.frozen = ${die}; if ('${kind}' === 'brulure') c.burnt = ${die}; if ('${kind}' === 'malediction') { c.hand[${die}].was = c.hand[${die}].f; c.hand[${die}].f = 'vide'; c.hand[${die}].lock = false; c.cursed = ${die}; } })`));
+        const got = await page.evaluate(die => { const dice = [...document.querySelectorAll('#rogue .dnjdie')], hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+          const clash = dice.some(n => { const parts = [...n.querySelectorAll('.dnjmatt, s, .dnjsabo, .dnjdval')].filter(x => getComputedStyle(x).display !== 'none').map(x => x.getBoundingClientRect()); return parts.some((a, i) => parts.some((b, j) => j > i && hit(a, b))); });
+          const d = dice[die], cs = getComputedStyle(d, '::before');
+          return {clash, frame: cs.content !== 'none' && parseFloat(cs.borderTopWidth) >= 2, mark: ['frozen', 'burnt', 'cursed'].some(x => d.classList.contains(x)), inside: dice.every(n => { const b = n.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }), tags: [...document.querySelectorAll('#rogue .dnjmatt')].every(x => { const b = x.getBoundingClientRect(); return getComputedStyle(x).display === 'none' || (b.left >= 0 && b.right <= innerWidth && b.height >= 9); }),
+            footer: document.querySelector('#rogue .dnjdbtns').getBoundingClientRect().bottom <= innerHeight, noScroll: document.documentElement.scrollWidth <= innerWidth}; }, die);
+        assert.deepEqual(got, {clash: false, frame: true, mark: true, inside: true, tags: true, footer: true, noScroll: true}, `${kind} sur le dé ${die + 1} (${w} × ${h})`);
+      }
+    }
+    await page.setViewportSize({width: 390, height: 844});
+    /* Dé en Verre brisé : fissuré, Face Vide, impossible à verrouiller */
+    await forge(c => { c.broken[0] = true; c.hand[0] = {f: 'vide', lock: false, dead: true}; });
+    assert.equal(await page.locator('#rogue .dnjdie.cracked.mat-verre').count(), 1);
+    await page.click('#rogue [data-rg="die"][data-k="0"]');
+    assert.equal(await page.evaluate(() => S.rogue.combat.hand[0].lock), false);
+    /* Faces à synergie : l'Écho montre ce qu'il copie et compte dans la combinaison, la Croissance affiche son compteur */
+    await forge(c => { c.hand = ['epee', 'echo', 'croissance', 'echo', 'bouclier'].map((x, k) => ({f: x, lock: false})); c.grow[2] = 12; c.grow[3] = 6; }, [null, null, null, null, null]);
+    assert.deepEqual(await page.evaluate(() => { const d = [...document.querySelectorAll('#rogue .dnjdie')]; return [d.map(n => n.querySelectorAll('.dnjecho').length).join(), d.map(n => (n.querySelector('.dnjcnt') || {}).textContent || '').join(), document.querySelector('#rogue .dnjcombo b').textContent.includes('Carré'), /copie Épée/.test(d[1].getAttribute('aria-label')), /copie Face Croissance/.test(d[3].getAttribute('aria-label'))]; }), ['0,1,0,1,0', ',,+12,+6,', true, true, true]);
+    await page.click('#rogue [data-rg="die"][data-k="2"]');
+    assert.equal(await page.evaluate(() => { const c = S.rogue.combat, v = RogueEngine.preview(c); return +document.querySelectorAll('#rogue .dnjdie')[2].querySelector('.dnjdval').textContent.replace(/\D/g, '') === Math.round(v.dice.sword * 3 + 12 * v.basic.dmg / c.player.baseDmg); }), true, 'Croissance verrouillée : Carré ×3 et +12');
+    await page.evaluate(() => { const c = S.rogue.combat; c.enemy.intent = {}; c.esig = null; RogueEngine.ensureDice(c); RogueUI.draw(); });
+    await page.click('#rogue [data-rg="volley"]'); await idle();
+    assert.deepEqual(await page.evaluate(() => { const g = RogueEngine.preview(S.rogue.combat).dice.grow; return S.rogue.combat.grow.map((n, k) => k === 2 ? n - 12 - g : k === 3 ? n - 6 - g : n); }), [0, 0, 0, 0, 0], 'les deux compteurs montent après la volée');
+    /* l'aide explique les Matériaux et les nouvelles faces */
+    await page.click('#rogue .dnjcombo');
+    const help121 = await page.locator('#rogue .dnjpopin').innerText();
+    for (const word of ['Matériaux', 'Trempe de Dé', 'Verre', 'Acier', 'Lourd', 'Faces à synergie', 'Écho', 'Croissance', 'Berserk']) assert.ok(help121.includes(word), 'aide : ' + word);
+    await page.click('#rogue .dnjpopf [data-rg="untip"]');
+    /* Boutique : Trempe de Dé, 1 Matériau parmi 3, puis le dé qui le reçoit */
+    await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.gold = 100; r.mats = ['verre', null, null, null, null]; r.phase = 'shop'; r.nodeType = 'shop'; const o = RogueEngine.openShop(r); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}}); RogueUI.draw(); });
+    assert.deepEqual(await page.evaluate(() => { const cards = [...document.querySelectorAll('#rogue .dnjdcard')].map(n => n.getBoundingClientRect()); return [cards.length, cards.every(b => Math.abs(b.top - cards[0].top) < 2 && b.right <= innerWidth && b.width > 90), document.querySelector('#rogue [data-rg="temper"] b').textContent]; }), [3, true, 'Trempe de Dé']);
+    await page.click('#rogue [data-rg="temper"]');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue [data-rg="temperpick"] b')].map(n => n.textContent)), ['Dé en Verre', 'Dé d’Acier', 'Dé Lourd']);
+    await page.click('#rogue [data-rg="temperpick"][data-k="0"]');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue [data-rg="temperdie"]')].map(n => [n.disabled, n.querySelector('small').textContent].join())), ['true,Verre', 'false,Aucun', 'false,Aucun', 'false,Aucun', 'false,Aucun'], 'le dé qui a déjà ce Matériau n’est pas proposé');
+    await page.click('#rogue [data-rg="boostback"]');
+    assert.equal(await page.locator('#rogue [data-rg="temperpick"]').count(), 3, 'Retour revient au choix du Matériau');
+    await page.click('#rogue [data-rg="temperpick"][data-k="2"]'); await page.click('#rogue [data-rg="temperdie"][data-k="0"]');
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.mats, S.rogue.run.gold, S.rogue.run.pending.shop.temper.sold, document.querySelector('#rogue [data-rg="temper"]').disabled]), [['lourd', null, null, null, null], 60, true, true], 'le Lourd remplace le Verre');
+    await page.click('#rogue [data-rg="tip"][data-k="dice"]');
+    assert.ok(/Dé Lourd/.test(await page.locator('#rogue .dnjpopin').innerText()) && await page.locator('#rogue .dnjdlist i.m-lourd').count() === 6, 'la grille des dés montre le Matériau');
+    await page.click('#rogue .dnjpopf [data-rg="untip"]');
     /* v11.5 : Feu de camp vivant (lueur, braises, musique de repos) et effet de 500 ms sur le choix, sans que l'état en dépende */
     await page.evaluate(() => { const r = S.rogue.run; r.hp = 10; r.runes = [{id: 'lame'}, {id: 'echo'}, null, null]; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
     assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjsparks i').length, getComputedStyle(document.querySelector('#rogue .dnjfire'), ':before').animationName, getComputedStyle(document.querySelector('#rogue .dnjsparks i')).animationIterationCount, RogueMusic.mood, RogueMusic.TRACKS.camp]), [10, 'dnjFlicker', 'infinite', 'camp', 'music_feu'], 'Feu de camp : flamme qui vacille, braises en boucle, musique de repos');
