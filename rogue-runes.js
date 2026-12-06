@@ -79,7 +79,7 @@ const RogueRunes = (() => {
       'Chaque fois que ton familier agit, gagne +# Bouclier et ta prochaine attaque fait ×1,5.', 'Each time your familiar acts, gain +# Shield and your next attack deals ×1.5.'),
     R('dette', 'Rune Dette d’Or', 'Gold Debt Rune', 'epic', 120, 'gold', mul(1.5),
       '×# dégâts si tu as fait au moins 1 relance de boutique avant ce combat.', '×# damage if you rerolled a shop at least once before this fight.',
-      'Dépenser 150 Or ou plus dans une seule boutique', 'Spend 150 or more Gold in a single shop'),
+      'Dépenser 110 Or ou plus dans une seule boutique', 'Spend 110 or more Gold in a single shop'),
     R('titan', 'Rune Titan', 'Titan Rune', 'epic', 150, 'gold', mul(2),
       'Multiplie tes dégâts par ×#, mais chaque Attaque d’arme te coûte 10 % de tes PV actuels.', 'Multiplies your damage by ×#, but each Weapon attack costs 10% of your current HP.',
       'Faire 1 000 dégâts ou plus en un seul coup', 'Deal 1,000 or more damage in a single hit'),

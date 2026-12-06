@@ -500,20 +500,25 @@ test('sans Rune, les Élites battent celui qui ne pare pas, et aucun Boss ne tom
   }
 });
 
-test('avec un vrai combo de Runes, chaque Élite et chaque Boss peut être battu', () => {
+test('avec un vrai combo de Runes, chaque Élite et chaque Boss peut être battu aux dés, même par un joueur moyen (v12.4)', () => {
+  /* v12.4 : les Élites et les Boss ont moins de PV et frappent plus fort, Fureur dès le tour 5. On joue donc avec les vrais dés,
+     par le joueur simulé de scripts/rogue-sim.js : « casual » n'utilise qu'une Relance par tour. */
+  const Sim = require('../scripts/rogue-sim.js');
   const builds = [[rune('lame', true), 'plaie', rune('sanguinaire', true), 'hemorragie'], [rune('echo', true), rune('surcharge', true), 'tempo', 'critique'], ['lame', 'plaie', 'sanguinaire', 'titan']];
-  for (const [who, hero] of Object.entries(HEROES)) for (const enemy of [...MapGen.ELITES, ...MapGen.BOSSES]) {
-    /* Le gel du Seigneur Givre-Fer dépend du hasard : un combo « gagne » s'il l'emporte sur au moins 3 graines sur 5 */
-    const wins = builds.filter(build => [1, 2, 3, 4, 5].filter(seed => duel(hero, enemy, FLOOR[enemy] || 6, build, true, seed).over === 'win').length >= 3).length;
-    assert.ok(wins >= 2, `${who} contre ${enemy} : ${wins} combos gagnants sur 3`);
-  }
+  for (const skill of ['casual', 'expert']) { Sim.setSkill(skill);
+    for (const [who, hero] of Object.entries(HEROES)) for (const enemy of [...MapGen.ELITES, ...MapGen.BOSSES]) {
+      const wins = builds.filter(build => [1, 2, 3, 4, 5].filter(seed => Sim.fight({...Engine.newRun({seed: seed * 101, player: hero}), runes: bar(...build)}, enemy, FLOOR[enemy] || 6, false).c.over === 'win').length >= 3).length;
+      assert.ok(wins >= 2, `${skill}, ${who} contre ${enemy} : ${wins} combos gagnants sur 3`);
+    } }
+  Sim.setSkill('expert');
 });
 
-test('Fureur : après le 8e tour, une Élite ou un Boss frappe 10 % plus fort à chaque tour ; pas un monstre normal', () => {
+test('Fureur (v12.4) : après le 5e tour, une Élite ou un Boss frappe 15 % plus fort à chaque tour ; pas un monstre normal', () => {
   const at = (enemy, turn) => { const c = Engine.startCombat(Engine.newRun({seed: 1, player: HEROES.debutant}), enemy, 1); return Engine.intentView({...c, turn, enemy: {...c.enemy, intent: {dmg: 10}}}); };
-  assert.equal(at('colosse', 8).fury, 0);
-  assert.equal(at('colosse', 12).fury, 40);
-  assert.ok(at('colosse', 12).dmg > at('colosse', 8).dmg * 1.35);
+  assert.deepEqual([Engine.TUNE.furyFrom, Engine.TUNE.fury, Engine.TUNE.furyPierceDelay], [5, .15, 2]);
+  assert.equal(at('colosse', 5).fury, 0);
+  assert.equal(at('colosse', 9).fury, 60);
+  assert.ok(at('colosse', 9).dmg > at('colosse', 5).dmg * 1.55);
   assert.equal(at('loup', 20).fury, 0);
 });
 
@@ -534,8 +539,8 @@ test('une seule Parade ne bloque plus un coup normal de monstre, et les monstres
   }
   const mine = Engine.playerStats({level: 50});
   const wolf = Engine.startCombat(Engine.newRun({seed: 1, player: {...mine, baseDmg: 35}}), 'loup', 1);
-  /* v11 : les 5 dés donnent plus de coups par tour, les ennemis ont plus de PV */
-  assert.ok(wolf.enemy.maxHp >= 520 && wolf.enemy.maxHp <= 610, `loup pour 35 dégâts de base : ${wolf.enemy.maxHp} PV`);
+  /* v12.4 : fini les sacs à PV, un monstre normal a environ 1,5 fois moins de PV qu'en v12.3 (520 à 610) */
+  assert.ok(wolf.enemy.maxHp >= 340 && wolf.enemy.maxHp <= 420, `loup pour 35 dégâts de base : ${wolf.enemy.maxHp} PV`);
   assert.ok(Engine.intentView(wolf).dmg * 2 >= 40, 'il frappe à 40 ou plus pour 300 PV');
 });
 
@@ -606,7 +611,7 @@ test('boutique : 2 potions et 1 Relique en vente, relance gratuite avec le Jeton
   const {shop} = Engine.openShop(base);
   assert.equal(shop.potions.length, 2);
   assert.notEqual(shop.potions[0].id, shop.potions[1].id);
-  assert.ok(Engine.RELICS[shop.relic.id] && shop.relic.price === Engine.RELICS[shop.relic.id].price);
+  assert.ok(Engine.RELICS[shop.relic.id] && shop.relic.price === Engine.relicCost(shop.relic.id) && shop.relic.price >= 55 && shop.relic.price <= 80);
   const p1 = Engine.shopBuyPotion(base, shop, 0);
   assert.deepEqual(p1.run.potions, [shop.potions[0].id, null, null]);
   assert.equal(p1.run.gold, 500 - shop.potions[0].price);
@@ -643,11 +648,11 @@ test('aperçu des actions : les vrais chiffres de chaque bouton', () => {
 });
 
 /* ---------- Boutique ---------- */
-test('boutique : 3 Runes différentes, jamais une Rune équipée ni verrouillée, prix du catalogue', () => {
+test('boutique : 3 Runes différentes, jamais une Rune équipée ni verrouillée, prix de Boutique v12.4', () => {
   for (let seed = 1; seed <= 80; seed++) {
     const {shop, run: after} = Engine.openShop({...run(), rng: seed, runes: bar('echo', 'lame')});
     assert.equal(new Set(shop.items.map(i => i.id)).size, 3);
-    assert.ok(shop.items.every(i => !Runes.get(i.id).locked && !['echo', 'lame'].includes(i.id) && i.price === Runes.price(i) && !i.sold));
+    assert.ok(shop.items.every(i => !Runes.get(i.id).locked && !['echo', 'lame'].includes(i.id) && i.price === Engine.runeCost(i) && i.price >= 25 && i.price <= 80 && !i.sold));
     assert.notEqual(after.rng, seed);
   }
   const all = Runes.CATALOG.map(r => r.id), seen = new Set();
@@ -669,9 +674,9 @@ test('boutique : acheter, remplacer (l’ancienne est revendue à 50 %), vendre'
   assert.equal(Engine.shopBuy(full, shop, 1).error, 'full');
   const swapped = Engine.shopBuy(full, shop, 1, 0);
   assert.equal(swapped.run.runes[0].id, shop.items[1].id);
-  assert.equal(swapped.run.gold, 300 - shop.items[1].price + 75, 'Titan (150 Or) revendu 75');
+  assert.equal(swapped.run.gold, 300 - shop.items[1].price + 40, 'Titan (80 Or en Boutique) revendu 40');
   const sold = Engine.shopSell({...base, runes: bar(rune('titan', true), 'echo')}, 0);
-  assert.equal(sold.run.gold, 300 + Math.floor(225 * .5));
+  assert.equal(sold.run.gold, 300 + 40, 'v12.4 : la moitié du prix de Boutique, plafonné à 80 Or');
   assert.equal(sold.run.runes[0], null);
   assert.equal(Engine.shopSell(base, 2).error, 'empty');
   assert.equal(base.gold, 300, 'la run de départ n’est jamais modifiée');
@@ -823,7 +828,7 @@ test('boutique : 2 Parchemins différents, achat = +1 niveau ; Élites : parfois
   assert.notEqual(shop.scrolls[0].id, shop.scrolls[1].id);
   const out = Engine.shopBuyScroll(run({gold: 200}), shop, 0);
   assert.equal(out.run.mastery[shop.scrolls[0].id], 1);
-  assert.equal(out.run.gold, 200 - 60);
+  assert.equal(out.run.gold, 200 - 40, 'v12.4 : Parchemin à 40 Or au Niv. 1');
   assert.equal(Engine.shopBuyScroll(out.run, out.shop, 0).error, 'sold');
   assert.equal(Engine.shopBuyScroll(run({gold: 10}), shop, 1).error, 'gold');
   let found = 0;
@@ -875,7 +880,7 @@ test('Édition Négative : +1 emplacement par Rune, 6 au plus ; elle entre même
 test('Éditions en boutique et en butin : rares, et le prix suit', () => {
   let shopEd = 0, lootEd = 0, items = 0;
   for (let seed = 1; seed <= 200; seed++) {
-    for (const it of Engine.openShop({...run(), rng: seed}).shop.items) { items++; if (it.ed) { shopEd++; assert.equal(it.price, Runes.price(it)); assert.ok(Runes.EDITIONS[it.ed]); } }
+    for (const it of Engine.openShop({...run(), rng: seed}).shop.items) { items++; if (it.ed) { shopEd++; assert.equal(it.price, Engine.runeCost(it)); assert.ok(it.price <= 80); assert.ok(Runes.EDITIONS[it.ed]); } }
     lootEd += Object.keys(Engine.rollReward({...run(), rng: seed}, 'combat').reward.eds).length;
   }
   assert.ok(shopEd / items > .07 && shopEd / items < .22, `boutique : ${shopEd} sur ${items}`);
@@ -1208,14 +1213,14 @@ test('Forge Abyssale : +15 % de dégâts pour le héros et pour les ennemis, un 
   assert.equal(Engine.BIOMES.forge.campHeal, .2);
 });
 
-test('Sanctuaire du Néant : Éditions 2 fois plus fréquentes, Fureur dès le tour 6', () => {
+test('Sanctuaire du Néant : Éditions 2 fois plus fréquentes, Fureur dès le tour 4 (v12.4)', () => {
   const count = biome => { let n = 0, all = 0; for (let seed = 1; seed <= 400; seed++) for (const it of Engine.openShop({...inBiome(biome), rng: seed}).shop.items) { all++; if (it.ed) n++; } return n / all; };
   const plain = count('catacombes'), voided = count('neant');
   assert.ok(voided > plain * 1.6 && voided < plain * 2.4, `${plain.toFixed(3)} puis ${voided.toFixed(3)}`);
   const loot = biome => { let n = 0; for (let seed = 1; seed <= 400; seed++) n += Object.keys(Engine.rollReward({...inBiome(biome), rng: seed}, 'combat').reward.eds).length; return n; };
   assert.ok(loot('neant') > loot('catacombes') * 1.5);
   const at = (biome, turn) => Engine.intentView({...Engine.startCombat(inBiome(biome, {player: HEROES.confirme}), 'chevalier', 3), turn, enemy: {...Engine.startCombat(inBiome(biome, {player: HEROES.confirme}), 'chevalier', 3).enemy, intent: {dmg: 42}}}).fury;
-  assert.deepEqual([at('neant', 6), at('neant', 7), at('neant', 9), at('catacombes', 8), at('catacombes', 9)], [0, 10, 30, 0, 10]);
+  assert.deepEqual([at('neant', 4), at('neant', 5), at('neant', 7), at('catacombes', 5), at('catacombes', 6)], [0, 15, 45, 0, 15]);
 });
 
 test('Biomes : les familles favorisées sortent plus souvent, en Boutique comme en récompense', () => {
@@ -1319,7 +1324,7 @@ test('Reliques de Boss : Sablier des Âges et Lame Brisée du Roi', () => {
   assert.equal(Engine.shopReroll({...ages, gold: 300}, shop).run.runes[2].n, 2);
   assert.equal(Engine.leaveShop(ages, {spent: 0}).run.runes[3].n, 2);
   const fury = (r, turn) => Engine.intentView({...Engine.startCombat({...r, player: HEROES.confirme, hp: 999}, 'chevalier', 3), turn}).fury;
-  assert.deepEqual([fury(ages, 6), fury(ages, 7), fury(run(), 7), fury(run(), 9)], [0, 10, 0, 10]);
+  assert.deepEqual([fury(ages, 4), fury(ages, 5), fury(run(), 5), fury(run(), 6)], [0, 15, 0, 15]);
   const king = {...run(), relics: ['roi', 'egide'], biome: 'givre'}, c = Engine.startCombat(king, 'loup', 1, {flat: true});
   assert.equal(c.player.shield, 0, 'ni Égide ni Froid Mordant : 0 Bouclier');
   assert.equal(hits(play(c, 'parry', 'basic').events)[0].dmg, Math.round(22 * 1.25));
@@ -1340,7 +1345,7 @@ test('Paliers : chaque Palier ajoute une règle, l’Or de combat monte de 8 % p
   for (let t = 2; t <= 10; t++) assert.ok(Engine.TIER_STEPS[t].text[0].length > 8 && Engine.TIER_STEPS[t].text[1].length > 8);
   const at = tier => Engine.newRun({seed: 5, player: HEROES.confirme, tier});
   assert.equal(at(4).tier, 4);
-  const hp = (tier, enemy) => Engine.startCombat(at(tier), enemy, 3).enemy.maxHp, hit = tier => Engine.intentView(Engine.startCombat(at(tier), 'loup', 3)).dmg;
+  const hp = (tier, enemy) => Engine.startCombat(at(tier), enemy, 3).enemy.maxHp, hit = tier => Engine.intentView(Engine.startCombat(at(tier), 'loup', 3, {duel: false})).dmg;
   assert.ok(Math.abs(hp(2, 'loup') / hp(1, 'loup') - 1.12) < .01);
   assert.ok(Math.abs(hp(10, 'loup') / hp(1, 'loup') - 1.24) < .01);
   assert.ok(Math.abs(hp(10, 'chevalier') / hp(1, 'chevalier') - 1.24 * 1.25) < .01, 'Palier 10 : les Élites ont encore +25 %');
@@ -1354,7 +1359,7 @@ test('Paliers : chaque Palier ajoute une règle, l’Or de combat monte de 8 % p
   assert.equal(Engine.rerollCost({...s5, rerolls: 2}), 14);
   assert.deepEqual(Engine.openShop({...at(8), rng: 3}).shop.items.map(i => i.price), s1.items.map(i => Math.round(i.price * 1.15)));
   const fury = (tier, turn) => Engine.intentView({...Engine.startCombat(at(tier), 'chevalier', 3), turn}).fury;
-  assert.deepEqual([fury(6, 8), fury(7, 8), fury(7, 7)], [0, 10, 0]);
+  assert.deepEqual([fury(6, 5), fury(7, 5), fury(7, 4)], [0, 15, 0]);
   assert.equal(Engine.rollReward({...at(6), rng: 2}, 'combat').reward.gold, Math.round(Engine.rollReward({...at(1), rng: 2}, 'combat').reward.gold * 1.4));
 });
 
@@ -1475,7 +1480,7 @@ test('Amplificateur : ×1,35 s’il a une voisine à gauche, +15 % de critique s
 
 test('Scellés d’Édition : un par boutique, posé sur une Rune sans Édition', () => {
   const seen = new Set();
-  for (let seed = 1; seed <= 60; seed++) { const seal = Engine.openShop({...run(), rng: seed}).shop.seal; seen.add(seal.ed); assert.equal(seal.price, {or: 120, prisme: 140, neg: 160}[seal.ed]); }
+  for (let seed = 1; seed <= 60; seed++) { const seal = Engine.openShop({...run(), rng: seed}).shop.seal; seen.add(seal.ed); assert.equal(seal.price, {or: 60, prisme: 70, neg: 80}[seal.ed]); }
   assert.deepEqual([...seen].sort(), ['neg', 'or', 'prisme']);
   const base = run({gold: 400, runes: bar('lame', {id: 'plaie', ed: 'or'}, 'tempo', 'echo')});
   const shop = {...Engine.openShop({...base, rng: 3}).shop, seal: {ed: 'prisme', price: 140, sold: false}};
@@ -1487,15 +1492,15 @@ test('Scellés d’Édition : un par boutique, posé sur une Rune sans Édition'
   const neg = Engine.shopBuySeal(base, {...shop, seal: {ed: 'neg', price: 160, sold: false}}, 3);
   assert.equal(neg.run.runes.length, 5, 'un Scellé Négatif ouvre un 5e emplacement');
   assert.equal(Engine.openShop({...Engine.newRun({seed: 1, player: player(), tier: 8}), rng: 3}).shop.seal.price % 1, 0);
-  assert.ok(Engine.openShop({...Engine.newRun({seed: 1, player: player(), tier: 8}), rng: 3}).shop.seal.price > 130, 'le Palier 8 monte aussi le prix des Scellés');
+  assert.ok(Engine.openShop({...Engine.newRun({seed: 1, player: player(), tier: 8}), rng: 3}).shop.seal.price > 65, 'le Palier 8 monte aussi le prix des Scellés');
 });
 
 test('vendre une Relique en boutique, Épurer une Rune au Feu de camp', () => {
   const base = Engine.addRelic(Engine.addRelic(run({hp: 100, gold: 10}), 'coeur'), 'jeton'), hp0 = run().player.maxHp;
   const sold = Engine.shopSellRelic(base, 'jeton');
-  assert.deepEqual([sold.run.relics, sold.run.gold, sold.gold], [['coeur'], 10 + 45, 45]);
+  assert.deepEqual([sold.run.relics, sold.run.gold, sold.gold], [['coeur'], 10 + 27, 27], 'v12.4 : la moitié du prix de Boutique (55 Or)');
   const heart = Engine.shopSellRelic(base, 'coeur');
-  assert.deepEqual([heart.run.player.maxHp, heart.run.gold], [hp0, 10 + 60], 'vendre le Cœur de pierre rend ses PV max');
+  assert.deepEqual([heart.run.player.maxHp, heart.run.gold], [hp0, 10 + 33], 'vendre le Cœur de pierre rend ses PV max');
   assert.equal(Engine.shopSellRelic(base, 'egide').error, 'relic');
   assert.equal(Engine.shopSellRelic(Engine.addRelic(base, 'calice'), 'calice').error, 'relic', 'une Relique de Boss ne se vend pas');
   assert.equal(Engine.relicValue('roi'), 0);
@@ -1728,11 +1733,11 @@ test('10.5.46 : Bastion garde le Bouclier d’un tour à l’autre, mais pas plu
   assert.ok(state.player.shield > 0, 'le Bouclier reste bien d’un tour à l’autre');
 });
 
-test('10.5.46 : en Fureur, 5 % des dégâts des Élites et Boss traversent le Bouclier par tour de plus après 4 tours, 50 % au plus', () => {
+test('10.5.46 / v12.4 : en Fureur, 5 % des dégâts des Élites et Boss traversent le Bouclier par tour de plus après 2 tours, 50 % au plus', () => {
   const real = turn => { const c = Engine.startCombat(run(), 'chevalier', 1); c.turn = turn; c.enemy.intent = {dmg: 10}; return c; };
-  assert.equal(Engine.intentView(real(8)).through, 0, 'rien avant la Fureur');
-  assert.equal(Engine.intentView(real(12)).through, 0, 'ni pendant ses 4 premiers tours');
-  assert.ok(Math.abs(Engine.intentView(real(14)).through - .1) < 1e-9);
+  assert.equal(Engine.intentView(real(5)).through, 0, 'rien avant la Fureur');
+  assert.equal(Engine.intentView(real(7)).through, 0, 'ni pendant ses 2 premiers tours');
+  assert.ok(Math.abs(Engine.intentView(real(9)).through - .1) < 1e-9);
   assert.equal(Engine.intentView(real(40)).through, .5);
   const mob = Engine.startCombat(run(), 'golem', 1); mob.turn = 30; mob.enemy.intent = {dmg: 10};
   assert.equal(Engine.intentView(mob).through, 0, 'jamais pour un ennemi normal');

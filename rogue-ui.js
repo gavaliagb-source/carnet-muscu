@@ -119,6 +119,30 @@ const RogueUI = (() => {
   const runeName = rune => name(R.get(rune.id).name) + (rune.plus ? ' +' : '');
   const edText = ed => { const d = R.EDITIONS[ed]; return name(d.desc).replace('#', Math.round(d.add * scaleOf().d)); };
   const edLine = rune => rune.ed ? `<small class="dnjedl" style="color:${ED_C[rune.ed]}"><b>${t('Édition', 'Edition')} ${name(R.EDITIONS[rune.ed].name)}</b> : ${esc(edText(rune.ed))}</small>` : '';
+  /* v12.4 : préchargement des images (iPhone). WebKit décode une image seulement quand elle s'affiche : un portrait de Boss pouvait apparaître
+     avec un temps de retard à l'ouverture du combat. On télécharge et on décode en arrière-plan (new Image() + decode()) ce qui sera montré bientôt,
+     et on garde l'objet Image en mémoire pour que le décodage serve encore au moment du rendu. Jamais plus d'une fois par fichier. */
+  const PRE = new Map();
+  function preload(files) {
+    const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback : fn => setTimeout(fn, 60);
+    for (const file of files) {
+      if (!file || PRE.has(file) || !ART.has(file)) continue;
+      const img = new Image(); PRE.set(file, img);
+      idle(() => { try { img.decoding = 'async'; img.src = ART_DIR + file + '.webp'; if (img.decode) img.decode().catch(() => {}); } catch (e) {} });
+    }
+  }
+  /* Ce qui sera affiché bientôt : les ennemis des salles accessibles (et le Gardien et le Boss de la carte), les décors du Biome, les faces des dés */
+  function preloadRun(r) {
+    if (!r || !r.map) return;
+    try {
+      const files = [r.biome && r.biome !== 'catacombes' ? `biome_${r.biome}_arena` : 'arena_dungeon_bg', r.biome && r.biome !== 'catacombes' ? `biome_${r.biome}_map` : '', 'campfire_bg', 'shop_bg'];
+      const next = r.phase === 'map' ? M.choices(r.map, r.nodeId) : [];
+      for (const n of [...next, ...r.map.floors.flat().filter(n => n.type === 'boss' || n.type === 'guardian')]) if (n.enemy) files.push(portrait(n.enemy));
+      if (r.pending && r.pending.ante) files.push(portrait(r.pending.ante.enemy));
+      for (const d of r.dice || []) for (const f of d) files.push(FACE_ART[f] || 'face_' + f);
+      preload(files);
+    } catch (e) {}
+  }
   const art = (file, fallback) => ART.has(file) ? `<img src="${ART_DIR}${file}.webp" alt="" decoding="async" draggable="false">` : fallback;
   /* Nom d'une Rune sous sa vignette : 2 lignes au plus, jamais de « … ». Les mots longs ont un point de césure discret. */
   const SHY = {Collectionneur: 'Collec\u00adtionneur', Amplificateur: 'Ampli\u00adficateur', Sanguinaire: 'Sangui\u00adnaire', Hémorragie: 'Hémor\u00adragie', Catalyseur: 'Cata\u00adlyseur', Infernale: 'Infer\u00adnale', 'Contre-maître': 'Contre-\u200bmaître', 'Bouclier-Bélier': 'Bouclier-\u200bBélier', 'Marteau-Bouclier': 'Marteau-\u200bBouclier',
@@ -507,7 +531,7 @@ const RogueUI = (() => {
   }
   const stepText = s => s.op === 'crit' ? '+' + Math.round(s.value * 100) + ' % ' + t('crit', 'crit') : s.op === '+' ? '+' + R.fmt(s.value) : '×' + num(Math.round(s.value * 100) / 100);
   async function playback(events) {
-    let absorbed = 0, hitsShown = 0, lastAction = '', chain = 0;
+    let absorbed = 0, hitsShown = 0, lastAction = '', chain = 0, dealt = 0, ghosts = 0;
     const showBreak = async () => { RogueSfx.play('clang', 1); float('.dnjenemy', t('GARDE BRISÉE : étourdi, ×2 dégâts', 'GUARD BROKEN: stunned, ×2 damage'), 'note wide'); bump('.dnjenemy .dnjport', 'slam'); await wait(520); };
     let breakAfterHit = false;
     for (const [at, ev] of events.entries()) {
@@ -536,8 +560,8 @@ const RogueUI = (() => {
           total.classList.add('fly'); await wait(170 * quick);
           total.className = 'dnjtotal';
         }
-        view.ehp -= Math.max(0, ev.dmg - absorbed);
-        float('.dnjenemy', R.fmt(ev.dmg) + (ev.crit ? '!' : ''), (ev.crit ? 'crit' : ev.action === 'riposte' ? 'rip' : '') + (big ? ' big' : ''));
+        view.ehp -= Math.max(0, ev.dmg - absorbed); dealt += Math.max(0, ev.dmg - absorbed); if (ev.overkill) ghosts++;
+        float('.dnjenemy', R.fmt(ev.dmg) + (ev.crit ? '!' : ''), (ev.crit ? 'crit' : ev.action === 'riposte' ? 'rip' : '') + (big ? ' big' : '') + (ev.overkill ? ' over' : ''));
         bump('.dnjenemy .dnjport', big ? 'slam' : 'shake');
         if (ev.action === 'riposte') RogueSfx.play('clang', 1);
         RogueSfx.play(ev.crit ? 'crit' : big ? 'slam' : 'impact', absorbed >= ev.dmg ? .45 : .8);
@@ -633,7 +657,12 @@ const RogueUI = (() => {
         try { haptic(12); } catch (e) {}
         await wait(360);
       }
-      else if (ev.t === 'win') RogueSfx.play('win');
+      else if (ev.t === 'win') {
+        /* v12.4 : la cascade est allée au bout ; on montre les dégâts du tour et le surplus avant la mort de l'ennemi */
+        const over = Math.max(0, Math.round(-view.ehp));
+        if (dealt > 0 && (ghosts || over > 0)) { float('.dnjenemy', t(`Total ${R.fmt(dealt)}`, `Total ${R.fmt(dealt)}`) + (over > 0 ? ' · ' + t(`Overkill +${R.fmt(over)}`, `Overkill +${R.fmt(over)}`) : ''), 'note wide up'); RogueSfx.play('mult', chain++); await wait(650); }
+        RogueSfx.play('win');
+      }
       else if (ev.t === 'lose') RogueSfx.play('lose');
     }
   }
@@ -764,7 +793,7 @@ const RogueUI = (() => {
       const what = f.kind === 'damage' ? t(`Il frappe : ${f.dmg} dégâts.`, `It strikes: ${f.dmg} damage.`) : f.kind === 'heal' ? t(`Il te soigne de ${f.heal} PV.`, `It heals you for ${f.heal} HP.`) : t('Il brise toute la Garde ennemie.', 'It breaks all enemy Guard.');
       return box(`${t('Ton familier', 'Your familiar')} · ${f.charges}/${f.need}`, '#d8b4fe', `<small>${what}</small><small>${t(`Chaque Attaque de base donne 1 point. À ${f.need} points (ou tous les ${f.every} tours), il agit à la fin de ton tour.`, `Each Basic attack gives 1 point. At ${f.need} points (or every ${f.every} turns), it acts at the end of your turn.`)}</small>`);
     }
-    if (tip === 'foe' && live) { const d = E.ENEMIES[c.enemy.id]; return box(`${esc(name(d.name))} · ${esc(name(d.passive.name))}`, TIER[c.enemy.tier] === '#7c8798' ? '#cbd5e1' : TIER[c.enemy.tier], `<small>${esc(name(d.passive.desc))}</small>${c.enemy.tier !== 'mob' ? `<small>${t('Fureur : après le tour 8, il frappe 10 % plus fort à chaque tour Après 4 tours de Fureur, 5 % de ses dégâts de plus traversent ton Bouclier à chaque tour (50 % au maximum).', 'Fury: after turn 8, it hits 10% harder every turn. After 4 turns of Fury, 5% more of its damage goes through your Shield each turn (50% at most).')}</small>` : ''}`); }
+    if (tip === 'foe' && live) { const d = E.ENEMIES[c.enemy.id]; return box(`${esc(name(d.name))} · ${esc(name(d.passive.name))}`, TIER[c.enemy.tier] === '#7c8798' ? '#cbd5e1' : TIER[c.enemy.tier], `<small>${esc(name(d.passive.desc))}</small>${c.enemy.tier !== 'mob' ? `<small>${t(`Fureur : après le tour ${E.TUNE.furyFrom}, il frappe ${Math.round(E.TUNE.fury * 100)} % plus fort à chaque tour. Après ${E.TUNE.furyPierceDelay} tours de Fureur, ${Math.round(E.TUNE.furyPierce * 100)} % de ses dégâts de plus traversent ton Bouclier à chaque tour (${Math.round(E.TUNE.furyPierceMax * 100)} % au maximum).`, `Fury: after turn ${E.TUNE.furyFrom}, it hits ${Math.round(E.TUNE.fury * 100)}% harder every turn. After ${E.TUNE.furyPierceDelay} turns of Fury, ${Math.round(E.TUNE.furyPierce * 100)}% more of its damage goes through your Shield each turn (${Math.round(E.TUNE.furyPierceMax * 100)}% at most).`)}</small>` : ''}`); }
     if (/^e\d$/.test(tip)) { if (!live) return ''; const d = E.enemyDice(c)[+tip[1]]; if (!d) return ''; const [title, body] = foeText(c, d);
       return box(esc(title), FOE_I[d.k][1], `<small>${esc(body)}</small>${d.x ? `<small style="color:#cbd5e1">${t('Brisé par ton Sceau d’Entrave : il ne fait rien ce tour.', 'Broken by your Binding seal: it does nothing this turn.')}</small>` : ''}${d.done ? `<small style="color:#cbd5e1">${t('Ce sabotage ne fait plus effet.', 'This sabotage no longer applies.')}</small>` : ''}${E.SABOTAGE.kinds.includes(d.k) && E.intentView(c).soft ? `<small>${t(`Il y consacre un dé : son attaque de ce tour est ${Math.round(E.SABOTAGE.cost * 100)} % plus faible.`, `It spends a die on this: its attack this turn is ${Math.round(E.SABOTAGE.cost * 100)}% weaker.`)}</small>` : ''}${foeMods(c, d)}`); }
     const shop = r.phase === 'shop' && r.pending && r.pending.shop;
@@ -1142,9 +1171,9 @@ const RogueUI = (() => {
       <div class="dnjpurse"><span>${belt(r)}</span><b>${i('coin', 20)} ${R.fmt(r.gold)}<small>${t('Or de run', 'run Gold')}</small></b></div>
       ${runeBar(r.runes, false)}<small class="dnjshophint">${t('Touche une de tes Runes ou de tes Reliques pour la vendre.', 'Tap one of your Runes or Relics to sell it.')}</small>
       <div class="dnjbody dnjstall">
-        <div class="dnjshelf"><div class="dnjwares three">${items}</div></div>
+        <div class="dnjshelf"><div class="dnjwares three n${shop.items.length}">${items}</div></div>
         <button class="dnjbtn dnjreroll" data-rg="reroll" ${r.gold < cost ? 'disabled' : ''}>${i('repeat', 16)} ${cost ? t(`Relancer les Runes · ${cost} Or`, `Reroll the Runes · ${cost} Gold`) : t('Relancer les Runes · gratuit', 'Reroll the Runes · free')}</button>
-        ${diceWares ? `<div class="dnjshelf low"><div class="dnjwares duo${cards > 2 ? ' trio' : ''}">${diceWares}</div></div>` : ''}
+        ${diceWares ? `<div class="dnjshelf low"><div class="dnjwares duo${cards > 2 ? ' trio' : cards === 1 ? ' solo' : ''}">${diceWares}</div></div>` : ''}
         ${small ? `<div class="dnjshelf low"><div class="dnjwares${(small.match(/dnjware/g) || []).length > 5 ? ' many' : ''}">${small}</div></div>` : ''}
       </div><div class="dnjfoot"><button class="dnjbtn primary" data-rg="skip">${shop.stall ? t('Continuer vers la carte', 'Continue to the map') : t('Quitter la boutique', 'Leave the shop')}</button></div>`;
   }
@@ -1268,6 +1297,7 @@ const RogueUI = (() => {
     let pop = '';
     try { pop = popHtml(); } catch (err) { tip = null; }
     el.innerHTML = html + pop; el.dataset.phase = screen || (r ? r.phase : 'lobby');
+    if (r && r.phase !== 'combat') preloadRun(r);
     el.classList.toggle('arena', !!r && r.phase === 'combat' && ART.has('arena_dungeon_bg'));
     const G0 = st(), lone = !r && screen !== 'grimoire', hallBiome = screen === 'summary' && G0.last ? G0.last.biome : G0.biome;
     el.classList.toggle('ambient', lone || (!!r && !screen && ['event', 'note', 'ante', 'reward', 'bossWin'].includes(r.phase)));
@@ -1886,6 +1916,35 @@ const RogueUI = (() => {
 .dnjrune small.long{font-size:8.3px;letter-spacing:-.01em}
 .dnj .dnjrune:not(.art) small{flex:none;font-size:8.6px;padding:0 1px}.dnj .dnjrune:not(.art) small.long{font-size:8px}
 .dnjstallnote{text-align:center;color:#c9bfa9;font-size:12px;line-height:1.3;margin:-2px 0 2px}
+/* v12.4 : Boutique centrée. Les rangées s'adaptent au nombre d'articles (2 Runes, 1 ou 2 articles de dés) au lieu de laisser un trou à droite. */
+.dnjwares.three.n1,.dnjwares.three.n2{grid-template-columns:repeat(var(--n,2),minmax(0,124px));justify-content:center;gap:10px 26px}.dnjwares.three.n1{--n:1}
+.dnjwares.duo:not(.trio){grid-template-columns:repeat(2,minmax(0,172px));justify-content:center}.dnjwares.duo.solo{grid-template-columns:minmax(0,290px)}
+.dnj .dnjwares.solo .dnjdcard{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:10px;row-gap:3px;align-items:center;text-align:left;padding:8px 10px}
+.dnjwares.solo .dnjdcard .dnjdart{grid-row:1/4;width:56px;height:56px}.dnjwares.solo .dnjdcard small{flex:none}.dnjwares.solo .dnjdcard .dnjtag{margin:2px 0 0;justify-self:start}
+@media (max-height:700px){.dnjwares.solo .dnjdcard .dnjdart{width:44px;height:44px}.dnj .dnjwares.solo .dnjdcard{padding:6px 10px}}
+@media (max-height:680px){.dnjwares.three.n1 .dnjware.big .dnjrune,.dnjwares.three.n2 .dnjware.big .dnjrune{max-width:92px}.dnjwares.three.n1,.dnjwares.three.n2{grid-template-columns:repeat(var(--n,2),minmax(0,104px))}
+  .dnj .dnjstall{gap:7px;padding-top:4px}.dnj .dnjreroll{padding:7px 16px}.dnjware.big>b{min-height:0}.dnj .dnjware.big .dnjtag{font-size:13.5px;padding:3px 10px 3px 8px}
+  .dnjwares.solo .dnjdcard .dnjdart{width:36px;height:36px}.dnj .dnjwares.solo .dnjdcard{padding:5px 10px}.dnjshelf.low>.dnjwares:not(.duo):not(.many) .dnjware>.dnjpot,.dnjshelf.low>.dnjwares:not(.duo):not(.many) .dnjware>.dnjrel,.dnjshelf.low>.dnjwares:not(.duo):not(.many) .dnjware>.dnjscroll{width:46px;height:46px}}
+.dnjshelf.low>.dnjwares:not(.duo):not(.many){justify-content:center;gap:10px 18px}
+/* v12.4 : Édition Négative, cadre violet sombre irisé au lieu de l'image inversée toute blanche */
+.dnj .dnjrune.ed-neg{--ec:#c084fc;border:2px solid #0000;background:linear-gradient(160deg,#2b1645,#110a1b 78%) padding-box,linear-gradient(125deg,#4c1d95,#a855f7,#38bdf8,#7e22ce,#f0abfc,#4c1d95) border-box;background-size:100% 100%,300% 300%;animation:dnjNeg 6s linear infinite;box-shadow:0 0 14px -3px #a855f7cc,inset 0 0 18px -6px #7c3aed}
+.dnjfloat.over{color:#ffd9a8;opacity:.9}
+/* v12.4 : dés ennemis texturés comme ceux du joueur (pierre gravée, relief, liseré), dans une teinte cramoisie sombre pour les reconnaître d'un coup d'œil */
+.dnj .dnjedie{border:1.5px solid #6e2722;border-radius:12px;color:var(--ec);background:linear-gradient(155deg,#ffffff22 0%,#fff0 30%,#0000 62%,#00000070 100%),repeating-linear-gradient(118deg,#ffffff07 0 2px,#0000 2px 6px),repeating-linear-gradient(28deg,#00000022 0 1px,#0000 1px 7px),radial-gradient(circle at 30% 22%,#5e2420 0,#2c1012 52%,#130708 100%);box-shadow:inset 0 2px 1px #ffffff30,inset 0 -5px 7px #000c,inset 2px 0 2px #ffffff14,inset -2px 0 3px #0009,0 0 0 1px #070203,0 4px 0 #1c0809,0 7px 10px -3px #000d}
+.dnj .dnjedie.atk.a3{border-color:#d2482f;background:linear-gradient(155deg,#ffffff26 0%,#fff0 30%,#0000 62%,#00000070 100%),repeating-linear-gradient(118deg,#ffffff08 0 2px,#0000 2px 6px),radial-gradient(circle at 30% 22%,#7a2a22 0,#3a1210 52%,#170606 100%)}
+.dnj .dnjedie.guard{border-color:#6d4b55;background:linear-gradient(155deg,#ffffff22 0%,#fff0 30%,#0000 62%,#00000070 100%),repeating-linear-gradient(118deg,#ffffff07 0 2px,#0000 2px 6px),radial-gradient(circle at 30% 22%,#45262d 0,#22131a 52%,#0e070a 100%)}
+.dnj .dnjedie.guard.g2{border-color:#a07f8c}
+.dnj .dnjedie b{color:#fbeee6;text-shadow:0 1px 2px #000,0 0 6px #000c}
+.dnj .dnjedie .dnji{filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 3px #000a)}
+.dnj .dnjedie.hot{box-shadow:inset 0 2px 1px #ffffff30,inset 0 -5px 7px #000c,0 0 0 1.5px #ffc857,0 0 0 3px #5a1a0c,0 4px 0 #1c0809,0 0 14px -1px #ffb347bb}
+.dnj .dnjedie.broken.hot{box-shadow:inset 0 2px 1px #ffffff30,inset 0 -5px 7px #000c,0 0 0 1px #070203,0 4px 0 #1c0809}
+.dnj .dnjedie.gel{border-color:#7dd3fc;box-shadow:inset 0 0 12px #7dd3fc55,0 0 0 1px #050405,0 4px 0 #1c0809,0 0 12px -2px #7dd3fc}
+.dnj .dnjedie.brulure{border-color:#fb923c;box-shadow:inset 0 0 12px #fb923c55,0 0 0 1px #050405,0 4px 0 #1c0809,0 0 12px -2px #fb923c}
+.dnj .dnjedie.malediction{border-color:#a78bfa;box-shadow:inset 0 0 12px #8b5cf655,0 0 0 1px #050405,0 4px 0 #1c0809,0 0 12px -2px #8b5cf6}
+.dnj .dnjedie.on{outline:2px solid #e8c56a;outline-offset:2px}
+@keyframes dnjNeg{0%{background-position:0 0,0% 50%}100%{background-position:0 0,300% 50%}}
+.dnj .dnjrune.ed-neg img{filter:saturate(1.08) drop-shadow(0 0 5px #a855f799)}
+.dnj .dnjrune.ed-neg u{background:linear-gradient(90deg,#3b0f6e,#7e22ce);color:#f6eaff;box-shadow:0 0 8px -1px #c084fc,inset 0 -1px 0 #0006;text-shadow:0 1px 1px #000a}
 @media (max-height:680px){.dnjedie i.dnjpips em{width:3px;height:3px}.dnjtitle.dnjfixed{padding:0 14px 4px}.dnjtitle.dnjfixed h2{font-size:18px}.dnjtitle.dnjfixed h2:after{margin:4px auto 3px}.dnjtitle.dnjfixed p{font-size:12.5px}.dnjrune.art small{font-size:8px;padding:8px 1px 2px}.dnjrune small.long{font-size:7.4px}.dnj .dnjrune:not(.art) small{font-size:7.6px}.dnj .dnjrune:not(.art) small.long{font-size:7.2px}.dnjrune:not(.art)>.dnji{width:18px;height:18px}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);

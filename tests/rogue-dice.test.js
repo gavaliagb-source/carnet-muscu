@@ -11,6 +11,8 @@ const bar = (...ids) => [0, 1, 2, 3].map(i => ids[i] ? (typeof ids[i] === 'strin
 const fight = (over = {}, enemy = 'golem', hand) => { const c = Engine.startCombat(run(over), enemy, 1, {flat: true}); c.weaponReadyTurn = 99; c.enemy.hp = c.enemy.maxHp = 100000; if (hand) c.hand = hand.map(f => ({f, lock: false})); return c; };
 const play = (c, action) => { const out = Engine.act(c, typeof action === 'string' ? {type: action} : action); assert.equal(out.error, undefined, `refusé : ${out.error}`); return out; };
 const hits = ev => ev.filter(e => e.t === 'hit');
+/* v12.4 : en duel, le total ennemi est la somme des dés affichés (même valeur pour une même face), à un arrondi près de l'intention */
+const near = (a, b, msg, tol = 3) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} au lieu de ${b} (±${tol})`);
 const T = Engine.TUNE.dice;
 /* Dégâts d'une Épée, calculés dans le même ordre que le moteur (x : force de la face, m : combinaison, over : bonus de Surcharge) */
 const sw = (x = 1, m = 1, over = 1, rune = 1) => Math.round(20 * (T.sword * x * m) * over * rune);
@@ -300,20 +302,20 @@ test('la volée qui tue l’ennemi termine le combat sans tour ennemi, et note l
 });
 
 /* ---------- Boutique et récompenses ---------- */
-test('Boutique : Booster de Faces à 35 Or (1 face parmi 3) et Sceau de Combinaison à 30 Or (1 parmi 3)', () => {
+test('Boutique : Booster de Faces à 32 Or (1 face parmi 3) et Sceau de Combinaison à 28 Or (1 parmi 3)', () => {
   const r = run({gold: 100}), shop = Engine.openShop(r).shop;
-  assert.deepEqual([shop.booster.price, shop.booster.faces.length, shop.combo.price, shop.combo.offer.length], [35, 3, 30, 3]);
+  assert.deepEqual([shop.booster.price, shop.booster.faces.length, shop.combo.price, shop.combo.offer.length], [32, 3, 28, 3]);
   assert.ok(shop.booster.faces.every(f => Dice.SPECIAL.includes(f)) && new Set(shop.booster.faces).size === 3);
   assert.ok(shop.combo.offer.every(id => Dice.COMBOS[id]) && new Set(shop.combo.offer).size === 3);
   const face = shop.booster.faces[1], b = Engine.shopBuyBooster(r, shop, 1, 3, 2);
-  assert.deepEqual([b.run.gold, b.run.dice[3][2], b.shop.booster.sold, b.shop.spent], [65, face, true, 35]);
+  assert.deepEqual([b.run.gold, b.run.dice[3][2], b.shop.booster.sold, b.shop.spent], [68, face, true, 32]);
   assert.deepEqual(b.run.dice[0], r.dice[0], 'les autres dés ne bougent pas');
   assert.equal(Engine.shopBuyBooster(b.run, b.shop, 0, 0, 0).error, 'sold');
   assert.equal(Engine.shopBuyBooster({...r, gold: 10}, shop, 0, 0, 0).error, 'gold');
   assert.equal(Engine.shopBuyBooster(r, shop, 5, 0, 0).error, 'pick');
   assert.equal(Engine.shopBuyBooster(r, shop, 0, 9, 0).error, 'slot');
   const id = shop.combo.offer[0], k = Engine.shopBuyCombo(b.run, b.shop, 0);
-  assert.deepEqual([k.run.gold, k.run.combos[id], k.shop.combo.sold, k.shop.spent], [35, 1, true, 65]);
+  assert.deepEqual([k.run.gold, k.run.combos[id], k.shop.combo.sold, k.shop.spent], [40, 1, true, 60]);
   assert.equal(Engine.shopBuyCombo(k.run, k.shop, 0).error, 'sold');
   assert.equal(Engine.shopBuyCombo({...r, gold: 5}, shop, 0).error, 'gold');
   /* la face achetée se retrouve bien dans les combats suivants */
@@ -407,7 +409,7 @@ test('v12.2 combinaisons ennemies : Paire, Double Paire, Brelan, Full, Carré, Q
   c.edice = [{k: 'atk', f: 'A3'}, {k: 'atk', f: 'A3'}, {k: 'atk', f: 'A3'}, {k: 'atk', f: 'A1'}, {k: 'weak'}]; c.eexp = {atk: 4, guard: 0};
   const budget = E12.intentView({...c, edice: null}).dmg, v = E12.intentView(c), dice = E12.enemyDice(c);
   assert.deepEqual([v.combo, v.comboMult, dice.map(d => d.hot)], ['brelan', 1.25, [true, true, true, false, false]]);
-  assert.equal(v.total, Math.round(budget * (3 * 1.4 * 1.25 + .7) / 4));
+  near(v.total, Math.round(budget * (3 * 1.4 * 1.25 + .7) / 4));
   assert.equal(dice[0].v > dice[3].v * 2, true);
   assert.equal(dice.slice(0, 4).reduce((a, d) => a + d.v, 0), v.total);
   /* plusieurs coups : le total se partage, le reste de la division va au premier coup */
@@ -504,7 +506,7 @@ test('v12 Malédiction : une Face Vide pour ce tour, hors combinaison, ni relanc
   assert.equal(Dice.combo(['epee', 'joker', 'vide', 'or', 'bouclier']).id, 'paire', 'un Joker ne rejoint jamais une Face Vide');
   assert.equal(Dice.setFace(Dice.forDeck('aventurier'), 0, 0, 'vide'), null, 'jamais sur un vrai dé');
   assert.equal(Dice.SPECIAL.includes('vide'), false);
-  const c = sabotaged('malediction', 2);
+  const c = sabotaged('malediction', 2); c.player.hp = c.player.maxHp = 100000; /* v12.4 : le coup de 40 du Chevalier tuerait le héros avant le tour suivant */
   assert.deepEqual([c.hand[2].f, E12.available(c).cursed], ['vide', 2]);
   assert.equal(E12.act(c, {type: 'lock', k: 2}).error, 'cursed');
   const rolled = play(c, 'reroll');
@@ -586,8 +588,8 @@ test('v12 potions : Fiole de Relance, Huile de Miroir et Sceau d’Entrave', () 
   /* briser une Frappe casse la Paire : il perd le dé ET le multiplicateur de l'autre */
   const broken = play(seal, {type: 'potion', slot: 0, die: 1}).state, after = E12.intentView(broken), budget = E12.intentView({...seal, edice: null}).dmg;
   assert.deepEqual([E12.enemyDice(broken)[1].x, after.combo, after.comboMult, E12.enemyDice(broken).map(d => d.hot)], [true, null, 1, [false, false, false, false, false]]);
-  assert.equal(before.total, Math.round(budget * (1.4 + 2 * 1.1 + .7) / 4.3));
-  assert.equal(after.total, Math.round(budget * (1.4 + 1 + .7) / 4.3), 'le total suit');
+  near(before.total, Math.round(budget * (1.4 + 2 * 1.1 + .7) / 4.3));
+  near(after.total, Math.round(budget * (1.4 + 1 + .7) / 4.3), 'le total suit');
   assert.ok(before.total - after.total > dice0[1].v - 2, 'la menace baisse de plus que la valeur du dé seul');
   assert.equal(E12.enemyDice(broken).filter(d => d.k === 'atk').reduce((a, d) => a + d.v, 0), after.total, 'la somme des dés restants est le nouveau total');
   assert.equal(E12.act(withPot(broken, 'entrave'), {type: 'potion', slot: 0, die: 1}).error, 'target', 'pas deux fois le même dé');
@@ -595,7 +597,7 @@ test('v12 potions : Fiole de Relance, Huile de Miroir et Sceau d’Entrave', () 
   assert.equal(seal.player.hp - hp(broken), after.total, 'et c’est bien ce qu’il inflige');
   /* briser un dé hors combinaison : la Paire tient */
   const side = E12.intentView(play(seal, {type: 'potion', slot: 0, die: 0}).state);
-  assert.deepEqual([side.combo, side.total], ['paire', Math.round(budget * (2 * 1.1 + .7) / 4.3)]);
+  assert.equal(side.combo, 'paire'); near(side.total, Math.round(budget * (2 * 1.1 + .7) / 4.3));
   /* tous les dés d'attaque brisés : il ne frappe pas du tout */
   let none = seal; for (const die of [0, 1, 2, 3]) none = play(withPot(none, 'entrave'), {type: 'potion', slot: 0, die}).state;
   assert.deepEqual([E12.intentView(none).strikes, E12.intentView(none).hits, E12.intentView(none).total, hp(none)], [[], 0, 0, seal.player.hp]);
@@ -810,16 +812,16 @@ test('v12.1 Face Berserk : une Attaque plus forte que la Double Épée, payée 5
 });
 
 test('v12.1 Boutique : la Trempe de Dé propose les 3 Matériaux et en pose 1 sur un dé', () => {
-  assert.equal(Engine.SHOP.temper, 40);
+  assert.equal(Engine.SHOP.temper, 36);
   const r = run({gold: 100}), {shop} = Engine.openShop(r);
-  assert.deepEqual(shop.temper, {price: 40, offer: ['verre', 'acier', 'lourd'], sold: false});
+  assert.deepEqual(shop.temper, {price: 36, offer: ['verre', 'acier', 'lourd'], sold: false});
   /* elle ne décale aucun tirage de la Boutique */
   const base = Engine.openShop(run({gold: 100})).shop;
   assert.deepEqual([shop.items, shop.booster, shop.combo, shop.potions], [base.items, base.booster, base.combo, base.potions]);
   const out = Engine.shopBuyTemper(r, shop, 1, 3);
-  assert.deepEqual([out.run.mats, out.run.gold, out.shop.temper.sold, out.shop.spent], [[null, null, null, 'acier', null], 60, true, 40]);
+  assert.deepEqual([out.run.mats, out.run.gold, out.shop.temper.sold, out.shop.spent], [[null, null, null, 'acier', null], 64, true, 36]);
   assert.equal(Engine.shopBuyTemper(out.run, out.shop, 0, 0).error, 'sold', 'une seule Trempe par Boutique');
-  assert.equal(Engine.shopBuyTemper({...r, gold: 39}, shop, 0, 0).error, 'gold');
+  assert.equal(Engine.shopBuyTemper({...r, gold: 35}, shop, 0, 0).error, 'gold');
   assert.equal(Engine.shopBuyTemper(r, shop, 7, 0).error, 'pick');
   assert.equal(Engine.shopBuyTemper(r, shop, 0, 9).error, 'slot');
   assert.equal(Engine.shopBuyTemper({...r, mats: ['verre', null, null, null, null]}, shop, 0, 0).error, 'slot', 'ce dé a déjà ce Matériau : l’Or n’est pas dépensé');
@@ -892,32 +894,32 @@ test('v12.3 carte : plus aucune salle Boutique, et les autres salles gardent leu
 
 test('v12.3 étal d’après-combat : petit après un combat, plus fourni après une Élite, complet après un Gardien', () => {
   assert.deepEqual(Object.keys(E12.STALL), ['combat', 'elite', 'guardian']);
-  assert.equal(E12.SHOP.markup, 1.2);
+  assert.equal(E12.SHOP.markup, 1, 'v12.4 : plus de majoration des étals');
   const open = (kind, seed = 5, over = {}) => E12.openShop({...run({gold: 500, ...over}), rng: seed * 7919}, undefined, kind).shop;
   const count = s => [s.booster, s.combo, s.temper].filter(Boolean).length;
   let diceCombat = 0;
   for (let seed = 1; seed <= 200; seed++) {
     const c = open('combat', seed), e = open('elite', seed), g = open('guardian', seed);
     assert.deepEqual([c.stall, c.items.length, c.potions.length, c.scrolls.length, c.relic, c.seal], ['combat', 2, 1, 0, null, null]);
-    assert.ok(count(c) <= 1); diceCombat += count(c);
+    assert.equal(count(c), 1, 'v12.4 : un article de dés après chaque combat'); diceCombat += count(c);
     assert.deepEqual([e.stall, e.items.length, e.potions.length, e.scrolls.length, e.relic, !!e.seal, count(e)], ['elite', 3, 1, 1, null, true, 1], 'une Élite laisse déjà une Relique en butin');
     assert.deepEqual([g.stall, g.items.length, g.potions.length, g.scrolls.length, !!g.relic, !!g.seal, count(g)], ['guardian', 3, 2, 2, true, true, 3]);
     assert.notEqual(g.potions[0].id, g.potions[1].id);
     for (const s of [c, e, g]) { assert.equal(new Set(s.items.map(i => i.id)).size, s.items.length); assert.deepEqual([s.rerolls, s.spent], [0, 0]); }
   }
-  assert.ok(Math.abs(diceCombat / 200 - .5) < .1, `un article de dés une fois sur deux après un combat normal (${diceCombat}/200)`);
-  /* prix 20 % plus hauts que dans une ancienne salle Boutique */
+  assert.equal(diceCombat, 200);
+  /* v12.4 : mêmes prix que dans une ancienne salle Boutique, calés sur l'Or gagné par combat */
   const g = open('guardian'), old = E12.openShop({...run({gold: 500}), rng: 5 * 7919}).shop;
   assert.equal(old.stall, undefined, 'sans kind : l’ancienne Boutique complète, inchangée');
   assert.deepEqual([old.items.length, old.potions.length, old.scrolls.length, !!old.relic, !!old.booster, !!old.temper], [3, 2, 2, true, true, true]);
-  assert.deepEqual([g.booster.price, g.temper.price, g.combo.price], [Math.round(35 * 1.2), Math.round(40 * 1.2), Math.round(30 * 1.2)]);
-  for (const it of g.potions) assert.equal(it.price, Math.round(E12.POTIONS[it.id].price * 1.2));
-  for (const it of g.items.filter(i => !i.ed)) assert.equal(it.price, Math.round(Runes.get(it.id).price * 1.2));
-  assert.equal(g.relic.price, Math.round(E12.RELICS[g.relic.id].price * 1.2));
+  assert.deepEqual([g.booster.price, g.temper.price, g.combo.price], [32, 36, 28]);
+  for (const it of g.potions) assert.equal(it.price, E12.potionCost(it.id));
+  for (const it of g.items) assert.equal(it.price, E12.runeCost(it));
+  assert.equal(g.relic.price, E12.relicCost(g.relic.id));
   /* la relance garde la taille de l'étal et ses prix, et coûte comme avant : 5 Or puis +2 */
   const r0 = {...run({gold: 500}), rng: 9}, c = E12.openShop(r0, undefined, 'combat'), again = E12.shopReroll(c.run, c.shop);
   assert.deepEqual([E12.rerollCost(c.shop), again.shop.items.length, again.shop.stall, E12.rerollCost(again.shop), again.run.gold], [5, 2, 'combat', 7, 495]);
-  for (const it of again.shop.items.filter(i => !i.ed)) assert.equal(it.price, Math.round(Runes.get(it.id).price * 1.2));
+  for (const it of again.shop.items) assert.equal(it.price, E12.runeCost(it));
   /* acheter dans un étal marche comme dans une Boutique */
   const buy = E12.shopBuyPotion(c.run, c.shop, 0);
   assert.equal(buy.run.gold, 500 - c.shop.potions[0].price);
@@ -926,15 +928,15 @@ test('v12.3 étal d’après-combat : petit après un combat, plus fourni après
   assert.equal(E12.rerollCost(E12.openShop({...r0, relics: ['jeton']}, undefined, 'combat').shop), 0);
 });
 
-test('v12.3 économie : Dette d’Or ×1,5, Couronne d’Or +0,1× par Boutique, déblocage de la Dette à 150 Or', () => {
+test('v12.3 économie : Dette d’Or ×1,5, Couronne d’Or +0,1× par Boutique, déblocage de la Dette à 110 Or (v12.4)', () => {
   assert.equal(Runes.val({id: 'dette'}), 1.5);
   assert.equal(Runes.val({id: 'couronne'}), .1);
-  assert.equal(E12.SHOP.debt, 150);
+  assert.equal(E12.SHOP.debt, 110);
   const r = {...run({gold: 500}), rng: 3}, g = E12.openShop(r, undefined, 'guardian');
   let s = g, spent = 0;
-  for (let k = 0; k < 3 && spent < 150; k++) { const out = E12.shopBuy(s.run, s.shop, k); if (!out.error) { s = out; spent = out.shop.spent; } }
-  if (spent < 150) { const out = E12.shopBuyRelic(s.run, s.shop); if (!out.error) { s = out; spent = out.shop.spent; } }
-  assert.ok(spent >= 150, 'un étal de Gardien permet de dépenser 150 Or');
+  for (let k = 0; k < 3 && spent < 110; k++) { const out = E12.shopBuy(s.run, s.shop, k); if (!out.error) { s = out; spent = out.shop.spent; } }
+  if (spent < 110) { const out = E12.shopBuyRelic(s.run, s.shop); if (!out.error) { s = out; spent = out.shop.spent; } }
+  assert.ok(spent >= 110, 'un étal de Gardien permet de dépenser 110 Or');
   assert.ok(s.run.earned.includes('dette'));
   /* dix Boutiques quittées sans presque rien dépenser : ×2, comme les 3 ou 4 Boutiques d'avant donnaient ×1,75 à ×2 */
   let crown = run({runes: bar('couronne')});
@@ -958,4 +960,92 @@ test('v12.3 Événements : une potion trouvée qui ne rentre pas est signalée, 
   const id = fountain.result.potionsLost[0];
   assert.deepEqual(E12.swapPotion(fountain.run, 0, id).potions, [id, 'rage', 'bouclier']);
   assert.equal(E12.cashPotion(fountain.run, id).gold, fountain.run.gold + 10);
+});
+
+/* ---------- v12.4 « Rythme & Économie » ---------- */
+test('v12.4 combinaisons ennemies affichées : Paire, Double Paire, Brelan, Full, Carré, Quinte, et des valeurs qui ne trompent jamais', () => {
+  /* On pose les 5 dés à la main sur un vrai duel : la combinaison annoncée, les dés en surbrillance et les valeurs doivent concorder */
+  const cases = [
+    [['A2', 'A2', 'A3', 'A1', 'A3'], 'double', 2 + 2],
+    [['A2', 'A2', 'A3', 'A1', 'G1'], 'paire', 2],
+    [['A2', 'A2', 'A2', 'A1', 'A3'], 'brelan', 3],
+    [['A2', 'A2', 'A2', 'A3', 'A3'], 'full', 5],
+    [['A2', 'A2', 'A2', 'A2', 'A3'], 'carre', 4],
+    [['A1', 'A1', 'A1', 'A1', 'A1'], 'quinte', 5],
+    [['G1', 'G1', 'G1', 'G1', 'G2'], 'carre', 4],
+    [['A1', 'A2', 'A3', 'G1', 'G2'], null, 0]
+  ];
+  for (const [faces, id, hot] of cases) {
+    const c = real('alchimiste', {floor: 3}); c.turn = 2; c.enemy.intent = {dmg: 16, guard: 10}; c.esig = JSON.stringify(c.enemy.intent); c.eidle = false; c.eplain = false;
+    c.edice = faces.map(f => ({k: E12.FOE.faces[f].k, f})); c.eexp = {atk: 3, guard: 2};
+    const v = E12.intentView(c), dice = E12.enemyDice(c), where = faces.join(' ');
+    assert.equal(v.combo, id, where);
+    assert.equal(dice.filter(d => d.hot).length, hot, where + ' : dés en surbrillance');
+    /* même face : même valeur ; faces différentes : valeurs différentes */
+    for (const a of dice) for (const b of dice) if (a.f && b.f && a.v && b.v) assert.equal(a.v === b.v, a.f === b.f, `${where} : ${a.f}=${a.v} / ${b.f}=${b.v}`);
+    assert.equal(dice.filter(d => d.k === 'atk').reduce((s, d) => s + d.v, 0), v.total, where + ' : le total est la somme des dés');
+  }
+  /* le cas remonté en v12.3 : quatre dés à 10 sur l'Alchimiste fou affichaient « Brelan ». Sur de vrais lancers, quatre valeurs égales sont toujours un Carré. */
+  let checked = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    let c = E12.startCombat({...run(), rng: seed * 7919}, ['alchimiste', 'chevalier', 'hydre', 'loup'][seed % 4], 3, {sabotage: false}); c.player.hp = c.player.maxHp = 1e7; c.enemy.hp = c.enemy.maxHp = 1e8;
+    for (let t = 0; t < 6; t++) {
+      const dice = E12.enemyDice(c).filter(d => d.f && !d.x && d.v), v = E12.intentView(c), count = {};
+      for (const d of dice) count[d.k + d.v] = (count[d.k + d.v] || 0) + 1;
+      const most = Math.max(0, ...Object.values(count));
+      if (most >= 4) { assert.equal(v.combo, most === 5 ? 'quinte' : 'carre'); checked++; }
+      if (most === 3) assert.ok(['brelan', 'full', 'carre', 'quinte'].includes(v.combo) || Object.keys(count).length === 1, `3 valeurs égales : ${v.combo}`);
+      c = E12.act(c, {type: 'endTurn'}).state;
+    }
+  }
+  assert.ok(checked > 5, `${checked} Carrés ou Quintes vérifiés`);
+});
+
+test('v12.4 Boutique : base 25 à 45 Or, avancé 55 à 80 Or, un article de dés après chaque victoire', () => {
+  const base = [...Runes.CATALOG.filter(r => r.rarity === 'common').map(r => E12.runeCost({id: r.id})), ...Object.keys(E12.POTIONS).map(E12.potionCost), E12.SHOP.booster, E12.SHOP.temper, E12.SHOP.combo];
+  assert.ok(base.every(p => p >= 25 && p <= 45), `articles de base : ${base}`);
+  const adv = [...Runes.CATALOG.filter(r => r.rarity !== 'common').map(r => E12.runeCost({id: r.id})), ...E12.SHOP_RELICS.map(E12.relicCost), ...Object.values(E12.SHOP.seals)];
+  assert.ok(adv.every(p => p >= 55 && p <= 80), `articles avancés : ${adv}`);
+  /* Éditions et versions + : jamais plus de 80 Or au Palier 1 */
+  for (const r of Runes.CATALOG) for (const ed of [null, 'or', 'prisme', 'neg']) assert.ok(E12.runeCost({id: r.id, ed, plus: true}) <= 80, r.id);
+  /* après n'importe quelle victoire, avec l'Or d'un combat (35 à 55 Or), on peut acheter quelque chose */
+  let cheap = 0, all = 0;
+  for (let seed = 1; seed <= 200; seed++) for (const kind of ['combat', 'elite', 'guardian']) {
+    const s = E12.openShop({...run({gold: 35}), rng: seed * 31}, undefined, kind).shop;
+    const prices = [...s.items.map(i => i.price), ...s.potions.map(p => p.price), ...s.scrolls.map(p => p.price), ...[s.booster, s.combo, s.temper, s.relic, s.seal].filter(Boolean).map(x => x.price)];
+    assert.ok(Math.min(...prices) <= 40, `${kind}, graine ${seed} : le moins cher coûte ${Math.min(...prices)}`);
+    if (Math.min(...prices) <= 35) cheap++; all++;
+  }
+  assert.ok(cheap / all > .9, `avec 35 Or seulement : ${cheap} étals sur ${all}`);
+  assert.deepEqual([E12.STALL.combat.dice, E12.SHOP.markup, E12.SHOP.debt], [1, 1, 110]);
+  /* revendre rapporte la moitié du prix de Boutique */
+  assert.equal(E12.sellValue({id: 'titan'}), Math.floor(E12.runeCost({id: 'titan'}) / 2));
+});
+
+test('v12.4 rythme : moins de PV, des coups plus durs, Fureur dès le tour 5', () => {
+  assert.deepEqual(E12.TUNE.hp, {mob: 2.3, elite: 2.0, boss: 4.2});
+  assert.deepEqual(E12.TUNE.dmg, {mob: 2.3, elite: 2.9, boss: 1.8});
+  /* v12.3 : {mob: 3.4, elite: 4.8, boss: 6}. Les Élites et le Gardien ont 2,4 fois moins de PV. */
+  assert.ok(4.8 / E12.TUNE.hp.elite >= 2 && 4.8 / E12.TUNE.hp.elite <= 2.5);
+  assert.deepEqual([E12.TUNE.furyFrom, E12.TUNE.fury, E12.TUNE.furyPierceDelay, E12.BIOMES.neant.furyFrom, E12.RELICS.ages.fury], [5, .15, 2, 4, 4]);
+  /* l'Alchimiste fou de l'étage 3 (1 500 PV en v12.3 pour un héros à 26 dégâts de base) : environ 625 PV */
+  const hero = {...E12.playerStats({level: 30, endurance: 20}), baseDmg: 26};
+  const alch = E12.startCombat(E12.newRun({seed: 1, player: hero}), 'alchimiste', 3);
+  assert.ok(alch.enemy.maxHp >= 550 && alch.enemy.maxHp <= 650, `${alch.enemy.maxHp} PV`);
+});
+
+test('v12.4 coup fatal : la cascade va au bout (coups « overkill » à blanc), la victoire est annoncée après, et rien d’autre ne change', () => {
+  const c = fight({}, 'golem', ['epee', 'epee', 'epee', 'epee', 'or']); c.enemy.hp = 5; c.enemy.guard = 0;
+  const out = play(c, 'volley'), ev = out.events, hitsAll = hits(ev);
+  assert.equal(out.state.over, 'win');
+  assert.equal(hitsAll.filter(h => !h.overkill).length, 1, 'un seul vrai coup tue');
+  assert.equal(hitsAll.filter(h => h.overkill).length, 3, 'les 3 autres Épées sont jouées à blanc');
+  const win = ev.findIndex(e => e.t === 'win');
+  assert.ok(win > ev.map(e => e.t).lastIndexOf('hit'), 'la victoire vient après le dernier coup');
+  /* l'état du combat est le même qu'avant la v12.4 : les coups à blanc ne comptent ni en PV ni dans les statistiques */
+  assert.equal(out.state.enemy.hp, 0);
+  assert.equal(out.state.stats.maxHit, Math.max(...hitsAll.filter(h => !h.overkill).map(h => h.dmg)));
+  /* sans coup fatal, aucun coup à blanc */
+  const live = fight({}, 'golem', ['epee', 'epee', 'or', 'or', 'or']);
+  assert.equal(hits(play(live, 'volley').events).some(h => h.overkill), false);
 });

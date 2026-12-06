@@ -1,0 +1,175 @@
+/* Donjon : simulation de runs entières (bêta). Un joueur simulé parcourt la carte, se bat aux dés, achète en Boutique après chaque victoire.
+   Usage : node scripts/rogue-sim.js [runs par profil = 300] [--json]
+   Sert à régler l'équilibrage : tours par combat, taux de victoire, Or en entrant en Boutique, build à l'étage 3. */
+const Engine = require('../rogue-engine.js');
+const Runes = require('../rogue-runes.js');
+const MapGen = require('../rogue-map.js');
+const Dice = Engine.Dice;
+
+const PROFILES = {
+  debutant: Engine.playerStats({level: 5, endurance: 5, critChance: .1, classKey: 'g', weapon: 'n'}),
+  confirme: Engine.playerStats({level: 30, endurance: 20, weaponBonus: .2, power: 20, classKey: 'ms', weapon: 't'}),
+  veteran: Engine.playerStats({level: 50, endurance: 50, weaponBonus: .3, power: 40, classKey: 'g', weapon: 'f'})
+};
+const POOL = Runes.starters();
+
+/* ---------- Combat aux dés ---------- */
+const KIND = f => (Dice.FACES[f] || Dice.FACES.epee).kind;
+/* Deux joueurs simulés. expert : il vise la meilleure combinaison avec ses 2 Relances et pare quand le coup annoncé est dangereux.
+   casual : un joueur moyen, une seule Relance par tour, il garde la famille la plus nombreuse sans trop calculer. */
+let SKILL = 'expert', LAST = null;
+function pickTarget(c) {
+  if (SKILL === 'casual') { const count = {}; Dice.resolve(c.hand.map(h => h.f)).forEach((f, k) => { const kd = KIND(f); if (!c.hand[k].dead && kd !== 'V' && kd !== 'J') count[kd] = (count[kd] || 0) + 1; });
+    return Object.keys(count).sort((a, b) => count[b] - count[a] || 'EBSPO'.indexOf(a) - 'EBSPO'.indexOf(b))[0] || 'E'; }
+  const v = Engine.intentView(c), incoming = (v.total || 0), p = c.player;
+  const danger = incoming - p.shield > Math.max(p.hp * .3, p.maxHp * .18);
+  const faces = Dice.resolve(c.hand.map(h => h.f)), count = {};
+  faces.forEach((f, k) => { const kd = KIND(f); if (!c.hand[k].dead && kd !== 'V') count[kd] = (count[kd] || 0) + 1; });
+  const score = k => (count[k] || 0) + (k === 'E' ? .6 : k === 'S' ? .3 : k === 'P' ? .4 : k === 'B' && danger ? 1.4 : k === 'B' ? -.4 : -1);
+  return ['E', 'B', 'S', 'P', 'O'].sort((a, b) => score(b) - score(a))[0];
+}
+function playTurn(c) {
+  for (let guard = 0; guard < 12 && !c.over; guard++) {
+    /* potions : soin sous 35 %, rage avant une bonne main */
+    const hpPct = c.player.hp / c.player.maxHp, soin = c.potions.indexOf('soin');
+    if (hpPct < .35 && soin >= 0) { c = Engine.act(c, {type: 'potion', slot: soin}).state; continue; }
+    const bou = c.potions.indexOf('bouclier'), v = Engine.intentView(c);
+    if (bou >= 0 && v.total > c.player.hp * .5) { c = Engine.act(c, {type: 'potion', slot: bou}).state; continue; }
+    break;
+  }
+  if (c.over) return c;
+  let used = 0;
+  while (c.rolls > 0 && !(SKILL === 'casual' && used >= 1)) {
+    used++;
+    const target = pickTarget(c), faces = Dice.resolve(c.hand.map(h => h.f));
+    let changed = false;
+    c.hand.forEach((h, k) => {
+      const want = KIND(faces[k]) === target || KIND(faces[k]) === 'J';
+      if (h.lock !== want) { const out = Engine.act(c, {type: 'lock', k}); if (!out.error) { c = out.state; changed = true; } }
+    });
+    if (c.hand.every(h => h.lock || h.dead)) break;
+    const out = Engine.act(c, {type: 'reroll'});
+    if (out.error) break;
+    c = out.state;
+    if (!changed && Dice.combo(c.hand.map(h => h.f), c.combos).size >= 4) break;
+  }
+  { const kk = Dice.combo(c.hand.map(h => h.f), c.combos); LAST = kk.kinds.includes('E') ? kk.id : null; }
+  const out = Engine.act(c, {type: 'volley'});
+  return out.error ? Engine.act(c, {type: 'endTurn'}).state : out.state;
+}
+function fight(run, enemy, floor, guardian, stat, bucketOf) {
+  let c = Engine.startCombat(run, enemy, floor, {guardian});
+  const maxHp = c.enemy.maxHp, start = {hp: c.player.hp, max: c.player.maxHp};
+  let biggest = 0;
+  for (let i = 0; i < 60 && !c.over; i++) {
+    const before = c.enemy.hp + 0, guardB = c.enemy.guard || 0;
+    const turn = c.turn; LAST = null;
+    c = playTurn(c);
+    if (stat && (LAST === 'brelan' || LAST === 'full') && c.turn !== turn + 0 || (stat && c.over === 'win' && (LAST === 'brelan' || LAST === 'full'))) stat.share[bucketOf].push(Math.max(0, before - Math.max(0, c.enemy.hp)) / maxHp);
+    if (c.turn === turn && !c.over) c = Engine.act(c, {type: 'endTurn'}).state;
+    biggest = Math.max(biggest, (before - Math.max(0, c.enemy.hp)) / maxHp);
+  }
+  return {c, maxHp, biggest, start};
+}
+
+/* ---------- Boutique ---------- */
+const free = run => run.runes.some(x => !x);
+function shopRun(run, kind, stat) {
+  let {run: r, shop} = Engine.openShop(run, POOL, kind);
+  stat.shopGold.push(r.gold);
+  const cheapest = [...shop.items.map(i => i.price), ...shop.potions.map(p => p.price), ...[shop.booster, shop.temper, shop.combo, shop.relic].filter(Boolean).map(x => x.price), ...shop.scrolls.map(s => s.price)];
+  stat.shopCheapest.push(Math.min(...cheapest));
+  stat.shopCanBuy.push(cheapest.some(p => p <= r.gold) ? 1 : 0);
+  let bought = 0;
+  const tryBuy = fn => { const out = fn(); if (out && !out.error) { r = out.run; shop = out.shop || shop; bought++; return true; } return false; };
+  for (let loop = 0; loop < 6; loop++) {
+    let did = false;
+    /* 1. une Rune si la barre a de la place (la plus chère qu'on peut payer) */
+    if (free(r)) { const k = shop.items.map((it, i) => [it, i]).filter(([it]) => !it.sold && it.price <= r.gold).sort((a, b) => b[0].price - a[0].price)[0]; if (k && tryBuy(() => Engine.shopBuy(r, shop, k[1]))) { did = true; stat.runeBuys++; continue; } }
+    /* 2. Trempe : Dé d’Acier sur un dé sans matériau */
+    if (shop.temper && !shop.temper.sold && shop.temper.price <= r.gold) { const die = (r.mats || []).findIndex(m => !m); if (die >= 0 && tryBuy(() => Engine.shopBuyTemper(r, shop, shop.temper.offer.indexOf('acier'), die))) { did = true; stat.diceBuys++; continue; } }
+    /* 3. Booster : une Double Épée ou un Joker sur une face Or ou Bouclier */
+    if (shop.booster && !shop.booster.sold && shop.booster.price <= r.gold) {
+      const pick = ['epee2', 'joker', 'berserk', 'surcharge2', 'croissance'].map(f => shop.booster.faces.indexOf(f)).find(i => i >= 0);
+      const k = pick >= 0 ? pick : 0; let die = -1, side = -1;
+      for (let d = 0; d < Dice.DICE && die < 0; d++) { const s = r.dice[d].findIndex(f => f === 'or' || f === 'bouclier'); if (s >= 0) { die = d; side = s; } }
+      if (die >= 0 && tryBuy(() => Engine.shopBuyBooster(r, shop, k, die, side))) { did = true; stat.diceBuys++; continue; }
+    }
+    /* 4. Relique */
+    if (shop.relic && !shop.relic.sold && shop.relic.price <= r.gold && tryBuy(() => Engine.shopBuyRelic(r, shop))) { did = true; continue; }
+    /* 5. Sceau de combinaison */
+    if (shop.combo && !shop.combo.sold && shop.combo.price <= r.gold && tryBuy(() => Engine.shopBuyCombo(r, shop, 0))) { did = true; continue; }
+    /* 6. potion si la ceinture a de la place */
+    if (r.potions.includes(null)) { const k = shop.potions.findIndex(p => !p.sold && p.price <= r.gold); if (k >= 0 && tryBuy(() => Engine.shopBuyPotion(r, shop, k))) { did = true; continue; } }
+    if (!did) break;
+  }
+  stat.shopBought.push(bought);
+  return Engine.leaveShop(r, shop).run;
+}
+
+/* ---------- Run entière ---------- */
+function oneRun(hero, seed, biome, stat) {
+  let run = {...Engine.newRun({seed, player: hero, biome}), top: MapGen.FLOORS};
+  for (let guard = 0; guard < 40; guard++) {
+    const next = MapGen.choices(run.map, run.nodeId);
+    if (!next.length) break;
+    const hpPct = run.hp / run.player.maxHp;
+    const rank = n => n.type === 'camp' ? (hpPct < .55 ? 0 : 5) : n.type === 'elite' ? (hpPct > .7 ? 1 : 4) : n.type === 'combat' ? 2 : n.type === 'mystery' ? 3 : 1;
+    const node = next.slice().sort((a, b) => rank(a) - rank(b))[0];
+    run = {...run, floor: node.floor, nodeId: node.id, nodeType: node.type};
+    if (run.floor === 3 && !stat._f3.has(seed)) { stat._f3.add(seed); }
+    if (node.type === 'camp') { run = {...run, hp: Math.min(run.player.maxHp, run.hp + Engine.campHeal(run))}; continue; }
+    if (node.type === 'mystery') { const ev = Engine.rollEvent(run, POOL); run = ev.run; const opt = Engine.eventOptions(run, ev.event).find(o => o.ok && o.key !== 'fight') || {key: 'leave'}; const out = Engine.eventChoose(run, ev.event, opt.key); if (!out.error) run = {...run, ...out.run}; continue; }
+    if (!node.enemy) continue;
+    const kind = node.type === 'guardian' ? 'guardian' : node.type === 'boss' ? 'boss' : node.type === 'elite' ? 'elite' : 'combat';
+    const bucket = kind === 'combat' ? 'normal' : kind === 'boss' ? 'boss' : 'elite';
+    const {c, maxHp, biggest} = fight(run, node.enemy, node.floor, node.type === 'guardian', stat, bucket);
+    stat.turns[bucket].push(c.turn); stat.enemyHp[bucket].push(maxHp); stat.biggest[bucket].push(biggest);
+    if (node.floor === 3) stat.f3hp.push(maxHp);
+    run = {...Engine.finishCombat(run, c), top: run.top, nodeType: run.nodeType};
+    if (c.over === 'lose') { stat.deaths[bucket]++; stat.deathFloor.push(node.floor); return {win: false, floor: node.floor}; }
+    if (kind === 'boss') return {win: true, floor: node.floor};
+    const out = Engine.rollReward(run, kind === 'combat' ? 'combat' : kind, POOL); run = out.run; const w = out.reward;
+    run.gold += w.gold;
+    if (w.offer && w.offer.length && free(run)) { const add = Engine.addRune(run, w.offer[0], false, (w.eds || {})[w.offer[0]]); if (add) run = add; else run.gold += w.alt; } else if (w.alt) run.gold += w.alt;
+    if (w.rune && free(run)) { const add = Engine.addRune(run, w.rune, false, (w.eds || {})[w.rune]); if (add) run = add; }
+    if (w.potion) { const p = Engine.addPotion(run, w.potion); if (p) run = p; else run.gold += Engine.POTION_CASH; }
+    if (w.relic) run = Engine.addRelic(run, w.relic) || run;
+    if (w.scroll) { const up = Engine.addScroll(run, w.scroll); if (up) run = up; }
+    if (w.combos && w.combos.length) { const up = Engine.addCombo(run, w.combos[0]); if (up) run = {...run, combos: up.combos}; }
+    if (w.bossRelics && w.bossRelics.length) { const id = ['coeurtitan', 'sceau', 'roi'].find(x => w.bossRelics.includes(x)) || w.bossRelics[0]; run = Engine.addRelic(run, id) || run; }
+    run = shopRun(run, kind, stat);
+    if (node.floor === 3) { stat.f3runes.push(run.runes.filter(Boolean).length); stat.f3dice.push(((run.mats || []).some(Boolean) || run.dice.some(d => d.some(f => Dice.FACES[f].special))) ? 1 : 0); }
+  }
+  return {win: false, floor: run.floor};
+}
+
+function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant'], skill = 'expert') {
+  const out = {}; SKILL = skill;
+  for (const [name, hero] of Object.entries(PROFILES)) {
+    const stat = {turns: {normal: [], elite: [], boss: []}, enemyHp: {normal: [], elite: [], boss: []}, biggest: {normal: [], elite: [], boss: []}, deaths: {normal: 0, elite: 0, boss: 0}, deathFloor: [], share: {normal: [], elite: [], boss: []},
+      shopGold: [], shopCheapest: [], shopCanBuy: [], shopBought: [], runeBuys: 0, diceBuys: 0, f3runes: [], f3dice: [], f3hp: [], _f3: new Set()};
+    let wins = 0;
+    for (let k = 1; k <= runs; k++) { const res = oneRun(hero, k * 7919 + 13, biomes[k % biomes.length], stat); if (res.win) wins++; }
+    const avg = a => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : 0;
+    const pct = (a, q) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+    out[name] = {runs, winRate: +(wins / runs).toFixed(3),
+      turns: {normal: avg(stat.turns.normal), elite: avg(stat.turns.elite), boss: avg(stat.turns.boss)},
+      turnsP90: {normal: pct(stat.turns.normal, .9), elite: pct(stat.turns.elite, .9), boss: pct(stat.turns.boss, .9)},
+      fullBrelanPct: {normal: avg(stat.share.normal), elite: avg(stat.share.elite), boss: avg(stat.share.boss)},
+      biggestHitPct: {normal: avg(stat.biggest.normal), elite: avg(stat.biggest.elite), boss: avg(stat.biggest.boss)},
+      deaths: stat.deaths, f3EnemyHp: avg(stat.f3hp), shopGold: avg(stat.shopGold), shopCheapest: avg(stat.shopCheapest), shopCanBuy: avg(stat.shopCanBuy), shopBought: avg(stat.shopBought),
+      f3Runes: avg(stat.f3runes), f3DiceMod: avg(stat.f3dice)};
+  }
+  return out;
+}
+
+if (require.main === module) {
+  const n = +process.argv[2] || 300;
+  for (const skill of ['casual', 'expert']) {
+    const res = simulate(n, undefined, skill);
+    if (process.argv.includes('--json')) console.log(JSON.stringify({skill, res}, null, 1));
+    else for (const [k, v] of Object.entries(res)) console.log(skill, k, JSON.stringify(v));
+  }
+}
+module.exports = {simulate, PROFILES, fight, playTurn, setSkill: s => { SKILL = s; }};
