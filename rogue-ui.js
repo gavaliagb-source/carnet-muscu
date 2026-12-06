@@ -142,6 +142,9 @@ const RogueUI = (() => {
       for (const d of r.dice || []) for (const f of d) files.push(FACE_ART[f] || 'face_' + f);
       /* les Runes de la barre, et celles qu'on va proposer (récompense, Boutique) */
       const p = r.pending || {};
+      /* Événements : celui qui est ouvert, et tous dès qu'une salle Mystère est à portée (on ne sait pas encore lequel sortira) */
+      if (p.event) files.push(eventArt(p.event.id));
+      if (next.some(n => n.type === 'mystery')) for (const id of Object.keys(EVENT_TEXT)) files.push(eventArt(id));
       for (const id of [...(r.runes || []).filter(Boolean).map(x => x.id), ...(p.offer || []), p.rune, ...((p.shop && p.shop.items) || []).map(x => x.id)]) if (id) files.push('rune_' + id);
       preload(files);
     } catch (e) {}
@@ -445,7 +448,7 @@ const RogueUI = (() => {
     if (res.type === 'rune') { now.pending = res.event === 'colporteur' ? {gold: 0, rune: res.rune, title: t('Colporteur de Runes', 'Rune peddler'), text: t(`Tu paies ${res.paid} Or. Le colporteur te tend une Rune.`, `You pay ${res.paid} Gold. The peddler hands you a Rune.`)}
       : res.event === 'stele' ? {gold: 0, rune: res.rune, title: t('Stèle des Anciens', 'Stele of the Ancients'), text: res.paid ? t(`Ton offrande de ${res.paid} Or est acceptée : la stèle te donne une Rune rare.`, `Your offering of ${res.paid} Gold is accepted: the stele gives you a rare Rune.`) : t('Ta prière est entendue : la stèle te donne une Rune rare.', 'Your prayer is heard: the stele gives you a rare Rune.')}
       : {gold: 0, rune: res.rune, title: t('Autel de sang', 'Blood altar'), text: t(`Tu perds ${res.cost} PV. L’autel te donne une Rune épique.`, `You lose ${res.cost} HP. The altar gives you an epic Rune.`)}; now.phase = 'reward'; persist(); draw(); return; }
-    if (res.type === 'note') { RogueSfx.play(res.failed ? 'hurt' : 'gold'); const lost = res.potionsLost || []; now.pending = {note: eventNote({...res, potions: [...(res.potions || []), ...lost]}), ...(lost.length ? {lost: [...lost]} : {})}; now.phase = 'note'; persist(); draw(); return; }
+    if (res.type === 'note') { RogueSfx.play(res.failed ? 'hurt' : 'gold'); const lost = res.potionsLost || []; now.pending = {note: eventNote({...res, potions: [...(res.potions || []), ...lost]}), ev: event.id, ...(lost.length ? {lost: [...lost]} : {})}; now.phase = 'note'; persist(); draw(); return; }
     now.pending = {note: res.type === 'copy' ? t(`Le bassin a copié ${name(R.get(res.rune).name)}.`, `The pool copied ${name(R.get(res.rune).name)}.`) : t(`${name(R.get(res.rune).name)} passe en version +.`, `${name(R.get(res.rune).name)} is now a plus Rune.`)};
     now.phase = 'note'; persist(); draw();
   }
@@ -1188,6 +1191,8 @@ const RogueUI = (() => {
         ${small ? `<div class="dnjshelf low"><div class="dnjwares${(small.match(/dnjware/g) || []).length > 5 ? ' many' : ''}">${small}</div></div>` : ''}
       </div><div class="dnjfoot"><button class="dnjbtn primary" data-rg="skip">${shop.stall ? t('Continuer vers la carte', 'Continue to the map') : t('Quitter la boutique', 'Leave the shop')}</button></div>`;
   }
+  /* Illustration d'un Événement : assets/dungeon/event_<id>.webp, en 720 × 1280 comme le Feu de camp (le sujet dans la moitié haute : le bas est assombri pour le texte) */
+  const eventArt = id => 'event_' + id;
   const EVENT_TEXT = {
     altar: [['Autel de sang', 'Blood altar'], ['Un autel couvert de runes rouges réclame un prix.', 'An altar covered in red runes demands a price.']],
     mirror: [['Bassin miroir', 'Mirror pool'], ['L’eau reflète tes Runes. Elle peut en copier une, mais c’est elle qui choisit.', 'The water reflects your Runes. It can copy one, but it chooses which.']],
@@ -1231,8 +1236,8 @@ const RogueUI = (() => {
       : card('event', 'zap', '#ffb020', t(`Améliorer une Rune (${main.cost} Or)`, `Upgrade a Rune (${main.cost} Gold)`), why, false);
     else if (ev.id !== 'ambush') body = opts.filter(o => EVENT_OPT[o.key]).map(o => { const [icon, color, title, text] = EVENT_OPT[o.key](o, r, ev); return card('event', icon, color, esc(title), o.ok ? esc(text) : esc(text) + ' <b style="color:#ff8a8a">' + whyOf(o) + '</b>', o.ok, `data-k="${o.key}"`); }).join('');
     else body = card('event', 'combat', '#ef4444', t('Ouvrir le coffre', 'Open the chest'), t(`Combat surprise contre ${name(E.ENEMIES[ev.enemy].name)}, 30 % plus fort. Si tu gagnes, l’Or du combat est doublé.`, `Surprise fight against ${name(E.ENEMIES[ev.enemy].name)}, 30% stronger. If you win, the fight’s Gold is doubled.`), true, 'data-k="fight"');
-    return `${top(r, name(tx[0]))}<div class="dnjbody"><div class="dnjtitle"><h2>${name(tx[0])}</h2><p>${name(tx[1])}</p></div>${body}</div>
-      <div class="dnjfoot"><button class="dnjbtn" data-rg="event" data-k="leave">${t('Passer mon chemin', 'Walk away')}</button></div>`;
+    return `${top(r, name(NODE.mystery))}<div class="dnjevbox"><div class="dnjcamphead"><h2>${name(tx[0])}</h2><p>${name(tx[1])}</p></div><div class="dnjevlist">${body}</div>
+      <button class="dnjbtn" data-rg="event" data-k="leave">${t('Passer mon chemin', 'Walk away')}</button></div>`;
   }
   /* Écran de fin de run : tout le récapitulatif, et Rejouer en un toucher */
   function summaryView() {
@@ -1284,7 +1289,10 @@ const RogueUI = (() => {
   /* Ceinture pleine : la potion trouvée, puis le choix (remplacer une des 3, ou +10 Or) */
   const potSwap = (r, id) => `<div class="dnjoffer grim">${potBtn(id)}<span><b style="color:${POT_C[id]}">${esc(name(E.POTIONS[id].name))}</b><small>${esc(name(E.POTIONS[id].desc))}</small></span></div>
     <div class="dnjpswap"><small>${t(`Ta ceinture est pleine. Touche une de tes 3 potions pour la remplacer, ou convertis la nouvelle en +${E.POTION_CASH} Or.`, `Your belt is full. Tap one of your 3 potions to replace it, or turn the new one into +${E.POTION_CASH} Gold.`)}</small><div>${(r.potions || []).map((x, k) => x ? `<button class="dnjpsw" data-rg="potswap" data-k="${k}" aria-label="${t('Remplacer', 'Replace')} ${esc(name(E.POTIONS[x].name))}">${potBtn(x)}${esc(name(E.POTIONS[x].name))}</button>` : '').join('')}</div><button class="dnjbtn" data-rg="potcash">${i('coin', 15)} ${t(`Convertir en +${E.POTION_CASH} Or`, `Turn into +${E.POTION_CASH} Gold`)}</button></div>`;
-  const noteView = () => { const r = run(); return `${top(r, name(NODE[r.nodeType] || NODE.mystery))}<div class="dnjbody"><div class="dnjhero mini">${i(r.nodeType === 'shop' ? 'shop' : 'mystery', 34)}<h2>${name(NODE[r.nodeType] || NODE.mystery)}</h2><p>${esc(r.pending.note)}</p></div>${(r.pending.lost || []).length ? potSwap(r, r.pending.lost[0]) : ''}</div><div class="dnjfoot"><button class="dnjbtn primary" data-rg="skip">${t('Continuer', 'Continue')}</button></div>`; };
+  const noteView = () => { const r = run();
+    /* La suite d'un Événement garde son décor et sa mise en page */
+    if (r.pending.ev && EVENT_TEXT[r.pending.ev]) return `${top(r, name(NODE.mystery))}<div class="dnjevbox"><div class="dnjcamphead"><h2>${name(EVENT_TEXT[r.pending.ev][0])}</h2><p>${esc(r.pending.note)}</p></div>${(r.pending.lost || []).length ? `<div class="dnjevlist">${potSwap(r, r.pending.lost[0])}</div>` : ''}<button class="dnjbtn primary" data-rg="skip">${t('Continuer', 'Continue')}</button></div>`;
+    return `${top(r, name(NODE[r.nodeType] || NODE.mystery))}<div class="dnjbody"><div class="dnjhero mini">${i(r.nodeType === 'shop' ? 'shop' : 'mystery', 34)}<h2>${name(NODE[r.nodeType] || NODE.mystery)}</h2><p>${esc(r.pending.note)}</p></div>${(r.pending.lost || []).length ? potSwap(r, r.pending.lost[0]) : ''}</div><div class="dnjfoot"><button class="dnjbtn primary" data-rg="skip">${t('Continuer', 'Continue')}</button></div>`; };
   /* v12.5 : après le Boss final, deux choix. Terminer la run (Victoire), ou descendre dans l'Abîme : PV ennemis ×4 à chaque étage, sans fin. */
   const bossWinView = () => { const r = run(), best = st().abyss || 0; return `${top(r, t('Boss vaincu', 'Boss defeated'))}<div class="dnjbody"><div class="dnjtitle dnjfin won"><h2>${t('Le Donjon est vaincu', 'The Dungeon is beaten')}</h2><p>${t(`Termine la run en Victoire (+${payout(r)} Or réel), ou descends dans l’Abîme : à chaque étage, les PV des ennemis sont multipliés par ${M.INFINITE_GROWTH} et leurs coups font 20 % de plus, avec un Boss tous les 3 étages. Il faut un vrai moteur de Runes pour tenir. Si tu tombes, tu gardes quand même ta récompense.`, `End the run as a Victory (+${payout(r)} real Gold), or descend into the Abyss: on every floor, enemy HP is multiplied by ${M.INFINITE_GROWTH} and their hits deal 20% more, with a Boss every 3 floors. You need a real Rune engine to hold on. If you fall, you still keep your reward.`)}</p>${best ? `<p>${t(`Ton record dans l’Abîme : étage ${best}.`, `Your Abyss record: floor ${best}.`)}</p>` : ''}</div>${r.tierUp ? `<div class="dnjinterest">${i('star', 16)}<span><b>${t(`Palier ${r.tierUp} ouvert`, `Tier ${r.tierUp} opened`)}</b><small>${t(`Tu peux maintenant lancer ${name(E.BIOMES[r.biome].name)} au Palier ${r.tierUp}.`, `You can now run ${name(E.BIOMES[r.biome].name)} at Tier ${r.tierUp}.`)}</small></span></div>` : ''}</div>
     <div class="dnjfoot"><button class="dnjbtn primary" data-rg="cash">${i('coin', 16)} ${t('Terminer la run (Victoire)', 'End the run (Victory)')}</button><button class="dnjbtn dnjabyss" data-rg="infinite">${t('Continuer dans l’Abîme', 'Continue into the Abyss')}</button></div>`; };
@@ -1318,6 +1326,10 @@ const RogueUI = (() => {
     /* Musique : une piste pour le Gardien, une pour les Boss et tout le Mode Infini, une pour les combats, une pour la fin de run, et l'exploration partout ailleurs */
     try { const c = combat(); RogueMusic.play(!r && screen === 'summary' ? 'victory' : r && !screen && r.phase === 'combat' && c ? (c.guardian ? 'guardian' : c.enemy.tier === 'boss' || r.infinite ? 'boss' : 'fight') : r && !screen && r.phase === 'camp' ? 'camp' : 'calm'); } catch (e) {}
     el.classList.toggle('camp', !!r && r.phase === 'camp' && screen !== 'grimoire'); el.classList.remove('campfx');
+    /* Événement (et sa suite) : son illustration en plein écran si elle est livrée */
+    const evId = r && !screen && r.pending ? (r.phase === 'event' && r.pending.event ? r.pending.event.id : r.phase === 'note' ? r.pending.ev : null) : null, evArt = evId && ART.has(eventArt(evId));
+    el.classList.toggle('evt', !!evId); el.classList.toggle('evart', !!evArt);
+    if (evArt) el.style.setProperty('--evbg', `url(${ART_DIR}${eventArt(evId)}.webp)`); else el.style.removeProperty('--evbg');
     /* Début d'un combat : l'ennemi lance ses dés */
     if (foeFresh && r && r.phase === 'combat' && !screen) { foeFresh = false; hurry(); rollFoe(); }
     el.classList.toggle('shop', !!r && r.phase === 'shop' && screen !== 'grimoire');
@@ -1972,11 +1984,24 @@ const RogueUI = (() => {
 .dnj .dnjrune.ed-neg img{filter:saturate(1.08) drop-shadow(0 0 5px #a855f799)}
 .dnj .dnjrune.ed-neg u{background:linear-gradient(90deg,#3b0f6e,#7e22ce);color:#f6eaff;box-shadow:0 0 8px -1px #c084fc,inset 0 -1px 0 #0006;text-shadow:0 1px 1px #000a}
 @media (max-height:680px){.dnjedie i.dnjpips em{width:3px;height:3px}.dnjtitle.dnjfixed{padding:0 14px 4px}.dnjtitle.dnjfixed h2{font-size:18px}.dnjtitle.dnjfixed h2:after{margin:4px auto 3px}.dnjtitle.dnjfixed p{font-size:12.5px}.dnjrune.art small{font-size:8px;padding:8px 1px 2px}.dnjrune small.long{font-size:7.4px}.dnj .dnjrune:not(.art) small{font-size:7.6px}.dnj .dnjrune:not(.art) small.long{font-size:7.2px}.dnjrune:not(.art)>.dnji{width:18px;height:18px}}
+/* v12.6 : Événements habillés comme le Feu de camp. Illustration plein écran (event_<id>.webp) quand elle est livrée, sinon le décor du Biome flouté ;
+   le titre, le texte, les choix et « Passer mon chemin » sont regroupés en bas de l'écran. */
+.dnj.evt .dnjtop{position:relative;z-index:1}
+.dnj.evt.evart:before{inset:0;background:var(--evbg) center/cover no-repeat;filter:none}
+.dnj.evt.evart:after{background:linear-gradient(#0c0d12e6 0,#0c0d1255 14%,#0c0d1200 34%,#0c0d1200 46%,#0c0d12b8 64%,#0c0d12f2 82%,#0c0d12 100%)}
+.dnj.evt:not(.evart):after{background:linear-gradient(#0c0d12e6 0,#0c0d1266 20%,#0c0d1222 42%,#0c0d12b0 66%,#0c0d12f0 100%)}
+.dnjevbox{position:relative;z-index:1;margin-top:auto;min-height:0;max-height:78%;padding:0 14px 16px;max-width:560px;width:100%;align-self:center;display:flex;flex-direction:column;gap:10px}
+.dnjevbox .dnjcamphead p{font-size:13.5px;line-height:1.35;max-width:34em;margin:4px auto 0;padding:0 6px}
+.dnjevlist{display:flex;flex-direction:column;gap:9px;min-height:0;overflow-y:auto;scrollbar-width:none;padding:2px 0}.dnjevlist::-webkit-scrollbar{display:none}
+.dnjevlist>*{flex:none;margin:0}
+.dnj.evt .dnjevbox .dnjoffer{background:linear-gradient(#1c1f27f2,#12141af2);box-shadow:0 6px 16px -8px #000}
+.dnjevbox>.dnjbtn{flex:none;width:100%}
+@media (max-height:680px){.dnjevbox{gap:7px;padding-bottom:10px;max-height:82%}.dnjevbox .dnjcamphead h2{font-size:20px}.dnjevbox .dnjcamphead p{font-size:12.5px;line-height:1.28}.dnjevlist{gap:7px}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
 
-  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
+  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
 })();
 function rogueKey(session) { try { RogueUI.onWorkout(session); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }
