@@ -21,17 +21,17 @@ const idle = c => ({...c, hand: ['or', 'or', 'or', 'or', 'or'].map(f => ({f, loc
 const dmg = (slots, ctx) => Runes.evaluate(slots, {kind: 'damage', action: 'basic', base: 20, ...ctx}).total;
 
 /* ---------- Catalogue ---------- */
-test('le Grimoire contient 50 Runes : 35 de départ, 15 verrouillées, aux prix du cahier des charges', () => {
-  assert.equal(Runes.CATALOG.length, 50);
-  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 50);
-  assert.equal(Runes.starters().length, 35);
+test('le Grimoire contient 57 Runes (v12.5) : 39 de départ, 18 verrouillées, aux prix du cahier des charges', () => {
+  assert.equal(Runes.CATALOG.length, 57);
+  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 57);
+  assert.equal(Runes.starters().length, 39);
   const locked = Runes.CATALOG.filter(r => r.locked);
-  assert.deepEqual(locked.map(r => r.id).sort(), ['ampli', 'catalyseur', 'citadelle', 'contre', 'couronne', 'destin', 'dette', 'faucheuse', 'forgeron', 'horloge', 'miroir', 'phenix', 'tempete', 'titan', 'vampire']);
+  assert.deepEqual(locked.map(r => r.id).sort(), ['ampli', 'ardent', 'cambrioleur', 'catalyseur', 'citadelle', 'contre', 'couronne', 'destin', 'dette', 'faucheuse', 'forgeron', 'horloge', 'phenix', 'resonance', 'souvenir', 'tempete', 'titan', 'vampire']);
   const tally = k => Runes.CATALOG.slice(24, 48).filter(r => r.rarity === k).length;
   assert.deepEqual([tally('common'), tally('rare'), tally('epic')], [6, 12, 6], 'Pack 2 : 6 communes, 12 rares, 6 épiques');
   assert.ok(locked.every(r => r.rarity === 'epic' && r.unlock[0] && r.unlock[1]));
   const prices = Object.fromEntries(Runes.CATALOG.slice(0, 24).map(r => [r.id, r.price]));
-  assert.deepEqual(prices, {echo: 50, surcharge: 55, tempo: 85, metronome: 90, miroir: 130, tempete: 140, rempart: 45, epines: 50, bastion: 95, belier: 90,
+  assert.deepEqual(prices, {echo: 50, surcharge: 55, tempo: 85, metronome: 90, miroir: 95, tempete: 140, rempart: 45, epines: 50, bastion: 95, belier: 90,
     contre: 125, citadelle: 135, lame: 50, plaie: 55, sanguinaire: 90, hemorragie: 95, vampire: 130, faucheuse: 140, lingot: 50, midas: 85, critique: 50,
     familier: 85, dette: 120, titan: 150});
   assert.ok(Runes.CATALOG.every(r => r.name[0] && r.name[1] && r.desc[0] && r.desc[1]));
@@ -47,7 +47,7 @@ test('l’ordre compte : une addition placée à gauche d’un multiplicateur va
 
 test('les étapes d’animation suivent les Runes qui ont agi, dans l’ordre', () => {
   const res = Runes.evaluate(bar('lingot', 'plaie', 'titan'), {kind: 'damage', action: 'basic', base: 20, gold: 100, enemyBleed: 0});
-  assert.deepEqual(res.steps.map(s => [s.slot, s.id, s.op, s.total]), [[0, 'lingot', '+', 30], [2, 'titan', '×', 60]]);
+  assert.deepEqual(res.steps.map(s => [s.slot, s.id, s.op, s.total]), [[0, 'lingot', '+', 35], [2, 'titan', '×', 70]], 'v12.5 : Lingot +3 par tranche de 20 Or');
 });
 
 test('Miroir copie la Rune à sa droite, se chaîne, et reste inerte en dernière position', () => {
@@ -80,15 +80,15 @@ test('chaque Rune de dégâts respecte sa condition', () => {
   assert.equal(dmg(bar('belier'), {shield: 70, action: 'weapon'}), 90);
   assert.equal(dmg(bar('citadelle'), {shield: 50}), 20);
   assert.equal(dmg(bar('citadelle'), {shield: 51}), 36);
-  assert.equal(dmg(bar('lingot'), {gold: 199}), 20 + 2 * 9);
-  assert.equal(dmg(bar('dette'), {rerolled: false}), 20);
-  assert.equal(dmg(bar('dette'), {rerolled: true}), 30, 'v12.3 : ×1,5 (la Boutique s’ouvre après chaque combat)');
+  assert.equal(dmg(bar('lingot'), {gold: 199}), 20 + 3 * 9);
+  assert.equal(dmg(bar('dette'), {rerolled: true}), 20, 'v12.5 : Dette d’Or ne vaut rien sans relance de Boutique comptée');
+  assert.equal(dmg(bar({id: 'dette', n: 4})), 20 * 1.6, '4 relances de Boutique : ×1,6');
   assert.equal(dmg(bar('contre'), {action: 'riposte'}), 50);
   assert.equal(dmg(bar('contre')), 20);
   const crit = Runes.evaluate(bar('critique'), {kind: 'damage', action: 'basic', base: 20, critChance: .1});
   assert.equal(Math.round(crit.critChance * 100), 25);
   assert.equal(crit.critMult, 2.2);
-  assert.equal(Runes.evaluate(bar('rempart', 'titan'), {kind: 'shield', action: 'parry', base: 22}).total, 32, 'seul Rempart touche la Parade');
+  assert.equal(Runes.evaluate(bar('rempart', 'titan'), {kind: 'shield', action: 'parry', base: 22}).total, 38, 'seul Rempart touche la Parade (+16 en v12.5)');
 });
 
 test('un combo de Runes dépasse 1 000 dégâts, et bien plus : aucun plafond', () => {
@@ -104,7 +104,9 @@ test('un combo de Runes dépasse 1 000 dégâts, et bien plus : aucun plafond', 
 });
 
 test('les grands nombres restent lisibles', () => {
-  assert.deepEqual([999, 1000, 12400, 123456, 1200000, 5e8, 3.4e9, 2e12].map(Runes.fmt), ['999', '1k', '12.4k', '123k', '1.2M', '500M', '3.4Md', '2T']);
+  assert.deepEqual([999, 1000, 12400, 123456, 1200000, 5e8, 3.4e9, 2e12].map(Runes.fmt), ['999', '1k', '12.4k', '123k', '1.2M', '500M', '3.4B', '2T']);
+  /* v12.5 : l'Abîme peut casser les maths, la notation scientifique prend le relais */
+  assert.deepEqual([1.5e15, 7.89e18, Infinity].map(Runes.fmt), ['1.5e15', '7.89e18', '∞']);
 });
 
 /* ---------- Carte ---------- */
@@ -138,7 +140,7 @@ test('la carte est reproductible, varie d’une graine à l’autre, et des chem
   assert.deepEqual(MapGen.choices(map, map.floors[10][0].id).map(n => n.type), ['boss']);
 });
 
-test('Mode Infini : les étages s’ajoutent sans fin et les ennemis montent de 35 % par étage', () => {
+test('L’Abîme (Mode Infini, v12.5) : les étages s’ajoutent sans fin et les PV des ennemis sont ×4 par étage', () => {
   let map = MapGen.generate(9);
   for (let i = 0; i < 9; i++) map = MapGen.extend(map);
   assert.equal(map.floors.length, 21);
@@ -148,8 +150,14 @@ test('Mode Infini : les étages s’ajoutent sans fin et les ennemis montent de 
   assert.equal(MapGen.scale(1), 1);
   assert.equal(MapGen.scale(6), 1.45);
   assert.equal(MapGen.scale(12), 1.99);
-  assert.ok(Math.abs(MapGen.scale(13) / MapGen.scale(12) - 1.35) < 1e-9);
-  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(17) - 1.35) < 1e-9);
+  assert.ok(Math.abs(MapGen.scale(13) / MapGen.scale(12) - 4) < 1e-9);
+  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(17) - 4) < 1e-9);
+  assert.ok(Math.abs(MapGen.scaleDmg(13) / MapGen.scaleDmg(12) - 1.2) < 1e-9, 'les coups, eux, ne montent que de 20 %');
+  /* un Boss de l'Abîme a des PV à croissance exponentielle, et l'affichage reste lisible */
+  const hero = Engine.playerStats({level: 30, endurance: 20, weaponBonus: .2, power: 20});
+  const deep = f => Engine.startCombat(Engine.newRun({seed: 1, player: hero}), 'medusa', f).enemy.maxHp;
+  assert.ok(deep(15) > deep(12) * 60 && deep(21) > 1e7, `${deep(12)} puis ${deep(15)} puis ${deep(21)}`);
+  assert.match(Runes.fmt(deep(21)), /^[\d.]+(M|B|T)$|e/);
   assert.deepEqual(MapGen.extend(MapGen.generate(9)), MapGen.extend(MapGen.generate(9)));
 });
 
@@ -265,7 +273,7 @@ test('Métronome : exactement 3 actions donnent +1 PA au tour suivant', () => {
 
 test('Forteresse : Rempart, Bastion, Épines, Bouclier-Bélier, Contre-maître et Citadelle', () => {
   const stack = play(fight({runes: bar('rempart', 'bastion')}, 'golem'), 'parry', 'parry', 'endTurn');
-  assert.equal(stack.state.player.shield, 72, 'le Bouclier (26 + 10) × 2 reste au tour suivant');
+  assert.equal(stack.state.player.shield, 84, 'le Bouclier (26 + 16) × 2 reste au tour suivant (Rempart +16 en v12.5)');
   const thorns = play(fight({runes: bar('epines')}, 'loup'), 'parry', 'endTurn');
   assert.equal(thorns.state.enemy.hp, 95 - 13 - 10 - 22, 'Épines : 50 % de 26 puis de 20, puis la Riposte');
   const ram = play(fight({runes: bar('bastion', 'belier')}, 'chevalier'), 'parry', 'parry', 'parry', 'endTurn', 'weapon');
@@ -301,7 +309,7 @@ test('Vampire saigne à chaque attaque et soigne ; Faucheuse fait grandir le Sai
 
 test('Or : Lingot compte l’Or possédé, Midas paie chaque critique', () => {
   const rich = play(fight({runes: bar('lingot'), gold: 200}, 'chevalier'), 'basic');
-  assert.equal(hits(rich.events)[0].dmg, 22 + 20);
+  assert.equal(hits(rich.events)[0].dmg, 22 + 30, 'v12.5 : +3 par tranche de 20 Or');
   const hammer = play(fight({player: player({weapon: 'f'}), runes: bar('midas')}, 'chevalier'), 'weapon');
   assert.equal(hits(hammer.events)[0].crit, true);
   assert.equal(hammer.state.goldEarned, 15);
@@ -321,8 +329,8 @@ test('réordonner les Runes est gratuit, possible en plein combat, et change le 
   const swapped = play(start, {type: 'reorder', order: [1, 0, 2, 3]});
   assert.equal(swapped.state.ap, 3);
   assert.deepEqual(swapped.state.runes.map(r => r && r.id), ['lingot', 'titan', null, null]);
-  assert.equal(hits(play(start, 'basic').events)[0].dmg, 22 * 2 + 10);
-  assert.equal(hits(play(swapped.state, 'basic').events)[0].dmg, (22 + 10) * 2);
+  assert.equal(hits(play(start, 'basic').events)[0].dmg, 22 * 2 + 15);
+  assert.equal(hits(play(swapped.state, 'basic').events)[0].dmg, (22 + 15) * 2);
   assert.equal(Engine.act(start, {type: 'reorder', order: [0, 0, 1, 2]}).error, 'order');
 });
 
@@ -345,9 +353,9 @@ test('le Dévoreur désactive la Rune la plus à gauche pendant 1 tour, tous les
   assert.equal(Engine.intentView(a.state).devour, true);
   const b = play(a.state, 'endTurn');
   assert.equal(b.state.runes[0].off, true);
-  assert.equal(hits(play(b.state, 'basic').events)[0].dmg, 22 + 10, 'Titan est éteint, Lingot agit encore');
+  assert.equal(hits(play(b.state, 'basic').events)[0].dmg, 22 + 15, 'Titan est éteint, Lingot agit encore');
   const moved = play(b.state, {type: 'reorder', order: [1, 0, 2, 3]}, 'basic');
-  assert.equal(hits(moved.events)[0].dmg, 22 + 10, 'déplacer la Rune éteinte ne la rallume pas');
+  assert.equal(hits(moved.events)[0].dmg, 22 + 15, 'déplacer la Rune éteinte ne la rallume pas');
   const c = play(b.state, 'endTurn');
   assert.ok(!c.state.runes[0].off, 'elle revient au tour suivant');
 });
@@ -404,16 +412,16 @@ test('les 7 déblocages de combat se déclenchent sur leurs conditions', () => {
   const r0 = run();
   const stats = over => ({...Engine.startCombat(r0, 'givrefer'), turn: 9, over: 'win', stats: {maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, perfectParries: 0, bleedDmg: 0, otherDmg: 10, endShield: 0, ...over}});
   assert.deepEqual(Engine.unlocksFrom(r0, stats({})), []);
-  assert.deepEqual(Engine.unlocksFrom(r0, stats({maxActionsTurn: 4})), ['miroir']);
-  assert.deepEqual(Engine.unlocksFrom(r0, stats({maxAttacksTurn: 5})), ['tempete']);
-  assert.deepEqual(Engine.unlocksFrom(r0, stats({endShield: 60})), ['contre']);
+  assert.deepEqual(Engine.unlocksFrom(r0, stats({maxActionsTurn: 4})), ['souvenir'], 'v12.5 : le Miroir est libre, le Carré débloque la Réminiscence');
+  assert.deepEqual(Engine.unlocksFrom(r0, stats({maxAttacksTurn: 5})), ['tempete', 'resonance']);
+  assert.deepEqual(Engine.unlocksFrom(r0, stats({endShield: 60})), ['contre', 'ardent']);
   assert.deepEqual(Engine.unlocksFrom({...r0, stats: {...r0.stats, perfectParries: 2}}, stats({perfectParries: 1})), ['citadelle']);
   assert.deepEqual(Engine.unlocksFrom(r0, stats({maxBleed: 60})), ['vampire']);
   assert.deepEqual(Engine.unlocksFrom(r0, stats({bleedDmg: 400, otherDmg: 0})), ['faucheuse']);
   assert.deepEqual(Engine.unlocksFrom(r0, stats({maxHit: 1000})), ['titan']);
   const four = play(fight({}, 'loup', 12), 'parry', 'endTurn', 'basic', 'basic', 'basic', 'basic');
   assert.equal(four.state.stats.maxActionsTurn, 4, 'le PA d’une Parade parfaite permet 4 actions dans le tour');
-  assert.ok(Engine.unlocksFrom(r0, four.state).includes('miroir'));
+  assert.ok(Engine.unlocksFrom(r0, four.state).includes('souvenir'));
 });
 
 test('un vrai combat produit un coup de plus de 1 000 dégâts et débloque Titan', () => {
@@ -445,8 +453,8 @@ test('récompenses : Combat 35–55 Or et 3 Runes au choix, Élite 75–100 Or e
 
 test('une Rune gagnée va dans le premier emplacement libre ; barre pleine : refus', () => {
   const one = Engine.addRune(run(), 'echo');
-  assert.deepEqual(one.runes.map(r => r && r.id), ['echo', null, null, null]);
-  assert.equal(Engine.addRune({...run(), runes: bar('echo', 'lame', 'plaie', 'tempo')}, 'midas'), null);
+  assert.deepEqual(one.runes.map(r => r && r.id), ['echo', null, null, null, null], 'v12.5 : 5 emplacements');
+  assert.equal(Engine.addRune({...run(), runes: ['echo', 'lame', 'plaie', 'tempo', 'titan'].map(id => ({id}))}, 'midas'), null);
 });
 
 /* ---------- Équilibrage : les ennemis se mesurent au joueur ---------- */
@@ -524,7 +532,7 @@ test('Fureur (v12.4) : après le 5e tour, une Élite ou un Boss frappe 15 % plus
 
 test('les bonus fixes des Runes grandissent avec le héros : +12 pour 20 dégâts de base devient +21 pour 35', () => {
   assert.equal(Runes.amount({id: 'surcharge'}, {d: 35 / 20}), 21);
-  assert.equal(Runes.amount({id: 'rempart'}, {s: 3}), 30);
+  assert.equal(Runes.amount({id: 'rempart'}, {s: 3}), 48);
   assert.equal(Runes.amount({id: 'titan'}, {d: 3}), 2, 'un multiplicateur ne change pas');
   const c = Engine.startCombat({...Engine.newRun({seed: 1, player: HEROES.veteran}), runes: bar('lame')}, 'chevalier', 1);
   assert.equal(Engine.act(c, {type: 'basic'}).state.enemy.bleed, Math.round(6 * 35 / 20));
@@ -670,7 +678,7 @@ test('boutique : acheter, remplacer (l’ancienne est revendue à 50 %), vendre'
   assert.equal(bought.shop.items[0].sold, true);
   assert.equal(Engine.shopBuy(bought.run, bought.shop, 0).error, 'sold');
   assert.equal(Engine.shopBuy({...base, gold: 3}, shop, 0).error, 'gold');
-  const full = {...base, runes: bar('titan', 'midas', 'tempo', 'bastion')};
+  const full = {...base, runes: ['titan', 'midas', 'tempo', 'bastion', 'rempart'].map(id => ({id}))};
   assert.equal(Engine.shopBuy(full, shop, 1).error, 'full');
   const swapped = Engine.shopBuy(full, shop, 1, 0);
   assert.equal(swapped.run.runes[0].id, shop.items[1].id);
@@ -682,18 +690,19 @@ test('boutique : acheter, remplacer (l’ancienne est revendue à 50 %), vendre'
   assert.equal(base.gold, 300, 'la run de départ n’est jamais modifiée');
 });
 
-test('boutique : la relance coûte 5 Or puis +2 à chaque fois, et arme la Rune Dette d’Or', () => {
-  let state = {run: {...run(), rng: 9, gold: 500}, ...{shop: Engine.openShop({...run(), rng: 9}).shop}};
+test('boutique : la relance coûte 5 Or puis +2 à chaque fois, et fait grandir la Rune Dette d’Or', () => {
+  let state = {run: {...run(), rng: 9, gold: 500, runes: bar('dette')}, ...{shop: Engine.openShop({...run(), rng: 9}).shop}};
   const costs = [];
   for (let k = 0; k < 4; k++) { costs.push(Engine.rerollCost(state.shop)); const before = state.shop.items.map(i => i.id).join(); state = Engine.shopReroll(state.run, state.shop); assert.equal(state.shop.items.length, 3); assert.ok(state.shop.items.every(i => !i.sold)); assert.notEqual(state.shop.items.map(i => i.id).join(), before + 'x'); }
   assert.deepEqual(costs, [5, 7, 9, 11]);
   assert.equal(state.run.gold, 500 - 32);
   assert.equal(state.run.rerolled, true);
   assert.equal(Engine.shopReroll({...run(), gold: 4}, Engine.openShop(run()).shop).error, 'gold');
-  const c = Engine.startCombat({...state.run, runes: bar('dette')}, 'chevalier', 1, {flat: true});
-  assert.equal(hits(play(c, 'basic').events)[0].dmg, 33, 'Dette d’Or : ×1,5 après une relance');
-  const after = Engine.finishCombat({...state.run, runes: bar('dette')}, {...c, over: 'win'});
-  assert.equal(after.rerolled, false, 'l’effet ne vaut que pour le combat suivant');
+  assert.equal(state.run.runes[0].n, 4, 'v12.5 : +1 cran par relance de Boutique');
+  const c = Engine.startCombat(state.run, 'chevalier', 1, {flat: true});
+  assert.equal(hits(play(c, 'basic').events)[0].dmg, Math.round(22 * 1.6), 'Dette d’Or : ×1,6 après 4 relances');
+  const after = Engine.finishCombat(state.run, {...c, over: 'win'});
+  assert.deepEqual([after.rerolled, after.runes[0].n], [false, 4], 'le compteur reste pour toute la run');
 });
 
 test('boutique : dépenser 250 Or dans une seule boutique débloque Dette d’Or', () => {
@@ -788,7 +797,7 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const listed = [...ui.match(/const ART = new Set\(\[(.*?)\]\)/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
-  const expected = [...Runes.CATALOG.filter(r => !['repeteur', 'ampli'].includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
+  const expected = [...Runes.CATALOG.filter(r => !['repeteur', 'ampli', 'souvenir', 'resonance', 'torrent', 'acharnement', 'cambrioleur', 'deferlante', 'ardent'].includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
     /* v11.1 : une illustration par face de dé */
     ...Object.keys(Engine.Dice.FACES).map(f => 'face_' + f),
     /* v11.2 : illustrations de la Boutique */
@@ -849,32 +858,32 @@ test('Éditions : Dorée ajoute, Prismatique multiplie, à la place de la Rune d
   assert.equal(hits(play(devoured, 'basic').events)[0].dmg, 22, 'une Rune éteinte perd aussi son Édition');
 });
 
-test('Édition Négative : +1 emplacement par Rune, 6 au plus ; elle entre même dans une barre pleine', () => {
-  const full = run({runes: bar('echo', 'lame', 'plaie', 'tempo')});
+test('Édition Négative : +1 emplacement par Rune, 7 au plus (v12.5 : 5 de base) ; elle entre même dans une barre pleine', () => {
+  const full = run({runes: ['echo', 'lame', 'plaie', 'tempo', 'titan'].map(id => ({id}))});
   assert.equal(Engine.addRune(full, 'surcharge'), null, 'barre pleine');
   const five = Engine.addRune(full, 'surcharge', false, 'neg');
-  assert.equal(five.runes.length, 5);
-  assert.deepEqual(five.runes[4], {id: 'surcharge', ed: 'neg'});
+  assert.equal(five.runes.length, 6);
+  assert.deepEqual(five.runes[5], {id: 'surcharge', ed: 'neg'});
   assert.equal(Engine.addRune(five, 'critique'), null);
-  const six = Engine.addRune(five, 'critique', false, 'neg'), seven = Engine.addRune({...six, runes: [...six.runes.slice(0, 5), null]}, 'midas', false, 'neg');
-  assert.equal(six.runes.length, 6);
-  assert.equal(seven.runes.length, 6, 'jamais plus de 6 emplacements');
+  const six = Engine.addRune(five, 'critique', false, 'neg'), seven = Engine.addRune({...six, runes: [...six.runes.slice(0, 6), null]}, 'midas', false, 'neg');
+  assert.equal(six.runes.length, 7);
+  assert.equal(seven.runes.length, 7, 'jamais plus de 7 emplacements');
   const c = Engine.startCombat(six, 'chevalier', 1, {flat: true});
-  assert.equal(c.runes.length, 6);
-  const swapped = Engine.act(c, {type: 'reorder', order: [5, 4, 3, 2, 1, 0]});
+  assert.equal(c.runes.length, 7);
+  const swapped = Engine.act(c, {type: 'reorder', order: [6, 5, 4, 3, 2, 1, 0]});
   assert.equal(swapped.state.runes[0].id, 'critique');
   assert.equal(Engine.act(c, {type: 'reorder', order: [0, 1, 2, 3]}).error, 'order');
   assert.equal(Engine.finishCombat(six, {...swapped.state, over: 'win'}).runes[0].ed, 'neg', 'l’Édition survit au combat');
-  assert.equal(Engine.shopSell(five, 4).error, undefined);
-  assert.equal(Engine.shopSell(five, 4).run.runes.length, 4, 'vendre la Négative retire sa place');
-  const moved = {...five, runes: [five.runes[4], ...five.runes.slice(0, 4)]};
-  assert.equal(Engine.shopSell(moved, 0).run.runes.length, 4);
-  assert.equal(Engine.shopSell(moved, 1).run.runes.length, 5, 'vendre une autre Rune garde les 5 emplacements');
+  assert.equal(Engine.shopSell(five, 5).error, undefined);
+  assert.equal(Engine.shopSell(five, 5).run.runes.length, 5, 'vendre la Négative retire sa place');
+  const moved = {...five, runes: [five.runes[5], ...five.runes.slice(0, 5)]};
+  assert.equal(Engine.shopSell(moved, 0).run.runes.length, 5);
+  assert.equal(Engine.shopSell(moved, 1).run.runes.length, 6, 'vendre une autre Rune garde les 6 emplacements');
   const plain = {items: [{id: 'midas', price: 100, sold: false}], rerolls: 0, spent: 0};
-  assert.equal(Engine.shopBuy({...five, gold: 300}, plain, 0, 4).error, 'slots', 'remplacer la Négative par une Rune normale ne rentre pas : 5 Runes pour 4 places');
+  assert.equal(Engine.shopBuy({...five, gold: 300}, plain, 0, 5).error, 'slots', 'remplacer la Négative par une Rune normale ne rentre pas : 6 Runes pour 5 places');
   assert.equal(Engine.shopBuy({...five, gold: 300}, plain, 0, 0).run.runes[0].id, 'midas');
   const shop = {items: [{id: 'midas', price: 100, ed: 'neg', sold: false}], rerolls: 0, spent: 0};
-  assert.equal(Engine.shopBuy({...full, gold: 300}, shop, 0).run.runes.length, 5, 'achetée barre pleine, elle se pose au bout');
+  assert.equal(Engine.shopBuy({...full, gold: 300}, shop, 0).run.runes.length, 6, 'achetée barre pleine, elle se pose au bout');
 });
 
 test('Éditions en boutique et en butin : rares, et le prix suit', () => {
@@ -1006,8 +1015,8 @@ test('Pack 2 · alchimie : Alambic, Collectionneur, Érudit, Catalyseur', () => 
   assert.equal(dmg(one('collection'), {relics: 3}), 20 * 1.15 ** 3);
   assert.equal(dmg(one('collection'), {relics: 0}), 20);
   assert.equal(lastHit(play(fight({runes: one('collection'), relics: ['jeton', 'bourse']}, 'chevalier'), 'basic')).dmg, Math.round(22 * 1.15 * 1.15));
-  assert.ok(Math.abs(dmg(one('erudit'), {scrolls: 4}) - 20 * 1.1 ** 4) < 1e-9);
-  assert.equal(lastHit(play(fight({runes: one('erudit'), mastery: {parry: 2, skill: 1}}, 'chevalier'), 'basic')).dmg, Math.round(22 * 1.1 ** 3));
+  assert.ok(Math.abs(dmg(one('erudit'), {scrolls: 4}) - 20 * 1.2 ** 4) < 1e-9, 'v12.5 : ×1,2 par niveau');
+  assert.equal(lastHit(play(fight({runes: one('erudit'), mastery: {parry: 2, skill: 1}}, 'chevalier'), 'basic')).dmg, Math.round(22 * 1.2 ** 3));
   let made = 0;
   for (let seed = 1; seed <= 200; seed++) { const c = Engine.startCombat({...run({runes: one('catalyseur')}), rng: seed}, 'golem', 1, {flat: true}); if (c.potions[1]) { made++; assert.ok(Engine.POTIONS[c.potions[1]]); } }
   assert.ok(made > 70 && made < 130, `${made} Potions créées sur 200`);
@@ -1140,7 +1149,7 @@ test('Pack 2 · déblocages des 6 épiques et valeurs affichées', () => {
   const end = (over, extra = {}) => ({...base, turn: 9, over: 'win', ...extra, stats: {...base.stats, otherDmg: 10, ...over}});
   assert.deepEqual(Engine.unlocksFrom(r0, end({maxCritsTurn: 3})), ['destin']);
   assert.deepEqual(Engine.unlocksFrom(r0, end({potions: 2})), ['catalyseur']);
-  assert.deepEqual(Engine.unlocksFrom(r0, end({}, {turn: 3})), ['horloge']);
+  assert.deepEqual(Engine.unlocksFrom(r0, end({}, {turn: 3})), ['horloge', 'cambrioleur']);
   assert.deepEqual(Engine.unlocksFrom(r0, end({}, {player: {...base.player, hp: 5}})), ['phenix']);
   assert.deepEqual(Engine.unlocksFrom(r0, end({}, {goldEarned: 300})), ['couronne']);
   assert.deepEqual(Engine.unlocksFrom(r0, end({fullBlocks: 3})), ['forgeron']);
@@ -1159,6 +1168,7 @@ test('Pack 2 · déblocages des 6 épiques et valeurs affichées', () => {
 test('Pack 2 · chaque Rune a une version + plus forte, et aucune ne casse un combat joué de bout en bout', () => {
   for (const d of Runes.CATALOG.slice(24)) {
     assert.ok(d.p > d.v || ['elan'].includes(d.id), `${d.id} : la version + est plus forte`);
+    /* v12.5 : les Runes à compteur (Dette d'Or, Couronne…) gardent n ; les autres l'ignorent */
     for (const plus of [false, true]) {
       const end = bot(Engine.startCombat({...Engine.newRun({seed: 4, player: HEROES.confirme}), runes: bar({id: d.id, plus, n: 2}, 'lame', 'plaie')}, 'golem', 1), true);
       assert.ok(end.over, d.id);
@@ -1279,18 +1289,18 @@ test('Reliques de Boss : Calice de Sang Noir et Sceau du Vide', () => {
   assert.equal(Engine.eventChoose({...cup, rng: 2}, {id: 'braises'}, 'warm').run.hp, 40);
   const pot = Engine.act({...c, potions: ['soin', null]}, {type: 'potion', slot: 0});
   assert.ok(pot.state.player.hp > 40, 'les soins en combat marchent toujours');
-  const base = run({runes: bar('echo', 'lame', 'plaie', 'tempo')}), seal = Engine.addRelic(base, 'sceau');
-  assert.equal(seal.runes.length, 5);
+  const base = run({runes: ['echo', 'lame', 'plaie', 'tempo', 'titan'].map(id => ({id}))}), seal = Engine.addRelic(base, 'sceau');
+  assert.equal(seal.runes.length, 6, 'v12.5 : 5 emplacements, +1 avec le Sceau du Vide');
   assert.equal(seal.player.maxHp, Math.round(base.player.maxHp * .8));
   assert.equal(seal.hp, seal.player.maxHp);
   const five = Engine.addRune(seal, 'surcharge');
-  assert.equal(five.runes[4].id, 'surcharge');
+  assert.equal(five.runes[5].id, 'surcharge');
   assert.equal(Engine.addRune(five, 'critique'), null);
-  assert.equal(Engine.addRune(five, 'critique', false, 'neg').runes.length, 6);
-  assert.equal(Engine.addRune(Engine.addRune(five, 'critique', false, 'neg'), 'midas', false, 'neg'), null, '6 emplacements au plus');
-  assert.equal(Engine.shopSell(five, 0).run.runes.length, 5, 'l’emplacement du Sceau reste');
-  assert.equal(Engine.fitRunes(seal, [...seal.runes]).length, 5);
-  assert.equal(Engine.startCombat(five, 'chevalier', 1, {flat: true}).runes.length, 5);
+  assert.equal(Engine.addRune(five, 'critique', false, 'neg').runes.length, 7);
+  assert.equal(Engine.addRune(Engine.addRune(five, 'critique', false, 'neg'), 'midas', false, 'neg'), null, '7 emplacements au plus');
+  assert.equal(Engine.shopSell(five, 0).run.runes.length, 6, 'l’emplacement du Sceau reste');
+  assert.equal(Engine.fitRunes(seal, [...seal.runes]).length, 6);
+  assert.equal(Engine.startCombat(five, 'chevalier', 1, {flat: true}).runes.length, 6);
   assert.equal(Engine.intentView(Engine.startCombat(seal, 'loup', 1)).dmg, Engine.intentView(Engine.startCombat(base, 'loup', 1)).dmg, 'les ennemis ne frappent pas moins fort');
 });
 
@@ -1446,21 +1456,21 @@ test('carte longue : une run complète de 12 étages se joue du début à la fin
 
 /* ---------- 10.5.40 : économie, Runes de position ---------- */
 
-test('Écho Runique : rejoue la Rune de droite à 50 % (75 % en version +), à sa propre place dans la barre', () => {
-  assert.equal(dmg([{id: 'repeteur'}, {id: 'titan'}, null, null], {}), 20 * 1.5 * 2, '×2 rejoué à moitié = ×1,5, puis le vrai ×2');
-  assert.equal(dmg([{id: 'repeteur', plus: true}, {id: 'titan'}, null, null], {}), 20 * 1.75 * 2);
-  assert.equal(dmg([{id: 'repeteur'}, {id: 'surcharge'}, null, null], {hitsThisTurn: 2}), 20 + 12 + 24, '+24 rejoué à moitié = +12');
+test('Écho Runique : rejoue la Rune de droite à 75 % (100 % en version +, v12.5), à sa propre place dans la barre', () => {
+  assert.equal(dmg([{id: 'repeteur'}, {id: 'titan'}, null, null], {}), 20 * 1.75 * 2, '×2 rejoué à 75 % = ×1,75, puis le vrai ×2');
+  assert.equal(dmg([{id: 'repeteur', plus: true}, {id: 'titan'}, null, null], {}), 20 * 2 * 2);
+  assert.equal(dmg([{id: 'repeteur'}, {id: 'surcharge'}, null, null], {hitsThisTurn: 2}), 20 + 18 + 24, '+24 rejoué à 75 % = +18');
   assert.equal(dmg([{id: 'titan'}, {id: 'repeteur'}, null, null], {}), 40, 'rien à sa droite : aucun effet');
   assert.equal(dmg([{id: 'repeteur'}, null, {id: 'titan'}, null], {}), 40, 'il faut la Rune JUSTE à droite');
-  assert.equal(dmg([{id: 'repeteur'}, {id: 'repeteur'}, {id: 'titan'}, null], {}), 20 * 1.5 * 2, 'deux Échos ne s’enchaînent pas');
+  assert.equal(dmg([{id: 'repeteur'}, {id: 'repeteur'}, {id: 'titan'}, null], {}), 20 * 1.75 * 2, 'deux Échos ne s’enchaînent pas');
   assert.equal(dmg([{id: 'repeteur'}, {id: 'tempo'}, null, null], {}), 20, 'une Rune qui ne se déclenche pas n’est pas rejouée non plus');
   const res = Runes.evaluate([{id: 'repeteur'}, {id: 'critique'}, null, null], {kind: 'damage', action: 'basic', base: 20});
-  assert.ok(Math.abs(res.critChance - .225) < 1e-9, '+15 % de critique rejoué à moitié');
+  assert.ok(Math.abs(res.critChance - .2625) < 1e-9, '+15 % de critique rejoué à 75 %');
   const steps = Runes.evaluate([{id: 'repeteur'}, {id: 'titan'}, null, null], {kind: 'damage', action: 'basic', base: 20}).steps;
-  assert.deepEqual(steps.map(s => [s.slot, s.id, s.value, !!s.echo]), [[0, 'titan', 1.5, true], [1, 'titan', 2, false]], 'le badge de l’Écho saute sur l’Écho');
-  assert.equal(dmg([{id: 'repeteur', ed: 'or'}, {id: 'titan'}, null, null], {}), (20 * 1.5 + 20) * 2, 'son Édition s’applique après l’écho');
+  assert.deepEqual(steps.map(s => [s.slot, s.id, s.value, !!s.echo]), [[0, 'titan', 1.75, true], [1, 'titan', 2, false]], 'le badge de l’Écho saute sur l’Écho');
+  assert.equal(dmg([{id: 'repeteur', ed: 'or'}, {id: 'titan'}, null, null], {}), (20 * 1.75 + 20) * 2, 'son Édition s’applique après l’écho');
   const c = fight({runes: [{id: 'repeteur'}, {id: 'titan'}, null, null]}, 'chevalier');
-  assert.equal(hits(play(c, 'basic').events)[0].dmg, 66);
+  assert.equal(hits(play(c, 'basic').events)[0].dmg, 77, 'v12.5 : 22 × 1,75 × 2');
   assert.equal(play(c, 'basic').events.filter(e => e.t === 'titan').length, play(fight({runes: [{id: 'titan'}, null, null, null]}, 'chevalier'), 'basic').events.filter(e => e.t === 'titan').length, 'le coût du Titan n’est payé qu’une fois');
 });
 
@@ -1474,15 +1484,15 @@ test('Amplificateur : ×1,35 s’il a une voisine à gauche, +15 % de critique s
   const plus = ev([{id: 'tempo'}, {id: 'ampli', plus: true}, {id: 'tempo'}, null]);
   assert.deepEqual([plus.total, plus.critChance], [30, .22]);
   assert.equal(Runes.get('ampli').locked, true);
-  const five = {...Engine.startCombat(run({runes: [{id: 'lame'}, {id: 'plaie'}, {id: 'tempo'}, {id: 'echo'}, {id: 'midas', ed: 'neg'}]}), 'golem'), turn: 9, over: 'win'};
-  assert.ok(Engine.unlocksFrom(run(), five).includes('ampli'), '5 Runes dans la barre à la victoire');
+  const five = {...Engine.startCombat(run({runes: [{id: 'lame'}, {id: 'plaie'}, {id: 'tempo'}, {id: 'echo'}, {id: 'titan'}, {id: 'midas', ed: 'neg'}]}), 'golem'), turn: 9, over: 'win'};
+  assert.ok(Engine.unlocksFrom(run(), five).includes('ampli'), 'v12.5 : 6 Runes dans la barre à la victoire');
 });
 
 test('Scellés d’Édition : un par boutique, posé sur une Rune sans Édition', () => {
   const seen = new Set();
   for (let seed = 1; seed <= 60; seed++) { const seal = Engine.openShop({...run(), rng: seed}).shop.seal; seen.add(seal.ed); assert.equal(seal.price, {or: 60, prisme: 70, neg: 80}[seal.ed]); }
   assert.deepEqual([...seen].sort(), ['neg', 'or', 'prisme']);
-  const base = run({gold: 400, runes: bar('lame', {id: 'plaie', ed: 'or'}, 'tempo', 'echo')});
+  const base = run({gold: 400, runes: [{id: 'lame'}, {id: 'plaie', ed: 'or'}, {id: 'tempo'}, {id: 'echo'}, {id: 'titan'}]});
   const shop = {...Engine.openShop({...base, rng: 3}).shop, seal: {ed: 'prisme', price: 140, sold: false}};
   const out = Engine.shopBuySeal(base, shop, 0);
   assert.deepEqual([out.run.runes[0], out.run.gold, out.shop.seal.sold, out.shop.spent], [{id: 'lame', ed: 'prisme'}, 260, true, 140]);
@@ -1490,7 +1500,7 @@ test('Scellés d’Édition : un par boutique, posé sur une Rune sans Édition'
   assert.equal(Engine.shopBuySeal({...base, gold: 100}, shop, 0).error, 'gold');
   assert.equal(Engine.shopBuySeal(out.run, out.shop, 2).error, 'sold');
   const neg = Engine.shopBuySeal(base, {...shop, seal: {ed: 'neg', price: 160, sold: false}}, 3);
-  assert.equal(neg.run.runes.length, 5, 'un Scellé Négatif ouvre un 5e emplacement');
+  assert.equal(neg.run.runes.length, 6, 'un Scellé Négatif ouvre un 6e emplacement');
   assert.equal(Engine.openShop({...Engine.newRun({seed: 1, player: player(), tier: 8}), rng: 3}).shop.seal.price % 1, 0);
   assert.ok(Engine.openShop({...Engine.newRun({seed: 1, player: player(), tier: 8}), rng: 3}).shop.seal.price > 65, 'le Palier 8 monte aussi le prix des Scellés');
 });
@@ -1505,13 +1515,13 @@ test('vendre une Relique en boutique, Épurer une Rune au Feu de camp', () => {
   assert.equal(Engine.shopSellRelic(Engine.addRelic(base, 'calice'), 'calice').error, 'relic', 'une Relique de Boss ne se vend pas');
   assert.equal(Engine.relicValue('roi'), 0);
   const r = run({hp: 50, runes: bar('lame', 'plaie')}), clean = Engine.purge(r, 0);
-  assert.deepEqual(clean.runes.map(x => x && x.id), [null, 'plaie', null, null]);
+  assert.deepEqual(clean.runes.map(x => x && x.id), [null, 'plaie', null, null, null]);
   assert.deepEqual([clean.player.maxHp, clean.hp], [Math.round(r.player.maxHp * 1.06), 50 + Math.round(r.player.maxHp * 1.06) - r.player.maxHp]);
   assert.equal(Engine.purge(r, 3), null);
   assert.equal(Engine.intentView(Engine.startCombat(clean, 'loup', 1)).dmg, Engine.intentView(Engine.startCombat(r, 'loup', 1)).dmg);
-  const five = run({runes: [{id: 'lame'}, {id: 'plaie'}, {id: 'tempo'}, {id: 'echo'}, {id: 'midas', ed: 'neg'}]});
-  assert.equal(Engine.purge(five, 4).runes.length, 4);
-  assert.equal(Engine.purge(five, 0).runes.length, 5);
+  const five = run({runes: [{id: 'lame'}, {id: 'plaie'}, {id: 'tempo'}, {id: 'echo'}, {id: 'titan'}, {id: 'midas', ed: 'neg'}]});
+  assert.equal(Engine.purge(five, 5).runes.length, 5);
+  assert.equal(Engine.purge(five, 0).runes.length, 6);
 });
 
 test('choix payants en salle Mystère : Colporteur de Runes et offrande à la Stèle', () => {
@@ -1691,7 +1701,7 @@ test('Decks de départ : Aventurier, Chasseur, Alchimiste, Marchand', () => {
   for (const d of Object.values(Engine.DECKS)) assert.ok(d.name[1] && d.tag[1] && d.desc[0].length > 20 && d.desc[1].length > 20);
   const base = player(), mk = deck => Engine.newRun({seed: 4, player: base, deck});
   const classic = mk('aventurier');
-  assert.deepEqual([classic.deck, classic.runes, classic.potions, classic.gold, classic.player.maxHp], ['aventurier', [null, null, null, null], ['soin', null, null], 0, base.maxHp]);
+  assert.deepEqual([classic.deck, classic.runes, classic.potions, classic.gold, classic.player.maxHp], ['aventurier', [null, null, null, null, null], ['soin', null, null], 0, base.maxHp]);
   assert.deepEqual(Engine.newRun({seed: 4, player: base}), classic, 'sans choix : le départ classique, inchangé');
   assert.equal(mk('inconnu').deck, 'aventurier');
   const hunter = mk('chasseur');
@@ -1703,7 +1713,7 @@ test('Decks de départ : Aventurier, Chasseur, Alchimiste, Marchand', () => {
   assert.deepEqual([alch.runes[0], alch.potions, alch.player.maxHp], [{id: 'lame'}, ['soin', 'soin', null], base.maxHp]);
   assert.ok(play(Engine.startCombat(alch, 'chevalier', 1, {flat: true}), 'basic').state.enemy.bleed > 0);
   const merchant = mk('marchand');
-  assert.deepEqual([merchant.gold, merchant.player.maxHp, merchant.runes], [50, Math.round(base.maxHp * .85), [null, null, null, null]]);
+  assert.deepEqual([merchant.gold, merchant.player.maxHp, merchant.runes], [50, Math.round(base.maxHp * .85), [null, null, null, null, null]]);
   const shop = Engine.openShop({...merchant, rng: 3}).shop;
   assert.deepEqual([shop.free, Engine.rerollCost(shop)], [1, 0]);
   const again = Engine.shopReroll(merchant, shop);
@@ -1749,11 +1759,11 @@ test('10.5.46 / v12.4 : en Fureur, 5 % des dégâts des Élites et Boss traverse
   assert.equal(out.state.player.hp, hp - hurt.loss);
 });
 
-test('10.5.46 : Mode Infini, les PV montent plus vite que les dégâts', () => {
+test('10.5.46 / v12.5 : dans l’Abîme, les PV montent bien plus vite que les dégâts', () => {
   assert.equal(MapGen.scaleDmg(12), MapGen.scale(12));
   assert.equal(MapGen.scaleDmg(5), MapGen.scale(5));
   assert.ok(Math.abs(MapGen.scaleDmg(18) / MapGen.scaleDmg(12) - Math.pow(1.2, 6)) < 1e-9);
-  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(12) - Math.pow(1.35, 6)) < 1e-9);
+  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(12) - Math.pow(4, 6)) < 1e-9, 'v12.5 : l’Abîme multiplie les PV par 4 à chaque étage');
   const at = floor => Engine.startCombat(run(), 'devoreur', floor);
   assert.ok(at(18).enemy.maxHp / at(12).enemy.maxHp > 5.9);
   assert.ok(at(18).enemy.scale / at(12).enemy.scale < 3.1);

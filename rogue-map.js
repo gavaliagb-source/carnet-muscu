@@ -2,7 +2,8 @@
    Une carte = 12 étages du bas vers le haut. Étage 1 : 2 ou 3 combats. Étage 6 : le Gardien, seul et obligatoire. Étage 12 : le Boss. Les autres : 2 ou 3 cases reliées.
    Tout dépend d'une graine : la même graine redonne exactement la même carte (sauvegarde et tests). */
 const RogueMap = (() => {
-  const FLOORS = 12, MID = 6, INFINITE_GROWTH = 1.35, INFINITE_DMG = 1.2, FLOOR_GROWTH = .09;
+  /* v12.5 : l'Abîme (après le Boss final) multiplie les PV des ennemis par 4 à chaque étage, leurs coups par 1,2 */
+  const FLOORS = 12, MID = 6, INFINITE_GROWTH = 4, INFINITE_DMG = 1.2, FLOOR_GROWTH = .09;
   const MOBS = ['loup', 'golem', 'araignee', 'sentinelle', 'spectre'];
   const ELITES = ['chevalier', 'hydre', 'alchimiste'];
   /* BOSSES : ceux des Catacombes. ALL_BOSSES : tous, pour le Mode Infini (ceux des Biomes compris). */
@@ -106,7 +107,7 @@ const RogueMap = (() => {
     return {...map, rng: r.state, floors};
   }
 
-  /* PV et dégâts des ennemis : +9 % par étage jusqu'au Boss (×2 à l'étage 12), puis +35 % par étage en Mode Infini */
+  /* PV et dégâts des ennemis : +9 % par étage jusqu'au Boss (×2 à l'étage 12), puis ×4 par étage dans l'Abîme (v12.5) */
   const scale = floor => floor <= FLOORS ? 1 + FLOOR_GROWTH * (floor - 1)
     : (1 + FLOOR_GROWTH * (FLOORS - 1)) * Math.pow(INFINITE_GROWTH, floor - FLOORS);
   /* Dégâts des ennemis : comme les PV jusqu'au Boss, puis +20 % par étage seulement en Mode Infini (les PV montent plus vite que les coups : on perd à l'usure, pas sur un coup fatal au tour 1) */

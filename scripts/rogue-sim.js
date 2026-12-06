@@ -64,7 +64,8 @@ function fight(run, enemy, floor, guardian, stat, bucketOf) {
   for (let i = 0; i < 60 && !c.over; i++) {
     const before = c.enemy.hp + 0, guardB = c.enemy.guard || 0;
     const turn = c.turn; LAST = null;
-    c = playTurn(c);
+    /* v12.5 : Cambrioleur et Déferlante donnent plusieurs Lancers de barre dans le même tour */
+    for (let k = 0; k < 6 && c.turn === turn && !c.over; k++) c = playTurn(c);
     if (stat && (LAST === 'brelan' || LAST === 'full') && c.turn !== turn + 0 || (stat && c.over === 'win' && (LAST === 'brelan' || LAST === 'full'))) stat.share[bucketOf].push(Math.max(0, before - Math.max(0, c.enemy.hp)) / maxHp);
     if (c.turn === turn && !c.over) c = Engine.act(c, {type: 'endTurn'}).state;
     biggest = Math.max(biggest, (before - Math.max(0, c.enemy.hp)) / maxHp);

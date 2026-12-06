@@ -5,7 +5,8 @@ const RogueSfx = (() => {
   const partial = (type, freq, t, dur, peak) => osc(type, freq, freq * .996, t, dur, peak, .002);
   const S_ = {
     /* Impact sourd : un « boum » grave qui descend, un claquement de chair et un petit clic d'attaque. k = force de 0,4 à 1 */
-    impact(t, k = .7) { osc('sine', 165, 44, t, .2, .95 * k, .003); hit(t, .75 * k); nz(t, .035, 'highpass', 3200, 0, 1, .22 * k, .001); },
+    /* v12.5 : n = rang du coup dans la cascade, le son monte d'un quart de ton à chaque coup (une octave au plus) */
+    impact(t, k = .7, n = 0) { const up = Math.pow(2, Math.min(24, n) / 24); osc('sine', 165 * up, 44 * up, t, .2, .95 * k, .003); hit(t, .75 * k); nz(t, .035, 'highpass', 3200 * up, 0, 1, .22 * k, .001); },
     /* Gros coup : plus long, plus bas, avec un souffle de poussière */
     slam(t) { osc('sine', 130, 30, t, .42, 1, .003); osc('triangle', 230, 60, t, .22, .4, .002); hit(t, 1); hit(t + .028, .7); nz(t + .02, .32, 'lowpass', 700, 110, 1, .5, .01); },
     /* Critique : le gros coup, doublé d'un tintement aigu qui reste une demi-seconde */
@@ -21,7 +22,7 @@ const RogueSfx = (() => {
     pop(t, n = 0) { const f = 392 * Math.pow(2, Math.min(18, n) * 2 / 12); osc('triangle', f, f * 1.06, t, .085, .34, .002); osc('sine', f * 2, f * 2.02, t, .06, .13, .002); nz(t, .012, 'highpass', 7000, 0, 1, .12, .001); },
     /* Rune multiplicative : même note, avec une octave brillante en plus */
     mult(t, n = 0) { S_.pop(t, n); const f = 392 * Math.pow(2, Math.min(18, n) * 2 / 12); osc('sine', f * 3, f * 3.4, t + .015, .12, .12, .002); },
-    retrigger(t) { S_.pop(t, 9); S_.pop(t + .07, 12); },
+    retrigger(t, n = 0) { const k = Math.min(9, n); S_.pop(t, 9 + k); S_.pop(t + .07, 12 + k); },
     /* Tu encaisses : un coup mat et un grognement grave */
     hurt(t) { osc('sawtooth', 96, 48, t, .24, .32, .004); osc('sine', 140, 50, t, .2, .7, .003); hit(t, .9); },
     bleed(t) { nz(t, .09, 'bandpass', 900, 300, 2, .35, .005); osc('sine', 220, 120, t, .08, .2, .003); },
@@ -41,8 +42,8 @@ const RogueSfx = (() => {
     win(t) { [523, 659, 784, 1047].forEach((f, k) => { partial('triangle', f, t + k * .09, .5, .2); partial('sine', f * 2, t + k * .09, .3, .06); }); },
     lose(t) { [392, 330, 262, 196].forEach((f, k) => partial('triangle', f, t + k * .14, .5, .2)); osc('sine', 98, 49, t + .5, .7, .5, .01); }
   };
-  function play(name, arg) {
-    try { if (!sfxOn() || !S_[name]) return; const c = ac(); S_[name](c.currentTime + .012, arg); } catch (e) {}
+  function play(name, arg, arg2) {
+    try { if (!sfxOn() || !S_[name]) return; const c = ac(); S_[name](c.currentTime + .012, arg, arg2); } catch (e) {}
   }
   return {play, names: Object.keys(S_)};
 })();

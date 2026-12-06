@@ -269,8 +269,9 @@ test('Élan et Métronome parlent le langage des dés', () => {
   const next = (runes, hand) => play(fight({runes: bar(...runes)}, 'golem', hand), 'volley').state.rolls;
   assert.equal(next(['elan'], ['epee', 'epee', 'epee', 'or', 'bouclier']), 3, '3 Épées : +1 Relance');
   assert.equal(next(['elan'], ['epee', 'epee', 'or', 'or', 'bouclier']), 2);
-  assert.equal(next(['metronome'], ['or', 'or', 'or', 'epee', 'bouclier']), 3, 'Brelan tout juste');
-  assert.equal(next(['metronome'], ['or', 'or', 'or', 'epee', 'epee']), 2, 'un Full n’est pas un Brelan');
+  assert.equal(next(['metronome'], ['or', 'or', 'or', 'epee', 'bouclier']), 3, 'Brelan');
+  assert.equal(next(['metronome'], ['or', 'or', 'or', 'epee', 'epee']), 3, 'v12.5 : un Full compte aussi (Brelan ou mieux)');
+  assert.equal(next(['metronome'], ['or', 'or', 'or', 'or', 'epee']), 3, 'et un Carré');
   assert.equal(next(['metronome'], ['or', 'or', 'epee', 'bouclier', 'poison']), 2);
 });
 
@@ -295,7 +296,7 @@ test('la volée qui tue l’ennemi termine le combat sans tour ennemi, et note l
   assert.ok(!out.events.some(e => e.t === 'enemy'));
   assert.deepEqual(out.state.stats.combos, {carre: 1});
   assert.equal(out.state.stats.maxActionsTurn, 5);
-  assert.ok(Engine.unlocksFrom(run(), out.state).includes('miroir'), 'un Carré ou une Quinte débloque le Miroir');
+  assert.ok(Engine.unlocksFrom(run(), out.state).includes('souvenir'), 'v12.5 : un Carré ou une Quinte débloque la Réminiscence (le Miroir est libre)');
   assert.equal(Engine.act(out.state, {type: 'volley'}).error, 'over');
   const done = Engine.finishCombat(run(), out.state);
   assert.ok(Dice.valid(done.dice));
@@ -372,8 +373,8 @@ test('v12.2 duel 5 contre 5 : tous les ennemis lancent 5 vrais dés, un par effe
       /* sans lancer (faces simples), il fait exactement son intention, et la somme des dés est le total affiché */
       const hits = intent.dmg ? intent.hits || 1 : 0, raw = E12.intentView({...c, edice: null});
       assert.deepEqual([view.total, view.hits, view.dmg], [raw.dmg * hits, hits, raw.dmg], where + ' : attaque');
-      assert.equal(dice.filter(d => d.k === 'atk').reduce((a, d) => a + d.v, 0), view.total, where + ' : somme des dés d’Attaque');
-      assert.equal(dice.filter(d => d.k === 'guard').reduce((a, d) => a + d.v, 0), view.guard, where + ' : somme des dés de Garde');
+      assert.equal(dice.filter(d => d.k === 'atk').reduce((a, d) => a + (d.hit || 0), 0), view.total, where + ' : somme des dés d’Attaque');
+      assert.equal(dice.filter(d => d.k === 'guard').reduce((a, d) => a + (d.hit || 0), 0), view.guard, where + ' : somme des dés de Garde');
       if (intent.guard) assert.equal(view.guard, raw.guard, where + ' : Garde');
     });
   }
@@ -410,8 +411,9 @@ test('v12.2 combinaisons ennemies : Paire, Double Paire, Brelan, Full, Carré, Q
   const budget = E12.intentView({...c, edice: null}).dmg, v = E12.intentView(c), dice = E12.enemyDice(c);
   assert.deepEqual([v.combo, v.comboMult, dice.map(d => d.hot)], ['brelan', 1.25, [true, true, true, false, false]]);
   near(v.total, Math.round(budget * (3 * 1.4 * 1.25 + .7) / 4));
-  assert.equal(dice[0].v > dice[3].v * 2, true);
-  assert.equal(dice.slice(0, 4).reduce((a, d) => a + d.v, 0), v.total);
+  assert.equal(dice[0].hit > dice[3].hit * 2, true, 'coup réel : le Coup lourd de la combinaison frappe plus de 2 fois la Griffe');
+  assert.ok(dice[0].v >= dice[3].v * 1.9 && dice[0].v < dice[0].hit, 'valeur affichée : la valeur de base, sans le bonus de combinaison (v12.5)');
+  assert.equal(dice.slice(0, 4).reduce((a, d) => a + (d.hit || 0), 0), v.total);
   /* plusieurs coups : le total se partage, le reste de la division va au premier coup */
   const multi = {...c, enemy: {...c.enemy, intent: {dmg: 10, hits: 3}}}; multi.esig = JSON.stringify(multi.enemy.intent);
   const mv = E12.intentView(multi);
@@ -583,15 +585,15 @@ test('v12 potions : Fiole de Relance, Huile de Miroir et Sceau d’Entrave', () 
   /* Sceau d'Entrave : brise un dé de l'ennemi pour ce tour. Sa combinaison et son total sont recalculés tout de suite. */
   const seal = withPot(sabotaged('gel', 3), 'entrave'), before = E12.intentView(seal), dice0 = E12.enemyDice(seal);
   assert.deepEqual([before.combo, before.strikes, dice0.map(d => d.hot)], ['paire', [before.total], [false, true, true, false, false]], 'A3, A2, A2, A1 : une Paire de Frappes');
-  assert.equal(dice0.slice(0, 4).reduce((a, d) => a + d.v, 0), before.total);
+  assert.equal(dice0.slice(0, 4).reduce((a, d) => a + (d.hit || 0), 0), before.total);
   for (const bad of [{}, {die: 7}]) assert.equal(E12.act(seal, {type: 'potion', slot: 0, ...bad}).error, 'target');
   /* briser une Frappe casse la Paire : il perd le dé ET le multiplicateur de l'autre */
   const broken = play(seal, {type: 'potion', slot: 0, die: 1}).state, after = E12.intentView(broken), budget = E12.intentView({...seal, edice: null}).dmg;
   assert.deepEqual([E12.enemyDice(broken)[1].x, after.combo, after.comboMult, E12.enemyDice(broken).map(d => d.hot)], [true, null, 1, [false, false, false, false, false]]);
   near(before.total, Math.round(budget * (1.4 + 2 * 1.1 + .7) / 4.3));
   near(after.total, Math.round(budget * (1.4 + 1 + .7) / 4.3), 'le total suit');
-  assert.ok(before.total - after.total > dice0[1].v - 2, 'la menace baisse de plus que la valeur du dé seul');
-  assert.equal(E12.enemyDice(broken).filter(d => d.k === 'atk').reduce((a, d) => a + d.v, 0), after.total, 'la somme des dés restants est le nouveau total');
+  assert.ok(before.total - after.total > dice0[1].hit - 2, 'la menace baisse de plus que la valeur du dé seul');
+  assert.equal(E12.enemyDice(broken).filter(d => d.k === 'atk').reduce((a, d) => a + (d.hit || 0), 0), after.total, 'la somme des dés restants est le nouveau total');
   assert.equal(E12.act(withPot(broken, 'entrave'), {type: 'potion', slot: 0, die: 1}).error, 'target', 'pas deux fois le même dé');
   const hp = c => play({...c, player: {...c.player, shield: 0}}, 'endTurn').state.player.hp;
   assert.equal(seal.player.hp - hp(broken), after.total, 'et c’est bien ce qu’il inflige');
@@ -929,7 +931,7 @@ test('v12.3 étal d’après-combat : petit après un combat, plus fourni après
 });
 
 test('v12.3 économie : Dette d’Or ×1,5, Couronne d’Or +0,1× par Boutique, déblocage de la Dette à 110 Or (v12.4)', () => {
-  assert.equal(Runes.val({id: 'dette'}), 1.5);
+  assert.equal(Runes.val({id: 'dette'}), .15, 'v12.5 : Dette d’Or grandit de +0,15× par relance de Boutique');
   assert.equal(Runes.val({id: 'couronne'}), .1);
   assert.equal(E12.SHOP.debt, 110);
   const r = {...run({gold: 500}), rng: 3}, g = E12.openShop(r, undefined, 'guardian');
@@ -983,7 +985,9 @@ test('v12.4 combinaisons ennemies affichées : Paire, Double Paire, Brelan, Full
     assert.equal(dice.filter(d => d.hot).length, hot, where + ' : dés en surbrillance');
     /* même face : même valeur ; faces différentes : valeurs différentes */
     for (const a of dice) for (const b of dice) if (a.f && b.f && a.v && b.v) assert.equal(a.v === b.v, a.f === b.f, `${where} : ${a.f}=${a.v} / ${b.f}=${b.v}`);
-    assert.equal(dice.filter(d => d.k === 'atk').reduce((s, d) => s + d.v, 0), v.total, where + ' : le total est la somme des dés');
+    assert.equal(dice.filter(d => d.k === 'atk').reduce((s, d) => s + (d.hit || 0), 0), v.total, where + ' : le total est la somme des coups réels des dés');
+    /* v12.5 : un dé à plus de points montre toujours plus qu'un dé à moins de points, combinaison ou pas */
+    for (const a of dice) for (const b of dice) if (a.f && b.f && a.k === b.k && E12.FOE.faces[a.f].x > E12.FOE.faces[b.f].x) assert.ok(a.v > b.v, `${where} : ${a.f}=${a.v} / ${b.f}=${b.v}`);
   }
   /* le cas remonté en v12.3 : quatre dés à 10 sur l'Alchimiste fou affichaient « Brelan ». Sur de vrais lancers, quatre valeurs égales sont toujours un Carré. */
   let checked = 0;
@@ -1024,7 +1028,7 @@ test('v12.4 Boutique : base 25 à 45 Or, avancé 55 à 80 Or, un article de dés
 
 test('v12.4 rythme : moins de PV, des coups plus durs, Fureur dès le tour 5', () => {
   assert.deepEqual(E12.TUNE.hp, {mob: 2.3, elite: 2.0, boss: 4.2});
-  assert.deepEqual(E12.TUNE.dmg, {mob: 2.3, elite: 2.9, boss: 1.8});
+  assert.deepEqual(E12.TUNE.dmg, {mob: 1.9, elite: 1.95, boss: 1.15}, 'v12.5 : coups recalés avec la courbe de fin de run');
   /* v12.3 : {mob: 3.4, elite: 4.8, boss: 6}. Les Élites et le Gardien ont 2,4 fois moins de PV. */
   assert.ok(4.8 / E12.TUNE.hp.elite >= 2 && 4.8 / E12.TUNE.hp.elite <= 2.5);
   assert.deepEqual([E12.TUNE.furyFrom, E12.TUNE.fury, E12.TUNE.furyPierceDelay, E12.BIOMES.neant.furyFrom, E12.RELICS.ages.fury], [5, .15, 2, 4, 4]);
@@ -1048,4 +1052,130 @@ test('v12.4 coup fatal : la cascade va au bout (coups « overkill » à blanc), 
   /* sans coup fatal, aucun coup à blanc */
   const live = fight({}, 'golem', ['epee', 'epee', 'or', 'or', 'or']);
   assert.equal(hits(play(live, 'volley').events).some(h => h.overkill), false);
+});
+
+/* ---------- v12.5 « Rupture & Abîme » ---------- */
+const bar5 = (...ids) => [0, 1, 2, 3, 4, 5].slice(0, Math.max(5, ids.length)).map(i => ids[i] ? (typeof ids[i] === 'string' ? {id: ids[i]} : ids[i]) : null);
+const dmg5 = (slots, ctx = {}) => Runes.evaluate(slots, {kind: 'damage', action: 'basic', base: 20, ...ctx}).total;
+
+test('v12.5 : 5 emplacements de Runes par défaut, 7 au plus', () => {
+  assert.deepEqual([Runes.SLOTS, Runes.MAX_SLOTS], [5, 7]);
+  assert.equal(E12.newRun({seed: 1, player: player()}).runes.length, 5);
+  assert.deepEqual(E12.newRun({seed: 1, player: player(), deck: 'alchimiste'}).runes.map(r => r && r.id), ['lame', null, null, null, null]);
+  /* une vieille run à 4 emplacements s'agrandit toute seule */
+  assert.equal(E12.fitRunes(run(), [{id: 'lame'}, null, null, null]).length, 5);
+  assert.equal(Runes.capacity([{id: 'a', ed: 'neg'}, {id: 'b', ed: 'neg'}, {id: 'c', ed: 'neg'}]), 7);
+});
+
+test('v12.5 Copie : le Miroir copie sa droite, la Réminiscence la Rune la plus à gauche, et aucune boucle n’est possible', () => {
+  assert.equal(dmg5(bar5('miroir', 'titan')), 80);
+  assert.equal(dmg5(bar5('titan', 'souvenir')), 80, 'Réminiscence : copie la Rune la plus à gauche');
+  assert.equal(dmg5(bar5('titan', 'miroir', 'souvenir')), 160, 'un Miroir copie une Réminiscence qui copie le Titan');
+  assert.equal(dmg5(bar5('souvenir', 'titan')), 40, 'la plus à gauche, c’est elle-même : rien');
+  assert.equal(dmg5(bar5('miroir', 'souvenir')), 20, 'deux Copies qui se regardent : rien, et pas de boucle');
+  assert.equal(dmg5(bar5('titan', {id: 'souvenir', plus: true})), 20 * 2 * 2.5, 'une Copie + copie en version +');
+  /* toutes les barres possibles faites de Copies et d'un Titan se résolvent, vite */
+  const ids = ['miroir', 'souvenir', 'titan', null], t0 = Date.now();
+  let n = 0;
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) for (let c = 0; c < 4; c++) for (let d = 0; d < 4; d++) for (let e = 0; e < 4; e++) {
+    const slots = [a, b, c, d, e].map(k => ids[k] && {id: ids[k]}), total = dmg5(slots);
+    assert.ok(Number.isFinite(total) && total >= 20 && total <= 20 * 32, `${slots.map(x => x && x.id)} : ${total}`); n++;
+  }
+  assert.equal(n, 1024);
+  assert.ok(Date.now() - t0 < 1500, 'aucun calcul ne s’emballe');
+});
+
+test('v12.5 Résonance : les dés de la combinaison se déclenchent une fois de plus (deux en version +)', () => {
+  const swords = (runes, hand) => hits(play(fight({runes: bar5(...runes)}, 'golem', hand), 'volley').events).length;
+  assert.equal(swords([], ['epee', 'epee', 'epee', 'or', 'bouclier']), 3);
+  assert.equal(swords(['resonance'], ['epee', 'epee', 'epee', 'or', 'bouclier']), 6, 'le Brelan d’Épées frappe 6 fois');
+  assert.equal(swords([{id: 'resonance', plus: true}], ['epee', 'epee', 'epee', 'or', 'bouclier']), 9);
+  assert.equal(swords(['resonance'], ['epee', 'or', 'or', 'or', 'bouclier']), 1, 'une Épée hors combinaison ne se redéclenche pas');
+  const shield = play(fight({runes: bar5('resonance')}, 'golem', ['bouclier', 'bouclier', 'or', 'epee', 'poison']), 'volley').events.filter(e => e.t === 'shield').length;
+  assert.equal(shield, 4, 'Paire de Boucliers : 4 Parades');
+  const gold = play(fight({runes: bar5('resonance')}, 'golem', ['or', 'or', 'or', 'epee', 'bouclier']), 'volley').events.find(e => e.t === 'gold').amount;
+  assert.equal(gold, Math.round(T.gold * 3 * Dice.multOf({}, 'brelan') * 2));
+  const ev = play(fight({runes: bar5('resonance')}, 'golem', ['epee', 'epee', 'or', 'bouclier', 'poison']), 'volley').events;
+  assert.ok(ev.some(e => e.t === 'retrigger' && e.resonance), 'l’écran sait que c’est la Résonance');
+});
+
+test('v12.5 Relances : Torrent (+2 par tour) et Acharnement (grandit à chaque Relance du combat)', () => {
+  const rolls = runes => E12.startCombat(run({runes: bar5(...runes)}), 'golem', 1, {flat: true}).rolls;
+  assert.deepEqual([rolls([]), rolls(['torrent']), rolls([{id: 'torrent', plus: true}])], [2, 4, 5]);
+  assert.equal(play(fight({runes: bar5('torrent')}, 'golem', ['or', 'or', 'or', 'or', 'or']), 'volley').state.rolls, 4, 'à chaque tour');
+  let c = fight({runes: bar5('acharnement')}, 'golem', ['epee', 'or', 'or', 'bouclier', 'poison']);
+  c.rolls = 5;
+  for (let k = 0; k < 4; k++) c = play(c, 'reroll').state;
+  assert.equal(c.rerollsUsed, 4);
+  c.hand = ['epee', 'or', 'bouclier', 'poison', 'surcharge'].map(f => ({f, lock: false}));
+  const base = hits(play(fight({}, 'golem', ['epee', 'or', 'bouclier', 'poison', 'surcharge']), 'volley').events)[0].dmg;
+  assert.ok(Math.abs(hits(play(c, 'volley').events)[0].dmg - base * 1.6) <= 1, '4 Relances : ×1,6');
+  assert.equal(E12.startCombat(run({runes: bar5('acharnement')}), 'golem', 1, {flat: true}).rerollsUsed || 0, 0, 'le compteur repart à chaque combat');
+});
+
+test('v12.5 Lancers de barre : Cambrioleur (2 par tour, 0 Relance) et Déferlante (+1 sur un Full, un Carré ou une Quinte)', () => {
+  let c = fight({runes: bar5('cambrioleur')}, 'golem', ['or', 'or', 'bouclier', 'epee', 'poison']);
+  c = E12.startCombat(run({runes: bar5('cambrioleur')}), 'golem', 1, {flat: true}); c.enemy.hp = c.enemy.maxHp = 1e6;
+  assert.equal(c.rolls, 0, 'Cambrioleur : plus de Relance');
+  assert.equal(E12.startCombat(run({runes: bar5({id: 'cambrioleur', plus: true})}), 'golem', 1, {flat: true}).rolls, 1, 'version + : 1 Relance');
+  const first = play(c, 'volley');
+  assert.deepEqual([first.state.turn, first.events.some(e => e.t === 'enemy'), first.events.some(e => e.t === 'throw')], [1, false, true], '1er Lancer : l’ennemi n’a pas encore joué');
+  const second = play(first.state, 'volley');
+  assert.deepEqual([second.state.turn, second.events.some(e => e.t === 'enemy')], [2, true], '2e Lancer : puis l’ennemi attaque');
+  /* Déferlante : un Carré donne un Lancer en plus, une seule fois par tour */
+  let d = fight({runes: bar5('deferlante')}, 'golem', ['epee', 'epee', 'epee', 'epee', 'or']);
+  const big = play(d, 'volley');
+  assert.deepEqual([big.state.turn, big.events.some(e => e.t === 'surge')], [1, true]);
+  big.state.hand = ['epee', 'epee', 'epee', 'epee', 'or'].map(f => ({f, lock: false}));
+  const again = play(big.state, 'volley');
+  assert.equal(again.state.turn, 2, 'une seule fois par tour');
+  const pair = play(fight({runes: bar5('deferlante')}, 'golem', ['epee', 'epee', 'or', 'bouclier', 'poison']), 'volley');
+  assert.equal(pair.state.turn, 2, 'une Paire ne donne rien');
+  /* garde-fou : Cambrioleur, Déferlante + et leurs Copies ne dépassent jamais 5 Lancers dans un tour */
+  let wild = E12.startCombat(run({runes: bar5('cambrioleur', 'miroir', {id: 'deferlante', plus: true}, 'souvenir', 'miroir')}), 'golem', 1, {flat: true}); wild.enemy.hp = wild.enemy.maxHp = 1e9;
+  let throws = 0;
+  for (let k = 0; k < 20 && wild.turn === 1; k++) { wild.hand = ['epee', 'epee', 'epee', 'epee', 'epee'].map(f => ({f, lock: false})); wild = play(wild, 'volley').state; throws++; }
+  assert.ok(throws <= E12.THROWS.max && wild.turn === 2, `${throws} Lancers`);
+});
+
+test('v12.5 Rempart Ardent : le Bouclier devient un multiplicateur de dégâts', () => {
+  assert.equal(dmg5(bar5('ardent'), {shield: 0, maxHp: 100}), 20);
+  assert.equal(dmg5(bar5('ardent'), {shield: 50, maxHp: 100}), 20 * 1.75);
+  assert.equal(dmg5(bar5({id: 'ardent', plus: true}), {shield: 100, maxHp: 100}), 20 * 3.25);
+  /* en combat : les Boucliers de la volée passent avant les Épées */
+  const out = play(fight({runes: bar5('ardent')}, 'golem', ['bouclier', 'bouclier', 'epee', 'or', 'poison']), 'volley');
+  assert.ok(hits(out.events)[0].steps.some(s => s.id === 'ardent'));
+});
+
+test('v12.5 Runes modifiées : Miroir libre et rare, Dette d’Or qui grandit, Érudit, Rempart, Lingot, Écho Runique, Métronome', () => {
+  assert.deepEqual([Runes.get('miroir').locked, Runes.get('miroir').rarity], [false, 'rare']);
+  assert.deepEqual([Runes.val({id: 'erudit'}), Runes.val({id: 'rempart'}), Runes.val({id: 'lingot'}), Runes.val({id: 'repeteur'})], [1.2, 16, 3, .75]);
+  assert.match(Runes.status({id: 'dette', n: 4})[0], /×1,6/);
+  assert.ok(Runes.STACKS.includes('dette'));
+});
+
+test('v12.5 build casse-jeu : Copies + Résonance + Lancers en plus, joué de bout en bout sans boucle ni blocage', () => {
+  const Sim = require('../scripts/rogue-sim.js');
+  const hero = E12.playerStats({level: 30, endurance: 20, weaponBonus: .2, power: 20});
+  const build = bar5('titan', 'souvenir', 'miroir', {id: 'resonance', plus: true}, {id: 'deferlante', plus: true}, {id: 'cambrioleur', ed: 'neg'});
+  const t0 = Date.now();
+  let wins = 0, biggest = 0;
+  for (const [enemy, floor] of [['loup', 1], ['chevalier', 5], ['colosse', 12], ['medusa', 15], ['archonte', 18]]) {
+    const {c} = Sim.fight({...E12.newRun({seed: 5, player: hero}), runes: build}, enemy, floor, false);
+    assert.ok(c.over, `${enemy} : le combat se termine`);
+    assert.ok(Number.isFinite(c.enemy.hp) && Number.isFinite(c.player.hp) && Number.isFinite(c.stats.maxHit), enemy);
+    if (c.over === 'win') wins++;
+    biggest = Math.max(biggest, c.stats.maxHit);
+  }
+  assert.ok(Date.now() - t0 < 4000, `5 combats joués en ${Date.now() - t0} ms`);
+  assert.ok(wins >= 3 && biggest > 1000, `${wins} victoires, plus gros coup ${biggest}`);
+});
+
+test('v12.5 courbe de PV : étages 1 à 3 comme en v12.4, puis plus raide pour les Élites, le Gardien et le Boss', () => {
+  for (const tier of ['mob', 'elite', 'boss']) for (const f of [1, 2, 3]) assert.equal(E12.lateHp(f, tier), 1);
+  assert.ok(E12.lateHp(6, 'elite') > E12.lateHp(6, 'mob') && E12.lateHp(12, 'boss') > 2);
+  for (let f = 4; f <= 12; f++) assert.ok(E12.lateHp(f, 'elite') > E12.lateHp(f - 1, 'elite'));
+  assert.equal(E12.lateHp(20, 'boss'), E12.lateHp(12, 'boss'), 'au-delà, c’est l’Abîme qui fait monter les PV');
+  const hero = player(), hp = (enemy, f) => E12.startCombat(E12.newRun({seed: 1, player: hero}), enemy, f).enemy.maxHp;
+  assert.ok(hp('chevalier', 9) > hp('chevalier', 3) * 3, 'une Élite de l’étage 9 a plus de 3 fois les PV de celle de l’étage 3');
 });
