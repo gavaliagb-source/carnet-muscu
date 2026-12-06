@@ -1502,7 +1502,7 @@ const RogueUI = (() => {
     if (styled) return; styled = true;
     const s = document.createElement('style');
     s.textContent = `
-.dnj{position:fixed;inset:0;z-index:15;background:radial-gradient(120% 70% at 50% 0%,#1d1730 0%,#0c0d12 60%);color:#eef0f3;display:flex;flex-direction:column;padding:calc(var(--sat,0px) + 6px) 0 env(safe-area-inset-bottom);font-size:14px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.dnj{position:fixed;inset:0;z-index:15;background:radial-gradient(120% 70% at 50% 0%,#1d1730 0%,#0c0d12 60%);color:#eef0f3;display:flex;flex-direction:column;padding:calc(max(var(--sat,0px),env(safe-area-inset-top,0px)) + 12px) 0 env(safe-area-inset-bottom);font-size:14px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 @keyframes dnjIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .dnj *{box-sizing:border-box}.dnj button{font:inherit;color:inherit;cursor:pointer}.dnj small{color:#9aa3b2;font-size:12px;line-height:1.35}.dnj .dnji{flex:none;vertical-align:-3px}
 .dnjtop{display:flex;align-items:center;gap:10px;padding:4px 12px 8px;position:relative}.dnjtop>b{flex:1;font-size:16px}.dnjx{background:#ffffff14;border:0;border-radius:10px;width:36px;height:36px;display:grid;place-items:center}
@@ -2031,7 +2031,7 @@ const RogueUI = (() => {
 /* v12.7.2 : chaque dé est un cube vu de trois quarts, en permanence : la face avant (les icônes, inchangées), la face du dessus éclairée et le flanc droit
    dans l'ombre, avec leurs arêtes. Projection oblique en 2D (skew) : aucun coût 3D au repos, identique sur iOS. --dz = profondeur du cube.
    Le bouton est la face avant : cadres, matériaux et pastilles restent alignés dessus. Le dessus et le flanc dépassent en haut et à droite. */
-.dnjdice{--dz:clamp(12px,3.7vw,16px)}
+.dnjdice{--dz:clamp(14px,4.3vw,19px)}
 .dnj .dnjdie{border-radius:6px;min-height:0;width:calc(100% - var(--dz));margin-top:var(--dz);justify-self:start;background:none;
   --top1:color-mix(in srgb,var(--fc) 46%,#59616e);--top2:color-mix(in srgb,var(--fc) 30%,#2b313a);--side1:color-mix(in srgb,var(--fc) 20%,#15181d);--side2:color-mix(in srgb,var(--fc) 9%,#07080a)}
 .dnjdiein{border-radius:6px;box-shadow:calc(var(--dz) * .55) calc(var(--dz) * .75) 11px -3px #000e;background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 26%,#262b34),#12151a 78%)}
@@ -2063,8 +2063,8 @@ const RogueUI = (() => {
   background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 26%,#262b34),#12151a 78%);box-shadow:inset 0 0 0 1.5px #ffffff30,inset 0 0 9px #000c}
 .dnjcube .c0{transform:translateZ(var(--hz,28px))}.dnjcube .c1{transform:rotateY(180deg) translateZ(var(--hz,28px))}.dnjcube .c2{transform:rotateY(90deg) translateZ(var(--hz,28px))}
 .dnjcube .c3{transform:rotateY(-90deg) translateZ(var(--hz,28px))}.dnjcube .c4{transform:rotateX(90deg) translateZ(var(--hz,28px))}.dnjcube .c5{transform:rotateX(-90deg) translateZ(var(--hz,28px))}
-@keyframes dnjCube{0%{opacity:1;transform:perspective(380px) scale(.92) rotateX(0) rotateY(0)}26%{transform:perspective(380px) scale(1) rotateX(-290deg) rotateY(200deg)}54%{opacity:1;transform:perspective(380px) scale(.96) rotateX(-700deg) rotateY(352deg)}58%{opacity:1;transform:perspective(380px) scale(1) rotateX(-720deg) rotateY(360deg)}60%,100%{opacity:0;transform:perspective(380px) scale(1) rotateX(-720deg) rotateY(360deg)}}
-@keyframes dnjCubeRev{0%{opacity:1;transform:perspective(380px) scale(.92) rotateX(0) rotateY(0)}26%{transform:perspective(380px) scale(1) rotateX(250deg) rotateY(-230deg)}54%{opacity:1;transform:perspective(380px) scale(.96) rotateX(705deg) rotateY(-352deg)}58%{opacity:1;transform:perspective(380px) scale(1) rotateX(720deg) rotateY(-360deg)}60%,100%{opacity:0;transform:perspective(380px) scale(1) rotateX(720deg) rotateY(-360deg)}}
+@keyframes dnjCube{0%{transform:perspective(380px) scale(.74) rotateX(0) rotateY(0)}26%{transform:perspective(380px) scale(.84) rotateX(-290deg) rotateY(200deg)}54%{transform:perspective(380px) scale(.8) rotateX(-700deg) rotateY(352deg)}58%{transform:perspective(380px) scale(1) rotateX(-720deg) rotateY(360deg);visibility:visible}59%,100%{transform:perspective(380px) scale(1) rotateX(-720deg) rotateY(360deg);visibility:hidden}}
+@keyframes dnjCubeRev{0%{transform:perspective(380px) scale(.74) rotateX(0) rotateY(0)}26%{transform:perspective(380px) scale(.84) rotateX(250deg) rotateY(-230deg)}54%{transform:perspective(380px) scale(.8) rotateX(705deg) rotateY(-352deg)}58%{transform:perspective(380px) scale(1) rotateX(720deg) rotateY(-360deg);visibility:visible}59%,100%{transform:perspective(380px) scale(1) rotateX(720deg) rotateY(-360deg);visibility:hidden}}
 .dnjdie.toss{animation:dnjToss .26s cubic-bezier(.3,.7,.4,1) both}
 @keyframes dnjToss{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-13px) scale(1.07) rotate(-5deg)}75%{transform:translateY(1px) scale(1.05,.93)}100%{transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjdiein,.dnjdie.roll .dnjtf,.dnjdie.roll .dnjsf,.dnjdie.toss{animation:none}.dnjcube{display:none}}
