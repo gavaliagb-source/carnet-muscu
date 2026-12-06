@@ -1189,3 +1189,22 @@ test('v12.5 courbe de PV : étages 1 à 3 comme en v12.4, puis plus raide pour l
   const hero = player(), hp = (enemy, f) => E12.startCombat(E12.newRun({seed: 1, player: hero}), enemy, f).enemy.maxHp;
   assert.ok(hp('chevalier', 9) > hp('chevalier', 3) * 3, 'une Élite de l’étage 9 a plus de 3 fois les PV de celle de l’étage 3');
 });
+
+/* ---------- v12.7.5 : répartition des faces sur le cube ---------- */
+test('cube : les faces identiques d’un dé sont sur des faces opposées, et le dessus et le flanc visibles diffèrent du devant', () => {
+  const D = require('../rogue-dice.js'), sorted = a => a.slice().sort().join();
+  const lists = [...Object.values(D.DECK_FACES), ['epee', 'epee', 'epee', 'bouclier', 'or', 'surcharge'], ['epee', 'epee', 'epee', 'epee', 'or', 'or'], ['or', 'or', 'or', 'or', 'or', 'or'], ['epee', 'bouclier', 'or', 'surcharge', 'poison', 'echo']];
+  for (const list of lists) for (const front of new Set(list)) {
+    const [f, back, right, left, top, bottom] = D.cubeLayout(list, front), all = [f, back, right, left, top, bottom], axes = [[f, back], [right, left], [top, bottom]];
+    assert.equal(f, front); assert.equal(sorted(all), sorted(list), `les 6 faces du dé, ni plus ni moins : ${list} / ${front}`);
+    const count = id => list.filter(x => x === id).length;
+    /* une face présente exactement 2 fois occupe un axe entier */
+    for (const id of new Set(list)) if (count(id) === 2 && list.every(x => count(x) <= 2)) assert.ok(axes.some(([a, b]) => a === id && b === id), `${id} en vis-à-vis dans ${list} (devant ${front}) : ${all}`);
+    /* si le dé a une autre face que celle de devant en assez grand nombre, le dessus et le flanc ne la répètent pas */
+    if (list.filter(x => x !== front).length >= 2 && count(front) <= 2) assert.ok(top !== front && right !== front, `dessus et flanc différents du devant : ${all}`);
+    if (count(front) >= 2) assert.equal(back, front, 'le double de la face de devant est au dos');
+  }
+  assert.deepEqual(D.cubeLayout(D.DECK_FACES.aventurier, 'epee'), ['epee', 'epee', 'surcharge', 'or', 'bouclier', 'bouclier']);
+  assert.deepEqual(D.cubeLayout(D.DECK_FACES.aventurier, 'surcharge'), ['surcharge', 'or', 'bouclier', 'bouclier', 'epee', 'epee']);
+  assert.deepEqual(D.cubeLayout([], 'epee'), ['epee', 'epee', 'epee', 'epee', 'epee', 'epee']);
+});

@@ -47,6 +47,23 @@ const RogueDice = (() => {
     marchand: ['epee', 'epee', 'bouclier', 'bouclier', 'or', 'or']
   };
   const forDeck = deck => Array.from({length: DICE}, () => (DECK_FACES[deck] || DECK_FACES.aventurier).slice());
+  /* v12.7.5 : répartition des 6 faces d'un dé sur un cube, la face `front` devant. Renvoie [devant, dos, droite, gauche, dessus, dessous].
+     Comme sur un vrai dé, deux faces identiques vont sur des faces opposées (devant/dos, droite/gauche, dessus/dessous), jamais côte à côte quand c'est possible.
+     Le dessus et le flanc droit, seuls visibles à l'arrêt, reçoivent en priorité des faces différentes de celle de devant. */
+  function cubeLayout(list, front) {
+    const rest = (list || []).slice(), at = rest.indexOf(front);
+    if (at >= 0) rest.splice(at, 1);
+    const take = id => { const k = rest.indexOf(id); return k < 0 ? null : rest.splice(k, 1)[0]; };
+    const slot = {back: take(front), right: null, left: null, top: null, bottom: null};
+    for (const [a, b] of [['top', 'bottom'], ['right', 'left']]) {
+      const pair = rest.find((id, k) => id !== front && rest.indexOf(id) !== k) || rest.find((id, k) => rest.indexOf(id) !== k);
+      if (pair) { slot[a] = take(pair); slot[b] = take(pair); }
+    }
+    /* les faces seules : d'abord celles qui diffèrent du devant vers les places visibles, le reste derrière */
+    rest.sort((x, y) => (x === front) - (y === front));
+    for (const key of ['top', 'right', 'back', 'left', 'bottom']) if (slot[key] == null) slot[key] = rest.length ? rest.shift() : front;
+    return [front, slot.back, slot.right, slot.left, slot.top, slot.bottom];
+  }
   const valid = dice => Array.isArray(dice) && dice.length === DICE && dice.every(d => Array.isArray(d) && d.length === SIDES && d.every(f => FACES[f] && !FACES[f].curse));
 
   /* Combinaisons, de la plus forte à la plus faible. base : multiplicateur au Niv. 1. step : gain par niveau de Sceau. */
@@ -91,7 +108,7 @@ const RogueDice = (() => {
     next[die][side] = face;
     return next;
   }
-  return {DICE, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, KINDS, SPECIAL, DECK_FACES, COMBOS, ORDER, forDeck, valid, levelOf, multOf, levelUp, combo, setFace};
+  return {DICE, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, KINDS, SPECIAL, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, valid, levelOf, multOf, levelUp, combo, setFace};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueDice;

@@ -767,11 +767,9 @@ const RogueUI = (() => {
      les autres faces réelles de ce dé, dans l'ordre de sa liste : ce qu'on voit sur le dessus et le flanc est donc fidèle au dé (faces forgées comprises).
      Le lancer fait tourner ce même cube puis le ramène exactement à sa pose de repos : aucun échange d'élément à l'atterrissage. */
   function cubeFaces(k, f) {
-    const c = combat(), r = run(), list = ((c && c.dice && c.dice[k]) || (r && r.dice && r.dice[k]) || []).slice(), at = list.indexOf(f);
-    const rest = at < 0 ? list : [...list.slice(at + 1), ...list.slice(0, at)];
-    while (rest.length < 5) rest.push(rest.length ? rest[rest.length % Math.max(1, list.length - 1)] : f);
-    /* ordre des faces du cube : c1 dos, c2 flanc droit, c3 flanc gauche, c4 dessus, c5 dessous. Le dessus et le flanc droit montrent les deux faces suivantes du dé. */
-    return [rest[2], rest[1], rest[3], rest[0], rest[4]];
+    const c = combat(), r = run(), list = (c && c.dice && c.dice[k]) || (r && r.dice && r.dice[k]) || [];
+    /* E.Dice.cubeLayout : [devant, dos, droite, gauche, dessus, dessous], les faces identiques sur des faces opposées. Ici c1 dos, c2 droite, c3 gauche, c4 dessus, c5 dessous. */
+    return E.Dice.cubeLayout(list, f).slice(1);
   }
   const cubeSides = (k, f) => cubeFaces(k, f).map((x, m) => `<i class="c${m + 1}">${faceHtml(x, 30)}</i>`).join('');
   function tumble(n, k, delay, final) {
@@ -2035,33 +2033,38 @@ const RogueUI = (() => {
    icônes des faces (inchangées), matériau sur les 6 faces, liseré d'état (combinaison, verrou, gel, brûlure, malédiction) sur les arêtes.
    Le bouton ne dessine plus rien : ::before = halo d'état derrière le cube, ::after = ombre au sol.
    Attention : jamais d'opacity, de filter ni d'overflow sur .dnjcube, sinon le navigateur aplatit le cube. */
-.dnjdice{--cell:calc((min(100vw,560px) - 58px) / 5);--cs:calc(var(--cell) * .74);--hz:calc(var(--cs) / 2);--ring:#ffffff33;--halo:#0000;--pose:perspective(420px) rotateX(-17deg) rotateY(-21deg)}
+.dnjdice{--cell:calc((min(100vw,560px) - 58px) / 5);--cs:calc(var(--cell) * .72);--hz:calc(var(--cs) / 2);--ring:#ffffff3d;--halo:#0000;--pose:perspective(620px) rotateX(-19deg) rotateY(-23deg)}
 .dnj .dnjdice .dnjdie{background:none!important;box-shadow:none!important;border-radius:8px;min-height:0;opacity:1}
 .dnj .dnjdice .dnjdie::before{content:"";position:absolute;inset:6%;z-index:0;border:0!important;border-radius:50%!important;pointer-events:none;box-shadow:none!important;background:radial-gradient(closest-side,var(--halo) 0,#0000 100%)!important;transform:scale(1.25)}
-.dnj .dnjdice .dnjdie::after{content:"";position:absolute;left:14%;right:2%;bottom:-2%;height:20%;z-index:0;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#000d 0,#0000 100%)!important;transition:transform .14s,opacity .14s}
+.dnj .dnjdice .dnjdie::after{content:"";position:absolute;left:4%;right:-6%;bottom:-7%;height:30%;z-index:0;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#000000e0 0,#00000099 38%,#0000 100%)!important;transition:transform .14s,opacity .14s}
 .dnjcube{position:absolute;left:50%;top:50%;width:var(--cs);height:var(--cs);margin:calc(var(--cs) / -2 + 1px) 0 0 calc(var(--cs) / -2 - 2px);z-index:1;pointer-events:none;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform:var(--pose)}
-.dnjcube>*{position:absolute;inset:0;border-radius:5px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;
-  background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 22%,#262b34),#12151a 78%);box-shadow:none}
-.dnjcube>* .dnjface.img,.dnjcube>* .dnjface.img img{border-radius:0}
+/* v12.7.5 : cube plein. Coins nets (les 3 faces visibles se rejoignent sans jour), et l'illustration est agrandie pour que son cadre de pierre
+   sorte de la face : on ne voit plus un cadre autour d'une face creuse, mais un bloc de pierre gravé d'une icône. */
+.dnjcube>*{position:absolute;inset:0;border-radius:1.5px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 18%,#23272f),#14171c 78%);box-shadow:none}
+.dnjcube>* .dnjface.img,.dnjcube>* .dnjface.img img{border-radius:0}.dnjcube>* .dnjface.img img{transform:scale(1.24)}
 .dnjcube .c0{transform:translateZ(var(--hz))}.dnjcube .c1{transform:rotateY(180deg) translateZ(var(--hz))}.dnjcube .c2{transform:rotateY(90deg) translateZ(var(--hz))}
 .dnjcube .c3{transform:rotateY(-90deg) translateZ(var(--hz))}.dnjcube .c4{transform:rotateX(90deg) translateZ(var(--hz))}.dnjcube .c5{transform:rotateX(-90deg) translateZ(var(--hz))}
 /* ::before = matériau (cadre sur chaque face), ::after = arêtes, lumière et liseré d'état. Les deux passent au-dessus de l'illustration. */
-.dnjcube>*::before,.dnjcube>*::after{content:"";position:absolute;inset:0;border-radius:5px;pointer-events:none;z-index:1}
-.dnjcube>*::after{z-index:2;box-shadow:inset 0 0 0 1.5px var(--ring),inset 0 0 7px #0009;background:none}
-.dnjcube .c0::after{background:linear-gradient(160deg,#ffffff14 0,#fff0 40%,#0000 70%,#00000040 100%)}
-.dnjcube .c4::after{background:linear-gradient(0deg,#ffffff33,#ffffff12)}.dnjcube .c2::after,.dnjcube .c3::after{background:linear-gradient(90deg,#00000066,#000000a6)}.dnjcube .c1::after,.dnjcube .c5::after{background:#0000008c}
-.dnjcube .dnjdiein{position:absolute;inset:0;border-radius:5px;animation:none}
+.dnjcube>*::before,.dnjcube>*::after{content:"";position:absolute;inset:0;border-radius:1.5px;pointer-events:none;z-index:1}
+/* arêtes franches : un filet clair d'un pixel sur le bord de chaque face (deux faces voisines dessinent ensemble l'arête), sans assombrir l'intérieur */
+.dnjcube>*::after{z-index:2;box-shadow:inset 0 0 0 1px var(--ring);background:none}
+/* lumière venue du haut à droite : devant à peine éclairé, dessus clair, flanc dans l'ombre. Chaque face est unie : c'est ce qui donne le volume. */
+.dnjcube .c0::after{background:linear-gradient(200deg,#ffffff1f 0,#fff0 38%,#0000 70%,#00000038 100%)}
+.dnjcube .c4::after{background:linear-gradient(0deg,#ffffff40 0,#ffffff24 100%)}
+.dnjcube .c2::after,.dnjcube .c3::after{background:linear-gradient(90deg,#0000006b 0,#0000009e 100%)}.dnjcube .c1::after,.dnjcube .c5::after{background:#00000099}
+.dnjcube .dnjdiein{position:absolute;inset:0;border-radius:1.5px;animation:none}
 /* états : même liseré sur toutes les arêtes, halo derrière */
-.dnjdie.hot{--ring:#ffd24a;--halo:#ffc83d59}.dnjdie.lock{--ring:#ffd24a;--halo:#ffc83d8c}.dnjdie.frozen{--ring:#7dd3fc;--halo:#7dd3fc66}.dnjdie.burnt{--ring:#fb923c;--halo:#f9731680}.dnjdie.cursed{--ring:#a78bfa;--halo:#8b5cf673}
-.dnjdie.hot .dnjcube>*::after,.dnjdie.lock .dnjcube>*::after,.dnjdie.frozen .dnjcube>*::after,.dnjdie.burnt .dnjcube>*::after,.dnjdie.cursed .dnjcube>*::after{box-shadow:inset 0 0 0 2px var(--ring),inset 0 0 9px color-mix(in srgb,var(--ring) 45%,#0000)}
-.dnj .dnjdice .dnjdie.lock::after{transform:translateY(6px) scale(.82);opacity:.7}
-.dnjdie.frozen .dnjcube>*>*{filter:saturate(.45) brightness(.95)}.dnjdie.cursed .dnjcube>*>*{filter:brightness(.6) saturate(.7)}.dnjdie.cracked .dnjcube>*>*{filter:grayscale(1) brightness(.55)}
+.dnjdie.hot{--ring:#ffd24a;--halo:#ffc83d47}.dnjdie.lock{--ring:#ffd24a;--halo:#ffc83d80}.dnjdie.frozen{--ring:#7dd3fc;--halo:#7dd3fc66}.dnjdie.burnt{--ring:#fb923c;--halo:#f9731680}.dnjdie.cursed{--ring:#a78bfa;--halo:#8b5cf673}
+.dnjdie.hot .dnjcube>*::after,.dnjdie.lock .dnjcube>*::after,.dnjdie.frozen .dnjcube>*::after,.dnjdie.burnt .dnjcube>*::after,.dnjdie.cursed .dnjcube>*::after{box-shadow:inset 0 0 0 2px var(--ring),inset 0 0 9px color-mix(in srgb,var(--ring) 40%,#0000)}
+.dnj .dnjdice .dnjdie.lock::after{transform:translateY(7px) scale(.8);opacity:.6}
+.dnjdie.frozen .dnjcube>*>*{filter:saturate(.6)}.dnj .dnjdice .dnjdie.frozen .dnjdiein{filter:none}.dnj .dnjdice .dnjdie.frozen .dnjdiein::after{background:linear-gradient(160deg,#bfe9ff38,#7dd3fc12 55%,#0b2a4433)}.dnjdie.cursed .dnjcube>*>*{filter:brightness(.75) saturate(.8)}.dnjdie.cracked .dnjcube>*>*{filter:grayscale(1) brightness(.8)}.dnj .dnjdice .dnjdie.cracked .dnjdiein{filter:none}
 .dnj .dnjdice .dnjdie.burnt{animation:none}.dnj .dnjdice .dnjdie.burnt::before{animation:dnjHalo 1.1s ease-in-out infinite}@keyframes dnjHalo{0%,100%{opacity:.55}50%{opacity:1}}
 .dnjdie.cracked .dnjdiein::before{background:linear-gradient(118deg,#0000 46%,#e5f6ff 47.5%,#0000 49.5%),linear-gradient(64deg,#0000 47%,#e5f6ffb0 48.5%,#0000 50.5%) 30% 0/70% 100% no-repeat}
 /* matériaux : le cube entier est en Verre, en Acier ou Lourd */
-.dnjdie.mat-verre .dnjcube>*::before{border:2px solid #d6f2ffd9;background:linear-gradient(135deg,#ffffff5c 0,#ffffff00 26%,#ffffff00 64%,#9bdcff59 100%);box-shadow:inset 0 0 8px #9bdcffa6}
-.dnjdie.mat-acier .dnjcube>*::before{border:3px solid #96a2af;box-shadow:inset 0 0 0 1px #2a3038,inset 0 1px 0 1px #e5e7eb66;background:radial-gradient(circle at 4px 4px,#f1f5f9 0 1.2px,#0000 1.4px),radial-gradient(circle at calc(100% - 4px) calc(100% - 4px),#f1f5f9 0 1.2px,#0000 1.4px)}
-.dnjdie.mat-lourd .dnjcube>*::before{border:3.5px solid #2a2420;box-shadow:inset 0 0 0 1.5px #d9a441,inset 0 0 0 2.5px #5a3d0c}
+.dnjdie.mat-verre .dnjcube>*::before{border:2px solid #d6f2ffe6;background:linear-gradient(135deg,#dff4ff70 0,#bfe9ff24 30%,#9bdcff14 60%,#9bdcff4d 100%)}
+.dnjdie.mat-acier .dnjcube>*::before{border:2px solid #aab4c0;background:linear-gradient(180deg,#c9d2dc2e,#5b667226),repeating-linear-gradient(90deg,#ffffff0a 0 1px,#0000 1px 3px),radial-gradient(circle at 5px 5px,#f1f5f9 0 1.3px,#0000 1.5px),radial-gradient(circle at calc(100% - 5px) 5px,#f1f5f9 0 1.3px,#0000 1.5px),radial-gradient(circle at 5px calc(100% - 5px),#f1f5f9 0 1.3px,#0000 1.5px),radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#f1f5f9 0 1.3px,#0000 1.5px)}
+.dnjdie.mat-lourd .dnjcube>*::before{border:3px solid #d9a441;background:linear-gradient(180deg,#00000047,#00000073)}
 .dnj .dnjdice .dnjdie s{top:-4px;right:-4px}.dnj .dnjdice .dnjdie s,.dnj .dnjdice .dnjdie u.dnjmatt,.dnj .dnjdice .dnjdie em.dnjsabo,.dnj .dnjdice .dnjdie i.dnjcnt,.dnj .dnjdice .dnjdie b.dnjecho{z-index:3}
 /* le lancer : le bouton fait l'arc et le rebond, le cube tourne sur lui-même et revient pile à sa pose de repos */
 .dnjdie.roll{animation:dnjRoll var(--rdur,.64s) linear both;z-index:3}
@@ -2070,8 +2073,8 @@ const RogueUI = (() => {
   85%{transform:translate(0,1px) rotate(0) scale(1.04,.96)}93%{transform:translate(0,-2px) scale(1)}100%{transform:translate(0,0) rotate(0) scale(1)}}
 .dnjdie.roll .dnjcube{animation:dnjCube var(--rdur,.64s) linear both}.dnjdie.roll .dnjcube.rev{animation-name:dnjCubeRev}
 .dnj .dnjdice .dnjdie.roll::after{animation:dnjShade var(--rdur,.64s) linear both;animation-delay:inherit}@keyframes dnjShade{0%{transform:scale(1);opacity:1}26%{transform:scale(.55);opacity:.45}58%,100%{transform:scale(1);opacity:1}}
-@keyframes dnjCube{0%{transform:perspective(420px) rotateX(-17deg) rotateY(-21deg)}26%{transform:perspective(420px) rotateX(-300deg) rotateY(170deg)}50%{transform:perspective(420px) rotateX(-640deg) rotateY(310deg)}58%,100%{transform:perspective(420px) rotateX(-737deg) rotateY(339deg)}}
-@keyframes dnjCubeRev{0%{transform:perspective(420px) rotateX(-17deg) rotateY(-21deg)}26%{transform:perspective(420px) rotateX(250deg) rotateY(-230deg)}50%{transform:perspective(420px) rotateX(610deg) rotateY(-340deg)}58%,100%{transform:perspective(420px) rotateX(703deg) rotateY(-381deg)}}
+@keyframes dnjCube{0%{transform:perspective(620px) rotateX(-19deg) rotateY(-23deg)}26%{transform:perspective(620px) rotateX(-300deg) rotateY(170deg)}50%{transform:perspective(620px) rotateX(-640deg) rotateY(310deg)}58%,100%{transform:perspective(620px) rotateX(-739deg) rotateY(337deg)}}
+@keyframes dnjCubeRev{0%{transform:perspective(620px) rotateX(-19deg) rotateY(-23deg)}26%{transform:perspective(620px) rotateX(250deg) rotateY(-230deg)}50%{transform:perspective(620px) rotateX(610deg) rotateY(-340deg)}58%,100%{transform:perspective(620px) rotateX(701deg) rotateY(-383deg)}}
 .dnjdie.toss{animation:dnjToss .26s cubic-bezier(.3,.7,.4,1) both}
 @keyframes dnjToss{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-13px) scale(1.07) rotate(-5deg)}75%{transform:translateY(1px) scale(1.05,.93)}100%{transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjcube,.dnjdie.toss,.dnj .dnjdice .dnjdie.roll::after{animation:none}}
