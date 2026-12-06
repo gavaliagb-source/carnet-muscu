@@ -1087,7 +1087,7 @@ const RogueUI = (() => {
     const mirroring = aim && aim.id === 'miroir';
     const dice = c.hand.map((h, n) => { const d = D.FACES[h.f], mat = mats[n], real = D.FACES[hand[n]], ice = can.frozen === n, fire = can.burnt === n, hex = can.cursed === n, hot = k.id && k.kinds.includes(k.as[n]);
       const pick = mirroring && (aim.from == null ? !hex : aim.from !== n && c.hand[aim.from].f !== h.f);
-      return `<button class="dnjdie${h.lock ? ' lock' : ''}${ice ? ' frozen' : ''}${fire ? ' burnt' : ''}${hex ? ' cursed' : ''}${hot ? ' hot' : ''}${mat ? ' mat-' + mat : ''}${h.dead ? ' cracked' : ''}${mirroring && aim.from === n ? ' src' : ''}${pick ? ' pick' : ''}" style="--fc:${KIND_I[real.kind][1]}${mat ? ';--mc:' + MAT_UI[mat][0] : ''}" data-rg="die" data-k="${n}" aria-pressed="${h.lock}" aria-label="${t('Dé', 'Die')} ${n + 1} : ${esc(name(d.name))}${h.lock ? ', ' + t('verrouillé', 'locked') : ''}${ice ? ', ' + t('gelé', 'frozen') : ''}${fire ? ', ' + t('en flammes', 'on fire') : ''}${hex ? ', ' + t('maudit', 'cursed') : ''}${mat ? ', ' + esc(name(D.MATS[mat].name)) : ''}${h.dead ? ', ' + t('brisé', 'shattered') : ''}${d.copy ? ', ' + t('copie', 'copies') + ' ' + esc(name(real.name)) : ''}"><span class="dnjdiein">${faceHtml(h.f, 30)}</span>${mat ? `<u class="dnjmatt">${matName(mat)}</u>` : ''}${d.copy ? `<b class="dnjecho">${i(KIND_I[real.kind][0], 12)}</b>` : ''}${real.grow ? `<i class="dnjcnt">+${R.fmt(grown(n))}</i>` : ''}${h.lock || ice ? `<s>${i(ice ? 'snow' : 'lock', 12)}</s>` : ''}${fire ? `<em class="dnjsabo">${i('camp', 11)}−${R.fmt(can.burn)}</em>` : ''}${hex ? `<em class="dnjsabo">${i('skull', 11)}</em>` : ''}${(h.lock || ice) && !hex && !h.dead ? `<q class="dnjdval" style="--fc:${KIND_I[k.as[n]][1]}">${dieValue(n)}</q>` : ''}</button>`; }).join('');
+      return `<button class="dnjdie${h.lock ? ' lock' : ''}${ice ? ' frozen' : ''}${fire ? ' burnt' : ''}${hex ? ' cursed' : ''}${hot ? ' hot' : ''}${mat ? ' mat-' + mat : ''}${h.dead ? ' cracked' : ''}${mirroring && aim.from === n ? ' src' : ''}${pick ? ' pick' : ''}" style="--fc:${KIND_I[real.kind][1]}${mat ? ';--mc:' + MAT_UI[mat][0] : ''}" data-rg="die" data-k="${n}" aria-pressed="${h.lock}" aria-label="${t('Dé', 'Die')} ${n + 1} : ${esc(name(d.name))}${h.lock ? ', ' + t('verrouillé', 'locked') : ''}${ice ? ', ' + t('gelé', 'frozen') : ''}${fire ? ', ' + t('en flammes', 'on fire') : ''}${hex ? ', ' + t('maudit', 'cursed') : ''}${mat ? ', ' + esc(name(D.MATS[mat].name)) : ''}${h.dead ? ', ' + t('brisé', 'shattered') : ''}${d.copy ? ', ' + t('copie', 'copies') + ' ' + esc(name(real.name)) : ''}"><span class="dnjdiein">${faceHtml(h.f, 30)}</span><i class="dnjtf"></i><i class="dnjsf"></i>${mat ? `<u class="dnjmatt">${matName(mat)}</u>` : ''}${d.copy ? `<b class="dnjecho">${i(KIND_I[real.kind][0], 12)}</b>` : ''}${real.grow ? `<i class="dnjcnt">+${R.fmt(grown(n))}</i>` : ''}${h.lock || ice ? `<s>${i(ice ? 'snow' : 'lock', 12)}</s>` : ''}${fire ? `<em class="dnjsabo">${i('camp', 11)}−${R.fmt(can.burn)}</em>` : ''}${hex ? `<em class="dnjsabo">${i('skull', 11)}</em>` : ''}${(h.lock || ice) && !hex && !h.dead ? `<q class="dnjdval" style="--fc:${KIND_I[k.as[n]][1]}">${dieValue(n)}</q>` : ''}</button>`; }).join('');
     /* Potion à cible : le bandeau de combinaison laisse la place à la consigne, sans bouger le reste */
     const aimBar = aim ? `<div class="dnjaim" role="status">${potBtn(aim.id)}<span>${aim.id === 'entrave' ? t('Touche un dé de l’ennemi pour le briser.', 'Tap one of the enemy’s dice to break it.') : aim.from == null ? t('Touche le dé à copier.', 'Tap the die to copy.') : t(`Dé n° ${aim.from + 1} choisi. Touche le dé qui prend sa face.`, `Die no. ${aim.from + 1} picked. Tap the die that takes its face.`)}</span><button data-rg="unaim">${t('Annuler', 'Cancel')}</button></div>` : '';
     const rollBtn = can.rolls > 0 || !can.force ? `<button class="dnjbtn" data-rg="roll" ${can.reroll ? '' : 'aria-disabled="true"'}>${i('repeat', 16)} ${t('Relancer', 'Reroll')} (${can.rolls}/${can.rollsMax})</button>`
@@ -2028,14 +2028,28 @@ const RogueUI = (() => {
 .dnjevbox>.dnjbtn{flex:none;width:100%}
 /* v12.6.1 : quand la boîte monte haut (5 Runes, ceinture pleine), un voile sombre la suit pour que le titre reste lisible sur l'illustration */
 .dnj.evart .dnjevbox:before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:-56px;bottom:0;pointer-events:none;background:linear-gradient(#0c0d1200 0,#0c0d12c4 56px,#0c0d12e0 100%)}
-/* v12.7.1 : dés en volume. La tranche du dé prend sa couleur, la face est creusée entre quatre arêtes biseautées, l'ombre au sol s'écarte quand le dé est levé. */
-.dnj .dnjdie{border-radius:13px;--side:color-mix(in srgb,var(--fc) 30%,#0a0b0e);--side2:color-mix(in srgb,var(--fc) 13%,#050608)}
-.dnjdiein{border-radius:13px;box-shadow:0 1px 0 var(--side),0 6px 0 var(--side),0 7.5px 0 var(--side2),0 13px 11px -5px #000e;background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 26%,#262b34),#12151a 78%)}
-.dnjdiein::after{border-radius:13px;box-shadow:inset 0 0 0 1.5px #ffffff2b,inset 0 3px 2px #ffffff4d,inset 3px 0 3px #ffffff1f,inset -3px 0 4px #000a,inset 0 -6px 7px #000d;
-  background:radial-gradient(120% 90% at 22% 12%,#ffffff2e 0,#fff0 42%),linear-gradient(155deg,#fff0 55%,#00000066 100%)}
-.dnjdiein::before{content:"";position:absolute;inset:4.5px;border-radius:9px;z-index:1;pointer-events:none;box-shadow:0 0 0 1px #00000073,0 0 0 2px #ffffff14,inset 0 1px 2px #000a}
-.dnj .dnjdie.lock .dnjdiein{box-shadow:0 1px 0 var(--side),0 7px 0 var(--side),0 8.5px 0 var(--side2),0 20px 14px -6px #000c}
-.dnjdie:active .dnjdiein{box-shadow:0 1px 0 var(--side),0 3px 0 var(--side),0 4px 0 var(--side2),0 7px 8px -4px #000e}
+/* v12.7.2 : chaque dé est un cube vu de trois quarts, en permanence : la face avant (les icônes, inchangées), la face du dessus éclairée et le flanc droit
+   dans l'ombre, avec leurs arêtes. Projection oblique en 2D (skew) : aucun coût 3D au repos, identique sur iOS. --dz = profondeur du cube.
+   Le bouton est la face avant : cadres, matériaux et pastilles restent alignés dessus. Le dessus et le flanc dépassent en haut et à droite. */
+.dnjdice{--dz:clamp(12px,3.7vw,16px)}
+.dnj .dnjdie{border-radius:6px;min-height:0;width:calc(100% - var(--dz));margin-top:var(--dz);justify-self:start;background:none;
+  --top1:color-mix(in srgb,var(--fc) 46%,#59616e);--top2:color-mix(in srgb,var(--fc) 30%,#2b313a);--side1:color-mix(in srgb,var(--fc) 20%,#15181d);--side2:color-mix(in srgb,var(--fc) 9%,#07080a)}
+.dnjdiein{border-radius:6px;box-shadow:calc(var(--dz) * .55) calc(var(--dz) * .75) 11px -3px #000e;background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 26%,#262b34),#12151a 78%)}
+.dnjdiein::after{border-radius:6px;box-shadow:inset 0 0 0 1.5px #ffffff30,inset 0 2px 1px #ffffff59,inset -2px 0 1px #ffffff26,inset 2px 0 3px #0009,inset 0 -5px 7px #000c;
+  background:radial-gradient(120% 90% at 78% 8%,#ffffff2b 0,#fff0 42%),linear-gradient(200deg,#fff0 55%,#00000066 100%)}
+.dnjdie .dnjtf,.dnjdie .dnjsf{position:absolute;display:block;pointer-events:none;box-sizing:border-box}
+.dnjdie .dnjtf{left:0;bottom:100%;width:100%;height:var(--dz);transform-origin:0 100%;transform:skewX(-45deg);border-radius:3px 3px 0 0;
+  background:linear-gradient(0deg,var(--top1),var(--top2));box-shadow:inset 0 0 0 1px #ffffff38,inset 0 -1px 0 #ffffff66,inset 0 4px 6px #0005}
+.dnjdie .dnjsf{left:100%;top:0;width:var(--dz);height:100%;transform-origin:0 0;transform:skewY(-45deg);border-radius:0 3px 3px 0;
+  background:linear-gradient(90deg,var(--side1),var(--side2));box-shadow:inset 0 0 0 1px #ffffff1c,inset 1px 0 0 #ffffff40,inset 0 -8px 10px #0008}
+/* verrouillé : le cube est levé, son ombre s'écarte, et le dessus et le flanc prennent le liseré doré */
+.dnj .dnjdie.lock .dnjdiein{box-shadow:calc(var(--dz) * .9) calc(var(--dz) * 1.25) 14px -3px #000c}
+.dnjdie.lock .dnjtf,.dnjdie.hot .dnjtf{box-shadow:inset 0 0 0 1.5px #ffd24a,inset 0 4px 6px #0005}.dnjdie.lock .dnjsf,.dnjdie.hot .dnjsf{box-shadow:inset 0 0 0 1.5px #c79a2a,inset 0 -8px 10px #0008}
+.dnjdie.frozen .dnjtf,.dnjdie.frozen .dnjsf{filter:saturate(.4) brightness(1.15)}.dnjdie.cracked .dnjtf,.dnjdie.cracked .dnjsf{filter:grayscale(1) brightness(.6)}
+.dnjdie:active .dnjdiein{box-shadow:3px 4px 6px -3px #000e}
+/* la pastille du verrou se pose sur l'arête du flanc : elle ne touche plus l'étiquette du matériau, à gauche */
+.dnj .dnjdie s{right:calc(-1 * var(--dz) + 1px);top:-9px}.dnjdie u.dnjmatt{left:-5px;letter-spacing:0}
+.dnjdie.roll .dnjtf,.dnjdie.roll .dnjsf{animation:dnjRollIn var(--rdur,.64s) linear both;animation-delay:inherit}
 /* le lancer : arc, culbute du cube, atterrissage écrasé et rebond */
 .dnjdie.roll{animation:dnjRoll var(--rdur,.64s) linear both,dnjRollSh var(--rdur,.64s) linear both;z-index:3}
 @keyframes dnjRollSh{0%,55%{box-shadow:0 0 0 0 #0000;background-color:#0000}}.dnjdie.roll .dnjdiein{animation:dnjRollIn var(--rdur,.64s) linear both}
@@ -2045,15 +2059,15 @@ const RogueUI = (() => {
 @keyframes dnjRollIn{0%,54%{opacity:0}58%{opacity:1;filter:brightness(1.7)}100%{opacity:1;filter:brightness(1)}}
 .dnjcube{position:absolute;inset:0;z-index:2;pointer-events:none;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;animation:dnjCube var(--rdur,.64s) linear both}
 .dnjcube.rev{animation-name:dnjCubeRev}
-.dnjcube i{position:absolute;inset:0;border-radius:11px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+.dnjcube i{position:absolute;inset:0;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 26%,#262b34),#12151a 78%);box-shadow:inset 0 0 0 1.5px #ffffff30,inset 0 0 9px #000c}
 .dnjcube .c0{transform:translateZ(var(--hz,28px))}.dnjcube .c1{transform:rotateY(180deg) translateZ(var(--hz,28px))}.dnjcube .c2{transform:rotateY(90deg) translateZ(var(--hz,28px))}
 .dnjcube .c3{transform:rotateY(-90deg) translateZ(var(--hz,28px))}.dnjcube .c4{transform:rotateX(90deg) translateZ(var(--hz,28px))}.dnjcube .c5{transform:rotateX(-90deg) translateZ(var(--hz,28px))}
-@keyframes dnjCube{0%{opacity:1;transform:perspective(420px) scale(.8) rotateX(0) rotateY(0)}26%{transform:perspective(420px) scale(.86) rotateX(-290deg) rotateY(200deg)}54%{opacity:1;transform:perspective(420px) scale(.82) rotateX(-700deg) rotateY(352deg)}58%{opacity:1;transform:perspective(420px) scale(.96) rotateX(-720deg) rotateY(360deg)}60%,100%{opacity:0;transform:perspective(420px) scale(1) rotateX(-720deg) rotateY(360deg)}}
-@keyframes dnjCubeRev{0%{opacity:1;transform:perspective(420px) scale(.8) rotateX(0) rotateY(0)}26%{transform:perspective(420px) scale(.86) rotateX(250deg) rotateY(-230deg)}54%{opacity:1;transform:perspective(420px) scale(.82) rotateX(705deg) rotateY(-352deg)}58%{opacity:1;transform:perspective(420px) scale(.96) rotateX(720deg) rotateY(-360deg)}60%,100%{opacity:0;transform:perspective(420px) scale(1) rotateX(720deg) rotateY(-360deg)}}
+@keyframes dnjCube{0%{opacity:1;transform:perspective(380px) scale(.92) rotateX(0) rotateY(0)}26%{transform:perspective(380px) scale(1) rotateX(-290deg) rotateY(200deg)}54%{opacity:1;transform:perspective(380px) scale(.96) rotateX(-700deg) rotateY(352deg)}58%{opacity:1;transform:perspective(380px) scale(1) rotateX(-720deg) rotateY(360deg)}60%,100%{opacity:0;transform:perspective(380px) scale(1) rotateX(-720deg) rotateY(360deg)}}
+@keyframes dnjCubeRev{0%{opacity:1;transform:perspective(380px) scale(.92) rotateX(0) rotateY(0)}26%{transform:perspective(380px) scale(1) rotateX(250deg) rotateY(-230deg)}54%{opacity:1;transform:perspective(380px) scale(.96) rotateX(705deg) rotateY(-352deg)}58%{opacity:1;transform:perspective(380px) scale(1) rotateX(720deg) rotateY(-360deg)}60%,100%{opacity:0;transform:perspective(380px) scale(1) rotateX(720deg) rotateY(-360deg)}}
 .dnjdie.toss{animation:dnjToss .26s cubic-bezier(.3,.7,.4,1) both}
 @keyframes dnjToss{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-13px) scale(1.07) rotate(-5deg)}75%{transform:translateY(1px) scale(1.05,.93)}100%{transform:translateY(0) scale(1)}}
-@media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjdiein,.dnjdie.toss{animation:none}.dnjcube{display:none}}
+@media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjdiein,.dnjdie.roll .dnjtf,.dnjdie.roll .dnjsf,.dnjdie.toss{animation:none}.dnjcube{display:none}}
 @media (max-height:680px){.dnjevbox{gap:7px;padding-bottom:10px;max-height:82%}.dnjevbox .dnjcamphead h2{font-size:20px}.dnjevbox .dnjcamphead p{font-size:12.5px;line-height:1.28}.dnjevlist{gap:7px}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);

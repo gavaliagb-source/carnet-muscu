@@ -1480,11 +1480,18 @@ async function main() {
       await page.evaluate(() => { const E = RogueEngine, r = E.newRun({seed: 9, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'})}); S.settings.rogueFast = false; S.rogue.run = {...r, id: 'dice127', phase: 'combat', floor: 1, nodeId: r.map.floors[0][0].id, path: [], top: 12, infWins: 0, bossDown: false};
         S.rogue.combat = E.startCombat(S.rogue.run, 'loup', 1); RogueUI.draw(); });
       await idle();
-      const rest = await page.evaluate(() => { const d = document.querySelector('#rogue .dnjdie'), inn = getComputedStyle(d.querySelector('.dnjdiein')); return [/0px 6px 0px/.test(inn.boxShadow), getComputedStyle(d.querySelector('.dnjdiein'), '::before').content !== 'none', document.querySelectorAll('#rogue .dnjcube').length]; });
-      assert.deepEqual(rest, [true, true, 0], 'au repos : tranche colorée de 6 px, face creusée, aucun cube');
+      /* v12.7.2 : au repos, chaque dé est un cube à 3 faces visibles (avant, dessus, flanc droit), sans chiffre ni point ajouté, et la rangée tient dans l'écran */
+      const rest = await page.evaluate(() => { const dice = [...document.querySelectorAll('#rogue .dnjdie')], box = document.querySelector('#rogue .dnjdice').getBoundingClientRect();
+        return dice.map(d => { const f = d.getBoundingClientRect(), tf = d.querySelector('.dnjtf'), sf = d.querySelector('.dnjsf'), t = tf.getBoundingClientRect(), s = sf.getBoundingClientRect(), dz = parseFloat(getComputedStyle(tf).height);
+          return {square: Math.abs(f.width - f.height) < 1.5, depth: dz >= 12 && dz <= 16, top: /matrix\(1, 0, -1, 1/.test(getComputedStyle(tf).transform) && Math.abs(t.bottom - f.top) < 1.5 && t.right > f.right + dz - 2, side: /matrix\(1, -1, 0, 1/.test(getComputedStyle(sf).transform) && Math.abs(s.left - f.right) < 1.5 && s.top < f.top - dz + 2,
+            inside: t.top >= box.top - 1 && s.right <= innerWidth && s.right <= box.right + 1, face: d.querySelector('.dnjdiein').textContent.replace(/\s/g, ''), cubes: d.querySelectorAll('.dnjcube').length, shadow: /rgba?\(0, 0, 0/.test(getComputedStyle(d.querySelector('.dnjdiein')).boxShadow)}; }); });
+      for (const r of rest) assert.deepEqual({...r, face: /^[^0-9]*$/.test(r.face) || r.face.length < 6}, {square: true, depth: true, top: true, side: true, inside: true, face: true, cubes: 0, shadow: true}, `cube au repos sur ${w} × ${h} : ${JSON.stringify(r)}`);
+      const gaps = await page.evaluate(() => { const d = [...document.querySelectorAll('#rogue .dnjdie')]; return d.slice(1).map((n, k) => n.getBoundingClientRect().left - d[k].querySelector('.dnjsf').getBoundingClientRect().right >= 2); });
+      assert.deepEqual(gaps, [true, true, true, true], 'le flanc d’un cube ne touche pas le cube voisin');
       await page.click('#rogue .dnjdie[data-k="1"]'); await idle();
       const lifted = await page.evaluate(() => { const d = document.querySelectorAll('#rogue .dnjdie'); return [d[1].classList.contains('lock'), d[1].getBoundingClientRect().top < d[0].getBoundingClientRect().top - 3, /255, 210, 74/.test(getComputedStyle(d[1]).boxShadow)]; });
       assert.deepEqual(lifted, [true, true, true], 'dé verrouillé : levé, cadre doré');
+      assert.deepEqual(await page.evaluate(() => { const d = document.querySelectorAll('#rogue .dnjdie')[1]; return [/255, 210, 74/.test(getComputedStyle(d.querySelector('.dnjtf')).boxShadow), getComputedStyle(d.querySelector('.dnjtf')).display, getComputedStyle(d.querySelector('.dnjsf')).display]; }), [true, 'block', 'block'], 'verrouillé : toujours un cube, liseré doré sur le dessus');
       await page.click('#rogue [data-rg="roll"]');
       await page.waitForFunction(() => document.querySelectorAll('#rogue .dnjcube').length === 4, null, {timeout: 2000});
       const mid = await page.evaluate(() => { const dice = [...document.querySelectorAll('#rogue .dnjdie')], cube = dice[0].querySelector('.dnjcube'), cs = getComputedStyle(cube), hand = S.rogue.combat.hand;
