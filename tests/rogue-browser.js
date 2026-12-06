@@ -1406,35 +1406,55 @@ async function main() {
     for (const [w, h] of [[390, 844], [360, 640]]) {
       await page.setViewportSize({width: w, height: h});
       for (const e of events126) {
-        const got = await page.evaluate(id => { const r = S.rogue.run; S.rogue.combat = null; r.hp = r.player.maxHp; r.gold = 300; r.potions = [null, null, null]; r.runes = r.runes.map((_, n) => n < 2 ? {id: n ? 'lame' : 'echo'} : null); r.nodeType = 'mystery'; r.rng = 11;
+        const got = await page.evaluate(async id => { const r = S.rogue.run; S.rogue.combat = null; r.hp = r.player.maxHp; r.gold = 300; r.potions = [null, null, null]; r.runes = r.runes.map((_, n) => n < 2 ? {id: n ? 'lame' : 'echo'} : null); r.nodeType = 'mystery'; r.rng = 11;
           const ev = id === 'ambush' ? {id, enemy: 'loup'} : (() => { for (let k = 0; k < 400; k++) { const o = RogueEngine.rollEvent({...r, rng: k * 7919}); if (o.event.id === id) return o.event; } return {id}; })();
-          r.pending = {event: ev}; r.phase = 'event'; RogueUI.draw();
+          r.pending = {event: ev}; r.phase = 'event'; RogueUI.draw(); await new Promise(ok => { const im = new Image(); im.onload = im.onerror = ok; im.src = 'assets/dungeon/event_' + id + '.webp'; }); await new Promise(ok => setTimeout(ok, 120));
           const el = document.getElementById('rogue'), q = x => el.querySelector(x), box = q('.dnjevbox'), b = box.getBoundingClientRect(), top = q('.dnjtop').getBoundingClientRect(), list = q('.dnjevlist'), leave = q('[data-rg="event"][data-k="leave"]').getBoundingClientRect(), h2 = q('.dnjevbox h2');
           const kids = [...box.children].map(n => n.getBoundingClientRect()), gaps = kids.slice(1).map((k, n) => Math.round(k.top - kids[n].bottom));
-          return {title: h2.textContent, evt: el.classList.contains('evt'), art: el.classList.contains('evart'), bottom: Math.round(innerHeight - b.bottom), under: b.top >= top.bottom - 1, leaveIn: leave.bottom <= innerHeight && leave.top >= b.top, choices: list.children.length, maxGap: Math.max(...gaps), noScroll: list.scrollHeight <= list.clientHeight + 1, wide: document.documentElement.scrollWidth <= innerWidth,
+          const before = getComputedStyle(el, '::before'), pre = RogueUI._pre.get('event_' + id);
+          return {bg: before.backgroundImage.includes(`event_${id}.webp`) && before.backgroundSize === 'cover' && before.filter === 'none', shown: !!pre && pre.complete && pre.naturalWidth === 720 && pre.naturalHeight === 1280, title: h2.textContent, evt: el.classList.contains('evt'), art: el.classList.contains('evart'), bottom: Math.round(innerHeight - b.bottom), under: b.top >= top.bottom - 1, leaveIn: leave.bottom <= innerHeight && leave.top >= b.top, choices: list.children.length, maxGap: Math.max(...gaps), noScroll: list.scrollHeight <= list.clientHeight + 1, wide: document.documentElement.scrollWidth <= innerWidth,
             texts: [...box.querySelectorAll('h2, p, b, small')].every(n => n.scrollWidth <= n.clientWidth + 1), broken: el.querySelectorAll('.dnjevbox img').length - [...el.querySelectorAll('.dnjevbox img')].filter(i => i.complete ? i.naturalWidth > 0 : true).length, oldVoid: !!q('.dnjbody')}; }, e.id);
-        assert.deepEqual({...got, bottom: got.bottom <= 2, choices: got.choices >= 1, maxGap: got.maxGap <= 14}, {title: e.name[0], evt: true, art: false, bottom: true, under: true, leaveIn: true, choices: true, maxGap: true, noScroll: true, wide: true, texts: true, broken: 0, oldVoid: false}, `Événement ${e.id} sur ${w} × ${h} : ${JSON.stringify(got)}`);
+        assert.deepEqual({...got, bottom: got.bottom <= 2, choices: got.choices >= 1, maxGap: got.maxGap <= 14}, {title: e.name[0], evt: true, art: true, bottom: true, under: true, leaveIn: true, choices: true, maxGap: true, noScroll: true, wide: true, texts: true, broken: 0, oldVoid: false, bg: true, shown: true}, `Événement ${e.id} sur ${w} × ${h} : ${JSON.stringify(got)}`);
       }
     }
     await page.setViewportSize({width: 390, height: 844});
-    assert.deepEqual(evRequests, [], 'tant qu’une illustration n’est pas livrée, rien n’est demandé au réseau : pas d’image cassée');
+    /* v12.6.1 : l'écran de résultat après un choix garde l'illustration et tient sur les deux tailles */
+    const notes126 = [];
+    for (const [w, h] of [[390, 844], [360, 640]]) {
+      await page.setViewportSize({width: w, height: h});
+      for (const e of events126) {
+        const ready = await page.evaluate(id => { const r = S.rogue.run; S.rogue.combat = null; r.hp = r.player.maxHp; r.gold = 300; r.potions = ['soin', 'rage', 'bouclier']; r.runes = r.runes.map((_, n) => n < 2 ? {id: n ? 'lame' : 'echo'} : null); r.nodeType = 'mystery';
+          const ev = id === 'ambush' ? {id, enemy: 'loup'} : (() => { for (let k = 0; k < 400; k++) { const o = RogueEngine.rollEvent({...r, rng: k * 7919}); if (o.event.id === id) return o.event; } return {id}; })();
+          r.pending = {event: ev}; r.phase = 'event'; RogueUI.draw(); return !!document.querySelector('#rogue .dnjevlist [data-rg="event"]:not([disabled])'); }, e.id);
+        if (!ready) continue;
+        await page.click('#rogue .dnjevlist [data-rg="event"]:not([disabled])'); await page.waitForTimeout(650);
+        const got = await page.evaluate(id => { const r = S.rogue.run, el = document.getElementById('rogue'), box = el.querySelector('.dnjevbox'); if (r.phase !== 'note' || !box) return {phase: r.phase};
+          const b = box.getBoundingClientRect(), top = el.querySelector('.dnjtop').getBoundingClientRect(), go = el.querySelector('.dnjevbox [data-rg="skip"]').getBoundingClientRect();
+          return {phase: 'note', ev: r.pending.ev, art: el.classList.contains('evart') && getComputedStyle(el, '::before').backgroundImage.includes(`event_${id}.webp`), bottom: Math.round(innerHeight - b.bottom) <= 2, under: b.top >= top.bottom - 1, go: go.bottom <= innerHeight && go.top >= b.top, wide: document.documentElement.scrollWidth <= innerWidth && el.scrollHeight <= el.clientHeight + 1, texts: [...box.querySelectorAll('h2, p, b, small')].every(n => n.scrollWidth <= n.clientWidth + 1)}; }, e.id);
+        if (got.phase === 'note') { notes126.push(e.id); assert.deepEqual(got, {phase: 'note', ev: e.id, art: true, bottom: true, under: true, go: true, wide: true, texts: true}, `résultat de ${e.id} sur ${w} × ${h}`); }
+        await page.evaluate(() => { S.rogue.combat = null; });
+      }
+    }
+    assert.ok(new Set(notes126).size >= 6, 'écrans de résultat vérifiés : ' + [...new Set(notes126)].join());
+    await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.hp = r.player.maxHp; r.nodeType = 'mystery'; r.pending = {event: {id: 'altar'}}; r.phase = 'event'; RogueUI.draw(); });
+    await page.setViewportSize({width: 390, height: 844});
+    /* sans illustration livrée, le repli reste propre : arène floutée, aucune requête d'image */
+    assert.deepEqual(await page.evaluate(() => { RogueUI._art.delete('event_altar'); const r = S.rogue.run; r.pending = {event: {id: 'altar'}}; r.phase = 'event'; RogueUI.draw(); const el = document.getElementById('rogue'), out = [el.classList.contains('evt'), el.classList.contains('evart'), el.style.getPropertyValue('--evbg')]; RogueUI._art.add('event_altar'); return out; }), [true, false, '']);
     /* un seul choix (Autel de sang) : il est collé au titre et au bouton, en bas de l'écran */
     assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; r.pending = {event: {id: 'altar'}}; r.phase = 'event'; RogueUI.draw(); const box = document.querySelector('#rogue .dnjevbox').getBoundingClientRect(); return [document.querySelectorAll('#rogue .dnjevlist > *').length, box.top > innerHeight * .55, Math.round(innerHeight - box.bottom) <= 2]; }), [1, true, true]);
     /* illustration livrée : plein écran derrière un dégradé sombre vers le bas, et préchargée dès qu'une salle Mystère est à portée */
-    await page.route(/event_[a-z]+\.webp/, r => r.fulfill({status: 200, contentType: 'image/webp', body: Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64')}));
-    await page.evaluate(() => { RogueUI._art.add('event_altar'); RogueUI._art.add('event_stele'); const r = S.rogue.run; r.pending = {event: {id: 'altar'}}; r.phase = 'event'; RogueUI.draw(); });
+    await page.evaluate(() => { const r = S.rogue.run; r.pending = {event: {id: 'altar'}}; r.phase = 'event'; RogueUI.draw(); });
     assert.deepEqual(await page.evaluate(() => { const el = document.getElementById('rogue'), before = getComputedStyle(el, '::before'), after = getComputedStyle(el, '::after'); return [el.classList.contains('evart'), /event_altar\.webp/.test(before.backgroundImage), before.backgroundSize, before.filter, /gradient/.test(after.backgroundImage), /event_altar\.webp/.test(el.style.getPropertyValue('--evbg'))]; }), [true, true, 'cover', 'none', true, true]);
-    await page.evaluate(() => { const r = S.rogue.run, m = r.map.floors.flat().find(n => n.type === 'mystery'), from = r.map.floors[m.floor - 2].find(n => n.next.includes(m.id)); r.pending = null; r.phase = 'map'; r.floor = from.floor; r.nodeId = from.id; RogueUI.draw(); });
+    await page.evaluate(() => { RogueUI._pre.clear(); const r = S.rogue.run, m = r.map.floors.flat().find(n => n.type === 'mystery'), from = r.map.floors[m.floor - 2].find(n => n.next.includes(m.id)); r.pending = null; r.phase = 'map'; r.floor = from.floor; r.nodeId = from.id; RogueUI.draw(); });
     await page.waitForFunction(() => true); await page.waitForTimeout(400);
-    assert.ok(evRequests.includes('event_altar') && evRequests.includes('event_stele'), 'préchargées avec une salle Mystère à portée : ' + evRequests.join());
+    await page.waitForFunction(() => RogueUI.EVENTS().every(e => { const im = RogueUI._pre.get(e.file.replace('.webp', '')); return im && im.complete && im.naturalWidth === 720; }), null, {timeout: 8000}).catch(() => {});
+    assert.deepEqual(await page.evaluate(() => RogueUI.EVENTS().filter(e => { const im = RogueUI._pre.get(e.file.replace('.webp', '')); return !(im && im.complete && im.naturalWidth === 720); }).map(e => e.file)), [], 'les 11 illustrations sont préchargées et décodées dès qu’une salle Mystère est à portée');
     assert.equal(await page.evaluate(() => document.getElementById('rogue').classList.contains('evt')), false, 'la carte n’a pas le décor d’Événement');
     /* la suite d'un Événement garde le décor et la mise en page */
     await page.evaluate(() => { const r = S.rogue.run; r.hp = r.player.maxHp; r.potions = ['soin', 'rage', 'bouclier']; r.nodeType = 'mystery'; r.rng = 4; r.pending = {event: {id: 'coffre'}}; r.phase = 'event'; RogueUI.draw(); });
     await page.click('#rogue [data-rg="event"][data-k="open"]');
-    assert.deepEqual(await page.evaluate(() => { const el = document.getElementById('rogue'), box = el.querySelector('.dnjevbox'); return [S.rogue.run.phase, S.rogue.run.pending.ev, el.classList.contains('evt'), !!box, box && box.querySelector('h2').textContent, !!el.querySelector('.dnjevbox [data-rg="skip"]'), el.querySelectorAll('.dnjevbox [data-rg="potswap"]').length, Math.round(innerHeight - box.getBoundingClientRect().bottom) <= 2]; }), ['note', 'coffre', true, true, 'Coffre de l’Alchimiste', true, 3, true]);
+    assert.deepEqual(await page.evaluate(() => { const el = document.getElementById('rogue'), box = el.querySelector('.dnjevbox'); return [S.rogue.run.phase, S.rogue.run.pending.ev, el.classList.contains('evart') && getComputedStyle(el, '::before').backgroundImage.includes('event_coffre.webp'), !!box, box && box.querySelector('h2').textContent, !!el.querySelector('.dnjevbox [data-rg="skip"]'), el.querySelectorAll('.dnjevbox [data-rg="potswap"]').length, Math.round(innerHeight - box.getBoundingClientRect().bottom) <= 2]; }), ['note', 'coffre', true, true, 'Coffre de l’Alchimiste', true, 3, true]);
     await page.click('#rogue [data-rg="skip"]');
-    await page.evaluate(() => { RogueUI._art.delete('event_altar'); RogueUI._art.delete('event_stele'); });
-    await page.unroute(/event_[a-z]+\.webp/);
     /* v11.5 : Feu de camp vivant (lueur, braises, musique de repos) et effet de 500 ms sur le choix, sans que l'état en dépende */
     await page.evaluate(() => { const r = S.rogue.run; r.hp = 10; r.runes = [{id: 'lame'}, {id: 'echo'}, null, null]; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
     assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjsparks i').length, getComputedStyle(document.querySelector('#rogue .dnjfire'), ':before').animationName, getComputedStyle(document.querySelector('#rogue .dnjsparks i')).animationIterationCount, RogueMusic.mood, RogueMusic.TRACKS.camp]), [10, 'dnjFlicker', 'infinite', 'camp', 'music_feu'], 'Feu de camp : flamme qui vacille, braises en boucle, musique de repos');

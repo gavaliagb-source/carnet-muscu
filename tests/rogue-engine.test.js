@@ -801,13 +801,15 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
     /* v11.1 : une illustration par face de dé */
     ...Object.keys(Engine.Dice.FACES).map(f => 'face_' + f),
     /* v11.2 : illustrations de la Boutique */
-    'shop_booster', 'shop_combo', 'shop_scroll', 'shop_prisme', 'shop_trempe'].sort();
+    'shop_booster', 'shop_combo', 'shop_scroll', 'shop_prisme', 'shop_trempe',
+    /* v12.6 : une illustration par Événement */
+    ...['altar', 'mirror', 'smith', 'ambush', 'fontaine', 'stele', 'ombres', 'coffre', 'tome', 'colporteur', 'braises'].map(id => 'event_' + id)].sort();
   assert.deepEqual(listed, expected, 'les Runes, les 21 ennemis, les 4 potions, les 14 Reliques, les 3 décors, les 6 fonds de Biome et les 11 faces de dé');
   const weight = files.reduce((sum, f) => sum + fs.statSync(path.join(__dirname, '..', 'assets', 'dungeon', f)).size, 0);
   const faces = files.filter(f => f.startsWith('face_')).reduce((sum, f) => sum + fs.statSync(path.join(__dirname, '..', 'assets', 'dungeon', f)).size, 0);
   assert.ok(faces < 190e3, `poids des 15 faces de dé : ${Math.round(faces / 1024)} Ko`);
   assert.ok(!/c6f135/i.test(ui), 'plus de vert fluo dans le Donjon');
-  assert.ok(weight < 2.9e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+  assert.ok(weight < 3.5e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
 });
 
 /* ---------- 10.5.34 : Parchemins, Éditions, intérêts, passifs d'ennemis ---------- */
