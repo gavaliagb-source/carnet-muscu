@@ -1366,6 +1366,16 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.phase, S.rogue.run.gold]), ['map', 30], 'un Événement ne mène pas à la Boutique');
     await chest(); await page.click('#rogue [data-rg="event"][data-k="open"]'); await page.click('#rogue [data-rg="skip"]');
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.phase, S.rogue.run.gold, S.rogue.run.potions]), ['map', 40, ['soin', 'rage', 'bouclier']], 'sans choisir : les 2 potions deviennent +20 Or, rien n’est perdu');
+    /* v12.5.1 : les 9 Runes illustrées s'affichent en Boutique, en récompense et en combat, sans icône de repli */
+    const art9 = ['souvenir', 'resonance', 'torrent', 'acharnement', 'cambrioleur', 'deferlante', 'ardent', 'repeteur', 'ampli'];
+    const shown = sel => page.evaluate(async sel => { const out = []; for (const n of document.querySelectorAll(sel)) { const img = n.querySelector('img'); if (img && !img.complete) await new Promise(r => { img.onload = img.onerror = r; }); out.push(img && img.naturalWidth > 0 ? (img.getAttribute('src').match(/rune_([a-z]+)\.webp/) || [])[1] : 'repli'); } return out; }, sel);
+    for (let k = 0; k < art9.length; k += 3) { const ids = art9.slice(k, k + 3);
+      await page.evaluate(ids => { const r = S.rogue.run; S.rogue.combat = null; r.gold = 900; r.runes = r.runes.map(() => null); r.phase = 'shop'; r.nodeType = 'combat'; const o = RogueEngine.openShop(r, undefined, 'guardian'); o.shop.items = ids.map(id => ({id, price: 10, sold: false})); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}}); RogueUI.draw(); }, ids);
+      assert.deepEqual((await shown('#rogue [data-rg="tip"][data-k^="b"] .dnjrune')).slice(0, 3), ids, 'Boutique : ' + ids);
+      await page.evaluate(ids => { const r = S.rogue.run; r.phase = 'reward'; r.pending = {gold: 10, offer: ids, alt: 20, eds: {}}; RogueUI.draw(); }, ids);
+      assert.deepEqual(await shown('#rogue [data-rg="take"] .dnjrune'), ids, 'Récompense : ' + ids);
+      await page.evaluate(ids => { const r = S.rogue.run; r.pending = null; r.runes = r.runes.map((_, n) => ids[n] ? {id: ids[n]} : null); r.phase = 'combat'; S.rogue.combat = RogueEngine.startCombat(r, 'golem', 2, {sabotage: false, duel: false}); RogueUI.draw(); }, ids);
+      assert.deepEqual((await shown('#rogue .dnjslot .dnjrune')).slice(0, 3), ids, 'Combat : ' + ids); }
     /* v11.5 : Feu de camp vivant (lueur, braises, musique de repos) et effet de 500 ms sur le choix, sans que l'état en dépende */
     await page.evaluate(() => { const r = S.rogue.run; r.hp = 10; r.runes = [{id: 'lame'}, {id: 'echo'}, null, null]; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
     assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjsparks i').length, getComputedStyle(document.querySelector('#rogue .dnjfire'), ':before').animationName, getComputedStyle(document.querySelector('#rogue .dnjsparks i')).animationIterationCount, RogueMusic.mood, RogueMusic.TRACKS.camp]), [10, 'dnjFlicker', 'infinite', 'camp', 'music_feu'], 'Feu de camp : flamme qui vacille, braises en boucle, musique de repos');
