@@ -662,16 +662,16 @@ const RogueUI = (() => {
       else if (ev.t === 'roll' && ev.first) { if (ev.rolls > E.ROLLS) pendingAp = ev.rolls - E.ROLLS; }
       else if (ev.t === 'roll') {
         /* Roulement : chaque dé relancé décolle l'un après l'autre, et sa nouvelle face apparaît pendant qu'il tourne */
-        RogueSfx.play('reroll');
+        RogueSfx.play('reroll', ev.rolled.filter(Boolean).length);
         const dice = el ? [...el.querySelectorAll('.dnjdie')] : [];
         dice.forEach(n => n.classList.remove('roll'));
         if (el) void el.offsetWidth;
-        dice.forEach((n, k) => { if (ev.rolled[k]) { n.style.animationDelay = (k * 35) + 'ms'; const inner = n.querySelector('.dnjdiein'); if (inner) inner.style.animationDelay = (k * 35) + 'ms'; n.classList.remove('hot'); n.classList.add('roll'); } });
+        /* la nouvelle face est déjà posée sous le cube : elle apparaît à l'atterrissage */
+        dice.forEach((n, k) => { if (ev.rolled[k]) { const inner = n.querySelector('.dnjdiein'); if (inner) inner.innerHTML = faceHtml(ev.hand[k], 30); tumble(n, k, k * 45, ev.hand[k]); } });
         hurry();
-        await wait(200);
-        dice.forEach((n, k) => { const inner = n.querySelector('.dnjdiein'); if (ev.rolled[k] && inner) inner.innerHTML = faceHtml(ev.hand[k], 30); });
+        await wait(380);
         try { haptic(12); } catch (e) {}
-        await wait(360);
+        await wait(300);
       }
       else if (ev.t === 'win') {
         /* v12.4 : la cascade est allée au bout ; on montre les dégâts du tour et le surplus avant la mort de l'ennemi */
@@ -742,6 +742,8 @@ const RogueUI = (() => {
     busy = true; fast = false; pendingAp = 0; frozenNote = null; pactNote = null; gustNote = false; saboNote = null; foeRolled = false; tip = null; sel = -1;
     view = {ehp: c0.enemy.hp, emax: c0.enemy.maxHp, php: c0.player.hp, pmax: c0.player.maxHp, sh: c0.player.shield, guard: c0.enemy.guard, bleed: c0.enemy.bleed};
     if (el) el.classList.add('busy');
+    /* Lancer de barre : les dés sautent de la table au moment du clic */
+    if (action.type === 'volley' && el) { RogueSfx.play('toss'); el.querySelectorAll('.dnjdie').forEach((n, k) => { n.style.animationDelay = (k * 22) + 'ms'; n.classList.remove('toss'); void n.offsetWidth; n.classList.add('toss'); }); }
     hurry();
     await playback(out.events);
     busy = false; view = null;
@@ -752,7 +754,7 @@ const RogueUI = (() => {
     /* Nouveau tour : l'ennemi lance ses dés en premier (350 ms), les tiens suivent */
     hurry();
     if (foeRolled) rollFoe();
-    if (action.type === 'volley') { RogueSfx.play('reroll'); if (el) el.querySelectorAll('.dnjdie').forEach((n, k) => { n.style.animationDelay = (160 + k * 35) + 'ms'; n.classList.add('roll'); }); }
+    if (action.type === 'volley') { const c2 = combat(); RogueSfx.play('reroll', 5); if (el && c2) el.querySelectorAll('.dnjdie').forEach((n, k) => tumble(n, k, 160 + k * 45, c2.hand[k] && c2.hand[k].f)); }
     if (saboNote) { const n = saboNote.die + 1; RogueSfx.play(saboNote.k === 'brulure' ? 'hurt' : 'drop');
       float('.dnjdicebox', saboNote.k === 'brulure' ? t(`Brûlure : ton dé n° ${n} te coûtera ${saboNote.dmg} PV si tu ne le relances pas`, `Burn: your die no. ${n} will cost you ${saboNote.dmg} HP unless you reroll it`) : t(`Malédiction : ton dé n° ${n} est une Face Vide ce tour`, `Curse: your die no. ${n} is a Void face this turn`), 'note wide'); saboNote = null; }
     /* Relances bonus du nouveau tour (Parade parfaite, Métronome, Calice) : on le montre, sinon on ne comprend pas pourquoi on en a 3 */
@@ -760,6 +762,30 @@ const RogueUI = (() => {
     if (gustNote) { float('.dnjdicebox', t('Tempête : −1 Relance ce tour', 'Storm: −1 Reroll this turn'), 'note wide'); gustNote = false; }
     if (pactNote) { RogueSfx.play('bleed'); popRune('pacte', '+1 ' + t('Relance', 'Reroll'), 'add'); if (pactNote.cost) float('.dnjme', '−' + pactNote.cost + ' ' + t('PV', 'HP'), 'hurt'); pactNote = null; }
     if (frozenNote) { float('.dnjdicebox', t(`Gel : ton dé n° ${frozenNote} ne peut pas être relancé ce tour`, `Frost: your die no. ${frozenNote} cannot be rerolled this turn`), 'note wide'); frozenNote = null; }
+  }
+  /* v12.7.1 : vrai lancer de dé. Un cube 3D (6 faces tirées du dé, la face finale devant) culbute en arc au-dessus de l'emplacement, puis le dé
+     se pose avec un écrasement et un petit rebond. Chaque dé a sa hauteur, son sens et son inclinaison. Le cube n'existe que le temps du lancer. */
+  let rolledKey = '';
+  function tumble(n, k, delay, final) {
+    if (!n) return;
+    const dur = Math.max(260, rogueMs(640, S.settings)), inner = n.querySelector('.dnjdiein'), r = run(), faces = (r && r.dice && r.dice[k]) || [final], dir = Math.random() < .5 ? -1 : 1;
+    n.querySelectorAll('.dnjcube').forEach(x => x.remove());
+    n.classList.remove('roll', 'hot'); void n.offsetWidth;
+    const set = (key, v) => n.style.setProperty(key, v);
+    set('--rdur', dur + 'ms'); set('--hz', (n.offsetWidth / 2).toFixed(1) + 'px'); set('--rz', (dir * (6 + Math.random() * 6)).toFixed(1) + 'deg'); set('--rh', -(24 + Math.round(Math.random() * 12)) + 'px');
+    /* le saut tire toujours vers le centre de la rangée : les dés des bords ne sortent jamais de l'écran */
+    set('--rx', ((2 - k) * (1.5 + Math.random() * 1.5)).toFixed(1) + 'px');
+    n.style.animationDelay = delay + 'ms'; if (inner) inner.style.animationDelay = delay + 'ms';
+    let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (!calm) {
+      const cube = document.createElement('span'), any = () => faces[Math.floor(Math.random() * faces.length)] || final;
+      cube.className = 'dnjcube' + (dir < 0 ? ' rev' : ''); cube.setAttribute('aria-hidden', 'true'); cube.style.animationDelay = delay + 'ms';
+      cube.innerHTML = [final, any(), any(), any(), any(), any()].map((f, m) => `<i class="c${m}" style="--fc:${KIND_I[(E.Dice.FACES[f] || E.Dice.FACES.epee).kind][1]}">${faceHtml(f, 30)}</i>`).join('');
+      n.appendChild(cube); setTimeout(() => { try { cube.remove(); } catch (e) {} }, delay + dur + 80);
+    }
+    n.classList.add('roll');
+    /* le choc de l'atterrissage, un peu différent pour chaque dé */
+    RogueSfx.play('land', k, (delay + dur * .58) / 1000);
   }
   function rollFoe() { if (!el) return; el.querySelectorAll('.dnjedie').forEach((n, k) => { n.style.animationDelay = (k * 60) + 'ms'; n.classList.remove('roll'); void n.offsetWidth; n.classList.add('roll'); }); RogueSfx.play('tick'); }
   function moveRune(from, to) {
@@ -1333,7 +1359,9 @@ const RogueUI = (() => {
     el.classList.toggle('evt', !!evId); el.classList.toggle('evart', !!evArt);
     if (evArt) el.style.setProperty('--evbg', `url(${ART_DIR}${eventArt(evId)}.webp)`); else el.style.removeProperty('--evbg');
     /* Début d'un combat : l'ennemi lance ses dés */
-    if (foeFresh && r && r.phase === 'combat' && !screen) { foeFresh = false; hurry(); rollFoe(); }
+    if (foeFresh && r && r.phase === 'combat' && !screen) { foeFresh = false; hurry(); rollFoe();
+      /* lancer initial : tes 5 dés tombent sur la table juste après ceux de l'ennemi */
+      const c1 = combat(); if (c1 && el) { RogueSfx.play('reroll', 5); el.querySelectorAll('.dnjdie').forEach((n, k) => { tumble(n, k, 260 + k * 45, c1.hand[k] && c1.hand[k].f); setTimeout(() => { try { n.classList.remove('roll'); } catch (e) {} }, 260 + k * 45 + rogueMs(640, S.settings) + 120); }); } }
     el.classList.toggle('shop', !!r && r.phase === 'shop' && screen !== 'grimoire');
     fitTop();
     if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'); if (here) here.scrollIntoView({block: 'center'}); }
@@ -2000,6 +2028,32 @@ const RogueUI = (() => {
 .dnjevbox>.dnjbtn{flex:none;width:100%}
 /* v12.6.1 : quand la boîte monte haut (5 Runes, ceinture pleine), un voile sombre la suit pour que le titre reste lisible sur l'illustration */
 .dnj.evart .dnjevbox:before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:-56px;bottom:0;pointer-events:none;background:linear-gradient(#0c0d1200 0,#0c0d12c4 56px,#0c0d12e0 100%)}
+/* v12.7.1 : dés en volume. La tranche du dé prend sa couleur, la face est creusée entre quatre arêtes biseautées, l'ombre au sol s'écarte quand le dé est levé. */
+.dnj .dnjdie{border-radius:13px;--side:color-mix(in srgb,var(--fc) 30%,#0a0b0e);--side2:color-mix(in srgb,var(--fc) 13%,#050608)}
+.dnjdiein{border-radius:13px;box-shadow:0 1px 0 var(--side),0 6px 0 var(--side),0 7.5px 0 var(--side2),0 13px 11px -5px #000e;background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 26%,#262b34),#12151a 78%)}
+.dnjdiein::after{border-radius:13px;box-shadow:inset 0 0 0 1.5px #ffffff2b,inset 0 3px 2px #ffffff4d,inset 3px 0 3px #ffffff1f,inset -3px 0 4px #000a,inset 0 -6px 7px #000d;
+  background:radial-gradient(120% 90% at 22% 12%,#ffffff2e 0,#fff0 42%),linear-gradient(155deg,#fff0 55%,#00000066 100%)}
+.dnjdiein::before{content:"";position:absolute;inset:4.5px;border-radius:9px;z-index:1;pointer-events:none;box-shadow:0 0 0 1px #00000073,0 0 0 2px #ffffff14,inset 0 1px 2px #000a}
+.dnj .dnjdie.lock .dnjdiein{box-shadow:0 1px 0 var(--side),0 7px 0 var(--side),0 8.5px 0 var(--side2),0 20px 14px -6px #000c}
+.dnjdie:active .dnjdiein{box-shadow:0 1px 0 var(--side),0 3px 0 var(--side),0 4px 0 var(--side2),0 7px 8px -4px #000e}
+/* le lancer : arc, culbute du cube, atterrissage écrasé et rebond */
+.dnjdie.roll{animation:dnjRoll var(--rdur,.64s) linear both,dnjRollSh var(--rdur,.64s) linear both;z-index:3}
+@keyframes dnjRollSh{0%,55%{box-shadow:0 0 0 0 #0000;background-color:#0000}}.dnjdie.roll .dnjdiein{animation:dnjRollIn var(--rdur,.64s) linear both}
+@keyframes dnjRoll{0%{transform:translate(0,0) rotate(0) scale(1);animation-timing-function:cubic-bezier(.2,.7,.4,1)}26%{transform:translate(var(--rx,3px),var(--rh,-30px)) rotate(var(--rz,10deg)) scale(1.06);animation-timing-function:cubic-bezier(.6,0,.9,.5)}
+  58%{transform:translate(0,2px) rotate(0) scale(1.09,.82);animation-timing-function:cubic-bezier(.2,.7,.4,1)}72%{transform:translate(0,-9px) rotate(calc(var(--rz,10deg) * -.25)) scale(.97,1.05);animation-timing-function:cubic-bezier(.6,0,.9,.5)}
+  85%{transform:translate(0,1px) rotate(0) scale(1.06,.93)}93%{transform:translate(0,-2px) scale(1)}100%{transform:translate(0,0) rotate(0) scale(1)}}
+@keyframes dnjRollIn{0%,54%{opacity:0}58%{opacity:1;filter:brightness(1.7)}100%{opacity:1;filter:brightness(1)}}
+.dnjcube{position:absolute;inset:0;z-index:2;pointer-events:none;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;animation:dnjCube var(--rdur,.64s) linear both}
+.dnjcube.rev{animation-name:dnjCubeRev}
+.dnjcube i{position:absolute;inset:0;border-radius:11px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 26%,#262b34),#12151a 78%);box-shadow:inset 0 0 0 1.5px #ffffff30,inset 0 0 9px #000c}
+.dnjcube .c0{transform:translateZ(var(--hz,28px))}.dnjcube .c1{transform:rotateY(180deg) translateZ(var(--hz,28px))}.dnjcube .c2{transform:rotateY(90deg) translateZ(var(--hz,28px))}
+.dnjcube .c3{transform:rotateY(-90deg) translateZ(var(--hz,28px))}.dnjcube .c4{transform:rotateX(90deg) translateZ(var(--hz,28px))}.dnjcube .c5{transform:rotateX(-90deg) translateZ(var(--hz,28px))}
+@keyframes dnjCube{0%{opacity:1;transform:perspective(420px) scale(.8) rotateX(0) rotateY(0)}26%{transform:perspective(420px) scale(.86) rotateX(-290deg) rotateY(200deg)}54%{opacity:1;transform:perspective(420px) scale(.82) rotateX(-700deg) rotateY(352deg)}58%{opacity:1;transform:perspective(420px) scale(.96) rotateX(-720deg) rotateY(360deg)}60%,100%{opacity:0;transform:perspective(420px) scale(1) rotateX(-720deg) rotateY(360deg)}}
+@keyframes dnjCubeRev{0%{opacity:1;transform:perspective(420px) scale(.8) rotateX(0) rotateY(0)}26%{transform:perspective(420px) scale(.86) rotateX(250deg) rotateY(-230deg)}54%{opacity:1;transform:perspective(420px) scale(.82) rotateX(705deg) rotateY(-352deg)}58%{opacity:1;transform:perspective(420px) scale(.96) rotateX(720deg) rotateY(-360deg)}60%,100%{opacity:0;transform:perspective(420px) scale(1) rotateX(720deg) rotateY(-360deg)}}
+.dnjdie.toss{animation:dnjToss .26s cubic-bezier(.3,.7,.4,1) both}
+@keyframes dnjToss{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-13px) scale(1.07) rotate(-5deg)}75%{transform:translateY(1px) scale(1.05,.93)}100%{transform:translateY(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjdiein,.dnjdie.toss{animation:none}.dnjcube{display:none}}
 @media (max-height:680px){.dnjevbox{gap:7px;padding-bottom:10px;max-height:82%}.dnjevbox .dnjcamphead h2{font-size:20px}.dnjevbox .dnjcamphead p{font-size:12.5px;line-height:1.28}.dnjevlist{gap:7px}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);

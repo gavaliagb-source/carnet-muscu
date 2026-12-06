@@ -3,6 +3,8 @@
    Chaque son est court et sec, pensé pour s'enchaîner pendant un combo sans saturer. */
 const RogueSfx = (() => {
   const partial = (type, freq, t, dur, peak) => osc(type, freq, freq * .996, t, dur, peak, .002);
+  /* Un claquement de dé : clic aigu très court, corps boisé, et un souffle sec. p = hauteur (1 = normal), k = force. Rien ne dure plus de 40 ms. */
+  const knock = (t, p = 1, k = 1) => { osc('square', 2300 * p, 1300 * p, t, .012, .16 * k, .0005); osc('triangle', 760 * p, 430 * p, t, .032, .42 * k, .001); nz(t, .014, 'highpass', 4200, 0, 1, .42 * k, .0005); };
   const S_ = {
     /* Impact sourd : un « boum » grave qui descend, un claquement de chair et un petit clic d'attaque. k = force de 0,4 à 1 */
     /* v12.5 : n = rang du coup dans la cascade, le son monte d'un quart de ton à chaque coup (une octave au plus) */
@@ -31,11 +33,15 @@ const RogueSfx = (() => {
     /* Achat en Boutique : pièces qui tombent, puis un petit « clac » de tiroir */
     buy(t) { [0, .045, .09].forEach((d, k) => partial('sine', 1760 + k * 330, t + d, .12, .16)); partial('triangle', 2637, t + .15, .22, .14); hit(t + .16, .32); nz(t + .16, .03, 'highpass', 4500, 0, 1, .16, .001); },
     /* Relance : trois cartes battues, de plus en plus aiguës */
-    reroll(t) { [0, .055, .11].forEach((d, k) => { nz(t + d, .035, 'bandpass', 1800 + k * 700, 0, 2, .3, .002); osc('triangle', 420 + k * 140, 520 + k * 160, t + d, .045, .16, .002); }); partial('sine', 1320, t + .17, .14, .1); },
+    /* v12.7.1 : sons de dés secs et présents, jamais deux fois pareils (hauteur et timbre tirés au hasard à chaque dé).
+       reroll = les dés secoués et jetés : n claquements serrés. land = un dé qui touche la table, puis son petit rebond. toss = les dés quittent la table. */
+    reroll(t, n = 3) { const count = Math.max(2, Math.min(6, (n || 3) + 1)); for (let k = 0; k < count; k++) { const at = t + k * .034 + Math.random() * .012, p = .8 + Math.random() * .5; knock(at, p, 1 - k * .08); } },
+    land(t, n = 0, delay = 0) { const at = t + delay, p = (.86 + ((n * 37) % 5) * .07) * (.96 + Math.random() * .08); knock(at, p, .9); osc('sine', 150 * p, 70, at, .07, .5, .002); knock(at + .085 + Math.random() * .02, p * 1.18, .34); },
+    toss(t) { nz(t, .09, 'bandpass', 900, 2600, 1.2, .45, .01); for (let k = 0; k < 3; k++) knock(t + .01 + k * .028, 1 + Math.random() * .4, .75); },
     gold(t) { partial('sine', 1568, t, .16, .2); partial('sine', 2093, t + .07, .24, .2); },
     ap(t) { osc('triangle', 660, 990, t, .1, .25, .003); osc('triangle', 990, 1320, t + .08, .14, .22, .003); },
-    tick(t) { osc('triangle', 880, 860, t, .03, .14, .001); },
-    drop(t) { osc('triangle', 520, 390, t, .06, .22, .002); nz(t, .02, 'highpass', 3000, 0, 1, .12, .001); },
+    tick(t) { const p = .94 + Math.random() * .12; osc('square', 1500 * p, 900 * p, t, .018, .2, .001); osc('triangle', 620 * p, 420 * p, t, .03, .3, .001); nz(t, .01, 'highpass', 6000, 0, 1, .28, .0005); },
+    drop(t) { const p = .92 + Math.random() * .16; knock(t, .8 * p, .7); osc('sine', 170 * p, 80, t, .06, .45, .002); },
     enemy(t) { osc('sawtooth', 70, 110, t, .16, .22, .02); nz(t, .14, 'lowpass', 300, 600, 1, .25, .02); },
     /* Boss ou Gardien abattu : coup sourd, grondement, puis l'accord de victoire une octave plus bas */
     doom(t) { osc('sine', 110, 28, t, .95, 1, .004); osc('triangle', 170, 40, t, .5, .5, .003); nz(t + .02, .7, 'lowpass', 420, 70, 1, .55, .01); [262, 330, 392, 523].forEach((f, k) => { partial('triangle', f, t + .42 + k * .1, .7, .2); partial('sine', f / 2, t + .42 + k * .1, .6, .12); }); },
@@ -45,7 +51,7 @@ const RogueSfx = (() => {
   function play(name, arg, arg2) {
     try { if (!sfxOn() || !S_[name]) return; const c = ac(); S_[name](c.currentTime + .012, arg, arg2);
       /* v12.7 : la musique s'efface un court instant sous chaque effet, pour qu'il ressorte nettement */
-      try { RogueMusic.duck(); } catch (e) {} } catch (e) {}
+      try { RogueMusic.duck(name === 'land' ? arg2 : 0); } catch (e) {} } catch (e) {}
   }
   return {play, names: Object.keys(S_)};
 })();

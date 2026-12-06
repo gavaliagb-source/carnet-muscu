@@ -11,11 +11,12 @@
 const RogueMusic = (() => {
   /* Fichier .mp3 de chaque ambiance, dans assets/audio/. Une ambiance sans fichier est synthétisée. */
   const TRACKS = {calm: 'music_run', camp: 'music_run', fight: 'music_run', elite: 'music_run', guardian: 'music_run', boss: 'music_run', victory: 'music_victoire'};
-  /* Couleur de chaque ambiance : gain (1 = niveau normal), cut = fréquence du passe-bas en Hz, lift = dB de présence ajoutés autour de 2,8 kHz.
-     Le fichier est masterisé à −17 LUFS avec de la marge sous 0 dB : même au volume 100 % avec la montée de tension, rien ne sature. */
-  const QUIET = {gain: .68, cut: 3000, lift: 0}, NORMAL = {gain: 1, cut: 18000, lift: 0}, TENSE = {gain: 1.1, cut: 20000, lift: 2.5};
+  /* Couleur de chaque ambiance : gain (1 = niveau normal), cut = fréquence du passe-bas en Hz, lift = dB de présence ajoutés autour de 2,8 kHz,
+     bass = dB de poids ajoutés sous 110 Hz. v12.7.1 : calme nettement plus feutré (48 %, 1,4 kHz), tension plus perceptible (présence et poids).
+     Un limiteur en sortie de bus garantit qu'aucune crête ne dépasse −2,85 dB, même au volume 100 % : la tension ne sature jamais. */
+  const QUIET = {gain: .48, cut: 1400, lift: 0, bass: 0}, NORMAL = {gain: 1, cut: 18000, lift: 0, bass: 0}, TENSE = {gain: 1.12, cut: 20000, lift: 4, bass: 3};
   const TONE = {calm: QUIET, camp: QUIET, fight: NORMAL, elite: TENSE, guardian: TENSE, boss: TENSE, victory: NORMAL};
-  const TONE_TIME = .35;
+  const TONE_TIME = .35, LIMIT_TRIM = Math.pow(10, -1.71 / 20);
   /* SWAP : fondu entre deux ambiances. LOOP : fondu de la fin d'une piste vers son début. FILE_LEVEL : niveau des fichiers au volume 100 %. */
   const DIR = 'assets/audio/', LOOK = .35, TICK = 90, SWAP = .6, LOOP = 2.4, FILE_LEVEL = .8;
   const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
@@ -27,7 +28,7 @@ const RogueMusic = (() => {
   };
   /* Ambiances sans partition à elles : en synthèse, le Gardien reprend celle du Boss et la fin de run celle du calme */
   const SYNTH = {calm: 'calm', camp: 'calm', fight: 'fight', elite: 'fight', guardian: 'boss', boss: 'boss', victory: 'calm'};
-  let ctx = null, out = null, filter = null, bus = null, busCut = null, busLift = null, noiseBuf = null, timer = null, mood = null, wanted = null, step = 0, nextAt = 0, hidden = false;
+  let ctx = null, out = null, filter = null, bus = null, busCut = null, busLift = null, busBass = null, busEnd = null, noiseBuf = null, timer = null, mood = null, wanted = null, step = 0, nextAt = 0, hidden = false;
   /* decks : pour chaque ambiance, deux lecteurs du même fichier (le 2e sert au fondu de boucle). broken : fichiers qui n'ont pas pu se charger. */
   const decks = {}, broken = new Set();
   let fileTimer = null, synthOn = false, retry = null, loopWindow = LOOP;
@@ -47,7 +48,13 @@ const RogueMusic = (() => {
       bus = ctx.createGain(); bus.gain.value = 1;
       busCut = ctx.createBiquadFilter(); busCut.type = 'lowpass'; busCut.Q.value = .5; busCut.frequency.value = NORMAL.cut;
       busLift = ctx.createBiquadFilter(); busLift.type = 'peaking'; busLift.frequency.value = 2800; busLift.Q.value = .7; busLift.gain.value = 0;
-      bus.connect(busCut); busCut.connect(busLift); busLift.connect(ctx.destination);
+      busBass = ctx.createBiquadFilter(); busBass.type = 'lowshelf'; busBass.frequency.value = 110; busBass.gain.value = 0;
+      /* Limiteur : seuil −3 dB, rapport 20. Le compresseur Web Audio ajoute tout seul 1,71 dB de rattrapage avec ces réglages : busEnd les retire. */
+      busEnd = ctx.createGain(); busEnd.gain.value = LIMIT_TRIM;
+      bus.connect(busCut); busCut.connect(busLift); busLift.connect(busBass);
+      try { const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .003; lim.release.value = .15; busBass.connect(lim); lim.connect(busEnd); }
+      catch (e) { busBass.connect(busEnd); busEnd.gain.value = 1; }
+      busEnd.connect(ctx.destination);
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
@@ -138,15 +145,16 @@ const RogueMusic = (() => {
   function colour() {
     if (!ctx || !busCut) return;
     const k = toneOf(mood);
-    try { busCut.frequency.setTargetAtTime(k.cut, ctx.currentTime, TONE_TIME); busLift.gain.setTargetAtTime(k.lift, ctx.currentTime, TONE_TIME); } catch (e) {}
+    try { busCut.frequency.setTargetAtTime(k.cut, ctx.currentTime, TONE_TIME); busLift.gain.setTargetAtTime(k.lift, ctx.currentTime, TONE_TIME); busBass.gain.setTargetAtTime(k.bass, ctx.currentTime, TONE_TIME); } catch (e) {}
   }
-  /* Un effet sonore vient de partir : le bus de la musique baisse d'environ 5 dB en quelques millisecondes, puis remonte en un tiers de seconde.
+  /* Un effet sonore vient de partir : le bus de la musique baisse d'environ 7 dB en quelques millisecondes, puis remonte en un tiers de seconde.
      Pendant une cascade, les appels s'enchaînent et la musique reste en retrait jusqu'au dernier coup. */
-  const DUCK = .55;
-  let ducks = 0;
-  function duck() {
+  const DUCK = .45;
+  let ducks = 0, duckEnd = 0;
+  /* later = secondes avant que l'effet sonne (l'atterrissage d'un dé lancé) : la musique reste en retrait jusque-là */
+  function duck(later = 0) {
     if (!ctx || !bus || !mood || hidden) return;
-    try { const now = ctx.currentTime; bus.gain.cancelScheduledValues(now); bus.gain.setTargetAtTime(DUCK, now, .012); bus.gain.setTargetAtTime(1, now + .18, .2); ducks++; } catch (e) {}
+    try { const now = ctx.currentTime; duckEnd = Math.max(duckEnd, now + Math.max(0, Math.min(2, later || 0)) + .2); bus.gain.cancelScheduledValues(now); bus.gain.setTargetAtTime(DUCK, now, .012); bus.gain.setTargetAtTime(1, duckEnd, .2); ducks++; } catch (e) {}
   }
   function player(name) {
     const a = new Audio(DIR + name + '.mp3');
@@ -245,11 +253,11 @@ const RogueMusic = (() => {
   const deck = () => mood ? decks[TRACKS[mood]] : null;
   const state = () => ({mood, source: !mood || hidden ? null : synthOn ? 'synth' : deck() && deck().some(p => p.on) ? 'file' : null,
     file: deck() ? TRACKS[mood] : null, time: deck() ? Math.max(...deck().map(p => p.on ? p.a.currentTime : 0)) : 0,
-    level: deck() ? Math.max(...deck().map(p => p.level)) : 0, tone: {...toneOf(mood)}, cut: busCut ? Math.round(busCut.frequency.value) : null, lift: busLift ? +busLift.gain.value.toFixed(2) : null, players: Object.values(decks).flat().filter(p => p.on).length, broken: [...broken]});
+    level: deck() ? Math.max(...deck().map(p => p.level)) : 0, tone: {...toneOf(mood)}, cut: busCut ? Math.round(busCut.frequency.value) : null, lift: busLift ? +busLift.gain.value.toFixed(2) : null, bass: busBass ? +busBass.gain.value.toFixed(2) : null, players: Object.values(decks).flat().filter(p => p.on).length, broken: [...broken]});
   /* Tests : fait croire que la piste arrive à sa fin (fenêtre de boucle très large), pour vérifier le fondu de boucle sans attendre 2 minutes */
   const _loopWindow = seconds => { loopWindow = seconds == null ? LOOP : seconds; };
   const _reset = () => { for (const [name, pair] of Object.entries(decks)) { pair.forEach(p => { try { p.a.pause(); } catch (e) {} }); delete decks[name]; } broken.clear(); stopSynth(); mood = null; };
-  return {play, stop, duck, DUCK, get _ducks() { return ducks; }, get _busIn() { return bus; }, settingsRows, MOODS, TRACKS, TONE, FILE_LEVEL, LOOP, state, get _bus() { return busLift; }, _loopWindow, _reset, get mood() { return mood; }, get playing() { const s = state(); return !!s.source; }, volume};
+  return {play, stop, duck, DUCK, get _ducks() { return ducks; }, get _busIn() { return bus; }, settingsRows, MOODS, TRACKS, TONE, FILE_LEVEL, LOOP, state, get _bus() { return busEnd; }, _loopWindow, _reset, get mood() { return mood; }, get playing() { const s = state(); return !!s.source; }, volume};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueMusic;

@@ -1558,9 +1558,11 @@ test('musique : les 5 pistes annoncées existent dans assets/audio, en MP3 lége
   global.document = undefined; const Music = require('../rogue-music.js'), T = Music.TONE;
   assert.deepEqual(Object.keys(T).sort(), Object.keys(tracks).sort());
   assert.ok(T.calm === T.camp && T.elite === T.guardian && T.guardian === T.boss);
-  assert.deepEqual(T.fight, {gain: 1, cut: 18000, lift: 0});
-  assert.ok(T.calm.gain >= .6 && T.calm.gain < .8 && T.calm.cut >= 2500 && T.calm.cut <= 4000 && T.calm.lift === 0, 'calme : légèrement moins fort, passe-bas un peu plus fermé');
-  assert.ok(T.boss.gain > 1 && T.boss.gain <= 1.12 && T.boss.lift > 0 && T.boss.lift <= 3 && T.boss.cut >= T.fight.cut, 'tension : légère, jamais agressive');
+  assert.deepEqual(T.fight, {gain: 1, cut: 18000, lift: 0, bass: 0});
+  assert.deepEqual(T.calm, {gain: .48, cut: 1400, lift: 0, bass: 0}, 'v12.7.1 : calme nettement plus feutré');
+  assert.ok(T.boss.gain > 1 && T.boss.gain <= 1.12 && T.boss.lift >= 3.5 && T.boss.lift <= 4.5 && T.boss.bass >= 2 && T.boss.bass <= 3.5 && T.boss.cut >= T.fight.cut, 'tension : perceptible, jamais agressive');
+  assert.ok(/createDynamicsCompressor/.test(src) && /lim\.threshold\.value = -3/.test(src), 'un limiteur protège la sortie de la musique');
+  assert.equal(Music.DUCK, .45);
   assert.ok(Music.FILE_LEVEL * T.boss.gain <= .9, 'au volume 100 %, le gain de la piste reste sous 1 : pas de saturation');
   const dir = path.join(__dirname, '..', 'assets', 'audio'), files = fs.readdirSync(dir).sort();
   assert.deepEqual(files, [...new Set(Object.values(tracks))].map(n => n + '.mp3').sort());
