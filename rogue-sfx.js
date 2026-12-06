@@ -43,7 +43,9 @@ const RogueSfx = (() => {
     lose(t) { [392, 330, 262, 196].forEach((f, k) => partial('triangle', f, t + k * .14, .5, .2)); osc('sine', 98, 49, t + .5, .7, .5, .01); }
   };
   function play(name, arg, arg2) {
-    try { if (!sfxOn() || !S_[name]) return; const c = ac(); S_[name](c.currentTime + .012, arg, arg2); } catch (e) {}
+    try { if (!sfxOn() || !S_[name]) return; const c = ac(); S_[name](c.currentTime + .012, arg, arg2);
+      /* v12.7 : la musique s'efface un court instant sous chaque effet, pour qu'il ressorte nettement */
+      try { RogueMusic.duck(); } catch (e) {} } catch (e) {}
   }
   return {play, names: Object.keys(S_)};
 })();

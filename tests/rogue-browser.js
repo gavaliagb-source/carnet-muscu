@@ -543,43 +543,62 @@ async function main() {
     const music = () => page.evaluate(() => RogueMusic.state());
     await page.evaluate(() => { S.settings.audioMute = false; S.settings.musicVol = 50; S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
     if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
-    await page.waitForFunction(() => { const s = RogueMusic.state(); return s.source === 'file' && s.time > .3 && s.level > .3; }, null, {timeout: 15000});
-    assert.deepEqual(await page.evaluate(() => [RogueMusic.state().mood, RogueMusic.state().file]), ['calm', 'music_exploration'], 'hall : piste d’exploration');
-    const calmAt = (await music()).time;
+    await page.waitForFunction(() => { const s = RogueMusic.state(); return s.source === 'file' && s.time > .3 && s.level > .2; }, null, {timeout: 15000});
+    assert.deepEqual(await page.evaluate(() => [RogueMusic.state().mood, RogueMusic.state().file]), ['calm', 'music_run'], 'hall : le thème de la run, en version calme');
+    const calmAt = (await music()).time, RogueMusicLevel = await page.evaluate(() => RogueMusic.FILE_LEVEL), RogueMusic_DUCK = await page.evaluate(() => RogueMusic.DUCK);
+    await page.waitForFunction(() => RogueMusic.state().cut < 3100, null, {timeout: 6000});
+    const quiet0 = await music();
     await page.evaluate(() => { const E = RogueEngine, r = E.newRun({seed: 4, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'})}); S.rogue.run = {...r, id: 'mu', phase: 'combat', floor: 1, nodeId: r.map.floors[0][0].id, path: [], top: 12, infWins: 0, bossDown: false};
       const c = E.startCombat(S.rogue.run, 'loup', 1); c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
-    assert.equal((await music()).file, 'music_combat');
-    await page.waitForFunction(() => RogueMusic.state().players === 2, null, {timeout: 5000});
-    await page.waitForFunction(() => { const s = RogueMusic.state(); return s.players === 1 && s.level > .3; }, null, {timeout: 6000});
-    for (const [setup, file, mood] of [[c => { c.guardian = true; }, 'music_gardien', 'guardian'], [c => { c.guardian = false; c.enemy.tier = 'boss'; }, 'music_boss', 'boss'], [c => { c.enemy.tier = 'mob'; S.rogue.run.infinite = true; }, 'music_boss', 'boss']]) {
+    /* v12.7 : un seul thème. Calme : niveau réduit et passe-bas fermé. Le combat ne relance pas la piste : elle continue, à son niveau normal et filtre ouvert. */
+    const quiet = quiet0;
+    assert.ok(Math.abs(quiet.level - .5 * RogueMusicLevel * .68) < .02 && quiet.cut <= 3100 && quiet.lift === 0, 'calme : ' + JSON.stringify(quiet));
+    assert.deepEqual([(await music()).file, (await music()).mood, (await music()).players], ['music_run', 'fight', 1], 'le combat garde la même piste, sans second lecteur');
+    await page.waitForFunction(() => { const s = RogueMusic.state(); return Math.abs(s.level - .5 * RogueMusic.FILE_LEVEL) < .005 && s.cut > 17000 && s.lift === 0; }, null, {timeout: 6000});
+    assert.ok((await music()).time >= calmAt && (await music()).time < calmAt + 9, 'la piste continue là où elle en était');
+    for (const [setup, mood] of [[c => { c.enemy.tier = 'elite'; }, 'elite'], [c => { c.enemy.tier = 'mob'; c.guardian = true; }, 'guardian'], [c => { c.guardian = false; c.enemy.tier = 'boss'; }, 'boss'], [c => { c.enemy.tier = 'mob'; S.rogue.run.infinite = true; }, 'boss']]) {
       await page.evaluate(fn => { (0, eval)('(' + fn + ')')(S.rogue.combat); RogueUI.draw(); }, setup.toString());
-      assert.deepEqual(await page.evaluate(() => [RogueMusic.state().file, RogueMusic.mood]), [file, mood]);
+      assert.deepEqual(await page.evaluate(() => [RogueMusic.state().file, RogueMusic.mood, RogueMusic.state().players]), ['music_run', mood, 1]);
+      /* tension : un peu plus de niveau et de présence, sans dépasser le plein niveau */
+      await page.waitForFunction(() => { const s = RogueMusic.state(); return Math.abs(s.level - .5 * RogueMusic.FILE_LEVEL * 1.1) < .005 && s.lift > 2.3 && s.lift <= 2.5 && s.cut > 19000; }, null, {timeout: 6000});
+      assert.ok((await music()).level < 1);
     }
-    await page.evaluate(() => { S.rogue.run.infinite = false; S.rogue.combat = null; S.rogue.run.phase = 'map'; RogueUI.draw(); });
-    await page.waitForFunction(t => { const s = RogueMusic.state(); return s.file === 'music_exploration' && s.time > t + .2 && s.players === 1; }, calmAt, {timeout: 8000});
-    assert.ok((await music()).time < calmAt + 6, 'la piste d’exploration reprend là où elle s’était arrêtée');
+    /* un combat normal après la tension : la présence retombe */
+    await page.evaluate(() => { S.rogue.run.infinite = false; RogueUI.draw(); });
+    await page.waitForFunction(() => { const s = RogueMusic.state(); return s.mood === 'fight' && Math.abs(s.level - .5 * RogueMusic.FILE_LEVEL) < .005 && s.lift < .1; }, null, {timeout: 6000});
+    /* Carte, Boutique, Feu de camp, Événement : la version calme de la même piste */
+    for (const [ph, mood] of [['map', 'calm'], ['camp', 'camp'], ['event', 'calm'], ['shop', 'calm']]) {
+      await page.evaluate(ph => { const E = RogueEngine, r = S.rogue.run; S.rogue.combat = null; r.nodeType = ph === 'camp' ? 'camp' : ph === 'event' ? 'mystery' : 'combat'; r.pending = ph === 'event' ? {event: {id: 'altar'}} : ph === 'shop' ? {shop: E.openShop(r, [], 'combat')} : null; r.phase = ph; RogueUI.draw(); }, ph);
+      assert.deepEqual(await page.evaluate(() => [RogueMusic.state().file, RogueMusic.mood, RogueMusic.state().players]), ['music_run', mood, 1], ph);
+    }
+    await page.waitForFunction(() => { const s = RogueMusic.state(); return Math.abs(s.level - .5 * RogueMusic.FILE_LEVEL * .68) < .005 && s.cut < 3200; }, null, {timeout: 6000});
+    await page.evaluate(() => { const r = S.rogue.run; r.pending = null; r.phase = 'map'; RogueUI.draw(); });
     /* Fondu de boucle : la fin de la piste se croise avec son début */
     await page.evaluate(() => RogueMusic._loopWindow(9999));
     await page.waitForFunction(() => RogueMusic.state().players === 2, null, {timeout: 5000});
     await page.evaluate(() => RogueMusic._loopWindow());
-    await page.waitForFunction(() => { const s = RogueMusic.state(); return s.players === 1 && s.time < 6 && s.level > .3; }, null, {timeout: 9000});
+    await page.waitForFunction(() => { const s = RogueMusic.state(); return s.players === 1 && s.time < 6 && s.level > .2; }, null, {timeout: 9000});
+    /* v12.7 : chaque effet sonore fait reculer la musique un court instant (environ −5 dB), puis elle revient ; une cascade la garde en retrait */
+    const duck127 = await page.evaluate(async () => { const wait = ms => new Promise(ok => setTimeout(ok, ms)), g = RogueMusic._busIn.gain, n = RogueMusic._ducks; S.settings.sfx = true;
+      RogueSfx.play('pop', 0); await wait(120); const low = g.value; for (let k = 1; k < 6; k++) { RogueSfx.play('mult', k); await wait(90); } const held = g.value; await wait(1300); return {low, held, back: g.value, calls: RogueMusic._ducks - n, level: RogueMusic.state().level}; });
+    assert.ok(duck127.low < .62 && duck127.low >= RogueMusic_DUCK - .01 && duck127.held < .65 && duck127.back > .97 && duck127.calls === 6 && duck127.level > .2, 'la musique s’efface sous les effets puis revient : ' + JSON.stringify(duck127));
     /* Fin de run : piste de victoire */
     await page.evaluate(() => RogueUI._endRun('quit'));
     assert.deepEqual(await page.evaluate(() => [RogueMusic.state().file, RogueMusic.mood]), ['music_victoire', 'victory']);
     await page.click('#rogue [data-rg="hall"]');
-    assert.equal((await music()).file, 'music_exploration');
+    assert.equal((await music()).file, 'music_run');
     /* Muet, puis pause en arrière-plan */
     await page.evaluate(() => { S.settings.audioMute = true; });
     await page.waitForFunction(() => RogueMusic.state().level === 0, null, {timeout: 5000});
     await page.evaluate(() => { S.settings.audioMute = false; });
-    await page.waitForFunction(() => RogueMusic.state().level > .3, null, {timeout: 5000});
+    await page.waitForFunction(() => RogueMusic.state().level > .2, null, {timeout: 5000});
     assert.deepEqual(await page.evaluate(() => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); document.dispatchEvent(new Event('visibilitychange')); const s = RogueMusic.state();
       const paused = [...Array(1)].map(() => [s.source, s.players]); Object.defineProperty(document, 'hidden', {configurable: true, get: () => false}); document.dispatchEvent(new Event('visibilitychange')); return [paused[0], RogueMusic.state().source]; }), [[null, 0], 'file'], 'arrière-plan : tout s’arrête, puis ça reprend');
     /* Un fichier introuvable ne bloque rien : la synthèse prend le relais pour cette ambiance */
-    await page.evaluate(() => { RogueMusic._reset(); RogueMusic.TRACKS.fight = 'music_absente'; const E = RogueEngine, r = E.newRun({seed: 4, player: E.playerStats({level: 20})}); S.rogue.run = {...r, id: 'mu2', phase: 'combat', floor: 1, nodeId: r.map.floors[0][0].id, path: [], top: 12, infWins: 0};
+    await page.evaluate(() => { RogueMusic._reset(); for (const k of Object.keys(RogueMusic.TRACKS)) if (RogueMusic.TRACKS[k] === 'music_run') RogueMusic.TRACKS[k] = 'music_absente'; const E = RogueEngine, r = E.newRun({seed: 4, player: E.playerStats({level: 20})}); S.rogue.run = {...r, id: 'mu2', phase: 'combat', floor: 1, nodeId: r.map.floors[0][0].id, path: [], top: 12, infWins: 0};
       S.rogue.combat = E.startCombat(S.rogue.run, 'loup', 1); RogueUI.draw(); });
-    await page.waitForFunction(() => RogueMusic.state().source === 'synth' && RogueMusic.state().broken.includes('fight'), null, {timeout: 8000});
-    await page.evaluate(() => { RogueMusic._reset(); RogueMusic.TRACKS.fight = 'music_combat'; S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
+    await page.waitForFunction(() => RogueMusic.state().source === 'synth' && RogueMusic.state().broken.includes('music_absente'), null, {timeout: 8000});
+    await page.evaluate(() => { RogueMusic._reset(); for (const k of Object.keys(RogueMusic.TRACKS)) if (RogueMusic.TRACKS[k] === 'music_absente') RogueMusic.TRACKS[k] = 'music_run'; S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
     await page.waitForFunction(() => RogueMusic.state().source === 'file', null, {timeout: 8000});
     if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
 
@@ -1457,7 +1476,7 @@ async function main() {
     await page.click('#rogue [data-rg="skip"]');
     /* v11.5 : Feu de camp vivant (lueur, braises, musique de repos) et effet de 500 ms sur le choix, sans que l'état en dépende */
     await page.evaluate(() => { const r = S.rogue.run; r.hp = 10; r.runes = [{id: 'lame'}, {id: 'echo'}, null, null]; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
-    assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjsparks i').length, getComputedStyle(document.querySelector('#rogue .dnjfire'), ':before').animationName, getComputedStyle(document.querySelector('#rogue .dnjsparks i')).animationIterationCount, RogueMusic.mood, RogueMusic.TRACKS.camp]), [10, 'dnjFlicker', 'infinite', 'camp', 'music_feu'], 'Feu de camp : flamme qui vacille, braises en boucle, musique de repos');
+    assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjsparks i').length, getComputedStyle(document.querySelector('#rogue .dnjfire'), ':before').animationName, getComputedStyle(document.querySelector('#rogue .dnjsparks i')).animationIterationCount, RogueMusic.mood, RogueMusic.TRACKS.camp]), [10, 'dnjFlicker', 'infinite', 'camp', 'music_run'], 'Feu de camp : flamme qui vacille, braises en boucle, musique de repos');
     await page.click('#rogue [data-rg="rest"]');
     assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run, el = document.getElementById('rogue'); return [r.phase, r.hp > 10, el.classList.contains('campfx'), !!el.querySelector('.dnjcampfx.rest'), !!el.querySelector('.dnjchoice.fxrest'), el.querySelector('.dnjchoice.rest .dnjhpmini i:last-child').style.width === Math.round(100 * r.hp / r.player.maxHp) + '%']; }), ['map', true, true, true, true, true], 'Se reposer : soin appliqué tout de suite, halo et barre de PV qui monte');
     await page.waitForFunction(() => !document.querySelector('#rogue.campfx') && !document.querySelector('#rogue .dnjcampfx') && document.getElementById('rogue').dataset.phase === 'map', null, {timeout: 5000});

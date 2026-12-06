@@ -1326,7 +1326,7 @@ const RogueUI = (() => {
     el.classList.toggle('ambient', lone || (!!r && !screen && ['event', 'note', 'ante', 'reward', 'bossWin'].includes(r.phase)));
     el.dataset.biome = r && r.biome ? r.biome : lone && hallBiome && E.BIOMES[hallBiome] && hallBiome !== 'catacombes' ? hallBiome : '';
     /* Musique : une piste pour le Gardien, une pour les Boss et tout le Mode Infini, une pour les combats, une pour la fin de run, et l'exploration partout ailleurs */
-    try { const c = combat(); RogueMusic.play(!r && screen === 'summary' ? 'victory' : r && !screen && r.phase === 'combat' && c ? (c.guardian ? 'guardian' : c.enemy.tier === 'boss' || r.infinite ? 'boss' : 'fight') : r && !screen && r.phase === 'camp' ? 'camp' : 'calm'); } catch (e) {}
+    try { const c = combat(); RogueMusic.play(!r && screen === 'summary' ? 'victory' : r && !screen && r.phase === 'combat' && c ? (c.guardian ? 'guardian' : c.enemy.tier === 'boss' || r.infinite ? 'boss' : c.enemy.tier === 'elite' ? 'elite' : 'fight') : r && !screen && r.phase === 'camp' ? 'camp' : 'calm'); } catch (e) {}
     el.classList.toggle('camp', !!r && r.phase === 'camp' && screen !== 'grimoire'); el.classList.remove('campfx');
     /* Événement (et sa suite) : son illustration en plein écran si elle est livrée */
     const evId = r && !screen && r.pending ? (r.phase === 'event' && r.pending.event ? r.pending.event.id : r.phase === 'note' ? r.pending.ev : null) : null, evArt = evId && ART.has(eventArt(evId));
