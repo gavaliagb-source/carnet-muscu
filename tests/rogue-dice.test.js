@@ -660,7 +660,7 @@ test('v12.1 Matériaux : un seul par dé, posés pour toute la run', () => {
   assert.deepEqual(Engine.startCombat({...run(), mats: ['verre', 'bois', null, null, 'lourd']}, 'golem', 1, {flat: true}).mats, ['verre', null, null, null, 'lourd']);
 });
 
-test('v12.1 Dé en Verre : face ×2, 25 % de chances de se briser à chaque volée, réparé au combat suivant', () => {
+test('v12.5.2 Dé en Verre : face ×2, 15 % de chances de se briser par Lancer de barre, puis il redevient un dé normal', () => {
   const plain = play(forged([], ['epee', 'or', 'bouclier', 'surcharge', 'poison']), 'volley');
   const glass = c => play(c, 'volley');
   /* ×2 sur chaque famille de face */
@@ -673,29 +673,39 @@ test('v12.1 Dé en Verre : face ×2, 25 % de chances de se briser à chaque vol�
   /* avec une combinaison : ×2 du Verre et multiplicateur de la Paire */
   const pair = glass(forged(['verre'], ['epee', 'epee', 'or', 'bouclier', 'surcharge']));
   assert.deepEqual(hits(pair.events).filter(h => !h.retrigger).map(h => h.base), [sw(2, 1.25, 1 + T.over), sw(1, 1.25, 1 + T.over)]);
-  /* bris : environ 1 volée sur 4, jamais sans Verre */
-  let broke = 0, total = 0;
-  for (let seed = 1; seed <= 400; seed++) { const out = glass({...forged(['verre'], ['epee', 'or', 'or', 'bouclier', 'surcharge']), drng: seed * 7919}); total++; if (out.events.some(e => e.t === 'shatter')) { broke++; assert.deepEqual(out.state.broken, [true, false, false, false, false]); } }
-  assert.ok(Math.abs(broke / total - .25) < .06, `bris : ${broke}/${total}`);
+  /* v12.5.2 : 15 % par Lancer de barre, jamais sans Verre */
+  assert.equal(Dice.MATS.verre.shatter, .15);
+  assert.ok(/15 %/.test(Dice.MATS.verre.desc[0]) && /dé normal/.test(Dice.MATS.verre.desc[0]) && /15%/.test(Dice.MATS.verre.desc[1]) && /normal die/.test(Dice.MATS.verre.desc[1]));
+  const rate = (over, hand) => { let broke = 0; for (let seed = 1; seed <= 600; seed++) { const out = glass({...forged(['verre'], hand, over), drng: seed * 7919}), n = out.events.filter(e => e.t === 'shatter').length; assert.ok(n <= 1, 'un seul bris par dé et par lancer'); broke += n; } return broke / 600; };
+  const alone = rate({}, ['epee', 'or', 'or', 'bouclier', 'surcharge']);
+  assert.ok(Math.abs(alone - .15) < .04, `bris : ${alone}`);
   for (let seed = 1; seed <= 40; seed++) assert.equal(glass({...forged([], ['epee', 'or', 'or', 'bouclier', 'surcharge']), drng: seed * 7919}).events.some(e => e.t === 'shatter'), false);
-  /* brisé : une Face Vide jusqu'à la fin du combat, ni relancée ni verrouillée, hors combinaison */
-  let c = forged(['verre', 'verre'], ['epee', 'epee', 'or', 'bouclier', 'surcharge']);
-  for (let k = 0; k < 60 && !c.broken[0]; k++) c = E12.act({...c, enemy: {...c.enemy, intent: {}}, esig: null}, {type: 'volley'}).state;
-  assert.equal(c.broken[0], true);
-  assert.deepEqual([c.hand[0].f, c.hand[0].dead, c.hand[0].lock], ['vide', true, false]);
-  assert.equal(E12.act(c, {type: 'lock', k: 0}).error, 'dead');
-  const rolled = play(c, 'reroll');
-  assert.deepEqual([rolled.state.hand[0].f, rolled.events[0].rolled[0]], ['vide', false]);
-  const dead = play({...c, hand: c.hand.map((h, k) => k ? {...h, f: 'or'} : h)}, 'volley');
-  assert.equal(hits(dead.events).length, 0);
-  assert.equal(dead.state.hand[0].f, 'vide', 'toujours brisé au tour suivant');
-  assert.equal(dead.events.some(e => e.t === 'shatter' && e.die === 0), false, 'un dé brisé ne se brise pas deux fois');
-  /* l'Huile de Miroir ne répare pas un dé brisé */
-  assert.equal(E12.act({...c, potions: ['miroir', null]}, {type: 'potion', slot: 0, from: 2, to: 0}).error, 'target');
-  /* combat suivant : réparé */
-  const next = Engine.startCombat({...run(), mats: ['verre', 'verre', null, null, null]}, 'golem', 2, {flat: true});
-  assert.deepEqual(next.broken, [false, false, false, false, false]);
-  assert.ok(next.hand.every(h => h.f !== 'vide' && !h.dead));
+  /* redéclenché plusieurs fois dans le même lancer (Résonance +, Écho Runique, Full) : toujours un seul tirage, donc la même chance */
+  const combo = ['epee', 'epee', 'epee', 'epee', 'or'], again = {runes: [{id: 'resonance', plus: true}, {id: 'repeteur'}, {id: 'lame'}, null, null]};
+  const plain4 = glass(forged(['verre'], combo)), echoed = glass(forged(['verre'], combo, again));
+  assert.ok(hits(echoed.events).length > hits(plain4.events).length, 'le dé est bien rejoué plusieurs fois');
+  const many = rate(again, combo);
+  assert.ok(Math.abs(many - .15) < .04, `bris avec redéclenchements : ${many}`);
+  assert.equal(many, rate({}, combo), 'exactement les mêmes bris, avec ou sans redéclenchement');
+  /* brisé : il perd son Verre et redevient un dé normal, tout de suite et pour le reste de la run */
+  let c = forged(['verre', 'verre'], ['epee', 'epee', 'or', 'bouclier', 'surcharge']), turns = 0;
+  while (c.mats[0] === 'verre' && turns++ < 200) c = E12.act({...c, hand: ['epee', 'epee', 'or', 'bouclier', 'surcharge'].map(f => ({f, lock: false})), enemy: {...c.enemy, intent: {}}, esig: null}, {type: 'volley'}).state;
+  assert.equal(c.mats[0], null);
+  assert.ok(c.hand.every(h => h.f !== 'vide' && !h.dead), 'aucun emplacement mort');
+  assert.equal(E12.act(c, {type: 'lock', k: 0}).error, undefined, 'il se verrouille et se relance comme un autre');
+  assert.equal(play(c, 'reroll').events[0].rolled[0], true);
+  const after = play({...c, mats: [null, null, null, null, null], hand: ['epee', 'or', 'or', 'bouclier', 'poison'].map(f => ({f, lock: false})), enemy: {...c.enemy, intent: {}}, esig: null}, 'volley');
+  assert.equal(hits(after.events)[0].base, sw(1, 1, 1), 'il joue sa face, sans le ×2');
+  assert.equal(after.events.some(e => e.t === 'shatter'), false, 'un dé normal ne se brise pas');
+  /* la perte suit la run : le combat suivant commence sans ce Verre, et la Trempe de Dé peut en reposer un */
+  const run0 = {...run(), mats: ['verre', 'verre', null, null, null]}, done = E12.finishCombat(run0, {...c, over: 'win'});
+  assert.equal(done.mats[0], null);
+  assert.deepEqual(done.mats.slice(2), [null, null, null]);
+  assert.equal(Engine.startCombat(done, 'golem', 2, {flat: true}).mats[0], null);
+  assert.deepEqual(Engine.setMat(done, 0, 'verre').mats[0], 'verre');
+  /* un combat sans bris laisse les Matériaux intacts */
+  const intact = Engine.startCombat(run0, 'golem', 1, {flat: true});
+  assert.deepEqual(E12.finishCombat(run0, {...intact, over: 'win'}).mats, ['verre', 'verre', null, null, null]);
   /* une Face Vide (Malédiction) sur un Dé en Verre n'est pas « jouée » : pas de bris */
   for (let seed = 1; seed <= 60; seed++) { const hex = {...forged(['verre'], ['vide', 'or', 'or', 'bouclier', 'surcharge']), drng: seed * 7919, cursed: 0}; assert.equal(glass(hex).events.some(e => e.t === 'shatter'), false); }
 });

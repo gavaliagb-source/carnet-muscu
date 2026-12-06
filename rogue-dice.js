@@ -25,9 +25,9 @@ const RogueDice = (() => {
     vide: {kind: 'V', x: 0, curse: true, name: ['Face Vide', 'Void face'], desc: ['Maudite pour ce tour : elle ne fait rien et ne compte dans aucune combinaison.', 'Cursed for this turn: it does nothing and counts in no combination.']}
   };
   /* Matériaux (v12.1) : le corps du dé. Un seul par dé, pour toute la run. x : multiplicateur de la valeur de la face.
-     shatter : chance de se briser à chaque volée (jusqu'à la fin du combat). shield : Bouclier donné si le dé est verrouillé. fixed : jamais relancé. */
+     shatter : chance de se briser, tirée une seule fois par Lancer de barre (v12.5.2 : le dé perd alors son Matériau et redevient un dé normal). shield : Bouclier donné si le dé est verrouillé. fixed : jamais relancé. */
   const MATS = {
-    verre: {x: 2, shatter: .25, name: ['Dé en Verre', 'Glass die'], desc: ['La valeur de sa face est ×2. À chaque fois qu’il est joué, 25 % de chances de se briser : il ne fait plus rien jusqu’à la fin du combat, puis il est réparé.', 'Its face is worth ×2. Each time it is played, 25% chance to shatter: it does nothing until the end of the fight, then it is repaired.']},
+    verre: {x: 2, shatter: .15, name: ['Dé en Verre', 'Glass die'], desc: ['La valeur de sa face est ×2. Après chaque Lancer de barre où il est joué, 15 % de chances de se briser : il perd son Verre et redevient un dé normal pour le reste de la run.', 'Its face is worth ×2. After each Bar launch where it is played, 15% chance to shatter: it loses its Glass and becomes a normal die again for the rest of the run.']},
     acier: {x: 1, shield: 15, name: ['Dé d’Acier', 'Steel die'], desc: ['S’il est verrouillé quand tu lances la barre : +15 Bouclier, en plus de sa face.', 'If it is locked when you launch the bar: +15 Shield, on top of its face.']},
     lourd: {x: 1.5, fixed: true, name: ['Dé Lourd', 'Heavy die'], desc: ['Sa face vaut +50 %, mais il reste sur son premier jet : impossible de le relancer.', 'Its face is worth +50%, but it stays on its first roll: it cannot be rerolled.']}
   };

@@ -735,7 +735,9 @@ const RogueEngine = (() => {
     if (P.length && !c.over) { const amount = Math.max(1, Math.round(c.player.baseDmg * T.poison * total(P) * m('P') * res('P'))); c.enemy.poison = (c.enemy.poison || 0) + amount; ev.push({t: 'poisoned', amount, total: c.enemy.poison}); }
     if (O.length) { const amount = Math.round(T.gold * total(O) * m('O') * res('O')); c.goldEarned += amount; ev.push({t: 'gold', amount}); }
     /* Dé en Verre : chaque dé joué peut se briser, jusqu'à la fin du combat */
-    if (!c.over) c.hand.forEach((h, i) => { if (matOf(c, i) === 'verre' && !h.dead && hand[i] !== 'vide' && drand(c) < Dice.MATS.verre.shatter) { c.broken = c.broken || c.dice.map(() => false); c.broken[i] = true; ev.push({t: 'shatter', die: i}); } });
+    /* v12.5.2 : un seul tirage par dé et par Lancer de barre, même si le dé a été redéclenché (Résonance, Écho). Brisé, il perd son Verre et
+       redevient un dé normal pour le reste de la run : il reste jouable, il ne vaut juste plus ×2. */
+    if (!c.over) c.hand.forEach((h, i) => { if (matOf(c, i) === 'verre' && !h.dead && hand[i] !== 'vide' && drand(c) < Dice.MATS.verre.shatter) { c.mats = c.dice.map((_, k) => k === i ? null : matOf(c, k)); ev.push({t: 'shatter', die: i}); } });
   }
   /* v12.5 : Lancer de barre en plus, avant le tour de l'ennemi. Cambrioleur : un 2e Lancer chaque tour. Déferlante : +1 Lancer après un Full, un Carré ou une Quinte
      (une fois par tour et par exemplaire). Les 5 dés se relancent tout seuls (sauf un Dé en Verre brisé) ; le sabotage de l'ennemi ne vaut que pour le 1er Lancer.
@@ -950,6 +952,8 @@ const RogueEngine = (() => {
     next.rng = combat.rng; next.runes = combat.runes.map(r => r ? {id: r.id, ...(r.plus ? {plus: true} : {}), ...(r.ed ? {ed: r.ed} : {}), ...(r.n ? {n: r.n} : {}), ...(r.on ? {on: true} : {}), ...(r.b ? {b: r.b} : {})} : null);
     next.nextAp = 0;
     next.gold = run.gold + combat.goldEarned; next.rerolled = false; next.potions = belt(combat.potions || run.potions);
+    /* Les Matériaux reviennent du combat : un Dé en Verre brisé a perdu le sien pour de bon */
+    if (Array.isArray(combat.mats)) next.mats = combat.mats.map(m => Dice.MATS[m] ? m : null);
     next.earned = [...new Set([...run.earned, ...unlocksFrom(run, combat)])];
     next.stats.perfectParries += s.perfectParries;
     for (const key of ['maxHit', 'maxBleed', 'maxActionsTurn', 'maxAttacksTurn']) next.stats[key] = Math.max(next.stats[key], s[key]);

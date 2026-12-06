@@ -1376,6 +1376,29 @@ async function main() {
       assert.deepEqual(await shown('#rogue [data-rg="take"] .dnjrune'), ids, 'Récompense : ' + ids);
       await page.evaluate(ids => { const r = S.rogue.run; r.pending = null; r.runes = r.runes.map((_, n) => ids[n] ? {id: ids[n]} : null); r.phase = 'combat'; S.rogue.combat = RogueEngine.startCombat(r, 'golem', 2, {sabotage: false, duel: false}); RogueUI.draw(); }, ids);
       assert.deepEqual((await shown('#rogue .dnjslot .dnjrune')).slice(0, 3), ids, 'Combat : ' + ids); }
+    /* v12.5.2 : en Boutique, « Aucune Relique » reste entier à côté d'un Or de run à 3 ou 4 chiffres, sur les deux tailles d'écran */
+    for (const [w, h] of [[390, 844], [360, 640]]) {
+      await page.setViewportSize({width: w, height: h});
+      for (const gold of [106, 999, 8888, 123456]) {
+        const got = await page.evaluate(g => { const r = S.rogue.run; S.rogue.combat = null; r.gold = g; r.relics = []; r.potions = ['soin', 'rage', 'bouclier']; r.phase = 'shop'; r.nodeType = 'combat'; const o = RogueEngine.openShop(r, undefined, 'combat'); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}}); RogueUI.draw();
+          const lab = document.querySelector('#rogue .dnjpurse .dnjnorel'), belt = document.querySelector('#rogue .dnjpurse .dnjbelt'), purse = document.querySelector('#rogue .dnjpurse > b'), range = document.createRange(); range.selectNodeContents(lab);
+          const text = [...range.getClientRects()], right = Math.max(...text.map(q => q.right)), pb = purse.getBoundingClientRect(), bb = belt.getBoundingClientRect();
+          return {text: lab.innerText.replace(/\s+/g, ' '), lines: new Set(text.map(q => Math.round(q.top))).size, cut: Math.round(Math.max(0, right - Math.min(bb.right, pb.left))), scroll: belt.scrollWidth - belt.clientWidth, gold: purse.innerText.replace(/\s+/g, ' ').trim(), goldIn: pb.right <= innerWidth && purse.scrollWidth <= purse.clientWidth + 1, font: parseFloat(getComputedStyle(lab).fontSize) >= 10, noScroll: document.documentElement.scrollWidth <= innerWidth}; }, gold);
+        assert.deepEqual({...got, gold: /OR DE RUN/i.test(got.gold) && (gold >= 1000 || got.gold.replace(/\D/g, '') === String(gold))}, {text: 'Aucune Relique', lines: 2, cut: 0, scroll: 0, gold: true, goldIn: true, font: true, noScroll: true}, `Boutique sans Relique, ${gold} Or, ${w} × ${h} : ${JSON.stringify(got)}`);
+      }
+    }
+    await page.setViewportSize({width: 390, height: 844});
+    await page.evaluate(() => { const r = S.rogue.run; r.gold = 100; r.pending = null; r.phase = 'map'; RogueUI.draw(); });
+    /* v12.5.2 : un Dé en Verre qui se brise redevient un dé normal jouable (plus d'emplacement mort) */
+    await forge(c => { c.enemy.intent = {}; c.esig = null; RogueEngine.ensureDice(c); c.mats = ['verre', null, null, null, null]; }, ['verre', null, null, null, null]);
+    let glassTurns = 0;
+    while (await page.evaluate(() => S.rogue.combat.mats[0]) === 'verre' && glassTurns++ < 60) { await page.evaluate(() => { const c = S.rogue.combat; c.enemy.intent = {}; c.esig = null; RogueEngine.ensureDice(c); RogueUI.draw(); }); await page.click('#rogue [data-rg="volley"]'); await idle(); }
+    assert.deepEqual(await page.evaluate(() => { const d = document.querySelectorAll('#rogue .dnjdie')[0], c = S.rogue.combat; return [c.mats[0], c.hand[0].dead || false, c.hand[0].f !== 'vide', d.classList.contains('mat-verre'), d.classList.contains('cracked'), !!d.querySelector('.dnjmatt')]; }), [null, false, true, false, false, false], 'après le bris : un dé normal, sans cadre de Verre ni fissure');
+    await page.click('#rogue [data-rg="die"][data-k="0"]');
+    assert.equal(await page.evaluate(() => S.rogue.combat.hand[0].lock), true, 'il se verrouille comme un autre');
+    await page.click('#rogue .dnjcombo');
+    assert.ok(/15 % de chances de se briser après chaque Lancer de barre/.test(await page.locator('#rogue .dnjpopin').innerText()), 'l’aide décrit le nouveau Verre');
+    await page.click('#rogue .dnjpopf [data-rg="untip"]');
     /* v11.5 : Feu de camp vivant (lueur, braises, musique de repos) et effet de 500 ms sur le choix, sans que l'état en dépende */
     await page.evaluate(() => { const r = S.rogue.run; r.hp = 10; r.runes = [{id: 'lame'}, {id: 'echo'}, null, null]; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
     assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjsparks i').length, getComputedStyle(document.querySelector('#rogue .dnjfire'), ':before').animationName, getComputedStyle(document.querySelector('#rogue .dnjsparks i')).animationIterationCount, RogueMusic.mood, RogueMusic.TRACKS.camp]), [10, 'dnjFlicker', 'infinite', 'camp', 'music_feu'], 'Feu de camp : flamme qui vacille, braises en boucle, musique de repos');
