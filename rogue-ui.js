@@ -763,26 +763,29 @@ const RogueUI = (() => {
     if (pactNote) { RogueSfx.play('bleed'); popRune('pacte', '+1 ' + t('Relance', 'Reroll'), 'add'); if (pactNote.cost) float('.dnjme', '−' + pactNote.cost + ' ' + t('PV', 'HP'), 'hurt'); pactNote = null; }
     if (frozenNote) { float('.dnjdicebox', t(`Gel : ton dé n° ${frozenNote} ne peut pas être relancé ce tour`, `Frost: your die no. ${frozenNote} cannot be rerolled this turn`), 'note wide'); frozenNote = null; }
   }
-  /* v12.7.1 : vrai lancer de dé. Un cube 3D (6 faces tirées du dé, la face finale devant) culbute en arc au-dessus de l'emplacement, puis le dé
-     se pose avec un écrasement et un petit rebond. Chaque dé a sa hauteur, son sens et son inclinaison. Le cube n'existe que le temps du lancer. */
-  let rolledKey = '';
+  /* v12.7.4 : chaque dé est un vrai cube 3D permanent (.dnjcube, 6 faces). La face avant (.dnjdiein) porte la face tirée ; les 5 autres portent
+     les autres faces réelles de ce dé, dans l'ordre de sa liste : ce qu'on voit sur le dessus et le flanc est donc fidèle au dé (faces forgées comprises).
+     Le lancer fait tourner ce même cube puis le ramène exactement à sa pose de repos : aucun échange d'élément à l'atterrissage. */
+  function cubeFaces(k, f) {
+    const c = combat(), r = run(), list = ((c && c.dice && c.dice[k]) || (r && r.dice && r.dice[k]) || []).slice(), at = list.indexOf(f);
+    const rest = at < 0 ? list : [...list.slice(at + 1), ...list.slice(0, at)];
+    while (rest.length < 5) rest.push(rest.length ? rest[rest.length % Math.max(1, list.length - 1)] : f);
+    /* ordre des faces du cube : c1 dos, c2 flanc droit, c3 flanc gauche, c4 dessus, c5 dessous. Le dessus et le flanc droit montrent les deux faces suivantes du dé. */
+    return [rest[2], rest[1], rest[3], rest[0], rest[4]];
+  }
+  const cubeSides = (k, f) => cubeFaces(k, f).map((x, m) => `<i class="c${m + 1}">${faceHtml(x, 30)}</i>`).join('');
   function tumble(n, k, delay, final) {
     if (!n) return;
-    const dur = Math.max(260, rogueMs(640, S.settings)), inner = n.querySelector('.dnjdiein'), r = run(), faces = (r && r.dice && r.dice[k]) || [final], dir = Math.random() < .5 ? -1 : 1;
-    n.querySelectorAll('.dnjcube').forEach(x => x.remove());
+    const dur = Math.max(260, rogueMs(640, S.settings)), cube = n.querySelector('.dnjcube'), dir = Math.random() < .5 ? -1 : 1;
     n.classList.remove('roll', 'hot'); void n.offsetWidth;
     const set = (key, v) => n.style.setProperty(key, v);
-    set('--rdur', dur + 'ms'); set('--hz', (n.offsetWidth / 2).toFixed(1) + 'px'); set('--rz', (dir * (6 + Math.random() * 6)).toFixed(1) + 'deg'); set('--rh', -(24 + Math.round(Math.random() * 12)) + 'px');
+    set('--rdur', dur + 'ms'); set('--rz', (dir * (6 + Math.random() * 6)).toFixed(1) + 'deg'); set('--rh', -(24 + Math.round(Math.random() * 12)) + 'px');
     /* le saut tire toujours vers le centre de la rangée : les dés des bords ne sortent jamais de l'écran */
     set('--rx', ((2 - k) * (1.5 + Math.random() * 1.5)).toFixed(1) + 'px');
-    n.style.animationDelay = delay + 'ms'; if (inner) inner.style.animationDelay = delay + 'ms';
-    let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    if (!calm) {
-      const cube = document.createElement('span'), any = () => faces[Math.floor(Math.random() * faces.length)] || final;
-      cube.className = 'dnjcube' + (dir < 0 ? ' rev' : ''); cube.setAttribute('aria-hidden', 'true'); cube.style.animationDelay = delay + 'ms';
-      cube.innerHTML = [final, any(), any(), any(), any(), any()].map((f, m) => `<i class="c${m}" style="--fc:${KIND_I[(E.Dice.FACES[f] || E.Dice.FACES.epee).kind][1]}">${faceHtml(f, 30)}</i>`).join('');
-      n.appendChild(cube); setTimeout(() => { try { cube.remove(); } catch (e) {} }, delay + dur + 80);
-    }
+    /* le dé prend tout de suite la teinte et les faces de son nouvel état : pas de couleur de l'ancienne face à l'atterrissage */
+    if (final && E.Dice.FACES[final]) set('--fc', KIND_I[E.Dice.FACES[final].kind][1]);
+    n.style.animationDelay = delay + 'ms';
+    if (cube) { cube.classList.toggle('rev', dir < 0); cube.style.animationDelay = delay + 'ms'; if (final) cubeFaces(k, final).forEach((f, m) => { const side = cube.querySelector('.c' + (m + 1)); if (side) side.innerHTML = faceHtml(f, 30); }); }
     n.classList.add('roll');
     /* le choc de l'atterrissage, un peu différent pour chaque dé */
     RogueSfx.play('land', k, (delay + dur * .58) / 1000);
@@ -1087,7 +1090,7 @@ const RogueUI = (() => {
     const mirroring = aim && aim.id === 'miroir';
     const dice = c.hand.map((h, n) => { const d = D.FACES[h.f], mat = mats[n], real = D.FACES[hand[n]], ice = can.frozen === n, fire = can.burnt === n, hex = can.cursed === n, hot = k.id && k.kinds.includes(k.as[n]);
       const pick = mirroring && (aim.from == null ? !hex : aim.from !== n && c.hand[aim.from].f !== h.f);
-      return `<button class="dnjdie${h.lock ? ' lock' : ''}${ice ? ' frozen' : ''}${fire ? ' burnt' : ''}${hex ? ' cursed' : ''}${hot ? ' hot' : ''}${mat ? ' mat-' + mat : ''}${h.dead ? ' cracked' : ''}${mirroring && aim.from === n ? ' src' : ''}${pick ? ' pick' : ''}" style="--fc:${KIND_I[real.kind][1]}${mat ? ';--mc:' + MAT_UI[mat][0] : ''}" data-rg="die" data-k="${n}" aria-pressed="${h.lock}" aria-label="${t('Dé', 'Die')} ${n + 1} : ${esc(name(d.name))}${h.lock ? ', ' + t('verrouillé', 'locked') : ''}${ice ? ', ' + t('gelé', 'frozen') : ''}${fire ? ', ' + t('en flammes', 'on fire') : ''}${hex ? ', ' + t('maudit', 'cursed') : ''}${mat ? ', ' + esc(name(D.MATS[mat].name)) : ''}${h.dead ? ', ' + t('brisé', 'shattered') : ''}${d.copy ? ', ' + t('copie', 'copies') + ' ' + esc(name(real.name)) : ''}"><span class="dnjdiein">${faceHtml(h.f, 30)}</span><i class="dnjtf"></i><i class="dnjsf"></i>${mat ? `<u class="dnjmatt">${matName(mat)}</u>` : ''}${d.copy ? `<b class="dnjecho">${i(KIND_I[real.kind][0], 12)}</b>` : ''}${real.grow ? `<i class="dnjcnt">+${R.fmt(grown(n))}</i>` : ''}${h.lock || ice ? `<s>${i(ice ? 'snow' : 'lock', 12)}</s>` : ''}${fire ? `<em class="dnjsabo">${i('camp', 11)}−${R.fmt(can.burn)}</em>` : ''}${hex ? `<em class="dnjsabo">${i('skull', 11)}</em>` : ''}${(h.lock || ice) && !hex && !h.dead ? `<q class="dnjdval" style="--fc:${KIND_I[k.as[n]][1]}">${dieValue(n)}</q>` : ''}</button>`; }).join('');
+      return `<button class="dnjdie${h.lock ? ' lock' : ''}${ice ? ' frozen' : ''}${fire ? ' burnt' : ''}${hex ? ' cursed' : ''}${hot ? ' hot' : ''}${mat ? ' mat-' + mat : ''}${h.dead ? ' cracked' : ''}${mirroring && aim.from === n ? ' src' : ''}${pick ? ' pick' : ''}" style="--fc:${KIND_I[real.kind][1]}${mat ? ';--mc:' + MAT_UI[mat][0] : ''}" data-rg="die" data-k="${n}" aria-pressed="${h.lock}" aria-label="${t('Dé', 'Die')} ${n + 1} : ${esc(name(d.name))}${h.lock ? ', ' + t('verrouillé', 'locked') : ''}${ice ? ', ' + t('gelé', 'frozen') : ''}${fire ? ', ' + t('en flammes', 'on fire') : ''}${hex ? ', ' + t('maudit', 'cursed') : ''}${mat ? ', ' + esc(name(D.MATS[mat].name)) : ''}${h.dead ? ', ' + t('brisé', 'shattered') : ''}${d.copy ? ', ' + t('copie', 'copies') + ' ' + esc(name(real.name)) : ''}"><span class="dnjcube" aria-hidden="true"><span class="dnjdiein c0">${faceHtml(h.f, 30)}</span>${cubeSides(n, h.f)}</span>${mat ? `<u class="dnjmatt">${matName(mat)}</u>` : ''}${d.copy ? `<b class="dnjecho">${i(KIND_I[real.kind][0], 12)}</b>` : ''}${real.grow ? `<i class="dnjcnt">+${R.fmt(grown(n))}</i>` : ''}${h.lock || ice ? `<s>${i(ice ? 'snow' : 'lock', 12)}</s>` : ''}${fire ? `<em class="dnjsabo">${i('camp', 11)}−${R.fmt(can.burn)}</em>` : ''}${hex ? `<em class="dnjsabo">${i('skull', 11)}</em>` : ''}${(h.lock || ice) && !hex && !h.dead ? `<q class="dnjdval" style="--fc:${KIND_I[k.as[n]][1]}">${dieValue(n)}</q>` : ''}</button>`; }).join('');
     /* Potion à cible : le bandeau de combinaison laisse la place à la consigne, sans bouger le reste */
     const aimBar = aim ? `<div class="dnjaim" role="status">${potBtn(aim.id)}<span>${aim.id === 'entrave' ? t('Touche un dé de l’ennemi pour le briser.', 'Tap one of the enemy’s dice to break it.') : aim.from == null ? t('Touche le dé à copier.', 'Tap the die to copy.') : t(`Dé n° ${aim.from + 1} choisi. Touche le dé qui prend sa face.`, `Die no. ${aim.from + 1} picked. Tap the die that takes its face.`)}</span><button data-rg="unaim">${t('Annuler', 'Cancel')}</button></div>` : '';
     const rollBtn = can.rolls > 0 || !can.force ? `<button class="dnjbtn" data-rg="roll" ${can.reroll ? '' : 'aria-disabled="true"'}>${i('repeat', 16)} ${t('Relancer', 'Reroll')} (${can.rolls}/${can.rollsMax})</button>`
@@ -2028,46 +2031,50 @@ const RogueUI = (() => {
 .dnjevbox>.dnjbtn{flex:none;width:100%}
 /* v12.6.1 : quand la boîte monte haut (5 Runes, ceinture pleine), un voile sombre la suit pour que le titre reste lisible sur l'illustration */
 .dnj.evart .dnjevbox:before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:-56px;bottom:0;pointer-events:none;background:linear-gradient(#0c0d1200 0,#0c0d12c4 56px,#0c0d12e0 100%)}
-/* v12.7.2 : chaque dé est un cube vu de trois quarts, en permanence : la face avant (les icônes, inchangées), la face du dessus éclairée et le flanc droit
-   dans l'ombre, avec leurs arêtes. Projection oblique en 2D (skew) : aucun coût 3D au repos, identique sur iOS. --dz = profondeur du cube.
-   Le bouton est la face avant : cadres, matériaux et pastilles restent alignés dessus. Le dessus et le flanc dépassent en haut et à droite. */
-.dnjdice{--dz:clamp(14px,4.3vw,19px)}
-.dnj .dnjdie{border-radius:6px;min-height:0;width:calc(100% - var(--dz));margin-top:var(--dz);justify-self:start;background:none;
-  --top1:color-mix(in srgb,var(--fc) 46%,#59616e);--top2:color-mix(in srgb,var(--fc) 30%,#2b313a);--side1:color-mix(in srgb,var(--fc) 20%,#15181d);--side2:color-mix(in srgb,var(--fc) 9%,#07080a)}
-.dnjdiein{border-radius:6px;box-shadow:calc(var(--dz) * .55) calc(var(--dz) * .75) 11px -3px #000e;background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 26%,#262b34),#12151a 78%)}
-.dnjdiein::after{border-radius:6px;box-shadow:inset 0 0 0 1.5px #ffffff30,inset 0 2px 1px #ffffff59,inset -2px 0 1px #ffffff26,inset 2px 0 3px #0009,inset 0 -5px 7px #000c;
-  background:radial-gradient(120% 90% at 78% 8%,#ffffff2b 0,#fff0 42%),linear-gradient(200deg,#fff0 55%,#00000066 100%)}
-.dnjdie .dnjtf,.dnjdie .dnjsf{position:absolute;display:block;pointer-events:none;box-sizing:border-box}
-.dnjdie .dnjtf{left:0;bottom:100%;width:100%;height:var(--dz);transform-origin:0 100%;transform:skewX(-45deg);border-radius:3px 3px 0 0;
-  background:linear-gradient(0deg,var(--top1),var(--top2));box-shadow:inset 0 0 0 1px #ffffff38,inset 0 -1px 0 #ffffff66,inset 0 4px 6px #0005}
-.dnjdie .dnjsf{left:100%;top:0;width:var(--dz);height:100%;transform-origin:0 0;transform:skewY(-45deg);border-radius:0 3px 3px 0;
-  background:linear-gradient(90deg,var(--side1),var(--side2));box-shadow:inset 0 0 0 1px #ffffff1c,inset 1px 0 0 #ffffff40,inset 0 -8px 10px #0008}
-/* verrouillé : le cube est levé, son ombre s'écarte, et le dessus et le flanc prennent le liseré doré */
-.dnj .dnjdie.lock .dnjdiein{box-shadow:calc(var(--dz) * .9) calc(var(--dz) * 1.25) 14px -3px #000c}
-.dnjdie.lock .dnjtf,.dnjdie.hot .dnjtf{box-shadow:inset 0 0 0 1.5px #ffd24a,inset 0 4px 6px #0005}.dnjdie.lock .dnjsf,.dnjdie.hot .dnjsf{box-shadow:inset 0 0 0 1.5px #c79a2a,inset 0 -8px 10px #0008}
-.dnjdie.frozen .dnjtf,.dnjdie.frozen .dnjsf{filter:saturate(.4) brightness(1.15)}.dnjdie.cracked .dnjtf,.dnjdie.cracked .dnjsf{filter:grayscale(1) brightness(.6)}
-.dnjdie:active .dnjdiein{box-shadow:3px 4px 6px -3px #000e}
-/* la pastille du verrou se pose sur l'arête du flanc : elle ne touche plus l'étiquette du matériau, à gauche */
-.dnj .dnjdie s{right:calc(-1 * var(--dz) + 1px);top:-9px}.dnjdie u.dnjmatt{left:-5px;letter-spacing:0}
-.dnjdie.roll .dnjtf,.dnjdie.roll .dnjsf{animation:dnjRollIn var(--rdur,.64s) linear both;animation-delay:inherit}
-/* le lancer : arc, culbute du cube, atterrissage écrasé et rebond */
-.dnjdie.roll{animation:dnjRoll var(--rdur,.64s) linear both,dnjRollSh var(--rdur,.64s) linear both;z-index:3}
-@keyframes dnjRollSh{0%,55%{box-shadow:0 0 0 0 #0000;background-color:#0000}}.dnjdie.roll .dnjdiein{animation:dnjRollIn var(--rdur,.64s) linear both}
+/* v12.7.4 : dés du combat = vrais cubes 3D permanents, posés de trois quarts. Tout l'état du dé se lit sur le cube lui-même :
+   icônes des faces (inchangées), matériau sur les 6 faces, liseré d'état (combinaison, verrou, gel, brûlure, malédiction) sur les arêtes.
+   Le bouton ne dessine plus rien : ::before = halo d'état derrière le cube, ::after = ombre au sol.
+   Attention : jamais d'opacity, de filter ni d'overflow sur .dnjcube, sinon le navigateur aplatit le cube. */
+.dnjdice{--cell:calc((min(100vw,560px) - 58px) / 5);--cs:calc(var(--cell) * .74);--hz:calc(var(--cs) / 2);--ring:#ffffff33;--halo:#0000;--pose:perspective(420px) rotateX(-17deg) rotateY(-21deg)}
+.dnj .dnjdice .dnjdie{background:none!important;box-shadow:none!important;border-radius:8px;min-height:0;opacity:1}
+.dnj .dnjdice .dnjdie::before{content:"";position:absolute;inset:6%;z-index:0;border:0!important;border-radius:50%!important;pointer-events:none;box-shadow:none!important;background:radial-gradient(closest-side,var(--halo) 0,#0000 100%)!important;transform:scale(1.25)}
+.dnj .dnjdice .dnjdie::after{content:"";position:absolute;left:14%;right:2%;bottom:-2%;height:20%;z-index:0;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#000d 0,#0000 100%)!important;transition:transform .14s,opacity .14s}
+.dnjcube{position:absolute;left:50%;top:50%;width:var(--cs);height:var(--cs);margin:calc(var(--cs) / -2 + 1px) 0 0 calc(var(--cs) / -2 - 2px);z-index:1;pointer-events:none;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform:var(--pose)}
+.dnjcube>*{position:absolute;inset:0;border-radius:5px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 22%,#262b34),#12151a 78%);box-shadow:none}
+.dnjcube>* .dnjface.img,.dnjcube>* .dnjface.img img{border-radius:0}
+.dnjcube .c0{transform:translateZ(var(--hz))}.dnjcube .c1{transform:rotateY(180deg) translateZ(var(--hz))}.dnjcube .c2{transform:rotateY(90deg) translateZ(var(--hz))}
+.dnjcube .c3{transform:rotateY(-90deg) translateZ(var(--hz))}.dnjcube .c4{transform:rotateX(90deg) translateZ(var(--hz))}.dnjcube .c5{transform:rotateX(-90deg) translateZ(var(--hz))}
+/* ::before = matériau (cadre sur chaque face), ::after = arêtes, lumière et liseré d'état. Les deux passent au-dessus de l'illustration. */
+.dnjcube>*::before,.dnjcube>*::after{content:"";position:absolute;inset:0;border-radius:5px;pointer-events:none;z-index:1}
+.dnjcube>*::after{z-index:2;box-shadow:inset 0 0 0 1.5px var(--ring),inset 0 0 7px #0009;background:none}
+.dnjcube .c0::after{background:linear-gradient(160deg,#ffffff14 0,#fff0 40%,#0000 70%,#00000040 100%)}
+.dnjcube .c4::after{background:linear-gradient(0deg,#ffffff33,#ffffff12)}.dnjcube .c2::after,.dnjcube .c3::after{background:linear-gradient(90deg,#00000066,#000000a6)}.dnjcube .c1::after,.dnjcube .c5::after{background:#0000008c}
+.dnjcube .dnjdiein{position:absolute;inset:0;border-radius:5px;animation:none}
+/* états : même liseré sur toutes les arêtes, halo derrière */
+.dnjdie.hot{--ring:#ffd24a;--halo:#ffc83d59}.dnjdie.lock{--ring:#ffd24a;--halo:#ffc83d8c}.dnjdie.frozen{--ring:#7dd3fc;--halo:#7dd3fc66}.dnjdie.burnt{--ring:#fb923c;--halo:#f9731680}.dnjdie.cursed{--ring:#a78bfa;--halo:#8b5cf673}
+.dnjdie.hot .dnjcube>*::after,.dnjdie.lock .dnjcube>*::after,.dnjdie.frozen .dnjcube>*::after,.dnjdie.burnt .dnjcube>*::after,.dnjdie.cursed .dnjcube>*::after{box-shadow:inset 0 0 0 2px var(--ring),inset 0 0 9px color-mix(in srgb,var(--ring) 45%,#0000)}
+.dnj .dnjdice .dnjdie.lock::after{transform:translateY(6px) scale(.82);opacity:.7}
+.dnjdie.frozen .dnjcube>*>*{filter:saturate(.45) brightness(.95)}.dnjdie.cursed .dnjcube>*>*{filter:brightness(.6) saturate(.7)}.dnjdie.cracked .dnjcube>*>*{filter:grayscale(1) brightness(.55)}
+.dnj .dnjdice .dnjdie.burnt{animation:none}.dnj .dnjdice .dnjdie.burnt::before{animation:dnjHalo 1.1s ease-in-out infinite}@keyframes dnjHalo{0%,100%{opacity:.55}50%{opacity:1}}
+.dnjdie.cracked .dnjdiein::before{background:linear-gradient(118deg,#0000 46%,#e5f6ff 47.5%,#0000 49.5%),linear-gradient(64deg,#0000 47%,#e5f6ffb0 48.5%,#0000 50.5%) 30% 0/70% 100% no-repeat}
+/* matériaux : le cube entier est en Verre, en Acier ou Lourd */
+.dnjdie.mat-verre .dnjcube>*::before{border:2px solid #d6f2ffd9;background:linear-gradient(135deg,#ffffff5c 0,#ffffff00 26%,#ffffff00 64%,#9bdcff59 100%);box-shadow:inset 0 0 8px #9bdcffa6}
+.dnjdie.mat-acier .dnjcube>*::before{border:3px solid #96a2af;box-shadow:inset 0 0 0 1px #2a3038,inset 0 1px 0 1px #e5e7eb66;background:radial-gradient(circle at 4px 4px,#f1f5f9 0 1.2px,#0000 1.4px),radial-gradient(circle at calc(100% - 4px) calc(100% - 4px),#f1f5f9 0 1.2px,#0000 1.4px)}
+.dnjdie.mat-lourd .dnjcube>*::before{border:3.5px solid #2a2420;box-shadow:inset 0 0 0 1.5px #d9a441,inset 0 0 0 2.5px #5a3d0c}
+.dnj .dnjdice .dnjdie s{top:-4px;right:-4px}.dnj .dnjdice .dnjdie s,.dnj .dnjdice .dnjdie u.dnjmatt,.dnj .dnjdice .dnjdie em.dnjsabo,.dnj .dnjdice .dnjdie i.dnjcnt,.dnj .dnjdice .dnjdie b.dnjecho{z-index:3}
+/* le lancer : le bouton fait l'arc et le rebond, le cube tourne sur lui-même et revient pile à sa pose de repos */
+.dnjdie.roll{animation:dnjRoll var(--rdur,.64s) linear both;z-index:3}
 @keyframes dnjRoll{0%{transform:translate(0,0) rotate(0) scale(1);animation-timing-function:cubic-bezier(.2,.7,.4,1)}26%{transform:translate(var(--rx,3px),var(--rh,-30px)) rotate(var(--rz,10deg)) scale(1.06);animation-timing-function:cubic-bezier(.6,0,.9,.5)}
-  58%{transform:translate(0,2px) rotate(0) scale(1.09,.82);animation-timing-function:cubic-bezier(.2,.7,.4,1)}72%{transform:translate(0,-9px) rotate(calc(var(--rz,10deg) * -.25)) scale(.97,1.05);animation-timing-function:cubic-bezier(.6,0,.9,.5)}
-  85%{transform:translate(0,1px) rotate(0) scale(1.06,.93)}93%{transform:translate(0,-2px) scale(1)}100%{transform:translate(0,0) rotate(0) scale(1)}}
-@keyframes dnjRollIn{0%,54%{opacity:0}58%{opacity:1;filter:brightness(1.7)}100%{opacity:1;filter:brightness(1)}}
-.dnjcube{position:absolute;inset:0;z-index:2;pointer-events:none;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;animation:dnjCube var(--rdur,.64s) linear both}
-.dnjcube.rev{animation-name:dnjCubeRev}
-.dnjcube i{position:absolute;inset:0;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;
-  background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 26%,#262b34),#12151a 78%);box-shadow:inset 0 0 0 1.5px #ffffff30,inset 0 0 9px #000c}
-.dnjcube .c0{transform:translateZ(var(--hz,28px))}.dnjcube .c1{transform:rotateY(180deg) translateZ(var(--hz,28px))}.dnjcube .c2{transform:rotateY(90deg) translateZ(var(--hz,28px))}
-.dnjcube .c3{transform:rotateY(-90deg) translateZ(var(--hz,28px))}.dnjcube .c4{transform:rotateX(90deg) translateZ(var(--hz,28px))}.dnjcube .c5{transform:rotateX(-90deg) translateZ(var(--hz,28px))}
-@keyframes dnjCube{0%{transform:perspective(380px) scale(.74) rotateX(0) rotateY(0)}26%{transform:perspective(380px) scale(.84) rotateX(-290deg) rotateY(200deg)}54%{transform:perspective(380px) scale(.8) rotateX(-700deg) rotateY(352deg)}58%{transform:perspective(380px) scale(1) rotateX(-720deg) rotateY(360deg);visibility:visible}59%,100%{transform:perspective(380px) scale(1) rotateX(-720deg) rotateY(360deg);visibility:hidden}}
-@keyframes dnjCubeRev{0%{transform:perspective(380px) scale(.74) rotateX(0) rotateY(0)}26%{transform:perspective(380px) scale(.84) rotateX(250deg) rotateY(-230deg)}54%{transform:perspective(380px) scale(.8) rotateX(705deg) rotateY(-352deg)}58%{transform:perspective(380px) scale(1) rotateX(720deg) rotateY(-360deg);visibility:visible}59%,100%{transform:perspective(380px) scale(1) rotateX(720deg) rotateY(-360deg);visibility:hidden}}
+  58%{transform:translate(0,2px) rotate(0) scale(1.07,.9);animation-timing-function:cubic-bezier(.2,.7,.4,1)}72%{transform:translate(0,-8px) rotate(calc(var(--rz,10deg) * -.2)) scale(.98,1.03);animation-timing-function:cubic-bezier(.6,0,.9,.5)}
+  85%{transform:translate(0,1px) rotate(0) scale(1.04,.96)}93%{transform:translate(0,-2px) scale(1)}100%{transform:translate(0,0) rotate(0) scale(1)}}
+.dnjdie.roll .dnjcube{animation:dnjCube var(--rdur,.64s) linear both}.dnjdie.roll .dnjcube.rev{animation-name:dnjCubeRev}
+.dnj .dnjdice .dnjdie.roll::after{animation:dnjShade var(--rdur,.64s) linear both;animation-delay:inherit}@keyframes dnjShade{0%{transform:scale(1);opacity:1}26%{transform:scale(.55);opacity:.45}58%,100%{transform:scale(1);opacity:1}}
+@keyframes dnjCube{0%{transform:perspective(420px) rotateX(-17deg) rotateY(-21deg)}26%{transform:perspective(420px) rotateX(-300deg) rotateY(170deg)}50%{transform:perspective(420px) rotateX(-640deg) rotateY(310deg)}58%,100%{transform:perspective(420px) rotateX(-737deg) rotateY(339deg)}}
+@keyframes dnjCubeRev{0%{transform:perspective(420px) rotateX(-17deg) rotateY(-21deg)}26%{transform:perspective(420px) rotateX(250deg) rotateY(-230deg)}50%{transform:perspective(420px) rotateX(610deg) rotateY(-340deg)}58%,100%{transform:perspective(420px) rotateX(703deg) rotateY(-381deg)}}
 .dnjdie.toss{animation:dnjToss .26s cubic-bezier(.3,.7,.4,1) both}
 @keyframes dnjToss{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-13px) scale(1.07) rotate(-5deg)}75%{transform:translateY(1px) scale(1.05,.93)}100%{transform:translateY(0) scale(1)}}
-@media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjdiein,.dnjdie.roll .dnjtf,.dnjdie.roll .dnjsf,.dnjdie.toss{animation:none}.dnjcube{display:none}}
+@media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjcube,.dnjdie.toss,.dnj .dnjdice .dnjdie.roll::after{animation:none}}
 @media (max-height:680px){.dnjevbox{gap:7px;padding-bottom:10px;max-height:82%}.dnjevbox .dnjcamphead h2{font-size:20px}.dnjevbox .dnjcamphead p{font-size:12.5px;line-height:1.28}.dnjevlist{gap:7px}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
