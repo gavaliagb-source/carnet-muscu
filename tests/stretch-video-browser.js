@@ -1,0 +1,163 @@
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join, normalize, extname} = require('node:path');
+const {chromium} = require('playwright');
+const {APP_VERSION} = require('../runelift-config');
+
+/* Étirement libre (minuteur sans routine) et import d'une routine depuis une vidéo YouTube via Gemini :
+   réglage en un toucher, sons/vibrations à chaque changement, Pause, Passer, tours illimités ;
+   prompt copié, réponse collée, aperçu modifiable, lien « vidéo au moment exact » sur chaque exercice, gardé en local.
+   Usage : node tests/stretch-video-browser.js http://localhost:8770/
+   Sans serveur : RUNELIFT_LOCAL_FILES=1 node tests/stretch-video-browser.js (fichiers lus sur le disque). */
+const BASE = process.argv[2] || 'http://localhost:8770/';
+const ROOT = join(__dirname, '..');
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml'};
+const VIDEO = 'https://youtu.be/dQw4w9WgXcQ', WATCH = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+const STRETCH = `Voici ta routine :
+\`\`\`json
+{"titre": "Mobilité du matin", "type": "étirement", "url": "${VIDEO}", "exercices": [
+  {"nom": "Chat-vache", "debut": "00:17", "duree_s": 30, "series": 1, "cotes": false},
+  {"nom": "Fente basse", "debut": "01:15", "duree_s": 45, "series": 2, "cotes": true},
+  {"nom": "Pigeon", "debut": "02:30", "duree_s": 60, "cotes": true},
+]}
+\`\`\``;
+const WORKOUT = `{"title": "Push maison", "type": "musculation", "url": "${VIDEO}", "exercises": [
+  {"name": "Pompes", "start": "00:42", "sets": 3, "reps": "8-12", "rest_s": 60},
+  {"name": "Gainage", "start": "03:10", "duration_s": 45, "sets": 3}]}`;
+
+async function main() {
+  const browser = await chromium.launch({headless: true});
+  try {
+    const page = await browser.newPage({viewport: {width: 320, height: 700}, timezoneId: 'America/Toronto', locale: 'fr-CA', reducedMotion: 'reduce'});
+    page.setDefaultTimeout(7000);
+    await page.clock.install({time: new Date('2026-12-07T18:00:00Z')});
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('dialog', d => d.accept());
+    await page.route(/^https:\/\//, route => route.abort());
+    if (process.env.RUNELIFT_LOCAL_FILES) await page.route(url => url.href.startsWith(BASE), route => {
+      const rel = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^\/+/, '') || 'index.html', file = normalize(join(ROOT, rel));
+      try { route.fulfill({status: 200, contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file)}); } catch (e) { route.fulfill({status: 404, body: ''}); }
+    });
+    await page.addInitScript(version => {
+      window.__vib = []; window.__clip = ''; window.__clipIn = '';
+      Object.defineProperty(Navigator.prototype, 'vibrate', {configurable: true, value: p => { window.__vib.push(p); return true; }});
+      Object.defineProperty(Navigator.prototype, 'clipboard', {configurable: true, get: () => ({writeText: t => { window.__clip = t; return Promise.resolve(); }, readText: () => Promise.resolve(window.__clipIn)})});
+      if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({
+        settings: {onboarded: true, game: false, lang: 'fr', unit: 'lb', theme: 'oled', seenVer: version,
+          newsDay: '2026-12-07', obAsk: true, tour: {main: 1, wo: 1}, name: 'Test'}
+      }));
+    }, APP_VERSION);
+    await page.goto(BASE);
+    await page.evaluate(() => { obClose(); closeAll(); S.routines = []; S.stretches = []; S.stretchLog = []; setRoot('stretch'); render(); });
+
+    /* 1. Étirement libre : réglage en un toucher, sans débordement à 320 px. */
+    const free = page.locator('#app #stfree');
+    await free.waitFor();
+    assert.match(await free.textContent(), /Étirement libre/);
+    await free.locator('[data-act="stf-set"][data-f="h"][data-v="45"]').click();
+    await page.locator('#app #stfree [data-act="stf-set"][data-f="r"][data-v="5"]').click();
+    await page.locator('#app #stfree [data-act="stf-set"][data-f="n"][data-v="3"]').click();
+    assert.deepEqual(await page.evaluate(() => ({...S.settings.stFree})), {h: 45, r: 5, n: 3});
+    assert.deepEqual(await page.locator('#app #stfree .chip.on').evaluateAll(g => g.map(x => x.textContent.trim())), ['45 s', '5 s', '3']);
+    const overflow = await page.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll('#stfree .stfrow')].map(r => r.scrollWidth - r.clientWidth)]);
+    assert.ok(overflow[0] <= 320 && overflow.slice(1).every(x => x <= 0), `pas de débordement à 320 px : ${overflow}`);
+
+    /* 2. Démarrer, signal à chaque changement, Pause, Passer, fin et journal de la semaine. */
+    await page.locator('#app #stfree [data-act="stf-go"]').click();
+    const phase = page.locator('#tmplayer .tmph'), round = page.locator('#tmplayer .tmrd');
+    assert.equal((await phase.textContent()).trim(), 'Prépare-toi');
+    assert.equal(await page.evaluate(() => tmp.seq.length), 6, 'préparation + 3 maintiens + 2 transitions');
+    await page.clock.runFor(5300);
+    assert.equal((await phase.textContent()).trim(), 'Tiens la position');
+    assert.equal((await round.textContent()).trim(), 'Tour 1 / 3');
+    assert.ok(await page.evaluate(() => window.__vib.length >= 1), 'vibration au changement');
+    await page.locator('#tmplayer [data-act="tm-pause"]').click();
+    await page.clock.runFor(60000);
+    assert.equal(await page.evaluate(() => [tmp.i, tmp.paused != null].join()), '1,true', 'en pause, le minuteur ne bouge pas');
+    await page.locator('#tmplayer [data-act="tm-pause"]').click();
+    const vib = await page.evaluate(() => window.__vib.length);
+    await page.locator('#tmplayer [data-act="tm-next"]').click();
+    assert.equal((await phase.textContent()).trim(), 'Transition', 'Passer');
+    await page.clock.runFor(5300);
+    assert.equal((await phase.textContent()).trim(), 'Tiens la position');
+    assert.equal((await round.textContent()).trim(), 'Tour 2 / 3');
+    assert.ok(await page.evaluate(n => window.__vib.length > n, vib), 'nouvelle vibration à la fin de la transition');
+    await page.clock.runFor(100000);
+    await page.locator('#tmplayer [data-act="tm-go"][data-id="st_free"]').waitFor();
+    const log = await page.evaluate(() => S.stretchLog.map(x => [x.rid, x.items[0].sec, x.items[0].sets]));
+    assert.deepEqual(log, [['st_free', 45, 3]], 'la séance libre compte dans la semaine');
+    await page.locator('#tmplayer [data-act="close"]').last().click();
+
+    /* 3. Tours illimités. */
+    await page.evaluate(() => { closeAll(); render(); });
+    await page.locator('#app #stfree [data-act="stf-set"][data-f="n"][data-v="0"]').click();
+    await page.locator('#app #stfree [data-act="stf-go"]').click();
+    await page.clock.runFor(5300);
+    assert.equal((await round.textContent()).trim(), 'Tour 1');
+    assert.equal((await page.locator('#tmplayer #tmrem').textContent()).trim(), 'Tours illimités');
+    await page.evaluate(() => closeAll());
+    assert.equal(await page.evaluate(() => tmp), null);
+
+    /* 4. Import d'étirements : prompt copié, réponse collée, aperçu modifiable, lien au moment exact. */
+    await page.evaluate(() => { setRoot('stretch'); render(); });
+    await page.locator('#app [data-act="vid-import"][data-k="stretch"]').click();
+    await page.locator('#vidimp [data-act="vid-copy"]').click();
+    const prompt = await page.evaluate(() => window.__clip);
+    for (const k of ['"debut"', '"duree_s"', '"cotes"', 'mm:ss', 'Lien de la vidéo']) assert.ok(prompt.includes(k), k);
+    await page.locator('#vidta').fill(STRETCH);
+    assert.equal(await page.locator('#vidpv .vidrow').count(), 3);
+    assert.equal(await page.locator('#vidpv [data-act="vid-type"].on').getAttribute('data-v'), 'stretch');
+    assert.deepEqual(await page.locator('#vidpv .vidt').evaluateAll(g => g.map(x => x.value)), ['00:17', '01:15', '02:30']);
+    await page.locator('#vidpv .vidt').nth(1).fill('01:20');
+    await page.locator('#vidpv [data-act="vid-rm"][data-i="2"]').click();
+    assert.equal(await page.locator('#vidpv .vidrow').count(), 2, 'retirer un exercice');
+    await page.locator('#vidpv [data-act="vid-save"]').click();
+    const rt = await page.evaluate(() => S.stretches[S.stretches.length - 1]);
+    assert.equal(rt.n[0], 'Mobilité du matin');
+    assert.deepEqual(rt.items.map(x => [x.n[0], x.sec, x.sets, x.sides, x.yt, x.ts]), [['Chat-vache', 30, 1, false, VIDEO, 17], ['Fente basse', 45, 2, true, VIDEO, 80]]);
+    await page.evaluate(id => openStDetail(id), rt.id);
+    assert.deepEqual(await page.locator('#stdetail a.vidts').evaluateAll(g => g.map(a => [a.getAttribute('href'), a.textContent.trim(), a.target])),
+      [[`${WATCH}&t=17`, '00:17', '_blank'], [`${WATCH}&t=80`, '01:20', '_blank']]);
+    await page.evaluate(() => saveLocalNow());
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('carnet-muscu-v1')).stretches.find(x => x.n[0] === 'Mobilité du matin').items.map(x => [x.yt, x.ts]));
+    assert.deepEqual(stored, [[VIDEO, 17], [VIDEO, 80]], 'lien et moment gardés en local (et donc dans la sauvegarde cloud, qui envoie S)');
+    await page.evaluate(id => { closeAll(); startStretch(id); }, rt.id);
+    assert.equal(await page.locator('#stpl a.stvid').getAttribute('href'), `${WATCH}&t=17`, 'lecteur guidé : la vidéo s’ouvre au moment de l’exercice');
+    await page.evaluate(() => stopStretch());
+
+    /* 5. Import de musculation depuis l'Assistant IA, bouton Coller, lien dans la routine et pendant la séance. */
+    await page.evaluate(w => { window.__clipIn = w; setRoot('train'); render(); }, WORKOUT);
+    await page.locator('#app [data-act="ai-menu"]').click();
+    await page.locator('[data-act="vid-import"][data-k="workout"]').click();
+    await page.locator('#vidimp [data-act="vid-clip"]').click();
+    await page.locator('#vidpv .vidrow').first().waitFor();
+    assert.equal(await page.locator('#vidpv [data-act="vid-type"].on').getAttribute('data-v'), 'workout');
+    await page.locator('#vidpv [data-act="vid-save"]').click();
+    const r = await page.evaluate(() => S.routines[S.routines.length - 1]);
+    assert.deepEqual(r.exercises.map(e => [e.name, e.sets, e.reps, !!e.timed, e.rest, e.vid, e.vt]), [['Pompes', 3, '8-12', false, 60, VIDEO, 42], ['Gainage', 3, '45', true, undefined, VIDEO, 190]]);
+    assert.deepEqual(await page.locator('#app a.vidts').evaluateAll(g => g.map(a => a.getAttribute('href'))), [`${WATCH}&t=42`, `${WATCH}&t=190`], 'page de la routine');
+    await page.evaluate(id => startWorkout(id), r.id);
+    assert.equal(await page.locator('#app .wvid a.vidts').first().getAttribute('href'), `${WATCH}&t=42`, 'pendant la séance');
+    await page.evaluate(() => { S.active = null; save(); setRoot('train'); render(); });
+
+    /* 6. Une réponse de Gemini collée dans « Coller » ouvre l'aperçu vidéo. */
+    await page.evaluate(() => { closeAll(); openPaste(''); });
+    await page.locator('#pasteTa').fill(STRETCH);
+    await page.evaluate(() => applyPaste(''));
+    await page.locator('#vidimp #vidpv .vidrow').first().waitFor();
+    await page.evaluate(() => closeAll());
+
+    /* 7. Anglais. */
+    await page.evaluate(() => { S.settings.lang = 'en'; applyLang(); setRoot('stretch'); render(); });
+    assert.match(await page.locator('#app #stfree').textContent(), /Free stretch.*Hold.*Transition.*Rounds/s);
+    await page.locator('#app [data-act="vid-import"][data-k="stretch"]').click();
+    assert.match(await page.locator('#vidimp h2').textContent(), /Import from a video/);
+    await page.locator('#vidimp [data-act="vid-copy"]').click();
+    assert.match(await page.evaluate(() => window.__clip), /"exercises"[\s\S]*Video link: $/);
+
+    assert.deepEqual(errors, []);
+    console.log('Étirement libre et import vidéo : OK');
+  } finally { await browser.close(); }
+}
+main().catch(e => { console.error(e); process.exit(1); });

@@ -3,16 +3,16 @@
 Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.14-beta (12.14.4)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.14-beta (12.14.5)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
 ## État par domaine
 | Domaine | État | Dernière grosse modif |
 |---|---|---|
-| Musculation | Stable | 12.14.3 : échauffement qui suit la charge appliquée, compteurs Séries / Échauf. avec retrait sûr, convertisseur lb ↔ kg dans les deux sens |
+| Musculation | Stable | 12.14.5 : routine importée d'une vidéo (Gemini), bouton vidéo au bon moment dans la routine et la séance ; 12.14.3 : échauffements, compteurs, convertisseur lb ↔ kg |
 | Exercices | Stable | 9.222–9.223 : identité par alias, audit des consignes et des images |
-| Étirements, minuteurs | Stable | 9.232 : détail des étirements depuis l'historique |
+| Étirements, minuteurs | Stable | 12.14.5 : Étirement libre (minuteur sans routine) ; import d'une vidéo YouTube via Gemini, lien au moment exact |
 | Cardio et santé | Stable (Health Connect et GPS : Android seulement) | 9.216–9.217 : Forme du jour, écran Récupération |
 | Nutrition et corps | Stable | Plan calories et macros, poids tendance |
 | Progrès et stats | Stable | 9.219 : silhouettes avant et arrière pour récupération et rangs |
@@ -28,9 +28,10 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
 | Donjon roguelite | Bêta, chantier principal | v12.14 : Vague 1 (20 Runes), plus de Rune après un combat normal ; 12.14.1 : Or de départ du Chasseur et du Parieur |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
-| Infra et tests | En place | 319 tests unitaires (tous en CI), 9 suites navigateur (dont `workout-sets-browser`) |
+| Infra et tests | En place | 330 tests unitaires (tous en CI), 10 suites navigateur (dont `stretch-video-browser`) |
 
 ## En cours / En pause
+- **Étirement libre et import vidéo (publié en 12.14.5)** : carte « Étirement libre » en haut d'Étirements (maintien, transition, tours ou ∞ ; lecteur des minuteurs). « Importer depuis une vidéo (via Gemini) » sous Mes routines et dans l'Assistant IA : prompt à copier, réponse collée, aperçu modifiable, puis Étirements (`yt` + `ts`) ou Musculation (`vid` + `vt`). À tester sur le téléphone avec une vraie réponse de Gemini.
 - **Synchro, conflits et vidéo d'exercice (publié en 12.14.2)** : à tester sur deux vrais appareils.
 - **Notifications (publié en 12.14.4)** : `toast()` ne garde plus rien ; `notice()` pour récompenses, records, social, guilde, raid, mise à jour, alertes et conflit de synchro. Nettoyage unique des anciennes entrées à l'ouverture du centre. À vérifier sur le téléphone : le centre doit être propre après une séance.
 - **Séance (publié en 12.14.3)** : « Appliquer » la charge suggérée recalcule les échauffements non cochés ; compteurs « Séries − n + » et « Échauf. − n + » (retrait de la dernière non cochée, confirmation si cochée, Annuler) ; convertisseur lb ↔ kg dans les deux sens, appliqué aux séries non cochées. À tester en vraie séance.
@@ -47,13 +48,14 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
-1. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
-2. Recevoir quelques journaux de run v12.14 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
-3. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
-4. Illustrations des 21 nouvelles Runes, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.
-5. Vague 2 de Runes, selon les retours sur la Vague 1.
-6. Décider du sort de Midas, du trio de Saignement et de Vide Fertile.
-7. Sortie Play Store : version affichée 1.0.0, fichier `.aab`, tests sur téléphone et montre.
+1. Test réel de la 12.14.5 : une vraie vidéo YouTube passée dans Gemini (étirements, puis musculation), boutons vidéo qui s'ouvrent au bon moment dans l'appli YouTube ; Étirement libre avec écran verrouillé.
+2. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
+3. Recevoir quelques journaux de run v12.14 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
+4. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
+5. Illustrations des 21 nouvelles Runes, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.
+6. Vague 2 de Runes, selon les retours sur la Vague 1.
+7. Décider du sort de Midas, du trio de Saignement et de Vide Fertile.
+8. Sortie Play Store : version affichée 1.0.0, fichier `.aab`, tests sur téléphone et montre.
 
 ## Rappels permanents
 - Répondre en français ; pas d'émoji dans l'interface ; jamais de secret dans le dépôt.

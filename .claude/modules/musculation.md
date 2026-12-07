@@ -10,6 +10,7 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 - `index.html` « Séance du jour générée selon la récupération », « Séance express », « Semaine de récupération (deload) ».
 - `index.html` « Douleurs et blessures » : zones sensibles prises en compte pendant la séance.
 - `index.html` « Calculateur de disques », « Superset avec n'importe quel exercice », « Mode focus pendant la séance », « Mode écran déplié ».
+- Exercice de routine importé d'une vidéo : `vid` (lien) + `vt` (début en secondes), copiés dans `S.active` via `target` ; bouton `vidBtn` sur la page de la routine et dans la séance (`.wvid`). Gardés quand un texte collé met la routine à jour. Création : `vidToRoutine` (`etirements-minuteurs.md`).
 - `index.html` « Éditeur de séance passée », « Fin de séance : mettre la routine à jour? », « Séances passées → routines dans un dossier ».
 
 ## Points d'entrée
@@ -26,6 +27,7 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 ## Tests
 - `tests/workout-polish.test.js`, `tests/workout-polish-browser.js` (repos, RPE, minuteur, 320 px).
 - `tests/workout-sets.test.js`, `tests/workout-sets-browser.js` (échauffement recalculé, ajout/retrait, convertisseur, 320 px, fr et en).
+- `tests/video-import.test.js`, `tests/stretch-video-browser.js` (routine importée d'une vidéo, lien au bon moment pendant la séance).
 - `tests/ux.test.js`, `tests/ux-browser.js` (parcours), `tests/data-integrity.js` (carnet sur deux appareils).
 
 ## Pièges
