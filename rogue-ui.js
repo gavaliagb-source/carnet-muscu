@@ -1618,8 +1618,8 @@ const RogueUI = (() => {
     if (!slot || busy || !run() || (e.button != null && e.button > 0)) return;
     const from = +slot.dataset.k, x0 = e.clientX, slots = [...el.querySelectorAll('.dnjslot')];
     const list = combat() && run().phase === 'combat' ? combat().runes : run().runes;
-    /* v12.10.3 : on ne dépose jamais dans une case vide ; la dernière cible est la dernière Rune de la barre */
-    const last = Math.max(0, list.reduce((a, x, k) => x ? k : a, 0));
+    /* v12.10.4 : la Rune suit le doigt jusqu'au bout de la barre, cases vides comprises ; au dépôt, la barre se retasse (Engine.moveRune), donc jamais de trou */
+    const last = slots.length - 1;
     if (!list[from] || slots.length < 4) return;
     /* Distorsion de l'Archonte : on peut lire ses Runes, pas les déplacer */
     if (combat() && run().phase === 'combat' && combat().locked) return;

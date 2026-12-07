@@ -1646,7 +1646,7 @@ async function main() {
     { const b0 = await page.locator('#rogue [data-rg-slot="0"]').boundingBox(), b4 = await page.locator('#rogue [data-rg-slot="4"]').boundingBox();
       await page.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2); await page.mouse.down(); await page.mouse.move(b4.x + b4.width / 2 + 6, b4.y + b4.height / 2, {steps: 8});
       const mid = await page.evaluate(() => { const s = document.querySelector('#rogue [data-rg-slot="0"]').getBoundingClientRect(), two = document.querySelector('#rogue [data-rg-slot="2"]').getBoundingClientRect(); return s.left + s.width / 2 - two.left; });
-      assert.ok(mid < 0, 'pendant le geste, la Rune ne dépasse pas la dernière Rune de la barre : ' + mid);
+      assert.ok(mid > 0, 'v12.10.4 : pendant le geste, la Rune suit le doigt jusqu’aux cases vides : ' + mid);
       await page.mouse.up(); await page.waitForFunction(() => !document.querySelector('#rogue.dragging')); await page.waitForTimeout(250);
       assert.deepEqual(await page.evaluate(() => S.rogue.run.runes.map(r => r && r.id)), ['echo', 'pacte', null, null, null], 'les Runes restent tassées à gauche'); }
 
