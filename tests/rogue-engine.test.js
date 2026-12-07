@@ -1299,7 +1299,7 @@ test('Reliques de Boss : Calice de Sang Noir et Sceau du Vide', () => {
   assert.equal(five.runes[5].id, 'surcharge');
   assert.equal(Engine.addRune(five, 'critique'), null);
   assert.equal(Engine.addRune(five, 'critique', false, 'neg').runes.length, 7);
-  assert.equal(Engine.addRune(Engine.addRune(five, 'critique', false, 'neg'), 'midas', false, 'neg'), null, '7 emplacements au plus');
+  assert.equal(Engine.addRune(Engine.addRune(five, 'critique', false, 'neg'), 'midas', false, 'neg').runes.length, 8, 'v12.8 : chaque Négative ajoute sa place');
   assert.equal(Engine.shopSell(five, 0).run.runes.length, 6, 'l’emplacement du Sceau reste');
   assert.equal(Engine.fitRunes(seal, [...seal.runes]).length, 6);
   assert.equal(Engine.startCombat(five, 'chevalier', 1, {flat: true}).runes.length, 6);

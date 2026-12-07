@@ -4,14 +4,15 @@
    Aucun plafond de dégâts. Aucun accès au DOM, à l'horloge ni au hasard : tout est testable. */
 const RogueRunes = (() => {
   /* v12.5 : 5 emplacements de base (comme les 5 dés), 7 au plus avec les Runes Négatives et le Sceau du Vide */
-  const SLOTS = 5, MAX_SLOTS = 7;
+  /* v12.8 : chaque Rune Négative ajoute un emplacement réel. Le plafond (10) n'est là que pour que la barre tienne à l'écran. */
+  const SLOTS = 5, MAX_SLOTS = 10;
   /* Éditions spéciales : un bonus posé sur la Rune, en plus de son effet. Il s'applique à chaque coup, à la place de la Rune dans la barre. */
   const EDITIONS = {
     or: {name: ['Dorée', 'Gilded'], add: 20, price: 30, desc: ['+# dégâts à chaque coup, en plus de son effet.', '+# damage on every hit, on top of its effect.']},
     prisme: {name: ['Prismatique', 'Prismatic'], mult: 1.5, price: 55, desc: ['×1,5 dégâts à chaque coup, en plus de son effet.', '×1.5 damage on every hit, on top of its effect.']},
     neg: {name: ['Négative', 'Negative'], slot: 1, price: 70, desc: ['+1 emplacement de Rune tant que tu la gardes.', '+1 Rune slot for as long as you keep it.']}
   };
-  /* Nombre d'emplacements : 5, plus 1 par Rune Négative (7 au maximum) */
+  /* Nombre d'emplacements : 5, plus 1 par Rune Négative (10 au maximum) */
   /* extra : emplacements offerts par une Relique (Sceau du Vide) */
   const capacity = (runes, extra = 0) => Math.min(MAX_SLOTS, SLOTS + extra + (runes || []).filter(r => r && r.ed === 'neg').length);
   /* Remet la barre à la bonne longueur. null si elle contient plus de Runes que d'emplacements. */

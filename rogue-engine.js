@@ -27,8 +27,11 @@ const RogueEngine = (() => {
        gold : Or d'une face Or. spikes : dégâts renvoyés par un Bouclier Épineux. skillAt : nombre de Surcharges qui déclenche la Compétence de classe. */
     /* v12.5 : courbe de fin de run (5 emplacements de Runes et synergies). Étages 1 à 3 : PV de la v12.4. Ensuite, les PV montent plus vite :
        ×(1 + k × (étage − 3)^pow) selon le rang [k, pow] : bien plus raide pour les Élites et le Gardien. Au-delà du Boss (l'Abîme), c'est la croissance de RogueMap.scale qui prend le relais. */
-    late: {from: 3, mob: [.1, 1.3], elite: [.35, 1], boss: [.08, 1.3]},
-    dice: {sword: .5, shield: .45, over: .25, overCrit: .1, poison: .5, poisonKeep: 1, gold: 3, spikes: .5, skillAt: 2}};
+    late: {from: 3, mob: [.1, 1.3], elite: [.4, 1], boss: [.09, 1.3]},
+    dice: {sword: .5, shield: .45, over: .25, overCrit: .1, poison: .5, poisonKeep: 1, gold: 3, spikes: .5, skillAt: 2,
+      /* v12.8 : Emballement. Dans un même Lancer de barre, chaque coup après le premier frappe 12 % plus fort que le précédent, et ça se cumule
+         (×1,12, ×1,25, ×1,40…). Trois Épées y gagnent peu ; une cascade de redéclenchements s'envole. */
+      chain: .12}};
 
   /* Compétence de classe (2 PA). Les 4 classes de base et le Sage suivent le cahier des charges ; les 5 autres hybrides sont des propositions. */
   const SKILLS = {
@@ -122,6 +125,24 @@ const RogueEngine = (() => {
     return m;
   }
   const mods = x => tierMods(x && x.tier);
+  /* v12.8 : Chartes de Marché. Achetées en Boutique, elles changent toutes les Boutiques suivantes de la run (run.charters). Une seule de chaque.
+     etal : +1 Rune en vente. rabais : tous les prix −20 %. flair : Runes rares et épiques plus fréquentes. relance : Relance de Boutique à moitié prix. */
+  const CHARTERS = {
+    etal: {name: ['Charte de l’Étal', 'Stall Charter'], cost: 55, icon: 'plus', size: 1},
+    rabais: {name: ['Charte du Rabais', 'Discount Charter'], cost: 60, icon: 'coin', discount: .8},
+    flair: {name: ['Charte du Flair', 'Flair Charter'], cost: 55, icon: 'star', weights: [['common', 34], ['rare', 44], ['epic', 22]]},
+    relance: {name: ['Charte de la Relance', 'Reroll Charter'], cost: 45, icon: 'repeat', reroll: .5}
+  };
+  /* v12.8 : Arcanes. Cartes à usage unique vendues en Boutique : l'effet est immédiat, à l'achat. die : il faut choisir un de ses 5 dés.
+     forge : pose un Matériau tiré au hasard sur le dé choisi (il remplace l'ancien). mue : sur le dé choisi, une face ordinaire tirée au hasard
+     devient une face spéciale tirée au hasard. etoile : +1 niveau à une combinaison tirée au hasard. fortune : double ton Or de run, +25 au plus. */
+  const ARCANA = {
+    forge: {name: ['Arcane de la Forge', 'Arcanum of the Forge'], cost: 22, icon: 'shield', die: true},
+    mue: {name: ['Arcane de la Mue', 'Arcanum of Change'], cost: 20, icon: 'repeat', die: true},
+    etoile: {name: ['Arcane de l’Étoile', 'Arcanum of the Star'], cost: 18, icon: 'star'},
+    fortune: {name: ['Arcane de la Fortune', 'Arcanum of Fortune'], cost: 12, icon: 'coin', cap: 25}
+  };
+  const chartered = (run, id) => !!(run && Array.isArray(run.charters) && run.charters.includes(id));
   const has = (x, id) => (x.relics || []).includes(id);
   /* Parchemins de Maîtrise : chaque niveau gagné renforce une des 4 actions pour toute la run (Niv. 1 au départ, Niv. 5 au maximum) */
   const MASTERY = {max: 4, price: 60, priceStep: 25,
@@ -175,7 +196,7 @@ const RogueEngine = (() => {
   const slotsOf = x => has(x, 'sceau') ? 1 : 0;
   const fitRunes = (x, list) => Runes.fit(list, slotsOf(x));
   const healOut = (run, amount) => has(run, 'calice') ? 0 : Math.max(0, Math.round(amount * mods(run).heal));
-  const priceOf = (run, base) => Math.round(base * mods(run).price * (has(run, 'maudite') ? RELICS.maudite.price : 1));
+  const priceOf = (run, base) => Math.round(base * mods(run).price * (has(run, 'maudite') ? RELICS.maudite.price : 1) * (chartered(run, 'rabais') ? CHARTERS.rabais.discount : 1));
   const goldOf = (run, base) => Math.round(base * mods(run).gold * (has(run, 'maudite') ? RELICS.maudite.gold : 1));
   const furyStart = c => Math.min(biome(c).furyFrom || TUNE.furyFrom, has(c, 'ages') ? RELICS.ages.fury : TUNE.furyFrom) - mods(c).fury;
   const grow = x => has(x, 'ages') ? 2 : 1;
@@ -594,6 +615,8 @@ const RogueEngine = (() => {
     c.destin = res.nextCrit;
     if (res.used.famCharge) c.famCharge = false;
     if (c.rage) { const fury = c.rage === true ? POTIONS.rage.rage : c.rage; res.total *= fury; res.steps.push({slot: -1, id: 'rage', op: '×', value: fury, total: res.total}); c.rage = false; }
+    /* v12.8 : Emballement. Chaque coup d'un même Lancer de barre frappe plus fort que le précédent, et le gain se cumule. */
+    if (vol) { const n = vol.chain || 0; if (n > 0) { const x = Math.pow(1 + TUNE.dice.chain, n); res.total *= x; res.steps.push({slot: -1, id: 'chain', op: '×', value: x, total: res.total, n}); } vol.chain = n + 1; c.stats.maxChain = Math.max(c.stats.maxChain || 0, vol.chain); }
     const roll = rand(c), guaranteed = forceCrit || res.forceCrit || (c.bonuses.pr && !c.firstHitDone) || !!(vol && vol.crit);
     const crit = guaranteed || roll < Math.min(1, res.critChance + critBonus + (vol ? vol.critPlus : 0));
     const dmg = Math.round(res.total * (crit ? res.critMult : 1)), guarded = e.guard > 0;
@@ -993,7 +1016,9 @@ const RogueEngine = (() => {
     else if (id === 'souffle') next.hp = Math.min(run.player.maxHp, run.hp + healOut(run, run.player.maxHp * OMENS.souffle.heal));
     return next;
   }
-  const rollEdition = (r, chance) => r.next() < chance ? r.weighted([['or', 50], ['prisme', 35], ['neg', 15]]) : null;
+  /* v12.8 : la Négative est très rare. 2,5 % des Éditions tirées, soit environ 0,35 % des Runes vues en Boutique (14 % d'Éditions) et 0,2 % des Runes de récompense. */
+  const ED_WEIGHTS = [['or', 57.5], ['prisme', 40], ['neg', 2.5]];
+  const rollEdition = (r, chance) => r.next() < chance ? r.weighted(ED_WEIGHTS) : null;
   /* Pose une Rune : dans l'emplacement demandé, sinon le premier libre, sinon au bout (une Négative apporte sa place). null si ça ne rentre pas. */
   function place(runes, rune, slot, extra = 0) {
     const list = runes.slice();
@@ -1095,7 +1120,9 @@ const RogueEngine = (() => {
   /* v12.4 « Rythme & Économie » : les prix suivent l'Or gagné par combat (35 à 55 Or), pour pouvoir acheter presque après chaque victoire.
      Articles de base (Rune commune, Booster de Faces, Trempe de Dé, Potion, Sceau de Combinaison) : 25 à 45 Or. Articles avancés (Rune rare ou épique, Relique, Scellé) : 55 à 80 Or.
      PRICES : part du prix de catalogue payée en Boutique, puis bornes basses et hautes. markup : 1, les étals d'après-combat ne coûtent plus plus cher. */
-  const SHOP = {size: 3, edition: .14, scrolls: 2, booster: 32, combo: 28, temper: 36, reroll: 5, rerollStep: 2, sell: .5, seals: {or: 60, prisme: 70, neg: 80}, purge: .06, debt: 110, markup: 1, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
+  const SHOP = {size: 3, edition: .14, scrolls: 2, booster: 32, combo: 28, temper: 36, reroll: 5, rerollStep: 2, sell: .5, seals: {or: 60, prisme: 70, neg: 80},
+    /* v12.8 : le Scellé Négatif est rare (8 % des Scellés) et se paie aussi en PV max, pour toute la run */
+    sealWeights: [['or', 50], ['prisme', 42], ['neg', 8]], negCost: .1, purge: .06, debt: 110, markup: 1, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
   const PRICES = {rune: {common: [.75, 25, 45], rare: [.68, 55, 70], epic: [.55, 60, 80]}, plus: 1.25, ed: .5, runeMax: 80, potion: [.6, 25, 45], relic: [.55, 55, 80], scroll: [40, 12]};
   const bound = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
   /* Prix de base d'une Rune en Boutique (avant Palier et Reliques), Édition et version + comprises */
@@ -1111,16 +1138,18 @@ const RogueEngine = (() => {
      Sceau de Combinaison, Trempe de Dé). SHOP.markup : les prix de ces étals sont 20 % plus hauts que ceux des anciennes salles Boutique.
      Réglé par simulation de runs entières (1 500 par profil) : Boss vaincu +2 points par rapport à la v12.2. */
   const STALL = {
-    combat: {runes: 2, potions: 1, scrolls: 0, relic: false, seal: false, dice: 1},
-    elite: {runes: 3, potions: 1, scrolls: 1, relic: false, seal: true, dice: 1},
-    guardian: {runes: 3, potions: 2, scrolls: 2, relic: true, seal: true, dice: 3}
+    combat: {runes: 2, potions: 1, scrolls: 0, relic: false, seal: false, dice: 1, arcana: 1, charter: false},
+    elite: {runes: 3, potions: 1, scrolls: 1, relic: false, seal: true, dice: 1, arcana: 2, charter: true},
+    guardian: {runes: 3, potions: 2, scrolls: 2, relic: true, seal: true, dice: 3, arcana: 2, charter: true}
   };
   const sellValue = rune => Math.floor(runeCost(rune) * SHOP.sell);
-  const rerollCost = shop => shop.free > 0 ? 0 : Math.round((SHOP.reroll + SHOP.rerollStep * shop.rerolls) * (shop.rerollMult || 1));
+  const rerollCost = shop => shop.free > 0 ? 0 : Math.round((SHOP.reroll + SHOP.rerollStep * shop.rerolls) * (shop.rerollMult || 1) * (shop.charterReroll || 1));
   function stock(run, unlocked, r, size = SHOP.size, markup = 1) {
     const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), pool = Runes.CATALOG.filter(x => unlocked.includes(x.id) && !owned.has(x.id)), items = [];
-    for (let i = 0; i < size; i++) {
-      const rarity = r.weighted(SHOP.weights), free = pool.filter(x => !items.some(it => it.id === x.id));
+    /* Chartes : un article de plus (Étal), raretés plus généreuses (Flair) */
+    const count = size + (chartered(run, 'etal') ? CHARTERS.etal.size : 0), weights = chartered(run, 'flair') ? CHARTERS.flair.weights : SHOP.weights;
+    for (let i = 0; i < count; i++) {
+      const rarity = r.weighted(weights), free = pool.filter(x => !items.some(it => it.id === x.id));
       const options = free.filter(x => x.rarity === rarity);
       const pick = options.length ? favoured(run, r, options) : free.length ? r.pick(free) : null;
       if (pick) items.push({id: pick.id, price: priceOf(run, runeCost({id: pick.id}) * markup), sold: false});
@@ -1140,6 +1169,43 @@ const RogueEngine = (() => {
     if (!shop || shop.spent >= CROWN_SPEND || !run.runes.some(r => r && r.id === 'couronne')) return {run, crown: false};
     return {run: {...run, runes: run.runes.map(r => r && r.id === 'couronne' ? {...r, n: (r.n || 0) + grow(run)} : r)}, crown: true};
   }
+  /* v12.8 : Arcanes et Charte de l'étal. Tirés en dernier, pour ne pas décaler les tirages des autres articles d'une même Seed. */
+  function extras(run, r, arcana, charter, markup = 1) {
+    const ids = Object.keys(ARCANA), picked = [];
+    while (picked.length < arcana && picked.length < ids.length) picked.push(r.pick(ids.filter(x => !picked.includes(x))));
+    const left = Object.keys(CHARTERS).filter(id => !chartered(run, id)), ch = charter && left.length ? r.pick(left) : null;
+    return {arcana: picked.map(id => ({id, price: priceOf(run, ARCANA[id].cost * markup), sold: false})), charter: ch ? {id: ch, price: priceOf(run, CHARTERS[ch].cost * markup), sold: false} : null,
+      charterReroll: chartered(run, 'relance') ? CHARTERS.relance.reroll : 1};
+  }
+  /* Acheter la Charte de l'étal : elle vaut tout de suite pour cette Boutique (prochaine relance) et pour toutes les suivantes */
+  function shopBuyCharter(run, shop) {
+    const item = shop.charter;
+    if (!item || item.sold || !CHARTERS[item.id] || chartered(run, item.id)) return {error: 'sold'};
+    if (run.gold < item.price) return {error: 'gold'};
+    const next = {...shop, charter: {...item, sold: true}, spent: shop.spent + item.price, charterReroll: item.id === 'relance' ? CHARTERS.relance.reroll : shop.charterReroll || 1};
+    return {run: debtCheck({...run, charters: [...(run.charters || []), item.id], gold: run.gold - item.price}, next), shop: next};
+  }
+  /* Acheter un Arcane : effet immédiat. die : le dé visé, pour la Forge et la Mue. Renvoie aussi what = ce qui a été tiré, pour l'afficher. */
+  function shopBuyArcana(run, shop, index, die) {
+    const item = (shop.arcana || [])[index], def = item && ARCANA[item.id];
+    if (!item || item.sold || !def) return {error: 'sold'};
+    if (run.gold < item.price) return {error: 'gold'};
+    if (def.die && !((die | 0) === die && die >= 0 && die < Dice.DICE)) return {error: 'slot'};
+    const r = MapGen.rng(run.rng);
+    let next = {...run, gold: run.gold - item.price}, what = null;
+    if (item.id === 'forge') { const now = (run.mats || [])[die], mat = r.pick(Object.keys(Dice.MATS).filter(m => m !== now)), up = setMat(next, die, mat); if (!up) return {error: 'slot'}; next = up; what = {mat, die}; }
+    else if (item.id === 'mue') {
+      const dice = Dice.valid(run.dice) ? run.dice : Dice.forDeck(run.deck), plain = dice[die].map((f, k) => [f, k]).filter(([f]) => !Dice.SPECIAL.includes(f));
+      if (!plain.length) return {error: 'max'};
+      const [from, side] = r.pick(plain), face = r.pick(Dice.SPECIAL), changed = Dice.setFace(dice, die, side, face);
+      if (!changed) return {error: 'slot'};
+      next = {...next, dice: changed}; what = {die, from, face};
+    }
+    else if (item.id === 'etoile') { const open = Dice.ORDER.filter(id => Dice.levelOf(run.combos, id) < Dice.LEVEL_MAX); if (!open.length) return {error: 'max'}; const id = r.pick(open), up = addCombo(next, id); if (!up) return {error: 'max'}; next = up; what = {combo: id, level: Dice.levelOf(up.combos, id)}; }
+    else if (item.id === 'fortune') { const gain = Math.min(def.cap, next.gold); next = {...next, gold: next.gold + gain}; what = {gold: gain}; }
+    const after = {...shop, arcana: shop.arcana.map((it, k) => k === index ? {...it, sold: true} : it), spent: shop.spent + item.price};
+    return {run: debtCheck({...next, rng: r.state}, after), shop: after, what};
+  }
   /* Étal d'après-combat : moins d'articles qu'une ancienne salle Boutique, mais à chaque victoire */
   function openStall(run, unlocked, kind) {
     const S0 = STALL[kind], M = SHOP.markup, r = MapGen.rng(run.rng), items = stock(run, unlocked, r, S0.runes, M);
@@ -1148,7 +1214,7 @@ const RogueEngine = (() => {
     const left = SHOP_RELICS.filter(id => !has(run, id)), relicId = S0.relic && left.length ? r.pick(left) : null;
     const open = ACTIONS.filter(k => lvl(run, k) < MASTERY.max), scrolls = [];
     while (scrolls.length < S0.scrolls + (S0.scrolls ? biome(run).scrolls || 0 : 0) && open.length) { const k = r.pick(open); open.splice(open.indexOf(k), 1); scrolls.push({id: k, price: priceOf(run, scrollCost(run, k) * M), sold: false}); }
-    const sealEd = S0.seal ? r.pick(Object.keys(SHOP.seals)) : null;
+    const sealEd = S0.seal ? r.weighted(SHOP.sealWeights) : null;
     const draw3 = list => { const rest = list.slice(), out = []; while (out.length < 3 && rest.length) out.push(rest.splice(Math.floor(r.next() * rest.length), 1)[0]); return out; };
     /* Articles de dés : tirés parmi les trois, sans doublon */
     /* dice peut être une fraction : 0,5 = un article de dés une fois sur deux */
@@ -1156,7 +1222,8 @@ const RogueEngine = (() => {
     const booster = on.includes('booster') ? {price: priceOf(run, SHOP.booster * M), faces: draw3(Dice.SPECIAL), sold: false} : null;
     const comboOffer = on.includes('combo') ? draw3(Dice.ORDER.filter(id => Dice.levelOf(run.combos, id) < Dice.LEVEL_MAX)) : [], combo = comboOffer.length ? {price: priceOf(run, SHOP.combo * M), offer: comboOffer, sold: false} : null;
     const temper = on.includes('temper') ? {price: priceOf(run, SHOP.temper * M), offer: Object.keys(Dice.MATS), sold: false} : null;
-    return {run: {...run, rng: r.state, omenFree: 0}, shop: {stall: kind, items, scrolls, booster, combo, temper, potions: potions.map(id => ({id, price: priceOf(run, potionCost(id) * M), sold: false})),
+    const more = extras(run, r, S0.arcana, S0.charter, M);
+    return {run: {...run, rng: r.state, omenFree: 0}, shop: {...more, stall: kind, items, scrolls, booster, combo, temper, potions: potions.map(id => ({id, price: priceOf(run, potionCost(id) * M), sold: false})),
       relic: relicId ? {id: relicId, price: priceOf(run, relicCost(relicId) * M), sold: false} : null, rerolls: 0, spent: 0, free: (has(run, 'jeton') ? 1 : 0) + (deckOf(run).reroll || 0) + (run.omenFree || 0), rerollMult: mods(run).reroll,
       seal: sealEd ? {ed: sealEd, price: priceOf(run, SHOP.seals[sealEd] * M), sold: false} : null}};
   }
@@ -1168,14 +1235,15 @@ const RogueEngine = (() => {
     const left = SHOP_RELICS.filter(id => !has(run, id)), relicId = left.length ? r.pick(left) : null;
     const open = ACTIONS.filter(k => lvl(run, k) < MASTERY.max), scrolls = [];
     while (scrolls.length < SHOP.scrolls + (biome(run).scrolls || 0) && open.length) { const k = r.pick(open); open.splice(open.indexOf(k), 1); scrolls.push({id: k, price: priceOf(run, scrollCost(run, k)), sold: false}); }
-    const sealEd = r.pick(Object.keys(SHOP.seals));
+    const sealEd = r.weighted(SHOP.sealWeights);
     /* Booster de Faces et Sceau de Combinaison : tirés en dernier */
     const draw3 = list => { const left = list.slice(), out = []; while (out.length < 3 && left.length) out.push(left.splice(Math.floor(r.next() * left.length), 1)[0]); return out; };
     const booster = {price: priceOf(run, SHOP.booster), faces: draw3(Dice.SPECIAL), sold: false};
     const comboOffer = draw3(Dice.ORDER.filter(id => Dice.levelOf(run.combos, id) < Dice.LEVEL_MAX)), combo = comboOffer.length ? {price: priceOf(run, SHOP.combo), offer: comboOffer, sold: false} : null;
     /* Trempe de Dé : les 3 Matériaux, sans tirage */
     const temper = {price: priceOf(run, SHOP.temper), offer: Object.keys(Dice.MATS), sold: false};
-    return {run: {...run, rng: r.state, omenFree: 0}, shop: {items, scrolls, booster, combo, temper, potions: [first, second].map(id => ({id, price: priceOf(run, potionCost(id)), sold: false})),
+    const more = extras(run, r, 0, false);
+    return {run: {...run, rng: r.state, omenFree: 0}, shop: {...more, items, scrolls, booster, combo, temper, potions: [first, second].map(id => ({id, price: priceOf(run, potionCost(id)), sold: false})),
       relic: relicId ? {id: relicId, price: priceOf(run, relicCost(relicId)), sold: false} : null, rerolls: 0, spent: 0, free: (has(run, 'jeton') ? 1 : 0) + (deckOf(run).reroll || 0) + (run.omenFree || 0), rerollMult: mods(run).reroll,
       seal: {ed: sealEd, price: priceOf(run, SHOP.seals[sealEd]), sold: false}}};
   }
@@ -1271,7 +1339,10 @@ const RogueEngine = (() => {
     const runes = fitRunes(run, list);
     if (!runes) return {error: 'slots'};
     const next = {...shop, seal: {...item, sold: true}, spent: shop.spent + item.price};
-    return {run: debtCheck({...run, runes, gold: run.gold - item.price}, next), shop: next};
+    /* Contrepartie du Scellé Négatif : −10 % de PV max, définitivement */
+    let paid = {...run, runes, gold: run.gold - item.price};
+    if (item.ed === 'neg') { const before = run.player.maxHp, maxHp = Math.max(1, Math.round(before * (1 - SHOP.negCost))); paid = {...paid, player: {...run.player, scaleHp: run.player.scaleHp || before, maxHp}, hp: Math.max(1, Math.min(run.hp, maxHp))}; }
+    return {run: debtCheck(paid, next), shop: next, hpLost: item.ed === 'neg' ? run.player.maxHp - paid.player.maxHp : 0};
   }
   /* Vendre une Relique ordinaire : la moitié de son prix. Les Reliques de Boss ne se vendent pas. */
   const relicValue = id => RELICS[id] && !RELICS[id].boss ? Math.floor(relicCost(id) * SHOP.sell) : 0;
@@ -1413,7 +1484,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.min(run.gold, run.shopDebt || 0); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

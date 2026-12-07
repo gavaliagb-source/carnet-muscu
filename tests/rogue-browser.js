@@ -1256,9 +1256,12 @@ async function main() {
     assert.ok(fastMs < slowMs * .72 && fastMs > slowMs * .3, `×2 : ${fastMs} ms au lieu de ${slowMs} ms`);
     /* en ×2 les animations CSS du combat tournent aussi deux fois plus vite */
     await five(c => { c.enemy.hp = 1; c.enemy.guard = 0; c.enemy.intent = {dmg: 5}; c.esig = null; RogueEngine.ensureDice(c); }, 'loup');
+    /* la chute ne dure que 200 ms en ×2 : on la note au moment où elle apparaît, au lieu de la guetter depuis le test */
+    await page.evaluate(() => { window.__fall = null; const seen = () => { const a = document.querySelector('#rogue .dnjport.fall'); if (a && !window.__fall) window.__fall = {seen: true, fast: a.getAnimations().some(x => x.playbackRate === 2)}; }; window.__fallObs = new MutationObserver(seen); window.__fallObs.observe(document.getElementById('rogue'), {subtree: true, attributes: true, attributeFilter: ['class'], childList: true}); });
     await page.click('#rogue [data-rg="volley"]');
-    await page.waitForSelector('#rogue .dnjport.fall', {timeout: 15000});
-    await page.waitForFunction(() => { const a = document.querySelector('#rogue .dnjport.fall'); return !a || a.getAnimations().some(x => x.playbackRate === 2); }, null, {timeout: 3000});
+    await page.waitForFunction(() => window.__fall && window.__fall.seen, null, {timeout: 15000});
+    await page.waitForFunction(() => { const a = document.querySelector('#rogue .dnjport.fall'); if (a && a.getAnimations().some(x => x.playbackRate === 2)) window.__fall.fast = true; return !a || window.__fall.fast; }, null, {timeout: 3000});
+    assert.equal(await page.evaluate(() => { window.__fallObs.disconnect(); return window.__fall.fast; }), true, 'la chute de l’ennemi joue deux fois plus vite en ×2');
     await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 15000});
     /* synchronisé avec les Réglages */
     await page.evaluate(() => { S.rogue.run.pending.potion = null; RogueUI.draw(); });
@@ -1532,6 +1535,51 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => ['reroll', 'land', 'toss', 'tick', 'drop'].every(n => RogueSfx.names.includes(n))), true);
     assert.deepEqual(await page.evaluate(async () => { const wait = ms => new Promise(ok => setTimeout(ok, ms)), bus = RogueMusic._busIn; if (!bus) return null; S.settings.sfx = true; S.settings.audioMute = false; S.settings.musicVol = 50; RogueMusic.play('fight'); await wait(900);
       const n = RogueMusic._ducks; RogueSfx.play('land', 2, .5); await wait(450); const held = bus.gain.value; await wait(1500); const out = [RogueMusic._ducks - n, held < .55, bus.gain.value > .95]; S.settings.audioMute = true; return out; }), [1, true, true], 'la musique attend que le dé soit posé pour remonter');
+    /* v12.8 : Arcanes et Chartes en Boutique, Scellé Négatif payant, 8 emplacements, compteur du lancer et Emballement */
+    for (const [w, h] of [[390, 844], [360, 640]]) {
+      await page.setViewportSize({width: w, height: h});
+      await page.evaluate(() => { const E = RogueEngine, r = E.newRun({seed: 128, player: E.playerStats({level: 20}), gold: 400}); S.rogue.combat = null; S.rogue.run = {...r, id: 'v128', phase: 'map', floor: 6, nodeId: null, path: [], top: 12};
+        const o = E.openShop(S.rogue.run, RogueRunes.starters(), 'guardian'); o.shop.arcana = [{id: 'fortune', price: 12, sold: false}, {id: 'forge', price: 22, sold: false}]; o.shop.charter = {id: 'etal', price: 55, sold: false}; o.shop.seal = {ed: 'neg', price: 80, sold: false};
+        Object.assign(S.rogue.run, {rng: o.run.rng, gold: 400, runes: [{id: 'lame'}, null, null, null, null], pending: {shop: o.shop}, phase: 'shop', nodeType: 'shop'}); RogueUI.draw(); });
+      const stall = await page.evaluate(() => { const q = s => [...document.querySelectorAll(s)]; return {arc: q('#rogue [data-rg="tip"][data-k^="k"]').length, cha: q('#rogue [data-rg="tip"][data-k="h"]').length, wide: document.documentElement.scrollWidth <= innerWidth, inside: q('#rogue .dnjware').every(n => { const b = n.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }), foot: document.querySelector('#rogue .dnjfoot .dnjbtn').getBoundingClientRect().bottom <= innerHeight}; });
+      assert.deepEqual(stall, {arc: 2, cha: 1, wide: true, inside: true, foot: true}, `étal du Gardien sur ${w} × ${h}`);
+      /* Arcane de la Fortune : achat direct, +25 Or */
+      await page.click('#rogue [data-rg="tip"][data-k="k0"]');
+      assert.ok(/usage unique|Single-use/.test(await page.locator('#rogue .dnjpopin').innerText()));
+      await page.click('#rogue .dnjpopf [data-rg="buyarc"]');
+      assert.deepEqual(await page.evaluate(() => [S.rogue.run.gold, S.rogue.run.pending.shop.arcana[0].sold]), [400 - 12 + 25, true]);
+      /* Arcane de la Forge : on choisit le dé dans la fenêtre */
+      await page.click('#rogue [data-rg="tip"][data-k="k1"]');
+      assert.equal(await page.locator('#rogue .dnjarcpick [data-rg="buyarc"]').count(), 5);
+      await page.click('#rogue .dnjarcpick [data-rg="buyarc"][data-die="3"]');
+      assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [!!RogueEngine.Dice.MATS[r.mats[3]], r.mats.filter(Boolean).length, r.pending.shop.arcana[1].sold, r.gold]; }), [true, 1, true, 413 - 22]);
+      /* Charte de l'Étal : rangée dans la run, affichée en haut de la Boutique, et la relance propose 1 Rune de plus */
+      const before = await page.evaluate(() => S.rogue.run.pending.shop.items.length);
+      await page.click('#rogue [data-rg="tip"][data-k="h"]'); await page.click('#rogue .dnjpopf [data-rg="buycharter"]');
+      assert.deepEqual(await page.evaluate(() => [S.rogue.run.charters, document.querySelectorAll('#rogue .dnjcharters span').length, S.rogue.run.pending.shop.charter.sold]), [['etal'], 1, true]);
+      await page.click('#rogue [data-rg="reroll"]');
+      assert.equal(await page.evaluate(() => S.rogue.run.pending.shop.items.length), before + 1);
+      /* Scellé Négatif : la contrepartie est annoncée, puis payée ; la barre gagne une place */
+      const hp0 = await page.evaluate(() => S.rogue.run.player.maxHp);
+      await page.click('#rogue [data-rg="tip"][data-k="z"]');
+      assert.ok(/10 % de PV max|10% max HP/.test(await page.locator('#rogue .dnjpopin').innerText()), 'la contrepartie du Scellé Négatif est écrite');
+      await page.click('#rogue .dnjsealpick [data-rg="buyseal"]');
+      assert.deepEqual(await page.evaluate(() => [S.rogue.run.runes.length, S.rogue.run.runes[0].ed, S.rogue.run.player.maxHp]), [6, 'neg', Math.round(hp0 * .9)]);
+      /* 8 Runes dont 3 Négatives : la barre s'affiche en entier */
+      const bar8 = await page.evaluate(() => { const r = S.rogue.run, ids = RogueRunes.CATALOG.map(x => x.id); r.runes = RogueEngine.fitRunes(r, ids.slice(0, 8).map((id, k) => ({id, ...(k < 3 ? {ed: 'neg'} : {})}))); RogueUI.draw(); const row = document.querySelector('#rogue .dnjslots'), tiles = [...row.querySelectorAll('.dnjrune')].map(n => n.getBoundingClientRect());
+        return [r.runes.length, row.classList.contains('n8'), tiles.length, tiles.every(b => b.left >= 0 && b.right <= innerWidth && b.width >= 28), tiles.slice(1).every((b, k) => b.left >= tiles[k].right - 1)]; });
+      assert.deepEqual(bar8, [8, true, 8, true, true], `8 emplacements sur ${w} × ${h}`);
+    }
+    await page.setViewportSize({width: 390, height: 844});
+    /* Emballement : le compteur du lancer apparaît, monte à chaque coup et chauffe ; l'étiquette ×1,12 s'affiche */
+    await page.evaluate(() => { const E = RogueEngine, r = E.newRun({seed: 5, player: E.playerStats({level: 20, classKey: 'ms', weapon: 't'})}); S.settings.rogueFast = true; S.rogue.run = {...r, id: 'emb', phase: 'combat', floor: 1, nodeId: r.map.floors[0][0].id, path: [], top: 12, infWins: 0, bossDown: false, runes: [{id: 'resonance', plus: true}, null, null, null, null]};
+      const c = E.startCombat(S.rogue.run, 'loup', 1, {sabotage: false}); c.weaponReadyTurn = 99; c.enemy.hp = c.enemy.maxHp = 150; c.hand = ['epee', 'epee', 'epee', 'or', 'bouclier'].map(f => ({f, lock: false})); S.rogue.combat = c; RogueUI.draw();
+      window.__heat = []; window.__chain = 0; window.__heatObs = new MutationObserver(() => { const m = document.querySelector('#rogue .dnjheat'); if (m) window.__heat.push(m.className + '|' + m.querySelector('b').textContent); if (document.querySelector('#rogue .dnjfloat.chainx')) window.__chain++; }); window.__heatObs.observe(document.getElementById('rogue'), {subtree: true, childList: true, attributes: true, characterData: true}); });
+    await idle(); await page.click('#rogue [data-rg="volley"]');
+    await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase !== 'combat' || (S.rogue.combat && S.rogue.combat.turn >= 2 && !document.querySelector('#rogue.busy')), null, {timeout: 30000});
+    const heat = await page.evaluate(() => { window.__heatObs.disconnect(); const tiers = [...new Set(window.__heat.map(x => (x.match(/t\d/) || [''])[0]))], last = window.__heat[window.__heat.length - 1] || ''; return {shown: window.__heat.length > 5, tiers, hot: tiers.includes('t3'), chain: window.__chain > 0, wide: document.documentElement.scrollWidth <= innerWidth}; });
+    assert.deepEqual({...heat, tiers: heat.tiers.length >= 3}, {shown: true, tiers: true, hot: true, chain: true, wide: true}, 'compteur du lancer : ' + JSON.stringify(heat));
+    await page.evaluate(() => { S.settings.rogueFast = false; });
     /* v11.5 : Feu de camp vivant (lueur, braises, musique de repos) et effet de 500 ms sur le choix, sans que l'état en dépende */
     await page.evaluate(() => { const r = S.rogue.run; r.hp = 10; r.runes = [{id: 'lame'}, {id: 'echo'}, null, null]; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
     assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue .dnjsparks i').length, getComputedStyle(document.querySelector('#rogue .dnjfire'), ':before').animationName, getComputedStyle(document.querySelector('#rogue .dnjsparks i')).animationIterationCount, RogueMusic.mood, RogueMusic.TRACKS.camp]), [10, 'dnjFlicker', 'infinite', 'camp', 'music_run'], 'Feu de camp : flamme qui vacille, braises en boucle, musique de repos');
