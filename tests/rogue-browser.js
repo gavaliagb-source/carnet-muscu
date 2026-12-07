@@ -1856,7 +1856,7 @@ async function main() {
     assert.equal(await page.evaluate(() => document.querySelectorAll('#rogue .dnjdeck.locked').length), 0, 'Palier 4 ouvert : tout est débloqué');
     await page.click('#rogue [data-rg="deck"][data-id="parieur"]'); await page.waitForTimeout(150);
     await page.click('#rogue [data-rg="start"]'); await page.waitForTimeout(600);
-    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run, s = [...document.querySelectorAll('#rogue .dnjslot')].map(x => x.getBoundingClientRect()); return [r.deck, r.runes.length, r.gold, s.length, Math.max(...s.map(x => x.right)) <= innerWidth]; }), ['parieur', 6, 75, 6, true], 'Parieur : 6 emplacements, tous à l’écran');
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run, s = [...document.querySelectorAll('#rogue .dnjslot')].map(x => x.getBoundingClientRect()); return [r.deck, r.runes.length, r.gold, s.length, Math.max(...s.map(x => x.right)) <= innerWidth]; }), ['parieur', 6, 110, 6, true], 'Parieur : 6 emplacements, tous à l’écran');
     await page.evaluate(() => { const E = RogueEngine, r = S.rogue.run; r.gold = 500; r.infinite = true; const o = E.openShop(r, RogueRunes.starters(), 'combat'); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'combat'}); RogueUI.draw(); });
     await page.waitForTimeout(300);
     { const txt = await page.locator('#rogue').innerText(); assert.ok(/Mode Infini : Trempe, Sceau de face et Arcanes se rachètent/.test(txt), 'la Boutique du Mode Infini annonce le rachat'); }

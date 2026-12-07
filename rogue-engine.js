@@ -242,8 +242,9 @@ const RogueEngine = (() => {
   const DECKS = {
     aventurier: {name: ['Aventurier', 'Adventurer'], tag: ['Polyvalent', 'Versatile'], picks: 1,
       desc: ['Le butin de Rune d’une Élite ou d’un Gardien te laisse choisir entre 2 Runes, et chaque Booster de Faces a 1 choix de plus. Aucune Rune au départ, une Potion de soin. Dés classiques : 2 Épées, 2 Boucliers, 1 Surcharge, 1 Or.', 'The Rune reward of an Elite or a Guardian lets you pick between 2 Runes, and every Face Booster has 1 more choice. No Rune at the start, one Healing potion. Classic dice: 2 Swords, 2 Shields, 1 Overload, 1 Gold.']},
-    chasseur: {name: ['Chasseur', 'Hunter'], tag: ['Critiques', 'Crits'], rune: 'oeil', crit: .05, critRoll: 1,
-      desc: ['Rune Œil de Faucon et +5 % de chance de critique. À ton 1er coup critique de chaque combat : +1 Relance (au tour suivant si ton tour est fini). Ses dés ont 2 Surcharges, mais un seul Bouclier.', 'Hawkeye Rune and +5% critical chance. On your 1st critical hit of each fight: +1 Reroll (next turn if your turn is over). Its dice have 2 Overloads but a single Shield.']},
+    /* v12.14.1 : +25 Or au départ (Chasseur) et 110 Or au lieu de 75 (Parieur), pour compenser la fin des Runes après les combats normaux (450 runs chacun : 54 → 60 % et 51 → 58 %) */
+    chasseur: {name: ['Chasseur', 'Hunter'], tag: ['Critiques', 'Crits'], rune: 'oeil', crit: .05, critRoll: 1, gold: 25,
+      desc: ['Rune Œil de Faucon, +25 Or au départ et +5 % de chance de critique. À ton 1er coup critique de chaque combat : +1 Relance (au tour suivant si ton tour est fini). Ses dés ont 2 Surcharges, mais un seul Bouclier.', 'Hawkeye Rune, +25 Gold at the start and +5% critical chance. On your 1st critical hit of each fight: +1 Reroll (next turn if your turn is over). Its dice have 2 Overloads but a single Shield.']},
     alchimiste: {name: ['Alchimiste', 'Alchemist'], tag: ['Poison', 'Poison'], potions: ['soin', 'soin'], brew: .1, poison: 2.5,
       desc: ['Chaque Potion bue donne +10 % de dégâts pour toute la run, et ton Poison fait ×2,5 dégâts. 2 Potions de soin au départ. Ses dés ont 2 faces Poison à la place d’une Épée et de l’Or.', 'Every Potion you drink gives +10% damage for the whole run, and your Poison deals ×2.5 damage. 2 Healing potions at the start. Its dice have 2 Poison faces instead of one Sword and the Gold.']},
     marchand: {name: ['Marchand', 'Merchant'], tag: ['Économie', 'Economy'], gold: 50, reroll: 1, hp: -.1,
@@ -252,8 +253,8 @@ const RogueEngine = (() => {
       desc: ['Ton 1er dé est déjà trempé : 2 faces en Acier, 2 faces en Verre. Les Trempes de Dé et les Sceaux de face coûtent 30 % moins cher en Boutique. −10 % de PV max.', 'Your 1st die is already tempered: 2 Steel faces, 2 Glass faces. Die Tempering and Face Seals cost 30% less in the Shop. −10% max HP.']},
     occultiste: {name: ['Occultiste', 'Occultist'], tag: ['Arcanes', 'Arcana'], unlock: 3, arcSlots: 1, arcStart: 1, arcMore: 2,
       desc: ['1 Arcane au hasard en réserve dès le départ et 3 emplacements d’Arcanes. Chaque étal propose 1 Arcane de plus, et les Runes Négatives sortent 2 fois plus souvent.', '1 random Arcanum in reserve from the start and 3 Arcanum slots. Every stall offers 1 more Arcanum, and Negative Runes show up twice as often.']},
-    parieur: {name: ['Parieur', 'Gambler'], tag: ['6 Runes', '6 Runes'], unlock: 4, slots: 1, rolls: -1, gold: 75,
-      desc: ['6 emplacements de Runes dès le départ et +75 Or pour commencer à les remplir, mais 1 Relance de moins par tour.', '6 Rune slots from the start and +75 Gold to begin filling them, but 1 fewer Reroll per turn.']}
+    parieur: {name: ['Parieur', 'Gambler'], tag: ['6 Runes', '6 Runes'], unlock: 4, slots: 1, rolls: -1, gold: 110,
+      desc: ['6 emplacements de Runes dès le départ et +110 Or pour commencer à les remplir, mais 1 Relance de moins par tour.', '6 Rune slots from the start and +110 Gold to begin filling them, but 1 fewer Reroll per turn.']}
   };
   /* Une classe est ouverte si le joueur a ouvert son Palier dans au moins un Biome (best = plus haut Palier ouvert) */
   const deckOpen = (id, best = 1) => !!DECKS[id] && (DECKS[id].unlock || 1) <= Math.max(1, best | 0);

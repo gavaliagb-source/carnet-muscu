@@ -1787,7 +1787,9 @@ test('v12.13 Occultiste : 1 Arcane au départ, 3 emplacements, 1 Arcane de plus 
   const base = negs('aventurier'), more = negs('occultiste'); assert.ok(more > base * 1.5 && more < base * 2.6 && base > 0, `Négatives : ${more.toFixed(4)} contre ${base.toFixed(4)}`);
 });
 test('v12.13 Parieur : 6 emplacements de Runes dès le départ, 1 Relance de moins par tour', () => {
-  const p = mk13('parieur'); assert.equal(p.runes.length, 6); assert.equal(p.gold, 75);
+  const p = mk13('parieur'); assert.equal(p.runes.length, 6); assert.equal(p.gold, 110);
+  /* v12.14.1 : Or de départ relevé pour le Parieur (75 avant) et le Chasseur (0 avant) ; les 5 autres classes ne changent pas */
+  assert.deepEqual(['aventurier', 'chasseur', 'alchimiste', 'marchand', 'forgeron', 'occultiste', 'parieur'].map(d => mk13(d).gold), [0, 25, 0, 50, 0, 0, 110]);
   let r = p; for (const id of ['echo', 'tempo', 'titan', 'surcharge', 'lame', 'berserk']) { r = E12.addRune(r, id); assert.ok(r, id); } assert.equal(r.runes.filter(Boolean).length, 6); assert.equal(E12.addRune(r, 'oeil'), null);
   const c = E12.startCombat(r, 'golem', 1, {flat: true}); assert.equal(c.runes.length, 6); assert.equal(c.rolls, E12.ROLLS - 1);
   assert.equal(E12.finishCombat(r, {...c, over: 'win'}).runes.filter(Boolean).length, 6, 'la 6e Rune survit au combat');
