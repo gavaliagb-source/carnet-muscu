@@ -32,6 +32,15 @@ const RogueDice = (() => {
     lourd: {x: 1.5, fixed: true, name: ['Dé Lourd', 'Heavy die'], desc: ['Sa face vaut +50 %, mais il reste sur son premier jet : impossible de le relancer.', 'Its face is worth +50%, but it stays on its first roll: it cannot be rerolled.']}
   };
   const matX = mat => MATS[mat] ? MATS[mat].x : 1;
+  /* v12.9 : Sceaux de face. Un seul par face, cumulable avec un Matériau. rouge : la face se déclenche 1 fois de plus quand elle est jouée.
+     or : +4 Or de run quand elle est jouée. violet : la 1re fois du combat où elle est jouée ou relancée, elle donne un Arcane. */
+  const SEALS = {
+    rouge: {color: '#ef4444', again: 1, name: ['Sceau Rouge', 'Red Seal'], desc: ['Quand cette face est jouée, elle se déclenche 1 fois de plus.', 'When this face is played, it triggers 1 more time.']},
+    or: {color: '#ffc857', gold: 4, name: ['Sceau Or', 'Gold Seal'], desc: ['Quand cette face est jouée : +4 Or de run.', 'When this face is played: +4 run Gold.']},
+    violet: {color: '#c084fc', arcana: 1, name: ['Sceau Violet', 'Purple Seal'], desc: ['La 1re fois du combat où cette face est jouée ou relancée, tu gagnes un Arcane au hasard (s’il te reste une place).', 'The 1st time in a fight this face is played or rerolled, you gain a random Arcanum (if you have a free slot).']}
+  };
+  /* Grille 5 dés × 6 faces (Matériaux ou Sceaux par face), nettoyée : toute valeur inconnue devient null */
+  const grid = (g, table) => Array.from({length: DICE}, (_, k) => Array.from({length: SIDES}, (_, s) => { const v = Array.isArray(g) && Array.isArray(g[k]) ? g[k][s] : null; return table[v] ? v : null; }));
   /* Les faces réellement jouées : une Face Écho prend la face du dé à sa gauche (en chaîne s'il le faut). Cinq Échos ne copient rien. */
   function resolve(hand) {
     const n = (hand || []).length, copy = f => !!(FACES[f] && FACES[f].copy);
@@ -69,6 +78,12 @@ const RogueDice = (() => {
     };
     walk(rest, []);
     return best;
+  }
+  /* v12.9 : même répartition, mais en numéros de face (0 à 5) : chaque face du cube sait quelle face du dé elle montre, donc quel Matériau
+     et quel Sceau afficher. front = numéro de la face tirée. Renvoie [devant, dos, droite, gauche, dessus, dessous]. */
+  function cubeSides(list, front) {
+    const faces = (list || []).slice(0, SIDES), at = front >= 0 && front < faces.length ? front : 0, ids = cubeLayout(faces, faces[at]), left = faces.map((_, k) => k).filter(k => k !== at);
+    return [at, ...ids.slice(1).map(id => { const k = left.findIndex(s => faces[s] === id), s = k >= 0 ? left.splice(k, 1)[0] : left.length ? left.shift() : at; return s; })];
   }
   const valid = dice => Array.isArray(dice) && dice.length === DICE && dice.every(d => Array.isArray(d) && d.length === SIDES && d.every(f => FACES[f] && !FACES[f].curse));
 
@@ -114,7 +129,7 @@ const RogueDice = (() => {
     next[die][side] = face;
     return next;
   }
-  return {DICE, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, KINDS, SPECIAL, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, valid, levelOf, multOf, levelUp, combo, setFace};
+  return {DICE, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, KINDS, SPECIAL, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, cubeSides, SEALS, grid, valid, levelOf, multOf, levelUp, combo, setFace};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueDice;

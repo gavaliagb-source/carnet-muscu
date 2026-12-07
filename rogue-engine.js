@@ -27,7 +27,7 @@ const RogueEngine = (() => {
        gold : Or d'une face Or. spikes : dégâts renvoyés par un Bouclier Épineux. skillAt : nombre de Surcharges qui déclenche la Compétence de classe. */
     /* v12.5 : courbe de fin de run (5 emplacements de Runes et synergies). Étages 1 à 3 : PV de la v12.4. Ensuite, les PV montent plus vite :
        ×(1 + k × (étage − 3)^pow) selon le rang [k, pow] : bien plus raide pour les Élites et le Gardien. Au-delà du Boss (l'Abîme), c'est la croissance de RogueMap.scale qui prend le relais. */
-    late: {from: 3, mob: [.1, 1.3], elite: [.4, 1], boss: [.09, 1.3]},
+    late: {from: 3, mob: [.1, 1.3], elite: [.35, 1], boss: [.08, 1.3]},
     dice: {sword: .5, shield: .45, over: .25, overCrit: .1, poison: .5, poisonKeep: 1, gold: 3, spikes: .5, skillAt: 2,
       /* v12.8 : Emballement. Dans un même Lancer de barre, chaque coup après le premier frappe 12 % plus fort que le précédent, et ça se cumule
          (×1,12, ×1,25, ×1,40…). Trois Épées y gagnent peu ; une cascade de redéclenchements s'envole. */
@@ -133,15 +133,28 @@ const RogueEngine = (() => {
     flair: {name: ['Charte du Flair', 'Flair Charter'], cost: 55, icon: 'star', weights: [['common', 34], ['rare', 44], ['epic', 22]]},
     relance: {name: ['Charte de la Relance', 'Reroll Charter'], cost: 45, icon: 'repeat', reroll: .5}
   };
-  /* v12.8 : Arcanes. Cartes à usage unique vendues en Boutique : l'effet est immédiat, à l'achat. die : il faut choisir un de ses 5 dés.
-     forge : pose un Matériau tiré au hasard sur le dé choisi (il remplace l'ancien). mue : sur le dé choisi, une face ordinaire tirée au hasard
-     devient une face spéciale tirée au hasard. etoile : +1 niveau à une combinaison tirée au hasard. fortune : double ton Or de run, +25 au plus. */
+  /* v12.8 : Arcanes. Cartes à usage unique vendues en Boutique : l'effet est immédiat, à l'achat. face : il faut choisir une face d'un de ses dés.
+     forge : pose un Matériau tiré au hasard sur la face choisie. mue : la face choisie devient une face spéciale tirée au hasard.
+     cachet : pose un Sceau tiré au hasard sur la face choisie. etoile : +1 niveau à une combinaison tirée au hasard. fortune : double ton Or de run, +25 au plus. */
   const ARCANA = {
-    forge: {name: ['Arcane de la Forge', 'Arcanum of the Forge'], cost: 22, icon: 'shield', die: true},
-    mue: {name: ['Arcane de la Mue', 'Arcanum of Change'], cost: 20, icon: 'repeat', die: true},
+    forge: {name: ['Arcane de la Forge', 'Arcanum of the Forge'], cost: 22, icon: 'shield', face: true},
+    mue: {name: ['Arcane de la Mue', 'Arcanum of Change'], cost: 20, icon: 'repeat', face: true},
+    cachet: {name: ['Arcane du Cachet', 'Arcanum of the Signet'], cost: 24, icon: 'lock', face: true},
     etoile: {name: ['Arcane de l’Étoile', 'Arcanum of the Star'], cost: 18, icon: 'star'},
     fortune: {name: ['Arcane de la Fortune', 'Arcanum of Fortune'], cost: 12, icon: 'coin', cap: 25}
   };
+  /* v12.9 : 2 emplacements d'Arcanes. Un Arcane acheté ou gagné s'y range ; on l'utilise quand on veut, en Boutique ou au Feu de camp.
+     run.arcanaNeg : copies Négatives (L'Architecte), qui ne prennent pas de place. */
+  const ARCANA_SLOTS = 2;
+  const arcanaOf = run => Array.from({length: ARCANA_SLOTS}, (_, k) => ARCANA[(run.arcana || [])[k]] ? run.arcana[k] : null);
+  function takeArcana(run, id, neg = false) {
+    if (!ARCANA[id]) return null;
+    if (neg) return {...run, arcanaNeg: [...(run.arcanaNeg || []).filter(x => ARCANA[x]), id]};
+    const arcana = arcanaOf(run), slot = arcana.indexOf(null);
+    if (slot < 0) return null;
+    arcana[slot] = id;
+    return {...run, arcana};
+  }
   const chartered = (run, id) => !!(run && Array.isArray(run.charters) && run.charters.includes(id));
   const has = (x, id) => (x.relics || []).includes(id);
   /* Parchemins de Maîtrise : chaque niveau gagné renforce une des 4 actions pour toute la run (Niv. 1 au départ, Niv. 5 au maximum) */
@@ -321,8 +334,13 @@ const RogueEngine = (() => {
     /* Les dés ont leur propre suite de hasard, tirée de la graine : ils ne décalent pas les critiques ni le reste du combat */
     /* Matériaux des dés, Verre brisé et compteur des Faces Croissance : remis à neuf à chaque combat */
     combat.mats = combat.dice.map((_, k) => Dice.MATS[(run.mats || [])[k]] ? run.mats[k] : null); combat.broken = combat.dice.map(() => false); combat.grow = combat.dice.map(() => 0);
+    /* v12.9 : Matériaux et Sceaux par face (5 dés × 6 faces). run.mats (un Matériau pour le dé entier) reste lu pour les runs commencées avant. */
+    combat.fmats = Dice.grid(run.fmats, Dice.MATS); combat.fseals = Dice.grid(run.fseals, Dice.SEALS); combat.newArcana = []; combat.violet = {};
+    /* Briseur de Sceaux : face à une Élite, un Gardien ou un Boss, plus de pouvoir spécial ni de sabotage */
+    combat.sealBreak = (def.tier !== 'mob' || !!opts.guardian) && combat.runes.some(r => r && r.id === 'briseur' && !r.off);
+    if (combat.sealBreak) combat.enemy.guard = 0;
     combat.drng = ((run.rng | 0) ^ 0x2545f491) | 0; combat.hand = []; combat.rolls = 0; combat.spikes = 0; combat.vol = null; combat.enemy.poison = 0;
-    combat.erng = ((run.rng | 0) ^ 0x1f123bb5) | 0; combat.sabotage = opts.sabotage == null ? !opts.flat : !!opts.sabotage;
+    combat.erng = ((run.rng | 0) ^ 0x1f123bb5) | 0; combat.sabotage = combat.sealBreak ? false : opts.sabotage == null ? !opts.flat : !!opts.sabotage;
     /* duel : les dés de l'ennemi sont vraiment lancés. Sans cela (tests de règles), il joue toujours ses faces simples et fait exactement son intention. */
     combat.duel = opts.duel == null ? !opts.flat : !!opts.duel;
     combat.enemy.intent = nextIntent(combat);
@@ -336,17 +354,35 @@ const RogueEngine = (() => {
 
   const rand = c => { const [value, state] = MapGen.step(c.rng); c.rng = state; return value; };
   const drand = c => { const [value, state] = MapGen.step(c.drng | 0); c.drng = state; return value; };
-  const matOf = (c, k) => (c.mats || [])[k] || null;
-  const rollDie = (c, k) => { const d = c.dice[k]; return d[Math.min(d.length - 1, Math.floor(drand(c) * d.length))]; };
+  /* Le Matériau qui compte pour le dé k : celui de la face qu'il montre (v12.9), sinon celui du dé entier (anciennes runs) */
+  const sideOf = (c, k) => { const h = (c.hand || [])[k]; return h && h.s != null ? h.s : null; };
+  const matAt = (c, k, s) => (s != null && c.fmats && c.fmats[k] && c.fmats[k][s]) || (c.mats || [])[k] || null;
+  const matOf = (c, k) => matAt(c, k, sideOf(c, k));
+  const sealOf = (c, k) => { const s = sideOf(c, k); return (s != null && c.fseals && c.fseals[k] && c.fseals[k][s]) || null; };
+  /* Un jet : le numéro de la face tirée (0 à 5), et la face qu'elle porte */
+  const rollSide = (c, k) => { const d = c.dice[k]; return Math.min(d.length - 1, Math.floor(drand(c) * d.length)); };
+  const rollDie = (c, k) => c.dice[k][rollSide(c, k)];
+  const freshDie = (c, k) => { const s = rollSide(c, k), f = c.dice[k][s]; return (c.broken || [])[k] ? {f: 'vide', lock: false, dead: true} : {f, s, lock: matAt(c, k, s) === 'lourd'}; };
+  /* Sceau Violet : la 1re fois du combat où la face est jouée ou relancée, un Arcane au hasard est mis de côté pour la fin du combat */
+  function violet(c, ev, k, s) {
+    if (s == null || !c.fseals || !c.fseals[k] || c.fseals[k][s] !== 'violet') return;
+    c.violet = c.violet || {}; if (c.violet[k + ':' + s]) return; c.violet[k + ':' + s] = true;
+    const ids = Object.keys(ARCANA), id = ids[Math.min(ids.length - 1, Math.floor(drand(c) * ids.length))];
+    c.newArcana = [...(c.newArcana || []), id]; ev.push({t: 'arcane', id, die: k});
+  }
+  /* Briseur de Sceaux : l'ennemi garde ses dégâts, ses coups multiples, sa Garde et son coup chargé, rien d'autre */
+  const plainIntent = i => { const out = {}; for (const key of ['dmg', 'hits', 'guard', 'charge']) if (i && i[key] != null) out[key] = i[key]; return out; };
+  const PLAIN_DEF = {thorns: 0, lifesteal: 0, enrage: 0, freeze: 0, keepGuard: false, breakStun: false, startGuard: 0, ramp: 0};
+  const foeDef = c => c.sealBreak ? {...ENEMIES[c.enemy.id], ...PLAIN_DEF} : ENEMIES[c.enemy.id];
   /* Début de tour : les 5 dés sont lancés. extra = Relances en plus des 2 de base (les anciens « +1 PA »). */
   function dealHand(c, ev, extra = 0) {
     const gust = (c.enemy.intent || {}).gust || 0;
     /* v12.5 : Torrent (+2 Relances par tour) ; Cambrioleur : 0 Relance, mais 2 Lancers de barre par tour */
     const list = eff(c), burglar = Runes.count(list, 'cambrioleur') > 0;
-    c.rolls = burglar ? Runes.sum(list, 'cambrioleur') : Math.max(0, Dice.ROLLS + extra + Runes.sum(list, 'torrent') - (has(c, 'coeurtitan') ? 1 : 0) - gust); c.rollsMax = Math.max(Dice.ROLLS, c.rolls);
+    c.rolls = burglar ? Runes.sum(list, 'cambrioleur') : Math.max(0, Dice.ROLLS + extra + Runes.sum(list, 'torrent') + (c.sealBreak ? Runes.sum(list, 'briseur') : 0) - (has(c, 'coeurtitan') ? 1 : 0) - gust); c.rollsMax = Math.max(Dice.ROLLS, c.rolls);
     c.throws = 1 + (burglar ? THROWS.burglar : 0); c.surge = 0;
     /* Dé Lourd : verrouillé d'office sur son premier jet. Dé en Verre brisé : une Face Vide jusqu'à la fin du combat. */
-    c.hand = c.dice.map((_, k) => { const f = rollDie(c, k); return (c.broken || [])[k] ? {f: 'vide', lock: false, dead: true} : {f, lock: matOf(c, k) === 'lourd'}; });
+    c.hand = c.dice.map((_, k) => freshDie(c, k));
     c.spikes = 0; c.vol = null; c.frozen = null; c.burnt = null; c.cursed = null; c.forced = 0;
     ev.push({t: 'roll', hand: c.hand.map(h => h.f), rolls: c.rolls, first: true});
     if (gust) ev.push({t: 'gust', amount: gust});
@@ -370,16 +406,16 @@ const RogueEngine = (() => {
   const flat = (c, value, kind = 'd') => Math.round(value * (kind === 'd' ? c.kd || 1 : c.ks || 1));
   /* L'intention du tour : une suite fixe, ou un tirage au hasard pour les ennemis imprévisibles (jamais deux fois de suite la même) */
   function nextIntent(c) {
-    const def = ENEMIES[c.enemy.id];
-    if (!def.random) return def.intent(c.turn);
+    const def = ENEMIES[c.enemy.id], seal = i => c.sealBreak ? plainIntent(i) : i;
+    if (!def.random) return seal(def.intent(c.turn));
     let k = Math.floor(rand(c) * def.random.length);
     if (k === c.enemy.lastIntent) k = (k + 1) % def.random.length;
     c.enemy.lastIntent = k;
-    return def.random[k];
+    return seal(def.random[k]);
   }
   /* Montée en puissance : Coulée (+x % par tour) et Trempe (+25 % à chaque fois) */
-  const power = c => (1 + (ENEMIES[c.enemy.id].ramp || 0) * (c.turn - 1)) * (c.enemy.power || 1);
-  const enraged = c => { const def = ENEMIES[c.enemy.id]; return def.enrage && c.enemy.hp <= c.enemy.maxHp / 2 ? def.enrage : 1; };
+  const power = c => (1 + (foeDef(c).ramp || 0) * (c.turn - 1)) * (c.enemy.power || 1);
+  const enraged = c => { const def = foeDef(c); return def.enrage && c.enemy.hp <= c.enemy.maxHp / 2 ? def.enrage : 1; };
   const scaled = (c, value) => Math.round(value * c.enemy.scale);
   const fury = c => c.flat || c.enemy.tier === 'mob' ? 1 : 1 + TUNE.fury * Math.max(0, c.turn - furyStart(c));
   /* Après 4 tours de Fureur, à chaque tour de plus, 5 % des dégâts traversent le Bouclier (50 % au plus) : un combat qui traîne finit par devenir dangereux */
@@ -391,12 +427,12 @@ const RogueEngine = (() => {
   function rawView(c) {
     const i = c.enemy.intent || {}, rage = enraged(c), fur = fury(c);
     /* Tour de sabotage : son attaque est un peu plus faible */
-    const soft = !ENEMIES[c.enemy.id].freeze && c.sabotage && Array.isArray(c.edice) && c.esig === JSON.stringify(i) && c.edice.some(d => SABOTAGE.kinds.includes(d.k)) ? 1 - SABOTAGE.cost : 1;
+    const soft = !foeDef(c).freeze && c.sabotage && Array.isArray(c.edice) && c.esig === JSON.stringify(i) && c.edice.some(d => SABOTAGE.kinds.includes(d.k)) ? 1 - SABOTAGE.cost : 1;
     return {dmg: i.dmg ? Math.round(scaled(c, i.dmg) * rage * fur * (biome(c).heat || 1) * power(c) * soft) : 0, soft: soft < 1, chill: !!i.chill, temper: i.temper || 0, drain: i.drain || 0, sap: i.sap || 0, gust: i.gust || 0, pierce: i.pierce || 0, through: i.dmg ? furyPierce(c) : 0, distort: !!i.distort, petrify: !!i.petrify,
       ramp: Math.round((power(c) - 1) * 100), fury: Math.round((fur - 1) * 100), hits: i.dmg ? i.hits || 1 : 0, guard: i.guard ? Math.round(i.guard * (c.enemy.gscale || c.enemy.scale)) : 0,
       bleed: i.bleed ? scaled(c, i.bleed) : 0, weak: i.weak || 0, heal: i.heal ? Math.round(c.enemy.maxHp * i.heal) : 0,
       devour: !!i.devour, charge: !!i.charge, poison: !!i.poison, stunned: !!c.enemy.stunned, enraged: rage > 1,
-      freezeNext: !!ENEMIES[c.enemy.id].freeze && (c.turn + 1) % ENEMIES[c.enemy.id].freeze === 0};
+      freezeNext: !!foeDef(c).freeze && (c.turn + 1) % foeDef(c).freeze === 0};
   }
 
   /* ---------- Dés de l'ennemi ---------- */
@@ -490,7 +526,7 @@ const RogueEngine = (() => {
   function enemyDice(c) { const dice = liveDice(c); return dice ? foeNow(c, dice, rawView(c)).dice : []; }
   /* Début de tour : l'ennemi lance ses 5 dés, avant le joueur. Le sabotage s'applique tout de suite au dé visé. */
   function rollEnemyDice(c, ev) {
-    const def = ENEMIES[c.enemy.id], tier = c.guardian ? 'boss' : c.enemy.tier;
+    const def = foeDef(c), tier = c.guardian ? 'boss' : c.enemy.tier;
     let sabo = null;
     /* Gel du Seigneur Givre-Fer : garanti tous les 2 tours */
     if (def.freeze && c.turn % def.freeze === 0) sabo = {k: 'gel', die: Math.min(Dice.DICE - 1, Math.floor(rand(c) * Dice.DICE))};
@@ -559,7 +595,7 @@ const RogueEngine = (() => {
   /* Garde brisée (Colosse) : étourdi, il subit ×2 dégâts jusqu'à la fin du tour et saute sa prochaine attaque */
   function breakGuard(c, ev) {
     const e = c.enemy;
-    if (!ENEMIES[e.id].breakStun || e.stunned || c.over) return;
+    if (!foeDef(c).breakStun || e.stunned || c.over) return;
     e.stunned = true; e.broken = true;
     ev.push({t: 'break'});
   }
@@ -601,7 +637,7 @@ const RogueEngine = (() => {
   /* Un coup du joueur : valeur de base, Runes de gauche à droite, critique, puis Garde ennemie */
   function hit(c, ev, {action, mult = 1, pierce = 0, forceCrit = false, critBonus = 0, retrigger = false}) {
     if (c.over) return 0;
-    const p = c.player, e = c.enemy, list = eff(c), def = ENEMIES[e.id];
+    const p = c.player, e = c.enemy, list = eff(c), def = foeDef(c);
     const vol = c.vol || null;
     const base = p.baseDmg * mult * (vol ? vol.dmg : 1) * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * climate(c), opening = !c.firstHitDone;
     /* Horloge Infernale : chaque coup avance son compteur ; au 5e, elle sonne. Dé du Destin : un tirage par dé. */
@@ -611,7 +647,7 @@ const RogueEngine = (() => {
     const res = Runes.evaluate(c.runes, {kind: 'damage', action, base, hitsThisTurn: c.hitsThisTurn, tempo: c.tempo, retriggers: c.retriggers,
       shield: p.shield, enemyBleed: e.bleed + (e.poison || 0), gold: c.gold + c.goldEarned, famCharge: c.famCharge, rerolled: c.rerolled, critChance: p.critChance + (c.destin || 0), scale: sc(c),
       enemyHpPct: e.hp / e.maxHp, relics: (c.relics || []).length, scrolls: Object.values(c.mastery || {}).reduce((a, n) => a + n, 0), potions: c.potionsDrunk || 0,
-      missing: 1 - p.hp / p.maxHp, pacte: !!c.pacte, proc, rolls, again: !!(vol && vol.again), rerollsUsed: c.rerollsUsed || 0, maxHp: p.maxHp}, disabledSlot(c));
+      missing: 1 - p.hp / p.maxHp, pacte: !!c.pacte, proc, rolls, again: !!(vol && vol.again), rerollsUsed: c.rerollsUsed || 0, maxHp: p.maxHp, matFaces: vol ? vol.matFaces || 0 : 0}, disabledSlot(c));
     c.destin = res.nextCrit;
     if (res.used.famCharge) c.famCharge = false;
     if (c.rage) { const fury = c.rage === true ? POTIONS.rage.rage : c.rage; res.total *= fury; res.steps.push({slot: -1, id: 'rage', op: '×', value: fury, total: res.total}); c.rage = false; }
@@ -722,9 +758,15 @@ const RogueEngine = (() => {
     const k = Dice.combo(c.hand.map(h => h.f), c.combos), hand = k.faces, T = TUNE.dice;
     const m = kind => k.kinds.includes(kind) ? k.mult : 1;
     /* Un Joker joue comme une face simple de la famille qu'il rejoint. Le Matériau du dé multiplie la valeur de sa face. */
-    const of = kind => hand.map((f, i) => ({i, f, x: (Dice.FACES[f].kind === 'J' ? 1 : Dice.FACES[f].x) * Dice.matX(matOf(c, i)), thorns: !!Dice.FACES[f].thorns})).filter(d => k.as[d.i] === kind);
+    /* v12.9 : Sceau Rouge. La face se déclenche 1 fois de plus : une Épée ou un Bouclier rejoue, une Surcharge, un Poison ou un Or compte double. */
+    const red = i => sealOf(c, i) === 'rouge' && !c.hand[i].dead && hand[i] !== 'vide' ? Dice.SEALS.rouge.again : 0;
+    const of = kind => hand.map((f, i) => ({i, f, x: (Dice.FACES[f].kind === 'J' ? 1 : Dice.FACES[f].x) * Dice.matX(matOf(c, i)) * ('SPO'.includes(kind) ? 1 + red(i) : 1), thorns: !!Dice.FACES[f].thorns})).filter(d => k.as[d.i] === kind);
     const B = of('B'), S = of('S'), E = of('E'), P = of('P'), O = of('O'), total = list => list.reduce((a, d) => a + d.x, 0);
-    c.vol = {dmg: 1 + T.over * total(S) * m('S'), crit: k.crit, critPlus: T.overCrit * total(S) * m('S'), again: k.again, swords: E.length, combo: k.id};
+    /* Faces à Matériau jouées dans ce lancer (Souverain de Forge) */
+    const matFaces = c.hand.filter((h, i) => !h.dead && hand[i] !== 'vide' && !!matOf(c, i)).length;
+    c.vol = {dmg: 1 + T.over * total(S) * m('S'), crit: k.crit, critPlus: T.overCrit * total(S) * m('S'), again: k.again, swords: E.length, combo: k.id, matFaces};
+    /* Sceaux Or et Violet des faces jouées */
+    c.hand.forEach((h, i) => { if (h.dead || hand[i] === 'vide') return; const seal = sealOf(c, i); if (seal === 'or') { c.goldEarned += Dice.SEALS.or.gold; ev.push({t: 'gold', amount: Dice.SEALS.or.gold, seal: true, die: i}); } if (seal === 'violet') violet(c, ev, i, h.s); });
     c.stats.combos = c.stats.combos || {};
     if (k.id) c.stats.combos[k.id] = (c.stats.combos[k.id] || 0) + 1;
     c.stats.maxActionsTurn = Math.max(c.stats.maxActionsTurn, k.size);
@@ -732,7 +774,7 @@ const RogueEngine = (() => {
     /* Dés d'Acier verrouillés (ou gelés) : du Bouclier en plus de leur face */
     const steel = c.hand.filter((h, i) => matOf(c, i) === 'acier' && (h.lock || c.frozen === i) && !h.dead).length;
     if (steel) { const gain = steelGain(c) * steel; c.player.shield += gain; ev.push({t: 'steel', amount: gain, dice: steel, total: c.player.shield}); }
-    const twice = d => 1 + (k.id && k.kinds.includes('B') ? Runes.sum(eff(c), 'resonance') : 0);
+    const twice = d => 1 + (k.id && k.kinds.includes('B') ? Runes.sum(eff(c), 'resonance') : 0) + red(d.i);
     for (const d of B) for (let r = 0; r < twice(d); r++) { playParry(c, ev, T.shield * d.x * m('B')); if (d.thorns) c.spikes += Math.max(1, Math.round(c.player.baseDmg * T.spikes * m('B'))); }
     if (S.length) ev.push({t: 'over', dmg: Math.round((c.vol.dmg - 1) * 100), crit: Math.round(c.vol.critPlus * 100)});
     if (S.length >= T.skillAt && !c.over) { ev.push({t: 'skill'}); playSkill(c, ev); }
@@ -751,7 +793,7 @@ const RogueEngine = (() => {
     /* v12.5 : Résonance. Chaque dé de la combinaison se déclenche 1 fois de plus par exemplaire (2 en version +), Copies comprises. */
     const echoes = Runes.sum(eff(c), 'resonance'), inCombo = d => !!k.id && k.kinds.includes(k.as[d.i]);
     const plays = [];
-    E.forEach((d, n) => { plays.push([d, n]); if (inCombo(d)) for (let r = 0; r < echoes; r++) plays.push([d, n + 100, true]); });
+    E.forEach((d, n) => { plays.push([d, n]); for (let r = 0; r < (inCombo(d) ? echoes : 0) + red(d.i); r++) plays.push([d, n + 100, true]); });
     plays.forEach(([d, n, again]) => { if (c.over) { if (c.over === 'win') ghost.push([d, n, again]); return; } if (again) { c.retriggers++; ev.push({t: 'retrigger', count: c.retriggers, resonance: true}); } sword(c, ev, d, n); });
     if (ghost.length) overkill(c, ev, g => ghost.forEach(([d, n, again]) => { if (again) g.ev.push({t: 'retrigger', count: 0, resonance: true}); sword(g, g.ev, d, n); }));
     const res = kind => 1 + (k.id && k.kinds.includes(kind) ? Runes.sum(eff(c), 'resonance') : 0);
@@ -760,7 +802,12 @@ const RogueEngine = (() => {
     /* Dé en Verre : chaque dé joué peut se briser, jusqu'à la fin du combat */
     /* v12.5.2 : un seul tirage par dé et par Lancer de barre, même si le dé a été redéclenché (Résonance, Écho). Brisé, il perd son Verre et
        redevient un dé normal pour le reste de la run : il reste jouable, il ne vaut juste plus ×2. */
-    if (!c.over) c.hand.forEach((h, i) => { if (matOf(c, i) === 'verre' && !h.dead && hand[i] !== 'vide' && drand(c) < Dice.MATS.verre.shatter) { c.mats = c.dice.map((_, k) => k === i ? null : matOf(c, k)); ev.push({t: 'shatter', die: i}); } });
+    /* v12.9 : c'est la face en Verre qui se brise. Elle garde sa face de base et perd son Matériau ; le reste du dé n'est pas touché. Forgeron d'Âmes grandit. */
+    if (!c.over) c.hand.forEach((h, i) => { if (matOf(c, i) === 'verre' && !h.dead && hand[i] !== 'vide' && drand(c) < Dice.MATS.verre.shatter) {
+      const onFace = h.s != null && c.fmats && c.fmats[i] && c.fmats[i][h.s] === 'verre';
+      if (onFace) c.fmats[i][h.s] = null; else c.mats = c.dice.map((_, k) => k === i ? null : (c.mats || [])[k] || null);
+      c.runes.forEach(r => { if (r && r.id === 'ames' && !r.off) r.n = (r.n || 0) + 1; });
+      ev.push({t: 'shatter', die: i, ...(onFace ? {side: h.s} : {})}); } });
   }
   /* v12.5 : Lancer de barre en plus, avant le tour de l'ennemi. Cambrioleur : un 2e Lancer chaque tour. Déferlante : +1 Lancer après un Full, un Carré ou une Quinte
      (une fois par tour et par exemplaire). Les 5 dés se relancent tout seuls (sauf un Dé en Verre brisé) ; le sabotage de l'ennemi ne vaut que pour le 1er Lancer.
@@ -772,7 +819,7 @@ const RogueEngine = (() => {
     if (c.thrown >= Math.min(THROWS.max, c.throws || 1)) { c.thrown = 0; return false; }
     c.stats.maxActionsTurn = Math.max(c.stats.maxActionsTurn, c.actionsThisTurn);
     c.vol = null; c.frozen = null; c.burnt = null; c.cursed = null;
-    c.hand = c.dice.map((_, k) => { const f = rollDie(c, k); return (c.broken || [])[k] ? {f: 'vide', lock: false, dead: true} : {f, lock: matOf(c, k) === 'lourd'}; });
+    c.hand = c.dice.map((_, k) => freshDie(c, k));
     ev.push({t: 'throw', hand: c.hand.map(h => h.f), left: Math.min(THROWS.max, c.throws) - c.thrown, rolls: c.rolls});
     return true;
   }
@@ -790,7 +837,7 @@ const RogueEngine = (() => {
   }
 
   function enemyTurn(c, ev) {
-    const e = c.enemy, p = c.player, def = ENEMIES[e.id], view = intentView(c), list = eff(c);
+    const e = c.enemy, p = c.player, def = foeDef(c), view = intentView(c), list = eff(c);
     c.runes.forEach(r => { if (r) { delete r.off; delete r.stone; } });
     c.locked = false;
     e.marked = 0;
@@ -868,7 +915,7 @@ const RogueEngine = (() => {
     c.enemy.intent = nextIntent(c);
     bloodPact(c, ev);
     ev.push({t: 'turn', turn: c.turn, ap: c.ap});
-    const def = ENEMIES[c.enemy.id];
+    const def = foeDef(c);
     dealHand(c, ev, extra + (c.ap - apBefore));
     /* L'ennemi lance ses dés avant toi : son intention du tour, et parfois un sabotage (Gel, Brûlure, Malédiction) sur un de tes dés */
     rollEnemyDice(c, ev);
@@ -923,8 +970,10 @@ const RogueEngine = (() => {
       if (!open.some(Boolean)) return refuse('locked');
       /* Relance forcée : payée en PV, sans jamais descendre sous 1 PV */
       if (forced) { const cost = Math.min(c.player.hp - 1, forceCost(c)); c.player.hp -= cost; c.forced = (c.forced || 0) + 1; ev.push({t: 'force', cost, left: FORCE.max - c.forced}); stack(c, ev, 'frenesie'); }
-      c.hand.forEach((h, k) => { if (open[k]) h.f = rollDie(c, k); });
+      c.hand.forEach((h, k) => { if (open[k]) { violet(c, ev, k, h.s); const s = rollSide(c, k); h.s = s; h.f = c.dice[k][s]; if (matAt(c, k, s) === 'lourd') h.lock = true; } });
       if (!forced) c.rolls--;
+      /* Sablier Éternel : chaque Relance faite en combat compte, pour toute la run */
+      c.runes.forEach(r => { if (r && r.id === 'sablier_eternel' && !r.off) r.n = (r.n || 0) + 1; });
       /* Acharnement : chaque Relance utilisée dans le combat compte */
       c.rerollsUsed = (c.rerollsUsed || 0) + 1;
       /* Relancer le dé en flammes éteint la Brûlure */
@@ -977,6 +1026,9 @@ const RogueEngine = (() => {
     next.gold = run.gold + combat.goldEarned; next.rerolled = false; next.potions = belt(combat.potions || run.potions);
     /* Les Matériaux reviennent du combat : un Dé en Verre brisé a perdu le sien pour de bon */
     if (Array.isArray(combat.mats)) next.mats = combat.mats.map(m => Dice.MATS[m] ? m : null);
+    if (Array.isArray(combat.fmats) && (run.fmats || combat.fmats.some(d => d.some(Boolean)))) next.fmats = Dice.grid(combat.fmats, Dice.MATS);
+    /* Arcanes gagnés par les Sceaux Violets : rangés s'il reste une place */
+    for (const id of combat.newArcana || []) { const kept = takeArcana(next, id); if (kept) next.arcana = kept.arcana; }
     next.earned = [...new Set([...run.earned, ...unlocksFrom(run, combat)])];
     next.stats.perfectParries += s.perfectParries;
     for (const key of ['maxHit', 'maxBleed', 'maxActionsTurn', 'maxAttacksTurn']) next.stats[key] = Math.max(next.stats[key], s[key]);
@@ -1028,7 +1080,7 @@ const RogueEngine = (() => {
   /* Récompense d'une case : Or, et choix de Runes parmi celles que le joueur a débloquées (jamais une Rune déjà équipée) */
   function rollReward(run, type, unlocked = Runes.starters()) {
     const r = MapGen.rng(run.rng), owned = new Set(run.runes.filter(Boolean).map(x => x.id));
-    const pool = Runes.CATALOG.filter(x => unlocked.includes(x.id) && !owned.has(x.id));
+    const pool = Runes.CATALOG.filter(x => unlocked.includes(x.id) && !owned.has(x.id) && x.rarity !== 'legendary');
     const draw = (rarities, taken) => {
       const options = pool.filter(x => rarities.includes(x.rarity) && !taken.includes(x.id));
       return options.length ? favoured(run, r, options).id : null;
@@ -1059,6 +1111,8 @@ const RogueEngine = (() => {
     if (guardian) { const left = BOSS_RELICS.filter(id => !has(run, id)); reward.bossRelics = []; while (reward.bossRelics.length < 3 && left.length) reward.bossRelics.push(left.splice(Math.floor(r.next() * left.length), 1)[0]); }
     /* Une Élite laisse aussi un Sceau de Combinaison au choix parmi 3 (tiré en tout dernier) */
     if (type === 'elite' && !guardian) { const left = Dice.ORDER.filter(id => Dice.levelOf(run.combos, id) < Dice.LEVEL_MAX); reward.combos = []; while (reward.combos.length < 3 && left.length) reward.combos.push(left.splice(Math.floor(r.next() * left.length), 1)[0]); }
+    /* v12.9 : Rune Légendaire, tirée en tout dernier. Elle remplace la Rune du butin d'une Élite (4 %) ou d'un Gardien (20 %). */
+    if (type === 'elite' && reward.rune) { const legends = legendPool(run); if (legends.length && r.next() < (guardian ? SHOP.legend.guardian : SHOP.legend.elite)) { delete reward.eds[reward.rune]; reward.rune = r.pick(legends).id; reward.legend = true; } }
     return {run: {...run, rng: r.state, ...(shard ? {omenEd: false} : {})}, reward};
   }
 
@@ -1120,16 +1174,18 @@ const RogueEngine = (() => {
   /* v12.4 « Rythme & Économie » : les prix suivent l'Or gagné par combat (35 à 55 Or), pour pouvoir acheter presque après chaque victoire.
      Articles de base (Rune commune, Booster de Faces, Trempe de Dé, Potion, Sceau de Combinaison) : 25 à 45 Or. Articles avancés (Rune rare ou épique, Relique, Scellé) : 55 à 80 Or.
      PRICES : part du prix de catalogue payée en Boutique, puis bornes basses et hautes. markup : 1, les étals d'après-combat ne coûtent plus plus cher. */
-  const SHOP = {size: 3, edition: .14, scrolls: 2, booster: 32, combo: 28, temper: 36, reroll: 5, rerollStep: 2, sell: .5, seals: {or: 60, prisme: 70, neg: 80},
+  const SHOP = {size: 3, edition: .14, scrolls: 2, booster: 32, combo: 28, temper: 28, reroll: 5, rerollStep: 2, sell: .5, seals: {or: 60, prisme: 70, neg: 80},
     /* v12.8 : le Scellé Négatif est rare (8 % des Scellés) et se paie aussi en PV max, pour toute la run */
-    sealWeights: [['or', 50], ['prisme', 42], ['neg', 8]], negCost: .1, purge: .06, debt: 110, markup: 1, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
-  const PRICES = {rune: {common: [.75, 25, 45], rare: [.68, 55, 70], epic: [.55, 60, 80]}, plus: 1.25, ed: .5, runeMax: 80, potion: [.6, 25, 45], relic: [.55, 55, 80], scroll: [40, 12]};
+    sealWeights: [['or', 50], ['prisme', 42], ['neg', 8]], negCost: .1,
+    /* v12.9 : Sceau de face (30 Or), Trempe sur 2 faces, et chances de voir une Rune Légendaire : 1,5 % par étal, 4 % du butin d'une Élite, 20 % de celui d'un Gardien, 12 % à l'Autel de sang */
+    faceSeal: 30, temperFaces: 2, legend: {shop: .015, elite: .04, guardian: .2, altar: .12}, purge: .06, debt: 110, markup: 1, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
+  const PRICES = {rune: {common: [.75, 25, 45], rare: [.68, 55, 70], epic: [.55, 60, 80], legendary: [.6, 100, 110]}, plus: 1.25, ed: .5, runeMax: 80, legendMax: 120, potion: [.6, 25, 45], relic: [.55, 55, 80], scroll: [40, 12]};
   const bound = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
   /* Prix de base d'une Rune en Boutique (avant Palier et Reliques), Édition et version + comprises */
   function runeCost(rune) {
     const d = Runes.get(rune.id); if (!d) return 0;
     const [k, lo, hi] = PRICES.rune[d.rarity] || PRICES.rune.common, ed = Runes.EDITIONS[rune.ed];
-    return Math.min(PRICES.runeMax, bound(d.price * k * (rune.plus ? PRICES.plus : 1), lo, hi) + (ed ? Math.round(ed.price * PRICES.ed) : 0));
+    return Math.min(d.rarity === 'legendary' ? PRICES.legendMax : PRICES.runeMax, bound(d.price * k * (rune.plus ? PRICES.plus : 1), lo, hi) + (ed ? Math.round(ed.price * PRICES.ed) : 0));
   }
   const potionCost = id => bound(POTIONS[id].price * PRICES.potion[0], PRICES.potion[1], PRICES.potion[2]);
   const relicCost = id => bound(RELICS[id].price * PRICES.relic[0], PRICES.relic[1], PRICES.relic[2]);
@@ -1142,10 +1198,12 @@ const RogueEngine = (() => {
     elite: {runes: 3, potions: 1, scrolls: 1, relic: false, seal: true, dice: 1, arcana: 2, charter: true},
     guardian: {runes: 3, potions: 2, scrolls: 2, relic: true, seal: true, dice: 3, arcana: 2, charter: true}
   };
+  /* Les Runes Légendaires que la run n'a pas encore. Elles n'ont pas à être débloquées. */
+  const legendPool = run => { const owned = new Set(run.runes.filter(Boolean).map(x => x.id)); return Runes.CATALOG.filter(x => x.rarity === 'legendary' && !owned.has(x.id)); };
   const sellValue = rune => Math.floor(runeCost(rune) * SHOP.sell);
   const rerollCost = shop => shop.free > 0 ? 0 : Math.round((SHOP.reroll + SHOP.rerollStep * shop.rerolls) * (shop.rerollMult || 1) * (shop.charterReroll || 1));
   function stock(run, unlocked, r, size = SHOP.size, markup = 1) {
-    const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), pool = Runes.CATALOG.filter(x => unlocked.includes(x.id) && !owned.has(x.id)), items = [];
+    const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), pool = Runes.CATALOG.filter(x => unlocked.includes(x.id) && !owned.has(x.id) && x.rarity !== 'legendary'), items = [];
     /* Chartes : un article de plus (Étal), raretés plus généreuses (Flair) */
     const count = size + (chartered(run, 'etal') ? CHARTERS.etal.size : 0), weights = chartered(run, 'flair') ? CHARTERS.flair.weights : SHOP.weights;
     for (let i = 0; i < count; i++) {
@@ -1155,6 +1213,9 @@ const RogueEngine = (() => {
       if (pick) items.push({id: pick.id, price: priceOf(run, runeCost({id: pick.id}) * markup), sold: false});
     }
     for (const it of items) { const ed = rollEdition(r, SHOP.edition * (biome(run).editions || 1)); if (ed) { it.ed = ed; it.price = priceOf(run, runeCost({id: it.id, ed}) * markup); } }
+    /* Tirage exceptionnel, en tout dernier : une Rune Légendaire prend la place du dernier article */
+    const legends = legendPool(run);
+    if (items.length && legends.length && r.next() < SHOP.legend.shop) { const id = r.pick(legends).id; items[items.length - 1] = {id, price: priceOf(run, runeCost({id}) * markup), sold: false}; }
     return items;
   }
   /* Dépenser 110 Or (SHOP.debt) ou plus dans une seule boutique débloque la Rune Dette d'Or */
@@ -1166,15 +1227,29 @@ const RogueEngine = (() => {
   /* En quittant la Boutique : la Couronne d'Or grandit si tu as dépensé moins de 50 Or */
   const CROWN_SPEND = 50;
   function leaveShop(run, shop) {
-    if (!shop || shop.spent >= CROWN_SPEND || !run.runes.some(r => r && r.id === 'couronne')) return {run, crown: false};
-    return {run: {...run, runes: run.runes.map(r => r && r.id === 'couronne' ? {...r, n: (r.n || 0) + grow(run)} : r)}, crown: true};
+    let next = run, crown = false, copies = [];
+    if (shop && shop.spent < CROWN_SPEND && run.runes.some(r => r && r.id === 'couronne')) { next = {...next, runes: next.runes.map(r => r && r.id === 'couronne' ? {...r, n: (r.n || 0) + grow(run)} : r)}; crown = true; }
+    /* v12.9 : L'Architecte. Une copie Négative d'un Arcane possédé (2 en version +) ; sans Arcane, une copie d'une Potion dans une place libre. */
+    const count = Runes.sum(next.runes.filter(Boolean).map((r, slot) => ({...r, slot})), 'architecte');
+    if (count > 0) {
+      const r = MapGen.rng(next.rng);
+      for (let n = 0; n < count; n++) {
+        const held = [...arcanaOf(next).filter(Boolean), ...(next.arcanaNeg || []).filter(x => ARCANA[x])], potions = belt(next.potions).filter(Boolean);
+        if (held.length) { const id = r.pick(held); next = takeArcana(next, id, true); copies.push({arcana: id}); }
+        else if (potions.length) { const id = r.pick(potions), up = addPotion(next, id); if (up) { next = up; copies.push({potion: id}); } }
+      }
+      next = {...next, rng: r.state};
+    }
+    return {run: next, crown, copies};
   }
   /* v12.8 : Arcanes et Charte de l'étal. Tirés en dernier, pour ne pas décaler les tirages des autres articles d'une même Seed. */
   function extras(run, r, arcana, charter, markup = 1) {
     const ids = Object.keys(ARCANA), picked = [];
     while (picked.length < arcana && picked.length < ids.length) picked.push(r.pick(ids.filter(x => !picked.includes(x))));
     const left = Object.keys(CHARTERS).filter(id => !chartered(run, id)), ch = charter && left.length ? r.pick(left) : null;
+    const sealId = charter ? r.pick(Object.keys(Dice.SEALS)) : null;
     return {arcana: picked.map(id => ({id, price: priceOf(run, ARCANA[id].cost * markup), sold: false})), charter: ch ? {id: ch, price: priceOf(run, CHARTERS[ch].cost * markup), sold: false} : null,
+      fseal: sealId ? {id: sealId, price: priceOf(run, SHOP.faceSeal * markup), sold: false} : null,
       charterReroll: chartered(run, 'relance') ? CHARTERS.relance.reroll : 1};
   }
   /* Acheter la Charte de l'étal : elle vaut tout de suite pour cette Boutique (prochaine relance) et pour toutes les suivantes */
@@ -1185,26 +1260,76 @@ const RogueEngine = (() => {
     const next = {...shop, charter: {...item, sold: true}, spent: shop.spent + item.price, charterReroll: item.id === 'relance' ? CHARTERS.relance.reroll : shop.charterReroll || 1};
     return {run: debtCheck({...run, charters: [...(run.charters || []), item.id], gold: run.gold - item.price}, next), shop: next};
   }
-  /* Acheter un Arcane : effet immédiat. die : le dé visé, pour la Forge et la Mue. Renvoie aussi what = ce qui a été tiré, pour l'afficher. */
-  function shopBuyArcana(run, shop, index, die) {
+  /* v12.9 : faces. Une face = {die, side}. */
+  const isFace = t => !!t && (t.die | 0) === t.die && t.die >= 0 && t.die < Dice.DICE && (t.side | 0) === t.side && t.side >= 0 && t.side < Dice.SIDES;
+  const diceOf = run => Dice.valid(run.dice) ? run.dice : Dice.forDeck(run.deck);
+  /* Pose un Matériau (ou null pour l'enlever) sur une face */
+  function setFaceMat(run, die, side, mat) {
+    if (!isFace({die, side}) || (mat != null && !Dice.MATS[mat])) return null;
+    const fmats = Dice.grid(run.fmats, Dice.MATS);
+    if (fmats[die][side] === (mat || null)) return null;
+    fmats[die][side] = mat || null;
+    return {...run, fmats};
+  }
+  /* Pose un Sceau sur une face. Il remplace celui qu'elle avait. */
+  function setFaceSeal(run, die, side, seal) {
+    if (!isFace({die, side}) || !Dice.SEALS[seal]) return null;
+    const fseals = Dice.grid(run.fseals, Dice.SEALS);
+    if (fseals[die][side] === seal) return null;
+    fseals[die][side] = seal;
+    return {...run, fseals};
+  }
+  /* Une face de dé vient d'être transformée (Booster de Faces, Arcane de la Mue) : Forgeron d'Âmes grandit */
+  const forged = run => run.runes.some(r => r && r.id === 'ames') ? {...run, runes: run.runes.map(r => r && r.id === 'ames' ? {...r, n: (r.n || 0) + 1} : r)} : run;
+  /* L'effet d'un Arcane. target = {die, side} pour ceux qui visent une face. Renvoie {run, what} ou {error}. */
+  function applyArcana(run, id, target) {
+    const def = ARCANA[id];
+    if (!def) return {error: 'sold'};
+    if (def.face && !isFace(target)) return {error: 'slot'};
+    const r = MapGen.rng(run.rng);
+    let next = run, what = null;
+    if (id === 'forge') { const now = Dice.grid(run.fmats, Dice.MATS)[target.die][target.side], mat = r.pick(Object.keys(Dice.MATS).filter(m => m !== now)), up = setFaceMat(next, target.die, target.side, mat); if (!up) return {error: 'slot'}; next = up; what = {mat, die: target.die, side: target.side}; }
+    else if (id === 'mue') {
+      const dice = diceOf(run), from = dice[target.die][target.side], face = r.pick(Dice.SPECIAL.filter(f => f !== from)), changed = Dice.setFace(dice, target.die, target.side, face);
+      if (!changed) return {error: 'slot'};
+      next = forged({...next, dice: changed}); what = {die: target.die, side: target.side, from, face};
+    }
+    else if (id === 'cachet') { const now = Dice.grid(run.fseals, Dice.SEALS)[target.die][target.side], seal = r.pick(Object.keys(Dice.SEALS).filter(x => x !== now)), up = setFaceSeal(next, target.die, target.side, seal); if (!up) return {error: 'slot'}; next = up; what = {seal, die: target.die, side: target.side}; }
+    else if (id === 'etoile') { const open = Dice.ORDER.filter(x => Dice.levelOf(run.combos, x) < Dice.LEVEL_MAX); if (!open.length) return {error: 'max'}; const combo = r.pick(open), up = addCombo(next, combo); if (!up) return {error: 'max'}; next = up; what = {combo, level: Dice.levelOf(up.combos, combo)}; }
+    else if (id === 'fortune') { const gain = Math.min(def.cap, next.gold); next = {...next, gold: next.gold + gain}; what = {gold: gain}; }
+    return {run: {...next, rng: r.state}, what};
+  }
+  /* Acheter un Arcane. Sans opts.use : il va dans un emplacement libre (erreur 'full' s'il n'y en a pas). Avec opts.use : il sert tout de suite,
+     sur opts.target s'il vise une face. */
+  function shopBuyArcana(run, shop, index, opts = {}) {
     const item = (shop.arcana || [])[index], def = item && ARCANA[item.id];
     if (!item || item.sold || !def) return {error: 'sold'};
     if (run.gold < item.price) return {error: 'gold'};
-    if (def.die && !((die | 0) === die && die >= 0 && die < Dice.DICE)) return {error: 'slot'};
-    const r = MapGen.rng(run.rng);
-    let next = {...run, gold: run.gold - item.price}, what = null;
-    if (item.id === 'forge') { const now = (run.mats || [])[die], mat = r.pick(Object.keys(Dice.MATS).filter(m => m !== now)), up = setMat(next, die, mat); if (!up) return {error: 'slot'}; next = up; what = {mat, die}; }
-    else if (item.id === 'mue') {
-      const dice = Dice.valid(run.dice) ? run.dice : Dice.forDeck(run.deck), plain = dice[die].map((f, k) => [f, k]).filter(([f]) => !Dice.SPECIAL.includes(f));
-      if (!plain.length) return {error: 'max'};
-      const [from, side] = r.pick(plain), face = r.pick(Dice.SPECIAL), changed = Dice.setFace(dice, die, side, face);
-      if (!changed) return {error: 'slot'};
-      next = {...next, dice: changed}; what = {die, from, face};
-    }
-    else if (item.id === 'etoile') { const open = Dice.ORDER.filter(id => Dice.levelOf(run.combos, id) < Dice.LEVEL_MAX); if (!open.length) return {error: 'max'}; const id = r.pick(open), up = addCombo(next, id); if (!up) return {error: 'max'}; next = up; what = {combo: id, level: Dice.levelOf(up.combos, id)}; }
-    else if (item.id === 'fortune') { const gain = Math.min(def.cap, next.gold); next = {...next, gold: next.gold + gain}; what = {gold: gain}; }
-    const after = {...shop, arcana: shop.arcana.map((it, k) => k === index ? {...it, sold: true} : it), spent: shop.spent + item.price};
-    return {run: debtCheck({...next, rng: r.state}, after), shop: after, what};
+    const paid = {...run, gold: run.gold - item.price}, after = {...shop, arcana: shop.arcana.map((it, k) => k === index ? {...it, sold: true} : it), spent: shop.spent + item.price};
+    if (!opts.use) { const kept = takeArcana(paid, item.id); if (!kept) return {error: 'full'}; return {run: debtCheck(kept, after), shop: after, kept: true}; }
+    const out = applyArcana(paid, item.id, opts.target);
+    if (out.error) return out;
+    return {run: debtCheck(out.run, after), shop: after, what: out.what};
+  }
+  /* Utiliser un Arcane rangé. where = {slot: n} (emplacement) ou {neg: n} (copie Négative). */
+  function useArcana(run, where, target) {
+    const neg = where && where.neg != null, list = neg ? (run.arcanaNeg || []).filter(x => ARCANA[x]) : arcanaOf(run), k = neg ? where.neg : where && where.slot, id = list[k];
+    if (!ARCANA[id]) return {error: 'empty'};
+    const out = applyArcana(run, id, target);
+    if (out.error) return out;
+    const rest = list.slice(); if (neg) rest.splice(k, 1); else rest[k] = null;
+    return {run: {...out.run, ...(neg ? {arcanaNeg: rest} : {arcana: rest})}, what: out.what, id};
+  }
+  /* Sceau de face vendu en Boutique : sur la face de ton choix */
+  function shopBuyFaceSeal(run, shop, target) {
+    const item = shop.fseal;
+    if (!item || item.sold || !Dice.SEALS[item.id]) return {error: 'sold'};
+    if (run.gold < item.price) return {error: 'gold'};
+    if (!isFace(target)) return {error: 'slot'};
+    const up = setFaceSeal(run, target.die, target.side, item.id);
+    if (!up) return {error: 'slot'};
+    const after = {...shop, fseal: {...item, sold: true}, spent: shop.spent + item.price};
+    return {run: debtCheck({...up, gold: run.gold - item.price}, after), shop: after};
   }
   /* Étal d'après-combat : moins d'articles qu'une ancienne salle Boutique, mais à chaque victoire */
   function openStall(run, unlocked, kind) {
@@ -1297,7 +1422,7 @@ const RogueEngine = (() => {
     const dice = Dice.setFace(Dice.valid(run.dice) ? run.dice : Dice.forDeck(run.deck), die, side, face);
     if (!dice) return {error: 'slot'};
     const next = {...shop, booster: {...item, sold: true}, spent: shop.spent + item.price};
-    return {run: debtCheck({...run, dice, gold: run.gold - item.price}, next), shop: next};
+    return {run: debtCheck(forged({...run, dice, gold: run.gold - item.price}), next), shop: next};
   }
   /* Trempe de Dé : pose un Matériau sur un des 5 dés, pour toute la run. Il remplace celui que le dé avait déjà. */
   function setMat(run, die, mat) {
@@ -1312,7 +1437,13 @@ const RogueEngine = (() => {
     if (!item || item.sold) return {error: 'sold'};
     if (!mat) return {error: 'pick'};
     if (run.gold < item.price) return {error: 'gold'};
-    const next = setMat(run, die, mat);
+    /* v12.9 : die = liste de faces [{die, side}, …] (2 au plus, SHOP.temperFaces). Un simple numéro de dé reste accepté : le dé entier, comme avant. */
+    let next = null;
+    if (Array.isArray(die)) {
+      const faces = die.filter(isFace), keys = new Set(faces.map(t => t.die + ':' + t.side));
+      if (!faces.length || faces.length !== die.length || keys.size !== faces.length || faces.length > SHOP.temperFaces) return {error: 'slot'};
+      next = run; for (const t of faces) { const up = setFaceMat(next, t.die, t.side, mat); if (!up) return {error: 'slot'}; next = up; }
+    } else next = setMat(run, die, mat);
     if (!next) return {error: 'slot'};
     const after = {...shop, temper: {...item, sold: true}, spent: shop.spent + item.price};
     return {run: debtCheck({...next, gold: run.gold - item.price}, after), shop: after};
@@ -1424,7 +1555,9 @@ const RogueEngine = (() => {
     const engrave = (k, amount) => run.runes.map((x, i) => i === k ? {...x, b: (x.b || 0) + amount} : x);
     if (event.id === 'altar') {
       const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), epics = Runes.CATALOG.filter(x => x.rarity === 'epic' && !owned.has(x.id));
-      return {run: {...run, rng: r.state, hp: run.hp - option.cost}, result: {type: 'rune', rune: r.pick(epics).id, cost: option.cost}};
+      /* v12.9 : l'Autel a 12 % de chances de rendre une Rune Légendaire. Tiré après l'épique, pour ne pas changer les anciennes Seeds. */
+      const epic = r.pick(epics).id, legends = legendPool(run), legend = legends.length && r.next() < SHOP.legend.altar ? r.pick(legends).id : null;
+      return {run: {...run, rng: r.state, hp: run.hp - option.cost}, result: {type: 'rune', rune: legend || epic, cost: option.cost, ...(legend ? {legend: true} : {})}};
     }
     if (event.id === 'mirror') {
       const source = r.pick(run.runes.filter(Boolean)), runes = run.runes.slice();
@@ -1484,7 +1617,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.min(run.gold, run.shopDebt || 0); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

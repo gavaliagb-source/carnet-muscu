@@ -826,16 +826,16 @@ test('v12.1 Face Berserk : une Attaque plus forte que la Double Épée, payée 5
 });
 
 test('v12.1 Boutique : la Trempe de Dé propose les 3 Matériaux et en pose 1 sur un dé', () => {
-  assert.equal(Engine.SHOP.temper, 36);
+  assert.equal(Engine.SHOP.temper, 28, 'v12.9 : 28 Or, le Matériau ne couvre plus que 2 faces');
   const r = run({gold: 100}), {shop} = Engine.openShop(r);
-  assert.deepEqual(shop.temper, {price: 36, offer: ['verre', 'acier', 'lourd'], sold: false});
+  assert.deepEqual(shop.temper, {price: 28, offer: ['verre', 'acier', 'lourd'], sold: false});
   /* elle ne décale aucun tirage de la Boutique */
   const base = Engine.openShop(run({gold: 100})).shop;
   assert.deepEqual([shop.items, shop.booster, shop.combo, shop.potions], [base.items, base.booster, base.combo, base.potions]);
   const out = Engine.shopBuyTemper(r, shop, 1, 3);
-  assert.deepEqual([out.run.mats, out.run.gold, out.shop.temper.sold, out.shop.spent], [[null, null, null, 'acier', null], 64, true, 36]);
+  assert.deepEqual([out.run.mats, out.run.gold, out.shop.temper.sold, out.shop.spent], [[null, null, null, 'acier', null], 72, true, 28]);
   assert.equal(Engine.shopBuyTemper(out.run, out.shop, 0, 0).error, 'sold', 'une seule Trempe par Boutique');
-  assert.equal(Engine.shopBuyTemper({...r, gold: 35}, shop, 0, 0).error, 'gold');
+  assert.equal(Engine.shopBuyTemper({...r, gold: 27}, shop, 0, 0).error, 'gold');
   assert.equal(Engine.shopBuyTemper(r, shop, 7, 0).error, 'pick');
   assert.equal(Engine.shopBuyTemper(r, shop, 0, 9).error, 'slot');
   assert.equal(Engine.shopBuyTemper({...r, mats: ['verre', null, null, null, null]}, shop, 0, 0).error, 'slot', 'ce dé a déjà ce Matériau : l’Or n’est pas dépensé');
@@ -926,7 +926,7 @@ test('v12.3 étal d’après-combat : petit après un combat, plus fourni après
   const g = open('guardian'), old = E12.openShop({...run({gold: 500}), rng: 5 * 7919}).shop;
   assert.equal(old.stall, undefined, 'sans kind : l’ancienne Boutique complète, inchangée');
   assert.deepEqual([old.items.length, old.potions.length, old.scrolls.length, !!old.relic, !!old.booster, !!old.temper], [3, 2, 2, true, true, true]);
-  assert.deepEqual([g.booster.price, g.temper.price, g.combo.price], [32, 36, 28]);
+  assert.deepEqual([g.booster.price, g.temper.price, g.combo.price], [32, 28, 28]);
   for (const it of g.potions) assert.equal(it.price, E12.potionCost(it.id));
   for (const it of g.items) assert.equal(it.price, E12.runeCost(it));
   assert.equal(g.relic.price, E12.relicCost(g.relic.id));
@@ -1020,10 +1020,12 @@ test('v12.4 combinaisons ennemies affichées : Paire, Double Paire, Brelan, Full
 test('v12.4 Boutique : base 25 à 45 Or, avancé 55 à 80 Or, un article de dés après chaque victoire', () => {
   const base = [...Runes.CATALOG.filter(r => r.rarity === 'common').map(r => E12.runeCost({id: r.id})), ...Object.keys(E12.POTIONS).map(E12.potionCost), E12.SHOP.booster, E12.SHOP.temper, E12.SHOP.combo];
   assert.ok(base.every(p => p >= 25 && p <= 45), `articles de base : ${base}`);
-  const adv = [...Runes.CATALOG.filter(r => r.rarity !== 'common').map(r => E12.runeCost({id: r.id})), ...E12.SHOP_RELICS.map(E12.relicCost), ...Object.values(E12.SHOP.seals)];
+  const adv = [...Runes.CATALOG.filter(r => r.rarity !== 'common' && r.rarity !== 'legendary').map(r => E12.runeCost({id: r.id})), ...E12.SHOP_RELICS.map(E12.relicCost), ...Object.values(E12.SHOP.seals)];
   assert.ok(adv.every(p => p >= 55 && p <= 80), `articles avancés : ${adv}`);
   /* Éditions et versions + : jamais plus de 80 Or au Palier 1 */
-  for (const r of Runes.CATALOG) for (const ed of [null, 'or', 'prisme', 'neg']) assert.ok(E12.runeCost({id: r.id, ed, plus: true}) <= 80, r.id);
+  for (const r of Runes.CATALOG) for (const ed of [null, 'or', 'prisme', 'neg']) assert.ok(E12.runeCost({id: r.id, ed, plus: true}) <= (r.rarity === 'legendary' ? 120 : 80), r.id);
+  /* v12.9 : une Rune Légendaire coûte 100 à 110 Or */
+  for (const r of Runes.CATALOG.filter(x => x.rarity === 'legendary')) assert.ok(E12.runeCost({id: r.id}) >= 100 && E12.runeCost({id: r.id}) <= 110, r.id);
   /* après n'importe quelle victoire, avec l'Or d'un combat (35 à 55 Or), on peut acheter quelque chose */
   let cheap = 0, all = 0;
   for (let seed = 1; seed <= 200; seed++) for (const kind of ['combat', 'elite', 'guardian']) {
@@ -1268,28 +1270,41 @@ test('v12.8 Chartes de Marché : vendues après une Élite ou un Gardien, elles 
   const a = share([]), b = share(['flair']); assert.ok(b > a + .12, `rares et épiques : ${a.toFixed(2)} sans Flair, ${b.toFixed(2)} avec`);
 });
 
-test('v12.8 Arcanes : cartes à usage unique, effet immédiat à l’achat', () => {
+test('v12.9 Arcanes : 2 emplacements, on les range ou on les utilise tout de suite, et ils visent une face', () => {
   const base = {...run(), gold: 200}, pool = Runes.starters();
-  assert.deepEqual(Object.keys(E12.ARCANA).sort(), ['etoile', 'forge', 'fortune', 'mue']);
+  assert.deepEqual(Object.keys(E12.ARCANA).sort(), ['cachet', 'etoile', 'forge', 'fortune', 'mue']);
   assert.deepEqual([E12.openShop({...base, rng: 3}, pool, 'combat').shop.arcana.length, E12.openShop({...base, rng: 3}, pool, 'elite').shop.arcana.length, E12.openShop({...base, rng: 3}, pool, 'guardian').shop.arcana.length], [1, 2, 2]);
   const two = E12.openShop({...base, rng: 3}, pool, 'guardian').shop.arcana; assert.notEqual(two[0].id, two[1].id, 'pas deux fois le même Arcane dans un étal');
-  const shopWith = id => ({arcana: [{id, price: E12.ARCANA[id].cost, sold: false}], rerolls: 0, spent: 0});
-  /* Fortune : double l'Or restant, +25 au plus */
-  const f1 = E12.shopBuyArcana({...base, gold: 30}, shopWith('fortune'), 0); assert.deepEqual([f1.run.gold, f1.what.gold], [(30 - 12) * 2, 18]);
-  const f2 = E12.shopBuyArcana(base, shopWith('fortune'), 0); assert.deepEqual([f2.run.gold, f2.what.gold, f2.shop.arcana[0].sold], [200 - 12 + 25, 25, true]);
-  assert.equal(E12.shopBuyArcana(f2.run, f2.shop, 0).error, 'sold'); assert.equal(E12.shopBuyArcana({...base, gold: 5}, shopWith('fortune'), 0).error, 'gold');
+  const shopWith = id => ({arcana: [{id, price: E12.ARCANA[id].cost, sold: false}], rerolls: 0, spent: 0}), face = {die: 3, side: 2};
+  /* acheter sans utiliser : l'Arcane est rangé ; au 3e, plus de place */
+  const k1 = E12.shopBuyArcana(base, shopWith('fortune'), 0);
+  assert.deepEqual([k1.run.arcana, k1.run.gold, k1.shop.arcana[0].sold, k1.kept], [['fortune', null], 200 - 12, true, true]);
+  const k2 = E12.shopBuyArcana(k1.run, shopWith('etoile'), 0); assert.deepEqual(k2.run.arcana, ['fortune', 'etoile']);
+  assert.equal(E12.shopBuyArcana(k2.run, shopWith('mue'), 0).error, 'full'); assert.equal(E12.ARCANA_SLOTS, 2);
+  /* l'utiliser plus tard, depuis son emplacement */
+  const used = E12.useArcana(k2.run, {slot: 0}); assert.deepEqual([used.run.arcana, used.run.gold, used.what.gold, used.id], [[null, 'etoile'], 200 - 12 - 18 + 25, 25, 'fortune']);
+  assert.equal(E12.useArcana(used.run, {slot: 0}).error, 'empty');
+  /* Fortune utilisée tout de suite : double l'Or restant, +25 au plus */
+  const f1 = E12.shopBuyArcana({...base, gold: 30}, shopWith('fortune'), 0, {use: true}); assert.deepEqual([f1.run.gold, f1.what.gold, (f1.run.arcana || []).filter(Boolean).length], [(30 - 12) * 2, 18, 0]);
+  assert.equal(E12.shopBuyArcana({...base, gold: 5}, shopWith('fortune'), 0, {use: true}).error, 'gold');
   /* Étoile : +1 niveau à une combinaison */
-  const s1 = E12.shopBuyArcana(base, shopWith('etoile'), 0); assert.equal(E12.Dice.levelOf(s1.run.combos, s1.what.combo), E12.Dice.levelOf(base.combos, s1.what.combo) + 1); assert.equal(s1.run.gold, 200 - 18);
-  /* Forge : un Matériau sur le dé choisi, jamais celui qu'il avait déjà */
-  assert.equal(E12.shopBuyArcana(base, shopWith('forge'), 0).error, 'slot', 'il faut choisir un dé');
-  for (let k = 0; k < 30; k++) { const g = E12.shopBuyArcana({...base, rng: k * 13 + 1, mats: [null, null, 'acier', null, null]}, shopWith('forge'), 0, 2); assert.ok(E12.Dice.MATS[g.what.mat] && g.what.mat !== 'acier' && g.run.mats[2] === g.what.mat && g.run.mats.filter(Boolean).length === 1); }
-  /* Mue : une face ordinaire du dé choisi devient une face spéciale ; le dé garde 6 faces */
-  const m = E12.shopBuyArcana(base, shopWith('mue'), 0, 3), before = E12.Dice.forDeck(base.deck)[3];
-  assert.ok(E12.Dice.SPECIAL.includes(m.what.face) && !E12.Dice.SPECIAL.includes(m.what.from) && m.run.dice[3].length === 6 && m.run.dice[3].includes(m.what.face));
+  const s1 = E12.shopBuyArcana(base, shopWith('etoile'), 0, {use: true}); assert.equal(E12.Dice.levelOf(s1.run.combos, s1.what.combo), E12.Dice.levelOf(base.combos, s1.what.combo) + 1);
+  /* Forge : un Matériau sur LA face choisie, jamais celui qu'elle avait ; les 29 autres faces ne bougent pas */
+  assert.equal(E12.shopBuyArcana(base, shopWith('forge'), 0, {use: true}).error, 'slot', 'il faut choisir une face');
+  assert.equal(E12.shopBuyArcana(base, shopWith('forge'), 0, {use: true, target: {die: 9, side: 0}}).error, 'slot');
+  for (let k = 0; k < 30; k++) { const g = E12.shopBuyArcana({...base, rng: k * 13 + 1, fmats: E12.setFaceMat(base, 3, 2, 'acier').fmats}, shopWith('forge'), 0, {use: true, target: face});
+    assert.ok(E12.Dice.MATS[g.what.mat] && g.what.mat !== 'acier' && g.run.fmats[3][2] === g.what.mat && g.run.fmats.flat().filter(Boolean).length === 1); }
+  /* Mue : la face choisie devient une face spéciale ; le dé garde 6 faces */
+  const m = E12.shopBuyArcana(base, shopWith('mue'), 0, {use: true, target: face}), before = E12.Dice.forDeck(base.deck)[3];
+  assert.ok(E12.Dice.SPECIAL.includes(m.what.face) && m.what.from === before[2] && m.run.dice[3][2] === m.what.face && m.run.dice[3].length === 6);
   assert.equal(m.run.dice[3].filter((f, k) => f !== before[k]).length, 1, 'une seule face change'); assert.deepEqual(m.run.dice[0], E12.Dice.forDeck(base.deck)[0], 'les autres dés ne bougent pas');
-  assert.equal(E12.shopBuyArcana(base, shopWith('mue'), 0, 9).error, 'slot');
+  /* Cachet : un Sceau au hasard sur la face choisie */
+  const c1 = E12.shopBuyArcana(base, shopWith('cachet'), 0, {use: true, target: face}); assert.ok(E12.Dice.SEALS[c1.what.seal] && c1.run.fseals[3][2] === c1.what.seal && c1.run.fseals.flat().filter(Boolean).length === 1);
   /* même Seed, même tirage */
-  assert.deepEqual(E12.shopBuyArcana({...base, rng: 77}, shopWith('mue'), 0, 1).what, E12.shopBuyArcana({...base, rng: 77}, shopWith('mue'), 0, 1).what);
+  assert.deepEqual(E12.shopBuyArcana({...base, rng: 77}, shopWith('mue'), 0, {use: true, target: face}).what, E12.shopBuyArcana({...base, rng: 77}, shopWith('mue'), 0, {use: true, target: face}).what);
+  /* copies Négatives : elles ne prennent pas de place et s'utilisent pareil */
+  const neg = E12.takeArcana(k2.run, 'fortune', true); assert.deepEqual([neg.arcana, neg.arcanaNeg], [['fortune', 'etoile'], ['fortune']]);
+  const un = E12.useArcana(neg, {neg: 0}); assert.deepEqual([un.run.arcanaNeg, un.run.arcana, un.what.gold], [[], ['fortune', 'etoile'], 25]);
 });
 
 test('v12.8 Emballement : chaque coup d’un même lancer frappe plus fort que le précédent, et repart de zéro au lancer suivant', () => {
@@ -1303,4 +1318,135 @@ test('v12.8 Emballement : chaque coup d’un même lancer frappe plus fort que l
   /* nouveau lancer : le compteur repart */
   const c1 = play(fight({}, 'golem', ['epee', 'epee', 'or', 'or', 'poison']), 'volley').state; c1.hand = ['epee', 'bouclier', 'or', 'or', 'poison'].map(f => ({f, lock: false}));
   if (!c1.over) assert.equal(hits(E12.act(c1, {type: 'volley'}).events).filter(x => !x.overkill)[0].steps.filter(s => s.id === 'chain').length, 0);
+});
+
+/* ---------- v12.9 : Matériaux et Sceaux par face, Runes Légendaires ---------- */
+/* un combat où chaque dé montre la face voulue : sides[k] = numéro de la face du dé k */
+const faceFight = (over, sides, enemy = 'golem') => { const c = fight(over, enemy); c.hand = sides.map((s, k) => ({f: c.dice[k][s], s, lock: false})); return c; };
+test('v12.9 Matériaux par face : seule la face qui sort compte, et le reste du dé n’est pas touché', () => {
+  /* aventurier : faces 0 et 1 = Épée, 2 et 3 = Bouclier, 4 = Surcharge, 5 = Or */
+  let r = run(); r = E12.setFaceMat(r, 0, 0, 'verre'); r = E12.setFaceMat(r, 1, 2, 'acier'); r = E12.setFaceMat(r, 2, 5, 'lourd');
+  assert.deepEqual([r.fmats[0][0], r.fmats[1][2], r.fmats[2][5], r.fmats.flat().filter(Boolean).length], ['verre', 'acier', 'lourd', 3]);
+  assert.equal(E12.setFaceMat(r, 0, 0, 'verre'), null, 'déjà posé'); assert.equal(E12.setFaceMat(r, 7, 0, 'verre'), null); assert.equal(E12.setFaceMat(r, 0, 0, 'plomb'), null);
+  /* Verre sur l'Épée du dé 1 : ×2 quand cette face sort, ×1 quand c'est l'autre Épée du même dé */
+  const on = hits(play(faceFight(r, [0, 5, 4, 5, 5]), 'volley').events)[0].dmg, off = hits(play(faceFight(r, [1, 5, 4, 5, 5]), 'volley').events)[0].dmg;
+  assert.ok(Math.abs(on - off * 2) <= 1, `Verre : ${on} contre ${off}`);
+  /* Lourd : la face Or du dé 3 vaut +50 % et verrouille le dé quand elle sort ; une autre face du même dé reste libre */
+  const heavy = faceFight(r, [1, 5, 5, 5, 5]); heavy.hand[2].lock = true;
+  const hv = play(heavy, 'volley').events; assert.equal(hv.find(e => e.t === 'gold').amount, Math.round(T.gold * (1 + 1 + 1.5 + 1) * hv.find(e => e.t === 'volley').mult), 'Carré d’Or, dont une face Lourde à ×1,5');
+  assert.equal(E12.act(faceFight(r, [1, 5, 5, 5, 5]), {type: 'lock', k: 2}).error, 'heavy'); assert.equal(E12.act(faceFight(r, [1, 5, 4, 5, 5]), {type: 'lock', k: 2}).error, undefined);
+  /* Acier : +Bouclier seulement si le dé est verrouillé sur sa face d'Acier */
+  const steel = faceFight(r, [5, 2, 5, 5, 5]); steel.hand[1].lock = true; assert.ok(play(steel, 'volley').events.some(e => e.t === 'steel'));
+  const noSteel = faceFight(r, [5, 3, 5, 5, 5]); noSteel.hand[1].lock = true; assert.ok(!play(noSteel, 'volley').events.some(e => e.t === 'steel'));
+  /* un lancer de dé tire un numéro de face, et la face Lourde tirée verrouille le dé d'office */
+  const fresh = fight({...r, fmats: Array.from({length: 5}, () => Array(6).fill('lourd'))}); assert.ok(fresh.hand.every(h => h.lock && h.s >= 0 && h.s < 6 && fresh.dice[0][h.s] === h.f));
+  /* Verre brisé : la face perd son Verre et garde sa face de base ; les autres faces et les autres dés ne bougent pas */
+  let broke = null;
+  for (let seed = 1; seed < 200 && !broke; seed++) { const c = faceFight({...r, rng: seed}, [0, 5, 4, 5, 5]); const out = play(c, 'volley'); if (out.events.some(e => e.t === 'shatter')) broke = out; }
+  assert.ok(broke, 'le Verre finit par se briser');
+  const sh = broke.events.find(e => e.t === 'shatter'); assert.deepEqual([sh.die, sh.side], [0, 0]);
+  assert.deepEqual([broke.state.fmats[0][0], broke.state.fmats[1][2], broke.state.fmats[2][5], broke.state.dice[0][0]], [null, 'acier', 'lourd', 'epee']);
+  const after = E12.finishCombat(r, {...broke.state, over: 'win'}); assert.deepEqual([after.fmats[0][0], after.fmats.flat().filter(Boolean).length, after.dice[0][0]], [null, 2, 'epee']);
+  /* une run commencée avant la 12.9 garde ses dés entiers */
+  const old = faceFight({mats: ['verre', null, null, null, null]}, [1, 5, 4, 5, 5]); assert.ok(Math.abs(hits(play(old, 'volley').events)[0].dmg - off * 2) <= 1);
+});
+
+test('v12.9 Trempe de Dé : 2 faces au choix, sur un ou deux dés', () => {
+  const base = {...run(), gold: 100}, shop = {temper: {price: 36, offer: ['verre', 'acier', 'lourd'], sold: false}, rerolls: 0, spent: 0};
+  assert.equal(E12.SHOP.temperFaces, 2);
+  const two = E12.shopBuyTemper(base, shop, 0, [{die: 0, side: 0}, {die: 3, side: 4}]);
+  assert.deepEqual([two.run.fmats[0][0], two.run.fmats[3][4], two.run.fmats.flat().filter(Boolean).length, two.run.gold, two.shop.temper.sold, (two.run.mats || []).filter(Boolean).length], ['verre', 'verre', 2, 64, true, 0]);
+  assert.equal(E12.shopBuyTemper(base, shop, 0, [{die: 0, side: 0}]).run.fmats.flat().filter(Boolean).length, 1, 'une seule face, c’est permis');
+  for (const bad of [[], [{die: 0, side: 0}, {die: 0, side: 0}], [{die: 0, side: 0}, {die: 0, side: 1}, {die: 0, side: 2}], [{die: 9, side: 0}]]) assert.equal(E12.shopBuyTemper(base, shop, 0, bad).error, 'slot');
+  assert.equal(E12.shopBuyTemper({...base, gold: 5}, shop, 0, [{die: 0, side: 0}]).error, 'gold');
+});
+
+test('v12.9 Sceaux de face : Rouge rejoue, Or paie, Violet donne un Arcane', () => {
+  let r = run();
+  for (const id of ['rouge', 'or', 'violet']) assert.ok(E12.Dice.SEALS[id]);
+  r = E12.setFaceSeal(r, 0, 0, 'rouge'); assert.equal(r.fseals[0][0], 'rouge'); assert.equal(E12.setFaceSeal(r, 0, 0, 'rouge'), null); assert.equal(E12.setFaceSeal(r, 0, 0, 'bleu'), null);
+  /* Rouge sur une Épée : 2 coups au lieu de 1 ; sur l'autre Épée du dé, 1 seul */
+  assert.equal(hits(play(faceFight(r, [0, 5, 4, 5, 2]), 'volley').events).length, 2); assert.equal(hits(play(faceFight(r, [1, 5, 4, 5, 2]), 'volley').events).length, 1);
+  /* Rouge sur un Bouclier : 2 Parades ; sur un Or : compte double */
+  const rb = E12.setFaceSeal(run(), 1, 2, 'rouge'); assert.equal(play(faceFight(rb, [5, 2, 4, 5, 5]), 'volley').events.filter(e => e.t === 'shield').length, 2);
+  const ro = E12.setFaceSeal(run(), 1, 5, 'rouge'), plain = play(faceFight(run(), [0, 5, 4, 2, 2]), 'volley').events.find(e => e.t === 'gold').amount;
+  assert.equal(play(faceFight(ro, [0, 5, 4, 2, 2]), 'volley').events.find(e => e.t === 'gold' && !e.seal).amount, plain * 2);
+  /* Rouge et Verre sur la même face : les deux comptent */
+  const both = E12.setFaceMat(r, 0, 0, 'verre'), bh = hits(play(faceFight(both, [0, 5, 4, 5, 2]), 'volley').events);
+  assert.equal(bh.length, 2); assert.ok(Math.abs(bh[0].dmg - hits(play(faceFight(run(), [0, 5, 4, 5, 2]), 'volley').events)[0].dmg * 2) <= 1);
+  /* Or : +4 Or quand la face est jouée */
+  const g = E12.setFaceSeal(run(), 0, 0, 'or'), ge = play(faceFight(g, [0, 2, 4, 2, 2]), 'volley');
+  assert.deepEqual(ge.events.filter(e => e.t === 'gold' && e.seal).map(e => e.amount), [4]); assert.equal(ge.state.goldEarned, 4);
+  /* Violet : un Arcane la 1re fois qu'elle est jouée, pas la 2e ; rangé à la fin du combat s'il reste une place */
+  const v = E12.setFaceSeal(run(), 0, 0, 'violet'), c1 = faceFight(v, [0, 2, 4, 2, 2]), o1 = play(c1, 'volley');
+  assert.equal(o1.events.filter(e => e.t === 'arcane').length, 1); assert.ok(E12.ARCANA[o1.state.newArcana[0]]);
+  if (!o1.state.over) { o1.state.hand = [0, 2, 4, 2, 2].map((s, k) => ({f: o1.state.dice[k][s], s, lock: false})); assert.equal(play(o1.state, 'volley').events.filter(e => e.t === 'arcane').length, 0, 'une fois par combat'); }
+  const done = E12.finishCombat(v, {...o1.state, over: 'win'}); assert.deepEqual(done.arcana, [o1.state.newArcana[0], null]);
+  assert.deepEqual(E12.finishCombat({...v, arcana: ['fortune', 'etoile']}, {...o1.state, over: 'win'}).arcana, ['fortune', 'etoile'], 'emplacements pleins : il est perdu');
+  /* Violet relancé : l'Arcane tombe aussi */
+  const c2 = faceFight(v, [0, 2, 4, 2, 2]); c2.rolls = 2; c2.hand.forEach((h, k) => { h.lock = k !== 0; });
+  assert.equal(play(c2, 'reroll').events.filter(e => e.t === 'arcane').length, 1);
+  /* Sceau vendu en Boutique */
+  const shop = {fseal: {id: 'or', price: 30, sold: false}, rerolls: 0, spent: 0}, buy = E12.shopBuyFaceSeal({...run(), gold: 50}, shop, {die: 2, side: 3});
+  assert.deepEqual([buy.run.fseals[2][3], buy.run.gold, buy.shop.fseal.sold], ['or', 20, true]); assert.equal(E12.shopBuyFaceSeal({...run(), gold: 50}, shop).error, 'slot');
+  assert.ok(E12.openShop({...run(), rng: 9}, Runes.starters(), 'elite').shop.fseal && !E12.openShop({...run(), rng: 9}, Runes.starters(), 'combat').shop.fseal, 'vendu après une Élite ou un Gardien');
+});
+
+test('v12.9 Runes Légendaires : Souverain, Forgeron d’Âmes, Sablier Éternel, Architecte, Briseur de Sceaux', () => {
+  /* Souverain de Forge : ×2 par face à Matériau jouée dans le lancer */
+  let r = run({runes: bar('souverain')}); r = E12.setFaceMat(r, 0, 0, 'acier'); r = E12.setFaceMat(r, 1, 5, 'acier');
+  const none = hits(play(faceFight(run({runes: bar('souverain')}), [0, 5, 4, 2, 2]), 'volley').events)[0].dmg;
+  const near = (a, b) => Math.abs(a - b) <= 2;
+  assert.ok(near(hits(play(faceFight(r, [0, 2, 4, 2, 2]), 'volley').events)[0].dmg, none * 2), '1 face à Matériau : ×2');
+  assert.ok(near(hits(play(faceFight(r, [0, 5, 4, 2, 2]), 'volley').events)[0].dmg, none * 4), '2 faces à Matériau : ×4');
+  assert.ok(near(hits(play(faceFight(r, [1, 2, 4, 2, 2]), 'volley').events)[0].dmg, none), 'aucune face à Matériau jouée : rien');
+  assert.equal(Runes.evaluate(bar({id: 'souverain', plus: true}), {kind: 'damage', action: 'basic', base: 10, matFaces: 2}).total, 10 * 2.5 * 2.5);
+  /* Forgeron d'Âmes : +0,5× par face brisée ou transformée, pour toute la run */
+  assert.equal(Runes.evaluate(bar({id: 'ames', n: 3}), {kind: 'damage', action: 'basic', base: 10}).total, 25); assert.equal(Runes.evaluate(bar('ames'), {kind: 'damage', action: 'basic', base: 10}).total, 10);
+  const smith = {...run({runes: bar('ames')}), gold: 200}, mue = E12.shopBuyArcana(smith, {arcana: [{id: 'mue', price: 20, sold: false}], rerolls: 0, spent: 0}, 0, {use: true, target: {die: 0, side: 0}});
+  assert.equal(mue.run.runes[0].n, 1, 'une face transformée par la Mue');
+  const boost = E12.shopBuyBooster(smith, {booster: {price: 32, faces: ['epee2', 'joker', 'lingot'], sold: false}, rerolls: 0, spent: 0}, 0, 1, 2); assert.equal(boost.run.runes[0].n, 1, 'une face transformée par le Booster');
+  let glass = null; const gr = E12.setFaceMat(run({runes: bar('ames')}), 0, 0, 'verre');
+  for (let seed = 1; seed < 200 && !glass; seed++) { const out = play(faceFight({...gr, rng: seed}, [0, 5, 4, 5, 5]), 'volley'); if (out.events.some(e => e.t === 'shatter')) glass = out; }
+  assert.equal(glass.state.runes[0].n, 1, 'une face en Verre brisée'); assert.equal(E12.finishCombat(gr, {...glass.state, over: 'win'}).runes[0].n, 1, 'le compteur revient dans la run');
+  /* Sablier Éternel : +1× toutes les 15 Relances, sans remise à zéro */
+  assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', n: 14}), {kind: 'damage', action: 'basic', base: 10}).total, 10);
+  assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', n: 15}), {kind: 'damage', action: 'basic', base: 10}).total, 20); assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', n: 44}), {kind: 'damage', action: 'basic', base: 10}).total, 30);
+  assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', plus: true, n: 12}), {kind: 'damage', action: 'basic', base: 10}).total, 20);
+  const hg = fight({runes: bar({id: 'sablier_eternel', n: 13})}); hg.hand.forEach(h => { h.lock = false; });
+  const rolled = play(hg, 'reroll'); assert.equal(rolled.state.runes[0].n, 14); assert.equal(E12.finishCombat(run({runes: bar({id: 'sablier_eternel', n: 13})}), {...rolled.state, over: 'win'}).runes[0].n, 14);
+  /* L'Architecte : copie Négative d'un Arcane possédé en quittant la Boutique ; sinon une Potion dans une place libre */
+  const arch = {...run({runes: bar('architecte')}), arcana: ['etoile', null]}, left = E12.leaveShop(arch, {spent: 0});
+  assert.deepEqual([left.run.arcanaNeg, left.run.arcana, left.copies], [['etoile'], ['etoile', null], [{arcana: 'etoile'}]]);
+  assert.equal(E12.leaveShop({...arch, runes: bar({id: 'architecte', plus: true})}, {spent: 0}).run.arcanaNeg.length, 2, 'version + : 2 copies');
+  const pot = E12.leaveShop({...run({runes: bar('architecte')}), potions: ['soin', null, null]}, {spent: 0}); assert.deepEqual([pot.run.potions, pot.copies], [['soin', 'soin', null], [{potion: 'soin'}]]);
+  assert.deepEqual(E12.leaveShop({...run({runes: bar('architecte')}), potions: [null, null, null]}, {spent: 0}).copies, [], 'rien à copier');
+  assert.deepEqual(E12.leaveShop(run(), {spent: 0}).copies, []);
+  /* Briseur de Sceaux : face à une Élite ou un Boss, plus de pouvoir spécial ni de sabotage, et +1 Relance */
+  const knight = E12.startCombat(run({runes: bar('briseur')}), 'sentinelle_glace', 5), plainK = E12.startCombat(run(), 'sentinelle_glace', 5);
+  assert.deepEqual([knight.sealBreak, knight.sabotage, knight.rolls, plainK.sealBreak, plainK.rolls], [true, false, E12.ROLLS + 1, false, E12.ROLLS]);
+  assert.equal(E12.startCombat(run({runes: bar({id: 'briseur', plus: true})}), 'chevalier', 5).rolls, E12.ROLLS + 2);
+  const mob = E12.startCombat(run({runes: bar('briseur')}), 'sentinelle', 2); assert.deepEqual([mob.sealBreak, mob.rolls], [false, E12.ROLLS], 'aucun effet contre un ennemi ordinaire');
+  assert.equal(E12.startCombat(run({runes: bar('briseur')}), 'loup', 6, {guardian: true}).sealBreak, true, 'un Gardien compte');
+  /* intentions : seuls dégâts, coups, Garde et coup chargé restent */
+  for (const id of ['alchimiste', 'hydre', 'devoreur', 'medusa', 'givrefer', 'blizzard']) { const c = E12.startCombat(run({runes: bar('briseur')}), id, 8, {flat: true});
+    for (let turn = 1; turn <= 6; turn++) { c.turn = turn; const i = E12.nextIntent ? E12.nextIntent(c) : c.enemy.intent; assert.deepEqual(Object.keys(i).filter(k => !['dmg', 'hits', 'guard', 'charge'].includes(k)), [], `${id} tour ${turn} : ${JSON.stringify(i)}`); } }
+  /* rareté et accès */
+  const legends = Runes.CATALOG.filter(x => x.rarity === 'legendary').map(x => x.id);
+  let shopLegend = 0, stalls = 0; for (let k = 0; k < 3000; k++) { stalls++; if (E12.openShop({...run(), rng: 31 + k * 7919}, Runes.starters(), 'guardian').shop.items.some(i => legends.includes(i.id))) shopLegend++; }
+  assert.ok(shopLegend / stalls > .004 && shopLegend / stalls < .03, `Légendaire en Boutique : ${shopLegend} étals sur ${stalls}`);
+  let gl = 0, el = 0; for (let k = 0; k < 1500; k++) { if (E12.rollReward({...run(), rng: 77 + k * 104729}, 'guardian').reward.legend) gl++; if (E12.rollReward({...run(), rng: 77 + k * 104729}, 'elite').reward.legend) el++; }
+  assert.ok(gl / 1500 > .14 && gl / 1500 < .27 && el / 1500 > .015 && el / 1500 < .07, `butin : Gardien ${gl}, Élite ${el} sur 1500`);
+  for (let k = 0; k < 300; k++) assert.ok(E12.rollReward({...run(), rng: 5 + k * 7919}, 'combat', Runes.CATALOG.map(x => x.id)).reward.offer.every(id => !legends.includes(id)), 'jamais dans un butin ordinaire');
+  assert.deepEqual(E12.legendPool(run({runes: bar('souverain', 'briseur')})).map(x => x.id), ['ames', 'sablier_eternel', 'architecte'], 'jamais une Légendaire déjà équipée');
+});
+
+test('v12.9 cube : chaque face du cube sait quelle face du dé elle montre', () => {
+  const D = E12.Dice;
+  for (const list of Object.values(D.DECK_FACES)) for (let front = 0; front < 6; front++) {
+    const sides = D.cubeSides(list, front), ids = D.cubeLayout(list, list[front]);
+    assert.equal(sides[0], front); assert.deepEqual(sides.slice().sort(), [0, 1, 2, 3, 4, 5], 'les 6 faces du dé, une fois chacune');
+    assert.deepEqual(sides.map(s => list[s]), ids, 'même répartition que les icônes');
+  }
+  assert.deepEqual(D.grid([['verre', 'plomb'], null, 7], D.MATS)[0].slice(0, 2), ['verre', null]); assert.equal(D.grid(null, D.MATS).length, 5);
 });

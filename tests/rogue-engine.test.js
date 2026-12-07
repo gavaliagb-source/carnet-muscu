@@ -21,9 +21,11 @@ const idle = c => ({...c, hand: ['or', 'or', 'or', 'or', 'or'].map(f => ({f, loc
 const dmg = (slots, ctx) => Runes.evaluate(slots, {kind: 'damage', action: 'basic', base: 20, ...ctx}).total;
 
 /* ---------- Catalogue ---------- */
-test('le Grimoire contient 57 Runes (v12.5) : 39 de départ, 18 verrouillées, aux prix du cahier des charges', () => {
-  assert.equal(Runes.CATALOG.length, 57);
-  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 57);
+test('le Grimoire contient 62 Runes (v12.9) : 39 de départ, 18 verrouillées, 5 Légendaires, aux prix du cahier des charges', () => {
+  assert.equal(Runes.CATALOG.length, 62);
+  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 62);
+  assert.deepEqual(Runes.CATALOG.filter(r => r.rarity === 'legendary').map(r => r.id), ['souverain', 'ames', 'sablier_eternel', 'architecte', 'briseur']);
+  assert.ok(Runes.CATALOG.filter(r => r.rarity === 'legendary').every(r => !r.locked && !Runes.starters().includes(r.id) && r.arch === 'legend'), 'les Légendaires ne sont ni de départ ni à débloquer');
   assert.equal(Runes.starters().length, 39);
   const locked = Runes.CATALOG.filter(r => r.locked);
   assert.deepEqual(locked.map(r => r.id).sort(), ['ampli', 'ardent', 'cambrioleur', 'catalyseur', 'citadelle', 'contre', 'couronne', 'destin', 'dette', 'faucheuse', 'forgeron', 'horloge', 'phenix', 'resonance', 'souvenir', 'tempete', 'titan', 'vampire']);
@@ -441,13 +443,13 @@ test('récompenses : Combat 35–55 Or et 3 Runes au choix, Élite 75–100 Or e
     assert.equal(new Set(combat.offer).size, 3);
     assert.ok(combat.offer.every(id => !Runes.get(id).locked && id !== 'echo'), 'jamais une Rune verrouillée ni déjà équipée');
     const elite = Engine.rollReward(base, 'elite').reward;
-    assert.ok(elite.gold >= 75 && elite.gold <= 100 && Runes.get(elite.rune).rarity === 'rare', 'sans Rune épique débloquée, la Rune garantie est rare');
+    assert.ok(elite.gold >= 75 && elite.gold <= 100 && (elite.legend ? Runes.get(elite.rune).rarity === 'legendary' : Runes.get(elite.rune).rarity === 'rare'), 'sans Rune épique débloquée, la Rune garantie est rare (ou, très rarement, Légendaire)');
     assert.equal(Engine.rollReward(base, 'boss').reward.gold, 150);
   }
   const all = Runes.CATALOG.map(r => r.id);
   const rarities = new Set();
   for (let seed = 1; seed <= 60; seed++) rarities.add(Runes.get(Engine.rollReward({...run(), rng: seed}, 'elite', all).reward.rune).rarity);
-  assert.deepEqual([...rarities].sort(), ['epic', 'rare']);
+  assert.deepEqual([...rarities].filter(x => x !== 'legendary').sort(), ['epic', 'rare']);
   assert.deepEqual(Engine.rollReward({...run(), rng: 3}, 'combat'), Engine.rollReward({...run(), rng: 3}, 'combat'));
 });
 
@@ -660,12 +662,12 @@ test('boutique : 3 Runes différentes, jamais une Rune équipée ni verrouillée
   for (let seed = 1; seed <= 80; seed++) {
     const {shop, run: after} = Engine.openShop({...run(), rng: seed, runes: bar('echo', 'lame')});
     assert.equal(new Set(shop.items.map(i => i.id)).size, 3);
-    assert.ok(shop.items.every(i => !Runes.get(i.id).locked && !['echo', 'lame'].includes(i.id) && i.price === Engine.runeCost(i) && i.price >= 25 && i.price <= 80 && !i.sold));
+    assert.ok(shop.items.every(i => !Runes.get(i.id).locked && !['echo', 'lame'].includes(i.id) && i.price === Engine.runeCost(i) && i.price >= 25 && i.price <= (Runes.get(i.id).rarity === 'legendary' ? 120 : 80) && !i.sold));
     assert.notEqual(after.rng, seed);
   }
   const all = Runes.CATALOG.map(r => r.id), seen = new Set();
   for (let seed = 1; seed <= 80; seed++) Engine.openShop({...run(), rng: seed}, all).shop.items.forEach(i => seen.add(Runes.get(i.id).rarity));
-  assert.deepEqual([...seen].sort(), ['common', 'epic', 'rare']);
+  assert.deepEqual([...seen].filter(x => x !== 'legendary').sort(), ['common', 'epic', 'rare']);
 });
 
 test('boutique : acheter, remplacer (l’ancienne est revendue à 50 %), vendre', () => {
@@ -736,7 +738,10 @@ test('Autel : sacrifier 25 % des PV max donne une Rune épique, même pas encore
   const cost = Math.round(base.player.maxHp * .25);
   const out = Engine.eventChoose(base, {id: 'altar'}, 'sacrifice');
   assert.equal(out.run.hp, base.hp - cost);
-  assert.equal(Runes.get(out.result.rune).rarity, 'epic');
+  assert.equal(Runes.get(out.result.rune).rarity, out.result.legend ? 'legendary' : 'epic');
+  /* v12.9 : environ 12 % de Légendaires à l'Autel, le reste en épiques */
+  let leg = 0; for (let k = 0; k < 600; k++) { const o = Engine.eventChoose({...base, rng: 50 + k * 7919}, {id: 'altar'}, 'sacrifice').result; assert.equal(Runes.get(o.rune).rarity, o.legend ? 'legendary' : 'epic'); if (o.legend) leg++; }
+  assert.ok(leg / 600 > .07 && leg / 600 < .18, 'Légendaires à l’Autel : ' + leg);
   assert.equal(Engine.eventChoose({...base, hp: cost}, {id: 'altar'}, 'sacrifice').error, 'hp');
 });
 
@@ -1169,7 +1174,8 @@ test('Pack 2 · déblocages des 6 épiques et valeurs affichées', () => {
 
 test('Pack 2 · chaque Rune a une version + plus forte, et aucune ne casse un combat joué de bout en bout', () => {
   for (const d of Runes.CATALOG.slice(24)) {
-    assert.ok(d.p > d.v || ['elan'].includes(d.id), `${d.id} : la version + est plus forte`);
+    /* Sablier Éternel : sa version + demande moins de Relances (12 au lieu de 15), c'est bien un gain */
+    assert.ok(d.p > d.v || ['elan', 'sablier_eternel'].includes(d.id), `${d.id} : la version + est plus forte`);
     /* v12.5 : les Runes à compteur (Dette d'Or, Couronne…) gardent n ; les autres l'ignorent */
     for (const plus of [false, true]) {
       const end = bot(Engine.startCombat({...Engine.newRun({seed: 4, player: HEROES.confirme}), runes: bar({id: d.id, plus, n: 2}, 'lame', 'plaie')}, 'golem', 1), true);

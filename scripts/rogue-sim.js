@@ -75,6 +75,11 @@ function fight(run, enemy, floor, guardian, stat, bucketOf) {
 
 /* ---------- Boutique ---------- */
 const free = run => run.runes.some(x => !x);
+/* v12.9 : faces visées par le joueur simulé. Épées d'abord. */
+const allFaces = r => r.dice.flatMap((d, die) => d.map((f, side) => ({die, side, f})));
+const freeFaces = (r, n) => { const g = Dice.grid(r.fmats, Dice.MATS), free = allFaces(r).filter(x => !g[x.die][x.side] && !(r.mats || [])[x.die]); return [...free.filter(x => Dice.FACES[x.f].kind === 'E'), ...free.filter(x => Dice.FACES[x.f].kind !== 'E')].slice(0, n).map(({die, side}) => ({die, side})); };
+const sealFree = r => { const g = Dice.grid(r.fseals, Dice.SEALS), x = allFaces(r).find(x => !g[x.die][x.side] && Dice.FACES[x.f].kind === 'E'); return x ? {die: x.die, side: x.side} : null; };
+const faceOf = (r, test) => { const x = allFaces(r).find(x => test(x.f)); return x ? {die: x.die, side: x.side} : null; };
 function shopRun(run, kind, stat) {
   let {run: r, shop} = Engine.openShop(run, POOL, kind);
   stat.shopGold.push(r.gold);
@@ -86,12 +91,12 @@ function shopRun(run, kind, stat) {
   for (let loop = 0; loop < 6; loop++) {
     let did = false;
     /* 0. v12.8 : Arcane de la Fortune d'abord (il double l'Or avant les achats), puis une Charte de Marché si on peut se l'offrir */
-    { const k = (shop.arcana || []).findIndex(x => !x.sold && x.id === 'fortune' && r.gold - x.price >= 15); if (k >= 0 && tryBuy(() => Engine.shopBuyArcana(r, shop, k))) { did = true; stat.arcanaBuys = (stat.arcanaBuys || 0) + 1; continue; } }
+    { const k = (shop.arcana || []).findIndex(x => !x.sold && x.id === 'fortune' && r.gold - x.price >= 15); if (k >= 0 && tryBuy(() => Engine.shopBuyArcana(r, shop, k, {use: true}))) { did = true; stat.arcanaBuys = (stat.arcanaBuys || 0) + 1; continue; } }
     if (shop.charter && !shop.charter.sold && shop.charter.price <= r.gold - 30 && tryBuy(() => Engine.shopBuyCharter(r, shop))) { did = true; stat.charterBuys = (stat.charterBuys || 0) + 1; continue; }
     /* 1. une Rune si la barre a de la place (la plus chère qu'on peut payer) */
     if (free(r)) { const k = shop.items.map((it, i) => [it, i]).filter(([it]) => !it.sold && it.price <= r.gold).sort((a, b) => b[0].price - a[0].price)[0]; if (k && tryBuy(() => Engine.shopBuy(r, shop, k[1]))) { did = true; stat.runeBuys++; continue; } }
-    /* 2. Trempe : Dé d’Acier sur un dé sans matériau */
-    if (shop.temper && !shop.temper.sold && shop.temper.price <= r.gold) { const die = (r.mats || []).findIndex(m => !m); if (die >= 0 && tryBuy(() => Engine.shopBuyTemper(r, shop, shop.temper.offer.indexOf('acier'), die))) { did = true; stat.diceBuys++; continue; } }
+    /* 2. v12.9 Trempe : du Verre sur 2 faces Épée sans Matériau (sinon 2 faces libres) */
+    if (shop.temper && !shop.temper.sold && shop.temper.price <= r.gold) { const faces = freeFaces(r, 2); if (faces.length && tryBuy(() => Engine.shopBuyTemper(r, shop, shop.temper.offer.indexOf('verre'), faces))) { did = true; stat.diceBuys++; continue; } }
     /* 3. Booster : une Double Épée ou un Joker sur une face Or ou Bouclier */
     if (shop.booster && !shop.booster.sold && shop.booster.price <= r.gold) {
       const pick = ['epee2', 'joker', 'berserk', 'surcharge2', 'croissance'].map(f => shop.booster.faces.indexOf(f)).find(i => i >= 0);
@@ -105,9 +110,10 @@ function shopRun(run, kind, stat) {
     if (shop.combo && !shop.combo.sold && shop.combo.price <= r.gold && tryBuy(() => Engine.shopBuyCombo(r, shop, 0))) { did = true; continue; }
     /* 6. potion si la ceinture a de la place */
     if (r.potions.includes(null)) { const k = shop.potions.findIndex(p => !p.sold && p.price <= r.gold); if (k >= 0 && tryBuy(() => Engine.shopBuyPotion(r, shop, k))) { did = true; continue; } }
-    /* 7. les autres Arcanes : Étoile, Forge sur un dé sans Matériau, Mue sur le 1er dé */
-    { const k = (shop.arcana || []).findIndex(x => !x.sold && x.id !== 'fortune' && x.price <= r.gold); if (k >= 0) { const id = shop.arcana[k].id, die = id === 'forge' ? Math.max(0, (r.mats || []).findIndex(m => !m)) : 0;
-      if (tryBuy(() => Engine.shopBuyArcana(r, shop, k, die))) { did = true; stat.arcanaBuys = (stat.arcanaBuys || 0) + 1; continue; } shop = {...shop, arcana: shop.arcana.map((x, n) => n === k ? {...x, sold: true} : x)}; } }
+    /* 7. v12.9 : Sceau de face sur une Épée, puis les autres Arcanes, utilisés tout de suite sur une face Épée (Forge, Cachet) ou Or (Mue) */
+    if (shop.fseal && !shop.fseal.sold && shop.fseal.price <= r.gold) { const f = sealFree(r); if (f && tryBuy(() => Engine.shopBuyFaceSeal(r, shop, f))) { did = true; continue; } }
+    { const k = (shop.arcana || []).findIndex(x => !x.sold && x.id !== 'fortune' && x.price <= r.gold); if (k >= 0) { const id = shop.arcana[k].id, target = id === 'mue' ? faceOf(r, f => f === 'or' || f === 'bouclier') : id === 'cachet' ? sealFree(r) : id === 'forge' ? freeFaces(r, 1)[0] : undefined;
+      if ((!Engine.ARCANA[id].face || target) && tryBuy(() => Engine.shopBuyArcana(r, shop, k, {use: true, target}))) { did = true; stat.arcanaBuys = (stat.arcanaBuys || 0) + 1; continue; } shop = {...shop, arcana: shop.arcana.map((x, n) => n === k ? {...x, sold: true} : x)}; } }
     if (!did) break;
   }
   stat.shopBought.push(bought);

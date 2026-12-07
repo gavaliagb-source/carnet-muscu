@@ -167,10 +167,21 @@ const RogueRunes = (() => {
       'Un Full, un Carré ou une Quinte te donne +# Lancer de barre ce tour-ci (une fois par tour). Tes dés se relancent tout seuls, tes Relances restantes sont gardées.', 'A Full house, Four or Five of a kind gives you +# bar Launch this turn (once per turn). Your dice reroll by themselves, your remaining Rerolls are kept.'),
     R('ardent', 'Rune Rempart Ardent', 'Blazing Bulwark Rune', 'epic', 135, 'fort', {v: 1.5, p: 2.25},
       'Tes attaques font ×(1 + # × ton Bouclier ÷ tes PV max) : plus ton Bouclier est haut, plus tu frappes fort.', 'Your attacks deal ×(1 + # × your Shield ÷ your max HP): the higher your Shield, the harder you hit.',
-      'Terminer un combat avec 60 de Bouclier ou plus', 'Finish a fight with 60 or more Shield')
+      'Terminer un combat avec 60 de Bouclier ou plus', 'Finish a fight with 60 or more Shield'),
+    /* v12.9 : Runes Légendaires. Jamais dans les tirages ordinaires : un tirage exceptionnel en Boutique, l'Autel de sang, ou le butin d'une Élite ou d'un Gardien. */
+    R('souverain', 'Souverain de Forge', 'Forge Sovereign', 'legendary', 180, 'legend', {v: 2, p: 2.5},
+      'Chaque face portant un Matériau (Verre, Acier, Lourd) jouée dans ton Lancer de barre multiplie tes dégâts par ×#.', 'Each face bearing a Material (Glass, Steel, Heavy) played in your Bar launch multiplies your damage by ×#.'),
+    R('ames', 'Forgeron d’Âmes', 'Soulsmith', 'legendary', 180, 'legend', {v: .5, p: .75},
+      'Gagne +#× dégâts, pour toute la run, chaque fois qu’une face en Verre se brise ou qu’une face de dé est transformée.', 'Gains +#× damage, for the whole run, every time a Glass face shatters or a die face is transformed.'),
+    R('sablier_eternel', 'Sablier Éternel', 'Eternal Hourglass', 'legendary', 180, 'legend', {v: 15, p: 12},
+      'Toutes les # Relances faites en combat pendant la run, gagne +1× dégâts pour toute la run. Le compteur ne repart jamais de zéro.', 'Every # Rerolls made in fights during the run, gains +1× damage for the whole run. The counter never resets.'),
+    R('architecte', 'L’Architecte', 'The Architect', 'legendary', 180, 'legend', {v: 1, p: 2},
+      'En quittant la Boutique, copie # fois un Arcane que tu possèdes. La copie est Négative : elle ne prend pas de place. Sans Arcane, il copie une de tes Potions dans une place libre.', 'On leaving the Shop, copies an Arcanum you hold, # time(s). The copy is Negative: it takes no slot. With no Arcanum, he copies one of your Potions into a free slot.'),
+    R('briseur', 'Briseur de Sceaux', 'Sealbreaker', 'legendary', 180, 'legend', {v: 1, p: 2},
+      'Les Élites, les Gardiens et les Boss perdent leur pouvoir spécial et ne sabotent plus tes dés. Contre eux, Relances en plus à chaque tour : #.', 'Elites, Guardians and Bosses lose their special power and no longer sabotage your dice. Against them, extra Rerolls each turn: #.')
   ];
   /* Runes qui grandissent : ce que vaut leur compteur en ce moment (pour la pop-up et le Grimoire). null si la Rune n'a pas de compteur. */
-  const STACKS = ['scalpel', 'frenesie', 'client', 'couronne', 'marteau', 'horloge', 'phenix', 'dette'];
+  const STACKS = ['scalpel', 'frenesie', 'client', 'couronne', 'marteau', 'horloge', 'phenix', 'dette', 'ames', 'sablier_eternel'];
   const CLOCK = 5;
   function status(rune, scale = {}) {
     const n = rune.n || 0, v = STACKS.includes(rune.id) ? amount(rune, scale) : 0, x = k => String(Math.round(k * 1000) / 1000).replace('.', ',');
@@ -179,6 +190,8 @@ const RogueRunes = (() => {
       case 'frenesie': case 'client': case 'marteau': return [`Actuellement : +${v * n} dégâts (${n} fois).`, `Right now: +${v * n} damage (${n} time${n > 1 ? 's' : ''}).`];
       case 'couronne': case 'dette': return [`Actuellement : ×${x(1 + v * n)} dégâts.`, `Right now: ×${Math.round((1 + v * n) * 1000) / 1000} damage.`];
       case 'horloge': return [`Compteur : ${n} / ${CLOCK} coups.`, `Counter: ${n} / ${CLOCK} hits.`];
+      case 'ames': return [`Actuellement : ×${x(1 + v * n)} dégâts (${n} face${n > 1 ? 's' : ''} brisée${n > 1 ? 's' : ''} ou transformée${n > 1 ? 's' : ''}).`, `Right now: ×${Math.round((1 + v * n) * 1000) / 1000} damage (${n} face${n > 1 ? 's' : ''} shattered or transformed).`];
+      case 'sablier_eternel': return [`Actuellement : ×${1 + Math.floor(n / v)} dégâts. Relances comptées : ${n} (prochain palier à ${(Math.floor(n / v) + 1) * v}).`, `Right now: ×${1 + Math.floor(n / v)} damage. Rerolls counted: ${n} (next step at ${(Math.floor(n / v) + 1) * v}).`];
       case 'phenix': return rune.on ? [`Renaissance utilisée : ×${x(v)} dégâts.`, `Rebirth used: ×${v} damage.`] : ['Renaissance prête.', 'Rebirth ready.'];
     }
     return null;
@@ -244,6 +257,11 @@ const RogueRunes = (() => {
         case 'critique': critMult = Math.max(critMult, val(r, 'cm')); crit(r, v); break;
         case 'familier': if (ctx.famCharge) { times(r, val(r, 'm')); usedFam = true; } break;
         case 'dette': if (r.n) times(r, 1 + v * r.n); break;
+        /* v12.9 : Légendaires. Souverain : ×v par face à Matériau jouée dans le lancer. Forgeron d'Âmes : +v× par face brisée ou transformée.
+           Sablier Éternel : +1× par tranche de v Relances faites en combat depuis le début de la run. */
+        case 'souverain': if (ctx.matFaces > 0) times(r, Math.pow(v, ctx.matFaces)); break;
+        case 'ames': if (r.n) times(r, 1 + v * r.n); break;
+        case 'sablier_eternel': if (Math.floor((r.n || 0) / v) > 0) times(r, 1 + Math.floor((r.n || 0) / v)); break;
         /* v12.5 : Acharnement (Relances utilisées dans ce combat) et Rempart Ardent (Bouclier en multiplicateur) */
         case 'acharnement': if (ctx.rerollsUsed) times(r, 1 + v * ctx.rerollsUsed); break;
         case 'ardent': if ((ctx.shield || 0) > 0 && ctx.maxHp) times(r, 1 + v * ctx.shield / ctx.maxHp); break;
@@ -302,7 +320,8 @@ const RogueRunes = (() => {
   }
 
   const price = rune => { const d = BY_ID[rune.id]; return Math.round(d.price * (rune.plus ? 1.5 : 1)) + (EDITIONS[rune.ed] ? EDITIONS[rune.ed].price : 0); };
-  const starters = () => CATALOG.filter(r => !r.locked).map(r => r.id);
+  /* Les Runes de départ : ni verrouillées, ni Légendaires */
+  const starters = () => CATALOG.filter(r => !r.locked && r.rarity !== 'legendary').map(r => r.id);
   return {GOLD_CAP, SLOTS, MAX_SLOTS, EDITIONS, STACKS, CLOCK, status, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
 })();
 
