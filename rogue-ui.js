@@ -202,8 +202,8 @@ const RogueUI = (() => {
   function open() {
     if (el) return;
     css();
-    el = document.createElement('div'); hall = 'play'; el.id = 'rogue'; el.className = 'dnj opening'; { const node = el; setTimeout(() => { try { node.classList.remove('opening'); } catch (e) {} }, 320); }
-    el._onclose = () => { el = null; sel = -1; busy = false; screen = null; tip = null; try { RogueMusic.stop(); } catch (e) {} try { render(); } catch (e) {} };
+    el = document.createElement('div'); hall = 'play'; el.id = 'rogue'; el.className = 'dnj opening'; try { document.documentElement.classList.add('dnj-on'); } catch (e) {} { const node = el; setTimeout(() => { try { node.classList.remove('opening'); } catch (e) {} }, 320); }
+    el._onclose = () => { try { document.documentElement.classList.remove('dnj-on'); } catch (e) {} el = null; sel = -1; busy = false; screen = null; tip = null; try { RogueMusic.stop(); } catch (e) {} try { render(); } catch (e) {} };
     el.addEventListener('click', onClick);
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('input', e => { if (e.target && e.target.dataset && e.target.dataset.rgSeed != null) st().seedInput = e.target.value; });
@@ -2096,6 +2096,27 @@ const RogueUI = (() => {
 .dnjdie.toss{animation:dnjToss .26s cubic-bezier(.3,.7,.4,1) both}
 @keyframes dnjToss{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-6px) scale(1.03) rotate(-3deg)}75%{transform:translateY(1px) scale(1.05,.93)}100%{transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjcube,.dnjdie.toss,.dnj .dnjdice .dnjdie.roll::after{animation:none}}
+/* v12.7.7 : finitions. La face jouée (devant) ressort : contour net à la couleur du dé et léger éclat, pendant que le dessus et le flanc passent
+   au second plan sous un voile uni. Le flanc droit n'est plus presque noir : son icône se lit. Aucun filtre : tout est fait de calques. */
+.dnjdice{--ring:#ffffff26;--edge:color-mix(in srgb,var(--fc) 62%,#ffffff 38%)}
+.dnj .dnjdice .dnjdie{--edge:color-mix(in srgb,var(--fc) 62%,#ffffff 38%)}
+.dnjcube .c0::after{box-shadow:inset 0 0 0 1.5px var(--edge),inset 0 0 0 2.5px #0000004d,inset 0 0 14px color-mix(in srgb,var(--fc) 26%,#0000);background:linear-gradient(200deg,#ffffff24 0,#fff0 36%,#0000 72%,#00000030 100%)}
+.dnjcube .c4::after{background:linear-gradient(0deg,#1a1d2452 0,#1a1d2470 100%),linear-gradient(0deg,#ffffff2e 0,#ffffff14 100%)}
+.dnjcube .c2::after,.dnjcube .c3::after{background:linear-gradient(90deg,#0c0d1259 0,#0c0d1285 100%)}
+/* verrouillé et combinaison : or plus doux et plus fin. Contour plein sur la face jouée, simple filet sur le dessus et le flanc, halo discret. */
+.dnjdie.hot{--ring:#ffd24a8c;--halo:#ffc83d2b}.dnjdie.lock{--ring:#ffd24a99;--halo:#ffc83d47}
+.dnjdie.hot .dnjcube>*::after,.dnjdie.lock .dnjcube>*::after{box-shadow:inset 0 0 0 1px var(--ring)}
+.dnjdie.hot .dnjcube .c0::after{box-shadow:inset 0 0 0 1.5px #ffd24ae0,inset 0 0 0 2.5px #0000004d,inset 0 0 12px #ffc83d33}
+.dnjdie.lock .dnjcube .c0::after{box-shadow:inset 0 0 0 2px #ffd24aeb,inset 0 0 0 3px #0000004d,inset 0 0 12px #ffc83d40}
+.dnjdie.frozen .dnjcube .c0::after,.dnjdie.burnt .dnjcube .c0::after,.dnjdie.cursed .dnjcube .c0::after{box-shadow:inset 0 0 0 2px var(--ring),inset 0 0 0 3px #0000004d}
+/* messages : la bulle d'alerte descend sous la barre du haut du Donjon, les chiffres et étiquettes de cascade sont un peu plus petits et montent moins haut */
+html.dnj-on #toast{top:calc(84px + var(--sat,0px))}
+.dnj .dnjfloat{font-size:24px;text-shadow:0 2px 5px #000,0 0 2px #000,0 0 1px #000}.dnj .dnjfloat.crit{font-size:32px}.dnj .dnjfloat.big{font-size:38px}.dnj .dnjfloat.bleed{font-size:19px}.dnj .dnjfloat.shield,.dnj .dnjfloat.heal{font-size:19px}
+.dnj .dnjfloat.note{font-size:14.5px;padding:2px 9px;border-radius:99px;background:#0d0f13cc}.dnj .dnjfloat.note.wide{font-size:13.5px;padding:5px 10px;border-radius:10px}.dnj .dnjfloat.ap{font-size:26px}.dnj .dnjfloat.gold{font-size:15px;padding:0;background:none}
+.dnj .dnjenemy .dnjfloat.okill{font-size:15px;padding:4px 12px;background:#140d08e6}
+@keyframes dnjFloat{0%{opacity:0;margin-top:10px;scale:.7}15%{opacity:1;scale:1.1}30%{scale:1}100%{opacity:0;margin-top:-36px}}
+.dnjtotal{margin-top:10px;font-size:32px}
+@media (max-height:700px){.dnjtotal{font-size:26px}.dnj .dnjfloat{font-size:22px}.dnj .dnjfloat.crit{font-size:28px}.dnj .dnjfloat.big{font-size:32px}}
 @media (max-height:680px){.dnjevbox{gap:7px;padding-bottom:10px;max-height:82%}.dnjevbox .dnjcamphead h2{font-size:20px}.dnjevbox .dnjcamphead p{font-size:12.5px;line-height:1.28}.dnjevlist{gap:7px}}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
