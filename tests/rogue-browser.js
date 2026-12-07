@@ -1575,7 +1575,9 @@ async function main() {
       await page.evaluate(() => { S.rogue.run.pending.shop.fseal = {id: 'rouge', price: 30, sold: false}; RogueUI.draw(); });
       await page.click('#rogue [data-rg="tip"][data-k="y"]');
       assert.ok(/se déclenche 1 fois de plus|triggers 1 more time/.test(await page.locator('#rogue .dnjpopin').innerText()));
-      await page.click('#rogue .dnjpopf [data-rg="buyfseal"]'); await page.click('#rogue [data-rg="fpdie"][data-k="3"]'); await page.click('#rogue [data-rg="fpface"][data-k="2"]'); await page.click('#rogue [data-rg="fpok"]');
+      await page.click('#rogue .dnjpopf [data-rg="buyfseal"]'); await page.click('#rogue [data-rg="fpdie"][data-k="3"]');
+      assert.deepEqual(await page.evaluate(() => { const t = document.querySelector('#rogue [data-rg="fpface"][data-k="2"] .dnjfpt'), cs = getComputedStyle(t); return [/fm-/.test(t.className), parseFloat(cs.outlineWidth) >= 2, cs.outlineStyle]; }), [true, true, 'solid'], 'le cadre du Matériau se voit dans le sélecteur');
+      await page.click('#rogue [data-rg="fpface"][data-k="2"]'); await page.click('#rogue [data-rg="fpok"]');
       assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.fseals[3][2], r.fseals.flat().filter(Boolean).length, !!RogueEngine.Dice.MATS[r.fmats[3][2]], r.gold, r.pending.shop.fseal.sold]; }), ['rouge', 1, true, 361, true]);
       await page.evaluate(() => { S.rogue.run.gold = 391; });
       /* Charte de l'Étal : rangée dans la run, affichée en haut de la Boutique, et la relance propose 1 Rune de plus */
