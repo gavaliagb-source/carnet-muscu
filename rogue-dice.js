@@ -47,22 +47,28 @@ const RogueDice = (() => {
     marchand: ['epee', 'epee', 'bouclier', 'bouclier', 'or', 'or']
   };
   const forDeck = deck => Array.from({length: DICE}, () => (DECK_FACES[deck] || DECK_FACES.aventurier).slice());
-  /* v12.7.5 : répartition des 6 faces d'un dé sur un cube, la face `front` devant. Renvoie [devant, dos, droite, gauche, dessus, dessous].
-     Comme sur un vrai dé, deux faces identiques vont sur des faces opposées (devant/dos, droite/gauche, dessus/dessous), jamais côte à côte quand c'est possible.
-     Le dessus et le flanc droit, seuls visibles à l'arrêt, reçoivent en priorité des faces différentes de celle de devant. */
+  /* v12.7.6 : répartition des 6 faces d'un dé sur un cube, la face `front` devant. Renvoie [devant, dos, droite, gauche, dessus, dessous].
+     On essaie les 120 rangements des 5 autres faces et on garde le meilleur. Par ordre d'importance :
+     1) les trois faces visibles à l'arrêt (devant, dessus, flanc droit) montrent trois icônes différentes, autant que le dé le permet ;
+     2) comme sur un vrai dé, deux faces identiques vont en vis-à-vis (devant/dos, droite/gauche, dessus/dessous) ;
+     3) le moins possible de faces identiques côte à côte sur le reste du cube. À égalité, le premier rangement trouvé gagne : le résultat est stable. */
   function cubeLayout(list, front) {
     const rest = (list || []).slice(), at = rest.indexOf(front);
     if (at >= 0) rest.splice(at, 1);
-    const take = id => { const k = rest.indexOf(id); return k < 0 ? null : rest.splice(k, 1)[0]; };
-    const slot = {back: take(front), right: null, left: null, top: null, bottom: null};
-    for (const [a, b] of [['top', 'bottom'], ['right', 'left']]) {
-      const pair = rest.find((id, k) => id !== front && rest.indexOf(id) !== k) || rest.find((id, k) => rest.indexOf(id) !== k);
-      if (pair) { slot[a] = take(pair); slot[b] = take(pair); }
-    }
-    /* les faces seules : d'abord celles qui diffèrent du devant vers les places visibles, le reste derrière */
-    rest.sort((x, y) => (x === front) - (y === front));
-    for (const key of ['top', 'right', 'back', 'left', 'bottom']) if (slot[key] == null) slot[key] = rest.length ? rest.shift() : front;
-    return [front, slot.back, slot.right, slot.left, slot.top, slot.bottom];
+    while (rest.length < 5) rest.push(front);
+    rest.length = 5;
+    /* indices : 0 devant, 1 dos, 2 droite, 3 gauche, 4 dessus, 5 dessous */
+    const OPP = [[0, 1], [2, 3], [4, 5]], ADJ = [];
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) if (!OPP.some(([x, y]) => x === a && y === b)) ADJ.push([a, b]);
+    const score = c => (c[4] === c[0] ? 1000 : 0) + (c[2] === c[0] ? 1000 : 0) + (c[4] === c[2] ? 1000 : 0) + ADJ.reduce((n, [a, b]) => n + (c[a] === c[b] ? 10 : 0), 0) - OPP.reduce((n, [a, b]) => n + (c[a] === c[b] ? 3 : 0), 0);
+    let best = null, bestScore = Infinity;
+    const walk = (left, placed) => {
+      if (!left.length) { const c = [front, ...placed], s = score(c); if (s < bestScore) { bestScore = s; best = c; } return; }
+      const seen = new Set();
+      for (let k = 0; k < left.length; k++) { if (seen.has(left[k])) continue; seen.add(left[k]); walk([...left.slice(0, k), ...left.slice(k + 1)], [...placed, left[k]]); }
+    };
+    walk(rest, []);
+    return best;
   }
   const valid = dice => Array.isArray(dice) && dice.length === DICE && dice.every(d => Array.isArray(d) && d.length === SIDES && d.every(f => FACES[f] && !FACES[f].curse));
 

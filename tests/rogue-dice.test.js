@@ -1190,21 +1190,25 @@ test('v12.5 courbe de PV : étages 1 à 3 comme en v12.4, puis plus raide pour l
   assert.ok(hp('chevalier', 9) > hp('chevalier', 3) * 3, 'une Élite de l’étage 9 a plus de 3 fois les PV de celle de l’étage 3');
 });
 
-/* ---------- v12.7.5 : répartition des faces sur le cube ---------- */
-test('cube : les faces identiques d’un dé sont sur des faces opposées, et le dessus et le flanc visibles diffèrent du devant', () => {
+/* ---------- v12.7.6 : répartition des faces sur le cube ---------- */
+test('cube : jamais la même icône sur deux faces visibles, et les faces identiques en vis-à-vis', () => {
   const D = require('../rogue-dice.js'), sorted = a => a.slice().sort().join();
-  const lists = [...Object.values(D.DECK_FACES), ['epee', 'epee', 'epee', 'bouclier', 'or', 'surcharge'], ['epee', 'epee', 'epee', 'epee', 'or', 'or'], ['or', 'or', 'or', 'or', 'or', 'or'], ['epee', 'bouclier', 'or', 'surcharge', 'poison', 'echo']];
+  const lists = [...Object.values(D.DECK_FACES), ['epee', 'epee', 'epee', 'bouclier', 'or', 'surcharge'], ['epee', 'epee', 'epee', 'epee', 'or', 'bouclier'], ['epee', 'epee', 'epee', 'bouclier', 'bouclier', 'bouclier'], ['epee', 'epee', 'epee', 'epee', 'or', 'or'],
+    ['epee', 'bouclier', 'bouclier', 'bouclier', 'or', 'surcharge'], ['or', 'or', 'or', 'or', 'or', 'or'], ['epee', 'bouclier', 'or', 'surcharge', 'poison', 'echo']];
   for (const list of lists) for (const front of new Set(list)) {
-    const [f, back, right, left, top, bottom] = D.cubeLayout(list, front), all = [f, back, right, left, top, bottom], axes = [[f, back], [right, left], [top, bottom]];
-    assert.equal(f, front); assert.equal(sorted(all), sorted(list), `les 6 faces du dé, ni plus ni moins : ${list} / ${front}`);
-    const count = id => list.filter(x => x === id).length;
-    /* une face présente exactement 2 fois occupe un axe entier */
-    for (const id of new Set(list)) if (count(id) === 2 && list.every(x => count(x) <= 2)) assert.ok(axes.some(([a, b]) => a === id && b === id), `${id} en vis-à-vis dans ${list} (devant ${front}) : ${all}`);
-    /* si le dé a une autre face que celle de devant en assez grand nombre, le dessus et le flanc ne la répètent pas */
-    if (list.filter(x => x !== front).length >= 2 && count(front) <= 2) assert.ok(top !== front && right !== front, `dessus et flanc différents du devant : ${all}`);
-    if (count(front) >= 2) assert.equal(back, front, 'le double de la face de devant est au dos');
+    const c = D.cubeLayout(list, front), [f, back, right, left, top, bottom] = c, axes = [[f, back], [right, left], [top, bottom]], count = id => list.filter(x => x === id).length, kinds = new Set(list).size;
+    assert.equal(f, front); assert.equal(sorted(c), sorted(list), `les 6 faces du dé, ni plus ni moins : ${list} / ${front}`);
+    /* les 3 faces visibles (devant, dessus, flanc droit) : toutes différentes dès que le dé a 3 icônes différentes, et le devant jamais répété dès qu'il en a 2 hors devant */
+    if (kinds >= 3) assert.equal(new Set([f, top, right]).size, 3, `trois icônes différentes visibles : ${c}`);
+    if (kinds === 2 && count(front) <= 4) assert.ok(top !== front || right !== front, `le devant n’est pas répété partout : ${c}`);
+    /* une face présente exactement 2 fois occupe un axe entier quand tout le dé est fait de paires ou de faces seules */
+    if (list.every(x => count(x) <= 2)) for (const id of new Set(list)) if (count(id) === 2) assert.ok(axes.some(([a, b]) => a === id && b === id), `${id} en vis-à-vis dans ${list} (devant ${front}) : ${c}`);
+    assert.deepEqual(D.cubeLayout(list, front), c, 'résultat stable');
   }
-  assert.deepEqual(D.cubeLayout(D.DECK_FACES.aventurier, 'epee'), ['epee', 'epee', 'surcharge', 'or', 'bouclier', 'bouclier']);
-  assert.deepEqual(D.cubeLayout(D.DECK_FACES.aventurier, 'surcharge'), ['surcharge', 'or', 'bouclier', 'bouclier', 'epee', 'epee']);
+  assert.deepEqual(D.cubeLayout(D.DECK_FACES.aventurier, 'epee'), ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or']);
+  /* 4 Épées : les deux Épées en trop vont à gauche et dessous, hors de vue */
+  assert.deepEqual(D.cubeLayout(['epee', 'epee', 'epee', 'epee', 'or', 'bouclier'], 'epee'), ['epee', 'epee', 'or', 'epee', 'bouclier', 'epee']);
   assert.deepEqual(D.cubeLayout([], 'epee'), ['epee', 'epee', 'epee', 'epee', 'epee', 'epee']);
+  /* une face maudite (hors de la liste du dé) passe devant, et on ne voit toujours pas deux fois la même icône */
+  const cursed = D.cubeLayout(D.DECK_FACES.aventurier, 'vide'); assert.equal(cursed[0], 'vide'); assert.equal(new Set([cursed[0], cursed[4], cursed[2]]).size, 3);
 });
