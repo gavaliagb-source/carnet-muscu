@@ -1854,6 +1854,23 @@ async function main() {
     assert.ok(await page.evaluate(() => { const E = RogueEngine, r = S.rogue.run, shop = r.pending.shop, p = shop.temper.price, out = E.shopBuyTemper(r, shop, 0, [{die: 0, side: 0}, {die: 0, side: 1}]); return !out.error && out.shop.temper.sold === false && out.shop.temper.price === Math.round(p * 1.5); }), 'la Trempe revient, 50 % plus chère');
     await page.evaluate(() => { S.rogue.run.infinite = false; S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); });
 
+    /* v12.13.1 : après le lancer du début de tour, les dés de la combinaison gardent leur liseré doré (il ne revenait qu'en touchant un dé) */
+    await page.evaluate(() => { S.rogue.keys = 3; S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; S.rogue.deck = 'aventurier'; RogueUI.draw(); });
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+    await page.evaluate(() => { const b = document.querySelector('#rogue [data-rg="htab"]'); if (b) b.click(); }); await page.waitForTimeout(150);
+    await page.click('#rogue [data-rg="start"]'); await page.waitForTimeout(500);
+    await page.click('#rogue .dnjnode.open'); await page.waitForTimeout(300);
+    if (await page.$('#rogue [data-rg="fight"]')) await page.click('#rogue [data-rg="fight"]');
+    const hotRow = () => page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdie')].map(n => n.classList.contains('hot') ? 1 : 0).join(''));
+    const hotFresh = async () => { await page.evaluate(() => RogueUI.draw()); return hotRow(); };
+    await page.waitForTimeout(2600);
+    { const a = await hotRow(), b = await hotFresh(); assert.equal(a, b, 'liseré de combinaison juste après le 1er lancer'); }
+    await page.evaluate(() => { const c = S.rogue.combat; c.enemy.hp = c.enemy.maxHp = 1e6; c.player.hp = c.player.maxHp = 1e5; RogueUI.draw(); });
+    await page.click('#rogue [data-rg="volley"]'); await page.waitForTimeout(400);
+    await page.waitForFunction(() => !document.getElementById('rogue').classList.contains('busy'), null, {timeout: 20000}); await page.waitForTimeout(1600);
+    { const a = await hotRow(), b = await hotFresh(); assert.equal(a, b, 'liseré de combinaison juste après le lancer du tour suivant'); }
+    await page.evaluate(() => { S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); });
+
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
     assert.equal(await page.locator('#rogue').count(), 0);

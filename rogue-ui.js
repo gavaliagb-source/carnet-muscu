@@ -821,7 +821,7 @@ const RogueUI = (() => {
     /* Nouveau tour : l'ennemi lance ses dés en premier (350 ms), les tiens suivent */
     hurry();
     if (foeRolled) rollFoe();
-    if (action.type === 'volley') { const c2 = combat(); RogueSfx.play('reroll', 5); if (el && c2) tumbleAll([...el.querySelectorAll('.dnjdie')].map((n, k) => [n, k, c2.hand[k] && c2.hand[k].f]), rogueMs(160, S.settings)); }
+    if (action.type === 'volley') { const c2 = combat(); RogueSfx.play('reroll', 5); if (el && c2) tumbleAll([...el.querySelectorAll('.dnjdie')].map((n, k) => [n, k, c2.hand[k] && c2.hand[k].f]), rogueMs(160, S.settings), true); }
     if (saboNote) { const n = saboNote.die + 1; RogueSfx.play(saboNote.k === 'brulure' ? 'hurt' : 'drop');
       float('.dnjdicebox', saboNote.k === 'brulure' ? t(`Brûlure : ton dé n° ${n} te coûtera ${saboNote.dmg} PV si tu ne le relances pas`, `Burn: your die no. ${n} will cost you ${saboNote.dmg} HP unless you reroll it`) : t(`Malédiction : ton dé n° ${n} est une Face Vide ce tour`, `Curse: your die no. ${n} is a Void face this turn`), 'note wide'); saboNote = null; }
     /* Relances bonus du nouveau tour (Parade parfaite, Métronome, Calice) : on le montre, sinon on ne comprend pas pourquoi on en a 3 */
@@ -848,9 +848,11 @@ const RogueUI = (() => {
   const rollStep = () => rogueMs(45, S.settings), rollDur = () => Math.max(260, rogueMs(640, S.settings));
   /* Lance d'un coup tous les dés demandés : picks = [[nœud, rang, face finale], …]. Un seul recalcul de style pour toute la rangée, puis tout se joue
      sur le processeur graphique (transform uniquement). base = délai avant le premier dé. Renvoie la durée totale, pour attendre la fin du dernier dé. */
-  function tumbleAll(picks, base = 0) {
+  /* keep : le dessin qui précède montre déjà la main finale (lancer du début de tour, Lancer de barre). Le liseré doré « dans la combinaison »
+     est retiré pendant le roulé, puis rendu à l'atterrissage. Sans keep (Relance en cours de lecture), un redessin suit et s'en charge. */
+  function tumbleAll(picks, base = 0, keep = false) {
     picks = picks.filter(p => p && p[0]);
-    const dur = rollDur(), step = rollStep();
+    const dur = rollDur(), step = rollStep(), hot = keep ? picks.filter(([n]) => n.classList.contains('hot')).map(([n]) => n) : [];
     for (const [n] of picks) n.classList.remove('roll', 'hot', 'toss');
     if (picks.length) void picks[0][0].offsetWidth;
     picks.forEach(([n, k, final], order) => {
@@ -864,7 +866,9 @@ const RogueUI = (() => {
       n.classList.add('roll');
       RogueSfx.play('land', k, (delay + dur * .58) / 1000);
     });
-    return base + Math.max(0, picks.length - 1) * step + dur;
+    const total = base + Math.max(0, picks.length - 1) * step + dur;
+    if (hot.length) setTimeout(() => hot.forEach(n => { if (n.isConnected) n.classList.add('hot'); }), total);
+    return total;
   }
   const tumble = (n, k, delay, final) => tumbleAll([[n, k, final]], delay);
   function rollFoe() { if (!el) return; el.querySelectorAll('.dnjedie').forEach((n, k) => { n.style.animationDelay = (k * 60) + 'ms'; n.classList.remove('roll'); void n.offsetWidth; n.classList.add('roll'); }); RogueSfx.play('tick'); }
@@ -1532,7 +1536,7 @@ const RogueUI = (() => {
     /* Début d'un combat : l'ennemi lance ses dés */
     if (foeFresh && r && r.phase === 'combat' && !screen) { foeFresh = false; hurry(); rollFoe();
       /* lancer initial : tes 5 dés tombent sur la table juste après ceux de l'ennemi */
-      const c1 = combat(); if (c1 && el) { RogueSfx.play('reroll', 5); const nodes = [...el.querySelectorAll('.dnjdie')], total = tumbleAll(nodes.map((n, k) => [n, k, c1.hand[k] && c1.hand[k].f]), rogueMs(260, S.settings)); setTimeout(() => nodes.forEach(n => { try { n.classList.remove('roll'); } catch (e) {} }), total + 120); } }
+      const c1 = combat(); if (c1 && el) { RogueSfx.play('reroll', 5); const nodes = [...el.querySelectorAll('.dnjdie')], total = tumbleAll(nodes.map((n, k) => [n, k, c1.hand[k] && c1.hand[k].f]), rogueMs(260, S.settings), true); setTimeout(() => nodes.forEach(n => { try { n.classList.remove('roll'); } catch (e) {} }), total + 120); } }
     el.classList.toggle('shop', !!r && r.phase === 'shop' && screen !== 'grimoire');
     fitTop();
     if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'); if (here) here.scrollIntoView({block: 'center'}); }
