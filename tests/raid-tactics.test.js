@@ -250,7 +250,7 @@ test('v10.0 et v9.233 gardent leurs règles et la version de publication reste i
   assert.equal(raid.createRaid(week, 0, end).rulesVersion, 'v10_2_beta');
   assert.equal(version.v, cfg.APP_VERSION);
   assert.equal(version.display, cfg.APP_DISPLAY_VERSION);
-  assert.equal(cfg.APP_DISPLAY_VERSION, 'v12.13-beta');
+  assert.equal(cfg.APP_DISPLAY_VERSION, 'v12.14-beta');
   assert.match(cfg.APP_VERSION, /^\d+\.\d+\.\d+$/);
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
   assert.match(html, /\{v, display\} = await r\.json\(\); if \(!v \|\| verCmp\(v, APP_VERSION\) <= 0\)/);

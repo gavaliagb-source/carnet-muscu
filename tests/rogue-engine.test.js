@@ -21,12 +21,13 @@ const idle = c => ({...c, hand: ['or', 'or', 'or', 'or', 'or'].map(f => ({f, loc
 const dmg = (slots, ctx) => Runes.evaluate(slots, {kind: 'damage', action: 'basic', base: 20, ...ctx}).total;
 
 /* ---------- Catalogue ---------- */
-test('le Grimoire contient 62 Runes (v12.9) : 39 de départ, 18 verrouillées, 5 Légendaires, aux prix du cahier des charges', () => {
-  assert.equal(Runes.CATALOG.length, 62);
-  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 62);
+test('le Grimoire contient 83 Runes (v12.14) : 59 de départ, 18 verrouillées, 5 Légendaires, Cavendish à part, aux prix du cahier des charges', () => {
+  assert.equal(Runes.CATALOG.length, 83);
+  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 83);
+  assert.deepEqual(Runes.CATALOG.filter(r => r.token).map(r => r.id), ['cavendish']);
   assert.deepEqual(Runes.CATALOG.filter(r => r.rarity === 'legendary').map(r => r.id), ['souverain', 'ames', 'sablier_eternel', 'architecte', 'briseur']);
   assert.ok(Runes.CATALOG.filter(r => r.rarity === 'legendary').every(r => !r.locked && !Runes.starters().includes(r.id) && r.arch === 'legend'), 'les Légendaires ne sont ni de départ ni à débloquer');
-  assert.equal(Runes.starters().length, 39);
+  assert.equal(Runes.starters().length, 59);
   const locked = Runes.CATALOG.filter(r => r.locked);
   assert.deepEqual(locked.map(r => r.id).sort(), ['ampli', 'ardent', 'cambrioleur', 'catalyseur', 'citadelle', 'contre', 'couronne', 'destin', 'dette', 'faucheuse', 'forgeron', 'horloge', 'phenix', 'resonance', 'souvenir', 'tempete', 'titan', 'vampire']);
   const tally = k => Runes.CATALOG.slice(24, 48).filter(r => r.rarity === k).length;
@@ -437,20 +438,26 @@ test('un vrai combat produit un coup de plus de 1 000 dégâts et débloque Tita
   assert.ok(Engine.unlocksFrom(run(), state).includes('titan'));
 });
 
-test('récompenses : Combat 35–55 Or et 3 Runes au choix, Élite 75–100 Or et une Rune rare ou épique, Boss 150 Or', () => {
+test('récompenses (v12.14) : Combat 55–75 Or sans Rune, Élite 75–100 Or et une Rune rare ou épique, Boss 150 Or', () => {
   for (let seed = 1; seed <= 60; seed++) {
-    const base = {...run(), rng: seed, runes: bar('echo')};
+    const base = {...run(), deck: 'marchand', rng: seed, runes: bar('echo')};
     const combat = Engine.rollReward(base, 'combat').reward;
-    assert.ok(combat.gold >= 35 && combat.gold <= 55 && combat.alt === 25);
-    assert.equal(new Set(combat.offer).size, 4, 'v12.13 : l’Aventurier (classe par défaut) a 1 choix de plus');
-    assert.ok(combat.offer.every(id => !Runes.get(id).locked && id !== 'echo'), 'jamais une Rune verrouillée ni déjà équipée');
+    assert.ok(combat.gold >= 55 && combat.gold <= 75 && combat.alt === 0);
+    assert.deepEqual([combat.offer.length, combat.rune], [0, null], 'v12.14 : plus de Rune après un combat normal');
+    assert.ok(!(combat.potion && combat.face), 'jamais une Potion et une face à la fois');
+    if (combat.face) assert.ok(Engine.Dice.FACES[combat.face].special);
     const elite = Engine.rollReward(base, 'elite').reward;
-    assert.ok(elite.gold >= 75 && elite.gold <= 100 && (elite.legend ? Runes.get(elite.rune).rarity === 'legendary' : Runes.get(elite.rune).rarity === 'rare'), 'sans Rune épique débloquée, la Rune garantie est rare (ou, très rarement, Légendaire)');
+    assert.ok(!Runes.get(elite.rune).locked && elite.rune !== 'echo', 'jamais une Rune verrouillée ni déjà équipée');
+    assert.ok(elite.gold >= 75 && elite.gold <= 100 && (elite.legend ? Runes.get(elite.rune).rarity === 'legendary' : ['rare', 'epic'].includes(Runes.get(elite.rune).rarity)), 'la Rune garantie est rare ou épique (ou, très rarement, Légendaire)');
     assert.equal(Engine.rollReward(base, 'boss').reward.gold, 150);
   }
   const all = Runes.CATALOG.map(r => r.id);
   const rarities = new Set();
-  for (let seed = 1; seed <= 60; seed++) rarities.add(Runes.get(Engine.rollReward({...run(), rng: seed}, 'elite', all).reward.rune).rarity);
+  for (let seed = 1; seed <= 60; seed++) rarities.add(Runes.get(Engine.rollReward({...run(), deck: 'marchand', rng: seed}, 'elite', all).reward.rune).rarity);
+  /* rareté améliorée : le Gardien donne plus souvent une Épique que l'Élite */
+  { const epics = type => { let n = 0; for (let seed = 1; seed <= 400; seed++) { const w = Engine.rollReward({...run(), deck: 'marchand', rng: seed}, type, all).reward; if (Runes.get(w.rune).rarity === 'epic') n++; } return n / 400; };
+    const e = epics('elite'), g = epics('guardian'); assert.ok(e > .3 && e < .5 && g > .45 && g < .7 && g > e + .1, `Élite ${e}, Gardien ${g}`); }
+  { let faces = 0, both = 0; for (let seed = 1; seed <= 600; seed++) { const w = Engine.rollReward({...run(), rng: seed}, 'combat').reward; if (w.face) faces++; if (w.face && w.potion) both++; } assert.ok(faces > 40 && faces < 110 && !both, `faces : ${faces} sur 600`); }
   assert.deepEqual([...rarities].filter(x => x !== 'legendary').sort(), ['epic', 'rare']);
   assert.deepEqual(Engine.rollReward({...run(), rng: 3}, 'combat'), Engine.rollReward({...run(), rng: 3}, 'combat'));
 });
@@ -554,7 +561,8 @@ test('une seule Parade ne bloque plus un coup normal de monstre, et les monstres
   const wolf = Engine.startCombat(Engine.newRun({seed: 1, player: {...mine, baseDmg: 35}}), 'loup', 1);
   /* v12.4 : fini les sacs à PV, un monstre normal a environ 1,5 fois moins de PV qu'en v12.3 (520 à 610) */
   /* v12.10.2 : ×3,0 au lieu de ×2,3 pour que le combat dure plus d'un tour et demi */
-  assert.ok(wolf.enemy.maxHp >= 450 && wolf.enemy.maxHp <= 540, `loup pour 35 dégâts de base : ${wolf.enemy.maxHp} PV`);
+  /* v12.14 : +20 % de PV et +15 % de dégâts pour les ennemis normaux des étages 1 à 3 */
+  assert.ok(wolf.enemy.maxHp >= 540 && wolf.enemy.maxHp <= 650, `loup pour 35 dégâts de base : ${wolf.enemy.maxHp} PV`);
   assert.ok(Engine.intentView(wolf).dmg * 2 >= 40, 'il frappe à 40 ou plus pour 300 PV');
 });
 
@@ -809,7 +817,9 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const listed = [...ui.match(/const ART = new Set\(\[(.*?)\]\)/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
-  const expected = [...Runes.CATALOG.map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).filter(([id]) => !PENDING_ART.includes(id)).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
+  /* v12.14 : les 21 Runes de la Vague 1 attendent leur illustration (icône de famille en attendant) */
+  const WAVE1 = ['grimoire', 'sculpteur', 'sangfroid', 'chatnoir', 'bucher', 'taureau', 'mendiant', 'oeuf', 'credit', 'crepuscule', 'acrobate', 'repetition', 'petillant', 'dague', 'vide', 'folie', 'alchimie', 'tri', 'boussole', 'michel', 'cavendish'];
+  const expected = [...Runes.CATALOG.filter(r => !WAVE1.includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).filter(([id]) => !PENDING_ART.includes(id)).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
     /* v11.1 : une illustration par face de dé */
     ...Object.keys(Engine.Dice.FACES).map(f => 'face_' + f),
     /* v11.2 : illustrations de la Boutique */
@@ -908,7 +918,7 @@ test('Éditions en boutique et en butin : rares, et le prix suit', () => {
   let shopEd = 0, lootEd = 0, items = 0;
   for (let seed = 1; seed <= 200; seed++) {
     for (const it of Engine.openShop({...run(), rng: seed}).shop.items) { items++; if (it.ed) { shopEd++; assert.equal(it.price, Engine.runeCost(it)); assert.ok(it.price <= 80); assert.ok(Runes.EDITIONS[it.ed]); } }
-    lootEd += Object.keys(Engine.rollReward({...run(), rng: seed}, 'combat').reward.eds).length;
+    lootEd += Object.keys(Engine.rollReward({...run(), rng: seed}, 'elite').reward.eds).length;
   }
   assert.ok(shopEd / items > .07 && shopEd / items < .22, `boutique : ${shopEd} sur ${items}`);
   assert.ok(lootEd > 15 && lootEd < 90, `butin : ${lootEd} sur 600`);
@@ -1253,7 +1263,7 @@ test('Sanctuaire du Néant : Éditions 2 fois plus fréquentes, Fureur dès le t
   const count = biome => { let n = 0, all = 0; for (let seed = 1; seed <= 400; seed++) for (const it of Engine.openShop({...inBiome(biome), rng: seed}).shop.items) { all++; if (it.ed) n++; } return n / all; };
   const plain = count('catacombes'), voided = count('neant');
   assert.ok(voided > plain * 1.6 && voided < plain * 2.4, `${plain.toFixed(3)} puis ${voided.toFixed(3)}`);
-  const loot = biome => { let n = 0; for (let seed = 1; seed <= 400; seed++) n += Object.keys(Engine.rollReward({...inBiome(biome), rng: seed}, 'combat').reward.eds).length; return n; };
+  const loot = biome => { let n = 0; for (let seed = 1; seed <= 400; seed++) n += Object.keys(Engine.rollReward({...inBiome(biome), rng: seed}, 'elite').reward.eds).length; return n; };
   assert.ok(loot('neant') > loot('catacombes') * 1.5);
   const at = (biome, turn) => Engine.intentView({...Engine.startCombat(inBiome(biome, {player: HEROES.confirme}), 'chevalier', 3), turn, enemy: {...Engine.startCombat(inBiome(biome, {player: HEROES.confirme}), 'chevalier', 3).enemy, intent: {dmg: 42}}}).fury;
   assert.deepEqual([at('neant', 4), at('neant', 5), at('neant', 7), at('catacombes', 5), at('catacombes', 6)], [0, 15, 45, 0, 15]);
@@ -1263,7 +1273,7 @@ test('Biomes : les familles favorisées sortent plus souvent, en Boutique comme 
   const share = (biome, fams) => { let hit = 0, all = 0;
     for (let seed = 1; seed <= 500; seed++) {
       for (const it of Engine.openShop({...inBiome(biome), rng: seed}).shop.items) { all++; if (fams.includes(Runes.get(it.id).arch)) hit++; }
-      for (const id of Engine.rollReward({...inBiome(biome), rng: seed}, 'combat').reward.offer) { all++; if (fams.includes(Runes.get(id).arch)) hit++; }
+      for (const id of Engine.rollReward({...inBiome(biome), rng: seed}, 'elite').reward.offer) { all++; if (fams.includes(Runes.get(id).arch)) hit++; }
     } return hit / all; };
   for (const [id, b] of Object.entries(Engine.BIOMES)) {
     if (!b.loot.length) continue;
@@ -1292,7 +1302,7 @@ test('Gardien : une Élite renforcée, qui laisse le choix entre 3 Reliques de B
     assert.equal(new Set(reward.bossRelics).size, 3);
     assert.ok(reward.bossRelics.every(id => Engine.BOSS_RELICS.includes(id)));
     assert.equal(reward.relic, null, 'pas de Relique ordinaire en plus');
-    assert.ok(reward.gold >= 75 && reward.rune);
+    assert.ok(reward.gold >= 75 && (reward.rune || reward.offer.length === 2));
   }
   const owned = Engine.rollReward({...r, rng: 3, relics: ['calice', 'sceau', 'maudite', 'ages']}, 'guardian').reward.bossRelics;
   assert.deepEqual(owned.sort(), ['coeurtitan', 'roi']);
@@ -1842,8 +1852,8 @@ test('10.5.48 : esquiver un combat contre un Présage (butin doublé, relances g
   /* Éclat runique : toutes les Runes du prochain butin portent une Édition, une seule fois */
   const ec = Engine.dodge(base, 'eclat');
   for (let s = 1; s <= 30; s++) {
-    const out = Engine.rollReward({...ec, rng: s}, 'combat');
-    assert.ok(out.reward.offer.length && out.reward.offer.every(id => out.reward.eds[id]), 'chaque Rune offerte a une Édition');
+    const out = Engine.rollReward({...ec, rng: s}, 'elite');
+    assert.ok(out.reward.offer.length && out.reward.offer.every((id, k) => out.reward.eds[id] || (out.reward.legend && k === 0)), 'chaque Rune offerte a une Édition');
     assert.equal(out.run.omenEd, false);
   }
   assert.equal(Engine.rollReward({...ec, rng: 4}, 'boss').run.omenEd, true, 'un butin sans Rune ne consomme pas l’Éclat');

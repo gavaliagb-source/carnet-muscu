@@ -110,7 +110,8 @@ const RogueDice = (() => {
 
   /* La meilleure combinaison d'un lancer. Les Jokers rejoignent le plus gros groupe.
      Retour : {id, level, mult, kinds: familles boostées, as: famille jouée par chaque dé, faces: face jouée par chaque dé (Échos résolus), size: taille du plus gros groupe, crit, again} */
-  function combo(hand, levels) {
+  /* v12.14 : ease (Rune Boussole) : 2 faces identiques comptent comme un Brelan, 3 comme un Carré. Le Full et la Double Paire ne changent pas. eased : la combinaison a été facilitée. */
+  function combo(hand, levels, ease = false) {
     const faces = resolve(hand), kinds = faces.map(f => (FACES[f] || FACES.epee).kind), count = {};
     for (const k of kinds) if (k !== 'J' && k !== 'V') count[k] = (count[k] || 0) + 1;
     const jokers = kinds.filter(k => k === 'J').length;
@@ -120,10 +121,11 @@ const RogueDice = (() => {
     if (!groups.length) groups.push([top, 0]);
     groups[0][1] += jokers;
     const as = kinds.map(k => k === 'J' ? top : k), a = groups[0][1], b = groups[1] ? groups[1][1] : 0;
-    const id = a >= 4 ? 'carre' : a === 3 && b >= 2 ? 'full' : a === 3 ? 'brelan' : a === 2 && b === 2 ? 'double' : a === 2 ? 'paire' : null;
+    const plain = a >= 4 ? 'carre' : a === 3 && b >= 2 ? 'full' : a === 3 ? 'brelan' : a === 2 && b === 2 ? 'double' : a === 2 ? 'paire' : null;
+    const id = !ease ? plain : plain === 'brelan' ? 'carre' : plain === 'paire' ? 'brelan' : plain, eased = id !== plain;
     if (!id) return {id: null, level: 0, mult: 1, kinds: [], as, faces, size: a, crit: false, again: false};
     const two = id === 'full' || id === 'double';
-    return {id, level: levelOf(levels, id), mult: multOf(levels, id), kinds: two ? [groups[0][0], groups[1][0]] : [groups[0][0]], as, faces, size: a, crit: !!COMBOS[id].crit, again: !!COMBOS[id].again};
+    return {id, level: levelOf(levels, id), mult: multOf(levels, id), kinds: two ? [groups[0][0], groups[1][0]] : [groups[0][0]], as, faces, size: a, crit: !!COMBOS[id].crit, again: !!COMBOS[id].again, ...(eased ? {eased: true} : {})};
   }
 
   /* Remplace une face d'un dé (Booster de Faces). null si la demande n'a pas de sens. */

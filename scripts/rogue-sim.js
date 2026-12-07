@@ -21,7 +21,9 @@ function power(run, list) {
   const slots = Runes.fit(list, 0) || list, p = run.player, kd = p.baseDmg / Engine.TUNE.refDmg, ks = p.parry / (Engine.TUNE.refHp * Engine.TUNE.parry);
   const bleed = list.some(x => x && BLEEDERS.includes(x.id)) || run.dice.some(d => d.some(f => Dice.FACES[f].kind === 'P')) ? 10 : 0;
   const base = {kind: 'damage', base: p.baseDmg * 3, critChance: p.critChance || 0, gold: run.gold || 0, relics: (run.relics || []).length, scrolls: Object.values(run.mastery || {}).reduce((a, n) => a + n, 0),
-    scale: {d: kd, s: ks}, maxHp: p.maxHp, shield: Math.round(p.parry * 1.2), enemyBleed: bleed, enemyHpPct: .6, missing: .3, rerollsUsed: 3, tempo: true, retriggers: 1, famCharge: false, potions: 0, proc: [], rolls: [.5]};
+    scale: {d: kd, s: ks}, maxHp: p.maxHp, shield: Math.round(p.parry * 1.2), enemyBleed: bleed, enemyHpPct: .6, missing: .3, rerollsUsed: 3, tempo: true, retriggers: 1, famCharge: false, potions: 0, proc: [], rolls: [.5],
+    /* v12.14 : emplacements vides (Vide Fertile) ; la même combinaison deux tours de suite arrive environ 1 fois sur 3 (Répétition) */
+    empty: Math.max(0, Runes.capacity(list, 0) - list.filter(Boolean).length), sameCombo: false};
   let sum = 0;
   for (const [w, extra] of [[2, {action: 'basic', hitsThisTurn: 1}], [1, {action: 'weapon', hitsThisTurn: 2, again: true}], [.3, {action: 'riposte', hitsThisTurn: 0}]]) {
     const out = Runes.evaluate(slots, {...base, ...extra}), crit = out.forceCrit ? 1 : Math.min(1, out.critChance + (out.nextCrit || 0) * .5);

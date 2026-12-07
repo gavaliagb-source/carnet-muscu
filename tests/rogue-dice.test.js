@@ -1735,10 +1735,11 @@ test('v12.13 classes : 7 classes, 3 à débloquer aux Paliers 2, 3 et 4', () => 
   assert.equal(E12.deckOpen('inconnue', 10), false);
   for (const id of Object.keys(E12.DECKS)) { assert.ok(Dice.valid(Dice.forDeck(id)), id + ' : des dés valides'); assert.ok(E12.DECKS[id].desc[0].length > 30 && E12.DECKS[id].desc[1].length > 30); }
 });
-test('v12.13 Aventurier : 1 choix de plus dans les butins de Runes et les Boosters, les autres classes en gardent 3', () => {
-  for (let k = 1; k <= 20; k++) {
-    assert.equal(E12.rollReward({...mk13('aventurier'), rng: k * 31}, 'combat', Runes.starters()).reward.offer.length, 4);
-    assert.equal(E12.rollReward({...mk13('marchand'), rng: k * 31}, 'combat', Runes.starters()).reward.offer.length, 3);
+test('v12.14 Aventurier : 2 Runes au choix dans le butin d’une Élite ou d’un Gardien et 1 choix de plus dans les Boosters, les autres classes n’ont qu’une Rune', () => {
+  for (let k = 1; k <= 20; k++) for (const type of ['elite', 'guardian']) {
+    const a = E12.rollReward({...mk13('aventurier'), rng: k * 31}, type, Runes.starters()).reward, m = E12.rollReward({...mk13('marchand'), rng: k * 31}, type, Runes.starters()).reward;
+    assert.deepEqual([new Set(a.offer).size, a.rune, a.alt], [2, null, 0]);
+    assert.ok(m.rune && !m.offer.length);
   }
   const boosters = deck => { for (let k = 1; k <= 40; k++) { const b = E12.openShop({...mk13(deck), rng: k * 97}, Runes.starters(), 'guardian').shop.booster; if (b) return b.faces.length; } return 0; };
   assert.deepEqual([boosters('aventurier'), boosters('chasseur')], [4, 3]);

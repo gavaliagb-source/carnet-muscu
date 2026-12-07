@@ -30,6 +30,8 @@ const RogueRunes = (() => {
   const mul = m => ({v: m, p: Math.round((1 + (m - 1) * 1.5) * 1000) / 1000});
   const R = (id, fr, en, rarity, price, arch, val, descFr, descEn, lockFr, lockEn) =>
     ({id, name: [fr, en], rarity, price, arch, ...val, desc: [descFr, descEn], locked: !!lockFr, unlock: lockFr ? [lockFr, lockEn] : null});
+  /* v12.14 : nombre de combats de la Rune Pétillante, chances de destruction de Gros Michel et de Cavendish, seuil de l'Acrobate, plafond du Taureau d'Or */
+  const FIZZ = 10, PEEL = {michel: 1 / 6, cavendish: 1 / 1000}, ACROBAT = .4, BULL = {per: 5, cap: 60};
   const CATALOG = [
     R('echo', 'Rune d’Écho', 'Echo Rune', 'common', 50, 'echo', {v: 1, p: 2},
       'Ta 1re Attaque de base de chaque tour se déclenche # fois de plus.', 'Your 1st Basic attack each turn triggers # more time(s).'),
@@ -173,6 +175,52 @@ const RogueRunes = (() => {
     R('ardent', 'Rune Rempart Ardent', 'Blazing Bulwark Rune', 'epic', 135, 'fort', {v: 1.5, p: 2.25},
       'Plus ton Bouclier est haut, plus tu frappes fort : jusqu’à ×# dégâts quand ton Bouclier vaut tes PV max.', 'The higher your Shield, the harder you hit: up to ×# damage when your Shield equals your max HP.',
       'Terminer un combat avec 60 de Bouclier ou plus', 'Finish a fight with 60 or more Shield'),
+    /* ---- v12.14 « Vague 1 » : 20 Runes (et Cavendish, qui n'apparaît qu'après la destruction de Gros Michel : token) ---- */
+    R('grimoire', 'Rune Grimoire Vivant', 'Living Grimoire Rune', 'rare', 90, 'alch', {v: .15, p: .225},
+      'Gagne +#× dégâts, pour toute la run, à chaque Arcane utilisé.', 'Gains +#× damage, for the whole run, each time you use an Arcanum.'),
+    /* cahier des charges : +0,2× ; 87 % de victoire (une Trempe compte 2 faces). +0,08× : environ 76 %. */
+    R('sculpteur', 'Rune Sculpteur', 'Sculptor Rune', 'rare', 95, 'alch', {v: .08, p: .12},
+      'Gagne +#× dégâts, pour toute la run, chaque fois qu’une face de dé est transformée, trempée ou scellée.', 'Gains +#× damage, for the whole run, each time a die face is transformed, tempered or sealed.'),
+    R('sangfroid', 'Rune Sang-Froid', 'Cool Head Rune', 'common', 50, 'echo', add(6),
+      'Gagne +# dégâts, pour toute la run, à chaque tour terminé sans Relance. Perd # dégâts à chaque tour où tu relances.', 'Gains +# damage, for the whole run, each turn ended without a Reroll. Loses # damage each turn you reroll.'),
+    /* cahier des charges : +0,25× ; à ce pas, 98 % de victoire (un critique ou un Sceau, c'est plusieurs fois par tour). Réglé par simulation. */
+    R('chatnoir', 'Rune Chat Noir', 'Black Cat Rune', 'epic', 140, 'crit', {v: .02, p: .03},
+      'Gagne +#× dégâts, pour toute la run, à chaque coup critique et à chaque Sceau de face déclenché.', 'Gains +#× damage, for the whole run, on every critical hit and every face Seal triggered.'),
+    R('bucher', 'Rune Bûcher', 'Pyre Rune', 'rare', 85, 'alch', {v: .25, p: .375},
+      'Gagne +#× dégâts, pour toute la run, chaque fois qu’une face en Verre se brise.', 'Gains +#× damage, for the whole run, each time a Glass face shatters.'),
+    R('taureau', 'Rune Taureau d’Or', 'Golden Bull Rune', 'rare', 90, 'gold', add(2),
+      '+# dégâts par tranche de 5 Or en ta possession (60 tranches au maximum).', '+# damage per 5 Gold you hold (60 steps at most).'),
+    R('mendiant', 'Rune Mendiant', 'Beggar Rune', 'epic', 125, 'gold', {v: 20, p: 35},
+      'Si tu commences un combat avec # Or ou moins, la victoire te donne 1 Arcane au hasard (s’il te reste une place).', 'If you start a fight with # Gold or less, winning gives you 1 random Arcanum (if you have a free slot).'),
+    R('oeuf', 'Rune Œuf Runique', 'Runic Egg Rune', 'common', 40, 'gold', {v: 12, p: 18},
+      'Sa valeur de revente monte de +# Or après chaque combat gagné.', 'Its sell value rises by +# Gold after each fight won.'),
+    R('credit', 'Rune Dette de Sang', 'Blood Debt Rune', 'common', 50, 'gold', {v: 50, p: 75},
+      'En Boutique, tu peux acheter à crédit : ton Or peut descendre jusqu’à −#.', 'In Shops, you can buy on credit: your Gold can go down to −#.'),
+    R('crepuscule', 'Rune Crépuscule', 'Dusk Rune', 'rare', 95, 'echo', {v: 1, p: 2},
+      'Une fois par combat : la 1re fois que tu lances ta barre sans Relance restante, chaque dé se déclenche # fois de plus.', 'Once per fight: the 1st time you launch your bar with no Reroll left, every die triggers # more time(s).'),
+    R('acrobate', 'Rune Acrobate', 'Acrobat Rune', 'rare', 90, 'sang', mul(2.5),
+      '×# dégâts quand tu es sous 40 % de tes PV max.', '×# damage while you are under 40% of your max HP.'),
+    R('repetition', 'Rune Répétition', 'Rehearsal Rune', 'rare', 90, 'echo', mul(2),
+      '×# dégâts si ton Lancer fait la même combinaison que celui du tour précédent.', '×# damage if your Launch makes the same combination as the one from the previous turn.'),
+    R('petillant', 'Rune Pétillante', 'Fizzy Rune', 'common', 45, 'echo', {v: 1, p: 2},
+      'Tes faces spéciales se déclenchent # fois de plus. Elle se détruit après 10 combats gagnés.', 'Your special faces trigger # more time(s). It destroys itself after 10 fights won.'),
+    /* cahier des charges : +2 par Or ; 91 % de victoire. +1 par Or : 83 %. */
+    R('dague', 'Rune Dague Cérémonielle', 'Ceremonial Dagger Rune', 'rare', 90, 'sang', {v: 1, p: 1.5},
+      'Au début d’un combat contre une Élite, un Gardien ou un Boss, détruit la Rune juste à sa droite (sauf Éternelle) et gagne, pour toute la run, +# dégâts par Or de sa valeur de revente.', 'At the start of a fight against an Elite, a Guardian or a Boss, destroys the Rune just to its right (unless Eternal) and gains, for the whole run, +# damage per Gold of its sell value.'),
+    R('vide', 'Rune Vide Fertile', 'Fertile Void Rune', 'epic', 135, 'echo', mul(1.5),
+      '×# dégâts pour chaque emplacement de Rune vide dans ta barre.', '×# damage for each empty Rune slot in your bar.'),
+    R('folie', 'Rune Folie Pure', 'Pure Madness Rune', 'epic', 130, 'sang', {v: .35, p: .525},
+      'Au début de chaque combat, gagne +#× dégâts pour toute la run, mais détruit 1 autre Rune au hasard (sauf Éternelle).', 'At the start of every fight, gains +#× damage for the whole run, but destroys 1 other Rune at random (unless Eternal).'),
+    R('alchimie', 'Rune Alchimie Noire', 'Dark Alchemy Rune', 'rare', 90, 'alch', {v: 1, p: 2},
+      'Si ton 1er Lancer du combat fait une Paire ou moins, # face(s) au hasard de tes dés reçoi(ven)t, pour toute la run, un Sceau Or ou de l’Acier.', 'If your 1st Launch of the fight is a Pair or less, # random face(s) of your dice get, for the whole run, a Gold Seal or Steel.'),
+    R('tri', 'Rune Épuration', 'Refining Rune', 'common', 45, 'gold', {v: 8, p: 12},
+      'La 1re fois du combat où tu relances exactement 1 dé : +# Or.', 'The 1st time in a fight you reroll exactly 1 die: +# Gold.'),
+    R('boussole', 'Rune Boussole', 'Compass Rune', 'common', 55, 'echo', {v: 2, p: 4},
+      'Tes combinaisons sont plus faciles : 2 faces identiques comptent comme un Brelan, 3 comme un Carré. +# Or à chaque combinaison ainsi facilitée.', 'Your combinations are easier: 2 matching faces count as Three of a kind, 3 as Four of a kind. +# Gold for each combination eased this way.'),
+    R('michel', 'Rune Gros Michel', 'Gros Michel Rune', 'common', 45, 'gold', add(35),
+      '+# dégâts. 1 chance sur 6 de se détruire à la fin de chaque combat gagné.', '+# damage. 1 chance in 6 to destroy itself at the end of each fight won.'),
+    {...R('cavendish', 'Rune Cavendish', 'Cavendish Rune', 'common', 60, 'gold', mul(3),
+      '×# dégâts. 1 chance sur 1 000 de se détruire à la fin de chaque combat gagné. N’apparaît en Boutique qu’après la destruction de Gros Michel, pour le reste de la run.', '×# damage. 1 chance in 1,000 to destroy itself at the end of each fight won. Only shows up in Shops after Gros Michel has been destroyed, for the rest of the run.'), token: true},
     /* v12.9 : Runes Légendaires. Jamais dans les tirages ordinaires : un tirage exceptionnel en Boutique, l'Autel de sang, ou le butin d'une Élite ou d'un Gardien. */
     R('souverain', 'Souverain de Forge', 'Forge Sovereign', 'legendary', 180, 'legend', {v: 2, p: 2.5},
       'Chaque face portant un Matériau (Verre, Acier, Lourd) jouée dans ton Lancer de barre multiplie tes dégâts par ×#.', 'Each face bearing a Material (Glass, Steel, Heavy) played in your Bar launch multiplies your damage by ×#.'),
@@ -186,13 +234,19 @@ const RogueRunes = (() => {
       'Les Élites, les Gardiens et les Boss perdent leur pouvoir spécial et ne sabotent plus tes dés. Contre eux, Relances en plus à chaque tour : #.', 'Elites, Guardians and Bosses lose their special power and no longer sabotage your dice. Against them, extra Rerolls each turn: #.')
   ];
   /* Runes qui grandissent : ce que vaut leur compteur en ce moment (pour la pop-up et le Grimoire). null si la Rune n'a pas de compteur. */
-  const STACKS = ['scalpel', 'frenesie', 'client', 'couronne', 'marteau', 'horloge', 'phenix', 'dette', 'ames', 'sablier_eternel'];
+  const STACKS = ['scalpel', 'frenesie', 'client', 'couronne', 'marteau', 'horloge', 'phenix', 'dette', 'ames', 'sablier_eternel', 'grimoire', 'sculpteur', 'sangfroid', 'chatnoir', 'bucher', 'folie', 'dague', 'oeuf', 'petillant'];
+  /* Runes dont le compteur est un multiplicateur (+v× par cran) */
+  const GROWERS = ['dette', 'couronne', 'ames', 'grimoire', 'sculpteur', 'chatnoir', 'bucher', 'folie'];
   const CLOCK = 5;
   function status(rune, scale = {}) {
     const n = rune.n || 0, v = STACKS.includes(rune.id) ? amount(rune, scale) : 0, x = k => String(Math.round(k * 1000) / 1000).replace('.', ',');
     switch (rune.id) {
       case 'scalpel': return [`Actuellement : +${x(v * n)}× sur tes critiques (${n} critique${n > 1 ? 's' : ''}).`, `Right now: +${v * n}× on your crits (${n} crit${n > 1 ? 's' : ''}).`];
-      case 'frenesie': case 'client': case 'marteau': return [`Actuellement : +${v * n} dégâts (${n} fois).`, `Right now: +${v * n} damage (${n} time${n > 1 ? 's' : ''}).`];
+      case 'grimoire': case 'sculpteur': case 'chatnoir': case 'bucher': case 'folie': return [`Actuellement : ×${x(1 + v * n)} dégâts (${n} fois).`, `Right now: ×${Math.round((1 + v * n) * 1000) / 1000} damage (${n} time${n > 1 ? 's' : ''}).`];
+      case 'dague': return [`Actuellement : +${Math.round(n * (scale.d || 1))} dégâts.`, `Right now: +${Math.round(n * (scale.d || 1))} damage.`];
+      case 'oeuf': return [`Valeur de revente gagnée : +${v * n} Or (${n} combat${n > 1 ? 's' : ''}).`, `Sell value gained: +${v * n} Gold (${n} fight${n > 1 ? 's' : ''}).`];
+      case 'petillant': return [`Combats restants : ${Math.max(0, FIZZ - n)}.`, `Fights left: ${Math.max(0, FIZZ - n)}.`];
+      case 'sangfroid': case 'frenesie': case 'client': case 'marteau': return [`Actuellement : +${v * n} dégâts (${n} fois).`, `Right now: +${v * n} damage (${n} time${n > 1 ? 's' : ''}).`];
       case 'couronne': case 'dette': return [`Actuellement : ×${x(1 + v * n)} dégâts.`, `Right now: ×${Math.round((1 + v * n) * 1000) / 1000} damage.`];
       case 'horloge': return [`Compteur : ${n} / ${CLOCK} coups.`, `Counter: ${n} / ${CLOCK} hits.`];
       case 'ames': return [`Actuellement : ×${x(1 + v * n)} dégâts (${n} face${n > 1 ? 's' : ''} brisée${n > 1 ? 's' : ''} ou transformée${n > 1 ? 's' : ''}).`, `Right now: ×${Math.round((1 + v * n) * 1000) / 1000} damage (${n} face${n > 1 ? 's' : ''} shattered or transformed).`];
@@ -208,7 +262,7 @@ const RogueRunes = (() => {
      « +10 Bouclier » grandit avec sa Parade (s). Sans échelle (1), on retrouve les valeurs du catalogue. */
   /* Plafonds des Runes d'Or : garder tout son Or ne doit pas multiplier les dégâts sans limite */
   const GOLD_CAP = {lingot: 25, avarice: 3};
-  const FLAT = {surcharge: 'd', tempete: 'd', plaie: 'd', lingot: 'd', lame: 'd', rempart: 's', familier: 's', metronome: 's', bastion: 's', frenesie: 'd', client: 'd', marteau: 'd', elan: 's'};
+  const FLAT = {surcharge: 'd', tempete: 'd', plaie: 'd', lingot: 'd', lame: 'd', rempart: 's', familier: 's', metronome: 's', bastion: 's', frenesie: 'd', client: 'd', marteau: 'd', elan: 's', sangfroid: 'd', taureau: 'd', michel: 'd'};
   const amount = (rune, scale = {}) => { const v = val(rune), k = FLAT[rune.id] === 'd' ? scale.d : FLAT[rune.id] === 's' ? scale.s : 0; return k ? Math.round(v * k) : v; };
 
   /* Liste des Runes qui agissent vraiment, dans l'ordre. Les Runes de Copie prennent l'identité d'une autre Rune :
@@ -260,7 +314,7 @@ const RogueRunes = (() => {
         case 'citadelle': if ((ctx.shield || 0) > Math.round(CITADEL * ks)) times(r, v); break;
         case 'plaie': if (ctx.enemyBleed > 0) plus(r, v); break;
         case 'sanguinaire': if (ctx.enemyBleed > 0) times(r, v); break;
-        case 'lingot': plus(r, v * Math.min(GOLD_CAP.lingot, Math.floor((ctx.gold || 0) / 20))); break;
+        case 'lingot': plus(r, v * Math.min(GOLD_CAP.lingot, Math.floor(Math.max(0, ctx.gold || 0) / 20))); break;
         case 'critique': critMult = Math.max(critMult, val(r, 'cm')); crit(r, v); break;
         case 'familier': if (ctx.famCharge) { times(r, val(r, 'm')); usedFam = true; } break;
         case 'dette': if (r.n) times(r, 1 + v * r.n); break;
@@ -285,9 +339,18 @@ const RogueRunes = (() => {
         case 'horloge': if (proc.includes(r.src)) times(r, v); break;
         case 'berserk': if (ctx.missing > 0) times(r, 1 + Math.round(ctx.missing * 100) / 100 * v); break;
         case 'pacte': if (ctx.pacte) times(r, v); break;
-        case 'frenesie': case 'client': case 'marteau': plus(r, v * r.n); break;
+        case 'frenesie': case 'client': case 'marteau': case 'sangfroid': plus(r, v * r.n); break;
+        /* v12.14 */
+        case 'grimoire': case 'sculpteur': case 'chatnoir': case 'bucher': case 'folie': if (r.n) times(r, 1 + v * r.n); break;
+        case 'taureau': plus(r, v * Math.min(BULL.cap, Math.floor(Math.max(0, ctx.gold || 0) / BULL.per))); break;
+        case 'acrobate': if (ctx.missing > 1 - ACROBAT) times(r, v); break;
+        case 'repetition': if (ctx.sameCombo) times(r, v); break;
+        case 'vide': if (ctx.empty > 0) times(r, Math.pow(v, ctx.empty)); break;
+        case 'dague': if (r.n) plus(r, Math.round(r.n * kd)); break;
+        case 'michel': plus(r, v); break;
+        case 'cavendish': times(r, v); break;
         case 'phenix': if (r.on) times(r, v); break;
-        case 'avarice': times(r, Math.min(GOLD_CAP.avarice, Math.pow(v, Math.floor((ctx.gold || 0) / 25)))); break;
+        case 'avarice': times(r, Math.min(GOLD_CAP.avarice, Math.pow(v, Math.floor(Math.max(0, ctx.gold || 0) / 25)))); break;
         case 'couronne': if (r.n) times(r, 1 + v * r.n); break;
         case 'riposte': if (ctx.action === 'riposte') times(r, v); break;
         case 'forgeron': if ((ctx.shield || 0) > 0) times(r, v); break;
@@ -329,8 +392,8 @@ const RogueRunes = (() => {
 
   const price = rune => { const d = BY_ID[rune.id]; return Math.round(d.price * (rune.plus ? 1.5 : 1)) + (EDITIONS[rune.ed] ? EDITIONS[rune.ed].price : 0); };
   /* Les Runes de départ : ni verrouillées, ni Légendaires */
-  const starters = () => CATALOG.filter(r => !r.locked && r.rarity !== 'legendary').map(r => r.id);
-  return {CITADEL, COLLECT_CAP, COLLECT_NEXT, TITAN_COST, GOLD_CAP, SLOTS, MAX_SLOTS, EDITIONS, STACKS, CLOCK, status, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
+  const starters = () => CATALOG.filter(r => !r.locked && !r.token && r.rarity !== 'legendary').map(r => r.id);
+  return {FIZZ, PEEL, ACROBAT, BULL, GROWERS, CITADEL, COLLECT_CAP, COLLECT_NEXT, TITAN_COST, GOLD_CAP, SLOTS, MAX_SLOTS, EDITIONS, STACKS, CLOCK, status, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueRunes;
