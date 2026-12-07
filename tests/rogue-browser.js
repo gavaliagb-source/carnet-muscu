@@ -752,6 +752,13 @@ async function main() {
     for (const k of ['version', 'seed', 'biome', 'palier', 'deckDepart', 'resultat', 'economie', 'combats', 'buildFinal', 'chemin', 'acquisitions']) assert.ok(k in doc, k);
     assert.ok(doc.acquisitions.some(x => x.type === 'rune' && x.id === 'lame'), 'la Rune obtenue est datée dans le journal');
     assert.equal(typeof doc.combats[0].orAvant, 'number');
+    /* v12.14 : journal d'équilibrage (format 2) */
+    assert.equal(doc.format, 2);
+    for (const k of ['bilan', 'runes', 'offres', 'boutiques', 'choix', 'heros']) assert.ok(k in doc, k);
+    assert.ok(Array.isArray(doc.buildFinal.barre) && doc.buildFinal.barre.includes('lame'), 'barre dans l’ordre');
+    assert.ok(doc.bilan.combats >= 1 && doc.heros.pvMax > 0, 'bilan et héros');
+    { const f = doc.combats[0]; if (f.degatsInfliges) { assert.ok(Array.isArray(f.barre), 'barre du combat'); const hits = Object.entries(f.parSource).filter(([k]) => k !== 'poison' && k !== 'saignement').reduce((x, [, n]) => x + n, 0), given = (f.degatsDeBase || 0) + Object.values(f.runes || {}).reduce((x, r) => x + (r.degats || 0), 0); assert.ok(Math.abs(given - hits) <= 3 + Object.keys(f.runes || {}).length, `attribution ${given} / ${hits}`); } }
+    assert.ok(/BILAN/.test(live), 'bilan dans le journal lisible');
     { const e = doc.economie; assert.equal(e.orDepart + e.orGagne + e.orVentes + e.orEvenements - e.orDepense, e.orRestant, 'les comptes d’Or tombent juste'); }
     /* Fureur : l'annonce dit quelle part du coup traverse le Bouclier */
     await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'chevalier', 1); c.turn = 11; c.enemy.intent = {dmg: 10}; S.rogue.combat = c; RogueUI.draw(); });

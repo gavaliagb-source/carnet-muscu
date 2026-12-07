@@ -118,3 +118,101 @@ test('journal v11 : combinaisons réalisées par combat, total de la run, niveau
   assert.match(txt, /Des : .*joker/);
   assert.deepEqual(JSON.parse(JSON.stringify(d)), d);
 });
+
+/* v12.14 : journal d'équilibrage */
+function playOut(run, log, enemy, opts = {}) {
+  let c = Engine.startCombat(run, enemy, 1, {flat: true, ...opts});
+  let guard = 0;
+  const seen = {dealt: 0, lost: 0};
+  while (!c.over && guard++ < 400) {
+    const out = Engine.act(c, {type: c.ap > 0 ? 'basic' : 'endTurn'});
+    const next = out.error ? Engine.act(c, {type: 'endTurn'}) : out;
+    Log.note(log, next.events, c.player.hp, next.state.player.shield || 0);
+    for (const e of next.events) { if (e.t === 'hit' || e.t === 'poisonTick' || e.t === 'bleedTick') seen.dealt += e.dmg || 0; if (e.t === 'hurt') seen.lost += e.loss || 0; }
+    c = next.state;
+  }
+  const row = Log.fight(log, {floor: 1, id: enemy, name: enemy, type: 'combat', turns: c.turn, hp: c.player.hp, maxHp: c.player.maxHp, maxHit: c.stats.maxHit, enemyMaxHp: c.enemy.maxHp, enemyHp: c.enemy.hp,
+    result: c.over === 'win' ? 'victoire' : 'defaite', curses: [c.curse, c.curse2], affix: c.affix || null, bar: c.runes.map(x => x ? x.id : '-')});
+  return {row, seen, c};
+}
+
+test('journal v2 : les dégâts attribués aux Runes et à la base retombent sur le total infligé', () => {
+  const run = Engine.newRun({seed: 21, player: player(), gold: 0});
+  run.runes = Engine.fitRunes(run, [{id: 'lame'}, {id: 'titan'}, null, null, null]) || run.runes;
+  const log = Log.ensure(run), {row, seen} = playOut(run, log, 'golem');
+  assert.equal(row.degatsInfliges, Math.round(seen.dealt));
+  const parts = Object.values(row.parSource).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(parts - row.degatsInfliges) <= Object.keys(row.parSource).length);
+  const hits = Object.entries(row.parSource).filter(([k]) => k !== 'poison' && k !== 'saignement').reduce((a, [, n]) => a + n, 0);
+  const given = (row.degatsDeBase || 0) + Object.values(row.runes || {}).reduce((a, r) => a + (r.degats || 0), 0);
+  assert.ok(Math.abs(given - hits) <= 2 + Object.keys(row.runes || {}).length, `attribué ${given} pour ${hits} de coups`);
+  assert.deepEqual(row.barre.slice(0, 2), ['lame', 'titan']);
+  assert.equal(row.degatsSubis, seen.lost);
+});
+
+test('journal v2 : Malédiction, Affixe et PV payés figurent sur la ligne du combat', () => {
+  const run = Engine.newRun({seed: 22, player: player(), gold: 0});
+  const log = Log.ensure(run);
+  Log.note(log, [{t: 'force', cost: 7}, {t: 'titan', cost: 5}, {t: 'curse', id: 'taxe', cost: 4}, {t: 'hurt', source: 'thorns', loss: 3, absorbed: 2}, {t: 'turn'}, {t: 'hurt', source: 'attack', loss: 9}], 100, 0);
+  const row = Log.fight(log, {floor: 3, id: 'x', name: 'X', type: 'elite', turns: 2, hp: 0, maxHp: 100, result: 'defaite', enemyMaxHp: 200, enemyHp: 50, curses: ['taxe', null], affix: 'epineux'});
+  assert.deepEqual(row.maledictions, ['taxe']);
+  assert.equal(row.affixe, 'epineux');
+  assert.deepEqual(row.pvPayes, {relanceForcee: 7, titan: 5, taxe: 4});
+  assert.deepEqual(row.subisParSource, {thorns: 3, attack: 9});
+  assert.equal(row.pireTour, 19);
+  assert.deepEqual(row.coupFatal, {source: 'attack', degats: 9});
+  assert.equal(row.pvEnnemiRestant, 50);
+  const doc = Log.build({version: 'x', reason: 'lose', floor: 3, top: 15, runes: [], biome: 'catacombes'}, log);
+  assert.equal(doc.format, 2);
+  assert.equal(doc.resultat.mort.ennemi, 'x');
+  assert.deepEqual(doc.resultat.mort.coupFatal, {source: 'attack', degats: 9});
+  assert.match(Log.text(doc), /Mort : x \[elite\]/);
+});
+
+test('journal v2 : boutiques, taux de prise et choix', () => {
+  const log = Log.fresh();
+  Log.shopOpen(log, 2, 'boutique', {items: [{id: 'lame', price: 40}, {id: 'titan', price: 60, ed: 'or'}], relic: {id: 'jeton', price: 90}, potions: [{id: 'soin'}]}, 120);
+  Log.shopBuy(log, {type: 'rune', id: 'lame', prix: 40});
+  Log.shopSee(log, {items: [{id: 'lame', price: 40}, {id: 'midas', price: 55, et: true}]});
+  Log.shopEnd(log, 75);
+  Log.pick(log, {etage: 3, type: 'recompense', offre: ['titan', 'oeil'], choix: 'or'});
+  Log.pick(log, {etage: 4, type: 'recompense', offre: ['titan', 'oeil'], choix: 'oeil'});
+  const doc = Log.build({version: 'x', reason: 'running', floor: 4, top: 15, runes: [{id: 'lame'}, null, {id: 'oeil', et: true}], biome: 'catacombes', fmats: [['acier', null]], arcana: ['reflet']}, log);
+  assert.deepEqual(doc.offres.lame, {vue: 2, prise: 1});
+  assert.deepEqual(doc.offres.titan, {vue: 3, prise: 0});
+  assert.deepEqual(doc.offres.oeil, {vue: 2, prise: 1});
+  assert.equal(doc.boutiques[0].orSortie, 75);
+  assert.equal(doc.boutiques[0].relances, 1);
+  assert.deepEqual(doc.buildFinal.barre, ['lame', null, 'oeil']);
+  assert.equal(doc.buildFinal.runes[1].eternelle, true);
+  assert.deepEqual(doc.buildFinal.facesMateriaux, [['acier', null]]);
+  assert.match(Log.text(doc), /BOUTIQUES[\s\S]*CHOIX/);
+});
+
+test('journal v2 : au-delà du plafond, les lignes tournent mais le bilan compte tout et le dernier combat reste', () => {
+  const log = Log.fresh();
+  for (let k = 0; k < Log.MAX_FIGHTS + 25; k++) { Log.note(log, [{t: 'hit', action: 'basic', dmg: 10, base: 5, steps: [{id: 'lame', op: '+', value: 5, total: 10}]}], 50, 0); Log.fight(log, {floor: k + 1, id: 'm' + k, name: 'M', type: 'combat', turns: 1, hp: 50, maxHp: 50, result: 'victoire', bar: ['lame', 'titan+[or]!', '-']}); }
+  assert.equal(log.fights.length, Log.MAX_FIGHTS);
+  assert.equal(log.fights[log.fights.length - 1].id, 'm' + (Log.MAX_FIGHTS + 24));
+  assert.equal(log.fights[0].id, 'm0');
+  const doc = Log.build({version: 'x', reason: 'running', floor: 1, top: 15, runes: [], biome: 'catacombes'}, log);
+  assert.equal(doc.bilan.combats, Log.MAX_FIGHTS + 25);
+  assert.equal(doc.resultat.combatsNonDetailles, 25);
+  const lame = doc.runes.find(r => r.id === 'lame'), titan = doc.runes.find(r => r.id === 'titan');
+  assert.equal(lame.degats, 5 * (Log.MAX_FIGHTS + 25));
+  assert.equal(lame.part, 50);
+  assert.equal(titan.combatsPortee, Log.MAX_FIGHTS + 25);
+  assert.equal(titan.combatsActive, 0);
+  assert.ok(JSON.stringify(log).length < 60000);
+});
+
+test('journal v2 : une sauvegarde d’avant la v12.14 reste lisible', () => {
+  const run = {log: {eco: {depense: 0, achats: 0, relances: 0, epurations: 0, ventes: 0, evenements: 0}, fights: [{etage: 1, ennemi: 'A', id: 'a', type: 'combat', tours: 2, pvAvant: 10, pvApres: 5, pvMax: 10, degatsSubis: 5, plusGrosCoup: 3, issue: 'victoire'}], cur: {hp0: 9, pris: 1, fx: {}}}};
+  const log = Log.ensure(run);
+  Log.note(log, [{t: 'hurt', loss: 2}], 9, 0);
+  Log.fight(log, {floor: 2, id: 'b', name: 'B', type: 'combat', turns: 1, hp: 6, maxHp: 10, result: 'victoire'});
+  const doc = Log.build({version: 'x', reason: 'running', floor: 2, top: 15, runes: [], biome: 'catacombes'}, log);
+  assert.equal(doc.combats.length, 2);
+  assert.equal(doc.combats[1].degatsSubis, 3);
+  assert.ok(Log.text(doc).length > 50);
+});

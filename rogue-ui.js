@@ -286,11 +286,14 @@ const RogueUI = (() => {
   /* Journal de run (bêta) : document compact, exportable en fin de run ou en cours de route */
   function logFight(r, c, result) {
     const d = E.ENEMIES[c.enemy.id] || {};
-    RogueLog.fight(RogueLog.ensure(r), {floor: c.floor || r.floor, id: c.enemy.id, name: d.name ? d.name[0] : c.enemy.id, type: c.guardian ? 'gardien' : c.enemy.tier === 'mob' ? 'combat' : c.enemy.tier, turns: c.turn, hp: c.player.hp, maxHp: c.player.maxHp, maxHit: c.stats.maxHit, enemyMaxHp: c.enemy.maxHp, gold: c.goldEarned || 0, goldBefore: c.gold, combos: c.stats.combos || null, result});
+    RogueLog.fight(RogueLog.ensure(r), {floor: c.floor || r.floor, id: c.enemy.id, name: d.name ? d.name[0] : c.enemy.id, type: c.guardian ? 'gardien' : c.enemy.tier === 'mob' ? 'combat' : c.enemy.tier, turns: c.turn, hp: c.player.hp, maxHp: c.player.maxHp, maxHit: c.stats.maxHit, enemyMaxHp: c.enemy.maxHp, gold: c.goldEarned || 0, goldBefore: c.gold, combos: c.stats.combos || null, result,
+      /* v12.14 : Malédictions, Affixe, cycle de l'Abîme, PV restants de l'ennemi et barre de Runes dans l'ordre (- = emplacement vide) */
+      curses: [c.curse, c.curse2], affix: c.affix || null, cycle: M.cycleOf(c.floor || r.floor), enemyHp: c.enemy.hp, bar: (c.runes || []).map(x => x ? x.id + (x.plus ? '+' : '') + (x.ed ? '[' + x.ed + ']' : '') + (x.et ? '!' : '') : '-')});
   }
   function logDoc(r, reason) {
     return RogueLog.build({version: APP_VERSION, date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', seed: r.code || '', biome: r.home || r.biome, palier: r.tier || 1, deck: r.deck || 'aventurier', deckRunes: (r.log && r.log.start) || [], reason, boss: r.bossDown, floor: r.floor, top: r.top || M.FLOORS, infinite: r.infinite, test: r.test, goldTotal: r.goldTotal || 0, gold: r.gold || 0,
-      runes: r.runes.filter(Boolean).map(x => ({...x, name: R.get(x.id) ? R.get(x.id).name[0] : x.id})), relics: [...(r.relics || [])], mastery: {...(r.mastery || {})}, potions: r.potions, dice: r.dice, mats: r.mats || [], combos: r.combos || {}}, r.log);
+      runes: r.runes.filter(Boolean).map(x => ({...x, name: R.get(x.id) ? R.get(x.id).name[0] : x.id})), relics: [...(r.relics || [])], mastery: {...(r.mastery || {})}, potions: r.potions, dice: r.dice, mats: r.mats || [], combos: r.combos || {},
+      hero: {pvMax: r.player.maxHp, degats: r.player.baseDmg, parade: r.player.parry, critique: Math.round(100 * (r.player.critChance || 0))}, cycle: M.cycleOf(r.floor), fmats: r.fmats || null, fseals: r.fseals || null, arcana: r.arcana || [], charters: r.charters || [], brew: r.brew || 0}, r.log);
   }
   const curDoc = () => { const G = st(); return G.run ? logDoc(G.run, 'running') : G.last && G.last.log; };
   function exportLog(kind) {
@@ -351,7 +354,7 @@ const RogueUI = (() => {
     } else if (node.enemy) fightNode(node.enemy, node.floor, node.type === 'guardian'); else if (node.type === 'camp') r.phase = 'camp';
     else if (node.type === 'mystery') { r.rng = nodeRng(r, 'event'); const out = E.rollEvent(r, poolFor(r)); Object.assign(r, {rng: out.run.rng, pending: {event: out.event}, phase: 'event'}); }
     else { const toll = E.shopToll(r); Object.assign(r, {gold: toll.run.gold, shopDebt: 0}); if (toll.toll) toast(t(`Malédiction du Marchand d’Ombres : −${toll.toll} Or.`, `Shadow Merchant’s curse: −${toll.toll} Gold.`), false, false);
-      r.rng = nodeRng(r, 'shop'); const out = E.openShop(r, poolFor(r)); Object.assign(r, {rng: out.run.rng, omenFree: 0, pending: {shop: out.shop}, phase: 'shop'}); }
+      r.rng = nodeRng(r, 'shop'); const out = E.openShop(r, poolFor(r)); Object.assign(r, {rng: out.run.rng, omenFree: 0, pending: {shop: out.shop}, phase: 'shop'}); RogueLog.shopOpen(RogueLog.ensure(r), r.floor, 'boutique', out.shop, r.gold); }
     persist(); draw();
   }
   function afterNode(hold) {
@@ -363,7 +366,7 @@ const RogueUI = (() => {
     const stall = r.pending && r.pending.stall, last = r.floor >= r.map.floors.length && !r.infinite;
     if (stall && E.STALL[stall] && !last) {
       const toll = E.shopToll(r); Object.assign(r, {gold: toll.run.gold, shopDebt: 0}); if (toll.toll) toast(t(`Malédiction du Marchand d’Ombres : −${toll.toll} Or.`, `Shadow Merchant’s curse: −${toll.toll} Gold.`), false, false);
-      r.rng = nodeRng(r, 'shop'); const out = E.openShop(r, poolFor(r), stall); Object.assign(r, {rng: out.run.rng, omenFree: 0, pending: {shop: out.shop}, phase: 'shop'}); tip = null; sel = -1;
+      r.rng = nodeRng(r, 'shop'); const out = E.openShop(r, poolFor(r), stall); Object.assign(r, {rng: out.run.rng, omenFree: 0, pending: {shop: out.shop}, phase: 'shop'}); RogueLog.shopOpen(RogueLog.ensure(r), r.floor, stall, out.shop, r.gold); tip = null; sel = -1;
       persist(); if (!hold) draw();
       return;
     }
@@ -423,16 +426,17 @@ const RogueUI = (() => {
   }
   function takeRune(id, slot) {
     const r = run(), ed = (r.pending.eds || {})[id] || null;
+    const noted = () => { if (r.phase !== 'shop' && (r.pending.offer || []).includes(id)) RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'recompense', offre: r.pending.offer.slice(), choix: id}); };
     if (slot == null) {
       const w = E.addRune(r, id, false, ed);
       if (!w) { r.pending.choose = id; draw(); return; }
-      r.runes = w.runes;
+      r.runes = w.runes; noted();
     } else {
       if (r.runes[slot] && r.runes[slot].et) { toast(t('Cette Rune est Éternelle : impossible de la remplacer.', 'This Rune is Eternal: it cannot be replaced.'), false, false); return; }
       const list = r.runes.slice(); list[slot] = {id, ...(ed ? {ed} : {})};
       const fitted = E.fitRunes(r, list);
       if (!fitted) { toast(t('Cette Rune Négative porte un emplacement occupé : remplace-en une autre.', 'This Negative Rune holds a slot in use: replace another one.'), false, false); return; }
-      r.runes = fitted;
+      r.runes = fitted; noted();
     }
     afterNode();
   }
@@ -454,6 +458,14 @@ const RogueUI = (() => {
     if (out.error) { toast(out.error === 'eternal' ? t('Cette Rune est Éternelle : impossible de la vendre ou de la remplacer.', 'This Rune is Eternal: it cannot be sold or replaced.') : out.error === 'gold' ? t('Pas assez d’Or de run.', 'Not enough run Gold.') : out.error === 'full' ? t('Ta ceinture est pleine : 3 potions au maximum.', 'Your belt is full: 3 potions max.') : out.error === 'slots' ? t('Cette Rune Négative porte un emplacement occupé : remplace-en une autre.', 'This Negative Rune holds a slot in use: replace another one.') : t('Impossible.', 'Not possible.'), false, false); RogueSfx.play('tick'); return; }
     RogueSfx.play(kind === 'reroll' ? 'reroll' : kind === 'sell' ? 'gold' : 'buy');
     RogueLog.spend(RogueLog.ensure(r), kind === 'reroll' ? 'relance' : kind === 'sell' ? 'vente' : 'achat', kind === 'sell' ? out.run.gold - r.gold : r.gold - out.run.gold);
+    /* v12.14 : le journal note ce qui est pris (type, nom, prix) et ce que chaque relance fait voir */
+    try {
+      const L = RogueLog.ensure(r), paid = r.gold - out.run.gold;
+      if (kind === 'reroll') RogueLog.shopSee(L, out.shop);
+      else if (kind === 'sell') RogueLog.shopBuy(L, {type: 'vente', id: (r.runes[k] || {}).id, prix: -paid});
+      else { const it = kind === 'buy' ? shop.items[k] : kind === 'potion' ? shop.potions[k] : kind === 'scroll' ? shop.scrolls[k] : kind === 'relic' ? shop.relic : kind === 'seal' ? {id: shop.seal && shop.seal.ed} : kind === 'temper' ? {id: shop.temper && shop.temper.offer[k]} : kind === 'combo' ? {id: shop.combo && shop.combo.offer[k]} : null;
+        RogueLog.shopBuy(L, {type: kind === 'buy' ? 'rune' : kind, ...(it && it.id ? {id: it.id} : {}), ...(it && it.ed && kind === 'buy' ? {edition: it.ed} : {}), prix: paid}); }
+    } catch (e) {}
     apply(out);
     run().pending = {shop: out.shop || shop};
     persist(); draw();
@@ -479,6 +491,7 @@ const RogueUI = (() => {
   function eventDo(key, slot) {
     const r = run(), event = r.pending.event, out = E.eventChoose(r, event, key, slot);
     if (out.error) { RogueSfx.play('tick'); return; }
+    RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'evenement', id: event.id, choix: key});
     if (out.run && out.run.gold < r.gold) RogueLog.spend(RogueLog.ensure(r), 'evenement', r.gold - out.run.gold);
     else if (out.run && out.run.gold > r.gold) RogueLog.spend(RogueLog.ensure(r), 'gainEvenement', out.run.gold - r.gold);
     apply(out);
@@ -1554,7 +1567,7 @@ const RogueUI = (() => {
     else if (a === 'fight' && r && r.phase === 'ante') { const x = r.pending.ante; fightNode(x.enemy, r.floor, false); persist(); draw(); }
     else if (a === 'dodge' && r && r.phase === 'ante') { const x = r.pending.ante, out = E.dodge(r, x.omen); if (out) { Object.assign(r, out); const p = RogueLog.ensure(r).path; if (p.length) p[p.length - 1].salle = 'esquive:' + x.omen; RogueSfx.play('drop'); afterNode(); } }
     else if (a === 'tier') { const G = st(); G.tierSel[G.biome || 'catacombes'] = +b.dataset.k; persist(); RogueSfx.play('tick'); const y = el.querySelector('.dnjbody').scrollTop; draw(); el.querySelector('.dnjbody').scrollTop = y; }
-    else if (a === 'bossrelic') { Object.assign(r, E.addRelic(r, b.dataset.id) || {}); r.pending.bossRelics = null; r.pending.bossTaken = b.dataset.id; RogueSfx.play('win'); persist(); draw(); }
+    else if (a === 'bossrelic') { RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'reliqueBoss', offre: (r.pending.bossRelics || []).slice(), choix: b.dataset.id}); Object.assign(r, E.addRelic(r, b.dataset.id) || {}); r.pending.bossRelics = null; r.pending.bossTaken = b.dataset.id; RogueSfx.play('win'); persist(); draw(); }
     else if (a === 'deck' && !E.deckOpen(b.dataset.id, bestTier())) { const d = E.DECKS[b.dataset.id], n = d.unlock; RogueSfx.play('tick'); toast(n <= 2 ? t(`${name(d.name)} : bats le Boss d’un Biome pour débloquer cette classe.`, `${name(d.name)}: beat a Biome Boss to unlock this class.`) : t(`${name(d.name)} : ouvre le Palier ${n} dans un Biome (bats le Boss au Palier ${n - 1}).`, `${name(d.name)}: open Tier ${n} in a Biome (beat the Boss on Tier ${n - 1}).`), false, false); }
     else if (a === 'deck') { st().deck = b.dataset.id; persist(); RogueSfx.play('tick'); const y = el.querySelector('.dnjbody').scrollTop; draw(); el.querySelector('.dnjbody').scrollTop = y; }
     else if (a === 'copyseed') copySeed(b.dataset.code);
@@ -1614,28 +1627,29 @@ const RogueUI = (() => {
     else if (a === 'roll') doAct({type: 'reroll'});
     else if (a === 'volley') doAct({type: 'volley'});
     else if (a === 'take') takeRune(b.dataset.id);
-    else if (a === 'nobossrelic') { r.pending.bossRelics = null; persist(); draw(); }
+    else if (a === 'nobossrelic') { RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'reliqueBoss', offre: (r.pending.bossRelics || []).slice(), choix: 'passe'}); r.pending.bossRelics = null; persist(); draw(); }
     else if (a === 'replace') takeRune(r.pending.choose, +b.dataset.k);
     else if (a === 'unchoose') { delete r.pending.choose; draw(); }
-    else if (a === 'alt') { r.gold += r.pending.alt; r.goldTotal = (r.goldTotal || 0) + r.pending.alt; afterNode(); }
+    else if (a === 'alt') { RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'recompense', offre: (r.pending.offer || []).slice(), choix: 'or'}); r.gold += r.pending.alt; r.goldTotal = (r.goldTotal || 0) + r.pending.alt; afterNode(); }
     else if (a === 'replay') { screen = null; start(); }
     else if (a === 'hall') { screen = null; hall = 'play'; draw(); }
     else if (a === 'htab') { hall = b.dataset.k; tip = null; RogueSfx.play('tick'); draw(); const bd = el.querySelector('.dnjbody'); if (bd) bd.scrollTop = 0; }
     else if (a === 'topurge') { r.pending = {purge: true}; draw(); }
-    else if (a === 'purge') { const out = E.purge(r, +b.dataset.k); if (out) { RogueLog.spend(RogueLog.ensure(r), 'epuration', r.gold - (out.gold == null ? r.gold : out.gold)); Object.assign(r, out); RogueSfx.play('drop'); afterNode(true); campFx('purge', b); } }
+    else if (a === 'purge') { const out = E.purge(r, +b.dataset.k); if (out) { RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: r.phase === 'shop' ? 'boutique' : 'camp', choix: 'epuration', id: (r.runes[+b.dataset.k] || {}).id}); RogueLog.spend(RogueLog.ensure(r), 'epuration', r.gold - (out.gold == null ? r.gold : out.gold)); Object.assign(r, out); RogueSfx.play('drop'); afterNode(true); campFx('purge', b); } }
     else if (a === 'sellrelic') { const out = E.shopSellRelic(r, b.dataset.id); if (!out.error) { tip = null; RogueLog.spend(RogueLog.ensure(r), 'vente', out.run.gold - r.gold); Object.assign(r, out.run); RogueSfx.play('gold'); persist(); draw(); } }
     else if (a === 'buyseal') shopDo('seal', +b.dataset.k);
     else if (a === 'buyarc') shopDo('arcana', +b.dataset.k, {});
     else if (a === 'buycharter') shopDo('charter');
     else if (a === 'skip') {
-      if (r.phase === 'shop' && r.pending && r.pending.shop) { const out = E.leaveShop(r, r.pending.shop); if (out.crown) { r.runes = out.run.runes; RogueSfx.play('gold'); toast(t('Couronne d’Or : +0,1× dégâts pour la run.', 'Golden Crown: +0.1× damage for the run.'), false, false); }
+      if (r.phase === 'shop' && r.pending && r.pending.shop) { RogueLog.shopEnd(RogueLog.ensure(r), r.gold); const out = E.leaveShop(r, r.pending.shop); if (out.crown) { r.runes = out.run.runes; RogueSfx.play('gold'); toast(t('Couronne d’Or : +0,1× dégâts pour la run.', 'Golden Crown: +0.1× damage for the run.'), false, false); }
         if ((out.copies || []).length) { r.arcana = out.run.arcana; r.arcanaNeg = out.run.arcanaNeg; r.potions = out.run.potions; r.rng = out.run.rng; RogueSfx.play('gold'); toast(out.copies.map(x => x.arcana ? t(`L’Architecte : copie Négative de ${name(E.ARCANA[x.arcana].name)}`, `The Architect: Negative copy of ${name(E.ARCANA[x.arcana].name)}`) : t(`L’Architecte : copie de ${name(E.POTIONS[x.potion].name)}`, `The Architect: copy of ${name(E.POTIONS[x.potion].name)}`)).join(' · '), false, false); } }
+      else if (r.pending && (r.pending.offer || []).length) RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'recompense', offre: r.pending.offer.slice(), choix: 'passe'});
       afterNode();
     }
-    else if (a === 'rest') { r.hp = Math.min(r.player.maxHp, r.hp + E.campHeal(r)); RogueSfx.play('heal'); const bar = b.querySelector('.dnjhpmini i:last-child'); afterNode(true); campFx('rest', b); if (bar) { void bar.offsetWidth; bar.style.width = Math.round(100 * r.hp / r.player.maxHp) + '%'; } }
+    else if (a === 'rest') { RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'camp', choix: 'repos'}); r.hp = Math.min(r.player.maxHp, r.hp + E.campHeal(r)); RogueSfx.play('heal'); const bar = b.querySelector('.dnjhpmini i:last-child'); afterNode(true); campFx('rest', b); if (bar) { void bar.offsetWidth; bar.style.width = Math.round(100 * r.hp / r.player.maxHp) + '%'; } }
     else if (a === 'toforge') { r.pending = {forge: true}; draw(); }
     else if (a === 'unforge') { r.pending = null; draw(); }
-    else if (a === 'forge') { r.runes[+b.dataset.k] = {...r.runes[+b.dataset.k], plus: true}; r.hp = Math.min(r.player.maxHp, r.hp + E.forgeHeal(r)); RogueSfx.play('clang'); afterNode(true); campFx('forge', b); }
+    else if (a === 'forge') { RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'camp', choix: 'forge', id: (r.runes[+b.dataset.k] || {}).id}); r.runes[+b.dataset.k] = {...r.runes[+b.dataset.k], plus: true}; r.hp = Math.min(r.player.maxHp, r.hp + E.forgeHeal(r)); RogueSfx.play('clang'); afterNode(true); campFx('forge', b); }
     else if (a === 'cash') endRun('cash');
     else if (a === 'infinite') { goDeeper(r); r.phase = 'map'; persist(); draw(); }
     else if (a === 'quit') askConfirm(t('Abandonner la run ? Ta Clé est déjà dépensée.', 'Abandon the run? Your Key is already spent.')).then(ok => { if (ok && el) endRun('quit'); });
