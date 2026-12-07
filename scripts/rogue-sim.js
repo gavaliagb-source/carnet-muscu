@@ -1,5 +1,5 @@
 /* Donjon : simulation de runs entières (bêta). Un joueur simulé parcourt la carte, se bat aux dés, achète en Boutique après chaque victoire.
-   Usage : node scripts/rogue-sim.js [runs par profil = 300] [--json]
+   Usage : node scripts/rogue-sim.js [runs par profil = 300] [--json] [--endless : continue en Mode Infini] [--smart : joueur malin, toutes les Runes]
    Sert à régler l'équilibrage : tours par combat, taux de victoire, Or en entrant en Boutique, build à l'étage 3. */
 const Engine = require('../rogue-engine.js');
 const Runes = require('../rogue-runes.js');
@@ -11,7 +11,55 @@ const PROFILES = {
   confirme: Engine.playerStats({level: 30, endurance: 20, weaponBonus: .2, power: 20, classKey: 'ms', weapon: 't'}),
   veteran: Engine.playerStats({level: 50, endurance: 50, weaponBonus: .3, power: 40, classKey: 'g', weapon: 'f'})
 };
-const POOL = Runes.starters();
+let POOL = Runes.starters();
+/* ---------- Joueur « malin » (--smart) : toutes les Runes débloquées, barre rangée dans l'ordre logique, achats choisis à la valeur ---------- */
+let SMART = false;
+const POOL_ALL = Runes.CATALOG.filter(r => r.rarity !== 'legendary').map(r => r.id);
+const BLEEDERS = ['lame', 'hemorragie', 'vampire', 'faucheuse'];
+/* Puissance estimée d'une barre : dégâts attendus sur trois coups types (Attaque de base en plein tour, Attaque d'arme sur un Full, Riposte) */
+function power(run, list) {
+  const slots = Runes.fit(list, 0) || list, p = run.player, kd = p.baseDmg / Engine.TUNE.refDmg, ks = p.parry / (Engine.TUNE.refHp * Engine.TUNE.parry);
+  const bleed = list.some(x => x && BLEEDERS.includes(x.id)) || run.dice.some(d => d.some(f => Dice.FACES[f].kind === 'P')) ? 10 : 0;
+  const base = {kind: 'damage', base: p.baseDmg * 3, critChance: p.critChance || 0, gold: run.gold || 0, relics: (run.relics || []).length, scrolls: Object.values(run.mastery || {}).reduce((a, n) => a + n, 0),
+    scale: {d: kd, s: ks}, maxHp: p.maxHp, shield: Math.round(p.parry * 1.2), enemyBleed: bleed, enemyHpPct: .6, missing: .3, rerollsUsed: 3, tempo: true, retriggers: 1, famCharge: false, potions: 0, proc: [], rolls: [.5]};
+  let sum = 0;
+  for (const [w, extra] of [[2, {action: 'basic', hitsThisTurn: 1}], [1, {action: 'weapon', hitsThisTurn: 2, again: true}], [.3, {action: 'riposte', hitsThisTurn: 0}]]) {
+    const out = Runes.evaluate(slots, {...base, ...extra}), crit = out.forceCrit ? 1 : Math.min(1, out.critChance + (out.nextCrit || 0) * .5);
+    sum += w * out.total * (1 + crit * (out.critMult - 1));
+  }
+  return sum;
+}
+const UTIL = {common: .05, rare: .08, epic: .12, legendary: .2};
+/* Valeur d'une barre : sa puissance, plus un forfait pour chaque Rune sans effet direct sur les dégâts (défense, Or, Relances) */
+function value(run, list) {
+  const full = power(run, list); let util = 0;
+  list.forEach((x, k) => { const without = power(run, list.filter((_, n) => n !== k)); if (full - without < full * .005) util += UTIL[(Runes.get(x.id) || {}).rarity] || .05; });
+  return full * (1 + util);
+}
+/* Ordre logique : les « + » à gauche, les chances de critique, puis les « × » ; ensuite on essaie tous les échanges tant qu'un échange améliore la barre
+   (Miroir, Écho Runique, Réminiscence et Amplificateur trouvent ainsi leur place) */
+function arrange(run) {
+  let list = run.runes.filter(Boolean); if (list.length < 2) return run;
+  const kind = x => { const st = Runes.evaluate([x], {kind: 'damage', action: 'weapon', base: 100, critChance: 0, gold: 200, relics: 2, scrolls: 2, scale: {d: 1, s: 1}, maxHp: 100, shield: 60, enemyBleed: 10, enemyHpPct: .2, missing: .5, rerollsUsed: 3, tempo: true, retriggers: 1, hitsThisTurn: 2, potions: 1, proc: [], rolls: [0]}).steps; return st.some(q => q.op === '×') ? 3 : st.some(q => q.op === 'crit') ? 2 : st.some(q => q.op === '+') ? 1 : 0; };
+  list = list.map((x, k) => [x, kind(x), k]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(a => a[0]);
+  let best = power(run, list);
+  for (let pass = 0; pass < 4; pass++) { let moved = false;
+    for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) { const t = list.slice(); [t[a], t[b]] = [t[b], t[a]]; const v = power(run, t); if (v > best * 1.0005) { best = v; list = t; moved = true; } }
+    if (!moved) break; }
+  const runes = Runes.fit(list, run.runes.length - Runes.capacity(list, 0));
+  return runes ? {...run, runes} : run;
+}
+/* Meilleur achat de Rune : la plus forte hausse de valeur ; barre pleine, on remplace la Rune la moins utile si le gain en vaut la peine */
+function bestRune(run, items) {
+  const list = run.runes.filter(Boolean), now = value(run, list) || 1, hasFree = run.runes.some(x => !x); let best = null;
+  items.forEach((it, index) => {
+    if (it.sold || it.price > run.gold || list.some(x => x.id === it.id)) return;
+    const fresh = {id: it.id, ...(it.ed ? {ed: it.ed} : {})};
+    if (hasFree || it.ed === 'neg') { const gain = value(run, arrange({...run, runes: [...list, fresh]}).runes.filter(Boolean)) / now - 1; if (gain > .03 && (!best || gain > best.gain)) best = {index, gain, slot: null}; return; }
+    run.runes.forEach((old, slot) => { if (!old || old.ed === 'neg') return; const t = list.filter(x => x !== old).concat(fresh), gain = value(run, arrange({...run, runes: t}).runes.filter(Boolean)) / now - 1; if (gain > .2 && (!best || gain > best.gain)) best = {index, gain, slot}; });
+  });
+  return best;
+}
 
 /* ---------- Combat aux dés ---------- */
 const KIND = f => (Dice.FACES[f] || Dice.FACES.epee).kind;
@@ -93,8 +141,9 @@ function shopRun(run, kind, stat) {
     /* 0. v12.8 : Arcane de la Fortune d'abord (il double l'Or avant les achats), puis une Charte de Marché si on peut se l'offrir */
     { const k = (shop.arcana || []).findIndex(x => !x.sold && x.id === 'fortune' && r.gold - x.price >= 15); if (k >= 0 && tryBuy(() => Engine.shopBuyArcana(r, shop, k, {use: true}))) { did = true; stat.arcanaBuys = (stat.arcanaBuys || 0) + 1; continue; } }
     if (shop.charter && !shop.charter.sold && shop.charter.price <= r.gold - 30 && tryBuy(() => Engine.shopBuyCharter(r, shop))) { did = true; stat.charterBuys = (stat.charterBuys || 0) + 1; continue; }
+    if (SMART) { const b = bestRune(r, shop.items); if (b && tryBuy(() => Engine.shopBuy(r, shop, b.index, b.slot == null ? undefined : b.slot))) { r = arrange(r); did = true; stat.runeBuys++; if (b.slot != null) stat.swaps = (stat.swaps || 0) + 1; continue; } }
     /* 1. une Rune si la barre a de la place (la plus chère qu'on peut payer) */
-    if (free(r)) { const k = shop.items.map((it, i) => [it, i]).filter(([it]) => !it.sold && it.price <= r.gold).sort((a, b) => b[0].price - a[0].price)[0]; if (k && tryBuy(() => Engine.shopBuy(r, shop, k[1]))) { did = true; stat.runeBuys++; continue; } }
+    if (!SMART && free(r)) { const k = shop.items.map((it, i) => [it, i]).filter(([it]) => !it.sold && it.price <= r.gold).sort((a, b) => b[0].price - a[0].price)[0]; if (k && tryBuy(() => Engine.shopBuy(r, shop, k[1]))) { did = true; stat.runeBuys++; continue; } }
     /* 2. v12.9 Trempe : du Verre sur 2 faces Épée sans Matériau (sinon 2 faces libres) */
     if (shop.temper && !shop.temper.sold && shop.temper.price <= r.gold) { const faces = freeFaces(r, 2); if (faces.length && tryBuy(() => Engine.shopBuyTemper(r, shop, shop.temper.offer.indexOf('verre'), faces))) { did = true; stat.diceBuys++; continue; } }
     /* 3. Booster : une Double Épée ou un Joker sur une face Or ou Bouclier */
@@ -107,13 +156,15 @@ function shopRun(run, kind, stat) {
     /* 4. Relique */
     if (shop.relic && !shop.relic.sold && shop.relic.price <= r.gold && tryBuy(() => Engine.shopBuyRelic(r, shop))) { did = true; continue; }
     /* 5. Sceau de combinaison */
-    if (shop.combo && !shop.combo.sold && shop.combo.price <= r.gold && tryBuy(() => Engine.shopBuyCombo(r, shop, 0))) { did = true; continue; }
+    if (shop.combo && !shop.combo.sold && shop.combo.price <= r.gold) { const offer = shop.combo.offer || shop.combo.combos || [], seen = r.simCombos || {}, pickC = SMART && offer.length ? offer.map((id, k) => [seen[id] || 0, k]).sort((a, b) => b[0] - a[0])[0][1] : 0; if (tryBuy(() => Engine.shopBuyCombo(r, shop, pickC))) { did = true; continue; } }
     /* 6. potion si la ceinture a de la place */
     if (r.potions.includes(null)) { const k = shop.potions.findIndex(p => !p.sold && p.price <= r.gold); if (k >= 0 && tryBuy(() => Engine.shopBuyPotion(r, shop, k))) { did = true; continue; } }
     /* 7. v12.9 : Sceau de face sur une Épée, puis les autres Arcanes, utilisés tout de suite sur une face Épée (Forge, Cachet) ou Or (Mue) */
     if (shop.fseal && !shop.fseal.sold && shop.fseal.price <= r.gold) { const f = sealFree(r); if (f && tryBuy(() => Engine.shopBuyFaceSeal(r, shop, f))) { did = true; continue; } }
     { const k = (shop.arcana || []).findIndex(x => !x.sold && x.id !== 'fortune' && x.price <= r.gold); if (k >= 0) { const id = shop.arcana[k].id, target = id === 'mue' ? faceOf(r, f => f === 'or' || f === 'bouclier') : id === 'cachet' ? sealFree(r) : id === 'forge' ? freeFaces(r, 1)[0] : undefined;
       if ((!Engine.ARCANA[id].face || target) && tryBuy(() => Engine.shopBuyArcana(r, shop, k, {use: true, target}))) { did = true; stat.arcanaBuys = (stat.arcanaBuys || 0) + 1; continue; } shop = {...shop, arcana: shop.arcana.map((x, n) => n === k ? {...x, sold: true} : x)}; } }
+    /* joueur malin : une relance de l'étal s'il reste de l'Or et que rien ne valait le coup */
+    if (!did && SMART && !shop.simRerolled && r.gold >= 45) { const out = Engine.shopReroll(r, shop, POOL); if (out && !out.error) { r = out.run; shop = {...(out.shop || shop), simRerolled: true}; stat.rerolls = (stat.rerolls || 0) + 1; continue; } }
     if (!did) break;
   }
   stat.shopBought.push(bought);
@@ -142,33 +193,35 @@ function oneRun(hero, seed, biome, stat) {
     stat.turns[bucket].push(c.turn); stat.enemyHp[bucket].push(maxHp); stat.biggest[bucket].push(biggest);
     if (node.floor === 3) stat.f3hp.push(maxHp);
     run = {...Engine.finishCombat(run, c), top: run.top, nodeType: run.nodeType};
-    if (c.over === 'lose') { if (won) { stat.depth.push(node.floor - MapGen.FLOORS); stat.launch.push(run.stats.maxLaunch || run.stats.maxHit || 0); return {win: true, floor: node.floor}; } stat.deaths[bucket]++; stat.deathFloor.push(node.floor); return {win: false, floor: node.floor}; }
+    if (c.over === 'lose') { LASTRUN = run; if (won) { stat.depth.push(node.floor - MapGen.FLOORS); stat.launch.push(run.stats.maxLaunch || run.stats.maxHit || 0); return {win: true, floor: node.floor}; } stat.deaths[bucket]++; stat.deathFloor.push(node.floor); return {win: false, floor: node.floor}; }
     if (kind === 'boss' && !ENDLESS) return {win: true, floor: node.floor};
     if (kind === 'boss') won = true;
     const out = Engine.rollReward(run, kind === 'combat' ? 'combat' : kind, POOL); run = out.run; const w = out.reward;
     run.gold += w.gold;
-    if (w.offer && w.offer.length && free(run)) { const add = Engine.addRune(run, w.offer[0], false, (w.eds || {})[w.offer[0]]); if (add) run = add; else run.gold += w.alt; } else if (w.alt) run.gold += w.alt;
-    if (w.rune && free(run)) { const add = Engine.addRune(run, w.rune, false, (w.eds || {})[w.rune]); if (add) run = add; }
+    if (SMART && c.stats && c.stats.combos) { const seen = {...(run.simCombos || {})}; for (const [id, n] of Object.entries(c.stats.combos)) seen[id] = (seen[id] || 0) + n; run.simCombos = seen; }
+    if (w.offer && w.offer.length && free(run)) { let pickId = w.offer[0]; if (SMART) { const list = run.runes.filter(Boolean); pickId = w.offer.map(id => [value(run, arrange({...run, runes: [...list, {id}]}).runes.filter(Boolean)), id]).sort((a, b) => b[0] - a[0])[0][1]; } const add = Engine.addRune(run, pickId, false, (w.eds || {})[pickId]); if (add) run = SMART ? arrange(add) : add; else run.gold += w.alt; } else if (w.alt) run.gold += w.alt;
+    if (w.rune && free(run)) { const add = Engine.addRune(run, w.rune, false, (w.eds || {})[w.rune]); if (add) run = SMART ? arrange(add) : add; }
     if (w.potion) { const p = Engine.addPotion(run, w.potion); if (p) run = p; else run.gold += Engine.POTION_CASH; }
     if (w.relic) run = Engine.addRelic(run, w.relic) || run;
     if (w.scroll) { const up = Engine.addScroll(run, w.scroll); if (up) run = up; }
     if (w.combos && w.combos.length) { const up = Engine.addCombo(run, w.combos[0]); if (up) run = {...run, combos: up.combos}; }
     if (w.bossRelics && w.bossRelics.length) { const id = ['coeurtitan', 'sceau', 'roi'].find(x => w.bossRelics.includes(x)) || w.bossRelics[0]; run = Engine.addRelic(run, id) || run; }
-    run = shopRun(run, kind, stat);
+    { const keep = run.simCombos; run = shopRun(run, kind, stat); if (keep) run.simCombos = keep; if (SMART) run = arrange(run); }
     if (node.floor === 3) { stat.f3runes.push(run.runes.filter(Boolean).length); stat.f3dice.push(((run.mats || []).some(Boolean) || run.dice.some(d => d.some(f => Dice.FACES[f].special))) ? 1 : 0); }
   }
+  LASTRUN = run;
   if (won) { stat.depth.push(run.floor - MapGen.FLOORS); stat.launch.push(run.stats.maxLaunch || run.stats.maxHit || 0); }
   return {win: won, floor: run.floor};
 }
 
-let ENDLESS = false;
-function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant'], skill = 'expert', endless = false) {
-  const out = {}; SKILL = skill; ENDLESS = !!endless;
+let ENDLESS = false, LASTRUN = null;
+function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant'], skill = 'expert', endless = false, smart = false) {
+  const out = {}; SKILL = skill; ENDLESS = !!endless; SMART = !!smart; POOL = process.env.SIM_POOL === 'all' ? POOL_ALL : process.env.SIM_POOL === 'starters' ? Runes.starters() : SMART ? POOL_ALL : Runes.starters();
   for (const [name, hero] of Object.entries(PROFILES)) {
     const stat = {turns: {normal: [], elite: [], boss: []}, enemyHp: {normal: [], elite: [], boss: []}, biggest: {normal: [], elite: [], boss: []}, deaths: {normal: 0, elite: 0, boss: 0}, deathFloor: [], share: {normal: [], elite: [], boss: []},
-      shopGold: [], shopCheapest: [], shopCanBuy: [], shopBought: [], depth: [], launch: [], runeBuys: 0, diceBuys: 0, f3runes: [], f3dice: [], f3hp: [], _f3: new Set()};
+      shopGold: [], shopCheapest: [], shopCanBuy: [], shopBought: [], depth: [], launch: [], ends: [], runeBuys: 0, diceBuys: 0, f3runes: [], f3dice: [], f3hp: [], _f3: new Set()};
     let wins = 0;
-    for (let k = 1; k <= runs; k++) { const res = oneRun(hero, k * 7919 + 13, biomes[k % biomes.length], stat); if (res.win) wins++; }
+    for (let k = 1; k <= runs; k++) { const res = oneRun(hero, k * 7919 + 13, biomes[k % biomes.length], stat); if (res.win) wins++; stat.ends.push({...res, runes: LASTRUN ? LASTRUN.runes.filter(Boolean).map(x => x.id) : [], launch: LASTRUN ? LASTRUN.stats.maxLaunch || 0 : 0}); }
     const avg = a => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : 0;
     const pct = (a, q) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
     out[name] = {runs, winRate: +(wins / runs).toFixed(3),
@@ -178,6 +231,7 @@ function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant']
       biggestHitPct: {normal: avg(stat.biggest.normal), elite: avg(stat.biggest.elite), boss: avg(stat.biggest.boss)},
       deaths: stat.deaths, f3EnemyHp: avg(stat.f3hp), shopGold: avg(stat.shopGold), shopCheapest: avg(stat.shopCheapest), shopCanBuy: avg(stat.shopCanBuy), shopBought: avg(stat.shopBought),
       f3Runes: avg(stat.f3runes), f3DiceMod: avg(stat.f3dice),
+      ends: stat.ends, extra: {swaps: stat.swaps || 0, rerolls: stat.rerolls || 0, runeBuys: stat.runeBuys, deathFloor: stat.deathFloor},
       ...(ENDLESS ? {endless: {runs: stat.depth.length, floors: {avg: avg(stat.depth), p50: pct(stat.depth, .5), p90: pct(stat.depth, .9), max: Math.max(0, ...stat.depth)}, launch: {p50: Runes.fmt(pct(stat.launch, .5)), p90: Runes.fmt(pct(stat.launch, .9)), max: Runes.fmt(Math.max(0, ...stat.launch))}}} : {})};
   }
   return out;
@@ -186,9 +240,9 @@ function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant']
 if (require.main === module) {
   const n = +process.argv[2] || 300;
   for (const skill of ['casual', 'expert']) {
-    const res = simulate(n, undefined, skill, process.argv.includes('--endless'));
+    const res = simulate(n, undefined, skill, process.argv.includes('--endless'), process.argv.includes('--smart'));
     if (process.argv.includes('--json')) console.log(JSON.stringify({skill, res}, null, 1));
-    else for (const [k, v] of Object.entries(res)) console.log(skill, k, JSON.stringify(process.argv.includes('--endless') ? {winRate: v.winRate, endless: v.endless} : v));
+    else for (const [k, v] of Object.entries(res)) { delete v.ends; delete v.extra; console.log(skill, k, JSON.stringify(process.argv.includes('--endless') ? {winRate: v.winRate, endless: v.endless} : v)); }
   }
 }
-module.exports = {simulate, PROFILES, fight, playTurn, setSkill: s => { SKILL = s; }};
+module.exports = {arrange, power, value, simulate, PROFILES, fight, playTurn, setSkill: s => { SKILL = s; }};
