@@ -687,7 +687,8 @@ test('boutique : acheter, remplacer (l’ancienne est revendue à 50 %), vendre'
   assert.equal(swapped.run.gold, 300 - shop.items[1].price + 40, 'Titan (80 Or en Boutique) revendu 40');
   const sold = Engine.shopSell({...base, runes: bar(rune('titan', true), 'echo')}, 0);
   assert.equal(sold.run.gold, 300 + 40, 'v12.4 : la moitié du prix de Boutique, plafonné à 80 Or');
-  assert.equal(sold.run.runes[0], null);
+  /* v12.9.2 : la Rune vendue ne laisse pas de trou, celle d'à côté se tasse à gauche */
+  assert.deepEqual(sold.run.runes.map(x => x && x.id), ['echo', null, null, null, null]);
   assert.equal(Engine.shopSell(base, 2).error, 'empty');
   assert.equal(base.gold, 300, 'la run de départ n’est jamais modifiée');
 });
@@ -807,6 +808,8 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
     ...Object.keys(Engine.Dice.FACES).map(f => 'face_' + f),
     /* v11.2 : illustrations de la Boutique */
     'shop_booster', 'shop_combo', 'shop_scroll', 'shop_prisme', 'shop_trempe',
+    /* v12.9.2 : Arcanes, Sceau de face et Chartes de Marché */
+    ...Object.keys(Engine.ARCANA).map(id => 'arcane_' + id), 'sceau_face', ...Object.keys(Engine.CHARTERS).map(id => 'charte_' + id),
     /* v12.6 : une illustration par Événement */
     ...['altar', 'mirror', 'smith', 'ambush', 'fontaine', 'stele', 'ombres', 'coffre', 'tome', 'colporteur', 'braises'].map(id => 'event_' + id)].sort();
   assert.deepEqual(listed, expected, 'les Runes, les 21 ennemis, les 4 potions, les 14 Reliques, les 3 décors, les 6 fonds de Biome et les 11 faces de dé');
@@ -814,7 +817,7 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const faces = files.filter(f => f.startsWith('face_')).reduce((sum, f) => sum + fs.statSync(path.join(__dirname, '..', 'assets', 'dungeon', f)).size, 0);
   assert.ok(faces < 190e3, `poids des 15 faces de dé : ${Math.round(faces / 1024)} Ko`);
   assert.ok(!/c6f135/i.test(ui), 'plus de vert fluo dans le Donjon');
-  assert.ok(weight < 3.5e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+  assert.ok(weight < 3.8e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
 });
 
 /* ---------- 10.5.34 : Parchemins, Éditions, intérêts, passifs d'ennemis ---------- */
@@ -1523,7 +1526,7 @@ test('vendre une Relique en boutique, Épurer une Rune au Feu de camp', () => {
   assert.equal(Engine.shopSellRelic(Engine.addRelic(base, 'calice'), 'calice').error, 'relic', 'une Relique de Boss ne se vend pas');
   assert.equal(Engine.relicValue('roi'), 0);
   const r = run({hp: 50, runes: bar('lame', 'plaie')}), clean = Engine.purge(r, 0);
-  assert.deepEqual(clean.runes.map(x => x && x.id), [null, 'plaie', null, null, null]);
+  assert.deepEqual(clean.runes.map(x => x && x.id), ['plaie', null, null, null, null], 'v12.9.2 : pas de trou dans la barre');
   assert.deepEqual([clean.player.maxHp, clean.hp], [Math.round(r.player.maxHp * 1.06), 50 + Math.round(r.player.maxHp * 1.06) - r.player.maxHp]);
   assert.equal(Engine.purge(r, 3), null);
   assert.equal(Engine.intentView(Engine.startCombat(clean, 'loup', 1)).dmg, Engine.intentView(Engine.startCombat(r, 'loup', 1)).dmg);

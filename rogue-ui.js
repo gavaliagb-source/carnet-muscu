@@ -10,6 +10,8 @@ const RogueUI = (() => {
   const PAY = {win: 5, winCap: 30, boss: 50, infinite: 10, cap: 150, tier: .05};
   /* Images déjà livrées dans assets/dungeon/ (sans l'extension .webp). Tant qu'une image manque, un dessin de remplacement est affiché, sans requête réseau. */
   const ART = new Set(['arena_dungeon_bg', 'boss_medusa', 'boss_givre_blizzard', 'boss_forge_titan', 'boss_neant_archonte', 'enemy_givre_revenant', 'enemy_givre_sentinelle', 'enemy_forge_golem', 'enemy_forge_forgeron', 'enemy_neant_acolyte', 'enemy_neant_gardien', 'biome_givre_arena', 'biome_givre_map', 'biome_forge_arena', 'biome_forge_map', 'biome_neant_arena', 'biome_neant_map', 'rune_alambic', 'rune_armure', 'rune_avarice', 'rune_banquier', 'rune_berserk', 'rune_cascade', 'rune_catalyseur', 'rune_client', 'rune_collection', 'rune_couronne', 'rune_destin', 'rune_elan', 'rune_erudit', 'rune_execution', 'rune_forgeron', 'rune_frenesie', 'rune_horloge', 'rune_marteau', 'rune_oeil', 'rune_pacte', 'rune_phenix', 'rune_riposte', 'rune_sablier_noir', 'rune_scalpel', 'campfire_bg', 'shop_bg', 'potion_soin', 'potion_energie', 'potion_rage', 'potion_bouclier', 'potion_miroir', 'potion_entrave', 'face_vide', 'face_echo', 'face_croissance', 'face_berserk', 'shop_trempe', 'relic_calice', 'relic_sceau', 'relic_maudite', 'relic_coeurtitan', 'relic_ages', 'relic_roi', 'relic_sablier', 'relic_coeur', 'relic_jeton', 'relic_pierre', 'relic_bandage', 'relic_bourse', 'relic_egide', 'relic_croc', 'boss_colosse', 'boss_devoreur', 'boss_givrefer', 'elite_alchimiste', 'elite_chevalier', 'elite_hydre', 'mob_araignee', 'mob_golem', 'mob_loup', 'mob_sentinelle', 'mob_spectre', 'rune_bastion', 'rune_belier', 'rune_citadelle', 'rune_contre', 'rune_critique', 'rune_dette', 'rune_echo', 'rune_epines', 'rune_familier', 'rune_faucheuse', 'rune_hemorragie', 'rune_lame', 'rune_lingot', 'rune_metronome', 'rune_midas', 'rune_miroir', 'rune_plaie', 'rune_rempart', 'rune_sanguinaire', 'rune_surcharge', 'rune_tempete', 'rune_tempo', 'rune_titan', 'rune_vampire', 'rune_repeteur', 'rune_ampli', 'rune_souvenir', 'rune_resonance', 'rune_torrent', 'rune_acharnement', 'rune_cambrioleur', 'rune_deferlante', 'rune_ardent', 'face_epee', 'face_bouclier', 'face_surcharge', 'face_or', 'face_poison', 'face_epee2', 'face_epineux', 'face_surcharge2', 'face_lingot', 'face_joker', 'face_poison2', 'shop_booster', 'shop_combo', 'shop_scroll', 'shop_prisme',
+    /* v12.9.2 : illustrations des Arcanes, du Sceau de face et des Chartes de Marché */
+    'arcane_forge', 'arcane_mue', 'arcane_etoile', 'arcane_fortune', 'arcane_cachet', 'sceau_face', 'charte_etal', 'charte_rabais', 'charte_flair', 'charte_relance',
     /* v12.9 : les 5 Runes Légendaires */
     'rune_souverain', 'rune_ames', 'rune_sablier_eternel', 'rune_architecte', 'rune_briseur',
     /* v12.6 : une illustration plein écran par Événement */
@@ -125,6 +127,9 @@ const RogueUI = (() => {
     if (rune.id === 'citadelle') raw = raw.replace('50', Math.round(50 * sc.s));
     const shown = /#\s?%/.test(raw) ? Math.round(v * 100) : v;
     if (rune.id === 'berserk') raw = raw.replace('# ', '1 ').replace('#', '1');
+    /* Rempart Ardent : une phrase, le plafond, et le multiplicateur du moment quand on est en combat */
+    if (rune.id === 'ardent') { const c = combat(), live = c && run() && run().phase === 'combat', now = live ? 1 + v * (c.player.shield || 0) / Math.max(1, c.player.maxHp) : null;
+      return raw.replace('#', num(Math.round((1 + v) * 100) / 100)) + (now != null ? ' ' + t(`(en ce moment : ×${num(Math.round(now * 100) / 100)})`, `(right now: ×${num(Math.round(now * 100) / 100)})`) : ''); }
     const note = !rune.plus ? '' : rune.id === 'metronome' || rune.id === 'elan' ? t(`Version + : donne aussi ${v} de Bouclier.`, `Plus version: also grants ${v} Shield.`)
       : rune.id === 'bastion' ? t(`Version + : +${v} Bouclier à chaque tour.`, `Plus version: +${v} Shield every turn.`) : PLUS_NOTE[rune.id] ? name(PLUS_NOTE[rune.id]) : '';
     return raw.replace('#', num(shown)) + (note ? ' ' + note : '');
@@ -444,6 +449,7 @@ const RogueUI = (() => {
     run().pending = {shop: out.shop || shop};
     persist(); draw();
     /* v12.8 : on dit ce que l'Arcane a tiré, et ce que le Scellé Négatif a coûté */
+    if (kind === 'temper' && Array.isArray(slot)) toast(t(`${matName(shop.temper.offer[k])} posé sur ${slot.length} face${slot.length > 1 ? 's' : ''} : ${slot.map(x => `dé ${x.die + 1}`).join(', ')}.`, `${matName(shop.temper.offer[k])} set on ${slot.length} face${slot.length > 1 ? 's' : ''}: ${slot.map(x => `die ${x.die + 1}`).join(', ')}.`), false, false);
     if (kind === 'arcana' && out.what) toast(arcSaid(out.what), false, false);
     if (kind === 'arcana' && out.kept) toast(t('Arcane rangé.', 'Arcanum stored.'), false, false);
     if (kind === 'fseal') toast(t(`${name(E.Dice.SEALS[shop.fseal.id].name)} posé sur le dé ${slot.die + 1}.`, `${name(E.Dice.SEALS[shop.fseal.id].name)} set on die ${slot.die + 1}.`), false, false);
@@ -555,7 +561,8 @@ const RogueUI = (() => {
   function badge(slot, text, cls = '') {
     const host = el && el.querySelector(`[data-rg-slot="${slot}"]`);
     if (!host) return;
-    const b = document.createElement('b'); b.className = 'dnjbadge ' + cls; b.textContent = text;
+    host.querySelectorAll('.dnjbadge').forEach(o => o.remove());
+    const b = document.createElement('b'); b.className = 'dnjbadge ' + cls + (slot % 2 ? ' hi' : ''); b.textContent = text;
     host.appendChild(b); setTimeout(() => b.remove(), 900);
     /* Jamais coupé par le bord : on le ramène vers l'intérieur s'il dépasse */
     try { const h = host.getBoundingClientRect(), w = el.getBoundingClientRect(), half = b.offsetWidth * 1.25 / 2 + 4, mid = h.left + h.width / 2, over = Math.max(0, w.left + half - mid) - Math.max(0, mid + half - w.right); if (over) b.style.marginLeft = Math.round(over) + 'px'; } catch (e) {}
@@ -573,7 +580,7 @@ const RogueUI = (() => {
     let absorbed = 0, hitsShown = 0, lastAction = '', chain = 0, dealt = 0, ghosts = 0, hitN = 0, surge = 0, launch = 0, launched = false;
     /* v12.8 : compteur du lancer. Il additionne les coups du Lancer de barre, défile vers sa nouvelle valeur après chaque impact, grossit et
        chauffe (blanc, or, orange, rouge) à mesure que le total approche puis dépasse les PV de l'ennemi. */
-    const meter = () => { let m = el && el.querySelector('.dnjheat'); if (!m && el) { const host = el.querySelector('.dnjenemy'); if (!host) return null; m = document.createElement('div'); m.className = 'dnjheat'; m.innerHTML = `<small>${t('Lancer', 'Launch')}</small><b>0</b><i></i>`; host.appendChild(m); } return m; };
+    const meter = () => { let m = el && el.querySelector('.dnjheat'); if (!m && el) { const host = el.querySelector('.dnjenemy'); if (!host) return null; m = document.createElement('div'); m.className = 'dnjheat'; m.innerHTML = `<small>${t('Lancer', 'Launch')}</small><b>0</b><i></i><em></em>`; host.appendChild(m); } return m; };
     const heat = (from, to, hits) => { const m = meter(); if (!m) return; const b = m.querySelector('b'), bar = m.querySelector('i'), ratio = to / Math.max(1, view.emax), tier = ratio >= 1 ? 3 : ratio >= .6 ? 2 : ratio >= .25 ? 1 : 0, ms = Math.max(90, rogueMs(260, S.settings) * pace()), t0 = performance.now();
       m.className = 'dnjheat on t' + tier; m.style.setProperty('--hz', (1 + Math.min(.55, hits * .06 + tier * .08)).toFixed(2)); bar.style.transform = `scaleX(${Math.min(1, ratio).toFixed(3)})`;
       m.classList.remove('kick'); void m.offsetWidth; m.classList.add('kick');
@@ -599,13 +606,13 @@ const RogueUI = (() => {
           const row = el.querySelector('.dnjslots'); if (row) row.classList.add('chain');
           for (const s of ev.steps) {
             light(s.slot);
-            if (s.slot >= 0) badge(s.slot, stepText(s), s.op === '×' ? 'mul' : s.op === 'crit' ? 'crit' : 'add'); else if (s.id === 'chain') { float('.dnjrunes', t('Emballement ×', 'Momentum ×') + num(Math.round(s.value * 100) / 100), 'note chainx'); surge = s.n; } else float('.dnjrunes', t('Rage ×2', 'Rage ×2'), 'note');
+            if (s.slot >= 0) badge(s.slot, stepText(s), s.op === '×' ? 'mul' : s.op === 'crit' ? 'crit' : 'add'); else if (s.id === 'chain') { surge = s.n; const m = meter(); if (m) { m.querySelector('em').textContent = t('Emballement ×', 'Momentum ×') + num(Math.round(s.value * 100) / 100); m.classList.add('on'); } } else float('.dnjrunes', t('Rage ×2', 'Rage ×2'), 'note');
             RogueSfx.play(s.op === '×' ? 'mult' : 'pop', chain++);
             if (s.op !== 'crit') { total.textContent = R.fmt(s.total); total.style.setProperty('--z', 1 + Math.min(1.3, ++k * .2 + surge * .07)); total.classList.remove('pulse'); void total.offsetWidth; total.classList.add('pulse'); }
             try { haptic(8); } catch (e) {}
             await wait(310 * quick * pace());
           }
-          if (ev.crit) { total.textContent = R.fmt(ev.dmg); total.classList.add('crit'); total.classList.remove('pulse'); void total.offsetWidth; total.classList.add('pulse'); float('.dnjenemy', t('CRITIQUE ×', 'CRIT ×') + num(ev.critMult || 2), 'note up'); RogueSfx.play('mult', chain++); await wait(300 * quick * pace()); }
+          if (ev.crit) { total.textContent = R.fmt(ev.dmg); total.classList.add('crit'); total.classList.remove('pulse'); void total.offsetWidth; total.classList.add('pulse'); { const m = meter(); if (m) { m.querySelector('small').textContent = t('Critique ×', 'Crit ×') + num(ev.critMult || 2); m.classList.add('on', 'critx'); } } RogueSfx.play('mult', chain++); await wait(300 * quick * pace()); }
           light(-1); if (row) row.classList.remove('chain');
           total.classList.add('fly'); await wait(170 * quick * pace());
           total.className = 'dnjtotal';
@@ -960,11 +967,12 @@ const RogueUI = (() => {
     flair: ['Les Runes rares et épiques sortent plus souvent en Boutique.', 'Rare and epic Runes show up more often in the Shop.'],
     relance: ['La Relance de Boutique coûte moitié prix.', 'The Shop Reroll costs half price.']
   };
-  const arcTile = id => `<span class="dnjrune dnjscroll dnjarc" style="--rc:${ARC_C}">${i(E.ARCANA[id].icon, 24)}<u>${t('Arcane', 'Arcanum')}</u></span>`;
-  const fsealTile = id => `<span class="dnjrune dnjscroll dnjarc dnjfsl" style="--rc:${E.Dice.SEALS[id].color}">${i('lock', 22)}<u>${t('Sceau', 'Seal')}</u></span>`;
+  const arcTile = id => `<span class="dnjrune dnjscroll dnjarc dnjpic" style="--rc:${ARC_C}">${art('arcane_' + id, i(E.ARCANA[id].icon, 24))}<u>${t('Arcane', 'Arcanum')}</u></span>`;
+  /* Sceau de face : la même illustration, teintée et marquée d'une pastille à la couleur du Sceau (Rouge, Or, Violet) */
+  const fsealTile = id => `<span class="dnjrune dnjscroll dnjarc dnjfsl dnjpic sl-${id}" style="--rc:${E.Dice.SEALS[id].color}">${art('sceau_face', i('star', 22))}<em class="dnjsl" style="--sc:${E.Dice.SEALS[id].color}"></em><u>${name(E.Dice.SEALS[id].name).replace(/^Sceau /, '').replace(/ Seal$/, '')}</u></span>`;
   /* Les Arcanes que tu gardes : 2 emplacements, puis les copies Négatives */
-  const arcBar = r => { const held = E.arcanaOf(r), neg = (r.arcanaNeg || []).filter(x => E.ARCANA[x]); return `<div class="dnjarcbar"><small>${t('Arcanes', 'Arcana')}</small>${held.map((id, k) => id ? `<button data-rg="tip" data-k="j${k}" aria-label="${esc(name(E.ARCANA[id].name))}">${arcTile(id)}</button>` : `<span class="dnjarcslot" aria-hidden="true">${i('plus', 14)}</span>`).join('')}${neg.map((id, k) => `<button class="neg" data-rg="tip" data-k="jn${k}" aria-label="${esc(name(E.ARCANA[id].name))}">${arcTile(id)}<em>${t('Nég.', 'Neg.')}</em></button>`).join('')}</div>`; };
-  const chaTile = id => `<span class="dnjrune dnjscroll dnjarc dnjcha" style="--rc:${CHA_C}">${i(E.CHARTERS[id].icon, 24)}<u>${t('Charte', 'Charter')}</u></span>`;
+  const arcBar = r => { const held = E.arcanaOf(r), neg = (r.arcanaNeg || []).filter(x => E.ARCANA[x]); return `<div class="dnjarcwrap"><div class="dnjarcbar"><small>${t('Arcanes', 'Arcana')}</small>${held.map((id, k) => id ? `<button data-rg="tip" data-k="j${k}" aria-label="${esc(name(E.ARCANA[id].name))}">${arcTile(id)}</button>` : `<span class="dnjarcslot" aria-hidden="true">${i('plus', 14)}</span>`).join('')}${neg.map((id, k) => `<button class="neg" data-rg="tip" data-k="jn${k}" aria-label="${esc(name(E.ARCANA[id].name))}">${arcTile(id)}<em>${t('Nég.', 'Neg.')}</em></button>`).join('')}</div><small class="dnjarchint">${t('Touche un Arcane rangé pour l’utiliser.', 'Tap a stored Arcanum to use it.')}</small></div>`; };
+  const chaTile = id => `<span class="dnjrune dnjscroll dnjarc dnjcha dnjpic" style="--rc:${CHA_C}">${art('charte_' + id, i(E.CHARTERS[id].icon, 24))}<u>${t('Charte', 'Charter')}</u></span>`;
   const sealTile = ed => `<span class="dnjrune dnjscroll dnjseal dnjpic ed-${ed}" style="--rc:${ED_C[ed]}">${art('shop_prisme', i('star', 24))}<u>${name(ED_TAG[ed])}</u></span>`;
   const scrollTile = k => `<span class="dnjrune dnjscroll dnjpic" style="--rc:${ACT_I[k][1]}">${art('shop_scroll', i(ACT_I[k][0], 26))}<em class="dnjpicb">${i(ACT_I[k][0], 12)}</em></span>`;
   const potBtn = (id, extra = '') => `<span class="dnjpot" style="--pc:${POT_C[id]};color:${POT_C[id]}" ${extra}>${art('potion_' + id, i(POT_I[id] || 'flask', 19))}</span>`;
@@ -1228,7 +1236,7 @@ const RogueUI = (() => {
       + (w.potion ? `<div class="dnjoffer grim">${potBtn(w.potion)}<span><b style="color:${POT_C[w.potion]}">${esc(name(E.POTIONS[w.potion].name))}</b><small>${esc(name(E.POTIONS[w.potion].desc))}</small></span></div>` : '')
       + (w.potion && w.potionFull ? `<div class="dnjpswap"><small>${t(`Ta ceinture est pleine. Touche une de tes 3 potions pour la remplacer, ou convertis la nouvelle en +${E.POTION_CASH} Or.`, `Your belt is full. Tap one of your 3 potions to replace it, or turn the new one into +${E.POTION_CASH} Gold.`)}</small><div>${(r.potions || []).map((id, k) => id ? `<button class="dnjpsw" data-rg="potswap" data-k="${k}" aria-label="${t('Remplacer', 'Replace')} ${esc(name(E.POTIONS[id].name))}">${potBtn(id)}${esc(name(E.POTIONS[id].name))}</button>` : '').join('')}</div><button class="dnjbtn" data-rg="potcash">${i('coin', 15)} ${t(`Convertir en +${E.POTION_CASH} Or`, `Turn into +${E.POTION_CASH} Gold`)}</button></div>` : '')
       + (w.potionCashed ? `<div class="dnjoffer grim">${potBtn(w.potionCashed)}<span><b>${t(`Potion convertie : +${E.POTION_CASH} Or`, `Potion turned into +${E.POTION_CASH} Gold`)}</b></span></div>` : '');
-    return `${top(r, w.title ? name(NODE[r.nodeType] || NODE.mystery) : t(`Étage ${r.floor}`, `Floor ${r.floor}`))}<div class="dnjtitle dnjfixed"><h2>${head}</h2><p>${w.text ? esc(w.text) : `+${w.gold} ${t('Or de run', 'run Gold')}${w.double ? ' ' + t('(doublé)', '(doubled)') : ''}${w.interest ? ' · ' + t(`+${w.interest} d’intérêts`, `+${w.interest} interest`) : ''}${w.crown ? ' · ' + t(`+${w.crown} Couronne d’Or`, `+${w.crown} Golden Crown`) : ''}`} · ${t('PV', 'HP')} ${r.hp} / ${r.player.maxHp}</p></div><div class="dnjbody">${loot}${body}</div>
+    return `${top(r, w.title ? name(NODE[r.nodeType] || NODE.mystery) : t(`Étage ${r.floor}`, `Floor ${r.floor}`))}<div class="dnjtitle dnjfixed"><h2>${head}</h2><p>${w.text ? esc(w.text) : `+${w.gold} ${t('Or de run', 'run Gold')}${w.double ? ' ' + t('(doublé)', '(doubled)') : ''}${w.interest ? ' · ' + t(`+${w.interest} d’intérêts`, `+${w.interest} interest`) : ''}${w.crown ? ' · ' + t(`+${w.crown} Couronne d’Or`, `+${w.crown} Golden Crown`) : ''}`} · ${t('PV', 'HP')} ${r.hp} / ${r.player.maxHp}</p></div><div class="dnjbody">${body}${loot}</div>
       <div class="dnjfoot">${w.alt ? `<button class="dnjbtn" data-rg="alt">${i('coin', 16)} ${t(`Prendre +${w.alt} Or à la place`, `Take +${w.alt} Gold instead`)}</button>` : `<button class="dnjbtn${w.rune ? '' : ' primary'}" data-rg="skip">${w.rune ? t('Laisser la Rune', 'Leave the Rune') : t('Continuer', 'Continue')}</button>`}</div>`;
   }
   /* Ambiance du Feu de camp : la lueur qui vacille et des braises qui montent lentement. Valeurs fixes : un redessin ne les fait pas sauter. */
@@ -1242,13 +1250,14 @@ const RogueUI = (() => {
       : fp.id === 'forge' ? t('Quelle face reçoit un Matériau au hasard ?', 'Which face gets a random Material?') : fp.id === 'mue' ? t('Quelle face devient une face spéciale ?', 'Which face becomes a special face?') : t('Quelle face reçoit un Sceau au hasard ?', 'Which face gets a random Seal?');
     const tile = (n, side, size) => { const f = dice[n][side], m = faceMat(n, side), sl = faceSeal(n, side); return `<span class="dnjfpt${m ? ' fm-' + m : ''}" style="--fc:${KIND_I[D.FACES[f].kind][1]}">${faceHtml(f, size)}${sealDot(sl)}</span>`; };
     const picked = (n, side) => fp.picks.some(x => x.die === n && x.side === side), ok = fp.picks.length > 0;
-    const foot = `<div class="dnjfoot"><button class="dnjbtn primary" data-rg="fpok" ${ok ? '' : 'disabled'}>${ok ? t(`Valider (${fp.picks.length}/${fp.need})`, `Confirm (${fp.picks.length}/${fp.need})`) : t('Choisis une face', 'Pick a face')}</button><button class="dnjbtn" data-rg="${fp.die == null ? 'fpcancel' : 'fpback'}">${fp.die == null ? t('Annuler', 'Cancel') : t('Autre dé', 'Another die')}</button></div>`;
+    const full = fp.picks.length >= fp.need;
+    const foot = `<div class="dnjfoot"><button class="dnjbtn${full ? ' primary' : ''}" data-rg="fpok" ${ok ? '' : 'disabled'}>${ok ? t(`Valider (${fp.picks.length}/${fp.need})`, `Confirm (${fp.picks.length}/${fp.need})`) : fp.die == null ? t('Choisis un dé', 'Pick a die') : t('Choisis une face', 'Pick a face')}</button><button class="dnjbtn" data-rg="${fp.die == null ? 'fpcancel' : 'fpback'}">${fp.die == null ? t('Annuler', 'Cancel') : t('Autre dé', 'Another die')}</button></div>`;
     if (fp.die == null) return `${top(r, title)}<div class="dnjbody"><div class="dnjcard"><b>${ask}</b><small>${t('Choisis d’abord un dé. Ses 6 faces s’afficheront à plat.', 'Pick a die first. Its 6 faces will be laid out flat.')}</small></div>
       <div class="dnjfpdice">${dice.map((d, n) => { const count = fp.picks.filter(x => x.die === n).length; return `<button data-rg="fpdie" data-k="${n}" class="${count ? 'on' : ''}" aria-label="${t('Dé', 'Die')} ${n + 1}"><b>${t('Dé', 'Die')} ${n + 1}${count ? ` · ${count}` : ''}</b><span>${d.map((_, side) => tile(n, side, 30)).join('')}</span></button>`; }).join('')}</div></div>${foot}`;
     const n = fp.die;
     return `${top(r, title)}<div class="dnjbody"><div class="dnjcard"><b>${ask}</b><small>${t(`Dé ${n + 1} : touche la face à modifier.`, `Die ${n + 1}: tap the face to change.`)}${fp.need > 1 ? ' ' + t('Tu peux en prendre sur plusieurs dés.', 'You can pick faces on several dice.') : ''}</small></div>
       <div class="dnjfaces">${dice[n].map((f, side) => { const m = faceMat(n, side), sl = faceSeal(n, side), same = (mat && m === mat) || (seal && sl === seal);
-        return `<button data-rg="fpface" data-k="${side}" class="${picked(n, side) ? 'on' : ''}" ${same ? 'disabled' : ''} aria-pressed="${picked(n, side)}" aria-label="${esc(name(D.FACES[f].name))}">${tile(n, side, 40)}<b>${esc(name(D.FACES[f].name))}</b><small>${[m ? matName(m) : '', sl ? name(D.SEALS[sl].name) : ''].filter(Boolean).join(' · ') || t('ordinaire', 'plain')}</small></button>`; }).join('')}</div></div>${foot}`;
+        return `<button data-rg="fpface" data-k="${side}" class="${picked(n, side) ? 'on' : ''}" ${same ? 'disabled' : ''} aria-pressed="${picked(n, side)}" aria-label="${esc(name(D.FACES[f].name))}">${tile(n, side, 40)}<b>${esc(name(D.FACES[f].name))}</b><small>${[m ? matName(m) : '', sl ? name(D.SEALS[sl].name) : ''].filter(Boolean).join(' · ') || (D.FACES[f].special ? t('face spéciale', 'special face') : t('ordinaire', 'plain'))}</small></button>`; }).join('')}</div></div>${foot}`;
   }
   function campView() {
     const r = run(), heal = E.campHeal(r), can = r.runes.some(x => x && !x.plus);
@@ -1465,6 +1474,8 @@ const RogueUI = (() => {
        pas de clignotement ni d'image sautée quand l'écran se redessine à la fin d'un lancer. */
     const cubeKey = c => [...c.children].map(x => x.dataset.f).join(), keep = [...el.querySelectorAll('.dnjdice .dnjdie')].map(d => { const c = d.querySelector('.dnjcube'); return c && !d.classList.contains('roll') ? c : null; });
     el.innerHTML = html + pop; el.dataset.phase = screen || (r ? r.phase : 'lobby');
+    /* Boutique : le bas de l'étal s'estompe tant qu'il reste des articles à faire défiler */
+    { const stall = el.querySelector('.dnjstall'); if (stall) { const mark = () => stall.classList.toggle('end', stall.scrollHeight - stall.scrollTop - stall.clientHeight < 6); mark(); stall.addEventListener('scroll', mark, {passive: true}); } }
     if (keep.length) el.querySelectorAll('.dnjdice .dnjdie').forEach((d, k) => { const fresh = d.querySelector('.dnjcube'), old = keep[k]; if (fresh && old && cubeKey(fresh) === cubeKey(old)) { old.classList.remove('rev'); old.style.animationDelay = ''; fresh.replaceWith(old); } });
     if (r && r.phase !== 'combat') preloadRun(r);
     el.classList.toggle('arena', !!r && r.phase === 'combat' && ART.has('arena_dungeon_bg'));
@@ -2215,6 +2226,25 @@ const RogueUI = (() => {
 .dnjdie.toss{animation:dnjToss .26s cubic-bezier(.3,.7,.4,1) both}
 @keyframes dnjToss{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-6px) scale(1.03) rotate(-3deg)}75%{transform:translateY(1px) scale(1.05,.93)}100%{transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjcube,.dnjdie.toss,.dnj .dnjdice .dnjdie.roll::after{animation:none}}
+/* v12.9.2 : illustrations de Boutique, bannière Total compacte, popups de cascade espacés, Boutique plus compacte */
+.dnj .dnjrune.dnjarc.dnjpic{padding:0;overflow:hidden}.dnj .dnjrune.dnjarc.dnjpic img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.dnj .dnjrune.dnjarc.dnjpic u{top:0;bottom:auto;height:auto;padding:3px 0 8px;background:linear-gradient(#0b0c10e0 40%,#0000);color:#fff;text-shadow:0 1px 2px #000}
+.dnj .dnjrune.dnjfsl{border-color:var(--rc);box-shadow:inset 0 0 0 1px #0008,0 0 10px -2px var(--rc)}.dnj .dnjrune.dnjfsl img{filter:none}
+.dnj .dnjrune.dnjfsl.sl-or img{filter:hue-rotate(48deg) saturate(1.15) brightness(1.08)}.dnj .dnjrune.dnjfsl.sl-violet img{filter:hue-rotate(-78deg) saturate(1.1)}
+.dnj .dnjrune.dnjfsl .dnjsl{right:4px;top:4px;bottom:auto;width:11px;height:11px}
+.dnjarcwrap{display:flex;flex-direction:column;align-items:center;gap:1px}.dnjarchint{font-size:10.5px;color:#b9a8d6;line-height:1.2}
+.dnj .dnjenemy .dnjfloat.okill{left:50%!important;top:auto!important;bottom:-17px;width:auto;max-width:86%;height:auto;white-space:nowrap;padding:4px 12px;border-radius:99px;font-size:13.5px;line-height:1.2;background:#140d08f2;border:1px solid #e8b54a88;transform:translateX(-50%)}
+/* Critique : sous le portrait plutôt que sur son sommet ; les badges de Runes montent au-dessus de la barre au lieu de la couvrir */
+.dnj .dnjenemy .dnjfloat.note.up{top:auto;bottom:38px;font-size:15px;padding:2px 10px}
+.dnj .dnjbadge{top:-17px;font-size:13.5px;padding:1px 7px;animation:dnjBadge2 .9s ease-out forwards}.dnj .dnjbadge.hi{top:-36px}.dnj .dnjbadge.mul{font-size:14.5px}.dnj .dnjbadge.retrig{font-size:12.5px}
+@keyframes dnjBadge2{0%{opacity:0;transform:translate(-50%,16px) scale(.5)}18%{opacity:1;transform:translate(-50%,0) scale(1.18)}34%{transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-7px) scale(1)}}
+.dnjheat.critx small{color:#ffc857;font-size:10.5px;letter-spacing:.06em}
+@media (max-height:700px){.dnj .dnjheat{top:26%}}
+.dnjheat em{font-style:normal;font-size:10.5px;font-weight:900;color:#ffb86b;white-space:normal;text-align:right;max-width:78px;line-height:1.12;min-height:13px}
+.dnj.shop .dnjfoot{padding:6px 14px 8px}.dnj.shop .dnjfoot .dnjbtn{padding:10px}.dnj.shop .dnjstall{gap:9px;padding-bottom:10px}
+/* repère de défilement : le bas de l'étal s'estompe tant qu'il reste des articles en dessous */
+.dnj.shop .dnjstall{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),#0000);mask-image:linear-gradient(#000 calc(100% - 22px),#0000)}.dnj.shop .dnjstall.end{-webkit-mask-image:none;mask-image:none}
+html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14px;font-size:14px}
 /* v12.9 : Sceau de face (pastille dans un coin), sélecteur de faces, emplacements d'Arcanes, rareté Légendaire */
 .dnjsl{position:absolute;right:3px;bottom:3px;z-index:3;width:9px;height:9px;border-radius:50%;background:var(--sc);border:1.5px solid #0b0c10;box-shadow:0 0 0 1px #ffffff40,0 0 5px var(--sc);pointer-events:none}
 .dnjdlist i{position:relative}.dnjdlist i .dnjsl{right:-2px;bottom:-2px;width:7px;height:7px;border-width:1px}
@@ -2263,7 +2293,6 @@ const RogueUI = (() => {
 .dnjdie.lock .dnjcube .c0::after{box-shadow:inset 0 0 0 2px #ffd24aeb,inset 0 0 0 3px #0000004d,inset 0 0 12px #ffc83d40}
 .dnjdie.frozen .dnjcube .c0::after,.dnjdie.burnt .dnjcube .c0::after,.dnjdie.cursed .dnjcube .c0::after{box-shadow:inset 0 0 0 2px var(--ring),inset 0 0 0 3px #0000004d}
 /* messages : la bulle d'alerte descend sous la barre du haut du Donjon, les chiffres et étiquettes de cascade sont un peu plus petits et montent moins haut */
-html.dnj-on #toast{top:calc(84px + var(--sat,0px))}
 .dnj .dnjfloat{font-size:24px;text-shadow:0 2px 5px #000,0 0 2px #000,0 0 1px #000}.dnj .dnjfloat.crit{font-size:32px}.dnj .dnjfloat.big{font-size:38px}.dnj .dnjfloat.bleed{font-size:19px}.dnj .dnjfloat.shield,.dnj .dnjfloat.heal{font-size:19px}
 .dnj .dnjfloat.note{font-size:14.5px;padding:2px 9px;border-radius:99px;background:#0d0f13cc}.dnj .dnjfloat.note.wide{font-size:13.5px;padding:5px 10px;border-radius:10px}.dnj .dnjfloat.ap{font-size:26px}.dnj .dnjfloat.gold{font-size:15px;padding:0;background:none}
 .dnj .dnjenemy .dnjfloat.okill{font-size:15px;padding:4px 12px;background:#140d08e6}

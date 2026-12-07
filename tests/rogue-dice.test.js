@@ -1450,3 +1450,12 @@ test('v12.9 cube : chaque face du cube sait quelle face du dé elle montre', () 
   }
   assert.deepEqual(D.grid([['verre', 'plomb'], null, 7], D.MATS)[0].slice(0, 2), ['verre', null]); assert.equal(D.grid(null, D.MATS).length, 5);
 });
+
+test('v12.9.2 : la barre de Runes n’a jamais de trou, les Runes se tassent à gauche sans changer d’ordre', () => {
+  assert.deepEqual(Runes.fit([null, {id: 'a'}, null, {id: 'b'}, null]).map(x => x && x.id), ['a', 'b', null, null, null]);
+  assert.deepEqual(Runes.fit([{id: 'a'}, null, {id: 'b', ed: 'neg'}]).map(x => x && x.id), ['a', 'b', null, null, null, null], 'une Négative garde sa place en plus');
+  assert.equal(Runes.fit(Array.from({length: 6}, (_, k) => ({id: 'r' + k}))), null);
+  const ids = Runes.starters(), full = {...run(), gold: 500, runes: ids.slice(0, 5).map(id => ({id}))};
+  assert.deepEqual(E12.shopSell(full, 1).run.runes.map(x => x && x.id), [ids[0], ids[2], ids[3], ids[4], null]);
+  assert.deepEqual(E12.purge(full, 0).runes.map(x => x && x.id), [ids[1], ids[2], ids[3], ids[4], null]);
+});

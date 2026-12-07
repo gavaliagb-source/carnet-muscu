@@ -17,9 +17,9 @@ const RogueRunes = (() => {
   const capacity = (runes, extra = 0) => Math.min(MAX_SLOTS, SLOTS + extra + (runes || []).filter(r => r && r.ed === 'neg').length);
   /* Remet la barre à la bonne longueur. null si elle contient plus de Runes que d'emplacements. */
   function fit(runes, extra = 0) {
-    const list = (runes || []).slice(), cap = capacity(list, extra);
-    if (list.filter(Boolean).length > cap) return null;
-    while (list.length > cap) list.splice(list.lastIndexOf(null), 1);
+    /* v12.9.2 : les Runes sont toujours tassées vers la gauche, sans trou au milieu de la barre. L'ordre entre elles ne change pas. */
+    const list = (runes || []).filter(Boolean), cap = capacity(list, extra);
+    if (list.length > cap) return null;
     while (list.length < cap) list.push(null);
     return list;
   }
@@ -166,7 +166,7 @@ const RogueRunes = (() => {
     R('deferlante', 'Rune Déferlante', 'Onslaught Rune', 'rare', 95, 'echo', {v: 1, p: 2},
       'Un Full, un Carré ou une Quinte te donne +# Lancer de barre ce tour-ci (une fois par tour). Tes dés se relancent tout seuls, tes Relances restantes sont gardées.', 'A Full house, Four or Five of a kind gives you +# bar Launch this turn (once per turn). Your dice reroll by themselves, your remaining Rerolls are kept.'),
     R('ardent', 'Rune Rempart Ardent', 'Blazing Bulwark Rune', 'epic', 135, 'fort', {v: 1.5, p: 2.25},
-      'Tes attaques font ×(1 + # × ton Bouclier ÷ tes PV max) : plus ton Bouclier est haut, plus tu frappes fort.', 'Your attacks deal ×(1 + # × your Shield ÷ your max HP): the higher your Shield, the harder you hit.',
+      'Plus ton Bouclier est haut, plus tu frappes fort : jusqu’à ×# dégâts quand ton Bouclier vaut tes PV max.', 'The higher your Shield, the harder you hit: up to ×# damage when your Shield equals your max HP.',
       'Terminer un combat avec 60 de Bouclier ou plus', 'Finish a fight with 60 or more Shield'),
     /* v12.9 : Runes Légendaires. Jamais dans les tirages ordinaires : un tirage exceptionnel en Boutique, l'Autel de sang, ou le butin d'une Élite ou d'un Gardien. */
     R('souverain', 'Souverain de Forge', 'Forge Sovereign', 'legendary', 180, 'legend', {v: 2, p: 2.5},
