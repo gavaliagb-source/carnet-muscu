@@ -117,7 +117,7 @@ async function main() {
     const run = await page.evaluate(() => S.rogue.run);
     assert.ok(run.gold >= 145 && run.gold <= 165, `Or de run après un combat, intérêts compris : ${run.gold}`);
     assert.equal(run.stats.wins, 1);
-    assert.equal(await page.locator('#rogue [data-rg="take"]').count(), 3, '3 Runes au choix');
+    assert.equal(await page.locator('#rogue [data-rg="take"]').count(), 4, 'v12.13 : 4 Runes au choix pour l’Aventurier');
     await page.locator('#rogue [data-rg="take"]').first().click();
     /* v12.3 : Victoire -> Boutique (petit étal) -> Carte */
     assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run, s = r.pending.shop; return [r.phase, s.stall, s.items.length, s.potions.length, s.relic, document.querySelector('#rogue .dnjtop b').textContent, document.querySelector('#rogue [data-rg="skip"]').textContent]; }), ['shop', 'combat', 2, 1, null, 'Boutique', 'Continuer vers la carte'], 'la Boutique s’ouvre après la victoire');
@@ -643,7 +643,7 @@ async function main() {
     /* 10.5.44 : Decks, Seed, verrou de l'Archonte, cascade de Runes, tremblement, sons de boutique */
     await page.evaluate(() => { S.settings.audioMute = true; S.rogue.run = null; S.rogue.combat = null; S.rogue.keys = 5; S.rogue.testKeys = 0; S.rogue.biome = 'forge'; S.rogue.tiers = {forge: 2}; S.rogue.tierSel = {forge: 2}; S.rogue.deck = 'aventurier'; RogueUI.draw(); });
     if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
-    assert.equal(await page.locator('#rogue .dnjdeck').count(), 4);
+    assert.equal(await page.locator('#rogue .dnjdeck').count(), 7, 'v12.13 : 7 classes');
     await page.click('#rogue .dnjdeck[data-id="marchand"]');
     assert.ok(/\+50 Or/.test(await page.locator('#rogue .dnjhallb').innerText()), 'le Deck choisi est décrit');
     await tab('daily');
@@ -809,7 +809,7 @@ async function main() {
     assert.equal(await page.locator('#rogue .dnjdaily .dnjrank span').count(), 3);
     await tab('prog');
     assert.equal(await page.locator('#rogue .dnjseals i.on').count(), 1);
-    assert.equal(await page.locator('#rogue .dnjseals i').count(), 16);
+    assert.equal(await page.locator('#rogue .dnjseals i').count(), 28, 'v12.13 : 7 classes × 4 Biomes');
     /* Défaite : on voit contre qui, et ce qu'il lui restait */
     await page.click('#rogue [data-rg="start"]');
     await page.evaluate(() => { const r = S.rogue.run; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'chevalier', 1); c.player.hp = 1; c.player.shield = 0; c.enemy.intent = {dmg: 50}; S.rogue.combat = c; RogueUI.draw(); });
@@ -878,10 +878,12 @@ async function main() {
     /* Boutique : Booster de Faces (1 face parmi 3, puis le dé et la face à remplacer) et Sceau de Combinaison */
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.gold = 100; r.phase = 'shop'; r.nodeType = 'shop'; const o = RogueEngine.openShop(r); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}}); RogueUI.draw(); });
     const vWares = await page.evaluate(() => { const s = S.rogue.run.pending.shop; return [s.booster.price, s.booster.faces, s.combo.price, s.combo.offer]; });
-    assert.deepEqual([vWares[0], vWares[1].length, vWares[2], vWares[3].length], [32, 3, 28, 3]);
+    /* v12.13 : 4 faces pour l'Aventurier, 3 pour les autres classes */
+    const nFaces = await page.evaluate(() => 3 + (RogueEngine.DECKS[S.rogue.run.deck].picks || 0));
+    assert.deepEqual([vWares[0], vWares[1].length, vWares[2], vWares[3].length], [32, nFaces, 28, 3]);
     await page.click('#rogue [data-rg="boost"]');
-    assert.equal(await page.locator('#rogue [data-rg="boostpick"]').count(), 3);
-    assert.equal(await page.locator('#rogue [data-rg="boostpick"] img').count(), 3, 'le Booster montre les illustrations des 3 faces');
+    assert.equal(await page.locator('#rogue [data-rg="boostpick"]').count(), nFaces);
+    assert.equal(await page.locator('#rogue [data-rg="boostpick"] img').count(), nFaces, 'le Booster montre les illustrations de ses faces');
     await page.locator('#rogue [data-rg="boostpick"]').nth(1).click();
     assert.equal(await page.locator('#rogue [data-rg="boostface"]').count(), 30, 'les 30 faces de tes dés');
     assert.equal(await page.locator('#rogue [data-rg="boostface"] img').count(), 30, 'la grille 5 × 6 montre les illustrations');
@@ -1001,7 +1003,7 @@ async function main() {
       assert.ok(fit <= max, `onglet Jouer en ${w} × ${h} : ${fit} px à défiler (maximum ${max})`);
       const row = await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjbiome')].map(n => { const r = n.getBoundingClientRect(); return [Math.round(r.top), r.left >= 0 && r.right <= innerWidth, Math.round(r.width)]; }));
       assert.ok(row.length === 5 && row.every(x => x[0] === row[0][0] && x[1] && x[2] >= 44), `les 5 Biomes sur une ligne en ${w} px : ` + JSON.stringify(row));
-      assert.equal(await page.evaluate(() => new Set([...document.querySelectorAll('#rogue .dnjdeck')].map(n => Math.round(n.getBoundingClientRect().top))).size), 1, '4 Decks sur une ligne');
+      assert.equal(await page.evaluate(() => new Set([...document.querySelectorAll('#rogue .dnjdeck')].map(n => Math.round(n.getBoundingClientRect().top))).size), 2, 'v12.13 : 7 classes sur deux lignes');
       assert.ok(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjfoot .dnjbtn')].every(n => { const r = n.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && n.scrollWidth <= n.clientWidth + 1; })), 'boutons du bas lisibles en ' + w);
     }
     await page.setViewportSize(vp0); await page.evaluate(() => RogueUI.draw());
@@ -1718,7 +1720,7 @@ async function main() {
     assert.equal(await page.evaluate(() => RogueUI.DEATH_MS && [RogueUI.DEATH_MS.mob, RogueUI.DEATH_MS.elite, RogueUI.DEATH_MS.big].join()), '400,750,1200');
     assert.equal(await page.locator('#rogue .dnjslain').count(), 0);
     /* Récompense : badge RUNE sur les cartes de Runes */
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue [data-rg="take"] .dnjkind')].map(n => n.textContent)), ['RUNE', 'RUNE', 'RUNE']);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue [data-rg="take"] .dnjkind')].map(n => n.textContent).filter((x, k, l) => x !== 'RUNE' || l.length < 3 || l.length > 4)), [], 'chaque Rune du butin (3, ou 4 pour l’Aventurier) est étiquetée RUNE');
     /* Sceaux de Combinaison : sous-titre à filet doré, et chaque vignette a sa teinte et son motif */
     await page.evaluate(() => { const r = S.rogue.run; r.gold = 200; r.combos = {}; r.phase = 'shop'; r.nodeType = 'shop'; const o = RogueEngine.openShop(r); o.shop.combo.offer = ['paire', 'full', 'carre']; Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}}); RogueUI.draw(); });
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#rogue .dnjware .dnjrel')).borderTopLeftRadius), '50%', 'Relique en médaillon en Boutique');
@@ -1833,6 +1835,24 @@ async function main() {
     await page.click('#rogue .dnjpass.hex'); await page.waitForTimeout(150);
     { const txt = await page.locator('#rogue .dnjpopin').innerText(); assert.ok(/Silence Runique/.test(txt) && /Poids Mort/.test(txt) && /Briseur de Sceaux/.test(txt), txt); } await page.click('#rogue .dnjpopf button');
     await page.evaluate(() => { S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); });
+
+    /* v12.13 : 7 classes, 3 à débloquer ; le Parieur a 6 emplacements de Runes ; le Mode Infini réapprovisionne la Trempe */
+    await page.evaluate(() => { S.rogue.keys = 3; S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'catacombes'; S.rogue.tiers = {catacombes: 1}; S.rogue.tierSel = {}; S.rogue.deck = 'parieur'; RogueUI.draw(); });
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+    await page.evaluate(() => { const b = document.querySelector('#rogue [data-rg="htab"]'); if (b) b.click(); }); await page.waitForTimeout(200);
+    assert.deepEqual(await page.evaluate(() => { const d = [...document.querySelectorAll('#rogue .dnjdeck')]; return [d.length, d.filter(x => x.classList.contains('locked')).map(x => x.dataset.id), (document.querySelector('#rogue .dnjdeck.on') || {dataset: {}}).dataset.id]; }), [7, ['forgeron', 'occultiste', 'parieur'], 'aventurier'], 'sans Palier ouvert : 3 classes verrouillées, et une classe verrouillée déjà choisie retombe sur l’Aventurier');
+    await page.click('#rogue [data-rg="deck"][data-id="occultiste"]'); await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => S.rogue.deck), 'parieur', 'toucher une classe verrouillée ne la choisit pas');
+    await page.evaluate(() => { S.rogue.tiers = {catacombes: 4}; RogueUI.draw(); }); await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#rogue .dnjdeck.locked').length), 0, 'Palier 4 ouvert : tout est débloqué');
+    await page.click('#rogue [data-rg="deck"][data-id="parieur"]'); await page.waitForTimeout(150);
+    await page.click('#rogue [data-rg="start"]'); await page.waitForTimeout(600);
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run, s = [...document.querySelectorAll('#rogue .dnjslot')].map(x => x.getBoundingClientRect()); return [r.deck, r.runes.length, r.gold, s.length, Math.max(...s.map(x => x.right)) <= innerWidth]; }), ['parieur', 6, 75, 6, true], 'Parieur : 6 emplacements, tous à l’écran');
+    await page.evaluate(() => { const E = RogueEngine, r = S.rogue.run; r.gold = 500; r.infinite = true; const o = E.openShop(r, RogueRunes.starters(), 'combat'); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'combat'}); RogueUI.draw(); });
+    await page.waitForTimeout(300);
+    { const txt = await page.locator('#rogue').innerText(); assert.ok(/Mode Infini : Trempe, Sceau de face et Arcanes se rachètent/.test(txt), 'la Boutique du Mode Infini annonce le rachat'); }
+    assert.ok(await page.evaluate(() => { const E = RogueEngine, r = S.rogue.run, shop = r.pending.shop, p = shop.temper.price, out = E.shopBuyTemper(r, shop, 0, [{die: 0, side: 0}, {die: 0, side: 1}]); return !out.error && out.shop.temper.sold === false && out.shop.temper.price === Math.round(p * 1.5); }), 'la Trempe revient, 50 % plus chère');
+    await page.evaluate(() => { S.rogue.run.infinite = false; S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); });
 
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });

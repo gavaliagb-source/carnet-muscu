@@ -234,6 +234,9 @@ const RogueUI = (() => {
   const run = () => st().run, combat = () => st().combat;
   /* Paliers : par Biome, le Palier N+1 s'ouvre en battant le Boss au Palier N. Aléatoire : le plus haut Palier ouvert dans les 4 Biomes. */
   const tierOpen = b => { const G = st(); return b === 'random' ? Math.min(...Object.keys(E.BIOMES).map(k => G.tiers[k] || 1)) : G.tiers[b] || 1; };
+  /* v12.13 : une classe à débloquer s'ouvre quand son Palier est ouvert dans au moins un Biome */
+  const bestTier = () => Math.max(1, ...Object.values(st().tiers || {}).map(n => n | 0));
+  const deckPick = () => { const d = st().deck; return E.deckOpen(d, bestTier()) ? d : 'aventurier'; };
   const tierPick = b => Math.max(1, Math.min(tierOpen(b), st().tierSel[b] || 1));
   /* Seed : un code court que deux joueurs peuvent partager. Le code donne la graine de la run ; chaque salle en tire son propre hasard,
      donc la carte, les ennemis, les boutiques et les récompenses sont les mêmes quels que soient le chemin et le déroulé des combats.
@@ -248,7 +251,7 @@ const RogueUI = (() => {
   }
   /* Défi du jour : la même Seed, le même Biome, le même Deck et le même Palier pour tout le monde, une tentative par jour */
   const DAILY_TIERS = 3;
-  const dailyOf = (day = dkey(new Date())) => { const h = hashStr('defi|' + day) >>> 0, biomes = Object.keys(E.BIOMES), decks = Object.keys(E.DECKS);
+  const dailyOf = (day = dkey(new Date())) => { const h = hashStr('defi|' + day) >>> 0, biomes = Object.keys(E.BIOMES), decks = Object.keys(E.DECKS).filter(d => !E.DECKS[d].unlock);
     return {day, code: 'DJ-' + day.replace(/-/g, ''), biome: biomes[h % biomes.length], deck: decks[(h >>> 4) % decks.length], tier: 1 + (h >>> 8) % DAILY_TIERS}; };
   const dailyMine = () => { const G = st(), d = G.daily; return d && d.d === dailyOf().day ? d : null; };
   /* Ce que la guilde voit : seulement une tentative terminée aujourd'hui */
@@ -272,7 +275,7 @@ const RogueUI = (() => {
     const typed = dj ? '' : codeOf(G.seedInput), code = dj ? dj.code : typed || 'RL-' + String(1000 + Math.floor(Math.random() * 9000)), seed = seedOf(code);
     if (!dj) G.seedInput = '';
     if (dj) G.daily = {d: dj.day, f: 0, h: 0, w: 0, on: 1};
-    G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: dj ? dj.biome : G.biome || 'catacombes', tier: dj ? dj.tier : tierPick(G.biome || 'catacombes'), deck: dj ? dj.deck : G.deck || 'aventurier'}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, code, ...(typed || dj ? {shared: true} : {}), ...(dj ? {daily: dj.day} : {}), ...(test ? {test: true} : {})};
+    G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: dj ? dj.biome : G.biome || 'catacombes', tier: dj ? dj.tier : tierPick(G.biome || 'catacombes'), deck: dj ? dj.deck : deckPick()}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, code, ...(typed || dj ? {shared: true} : {}), ...(dj ? {daily: dj.day} : {}), ...(test ? {test: true} : {})};
     RogueLog.ensure(G.run).start = G.run.runes.filter(Boolean).map(x => x.id);
     RogueLog.spend(G.run.log, 'depart', G.run.gold);
     persist(); draw();
@@ -646,6 +649,7 @@ const RogueUI = (() => {
       else if (ev.t === 'potion') {
         RogueSfx.play('potion');
         if (ev.heal != null) { view.php = Math.min(view.pmax, view.php + ev.heal); float('.dnjme', '+' + ev.heal + ' ' + t('PV', 'HP'), 'heal'); }
+        if (ev.brew) float('.dnjdicebox', t(`Alchimiste : +${Math.round(ev.brew * E.DECKS.alchimiste.brew * 100)} % de dégâts pour la run`, `Alchemist: +${Math.round(ev.brew * E.DECKS.alchimiste.brew * 100)}% damage for the run`), 'note wide');
         if (ev.ap) { float('.dnjme', '+' + ev.ap + ' ' + t('Relances', 'Rerolls'), 'ap'); bump('.dnjdbtns', 'gain'); }
         if (ev.shield) { view.sh += ev.shield; float('.dnjme', '+' + ev.shield, 'shield'); }
         if (ev.id === 'miroir') { const dice = el ? [...el.querySelectorAll('.dnjdie')] : [], inner = dice[ev.to] && dice[ev.to].querySelector('.dnjdiein'); if (inner) tumble(dice[ev.to], ev.to, 0, ev.face); float('.dnjdicebox', t('Face copiée', 'Face copied'), 'note'); }
@@ -667,6 +671,7 @@ const RogueUI = (() => {
       else if (ev.t === 'invert') { RogueSfx.play('drop'); float('.dnjdicebox', t('Inversion : ce tour, tes Épées protègent et tes Boucliers frappent', 'Inversion: this turn your Swords protect and your Shields strike'), 'note wide'); }
       else if (ev.t === 'mnemo') { float('.dnjenemy', t(`Mémoire : ${ev.dmg} dégâts de ton dernier Lancer`, `Memory: ${ev.dmg} damage from your last Launch`), 'note wide'); await wait(380); }
       else if (ev.t === 'loot') { RogueSfx.play('gold'); float('.dnjtop', t(`−${ev.amount} Or volés`, `−${ev.amount} Gold stolen`), 'hurt'); await wait(260); }
+      else if (ev.t === 'hunt') { RogueSfx.play('tick'); float('.dnjdicebox', ev.now ? t('Chasseur : +1 Relance', 'Hunter: +1 Reroll') : t('Chasseur : +1 Relance au prochain tour', 'Hunter: +1 Reroll next turn'), 'note wide'); }
       else if (ev.t === 'molten') { float('.dnjenemy', t('Faille : Surcharge +20 %', 'Breach: Overload +20%'), 'note'); }
       else if (ev.t === 'poison') { RogueSfx.play('bleed'); float('.dnjme', t('Venin : −20 % de dégâts jusqu’à ta Parade', 'Venom: −20% damage until you Parry'), 'note wide'); await wait(480); }
       else if (ev.t === 'chill') { RogueSfx.play('shield'); float('.dnjme', t('Glacé : −10 % de dégâts jusqu’à ta Parade', 'Chilled: −10% damage until you Parry'), 'note wide'); await wait(460); }
@@ -1009,7 +1014,7 @@ const RogueUI = (() => {
   function lobby() {
     const G = st(), s = sheet(), bonus = todayBonuses(), last = G.last, lvl = hunter().lvl;
     const keys = Array.from({length: KEY_MAX}, (_, k) => `<span class="dnjkey${k < G.keys ? ' on' : ''}">${i('key', 20)}</span>`).join('');
-    const skill = E.SKILLS[s.classKey], weapon = E.WEAPONS[s.weapon], deck = G.deck || 'aventurier', biome = G.biome || 'catacombes';
+    const skill = E.SKILLS[s.classKey], weapon = E.WEAPONS[s.weapon], deck = deckPick(), biome = G.biome || 'catacombes';
     const dj = dailyOf(), mine = dailyMine(), rows = dailyRows(), typed = codeOf(G.seedInput);
     if (!['play', 'daily', 'prog'].includes(hall)) hall = 'play';
     const tabs = [['play', t('Jouer', 'Play')], ['daily', t('Défi & Seed', 'Challenge & Seed')], ['prog', t('Progression', 'Progress')]];
@@ -1025,7 +1030,7 @@ const RogueUI = (() => {
       const b = E.BIOMES[biome], open = tierOpen(biome), pick = tierPick(biome);
       body = `<div class="dnjstrip"><button class="dnjdstrip${mine ? ' done' : ''}" data-rg="htab" data-k="daily"><b>${t('Défi du jour', 'Daily Challenge')}</b><small>${esc(name(BIO[dj.biome]))} · ${esc(name(E.DECKS[dj.deck].name))} · P${dj.tier}</small><em>${mine && !mine.on ? t(`Fait : étage ${mine.f}`, `Done: floor ${mine.f}`) : mine ? t('En cours', 'In progress') : t('À jouer', 'To play')}</em></button><span class="dnjkeys" aria-label="${t(`${G.keys} Clés sur ${KEY_MAX}`, `${G.keys} Keys out of ${KEY_MAX}`)}">${keys}</span></div>
         <div class="dnjcard tight"><div class="dnjrow"><b>${t('Deck de départ', 'Starting Deck')}</b><small>${esc(name(E.DECKS[deck].tag))}</small></div>
-          <div class="dnjdecks four">${Object.entries(E.DECKS).map(([id, d]) => `<button class="dnjdeck${deck === id ? ' on' : ''}" data-rg="deck" data-id="${id}" aria-pressed="${deck === id}"><b>${name(d.name)}</b></button>`).join('')}</div>
+          <div class="dnjdecks four">${Object.entries(E.DECKS).map(([id, d]) => { const open = E.deckOpen(id, bestTier()); return `<button class="dnjdeck${deck === id ? ' on' : ''}${open ? '' : ' locked'}" data-rg="deck" data-id="${id}" aria-pressed="${deck === id}"${open ? '' : ` aria-label="${esc(name(d.name))}, ${t('verrouillée', 'locked')}"`}>${open ? '' : i('lock', 11)}<b>${name(d.name)}</b></button>`; }).join('')}</div>
           <div class="dnjdeckf">${E.Dice.DECK_FACES[deck].map(f => `<i title="${esc(name(E.Dice.FACES[f].name))}">${faceHtml(f, 17)}</i>`).join('')}</div>
           <small>${esc(name(E.DECKS[deck].desc))}</small></div>
         <div class="dnjcard tight"><div class="dnjrow"><b>${t('Biome', 'Biome')}</b><small>${b ? t('Boss', 'Boss') + ' : ' + (b.boss ? esc(name(E.ENEMIES[b.boss].name)) + (E.BIOME_FOES[biome] && E.BIOME_FOES[biome].boss2 ? t(' ou ', ' or ') + esc(name(E.ENEMIES[E.BIOME_FOES[biome].boss2].name)) : '') : t('au hasard', 'random')) : t(`+${E.RANDOM_BIOME_GOLD} Or de départ`, `+${E.RANDOM_BIOME_GOLD} starting Gold`)}</small></div>
@@ -1255,7 +1260,7 @@ const RogueUI = (() => {
       <div class="dnjfoot"><button class="dnjlink" data-rg="nobossrelic">${t('N’en prendre aucune', 'Take none')}</button></div>`;
     const eds = w.eds || {};
     const body = w.rune ? `<div class="dnjcard"><b>${t('Rune trouvée', 'Rune found')}</b></div>${runeCard(w.rune, 'take', '', eds[w.rune])}`
-      : w.offer && w.offer.length ? `<p class="dnjsub"><b>${t('Choisis une récompense', 'Pick a reward')}</b> ${t('1 Rune parmi 3, ou de l’Or.', '1 Rune out of 3, or Gold.')}</p>${w.offer.map(id => runeCard(id, 'take', '', eds[id])).join('')}` : '';
+      : w.offer && w.offer.length ? `<p class="dnjsub"><b>${t('Choisis une récompense', 'Pick a reward')}</b> ${t(`1 Rune parmi ${w.offer.length}, ou de l’Or.`, `1 Rune out of ${w.offer.length}, or Gold.`)}</p>${w.offer.map(id => runeCard(id, 'take', '', eds[id])).join('')}` : '';
     const head = w.title || t('Victoire', 'Victory');
     const scrollCard = (k, right = '') => `${scrollTile(k)}<span><b style="color:${ACT_I[k][1]}">${esc(name(E.MASTERY[k].name))}</b><small>${esc(name(E.MASTERY[k].desc))}</small></span>${right}`;
     const loot = (w.interest ? `<div class="dnjinterest">${i('coin', 16)}<span><b>+${w.interest} ${t('Or d’intérêts', 'Gold interest')}</b><small>${t(`+${E.INTEREST.gain} Or par tranche de ${E.INTEREST.per} Or en poche, ${w.interestCap || E.INTEREST.cap} au plus par combat.`, `+${E.INTEREST.gain} Gold per ${E.INTEREST.per} Gold held, ${w.interestCap || E.INTEREST.cap} at most per fight.`)}</small></span></div>` : '')
@@ -1326,7 +1331,7 @@ const RogueUI = (() => {
         ${(r.potions || []).map((id, k) => id ? `<button class="dnjoffer" data-rg="shoppot" data-k="${k}">${potBtn(id)}<span><b style="color:${POT_C[id]}">${esc(name(E.POTIONS[id].name))}</b><small>${esc(name(E.POTIONS[id].desc))}</small></span></button>` : '').join('')}</div>
         <div class="dnjfoot"><button class="dnjbtn" data-rg="shopback">${t('Annuler', 'Cancel')}</button></div>`; }
     const D = E.Dice, bo = r.pending.boost;
-    if (bo && bo.pick == null) return `${top(r, t('Booster de Faces', 'Face Booster'))}<div class="dnjbody"><div class="dnjcard"><b>${t('Choisis 1 face parmi 3', 'Pick 1 face out of 3')}</b><small>${t(`Elle remplacera une face d’un de tes 5 dés. Prix : ${shop.booster.price} Or.`, `It will replace one face of one of your 5 dice. Price: ${shop.booster.price} Gold.`)}</small></div>
+    if (bo && bo.pick == null) return `${top(r, t('Booster de Faces', 'Face Booster'))}<div class="dnjbody"><div class="dnjcard"><b>${t(`Choisis 1 face parmi ${bo.faces ? bo.faces.length : (r.pending.shop.booster.faces || []).length || 3}`, `Pick 1 face out of ${bo.faces ? bo.faces.length : (r.pending.shop.booster.faces || []).length || 3}`)}</b><small>${t(`Elle remplacera une face d’un de tes 5 dés. Prix : ${shop.booster.price} Or.`, `It will replace one face of one of your 5 dice. Price: ${shop.booster.price} Gold.`)}</small></div>
       ${shop.booster.faces.map((f, n) => `<button class="dnjoffer" data-rg="boostpick" data-k="${n}"><span class="dnjrune dnjfacet" style="--rc:${KIND_I[D.FACES[f].kind][1]}">${faceHtml(f, 26)}</span><span><b style="color:${KIND_I[D.FACES[f].kind][1]}">${esc(name(D.FACES[f].name))}</b><small>${esc(name(D.FACES[f].desc))}</small></span></button>`).join('')}</div>
       <div class="dnjfoot"><button class="dnjbtn" data-rg="boostback">${t('Retour', 'Back')}</button></div>`;
     if (bo) { const f = shop.booster.faces[bo.pick], dice = D.valid(r.dice) ? r.dice : D.forDeck(r.deck);
@@ -1346,7 +1351,7 @@ const RogueUI = (() => {
     const items = shop.items.map((it, k) => { const d = R.get(it.id), rune = {id: it.id, ...(it.ed ? {ed: it.ed} : {})};
       return `<button class="dnjware big${it.sold ? ' sold' : ''}" data-rg="tip" data-k="b${k}" aria-label="${esc(runeName(rune))}">${runeTile(rune)}<b style="color:${RAR[d.rarity][2]}">${esc(name(d.name))}</b>${tag(it)}</button>`; }).join('');
     const diceCard = (it, act, pic, title, desc) => it ? `<button class="dnjdcard${it.sold ? ' sold' : ''}" data-rg="${act}" ${it.sold ? 'disabled' : ''} aria-label="${title}"><span class="dnjdart">${art(pic, i('star', 30))}</span><b>${title}</b><small>${desc}</small>${tag(it)}</button>` : '';
-    const diceWares = diceCard(shop.booster, 'boost', 'shop_booster', t('Booster de Faces', 'Face Booster'), t('1 face spéciale parmi 3, à poser sur un dé.', '1 special face out of 3, to set on a die.'))
+    const diceWares = diceCard(shop.booster, 'boost', 'shop_booster', t('Booster de Faces', 'Face Booster'), t(`1 face spéciale parmi ${shop.booster ? shop.booster.faces.length : 3}, à poser sur un dé.`, `1 special face out of ${shop.booster ? shop.booster.faces.length : 3}, to set on a die.`))
       + diceCard(shop.combo, 'combo', 'shop_combo', t('Sceau de Combinaison', 'Combination Seal'), t('+1 niveau à 1 combinaison parmi 3.', '+1 level to 1 combination out of 3.'))
       + diceCard(shop.temper, 'temper', 'shop_trempe', t('Trempe de Dé', 'Die Tempering'), t('1 Matériau parmi 3, à poser sur 2 faces.', '1 Material out of 3, to set on 2 faces.'));
     const cards = [shop.booster, shop.combo, shop.temper].filter(Boolean).length;
@@ -1367,6 +1372,7 @@ const RogueUI = (() => {
       <div class="dnjbody dnjstall">
         <div class="dnjshelf"><div class="dnjwares three n${shop.items.length}">${items}</div></div>
         <button class="dnjbtn dnjreroll" data-rg="reroll" ${r.gold < cost ? 'disabled' : ''}>${i('repeat', 16)} ${cost ? t(`Relancer les Runes · ${cost} Or`, `Reroll the Runes · ${cost} Gold`) : t('Relancer les Runes · gratuit', 'Reroll the Runes · free')}</button>
+        ${r.infinite ? `<p class="dnjinfnote">${t('Mode Infini : Trempe, Sceau de face et Arcanes se rachètent, 50 % plus cher à chaque achat.', 'Endless Mode: Tempering, Face Seal and Arcana can be bought again, 50% dearer each time.')}</p>` : ''}
         ${diceWares ? `<div class="dnjshelf low"><div class="dnjwares duo${cards > 2 ? ' trio' : cards === 1 ? ' solo' : ''}">${diceWares}</div></div>` : ''}
         ${cards128 && !oneRow ? `<div class="dnjshelf low"><div class="dnjwares">${cards128}</div></div>` : ''}
         ${small ? `<div class="dnjshelf low"><div class="dnjwares${(small.match(/dnjware/g) || []).length > 5 ? ' many' : ''}">${small}</div></div>` : ''}
@@ -1545,6 +1551,7 @@ const RogueUI = (() => {
     else if (a === 'dodge' && r && r.phase === 'ante') { const x = r.pending.ante, out = E.dodge(r, x.omen); if (out) { Object.assign(r, out); const p = RogueLog.ensure(r).path; if (p.length) p[p.length - 1].salle = 'esquive:' + x.omen; RogueSfx.play('drop'); afterNode(); } }
     else if (a === 'tier') { const G = st(); G.tierSel[G.biome || 'catacombes'] = +b.dataset.k; persist(); RogueSfx.play('tick'); const y = el.querySelector('.dnjbody').scrollTop; draw(); el.querySelector('.dnjbody').scrollTop = y; }
     else if (a === 'bossrelic') { Object.assign(r, E.addRelic(r, b.dataset.id) || {}); r.pending.bossRelics = null; r.pending.bossTaken = b.dataset.id; RogueSfx.play('win'); persist(); draw(); }
+    else if (a === 'deck' && !E.deckOpen(b.dataset.id, bestTier())) { const d = E.DECKS[b.dataset.id], n = d.unlock; RogueSfx.play('tick'); toast(n <= 2 ? t(`${name(d.name)} : bats le Boss d’un Biome pour débloquer cette classe.`, `${name(d.name)}: beat a Biome Boss to unlock this class.`) : t(`${name(d.name)} : ouvre le Palier ${n} dans un Biome (bats le Boss au Palier ${n - 1}).`, `${name(d.name)}: open Tier ${n} in a Biome (beat the Boss on Tier ${n - 1}).`), false, false); }
     else if (a === 'deck') { st().deck = b.dataset.id; persist(); RogueSfx.play('tick'); const y = el.querySelector('.dnjbody').scrollTop; draw(); el.querySelector('.dnjbody').scrollTop = y; }
     else if (a === 'copyseed') copySeed(b.dataset.code);
     else if (a === 'exportlog') exportLog('file');
@@ -2261,6 +2268,10 @@ const RogueUI = (() => {
 .dnjdie.toss{animation:dnjToss .26s cubic-bezier(.3,.7,.4,1) both}
 @keyframes dnjToss{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-6px) scale(1.03) rotate(-3deg)}75%{transform:translateY(1px) scale(1.05,.93)}100%{transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion:reduce){.dnjdie.roll,.dnjdie.roll .dnjcube,.dnjdie.toss,.dnj .dnjdice .dnjdie.roll::after{animation:none}}
+/* v12.13 : classes à débloquer, débouché d'Or du Mode Infini */
+.dnj .dnjdecks.four .dnjdeck.locked{opacity:.55;flex-direction:row;justify-content:center;gap:3px}.dnj .dnjdeck.locked svg{flex:none;color:#9aa3b2}
+@media (max-height:700px){.dnj .dnjdecks.four .dnjdeck{min-height:30px;padding:5px 2px}.dnj .dnjdecks.four{gap:4px}}
+.dnjinfnote{text-align:center;color:#e9d5ff;font-size:11.5px;line-height:1.3;margin:-2px 0 0}
 /* v12.11 : Malédictions de Boss et Affixes d'Élites */
 .dnjrune s.dnjet{position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:#450a0a;border:1px solid #fca5a5;color:#fecaca;text-decoration:none;z-index:2}
 .dnjthreats{display:flex;gap:6px;padding:0 12px 6px;overflow-x:auto;scrollbar-width:none}.dnjthreats::-webkit-scrollbar{display:none}

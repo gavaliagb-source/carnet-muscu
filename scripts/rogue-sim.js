@@ -80,6 +80,8 @@ function playTurn(c) {
   for (let guard = 0; guard < 12 && !c.over; guard++) {
     /* potions : soin sous 35 %, rage avant une bonne main */
     const hpPct = c.player.hp / c.player.maxHp, soin = c.potions.indexOf('soin');
+    /* Alchimiste : chaque Potion bue vaut +5 % de dégâts pour la run, il boit donc tout de suite (une Potion de soin dès qu'il lui manque des PV, les autres aussitôt) */
+    if ((Engine.DECKS[c.deck] || {}).brew) { const k = c.potions.findIndex(id => id && (id !== 'soin' || hpPct < .6) && !Engine.POTIONS[id].mirror && !Engine.POTIONS[id].bind); if (k >= 0) { const out = Engine.act(c, {type: 'potion', slot: k}); if (!out.error) { c = out.state; continue; } } }
     if (hpPct < .35 && soin >= 0) { c = Engine.act(c, {type: 'potion', slot: soin}).state; continue; }
     const bou = c.potions.indexOf('bouclier'), v = Engine.intentView(c);
     if (bou >= 0 && v.total > c.player.hp * .5) { c = Engine.act(c, {type: 'potion', slot: bou}).state; continue; }
@@ -139,6 +141,8 @@ function shopRun(run, kind, stat) {
   /* économie par tranche : étages 1 à 5, 6 à 12, Mode Infini */
   const band = r.floor > MapGen.FLOORS ? 'infini' : r.floor <= 5 ? 'debut' : 'milieu', eco = (stat.eco = stat.eco || {debut: [], milieu: [], infini: []})[band], gold0 = r.gold, rune0 = Math.min(...shop.items.map(i => i.price));
   let bought = 0;
+  /* Arcanes rangés (Occultiste, Sceaux Violets) : utilisés dès qu'une cible existe */
+  Engine.arcanaOf(r).forEach((id, slot) => { if (!id) return; const target = id === 'mue' ? faceOf(r, f => f === 'or' || f === 'bouclier') : id === 'cachet' ? sealFree(r) : id === 'forge' ? freeFaces(r, 1)[0] : undefined; if (Engine.ARCANA[id].face && !target) return; const out = Engine.useArcana(r, {slot}, target); if (out && !out.error) r = out.run; });
   const tryBuy = fn => { const out = fn(); if (out && !out.error) { r = out.run; shop = out.shop || shop; bought++; return true; } return false; };
   for (let loop = 0; loop < 6; loop++) {
     let did = false;
@@ -178,7 +182,7 @@ function shopRun(run, kind, stat) {
 
 /* ---------- Run entière ---------- */
 function oneRun(hero, seed, biome, stat) {
-  let run = {...Engine.newRun({seed, player: hero, biome, tier: TIER}), top: MapGen.FLOORS};
+  let run = {...Engine.newRun({seed, player: hero, biome, tier: TIER, deck: DECK}), top: MapGen.FLOORS};
   /* audit d'une Rune : on la donne dès le départ (GIFT) et le joueur la garde toute la run */
   for (const id of GIFT) { const add = Engine.addRune(run, id, false); if (add) run = {...add, runes: add.runes.map(r => r && r.id === id ? {...r, keep: true} : r)}; }
   let won = false;
@@ -221,7 +225,8 @@ function oneRun(hero, seed, biome, stat) {
   return {win: won, floor: run.floor};
 }
 
-let ENDLESS = false, LASTRUN = null, TIER = 1, GIFT = [];
+let ENDLESS = false, LASTRUN = null, TIER = 1, GIFT = [], DECK = 'aventurier';
+const setDeck = d => { DECK = d || 'aventurier'; };
 const setGift = list => { GIFT = list || []; };
 const setTier = t => { TIER = t; };
 function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant'], skill = 'expert', endless = false, smart = false) {
@@ -255,4 +260,4 @@ if (require.main === module) {
     else for (const [k, v] of Object.entries(res)) { delete v.ends; delete v.extra; console.log(skill, k, JSON.stringify(process.argv.includes('--endless') ? {winRate: v.winRate, endless: v.endless} : v)); }
   }
 }
-module.exports = {setGift, setTier, arrange, power, value, simulate, PROFILES, fight, playTurn, setSkill: s => { SKILL = s; }};
+module.exports = {setDeck, setGift, setTier, arrange, power, value, simulate, PROFILES, fight, playTurn, setSkill: s => { SKILL = s; }};

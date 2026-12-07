@@ -307,8 +307,8 @@ test('la volée qui tue l’ennemi termine le combat sans tour ennemi, et note l
 /* ---------- Boutique et récompenses ---------- */
 test('Boutique : Booster de Faces à 32 Or (1 face parmi 3) et Sceau de Combinaison à 28 Or (1 parmi 3)', () => {
   const r = run({gold: 100}), shop = Engine.openShop(r).shop;
-  assert.deepEqual([shop.booster.price, shop.booster.faces.length, shop.combo.price, shop.combo.offer.length], [32, 3, 28, 3]);
-  assert.ok(shop.booster.faces.every(f => Dice.SPECIAL.includes(f)) && new Set(shop.booster.faces).size === 3);
+  assert.deepEqual([shop.booster.price, shop.booster.faces.length, shop.combo.price, shop.combo.offer.length], [32, 4, 28, 3], 'v12.13 : l’Aventurier voit 4 faces dans un Booster');
+  assert.ok(shop.booster.faces.every(f => Dice.SPECIAL.includes(f)) && new Set(shop.booster.faces).size === 4);
   assert.ok(shop.combo.offer.every(id => Dice.COMBOS[id]) && new Set(shop.combo.offer).size === 3);
   const face = shop.booster.faces[1], b = Engine.shopBuyBooster(r, shop, 1, 3, 2);
   assert.deepEqual([b.run.gold, b.run.dice[3][2], b.shop.booster.sold, b.shop.spent], [68, face, true, 32]);
@@ -1076,7 +1076,7 @@ const dmg5 = (slots, ctx = {}) => Runes.evaluate(slots, {kind: 'damage', action:
 test('v12.5 : 5 emplacements de Runes par défaut ; v12.8 : +1 emplacement réel par Rune Négative, 10 au plus', () => {
   assert.deepEqual([Runes.SLOTS, Runes.MAX_SLOTS], [5, 10]);
   assert.equal(E12.newRun({seed: 1, player: player()}).runes.length, 5);
-  assert.deepEqual(E12.newRun({seed: 1, player: player(), deck: 'alchimiste'}).runes.map(r => r && r.id), ['lame', null, null, null, null]);
+  assert.deepEqual(E12.newRun({seed: 1, player: player(), deck: 'chasseur'}).runes.map(r => r && r.id), ['oeil', null, null, null, null]);
   /* une vieille run à 4 emplacements s'agrandit toute seule */
   assert.equal(E12.fitRunes(run(), [{id: 'lame'}, null, null, null]).length, 5);
   assert.equal(Runes.capacity([{id: 'a', ed: 'neg'}, {id: 'b', ed: 'neg'}, {id: 'c', ed: 'neg'}]), 8, 'la 3e Négative ajoute bien sa place');
@@ -1724,4 +1724,85 @@ test('v12.12 Métronome : dès la Double Paire, +1 Relance et du Bouclier au tou
   assert.ok(go(['epee', 'epee', 'epee', 'or', 'bouclier']).events.some(e => e.t === 'metronome'), 'un Brelan aussi');
   const pair = go(['epee', 'epee', 'bouclier', 'or', 'surcharge']); assert.ok(!pair.events.some(e => e.t === 'metronome'), 'une simple Paire ne suffit pas'); assert.equal(pair.state.rolls, plain);
   assert.deepEqual([...['metronome', 'cascade', 'lame', 'vampire', 'faucheuse'].map(id => Runes.val({id})), Runes.CITADEL], [12, 2, 9, .1, .3, 20]);
+});
+
+/* ---------- v12.13 : 7 classes de départ, débouché d'Or du Mode Infini ---------- */
+const mk13 = (deck, over = {}) => ({...E12.newRun({seed: 7, player: run().player, deck}), ...over});
+test('v12.13 classes : 7 classes, 3 à débloquer aux Paliers 2, 3 et 4', () => {
+  assert.deepEqual(Object.keys(E12.DECKS), ['aventurier', 'chasseur', 'alchimiste', 'marchand', 'forgeron', 'occultiste', 'parieur']);
+  assert.deepEqual(['forgeron', 'occultiste', 'parieur'].map(d => E12.DECKS[d].unlock), [2, 3, 4]);
+  assert.deepEqual([1, 2, 3, 4].map(best => Object.keys(E12.DECKS).filter(d => E12.deckOpen(d, best)).length), [4, 5, 6, 7]);
+  assert.equal(E12.deckOpen('inconnue', 10), false);
+  for (const id of Object.keys(E12.DECKS)) { assert.ok(Dice.valid(Dice.forDeck(id)), id + ' : des dés valides'); assert.ok(E12.DECKS[id].desc[0].length > 30 && E12.DECKS[id].desc[1].length > 30); }
+});
+test('v12.13 Aventurier : 1 choix de plus dans les butins de Runes et les Boosters, les autres classes en gardent 3', () => {
+  for (let k = 1; k <= 20; k++) {
+    assert.equal(E12.rollReward({...mk13('aventurier'), rng: k * 31}, 'combat', Runes.starters()).reward.offer.length, 4);
+    assert.equal(E12.rollReward({...mk13('marchand'), rng: k * 31}, 'combat', Runes.starters()).reward.offer.length, 3);
+  }
+  const boosters = deck => { for (let k = 1; k <= 40; k++) { const b = E12.openShop({...mk13(deck), rng: k * 97}, Runes.starters(), 'guardian').shop.booster; if (b) return b.faces.length; } return 0; };
+  assert.deepEqual([boosters('aventurier'), boosters('chasseur')], [4, 3]);
+});
+test('v12.13 Chasseur : plus de malus de PV ; au 1er critique du combat, +1 Relance (au tour suivant, ou tout de suite s’il reste un Lancer)', () => {
+  const r = mk13('chasseur'); assert.equal(r.player.maxHp, run().player.maxHp); assert.equal(r.runes[0].id, 'oeil');
+  const start = (over = {}) => { const c = E12.startCombat({...r, ...over}, 'golem', 1, {flat: true}); c.weaponReadyTurn = 99; c.player.critChance = 1; c.enemy.hp = c.enemy.maxHp = 1e9; c.player.hp = c.player.maxHp = 1e6; c.hand = ['epee', 'epee', 'or', 'bouclier', 'bouclier'].map(f => ({f, lock: false})); return c; };
+  const base = E12.startCombat(r, 'golem', 1, {flat: true}).rolls, t1 = E12.act(start(), {type: 'volley'});
+  assert.equal(t1.events.filter(e => e.t === 'hunt').length, 1, 'une seule fois, même avec 2 critiques'); assert.equal(t1.events.find(e => e.t === 'hunt').now, false); assert.equal(t1.state.rolls, base + 1, '+1 Relance au tour suivant');
+  const t2 = E12.act({...t1.state, hand: ['epee', 'epee', 'or', 'bouclier', 'bouclier'].map(f => ({f, lock: false}))}, {type: 'volley'});
+  assert.equal(t2.events.filter(e => e.t === 'hunt').length, 0, 'une fois par combat'); assert.equal(t2.state.huntDone, true);
+  const two = start({runes: Runes.fit([{id: 'cambrioleur'}])}), before = two.rolls, mid = E12.act(two, {type: 'volley'});
+  assert.equal(mid.events.find(e => e.t === 'hunt').now, true); assert.equal(mid.state.turn, 1); assert.equal(mid.state.rolls, before + 1, 'avec un 2e Lancer ce tour-ci, la Relance arrive tout de suite');
+  assert.equal(E12.act((() => { const c = start(); c.deck = 'aventurier'; return c; })(), {type: 'volley'}).events.filter(e => e.t === 'hunt').length, 0);
+});
+test('v12.13 Alchimiste : +10 % de dégâts par Potion bue pour toute la run, Poison ×2,5, plus de Lame crantée', () => {
+  const r = mk13('alchimiste'); assert.deepEqual([r.runes.filter(Boolean).length, r.potions.filter(Boolean), r.brew], [0, ['soin', 'soin'], 0]);
+  const hitOf = c => { c.weaponReadyTurn = 99; c.player.critChance = 0; c.firstHitDone = true; c.enemy.hp = c.enemy.maxHp = 1e9; c.hand = ['epee', 'or', 'or', 'bouclier', 'bouclier'].map(f => ({f, lock: false})); return E12.act(c, {type: 'volley'}).events.find(e => e.t === 'hit').dmg; };
+  const c0 = E12.startCombat(r, 'golem', 1, {flat: true}), d0 = hitOf(JSON.parse(JSON.stringify(c0)));
+  const drunk = E12.act(c0, {type: 'potion', slot: 0}); assert.equal(drunk.state.brew, 1); assert.equal(drunk.events.find(e => e.t === 'potion').brew, 1);
+  const two = E12.act(drunk.state, {type: 'potion', slot: 1}).state; assert.equal(two.brew, 2);
+  assert.ok(Math.abs(hitOf(JSON.parse(JSON.stringify(two))) / d0 - 1.2) < .03, '2 Potions : +20 %');
+  const after = E12.finishCombat(r, {...two, over: 'win'}); assert.equal(after.brew, 2, 'le bonus suit la run');
+  assert.equal(E12.startCombat(after, 'loup', 2, {flat: true}).brew, 2);
+  const other = E12.startCombat(mk13('aventurier'), 'golem', 1, {flat: true}); assert.equal(E12.act(other, {type: 'potion', slot: 0}).state.brew, 0, 'réservé à l’Alchimiste');
+  const poison = deck => { const c = E12.startCombat(mk13(deck), 'golem', 1, {flat: true}); c.enemy.hp = c.enemy.maxHp = 1e9; c.hand = ['poison', 'poison', 'or', 'bouclier', 'bouclier'].map(f => ({f, lock: false})); return E12.act(c, {type: 'volley'}).events.find(e => e.t === 'poisoned').amount; };
+  assert.ok(Math.abs(poison('alchimiste') / poison('aventurier') - 2.5) < .12, `Poison ${poison('alchimiste')} contre ${poison('aventurier')}`);
+});
+test('v12.13 Marchand −10 % de PV ; Forgeron : 1er dé trempé et −30 % sur Trempes et Sceaux de face', () => {
+  assert.equal(mk13('marchand').player.maxHp, Math.round(run().player.maxHp * .9)); assert.equal(mk13('marchand').gold, 50);
+  const f = mk13('forgeron'); assert.equal(f.player.maxHp, Math.round(run().player.maxHp * .9)); assert.deepEqual(f.fmats[0], ['acier', 'acier', 'verre', 'verre', null, null]); assert.ok(f.fmats.slice(1).every(d => d.every(x => !x)));
+  const c = E12.startCombat(f, 'golem', 1, {flat: true}); assert.deepEqual(c.fmats[0].slice(0, 4), ['acier', 'acier', 'verre', 'verre']);
+  const prices = deck => { const out = {}; for (let k = 1; k <= 60 && !(out.t && out.s); k++) { const s = E12.openShop({...mk13(deck), rng: k * 53}, Runes.starters(), 'guardian').shop; if (s.temper) out.t = s.temper.price; if (s.fseal) out.s = s.fseal.price; } return out; };
+  const a = prices('aventurier'), b = prices('forgeron');
+  assert.deepEqual([b.t, b.s], [Math.round(a.t * .7), Math.round(a.s * .7)], 'Trempe et Sceau de face 30 % moins chers');
+});
+test('v12.13 Occultiste : 1 Arcane au départ, 3 emplacements, 1 Arcane de plus par étal, Négatives 2 fois plus fréquentes', () => {
+  const o = mk13('occultiste'); assert.equal(E12.arcSlots(o), 3); assert.equal(E12.arcSlots(mk13('aventurier')), 2);
+  assert.equal(E12.arcanaOf(o).filter(Boolean).length, 1); assert.ok(E12.ARCANA[o.arcana[0]] && !E12.ARCANA[o.arcana[0]].rare);
+  let r = o; for (const id of ['forge', 'mue']) r = E12.takeArcana(r, id); assert.deepEqual(E12.arcanaOf(r).filter(Boolean).length, 3); assert.equal(E12.takeArcana(r, 'etoile'), null, 'pas de 4e');
+  let two = E12.takeArcana(E12.takeArcana(mk13('aventurier'), 'forge'), 'mue'); assert.equal(E12.takeArcana(two, 'etoile'), null, 'les autres classes restent à 2');
+  const count = (deck, stall) => E12.openShop({...mk13(deck), rng: 4242}, Runes.starters(), stall).shop.arcana.length;
+  assert.deepEqual([count('aventurier', 'combat'), count('occultiste', 'combat'), count('aventurier', 'elite'), count('occultiste', 'elite')], [1, 2, 2, 3]);
+  const negs = deck => { let n = 0, all = 0; for (let k = 1; k <= 3000; k++) for (const it of E12.openShop({...mk13(deck), rng: k * 7919}, Runes.starters(), 'elite').shop.items) { all++; if (it.ed === 'neg') n++; } return n / all; };
+  const base = negs('aventurier'), more = negs('occultiste'); assert.ok(more > base * 1.5 && more < base * 2.6 && base > 0, `Négatives : ${more.toFixed(4)} contre ${base.toFixed(4)}`);
+});
+test('v12.13 Parieur : 6 emplacements de Runes dès le départ, 1 Relance de moins par tour', () => {
+  const p = mk13('parieur'); assert.equal(p.runes.length, 6); assert.equal(p.gold, 75);
+  let r = p; for (const id of ['echo', 'tempo', 'titan', 'surcharge', 'lame', 'berserk']) { r = E12.addRune(r, id); assert.ok(r, id); } assert.equal(r.runes.filter(Boolean).length, 6); assert.equal(E12.addRune(r, 'oeil'), null);
+  const c = E12.startCombat(r, 'golem', 1, {flat: true}); assert.equal(c.runes.length, 6); assert.equal(c.rolls, E12.ROLLS - 1);
+  assert.equal(E12.finishCombat(r, {...c, over: 'win'}).runes.filter(Boolean).length, 6, 'la 6e Rune survit au combat');
+  assert.equal(E12.shopSell({...r, gold: 0}, 0).run.runes.length, 6);
+  assert.equal(E12.startCombat(mk13('aventurier'), 'golem', 1, {flat: true}).rolls, E12.ROLLS); assert.equal(mk13('aventurier').runes.length, 5);
+});
+test('v12.13 Mode Infini : Trempe, Sceau de face et Arcane toujours à l’étal, rachetables à prix ×1,5', () => {
+  const inf = {...mk13('aventurier'), infinite: true, gold: 5000}, face = (d, s) => ({die: d, side: s});
+  for (let k = 1; k <= 30; k++) { const s = E12.openShop({...inf, rng: k * 613}, Runes.starters(), 'combat').shop; assert.ok(s.temper && s.fseal && s.arcana.length >= 1, 'un petit étal a les trois en Mode Infini'); }
+  let {run: r, shop} = E12.openShop({...inf, rng: 99}, Runes.starters(), 'combat'); const p0 = shop.temper.price, s0 = shop.fseal.price, a0 = shop.arcana[0].price;
+  let out = E12.shopBuyTemper(r, shop, 0, [face(0, 0), face(0, 1)]); assert.ok(!out.error); assert.deepEqual([out.shop.temper.sold, out.shop.temper.price, out.shop.temper.again], [false, Math.round(p0 * 1.5), 1]);
+  out = E12.shopBuyTemper(out.run, out.shop, 0, [face(1, 0), face(1, 1)]); assert.equal(out.shop.temper.price, Math.round(Math.round(p0 * 1.5) * 1.5)); assert.equal(out.run.gold, 5000 - p0 - Math.round(p0 * 1.5));
+  const seal = E12.shopBuyFaceSeal(out.run, out.shop, face(2, 0)); assert.deepEqual([seal.shop.fseal.sold, seal.shop.fseal.price], [false, Math.round(s0 * 1.5)]); assert.notEqual(seal.shop.fseal.id, shop.fseal.id, 'un autre Sceau prend la place');
+  const arc = E12.shopBuyArcana(seal.run, seal.shop, 0); assert.ok(arc.kept); assert.deepEqual([arc.shop.arcana[0].sold, arc.shop.arcana[0].price], [false, Math.round(a0 * 1.5)]); assert.ok(E12.ARCANA[arc.shop.arcana[0].id]);
+  /* hors Mode Infini : un seul achat, comme avant */
+  const norm = E12.openShop({...mk13('aventurier'), gold: 5000, rng: 99}, Runes.starters(), 'guardian'), once = E12.shopBuyTemper(norm.run, norm.shop, 0, [face(0, 0), face(0, 1)]);
+  assert.equal(once.shop.temper.sold, true); assert.equal(E12.shopBuyTemper(once.run, once.shop, 0, [face(1, 0)]).error, 'sold');
+  assert.equal(E12.shopBuyTemper({...r, gold: 0}, shop, 0, [face(0, 0)]).error, 'gold');
 });

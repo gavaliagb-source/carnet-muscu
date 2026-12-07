@@ -53,7 +53,11 @@ const RogueDice = (() => {
     aventurier: ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or'],
     chasseur: ['epee', 'epee', 'bouclier', 'surcharge', 'surcharge', 'or'],
     alchimiste: ['epee', 'poison', 'bouclier', 'bouclier', 'surcharge', 'poison'],
-    marchand: ['epee', 'epee', 'bouclier', 'bouclier', 'or', 'or']
+    marchand: ['epee', 'epee', 'bouclier', 'bouclier', 'or', 'or'],
+    /* v12.13 : les 3 classes à débloquer jouent les dés classiques */
+    forgeron: ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or'],
+    occultiste: ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or'],
+    parieur: ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or']
   };
   const forDeck = deck => Array.from({length: DICE}, () => (DECK_FACES[deck] || DECK_FACES.aventurier).slice());
   /* v12.7.6 : répartition des 6 faces d'un dé sur un cube, la face `front` devant. Renvoie [devant, dos, droite, gauche, dessus, dessous].

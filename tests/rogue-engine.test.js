@@ -442,7 +442,7 @@ test('récompenses : Combat 35–55 Or et 3 Runes au choix, Élite 75–100 Or e
     const base = {...run(), rng: seed, runes: bar('echo')};
     const combat = Engine.rollReward(base, 'combat').reward;
     assert.ok(combat.gold >= 35 && combat.gold <= 55 && combat.alt === 25);
-    assert.equal(new Set(combat.offer).size, 3);
+    assert.equal(new Set(combat.offer).size, 4, 'v12.13 : l’Aventurier (classe par défaut) a 1 choix de plus');
     assert.ok(combat.offer.every(id => !Runes.get(id).locked && id !== 'echo'), 'jamais une Rune verrouillée ni déjà équipée');
     const elite = Engine.rollReward(base, 'elite').reward;
     assert.ok(elite.gold >= 75 && elite.gold <= 100 && (elite.legend ? Runes.get(elite.rune).rarity === 'legendary' : Runes.get(elite.rune).rarity === 'rare'), 'sans Rune épique débloquée, la Rune garantie est rare (ou, très rarement, Légendaire)');
@@ -1738,8 +1738,8 @@ test('Sanctuaire du Néant : Siphon de l’Acolyte, coups imprévisibles du Gard
 });
 
 /* ---------- 10.5.44 : Decks de départ ---------- */
-test('Decks de départ : Aventurier, Chasseur, Alchimiste, Marchand', () => {
-  assert.deepEqual(Object.keys(Engine.DECKS), ['aventurier', 'chasseur', 'alchimiste', 'marchand']);
+test('Classes de départ (v12.13) : Aventurier, Chasseur, Alchimiste, Marchand, puis Forgeron, Occultiste, Parieur', () => {
+  assert.deepEqual(Object.keys(Engine.DECKS), ['aventurier', 'chasseur', 'alchimiste', 'marchand', 'forgeron', 'occultiste', 'parieur']);
   for (const d of Object.values(Engine.DECKS)) assert.ok(d.name[1] && d.tag[1] && d.desc[0].length > 20 && d.desc[1].length > 20);
   const base = player(), mk = deck => Engine.newRun({seed: 4, player: base, deck});
   const classic = mk('aventurier');
@@ -1747,15 +1747,14 @@ test('Decks de départ : Aventurier, Chasseur, Alchimiste, Marchand', () => {
   assert.deepEqual(Engine.newRun({seed: 4, player: base}), classic, 'sans choix : le départ classique, inchangé');
   assert.equal(mk('inconnu').deck, 'aventurier');
   const hunter = mk('chasseur');
-  assert.deepEqual([hunter.runes[0], hunter.player.maxHp, hunter.hp], [{id: 'oeil'}, Math.round(base.maxHp * .9), Math.round(base.maxHp * .9)]);
+  assert.deepEqual([hunter.runes[0], hunter.player.maxHp, hunter.hp], [{id: 'oeil'}, base.maxHp, base.maxHp], 'v12.13 : plus de malus de PV');
   assert.ok(Math.abs(Engine.startCombat(hunter, 'loup', 1, {flat: true}).player.critChance - (base.critChance + .05)) < 1e-9, '+5 % de critique en combat');
   assert.equal(Engine.startCombat(classic, 'loup', 1, {flat: true}).player.critChance, base.critChance);
   assert.equal(Engine.intentView(Engine.startCombat(hunter, 'loup', 1)).dmg, Engine.intentView(Engine.startCombat(classic, 'loup', 1)).dmg, 'les ennemis ne frappent pas moins fort');
   const alch = mk('alchimiste');
-  assert.deepEqual([alch.runes[0], alch.potions, alch.player.maxHp], [{id: 'lame'}, ['soin', 'soin', null], base.maxHp]);
-  assert.ok(play(Engine.startCombat(alch, 'chevalier', 1, {flat: true}), 'basic').state.enemy.bleed > 0);
+  assert.deepEqual([alch.runes[0], alch.potions, alch.player.maxHp], [null, ['soin', 'soin', null], base.maxHp], 'v12.13 : un passif de classe remplace Lame crantée');
   const merchant = mk('marchand');
-  assert.deepEqual([merchant.gold, merchant.player.maxHp, merchant.runes], [50, Math.round(base.maxHp * .85), [null, null, null, null, null]]);
+  assert.deepEqual([merchant.gold, merchant.player.maxHp, merchant.runes], [50, Math.round(base.maxHp * .9), [null, null, null, null, null]]);
   const shop = Engine.openShop({...merchant, rng: 3}).shop;
   assert.deepEqual([shop.free, Engine.rerollCost(shop)], [1, 0]);
   const again = Engine.shopReroll(merchant, shop);
