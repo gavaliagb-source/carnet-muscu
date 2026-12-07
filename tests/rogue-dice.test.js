@@ -1042,7 +1042,7 @@ test('v12.4 Boutique : base 25 à 45 Or, avancé 55 à 80 Or, un article de dés
 });
 
 test('v12.4 rythme : moins de PV, des coups plus durs, Fureur dès le tour 5', () => {
-  assert.deepEqual(E12.TUNE.hp, {mob: 2.3, elite: 2.0, boss: 4.2});
+  assert.deepEqual(E12.TUNE.hp, {mob: 3.0, elite: 2.0, boss: 6.5}, 'v12.10.2 : ennemis normaux et Boss renforcés (joueur optimisé à 55-65 %)');
   assert.deepEqual(E12.TUNE.dmg, {mob: 1.9, elite: 1.95, boss: 1.15}, 'v12.5 : coups recalés avec la courbe de fin de run');
   /* v12.3 : {mob: 3.4, elite: 4.8, boss: 6}. Les Élites et le Gardien ont 2,4 fois moins de PV. */
   assert.ok(4.8 / E12.TUNE.hp.elite >= 2 && 4.8 / E12.TUNE.hp.elite <= 2.5);
@@ -1215,7 +1215,7 @@ test('v12.5 build casse-jeu : Copies + Résonance + Lancers en plus, joué de bo
 
 test('v12.5 courbe de PV : étages 1 à 3 comme en v12.4, puis plus raide pour les Élites, le Gardien et le Boss', () => {
   for (const tier of ['mob', 'elite', 'boss']) for (const f of [1, 2, 3]) assert.equal(E12.lateHp(f, tier), 1);
-  assert.ok(E12.lateHp(6, 'elite') > E12.lateHp(6, 'mob') && E12.lateHp(12, 'boss') > 2);
+  assert.ok(E12.lateHp(6, 'elite') > 2 && E12.lateHp(6, 'mob') > 2 && E12.lateHp(12, 'boss') > 2, 'v12.10.2 : les ennemis normaux suivent aussi la courbe de fin de run');
   for (let f = 4; f <= 12; f++) assert.ok(E12.lateHp(f, 'elite') > E12.lateHp(f - 1, 'elite'));
   assert.equal(E12.lateHp(20, 'boss'), E12.lateHp(12, 'boss'), 'au-delà, c’est l’Abîme qui fait monter les PV');
   const hero = player(), hp = (enemy, f) => E12.startCombat(E12.newRun({seed: 1, player: hero}), enemy, f).enemy.maxHp;
@@ -1466,14 +1466,14 @@ test('v12.9.2 : la barre de Runes n’a jamais de trou, les Runes se tassent à 
 /* ---------- v12.10 « Mode Infini » ---------- */
 test('v12.10 Mode Infini : cycles de 3 étages, PV à croissance accélérée, coups à +12 % par cycle', () => {
   assert.deepEqual([12, 13, 15, 16, 18, 19, 30].map(f => M12.cycleOf(f)), [0, 1, 1, 2, 2, 3, 6]);
-  assert.ok(Math.abs(M12.scale(13) / M12.scale(12) - 1.8) < 1e-9 && Math.abs(M12.scale(16) / M12.scale(15) - 2.3) < 1e-9 && Math.abs(M12.scale(19) / M12.scale(18) - 2.8) < 1e-9, 'le multiplicateur par étage grandit à chaque cycle');
+  assert.ok(Math.abs(M12.scale(13) / M12.scale(12) - 1.5) < 1e-9 && Math.abs(M12.scale(16) / M12.scale(15) - 1.8) < 1e-9 && Math.abs(M12.scale(19) / M12.scale(18) - 1.85) < 1e-9 && Math.abs(M12.scale(22) / M12.scale(21) - 1.9) < 1e-9, 'v12.10.2 : ×1,5 puis ×1,8, puis +0,05 par cycle');
   assert.ok(Math.abs(M12.scaleDmg(15) / M12.scaleDmg(12) - 1.12) < 1e-9 && Math.abs(M12.scaleDmg(18) / M12.scaleDmg(12) - 1.12 * 1.12) < 1e-9, '+12 % de dégâts par cycle');
   assert.ok(M12.scaleDmg(30) / M12.scaleDmg(12) < 2, 'au cycle 6, les coups n’ont même pas doublé');
   /* centaines de milliers, millions, milliards, puis e12 et plus */
-  const boss = f => E12.startCombat(run(), 'medusa', f).enemy.maxHp, hp = [15, 18, 21, 24, 27, 30, 33, 36].map(boss);
+  const boss = f => E12.startCombat(run(), 'medusa', f).enemy.maxHp, hp = [15, 18, 21, 24, 27, 30, 33, 36, 39, 42].map(boss);
   assert.ok(hp.every((x, k) => !k || x > hp[k - 1] * 5), 'chaque Boss de cycle est un mur plus haut : ' + hp.map(Runes.fmt).join(' '));
-  assert.ok(hp[1] >= 1e5 && hp[2] >= 1e6 && hp[4] >= 1e9 && hp[6] >= 1e12, hp.map(Runes.fmt).join(' '));
-  assert.match(Runes.fmt(hp[1]), /k$/); assert.match(Runes.fmt(hp[2]), /M$/); assert.match(Runes.fmt(hp[4]), /B$/); assert.match(Runes.fmt(boss(45)), /^\d(\.\d+)?e\d+$/);
+  assert.ok(hp[1] >= 1e5 && hp[2] >= 1e6 && hp[6] >= 1e9 && hp[9] >= 1e12, hp.map(Runes.fmt).join(' '));
+  assert.match(Runes.fmt(hp[1]), /k$/); assert.match(Runes.fmt(hp[2]), /M$/); assert.match(Runes.fmt(hp[6]), /B$/); assert.match(Runes.fmt(hp[9]), /T$/); assert.match(Runes.fmt(boss(60)), /^\d(\.\d+)?e\d+$/);
   assert.ok(Number.isFinite(boss(120)) && boss(120) > 0, 'aucun dépassement, même très loin');
 });
 test('v12.10 Mode Infini : le Biome change à chaque cycle, le Boss du cycle est le sien, le Biome de départ est gardé', () => {
@@ -1509,4 +1509,25 @@ test('v12.10 : le plus gros lancer de la run est gardé (total d’une barre lan
   assert.equal(done.stats.maxLaunch, 130);
   const old = E12.finishCombat({...r0, stats: {...r0.stats, maxLaunch: undefined}}, {...E12.startCombat(r0, 'loup', 1), over: 'win'});
   assert.ok(Number.isFinite(old.stats.maxLaunch), 'une ancienne sauvegarde sans ce champ reste saine');
+});
+
+/* ---------- v12.10.2 : passe d'équilibrage ---------- */
+test('v12.10.2 Titan : chaque Lancer de barre avec une Épée coûte 6 % des PV max par Titan, jamais le dernier PV', () => {
+  const start = runes => { const c = E12.startCombat(run({runes}), 'golem', 1, {flat: true}); c.hand = ['epee', 'epee', 'or', 'or', 'or'].map(f => ({f, lock: false})); return c; };
+  const one = E12.act(start(bar5('titan')), {type: 'volley'}), paid = one.events.filter(e => e.t === 'titan');
+  assert.deepEqual(paid.map(e => e.cost), [Math.round(one.state.player.maxHp * Runes.TITAN_COST)], 'une seule fois par Lancer, quel que soit le nombre d’Épées');
+  assert.equal(Runes.TITAN_COST, .06);
+  const two = E12.act(start(bar5('miroir', 'titan')), {type: 'volley'});
+  assert.equal(two.events.filter(e => e.t === 'titan').length, 2, 'un Titan copié se paie aussi');
+  const none = start(bar5('titan')); none.hand = ['bouclier', 'or', 'or', 'or', 'or'].map(f => ({f, lock: false}));
+  assert.equal(E12.act(none, {type: 'volley'}).events.filter(e => e.t === 'titan').length, 0, 'sans Épée, rien à payer');
+  const low = start(bar5('titan')); low.player.hp = 3;
+  const out = E12.act(low, {type: 'volley'});
+  assert.deepEqual(out.events.filter(e => e.t === 'titan').map(e => e.cost), [2], 'il laisse toujours 1 PV');
+});
+test('v12.10.2 : les coups d’overkill comptent dans le plus gros Lancer', () => {
+  const c = E12.startCombat(run({runes: bar5('titan')}), 'golem', 1, {flat: true}); c.enemy.hp = 1; c.hand = ['epee', 'epee', 'epee', 'epee', 'epee'].map(f => ({f, lock: false}));
+  const out = E12.act(c, {type: 'volley'}), hits = out.events.filter(e => e.t === 'hit');
+  assert.equal(out.state.over, 'win'); assert.ok(hits.some(h => h.overkill));
+  assert.equal(out.state.stats.maxLaunch, hits.reduce((a, h) => a + h.dmg, 0), 'le Total affiché, overkill compris');
 });

@@ -152,13 +152,13 @@ test('Mode Infini (v12.5, courbe v12.10) : les étages s’ajoutent sans fin et 
   assert.equal(MapGen.scale(1), 1);
   assert.equal(MapGen.scale(6), 1.45);
   assert.equal(MapGen.scale(12), 1.99);
-  assert.ok(Math.abs(MapGen.scale(13) / MapGen.scale(12) - 1.8) < 1e-9);
-  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(17) - 2.3) < 1e-9);
+  assert.ok(Math.abs(MapGen.scale(13) / MapGen.scale(12) - 1.5) < 1e-9);
+  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(17) - 1.8) < 1e-9);
   assert.ok(Math.abs(MapGen.scaleDmg(15) / MapGen.scaleDmg(12) - 1.12) < 1e-9, 'les coups, eux, ne montent que de 12 % par cycle');
   /* un Boss de l'Abîme a des PV à croissance exponentielle, et l'affichage reste lisible */
   const hero = Engine.playerStats({level: 30, endurance: 20, weaponBonus: .2, power: 20});
   const deep = f => Engine.startCombat(Engine.newRun({seed: 1, player: hero}), 'medusa', f).enemy.maxHp;
-  assert.ok(deep(15) > deep(12) * 5 && deep(21) > 1e6 && deep(27) > 1e9, `${deep(12)} puis ${deep(15)} puis ${deep(21)}`);
+  assert.ok(deep(15) > deep(12) * 3 && deep(21) > 1e6 && deep(33) > 1e9, `${deep(12)} puis ${deep(15)} puis ${deep(21)}`);
   assert.match(Runes.fmt(deep(21)), /^[\d.]+(M|B|T)$|e/);
   assert.deepEqual(MapGen.extend(MapGen.generate(9)), MapGen.extend(MapGen.generate(9)));
 });
@@ -318,11 +318,11 @@ test('Or : Lingot compte l’Or possédé, Midas paie chaque critique', () => {
   assert.equal(Engine.finishCombat(run({gold: 40}), {...hammer.state, over: 'win'}).gold, 55 + 5, '55 Or, plus 5 d’intérêts');
 });
 
-test('Lien du Familier donne du Bouclier et ×1,5 sur la prochaine attaque ; Titan coûte 10 % des PV à l’Attaque d’arme', () => {
+test('Lien du Familier donne du Bouclier et ×1,5 sur la prochaine attaque ; Titan double les dégâts (son coût se paie au Lancer de barre, v12.10.2)', () => {
   const bond = play(fight({player: player({familiar: 'heal'}), runes: bar('familier', 'bastion')}, 'chevalier'), 'endTurn', 'endTurn', 'basic', 'basic');
   assert.deepEqual(hits(bond.events).map(h => h.dmg), [33, 22]);
   const titan = play(fight({runes: bar('titan')}, 'chevalier'), 'weapon');
-  assert.equal(titan.state.player.hp, titan.state.player.maxHp - Math.floor(titan.state.player.maxHp * .1));
+  assert.equal(titan.state.player.hp, titan.state.player.maxHp);
   assert.equal(hits(titan.events)[0].dmg, Math.round(22 * 2.6 * 2));
 });
 
@@ -518,7 +518,8 @@ test('avec un vrai combo de Runes, chaque Élite et chaque Boss peut être battu
   for (const skill of ['casual', 'expert']) { Sim.setSkill(skill);
     for (const [who, hero] of Object.entries(HEROES)) for (const enemy of [...MapGen.ELITES, ...MapGen.BOSSES]) {
       const wins = builds.filter(build => [1, 2, 3, 4, 5].filter(seed => Sim.fight({...Engine.newRun({seed: seed * 101, player: hero}), runes: bar(...build)}, enemy, FLOOR[enemy] || 6, false).c.over === 'win').length >= 3).length;
-      assert.ok(wins >= 2, `${skill}, ${who} contre ${enemy} : ${wins} combos gagnants sur 3`);
+      /* v12.10.2 : Boss et Gardien renforcés. Un joueur moyen doit garder au moins un combo gagnant sur trois, un expert deux. */
+      assert.ok(wins >= (skill === 'casual' ? 1 : 2), `${skill}, ${who} contre ${enemy} : ${wins} combos gagnants sur 3`);
     } }
   Sim.setSkill('expert');
 });
@@ -550,7 +551,8 @@ test('une seule Parade ne bloque plus un coup normal de monstre, et les monstres
   const mine = Engine.playerStats({level: 50});
   const wolf = Engine.startCombat(Engine.newRun({seed: 1, player: {...mine, baseDmg: 35}}), 'loup', 1);
   /* v12.4 : fini les sacs à PV, un monstre normal a environ 1,5 fois moins de PV qu'en v12.3 (520 à 610) */
-  assert.ok(wolf.enemy.maxHp >= 340 && wolf.enemy.maxHp <= 420, `loup pour 35 dégâts de base : ${wolf.enemy.maxHp} PV`);
+  /* v12.10.2 : ×3,0 au lieu de ×2,3 pour que le combat dure plus d'un tour et demi */
+  assert.ok(wolf.enemy.maxHp >= 450 && wolf.enemy.maxHp <= 540, `loup pour 35 dégâts de base : ${wolf.enemy.maxHp} PV`);
   assert.ok(Engine.intentView(wolf).dmg * 2 >= 40, 'il frappe à 40 ou plus pour 300 PV');
 });
 
@@ -1023,9 +1025,13 @@ test('Pack 2 · alchimie : Alambic, Collectionneur, Érudit, Catalyseur', () => 
   assert.equal(lastHit(play(still.state, 'basic')).dmg, Math.round(22 * 1.25));
   const twice = Engine.act({...still.state, potions: ['soin', null]}, {type: 'potion', slot: 0});
   assert.equal(lastHit(play(twice.state, 'basic')).dmg, Math.round(22 * 1.5), 'chaque Potion bue compte');
-  assert.equal(dmg(one('collection'), {relics: 3}), 20 * 1.15 ** 3);
+  /* v12.10.2 : ×1,12 par Relique, 6 Reliques comptées au plus ; un Collectionneur copié ou en double ne vaut que la moitié après le premier */
+  assert.ok(Math.abs(dmg(one('collection'), {relics: 3}) - 20 * 1.12 ** 3) < 1e-9);
   assert.equal(dmg(one('collection'), {relics: 0}), 20);
-  assert.equal(lastHit(play(fight({runes: one('collection'), relics: ['jeton', 'bourse']}, 'chevalier'), 'basic')).dmg, Math.round(22 * 1.15 * 1.15));
+  assert.ok(Math.abs(dmg(one('collection'), {relics: 9}) - 20 * 1.12 ** 6) < 1e-9, 'plafond à 6 Reliques');
+  { const m = 1.12 ** 4, two = dmg(bar('collection', 'collection'), {relics: 4}), copied = dmg(bar('miroir', 'collection'), {relics: 4});
+    assert.ok(Math.abs(two - 20 * m * (1 + (m - 1) * .5)) < 1e-9 && Math.abs(copied - two) < 1e-9, 'le 2e effet ne vaut que la moitié, en double comme en copie'); }
+  assert.equal(lastHit(play(fight({runes: one('collection'), relics: ['jeton', 'bourse']}, 'chevalier'), 'basic')).dmg, Math.round(22 * 1.12 * 1.12));
   assert.ok(Math.abs(dmg(one('erudit'), {scrolls: 4}) - 20 * 1.2 ** 4) < 1e-9, 'v12.5 : ×1,2 par niveau');
   assert.equal(lastHit(play(fight({runes: one('erudit'), mastery: {parry: 2, skill: 1}}, 'chevalier'), 'basic')).dmg, Math.round(22 * 1.2 ** 3));
   let made = 0;
@@ -1271,7 +1277,7 @@ test('Biomes : un combat se joue de bout en bout dans chaque Biome, pour les tro
 test('Gardien : une Élite renforcée, qui laisse le choix entre 3 Reliques de Boss différentes', () => {
   const r = {...Engine.newRun({seed: 5, player: HEROES.confirme}), rng: 5};
   const plain = Engine.startCombat(r, 'chevalier', 6), guard = Engine.startCombat(r, 'chevalier', 6, {guardian: true});
-  assert.ok(Math.abs(guard.enemy.maxHp - plain.enemy.maxHp * 1.1) <= 1);
+  assert.ok(Math.abs(guard.enemy.maxHp - plain.enemy.maxHp * Engine.TUNE.guardianHp) <= 1 && Engine.TUNE.guardianHp === 1.5, 'v12.10.2 : Gardien à ×1,5 PV');
   assert.equal(guard.guardian, true);
   for (let seed = 1; seed <= 60; seed++) {
     const {reward} = Engine.rollReward({...r, rng: seed}, 'guardian');
@@ -1786,7 +1792,7 @@ test('10.5.46 / v12.5 : dans l’Abîme, les PV montent bien plus vite que les d
   assert.equal(MapGen.scaleDmg(12), MapGen.scale(12));
   assert.equal(MapGen.scaleDmg(5), MapGen.scale(5));
   assert.ok(Math.abs(MapGen.scaleDmg(18) / MapGen.scaleDmg(12) - Math.pow(1.12, 2)) < 1e-9);
-  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(12) - Math.pow(1.8, 3) * Math.pow(2.3, 3)) < 1e-9, 'v12.10 : ×1,8 par étage au cycle 1, ×2,3 au cycle 2');
+  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(12) - Math.pow(1.5, 3) * Math.pow(1.8, 3)) < 1e-9, 'v12.10.2 : ×1,5 par étage au cycle 1, ×1,8 au cycle 2');
   const at = floor => Engine.startCombat(run(), 'devoreur', floor);
   assert.ok(at(18).enemy.maxHp / at(12).enemy.maxHp > 5.9);
   assert.ok(at(18).enemy.scale / at(12).enemy.scale < 3.1);

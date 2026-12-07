@@ -7,9 +7,11 @@ const RogueMap = (() => {
   /* v12.10 « Mode Infini » : un cycle = 3 étages, clos par un Boss. Les PV sont multipliés à CHAQUE étage par INFINITE_GROWTH + INFINITE_ACCEL × (cycle − 1) :
      ×1,8 par étage au cycle 1, ×2,3 au cycle 2, ×2,8 au cycle 3... la courbe s'accélère (centaines de milliers, millions, milliards, puis e12).
      Les coups, eux, ne prennent que +12 % par cycle : on perd contre le mur de PV, pas sur un coup fatal. */
-  const CYCLE = 3, INFINITE_GROWTH = 1.8, INFINITE_ACCEL = .5, INFINITE_DMG = 1.12;
+  /* v12.10.2 : courbe adoucie pour que les bons builds voient les milliards. ×1,5 par étage au cycle 1, ×1,8 au cycle 2, puis +0,05 par cycle (×1,85, ×1,9...) */
+  const CYCLE = 3, INFINITE_GROWTH = 1.5, INFINITE_ACCEL = .3, INFINITE_SOFT = 2, INFINITE_SOFT_ACCEL = .05, INFINITE_DMG = 1.12;
+  const INF = {growth: INFINITE_GROWTH, accel: INFINITE_ACCEL, soft: INFINITE_SOFT, softAccel: INFINITE_SOFT_ACCEL, dmg: INFINITE_DMG};
   const cycleOf = floor => floor > FLOORS ? Math.ceil((floor - FLOORS) / CYCLE) : 0;
-  const growth = cycle => INFINITE_GROWTH + INFINITE_ACCEL * (Math.max(1, cycle) - 1);
+  const growth = cycle => { const c = Math.max(1, cycle); return INF.growth + INF.accel * (Math.min(c, INF.soft) - 1) + INF.softAccel * Math.max(0, c - INF.soft); };
   const MOBS = ['loup', 'golem', 'araignee', 'sentinelle', 'spectre'];
   const ELITES = ['chevalier', 'hydre', 'alchimiste'];
   /* BOSSES : ceux des Catacombes. ALL_BOSSES : tous, pour le Mode Infini (ceux des Biomes compris). */
@@ -116,7 +118,7 @@ const RogueMap = (() => {
   /* PV des ennemis : +9 % par étage jusqu'au Boss (×2 à l'étage 12), puis la courbe du Mode Infini (v12.10) */
   const scale = floor => { if (floor <= FLOORS) return 1 + FLOOR_GROWTH * (floor - 1); let x = 1 + FLOOR_GROWTH * (FLOORS - 1); for (let f = FLOORS + 1; f <= floor; f++) x *= growth(cycleOf(f)); return x; };
   /* Dégâts des ennemis : comme les PV jusqu'au Boss, puis +12 % par cycle seulement en Mode Infini */
-  const scaleDmg = floor => floor <= FLOORS ? scale(floor) : scale(FLOORS) * Math.pow(INFINITE_DMG, (floor - FLOORS) / CYCLE);
+  const scaleDmg = floor => floor <= FLOORS ? scale(floor) : scale(FLOORS) * Math.pow(INF.dmg, (floor - FLOORS) / CYCLE);
 
   const node = (map, id) => map.floors.flat().find(n => n.id === id) || null;
   const choices = (map, currentId) => currentId ? (node(map, currentId)?.next || []).map(id => node(map, id)) : map.floors[0].slice();
@@ -143,7 +145,7 @@ const RogueMap = (() => {
     return problems;
   }
 
-  return {FLOORS, MID, MOBS, ELITES, BOSSES, ALL_BOSSES, TYPES, CYCLE, INFINITE_GROWTH, INFINITE_ACCEL, INFINITE_DMG, cycleOf, growth, rng, step, generate, extend, scale, scaleDmg, node, choices, validate};
+  return {FLOORS, MID, MOBS, ELITES, BOSSES, ALL_BOSSES, TYPES, INF, CYCLE, INFINITE_GROWTH, INFINITE_ACCEL, INFINITE_DMG, cycleOf, growth, rng, step, generate, extend, scale, scaleDmg, node, choices, validate};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueMap;

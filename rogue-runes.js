@@ -83,7 +83,7 @@ const RogueRunes = (() => {
       'Chaque relance de Boutique ajoute +#× dégâts à cette Rune pour toute la run.', 'Each Shop reroll adds +#× damage to this Rune for the whole run.',
       'Dépenser 110 Or ou plus dans une seule boutique', 'Spend 110 or more Gold in a single shop'),
     R('titan', 'Rune Titan', 'Titan Rune', 'epic', 150, 'gold', mul(2),
-      'Multiplie tes dégâts par ×#, mais chaque Attaque d’arme te coûte 10 % de tes PV actuels.', 'Multiplies your damage by ×#, but each Weapon attack costs 10% of your current HP.',
+      'Multiplie tes dégâts par ×#, mais chaque Lancer de barre qui contient une Épée te coûte 6 % de tes PV max (jamais ton dernier PV).', 'Multiplies your damage by ×#, but each bar Launch that holds a Sword costs you 6% of your max HP (never your last HP).',
       'Faire 1 000 dégâts ou plus en un seul coup', 'Deal 1,000 or more damage in a single hit'),
 
     /* ---- Pack 2 : 24 Runes. Celles qui grandissent pendant la run gardent leur compteur dans rune.n (rune.on pour le Phénix). ---- */
@@ -98,8 +98,8 @@ const RogueRunes = (() => {
       'Infliger 3 critiques dans le même tour', 'Land 3 crits in the same turn'),
     R('alambic', 'Rune Alambic', 'Alembic Rune', 'common', 55, 'alch', {v: .25, p: .375},
       'Chaque Potion bue te donne +#% de dégâts jusqu’à la fin du combat et +1 Relance.', 'Each Potion you drink gives +#% damage until the end of the fight and +1 Reroll.'),
-    R('collection', 'Rune Collectionneur', 'Collector Rune', 'rare', 90, 'alch', mul(1.15),
-      '×# dégâts pour chaque Relique que tu possèdes.', '×# damage for each Relic you own.'),
+    R('collection', 'Rune Collectionneur', 'Collector Rune', 'rare', 90, 'alch', {v: 1.12, p: 1.18},
+      '×# dégâts pour chaque Relique que tu possèdes (6 Reliques comptées au plus). Copiée ou en double, chaque effet après le premier ne vaut que la moitié.', '×# damage for each Relic you own (6 Relics counted at most). Copied or doubled, each effect after the first is worth only half.'),
     R('erudit', 'Rune Érudit', 'Scholar Rune', 'rare', 85, 'alch', mul(1.2),
       '×# dégâts pour chaque niveau de Maîtrise gagné par Parchemin durant la run.', '×# damage for each Mastery level gained from a Scroll during the run.'),
     R('catalyseur', 'Rune Catalyseur', 'Catalyst Rune', 'epic', 130, 'alch', {v: .5, p: .75},
@@ -231,13 +231,14 @@ const RogueRunes = (() => {
      {kind: 'damage'|'shield', action: 'basic'|'skill'|'weapon'|'riposte'|'parry', base, hitsThisTurn, tempo (bool),
       retriggers, shield, enemyBleed, gold, famCharge (bool), rerolled (bool), critChance, scale: {d, s}}
      Retour : {total, critChance, critMult, steps[], used: {famCharge}} — steps sert aux animations (une entrée par Rune qui a agi). */
+  const COLLECT_CAP = 6, COLLECT_NEXT = .5, TITAN_COST = .06;
   function evaluate(slots, ctx, disabledSlot = -1) {
     const eff = effective(slots, disabledSlot);
     let total = ctx.base, critChance = ctx.critChance || 0, critMult = 2, critAdd = 0, usedFam = false, forceCrit = false, nextCrit = 0;
     const rolls = (ctx.rolls || []).slice(), proc = ctx.proc || [];
     const steps = [];
     /* pw : puissance de l'effet en cours. 1 en temps normal, 0,5 ou 0,75 quand l'Écho Runique rejoue sa voisine. */
-    let pw = 1;
+    let pw = 1, collected = 0;
     const plus = (r, n) => { if (pw !== 1) n = Math.round(n * pw); if (!n) return; total += n; steps.push({slot: r.slot, id: r.id, op: '+', value: n, total, ...(pw !== 1 ? {echo: true} : {})}); };
     const times = (r, m) => { if (pw !== 1) m = 1 + (m - 1) * pw; if (m === 1) return; total *= m; steps.push({slot: r.slot, id: r.id, op: '×', value: m, total, ...(pw !== 1 ? {echo: true} : {})}); };
     const crit = (r, n) => { critChance += n * pw; steps.push({slot: r.slot, id: r.id, op: 'crit', value: n * pw, total}); };
@@ -271,7 +272,8 @@ const RogueRunes = (() => {
         case 'scalpel': critAdd += v * r.n * pw; break;
         case 'destin': { const roll = rolls.length ? rolls.shift() : 1; if (roll < 1 / 3) times(r, v); else nextCrit += val(r, 'c') * pw; break; }
         case 'alambic': if (ctx.potions) times(r, 1 + v * ctx.potions); break;
-        case 'collection': if (ctx.relics) times(r, Math.pow(v, ctx.relics)); break;
+        /* v12.10.2 : 6 Reliques comptées au plus ; dans un même coup, chaque Collectionneur après le premier (double, Miroir, Réminiscence) ne vaut que la moitié */
+        case 'collection': if (ctx.relics) { const m = Math.pow(v, Math.min(COLLECT_CAP, ctx.relics)); times(r, collected++ ? 1 + (m - 1) * COLLECT_NEXT : m); } break;
         case 'erudit': if (ctx.scrolls) times(r, Math.pow(v, ctx.scrolls)); break;
         case 'sablier_noir': if (ctx.action === 'weapon') times(r, v); break;
         case 'horloge': if (proc.includes(r.src)) times(r, v); break;
@@ -322,7 +324,7 @@ const RogueRunes = (() => {
   const price = rune => { const d = BY_ID[rune.id]; return Math.round(d.price * (rune.plus ? 1.5 : 1)) + (EDITIONS[rune.ed] ? EDITIONS[rune.ed].price : 0); };
   /* Les Runes de départ : ni verrouillées, ni Légendaires */
   const starters = () => CATALOG.filter(r => !r.locked && r.rarity !== 'legendary').map(r => r.id);
-  return {GOLD_CAP, SLOTS, MAX_SLOTS, EDITIONS, STACKS, CLOCK, status, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
+  return {COLLECT_CAP, COLLECT_NEXT, TITAN_COST, GOLD_CAP, SLOTS, MAX_SLOTS, EDITIONS, STACKS, CLOCK, status, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueRunes;

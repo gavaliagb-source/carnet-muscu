@@ -16,8 +16,10 @@ const RogueEngine = (() => {
   /* v12.4 « Rythme & Économie » : fini les sacs à PV. PV ÷1,5 (normal), ÷2,4 (Élite, Gardien), ÷1,4 (Boss) ; coups relevés pour garder le même taux de victoire
      (simulation de runs entières, scripts/rogue-sim.js). v12.3 : hp {mob: 3.4, elite: 4.8, boss: 6}, dmg {mob: 1.9, elite: 1.5, boss: 1.2}, Fureur +10 % dès le tour 8. */
   /* v12.5 « Rupture & Abîme » : PV des étages 1 à 3 inchangés, puis courbe de fin de run (late) ; coups ajustés pour 5 emplacements de Runes.
-     Simulation (scripts/rogue-sim.js) : victoire ~33 % (joueur moyen) et ~58 % (expert), Normal ~2 tours, Élite ~4, Boss ~7. */
-  const TUNE = {refDmg: 20, refHp: 110, hp: {mob: 2.3, elite: 2.0, boss: 4.2}, dmg: {mob: 1.9, elite: 1.95, boss: 1.15}, guard: 1.6,
+     Simulation v12.10.2 (scripts/rogue-sim.js --smart, 6 000 runs) : joueur optimisé 60-63 % en expert et 36-39 % en jeu moyen, Normal ~2,3 tours, Élite ~2,7, Boss ~3,8.
+     L'ancien joueur simulé (achète la Rune la plus chère, ne range jamais sa barre) tombe à 27-31 % en expert et 12-17 % en jeu moyen. */
+  /* v12.10.2 (6 000 runs d'un joueur optimisé) : ennemis normaux ×3,0 au lieu de 2,3 et courbe de fin de run plus raide pour eux, Boss ×6,5 au lieu de 4,2, Gardien ×1,5 au lieu de 1,1 */
+  const TUNE = {guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.0, boss: 6.5}, dmg: {mob: 1.9, elite: 1.95, boss: 1.15}, guard: 1.6,
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 15 % plus fort à chaque tour après le 5e (combats plus courts), et 2 tours plus tard le Bouclier commence à céder. */
@@ -27,7 +29,7 @@ const RogueEngine = (() => {
        gold : Or d'une face Or. spikes : dégâts renvoyés par un Bouclier Épineux. skillAt : nombre de Surcharges qui déclenche la Compétence de classe. */
     /* v12.5 : courbe de fin de run (5 emplacements de Runes et synergies). Étages 1 à 3 : PV de la v12.4. Ensuite, les PV montent plus vite :
        ×(1 + k × (étage − 3)^pow) selon le rang [k, pow] : bien plus raide pour les Élites et le Gardien. Au-delà du Boss (l'Abîme), c'est la croissance de RogueMap.scale qui prend le relais. */
-    late: {from: 3, mob: [.1, 1.3], elite: [.35, 1], boss: [.08, 1.3]},
+    late: {from: 3, mob: [.55, 1.3], elite: [.35, 1], boss: [.08, 1.3]},
     dice: {sword: .5, shield: .45, over: .25, overCrit: .1, poison: .5, poisonKeep: 1, gold: 3, spikes: .5, skillAt: 2,
       /* v12.8 : Emballement. Dans un même Lancer de barre, chaque coup après le premier frappe 12 % plus fort que le précédent, et ça se cumule
          (×1,12, ×1,25, ×1,40…). Trois Épées y gagnent peu ; une cascade de redéclenchements s'envole. */
@@ -181,7 +183,7 @@ const RogueEngine = (() => {
   }
   /* Intérêts : après une victoire, +5 Or par tranche de 50 Or de run déjà en poche, 25 au plus */
   const INTEREST = {per: 50, gain: 5, cap: 25};
-  const POISON = .8, POTION_BOOST = 1.5, GUARDIAN_HP = 1.1;
+  const POISON = .8, POTION_BOOST = 1.5, GUARDIAN_HP = TUNE.guardianHp;
   /* Biomes : un décor, un Boss attitré, une règle et des familles de Runes favorisées. Les Catacombes sont le mode classique. */
   const BIOMES = {
     catacombes: {name: ['Les Catacombes Runiques', 'The Runic Catacombs'], rule: ['Mode classique', 'Classic mode'], boss: null, loot: [],
@@ -321,7 +323,7 @@ const RogueEngine = (() => {
     const def = ENEMIES[enemyId];
     if (!def) throw new Error('unknown-enemy');
     const floorScale = MapGen.scale(floor), dmgScale = MapGen.scaleDmg(floor), tm = opts.flat ? tierMods(1) : mods(run), hard = (opts.hard || 1);
-    const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? GUARDIAN_HP : 1);
+    const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? TUNE.guardianHp : 1);
     const byDmg = opts.flat ? 1 : run.player.baseDmg / TUNE.refDmg, byHp = opts.flat ? 1 : (run.player.scaleHp || run.player.maxHp) / TUNE.refHp;
     const lateK = opts.flat ? 1 : lateHp(floor, def.tier);
     const hp = Math.round(def.hp * floorScale * hard * tough * lateK * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]));
@@ -735,7 +737,6 @@ const RogueEngine = (() => {
   }
   function playWeapon(c, ev, m = 1) {
     const w = WEAPONS[c.player.weapon], p = c.player, list = eff(c);
-    for (let i = 0; i < Runes.count(list, 'titan'); i++) { const cost = Math.floor(p.hp * .1); p.hp -= cost; ev.push({t: 'titan', cost}); }
     for (let i = 0; i < (w.hits || 1) && !c.over; i++) hit(c, ev, {action: 'weapon', mult: (w.mult || WEAPON_MULT) * ML(c, 'weapon') * m, pierce: w.pierce || 0, forceCrit: !!w.crit});
     if (w.bleed) applyBleed(c, ev, flat(c, w.bleed));
     const factor = Runes.prod(list, 'hemorragie');
@@ -760,6 +761,8 @@ const RogueEngine = (() => {
     const g = clone(c); g.over = null; g.ev = [];
     g.enemy.hp = g.enemy.maxHp = Number.MAX_VALUE; g.enemy.guard = 0; g.enemy.stunned = false;
     play(g);
+    /* v12.10.2 : les coups d'overkill comptent dans le plus gros Lancer de la run (c'est le Total affiché) */
+    c.stats.maxLaunch = Math.max(c.stats.maxLaunch || 0, g.stats.maxLaunch || 0);
     const shown = g.ev.filter(e => e.t === 'hit' || e.t === 'retrigger').map(e => ({...e, overkill: true}));
     if (!shown.length) return;
     const k = ev.findIndex(e => e.t === 'win'), won = k >= 0 ? ev.splice(k, 1)[0] : null;
@@ -798,6 +801,8 @@ const RogueEngine = (() => {
     const sword = (c, ev, d, n) => {
       /* Face Croissance : son compteur s'ajoute aux dégâts de base, puis il monte */
       const def = Dice.FACES[d.f], bonus = def.grow ? (c.grow || [])[d.i] || 0 : 0, mult = T.sword * d.x * m('E') + bonus / c.player.baseDmg;
+      /* v12.10.2 Titan : chaque Lancer qui contient une Épée coûte 6 % des PV max par Titan (copies comprises), sans jamais prendre le dernier PV */
+      if (n === 0) for (let i = 0; i < Runes.count(eff(c), 'titan'); i++) { const cost = Math.max(0, Math.min(c.player.hp - 1, Math.round(c.player.maxHp * Runes.TITAN_COST))); if (cost) { c.player.hp -= cost; ev.push({t: 'titan', cost}); } }
       if (n === 0 && c.turn >= c.weaponReadyTurn) { ev.push({t: 'weapon'}); playWeapon(c, ev, mult); } else playBasic(c, ev, mult);
       c.actionsThisTurn++;
       if (def.grow) { c.grow = c.grow || c.dice.map(() => 0); c.grow[d.i] = (c.grow[d.i] || 0) + flat(c, def.grow); ev.push({t: 'grow', die: d.i, total: c.grow[d.i]}); }
