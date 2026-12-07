@@ -17,9 +17,11 @@ const RogueRunes = (() => {
   const capacity = (runes, extra = 0) => Math.min(MAX_SLOTS, SLOTS + extra + (runes || []).filter(r => r && r.ed === 'neg').length);
   /* Remet la barre à la bonne longueur. null si elle contient plus de Runes que d'emplacements. */
   function fit(runes, extra = 0) {
-    /* v12.9.2 : les Runes sont toujours tassées vers la gauche, sans trou au milieu de la barre. L'ordre entre elles ne change pas. */
-    const list = (runes || []).filter(Boolean), cap = capacity(list, extra);
-    if (list.length > cap) return null;
+    /* v12.10.5 : chaque Rune garde l'emplacement choisi par le joueur (il peut laisser une case vide exprès, pour isoler un Miroir par exemple).
+       Seules les ventes et les Épurations referment le trou qu'elles créent (rogue-engine.js). */
+    const list = (runes || []).slice(), cap = capacity(list, extra);
+    if (list.filter(Boolean).length > cap) return null;
+    while (list.length > cap) list.splice(list.lastIndexOf(null), 1);
     while (list.length < cap) list.push(null);
     return list;
   }

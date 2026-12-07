@@ -1639,7 +1639,7 @@ async function main() {
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.arcana = ['etoile', null]; r.arcanaNeg = []; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
     await page.click('#rogue .dnjarcbar [data-rg="tip"][data-k="j0"]'); await page.click('#rogue .dnjpopf [data-rg="usearc"]');
     assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.arcana, r.phase, Object.values(r.combos || {}).reduce((a, n) => a + n, 0) >= 1, !!document.querySelector('#rogue .dnjcamp')]; }), [[null, null], 'camp', true, true]);
-    /* v12.10.3 : en Boutique, glisser une Rune vers une case vide tout à droite ne laisse aucun trou */
+    /* v12.10.5 : en Boutique, une Rune glissée vers la 5e case (vide) y reste : le joueur place ses Runes où il veut */
     await page.setViewportSize({width: 390, height: 844});
     await page.evaluate(() => { const E = RogueEngine, r = S.rogue.run; S.rogue.combat = null; r.pending = null; r.gold = 50; r.runes = RogueRunes.fit([{id: 'pacte'}, {id: 'echo'}]); const o = E.openShop(r, RogueRunes.starters(), 'combat'); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'combat'}); RogueUI.draw(); });
     await page.waitForTimeout(300);
@@ -1648,7 +1648,7 @@ async function main() {
       const mid = await page.evaluate(() => { const s = document.querySelector('#rogue [data-rg-slot="0"]').getBoundingClientRect(), two = document.querySelector('#rogue [data-rg-slot="2"]').getBoundingClientRect(); return s.left + s.width / 2 - two.left; });
       assert.ok(mid > 0, 'v12.10.4 : pendant le geste, la Rune suit le doigt jusqu’aux cases vides : ' + mid);
       await page.mouse.up(); await page.waitForFunction(() => !document.querySelector('#rogue.dragging')); await page.waitForTimeout(250);
-      assert.deepEqual(await page.evaluate(() => S.rogue.run.runes.map(r => r && r.id)), ['echo', 'pacte', null, null, null], 'les Runes restent tassées à gauche'); }
+      assert.deepEqual(await page.evaluate(() => S.rogue.run.runes.map(r => r && r.id)), [null, 'echo', null, null, 'pacte'], 'la Rune reste dans la case où on l’a lâchée'); }
 
     /* v12.9.2 : illustrations de Boutique, Rune trouvée en premier, sélecteur de faces clair, bannière Total compacte */
     for (const [vw, vh] of [[390, 844], [360, 640]]) {

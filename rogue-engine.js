@@ -940,14 +940,15 @@ const RogueEngine = (() => {
     rollEnemyDice(c, ev);
   }
 
-  /* v12.10.3 : la barre de Runes n'a jamais de trou. Tout déplacement (glisser-déposer, y compris vers une case vide) retasse les Runes vers la gauche. */
   const packRunes = list => { const held = list.filter(Boolean); return [...held, ...Array(list.length - held.length).fill(null)]; };
-  /* Déplace la Rune de l'emplacement from vers to, puis tasse. Un dépôt sur une case vide la range donc juste après la dernière Rune. */
+  /* v12.10.5 : le joueur place ses Runes où il veut, cases vides comprises. Déposée sur une case vide, la Rune y va et rien d'autre ne bouge ;
+     déposée sur une autre Rune, elle prend sa place et les Runes entre les deux se décalent d'un cran. */
   function moveRune(runes, from, to) {
     const list = (runes || []).slice();
-    if (!list[from] || from === to || to < 0 || to > list.length - 1) return packRunes(list);
+    if (!list[from] || from === to || to < 0 || to > list.length - 1) return list;
+    if (!list[to]) { list[to] = list[from]; list[from] = null; return list; }
     list.splice(to, 0, list.splice(from, 1)[0]);
-    return packRunes(list);
+    return list;
   }
   /* Point d'entrée unique du combat. action = {type: 'basic'|'parry'|'skill'|'weapon'|'endTurn'} ou {type: 'reorder', order: [2, 0, 1, 3]} */
   function act(combat, action) {
@@ -958,7 +959,7 @@ const RogueEngine = (() => {
     if (type === 'reorder') {
       const order = action.order || [];
       if (order.length !== c.runes.length || [...order].sort().join() !== c.runes.map((_, k) => k).join()) return refuse('order');
-      c.runes = packRunes(order.map(i => c.runes[i] || null));
+      c.runes = order.map(i => c.runes[i] || null);
       return {state: c, events: [{t: 'reorder', order}]};
     }
     if (type === 'potion') {
@@ -1523,7 +1524,8 @@ const RogueEngine = (() => {
   /* Épurer (Feu de camp) : retire une Rune pour de bon, contre +6 % de PV max */
   function purge(run, slot) {
     if (!run.runes[slot]) return null;
-    const list = run.runes.slice(); list[slot] = null;
+    /* la Rune retirée ne laisse pas de trou : celles de droite se décalent d'un cran (les cases vides voulues ailleurs restent) */
+    const list = run.runes.slice(); list.splice(slot, 1); list.push(null);
     const runes = fitRunes(run, list);
     if (!runes) return null;
     const before = run.player.maxHp, maxHp = Math.round(before * (1 + SHOP.purge));
@@ -1541,7 +1543,8 @@ const RogueEngine = (() => {
   function shopSell(run, slot) {
     const rune = run.runes[slot];
     if (!rune) return {error: 'empty'};
-    const list = run.runes.slice(); list[slot] = null;
+    /* la Rune retirée ne laisse pas de trou : celles de droite se décalent d'un cran (les cases vides voulues ailleurs restent) */
+    const list = run.runes.slice(); list.splice(slot, 1); list.push(null);
     const runes = fitRunes(run, list);
     /* Vendre une Négative alors que sa place en plus est occupée : il faut d'abord libérer un emplacement */
     if (!runes) return {error: 'slots'};

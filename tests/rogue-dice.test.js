@@ -1454,13 +1454,14 @@ test('v12.9 cube : chaque face du cube sait quelle face du dé elle montre', () 
   assert.deepEqual(D.grid([['verre', 'plomb'], null, 7], D.MATS)[0].slice(0, 2), ['verre', null]); assert.equal(D.grid(null, D.MATS).length, 5);
 });
 
-test('v12.9.2 : la barre de Runes n’a jamais de trou, les Runes se tassent à gauche sans changer d’ordre', () => {
-  assert.deepEqual(Runes.fit([null, {id: 'a'}, null, {id: 'b'}, null]).map(x => x && x.id), ['a', 'b', null, null, null]);
-  assert.deepEqual(Runes.fit([{id: 'a'}, null, {id: 'b', ed: 'neg'}]).map(x => x && x.id), ['a', 'b', null, null, null, null], 'une Négative garde sa place en plus');
+test('v12.10.5 : une vente ou une Épuration referme son trou, sans toucher aux cases vides choisies par le joueur', () => {
+  assert.deepEqual(Runes.fit([null, {id: 'a'}, null, {id: 'b'}, null]).map(x => x && x.id), [null, 'a', null, 'b', null], 'la barre garde les emplacements choisis');
   assert.equal(Runes.fit(Array.from({length: 6}, (_, k) => ({id: 'r' + k}))), null);
   const ids = Runes.starters(), full = {...run(), gold: 500, runes: ids.slice(0, 5).map(id => ({id}))};
   assert.deepEqual(E12.shopSell(full, 1).run.runes.map(x => x && x.id), [ids[0], ids[2], ids[3], ids[4], null]);
   assert.deepEqual(E12.purge(full, 0).runes.map(x => x && x.id), [ids[1], ids[2], ids[3], ids[4], null]);
+  const gap = {...run(), gold: 500, runes: [{id: ids[0]}, {id: ids[1]}, null, null, {id: ids[2]}]};
+  assert.deepEqual(E12.shopSell(gap, 0).run.runes.map(x => x && x.id), [ids[1], null, null, ids[2], null], 'seul le trou de la Rune vendue se referme');
 });
 
 /* ---------- v12.10 « Mode Infini » ---------- */
@@ -1532,19 +1533,20 @@ test('v12.10.2 : les coups d’overkill comptent dans le plus gros Lancer', () =
   assert.equal(out.state.stats.maxLaunch, hits.reduce((a, h) => a + h.dmg, 0), 'le Total affiché, overkill compris');
 });
 
-test('v12.10.3 : glisser une Rune vers une case vide ne crée jamais de trou à gauche', () => {
-  const ids = l => l.map(x => x ? x.id : null), holes = l => l.some((x, k) => !x && l.slice(k + 1).some(Boolean));
+test('v12.10.5 : on pose une Rune où on veut, cases vides comprises ; sur une autre Rune, elle prend sa place', () => {
+  const ids = l => l.map(x => x ? x.id : null);
   const bar = [{id: 'pacte'}, {id: 'echo'}, null, null, null];
-  assert.deepEqual(ids(E12.moveRune(bar, 0, 4)), ['echo', 'pacte', null, null, null], 'déposée tout à droite, elle se range après la dernière Rune');
-  assert.deepEqual(ids(E12.moveRune(bar, 0, 2)), ['echo', 'pacte', null, null, null]);
-  assert.deepEqual(ids(E12.moveRune(bar, 1, 0)), ['echo', 'pacte', null, null, null], 'entre deux Runes, l’ordre change normalement');
+  assert.deepEqual(ids(E12.moveRune(bar, 0, 4)), [null, 'echo', null, null, 'pacte'], 'dans la 5e case : elle y reste, rien d’autre ne bouge');
+  assert.deepEqual(ids(E12.moveRune(bar, 1, 2)), ['pacte', null, 'echo', null, null]);
+  assert.deepEqual(ids(E12.moveRune(bar, 1, 0)), ['echo', 'pacte', null, null, null], 'sur une autre Rune : échange de voisines');
+  assert.deepEqual(ids(E12.moveRune([{id: 'a'}, {id: 'b'}, {id: 'c'}, null, null], 0, 2)), ['b', 'c', 'a', null, null], 'les Runes entre les deux se décalent');
   assert.deepEqual(ids(E12.moveRune(bar, 3, 0)), ['pacte', 'echo', null, null, null], 'une case vide ne se déplace pas');
   assert.equal(bar[0].id, 'pacte', 'la barre d’origine n’est pas modifiée');
-  /* toutes les combinaisons, hors combat et en combat */
+  /* toutes les combinaisons : aucune Rune perdue ni dupliquée, la Rune déplacée est bien à l'emplacement visé ; pareil en combat */
   for (let n = 1; n <= 5; n++) { const list = Runes.fit(['echo', 'tempo', 'surcharge', 'pacte', 'critique'].slice(0, n).map(id => ({id})));
-    for (let from = 0; from < 5; from++) for (let to = 0; to < 5; to++) {
-      const out = E12.moveRune(list, from, to); assert.ok(!holes(out) && out.length === 5 && out.filter(Boolean).length === n, `${n} Runes, ${from} vers ${to}`);
-      const c = E12.startCombat(run({runes: list}), 'golem', 1, {flat: true}), order = [0, 1, 2, 3, 4]; order.splice(to, 0, order.splice(from, 1)[0]);
-      const done = E12.act(c, {type: 'reorder', order}); assert.ok(!done.error && !holes(done.state.runes) && done.state.runes.filter(Boolean).length === n, `en combat : ${n} Runes, ${from} vers ${to}`);
+    for (let from = 0; from < n; from++) for (let to = 0; to < 5; to++) {
+      const out = E12.moveRune(list, from, to); assert.ok(out.length === 5 && ids(out).filter(Boolean).sort().join() === ids(list).filter(Boolean).sort().join() && out[to].id === list[from].id, `${n} Runes, ${from} vers ${to}`);
+      const c = E12.startCombat(run({runes: list}), 'golem', 1, {flat: true}), order = [0, 1, 2, 3, 4]; if (!list[to]) { order[to] = from; order[from] = to; } else order.splice(to, 0, order.splice(from, 1)[0]);
+      const done = E12.act(c, {type: 'reorder', order}); assert.deepEqual(ids(done.state.runes), ids(out), `en combat : ${n} Runes, ${from} vers ${to}`);
     } }
 });

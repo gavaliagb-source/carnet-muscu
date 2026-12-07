@@ -858,7 +858,8 @@ const RogueUI = (() => {
   function moveRune(from, to) {
     const G = st(), list = G.combat && G.run.phase === 'combat' ? G.combat.runes : G.run.runes;
     if (from === to || from < 0 || to < 0 || to > list.length - 1) return;
-    const order = list.map((_, k) => k); order.splice(to, 0, order.splice(from, 1)[0]);
+    /* v12.10.5 : sur une case vide, la Rune s'y pose et rien d'autre ne bouge ; sur une autre Rune, les Runes entre les deux se décalent */
+    const order = list.map((_, k) => k); if (!list[to]) { order[to] = from; order[from] = to; } else order.splice(to, 0, order.splice(from, 1)[0]);
     sel = -1;
     if (G.combat && G.run.phase === 'combat') doAct({type: 'reorder', order});
     else { G.run.runes = E.moveRune(G.run.runes, from, to); persist(); draw(); }
@@ -1618,7 +1619,7 @@ const RogueUI = (() => {
     if (!slot || busy || !run() || (e.button != null && e.button > 0)) return;
     const from = +slot.dataset.k, x0 = e.clientX, slots = [...el.querySelectorAll('.dnjslot')];
     const list = combat() && run().phase === 'combat' ? combat().runes : run().runes;
-    /* v12.10.4 : la Rune suit le doigt jusqu'au bout de la barre, cases vides comprises ; au dépôt, la barre se retasse (Engine.moveRune), donc jamais de trou */
+    /* v12.10.5 : la Rune suit le doigt jusqu'au bout de la barre et se pose où on la lâche, cases vides comprises */
     const last = slots.length - 1;
     if (!list[from] || slots.length < 4) return;
     /* Distorsion de l'Archonte : on peut lire ses Runes, pas les déplacer */
