@@ -16,7 +16,7 @@ const RogueMap = (() => {
   const ELITES = ['chevalier', 'hydre', 'alchimiste'];
   /* BOSSES : ceux des Catacombes. ALL_BOSSES : tous, pour le Mode Infini (ceux des Biomes compris). */
   const BOSSES = ['givrefer', 'devoreur', 'colosse', 'medusa'];
-  const ALL_BOSSES = [...BOSSES, 'blizzard', 'titan_enclume', 'archonte'];
+  const ALL_BOSSES = [...BOSSES, 'blizzard', 'titan_enclume', 'archonte', 'reine_givre', 'ignis', 'leviathan'];
   const TYPES = ['combat', 'elite', 'mystery', 'shop', 'camp', 'boss', 'guardian'];
 
   /* mulberry32 : l'état est un simple entier, donc il se sauvegarde dans la run */

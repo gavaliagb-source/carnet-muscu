@@ -799,13 +799,15 @@ test('2 000 combats joués au hasard : jamais de plantage, de NaN ni de PV néga
 });
 
 /* ---------- Images ---------- */
+/* v12.11 : ces 6 ennemis attendent leur portrait (icône de secours en attendant). Retirer un nom d'ici dès que son image est livrée. */
+const PENDING_ART = ['stalker', 'reine_givre', 'pyromancien', 'ignis', 'eclat', 'leviathan'];
 test('chaque image annoncée par l’interface existe en WebP dans assets/dungeon, et rien ne traîne en trop', () => {
   const fs = require('node:fs'), path = require('node:path');
   const ui = fs.readFileSync(path.join(__dirname, '..', 'rogue-ui.js'), 'utf8');
   const listed = [...ui.match(/const ART = new Set\(\[(.*?)\]\)/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
-  const expected = [...Runes.CATALOG.map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
+  const expected = [...Runes.CATALOG.map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).filter(([id]) => !PENDING_ART.includes(id)).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
     /* v11.1 : une illustration par face de dé */
     ...Object.keys(Engine.Dice.FACES).map(f => 'face_' + f),
     /* v11.2 : illustrations de la Boutique */
@@ -1204,15 +1206,17 @@ test('Biomes : 4 Biomes, Boss attitré, Aléatoire donne +25 Or et tire un des q
   for (const b of Object.values(Engine.BIOMES)) assert.ok(b.name[1] && b.rule[1] && b.desc[0].length > 20 && b.desc[1].length > 20);
   const boss = r => r.map.floors[r.map.floors.length - 1][0].enemy;
   for (let seed = 1; seed <= 12; seed++) {
-    assert.equal(boss(Engine.newRun({seed, player: player(), biome: 'givre'})), 'blizzard');
-    assert.equal(boss(Engine.newRun({seed, player: player(), biome: 'forge'})), 'titan_enclume');
+    /* v12.11 : le Boss de l'étage 12 est tiré entre les 2 Boss du Biome */
+    assert.ok(['blizzard', 'reine_givre'].includes(boss(Engine.newRun({seed, player: player(), biome: 'givre'}))));
+    assert.ok(['titan_enclume', 'ignis'].includes(boss(Engine.newRun({seed, player: player(), biome: 'forge'}))));
     const v = Engine.newRun({seed, player: player(), biome: 'neant'});
-    assert.deepEqual([boss(v), v.map.boss, v.biome], ['archonte', 'archonte', 'neant']);
+    assert.ok(['archonte', 'leviathan'].includes(boss(v))); assert.deepEqual([v.map.boss, v.biome], [boss(v), 'neant']);
     assert.ok(MapGen.validate(v.map));
   }
   const classic = Engine.newRun({seed: 3, player: player()});
   assert.equal(classic.biome, 'catacombes');
-  assert.deepEqual(Engine.newRun({seed: 3, player: player(), biome: 'catacombes'}).map, MapGen.generate(3), 'les Catacombes ne changent rien à la carte');
+  { const strip = m => ({...m, floors: m.floors.map(f => f.map(({curse, affix, ...n}) => n))});
+    assert.deepEqual(strip(Engine.newRun({seed: 3, player: player(), biome: 'catacombes'}).map), MapGen.generate(3), 'les Catacombes ne changent rien à la carte (hors Malédiction du Boss, v12.11)'); }
   const seen = new Set();
   for (let seed = 1; seed <= 40; seed++) { const r = Engine.newRun({seed, player: player(), biome: 'random', gold: 10}); seen.add(r.biome); assert.equal(r.gold, 35); }
   assert.equal(seen.size, 4);
@@ -1364,10 +1368,10 @@ test('Reliques de Boss : Sablier des Âges et Lame Brisée du Roi', () => {
   assert.equal(Engine.preview(c).noPerfect, true);
 });
 
-test('Paliers : chaque Palier ajoute une règle, l’Or de combat monte de 8 % par Palier', () => {
-  assert.deepEqual(Engine.tierMods(1), {tier: 1, hp: 1, dmg: 1, heal: 1, reroll: 1, price: 1, fury: 0, big: 1, gold: 1});
+test('Paliers (refonte v12.11) : chaque Palier ajoute une vraie règle, l’Or de combat monte de 8 % par Palier', () => {
+  assert.deepEqual(Engine.tierMods(1), {tier: 1, hp: 1, dmg: 1, heal: 1, reroll: 1, price: 1, fury: 0, big: 1, eternal: 0, bossRoll: 0, curse2: 0, gold: 1});
   const m = Engine.tierMods(10);
-  assert.deepEqual([m.hp, m.dmg, m.heal, m.reroll, m.price, m.fury, m.big].map(x => Math.round(x * 100) / 100), [1.24, 1.2, .75, 1.5, 1.15, 1, 1.25]);
+  assert.deepEqual([m.hp, m.dmg, m.heal, m.reroll, m.price, m.fury, m.big, m.eternal, m.bossRoll, m.curse2].map(x => Math.round(x * 100) / 100), [1.12, 1.1, .75, 1.25, 1.15, 1, 1.15, .25, 1, 1]);
   assert.ok(Math.abs(m.gold - 1.72) < 1e-9);
   assert.equal(Engine.tierMods(99).tier, 10);
   assert.equal(Engine.tierMods(undefined).tier, 1);
@@ -1376,17 +1380,18 @@ test('Paliers : chaque Palier ajoute une règle, l’Or de combat monte de 8 % p
   assert.equal(at(4).tier, 4);
   const hp = (tier, enemy) => Engine.startCombat(at(tier), enemy, 3).enemy.maxHp, hit = tier => Engine.intentView(Engine.startCombat(at(tier), 'loup', 3, {duel: false})).dmg;
   assert.ok(Math.abs(hp(2, 'loup') / hp(1, 'loup') - 1.12) < .01);
-  assert.ok(Math.abs(hp(10, 'loup') / hp(1, 'loup') - 1.24) < .01);
-  assert.ok(Math.abs(hp(10, 'chevalier') / hp(1, 'chevalier') - 1.24 * 1.25) < .01, 'Palier 10 : les Élites ont encore +25 %');
+  assert.ok(Math.abs(hp(10, 'loup') / hp(1, 'loup') - 1.12) < .01, 'plus de 2e bonus de PV : le Palier 6 n’en donne plus');
+  assert.ok(Math.abs(hp(10, 'chevalier') / hp(1, 'chevalier') - 1.12 * 1.15) < .01, 'Palier 10 : Élites, Gardien et Boss à +15 %');
   assert.equal(hit(2), hit(1));
-  assert.ok(Math.abs(hit(3) / hit(1) - 1.1) < .03 && Math.abs(hit(9) / hit(1) - 1.2) < .03);
-  assert.equal(Engine.campHeal(at(4)), Math.round(at(4).player.maxHp * .5 * .75));
+  assert.ok(Math.abs(hit(3) / hit(1) - 1.1) < .03 && Math.abs(hit(10) / hit(1) - 1.1) < .03);
+  assert.equal(Engine.campHeal(at(5)), Math.round(at(5).player.maxHp * .5)); assert.equal(Engine.campHeal(at(6)), Math.round(at(6).player.maxHp * .5 * .75));
   const won = tier => { const r = {...at(tier), hp: 10}; return Engine.finishCombat(r, {...Engine.startCombat(r, 'loup'), over: 'win'}).hp; };
-  assert.equal(won(4), 10 + Math.round(at(4).player.maxHp * .15 * .75));
+  assert.equal(won(6), 10 + Math.round(at(6).player.maxHp * .15 * .75));
   const s5 = Engine.openShop({...at(5), rng: 3}).shop, s1 = Engine.openShop({...at(1), rng: 3}).shop;
-  assert.deepEqual([Engine.rerollCost(s1), Engine.rerollCost(s5)], [5, 8], 'Palier 5 : relance 50 % plus chère');
-  assert.equal(Engine.rerollCost({...s5, rerolls: 2}), 14);
-  assert.deepEqual(Engine.openShop({...at(8), rng: 3}).shop.items.map(i => i.price), s1.items.map(i => Math.round(i.price * 1.15)));
+  assert.deepEqual([Engine.rerollCost(s1), Engine.rerollCost(s5)], [5, 6], 'Palier 5 : relance 25 % plus chère');
+  assert.equal(Engine.rerollCost({...s5, rerolls: 2}), Math.round(Engine.rerollCost({...s1, rerolls: 2}) * 1.25));
+  assert.deepEqual(Engine.openShop({...at(9), rng: 3}).shop.items.map(i => i.price), s1.items.map(i => Math.round(i.price * 1.15)), 'Palier 9 : prix +15 %');
+  assert.deepEqual(Engine.openShop({...at(8), rng: 3}).shop.items.map(i => i.price), s1.items.map(i => i.price));
   const fury = (tier, turn) => Engine.intentView({...Engine.startCombat(at(tier), 'chevalier', 3), turn}).fury;
   assert.deepEqual([fury(6, 5), fury(7, 5), fury(7, 4)], [0, 15, 0]);
   assert.equal(Engine.rollReward({...at(6), rng: 2}, 'combat').reward.gold, Math.round(Engine.rollReward({...at(1), rng: 2}, 'combat').reward.gold * 1.4));
@@ -1593,15 +1598,16 @@ test('musique : les 5 pistes annoncées existent dans assets/audio, en MP3 lége
 
 /* ---------- 10.5.42 : Méduse et ennemis des Biomes ---------- */
 
-test('21 ennemis : chacun a un passif, un portrait et un combat jouable ; chaque Biome a son monstre, son Élite et son Boss', () => {
-  assert.equal(Object.keys(Engine.ENEMIES).length, 21);
+test('27 ennemis (v12.11) : chacun a un passif, un portrait et un combat jouable ; chaque Biome a son monstre, son Élite et son Boss', () => {
+  assert.equal(Object.keys(Engine.ENEMIES).length, 27);
   for (const [id, def] of Object.entries(Engine.ENEMIES)) assert.ok(def.passive.desc[0].length > 20 && def.passive.desc[1].length > 20 && def.name[1], id);
   assert.deepEqual(MapGen.BOSSES, ['givrefer', 'devoreur', 'colosse', 'medusa']);
-  assert.equal(MapGen.ALL_BOSSES.length, 7);
+  assert.equal(MapGen.ALL_BOSSES.length, 10);
   for (const [b, foes] of Object.entries(Engine.BIOME_FOES)) {
     assert.deepEqual([Engine.ENEMIES[foes.mob].tier, Engine.ENEMIES[foes.elite].tier, Engine.ENEMIES[foes.boss].tier], ['mob', 'elite', 'boss']);
     assert.equal(Engine.BIOMES[b].boss, foes.boss);
-    for (const k of ['mob', 'elite', 'boss']) assert.equal(Engine.ENEMIES[foes[k]].biome, b);
+    for (const k of ['mob', 'elite', 'boss', 'mob2', 'boss2']) assert.equal(Engine.ENEMIES[foes[k]].biome, b);
+    assert.deepEqual([Engine.ENEMIES[foes.mob2].tier, Engine.ENEMIES[foes.boss2].tier], ['mob', 'boss'], 'v12.11 : un 2e ennemi normal et un 2e Boss par Biome');
   }
   for (const id of Object.keys(Engine.ENEMIES)) for (const hero of Object.values(HEROES)) {
     const end = bot(Engine.startCombat({...Engine.newRun({seed: 3, player: hero}), runes: bar('lame', 'plaie', 'sanguinaire', 'tempo')}, id, 2), true);
@@ -1609,19 +1615,23 @@ test('21 ennemis : chacun a un passif, un portrait et un combat jouable ; chaque
   }
 });
 
-test('Biomes : la carte mêle les ennemis du Biome aux autres, le Gardien et le Boss sont ceux du Biome', () => {
+test('Biomes : la carte mêle les ennemis du Biome aux autres ; v12.11 : Gardien du Biome ou commun, Boss tiré entre les 2 du Biome', () => {
   for (const [b, foes] of Object.entries(Engine.BIOME_FOES)) {
-    let own = 0, other = 0, eliteOwn = 0, eliteOther = 0;
+    let own = 0, other = 0, eliteOwn = 0, eliteOther = 0; const guards = {}, bosses = {}, mobs = {};
     for (let seed = 1; seed <= 60; seed++) {
       const r = Engine.newRun({seed, player: player(), biome: b}), nodes = r.map.floors.flat();
-      assert.equal(r.map.floors[5][0].enemy, foes.elite, 'Gardien du Biome');
-      assert.equal(r.map.floors[11][0].enemy, foes.boss, 'Boss du Biome');
+      const g = r.map.floors[5][0].enemy, top = r.map.floors[11][0].enemy; guards[g] = (guards[g] || 0) + 1; bosses[top] = (bosses[top] || 0) + 1;
+      assert.ok(g === foes.elite || MapGen.ELITES.includes(g), 'Gardien : Élite du Biome ou Élite commune');
+      assert.ok([foes.boss, foes.boss2].includes(top), 'Boss : un des 2 du Biome'); assert.equal(r.map.boss, top);
       assert.deepEqual(MapGen.validate(r.map), []);
-      for (const n of nodes) { if (n.type === 'combat') n.enemy === foes.mob ? own++ : other++; if (n.type === 'elite') n.enemy === foes.elite ? eliteOwn++ : eliteOther++; }
+      for (const n of nodes) { if (n.type === 'combat') { [foes.mob, foes.mob2].includes(n.enemy) ? own++ : other++; mobs[n.enemy] = (mobs[n.enemy] || 0) + 1; } if (n.type === 'elite') n.enemy === foes.elite ? eliteOwn++ : eliteOther++; }
       assert.deepEqual(Engine.newRun({seed, player: player(), biome: b}).map, r.map, 'reproductible');
     }
     assert.ok(own > other * .7 && own < other * 1.4, `${b} : ${own} monstres du Biome, ${other} autres`);
     assert.ok(eliteOwn > 10 && eliteOther > 10);
+    assert.ok(guards[foes.elite] >= 15 && 60 - guards[foes.elite] >= 15, `${b} : le Gardien varie ${JSON.stringify(guards)}`);
+    assert.ok(bosses[foes.boss] >= 15 && bosses[foes.boss2] >= 15, `${b} : les 2 Boss sortent ${JSON.stringify(bosses)}`);
+    assert.ok(mobs[foes.mob] > 40 && mobs[foes.mob2] > 40, `${b} : les 2 ennemis normaux du Biome sortent`);
   }
   const classic = Engine.newRun({seed: 8, player: player()}).map.floors.flat().filter(n => n.enemy).map(n => n.enemy);
   assert.ok(classic.every(id => !Engine.ENEMIES[id].biome), 'les Catacombes gardent les ennemis d’origine');

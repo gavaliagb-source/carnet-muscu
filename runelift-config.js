@@ -1,6 +1,6 @@
-const APP_DISPLAY_VERSION = 'v12.10-beta';
+const APP_DISPLAY_VERSION = 'v12.11-beta';
 /* Révision croissante du client, indépendante de la version affichée. */
-const APP_VERSION = '12.10.5';
+const APP_VERSION = '12.11.0';
 const RAID_RULES_V10_1 = 'v10_1_beta';
 const RAID_RULES_V10_2 = 'v10_2_beta';
 const CURRENT_RAID_RULES_VERSION = RAID_RULES_V10_2;

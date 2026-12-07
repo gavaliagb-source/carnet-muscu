@@ -383,7 +383,7 @@ async function main() {
     assert.ok(/Seigneur du Blizzard/.test(await page.locator('#rogue .dnjhallb').innerText()), 'le Boss du Biome choisi est annoncé');
     assert.deepEqual(await page.evaluate(() => [S.rogue.biome, S.rogue.keys]), ['givre', 2], 'choisir un Biome ne dépense pas de Clé');
     await page.click('#rogue [data-rg="start"]');
-    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.biome, r.map.boss, S.rogue.keys, document.getElementById('rogue').dataset.biome]; }), ['givre', 'blizzard', 1, 'givre']);
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run; return [r.biome, ['blizzard', 'reine_givre'].includes(r.map.boss), S.rogue.keys, document.getElementById('rogue').dataset.biome]; }), ['givre', true, 1, 'givre']);
     assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector('#rogue .dnjmap')).backgroundImage.includes('biome_givre_map')), 'la carte a le fond du Biome');
     assert.equal(await page.locator('#rogue .dnjbio').innerText(), 'Givre');
     await page.click('#rogue .dnjbio');
@@ -609,7 +609,10 @@ async function main() {
     if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
     for (const [id, boss] of [['givre', /Seigneur du Blizzard/], ['forge', /Titan de l’Enclume/], ['neant', /Archonte du Néant/]]) { await page.click(`#rogue .dnjbiome[data-id="${id}"]`); assert.ok(boss.test(await page.locator('#rogue .dnjhallb').innerText()), 'le hall annonce le Boss du Biome choisi : ' + id); }
     await page.click('#rogue [data-rg="start"]');
-    assert.deepEqual(await page.evaluate(() => { const f = S.rogue.run.map.floors; return [f[5][0].enemy, f[11][0].enemy]; }), ['gardien_astral', 'archonte']);
+    /* v12.11 : Gardien du Biome ou Élite commune, Boss tiré entre les 2 du Biome. On fixe les deux pour vérifier les portraits. */
+    assert.ok(await page.evaluate(() => { const f = S.rogue.run.map.floors; return ['gardien_astral', 'chevalier', 'hydre', 'alchimiste'].includes(f[5][0].enemy) && ['archonte', 'leviathan'].includes(f[11][0].enemy) && !!RogueEngine.CURSES[f[11][0].curse]; }));
+    assert.ok(/Archonte du Néant ou Léviathan du Vide/.test(await page.evaluate(() => { const r = S.rogue.run; S.rogue.run = null; RogueUI.draw(); const txt = document.querySelector('#rogue .dnjhallb').innerText; S.rogue.run = r; return txt; })), 'le hall annonce les 2 Boss possibles');
+    await page.evaluate(() => { const f = S.rogue.run.map.floors; f[5][0].enemy = 'gardien_astral'; f[11][0].enemy = 'archonte'; S.rogue.run.map.boss = 'archonte'; RogueUI.draw(); });
     assert.deepEqual(await page.evaluate(() => [document.querySelector('#rogue .dnjnode.guardian img').getAttribute('src'), document.querySelector('#rogue .dnjnode.boss img').getAttribute('src')].map(x => x.replace(/.*\/|\.webp/g, ''))), ['enemy_neant_gardien', 'boss_neant_archonte'], 'portraits du Gardien et du Boss sur la carte');
     assert.ok(/Archonte du Néant/.test(await page.locator('#rogue .dnjplaque').innerText()));
     for (const [id, file] of [['acolyte', 'enemy_neant_acolyte'], ['sentinelle_glace', 'enemy_givre_sentinelle'], ['titan_enclume', 'boss_forge_titan'], ['medusa', 'boss_medusa']]) {
@@ -1808,6 +1811,25 @@ async function main() {
     assert.ok(/Arcane du Reflet/.test(await page.locator('#rogue .dnjpopin').innerText()) && /copie d’une de tes Runes/.test(await page.locator('#rogue .dnjpopin').innerText()));
     await page.click('#rogue .dnjpopf [data-rg="buyarcuse"]'); await page.waitForTimeout(250);
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.runes.filter(Boolean).map(x => x.id), S.rogue.run.gold]), [['echo', 'echo'], 155], 'le Reflet a copié la Rune');
+    await page.evaluate(() => { S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); });
+
+    /* v12.11 : Malédictions visibles sur la carte et en combat, Affixes, Rune Éternelle, nouveaux monstres avec portrait de secours */
+    await page.evaluate(() => { S.rogue.keys = 3; S.rogue.run = null; S.rogue.combat = null; S.rogue.biome = 'forge'; S.rogue.tiers = {...(S.rogue.tiers || {}), forge: 10}; S.rogue.tierSel = {...(S.rogue.tierSel || {}), forge: 10}; RogueUI.draw(); });
+    if (await phase() === 'summary') await page.click('#rogue [data-rg="hall"]');
+    await page.evaluate(() => { const b = document.querySelector('#rogue [data-rg="htab"]'); if (b) b.click(); }); await page.waitForTimeout(200);
+    await page.click('#rogue [data-rg="start"]'); await page.waitForTimeout(600);
+    const m11 = await page.evaluate(() => { const r = S.rogue.run, top = r.map.floors[11][0], g = r.map.floors[5][0]; return {tier: r.tier, two: !!(RogueEngine.CURSES[top.curse] && RogueEngine.CURSES[top.curse2]), guard: !!RogueEngine.CURSES[g.curse], chips: [...document.querySelectorAll('#rogue .dnjthreats button')].map(b => b.innerText.replace(/\s+/g, ' ').trim()), afx: r.map.floors.flat().filter(n => n.type === 'elite').every(n => RogueEngine.AFFIXES[n.affix]), dots: document.querySelectorAll('#rogue .dnjnode .hexdot').length, names: [RogueEngine.CURSES[top.curse].name[0], RogueEngine.CURSES[top.curse2].name[0], RogueEngine.CURSES[g.curse].name[0]]}; });
+    assert.deepEqual([m11.tier, m11.two, m11.guard, m11.afx, m11.dots], [10, true, true, true, 2], 'Palier 10 : 2 Malédictions sur le Boss, 1 sur le Gardien, un Affixe par Élite ' + JSON.stringify(m11));
+    assert.ok(m11.chips.some(c => /^GARDIEN/i.test(c) && c.includes(m11.names[2])) && m11.chips.some(c => /^BOSS/i.test(c) && c.includes(m11.names[0]) && c.includes(m11.names[1])), 'la carte annonce les Malédictions : ' + m11.chips.join(' | '));
+    await page.click('#rogue .dnjthreats button'); await page.waitForTimeout(150);
+    assert.match(await page.locator('#rogue .dnjpopin').innerText(), /Malédiction de Boss/); await page.click('#rogue .dnjpopf button'); await page.waitForTimeout(150);
+    await page.evaluate(() => { const E = RogueEngine, r = S.rogue.run; r.phase = 'combat'; r.nodeType = 'boss'; r.floor = 12; r.runes = RogueRunes.fit([{id: 'echo'}, {id: 'tempo', et: true}, {id: 'titan'}]); S.rogue.combat = E.startCombat(r, 'ignis', 12, {curse: 'silence', curse2: 'poids'}); RogueUI.draw(); });
+    await page.waitForTimeout(400);
+    const f11 = await page.evaluate(() => { const c = S.rogue.combat, slots = [...document.querySelectorAll('#rogue .dnjslot')]; return {hex: (document.querySelector('#rogue .dnjpass.hex') || {}).innerText, off: c.runes.map(r => !!(r && r.off)).slice(0, 3), offUi: !!slots[0].querySelector('.dnjrune.off'), lock: !!slots[1].querySelector('.dnjet'), die: document.querySelectorAll('#rogue .dnjdie')[0].classList.contains('frozen'), ph: !!document.querySelector('#rogue .dnjport .dnjph'), img: !!document.querySelector('#rogue .dnjport img'), name: document.querySelector('#rogue .dnjname').textContent}; });
+    assert.ok(/Silence Runique/.test(f11.hex) && f11.offUi && f11.lock && f11.die, 'en combat : Malédiction dans l’en-tête, Rune Commune éteinte, Rune Éternelle marquée, dé de gauche figé ' + JSON.stringify(f11));
+    assert.deepEqual([f11.off, f11.name, f11.ph, f11.img], [[true, false, false], 'Maître-Fondeur Ignis', true, false], 'nouveau Boss : portrait de secours en attendant son illustration');
+    await page.click('#rogue .dnjpass.hex'); await page.waitForTimeout(150);
+    { const txt = await page.locator('#rogue .dnjpopin').innerText(); assert.ok(/Silence Runique/.test(txt) && /Poids Mort/.test(txt) && /Briseur de Sceaux/.test(txt), txt); } await page.click('#rogue .dnjpopf button');
     await page.evaluate(() => { S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); });
 
     /* Fermeture propre */

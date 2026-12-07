@@ -87,7 +87,9 @@ function playTurn(c) {
   }
   if (c.over) return c;
   let used = 0;
-  while (c.rolls > 0 && !(SKILL === 'casual' && used >= 1)) {
+  /* Pyromancien de Cendre : chaque Relance coûte des PV, le joueur n'en fait qu'une, et aucune s'il est bas */
+  const scorch = !c.sealBreak && (Engine.ENEMIES[c.enemy.id] || {}).scorch;
+  while (c.rolls > 0 && !(SKILL === 'casual' && used >= 1) && !(scorch && (used >= 1 || c.player.hp < c.player.maxHp * .4))) {
     used++;
     const target = pickTarget(c), faces = Dice.resolve(c.hand.map(h => h.f));
     let changed = false;
@@ -173,7 +175,7 @@ function shopRun(run, kind, stat) {
 
 /* ---------- Run entière ---------- */
 function oneRun(hero, seed, biome, stat) {
-  let run = {...Engine.newRun({seed, player: hero, biome}), top: MapGen.FLOORS};
+  let run = {...Engine.newRun({seed, player: hero, biome, tier: TIER}), top: MapGen.FLOORS};
   let won = false;
   for (let guard = 0; guard < (ENDLESS ? 400 : 40); guard++) {
     if (ENDLESS && won && run.floor >= run.map.floors.length) run = Engine.endless ? Engine.endless(run) : {...run, infinite: true, map: MapGen.extend(run.map)};
@@ -214,7 +216,8 @@ function oneRun(hero, seed, biome, stat) {
   return {win: won, floor: run.floor};
 }
 
-let ENDLESS = false, LASTRUN = null;
+let ENDLESS = false, LASTRUN = null, TIER = 1;
+const setTier = t => { TIER = t; };
 function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant'], skill = 'expert', endless = false, smart = false) {
   const out = {}; SKILL = skill; ENDLESS = !!endless; SMART = !!smart; POOL = process.env.SIM_POOL === 'all' ? POOL_ALL : process.env.SIM_POOL === 'starters' ? Runes.starters() : SMART ? POOL_ALL : Runes.starters();
   for (const [name, hero] of Object.entries(PROFILES)) {
@@ -245,4 +248,4 @@ if (require.main === module) {
     else for (const [k, v] of Object.entries(res)) { delete v.ends; delete v.extra; console.log(skill, k, JSON.stringify(process.argv.includes('--endless') ? {winRate: v.winRate, endless: v.endless} : v)); }
   }
 }
-module.exports = {arrange, power, value, simulate, PROFILES, fight, playTurn, setSkill: s => { SKILL = s; }};
+module.exports = {setTier, arrange, power, value, simulate, PROFILES, fight, playTurn, setSkill: s => { SKILL = s; }};

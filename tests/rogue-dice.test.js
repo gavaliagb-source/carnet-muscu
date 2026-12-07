@@ -1042,7 +1042,7 @@ test('v12.4 Boutique : base 25 à 45 Or, avancé 55 à 80 Or, un article de dés
 });
 
 test('v12.4 rythme : moins de PV, des coups plus durs, Fureur dès le tour 5', () => {
-  assert.deepEqual(E12.TUNE.hp, {mob: 3.0, elite: 2.0, boss: 6.5}, 'v12.10.2 : ennemis normaux et Boss renforcés (joueur optimisé à 55-65 %)');
+  assert.deepEqual(E12.TUNE.hp, {mob: 3.0, elite: 2.0, boss: 5.8}, 'v12.11 : Boss à ×5,8, les Malédictions font le reste');
   assert.deepEqual(E12.TUNE.dmg, {mob: 1.9, elite: 1.95, boss: 1.15}, 'v12.5 : coups recalés avec la courbe de fin de run');
   /* v12.3 : {mob: 3.4, elite: 4.8, boss: 6}. Les Élites et le Gardien ont 2,4 fois moins de PV. */
   assert.ok(4.8 / E12.TUNE.hp.elite >= 2 && 4.8 / E12.TUNE.hp.elite <= 2.5);
@@ -1549,4 +1549,168 @@ test('v12.10.5 : on pose une Rune où on veut, cases vides comprises ; sur une a
       const c = E12.startCombat(run({runes: list}), 'golem', 1, {flat: true}), order = [0, 1, 2, 3, 4]; if (!list[to]) { order[to] = from; order[from] = to; } else order.splice(to, 0, order.splice(from, 1)[0]);
       const done = E12.act(c, {type: 'reorder', order}); assert.deepEqual(ids(done.state.runes), ids(out), `en combat : ${n} Runes, ${from} vers ${to}`);
     } }
+});
+
+/* ---------- v12.11 : Malédictions de Boss, nouveaux monstres, Affixes d'Élites ---------- */
+const hand11 = (c, faces) => { c.hand = faces.map(f => ({f, lock: false})); return c; };
+const cursed = (curse, over = {}, enemy = 'golem') => { const c = E12.startCombat(run(over), enemy, 1, {flat: true, curse}); c.weaponReadyTurn = 99; return c; };
+test('v12.11 Malédictions : 12 au total, posées sur la carte selon le Palier et en Mode Infini', () => {
+  assert.equal(Object.keys(E12.CURSES).length, 12);
+  for (const d of Object.values(E12.CURSES)) assert.ok(d.name[0] && d.name[1] && d.desc[0].length > 15 && d.desc[1].length > 15);
+  const seen = new Set();
+  for (let seed = 1; seed <= 200; seed++) for (const tier of [1, 3, 4, 10]) {
+    const r = E12.newRun({seed, player: run().player, tier, biome: ['catacombes', 'givre', 'forge', 'neant'][seed % 4]}), boss = r.map.floors[11][0], guard = r.map.floors[5][0];
+    assert.ok(E12.CURSES[boss.curse], 'le Boss de l’étage 12 est maudit dès le Palier 1'); seen.add(boss.curse);
+    assert.equal(!!guard.curse, tier >= 4, 'le Gardien l’est à partir du Palier 4');
+    const elites = r.map.floors.flat().filter(n => n.type === 'elite');
+    assert.ok(elites.every(n => tier >= 5 ? E12.AFFIXES[n.affix] : !n.affix), 'Affixes d’Élites à partir du Palier 5');
+    assert.ok(r.map.floors.flat().every(n => n.type === 'boss' || n.type === 'guardian' ? true : !n.curse));
+    assert.deepEqual(E12.newRun({seed, player: run().player, tier, biome: ['catacombes', 'givre', 'forge', 'neant'][seed % 4]}).map, r.map, 'reproductible');
+  }
+  assert.equal(seen.size, 12, 'les 12 Malédictions sortent');
+  /* Mode Infini : chaque Boss de cycle est maudit, chaque Élite porte un Affixe, même au Palier 1 */
+  let r = E12.newRun({seed: 5, player: run().player}); const aff = new Set();
+  for (let k = 0; k < 30; k++) { r = E12.endless(r); for (const n of r.map.floors[r.map.floors.length - 1]) { if (n.type === 'boss') assert.ok(E12.CURSES[n.curse]); if (n.type === 'elite') { assert.ok(E12.AFFIXES[n.affix]); aff.add(n.affix); } } }
+  assert.ok(aff.size >= 4);
+  /* le combat lit la Malédiction sur le nœud */
+  const r0 = E12.newRun({seed: 9, player: run().player}), top = r0.map.floors[11][0];
+  assert.equal(E12.startCombat({...r0, nodeId: top.id, floor: 12}, top.enemy, 12).curse, top.curse);
+  assert.equal(E12.startCombat({...r0, nodeId: top.id, floor: 12}, 'loup', 3).curse, null, 'un autre combat n’en hérite pas');
+});
+test('v12.11 Malédictions : Cécité, Silence Runique, Miroir Brisé éteignent des Runes ; Briseur de Sceaux annule tout', () => {
+  const blind = cursed('cecite', {runes: bar5('echo', 'tempo', 'titan')});
+  assert.equal(blind.runes.filter(r => r && r.off).length, 1, 'une Rune éteinte dès le tour 1');
+  const first = blind.runes.findIndex(r => r && r.off), next = E12.act(hand11(blind, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}).state;
+  assert.equal(next.turn, 2); assert.equal(next.runes.filter(r => r && r.off).length, 1, 'une seule à chaque tour'); assert.ok(first >= 0);
+  const mute = cursed('silence', {runes: bar5('echo', 'tempo', 'titan', 'surcharge')});
+  assert.deepEqual(mute.runes.filter(Boolean).map(r => !!r.off), [true, false, false, true], 'les Communes (Écho, Surcharge) sont éteintes, pas les autres');
+  assert.deepEqual(Runes.effective(mute.runes, mute.runes.map((r, k) => r && r.off ? k : -1).filter(k => k >= 0)).map(r => r.id), ['tempo', 'titan']);
+  const hitOf = c => E12.act(hand11(c, ['epee', 'or', 'or', 'or', 'or']), {type: 'volley'}).events.find(e => e.t === 'hit').dmg;
+  const base = () => { const c = cursed(null, {runes: bar5('miroir', 'titan')}); c.player.critChance = 0; c.firstHitDone = true; return c; };
+  const broken = () => { const c = cursed('miroir', {runes: bar5('miroir', 'titan')}); c.player.critChance = 0; c.firstHitDone = true; return c; };
+  assert.equal(hitOf(base()), hitOf(broken()) * 2, 'Miroir Brisé : le Miroir ne copie plus le Titan');
+  const free = E12.startCombat(run({runes: bar5('briseur', 'echo')}), 'chevalier', 1, {flat: true, curse: 'silence', affix: 'blinde'});
+  assert.deepEqual([free.sealBreak, free.curse, free.affix, free.runes.filter(r => r && r.off).length], [true, null, null, 0], 'Briseur de Sceaux : ni Malédiction ni Affixe');
+});
+test('v12.11 Malédictions : Sablier Fêlé, Poids Mort, Faim d’Acier, Chaos de Barre', () => {
+  assert.equal(cursed('sablier').rolls, E12.ROLLS - 1); assert.equal(cursed('sablier', {relics: ['coeurtitan']}).rolls, 1, 'jamais sous 1 Relance');
+  assert.equal(cursed(null).rolls, E12.ROLLS);
+  const heavy = cursed('poids'); hand11(heavy, ['or', 'or', 'or', 'or', 'or']);
+  assert.equal(E12.act(heavy, {type: 'lock', k: 0}).error, 'frozen');
+  for (let k = 0; k < 6; k++) { const out = E12.act(cursed('poids'), {type: 'reroll'}); assert.equal(out.state.hand[0].f, cursed('poids').hand[0].f, 'le dé de gauche garde son premier jet'); }
+  const hungry = cursed('faim'); hand11(hungry, ['bouclier', 'bouclier', 'bouclier', 'bouclier', 'bouclier']);
+  const fed = E12.act(hungry, {type: 'volley'}), plain = E12.act(hand11(cursed(null), ['bouclier', 'bouclier', 'bouclier', 'bouclier', 'bouclier']), {type: 'volley'});
+  const gone = fed.events.find(e => e.t === 'curse' && e.id === 'faim');
+  const kept = e => e.events.filter(x => x.t === 'hurt' && x.source === 'attack').reduce((a, x) => a + x.absorbed, 0), raised = fed.events.filter(e => e.t === 'shield' || e.t === 'parry').length;
+  assert.ok(gone && gone.amount > 0 && raised >= 0 && kept(fed) <= kept(plain), 'elle ronge 30 % du Bouclier juste avant le coup');
+  { const c = cursed('faim'); c.player.shield = 100; const out = E12.act(hand11(c, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}); assert.equal(out.events.find(e => e.t === 'curse' && e.id === 'faim').amount, 30); }
+  let moved = 0; for (let seed = 1; seed <= 12; seed++) { const c = E12.startCombat({...run({runes: bar5('echo', 'tempo', 'titan', 'surcharge')}), rng: seed * 977}, 'golem', 1, {flat: true, curse: 'chaos'});
+    assert.equal(c.locked, true); assert.deepEqual(c.runes.filter(Boolean).map(r => r.id).sort(), ['echo', 'surcharge', 'tempo', 'titan']); if (c.runes.map(r => r && r.id).join() !== 'echo,tempo,titan,surcharge,') moved++;
+    assert.equal(E12.act(c, {type: 'reorder', order: [1, 0, 2, 3, 4]}).error, 'locked'); }
+  assert.ok(moved >= 11, 'la barre est mélangée');
+});
+test('v12.11 Malédictions : Loi du Fer, Carapace Absolue, Taxe de Sang, Écho Sourd, Verre Fragile', () => {
+  const one = curse => { const c = cursed(curse); c.player.critChance = 0; c.firstHitDone = true; return E12.act(hand11(c, ['epee', 'or', 'or', 'bouclier', 'bouclier']), {type: 'volley'}); };
+  const dmg = out => out.events.find(e => e.t === 'hit').dmg;
+  assert.equal(dmg(one('fer')), Math.round(dmg(one(null)) * .75), 'non critique : −25 %');
+  { const c = cursed('fer'); c.player.critChance = 1; const n = cursed(null); n.player.critChance = 1;
+    assert.equal(dmg(E12.act(hand11(c, ['epee', 'or', 'or', 'bouclier', 'bouclier']), {type: 'volley'})), dmg(E12.act(hand11(n, ['epee', 'or', 'or', 'bouclier', 'bouclier']), {type: 'volley'})), 'un critique n’est pas réduit'); }
+  { const c = cursed('carapace', {runes: bar5('titan')}); c.enemy.hp = c.enemy.maxHp = 100; hand11(c, ['epee', 'epee', 'epee', 'epee', 'epee']);
+    const out = E12.act(c, {type: 'volley'}); assert.equal(out.state.over, null); assert.equal(out.state.enemy.hp, 60, 'pas plus de 40 % de ses PV max dans le tour');
+    const two = E12.act(hand11(out.state, ['epee', 'epee', 'epee', 'epee', 'epee']), {type: 'volley'}); assert.equal(two.state.enemy.hp, 20);
+    assert.equal(E12.act(hand11(two.state, ['epee', 'epee', 'epee', 'epee', 'epee']), {type: 'volley'}).state.over, 'win', 'il tombe au 3e tour'); }
+  { const out = E12.act(hand11(cursed('taxe'), ['or', 'or', 'epee', 'bouclier', 'bouclier']), {type: 'volley'}), tax = out.events.find(e => e.t === 'curse' && e.id === 'taxe');
+    assert.equal(out.events.filter(e => e.t === 'gold').length, 0, 'les faces Or ne rapportent rien'); assert.equal(tax.cost, Math.round(out.state.player.maxHp * .05) * 2);
+    const low = cursed('taxe'); low.player.hp = 2; assert.ok(E12.act(hand11(low, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}).events.find(e => e.t === 'curse').cost <= 1, 'jamais le dernier PV'); }
+  { const seals = [0, 1, 2, 3, 4].map(() => ['or', 'or', 'or', 'or', 'or', 'or']), mk = curse => { const c = cursed(curse, {fseals: seals}); c.hand = c.hand.map(h => ({...h, f: 'bouclier'})); return E12.act(c, {type: 'volley'}).events.filter(e => e.t === 'gold' && e.seal).length; };
+    assert.equal(mk(null), 5); assert.equal(mk('echo'), 0, 'les Sceaux de face ne font rien'); }
+  { const glass = [0, 1, 2, 3, 4].map(() => ['verre', 'verre', 'verre', 'verre', 'verre', 'verre']); let a = 0, b = 0;
+    for (let seed = 1; seed <= 60; seed++) for (const [curse, add] of [[null, n => a += n], ['verre', n => b += n]]) { const c = E12.startCombat({...run({fmats: glass}), rng: seed * 131}, 'golem', 1, {flat: true, curse}); c.enemy.hp = c.enemy.maxHp = 1e9; c.hand = c.hand.map(h => ({...h, f: 'epee'})); add(E12.act(c, {type: 'volley'}).events.filter(e => e.t === 'shatter').length); }
+    assert.ok(b > a * 1.5 && a > 0, `Verre Fragile : ${b} bris contre ${a}`); }
+});
+test('v12.11 nouveaux monstres : Stalker, Reine du Givre, Pyromancien, Ignis, Éclat Mnémonique, Léviathan', () => {
+  const flat = (enemy, over = {}) => { const c = E12.startCombat(run(over), enemy, 1, {flat: true}); c.weaponReadyTurn = 99; return c; };
+  /* Stalker Boréal : gros coup au tour 1, Garde au tour 2 */
+  assert.ok(E12.intentView(flat('stalker')).total >= 20 && !E12.intentView(flat('stalker')).guard);
+  { const t2 = E12.act(hand11(flat('stalker'), ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}).state; assert.ok(E12.intentView(t2).guard > 0 && !E12.intentView(t2).total); }
+  /* Reine du Givre Éternel : 2 dés gelés aux tours pairs */
+  { let c = flat('reine_givre'); assert.equal((c.pinned || []).length, 0); c.enemy.hp = c.enemy.maxHp = 1e9; c.player.hp = c.player.maxHp = 1e6;
+    c = E12.act(hand11(c, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}).state; assert.equal(c.turn, 2);
+    assert.equal(new Set(c.pinned).size, 2, 'deux dés différents'); const [a] = c.pinned; assert.equal(E12.act(c, {type: 'lock', k: a}).error, 'frozen');
+    const before = c.pinned.map(k => c.hand[k].f), re = E12.act(c, {type: 'reroll'}).state; assert.deepEqual(c.pinned.map(k => re.hand[k].f), before, 'ils ne se relancent pas');
+    c = E12.act(hand11(re, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}).state; assert.equal((c.pinned || []).length, 0, 'dégel au tour 3'); }
+  /* Pyromancien : chaque Relance coûte 5 % des PV max, jamais le dernier PV */
+  { const c = flat('pyromancien'), out = E12.act(c, {type: 'reroll'}); assert.equal(out.events.find(e => e.t === 'scorch').cost, Math.round(c.player.maxHp * .05)); assert.equal(out.state.player.hp, c.player.hp - Math.round(c.player.maxHp * .05));
+    const low = flat('pyromancien'); low.player.hp = 1; assert.equal(E12.act(low, {type: 'reroll'}).state.player.hp, 1); assert.equal(E12.act(flat('golem'), {type: 'reroll'}).events.filter(e => e.t === 'scorch').length, 0); }
+  /* Ignis : un critique par tour le renforce de 15 %, et la prochaine Surcharge lui fait +20 % */
+  { const c = flat('ignis'); c.player.critChance = 1; c.enemy.hp = c.enemy.maxHp = 1e9; c.player.hp = c.player.maxHp = 1e6;
+    const out = E12.act(hand11(c, ['epee', 'epee', 'epee', 'or', 'or']), {type: 'volley'}); assert.equal(out.events.filter(e => e.t === 'temper' && e.ignis).length, 1, 'une fois par tour, même avec 3 critiques');
+    assert.ok(Math.abs(out.state.enemy.power - 1.15) < 1e-9 && out.state.enemy.molten === true);
+    const plain = (() => { const p = flat('ignis'); p.player.critChance = 1; p.enemy.hp = p.enemy.maxHp = 1e9; p.player.hp = p.player.maxHp = 1e6; return E12.act(hand11(p, ['epee', 'surcharge', 'or', 'or', 'or']), {type: 'volley'}).events.find(e => e.t === 'hit').dmg; })();
+    const boosted = E12.act(hand11(out.state, ['epee', 'surcharge', 'or', 'or', 'or']), {type: 'volley'}); assert.ok(boosted.events.some(e => e.t === 'molten'));
+    assert.ok(Math.abs(boosted.events.find(e => e.t === 'hit').dmg / plain - 1.2) < .02, 'Surcharge +20 %'); assert.equal(boosted.state.enemy.molten, true, 'un nouveau critique rouvre la faille'); }
+  /* Éclat Mnémonique : dès le tour 2, 8 % du dernier Lancer, 15 % des PV max au plus */
+  { const c = flat('eclat'); c.enemy.hp = c.enemy.maxHp = 1e9; c.player.critChance = 0;
+    const t1 = E12.act(hand11(c, ['epee', 'epee', 'or', 'or', 'or']), {type: 'volley'}); assert.equal(t1.events.filter(e => e.t === 'mnemo').length, 0, 'rien au tour 1');
+    const t2 = E12.act(hand11(t1.state, ['epee', 'epee', 'or', 'or', 'or']), {type: 'volley'}), launch = t2.events.filter(e => e.t === 'hit').reduce((a, h) => a + h.dmg, 0);
+    assert.equal(t2.events.find(e => e.t === 'mnemo').dmg, Math.max(1, Math.min(Math.round(launch * .08), Math.round(c.player.maxHp * .15))));
+    const big = flat('eclat', {runes: bar5('titan', 'titan', 'titan')}); big.enemy.hp = big.enemy.maxHp = 1e12; big.player.hp = big.player.maxHp;
+    const b1 = E12.act(hand11(big, ['epee', 'epee', 'epee', 'epee', 'epee']), {type: 'volley'}).state, b2 = E12.act(hand11(b1, ['epee', 'epee', 'epee', 'epee', 'epee']), {type: 'volley'});
+    assert.ok(b2.events.find(e => e.t === 'mnemo').dmg <= Math.round(big.player.maxHp * .15), 'plafonné'); }
+  /* Léviathan : au tour 3, les Épées protègent et les Boucliers frappent ; annoncé au tour 2 */
+  { let c = flat('leviathan'); c.enemy.hp = c.enemy.maxHp = 1e9; c.player.hp = c.player.maxHp = 1e6; assert.deepEqual([c.inverted, c.invertSoon], [false, false]);
+    c = E12.act(hand11(c, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}).state; assert.deepEqual([c.turn, c.inverted, c.invertSoon], [2, false, true]);
+    c = E12.act(hand11(c, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}).state; assert.deepEqual([c.turn, c.inverted], [3, true]);
+    const sw = E12.act(hand11(JSON.parse(JSON.stringify(c)), ['epee', 'epee', 'epee', 'or', 'or']), {type: 'volley'}), sh = E12.act(hand11(JSON.parse(JSON.stringify(c)), ['bouclier', 'bouclier', 'bouclier', 'or', 'or']), {type: 'volley'});
+    assert.equal(sw.events.filter(e => e.t === 'hit' && e.action !== 'riposte').length, 0, 'les Épées ne frappent pas'); assert.equal(sh.events.filter(e => e.t === 'hit' && e.action !== 'riposte').length, 3, 'les Boucliers frappent');
+    assert.equal(sh.state.inverted, false, 'un seul tour'); }
+  /* Briseur de Sceaux éteint aussi ces pouvoirs */
+  assert.equal(E12.act(E12.startCombat(run({runes: bar5('briseur')}), 'ignis', 1, {flat: true}), {type: 'reroll'}).events.filter(e => e.t === 'scorch').length, 0);
+});
+test('v12.11 Affixes d’Élites : Blindé, Vampirique, Épineux, Hâtif, Pilleur', () => {
+  const elite = (affix, over = {}) => E12.startCombat(run(over), 'hydre', 1, {flat: true, affix});
+  assert.equal(Object.keys(E12.AFFIXES).length, 5);
+  assert.equal(elite('blinde').enemy.guard - elite(null).enemy.guard, Math.round(elite(null).enemy.maxHp * .25));
+  /* Vampirique : soigné de 50 % de ce qui passe */
+  { const c = elite('vampirique'); c.enemy.hp = Math.round(c.enemy.maxHp / 2); const out = E12.act(hand11(c, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'});
+    const lost = out.events.filter(e => e.t === 'hurt' && e.source === 'attack').reduce((a, h) => a + h.loss, 0), healed = out.events.filter(e => e.t === 'drain').reduce((a, h) => a + h.amount, 0);
+    assert.ok(lost > 0 && Math.abs(healed - lost * .5) <= 1, `${healed} soignés pour ${lost} subis`); assert.equal(E12.act(hand11(elite(null), ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}).events.filter(e => e.t === 'drain').length, 0); }
+  /* Épineux : des dégâts renvoyés au-dessus de 50 % de PV seulement */
+  { const c = elite('epineux'); c.enemy.hp = c.enemy.maxHp = 1e6; const out = E12.act(hand11(c, ['epee', 'epee', 'or', 'or', 'or']), {type: 'volley'});
+    assert.equal(out.events.filter(e => e.t === 'hurt' && e.source === 'thorns').length, 2);
+    const low = elite('epineux'); low.enemy.maxHp = 1e6; low.enemy.hp = 4e5; assert.equal(E12.act(hand11(low, ['epee', 'epee', 'or', 'or', 'or']), {type: 'volley'}).events.filter(e => e.t === 'hurt' && e.source === 'thorns').length, 0); }
+  /* Hâtif : la Fureur arrive 1 tour plus tôt */
+  { const at = affix => { let c = E12.startCombat(run(), 'hydre', 1, {affix, sabotage: false, duel: false}); c.enemy.hp = c.enemy.maxHp = 1e9; c.player.hp = c.player.maxHp = 1e7; const base = E12.intentView(c).total;
+      for (let k = 0; k < 9; k++) { c = E12.act(hand11(c, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}).state; if (c.turn % 3 === 1 && E12.intentView(c).total > base) return c.turn; } return 99; };
+    assert.ok(at('hatif') <= at(null), `Hâtif ${at('hatif')} contre ${at(null)}`); }
+  /* Pilleur : 15 Or volés par tour où le coup passe, rendus à sa mort */
+  { const c = elite('pilleur', {gold: 40}); c.enemy.hp = c.enemy.maxHp = 1e6; let s = E12.act(hand11(c, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'});
+    const g1 = s.events.filter(e => e.t === 'gold').reduce((a, e) => a + e.amount, 0); assert.equal(s.events.find(e => e.t === 'loot').amount, 15); assert.equal(s.state.stolen, 15); assert.equal(s.state.goldEarned, g1 - 15);
+    const blocked = elite('pilleur', {gold: 40}); blocked.player.shield = 1e6; assert.equal(E12.act(hand11(blocked, ['or', 'or', 'or', 'or', 'or']), {type: 'volley'}).events.filter(e => e.t === 'loot').length, 0, 'un coup bloqué ne vole rien');
+    const kill = s.state; kill.enemy.hp = 1; const end = E12.act(hand11(kill, ['epee', 'epee', 'epee', 'epee', 'epee']), {type: 'volley'});
+    assert.equal(end.state.over, 'win'); assert.equal(end.state.stolen, 0); assert.ok(end.events.some(e => e.t === 'gold' && e.back && e.amount === 15), 'l’Or volé revient');
+    const poor = elite('pilleur', {gold: 0}); assert.ok(E12.act(hand11(poor, ['epee', 'epee', 'epee', 'epee', 'epee']), {type: 'volley'}).state.goldEarned >= 0, 'jamais d’Or négatif'); }
+});
+
+test('v12.11 Paliers 8, 9, 10 : Runes Éternelles, Relance en moins contre le Boss final, double Malédiction', () => {
+  const hero = run().player, at = (tier, seed = 5) => E12.newRun({seed, player: hero, tier});
+  /* Palier 8 : environ 1 Rune de Boutique sur 4 est Éternelle, aucune avant */
+  let et = 0, all = 0, low = 0;
+  for (let k = 1; k <= 400; k++) { for (const it of E12.openShop({...at(8), rng: k * 7919, floor: k % 11}).shop.items) { all++; if (it.et) et++; } low += E12.openShop({...at(7), rng: k * 7919}).shop.items.filter(it => it.et).length; }
+  assert.equal(low, 0); assert.ok(et / all > .18 && et / all < .32, `part de Runes Éternelles : ${(et / all).toFixed(3)}`);
+  /* une Rune Éternelle achetée ne se vend pas, ne se remplace pas, ne s'épure pas, et garde son sceau après un combat */
+  const base = {...at(8), gold: 900, runes: Runes.fit([{id: 'echo'}])}, shop = {items: [{id: 'tempo', price: 10, sold: false, et: true}, {id: 'titan', price: 10, sold: false}], rerolls: 0, spent: 0};
+  const got = E12.shopBuy(base, shop, 0); assert.equal(got.run.runes[1].et, true);
+  assert.equal(E12.shopSell(got.run, 1).error, 'eternal'); assert.equal(E12.shopBuy(got.run, got.shop, 1, 1).error, 'eternal'); assert.equal(E12.purge(got.run, 1), null);
+  assert.ok(!E12.shopSell(got.run, 0).error, 'une Rune normale se vend toujours');
+  const after = E12.finishCombat(got.run, {...E12.startCombat(got.run, 'loup', 1), over: 'win'}); assert.equal(after.runes[1].et, true);
+  /* Palier 9 : 1 Relance de moins par tour contre le Boss de l'étage 12 seulement */
+  const boss = tier => E12.startCombat(at(tier), 'medusa', 12, {curse: null}).rolls;
+  assert.equal(boss(8) - boss(9), 1); assert.equal(E12.startCombat(at(9), 'chevalier', 8).rolls, E12.startCombat(at(8), 'chevalier', 8).rolls); assert.equal(E12.startCombat(at(9), 'medusa', 15, {curse: null}).rolls, boss(8), 'pas en Mode Infini');
+  /* Palier 10 : 2 Malédictions différentes sur le Boss final, appliquées ensemble */
+  for (let seed = 1; seed <= 40; seed++) { const top = at(10, seed).map.floors[11][0]; assert.ok(E12.CURSES[top.curse] && E12.CURSES[top.curse2] && top.curse !== top.curse2); assert.equal(at(9, seed).map.floors[11][0].curse2, undefined); }
+  const two = E12.startCombat(run({runes: bar5('echo', 'tempo')}), 'medusa', 1, {flat: true, curse: 'sablier', curse2: 'silence'});
+  assert.equal(two.rolls, E12.ROLLS - 1); assert.equal(two.runes[0].off, true); assert.equal(two.curse2, 'silence');
+  /* la courbe reste progressive : chaque Palier a un texte, l'Or monte de 8 % par Palier */
+  for (let t = 2; t <= 10; t++) assert.ok(E12.TIER_STEPS[t].text[0].length > 12 && Math.abs(E12.tierMods(t).gold - (1 + .08 * (t - 1))) < 1e-9);
 });

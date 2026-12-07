@@ -213,12 +213,13 @@ const RogueRunes = (() => {
      Garde-fou : une Rune déjà visitée dans la chaîne arrête la copie (Miroir tout à droite, Réminiscence la plus à gauche, deux Copies qui se regardent) : jamais de boucle.
      Une Copie « + » copie sa cible en version « + ». Une Rune désactivée (Dévoreur) est inerte et ne se copie pas. */
   const COPIES = ['miroir', 'souvenir'];
+  /* disabledSlot : un emplacement éteint, ou une liste (v12.11 : une Malédiction de Boss peut en éteindre plusieurs) */
   function effective(slots, disabledSlot = -1) {
-    const list = (slots || []).slice(0, MAX_SLOTS);
+    const list = (slots || []).slice(0, MAX_SLOTS), offs = Array.isArray(disabledSlot) ? disabledSlot : [disabledSlot];
     const leftmost = list.findIndex(Boolean);
     const resolve = (i, seen) => {
       const r = list[i];
-      if (!r || i === disabledSlot || !BY_ID[r.id] || seen.includes(i)) return null;
+      if (!r || offs.includes(i) || !BY_ID[r.id] || seen.includes(i)) return null;
       if (!COPIES.includes(r.id)) return {id: r.id, plus: !!r.plus, n: r.n || 0, on: !!r.on, src: i};
       const target = resolve(r.id === 'miroir' ? i + 1 : leftmost, [...seen, i]);
       return target && {...target, plus: target.plus || !!r.plus};
