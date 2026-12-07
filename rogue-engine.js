@@ -940,6 +940,15 @@ const RogueEngine = (() => {
     rollEnemyDice(c, ev);
   }
 
+  /* v12.10.3 : la barre de Runes n'a jamais de trou. Tout déplacement (glisser-déposer, y compris vers une case vide) retasse les Runes vers la gauche. */
+  const packRunes = list => { const held = list.filter(Boolean); return [...held, ...Array(list.length - held.length).fill(null)]; };
+  /* Déplace la Rune de l'emplacement from vers to, puis tasse. Un dépôt sur une case vide la range donc juste après la dernière Rune. */
+  function moveRune(runes, from, to) {
+    const list = (runes || []).slice();
+    if (!list[from] || from === to || to < 0 || to > list.length - 1) return packRunes(list);
+    list.splice(to, 0, list.splice(from, 1)[0]);
+    return packRunes(list);
+  }
   /* Point d'entrée unique du combat. action = {type: 'basic'|'parry'|'skill'|'weapon'|'endTurn'} ou {type: 'reorder', order: [2, 0, 1, 3]} */
   function act(combat, action) {
     const c = clone(combat), ev = [], can = available(c), type = action && action.type;
@@ -949,7 +958,7 @@ const RogueEngine = (() => {
     if (type === 'reorder') {
       const order = action.order || [];
       if (order.length !== c.runes.length || [...order].sort().join() !== c.runes.map((_, k) => k).join()) return refuse('order');
-      c.runes = order.map(i => c.runes[i] || null);
+      c.runes = packRunes(order.map(i => c.runes[i] || null));
       return {state: c, events: [{t: 'reorder', order}]};
     }
     if (type === 'potion') {
@@ -1645,7 +1654,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.min(run.gold, run.shopDebt || 0); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {moveRune, packRunes, endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

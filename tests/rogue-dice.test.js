@@ -1531,3 +1531,20 @@ test('v12.10.2 : les coups d’overkill comptent dans le plus gros Lancer', () =
   assert.equal(out.state.over, 'win'); assert.ok(hits.some(h => h.overkill));
   assert.equal(out.state.stats.maxLaunch, hits.reduce((a, h) => a + h.dmg, 0), 'le Total affiché, overkill compris');
 });
+
+test('v12.10.3 : glisser une Rune vers une case vide ne crée jamais de trou à gauche', () => {
+  const ids = l => l.map(x => x ? x.id : null), holes = l => l.some((x, k) => !x && l.slice(k + 1).some(Boolean));
+  const bar = [{id: 'pacte'}, {id: 'echo'}, null, null, null];
+  assert.deepEqual(ids(E12.moveRune(bar, 0, 4)), ['echo', 'pacte', null, null, null], 'déposée tout à droite, elle se range après la dernière Rune');
+  assert.deepEqual(ids(E12.moveRune(bar, 0, 2)), ['echo', 'pacte', null, null, null]);
+  assert.deepEqual(ids(E12.moveRune(bar, 1, 0)), ['echo', 'pacte', null, null, null], 'entre deux Runes, l’ordre change normalement');
+  assert.deepEqual(ids(E12.moveRune(bar, 3, 0)), ['pacte', 'echo', null, null, null], 'une case vide ne se déplace pas');
+  assert.equal(bar[0].id, 'pacte', 'la barre d’origine n’est pas modifiée');
+  /* toutes les combinaisons, hors combat et en combat */
+  for (let n = 1; n <= 5; n++) { const list = Runes.fit(['echo', 'tempo', 'surcharge', 'pacte', 'critique'].slice(0, n).map(id => ({id})));
+    for (let from = 0; from < 5; from++) for (let to = 0; to < 5; to++) {
+      const out = E12.moveRune(list, from, to); assert.ok(!holes(out) && out.length === 5 && out.filter(Boolean).length === n, `${n} Runes, ${from} vers ${to}`);
+      const c = E12.startCombat(run({runes: list}), 'golem', 1, {flat: true}), order = [0, 1, 2, 3, 4]; order.splice(to, 0, order.splice(from, 1)[0]);
+      const done = E12.act(c, {type: 'reorder', order}); assert.ok(!done.error && !holes(done.state.runes) && done.state.runes.filter(Boolean).length === n, `en combat : ${n} Runes, ${from} vers ${to}`);
+    } }
+});

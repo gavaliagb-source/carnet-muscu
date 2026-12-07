@@ -861,7 +861,7 @@ const RogueUI = (() => {
     const order = list.map((_, k) => k); order.splice(to, 0, order.splice(from, 1)[0]);
     sel = -1;
     if (G.combat && G.run.phase === 'combat') doAct({type: 'reorder', order});
-    else { G.run.runes = order.map(k => G.run.runes[k] || null); persist(); draw(); }
+    else { G.run.runes = E.moveRune(G.run.runes, from, to); persist(); draw(); }
   }
 
   /* ---------- Affichage ---------- */
@@ -1618,7 +1618,8 @@ const RogueUI = (() => {
     if (!slot || busy || !run() || (e.button != null && e.button > 0)) return;
     const from = +slot.dataset.k, x0 = e.clientX, slots = [...el.querySelectorAll('.dnjslot')];
     const list = combat() && run().phase === 'combat' ? combat().runes : run().runes;
-    const last = slots.length - 1;
+    /* v12.10.3 : on ne dépose jamais dans une case vide ; la dernière cible est la dernière Rune de la barre */
+    const last = Math.max(0, list.reduce((a, x, k) => x ? k : a, 0));
     if (!list[from] || slots.length < 4) return;
     /* Distorsion de l'Archonte : on peut lire ses Runes, pas les déplacer */
     if (combat() && run().phase === 'combat' && combat().locked) return;
