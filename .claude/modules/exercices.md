@@ -14,7 +14,7 @@
 
 ## Dépendances
 - Musculation : chaque série référence un exercice par son nom ; les alias regroupent historique, charges et records sans réécrire les séances.
-- Sauvegarde : les médias personnels suivent la sauvegarde photo (`sauvegarde-sync.md`).
+- Sauvegarde : les médias personnels suivent la sauvegarde photo (`sauvegarde-sync.md`). Photo (`S.exerciseMedia`) et lien vidéo (`S.exYt`, `exYtSet`) sont rangés sous `exerciseKey`.
 - Service worker : `exos.js` est dans la liste de cache de `sw.js`.
 
 ## Tests

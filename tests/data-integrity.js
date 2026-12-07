@@ -127,6 +127,87 @@ async function audit(browser, lang) {
   }
 }
 
+/* Fausse base Firestore partagée entre plusieurs pages (appareils) du même compte. hooks.race simule une écriture concurrente. */
+async function connectDevices(pages, records, url, hooks = {}) {
+  for (const page of pages) {
+    await page.route(/^https:\/\//, route => route.abort());
+    page.on('dialog', dialog => dialog.accept());
+    await page.exposeFunction('backupRead', path => records.get(path) || null);
+    await page.exposeFunction('guildMembers', path => [...records]
+      .filter(([key]) => key.startsWith(path + '/'))
+      .map(([key, data]) => [key.slice(path.length + 1), data]));
+    await page.exposeFunction('backupCommit', (expected, writes) => {
+      if (hooks.race) { hooks.race(); hooks.race = null; }
+      if (expected && JSON.stringify(records.get(expected.path) || null) !== expected.data) return false;
+      for (const {path, value, merge} of writes) {
+        if (value === null) { records.delete(path); continue; }
+        const before = records.get(path) || {}, after = merge ? {...before, ...value} : value;
+        if (value.phs?.union) after.phs = [...new Set([...(before.phs || []), value.phs.union])];
+        if (value.phs?.remove) after.phs = (before.phs || []).filter(id => id !== value.phs.remove);
+        records.set(path, after);
+      }
+      return true;
+    });
+    await page.goto(url);
+    await page.evaluate(() => {
+      obClose(); closeAll();
+      Object.assign(S.settings, {onboarded: true, game: true, seenVer: APP_VERSION, obAsk: true, tour: {main: 1, wo: 1}});
+      S.history = []; S.routines = []; S.active = null;
+      const collection = path => ({
+        doc: id => doc(path + '/' + id),
+        limit: count => ({get: async () => ({
+          docs: (await guildMembers(path)).slice(0, count).map(([id, data]) => ({id, data: () => data}))
+        })})
+      });
+      const doc = path => ({
+        path, collection: name => collection(path + '/' + name),
+        get: async () => {
+          const data = await backupRead(path);
+          return {exists: !!data, data: () => data};
+        },
+        set: async (value, options) => {
+          if (window.rejectGuildTimestamp && path.startsWith('guilds/') && 'ts' in value) throw Error('Timestamp unsupported');
+          const fields = options?.mergeFields;
+          const data = fields ? Object.fromEntries(fields.map(key => [key, value[key]])) : value;
+          await backupCommit(null, [{path, value: data, merge: !!(fields || options?.merge)}]);
+        }
+      });
+      const db = {
+        collection,
+        batch: () => {
+          const writes = [];
+          return {
+            set: (ref, value, options) => writes.push({path: ref.path, value, merge: !!options?.merge}),
+            delete: ref => writes.push({path: ref.path, value: null}),
+            commit: () => backupCommit(null, writes)
+          };
+        },
+        runTransaction: async run => {
+          for (let i = 0; i < 2; i++) {
+            const writes = [];
+            let expected;
+            await run({
+              get: async ref => { const snap = await ref.get(); expected = {path: ref.path, data: JSON.stringify(snap.data())}; return snap; },
+              set: (ref, value, options) => writes.push({path: ref.path, value, merge: !!options?.merge})
+            });
+            if (await backupCommit(expected, writes)) return;
+          }
+          throw Error('Transaction contention');
+        }
+      };
+      const firestore = Object.assign(() => db, {FieldValue: {
+        arrayUnion: id => ({union: id}), arrayRemove: id => ({remove: id}), serverTimestamp: () => new Date().toISOString()
+      }});
+      window.firebase = {firestore, auth: () => ({currentUser: null}), apps: []};
+      fbSignIn = async () => ({uid: 'test-account'});
+      const syncBackup = cbSyncBackup;
+      window.pullForTest = () => syncBackup(false, true);
+      cbSyncBackup = (force, pullOnly) => force ? syncBackup(force, pullOnly) : Promise.resolve(false);
+      S.cb = {on: true};
+    });
+  }
+}
+
 async function syncBetweenDevices(browser) {
   const records = new Map();
   const metaPath = 'private/test-account';
@@ -134,85 +215,9 @@ async function syncBetweenDevices(browser) {
   const pc = await browser.newPage({serviceWorkers: 'block'});
   const phone = await browser.newPage({serviceWorkers: 'block', viewport: {width: 390, height: 844}});
   const name = 'Hack Squat (Machine)';
-  let race;
+  const hooks = {};
   try {
-    for (const page of [pc, phone]) {
-      await page.route(/^https:\/\//, route => route.abort());
-      page.on('dialog', dialog => dialog.accept());
-      await page.exposeFunction('backupRead', path => records.get(path) || null);
-      await page.exposeFunction('guildMembers', path => [...records]
-        .filter(([key]) => key.startsWith(path + '/'))
-        .map(([key, data]) => [key.slice(path.length + 1), data]));
-      await page.exposeFunction('backupCommit', (expected, writes) => {
-        if (race) { race(); race = null; }
-        if (expected && JSON.stringify(records.get(expected.path) || null) !== expected.data) return false;
-        for (const {path, value, merge} of writes) {
-          if (value === null) { records.delete(path); continue; }
-          const before = records.get(path) || {}, after = merge ? {...before, ...value} : value;
-          if (value.phs?.union) after.phs = [...new Set([...(before.phs || []), value.phs.union])];
-          if (value.phs?.remove) after.phs = (before.phs || []).filter(id => id !== value.phs.remove);
-          records.set(path, after);
-        }
-        return true;
-      });
-      await page.goto(url);
-      await page.evaluate(() => {
-        obClose(); closeAll();
-        Object.assign(S.settings, {onboarded: true, game: true, seenVer: APP_VERSION, obAsk: true, tour: {main: 1, wo: 1}});
-        S.history = []; S.routines = []; S.active = null;
-        const collection = path => ({
-          doc: id => doc(path + '/' + id),
-          limit: count => ({get: async () => ({
-            docs: (await guildMembers(path)).slice(0, count).map(([id, data]) => ({id, data: () => data}))
-          })})
-        });
-        const doc = path => ({
-          path, collection: name => collection(path + '/' + name),
-          get: async () => {
-            const data = await backupRead(path);
-            return {exists: !!data, data: () => data};
-          },
-          set: async (value, options) => {
-            if (window.rejectGuildTimestamp && path.startsWith('guilds/') && 'ts' in value) throw Error('Timestamp unsupported');
-            const fields = options?.mergeFields;
-            const data = fields ? Object.fromEntries(fields.map(key => [key, value[key]])) : value;
-            await backupCommit(null, [{path, value: data, merge: !!(fields || options?.merge)}]);
-          }
-        });
-        const db = {
-          collection,
-          batch: () => {
-            const writes = [];
-            return {
-              set: (ref, value, options) => writes.push({path: ref.path, value, merge: !!options?.merge}),
-              delete: ref => writes.push({path: ref.path, value: null}),
-              commit: () => backupCommit(null, writes)
-            };
-          },
-          runTransaction: async run => {
-            for (let i = 0; i < 2; i++) {
-              const writes = [];
-              let expected;
-              await run({
-                get: async ref => { const snap = await ref.get(); expected = {path: ref.path, data: JSON.stringify(snap.data())}; return snap; },
-                set: (ref, value, options) => writes.push({path: ref.path, value, merge: !!options?.merge})
-              });
-              if (await backupCommit(expected, writes)) return;
-            }
-            throw Error('Transaction contention');
-          }
-        };
-        const firestore = Object.assign(() => db, {FieldValue: {
-          arrayUnion: id => ({union: id}), arrayRemove: id => ({remove: id}), serverTimestamp: () => new Date().toISOString()
-        }});
-        window.firebase = {firestore, auth: () => ({currentUser: null}), apps: []};
-        fbSignIn = async () => ({uid: 'test-account'});
-        const syncBackup = cbSyncBackup;
-        window.pullForTest = () => syncBackup(false, true);
-        cbSyncBackup = (force, pullOnly) => force ? syncBackup(force, pullOnly) : Promise.resolve(false);
-        S.cb = {on: true};
-      });
-    }
+    await connectDevices([pc, phone], records, url, hooks);
     assert.equal(await pc.evaluate(() => cbPush(true)), true);
     assert.equal(await phone.evaluate(() => pullForTest()), true);
 
@@ -379,7 +384,7 @@ async function syncBetweenDevices(browser) {
     await Promise.all([pc, phone].map(page => page.evaluate(() => { S.guild = null; firebase.apps = []; })));
 
     const last = records.get(metaPath);
-    race = () => records.set(metaPath, {...last, h: 'concurrent-revision'});
+    hooks.race = () => records.set(metaPath, {...last, h: 'concurrent-revision'});
     assert.equal(await pc.evaluate(() => cbPush(true)), false);
     assert.equal(records.get(metaPath).h, 'concurrent-revision');
     console.log('Deux appareils : carnet, progression, séances, photos, messages du raid et ajout/retrait de réactions');
@@ -445,12 +450,122 @@ async function auditRaidBalance(browser) {
   }
 }
 
+/* Conflit de synchro : l'appareil resté en retard ne doit plus écraser en silence ce qui a changé ailleurs.
+   Vidéo d'exercice : le lien survit à la synchro, au rechargement et au changement de langue. */
+async function conflictBetweenDevices(browser) {
+  const records = new Map(), metaPath = 'private/test-account';
+  const url = process.argv[2] || 'http://localhost:8770/';
+  const pc = await browser.newPage({serviceWorkers: 'block'});
+  const phone = await browser.newPage({serviceWorkers: 'block', viewport: {width: 390, height: 844}});
+  const bench = 'Développé couché (Barre)', video = 'https://youtu.be/runelift-bench';
+  const errors = [];
+  for (const page of [pc, phone]) page.on('pageerror', error => errors.push(error.message));
+  const pull = page => page.evaluate(() => { closeAll(); document.activeElement?.blur(); return pullForTest(); });
+  try {
+    await connectDevices([pc, phone], records, url);
+    await pc.evaluate(bench => {
+      S.settings.lang = 'fr';
+      S.routines = [{id: 'r1', name: 'Jambes', exercises: [{name: bench, sets: 1, reps: '8', weight: 100}]}];
+      save(); clearTimeout(cbT);
+    }, bench);
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+    assert.equal(await pull(phone), true);
+    assert.equal(await phone.evaluate(() => S.routines[0].name), 'Jambes');
+
+    /* Vidéo ajoutée par l'écran de l'exercice, en français, sur l'ordinateur. */
+    await pc.evaluate(bench => { closeAll(); openExo(bench); }, bench);
+    await pc.locator('#exmyt').fill(video);
+    await pc.locator('[data-act="exm-yt"]').click();
+    assert.deepEqual(await pc.evaluate(() => ({...S.exYt})), {'lib:0025': video});
+    await pc.evaluate(() => { closeAll(); clearTimeout(cbT); });
+
+    /* Le téléphone (en retard) change le nom de la routine et ajoute une note, sans synchroniser. */
+    await phone.evaluate(() => { S.routines[0].name = 'Jambes (vieux brouillon)'; S.exNotes = {squat: 'Note du téléphone'}; save(); clearTimeout(cbT); });
+    await phone.waitForTimeout(30);
+    /* Puis l'ordinateur change le même nom, plus tard, et envoie. */
+    await pc.evaluate(() => { S.routines[0].name = 'Jambes B (récent)'; save(); clearTimeout(cbT); });
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+    const cloudBefore = JSON.stringify(records.get(metaPath));
+
+    /* Au retour sur le téléphone : rien n'est écrasé, la fenêtre montre les deux dates. */
+    assert.equal(await pull(phone), false);
+    assert.equal(await phone.evaluate(() => cbPush(true)), false, 'aucun envoi tant que le conflit n’est pas réglé');
+    assert.equal(JSON.stringify(records.get(metaPath)), cloudBefore, 'cloud intact');
+    assert.equal(await phone.evaluate(() => S.routines[0].name), 'Jambes (vieux brouillon)', 'cet appareil intact');
+    await phone.locator('.modal [data-act="cb-keep"][data-v="there"]').waitFor();
+    const shown = await phone.evaluate(() => {
+      const k = S.cb.conflict, box = side => document.querySelector(`.modal .cbcf[data-side="${side}"]`).textContent;
+      return {here: box('here'), there: box('there'), local: cbWhen(k.local), cloud: cbWhen(k.cloud),
+        list: document.querySelector('.modal ul').textContent, localFirst: k.local < Date.parse(k.cloud)};
+    });
+    assert.ok(shown.localFirst);
+    assert.ok(shown.here.includes(shown.local) && !/plus récent/.test(shown.here), shown.here);
+    assert.ok(shown.there.includes(shown.cloud) && /plus récent/.test(shown.there), shown.there);
+    assert.match(shown.list, /Routines : Jambes/);
+    assert.doesNotMatch(shown.list, /Vidéos|Notes/, 'ce qui n’a changé que d’un côté ne compte pas');
+
+    /* « Décider plus tard » : la fenêtre ne revient pas pour la même version, la carte de Réglages propose le choix. */
+    await phone.locator('.modal [data-act="cb-later"]').click();
+    assert.equal(await pull(phone), false);
+    await phone.waitForTimeout(50);
+    assert.equal(await phone.evaluate(() => modals.length), 0);
+    assert.match(await phone.evaluate(() => cbCard()), /data-act="cb-conflict"/);
+    await phone.evaluate(() => fakeAct('cb-conflict'));
+
+    /* « Garder le cloud » : le nom récent revient, la note du téléphone et la vidéo de l'ordinateur sont gardées. */
+    await phone.locator('.modal [data-act="cb-keep"][data-v="there"]').click();
+    await phone.waitForFunction(() => !S.cb.conflict && S.cb.hash && S.cb.hash === S.cb.rh);
+    assert.deepEqual(await phone.evaluate(bench => {
+      S.settings.lang = 'en';
+      return {name: S.routines[0].name, note: S.exNotes.squat, fr: exYt(bench), en: exYt(exerciseLabel(bench)), label: exerciseLabel(bench)};
+    }, bench), {name: 'Jambes B (récent)', note: 'Note du téléphone', fr: video, en: video, label: 'Bench Press (Barbell)'});
+    assert.equal(await pull(pc), true);
+    assert.deepEqual(await pc.evaluate(() => [S.routines[0].name, S.exNotes.squat]), ['Jambes B (récent)', 'Note du téléphone']);
+
+    /* « Garder cet appareil » : c'est la version du téléphone qui part dans le cloud. */
+    await pc.evaluate(() => { S.settings.theme = 'rouge'; save(); clearTimeout(cbT); });
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+    await phone.evaluate(() => { S.settings.theme = 'menthe'; save(); clearTimeout(cbT); });
+    assert.equal(await pull(phone), false);
+    await phone.locator('.modal [data-act="cb-keep"][data-v="here"]').click();
+    await phone.waitForFunction(() => !S.cb.conflict && S.cb.hash && S.cb.hash === S.cb.rh);
+    assert.equal(await pull(pc), true);
+    assert.deepEqual(await Promise.all([pc, phone].map(page => page.evaluate(() => S.settings.theme))), ['menthe', 'menthe']);
+
+    /* Vidéo : écrite dans le stockage local, puis retirée partout quand on l'efface. */
+    assert.equal(await phone.evaluate(() => { saveLocalNow(); return JSON.parse(localStorage.getItem(KEY)).exYt['lib:0025']; }), video);
+    await pc.evaluate(bench => { closeAll(); openExo(bench); }, bench);
+    await pc.locator('#exmyt').fill('');
+    await pc.locator('[data-act="exm-yt"]').click();
+    await pc.evaluate(() => { closeAll(); clearTimeout(cbT); });
+    assert.equal(await pc.evaluate(() => cbPush(true)), true);
+    assert.equal(await pull(phone), true);
+    assert.equal(await phone.evaluate(bench => exYt(bench), bench), '');
+
+    /* Lien collé puis fiche fermée sans toucher OK : il est quand même gardé. */
+    await pc.evaluate(bench => { closeAll(); openExo(bench); }, bench);
+    await pc.locator('#exmyt').fill(video);
+    await pc.locator('#exmyt').dispatchEvent('change');
+    await pc.evaluate(() => closeAll());
+    assert.equal(await pc.evaluate(bench => exYt(bench), bench), video);
+    /* Et toujours là après avoir fermé et rouvert l'appli. */
+    await pc.evaluate(() => saveLocalNow());
+    await pc.reload();
+    assert.equal(await pc.evaluate(bench => { obClose(); closeAll(); return exYt(bench); }, bench), video);
+    assert.deepEqual(errors, []);
+    console.log('Conflit de synchro : deux dates, choix de la version, rien d’écrasé avant ; vidéo d’exercice gardée (synchro, rechargement, langue)');
+  } finally {
+    await Promise.all([pc.close(), phone.close()]);
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
     await auditRaidBalance(browser);
     for (const lang of ['fr', 'en']) await audit(browser, lang);
     await syncBetweenDevices(browser);
+    await conflictBetweenDevices(browser);
   } finally {
     await browser.close();
   }

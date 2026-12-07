@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.14-beta (12.14.1)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.14-beta (12.14.2)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -18,7 +18,7 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 | Progrès et stats | Stable | 9.219 : silhouettes avant et arrière pour récupération et rangs |
 | Assistant IA, programmes | Stable | Texte à coller dans l'IA du joueur, programmes prêts |
 | Profil, paramètres, langue | Stable, FR et EN vérifiés en CI | 10.5.8 : numéro de version complet dans Réglages |
-| Sauvegarde et synchro | Stable | 9.224–9.225 : fusion entre appareils (carnet, réglages, photos) |
+| Sauvegarde et synchro | Stable, conflits à tester sur 2 appareils | 12.14.2 : fenêtre de conflit avec les deux dates ; vidéo d'exercice rangée par identité d'exercice |
 | Social (amis, défis, ligues) | Stable | Amis par code court Firebase, signalement et blocage |
 | Notifications, Android, montre | Fonctionnel, à tester sur vrais appareils | Envois planifiés du lundi et du samedi |
 | Héros et progression | Stable | 9.190 : arbre du héros ; économie v2 (XP par les séances seulement) |
@@ -28,9 +28,13 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
 | Donjon roguelite | Bêta, chantier principal | v12.14 : Vague 1 (20 Runes), plus de Rune après un combat normal ; 12.14.1 : Or de départ du Chasseur et du Parieur |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
-| Infra et tests | En place | 304 tests unitaires (tous en CI depuis 12.14.1), 8 suites navigateur |
+| Infra et tests | En place | 311 tests unitaires (tous en CI, dont `sync-conflict.test.js`), 8 suites navigateur |
 
 ## En cours / En pause
+- **Synchro, conflits et vidéo d'exercice (publié en 12.14.2)** : à tester sur deux vrais appareils.
+  - Si cet appareil et le cloud ont changé la même donnée : rien n'est fusionné ni envoyé ; fenêtre « Conflit de synchronisation » (date de cet appareil, date du cloud, « plus récent », ce qui diffère), choix Garder cet appareil / Garder le cloud / Décider plus tard. Ce qui n'a changé que d'un côté est toujours gardé.
+  - Cause trouvée : l'appareil qui synchronisait gagnait en silence sur toute donnée touchée des deux côtés, même avec une version plus vieille ; et un appareil neuf imposait ses réglages par défaut.
+  - Vidéo : le lien était rangé sous le nom affiché, donc introuvable en changeant de langue ou avec un autre nom du même exercice. La persistance locale et cloud, elle, était correcte. Un lien collé sans toucher OK est maintenant gardé aussi.
 - **Donjon, Vague 1 (en cours)** : 20 Runes livrées en v12.14. Il manque leurs 21 illustrations (`rune_<id>.webp`, icône de famille en attendant).
 - **Donjon, équilibrage à valider par de vraies runs** (journal de run format 2, bouton « Exporter le log ») :
   - Palier 1, joueur expert simulé : 59 % de victoire (Biomes 53 à 66 %). Paliers 1 à 10 : de 60 % à 34 %.
@@ -41,12 +45,13 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
-1. Recevoir quelques journaux de run v12.14 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
-2. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
-3. Illustrations des 21 nouvelles Runes, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.
-4. Vague 2 de Runes, selon les retours sur la Vague 1.
-5. Décider du sort de Midas, du trio de Saignement et de Vide Fertile.
-6. Sortie Play Store : version affichée 1.0.0, fichier `.aab`, tests sur téléphone et montre.
+1. Test réel de la 12.14.2 : même routine modifiée sur deux appareils, vérifier la fenêtre et les deux choix.
+2. Recevoir quelques journaux de run v12.14 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
+3. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
+4. Illustrations des 21 nouvelles Runes, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.
+5. Vague 2 de Runes, selon les retours sur la Vague 1.
+6. Décider du sort de Midas, du trio de Saignement et de Vide Fertile.
+7. Sortie Play Store : version affichée 1.0.0, fichier `.aab`, tests sur téléphone et montre.
 
 ## Rappels permanents
 - Répondre en français ; pas d'émoji dans l'interface ; jamais de secret dans le dépôt.

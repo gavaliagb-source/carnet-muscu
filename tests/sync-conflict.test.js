@@ -1,0 +1,115 @@
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {test} = require('node:test');
+const vm = require('node:vm');
+
+/* Sauvegarde et synchro : détection des conflits entre appareils et clé des vidéos d'exercice.
+   Les fonctions sont lues telles quelles dans index.html (pas de copie à maintenir). */
+const lines = readFileSync(join(__dirname, '..', 'index.html'), 'utf8').split('\n');
+
+function block(prefix) {
+  const start = lines.findIndex(line => line.startsWith(prefix));
+  assert.ok(start >= 0, prefix);
+  const first = lines[start].trimEnd();
+  if (first.endsWith(';') || (prefix.startsWith('function') && first.endsWith('}'))) return first;
+  const end = lines.findIndex((line, i) => i > start && (line === '}' || line === '};'));
+  return lines.slice(start, end + 1).join('\n');
+}
+
+function load(globals = {}) {
+  const code = [
+    'const dataObject', 'function sameData(', 'const CB_LIST_KEYS', 'const CB_BALANCES', 'function mergeSnapshotValue(',
+    'const CB_AUTO', 'function conflictPaths(', 'function accountConflicts(', 'function reconcileAccount(',
+    'function exercisePreference(', 'function exYtSet(', 'const exYt '
+  ].map(block).join('\n');
+  const scope = vm.createContext({
+    clone: v => structuredClone(v), norm: s => String(s).toLowerCase().trim(),
+    scaleStateWeights: () => {}, mergeData: b => b, EX_TERMS: new Map(), ...globals
+  });
+  const api = vm.runInContext(code + '\n({conflictPaths, accountConflicts, reconcileAccount, exYt, exYtSet})', scope);
+  const plain = v => v === undefined ? v : JSON.parse(JSON.stringify(v)); /* objets créés dans le contexte vm → objets ordinaires */
+  return Object.fromEntries(Object.entries(api).map(([name, fn]) => [name, (...args) => plain(fn(...args))]));
+}
+
+const account = extra => ({settings: {unit: 'lb'}, routines: [{id: 'r1', name: 'Jambes', exercises: []}], history: [], ...extra});
+
+test('Même donnée changée des deux côtés : conflit, avec le nom de la routine', () => {
+  const {accountConflicts} = load();
+  const base = account(), here = account(), there = account();
+  here.routines[0].name = 'Jambes (vieux brouillon)';
+  there.routines[0].name = 'Jambes B';
+  assert.deepEqual(accountConflicts(base, here, there), [{path: 'routines.*.name', item: 'Jambes (vieux brouillon)'}]);
+});
+
+test('Changements sur des données différentes : aucun conflit, la fusion garde les deux', () => {
+  const {accountConflicts, reconcileAccount} = load();
+  const base = account(), here = account({exYt: {'lib:0025': 'https://youtu.be/a'}}), there = account();
+  there.routines.push({id: 'r2', name: 'Bras', exercises: []});
+  there.settings.theme = 'noir';
+  assert.deepEqual(accountConflicts(base, here, there), []);
+  const merged = reconcileAccount(base, here, there);
+  assert.deepEqual(merged.routines.map(r => r.id), ['r1', 'r2']);
+  assert.equal(merged.settings.theme, 'noir');
+  assert.equal(merged.exYt['lib:0025'], 'https://youtu.be/a');
+});
+
+test('Le choix décide qui gagne sur les données en conflit, le reste est gardé', () => {
+  const {reconcileAccount} = load();
+  const base = account(), mine = account({exNotes: {squat: 'mine'}}), cloud = account();
+  mine.routines[0].name = 'Vieux';
+  cloud.routines[0].name = 'Récent';
+  cloud.settings.theme = 'noir';
+  const keepHere = reconcileAccount(base, mine, cloud), keepCloud = reconcileAccount(base, cloud, mine);
+  assert.equal(keepHere.routines[0].name, 'Vieux');
+  assert.equal(keepCloud.routines[0].name, 'Récent');
+  for (const result of [keepHere, keepCloud]) {
+    assert.equal(result.exNotes.squat, 'mine');
+    assert.equal(result.settings.theme, 'noir');
+  }
+});
+
+test('Ce qui se règle seul ne déclenche pas de conflit', () => {
+  const {accountConflicts} = load();
+  const base = account({gold: 100, inv: {cle: 2}, qPick: {}, settings: {unit: 'lb', wkSeen: 'w1'}});
+  const here = account({gold: 130, inv: {cle: 3}, qPick: {'2026-12-07': 'a'}, settings: {unit: 'lb', wkSeen: 'w2'}});
+  const there = account({gold: 90, inv: {cle: 1}, qPick: {'2026-12-07': 'b'}, settings: {unit: 'lb', wkSeen: 'w3'}});
+  here.history = [{id: 'h1', editedAt: 2, exercises: [{name: 'a'}]}];
+  there.history = [{id: 'h1', editedAt: 5, exercises: [{name: 'b'}]}];
+  base.history = [{id: 'h1', editedAt: 1, exercises: []}];
+  assert.deepEqual(accountConflicts(base, here, there), []);
+});
+
+test('Sans base commune : seules les valeurs présentes des deux côtés et différentes comptent', () => {
+  const {accountConflicts} = load();
+  const here = account({exYt: {'lib:0025': 'https://youtu.be/a'}});
+  const there = account({exYt: {'lib:0040': 'https://youtu.be/b'}});
+  assert.deepEqual(accountConflicts(null, here, there), []);
+  there.routines[0].name = 'Autre';
+  assert.deepEqual(accountConflicts(null, here, there).map(c => c.path), ['routines.*.name']);
+});
+
+test('Une vidéo supprimée d’un côté et changée de l’autre est un conflit', () => {
+  const {accountConflicts} = load();
+  const base = account({exYt: {'lib:0025': 'https://youtu.be/a'}});
+  const here = account({exYt: {}}), there = account({exYt: {'lib:0025': 'https://youtu.be/b'}});
+  assert.deepEqual(accountConflicts(base, here, there).map(c => c.path), ['exYt.lib:0025']);
+});
+
+test('Vidéo d’exercice : rangée sous l’identité de l’exercice, retrouvée sous tous ses noms', () => {
+  const ids = {'développé couché (barre)': '0025', 'bench press (barbell)': '0025'};
+  const exerciseId = name => ids[String(name).toLowerCase()] || null;
+  const S = {exYt: {'développé couché (barre)': 'https://youtu.be/ancien'}};
+  const {exYt, exYtSet} = load({
+    S, exerciseId, exerciseKey: name => exerciseId(name) ? 'lib:' + exerciseId(name) : String(name).toLowerCase(),
+    EX_TERMS: new Map([['0025', new Set(['développé couché (barre)', 'bench press (barbell)'])]])
+  });
+  assert.equal(exYt('Bench Press (Barbell)'), 'https://youtu.be/ancien', 'ancienne clé en français lue en anglais');
+  exYtSet('Bench Press (Barbell)', 'https://youtu.be/nouveau');
+  assert.deepEqual({...S.exYt}, {'lib:0025': 'https://youtu.be/nouveau'}, 'une seule entrée, plus d’ancienne clé');
+  assert.equal(exYt('Développé couché (Barre)'), 'https://youtu.be/nouveau');
+  exYtSet('Développé couché (Barre)', '');
+  assert.deepEqual({...S.exYt}, {});
+  exYtSet('Mon exo perso', 'https://youtu.be/perso');
+  assert.equal(exYt('mon exo perso'), 'https://youtu.be/perso');
+});

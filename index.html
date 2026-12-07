@@ -2315,6 +2315,7 @@ window.addEventListener('pagehide', () => { if (saveT) saveLocalNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) saveLocalNow(); });
 function save() {
   if (S.active && !S.active.syncId) S.active.syncId = 'workout-' + uid();
+  if (S.cb && S.cb.on) S.cb.lt = Date.now(); /* heure du dernier changement sur cet appareil, montrée en cas de conflit de synchro */
   RC = {}; DV++; saveLocal(); if (typeof queueCloud === 'function') queueCloud(); if (typeof gdQueue === 'function') gdQueue(); cbQueue();
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -8878,7 +8879,15 @@ const exMediaImg = name => {
   const key = exerciseKey(name || ''), map = S.exerciseMedia || {};
   return Object.hasOwn(map, key) ? phCache[map[key]] || '' : EXM.img[norm(name || '')] || '';
 };
-const exYt = name => ((S.exYt || {})[norm(name || '')]) || '';
+/* Lien vidéo perso : rangé sous l'identité de l'exercice (lib:id), comme la photo perso. Avant, la clé était le nom affiché :
+   le lien « disparaissait » en changeant de langue ou avec un autre nom du même exercice. Les anciennes clés restent lisibles. */
+const exYt = name => exercisePreference(S.exYt, name || '') || '';
+function exYtSet(name, url) {
+  const map = S.exYt = S.exYt && typeof S.exYt === 'object' ? S.exYt : {};
+  const key = exerciseKey(name), id = exerciseId(name), k0 = norm(name);
+  for (const k of Object.keys(map)) if (k === key || k === k0 || (id && exerciseId(k) === id)) delete map[k];
+  if (url) map[key] = url;
+}
 const ytOk = u => { const v = String(u || '').trim(); if (!/^https?:\/\/[^\s/]+\.[^\s]{2,}/i.test(v) || v.length > 500) return false; try { const x = new URL(v); return x.protocol === 'https:' || x.protocol === 'http:'; } catch (e) { return false; } }; // n'importe quel lien web (YouTube, TikTok, Instagram…)
 /* Photo choisie : réduite à 600 px (JPEG), un GIF léger garde son animation */
 function exmPick(name, cb) {
@@ -8896,7 +8905,7 @@ function exmBox(name) {
   const own = exMediaImg(name), yt = exYt(name);
   return `<div class="exmbox"><label>${T('Ma photo et ma vidéo', 'My photo and video')}</label>
     <div class="row wrap" style="gap:8px"><button class="btn sm" data-act="exm-pick" data-n="${esc(name)}">${ic('camera', 16)} ${own ? T('Changer ma photo', 'Change my photo') : T('Ajouter ma photo', 'Add my photo')}</button>${own ? `<button class="btn sm" data-act="exm-rm" data-n="${esc(name)}">${T('Retirer ma photo', 'Remove my photo')}</button>` : ''}${yt ? `<a class="btn sm" href="${esc(yt)}" target="_blank" rel="noopener">${ic('play', 16)} ${T('Voir la vidéo', 'Watch the video')}</a>` : ''}</div>
-    <div class="row" style="gap:8px;margin-top:8px"><input id="exmyt" inputmode="url" placeholder="${T('Lien vidéo : YouTube, TikTok, Instagram… (optionnel)', 'Video link: YouTube, TikTok, Instagram… (optional)')}" value="${esc(yt)}"><button class="btn sm" data-act="exm-yt" data-n="${esc(name)}">OK</button></div>
+    <div class="row" style="gap:8px;margin-top:8px"><input id="exmyt" data-n="${esc(name)}" inputmode="url" placeholder="${T('Lien vidéo : YouTube, TikTok, Instagram… (optionnel)', 'Video link: YouTube, TikTok, Instagram… (optional)')}" value="${esc(yt)}"><button class="btn sm" data-act="exm-yt" data-n="${esc(name)}">OK</button></div>
     <p class="muted small" style="margin:6px 0 0">${T('Ta photo remplace l’animation pour toi. La sauvegarde automatique la garde en privé sur ton compte.', 'Your photo replaces the animation for you. Automatic backup keeps it private in your account.')}</p></div>`;
 }
 /* ===================== Étirements et mobilité (minuteur guidé) ===================== */
@@ -9569,7 +9578,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-07', fr: ["Chasseur : +25 Or au départ. Parieur : 110 Or au départ au lieu de 75. Les deux classes souffraient le plus de la fin des Runes après les combats normaux.", "Vague 1 : 20 nouvelles Runes inspirées de Balatro (Grimoire Vivant, Sculpteur, Sang-Froid, Chat Noir, Bûcher, Taureau d’Or, Mendiant, Œuf Runique, Dette de Sang, Crépuscule, Acrobate, Répétition, Pétillante, Dague Cérémonielle, Vide Fertile, Folie Pure, Alchimie Noire, Épuration, Boussole, Gros Michel). Elles sont toutes disponibles dès le départ.", "Gros Michel peut se détruire en fin de combat : Cavendish peut alors apparaître en Boutique jusqu’à la fin de la run.", "Les combats normaux ne donnent plus de Rune : de l’Or (55 à 75 au lieu de 35 à 55), parfois une Potion ou une face spéciale à poser sur un dé. La Boutique redevient le cœur de ton build.", "Élites et Gardien : la Rune du butin est plus souvent Épique (4 fois sur 10 pour une Élite, 7 sur 10 pour le Gardien).", "Prime « Combat propre » : +6 Or quand tu gagnes un combat sans perdre un seul PV. Les dégâts bloqués par le Bouclier ne comptent pas.", "Étages 1 à 3 : les ennemis normaux ont +20 % de PV et frappent 15 % plus fort.", "Aventurier : son choix en plus s’applique maintenant au butin de Rune des Élites et du Gardien (2 Runes au choix)."], en: ["Hunter: +25 Gold at the start. Gambler: 110 Gold at the start instead of 75. Both classes were hit hardest by the end of Runes after normal fights.", "Wave 1: 20 new Runes inspired by Balatro (Living Grimoire, Sculptor, Cool Head, Black Cat, Pyre, Golden Bull, Beggar, Runic Egg, Blood Debt, Dusk, Acrobat, Rehearsal, Fizzy, Ceremonial Dagger, Fertile Void, Pure Madness, Dark Alchemy, Refining, Compass, Gros Michel). All of them are available from the start.", "Gros Michel can destroy itself at the end of a fight: Cavendish can then show up in Shops until the end of the run.", "Normal fights no longer give a Rune: Gold (55 to 75 instead of 35 to 55), sometimes a Potion or a special face to put on a die. The Shop is the heart of your build again.", "Elites and Guardian: the reward Rune is Epic more often (4 times in 10 for an Elite, 7 in 10 for the Guardian).", "“Clean fight” bonus: +6 Gold when you win a fight without losing a single HP. Damage blocked by Shield does not count.", "Floors 1 to 3: normal enemies have +20% HP and hit 15% harder.", "Adventurer: its extra choice now applies to the Rune reward of Elites and the Guardian (pick between 2 Runes)."]},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-07', fr: ["Synchro entre appareils : si tu as changé la même chose sur deux appareils, Runelift ne l’écrase plus en silence. Une fenêtre montre la date de chaque version, indique la plus récente et te laisse choisir laquelle garder. Ce qui n’a changé que d’un côté est toujours gardé.", "Nouvel appareil : ta sauvegarde passe devant ses réglages par défaut.", "Lien vidéo d’un exercice : il reste attaché à l’exercice, même en changeant de langue ou avec un autre nom du même exercice. Il est aussi gardé si tu fermes la fiche sans toucher OK."], en: ["Syncing between devices: if you changed the same thing on two devices, Runelift no longer silently overwrites it. A window shows when each version was saved, points out the newer one and lets you pick which to keep. Anything that changed on only one side is always kept.", "New device: your backup now takes priority over its default settings.", "Exercise video link: it stays attached to the exercise, even if you switch languages or use another name for the same exercise. It's also kept if you close the page without tapping OK."]},
+  {v: '12.14.1', display: APP_DISPLAY_VERSION, d: '2026-12-07', fr: ["Chasseur : +25 Or au départ. Parieur : 110 Or au départ au lieu de 75. Les deux classes souffraient le plus de la fin des Runes après les combats normaux.", "Vague 1 : 20 nouvelles Runes inspirées de Balatro (Grimoire Vivant, Sculpteur, Sang-Froid, Chat Noir, Bûcher, Taureau d’Or, Mendiant, Œuf Runique, Dette de Sang, Crépuscule, Acrobate, Répétition, Pétillante, Dague Cérémonielle, Vide Fertile, Folie Pure, Alchimie Noire, Épuration, Boussole, Gros Michel). Elles sont toutes disponibles dès le départ.", "Gros Michel peut se détruire en fin de combat : Cavendish peut alors apparaître en Boutique jusqu’à la fin de la run.", "Les combats normaux ne donnent plus de Rune : de l’Or (55 à 75 au lieu de 35 à 55), parfois une Potion ou une face spéciale à poser sur un dé. La Boutique redevient le cœur de ton build.", "Élites et Gardien : la Rune du butin est plus souvent Épique (4 fois sur 10 pour une Élite, 7 sur 10 pour le Gardien).", "Prime « Combat propre » : +6 Or quand tu gagnes un combat sans perdre un seul PV. Les dégâts bloqués par le Bouclier ne comptent pas.", "Étages 1 à 3 : les ennemis normaux ont +20 % de PV et frappent 15 % plus fort.", "Aventurier : son choix en plus s’applique maintenant au butin de Rune des Élites et du Gardien (2 Runes au choix)."], en: ["Hunter: +25 Gold at the start. Gambler: 110 Gold at the start instead of 75. Both classes were hit hardest by the end of Runes after normal fights.", "Wave 1: 20 new Runes inspired by Balatro (Living Grimoire, Sculptor, Cool Head, Black Cat, Pyre, Golden Bull, Beggar, Runic Egg, Blood Debt, Dusk, Acrobat, Rehearsal, Fizzy, Ceremonial Dagger, Fertile Void, Pure Madness, Dark Alchemy, Refining, Compass, Gros Michel). All of them are available from the start.", "Gros Michel can destroy itself at the end of a fight: Cavendish can then show up in Shops until the end of the run.", "Normal fights no longer give a Rune: Gold (55 to 75 instead of 35 to 55), sometimes a Potion or a special face to put on a die. The Shop is the heart of your build again.", "Elites and Guardian: the reward Rune is Epic more often (4 times in 10 for an Elite, 7 in 10 for the Guardian).", "“Clean fight” bonus: +6 Gold when you win a fight without losing a single HP. Damage blocked by Shield does not count.", "Floors 1 to 3: normal enemies have +20% HP and hit 15% harder.", "Adventurer: its extra choice now applies to the Rune reward of Elites and the Guardian (pick between 2 Runes)."]},
   {v: '12.13.2', display: 'v12.13-beta', d: '2026-12-07', fr: ["Journal de run (bêta) refait pour l’équilibrage : chaque combat note maintenant ses Malédictions, son Affixe, les dégâts infligés par source, les PV que tu as payés toi-même (relances forcées, Titan, Taxe de Sang...), le pire tour et le coup fatal.", "Journal : la part de dégâts de chaque Rune sur toute la run, avec les combats où elle était portée sans jamais agir.", "Journal : chaque Boutique (Runes vues, prix, achats, relances, Or à l’entrée et à la sortie), chaque récompense proposée et ton choix, les Événements et les Camps.", "Journal : le build final donne l’ordre exact de la barre, le Matériau et le Sceau de chaque face, les Arcanes et les Chartes.", "Dés : après le lancer, les dés qui font partie de ta combinaison ont de nouveau leur liseré doré tout de suite (il n’apparaissait qu’en touchant un dé).", "Classes de départ refondues, chacune avec un passif permanent : Aventurier (1 choix de plus dans les butins de Runes et les Boosters), Chasseur (+1 Relance au 1er critique de chaque combat, plus de malus de PV), Alchimiste (+10 % de dégâts par Potion bue, Poison ×2,5), Marchand (−10 % de PV au lieu de −15 %).", "3 nouvelles classes à débloquer : Forgeron (1er dé trempé, Trempes et Sceaux de face à −30 %), Occultiste (3 emplacements d’Arcanes, 1 Arcane au départ), Parieur (6 emplacements de Runes, 1 Relance de moins).", "Mode Infini : la Trempe, le Sceau de face et les Arcanes se rachètent dans chaque Boutique, 50 % plus cher à chaque achat."], en: ["Run log (beta) rebuilt for balancing: every fight now records its Curses, its Affix, damage dealt by source, the HP you paid yourself (forced rerolls, Titan, Blood Tax...), the worst turn and the killing blow.", "Log: each Rune’s share of damage over the whole run, including fights where it was carried without ever acting.", "Log: every Shop (Runes seen, prices, purchases, rerolls, Gold going in and out), every reward offered and your pick, Events and Camps.", "Log: the final build gives the exact bar order, the Material and Seal of every face, Arcana and Charters.", "Dice: after a roll, the dice that are part of your combination get their gold outline right away again (it only showed up after tapping a die).", "Reworked starting classes, each with a permanent passive: Adventurer (1 more choice in Rune rewards and Boosters), Hunter (+1 Reroll on the 1st crit of each fight, no more HP penalty), Alchemist (+10% damage per Potion drunk, Poison ×2.5), Merchant (−10% HP instead of −15%).", "3 new unlockable classes: Blacksmith (1st die tempered, Tempering and Face Seals at −30%), Occultist (3 Arcanum slots, 1 Arcanum at the start), Gambler (6 Rune slots, 1 fewer Reroll).", "Endless Mode: Tempering, the Face Seal and Arcana can be bought again in every Shop, 50% dearer each time."]},
   {v: '12.12.0', display: 'v12.12-beta', d: '2026-12-07', fr: ["7 nouvelles illustrations : les 6 monstres de la v12.11 ont leur portrait, et l’Arcane du Reflet son icône.", "Paliers : soins hors combat à −40 % au Palier 6, Fureur 2 tours plus tôt au Palier 7, et +5 % d’Or de combat par Palier au lieu de +8 %.", "Runes revalorisées : Citadelle (Bouclier au-dessus de 20, ×2), Métronome (dès la Double Paire, +1 Relance et +12 Bouclier), Cascade (2 Attaques de plus), Faucheuse (2 déclenchements du Saignement par fin de tour, +30 %), Lame crantée (9 de Saignement).", "En combat, les badges des Runes ne débordent plus sur la ligne des Reliques."], en: ["7 new illustrations: the 6 monsters from v12.11 get their portrait, and the Arcanum of the Mirror its icon.", "Tiers: out-of-fight healing at −40% on Tier 6, Fury 2 turns earlier on Tier 7, and +5% fight Gold per Tier instead of +8%.", "Buffed Runes: Citadel (Shield above 20, ×2), Metronome (from Two Pair, +1 Reroll and +12 Shield), Cascade (2 more Attacks), Reaper (Bleed triggers twice at end of turn, +30%), Serrated Blade (9 Bleed).", "In combat, Rune badges no longer spill onto the Relic row."]},
   {v: '12.11.0', display: 'v12.11-beta', d: '2026-12-07', fr: ["Malédictions de Boss : 12 modificateurs tirés au sort (Cécité, Sablier Fêlé, Loi du Fer, Carapace Absolue...), annoncés dès la carte et rappelés en combat. La Rune Briseur de Sceaux les annule.", "6 nouveaux monstres : Stalker Boréal et Reine du Givre Éternel, Pyromancien de Cendre et Maître-Fondeur Ignis, Éclat Mnémonique et Léviathan du Vide. Le Gardien et le Boss de chaque Biome varient d’une run à l’autre.", "Affixes d’Élites à partir du Palier 5 et en Mode Infini : Blindé, Vampirique, Épineux, Hâtif, Pilleur.", "Paliers refondus : chaque Palier ajoute une vraie règle (Malédiction du Gardien, Affixes, Runes Éternelles, double Malédiction du Boss final au Palier 10).", "Le Boss final a un peu moins de PV, pour compenser sa Malédiction."], en: ["Boss Curses: 12 random modifiers (Blindness, Cracked Hourglass, Iron Law, Absolute Shell...), announced on the map and shown in the fight. The Sealbreaker Rune cancels them.", "6 new monsters: Boreal Stalker and Queen of Eternal Frost, Ash Pyromancer and Master Smelter Ignis, Mnemonic Shard and Void Leviathan. Each Biome's Guardian and Boss now vary from run to run.", "Elite Affixes from Tier 5 and in Endless Mode: Armoured, Vampiric, Thorny, Hasty, Looter.", "Reworked Tiers: each Tier adds a real rule (Guardian Curse, Affixes, Eternal Runes, a double Curse on the final Boss at Tier 10).", "The final Boss has slightly less HP, to make up for its Curse."]},
@@ -11580,7 +11590,7 @@ async function fbStart() {
 /* ===================== Sauvegarde automatique Firebase (sans fenêtre Google) ===================== */
 const CB = () => (S.cb = S.cb || {});
 const cbOn = () => !!(S.cb && S.cb.on);
-let cbBusy = false, cbT = null, cbPullT = 0, cbDeferred = false;
+let cbBusy = false, cbT = null, cbPullT = 0, cbDeferred = false, cbConflictLater = '';
 const CB_CHUNK = 700000;
 const cbRevision = m => m?.n ? (m.h || m.t || '') : '';
 function cbParts(body) {
@@ -11667,6 +11677,47 @@ function mergeSnapshotValue(base, here, there, path = '') {
     return here.map((v, i) => mergeSnapshotValue(base[i], v, there[i], path + '.*'));
   }
   return here;
+}
+/* Conflit de synchro : la même donnée a changé sur cet appareil ET dans le cloud depuis la dernière synchro commune.
+   Avant, l'appareil qui synchronisait gagnait sans rien dire, même avec une version plus vieille. Maintenant on demande.
+   Ces chemins se règlent seuls sans perte : soldes additionnés, séances (la plus récente modification gagne),
+   séance ou minuteur en cours, données que l'appli génère toute seule (quêtes du jour, semaine vue). */
+const CB_AUTO = /^(?:gold|gk(?:\..*)?|hDel|syncWorkout(?:\..*)?|syncStretch|syncInterval|syncChrono|syncVersion|settings\.wkSeen|(?:qPick|qPickR|dgR)\.[^.]+)$/;
+function conflictPaths(base, here, there, path = '', out = [], item = '') {
+  if (out.length >= 40 || sameData(here, base) || sameData(there, base) || sameData(here, there)) return out;
+  if (CB_AUTO.test(path) || CB_BALANCES.test(path)) return out;
+  if (path === 'attr' && dataObject(here) && dataObject(there) &&
+      ((+here.pp || 0) !== (+there.pp || 0) || (+here.updatedAt || 0) !== (+there.updatedAt || 0))) return out;
+  if (dataObject(here) && dataObject(there)) {
+    for (const k of new Set([...Object.keys(here), ...Object.keys(there)]))
+      conflictPaths(dataObject(base) ? base[k] : undefined, here[k], there[k], path ? path + '.' + k : k, out, item);
+    return out;
+  }
+  const key = Object.hasOwn(CB_LIST_KEYS, path) ? CB_LIST_KEYS[path] : null;
+  if (key && Array.isArray(here) && Array.isArray(there) && [...here, ...there].every(v => v != null && key(v) != null)) {
+    const index = rows => new Map((Array.isArray(rows) ? rows : []).filter(v => v != null && key(v) != null).map(v => [key(v), v]));
+    const a = index(base), b = index(here), c = index(there);
+    for (const id of new Set([...b.keys(), ...c.keys()])) {
+      const l = b.get(id), r = c.get(id);
+      if (path === 'history' && l && r && (+l.editedAt || 0) !== (+r.editedAt || 0)) continue;
+      const row = l || r, name = dataObject(row) ? row.name || row.routineName || row.n || '' : '';
+      conflictPaths(a.get(id), l, r, path + '.*', out, item || String(name));
+    }
+    return out;
+  }
+  if (path === 'schedule' && Array.isArray(base) && Array.isArray(here) && Array.isArray(there) &&
+      here.length === base.length && there.length === base.length) {
+    here.forEach((v, i) => conflictPaths(base[i], v, there[i], path + '.*', out, item));
+    return out;
+  }
+  out.push({path, item});
+  return out;
+}
+/* Mêmes unités que la fusion, pour ne pas voir un faux conflit sur chaque charge quand un appareil est en kg. */
+function accountConflicts(base, here, there) {
+  const unit = (base ? mergeSnapshotValue(base.settings?.unit, here.settings?.unit, there.settings?.unit) : here.settings?.unit) || 'lb';
+  const [b, h, t] = [base, here, there].map(v => { if (!v) return v; const copy = clone(v); scaleStateWeights(copy, unit); return copy; });
+  return conflictPaths(b || undefined, h, t);
 }
 function reconcileAccount(base, here, there) {
   if (!base) {
@@ -11788,8 +11839,21 @@ async function cbSyncBackup(force, pullOnly) {
         return false;
       }
       const dirty = strHash(JSON.stringify(mine)) !== c.hash;
-      const next = baseData ? reconcileAccount(baseData, mine, theirs) :
-        dirty ? reconcileAccount(null, mine, theirs) : reconcileAccount(null, theirs, mine);
+      /* Appareil neuf (jamais synchronisé, aucune séance) : le cloud passe devant ses réglages par défaut. */
+      const fresh = !c.hash && !c.rh && !(mine.history || []).length;
+      const pick = c.pick?.rev === revision ? c.pick.keep : '';
+      if (dirty && !fresh && !pick) {
+        const clash = accountConflicts(baseData || null, mine, theirs);
+        if (clash.length) {
+          c.conflict = {rev: revision, cloud: meta.t || '', local: +c.lt || 0, items: clash.slice(0, 12)};
+          c.err = '';
+          if (cbConflictLater !== revision) setTimeout(cbConflictAsk, 0);
+          return false;
+        }
+      }
+      delete c.conflict; delete c.pick;
+      const cloudFirst = pick === 'there' || (!baseData && (!dirty || fresh));
+      const next = cloudFirst ? reconcileAccount(baseData || null, theirs, mine) : reconcileAccount(baseData || null, mine, theirs);
       applyAccount(next);
       await phPut(cbBaseKey(u.uid), {revision, data: theirs}).catch(() => {});
       c.rh = revision;
@@ -11832,6 +11896,54 @@ async function cbSyncBackup(force, pullOnly) {
 }
 const cbPush = force => cbSyncBackup(force, false);
 const cbAutoPull = () => cbSyncBackup(false, true);
+/* Fenêtre de conflit : les deux dates, ce qui diffère, et le choix. Rien n'est écrit avant la réponse. */
+const cbWhen = v => {
+  const d = new Date(v);
+  if (!v || isNaN(d)) return T('date inconnue', 'unknown date');
+  try { return new Intl.DateTimeFormat(LOC(), {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}).format(d); }
+  catch (e) { return d.toLocaleString(); }
+};
+const CB_AREAS = {
+  routines: ['Routines', 'Routines'], folders: ['Dossiers de routines', 'Routine folders'], history: ['Séances', 'Workouts'],
+  settings: ['Réglages', 'Settings'], body: ['Mesures du corps', 'Body measurements'], photos: ['Photos de progrès', 'Progress photos'],
+  custom: ['Exercices perso', 'Custom exercises'], links: ['Exercices perso', 'Custom exercises'], exYt: ['Vidéos d’exercice', 'Exercise videos'],
+  exerciseMedia: ['Photos d’exercice', 'Exercise photos'], exNotes: ['Notes d’exercice', 'Exercise notes'],
+  side: ['Charges par côté', 'Per-side weights'], incs: ['Paliers de charge', 'Weight steps'], timers: ['Minuteurs', 'Timers'],
+  stretches: ['Étirements', 'Stretches'], stretchLog: ['Étirements', 'Stretches'], schedule: ['Planning de la semaine', 'Weekly plan'],
+  attr: ['Héros', 'Hero'], comp: ['Compagnon', 'Companion'], rogue: ['Donjon', 'Dungeon'], guild: ['Guilde', 'Guild']
+};
+function cbConflictList(items) {
+  const seen = new Map();
+  for (const {path, item} of items || []) {
+    const top = String(path).split('.')[0], area = CB_AREAS[top] ? T(...CB_AREAS[top]) : T('Autres données', 'Other data');
+    const L = seen.get(area) || new Set(); if (item) L.add(item); seen.set(area, L);
+  }
+  return [...seen].map(([area, names]) => `<li>${esc(area)}${names.size ? T(' : ', ': ') + [...names].slice(0, 3).map(esc).join(', ') : ''}</li>`).join('');
+}
+function cbConflictAsk() {
+  const k = CB().conflict;
+  if (!k || modals.length) return;
+  const local = +k.local || 0, cloud = Date.parse(k.cloud) || 0;
+  const newer = local && cloud ? (local > cloud ? 'here' : 'there') : '';
+  const tag = side => newer === side ? ` <span class="chip" style="font-size:11px;padding:2px 8px;margin-left:6px;color:var(--accent);border-color:var(--accent)">${T('plus récent', 'newer')}</span>` : '';
+  modal(`<h2>${T('Conflit de synchronisation', 'Sync conflict')}</h2>
+    <p class="small" style="margin:6px 0 10px">${T('Les mêmes données ont changé sur cet appareil et dans le cloud. <b>Rien n’a été écrasé.</b> Choisis la version à garder.', 'The same data changed on this device and in the cloud. <b>Nothing was overwritten.</b> Choose which version to keep.')}</p>
+    <div class="card cbcf" data-side="here"><b>${T('Cet appareil', 'This device')}</b>${tag('here')}<br><span class="small">${T('Modifié le ', 'Changed ')}${esc(cbWhen(local))}</span></div>
+    <div class="card cbcf" data-side="there"><b>${T('Cloud (ton autre appareil)', 'Cloud (your other device)')}</b>${tag('there')}<br><span class="small">${T('Sauvegardé le ', 'Saved ')}${esc(cbWhen(k.cloud))}</span></div>
+    <p class="small muted" style="margin:10px 0 4px">${T('Ce qui diffère :', 'What differs:')}</p><ul class="small" style="margin:0 0 10px;padding-left:20px">${cbConflictList(k.items)}</ul>
+    <p class="small muted" style="margin:0 0 12px">${T('Tout ce qui n’a changé que d’un seul côté est gardé dans les deux cas.', 'Anything that changed on only one side is kept either way.')}</p>
+    <button class="btn${newer !== 'there' ? ' primary' : ''} block" data-act="cb-keep" data-v="here">${T('Garder cet appareil', 'Keep this device')}</button>
+    <button class="btn${newer === 'there' ? ' primary' : ''} block" data-act="cb-keep" data-v="there" style="margin-top:8px">${T('Garder le cloud', 'Keep the cloud')}</button>
+    <button class="btn ghost block" data-act="cb-later" style="margin-top:8px">${T('Décider plus tard', 'Decide later')}</button>`,
+  {onclose: () => { if (CB().conflict) cbConflictLater = CB().conflict.rev; }});
+}
+function cbConflictPick(keep) {
+  const c = CB();
+  if (!c.conflict) return Promise.resolve(false);
+  c.pick = {rev: c.conflict.rev, keep: keep === 'there' ? 'there' : 'here'};
+  cbConflictLater = '';
+  return cbPush(true);
+}
 /* Préférences de charge : associer les anciennes clés FR/EN, garder le dernier choix explicite. */
 function sideSettings(state) {
   const entries = new Map();
@@ -11911,7 +12023,8 @@ async function cbRestore(ask = true) {
   if (!u) return;
   try {
     const m = await cbMeta(u.uid); if (!m) { toast(T('Aucune sauvegarde dans le cloud', 'No cloud backup yet')); return; }
-    if (ask && !await askConfirm(T(`Remplacer les données de ce téléphone par la sauvegarde du ${dateFr(m.t)} (${m.sess} séances)?`, `Replace this phone's data with the backup from ${dateFr(m.t)} (${m.sess} workouts)?`))) return;
+    const lt = S.cb?.lt ? cbWhen(S.cb.lt) : '';
+    if (ask && !await askConfirm(T(`Remplacer les données de ce téléphone${lt ? ` (dernier changement : ${lt})` : ''} par la sauvegarde du cloud du ${cbWhen(m.t)} (${m.sess} séances)?`, `Replace this phone's data${lt ? ` (last change: ${lt})` : ''} with the cloud backup from ${cbWhen(m.t)} (${m.sess} workouts)?`))) return;
     const base = fbDb().collection('private').doc(u.uid), data = accountSnapshot(await cbReadData(base, m)), cb = CB();
     applyAccount(data); S.cb = cb; S.cb.on = true; S.cb.uid = u.uid; S.cb.hash = strHash(accountBody()); S.cb.rh = cbRevision(m);
     await phPut(cbBaseKey(u.uid), {revision: cb.rh, data}).catch(() => {});
@@ -11933,6 +12046,7 @@ function cbCard() {
     <p class="small" style="margin:6px 0">${T('Tout se sauvegarde tout seul, en privé.', 'Everything backs up on its own, privately.')}${ib(T('Sauvegarde automatique', 'Automatic backup'), T('Tes séances, routines et réglages se sauvegardent <b>tout seuls</b> après chaque changement, sans fenêtre Google. Sur un nouveau téléphone, connecte-toi et tout revient.', 'Your workouts, routines and settings back up <b>on their own</b> after each change, with no Google window. On a new phone, sign in and everything comes back.') + '<br><br>' + T(`Privé : toi seul peux lire ta sauvegarde. Tes photos aussi (jusqu'à ${PH_MAX}).`, `Private: only you can read your backup. Your photos too (up to ${PH_MAX}).`))}</p>
     <div class="grid2"><button class="btn primary sm" data-act="cb-on">${T('Activer', 'Turn on')}</button><button class="btn sm" data-act="cb-restore">⬇ ${T('Restaurer', 'Restore')}</button></div></div>`;
   return `<div class="card" style="border-color:var(--accent)"><h3>☁️ ${T('Sauvegarde automatique', 'Automatic backup')}</h3>
+    ${c.conflict ? `<div class="card" style="border-color:var(--accent);margin:8px 0"><b>${T('Conflit de synchronisation', 'Sync conflict')}</b><p class="small" style="margin:4px 0 8px">${T('Synchro en pause : cet appareil et le cloud ont changé les mêmes données. Rien n’est écrasé tant que tu n’as pas choisi.', 'Sync paused: this device and the cloud changed the same data. Nothing is overwritten until you choose.')}</p><button class="btn primary sm block" data-act="cb-conflict">${T('Choisir la version à garder', 'Choose which version to keep')}</button></div>` : ''}
     <p class="small" style="margin:6px 0">${c.err ? '⚠️ ' + esc(c.err) + '<br>' : ''}${c.last ? '✅ ' + T('Sauvegardé ', 'Backed up ') + ago(c.last) : '⏳ ' + T('Pas encore sauvegardé', 'Not backed up yet')}<br>📸 ${(c.phUp || []).length} / ${PH_MAX} ${T('photos sauvegardées', 'photos backed up')}${c.phFull ? ' · ' + T('limite atteinte', 'limit reached') : ''}${c.phErr ? '<br>⚠️ ' + esc(c.phErr) : ''}</p>
     <div class="grid2"><button class="btn sm" data-act="cb-push">⬆ ${T('Sauvegarder maintenant', 'Back up now')}</button><button class="btn sm" data-act="cb-restore">⬇ ${T('Restaurer', 'Restore')}</button></div>
     <button class="btn sm ghost block" data-act="cb-off" style="margin-top:8px">${T('Désactiver', 'Turn off')}</button></div>`;
@@ -16788,6 +16902,9 @@ function onClickAct0(e) {
     case 'cb-off': CB().on = false; save(); render(); break;
     case 'cb-push': cbPush(true).then(done => toast(done ? T('Sauvegardé', 'Backed up') : CB().err || T('Sauvegarde en attente', 'Backup pending'))); break;
     case 'cb-restore': cbRestore(); break;
+    case 'cb-conflict': closeAll(); cbConflictAsk(); break;
+    case 'cb-later': cbConflictLater = CB().conflict?.rev || ''; closeAll(); render(); break;
+    case 'cb-keep': { const keep = b.dataset.v; closeAll(); cbConflictPick(keep).then(done => { render(); toast(done ? (keep === 'there' ? T('Version du cloud gardée', 'Cloud version kept') : T('Version de cet appareil gardée', 'This device’s version kept')) : CB().err || T('Synchro en attente', 'Sync pending')); }); break; }
     case 'cp-drive': cpFromDrive(); break;
     case 'bug-list': bugList(); break;
     case 'bug-copy': navigator.clipboard.writeText(window._bugTxt || '').then(() => toast(T('📋 Copié', '📋 Copied')), () => {}); break;
@@ -17552,7 +17669,7 @@ function onClickAct0(e) {
     case 'new-eq': { newEq = newEq === b.dataset.v ? '' : b.dataset.v; document.querySelectorAll('#neweq .chip').forEach(x => x.classList.toggle('on', x.dataset.v === newEq)); break; }
     case 'exm-pick': exmPick(b.dataset.n, () => { if ($('.exmbox')) { closeModal(); openExo(b.dataset.n); } }); break;
     case 'exm-rm': exmPut(norm(b.dataset.n), null).then(() => { closeModal(); openExo(b.dataset.n); render(); }); break;
-    case 'exm-yt': { const v = (($('#exmyt') || {}).value || '').trim(); S.exYt = S.exYt || {}; if (!v) delete S.exYt[norm(b.dataset.n)]; else if (!ytOk(v)) { toast(T('Colle un lien web complet (qui commence par https://)', 'Paste a full web link (starting with https://)')); break; } else S.exYt[norm(b.dataset.n)] = v; save(); closeModal(); openExo(b.dataset.n); render(); toast(v ? T('Lien vidéo enregistré', 'Video link saved') : T('Lien retiré', 'Link removed')); break; }
+    case 'exm-yt': { const v = (($('#exmyt') || {}).value || '').trim(); if (v && !ytOk(v)) { toast(T('Colle un lien web complet (qui commence par https://)', 'Paste a full web link (starting with https://)')); break; } exYtSet(b.dataset.n, v); save(); closeModal(); openExo(b.dataset.n); render(); toast(v ? T('Lien vidéo enregistré', 'Video link saved') : T('Lien retiré', 'Link removed')); break; }
     case 'new-mus': {
       const n = b.dataset.n, m = b.dataset.m;
       { const c = {name: n, p: m ? [m] : [], ...(newEq ? {eq: newEq} : {})}; S.custom = (S.custom || []).filter(c => norm(c.name) !== norm(n)); S.custom.push(c); S.links[norm(n)] = customEntry(c); autoMemo.delete(norm(n)); save(); }
@@ -17702,6 +17819,7 @@ document.addEventListener('change', e => {
   if (t.dataset.in === 'w' && S.active) { try { const ex = S.active.exercises[+t.dataset.e], v = parseFloat(String(t.value).replace(',', '.')), bw = bwAt(new Date().toISOString()) || (U() === 'kg' ? 70 : 155); // poids du corps noté par erreur comme charge
     if (ex && isBWEx(ex.name) && v >= Math.max(bw * .6, U() === 'kg' ? 40 : 90)) { window.bwWarn = window.bwWarn || {}; if (!window.bwWarn[ex.name]) { window.bwWarn[ex.name] = 1; modal(`<h2 style="margin-top:0">${T('Exercice au poids du corps', 'Bodyweight exercise')}</h2><p>${T(`Tu as écrit <b>${esc(String(v))} ${U()}</b> sur <b>${esc(ex.name)}</b>. Ici, écris seulement le <b>poids ajouté</b> (gilet, ceinture lestée, haltère). Ton poids du corps est déjà compté tout seul.`, `You entered <b>${esc(String(v))} ${U()}</b> on <b>${esc(ex.name)}</b>. Here, only enter the <b>added weight</b> (vest, dip belt, dumbbell). Your body weight is already counted.`)}</p><p class="small muted">${T('Si tu ne portes rien de plus, laisse la case vide.', 'If you carry nothing extra, leave the box empty.')}</p><div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="close">${T('C\'est bien du lest', 'It is extra weight')}</button><button class="btn primary" style="flex:1" data-act="bw-clear" data-e="${t.dataset.e}" data-s="${t.dataset.s}">${T('Mettre au poids du corps', 'Set to bodyweight')}</button></div>`); } } } catch (er) {} }
   if (t.tagName === 'SELECT' && t.closest('.srow.ss')) { const v = t.closest('.srow.ss').querySelector('.sval'); if (v && t.selectedIndex >= 0) v.textContent = t.options[t.selectedIndex].text; }
+  if (t.id === 'exmyt' && t.dataset.n) { const v = t.value.trim(); if (v && ytOk(v) && v !== exYt(t.dataset.n)) { exYtSet(t.dataset.n, v); save(); toast(T('Lien vidéo enregistré', 'Video link saved')); } } /* gardé même si on ferme la fiche sans toucher OK */
   if (t.id === 'exSel') { progEx = t.value; render(); }
   if (t.id === 'bodySel') { bodyMetric = t.value; render(); }
   if (t.dataset.set === 'stPrep') { S.settings.stPrep = +t.value; save(); render(); }
