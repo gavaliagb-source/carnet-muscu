@@ -11,7 +11,7 @@ const RogueUI = (() => {
   /* Images déjà livrées dans assets/dungeon/ (sans l'extension .webp). Tant qu'une image manque, un dessin de remplacement est affiché, sans requête réseau. */
   const ART = new Set(['arena_dungeon_bg', 'boss_medusa', 'boss_givre_blizzard', 'boss_forge_titan', 'boss_neant_archonte', 'enemy_givre_revenant', 'enemy_givre_sentinelle', 'enemy_forge_golem', 'enemy_forge_forgeron', 'enemy_neant_acolyte', 'enemy_neant_gardien', 'biome_givre_arena', 'biome_givre_map', 'biome_forge_arena', 'biome_forge_map', 'biome_neant_arena', 'biome_neant_map', 'rune_alambic', 'rune_armure', 'rune_avarice', 'rune_banquier', 'rune_berserk', 'rune_cascade', 'rune_catalyseur', 'rune_client', 'rune_collection', 'rune_couronne', 'rune_destin', 'rune_elan', 'rune_erudit', 'rune_execution', 'rune_forgeron', 'rune_frenesie', 'rune_horloge', 'rune_marteau', 'rune_oeil', 'rune_pacte', 'rune_phenix', 'rune_riposte', 'rune_sablier_noir', 'rune_scalpel', 'campfire_bg', 'shop_bg', 'potion_soin', 'potion_energie', 'potion_rage', 'potion_bouclier', 'potion_miroir', 'potion_entrave', 'face_vide', 'face_echo', 'face_croissance', 'face_berserk', 'shop_trempe', 'relic_calice', 'relic_sceau', 'relic_maudite', 'relic_coeurtitan', 'relic_ages', 'relic_roi', 'relic_sablier', 'relic_coeur', 'relic_jeton', 'relic_pierre', 'relic_bandage', 'relic_bourse', 'relic_egide', 'relic_croc', 'boss_colosse', 'boss_devoreur', 'boss_givrefer', 'elite_alchimiste', 'elite_chevalier', 'elite_hydre', 'mob_araignee', 'mob_golem', 'mob_loup', 'mob_sentinelle', 'mob_spectre', 'rune_bastion', 'rune_belier', 'rune_citadelle', 'rune_contre', 'rune_critique', 'rune_dette', 'rune_echo', 'rune_epines', 'rune_familier', 'rune_faucheuse', 'rune_hemorragie', 'rune_lame', 'rune_lingot', 'rune_metronome', 'rune_midas', 'rune_miroir', 'rune_plaie', 'rune_rempart', 'rune_sanguinaire', 'rune_surcharge', 'rune_tempete', 'rune_tempo', 'rune_titan', 'rune_vampire', 'rune_repeteur', 'rune_ampli', 'rune_souvenir', 'rune_resonance', 'rune_torrent', 'rune_acharnement', 'rune_cambrioleur', 'rune_deferlante', 'rune_ardent', 'face_epee', 'face_bouclier', 'face_surcharge', 'face_or', 'face_poison', 'face_epee2', 'face_epineux', 'face_surcharge2', 'face_lingot', 'face_joker', 'face_poison2', 'shop_booster', 'shop_combo', 'shop_scroll', 'shop_prisme',
     /* v12.9.2 : illustrations des Arcanes, du Sceau de face et des Chartes de Marché */
-    'arcane_forge', 'arcane_mue', 'arcane_etoile', 'arcane_fortune', 'arcane_cachet', 'sceau_face', 'charte_etal', 'charte_rabais', 'charte_flair', 'charte_relance',
+    'arcane_forge', 'arcane_mue', 'arcane_etoile', 'arcane_fortune', 'arcane_cachet', 'arcane_reflet', 'enemy_givre_stalker', 'boss_givre_reine', 'enemy_forge_pyromancien', 'boss_forge_ignis', 'enemy_neant_eclat', 'boss_neant_leviathan', 'sceau_face', 'charte_etal', 'charte_rabais', 'charte_flair', 'charte_relance',
     /* v12.9 : les 5 Runes Légendaires */
     'rune_souverain', 'rune_ames', 'rune_sablier_eternel', 'rune_architecte', 'rune_briseur',
     /* v12.6 : une illustration plein écran par Événement */
@@ -124,7 +124,7 @@ const RogueUI = (() => {
   function runeText(rune) {
     const d = R.get(rune.id), sc = scaleOf(), v = R.amount(rune, sc);
     let raw = t(d.desc[0], d.desc[1]);
-    if (rune.id === 'citadelle') raw = raw.replace('50', Math.round(50 * sc.s));
+    if (rune.id === 'citadelle') raw = raw.replace('20', Math.round(R.CITADEL * sc.s));
     const shown = /#\s?%/.test(raw) ? Math.round(v * 100) : v;
     if (rune.id === 'berserk') raw = raw.replace('# ', '1 ').replace('#', '1');
     /* Rempart Ardent : une phrase, le plafond, et le multiplicateur du moment quand on est en combat */
@@ -2281,8 +2281,9 @@ const RogueUI = (() => {
 .dnj .dnjenemy .dnjfloat.okill{left:50%!important;top:auto!important;bottom:-17px;width:auto;max-width:86%;height:auto;white-space:nowrap;padding:4px 12px;border-radius:99px;font-size:13.5px;line-height:1.2;background:#140d08f2;border:1px solid #e8b54a88;transform:translateX(-50%)}
 /* Critique : sous le portrait plutôt que sur son sommet ; les badges de Runes montent au-dessus de la barre au lieu de la couvrir */
 .dnj .dnjenemy .dnjfloat.note.up{top:auto;bottom:38px;font-size:15px;padding:2px 10px}
-.dnj .dnjbadge{top:-17px;font-size:13.5px;padding:1px 7px;animation:dnjBadge2 .9s ease-out forwards}.dnj .dnjbadge.hi{top:-36px}.dnj .dnjbadge.mul{font-size:14.5px}.dnj .dnjbadge.retrig{font-size:12.5px}
-@keyframes dnjBadge2{0%{opacity:0;transform:translate(-50%,16px) scale(.5)}18%{opacity:1;transform:translate(-50%,0) scale(1.18)}34%{transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-7px) scale(1)}}
+/* v12.12 : les badges ne débordent plus sur la ligne des Reliques. Ils se posent sur le haut de la Rune ; d'une Rune à l'autre, un cran plus bas pour ne pas se chevaucher. */
+.dnj .dnjbadge{top:4px;font-size:13px;padding:1px 6px;animation:dnjBadge2 .9s ease-out forwards}.dnj .dnjbadge.hi{top:24px}.dnj .dnjbadge.mul{font-size:14.5px}.dnj .dnjbadge.retrig{font-size:12.5px}
+@keyframes dnjBadge2{0%{opacity:0;transform:translate(-50%,14px) scale(.5)}18%{opacity:1;transform:translate(-50%,0) scale(1.12)}34%{transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,0) scale(1)}}
 .dnjheat.critx small{color:#ffc857;font-size:10.5px;letter-spacing:.06em}
 @media (max-height:700px){.dnj .dnjheat{top:26%}}
 .dnjheat em{font-style:normal;font-size:10.5px;font-weight:900;color:#ffb86b;white-space:normal;text-align:right;max-width:78px;line-height:1.12;min-height:13px}

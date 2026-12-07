@@ -56,7 +56,7 @@ function bestRune(run, items) {
     if (it.sold || it.price > run.gold || list.some(x => x.id === it.id)) return;
     const fresh = {id: it.id, ...(it.ed ? {ed: it.ed} : {})};
     if (hasFree || it.ed === 'neg') { const gain = value(run, arrange({...run, runes: [...list, fresh]}).runes.filter(Boolean)) / now - 1; if (gain > .03 && (!best || gain > best.gain)) best = {index, gain, slot: null}; return; }
-    run.runes.forEach((old, slot) => { if (!old || old.ed === 'neg') return; const t = list.filter(x => x !== old).concat(fresh), gain = value(run, arrange({...run, runes: t}).runes.filter(Boolean)) / now - 1; if (gain > .2 && (!best || gain > best.gain)) best = {index, gain, slot}; });
+    run.runes.forEach((old, slot) => { if (!old || old.ed === 'neg' || GIFT.includes(old.id) || old.et) return; const t = list.filter(x => x !== old).concat(fresh), gain = value(run, arrange({...run, runes: t}).runes.filter(Boolean)) / now - 1; if (gain > .2 && (!best || gain > best.gain)) best = {index, gain, slot}; });
   });
   return best;
 }
@@ -136,6 +136,8 @@ function shopRun(run, kind, stat) {
   const cheapest = [...shop.items.map(i => i.price), ...shop.potions.map(p => p.price), ...[shop.booster, shop.temper, shop.combo, shop.relic].filter(Boolean).map(x => x.price), ...shop.scrolls.map(s => s.price)];
   stat.shopCheapest.push(Math.min(...cheapest));
   stat.shopCanBuy.push(cheapest.some(p => p <= r.gold) ? 1 : 0);
+  /* économie par tranche : étages 1 à 5, 6 à 12, Mode Infini */
+  const band = r.floor > MapGen.FLOORS ? 'infini' : r.floor <= 5 ? 'debut' : 'milieu', eco = (stat.eco = stat.eco || {debut: [], milieu: [], infini: []})[band], gold0 = r.gold, rune0 = Math.min(...shop.items.map(i => i.price));
   let bought = 0;
   const tryBuy = fn => { const out = fn(); if (out && !out.error) { r = out.run; shop = out.shop || shop; bought++; return true; } return false; };
   for (let loop = 0; loop < 6; loop++) {
@@ -170,12 +172,15 @@ function shopRun(run, kind, stat) {
     if (!did) break;
   }
   stat.shopBought.push(bought);
+  eco.push({gold: gold0, rune: rune0 <= gold0 ? 1 : 0, left: r.gold, bought, reroll: shop.simRerolled ? 1 : 0, save: r.gold >= 25 ? 1 : 0});
   return Engine.leaveShop(r, shop).run;
 }
 
 /* ---------- Run entière ---------- */
 function oneRun(hero, seed, biome, stat) {
   let run = {...Engine.newRun({seed, player: hero, biome, tier: TIER}), top: MapGen.FLOORS};
+  /* audit d'une Rune : on la donne dès le départ (GIFT) et le joueur la garde toute la run */
+  for (const id of GIFT) { const add = Engine.addRune(run, id, false); if (add) run = {...add, runes: add.runes.map(r => r && r.id === id ? {...r, keep: true} : r)}; }
   let won = false;
   for (let guard = 0; guard < (ENDLESS ? 400 : 40); guard++) {
     if (ENDLESS && won && run.floor >= run.map.floors.length) run = Engine.endless ? Engine.endless(run) : {...run, infinite: true, map: MapGen.extend(run.map)};
@@ -216,7 +221,8 @@ function oneRun(hero, seed, biome, stat) {
   return {win: won, floor: run.floor};
 }
 
-let ENDLESS = false, LASTRUN = null, TIER = 1;
+let ENDLESS = false, LASTRUN = null, TIER = 1, GIFT = [];
+const setGift = list => { GIFT = list || []; };
 const setTier = t => { TIER = t; };
 function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant'], skill = 'expert', endless = false, smart = false) {
   const out = {}; SKILL = skill; ENDLESS = !!endless; SMART = !!smart; POOL = process.env.SIM_POOL === 'all' ? POOL_ALL : process.env.SIM_POOL === 'starters' ? Runes.starters() : SMART ? POOL_ALL : Runes.starters();
@@ -234,6 +240,7 @@ function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant']
       biggestHitPct: {normal: avg(stat.biggest.normal), elite: avg(stat.biggest.elite), boss: avg(stat.biggest.boss)},
       deaths: stat.deaths, f3EnemyHp: avg(stat.f3hp), shopGold: avg(stat.shopGold), shopCheapest: avg(stat.shopCheapest), shopCanBuy: avg(stat.shopCanBuy), shopBought: avg(stat.shopBought),
       f3Runes: avg(stat.f3runes), f3DiceMod: avg(stat.f3dice),
+      eco: Object.fromEntries(Object.entries(stat.eco || {}).map(([k, a]) => [k, a.length ? {boutiques: a.length, orEntree: avg(a.map(x => x.gold)), runeAbordable: avg(a.map(x => x.rune)), achats: avg(a.map(x => x.bought)), orSortie: avg(a.map(x => x.left)), relance: avg(a.map(x => x.reroll)), epargne25: avg(a.map(x => x.save))} : null])),
       ends: stat.ends, extra: {swaps: stat.swaps || 0, rerolls: stat.rerolls || 0, runeBuys: stat.runeBuys, deathFloor: stat.deathFloor},
       ...(ENDLESS ? {endless: {runs: stat.depth.length, floors: {avg: avg(stat.depth), p50: pct(stat.depth, .5), p90: pct(stat.depth, .9), max: Math.max(0, ...stat.depth)}, launch: {p50: Runes.fmt(pct(stat.launch, .5)), p90: Runes.fmt(pct(stat.launch, .9)), max: Runes.fmt(Math.max(0, ...stat.launch))}}} : {})};
   }
@@ -248,4 +255,4 @@ if (require.main === module) {
     else for (const [k, v] of Object.entries(res)) { delete v.ends; delete v.extra; console.log(skill, k, JSON.stringify(process.argv.includes('--endless') ? {winRate: v.winRate, endless: v.endless} : v)); }
   }
 }
-module.exports = {setTier, arrange, power, value, simulate, PROFILES, fight, playTurn, setSkill: s => { SKILL = s; }};
+module.exports = {setGift, setTier, arrange, power, value, simulate, PROFILES, fight, playTurn, setSkill: s => { SKILL = s; }};

@@ -1712,5 +1712,16 @@ test('v12.11 Paliers 8, 9, 10 : Runes Éternelles, Relance en moins contre le Bo
   const two = E12.startCombat(run({runes: bar5('echo', 'tempo')}), 'medusa', 1, {flat: true, curse: 'sablier', curse2: 'silence'});
   assert.equal(two.rolls, E12.ROLLS - 1); assert.equal(two.runes[0].off, true); assert.equal(two.curse2, 'silence');
   /* la courbe reste progressive : chaque Palier a un texte, l'Or monte de 8 % par Palier */
-  for (let t = 2; t <= 10; t++) assert.ok(E12.TIER_STEPS[t].text[0].length > 12 && Math.abs(E12.tierMods(t).gold - (1 + .08 * (t - 1))) < 1e-9);
+  for (let t = 2; t <= 10; t++) assert.ok(E12.TIER_STEPS[t].text[0].length > 12 && Math.abs(E12.tierMods(t).gold - (1 + .05 * (t - 1))) < 1e-9);
+});
+
+/* ---------- v12.12 : Runes délaissées revalorisées ---------- */
+test('v12.12 Métronome : dès la Double Paire, +1 Relance et du Bouclier au tour suivant', () => {
+  const go = faces => { const c = E12.startCombat(run({runes: bar5('metronome')}), 'golem', 1, {flat: true}); c.weaponReadyTurn = 99; c.enemy.hp = c.enemy.maxHp = 1e9; c.hand = faces.map(f => ({f, lock: false})); return E12.act(c, {type: 'volley'}); };
+  const plain = E12.startCombat(run(), 'golem', 1, {flat: true}).rolls;
+  const two = go(['epee', 'epee', 'bouclier', 'bouclier', 'or']);
+  assert.ok(two.events.some(e => e.t === 'metronome'), 'une Double Paire suffit'); assert.equal(two.state.rolls, plain + 1); assert.ok(two.state.player.shield > 0, 'le Bouclier du tour suivant est là');
+  assert.ok(go(['epee', 'epee', 'epee', 'or', 'bouclier']).events.some(e => e.t === 'metronome'), 'un Brelan aussi');
+  const pair = go(['epee', 'epee', 'bouclier', 'or', 'surcharge']); assert.ok(!pair.events.some(e => e.t === 'metronome'), 'une simple Paire ne suffit pas'); assert.equal(pair.state.rolls, plain);
+  assert.deepEqual([...['metronome', 'cascade', 'lame', 'vampire', 'faucheuse'].map(id => Runes.val({id})), Runes.CITADEL], [12, 2, 9, .1, .3, 20]);
 });

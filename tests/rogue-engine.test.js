@@ -80,8 +80,9 @@ test('chaque Rune de dégâts respecte sa condition', () => {
   assert.equal(dmg(bar('tempete'), {retriggers: 4}), 80);
   assert.equal(dmg(bar('belier'), {shield: 70}), 20);
   assert.equal(dmg(bar('belier'), {shield: 70, action: 'weapon'}), 90);
-  assert.equal(dmg(bar('citadelle'), {shield: 50}), 20);
-  assert.equal(dmg(bar('citadelle'), {shield: 51}), 36);
+  /* v12.12 : seuil de Bouclier à 20 (50 avant), ×2 (×1,8 avant) */
+  assert.equal(dmg(bar('citadelle'), {shield: 20}), 20);
+  assert.equal(dmg(bar('citadelle'), {shield: 21}), 40);
   assert.equal(dmg(bar('lingot'), {gold: 199}), 20 + 3 * 9);
   assert.equal(dmg(bar('dette'), {rerolled: true}), 20, 'v12.5 : Dette d’Or ne vaut rien sans relance de Boutique comptée');
   assert.equal(dmg(bar({id: 'dette', n: 4})), 20 * 1.6, '4 relances de Boutique : ×1,6');
@@ -97,7 +98,7 @@ test('un combo de Runes dépasse 1 000 dégâts, et bien plus : aucun plafond', 
   const combo = bar('belier', 'sanguinaire', 'citadelle', 'titan');
   const ctx = {kind: 'damage', action: 'weapon', base: 30 * 2.2, shield: 200, enemyBleed: 10};
   const total = Runes.evaluate(combo, ctx).total;
-  assert.equal(total, (66 + 200) * 1.5 * 1.8 * 2);
+  assert.equal(total, (66 + 200) * 1.5 * 2 * 2);
   assert.ok(total > 1000);
   assert.ok(total > Runes.evaluate(bar('titan', 'citadelle', 'sanguinaire', 'belier'), ctx).total, 'le même combo mal rangé fait moins');
   const absurd = Runes.evaluate(bar('miroir', 'miroir', 'miroir', 'titan'), {...ctx, base: 80000}).total;
@@ -284,15 +285,16 @@ test('Forteresse : Rempart, Bastion, Épines, Bouclier-Bélier, Contre-maître e
   assert.equal(hits(master.events)[0].dmg, 55, 'Riposte ×2,5');
   assert.ok(master.events.some(e => e.t === 'perfectParry'));
   const citadel = play(fight({runes: bar('citadelle')}, 'chevalier'), 'parry', 'parry', 'basic');
-  assert.equal(hits(citadel.events)[0].dmg, Math.round(22 * 1.8));
+  assert.equal(hits(citadel.events)[0].dmg, Math.round(22 * 2));
 });
 
 test('Saignement : il ignore la Garde, baisse de 1 par tour, et Hémorragie le double', () => {
   const a = play(fight({runes: bar('lame')}, 'golem'), 'basic', 'basic', 'endTurn');
-  assert.equal(a.state.enemy.bleed, 11);
-  assert.equal(a.state.enemy.hp, 100 - 44 - 12);
+  /* v12.12 : Lame crantée applique 9 de Saignement (6 avant) */
+  assert.equal(a.state.enemy.bleed, 17);
+  assert.equal(a.state.enemy.hp, 100 - 44 - 18);
   const b = play(a.state, 'endTurn');
-  assert.equal(b.state.enemy.hp, 100 - 44 - 12 - 11, 'la Garde de 18 ne protège pas du Saignement');
+  assert.equal(b.state.enemy.hp, 100 - 44 - 18 - 17, 'la Garde de 18 ne protège pas du Saignement');
   const axe = play(fight({player: player({weapon: 't'}), runes: bar('hemorragie')}, 'chevalier'), 'weapon');
   assert.equal(axe.state.enemy.bleed, 30);
   const twice = play(fight({player: player({weapon: 't'}), runes: bar('miroir', 'hemorragie')}, 'chevalier'), 'weapon');
@@ -306,7 +308,7 @@ test('Vampire saigne à chaque attaque et soigne ; Faucheuse fait grandir le Sai
   assert.deepEqual(ticks.map(t => t.dmg), [15]);
   assert.equal(a.state.player.hp, 50 + 2);
   const reaper = play(fight({player: player({weapon: 't'}), runes: bar('faucheuse')}, 'chevalier'), 'weapon', 'endTurn', 'endTurn');
-  assert.equal(reaper.state.enemy.bleed, Math.ceil(Math.ceil(15 * 1.25) * 1.25));
+  { let b = 15; for (let k = 0; k < 4; k++) b = Math.ceil(b * 1.3); assert.equal(reaper.state.enemy.bleed, b, 'v12.12 : 2 déclenchements par fin de tour, +30 % chacun'); }
 });
 
 test('Or : Lingot compte l’Or possédé, Midas paie chaque critique', () => {
@@ -538,7 +540,7 @@ test('les bonus fixes des Runes grandissent avec le héros : +12 pour 20 dégât
   assert.equal(Runes.amount({id: 'rempart'}, {s: 3}), 48);
   assert.equal(Runes.amount({id: 'titan'}, {d: 3}), 2, 'un multiplicateur ne change pas');
   const c = Engine.startCombat({...Engine.newRun({seed: 1, player: HEROES.veteran}), runes: bar('lame')}, 'chevalier', 1);
-  assert.equal(Engine.act(c, {type: 'basic'}).state.enemy.bleed, Math.round(6 * 35 / 20));
+  assert.equal(Engine.act(c, {type: 'basic'}).state.enemy.bleed, Math.round(9 * 35 / 20));
 });
 
 test('une seule Parade ne bloque plus un coup normal de monstre, et les monstres frappent à 13 % des PV ou plus', () => {
@@ -800,7 +802,7 @@ test('2 000 combats joués au hasard : jamais de plantage, de NaN ni de PV néga
 
 /* ---------- Images ---------- */
 /* v12.11 : ces 6 ennemis attendent leur portrait (icône de secours en attendant). Retirer un nom d'ici dès que son image est livrée. */
-const PENDING_ART = ['stalker', 'reine_givre', 'pyromancien', 'ignis', 'eclat', 'leviathan'];
+const PENDING_ART = [];
 test('chaque image annoncée par l’interface existe en WebP dans assets/dungeon, et rien ne traîne en trop', () => {
   const fs = require('node:fs'), path = require('node:path');
   const ui = fs.readFileSync(path.join(__dirname, '..', 'rogue-ui.js'), 'utf8');
@@ -814,7 +816,7 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
     'shop_booster', 'shop_combo', 'shop_scroll', 'shop_prisme', 'shop_trempe',
     /* v12.9.2 : Arcanes, Sceau de face et Chartes de Marché */
     /* l'Arcane du Reflet (v12.10) attend encore son illustration : icône de secours en attendant */
-    ...Object.keys(Engine.ARCANA).filter(id => id !== 'reflet').map(id => 'arcane_' + id), 'sceau_face', ...Object.keys(Engine.CHARTERS).map(id => 'charte_' + id),
+    ...Object.keys(Engine.ARCANA).map(id => 'arcane_' + id), 'sceau_face', ...Object.keys(Engine.CHARTERS).map(id => 'charte_' + id),
     /* v12.6 : une illustration par Événement */
     ...['altar', 'mirror', 'smith', 'ambush', 'fontaine', 'stele', 'ombres', 'coffre', 'tome', 'colporteur', 'braises'].map(id => 'event_' + id)].sort();
   assert.deepEqual(listed, expected, 'les Runes, les 21 ennemis, les 4 potions, les 14 Reliques, les 3 décors, les 6 fonds de Biome et les 11 faces de dé');
@@ -822,7 +824,8 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const faces = files.filter(f => f.startsWith('face_')).reduce((sum, f) => sum + fs.statSync(path.join(__dirname, '..', 'assets', 'dungeon', f)).size, 0);
   assert.ok(faces < 190e3, `poids des 15 faces de dé : ${Math.round(faces / 1024)} Ko`);
   assert.ok(!/c6f135/i.test(ui), 'plus de vert fluo dans le Donjon');
-  assert.ok(weight < 3.8e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+  /* v12.12 : 7 illustrations de plus (6 portraits, Arcane du Reflet) */
+  assert.ok(weight < 4.1e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
 });
 
 /* ---------- 10.5.34 : Parchemins, Éditions, intérêts, passifs d'ennemis ---------- */
@@ -1066,10 +1069,10 @@ test('Pack 2 · tempo : Élan, Sablier Noir, Cascade, Horloge Infernale', () => 
   assert.equal(lastHit(play(black, 'basic')).dmg, 22, 'seulement l’Attaque d’arme');
   assert.equal(Engine.preview(fight({runes: [{id: 'sablier_noir'}, {id: 'sablier_noir'}, null, null], mastery: {weapon: 2}}, 'chevalier')).weapon.cooldown, 1, 'jamais moins de 1 tour');
   const flow = play(fight({runes: one('cascade')}, 'chevalier'), 'skill', 'basic');
-  assert.equal(hits(flow.events).filter(h => h.action === 'basic').length, 2);
+  assert.equal(hits(flow.events).filter(h => h.action === 'basic').length, 3, 'v12.12 : Cascade rejoue l’Attaque 2 fois (1 avant)');
   assert.equal(flow.state.cascade, 0);
   assert.equal(hits(play(flow.state, 'endTurn', 'basic').events).length, 1, 'une seule fois');
-  assert.equal(hits(play(fight({runes: [{id: 'cascade', plus: true}, {id: 'echo'}, null, null]}, 'chevalier'), 'skill', 'basic').events).filter(h => h.action === 'basic').length, 4, 'se cumule avec l’Écho');
+  assert.equal(hits(play(fight({runes: [{id: 'cascade', plus: true}, {id: 'echo'}, null, null]}, 'chevalier'), 'skill', 'basic').events).filter(h => h.action === 'basic').length, 5, 'se cumule avec l’Écho (Cascade+ : 3 de plus)');
   const clock = fight({runes: one('horloge', {n: 3})}, 'chevalier');
   const ticks = play(clock, 'basic', 'basic', 'basic');
   assert.deepEqual(hits(ticks.events).map(h => h.dmg), [22, 55, 22], 'le 5e coup fait ×2,5');
@@ -1368,11 +1371,11 @@ test('Reliques de Boss : Sablier des Âges et Lame Brisée du Roi', () => {
   assert.equal(Engine.preview(c).noPerfect, true);
 });
 
-test('Paliers (refonte v12.11) : chaque Palier ajoute une vraie règle, l’Or de combat monte de 8 % par Palier', () => {
+test('Paliers (refonte v12.11) : chaque Palier ajoute une vraie règle, l’Or de combat monte de 5 % par Palier (v12.12)', () => {
   assert.deepEqual(Engine.tierMods(1), {tier: 1, hp: 1, dmg: 1, heal: 1, reroll: 1, price: 1, fury: 0, big: 1, eternal: 0, bossRoll: 0, curse2: 0, gold: 1});
   const m = Engine.tierMods(10);
-  assert.deepEqual([m.hp, m.dmg, m.heal, m.reroll, m.price, m.fury, m.big, m.eternal, m.bossRoll, m.curse2].map(x => Math.round(x * 100) / 100), [1.12, 1.1, .75, 1.25, 1.15, 1, 1.15, .25, 1, 1]);
-  assert.ok(Math.abs(m.gold - 1.72) < 1e-9);
+  assert.deepEqual([m.hp, m.dmg, m.heal, m.reroll, m.price, m.fury, m.big, m.eternal, m.bossRoll, m.curse2].map(x => Math.round(x * 100) / 100), [1.12, 1.1, .6, 1.25, 1.15, 2, 1.15, .25, 1, 1]);
+  assert.ok(Math.abs(m.gold - 1.45) < 1e-9);
   assert.equal(Engine.tierMods(99).tier, 10);
   assert.equal(Engine.tierMods(undefined).tier, 1);
   for (let t = 2; t <= 10; t++) assert.ok(Engine.TIER_STEPS[t].text[0].length > 8 && Engine.TIER_STEPS[t].text[1].length > 8);
@@ -1384,17 +1387,17 @@ test('Paliers (refonte v12.11) : chaque Palier ajoute une vraie règle, l’Or d
   assert.ok(Math.abs(hp(10, 'chevalier') / hp(1, 'chevalier') - 1.12 * 1.15) < .01, 'Palier 10 : Élites, Gardien et Boss à +15 %');
   assert.equal(hit(2), hit(1));
   assert.ok(Math.abs(hit(3) / hit(1) - 1.1) < .03 && Math.abs(hit(10) / hit(1) - 1.1) < .03);
-  assert.equal(Engine.campHeal(at(5)), Math.round(at(5).player.maxHp * .5)); assert.equal(Engine.campHeal(at(6)), Math.round(at(6).player.maxHp * .5 * .75));
+  assert.equal(Engine.campHeal(at(5)), Math.round(at(5).player.maxHp * .5)); assert.equal(Engine.campHeal(at(6)), Math.round(at(6).player.maxHp * .5 * .6));
   const won = tier => { const r = {...at(tier), hp: 10}; return Engine.finishCombat(r, {...Engine.startCombat(r, 'loup'), over: 'win'}).hp; };
-  assert.equal(won(6), 10 + Math.round(at(6).player.maxHp * .15 * .75));
+  assert.equal(won(6), 10 + Math.round(at(6).player.maxHp * .15 * .6));
   const s5 = Engine.openShop({...at(5), rng: 3}).shop, s1 = Engine.openShop({...at(1), rng: 3}).shop;
   assert.deepEqual([Engine.rerollCost(s1), Engine.rerollCost(s5)], [5, 6], 'Palier 5 : relance 25 % plus chère');
   assert.equal(Engine.rerollCost({...s5, rerolls: 2}), Math.round(Engine.rerollCost({...s1, rerolls: 2}) * 1.25));
   assert.deepEqual(Engine.openShop({...at(9), rng: 3}).shop.items.map(i => i.price), s1.items.map(i => Math.round(i.price * 1.15)), 'Palier 9 : prix +15 %');
   assert.deepEqual(Engine.openShop({...at(8), rng: 3}).shop.items.map(i => i.price), s1.items.map(i => i.price));
   const fury = (tier, turn) => Engine.intentView({...Engine.startCombat(at(tier), 'chevalier', 3), turn}).fury;
-  assert.deepEqual([fury(6, 5), fury(7, 5), fury(7, 4)], [0, 15, 0]);
-  assert.equal(Engine.rollReward({...at(6), rng: 2}, 'combat').reward.gold, Math.round(Engine.rollReward({...at(1), rng: 2}, 'combat').reward.gold * 1.4));
+  assert.deepEqual([fury(6, 5), fury(7, 5), fury(7, 4)], [0, 30, 15], 'v12.12 : Palier 7, Fureur 2 tours plus tôt');
+  assert.equal(Engine.rollReward({...at(6), rng: 2}, 'combat').reward.gold, Math.round(Engine.rollReward({...at(1), rng: 2}, 'combat').reward.gold * 1.25), 'Palier 6 : +25 % d’Or de combat (5 % par Palier)');
 });
 
 test('Événements : Fontaine d’Éther, Stèle des Anciens, Marchand d’Ombres', () => {

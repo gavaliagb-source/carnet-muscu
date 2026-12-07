@@ -111,15 +111,16 @@ const RogueEngine = (() => {
   };
   const BOSS_RELICS = Object.keys(RELICS).filter(id => RELICS[id].boss), SHOP_RELICS = Object.keys(RELICS).filter(id => !RELICS[id].boss);
   /* Paliers de difficulté : chaque Palier ajoute UNE règle à celles d'avant. L'Or gagné en combat monte de 8 % par Palier. */
-  const TIER_MAX = 10, TIER_GOLD = .08;
+  /* v12.12 : +5 % d'Or de combat par Palier (8 % avant) : l'excès d'Or rendait les Paliers 6 à 8 plus faciles que le 5 */
+  const TIER_MAX = 10, TIER_GOLD = .05;
   /* v12.11 : Paliers refondus. Fini les doublons « encore +PV / encore +dégâts » : chaque Palier ajoute une vraie règle, Malédictions et Affixes compris. */
   const TIER_STEPS = [null, null,
     {hp: .12, text: ['Ennemis : +12 % de PV', 'Enemies: +12% HP']},
     {dmg: .1, text: ['Ennemis : +10 % de dégâts', 'Enemies: +10% damage']},
     {text: ['Le Gardien de l’étage 6 reçoit aussi une Malédiction de Boss', 'The floor 6 Guardian also gets a Boss Curse']},
     {reroll: .25, text: ['Chaque Élite porte un Affixe ; relances de Boutique 25 % plus chères', 'Every Elite carries an Affix; Shop rerolls cost 25% more']},
-    {heal: -.25, text: ['Soins hors combat réduits de 25 %', 'Out-of-fight healing cut by 25%']},
-    {fury: 1, text: ['Fureur des Élites et des Boss 1 tour plus tôt', 'Elite and Boss Fury starts 1 turn earlier']},
+    {heal: -.4, text: ['Soins hors combat réduits de 40 %', 'Out-of-fight healing cut by 40%']},
+    {fury: 2, text: ['Fureur des Élites et des Boss 2 tours plus tôt', 'Elite and Boss Fury starts 2 turns earlier']},
     {eternal: .25, text: ['Runes Éternelles : 1 Rune de Boutique sur 4 est Éternelle (impossible de la vendre ou de la remplacer)', 'Eternal Runes: 1 Shop Rune in 4 is Eternal (it cannot be sold or replaced)']},
     {price: .15, bossRoll: 1, text: ['Prix en Boutique : +15 % ; 1 Relance de moins par tour contre le Boss final', 'Shop prices: +15%; 1 fewer Reroll per turn against the final Boss']},
     {big: .15, curse2: 1, text: ['Le Boss final porte 2 Malédictions ; Élites, Gardien et Boss : +15 % de PV', 'The final Boss carries 2 Curses; Elites, Guardian and Bosses: +15% HP']}];
@@ -216,6 +217,7 @@ const RogueEngine = (() => {
     echo: {name: ['Écho Sourd', 'Deaf Echo'], desc: ['Tes Sceaux de face ne font rien.', 'Your Face Seals do nothing.']},
     chaos: {name: ['Chaos de Barre', 'Bar Chaos'], desc: ['Au tour 1, l’ordre de ta barre de Runes est mélangé et verrouillé.', 'On turn 1, the order of your Rune bar is shuffled and locked.']}
   };
+  const REAPER_ON_HIT = .5;
   const CURSE_IDS = Object.keys(CURSES), CURSE_GUARDIAN_TIER = 4;
   /* Une ou deux Malédictions (Palier 10) sur le même combat */
   const hexed = (c, id) => !!c && (c.curse === id || c.curse2 === id);
@@ -725,14 +727,15 @@ const RogueEngine = (() => {
     ev.push({t: 'bleed', amount, total: c.enemy.bleed});
   }
   /* Le Saignement frappe les PV directement (il ignore la Garde), puis baisse de 1. Faucheuse : il grandit à la place. */
-  function bleedTick(c, ev) {
+  /* onHit : déclenchement dû à Vampire (à chaque attaque). La Faucheuse n'y fait grandir le Saignement qu'à moitié, pour que le trio Lame + Vampire + Faucheuse reste fort sans tout écraser (simulation : 92 % de victoire pour ce trio donné au départ). */
+  function bleedTick(c, ev, onHit = false) {
     const e = c.enemy, list = eff(c);
     if (c.over || e.bleed <= 0) return;
     const dmg = e.bleed;
     hurtEnemy(c, ev, dmg, {source: 'bleed'});
     const heal = Math.round(dmg * Runes.sum(list, 'vampire'));
     if (heal) c.player.hp = Math.min(c.player.maxHp, c.player.hp + heal);
-    const growth = Runes.sum(list, 'faucheuse');
+    const growth = Runes.sum(list, 'faucheuse') * (onHit ? REAPER_ON_HIT : 1);
     e.bleed = growth ? Math.ceil(e.bleed * (1 + growth)) : Math.max(0, e.bleed - Math.max(1, Math.round(c.kd || 1)));
     c.stats.maxBleed = Math.max(c.stats.maxBleed, e.bleed);
     ev.push({t: 'bleedTick', dmg, heal, left: e.bleed});
@@ -776,7 +779,7 @@ const RogueEngine = (() => {
     if (guarded && def.thorns && action !== 'riposte') hurtPlayer(c, ev, scaled(c, def.thorns), 'thorns');
     if (c.affix === 'epineux' && e.hp > e.maxHp / 2 && action !== 'riposte' && !c.over && e.maxHp < Number.MAX_VALUE) hurtPlayer(c, ev, scaled(c, AFFIXES.epineux.thorns), 'thorns');
     if (opening && has(c, 'croc')) applyBleed(c, ev, flat(c, RELICS.croc.bleed));
-    if (Runes.count(list, 'vampire')) bleedTick(c, ev);
+    if (Runes.count(list, 'vampire')) bleedTick(c, ev, true);
     return dealt;
   }
 
@@ -1014,8 +1017,8 @@ const RogueEngine = (() => {
     c.stats.maxActionsTurn = Math.max(c.stats.maxActionsTurn, c.actionsThisTurn);
     const metronome = eff(c).filter(r => r.id === 'metronome');
     const elan = eff(c).filter(r => r.id === 'elan');
-    /* Avec les dés : Élan demande 3 Épées ou plus dans la volée, Métronome un Brelan tout juste */
-    const vol = c.vol, quick = vol ? vol.swords >= 3 : c.actionsThisTurn >= 3, exact = vol ? ['brelan', 'full', 'carre'].includes(vol.combo) : c.actionsThisTurn === 3;
+    /* Avec les dés : Élan demande 3 Épées ou plus dans la volée, Métronome une Double Paire ou mieux (v12.12 ; un Brelan avant) */
+    const vol = c.vol, quick = vol ? vol.swords >= 3 : c.actionsThisTurn >= 3, exact = vol ? ['double', 'brelan', 'full', 'carre'].includes(vol.combo) : c.actionsThisTurn === 3;
     c.lastLaunch = vol ? vol.sum || 0 : 0;
     c.vol = null;
     if (quick && elan.length) { c.apBonusNext += elan.length; c.shieldNext += Runes.sum(elan, 'elan', 'v', sc(c)); ev.push({t: 'elan'}); }
@@ -1023,6 +1026,8 @@ const RogueEngine = (() => {
     if (p.weak > 0) p.weak--;
     familiarTurn(c, ev);
     bleedTick(c, ev);
+    /* Faucheuse (v12.12) : un 2e déclenchement en fin de tour */
+    if (Runes.count(eff(c), 'faucheuse')) bleedTick(c, ev);
     poisonTick(c, ev);
     if (c.over) return;
     c.hitsThisTurn = 0; c.tempo = false;

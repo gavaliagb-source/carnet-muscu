@@ -946,10 +946,12 @@ async function main() {
     assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('rogue')).animationName), 'none');
     await page.evaluate(() => { const c = S.rogue.combat; c.runes = [{id: 'echo'}, null, null, null]; c.player.critChance = 0; c.weaponReadyTurn = 9; c.enemy.hp = c.enemy.maxHp = 100000; c.hand = ['epee', 'epee', 'epee', 'epee', 'or'].map(f => ({f, lock: false})); RogueUI.draw(); });
     const seenOpacity = page.evaluate(() => new Promise(done => { const el = document.getElementById('rogue'); let low = 1, names = new Set(); const t0 = performance.now(); (function tick() { low = Math.min(low, +getComputedStyle(el).opacity); names.add(getComputedStyle(el).animationName); if (performance.now() - t0 < 5000 && S.rogue.combat && S.rogue.combat.turn === 1) requestAnimationFrame(tick); else done([low, [...names]]); })(); }));
-    const badgeBox = page.waitForSelector('#rogue .dnjbadge.retrig', {timeout: 15000}).then(n => n.evaluate(b => { const r = b.getBoundingClientRect(); return [r.left >= 0, r.right <= innerWidth]; }));
+    /* v12.12 : le badge reste sur la barre de Runes, il ne monte plus sur la ligne des Reliques */
+    const badgeBox = page.waitForSelector('#rogue .dnjbadge.retrig', {timeout: 15000}).then(n => n.evaluate(async b => { const r = b.getBoundingClientRect(), belt = document.querySelector('#rogue .dnjbelt').getBoundingClientRect(); let low = r.top; for (let k = 0; k < 14; k++) { await new Promise(f => setTimeout(f, 50)); if (!b.isConnected) break; low = Math.min(low, b.getBoundingClientRect().top); } window.__badgeGap = low - belt.bottom; return [r.left >= 0, r.right <= innerWidth]; }));
     const critBox = page.waitForSelector('#rogue .dnjenemy .dnjfloat.crit', {timeout: 15000}).then(n => n.evaluate(f => { const p = document.querySelector('#rogue .dnjport').getBoundingClientRect(), it = document.querySelector('#rogue .dnjintent').getBoundingClientRect(), top = parseFloat(f.style.top) + document.querySelector('#rogue .dnjenemy').getBoundingClientRect().top; return [top >= p.top, top <= p.bottom, top >= it.bottom - 2]; }));
     await page.click('#rogue [data-rg="volley"]');
     assert.deepEqual(await badgeBox, [true, true], 'le badge RETRIGGER de la 1re Rune reste dans l’écran');
+    { const gap = await page.evaluate(() => window.__badgeGap); assert.ok(gap >= -1, 'v12.12 : le badge ne recouvre pas la ligne des Reliques (écart ' + gap + ' px)'); }
     assert.deepEqual(await critBox, [true, true, true], 'les dégâts s’affichent sur le portrait, sous les intentions');
     const [lowest, anims] = await seenOpacity;
     assert.equal(lowest, 1, 'l’écran de combat ne devient jamais transparent');
@@ -1827,7 +1829,7 @@ async function main() {
     await page.waitForTimeout(400);
     const f11 = await page.evaluate(() => { const c = S.rogue.combat, slots = [...document.querySelectorAll('#rogue .dnjslot')]; return {hex: (document.querySelector('#rogue .dnjpass.hex') || {}).innerText, off: c.runes.map(r => !!(r && r.off)).slice(0, 3), offUi: !!slots[0].querySelector('.dnjrune.off'), lock: !!slots[1].querySelector('.dnjet'), die: document.querySelectorAll('#rogue .dnjdie')[0].classList.contains('frozen'), ph: !!document.querySelector('#rogue .dnjport .dnjph'), img: !!document.querySelector('#rogue .dnjport img'), name: document.querySelector('#rogue .dnjname').textContent}; });
     assert.ok(/Silence Runique/.test(f11.hex) && f11.offUi && f11.lock && f11.die, 'en combat : Malédiction dans l’en-tête, Rune Commune éteinte, Rune Éternelle marquée, dé de gauche figé ' + JSON.stringify(f11));
-    assert.deepEqual([f11.off, f11.name, f11.ph, f11.img], [[true, false, false], 'Maître-Fondeur Ignis', true, false], 'nouveau Boss : portrait de secours en attendant son illustration');
+    assert.deepEqual([f11.off, f11.name, f11.ph, f11.img], [[true, false, false], 'Maître-Fondeur Ignis', false, true], 'v12.12 : le nouveau Boss a son illustration');
     await page.click('#rogue .dnjpass.hex'); await page.waitForTimeout(150);
     { const txt = await page.locator('#rogue .dnjpopin').innerText(); assert.ok(/Silence Runique/.test(txt) && /Poids Mort/.test(txt) && /Briseur de Sceaux/.test(txt), txt); } await page.click('#rogue .dnjpopf button');
     await page.evaluate(() => { S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); });

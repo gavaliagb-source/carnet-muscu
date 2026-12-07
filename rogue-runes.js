@@ -37,8 +37,9 @@ const RogueRunes = (() => {
       '+# dégâts pour chaque attaque déjà jouée ce tour.', '+# damage for each attack already played this turn.'),
     R('tempo', 'Rune Tempo', 'Tempo Rune', 'rare', 85, 'echo', mul(1.35),
       'Chaque attaque jouée ce tour multiplie les dégâts de la suivante par ×#.', 'Each attack played this turn multiplies the next one by ×#.'),
-    R('metronome', 'Rune Métronome', 'Metronome Rune', 'rare', 90, 'echo', {v: 0, p: 10},
-      'Si ta volée fait un Brelan ou mieux, gagne +1 Relance au tour suivant.', 'If your volley is a Three of a kind or better, gain +1 Reroll next turn.'),
+    /* v12.12 : dès la Double Paire (Brelan avant), et +12 Bouclier au tour suivant même sans version + */
+    R('metronome', 'Rune Métronome', 'Metronome Rune', 'rare', 90, 'echo', {v: 12, p: 20},
+      'Si ton Lancer fait une Double Paire ou mieux, gagne +1 Relance et +# Bouclier au tour suivant.', 'If your Launch is a Two Pair or better, gain +1 Reroll and +# Shield next turn.'),
     /* v12.5 : la Rune de Copie « à droite » n'est plus verrouillée, et passe rare (elle s'enchaîne, avec un garde-fou contre les boucles) */
     R('miroir', 'Rune Miroir', 'Mirror Rune', 'rare', 95, 'echo', {v: 0, p: 1},
       'Copie intégralement l’effet de la Rune placée immédiatement à sa droite. Plusieurs Miroirs d’affilée copient tous la même Rune.', 'Fully copies the effect of the Rune immediately to its right. Several Mirrors in a row all copy the same Rune.'),
@@ -56,10 +57,11 @@ const RogueRunes = (() => {
     R('contre', 'Rune Contre-maître', 'Countermaster Rune', 'epic', 125, 'fort', mul(2.5),
       'Tes Ripostes de Parade parfaite font ×# dégâts et doublent ton Bouclier actuel.', 'Your Perfect-Parry Ripostes deal ×# damage and double your current Shield.',
       'Terminer un combat avec 60 de Bouclier ou plus', 'Finish a fight with 60 or more Shield'),
-    R('citadelle', 'Rune Citadelle', 'Citadel Rune', 'epic', 135, 'fort', mul(1.8),
-      'Si ton Bouclier dépasse 50, toutes tes attaques font ×# dégâts.', 'If your Shield is above 50, all your attacks deal ×# damage.',
+    /* v12.12 : seuil de Bouclier 20 au lieu de 50, ×2 au lieu de ×1,8 (avec 50, la Rune faisait perdre des runs : 50 % de victoire contre 63 % sans elle) */
+    R('citadelle', 'Rune Citadelle', 'Citadel Rune', 'epic', 135, 'fort', mul(2),
+      'Si ton Bouclier dépasse 20, toutes tes attaques font ×# dégâts.', 'If your Shield is above 20, all your attacks deal ×# damage.',
       'Réussir 3 Parades parfaites en une run', 'Land 3 Perfect Parries in one run'),
-    R('lame', 'Rune Lame crantée', 'Serrated Blade Rune', 'common', 50, 'bleed', add(6),
+    R('lame', 'Rune Lame crantée', 'Serrated Blade Rune', 'common', 50, 'bleed', add(9),
       'Tes Attaques de base appliquent # de Saignement.', 'Your Basic attacks apply # Bleed.'),
     R('plaie', 'Rune Plaie ouverte', 'Open Wound Rune', 'common', 55, 'bleed', add(20),
       '+# dégâts contre les ennemis qui saignent ou sont empoisonnés.', '+# damage against bleeding or poisoned enemies.'),
@@ -70,8 +72,9 @@ const RogueRunes = (() => {
     R('vampire', 'Rune Vampire', 'Vampire Rune', 'epic', 130, 'bleed', {v: .1, p: .15},
       'Le Saignement se déclenche à chaque attaque (en plus de la fin de tour) et te soigne de #% de ses dégâts.', 'Bleed triggers on every attack (as well as end of turn) and heals you for #% of its damage.',
       'Cumuler 60 de Saignement ou plus sur un ennemi', 'Stack 60 or more Bleed on one enemy'),
-    R('faucheuse', 'Rune Faucheuse', 'Reaper Rune', 'epic', 140, 'bleed', {v: .25, p: .375},
-      'Chaque fois que le Saignement se déclenche, il augmente de #% au lieu de diminuer.', 'Each time Bleed triggers, it grows by #% instead of shrinking.',
+    /* v12.12 : seule avec une source de Saignement, elle faisait perdre des runs. Le Saignement se déclenche maintenant 2 fois en fin de tour, +30 % par déclenchement (25 % avant). */
+    R('faucheuse', 'Rune Faucheuse', 'Reaper Rune', 'epic', 140, 'bleed', {v: .3, p: .45},
+      'Le Saignement se déclenche 2 fois en fin de tour, et chaque déclenchement l’augmente de #% au lieu de le diminuer (moitié moins sur les déclenchements de Vampire).', 'Bleed triggers twice at end of turn, and each trigger grows it by #% instead of shrinking it (half as much on Vampire triggers).',
       'Tuer un Boss uniquement avec des dégâts de Saignement', 'Kill a Boss with Bleed damage only'),
     R('lingot', 'Rune Lingot', 'Ingot Rune', 'common', 50, 'gold', add(3),
       '+# dégâts par tranche de 20 Or en ta possession (25 tranches au maximum).', '+# damage per 20 Gold you hold (25 steps at most).'),
@@ -111,7 +114,7 @@ const RogueRunes = (() => {
       'Si ta volée contient 3 Épées ou plus, gagne +1 Relance au tour suivant.', 'If your volley holds 3 Swords or more, gain +1 Reroll next turn.'),
     R('sablier_noir', 'Rune Sablier Noir', 'Black Hourglass Rune', 'rare', 90, 'echo', mul(1.25),
       'Réduit la recharge de ton Attaque d’arme de 1 tour (1 au minimum) et lui donne ×# dégâts.', 'Cuts your Weapon attack recharge by 1 turn (1 at least) and gives it ×# damage.'),
-    R('cascade', 'Rune Cascade', 'Cascade Rune', 'rare', 85, 'echo', {v: 1, p: 2},
+    R('cascade', 'Rune Cascade', 'Cascade Rune', 'rare', 85, 'echo', {v: 2, p: 3},
       'Après ta Compétence de classe, ta prochaine Attaque de base se déclenche # fois de plus.', 'After your Class skill, your next Basic attack triggers # more time(s).'),
     R('horloge', 'Rune Horloge Infernale', 'Infernal Clock Rune', 'epic', 140, 'echo', mul(2.5),
       'Tous les 5 coups (le compteur se garde d’un combat à l’autre), ton attaque inflige ×# dégâts.', 'Every 5 hits (the counter carries over between fights), your attack deals ×# damage.',
@@ -234,7 +237,7 @@ const RogueRunes = (() => {
      {kind: 'damage'|'shield', action: 'basic'|'skill'|'weapon'|'riposte'|'parry', base, hitsThisTurn, tempo (bool),
       retriggers, shield, enemyBleed, gold, famCharge (bool), rerolled (bool), critChance, scale: {d, s}}
      Retour : {total, critChance, critMult, steps[], used: {famCharge}} — steps sert aux animations (une entrée par Rune qui a agi). */
-  const COLLECT_CAP = 6, COLLECT_NEXT = .5, TITAN_COST = .06;
+  const CITADEL = 20, COLLECT_CAP = 6, COLLECT_NEXT = .5, TITAN_COST = .06;
   function evaluate(slots, ctx, disabledSlot = -1) {
     const eff = effective(slots, disabledSlot);
     let total = ctx.base, critChance = ctx.critChance || 0, critMult = 2, critAdd = 0, usedFam = false, forceCrit = false, nextCrit = 0;
@@ -254,7 +257,7 @@ const RogueRunes = (() => {
         case 'tempete': plus(r, v * (ctx.retriggers || 0)); break;
         case 'belier': if (ctx.action === 'weapon') plus(r, Math.round(v * (ctx.shield || 0) * kd / ks)); break;
         case 'contre': if (ctx.action === 'riposte') times(r, v); break;
-        case 'citadelle': if ((ctx.shield || 0) > Math.round(50 * ks)) times(r, v); break;
+        case 'citadelle': if ((ctx.shield || 0) > Math.round(CITADEL * ks)) times(r, v); break;
         case 'plaie': if (ctx.enemyBleed > 0) plus(r, v); break;
         case 'sanguinaire': if (ctx.enemyBleed > 0) times(r, v); break;
         case 'lingot': plus(r, v * Math.min(GOLD_CAP.lingot, Math.floor((ctx.gold || 0) / 20))); break;
@@ -327,7 +330,7 @@ const RogueRunes = (() => {
   const price = rune => { const d = BY_ID[rune.id]; return Math.round(d.price * (rune.plus ? 1.5 : 1)) + (EDITIONS[rune.ed] ? EDITIONS[rune.ed].price : 0); };
   /* Les Runes de départ : ni verrouillées, ni Légendaires */
   const starters = () => CATALOG.filter(r => !r.locked && r.rarity !== 'legendary').map(r => r.id);
-  return {COLLECT_CAP, COLLECT_NEXT, TITAN_COST, GOLD_CAP, SLOTS, MAX_SLOTS, EDITIONS, STACKS, CLOCK, status, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
+  return {CITADEL, COLLECT_CAP, COLLECT_NEXT, TITAN_COST, GOLD_CAP, SLOTS, MAX_SLOTS, EDITIONS, STACKS, CLOCK, status, capacity, fit, CATALOG, FLAT, get, val, amount, effective, count, sum, prod, evaluate, fmt, price, starters};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueRunes;
