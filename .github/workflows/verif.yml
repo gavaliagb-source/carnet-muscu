@@ -31,7 +31,7 @@ jobs:
           git push
           echo "::error::Le dernier commit cassait la syntaxe de index.html : il a été annulé automatiquement."
       - name: Tests unitaires du raid et de l’interface
-        run: node --test tests/rogue-engine.test.js tests/rogue-dice.test.js tests/rogue-wave1.test.js tests/rogue-log.test.js tests/raid-engine.test.js tests/raid-tactics.test.js tests/raid-familiars.test.js tests/raid-firestore.test.js tests/ux.test.js tests/guild-chat.test.js tests/workout-polish.test.js tests/sync-conflict.test.js
+        run: node --test tests/rogue-engine.test.js tests/rogue-dice.test.js tests/rogue-wave1.test.js tests/rogue-log.test.js tests/raid-engine.test.js tests/raid-tactics.test.js tests/raid-familiars.test.js tests/raid-firestore.test.js tests/ux.test.js tests/guild-chat.test.js tests/workout-polish.test.js tests/sync-conflict.test.js tests/workout-sets.test.js
       - name: Installer Chromium pour les tests
         if: steps.syn.outcome == 'success'
         run: |
@@ -42,7 +42,7 @@ jobs:
         run: |
           (python3 -m http.server 8770 >/dev/null 2>&1 &)
           sleep 2
-          for test in data-integrity rogue-browser raid-beta-browser exercise-identity ux-browser guild-chat-browser workout-polish-browser en-scan; do
+          for test in data-integrity rogue-browser raid-beta-browser exercise-identity ux-browser guild-chat-browser workout-polish-browser workout-sets-browser en-scan; do
             if output=$(node "tests/$test.js" http://localhost:8770/ 2>&1); then
               printf '%s\n' "$output"
             else

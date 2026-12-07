@@ -3,14 +3,14 @@
 Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.14-beta (12.14.2)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.14-beta (12.14.3)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
 ## État par domaine
 | Domaine | État | Dernière grosse modif |
 |---|---|---|
-| Musculation | Stable | v10.5 : RPE direct, réglages de repos séparés par usage |
+| Musculation | Stable | 12.14.3 : échauffement qui suit la charge appliquée, compteurs Séries / Échauf. avec retrait sûr, convertisseur lb ↔ kg dans les deux sens |
 | Exercices | Stable | 9.222–9.223 : identité par alias, audit des consignes et des images |
 | Étirements, minuteurs | Stable | 9.232 : détail des étirements depuis l'historique |
 | Cardio et santé | Stable (Health Connect et GPS : Android seulement) | 9.216–9.217 : Forme du jour, écran Récupération |
@@ -28,10 +28,11 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
 | Donjon roguelite | Bêta, chantier principal | v12.14 : Vague 1 (20 Runes), plus de Rune après un combat normal ; 12.14.1 : Or de départ du Chasseur et du Parieur |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
-| Infra et tests | En place | 311 tests unitaires (tous en CI, dont `sync-conflict.test.js`), 8 suites navigateur |
+| Infra et tests | En place | 316 tests unitaires (tous en CI), 9 suites navigateur (dont `workout-sets-browser`) |
 
 ## En cours / En pause
 - **Synchro, conflits et vidéo d'exercice (publié en 12.14.2)** : à tester sur deux vrais appareils.
+- **Séance (publié en 12.14.3)** : « Appliquer » la charge suggérée recalcule les échauffements non cochés ; compteurs « Séries − n + » et « Échauf. − n + » (retrait de la dernière non cochée, confirmation si cochée, Annuler) ; convertisseur lb ↔ kg dans les deux sens, appliqué aux séries non cochées. À tester en vraie séance.
   - Si cet appareil et le cloud ont changé la même donnée : rien n'est fusionné ni envoyé ; fenêtre « Conflit de synchronisation » (date de cet appareil, date du cloud, « plus récent », ce qui diffère), choix Garder cet appareil / Garder le cloud / Décider plus tard. Ce qui n'a changé que d'un côté est toujours gardé.
   - Cause trouvée : l'appareil qui synchronisait gagnait en silence sur toute donnée touchée des deux côtés, même avec une version plus vieille ; et un appareil neuf imposait ses réglages par défaut.
   - Vidéo : le lien était rangé sous le nom affiché, donc introuvable en changeant de langue ou avec un autre nom du même exercice. La persistance locale et cloud, elle, était correcte. Un lien collé sans toucher OK est maintenant gardé aussi.
@@ -45,7 +46,7 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
-1. Test réel de la 12.14.2 : même routine modifiée sur deux appareils, vérifier la fenêtre et les deux choix.
+1. Test réel de la 12.14.2 et 12.14.3 : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
 2. Recevoir quelques journaux de run v12.14 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
 3. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
 4. Illustrations des 21 nouvelles Runes, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.

@@ -60,7 +60,7 @@ python3 scripts/check_syntax.py                      # doit afficher « Syntaxe 
 node --test tests/*.test.js                          # tests unitaires
 python3 -m http.server 8770                          # serveur local, depuis la racine
 node tests/rogue-browser.js http://localhost:8770/   # tests navigateur (Playwright 1.48.2 + Chromium)
-#   autres : data-integrity, raid-beta-browser, exercise-identity, ux-browser, guild-chat-browser, workout-polish-browser, en-scan
+#   autres : data-integrity, raid-beta-browser, exercise-identity, ux-browser, guild-chat-browser, workout-polish-browser, workout-sets-browser, en-scan
 node scripts/rogue-sim.js 300 --smart [--endless] [--json]   # simulation de runs du donjon
 git push origin main                                 # déploiement : GitHub Pages, environ 1 min
 gh run list -R gavaliagb-source/carnet-muscu --limit 2       # attendre « Vérification Runelift » et « pages build and deployment »

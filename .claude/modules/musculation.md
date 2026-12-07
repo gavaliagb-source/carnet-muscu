@@ -3,7 +3,8 @@
 Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 
 ## Fichiers clés
-- `index.html` « Séance » : séance en cours (`S.active`), séries, charges, conversion lb/kg, RPE.
+- `index.html` « Séance » : séance en cours (`S.active`), séries, charges, RPE ; ajout/retrait `setCtl`, `setToRemove` ; convertisseur lb ↔ kg `openConv`, `convTo` (`e.mach` = charge de la machine dans l'autre unité).
+- `index.html` « Échauffement automatique » : `openWarmAuto`, et `warmRef` / `warmRescale` (échauffements qui suivent la charge de travail, appelés par `apply-sug` et `conv-apply`).
 - `index.html` « Onglet Entraînement », « Page d'une routine », « Éditeur visuel de routine », « Dossiers » : routines (`S.routines`, `S.folders`).
 - `index.html` « Minuteur », « Bip de fin de repos et écran allumé », « Chrono plein écran » : repos entre séries.
 - `index.html` « Séance du jour générée selon la récupération », « Séance express », « Semaine de récupération (deload) ».
@@ -24,4 +25,9 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 
 ## Tests
 - `tests/workout-polish.test.js`, `tests/workout-polish-browser.js` (repos, RPE, minuteur, 320 px).
+- `tests/workout-sets.test.js`, `tests/workout-sets-browser.js` (échauffement recalculé, ajout/retrait, convertisseur, 320 px, fr et en).
 - `tests/ux.test.js`, `tests/ux-browser.js` (parcours), `tests/data-integrity.js` (carnet sur deux appareils).
+
+## Pièges
+- Retirer une série : toujours via `setToRemove` + `snap()` + `undoToast` (jamais `pop()` à l'aveugle).
+- Un échauffement (`t: 'W'`) ne compte pas comme série de travail : les suggestions et le convertisseur ne changent que les séries non cochées hors `W`, puis `warmRescale` ajuste les `W`.

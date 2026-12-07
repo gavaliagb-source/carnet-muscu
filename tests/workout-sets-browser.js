@@ -1,0 +1,101 @@
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const {APP_VERSION} = require('../runelift-config');
+
+/* Séance en cours : échauffement qui suit la nouvelle charge, ajout/retrait des séries et échauffements, convertisseur lb ↔ kg. */
+async function main() {
+  const browser = await chromium.launch({headless: true});
+  try {
+    const page = await browser.newPage({viewport: {width: 320, height: 700}, timezoneId: 'America/Toronto', locale: 'fr-CA', reducedMotion: 'reduce'});
+    page.setDefaultTimeout(7000);
+    await page.clock.setFixedTime(new Date('2026-12-07T18:00:00Z'));
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.addInitScript(version => {
+      if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({
+        settings: {onboarded: true, game: false, lang: 'fr', unit: 'lb', theme: 'oled', seenVer: version,
+          newsDay: '2026-12-07', obAsk: true, tour: {main: 1, wo: 1}, name: 'Test'}
+      }));
+    }, APP_VERSION);
+    await page.goto(process.argv[2] || 'http://localhost:8770/');
+    const bench = 'Développé couché (Barre)';
+    await page.evaluate(bench => {
+      obClose(); closeAll();
+      S.routines = [{id: 'push', name: 'Push', exercises: [{name: bench, sets: 2, reps: '8-10', weight: 85}]}];
+      S.history = [{id: 'last', routineName: 'Push', date: '2026-12-04T18:00:00Z', duration: 40,
+        exercises: [{name: bench, sets: [{w: 85, r: 10}, {w: 85, r: 10}]}]}];
+      startWorkout('push'); closeAll();
+      const e = S.active.exercises[0];
+      e.sets = [{w: 30, r: '10', done: true, t: 'W'}, {w: 45, r: '', ph: '8', done: false, t: 'W'}, {w: 65, r: '', ph: '4', done: false, t: 'W'},
+        {w: 85, r: '', done: false}, {w: 85, r: '', done: false}];
+      save(); render();
+    }, bench);
+    const weights = () => page.evaluate(() => S.active.exercises[0].sets.map(s => [s.t || 'N', +s.w, !!s.done]));
+
+    /* 1. « Appliquer » la suggestion : 85 → 90 lb, échauffements non cochés recalculés, celui qui est coché ne bouge pas. */
+    await page.locator('#app .sug [data-act="apply-sug"]').click();
+    assert.deepEqual(await weights(), [['W', 30, true], ['W', 50, false], ['W', 70, false], ['N', 90, false], ['N', 90, false]]);
+    assert.match(await page.locator('#toast').textContent(), /échauffement recalculé/);
+
+    /* 2. Ajouter / retirer : un compteur par type, retrait de la dernière série non cochée, avec Annuler. */
+    const steps = page.locator('#app .setctl .setstep');
+    assert.deepEqual(await steps.evaluateAll(g => g.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['Séries 2', 'Échauf. 3']);
+    await page.locator('#app .setctl [data-act="rm-set"][data-k="W"]').click();
+    assert.deepEqual(await weights(), [['W', 30, true], ['W', 50, false], ['N', 90, false], ['N', 90, false]]);
+    await page.locator('#toast [data-act="undo"]').click();
+    assert.equal((await weights()).length, 5, 'Annuler rétablit l’échauffement');
+    await page.evaluate(() => { S.active.exercises[0].sets[4].done = true; save(); render(); });
+    await page.locator('#app .setctl [data-act="rm-set"][data-k="N"]').click();
+    assert.deepEqual((await weights()).filter(s => s[0] === 'N'), [['N', 90, true]], 'la série cochée est gardée');
+    assert.equal(await page.locator('#app .setctl [data-act="rm-set"][data-k="N"]').isDisabled(), true, 'au moins une série de travail');
+    await page.locator('#app .setctl [data-act="add-set"]').click();
+    await page.locator('#app .setctl [data-act="add-warm"]').click();
+    assert.deepEqual(await steps.evaluateAll(g => g.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['Séries 2', 'Échauf. 4']);
+    await page.evaluate(() => { S.active.exercises[0].sets.forEach(s => { s.done = true; }); save(); render(); });
+    await page.locator('#app .setctl [data-act="rm-set"][data-k="W"]').click();
+    await page.locator('[data-askc="0"]').click();
+    assert.equal((await weights()).filter(s => s[0] === 'W').length, 4, 'une série cochée demande confirmation');
+    await page.evaluate(() => { S.active.exercises[0].sets.forEach(s => { s.done = false; }); save(); render(); });
+    await page.locator('#app [data-act="set-menu"][data-e="0"][data-s="0"]').click();
+    assert.match(await page.locator('.modal [data-act="st-del"]').textContent(), /Supprimer cet échauffement/);
+    await page.evaluate(() => closeAll());
+    assert.equal(await page.locator('#app .setctl').evaluate(el => el.scrollWidth <= el.clientWidth), true, 'tient sur 320 px');
+
+    /* 3. Convertisseur lb ↔ kg : dans les deux sens, puis appliqué aux séries non cochées. */
+    await page.evaluate(() => { const e = S.active.exercises[0]; e.sets = [{w: 45, r: '', done: false, t: 'W'}, {w: 90, r: '', done: false}, {w: 90, r: '10', done: true}]; save(); render(); });
+    await page.locator('#app [data-act="ex-menu"][data-e="0"]').click();
+    await page.locator('.modal [data-act="conv"]').click();
+    assert.match(await page.locator('.modal h2').textContent(), /lb ↔ kg/);
+    assert.equal(await page.locator('#conv-lb').inputValue(), '90', 'part de la charge de travail');
+    assert.equal(await page.locator('#conv-kg').inputValue(), '40.8');
+    await page.locator('#conv-lb').fill('100');
+    assert.equal(await page.locator('#conv-kg').inputValue(), '45.4', 'lb → kg');
+    await page.locator('#conv-kg').fill('40');
+    assert.equal(await page.locator('#conv-lb').inputValue(), '88.2', 'kg → lb');
+    assert.match(await page.locator('#conv-go').textContent(), /Appliquer 88,2 lb aux séries non cochées/);
+    await page.locator('#conv-lb').fill('100');
+    await page.locator('#conv-go').click();
+    assert.deepEqual(await weights(), [['W', 50, false], ['N', 100, false], ['N', 90, true]]);
+    assert.deepEqual(await page.evaluate(() => S.active.exercises[0].mach), {u: 'kg', v: 45.4});
+    await page.locator('#app .last[data-act="conv"]').click();
+    assert.equal(await page.locator('#conv-kg').inputValue(), '45.4', 'la charge de la machine est retenue');
+    await page.evaluate(() => closeAll());
+
+    /* Même écran en kg et en anglais. */
+    await page.evaluate(() => { S.settings.lang = 'en'; convertWeightUnit('kg'); closeAll(); render(); });
+    assert.deepEqual(await steps.evaluateAll(g => g.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['Sets 2', 'Warm-up 1']);
+    await page.locator('#app [data-act="ex-menu"][data-e="0"]').click();
+    await page.locator('.modal [data-act="conv"]').click();
+    assert.match(await page.locator('.modal').textContent(), /Your unit · kg/);
+    await page.locator('#conv-lb').fill('100');
+    assert.equal(await page.locator('#conv-kg').inputValue(), '45.4');
+    assert.match(await page.locator('#conv-go').textContent(), /Apply 45.4 kg to unchecked sets/);
+    await page.evaluate(() => closeAll());
+    assert.deepEqual(errors, []);
+    console.log('Séance : échauffement recalculé avec la nouvelle charge, ajout/retrait des séries et échauffements, convertisseur lb ↔ kg (320 px, fr et en).');
+  } finally {
+    await browser.close();
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
