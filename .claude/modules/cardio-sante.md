@@ -1,0 +1,21 @@
+# Cardio et santé
+
+## Fichiers clés
+- `index.html` « Onglet Cardio », « Cardio : calories et pas » : séances cardio (`CARDIO_KIND`, `CARDIO_MET`).
+- `index.html` « Cardio en direct : chrono, pouls et zone (montre), distance GPS, calories » (`CL_ZONES`, `CL_GPSK`).
+- `index.html` « Health Connect (appli Android seulement) » (`HC_APPS`).
+- `index.html` « Récupération du matin (comme Whoop) » : sommeil, pouls au repos, VFC.
+- `index.html` « Séances de ta montre (… via Health Connect) » : séances importées proposées dans l'onglet Cardio.
+- `index.html` « Anneaux de la semaine (séances, volume, cardio) ».
+
+## Points d'entrée
+- Vues : `vCardio`, `vCLive`.
+
+## Dépendances
+- Android : Health Connect, GPS et pouls passent par la coquille native (`notifications-android.md`). Sur le Web, ces blocs se masquent.
+- Nutrition : les calories dépensées alimentent le bilan (`nutrition-corps.md`).
+- Progrès : la charge de la veille entre dans la Forme du jour (`progres-stats.md`).
+- Donjon : une série cardio du jour donne un bonus de run (`todayBonuses()` dans `rogue-ui.js`).
+
+## Tests
+- `tests/ux-browser.js` (parcours), `tests/en-scan.js`. Le GPS et Health Connect se testent sur un vrai téléphone.

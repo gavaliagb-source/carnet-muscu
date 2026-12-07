@@ -1,11 +1,70 @@
-# Instructions pour les agents IA (Codex, ChatGPT, Claude…)
+# Runelift : index pour les agents IA
 
-1. Lis **REPRISE.md** au complet avant de toucher au code. Ses règles (section 2) sont obligatoires.
-2. Réponds au propriétaire **en français**.
-3. L'appli entière est dans `index.html`. Fais des changements ciblés et ne réécris jamais tout le fichier. N'ajoute jamais de commentaire `//` au milieu d'une ligne : utilise `/* */`.
-4. Tout texte affiché passe par `T('français', 'anglais')`.
-5. Avant de proposer ton travail, lance `python3 scripts/check_syntax.py` : il doit afficher « Syntaxe OK ».
-6. Pour une version publiable : change `APP_VERSION`, ajoute l'entrée `CHANGELOG` (fr et en) et mets à jour `version.json` (voir REPRISE.md, section 4).
-7. Ajoute une ligne au **Journal** en bas de REPRISE.md : date, version, qui, ce qui a changé.
-8. Ne mets jamais de secret, de jeton, de clé ni de courriel privé dans le dépôt.
-9. Le code Android (branche `android`) ne se change que si c'est demandé.
+Appli de musculation + jeu de rôle (PWA statique, GitHub Pages). Tout l'écran principal est dans `index.html` ; le raid et le donjon roguelite ont leurs propres fichiers JS à la racine.
+Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
+
+## Règles de travail automatiques (sans que le propriétaire le demande)
+1. **Avant de coder** : lis `STATUS.md`, puis seulement la fiche du domaine touché (pas les autres).
+2. **À la fin de chaque tâche terminée** : mets à jour `STATUS.md` (version, ligne du domaine, En cours, Prochaines étapes). Remplace les vieilles infos : le fichier reste sous 80 lignes.
+3. **Si tu ajoutes, changes ou retires un lien entre deux domaines** (pont, donnée partagée, récompense croisée) **ou les fichiers clés d'un module** : mets à jour « Ponts transversaux » ci-dessous et les fiches concernées avant de clore ta réponse.
+
+## Règles du projet (détail : `REPRISE.md`, section 2)
+- Réponds au propriétaire **en français**. Lis `REPRISE.md` avant une première intervention.
+- Changements ciblés dans `index.html`, jamais de réécriture complète. Jamais de commentaire `//` en milieu de ligne : `/* */`.
+- Tout texte affiché passe par `T('français', 'anglais')` (`t()` dans `rogue-ui.js`). Anglais naturel.
+- Pas d'émoji ni d'icône dessinée à la main dans l'interface (icônes Lucide : `index.html` « Icônes », jeu `P` de `rogue-ui.js`).
+- Jamais de secret, jeton, clé ni courriel privé dans le dépôt (il est public). Contact public : runelift.app@gmail.com.
+- Firebase reste sur le plan Spark : pas de lecture en boucle, penser à des milliers d'utilisateurs.
+- Version publiable : `runelift-config.js` + entrée `CHANGELOG` (fr et en) dans `index.html` + `version.json` + ligne au Journal de `REPRISE.md`.
+- Branche `android` : seulement si c'est demandé.
+
+## Domaines
+| Domaine | Point d'entrée | Fiche |
+|---|---|---|
+| Musculation (séances, routines) | `index.html` : `vTrain`, `vWorkout`, `startWorkout`, `finishWorkout` | `.claude/modules/musculation.md` |
+| Bibliothèque d'exercices | `exos.js`, `exos-fr.json`, `exos-en.json`, `rd/` | `.claude/modules/exercices.md` |
+| Étirements, minuteurs, chrono | `index.html` : `vStretch`, `vStPlay`, `vTimers` | `.claude/modules/etirements-minuteurs.md` |
+| Cardio et santé | `index.html` : `vCardio`, `vCLive`, Health Connect | `.claude/modules/cardio-sante.md` |
+| Nutrition et corps | `index.html` : `nutriPlan`, `nutriCard`, `vBody` | `.claude/modules/nutrition-corps.md` |
+| Progrès et statistiques | `index.html` : `vStats`, `vHistory`, `vRecovery`, `vMuscleRanks` | `.claude/modules/progres-stats.md` |
+| Assistant IA et programmes | `index.html` : « Assistant IA », « Format texte », `PROGRAMS` | `.claude/modules/assistant-ia.md` |
+| Profil, paramètres, langue, accueil | `index.html` : `vProfile`, `vSettings`, `T`, `applyLang` | `.claude/modules/profil-reglages.md` |
+| Sauvegarde et synchro | `index.html` : `save`, `saveLocal`, Firebase, Drive, Gist | `.claude/modules/sauvegarde-sync.md` |
+| Social (amis, fil, défis, ligues) | `index.html` : `vFriends`, `vWorld`, `vGLeague` | `.claude/modules/social-amis.md` |
+| Notifications, Android, montre | `sw.js`, `scripts/fcm_send.py`, branche `android` | `.claude/modules/notifications-android.md` |
+| Héros et progression | `index.html` : `hunter`, `clsCur`, `attrOpen`, `vGHero` | `.claude/modules/heros-progression.md` |
+| Économie (Or, coffres, marchand) | `index.html` : `goldAdd`, `giveGold`, `chestFill`, `shopWeek` | `.claude/modules/economie-boutique.md` |
+| Compagnon / familier (buddy) | `index.html` : `COMP`, `compOn`, `compSt` ; `comp/` | `.claude/modules/compagnon.md` |
+| Guilde (guildes, chat, classement) | `index.html` : `vGuild`, `vGGuild`, `vGChat`, `gldSync` | `.claude/modules/guilde.md` |
+| Raid de guilde | `raid-engine.js`, `raid-tactics.js`, `raid-beta.js` ; `vGRaid` | `.claude/modules/raid.md` |
+| Donjon roguelite (Runes, dés) | `rogue-engine.js`, `rogue-ui.js` (`RogueUI.open`) | `.claude/modules/donjon-roguelite.md` |
+| Jeu hebdo et lore | `index.html` : `weekDungeon`, « Boss du mois », `vGQuests`, `vBestiary` | `.claude/modules/jeu-hebdo-lore.md` |
+| Infra, tests, site vitrine | `runelift-config.js`, `.github/workflows/`, `tests/`, `runelift.html` | `.claude/modules/infra-tests.md` |
+
+## Ponts transversaux
+- **État global `S`** (`index.html`, « État ») : un seul objet, stocké dans le navigateur. Clés principales : `settings`, `routines`, `folders`, `history`, `active`, `body`, `chests`, `guild`, `cloud`, `rogue`. Tout module lit et écrit `S`, puis appelle `save()`.
+- **Navigation commune** : `VIEWS`, `go()`, `setRoot()`, `render()`, boutons `data-act` → `onClickAct`. Le donjon a sa propre boucle (`data-rg` dans `rogue-ui.js`).
+- **`GAME()`** : vrai si le mode « Carnet + Aventure » est actif. Sans lui, aucun module de jeu ne doit s'afficher ni payer.
+- **Séance → jeu** (`finishWorkout`) : XP du héros, coffre de séance (`chestFill`), énergie et butin du raid, cœurs du compagnon, éclats de Forge, quêtes, et 1 Clé de donjon (`rogueKey(session)`, séance de 3 séries ou plus).
+- **Fiche du héros → donjon** : `sheet()` dans `rogue-ui.js` lit niveau (`hunter`), attributs, arme équipée et compagnon ; `todayBonuses()` lit les séances du jour (record, cardio, séries lourdes).
+- **Donjon → appli** : fin de run = Or (`payout` puis `giveGold('rogue', …)`) ; le Défi du jour publie `S.rogue.daily` dans la fiche de guilde (`gldSync`, champ `dj`).
+- **Héros → raid** : classe, talents (`raid-talents.js`), arme et familier (`raid-familiars.js`) fixent les attaques ; le raid écrit dans Firestore (règles : `firestore.rules`, à publier à la main dans la console).
+- **Une seule monnaie hors donjon** : l'Or (`goldAdd`, `giveGold`). L'XP ne vient que des séances. L'Or de run du donjon est séparé.
+- **Sauvegarde** : `S` entier part dans la sauvegarde Firebase (fusion entre appareils) ; garder les nouveaux champs petits (journal de run plafonné).
+- **Version** : `runelift-config.js` (`APP_VERSION`, `APP_DISPLAY_VERSION`) = `version.json` ; `sw.js` met en cache la liste `FILES` (tout nouveau fichier JS doit y être ajouté, ainsi que dans les `<script src>` et `scripts/check_syntax.py`).
+- **Sons** : le moteur WebAudio de `index.html` (« Sons du jeu ») est réutilisé par `rogue-sfx.js` ; réglage commun `S.settings.sfx`.
+
+## Commandes exactes
+```
+python3 scripts/check_syntax.py                      # doit afficher « Syntaxe OK » (sortie vide = erreur)
+node --test tests/*.test.js                          # tests unitaires
+python3 -m http.server 8770                          # serveur local, depuis la racine
+node tests/rogue-browser.js http://localhost:8770/   # tests navigateur (Playwright 1.48.2 + Chromium)
+#   autres : data-integrity, raid-beta-browser, exercise-identity, ux-browser, guild-chat-browser, workout-polish-browser, en-scan
+node scripts/rogue-sim.js 300 --smart [--endless] [--json]   # simulation de runs du donjon
+git push origin main                                 # déploiement : GitHub Pages, environ 1 min
+gh run list -R gavaliagb-source/carnet-muscu --limit 2       # attendre « Vérification Runelift » et « pages build and deployment »
+```
+- Pas d'étape de build : le site est servi tel quel. Vérifier ensuite `https://gavaliagb-source.github.io/carnet-muscu/version.json`.
+- Côté joueur : fermer et rouvrir l'appli deux fois, version en bas de Réglages. APK à réinstaller seulement si la branche `android` a changé.
+- Notifications planifiées : `.github/workflows/push.yml` (lundi et samedi), secret côté GitHub uniquement.

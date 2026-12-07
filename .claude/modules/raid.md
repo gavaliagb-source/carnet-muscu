@@ -1,0 +1,28 @@
+# Raid de guilde
+
+## Fichiers clés
+- `raid-engine.js` : moteur pur commun au navigateur et aux tests (paliers, dégâts ; n'altère jamais ses entrées).
+- `raid-tactics.js` : règles v10.1 (réactions élémentaires, boss tactiques).
+- `raid-talents.js` : choix de talents par classe et par niveau.
+- `raid-familiars.js` : familiers, humeurs, consommables, butin (règles v10.2).
+- `raid-beta.js` : lien avec l'état de l'appli et les raids partagés dans Firestore (cache, écoute, transactions).
+- `index.html` « Raid de guilde : tes séances donnent de l'énergie… » : `raidCard()`, `raAttack()`, `raShare()`, sons `RAID_SND`.
+- `firestore.rules` : bloc Raid (contrôle des écritures, sondes de diagnostic).
+- `runelift-config.js` : `CURRENT_RAID_RULES_VERSION`, `RAID_BETA_START_WEEK`.
+
+## Points d'entrée
+- Vue : `vGRaid` ; mini-barre de raid et aide intégrée.
+
+## Dépendances
+- Musculation : énergie et butin viennent des séances.
+- Héros : classe, talents, arme, attributs. Compagnon : pouvoir du familier.
+- Guilde : document de raid partagé, chat du raid.
+- Notifications : rappel « le raid finit demain » (`push.yml`).
+
+## Tests
+- `tests/raid-engine.test.js`, `tests/raid-tactics.test.js`, `tests/raid-familiars.test.js`, `tests/raid-firestore.test.js`, `tests/raid-beta-browser.js`.
+
+## Pièges
+- Ne changer la version des règles de raid que si la mécanique change.
+- Avant d'écrire : pas de NaN, Infinity ni −0 (refusés par les règles).
+- Une règle modifiée dans le dépôt n'est active qu'après publication dans la console Firebase.

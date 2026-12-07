@@ -1,0 +1,25 @@
+# Économie : Or, coffres, marchand
+
+## Fichiers clés
+- `index.html` « L'Or et le marchand ambulant » : `goldAdd()`, `giveGold()`, Barnabé, `shopWeek()`, `shopHtml()`, `IT_LORE`.
+- `index.html` « Coffres de fin de séance » : `chestFill()`, `chestRoll()`, dé et « quitte ou double » ; images `chest/`.
+- `index.html` « Économie v2 (9.188) » : constantes `GOLD` ; tout sauf la séance paie en Or.
+- Potions et objets : `POT_K`, `POT_FUSE` ; images `pot/`, `shop/`.
+- `index.html` « Ravitaillement de guilde » : paliers communs payés en coffres.
+
+## Points d'entrée
+- État : `S.chests`, solde d'Or, inventaire et potions dans `S`.
+- Vues : boutique depuis l'onglet Guilde (`vGuild`), Armurerie (`vGArmory`).
+
+## Dépendances
+- Musculation : coffre de séance et butin.
+- Donjon roguelite : Or de fin de run (`giveGold('rogue', …)`).
+- Raid : butin et boutique de raid.
+- Notifications : nouveau stock du marchand le lundi (`push.yml`).
+
+## Tests
+- `tests/ux.test.js`, `tests/ux-browser.js`, `tests/data-integrity.js` (soldes fusionnés : `CB_BALANCES`).
+
+## Pièges
+- Une seule monnaie : ne pas réintroduire de fragments ni une seconde devise.
+- Ne jamais écrire « gratuit » comme promesse.

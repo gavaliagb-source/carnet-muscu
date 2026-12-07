@@ -1,0 +1,31 @@
+# Donjon roguelite (Runes et dés)
+
+Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Runes lue de gauche à droite, Boutique après chaque victoire, Mode Infini.
+
+## Fichiers clés
+- `rogue-runes.js` : catalogue des 83 Runes, `evaluate()` (une action, étapes `steps`), Éditions, `status()`.
+- `rogue-dice.js` : faces, Matériaux, Sceaux, `combo()` (option `ease` pour la Boussole), niveaux de combinaison.
+- `rogue-map.js` : hasard à graine, carte, cycles du Mode Infini.
+- `rogue-engine.js` : règles pures. `newRun`, `startCombat`, `act` (relit chaque action : prime Combat propre), `finishCombat`, `rollReward`, `openShop` et achats, Arcanes, Événements, Paliers (`TIER_STEPS`), Malédictions, Affixes, classes (`DECKS`), réglages `TUNE`.
+- `rogue-ui.js` : écrans et CSS (`RogueUI.open`, actions `data-rg`), `sheet()`, `todayBonuses()`, `payout()`, liste d'images `ART`.
+- `rogue-log.js` : journal de run exportable (format 2, pour l'équilibrage).
+- `rogue-sfx.js`, `rogue-music.js` : sons synthétisés et musique.
+- `scripts/rogue-sim.js` : simulation de runs entières (`--smart`, `--endless`, `--json`).
+- `assets/dungeon/` : illustrations WebP (chaque nom doit être dans `ART`).
+
+## Points d'entrée
+- `RogueUI.open()` depuis l'appli ; état dans `S.rogue` (`run`, `combat`, `keys`, `tiers`, `daily`).
+- `rogueKey(session)` (1 Clé par séance), `rogueSum()` (carte résumé).
+
+## Dépendances
+- Héros, compagnon, séances du jour : lus par `sheet()` et `todayBonuses()`.
+- Économie : Or de fin de run. Guilde : Défi du jour (champ `dj`, règle Firestore).
+
+## Tests
+- `tests/rogue-engine.test.js`, `tests/rogue-dice.test.js`, `tests/rogue-wave1.test.js`, `tests/rogue-log.test.js`, `tests/rogue-browser.js` (environ 4 min).
+
+## Pièges
+- Tout changement d'équilibrage : simuler et donner les chiffres avant/après ; signaler tout écart au cahier des charges.
+- Pas d'indice de combo : le joueur trouve les synergies seul. Placement libre des Runes (cases vides permises).
+- Textes : helper `t('fr', 'en')`. Dés : icônes seulement, ni points ni chiffres.
+- Les tirages suivent la graine : tirer les nouveautés en dernier pour ne pas décaler les anciennes Seeds.

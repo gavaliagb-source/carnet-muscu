@@ -1,0 +1,27 @@
+# Infra, tests, site vitrine
+
+## Fichiers clés
+- `runelift-config.js` : `APP_VERSION`, `APP_DISPLAY_VERSION`, vitesses du donjon, version des règles de raid.
+- `version.json`, `changelog.json` : version publiée (doit égaler `APP_VERSION`).
+- `scripts/check_syntax.py` : `node --check` sur le grand script de `index.html` et sur chaque fichier JS listé.
+- `.github/workflows/verif.yml` : syntaxe (annule un push cassé), tests unitaires, tests navigateur.
+- `.github/workflows/push.yml` + `scripts/fcm_send.py` : notifications planifiées.
+- `tests/*.test.js` (Node) et `tests/*.js` (Playwright, serveur local sur 8770).
+- `runelift.html`, `site/`, `privacy.html` : page de présentation et confidentialité.
+- `LISEZMOI.md`, `AGENTS.md`, `REPRISE.md` (règles, publication, Journal), `STATUS.md`.
+- Images : `assets/dungeon/`, `rd/`, `ban/`, `comp/`, `boss/`, `cls/`, `emb/`, `frm/`, `chest/`, `pot/`, `wp/`, `shop/`.
+- `index.html` « Signalement automatique des bugs », « Mesure d'usage anonyme ».
+
+## Points d'entrée
+- Publier : voir `REPRISE.md` section 4 et « Commandes exactes » de `CLAUDE.md`.
+
+## Dépendances
+- Tous les modules : un fichier JS ajouté doit entrer dans les `<script src>` de `index.html`, `FILES` de `sw.js`, `check_syntax.py` et la liste de tests de `verif.yml`.
+
+## Tests
+- `tests/en-scan.js` (anglais), `tests/ux.test.js` (version affichée), `tests/rogue-engine.test.js` (chaque image annoncée existe).
+
+## Pièges
+- `check_syntax.py` n'affiche rien en cas d'erreur de certains fichiers : exiger « Syntaxe OK ».
+- Dépôt public : aucun secret, aucun courriel privé.
+- Poids des images : WebP compressé (limite testée pour `assets/dungeon/`).
