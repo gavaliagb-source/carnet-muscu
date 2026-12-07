@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.14-beta (12.14.3)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.14-beta (12.14.4)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -20,7 +20,7 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 | Profil, paramètres, langue | Stable, FR et EN vérifiés en CI | 10.5.8 : numéro de version complet dans Réglages |
 | Sauvegarde et synchro | Stable, conflits à tester sur 2 appareils | 12.14.2 : fenêtre de conflit avec les deux dates ; vidéo d'exercice rangée par identité d'exercice |
 | Social (amis, défis, ligues) | Stable | Amis par code court Firebase, signalement et blocage |
-| Notifications, Android, montre | Fonctionnel, à tester sur vrais appareils | Envois planifiés du lundi et du samedi |
+| Notifications, Android, montre | Fonctionnel, à tester sur vrais appareils | 12.14.4 : centre réservé aux vrais événements (`notice()`), toasts d'action éphémères, anciennes entrées nettoyées |
 | Héros et progression | Stable | 9.190 : arbre du héros ; économie v2 (XP par les séances seulement) |
 | Économie, coffres, marchand | Stable | v10.3 : coffres reportables, plafonds de potions |
 | Compagnon (buddy) | Stable | v10.5 : fiche familier (vitrine, frise, cœurs, pouvoirs de raid) |
@@ -28,10 +28,11 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
 | Donjon roguelite | Bêta, chantier principal | v12.14 : Vague 1 (20 Runes), plus de Rune après un combat normal ; 12.14.1 : Or de départ du Chasseur et du Parieur |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
-| Infra et tests | En place | 316 tests unitaires (tous en CI), 9 suites navigateur (dont `workout-sets-browser`) |
+| Infra et tests | En place | 319 tests unitaires (tous en CI), 9 suites navigateur (dont `workout-sets-browser`) |
 
 ## En cours / En pause
 - **Synchro, conflits et vidéo d'exercice (publié en 12.14.2)** : à tester sur deux vrais appareils.
+- **Notifications (publié en 12.14.4)** : `toast()` ne garde plus rien ; `notice()` pour récompenses, records, social, guilde, raid, mise à jour, alertes et conflit de synchro. Nettoyage unique des anciennes entrées à l'ouverture du centre. À vérifier sur le téléphone : le centre doit être propre après une séance.
 - **Séance (publié en 12.14.3)** : « Appliquer » la charge suggérée recalcule les échauffements non cochés ; compteurs « Séries − n + » et « Échauf. − n + » (retrait de la dernière non cochée, confirmation si cochée, Annuler) ; convertisseur lb ↔ kg dans les deux sens, appliqué aux séries non cochées. À tester en vraie séance.
   - Si cet appareil et le cloud ont changé la même donnée : rien n'est fusionné ni envoyé ; fenêtre « Conflit de synchronisation » (date de cet appareil, date du cloud, « plus récent », ce qui diffère), choix Garder cet appareil / Garder le cloud / Décider plus tard. Ce qui n'a changé que d'un côté est toujours gardé.
   - Cause trouvée : l'appareil qui synchronisait gagnait en silence sur toute donnée touchée des deux côtés, même avec une version plus vieille ; et un appareil neuf imposait ses réglages par défaut.
@@ -46,7 +47,7 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
-1. Test réel de la 12.14.2 et 12.14.3 : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
+1. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
 2. Recevoir quelques journaux de run v12.14 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
 3. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
 4. Illustrations des 21 nouvelles Runes, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.

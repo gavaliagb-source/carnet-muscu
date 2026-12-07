@@ -92,8 +92,35 @@ async function main() {
     assert.equal(await page.locator('#conv-kg').inputValue(), '45.4');
     assert.match(await page.locator('#conv-go').textContent(), /Apply 45.4 kg to unchecked sets/);
     await page.evaluate(() => closeAll());
+
+    /* 4. Notifications : les toasts de séance restent éphémères, les vrais événements vont dans le centre. */
+    const center = () => page.evaluate(() => notifEntries().map(n => n.txt || n.type));
+    assert.deepEqual(await center(), [], 'ajout, retrait, Annuler, charge appliquée, conversion : rien dans le centre');
+    await page.evaluate(() => {
+      S.settings.lang = 'fr';
+      S.ntfV = 0;
+      S.appMessages = [
+        {id: 'a', type: 'toast', txt: 'Échauffement ajouté', t: '2026-12-06T18:00:00Z'},
+        {id: 'b', type: 'toast', txt: 'Série supprimée', t: '2026-12-06T18:01:00Z'},
+        {id: 'c', type: 'toast', txt: '💪 Nouvelle charge appliquée', t: '2026-12-06T18:02:00Z'},
+        {id: 'd', type: 'toast', txt: '📋 Code copié : colle-le à ton ami', t: '2026-12-06T18:03:00Z'},
+        {id: 'e', type: 'toast', txt: 'Séance terminée · +40 Or', t: '2026-12-06T18:04:00Z'},
+        {id: 'f', type: 'toast', txt: '✅ Léa ajouté à tes amis', t: '2026-12-06T18:05:00Z'}
+      ];
+    });
+    assert.deepEqual(await center(), ['✅ Léa ajouté à tes amis', 'Séance terminée · +40 Or'], 'anciennes entrées parasites retirées');
+    assert.deepEqual(await page.evaluate(() => S.appMessages.map(n => n.id)), ['e', 'f'], 'et effacées du stockage local');
+    await page.evaluate(() => { S.appMessages = []; S.settings.game = true; S.active.exercises[0].sets.push({w: 40, r: '', done: false}); S.active.exercises[0].sets.forEach(s => { s.r = '8'; s.done = true; }); save(); render(); });
+    await page.locator('#app [data-act="finish"]').or(page.locator('#hdr [data-act="finish"]')).first().click();
+    const ok = page.locator('[data-askc="1"]');
+    if (await ok.count()) await ok.first().click();
+    await page.waitForFunction(() => notifEntries().some(n => /Séance terminée · \+\d+ Or/.test(n.txt || '')), null, {timeout: 9000});
+    await page.evaluate(() => { closeAll(); go('notifs'); });
+    assert.match(await page.locator('#app').textContent(), /Séance terminée · \+\d+ Or/);
+    assert.ok(await page.evaluate(() => S.appMessages.every(n => n.imp)), 'seuls les événements marqués sont gardés');
+    assert.doesNotMatch(await page.locator('#app').textContent(), /Série retirée|Échauffement retiré|Nouvelle charge|Annuler/);
     assert.deepEqual(errors, []);
-    console.log('Séance : échauffement recalculé avec la nouvelle charge, ajout/retrait des séries et échauffements, convertisseur lb ↔ kg (320 px, fr et en).');
+    console.log('Séance : échauffement recalculé avec la nouvelle charge, ajout/retrait des séries et échauffements, convertisseur lb ↔ kg (320 px, fr et en) ; toasts de séance hors du centre de notifications, vraie notification gardée.');
   } finally {
     await browser.close();
   }

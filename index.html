@@ -2320,7 +2320,7 @@ const INC_OPTS = () => S.settings.unit === 'kg' ? [0.5, 1, 1.25, 2, 2.5, 5] : [1
 /* Sauvegarde différée : plusieurs actions rapprochées (séries cochées) = une seule écriture, 400 ms après la dernière.
    Écriture immédiate quand l'appli passe en arrière-plan ou se ferme, pour ne rien perdre. */
 let saveT = 0;
-function saveLocalNow() { clearTimeout(saveT); saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast(T('⚠️ Sauvegarde impossible : la mémoire du navigateur est pleine. Exporte tes données dans Réglages.', '⚠️ Could not save: browser storage is full. Export your data in Settings.'), false); } }
+function saveLocalNow() { clearTimeout(saveT); saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { notice(T('⚠️ Sauvegarde impossible : la mémoire du navigateur est pleine. Exporte tes données dans Réglages.', '⚠️ Could not save: browser storage is full. Export your data in Settings.'), false); } }
 function saveLocal(now) { if (now) { saveLocalNow(); return; } clearTimeout(saveT); saveT = setTimeout(saveLocalNow, 400); }
 window.addEventListener('pagehide', () => { if (saveT) saveLocalNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) saveLocalNow(); });
@@ -2383,16 +2383,18 @@ function undoToast(msg) {
   const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span> <button class="btn sm" data-act="undo" style="margin-left:10px">↩ ${T('Annuler', 'Undo')}</button>`;
   t.classList.add('show'); toastOn = true; clearTimeout(toastT);
   toastT = setTimeout(() => { undoSnap = null; toastNext(); }, 5000);
-  rememberToast(msg);
 }
 /* Messages : une file d'attente, chaque message a son temps d'affichage (les récompenses de fin de séance ne s'écrasent plus) */
 const toastQ = []; let toastOn = false;
-function toast(msg, persist = true, keep = true) {
+/* Toast = retour d'interface éphémère, jamais gardé. notice() = vrai événement (récompense, social, mise à jour, alerte) :
+   affiché comme un toast ET gardé dans le centre de Notifications. */
+function toast(msg, persist = true, keep = false) {
   msg = String(msg ?? ''); if (!msg) return; const cur = $('#toast');
   if ((toastOn && cur.textContent === msg) || toastQ.includes(msg)) return; // pas de doublon
   if (keep) rememberToast(msg, persist);
   toastQ.push(msg); if (toastQ.length > 5) toastQ.splice(0, toastQ.length - 5); if (!toastOn) toastNext();
 }
+function notice(msg, persist = true) { toast(msg, persist, true); }
 function toastNext() {
   const t = $('#toast'), msg = toastQ.shift(); clearTimeout(toastT);
   if (msg == null) { toastOn = false; t.classList.remove('show'); return; }
@@ -3536,7 +3538,7 @@ function finishWorkout() {
   const workoutGold = grossGold - (egg?.gold || 0);
   if (grossGold && goldAdd('w' + id, workoutGold)) {
     goldWoPaid(id);
-    setTimeout(() => toast(T(`Séance terminée · +${workoutGold} Or`, `Workout complete · +${workoutGold} Gold`)), 1800);
+    setTimeout(() => notice(T(`Séance terminée · +${workoutGold} Or`, `Workout complete · +${workoutGold} Gold`)), 1800);
   }
   const cpB = compOn() && GAME() ? compOf(huBefore) : null, cpBond = cpB ? compBondWorkout(S.history[S.history.length - 1], prs.length, !!sysNew.quest) : null; if (cpB && cpB.sp) compPot(id);
   const meAfter = medalsEarned(), huAfter = hunter(meAfter), medDefs = meAfter.defs, medNew = Object.keys(meAfter.got).filter(k => !medBefore[k]).map(k => medDefs.find(d => d.id === k)).filter(Boolean); let medG = 0; try { if (GAME()) medG = medGold() * GOLD2.med; } catch (e) {}
@@ -6563,7 +6565,7 @@ function spCheck(h) { // fin de séance : record battu ou plan terminé
   Object.keys(P).forEach(k => { const p = P[k], e = h.exercises.find(x => norm(x.name) === k); if (!e) { if (Date.now() - p.s > 60 * 864e5) { delete P[k]; ch = true; } return; }
     const best = Math.max(0, ...work(e.sets).filter(x => x.u !== 's').map(x => e1rm(x.w, x.r))), beat = best > e1rm(p.w, p.r) + 1e-9;
     if (beat || spDone(p, e.name) >= SP_N) { delete P[k]; ch = true; (S.settings.stagIgn = S.settings.stagIgn || {}); delete S.settings.stagIgn[k];
-      setTimeout(() => toast(beat ? T(`Plateau cassé sur ${e.name}! Nouveau record.`, `Plateau broken on ${e.name}! New record.`) : T(`Plan de relance terminé sur ${e.name}.`, `Relaunch plan finished on ${e.name}.`)), 3000); } });
+      setTimeout(() => notice(beat ? T(`Plateau cassé sur ${e.name}! Nouveau record.`, `Plateau broken on ${e.name}! New record.`) : T(`Plan de relance terminé sur ${e.name}.`, `Relaunch plan finished on ${e.name}.`)), 3000); } });
   if (ch) save();
 }
 function spLine(name, ei) { const x = spStep(name); if (!x) return '';
@@ -8562,7 +8564,7 @@ function qUnfair(q, d) { // la quête ne pouvait pas être réussie avec la séa
 function qFailFix() { // une fois : on rend les −100 XP des quêtes ratées qui visaient une autre routine (bug corrigé en 9.161)
   if (S.qfFix1) return; S.qfFix1 = 1; let n = 0;
   Object.keys(qFail()).forEach(k => { const d = new Date(k + 'T12:00:00'); if (Date.now() - d > 60 * 864e5 || !S.history.some(x => dkey(x.date) === k)) return; if (qUnfair(dailyQuest(d), d)) { delete S.qFail[k]; n++; } });
-  save(); if (n) setTimeout(() => toast(T(`${n} quête${n > 1 ? 's' : ''} ratée${n > 1 ? 's' : ''} par erreur : ${n * QFAIL_XP} XP rendus`, `${n} quest${n > 1 ? 's' : ''} failed by mistake: ${n * QFAIL_XP} XP returned`)), 2500);
+  save(); if (n) setTimeout(() => notice(T(`${n} quête${n > 1 ? 's' : ''} ratée${n > 1 ? 's' : ''} par erreur : ${n * QFAIL_XP} XP rendus`, `${n} quest${n > 1 ? 's' : ''} failed by mistake: ${n * QFAIL_XP} XP returned`)), 2500);
 }
 function syncQuestFails() {
   try { qFailFix(); } catch (e) {}
@@ -9299,7 +9301,7 @@ function stFinish() {
   const items = rt.items.map(({n, lib, k, sets, reps, hold, sides, sec}) => ({n: [...n], lib, k, sets, reps, hold, sides, sec}));
   setTimeout(() => { try { stCheck(); } catch (e) {} }, 800);
   (S.stretchLog = S.stretchLog || []).push({id: 'stretch-' + stp.t0, date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec, items});
-  try { if (compOn() && GAME()) { const ck = compOf(); if (ck.st >= 0) { const a = bondAdd('st'); if (a) setTimeout(() => toast(T(`${ck.name} : +${a} cœurs à lui donner (caresse-le)`, `${ck.name}: +${a} hearts to give (pet it)`)), 900); } } } catch (e) {}
+  try { if (compOn() && GAME()) { const ck = compOf(); if (ck.st >= 0) { const a = bondAdd('st'); if (a) setTimeout(() => notice(T(`${ck.name} : +${a} cœurs à lui donner (caresse-le)`, `${ck.name}: +${a} hearts to give (pet it)`)), 900); } } } catch (e) {}
   save(); clearInterval(stp.int); clearNotif(); try { if (frOn()) frQueue(false); } catch (e) {}
   stp.done = true; stSave(); setTimeout(() => liveSync(true), 100); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, c\'est fini!', 'Well done, all done!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.items.length} ${T('étirements', 'stretches')}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div><button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;
   try { if (stWake) stWake.release(); } catch (e) {} stWake = null;
@@ -9639,7 +9641,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-07', fr: ["Séance : quand tu appliques la charge suggérée (par exemple 85 → 90 lb), tes échauffements non cochés suivent la nouvelle charge.", "Séance : ajouter et retirer se font au même endroit, avec un compteur pour les séries et un pour les échauffements. Le retrait vise la dernière série non cochée, une série cochée demande confirmation, et « Annuler » rétablit tout.", "Menu de l’exercice : le convertisseur lb ↔ kg marche dans les deux sens. Tape en lb pour savoir quoi mettre sur une machine en kg, ou l’inverse, puis applique la charge à tes séries non cochées."], en: ["Workout: when you apply the suggested weight (say 85 → 90 lb), your unchecked warm-up sets follow the new weight.", "Workout: adding and removing now live in the same spot, with one counter for sets and one for warm-ups. Removing takes the last unchecked set, a checked set asks first, and Undo brings everything back.", "Exercise menu: the lb ↔ kg converter now works both ways. Type in lb to see what to set on a kg machine, or the other way around, then apply the weight to your unchecked sets."]},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-07', fr: ["Notifications : le centre ne garde plus les petits messages d’action (série ajoutée ou retirée, charge appliquée, code copié, Annuler, réglage enregistré…). Ils s’affichent un instant à l’écran, puis disparaissent.", "Le centre garde les vrais événements : récompenses et Or gagnés, records, titres, amis, guilde et raid, mises à jour de l’appli, conflits de synchro et alertes de sauvegarde.", "Les anciens messages d’action déjà enregistrés sont retirés de ton historique."], en: ["Notifications: the center no longer keeps small action messages (set added or removed, weight applied, code copied, Undo, setting saved…). They pop up for a moment, then go away.", "The center keeps the events that matter: rewards and Gold earned, records, titles, friends, guild and raid, app updates, sync conflicts and backup alerts.", "Old action messages already saved are cleared from your history."]},
+  {v: '12.14.3', display: APP_DISPLAY_VERSION, d: '2026-12-07', fr: ["Séance : quand tu appliques la charge suggérée (par exemple 85 → 90 lb), tes échauffements non cochés suivent la nouvelle charge.", "Séance : ajouter et retirer se font au même endroit, avec un compteur pour les séries et un pour les échauffements. Le retrait vise la dernière série non cochée, une série cochée demande confirmation, et « Annuler » rétablit tout.", "Menu de l’exercice : le convertisseur lb ↔ kg marche dans les deux sens. Tape en lb pour savoir quoi mettre sur une machine en kg, ou l’inverse, puis applique la charge à tes séries non cochées."], en: ["Workout: when you apply the suggested weight (say 85 → 90 lb), your unchecked warm-up sets follow the new weight.", "Workout: adding and removing now live in the same spot, with one counter for sets and one for warm-ups. Removing takes the last unchecked set, a checked set asks first, and Undo brings everything back.", "Exercise menu: the lb ↔ kg converter now works both ways. Type in lb to see what to set on a kg machine, or the other way around, then apply the weight to your unchecked sets."]},
   {v: '12.14.2', display: APP_DISPLAY_VERSION, d: '2026-12-07', fr: ["Synchro entre appareils : si tu as changé la même chose sur deux appareils, Runelift ne l’écrase plus en silence. Une fenêtre montre la date de chaque version, indique la plus récente et te laisse choisir laquelle garder. Ce qui n’a changé que d’un côté est toujours gardé.", "Nouvel appareil : ta sauvegarde passe devant ses réglages par défaut.", "Lien vidéo d’un exercice : il reste attaché à l’exercice, même en changeant de langue ou avec un autre nom du même exercice. Il est aussi gardé si tu fermes la fiche sans toucher OK."], en: ["Syncing between devices: if you changed the same thing on two devices, Runelift no longer silently overwrites it. A window shows when each version was saved, points out the newer one and lets you pick which to keep. Anything that changed on only one side is always kept.", "New device: your backup now takes priority over its default settings.", "Exercise video link: it stays attached to the exercise, even if you switch languages or use another name for the same exercise. It's also kept if you close the page without tapping OK."]},
   {v: '12.14.1', display: APP_DISPLAY_VERSION, d: '2026-12-07', fr: ["Chasseur : +25 Or au départ. Parieur : 110 Or au départ au lieu de 75. Les deux classes souffraient le plus de la fin des Runes après les combats normaux.", "Vague 1 : 20 nouvelles Runes inspirées de Balatro (Grimoire Vivant, Sculpteur, Sang-Froid, Chat Noir, Bûcher, Taureau d’Or, Mendiant, Œuf Runique, Dette de Sang, Crépuscule, Acrobate, Répétition, Pétillante, Dague Cérémonielle, Vide Fertile, Folie Pure, Alchimie Noire, Épuration, Boussole, Gros Michel). Elles sont toutes disponibles dès le départ.", "Gros Michel peut se détruire en fin de combat : Cavendish peut alors apparaître en Boutique jusqu’à la fin de la run.", "Les combats normaux ne donnent plus de Rune : de l’Or (55 à 75 au lieu de 35 à 55), parfois une Potion ou une face spéciale à poser sur un dé. La Boutique redevient le cœur de ton build.", "Élites et Gardien : la Rune du butin est plus souvent Épique (4 fois sur 10 pour une Élite, 7 sur 10 pour le Gardien).", "Prime « Combat propre » : +6 Or quand tu gagnes un combat sans perdre un seul PV. Les dégâts bloqués par le Bouclier ne comptent pas.", "Étages 1 à 3 : les ennemis normaux ont +20 % de PV et frappent 15 % plus fort.", "Aventurier : son choix en plus s’applique maintenant au butin de Rune des Élites et du Gardien (2 Runes au choix)."], en: ["Hunter: +25 Gold at the start. Gambler: 110 Gold at the start instead of 75. Both classes were hit hardest by the end of Runes after normal fights.", "Wave 1: 20 new Runes inspired by Balatro (Living Grimoire, Sculptor, Cool Head, Black Cat, Pyre, Golden Bull, Beggar, Runic Egg, Blood Debt, Dusk, Acrobat, Rehearsal, Fizzy, Ceremonial Dagger, Fertile Void, Pure Madness, Dark Alchemy, Refining, Compass, Gros Michel). All of them are available from the start.", "Gros Michel can destroy itself at the end of a fight: Cavendish can then show up in Shops until the end of the run.", "Normal fights no longer give a Rune: Gold (55 to 75 instead of 35 to 55), sometimes a Potion or a special face to put on a die. The Shop is the heart of your build again.", "Elites and Guardian: the reward Rune is Epic more often (4 times in 10 for an Elite, 7 in 10 for the Guardian).", "“Clean fight” bonus: +6 Gold when you win a fight without losing a single HP. Damage blocked by Shield does not count.", "Floors 1 to 3: normal enemies have +20% HP and hit 15% harder.", "Adventurer: its extra choice now applies to the Rune reward of Elites and the Guardian (pick between 2 Runes)."]},
   {v: '12.13.2', display: 'v12.13-beta', d: '2026-12-07', fr: ["Journal de run (bêta) refait pour l’équilibrage : chaque combat note maintenant ses Malédictions, son Affixe, les dégâts infligés par source, les PV que tu as payés toi-même (relances forcées, Titan, Taxe de Sang...), le pire tour et le coup fatal.", "Journal : la part de dégâts de chaque Rune sur toute la run, avec les combats où elle était portée sans jamais agir.", "Journal : chaque Boutique (Runes vues, prix, achats, relances, Or à l’entrée et à la sortie), chaque récompense proposée et ton choix, les Événements et les Camps.", "Journal : le build final donne l’ordre exact de la barre, le Matériau et le Sceau de chaque face, les Arcanes et les Chartes.", "Dés : après le lancer, les dés qui font partie de ta combinaison ont de nouveau leur liseré doré tout de suite (il n’apparaissait qu’en touchant un dé).", "Classes de départ refondues, chacune avec un passif permanent : Aventurier (1 choix de plus dans les butins de Runes et les Boosters), Chasseur (+1 Relance au 1er critique de chaque combat, plus de malus de PV), Alchimiste (+10 % de dégâts par Potion bue, Poison ×2,5), Marchand (−10 % de PV au lieu de −15 %).", "3 nouvelles classes à débloquer : Forgeron (1er dé trempé, Trempes et Sceaux de face à −30 %), Occultiste (3 emplacements d’Arcanes, 1 Arcane au départ), Parieur (6 emplacements de Runes, 1 Relance de moins).", "Mode Infini : la Trempe, le Sceau de face et les Arcanes se rachètent dans chaque Boutique, 50 % plus cher à chaque achat."], en: ["Run log (beta) rebuilt for balancing: every fight now records its Curses, its Affix, damage dealt by source, the HP you paid yourself (forced rerolls, Titan, Blood Tax...), the worst turn and the killing blow.", "Log: each Rune’s share of damage over the whole run, including fights where it was carried without ever acting.", "Log: every Shop (Runes seen, prices, purchases, rerolls, Gold going in and out), every reward offered and your pick, Events and Camps.", "Log: the final build gives the exact bar order, the Material and Seal of every face, Arcana and Charters.", "Dice: after a roll, the dice that are part of your combination get their gold outline right away again (it only showed up after tapping a die).", "Reworked starting classes, each with a permanent passive: Adventurer (1 more choice in Rune rewards and Boosters), Hunter (+1 Reroll on the 1st crit of each fight, no more HP penalty), Alchemist (+10% damage per Potion drunk, Poison ×2.5), Merchant (−10% HP instead of −15%).", "3 new unlockable classes: Blacksmith (1st die tempered, Tempering and Face Seals at −30%), Occultist (3 Arcanum slots, 1 Arcanum at the start), Gambler (6 Rune slots, 1 fewer Reroll).", "Endless Mode: Tempering, the Face Seal and Arcana can be bought again in every Shop, 50% dearer each time."]},
@@ -11668,7 +11671,7 @@ function cbParts(body) {
   return parts;
 }
 const CB_DEVICE_SETTINGS = ['restCompanion', 'hc', 'hcLast', 'hcType', 'hcW', 'hcxAuto', 'hcxOff', 'push', 'notif', 'notifStart', 'iosHintOff', 'lab', 'seenVer', 'newsDay'];
-const CB_DEVICE_FIELDS = ['pushTopics', 'use', 'useId', 'useQ', 'hcX', 'hcx', 'notifInit', 'appMessages', 'raidNotice'];
+const CB_DEVICE_FIELDS = ['pushTopics', 'use', 'useId', 'useQ', 'hcX', 'hcx', 'notifInit', 'appMessages', 'ntfV', 'raidNotice'];
 const CB_CHAT_FIELDS = ['gcm', 'gcr', 'gcmOk', 'gcrOk'];
 function accountSnapshot(state = S) {
   const {active, cb, cloud, gd, syncWorkout, ...data} = state;
@@ -11907,6 +11910,7 @@ async function cbSyncBackup(force, pullOnly) {
       if (dirty && !fresh && !pick) {
         const clash = accountConflicts(baseData || null, mine, theirs);
         if (clash.length) {
+          if (c.conflict?.rev !== revision) notice(T('Conflit de synchronisation : choisis la version à garder dans Réglages, Sauvegarde.', 'Sync conflict: choose which version to keep in Settings, Backup.'));
           c.conflict = {rev: revision, cloud: meta.t || '', local: +c.lt || 0, items: clash.slice(0, 12)};
           c.err = '';
           if (cbConflictLater !== revision) setTimeout(cbConflictAsk, 0);
@@ -12163,7 +12167,7 @@ async function cpSync() {
       const d = id.startsWith('he') ? src : await phLight(src); if (!d) continue;
       await cpWritePhoto(base, id, d); c.phUp.push(id); saveLocal();
     }
-    if (full && !c.phFull) toast(T(`📸 Limite de ${PH_MAX} photos sauvegardées atteinte : supprime de vieilles photos pour sauvegarder les nouvelles.`, `📸 ${PH_MAX} saved photos limit reached: delete old photos to back up new ones.`));
+    if (full && !c.phFull) notice(T(`📸 Limite de ${PH_MAX} photos sauvegardées atteinte : supprime de vieilles photos pour sauvegarder les nouvelles.`, `📸 ${PH_MAX} saved photos limit reached: delete old photos to back up new ones.`));
     c.phFull = full ? 1 : 0;
     c.phErr = ''; c.phLast = new Date().toISOString();
   } catch (e) { c.phErr = e.message || String(e); }
@@ -12437,7 +12441,7 @@ async function checkUpdate() {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
     const {v, display} = await r.json(); if (!v || verCmp(v, APP_VERSION) <= 0) return;
     const k = 'cm-upd-' + v; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1');
-    toast(T(`Mise à jour ${display || v}…`, `Updating to ${display || v}…`));
+    notice(T(`Mise à jour ${display || v}…`, `Updating to ${display || v}…`));
     if ('serviceWorker' in navigator) { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} }
     setTimeout(() => location.reload(), 900);
   } catch (e) {}
@@ -12511,7 +12515,7 @@ async function frAdd(code) {
     fr.list.push({c: code, n: d.name, add: new Date().toISOString()}); save(); if (fbIs(code)) { fbWatch(); fbNotifyAdd(code); }
     if (S.settings.onboarded) { closeAll(); setRoot('friends'); } else if ($('#frin')) closeModal();
     render();
-    toast(T(`✅ ${d.name} ajouté à tes amis`, `✅ ${d.name} added to your friends`));
+    notice(T(`✅ ${d.name} ajouté à tes amis`, `✅ ${d.name} added to your friends`));
     if (!frOn() && S.settings.onboarded) setTimeout(() => modal(`<h2>👥 ${T('Et toi?', 'And you?')}</h2><p>${T(`Pour que <b>${esc(d.name)}</b> voie aussi tes séances, active le partage et envoie-lui ton code.`, `For <b>${esc(d.name)}</b> to see your workouts too, turn on sharing and send your code.`)}</p><button class="btn primary block" data-act="fr-start">${T('Activer le partage', 'Turn on sharing')}</button><button class="btn block" data-act="close" style="margin-top:8px">${T('Plus tard', 'Later')}</button>`), 500);
   } catch (e) { toast(e.message === 'gone' ? T('⚠️ Carte introuvable : vérifie le code (ou ton ami a arrêté le partage)', '⚠️ Card not found: check the code (or your friend stopped sharing)') : '⚠️ ' + e.message); }
 }
@@ -12710,12 +12714,12 @@ function rwName(k, id) { const x = rwList(k).find(y => y.id === id); return x ? 
 function chestRoll(id, exs, nPr) {
   const sets = exs.reduce((a, e) => a + work(e.sets).length, 0);
   try { const hr = new Date().getHours(); const gd = dkey(new Date()); if (GAME() && S.ghost && !S.ghost.done && S.ghost.r !== gd) { S.ghost.r = gd; save(); setTimeout(() => toast(T('« À l’aide!! » Le fantôme est toujours perdu quelque part dans l’appli…', '“Help!!” The ghost is still lost somewhere in the app…')), 3200); } if (GAME() && sets >= 3 && hr >= 2 && hr < 5) secretGet('ins', T('Un compagnon fantôme flotte un instant au-dessus de ta barre, te salue… et disparaît. Titre secret : Insomniaque.', 'A ghostly companion floats above your bar for a moment, waves… and vanishes. Secret title: Night prowler.'));
-    if (S.incense && sets >= 3) { const F = fgSt(), b = Math.round(Math.min(30, sets) * .5); F.bonus = (+F.bonus || 0) + b; S.incense = 0; setTimeout(() => toast(T(`Encens de la forge : +${b} éclats de forge`, `Forge incense: +${b} forge shards`)), 2400); } } catch (e) {}
+    if (S.incense && sets >= 3) { const F = fgSt(), b = Math.round(Math.min(30, sets) * .5); F.bonus = (+F.bonus || 0) + b; S.incense = 0; setTimeout(() => notice(T(`Encens de la forge : +${b} éclats de forge`, `Forge incense: +${b} forge shards`)), 2400); } } catch (e) {}
   if (sets < 3) return null;
   S.chests = S.chests || []; const today = dkey(new Date()); if (S.chests.filter(c => !c.shop && dkey(new Date(c.t)) === today).length >= 3) return null;
   const L = Math.min(28, nPr * 3 + sets / 5 + (GAME() && clsCur() ? attrEv(attrV('s')) * .25 : 0)), r = Math.random() * 100, leg = 2 + L * .15, epi = leg + 10 + L * .5, rar = r + 28 + L < 100 ? 0 : 1;
   const rr = r < leg ? 3 : r < epi ? 2 : r < epi + 28 + L ? 1 : 0;
-  const kU = (+S.gkey || 0) > 0 && rr === 0; if (kU) S.gkey = +S.gkey - 1; /* la Clé dorée ne sert que si le coffre tiré est commun */ const c = chestFill({id, t: Date.now(), open: false, workoutLoot: true, ...(kU ? {key: 1} : {})}, kU ? Math.max(1, rr) : rr); S.chests.push(c); if (S.echo) { S.echo = 0; const c2 = chestFill({id: id + 'e', t: Date.now() + 1, open: false, noxp: 1, echo: 1}, c.rar); S.chests.push(c2); setTimeout(() => toast(T('Potion d\'écho : ton coffre a un double!', 'Echo potion: your chest has a twin!')), 2600); } /* 9.204 */
+  const kU = (+S.gkey || 0) > 0 && rr === 0; if (kU) S.gkey = +S.gkey - 1; /* la Clé dorée ne sert que si le coffre tiré est commun */ const c = chestFill({id, t: Date.now(), open: false, workoutLoot: true, ...(kU ? {key: 1} : {})}, kU ? Math.max(1, rr) : rr); S.chests.push(c); if (S.echo) { S.echo = 0; const c2 = chestFill({id: id + 'e', t: Date.now() + 1, open: false, noxp: 1, echo: 1}, c.rar); S.chests.push(c2); setTimeout(() => notice(T('Potion d\'écho : ton coffre a un double!', 'Echo potion: your chest has a twin!')), 2600); } /* 9.204 */
   if (S.chests.length > 200) S.chests = S.chests.slice(-200); return c;
 }
 function chestFill(c, rr) { // contenu d'un coffre selon sa rareté (économie v2 : plus de fragments, ils sont remplacés par de l'Or dans GOLD_CH)
@@ -12774,7 +12778,7 @@ const GOLD2 = {raid: 50, rkill: 15, story: 25, ch: 20, gage: 10, ref: 25, dgh: 4
 const goldN = () => { if (S.gold == null) S.gold = GOLD.start; if (!S.goldVet) goldVet(); return Math.max(0, Math.round(+S.gold || 0)); };
 function goldVet() { // une seule fois : 2 Or par séance déjà faite (500 au maximum), pour que les anciens joueurs ne partent pas de zéro
   S.goldVet = 1; const nOld = (S.history || []).filter(h => ecoOld(h.date)).length, b = Math.min(500, 2 * nOld); if (!b) return; /* 9.199 : un nouveau joueur n'a pas de séances d'avant : rien */ S.gold = (+S.gold || 0) + b; (S.gk = S.gk || {}).vet = b;
-  setTimeout(() => { try { saveLocal(); if (GAME() && !S.active) toast(T(`Barnabé t'offre ${b} Or pour tes ${nOld} séance${nOld > 1 ? 's' : ''} déjà faite${nOld > 1 ? 's' : ''}!`, `Barnaby gives you ${b} Gold for your ${nOld} past workout${nOld > 1 ? 's' : ''}!`)); } catch (e) {} }, 1500);
+  setTimeout(() => { try { saveLocal(); if (GAME() && !S.active) notice(T(`Barnabé t'offre ${b} Or pour tes ${nOld} séance${nOld > 1 ? 's' : ''} déjà faite${nOld > 1 ? 's' : ''}!`, `Barnaby gives you ${b} Gold for your ${nOld} past workout${nOld > 1 ? 's' : ''}!`)); } catch (e) {} }, 1500);
 }
 function goldAdd(key, n) { goldN(); const G = S.gk = S.gk || {}; if (key && G[key] != null) return false; S.gold = goldN() + n; if (key) { G[key] = n; const ks = Object.keys(G); if (ks.length > 500) ks.slice(0, ks.length - 400).forEach(k => delete G[k]); } return true; }
 function goldWoOk(exs) { // Or de séance : au moins 3 séries, et 2 séances payées par jour au maximum (le quota est compté au versement)
@@ -12937,7 +12941,7 @@ function shopChestFix() { // 9.194 : de la 9.188 à la 9.193, un coffre acheté 
   const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const t0 = +d; let n = 0;
   Object.entries(S.shop.b).forEach(([k, v]) => { const m = /^ch(\d)$/.exec(k); if (!m) return; const rar = +m[1], have = (S.chests || []).filter(c => c && c.shop && c.rar === rar && (+c.t || 0) >= t0).length;
     for (let i = have; i < +v; i++) { (S.chests = S.chests || []).push(chestFill({id: 'shop' + Date.now() + 'f' + i + rar, t: Date.now(), open: false, shop: 1}, rar)); n++; } });
-  if (n) { save(); setTimeout(() => toast(T(`Barnabé a retrouvé ${n} coffre${n > 1 ? 's' : ''} que tu avais acheté${n > 1 ? 's' : ''} : ${n > 1 ? 'ils sont' : 'il est'} dans tes coffres`, `Barnaby found ${n} chest${n > 1 ? 's' : ''} you had bought: ${n > 1 ? 'they are' : 'it is'} in your chests`)), 3000); }
+  if (n) { save(); setTimeout(() => notice(T(`Barnabé a retrouvé ${n} coffre${n > 1 ? 's' : ''} que tu avais acheté${n > 1 ? 's' : ''} : ${n > 1 ? 'ils sont' : 'il est'} dans tes coffres`, `Barnaby found ${n} chest${n > 1 ? 's' : ''} you had bought: ${n > 1 ? 'they are' : 'it is'} in your chests`)), 3000); }
 }
 function shopBuy(id) {
   const x = shopItem(id); if (!x) return; const g = goldN();
@@ -13011,7 +13015,7 @@ function compPot(hid) {
   try { const c = compSt(), me = c.own[c.act]; if (!me) return ''; const lv = bondLv(+me.h || 0), ch = [0, 0, .12, .18, .25][lv] || 0; if (!ch) return '';
     const wk = calendarWeekKey(new Date()), P = S.cpPot = S.cpPot || {}; if (P[wk]) return ''; if ((hashStr('cp' + hid) % 1000) / 1000 >= ch) return '';
     const k = lv >= 4 && hashStr('cpk' + hid) % 3 === 0 ? 'garde' : 'luck'; if (!potAdd(k)) return ''; P[wk] = 1; Object.keys(P).sort().slice(0, -4).forEach(x => delete P[x]); save();
-    const nm = compOf().name; setTimeout(() => toast(T(`${nm} a trouvé une ${potName(k)} pour toi!`, `${nm} found a ${potName(k)} for you!`)), 2600); return k; } catch (e) { return ''; }
+    const nm = compOf().name; setTimeout(() => notice(T(`${nm} a trouvé une ${potName(k)} pour toi!`, `${nm} found a ${potName(k)} for you!`)), 2600); return k; } catch (e) { return ''; }
 }
 /* Donjon : une potion en atteignant la salle 2, une autre en atteignant la salle 4 */
 const DG_POT = () => { const r = Math.random(); return r < .5 ? 'luck' : r < .8 ? 'garde' : 'big'; };
@@ -13715,7 +13719,7 @@ function stState(b) { const X = (S.story = S.story || {})[b] = S.story[b] || {ch
 function stCheck() { // passe au chapitre suivant quand l'objectif est atteint
   if (!GAME()) return; const b = stBase(clsCur()); if (!b) return; const X = stState(b), C = STORY[b][1]; let moved = false;
   while (X.ch < C.length) { const [k, goal] = C[X.ch], v = stSince(X.t)[k] || 0; if (v < goal) break; giveGold('story', b + X.ch, GOLD2.story, ''); X.ch++; X.t = Date.now(); moved = true; }
-  if (moved) { save(); toast(X.ch >= C.length ? T(`Histoire terminée : ${STORY[b][0][0]}! Titre légendaire débloqué.`, `Story complete: ${STORY[b][0][1]}! Legendary title unlocked.`) : T(`Chapitre ${X.ch + 1} débloqué : ${STORY[b][0][0]} (+${GOLD2.story} Or)`, `Chapter ${X.ch + 1} unlocked: ${STORY[b][0][1]} (+${GOLD2.story} Gold)`)); }
+  if (moved) { save(); notice(X.ch >= C.length ? T(`Histoire terminée : ${STORY[b][0][0]}! Titre légendaire débloqué.`, `Story complete: ${STORY[b][0][1]}! Legendary title unlocked.`) : T(`Chapitre ${X.ch + 1} débloqué : ${STORY[b][0][0]} (+${GOLD2.story} Or)`, `Chapter ${X.ch + 1} unlocked: ${STORY[b][0][1]} (+${GOLD2.story} Gold)`)); }
 }
 function storyRow() {
   if (!GAME()) return ''; const b = stBase(clsCur()); if (!b) return ''; const X = stState(b), C = STORY[b][1], nm = STORY[b][0];
@@ -13971,7 +13975,7 @@ function eggTick() {
         E.done = 'lift';
         const returned = eggReturn(E, 1);
         save();
-        toast(T(`Raid finalement gagné · ${returned} récupérés.`, `Raid cleared after all · recovered ${returned}.`));
+        notice(T(`Raid finalement gagné · ${returned} récupérés.`, `Raid cleared after all · recovered ${returned}.`));
       }
     } catch (e) {}
   }
@@ -14003,10 +14007,10 @@ function eggFinish(h, grossGold = 0) {
     const returned = eggReturn(E, EGG_BACK);
     (S.raidLoot = S.raidLoot || {}).egg = 1;
     if (!S.parU) { S.parU = 1; parGrant(true); }
-    setTimeout(() => toast(T(`Œuf parasite éclos · ${returned} récupérés et titre « Briseur de coquille ».`, `Parasite egg hatched · recovered ${returned} and earned the “Shell breaker” title.`)), 2600);
+    setTimeout(() => notice(T(`Œuf parasite éclos · ${returned} récupérés et titre « Briseur de coquille ».`, `Parasite egg hatched · recovered ${returned} and earned the “Shell breaker” title.`)), 2600);
   } else {
     const absorbed = eggResources(xp, gold);
-    setTimeout(() => toast(T(`Œuf parasite · ${absorbed} absorbés · éclosion ${E.n}/${EGG_N}`, `Parasite egg · ${absorbed} absorbed · hatching ${E.n}/${EGG_N}`)), 2600);
+    setTimeout(() => notice(T(`Œuf parasite · ${absorbed} absorbés · éclosion ${E.n}/${EGG_N}`, `Parasite egg · ${absorbed} absorbed · hatching ${E.n}/${EGG_N}`)), 2600);
   }
   save();
   return {xp, gold};
@@ -15458,9 +15462,9 @@ async function gldSync(force) {
   try {
     const u = await fbSignIn(false); if (!u) throw new Error(T('Connecte-toi avec Google pour voir ta guilde.', 'Sign in with Google to see your guild.'));
     const ref = fbDb().collection('guilds').doc(g.id), gd = await ref.get();
-    if (!gd.exists) { S.guild = null; save(); toast(T('Ta guilde a été dissoute.', 'Your guild was disbanded.')); if (inGuild()) render(); return; }
+    if (!gd.exists) { S.guild = null; save(); notice(T('Ta guilde a été dissoute.', 'Your guild was disbanded.')); if (inGuild()) render(); return; }
     const d = gd.data() || {};
-    if ((d.ban || []).includes(u.uid)) { S.guild = null; save(); toast(T('Tu as été retiré de la guilde.', 'You were removed from the guild.')); if (inGuild()) render(); return; }
+    if ((d.ban || []).includes(u.uid)) { S.guild = null; save(); notice(T('Tu as été retiré de la guilde.', 'You were removed from the guild.')); if (inGuild()) render(); return; }
     const hu = hunter(), wkk = dkey(weekStart(new Date()));
     const now = new Date(), rk = wkKey(now), calendar = calendarWeekKey(now);
     const qk = rk === calendar ? prevWk(calendar) : calendar;
@@ -15779,7 +15783,7 @@ function gsClaim() {
   const x = gsSt(); if (!x || !x.ready) return; S.chests = S.chests || []; let k = 0;
   for (let i = x.got; i < x.lv; i++) { const id = 'gs' + x.wk + x.n + '-' + i + '-' + S.guild.id; if (S.chests.some(c => c.id === id)) continue; const rr = Math.min(2, i);
     S.chests.push(chestFill({id, t: Date.now(), open: false, gs: 1, noxp: 1}, rr)); k++; } /* 9.199 : de l'Or et parfois une potion, plus d'XP venue des autres ni de fragments */
-  S.gsup = {wk: x.wk, g: S.guild.id, n: x.lv}; save(); if (k) { try { sfx('chest'); } catch (e) {} toast(T(k > 1 ? `${k} coffres de ravitaillement récupérés!` : 'Coffre de ravitaillement récupéré!', k > 1 ? `${k} supply chests collected!` : 'Supply chest collected!')); } render();
+  S.gsup = {wk: x.wk, g: S.guild.id, n: x.lv}; save(); if (k) { try { sfx('chest'); } catch (e) {} notice(T(k > 1 ? `${k} coffres de ravitaillement récupérés!` : 'Coffre de ravitaillement récupéré!', k > 1 ? `${k} supply chests collected!` : 'Supply chest collected!')); } render();
 }
 function gsCard(compact) {
   const x = gsSt(); if (!x) return ''; const f = Math.round(x.tot).toLocaleString(LOC()), next = Math.min(GS_MAX, x.lv + 1) * x.per, pct = Math.min(100, Math.round(x.tot / (GS_MAX * x.per) * 100));
@@ -15821,7 +15825,7 @@ async function glbReward() { // début de mois : la guilde a-t-elle fini dans le
     const rk = Object.entries(M).sort((a, b) => b[1] - a[1]).findIndex(([id]) => id === g.id) + 1; if (!rk || rk > 10) return;
     const L = S.raidLoot = S.raidLoot || {}; L.glb = Math.min(+L.glb || 99, rk); save();
     notifAdd({type: 'egg', key: 'glb:' + pm, name: '', txt: T(`Ta guilde a fini ${rk === 1 ? '1re' : rk + 'e'} du classement des guildes le mois passé! Nouveau titre débloqué.`, `Your guild finished #${rk} in last month's guild ranking! New title unlocked.`)});
-    toast(T(`Ta guilde a fini ${rk === 1 ? '1re' : rk + 'e'} le mois passé!`, `Your guild finished #${rk} last month!`));
+    notice(T(`Ta guilde a fini ${rk === 1 ? '1re' : rk + 'e'} le mois passé!`, `Your guild finished #${rk} last month!`));
   } catch (e) {}
 }
 function glbBody() {
@@ -15935,7 +15939,7 @@ function gPrep() { syncSystem(); clsSync(); evCheck(); try { attrAuto(); } catch
 const BACK_DAYS = 7, BACK_XP = 250;
 const backGap = () => { const L = S.history; if (!L.length) return 0; return (Date.now() - +new Date(L[L.length - 1].date)) / 864e5; };
 function backFinish(h) { const L = S.history, i = L.indexOf(h); if (i < 1) return 0; const gap = (+new Date(h.date) - +new Date(L[i - 1].date)) / 864e5; if (gap < BACK_DAYS) return 0;
-  if (!giveXp('back', h.id, BACK_XP, '')) return 0; setTimeout(() => toast(T(`Bon retour! +${BACK_XP} XP pour ta première séance après ${Math.floor(gap)} jours`, `Welcome back! +${BACK_XP} XP for your first workout after ${Math.floor(gap)} days`)), 3400); return BACK_XP; }
+  if (!giveXp('back', h.id, BACK_XP, '')) return 0; setTimeout(() => notice(T(`Bon retour! +${BACK_XP} XP pour ta première séance après ${Math.floor(gap)} jours`, `Welcome back! +${BACK_XP} XP for your first workout after ${Math.floor(gap)} days`)), 3400); return BACK_XP; }
 function doNow(noQuest) { // noQuest : sans la quête du jour ni la porte du donjon (déjà affichées dans la carte Quêtes juste en dessous)
   try {
     const k = clsCur(), pend = chestsPending().length;
@@ -17092,7 +17096,7 @@ function onClickAct0(e) {
     case 'at-free': { const A = attrSt(); if (!A.free) break; if (!ask(T('Replacer tous tes points gratuitement? Tu pourras les placer comme tu veux.', 'Respec all your points for free? You can place them however you like.'))) break; A.p = {}; delete A.free; A.freeUsed = 1; A.pm = 'man'; saveHero(); RC = {}; render(); closeAll(); attrOpen(); break; }
     case 'at-det': S.settings.atDet = S.settings.atDet ? 0 : 1; save(); attrRe(); break;
     case 'at-evoopen': closeAll(); clsEvoOpen(); break;
-    case 'at-evo': { const A = attrSt(), h = b.dataset.k, k = clsCur(); if (!clsCanEvo() || !PCL_HY.includes(h) || !h.includes(k)) break; if (!ask(T(`Évoluer en ${pclName(h)}?`, `Evolve into ${pclName(h)}?`))) break; A.from = k; A.cls = h; saveHero(); RC = {}; DV++; closeAll(); render(); confetti(80); toast(T(`Ta classe évolue : tu deviens ${pclName(h)}`, `Your class evolves: you are now a ${pclName(h)}`)); setTimeout(attrOpen, 400); break; }
+    case 'at-evo': { const A = attrSt(), h = b.dataset.k, k = clsCur(); if (!clsCanEvo() || !PCL_HY.includes(h) || !h.includes(k)) break; if (!ask(T(`Évoluer en ${pclName(h)}?`, `Evolve into ${pclName(h)}?`))) break; A.from = k; A.cls = h; saveHero(); RC = {}; DV++; closeAll(); render(); confetti(80); notice(T(`Ta classe évolue : tu deviens ${pclName(h)}`, `Your class evolves: you are now a ${pclName(h)}`)); setTimeout(attrOpen, 400); break; }
     case 'at-stone': { const A = attrSt(); if (!(A.stones > 0) || !attrSpent()) break; if (!ask(T('Utiliser une Pierre d\'oubli? Tous tes points placés te sont rendus. Ta classe ne change pas.', 'Use a Stone of oblivion? All your placed points are refunded. Your class stays.'))) break; A.stones--; A.p = {}; saveHero(); RC = {}; DV++; render(); closeAll(); attrOpen(); break; }
     case 'tree-reset': { const A = attrSt(); if (!attrSpent()) break; const how = A.free ? 'free' : A.stones > 0 ? 'stone' : 'gold'; if (how === 'gold' && goldN() < TREE_RESET) { toast(T('Pas assez d\'Or', 'Not enough Gold')); break; }
       if (!ask(how === 'gold' ? T(`Replacer tous tes points pour ${TREE_RESET} Or? Ta classe et tes talents ne changent pas.`, `Respec all your points for ${TREE_RESET} Gold? Your class and talents stay.`) : T('Replacer tous tes points? Ta classe et tes talents ne changent pas.', 'Respec all your points? Your class and talents stay.'))) break;
@@ -17271,7 +17275,7 @@ function onClickAct0(e) {
       const w = document.querySelector('#cpinfo .cpbig'); if (w) { for (let i = 0; i < Math.min(8, 3 + tot); i++) { const hEl = document.createElement('i'); hEl.className = 'cpheart'; hEl.style.setProperty('--x', (Math.random() * 120 - 60).toFixed(0) + 'px'); hEl.style.animationDelay = (i * .12) + 's'; hEl.innerHTML = ic('heart', 22); w.appendChild(hEl); setTimeout(() => hEl.remove(), 1800); } }
       toast(T(`${k.name} : +${tot} cœur${tot > 1 ? 's' : ''}`, `${k.name}: +${tot} heart${tot > 1 ? 's' : ''}`));
       if (lv1 > lv0) setTimeout(() => { confetti(60); toast(T(`Nouveau lien : ${BOND[lv1][1][0]}`, `New bond: ${BOND[lv1][1][1]}`)); }, 1200);
-      if ((compSt().eggs || 0) > e0) setTimeout(() => toast(T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')), 2400);
+      if ((compSt().eggs || 0) > e0) setTimeout(() => notice(T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')), 2400);
       break; }
     case 'ver-tap': { window._vt = (window._vt || 0) + 1; clearTimeout(window._vtT); window._vtT = setTimeout(() => window._vt = 0, 2500); if (window._vt >= 7) { window._vt = 0; S.settings.lab = true; save(); render(); labOpen(); } else if (window._vt >= 4) toast(T(`Encore ${7 - window._vt}…`, `${7 - window._vt} more…`)); break; }
     case 'lab': labOpen(); break;
@@ -17582,7 +17586,7 @@ function onClickAct0(e) {
       save(); render();
       if (s.done) { setFloat(ei, si, e, s); try { compReact(!!s.pr); } catch (er) {} }
       if (s.done && s.t !== 'W' && !A.bossHit && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && bossVal(b, s) >= b.target) { A.bossHit = 1; s.bs = 1; save(); render(); setTimeout(() => bossKill(b), 250); } } catch (er) {} }
-      if (s.pr) { confetti(); if (GAME()) { toast(T(`Nouveau record! ${s.w || BWL()}×${s.r}`, `New record! ${s.w || BWL()}×${s.r}`)); try { (A.prQ = A.prQ || []).push({n: e.name, w: s.w, r: s.r}); } catch (er) {} } else toast(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
+      if (s.pr) { confetti(); if (GAME()) { notice(T(`Nouveau record! ${s.w || BWL()}×${s.r}`, `New record! ${s.w || BWL()}×${s.r}`)); try { (A.prQ = A.prQ || []).push({n: e.name, w: s.w, r: s.r}); } catch (er) {} } else notice(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
       if (s.done) {
         const grp = e.ss ? A.exercises.map((x, i) => x.ss === e.ss ? i : -1).filter(i => i >= 0) : [];
         const inSS = grp.length > 1 && ei !== grp[grp.length - 1];
@@ -18090,8 +18094,21 @@ function notifDestination(n) {
   if (n.type === 'reward') return {view: 'guild'};
   return {view: n.view && n.view !== 'notifs' && Object.hasOwn(VIEWS, n.view) ? n.view : 'profile'};
 }
+/* Avant 12.14.4, chaque toast allait dans le centre. Les anciennes entrées sans « imp » ne s'affichent plus ;
+   un seul passage garde celles qui ressemblent à un vrai événement et efface le reste du stockage local. */
+const NTF_KEEP = /(\+\s?\d+\s?(Or|Gold|XP|cœur|heart)|Or pour|Gold for|record|plateau|titre|title|débloqu|unlocked|évolue|evolves|coffre|chest|clé de donjon|dungeon key|rune|guilde|guild|raid|\bamis?\b|friend|défi|challenge|mise à jour|updating|œuf|egg|histoire|story|conflit|conflict|mémoire du navigateur|storage is full|limite de|limit reached|potion|encens|incense|bon retour|welcome back)/i;
+const NTF_NOISE = /(série|\bsets?\b|échauf|warm-up|charge|weight|copi|annul|undo|thème|theme|\bexport(é|ée|és|ées|ed)\b|lien vidéo|video link|pas assez|not enough|(tu es|vous êtes) déjà|already (in|friends|have|used)|choisis (un|une|d’abord|d'abord)|\bpick (a|an)\b|\bentre |\benter |colle|paste|indisponible|unavailable|impossible de|could not|refus|reject|invalide|invalid|connecte-toi|sign in|réessaie|try again|⏳|🔒)/i;
+const ntfShown = n => n.type !== 'toast' || !!n.imp;
+function ntfClean() {
+  if (S.ntfV === 1) return;
+  for (const n of S.appMessages || []) if (n.type === 'toast' && !n.imp && NTF_KEEP.test(n.txt || '') && !NTF_NOISE.test(n.txt || '')) n.imp = 1;
+  S.appMessages = (S.appMessages || []).filter(ntfShown);
+  S.ntfV = 1;
+  saveLocal();
+}
 function notifEntries() {
-  return [...NOTIFS(), ...(S.appMessages || [])].sort((a, b) => new Date(b.t) - new Date(a.t));
+  ntfClean();
+  return [...NOTIFS(), ...(S.appMessages || []).filter(ntfShown)].sort((a, b) => new Date(b.t) - new Date(a.t));
 }
 function notifTrim() {
   const seen = S.notifSeen = S.notifSeen || {};
@@ -18117,7 +18134,7 @@ function rememberToast(txt, persist = true) {
   if (obSt?.mode === 'demo') return;
   const now = Date.now();
   if (notifEntries().some(n => n.txt === txt && now - new Date(n.t).getTime() < 60000)) return;
-  (S.appMessages = S.appMessages || []).unshift({id: uid(), type: 'toast', txt, view: cur().v, t: new Date(now).toISOString(), read: false});
+  (S.appMessages = S.appMessages || []).unshift({id: uid(), type: 'toast', imp: 1, txt, view: cur().v, t: new Date(now).toISOString(), read: false});
   notifTrim();
   if (persist) saveLocal();
   bellUpd();
@@ -18211,7 +18228,7 @@ const refNew = () => !S.refBy && FRS().list.length === 0 && S.history.length < 5
 const refCount = () => (S.xpb || []).filter(x => x.k === 'ref').length;
 function refWin(id, name) { // je suis le parrain : mon ami vient d'arriver
   if (!giveGold('ref', sUid(id), GOLD2.ref, T(`${name || 'Ton ami'} t'a rejoint! +${GOLD2.ref} Or`, `${name || 'Your friend'} joined you! +${GOLD2.ref} Gold`))) return;
-  const n = refCount(), t = n === 1 ? 'ref0' : n === 3 ? 'ref1' : n === 10 ? 'ref2' : ''; if (t) setTimeout(() => toast(T('Nouveau titre débloqué : ', 'New title unlocked: ') + titleOf(t)), 2600);
+  const n = refCount(), t = n === 1 ? 'ref0' : n === 3 ? 'ref1' : n === 10 ? 'ref2' : ''; if (t) setTimeout(() => notice(T('Nouveau titre débloqué : ', 'New title unlocked: ') + titleOf(t)), 2600);
 }
 function refWelcome(id, name) { giveGold('refw', sUid(id), GOLD2.ref, T(`Bienvenue! ${name || 'Ton ami'} t'a invité : +${GOLD2.ref} Or`, `Welcome! ${name || 'Your friend'} invited you: +${GOLD2.ref} Gold`)); }
 const refLine = () => `<p class="small muted" style="margin:10px 0 0">${T(`Un ami qui découvre Runelift grâce à toi : <b>+${GOLD2.ref} Or</b> pour vous deux.`, `A friend who discovers Runelift through you: <b>+${GOLD2.ref} Gold</b> for both of you.`)}${ib(T('Inviter des amis', 'Inviting friends'), T(`Ça compte quand ton ami t'envoie sa toute première demande d'ami, avant sa 5e séance, et que tu l'acceptes. Chacun reçoit ${GOLD2.ref} Or. Titres : Recruteur (1 ami), Rassembleur (3 amis), Chef de clan (10 amis).`, `It counts when your friend sends you their very first friend request, before their 5th workout, and you accept it. You both get ${GOLD2.ref} Gold. Titles: Recruiter (1 friend), Rallier (3 friends), Clan chief (10 friends).`))}${refCount() ? ' · ' + T(`${refCount()} recruté${refCount() > 1 ? 's' : ''}`, `${refCount()} recruited`) : ''}</p>`;
@@ -18232,7 +18249,7 @@ async function frReqAccept(id) {
   if (!fr.list.some(f => f.c === c)) { fr.list.push({c, n: r.name || '…', add: new Date().toISOString()}); if (r.ref) refWin(id, r.name); }
   NOTIFS().forEach(n => { if (n.key === 'req:' + id) { n.read = true; n.done = 'ok'; } }); save(); fbAllowSync(); fbWatch();
   if (u) try { await fbDb().collection('inbox').doc(id).collection('m').add(inboxPayload(u.uid, myNm(), {type: 'acc', h: myH()})); } catch (e) {}
-  toast(T(`✅ ${r.name || ''} est maintenant ton ami`, `✅ ${r.name || ''} is now your friend`).replace('  ', ' ')); const p = document.getElementById('reqpop'); if (p) p.remove(); bellUpd(); if (['friends', 'notifs'].includes(cur().v) && !modals.length) render();
+  notice(T(`✅ ${r.name || ''} est maintenant ton ami`, `✅ ${r.name || ''} is now your friend`).replace('  ', ' ')); const p = document.getElementById('reqpop'); if (p) p.remove(); bellUpd(); if (['friends', 'notifs'].includes(cur().v) && !modals.length) render();
 }
 function frReqDecline(id) {
   const fr = FRS(); fr.reqIn = (fr.reqIn || []).filter(x => x.uid !== id); NOTIFS().forEach(n => { if (n.key === 'req:' + id) { n.read = true; n.done = 'no'; } }); save(); bellUpd(); if (['friends', 'notifs'].includes(cur().v) && !modals.length) render();

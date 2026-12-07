@@ -86,11 +86,11 @@ test('Les dix plafonds préservent le surplus existant et le coffre verse la moi
 
 test('Les entrées de la cloche routent vers l’objet précis et gardent trente lignes', () => {
   let nextId = 0;
-  const S = {appMessages: [{id: 'text', type: 'toast', view: 'settings', t: '2026-12-04'}]};
-  const {call} = load(['NOTIFS', 'notifChallengeId', 'notifDestination', 'notifEntries', 'notifTrim', 'notifAdd', 'notifUnread'], {
+  const S = {appMessages: [{id: 'text', type: 'toast', imp: 1, view: 'settings', t: '2026-12-04'}]};
+  const {call} = load(['NOTIFS', 'notifChallengeId', 'notifDestination', 'ntfClean', 'notifEntries', 'notifTrim', 'notifAdd', 'notifUnread'], {
     S, notifSid: n => n.s, VIEWS: {settings: true}, uid: () => 'id-' + ++nextId,
     saveLocal() {}, bellUpd() {}
-  }, ['NOTIF_MAX']);
+  }, ['NOTIF_MAX', 'NTF_KEEP', 'NTF_NOISE', 'ntfShown']);
   for (const [n, view, target, id] of [
     [{type: 'req'}, 'friends', 'requests'], [{type: 'acc'}, 'friends', 'requests'],
     [{type: 'gg', key: 'ggt:c42'}, 'friends', 'challenge', 'c42'],

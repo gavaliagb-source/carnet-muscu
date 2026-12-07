@@ -53,7 +53,9 @@ async function main() {
     assert.equal(await page.locator('#chesto').count(), 0);
     assert.equal(await page.evaluate(() => S.chests[0].open), false);
     const notice = await page.evaluate(() => ({entries: notifEntries(), actual: $('#toast').textContent, lang: S.settings.lang}));
-    assert.ok(notice.entries.some(n => n.txt === 'Coffre gardé en attente'), JSON.stringify({notice, errors}));
+    /* 12.14.4 : retour d'une action du joueur = toast seulement, pas une entrée du centre de notifications. */
+    assert.equal(notice.actual, 'Coffre gardé en attente', JSON.stringify({notice, errors}));
+    assert.ok(!notice.entries.some(n => n.txt === 'Coffre gardé en attente'), JSON.stringify({notice, errors}));
 
     await page.evaluate(() => chestOpen('overflow'));
     const goldBefore = await page.evaluate(() => goldN());

@@ -4,6 +4,8 @@
 - `sw.js` : service worker (cache `FILES`, hors ligne, notifications de repos, rappels).
 - `manifest.json`, `manifest-en.json`, `icon-*.png` : installation PWA.
 - `index.html` « Notifications (cell + Galaxy Watch) », « Rappels d'entraînement ».
+- `index.html` « Toast & modales » : `toast()` (éphémère, jamais gardé), `notice()` (toast + centre), `undoToast`.
+- `index.html` « @pseudo, demandes d'ami et notifications » : centre (`notifAdd`, `S.notifs` ; `rememberToast` → `S.appMessages`, entrées `imp: 1`), filtre `ntfShown`, nettoyage unique `ntfClean` (`NTF_KEEP`, `NTF_NOISE`, `S.ntfV`).
 - `index.html` « Notifications push (Firebase Cloud Messaging, appli Android) ».
 - `index.html` « Téléphone Android : écran verrouillé, widget, nouvelles des amis appli fermée ».
 - `index.html` « Montre (appli Runelift sur Wear OS) », « iPhone ».
@@ -12,6 +14,7 @@
 
 ## Points d'entrée
 - Vue : `vNotifs`. Le reste est déclenché par la séance et le service worker.
+- Règle : retour d'une action du joueur = `toast()`. Événement qui arrive au joueur (récompense, social, guilde, raid, mise à jour, alerte, conflit de synchro) = `notice()` ou `notifAdd()` (social, avec clé anti-doublon).
 
 ## Dépendances
 - Musculation : minuteur de repos, bouton « Série faite » sur l'écran verrouillé.
@@ -19,9 +22,10 @@
 - Social et raid : contenu des notifications push.
 
 ## Tests
-- Web : `tests/ux-browser.js`. Natif : sur un vrai téléphone et une vraie montre.
+- Web : `tests/notifications.test.js` (toast / notice, nettoyage, garde-fou sur le code), `tests/workout-sets-browser.js` (séance sans entrée parasite, vraie notification gardée), `tests/ux-browser.js`, `tests/ux.test.js`. Natif : sur un vrai téléphone et une vraie montre.
 
 ## Pièges
 - Un nouveau fichier JS doit être ajouté à `FILES` dans `sw.js`.
+- Ne jamais repasser `keep = true` par défaut dans `toast()` : le centre se remplirait de bruit. Un nouvel événement important appelle `notice()`.
 - Clé de signature Android et compte de service : jamais dans le dépôt.
 - Ne toucher à la branche `android` que sur demande ; l'APK n'est à réinstaller que si elle change.

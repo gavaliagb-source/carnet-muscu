@@ -210,7 +210,7 @@ const RogueUI = (() => {
     G.seen = [...G.seen, session.id].slice(-30);
     if (G.keys >= KEY_MAX) return;
     G.keys++; G.testKeys = Math.min(G.testKeys || 0, G.keys - 1);
-    setTimeout(() => toast(t(`Clé de Donjon gagnée (${G.keys}/${KEY_MAX})`, `Dungeon Key earned (${G.keys}/${KEY_MAX})`)), 5200);
+    setTimeout(() => (typeof notice === 'function' ? notice : toast)(t(`Clé de Donjon gagnée (${G.keys}/${KEY_MAX})`, `Dungeon Key earned (${G.keys}/${KEY_MAX})`)), 5200);
   }
 
   /* ---------- Fenêtre plein écran ---------- */
@@ -333,7 +333,7 @@ const RogueUI = (() => {
     const G = st(), fresh = r.earned.filter(id => !G.unlocked.includes(id));
     if (!fresh.length) return;
     G.unlocked = [...G.unlocked, ...fresh]; r.fresh = [...(r.fresh || []), ...fresh];
-    fresh.forEach((id, k) => setTimeout(() => toast(t(`Rune débloquée pour toujours : ${name(R.get(id).name)}`, `Rune unlocked forever: ${name(R.get(id).name)}`)), 600 + k * 900));
+    fresh.forEach((id, k) => setTimeout(() => (typeof notice === 'function' ? notice : toast)(t(`Rune débloquée pour toujours : ${name(R.get(id).name)}`, `Rune unlocked forever: ${name(R.get(id).name)}`)), 600 + k * 900));
   }
   const pool = () => [...R.starters(), ...st().unlocked];
   /* La fiche suit tes progrès du jour, mais les PV max de la run (Cœur de pierre compris) sont gardés */

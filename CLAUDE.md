@@ -52,6 +52,7 @@ Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 - **Une seule monnaie hors donjon** : l'Or (`goldAdd`, `giveGold`). L'XP ne vient que des séances. L'Or de run du donjon est séparé.
 - **Sauvegarde** : `S` entier part dans la sauvegarde Firebase (fusion entre appareils, fenêtre de choix si les deux côtés ont changé la même donnée) ; garder les nouveaux champs petits (journal de run plafonné). Préférences par exercice rangées sous `exerciseKey` (identité du domaine Exercices).
 - **Version** : `runelift-config.js` (`APP_VERSION`, `APP_DISPLAY_VERSION`) = `version.json` ; `sw.js` met en cache la liste `FILES` (tout nouveau fichier JS doit y être ajouté, ainsi que dans les `<script src>` et `scripts/check_syntax.py`).
+- **Toasts et notifications** (tous les domaines) : `toast()` = retour éphémère d'une action, jamais gardé ; `notice()` = vrai événement (récompense, social, guilde, raid, mise à jour, alerte), aussi gardé dans le centre ; social avec clé : `notifAdd()`.
 - **Sons** : le moteur WebAudio de `index.html` (« Sons du jeu ») est réutilisé par `rogue-sfx.js` ; réglage commun `S.settings.sfx`.
 
 ## Commandes exactes
