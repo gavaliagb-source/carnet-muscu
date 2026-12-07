@@ -1153,11 +1153,13 @@ test('v12.5 Relances : Torrent (+2 par tour) et Acharnement (grandit à chaque R
   assert.equal(E12.startCombat(run({runes: bar5('acharnement')}), 'golem', 1, {flat: true}).rerollsUsed || 0, 0, 'le compteur repart à chaque combat');
 });
 
-test('v12.5 Lancers de barre : Cambrioleur (2 par tour, 0 Relance) et Déferlante (+1 sur un Full, un Carré ou une Quinte)', () => {
+test('v12.5 Lancers de barre : Cambrioleur (2 par tour, 1 Relance de moins depuis la v12.10.1) et Déferlante (+1 sur un Full, un Carré ou une Quinte)', () => {
   let c = fight({runes: bar5('cambrioleur')}, 'golem', ['or', 'or', 'bouclier', 'epee', 'poison']);
   c = E12.startCombat(run({runes: bar5('cambrioleur')}), 'golem', 1, {flat: true}); c.enemy.hp = c.enemy.maxHp = 1e6;
-  assert.equal(c.rolls, 0, 'Cambrioleur : plus de Relance');
-  assert.equal(E12.startCombat(run({runes: bar5({id: 'cambrioleur', plus: true})}), 'golem', 1, {flat: true}).rolls, 1, 'version + : 1 Relance');
+  assert.equal(c.rolls, 1, 'Cambrioleur : 1 Relance au lieu de 2');
+  assert.equal(E12.startCombat(run({runes: bar5({id: 'cambrioleur', plus: true})}), 'golem', 1, {flat: true}).rolls, 2, 'version + : aucune Relance perdue');
+  assert.equal(E12.startCombat(run({runes: bar5('cambrioleur', 'torrent')}), 'golem', 1, {flat: true}).rolls, 3, 'les autres bonus de Relances comptent toujours (Torrent : +2)');
+  assert.equal(c.throws, 2);
   const first = play(c, 'volley');
   assert.deepEqual([first.state.turn, first.events.some(e => e.t === 'enemy'), first.events.some(e => e.t === 'throw')], [1, false, true], '1er Lancer : l’ennemi n’a pas encore joué');
   const second = play(first.state, 'volley');

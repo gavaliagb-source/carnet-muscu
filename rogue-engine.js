@@ -390,9 +390,10 @@ const RogueEngine = (() => {
   /* Début de tour : les 5 dés sont lancés. extra = Relances en plus des 2 de base (les anciens « +1 PA »). */
   function dealHand(c, ev, extra = 0) {
     const gust = (c.enemy.intent || {}).gust || 0;
-    /* v12.5 : Torrent (+2 Relances par tour) ; Cambrioleur : 0 Relance, mais 2 Lancers de barre par tour */
+    /* v12.5 : Torrent (+2 Relances par tour). v12.10.1 : Cambrioleur, 2 Lancers de barre par tour contre 1 Relance de moins (aucune en version +) ;
+       les autres bonus de Relances (Torrent, Sablier, séance cardio...) comptent toujours. Avant : 0 Relance, quoi qu'on possède. */
     const list = eff(c), burglar = Runes.count(list, 'cambrioleur') > 0;
-    c.rolls = burglar ? Runes.sum(list, 'cambrioleur') : Math.max(0, Dice.ROLLS + extra + Runes.sum(list, 'torrent') + (c.sealBreak ? Runes.sum(list, 'briseur') : 0) - (has(c, 'coeurtitan') ? 1 : 0) - gust); c.rollsMax = Math.max(Dice.ROLLS, c.rolls);
+    c.rolls = Math.max(0, Dice.ROLLS - (burglar ? Runes.sum(list, 'cambrioleur') : 0) + extra + Runes.sum(list, 'torrent') + (c.sealBreak ? Runes.sum(list, 'briseur') : 0) - (has(c, 'coeurtitan') ? 1 : 0) - gust); c.rollsMax = Math.max(Dice.ROLLS, c.rolls);
     c.throws = 1 + (burglar ? THROWS.burglar : 0); c.surge = 0;
     /* Dé Lourd : verrouillé d'office sur son premier jet. Dé en Verre brisé : une Face Vide jusqu'à la fin du combat. */
     c.hand = c.dice.map((_, k) => freshDie(c, k));

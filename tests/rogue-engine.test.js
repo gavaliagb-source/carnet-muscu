@@ -1179,7 +1179,8 @@ test('Pack 2 · déblocages des 6 épiques et valeurs affichées', () => {
 test('Pack 2 · chaque Rune a une version + plus forte, et aucune ne casse un combat joué de bout en bout', () => {
   for (const d of Runes.CATALOG.slice(24)) {
     /* Sablier Éternel : sa version + demande moins de Relances (12 au lieu de 15), c'est bien un gain */
-    assert.ok(d.p > d.v || ['elan', 'sablier_eternel'].includes(d.id), `${d.id} : la version + est plus forte`);
+    /* Cambrioleur (v12.10.1) : sa version + ne coûte plus aucune Relance (0 au lieu de 1) */
+    assert.ok(d.p > d.v || ['elan', 'sablier_eternel', 'cambrioleur'].includes(d.id), `${d.id} : la version + est plus forte`);
     /* v12.5 : les Runes à compteur (Dette d'Or, Couronne…) gardent n ; les autres l'ignorent */
     for (const plus of [false, true]) {
       const end = bot(Engine.startCombat({...Engine.newRun({seed: 4, player: HEROES.confirme}), runes: bar({id: d.id, plus, n: 2}, 'lame', 'plaie')}, 'golem', 1), true);
