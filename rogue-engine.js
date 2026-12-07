@@ -141,8 +141,13 @@ const RogueEngine = (() => {
     mue: {name: ['Arcane de la Mue', 'Arcanum of Change'], cost: 20, icon: 'repeat', face: true},
     cachet: {name: ['Arcane du Cachet', 'Arcanum of the Signet'], cost: 24, icon: 'lock', face: true},
     etoile: {name: ['Arcane de l’Étoile', 'Arcanum of the Star'], cost: 18, icon: 'star'},
-    fortune: {name: ['Arcane de la Fortune', 'Arcanum of Fortune'], cost: 12, icon: 'coin', cap: 25}
+    fortune: {name: ['Arcane de la Fortune', 'Arcanum of Fortune'], cost: 12, icon: 'coin', cap: 25},
+    /* v12.10 : très rare. Copie une de tes Runes au hasard ; barre pleine, la copie est Négative (elle apporte sa place). */
+    reflet: {name: ['Arcane du Reflet', 'Arcanum of the Mirror'], cost: 45, icon: 'copy', rare: true}
   };
+  const ARCANA_COMMON = Object.keys(ARCANA).filter(id => !ARCANA[id].rare);
+  /* Chance qu'un étal propose l'Arcane du Reflet à la place d'un de ses Arcanes : petit étal, étal d'Élite ou de Gardien ; doublée en Mode Infini */
+  const REFLET = {small: .02, big: .07, endless: 2};
   /* v12.9 : 2 emplacements d'Arcanes. Un Arcane acheté ou gagné s'y range ; on l'utilise quand on veut, en Boutique ou au Feu de camp.
      run.arcanaNeg : copies Négatives (L'Architecte), qui ne prennent pas de place. */
   const ARCANA_SLOTS = 2;
@@ -301,6 +306,14 @@ const RogueEngine = (() => {
       mastery: {}, stats: {perfectParries: 0, maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, wins: 0}, earned: [], over: null};
   }
 
+  /* v12.10 « Mode Infini » : ajoute l'étage suivant. Au premier étage de chaque cycle, le Biome change (on boucle sur les 4) ;
+     le Boss qui clôt le cycle est celui du Biome traversé. run.home garde le Biome de départ (records, Paliers, résumé). */
+  function endless(run) {
+    const map = MapGen.extend(run.map), floor = map.floors.length, ids = Object.keys(BIOMES), home = BIOMES[run.home] ? run.home : BIOMES[run.biome] ? run.biome : 'catacombes';
+    const id = ids[(ids.indexOf(home) + MapGen.cycleOf(floor)) % ids.length], foes = BIOME_FOES[id], pick = MapGen.rng(((run.seed | 0) ^ 0x5bd1e995) + floor * 7919);
+    map.floors[floor - 1].forEach(n => { const swap = pick.next() < .5; if (n.type === 'boss') { if (BIOMES[id].boss) n.enemy = BIOMES[id].boss; } else if (foes && n.type === 'elite' && swap) n.enemy = foes.elite; else if (foes && n.type === 'combat' && swap) n.enemy = foes.mob; });
+    return {...run, infinite: true, map, home, biome: id};
+  }
   /* Multiplicateur de PV de fin de run (v12.5), 1 jusqu'à l'étage TUNE.late.from */
   const lateHp = (floor, tier) => { const L = TUNE.late, f = Math.min(MapGen.FLOORS, floor || 1) - L.from, [k, pw] = L[tier] || L.elite; return f > 0 ? 1 + k * Math.pow(f, pw) : 1; };
   /* opts.flat : sans mise à l'échelle du joueur (tests de règles). opts.hard : multiplicateur d'un combat surprise. */
@@ -367,7 +380,7 @@ const RogueEngine = (() => {
   function violet(c, ev, k, s) {
     if (s == null || !c.fseals || !c.fseals[k] || c.fseals[k][s] !== 'violet') return;
     c.violet = c.violet || {}; if (c.violet[k + ':' + s]) return; c.violet[k + ':' + s] = true;
-    const ids = Object.keys(ARCANA), id = ids[Math.min(ids.length - 1, Math.floor(drand(c) * ids.length))];
+    const ids = ARCANA_COMMON, id = ids[Math.min(ids.length - 1, Math.floor(drand(c) * ids.length))];
     c.newArcana = [...(c.newArcana || []), id]; ev.push({t: 'arcane', id, die: k});
   }
   /* Briseur de Sceaux : l'ennemi garde ses dégâts, ses coups multiples, sa Garde et son coup chargé, rien d'autre */
@@ -659,7 +672,7 @@ const RogueEngine = (() => {
     c.firstHitDone = true;
     const dealt = hurtEnemy(c, ev, dmg, {ignore: pierce});
     c.hitsThisTurn++; c.tempo = true;
-    c.stats.maxHit = Math.max(c.stats.maxHit, dealt); c.stats.maxAttacksTurn = Math.max(c.stats.maxAttacksTurn, c.hitsThisTurn);
+    c.stats.maxHit = Math.max(c.stats.maxHit, dealt); if (vol) vol.sum = (vol.sum || 0) + dealt; c.stats.maxLaunch = Math.max(c.stats.maxLaunch || 0, vol ? vol.sum : dealt); c.stats.maxAttacksTurn = Math.max(c.stats.maxAttacksTurn, c.hitsThisTurn);
     ev.push({t: 'hit', action, base: Math.round(base), dmg: dealt, crit, critMult: res.critMult, retrigger, steps: res.steps});
     if (crit) {
       const gain = Runes.sum(list, 'midas'); if (gain) { c.goldEarned += gain; ev.push({t: 'gold', amount: gain}); }
@@ -1031,7 +1044,7 @@ const RogueEngine = (() => {
     for (const id of combat.newArcana || []) { const kept = takeArcana(next, id); if (kept) next.arcana = kept.arcana; }
     next.earned = [...new Set([...run.earned, ...unlocksFrom(run, combat)])];
     next.stats.perfectParries += s.perfectParries;
-    for (const key of ['maxHit', 'maxBleed', 'maxActionsTurn', 'maxAttacksTurn']) next.stats[key] = Math.max(next.stats[key], s[key]);
+    for (const key of ['maxHit', 'maxBleed', 'maxActionsTurn', 'maxAttacksTurn', 'maxLaunch']) next.stats[key] = Math.max(next.stats[key] || 0, s[key] || 0);
     if (combat.over === 'lose') { next.hp = 0; next.over = 'lose'; return next; }
     next.stats.wins++;
     const worn = Runes.effective(next.runes);
@@ -1244,10 +1257,12 @@ const RogueEngine = (() => {
   }
   /* v12.8 : Arcanes et Charte de l'étal. Tirés en dernier, pour ne pas décaler les tirages des autres articles d'une même Seed. */
   function extras(run, r, arcana, charter, markup = 1) {
-    const ids = Object.keys(ARCANA), picked = [];
+    const ids = ARCANA_COMMON, picked = [];
     while (picked.length < arcana && picked.length < ids.length) picked.push(r.pick(ids.filter(x => !picked.includes(x))));
     const left = Object.keys(CHARTERS).filter(id => !chartered(run, id)), ch = charter && left.length ? r.pick(left) : null;
     const sealId = charter ? r.pick(Object.keys(Dice.SEALS)) : null;
+    /* Reflet : tirage à part, pour ne décaler aucun autre tirage de la Seed */
+    if (picked.length && MapGen.rng(((run.rng | 0) ^ 0x2f6e2b15) + (run.floor || 0) * 131).next() < (charter ? REFLET.big : REFLET.small) * (run.infinite ? REFLET.endless : 1)) picked[picked.length - 1] = 'reflet';
     return {arcana: picked.map(id => ({id, price: priceOf(run, ARCANA[id].cost * markup), sold: false})), charter: ch ? {id: ch, price: priceOf(run, CHARTERS[ch].cost * markup), sold: false} : null,
       fseal: sealId ? {id: sealId, price: priceOf(run, SHOP.faceSeal * markup), sold: false} : null,
       charterReroll: chartered(run, 'relance') ? CHARTERS.relance.reroll : 1};
@@ -1297,6 +1312,13 @@ const RogueEngine = (() => {
     else if (id === 'cachet') { const now = Dice.grid(run.fseals, Dice.SEALS)[target.die][target.side], seal = r.pick(Object.keys(Dice.SEALS).filter(x => x !== now)), up = setFaceSeal(next, target.die, target.side, seal); if (!up) return {error: 'slot'}; next = up; what = {seal, die: target.die, side: target.side}; }
     else if (id === 'etoile') { const open = Dice.ORDER.filter(x => Dice.levelOf(run.combos, x) < Dice.LEVEL_MAX); if (!open.length) return {error: 'max'}; const combo = r.pick(open), up = addCombo(next, combo); if (!up) return {error: 'max'}; next = up; what = {combo, level: Dice.levelOf(up.combos, combo)}; }
     else if (id === 'fortune') { const gain = Math.min(def.cap, next.gold); next = {...next, gold: next.gold + gain}; what = {gold: gain}; }
+    else if (id === 'reflet') {
+      const held = next.runes.filter(Boolean); if (!held.length) return {error: 'empty'};
+      const from = r.pick(held), free = next.runes.some(x => !x), copy = {...from};
+      if (free) { if (copy.ed === 'neg') delete copy.ed; } else copy.ed = 'neg';
+      const runes = place(next.runes, copy, null, slotsOf(next)); if (!runes) return {error: 'full'};
+      next = {...next, runes}; what = {copy: from.id, neg: !free};
+    }
     return {run: {...next, rng: r.state}, what};
   }
   /* Acheter un Arcane. Sans opts.use : il va dans un emplacement libre (erreur 'full' s'il n'y en a pas). Avec opts.use : il sert tout de suite,
@@ -1617,7 +1639,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.min(run.gold, run.shopDebt || 0); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

@@ -123,7 +123,9 @@ function shopRun(run, kind, stat) {
 /* ---------- Run entière ---------- */
 function oneRun(hero, seed, biome, stat) {
   let run = {...Engine.newRun({seed, player: hero, biome}), top: MapGen.FLOORS};
-  for (let guard = 0; guard < 40; guard++) {
+  let won = false;
+  for (let guard = 0; guard < (ENDLESS ? 400 : 40); guard++) {
+    if (ENDLESS && won && run.floor >= run.map.floors.length) run = Engine.endless ? Engine.endless(run) : {...run, infinite: true, map: MapGen.extend(run.map)};
     const next = MapGen.choices(run.map, run.nodeId);
     if (!next.length) break;
     const hpPct = run.hp / run.player.maxHp;
@@ -140,8 +142,9 @@ function oneRun(hero, seed, biome, stat) {
     stat.turns[bucket].push(c.turn); stat.enemyHp[bucket].push(maxHp); stat.biggest[bucket].push(biggest);
     if (node.floor === 3) stat.f3hp.push(maxHp);
     run = {...Engine.finishCombat(run, c), top: run.top, nodeType: run.nodeType};
-    if (c.over === 'lose') { stat.deaths[bucket]++; stat.deathFloor.push(node.floor); return {win: false, floor: node.floor}; }
-    if (kind === 'boss') return {win: true, floor: node.floor};
+    if (c.over === 'lose') { if (won) { stat.depth.push(node.floor - MapGen.FLOORS); stat.launch.push(run.stats.maxLaunch || run.stats.maxHit || 0); return {win: true, floor: node.floor}; } stat.deaths[bucket]++; stat.deathFloor.push(node.floor); return {win: false, floor: node.floor}; }
+    if (kind === 'boss' && !ENDLESS) return {win: true, floor: node.floor};
+    if (kind === 'boss') won = true;
     const out = Engine.rollReward(run, kind === 'combat' ? 'combat' : kind, POOL); run = out.run; const w = out.reward;
     run.gold += w.gold;
     if (w.offer && w.offer.length && free(run)) { const add = Engine.addRune(run, w.offer[0], false, (w.eds || {})[w.offer[0]]); if (add) run = add; else run.gold += w.alt; } else if (w.alt) run.gold += w.alt;
@@ -154,14 +157,16 @@ function oneRun(hero, seed, biome, stat) {
     run = shopRun(run, kind, stat);
     if (node.floor === 3) { stat.f3runes.push(run.runes.filter(Boolean).length); stat.f3dice.push(((run.mats || []).some(Boolean) || run.dice.some(d => d.some(f => Dice.FACES[f].special))) ? 1 : 0); }
   }
-  return {win: false, floor: run.floor};
+  if (won) { stat.depth.push(run.floor - MapGen.FLOORS); stat.launch.push(run.stats.maxLaunch || run.stats.maxHit || 0); }
+  return {win: won, floor: run.floor};
 }
 
-function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant'], skill = 'expert') {
-  const out = {}; SKILL = skill;
+let ENDLESS = false;
+function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant'], skill = 'expert', endless = false) {
+  const out = {}; SKILL = skill; ENDLESS = !!endless;
   for (const [name, hero] of Object.entries(PROFILES)) {
     const stat = {turns: {normal: [], elite: [], boss: []}, enemyHp: {normal: [], elite: [], boss: []}, biggest: {normal: [], elite: [], boss: []}, deaths: {normal: 0, elite: 0, boss: 0}, deathFloor: [], share: {normal: [], elite: [], boss: []},
-      shopGold: [], shopCheapest: [], shopCanBuy: [], shopBought: [], runeBuys: 0, diceBuys: 0, f3runes: [], f3dice: [], f3hp: [], _f3: new Set()};
+      shopGold: [], shopCheapest: [], shopCanBuy: [], shopBought: [], depth: [], launch: [], runeBuys: 0, diceBuys: 0, f3runes: [], f3dice: [], f3hp: [], _f3: new Set()};
     let wins = 0;
     for (let k = 1; k <= runs; k++) { const res = oneRun(hero, k * 7919 + 13, biomes[k % biomes.length], stat); if (res.win) wins++; }
     const avg = a => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : 0;
@@ -172,7 +177,8 @@ function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant']
       fullBrelanPct: {normal: avg(stat.share.normal), elite: avg(stat.share.elite), boss: avg(stat.share.boss)},
       biggestHitPct: {normal: avg(stat.biggest.normal), elite: avg(stat.biggest.elite), boss: avg(stat.biggest.boss)},
       deaths: stat.deaths, f3EnemyHp: avg(stat.f3hp), shopGold: avg(stat.shopGold), shopCheapest: avg(stat.shopCheapest), shopCanBuy: avg(stat.shopCanBuy), shopBought: avg(stat.shopBought),
-      f3Runes: avg(stat.f3runes), f3DiceMod: avg(stat.f3dice)};
+      f3Runes: avg(stat.f3runes), f3DiceMod: avg(stat.f3dice),
+      ...(ENDLESS ? {endless: {runs: stat.depth.length, floors: {avg: avg(stat.depth), p50: pct(stat.depth, .5), p90: pct(stat.depth, .9), max: Math.max(0, ...stat.depth)}, launch: {p50: Runes.fmt(pct(stat.launch, .5)), p90: Runes.fmt(pct(stat.launch, .9)), max: Runes.fmt(Math.max(0, ...stat.launch))}}} : {})};
   }
   return out;
 }
@@ -180,9 +186,9 @@ function simulate(runs = 300, biomes = ['catacombes', 'givre', 'forge', 'neant']
 if (require.main === module) {
   const n = +process.argv[2] || 300;
   for (const skill of ['casual', 'expert']) {
-    const res = simulate(n, undefined, skill);
+    const res = simulate(n, undefined, skill, process.argv.includes('--endless'));
     if (process.argv.includes('--json')) console.log(JSON.stringify({skill, res}, null, 1));
-    else for (const [k, v] of Object.entries(res)) console.log(skill, k, JSON.stringify(v));
+    else for (const [k, v] of Object.entries(res)) console.log(skill, k, JSON.stringify(process.argv.includes('--endless') ? {winRate: v.winRate, endless: v.endless} : v));
   }
 }
 module.exports = {simulate, PROFILES, fight, playTurn, setSkill: s => { SKILL = s; }};

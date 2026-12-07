@@ -142,7 +142,7 @@ test('la carte est reproductible, varie d’une graine à l’autre, et des chem
   assert.deepEqual(MapGen.choices(map, map.floors[10][0].id).map(n => n.type), ['boss']);
 });
 
-test('L’Abîme (Mode Infini, v12.5) : les étages s’ajoutent sans fin et les PV des ennemis sont ×4 par étage', () => {
+test('Mode Infini (v12.5, courbe v12.10) : les étages s’ajoutent sans fin et les PV des ennemis croissent de plus en plus vite', () => {
   let map = MapGen.generate(9);
   for (let i = 0; i < 9; i++) map = MapGen.extend(map);
   assert.equal(map.floors.length, 21);
@@ -152,13 +152,13 @@ test('L’Abîme (Mode Infini, v12.5) : les étages s’ajoutent sans fin et les
   assert.equal(MapGen.scale(1), 1);
   assert.equal(MapGen.scale(6), 1.45);
   assert.equal(MapGen.scale(12), 1.99);
-  assert.ok(Math.abs(MapGen.scale(13) / MapGen.scale(12) - 4) < 1e-9);
-  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(17) - 4) < 1e-9);
-  assert.ok(Math.abs(MapGen.scaleDmg(13) / MapGen.scaleDmg(12) - 1.2) < 1e-9, 'les coups, eux, ne montent que de 20 %');
+  assert.ok(Math.abs(MapGen.scale(13) / MapGen.scale(12) - 1.8) < 1e-9);
+  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(17) - 2.3) < 1e-9);
+  assert.ok(Math.abs(MapGen.scaleDmg(15) / MapGen.scaleDmg(12) - 1.12) < 1e-9, 'les coups, eux, ne montent que de 12 % par cycle');
   /* un Boss de l'Abîme a des PV à croissance exponentielle, et l'affichage reste lisible */
   const hero = Engine.playerStats({level: 30, endurance: 20, weaponBonus: .2, power: 20});
   const deep = f => Engine.startCombat(Engine.newRun({seed: 1, player: hero}), 'medusa', f).enemy.maxHp;
-  assert.ok(deep(15) > deep(12) * 60 && deep(21) > 1e7, `${deep(12)} puis ${deep(15)} puis ${deep(21)}`);
+  assert.ok(deep(15) > deep(12) * 5 && deep(21) > 1e6 && deep(27) > 1e9, `${deep(12)} puis ${deep(15)} puis ${deep(21)}`);
   assert.match(Runes.fmt(deep(21)), /^[\d.]+(M|B|T)$|e/);
   assert.deepEqual(MapGen.extend(MapGen.generate(9)), MapGen.extend(MapGen.generate(9)));
 });
@@ -809,7 +809,8 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
     /* v11.2 : illustrations de la Boutique */
     'shop_booster', 'shop_combo', 'shop_scroll', 'shop_prisme', 'shop_trempe',
     /* v12.9.2 : Arcanes, Sceau de face et Chartes de Marché */
-    ...Object.keys(Engine.ARCANA).map(id => 'arcane_' + id), 'sceau_face', ...Object.keys(Engine.CHARTERS).map(id => 'charte_' + id),
+    /* l'Arcane du Reflet (v12.10) attend encore son illustration : icône de secours en attendant */
+    ...Object.keys(Engine.ARCANA).filter(id => id !== 'reflet').map(id => 'arcane_' + id), 'sceau_face', ...Object.keys(Engine.CHARTERS).map(id => 'charte_' + id),
     /* v12.6 : une illustration par Événement */
     ...['altar', 'mirror', 'smith', 'ambush', 'fontaine', 'stele', 'ombres', 'coffre', 'tome', 'colporteur', 'braises'].map(id => 'event_' + id)].sort();
   assert.deepEqual(listed, expected, 'les Runes, les 21 ennemis, les 4 potions, les 14 Reliques, les 3 décors, les 6 fonds de Biome et les 11 faces de dé');
@@ -1783,8 +1784,8 @@ test('10.5.46 / v12.4 : en Fureur, 5 % des dégâts des Élites et Boss traverse
 test('10.5.46 / v12.5 : dans l’Abîme, les PV montent bien plus vite que les dégâts', () => {
   assert.equal(MapGen.scaleDmg(12), MapGen.scale(12));
   assert.equal(MapGen.scaleDmg(5), MapGen.scale(5));
-  assert.ok(Math.abs(MapGen.scaleDmg(18) / MapGen.scaleDmg(12) - Math.pow(1.2, 6)) < 1e-9);
-  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(12) - Math.pow(4, 6)) < 1e-9, 'v12.5 : l’Abîme multiplie les PV par 4 à chaque étage');
+  assert.ok(Math.abs(MapGen.scaleDmg(18) / MapGen.scaleDmg(12) - Math.pow(1.12, 2)) < 1e-9);
+  assert.ok(Math.abs(MapGen.scale(18) / MapGen.scale(12) - Math.pow(1.8, 3) * Math.pow(2.3, 3)) < 1e-9, 'v12.10 : ×1,8 par étage au cycle 1, ×2,3 au cycle 2');
   const at = floor => Engine.startCombat(run(), 'devoreur', floor);
   assert.ok(at(18).enemy.maxHp / at(12).enemy.maxHp > 5.9);
   assert.ok(at(18).enemy.scale / at(12).enemy.scale < 3.1);

@@ -351,6 +351,7 @@ test('équilibrage v11 : le soin après victoire est de 15 % et la relance de Bo
 
 /* ---------- v12 : le Duel de Dés ---------- */
 const E12 = Engine;
+const M12 = require('../rogue-map.js');
 const real = (enemy, opts = {}, over = {}) => { const c = E12.startCombat(run(over), enemy, opts.floor || 1, {sabotage: false, ...opts}); c.weaponReadyTurn = 99; return c; };
 /* Pose un sabotage à la main, comme le ferait le lancer de l'ennemi */
 const sabotaged = (kind, die = 2, enemy = 'chevalier') => { const c = real(enemy); c.turn = 3; c.enemy.intent = {dmg: 40}; c.esig = JSON.stringify(c.enemy.intent);
@@ -1272,7 +1273,7 @@ test('v12.8 Chartes de Marché : vendues après une Élite ou un Gardien, elles 
 
 test('v12.9 Arcanes : 2 emplacements, on les range ou on les utilise tout de suite, et ils visent une face', () => {
   const base = {...run(), gold: 200}, pool = Runes.starters();
-  assert.deepEqual(Object.keys(E12.ARCANA).sort(), ['cachet', 'etoile', 'forge', 'fortune', 'mue']);
+  assert.deepEqual(Object.keys(E12.ARCANA).sort(), ['cachet', 'etoile', 'forge', 'fortune', 'mue', 'reflet']);
   assert.deepEqual([E12.openShop({...base, rng: 3}, pool, 'combat').shop.arcana.length, E12.openShop({...base, rng: 3}, pool, 'elite').shop.arcana.length, E12.openShop({...base, rng: 3}, pool, 'guardian').shop.arcana.length], [1, 2, 2]);
   const two = E12.openShop({...base, rng: 3}, pool, 'guardian').shop.arcana; assert.notEqual(two[0].id, two[1].id, 'pas deux fois le même Arcane dans un étal');
   const shopWith = id => ({arcana: [{id, price: E12.ARCANA[id].cost, sold: false}], rerolls: 0, spent: 0}), face = {die: 3, side: 2};
@@ -1458,4 +1459,52 @@ test('v12.9.2 : la barre de Runes n’a jamais de trou, les Runes se tassent à 
   const ids = Runes.starters(), full = {...run(), gold: 500, runes: ids.slice(0, 5).map(id => ({id}))};
   assert.deepEqual(E12.shopSell(full, 1).run.runes.map(x => x && x.id), [ids[0], ids[2], ids[3], ids[4], null]);
   assert.deepEqual(E12.purge(full, 0).runes.map(x => x && x.id), [ids[1], ids[2], ids[3], ids[4], null]);
+});
+
+/* ---------- v12.10 « Mode Infini » ---------- */
+test('v12.10 Mode Infini : cycles de 3 étages, PV à croissance accélérée, coups à +12 % par cycle', () => {
+  assert.deepEqual([12, 13, 15, 16, 18, 19, 30].map(f => M12.cycleOf(f)), [0, 1, 1, 2, 2, 3, 6]);
+  assert.ok(Math.abs(M12.scale(13) / M12.scale(12) - 1.8) < 1e-9 && Math.abs(M12.scale(16) / M12.scale(15) - 2.3) < 1e-9 && Math.abs(M12.scale(19) / M12.scale(18) - 2.8) < 1e-9, 'le multiplicateur par étage grandit à chaque cycle');
+  assert.ok(Math.abs(M12.scaleDmg(15) / M12.scaleDmg(12) - 1.12) < 1e-9 && Math.abs(M12.scaleDmg(18) / M12.scaleDmg(12) - 1.12 * 1.12) < 1e-9, '+12 % de dégâts par cycle');
+  assert.ok(M12.scaleDmg(30) / M12.scaleDmg(12) < 2, 'au cycle 6, les coups n’ont même pas doublé');
+  /* centaines de milliers, millions, milliards, puis e12 et plus */
+  const boss = f => E12.startCombat(run(), 'medusa', f).enemy.maxHp, hp = [15, 18, 21, 24, 27, 30, 33, 36].map(boss);
+  assert.ok(hp.every((x, k) => !k || x > hp[k - 1] * 5), 'chaque Boss de cycle est un mur plus haut : ' + hp.map(Runes.fmt).join(' '));
+  assert.ok(hp[1] >= 1e5 && hp[2] >= 1e6 && hp[4] >= 1e9 && hp[6] >= 1e12, hp.map(Runes.fmt).join(' '));
+  assert.match(Runes.fmt(hp[1]), /k$/); assert.match(Runes.fmt(hp[2]), /M$/); assert.match(Runes.fmt(hp[4]), /B$/); assert.match(Runes.fmt(boss(45)), /^\d(\.\d+)?e\d+$/);
+  assert.ok(Number.isFinite(boss(120)) && boss(120) > 0, 'aucun dépassement, même très loin');
+});
+test('v12.10 Mode Infini : le Biome change à chaque cycle, le Boss du cycle est le sien, le Biome de départ est gardé', () => {
+  let r = {...run(), biome: 'givre'}; const ids = Object.keys(E12.BIOMES), seen = [];
+  for (let k = 0; k < 13; k++) { r = E12.endless(r); seen.push(r.biome); assert.equal(r.map.floors.length, 13 + k); }
+  assert.equal(r.infinite, true); assert.equal(r.home, 'givre');
+  const at = c => ids[(ids.indexOf('givre') + c) % ids.length];
+  assert.deepEqual(seen, [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5].map(at), 'un Biome par cycle, en boucle');
+  assert.equal(seen[9], 'givre', 'au 4e cycle, on est revenu au Biome de départ');
+  for (const f of [15, 18, 21, 24]) { const n = r.map.floors[f - 1]; assert.equal(n.length, 1); assert.equal(n[0].type, 'boss'); const b = E12.BIOMES[at(M12.cycleOf(f))].boss; if (b) assert.equal(n[0].enemy, b); }
+  assert.deepEqual(M12.validate(r.map), []);
+  assert.ok(r.map.floors.slice(12).flat().every(n => !n.enemy || E12.ENEMIES[n.enemy]), 'tous les ennemis existent');
+});
+test('v12.10 Arcane du Reflet : copie une Rune au hasard ; barre pleine, la copie est Négative ; très rare en Boutique', () => {
+  const base = {...run(), gold: 200}, shopWith = id => ({arcana: [{id, price: E12.ARCANA[id].cost, sold: false}], rerolls: 0, spent: 0});
+  assert.equal(E12.ARCANA.reflet.rare, true);
+  assert.equal(E12.shopBuyArcana({...base, runes: Runes.fit([])}, shopWith('reflet'), 0, {use: true}).error, 'empty', 'sans Rune, rien à copier');
+  const one = E12.shopBuyArcana({...base, runes: Runes.fit([{id: 'echo', plus: true}])}, shopWith('reflet'), 0, {use: true});
+  assert.deepEqual(one.run.runes.filter(Boolean), [{id: 'echo', plus: true}, {id: 'echo', plus: true}]); assert.deepEqual(one.what, {copy: 'echo', neg: false}); assert.equal(one.run.gold, 200 - E12.ARCANA.reflet.cost);
+  const full = Runes.fit(['echo', 'tempo', 'surcharge', 'resonance', 'ardent'].map(id => ({id})));
+  const neg = E12.useArcana({...base, runes: full, arcana: ['reflet', null]}, {slot: 0});
+  assert.equal(neg.run.runes.filter(Boolean).length, 6, 'barre pleine : une 6e Rune, sur son propre emplacement'); assert.equal(neg.run.runes.filter(x => x && x.ed === 'neg').length, 1); assert.equal(neg.what.neg, true); assert.deepEqual(neg.run.arcana, [null, null]);
+  let r = {...base, runes: full}; for (let k = 0; k < 5; k++) r = E12.useArcana({...r, arcana: ['reflet', null]}, {slot: 0}).run;
+  assert.equal(r.runes.filter(Boolean).length, Runes.MAX_SLOTS); assert.equal(E12.useArcana({...r, arcana: ['reflet', null]}, {slot: 0}).error, 'full', 'jamais plus de 10 emplacements');
+  /* rareté : jamais tiré par les Sceaux Violets, rare en Boutique, deux fois moins rare en Mode Infini */
+  const count = (stall, extra) => { let n = 0; for (let k = 1; k <= 1500; k++) if (E12.openShop({...base, ...extra, rng: k * 7919}, Runes.starters(), stall).shop.arcana.some(a => a.id === 'reflet')) n++; return n / 1500; };
+  const small = count('combat'), big = count('guardian'), deep = count('guardian', {infinite: true});
+  assert.ok(small > .005 && small < .04 && big > .04 && big < .11 && deep > big * 1.5, `${small} ${big} ${deep}`);
+});
+test('v12.10 : le plus gros lancer de la run est gardé (total d’une barre lancée)', () => {
+  const r0 = run(); assert.equal(r0.stats.maxLaunch || 0, 0);
+  const done = E12.finishCombat(r0, {...E12.startCombat(r0, 'loup', 1), over: 'win', stats: {...E12.startCombat(r0, 'loup', 1).stats, maxHit: 40, maxLaunch: 130}});
+  assert.equal(done.stats.maxLaunch, 130);
+  const old = E12.finishCombat({...r0, stats: {...r0.stats, maxLaunch: undefined}}, {...E12.startCombat(r0, 'loup', 1), over: 'win'});
+  assert.ok(Number.isFinite(old.stats.maxLaunch), 'une ancienne sauvegarde sans ce champ reste saine');
 });

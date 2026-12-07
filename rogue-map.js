@@ -3,7 +3,13 @@
    Tout dépend d'une graine : la même graine redonne exactement la même carte (sauvegarde et tests). */
 const RogueMap = (() => {
   /* v12.5 : l'Abîme (après le Boss final) multiplie les PV des ennemis par 4 à chaque étage, leurs coups par 1,2 */
-  const FLOORS = 12, MID = 6, INFINITE_GROWTH = 4, INFINITE_DMG = 1.2, FLOOR_GROWTH = .09;
+  const FLOORS = 12, MID = 6, FLOOR_GROWTH = .09;
+  /* v12.10 « Mode Infini » : un cycle = 3 étages, clos par un Boss. Les PV sont multipliés à CHAQUE étage par INFINITE_GROWTH + INFINITE_ACCEL × (cycle − 1) :
+     ×1,8 par étage au cycle 1, ×2,3 au cycle 2, ×2,8 au cycle 3... la courbe s'accélère (centaines de milliers, millions, milliards, puis e12).
+     Les coups, eux, ne prennent que +12 % par cycle : on perd contre le mur de PV, pas sur un coup fatal. */
+  const CYCLE = 3, INFINITE_GROWTH = 1.8, INFINITE_ACCEL = .5, INFINITE_DMG = 1.12;
+  const cycleOf = floor => floor > FLOORS ? Math.ceil((floor - FLOORS) / CYCLE) : 0;
+  const growth = cycle => INFINITE_GROWTH + INFINITE_ACCEL * (Math.max(1, cycle) - 1);
   const MOBS = ['loup', 'golem', 'araignee', 'sentinelle', 'spectre'];
   const ELITES = ['chevalier', 'hydre', 'alchimiste'];
   /* BOSSES : ceux des Catacombes. ALL_BOSSES : tous, pour le Mode Infini (ceux des Biomes compris). */
@@ -98,7 +104,7 @@ const RogueMap = (() => {
   function extend(map) {
     const r = rng(map.rng), floor = map.floors.length + 1;
     let nodes;
-    if ((floor - FLOORS) % 3 === 0) nodes = [{id: `${floor}-0`, floor, col: 0, type: 'boss', enemy: r.pick(ALL_BOSSES), next: []}];
+    if ((floor - FLOORS) % CYCLE === 0) nodes = [{id: `${floor}-0`, floor, col: 0, type: 'boss', enemy: r.pick(ALL_BOSSES), next: []}];
     else nodes = floorNodes(floor, r).map(n => withEnemy(n, r));
     const floors = map.floors.map(list => list.map(n => ({...n, next: [...n.next]})));
     floors.push(nodes);
@@ -107,11 +113,10 @@ const RogueMap = (() => {
     return {...map, rng: r.state, floors};
   }
 
-  /* PV et dégâts des ennemis : +9 % par étage jusqu'au Boss (×2 à l'étage 12), puis ×4 par étage dans l'Abîme (v12.5) */
-  const scale = floor => floor <= FLOORS ? 1 + FLOOR_GROWTH * (floor - 1)
-    : (1 + FLOOR_GROWTH * (FLOORS - 1)) * Math.pow(INFINITE_GROWTH, floor - FLOORS);
-  /* Dégâts des ennemis : comme les PV jusqu'au Boss, puis +20 % par étage seulement en Mode Infini (les PV montent plus vite que les coups : on perd à l'usure, pas sur un coup fatal au tour 1) */
-  const scaleDmg = floor => floor <= FLOORS ? scale(floor) : scale(FLOORS) * Math.pow(INFINITE_DMG, floor - FLOORS);
+  /* PV des ennemis : +9 % par étage jusqu'au Boss (×2 à l'étage 12), puis la courbe du Mode Infini (v12.10) */
+  const scale = floor => { if (floor <= FLOORS) return 1 + FLOOR_GROWTH * (floor - 1); let x = 1 + FLOOR_GROWTH * (FLOORS - 1); for (let f = FLOORS + 1; f <= floor; f++) x *= growth(cycleOf(f)); return x; };
+  /* Dégâts des ennemis : comme les PV jusqu'au Boss, puis +12 % par cycle seulement en Mode Infini */
+  const scaleDmg = floor => floor <= FLOORS ? scale(floor) : scale(FLOORS) * Math.pow(INFINITE_DMG, (floor - FLOORS) / CYCLE);
 
   const node = (map, id) => map.floors.flat().find(n => n.id === id) || null;
   const choices = (map, currentId) => currentId ? (node(map, currentId)?.next || []).map(id => node(map, id)) : map.floors[0].slice();
@@ -138,7 +143,7 @@ const RogueMap = (() => {
     return problems;
   }
 
-  return {FLOORS, MID, MOBS, ELITES, BOSSES, ALL_BOSSES, TYPES, INFINITE_GROWTH, INFINITE_DMG, rng, step, generate, extend, scale, scaleDmg, node, choices, validate};
+  return {FLOORS, MID, MOBS, ELITES, BOSSES, ALL_BOSSES, TYPES, CYCLE, INFINITE_GROWTH, INFINITE_ACCEL, INFINITE_DMG, cycleOf, growth, rng, step, generate, extend, scale, scaleDmg, node, choices, validate};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueMap;

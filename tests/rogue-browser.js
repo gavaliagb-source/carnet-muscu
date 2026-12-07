@@ -464,7 +464,7 @@ async function main() {
     assert.ok(await page.evaluate(() => !!document.querySelector('#rogue .dnjpopin') && /Sceau du Vide/.test(document.querySelector('#rogue .dnjpopin').innerText)));
     await page.click('#rogue .dnjpop');
     await page.evaluate(() => { S.rogue.keys = 2; RogueUI._endRun('quit'); });
-    assert.ok(/Victoire/.test(await page.locator('#rogue .dnjfin').innerText()) && /Palier 4 ouvert/.test(await page.locator('#rogue').innerText()) && /Abîme/.test(await page.locator('#rogue').innerText()), 'v12.5 : la fin de run parle de l’Abîme');
+    assert.ok(/Fin du Mode Infini/i.test(await page.locator('#rogue .dnjfin').innerText()) && /Donjon vaincu/.test(await page.locator('#rogue .dnjfin').innerText()) && /Palier 4 ouvert/.test(await page.locator('#rogue').innerText()), 'v12.10 : la fin de run parle du Mode Infini');
     assert.deepEqual(await page.evaluate(() => [S.rogue.last.relics, [...document.querySelectorAll('#rogue .dnjlastrel img')].map(x => x.getAttribute('src').replace(/.*\/|\.webp/g, ''))]), [['sceau'], ['relic_sceau']], 'le récapitulatif de la run montre ses Reliques');
     /* Rejouer en un toucher : une nouvelle run démarre, une Clé est dépensée */
     await page.click('#rogue [data-rg="replay"]');
@@ -1763,15 +1763,41 @@ async function main() {
       assert.equal(clash, false, `bandeau Overkill sans chevauchement en ${w} × ${h}`);
       await page.waitForFunction(() => S.rogue.run && S.rogue.run.phase === 'reward', null, {timeout: 20000});
     }
-    /* Boss final : Terminer la run (Victoire) ou Continuer dans l'Abîme ; le meilleur étage d'Abîme est gardé */
+    /* v12.10 Mode Infini : Victoire validée, deux boutons, badge, Biome qui change, PV en grands nombres, écran de fin et records */
     await page.setViewportSize({width: 390, height: 844});
-    await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.pending = null; r.phase = 'bossWin'; r.floor = 12; RogueUI.draw(); });
-    assert.deepEqual(await page.evaluate(() => [document.querySelector('#rogue [data-rg="cash"]').innerText.trim(), document.querySelector('#rogue [data-rg="infinite"]').innerText.trim()]), ['Terminer la run (Victoire)', 'Continuer dans l’Abîme']);
+    await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.pending = null; r.phase = 'bossWin'; r.floor = 12; r.bossDown = true; r.infinite = false; r.biome = 'catacombes'; delete r.home; while (r.map.floors.length > 12) r.map.floors.pop(); S.rogue.abyss = 0; S.rogue.bestLaunch = 0; RogueUI.draw(); });
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjfoot .dnjbtn')].map(b => b.innerText.trim())), ['Continuer en Mode Infini', 'Retour au menu']);
+    assert.ok(/Victoire est validée/.test(await page.locator('#rogue').innerText()) && !/Abîme/.test(await page.locator('#rogue').innerText()));
     await page.click('#rogue [data-rg="infinite"]');
-    assert.ok(/Abîme/i.test(await page.evaluate(() => document.getElementById('rogue').textContent)), 'la carte annonce l’Abîme');
-    await page.evaluate(() => { const r = S.rogue.run; r.floor = 15; S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('lose'); });
-    assert.deepEqual(await page.evaluate(() => [S.rogue.abyss, S.rogue.last.abyss, S.rogue.last.abyssRecord]), [3, 3, true], 'record de l’Abîme : étage 3');
-    assert.ok(/Record de l’Abîme : étage 3/.test(await page.locator('#rogue').innerText()));
+    assert.deepEqual(await page.evaluate(() => { const r = S.rogue.run, b = document.querySelector('#rogue .dnjtop .dnjinf'), tb = document.querySelector('#rogue .dnjtop').getBoundingClientRect(), g = document.querySelector('#rogue .dnjtop .dnjgold').getBoundingClientRect(); return [r.infinite, r.home, r.biome, r.map.floors.length, r.phase, b && b.textContent, g.right <= innerWidth && g.left >= tb.left]; }), [true, 'catacombes', 'givre', 13, 'map', 'Infini 1', true], 'cycle 1 : un nouveau Biome, le badge Infini, et le Biome de départ gardé');
+    /* un combat du cycle 3 : PV ennemis en grands nombres, badge visible et barre du haut dans l'écran, même sur 360 px */
+    await page.setViewportSize({width: 360, height: 640});
+    await page.evaluate(() => { const E = RogueEngine, r = S.rogue.run; for (let k = 0; k < 8; k++) Object.assign(r, E.endless(r)); r.floor = 21; r.phase = 'combat'; r.nodeType = 'boss'; const c = E.startCombat(r, r.map.floors[20][0].enemy, 21); S.rogue.combat = c; RogueUI.draw(); });
+    await page.waitForTimeout(300);
+    const deep = await page.evaluate(() => { const c = S.rogue.combat, tb = document.querySelector('#rogue .dnjtop'), kids = [...tb.children].map(n => n.getBoundingClientRect()); return {hp: c.enemy.maxHp, txt: document.querySelector('#rogue [data-rg-ehpt]').textContent, badge: document.querySelector('#rogue .dnjtop .dnjinf').textContent, fit: kids.every(b => b.left >= 0 && b.right <= innerWidth + 1), biome: S.rogue.run.biome, home: S.rogue.run.home}; });
+    assert.ok(deep.hp >= 1e6 && /^[\d.,]+(M|B|T) \/ [\d.,]+(M|B|T)$/.test(deep.txt), 'PV du Boss du cycle 3 formatés comme les dégâts : ' + JSON.stringify(deep));
+    assert.deepEqual([deep.badge, deep.fit, deep.biome, deep.home], ['Infini 3', true, 'neant', 'catacombes']);
+    await page.setViewportSize({width: 390, height: 844});
+    /* chute en Mode Infini : écran dédié, étage atteint, plus gros lancer, records */
+    await page.evaluate(() => { const r = S.rogue.run; r.stats.maxLaunch = 2345678; r.stats.maxHit = 900000; S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('lose'); });
+    assert.deepEqual(await page.evaluate(() => [S.rogue.abyss, S.rogue.last.abyss, S.rogue.last.abyssRecord, S.rogue.bestLaunch, S.rogue.last.launchRecord, S.rogue.last.biome]), [9, 9, true, 2345678, true, 'catacombes'], 'records : étage Infini 9 et meilleur lancer');
+    { const txt = await page.locator('#rogue').innerText(); assert.ok(/Fin du Mode Infini/i.test(txt) && /cycle 3/.test(txt) && /2\.3M/.test(txt) && /Nouveau record : étage Infini 9/.test(txt) && /Nouveau record : lancer de 2\.3M/.test(txt) && !/Abîme/.test(txt) && !/Défaite/i.test(txt), 'écran « Fin du Mode Infini » : ' + txt.slice(0, 400)); }
+    await page.click('#rogue [data-rg="hall"]'); await page.waitForTimeout(250);
+    await page.evaluate(() => { const b = [...document.querySelectorAll('#rogue [data-rg="htab"]')].find(x => /Progression/.test(x.textContent)); if (b) b.click(); }); await page.waitForTimeout(200);
+    { const txt = await page.locator('#rogue').innerText(); assert.ok(/Meilleur étage Infini/i.test(txt) && /Meilleur lancer/i.test(txt) && /2\.3M/.test(txt), 'le hall garde les records'); }
+    /* une run suivante moins bonne ne bat aucun record */
+    await page.evaluate(() => { S.rogue.keys = 3; const b = document.querySelector('#rogue [data-rg="htab"]'); if (b) b.click(); }); await page.waitForTimeout(200); await page.click('#rogue [data-rg="start"]'); await page.waitForTimeout(500);
+    await page.evaluate(() => { const r = S.rogue.run; r.stats.maxLaunch = 50; RogueUI._endRun('lose'); });
+    assert.deepEqual(await page.evaluate(() => [S.rogue.abyss, S.rogue.bestLaunch, S.rogue.last.launchRecord, S.rogue.last.abyssRecord]), [9, 2345678, false, false]);
+    /* Arcane du Reflet : fiche lisible, icône de secours, et la copie arrive dans la barre */
+    await page.click('#rogue [data-rg="replay"]'); await page.waitForTimeout(500);
+    await page.evaluate(() => { const E = RogueEngine, r = S.rogue.run; r.gold = 200; r.runes = RogueRunes.fit([{id: 'echo'}]); const o = E.openShop(r, RogueRunes.starters(), 'guardian'); o.shop.arcana = [{id: 'reflet', price: 45, sold: false}]; Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}, phase: 'shop', nodeType: 'combat'}); RogueUI.draw(); });
+    await page.waitForTimeout(250); await page.evaluate(() => { document.querySelector('#rogue .dnjstall').scrollTop = 9999; });
+    await page.click('#rogue [data-rg="tip"][data-k="k0"]'); await page.waitForTimeout(150);
+    assert.ok(/Arcane du Reflet/.test(await page.locator('#rogue .dnjpopin').innerText()) && /copie d’une de tes Runes/.test(await page.locator('#rogue .dnjpopin').innerText()));
+    await page.click('#rogue .dnjpopf [data-rg="buyarcuse"]'); await page.waitForTimeout(250);
+    assert.deepEqual(await page.evaluate(() => [S.rogue.run.runes.filter(Boolean).map(x => x.id), S.rogue.run.gold]), [['echo', 'echo'], 155], 'le Reflet a copié la Rune');
+    await page.evaluate(() => { S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); });
 
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
