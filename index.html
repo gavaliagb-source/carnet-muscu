@@ -3193,7 +3193,7 @@ function startWorkout(rid) {
   const r = S.routines.find(x => x.id === rid); if (!r) return;
   S.active = {routineId: r.id, routineName: r.name, start: new Date().toISOString(),
     exercises: r.exercises.map(e => { const sets = mkSetsFromRoutine(e, lastFor(e.name)); return {name: e.name, orig: e.name, n0: sets.length, n0w: sets.filter(s => s.t !== 'W').length, ss: e.ss, rest: e.rest, note: '', target: {...e}, sets}; })};
-  ggInject(S.active); save(); openWorkout(); setTimeout(mentorSay, 1200); ghostNight(); try { if (frOn()) frQueue(false); } catch (e) {} setTimeout(frGo, 2500);
+  ggInject(S.active); save(); openWorkout(); setTimeout(mentorSay, 1200); ghostNight(); try { if (frOn()) frQueue(false); } catch (e) {} setTimeout(() => liveSync(true), 300); setTimeout(frGo, 2500);
 }
 /* Mes amis sont prévenus que je commence une séance (un petit message dans leur boîte, lu par leur téléphone même appli fermée) */
 async function frGo() {
@@ -9927,6 +9927,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.15.7', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Amis en direct : quand tu reviens dans l’appli, la connexion est rouverte tout de suite. Un ami qui commence sa séance apparaît dans « En direct » sans avoir à fermer et rouvrir l’appli.", "Ta séance est annoncée à tes amis dès que tu la démarres."], en: ["Live friends: when you come back to the app, the connection reopens right away. A friend who starts a workout shows up under “Live” without closing and reopening the app.", "Your friends see your workout as soon as you start it."]},
   {v: '12.15.6', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Le message « Synchronisé depuis ton autre appareil » ne s’affiche plus à chaque ouverture : il apparaît seulement quand une donnée venue d’un autre appareil change vraiment ton carnet.", "Correction d’une erreur au premier affichage de l’écran Muscu."], en: ["The “Synced from your other device” message no longer shows every time you open the app. It only appears when data from another device actually changes your log.", "Fixed an error when the Workout screen first loads."]},
   {v: '12.15.4', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Boutique : les Reliques ne sont plus coupées à droite à côté de ton Or. Si la ceinture manque de place, ses pastilles se resserrent, puis les places de potion vides se cachent : toutes tes Reliques restent visibles en entier, sans défiler."], en: ["Shop: Relics are no longer cut off on the right next to your Gold. When the belt runs out of room, its icons tighten up, then empty potion slots hide: all your Relics stay fully visible, no scrolling."]},
   {v: '12.15.3', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon, retouches après un vrai test sur téléphone. Le halo doré des dés qui forment ta combinaison est bien visible, même sur une face Or ou Surcharge. Les Reliques ne sont plus rognées en haut de la Boutique. La carte du Biome garde la même taille, avec une description courte.", "Lancer la barre : toucher le bouton plusieurs fois pendant l’animation ne relance plus rien et n’accélère plus le combat. Toucher ailleurs l’accélère toujours.", "Boutique : relancer les Runes propose de nouvelles Runes au lieu de ramener sans cesse les mêmes.", "Aide des dés en 3 onglets (Ton tour, Combos, Règles), avec des étiquettes et les chiffres clés, derrière une icône de livre. Textes des Runes raccourcis, et chaque Rune qui grandit affiche sa valeur du moment sur sa tuile (×1,6, +12…).", "Une face transformée, trempée ou scellée se révèle avec une petite animation. Grimoire : filtres par statut, rareté et famille. À l’entrée d’une run, la carte montre d’abord le Boss, puis glisse jusqu’aux salles à choisir."], en: ["Dungeon, fixes after a real phone test. The gold glow on the dice in your combination stands out, even on a Gold or Overload face. Relics are no longer clipped at the top of the Shop. The Biome card keeps the same size, with a short description.", "Launch the bar: tapping the button again and again during the animation no longer launches anything or speeds the fight up. Tapping elsewhere still speeds it up.", "Shop: rerolling the Runes brings fresh ones instead of the same ones over and over.", "Dice help in 3 tabs (Your turn, Combos, Rules), with tags and the key numbers, behind a book icon. Shorter Rune texts, and every Rune that grows shows its current value on its tile (×1.6, +12…).", "A face that gets transformed, tempered or sealed now reveals itself with a short animation. Grimoire: filters by status, rarity and family. When a run starts, the map shows the Boss first, then slides down to the rooms you can pick."]},
@@ -11906,7 +11907,11 @@ function fbWatch() {
       if (prev && prev.raw === raw && (prev.d.h || '') === hd && JSON.stringify(prev.live || null) === JSON.stringify(live)) return; // rien de nouveau : pas de rechargement de la page
       let d; try { d = cardIn(JSON.parse(raw), hd); } catch (e) { return; } if (!d) return;
       frData[c] = {d, raw, t: Date.now(), live}; frSocMerge(c); if (f) { f.n = d.name; f.gone = false; f.err = ''; } fbRerender();
-    }, e => { const f = FRS().list.find(x => x.c === c); if (f) f.err = e.code || e.message; });
+    }, e => {
+      const f = FRS().list.find(x => x.c === c); if (f) f.err = e.code || e.message;
+      /* 12.15.7 : une écoute coupée par une erreur ne revenait qu'en relançant l'appli ; on la recrée plus tard. */
+      delete fbSubs[c]; clearTimeout(fbWatch.retry); fbWatch.retry = setTimeout(fbWatch, 30000);
+    });
   });
   Object.keys(fbSocSubs).forEach(c => { if (!want.includes(c)) { fbSocSubs[c](); delete fbSocSubs[c]; delete frSocPend[c]; } });
   want.forEach(c => {
@@ -12165,6 +12170,7 @@ async function cbSyncBackup(force, pullOnly) {
   let merged = false;
   try {
     const u = await fbSignIn(false);
+    if (fbNetP) await fbNetP; /* connexion Firestore en train d'être rouverte au retour dans l'appli */
     if (!u || !cbOn() || CB() !== c) return false;
     const linked = S.settings.fr?.fbPtr;
     if ((c.uid && c.uid !== u.uid) || (linked?.startsWith('fb:') && linked.slice(3) !== u.uid)) {
@@ -12543,11 +12549,23 @@ async function liveSync(force) {
   const st = liveState(), k = JSON.stringify(st);
   if (!force && k === liveLast && (!st || Date.now() - liveAt < 240000)) return;
   liveLast = k; liveAt = Date.now();
-  try { await fbDb().collection('users').doc(u.uid).set({live: st ? {...st, up: new Date().toISOString()} : null}, {merge: true}); } catch (e) {}
+  try { await fbDb().collection('users').doc(u.uid).set({live: st ? {...st, up: new Date().toISOString()} : null}, {merge: true}); } catch (e) { liveLast = ''; }
 }
+/* 12.15.7 : au retour dans l'appli (Android met la connexion Firestore en veille), on rouvre la connexion.
+   Les écoutes reprennent avec leur jeton de reprise : seuls les documents changés sont relus (quota Spark). */
+let liveHidAt = 0, fbNetP = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { liveHidAt = Date.now(); return; }
+  if (!liveHidAt || Date.now() - liveHidAt < 15000) return;
+  liveHidAt = 0;
+  if (typeof firebase === 'undefined' || !firebase.apps.length || !firebase.auth().currentUser || !navigator.onLine) return;
+  const db = fbDb(); if (typeof db.disableNetwork !== 'function') { fbWatch(); liveSync(true); return; }
+  fbNetP = db.disableNetwork().then(() => db.enableNetwork()).catch(() => {}).then(() => { fbNetP = null; fbWatch(); liveSync(true); });
+});
 setInterval(() => liveSync(false), 5000); // n'écrit que si l'état change (début, nouvelle série, fin) : un ami voit le début en quelques secondes
 const frLw = c => { const d = frData[c] && frData[c].d, w = d && d.lw; if (!w || typeof w !== 'object' || !Array.isArray(w.ex) || !w.ex.length || !(Date.now() - new Date(w.st) < 4 * 3600e3)) return null; return {st: sStr(w.st, 40), n: sStr(w.n, 80), ex: w.ex.slice(0, 25).map(e => e && typeof e === 'object' ? {n: sStr(e.n, 100), ns: sInt(e.ns, 1, 1, 20), r: sNum(e.r), ...(e.k === 'c' ? {k: 'c'} : sRg(e.rg) ? {rg: sRg(e.rg)} : {})} : null).filter(e => e && e.n)}; };
-const frLive = c => { const L = frData[c] && frData[c].live; return L && L.up && Date.now() - new Date(L.up) < 12 * 60000 ? L : null; };
+const frLiveOk = L => !!(L && L.up && Date.now() - new Date(L.up) < 12 * 60000);
+const frLive = c => { const L = frData[c] && frData[c].live; return frLiveOk(L) ? L : null; };
 function liveCard() {
   const fr = FRS(), L = (fr.list || []).map(f => ({f, L: frLive(f.c)})).filter(x => x.L); if (!L.length) return '';
   return `<div class="card livec"><b>🟢 ${T('En direct', 'Live')}</b>${L.map(({f, L: l}) => `<div class="row between" style="margin-top:8px;gap:8px"><span class="small"><b>${esc(f.n || '')}</b> ${l.k === 'st' ? T('s\'étire', 'is stretching') : T('s\'entraîne', 'is training')} · ${esc(l.r)}<br><span class="muted">${l.k === 'st' ? `${T('étirement', 'stretch')} ${l.e}/${l.n}` : `${l.s} ${T('séries', 'sets')} · ${l.e}/${l.n} ${T('exos', 'exercises')}`} · ${T('depuis', 'for')} ${Math.max(1, Math.round((Date.now() - new Date(l.st)) / 60000))} min</span></span>${l.k === 'st' && (l.it || []).length ? `<button class="btn sm primary" data-act="fr-stjoin" data-c="${f.c}">${T('Rejoindre', 'Join')}</button>` : ''}${l.k !== 'st' && frLw(f.c) ? `<button class="btn sm primary" data-act="fr-join" data-c="${esc(f.c)}">${T('Rejoindre', 'Join')}</button>` : ''}<button class="btn sm" data-act="fr-cheer" data-c="${f.c}">🔥 ${T('Encourager', 'Cheer')}</button></div>`).join('')}</div>`;
