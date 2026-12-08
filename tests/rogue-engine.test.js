@@ -438,11 +438,11 @@ test('un vrai combat produit un coup de plus de 1 000 dégâts et débloque Tita
   assert.ok(Engine.unlocksFrom(run(), state).includes('titan'));
 });
 
-test('récompenses (v12.14) : Combat 55–75 Or sans Rune, Élite 75–100 Or et une Rune rare ou épique, Boss 150 Or', () => {
+test('récompenses (v12.15.2) : Combat 67–87 Or sans Rune, Élite 75–100 Or et une Rune rare ou épique, Boss 150 Or', () => {
   for (let seed = 1; seed <= 60; seed++) {
     const base = {...run(), deck: 'marchand', rng: seed, runes: bar('echo')};
     const combat = Engine.rollReward(base, 'combat').reward;
-    assert.ok(combat.gold >= 55 && combat.gold <= 75 && combat.alt === 0);
+    assert.ok(combat.gold >= 67 && combat.gold <= 87 && combat.alt === 0, 'v12.15.2 : 67 à 87 Or');
     assert.deepEqual([combat.offer.length, combat.rune], [0, null], 'v12.14 : plus de Rune après un combat normal');
     assert.ok(!(combat.potion && combat.face), 'jamais une Potion et une face à la fois');
     if (combat.face) assert.ok(Engine.Dice.FACES[combat.face].special);
@@ -1380,11 +1380,11 @@ test('Reliques de Boss : Sablier des Âges et Lame Brisée du Roi', () => {
   assert.equal(Engine.preview(c).noPerfect, true);
 });
 
-test('Paliers (refonte v12.11) : chaque Palier ajoute une vraie règle, l’Or de combat monte de 5 % par Palier (v12.12)', () => {
+test('Paliers (refonte v12.11) : chaque Palier ajoute une vraie règle, l’Or de combat monte de 7 % par Palier (v12.15.2 ; 5 % depuis la v12.12)', () => {
   assert.deepEqual(Engine.tierMods(1), {tier: 1, hp: 1, dmg: 1, heal: 1, reroll: 1, price: 1, fury: 0, big: 1, eternal: 0, bossRoll: 0, curse2: 0, gold: 1});
   const m = Engine.tierMods(10);
   assert.deepEqual([m.hp, m.dmg, m.heal, m.reroll, m.price, m.fury, m.big, m.eternal, m.bossRoll, m.curse2].map(x => Math.round(x * 100) / 100), [1.12, 1.1, .6, 1.25, 1.15, 2, 1.15, .25, 1, 1]);
-  assert.ok(Math.abs(m.gold - 1.45) < 1e-9);
+  assert.ok(Math.abs(m.gold - 1.63) < 1e-9, 'v12.15.2 : ×1,63 au Palier 10');
   assert.equal(Engine.tierMods(99).tier, 10);
   assert.equal(Engine.tierMods(undefined).tier, 1);
   for (let t = 2; t <= 10; t++) assert.ok(Engine.TIER_STEPS[t].text[0].length > 8 && Engine.TIER_STEPS[t].text[1].length > 8);
@@ -1406,7 +1406,7 @@ test('Paliers (refonte v12.11) : chaque Palier ajoute une vraie règle, l’Or d
   assert.deepEqual(Engine.openShop({...at(8), rng: 3}).shop.items.map(i => i.price), s1.items.map(i => i.price));
   const fury = (tier, turn) => Engine.intentView({...Engine.startCombat(at(tier), 'chevalier', 3), turn}).fury;
   assert.deepEqual([fury(6, 5), fury(7, 5), fury(7, 4)], [0, 30, 15], 'v12.12 : Palier 7, Fureur 2 tours plus tôt');
-  assert.equal(Engine.rollReward({...at(6), rng: 2}, 'combat').reward.gold, Math.round(Engine.rollReward({...at(1), rng: 2}, 'combat').reward.gold * 1.25), 'Palier 6 : +25 % d’Or de combat (5 % par Palier)');
+  assert.equal(Engine.rollReward({...at(6), rng: 2}, 'combat').reward.gold, Math.round(Engine.rollReward({...at(1), rng: 2}, 'combat').reward.gold * 1.35), 'Palier 6 : +35 % d’Or de combat (v12.15.2 : 7 % par Palier)');
 });
 
 test('Événements : Fontaine d’Éther, Stèle des Anciens, Marchand d’Ombres', () => {

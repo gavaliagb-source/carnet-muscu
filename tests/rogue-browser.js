@@ -115,7 +115,7 @@ async function main() {
     }
     await page.waitForFunction(() => document.getElementById('rogue')?.dataset.phase === 'reward');
     const run = await page.evaluate(() => S.rogue.run);
-    assert.ok(run.gold >= 165 && run.gold <= 191, `Or de run après un combat (55 à 75, intérêts et prime Combat propre compris) : ${run.gold}`);
+    assert.ok(run.gold >= 177 && run.gold <= 208, `Or de run après un combat (v12.15.2 : 67 à 87, intérêts et prime Combat propre compris) : ${run.gold}`);
     assert.equal(run.stats.wins, 1);
     assert.equal(await page.locator('#rogue [data-rg="take"]').count(), 0, 'v12.14 : plus de Rune après un combat normal');
     const runesBefore = await page.evaluate(() => S.rogue.run.runes.filter(Boolean).length);

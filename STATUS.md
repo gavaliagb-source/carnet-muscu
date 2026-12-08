@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.15-beta (12.15.1)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.15-beta (12.15.2)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -26,7 +26,7 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 | Compagnon (buddy) | Stable | v10.5 : fiche familier (vitrine, frise, cœurs, pouvoirs de raid) |
 | Guilde | Stable | v10.4 : chat de guilde (contraste, réactions, regroupement) |
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
-| Donjon roguelite | Bêta, chantier principal | 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
+| Donjon roguelite | Bêta, chantier principal | 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
 | Infra et tests | En place | 357 tests unitaires (tous en CI, dont `rogue-wave2`), 10 suites navigateur (dont `stretch-video-browser`) |
 
@@ -41,7 +41,7 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 - **Donjon, Vague 2 (publiée en 12.15.0)** : 13 nouvelles Runes (Étincelle, Contagion, Embuscade, Aimant, Martyr, Débordement, Pivot, Prisme `arcenciel`, Réserve, Venin Pur, Rempart Vivant, Écho des Extrêmes, Cadence) ; Élan (+3 aux Épées par Épée jouée) et Alambic (+15 % par Potion) réécrites, mêmes identifiants. Faces rares (Boosters de la Boutique seulement, 30 % de chances en dernière place) : Caméléon (ancien Joker, renommé), Miroir, Sanglante (×3 au lieu du ×2 demandé, choix du propriétaire).
 - **Audit des Runes (publié en 12.15.1)** : nerfs (Client Fidèle +5 et 10 fois au plus, Scalpel, Frénésie, Midas, Vide Fertile, Marteau-Bouclier, Acharnement, Sablier Éternel 25, Cambrioleur −2, Résonance Épées seules à 40 %, Déferlante 3 fois par combat) et hausses (Lame 14, Venin Pur +50 % de Poison, critiques du Poison pour Midas/Scalpel/Chat Noir, Embuscade, Prisme, Cadence, Exécution, Épines, Tempête, Alambic, Rempart Vivant, Avarice, Lingot, Œuf, Épuration, Banquier +5 Or). Débordement ne dépense plus le Bouclier, Écho Runique copie à gauche, Armure Vivante Commune. Boutique : poids 45/43/Épiques 4 à 12 selon les Épiques débloquées (`epicW`), Épiques 78 à 93 Or, Autel limité aux Épiques débloquées.
   - Solo des Runes modifiées : toutes entre 40 et 79 % (Sablier Éternel 74 %, Client 73 %, Résonance 74 %, Déferlante 70 %). Restent au-dessus de 78 % : Cavendish 90 % (mesure irréaliste, donnée au départ), trio Lame + Vampire + Faucheuse 94 %, Martyr + Titan 81 %.
-  - **Difficulté globale en hausse** : Palier 1 expert 47 % (53 % en 12.15.0, 58 % en v12.14) ; Biomes 45 à 53 % ; Paliers 1 à 10 de 52 % à 24 %. Cause : les Runes fortes que le joueur simulé achetait sont nerfées, et les Épiques sont plus rares et plus chères.
+  - **Difficulté recalée en 12.15.2** : Or des combats normaux 67 à 87 (55 à 75 avant) et +7 % d'Or par Palier (5 % avant), PV ennemis inchangés. Simulation (joueur expert) : Palier 1 de 47 à 57 % (Biomes 52 à 66 %), Paliers 1 à 8 entre 50 et 59 %, Palier 9 48 %, Palier 10 40 % (24 % avant). Essais écartés : +15 Or seul (Palier 10 à 26 %), +25 Or (Palier 1 à 64 %), PV −5 % (Palier 1 au-dessus de 60 %), +10 %/Palier (Palier 10 à 52 %).
   - CI verte (357 unitaires, 10 suites navigateur). Attention : `data-integrity.js` (conflit entre deux appareils, ligne 532) échoue au hasard depuis le 8 décembre, même sans changement de code ; il a fallu relancer la CI plusieurs fois. À corriger côté Sauvegarde et synchro.
   - Nombreuses Runes « faibles » non mesurables par le joueur simulé (pas de familier, relance toujours, ne vend pas, ne place pas ses dés).
   - CI verte (unitaires et 10 suites navigateur). En attendant leurs images, Miroir reprend l'illustration de l'Écho et Sanglante celle de la Berserk (teintes changées).
@@ -55,15 +55,14 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
-1. Test réel de la 12.15.1 (Boutique, nouvelles valeurs) et de la 12.15 : Aimant + Écho des Extrêmes, Miroir sur un dé en Verre, Débordement, Booster avec une face rare.
-2. Décider si l'on compense la hausse de difficulté (Palier 1 à 47 %) : par exemple −8 % de PV ennemis (`TUNE.hp`) ou Or de combat un peu plus haut, à valider par simulation.
-3. Test réel de la 12.14.5 : une vraie vidéo YouTube passée dans Gemini (étirements, puis musculation), boutons vidéo qui s'ouvrent au bon moment dans l'appli YouTube ; Étirement libre avec écran verrouillé.
-4. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
-5. Recevoir quelques journaux de run v12.15 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
-6. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
-7. Illustrations des Runes des Vagues 1 et 2 et des faces Miroir et Sanglante, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.
-8. Décider du sort du trio de Saignement (94 %, renforcé par la Lame à 14) et de Martyr + Titan.
-9. Sortie Play Store : version affichée 1.0.0, fichier `.aab`, tests sur téléphone et montre.
+1. Test réel des 12.15.x (Or des combats, Boutique, nouvelles valeurs) : Aimant + Écho des Extrêmes, Miroir sur un dé en Verre, Débordement, Booster avec une face rare.
+2. Test réel de la 12.14.5 : une vraie vidéo YouTube passée dans Gemini (étirements, puis musculation), boutons vidéo qui s'ouvrent au bon moment dans l'appli YouTube ; Étirement libre avec écran verrouillé.
+3. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
+4. Recevoir quelques journaux de run v12.15 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
+5. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
+6. Illustrations des Runes des Vagues 1 et 2 et des faces Miroir et Sanglante, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.
+7. Décider du sort du trio de Saignement (94 %, renforcé par la Lame à 14) et de Martyr + Titan.
+8. Sortie Play Store : version affichée 1.0.0, fichier `.aab`, tests sur téléphone et montre.
 
 ## Rappels permanents
 - Répondre en français ; pas d'émoji dans l'interface ; jamais de secret dans le dépôt.

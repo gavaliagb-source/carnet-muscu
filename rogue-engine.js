@@ -117,7 +117,8 @@ const RogueEngine = (() => {
   const BOSS_RELICS = Object.keys(RELICS).filter(id => RELICS[id].boss), SHOP_RELICS = Object.keys(RELICS).filter(id => !RELICS[id].boss);
   /* Paliers de difficulté : chaque Palier ajoute UNE règle à celles d'avant. L'Or gagné en combat monte de 8 % par Palier. */
   /* v12.12 : +5 % d'Or de combat par Palier (8 % avant) : l'excès d'Or rendait les Paliers 6 à 8 plus faciles que le 5 */
-  const TIER_MAX = 10, TIER_GOLD = .05;
+  /* v12.15.2 : +7 % d'Or par Palier (5 % avant), pour garder le Palier 10 autour de 40 % de victoire */
+  const TIER_MAX = 10, TIER_GOLD = .07;
   /* v12.11 : Paliers refondus. Fini les doublons « encore +PV / encore +dégâts » : chaque Palier ajoute une vraie règle, Malédictions et Affixes compris. */
   const TIER_STEPS = [null, null,
     {hp: .12, text: ['Ennemis : +12 % de PV', 'Enemies: +12% HP']},
@@ -1371,7 +1372,8 @@ const RogueEngine = (() => {
     return Runes.fit(list, extra);
   }
   /* Récompense d'une case : Or, et choix de Runes parmi celles que le joueur a débloquées (jamais une Rune déjà équipée) */
-  const REWARD = {combat: [55, 75], face: .18, elite: [['rare', 60], ['epic', 40]], guardian: [['rare', 30], ['epic', 70]]};
+  /* v12.15.2 : Or des combats normaux 67 à 87 (55 à 75 avant) : compense les Épiques plus chères (simulation : Palier 1 de 47 à 57 %) */
+  const REWARD = {combat: [67, 87], face: .18, elite: [['rare', 60], ['epic', 40]], guardian: [['rare', 30], ['epic', 70]]};
   /* Pose la face spéciale d'un butin sur un dé (comme un Booster de Faces, sans le prix) */
   function giftFace(run, face, die, side) {
     if (!Dice.FACES[face] || !Dice.FACES[face].special) return null;

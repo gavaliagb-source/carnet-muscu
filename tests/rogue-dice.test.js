@@ -1717,7 +1717,7 @@ test('v12.11 Paliers 8, 9, 10 : Runes Éternelles, Relance en moins contre le Bo
   const two = E12.startCombat(run({runes: bar5('echo', 'tempo')}), 'medusa', 1, {flat: true, curse: 'sablier', curse2: 'silence'});
   assert.equal(two.rolls, E12.ROLLS - 1); assert.equal(two.runes[0].off, true); assert.equal(two.curse2, 'silence');
   /* la courbe reste progressive : chaque Palier a un texte, l'Or monte de 8 % par Palier */
-  for (let t = 2; t <= 10; t++) assert.ok(E12.TIER_STEPS[t].text[0].length > 12 && Math.abs(E12.tierMods(t).gold - (1 + .05 * (t - 1))) < 1e-9);
+  for (let t = 2; t <= 10; t++) assert.ok(E12.TIER_STEPS[t].text[0].length > 12 && Math.abs(E12.tierMods(t).gold - (1 + .07 * (t - 1))) < 1e-9, 'v12.15.2 : +7 % par Palier');
 });
 
 /* ---------- v12.12 : Runes délaissées revalorisées ---------- */
