@@ -223,7 +223,7 @@ async function main() {
     await page.evaluate(() => { S.rogue.unlocked = ['titan']; RogueUI.draw(); });
     await page.click('#rogue [data-rg="grimoire"]');
     assert.equal(await phase(), 'grimoire');
-    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 83, 'v12.14 : 83 Runes, dont 5 Légendaires');
+    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 96, 'v12.15 : 96 Runes, dont 5 Légendaires');
     assert.equal(await page.locator('#rogue .dnjh').count(), 8, '7 familles de Runes et les Légendaires');
     assert.equal(await page.locator('#rogue .dnjoffer.grim .dnjrune.rar-legendary').count(), 5, 'les 5 Légendaires ont leur liseré');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjoffer.grim img')].filter(x => !x.getAttribute('src').includes('rune_')).length), 0);

@@ -94,9 +94,10 @@ const RogueUI = (() => {
   };
   const FACE_TAG = {epee2: '×2', surcharge2: '×2', poison2: '×2', lingot: '×3', berserk: '×2,5', sanglante: '×3'};
   /* Chaque face a son illustration. Sans image, on retombe sur l'icône. */
-  const FACE_ART = {};
+  /* v12.15 : en attendant leurs illustrations, la Face Miroir reprend celle de la Face Écho (teinte changée) et la Sanglante celle de la Berserk (avec ×3) */
+  const FACE_ART = {miroir: 'face_echo', sanglante: 'face_berserk'};
   const faceHtml = (f, size = 30) => { const d = E.Dice.FACES[f] || E.Dice.FACES.epee, k = KIND_I[d.kind], file = FACE_ART[f] || 'face_' + f;
-    if (ART.has(file)) return `<span class="dnjface img" style="--fc:${k[1]}">${art(file, '')}${FACE_ART[f] && FACE_TAG[f] ? `<u>${FACE_TAG[f]}</u>` : ''}</span>`;
+    if (ART.has(file)) return `<span class="dnjface img${f === 'miroir' || f === 'sanglante' ? ' alt-' + f : ''}" style="--fc:${k[1]}">${art(file, '')}${FACE_ART[f] && FACE_TAG[f] ? `<u>${FACE_TAG[f]}</u>` : ''}</span>`;
     return `<span class="dnjface${d.curse ? ' void' : ''}" style="--fc:${k[1]}">${i(k[0], size)}${FACE_TAG[f] ? `<u>${FACE_TAG[f]}</u>` : f === 'epineux' ? `<u>${i('combat', 11)}</u>` : ''}</span>`; };
   const kindName = k => k === 'J' ? name(E.Dice.FACES.joker.name) : name(E.Dice.FACES[E.Dice.KINDS[k]].name);
   const comboText = (id, levels) => name(E.Dice.COMBOS[id].desc).replace('#', num(E.Dice.multOf(levels, id)));
@@ -1829,6 +1830,8 @@ const RogueUI = (() => {
 .dnjrune.ed-prisme:after{background:linear-gradient(115deg,#ff5fa255,#ffd86055 25%,#5fffb055 50%,#5fb8ff55 75%,#c57bff55);background-size:300% 100%;animation-duration:3.4s}
 @keyframes dnjSheen{from{background-position:130% 0}to{background-position:-130% 0}}
 .dnjedl{display:block;margin-top:2px}
+.dnjface.alt-miroir img{filter:hue-rotate(150deg) saturate(1.4)}
+.dnjface.alt-sanglante img{filter:hue-rotate(-25deg) saturate(1.6) brightness(.9)}
 .dnjrare{font-style:normal;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(192,132,252,.2);color:#e9d5ff;margin-left:4px;vertical-align:1px}
 .dnjpop{position:absolute;inset:0;z-index:60;background:#05060acc;display:flex;align-items:center;justify-content:center;padding:22px;animation:dnjIn .14s ease both}
 .dnjpopin{width:100%;max-width:340px;background:#1b1f26;border:1px solid #3a4050;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 22px 50px -10px #000}.dnjpopin>b{font-size:16px}.dnjpopin small{font-size:13px;line-height:1.4;color:#c9cfd8}.dnjpopin em{font-style:normal;font-size:11.5px;color:#8d95a3}
