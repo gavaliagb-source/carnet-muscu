@@ -197,15 +197,15 @@ const RogueEngine = (() => {
   const POISON = .8, POTION_BOOST = 1.5, GUARDIAN_HP = TUNE.guardianHp;
   /* Biomes : un décor, un Boss attitré, une règle et des familles de Runes favorisées. Les Catacombes sont le mode classique. */
   const BIOMES = {
-    catacombes: {name: ['Les Catacombes Runiques', 'The Runic Catacombs'], rule: ['Mode classique', 'Classic mode'], boss: null, loot: [],
+    catacombes: {name: ['Les Catacombes Runiques', 'The Runic Catacombs'], rule: ['Mode classique', 'Classic mode'], short: ['Aucune règle en plus, Boss au hasard.', 'No extra rule, random Boss.'], boss: null, loot: [],
       desc: ['Aucune règle spéciale. Le Boss est tiré au hasard parmi les trois.', 'No special rule. The Boss is drawn at random among the three.']},
-    givre: {name: ['La Crypte de Givre', 'The Frost Crypt'], rule: ['Froid Mordant', 'Biting Cold'], boss: 'blizzard', loot: ['fort', 'echo'], shield: .15, cold: .9,
+    givre: {name: ['La Crypte de Givre', 'The Frost Crypt'], rule: ['Froid Mordant', 'Biting Cold'], short: ['Bouclier au départ, −10 % de dégâts avant ta 1re Parade.', 'Shield at the start, −10% damage until your 1st Parry.'], boss: 'blizzard', loot: ['fort', 'echo'], shield: .15, cold: .9,
       desc: ['Tu commences chaque combat avec du Bouclier (15 % de tes PV max), mais tes attaques font −10 % de dégâts tant que tu n’as pas joué une Parade dans le combat.', 'You start every fight with Shield (15% of your max HP), but your attacks deal −10% damage until you have played a Parry in the fight.'],
       lootText: ['Runes de Garde et de Tempo plus fréquentes.', 'Guard and Tempo Runes show up more often.']},
-    forge: {name: ['La Forge Abyssale', 'The Abyssal Forge'], rule: ['Chaleur de l’Enclume', 'Heat of the Anvil'], boss: 'titan_enclume', loot: ['crit', 'sang'], heat: 1.15, campHeal: .2, scrolls: 1,
+    forge: {name: ['La Forge Abyssale', 'The Abyssal Forge'], rule: ['Chaleur de l’Enclume', 'Heat of the Anvil'], short: ['Tout le monde frappe 15 % plus fort.', 'Everyone hits 15% harder.'], boss: 'titan_enclume', loot: ['crit', 'sang'], heat: 1.15, campHeal: .2, scrolls: 1,
       desc: ['Tout le monde frappe 15 % plus fort, toi comme les ennemis. Au Feu de camp, Forger soigne aussi 20 % de tes PV.', 'Everyone hits 15% harder, you and the enemies alike. At the Campfire, Forging also heals 20% of your HP.'],
       lootText: ['Runes de Critique et de Sacrifice plus fréquentes, et un Parchemin de plus en Boutique.', 'Critical and Sacrifice Runes show up more often, and one more Scroll in the Shop.']},
-    neant: {name: ['Le Sanctuaire du Néant', 'The Void Sanctuary'], rule: ['Distorsion Runique', 'Runic Distortion'], boss: 'archonte', loot: ['alch', 'gold'], editions: 2, furyFrom: 4,
+    neant: {name: ['Le Sanctuaire du Néant', 'The Void Sanctuary'], rule: ['Distorsion Runique', 'Runic Distortion'], short: ['Éditions 2 fois plus fréquentes, Fureur dès le tour 4.', 'Editions twice as common, Fury from turn 4.'], boss: 'archonte', loot: ['alch', 'gold'], editions: 2, furyFrom: 4,
       desc: ['Les Éditions spéciales apparaissent 2 fois plus souvent, mais la Fureur des Élites et des Boss commence dès le tour 4 au lieu du tour 5.', 'Special Editions show up twice as often, but Elite and Boss Fury starts on turn 4 instead of turn 5.'],
       lootText: ['Runes d’Alchimie et d’Économie plus fréquentes.', 'Alchemy and Economy Runes show up more often.']}
   };
@@ -1517,14 +1517,17 @@ const RogueEngine = (() => {
   const tokenOpen = (run, x) => !!x.token && (run.tokens || []).includes(x.id);
   const tokenOk = (run, x) => !x.token || (run.tokens || []).includes(x.id);
   const rerollCost = shop => shop.free > 0 ? 0 : Math.round((SHOP.reroll + SHOP.rerollStep * shop.rerolls) * (shop.rerollMult || 1) * (shop.charterReroll || 1));
-  function stock(run, unlocked, r, size = SHOP.size, markup = 1) {
+  /* v12.15.3 : avoid = Runes déjà vues dans cette Boutique (relances). On tire d'abord parmi les jamais vues, puis parmi celles absentes de l'étal
+     qu'on vient de relancer, et seulement en dernier recours une Rune déjà vue. Même nombre de tirages : les Seeds ne bougent pas avant la 1re relance. */
+  const fresh = (list, avoid, last) => { if (!avoid) return list; const a = list.filter(x => !avoid.has(x.id)); if (a.length) return a; const b = last ? list.filter(x => !last.has(x.id)) : []; return b.length ? b : list; };
+  function stock(run, unlocked, r, size = SHOP.size, markup = 1, avoid = null, last = null) {
     const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), pool = Runes.CATALOG.filter(x => (unlocked.includes(x.id) || tokenOpen(run, x)) && tokenOk(run, x) && !owned.has(x.id) && x.rarity !== 'legendary'), items = [];
     /* Chartes : un article de plus (Étal), raretés plus généreuses (Flair) */
     const count = size + (chartered(run, 'etal') ? CHARTERS.etal.size : 0), weights = chartered(run, 'flair') ? CHARTERS.flair.weights : shopWeights(unlocked);
     for (let i = 0; i < count; i++) {
       const rarity = r.weighted(weights), free = pool.filter(x => !items.some(it => it.id === x.id));
-      const options = free.filter(x => x.rarity === rarity);
-      const pick = options.length ? favoured(run, r, options) : free.length ? r.pick(free) : null;
+      const options = fresh(free.filter(x => x.rarity === rarity), avoid, last), rest = fresh(free, avoid, last);
+      const pick = options.length ? favoured(run, r, options) : rest.length ? r.pick(rest) : null;
       if (pick) items.push({id: pick.id, price: priceOf(run, runeCost({id: pick.id}) * markup), sold: false});
     }
     /* Palier 8 : Runes Éternelles, sur un tirage à part */
@@ -1720,8 +1723,9 @@ const RogueEngine = (() => {
   function shopReroll(run, shop, unlocked = Runes.starters()) {
     const cost = rerollCost(shop);
     if (poor(run, cost)) return {error: 'gold'};
-    const r = MapGen.rng(run.rng), items = stock(run, unlocked, r, STALL[shop.stall] ? STALL[shop.stall].runes : SHOP.size, STALL[shop.stall] ? SHOP.markup : 1);
-    const next = {...shop, items, rerolls: shop.rerolls + (shop.free > 0 ? 0 : 1), free: Math.max(0, (shop.free || 0) - 1), spent: shop.spent + cost};
+    const last = new Set(shop.items.map(it => it.id)), seen = new Set([...(shop.seen || []), ...last]);
+    const r = MapGen.rng(run.rng), items = stock(run, unlocked, r, STALL[shop.stall] ? STALL[shop.stall].runes : SHOP.size, STALL[shop.stall] ? SHOP.markup : 1, seen, last);
+    const next = {...shop, items, seen: [...seen, ...items.map(it => it.id)].filter((id, k, all) => all.indexOf(id) === k).slice(-40), rerolls: shop.rerolls + (shop.free > 0 ? 0 : 1), free: Math.max(0, (shop.free || 0) - 1), spent: shop.spent + cost};
     /* v12.5 : Dette d'Or grandit à chaque relance de Boutique */
     const runes = run.runes.map(x => x && x.id === 'dette' ? {...x, n: (x.n || 0) + grow(run)} : x);
     return {run: debtCheck({...run, runes, rng: r.state, gold: run.gold - cost, rerolled: true}, next), shop: next};

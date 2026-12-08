@@ -60,6 +60,7 @@ const RogueUI = (() => {
     weak: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
     snow: '<path d="M2 12h20M12 2v20m8-6-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/>',
     skull: '<path d="m12.5 17-.5-1-.5 1h1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/>',
+    book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
     ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>', check: '<path d="M20 6 9 17l-5-5"/>', star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>'
   };
   const i = (k, sz = 18) => `<svg class="dnji" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k] || ''}</svg>`;
@@ -181,8 +182,42 @@ const RogueUI = (() => {
     return `<span class="dnjrune ${cls}${rune.off ? ' off' : ''}${d.rarity === 'legendary' ? ' rar-legendary' : ''}${rune.stone ? ' stone' : ''}${rune.ed ? ' ed-' + rune.ed : ''}${ART.has('rune_' + rune.id) ? ' art' : ''}" style="--rc:${c}">${art('rune_' + rune.id, i(ARCH[d.arch], 26))}${rune.ed ? `<u>${name(ED_TAG[rune.ed])}</u>` : ''}${rune.et ? `<s class="dnjet" aria-label="${t('Éternelle', 'Eternal')}">${i('lock', 10)}</s>` : ''}${rune.plus ? '<em>+</em>' : ''}${counter(rune)}${runeLabel(d)}</span>`;
   }
   /* Compteur visible sur les Runes qui grandissent : 3/5 pour l'Horloge, le nombre de fois pour les autres */
-  const counter = rune => !R.STACKS.includes(rune.id) ? '' : rune.id === 'horloge' ? `<s>${rune.n || 0}/${R.CLOCK}</s>` : rune.id === 'phenix' ? (rune.on ? `<s>${t('Utilisée', 'Used')}</s>` : '') : rune.n ? `<s>${rune.n}</s>` : '';
-  const statLine = rune => { const st = R.status(rune, scaleOf()); return (st ? `<small class="dnjstat">${esc(name(st))}</small>` : '') + (rune.b ? `<small class="dnjstat">${t(`Gravure : +${Math.round(rune.b * scaleOf().d)} dégâts à chaque coup.`, `Engraving: +${Math.round(rune.b * scaleOf().d)} damage on every hit.`)}</small>` : ''); };
+  /* v12.15.3 : le compteur montre la valeur qui compte. ×1,6 pour un multiplicateur qui grandit, +12 pour un bonus qui s'additionne, 2/5 pour l'Horloge.
+     En combat, les Runes qui grandissent pendant le combat (Élan, Martyr, Rempart Vivant, Alambic, Acharnement, Rempart Ardent, Réserve) affichent leur cumul. */
+  const xTag = m => '×' + num(Math.round(m * 100) / 100);
+  function liveCount(rune) {
+    const c = combat(), r = run(), live = c && r && r.phase === 'combat' && c.runes && c.runes.includes(rune);
+    if (!live) return '';
+    const v = R.amount(rune, scaleOf()), p = c.player || {};
+    switch (rune.id) {
+      case 'elan': return c.swordsPlayed ? '+' + R.fmt(v * c.swordsPlayed) : '';
+      case 'martyr': return c.wounds ? xTag(1 + v * c.wounds) : '';
+      case 'rempart_vivant': return c.walls ? xTag(1 + v * c.walls) : '';
+      case 'alambic': return c.potionsDrunk ? xTag(1 + v * c.potionsDrunk) : '';
+      case 'acharnement': return c.rerollsUsed ? xTag(1 + v * c.rerollsUsed) : '';
+      case 'ardent': return p.shield > 0 && p.maxHp ? xTag(1 + v * p.shield / p.maxHp) : '';
+      case 'tempete': return c.retriggers ? '+' + R.fmt(v * c.retriggers) : '';
+    }
+    return '';
+  }
+  function countText(rune) {
+    const live = liveCount(rune); if (live) return live;
+    if (!R.STACKS.includes(rune.id)) return '';
+    const n = rune.n || 0, v = R.amount(rune, scaleOf());
+    if (rune.id === 'horloge') return `${n}/${R.CLOCK}`;
+    if (rune.id === 'phenix') return rune.on ? xTag(v) : '';
+    if (rune.id === 'petillant') return n ? `${Math.max(0, R.FIZZ - n)}` : '';
+    if (rune.id === 'sablier_eternel') return n ? `${xTag(1 + Math.floor(n / v))} · ${n % v}/${v}` : '';
+    if (!n) return '';
+    if (R.GROWERS.includes(rune.id)) return xTag(1 + v * n);
+    if (rune.id === 'scalpel') return '+' + num(Math.round(v * n * 100) / 100) + '×';
+    if (rune.id === 'dague') return '+' + Math.round(n * scaleOf().d);
+    if (rune.id === 'oeuf') return '+' + (v * n);
+    if (['sangfroid', 'frenesie', 'client', 'marteau'].includes(rune.id)) return '+' + R.fmt(v * n);
+    return String(n);
+  }
+  const counter = rune => { const x = countText(rune); return x ? `<s class="dnjcnt2${x.length > 5 ? ' long' : ''}">${x}</s>` : ''; };
+  const statLine = rune => { const st = R.status(rune, scaleOf()), now = liveCount(rune); return (now ? `<small class="dnjstat">${t(`Ce combat : ${now}`, `This fight: ${now}`)}</small>` : '') + (st ? `<small class="dnjstat">${esc(name(st))}</small>` : '') + (rune.b ? `<small class="dnjstat">${t(`Gravure : +${Math.round(rune.b * scaleOf().d)} dégâts à chaque coup.`, `Engraving: +${Math.round(rune.b * scaleOf().d)} damage on every hit.`)}</small>` : ''); };
   /* Nom du portrait : celui donné par l'ennemi (art), sinon mob_, elite_ ou boss_ suivi de son nom */
   const portrait = id => { const d = E.ENEMIES[id]; return d ? d.art || (d.tier === 'mob' ? 'mob_' : d.tier + '_') + id : ''; };
   const enemyArt = (id, tier) => art(portrait(id), `<span class="dnjph" style="--tc:${TIER[tier]}">${i(tier === 'boss' ? 'boss' : tier === 'elite' ? 'elite' : 'combat', 64)}</span>`);
@@ -568,6 +603,9 @@ const RogueUI = (() => {
     /* Sur l'ennemi : au centre de son portrait, jamais sur ses intentions */
     if (target === '.dnjenemy') { const port = host.querySelector('.dnjport'); if (port) { f.style.left = 38 + Math.random() * 24 + '%'; f.style.top = Math.round(port.offsetTop + port.offsetHeight * (/\bup\b/.test(cls) ? .2 : .5) - 18) + 'px'; } }
     host.appendChild(f); setTimeout(() => f.remove(), 1100);
+    /* v12.15.3 : jamais coupé par le bord de l'écran ; trop long, il passe sur 2 lignes */
+    try { const box = el.getBoundingClientRect(), pad = 8, w = Math.min(f.offsetWidth, box.width - pad * 2); if (f.offsetWidth > box.width - pad * 2) { f.style.whiteSpace = 'normal'; f.style.width = w + 'px'; f.style.textAlign = 'center'; }
+      f.style.animation = 'none'; const rc = f.getBoundingClientRect(); f.style.animation = ''; const over = Math.max(0, box.left + pad - rc.left) - Math.max(0, rc.right - (box.right - pad)); if (over) f.style.marginLeft = Math.round(over) + 'px'; } catch (e) {}
   }
   /* Cascade : la Rune qui agit s'allume et grossit, les autres s'effacent un instant */
   function light(slot) {
@@ -685,7 +723,7 @@ const RogueUI = (() => {
       }
       else if (ev.t === 'gold') { RogueSfx.play('gold'); popRune(ev.compass ? 'boussole' : ev.refine ? 'tri' : ev.spark ? 'etincelle' : 'midas', '+' + ev.amount, 'gold'); float('.dnjtop', ev.clean ? t(`Combat propre : +${ev.amount} Or`, `Clean fight: +${ev.amount} Gold`) : '+' + ev.amount + ' ' + t('Or', 'Gold'), 'gold'); }
       else if (ev.t === 'dusk') { popRune('crepuscule', t('2e fois', 'Again'), 'add'); }
-      else if (ev.t === 'transmute') { RogueSfx.play('buy'); popRune('alchimie', ev.seal ? name(E.Dice.SEALS[ev.seal].name) : matName(ev.mat), 'add'); float('.dnjdicebox', t(`Alchimie Noire : dé ${ev.die + 1}, ${ev.seal ? name(E.Dice.SEALS[ev.seal].name) : matName(ev.mat)}`, `Dark Alchemy: die ${ev.die + 1}, ${ev.seal ? name(E.Dice.SEALS[ev.seal].name) : matName(ev.mat)}`), 'note wide'); await wait(380); }
+      else if (ev.t === 'transmute') { RogueSfx.play('buy'); { const d = el && el.querySelectorAll('.dnjdie')[ev.die]; if (d) { d.classList.remove('morph'); void d.offsetWidth; d.classList.add('morph'); setTimeout(() => d.classList.remove('morph'), 700); } } popRune('alchimie', ev.seal ? name(E.Dice.SEALS[ev.seal].name) : matName(ev.mat), 'add'); float('.dnjdicebox', t(`Alchimie Noire : dé ${ev.die + 1}, ${ev.seal ? name(E.Dice.SEALS[ev.seal].name) : matName(ev.mat)}`, `Dark Alchemy: die ${ev.die + 1}, ${ev.seal ? name(E.Dice.SEALS[ev.seal].name) : matName(ev.mat)}`), 'note wide'); await wait(380); }
       else if (ev.t === 'titan') { popRune('titan', '−' + ev.cost + ' ' + t('PV', 'HP'), 'hurt'); view.php -= ev.cost; float('.dnjme', '−' + ev.cost, 'hurt'); bars(); await wait(160); }
       else if (ev.t === 'familiar') { RogueSfx.play('pop', 6); float('.dnjme', t('Ton familier agit !', 'Your familiar acts!'), 'note'); popRune('familier', '×1,5', 'mul'); await wait(300); }
       else if (ev.t === 'mark') { float('.dnjenemy', t('Marqué', 'Marked'), 'note'); }
@@ -822,10 +860,11 @@ const RogueUI = (() => {
   }
   let pendingAp = 0, frozenNote = null, pactNote = null, gustNote = false, saboNote = null, foeRolled = false;
   /* aim : potion à cible en cours ({slot, id, from}). Rien n'est bu tant que la cible n'est pas choisie. */
-  let aim = null, foeFresh = false;
+  let aim = null, foeFresh = false, dtab = 'tour';
+  const grim = {st: 'all', rar: 'all', arch: 'all'};
   async function doAct(action) {
     const G = st();
-    if (busy || !G.combat) return;
+    if (busy || !G.combat || G.combat.over) return;
     const out = E.act(G.combat, action);
     if (out.error) {
       const why = out.error === 'locked' ? t('Ta barre de Runes est verrouillée pour ce tour.', 'Your Rune bar is locked this turn.') : out.error === 'frozen' ? t('Ce dé est gelé pour ce tour.', 'This die is frozen this turn.') : out.error === 'rolls' ? t('Plus de Relance ce tour.', 'No Reroll left this turn.') : out.error === 'cursed' ? t('Ce dé est maudit pour ce tour : il reste une Face Vide.', 'This die is cursed this turn: it stays a Void face.') : out.error === 'force' ? t('Tu ne peux plus forcer ce tour.', 'You cannot force any more this turn.')
@@ -854,7 +893,7 @@ const RogueUI = (() => {
     /* Nouveau tour : l'ennemi lance ses dés en premier (350 ms), les tiens suivent */
     hurry();
     if (foeRolled) rollFoe();
-    if (action.type === 'volley') { const c2 = combat(); RogueSfx.play('reroll', 5); if (el && c2) tumbleAll([...el.querySelectorAll('.dnjdie')].map((n, k) => [n, k, c2.hand[k] && c2.hand[k].f]), rogueMs(160, S.settings), true); }
+    if (action.type === 'volley') { const c2 = combat(); RogueSfx.play('reroll', 5); if (el && c2) settle = Date.now() + Math.min(900, tumbleAll([...el.querySelectorAll('.dnjdie')].map((n, k) => [n, k, c2.hand[k] && c2.hand[k].f]), rogueMs(160, S.settings), true) * .8); }
     if (saboNote) { const n = saboNote.die + 1; RogueSfx.play(saboNote.k === 'brulure' ? 'hurt' : 'drop');
       float('.dnjdicebox', saboNote.k === 'brulure' ? t(`Brûlure : ton dé n° ${n} te coûtera ${saboNote.dmg} PV si tu ne le relances pas`, `Burn: your die no. ${n} will cost you ${saboNote.dmg} HP unless you reroll it`) : t(`Malédiction : ton dé n° ${n} est une Face Vide ce tour`, `Curse: your die no. ${n} is a Void face this turn`), 'note wide'); saboNote = null; }
     /* Relances bonus du nouveau tour (Parade parfaite, Métronome, Calice) : on le montre, sinon on ne comprend pas pourquoi on en a 3 */
@@ -931,28 +970,42 @@ const RogueUI = (() => {
       return box(esc(name(b.name)), BIO[r.biome][2], `<em>${t('Règle', 'Rule')} : ${esc(name(b.rule))}</em><small>${esc(name(b.desc))}</small>${b.lootText ? `<small>${esc(name(b.lootText))}</small>` : ''}<small>${t('Boss', 'Boss')} : <b>${esc(name(E.ENEMIES[r.map.boss].name))}</b> · ${t('Deck', 'Deck')} : <b>${esc(name((E.DECKS[r.deck] || E.DECKS.aventurier).name))}</b></small>${tierList(r.tier || 1)}`,
         (r.code ? `<button class="dnjbtn" data-rg="copyseed" data-code="${esc(r.code)}">Seed ${esc(r.code)} · ${t('Copier', 'Copy')}</button>` : '') + logBtns()); }
     if (tip === 'dice') { const D = E.Dice, dice = live ? c.dice : D.valid(r.dice) ? r.dice : D.forDeck(r.deck), levels = live ? c.combos : r.combos || {};
-      return box(t('Dés Runiques', 'Runic Dice'), '#eef0f3',
-        `<small>${t('Chaque tour, tes 5 dés sont lancés. Touche ceux que tu gardes, relance les autres (2 fois), puis lance la barre : les Boucliers, les Surcharges, les Épées, le Poison et l’Or s’appliquent dans cet ordre. Chaque Épée est une Attaque de base qui déclenche tes Runes de gauche à droite. Chaque Bouclier est une Parade.', 'Each turn your 5 dice are rolled. Tap the ones you keep, reroll the others (twice), then launch the bar: Shields, Overloads, Swords, Poison and Gold apply in that order. Each Sword is a Basic attack that triggers your Runes left to right. Each Shield is a Parry.')}</small>
-         <small><b style="color:#ff8080">${t('Dés de l’ennemi', 'Enemy dice')}</b> : ${t('Au début de chaque tour, l’ennemi lance ses 5 dés avant toi. Ses dés d’Attaque et de Garde ont des faces plus ou moins fortes (1 à 3 points), et plusieurs dés sur la même face forment une combinaison, comme les tiens : Paire, Double Paire, Brelan, Full, Carré, Quinte. Le résumé sous ses dés donne le total du tour. Briser un dé avec un Sceau d’Entrave peut casser sa combinaison. Touche un dé pour le lire.', 'At the start of each turn the enemy rolls its 5 dice before you. Its Attack and Guard dice have weaker or stronger faces (1 to 3 pips), and several dice on the same face form a combination, like yours: Pair, Two pairs, Three of a kind, Full house, Four of a kind, Five of a kind. The summary under its dice gives the total for the turn. Breaking a die with a Binding seal can ruin its combination. Tap a die to read it.')}</small>
-         <small><b style="color:#ffc857">${t('Potions', 'Potions')}</b> : ${t(`Ta ceinture porte ${E.POTION_SLOTS} potions. Pleine, tu choisis laquelle remplacer ; une potion gagnée en récompense peut aussi devenir +${E.POTION_CASH} Or.`, `Your belt holds ${E.POTION_SLOTS} potions. When it is full you pick which one to replace; a potion won as a reward can also become +${E.POTION_CASH} Gold.`)}</small>
-         <small><b style="color:#c4b5fd">${t('Sabotages', 'Sabotage')}</b> : ${t('Élites, Gardiens et Boss peuvent viser un de tes dés. Gel : il reste sur sa face, impossible de le relancer. Brûlure : tu perds des PV en lançant la barre, sauf si tu relances ce dé avant. Malédiction : il devient une Face Vide pour ce tour, hors combinaison. Un ennemi qui sabote frappe un peu moins fort ce tour-là.', 'Elites, Guardians and Bosses can target one of your dice. Frost: it stays on its face and cannot be rerolled. Burn: you lose HP when you launch the bar, unless you reroll that die first. Curse: it becomes a Void face this turn, outside any combination. An enemy that sabotages hits a little softer that turn.')}</small>
-         <small><b style="color:#fca5a5">${t('Relance forcée', 'Forced reroll')}</b> : ${t(`À 0 Relance, tu peux Forcer : une relance de plus pour ${Math.round(E.FORCE.cost * 100)} % de tes PV max, ${E.FORCE.max} fois par tour au plus, jamais en dessous de 1 PV.`, `At 0 Rerolls you can Force: one more reroll for ${Math.round(E.FORCE.cost * 100)}% of your max HP, ${E.FORCE.max} times per turn at most, never below 1 HP.`)}</small>
-         <small><b style="color:#e0b458">${t('Matériaux', 'Materials')}</b> : ${t('La Trempe de Dé (en Boutique) pose un Matériau sur 2 faces de ton choix, pour toute la run. Seule la face qui sort compte. Verre : face ×2, mais 15 % de chances de se briser après chaque Lancer de barre ; elle redevient alors une face ordinaire. Acier : +15 Bouclier si le dé est verrouillé sur cette face quand tu lances la barre. Lourd : face +50 %, mais le dé reste dessus pour le tour.', 'Die Tempering (in the Shop) sets a Material on 2 faces of your choice, for the whole run. Only the face that comes up counts. Glass: face ×2, but 15% chance to shatter after each Bar launch; it then becomes a plain face again. Steel: +15 Shield if the die is locked on that face when you launch the bar. Heavy: face +50%, but the die stays on it for the turn.')}</small>
-         <small><b style="color:#ef4444">${t('Sceaux de face', 'Face Seals')}</b> : ${t('Un par face, cumulable avec un Matériau. Rouge : la face se déclenche 1 fois de plus. Or : +4 Or quand elle est jouée. Violet : un Arcane la 1re fois du combat où elle est jouée ou relancée.', 'One per face, stacks with a Material. Red: the face triggers 1 more time. Gold: +4 Gold when played. Purple: an Arcanum the 1st time in a fight it is played or rerolled.')}</small>
-         <small><b style="color:#c4b5fd">${t('Faces à synergie', 'Synergy faces')}</b> : ${t('Dans les Boosters de Faces. Écho copie le dé à sa gauche. Croissance gagne +6 dégâts à chaque fois qu’elle est jouée, pour le combat. Berserk frappe ×2,5 mais te coûte 5 % de tes PV max.', 'In Face Boosters. Echo copies the die to its left. Growth gains +6 damage every time it is played, for the fight. Berserk hits ×2.5 but costs you 5% of your max HP.')}</small>
-         <div class="dnjcombos">${D.ORDER.map(id => `<span><b>${esc(name(D.COMBOS[id].name))} <i>${t('Niv.', 'Lv.')} ${D.levelOf(levels, id)}</i></b><em>×${num(D.multOf(levels, id))}</em><small>${esc(comboText(id, levels))}</small></span>`).join('')}</div>
-         <div class="dnjdlist">${dice.map((d, n) => `<span><b>${n + 1}</b>${d.map((f, side) => { const mat = faceMat(n, side), seal = faceSeal(n, side); return `<i class="${mat ? 'm-' + mat : ''}" title="${esc(name(D.FACES[f].name))}${mat ? ', ' + matName(mat) : ''}${seal ? ', ' + esc(name(D.SEALS[seal].name)) : ''}">${faceHtml(f, 17)}${sealDot(seal)}</i>`; }).join('')}</span>`).join('')}</div>
-         ${[...new Set(dice.flatMap((d, n) => d.map((_, side) => faceMat(n, side))).filter(Boolean))].map(mat => `<small><b style="color:${MAT_UI[mat][0]}">${esc(matName(mat))}</b> : ${esc(name(MAT_FACE[mat]))}</small>`).join('')}
-         ${[...new Set(dice.flatMap((d, n) => d.map((_, side) => faceSeal(n, side))).filter(Boolean))].map(seal => `<small><b style="color:${D.SEALS[seal].color}">${esc(name(D.SEALS[seal].name))}</b> : ${esc(name(D.SEALS[seal].desc))}</small>`).join('')}
-         ${[...new Set(dice.flat())].map(f => `<small><b style="color:${KIND_I[D.FACES[f].kind][1]}">${esc(name(D.FACES[f].name))}</b> : ${esc(name(D.FACES[f].desc))}</small>`).join('')}
-         <small>${t(`Ton arme (${name(E.WEAPONS[r.player.weapon].name)}) : quand elle est rechargée, ta 1re Épée du tour devient l’Attaque d’arme. Ta Compétence (${name(E.SKILLS[r.player.classKey].name)}) part quand tu joues 2 Surcharges ou plus.`, `Your weapon (${name(E.WEAPONS[r.player.weapon].name)}): once recharged, your 1st Sword of the turn becomes the Weapon attack. Your Skill (${name(E.SKILLS[r.player.classKey].name)}) fires when you play 2 Overloads or more.`)}</small>`); }
-    if (tip === 'help') return box(t('Comment marchent les Runes', 'How Runes work'), '#eef0f3',
-      `<small>${t('Les Runes agissent de gauche à droite, à chaque coup. L’ordre compte : un bonus « + » placé avant un « × » est multiplié lui aussi.', 'Runes resolve left to right, on every hit. Order matters: a “+” bonus placed before a “×” gets multiplied too.')}</small>
-       <small>${t('Glisse une Rune pour changer l’ordre. Touche-la pour la lire.', 'Drag a Rune to reorder. Tap it to read it.')}</small>
-       <small style="color:#ffb86b"><b>${t('Emballement', 'Momentum')}</b> : ${t(`dans un même Lancer de barre, chaque coup après le premier frappe ${Math.round(E.TUNE.dice.chain * 100)} % plus fort que le précédent, et ça se cumule. Plus la cascade est longue, plus elle s’envole.`, `within one Bar launch, each hit after the first strikes ${Math.round(E.TUNE.dice.chain * 100)}% harder than the previous one, and it compounds. The longer the cascade, the higher it soars.`)}</small>
-       <small style="color:${ARC_C}"><b>${t('Arcanes', 'Arcana')}</b> : ${t('cartes à usage unique vendues en Boutique. Leur effet est immédiat.', 'single-use cards sold in the Shop. Their effect is immediate.')}</small>
-       <small style="color:${CHA_C}"><b>${t('Chartes de Marché', 'Market Charters')}</b> : ${t('vendues après une Élite ou un Gardien, elles changent toutes les Boutiques suivantes.', 'sold after an Elite or a Guardian, they change every Shop that follows.')}</small>
-       ${['or', 'prisme', 'neg'].map(ed => `<small style="color:${ED_C[ed]}"><b>${t('Édition', 'Edition')} ${name(R.EDITIONS[ed].name)}</b> : ${esc(edText(ed))}</small>`).join('')}`);
+      /* v12.15.3 : aide en 3 onglets courts (Tour, Combos et dés, Règles) : des étiquettes et des chiffres clés plutôt qu'un bloc de texte */
+      const tabs = [['tour', t('Ton tour', 'Your turn')], ['combos', t('Combos', 'Combos')], ['regles', t('Règles', 'Rules')]], tab = tabs.some(x => x[0] === dtab) ? dtab : 'tour';
+      const K = (txt, color) => `<i class="dnjk"${color ? ` style="--kc:${color}"` : ''}>${txt}</i>`;
+      const row = (label, color, body) => `<div class="dnjkv"><b style="color:${color}">${label}</b><span>${body}</span></div>`;
+      const ORDER_K = [['B', t('Bouclier', 'Shield')], ['S', t('Surcharge', 'Overload')], ['E', t('Épée', 'Sword')], ['P', t('Poison', 'Poison')], ['O', t('Or', 'Gold')]];
+      let body = '';
+      if (tab === 'tour') body = `<div class="dnjsteps">
+          <span><em>1</em><b>${t('Lancer', 'Roll')}</b><small>${t('5 dés', '5 dice')}</small></span>
+          <span><em>2</em><b>${t('Garder', 'Keep')}</b><small>${t('touche un dé', 'tap a die')} · ${K(t(`${live ? E.available(c).rollsMax : D.ROLLS} Relances`, `${live ? E.available(c).rollsMax : D.ROLLS} Rerolls`))}</small></span>
+          <span><em>3</em><b>${t('Lancer la barre', 'Launch the bar')}</b><small>${t('tout s’applique', 'it all resolves')}</small></span></div>
+        <div class="dnjorder" aria-label="${t('Ordre des faces', 'Face order')}">${ORDER_K.map(([k, label]) => `<span style="--fc:${KIND_I[k][1]}">${i(KIND_I[k][0], 14)}<small>${label}</small></span>`).join(`<i>${i('right', 12)}</i>`)}</div>
+        ${row(t('Épée', 'Sword'), KIND_I.E[1], t('Une Attaque de base : tes Runes jouent de gauche à droite.', 'One Basic attack: your Runes fire left to right.'))}
+        ${row(t('Bouclier', 'Shield'), KIND_I.B[1], t('Une Parade.', 'One Parry.'))}
+        ${row(t('Relance forcée', 'Forced reroll'), '#fca5a5', `${t('À 0 Relance', 'At 0 Rerolls')} : ${K(`−${Math.round(E.FORCE.cost * 100)} % ${t('PV max', 'max HP')}`, '#fca5a5')} ${K(t(`${E.FORCE.max} fois par tour`, `${E.FORCE.max} per turn`))} ${t('jamais en dessous de 1 PV', 'never below 1 HP')}`)}
+        ${row(t('Potions', 'Potions'), '#ffc857', t(`Ta ceinture porte ${E.POTION_SLOTS} potions. Pleine : remplace-en une, ou prends +${E.POTION_CASH} Or.`, `Your belt holds ${E.POTION_SLOTS} potions. When full: replace one, or take +${E.POTION_CASH} Gold.`))}
+        <small class="dnjwhy">${t(`Arme (${name(E.WEAPONS[r.player.weapon].name)}) : prête, ta 1re Épée devient l’Attaque d’arme. Compétence (${name(E.SKILLS[r.player.classKey].name)}) : 2 Surcharges ou plus.`, `Weapon (${name(E.WEAPONS[r.player.weapon].name)}): when ready, your 1st Sword becomes the Weapon attack. Skill (${name(E.SKILLS[r.player.classKey].name)}): 2 Overloads or more.`)}</small>`;
+      else if (tab === 'combos') body = `<div class="dnjcombos">${D.ORDER.map(id => `<span><b>${esc(name(D.COMBOS[id].name))} <i>${t('Niv.', 'Lv.')} ${D.levelOf(levels, id)}</i></b><em>×${num(D.multOf(levels, id))}</em><small>${esc(comboText(id, levels))}</small></span>`).join('')}</div>
+        <div class="dnjdlist">${dice.map((d, n) => `<span><b>${n + 1}</b>${d.map((f, side) => { const mat = faceMat(n, side), seal = faceSeal(n, side); return `<i class="${mat ? 'm-' + mat : ''}" title="${esc(name(D.FACES[f].name))}${mat ? ', ' + matName(mat) : ''}${seal ? ', ' + esc(name(D.SEALS[seal].name)) : ''}">${faceHtml(f, 17)}${sealDot(seal)}</i>`; }).join('')}</span>`).join('')}</div>
+        ${[...new Set(dice.flatMap((d, n) => d.map((_, side) => faceMat(n, side))).filter(Boolean))].map(mat => row(esc(matName(mat)), MAT_UI[mat][0], esc(name(MAT_FACE[mat])))).join('')}
+        ${[...new Set(dice.flatMap((d, n) => d.map((_, side) => faceSeal(n, side))).filter(Boolean))].map(seal => row(esc(name(D.SEALS[seal].name)), D.SEALS[seal].color, esc(name(D.SEALS[seal].desc)))).join('')}
+        ${[...new Set(dice.flat())].filter(f => !['epee', 'bouclier', 'surcharge', 'or', 'poison'].includes(f)).map(f => row(esc(name(D.FACES[f].name)), KIND_I[D.FACES[f].kind][1], esc(name(D.FACES[f].desc)))).join('')}`;
+      else body = `${row(t('Dés de l’ennemi', 'Enemy dice'), '#ff8080', t(`Il lance ses ${E.Dice.DICE} dés avant toi. Faces de 1 à 3 points, mêmes combinaisons que toi : Paire, Double Paire, Brelan, Full, Carré, Quinte. Touche un dé pour le lire.`, `It rolls its ${E.Dice.DICE} dice before you. Faces worth 1 to 3 pips, same combinations as yours: Pair, Two pairs, Three of a kind, Full house, Four of a kind, Five of a kind. Tap a die to read it.`))}
+        ${row(t('Sceau d’Entrave', 'Binding seal'), '#cbd5e1', t('Brise un dé ennemi : sa combinaison peut sauter.', 'Breaks an enemy die: its combination can fall apart.'))}
+        ${row(t('Sabotages', 'Sabotage'), '#c4b5fd', `${t('Élites, Gardiens et Boss visent un de tes dés, et frappent un peu moins fort ce tour-là.', 'Elites, Guardians and Bosses target one of your dice, and hit a bit softer that turn.')}<span class="dnjks">${K(t('Gel', 'Frost'), '#7dd3fc')}${t('bloqué sur sa face', 'stuck on its face')}</span><span class="dnjks">${K(t('Brûlure', 'Burn'), '#fb923c')}${t('PV perdus, sauf si tu le relances', 'HP lost unless you reroll it')}</span><span class="dnjks">${K(t('Malédiction', 'Curse'), '#a78bfa')}${t('Face Vide ce tour', 'Void face this turn')}</span>`)}
+        ${row(t('Matériaux', 'Materials'), '#e0b458', `${t('Trempe de Dé : sur 2 faces, pour la run.', 'Die Tempering: on 2 faces, for the run.')}<span class="dnjks">${K(matName('verre'), MAT_UI.verre[0])}×2 · ${t('15 % de casse', '15% to shatter')}</span><span class="dnjks">${K(matName('acier'), MAT_UI.acier[0])}+15 ${t('Bouclier si verrouillé', 'Shield if locked')}</span><span class="dnjks">${K(matName('lourd'), MAT_UI.lourd[0])}+50 % · ${t('pas de relance', 'no reroll')}</span>`)}
+        ${row(t('Sceaux de face', 'Face Seals'), '#ef4444', `${t('Un par face, avec un Matériau.', 'One per face, with a Material.')}<span class="dnjks">${K(t('Rouge', 'Red'), '#ef4444')}${t('1 déclenchement de plus', '1 more trigger')}</span><span class="dnjks">${K(t('Or', 'Gold'), '#ffc857')}+4 ${t('Or', 'Gold')}</span><span class="dnjks">${K(t('Violet', 'Purple'), '#c084fc')}${t('1 Arcane par combat', '1 Arcanum per fight')}</span>`)}
+        ${row(t('Faces spéciales', 'Special faces'), '#c4b5fd', `<span class="dnjks">${K(name(D.FACES.echo.name), '#c4b5fd')}${t('copie le dé à gauche', 'copies the die to its left')}</span><span class="dnjks">${K(name(D.FACES.croissance.name), '#ef6b6b')}+6 ${t('par fois jouée', 'each time played')}</span><span class="dnjks">${K(name(D.FACES.berserk.name), '#ef6b6b')}×2,5 · −5 % ${t('PV', 'HP')}</span>`)}`;
+      return box(t('Dés Runiques', 'Runic Dice'), '#eef0f3', `<div class="dnjdtabs" role="tablist">${tabs.map(([k, label]) => `<button role="tab" class="${tab === k ? 'on' : ''}" data-rg="dtab" data-k="${k}" aria-selected="${tab === k}">${label}</button>`).join('')}</div><div class="dnjdhelp">${body}</div>`); }
+    if (tip === 'help') { const K = (txt, color) => `<i class="dnjk"${color ? ` style="--kc:${color}"` : ''}>${txt}</i>`, row = (label, color, body) => `<div class="dnjkv"><b style="color:${color}">${label}</b><span>${body}</span></div>`;
+      return box(t('Comment marchent les Runes', 'How Runes work'), '#eef0f3', `<div class="dnjdhelp">
+       ${row(t('Ordre', 'Order'), '#e8b54a', `${K(t('de gauche à droite', 'left to right'))} ${t('à chaque coup. Un « + » placé avant un « × » est multiplié aussi.', 'on every hit. A “+” placed before a “×” gets multiplied too.')}`)}
+       ${row(t('Gestes', 'Moves'), '#cbd5e1', t('Glisse une Rune pour changer l’ordre, touche-la pour la lire.', 'Drag a Rune to reorder, tap it to read it.'))}
+       ${row(t('Emballement', 'Momentum'), '#ffb86b', `${K(`+${Math.round(E.TUNE.dice.chain * 100)} %`, '#ffb86b')} ${t('par coup dans un même Lancer, cumulé.', 'per hit within one Launch, compounding.')}`)}
+       ${row(t('Arcanes', 'Arcana'), ARC_C, t('Cartes à usage unique, en Boutique. Effet immédiat.', 'Single-use cards from the Shop. Instant effect.'))}
+       ${row(t('Chartes', 'Charters'), CHA_C, t('Après une Élite ou un Gardien : changent toutes les Boutiques suivantes.', 'After an Elite or a Guardian: they change every Shop that follows.'))}
+       ${row(t('Éditions', 'Editions'), '#e8b54a', ['or', 'prisme', 'neg'].map(ed => `<span class="dnjks">${K(name(R.EDITIONS[ed].name), ED_C[ed])}${esc(edText(ed))}</span>`).join(''))}</div>`); }
     if (tip === 'fam' && live) {
       const f = E.preview(c).familiar; if (!f) return '';
       const what = f.kind === 'damage' ? t(`Il frappe : ${f.dmg} dégâts.`, `It strikes: ${f.dmg} damage.`) : f.kind === 'heal' ? t(`Il te soigne de ${f.heal} PV.`, `It heals you for ${f.heal} HP.`) : t('Il brise toute la Garde ennemie.', 'It breaks all enemy Guard.');
@@ -1038,7 +1091,7 @@ const RogueUI = (() => {
   const relBtn = (id, extra = '') => `<span class="dnjrel" style="--pc:${REL_I[id][1]}" ${extra}>${art('relic_' + id, i(REL_I[id][0], 17))}</span>`;
   function belt(r) {
     const c = combat(), live = !!c && r.phase === 'combat', pots = live ? c.potions : r.potions || [], rel = r.relics || [];
-    return `<div class="dnjbelt"><button class="dnjbtnc dnjdicebtn${tip === 'dice' ? ' on' : ''}" data-rg="tip" data-k="dice" aria-label="${t('Tes dés et tes combinaisons', 'Your dice and combinations')}">${i('repeat', 17)}</button>${Array.from({length: E.POTION_SLOTS}, (_, k) => k).map(k => pots[k] ? `<button class="dnjbtnc${tip === 'p' + k ? ' on' : ''}" data-rg="tip" data-k="p${k}" aria-label="${esc(name(E.POTIONS[pots[k]].name))}">${potBtn(pots[k])}</button>` : `<span class="dnjpot none">${i('flask', 17)}</span>`).join('')}
+    return `<div class="dnjbelt"><button class="dnjbtnc dnjdicebtn${tip === 'dice' ? ' on' : ''}" data-rg="tip" data-k="dice" aria-label="${t('Règles des dés et combinaisons', 'Dice rules and combinations')}">${i('book', 17)}</button>${Array.from({length: E.POTION_SLOTS}, (_, k) => k).map(k => pots[k] ? `<button class="dnjbtnc${tip === 'p' + k ? ' on' : ''}" data-rg="tip" data-k="p${k}" aria-label="${esc(name(E.POTIONS[pots[k]].name))}">${potBtn(pots[k])}</button>` : `<span class="dnjpot none">${i('flask', 17)}</span>`).join('')}
       <i class="dnjbsep"></i>${rel.length ? rel.map(id => `<button class="dnjbtnc${tip === 'r' + id ? ' on' : ''}" data-rg="tip" data-k="r${id}" aria-label="${esc(name(E.RELICS[id].name))}">${relBtn(id)}</button>`).join('') : `<small class="dnjnorel">${t('Aucune<br>Relique', 'No<br>Relic')}</small>`}</div>`;
   }
   /* v12.10 : en Mode Infini, un badge discret « Infini N » (N = cycle) suit le titre ; « Étage » s'abrège pour lui laisser la place */
@@ -1073,7 +1126,7 @@ const RogueUI = (() => {
         <div class="dnjcard tight"><div class="dnjrow"><b>${t('Biome', 'Biome')}</b><small>${b ? t('Boss', 'Boss') + ' : ' + (b.boss ? esc(name(E.ENEMIES[b.boss].name)) + (E.BIOME_FOES[biome] && E.BIOME_FOES[biome].boss2 ? t(' ou ', ' or ') + esc(name(E.ENEMIES[E.BIOME_FOES[biome].boss2].name)) : '') : t('au hasard', 'random')) : t(`+${E.RANDOM_BIOME_GOLD} Or de départ`, `+${E.RANDOM_BIOME_GOLD} starting Gold`)}</small></div>
           <div class="dnjbiogrid">${[...Object.keys(E.BIOMES), 'random'].map(id => { const on = biome === id, pic = id === 'catacombes' ? 'arena_dungeon_bg' : id === 'random' ? '' : `biome_${id}_arena`;
             return `<button class="dnjbiome${on ? ' on' : ''}" style="--bc:${BIO[id][2]}" data-rg="biome" data-id="${id}" aria-pressed="${on}" aria-label="${E.BIOMES[id] ? esc(name(E.BIOMES[id].name)) : t('Aléatoire', 'Random')}"><span class="dnjbthumb">${pic ? art(pic, i('boss', 22)) : i('mystery', 24)}</span><b>${esc(name(BIO[id]))}</b></button>`; }).join('')}</div>
-          <small class="dnjbioinfo"><b style="color:${BIO[biome][2]}">${b ? esc(name(b.name)) : t('Aléatoire', 'Random')}</b> : ${b ? esc(name(b.rule)) + '. ' + esc(name(b.desc)) : t('un des 4 Biomes est tiré au sort quand tu entres.', 'one of the 4 Biomes is drawn when you enter.')}</small>
+          <small class="dnjbioinfo"><b style="color:${BIO[biome][2]}">${b ? esc(name(b.rule)) : t('Aléatoire', 'Random')}</b> · ${b ? esc(name(b.short || b.rule)) : t(`un Biome au hasard, +${E.RANDOM_BIOME_GOLD} Or de départ.`, `a random Biome, +${E.RANDOM_BIOME_GOLD} starting Gold.`)}</small>
           <div class="dnjrow dnjtierhead"><b>${t('Palier', 'Tier')} ${pick}</b><button class="dnjtierq" data-rg="tip" data-k="tier" aria-label="${t('Règles de ce Palier', 'Rules of this tier')}">${pick < 2 ? t('Aucune règle en plus', 'No extra rule') : t(`${pick - 1} règle${pick > 2 ? 's' : ''} en plus`, `${pick - 1} extra rule${pick > 2 ? 's' : ''}`)} ${i('mystery', 13)}</button></div>
           <div class="dnjtierrow">${Array.from({length: E.TIER_MAX}, (_, k) => `<button class="dnjtier${k + 1 === pick ? ' on' : ''}" data-rg="tier" data-k="${k + 1}" ${k + 1 > open ? 'disabled' : ''} aria-label="${t('Palier', 'Tier')} ${k + 1}">${k + 1 > open ? i('lock', 13) : k + 1}</button>`).join('')}</div></div>
         ${typed ? `<small class="dnjseedon">${i('copy', 12)} ${t(`Seed ${typed} : elle sera utilisée pour cette run.`, `Seed ${typed}: it will be used for this run.`)}</small>` : ''}`;
@@ -1107,7 +1160,7 @@ const RogueUI = (() => {
     }
     return `${top(null, t('Donjon', 'Dungeon') + ' <em class="dnjbeta">' + t('BÊTA', 'BETA') + '</em>')}${tabBar}<div class="dnjbody dnjhallb" role="tabpanel">${body}
     </div><div class="dnjfoot dnjhallf">${lvl < UNLOCK_LV ? `<button class="dnjbtn" data-rg="grimoire">${i('star', 16)} ${t('Grimoire', 'Grimoire')}</button><button class="dnjbtn" disabled>${i('lock', 16)} ${t(`Se débloque au niveau ${UNLOCK_LV}`, `Unlocks at level ${UNLOCK_LV}`)}</button>`
-      : `<button class="dnjbtn" data-rg="grimoire" aria-label="${t('Grimoire des Runes', 'Rune Grimoire')}">${i('star', 16)} ${t('Grimoire', 'Grimoire')} ${pool().length}/${R.CATALOG.length}</button><button class="dnjbtn primary" data-rg="start" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Fais une séance pour une Clé', 'Do a workout for a Key') : t('Entrer (1 Clé)', 'Enter (1 Key)')}</button>`}</div>`;
+      : `<button class="dnjbtn" data-rg="grimoire" aria-label="${t('Grimoire des Runes', 'Rune Grimoire')}">${i('star', 16)} ${t('Grimoire', 'Grimoire')} ${readable()}/${R.CATALOG.length}</button><button class="dnjbtn primary" data-rg="start" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Fais une séance pour une Clé', 'Do a workout for a Key') : t('Entrer (1 Clé)', 'Enter (1 Key)')}</button>`}</div>`;
   }
 
   function mapView() {
@@ -1275,7 +1328,7 @@ const RogueUI = (() => {
       <div class="dnjme"><div class="dnjrow"><span class="dnjhp">${i('heart', 15)}${hpBar(p.hp, p.maxHp, 'php', '#22c55e')}</span><span class="dnjshield${p.shield > 0 ? ' on' : ''}">${i('shield', 16)}<b data-rg-sh>${R.fmt(p.shield)}</b></span></div>
         <div class="dnjrow">${fam}<span class="dnjchips">${mine}</span></div></div>
       <div class="dnjdicebox">
-        ${aimBar || `<button class="dnjcombo${k.id ? ' on' : ''}" data-rg="tip" data-k="dice" aria-label="${t('Combinaisons et dés', 'Combinations and dice')}">${banner}</button>`}
+        ${aimBar || `<button class="dnjcombo${k.id ? ' on' : ''}" data-rg="tip" data-k="dice" data-tab="combos" aria-label="${t('Combinaisons et dés', 'Combinations and dice')}">${banner}</button>`}
         <div class="dnjdice">${dice}</div>
         <div class="dnjplan">${plan || `<span>${t('Cette volée ne fait rien', 'This volley does nothing')}</span>`}</div>
         <small class="dnjwline">${esc(weaponLine)}</small>
@@ -1504,16 +1557,28 @@ const RogueUI = (() => {
       ${L.log ? `<div class="dnjmbar dnjlogc"><button data-rg="exportlog">${i('download', 13)}<span>${t('Exporter le log', 'Export log')}</span></button><button data-rg="copylog">${i('copy', 13)}<span>${t('Copier le log', 'Copy log')}</span></button></div>` : ''}
     </div><div class="dnjfoot"><button class="dnjbtn" data-rg="hall">${t('Retour au hall', 'Back to the hall')}</button><button class="dnjbtn primary" data-rg="replay" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Plus de Clé', 'No Key left') : t('Rejouer (1 Clé)', 'Play again (1 Key)')}</button></div>`;
   }
+  /* Runes lisibles dans le Grimoire : débloquées, Légendaires (on tombe dessus) et Runes à jeton */
+  const readable = () => { const have = new Set(pool()); return R.CATALOG.filter(d => have.has(d.id) || d.rarity === 'legendary' || !!d.token).length; };
   function grimoireView() {
     const have = new Set(pool());
     /* Les Légendaires se lisent toujours : elles ne se débloquent pas, on tombe dessus (Boutique, Autel de sang, butin d'Élite ou de Gardien) */
     const cardOf = d => { const open = have.has(d.id) || d.rarity === 'legendary' || !!d.token, rune = {id: d.id};
       return `<div class="dnjoffer grim${open ? '' : ' locked'}">${open ? runeTile(rune) : `<span class="dnjrune sil${ART.has('rune_' + d.id) ? ' art' : ''}" style="--rc:#3a4050">${art('rune_' + d.id, i(ARCH[d.arch], 26))}<i>${i('lock', 20)}</i></span>`}
         <span><b style="color:${open ? RAR[d.rarity][2] : '#8d95a3'}">${esc(name(d.name))}</b><em>${name(RAR[d.rarity])} · ${E.runeCost({id: d.id})} ${t('Or', 'Gold')}</em><small>${open ? esc(runeText(rune)) : i('lock', 12) + ' ' + esc(name(d.unlock))}</small></span></div>`; };
-    return `${top(null, t('Grimoire des Runes', 'Rune Grimoire'))}<div class="dnjbody">
-      <div class="dnjcard"><div class="dnjrow"><b>${t(`${have.size} Runes sur ${R.CATALOG.length}`, `${have.size} of ${R.CATALOG.length} Runes`)}</b><small>${t('Une Rune débloquée l’est pour toujours.', 'An unlocked Rune stays unlocked forever.')}</small></div>
-        <small>${t('Les chiffres sont ceux de ton héros : les bonus fixes grandissent avec tes dégâts de base et ta Parade.', 'Numbers are your hero’s: flat bonuses grow with your base damage and Parry.')}</small></div>
-      ${GROUPS.map(([key, label]) => `<h3 class="dnjh">${name(label)}</h3>${key === 'legend' ? `<small class="dnjlegnote">${t('Très rares. Jamais dans les tirages ordinaires : un tirage exceptionnel en Boutique, l’Autel de sang, ou le butin d’une Élite ou d’un Gardien.', 'Very rare. Never in ordinary draws: an exceptional Shop draw, the Blood altar, or the loot of an Elite or a Guardian.')}</small>` : ''}${R.CATALOG.filter(d => d.arch === key).map(cardOf).join('')}`).join('')}
+    /* v12.15.3 : filtres (statut, rareté, famille), toujours visibles en haut de la liste */
+    const got = d => have.has(d.id) || d.rarity === 'legendary' || !!d.token;
+    const keep = d => (grim.st === 'all' || (grim.st === 'open') === got(d)) && (grim.rar === 'all' || d.rarity === grim.rar) && (grim.arch === 'all' || d.arch === grim.arch);
+    const chip = (f, k, label, color) => `<button class="${grim[f] === k ? 'on' : ''}" data-rg="gfilt" data-f="${f}" data-k="${k}" aria-pressed="${grim[f] === k}"${color ? ` data-c style="--c:${color}"` : ''}>${label}</button>`;
+    const nOpen = R.CATALOG.filter(got).length, shown = R.CATALOG.filter(keep).length;
+    const filters = `<div class="dnjgfilt"><div>${chip('st', 'all', t(`Toutes ${R.CATALOG.length}`, `All ${R.CATALOG.length}`))}${chip('st', 'open', t(`Débloquées ${nOpen}`, `Unlocked ${nOpen}`))}${chip('st', 'locked', t(`À débloquer ${R.CATALOG.length - nOpen}`, `Locked ${R.CATALOG.length - nOpen}`))}</div>
+      <div>${chip('rar', 'all', t('Toutes raretés', 'All rarities'))}${['common', 'rare', 'epic', 'legendary'].map(k => chip('rar', k, name(RAR[k]), RAR[k][2])).join('')}</div>
+      <div>${chip('arch', 'all', t('Toutes familles', 'All families'))}${GROUPS.filter(([k]) => k !== 'legend').map(([k, label]) => chip('arch', k, `${i(ARCH[k], 12)} ${esc(name(label).split(/,| et | and /)[0])}`)).join('')}</div></div>`;
+    return `${top(null, t('Grimoire des Runes', 'Rune Grimoire'))}<div class="dnjbody dnjgrimb">
+      <div class="dnjcard"><div class="dnjrow"><b>${t(`${nOpen} Runes sur ${R.CATALOG.length}`, `${nOpen} of ${R.CATALOG.length} Runes`)}</b><small>${t('Débloquée = pour toujours.', 'Unlocked = forever.')}</small></div>
+        <small>${t('Chiffres de ton héros : les bonus fixes suivent tes dégâts et ta Parade.', 'Your hero’s numbers: flat bonuses follow your damage and Parry.')}</small></div>
+      ${filters}
+      ${GROUPS.map(([key, label]) => { const list = R.CATALOG.filter(d => d.arch === key && keep(d)); return list.length ? `<h3 class="dnjh">${name(label)}</h3>${key === 'legend' ? `<small class="dnjlegnote">${t('Très rares : tirage exceptionnel en Boutique, Autel de sang, butin d’Élite ou de Gardien.', 'Very rare: an exceptional Shop draw, the Blood altar, Elite or Guardian loot.')}</small>` : ''}${list.map(cardOf).join('')}` : ''; }).join('')}
+      ${shown ? '' : `<p class="dnjgnone">${t('Aucune Rune avec ces filtres.', 'No Rune matches these filters.')}</p>`}
     </div><div class="dnjfoot"><button class="dnjbtn" data-rg="ungrimoire">${t('Retour', 'Back')}</button></div>`;
   }
   function anteView() {
@@ -1579,15 +1644,63 @@ const RogueUI = (() => {
     /* Début d'un combat : l'ennemi lance ses dés */
     if (foeFresh && r && r.phase === 'combat' && !screen) { foeFresh = false; hurry(); rollFoe();
       /* lancer initial : tes 5 dés tombent sur la table juste après ceux de l'ennemi */
-      const c1 = combat(); if (c1 && el) { RogueSfx.play('reroll', 5); const nodes = [...el.querySelectorAll('.dnjdie')], total = tumbleAll(nodes.map((n, k) => [n, k, c1.hand[k] && c1.hand[k].f]), rogueMs(260, S.settings), true); setTimeout(() => nodes.forEach(n => { try { n.classList.remove('roll'); } catch (e) {} }), total + 120); } }
+      const c1 = combat(); if (c1 && el) { RogueSfx.play('reroll', 5); const nodes = [...el.querySelectorAll('.dnjdie')], total = tumbleAll(nodes.map((n, k) => [n, k, c1.hand[k] && c1.hand[k].f]), rogueMs(260, S.settings), true); settle = Date.now() + Math.min(900, total * .8); setTimeout(() => nodes.forEach(n => { try { n.classList.remove('roll'); } catch (e) {} }), total + 120); } }
     el.classList.toggle('shop', !!r && r.phase === 'shop' && screen !== 'grimoire');
     fitTop();
-    if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'); if (here) here.scrollIntoView({block: 'center'}); }
+    /* v12.15.3 : à l'entrée d'une run, la carte montre d'abord le Boss en haut, puis glisse jusqu'aux salles à choisir */
+    if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'), wrap = el.querySelector('.dnjmapwrap');
+      if (here && wrap && !r.previewed && !(r.path || []).length) { r.previewed = true; wrap.scrollTop = 0; setTimeout(() => { if (here.isConnected) here.scrollIntoView({block: 'center', behavior: 'smooth'}); }, rogueMs(900, S.settings)); }
+      else if (here) here.scrollIntoView({block: 'center'}); }
   }
 
   /* ---------- Entrées ---------- */
+  /* v12.15.3 : spam du bouton. Pendant la lecture, toucher un bouton d'action (Lancer la barre, Relancer, un dé, une potion) ne fait rien :
+     seul un toucher ailleurs accélère l'animation. Après la lecture, les dés du nouveau tour retombent (settle) avant d'accepter un nouveau geste. */
+  const GESTURE = ['volley', 'roll', 'force', 'die', 'drink', 'foedie'];
+  let settle = 0, spammed = 0;
+  /* v12.15.3 : une face transformée (Booster, Arcane, Événement), trempée (Matériau) ou scellée (Sceau) se révèle à l'écran :
+     le dé tourne, flashe, tremble, puis montre sa nouvelle face. On compare les dés de la run avant et après le geste. */
+  function diceSnap(r) {
+    if (!r || !E.Dice.valid(r.dice)) return null;
+    const fm = E.Dice.grid(r.fmats, E.Dice.MATS), fs = E.Dice.grid(r.fseals, E.Dice.SEALS), ctx = {fmats: fm, mats: r.mats || []};
+    return {run: r, faces: r.dice.map(d => d.slice()), mats: r.dice.map((d, k) => d.map((_, side) => E.matAt(ctx, k, side) || null)), seals: fs};
+  }
+  function diceDiff(a, b) {
+    if (!a || !b) return [];
+    const out = [];
+    b.faces.forEach((d, k) => d.forEach((f, side) => {
+      const was = a.faces[k] && a.faces[k][side], mat = b.mats[k][side], seal = b.seals[k][side];
+      const kind = was !== f ? 'face' : (a.mats[k][side] !== mat && mat) ? 'mat' : (a.seals[k][side] !== seal && seal) ? 'seal' : null;
+      if (kind) out.push({kind, die: k, side, face: f, mat, seal});
+    }));
+    return out;
+  }
+  function reveal(list) {
+    if (!el || !list.length) return;
+    const shown = list.slice(0, 3), first = shown[0];
+    const title = first.kind === 'face' ? t('Face transformée', 'Face transformed') : first.kind === 'mat' ? t(`Trempe : ${matName(first.mat)}`, `Tempered: ${matName(first.mat)}`) : t(`Scellé : ${name(E.Dice.SEALS[first.seal].name)}`, `Sealed: ${name(E.Dice.SEALS[first.seal].name)}`);
+    const where = shown.map(x => t(`dé ${x.die + 1}`, `die ${x.die + 1}`)).join(' · ');
+    const tone = first.kind === 'mat' ? MAT_UI[first.mat][0] : first.kind === 'seal' ? E.Dice.SEALS[first.seal].color : KIND_I[(E.Dice.FACES[first.face] || E.Dice.FACES.epee).kind][1];
+    const sparks = Array.from({length: 12}, (_, n) => { const a = n / 12 * Math.PI * 2, d = 70 + (n % 3) * 16; return `<i class="spark" style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px;--sc:${tone}"></i>`; }).join('');
+    const ov = document.createElement('div'); ov.className = 'dnjreveal'; ov.setAttribute('role', 'status');
+    ov.innerHTML = `<div style="--sc:${tone}"><span style="display:flex;gap:14px">${shown.map(x => `<span class="dnjrvdie${x.mat ? ' mat-' + x.mat : ''}" style="--fc:${KIND_I[(E.Dice.FACES[x.face] || E.Dice.FACES.epee).kind][1]}">${faceHtml(x.face, 56)}${x.seal ? `<em class="dnjsl" style="--sc:${E.Dice.SEALS[x.seal].color}"></em>` : ''}</span>`).join('')}</span>${sparks}<b>${esc(title)}</b><small>${esc(where)}${list.length > 3 ? ' …' : ''}</small></div>`;
+    el.appendChild(ov);
+    RogueSfx.play('retrigger'); setTimeout(() => { RogueSfx.play(first.kind === 'mat' ? 'clang' : 'mult', 1); try { haptic(first.kind === 'mat' ? [20, 30, 20] : 25); } catch (e) {} }, rogueMs(520, S.settings));
+    const done = () => { ov.remove(); };
+    ov.addEventListener('pointerdown', e => { e.stopPropagation(); done(); }, {once: true});
+    setTimeout(done, Math.max(700, rogueMs(1500, S.settings)));
+  }
   function onClick(e) {
-    if (busy) { fast = true; return; }
+    const r0 = run(), before = r0 && r0.phase !== 'combat' ? diceSnap(r0) : null;
+    onAction(e);
+    try { const r1 = run(); if (before && r1 && r1.seed === before.run.seed && r1.phase !== 'combat') reveal(diceDiff(before, diceSnap(r1))); } catch (err) {}
+  }
+  function onAction(e) {
+    const hit = e.target.closest && e.target.closest('[data-rg]');
+    if (busy) { if (!hit || !GESTURE.includes(hit.dataset.rg)) fast = true; else spammed = Date.now(); return; }
+    /* touché pendant la lecture : on attend que les dés du nouveau tour soient retombés */
+    if (hit && GESTURE.includes(hit.dataset.rg) && spammed && Date.now() < settle) { spammed = Date.now(); return; }
+    if (hit && GESTURE.includes(hit.dataset.rg)) spammed = 0;
     const b = e.target.closest('[data-rg]');
     if (!b || b.disabled) return;
     const a = b.dataset.rg, r = run();
@@ -1634,14 +1747,16 @@ const RogueUI = (() => {
       if (up) { r.dice = up.dice; r.runes = up.runes; RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'face', id: r.pending.face, choix: `de ${+b.dataset.k + 1} face ${+b.dataset.s + 1}`}); r.pending.faceTaken = r.pending.face; r.pending.face = null; RogueSfx.play('buy'); }
       delete r.pending.facePick; persist(); draw(); }
     else if (a === 'takecombo' && r && r.phase === 'reward' && r.pending.combos) { const up = E.addCombo(r, b.dataset.id); if (up) { r.combos = up.combos; r.pending.comboTaken = b.dataset.id; r.pending.combos = null; RogueSfx.play('buy'); persist(); draw(); } }
-    else if (a === 'tip') { tip = tip === b.dataset.k ? null : b.dataset.k; sel = -1; RogueSfx.play('tick'); draw(); }
+    else if (a === 'tip') { tip = tip === b.dataset.k ? null : b.dataset.k; if (tip === 'dice') dtab = b.dataset.tab || 'tour'; sel = -1; RogueSfx.play('tick'); draw(); }
+    else if (a === 'dtab') { dtab = b.dataset.k; RogueSfx.play('tick'); draw(); }
     else if (a === 'drink') { const k = +b.dataset.k, c = combat(), id = c && c.potions[k]; tip = null; if (id && E.POTIONS[id].target) { aim = {slot: k, id, from: null}; RogueSfx.play('tick'); draw(); } else doAct({type: 'potion', slot: k}); }
     else if (a === 'unaim') { aim = null; RogueSfx.play('tick'); draw(); }
     else if (a === 'foedie') { const k = +b.dataset.k; if (aim && aim.id === 'entrave') { const slot = aim.slot; aim = null; doAct({type: 'potion', slot, die: k}).then(ok => { if (ok === false && el) draw(); }); } else { tip = tip === 'e' + k ? null : 'e' + k; sel = -1; RogueSfx.play('tick'); draw(); } }
     else if (a === 'force') doAct({type: 'force'});
     else if (a === 'buypotion') shopDo('potion', +b.dataset.k);
     else if (a === 'buyrelic') shopDo('relic');
-    else if (a === 'grimoire') { screen = 'grimoire'; draw(); }
+    else if (a === 'grimoire') { screen = 'grimoire'; draw(); const bd = el.querySelector('.dnjbody'); if (bd) bd.scrollTop = 0; }
+    else if (a === 'gfilt') { grim[b.dataset.f] = b.dataset.k; RogueSfx.play('tick'); const bd = el.querySelector('.dnjbody'), bar = el.querySelector('.dnjgfilt'), y = bd && bar ? Math.min(bd.scrollTop, bar.offsetTop) : 0; draw(); const nb = el.querySelector('.dnjbody'); if (nb) nb.scrollTop = y; }
     else if (a === 'ungrimoire') { screen = null; draw(); }
     else if (a === 'buy') shopDo('buy', +b.dataset.k);
     else if (a === 'shopreplace') { const k = r.pending.pick; delete r.pending.pick; shopDo('buy', k, +b.dataset.k); }
@@ -2413,6 +2528,70 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
 .dnjtotal{margin-top:10px;font-size:32px}
 @media (max-height:700px){.dnjtotal{font-size:26px}.dnj .dnjfloat{font-size:22px}.dnj .dnjfloat.crit{font-size:28px}.dnj .dnjfloat.big{font-size:32px}}
 @media (max-height:680px){.dnjevbox{gap:7px;padding-bottom:10px;max-height:82%}.dnjevbox .dnjcamphead h2{font-size:20px}.dnjevbox .dnjcamphead p{font-size:12.5px;line-height:1.28}.dnjevlist{gap:7px}}
+/* v12.15.3 : test réel sur mobile */
+/* Ceinture : les anneaux des Reliques et des potions ne sont plus rognés par le défilement horizontal (haut et gauche) */
+.dnj .dnjbelt{padding-top:5px;padding-bottom:7px;padding-left:16px;gap:9px;scroll-padding-left:16px}.dnj .dnjpurse .dnjbelt{padding-top:5px;padding-bottom:5px;gap:8px}
+.dnj .dnjbelt>.dnjbtnc{overflow:visible}.dnj .dnjbelt .dnjrel{margin:0 1px}
+/* Halo des dés dans la combinaison : bien visible, même sur une face Or ou Surcharge (déjà dorée) */
+.dnj .dnjdice .dnjdie.hot{--halo:#ffc83dcc}
+.dnj .dnjdice .dnjdie.hot::before{transform:scale(1.42);animation:dnjHot 1.6s ease-in-out infinite}
+.dnj .dnjdice .dnjdie.hot.lock::before{animation:none}
+.dnj .dnjdice .dnjdie.roll::before{animation:none;opacity:0}
+@keyframes dnjHot{0%,100%{opacity:.75}50%{opacity:1}}
+/* Carte Biome : hauteur fixe, quel que soit le Biome choisi */
+.dnjbioinfo{min-height:calc(2 * 1.38em);line-height:1.38}.dnj .dnjcard.tight>.dnjrow>small{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dnj .dnjcard.tight>.dnjrow>b{flex:none}
+@media (max-height:700px){.dnjbioinfo{min-height:1.38em}}
+/* Combat : texte des PV et compteurs jamais coupés */
+.dnj .dnjbar b{white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%;font-variant-numeric:tabular-nums}
+.dnj .dnjshield{flex:none;min-width:0;white-space:nowrap}.dnj .dnjme .dnjhp{min-width:0}.dnj .dnjchip{white-space:nowrap}.dnj .dnjchips{flex-wrap:wrap;row-gap:4px;justify-content:center}
+.dnj .dnjenemy .dnjport{min-height:64px}.dnj .dnjdval{white-space:nowrap;max-width:calc(var(--cell) + 6px);overflow:hidden;text-overflow:clip}
+/* Compteur vivant des Runes : ×1,6, +12, 2/5 */
+.dnj .dnjrune s.dnjcnt2{font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden}.dnj .dnjrune s.dnjcnt2.long{font-size:8px;padding:3px 3px}
+/* Aide des dés et des Runes : onglets, étiquettes, chiffres clés */
+.dnjdtabs{display:flex;gap:4px;padding:3px;border-radius:12px;background:#0d0c0acc;border:1px solid #3d372b}
+.dnjdtabs button{flex:1;padding:7px 4px;border-radius:9px;font-size:12.5px;font-weight:800;color:#b9ae98;background:none;border:0}
+.dnjdtabs button.on{color:#1a1206;background:linear-gradient(180deg,var(--gold1,#f3cf7a),var(--gold2,#d9a441))}
+.dnjdhelp{display:flex;flex-direction:column;gap:8px}
+.dnjkv{display:grid;grid-template-columns:minmax(70px,24%) 1fr;gap:8px;align-items:start;padding:7px 9px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff0f}
+.dnjkv>b{font-size:12.5px;line-height:1.25}.dnjkv>span{font-size:12.5px;line-height:1.38;color:#d6dbe2;display:flex;flex-wrap:wrap;gap:4px 5px;align-items:center}
+.dnjk{--kc:#e8b54a;display:inline-flex;align-items:center;font-style:normal;font-weight:900;font-size:11.5px;line-height:1;padding:3px 7px;border-radius:99px;color:#14110c;background:var(--kc);white-space:nowrap}
+.dnjks{display:flex;flex-wrap:wrap;align-items:flex-start;gap:3px 6px;width:100%}.dnjks>.dnjk{flex:none;margin-top:1px}
+.dnjsteps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dnjsteps>span{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:8px 4px;border-radius:11px;background:#ffffff0a;border:1px solid #e8b54a33}
+.dnjsteps em{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:12px!important;color:#1a1206!important;background:var(--gold1,#f3cf7a)}
+.dnjsteps b{font-size:12.5px;color:#fff}.dnjsteps small{font-size:11px!important;line-height:1.3!important;color:#b9ae98!important;display:flex;flex-direction:column;align-items:center;gap:3px}
+.dnjorder{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:6px 4px}
+.dnjorder>span{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--fc)}.dnjorder>span small{font-size:10px!important;color:#c9cfd8!important}.dnjorder>i{color:#6b6458;display:grid}
+.dnjwhy{font-size:12px!important;color:#9aa1ab!important}
+.dnj .dnjpopin:has(.dnjdtabs){max-width:380px;min-height:min(80vh,640px)}.dnj .dnjpopin:has(.dnjdtabs) .dnjpopf{margin-top:auto}
+/* Animation : face transformée, trempée ou scellée */
+.dnjreveal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;pointer-events:auto;background:#05060acc;animation:dnjRvIn .18s ease-out}
+.dnjreveal>div{display:flex;flex-direction:column;align-items:center;gap:12px;animation:dnjRvShake .42s .52s}
+.dnjrvdie{--fc:#e8b54a;position:relative;width:96px;height:96px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(155deg,color-mix(in srgb,var(--fc) 24%,#23272f),#14171c 80%);box-shadow:0 0 0 2px var(--fc),0 0 0 4px #0008,0 18px 30px -10px #000;transform-style:preserve-3d;animation:dnjRvFlip .62s cubic-bezier(.2,.9,.3,1.2) both}
+.dnjrvdie .dnjface,.dnjrvdie .dnjface img{width:84px!important;height:84px!important;border-radius:12px}
+.dnjrvdie::after{content:"";position:absolute;inset:-4px;border-radius:18px;pointer-events:none;background:radial-gradient(closest-side,#fff,#fff0);opacity:0;animation:dnjRvFlash .5s .5s ease-out}
+.dnjrvdie.mat-verre{box-shadow:0 0 0 2px #bfe9ff,0 0 22px 2px #bfe9ff88,0 18px 30px -10px #000}.dnjrvdie.mat-acier{box-shadow:0 0 0 3px #b8c4d0,0 0 18px 2px #b8c4d066,0 18px 30px -10px #000}.dnjrvdie.mat-lourd{box-shadow:0 0 0 3px #e0b458,0 0 22px 2px #e0b45888,0 18px 30px -10px #000}
+.dnjrvdie .dnjsl{position:absolute;right:-6px;bottom:-6px;width:22px;height:22px;border-radius:50%;background:var(--sc);box-shadow:0 0 0 2px #0b0a08,0 0 14px var(--sc);animation:dnjRvSeal .5s .55s cubic-bezier(.2,1.6,.4,1) both}
+.dnjreveal b{font-size:17px;font-weight:900;color:#fff;text-shadow:0 2px 6px #000;letter-spacing:.02em;animation:dnjRvTxt .4s .5s both}
+.dnjreveal small{font-size:12.5px;color:#d6dbe2;text-shadow:0 1px 4px #000;animation:dnjRvTxt .4s .6s both}
+.dnjreveal i.spark{position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:var(--sc,#ffe27a);opacity:0;animation:dnjRvSpark .7s .5s ease-out forwards}
+@keyframes dnjRvIn{from{opacity:0}}
+@keyframes dnjRvFlip{0%{transform:rotateY(0) scale(.6);opacity:0}45%{transform:rotateY(200deg) scale(1.05);opacity:1}100%{transform:rotateY(360deg) scale(1)}}
+@keyframes dnjRvFlash{0%{opacity:.95}100%{opacity:0;transform:scale(1.5)}}
+@keyframes dnjRvShake{0%,100%{transform:none}25%{transform:translateX(-5px) rotate(-2deg)}50%{transform:translateX(5px) rotate(2deg)}75%{transform:translateX(-2px)}}
+@keyframes dnjRvSeal{from{transform:scale(0) rotate(-90deg)}to{transform:none}}
+@keyframes dnjRvTxt{from{opacity:0;transform:translateY(6px)}}
+@keyframes dnjRvSpark{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.4)}}
+/* Combat : un dé qui change (Alchimie Noire) flashe et tremble */
+.dnj .dnjdice .dnjdie.morph .dnjcube{animation:dnjMorph .6s ease-out}.dnj .dnjdice .dnjdie.morph::before{--halo:#ffffffcc;animation:dnjRvFlash .6s ease-out}
+@keyframes dnjMorph{0%{filter:brightness(2.6)}20%{transform:var(--pose) translateX(-4px) rotateZ(-4deg)}45%{transform:var(--pose) translateX(4px) rotateZ(4deg)}70%{transform:var(--pose) translateX(-2px)}100%{filter:none;transform:var(--pose)}}
+/* Grimoire : filtres */
+.dnjgfilt{position:sticky;top:-1px;z-index:3;display:flex;flex-direction:column;gap:6px;padding:8px 0 8px;margin:-4px 0 2px;background:linear-gradient(180deg,#0d0e13 80%,#0d0e1300)}
+.dnjgfilt>div{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}.dnjgfilt>div::-webkit-scrollbar{display:none}
+.dnjgfilt button{flex:none;padding:6px 11px;border-radius:99px;font-size:12px;font-weight:800;color:#b9ae98;background:#17151299;border:1.5px solid #3d372b;white-space:nowrap}
+.dnjgfilt button.on{color:#1a1206;background:linear-gradient(180deg,var(--gold1,#f3cf7a),var(--gold2,#d9a441));border-color:#f3cf7a}
+.dnjgfilt button[data-c]{border-color:color-mix(in srgb,var(--c) 55%,#3d372b)}.dnjgfilt button[data-c].on{background:var(--c);border-color:var(--c)}
+.dnjgnone{text-align:center;color:#8d95a3;padding:24px 8px}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }

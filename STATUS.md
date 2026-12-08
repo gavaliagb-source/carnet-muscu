@@ -1,9 +1,9 @@
 # Runelift : état du projet
 
-Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
+Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.15-beta (12.15.2)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.15-beta (12.15.3)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -26,9 +26,9 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 | Compagnon (buddy) | Stable | v10.5 : fiche familier (vitrine, frise, cœurs, pouvoirs de raid) |
 | Guilde | Stable | v10.4 : chat de guilde (contraste, réactions, regroupement) |
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
-| Donjon roguelite | Bêta, chantier principal | 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
+| Donjon roguelite | Bêta, chantier principal | 12.15.3 : retours du test mobile (UI, aide en onglets, compteurs, animations, Grimoire) ; 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
-| Infra et tests | En place | 357 tests unitaires (tous en CI, dont `rogue-wave2`), 10 suites navigateur (dont `stretch-video-browser`) |
+| Infra et tests | En place | 358 tests unitaires (tous en CI, dont `rogue-wave2`), 10 suites navigateur (dont `stretch-video-browser`) |
 
 ## En cours / En pause
 - **Étirement libre et import vidéo (publié en 12.14.5)** : carte « Étirement libre » en haut d'Étirements (maintien, transition, tours ou ∞ ; lecteur des minuteurs). « Importer depuis une vidéo (via Gemini) » sous Mes routines et dans l'Assistant IA : prompt à copier, réponse collée, aperçu modifiable, puis Étirements (`yt` + `ts`) ou Musculation (`vid` + `vt`). À tester sur le téléphone avec une vraie réponse de Gemini.
@@ -38,6 +38,10 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
   - Si cet appareil et le cloud ont changé la même donnée : rien n'est fusionné ni envoyé ; fenêtre « Conflit de synchronisation » (date de cet appareil, date du cloud, « plus récent », ce qui diffère), choix Garder cet appareil / Garder le cloud / Décider plus tard. Ce qui n'a changé que d'un côté est toujours gardé.
   - Cause trouvée : l'appareil qui synchronisait gagnait en silence sur toute donnée touchée des deux côtés, même avec une version plus vieille ; et un appareil neuf imposait ses réglages par défaut.
   - Vidéo : le lien était rangé sous le nom affiché, donc introuvable en changeant de langue ou avec un autre nom du même exercice. La persistance locale et cloud, elle, était correcte. Un lien collé sans toucher OK est maintenant gardé aussi.
+- **Donjon, retours du test mobile (publié en 12.15.3)** : Reliques plus rognées en haut de la Boutique (ceinture), halo doré des dés en combinaison bien visible (même Or et Surcharge), carte Biome de hauteur fixe (texte court `BIOMES.short`), textes flottants et PV jamais coupés, spam de « Lancer la barre » neutralisé (ni relance ni accélération), relance de Boutique sans Rune déjà vue (4,7 % → 0 % de répétition d'un étal à l'autre).
+  - Aide des dés en 3 onglets (Ton tour, Combos, Règles) derrière une icône livre ; aide des Runes en étiquettes ; 34 descriptions de Runes raccourcies (médiane 89 → 79 caractères) ; compteurs vivants sur les tuiles (×1,6, +12, cumuls de combat d'Élan, Martyr, Rempart Vivant, Alambic, Acharnement, Rempart Ardent, Tempête).
+  - Animation quand une face est transformée, trempée ou scellée (hors combat) ; flash du dé sous Alchimie Noire. Grimoire : filtres statut, rareté, famille. Carte : aperçu du Boss puis glissement vers les salles à l'entrée d'une run.
+  - À vérifier sur le téléphone : lisibilité des onglets d'aide, durée de l'animation de face (1,5 s, un toucher la ferme), halo sur petit écran.
 - **Donjon, Vague 2 (publiée en 12.15.0)** : 13 nouvelles Runes (Étincelle, Contagion, Embuscade, Aimant, Martyr, Débordement, Pivot, Prisme `arcenciel`, Réserve, Venin Pur, Rempart Vivant, Écho des Extrêmes, Cadence) ; Élan (+3 aux Épées par Épée jouée) et Alambic (+15 % par Potion) réécrites, mêmes identifiants. Faces rares (Boosters de la Boutique seulement, 30 % de chances en dernière place) : Caméléon (ancien Joker, renommé), Miroir, Sanglante (×3 au lieu du ×2 demandé, choix du propriétaire).
 - **Audit des Runes (publié en 12.15.1)** : nerfs (Client Fidèle +5 et 10 fois au plus, Scalpel, Frénésie, Midas, Vide Fertile, Marteau-Bouclier, Acharnement, Sablier Éternel 25, Cambrioleur −2, Résonance Épées seules à 40 %, Déferlante 3 fois par combat) et hausses (Lame 14, Venin Pur +50 % de Poison, critiques du Poison pour Midas/Scalpel/Chat Noir, Embuscade, Prisme, Cadence, Exécution, Épines, Tempête, Alambic, Rempart Vivant, Avarice, Lingot, Œuf, Épuration, Banquier +5 Or). Débordement ne dépense plus le Bouclier, Écho Runique copie à gauche, Armure Vivante Commune. Boutique : poids 45/43/Épiques 4 à 12 selon les Épiques débloquées (`epicW`), Épiques 78 à 93 Or, Autel limité aux Épiques débloquées.
   - Solo des Runes modifiées : toutes entre 40 et 79 % (Sablier Éternel 74 %, Client 73 %, Résonance 74 %, Déferlante 70 %). Restent au-dessus de 78 % : Cavendish 90 % (mesure irréaliste, donnée au départ), trio Lame + Vampire + Faucheuse 94 %, Martyr + Titan 81 %.
@@ -55,7 +59,7 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
-1. Test réel des 12.15.x (Or des combats, Boutique, nouvelles valeurs) : Aimant + Écho des Extrêmes, Miroir sur un dé en Verre, Débordement, Booster avec une face rare.
+1. Test réel de la 12.15.3 (aide en onglets, compteurs, animation de face, Grimoire, spam du bouton) puis des 12.15.x (Or des combats, Boutique, nouvelles valeurs) : Aimant + Écho des Extrêmes, Miroir sur un dé en Verre, Débordement, Booster avec une face rare.
 2. Test réel de la 12.14.5 : une vraie vidéo YouTube passée dans Gemini (étirements, puis musculation), boutons vidéo qui s'ouvrent au bon moment dans l'appli YouTube ; Étirement libre avec écran verrouillé.
 3. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
 4. Recevoir quelques journaux de run v12.15 (une victoire, une mort tôt, une en Mode Infini) et ajuster.

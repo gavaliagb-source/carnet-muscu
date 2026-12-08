@@ -1879,3 +1879,24 @@ test('11.4 : jamais 2 Feux de camp d’affilée sur deux salles reliées, et les
   const bad = MapGen.generate(3); const a = bad.floors[6][0], b = bad.floors[7].find(n => n.id === a.next[0]); a.type = 'camp'; b.type = 'camp';
   assert.ok(MapGen.validate(bad).includes('repeat-' + a.id));
 });
+
+test('v12.15.3 : relancer la Boutique ne ramène pas les mêmes Runes en boucle', () => {
+  const pool = Runes.starters();
+  let repeats = 0, seenAgain = 0, total = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    let r = {...Engine.newRun({seed, player: player()}), gold: 5000};
+    const o = Engine.openShop(r, pool); r = o.run; let shop = o.shop;
+    const first = shop.items.map(x => x.id);
+    const seen = new Set(first);
+    for (let k = 0; k < 4; k++) {
+      const prev = new Set(shop.items.map(x => x.id)), out = Engine.shopReroll(r, shop, pool);
+      r = out.run; shop = out.shop;
+      for (const it of shop.items) { total++; if (prev.has(it.id)) repeats++; if (seen.has(it.id)) seenAgain++; seen.add(it.id); }
+      assert.ok(shop.seen.length <= 40, 'liste des Runes vues bornée');
+    }
+    /* sans relance, l'étal ne change pas : les Seeds restent les mêmes */
+    assert.deepEqual(Engine.openShop({...Engine.newRun({seed, player: player()}), gold: 5000}, pool).shop.items.map(x => x.id), first);
+  }
+  assert.equal(repeats, 0, 'jamais une Rune de l’étal précédent');
+  assert.ok(seenAgain / total < .05, 'presque jamais une Rune déjà vue dans cette Boutique : ' + seenAgain + '/' + total);
+});

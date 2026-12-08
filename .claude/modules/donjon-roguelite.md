@@ -33,3 +33,7 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Boutique : poids des raretés par `shopWeights(unlocked)` (Épiques selon le nombre débloqué, `epicW`) ; l'Autel garde la liste `event.epics` (Épiques débloquées) au tirage de l'événement.
 - Bornes de prix : `PRICES.rune` (Épiques 78 à 93, `runeMax` 100). Réglages v12.15.1 dans `TUNE` : `reso` (Résonance), `surgeMax` (Déferlante).
 - Le joueur simulé estime les Runes de la Vague 2 avec des valeurs moyennes (`power()` de `rogue-sim.js` : Épées jouées, pertes de PV, etc.).
+- v12.15.3 : `shopReroll` tire d'abord des Runes jamais vues dans cette Boutique (`shop.seen`, 40 au plus) ; l'étal d'ouverture ne change pas (Seeds intactes).
+- v12.15.3 : `onClick` enveloppe `onAction` et compare les dés de la run avant/après (`diceSnap`/`diceDiff`) pour lancer `reveal()` (face transformée, trempée, scellée). Hors combat seulement.
+- v12.15.3 : pendant la lecture d'un combat, toucher un bouton d'action (`GESTURE`) ne fait rien ; seul un toucher ailleurs accélère (`fast`). Après un tel spam, les gestes attendent la fin du lancer du nouveau tour (`settle`).
+- v12.15.3 : compteur des tuiles = `countText()` (×1,6 pour un multiplicateur, +12 pour un bonus, cumuls de combat via `liveCount()`). Aide des dés : onglets `dtab` (tour, combos, regles). Grimoire : filtres `grim` (st, rar, arch). Biome du hall : `BIOMES[id].short`.
