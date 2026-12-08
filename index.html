@@ -9927,6 +9927,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.15.6', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Le message « Synchronisé depuis ton autre appareil » ne s’affiche plus à chaque ouverture : il apparaît seulement quand une donnée venue d’un autre appareil change vraiment ton carnet.", "Correction d’une erreur au premier affichage de l’écran Muscu."], en: ["The “Synced from your other device” message no longer shows every time you open the app. It only appears when data from another device actually changes your log.", "Fixed an error when the Workout screen first loads."]},
   {v: '12.15.4', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Boutique : les Reliques ne sont plus coupées à droite à côté de ton Or. Si la ceinture manque de place, ses pastilles se resserrent, puis les places de potion vides se cachent : toutes tes Reliques restent visibles en entier, sans défiler."], en: ["Shop: Relics are no longer cut off on the right next to your Gold. When the belt runs out of room, its icons tighten up, then empty potion slots hide: all your Relics stay fully visible, no scrolling."]},
   {v: '12.15.3', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon, retouches après un vrai test sur téléphone. Le halo doré des dés qui forment ta combinaison est bien visible, même sur une face Or ou Surcharge. Les Reliques ne sont plus rognées en haut de la Boutique. La carte du Biome garde la même taille, avec une description courte.", "Lancer la barre : toucher le bouton plusieurs fois pendant l’animation ne relance plus rien et n’accélère plus le combat. Toucher ailleurs l’accélère toujours.", "Boutique : relancer les Runes propose de nouvelles Runes au lieu de ramener sans cesse les mêmes.", "Aide des dés en 3 onglets (Ton tour, Combos, Règles), avec des étiquettes et les chiffres clés, derrière une icône de livre. Textes des Runes raccourcis, et chaque Rune qui grandit affiche sa valeur du moment sur sa tuile (×1,6, +12…).", "Une face transformée, trempée ou scellée se révèle avec une petite animation. Grimoire : filtres par statut, rareté et famille. À l’entrée d’une run, la carte montre d’abord le Boss, puis glisse jusqu’aux salles à choisir."], en: ["Dungeon, fixes after a real phone test. The gold glow on the dice in your combination stands out, even on a Gold or Overload face. Relics are no longer clipped at the top of the Shop. The Biome card keeps the same size, with a short description.", "Launch the bar: tapping the button again and again during the animation no longer launches anything or speeds the fight up. Tapping elsewhere still speeds it up.", "Shop: rerolling the Runes brings fresh ones instead of the same ones over and over.", "Dice help in 3 tabs (Your turn, Combos, Rules), with tags and the key numbers, behind a book icon. Shorter Rune texts, and every Rune that grows shows its current value on its tile (×1.6, +12…).", "A face that gets transformed, tempered or sealed now reveals itself with a short animation. Grimoire: filters by status, rarity and family. When a run starts, the map shows the Boss first, then slides down to the rooms you can pick."]},
   {v: '12.15.2', display: APP_DISPLAY_VERSION, d: '2026-12-07', fr: ["Donjon : plus d’Or. Un combat normal rapporte 67 à 87 Or (55 à 75 avant), et chaque Palier au-dessus du premier donne +7 % d’Or (+5 % avant). De quoi te payer plus souvent une Épique."], en: ["Dungeon: more Gold. A regular fight now pays 67 to 87 Gold (55 to 75 before), and each Tier above the first gives +7% Gold (+5% before). Enough to afford an Epic more often."]},
@@ -12212,6 +12213,9 @@ async function cbSyncBackup(force, pullOnly) {
       delete c.conflict; delete c.pick;
       const cloudFirst = pick === 'there' || (!baseData && (!dirty || fresh));
       const next = cloudFirst ? reconcileAccount(baseData || null, theirs, mine) : reconcileAccount(baseData || null, mine, theirs);
+      /* 12.15.6 : le cloud ne contient souvent que ce que cet appareil a lui-même envoyé (repère perdu à la fermeture).
+         Pas de message dans ce cas, seulement quand une donnée change vraiment ici. */
+      const changed = !sameData(mine, JSON.parse(JSON.stringify(next)));
       applyAccount(next);
       await phPut(cbBaseKey(u.uid), {revision, data: theirs}).catch(() => {});
       c.rh = revision;
@@ -12221,7 +12225,7 @@ async function cbSyncBackup(force, pullOnly) {
       merged = true;
       RC = {}; DV++; PC = {}; saveLocal(true); applyTheme(); render();
       if (S.guild) gldSync(true);
-      toast(T('Synchronisé depuis ton autre appareil', 'Synced from your other device'));
+      if (changed) toast(T('Synchronisé depuis ton autre appareil', 'Synced from your other device'));
     }
     if (meta?.phs?.length) cpPull(false, meta.phs);
     if (!cbOn() || CB() !== c) return false;
@@ -12236,6 +12240,7 @@ async function cbSyncBackup(force, pullOnly) {
       tx.set(base, saved, {merge: true});
     });
     Object.assign(c, {hash, rh: hash, last: saved.t, err: ''});
+    saveLocal(true); /* tout de suite : l'envoi part souvent à la mise en veille, un délai de 400 ms n'était jamais écrit */
     await phPut(cbBaseKey(u.uid), {revision: hash, data: JSON.parse(body)}).catch(() => {});
     if (strHash(accountBody()) !== hash) cbQueue();
     return true;
@@ -12248,7 +12253,7 @@ async function cbSyncBackup(force, pullOnly) {
     c.err = e.code === 'permission-denied' ? T('accès refusé (règles Firebase)', 'access denied (Firebase rules)') : (e.message || String(e));
     return false;
   } finally {
-    cbBusy = false; saveLocal();
+    cbBusy = false; saveLocal(true);
     if (onSet()) render();
   }
 }
@@ -18267,6 +18272,11 @@ function rotGo() {
 addEventListener('resize', rotGo); addEventListener('orientationchange', () => setTimeout(rotGo, 120));
 setTimeout(rotCap, 800);
 
+/* Constantes du centre de notifications : déclarées avant le premier affichage (sinon « Cannot access … before initialization »). */
+const NOTIF_MAX = 30;
+const NTF_KEEP = /(\+\s?\d+\s?(Or|Gold|XP|cœur|heart)|Or pour|Gold for|record|plateau|titre|title|débloqu|unlocked|évolue|evolves|coffre|chest|clé de donjon|dungeon key|rune|guilde|guild|raid|\bamis?\b|friend|défi|challenge|mise à jour|updating|œuf|egg|histoire|story|conflit|conflict|mémoire du navigateur|storage is full|limite de|limit reached|potion|encens|incense|bon retour|welcome back)/i;
+const NTF_NOISE = /(série|\bsets?\b|échauf|warm-up|charge|weight|copi|annul|undo|thème|theme|\bexport(é|ée|és|ées|ed)\b|lien vidéo|video link|pas assez|not enough|(tu es|vous êtes) déjà|already (in|friends|have|used)|choisis (un|une|d’abord|d'abord)|\bpick (a|an)\b|\bentre |\benter |colle|paste|indisponible|unavailable|impossible de|could not|refus|reject|invalide|invalid|connecte-toi|sign in|réessaie|try again|⏳|🔒)/i;
+const ntfShown = n => n.type !== 'toast' || !!n.imp;
 let bootRe = 0; try { render(); } catch (e) { bootRe = 1; console.warn('premier affichage reporté', e); } // un écran (ex. Cardio) peut avoir besoin d'une partie du script plus bas : on le refait à la fin, sinon tout le reste du démarrage sautait
 try { const sc = sessionStorage.getItem('cm-scroll'); sessionStorage.removeItem('cm-scroll'); if (sc && stack.length === 1) { const [t, y] = sc.split(':'); if (t === stack[0].v && +y > 0) requestAnimationFrame(() => window.scrollTo(0, +y)); } } catch (e) {}
 /* ===================== Accueil : connexion Google + création du profil ===================== */
@@ -18375,7 +18385,6 @@ var H_RE = /^[a-z0-9._]{3,20}$/;
 function hNorm(s) { return norm(String(s || '')).trim().replace(/^@+/, '').replace(/\s+/g, '.').replace(/[^a-z0-9._]/g, '').slice(0, 20); }
 function myH() { return S.settings.handle || ''; }
 function NOTIFS() { return (S.notifs = S.notifs || []); }
-const NOTIF_MAX = 30;
 function notifChallengeId(n) {
   if (n.chid) return n.chid;
   return /^(?:ch|cha|chn|chx|ch-end|ggm|ggt|chl|chw|bet):([^:]+)/.exec(n.key || '')?.[1] || '';
@@ -18398,9 +18407,6 @@ function notifDestination(n) {
 }
 /* Avant 12.14.4, chaque toast allait dans le centre. Les anciennes entrées sans « imp » ne s'affichent plus ;
    un seul passage garde celles qui ressemblent à un vrai événement et efface le reste du stockage local. */
-const NTF_KEEP = /(\+\s?\d+\s?(Or|Gold|XP|cœur|heart)|Or pour|Gold for|record|plateau|titre|title|débloqu|unlocked|évolue|evolves|coffre|chest|clé de donjon|dungeon key|rune|guilde|guild|raid|\bamis?\b|friend|défi|challenge|mise à jour|updating|œuf|egg|histoire|story|conflit|conflict|mémoire du navigateur|storage is full|limite de|limit reached|potion|encens|incense|bon retour|welcome back)/i;
-const NTF_NOISE = /(série|\bsets?\b|échauf|warm-up|charge|weight|copi|annul|undo|thème|theme|\bexport(é|ée|és|ées|ed)\b|lien vidéo|video link|pas assez|not enough|(tu es|vous êtes) déjà|already (in|friends|have|used)|choisis (un|une|d’abord|d'abord)|\bpick (a|an)\b|\bentre |\benter |colle|paste|indisponible|unavailable|impossible de|could not|refus|reject|invalide|invalid|connecte-toi|sign in|réessaie|try again|⏳|🔒)/i;
-const ntfShown = n => n.type !== 'toast' || !!n.imp;
 function ntfClean() {
   if (S.ntfV === 1) return;
   for (const n of S.appMessages || []) if (n.type === 'toast' && !n.imp && NTF_KEEP.test(n.txt || '') && !NTF_NOISE.test(n.txt || '')) n.imp = 1;

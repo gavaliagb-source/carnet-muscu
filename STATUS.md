@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.15-beta (12.15.5)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.15-beta (12.15.6)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -18,7 +18,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 | Progrès et stats | Stable | 9.219 : silhouettes avant et arrière pour récupération et rangs |
 | Assistant IA, programmes | Stable | Texte à coller dans l'IA du joueur, programmes prêts |
 | Profil, paramètres, langue | Stable, FR et EN vérifiés en CI | 10.5.8 : numéro de version complet dans Réglages |
-| Sauvegarde et synchro | Stable, conflits à tester sur 2 appareils | 12.14.2 : fenêtre de conflit avec les deux dates ; vidéo d'exercice rangée par identité d'exercice |
+| Sauvegarde et synchro | Stable, conflits à tester sur 2 appareils | 12.15.6 : plus de faux « Synchronisé depuis ton autre appareil » à chaque ouverture (repère d'envoi écrit tout de suite) ; 12.14.2 : fenêtre de conflit avec les deux dates ; vidéo d'exercice rangée par identité d'exercice |
 | Social (amis, défis, ligues) | Stable | Amis par code court Firebase, signalement et blocage |
 | Notifications, Android, montre | Fonctionnel, à tester sur vrais appareils | 12.14.4 : centre réservé aux vrais événements (`notice()`), toasts d'action éphémères, anciennes entrées nettoyées |
 | Héros et progression | Stable | 9.190 : arbre du héros ; économie v2 (XP par les séances seulement) |
