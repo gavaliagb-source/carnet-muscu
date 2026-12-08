@@ -462,6 +462,17 @@ async function conflictBetweenDevices(browser) {
   for (const page of [pc, phone]) page.on('pageerror', error => errors.push(error.message));
   /* Attendre qu'aucun envoi automatique ne tourne : sinon cbSyncBackup rend false tout de suite (cause du test instable). */
   const pull = async page => { await page.waitForFunction(() => !cbBusy); return page.evaluate(() => { closeAll(); document.activeElement?.blur(); return pullForTest(); }); };
+  /* « Garder … » lance un envoi asynchrone en plusieurs étapes (lecture, fusion, phPut, transaction). Pendant qu'il tourne,
+     S.cb.conflict est déjà effacé alors que hash et rh valent encore l'ancienne révision (égales entre elles) : attendre
+     seulement « pas de conflit et hash === rh » laissait l'autre appareil relire le cloud avant l'envoi (vraie cause de
+     l'instabilité en CI, reproduite à 8 échecs sur 12 avec le processeur ralenti ×6). On attend donc la fin réelle :
+     plus d'envoi en cours et une révision nouvelle, puis on vérifie que le cloud contient exactement cette version. */
+  const keep = async (page, side) => {
+    const rh0 = await page.evaluate(() => S.cb.rh);
+    await page.locator(`.modal [data-act="cb-keep"][data-v="${side}"]`).click();
+    await page.waitForFunction(rh0 => !cbBusy && !S.cb.conflict && S.cb.hash && S.cb.hash === S.cb.rh && S.cb.rh !== rh0, rh0);
+    assert.equal(records.get(metaPath)?.h, await page.evaluate(() => S.cb.hash), `« Garder ${side === 'here' ? 'cet appareil' : 'le cloud'} » : le cloud contient la version retenue`);
+  };
   try {
     await connectDevices([pc, phone], records, url);
     await pc.evaluate(bench => {
@@ -514,8 +525,7 @@ async function conflictBetweenDevices(browser) {
     await phone.evaluate(() => fakeAct('cb-conflict'));
 
     /* « Garder le cloud » : le nom récent revient, la note du téléphone et la vidéo de l'ordinateur sont gardées. */
-    await phone.locator('.modal [data-act="cb-keep"][data-v="there"]').click();
-    await phone.waitForFunction(() => !S.cb.conflict && S.cb.hash && S.cb.hash === S.cb.rh);
+    await keep(phone, 'there');
     assert.deepEqual(await phone.evaluate(bench => {
       S.settings.lang = 'en';
       return {name: S.routines[0].name, note: S.exNotes.squat, fr: exYt(bench), en: exYt(exerciseLabel(bench)), label: exerciseLabel(bench)};
@@ -528,8 +538,7 @@ async function conflictBetweenDevices(browser) {
     assert.equal(await pc.evaluate(() => cbPush(true)), true);
     await phone.evaluate(() => { S.settings.theme = 'menthe'; save(); clearTimeout(cbT); });
     assert.equal(await pull(phone), false);
-    await phone.locator('.modal [data-act="cb-keep"][data-v="here"]').click();
-    await phone.waitForFunction(() => !S.cb.conflict && S.cb.hash && S.cb.hash === S.cb.rh);
+    await keep(phone, 'here');
     assert.equal(await pull(pc), true);
     assert.deepEqual(await Promise.all([pc, phone].map(page => page.evaluate(() => S.settings.theme))), ['menthe', 'menthe']);
 

@@ -25,3 +25,4 @@
 - `check_syntax.py` n'affiche rien en cas d'erreur de certains fichiers : exiger « Syntaxe OK ».
 - Dépôt public : aucun secret, aucun courriel privé.
 - Poids des images : WebP compressé (limite testée pour `assets/dungeon/`).
+- Piège des tests de synchro (`data-integrity.js`) : ne jamais déduire la fin d'un envoi de `!S.cb.conflict && S.cb.hash === S.cb.rh` (état intermédiaire trompeur pendant `cbSyncBackup`). Attendre `!cbBusy` et une révision nouvelle (helper `keep`), puis vérifier le cloud simulé. Pour reproduire une course de la CI : `Emulation.setCPUThrottlingRate` (×4 à ×8) sur les pages et lancer le scénario en boucle.
