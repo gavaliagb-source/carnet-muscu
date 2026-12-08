@@ -42,7 +42,7 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
   - Solo (Rune donnée au départ, 600 runs, sans Rune : 55 %) : toutes entre 46 et 64 % (Pivot 64 %, Écho des Extrêmes 61 %, Étincelle 59 %, Martyr 58 %). Aucune au-dessus de 75 %, chiffres du cahier gardés.
   - Paires à surveiller : Martyr + Titan 82 % (Titan seul 70 %), Aimant + Extrêmes + Pivot 72 %, Élan + Résonance 94 % (Résonance seule déjà 90 %).
   - Effet de bord : Palier 1 expert 53 % (58 % en v12.14, même méthode ; Biomes 52 à 56 %), Paliers 1 à 10 de 55 % à 29 %. Le joueur simulé achète des Runes de position qu'il ne sait pas exploiter (Contagion, Aimant, Venin Pur sous la moyenne en solo).
-  - Tests navigateur non lancés en local (Chromium indisponible) : vérifiés par la CI au push.
+  - CI verte (unitaires et 10 suites navigateur). En attendant leurs images, Miroir reprend l'illustration de l'Écho et Sanglante celle de la Berserk (teintes changées).
 - **Donjon, illustrations en attente** : 21 Runes de la Vague 1, 13 de la Vague 2, faces Miroir et Sanglante (`rune_<id>.webp`, `face_<id>.webp` ; icône de secours en attendant).
 - **Donjon, équilibrage à valider par de vraies runs** (journal de run format 2, bouton « Exporter le log ») :
   - Palier 1, joueur expert simulé (v12.14) : 59 % de victoire. v12.15 : 53 % (voir Vague 2).
