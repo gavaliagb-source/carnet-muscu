@@ -121,12 +121,12 @@ test('v12.14 Mendiant : un combat commencé avec 20 Or ou moins donne un Arcane 
   assert.equal(rich.events.filter(e => e.t === 'arcane').length, 0); assert.equal(Engine.arcanaOf(same).filter(Boolean).length, 0);
 });
 
-test('v12.14 Œuf Runique : +12 Or de revente après chaque combat gagné', () => {
+test('v12.14 Œuf Runique : +18 Or de revente après chaque combat gagné (+12 avant la v12.15.1)', () => {
   let run = mk(['oeuf']); const base = Engine.sellValue(run.runes[0]);
   for (let k = 0; k < 3; k++) run = won(run, duel(run));
-  assert.equal(run.runes[0].n, 3); assert.equal(Engine.sellValue(run.runes[0]), base + 36);
-  assert.equal(Engine.shopSell(run, 0).run.gold, run.gold + base + 36);
-  assert.equal(Engine.sellValue({id: 'oeuf', plus: true, n: 2}) - Engine.sellValue({id: 'oeuf', plus: true}), 36);
+  assert.equal(run.runes[0].n, 3); assert.equal(Engine.sellValue(run.runes[0]), base + 54, 'v12.15.1 : +18 par combat');
+  assert.equal(Engine.shopSell(run, 0).run.gold, run.gold + base + 54);
+  assert.equal(Engine.sellValue({id: 'oeuf', plus: true, n: 2}) - Engine.sellValue({id: 'oeuf', plus: true}), 54);
 });
 
 test('v12.14 Dette de Sang : on peut descendre à −50 Or en Boutique, pas plus bas, et un Or négatif ne rapporte pas d’intérêts négatifs', () => {
@@ -160,11 +160,11 @@ test('v12.14 Crépuscule : une fois par combat, au 1er Lancer sans Relance resta
 test('v12.14 Acrobate, Répétition, Vide Fertile, Gros Michel, Cavendish : valeurs', () => {
   assert.deepEqual([0, .6, .61, .9].map(missing => total(['acrobate'], {missing})), [100, 100, 250, 250]);
   assert.deepEqual([total(['repetition'], {sameCombo: true}), total(['repetition'], {sameCombo: false})], [200, 100]);
-  assert.deepEqual([0, 1, 4].map(empty => total(['vide'], {empty})), [100, 150, 506.25]);
+  assert.deepEqual([0, 1, 4].map(empty => Math.round(total(['vide'], {empty}) * 100) / 100), [100, 130, 285.61], 'v12.15.1 : ×1,3 par case vide');
   assert.equal(total(['michel']), 135); assert.equal(total(['cavendish']), 300);
   /* en combat : la barre de 5 emplacements avec une seule Rune a 4 cases vides */
   const out = launch(deal(duel(mk(['vide'])), ['epee', 'or', 'or', 'bouclier', 'bouclier']));
-  assert.equal(out.events.find(e => e.t === 'hit').steps.find(s => s.id === 'vide').value, Math.pow(1.5, 4));
+  assert.equal(out.events.find(e => e.t === 'hit').steps.find(s => s.id === 'vide').value, Math.pow(1.3, 4));
 });
 
 test('v12.14 Répétition : ×2 quand le Lancer refait la combinaison du tour précédent', () => {
@@ -198,7 +198,7 @@ test('v12.14 Dague Cérémonielle : contre une Élite, un Gardien ou un Boss, d�
   assert.equal(Engine.finishCombat(run, {...elite, over: 'win'}).runes[0].n, value, 'le gain reste pour la run');
   assert.equal(total([{id: 'dague', n: 50}]), 150); assert.equal(total([{id: 'dague', n: 50}], {scale: {d: 2, s: 1}}), 200);
   /* l'Œuf Runique vendu cher nourrit la Dague */
-  assert.equal(Engine.startCombat(mk(['dague', {id: 'oeuf', n: 5}]), MapGen.ELITES[0], 3).runes[0].n, Engine.sellValue({id: 'oeuf'}) + 60);
+  assert.equal(Engine.startCombat(mk(['dague', {id: 'oeuf', n: 5}]), MapGen.ELITES[0], 3).runes[0].n, Engine.sellValue({id: 'oeuf'}) + 90);
 });
 
 test('v12.14 Folie Pure : +0,35× à chaque début de combat, et une autre Rune non Éternelle est détruite au hasard', () => {
@@ -228,7 +228,7 @@ test('v12.14 Rune Épuration : +8 Or la 1re fois du combat où l’on relance ex
   let c = deal(duel(mk(['tri'])), ['epee', 'epee', 'or', 'bouclier', 'surcharge']); c.rolls = 3;
   const many = Engine.act(c, {type: 'reroll'}); assert.ok(!many.events.some(e => e.refine));
   c = many.state; for (let k = 0; k < 4; k++) c = Engine.act(c, {type: 'lock', k}).state;
-  const one = Engine.act(c, {type: 'reroll'}); assert.deepEqual(one.events.filter(e => e.refine).map(e => e.amount), [8]); assert.equal(one.state.goldEarned, 8);
+  const one = Engine.act(c, {type: 'reroll'}); assert.deepEqual(one.events.filter(e => e.refine).map(e => e.amount), [12]); assert.equal(one.state.goldEarned, 12);
   assert.ok(!Engine.act(one.state, {type: 'reroll'}).events.some(e => e.refine), 'une seule fois par combat');
 });
 

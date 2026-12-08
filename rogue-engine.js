@@ -22,7 +22,10 @@ const RogueEngine = (() => {
      v12.11 : Boss ×5,8, pour compenser les Malédictions de Boss (simulation par Biome : 55 à 63 % en expert optimisé). */
   /* v12.14 : early = ennemis normaux des étages 1 à 3 (+20 % de PV, +15 % de dégâts) ; CLEAN = prime « Combat propre » */
   const CLEAN = 6;
-  const TUNE = {dusk: 1, duskOnce: true, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.0, boss: 5.8}, dmg: {mob: 1.9, elite: 1.95, boss: 1.15}, guard: 1.6,
+  /* v12.15.1 : Venin Pur, +50 % de Poison posé par les faces Poison */
+  const VENOM = .5;
+  /* v12.15.1 : reso = valeur d'un redéclenchement de Résonance (Épées seulement) ; surgeMax = Lancers bonus de Déferlante par combat */
+  const TUNE = {dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.0, boss: 5.8}, dmg: {mob: 1.9, elite: 1.95, boss: 1.15}, guard: 1.6,
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 15 % plus fort à chaque tour après le 5e (combats plus courts), et 2 tours plus tard le Bouclier commence à céder. */
@@ -906,6 +909,8 @@ const RogueEngine = (() => {
     hurtEnemy(c, ev, dmg, {source: 'poison'});
     e.poison = Math.floor(e.poison * TUNE.dice.poisonKeep);
     ev.push({t: 'poisonTick', dmg, left: e.poison, ...(crit ? {crit: true} : {})});
+    /* v12.15.1 : un critique du Poison compte comme un critique pour Midas, Scalpel et Chat Noir */
+    if (crit) { const gain = Runes.sum(list, 'midas'); if (gain) { c.goldEarned += gain; ev.push({t: 'gold', amount: gain}); } stack(c, ev, 'scalpel'); stack(c, ev, 'chatnoir'); }
   }
   /* « Lancer la barre » : les 5 dés s'appliquent (Boucliers, Surcharges, Épées, Poison, Or), chaque Épée déclenchant la barre de Runes de gauche à droite */
   /* Overkill (v12.4) : rejoue la fin d'une volée sur une copie dont l'ennemi ne peut pas tomber, et n'en garde que l'affichage des coups.
@@ -984,7 +989,7 @@ const RogueEngine = (() => {
     /* Dés d'Acier verrouillés (ou gelés) : du Bouclier en plus de leur face */
     const steel = c.hand.filter((h, i) => mat(i) === 'acier' && (h.lock || c.frozen === i) && !h.dead).length;
     if (steel) { const gain = steelGain(c) * steel; c.player.shield += gain; ev.push({t: 'steel', amount: gain, dice: steel, total: c.player.shield}); }
-    const twice = d => 1 + (k.id && k.kinds.includes('B') ? Runes.sum(eff(c), 'resonance') : 0) + red(d.i);
+    const twice = d => 1 + red(d.i);
     for (const d of B) { for (let r = 0; r < twice(d); r++) { playParry(c, ev, T.shield * d.x * mk(d)); if (d.thorns) c.spikes += Math.max(1, Math.round(c.player.baseDmg * T.spikes * m('B'))); }
       for (let r = 0; r < (live(d.i) ? dusk : 0); r++) playParry(c, ev, T.shield * d.x * mk(d) * TUNE.dusk); }
     if (S.length) ev.push({t: 'over', dmg: Math.round((c.vol.dmg - 1) * 100), crit: Math.round(c.vol.critPlus * 100)});
@@ -1003,14 +1008,15 @@ const RogueEngine = (() => {
       /* Face Berserk : recul payé en PV, jamais sous 1 PV */
       if (def.recoil && !c.over) { const cost = Math.min(c.player.hp - 1, Math.max(1, Math.round(c.player.maxHp * def.recoil))); if (cost > 0) { c.player.hp -= cost; ev.push({t: 'recoil', die: d.i, cost, face: d.f}); wound(c, ev); } }
     };
-    /* v12.5 : Résonance. Chaque dé de la combinaison se déclenche 1 fois de plus par exemplaire (2 en version +), Copies comprises. */
+    /* v12.5 : Résonance. Chaque dé de la combinaison se déclenche 1 fois de plus par exemplaire (2 en version +), Copies comprises.
+       v12.15.1 : seulement les Épées, et chaque redéclenchement vaut TUNE.reso (40 %) de la face. Simulation : 90 % de victoire avant, sous 78 % après. */
     const echoes = Runes.sum(eff(c), 'resonance'), inCombo = d => !!k.id && k.kinds.includes(k.as[d.i]);
     const plays = [];
-    E.forEach((d, n) => { plays.push([d, n]); for (let r = 0; r < (inCombo(d) ? echoes : 0) + red(d.i); r++) plays.push([d, n + 100, true]); for (let r = 0; r < (live(d.i) ? dusk : 0); r++) plays.push([{...d, x: d.x * TUNE.dusk, half: true}, n + 100, true]); });
+    E.forEach((d, n) => { plays.push([d, n]); for (let r = 0; r < (inCombo(d) ? echoes : 0); r++) plays.push([{...d, x: d.x * TUNE.reso}, n + 100, true]); for (let r = 0; r < red(d.i); r++) plays.push([d, n + 100, true]); for (let r = 0; r < (live(d.i) ? dusk : 0); r++) plays.push([{...d, x: d.x * TUNE.dusk, half: true}, n + 100, true]); });
     plays.forEach(([d, n, again]) => { if (c.over) { if (c.over === 'win') ghost.push([d, n, again]); return; } if (again) { c.retriggers++; ev.push({t: 'retrigger', count: c.retriggers, resonance: true}); } sword(c, ev, d, n); });
     if (ghost.length) overkill(c, ev, g => ghost.forEach(([d, n, again]) => { if (again) g.ev.push({t: 'retrigger', count: 0, resonance: true}); sword(g, g.ev, d, n); }));
-    const res = kind => 1 + (k.id && k.kinds.includes(kind) ? Runes.sum(eff(c), 'resonance') : 0);
-    if (P.length && !c.over) { const amount = Math.max(1, Math.round(c.player.baseDmg * T.poison * total(P) * m('P') * res('P') * (deckOf(c).poison || 1))); c.enemy.poison = (c.enemy.poison || 0) + amount; ev.push({t: 'poisoned', amount, total: c.enemy.poison}); }
+    const res = () => 1;
+    if (P.length && !c.over) { const amount = Math.max(1, Math.round(c.player.baseDmg * T.poison * total(P) * m('P') * res('P') * (deckOf(c).poison || 1) * (1 + VENOM * Runes.count(eff(c), 'venin')))); c.enemy.poison = (c.enemy.poison || 0) + amount; ev.push({t: 'poisoned', amount, total: c.enemy.poison}); }
     /* v12.15 Venin Pur : un Brelan ou mieux ajoute du Poison, même sans face Poison */
     if (['brelan', 'full', 'carre'].includes(k.id) && !c.over) { const amount = Runes.sum(eff(c), 'venin', 'v', sc(c)); if (amount) { c.enemy.poison = (c.enemy.poison || 0) + amount; ev.push({t: 'poisoned', amount, total: c.enemy.poison, venom: true}); } }
     if (O.length && hexed(c, 'taxe')) { if (!c.over) { const cost = Math.max(0, Math.min(c.player.hp - 1, Math.round(c.player.maxHp * CURSES.taxe.cost) * O.length)); c.player.hp -= cost; ev.push({t: 'curse', id: 'taxe', cost}); if (cost > 0) wound(c, ev, false); } }
@@ -1031,7 +1037,7 @@ const RogueEngine = (() => {
   function extraThrow(c, ev) {
     const list = eff(c), burst = Runes.sum(list, 'deferlante'), big = c.vol && ['full', 'carre'].includes(c.vol.combo);
     c.thrown = (c.thrown || 0) + 1;
-    if (burst && big && !c.surge) { c.surge = 1; c.throws = (c.throws || 1) + burst; ev.push({t: 'surge', amount: burst}); }
+    if (burst && big && !c.surge && (c.surgeDone || 0) < TUNE.surgeMax) { c.surge = 1; c.surgeDone = (c.surgeDone || 0) + 1; c.throws = (c.throws || 1) + burst; ev.push({t: 'surge', amount: burst}); }
     if (c.thrown >= Math.min(THROWS.max, c.throws || 1)) { c.thrown = 0; return false; }
     c.stats.maxActionsTurn = Math.max(c.stats.maxActionsTurn, c.actionsThisTurn);
     c.vol = null; c.frozen = null; c.burnt = null; c.cursed = null;
@@ -1139,10 +1145,10 @@ const RogueEngine = (() => {
     if (c.over) return;
     if (p.bleed > 0) { hurtPlayer(c, ev, p.bleed, 'bleed'); p.bleed = Math.max(0, p.bleed - Math.max(1, Math.round(c.enemy.scale))); }
     if (c.over) return;
-    /* v12.15 Débordement : le Bouclier qui reste après le tour ennemi part en dégâts directs (il est dépensé : rien n'est gardé pour le tour suivant) */
+    /* v12.15 Débordement : le Bouclier qui reste après le tour ennemi inflige des dégâts directs. v12.15.1 : il n'est plus dépensé (Bastion et Armure Vivante le gardent). */
     { const conv = Runes.sum(eff(c), 'debordement'), e = c.enemy;
       if (conv && p.shield > 0) { const dmg = Math.max(1, Math.round(p.shield * conv * (c.kd || 1) / (c.ks || 1))), absorbed = Math.min(dmg, Math.floor(e.guard || 0));
-        ev.push({t: 'overflow', shield: p.shield, dmg, loss: Math.min(e.hp, dmg - absorbed)}); p.shield = 0; hurtEnemy(c, ev, dmg, {source: 'thorns'}); } }
+        ev.push({t: 'overflow', shield: p.shield, dmg, loss: Math.min(e.hp, dmg - absorbed)}); hurtEnemy(c, ev, dmg, {source: 'thorns'}); } }
     if (c.over) return;
     const list = eff(c), keep = Runes.count(list, 'bastion');
     p.shield = (keep ? Math.min(Math.round(p.maxHp * TUNE.bastionCap), p.shield + Runes.sum(list, 'bastion', 'v', sc(c))) : Math.round(p.shield * Math.min(1, Runes.sum(list, 'armure')))) + c.shieldNext;
@@ -1321,7 +1327,9 @@ const RogueEngine = (() => {
     next.interestCap = INTEREST.cap + Runes.sum(worn, 'banquier');
     next.interest = Math.round(Math.max(0, Math.min(next.interestCap, Math.floor(next.gold / INTEREST.per) * INTEREST.gain)) * (has(run, 'maudite') ? RELICS.maudite.gold : 1)); next.gold += next.interest;
     next.crown = worn.filter(r => r.id === 'couronne').reduce((a, r) => a + Runes.val(r, 'g'), 0); next.gold += next.crown;
-    next.goldTotal = (run.goldTotal || 0) + combat.goldEarned + next.interest + next.crown;
+    /* v12.15.1 : Banquier, de l'Or à chaque victoire */
+    next.bank = worn.filter(r => r.id === 'banquier').reduce((a, r) => a + Runes.val(r, 'g'), 0); next.gold += next.bank;
+    next.goldTotal = (run.goldTotal || 0) + combat.goldEarned + next.interest + next.crown + next.bank;
     next.hp = Math.min(run.player.maxHp, combat.player.hp + healOut(run, run.player.maxHp * (has(run, 'bandage') ? RELICS.bandage.heal : HEAL_AFTER_WIN)));
     return next;
   }
@@ -1472,8 +1480,12 @@ const RogueEngine = (() => {
     /* v12.8 : le Scellé Négatif est rare (8 % des Scellés) et se paie aussi en PV max, pour toute la run */
     sealWeights: [['or', 50], ['prisme', 42], ['neg', 8]], negCost: .1,
     /* v12.9 : Sceau de face (30 Or), Trempe sur 2 faces, et chances de voir une Rune Légendaire : 1,5 % par étal, 4 % du butin d'une Élite, 20 % de celui d'un Gardien, 12 % à l'Autel de sang */
-    faceSeal: 30, again: 1.5, temperFaces: 2, legend: {shop: .015, elite: .04, guardian: .2, altar: .12}, purge: .06, debt: 110, markup: 1, weights: [['common', 55], ['rare', 33], ['epic', 12]]};
-  const PRICES = {rune: {common: [.75, 25, 45], rare: [.68, 55, 70], epic: [.55, 60, 80], legendary: [.6, 100, 110]}, plus: 1.25, ed: .5, runeMax: 80, legendMax: 120, potion: [.6, 25, 45], relic: [.55, 55, 80], scroll: [40, 12]};
+    faceSeal: 30, again: 1.5, temperFaces: 2, legend: {shop: .015, elite: .04, guardian: .2, altar: .12}, purge: .06, debt: 110, markup: 1, weights: [['common', 45], ['rare', 43], ['epic', 12]],
+    /* v12.15.1 : poids des Épiques selon le nombre d'Épiques débloquées (4 avec les 6 de départ, 12 quand les 24 sont ouvertes) */
+    epicWeight: {from: 4, to: 12, start: 6, all: 24}};
+  const epicW = n => { const E0 = SHOP.epicWeight; return Math.round((E0.from + (E0.to - E0.from) * Math.max(0, Math.min(1, (n - E0.start) / (E0.all - E0.start)))) * 100) / 100; };
+  const shopWeights = unlocked => SHOP.weights.map(([k, w]) => [k, k === 'epic' ? epicW(Runes.CATALOG.filter(x => x.rarity === 'epic' && unlocked.includes(x.id)).length) : w]);
+  const PRICES = {rune: {common: [.75, 25, 45], rare: [.68, 55, 70], epic: [.62, 78, 93], legendary: [.6, 100, 110]}, plus: 1.25, ed: .5, runeMax: 100, legendMax: 120, potion: [.6, 25, 45], relic: [.55, 55, 80], scroll: [40, 12]};
   const bound = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
   /* Prix de base d'une Rune en Boutique (avant Palier et Reliques), Édition et version + comprises */
   function runeCost(rune) {
@@ -1506,7 +1518,7 @@ const RogueEngine = (() => {
   function stock(run, unlocked, r, size = SHOP.size, markup = 1) {
     const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), pool = Runes.CATALOG.filter(x => (unlocked.includes(x.id) || tokenOpen(run, x)) && tokenOk(run, x) && !owned.has(x.id) && x.rarity !== 'legendary'), items = [];
     /* Chartes : un article de plus (Étal), raretés plus généreuses (Flair) */
-    const count = size + (chartered(run, 'etal') ? CHARTERS.etal.size : 0), weights = chartered(run, 'flair') ? CHARTERS.flair.weights : SHOP.weights;
+    const count = size + (chartered(run, 'etal') ? CHARTERS.etal.size : 0), weights = chartered(run, 'flair') ? CHARTERS.flair.weights : shopWeights(unlocked);
     for (let i = 0; i < count; i++) {
       const rarity = r.weighted(weights), free = pool.filter(x => !items.some(it => it.id === x.id));
       const options = free.filter(x => x.rarity === rarity);
@@ -1525,7 +1537,7 @@ const RogueEngine = (() => {
   /* Après chaque achat ou relance : déblocage de Dette d'Or, et +1 au compteur de Client Fidèle */
   const debtCheck = (run, shop) => {
     const next = shop.spent >= SHOP.debt && !run.earned.includes('dette') ? {...run, earned: [...run.earned, 'dette']} : run;
-    return next.runes.some(r => r && r.id === 'client') ? {...next, runes: next.runes.map(r => r && r.id === 'client' ? {...r, n: (r.n || 0) + grow(next)} : r)} : next;
+    return next.runes.some(r => r && r.id === 'client') ? {...next, runes: next.runes.map(r => r && r.id === 'client' ? {...r, n: Math.min(Runes.CLIENT_CAP, (r.n || 0) + grow(next))} : r)} : next;
   };
   /* En quittant la Boutique : la Couronne d'Or grandit si tu as dépensé moins de 50 Or */
   const CROWN_SPEND = 50;
@@ -1853,6 +1865,8 @@ const RogueEngine = (() => {
     const pool = ['altar', 'ambush', ...(runes.length ? ['mirror'] : []), ...(runes.some(x => !x.plus) ? ['smith'] : []), 'fontaine', 'stele', 'ombres', 'coffre', 'tome', 'braises', 'colporteur'];
     const id = r.pick(pool), event = {id};
     if (id === 'ambush') event.enemy = r.pick(MapGen.MOBS);
+    /* v12.15.1 : l'Autel de sang ne donne que des Épiques déjà débloquées (liste gardée sur l'événement, sans tirage) */
+    if (id === 'altar') event.epics = Runes.CATALOG.filter(x => x.rarity === 'epic' && unlocked.includes(x.id)).map(x => x.id);
     if (id === 'ombres') {
       /* Le Marchand d'Ombres vend une Relique (ou une Rune si tu les as toutes) à −30 % */
       const relics = SHOP_RELICS.filter(x => !has(run, x)), owned = new Set(runes.map(x => x.id));
@@ -1889,7 +1903,7 @@ const RogueEngine = (() => {
     const potions = count => { let next = run; const got = [], lost = []; for (let k = 0; k < count; k++) { const id = r.pick(Object.keys(POTIONS)), w = addPotion(next, id); if (w) { next = w; got.push(id); } else lost.push(id); } return {next, got, lost}; };
     const engrave = (k, amount) => run.runes.map((x, i) => i === k ? {...x, b: (x.b || 0) + amount} : x);
     if (event.id === 'altar') {
-      const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), epics = Runes.CATALOG.filter(x => x.rarity === 'epic' && !owned.has(x.id));
+      const owned = new Set(run.runes.filter(Boolean).map(x => x.id)), free = Runes.CATALOG.filter(x => x.rarity === 'epic' && !owned.has(x.id)), open = free.filter(x => !event.epics || event.epics.includes(x.id)), epics = open.length ? open : free;
       /* v12.9 : l'Autel a 12 % de chances de rendre une Rune Légendaire. Tiré après l'épique, pour ne pas changer les anciennes Seeds. */
       const epic = r.pick(epics).id, legends = legendPool(run), legend = legends.length && r.next() < SHOP.legend.altar ? r.pick(legends).id : null;
       return {run: {...run, rng: r.state, hp: run.hp - option.cost}, result: {type: 'rune', rune: legend || epic, cost: option.cost, ...(legend ? {legend: true} : {})}};
@@ -1952,7 +1966,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.max(0, Math.min(run.gold, run.shopDebt || 0)); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {CLEAN, REWARD, giftFace, credit, poor, eased, deckOpen, arcSlots, restock, CURSES, AFFIXES, CURSE_GUARDIAN_TIER, AFFIX_TIER, dressNodes, moveRune, packRunes, endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {VENOM, epicW, shopWeights, CLEAN, REWARD, giftFace, credit, poor, eased, deckOpen, arcSlots, restock, CURSES, AFFIXES, CURSE_GUARDIAN_TIER, AFFIX_TIER, dressNodes, moveRune, packRunes, endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

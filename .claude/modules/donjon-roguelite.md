@@ -30,4 +30,6 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Textes : helper `t('fr', 'en')`. Dés : icônes seulement, ni points ni chiffres.
 - Les tirages suivent la graine : tirer les nouveautés en dernier pour ne pas décaler les anciennes Seeds (ex. `rareFace` en fin d'étal).
 - Matériau et Sceau d'un dé pendant un Lancer : passer par `bodies()` (Miroir, Contagion), pas `matOf`/`sealOf` directement. Pertes de PV en combat : `wound()` (Frénésie et Martyr).
+- Boutique : poids des raretés par `shopWeights(unlocked)` (Épiques selon le nombre débloqué, `epicW`) ; l'Autel garde la liste `event.epics` (Épiques débloquées) au tirage de l'événement.
+- Bornes de prix : `PRICES.rune` (Épiques 78 à 93, `runeMax` 100). Réglages v12.15.1 dans `TUNE` : `reso` (Résonance), `surgeMax` (Déferlante).
 - Le joueur simulé estime les Runes de la Vague 2 avec des valeurs moyennes (`power()` de `rogue-sim.js` : Épées jouées, pertes de PV, etc.).

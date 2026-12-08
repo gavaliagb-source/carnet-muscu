@@ -1024,9 +1024,9 @@ test('v12.4 Boutique : base 25 à 45 Or, avancé 55 à 80 Or, un article de dés
   const base = [...Runes.CATALOG.filter(r => r.rarity === 'common').map(r => E12.runeCost({id: r.id})), ...Object.keys(E12.POTIONS).map(E12.potionCost), E12.SHOP.booster, E12.SHOP.temper, E12.SHOP.combo];
   assert.ok(base.every(p => p >= 25 && p <= 45), `articles de base : ${base}`);
   const adv = [...Runes.CATALOG.filter(r => r.rarity !== 'common' && r.rarity !== 'legendary').map(r => E12.runeCost({id: r.id})), ...E12.SHOP_RELICS.map(E12.relicCost), ...Object.values(E12.SHOP.seals)];
-  assert.ok(adv.every(p => p >= 55 && p <= 80), `articles avancés : ${adv}`);
+  assert.ok(adv.every(p => p >= 55 && p <= 93), `articles avancés : ${adv}`);
   /* Éditions et versions + : jamais plus de 80 Or au Palier 1 */
-  for (const r of Runes.CATALOG) for (const ed of [null, 'or', 'prisme', 'neg']) assert.ok(E12.runeCost({id: r.id, ed, plus: true}) <= (r.rarity === 'legendary' ? 120 : 80), r.id);
+  for (const r of Runes.CATALOG) for (const ed of [null, 'or', 'prisme', 'neg']) assert.ok(E12.runeCost({id: r.id, ed, plus: true}) <= (r.rarity === 'legendary' ? 120 : 100), r.id);
   /* v12.9 : une Rune Légendaire coûte 100 à 110 Or */
   for (const r of Runes.CATALOG.filter(x => x.rarity === 'legendary')) assert.ok(E12.runeCost({id: r.id}) >= 100 && E12.runeCost({id: r.id}) <= 110, r.id);
   /* après n'importe quelle victoire, avec l'Or d'un combat (35 à 55 Or), on peut acheter quelque chose */
@@ -1127,16 +1127,19 @@ test('v12.5 Copie : le Miroir copie sa droite, la Réminiscence la Rune la plus 
   assert.ok(Date.now() - t0 < 1500, 'aucun calcul ne s’emballe');
 });
 
-test('v12.5 Résonance : les dés de la combinaison se déclenchent une fois de plus (deux en version +)', () => {
+/* v12.15.1 : seulement les Épées de la combinaison, à 40 % de leur valeur */
+test('v12.5 Résonance : les Épées de la combinaison se déclenchent une fois de plus (deux en version +), à 40 %', () => {
   const swords = (runes, hand) => hits(play(fight({runes: bar5(...runes)}, 'golem', hand), 'volley').events).length;
   assert.equal(swords([], ['epee', 'epee', 'epee', 'or', 'bouclier']), 3);
   assert.equal(swords(['resonance'], ['epee', 'epee', 'epee', 'or', 'bouclier']), 6, 'le Brelan d’Épées frappe 6 fois');
   assert.equal(swords([{id: 'resonance', plus: true}], ['epee', 'epee', 'epee', 'or', 'bouclier']), 9);
   assert.equal(swords(['resonance'], ['epee', 'or', 'or', 'or', 'bouclier']), 1, 'une Épée hors combinaison ne se redéclenche pas');
   const shield = play(fight({runes: bar5('resonance')}, 'golem', ['bouclier', 'bouclier', 'or', 'epee', 'poison']), 'volley').events.filter(e => e.t === 'shield').length;
-  assert.equal(shield, 4, 'Paire de Boucliers : 4 Parades');
+  assert.equal(shield, 2, 'v12.15.1 : les Boucliers ne se redéclenchent plus');
   const gold = play(fight({runes: bar5('resonance')}, 'golem', ['or', 'or', 'or', 'epee', 'bouclier']), 'volley').events.find(e => e.t === 'gold').amount;
-  assert.equal(gold, Math.round(T.gold * 3 * Dice.multOf({}, 'brelan') * 2));
+  assert.equal(gold, Math.round(T.gold * 3 * Dice.multOf({}, 'brelan')), 'ni l’Or');
+  const echo = hits(play(fight({runes: bar5('resonance')}, 'golem', ['epee', 'epee', 'epee', 'or', 'bouclier']), 'volley').events);
+  assert.ok(Math.abs(echo[1].base / echo[0].base - .4) < .02, 'le redéclenchement vaut 40 %');
   const ev = play(fight({runes: bar5('resonance')}, 'golem', ['epee', 'epee', 'or', 'bouclier', 'poison']), 'volley').events;
   assert.ok(ev.some(e => e.t === 'retrigger' && e.resonance), 'l’écran sait que c’est la Résonance');
 });
@@ -1151,16 +1154,16 @@ test('v12.5 Relances : Torrent (+2 par tour) et Acharnement (grandit à chaque R
   assert.equal(c.rerollsUsed, 4);
   c.hand = ['epee', 'or', 'bouclier', 'poison', 'surcharge'].map(f => ({f, lock: false}));
   const base = hits(play(fight({}, 'golem', ['epee', 'or', 'bouclier', 'poison', 'surcharge']), 'volley').events)[0].dmg;
-  assert.ok(Math.abs(hits(play(c, 'volley').events)[0].dmg - base * 1.6) <= 1, '4 Relances : ×1,6');
+  assert.ok(Math.abs(hits(play(c, 'volley').events)[0].dmg - base * 1.4) <= 1, 'v12.15.1 : 4 Relances : ×1,4');
   assert.equal(E12.startCombat(run({runes: bar5('acharnement')}), 'golem', 1, {flat: true}).rerollsUsed || 0, 0, 'le compteur repart à chaque combat');
 });
 
 test('v12.5 Lancers de barre : Cambrioleur (2 par tour, 1 Relance de moins depuis la v12.10.1) et Déferlante (+1 sur un Full, un Carré ou une Quinte)', () => {
   let c = fight({runes: bar5('cambrioleur')}, 'golem', ['or', 'or', 'bouclier', 'epee', 'poison']);
   c = E12.startCombat(run({runes: bar5('cambrioleur')}), 'golem', 1, {flat: true}); c.enemy.hp = c.enemy.maxHp = 1e6;
-  assert.equal(c.rolls, 1, 'Cambrioleur : 1 Relance au lieu de 2');
-  assert.equal(E12.startCombat(run({runes: bar5({id: 'cambrioleur', plus: true})}), 'golem', 1, {flat: true}).rolls, 2, 'version + : aucune Relance perdue');
-  assert.equal(E12.startCombat(run({runes: bar5('cambrioleur', 'torrent')}), 'golem', 1, {flat: true}).rolls, 3, 'les autres bonus de Relances comptent toujours (Torrent : +2)');
+  assert.equal(c.rolls, 0, 'v12.15.1 : Cambrioleur, 2 Relances de moins');
+  assert.equal(E12.startCombat(run({runes: bar5({id: 'cambrioleur', plus: true})}), 'golem', 1, {flat: true}).rolls, 1, 'version + : 1 Relance de moins');
+  assert.equal(E12.startCombat(run({runes: bar5('cambrioleur', 'torrent')}), 'golem', 1, {flat: true}).rolls, 2, 'les autres bonus de Relances comptent toujours (Torrent : +2)');
   assert.equal(c.throws, 2);
   const first = play(c, 'volley');
   assert.deepEqual([first.state.turn, first.events.some(e => e.t === 'enemy'), first.events.some(e => e.t === 'throw')], [1, false, true], '1er Lancer : l’ennemi n’a pas encore joué');
@@ -1193,7 +1196,7 @@ test('v12.5 Rempart Ardent : le Bouclier devient un multiplicateur de dégâts',
 
 test('v12.5 Runes modifiées : Miroir libre et rare, Dette d’Or qui grandit, Érudit, Rempart, Lingot, Écho Runique, Métronome', () => {
   assert.deepEqual([Runes.get('miroir').locked, Runes.get('miroir').rarity], [false, 'rare']);
-  assert.deepEqual([Runes.val({id: 'erudit'}), Runes.val({id: 'rempart'}), Runes.val({id: 'lingot'}), Runes.val({id: 'repeteur'})], [1.2, 16, 3, .75]);
+  assert.deepEqual([Runes.val({id: 'erudit'}), Runes.val({id: 'rempart'}), Runes.val({id: 'lingot'}), Runes.val({id: 'repeteur'})], [1.2, 16, 5, .75]);
   assert.match(Runes.status({id: 'dette', n: 4})[0], /×1,6/);
   assert.ok(Runes.STACKS.includes('dette'));
 });
@@ -1272,7 +1275,7 @@ test('v12.8 Chartes de Marché : vendues après une Élite ou un Gardien, elles 
   const now = E12.shopBuyCharter(base, {...plain, charter: {id: 'relance', price: 45, sold: false}}); assert.equal(E12.rerollCost({...now.shop, free: 0}), Math.round(E12.SHOP.reroll * .5));
   /* Flair : nettement plus de Runes rares et épiques */
   const share = charters => { let fine = 0, all = 0; for (let k = 0; k < 500; k++) for (const it of open({...base, charters}, 'guardian', 900 + k * 7919).shop.items) { all++; if (Runes.get(it.id).rarity !== 'common') fine++; } return fine / all; };
-  const a = share([]), b = share(['flair']); assert.ok(b > a + .12, `rares et épiques : ${a.toFixed(2)} sans Flair, ${b.toFixed(2)} avec`);
+  const a = share([]), b = share(['flair']); assert.ok(b > a + .08, `rares et épiques : ${a.toFixed(2)} sans Flair, ${b.toFixed(2)} avec (v12.15.1 : plus de Rares sans Flair)`);
 });
 
 test('v12.9 Arcanes : 2 emplacements, on les range ou on les utilise tout de suite, et ils visent une face', () => {
@@ -1319,7 +1322,7 @@ test('v12.8 Emballement : chaque coup d’un même lancer frappe plus fort que l
   assert.deepEqual(h.map(x => x.steps.filter(s => s.id === 'chain').map(s => +s.value.toFixed(4))), [[], [1.12], [1.2544]]);
   /* une cascade de 9 coups : le dernier vaut 2,5 fois le premier */
   const long = hits(play(fight({runes: bar({id: 'resonance', plus: true})}, 'golem', ['epee', 'epee', 'epee', 'or', 'poison']), 'volley').events);
-  assert.equal(long.length, 9); assert.ok(long[8].dmg / long[0].dmg > 2.3 && long[8].dmg / long[0].dmg < 2.6, String(long.map(x => x.dmg)));
+  assert.equal(long.length, 9); { const x = long[8].steps.find(s => s.id === 'chain').value; assert.ok(x > 2.3 && x < 2.6, 'le 9e coup : ×' + x); }
   /* nouveau lancer : le compteur repart */
   const c1 = play(fight({}, 'golem', ['epee', 'epee', 'or', 'or', 'poison']), 'volley').state; c1.hand = ['epee', 'bouclier', 'or', 'or', 'poison'].map(f => ({f, lock: false}));
   if (!c1.over) assert.equal(hits(E12.act(c1, {type: 'volley'}).events).filter(x => !x.overkill)[0].steps.filter(s => s.id === 'chain').length, 0);
@@ -1416,8 +1419,8 @@ test('v12.9 Runes Légendaires : Souverain, Forgeron d’Âmes, Sablier Éternel
   assert.equal(glass.state.runes[0].n, 1, 'une face en Verre brisée'); assert.equal(E12.finishCombat(gr, {...glass.state, over: 'win'}).runes[0].n, 1, 'le compteur revient dans la run');
   /* Sablier Éternel : +1× toutes les 15 Relances, sans remise à zéro */
   assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', n: 14}), {kind: 'damage', action: 'basic', base: 10}).total, 10);
-  assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', n: 15}), {kind: 'damage', action: 'basic', base: 10}).total, 20); assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', n: 44}), {kind: 'damage', action: 'basic', base: 10}).total, 30);
-  assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', plus: true, n: 12}), {kind: 'damage', action: 'basic', base: 10}).total, 20);
+  assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', n: 25}), {kind: 'damage', action: 'basic', base: 10}).total, 20); assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', n: 74}), {kind: 'damage', action: 'basic', base: 10}).total, 30, 'v12.15.1 : toutes les 25 Relances');
+  assert.equal(Runes.evaluate(bar({id: 'sablier_eternel', plus: true, n: 20}), {kind: 'damage', action: 'basic', base: 10}).total, 20);
   const hg = fight({runes: bar({id: 'sablier_eternel', n: 13})}); hg.hand.forEach(h => { h.lock = false; });
   const rolled = play(hg, 'reroll'); assert.equal(rolled.state.runes[0].n, 14); assert.equal(E12.finishCombat(run({runes: bar({id: 'sablier_eternel', n: 13})}), {...rolled.state, over: 'win'}).runes[0].n, 14);
   /* L'Architecte : copie Négative d'un Arcane possédé en quittant la Boutique ; sinon une Potion dans une place libre */
@@ -1725,7 +1728,7 @@ test('v12.12 Métronome : dès la Double Paire, +1 Relance et du Bouclier au tou
   assert.ok(two.events.some(e => e.t === 'metronome'), 'une Double Paire suffit'); assert.equal(two.state.rolls, plain + 1); assert.ok(two.state.player.shield > 0, 'le Bouclier du tour suivant est là');
   assert.ok(go(['epee', 'epee', 'epee', 'or', 'bouclier']).events.some(e => e.t === 'metronome'), 'un Brelan aussi');
   const pair = go(['epee', 'epee', 'bouclier', 'or', 'surcharge']); assert.ok(!pair.events.some(e => e.t === 'metronome'), 'une simple Paire ne suffit pas'); assert.equal(pair.state.rolls, plain);
-  assert.deepEqual([...['metronome', 'cascade', 'lame', 'vampire', 'faucheuse'].map(id => Runes.val({id})), Runes.CITADEL], [12, 2, 9, .1, .3, 20]);
+  assert.deepEqual([...['metronome', 'cascade', 'lame', 'vampire', 'faucheuse'].map(id => Runes.val({id})), Runes.CITADEL], [12, 2, 14, .1, .3, 20]);
 });
 
 /* ---------- v12.13 : 7 classes de départ, débouché d'Or du Mode Infini ---------- */

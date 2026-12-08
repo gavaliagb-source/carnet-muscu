@@ -92,17 +92,17 @@ test('Contagion : deux dés voisins sur la même face, celui de droite reçoit l
   assert.deepEqual(hits(launch(start([{id: 'contagion', plus: true}]))).map(h => h.base), [30, 37.5].map(Math.round));
 });
 
-test('Embuscade : un tour fini sans face Épée arme le Lancer suivant (×2,2)', () => {
+test('Embuscade : un tour fini sans face Épée arme le Lancer suivant (×2,8)', () => {
   let c = duel(mk(['embuscade']));
   const quiet = launch(deal(c, ['or', 'or', 'bouclier', 'bouclier', 'poison']));
   assert.equal(quiet.state.ambush, true); assert.ok(quiet.events.some(e => e.t === 'ambush'));
   const strike = launch(deal(quiet.state, ['epee', 'epee', 'or', 'bouclier', 'bouclier']));
-  assert.deepEqual(steps(strike, 'embuscade').map(s => s.value), [2.2, 2.2], 'tout le Lancer');
+  assert.deepEqual(steps(strike, 'embuscade').map(s => s.value), [2.8, 2.8], 'tout le Lancer (×2,8 depuis la v12.15.1)');
   assert.equal(strike.state.ambush, false, 'des Épées jouées : pas d’Embuscade au tour suivant');
   const after = launch(deal(strike.state, ['epee', 'or', 'or', 'bouclier', 'bouclier']));
   assert.equal(steps(after, 'embuscade').length, 0, 'une seule fois');
   assert.equal(launch(deal(duel(mk([])), ['or', 'or', 'bouclier', 'bouclier', 'poison'])).state.ambush, false, 'sans la Rune');
-  assert.equal(Math.round(Runes.val({id: 'embuscade', plus: true}) * 100) / 100, 2.8);
+  assert.equal(Math.round(Runes.val({id: 'embuscade', plus: true}) * 100) / 100, 3.7);
 });
 
 test('Aimant : au début de chaque tour, le dé n° 5 prend la face du dé n° 1 (version + : les dés n° 5 et n° 4)', () => {
@@ -143,15 +143,17 @@ test('Martyr : +0,15× dégâts pour le combat à chaque perte de PV (ennemi, Ti
 test('Débordement : le Bouclier qui reste après le tour ennemi devient des dégâts directs', () => {
   const c = duel(mk(['debordement'])); c.player.shield = 50;
   const hp = c.enemy.hp, out = Engine.act(c, {type: 'endTurn'});
-  assert.deepEqual(out.events.filter(e => e.t === 'overflow').map(e => [e.shield, e.dmg]), [[50, 50]]);
-  assert.equal(out.state.enemy.hp, hp - 50);
-  assert.equal(out.state.player.shield, 0, 'le Bouclier est dépensé');
+  assert.deepEqual(out.events.filter(e => e.t === 'overflow').map(e => [e.shield, e.dmg]), [[50, 30]], 'v12.15.1 : 60 %');
+  assert.equal(out.state.enemy.hp, hp - 30);
+  /* v12.15.1 : le Bouclier n'est plus dépensé ; avec Bastion, il reste pour le tour suivant */
+  const kept = duel(mk(['debordement', 'bastion'])); kept.player.shield = 50;
+  assert.equal(Engine.act(kept, {type: 'endTurn'}).state.player.shield, 50);
   const plus = duel(mk([{id: 'debordement', plus: true}])); plus.player.shield = 40;
-  assert.equal(Engine.act(plus, {type: 'endTurn'}).events.find(e => e.t === 'overflow').dmg, 60);
+  assert.equal(Engine.act(plus, {type: 'endTurn'}).events.find(e => e.t === 'overflow').dmg, 36);
   const none = duel(mk([])); none.player.shield = 50;
   assert.ok(!Engine.act(none, {type: 'endTurn'}).events.some(e => e.t === 'overflow'));
   /* peut achever l'ennemi */
-  const kill = duel(mk(['debordement'])); kill.player.shield = 80; kill.enemy.hp = 30;
+  const kill = duel(mk(['debordement'])); kill.player.shield = 80; kill.enemy.hp = 40;
   assert.equal(Engine.act(kill, {type: 'endTurn'}).state.over, 'win');
 });
 
@@ -163,8 +165,8 @@ test('Pivot : le dé n° 3 se déclenche une fois de plus', () => {
   assert.equal(hits(launch(deal(duel(mk(['pivot'])), ['epee', 'or', 'or', 'bouclier', 'poison']))).length, 1, 'seulement le dé du milieu');
 });
 
-test('Prisme : ×1,7 si le Lancer contient au moins 3 types de faces', () => {
-  assert.equal(total(['arcenciel'], {variety: 3}), 170);
+test('Prisme : ×2,2 si le Lancer contient au moins 3 types de faces', () => {
+  assert.equal(Math.round(total(['arcenciel'], {variety: 3})), 220);
   assert.equal(total(['arcenciel'], {variety: 2}), 100);
   assert.equal(steps(launch(deal(duel(mk(['arcenciel'])), ['epee', 'epee', 'bouclier', 'or', 'or'])), 'arcenciel').length, 2);
   assert.equal(steps(launch(deal(duel(mk(['arcenciel'])), ['epee', 'epee', 'epee', 'or', 'or'])), 'arcenciel').length, 0, '2 types seulement');
@@ -178,18 +180,20 @@ test('Réserve : +25 % de dégâts par Relance inutilisée au moment du Lancer',
   assert.equal(total([{id: 'reserve', plus: true}], {rollsLeft: 2}), 175);
 });
 
-test('Alambic (réécrite) : une Potion rend +1 Relance ce tour et +15 % de dégâts pour le combat', () => {
+test('Alambic (réécrite) : une Potion rend +1 Relance ce tour et +25 % de dégâts pour le combat', () => {
   const c = deal(duel(mk(['alambic'])), ['epee', 'or', 'or', 'bouclier', 'bouclier']); c.potions = ['soin', null]; const rolls = c.rolls;
   const drunk = Engine.act(c, {type: 'potion', slot: 0}).state;
   assert.equal(drunk.rolls, rolls + 1);
-  assert.deepEqual(steps(launch(drunk), 'alambic').map(s => s.value), [1.15]);
+  assert.deepEqual(steps(launch(drunk), 'alambic').map(s => s.value), [1.25]);
 });
 
-test('Venin Pur : un Brelan ou mieux ajoute +2 Poison, et le Poison peut faire un critique', () => {
+test('Venin Pur : +50 % de Poison posé, un Brelan ou mieux ajoute +6 Poison, et le Poison peut faire un critique', () => {
   const brelan = launch(deal(duel(mk(['venin'])), ['or', 'or', 'or', 'bouclier', 'epee']));
-  assert.deepEqual(brelan.events.filter(e => e.t === 'poisoned' && e.venom).map(e => e.amount), [2]);
+  assert.deepEqual(brelan.events.filter(e => e.t === 'poisoned' && e.venom).map(e => e.amount), [6]);
+  const face = v => launch(deal(duel(mk(v)), ['poison', 'or', 'bouclier', 'epee', 'surcharge'])).events.find(e => e.t === 'poisoned').amount;
+  assert.equal(face(['venin']), Math.round(face([]) * 1.5), 'les faces Poison posent 50 % de plus');
   assert.equal(launch(deal(duel(mk(['venin'])), ['or', 'or', 'bouclier', 'bouclier', 'epee'])).events.filter(e => e.venom).length, 0, 'une Double Paire ne suffit pas');
-  assert.equal(launch(deal(duel(mk([{id: 'venin', plus: true}])), ['or', 'or', 'or', 'or', 'epee'])).events.find(e => e.venom).amount, 3);
+  assert.equal(launch(deal(duel(mk([{id: 'venin', plus: true}])), ['or', 'or', 'or', 'or', 'epee'])).events.find(e => e.venom).amount, 9);
   /* critique : chance de critique du héros */
   const sure = duel(mk(['venin'])); sure.player.critChance = 1; sure.enemy.poison = 10;
   const tick = Engine.act(sure, {type: 'endTurn'}).events.find(e => e.t === 'poisonTick');
@@ -200,13 +204,13 @@ test('Venin Pur : un Brelan ou mieux ajoute +2 Poison, et le Poison peut faire u
   assert.deepEqual(Engine.act(plain, {type: 'endTurn'}).events.find(e => e.t === 'poisonTick').dmg, 10, 'sans la Rune, jamais de critique');
 });
 
-test('Rempart Vivant : un tour ennemi entièrement bloqué donne +15 % de dégâts pour le combat', () => {
+test('Rempart Vivant : un tour ennemi entièrement bloqué donne +25 % de dégâts pour le combat', () => {
   let c = duel(mk(['rempart_vivant']), {attack: true}); c.player.shield = 1e6;
   const out = Engine.act(c, {type: 'endTurn'});
   assert.equal(out.state.walls, 1); assert.ok(out.events.some(e => e.t === 'rampart'));
   out.state.player.shield = 1e6;
   const twice = Engine.act(out.state, {type: 'endTurn'}).state;
-  assert.deepEqual(steps(launch(deal(twice, ['epee', 'or', 'or', 'bouclier', 'bouclier'])), 'rempart_vivant').map(s => Math.round(s.value * 100) / 100), [1.3]);
+  assert.deepEqual(steps(launch(deal(twice, ['epee', 'or', 'or', 'bouclier', 'bouclier'])), 'rempart_vivant').map(s => Math.round(s.value * 100) / 100), [1.5]);
   let hurt = duel(mk(['rempart_vivant']), {attack: true}); hurt.player.shield = 0;
   assert.equal(Engine.act(hurt, {type: 'endTurn'}).state.walls || 0, 0, 'un coup qui passe : rien');
 });
@@ -223,10 +227,10 @@ test('Écho des Extrêmes : dés n° 1 et n° 5 sur la même face, ils se décle
   for (let seed = 1; seed <= 10; seed++) { const c = Engine.startCombat({...mk(['aimant', 'extremes']), rng: seed}, 'golem', 1, {flat: true}); assert.equal(c.hand[0].f, c.hand[4].f); }
 });
 
-test('Cadence : +1 Relance au premier tour de chaque combat seulement', () => {
+test('Cadence : +2 Relances au premier tour de chaque combat seulement', () => {
   const r0 = Engine.startCombat(mk([]), 'golem', 1, {flat: true}).rolls, c = Engine.startCombat(mk(['cadence']), 'golem', 1, {flat: true});
-  assert.equal(c.rolls, r0 + 1);
-  assert.equal(Engine.startCombat(mk([{id: 'cadence', plus: true}]), 'golem', 1, {flat: true}).rolls, r0 + 2);
+  assert.equal(c.rolls, r0 + 2);
+  assert.equal(Engine.startCombat(mk([{id: 'cadence', plus: true}]), 'golem', 1, {flat: true}).rolls, r0 + 3);
   c.enemy.intent = {}; c.esig = null;
   assert.equal(Engine.act(c, {type: 'endTurn'}).state.rolls, r0, 'tour 2 : normal');
 });
@@ -295,4 +299,61 @@ test('v12.15 : la Rune Prisme et l’Édition Prismatique restent distinctes ; l
   /* une vieille run qui avait l'Élan et l'Alambic garde les mêmes identifiants */
   const old = mk(['elan', 'alambic']);
   assert.deepEqual(Engine.startCombat(old, MapGen.MOBS[0], 1, {flat: true}).runes.filter(Boolean).map(r => r.id), ['elan', 'alambic']);
+});
+
+/* ---------- v12.15.1 : audit des 96 Runes ---------- */
+test('v12.15.1 textes : un seul « # » par description, plus de « face(s) » ni de « reçoi(ven)t »', () => {
+  for (const r of Runes.CATALOG) { for (const d of r.desc) assert.ok((d.match(/#/g) || []).length <= 1, `${r.id} : ${d}`); assert.ok(!/face\(s\)|\(ven\)/.test(r.desc[0]), r.id); }
+  assert.match(Runes.get('sangfroid').desc[0], /en perd autant/);
+  assert.match(Runes.get('alchimie').desc[0], /\(# fois\)/);
+});
+
+test('v12.15.1 Client Fidèle : +5 par achat ou relance, 10 fois au plus', () => {
+  let r = mk(['client'], {gold: 900}), shop = Engine.openShop({...r, rng: 5}).shop;
+  for (let k = 0; k < 14; k++) { const out = Engine.shopReroll(r, shop); r = out.run; shop = out.shop; }
+  assert.equal(r.runes[0].n, Runes.CLIENT_CAP);
+  assert.equal(total([{id: 'client', n: 10}]), 150);
+});
+
+test('v12.15.1 Poison : un critique du Poison nourrit Midas, Scalpel et Chat Noir', () => {
+  const c = duel(mk(['venin', 'midas', 'scalpel', 'chatnoir'])); c.player.critChance = 1; c.enemy.poison = 10;
+  const out = Engine.act(c, {type: 'endTurn'});
+  assert.ok(out.events.find(e => e.t === 'poisonTick').crit);
+  assert.equal(out.state.goldEarned, 7);
+  assert.deepEqual(out.state.runes.slice(2, 4).map(r => r.n), [1, 1]);
+});
+
+test('v12.15.1 Boutique : poids des Épiques selon celles débloquées, prix des Épiques de 78 à 93 Or', () => {
+  assert.deepEqual([Engine.epicW(6), Engine.epicW(15), Engine.epicW(24)], [4, 8, 12]);
+  assert.deepEqual(Engine.shopWeights(Runes.starters()), [['common', 45], ['rare', 43], ['epic', 4]]);
+  assert.deepEqual(Engine.shopWeights(Runes.CATALOG.map(r => r.id)).map(w => w[1]), [45, 43, 12]);
+  const epics = Runes.CATALOG.filter(r => r.rarity === 'epic').map(r => Engine.runeCost({id: r.id}));
+  assert.deepEqual([Math.min(...epics), Math.max(...epics)], [78, 93]);
+  assert.equal(Runes.get('armure').rarity, 'common', 'Armure Vivante passe Commune');
+  /* en début de jeu (6 Épiques), une Épique donnée sort moins souvent qu'une Rare donnée */
+  let rare = 0, epic = 0;
+  for (let seed = 1; seed <= 600; seed++) for (const it of Engine.openShop({...mk(), rng: seed}).shop.items) { if (it.id === 'torrent') rare++; if (it.id === 'vide') epic++; }
+  assert.ok(epic < rare * 1.2, `Vide Fertile ${epic}, Torrent ${rare}`);
+});
+
+test('v12.15.1 Autel de sang : seulement les Épiques débloquées', () => {
+  const unlocked = Runes.starters(), open = Runes.CATALOG.filter(r => r.rarity === 'epic' && unlocked.includes(r.id)).map(r => r.id);
+  for (let seed = 1; seed <= 60; seed++) {
+    let run = {...mk(), rng: seed, hp: 500}, ev = null;
+    for (let k = 0; k < 40 && !(ev && ev.id === 'altar'); k++) { const out = Engine.rollEvent({...run, rng: seed * 31 + k}, unlocked); ev = out.event; run = {...run, rng: out.run.rng}; }
+    if (!ev || ev.id !== 'altar') continue;
+    assert.deepEqual(ev.epics.slice().sort(), open.slice().sort());
+    const out = Engine.eventChoose(run, ev, 'sacrifice');
+    if (out.result && !out.result.legend) assert.ok(open.includes(out.result.rune), out.result.rune);
+  }
+});
+
+test('v12.15.1 Banquier : +5 Or par combat gagné ; Déferlante : 3 Lancers bonus par combat au plus', () => {
+  const run = mk(['banquier']), c = duel(run);
+  const after = Engine.finishCombat(run, {...c, over: 'win'});
+  assert.equal(after.bank, 5);
+  assert.equal(Engine.TUNE.surgeMax, 3);
+  let f = duel(mk(['deferlante'])), surges = 0;
+  for (let k = 0; k < 6; k++) { const out = launch(deal(f, ['epee', 'epee', 'epee', 'epee', 'or'])); surges += out.events.filter(e => e.t === 'surge').length; f = out.state; while (!f.over && f.thrown) { const more = launch(deal(f, ['or', 'bouclier', 'poison', 'surcharge', 'epee'])); f = more.state; } }
+  assert.equal(surges, 3);
 });
