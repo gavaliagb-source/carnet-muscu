@@ -238,7 +238,6 @@ button.chip{cursor:pointer}
 .swdel{position:absolute;top:0;bottom:0;right:0;width:0;overflow:hidden;padding:0;border:0;border-radius:10px;background:var(--danger);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:flex-end;white-space:nowrap;transition:width .2s ease}
 .swdel>span{padding:0 16px}
 .swrap.drag>.setrow,.swrap.drag>.swdel{transition:none}
-.swrap.far>.swdel{justify-content:flex-start}
 .swrap.open>.setrow{transform:translateX(-104px)}.swrap.open>.swdel{width:104px}
 .setctl>.btn{flex:0 0 auto}
 .setstep{flex:1 1 150px;justify-content:flex-end;display:inline-flex;align-items:center;gap:2px;padding:2px 2px 2px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
@@ -9930,6 +9929,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.15.9', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Supprimer une série : en glissant à gauche, la ligne s’arrête sur le bouton rouge « Supprimer ». Touche-le pour supprimer la série (plus de suppression en glissant jusqu’au bout)."], en: ["Deleting a set: when you swipe left, the row stops on the red “Delete” button. Tap it to delete the set (swiping all the way no longer deletes it)."]},
   {v: '12.15.8', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Séance, comme Hevy : glisse une série vers la gauche pour faire apparaître « Supprimer » (glisse jusqu’au bout pour la supprimer tout de suite). Un bouton « Annuler » permet de la récupérer.", "Les compteurs « Séries » et « Échauf. » sont remplacés par un seul bouton « Ajouter une série ». Pour un échauffement, touche le numéro de la série ; l’échauffement auto est dans le menu ⋯ de l’exercice."], en: ["Workout, like Hevy: swipe a set to the left to reveal “Delete” (swipe all the way to delete it right away). An “Undo” button brings it back.", "The “Sets” and “Warm-up” counters are replaced by a single “Add set” button. For a warm-up, tap the set number; auto warm-up is in the exercise’s ⋯ menu."]},
   {v: '12.15.7', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Amis en direct : quand tu reviens dans l’appli, la connexion est rouverte tout de suite. Un ami qui commence sa séance apparaît dans « En direct » sans avoir à fermer et rouvrir l’appli.", "Ta séance est annoncée à tes amis dès que tu la démarres."], en: ["Live friends: when you come back to the app, the connection reopens right away. A friend who starts a workout shows up under “Live” without closing and reopening the app.", "Your friends see your workout as soon as you start it."]},
   {v: '12.15.6', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Le message « Synchronisé depuis ton autre appareil » ne s’affiche plus à chaque ouverture : il apparaît seulement quand une donnée venue d’un autre appareil change vraiment ton carnet.", "Correction d’une erreur au premier affichage de l’écran Muscu."], en: ["The “Synced from your other device” message no longer shows every time you open the app. It only appears when data from another device actually changes your log.", "Fixed an error when the Workout screen first loads."]},
@@ -17151,10 +17151,10 @@ document.addEventListener('focusin', e => {
 document.addEventListener('click', e => onClickAct(e));
 /* Ligne de série (9.194) : toucher la ligne hors des cases, ou la glisser vers la droite, valide la série */
 document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('.setrow[data-se]'); if (!r || e.target.closest('input,button,select,textarea,a,label')) return; const c = r.querySelector('.check'); if (c && !r.classList.contains('done')) c.click(); });
-/* 12.15.8 : glisser à gauche = bouton rouge « Supprimer » (comme Hevy) ; glisser loin = supprimé tout de suite. */
+/* 12.15.9 : glisser à gauche = la ligne s'arrête sur le bouton rouge « Supprimer » (comme Hevy) ; il faut le toucher pour supprimer. */
 (() => { const OPEN = 104; let g = null;
   const closeOpen = keep => document.querySelectorAll('.swrap.open').forEach(w => { if (w !== keep) { w.classList.remove('open'); w.querySelector('.setrow').style.transform = ''; w.querySelector('.swdel').style.width = ''; } });
-  const paint = (w, x) => { const r = w.querySelector('.setrow'), d = w.querySelector('.swdel'); r.style.transform = x ? `translateX(${x}px)` : ''; d.style.width = x < 0 ? -x + 'px' : ''; w.classList.toggle('far', x < -w.offsetWidth * 0.55); r.classList.toggle('swok', x > 70); };
+  const paint = (w, x) => { const r = w.querySelector('.setrow'), d = w.querySelector('.swdel'); r.style.transform = x ? `translateX(${x}px)` : ''; d.style.width = x < 0 ? -x + 'px' : ''; r.classList.toggle('swok', x > 70); };
   document.addEventListener('touchstart', e => {
     const t = e.touches[0], w = e.target.closest && e.target.closest('.swrap');
     if (!w || !e.target.closest('.swdel')) closeOpen(w);
@@ -17165,14 +17165,13 @@ document.addEventListener('click', e => { const r = e.target.closest && e.target
     if (!g.lock) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; g.lock = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'h' : 'v'; if (g.lock === 'h') { g.w.classList.add('drag'); g.w.classList.remove('open'); } }
     if (g.lock !== 'h') { g = null; return; }
     const done = g.w.querySelector('.setrow').classList.contains('done');
-    let x = g.base + dx; x = Math.max(-g.w.offsetWidth, Math.min(x, g.base || done ? 0 : 90)); paint(g.w, x);
+    let x = g.base + dx; x = Math.max(-OPEN, Math.min(x, g.base || done ? 0 : 90)); paint(g.w, x);
   }, {passive: true});
   const end = e => {
     if (!g) return; const o = g; g = null; if (o.lock !== 'h') return;
     const t = e.changedTouches[0], w = o.w, r = w.querySelector('.setrow'), x = o.base + (t.clientX - o.sx);
-    w.classList.remove('drag', 'far'); r.classList.remove('swok');
+    w.classList.remove('drag'); r.classList.remove('swok');
     if (x > 70 && !o.base && !r.classList.contains('done')) { paint(w, 0); const c = r.querySelector('.check'); if (c) c.click(); return; }
-    if (x < -w.offsetWidth * 0.55) { const d = w.querySelector('.swdel'); r.style.transform = `translateX(${-w.offsetWidth}px)`; d.style.width = '100%'; setTimeout(() => d.click(), 160); return; }
     if (x < -40) { r.style.transform = ''; w.querySelector('.swdel').style.width = ''; w.classList.add('open'); return; }
     paint(w, 0);
   };
