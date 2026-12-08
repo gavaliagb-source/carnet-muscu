@@ -63,41 +63,52 @@ async function main() {
     const overflow = await page.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll('#stfree .stfrow')].map(r => r.scrollWidth - r.clientWidth)]);
     assert.ok(overflow[0] <= 320 && overflow.slice(1).every(x => x <= 0), `pas de débordement à 320 px : ${overflow}`);
 
-    /* 2. Démarrer, signal à chaque changement, Pause, Passer, fin et journal de la semaine. */
+    /* 2. Démarrer (même lecteur que les routines d'étirements), signal à chaque changement, Pause, Suivant, fin et journal de la semaine. */
     await page.locator('#app #stfree [data-act="stf-go"]').click();
-    const phase = page.locator('#tmplayer .tmph'), round = page.locator('#tmplayer .tmrd');
+    const phase = page.locator('#stpw #stph'), bar = page.locator('#stpw .stbc'), next = page.locator('#stpw .stnextp');
+    assert.equal(await page.locator('#tmplayer').count(), 0, 'plus l’ancien minuteur plein écran');
     assert.equal((await phase.textContent()).trim(), 'Prépare-toi');
-    assert.equal(await page.evaluate(() => tmp.seq.length), 6, 'préparation + 3 maintiens + 2 transitions');
+    assert.equal(await page.evaluate(() => [stp.rt.id, stp.steps.length, stp.dur].join()), 'st_free,3,5', '3 tours, 5 s pour se préparer');
+    assert.equal((await bar.textContent()).trim(), 'Tour 1 / 3');
+    assert.equal(await bar.locator('.stdots i').count(), 3);
+    assert.match(await page.locator('#strest').textContent(), /^\d\d:\d\d$/, 'temps restant MM:SS');
+    assert.match(await next.textContent(), /Ensuite : Tiens la position · 00:45/);
+    assert.equal(await page.locator('#stpw [data-act="st-help"], #stpw [data-act="st-more"]').count(), 0);
     await page.clock.runFor(5300);
     assert.equal((await phase.textContent()).trim(), 'Tiens la position');
-    assert.equal((await round.textContent()).trim(), 'Tour 1 / 3');
+    assert.match(await next.textContent(), /Ensuite : Transition · 5 s/);
     assert.ok(await page.evaluate(() => window.__vib.length >= 1), 'vibration au changement');
-    await page.locator('#tmplayer [data-act="tm-pause"]').click();
+    await page.locator('#stpw [data-act="st-pause"]').click();
     await page.clock.runFor(60000);
-    assert.equal(await page.evaluate(() => [tmp.i, tmp.paused != null].join()), '1,true', 'en pause, le minuteur ne bouge pas');
-    await page.locator('#tmplayer [data-act="tm-pause"]').click();
+    assert.equal(await page.evaluate(() => [stp.i, stp.phase, stp.paused != null].join()), '0,hold,true', 'en pause, le minuteur ne bouge pas');
+    await page.locator('#stpw [data-act="st-pause"]').click();
     const vib = await page.evaluate(() => window.__vib.length);
-    await page.locator('#tmplayer [data-act="tm-next"]').click();
-    assert.equal((await phase.textContent()).trim(), 'Transition', 'Passer');
+    await page.locator('#stpw .stmb[data-act="st-next"]').click();
+    assert.equal((await phase.textContent()).trim(), 'Transition', 'Suivant');
+    assert.equal((await bar.textContent()).trim(), 'Tour 2 / 3');
     await page.clock.runFor(5300);
     assert.equal((await phase.textContent()).trim(), 'Tiens la position');
-    assert.equal((await round.textContent()).trim(), 'Tour 2 / 3');
     assert.ok(await page.evaluate(n => window.__vib.length > n, vib), 'nouvelle vibration à la fin de la transition');
     await page.clock.runFor(100000);
-    await page.locator('#tmplayer [data-act="tm-go"][data-id="st_free"]').waitFor();
+    await page.locator('#stpl [data-act="st-done"]').waitFor();
     const log = await page.evaluate(() => S.stretchLog.map(x => [x.rid, x.items[0].sec, x.items[0].sets]));
     assert.deepEqual(log, [['st_free', 45, 3]], 'la séance libre compte dans la semaine');
-    await page.locator('#tmplayer [data-act="close"]').last().click();
+    await page.locator('#stpl [data-act="st-done"]').click();
 
-    /* 3. Tours illimités. */
-    await page.evaluate(() => { closeAll(); render(); });
+    /* 3. Tours illimités : « Tour X » sans total ni points ni temps restant, un tour ajouté à chaque fin de tour ; × → Abandonner. */
+    await page.evaluate(() => { closeAll(); setRoot('stretch'); render(); });
     await page.locator('#app #stfree [data-act="stf-set"][data-f="n"][data-v="0"]').click();
     await page.locator('#app #stfree [data-act="stf-go"]').click();
     await page.clock.runFor(5300);
-    assert.equal((await round.textContent()).trim(), 'Tour 1');
-    assert.equal((await page.locator('#tmplayer #tmrem').textContent()).trim(), 'Tours illimités');
-    await page.evaluate(() => closeAll());
-    assert.equal(await page.evaluate(() => tmp), null);
+    assert.equal((await bar.textContent()).trim(), 'Tour 1');
+    assert.equal(await page.locator('#stpw .stdots, #strest').count(), 0);
+    await page.clock.runFor(45000 + 5300);
+    assert.equal((await bar.textContent()).trim(), 'Tour 2', 'un tour de plus');
+    assert.equal((await phase.textContent()).trim(), 'Tiens la position');
+    await page.locator('#stpw [data-act="st-x"]').click();
+    await page.locator('.modal [data-act="st-quit"]').click();
+    assert.equal(await page.evaluate(() => stp), null);
+    assert.equal(await page.evaluate(() => S.stretchLog.length), 1, 'abandon : rien d’enregistré');
 
     /* 4. Import d'étirements : prompt copié, réponse collée, aperçu modifiable, lien au moment exact. */
     await page.evaluate(() => { setRoot('stretch'); render(); });

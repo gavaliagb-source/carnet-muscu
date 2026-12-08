@@ -161,14 +161,28 @@ async function main() {
       await c2.close();
     }
 
-    /* 11. Anglais */
+    /* 11. Étirement libre : même écran, sans débordement, 5 tours ou ∞, en portrait et en paysage */
+    for (const [w, h] of [[360, 740], [390, 844], [844, 390], [800, 360]]) for (const n of [5, 0]) {
+      const {ctx: c3, page: p3, errors: e3} = await open(browser, w, h);
+      await p3.evaluate(n => { stopStretch(); S.settings.stFree = {h: 60, r: 5, n}; stFreeGo(); stp.end = Date.now() - 1; stTick(); }, n);
+      assert.deepEqual(await fits(p3), {scroll: true, bad: [], nav: 'none', header: 'none'}, `libre ${n || '∞'} ${w}×${h}`);
+      assert.equal(await p3.locator('#stpw.art-none').count(), 1, 'gabarit sans image');
+      assert.equal((await p3.locator('.stbc > span').textContent()).trim(), n ? 'Tour 1 / 5' : 'Tour 1');
+      assert.equal(await p3.locator('#strest').count(), n ? 1 : 0);
+      assert.match(await p3.locator('.stnextp').textContent(), /Transition · 5 s/);
+      assert.equal(await p3.evaluate(() => getComputedStyle(document.querySelector('.stbig')).color), await p3.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--accent-ink)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }));
+      assert.deepEqual(e3, []);
+      await c3.close();
+    }
+
+    /* 12. Anglais */
     const en = await open(browser, 390, 844);
     await en.page.evaluate(() => { S.settings.lang = 'en'; applyLang(); stDraw(true); });
     assert.match(await en.page.locator('.stbc').textContent(), /Stretch 1 \/ 3/);
     assert.match(await en.page.locator('.stnextp').textContent(), /Next: Right side/);
     assert.match(await en.page.locator('.stlofi').textContent(), /Lo-Fi Stretching/);
     await en.ctx.close();
-    console.log('Lecteur d’étirements : plein écran sans défilement (360, 390, paysage 844, 800 et 740), boutons ?, •••, ×, -15/+15, couleurs de phase, sans image, Lo-Fi (boucle, choix, aucune musique), fr et en.');
+    console.log('Lecteur d’étirements : plein écran sans défilement (360, 390, paysage 844, 800 et 740), boutons ?, •••, ×, -15/+15, couleurs de phase, sans image, Étirement libre (5 tours et ∞), Lo-Fi (boucle, choix, aucune musique), fr et en.');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

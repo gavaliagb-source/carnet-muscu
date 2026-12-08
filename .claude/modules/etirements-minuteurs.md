@@ -5,7 +5,7 @@
 - `index.html` « Routine écrite par une IA (Markdown ou texte libre…) » : import d'une routine d'étirement collée.
 - `index.html` « Minuteurs d'intervalles (style « Interval Timer ») » : éditeur et lecteur plein écran (`TM_PRESETS`, `TM_COL`).
 - `index.html` « Chronomètre », « Sélection multiple : minuteurs et étirements ».
-- `index.html` « Étirement libre » : `STF_H`/`STF_R`/`STF_N`, `stfCard` (carte en haut de l'écran Étirements), `stFreeTimer` (minuteur `id: 'st_free'`, `inf` = tours illimités), `stFreeGo`, `stfLog` (séance de 30 s et plus → `S.stretchLog`, `rid: 'st_free'`). Lu par le lecteur des minuteurs (`startTimerRun`, `tmDraw`, `tmRemTxt`).
+- `index.html` « Étirement libre » : `STF_H`/`STF_R`/`STF_N`, `stfCard` (carte en haut de l'écran Étirements). Depuis 12.16.2 : `stFreeGo` lance le lecteur des étirements avec `stFreeRt` (`rt.free = {h, r, n}`, n = 0 : illimité via `stFreeMore`), affichage `stFreeLeft`/`stMmss`/`stFreeNext` ; journal par `stFinish` (≥ 30 s, `rid: 'st_free'`). `stFreeTimer` et `stfLog` (lecteur des minuteurs) restent seulement pour finir une séance libre commencée avant 12.16.2.
 - `index.html` « Routine tirée d'une vidéo YouTube (réponse de Gemini) » : `vidPrompt`, `vidParse` (JSON entouré de texte ou de ```, virgules en trop, guillemets typographiques, clés fr/en, sinon lignes « 01:15 Nom · 30 s »), aperçu modifiable `openVidImport`/`vidDraw`/`vidIn`/`vidSave`, `vidToStretch`, `vidToRoutine`, lien `ytAt` (YouTube → `watch?v=…&t=secondes`, autre site → `t=`), bouton `vidBtn`.
 - Étirement : `yt` (lien) + `ts` (début en secondes), modifiables dans l'éditeur (`data-styt`, `data-stts`) ; la fiche, le lecteur guidé et l'éditeur ouvrent la vidéo au bon moment.
 - Préréglages : `ST_PRESETS`.

@@ -631,6 +631,7 @@ body.stimm{overflow:hidden}body.stimm #app{will-change:auto!important;transform:
 .stbar{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .stbl,.stbr{display:flex;align-items:center;gap:10px;min-width:0}.stbr{justify-content:flex-end}
 .stcb{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--card2) 70%,transparent);color:var(--text);display:grid;place-items:center;cursor:pointer;padding:0}
+.strest{font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}.strest b{color:var(--text);font-weight:600}
 .strn2{display:none;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stbc{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--text);text-align:center}
 .stdots{display:flex;gap:5px;flex-wrap:nowrap}.stdots i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:all .3s}
@@ -9297,7 +9298,22 @@ function stfCard() {
     ${line(T('Transition', 'Transition'), STF_R.map(v => chip('r', v, v ? v + ' s' : T('Aucune', 'None'))).join(''))}
     ${line(T('Tours', 'Rounds'), STF_N.map(v => chip('n', v, v ? String(v) : '∞')).join(''))}</div>`;
 }
-function stFreeGo() { startTimerRun('', {t: stFreeTimer(stfCfg())}); }
+/* 12.16.2 : l'Étirement libre passe par le lecteur des étirements (même écran, chrono, contrôles, Lo-Fi, Wake Lock).
+   Un seul étirement dont chaque série est un tour ; rt.free = {h, r, n} (n = 0 : tours illimités, un tour ajouté à chaque fin de tour). */
+function stFreeRt(c) {
+  const h = Math.max(5, Math.min(600, Math.round(+c.h) || 30)), r = Math.max(0, Math.min(120, Math.round(+c.r) || 0)), n = Math.max(0, Math.min(99, Math.round(+c.n) || 0));
+  return {id: 'st_free', free: {h, r, n}, n: ['Étirement libre', 'Free stretch'], items: [{n: ['Étirement libre', 'Free stretch'], k: 'hold', sec: h, sets: n || 1, sides: false}]};
+}
+function stFreeGo() { startStretchObj(stFreeRt(stfCfg())); }
+/* Tours illimités : un tour de plus avant d'aller au suivant */
+function stFreeMore() { const f = stp && stp.rt.free; if (!f || f.n || stp.i + 1 < stp.steps.length) return; stp.rt.items[0].sets = (+stp.rt.items[0].sets || 1) + 1; stp.steps = stSteps(stp.rt); }
+/* Temps restant (tours fixes) : phase en cours + maintiens et transitions des tours suivants */
+const stMmss = x => { x = Math.max(0, Math.round(x)); return x >= 3600 ? fmtDur(x * 1000) : `${pad2(Math.floor(x / 60))}:${pad2(x % 60)}`; };
+function stFreeLeft() {
+  const f = stp && stp.rt.free; if (!f || !f.n || stp.done) return null;
+  const st = stp.steps[stp.i], cur = Math.max(0, ((stp.paused ?? stp.end) - (stp.paused ? 0 : Date.now())) / 1000), later = (f.n - st.set) * (f.r + f.h);
+  return Math.ceil(cur + (stp.phase === 'prep' ? f.h : 0) + later);
+}
 /* Une séance libre d'au moins 30 s compte dans la semaine d'étirements (une seule fois) */
 function stfLog() {
   if (!tmp || !tmp.t || !tmp.t.free || tmp.logged) return;
@@ -9566,7 +9582,8 @@ function startStretchObj(rt) {
   if (stp) clearInterval(stp.int);
   closeAll(); ensureAudio();
   const r2 = JSON.parse(JSON.stringify(rt));
-  stp = {rt: r2, steps: stSteps(r2), i: 0, phase: 'prep', end: Date.now() + stPrep() * 1000, dur: stPrep(), paused: null, t0: Date.now(), last: -1, held: 0};
+  const p0 = r2.free ? 5 : stPrep();
+  stp = {rt: r2, steps: stSteps(r2), i: 0, phase: 'prep', end: Date.now() + p0 * 1000, dur: p0, paused: null, t0: Date.now(), last: -1, held: 0};
   stRun(); stSave(); Lofi.start(); go('stplay'); setTimeout(() => liveSync(true), 300);
 }
 function stWakeOn() { try { if ('wakeLock' in navigator && !stWake && !document.hidden) navigator.wakeLock.request('screen').then(w => { stWake = w; w.addEventListener('release', () => { if (stWake === w) stWake = null; }); }).catch(() => {}); } catch (e) {} }
@@ -9616,6 +9633,13 @@ function stHowHtml(st) {
   const vb = vid ? `<a class="btn block stvid" href="${esc(vid)}" target="_blank" rel="noopener">${ic('play', 16)} ${T('Voir la vidéo', 'Watch the video')}${it.ts != null ? ' · ' + vidMmss(it.ts) : ''}</a>` : '';
   return body || vb ? `<div class="sthowt">${body}</div>${vb}` : '';
 }
+/* « Ensuite » de l'Étirement libre : le maintien après une préparation, sinon la transition (ou le tour suivant) */
+function stFreeNext(st) {
+  const f = stp.rt.free, mmss = x => `${pad2(Math.floor(x / 60))}:${pad2(x % 60)}`;
+  if (stp.phase === 'prep') return `${T('Tiens la position', 'Hold the position')} · ${mmss(f.h)}`;
+  if (f.n && st.set >= f.n) return T('Fin de la séance', 'End of the session');
+  return f.r ? `${T('Transition', 'Transition')} · ${f.r} s` : `${T('Tour', 'Round')} ${st.set + 1} · ${mmss(f.h)}`;
+}
 const icf = (k, sz) => ic(k, sz).replace('class="ico"', 'class="ico fill"');
 /* Texte de la pilule « Ensuite » : le prochain côté ou la prochaine série du même étirement, sinon le prochain étirement */
 function stNextTxt(st, nx) {
@@ -9627,15 +9651,19 @@ function stNextTxt(st, nx) {
 function stHtml() {
   if (stp.done) return `<div class="stp"><div class="stfinw">${stp.fin || ''}</div></div>`;
   const st = stp.steps[stp.i], nx = stp.steps[stp.i + 1], reps = stp.phase === 'reps', it = st.it, K = stp.rt.items.length;
-  const rn = T(stp.rt.n[0], stp.rt.n[1] || stp.rt.n[0]), img = stImg(st), how = stHowHtml(st), art = img ? 'img' : how ? 'txt' : 'none';
-  const sub = [sideTxt(st.side), st.n > 1 ? T(`Série ${st.set}/${st.n}`, `Set ${st.set}/${st.n}`) : '',
+  const rn = T(stp.rt.n[0], stp.rt.n[1] || stp.rt.n[0]), img = stp.rt.free ? '' : stImg(st), how = stp.rt.free ? '' : stHowHtml(st), art = img ? 'img' : how ? 'txt' : 'none';
+  const sub = stp.rt.free ? [T(`Maintien ${stp.rt.free.h} s`, `Hold ${stp.rt.free.h} s`), stp.rt.free.r ? T(`transition ${stp.rt.free.r} s`, `transition ${stp.rt.free.r} s`) : T('sans transition', 'no transition')].join(' · ') : [sideTxt(st.side), st.n > 1 ? T(`Série ${st.set}/${st.n}`, `Set ${st.set}/${st.n}`) : '',
     stDurTxt(it) + (stK(it) === 'reps' && +it.hold > 0 ? ' · ' + T(`tenir ${+it.hold} s`, `hold ${+it.hold} s`) : '')].filter(Boolean).join(' · ');
-  const dots = K > 1 && K <= 18 ? `<div class="stdots" aria-hidden="true">${stp.rt.items.map((_, k) => `<i class="${k === st.k ? 'on' : k < st.k ? 'past' : ''}"></i>`).join('')}</div>` : '';
+  const fr = stp.rt.free, NR = fr ? fr.n : K, cur = fr ? st.set : st.k + 1;
+  const dots = NR > 1 && NR <= 18 ? `<div class="stdots" aria-hidden="true">${Array.from({length: NR}, (_, k) => `<i class="${k === cur - 1 ? 'on' : k < cur - 1 ? 'past' : ''}"></i>`).join('')}</div>` : '';
+  const ctr = fr ? (fr.n ? T(`Tour ${cur} / ${fr.n}`, `Round ${cur} / ${fr.n}`) : T(`Tour ${cur}`, `Round ${cur}`)) : `${T('Étirement', 'Stretch')} ${cur} / ${K}`;
+  const right = fr ? (fr.n ? `<span class="strest">${T('Reste', 'Left')} <b id="strest">${stMmss(stFreeLeft() || 0)}</b></span>` : '')
+    : `<button class="stcb" data-act="st-help" aria-label="${T('Comment faire', 'How to')}">${ic('help', 20)}</button><button class="stcb" data-act="st-more" aria-label="${T('Plus d\'options', 'More options')}">${ic('more', 20)}</button>`;
   return `<div class="stp art-${art}${stp.phase === 'prep' ? ' prep' : ''}" id="stpw">
     <div class="stbar">
       <div class="stbl"><button class="stcb" data-act="st-x" aria-label="${T('Quitter la séance', 'Leave the session')}">${ic('x', 20)}</button><b class="strn2">${esc(rn)}</b></div>
-      <div class="stbc"><span>${T('Étirement', 'Stretch')} ${st.k + 1} / ${K}</span>${dots}</div>
-      <div class="stbr"><button class="stcb" data-act="st-help" aria-label="${T('Comment faire', 'How to')}">${ic('help', 20)}</button><button class="stcb" data-act="st-more" aria-label="${T('Plus d\'options', 'More options')}">${ic('more', 20)}</button></div>
+      <div class="stbc"><span>${ctr}</span>${dots}</div>
+      <div class="stbr">${right}</div>
     </div>
     <div class="stmain">
       <div class="stleft">
@@ -9651,7 +9679,7 @@ function stHtml() {
             <div class="stnum" aria-live="polite"><span><b id="sttxt">0</b><small id="stunit">s</small></span><em id="stph"></em></div></div>
           <button class="stpill" data-act="st-add15" ${reps ? 'disabled' : ''} aria-label="${T('Ajouter 15 secondes', 'Add 15 seconds')}">+15s</button>
         </div>
-        <button class="stnextp" data-act="st-next"><span>${T('Ensuite : ', 'Next: ')}${esc(stNextTxt(st, nx))}</span>${ic('arrowr', 16)}</button>
+        <button class="stnextp" data-act="st-next"><span>${T('Ensuite : ', 'Next: ')}${esc(stp.rt.free ? stFreeNext(st) : stNextTxt(st, nx))}</span>${ic('arrowr', 16)}</button>
         <div class="stmedia">
           <button class="stmb" data-act="st-prev">${ic('skipb', 26)}<span>${T('Précédent', 'Previous')}</span></button>
           ${reps ? `<button class="stbig" data-act="st-next" id="stpb" aria-label="${T('Fait', 'Done')}">${ic('check', 34)}</button>`
@@ -9674,7 +9702,8 @@ function stDraw(full) {
   const sx = Math.ceil(left - 1e-6);
   if (tx) tx.textContent = sx >= 60 ? `${Math.floor(sx / 60)}:${pad2(sx % 60)}` : sx;
   if (un) un.textContent = sx >= 60 ? '' : 's';
-  if (ph) ph.textContent = stp.paused ? T('En pause', 'Paused') : stp.phase === 'prep' ? (same && pv.set !== st.set ? T('Repos', 'Rest') : same && st.side === 2 ? T('Change de côté', 'Switch sides') : T('Prépare-toi', 'Get ready')) : T('Tiens la position', 'Hold the position');
+  { const re = $('#strest'), fl = stFreeLeft(); if (re && fl != null) re.textContent = stMmss(fl); }
+  if (ph) ph.textContent = stp.paused ? T('En pause', 'Paused') : stp.phase === 'prep' && stp.rt.free && stp.i ? T('Transition', 'Transition') : stp.phase === 'prep' ? (same && pv.set !== st.set ? T('Repos', 'Rest') : same && st.side === 2 ? T('Change de côté', 'Switch sides') : T('Prépare-toi', 'Get ready')) : T('Tiens la position', 'Hold the position');
   if (r) r.setAttribute('stroke-dashoffset', String(552.9 * (1 - Math.min(1, left / Math.max(1, stp.dur)))));
 }
 /* Tiroir « ? » : consignes et vidéo ; le chrono se met en pause à l'ouverture et repart à la fermeture s'il tournait. */
@@ -9769,7 +9798,7 @@ function stImg(st) {
 }
 function stGoto(i) {
   stp.i = i; const st = stp.steps[i], pv = stp.steps[i - 1], same = pv && pv.k === st.k;
-  stp.phase = 'prep'; stp.dur = same ? (pv.set !== st.set ? (stK(st.it) === 'reps' ? 15 : 10) : 3) : stPrep(); stp.end = Date.now() + stp.dur * 1000; stp.last = -1; if (stp.paused) stp.paused = stp.dur * 1000;
+  stp.phase = 'prep'; stp.dur = stp.rt.free ? (i ? stp.rt.free.r : 5) : same ? (pv.set !== st.set ? (stK(st.it) === 'reps' ? 15 : 10) : 3) : stPrep(); stp.end = Date.now() + stp.dur * 1000; stp.last = -1; if (stp.paused) stp.paused = stp.dur * 1000;
   stDraw(true);
   if (typeof notifOn === 'function' && notifOn()) notify(stName(st.it), (sideTxt(st.side) ? sideTxt(st.side) + ' · ' : '') + (stK(st.it) === 'reps' ? String(st.it.reps || 10) + ' ' + T('rép.', 'reps') : (+st.it.sec || 30) + ' s'), {silent: true});
 }
@@ -9785,12 +9814,14 @@ function stTick() {
       const st = stp.steps[stp.i];
       if (stK(st.it) === 'reps') { stp.phase = 'reps'; stp.r0 = Date.now(); haptic(120); stDraw(true); return; }
       stp.phase = 'hold'; stp.dur = +st.it.sec || 30; stp.end = Date.now() + stp.dur * 1000; stp.last = -1;
+      if (stp.rt.free) stDraw(true); /* la pilule « Ensuite » change avec la phase */
       haptic(120);
       if (typeof notifOn === 'function' && notifOn()) notify(T('Tiens : ', 'Hold: ') + stName(st.it), (sideTxt(st.side) ? sideTxt(st.side) + ' · ' : '') + stp.dur + ' s');
     } else {
       stp.held += stp.dur;
       haptic([150, 80, 150]);
       try { if (S.settings.sound !== false) playSnd(true, actx.currentTime, false); } catch (e) {}
+      stFreeMore();
       if (stp.i + 1 >= stp.steps.length) { stFinish(); return; }
       stGoto(stp.i + 1); return;
     }
@@ -9800,12 +9831,13 @@ function stTick() {
 function stFinish() {
   if (!stp || stp.done) return;
   const sec = Math.round((Date.now() - stp.t0) / 1000), rt = stp.rt;
-  const items = rt.items.map(({n, lib, k, sets, reps, hold, sides, sec}) => ({n: [...n], lib, k, sets, reps, hold, sides, sec}));
+  const rounds = rt.free ? Math.max(1, stp.steps[stp.i].set) : 0;
+  const items = rt.items.map(({n, lib, k, sets, reps, hold, sides, sec}) => ({n: [...n], lib, k, sets: rt.free ? rounds : sets, reps, hold, sides, sec}));
   setTimeout(() => { try { stCheck(); } catch (e) {} }, 800);
-  (S.stretchLog = S.stretchLog || []).push({id: 'stretch-' + stp.t0, date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec, items});
+  if (!rt.free || sec >= 30) (S.stretchLog = S.stretchLog || []).push({id: 'stretch-' + stp.t0, date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec, items});
   try { if (compOn() && GAME()) { const ck = compOf(); if (ck.st >= 0) { const a = bondAdd('st'); if (a) setTimeout(() => notice(T(`${ck.name} : +${a} cœurs à lui donner (caresse-le)`, `${ck.name}: +${a} hearts to give (pet it)`)), 900); } } } catch (e) {}
   save(); clearInterval(stp.int); clearNotif(); try { if (frOn()) frQueue(false); } catch (e) {}
-  stp.done = true; stSave(); setTimeout(() => liveSync(true), 100); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, c\'est fini!', 'Well done, all done!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.items.length} ${T('étirements', 'stretches')}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div><button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;
+  stp.done = true; stSave(); setTimeout(() => liveSync(true), 100); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, c\'est fini!', 'Well done, all done!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.free ? `${rounds} ${T(rounds > 1 ? 'tours' : 'tour', rounds > 1 ? 'rounds' : 'round')}` : `${rt.items.length} ${T('étirements', 'stretches')}`}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div><button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;
   try { if (stWake) stWake.release(); } catch (e) {} stWake = null; Lofi.stop();
   if (cur().v === 'stplay') render(); else go('stplay'); confetti(70);
 }
@@ -10145,6 +10177,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.16.2', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["L’Étirement libre s’ouvre maintenant dans le même écran que tes routines d’étirements : grand chrono (ambre pour se préparer, couleur de ton thème pour tenir), -15 s / +15 s, Précédent, Pause, Suivant et musique Lo-Fi. Fini l’ancien minuteur orange.", "En haut : « Tour 2 / 5 » avec les points de progression et le temps restant. En tours illimités : simplement « Tour 2 ».", "Le bouton × propose Terminer et enregistrer, Abandonner ou Continuer. L’écran reste allumé pendant la séance."], en: ["Free stretch now opens in the same screen as your stretching routines: big timer (amber to get ready, your theme color to hold), -15 s / +15 s, Previous, Pause, Next and Lo-Fi music. No more old orange timer.", "At the top: “Round 2 / 5” with progress dots and the time left. With unlimited rounds: just “Round 2”.", "The × button offers Finish and save, Discard or Keep going. The screen stays on during the session."]},
   {v: '12.16.1', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Étirements en paysage : plus rien n’est coupé en bas (sous-titre et musique bien visibles), en-tête plus compact et chrono à la bonne taille.", "Étirement sans image : ses consignes s’affichent à la place, dans une carte aux couleurs de ton thème, avec le bouton vidéo. Sans image ni consigne, le chrono prend la place et grossit.", "Musique : le morceau choisi joue en boucle. Touche son nom pour choisir un autre morceau ou « Aucune musique ».", "Bouton × : Terminer, Abandonner ou Continuer, tout au même endroit. Le menu ••• garde seulement « Ajouter une série »."], en: ["Stretching in landscape: nothing is cut off at the bottom anymore (subtitle and music fully visible), a more compact header and a better-sized timer.", "Stretch without a picture: its instructions show instead, in a card in your theme colors, with the video button. With neither picture nor instructions, the timer takes the space and grows.", "Music: the chosen track loops. Tap its name to pick another track or “No music”.", "× button: Finish, Discard or Keep going, all in one place. The ••• menu now only has “Add a set”."]},
   {v: '12.16.0', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel écran de séance d’étirements, plein écran et sans défilement, en portrait comme en paysage (deux colonnes) : grande image, grand chrono lumineux avec -15 s et +15 s, « Ensuite », et boutons Précédent, Pause et Suivant.", "Le chrono est ambre pendant « Prépare-toi » et prend la couleur de ton thème pendant « Tiens la position ».", "Bouton ? : les consignes et la vidéo, avec le chrono en pause le temps de lire. Bouton ••• : ajouter une série ou abandonner, à l’écart pour éviter un toucher par erreur.", "Musique Lo-Fi pendant les étirements : 3 morceaux, pause et morceau suivant. L’écran reste allumé pendant la séance."], en: ["New stretching session screen, full screen with no scrolling, in portrait and landscape (two columns): big picture, big glowing timer with -15 s and +15 s, “Next”, and Previous, Pause and Next buttons.", "The timer is amber during “Get ready” and takes your theme color during “Hold the position”.", "? button: instructions and video, with the timer paused while you read. ••• button: add a set or quit, kept apart to avoid accidental taps.", "Lo-Fi music while you stretch: 3 tracks, pause and next track. The screen stays on during the session."]},
   {v: '12.15.10', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Historique : bouton « Modifier » sur les séances d’étirements pour corriger le nom, la date et la durée (pratique si tu as oublié d’arrêter le minuteur)."], en: ["History: an “Edit” button on stretching sessions to fix the name, date and duration (handy if you forgot to stop the timer)."]},
@@ -18036,7 +18069,7 @@ function onClickAct0(e) {
       setTimeout(() => { const q = $('#pkq'); if (q) { q.value = 'stretch'; renderPicker(); } }, 60); break;
     case 'st-save': { if (!stDraft.items.length) { toast(T('Ajoute au moins un étirement', 'Add at least one stretch')); break; } S.stretches = S.stretches || []; const i = S.stretches.findIndex(x => x.id === stDraft.id); if (i >= 0) S.stretches[i] = stDraft; else S.stretches.push(stDraft); save(); stDraft = null; closeAll(); render(); toast(T('🧘 Routine enregistrée', '🧘 Routine saved')); break; }
     case 'st-pause': if (stp) { if (stp.paused) { stp.end = Date.now() + stp.paused; stp.paused = null; } else stp.paused = Math.max(0, stp.end - Date.now()); stDraw(true); } break;
-    case 'st-next': if (stp) { if (stp.phase === 'reps') { stp.held += Math.round((Date.now() - (stp.r0 || Date.now())) / 1000); haptic([60, 40, 60]); } if (stp.i + 1 >= stp.steps.length) stFinish(); else stGoto(stp.i + 1); } break;
+    case 'st-next': if (stp) { stFreeMore(); if (stp.phase === 'reps') { stp.held += Math.round((Date.now() - (stp.r0 || Date.now())) / 1000); haptic([60, 40, 60]); } if (stp.i + 1 >= stp.steps.length) stFinish(); else stGoto(stp.i + 1); } break;
     case 'sthist-routine': {
       const session = (S.stretchLog || []).find(x => (x.id || x.date) === b.dataset.id);
       if (!session) break;
