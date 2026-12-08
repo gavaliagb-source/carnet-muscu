@@ -33,7 +33,7 @@ async function open(browser, w, h) {
 }
 const fits = page => page.evaluate(() => {
   const bad = [...document.querySelectorAll('#stpw *')].filter(e => { if (e.classList.contains('stbgi')) return false; const r = e.getBoundingClientRect(); return r.height && (r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.left < -1); });
-  return {scroll: document.documentElement.scrollHeight <= innerHeight + 1, bad: bad.map(e => e.className.baseVal ?? e.className).slice(0, 4),
+  return {scroll: document.documentElement.scrollHeight <= innerHeight + 1, bad: bad.map(e => (e.className.baseVal ?? e.className) || e.tagName + ':' + Math.round(e.getBoundingClientRect().bottom) + '/' + innerHeight + ':' + (e.parentElement.className || e.parentElement.parentElement.className)).slice(0, 4),
     nav: getComputedStyle(document.querySelector('nav')).display, header: getComputedStyle(document.querySelector('header')).display};
 });
 
@@ -41,11 +41,12 @@ async function main() {
   const browser = await chromium.launch({headless: true});
   try {
     /* 1. Mise en page sans défilement, portrait et paysage */
-    for (const [w, h, land] of [[360, 740, false], [390, 844, false], [844, 390, true], [740, 360, true]]) {
+    for (const [w, h, land] of [[360, 740, false], [390, 844, false], [844, 390, true], [800, 360, true], [740, 360, true]]) {
       const {ctx, page, errors} = await open(browser, w, h);
       const f = await fits(page);
       assert.deepEqual(f, {scroll: true, bad: [], nav: 'none', header: 'none'}, `${w}×${h} : tout tient sur un écran`);
-      assert.equal(await page.locator('.strn2').isVisible(), land, 'nom de la routine visible seulement en paysage');
+      assert.equal(await page.locator('.strn2').isVisible(), false, 'nom long de la routine masqué (portrait et paysage de téléphone)');
+      if (land) { const bar = await page.locator('.stbar').boundingBox(); assert.ok(bar.height <= 45, 'en-tête compact'); const lo = await page.locator('.stlofi').boundingBox(), sub = await page.locator('.stsub2').boundingBox(); assert.ok(lo.y + lo.height <= h && sub.y + sub.height <= h, 'Lo-Fi et sous-titre visibles'); const ring = await page.locator('.string2').boundingBox(); assert.ok(ring.width >= 99 && ring.width <= 141, `chrono ${ring.width}`); }
       if (land) {
         const [l, r] = await Promise.all(['.stleft', '.stright'].map(sel => page.locator(sel).boundingBox()));
         assert.ok(l.x + l.width <= r.x + 1 && Math.abs(l.y - r.y) < h / 2, 'paysage : deux colonnes');
@@ -93,24 +94,30 @@ async function main() {
     await page.locator('.modal .sthelp .btn.primary').click();
     assert.equal(await page.evaluate(() => stp.paused), null, 'chrono reparti');
 
-    /* 6. Bouton ••• : ajouter une série, abandonner (avec confirmation) */
+    /* 6. Bouton ••• : seulement les actions de séance (ajouter une série) */
     await page.locator('[data-act="st-more"]').click();
+    assert.equal(await page.locator('.modal [data-act="st-quit"]').count(), 0, 'Abandonner n’est plus dans •••');
     await page.locator('.modal [data-act="st-addset"]').click();
     assert.equal(await page.evaluate(() => stp.rt.items[0].sets), 2, 'série ajoutée');
     assert.equal(await page.locator('.modal').count(), 0);
-    await page.locator('[data-act="st-more"]').click();
-    assert.equal(await page.locator('.modal [data-act="st-quit"]').count(), 1);
-    await page.evaluate(() => closeAll());
 
-    /* 7. Lecteur Lo-Fi : pistes, pause, suivante (réglage gardé) */
+    /* 7. Lecteur Lo-Fi : piste en boucle, choix de piste ou « Aucune musique », mémoire sur l'appareil */
     assert.match(await page.locator('#lofit').textContent(), /Sunlight Through Curtains/);
+    assert.equal(await page.evaluate(() => { const x = new Audio(); return true; }), true);
     await page.locator('[data-act="lofi-next"]').click();
     assert.match(await page.locator('#lofit').textContent(), /Measured Reach/);
+    await page.locator('[data-act="lofi-menu"]').click();
+    assert.equal(await page.locator('.modal [data-act="lofi-pick"]').count(), 4, '3 pistes + Aucune musique');
+    await page.locator('.modal [data-act="lofi-pick"][data-i="-1"]').click();
+    assert.equal((await page.locator('#lofit').textContent()).trim(), 'Aucune musique');
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rl-lofi'))), {i: 1, off: true}, 'choix gardé dans localStorage');
     await page.locator('[data-act="lofi-tog"]').click();
-    const on = await page.evaluate(() => S.settings.stLofi);
-    await page.locator('[data-act="lofi-tog"]').click();
-    assert.notEqual(await page.evaluate(() => S.settings.stLofi), on, 'le choix musique on/off est gardé');
+    assert.match(await page.locator('#lofit').textContent(), /Measured Reach/, 'Play relance la dernière piste');
+    await page.locator('[data-act="lofi-menu"]').click();
+    await page.locator('.modal [data-act="lofi-pick"][data-i="2"]').click();
+    assert.match(await page.locator('#lofit').textContent(), /Windowpane Warmth/);
     assert.deepEqual(await page.evaluate(() => LOFI.map(x => x[0])), ['sunlight_through_curtains', 'measured_reach', 'windowpane_warmth']);
+    assert.match(await page.evaluate(() => document.querySelector('script:not([src])').textContent), /a\.loop = true/, 'la piste joue en boucle');
 
     /* 8. Répétitions : le gros bouton devient « Fait », -15/+15 désactivés */
     await page.evaluate(() => { const k = stp.steps.findIndex(x => x.k === 2); stGoto(k); stp.end = Date.now() - 1; stTick(); });
@@ -118,8 +125,9 @@ async function main() {
     assert.equal(await page.locator('[data-act="st-sub15"]').isDisabled(), true);
     assert.equal((await page.locator('#sttxt').textContent()).trim(), '10');
 
-    /* 9. Bouton × : terminer et enregistrer, puis écran de fin et retour */
+    /* 9. Bouton × : toutes les sorties au même endroit, puis terminer et enregistrer, écran de fin et retour */
     await page.locator('[data-act="st-x"]').click();
+    assert.deepEqual(await page.locator('.modal .stmenu button').evaluateAll(g => g.map(b => b.dataset.act)), ['st-fin', 'st-quit', 'close']);
     await page.locator('.modal [data-act="st-fin"]').click();
     assert.equal(await page.evaluate(() => S.stretchLog.length), 1, 'séance enregistrée');
     assert.match(await page.locator('#stpl').textContent(), /Bravo/);
@@ -130,14 +138,37 @@ async function main() {
     assert.deepEqual(errors, []);
     await ctx.close();
 
-    /* 10. Anglais */
+    /* 10. Sans illustration : carte de consignes aux couleurs du thème, ou pas de carte du tout (chrono agrandi) */
+    {
+      const {ctx: c2, page: p2, errors: e2} = await open(browser, 390, 844);
+      await p2.evaluate(() => { stopStretch(); startStretchObj({id: 'st_n', n: ['Sans image', 'No image'], items: [
+        {n: ['Mon étirement maison', 'My home stretch'], k: 'hold', sec: 30, sets: 1, note: 'Respire lentement, épaules basses.', yt: 'https://youtu.be/dQw4w9WgXcQ', ts: 12},
+        {n: ['Étirement libre', 'Free stretch'], k: 'hold', sec: 30, sets: 1}]}); });
+      assert.equal(await p2.locator('#stpw.art-txt .sthow').count(), 1);
+      assert.equal(await p2.locator('.stcard').count(), 0, 'pas de carte blanche');
+      assert.match(await p2.locator('.sthow').textContent(), /Respire lentement/);
+      assert.equal(await p2.locator('.sthow a.stvid').count(), 1, 'bouton vidéo en bas de la carte');
+      assert.equal(await p2.evaluate(() => getComputedStyle(document.querySelector('.sthow')).backgroundColor), await p2.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--card)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }));
+      await p2.locator('[data-act="st-help"]').click();
+      assert.equal(await p2.locator('.modal .stcard').count(), 0, 'tiroir ? sans rectangle placeholder');
+      assert.match(await p2.locator('.modal').textContent(), /Respire lentement/);
+      await p2.evaluate(() => closeAll());
+      await p2.evaluate(() => stGoto(1));
+      assert.equal(await p2.locator('#stpw.art-none').count(), 1);
+      assert.equal(await p2.locator('.stcard, .sthow').count(), 0, 'ni image ni consignes : pas de carte');
+      assert.deepEqual(await fits(p2), {scroll: true, bad: [], nav: 'none', header: 'none'});
+      assert.deepEqual(e2, []);
+      await c2.close();
+    }
+
+    /* 11. Anglais */
     const en = await open(browser, 390, 844);
     await en.page.evaluate(() => { S.settings.lang = 'en'; applyLang(); stDraw(true); });
     assert.match(await en.page.locator('.stbc').textContent(), /Stretch 1 \/ 3/);
     assert.match(await en.page.locator('.stnextp').textContent(), /Next: Right side/);
     assert.match(await en.page.locator('.stlofi').textContent(), /Lo-Fi Stretching/);
     await en.ctx.close();
-    console.log('Lecteur d’étirements : plein écran sans défilement (360, 390, paysage 844 et 740), boutons ?, •••, ×, -15/+15, couleurs de phase, Lo-Fi, fr et en.');
+    console.log('Lecteur d’étirements : plein écran sans défilement (360, 390, paysage 844, 800 et 740), boutons ?, •••, ×, -15/+15, couleurs de phase, sans image, Lo-Fi (boucle, choix, aucune musique), fr et en.');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

@@ -639,28 +639,32 @@ body.stimm{overflow:hidden}body.stimm #app{will-change:auto!important;transform:
 .stleft{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px}
 .stcard{flex:1 1 auto;min-height:90px;width:100%;max-height:34dvh;border-radius:20px;overflow:hidden;display:grid;place-items:center;
   background:radial-gradient(circle at 50% 45%,white 0%,color-mix(in srgb,white 86%,var(--muted)) 100%);box-shadow:0 0 0 1px color-mix(in srgb,var(--ph) 25%,transparent),0 10px 34px color-mix(in srgb,var(--ph) 18%,transparent)}
-.stcard{position:relative}.stcard img{width:100%;height:100%;object-fit:contain;display:block;position:relative}.stcard .stbgi{position:absolute;inset:0;object-fit:cover;filter:blur(18px) saturate(1.1)!important;transform:scale(1.25);opacity:.9}.stcard .stgif{position:relative}.stcard .stgif{width:100%!important;height:100%!important;max-width:none;aspect-ratio:auto!important;margin:0;border-radius:0;background:none!important;box-shadow:none}.stcard .stgif img{filter:none!important}.stcard .stgif.own img{object-fit:contain}.stcard .stph0{color:color-mix(in srgb,black 45%,var(--muted))}
-.sttitle{margin:clamp(6px,1.4dvh,14px) 0 0;font-size:clamp(20px,3.2dvh,28px);line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.stcard{position:relative}.stcard img{width:100%;height:100%;object-fit:contain;display:block;position:relative}.stcard .stbgi{position:absolute;inset:0;object-fit:cover;filter:blur(18px) saturate(1.1)!important;transform:scale(1.25);opacity:.9}.stcard .stgif{position:relative}.stcard .stgif{width:100%!important;height:100%!important;max-width:none;aspect-ratio:auto!important;margin:0;border-radius:0;background:none!important;box-shadow:none}.stcard .stgif img{filter:none!important}.stcard .stgif.own img{object-fit:contain}.stcard .stph0{color:color-mix(in srgb,black 45%,var(--muted))}.stcard:has(.stgif.none){display:none}
+.stp .sttitle{margin:clamp(6px,1.4dvh,14px) 0 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-weight:600;letter-spacing:0;font-size:clamp(20px,3.2dvh,28px);line-height:1.3;text-align:center;overflow-wrap:anywhere}
 .stsub2{margin:0;color:var(--muted);font-size:clamp(14px,2dvh,17px);text-align:center}
 .stright{flex:none;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.5dvh,16px)}
 .stclock{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,22px);width:100%}
-.stpill{flex:none;min-width:58px;height:40px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--card2) 80%,transparent);color:var(--text);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.stpill{flex:none;min-width:58px;height:40px;padding:0 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);background:color-mix(in srgb,var(--card2) 80%,transparent);color:var(--text);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .stpill:disabled{opacity:.3}
 .string2{position:relative;width:min(50vw,26dvh,230px);aspect-ratio:1;flex:none}
 .string2 svg{width:100%;height:100%;display:block;overflow:visible}.sttrack{stroke:color-mix(in srgb,var(--line) 80%,transparent)}
-#string{stroke:var(--ph);filter:drop-shadow(0 0 6px var(--ph));transition:stroke .4s}
+#string{stroke:var(--ph);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ph) 45%,transparent));transition:stroke .4s}
 .stnum{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .stnum>span{display:flex;align-items:baseline;gap:4px}.stnum b{font-size:clamp(40px,8dvh,72px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text)}
 .stnum small{font-size:clamp(16px,2.6dvh,24px);font-weight:700;color:var(--ph)}.stnum em{font-style:normal;font-size:clamp(12px,1.9dvh,16px);color:var(--ph);font-weight:600;text-align:center;max-width:80%}
-.stnextp{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--card2) 60%,transparent);color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
+.stnextp{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);background:color-mix(in srgb,var(--card2) 60%,transparent);color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
 .stnextp>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.stnextp .ico{flex:none}
 .stmedia{display:flex;align-items:center;justify-content:center;gap:clamp(18px,8vw,48px)}
 .stmb{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:var(--text);font:inherit;font-size:13px;cursor:pointer;min-width:72px;padding:4px}.stmb span{color:var(--muted)}.stmb .ico{fill:currentColor}
-.stbig{width:clamp(64px,10dvh,84px);height:clamp(64px,10dvh,84px);border-radius:50%;border:0;background:var(--ph);color:var(--ph-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 6px color-mix(in srgb,var(--ph) 14%,transparent),0 0 30px color-mix(in srgb,var(--ph) 45%,transparent);transition:background .4s,box-shadow .4s}
+.stbig{width:clamp(64px,10dvh,84px);height:clamp(64px,10dvh,84px);border-radius:50%;border:0;background:var(--ph);color:var(--ph-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 5px color-mix(in srgb,var(--ph) 10%,transparent),0 0 40px color-mix(in srgb,var(--ph) 28%,transparent);transition:background .4s,box-shadow .4s}
 .stbig .ico.fill{fill:currentColor;stroke:none}.stbig .ico.fill polygon{transform:translateX(1.5px)}
-.stlofi{display:flex;align-items:center;gap:10px;max-width:100%;padding:6px 8px 6px 14px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--card2) 60%,transparent);font-size:14px}
+.stlofi{display:flex;align-items:center;gap:10px;max-width:100%;padding:6px 8px 6px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);background:color-mix(in srgb,var(--card2) 60%,transparent);font-size:14px}
 .stlofi>.ico{color:var(--ph);flex:none}.stlt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.stlt b{color:var(--text);font-weight:600}
+.stlofi .stlt{display:block;background:none;border:0;padding:0;font:inherit;line-height:1.3;text-align:left;cursor:pointer;flex:1;width:auto;height:auto;border-radius:0;color:var(--muted)}.stlopt{display:flex;align-items:center;gap:10px;justify-content:flex-start}.stlopt.on{border-color:var(--accent);color:var(--accent)}.stquit2{color:var(--danger);background:transparent;border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
 .stlofi button{width:34px;height:34px;flex:none;border:0;border-radius:50%;background:none;color:var(--text);display:grid;place-items:center;cursor:pointer;padding:0}.stlofi button .ico{fill:currentColor}
+.stp.art-txt .stleft{justify-content:center}.sthow{flex:0 1 auto;min-height:0;width:100%;max-height:40dvh;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:20px;background:var(--card);border:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
+.sthowt{flex:1 1 auto;min-height:0;overflow:auto;font-size:15px;line-height:1.5;color:var(--text)}.sthowt ol{margin:0;padding-left:20px}.sthowt li{margin:3px 0}.sthowt .stcons{margin:0 0 8px;padding:0;background:none;border-radius:0}.sthow .stvid{flex:none;margin:0}
+.stp.art-none .stleft{flex:0 0 auto}.stp.art-none .stmain{justify-content:center}.stp.art-none .string2{width:min(52vw,34dvh,250px)}
 .stfinw{margin:auto;width:min(92vw,420px);padding:20px}
 .sthelp .stcard{max-height:30dvh;min-height:160px;margin-bottom:12px}.sthelp ol{padding-left:20px;line-height:1.5}
 .stmenu .btn{margin-top:8px}
@@ -674,6 +678,29 @@ body.stimm{overflow:hidden}body.stimm #app{will-change:auto!important;transform:
   .stnum b{font-size:clamp(32px,10dvh,64px)}.stpill{height:36px}
 }
 @media (orientation:landscape) and (max-height:430px){.stmb span{display:none}.stmb{min-width:52px}.stdots i{width:6px;height:6px}.stsub2{font-size:13px}}
+@media (orientation:landscape) and (max-height:500px){
+  .stp{height:100dvh;bottom:auto;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+  .stbar{height:44px;padding:0 12px;box-sizing:content-box}.stcb{width:36px;height:36px}.stcb .ico{width:18px;height:18px}
+  .strn2{display:none}.stbc{font-size:14px;gap:10px}
+  .stmain{flex:1;min-height:0;padding:clamp(6px,2.5dvh,14px) clamp(14px,3vw,32px);gap:clamp(12px,3vw,32px);align-items:stretch}
+  .stleft{min-height:0;height:auto;justify-content:center;gap:2px}
+  .stcard{flex:0 1 auto;max-height:58dvh;height:58dvh;min-height:0;width:auto;max-width:100%;aspect-ratio:4/3}
+  .sthow{flex:0 1 auto;max-height:58dvh}
+  .stp .sttitle{flex:none;margin-top:clamp(4px,1.6dvh,10px);font-size:clamp(15px,4.8dvh,22px);line-height:1.25}.stsub2{flex:none;font-size:clamp(12px,3.6dvh,15px)}
+  .stright{min-height:0;justify-content:space-evenly;gap:clamp(3px,1.5dvh,10px)}
+  .string2{width:clamp(100px,32dvh,140px)}.stnum b{font-size:clamp(28px,9dvh,44px)}.stnum small{font-size:clamp(12px,3.6dvh,17px)}.stnum em{font-size:clamp(10px,2.9dvh,13px)}
+  .stpill{height:32px;min-width:50px;font-size:14px;padding:0 10px}
+  .stnextp{padding:4px 12px;font-size:13px}.stbig{width:48px;height:48px}.stbig .ico{width:24px;height:24px}.stmedia{gap:clamp(14px,5vw,36px)}
+  .stmb .ico{width:22px;height:22px}.stlofi{padding:3px 6px 3px 12px;font-size:13px;max-width:100%}.stlofi button{width:30px;height:30px}
+  .stp.art-none .string2{width:clamp(110px,40dvh,170px)}
+}
+@media (orientation:landscape){
+  .stp.art-none .stmain{grid-template-columns:1fr 1fr;grid-template-areas:"clock title" "clock sub" "clock next" "clock media" "clock lofi";grid-template-rows:auto auto auto auto auto;align-content:center;row-gap:clamp(4px,2dvh,14px)}
+  .stp.art-none .stleft,.stp.art-none .stright{display:contents}
+  .stp.art-none .sttitle{grid-area:title;margin:0;font-size:clamp(18px,5.4dvh,26px)}.stp.art-none .stsub2{grid-area:sub}
+  .stp.art-none .stclock{grid-area:clock;align-self:center}.stp.art-none .stnextp{grid-area:next;justify-self:center}.stp.art-none .stmedia{grid-area:media}.stp.art-none .stlofi{grid-area:lofi;justify-self:center}
+  .stp.art-none .string2{width:clamp(130px,50dvh,220px)}
+}
 .setrow.swiping{transition:none}.setrow.swok{background:color-mix(in srgb,var(--ok) 18%,transparent);border-radius:10px}
 .wavg{padding:12px 14px}.wavgv{font-size:30px;font-weight:900;line-height:1.1}.wavgv small{font-size:14px;color:var(--muted);font-weight:700}
 .cdseg{margin:0 0 12px}.trseg button{font-size:12.5px;padding-left:4px;padding-right:4px;white-space:nowrap}.rcmini{cursor:pointer}.rcchips{display:flex;flex-wrap:wrap;gap:6px}.rcchip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:hsl(var(--rh) 70% 45% / .16);color:hsl(var(--rh) 75% 62%);border:1px solid hsl(var(--rh) 70% 45% / .45)}.recwk{display:flex;gap:6px;height:46px;align-items:flex-end;margin-top:12px}.recwk span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end}.recwk i{display:block;width:100%;max-width:22px;border-radius:4px}.recwk small{font-size:10px;color:var(--muted)}.nkcal{margin:8px 0 8px}.nkcal b{font-size:30px;font-weight:900}.nbar{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:2px}.nbar i{display:block}.nmac{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}.nmac span{flex:1;min-width:90px;display:flex;flex-direction:column;font-size:12px;color:var(--muted)}.nmac span i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.nmac b{color:var(--text);font-size:17px}
@@ -9582,6 +9609,13 @@ const sideTxt = s => s === 1 ? T('Côté gauche', 'Left side') : s === 2 ? T('C�
 const stDurTxt = it => stK(it) === 'reps' ? `${+it.reps || 10} ${T('rép.', 'reps')}` : `${+it.sec || 30} s`;
 /* Même image, floutée et agrandie derrière : elle remplit la carte sans bande de couleur autour */
 const stBgImg = img => { const m = /src="([^"]+)"/.exec(img || ''); return m ? `<img class="stbgi" src="${m[1]}" alt="" aria-hidden="true" referrerpolicy="no-referrer">` : ''; };
+/* Consignes d'un étirement : note perso, sinon pas-à-pas de la bibliothèque, puis bouton vidéo ; vide si rien */
+function stHowHtml(st) {
+  const it = st.it, steps = (st.L && (isEN() ? st.L.en : st.L.fr)) || [], vid = it.yt && ytAt(it.yt, it.ts);
+  const body = (it.note ? `<p class="stcons">${esc(it.note)}</p>` : '') + (steps.length ? `<ol>${steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '');
+  const vb = vid ? `<a class="btn block stvid" href="${esc(vid)}" target="_blank" rel="noopener">${ic('play', 16)} ${T('Voir la vidéo', 'Watch the video')}${it.ts != null ? ' · ' + vidMmss(it.ts) : ''}</a>` : '';
+  return body || vb ? `<div class="sthowt">${body}</div>${vb}` : '';
+}
 const icf = (k, sz) => ic(k, sz).replace('class="ico"', 'class="ico fill"');
 /* Texte de la pilule « Ensuite » : le prochain côté ou la prochaine série du même étirement, sinon le prochain étirement */
 function stNextTxt(st, nx) {
@@ -9593,11 +9627,11 @@ function stNextTxt(st, nx) {
 function stHtml() {
   if (stp.done) return `<div class="stp"><div class="stfinw">${stp.fin || ''}</div></div>`;
   const st = stp.steps[stp.i], nx = stp.steps[stp.i + 1], reps = stp.phase === 'reps', it = st.it, K = stp.rt.items.length;
-  const rn = T(stp.rt.n[0], stp.rt.n[1] || stp.rt.n[0]), img = stImg(st);
+  const rn = T(stp.rt.n[0], stp.rt.n[1] || stp.rt.n[0]), img = stImg(st), how = stHowHtml(st), art = img ? 'img' : how ? 'txt' : 'none';
   const sub = [sideTxt(st.side), st.n > 1 ? T(`Série ${st.set}/${st.n}`, `Set ${st.set}/${st.n}`) : '',
     stDurTxt(it) + (stK(it) === 'reps' && +it.hold > 0 ? ' · ' + T(`tenir ${+it.hold} s`, `hold ${+it.hold} s`) : '')].filter(Boolean).join(' · ');
   const dots = K > 1 && K <= 18 ? `<div class="stdots" aria-hidden="true">${stp.rt.items.map((_, k) => `<i class="${k === st.k ? 'on' : k < st.k ? 'past' : ''}"></i>`).join('')}</div>` : '';
-  return `<div class="stp${stp.phase === 'prep' ? ' prep' : ''}" id="stpw">
+  return `<div class="stp art-${art}${stp.phase === 'prep' ? ' prep' : ''}" id="stpw">
     <div class="stbar">
       <div class="stbl"><button class="stcb" data-act="st-x" aria-label="${T('Quitter la séance', 'Leave the session')}">${ic('x', 20)}</button><b class="strn2">${esc(rn)}</b></div>
       <div class="stbc"><span>${T('Étirement', 'Stretch')} ${st.k + 1} / ${K}</span>${dots}</div>
@@ -9605,7 +9639,7 @@ function stHtml() {
     </div>
     <div class="stmain">
       <div class="stleft">
-        <div class="stcard">${stBgImg(img)}${img || `<span class="stph0">${ic('person', 64)}</span>`}</div>
+        ${art === 'img' ? `<div class="stcard">${stBgImg(img)}${img}</div>` : art === 'txt' ? `<div class="sthow">${how}</div>` : ''}
         <h2 class="sttitle">${esc(stName(it))}</h2>
         <p class="stsub2">${esc(sub)}</p>
       </div>
@@ -9646,16 +9680,13 @@ function stDraw(full) {
 /* Tiroir « ? » : consignes et vidéo ; le chrono se met en pause à l'ouverture et repart à la fermeture s'il tournait. */
 function openStHelp() {
   if (!stp || stp.done) return;
-  const st = stp.steps[stp.i], it = st.it, steps = (st.L && (isEN() ? st.L.en : st.L.fr)) || [];
+  const st = stp.steps[stp.i], it = st.it, img = stImg(st), how = stHowHtml(st);
   const wasRunning = !stp.paused && stp.phase !== 'reps';
   if (wasRunning) { stp.paused = Math.max(0, stp.end - Date.now()); stDraw(true); }
-  const vid = it.yt && ytAt(it.yt, it.ts);
   modal(`<div class="sthelp"><div class="row between"><h2 style="margin:0">${T('Comment faire', 'How to')}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 18)}</button></div>
     <p class="muted" style="margin:4px 0 12px">${esc(stName(it))}</p>
-    <div class="stcard">${stBgImg(stImg(st))}${stImg(st) || `<span class="stph0">${ic('person', 64)}</span>`}</div>
-    ${it.note ? `<p class="stcons">${esc(it.note)}</p>` : ''}
-    ${steps.length ? `<ol>${steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : it.note ? '' : `<p class="muted">${T('Pas encore de consignes pour cet étirement.', 'No instructions for this stretch yet.')}</p>`}
-    ${vid ? `<a class="btn block stvid" href="${esc(vid)}" target="_blank" rel="noopener">${ic('play', 16)} ${T('Voir la vidéo', 'Watch the video')}${it.ts != null ? ' · ' + vidMmss(it.ts) : ''}</a>` : ''}
+    ${img ? `<div class="stcard">${stBgImg(img)}${img}</div>` : ''}
+    ${how || `<p class="muted">${T('Pas encore de consignes pour cet étirement.', 'No instructions for this stretch yet.')}</p>`}
     <button class="btn primary block" data-act="close" style="margin-top:12px">${wasRunning ? T('Reprendre', 'Resume') : 'OK'}</button></div>`,
     {onclose: () => { if (wasRunning && stp && !stp.done && stp.paused != null) { stp.end = Date.now() + stp.paused; stp.paused = null; stDraw(true); } }});
 }
@@ -9664,46 +9695,63 @@ function openStMore() {
   if (!stp || stp.done) return;
   modal(`<div class="stmenu"><h2 style="margin-top:0">${esc(stName(stp.steps[stp.i].it))}</h2>
     <button class="btn block" data-act="st-addset">${ic('plus', 18)} ${T('Ajouter une série', 'Add a set')}</button>
-    <button class="btn block" data-act="st-quit" style="color:var(--danger)">${ic('trash', 18)} ${T('Abandonner', 'Quit')}</button>
     <button class="btn block" data-act="close">${T('Fermer', 'Close')}</button></div>`);
 }
 /* Bouton × : terminer et enregistrer, ou continuer */
 function openStExit() {
   if (!stp || stp.done) return;
   modal(`<div class="stmenu"><h2 style="margin-top:0">${T('Quitter la séance?', 'Leave the session?')}</h2>
-    <p class="muted" style="margin:0 0 6px">${T('Tu peux la terminer maintenant : elle sera enregistrée avec le temps fait.', 'You can finish it now: it will be saved with the time you did.')}</p>
+    <p class="muted" style="margin:0 0 6px">${T('« Terminer » l’enregistre avec le temps fait. « Abandonner » la supprime sans l’enregistrer.', '“Finish” saves it with the time you did. “Discard” deletes it without saving.')}</p>
     <button class="btn primary block" data-act="st-fin">${ic('ccheck', 18)} ${T('Terminer et enregistrer', 'Finish and save')}</button>
+    <button class="btn block stquit2" data-act="st-quit" data-sure="1">${ic('trash', 18)} ${T('Abandonner la séance', 'Discard the session')}</button>
     <button class="btn block" data-act="close">${T('Continuer la séance', 'Keep going')}</button></div>`);
 }
 /* Lecteur Lo-Fi : 3 pistes jouées à la suite en boucle ; le choix on/off et la piste sont gardés dans les réglages. */
 const LOFI = [['sunlight_through_curtains', 'Sunlight Through Curtains'], ['measured_reach', 'Measured Reach'], ['windowpane_warmth', 'Windowpane Warmth']];
 const Lofi = (() => {
+  /* Choix gardé sur l'appareil (localStorage 'rl-lofi') : {i: dernière piste, off: true si « Aucune musique »}.
+     La piste choisie joue en boucle (loop) jusqu'à la fin de la séance ; Pause est seulement pour la séance en cours. */
   let a = null, src = '', hidPause = false, fadeT = null;
-  const idx = () => { const i = +(S.settings.stLofiI || 0); return i >= 0 && i < LOFI.length ? i : 0; };
+  const KEY = 'rl-lofi';
+  const pref = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return {i: o.i >= 0 && o.i < LOFI.length ? +o.i : 0, off: !!o.off}; } catch (e) { return {i: 0, off: false}; } };
+  const setPref = o => { try { localStorage.setItem(KEY, JSON.stringify({...pref(), ...o})); } catch (e) {} };
   const playing = () => !!a && !a.paused;
   const el = () => {
-    if (!a) { a = new Audio(); a.preload = 'none'; a.volume = .5; a.addEventListener('ended', () => next(true)); a.addEventListener('play', upd); a.addEventListener('pause', upd); }
+    if (!a) { a = new Audio(); a.preload = 'none'; a.loop = true; a.volume = .5; a.addEventListener('play', upd); a.addEventListener('pause', upd); }
     return a;
   };
-  function load() { const f = `assets/lofi/${LOFI[idx()][0]}.mp3`; if (src !== f) { src = f; el().src = f; } }
-  function play() { clearTimeout(fadeT); load(); el().volume = .5; const p = el().play(); if (p && p.catch) p.catch(() => upd()); }
+  function load() { const f = `assets/lofi/${LOFI[pref().i][0]}.mp3`; if (src !== f) { src = f; el().src = f; el().loop = true; } }
+  function play() { clearInterval(fadeT); load(); el().volume = .5; const p = el().play(); if (p && p.catch) p.catch(() => upd()); upd(); }
+  function free() { clearInterval(fadeT); if (!a) return; a.pause(); a.removeAttribute('src'); try { a.load(); } catch (e) {} src = ''; }
+  const label = () => pref().off ? T('Aucune musique', 'No music') : LOFI[pref().i][1];
   function upd() {
     const b = document.getElementById('lofib'), t = document.getElementById('lofit');
-    if (b) { b.innerHTML = playing() ? icf('pause', 16) : icf('play', 16); b.setAttribute('aria-label', playing() ? T('Couper la musique', 'Pause music') : T('Lancer la musique', 'Play music')); }
-    if (t) t.textContent = LOFI[idx()][1];
+    if (b) { b.innerHTML = playing() ? icf('pause', 16) : icf('play', 16); b.setAttribute('aria-label', playing() ? T('Mettre la musique en pause', 'Pause music') : T('Lancer la musique', 'Play music')); }
+    if (t) t.textContent = label();
   }
-  function next(auto) { S.settings.stLofiI = (idx() + 1) % LOFI.length; save(); if (auto || playing()) play(); upd(); }
+  function pick(i) { if (i < 0) { setPref({off: true}); free(); upd(); return; } setPref({i, off: false}); play(); }
   return {
-    playing, next: () => next(false),
-    start() { if (S.settings.stLofi !== false) play(); else upd(); },
-    toggle() { if (playing()) { el().pause(); S.settings.stLofi = false; } else { S.settings.stLofi = true; play(); } save(); upd(); },
-    stop() { if (!a || a.paused) return; const v0 = a.volume; let k = 0; clearInterval(fadeT); fadeT = setInterval(() => { k++; a.volume = Math.max(0, v0 * (1 - k / 10)); if (k >= 10) { clearInterval(fadeT); a.pause(); a.volume = v0; } }, 60); },
+    playing, label, pick,
+    start() { if (!pref().off) play(); else upd(); },
+    toggle() { if (playing()) el().pause(); else { if (pref().off) setPref({off: false}); play(); } },
+    next() { const p = pref(); pick(p.off ? p.i : (p.i + 1) % LOFI.length); },
+    stop() {
+      if (!a || a.paused) { free(); return; }
+      const v0 = a.volume; let k = 0; clearInterval(fadeT);
+      fadeT = setInterval(() => { k++; a.volume = Math.max(0, v0 * (1 - k / 10)); if (k >= 10) free(); }, 50);
+    },
     hide() { if (playing()) { hidPause = true; a.pause(); } },
-    show() { if (hidPause && stp && !stp.done) play(); hidPause = false; },
+    show() { if (hidPause && stp && !stp.done && !pref().off) play(); hidPause = false; },
+    menu() {
+      const p = pref(), on = i => (i < 0 ? p.off : !p.off && p.i === i);
+      modal(`<div class="stmenu"><h2 style="margin-top:0">${T('Musique', 'Music')}</h2>
+        ${LOFI.map(([, t], i) => `<button class="btn block stlopt${on(i) ? ' on' : ''}" data-act="lofi-pick" data-i="${i}">${ic(on(i) ? 'check' : 'music', 18)} ${esc(t)}</button>`).join('')}
+        <button class="btn block stlopt${on(-1) ? ' on' : ''}" data-act="lofi-pick" data-i="-1">${ic(on(-1) ? 'check' : 'x', 18)} ${T('Aucune musique', 'No music')}</button></div>`);
+    },
     pill() {
       const on = playing();
-      return `<div class="stlofi">${ic('music', 18)}<span class="stlt"><b>${T('Lo-Fi Étirements', 'Lo-Fi Stretching')}</b> · <span id="lofit">${esc(LOFI[idx()][1])}</span></span>
-        <button id="lofib" data-act="lofi-tog" aria-label="${on ? T('Couper la musique', 'Pause music') : T('Lancer la musique', 'Play music')}">${on ? icf('pause', 16) : icf('play', 16)}</button>
+      return `<div class="stlofi">${ic('music', 18)}<button class="stlt" data-act="lofi-menu" aria-haspopup="dialog"><b>${T('Lo-Fi Étirements', 'Lo-Fi Stretching')}</b> · <span id="lofit">${esc(label())}</span></button>
+        <button id="lofib" data-act="lofi-tog" aria-label="${on ? T('Mettre la musique en pause', 'Pause music') : T('Lancer la musique', 'Play music')}">${on ? icf('pause', 16) : icf('play', 16)}</button>
         <button data-act="lofi-next" aria-label="${T('Piste suivante', 'Next track')}">${icf('skipf', 16)}</button></div>`;
     }
   };
@@ -10097,6 +10145,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.16.1', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Étirements en paysage : plus rien n’est coupé en bas (sous-titre et musique bien visibles), en-tête plus compact et chrono à la bonne taille.", "Étirement sans image : ses consignes s’affichent à la place, dans une carte aux couleurs de ton thème, avec le bouton vidéo. Sans image ni consigne, le chrono prend la place et grossit.", "Musique : le morceau choisi joue en boucle. Touche son nom pour choisir un autre morceau ou « Aucune musique ».", "Bouton × : Terminer, Abandonner ou Continuer, tout au même endroit. Le menu ••• garde seulement « Ajouter une série »."], en: ["Stretching in landscape: nothing is cut off at the bottom anymore (subtitle and music fully visible), a more compact header and a better-sized timer.", "Stretch without a picture: its instructions show instead, in a card in your theme colors, with the video button. With neither picture nor instructions, the timer takes the space and grows.", "Music: the chosen track loops. Tap its name to pick another track or “No music”.", "× button: Finish, Discard or Keep going, all in one place. The ••• menu now only has “Add a set”."]},
   {v: '12.16.0', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel écran de séance d’étirements, plein écran et sans défilement, en portrait comme en paysage (deux colonnes) : grande image, grand chrono lumineux avec -15 s et +15 s, « Ensuite », et boutons Précédent, Pause et Suivant.", "Le chrono est ambre pendant « Prépare-toi » et prend la couleur de ton thème pendant « Tiens la position ».", "Bouton ? : les consignes et la vidéo, avec le chrono en pause le temps de lire. Bouton ••• : ajouter une série ou abandonner, à l’écart pour éviter un toucher par erreur.", "Musique Lo-Fi pendant les étirements : 3 morceaux, pause et morceau suivant. L’écran reste allumé pendant la séance."], en: ["New stretching session screen, full screen with no scrolling, in portrait and landscape (two columns): big picture, big glowing timer with -15 s and +15 s, “Next”, and Previous, Pause and Next buttons.", "The timer is amber during “Get ready” and takes your theme color during “Hold the position”.", "? button: instructions and video, with the timer paused while you read. ••• button: add a set or quit, kept apart to avoid accidental taps.", "Lo-Fi music while you stretch: 3 tracks, pause and next track. The screen stays on during the session."]},
   {v: '12.15.10', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Historique : bouton « Modifier » sur les séances d’étirements pour corriger le nom, la date et la durée (pratique si tu as oublié d’arrêter le minuteur)."], en: ["History: an “Edit” button on stretching sessions to fix the name, date and duration (handy if you forgot to stop the timer)."]},
   {v: '12.15.9', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Supprimer une série : en glissant à gauche, la ligne s’arrête sur le bouton rouge « Supprimer ». Touche-le pour supprimer la série (plus de suppression en glissant jusqu’au bout)."], en: ["Deleting a set: when you swipe left, the row stops on the red “Delete” button. Tap it to delete the set (swiping all the way no longer deletes it)."]},
@@ -18008,7 +18057,7 @@ function onClickAct0(e) {
     }
     case 'sthist-del': if (ask(T('Supprimer cette séance d\'étirements?', 'Delete this stretching session?'))) { snap(); S.stretchLog = (S.stretchLog || []).filter(x => (x.id || x.date) !== b.dataset.id); save(); render(); undoToast(T('Séance supprimée', 'Session deleted')); } break;
     case 'st-end': if (stp && !stp.done && ask(T('Terminer la séance d\'étirements maintenant?', 'Finish the stretching session now?'))) stFinish(); break;
-    case 'st-quit': closeAll(); if (stp && ask(T('Abandonner la séance? Elle ne sera pas enregistrée.', 'Quit the session? It will not be saved.'))) { stopStretch(); clearNotif(); setRoot('stretch'); render(); } break;
+    case 'st-quit': closeAll(); if (stp && (b.dataset.sure || ask(T('Abandonner la séance? Elle ne sera pas enregistrée.', 'Quit the session? It will not be saved.')))) { stopStretch(); clearNotif(); setRoot('stretch'); render(); } break;
     case 'st-done': stopStretch(); setRoot('stretch'); render(); break;
     case 'st-resume': stRestore(S.syncStretch); Lofi.start(); go('stplay'); break;
     case 'st-item': if (stp) { const k = stp.steps[stp.i].k + (+b.dataset.d), j = stp.steps.findIndex(x => x.k === k); if (j >= 0) stGoto(j); } break;
@@ -18019,6 +18068,8 @@ function onClickAct0(e) {
     case 'st-fin': closeAll(); if (stp && !stp.done) stFinish(); break;
     case 'lofi-tog': Lofi.toggle(); break;
     case 'lofi-next': Lofi.next(); break;
+    case 'lofi-menu': Lofi.menu(); break;
+    case 'lofi-pick': closeModal(); Lofi.pick(+b.dataset.i); break;
     case 'st-sub15': if (stp && stp.phase !== 'reps') { if (stp.paused) stp.paused = Math.max(1000, stp.paused - 15000); else stp.end = Math.max(Date.now() + 1000, stp.end - 15000); stp.dur = Math.max(1, stp.dur - 15); stDraw(false); } break;
     case 'st-add15': if (stp && stp.phase !== 'reps') { if (stp.paused) stp.paused += 15000; else stp.end += 15000; stp.dur += 15; stDraw(false); } break;
     case 'st-prev': if (stp) stGoto(Math.max(0, stp.phase === 'hold' || stp.phase === 'reps' || stp.i === 0 ? stp.i : stp.i - 1)); break;
