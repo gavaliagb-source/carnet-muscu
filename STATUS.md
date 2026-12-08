@@ -60,6 +60,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
+0. `data-integrity.js` (`conflictBetweenDevices`, ligne 533) échoue encore au hasard en CI (3 fois le 2026-12-08, passe à la relance) : la correction de 12.15.6 ne suffit pas, à revoir.
 0. Test réel de la 12.16.1 : séance d'étirements en portrait puis en paysage (rotation en cours de séance), musique (lecture, pause, piste suivante, écran éteint), écran qui reste allumé.
 1. Test réel de la 12.15.3 (aide en onglets, compteurs, animation de face, Grimoire, spam du bouton) puis des 12.15.x (Or des combats, Boutique, nouvelles valeurs) : Aimant + Écho des Extrêmes, Miroir sur un dé en Verre, Débordement, Booster avec une face rare.
 2. Test réel de la 12.14.5 : une vraie vidéo YouTube passée dans Gemini (étirements, puis musculation), boutons vidéo qui s'ouvrent au bon moment dans l'appli YouTube ; Étirement libre avec écran verrouillé.
