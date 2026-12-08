@@ -3,14 +3,14 @@
 Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.15-beta (12.15.7)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.15-beta (12.15.8)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
 ## État par domaine
 | Domaine | État | Dernière grosse modif |
 |---|---|---|
-| Musculation | Stable | 12.14.5 : routine importée d'une vidéo (Gemini), bouton vidéo au bon moment dans la routine et la séance ; 12.14.3 : échauffements, compteurs, convertisseur lb ↔ kg |
+| Musculation | Stable | 12.15.8 : suppression d'une série en glissant à gauche (façon Hevy), un seul bouton « Ajouter une série », échauffement auto dans le menu ⋯ ; 12.14.5 : routine importée d'une vidéo (Gemini), bouton vidéo au bon moment dans la routine et la séance ; 12.14.3 : échauffements, compteurs, convertisseur lb ↔ kg |
 | Exercices | Stable | 9.222–9.223 : identité par alias, audit des consignes et des images |
 | Étirements, minuteurs | Stable | 12.14.5 : Étirement libre (minuteur sans routine) ; import d'une vidéo YouTube via Gemini, lien au moment exact |
 | Cardio et santé | Stable (Health Connect et GPS : Android seulement) | 9.216–9.217 : Forme du jour, écran Récupération |
@@ -34,7 +34,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 - **Étirement libre et import vidéo (publié en 12.14.5)** : carte « Étirement libre » en haut d'Étirements (maintien, transition, tours ou ∞ ; lecteur des minuteurs). « Importer depuis une vidéo (via Gemini) » sous Mes routines et dans l'Assistant IA : prompt à copier, réponse collée, aperçu modifiable, puis Étirements (`yt` + `ts`) ou Musculation (`vid` + `vt`). À tester sur le téléphone avec une vraie réponse de Gemini.
 - **Synchro, conflits et vidéo d'exercice (publié en 12.14.2)** : à tester sur deux vrais appareils.
 - **Notifications (publié en 12.14.4)** : `toast()` ne garde plus rien ; `notice()` pour récompenses, records, social, guilde, raid, mise à jour, alertes et conflit de synchro. Nettoyage unique des anciennes entrées à l'ouverture du centre. À vérifier sur le téléphone : le centre doit être propre après une séance.
-- **Séance (publié en 12.14.3)** : « Appliquer » la charge suggérée recalcule les échauffements non cochés ; compteurs « Séries − n + » et « Échauf. − n + » (retrait de la dernière non cochée, confirmation si cochée, Annuler) ; convertisseur lb ↔ kg dans les deux sens, appliqué aux séries non cochées. À tester en vraie séance.
+- **Séance (12.14.3, revu en 12.15.8)** : « Appliquer » la charge suggérée recalcule les échauffements non cochés ; compteurs remplacés en 12.15.8 par « Ajouter une série » + glisser à gauche pour supprimer (Annuler) ; convertisseur lb ↔ kg dans les deux sens, appliqué aux séries non cochées. À tester en vraie séance.
   - Si cet appareil et le cloud ont changé la même donnée : rien n'est fusionné ni envoyé ; fenêtre « Conflit de synchronisation » (date de cet appareil, date du cloud, « plus récent », ce qui diffère), choix Garder cet appareil / Garder le cloud / Décider plus tard. Ce qui n'a changé que d'un côté est toujours gardé.
   - Cause trouvée : l'appareil qui synchronisait gagnait en silence sur toute donnée touchée des deux côtés, même avec une version plus vieille ; et un appareil neuf imposait ses réglages par défaut.
   - Vidéo : le lien était rangé sous le nom affiché, donc introuvable en changeant de langue ou avec un autre nom du même exercice. La persistance locale et cloud, elle, était correcte. Un lien collé sans toucher OK est maintenant gardé aussi.

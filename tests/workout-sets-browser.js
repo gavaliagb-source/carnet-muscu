@@ -38,25 +38,23 @@ async function main() {
     assert.deepEqual(await weights(), [['W', 30, true], ['W', 50, false], ['W', 70, false], ['N', 90, false], ['N', 90, false]]);
     assert.match(await page.locator('#toast').textContent(), /échauffement recalculé/);
 
-    /* 2. Ajouter / retirer : un compteur par type, retrait de la dernière série non cochée, avec Annuler. */
-    const steps = page.locator('#app .setctl .setstep');
-    assert.deepEqual(await steps.evaluateAll(g => g.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['Séries 2', 'Échauf. 3']);
-    await page.locator('#app .setctl [data-act="rm-set"][data-k="W"]').click();
+    /* 2. Façon Hevy : un seul bouton « Ajouter une série », suppression par le bouton rouge (glisser à gauche), avec Annuler. */
+    assert.equal(await page.locator('#app .setctl .setstep').count(), 0, 'plus de compteurs Séries / Échauf.');
+    assert.equal(await page.locator('#app .swrap').count(), 5, 'chaque série a son bouton Supprimer caché');
+    await page.locator('#app [data-act="sw-del"][data-e="0"][data-s="2"]').evaluate(el => el.click());
     assert.deepEqual(await weights(), [['W', 30, true], ['W', 50, false], ['N', 90, false], ['N', 90, false]]);
+    assert.match(await page.locator('#toast').textContent(), /Échauffement supprimé/);
     await page.locator('#toast [data-act="undo"]').click();
     assert.equal((await weights()).length, 5, 'Annuler rétablit l’échauffement');
-    await page.evaluate(() => { S.active.exercises[0].sets[4].done = true; save(); render(); });
-    await page.locator('#app .setctl [data-act="rm-set"][data-k="N"]').click();
-    assert.deepEqual((await weights()).filter(s => s[0] === 'N'), [['N', 90, true]], 'la série cochée est gardée');
-    assert.equal(await page.locator('#app .setctl [data-act="rm-set"][data-k="N"]').isDisabled(), true, 'au moins une série de travail');
     await page.locator('#app .setctl [data-act="add-set"]').click();
-    await page.locator('#app .setctl [data-act="add-warm"]').click();
-    assert.deepEqual(await steps.evaluateAll(g => g.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['Séries 2', 'Échauf. 4']);
-    await page.evaluate(() => { S.active.exercises[0].sets.forEach(s => { s.done = true; }); save(); render(); });
-    await page.locator('#app .setctl [data-act="rm-set"][data-k="W"]').click();
-    await page.locator('[data-askc="0"]').click();
-    assert.equal((await weights()).filter(s => s[0] === 'W').length, 4, 'une série cochée demande confirmation');
-    await page.evaluate(() => { S.active.exercises[0].sets.forEach(s => { s.done = false; }); save(); render(); });
+    assert.equal((await weights()).length, 6);
+    await page.locator('#app [data-act="ex-menu"][data-e="0"]').click();
+    assert.equal(await page.locator('.modal [data-act="warm-auto-m"]').count(), 1, 'échauffement auto dans le menu ⋯');
+    await page.evaluate(() => closeAll());
+    await page.evaluate(() => { S.active.exercises[0].sets = [{w: 90, r: '', done: false}]; save(); render(); });
+    await page.locator('#app [data-act="sw-del"][data-e="0"][data-s="0"]').evaluate(el => el.click());
+    assert.equal((await weights()).length, 1, 'au moins une série');
+    await page.evaluate(() => { const e = S.active.exercises[0]; e.sets = [{w: 30, r: '', done: false, t: 'W'}, {w: 90, r: '', done: false}]; save(); render(); });
     await page.locator('#app [data-act="set-menu"][data-e="0"][data-s="0"]').click();
     assert.match(await page.locator('.modal [data-act="st-del"]').textContent(), /Supprimer cet échauffement/);
     await page.evaluate(() => closeAll());
@@ -84,7 +82,8 @@ async function main() {
 
     /* Même écran en kg et en anglais. */
     await page.evaluate(() => { S.settings.lang = 'en'; convertWeightUnit('kg'); closeAll(); render(); });
-    assert.deepEqual(await steps.evaluateAll(g => g.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['Sets 2', 'Warm-up 1']);
+    assert.equal((await page.locator('#app .setctl .addset').textContent()).trim(), 'Add set');
+    assert.equal(await page.locator('#app .swdel').first().textContent(), 'Delete');
     await page.locator('#app [data-act="ex-menu"][data-e="0"]').click();
     await page.locator('.modal [data-act="conv"]').click();
     assert.match(await page.locator('.modal').textContent(), /Your unit · kg/);
