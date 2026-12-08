@@ -1603,6 +1603,13 @@ const RogueUI = (() => {
     <div class="dnjfoot"><button class="dnjbtn primary dnjabyss" data-rg="infinite">${i('repeat', 16)} ${t('Continuer en Mode Infini', 'Continue in Endless Mode')}</button><button class="dnjbtn" data-rg="cash">${t('Retour au menu', 'Back to menu')}</button></div>`; };
 
   /* Barre du haut : si le badge du Biome ne tient pas à côté du titre, on resserre d'un cran, puis de deux. Rien n'est jamais coupé. */
+  /* v12.15.3 : ceinture (potions + Reliques) à côté de l'Or de la Boutique. Si elle ne tient pas, on resserre d'un cran, puis on cache
+     les places de potion vides, puis on réduit les pastilles : toutes les Reliques restent visibles en entier, sans défiler. */
+  function fitBelt() {
+    el && el.querySelectorAll('.dnjbelt').forEach(belt => { for (const cls of ['tight', 'tighter', 'tightest']) { if (belt.scrollWidth <= belt.clientWidth + 1) break; belt.classList.add(cls); }
+      /* dernier recours, à côté de l'Or de la Boutique : l'étiquette « Or de run » se cache et le chiffre rapetisse */
+      const purse = belt.closest('.dnjpurse'); if (purse && belt.scrollWidth > belt.clientWidth + 1) purse.classList.add('tight'); });
+  }
   function fitTop() {
     const bar = el && el.querySelector('.dnjtop'), bio = bar && bar.querySelector('.dnjbio');
     if (!bar || !bio) return;
@@ -1646,7 +1653,7 @@ const RogueUI = (() => {
       /* lancer initial : tes 5 dés tombent sur la table juste après ceux de l'ennemi */
       const c1 = combat(); if (c1 && el) { RogueSfx.play('reroll', 5); const nodes = [...el.querySelectorAll('.dnjdie')], total = tumbleAll(nodes.map((n, k) => [n, k, c1.hand[k] && c1.hand[k].f]), rogueMs(260, S.settings), true); settle = Date.now() + Math.min(900, total * .8); setTimeout(() => nodes.forEach(n => { try { n.classList.remove('roll'); } catch (e) {} }), total + 120); } }
     el.classList.toggle('shop', !!r && r.phase === 'shop' && screen !== 'grimoire');
-    fitTop();
+    fitTop(); fitBelt();
     /* v12.15.3 : à l'entrée d'une run, la carte montre d'abord le Boss en haut, puis glisse jusqu'aux salles à choisir */
     if (r && r.phase === 'map') { const here = el.querySelector('.dnjnode.open'), wrap = el.querySelector('.dnjmapwrap');
       if (here && wrap && !r.previewed && !(r.path || []).length) { r.previewed = true; wrap.scrollTop = 0; setTimeout(() => { if (here.isConnected) here.scrollIntoView({block: 'center', behavior: 'smooth'}); }, rogueMs(900, S.settings)); }
@@ -2585,6 +2592,9 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
 /* Combat : un dé qui change (Alchimie Noire) flashe et tremble */
 .dnj .dnjdice .dnjdie.morph .dnjcube{animation:dnjMorph .6s ease-out}.dnj .dnjdice .dnjdie.morph::before{--halo:#ffffffcc;animation:dnjRvFlash .6s ease-out}
 @keyframes dnjMorph{0%{filter:brightness(2.6)}20%{transform:var(--pose) translateX(-4px) rotateZ(-4deg)}45%{transform:var(--pose) translateX(4px) rotateZ(4deg)}70%{transform:var(--pose) translateX(-2px)}100%{filter:none;transform:var(--pose)}}
+.dnj .dnjpurse .dnjbelt{padding-right:5px}.dnj .dnjbelt.tight{gap:5px}.dnj .dnjbelt.tight .dnjpot,.dnj .dnjbelt.tight .dnjrel{width:30px;height:30px}
+.dnj .dnjbelt.tighter .dnjpot.none{display:none}.dnj .dnjbelt.tightest{gap:3px}.dnj .dnjbelt.tightest .dnjpot,.dnj .dnjbelt.tightest .dnjrel{width:25px;height:25px}.dnj .dnjbelt.tightest .dnjbsep{margin:0}
+.dnj .dnjpurse.tight{gap:3px}.dnj .dnjpurse.tight>b{font-size:16px;column-gap:3px}.dnj .dnjpurse.tight>b small{display:none}.dnj .dnjpurse.tight>b .dnji{width:15px;height:15px}
 /* Grimoire : filtres */
 .dnjgfilt{position:sticky;top:-1px;z-index:3;display:flex;flex-direction:column;gap:6px;padding:8px 0 8px;margin:-4px 0 2px;background:linear-gradient(180deg,#0d0e13 80%,#0d0e1300)}
 .dnjgfilt>div{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}.dnjgfilt>div::-webkit-scrollbar{display:none}

@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.15-beta (12.15.3)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.15-beta (12.15.4)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -26,7 +26,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 | Compagnon (buddy) | Stable | v10.5 : fiche familier (vitrine, frise, cœurs, pouvoirs de raid) |
 | Guilde | Stable | v10.4 : chat de guilde (contraste, réactions, regroupement) |
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
-| Donjon roguelite | Bêta, chantier principal | 12.15.3 : retours du test mobile (UI, aide en onglets, compteurs, animations, Grimoire) ; 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
+| Donjon roguelite | Bêta, chantier principal | 12.15.4 : Reliques de la Boutique plus coupées à droite ; 12.15.3 : retours du test mobile (UI, aide en onglets, compteurs, animations, Grimoire) ; 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
 | Infra et tests | En place | 358 tests unitaires (tous en CI, dont `rogue-wave2`), 10 suites navigateur (dont `stretch-video-browser`) |
 
@@ -38,7 +38,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
   - Si cet appareil et le cloud ont changé la même donnée : rien n'est fusionné ni envoyé ; fenêtre « Conflit de synchronisation » (date de cet appareil, date du cloud, « plus récent », ce qui diffère), choix Garder cet appareil / Garder le cloud / Décider plus tard. Ce qui n'a changé que d'un côté est toujours gardé.
   - Cause trouvée : l'appareil qui synchronisait gagnait en silence sur toute donnée touchée des deux côtés, même avec une version plus vieille ; et un appareil neuf imposait ses réglages par défaut.
   - Vidéo : le lien était rangé sous le nom affiché, donc introuvable en changeant de langue ou avec un autre nom du même exercice. La persistance locale et cloud, elle, était correcte. Un lien collé sans toucher OK est maintenant gardé aussi.
-- **Donjon, retours du test mobile (publié en 12.15.3)** : Reliques plus rognées en haut de la Boutique (ceinture), halo doré des dés en combinaison bien visible (même Or et Surcharge), carte Biome de hauteur fixe (texte court `BIOMES.short`), textes flottants et PV jamais coupés, spam de « Lancer la barre » neutralisé (ni relance ni accélération), relance de Boutique sans Rune déjà vue (4,7 % → 0 % de répétition d'un étal à l'autre).
+- **Donjon, retours du test mobile (publié en 12.15.3, Boutique corrigée en 12.15.4)** : Reliques ni rognées en haut ni coupées à droite dans la Boutique (ceinture resserrée par crans à côté de l'Or), halo doré des dés en combinaison bien visible (même Or et Surcharge), carte Biome de hauteur fixe (texte court `BIOMES.short`), textes flottants et PV jamais coupés, spam de « Lancer la barre » neutralisé (ni relance ni accélération), relance de Boutique sans Rune déjà vue (4,7 % → 0 % de répétition d'un étal à l'autre).
   - Aide des dés en 3 onglets (Ton tour, Combos, Règles) derrière une icône livre ; aide des Runes en étiquettes ; 34 descriptions de Runes raccourcies (médiane 89 → 79 caractères) ; compteurs vivants sur les tuiles (×1,6, +12, cumuls de combat d'Élan, Martyr, Rempart Vivant, Alambic, Acharnement, Rempart Ardent, Tempête).
   - Animation quand une face est transformée, trempée ou scellée (hors combat) ; flash du dé sous Alchimie Noire. Grimoire : filtres statut, rareté, famille. Carte : aperçu du Boss puis glissement vers les salles à l'entrée d'une run.
   - À vérifier sur le téléphone : lisibilité des onglets d'aide, durée de l'animation de face (1,5 s, un toucher la ferme), halo sur petit écran.
