@@ -175,14 +175,46 @@ async function main() {
       await c3.close();
     }
 
-    /* 12. Anglais */
+    /* 12. Accueil des étirements (12.16.3) : ordre des blocs, semaine sur une ligne, carte libre repliable, « + Nouvelle » */
+    for (const [w, h] of [[360, 760], [390, 844]]) {
+      const {ctx: c4, page: p4, errors: e4} = await open(browser, w, h);
+      await p4.evaluate(() => {
+        stopStretch(); S.syncStretch = null;
+        S.history = [{id: 'h1', routineName: 'Upper A', date: new Date().toISOString(), duration: 50, exercises: []}];
+        S.stretchLog = [{id: 'l1', date: new Date().toISOString(), rid: 'x', name: 'x', sec: 2400, items: []}];
+        S.stretches = [{id: 's1', n: ['Routine Quotidienne — Rééducation Lombaires & Mobilité', 'x'], items: Array.from({length: 5}, (_, i) => ({n: ['É' + i, 'x'], k: 'hold', sec: 60, sets: 2}))}];
+        setRoot('stretch'); render();
+      });
+      const order = await p4.evaluate(() => [...document.querySelector('.sthome').children].map(e => e.id === 'stfree' ? 'libre' : e.classList.contains('sh-week') ? 'semaine' : e.classList.contains('sh-hero') ? 'vedette' : e.classList.contains('sh-list') ? 'liste' : e.classList.contains('sh-rail') ? 'carrousel' : e.classList.contains('sh-h') ? e.querySelector('h3').textContent : e.className));
+      assert.deepEqual(order.slice(0, 7), ['semaine', 'vedette', 'libre', 'Mes routines', 'liste', 'Routines prêtes', 'carrousel'], `${w} px : ordre`);
+      const wk = await p4.evaluate(() => { const r = document.querySelector('.sh-wl .sh-sub'); return {txt: r.textContent, lines: Math.round(r.getBoundingClientRect().height / parseFloat(getComputedStyle(r).lineHeight))}; });
+      assert.match(wk.txt, /1 séance · 40\u00a0min/); assert.equal(wk.lines, 1, '« min » jamais sur une 2e ligne');
+      assert.equal(await p4.locator('.sh-days span').count(), 7);
+      assert.equal(await p4.locator('#stfree .chip').count(), 0, 'Étirement libre replié');
+      assert.equal(await p4.locator('#app .sthome [data-act="st-ai"], #app .sthome [data-act="pcode"], #app .sthome [data-act="vid-import"], #app .sthome .sh-h [data-act="st-new"]').count(), 0, 'anciens boutons retirés');
+      assert.equal((await p4.locator('.sh-dur').first().textContent()).trim(), '11m', 'badge de durée');
+      assert.equal(await p4.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'pas de débordement horizontal');
+      await p4.locator('.sh-new').click();
+      assert.deepEqual(await p4.locator('.modal [data-act="stn-pick"]').evaluateAll(g => g.map(b => b.dataset.a)), ['st-new', 'st-ai', 'pcode', 'vid-import']);
+      await p4.locator('.modal [data-act="stn-pick"][data-a="st-new"]').click();
+      await p4.locator('#stedit').waitFor();
+      assert.equal(await p4.locator('#stnew').count(), 0, 'le menu se ferme, l’éditeur s’ouvre');
+      await p4.evaluate(() => closeAll());
+      await p4.locator('#stfree [data-act="stf-tog"]').click();
+      assert.equal(await p4.locator('#stfree .chip').count(), 15, 'Étirement libre déplié');
+      assert.equal(await p4.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.deepEqual(e4, []);
+      await c4.close();
+    }
+
+    /* 13. Anglais */
     const en = await open(browser, 390, 844);
     await en.page.evaluate(() => { S.settings.lang = 'en'; applyLang(); stDraw(true); });
     assert.match(await en.page.locator('.stbc').textContent(), /Stretch 1 \/ 3/);
     assert.match(await en.page.locator('.stnextp').textContent(), /Next: Right side/);
     assert.match(await en.page.locator('.stlofi').textContent(), /Lo-Fi Stretching/);
     await en.ctx.close();
-    console.log('Lecteur d’étirements : plein écran sans défilement (360, 390, paysage 844, 800 et 740), boutons ?, •••, ×, -15/+15, couleurs de phase, sans image, Étirement libre (5 tours et ∞), Lo-Fi (boucle, choix, aucune musique), fr et en.');
+    console.log('Lecteur d’étirements : plein écran sans défilement (360, 390, paysage 844, 800 et 740), boutons ?, •••, ×, -15/+15, couleurs de phase, sans image, Étirement libre (5 tours et ∞), accueil (ordre, carte repliable, + Nouvelle), Lo-Fi (boucle, choix, aucune musique), fr et en.');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

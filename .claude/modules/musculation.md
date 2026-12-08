@@ -3,7 +3,7 @@
 Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 
 ## Fichiers clés
-- `index.html` « Séance » : séance en cours (`S.active`), séries, charges, RPE ; ajout `setCtl` (un seul bouton « Ajouter une série »), suppression en glissant à gauche (`.swrap` / `.swdel`, action `sw-del`, geste dans « Événements ») ; convertisseur lb ↔ kg `openConv`, `convTo` (`e.mach` = charge de la machine dans l'autre unité).
+- `index.html` « Séance » : séance en cours (`S.active`), séries, charges, RPE ; ajout `setCtl` (un seul bouton « Ajouter une série »), suppression en glissant à gauche (`.swrap` / `.swdel`, action `sw-del`, geste dans « Événements ») ; convertisseur lb ↔ kg `openConv`, `convTo` (`e.mach` = charge de la machine dans l'autre unité ; curseur placé dans l'autre case après 50 ms seulement si aucune case n'est déjà active).
 - `index.html` « Échauffement automatique » : `openWarmAuto`, et `warmRef` / `warmRescale` (échauffements qui suivent la charge de travail, appelés par `apply-sug` et `conv-apply`).
 - `index.html` « Onglet Entraînement », « Page d'une routine », « Éditeur visuel de routine », « Dossiers » : routines (`S.routines`, `S.folders`).
 - `index.html` « Minuteur », « Bip de fin de repos et écran allumé », « Chrono plein écran » : repos entre séries.

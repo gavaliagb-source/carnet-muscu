@@ -65,6 +65,8 @@ async function main() {
     await page.locator('#app [data-act="ex-menu"][data-e="0"]').click();
     await page.locator('.modal [data-act="conv"]').click();
     assert.match(await page.locator('.modal h2').textContent(), /lb ↔ kg/);
+    /* Le curseur va dans la case de l'autre unité 50 ms après l'ouverture : on l'attend avant de taper (sinon le texte pouvait changer de case en pleine saisie). */
+    await page.waitForFunction(() => document.activeElement?.id === 'conv-kg');
     assert.equal(await page.locator('#conv-lb').inputValue(), '90', 'part de la charge de travail');
     assert.equal(await page.locator('#conv-kg').inputValue(), '40.8');
     await page.locator('#conv-lb').fill('100');

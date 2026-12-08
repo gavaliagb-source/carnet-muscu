@@ -622,6 +622,44 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .wfoc{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-width:32px;height:26px;padding:0 6px;font-size:14px;line-height:1}
 .bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
 .setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
+/* 12.16.3 : accueil des étirements épuré (maquette) */
+.sthome{display:flex;flex-direction:column;gap:12px;margin-top:4px}.sthome>.card,.sthome>.stempty{margin:0!important}
+.sh-card{border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:20px;background:var(--card);box-shadow:none}
+.sh-sub{color:var(--muted);font-size:14px;line-height:1.35}
+.sh-week{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
+.sh-wl{display:flex;flex-direction:column;gap:2px;min-width:0}.sh-wl b{font-size:16px;font-weight:600;white-space:nowrap}.sh-wl .sh-sub{white-space:nowrap}
+.sh-days{display:flex;gap:clamp(4px,1.6vw,8px);flex:none}.sh-days span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);text-transform:uppercase}
+.sh-days i{width:clamp(16px,5vw,20px);height:clamp(16px,5vw,20px);border-radius:50%;background:var(--card2);display:block}
+.sh-days .on i{background:var(--accent);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 35%,transparent)}.sh-days .td{color:var(--text);font-weight:700}
+.sh-hero{display:flex;gap:12px;align-items:stretch;padding:14px 14px 14px 16px;cursor:pointer}
+.sh-hc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.sh-tag{font-size:11.5px;font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-transform:uppercase;color:var(--accent);line-height:1.3}
+.sh-hc h2{margin:2px 0 0;font-size:22px;line-height:1.2;font-weight:700}
+.sh-go{margin-top:auto;height:42px;padding:0 18px;display:inline-flex;align-items:center;gap:8px;font-weight:700;border-radius:999px}
+.sh-go .ico{fill:currentColor}
+.sh-himg{position:relative;width:clamp(104px,30vw,128px);aspect-ratio:1;flex:none;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,white 88%,var(--accent))}
+.sh-himg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sh-free{display:flex;align-items:center;gap:10px;padding:14px 16px}.stfree.sh-card{padding:0}
+.sh-ft{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.sh-ft b{font-size:16px;font-weight:600}
+.sh-round{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.sh-round .ico{fill:currentColor}.sh-round[data-act="st-go"] .ico,.sh-round[data-act="stf-go"] .ico,.strun .sh-round .ico{margin-left:2px}
+.sh-round.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}.sh-round.ghost .ico{fill:none}
+.stfree.open .sh-round.ghost{border-color:var(--accent);color:var(--accent)}
+.sh-fopts{padding:0 16px 14px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding-top:10px}
+.sh-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 -4px}.sh-h h3{margin:0;font-size:19px;font-weight:700}
+.sh-new{height:38px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.sh-list{padding:4px 16px}.sh-row{display:flex;align-items:center;gap:12px;padding:12px 0}.sh-row+.sh-row{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.sh-rw{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;color:inherit;text-align:left;padding:0;font:inherit;cursor:pointer}
+.sh-dur{flex:none;min-width:48px;height:30px;padding:0 10px;border-radius:999px;background:var(--card2);color:var(--text);font-size:14px;font-weight:600;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.sh-rn{display:flex;flex-direction:column;min-width:0;gap:1px}.sh-rn b{font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sh-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:0 16px 6px;scrollbar-width:none}.sh-rail::-webkit-scrollbar{display:none}
+.sh-tile{flex:0 0 min(62vw,240px);scroll-snap-align:start;border-radius:18px;overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 75%,transparent);background:var(--card);cursor:pointer;display:flex;flex-direction:column}
+.sh-timg{position:relative;aspect-ratio:16/10;display:grid;place-items:center;background:color-mix(in srgb,white 88%,var(--accent))}.sh-timg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sh-tfoot{display:flex;flex-direction:column;gap:2px;padding:10px 12px 12px}.sh-tfoot b{font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sh-tfoot span{color:var(--muted);font-size:13px}
+.sh-menu{display:flex;flex-direction:column;gap:8px}
+.sh-opt{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 75%,transparent);background:var(--card2);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.sh-oic{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+@media (max-width:370px){.sh-week{padding:12px 12px}.sh-days{gap:3px}.sh-days i{width:15px;height:15px}.sh-hero{padding:14px}.sh-hc h2{font-size:20px}}
 /* 12.16 : lecteur d'étirements immersif (portrait et paysage), couleurs du thème seulement */
 body.stimm{overflow:hidden}body.stimm #app{will-change:auto!important;transform:none!important;animation:none!important}body.stimm header,body.stimm nav,body.stimm #timer,body.stimm #wobar{display:none!important}
 .stp{--ph:var(--accent);--ph-ink:var(--accent-ink);position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;overflow:hidden;
@@ -3173,7 +3211,8 @@ function openConv(ei) {
     $('#conv-' + o).value = x ? String(convTo(x, o)) : '';
     label();
   });
-  label(); setTimeout(() => { const f = $('#conv-' + other); if (f) f.focus(); }, 50);
+  /* 12.16.3 : pas de vol du curseur si une case a déjà été touchée pendant ces 50 ms (le texte partait dans l'autre case) */
+  label(); setTimeout(() => { const f = $('#conv-' + other), act = document.activeElement; if (f && !(act && act.matches && act.matches('[data-conv]'))) f.focus(); }, 50);
 }
 /* Fourchette de reps d'un exercice de routine (« 8-12 » ou « 10 »), pour la partager avec les amis */
 function rgOf(t) {
@@ -9160,23 +9199,34 @@ function vStretch0() {
   const days = Array.from({length: 7}, (_, d) => { const a = new Date(ws); a.setDate(a.getDate() + d); const k = a.toDateString(); return {on: wk.some(x => new Date(x.date).toDateString() === k), today: k === new Date().toDateString(), l: a.toLocaleDateString(isEN() ? 'en' : 'fr', {weekday: 'narrow'})}; });
   const sid = stSugId(), sug = sid ? stAll().find(x => x.id === sid) : null, h0 = (S.history || []).length;
   const cov = (rt, cls) => { const u = stCover(rt); return u ? `<img class="${cls}" src="${u}" alt="" loading="lazy" onerror="this.remove()">` : ''; };
-  const tile = rt => `<div class="sttile" data-lp="s" data-id="${rt.id}" data-act="st-open" role="button" tabindex="0"><div class="sttc">${cov(rt, 'stti')}<span class="stico">${ic('person', 30)}</span></div><b>${esc(T(rt.n[0], rt.n[1] || rt.n[0]))}</b><span class="muted small">${stMeta(rt)}</span></div>`;
-  const row = rt => `<div class="strow" data-lp="s" data-id="${rt.id}"><button class="strw" data-act="st-open" data-id="${rt.id}">${rt.items[0] ? stTh(rt.items[0], 0, 52) : `<span class="stth none" style="--s:52px">${ic('person', 22)}</span>`}<span class="strn"><b>${esc(T(rt.n[0], rt.n[1] || rt.n[0]))}</b><span class="muted small">${stMeta(rt)}</span></span></button><button class="stplay" data-act="st-go" data-id="${rt.id}" aria-label="${T('Commencer', 'Start')}">${ic('play', 20)}</button></div>`;
+  const nm = rt => esc(T(rt.n[0], rt.n[1] || rt.n[0])), nEt = rt => `${rt.items.length} ${T(rt.items.length > 1 ? 'étirements' : 'étirement', rt.items.length > 1 ? 'stretches' : 'stretch')}`;
+  const tile = rt => `<div class="sh-tile" data-lp="s" data-id="${rt.id}" data-act="st-open" role="button" tabindex="0"><div class="sh-timg">${cov(rt, 'stti')}<span class="stico">${ic('person', 30)}</span></div><div class="sh-tfoot"><b>${nm(rt)}</b><span>${stMeta(rt)}</span></div></div>`;
+  const row = rt => `<div class="sh-row" data-lp="s" data-id="${rt.id}"><button class="sh-rw" data-act="st-open" data-id="${rt.id}"><span class="sh-dur">${Math.max(1, Math.round(stDur(rt) / 60))}m</span><span class="sh-rn"><b>${nm(rt)}</b><span class="sh-sub">${nEt(rt)}</span></span></button><button class="sh-round" data-act="st-go" data-id="${rt.id}" aria-label="${T('Commencer', 'Start')}">${ic('play', 20)}</button></div>`;
   const mine = S.stretches || [], pre = stPre().filter(x => !sug || x.id !== sug.id);
   const stretch = stp && !stp.done ? stp : S.syncStretch;
-  const run = stretch ? `<button class="card strun" data-act="st-resume"><span class="stplay">${ic('play', 20)}</span><span class="strn" style="flex:1"><b>${T('Séance en cours', 'Session in progress')}</b><span class="muted small">${esc(T(stretch.rt.n[0], stretch.rt.n[1] || stretch.rt.n[0]))}</span></span><b style="color:var(--accent)">${T('Reprendre', 'Resume')}</b></button>` : '';
-  return run + `<div class="card stweek"><div class="row between"><div><span class="muted small">${T('Cette semaine', 'This week')}</span><div class="stwk"><b>${wk.length}</b> ${T('séance' + (wk.length > 1 ? 's' : ''), 'session' + (wk.length !== 1 ? 's' : ''))}<span class="muted"> · ${fmtMin(wk.reduce((t, x) => t + (+x.sec || 0), 0))}</span></div></div>
-      <div class="stdays">${days.map(d => `<span class="${d.on ? 'on' : ''}${d.today ? ' td' : ''}"><i></i>${esc(d.l)}</span>`).join('')}</div></div></div>
+  const run = stretch ? `<button class="card strun sh-card" data-act="st-resume"><span class="sh-round">${ic('play', 20)}</span><span class="sh-rn" style="flex:1"><b>${T('Séance en cours', 'Session in progress')}</b><span class="sh-sub">${esc(T(stretch.rt.n[0], stretch.rt.n[1] || stretch.rt.n[0]))}</span></span><b style="color:var(--accent)">${T('Reprendre', 'Resume')}</b></button>` : '';
+  const min = Math.round(wk.reduce((t, x) => t + (+x.sec || 0), 0) / 60);
+  return `<div class="sthome">` + run + `<div class="card sh-card sh-week"><div class="sh-wl"><b>${T('Cette semaine', 'This week')}</b><span class="sh-sub">${wk.length} ${T(wk.length > 1 ? 'séances' : 'séance', wk.length !== 1 ? 'sessions' : 'session')} · ${min} min</span></div>
+      <div class="sh-days">${days.map(d => `<span class="${d.on ? 'on' : ''}${d.today ? ' td' : ''}"><i></i>${esc(d.l)}</span>`).join('')}</div></div>
+    ${sug ? `<div class="card sh-card sh-hero" data-act="st-open" data-id="${sug.id}" role="button" tabindex="0">
+      <div class="sh-hc"><span class="sh-tag">${h0 && sid !== 'p_full' ? T('Après ta dernière séance', 'After your last workout') : T('Suggestion du jour', 'Today\'s pick')}</span><h2>${nm(sug)}</h2><span class="sh-sub">${stMeta(sug)}</span>
+      <button class="btn primary sh-go" data-act="st-go" data-id="${sug.id}">${ic('play', 16)} ${T('Commencer', 'Start')}</button></div>
+      <div class="sh-himg">${cov(sug, 'sthi')}<span class="stico">${ic('person', 40)}</span></div></div>` : ''}
     ${stfCard()}
-    ${sug ? `<div class="card sthero" data-act="st-open" data-id="${sug.id}" role="button" tabindex="0">
-      <div class="sthc"><span class="sttag">${h0 && sid !== 'p_full' ? T('Après ta dernière séance', 'After your last workout') : T('Suggestion du jour', 'Today\'s pick')}</span><h2>${esc(T(sug.n[0], sug.n[1] || sug.n[0]))}</h2><span class="muted small">${stMeta(sug)}</span>
-      <button class="btn primary sthgo" data-act="st-go" data-id="${sug.id}">${ic('play', 16)} ${T('Commencer', 'Start')}</button></div>
-      <div class="sthimg">${cov(sug, 'sthi')}<span class="stico">${ic('person', 40)}</span></div></div>` : ''}
-    ${pre.length ? `<div class="sth"><h3>${T('Routines prêtes', 'Ready-made routines')}</h3></div><div class="strail">${pre.map(tile).join('')}</div>` : ''}
-    <div class="sth"><h3>${T('Mes routines', 'My routines')}</h3><span class="row" style="gap:6px"><button class="btn sm" data-act="st-ai">${ic('spark', 15)} ${T('IA', 'AI')}</button><button class="btn sm" data-act="pcode" data-k="s">${ic('down', 15)} ${T('Coller', 'Paste')}</button><button class="btn sm primary" data-act="st-new">${ic('plus', 15)} ${T('Créer', 'Create')}</button></span></div>
-    ${mine.length ? `<div class="card stlist">${mine.map(row).join('')}</div>` : `<button class="stempty" data-act="st-new">${ic('plus', 22)}<span><b>${T('Crée ta routine', 'Create your routine')}</b><br><span class="muted small">${T('Choisis tes étirements, ou copie une routine prête pour la modifier.', 'Pick your stretches, or copy a ready-made routine to edit it.')}</span></span></button>`}
-    <button class="btn sm ghost block" data-act="vid-import" data-k="stretch" style="margin-top:10px">${ic('film', 15)} ${T('Importer depuis une vidéo (via Gemini)', 'Import from a video (via Gemini)')}</button>
-    ${stPre().length < ST_PRESETS.length ? `<button class="btn sm ghost block" data-act="pre-restore" data-k="s" style="margin-top:14px">${ic('refresh', 15)} ${T('Remettre les routines prêtes supprimées', 'Restore deleted ready-made routines')}</button>` : ''}`;
+    <div class="sh-h"><h3>${T('Mes routines', 'My routines')}</h3><button class="btn sm primary sh-new" data-act="st-newmenu">${ic('plus', 16)} ${T('Nouvelle', 'New')}</button></div>
+    ${mine.length ? `<div class="card sh-card sh-list">${mine.map(row).join('')}</div>` : `<button class="stempty" data-act="st-newmenu">${ic('plus', 22)}<span><b>${T('Crée ta routine', 'Create your routine')}</b><br><span class="muted small">${T('À la main, avec l\'IA, en collant un texte ou depuis une vidéo.', 'By hand, with AI, by pasting a text or from a video.')}</span></span></button>`}
+    ${pre.length ? `<div class="sh-h"><h3>${T('Routines prêtes', 'Ready-made routines')}</h3></div><div class="sh-rail">${pre.map(tile).join('')}</div>` : ''}
+    ${stPre().length < ST_PRESETS.length ? `<button class="btn sm ghost block" data-act="pre-restore" data-k="s" style="margin-top:14px">${ic('refresh', 15)} ${T('Remettre les routines prêtes supprimées', 'Restore deleted ready-made routines')}</button>` : ''}</div>`;
+}
+/* Menu « + Nouvelle » : toutes les façons de créer une routine d'étirement */
+function openStNewMenu() {
+  const opt = (act, k, icon, t, d) => `<button class="sh-opt" data-act="stn-pick" data-a="${act}"${k ? ` data-k="${k}"` : ''}><span class="sh-oic">${ic(icon, 20)}</span><span class="sh-rn"><b>${t}</b><span class="sh-sub">${d}</span></span></button>`;
+  modal(`<div class="sh-menu"><h2 style="margin-top:0">${T('Nouvelle routine', 'New routine')}</h2>
+    ${opt('st-new', '', 'pencil', T('Créer manuellement', 'Create manually'), T('Choisis tes étirements un par un', 'Pick your stretches one by one'))}
+    ${opt('st-ai', '', 'spark', T('Générer avec l\'IA', 'Generate with AI'), T('Décris ce que tu veux, l\'IA écrit la routine', 'Describe what you want, AI writes the routine'))}
+    ${opt('pcode', 's', 'clip', T('Coller une routine', 'Paste a routine'), T('Un code ou un texte copié', 'A copied code or text'))}
+    ${opt('vid-import', 'stretch', 'film', T('Importer depuis une vidéo', 'Import from a video'), T('Une vidéo YouTube, via Gemini', 'A YouTube video, via Gemini'))}
+    <button class="btn block" data-act="close" style="margin-top:6px">${T('Annuler', 'Cancel')}</button></div>`, {id: 'stnew'});
 }
 /* Fiche d'une routine d'étirement : aperçu avant de commencer */
 function openStDetail(id) {
@@ -9290,13 +9340,20 @@ function stFreeTimer(c) {
     blocks: [{reps: 1, steps: [TMS(['Prépare-toi', 'Get ready'], 5, '#c85000')]}, {reps: inf ? 500 : n, skipLast: true, steps}]};
 }
 const stfCfg = () => { const c = S.settings.stFree || {}; return {h: STF_H.includes(+c.h) ? +c.h : 30, r: STF_R.includes(+c.r) ? +c.r : 10, n: STF_N.includes(+c.n) ? +c.n : 5}; };
+/* 12.16.3 : carte repliée par défaut (titre, résumé, ⚙ pour régler, ▶ pour lancer) ; les pilules n'apparaissent qu'une fois dépliée */
+let stfOpen = false;
+const stfSum = c => [c.h + ' s', c.r ? c.r + ' s' : T('sans transition', 'no transition'), c.n ? T(`${c.n} tours`, `${c.n} rounds`) : T('tours illimités', 'unlimited rounds')].join(' · ');
 function stfCard() {
   const c = stfCfg(), chip = (f, v, lab) => `<button class="chip${c[f] === v ? ' on' : ''}" data-act="stf-set" data-f="${f}" data-v="${v}" aria-pressed="${c[f] === v}">${lab}</button>`;
   const line = (lab, chips) => `<div class="stfrow"><span class="small muted">${lab}</span><div class="stfch">${chips}</div></div>`;
-  return `<div class="card stfree" id="stfree"><div class="row between" style="gap:10px"><div style="min-width:0"><b>${T('Étirement libre', 'Free stretch')}</b><div class="muted small">${T('Un minuteur simple, sans routine à choisir', 'A simple timer, no routine to pick')}</div></div><button class="btn primary stfgo" data-act="stf-go">${ic('play', 16)} ${T('Démarrer', 'Start')}</button></div>
+  return `<div class="card stfree sh-card${stfOpen ? ' open' : ''}" id="stfree"><div class="sh-free">
+      <div class="sh-ft"><b>${T('Étirement libre', 'Free stretch')}</b><span class="sh-sub">${esc(stfSum(c))}</span></div>
+      <button class="sh-round ghost" data-act="stf-tog" aria-expanded="${stfOpen}" aria-label="${stfOpen ? T('Replier les réglages', 'Hide settings') : T('Régler l\'étirement libre', 'Free stretch settings')}">${ic('gear', 20)}</button>
+      <button class="sh-round" data-act="stf-go" aria-label="${T('Démarrer l\'étirement libre', 'Start free stretch')}">${ic('play', 20)}</button></div>
+    ${stfOpen ? `<div class="sh-fopts">
     ${line(T('Maintien', 'Hold'), STF_H.map(v => chip('h', v, v + ' s')).join(''))}
     ${line(T('Transition', 'Transition'), STF_R.map(v => chip('r', v, v ? v + ' s' : T('Aucune', 'None'))).join(''))}
-    ${line(T('Tours', 'Rounds'), STF_N.map(v => chip('n', v, v ? String(v) : '∞')).join(''))}</div>`;
+    ${line(T('Tours', 'Rounds'), STF_N.map(v => chip('n', v, v ? String(v) : '∞')).join(''))}</div>` : ''}</div>`;
 }
 /* 12.16.2 : l'Étirement libre passe par le lecteur des étirements (même écran, chrono, contrôles, Lo-Fi, Wake Lock).
    Un seul étirement dont chaque série est un tour ; rt.free = {h, r, n} (n = 0 : tours illimités, un tour ajouté à chaque fin de tour). */
@@ -10177,6 +10234,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.16.3', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel accueil des étirements, plus clair : ta semaine sur une ligne, l’étirement conseillé après ta dernière séance tout en haut, puis l’Étirement libre, tes routines et les routines prêtes.", "Étirement libre : une seule ligne avec le résumé de tes réglages. Touche l’engrenage pour les changer, ou ▶ pour lancer tout de suite.", "Mes routines : un seul bouton « + Nouvelle » pour créer à la main, avec l’IA, en collant une routine ou depuis une vidéo. Chaque routine montre sa durée (ex. 9m) et son nombre d’étirements.", "Corrigé : dans le convertisseur lb ↔ kg, ce que tu tapais pouvait passer dans l’autre case juste après l’ouverture."], en: ["New stretching home, clearer: your week on one line, the stretch suggested after your last workout at the top, then Free stretch, your routines and the ready-made ones.", "Free stretch: a single line with a summary of your settings. Tap the gear to change them, or ▶ to start right away.", "My routines: a single “+ New” button to create by hand, with AI, by pasting a routine or from a video. Each routine shows its duration (e.g. 9m) and number of stretches.", "Fixed: in the lb ↔ kg converter, what you typed could jump to the other box right after opening."]},
   {v: '12.16.2', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["L’Étirement libre s’ouvre maintenant dans le même écran que tes routines d’étirements : grand chrono (ambre pour se préparer, couleur de ton thème pour tenir), -15 s / +15 s, Précédent, Pause, Suivant et musique Lo-Fi. Fini l’ancien minuteur orange.", "En haut : « Tour 2 / 5 » avec les points de progression et le temps restant. En tours illimités : simplement « Tour 2 ».", "Le bouton × propose Terminer et enregistrer, Abandonner ou Continuer. L’écran reste allumé pendant la séance."], en: ["Free stretch now opens in the same screen as your stretching routines: big timer (amber to get ready, your theme color to hold), -15 s / +15 s, Previous, Pause, Next and Lo-Fi music. No more old orange timer.", "At the top: “Round 2 / 5” with progress dots and the time left. With unlimited rounds: just “Round 2”.", "The × button offers Finish and save, Discard or Keep going. The screen stays on during the session."]},
   {v: '12.16.1', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Étirements en paysage : plus rien n’est coupé en bas (sous-titre et musique bien visibles), en-tête plus compact et chrono à la bonne taille.", "Étirement sans image : ses consignes s’affichent à la place, dans une carte aux couleurs de ton thème, avec le bouton vidéo. Sans image ni consigne, le chrono prend la place et grossit.", "Musique : le morceau choisi joue en boucle. Touche son nom pour choisir un autre morceau ou « Aucune musique ».", "Bouton × : Terminer, Abandonner ou Continuer, tout au même endroit. Le menu ••• garde seulement « Ajouter une série »."], en: ["Stretching in landscape: nothing is cut off at the bottom anymore (subtitle and music fully visible), a more compact header and a better-sized timer.", "Stretch without a picture: its instructions show instead, in a card in your theme colors, with the video button. With neither picture nor instructions, the timer takes the space and grows.", "Music: the chosen track loops. Tap its name to pick another track or “No music”.", "× button: Finish, Discard or Keep going, all in one place. The ••• menu now only has “Add a set”."]},
   {v: '12.16.0', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel écran de séance d’étirements, plein écran et sans défilement, en portrait comme en paysage (deux colonnes) : grande image, grand chrono lumineux avec -15 s et +15 s, « Ensuite », et boutons Précédent, Pause et Suivant.", "Le chrono est ambre pendant « Prépare-toi » et prend la couleur de ton thème pendant « Tiens la position ».", "Bouton ? : les consignes et la vidéo, avec le chrono en pause le temps de lire. Bouton ••• : ajouter une série ou abandonner, à l’écart pour éviter un toucher par erreur.", "Musique Lo-Fi pendant les étirements : 3 morceaux, pause et morceau suivant. L’écran reste allumé pendant la séance."], en: ["New stretching session screen, full screen with no scrolling, in portrait and landscape (two columns): big picture, big glowing timer with -15 s and +15 s, “Next”, and Previous, Pause and Next buttons.", "The timer is amber during “Get ready” and takes your theme color during “Hold the position”.", "? button: instructions and video, with the timer paused while you read. ••• button: add a set or quit, kept apart to avoid accidental taps.", "Lo-Fi music while you stretch: 3 tracks, pause and next track. The screen stays on during the session."]},
@@ -17965,6 +18023,9 @@ function onClickAct0(e) {
     case 'tm-go': if (b.dataset.id === 'st_free') stFreeGo(); else startTimerRun(b.dataset.id); break;
     case 'stf-set': { const c = stfCfg(); c[b.dataset.f] = +b.dataset.v; S.settings.stFree = c; save(); const el = $('#stfree'); if (el) el.outerHTML = stfCard(); break; }
     case 'stf-go': stFreeGo(); break;
+    case 'stf-tog': { stfOpen = !stfOpen; const el = $('#stfree'); if (el) el.outerHTML = stfCard(); break; }
+    case 'st-newmenu': openStNewMenu(); break;
+    case 'stn-pick': { const a = b.dataset.a, k = b.dataset.k; closeModal(); setTimeout(() => fakeAct(a, k ? {k} : {}), 0); break; }
     case 'vid-import': openVidImport(b.dataset.k); break;
     case 'vid-copy': copy(vidPrompt(vidK)); break;
     case 'vid-clip': navigator.clipboard.readText().then(t => { const a = $('#vidta'); if (a) { a.value = t; vidPv(t); } }).catch(() => toast(T('Appuie longuement dans la zone et fais « Coller »', 'Long-press the box and choose “Paste”'))); break;

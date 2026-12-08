@@ -55,11 +55,17 @@ async function main() {
     const free = page.locator('#app #stfree');
     await free.waitFor();
     assert.match(await free.textContent(), /Étirement libre/);
-    await free.locator('[data-act="stf-set"][data-f="h"][data-v="45"]').click();
+    /* 12.16.3 : carte repliée par défaut (une ligne : titre, résumé, ⚙, ▶), réglages au toucher de ⚙ */
+    assert.equal(await free.locator('.chip').count(), 0, 'pilules cachées par défaut');
+    assert.equal(await free.locator('[data-act="stf-go"]').count(), 1);
+    await free.locator('[data-act="stf-tog"]').click();
+    assert.equal(await page.locator('#app #stfree .chip').count(), 15, 'Maintien, Transition, Tours dépliés');
+    await page.locator('#app #stfree [data-act="stf-set"][data-f="h"][data-v="45"]').click();
     await page.locator('#app #stfree [data-act="stf-set"][data-f="r"][data-v="5"]').click();
     await page.locator('#app #stfree [data-act="stf-set"][data-f="n"][data-v="3"]').click();
     assert.deepEqual(await page.evaluate(() => ({...S.settings.stFree})), {h: 45, r: 5, n: 3});
     assert.deepEqual(await page.locator('#app #stfree .chip.on').evaluateAll(g => g.map(x => x.textContent.trim())), ['45 s', '5 s', '3']);
+    assert.equal((await page.locator('#app #stfree .sh-sub').textContent()).trim(), '45 s · 5 s · 3 tours', 'résumé des réglages');
     const overflow = await page.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll('#stfree .stfrow')].map(r => r.scrollWidth - r.clientWidth)]);
     assert.ok(overflow[0] <= 320 && overflow.slice(1).every(x => x <= 0), `pas de débordement à 320 px : ${overflow}`);
 
@@ -97,6 +103,7 @@ async function main() {
 
     /* 3. Tours illimités : « Tour X » sans total ni points ni temps restant, un tour ajouté à chaque fin de tour ; × → Abandonner. */
     await page.evaluate(() => { closeAll(); setRoot('stretch'); render(); });
+    if (!await page.locator('#app #stfree .sh-fopts').count()) await page.locator('#app #stfree [data-act="stf-tog"]').click();
     await page.locator('#app #stfree [data-act="stf-set"][data-f="n"][data-v="0"]').click();
     await page.locator('#app #stfree [data-act="stf-go"]').click();
     await page.clock.runFor(5300);
@@ -112,7 +119,8 @@ async function main() {
 
     /* 4. Import d'étirements : prompt copié, réponse collée, aperçu modifiable, lien au moment exact. */
     await page.evaluate(() => { setRoot('stretch'); render(); });
-    await page.locator('#app [data-act="vid-import"][data-k="stretch"]').click();
+    await page.locator('#app .sh-new[data-act="st-newmenu"]').click();
+    await page.locator('.modal [data-act="stn-pick"][data-a="vid-import"]').click();
     await page.locator('#vidimp [data-act="vid-copy"]').click();
     const prompt = await page.evaluate(() => window.__clip);
     for (const k of ['"debut"', '"duree_s"', '"cotes"', 'mm:ss', 'Lien de la vidéo']) assert.ok(prompt.includes(k), k);
@@ -163,8 +171,10 @@ async function main() {
 
     /* 7. Anglais. */
     await page.evaluate(() => { S.settings.lang = 'en'; applyLang(); setRoot('stretch'); render(); });
+    if (!await page.locator('#app #stfree .sh-fopts').count()) await page.locator('#app #stfree [data-act="stf-tog"]').click();
     assert.match(await page.locator('#app #stfree').textContent(), /Free stretch.*Hold.*Transition.*Rounds/s);
-    await page.locator('#app [data-act="vid-import"][data-k="stretch"]').click();
+    await page.locator('#app .sh-new[data-act="st-newmenu"]').click();
+    await page.locator('.modal [data-act="stn-pick"][data-a="vid-import"]').click();
     assert.match(await page.locator('#vidimp h2').textContent(), /Import from a video/);
     await page.locator('#vidimp [data-act="vid-copy"]').click();
     assert.match(await page.evaluate(() => window.__clip), /"exercises"[\s\S]*Video link: $/);

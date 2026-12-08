@@ -12,6 +12,8 @@
 - Lecteur guidé (12.16, `vStPlay` / `stHtml` / `stDraw`) : plein écran immersif (`body.stimm` masque en-tête et barre du bas ; `#app` sans `will-change` sinon le `position:fixed` est piégé), paysage en 2 colonnes (`@media (orientation: landscape)`). Couleur de phase `--ph` / `--ph-ink` (`--warm` + `--warm-ink` pour Prépare-toi, accent sinon). Tiroirs `openStHelp` (pause auto, reprise à la fermeture), `openStMore` (ajouter une série), `openStExit` (× : terminer, abandonner, continuer). Sans image : `stHowHtml` (carte `.sthow`) ou `art-none`. Wake Lock `stWakeOn` (repris au retour au premier plan).
 - Musique Lo-Fi : `LOFI` + `Lofi` (`assets/lofi/*.mp3`, 80 kb/s, hors du préchargement du service worker), piste en boucle, choix gardé dans `localStorage` `rl-lofi` ({i, off} ; off = « Aucune musique »).
 
+- Accueil (12.16.3) : `vStretch0` (`.sthome`, classes `sh-*`) ; carte libre repliable `stfCard` (`stfOpen`, `stf-tog`, `stfSum`) ; menu de création `openStNewMenu` (`st-newmenu`, `stn-pick`).
+
 ## Points d'entrée
 - Vues : `vStretch`, `vStretch0`, `vStretchSel`, `vStPlay`, `vTimers`.
 - Depuis l'historique : détail d'une séance d'étirements avec copie des exercices ; « Modifier » (`openStHistEdit`, `sthist-save`) corrige nom, date et durée.
