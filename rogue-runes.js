@@ -1,4 +1,4 @@
-/* Donjon roguelite (V1) : catalogue des 57 Runes et évaluateur pur.
+/* Donjon roguelite (V1) : catalogue des Runes (98 en v12.15) et évaluateur pur.
    Règle centrale : à chaque action, on part de la valeur de base puis on parcourt les Runes de GAUCHE à DROITE.
    Une Rune d'addition ajoute au total courant, une Rune multiplicative multiplie le total courant : l'ordre compte.
    Aucun plafond de dégâts. Aucun accès au DOM, à l'horloge ni au hasard : tout est testable. */
@@ -103,8 +103,9 @@ const RogueRunes = (() => {
     R('destin', 'Rune Dé du Destin', 'Die of Fate Rune', 'epic', 135, 'crit', {v: 3, p: 4, c: .2, cp: .3},
       '1 chance sur 3 d’infliger ×# dégâts ; sinon, +20 % de chance de critique sur ton coup suivant.', '1 chance in 3 to deal ×# damage; otherwise, +20% critical chance on your next hit.',
       'Infliger 3 critiques dans le même tour', 'Land 3 crits in the same turn'),
-    R('alambic', 'Rune Alambic', 'Alembic Rune', 'common', 55, 'alch', {v: .25, p: .375},
-      'Chaque Potion bue te donne +#% de dégâts jusqu’à la fin du combat et +1 Relance.', 'Each Potion you drink gives +#% damage until the end of the fight and +1 Reroll.'),
+    /* v12.15 (Vague 2) : +15 % par Potion au lieu de +25 % */
+    R('alambic', 'Rune Alambic', 'Alembic Rune', 'common', 55, 'alch', {v: .15, p: .225},
+      'Utiliser une Potion rend +1 Relance ce tour et donne +#% de dégâts jusqu’à la fin du combat.', 'Using a Potion gives back +1 Reroll this turn and +#% damage until the end of the fight.'),
     R('collection', 'Rune Collectionneur', 'Collector Rune', 'rare', 90, 'alch', {v: 1.12, p: 1.18},
       '×# dégâts pour chaque Relique que tu possèdes (6 Reliques comptées au plus). Copiée ou en double, chaque effet après le premier ne vaut que la moitié.', '×# damage for each Relic you own (6 Relics counted at most). Copied or doubled, each effect after the first is worth only half.'),
     R('erudit', 'Rune Érudit', 'Scholar Rune', 'rare', 85, 'alch', mul(1.2),
@@ -112,8 +113,9 @@ const RogueRunes = (() => {
     R('catalyseur', 'Rune Catalyseur', 'Catalyst Rune', 'epic', 130, 'alch', {v: .5, p: .75},
       '#% de chance de créer une Potion au hasard au début du combat si tu as une place libre ; tes Potions sont 50 % plus puissantes.', '#% chance to create a random Potion at the start of the fight if you have a free slot; your Potions are 50% stronger.',
       'Boire 2 Potions dans le même combat', 'Drink 2 Potions in the same fight'),
-    R('elan', 'Rune Élan', 'Momentum Rune', 'common', 50, 'echo', {v: 0, p: 10},
-      'Si ta volée contient 3 Épées ou plus, gagne +1 Relance au tour suivant.', 'If your volley holds 3 Swords or more, gain +1 Reroll next turn.'),
+    /* v12.15 (Vague 2) : l'Élan ne donne plus de Relance ; chaque Épée jouée renforce les suivantes */
+    R('elan', 'Rune Élan', 'Momentum Rune', 'common', 50, 'echo', add(3),
+      'Chaque face Épée jouée donne +# dégâts à tes Épées jusqu’à la fin du combat (cumulable).', 'Each Sword face played gives your Swords +# damage until the end of the fight (it stacks).'),
     R('sablier_noir', 'Rune Sablier Noir', 'Black Hourglass Rune', 'rare', 90, 'echo', mul(1.25),
       'Réduit la recharge de ton Attaque d’arme de 1 tour (1 au minimum) et lui donne ×# dégâts.', 'Cuts your Weapon attack recharge by 1 turn (1 at least) and gives it ×# damage.'),
     R('cascade', 'Rune Cascade', 'Cascade Rune', 'rare', 85, 'echo', {v: 2, p: 3},
@@ -217,6 +219,33 @@ const RogueRunes = (() => {
       'La 1re fois du combat où tu relances exactement 1 dé : +# Or.', 'The 1st time in a fight you reroll exactly 1 die: +# Gold.'),
     R('boussole', 'Rune Boussole', 'Compass Rune', 'common', 55, 'echo', {v: 2, p: 4},
       'Tes combinaisons sont plus faciles : 2 faces identiques comptent comme un Brelan, 3 comme un Carré. +# Or à chaque combinaison ainsi facilitée.', 'Your combinations are easier: 2 matching faces count as Three of a kind, 3 as Four of a kind. +# Gold for each combination eased this way.'),
+    /* ---- v12.15 « Vague 2 » : 13 Runes de dés (position, Relances, Bouclier, Poison, Potions). Élan et Alambic sont réécrites plus haut. ---- */
+    R('etincelle', 'Rune Étincelle', 'Spark Rune', 'common', 50, 'echo', {v: 1, p: 1.5},
+      'Quand une face Or ou Surcharge tombe pendant une Relance, tu gagnes son effet tout de suite (×#), même si tu relances ce dé ensuite.', 'When a Gold or Overload face comes up during a Reroll, you get its effect right away (×#), even if you reroll that die afterwards.'),
+    R('contagion', 'Rune Contagion', 'Contagion Rune', 'rare', 90, 'alch', {v: 1, p: 1.25},
+      'Si deux dés côte à côte montrent la même face, le dé de droite reçoit le Matériau et le Sceau du dé de gauche pour ce tour.', 'If two side-by-side dice show the same face, the right one gets the Material and Seal of the left one for this turn.'),
+    R('embuscade', 'Rune Embuscade', 'Ambush Rune', 'rare', 90, 'crit', mul(2.2),
+      'Si tu termines un tour sans jouer aucune face Épée, ton Lancer suivant inflige ×# dégâts.', 'If you end a turn without playing any Sword face, your next Launch deals ×# damage.'),
+    R('aimant', 'Rune Aimant', 'Magnet Rune', 'rare', 85, 'echo', {v: 1, p: 2},
+      'Au début de chaque tour, avant tes Relances, le dé n° 5 prend la face du dé n° 1.', 'At the start of every turn, before your Rerolls, die no. 5 takes the face of die no. 1.'),
+    R('martyr', 'Rune Martyr', 'Martyr Rune', 'epic', 135, 'sang', {v: .15, p: .225},
+      'Chaque fois que tu perds des PV en combat (ennemi, Titan, Malédiction, face Sanglante…), gagne +#× dégâts jusqu’à la fin du combat.', 'Each time you lose HP in a fight (enemy, Titan, Curse, Bloody face…), gain +#× damage until the end of the fight.'),
+    R('debordement', 'Rune Débordement', 'Overflow Rune', 'rare', 95, 'fort', {v: 1, p: 1.5},
+      'Le Bouclier qui te reste après le tour ennemi est converti : #% de sa valeur en dégâts directs.', 'The Shield you have left after the enemy turn is converted: #% of it as direct damage.'),
+    R('pivot', 'Rune Pivot', 'Pivot Rune', 'rare', 90, 'echo', {v: 1, p: 2},
+      'Le dé du milieu (dé n° 3) se déclenche # fois de plus.', 'The middle die (die no. 3) triggers # more time(s).'),
+    R('arcenciel', 'Rune Prisme', 'Prism Rune', 'rare', 95, 'alch', mul(1.7),
+      '×# dégâts si ton Lancer contient au moins 3 types de faces différents.', '×# damage if your Launch holds at least 3 different face types.'),
+    R('reserve', 'Rune Réserve', 'Reserve Rune', 'common', 55, 'echo', {v: .25, p: .375},
+      '+#% de dégâts par Relance inutilisée au moment de lancer la barre.', '+#% damage for each unused Reroll when you launch the bar.'),
+    R('venin', 'Rune Venin Pur', 'Pure Venom Rune', 'rare', 85, 'bleed', {v: 2, p: 3},
+      'Le Poison peut faire des coups critiques, et un Brelan ou mieux ajoute +# Poison.', 'Poison can land critical hits, and a Three of a kind or better adds +# Poison.'),
+    R('rempart_vivant', 'Rune Rempart Vivant', 'Living Rampart Rune', 'rare', 90, 'fort', {v: .15, p: .225},
+      'Chaque tour où tu bloques 100 % des dégâts ennemis, gagne +#× dégâts jusqu’à la fin du combat.', 'Each turn you block 100% of the enemy damage, gain +#× damage until the end of the fight.'),
+    R('extremes', 'Rune Écho des Extrêmes', 'Echo of Extremes Rune', 'epic', 140, 'echo', {v: 1, p: 2},
+      'Si le dé n° 1 et le dé n° 5 montrent la même face, ils se déclenchent tous les deux # fois de plus.', 'If die no. 1 and die no. 5 show the same face, both trigger # more time(s).'),
+    R('cadence', 'Rune Cadence', 'Cadence Rune', 'common', 45, 'echo', {v: 1, p: 2},
+      '+# Relance au premier tour de chaque combat.', '+# Reroll on the first turn of every fight.'),
     R('michel', 'Rune Gros Michel', 'Gros Michel Rune', 'common', 45, 'gold', add(35),
       '+# dégâts. 1 chance sur 6 de se détruire à la fin de chaque combat gagné.', '+# damage. 1 chance in 6 to destroy itself at the end of each fight won.'),
     {...R('cavendish', 'Rune Cavendish', 'Cavendish Rune', 'common', 60, 'gold', mul(3),
@@ -262,7 +291,7 @@ const RogueRunes = (() => {
      « +10 Bouclier » grandit avec sa Parade (s). Sans échelle (1), on retrouve les valeurs du catalogue. */
   /* Plafonds des Runes d'Or : garder tout son Or ne doit pas multiplier les dégâts sans limite */
   const GOLD_CAP = {lingot: 25, avarice: 3};
-  const FLAT = {surcharge: 'd', tempete: 'd', plaie: 'd', lingot: 'd', lame: 'd', rempart: 's', familier: 's', metronome: 's', bastion: 's', frenesie: 'd', client: 'd', marteau: 'd', elan: 's', sangfroid: 'd', taureau: 'd', michel: 'd'};
+  const FLAT = {surcharge: 'd', tempete: 'd', plaie: 'd', lingot: 'd', lame: 'd', rempart: 's', familier: 's', metronome: 's', bastion: 's', frenesie: 'd', client: 'd', marteau: 'd', elan: 'd', venin: 'd', sangfroid: 'd', taureau: 'd', michel: 'd'};
   const amount = (rune, scale = {}) => { const v = val(rune), k = FLAT[rune.id] === 'd' ? scale.d : FLAT[rune.id] === 's' ? scale.s : 0; return k ? Math.round(v * k) : v; };
 
   /* Liste des Runes qui agissent vraiment, dans l'ordre. Les Runes de Copie prennent l'identité d'une autre Rune :
@@ -350,6 +379,13 @@ const RogueRunes = (() => {
         case 'michel': plus(r, v); break;
         case 'cavendish': times(r, v); break;
         case 'phenix': if (r.on) times(r, v); break;
+        /* v12.15 Vague 2 : Élan (Épées jouées dans le combat), Embuscade, Martyr (pertes de PV), Prisme (types de faces), Réserve (Relances gardées), Rempart Vivant (tours tout bloqués) */
+        case 'elan': if ((ctx.action === 'basic' || ctx.action === 'weapon') && ctx.swords) plus(r, v * ctx.swords); break;
+        case 'embuscade': if (ctx.ambush) times(r, v); break;
+        case 'martyr': if (ctx.wounds) times(r, 1 + v * ctx.wounds); break;
+        case 'arcenciel': if (ctx.variety >= 3) times(r, v); break;
+        case 'reserve': if (ctx.rollsLeft > 0) times(r, 1 + v * ctx.rollsLeft); break;
+        case 'rempart_vivant': if (ctx.walls) times(r, 1 + v * ctx.walls); break;
         case 'avarice': times(r, Math.min(GOLD_CAP.avarice, Math.pow(v, Math.floor(Math.max(0, ctx.gold || 0) / 25)))); break;
         case 'couronne': if (r.n) times(r, 1 + v * r.n); break;
         case 'riposte': if (ctx.action === 'riposte') times(r, v); break;

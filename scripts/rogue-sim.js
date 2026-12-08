@@ -23,7 +23,9 @@ function power(run, list) {
   const base = {kind: 'damage', base: p.baseDmg * 3, critChance: p.critChance || 0, gold: run.gold || 0, relics: (run.relics || []).length, scrolls: Object.values(run.mastery || {}).reduce((a, n) => a + n, 0),
     scale: {d: kd, s: ks}, maxHp: p.maxHp, shield: Math.round(p.parry * 1.2), enemyBleed: bleed, enemyHpPct: .6, missing: .3, rerollsUsed: 3, tempo: true, retriggers: 1, famCharge: false, potions: 0, proc: [], rolls: [.5],
     /* v12.14 : emplacements vides (Vide Fertile) ; la même combinaison deux tours de suite arrive environ 1 fois sur 3 (Répétition) */
-    empty: Math.max(0, Runes.capacity(list, 0) - list.filter(Boolean).length), sameCombo: false};
+    empty: Math.max(0, Runes.capacity(list, 0) - list.filter(Boolean).length), sameCombo: false,
+    /* v12.15 : valeurs typiques d'un milieu de combat pour les Runes de la Vague 2 (Épées déjà jouées, pertes de PV, types de faces, Relances gardées, tours tout bloqués) */
+    swords: 4, wounds: 2, variety: 3, rollsLeft: .7, walls: .5, ambush: false};
   let sum = 0;
   for (const [w, extra] of [[2, {action: 'basic', hitsThisTurn: 1}], [1, {action: 'weapon', hitsThisTurn: 2, again: true}], [.3, {action: 'riposte', hitsThisTurn: 0}]]) {
     const out = Runes.evaluate(slots, {...base, ...extra}), crit = out.forceCrit ? 1 : Math.min(1, out.critChance + (out.nextCrit || 0) * .5);
@@ -42,7 +44,7 @@ function value(run, list) {
    (Miroir, Écho Runique, Réminiscence et Amplificateur trouvent ainsi leur place) */
 function arrange(run) {
   let list = run.runes.filter(Boolean); if (list.length < 2) return run;
-  const kind = x => { const st = Runes.evaluate([x], {kind: 'damage', action: 'weapon', base: 100, critChance: 0, gold: 200, relics: 2, scrolls: 2, scale: {d: 1, s: 1}, maxHp: 100, shield: 60, enemyBleed: 10, enemyHpPct: .2, missing: .5, rerollsUsed: 3, tempo: true, retriggers: 1, hitsThisTurn: 2, potions: 1, proc: [], rolls: [0]}).steps; return st.some(q => q.op === '×') ? 3 : st.some(q => q.op === 'crit') ? 2 : st.some(q => q.op === '+') ? 1 : 0; };
+  const kind = x => { const st = Runes.evaluate([x], {kind: 'damage', action: 'weapon', base: 100, critChance: 0, gold: 200, relics: 2, scrolls: 2, scale: {d: 1, s: 1}, maxHp: 100, shield: 60, enemyBleed: 10, enemyHpPct: .2, missing: .5, rerollsUsed: 3, tempo: true, retriggers: 1, hitsThisTurn: 2, potions: 1, proc: [], rolls: [0], swords: 3, wounds: 2, variety: 3, rollsLeft: 1, walls: 1, ambush: true}).steps; return st.some(q => q.op === '×') ? 3 : st.some(q => q.op === 'crit') ? 2 : st.some(q => q.op === '+') ? 1 : 0; };
   list = list.map((x, k) => [x, kind(x), k]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(a => a[0]);
   let best = power(run, list);
   for (let pass = 0; pass < 4; pass++) { let moved = false;
@@ -158,7 +160,7 @@ function shopRun(run, kind, stat) {
     if (shop.temper && !shop.temper.sold && shop.temper.price <= r.gold) { const faces = freeFaces(r, 2); if (faces.length && tryBuy(() => Engine.shopBuyTemper(r, shop, shop.temper.offer.indexOf('verre'), faces))) { did = true; stat.diceBuys++; continue; } }
     /* 3. Booster : une Double Épée ou un Joker sur une face Or ou Bouclier */
     if (shop.booster && !shop.booster.sold && shop.booster.price <= r.gold) {
-      const pick = ['epee2', 'joker', 'berserk', 'surcharge2', 'croissance'].map(f => shop.booster.faces.indexOf(f)).find(i => i >= 0);
+      const pick = ['sanglante', 'epee2', 'joker', 'berserk', 'surcharge2', 'croissance'].map(f => shop.booster.faces.indexOf(f)).find(i => i >= 0);
       const k = pick >= 0 ? pick : 0; let die = -1, side = -1;
       for (let d = 0; d < Dice.DICE && die < 0; d++) { const s = r.dice[d].findIndex(f => f === 'or' || f === 'bouclier'); if (s >= 0) { die = d; side = s; } }
       if (die >= 0 && tryBuy(() => Engine.shopBuyBooster(r, shop, k, die, side))) { did = true; stat.diceBuys++; continue; }

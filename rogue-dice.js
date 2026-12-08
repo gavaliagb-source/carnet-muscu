@@ -16,11 +16,16 @@ const RogueDice = (() => {
     surcharge2: {kind: 'S', x: 2, special: true, name: ['Surcharge ×2', 'Overload ×2'], desc: ['+50 % de dégâts et +20 % de chance de critique ce tour.', '+50% damage and +20% critical chance this turn.']},
     poison2: {kind: 'P', x: 2, special: true, name: ['Poison+', 'Poison+'], desc: ['Deux fois plus de Poison.', 'Twice as much Poison.']},
     lingot: {kind: 'O', x: 3, special: true, name: ['Lingot d’Or', 'Gold Ingot'], desc: ['+9 Or de run.', '+9 run Gold.']},
-    joker: {kind: 'J', x: 1, special: true, name: ['Joker', 'Joker'], desc: ['Compte comme la face qu’il te faut pour compléter une combinaison.', 'Counts as whatever face you need to complete a combination.']},
+    /* v12.15 : le Joker devient le Caméléon (même identifiant, pour les runs en cours), face rare */
+    joker: {kind: 'J', x: 1, special: true, rare: true, name: ['Caméléon', 'Chameleon'], desc: ['Compte comme la meilleure face possible pour compléter une combinaison (Paire, Brelan, Full, Carré).', 'Counts as the best possible face to complete a combination (Pair, Three of a kind, Full house, Four of a kind).']},
     /* Faces à synergie (v12.1), par un Booster de Faces. copy : prend la face du dé de gauche. grow : dégâts gagnés à chaque fois qu'elle est jouée. recoil : part des PV max perdue. */
     echo: {kind: 'X', x: 1, copy: true, special: true, name: ['Face Écho', 'Echo face'], desc: ['Copie la face du dé juste à sa gauche, y compris pour les combinaisons. Sur le dé n° 1, elle copie le dé n° 5.', 'Copies the face of the die just to its left, combinations included. On die no. 1, it copies die no. 5.']},
     croissance: {kind: 'E', x: 1, grow: 6, special: true, name: ['Face Croissance', 'Growth face'], desc: ['Une Attaque de base qui gagne +6 dégâts à chaque fois qu’elle est jouée, jusqu’à la fin du combat.', 'One Basic attack that gains +6 damage every time it is played, until the end of the fight.']},
     berserk: {kind: 'E', x: 2.5, recoil: .05, special: true, name: ['Face Berserk', 'Berserk face'], desc: ['Une Attaque de base qui fait ×2,5 dégâts, mais tu perds 5 % de tes PV max (jamais en dessous de 1 PV).', 'One Basic attack dealing ×2.5 damage, but you lose 5% of your max HP (never below 1 HP).']},
+    /* v12.15 : faces rares, seulement dans les Boosters de Faces de la Boutique (jamais en butin de combat ni par l'Arcane de la Mue).
+       mirror : copie la face, le Matériau et le Sceau du dé juste à sa gauche (en position 1, celui du dé n° 2). */
+    miroir: {kind: 'X', x: 1, copy: true, mirror: true, special: true, rare: true, name: ['Face Miroir', 'Mirror face'], desc: ['Copie la face, le Matériau et le Sceau du dé juste à sa gauche. Sur le dé n° 1, elle copie le dé n° 2.', 'Copies the face, Material and Seal of the die just to its left. On die no. 1, it copies die no. 2.']},
+    sanglante: {kind: 'E', x: 3, recoil: .05, special: true, rare: true, name: ['Face Sanglante', 'Bloody face'], desc: ['Une Attaque de base qui fait ×3 dégâts, mais tu perds 5 % de tes PV max quand elle est jouée (jamais en dessous de 1 PV).', 'One Basic attack dealing ×3 damage, but you lose 5% of your max HP when it is played (never below 1 HP).']},
     /* Face Vide (v12) : posée par une Malédiction ennemie pour un tour. Elle ne fait rien et ne compte dans aucune combinaison. */
     vide: {kind: 'V', x: 0, curse: true, name: ['Face Vide', 'Void face'], desc: ['Maudite pour ce tour : elle ne fait rien et ne compte dans aucune combinaison.', 'Cursed for this turn: it does nothing and counts in no combination.']}
   };
@@ -41,13 +46,22 @@ const RogueDice = (() => {
   };
   /* Grille 5 dés × 6 faces (Matériaux ou Sceaux par face), nettoyée : toute valeur inconnue devient null */
   const grid = (g, table) => Array.from({length: DICE}, (_, k) => Array.from({length: SIDES}, (_, s) => { const v = Array.isArray(g) && Array.isArray(g[k]) ? g[k][s] : null; return table[v] ? v : null; }));
-  /* Les faces réellement jouées : une Face Écho prend la face du dé à sa gauche (en chaîne s'il le faut). Cinq Échos ne copient rien. */
-  function resolve(hand) {
+  /* Les faces réellement jouées : une Face Écho prend la face du dé à sa gauche (en chaîne s'il le faut). Cinq Échos ne copient rien.
+     v12.15 : une Face Miroir regarde aussi à sa gauche, sauf en position 1 où elle regarde le dé n° 2. source(hand, i) : le dé copié. */
+  const source = (hand, i) => { const n = hand.length; return FACES[hand[i]] && FACES[hand[i]].mirror ? (i === 0 ? Math.min(1, n - 1) : i - 1) : (i - 1 + n) % n; };
+  /* Le dé d'origine d'une face copiée (lui-même s'il ne copie rien). -1 : la chaîne tourne en rond, la face ne vaut rien. */
+  function origin(hand, i) {
     const n = (hand || []).length, copy = f => !!(FACES[f] && FACES[f].copy);
-    return (hand || []).map((f, i) => { let j = i, steps = 0; while (copy(hand[j]) && steps < n) { j = (j - 1 + n) % n; steps++; } return copy(hand[j]) ? 'vide' : hand[j]; });
+    let j = i, steps = 0; while (copy(hand[j]) && steps < n) { j = source(hand, j); steps++; }
+    return copy(hand[j]) ? -1 : j;
+  }
+  function resolve(hand) {
+    return (hand || []).map((f, i) => { const j = origin(hand, i); return j < 0 ? 'vide' : hand[j]; });
   }
   const KINDS = {E: 'epee', B: 'bouclier', S: 'surcharge', O: 'or', P: 'poison'};
   const SPECIAL = Object.keys(FACES).filter(id => FACES[id].special);
+  /* v12.15 : faces courantes (butins, Arcane de la Mue) et faces rares (Boosters de la Boutique seulement) */
+  const COMMON = SPECIAL.filter(id => !FACES[id].rare), RARE = SPECIAL.filter(id => FACES[id].rare);
   /* Les 6 faces d'un dé, selon le Deck de départ */
   const DECK_FACES = {
     aventurier: ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or'],
@@ -135,7 +149,7 @@ const RogueDice = (() => {
     next[die][side] = face;
     return next;
   }
-  return {DICE, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, KINDS, SPECIAL, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, cubeSides, SEALS, grid, valid, levelOf, multOf, levelUp, combo, setFace};
+  return {DICE, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, origin, source, KINDS, SPECIAL, COMMON, RARE, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, cubeSides, SEALS, grid, valid, levelOf, multOf, levelUp, combo, setFace};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueDice;

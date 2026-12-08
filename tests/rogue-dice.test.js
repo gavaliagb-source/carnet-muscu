@@ -28,7 +28,9 @@ test('dés : 5 dés de 6 faces, et chaque Deck a ses faces', () => {
   for (const deck of Object.keys(Engine.DECKS)) { const d = Dice.forDeck(deck); assert.ok(Dice.valid(d)); assert.deepEqual(d[0], Dice.DECK_FACES[deck]); assert.notEqual(d[0], d[1], 'chaque dé est indépendant'); }
   assert.ok(Dice.valid(Dice.forDeck('inconnu')));
   assert.equal(Dice.valid([['epee']]), false);
-  assert.deepEqual(Dice.SPECIAL.sort(), ['berserk', 'croissance', 'echo', 'epee2', 'epineux', 'joker', 'lingot', 'poison2', 'surcharge2']);
+  assert.deepEqual(Dice.SPECIAL.sort(), ['berserk', 'croissance', 'echo', 'epee2', 'epineux', 'joker', 'lingot', 'miroir', 'poison2', 'sanglante', 'surcharge2']);
+  /* v12.15 : Caméléon (ancien Joker), Miroir et Sanglante sont rares : Boosters de la Boutique seulement */
+  assert.deepEqual(Dice.RARE.slice().sort(), ['joker', 'miroir', 'sanglante']);
   for (const f of Object.values(Dice.FACES)) assert.ok(f.name[0] && f.name[1] && f.desc[0] && f.desc[1]);
   for (const c of Object.values(Dice.COMBOS)) assert.ok(c.name[0] && c.name[1] && c.desc[0].includes('#') && c.desc[1].includes('#'));
 });
@@ -269,7 +271,7 @@ test('PA devenus Relances : Potion d’énergie, Calice, Sablier fêlé, Parade 
 
 test('Élan et Métronome parlent le langage des dés', () => {
   const next = (runes, hand) => play(fight({runes: bar(...runes)}, 'golem', hand), 'volley').state.rolls;
-  assert.equal(next(['elan'], ['epee', 'epee', 'epee', 'or', 'bouclier']), 3, '3 Épées : +1 Relance');
+  assert.equal(next(['elan'], ['epee', 'epee', 'epee', 'or', 'bouclier']), 2, 'v12.15 : l’Élan ne donne plus de Relance (il renforce les Épées)');
   assert.equal(next(['elan'], ['epee', 'epee', 'or', 'or', 'bouclier']), 2);
   assert.equal(next(['metronome'], ['or', 'or', 'or', 'epee', 'bouclier']), 3, 'Brelan');
   assert.equal(next(['metronome'], ['or', 'or', 'or', 'epee', 'epee']), 3, 'v12.5 : un Full compte aussi (Brelan ou mieux)');
@@ -811,7 +813,7 @@ test('v12.1 Face Berserk : une Attaque plus forte que la Double Épée, payée 5
   const c = forged([], ['berserk', 'or', 'or', 'bouclier', 'poison']), cost = Math.round(c.player.maxHp * .05);
   const out = play({...c, enemy: {...c.enemy, intent: {}}, esig: null}, 'volley');
   assert.equal(hits(out.events)[0].base, sw(2.5, 1));
-  assert.deepEqual(out.events.find(e => e.t === 'recoil'), {t: 'recoil', die: 0, cost});
+  assert.deepEqual(out.events.find(e => e.t === 'recoil'), {t: 'recoil', die: 0, cost, face: 'berserk'});
   assert.equal(out.state.player.hp, c.player.hp - cost);
   assert.equal(Engine.preview(c).dice.recoil, cost);
   /* le recul ne passe pas par le Bouclier, et ne tue jamais */

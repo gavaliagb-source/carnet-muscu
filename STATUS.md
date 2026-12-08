@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.14-beta (12.14.5)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.15-beta (12.15.0)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -26,9 +26,9 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 | Compagnon (buddy) | Stable | v10.5 : fiche familier (vitrine, frise, cœurs, pouvoirs de raid) |
 | Guilde | Stable | v10.4 : chat de guilde (contraste, réactions, regroupement) |
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
-| Donjon roguelite | Bêta, chantier principal | v12.14 : Vague 1 (20 Runes), plus de Rune après un combat normal ; 12.14.1 : Or de départ du Chasseur et du Parieur |
+| Donjon roguelite | Bêta, chantier principal | v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
-| Infra et tests | En place | 330 tests unitaires (tous en CI), 10 suites navigateur (dont `stretch-video-browser`) |
+| Infra et tests | En place | 351 tests unitaires (tous en CI, dont `rogue-wave2`), 10 suites navigateur (dont `stretch-video-browser`) |
 
 ## En cours / En pause
 - **Étirement libre et import vidéo (publié en 12.14.5)** : carte « Étirement libre » en haut d'Étirements (maintien, transition, tours ou ∞ ; lecteur des minuteurs). « Importer depuis une vidéo (via Gemini) » sous Mes routines et dans l'Assistant IA : prompt à copier, réponse collée, aperçu modifiable, puis Étirements (`yt` + `ts`) ou Musculation (`vid` + `vt`). À tester sur le téléphone avec une vraie réponse de Gemini.
@@ -38,9 +38,14 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
   - Si cet appareil et le cloud ont changé la même donnée : rien n'est fusionné ni envoyé ; fenêtre « Conflit de synchronisation » (date de cet appareil, date du cloud, « plus récent », ce qui diffère), choix Garder cet appareil / Garder le cloud / Décider plus tard. Ce qui n'a changé que d'un côté est toujours gardé.
   - Cause trouvée : l'appareil qui synchronisait gagnait en silence sur toute donnée touchée des deux côtés, même avec une version plus vieille ; et un appareil neuf imposait ses réglages par défaut.
   - Vidéo : le lien était rangé sous le nom affiché, donc introuvable en changeant de langue ou avec un autre nom du même exercice. La persistance locale et cloud, elle, était correcte. Un lien collé sans toucher OK est maintenant gardé aussi.
-- **Donjon, Vague 1 (en cours)** : 20 Runes livrées en v12.14. Il manque leurs 21 illustrations (`rune_<id>.webp`, icône de famille en attendant).
+- **Donjon, Vague 2 (publiée en 12.15.0)** : 13 nouvelles Runes (Étincelle, Contagion, Embuscade, Aimant, Martyr, Débordement, Pivot, Prisme `arcenciel`, Réserve, Venin Pur, Rempart Vivant, Écho des Extrêmes, Cadence) ; Élan (+3 aux Épées par Épée jouée) et Alambic (+15 % par Potion) réécrites, mêmes identifiants. Faces rares (Boosters de la Boutique seulement, 30 % de chances en dernière place) : Caméléon (ancien Joker, renommé), Miroir, Sanglante (×3 au lieu du ×2 demandé, choix du propriétaire).
+  - Solo (Rune donnée au départ, 600 runs, sans Rune : 55 %) : toutes entre 46 et 64 % (Pivot 64 %, Écho des Extrêmes 61 %, Étincelle 59 %, Martyr 58 %). Aucune au-dessus de 75 %, chiffres du cahier gardés.
+  - Paires à surveiller : Martyr + Titan 82 % (Titan seul 70 %), Aimant + Extrêmes + Pivot 72 %, Élan + Résonance 94 % (Résonance seule déjà 90 %).
+  - Effet de bord : Palier 1 expert 53 % (58 % en v12.14, même méthode ; Biomes 52 à 56 %), Paliers 1 à 10 de 55 % à 29 %. Le joueur simulé achète des Runes de position qu'il ne sait pas exploiter (Contagion, Aimant, Venin Pur sous la moyenne en solo).
+  - Tests navigateur non lancés en local (Chromium indisponible) : vérifiés par la CI au push.
+- **Donjon, illustrations en attente** : 21 Runes de la Vague 1, 13 de la Vague 2, faces Miroir et Sanglante (`rune_<id>.webp`, `face_<id>.webp` ; icône de secours en attendant).
 - **Donjon, équilibrage à valider par de vraies runs** (journal de run format 2, bouton « Exporter le log ») :
-  - Palier 1, joueur expert simulé : 59 % de victoire (Biomes 53 à 66 %). Paliers 1 à 10 : de 60 % à 34 %.
+  - Palier 1, joueur expert simulé (v12.14) : 59 % de victoire. v12.15 : 53 % (voir Vague 2).
   - Classes (450 runs chacune) : Chasseur 60 % (+25 Or au départ), Parieur 58 % (110 Or au lieu de 75). Les 5 autres, mesurées sur 210 runs seulement : 57 à 65 %.
   - Écarts au cahier des charges, réglés par simulation : Chat Noir +0,02× (demandé +0,25×), Sculpteur +0,08× (+0,2×), Dague +1 par Or (+2), Crépuscule une fois par combat, Or des combats normaux 55 à 75.
   - Runes fortes laissées telles quelles : Vide Fertile (85 % donnée au départ), Midas (84 %), trio Lame + Vampire + Faucheuse (92 %).
@@ -48,14 +53,15 @@ Mis à jour le 2026-12-07. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
-1. Test réel de la 12.14.5 : une vraie vidéo YouTube passée dans Gemini (étirements, puis musculation), boutons vidéo qui s'ouvrent au bon moment dans l'appli YouTube ; Étirement libre avec écran verrouillé.
-2. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
-3. Recevoir quelques journaux de run v12.14 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
-4. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
-5. Illustrations des 21 nouvelles Runes, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.
-6. Vague 2 de Runes, selon les retours sur la Vague 1.
-7. Décider du sort de Midas, du trio de Saignement et de Vide Fertile.
-8. Sortie Play Store : version affichée 1.0.0, fichier `.aab`, tests sur téléphone et montre.
+1. Test réel de la 12.15 : Aimant + Écho des Extrêmes, Miroir sur un dé en Verre, Débordement, Booster avec une face rare.
+2. Décider si l'on compense la baisse du Palier 1 (53 %) ou si l'on renforce les Runes de position faibles en simulation (Contagion, Aimant, Venin Pur).
+3. Test réel de la 12.14.5 : une vraie vidéo YouTube passée dans Gemini (étirements, puis musculation), boutons vidéo qui s'ouvrent au bon moment dans l'appli YouTube ; Étirement libre avec écran verrouillé.
+4. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
+5. Recevoir quelques journaux de run v12.15 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
+6. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
+7. Illustrations des Runes des Vagues 1 et 2 et des faces Miroir et Sanglante, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.
+8. Décider du sort de Midas, du trio de Saignement et de Vide Fertile.
+9. Sortie Play Store : version affichée 1.0.0, fichier `.aab`, tests sur téléphone et montre.
 
 ## Rappels permanents
 - Répondre en français ; pas d'émoji dans l'interface ; jamais de secret dans le dépôt.

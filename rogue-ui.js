@@ -92,7 +92,7 @@ const RogueUI = (() => {
     acier: ['Si le dé est verrouillé sur cette face quand tu lances la barre : +15 Bouclier, en plus de la face.', 'If the die is locked on this face when you launch the bar: +15 Shield, on top of the face.'],
     lourd: ['Cette face vaut +50 %, mais quand elle sort le dé reste dessus : impossible de le relancer ce tour.', 'This face is worth +50%, but when it comes up the die stays on it: it cannot be rerolled this turn.']
   };
-  const FACE_TAG = {epee2: '×2', surcharge2: '×2', poison2: '×2', lingot: '×3', berserk: '×2,5'};
+  const FACE_TAG = {epee2: '×2', surcharge2: '×2', poison2: '×2', lingot: '×3', berserk: '×2,5', sanglante: '×3'};
   /* Chaque face a son illustration. Sans image, on retombe sur l'icône. */
   const FACE_ART = {};
   const faceHtml = (f, size = 30) => { const d = E.Dice.FACES[f] || E.Dice.FACES.epee, k = KIND_I[d.kind], file = FACE_ART[f] || 'face_' + f;
@@ -108,6 +108,7 @@ const RogueUI = (() => {
     critique: ['Version + : les critiques font ×2,3.', 'Plus version: crits deal ×2.3.'],
     destin: ['Version + : +30 % de critique après un échec.', 'Plus version: +30% crit after a miss.'], berserk: ['Version + : +1,5 % par 1 % manquant.', 'Plus version: +1.5% per 1% missing.'],
     phenix: ['Version + : tu te relèves avec 60 % de tes PV.', 'Plus version: you rise with 60% of your HP.'], couronne: ['Version + : +45 Or par victoire.', 'Plus version: +45 Gold per win.'],
+    contagion: ['Version + : le dé de droite vaut aussi +25 %.', 'Plus version: the right die is also worth +25%.'], aimant: ['Version + : les dés n° 5 et n° 4 prennent la face du dé n° 1.', 'Plus version: dice no. 5 and no. 4 take the face of die no. 1.'],
     riposte: ['Version + : Saignement plus fort.', 'Plus version: stronger Bleed.'], ampli: ['Version + : +22 % de critique à droite.', 'Plus version: +22% crit to the right.'], forgeron: ['Version + : Parades à +37,5 % de Bouclier.', 'Plus version: Parries give +37.5% Shield.']};
   const GROUPS = [['legend', ['Légendaires', 'Legendary']], ['echo', ['Tempo, Écho et Surcharge', 'Tempo, Echo and Overload']], ['crit', ['Critique et Précision', 'Critical and Precision']], ['fort', ['Garde, Forteresse et Contre', 'Guard, Fortress and Counter']], ['bleed', ['Saignement', 'Bleed']],
     ['sang', ['Sacrifice et Sang', 'Sacrifice and Blood']], ['alch', ['Alchimie et Reliques', 'Alchemy and Relics']], ['gold', ['Or, Économie et universelles', 'Gold, Economy and universal']]];
@@ -130,7 +131,7 @@ const RogueUI = (() => {
     /* Rempart Ardent : une phrase, le plafond, et le multiplicateur du moment quand on est en combat */
     if (rune.id === 'ardent') { const c = combat(), live = c && run() && run().phase === 'combat', now = live ? 1 + v * (c.player.shield || 0) / Math.max(1, c.player.maxHp) : null;
       return raw.replace('#', num(Math.round((1 + v) * 100) / 100)) + (now != null ? ' ' + t(`(en ce moment : ×${num(Math.round(now * 100) / 100)})`, `(right now: ×${num(Math.round(now * 100) / 100)})`) : ''); }
-    const note = !rune.plus ? '' : rune.id === 'metronome' || rune.id === 'elan' ? t(`Version + : donne aussi ${v} de Bouclier.`, `Plus version: also grants ${v} Shield.`)
+    const note = !rune.plus ? '' : rune.id === 'metronome' ? t(`Version + : donne aussi ${v} de Bouclier.`, `Plus version: also grants ${v} Shield.`)
       : rune.id === 'bastion' ? t(`Version + : +${v} Bouclier à chaque tour.`, `Plus version: +${v} Shield every turn.`) : PLUS_NOTE[rune.id] ? name(PLUS_NOTE[rune.id]) : '';
     return raw.replace('#', num(shown)) + (note ? ' ' + note : '');
   }
@@ -681,7 +682,7 @@ const RogueUI = (() => {
         if (ev.alambic) popRune('alambic', '+' + t('dégâts', 'dmg'), 'mul');
         bars(); await wait(320);
       }
-      else if (ev.t === 'gold') { RogueSfx.play('gold'); popRune(ev.compass ? 'boussole' : ev.refine ? 'tri' : 'midas', '+' + ev.amount, 'gold'); float('.dnjtop', ev.clean ? t(`Combat propre : +${ev.amount} Or`, `Clean fight: +${ev.amount} Gold`) : '+' + ev.amount + ' ' + t('Or', 'Gold'), 'gold'); }
+      else if (ev.t === 'gold') { RogueSfx.play('gold'); popRune(ev.compass ? 'boussole' : ev.refine ? 'tri' : ev.spark ? 'etincelle' : 'midas', '+' + ev.amount, 'gold'); float('.dnjtop', ev.clean ? t(`Combat propre : +${ev.amount} Or`, `Clean fight: +${ev.amount} Gold`) : '+' + ev.amount + ' ' + t('Or', 'Gold'), 'gold'); }
       else if (ev.t === 'dusk') { popRune('crepuscule', t('2e fois', 'Again'), 'add'); }
       else if (ev.t === 'transmute') { RogueSfx.play('buy'); popRune('alchimie', ev.seal ? name(E.Dice.SEALS[ev.seal].name) : matName(ev.mat), 'add'); float('.dnjdicebox', t(`Alchimie Noire : dé ${ev.die + 1}, ${ev.seal ? name(E.Dice.SEALS[ev.seal].name) : matName(ev.mat)}`, `Dark Alchemy: die ${ev.die + 1}, ${ev.seal ? name(E.Dice.SEALS[ev.seal].name) : matName(ev.mat)}`), 'note wide'); await wait(380); }
       else if (ev.t === 'titan') { popRune('titan', '−' + ev.cost + ' ' + t('PV', 'HP'), 'hurt'); view.php -= ev.cost; float('.dnjme', '−' + ev.cost, 'hurt'); bars(); await wait(160); }
@@ -723,7 +724,6 @@ const RogueUI = (() => {
       else if (ev.t === 'pacte') { pactNote = ev; }
       else if (ev.t === 'cascade') { popRune('cascade', '+' + ev.amount, 'retrig'); RogueSfx.play('pop', 7); }
       else if (ev.t === 'famPoint') { popRune('oeil', '+1', 'add'); }
-      else if (ev.t === 'elan') { RogueSfx.play('ap'); if (!popRune('elan', '+1 ' + t('Relance', 'Reroll'), 'add')) float('.dnjrunes', t('Élan : +1 Relance', 'Momentum: +1 Reroll'), 'note'); }
       else if (ev.t === 'metronome') { RogueSfx.play('ap'); if (!popRune('metronome', '+1 ' + t('Relance', 'Reroll'), 'add')) float('.dnjrunes', t('Métronome : +1 Relance', 'Metronome: +1 Reroll'), 'note'); }
       else if (ev.t === 'turn') { /* les Relances en plus sont annoncées par le lancer du nouveau tour */ }
       else if (ev.t === 'volley') {
@@ -734,13 +734,20 @@ const RogueUI = (() => {
       else if (ev.t === 'over') { RogueSfx.play('ap'); float('.dnjme', t(`Surcharge : +${ev.dmg} % dégâts, +${ev.crit} % critique`, `Overload: +${ev.dmg}% damage, +${ev.crit}% crit`), 'note wide'); await wait(380); }
       else if (ev.t === 'skill') { float('.dnjme', esc(name(E.SKILLS[combat().player.classKey].name)) + ' !', 'note'); RogueSfx.play('pop', 8); await wait(300); }
       else if (ev.t === 'weapon') { float('.dnjme', esc(name(E.WEAPONS[combat().player.weapon].name)) + ' !', 'note'); RogueSfx.play('clang', .7); await wait(260); }
-      else if (ev.t === 'poisoned') { RogueSfx.play('bleed'); float('.dnjenemy', '+' + R.fmt(ev.amount) + ' ' + t('Poison', 'Poison'), 'bleed'); await wait(280); }
-      else if (ev.t === 'poisonTick') { RogueSfx.play('bleed'); view.ehp -= ev.dmg; float('.dnjenemy', R.fmt(ev.dmg), 'bleed'); bars(); await wait(300); }
+      else if (ev.t === 'poisoned') { if (ev.venom) popRune('venin', '+' + R.fmt(ev.amount), 'add'); RogueSfx.play('bleed'); float('.dnjenemy', '+' + R.fmt(ev.amount) + ' ' + t('Poison', 'Poison'), 'bleed'); await wait(280); }
+      else if (ev.t === 'poisonTick') { RogueSfx.play(ev.crit ? 'crit' : 'bleed'); if (ev.crit) popRune('venin', t('Critique', 'Crit'), 'crit'); view.ehp -= ev.dmg; float('.dnjenemy', R.fmt(ev.dmg) + (ev.crit ? '!' : ''), ev.crit ? 'crit' : 'bleed'); bars(); await wait(300); }
       else if (ev.t === 'gust') { gustNote = true; }
       else if (ev.t === 'foeRoll') { foeRolled = true; }
       else if (ev.t === 'steel') { view.sh = ev.total; RogueSfx.play('clang', .6); float('.dnjme', '+' + R.fmt(ev.amount) + ' ' + t('Acier', 'Steel'), 'shield'); bars(); await wait(220); }
       else if (ev.t === 'grow') { const d = el && el.querySelectorAll('.dnjdie')[ev.die]; if (d) { let n = d.querySelector('.dnjcnt'); if (!n) { n = document.createElement('i'); n.className = 'dnjcnt'; d.appendChild(n); } n.textContent = '+' + R.fmt(ev.total); } RogueSfx.play('pop', 5); }
-      else if (ev.t === 'recoil') { RogueSfx.play('hurt'); view.php -= ev.cost; float('.dnjme', '−' + ev.cost + ' ' + t('Berserk', 'Berserk'), 'hurt'); bars(); await wait(180); }
+      else if (ev.t === 'recoil') { RogueSfx.play('hurt'); view.php -= ev.cost; float('.dnjme', '−' + ev.cost + ' ' + (ev.face === 'sanglante' ? t('Sanglante', 'Bloody') : t('Berserk', 'Berserk')), 'hurt'); bars(); await wait(180); }
+      /* v12.15 : Runes de la Vague 2 */
+      else if (ev.t === 'martyr') { popRune('martyr', '+' + num(R.val(combat().runes.find(x => x && x.id === 'martyr') || {id: 'martyr'})) + '×', 'mul'); }
+      else if (ev.t === 'magnet') { RogueSfx.play('pop', 5); popRune('aimant', t('Aimant', 'Magnet'), 'add'); float('.dnjdicebox', t(`Aimant : le dé ${ev.dice.map(k => k + 1).join(' et ')} prend la face du dé 1`, `Magnet: die ${ev.dice.map(k => k + 1).join(' and ')} takes the face of die 1`), 'note wide'); }
+      else if (ev.t === 'spark') { RogueSfx.play('ap'); popRune('etincelle', '+' + ev.over + ' %', 'add'); }
+      else if (ev.t === 'ambush') { popRune('embuscade', t('Prête', 'Ready'), 'mul'); float('.dnjrunes', t('Embuscade : ton prochain Lancer frappe plus fort', 'Ambush: your next Launch hits harder'), 'note'); }
+      else if (ev.t === 'rampart') { RogueSfx.play('clang', .8); popRune('rempart_vivant', '+' + num(R.val(combat().runes.find(x => x && x.id === 'rempart_vivant') || {id: 'rempart_vivant'})) + '×', 'mul'); }
+      else if (ev.t === 'overflow') { RogueSfx.play('slam'); popRune('debordement', R.fmt(ev.dmg), 'add'); view.sh = 0; view.ehp -= ev.loss; float('.dnjenemy', R.fmt(ev.dmg), 'rip'); float('.dnjme', t('Débordement', 'Overflow'), 'note'); bars(); await wait(320); }
       else if (ev.t === 'shatter') { const d = el && el.querySelectorAll('.dnjdie')[ev.die]; if (d) { d.classList.remove('mat-verre'); const front = d.querySelector('.dnjdiein'); if (front) { front.classList.remove('fm-verre'); front.dataset.f = ''; } if (ev.side == null) d.querySelectorAll('.dnjcube > *').forEach(x => x.classList.remove('fm-verre')); const tag = d.querySelector('.dnjmatt'); if (tag) tag.remove(); } RogueSfx.play('clang', 1); RogueSfx.play('drop'); float('.dnjdicebox', ev.side == null ? t(`Ton Dé en Verre n° ${ev.die + 1} se brise : il redevient un dé normal`, `Your Glass die no. ${ev.die + 1} shatters: it is a normal die again`) : t(`Dé ${ev.die + 1} : la face en Verre se brise et redevient une face ordinaire`, `Die ${ev.die + 1}: the Glass face shatters and becomes a plain face again`), 'note wide'); await wait(420); }
       else if (ev.t === 'arcane') { RogueSfx.play('gold'); float('.dnjdicebox', ev.beggar ? t(`Mendiant : ${name(E.ARCANA[ev.id].name)} gagné`, `Beggar: ${name(E.ARCANA[ev.id].name)} gained`) : t(`Sceau Violet : ${name(E.ARCANA[ev.id].name)} gagné`, `Purple Seal: ${name(E.ARCANA[ev.id].name)} gained`), 'note wide'); await wait(380); }
       else if (ev.t === 'sabotage') { saboNote = ev; }
@@ -1371,7 +1378,7 @@ const RogueUI = (() => {
         <div class="dnjfoot"><button class="dnjbtn" data-rg="shopback">${t('Annuler', 'Cancel')}</button></div>`; }
     const D = E.Dice, bo = r.pending.boost;
     if (bo && bo.pick == null) return `${top(r, t('Booster de Faces', 'Face Booster'))}<div class="dnjbody"><div class="dnjcard"><b>${t(`Choisis 1 face parmi ${bo.faces ? bo.faces.length : (r.pending.shop.booster.faces || []).length || 3}`, `Pick 1 face out of ${bo.faces ? bo.faces.length : (r.pending.shop.booster.faces || []).length || 3}`)}</b><small>${t(`Elle remplacera une face d’un de tes 5 dés. Prix : ${shop.booster.price} Or.`, `It will replace one face of one of your 5 dice. Price: ${shop.booster.price} Gold.`)}</small></div>
-      ${shop.booster.faces.map((f, n) => `<button class="dnjoffer" data-rg="boostpick" data-k="${n}"><span class="dnjrune dnjfacet" style="--rc:${KIND_I[D.FACES[f].kind][1]}">${faceHtml(f, 26)}</span><span><b style="color:${KIND_I[D.FACES[f].kind][1]}">${esc(name(D.FACES[f].name))}</b><small>${esc(name(D.FACES[f].desc))}</small></span></button>`).join('')}</div>
+      ${shop.booster.faces.map((f, n) => `<button class="dnjoffer" data-rg="boostpick" data-k="${n}"><span class="dnjrune dnjfacet" style="--rc:${KIND_I[D.FACES[f].kind][1]}">${faceHtml(f, 26)}</span><span><b style="color:${KIND_I[D.FACES[f].kind][1]}">${esc(name(D.FACES[f].name))}${D.FACES[f].rare ? ` <em class="dnjrare">${t('Rare', 'Rare')}</em>` : ''}</b><small>${esc(name(D.FACES[f].desc))}</small></span></button>`).join('')}</div>
       <div class="dnjfoot"><button class="dnjbtn" data-rg="boostback">${t('Retour', 'Back')}</button></div>`;
     if (bo) { const f = shop.booster.faces[bo.pick], dice = D.valid(r.dice) ? r.dice : D.forDeck(r.deck);
       return `${top(r, t('Booster de Faces', 'Face Booster'))}<div class="dnjbody"><div class="dnjcard"><b>${t(`Quelle face remplacer par ${name(D.FACES[f].name)} ?`, `Which face to replace with ${name(D.FACES[f].name)}?`)}</b><small>${t('Touche une face d’un de tes dés. Le remplacement vaut pour toute la run.', 'Tap a face on one of your dice. The swap lasts for the whole run.')}</small></div>
@@ -1822,6 +1829,7 @@ const RogueUI = (() => {
 .dnjrune.ed-prisme:after{background:linear-gradient(115deg,#ff5fa255,#ffd86055 25%,#5fffb055 50%,#5fb8ff55 75%,#c57bff55);background-size:300% 100%;animation-duration:3.4s}
 @keyframes dnjSheen{from{background-position:130% 0}to{background-position:-130% 0}}
 .dnjedl{display:block;margin-top:2px}
+.dnjrare{font-style:normal;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(192,132,252,.2);color:#e9d5ff;margin-left:4px;vertical-align:1px}
 .dnjpop{position:absolute;inset:0;z-index:60;background:#05060acc;display:flex;align-items:center;justify-content:center;padding:22px;animation:dnjIn .14s ease both}
 .dnjpopin{width:100%;max-width:340px;background:#1b1f26;border:1px solid #3a4050;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 22px 50px -10px #000}.dnjpopin>b{font-size:16px}.dnjpopin small{font-size:13px;line-height:1.4;color:#c9cfd8}.dnjpopin em{font-style:normal;font-size:11.5px;color:#8d95a3}
 .dnjpopf{display:flex;gap:8px;margin-top:6px}.dnjpopf .dnjbtn{padding:11px}

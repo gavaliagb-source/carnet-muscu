@@ -3,8 +3,8 @@
 Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Runes lue de gauche à droite, Boutique après chaque victoire, Mode Infini.
 
 ## Fichiers clés
-- `rogue-runes.js` : catalogue des 83 Runes, `evaluate()` (une action, étapes `steps`), Éditions, `status()`.
-- `rogue-dice.js` : faces, Matériaux, Sceaux, `combo()` (option `ease` pour la Boussole), niveaux de combinaison.
+- `rogue-runes.js` : catalogue des 96 Runes (Vague 2 en v12.15), `evaluate()` (une action, étapes `steps`), Éditions, `status()`.
+- `rogue-dice.js` : faces (`COMMON` et `RARE` : Caméléon, Miroir, Sanglante, Boosters de la Boutique seulement), Matériaux, Sceaux, `resolve()`/`origin()` (Échos et Miroirs), `combo()` (option `ease` pour la Boussole), niveaux de combinaison.
 - `rogue-map.js` : hasard à graine, carte, cycles du Mode Infini.
 - `rogue-engine.js` : règles pures. `newRun`, `startCombat`, `act` (relit chaque action : prime Combat propre), `finishCombat`, `rollReward`, `openShop` et achats, Arcanes, Événements, Paliers (`TIER_STEPS`), Malédictions, Affixes, classes (`DECKS`), réglages `TUNE`.
 - `rogue-ui.js` : écrans et CSS (`RogueUI.open`, actions `data-rg`), `sheet()`, `todayBonuses()`, `payout()`, liste d'images `ART`.
@@ -22,10 +22,12 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Économie : Or de fin de run. Guilde : Défi du jour (champ `dj`, règle Firestore).
 
 ## Tests
-- `tests/rogue-engine.test.js`, `tests/rogue-dice.test.js`, `tests/rogue-wave1.test.js`, `tests/rogue-log.test.js`, `tests/rogue-browser.js` (environ 4 min).
+- `tests/rogue-engine.test.js`, `tests/rogue-dice.test.js`, `tests/rogue-wave1.test.js`, `tests/rogue-wave2.test.js`, `tests/rogue-log.test.js`, `tests/rogue-browser.js` (environ 4 min).
 
 ## Pièges
 - Tout changement d'équilibrage : simuler et donner les chiffres avant/après ; signaler tout écart au cahier des charges.
 - Pas d'indice de combo : le joueur trouve les synergies seul. Placement libre des Runes (cases vides permises).
 - Textes : helper `t('fr', 'en')`. Dés : icônes seulement, ni points ni chiffres.
-- Les tirages suivent la graine : tirer les nouveautés en dernier pour ne pas décaler les anciennes Seeds.
+- Les tirages suivent la graine : tirer les nouveautés en dernier pour ne pas décaler les anciennes Seeds (ex. `rareFace` en fin d'étal).
+- Matériau et Sceau d'un dé pendant un Lancer : passer par `bodies()` (Miroir, Contagion), pas `matOf`/`sealOf` directement. Pertes de PV en combat : `wound()` (Frénésie et Martyr).
+- Le joueur simulé estime les Runes de la Vague 2 avec des valeurs moyennes (`power()` de `rogue-sim.js` : Épées jouées, pertes de PV, etc.).

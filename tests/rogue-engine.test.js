@@ -21,13 +21,13 @@ const idle = c => ({...c, hand: ['or', 'or', 'or', 'or', 'or'].map(f => ({f, loc
 const dmg = (slots, ctx) => Runes.evaluate(slots, {kind: 'damage', action: 'basic', base: 20, ...ctx}).total;
 
 /* ---------- Catalogue ---------- */
-test('le Grimoire contient 83 Runes (v12.14) : 59 de départ, 18 verrouillées, 5 Légendaires, Cavendish à part, aux prix du cahier des charges', () => {
-  assert.equal(Runes.CATALOG.length, 83);
-  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 83);
+test('le Grimoire contient 96 Runes (v12.15) : 72 de départ, 18 verrouillées, 5 Légendaires, Cavendish à part, aux prix du cahier des charges', () => {
+  assert.equal(Runes.CATALOG.length, 96);
+  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 96);
   assert.deepEqual(Runes.CATALOG.filter(r => r.token).map(r => r.id), ['cavendish']);
   assert.deepEqual(Runes.CATALOG.filter(r => r.rarity === 'legendary').map(r => r.id), ['souverain', 'ames', 'sablier_eternel', 'architecte', 'briseur']);
   assert.ok(Runes.CATALOG.filter(r => r.rarity === 'legendary').every(r => !r.locked && !Runes.starters().includes(r.id) && r.arch === 'legend'), 'les Légendaires ne sont ni de départ ni à débloquer');
-  assert.equal(Runes.starters().length, 59);
+  assert.equal(Runes.starters().length, 72);
   const locked = Runes.CATALOG.filter(r => r.locked);
   assert.deepEqual(locked.map(r => r.id).sort(), ['ampli', 'ardent', 'cambrioleur', 'catalyseur', 'citadelle', 'contre', 'couronne', 'destin', 'dette', 'faucheuse', 'forgeron', 'horloge', 'phenix', 'resonance', 'souvenir', 'tempete', 'titan', 'vampire']);
   const tally = k => Runes.CATALOG.slice(24, 48).filter(r => r.rarity === k).length;
@@ -818,10 +818,13 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
   /* v12.14 : les 21 Runes de la Vague 1 attendent leur illustration (icône de famille en attendant) */
-  const WAVE1 = ['grimoire', 'sculpteur', 'sangfroid', 'chatnoir', 'bucher', 'taureau', 'mendiant', 'oeuf', 'credit', 'crepuscule', 'acrobate', 'repetition', 'petillant', 'dague', 'vide', 'folie', 'alchimie', 'tri', 'boussole', 'michel', 'cavendish'];
+  const WAVE1 = ['grimoire', 'sculpteur', 'sangfroid', 'chatnoir', 'bucher', 'taureau', 'mendiant', 'oeuf', 'credit', 'crepuscule', 'acrobate', 'repetition', 'petillant', 'dague', 'vide', 'folie', 'alchimie', 'tri', 'boussole', 'michel', 'cavendish',
+    /* v12.15 : les 13 nouvelles Runes de la Vague 2 et les 2 nouvelles faces rares attendent aussi leur illustration */
+    'etincelle', 'contagion', 'embuscade', 'aimant', 'martyr', 'debordement', 'pivot', 'arcenciel', 'reserve', 'venin', 'rempart_vivant', 'extremes', 'cadence'];
+  const PENDING_FACES = ['miroir', 'sanglante'];
   const expected = [...Runes.CATALOG.filter(r => !WAVE1.includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).filter(([id]) => !PENDING_ART.includes(id)).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
     /* v11.1 : une illustration par face de dé */
-    ...Object.keys(Engine.Dice.FACES).map(f => 'face_' + f),
+    ...Object.keys(Engine.Dice.FACES).filter(f => !PENDING_FACES.includes(f)).map(f => 'face_' + f),
     /* v11.2 : illustrations de la Boutique */
     'shop_booster', 'shop_combo', 'shop_scroll', 'shop_prisme', 'shop_trempe',
     /* v12.9.2 : Arcanes, Sceau de face et Chartes de Marché */
@@ -1037,9 +1040,9 @@ test('Pack 2 · critique : Œil de Faucon, Exécution, Scalpel, Dé du Destin', 
 test('Pack 2 · alchimie : Alambic, Collectionneur, Érudit, Catalyseur', () => {
   const still = Engine.act(fight({runes: one('alambic')}, 'chevalier'), {type: 'potion', slot: 0});
   assert.equal(still.state.ap, 4, '+1 PA');
-  assert.equal(lastHit(play(still.state, 'basic')).dmg, Math.round(22 * 1.25));
+  assert.equal(lastHit(play(still.state, 'basic')).dmg, Math.round(22 * 1.15), 'v12.15 : +15 % par Potion');
   const twice = Engine.act({...still.state, potions: ['soin', null]}, {type: 'potion', slot: 0});
-  assert.equal(lastHit(play(twice.state, 'basic')).dmg, Math.round(22 * 1.5), 'chaque Potion bue compte');
+  assert.equal(lastHit(play(twice.state, 'basic')).dmg, Math.round(22 * 1.3), 'chaque Potion bue compte');
   /* v12.10.2 : ×1,12 par Relique, 6 Reliques comptées au plus ; un Collectionneur copié ou en double ne vaut que la moitié après le premier */
   assert.ok(Math.abs(dmg(one('collection'), {relics: 3}) - 20 * 1.12 ** 3) < 1e-9);
   assert.equal(dmg(one('collection'), {relics: 0}), 20);
@@ -1064,13 +1067,9 @@ test('Pack 2 · alchimie : Alambic, Collectionneur, Érudit, Catalyseur', () => 
   assert.deepEqual([healed.player.hp, healed.player.shield], [1 + Math.round(hurt.player.maxHp * .35 * 1.5), Math.round(hurt.player.maxHp * .27 * 1.5)]);
 });
 
-test('Pack 2 · tempo : Élan, Sablier Noir, Cascade, Horloge Infernale', () => {
-  const three = play(fight({runes: one('elan')}, 'chevalier'), 'basic', 'basic', 'basic', 'endTurn');
-  assert.equal(three.state.ap, 4);
-  assert.equal(play(fight({runes: one('elan')}, 'chevalier'), 'basic', 'basic', 'endTurn').state.ap, 3);
-  const four = play(fight({runes: one('elan')}, 'loup', 12), 'parry', 'endTurn', 'basic', 'basic', 'basic', 'basic', 'endTurn');
-  assert.equal(four.state.ap, 4, '3 actions OU PLUS : 4 actions comptent aussi');
-  assert.equal(play(fight({runes: one('elan', {plus: true})}, 'chevalier'), 'basic', 'basic', 'basic', 'endTurn').state.player.shield, 10, 'version + : aussi du Bouclier');
+/* v12.15 : l'Élan a été réécrit (Vague 2) ; ses tests sont dans rogue-wave2.test.js */
+test('Pack 2 · tempo : Sablier Noir, Cascade, Horloge Infernale', () => {
+  assert.equal(play(fight({runes: one('elan')}, 'chevalier'), 'basic', 'basic', 'basic', 'endTurn').state.ap, 3, 'v12.15 : l’Élan ne donne plus de Relance');
   const black = fight({runes: one('sablier_noir')}, 'chevalier');
   assert.equal(Engine.preview(black).weapon.cooldown, 1);
   const fired = play(black, 'weapon');
