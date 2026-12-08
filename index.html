@@ -6278,8 +6278,25 @@ function stHistCard(x, open = false) {
     </summary>
     ${items.length ? `<ul class="exlist">${items.map((it, i) => `<li><span class="row" style="gap:8px">${stTh(it, i, 32)}${esc(stName(it))}</span><span class="tag">${stVolTxt(it)}</span></li>`).join('')}</ul>`
       : `<p class="muted small">${T('La liste des exercices de cette séance est introuvable.', 'The exercise list for this session is unavailable.')}</p>`}
-    <div class="row hacts">${items.length ? `<button class="btn sm" data-act="sthist-routine" data-id="${id}">${T('En routine', 'As routine')}</button>` : ''}<button class="btn danger sm" data-act="sthist-del" data-id="${id}">${T('Supprimer', 'Delete')}</button></div>
+    <div class="row hacts">${items.length ? `<button class="btn sm" data-act="sthist-routine" data-id="${id}">${T('En routine', 'As routine')}</button>` : ''}<button class="btn sm" data-act="sthist-edit" data-id="${id}">${ic('pencil', 16)} ${T('Modifier', 'Edit')}</button><button class="btn danger sm" data-act="sthist-del" data-id="${id}">${T('Supprimer', 'Delete')}</button></div>
     </details>`;
+}
+/* 12.15.10 : corriger une séance d'étirements passée (nom, date, durée), ex. quand on a oublié de l'arrêter. */
+function openStHistEdit(key) {
+  const x = (S.stretchLog || []).find(o => (o.id || o.date) === key); if (!x) return;
+  if (!x.id) x.id = x.date; /* même clé de synchro qu'avant (id || date) : pas de doublon sur l'autre appareil */
+  const sec = Math.max(0, Math.round(+x.sec || 0)), h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
+  modal(`<h2>${T('Modifier la séance', 'Edit session')}</h2>
+    <label>${T('Nom', 'Name')}</label><input id="sthe-n" value="${esc(x.name || '')}" placeholder="${T('Étirements', 'Stretching')}">
+    <label>${T('Date et heure', 'Date and time')}</label><input id="sthe-d" type="datetime-local" value="${toLocalInput(x.date)}">
+    <label>${T('Durée', 'Duration')}</label>
+    <div class="grid3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+      <div><input id="sthe-h" inputmode="numeric" value="${h}" aria-label="${T('Heures', 'Hours')}"><span class="small muted">h</span></div>
+      <div><input id="sthe-m" inputmode="numeric" value="${m}" aria-label="${T('Minutes', 'Minutes')}"><span class="small muted">min</span></div>
+      <div><input id="sthe-s" inputmode="numeric" value="${s2}" aria-label="${T('Secondes', 'Seconds')}"><span class="small muted">s</span></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="close">${T('Annuler', 'Cancel')}</button>
+    <button class="btn primary" style="flex:1" data-act="sthist-save" data-id="${esc(x.id)}">${T('Enregistrer', 'Save')}</button></div>`);
 }
 function pfHist() { /* 9.200 : les dernières séances directement sous le tableau de bord (au lieu d'une case) */
   const L = [...S.history.map(h => ({t: h.date, h})), ...(S.stretchLog || []).map(x => ({t: x.date, x}))].sort((a, b) => new Date(b.t) - new Date(a.t));
@@ -9929,6 +9946,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.15.10', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Historique : bouton « Modifier » sur les séances d’étirements pour corriger le nom, la date et la durée (pratique si tu as oublié d’arrêter le minuteur)."], en: ["History: an “Edit” button on stretching sessions to fix the name, date and duration (handy if you forgot to stop the timer)."]},
   {v: '12.15.9', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Supprimer une série : en glissant à gauche, la ligne s’arrête sur le bouton rouge « Supprimer ». Touche-le pour supprimer la série (plus de suppression en glissant jusqu’au bout)."], en: ["Deleting a set: when you swipe left, the row stops on the red “Delete” button. Tap it to delete the set (swiping all the way no longer deletes it)."]},
   {v: '12.15.8', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Séance, comme Hevy : glisse une série vers la gauche pour faire apparaître « Supprimer » (glisse jusqu’au bout pour la supprimer tout de suite). Un bouton « Annuler » permet de la récupérer.", "Les compteurs « Séries » et « Échauf. » sont remplacés par un seul bouton « Ajouter une série ». Pour un échauffement, touche le numéro de la série ; l’échauffement auto est dans le menu ⋯ de l’exercice."], en: ["Workout, like Hevy: swipe a set to the left to reveal “Delete” (swipe all the way to delete it right away). An “Undo” button brings it back.", "The “Sets” and “Warm-up” counters are replaced by a single “Add set” button. For a warm-up, tap the set number; auto warm-up is in the exercise’s ⋯ menu."]},
   {v: '12.15.7', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Amis en direct : quand tu reviens dans l’appli, la connexion est rouverte tout de suite. Un ami qui commence sa séance apparaît dans « En direct » sans avoir à fermer et rouvrir l’appli.", "Ta séance est annoncée à tes amis dès que tu la démarres."], en: ["Live friends: when you come back to the app, the connection reopens right away. A friend who starts a workout shows up under “Live” without closing and reopening the app.", "Your friends see your workout as soon as you start it."]},
@@ -17815,6 +17833,17 @@ function onClickAct0(e) {
       const items = stHistItems(session), name = session.name || T('Mes étirements', 'My stretches');
       if (items.length) openStEdit({id: 's' + uid(), n: [name, name], items});
       break;
+    }
+    case 'sthist-edit': openStHistEdit(b.dataset.id); break;
+    case 'sthist-save': {
+      const x = (S.stretchLog || []).find(o => o.id === b.dataset.id); if (!x) { closeModal(); break; }
+      const num = id => Math.max(0, Math.floor(+String(($('#' + id) || {}).value || '0').replace(',', '.')) || 0);
+      const sec = num('sthe-h') * 3600 + Math.min(59, num('sthe-m')) * 60 + Math.min(59, num('sthe-s'));
+      if (!sec) { toast(T('Entre une durée', 'Enter a duration')); break; }
+      const dv = ($('#sthe-d') || {}).value, d = dv ? new Date(dv) : null;
+      snap(); x.sec = sec; x.name = (($('#sthe-n') || {}).value || '').trim() || x.name;
+      if (d && !isNaN(d)) x.date = d.toISOString();
+      save(); closeModal(); render(); undoToast(T('Séance modifiée', 'Session updated')); break;
     }
     case 'sthist-del': if (ask(T('Supprimer cette séance d\'étirements?', 'Delete this stretching session?'))) { snap(); S.stretchLog = (S.stretchLog || []).filter(x => (x.id || x.date) !== b.dataset.id); save(); render(); undoToast(T('Séance supprimée', 'Session deleted')); } break;
     case 'st-end': if (stp && !stp.done && ask(T('Terminer la séance d\'étirements maintenant?', 'Finish the stretching session now?'))) stFinish(); break;

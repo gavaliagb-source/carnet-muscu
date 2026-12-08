@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.15-beta (12.15.9)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.15-beta (12.15.10)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -12,7 +12,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 |---|---|---|
 | Musculation | Stable | 12.15.9 : glisser à gauche s'arrête sur « Supprimer », toucher pour supprimer ; 12.15.8 : suppression d'une série en glissant à gauche (façon Hevy), un seul bouton « Ajouter une série », échauffement auto dans le menu ⋯ ; 12.14.5 : routine importée d'une vidéo (Gemini), bouton vidéo au bon moment dans la routine et la séance ; 12.14.3 : échauffements, compteurs, convertisseur lb ↔ kg |
 | Exercices | Stable | 9.222–9.223 : identité par alias, audit des consignes et des images |
-| Étirements, minuteurs | Stable | 12.14.5 : Étirement libre (minuteur sans routine) ; import d'une vidéo YouTube via Gemini, lien au moment exact |
+| Étirements, minuteurs | Stable | 12.15.10 : « Modifier » une séance d'étirements passée (nom, date, durée) ; 12.14.5 : Étirement libre (minuteur sans routine) ; import d'une vidéo YouTube via Gemini, lien au moment exact |
 | Cardio et santé | Stable (Health Connect et GPS : Android seulement) | 9.216–9.217 : Forme du jour, écran Récupération |
 | Nutrition et corps | Stable | Plan calories et macros, poids tendance |
 | Progrès et stats | Stable | 9.219 : silhouettes avant et arrière pour récupération et rangs |

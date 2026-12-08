@@ -12,7 +12,7 @@
 
 ## Points d'entrée
 - Vues : `vStretch`, `vStretch0`, `vStretchSel`, `vStPlay`, `vTimers`.
-- Depuis l'historique : détail d'une séance d'étirements avec copie des exercices.
+- Depuis l'historique : détail d'une séance d'étirements avec copie des exercices ; « Modifier » (`openStHistEdit`, `sthist-save`) corrige nom, date et durée.
 
 ## Dépendances
 - Sons et écran allumé : partagés avec le minuteur de repos (`musculation.md`).
