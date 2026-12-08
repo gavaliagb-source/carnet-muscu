@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.15-beta (12.15.10)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.16-beta (12.16.0)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -12,7 +12,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 |---|---|---|
 | Musculation | Stable | 12.15.9 : glisser à gauche s'arrête sur « Supprimer », toucher pour supprimer ; 12.15.8 : suppression d'une série en glissant à gauche (façon Hevy), un seul bouton « Ajouter une série », échauffement auto dans le menu ⋯ ; 12.14.5 : routine importée d'une vidéo (Gemini), bouton vidéo au bon moment dans la routine et la séance ; 12.14.3 : échauffements, compteurs, convertisseur lb ↔ kg |
 | Exercices | Stable | 9.222–9.223 : identité par alias, audit des consignes et des images |
-| Étirements, minuteurs | Stable | 12.15.10 : « Modifier » une séance d'étirements passée (nom, date, durée) ; 12.14.5 : Étirement libre (minuteur sans routine) ; import d'une vidéo YouTube via Gemini, lien au moment exact |
+| Étirements, minuteurs | Stable | 12.16.0 : lecteur plein écran refait (maquettes, portrait et paysage 2 colonnes, sans défilement), boutons ? et •••, Wake Lock, musique Lo-Fi (3 pistes) ; 12.15.10 : « Modifier » une séance d'étirements passée (nom, date, durée) ; 12.14.5 : Étirement libre (minuteur sans routine) ; import d'une vidéo YouTube via Gemini, lien au moment exact |
 | Cardio et santé | Stable (Health Connect et GPS : Android seulement) | 9.216–9.217 : Forme du jour, écran Récupération |
 | Nutrition et corps | Stable | Plan calories et macros, poids tendance |
 | Progrès et stats | Stable | 9.219 : silhouettes avant et arrière pour récupération et rangs |
@@ -28,9 +28,10 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
 | Donjon roguelite | Bêta, chantier principal | 12.15.5 : les 96 Runes et toutes les faces ont leur illustration ; 12.15.4 : Reliques de la Boutique plus coupées à droite ; 12.15.3 : retours du test mobile (UI, aide en onglets, compteurs, animations, Grimoire) ; 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
-| Infra et tests | En place | 358 tests unitaires (tous en CI, dont `rogue-wave2`), 10 suites navigateur (dont `stretch-video-browser`) |
+| Infra et tests | En place | 358 tests unitaires (tous en CI, dont `rogue-wave2`), 11 suites navigateur (dont `stretch-player-browser`, `stretch-video-browser`) |
 
 ## En cours / En pause
+- **Lecteur d'étirements (publié en 12.16.0)** : écran unique immersif d'après les maquettes (barre du bas et en-tête masqués, rien ne défile en 360–390 px ni en paysage 740–844 px). × = terminer et enregistrer (confirmation), ? = consignes + vidéo (chrono en pause, repris à la fermeture), ••• = ajouter une série / abandonner. Ambre (`--warm`) pour Prépare-toi, accent du thème pour Tiens la position ; `--warm-ink` ajouté aux thèmes pour l'icône Pause. Musique Lo-Fi : 3 pistes du propriétaire (`assets/lofi/`, réencodées 80 kb/s), coupée en arrière-plan, choix gardé. À tester sur le téléphone : son, Wake Lock, rotation.
 - **Étirement libre et import vidéo (publié en 12.14.5)** : carte « Étirement libre » en haut d'Étirements (maintien, transition, tours ou ∞ ; lecteur des minuteurs). « Importer depuis une vidéo (via Gemini) » sous Mes routines et dans l'Assistant IA : prompt à copier, réponse collée, aperçu modifiable, puis Étirements (`yt` + `ts`) ou Musculation (`vid` + `vt`). À tester sur le téléphone avec une vraie réponse de Gemini.
 - **Synchro, conflits et vidéo d'exercice (publié en 12.14.2)** : à tester sur deux vrais appareils.
 - **Notifications (publié en 12.14.4)** : `toast()` ne garde plus rien ; `notice()` pour récompenses, records, social, guilde, raid, mise à jour, alertes et conflit de synchro. Nettoyage unique des anciennes entrées à l'ouverture du centre. À vérifier sur le téléphone : le centre doit être propre après une séance.
@@ -59,6 +60,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
+0. Test réel de la 12.16.0 : séance d'étirements en portrait puis en paysage (rotation en cours de séance), musique (lecture, pause, piste suivante, écran éteint), écran qui reste allumé.
 1. Test réel de la 12.15.3 (aide en onglets, compteurs, animation de face, Grimoire, spam du bouton) puis des 12.15.x (Or des combats, Boutique, nouvelles valeurs) : Aimant + Écho des Extrêmes, Miroir sur un dé en Verre, Débordement, Booster avec une face rare.
 2. Test réel de la 12.14.5 : une vraie vidéo YouTube passée dans Gemini (étirements, puis musculation), boutons vidéo qui s'ouvrent au bon moment dans l'appli YouTube ; Étirement libre avec écran verrouillé.
 3. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.

@@ -9,6 +9,8 @@
 - `index.html` « Routine tirée d'une vidéo YouTube (réponse de Gemini) » : `vidPrompt`, `vidParse` (JSON entouré de texte ou de ```, virgules en trop, guillemets typographiques, clés fr/en, sinon lignes « 01:15 Nom · 30 s »), aperçu modifiable `openVidImport`/`vidDraw`/`vidIn`/`vidSave`, `vidToStretch`, `vidToRoutine`, lien `ytAt` (YouTube → `watch?v=…&t=secondes`, autre site → `t=`), bouton `vidBtn`.
 - Étirement : `yt` (lien) + `ts` (début en secondes), modifiables dans l'éditeur (`data-styt`, `data-stts`) ; la fiche, le lecteur guidé et l'éditeur ouvrent la vidéo au bon moment.
 - Préréglages : `ST_PRESETS`.
+- Lecteur guidé (12.16, `vStPlay` / `stHtml` / `stDraw`) : plein écran immersif (`body.stimm` masque en-tête et barre du bas ; `#app` sans `will-change` sinon le `position:fixed` est piégé), paysage en 2 colonnes (`@media (orientation: landscape)`). Couleur de phase `--ph` / `--ph-ink` (`--warm` + `--warm-ink` pour Prépare-toi, accent sinon). Tiroirs `openStHelp` (pause auto, reprise à la fermeture), `openStMore` (série, abandon), `openStExit` (×, terminer). Wake Lock `stWakeOn` (repris au retour au premier plan).
+- Musique Lo-Fi : `LOFI` + `Lofi` (`assets/lofi/*.mp3`, 80 kb/s, hors du préchargement du service worker), réglages `S.settings.stLofi` (on/off) et `stLofiI` (piste).
 
 ## Points d'entrée
 - Vues : `vStretch`, `vStretch0`, `vStretchSel`, `vStPlay`, `vTimers`.
@@ -22,5 +24,5 @@
 - Musculation : l'import vidéo crée aussi des routines (`S.routines`, champs `vid` + `vt`, `musculation.md`) ; ouvert aussi depuis l'Assistant IA et reconnu par « Coller » (`applyPaste`).
 
 ## Tests
-- `tests/workout-polish-browser.js` (minuteur), `tests/data-integrity.js` (reprise sur un autre appareil), `tests/en-scan.js`.
+- `tests/stretch-player-browser.js` (lecteur plein écran : 360/390 px, paysage 844 et 740, boutons, Lo-Fi), `tests/workout-polish-browser.js` (minuteur), `tests/data-integrity.js` (reprise sur un autre appareil), `tests/en-scan.js`.
 - `tests/video-import.test.js` (moments, liens `&t=`, parsing du bloc Gemini, conversions, synchro, minuteur libre), `tests/stretch-video-browser.js` (étirement libre, import étirements et musculation, 320 px, fr et en ; `RUNELIFT_LOCAL_FILES=1` pour le lancer sans serveur).

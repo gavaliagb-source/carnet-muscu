@@ -123,7 +123,9 @@ async function main() {
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('carnet-muscu-v1')).stretches.find(x => x.n[0] === 'Mobilité du matin').items.map(x => [x.yt, x.ts]));
     assert.deepEqual(stored, [[VIDEO, 17], [VIDEO, 80]], 'lien et moment gardés en local (et donc dans la sauvegarde cloud, qui envoie S)');
     await page.evaluate(id => { closeAll(); startStretch(id); }, rt.id);
-    assert.equal(await page.locator('#stpl a.stvid').getAttribute('href'), `${WATCH}&t=17`, 'lecteur guidé : la vidéo s’ouvre au moment de l’exercice');
+    await page.locator('#stpl [data-act="st-help"]').click();
+    assert.equal(await page.locator('.modal a.stvid').getAttribute('href'), `${WATCH}&t=17`, 'lecteur guidé (bouton ?) : la vidéo s’ouvre au moment de l’exercice');
+    await page.evaluate(() => closeAll());
     await page.evaluate(() => stopStretch());
 
     /* 5. Import de musculation depuis l'Assistant IA, bouton Coller, lien dans la routine et pendant la séance. */
