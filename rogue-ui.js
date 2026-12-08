@@ -15,7 +15,9 @@ const RogueUI = (() => {
     /* v12.9 : les 5 Runes Légendaires */
     'rune_souverain', 'rune_ames', 'rune_sablier_eternel', 'rune_architecte', 'rune_briseur',
     /* v12.6 : une illustration plein écran par Événement */
-    'event_altar', 'event_mirror', 'event_smith', 'event_ambush', 'event_fontaine', 'event_stele', 'event_ombres', 'event_coffre', 'event_tome', 'event_colporteur', 'event_braises']);
+    'event_altar', 'event_mirror', 'event_smith', 'event_ambush', 'event_fontaine', 'event_stele', 'event_ombres', 'event_coffre', 'event_tome', 'event_colporteur', 'event_braises',
+    /* v12.15.5 : illustrations des Runes des Vagues 1 et 2, et des Faces Miroir et Sanglante */
+    'face_miroir', 'face_sanglante', 'rune_acrobate', 'rune_aimant', 'rune_alchimie', 'rune_arcenciel', 'rune_boussole', 'rune_bucher', 'rune_cadence', 'rune_cavendish', 'rune_chatnoir', 'rune_contagion', 'rune_credit', 'rune_crepuscule', 'rune_dague', 'rune_debordement', 'rune_embuscade', 'rune_etincelle', 'rune_extremes', 'rune_folie', 'rune_grimoire', 'rune_martyr', 'rune_mendiant', 'rune_michel', 'rune_oeuf', 'rune_petillant', 'rune_pivot', 'rune_rempart_vivant', 'rune_repetition', 'rune_reserve', 'rune_sangfroid', 'rune_sculpteur', 'rune_taureau', 'rune_tri', 'rune_venin', 'rune_vide']);
   const ART_DIR = 'assets/dungeon/';
   const t = (fr, en) => T(fr, en);
   /* Une run ou un combat sauvegardé par une version plus ancienne n'a pas encore de sacoche ni de Reliques : on les ajoute, sinon l'écran reste noir */
@@ -95,10 +97,10 @@ const RogueUI = (() => {
   };
   const FACE_TAG = {epee2: '×2', surcharge2: '×2', poison2: '×2', lingot: '×3', berserk: '×2,5', sanglante: '×3'};
   /* Chaque face a son illustration. Sans image, on retombe sur l'icône. */
-  /* v12.15 : en attendant leurs illustrations, la Face Miroir reprend celle de la Face Écho (teinte changée) et la Sanglante celle de la Berserk (avec ×3) */
-  const FACE_ART = {miroir: 'face_echo', sanglante: 'face_berserk'};
+  /* v12.15.5 : les Faces Miroir et Sanglante ont leurs propres illustrations (plus de copie teintée de l'Écho et de la Berserk) */
+  const FACE_ART = {};
   const faceHtml = (f, size = 30) => { const d = E.Dice.FACES[f] || E.Dice.FACES.epee, k = KIND_I[d.kind], file = FACE_ART[f] || 'face_' + f;
-    if (ART.has(file)) return `<span class="dnjface img${f === 'miroir' || f === 'sanglante' ? ' alt-' + f : ''}" style="--fc:${k[1]}">${art(file, '')}${FACE_ART[f] && FACE_TAG[f] ? `<u>${FACE_TAG[f]}</u>` : ''}</span>`;
+    if (ART.has(file)) return `<span class="dnjface img" style="--fc:${k[1]}">${art(file, '')}${FACE_ART[f] && FACE_TAG[f] ? `<u>${FACE_TAG[f]}</u>` : ''}</span>`;
     return `<span class="dnjface${d.curse ? ' void' : ''}" style="--fc:${k[1]}">${i(k[0], size)}${FACE_TAG[f] ? `<u>${FACE_TAG[f]}</u>` : f === 'epineux' ? `<u>${i('combat', 11)}</u>` : ''}</span>`; };
   const kindName = k => k === 'J' ? name(E.Dice.FACES.joker.name) : name(E.Dice.FACES[E.Dice.KINDS[k]].name);
   const comboText = (id, levels) => name(E.Dice.COMBOS[id].desc).replace('#', num(E.Dice.multOf(levels, id)));
@@ -1952,8 +1954,6 @@ const RogueUI = (() => {
 .dnjrune.ed-prisme:after{background:linear-gradient(115deg,#ff5fa255,#ffd86055 25%,#5fffb055 50%,#5fb8ff55 75%,#c57bff55);background-size:300% 100%;animation-duration:3.4s}
 @keyframes dnjSheen{from{background-position:130% 0}to{background-position:-130% 0}}
 .dnjedl{display:block;margin-top:2px}
-.dnjface.alt-miroir img{filter:hue-rotate(150deg) saturate(1.4)}
-.dnjface.alt-sanglante img{filter:hue-rotate(-25deg) saturate(1.6) brightness(.9)}
 .dnjrare{font-style:normal;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(192,132,252,.2);color:#e9d5ff;margin-left:4px;vertical-align:1px}
 .dnjpop{position:absolute;inset:0;z-index:60;background:#05060acc;display:flex;align-items:center;justify-content:center;padding:22px;animation:dnjIn .14s ease both}
 .dnjpopin{width:100%;max-width:340px;background:#1b1f26;border:1px solid #3a4050;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 22px 50px -10px #000}.dnjpopin>b{font-size:16px}.dnjpopin small{font-size:13px;line-height:1.4;color:#c9cfd8}.dnjpopin em{font-style:normal;font-size:11.5px;color:#8d95a3}
@@ -2595,6 +2595,8 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
 .dnj .dnjpurse .dnjbelt{padding-right:5px}.dnj .dnjbelt.tight{gap:5px}.dnj .dnjbelt.tight .dnjpot,.dnj .dnjbelt.tight .dnjrel{width:30px;height:30px}
 .dnj .dnjbelt.tighter .dnjpot.none{display:none}.dnj .dnjbelt.tightest{gap:3px}.dnj .dnjbelt.tightest .dnjpot,.dnj .dnjbelt.tightest .dnjrel{width:25px;height:25px}.dnj .dnjbelt.tightest .dnjbsep{margin:0}
 .dnj .dnjpurse.tight{gap:3px}.dnj .dnjpurse.tight>b{font-size:16px;column-gap:3px}.dnj .dnjpurse.tight>b small{display:none}.dnj .dnjpurse.tight>b .dnji{width:15px;height:15px}
+/* v12.15.5 : les noms longs sur une tuile illustrée (Dague Cérémonielle) se serrent un peu pour tenir sur 2 lignes */
+.dnj .dnjrune.art small.long{letter-spacing:-.035em;padding-left:0;padding-right:0}
 /* Grimoire : filtres */
 .dnjgfilt{position:sticky;top:-1px;z-index:3;display:flex;flex-direction:column;gap:6px;padding:8px 0 8px;margin:-4px 0 2px;background:linear-gradient(180deg,#0d0e13 80%,#0d0e1300)}
 .dnjgfilt>div{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}.dnjgfilt>div::-webkit-scrollbar{display:none}

@@ -1924,10 +1924,11 @@ async function main() {
       assert.equal(await state([{id: 'credit'}, null, null, null, null]), false, 'Dette de Sang : achat à crédit');
       await page.click('#rogue [data-rg="reroll"]'); await page.waitForTimeout(250);
       assert.ok(await page.evaluate(() => S.rogue.run.gold) < 0, 'Or négatif après la relance à crédit'); }
-    /* Runes de la Vague 1 : une icône de famille en attendant leur illustration, et un texte lisible */
+    /* Runes de la Vague 1 : v12.15.5, chacune a son illustration, qui se charge sans erreur */
     await page.evaluate(() => { const r = S.rogue.run; r.gold = 100; r.runes = [{id: 'chatnoir', n: 5}, {id: 'dague', n: 30}, {id: 'oeuf', n: 2}, {id: 'petillant', n: 4}, {id: 'vide'}]; r.pending = null; r.phase = 'map'; RogueUI.draw(); });
     await page.waitForTimeout(200);
-    assert.equal(await page.evaluate(() => [...document.querySelectorAll('#rogue img')].filter(x => /rune_(chatnoir|dague|oeuf|petillant|vide)/.test(x.getAttribute('src') || '')).length), 0, 'pas d’image cassée pour les nouvelles Runes');
+    assert.deepEqual(await page.evaluate(async () => { const imgs = [...document.querySelectorAll('#rogue img')].filter(x => /rune_(chatnoir|dague|oeuf|petillant|vide)/.test(x.getAttribute('src') || ''));
+      await Promise.all(imgs.map(x => x.complete ? 0 : new Promise(ok => { x.onload = x.onerror = ok; }))); return [imgs.length, imgs.filter(x => x.naturalWidth === 256).length]; }), [5, 5], 'les 5 nouvelles Runes ont leur illustration, chargée');
 
     /* v12.15.3 : spam de « Lancer la barre ». Les touchers pendant la lecture ne relancent rien et n'accélèrent pas l'animation. */
     await page.evaluate(() => { const r = S.rogue.run; r.hp = r.player.maxHp; r.runes = [{id: 'titan'}, null, null, null]; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'golem', 1); c.enemy.hp = c.enemy.maxHp = 1e6; c.player.hp = c.player.maxHp = 1e4; c.weaponReadyTurn = 99; c.hand = ['epee', 'epee', 'epee', 'bouclier', 'or'].map(f => ({f, lock: false})); S.rogue.combat = c; S.settings.rogueFast = false; RogueUI.draw(); });

@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.15-beta (12.15.4)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.15-beta (12.15.5)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -26,7 +26,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 | Compagnon (buddy) | Stable | v10.5 : fiche familier (vitrine, frise, cœurs, pouvoirs de raid) |
 | Guilde | Stable | v10.4 : chat de guilde (contraste, réactions, regroupement) |
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
-| Donjon roguelite | Bêta, chantier principal | 12.15.4 : Reliques de la Boutique plus coupées à droite ; 12.15.3 : retours du test mobile (UI, aide en onglets, compteurs, animations, Grimoire) ; 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
+| Donjon roguelite | Bêta, chantier principal | 12.15.5 : les 96 Runes et toutes les faces ont leur illustration ; 12.15.4 : Reliques de la Boutique plus coupées à droite ; 12.15.3 : retours du test mobile (UI, aide en onglets, compteurs, animations, Grimoire) ; 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
 | Infra et tests | En place | 358 tests unitaires (tous en CI, dont `rogue-wave2`), 10 suites navigateur (dont `stretch-video-browser`) |
 
@@ -48,8 +48,8 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
   - **Difficulté recalée en 12.15.2** : Or des combats normaux 67 à 87 (55 à 75 avant) et +7 % d'Or par Palier (5 % avant), PV ennemis inchangés. Simulation (joueur expert) : Palier 1 de 47 à 57 % (Biomes 52 à 66 %), Paliers 1 à 8 entre 50 et 59 %, Palier 9 48 %, Palier 10 40 % (24 % avant). Essais écartés : +15 Or seul (Palier 10 à 26 %), +25 Or (Palier 1 à 64 %), PV −5 % (Palier 1 au-dessus de 60 %), +10 %/Palier (Palier 10 à 52 %).
   - CI verte (357 unitaires, 10 suites navigateur). Attention : `data-integrity.js` (conflit entre deux appareils, ligne 532) échoue au hasard depuis le 8 décembre, même sans changement de code ; il a fallu relancer la CI plusieurs fois. À corriger côté Sauvegarde et synchro.
   - Nombreuses Runes « faibles » non mesurables par le joueur simulé (pas de familier, relance toujours, ne vend pas, ne place pas ses dés).
-  - CI verte (unitaires et 10 suites navigateur). En attendant leurs images, Miroir reprend l'illustration de l'Écho et Sanglante celle de la Berserk (teintes changées).
-- **Donjon, illustrations en attente** : 21 Runes de la Vague 1, 13 de la Vague 2, faces Miroir et Sanglante (`rune_<id>.webp`, `face_<id>.webp` ; icône de secours en attendant).
+  - CI verte (unitaires et 10 suites navigateur). Illustrations reçues en 12.15.5 (Miroir et Sanglante ont leur propre image).
+- **Donjon, illustrations complètes (12.15.5)** : les 96 Runes, les 15 faces, Reliques, Potions, Arcanes, Chartes, ennemis, Événements et décors ont leur image (`assets/dungeon/`, Runes 256 px, faces 224 px). Plafond de poids du test : 4,6 Mo au total, 190 Ko pour les faces.
 - **Donjon, équilibrage à valider par de vraies runs** (journal de run format 2, bouton « Exporter le log ») :
   - Palier 1, joueur expert simulé (v12.14) : 59 % de victoire. v12.15 : 53 % (voir Vague 2).
   - Classes (450 runs chacune) : Chasseur 60 % (+25 Or au départ), Parieur 58 % (110 Or au lieu de 75). Les 5 autres, mesurées sur 210 runs seulement : 57 à 65 %.
@@ -64,7 +64,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 3. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.
 4. Recevoir quelques journaux de run v12.15 (une victoire, une mort tôt, une en Mode Infini) et ajuster.
 5. Tests sur téléphone de la v12.14.1 par le propriétaire (20 Runes, Combat propre, Booster de face, crédit de la Dette de Sang).
-6. Illustrations des Runes des Vagues 1 et 2 et des faces Miroir et Sanglante, puis les ajouter à `ART` (`rogue-ui.js`) et au test d'images.
+6. Toute nouvelle Rune ou face : prévoir son illustration (`rune_<id>.webp` 256 px, `face_<id>.webp` 224 px, recadrée sur la tablette), l'ajouter à `ART` (`rogue-ui.js`) ; le test d'images vérifie fichiers et poids.
 7. Décider du sort du trio de Saignement (94 %, renforcé par la Lame à 14) et de Martyr + Titan.
 8. Sortie Play Store : version affichée 1.0.0, fichier `.aab`, tests sur téléphone et montre.
 

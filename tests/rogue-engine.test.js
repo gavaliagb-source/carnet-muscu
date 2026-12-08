@@ -817,11 +817,9 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const listed = [...ui.match(/const ART = new Set\(\[(.*?)\]\)/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
-  /* v12.14 : les 21 Runes de la Vague 1 attendent leur illustration (icône de famille en attendant) */
-  const WAVE1 = ['grimoire', 'sculpteur', 'sangfroid', 'chatnoir', 'bucher', 'taureau', 'mendiant', 'oeuf', 'credit', 'crepuscule', 'acrobate', 'repetition', 'petillant', 'dague', 'vide', 'folie', 'alchimie', 'tri', 'boussole', 'michel', 'cavendish',
-    /* v12.15 : les 13 nouvelles Runes de la Vague 2 et les 2 nouvelles faces rares attendent aussi leur illustration */
-    'etincelle', 'contagion', 'embuscade', 'aimant', 'martyr', 'debordement', 'pivot', 'arcenciel', 'reserve', 'venin', 'rempart_vivant', 'extremes', 'cadence'];
-  const PENDING_FACES = ['miroir', 'sanglante'];
+  /* v12.15.5 : les 34 Runes des Vagues 1 et 2 et les faces Miroir et Sanglante ont leur illustration : plus rien en attente */
+  const WAVE1 = [];
+  const PENDING_FACES = [];
   const expected = [...Runes.CATALOG.filter(r => !WAVE1.includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).filter(([id]) => !PENDING_ART.includes(id)).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
     /* v11.1 : une illustration par face de dé */
     ...Object.keys(Engine.Dice.FACES).filter(f => !PENDING_FACES.includes(f)).map(f => 'face_' + f),
@@ -838,7 +836,8 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   assert.ok(faces < 190e3, `poids des 15 faces de dé : ${Math.round(faces / 1024)} Ko`);
   assert.ok(!/c6f135/i.test(ui), 'plus de vert fluo dans le Donjon');
   /* v12.12 : 7 illustrations de plus (6 portraits, Arcane du Reflet) */
-  assert.ok(weight < 4.1e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+  /* v12.15.5 : +36 illustrations (34 Runes, 2 faces, environ 17 Ko chacune) */
+  assert.ok(weight < 4.6e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
 });
 
 /* ---------- 10.5.34 : Parchemins, Éditions, intérêts, passifs d'ennemis ---------- */
