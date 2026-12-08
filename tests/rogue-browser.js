@@ -1646,10 +1646,10 @@ async function main() {
     }
     await page.setViewportSize({width: 390, height: 844});
     /* Légendaires : liseré en combat, compteur visible, et le pouvoir d'une Élite est barré avec le Briseur de Sceaux */
-    assert.deepEqual(await page.evaluate(() => { const E = RogueEngine, r = S.rogue.run; r.runes = [{id: 'souverain'}, {id: 'briseur'}, {id: 'ames', n: 3}, {id: 'sablier_eternel', n: 17}, null]; r.phase = 'combat'; const c = E.startCombat(r, 'chevalier', 5); S.rogue.combat = c; RogueUI.draw();
-      const tiles = [...document.querySelectorAll('#rogue .dnjslots .dnjrune')]; return [tiles.filter(t => t.classList.contains('rar-legendary')).length, tiles.filter(t => t.querySelector('img') && t.querySelector('img').getAttribute('src').includes('rune_')).length, c.sealBreak, c.rolls, !!document.querySelector('#rogue .dnjpass s'), tiles[2].querySelector('s').textContent, tiles[3].querySelector('s').textContent]; }), [4, 4, true, 3, true, '3', '17']);
+    assert.deepEqual(await page.evaluate(() => { const E = RogueEngine, r = S.rogue.run; r.runes = [{id: 'souverain'}, {id: 'briseur'}, {id: 'ames', n: 3}, {id: 'sablier_eternel', n: 27}, null]; r.phase = 'combat'; const c = E.startCombat(r, 'chevalier', 5); S.rogue.combat = c; RogueUI.draw();
+      const tiles = [...document.querySelectorAll('#rogue .dnjslots .dnjrune')]; return [tiles.filter(t => t.classList.contains('rar-legendary')).length, tiles.filter(t => t.querySelector('img') && t.querySelector('img').getAttribute('src').includes('rune_')).length, c.sealBreak, c.rolls, !!document.querySelector('#rogue .dnjpass s'), tiles[2].querySelector('s').textContent, tiles[3].querySelector('s').textContent]; }), [4, 4, true, 3, true, '3', '27']);
     await page.click('#rogue [data-rg-slot="3"]');
-    assert.ok(/×2 dégâts|×2 damage/.test(await page.locator('#rogue .dnjpopin').innerText()) && /Légendaire|Legendary/.test(await page.locator('#rogue .dnjpopin').innerText()), 'Sablier Éternel : 17 Relances = ×2');
+    assert.ok(/×2 dégâts|×2 damage/.test(await page.locator('#rogue .dnjpopin').innerText()) && /Légendaire|Legendary/.test(await page.locator('#rogue .dnjpopin').innerText()), 'Sablier Éternel : 27 Relances = ×2 (v12.15.1 : un cran toutes les 25)');
     await page.click('#rogue .dnjpopf [data-rg="untip"]');
     /* Feu de camp : un Arcane rangé s'y utilise aussi */
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.arcana = ['etoile', null]; r.arcanaNeg = []; r.pending = null; r.phase = 'camp'; r.nodeType = 'camp'; RogueUI.draw(); });
