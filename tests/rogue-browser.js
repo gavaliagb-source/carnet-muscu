@@ -153,7 +153,7 @@ async function main() {
     const before = await page.evaluate(() => S.rogue.run.gold);
     await page.click('#rogue [data-rg-slot="0"]');
     await page.click('#rogue .dnjpop [data-rg="sell"]');
-    assert.equal(await page.evaluate(() => S.rogue.run.gold), before + 40, 'Titan revendu à moitié de son prix de Boutique (v12.4 : 40 Or)');
+    assert.equal(await page.evaluate(() => S.rogue.run.gold), before + 46, 'Titan revendu à moitié de son prix de Boutique (v12.15.1 : 93 Or, revendu 46)');
     await page.click('#rogue [data-rg="skip"]');
     assert.equal(await phase(), 'map');
 
@@ -518,10 +518,10 @@ async function main() {
     await page.click('#rogue [data-k="polish"]');
     assert.deepEqual(await page.evaluate(() => [S.rogue.run.gold, S.rogue.run.runes.filter(x => x && x.plus).length]), [342, 1]);
     await page.click('#rogue [data-rg="skip"]');
-    /* Écho Runique en combat : le badge saute sur l'Écho, puis sur la Rune rejouée */
-    await page.evaluate(() => { const r = S.rogue.run; r.runes = [{id: 'repeteur'}, {id: 'titan'}, {id: 'ampli'}, {id: 'lame'}]; r.phase = 'combat'; r.pending = null; const c = RogueEngine.startCombat(r, 'golem', 1); c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
+    /* Écho Runique en combat (v12.15.1 : il rejoue sa voisine de gauche) : le badge saute sur l'Écho, puis sur la Rune rejouée */
+    await page.evaluate(() => { const r = S.rogue.run; r.runes = [{id: 'titan'}, {id: 'repeteur'}, {id: 'ampli'}, {id: 'lame'}]; r.phase = 'combat'; r.pending = null; const c = RogueEngine.startCombat(r, 'golem', 1); c.player.critChance = 0; S.rogue.combat = c; RogueUI.draw(); });
     assert.equal(await page.evaluate(() => RogueMusic.mood), 'fight', 'combat normal : ambiance tendue');
-    assert.ok(/75\s?%/.test(await page.evaluate(() => { document.querySelector('#rogue [data-rg-slot="0"]').click(); return document.querySelector('#rogue .dnjpopin').innerText; })));
+    assert.ok(/75\s?%/.test(await page.evaluate(() => { document.querySelector('#rogue [data-rg-slot="1"]').click(); return document.querySelector('#rogue .dnjpopin').innerText; })));
     await page.click('#rogue .dnjpop');
     const flat = await page.evaluate(() => RogueEngine.preview(S.rogue.combat).basic.dmg);
     await fire('basic');
