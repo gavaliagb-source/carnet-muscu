@@ -460,7 +460,8 @@ async function conflictBetweenDevices(browser) {
   const bench = 'Développé couché (Barre)', video = 'https://youtu.be/runelift-bench';
   const errors = [];
   for (const page of [pc, phone]) page.on('pageerror', error => errors.push(error.message));
-  const pull = page => page.evaluate(() => { closeAll(); document.activeElement?.blur(); return pullForTest(); });
+  /* Attendre qu'aucun envoi automatique ne tourne : sinon cbSyncBackup rend false tout de suite (cause du test instable). */
+  const pull = async page => { await page.waitForFunction(() => !cbBusy); return page.evaluate(() => { closeAll(); document.activeElement?.blur(); return pullForTest(); }); };
   try {
     await connectDevices([pc, phone], records, url);
     await pc.evaluate(bench => {
