@@ -24,6 +24,7 @@ async function audit(browser, lang) {
     const reps = page.locator('#app [data-in="r"][data-e="0"][data-s="0"]');
     await weight.fill('45');
     await page.locator('#app button[data-act="ex-menu"][data-e="0"]').click();
+    await page.locator('#exmenu .xmrow[data-xm="side"] > summary').click();
     await page.locator('[data-act="side-set"][data-v="1"]').click();
     await page.locator('[data-act="side-enable"]:not([data-total])').click();
     await page.evaluate(() => { closeAll(); go('setp', {k: 'seance'}); });
