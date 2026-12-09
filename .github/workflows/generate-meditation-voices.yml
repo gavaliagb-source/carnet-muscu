@@ -1,0 +1,61 @@
+name: Générer les voix de méditation
+
+# Lancement à la main : onglet Actions → « Générer les voix de méditation » → Run workflow.
+# Crée les mp3 des voix guidées (fr-FR-DeniseNeural, en-US-JennyNeural, vitesse -15 %) avec edge-tts,
+# les ajoute dans assets/meditation/fr et assets/meditation/en, puis les pousse sur la branche choisie.
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Refaire tous les fichiers (sinon seulement ceux qui manquent)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: meditation-voices
+  cancel-in-progress: false
+
+jobs:
+  voix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Installer edge-tts
+        run: pip install edge-tts
+
+      - name: Générer les voix
+        run: |
+          if [ "${{ inputs.force }}" = "true" ]; then
+            python3 scripts/generate-meditation-audio.py --force
+          else
+            python3 scripts/generate-meditation-audio.py
+          fi
+          ls -la assets/meditation/fr assets/meditation/en
+
+      - name: Envoyer les fichiers
+        run: |
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/meditation
+          if git diff --cached --quiet; then
+            echo "Rien de nouveau : toutes les voix existent déjà."
+            exit 0
+          fi
+          git commit -m "Voix guidées de la méditation (edge-tts)"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Mettre le site à jour
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Reconstruction du site demandée autrement (prochain push)."

@@ -10684,6 +10684,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.18.1', display: 'v12.18-beta', fr: ['Respiration guidée : « Inspire. », « Retiens. », « Expire. » en version courte sur les phases de 5 secondes ou moins, pour que la voix ne déborde plus sur la phase suivante.'], en: ['Guided breathing: short “Breathe in.”, “Hold.”, “Breathe out.” on phases of 5 seconds or less, so the voice no longer runs into the next phase.']},
   {v: '12.18.0', display: 'v12.18-beta', fr: ['Méditation : 3 nouvelles ambiances (Détente profonde, Sanctuaire zen, Lumière douce), en boucle sans coupure, avec un fondu au départ, en pause et à la fin.', 'Voix guidée en français ou en anglais : accueil, détente du corps, rappels doux et phrase de fin en méditation libre ; « Inspire », « Retiens », « Expire » à chaque phase en respiration guidée.', 'Bouton « Ambiance » en séance : voix (marche et volume), ambiance (choix et volume), cloche et vibreur, réglables en direct.', 'Le choix en cours est lisible dans « Ambiance » et « Respire calmement » n’est plus coupé.'], en: ['Meditation: 3 new ambiences (Deep Relaxation, Zen Sanctuary, Soft Light), looping seamlessly, with a fade at start, on pause and at the end.', 'Voice guide in English or French: welcome, body scan, gentle reminders and an ending in free meditation; “Breathe in”, “Hold”, “Breathe out” at each phase in guided breathing.', '“Ambience” button during a session: voice (on/off and volume), ambience (choice and volume), bell and vibration, adjustable live.', 'The current choice is readable in “Ambience” and “Breathe gently” is no longer cut off.']},
   {v: '12.17.9', display: 'v12.17-beta', fr: ['Réglages plus propres : un seul interrupteur « Sons du jeu », disque de 1,25 affiché en entier, noms de Mes thèmes jamais coupés.', '« Mes infos » directement dans Réglages → Compte, et le Mode test replié.', 'Politique de confidentialité plus lisible sur téléphone : une carte par donnée et un en-tête avec retour.'], en: ['Cleaner Settings: a single "Game sounds" switch, the 1.25 plate shown in full, My themes names never cut off.', '"My info" right in Settings → Account, and Test mode folded.', 'Privacy policy easier to read on a phone: one card per data item and a header with a back button.']},
   {v: '12.17.8', display: 'v12.17-beta', fr: ['Séance : le menu d’un exercice montre ses réglages en lignes « réglage : valeur », qui s’ouvrent au toucher.', 'Calculateur de disques : choix 2 côtés / 1 seul côté plus net, résumé « À mettre » et barre dessinée à l’horizontale.', 'Ajouter un exercice : recherche avec loupe, filtres compacts et grandes vignettes.'], en: ['Workout: the exercise menu shows its settings as "setting: value" rows that open on tap.', 'Plate calculator: clearer both sides / one side choice, a "Load" summary and a horizontal bar drawing.', 'Add exercise: search with a magnifier, compact filters and larger thumbnails.']},
@@ -11803,6 +11804,8 @@ const BREATH = {
   '478': {n: ['Détente 4-7-8', '4-7-8 relaxation'], min: 5, ic: 'moon', ph: [['in', 4], ['hold', 7], ['out', 8]], d: ['4 s inspire · 7 s retiens · 8 s expire', '4 s in · 7 s hold · 8 s out'], g: ['Calme & sommeil', 'Calm & sleep']}
 };
 const BR_ORDER = ['coh', 'box', '478']; /* ordre d'affichage (une clé « 478 » passerait sinon devant les autres) */
+/* Voix de la respiration : phrase courte si la phase dure 5 s ou moins (sinon la phrase longue déborde sur la phase suivante) */
+const brVoKey = (k, sec) => (k === 'in' ? 'inspire' : k === 'out' ? 'expire' : 'retiens') + (sec <= 5 ? '_court' : '');
 const BR_TXT = {in: ['Inspire', 'Breathe in'], hold: ['Retiens', 'Hold'], out: ['Expire', 'Breathe out'], rest: ['Retiens', 'Hold']};
 const medVol = (v, d) => Number.isFinite(+v) && v !== null && v !== '' ? Math.max(0, Math.min(100, Math.round(+v))) : d;
 const medPref = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('rl-med') || '{}') || {}; } catch (e) {}
@@ -11868,6 +11871,7 @@ const MedAmb = (() => {
 const MED_VO_DIR = 'assets/meditation/';
 const MED_VO = {intro: ['Installe-toi confortablement. Relâche les épaules et ferme doucement les yeux.', 'Get comfortable. Relax your shoulders and gently close your eyes.'],
   inspire: ['Inspire lentement par le nez.', 'Breathe in slowly through your nose.'], retiens: ['Retiens doucement ta respiration.', 'Gently hold your breath.'],
+  inspire_court: ['Inspire.', 'Breathe in.'], retiens_court: ['Retiens.', 'Hold.'], expire_court: ['Expire.', 'Breathe out.'], /* phases de 5 s ou moins */
   expire: ['Expire longuement par la bouche et laisse partir la tension.', 'Exhale slowly through your mouth and let the tension go.'],
   scan_tete: ['Desserre la mâchoire, relâche le front et les yeux.', 'Unclench your jaw, and soften your forehead and eyes.'],
   scan_epaules: ['Laisse tes épaules tomber lourdement, loin de tes oreilles.', 'Let your shoulders drop heavily, away from your ears.'],
@@ -11980,7 +11984,7 @@ function medStart(kind) {
   closeAll(); ensureAudio(); MedVoice.stop(); MedVoice.unlock();
   medp = {kind, name: br ? T(...br.n) : T('Méditation libre', 'Free meditation'), dur: (br ? br.min : p.dur) * 60000, t0: Date.now(), acc: 0, run: Date.now(), bells: 0, ph: -1};
   medp.cues = br ? [] : medCues(medp.dur);
-  if (p.voice) MedVoice.preload(br ? ['inspire', 'retiens', 'expire', 'fin'] : [...new Set(medp.cues.map(x => x[1]).concat('fin'))]);
+  if (p.voice) MedVoice.preload(br ? [...new Set(br.ph.map(([k, sec]) => brVoKey(k, sec))), 'fin'] : [...new Set(medp.cues.map(x => x[1]).concat('fin'))]);
   modal(`<div id="medbox"></div>`, {id: 'medplayer', onclose: medStop});
   tmWakeOn();
   if (p.bell !== 'none') medBell(br ? .6 : 1);
@@ -12024,7 +12028,7 @@ function medTick() {
     const orb = document.getElementById('mdorb'), glow = document.getElementById('mdglow');
     if (orb) orb.style.transform = `scale(${sc.toFixed(4)})`; if (glow) glow.style.transform = `scale(${(sc * 1.12).toFixed(4)})`;
     const ph = Math.floor(el / cyc) * 10 + i;
-    if (ph !== medp.ph) { if (medp.run) { if (medp.ph >= 0 && medPref().vib) haptic(k === 'in' ? 40 : [25, 60, 25]); MedVoice.say(k === 'in' ? 'inspire' : k === 'out' ? 'expire' : 'retiens'); } medp.ph = ph; }
+    if (ph !== medp.ph) { if (medp.run) { if (medp.ph >= 0 && medPref().vib) haptic(k === 'in' ? 40 : [25, 60, 25]); MedVoice.say(brVoKey(k, sec)); } medp.ph = ph; }
     set('mdph', medp.run ? T(...BR_TXT[k]) : T('En pause', 'Paused')); set('mdcnt', String(Math.max(1, Math.ceil(sec - (pos - t) / 1000))));
   } else {
     set('mdbig', stMmss((dur ? left : el) / 1000)); set('mdsub', dur ? `${Math.round(dur / 60000)} min` : T('Sans limite', 'No limit'));

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Voix guidées de la Méditation (12.18.0).
 
-Génère les 12 segments en français (fr-FR-DeniseNeural) et en anglais (en-US-JennyNeural), voix féminine, vitesse -15 %,
+Génère les 15 segments (dont 3 courts pour les phases de respiration de 5 s ou moins) en français (fr-FR-DeniseNeural) et en anglais (en-US-JennyNeural), voix féminine, vitesse -15 %,
 dans assets/meditation/fr/ et assets/meditation/en/ (mêmes noms de fichiers dans les deux langues).
 L'appli lit ces fichiers ; s'il en manque un, elle prend la voix du téléphone, puis se tait sans erreur.
 
-Usage, depuis la racine du dépôt :
+Sur GitHub : onglet Actions → « Générer les voix de méditation » → Run workflow (le fichier .github/workflows/generate-meditation-voices.yml
+lance ce script et pousse les mp3). Usage local, depuis la racine du dépôt :
     pip install edge-tts
     python3 scripts/generate-meditation-audio.py          # crée seulement les fichiers manquants
     python3 scripts/generate-meditation-audio.py --force  # refait tout
@@ -21,6 +22,9 @@ LINES = {
     'intro': ("Installe-toi confortablement. Relâche les épaules et ferme doucement les yeux.", "Get comfortable. Relax your shoulders and gently close your eyes."),
     'inspire': ("Inspire lentement par le nez.", "Breathe in slowly through your nose."),
     'retiens': ("Retiens doucement ta respiration.", "Gently hold your breath."),
+    'inspire_court': ("Inspire.", "Breathe in."),
+    'retiens_court': ("Retiens.", "Hold."),
+    'expire_court': ("Expire.", "Breathe out."),
     'expire': ("Expire longuement par la bouche et laisse partir la tension.", "Exhale slowly through your mouth and let the tension go."),
     'scan_tete': ("Desserre la mâchoire, relâche le front et les yeux.", "Unclench your jaw, and soften your forehead and eyes."),
     'scan_epaules': ("Laisse tes épaules tomber lourdement, loin de tes oreilles.", "Let your shoulders drop heavily, away from your ears."),

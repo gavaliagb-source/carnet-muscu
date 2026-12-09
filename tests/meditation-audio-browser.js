@@ -87,7 +87,8 @@ const st = page => page.evaluate(() => { const s = MedAmb._state(); return {play
       await page.evaluate(() => { _said.length = 0; medStart('box'); });
       await page.waitForTimeout(250);
       for (const ms of [4200, 8200, 12200]) { await page.evaluate(ms => { medp.acc = ms; medp.run = Date.now(); }, ms); await page.waitForTimeout(200); }
-      assert.deepEqual(await page.evaluate(() => _said), ['inspire', 'retiens', 'expire', 'retiens']);
+      assert.deepEqual(await page.evaluate(() => _said), ['inspire_court', 'retiens_court', 'expire_court', 'retiens_court'], 'phrases courtes sur les phases de 4 s');
+      assert.deepEqual(await page.evaluate(() => BREATH['478'].ph.map(([k, sec]) => brVoKey(k, sec))), ['inspire_court', 'retiens', 'expire'], '4-7-8 : courte à 4 s, longues à 7 et 8 s');
       s = await st(page); assert.ok(s.playing, 'ambiance pendant la respiration');
       await page.click('[data-act="med-aud"]');
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#medaud .tgl')].map(t => t.dataset.medtg)), ['voice', 'bell', 'vib']);
