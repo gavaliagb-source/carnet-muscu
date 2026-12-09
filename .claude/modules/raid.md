@@ -2,19 +2,20 @@
 
 ## Fichiers clés
 - `raid-engine.js` : moteur pur commun au navigateur et aux tests (paliers, dégâts ; n'altère jamais ses entrées).
-- `raid-tactics.js` : règles v10.1 (réactions élémentaires, boss tactiques).
+- `raid-tactics.js` : réactions élémentaires, boss tactiques, familiers (toujours actifs depuis la 12.19).
 - `raid-talents.js` : choix de talents par classe et par niveau.
-- `raid-familiars.js` : familiers, humeurs, consommables, butin (règles v10.2).
+- `raid-familiars.js` : familiers, humeurs, consommables, butin.
 - `raid-beta.js` : lien avec l'état de l'appli et les raids partagés dans Firestore (cache, écoute, transactions).
-- `index.html` « Raid de guilde : tes séances donnent de l'énergie… » : `raidCard()`, `raAttack()`, `raShare()`, sons `RAID_SND`.
+- `index.html` « Raid de guilde : tes séances donnent de l'énergie… » : `raidCard()`, `raAttack()`, `raShare()`, `raidState()` (toujours le raid partagé).
 - `firestore.rules` : bloc Raid (contrôle des écritures, sondes de diagnostic).
-- `runelift-config.js` : `CURRENT_RAID_RULES_VERSION`, `RAID_BETA_START_WEEK`.
+- `runelift-config.js` : `CURRENT_RAID_RULES_VERSION` (`v10_2_beta`, seule version jouée : `RaidEngine.supported()`).
 
 ## Points d'entrée
 - Vue : `vGRaid` ; mini-barre de raid et aide intégrée.
 
 ## Dépendances
 - Musculation : énergie et butin viennent des séances.
+- Méditation, étirements : l'attaque « Méditation » (+2 énergie) demande une activité du jour (`RuneliftV2.activeToday` : `S.medLog`, `S.stretchLog` ou `S.history`).
 - Héros : classe, talents, arme, attributs. Compagnon : pouvoir du familier.
 - Guilde : document de raid partagé, chat du raid.
 - Notifications : rappel « le raid finit demain » (`push.yml`).
@@ -26,3 +27,4 @@
 - Ne changer la version des règles de raid que si la mécanique change.
 - Avant d'écrire : pas de NaN, Infinity ni −0 (refusés par les règles).
 - Une règle modifiée dans le dépôt n'est active qu'après publication dans la console Firebase.
+- Runelift 2.0 phase 1 (12.19) : l'ancien raid local (`S.raidW`, règles v10.0 et v10.1, raid anticipé) est supprimé ; un document resté sur une autre version n'est jamais modifié (« mise à jour requise »). `firestore.rules` cite encore v10_0/v10_1 : sans effet, à nettoyer à la prochaine publication manuelle.

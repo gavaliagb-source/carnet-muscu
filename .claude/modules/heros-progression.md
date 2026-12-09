@@ -5,7 +5,8 @@
 - `index.html` « Classes (v9.93) », « Classe du joueur » : `clsCur()`, `pclMast()`, portraits `cls/`.
 - `index.html` « Arbre du héros (9.190) » : attributs, talents, pouvoir ultime (`attrOpen()`, `ATTR`).
 - `index.html` « Arbre de talents de classe », « Pouvoirs de classe », « Histoire de classe ».
-- `index.html` « Forge » (éclats, armes +1 à +10), « Équipement » ; images `wp/`.
+- `index.html` « Forge » (armes +1 à +10), « Équipement » ; images `wp/`. Depuis la 12.19 : éclats = `S.mats.ore` (`fgLeft()`, `matAdd`), niveau d'arme = `S.inv.weapons[nom].lv` (`fgLv`), arme équipée = `S.inv.equipped.weapon`, Pierres d'oubli = `S.mats.soulStone`.
+- `runelift-v2.js` : modèle v2 (`migrateToV2`, `S.mats`, `S.village`, `S.inv`, `S.familiars`) et récompenses d'activité (`actReward`) ; côté appli : `migrateToV2(s)`, `actGrant()`, `actWorkout()`.
 - `index.html` « Saison : XP gagnée pendant le mois seulement », « Écran « Rang supérieur » ».
 - `index.html` « Récompenses de la Guilde : titres, thèmes et cadres », « L'Armurerie », « Guilde+ » (ensembles, carte de héros) ; images `frm/`, `ban/`, `emb/`.
 - `index.html` « Économie v2 (9.188) » : l'XP ne vient que des séances et des records.
@@ -14,10 +15,10 @@
 - Vues : `vGHero`, `vGSeason`, `vGArmory`, `vShadows`.
 
 ## Dépendances
-- Musculation : XP et éclats viennent de `finishWorkout`.
+- Musculation, Cardio, Étirements, Méditation : `actGrant()` donne matériaux et XP du familier ; Étirements et Méditation donnent aussi 30 XP et 5 Or (2 par jour chacun, 2 min au moins).
 - Raid : classe, talents (`raid-talents.js`), arme et attributs fixent les dégâts.
 - Donjon roguelite : `sheet()` lit niveau, attributs, arme, classe.
 - Économie : achats et coffres donnent armes et cosmétiques.
 
 ## Tests
-- `tests/ux.test.js`, `tests/ux-browser.js`, `tests/raid-tactics.test.js` (talents), `tests/en-scan.js`.
+- `tests/runelift-v2.test.js`, `tests/v2-browser.js`, `tests/ux.test.js`, `tests/ux-browser.js`, `tests/raid-tactics.test.js` (talents), `tests/en-scan.js`.

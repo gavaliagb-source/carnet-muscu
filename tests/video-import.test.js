@@ -22,7 +22,7 @@ function block(prefix) {
 const NAMES = ['const TMS =', 'const tmN =', 'function tmBlocks(', 'function tmSeq(', 'const STF_H =', 'function stFreeTimer(', 'function vidSec(', 'const vidMmss =',
   'function ytId(', 'function ytAt(', 'const vidNorm =', 'function vidVol(', 'function vidSides(', 'function vidJson(', 'function vidPick(', 'function vidParse(',
   'function vidToStretch(', 'function vidToRoutine(', 'function vidPrompt(', 'const REST_OPTS =',
-  'function sameData(', 'const dataObject =', 'const CB_LIST_KEYS =', 'const CB_BALANCES =', 'function mergeSnapshotValue('];
+  'function sameData(', 'const dataObject =', 'const CB_LIST_KEYS =', 'const CB_BALANCES =', 'const CB_HIGHEST =', 'function mergeSnapshotValue('];
 const lib = (lang = 'fr') => vm.runInNewContext(NAMES.map(block).join('\n') +
   '\n({tmSeq, stFreeTimer, vidSec, vidMmss, ytId, ytAt, vidVol, vidSides, vidJson, vidParse, vidToStretch, vidToRoutine, vidPrompt, mergeSnapshotValue, STF_H})',
   {T: (fr, en) => lang === 'en' ? en : fr, norm: s => String(s).toLowerCase(), URL});

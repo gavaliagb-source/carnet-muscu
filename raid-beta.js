@@ -4,8 +4,6 @@ let raidBetaWatch = null, raidBetaBusy = false;
 
 function raidBetaContext(week) {
   const saved = S.raidBetaSessions?.[week];
-  if (!RaidEngine.usesBeta(week, S.raidW?.[week]?.rulesVersion)) return null;
-  if (!saved && S.raidW?.[week]?.log?.length) return null;
   if (saved?.guildId) return {week, guildId: saved.guildId, id: week, playerId: saved.playerId};
   if (saved) return saved;
   const uid = fbMe()?.uid || (fbIs(FRS().file || '') ? FRS().file.slice(3) : '');
@@ -25,9 +23,9 @@ const raidBetaDoc = c => c.guildId
   ? fbDb().collection('guilds').doc(c.guildId).collection('raidWeeks').doc(c.week)
   : fbDb().collection('friendRaidWeeks').doc(c.id);
 const raidBetaStored = c => c.local ? S.raidBetaSolo?.[c.week] : raidBetaCache.get(raidBetaKey(c));
-const raidTacticalUpdate = state => (state.rulesVersion === 'v10_1_beta' || state.rulesVersion === 'v10_2_beta')
-  && (typeof RaidTactics === 'undefined' || typeof ctSelected !== 'function' || !RaidEngine.usesTactics
-    || (state.rulesVersion === 'v10_2_beta' && (typeof RaidFamiliars === 'undefined' || !RaidEngine.usesFamiliars)));
+/* Vrai quand ce client ne peut pas jouer ce raid : règles d'une autre version, ou un module de raid pas chargé */
+const raidTacticalUpdate = state => !RaidEngine.supported(state.rulesVersion)
+  || typeof RaidTactics === 'undefined' || typeof RaidFamiliars === 'undefined' || typeof ctSelected !== 'function';
 const raidTacticalDoc = (playerId, day) => fbDb().collection('raidTacticalUsers').doc(playerId).collection('days').doc(day);
 /* 10.5.8 : Firestore enregistre NaN, Infinity et -0 comme décimaux, que les règles refusent. Le client les remplace avant l'écriture. */
 function raidBetaClean(value) {
@@ -57,7 +55,7 @@ function raidBetaRows(c, state) {
     const me = id === c.playerId, direct = p?.directDamage || 0, resonance = p?.resonanceTriggeredByOthers || 0;
     const member = guild?.mem?.find(m => m.uid === id);
     const friend = frData['fb:' + id]?.d;
-    const activity = me ? raDays(c.week, state.bossId === 4 && RaidEngine.usesTactics?.(state)) : member?.ra?.wk === c.week ? member.ra.ds : cardRa(friend, c.week)?.ds;
+    const activity = me ? raDays(c.week, state.bossId === 4) : member?.ra?.wk === c.week ? member.ra.ds : cardRa(friend, c.week)?.ds;
     return {id, me, n: me ? T('Moi', 'Me') : names.get(id) || p?.name || T('Aventurier', 'Adventurer'),
       r: direct, e: direct + resonance, resonance, cl: me ? clsCur() : p?.classId || member?.cl,
       ra: {ds: [...new Set([...(activity || []), ...(p?.days || [])])], h: p?.hits || []}};
@@ -66,10 +64,9 @@ function raidBetaRows(c, state) {
 
 function raidBetaSnapshot(c, base = raidBetaStored(c) || raidBetaEmpty(c), now = Date.now()) {
   const activity = raidBetaRows(c, base);
-  const v12 = RaidEngine.usesFamiliars?.(base);
-  const familiar = v12 && !raidTacticalUpdate(base) && raidFamiliarProfile(base, c.playerId, now);
+  const familiar = !raidTacticalUpdate(base) && raidFamiliarProfile(base, c.playerId, now);
   const liveBear = familiar?.id === 'ours' && familiar.rank === 2;
-  const cover = v12 ? [
+  const cover = familiar ? [
     ...Object.entries(base.players).flatMap(([id, p]) => liveBear && id === c.playerId ? [] : p.bearRestDays || []),
     ...raidBearDays(base, familiar, now)
   ] : [];
@@ -147,11 +144,9 @@ function raidChestEnergy(week, beforeDay = '') {
 function raidBetaEnergy(st, now = Date.now()) {
   const {week, playerId} = st.context, p = st.state.players[playerId];
   const bonus = (S.raBon?.wk === week ? +S.raBon.n || 0 : 0) + raidChestEnergy(week);
-  const penalty = RaidEngine.usesFamiliars?.(st.state)
-    ? Object.values(raidStrikeProtection(st)).reduce((sum, kind) => sum + RaidFamiliars.strikeLoss(kind, RA_STRIKE), 0)
-    : Object.entries(S.raHitD || {}).filter(([key, value]) => key.startsWith(week + ':') && value === 'h').length * RA_STRIKE;
+  const penalty = Object.values(raidStrikeProtection(st)).reduce((sum, kind) => sum + RaidFamiliars.strikeLoss(kind, RA_STRIKE), 0);
   const bear = Math.max(p?.bearEnergy || 0, raidBearEnergy(st, now));
-  return Math.max(0, raEarn(week, !RaidEngine.usesTactics?.(st.state), undefined, bear) + bonus + (p?.received || 0) - penalty - (p?.spent || 0));
+  return Math.max(0, raEarn(week, undefined, bear) + bonus + (p?.received || 0) - penalty - (p?.spent || 0));
 }
 
 function raidFamiliarAttack(st, now) {
@@ -176,7 +171,7 @@ function raidFamiliarAttack(st, now) {
     companionElement: familiar.bond && validElement(element) ? element : '', bossWeakness: weakness,
     companionBond: familiar.bond, yesterday, cardioToken, curseDay: st.curseDay, healAttempt: st.healAttempt,
     bearRestDays: raidBearDays(state, familiar, now), bearEnergy, strikeProtection: strikes,
-    ambushEnergy: familiar.id === 'fantome' && familiar.ultimate ? raEarn(context.week, false, midnight, p?.bearEnergy || 0) + raidChestEnergy(context.week, day)
+    ambushEnergy: familiar.id === 'fantome' && familiar.ultimate ? raEarn(context.week, midnight, p?.bearEnergy || 0) + raidChestEnergy(context.week, day)
       + scrollEnergy - oldSpend - yesterdayPenalty : 0};
 }
 
@@ -215,8 +210,8 @@ function raidBetaAction(st, key, now, consumable = '') {
   if (!atk || !(raList(clsCur()).includes(key) || (weapon && key === wpAtkK()) ||
       (key === 'rf' && p?.directDamage >= RAID_SOLO_CAP && rallyCount < 3))) return null;
   if (raidTacticalUpdate(state) || now >= state.endsAt || (weapon && p?.weaponDay === day)) return null;
-  const effect = atk[4], value = atk[5], tactical = RaidEngine.usesTactics?.(state);
-  if (effect === 'med' && (p?.meditationDay === day || !S.history.some(h => dkey(h.date) === day))) return null;
+  const effect = atk[4], value = atk[5];
+  if (effect === 'med' && (p?.meditationDay === day || !RuneliftV2.activeToday(S, day, dkey))) /* 12.19 : la méditation (S.medLog), les étirements et les séances comptent */ return null;
   const target = effect === 'gift' && st.rows.filter(r => !r.me).sort((a, b) => a.e - b.e)[0];
   if (effect === 'gift' && !target) return null;
   const bi = state.bossId, nominal = atk[2], cost = effect === 'med' ? -value : effect === 'refund' ? nominal - value : nominal;
@@ -224,30 +219,28 @@ function raidBetaAction(st, key, now, consumable = '') {
   const trait = bi === 1 ? (nominal >= 15 ? 1.2 : nominal <= 5 ? .8 : 1)
     : bi === 2 && raUnder() ? .5 : bi === 3 && effect === 'trap' ? 1.25
     : bi === 4 && ['m1', 'm2', 'gm', 'gm3'].includes(key) ? 1.3 : 1;
-  const equipped = eqCur(!tactical);
-  const v12 = RaidEngine.usesFamiliars?.(state);
-  if (consumable && (!v12 || !RaidFamiliars.hasItem(consumable) || !invN(consumable) || S.raidTacticalClaims?.[day])) return null;
-  const rawPersonal = attrB.dmg(!tactical) + (equipped?.bon || 0)
-    + (v12 ? st.familiar.bond + st.familiar.affinity : compRaidB(!tactical) + compElB(bi));
+  const equipped = eqCur();
+  if (consumable && (!RaidFamiliars.hasItem(consumable) || !invN(consumable) || S.raidTacticalClaims?.[day])) return null;
+  const rawPersonal = attrB.dmg() + (equipped?.bon || 0) + st.familiar.bond + st.familiar.affinity;
   const scale = {nominal, damagePerEnergy: RA_PT, multiplier: raMult(key, now), team: st.team,
     party: st.party, trap: st.trap, personal: raBon(rawPersonal), elixir: forceB(), curse: st.curse};
   const damage = RaidEngine.scaleDamage(scale);
   const baseCrit = effect === 'crit' ? value : clsCur() === 'mr' ? .2 : .1;
-  const critBonus = attrB.crit(!tactical);
-  const critChance = (baseCrit + Math.min(.25, critBonus)) * raCritMult(bi, context.week);
-  const tactics = tactical ? {
+  const critBonus = attrB.crit();
+  const critChance = (baseCrit + Math.min(.25, critBonus)) * raCritMult(bi);
+  const tactics = {
     ...(st.tacticalProfile ||= raidTacticalProfile(state, now)),
     talents: ctSelected().map(o => o[5]),
     nominal, baseCrit, critBonus, rawPersonal, scale, trap: st.trap,
     weaponElement: RaidTactics.elements[wpAtkK()], forgeLevel: equipped?.fl || 0
-  } : {};
-  const pet = v12 ? (st.familiarAttack ||= raidFamiliarAttack(st, now)) : null;
-  const oilElement = pet && (tactics.weaponElement || (RaidFamiliars.validMark(st.familiar.element) ? st.familiar.element : ''));
+  };
+  const pet = st.familiarAttack ||= raidFamiliarAttack(st, now);
+  const oilElement = (tactics.weaponElement || (RaidFamiliars.validMark(st.familiar.element) ? st.familiar.element : ''));
   const action = {key, attackerId: playerId, classId: clsCur(), name: myNm().slice(0, 24), day, now, weapon,
     cost, effect, value, targetId, damage, critChance, trait: effect === 'pierce' ? Math.max(1, trait) : trait,
     criticalTrait: bi === 3 ? 1.25 : effect === 'pierce' ? Math.max(1, trait) : trait, ...tactics,
-    ...(v12 ? {...pet, consumable, oilElement} : {})};
-  return v12 && RaidFamiliars.actionError(p, action) ? null : action;
+    ...pet, consumable, oilElement};
+  return RaidFamiliars.actionError(p, action) ? null : action;
 }
 
 function raidBetaPreview(c, key, consumable = '') {
@@ -279,20 +272,7 @@ function raidBetaAsk(key) {
   const c = raidBetaContext(wkKey(new Date())), preview = c && raidBetaPreview(c, key);
   if (!preview) { raidBetaRefuse(key, T('Cette attaque est indisponible.', 'This attack is unavailable.')); return; }
   if (!preview.enough) { raidBetaRefuse(key, T('Pas assez d’énergie de raid. Fais une séance pour en regagner.', 'Not enough raid energy. Train to earn more.')); return; }
-  if (RaidEngine.usesFamiliars?.(raidBetaStored(c) || raidBetaEmpty(c))) return raidFamiliarConfirm(c, key, preview);
-  const {direct, resonance, cost, guard, attack} = preview;
-  const range = ([a, b]) => a === b ? a.toLocaleString(LOC()) : `${a.toLocaleString(LOC())}–${b.toLocaleString(LOC())}`;
-  const text = T(`Dégâts estimés ${range(direct)} · Résonance ${range(resonance)}.`,
-    `Estimated damage ${range(direct)} · Resonance ${range(resonance)}.`);
-  const warning = guard ? attack.talents?.includes('ironBlood')
-    ? T(' La Garde laisse passer 70 % des dégâts du coup bloqué.', ' Guard lets 70% of the guarded hit through.')
-    : T(' La Garde peut réduire un coup de moitié.', ' Guard can halve one hit.')
-    : attack.effect === 'pure' ? T(' Désactive la Garde pendant 24 h.', ' Disables Guard for 24 h.')
-    : raidBetaSnapshot(c).state.isGuardActive && ['unblk', 'pierce'].includes(attack.effect)
-      ? T(' Cette attaque brise la Garde.', ' This attack breaks Guard.') : '';
-  const spend = range(cost);
-  const price = cost[0] > 0 ? T(` Coût de ${spend} en énergie.`, ` Costs ${spend} energy.`) : '';
-  askConfirm(text + warning + price, raName(key)).then(ok => { if (ok) raidBetaAttack(c, key); });
+  raidFamiliarConfirm(c, key, preview);
 }
 
 function raidFamiliarConfirm(c, key, base) {
@@ -326,7 +306,6 @@ function raidFamiliarConfirm(c, key, base) {
 }
 
 function raidReconcileTactics(c, state) {
-  if (!RaidEngine.usesFamiliars?.(state)) return;
   for (const [day, item] of Object.entries(state.players[c.playerId]?.tacticalUses || {})) raidClaimItem(day, item);
 }
 
@@ -345,7 +324,7 @@ async function raidBetaAttack(c, key, consumable = '') {
   try {
     const rolls = [Math.random(), Math.random()];
     const play = base => {
-      if (!RaidEngine.usesBeta(c.week, base.rulesVersion)) return null;
+      if (!RaidEngine.supported(base.rulesVersion)) return null;
       const now = Math.max(Date.now(), base.updatedAt);
       const st = raidBetaSnapshot(c, base, now), attack = raidBetaAction(st, key, now, consumable);
       if (!attack) return null;
@@ -458,7 +437,7 @@ async function raidBetaAttack(c, key, consumable = '') {
 }
 
 function raidBetaReward(c, raw) {
-  if (!raw || !RaidEngine.usesBeta(c.week, raw.rulesVersion)) return;
+  if (!raw || !RaidEngine.supported(raw.rulesVersion)) return;
   const st = raidBetaSnapshot(c, raw);
   const {gold, chests} = RaidEngine.rewards(st.state, c.playerId, Date.now());
   if (gold) giveGold('rkill', c.week, gold, gold === 15 ? T('Coup de grâce · +15 Or', 'Finishing blow · +15 Gold') : T('Coup de grâce combiné · +10 Or', 'Combined finishing blow · +10 Gold'));
@@ -635,7 +614,7 @@ function raidBetaCard(st) {
   const fmt = n => n.toLocaleString(LOC());
   const boss = RAID_BOSS[bi], weak = EL[RA_WEAK[bi]];
   const updateNeeded = raidTacticalUpdate(state);
-  const tactical = !updateNeeded && RaidEngine.usesTactics?.(state);
+  const tactical = !updateNeeded;
   const tacticsText = () => [
     T('Garde tous les 2 coups. Briser ou désactiver sa Garde ouvre une Brèche de 24 h.', 'Guard readies every 2 hits. Breaking or disabling it opens a Breach for 24h.'),
     T('+25 % de dégâts à 15 énergie ou plus, −25 % à 5 ou moins. Les réactions déclenchent la Surchauffe.', '+25% damage at 15 or more energy, −25% at 5 or less. Reactions trigger Overheat.'),

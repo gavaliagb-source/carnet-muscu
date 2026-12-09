@@ -233,11 +233,9 @@ test('Huile, Philtre, Cor, recettes et récompenses par rareté', () => {
 
 test('Schéma Firestore v10.2 et reçu quotidien atomique, validation statique', () => {
   const rules = fs.readFileSync(path.join(__dirname, '../firestore.rules'), 'utf8');
-  const v11 = Raid.createRaid(week, 0, end, 'v10_1_beta');
-  for (const field of Object.keys(raid()).filter(k => !(k in v11))) assert.match(rules, new RegExp('\\b' + field + '\\b'));
+  for (const field of ['infestationUntil', 'dispelledCurseDay', 'tacticalDay']) { assert.ok(field in raid(), field); assert.match(rules, new RegExp('\\b' + field + '\\b')); }
   const updated = hit(raid(), 'panda', {consumable: 'horn'}).state;
-  const sameBefore = hit(v11).state;
-  for (const key of Object.keys(updated.players.a).filter(key => !(key in sameBefore.players.a))) {
+  for (const key of ['familiarRank', 'familiarRankDay', 'activityDays', 'dailyNetEnergy', 'bearRestDays', 'strikeProtection', 'bearEnergy'].filter(key => key in updated.players.a)) {
     assert.match(rules, new RegExp('\\b' + key + '\\b'), 'Champ du joueur absent: ' + key);
   }
   assert.match(rules, /v10_2_beta' && raidFamiliars/);
@@ -247,6 +245,5 @@ test('Schéma Firestore v10.2 et reçu quotidien atomique, validation statique',
   assert.match(rules, /str\(entry\.summary, 3\)/);
   assert.match(rules, /p\.familiarRank in \[0, 1, 2\],\s*raidDay\(p\.familiarRankDay\)/);
   assert.match(rules, /state\.nextHitCritChance in \[null, 0\.75\]\s*\|\| \(familiars && state\.nextHitCritChance == 0\.9375\)/);
-  assert.equal(v11.rulesVersion, 'v10_1_beta');
-  assert.equal(hit(v11, 'panda', {consumable: 'horn'}).state.pending.length, 0);
+  assert.ok(Object.keys(updated.players.a).includes('familiarRank'));
 });

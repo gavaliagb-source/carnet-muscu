@@ -18,8 +18,8 @@
 - Notifications : nouveau stock du marchand le lundi (`push.yml`).
 
 ## Tests
-- `tests/ux.test.js`, `tests/ux-browser.js`, `tests/data-integrity.js` (soldes fusionnés : `CB_BALANCES`).
+- `tests/ux.test.js`, `tests/ux-browser.js`, `tests/data-integrity.js` (soldes fusionnés : `CB_BALANCES`, dont `mats.*`).
 
 ## Pièges
-- Une seule monnaie : ne pas réintroduire de fragments ni une seconde devise.
+- Une seule monnaie : ne pas réintroduire de fragments ni une seconde devise. Les matériaux (`S.mats` : `ore`, `wood`, `herb`, `raidCore`, `soulStone`) ne s'achètent pas : ils viennent des activités (12.19), et se voient dans le Sac (`matsRow()`).
 - Ne jamais écrire « gratuit » comme promesse.

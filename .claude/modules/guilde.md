@@ -22,4 +22,5 @@
 
 ## Pièges
 - Mise à jour ciblée de la fiche de guilde pour ne pas écraser le chat.
+- Blasons et emblèmes (12.19) : identifiants en noms (`swords`, `tower`, `aven`…, liste `GLD_CREST`) ; les anciens émojis enregistrés sont lus par `embKey()`. Toujours passer par `embKey()` avant d'afficher un `emb` venu de Firestore.
 - Toute nouvelle donnée de fiche demande une règle dans `firestore.rules`, publiée à la main.

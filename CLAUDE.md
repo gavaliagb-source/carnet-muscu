@@ -39,17 +39,20 @@ Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 | Raid de guilde | `raid-engine.js`, `raid-tactics.js`, `raid-beta.js` ; `vGRaid` | `.claude/modules/raid.md` |
 | Donjon roguelite (Runes, dés) | `rogue-engine.js`, `rogue-ui.js` (`RogueUI.open`) | `.claude/modules/donjon-roguelite.md` |
 | Jeu hebdo et lore | `index.html` : `weekDungeon`, « Boss du mois », `vGQuests`, `vBestiary` | `.claude/modules/jeu-hebdo-lore.md` |
-| Infra, tests, site vitrine | `runelift-config.js`, `.github/workflows/`, `tests/`, `runelift.html` | `.claude/modules/infra-tests.md` |
+| Infra, tests, site vitrine | `runelift-config.js`, `runelift-v2.js`, `.github/workflows/`, `tests/`, `runelift.html` | `.claude/modules/infra-tests.md` |
 
 ## Ponts transversaux
-- **État global `S`** (`index.html`, « État ») : un seul objet, stocké dans le navigateur. Clés principales : `settings`, `routines`, `stretchLog`, `medLog`, `folders`, `history`, `active`, `body`, `chests`, `guild`, `cloud`, `rogue`. Tout module lit et écrit `S`, puis appelle `save()`.
+- **État global `S`** (`index.html`, « État ») : un seul objet, stocké dans le navigateur. Clés principales : `settings`, `routines`, `stretchLog`, `medLog`, `folders`, `history`, `active`, `body`, `chests`, `guild`, `cloud`, `rogue`, et le modèle v2 (Runelift 2.0) : `mats`, `village`, `inv`, `familiars`, `act`. Tout module lit et écrit `S`, puis appelle `save()`.
 - **Navigation commune** : `VIEWS`, `go()`, `setRoot()`, `render()`, boutons `data-act` → `onClickAct`. Le donjon a sa propre boucle (`data-rg` dans `rogue-ui.js`).
 - **`GAME()`** : vrai si le mode « Carnet + Aventure » est actif. Sans lui, aucun module de jeu ne doit s'afficher ni payer.
+- **Modèle v2** (`runelift-v2.js`, appelé par `migrate()` → `migrateToV2()`) : `S.mats` (`ore` = éclats de forge, `wood`, `herb`, `raidCore`, `soulStone` = Pierres d'oubli), `S.village` (7 bâtiments, niveaux 0 à 5), `S.inv` (objets du sac à plat + `weapons`, `armors`, `rings`, `equipped`, `presets`), `S.familiars` (XP du familier ; `S.comp` reste la source des écrans).
+- **Activité → jeu** (`actGrant`, règles dans `RuneliftV2.actReward`) : Muscu (`finishWorkout`), Cardio (`finishWorkout`, `cvSave`, `hcxAdd` du jour), Étirements (`stFinish`, `stfLog`) et Méditation (`medFinish`) donnent matériaux et XP du familier ; spécialités : Muscu `ore`, Cardio `wood`, Étirements et Méditation `herb` (+ 30 XP, 5 Or, 1 Clé ; 2 par jour chacun).
 - **Séance → jeu** (`finishWorkout`) : XP du héros, coffre de séance (`chestFill`), énergie et butin du raid, cœurs du compagnon, éclats de Forge, quêtes, et 1 Clé de donjon (`rogueKey(session)`, séance de 3 séries ou plus).
 - **Fiche du héros → donjon** : `sheet()` dans `rogue-ui.js` lit niveau (`hunter`), attributs, arme équipée et compagnon ; `todayBonuses()` lit les séances du jour (record, cardio, séries lourdes).
 - **Donjon → appli** : fin de run = Or (`payout` puis `giveGold('rogue', …)`) ; le Défi du jour publie `S.rogue.daily` dans la fiche de guilde (`gldSync`, champ `dj`).
-- **Héros → raid** : classe, talents (`raid-talents.js`), arme et familier (`raid-familiars.js`) fixent les attaques ; le raid écrit dans Firestore (règles : `firestore.rules`, à publier à la main dans la console).
-- **Une seule monnaie hors donjon** : l'Or (`goldAdd`, `giveGold`). L'XP ne vient que des séances. L'Or de run du donjon est séparé.
+- **Activité → raid** : l'attaque « Méditation » lit `S.medLog`, `S.stretchLog` et `S.history` du jour (`RuneliftV2.activeToday`).
+- **Héros → raid** : classe, talents (`raid-talents.js`), arme et familier (`raid-familiars.js`) fixent les attaques ; le raid écrit dans Firestore (règles : `firestore.rules`, à publier à la main dans la console). Une seule version de règles : `v10_2_beta`.
+- **Une seule monnaie hors donjon** : l'Or (`goldAdd`, `giveGold`). L'XP vient des séances, et des étirements et méditations récompensés (`giveXp('act', …)`). L'Or de run du donjon est séparé. Les matériaux ne s'achètent pas.
 - **Sauvegarde** : `S` entier part dans la sauvegarde Firebase (fusion entre appareils, fenêtre de choix si les deux côtés ont changé la même donnée) ; garder les nouveaux champs petits (journal de run plafonné). Préférences par exercice rangées sous `exerciseKey` (identité du domaine Exercices).
 - **Version** : `runelift-config.js` (`APP_VERSION`, `APP_DISPLAY_VERSION`) = `version.json` ; `sw.js` met en cache la liste `FILES` (tout nouveau fichier JS doit y être ajouté, ainsi que dans les `<script src>` et `scripts/check_syntax.py`).
 - **Import vidéo (Gemini)** (`index.html` « Routine tirée d'une vidéo YouTube ») : un seul parseur (`vidParse`) pour Étirements (`S.stretches`, `yt` + `ts`) et Musculation (`S.routines`, `vid` + `vt`) ; ouvert depuis Étirements, l'Assistant IA et « Coller » ; lien au bon moment = `ytAt`.

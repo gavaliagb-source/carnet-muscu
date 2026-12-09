@@ -10,7 +10,7 @@ const version = require('../version.json');
 
 const DAY = 86400000, week = '2026-12-07', now = Date.parse(week) + 12 * 3600000;
 const end = Date.parse(week) + 7 * DAY;
-const create = (boss = 0, version = cfg.RAID_RULES_V10_1) => raid.createRaid(week, boss, end, version);
+const create = (boss = 0) => raid.createRaid(week, boss, end);
 const weaponEffects = {wpf: 'wcrit', wpl: 'pierce', wpt: 'bleed', wpg: 'dual'};
 const times = t => new Date(t).toISOString().slice(0, 10);
 function attack(state, key = 'g1', attackerId = 'a', options = {}) {
@@ -231,7 +231,8 @@ test('Journal limité à dix actions et schéma Firestore compatible avec les va
   assert.equal(state.comboLog[0].timestamp, now + 2);
   const src = fs.readFileSync(path.join(__dirname, '../firestore.rules'), 'utf8');
   const tacticsRules = src.slice(src.indexOf('function raidTactics('), src.indexOf('function raidWeek('));
-  const betaFields = Object.keys(create()).filter(k => !(k in create(0, 'v10_0_beta')));
+  const betaFields = ['activeElementalMark', 'nextHitGuaranteedCrit', 'nextHitCritChance', 'comboLog', 'breachUntil', 'overheatUntil', 'lastFireAt', 'lastAttackPlayerId', 'nextAllyBoosts'];
+  for (const field of betaFields) assert.ok(field in create(), field);
   for (const field of betaFields) assert.match(tacticsRules, new RegExp('state\\.' + field));
   assert.match(src, /next\.rulesVersion == 'v10_0_beta'\s*\|\| \(next\.rulesVersion == 'v10_1_beta' && raidTactics\(next, prior\)\)/);
   assert.match(src, /stable = \['week', 'rulesVersion', 'endsAt', 'bossId'\][\s\S]+!changed\.hasAny\(stable\)/);
@@ -239,18 +240,14 @@ test('Journal limité à dix actions et schéma Firestore compatible avec les va
   assert.match(src, /match \/guilds\/\{gid\}[\s\S]+match \/m\/\{uid\}[\s\S]+d\(\)\.ra\.ds\.size\(\) <= 7/);
 });
 
-test('v10.0 et v9.233 gardent leurs règles et la version de publication reste indépendante', () => {
-  const prior = {...create(0, 'v10_0_beta'), isGuardActive: true};
-  const result = attack(prior, 'wpl', 'a', {talents: ['shieldBreaker'], forgeLevel: 10});
-  assert.equal(result.state.rulesVersion, 'v10_0_beta');
-  assert.equal(result.state.hp, 2900);
-  assert.deepEqual(result.state.resonanceQueue, [{playerId: 'a', amount: 25}]);
-  assert.equal(result.state.activeElementalMark, undefined);
-  assert.equal(raid.usesBeta(week, 'v9_233'), false);
+test('une ancienne version de règles n’est plus jouée, et la version de publication reste indépendante', () => {
+  const prior = {...create(0), rulesVersion: 'v10_0_beta', isGuardActive: true};
+  assert.throws(() => attack(prior, 'wpl', 'a', {talents: ['shieldBreaker'], forgeLevel: 10}), /raid-update-required/);
+  assert.equal(raid.supported('v9_233'), false);
   assert.equal(raid.createRaid(week, 0, end).rulesVersion, 'v10_2_beta');
   assert.equal(version.v, cfg.APP_VERSION);
   assert.equal(version.display, cfg.APP_DISPLAY_VERSION);
-  assert.equal(cfg.APP_DISPLAY_VERSION, 'v12.18-beta');
+  assert.equal(cfg.APP_DISPLAY_VERSION, 'v12.19-beta');
   assert.match(cfg.APP_VERSION, /^\d+\.\d+\.\d+$/);
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
   assert.match(html, /\{v, display\} = await r\.json\(\); if \(!v \|\| verCmp\(v, APP_VERSION\) <= 0\)/);

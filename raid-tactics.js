@@ -141,7 +141,7 @@ const RaidTactics = (() => {
     if (effect === 'gift' && attack.targetId) {
       const target = fmt.player(state, attack.targetId);
       target.received += value;
-      if (fmt.usesFamiliars(state)) bookEnergy(target, day, -value);
+      bookEnergy(target, day, -value);
     }
     if (hasReaction && talents.has('legendaryWeapon')) contributor.received += 3;
     for (const id of donors) {
@@ -149,7 +149,7 @@ const RaidTactics = (() => {
       if (source.resonantMonk && (source.resonanceEnergy || 0) < 3) {
         source.resonanceEnergy = (source.resonanceEnergy || 0) + 1;
         source.received++;
-        if (fmt.usesFamiliars(state)) bookEnergy(source, day, -1);
+        bookEnergy(source, day, -1);
       }
     }
     contributor.blessing = talents.has('blessing');
@@ -180,8 +180,7 @@ const RaidTactics = (() => {
 
   function resolve(previous, attack, rolls, fmt, blessing) {
     const {attackerId, effect, key, now, day} = attack;
-    const v12 = fmt.usesFamiliars(previous);
-    const error = v12 && familiars().actionError(previous.players[attackerId], attack);
+    const error = familiars().actionError(previous.players[attackerId], attack);
     if (error) return {result: {error}, usedBlessing: false};
     const state = fmt.advanceRaid(previous, now, attack.healDays);
     state.activeElementalMark = activeMark(state, now);
@@ -217,10 +216,10 @@ const RaidTactics = (() => {
     }
     if (treatsAsFire && state.bossId === 4) state.lastFireAt = now;
     prime();
-    const pet = v12 ? familiars().prepare(state, contributor, {...act, spectralUseful: state.isGuardActive
-      || (underground && effect !== 'pierce') || (state.bossId === 1 && nominal <= 5 && effect !== 'pierce')}) : null;
+    const pet = familiars().prepare(state, contributor, {...act, spectralUseful: state.isGuardActive
+      || (underground && effect !== 'pierce') || (state.bossId === 1 && nominal <= 5 && effect !== 'pierce')});
     const rank = id => pet?.rank(id) || 0;
-    const consumable = v12 && attack.consumable;
+    const consumable = attack.consumable;
     if (pet?.curse) act.scale = attack.scale && {...attack.scale, curse: 0};
     const siphon = damaging && rank('parasite') && (state.isGuardActive || fmt.isEnraged(state));
     if (siphon && pet.weekly('siphon', rank('parasite') === 2 ? 3 : 2)) {
@@ -338,7 +337,7 @@ const RaidTactics = (() => {
       placeMark(state, act, pet.pet.element, DAY, event);
       pet.useDay('ultimateMark');
     }
-    const markSlot = !state.activeElementalMark || (v12 && state.activeElementalMark.appliedByPlayerId === attackerId);
+    const markSlot = !state.activeElementalMark || state.activeElementalMark.appliedByPlayerId === attackerId;
     if (!ultimateMark && !reaction && damaging && markSlot && has('wildBond')
         && permittedElement(attack.companionElement) && attack.companionElement === attack.bossWeakness && contributor.wildMarkDay !== day) {
       placeMark(state, act, attack.companionElement, DAY, event);
@@ -364,7 +363,7 @@ const RaidTactics = (() => {
     const amount = Math.round((generated + (reaction && has('catalyst') ? 150 : 0)
       + (rank('panthere') === 2 ? hits.filter(hit => hit.critical).length * 50 : 0)) * (consumable === 'horn' ? 2 : 1));
     if (amount > 0) state.resonanceQueue.push({playerId: attackerId, amount});
-    if (v12 && (guardRose || attack.healAttempt)) {
+    if (guardRose || attack.healAttempt) {
       let injected = 0;
       for (const [id, source] of Object.entries(state.players)) {
         const active = id === attackerId ? rank('parasite') === 2
@@ -381,24 +380,22 @@ const RaidTactics = (() => {
     if (effect === 'pure' && has('clarity')) addBoost(state, act, .15);
     log(state, attack, key, events);
     const result = {state, directDamage, resonanceTriggered, hits};
-    if (v12) result.resonanceGenerated = amount;
+    result.resonanceGenerated = amount;
     const previousReceived = previous.players[attackerId]?.received || 0;
     result.energyCost = finishEffects(state, act, contributor, talents, !!reaction, donors, result, fmt, rank('tortue'));
-    if (v12) {
-      state.tacticalDay = consumable ? day : null;
-      contributor.familiarRank = pet.pet.rank;
-      contributor.familiarRankDay = day;
-      contributor.activityDays ||= [];
-      if (damaging) {
-        if (!contributor.activityDays.includes(day)) contributor.activityDays.push(day);
-        contributor.lastStrikeDay = day;
-      }
-      bookEnergy(contributor, day, result.energyCost - (contributor.received - previousReceived));
-      contributor.bearRestDays = rank('ours') === 2 ? (attack.bearRestDays || []).slice(-49) : contributor.bearRestDays || [];
-      contributor.strikeProtection ||= {};
-      contributor.bearEnergy = Math.max(contributor.bearEnergy || 0, attack.bearEnergy || 0);
-      if (attack.strikeProtection) contributor.strikeProtection = attack.strikeProtection;
+    state.tacticalDay = consumable ? day : null;
+    contributor.familiarRank = pet.pet.rank;
+    contributor.familiarRankDay = day;
+    contributor.activityDays ||= [];
+    if (damaging) {
+      if (!contributor.activityDays.includes(day)) contributor.activityDays.push(day);
+      contributor.lastStrikeDay = day;
     }
+    bookEnergy(contributor, day, result.energyCost - (contributor.received - previousReceived));
+    contributor.bearRestDays = rank('ours') === 2 ? (attack.bearRestDays || []).slice(-49) : contributor.bearRestDays || [];
+    contributor.strikeProtection ||= {};
+    contributor.bearEnergy = Math.max(contributor.bearEnergy || 0, attack.bearEnergy || 0);
+    if (attack.strikeProtection) contributor.strikeProtection = attack.strikeProtection;
     return {result, usedBlessing: [...donors].some(id => previous.players[id]?.blessing)};
   }
 

@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const RaidEngine = require('../raid-engine.js');
 const RaidTactics = require('../raid-tactics.js');
 const RaidFamiliars = require('../raid-familiars.js');
+const RuneliftV2 = require('../runelift-v2.js');
 const read = name => fs.readFileSync(require.resolve('../' + name), 'utf8');
 const raidSource = read('raid-beta.js');
 const rules = read('firestore.rules');
@@ -114,7 +115,7 @@ function client(savedContext) {
     })
   };
   const sandbox = vm.createContext({
-    Date: RaidDate, RaidEngine, RaidTactics, RaidFamiliars,
+    Date: RaidDate, RaidEngine, RaidTactics, RaidFamiliars, RuneliftV2,
     S: {guild: {id: guildId, me: uid, mem: []}, raidBetaSessions: {[week]: savedContext},
       history: [{id: 'today', date: new Date(now).toISOString(), exercises: []}]},
     navigator: {onLine: true}, console: {warn: (_label, _details, error) => errors.push(error)},

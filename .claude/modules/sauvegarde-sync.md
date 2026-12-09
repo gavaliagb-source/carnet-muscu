@@ -26,5 +26,6 @@
 - Jetons GitHub et Google : jamais dans une sauvegarde ni dans le dépôt.
 - Plan Spark : lecture avant écriture, écritures groupées, pas de boucle de lecture.
 - Tout nouveau champ de `S` doit rester petit et survivre à `migrate()` et à la fusion.
+- Modèle v2 (12.19) : `migrate()` appelle `migrateToV2()` (sans effet la deuxième fois ; ce qu'un appareil pas à jour renvoie, `attr.stones`, `forge.lv`, `eq`, est repris puis retiré). Fusion : `mats.*` et `familiars.list.*.xp` s'additionnent (`CB_BALANCES`), `village.*` et `inv.weapons.*.lv` gardent le plus haut (`CB_HIGHEST`), `act` et `v2` sont dans `CB_AUTO`.
 - Un champ que l'appli change toute seule sur chaque appareil doit aller dans `CB_AUTO`, sinon il déclenche un faux conflit à chaque synchro.
 - Préférences par exercice (`exYt`, `exerciseMedia`, `side`…) : clé `exerciseKey(nom)` et lecture par `exercisePreference`, jamais le nom affiché (il change avec la langue).

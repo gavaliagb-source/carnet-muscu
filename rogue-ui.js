@@ -252,6 +252,15 @@ const RogueUI = (() => {
     setTimeout(() => (typeof notice === 'function' ? notice : toast)(t(`Clé de Donjon gagnée (${G.keys}/${KEY_MAX})`, `Dungeon Key earned (${G.keys}/${KEY_MAX})`)), 5200);
   }
 
+  function onActivity(id) { /* Runelift 2.0 : cardio, étirements et méditation donnent aussi 1 Clé (une fois par activité) */
+    const G = st();
+    if (!id || G.seen.includes(id)) return false;
+    G.seen = [...G.seen, id].slice(-30);
+    if (G.keys >= KEY_MAX) return false;
+    G.keys++; G.testKeys = Math.min(G.testKeys || 0, G.keys - 1);
+    return true;
+  }
+
   /* ---------- Fenêtre plein écran ---------- */
   let el = null, sel = -1, busy = false, fast = false, view = null, screen = null, tip = null, hall = 'play';
   function open() {
@@ -2608,7 +2617,7 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
     document.head.appendChild(s);
   }
 
-  return {open, close, onWorkout, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
+  return {open, close, onWorkout, onActivity, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
 })();
 function rogueKey(session) { try { RogueUI.onWorkout(session); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }

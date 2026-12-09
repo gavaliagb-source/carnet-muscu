@@ -97,19 +97,18 @@ async function setup(browser, uid, lang = 'fr', missingScript = '', now = '2026-
 }
 
 async function checkEarlyGuildRaid(browser) {
-  const earlyWeek = '2026-12-02', legacyWeek = '2026-11-30', regularWeek = '2026-12-07';
+  const earlyWeek = '2026-11-30', today = '2026-12-02', regularWeek = '2026-12-07'; /* Runelift 2.0 : la semaine de raid est toujours celle du calendrier */
   const now = '2026-12-03T00:10:00Z', end = '2026-12-07T05:00:00Z';
   const prefix = 'guilds/raid-test/raidWeeks/';
   const page = await setup(browser, 'alice', 'fr', false, now);
-  await page.evaluate(week => {
+  await page.evaluate(() => {
     Element.prototype.animate = undefined;
     window.raidToasts = [];
     toast = message => window.raidToasts.push(message);
-    S.raidW = {[week]: {rulesVersion: 'legacy', log: [{k: 'g1', t: Date.now() - 1000, d: 1400}], b: [], g: {}}};
     S.raBon = null;
     S.history = [{id: 'early-workout', date: new Date(Date.now() - 3600000).toISOString(),
       exercises: [{name: 'Bench Press', sets: Array.from({length: 10}, () => ({w: 100, r: 10}))}]}];
-  }, legacyWeek);
+  });
   assert.equal(await page.locator('.rdchip').textContent(), 'Palier 1');
   assert.equal(await page.locator('.rdhero [role="progressbar"]').getAttribute('aria-valuenow'), '3000');
   assert.equal(shared.has(prefix + earlyWeek), false);
@@ -119,7 +118,6 @@ async function checkEarlyGuildRaid(browser) {
   await page.waitForFunction(() => raidState(wkKey(new Date())).state.revision === 1);
 
   const document = shared.get(prefix + earlyWeek);
-  assert.equal(shared.has(prefix + legacyWeek), false);
   assert.deepEqual(Object.keys(document).sort(), ['lastActor', 'state']);
   assert.equal(document.lastActor, 'alice');
   const {state} = document;
@@ -142,13 +140,13 @@ async function checkEarlyGuildRaid(browser) {
   assert.deepEqual(state.resonanceQueue, [{playerId: 'alice', amount: Math.round(player.directDamage * .25)}]);
   assert.deepEqual(player.familiar, {id: '', swaps: 0});
   assert.equal(player.familiarRank, 0);
-  assert.equal(player.familiarRankDay, earlyWeek);
+  assert.equal(player.familiarRankDay, today);
   for (const field of ['familiarUses', 'familiarDays', 'tacticalUses', 'strikeProtection']) {
     assert.deepEqual(player[field], {});
   }
   assert.ok(Array.isArray(player.activityDays) && player.activityDays.length <= 7);
-  assert.deepEqual(player.activityDays, [earlyWeek]);
-  assert.equal(player.lastStrikeDay, earlyWeek);
+  assert.deepEqual(player.activityDays, [today]);
+  assert.equal(player.lastStrikeDay, today);
   assert.ok(player.dailyNetEnergy && !Array.isArray(player.dailyNetEnergy) && Object.keys(player.dailyNetEnergy).length <= 7);
   assert.deepEqual(player.bearRestDays, []);
   assert.equal(player.bearEnergy, 0);
@@ -203,11 +201,11 @@ async function checkEarlyGuildRaid(browser) {
   assert.ok(updated.tier >= state.tier);
 
   await page.clock.setFixedTime(new Date(end));
-  const rollover = await page.evaluate(legacy => {
+  const rollover = await page.evaluate(() => {
     const week = wkKey(new Date()), raid = raidState(week);
-    return {week, endsAt: raid.state.endsAt, revision: raid.state.revision, oldDamage: raDmg(legacy)};
-  }, legacyWeek);
-  assert.deepEqual(rollover, {week: regularWeek, endsAt: Date.parse('2026-12-14T05:00:00Z'), revision: 0, oldDamage: 1400});
+    return {week, endsAt: raid.state.endsAt, revision: raid.state.revision};
+  });
+  assert.deepEqual(rollover, {week: regularWeek, endsAt: Date.parse('2026-12-14T05:00:00Z'), revision: 0});
   assert.equal(shared.has(prefix + regularWeek), false);
   await page.close();
 }
@@ -222,7 +220,7 @@ async function checkRaidPresentation(browser) {
     const name = 'Rowing Assis (Machine)';
     S.history = [80, 100].map((w, i) => ({id: 'row-' + i, date: new Date(Date.now() - (2 - i) * 60000).toISOString(),
       exercises: [{name, sets: [{w, r: 10}]}]}));
-    S.eq = norm(name);
+    invSt().equipped.weapon = norm(name);
     S.comp = {act: 'ours', own: {ours: {h: 170, n: 'kiwi'}}};
     PC = {};
     const context = raidBetaContext(wkKey(new Date()));
@@ -426,10 +424,10 @@ async function main() {
     await solo.locator('[data-act="pot-fuse"][data-id="breach"]').click();
     assert.deepEqual(await solo.evaluate(() => [potN('luck'), invN('oil'), invN('breach')]), [0, 1, 1]);
     const chestLoot = await solo.evaluate(() => {
-      const wk = wkKey(new Date()), before = fgEarned();
+      const wk = wkKey(new Date()), before = fgLeft();
       const c = chestFill({id: 'test-workout-chest', workoutLoot: true}, 3);
       grantRaidChestLoot(c); grantRaidChestLoot(c);
-      return {gained: fgEarned() - before, energy: raidChestEnergy(wk), gold: c.gold, stock: shopWeek().items.filter(x => RaidFamiliars.hasItem(x.id)).map(x => [x.id, x.st, x.p0])};
+      return {gained: fgLeft() - before, energy: raidChestEnergy(wk), gold: c.gold, stock: shopWeek().items.filter(x => RaidFamiliars.hasItem(x.id)).map(x => [x.id, x.st, x.p0])};
     });
     assert.deepEqual(chestLoot.stock, [['oil', 3, 50], ['breach', 3, 50], ['horn', 3, 60]]);
     assert.equal(chestLoot.gained, 16);
@@ -468,7 +466,7 @@ async function main() {
       const name = 'Treadmill';
       S.history = [1, 2].map((i) => ({id: 'cardio-' + i, date: new Date(Date.now() - (3 - i) * 864e5).toISOString(),
         duration: 30, exercises: [{name, cardio: true, sets: [{u: 'c', w: i + 5, r: 20}]}]}));
-      S.eq = norm(name);
+      invSt().equipped.weapon = norm(name);
       PC = {};
       return wpAtkK();
     });
@@ -498,7 +496,7 @@ async function main() {
 
     await Promise.all([alice, bob].map(page => page.evaluate(() => {
       S.comp = {act: 'parasite', own: {parasite: {h: 250}}};
-      S.inv = {horn: 2};
+      invSt().horn = 2;
       S.history.push({id: 'today', date: new Date().toISOString(), exercises: [{name: 'Treadmill', sets: [{u: 'c', r: 20}]}]});
       PC = {};
       raRefresh();
@@ -541,25 +539,17 @@ async function main() {
       S.raidTacticalClaims = saved;
     });
     assert.equal(shared.has(alternate), false);
+    /* Un raid resté sur une ancienne version de règles n'est jamais modifié. */
     const old = await alice.evaluate(() => {
       const context = raidBetaContext(wkKey(new Date()));
-      return {...RaidEngine.createRaid(context.week, 0, Date.now() + 5 * 864e5, 'v10_0_beta'), revision: 8};
+      return {...RaidEngine.createRaid(context.week, 0, Date.now() + 5 * 864e5), rulesVersion: 'v10_0_beta', revision: 8};
     });
+    const kept = shared.get(key);
     shared.set(key, {state: old, lastActor: 'alice'});
-    await alice.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'g1'));
+    await alice.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'g1').catch(() => null));
     assert.equal(shared.get(key).state.rulesVersion, 'v10_0_beta');
-    assert.equal(shared.get(key).state.revision, 9);
-    assert.equal(shared.get(key).state.comboLog, undefined);
-    const v11 = await bob.evaluate(() => {
-      const context = raidBetaContext(wkKey(new Date()));
-      return {...RaidEngine.createRaid(context.week, 0, Date.now() + 5 * 864e5, 'v10_1_beta'), revision: 9};
-    });
-    shared.set(key, {state: v11, lastActor: 'bob'});
-    await bob.evaluate(() => raidBetaAttack(raidBetaContext(wkKey(new Date())), 'g1'));
-    assert.equal(shared.get(key).state.rulesVersion, 'v10_1_beta');
-    assert.equal(shared.get(key).state.revision, 10);
-    assert.equal(shared.get(key).state.comboLog.length, 1);
-    assert.equal(shared.get(key).state.players.bob.familiar, undefined);
+    assert.equal(shared.get(key).state.revision, 8);
+    shared.set(key, kept);
 
     // À 02 h UTC le mardi, la date de l'action est encore le lundi à Toronto.
     await bob.clock.setFixedTime(new Date('2026-12-08T02:00:00Z'));
@@ -599,7 +589,7 @@ async function main() {
       assert.equal(written.nextHitCritChance, chance);
       assert.equal(written.nextHitGuaranteedCrit, guaranteed);
     }
-    console.log('Raid bêta · butin, Alchimie, mode test, Résonance et Infestation simultanées, reçu quotidien unique et raids v10.0/v10.1 conservés');
+    console.log('Raid bêta · butin, Alchimie, mode test, Résonance et Infestation simultanées, reçu quotidien unique et ancien raid jamais modifié');
   } finally {
     await browser.close();
   }

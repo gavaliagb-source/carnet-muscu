@@ -2,6 +2,7 @@
 
 ## Fichiers clés
 - `runelift-config.js` : `APP_VERSION`, `APP_DISPLAY_VERSION`, vitesses du donjon, version des règles de raid.
+- `runelift-v2.js` : modèle de données v2 et récompenses d'activité (pur, testé par `tests/runelift-v2.test.js` et `tests/v2-browser.js`).
 - `version.json`, `changelog.json` : version publiée (doit égaler `APP_VERSION`).
 - `scripts/check_syntax.py` : `node --check` sur le grand script de `index.html` et sur chaque fichier JS listé.
 - `.github/workflows/verif.yml` : syntaxe (annule un push cassé), tests unitaires, tests navigateur.

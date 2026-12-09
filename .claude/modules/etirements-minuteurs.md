@@ -27,6 +27,7 @@
 - Sons et écran allumé : partagés avec le minuteur de repos (`musculation.md`).
 - Sauvegarde : étirements et minuteurs en cours sont synchronisés entre appareils (`sauvegarde-sync.md`).
 - Compagnon : il peut s'afficher sur le minuteur (réglage « Minuteur et son »).
+- Jeu (12.19) : `stFinish`, `stfLog` et `medFinish` appellent `actGrant('st' | 'med', {id, sec})` : 30 XP, 5 Or, herbes, XP du familier, 1 Clé à la première du jour ; 2 séances récompensées par jour et par type, 2 min au moins (`RuneliftV2.ACT`). `S.medLog` compte aussi pour l'attaque « Méditation » du raid.
 - Récupération : la carte des muscles propose des étirements ciblés (`progres-stats.md`).
 - Musculation : l'import vidéo crée aussi des routines (`S.routines`, champs `vid` + `vt`, `musculation.md`) ; ouvert aussi depuis l'Assistant IA et reconnu par « Coller » (`applyPaste`).
 

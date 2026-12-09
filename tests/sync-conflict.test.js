@@ -19,7 +19,7 @@ function block(prefix) {
 
 function load(globals = {}) {
   const code = [
-    'const dataObject', 'function sameData(', 'const CB_LIST_KEYS', 'const CB_BALANCES', 'function mergeSnapshotValue(',
+    'const dataObject', 'function sameData(', 'const CB_LIST_KEYS', 'const CB_BALANCES', 'const CB_HIGHEST', 'function mergeSnapshotValue(',
     'const CB_AUTO', 'function conflictPaths(', 'function accountConflicts(', 'function reconcileAccount(',
     'function exercisePreference(', 'function exYtSet(', 'const exYt '
   ].map(block).join('\n');
@@ -87,6 +87,20 @@ test('Sans base commune : seules les valeurs présentes des deux côtés et diff
   assert.deepEqual(accountConflicts(null, here, there), []);
   there.routines[0].name = 'Autre';
   assert.deepEqual(accountConflicts(null, here, there).map(c => c.path), ['routines.*.name']);
+});
+
+test('Runelift 2.0 : matériaux et XP du familier s’additionnent, bâtiments et armes gardent le plus haut niveau, sans conflit', () => {
+  const {accountConflicts, reconcileAccount} = load();
+  const v2 = (mats, village, lv, xp, act) => account({mats, village, inv: {horn: 1, weapons: {squat: {lv}}}, familiars: {active: 'ours', list: {ours: {xp}}}, act});
+  const base = v2({ore: 10, herb: 0}, {house: 1, forge: 1}, 2, 100, {d: '2026-12-08', n: {med: 1}, seen: ['med:a']});
+  const here = v2({ore: 4, herb: 3}, {house: 2, forge: 1}, 3, 108, {d: '2026-12-09', n: {med: 1}, seen: ['med:a', 'med:b']});
+  const there = v2({ore: 22, herb: 4}, {house: 1, forge: 3}, 4, 120, {d: '2026-12-09', n: {st: 1}, seen: ['med:a', 'st:c']});
+  assert.deepEqual(accountConflicts(base, here, there), []);
+  const merged = reconcileAccount(base, here, there);
+  assert.deepEqual(merged.mats, {ore: 16, herb: 7});
+  assert.deepEqual(merged.village, {house: 2, forge: 3});
+  assert.equal(merged.inv.weapons.squat.lv, 4);
+  assert.equal(merged.familiars.list.ours.xp, 128);
 });
 
 test('Une vidéo supprimée d’un côté et changée de l’autre est un conflit', () => {

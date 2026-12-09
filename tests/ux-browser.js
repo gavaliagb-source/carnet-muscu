@@ -174,8 +174,9 @@ async function main() {
       frData['fb:friend'] = {d: {name: 'Testeur', ca: {'old-push': start}, cp: {'old-push': 30}, cpf: ['old-push']}};
       frLoad = async () => {};
       window.outbox = [];
+      /* Le raid partagé écoute son document dès qu'un compte est connecté : le faux Firestore répond « rien ». */
       const firestore = () => ({collection: () => ({doc: () => ({
-        set: async () => {},
+        set: async () => {}, get: async () => ({exists: false, data: () => null}), onSnapshot: () => () => {},
         collection: () => ({add: async data => window.outbox.push(data)})
       })})});
       firestore.FieldValue = {serverTimestamp: () => new Date()};
