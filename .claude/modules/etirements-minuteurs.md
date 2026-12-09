@@ -14,6 +14,8 @@
 
 - Accueil (12.16.3) : `vStretch0` (`.sthome`, classes `sh-*`) ; carte libre repliable `stfCard` (`stfOpen`, `stf-tog`, `stfSum`) ; menu de création `openStNewMenu` (`st-newmenu`, `stn-pick`).
 
+- Intervalles (12.16.5) : accueil `vTimers` (`chrCard`, `tmCard`, `openTmNewMenu`) ; minuteur `startTimerRun`/`tmDraw` dans `#tmplayer` plein écran (classes du lecteur d'étirements + `tmrun`, couleur d'étape `--ph`) ; chronomètre `chrOpen`/`chrDraw`/`chrDial` dans `#chrplayer` (classes `sw-*`, pas `ch*` : déjà pris par les défis) ; éditeur `openTmEdit`/`renderTmEdit`/`tmStepCard` dans `#tmedit` (classes `tme-*`). Wake Lock commun `tmWakeOn`/`tmWakeOff`.
+
 ## Points d'entrée
 - Vues : `vStretch`, `vStretch0`, `vStretchSel`, `vStPlay`, `vTimers`.
 - Depuis l'historique : détail d'une séance d'étirements avec copie des exercices ; « Modifier » (`openStHistEdit`, `sthist-save`) corrige nom, date et durée.
@@ -26,5 +28,5 @@
 - Musculation : l'import vidéo crée aussi des routines (`S.routines`, champs `vid` + `vt`, `musculation.md`) ; ouvert aussi depuis l'Assistant IA et reconnu par « Coller » (`applyPaste`).
 
 ## Tests
-- `tests/stretch-player-browser.js` (lecteur plein écran : 360/390 px, paysage 844 et 740, boutons, Lo-Fi), `tests/workout-polish-browser.js` (minuteur), `tests/data-integrity.js` (reprise sur un autre appareil), `tests/en-scan.js`.
+- `tests/intervals-browser.js` (accueil, minuteur, chronomètre, éditeur ; 360/390 px et paysage), `tests/stretch-player-browser.js` (lecteur plein écran : 360/390 px, paysage 844 et 740, boutons, Lo-Fi), `tests/workout-polish-browser.js` (minuteur), `tests/data-integrity.js` (reprise sur un autre appareil), `tests/en-scan.js`.
 - `tests/video-import.test.js` (moments, liens `&t=`, parsing du bloc Gemini, conversions, synchro, minuteur libre), `tests/stretch-video-browser.js` (étirement libre, import étirements et musculation, 320 px, fr et en ; `RUNELIFT_LOCAL_FILES=1` pour le lancer sans serveur).

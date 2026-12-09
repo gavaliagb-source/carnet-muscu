@@ -622,6 +622,74 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .wfoc{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-width:32px;height:26px;padding:0 6px;font-size:14px;line-height:1}
 .bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
 .setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
+/* 12.16.5 : suite Intervalles alignée sur Étirements et Cardio (variables du thème ; seules les couleurs d'étapes restent celles de l'utilisateur) */
+.tm-chcard{display:flex;align-items:center;gap:12px;padding:12px 14px}.tm-chi{width:42px;height:42px;flex:none;border-radius:12px;background:var(--card2);color:var(--muted);display:grid;place-items:center}
+.tm-resume{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;border-color:var(--accent);cursor:pointer;padding:12px 14px}
+.tm-list{display:flex;flex-direction:column;gap:12px}.tm-list>.card{margin:0!important}
+.tm-card{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.tm-ch{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.tm-ch b{font-weight:600;line-height:1.3;min-width:0}.tm-tot{flex:none;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.tm-pills{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tm-pill{display:flex;flex-direction:column;gap:1px;padding:6px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);background:var(--card2);min-width:72px}
+.tm-pn{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}.tm-pn i,.tm-dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.tm-pill b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.tm-x{font-weight:700;font-size:17px;color:var(--text);padding:0 2px}
+.tm-cf{display:flex;align-items:center;gap:10px}.tm-pre{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tm-go{margin-left:auto;height:40px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;font-weight:700}.tm-go .ico{fill:currentColor}
+.sh-danger{color:var(--danger)}.sh-danger .sh-oic{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+#tmplayer,#chrplayer,#tmedit{position:fixed;inset:0;max-width:none;width:100%;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;margin:0;overflow:hidden;background:var(--bg);color:var(--text);animation:none}
+#tmplayer .stp,#chrplayer .stp{position:absolute;inset:0;z-index:auto}
+.tm-bt{display:flex;align-items:baseline;justify-content:center;min-width:0;max-width:100%;white-space:nowrap;font-size:15px}.tm-bn{font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0}.tm-bs{flex:none;color:var(--muted)}
+.tmrun .stbar{grid-template-columns:auto minmax(0,1fr) auto}.tmrun .stbc{min-width:0;align-items:stretch;justify-content:center;overflow:hidden}
+.tmrun .string2,.chdial{container-type:inline-size}
+.tmnum{gap:2px}.tmnum em{font-size:clamp(10px,6.2cqw,15px);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ph);font-style:normal;max-width:84%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stnum.tmnum b{font-size:clamp(22px,24cqw,64px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text);letter-spacing:-.01em}.stnum.tmnum small{font-size:clamp(10px,6.4cqw,15px);color:var(--muted);font-weight:500}
+.stnextp .tm-dot{margin-right:2px}
+.tm-done{width:auto!important;min-width:clamp(96px,26vw,130px);border-radius:999px!important;display:flex!important;align-items:center;justify-content:center;gap:8px;padding:0 22px;font-weight:800;font-size:17px}
+.tmrun .stmain{justify-content:center}
+.chmain{justify-content:center;align-items:center}
+.chdial{position:relative;width:min(78vw,40dvh,320px);aspect-ratio:1;flex:none;margin:0 auto}.chdial svg{width:100%;height:100%;display:block;overflow:visible}
+.chface{fill:color-mix(in srgb,var(--card) 70%,transparent);stroke:color-mix(in srgb,var(--line) 70%,transparent);stroke-width:1}
+.chtk{stroke:color-mix(in srgb,var(--muted) 45%,transparent);stroke-width:.8}.chtk.b{stroke:var(--muted);stroke-width:1.6}
+.sw-tx{fill:var(--muted);font-size:9px;text-anchor:middle;font-variant-numeric:tabular-nums}
+#charc{stroke:var(--accent);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 50%,transparent))}
+.chread{position:absolute;inset:18% 12%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.sw-big{font-size:clamp(22px,19cqw,60px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.sw-big small{font-size:.48em;color:var(--muted);font-weight:700}
+.chlap{font-size:clamp(10px,5cqw,14px);color:var(--muted);min-height:18px;font-variant-numeric:tabular-nums}
+.sw-pane{display:flex;flex-direction:column;gap:clamp(10px,2dvh,18px);width:100%;min-height:0;flex:1}
+.chcb{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:22px;color:var(--text)}.chctl .stmb:disabled{opacity:.35}
+.chlaps2{flex:1;min-height:0;overflow-y:auto;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.sw-lap{display:grid;grid-template-columns:1fr auto 1fr;white-space:nowrap;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-variant-numeric:tabular-nums}
+.sw-lap span{color:var(--muted)}.sw-lap b{font-weight:600}.sw-lap em{font-style:normal;text-align:right;font-size:14px;color:var(--muted)}.sw-lap em.up{color:var(--danger)}.sw-lap em.down{color:var(--ok)}
+.sw-lap.best b{color:var(--ok)}.sw-lap.worst b{color:var(--danger)}.chempty{text-align:center;padding:14px 8px}
+.chrun .stmain{gap:clamp(10px,2.4dvh,24px)}
+.tme{position:absolute;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.tme-bar{position:relative;z-index:1;background:var(--bg);grid-template-columns:auto minmax(0,1fr) auto}.tme-bar .stbc{min-width:0;overflow:hidden}.tme-bar .stbc b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}.tme-save{border-radius:999px;padding:0 16px;height:36px}
+.tme-body{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 20px;-webkit-overflow-scrolling:touch}
+.tme-l{margin:0 0 6px}.tme-name{width:100%;font-weight:600}
+.tme-block{margin-top:16px;padding:12px;border-radius:20px;border:1px solid color-mix(in srgb,var(--line) 75%,transparent);background:color-mix(in srgb,var(--card) 60%,transparent)}
+.tme-bh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.tme-rl{flex:1;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tme-val{display:flex;align-items:center;gap:6px;padding:3px;border-radius:999px;border:1px solid var(--line);background:var(--card2)}
+.tme-pm{width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer;padding:0}
+.tme-v{min-width:64px;height:32px;border:0;background:none;color:var(--text);font:inherit;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;cursor:pointer;padding:0 4px}.tme-v small{font-size:11px;color:var(--muted);font-weight:600}
+.tme-rn{min-width:40px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
+.tme-ib{width:36px;height:36px;border-radius:50%;border:1px solid transparent;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
+.tmsteps{display:flex;flex-direction:column;gap:10px}
+.tme-step{display:flex;align-items:stretch;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);padding:0!important;margin:0!important}
+.tme-bar2{width:8px;flex:none;border:0;padding:0;background:var(--sc);cursor:pointer;position:relative}.tme-bar2::after{content:'';position:absolute;inset:0 -10px 0 0}
+.tme-sm{flex:1;min-width:0;padding:10px 10px 10px 14px;display:flex;flex-direction:column;gap:10px}
+.tme-r1{display:flex;align-items:center;gap:8px}.tme-n{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid transparent;border-radius:0;padding:4px 0;font-weight:600;font-size:16px;color:var(--text)}.tme-n:focus{border-bottom-color:var(--accent);outline:none}
+.tme-step .handle{color:var(--muted);font-size:20px;padding:0 6px;cursor:grab;touch-action:none}
+.tme-r2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tme-mode{margin:0;flex:none}.tme-mode button{padding:6px 12px;font-size:13px}.tme-acts{display:flex;margin-left:auto}
+.tme-bf{display:flex;align-items:center;gap:10px;margin-top:10px}.tme-bf .small{flex:1}.tme-bf b{font-variant-numeric:tabular-nums}
+.tme-addst{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px dashed var(--line);background:none;color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.tme-tip{margin:16px 2px 0}
+.tme-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);background:var(--bg)}
+.tme-add{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:999px;font-weight:600}.tme-tot{color:var(--muted);font-size:14px;white-space:nowrap}.tme-tot b{color:var(--text);font-variant-numeric:tabular-nums}
+@media (orientation:landscape){
+  .chmain{display:grid!important;grid-template-columns:auto 1fr;gap:clamp(16px,4vw,48px);align-items:center}
+  .chdial{width:min(70dvh,44vw,320px)}.sw-pane{height:100%;justify-content:center}.chlaps2{max-height:42dvh}
+}
+@media (orientation:landscape) and (max-height:500px){.chdial{width:min(64dvh,40vw)}.chcb{width:44px;height:44px}.sw-lap{padding:7px 4px}.tm-done{min-width:96px;height:48px!important;font-size:15px}}
+@media (max-width:370px){.tm-pill{min-width:64px;padding:5px 10px}.tme-r2{gap:6px}.tme-v{min-width:56px}}
 /* 12.16.4 : onglet Cardio aligné sur l'accueil des étirements (variables du thème seulement) */
 .cdhome .sh-card{padding:16px}
 .cd-tag{display:block;color:var(--muted);margin-bottom:6px}
@@ -980,7 +1048,7 @@ label.srow,.srow.sbtn{cursor:pointer}
 .tmadd{flex:0 0 56px!important;height:56px;border-radius:50%;border:0;background:var(--bg);color:var(--text);font-size:30px}
 .tmdone{display:block;margin:10px auto;background:#fff;color:#111;border:0;font-size:22px;font-weight:800;padding:16px 40px;border-radius:40px}
 .durin input{width:56px;text-align:center;padding:8px 4px}
-#tmplayer{color:#fff;min-height:92vh;transition:background .25s}#tmplayer .muted{color:#ffffffcc}
+
 .tmplay{display:flex;flex-direction:column;min-height:86vh}.tmph{font-size:34px;font-weight:800;text-align:center;margin-top:7vh;text-transform:uppercase;letter-spacing:.5px}
 .tmrd{text-align:center;font-size:18px;opacity:.9;margin-top:4px}.tmbig{font-size:min(28vw,150px);font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1;margin:4vh 0 2vh}
 .tmbar{height:10px;background:#0003;border-radius:5px;overflow:hidden}.tmbar>div{height:100%;background:#fff;border-radius:5px;width:0}
@@ -1041,7 +1109,7 @@ body.selon main{padding-bottom:170px}
 .chbig{font-size:min(19vw,110px);margin-top:10vh}.chbig small{font-size:.45em;opacity:.8}
 .chlaps{margin-top:22px;max-height:38vh;overflow:auto;border-top:1px solid #ffffff33}.chlaps .row{padding:10px 4px;border-bottom:1px solid #ffffff22;font-variant-numeric:tabular-nums}
 .chlaps .row b small,.chlaps .row span small{font-size:.8em}.chlaps .best b{color:#7CFFB2}.chlaps .worst b{color:#FF9B9B}
-#chrplayer{color:#fff;min-height:92vh}#chrplayer .muted{color:#ffffffcc}
+
 
 .sshead{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .sspill{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--ss) 20%,transparent);color:var(--ss);font-weight:700;font-size:12px;letter-spacing:.3px;text-transform:uppercase;padding:3px 9px 3px 7px;border-radius:999px;line-height:1.3;vertical-align:1px}
@@ -9967,21 +10035,33 @@ const tmTotal = t => tmSeq(t).reduce((a, x) => a + (x.reps ? 0 : x.sec), 0);
 const tmHasReps = t => tmSeq(t).some(x => x.reps);
 const blkTotal = b => tmTotal({blocks: [b]});
 const mmss = s => `${pad2(Math.floor(s / 60))}:${pad2(Math.round(s % 60))}`;
+/* 12.16.5 : carte de minuteur épurée — titre et durée, pilules sombres à point de couleur, ••• et Commencer */
 function tmCard(t) {
   const own = (S.timers || []).some(x => x.id === t.id);
-  const blk = (n, sec, c, flex) => `<div class="tmb" style="background:${c};flex:${flex}"><span>${esc(n)}</span><b>${mmss(sec)}</b></div>`;
   if (selX && selX.k === 't') return selCard(t.id, tmN(t), own);
-  return `<div class="card tmcard" data-lp="t" data-id="${t.id}"><div class="row between" style="align-items:flex-start"><h3 style="margin:0;flex:1;min-width:0">${esc(tmN(t))}</h3><b class="muted" style="margin-left:10px">${mmss(tmTotal(t))}${tmHasReps(t) ? '+' : ''}</b></div>
-    <div class="tmstrip">${tmBlocks(t).map(b => (+b.reps > 1 ? `<div class="tmx">${b.reps}×</div>` : '') + b.steps.map(s => s.mode === 'reps' ? `<div class="tmb" style="background:${s.c};flex:1.2"><span>${esc(tmN(s))}</span><b>${s.reps} ${T('réps', 'reps')}</b></div>` : blk(tmN(s), s.sec, s.c, 1.2)).join('')).join('')}</div>
-    <div class="row between" style="margin-top:6px"><span class="row" style="gap:4px"><button class="btn sm ghost" data-act="tm-menu" data-id="${t.id}" aria-label="Options">⋯</button><button class="btn sm ghost" data-act="tm-share" data-id="${t.id}" aria-label="${T('Partager', 'Share')}">${IC('share', '📤', 18)}</button>${own ? '' : `<span class="tag" style="align-self:center">${T('prêt', 'preset')}</span>`}</span>
-    <button class="btn primary" data-act="tm-go" data-id="${t.id}">▶ ${T('Commencer', 'Start')}</button></div></div>`;
+  const pill = (s) => `<span class="tm-pill"><span class="tm-pn"><i style="background:${esc(s.c)}"></i>${esc(tmN(s))}</span><b>${s.mode === 'reps' ? `${s.reps} ${T('réps', 'reps')}` : mmss(s.sec)}</b></span>`;
+  return `<div class="card sh-card tm-card" data-lp="t" data-id="${t.id}"><div class="tm-ch"><b>${esc(tmN(t))}</b><span class="tm-tot">${mmss(tmTotal(t))}${tmHasReps(t) ? '+' : ''}</span></div>
+    <div class="tm-pills">${tmBlocks(t).map(b => (+b.reps > 1 ? `<span class="tm-x">${b.reps}×</span>` : '') + b.steps.map(pill).join('')).join('')}</div>
+    <div class="tm-cf"><button class="sh-round ghost" data-act="tm-menu" data-id="${t.id}" aria-label="${T('Options du minuteur', 'Timer options')}">${ic('more', 20)}</button>${own ? '' : `<span class="tm-pre">${T('prêt', 'preset')}</span>`}
+    <button class="btn primary tm-go" data-act="tm-go" data-id="${t.id}">${ic('play', 16)} ${T('Commencer', 'Start')}</button></div></div>`;
 }
 function vTimers() {
-  return `${selX ? '' : cdSeg('timers') + chrCard()}${S.syncInterval && !selX ? `<button class="btn primary block" style="margin:0 0 12px" data-act="tm-resume">${T('Reprendre le minuteur', 'Resume timer')}</button>` : ''}<div class="row between" style="margin:0 0 10px"><p class="muted" style="margin:0">${T('Minuteurs d\'intervalles : travail, repos, tempo, tabata…', 'Interval timers: work, rest, tempo, tabata…')}</p><span class="row" style="gap:6px"><button class="btn sm" data-act="pcode" data-k="t">📥 ${T('Coller', 'Paste')}</button><button class="btn sm" data-act="tm-new">＋ ${T('Créer', 'Create')}</button></span></div>
-    ${selX && selX.k === 't' ? selHint() : ''}
-    ${(S.timers || []).length ? `<p class="muted small" style="margin:0 0 6px">${T('Mes minuteurs', 'My timers')}</p><div class="sellistx" data-k="t">` + S.timers.map(tmCard).join('') + '</div>' : ''}
-    ${tmPre().length ? `<p class="muted small" style="margin:14px 0 6px">${T('Minuteurs prêts', 'Ready-made timers')}</p><div class="sellistx" data-k="tp">${tmPre().map(tmCard).join('')}</div>` : ''}
-    ${tmPre().length < TM_PRESETS.length ? `<button class="btn sm ghost block" data-act="pre-restore" data-k="t" style="margin-top:14px">↺ ${T('Remettre les minuteurs prêts supprimés', 'Restore deleted ready-made timers')}</button>` : ''}`;
+  if (selX) return `${selX.k === 't' ? selHint() : ''}${(S.timers || []).length ? `<p class="muted small" style="margin:0 0 6px">${T('Mes minuteurs', 'My timers')}</p><div class="sellistx" data-k="t">` + S.timers.map(tmCard).join('') + '</div>' : ''}
+    ${tmPre().length ? `<p class="muted small" style="margin:14px 0 6px">${T('Minuteurs prêts', 'Ready-made timers')}</p><div class="sellistx" data-k="tp">${tmPre().map(tmCard).join('')}</div>` : ''}`;
+  const mine = S.timers || [];
+  return `${cdSeg('timers')}<div class="sthome tmhome">${chrCard()}
+    ${S.syncInterval ? `<button class="card sh-card tm-resume" data-act="tm-resume"><span class="sh-round">${ic('play', 20)}</span><span class="sh-rn" style="flex:1"><b>${T('Minuteur en cours', 'Timer in progress')}</b><span class="sh-sub">${esc(tmN(S.syncInterval.t || {n: ''}))}</span></span><b style="color:var(--accent)">${T('Reprendre', 'Resume')}</b></button>` : ''}
+    <div class="sh-h"><h3>${T('Mes minuteurs', 'My timers')}</h3><button class="btn sm primary sh-new" data-act="tm-newmenu">${ic('plus', 16)} ${T('Nouveau', 'New')}</button></div>
+    ${mine.length ? `<div class="sellistx tm-list" data-k="t">${mine.map(tmCard).join('')}</div>` : `<button class="stempty" data-act="tm-newmenu">${ic('plus', 22)}<span><b>${T('Crée ton minuteur', 'Create your timer')}</b><br><span class="muted small">${T('Travail, repos, tempo, tabata… ou colle un minuteur partagé.', 'Work, rest, tempo, tabata… or paste a shared timer.')}</span></span></button>`}
+    ${tmPre().length ? `<div class="sh-h"><h3>${T('Minuteurs prêts', 'Ready-made timers')}</h3></div><div class="sellistx tm-list" data-k="tp">${tmPre().map(tmCard).join('')}</div>` : ''}
+    ${tmPre().length < TM_PRESETS.length ? `<button class="btn sm ghost block" data-act="pre-restore" data-k="t" style="margin-top:6px">${ic('refresh', 15)} ${T('Remettre les minuteurs prêts supprimés', 'Restore deleted ready-made timers')}</button>` : ''}</div>`;
+}
+function openTmNewMenu() {
+  const opt = (act, k, icon, t, d) => `<button class="sh-opt" data-act="tmn-pick" data-a="${act}"${k ? ` data-k="${k}"` : ''}><span class="sh-oic">${ic(icon, 20)}</span><span class="sh-rn"><b>${t}</b><span class="sh-sub">${d}</span></span></button>`;
+  modal(`<div class="sh-menu"><h2 style="margin-top:0">${T('Nouveau minuteur', 'New timer')}</h2>
+    ${opt('tm-new', '', 'pencil', T('Créer un minuteur', 'Create a timer'), T('Blocs, étapes, temps ou réps', 'Blocks, steps, time or reps'))}
+    ${opt('pcode', 't', 'clip', T('Coller un minuteur', 'Paste a timer'), T('Un code ou un texte partagé', 'A shared code or text'))}
+    <button class="btn block" data-act="close" style="margin-top:6px">${T('Annuler', 'Cancel')}</button></div>`, {id: 'tmnew'});
 }
 /* ----- Éditeur ----- */
 let tmDraft = null;
@@ -9991,30 +10071,38 @@ function openTmEdit(t) {
     {reps: 1, steps: [TMS(T('Préparer', 'Get ready'), 10, '#c85000')]},
     {reps: 3, skipLast: true, steps: [TMS(T('Travail', 'Work'), 60, '#0a8f45'), TMS(T('Repos', 'Rest'), 90, '#1e7ad3')]}]};
   tmDraft.blocks.forEach(b => b.steps.forEach(s => { s.n = tmN(s); if (!s.mode) s.mode = 'time'; if (!s.reps) s.reps = 10; }));
-  modal(`<div class="row between"><h2>⏱ ${T('Minuteur', 'Timer')}</h2><span class="row" style="gap:6px"><button class="btn primary sm" data-act="tm-save">${T('Enregistrer', 'Save')}</button><button class="btn sm" data-act="close">✕</button></span></div><div id="tmedbox"></div>`, {id: 'tmedit'});
+  const isNew = !(S.timers || []).some(x => x.id === tmDraft.id);
+  modal(`<div class="tme"><div class="stbar tme-bar"><div class="stbl"><button class="stcb" data-act="close" aria-label="${T('Fermer sans enregistrer', 'Close without saving')}">${ic('x', 20)}</button></div>
+    <div class="stbc"><span><b>${isNew ? T('Nouveau minuteur', 'New timer') : T('Modifier le minuteur', 'Edit timer')}</b></span></div>
+    <div class="stbr"><button class="btn primary sm tme-save" data-act="tm-save">${T('Enregistrer', 'Save')}</button></div></div>
+    <div class="tme-body" id="tmedscroll"><div id="tmedbox"></div></div>
+    <div class="tme-foot"><button class="btn tme-add" data-act="tm-addblock">${ic('plus', 18)} ${T('Ajouter un bloc', 'Add a block')}</button><span class="tme-tot">${T('Durée totale', 'Total time')}${CLN()} <b id="tmtot"></b></span></div></div>`, {id: 'tmedit'});
   renderTmEdit();
 }
 function tmStepCard(s, bi, i) {
-  const val = s.mode === 'reps' ? `<b class="tmv" data-act="tm-type" data-b="${bi}" data-i="${i}">${s.reps}</b>` : `<b class="tmv" data-act="tm-type" data-b="${bi}" data-i="${i}">${mmss(+s.sec)}</b>`;
-  return `<div class="reo tmstep" data-i="${i}" style="background:${s.c}">
-    <div class="row" style="gap:8px"><input data-tmn="${bi}-${i}" value="${esc(s.n)}" placeholder="${T('Nom de l\'étape', 'Step name')}"><span class="handle" style="color:#fff">≡</span></div>
-    <div class="tmmode"><button class="${s.mode !== 'reps' ? 'on' : ''}" data-act="tm-mode" data-b="${bi}" data-i="${i}" data-v="time">${T('TEMPS', 'TIME')}</button><button class="${s.mode === 'reps' ? 'on' : ''}" data-act="tm-mode" data-b="${bi}" data-i="${i}" data-v="reps">${T('RÉPS', 'REPS')}</button></div>
-    <div class="tmval"><button data-act="tm-step" data-b="${bi}" data-i="${i}" data-d="-1" aria-label="moins">−</button>${val}<button data-act="tm-step" data-b="${bi}" data-i="${i}" data-d="1" aria-label="plus">+</button></div>
-    <div class="tmacts"><button data-act="tm-colmenu" data-b="${bi}" data-i="${i}">🎨 ${T('COULEUR', 'COLOR')}</button><button data-act="tm-dup" data-b="${bi}" data-i="${i}" aria-label="${T('Dupliquer', 'Duplicate')}">⧉</button><button data-act="tm-rm" data-b="${bi}" data-i="${i}" aria-label="${T('Supprimer', 'Delete')}">🗑</button></div></div>`;
+  const reps = s.mode === 'reps', val = reps ? `${s.reps}` : mmss(+s.sec);
+  return `<div class="reo tme-step" data-i="${i}" style="--sc:${esc(s.c)}">
+    <button class="tme-bar2" data-act="tm-colmenu" data-b="${bi}" data-i="${i}" aria-label="${T('Couleur de l\'étape', 'Step color')}"></button>
+    <div class="tme-sm">
+      <div class="tme-r1"><input class="tme-n" data-tmn="${bi}-${i}" value="${esc(s.n)}" placeholder="${T('Nom de l\'étape', 'Step name')}" aria-label="${T('Nom de l\'étape', 'Step name')}"><span class="handle" aria-label="${T('Glisser pour déplacer', 'Drag to move')}">≡</span></div>
+      <div class="tme-r2">
+        <div class="tme-val"><button class="tme-pm" data-act="tm-step" data-b="${bi}" data-i="${i}" data-d="-1" aria-label="${T('Moins', 'Less')}">${ic('minus', 16)}</button><button class="tme-v" data-act="tm-type" data-b="${bi}" data-i="${i}" aria-label="${T('Écrire la valeur', 'Type the value')}">${val}${reps ? ` <small>${T('réps', 'reps')}</small>` : ''}</button><button class="tme-pm" data-act="tm-step" data-b="${bi}" data-i="${i}" data-d="1" aria-label="${T('Plus', 'More')}">${ic('plus', 16)}</button></div>
+        <div class="seg tme-mode"><button class="${reps ? '' : 'on'}" data-act="tm-mode" data-b="${bi}" data-i="${i}" data-v="time">${T('Temps', 'Time')}</button><button class="${reps ? 'on' : ''}" data-act="tm-mode" data-b="${bi}" data-i="${i}" data-v="reps">${T('Réps', 'Reps')}</button></div>
+        <span class="tme-acts"><button class="tme-ib" data-act="tm-dup" data-b="${bi}" data-i="${i}" aria-label="${T('Dupliquer l\'étape', 'Duplicate step')}">${ic('copy', 18)}</button><button class="tme-ib" data-act="tm-rm" data-b="${bi}" data-i="${i}" aria-label="${T('Supprimer l\'étape', 'Delete step')}">${ic('trash', 18)}</button></span>
+      </div></div></div>`;
 }
 function renderTmEdit() {
   const box = $('#tmedbox'), d = tmDraft; if (!box || !d) return;
-  const sc = box.closest('.sheet'), y = sc ? sc.scrollTop : 0;
-  box.innerHTML = `<label>${T('Nom', 'Name')}</label><input data-tmf="n" value="${esc(d.n)}">
-    ${d.blocks.map((b, bi) => `<div class="tmblock">
-      <div class="tmbh"><span class="small">${T('RÉPÉTITIONS', 'REPETITIONS')}</span>
-        <div class="row" style="gap:14px;justify-content:center"><button class="tmpm" data-act="tm-breps" data-b="${bi}" data-d="-1">−</button><b style="font-size:26px;min-width:40px;text-align:center">${b.reps}</b><button class="tmpm" data-act="tm-breps" data-b="${bi}" data-d="1">+</button></div>
-        <button class="btn sm ghost tmbm" data-act="tm-bmenu" data-b="${bi}" aria-label="Options">⋮</button></div>
+  const sc = $('#tmedscroll'), y = sc ? sc.scrollTop : 0;
+  box.innerHTML = `<label class="tme-l">${T('Nom', 'Name')}</label><input class="tme-name" data-tmf="n" value="${esc(d.n)}">
+    ${d.blocks.map((b, bi) => `<div class="tme-block">
+      <div class="tme-bh"><span class="tme-rl">${T('Répétitions', 'Repetitions')}</span>
+        <div class="tme-val"><button class="tme-pm" data-act="tm-breps" data-b="${bi}" data-d="-1" aria-label="${T('Moins de répétitions', 'Fewer repetitions')}">${ic('minus', 16)}</button><b class="tme-rn">${b.reps}×</b><button class="tme-pm" data-act="tm-breps" data-b="${bi}" data-d="1" aria-label="${T('Plus de répétitions', 'More repetitions')}">${ic('plus', 16)}</button></div>
+        <button class="tme-ib" data-act="tm-bmenu" data-b="${bi}" aria-label="${T('Options du bloc', 'Block options')}">${ic('more', 20)}</button></div>
       <div class="tmsteps" data-b="${bi}">${b.steps.map((s, i) => tmStepCard(s, bi, i)).join('')}</div>
-      <div class="tmbf"><span class="small muted">${b.skipLast && b.steps.length > 1 && b.reps > 0 ? T('Sans la dernière étape à la fin', 'Without the last step at the end') : ''}</span><button class="tmadd" data-act="tm-add" data-b="${bi}" aria-label="${T('Ajouter une étape', 'Add a step')}">＋</button><b>${mmss(blkTotal(b))}${b.steps.some(s => s.mode === 'reps') ? '+' : ''}</b></div></div>`).join('')}
-    <button class="btn block" data-act="tm-addblock" style="margin-top:12px">＋ ${T('Ajouter un bloc (répétitions)', 'Add a block (repetitions)')}</button>
-    <p class="muted" style="margin:14px 0 4px">${T('Durée totale', 'Total time')}${CLN()} <b style="color:var(--text)" id="tmtot">${mmss(tmTotal(d))}${tmHasReps(d) ? ' + ' + T('étapes en réps', 'rep steps') : ''}</b></p>
-    <p class="muted small">${T('Astuce : touche le temps pour l\'écrire. Une étape en RÉPS attend que tu touches « Fait » pendant le minuteur.', 'Tip: tap the time to type it. A REPS step waits for you to tap “Done” during the timer.')}</p>`;
+      <div class="tme-bf"><button class="tme-addst" data-act="tm-add" data-b="${bi}">${ic('plus', 16)} ${T('Étape', 'Step')}</button><span class="small muted">${b.skipLast && b.steps.length > 1 && b.reps > 1 ? T('Sans la dernière étape à la fin', 'Without the last step at the end') : ''}</span><b>${mmss(blkTotal(b))}${b.steps.some(s => s.mode === 'reps') ? '+' : ''}</b></div></div>`).join('')}
+    <p class="muted small tme-tip">${T('Touche le temps pour l\'écrire, et la barre de couleur pour changer la couleur. Une étape en Réps attend que tu touches « Fait » pendant le minuteur.', 'Tap the time to type it, and the color bar to change the color. A Reps step waits for you to tap “Done” during the timer.')}</p>`;
+  const tot = $('#tmtot'); if (tot) tot.textContent = mmss(tmTotal(d)) + (tmHasReps(d) ? ' + ' + T('réps', 'reps') : '');
   box.querySelectorAll('.tmsteps').forEach(el => { const bi = +el.dataset.b; makeSortable(el, sc, order => { d.blocks[bi].steps = order.map(i => d.blocks[bi].steps[i]); renderTmEdit(); }); });
   if (sc) sc.scrollTop = y;
 }
@@ -10023,42 +10111,66 @@ let tmp = null, tmWake = null;
 function startTimerRun(id, snapshot) {
   const t = snapshot?.t || tmAll().find(x => x.id === id); if (!t) return; const seq = tmSeq(t); if (!seq.length) return;
   closeAll(); ensureAudio();
-  tmp = {t, seq, i: 0, end: Date.now() + (seq[0].reps ? 864e5 : seq[0].sec * 1000), paused: null, last: -1, t0: Date.now()};
+  tmp = {t, seq, i: 0, end: Date.now() + (seq[0].reps ? 864e5 : seq[0].sec * 1000), dur: seq[0].sec, paused: null, last: -1, t0: Date.now()};
   if (snapshot && seq[snapshot.i]) {
     tmp.i = snapshot.i; tmp.t0 = snapshot.t0; tmp.end = snapshot.end;
     tmp.paused = snapshot.paused ?? Math.max(1000, Math.min(seq[tmp.i].sec * 1000, snapshot.end - Date.now()));
+    tmp.dur = Math.max(seq[tmp.i].sec, Math.ceil((tmp.paused ?? 0) / 1000));
   }
   tmSave();
   modal(`<div id="tmpl"></div>`, {id: 'tmplayer', onclose: stopTimerRun});
-  try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(w => tmWake = w).catch(() => {}); } catch (e) {}
+  tmWakeOn();
   tmDraw(true); tmp.int = setInterval(tmTick, 150); try { if (S.settings.sound !== false) playSnd(false, actx.currentTime, false); } catch (e) {}
 }
+/* Écran allumé pendant le minuteur ou le chronomètre en marche ; repris au retour dans l'appli */
+function tmWakeOn() { try { if ('wakeLock' in navigator && !tmWake && !document.hidden) navigator.wakeLock.request('screen').then(w => { tmWake = w; w.addEventListener('release', () => { if (tmWake === w) tmWake = null; }); }).catch(() => {}); } catch (e) {} }
+function tmWakeOff() { try { if (tmWake) tmWake.release(); } catch (e) {} tmWake = null; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ((tmp && !tmp.done) || ($('#chrplayer') && chr.start))) tmWakeOn(); });
 function tmSave() {
   if (!tmp || tmp.done) saveSessionState('syncInterval', null);
   else { const {t, i, end, paused, t0} = tmp; saveSessionState('syncInterval', {t, i, end, paused, t0}); }
 }
 const tmRemTxt = remain => tmp && tmp.t.inf ? T('Tours illimités', 'Unlimited rounds') : `${T('Reste', 'Left')} ${mmss(Math.ceil(remain))}`;
-function stopTimerRun() { stfLog(); if (tmp) clearInterval(tmp.int); tmp = null; tmSave(); try { if (tmWake) tmWake.release(); } catch (e) {} tmWake = null; const sh = $('#tmplayer'); if (sh) sh.style.background = ''; }
+function stopTimerRun() { stfLog(); if (tmp) clearInterval(tmp.int); tmp = null; tmSave(); tmWakeOff(); }
+/* 12.16.5 : même gabarit que le lecteur d'étirements (sans musique). L'anneau, le halo et le gros bouton prennent la couleur de l'étape. */
+const tmInk = c => /^#[0-9a-f]{6}$/i.test(c || '') ? gcBubbleInk(c) : 'var(--accent-ink)';
+const tmSer = ph => ph.r ? `${T('Série', 'Set')} ${ph.r}${tmp.t.inf ? '' : ' / ' + ph.R}` : `${T('Étape', 'Step')} ${tmp.i + 1} / ${tmp.seq.length}`;
 function tmDraw(full) {
   const box = $('#tmpl'); if (!box || !tmp) return;
-  const ph = tmp.seq[tmp.i], nx = tmp.seq[tmp.i + 1], sheet = $('#tmplayer');
+  const ph = tmp.seq[tmp.i], nx = tmp.seq[tmp.i + 1];
   const left = ph.reps ? 0 : Math.max(0, tmp.paused != null ? tmp.paused / 1000 : (tmp.end - Date.now()) / 1000);
   const remain = left + tmp.seq.slice(tmp.i + 1).reduce((a, x) => a + (x.reps ? 0 : x.sec), 0);
-  if (sheet) { sheet.style.background = ph.c; sheet.style.borderColor = ph.c; }
-  if (full) box.innerHTML = `<div class="tmplay">
-    <div class="row between small" style="opacity:.85"><span>${esc(tmN(tmp.t))}</span><button class="btn sm" data-act="close" style="background:#0003;border:0;color:#fff">✕</button></div>
-    <div class="tmph">${esc(ph.n)}</div>
-    ${ph.r ? `<div class="tmrd">${T('Tour', 'Round')} ${ph.r}${tmp.t.inf ? '' : ' / ' + ph.R}</div>` : '<div class="tmrd">&nbsp;</div>'}
-    ${ph.reps ? `<div class="tmbig">${ph.reps}<span style="font-size:.3em"> ${T('réps', 'reps')}</span></div><button class="btn tmdone" data-act="tm-done">✓ ${T('Fait', 'Done')}</button>` : `<div class="tmbig" id="tmbig">${mmss(Math.ceil(left))}</div>
-    <div class="tmbar"><div id="tmbarf"></div></div>`}
-    <div class="row between small" style="margin-top:6px;opacity:.9"><span>${nx ? T('Ensuite : ', 'Next: ') + esc(nx.n) + ' · ' + (nx.reps ? nx.reps + ' ' + T('réps', 'reps') : mmss(nx.sec)) : T('Dernière étape!', 'Last step!')}</span><span id="tmrem">${tmRemTxt(remain)}</span></div>
-    <div class="row" style="gap:10px;justify-content:center;margin-top:22px"><button class="btn tmbtn" data-act="tm-prev" aria-label="${T('Précédent', 'Previous')}">${PI.prev}</button><button class="btn tmbtn tmmain" data-act="tm-pause" aria-label="${tmp.paused != null ? T('Reprendre', 'Resume') : 'Pause'}">${tmp.paused != null ? PI.play : PI.pause}</button><button class="btn tmbtn" data-act="tm-next" aria-label="${T('Suivant', 'Next')}">${PI.next}</button></div></div>`;
-  const big = $('#tmbig'), bf = $('#tmbarf'), rm = $('#tmrem');
-  if (big) big.textContent = mmss(Math.ceil(left));
-  if (bf) bf.style.width = `${(1 - left / Math.max(0.001, ph.sec)) * 100}%`;
+  if (full) {
+    const c = ph.c || 'var(--accent)';
+    box.innerHTML = `<div class="stp art-none tmrun" id="tmpw" style="--ph:${esc(c)};--ph-ink:${tmInk(ph.c)}" data-noswipe>
+    <div class="stbar">
+      <div class="stbl"><button class="stcb" data-act="tm-x" aria-label="${T('Quitter le minuteur', 'Leave the timer')}">${ic('x', 20)}</button></div>
+      <div class="stbc"><span class="tm-bt"><b class="tm-bn">${esc(tmN(tmp.t))}</b>${ph.r ? `<span class="tm-bs">&nbsp;· ${tmSer(ph)}</span>` : ''}</span></div>
+      <div class="stbr"><span class="strest" id="tmrem">${tmRemTxt(remain)}</span></div>
+    </div>
+    <div class="stmain"><div class="stright">
+      <div class="stclock">
+        <button class="stpill" data-act="tm-sub15" ${ph.reps ? 'disabled' : ''} aria-label="${T('Retirer 15 secondes', 'Remove 15 seconds')}">-15s</button>
+        <div class="string2"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="sttrack" cx="100" cy="100" r="88" fill="none" stroke-width="10"/>
+          <circle id="string" cx="100" cy="100" r="88" fill="none" stroke-width="10" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="552.9" stroke-dashoffset="0"/></svg>
+          <div class="stnum tmnum" aria-live="polite"><em>${esc(ph.n)}</em><b id="tmbig">${ph.reps ? ph.reps : mmss(Math.ceil(left))}</b><small>${ph.reps ? T('réps', 'reps') : esc(tmSer(ph))}</small></div></div>
+        <button class="stpill" data-act="tm-add15" ${ph.reps ? 'disabled' : ''} aria-label="${T('Ajouter 15 secondes', 'Add 15 seconds')}">+15s</button>
+      </div>
+      <button class="stnextp" data-act="tm-next">${nx ? `<i class="tm-dot" style="background:${esc(nx.c || 'var(--accent)')}"></i>` : ''}<span>${nx ? T('Ensuite : ', 'Next: ') + esc(nx.n) + ' · ' + (nx.reps ? nx.reps + ' ' + T('réps', 'reps') : mmss(nx.sec)) : T('Dernière étape', 'Last step')}</span>${ic('arrowr', 16)}</button>
+      <div class="stmedia">
+        <button class="stmb" data-act="tm-prev">${ic('skipb', 26)}<span>${T('Précédent', 'Previous')}</span></button>
+        ${ph.reps ? `<button class="stbig tm-done" data-act="tm-done" aria-label="${T('Fait', 'Done')}">${ic('check', 30)}<span>${T('Fait', 'Done')}</span></button>`
+          : `<button class="stbig" data-act="tm-pause" aria-label="${tmp.paused != null ? T('Reprendre', 'Resume') : 'Pause'}">${tmp.paused != null ? icf('play', 34) : icf('pause', 32)}</button>`}
+        <button class="stmb" data-act="tm-next">${ic('skipf', 26)}<span>${T('Suivant', 'Next')}</span></button>
+      </div>
+    </div></div></div>`;
+  }
+  const big = $('#tmbig'), r = $('#tmpl #string'), rm = $('#tmrem');
+  if (big && !ph.reps) big.textContent = mmss(Math.ceil(left));
+  if (r) r.setAttribute('stroke-dashoffset', ph.reps ? '0' : String(552.9 * (1 - Math.min(1, left / Math.max(0.001, tmp.dur || ph.sec)))));
   if (rm) rm.textContent = tmRemTxt(remain);
 }
-function tmGoto(i) { tmp.i = i; tmp.end = Date.now() + (tmp.seq[i].reps ? 864e5 : tmp.seq[i].sec * 1000); tmp.last = -1; if (tmp.paused != null) tmp.paused = tmp.seq[i].sec * 1000; tmSave(); tmDraw(true); }
+function tmGoto(i) { tmp.i = i; tmp.end = Date.now() + (tmp.seq[i].reps ? 864e5 : tmp.seq[i].sec * 1000); tmp.dur = tmp.seq[i].sec; tmp.last = -1; if (tmp.paused != null) tmp.paused = tmp.seq[i].sec * 1000; tmSave(); tmDraw(true); }
 function tmTick() {
   if (!tmp || tmp.paused != null || tmp.seq[tmp.i].reps) return;
   const left = (tmp.end - Date.now()) / 1000, s = Math.ceil(left);
@@ -10076,12 +10188,11 @@ function tmTick() {
   tmDraw(false);
 }
 function tmFinish() {
-  stfLog(); const sec = Math.round((Date.now() - tmp.t0) / 1000); clearInterval(tmp.int); tmp.done = true; tmSave();
+  stfLog(); const sec = Math.round((Date.now() - tmp.t0) / 1000); clearInterval(tmp.int); tmp.done = true; tmSave(); tmWakeOff();
   try { if (S.settings.sound !== false) playSnd(true, actx.currentTime, false); } catch (e) {}
   haptic([300, 120, 300, 120, 500]);
-  const sh = $('#tmplayer'); if (sh) sh.style.background = '';
-  $('#tmpl').innerHTML = `<div style="text-align:center;padding:20px 0"><div style="font-size:54px">✅</div><h2>${T('Terminé!', 'Done!')}</h2><p class="muted">${esc(tmN(tmp.t))} · ${mmss(sec)}</p>
-    <button class="btn block" data-act="tm-go" data-id="${tmp.t.id}" style="margin-bottom:8px">↻ ${T('Recommencer', 'Restart')}</button><button class="btn primary block" data-act="close">OK</button></div>`;
+  $('#tmpl').innerHTML = `<div class="stp art-none tmrun"><div class="stfinw" style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Terminé!', 'Done!')}</h2><p class="muted">${esc(tmN(tmp.t))} · ${mmss(sec)}</p>
+    <button class="btn block" data-act="tm-go" data-id="${tmp.t.id}" style="margin-bottom:8px">${ic('refresh', 16)} ${T('Recommencer', 'Restart')}</button><button class="btn primary block" data-act="close">OK</button></div></div>`;
   confetti(60);
 }
 function tmText(t) { return `⏱ ${tmN(t)} (${mmss(tmTotal(t))})\n` + tmBlocks(t).map(b => `${b.reps} × [ ${b.steps.map(s => `${tmN(s)} ${s.mode === 'reps' ? s.reps + ' ' + T('réps', 'reps') : mmss(s.sec)}`).join(' → ')} ]`).join('\n') + '\n— Runelift 💪'; }
@@ -10260,6 +10371,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.16.5', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Intervalles refait, dans le même style qu’Étirements et Cardio : carte Chronomètre sur une ligne, un seul bouton « + Nouveau », et des cartes de minuteurs plus sobres (petites pilules avec un point de couleur, ••• pour Partager, Modifier, Dupliquer ou Supprimer).", "Minuteur en cours en plein écran sombre : grand anneau à la couleur de l’étape, -15 s / +15 s, « Ensuite », Précédent, Pause et Suivant, et un bouton « Fait » pour les étapes en réps. En paysage, l’anneau à gauche et les contrôles à droite. L’écran reste allumé.", "Chronomètre : cadran discret, grands chiffres qui ne sautent pas, boutons Tour, Démarrer et Réinitialiser, et la liste des tours avec l’écart d’un tour à l’autre.", "Éditeur de minuteur en plein écran : étapes en cartes sombres avec une barre de couleur (touche-la pour changer la couleur), Temps ou Réps, − et +, et en bas « Ajouter un bloc » avec la durée totale."], en: ["Intervals redone, in the same style as Stretching and Cardio: a one-line Stopwatch card, a single “+ New” button, and cleaner timer cards (small pills with a color dot, ••• to Share, Edit, Duplicate or Delete).", "Running timer in a dark full screen: big ring in the step's color, -15 s / +15 s, “Next”, Previous, Pause and Next, and a “Done” button for rep steps. In landscape, the ring on the left and controls on the right. The screen stays on.", "Stopwatch: a subtle dial, big digits that don't jump, Lap, Start and Reset buttons, and the lap list with the gap from one lap to the next.", "Full-screen timer editor: steps as dark cards with a color bar (tap it to change the color), Time or Reps, − and +, and at the bottom “Add a block” with the total time."]},
   {v: '12.16.4', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel onglet Cardio, plus clair : tes 7 derniers jours en haut (minutes, calories, pas équivalents et une barre par jour), puis Cardio en direct, puis le Convertisseur.", "Une seule rangée d’activités (tapis, course, vélo, elliptique, escaliers, rameur, corde à sauter), partagée par Cardio en direct et le Convertisseur.", "Cardio en direct est toujours là, même sans montre. Le GPS extérieur est un vrai interrupteur.", "Convertisseur : « Par pas » ou « Temps et vitesse », champs sur une ligne, et l’estimation en direct (calories, distance, pas équivalents)."], en: ["New Cardio tab, clearer: your last 7 days at the top (minutes, calories, equivalent steps and one bar per day), then Live cardio, then the Converter.", "A single row of activities (treadmill, run, bike, elliptical, stairs, rower, jump rope), shared by Live cardio and the Converter.", "Live cardio is always there, even without a watch. Outdoor GPS is a real switch.", "Converter: “By steps” or “Time and speed”, fields on one line, and a live estimate (calories, distance, equivalent steps)."]},
   {v: '12.16.3', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel accueil des étirements, plus clair : ta semaine sur une ligne, l’étirement conseillé après ta dernière séance tout en haut, puis l’Étirement libre, tes routines et les routines prêtes.", "Étirement libre : une seule ligne avec le résumé de tes réglages. Touche l’engrenage pour les changer, ou ▶ pour lancer tout de suite.", "Mes routines : un seul bouton « + Nouvelle » pour créer à la main, avec l’IA, en collant une routine ou depuis une vidéo. Chaque routine montre sa durée (ex. 9m) et son nombre d’étirements.", "Corrigé : dans le convertisseur lb ↔ kg, ce que tu tapais pouvait passer dans l’autre case juste après l’ouverture."], en: ["New stretching home, clearer: your week on one line, the stretch suggested after your last workout at the top, then Free stretch, your routines and the ready-made ones.", "Free stretch: a single line with a summary of your settings. Tap the gear to change them, or ▶ to start right away.", "My routines: a single “+ New” button to create by hand, with AI, by pasting a routine or from a video. Each routine shows its duration (e.g. 9m) and number of stretches.", "Fixed: in the lb ↔ kg converter, what you typed could jump to the other box right after opening."]},
   {v: '12.16.2', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["L’Étirement libre s’ouvre maintenant dans le même écran que tes routines d’étirements : grand chrono (ambre pour se préparer, couleur de ton thème pour tenir), -15 s / +15 s, Précédent, Pause, Suivant et musique Lo-Fi. Fini l’ancien minuteur orange.", "En haut : « Tour 2 / 5 » avec les points de progression et le temps restant. En tours illimités : simplement « Tour 2 ».", "Le bouton × propose Terminer et enregistrer, Abandonner ou Continuer. L’écran reste allumé pendant la séance."], en: ["Free stretch now opens in the same screen as your stretching routines: big timer (amber to get ready, your theme color to hold), -15 s / +15 s, Previous, Pause, Next and Lo-Fi music. No more old orange timer.", "At the top: “Round 2 / 5” with progress dots and the time left. With unlimited rounds: just “Round 2”.", "The × button offers Finish and save, Discard or Keep going. The screen stays on during the session."]},
@@ -10871,33 +10983,47 @@ function chrFmt(ms, cs = true) { const t = Math.floor(ms / 10), c = t % 100, s =
   return (hh ? hh + ':' + pad2(m) : pad2(m)) + ':' + pad2(s) + (cs ? '<small>.' + pad2(c) + '</small>' : ''); }
 function chrCard() {
   const on = chr.start || chr.acc;
-  return `<div class="card chcard"><div class="row between"><div><h3 style="margin:0">⏱ ${T('Chronomètre', 'Stopwatch')}</h3><span class="muted small" id="chrmini">${on ? (chr.start ? '▶ ' : '⏸ ') + chrFmt(chrNow(), false) + (chr.laps.length ? ` · ${chr.laps.length} ${T('tours', 'laps')}` : '') : T('Mesure un temps, avec des tours', 'Time anything, with laps')}</span></div>
-    <button class="btn primary" data-act="chr-open" style="display:inline-flex;align-items:center;gap:6px;flex:none">${on ? T('Ouvrir', 'Open') : PI.play + ' ' + T('Démarrer', 'Start')}</button></div></div>`;
+  return `<div class="card sh-card tm-chcard"><span class="tm-chi">${ic('timer', 22)}</span><span class="sh-rn" style="flex:1"><b>${T('Chronomètre', 'Stopwatch')}</b><span class="sh-sub" id="chrmini">${on ? (chr.start ? '▶ ' : '⏸ ') + chrFmt(chrNow(), false) + (chr.laps.length ? ` · ${chr.laps.length} ${T('tours', 'laps')}` : '') : T('Mesure un temps, avec des tours', 'Time anything, with laps')}</span></span>
+    <button class="sh-round" data-act="chr-open" aria-label="${on ? T('Ouvrir le chronomètre', 'Open the stopwatch') : T('Démarrer le chronomètre', 'Start the stopwatch')}">${ic('play', 20)}</button></div>`;
 }
 function chrOpen(autostart) {
   if (autostart && !chr.start && !chr.acc) { chr.start = Date.now(); chrSave(); }
-  modal(`<div id="chrbox"></div>`, {id: 'chrplayer', onclose: () => { clearInterval(chrInt); chrInt = null; if (cur().v === 'timers') render(); }});
+  modal(`<div id="chrbox"></div>`, {id: 'chrplayer', onclose: () => { clearInterval(chrInt); chrInt = null; tmWakeOff(); if (cur().v === 'timers') render(); }});
+  if (chr.start) tmWakeOn();
   chrDraw(true); clearInterval(chrInt); chrInt = setInterval(() => chrDraw(false), 47);
 }
+/* Cadran discret : 60 graduations, chiffres toutes les 5 s, arc des secondes de la minute en cours */
+function chrDial() {
+  let g = '';
+  for (let i = 0; i < 60; i++) { const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 90 : 86, x1 = 100 + r1 * Math.sin(a), y1 = 100 - r1 * Math.cos(a), x2 = 100 + 95 * Math.sin(a), y2 = 100 - 95 * Math.cos(a); g += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="${i % 5 ? 'chtk' : 'chtk b'}"/>`; }
+  for (let i = 0; i < 60; i += 5) { const a = i * 6 * Math.PI / 180; g += `<text x="${(100 + 74 * Math.sin(a)).toFixed(1)}" y="${(100 - 74 * Math.cos(a) + 3.5).toFixed(1)}" class="sw-tx">${pad2(i)}</text>`; }
+  return g;
+}
+const chrDiff = ms => `${ms < 0 ? '−' : '+'}${chrFmt(Math.abs(ms))}`;
 function chrDraw(full) {
   const box = $('#chrbox'); if (!box) { clearInterval(chrInt); return; }
   const t = chrNow(), run = !!chr.start, laps = chr.laps;
   if (full) {
     const best = laps.length > 1 ? Math.min(...laps.map(l => l.d)) : -1, worst = laps.length > 1 ? Math.max(...laps.map(l => l.d)) : -1;
-    box.innerHTML = `<div class="tmplay" style="min-height:80vh">
-      <div class="row between small" style="opacity:.85"><span>⏱ ${T('Chronomètre', 'Stopwatch')}</span><button class="btn sm" data-act="close" style="background:#0003;border:0;color:#fff">✕</button></div>
-      <div class="tmbig chbig" id="chrbig">${chrFmt(t)}</div>
-      <div class="muted small" style="text-align:center;min-height:20px" id="chrlap">${laps.length ? T('Tour ', 'Lap ') + (laps.length + 1) + ' · ' + chrFmt(t - laps[laps.length - 1].t) : ''}</div>
-      <div class="row" style="gap:14px;justify-content:center;margin-top:18px">
-        <button class="btn tmbtn" data-act="${run ? 'chr-lap' : 'chr-reset'}" aria-label="${run ? T('Tour', 'Lap') : T('Remettre à zéro', 'Reset')}" ${!run && !t ? 'disabled style="opacity:.4"' : ''}>${run ? PI.flag : PI.reset}</button>
-        <button class="btn tmbtn tmmain" data-act="chr-toggle" aria-label="${run ? 'Pause' : T('Démarrer', 'Start')}">${run ? PI.pause : PI.play}</button>
-        <span style="width:64px"></span></div>
-      ${laps.length ? `<div class="chlaps">${laps.map((l, i) => ({l, i})).reverse().map(({l, i}) => `<div class="row between ${l.d === best ? 'best' : l.d === worst ? 'worst' : ''}"><span>${T('Tour', 'Lap')} ${i + 1}</span><b>${chrFmt(l.d)}</b><span class="muted">${chrFmt(l.t, false)}</span></div>`).join('')}</div>` : ''}
-    </div>`;
-    const sh = $('#chrplayer'); if (sh) { sh.style.background = '#1d2b4f'; sh.style.color = '#fff'; }
+    box.innerHTML = `<div class="stp chrun" data-noswipe>
+      <div class="stbar"><div class="stbl"><button class="stcb" data-act="close" aria-label="${T('Fermer le chronomètre', 'Close the stopwatch')}">${ic('x', 20)}</button></div>
+        <div class="stbc"><span><b>${T('Chronomètre', 'Stopwatch')}</b></span></div><div class="stbr"></div></div>
+      <div class="stmain chmain">
+        <div class="chdial"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" class="chface"/>${chrDial()}<circle id="charc" cx="100" cy="100" r="99" fill="none" stroke-width="3" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="622" stroke-dashoffset="622"/></svg>
+          <div class="chread"><b class="sw-big" id="chrbig">${chrFmt(t)}</b><span class="chlap" id="chrlap">${laps.length ? T('Tour ', 'Lap ') + (laps.length + 1) + ' · ' + chrFmt(t - laps[laps.length - 1].t) : ''}</span></div></div>
+        <div class="sw-pane">
+          <div class="stmedia chctl">
+            <button class="stmb" data-act="chr-lap" ${run ? '' : 'disabled'} aria-label="${T('Tour', 'Lap')}"><i class="chcb">${PI.flag}</i><span>${T('Tour', 'Lap')}</span></button>
+            <button class="stbig" data-act="chr-toggle" aria-label="${run ? 'Pause' : T('Démarrer', 'Start')}">${run ? icf('pause', 32) : icf('play', 34)}</button>
+            <button class="stmb" data-act="chr-reset" ${t ? '' : 'disabled'} aria-label="${T('Réinitialiser', 'Reset')}"><i class="chcb">${ic('refresh', 22)}</i><span>${T('Réinitialiser', 'Reset')}</span></button>
+          </div>
+          <div class="chlaps2">${laps.length ? laps.map((l, i) => ({l, i})).reverse().map(({l, i}) => { const df = i ? l.d - laps[i - 1].d : null; return `<div class="sw-lap${l.d === best ? ' best' : l.d === worst ? ' worst' : ''}"><span>${T('Tour', 'Lap')} ${i + 1}</span><b>${chrFmt(l.d)}</b><em class="${df == null ? '' : df > 0 ? 'up' : 'down'}">${df == null ? '' : chrDiff(df)}</em></div>`; }).join('') : `<p class="muted small chempty">${T('Touche « Tour » pendant que le chrono tourne pour noter un tour.', 'Tap “Lap” while the stopwatch runs to record a lap.')}</p>`}</div>
+        </div>
+      </div></div>`;
   }
   const big = $('#chrbig'); if (big) big.innerHTML = chrFmt(t);
   const lp = $('#chrlap'); if (lp && laps.length) lp.innerHTML = T('Tour ', 'Lap ') + (laps.length + 1) + ' · ' + chrFmt(t - laps[laps.length - 1].t);
+  const arc = $('#charc'); if (arc) arc.setAttribute('stroke-dashoffset', String(622 * (1 - (t % 60000) / 60000)));
 }
 setInterval(() => { const m = $('#chrmini'); if (m && chr.start) m.innerHTML = '▶ ' + chrFmt(chrNow(), false) + (chr.laps.length ? ` · ${chr.laps.length} ${T('tours', 'laps')}` : ''); }, 1000);
 
@@ -17905,9 +18031,9 @@ function onClickAct0(e) {
     case 'selx-del': selXDelete(); break;
     case 'selx-end': selXEnd(); break;
     case 'chr-open': chrOpen(true); break;
-    case 'chr-toggle': { if (chr.start) { chr.acc += Date.now() - chr.start; chr.start = null; } else chr.start = Date.now(); chrSave(); haptic(15); chrDraw(true); break; }
-    case 'chr-lap': { const t = chrNow(), prev = chr.laps.length ? chr.laps[chr.laps.length - 1].t : 0; chr.laps.push({t, d: t - prev}); chrSave(); haptic(15); chrDraw(true); break; }
-    case 'chr-reset': chr = {acc: 0, start: null, laps: []}; chrSave(); chrDraw(true); break;
+    case 'chr-toggle': { if (chr.start) { chr.acc += Date.now() - chr.start; chr.start = null; tmWakeOff(); } else { chr.start = Date.now(); tmWakeOn(); } chrSave(); haptic(15); chrDraw(true); break; }
+    case 'chr-lap': { if (!chr.start) break; const t = chrNow(), prev = chr.laps.length ? chr.laps[chr.laps.length - 1].t : 0; chr.laps.push({t, d: t - prev}); chrSave(); haptic(15); chrDraw(true); break; }
+    case 'chr-reset': chr = {acc: 0, start: null, laps: []}; chrSave(); tmWakeOff(); chrDraw(true); break;
     case 'cpick': openColorPicker(b.dataset.k); break;
     case 'pg': { PGS[b.dataset.k] = (PGS[b.dataset.k] || 0) + +b.dataset.d; if (b.dataset.k.startsWith('arm:')) armRefresh(true); else { const y = scrollY; render(); window.scrollTo(0, y); } break; }
     case 'cl-kind': clK = cv.k = b.dataset.k; { const y = scrollY; render(); window.scrollTo(0, y); } break;
@@ -18064,11 +18190,16 @@ function onClickAct0(e) {
     case 'vid-save': vidSave(); break;
     case 'tm-resume': if (S.syncInterval) startTimerRun('', S.syncInterval); break;
     case 'tm-new': openTmEdit(null); break;
+    case 'tm-newmenu': openTmNewMenu(); break;
+    case 'tmn-pick': { const a = b.dataset.a, k = b.dataset.k; closeModal(); setTimeout(() => fakeAct(a, k ? {k} : {}), 0); break; }
     case 'tm-share': { const t = tmAll().find(x => x.id === b.dataset.id); if (t) { const c = JSON.parse(JSON.stringify(t)); c.n = tmN(t); c.blocks = JSON.parse(JSON.stringify(tmBlocks(t))); ['prep', 'rounds', 'steps', 'skipLast', 'cool'].forEach(k => delete c[k]); delete c.id; shareItem('t', [c], c.n); } break; }
     case 'tm-menu': { const t = tmAll().find(x => x.id === b.dataset.id), own = (S.timers || []).some(x => x.id === t.id);
-      modal(`<h2>⏱ ${esc(tmN(t))}</h2><div class="menu">${own ? `<button class="btn block" data-act="tm-edit" data-id="${t.id}">✏️ ${T('Modifier', 'Edit')}</button>` : ''}
-        <button class="btn block" data-act="tm-copy" data-id="${t.id}">⧉ ${own ? T('Dupliquer', 'Duplicate') : T('Copier et modifier', 'Copy and edit')}</button>
-        <button class="btn danger block" data-act="tm-del" data-id="${t.id}">${T('Supprimer', 'Delete')}</button><button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`); break; }
+      modal(`<div class="sh-menu"><h2 style="margin-top:0">${esc(tmN(t))}</h2>
+        <button class="sh-opt" data-act="tm-share" data-id="${t.id}"><span class="sh-oic">${ic('share', 20)}</span><span class="sh-rn"><b>${T('Partager', 'Share')}</b></span></button>
+        ${own ? `<button class="sh-opt" data-act="tm-edit" data-id="${t.id}"><span class="sh-oic">${ic('pencil', 20)}</span><span class="sh-rn"><b>${T('Modifier', 'Edit')}</b></span></button>` : ''}
+        <button class="sh-opt" data-act="tm-copy" data-id="${t.id}"><span class="sh-oic">${ic('copy', 20)}</span><span class="sh-rn"><b>${own ? T('Dupliquer', 'Duplicate') : T('Dupliquer et modifier', 'Duplicate and edit')}</b></span></button>
+        <button class="sh-opt sh-danger" data-act="tm-del" data-id="${t.id}"><span class="sh-oic">${ic('trash', 20)}</span><span class="sh-rn"><b>${T('Supprimer', 'Delete')}</b></span></button>
+        <button class="btn block" data-act="close" style="margin-top:6px">${T('Annuler', 'Cancel')}</button></div>`); break; }
     case 'tm-edit': { const t = (S.timers || []).find(x => x.id === b.dataset.id); closeAll(); openTmEdit(t); break; }
     case 'tm-copy': { const t = JSON.parse(JSON.stringify(tmAll().find(x => x.id === b.dataset.id))); t.id = 'tm' + uid(); t.n = tmN(t) + T(' (copie)', ' (copy)'); t.blocks = JSON.parse(JSON.stringify(tmBlocks(t))); closeAll(); openTmEdit(t); break; }
     case 'tm-del': { snap(); if (TM_PRESETS.some(x => x.id === b.dataset.id)) hidPre().push(b.dataset.id); S.timers = (S.timers || []).filter(x => x.id !== b.dataset.id); save(); closeAll(); render(); undoToast(T('Minuteur supprimé', 'Timer deleted')); break; }
@@ -18097,6 +18228,10 @@ function onClickAct0(e) {
     case 'tm-bdel': tmDraft.blocks.splice(+b.dataset.b, 1); closeModal(); renderTmEdit(); break;
     case 'tm-done': if (tmp) { try { if (S.settings.sound !== false) playSnd(true, actx.currentTime, false); } catch (e) {} if (tmp.i + 1 >= tmp.seq.length) tmFinish(); else tmGoto(tmp.i + 1); } break;
     case 'tm-save': { if (!$('#tmedbox')) break; ['prep', 'rounds', 'steps', 'skipLast', 'cool'].forEach(k => delete tmDraft[k]); S.timers = S.timers || []; const i = S.timers.findIndex(x => x.id === tmDraft.id); if (i >= 0) S.timers[i] = tmDraft; else S.timers.unshift(tmDraft); save(); tmDraft = null; closeAll(); render(); toast(T('⏱ Minuteur enregistré', '⏱ Timer saved')); break; }
+    case 'tm-x': if (tmp && !tmp.done) modal(`<div class="stmenu"><h2 style="margin-top:0">${T('Quitter le minuteur?', 'Leave the timer?')}</h2><p class="muted" style="margin:0 0 6px">${T('Le minuteur s’arrête. Tu pourras le relancer depuis Intervalles.', 'The timer stops. You can start it again from Intervals.')}</p>
+      <button class="btn block stquit2" data-act="tm-quit">${ic('x', 18)} ${T('Arrêter le minuteur', 'Stop the timer')}</button><button class="btn primary block" data-act="close">${T('Continuer', 'Keep going')}</button></div>`); else closeAll(); break;
+    case 'tm-quit': closeAll(); break;
+    case 'tm-sub15': case 'tm-add15': if (tmp && !tmp.seq[tmp.i].reps) { const d = act === 'tm-add15' ? 15 : -15; if (tmp.paused != null) tmp.paused = Math.max(1000, tmp.paused + d * 1000); else tmp.end = Math.max(Date.now() + 1000, tmp.end + d * 1000); tmp.dur = Math.max(1, (tmp.dur || tmp.seq[tmp.i].sec) + d); tmSave(); tmDraw(false); } break;
     case 'tm-pause': if (tmp) { if (tmp.paused != null) { tmp.end = Date.now() + tmp.paused; tmp.paused = null; } else tmp.paused = Math.max(0, tmp.end - Date.now()); tmSave(); tmDraw(true); } break;
     case 'tm-next': if (tmp) { if (tmp.i + 1 >= tmp.seq.length) tmFinish(); else tmGoto(tmp.i + 1); } break;
     case 'tm-prev': if (tmp) tmGoto(Math.max(0, (tmp.end - Date.now()) / 1000 < tmp.seq[tmp.i].sec - 2 ? tmp.i : tmp.i - 1)); break;
