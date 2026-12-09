@@ -10,6 +10,8 @@
 
 - Onglet (12.16.4) : `vCardio` = `cvWeek` (7 derniers jours) → `cardioLiveCard` (toujours visible, interrupteur GPS `cd-sw`) → Convertisseur & Saisie (`cvInputs`, `cvResult`, `cvSave`). Une seule activité : `cv.k` (= `clK`), action `cv-kind`.
 
+- Historique (12.16.7) : vue commune `ahist` (`vActHist`, `AH_SRC.cardio`), ouverte par la carte « 7 derniers jours » (`ah-open`). Partagée avec Étirements et Méditation.
+
 ## Points d'entrée
 - Vues : `vCardio`, `vCLive`.
 

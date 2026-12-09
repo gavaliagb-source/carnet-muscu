@@ -16,6 +16,8 @@
 
 - Intervalles (12.16.5) : accueil `vTimers` (`chrCard`, `tmCard`, `openTmNewMenu`) ; minuteur `startTimerRun`/`tmDraw` dans `#tmplayer` plein écran (classes du lecteur d'étirements + `tmrun`, couleur d'étape `--ph`) ; chronomètre `chrOpen`/`chrDraw`/`chrDial` dans `#chrplayer` (classes `sw-*`, pas `ch*` : déjà pris par les défis) ; éditeur `openTmEdit`/`renderTmEdit`/`tmStepCard` dans `#tmedit` (classes `tme-*`). Wake Lock commun `tmWakeOn`/`tmWakeOff`.
 
+- Historique Étirements (12.16.7) : vue `ahist` k=stretch (`vActHist`, `AH_SRC.stretch`), ouverte par la carte « Cette semaine ».
+
 ## Points d'entrée
 - Vues : `vStretch`, `vStretch0`, `vStretchSel`, `vStPlay`, `vTimers`.
 - Depuis l'historique : détail d'une séance d'étirements avec copie des exercices ; « Modifier » (`openStHistEdit`, `sthist-save`) corrige nom, date et durée.

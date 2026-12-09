@@ -622,6 +622,28 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .wfoc{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-width:32px;height:26px;padding:0 6px;font-size:14px;line-height:1}
 .bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
 .setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
+/* 12.16.7 : historique d'une activité (calendrier + graphique) */
+.ah-link{position:relative;cursor:pointer}.ah-chev{position:absolute;top:12px;right:12px;color:var(--muted);display:grid;place-items:center}.ah-chev.in{position:static;flex:none;margin-left:-4px}
+.cd-week.ah-link .cd-tag{padding-right:24px}
+.ah-per{margin:0}.ah-sum{padding:16px}.ah-sh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}.ah-sh b{font-size:17px;font-weight:700}.ah-pt{text-transform:capitalize;white-space:nowrap}
+.ah-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.ah-met{margin:0;flex:none}.ah-met button{padding:6px 12px;font-size:13px}
+.ah-chart{position:relative;display:flex;align-items:flex-end;gap:clamp(4px,1.5vw,10px);height:150px;margin-top:16px;padding-top:6px}
+.ah-grid{position:absolute;left:0;right:0;top:6px;bottom:22px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}.ah-grid i{display:block;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.ah-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.ah-bw{flex:1;width:min(100%,46px);display:flex;align-items:flex-end}.ah-bw em{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(to top,color-mix(in srgb,var(--accent) 70%,transparent),var(--accent));box-shadow:0 0 12px color-mix(in srgb,var(--accent) 25%,transparent)}
+.ah-col small{font-size:11.5px;color:var(--muted);text-transform:uppercase;height:16px}.ah-col.on small{color:var(--text);font-weight:700}
+.ah-cal{padding:16px}.ah-ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.ah-ch b{font-size:17px;font-weight:700;text-transform:capitalize}
+.ah-nav{width:36px;height:36px}
+.ah-grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:6px}.ah-wd{text-align:center;font-size:12px;color:var(--muted);padding-bottom:4px}
+.ah-d{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:2px 0;color:var(--text);font:inherit;cursor:pointer;min-height:56px}
+.ah-d b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.ah-d small{font-size:10.5px;color:var(--muted);height:13px;line-height:13px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ah-d.has b{background:var(--accent);color:var(--accent-ink)}.ah-d.td b{box-shadow:inset 0 0 0 1.5px var(--muted)}.ah-d.has.td b{box-shadow:none}
+.ah-d.sel b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)!important}
+.ah-list{padding:4px 16px}.ah-row{display:flex;align-items:center;gap:12px;padding:12px 0}.ah-row+.ah-row{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.ah-ic{width:44px;height:44px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,var(--card2));color:var(--accent);display:grid;place-items:center}
+.ah-empty{text-align:center;margin:8px 0 0}
+@media (max-width:370px){.ah-d b{width:30px;height:30px;font-size:14px}.ah-d small{font-size:9.5px}.ah-met button{padding:6px 9px}}
 /* 12.16.5 : suite Intervalles alignée sur Étirements et Cardio (variables du thème ; seules les couleurs d'étapes restent celles de l'utilisateur) */
 .tm-chcard{display:flex;align-items:center;gap:12px;padding:12px 14px}.tm-chi{width:42px;height:42px;flex:none;border-radius:12px;background:var(--card2);color:var(--muted);display:grid;place-items:center}
 .tm-resume{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;border-color:var(--accent);cursor:pointer;padding:12px 14px}
@@ -695,14 +717,14 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .cdhome .sh-card{padding:16px}
 .cd-tag{display:block;color:var(--muted);margin-bottom:6px}
 .cd-wrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.cd-stats{display:flex;gap:clamp(14px,5vw,26px);min-width:0}.cd-stats div{display:flex;flex-direction:column;min-width:0}.cd-stats b{font-size:clamp(22px,6.4vw,26px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.cd-stats span{color:var(--muted);font-size:13px;white-space:nowrap}
+.cd-stats{display:flex;gap:clamp(10px,3.4vw,26px);min-width:0;flex:1}.cd-stats div{display:flex;flex-direction:column;min-width:0}.cd-stats b{font-size:clamp(18px,5.3vw,26px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.cd-stats span{color:var(--muted);font-size:13px;white-space:nowrap}
 .cd-bars{display:flex;gap:clamp(4px,1.4vw,7px);flex:none}.cd-bars span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);text-transform:uppercase}
 .cd-bars i{position:relative;width:clamp(9px,2.6vw,11px);height:34px;border-radius:99px;background:var(--card2);overflow:hidden;display:block}
 .cd-bars em{position:absolute;left:0;right:0;bottom:0;border-radius:99px;background:var(--accent);box-shadow:0 0 8px color-mix(in srgb,var(--accent) 40%,transparent)}.cd-bars .td{color:var(--text);font-weight:700}
 .cd-h{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}.cd-h>b{font-size:18px;font-weight:700}.cd-kn{color:var(--accent);font-weight:600}
-.cd-kinds{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:4px 16px 4px;scrollbar-width:none;scroll-padding:0 16px;-webkit-mask-image:linear-gradient(to right,transparent 0,black 14px,black calc(100% - 30px),transparent);mask-image:linear-gradient(to right,transparent 0,black 14px,black calc(100% - 30px),transparent)}.cd-kinds::-webkit-scrollbar{display:none}
-.cd-k{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:62px;width:auto;padding:0;background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
-.cd-k span{width:58px;height:54px;border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);background:var(--card2);color:var(--text);display:grid;place-items:center;transition:border-color .2s,box-shadow .2s}
+.cd-kinds{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:4px 16px 4px;scrollbar-width:none;scroll-padding:0 16px;-webkit-mask-image:linear-gradient(to right,transparent 0,black 14px,black calc(100% - 30px),transparent);mask-image:linear-gradient(to right,transparent 0,black 14px,black calc(100% - 30px),transparent)}.cd-kinds::-webkit-scrollbar{display:none}
+.cd-k{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;width:64px;line-height:1.15;text-align:center;white-space:normal;padding:0;background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
+.cd-k span{width:56px;height:52px;flex:none;border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);background:var(--card2);color:var(--text);display:grid;place-items:center;transition:border-color .2s,box-shadow .2s}
 .cd-k.on{color:var(--accent);font-weight:600}.cd-k.on span{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
 .cd-gps{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:color-mix(in srgb,var(--card2) 55%,transparent)}
 .cd-gt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.cd-gt b{font-weight:600;font-size:15px}.cd-gt .sh-sub{font-size:13px}
@@ -722,9 +744,9 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .sh-card{border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:20px;background:var(--card);box-shadow:none}
 .sh-sub{color:var(--muted);font-size:14px;line-height:1.35}
 .sh-week{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
-.sh-wl{display:flex;flex-direction:column;gap:2px;min-width:0}.sh-wl b{font-size:16px;font-weight:600;white-space:nowrap}.sh-wl .sh-sub{white-space:nowrap}
-.sh-days{display:flex;gap:clamp(4px,1.6vw,8px);flex:none}.sh-days span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);text-transform:uppercase}
-.sh-days i{width:clamp(16px,5vw,20px);height:clamp(16px,5vw,20px);border-radius:50%;background:var(--card2);display:block}
+.sh-wl{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.sh-wl b{font-size:16px;font-weight:600;white-space:nowrap}.sh-wl .sh-sub{white-space:nowrap}
+.sh-days{display:flex;gap:clamp(3px,1.1vw,8px);flex:none}.sh-days span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);text-transform:uppercase}
+.sh-days i{width:clamp(14px,4.3vw,20px);height:clamp(14px,4.3vw,20px);border-radius:50%;background:var(--card2);display:block}
 .sh-days .on i{background:var(--accent);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 35%,transparent)}.sh-days .td{color:var(--text);font-weight:700}
 .sh-hero{display:flex;gap:12px;align-items:stretch;padding:14px 14px 14px 16px;cursor:pointer}
 .sh-hc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
@@ -9302,8 +9324,8 @@ function vStretch0() {
   const stretch = stp && !stp.done ? stp : S.syncStretch;
   const run = stretch ? `<button class="card strun sh-card" data-act="st-resume"><span class="sh-round">${ic('play', 20)}</span><span class="sh-rn" style="flex:1"><b>${T('Séance en cours', 'Session in progress')}</b><span class="sh-sub">${esc(T(stretch.rt.n[0], stretch.rt.n[1] || stretch.rt.n[0]))}</span></span><b style="color:var(--accent)">${T('Reprendre', 'Resume')}</b></button>` : '';
   const min = Math.round(wk.reduce((t, x) => t + (+x.sec || 0), 0) / 60);
-  return `<div class="sthome">` + run + `<div class="card sh-card sh-week"><div class="sh-wl"><b>${T('Cette semaine', 'This week')}</b><span class="sh-sub">${wk.length} ${T(wk.length > 1 ? 'séances' : 'séance', wk.length !== 1 ? 'sessions' : 'session')} · ${min} min</span></div>
-      <div class="sh-days">${days.map(d => `<span class="${d.on ? 'on' : ''}${d.today ? ' td' : ''}"><i></i>${esc(d.l)}</span>`).join('')}</div></div>
+  return `<div class="sthome">` + run + `<div class="card sh-card sh-week ah-link" data-act="ah-open" data-k="stretch" role="button" tabindex="0" aria-label="${T('Historique Étirements', 'Stretching history')}"><div class="sh-wl"><b>${T('Cette semaine', 'This week')}</b><span class="sh-sub">${wk.length} ${T(wk.length > 1 ? 'séances' : 'séance', wk.length !== 1 ? 'sessions' : 'session')} · ${min} min</span></div>
+      <div class="sh-days">${days.map(d => `<span class="${d.on ? 'on' : ''}${d.today ? ' td' : ''}"><i></i>${esc(d.l)}</span>`).join('')}</div><span class="ah-chev in">${ic('chevr', 18)}</span></div>
     ${sug ? `<div class="card sh-card sh-hero" data-act="st-open" data-id="${sug.id}" role="button" tabindex="0">
       <div class="sh-hc"><span class="sh-tag">${h0 && sid !== 'p_full' ? T('Après ta dernière séance', 'After your last workout') : T('Suggestion du jour', 'Today\'s pick')}</span><h2>${nm(sug)}</h2><span class="sh-sub">${stMeta(sug)}</span>
       <button class="btn primary sh-go" data-act="st-go" data-id="${sug.id}">${ic('play', 16)} ${T('Commencer', 'Start')}</button></div>
@@ -10383,6 +10405,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.16.7', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouveaux historiques Cardio et Étirements : touche la carte de ta semaine pour voir tes totaux et un graphique par semaine, mois ou année, un calendrier avec l’activité de chaque jour, et le détail de tes séances.", "Cardio : la rangée d’activités laisse dépasser la suivante, pour montrer qu’on peut faire défiler."], en: ["New Cardio and Stretching histories: tap your week card to see your totals and a chart by week, month or year, a calendar showing each day's activity, and your session details.", "Cardio: the activity row lets the next one peek out, to show you can scroll."]},
   {v: '12.16.6', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Minuteur : le nom prend toute la place en haut (la série est déjà dans le cercle), et le cercle est plus grand et mieux centré.", "Étirements : une consigne trop longue ne se coupe plus en pleine phrase. Elle s’efface en douceur avec « Lire la suite », qui ouvre le texte complet.", "Étirements en répétitions : les boutons -15 s et +15 s sont cachés au lieu d’être grisés."], en: ["Timer: the name gets the whole top bar (the set is already in the circle), and the circle is bigger and better centered.", "Stretching: long instructions no longer cut off mid-sentence. They fade out with “Read more”, which opens the full text.", "Stretching in reps: the -15 s and +15 s buttons are hidden instead of grayed out."]},
   {v: '12.16.5', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Intervalles refait, dans le même style qu’Étirements et Cardio : carte Chronomètre sur une ligne, un seul bouton « + Nouveau », et des cartes de minuteurs plus sobres (petites pilules avec un point de couleur, ••• pour Partager, Modifier, Dupliquer ou Supprimer).", "Minuteur en cours en plein écran sombre : grand anneau à la couleur de l’étape, -15 s / +15 s, « Ensuite », Précédent, Pause et Suivant, et un bouton « Fait » pour les étapes en réps. En paysage, l’anneau à gauche et les contrôles à droite. L’écran reste allumé.", "Chronomètre : cadran discret, grands chiffres qui ne sautent pas, boutons Tour, Démarrer et Réinitialiser, et la liste des tours avec l’écart d’un tour à l’autre.", "Éditeur de minuteur en plein écran : étapes en cartes sombres avec une barre de couleur (touche-la pour changer la couleur), Temps ou Réps, − et +, et en bas « Ajouter un bloc » avec la durée totale."], en: ["Intervals redone, in the same style as Stretching and Cardio: a one-line Stopwatch card, a single “+ New” button, and cleaner timer cards (small pills with a color dot, ••• to Share, Edit, Duplicate or Delete).", "Running timer in a dark full screen: big ring in the step's color, -15 s / +15 s, “Next”, Previous, Pause and Next, and a “Done” button for rep steps. In landscape, the ring on the left and controls on the right. The screen stays on.", "Stopwatch: a subtle dial, big digits that don't jump, Lap, Start and Reset buttons, and the lap list with the gap from one lap to the next.", "Full-screen timer editor: steps as dark cards with a color bar (tap it to change the color), Time or Reps, − and +, and at the bottom “Add a block” with the total time."]},
   {v: '12.16.4', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel onglet Cardio, plus clair : tes 7 derniers jours en haut (minutes, calories, pas équivalents et une barre par jour), puis Cardio en direct, puis le Convertisseur.", "Une seule rangée d’activités (tapis, course, vélo, elliptique, escaliers, rameur, corde à sauter), partagée par Cardio en direct et le Convertisseur.", "Cardio en direct est toujours là, même sans montre. Le GPS extérieur est un vrai interrupteur.", "Convertisseur : « Par pas » ou « Temps et vitesse », champs sur une ligne, et l’estimation en direct (calories, distance, pas équivalents)."], en: ["New Cardio tab, clearer: your last 7 days at the top (minutes, calories, equivalent steps and one bar per day), then Live cardio, then the Converter.", "A single row of activities (treadmill, run, bike, elliptical, stairs, rower, jump rope), shared by Live cardio and the Converter.", "Live cardio is always there, even without a watch. Outdoor GPS is a real switch.", "Converter: “By steps” or “Time and speed”, fields on one line, and a live estimate (calories, distance, equivalent steps)."]},
@@ -11466,9 +11489,75 @@ function cvWeek() {
     if (s.u !== 'c') return; min += +s.r || 0; kc += +s.kc || 0; st += +s.st || 0;
     const i = Math.floor((+new Date(h.date) - t0) / 864e5); if (days[i]) days[i].min += +s.r || 0; })));
   const mx = Math.max(30, ...days.map(x => x.min)), f = n => Math.round(n).toLocaleString(LOC());
-  return `<div class="card sh-card cd-week"><span class="sh-tag cd-tag">${T('7 derniers jours', 'Last 7 days')}</span>
+  return `<div class="card sh-card cd-week ah-link" data-act="ah-open" data-k="cardio" role="button" tabindex="0" aria-label="${T('Historique Cardio', 'Cardio history')}"><span class="ah-chev">${ic('chevr', 18)}</span><span class="sh-tag cd-tag">${T('7 derniers jours', 'Last 7 days')}</span>
     <div class="cd-wrow"><div class="cd-stats"><div><b>${f(min)}</b><span>min</span></div><div><b>${f(kc)}</b><span>kcal</span></div><div><b>${f(Math.round(st / 10) * 10)}</b><span>${T('pas éq.', 'eq. steps')}</span></div></div>
     <div class="cd-bars" aria-label="${T('Minutes de cardio par jour', 'Cardio minutes per day')}">${days.map((x, i) => `<span class="${x.min ? 'on' : ''}${i === 6 ? ' td' : ''}" title="${f(x.min)} min"><i><em style="height:${x.min ? Math.max(18, Math.round(x.min / mx * 100)) : 0}%"></em></i>${esc(x.l)}</span>`).join('')}</div></div></div>`;
+}
+
+/* ===================== 12.16.7 : historique d'une activité (Cardio, Étirements, Méditation) =====================
+   Une seule vue `ahist` ({k}) : période Semaine | Mois | Année, totaux et graphique en barres, calendrier mensuel, détail du jour ou du mois.
+   Chaque activité fournit ses séances par AH_SRC[k]() → [{id, date, name, short, min, kc, st, ic}]. */
+const AH_SHORT = {walk: ['Tapis', 'Treadmill'], run: ['Course', 'Run'], bike: ['Vélo', 'Bike'], ell: ['Ellip.', 'Ellip.'], stair: ['Escal.', 'Stairs'], row: ['Rameur', 'Rower'], rope: ['Corde', 'Rope']};
+const ahShort = n => { const w = String(n || '').replace(/^(routine|après|after|mes|my)\s+/i, '').split(/[\s—–\-·,]+/).filter(Boolean)[0] || ''; return w.length > 8 ? w.slice(0, 7) + '.' : w; };
+const AH_SRC = {
+  cardio: () => S.history.flatMap(h => h.exercises.filter(e => e.sets.some(s => s.u === 'c')).map((e, i) => {
+    const sets = e.sets.filter(s => s.u === 'c'), k = CARDIO_KIND(e.name), kv = CV_KINDS.find(x => x[0] === k);
+    return {id: h.id + ':' + i, date: h.date, name: e.name, short: T(...(AH_SHORT[k] || [ahShort(e.name), ahShort(e.name)])), min: sets.reduce((a, s) => a + (+s.r || 0), 0), kc: sets.reduce((a, s) => a + (+s.kc || 0), 0), st: sets.reduce((a, s) => a + (+s.st || 0), 0), ic: kv ? kv[3] : 'heart'};
+  })),
+  stretch: () => (S.stretchLog || []).map(x => ({id: x.id || x.date, date: x.date, name: x.name || T('Étirements', 'Stretching'), short: x.rid === 'st_free' ? T('Libre', 'Free') : ahShort(x.name), min: (+x.sec || 0) / 60, ic: 'person'})),
+  med: () => (S.medLog || []).map(x => ({id: x.id, date: x.date, name: x.name || T('Méditation', 'Meditation'), short: x.kind === 'free' ? T('Libre', 'Free') : ahShort(x.name), min: (+x.sec || 0) / 60, ic: x.kind === 'free' ? 'moon' : 'wind'}))
+};
+const AH_TITLE = {cardio: ['Historique Cardio', 'Cardio history'], stretch: ['Historique Étirements', 'Stretching history'], med: ['Historique Méditation', 'Meditation history']};
+const AH_MET = {cardio: [['min', 'Min', 'Min'], ['kc', 'Kcal', 'Kcal'], ['st', 'Pas', 'Steps']], stretch: [['min', 'Min', 'Min'], ['n', 'Séances', 'Sessions']], med: [['min', 'Min', 'Min'], ['n', 'Séances', 'Sessions']]};
+const ahSt = {};
+const ahS = k => ahSt[k] = ahSt[k] || (() => { const n = new Date(); return {p: 'month', m: 'min', y: n.getFullYear(), mo: n.getMonth(), sel: null}; })();
+function ahVal(L, m) { return m === 'n' ? L.length : m === 'st' ? L.reduce((a, x) => a + (+x.st || 0), 0) : L.reduce((a, x) => a + (+x[m] || 0), 0); }
+function vActHist() {
+  const k = AH_SRC[cur().k] ? cur().k : 'cardio', st = ahS(k), all = AH_SRC[k]().filter(x => x.date && !isNaN(new Date(x.date))), f = n => Math.round(n).toLocaleString(LOC());
+  const mets = AH_MET[k]; if (!mets.some(x => x[0] === st.m)) st.m = 'min';
+  /* Période et barres */
+  let a, b, bars = [];
+  if (st.p === 'week') {
+    a = weekStart(new Date()); b = new Date(+a + 7 * 864e5);
+    bars = Array.from({length: 7}, (_, i) => { const d0 = new Date(+a + i * 864e5); return {l: d0.toLocaleDateString(LOC(), {weekday: 'narrow'}), a: +d0, b: +d0 + 864e5, on: dkey(d0) === dkey(new Date())}; });
+  } else if (st.p === 'month') {
+    a = new Date(st.y, st.mo, 1); b = new Date(st.y, st.mo + 1, 1); const nd = new Date(st.y, st.mo + 1, 0).getDate();
+    for (let w = 0; w * 7 < nd; w++) bars.push({l: T('S', 'W') + (w + 1), a: +new Date(st.y, st.mo, 1 + w * 7), b: +new Date(st.y, st.mo, Math.min(nd, w * 7 + 7) + 1), on: false});
+  } else {
+    a = new Date(st.y, 0, 1); b = new Date(st.y + 1, 0, 1);
+    bars = Array.from({length: 12}, (_, i) => ({l: new Date(st.y, i, 1).toLocaleDateString(LOC(), {month: 'narrow'}), a: +new Date(st.y, i, 1), b: +new Date(st.y, i + 1, 1), on: i === new Date().getMonth() && st.y === new Date().getFullYear()}));
+  }
+  const inP = all.filter(x => { const t = +new Date(x.date); return t >= +a && t < +b; });
+  bars.forEach(x => { x.v = ahVal(all.filter(e => { const t = +new Date(e.date); return t >= x.a && t < x.b; }), st.m); });
+  const mx = Math.max(1, ...bars.map(x => x.v));
+  const tots = k === 'cardio' ? [[f(ahVal(inP, 'min')), 'min'], [f(ahVal(inP, 'kc')), 'kcal'], [String(inP.length), T(inP.length > 1 ? 'séances' : 'séance', inP.length !== 1 ? 'sessions' : 'session')]]
+    : [[f(ahVal(inP, 'min')), 'min'], [String(inP.length), T(inP.length > 1 ? 'séances' : 'séance', inP.length !== 1 ? 'sessions' : 'session')]];
+  const PER = [['week', T('Semaine', 'Week')], ['month', T('Mois', 'Month')], ['year', T('Année', 'Year')]];
+  const periodTxt = st.p === 'week' ? T('Cette semaine', 'This week') : st.p === 'month' ? new Date(st.y, st.mo, 1).toLocaleDateString(LOC(), {month: 'long', year: 'numeric'}) : String(st.y);
+  /* Calendrier du mois affiché */
+  const first = new Date(st.y, st.mo, 1), nd = new Date(st.y, st.mo + 1, 0).getDate(), byDay = {};
+  all.forEach(x => { const kk = dkey(new Date(x.date)); (byDay[kk] = byDay[kk] || []).push(x); });
+  const today = dkey(new Date());
+  let cells = wdl().map(d => `<span class="ah-wd">${d}</span>`).join('');
+  for (let i = 0; i < wOff(first); i++) cells += '<span></span>';
+  for (let d = 1; d <= nd; d++) {
+    const kk = `${st.y}-${pad2(st.mo + 1)}-${pad2(d)}`, L = byDay[kk] || [];
+    cells += `<button class="ah-d${L.length ? ' has' : ''}${kk === today ? ' td' : ''}${kk === st.sel ? ' sel' : ''}" data-act="ah-day" data-k="${k}" data-d="${kk}" aria-label="${new Date(kk + 'T12:00').toLocaleDateString(LOC(), {day: 'numeric', month: 'long'})}${L.length ? ' · ' + L.length : ''}"><b>${d}</b><small>${L.length ? esc(L[0].short) : ''}</small></button>`;
+  }
+  const monthTitle = first.toLocaleDateString(LOC(), {month: 'long', year: 'numeric'});
+  const list = (st.sel ? byDay[st.sel] || [] : all.filter(x => { const t = new Date(x.date); return t.getFullYear() === st.y && t.getMonth() === st.mo; })).slice().sort((x, y) => new Date(y.date) - new Date(x.date));
+  const listTitle = st.sel ? new Date(st.sel + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}) : T('Séances du mois', 'This month’s sessions');
+  const row = x => `<div class="ah-row"><span class="ah-ic">${ic(x.ic, 22)}</span><span class="sh-rn" style="flex:1"><b>${esc(x.name)}</b><span class="sh-sub">${new Date(x.date).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} · ${f(x.min)} min${x.kc ? ` · ${f(x.kc)} kcal` : ''}</span></span></div>`;
+  return `<div class="sthome ahist">
+    <div class="seg ah-per">${PER.map(([v, l]) => `<button class="${st.p === v ? 'on' : ''}" data-act="ah-per" data-k="${k}" data-v="${v}" aria-pressed="${st.p === v}">${l}</button>`).join('')}</div>
+    <div class="card sh-card ah-sum"><div class="ah-sh"><b>${T('Résumé & Graphique', 'Summary & Chart')}</b><span class="sh-sub ah-pt">${esc(periodTxt)}</span></div>
+      <div class="ah-top"><div class="cd-stats">${tots.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="seg ah-met">${mets.map(([v, fr, en]) => `<button class="${st.m === v ? 'on' : ''}" data-act="ah-met" data-k="${k}" data-v="${v}" aria-pressed="${st.m === v}">${T(fr, en)}</button>`).join('')}</div></div>
+      <div class="ah-chart" role="img" aria-label="${T('Graphique', 'Chart')}"><div class="ah-grid"><i></i><i></i><i></i><i></i></div>${bars.map(x => `<div class="ah-col${x.on ? ' on' : ''}" title="${f(x.v)}"><span class="ah-bw"><em style="height:${x.v ? Math.max(4, Math.round(x.v / mx * 100)) : 0}%"></em></span><small>${esc(x.l)}</small></div>`).join('')}</div></div>
+    <div class="card sh-card ah-cal"><div class="ah-ch"><b>${esc(monthTitle)}</b><span class="row" style="gap:4px"><button class="sh-round ghost ah-nav" data-act="ah-mo" data-k="${k}" data-d="-1" aria-label="${T('Mois précédent', 'Previous month')}">${ic('chevl', 18)}</button><button class="sh-round ghost ah-nav nx" data-act="ah-mo" data-k="${k}" data-d="1" aria-label="${T('Mois suivant', 'Next month')}">${ic('chevr', 18)}</button></span></div>
+      <div class="ah-grid7">${cells}</div></div>
+    <div class="sh-h"><h3 style="text-transform:capitalize">${esc(listTitle)}</h3>${st.sel ? `<button class="linkbtn small" data-act="ah-day" data-k="${k}" data-d="${st.sel}">${T('Tout le mois', 'Whole month')}</button>` : ''}</div>
+    ${list.length ? `<div class="card sh-card ah-list">${list.slice(0, 40).map(row).join('')}</div>` : `<p class="muted ah-empty">${st.sel ? T('Rien ce jour-là.', 'Nothing that day.') : T('Rien ce mois-ci pour l’instant.', 'Nothing this month yet.')}</p>`}</div>`;
 }
 /* ===================== Cardio en direct : chrono, pouls et zone (montre), distance GPS, calories ===================== */
 const CL_NAMES = {walk: ['Tapis roulant (marche)', 'Marche extérieure'], run: ['Tapis roulant (course)', 'Course'], bike: ['Vélo stationnaire', 'Vélo extérieur'], ell: ['Elliptique'], stair: ['Escaliers (StairMaster)'], row: ['Rameur'], rope: ['Corde à sauter']};
@@ -17047,7 +17136,7 @@ const VIEWS = {
   stats: ['Statistiques', () => vStats()], 'st-vol': ['Séries par muscle', () => vVolume()], 'st-radar': ['Répartition musculaire', () => vRadar()],
   'st-body': ['Carte des muscles', () => vBodyMap()], 'st-top': ['Principaux exercices', () => vTopEx()], 'st-rec': ['Records personnels', () => vRecords()],
   'st-month': ['Rapport mensuel', () => vMonth()], exercises: ['Exercices', () => vExList()], exdetail: ['Exercice', () => vExDetail()],
-  measures: ['Mesures et progrès', () => vBody()], clive: ['Cardio en direct', () => vCLive()], stretch: ['Étirements', () => vStretch()], stplay: ['Étirements', () => vStPlay()], timers: ['Intervalles', () => vTimers()], friends: ['Amis', () => vFriends()], notifs: ['Notifications', () => vNotifs()], world: ['Classement de la semaine', () => vGLeague()], cardio: ['Cardio', () => vCardio()], recov: ['Récupération', () => vRecovery()], medals: ['Médailles', () => vMedals()], murank: ['Rangs par muscle', () => vMuscleRanks()], shadows: ['Arsenal', () => vShadows()], compare: ['Comparer deux périodes', () => vCompare()], year: ['Bilan de l\'année', () => vYear()], calendar: ['Séances', () => vHistAll()], history: ['Séances', () => vHistAll()], settings: ['Réglages', () => vSettings()], setp: ['Réglages', () => vSetPage()], guild: ['Guilde', () => vGuild()], ghero: [() => T('Mon personnage', 'My character'), () => vGHero()], gquests: [() => T('Quêtes', 'Quests'), () => vGQuests()], graid: [() => T('Raid de guilde', 'Guild raid'), () => vGRaid()], gguild: [() => (S.guild && S.guild.name) || T('Ma guilde', 'My guild'), () => vGGuild()], gchat: [() => T('Chat de guilde', 'Guild chat'), () => vGChat()], gleague: [() => T('Ligues', 'Leagues'), () => vGLeague()], gseason: [() => T('Saison du mois', 'Monthly season'), () => vGSeason()], garmory: [() => T('Armurerie', 'Armory'), () => vGArmory()]
+  measures: ['Mesures et progrès', () => vBody()], clive: ['Cardio en direct', () => vCLive()], stretch: ['Étirements', () => vStretch()], ahist: [() => T(...(AH_TITLE[cur().k] || AH_TITLE.cardio)), () => vActHist()], stplay: ['Étirements', () => vStPlay()], timers: ['Intervalles', () => vTimers()], friends: ['Amis', () => vFriends()], notifs: ['Notifications', () => vNotifs()], world: ['Classement de la semaine', () => vGLeague()], cardio: ['Cardio', () => vCardio()], recov: ['Récupération', () => vRecovery()], medals: ['Médailles', () => vMedals()], murank: ['Rangs par muscle', () => vMuscleRanks()], shadows: ['Arsenal', () => vShadows()], compare: ['Comparer deux périodes', () => vCompare()], year: ['Bilan de l\'année', () => vYear()], calendar: ['Séances', () => vHistAll()], history: ['Séances', () => vHistAll()], settings: ['Réglages', () => vSettings()], setp: ['Réglages', () => vSetPage()], guild: ['Guilde', () => vGuild()], ghero: [() => T('Mon personnage', 'My character'), () => vGHero()], gquests: [() => T('Quêtes', 'Quests'), () => vGQuests()], graid: [() => T('Raid de guilde', 'Guild raid'), () => vGRaid()], gguild: [() => (S.guild && S.guild.name) || T('Ma guilde', 'My guild'), () => vGGuild()], gchat: [() => T('Chat de guilde', 'Guild chat'), () => vGChat()], gleague: [() => T('Ligues', 'Leagues'), () => vGLeague()], gseason: [() => T('Saison du mois', 'Monthly season'), () => vGSeason()], garmory: [() => T('Armurerie', 'Armory'), () => vGArmory()]
 };
 const chatBtn = () => { if (!S.guild) return ''; const k = gcUnread(); return `<button class="hbtn bellb" data-act="go" data-v="gchat" aria-label="${T('Chat de guilde', 'Guild chat')}">${IC('chat', '💬', 24)}${k ? `<b>${k > 9 ? '9+' : k}</b>` : ''}</button>`; };
 function headerRight(v) {
@@ -17268,6 +17357,8 @@ setInterval(updElapsed, 1000);
 
 /* ===================== Icônes (style Lucide, dessinées en SVG) ===================== */
 const ICP = {
+  chevr: '<path d="m9 18 6-6-6-6"/>',
+  chevl: '<path d="m15 18-6-6 6-6"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
@@ -18017,6 +18108,11 @@ function onClickAct0(e) {
       setTimeout(phFill, 0); break; }
     case 'fr-del': { const fr = FRS(); fr.list = fr.list.filter(x => x.c !== b.dataset.c); fr.re = (fr.re || []).filter(x => x.to !== b.dataset.c); delete frData[b.dataset.c]; frSaveCache(); save(); closeAll(); render(); if (frOn()) frQueue(false); fbAllowSync(); break; }
     case 'cv-kind': { cv.k = clK = b.dataset.k; const y = scrollY, sl = ($('.cd-kinds') || {}).scrollLeft || 0; render(); window.scrollTo(0, y); const kk = $('.cd-kinds'); if (kk) kk.scrollLeft = sl; break; }
+    case 'ah-open': go('ahist', {k: b.dataset.k}); break;
+    case 'ah-per': { const st = ahS(b.dataset.k); st.p = b.dataset.v; if (st.p !== 'month') { const n = new Date(); if (st.p === 'week') { st.y = n.getFullYear(); st.mo = n.getMonth(); } } render(); break; }
+    case 'ah-met': ahS(b.dataset.k).m = b.dataset.v; render(); break;
+    case 'ah-mo': { const st = ahS(b.dataset.k), d = new Date(st.y, st.mo + +b.dataset.d, 1); st.y = d.getFullYear(); st.mo = d.getMonth(); st.sel = null; if (st.p === 'week') st.p = 'month'; render(); break; }
+    case 'ah-day': { const st = ahS(b.dataset.k); st.sel = st.sel === b.dataset.d ? null : b.dataset.d; const y = scrollY; render(); window.scrollTo(0, y); break; }
     case 'cv-mode': cv.mode = b.dataset.m; render(); break;
     case 'cv-save': cvSave(); break;
     case 'me-edit': closeAll(); openOnboard('edit'); break;
