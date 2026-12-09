@@ -360,12 +360,16 @@ const RogueEngine = (() => {
   const CHILL = .9;
 
   /* Stats de combat du joueur à partir de sa fiche. weaponBonus = bonus de l'arme (0,02 à ~0,3), power = attribut principal effectif. */
-  function playerStats({level = 1, endurance = 0, weaponBonus = 0, power = 0, critChance = .1, classKey = 'g', weapon = 'n', familiar = null} = {}) {
+  /* gear (Village, Runelift 2.0) : hp = part de PV max en plus (les ennemis gardent la force calculée sans elle : scaleHp),
+     crit, dmg (Rune de Brûlure), bleed (Rune de Saignement : 1er coup de chaque combat), heal (Rune de Vampirisme : soin après une victoire) */
+  function playerStats({level = 1, endurance = 0, weaponBonus = 0, power = 0, critChance = .1, classKey = 'g', weapon = 'n', familiar = null, gear = null} = {}) {
+    const base = 100 + level * 4 + endurance * 2, G = gear || {}, num = v => Math.max(0, Math.min(1, +v || 0));
     return {
-      maxHp: 100 + level * 4 + endurance * 2,
+      maxHp: G.hp ? Math.round(base * (1 + num(G.hp))) : base, ...(G.hp ? {scaleHp: base} : {}),
+      ...(G.dmg ? {runeDmg: 1 + num(G.dmg)} : {}), ...(G.bleed ? {runeBleed: Math.round(Math.max(0, Math.min(30, +G.bleed || 0)))} : {}), ...(G.heal ? {runeHeal: num(G.heal)} : {}),
       baseDmg: 20 + Math.max(0, Math.min(15, Math.round(weaponBonus * 40 + power * .2))),
       parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry),
-      critChance, classKey: SKILLS[classKey] ? classKey : 'g', weapon: WEAPONS[weapon] ? weapon : 'n', familiar: FAMILIARS[familiar] ? familiar : null
+      critChance: Math.min(1, critChance + num(G.crit)), classKey: SKILLS[classKey] ? classKey : 'g', weapon: WEAPONS[weapon] ? weapon : 'n', familiar: FAMILIARS[familiar] ? familiar : null
     };
   }
 
@@ -799,7 +803,7 @@ const RogueEngine = (() => {
     if (c.over) return 0;
     const p = c.player, e = c.enemy, list = eff(c), def = foeDef(c);
     const vol = c.vol || null;
-    const base = p.baseDmg * mult * (vol ? vol.dmg : 1) * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * climate(c), opening = !c.firstHitDone;
+    const base = p.baseDmg * mult * (vol ? vol.dmg : 1) * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * (p.runeDmg || 1) * climate(c), opening = !c.firstHitDone;
     /* Horloge Infernale : chaque coup avance son compteur ; au 5e, elle sonne. Dé du Destin : un tirage par dé. */
     const proc = [];
     c.runes.forEach((r, slot) => { if (r && r.id === 'horloge' && !r.off) { r.n = (r.n || 0) + grow(c); if (r.n >= Runes.CLOCK) { r.n -= Runes.CLOCK; proc.push(slot); } } });
@@ -837,7 +841,7 @@ const RogueEngine = (() => {
     if (crit && def.forgeCrit && !c.ignisTurn && !c.over && e.maxHp < Number.MAX_VALUE) { c.ignisTurn = true; e.power = Math.min(1 + (def.forgeCap || 9), (e.power || 1) + def.forgeCrit); e.molten = true; ev.push({t: 'temper', total: Math.round((e.power - 1) * 100), ignis: true}); }
     if (guarded && def.thorns && action !== 'riposte') hurtPlayer(c, ev, scaled(c, def.thorns), 'thorns');
     if (c.affix === 'epineux' && e.hp > e.maxHp / 2 && action !== 'riposte' && !c.over && e.maxHp < Number.MAX_VALUE) hurtPlayer(c, ev, scaled(c, AFFIXES.epineux.thorns), 'thorns');
-    if (opening && has(c, 'croc')) applyBleed(c, ev, flat(c, RELICS.croc.bleed));
+    if (opening && (has(c, 'croc') || c.player.runeBleed)) applyBleed(c, ev, flat(c, (has(c, 'croc') ? RELICS.croc.bleed : 0) + (c.player.runeBleed || 0)));
     if (Runes.count(list, 'vampire')) bleedTick(c, ev, true);
     return dealt;
   }
@@ -1331,7 +1335,7 @@ const RogueEngine = (() => {
     /* v12.15.1 : Banquier, de l'Or à chaque victoire */
     next.bank = worn.filter(r => r.id === 'banquier').reduce((a, r) => a + Runes.val(r, 'g'), 0); next.gold += next.bank;
     next.goldTotal = (run.goldTotal || 0) + combat.goldEarned + next.interest + next.crown + next.bank;
-    next.hp = Math.min(run.player.maxHp, combat.player.hp + healOut(run, run.player.maxHp * (has(run, 'bandage') ? RELICS.bandage.heal : HEAL_AFTER_WIN)));
+    next.hp = Math.min(run.player.maxHp, combat.player.hp + healOut(run, run.player.maxHp * ((has(run, 'bandage') ? RELICS.bandage.heal : HEAL_AFTER_WIN) + (run.player.runeHeal || 0))));
     return next;
   }
 
@@ -1460,7 +1464,7 @@ const RogueEngine = (() => {
   /* Ce que fera chaque action, avec les vrais chiffres (avant les Runes) : sert aux boutons */
   function preview(c) {
     const p = c.player, s = SKILLS[p.classKey], w = WEAPONS[p.weapon];
-    const b0 = p.baseDmg * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * climate(c), m = ML(c, 'skill');
+    const b0 = p.baseDmg * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * (p.runeDmg || 1) * climate(c), m = ML(c, 'skill');
     const shield = Math.round(Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: p.parry * ML(c, 'parry') * (has(c, 'coeurtitan') ? RELICS.coeurtitan.parry : 1), scale: sc(c)}, disabledSlot(c)).total);
     return {
       dice: {sword: Math.round(b0 * ML(c, 'basic') * TUNE.dice.sword), shield: Math.round(shield * TUNE.dice.shield), poison: Math.max(1, Math.round(p.baseDmg * TUNE.dice.poison)), gold: TUNE.dice.gold, spikes: Math.max(1, Math.round(p.baseDmg * TUNE.dice.spikes)), steel: steelGain(c), grow: flat(c, Dice.FACES.croissance.grow), recoil: Math.max(1, Math.round(p.maxHp * Dice.FACES.berserk.recoil)), over: Math.round(TUNE.dice.over * 100), overCrit: Math.round(TUNE.dice.overCrit * 100), skillAt: TUNE.dice.skillAt, weaponReady: c.turn >= c.weaponReadyTurn, weaponIn: Math.max(0, c.weaponReadyTurn - c.turn)},

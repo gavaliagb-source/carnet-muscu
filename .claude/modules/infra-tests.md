@@ -2,6 +2,7 @@
 
 ## Fichiers clés
 - `runelift-config.js` : `APP_VERSION`, `APP_DISPLAY_VERSION`, vitesses du donjon, version des règles de raid.
+- `village.js` + `assets/village/` : écran du Village (`tests/village.test.js`, `tests/village-browser.js`).
 - `runelift-v2.js` : modèle de données v2 et récompenses d'activité (pur, testé par `tests/runelift-v2.test.js` et `tests/v2-browser.js`).
 - `version.json`, `changelog.json` : version publiée (doit égaler `APP_VERSION`).
 - `scripts/check_syntax.py` : `node --check` sur le grand script de `index.html` et sur chaque fichier JS listé.

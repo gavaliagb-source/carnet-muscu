@@ -15,6 +15,7 @@
 
 ## Dépendances
 - Musculation : énergie et butin viennent des séances.
+- Village (12.20) : `raLoot` donne aussi 1 Cœur de raid (+ bonus du Monument), nécessaire aux niveaux 4 et 5 des bâtiments.
 - Méditation, étirements : l'attaque « Méditation » (+2 énergie) demande une activité du jour (`RuneliftV2.activeToday` : `S.medLog`, `S.stretchLog` ou `S.history`).
 - Héros : classe, talents, arme, attributs. Compagnon : pouvoir du familier.
 - Guilde : document de raid partagé, chat du raid.

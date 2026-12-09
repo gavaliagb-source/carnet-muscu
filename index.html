@@ -2027,6 +2027,7 @@ html.moving .dghero{animation-play-state:paused}
 <script src="rogue-sfx.js"></script>
 <script src="rogue-music.js"></script>
 <script src="rogue-ui.js"></script>
+<script src="village.js"></script>
 <script>
 'use strict';
 const KEY = 'carnet-muscu-v1';
@@ -2794,7 +2795,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 var DV = 0, PC = {}; // cache gardé d'un affichage à l'autre tant que les données ne changent pas (DV monte à chaque sauvegarde)
 const pcSig = () => DV + '|' + S.history.length + '|' + (S.body || []).length + '|' + LOC() + '|' + dkey(new Date()) + '|' + (S.settings.unit || '');
 var RC = {}; // petit cache remis à zéro à chaque affichage et à chaque sauvegarde (évite de recalculer 50 fois la même chose)
-const ROOT_TABS = ['train', 'stretch', 'cardio', 'timers', 'med', 'friends', 'guild', 'profile'];
+const ROOT_TABS = ['train', 'stretch', 'cardio', 'timers', 'med', 'village', 'friends', 'guild', 'profile'];
 const TR_SUB = ['train', 'cardio', 'timers', 'stretch', 'med']; // l'onglet Entraînement : Muscu, Cardio, Intervalles, Étirements, Méditation
 const tabOf = v => TR_SUB.includes(v) ? 'train' : v;
 function lastTab() { try { const t = localStorage.getItem('cm-tab'); return ROOT_TABS.includes(t) ? t : 'train'; } catch (e) { return 'train'; } }
@@ -10662,7 +10663,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-09', fr: ['Runelift 2.0, première étape. Toutes tes activités comptent maintenant pour ton aventure : musculation, cardio, étirements et méditation donnent des matériaux et de l’expérience à ton familier.', 'Étirements et méditation : +30 XP, +5 Or, des herbes et une Clé de Donjon à la première séance du jour (2 séances récompensées par jour, 2 minutes au moins).', 'Chaque activité a sa spécialité : la musculation donne surtout des éclats de forge, le cardio du bois, les étirements et la méditation des herbes. Tes matériaux sont dans ton Sac.', 'Raid : l’attaque « Méditation » marche un jour où tu as médité, fait des étirements ou une séance.', 'Rien n’est perdu : ton Or, ton niveau, tes cosmétiques, tes éclats de forge et tes Pierres d’oubli sont gardés. Les icônes des quêtes, des classes et des blasons de guilde sont redessinées.'], en: ['Runelift 2.0, first step. All your activities now count for your adventure: lifting, cardio, stretching and meditation give materials and experience to your familiar.', 'Stretching and meditation: +30 XP, +5 Gold, herbs and a Dungeon Key on the first session of the day (2 rewarded sessions a day, 2 minutes minimum).', 'Each activity has a specialty: lifting gives mostly forge shards, cardio gives wood, stretching and meditation give herbs. Your materials are in your Bag.', 'Raid: the “Meditation” attack works on a day you meditated, stretched or trained.', 'Nothing is lost: your Gold, level, cosmetics, forge shards and Stones of oblivion are kept. Quest, class and guild crest icons are redrawn.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-09', fr: ['Runelift 2.0 : ton Village ! Un nouvel onglet (mode Aventure) avec une carte où tu construis et agrandis 7 bâtiments, de la ruine au niveau 5 : Maison, Refuge, Forge, Alchimiste, Sanctuaire, Atelier de Runes et Monument de Guilde.', 'Construire coûte de l’Or et les matériaux de tes activités ; les grands niveaux demandent un niveau de héros élevé et des Cœurs de raid (gagnés quand ta guilde bat le boss du raid).', 'Chaque bâtiment s’ouvre : équipement et builds (Maison), armures, anneaux et recyclage (Forge), potions et élixirs (Alchimiste), Runes à sertir sur ton arme (Atelier), bénédictions de 24 h et Pierres d’oubli (Sanctuaire), familiers (Refuge), guilde et raid (Monument).', 'Armures, anneaux et Runes renforcent ton héros au Donjon. La Forge du village fixe le niveau maximal de tes armes, et une amélioration coûte maintenant des éclats et de l’Or.'], en: ['Runelift 2.0: your Village! A new tab (Adventure mode) with a map where you build and grow 7 buildings, from ruins to level 5: House, Refuge, Forge, Alchemist, Sanctuary, Rune Workshop and Guild Monument.', 'Building costs Gold and the materials from your activities; high levels need a high hero level and Raid cores (earned when your guild beats the raid boss).', 'Every building opens up: gear and builds (House), armour, rings and recycling (Forge), potions and elixirs (Alchemist), Runes to set in your weapon (Workshop), 24-hour blessings and Stones of oblivion (Sanctuary), familiars (Refuge), guild and raid (Monument).', 'Armour, rings and Runes make your hero stronger in the Dungeon. The Village Forge sets your weapons’ maximum level, and an upgrade now costs shards and Gold.']},
+  {v: '12.19.0', display: 'v12.19-beta', d: '2026-12-09', fr: ['Runelift 2.0, première étape. Toutes tes activités comptent maintenant pour ton aventure : musculation, cardio, étirements et méditation donnent des matériaux et de l’expérience à ton familier.', 'Étirements et méditation : +30 XP, +5 Or, des herbes et une Clé de Donjon à la première séance du jour (2 séances récompensées par jour, 2 minutes au moins).', 'Chaque activité a sa spécialité : la musculation donne surtout des éclats de forge, le cardio du bois, les étirements et la méditation des herbes. Tes matériaux sont dans ton Sac.', 'Raid : l’attaque « Méditation » marche un jour où tu as médité, fait des étirements ou une séance.', 'Rien n’est perdu : ton Or, ton niveau, tes cosmétiques, tes éclats de forge et tes Pierres d’oubli sont gardés. Les icônes des quêtes, des classes et des blasons de guilde sont redessinées.'], en: ['Runelift 2.0, first step. All your activities now count for your adventure: lifting, cardio, stretching and meditation give materials and experience to your familiar.', 'Stretching and meditation: +30 XP, +5 Gold, herbs and a Dungeon Key on the first session of the day (2 rewarded sessions a day, 2 minutes minimum).', 'Each activity has a specialty: lifting gives mostly forge shards, cardio gives wood, stretching and meditation give herbs. Your materials are in your Bag.', 'Raid: the “Meditation” attack works on a day you meditated, stretched or trained.', 'Nothing is lost: your Gold, level, cosmetics, forge shards and Stones of oblivion are kept. Quest, class and guild crest icons are redrawn.']},
   {v: '12.18.2', display: 'v12.18-beta', fr: ['Méditation et respiration guidée : 10 secondes pour t’installer avant le départ. Le cercle compte à rebours, l’ambiance monte et la voix t’accueille ; touche le cercle pour commencer tout de suite.'], en: ['Meditation and guided breathing: 10 seconds to settle in before it starts. The circle counts down, the ambience fades in and the voice welcomes you; tap the circle to start right away.']},
   {v: '12.18.1', display: 'v12.18-beta', fr: ['Respiration guidée : « Inspire. », « Retiens. », « Expire. » en version courte sur les phases de 5 secondes ou moins, pour que la voix ne déborde plus sur la phase suivante.'], en: ['Guided breathing: short “Breathe in.”, “Hold.”, “Breathe out.” on phases of 5 seconds or less, so the voice no longer runs into the next phase.']},
   {v: '12.18.0', display: 'v12.18-beta', fr: ['Méditation : 3 nouvelles ambiances (Détente profonde, Sanctuaire zen, Lumière douce), en boucle sans coupure, avec un fondu au départ, en pause et à la fin.', 'Voix guidée en français ou en anglais : accueil, détente du corps, rappels doux et phrase de fin en méditation libre ; « Inspire », « Retiens », « Expire » à chaque phase en respiration guidée.', 'Bouton « Ambiance » en séance : voix (marche et volume), ambiance (choix et volume), cloche et vibreur, réglables en direct.', 'Le choix en cours est lisible dans « Ambiance » et « Respire calmement » n’est plus coupé.'], en: ['Meditation: 3 new ambiences (Deep Relaxation, Zen Sanctuary, Soft Light), looping seamlessly, with a fade at start, on pause and at the end.', 'Voice guide in English or French: welcome, body scan, gentle reminders and an ending in free meditation; “Breathe in”, “Hold”, “Breathe out” at each phase in guided breathing.', '“Ambience” button during a session: voice (on/off and volume), ambience (choice and volume), bell and vibration, adjustable live.', 'The current choice is readable in “Ambience” and “Breathe gently” is no longer cut off.']},
@@ -14165,7 +14167,7 @@ function chestFill(c, rr) { // contenu d'un coffre selon sa rareté (économie v
 /* Potions : elles aident le dé des coffres. On les gagne dans les salles 2 et 4 du donjon, et parfois dans les coffres épiques (1 chance sur 4) et légendaires (toujours). */
 const POT = {luck: {n: ['Fiole de chance', 'Luck vial'], d: ['+1 au dé', '+1 to the dice'], c: '#22c55e', b: 1}, big: {n: ['Grand élixir de chance', 'Great luck elixir'], d: ['+2 au dé', '+2 to the dice'], c: '#f5c542', b: 2}, garde: {n: ['Potion de garde', 'Guard potion'], d: ['Si le dé rate, tu gardes ton XP et la rareté du coffre. En raid, bloque aussi une riposte d’inactivité.', 'On a missed roll, keep your XP and chest rarity. In a raid, it also blocks one inactivity counterattack.'], c: '#38bdf8', b: 0}};
 const POT_K = ['luck', 'big', 'garde'], POT_MAX = 5;
-const potionMax = k => ['scroll', 'echo', 'sleeper'].includes(k) ? 3 : POT_MAX;
+const potionMax = k => ['scroll', 'echo', 'sleeper', 'dsoin'].includes(k) ? 3 : POT_MAX;
 const pots = () => S.pots = S.pots || {};
 const potN = k => +pots()[k] || 0;
 const potName = k => T(POT[k].n[0], POT[k].n[1]);
@@ -14274,6 +14276,7 @@ const INV = {...RaidFamiliars.items, /* 9.204 : objets qu'on garde dans le sac e
   incense: {n: ['Encens de la forge', 'Forge incense'], d: ['+50 % d\'éclats de forge à ta prochaine séance (3 séries ou plus).', '+50% forge shards on your next workout (3+ sets).'], img: ['big', 'hue-rotate(-35deg) saturate(1.4)']},
   echo: {n: ['Potion d\'écho', 'Echo potion'], d: ['Ton prochain coffre de séance arrive en double (le double n\'a pas d\'XP).', 'Your next workout chest comes with a twin (the twin has no XP).'], img: ['luck', 'hue-rotate(150deg)']},
   sleeper: {n: ['Fiole du dormeur', 'Sleeper\'s vial'], d: ['Protège ta série de semaines pour la semaine en cours, même sans séance.', 'Protects your week streak for the current week, even without a workout.'], img: ['garde', 'hue-rotate(210deg)']},
+  dsoin: {n: ['Potion de soin du Donjon', 'Dungeon healing potion'], d: ['Brassée chez l’Alchimiste : rangée dans ta sacoche au départ de ta prochaine run (s’il reste une place).', 'Brewed at the Alchemist: goes into your belt when your next run starts (if there is room).'], img: ['luck', 'hue-rotate(-110deg) saturate(1.3)']},
   scroll: {n: ['Parchemin de raid', 'Raid scroll'], d: ['+5 points d\'énergie de raid cette semaine.', '+5 raid energy points this week.'], img: ['big', 'hue-rotate(80deg)']}};
 const invN = k => {
   const total = +S.inv?.[k] || 0;
@@ -14293,7 +14296,7 @@ const invImg = (k, sz) => {
 };
 const invOn = k => k === 'incense' ? !!S.incense : k === 'echo' ? !!S.echo : false;
 function matsRow() { const L = ['ore', 'wood', 'herb', 'raidCore', 'soulStone'].filter(k => matN(k) > 0); return L.length ? `<div class="potrow"><span class="qic" style="width:46px;display:grid;place-items:center">${ic('hammer', 26)}</span><div class="potrt"><b>${T('Matériaux', 'Materials')}</b><small>${L.map(k => `${matN(k)} ${esc(matName(k, matN(k)))}`).join(' · ')}</small></div></div>` : ''; }
-function invRows() { return Object.keys(INV).map(k => `<div class="potrow${invN(k) || invOn(k) ? '' : ' none'}">${invImg(k, 46)}<div class="potrt"><b>${T(INV[k].n[0], INV[k].n[1])}</b><small>${invOn(k) ? `<span style="color:var(--accent);font-weight:700">${T('Actif : à ta prochaine séance', 'Active: on your next workout')}</span>` : T(INV[k].d[0], INV[k].d[1])}</small></div><b class="potn">×${invN(k)}<small>/${potionMax(k)}</small></b>${invN(k) && !invOn(k) && !RaidFamiliars.hasItem(k) ? `<button class="btn sm primary" data-act="inv-use" data-id="${k}">${T('Utiliser', 'Use')} ×${invN(k)}</button>` : ''}</div>`).join(''); }
+function invRows() { return Object.keys(INV).map(k => `<div class="potrow${invN(k) || invOn(k) ? '' : ' none'}">${invImg(k, 46)}<div class="potrt"><b>${T(INV[k].n[0], INV[k].n[1])}</b><small>${invOn(k) ? `<span style="color:var(--accent);font-weight:700">${T('Actif : à ta prochaine séance', 'Active: on your next workout')}</span>` : T(INV[k].d[0], INV[k].d[1])}</small></div><b class="potn">×${invN(k)}<small>/${potionMax(k)}</small></b>${invN(k) && !invOn(k) && !RaidFamiliars.hasItem(k) && k !== 'dsoin' ? `<button class="btn sm primary" data-act="inv-use" data-id="${k}">${T('Utiliser', 'Use')} ×${invN(k)}</button>` : ''}</div>`).join(''); }
 const MO_N = {pack3: ['Pack de 3 Fioles de chance', 'Pack of 3 Luck vials'], treat: ['Friandise du compagnon', 'Companion treat'], gdie: ['Dé doré', 'Golden die']};
 Object.keys(INV).forEach(k => { MO_N[k] = INV[k].n; });
 const MO_D = {pack3: ['3 fioles pour le prix de 2,5.', '3 vials for the price of 2.5.'], treat: ['+10 cœurs pour ton compagnon, en plus de la limite du jour.', '+10 hearts for your companion, on top of the daily limit.'], gdie: ['Au dé d\'un coffre : si tu rates, il relance tout seul une fois.', 'On a chest roll: if you miss, it rerolls once by itself.']};
@@ -14907,7 +14910,7 @@ const ctMig = () => { if (S.ctalV === 2) return; if (S.ctal) Object.keys(S.ctal)
 const ctPick = k => { ctMig(); return ((S.ctal = S.ctal || {})[k] = S.ctal[k] || []); };
 const ctHot = () => { ctMig(); const k = clsCur(); if (!k || !GAME()) return 0; const P = (S.ctal || {})[k] || [], lv = attrLvl(); return CT_LV.filter((L, i) => lv >= L && P[i] == null).length; };
 const attrHot = () => { if (!GAME()) return false; const A = attrSt(); return !clsCur() || clsCanEvo() || !A.pm || (A.pm !== 'auto' && attrPts() - attrSpent() > 0); };
-const armHot = () => { if (!GAME() || !unl('forge')) return false; const L = shadowArmy(); if (!L.length) return false; const eq = invSt().equipped.weapon, e = eq && L.find(x => norm(x.name) === eq); if (!e) return true; const l = fgLv(e.name); return l < FG_MAX && fgLeft() >= fgCost(l); };
+const armHot = () => { if (!GAME() || !unl('forge')) return false; const L = shadowArmy(); if (!L.length) return false; const eq = invSt().equipped.weapon, e = eq && L.find(x => norm(x.name) === eq); if (!e) return true; const l = fgLv(e.name); return l < Math.min(FG_MAX, fgCap()) && fgLeft() >= fgCost(l) && goldN() >= fgGold(l); };
 function ctSelected() {
   ctMig();
   const k = clsCur();
@@ -14928,7 +14931,9 @@ function ctXp(h) { // bonus d'XP des talents de classe pour une séance
   return r;
 }
 /* ---------- Forge : chaque série de travail donne des éclats ; ils améliorent tes armes de +1 à +10 ---------- */
-const FG_MAX = 10, fgCost = l => 20 * (l + 1), fgMul = l => 1 + .08 * l;
+const FG_MAX = 10, fgMul = l => 1 + .08 * l;
+/* Runelift 2.0 Phase 2 : améliorer coûte des éclats ET de l'Or, et la Forge du village fixe le plafond (+4 au niv. 1 … +10 au niv. 4) */
+const fgCap = () => RuneliftV2.fx(S).forgeCap, fgUp = l => RuneliftV2.upCost(l, RuneliftV2.fx(S).forgeDisc), fgCost = l => fgUp(l).ore, fgGold = l => fgUp(l).gold;
 /* Runelift 2.0 : les éclats de forge sont le matériau « ore » (S.mats.ore), et le niveau des armes vit dans S.inv.weapons. */
 const matsSt = () => { const M = S.mats = S.mats && typeof S.mats === 'object' ? S.mats : {}; RuneliftV2.MATS.forEach(k => { M[k] = Math.max(0, Math.floor(+M[k] || 0)); }); return M; };
 const matN = k => matsSt()[k];
@@ -14951,7 +14956,7 @@ function migrateToV2(s) {
 function actGrant(kind, info, delay = 1200) {
   if (!GAME()) return null;
   let matBonus = 0; try { matBonus = ctB('mat'); } catch (e) {}
-  const r = RuneliftV2.actReward(S, kind, {day: dkey(new Date()), matBonus, ...info}); if (!r) return null;
+  const r = RuneliftV2.actReward(S, kind, {day: dkey(new Date()), matBonus, boost: RuneliftV2.actBoost(S), ...info}); if (!r) return null; /* Phase 2 : Refuge et bénédiction du Sanctuaire */
   const id = kind + ':' + info.id;
   if (r.xp) giveXp('act', id, r.xp);
   if (r.gold) goldAdd('a' + id, r.gold);
@@ -14977,14 +14982,14 @@ function wpInscr(w) { // « Forgée le … » : la date du premier record, le no
 }
 function fgOpen(n) {
   if (!unl('forge')) { toast(T(`La Forge se débloque au niveau ${UNL.forge}.`, `The Forge unlocks at level ${UNL.forge}.`)); return; }
-  const w = shadowArmy().find(x => norm(x.name) === norm(n)); if (!w) return; const l = fgLv(w.name), c = fgCost(l), have = fgLeft(), inf = wpInfo(w);
+  const w = shadowArmy().find(x => norm(x.name) === norm(n)); if (!w) return; const l = fgLv(w.name), c = fgCost(l), g = fgGold(l), cap = Math.min(FG_MAX, fgCap()), have = fgLeft(), inf = wpInfo(w), ok = have >= c && goldN() >= g;
   modal(`<div class="row between"><h2 style="margin:0">${T('Forge', 'Forge')}</h2><button class="btn sm" data-act="close">✕</button></div>
     <div class="row" style="gap:12px;align-items:center;margin:8px 0">${wpArt(w, 84)}<div><b>${esc(w.name)} ${l ? `+${l}` : ''}</b><br><span class="small muted">${esc(wpTypeName(w))}</span><br><span class="small muted">${T('Bonus au raid', 'Raid bonus')} : <b>+${Math.round(inf.bon * 100)} %</b></span></div></div>
     <p class="wpins">${esc(wpInscr(w))}</p>
     <div class="small muted"><b>+5</b> · ${T('L’attaque d’arme retire un cran de préparation de Garde ou pose une Marque de 48 h.', 'Your weapon attack removes a Guard tick or applies a 48h Mark.')}<br>
     <b>+10</b> · ${T('L’attaque d’arme génère 50 % de Résonance de base.', 'Your weapon attack generates 50% base Resonance.')}</div>
     <p class="small">${T(`Tes éclats de forge : <b>${have}</b>`, `Your forge shards: <b>${have}</b>`)}${ib(T('Éclats de forge', 'Forge shards'), T('Chaque série de travail te donne 1 éclat (30 au maximum par séance). Chaque amélioration ajoute 8 % au bonus de l\'arme, jusqu\'à +10.', 'Each working set gives you 1 shard (30 max per workout). Each upgrade adds 8% to the weapon bonus, up to +10.'))}</p>
-    ${l >= FG_MAX ? `<p class="small okc">${T('Arme au maximum (+10).', 'Weapon maxed out (+10).')}</p>` : `<p class="small muted">${T(`+${l + 1} : bonus de l'arme ×${fgMul(l + 1).toFixed(2).replace('.', ',')} au lieu de ×${fgMul(l).toFixed(2).replace('.', ',')}`, `+${l + 1}: weapon bonus ×${fgMul(l + 1).toFixed(2)} instead of ×${fgMul(l).toFixed(2)}`)}</p><button class="btn primary block" data-act="fg-up" data-n="${esc(norm(w.name))}" ${have >= c ? '' : 'disabled'}>${T(`Améliorer en +${l + 1} (${c} éclats)`, `Upgrade to +${l + 1} (${c} shards)`)}</button>${have < c ? `<p class="small muted" style="margin:6px 0 0">${T(`Encore ${c - have} éclats : environ ${Math.ceil((c - have) / 18)} séance(s).`, `${c - have} more shards: about ${Math.ceil((c - have) / 18)} workout(s).`)}</p>` : ''}`}`, {id: 'forge'});
+    ${l >= FG_MAX ? `<p class="small okc">${T('Arme au maximum (+10).', 'Weapon maxed out (+10).')}</p>` : l >= cap ? `<p class="small muted">${T(`Ta Forge (village, niveau ${RuneliftV2.lvOf(S, 'forge')}) permet d’améliorer jusqu’à +${cap}. Agrandis-la pour aller plus loin.`, `Your Forge (village, level ${RuneliftV2.lvOf(S, 'forge')}) allows upgrades up to +${cap}. Upgrade it to go further.`)}</p><button class="btn block" data-act="vl-open" data-id="forge">${ic('home', 16)} ${T('Aller au Village', 'Go to the Village')}</button>` : `<p class="small muted">${T(`+${l + 1} : bonus de l'arme ×${fgMul(l + 1).toFixed(2).replace('.', ',')} au lieu de ×${fgMul(l).toFixed(2).replace('.', ',')}`, `+${l + 1}: weapon bonus ×${fgMul(l + 1).toFixed(2)} instead of ×${fgMul(l).toFixed(2)}`)}</p><button class="btn primary block" data-act="fg-up" data-n="${esc(norm(w.name))}" ${ok ? '' : 'disabled'}>${T(`Améliorer en +${l + 1} (${c} éclats · ${g} Or)`, `Upgrade to +${l + 1} (${c} shards · ${g} Gold)`)}</button>${goldN() < g ? `<p class="small muted" style="margin:6px 0 0">${T(`Il te manque ${g - goldN()} Or.`, `You need ${g - goldN()} more Gold.`)}</p>` : ''}${have < c ? `<p class="small muted" style="margin:6px 0 0">${T(`Encore ${c - have} éclats : environ ${Math.ceil((c - have) / 18)} séance(s).`, `${c - have} more shards: about ${Math.ceil((c - have) / 18)} workout(s).`)}</p>` : ''}`}`, {id: 'forge'});
 }
 /* ---------- Équipement : une arme de ton Arsenal donne un bonus de dégâts au raid ---------- */
 const EQ_BON = {E: .02, D: .04, C: .06, B: .08, A: .1, S: .12};
@@ -15202,9 +15207,10 @@ function raLoot(wk, st = raidState(wk)) {
   const mine = st.rows.find(x => x.me); if (!st.done || !mine || mine.r < RaidEngine.lootThreshold) return;
   const L = S.raidLoot = S.raidLoot || {}; if (L['w' + wk]) return;
   const bi = raBossIdx(wk), top = st.rows.filter(x => x.r > 0)[0], mvp = top && top.me, nm = RAID_BOSS[bi];
-  L['w' + wk] = 1; L['b' + bi] = wk; if (mvp) L.mvp = (L.mvp || 0) + 1; matAdd('soulStone', 1); save();
+  L['w' + wk] = 1; L['b' + bi] = wk; if (mvp) L.mvp = (L.mvp || 0) + 1; matAdd('soulStone', 1); const cores = 1 + RuneliftV2.fx(S).coreBonus; matAdd('raidCore', cores); save(); /* Phase 2 : les Cœurs de raid servent aux niveaux 4 et 5 du Village */
   setTimeout(() => modal(`<div class="bosskill"><span class="bart kill"><img src="boss/r${bi}.webp" alt=""></span><div class="sysh">[ ${T('BUTIN DE RAID', 'RAID LOOT')} ]</div><h2 style="margin:6px 0">${esc(T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase()))}</h2>
     <p class="small">${T('Pierre d\'oubli gagnée : elle permet de replacer tes points d\'attributs (ta classe ne change pas).', 'Stone of oblivion earned: it lets you respec your attribute points (your class stays the same).')}</p>
+    <p class="small">${T(`+${cores} Cœur${cores > 1 ? 's' : ''} de raid pour agrandir ton Village.`, `+${cores} Raid core${cores > 1 ? 's' : ''} to grow your Village.`)}</p>
     <p class="small">${T('Nouveau titre débloqué', 'New title unlocked')} : <b>${esc(titleOf('rl' + bi))}</b></p>${mvp ? `<p class="small">${T('Tu as fait le plus de dégâts de la semaine', 'You dealt the most damage this week')} : <b>${esc(titleOf('rmvp0'))}</b></p>` : ''}
     ${RB_ART[bi] ? `<div class="cosbn${bannerCls('rb' + bi)}" style="height:90px;width:100%;display:block;border-radius:12px;margin:8px 0"></div><p class="small">${T('Bannière débloquée', 'Banner unlocked')} : <b>${esc(T(RB_BN[bi][0], RB_BN[bi][1]))}</b> ${T('pour toi et pour ta guilde', 'for you and your guild')}</p>` : ''}<p class="small muted">${T('Choisis tes titres et bannières dans l\'Armurerie.', 'Pick your titles and banners in the Armory.')}</p><button class="btn primary block" data-act="close">${T('Super', 'Great')}</button></div>`), 1400);
 }
@@ -17558,6 +17564,7 @@ function calWatch() {
 
 /* ===================== Rendu ===================== */
 const VIEWS = {
+  village: [() => T('Village', 'Village'), () => Village.view()],
   bosslab: ['Galerie des boss', () => vBossLab()],
   bestiary: ['Bestiaire', () => vBestiary()],
   train: ['Entraînement', () => vTrain()], profile: ['Profil', () => vProfile()], workout: ['Séance', () => vWorkout()],
@@ -17570,6 +17577,7 @@ const VIEWS = {
 const chatBtn = () => { if (!S.guild) return ''; const k = gcUnread(); return `<button class="hbtn bellb" data-act="go" data-v="gchat" aria-label="${T('Chat de guilde', 'Guild chat')}">${IC('chat', '💬', 24)}${k ? `<b>${k > 9 ? '9+' : k}</b>` : ''}</button>`; };
 function headerRight(v) {
   if (v === 'guild') return chatBtn() + bellBtn();
+  if (v === 'village') return Village.header();
   if (v === 'graid' && raidContext(wkKey(new Date()))) {
     return `<button class="raid-rules-trigger" data-act="raid-rules" aria-label="${T('Règles du raid', 'Raid rules')}">${ic('book', 16)}${T('Règles', 'Rules')}</button>` + chatBtn();
   }
@@ -17943,6 +17951,22 @@ ICP.crown = '<path d="M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.29L21
 ICP.pullup = '<path d="M3 4h18"/><circle cx="12" cy="9.5" r="2"/><path d="m8 4 2 7.5h4L16 4"/><path d="M12 11.5v5.5"/><path d="m9 21 3-4 3 4"/>';
 ICP.swords = '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/>';
 ICP.skull = '<path d="m12.5 17-.5-1-.5 1h1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/>';
+/* Runelift 2.0 Phase 2 : icônes du Village (Lucide) */
+Object.assign(ICP, {
+  castle: '<path d="M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z"/><path d="M18 11V4H6v7"/><path d="M15 22v-4a3 3 0 0 0-6 0v4"/><path d="M22 11V9"/><path d="M2 11V9"/><path d="M6 4V2"/><path d="M18 4V2"/><path d="M10 4V2"/><path d="M14 4V2"/>',
+  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  flask: '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
+  paw: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
+  recycle: '<path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>',
+  store: '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>',
+  package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/>',
+  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+  pickaxe: '<path d="M14.531 12.469 6.619 20.38a1 1 0 1 1-3-3l7.912-7.912"/><path d="M15.686 4.314A12.5 12.5 0 0 0 5.461 2.958 1 1 0 0 0 5.58 4.71a22 22 0 0 1 6.318 3.393"/><path d="M17.7 3.7a1 1 0 0 0-1.4 0l-4.6 4.6a1 1 0 0 0 0 1.4l2.6 2.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4z"/><path d="M19.686 8.314a12.501 12.501 0 0 1 1.356 10.225 1 1 0 0 1-1.751-.119 22 22 0 0 0-3.393-6.319"/>',
+  trees: '<path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"/><path d="M7 16v6"/><path d="M13 19v3"/><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"/>',
+  diamond: '<path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/>',
+  upc: '<circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4"/><path d="M12 16V8"/>',
+  ring: '<circle cx="12" cy="14" r="7"/><path d="m9 3 3 3 3-3"/><path d="M9 3h6"/>'
+});
 if (!ICP.flag) ICP.flag = '<path d="M4 22V4"/><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1"/>';
 if (!ICP.pause) ICP.pause = '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>';
 const EMO_ALL = {'📒': ['book'], '✅': ['ccheck', 'var(--ok)'], '☑': ['checksq'], '⚠': ['alert', 'var(--warm)'], '⏱': ['timer'], '⏲': ['timer'], '📁': ['folder'], '☁': ['cloud'], '🔥': ['flame', '#ff8a3d'],
@@ -17998,7 +18022,7 @@ const iconsOn = () => true;
 const ic = (k, sz = 20) => `<svg class="ico" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[k] || ''}</svg>`;
 const IC = (k, emo, sz) => iconsOn() ? ic(k, sz) : emo;
 function renderChrome() {
-  const nav = $('#nav'); if (nav) nav.innerHTML = `<button data-tab="train"><span class="ic">${IC('dumbbell', '🏋️', 22)}</span>${T('Entraînement', 'Training')}</button>${GAME() ? `<button data-tab="guild"><span class="ic">${IC('swords', '⚔️', 22)}</span>${T('Guilde', 'Guild')}</button>` : ''}<button data-tab="friends"><span class="ic">${IC('users', '👥', 22)}</span>${T('Amis', 'Friends')}<i class="navdot"></i></button><button data-tab="profile"><span class="ic">${IC('user', '👤', 22)}</span>${T('Profil', 'Profile')}</button>`;
+  const nav = $('#nav'); if (nav) nav.innerHTML = `<button data-tab="train"><span class="ic">${IC('dumbbell', '🏋️', 22)}</span>${T('Entraînement', 'Training')}</button>${GAME() ? `<button data-tab="village"><span class="ic">${IC('castle', '', 22)}</span>${T('Village', 'Village')}</button>` : ''}${GAME() ? `<button data-tab="guild"><span class="ic">${IC('swords', '⚔️', 22)}</span>${T('Guilde', 'Guild')}</button>` : ''}<button data-tab="friends"><span class="ic">${IC('users', '👥', 22)}</span>${T('Amis', 'Friends')}<i class="navdot"></i></button><button data-tab="profile"><span class="ic">${IC('user', '👤', 22)}</span>${T('Profil', 'Profile')}</button>`;
   const bk = $('#back'); if (bk) bk.innerHTML = IC('back', '←', 22);
 }
 
@@ -18209,6 +18233,7 @@ function onClickAct0(e) {
   if (n) { const ti = ROOT_TABS.indexOf(n.dataset.tab), fi = ROOT_TABS.indexOf(stack[0].v); navAnim = false; let t0 = n.dataset.tab; if (t0 === 'cardio' && tabOf(stack[0].v) !== 'cardio' && S.settings.cdSub === 'timers') t0 = 'timers'; if (t0 === 'train' && n.closest('nav') && tabOf(stack[0].v) !== 'train' && TR_SUB.includes(S.settings.trSub)) t0 = S.settings.trSub; /* l'onglet du bas rouvre le dernier sous-onglet */ const same = stack.length === 1 && stack[0].v === t0; if (stack.length === 1) TABY[stack[0].v] = Math.round(scrollY); setRoot(t0); render(); const y0 = same ? 0 : (TABY[t0] || 0); window.scrollTo(0, y0); if (y0) setTimeout(() => window.scrollTo(0, y0), 60); return; } // onglets du bas : affichage net immédiat, sans fondu
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, rid = b.dataset.rid, r = S.routines.find(x => x.id === rid);
+  if (act.startsWith('vl-')) { Village.act(act, b); return; } /* Runelift 2.0 : le Village (village.js) */
   const ei = +b.dataset.e, si = +b.dataset.s;
   const A = S.active;
   if (['ai-copy', 'ai-share', 'ai-all', 'ai-history', 'paste', 'edit', 'dup-routine'].includes(act) && b.closest('.sheet') && !b.closest('#pv')) closeModal();
@@ -18350,7 +18375,7 @@ function onClickAct0(e) {
     case 'ct-pick': { const k = clsCur(), i = +b.dataset.i, j = +b.dataset.j; if (!k || attrLvl() < CT_LV[i]) break; const P = ctPick(k); P[i] = P[i] === j ? null : j; save(); RC = {}; DV++; render(); attrRe(); break; }
     case 'ct-done': closeAll(); RC = {}; render(); toast(T('Talents enregistrés', 'Talents saved')); break;
     case 'fg-open': closeAll(); fgOpen(b.dataset.n); break;
-    case 'fg-up': { const w = shadowArmy().find(x => norm(x.name) === b.dataset.n); if (!w) break; const l = fgLv(w.name), c = fgCost(l); if (l >= FG_MAX || fgLeft() < c) break; matAdd('ore', -c); invSt().weapons[norm(w.name)] = {lv: l + 1}; save(); RC = {}; closeAll(); toast(T(`${w.name} +${l + 1}`, `${w.name} +${l + 1}`)); fgOpen(w.name); setTimeout(() => { const x = document.querySelector('.modal .wpico'); if (x) { x.classList.add('wpflash'); try { sfx('crit'); } catch (e) {} } }, 30); break; }
+    case 'fg-up': { const w = shadowArmy().find(x => norm(x.name) === b.dataset.n); if (!w) break; const l = fgLv(w.name), c = fgCost(l), g = fgGold(l); if (l >= Math.min(FG_MAX, fgCap()) || fgLeft() < c || goldN() < g) break; matAdd('ore', -c); S.gold = goldN() - g; { const W = invSt().weapons, k = norm(w.name); W[k] = {...(W[k] || {}), lv: l + 1}; } save(); RC = {}; closeAll(); toast(T(`${w.name} +${l + 1}`, `${w.name} +${l + 1}`)); fgOpen(w.name); setTimeout(() => { const x = document.querySelector('.modal .wpico'); if (x) { x.classList.add('wpflash'); try { sfx('crit'); } catch (e) {} } }, 30); break; }
     case 'egg-info': eggInfo(); break;
     case 'bw-clear': { const ex = S.active && S.active.exercises[+b.dataset.e]; if (ex) { ex.sets.forEach(st => { if (!st.done || +b.dataset.s === ex.sets.indexOf(st)) setLiveWeight(st, ''); }); save(); } closeAll(); render(); break; }
     case 'gs-claim': gsClaim(); break;

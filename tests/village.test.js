@@ -1,0 +1,139 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const V2 = require('../runelift-v2.js');
+const E = require('../rogue-engine.js');
+
+const base = (extra = {}) => V2.migrateToV2({settings: {}, history: [], gold: 0, mats: {}, ...extra}, {oreLeft: 0, heroLevel: 1});
+const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+
+test('courbe de coûts : Or, matériaux, Cœurs de raid et niveau de héros par palier', () => {
+  const want = [null, [100, 15, 0, 1], [350, 50, 0, 5], [900, 140, 0, 15], [2200, 320, 3, 30], [5000, 700, 10, 45]];
+  for (const id of V2.BUILDINGS) {
+    assert.ok(V2.VB[id], id);
+    for (let l = 1; l <= 5; l++) {
+      const c = V2.buildCost(id, l);
+      assert.deepEqual([c.gold, sum(c.mats), c.raidCore, c.hero], want[l], id + l);
+      for (const k of Object.keys(c.mats)) assert.ok(['ore', 'wood', 'herb'].includes(k));
+    }
+    assert.equal(V2.buildCost(id, 6), null);
+  }
+  /* chaque bâtiment a sa spécialité */
+  assert.ok(V2.buildCost('forge', 3).mats.ore > V2.buildCost('forge', 3).mats.wood);
+  assert.ok(V2.buildCost('alchemy', 3).mats.herb > V2.buildCost('alchemy', 3).mats.wood);
+  assert.ok(V2.buildCost('refuge', 3).mats.wood > V2.buildCost('refuge', 3).mats.herb);
+});
+
+test('prérequis : manque d’Or, de matériaux, de Cœurs de raid ou de niveau de héros', () => {
+  const s = base({gold: 5000});
+  s.village.forge = 3;
+  let c = V2.buildCheck(s, 'forge', {heroLevel: 29, gold: 5000});
+  assert.equal(c.next, 4); assert.equal(c.ok, false); assert.equal(c.heroOk, false);
+  assert.deepEqual(c.lack, {ore: 224, wood: 96, raidCore: 3});
+  Object.assign(s.mats, {ore: 300, wood: 100, raidCore: 3});
+  c = V2.buildCheck(s, 'forge', {heroLevel: 30, gold: 2199});
+  assert.deepEqual(c.lack, {gold: 1}); assert.equal(c.ok, false);
+  c = V2.buildCheck(s, 'forge', {heroLevel: 30, gold: 2200});
+  assert.equal(c.ok, true);
+  s.village.forge = 5;
+  assert.deepEqual(V2.buildCheck(s, 'forge', {heroLevel: 99, gold: 1e9}).maxed, true);
+  assert.equal(V2.build(s, 'forge', {heroLevel: 99, gold: 1e9}), null);
+});
+
+test('amélioration : paie exactement le coût et monte d’un niveau, jamais deux fois', () => {
+  const s = base({gold: 500, mats: {ore: 20, wood: 20, herb: 0}});
+  assert.equal(s.village.forge, 0);
+  const r = V2.build(s, 'forge', {heroLevel: 1, gold: 500});
+  assert.deepEqual(r, {id: 'forge', lvl: 1, cost: V2.buildCost('forge', 1)});
+  assert.equal(s.village.forge, 1); assert.equal(s.gold, 400);
+  assert.deepEqual([s.mats.ore, s.mats.wood], [20 - 11, 20 - 4]);
+  assert.equal(V2.build(s, 'forge', {heroLevel: 4, gold: 400}), null, 'héros trop bas pour le niveau 2');
+  assert.equal(s.village.forge, 1);
+});
+
+test('effets des niveaux : Forge, Atelier, Refuge, Maison, Monument', () => {
+  const s = base();
+  const at = (id, l) => { s.village[id] = l; return V2.fx(s); };
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(l => at('forge', l).forgeCap), [0, 4, 6, 8, 10, 10]);
+  assert.equal(at('forge', 5).forgeDisc, .2);
+  assert.deepEqual([1, 2, 4].map(l => at('forge', l).recycle), [0, .5, .75]);
+  assert.deepEqual([0, 1, 3, 5].map(l => at('runes', l).runeSlots), [0, 1, 2, 3]);
+  assert.deepEqual([0, 1, 3, 5].map(l => +at('refuge', l).famMul.toFixed(2)), [1, 1, 1.2, 1.4]);
+  assert.deepEqual([1, 5].map(l => at('house', l).presets), [1, 5]);
+  assert.deepEqual([1, 3, 5].map(l => at('monument', l).coreBonus), [0, 1, 2]);
+  for (const id of V2.BUILDINGS) for (let l = 1; l <= 5; l++) assert.ok(V2.BEN[id][l][0] && V2.BEN[id][l][1], id + l);
+});
+
+test('une arme déjà forgée garde une Forge assez haute (migration)', () => {
+  const s = V2.migrateToV2({settings: {}, history: [], forge: {lv: {squat: 7}}}, {oreLeft: 0, heroLevel: 20});
+  assert.equal(s.village.forge, 3);
+  assert.equal(V2.fx(s).forgeCap, 8);
+  s.village.forge = 1; V2.migrateToV2(s, {heroLevel: 20});
+  assert.equal(s.village.forge, 3, 'jamais en dessous');
+});
+
+test('équipement, Runes et bénédiction : bonus au Donjon', () => {
+  const now = Date.parse('2026-12-09T12:00:00Z'), s = base();
+  s.village.runes = 3; s.village.forge = 4;
+  s.inv.armors.a1 = {k: 'plates', lv: 5}; s.inv.rings.r1 = {k: 'onyx', lv: 0};
+  s.inv.weapons.squat = {lv: 2, runes: ['crit', 'bleed', 'vamp']};
+  Object.assign(s.inv.equipped, {weapon: 'squat', armor: 'a1', ring: 'r1'});
+  s.bless = {id: 'garde', until: now + 1000};
+  const g = V2.gearFx(s, now);
+  assert.equal(g.hp, +(0.1 * 1.4 + .1).toFixed(3));
+  assert.equal(g.pay, .1);
+  assert.equal(g.crit, .06, 'Atelier niveau 3 : 2 emplacements, puissance 2');
+  assert.equal(g.bleed, 8); assert.equal(g.heal, 0, '3e Rune ignorée faute de place');
+  assert.equal(V2.gearFx(s, now + 2000).hp, +(0.1 * 1.4).toFixed(3), 'bénédiction finie');
+  /* le moteur du Donjon applique ces bonus sans renforcer les ennemis */
+  const p = E.playerStats({level: 10, gear: {hp: .14, crit: .06, dmg: .08, bleed: 8, heal: .1}}), plain = E.playerStats({level: 10});
+  assert.equal(p.scaleHp, plain.maxHp); assert.equal(p.maxHp, Math.round(plain.maxHp * 1.14));
+  assert.equal(+p.critChance.toFixed(2), .16); assert.equal(p.runeDmg, 1.08); assert.equal(p.runeBleed, 8); assert.equal(p.runeHeal, .1);
+  assert.deepEqual(E.playerStats({level: 10, gear: null}), plain);
+});
+
+test('boutique de la Forge, coûts d’amélioration et recyclage', () => {
+  const s = base();
+  assert.deepEqual(V2.forgeShop(s, '2026-12-07'), []);
+  s.village.forge = 1;
+  const a = V2.forgeShop(s, '2026-12-07');
+  assert.equal(a.length, 2); assert.ok(a.every(k => V2.GEAR[k].forge <= 1));
+  assert.deepEqual(V2.forgeShop(s, '2026-12-07'), a, 'même semaine, même choix');
+  s.village.forge = 5; assert.equal(V2.forgeShop(s, '2026-12-14').length, 4);
+  assert.deepEqual(V2.upCost(0), {ore: 20, gold: 15}); assert.deepEqual(V2.upCost(4, .2), {ore: 80, gold: 60});
+  assert.equal(V2.recycleValue({k: 'cuir', lv: 0}, .5), 10);
+  assert.equal(V2.recycleValue({k: 'cuir', lv: 2}, .5), Math.floor((20 + 20 + 40) * .5));
+  assert.equal(V2.recycleValue({k: 'cuir', lv: 2}, 0), 0);
+});
+
+test('Refuge et bénédictions augmentent les récompenses d’activité', () => {
+  const day = '2026-12-09', now = Date.parse(day + 'T10:00:00Z');
+  const s = V2.migrateToV2({settings: {}, history: [], comp: {act: 'ours', own: {ours: {h: 0}}}}, {heroLevel: 1});
+  s.village.refuge = 3; s.bless = {id: 'forge', until: now + 1};
+  const b = V2.actBoost(s, now);
+  assert.deepEqual([b.ore, b.wood, b.herb, +b.fam.toFixed(2)], [1.5, 1, 1, 1.2]);
+  const r = V2.actReward(s, 'lift', {id: 'w', day, sets: 10, boost: b});
+  assert.equal(r.mats.ore, 15);
+  assert.equal(s.familiars.list.ours.xp, Math.round(V2.ACT.lift.fam * 1.2));
+  s.bless = {id: 'seve', until: now + 1};
+  assert.deepEqual(V2.actReward(s, 'med', {id: 'm', day, sec: 700, boost: V2.actBoost(s, now)}).mats, {ore: 1, wood: 1, herb: 6});
+});
+
+test('recettes et bénédictions débloquées par niveau', () => {
+  assert.deepEqual([...new Set(V2.RECIPES.map(r => r.lv))].sort(), [1, 2, 3, 4, 5]);
+  assert.deepEqual(V2.recipeCost(V2.RECIPES[0], 5), {gold: 24, herb: 4});
+  assert.deepEqual(Object.values(V2.BLESS).map(b => b.lv), [1, 2, 3, 4, 5]);
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), raid = require('../raid-familiars.js');
+  for (const r of V2.RECIPES) assert.ok(r.id === 'force' || raid.hasItem(r.id) || new RegExp(`\\b${r.id}: \\{n: \\[`).test(html), r.id);
+});
+
+test('les 36 images du Village existent, en WebP léger', () => {
+  const dir = path.join(__dirname, '../assets/village');
+  const files = ['village-terrain.webp', ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `${id}_niv${l}.webp`))];
+  let total = 0;
+  for (const f of files) { const st = fs.statSync(path.join(dir, f)); total += st.size; assert.ok(st.size < 260e3, f); }
+  assert.ok(total < 3e6, 'moins de 3 Mo en tout');
+  const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
+  assert.match(sw, /'\.\/village\.js'/);
+});

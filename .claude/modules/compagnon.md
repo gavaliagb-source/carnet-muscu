@@ -15,6 +15,7 @@
 - Musculation : les séances donnent les cœurs ; le compagnon peut s'afficher sur le minuteur.
 - Runelift 2.0 (12.19) : `S.familiars` (`active`, `list[id].xp`) porte l'XP du familier, niveau 1 à 30 et stade 1 à 3 calculés (`RuneliftV2.famOf`) ; convertie une fois depuis les cœurs (60 = niv. 10, 130 = niv. 20, 250 = niv. 30). Les quatre activités donnent de l'XP (`actGrant`). Les écrans lisent encore les cœurs (`S.comp`) jusqu'à la phase suivante : ne pas retirer `S.comp`.
 - Raid : le familier actif donne un pouvoir (`raid.md`).
+- Village (12.20) : le Refuge liste les familiers (`famOf`), change le familier actif et donne +10 % d'XP de familier par niveau au-delà du 1er (`actBoost`).
 - Donjon roguelite : `sheet()` traduit l'élément du compagnon en familier de combat (soin, brise-garde ou dégâts).
 - Économie : objets de Barnabé liés aux compagnons.
 

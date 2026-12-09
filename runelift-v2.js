@@ -85,6 +85,9 @@
       monument: has(s.prestige) || has(s.raidLoot)
     };
     for (const k of BUILDINGS) if (open[k] && V[k] < 1) V[k] = 1;
+    /* Phase 2 : la Forge plafonne les améliorations ; une arme déjà forgée garde de quoi continuer */
+    const top = Math.max(0, ...Object.values(I.weapons).map(w => int(w && w.lv)));
+    if (top) V.forge = Math.max(V.forge, forgeFor(top));
     /* Familiers : les cœurs deviennent de l'XP (la créature actuelle et son nom ne changent pas) */
     famSync(s);
     /* Cosmétiques : anciens identifiants d'emblème (émojis) vers les noms */
@@ -143,8 +146,10 @@
       mats.herb = sec >= 600 ? 4 : 3; mats.ore = 1; mats.wood = 1; key1 = firstToday;
     }
     const M = s.mats = obj(s.mats) ? s.mats : {};
+    const B = info.boost || {};
+    for (const k of Object.keys(mats)) if (mats[k] && B[k] > 1) mats[k] = Math.floor(mats[k] * B[k]);
     for (const k of Object.keys(mats)) M[k] = int(M[k]) + mats[k];
-    const fam = famAdd(s, R.fam);
+    const fam = famAdd(s, Math.round(R.fam * (B.fam > 1 ? B.fam : 1)));
     return {kind, xp: R.xp, gold: R.gold, key: key1, mats, fam, left: R.cap - A.n[kind]};
   }
   /* Méditation du raid : une vraie activité aujourd'hui, séance de méditation comprise. */
@@ -154,6 +159,164 @@
   }
   const meditatedToday = (s, day, dayOf) => (Array.isArray(s.medLog) ? s.medLog : []).some(x => x && dayOf(x.date) === day);
 
-  return {MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,
+
+  /* ===================== Phase 2 : le Village ===================== */
+  /* Ordre d'affichage, nom, répartition des matériaux de construction (spécialité de chaque bâtiment). */
+  const VB = {
+    house: {n: ['Ma Maison', 'My House'], mix: {wood: .6, ore: .4}},
+    refuge: {n: ['Refuge', 'Refuge'], mix: {wood: .6, herb: .4}},
+    forge: {n: ['Forge', 'Forge'], mix: {ore: .7, wood: .3}},
+    alchemy: {n: ['Alchimiste', 'Alchemist'], mix: {herb: .7, wood: .3}},
+    sanctuary: {n: ['Sanctuaire', 'Sanctuary'], mix: {herb: .6, ore: .4}},
+    runes: {n: ['Atelier de Runes', 'Rune Workshop'], mix: {ore: .5, herb: .5}},
+    monument: {n: ['Monument de Guilde', 'Guild Monument'], mix: {ore: .34, wood: .33, herb: .33}}
+  };
+  /* Coût pour ATTEINDRE un niveau : Or, matériaux (répartis selon le bâtiment), Cœurs de raid, niveau de héros requis. */
+  const TIERS = [null, {gold: 100, mats: 15, core: 0, hero: 1}, {gold: 350, mats: 50, core: 0, hero: 5},
+    {gold: 900, mats: 140, core: 0, hero: 15}, {gold: 2200, mats: 320, core: 3, hero: 30}, {gold: 5000, mats: 700, core: 10, hero: 45}];
+  function buildCost(id, lvl) {
+    const B = VB[id], t = TIERS[lvl];
+    if (!B || !t) return null;
+    const keys = Object.keys(B.mix), mats = {};
+    keys.forEach(k => { mats[k] = Math.floor(t.mats * B.mix[k]); });
+    const left = t.mats - keys.reduce((a, k) => a + mats[k], 0);
+    mats[keys[0]] += left; /* le reste va à la spécialité */
+    return {gold: t.gold, mats, raidCore: t.core, hero: t.hero};
+  }
+  /* ctx : {heroLevel, gold} */
+  function buildCheck(s, id, ctx = {}) {
+    const lvl = Math.min(BUILD_MAX, int(obj(s.village) ? s.village[id] : 0));
+    if (!VB[id]) return null;
+    if (lvl >= BUILD_MAX) return {id, lvl, next: null, maxed: true, ok: false, cost: null, lack: {}, heroOk: true};
+    const next = lvl + 1, cost = buildCost(id, next), M = obj(s.mats) ? s.mats : {}, lack = {};
+    const gold = ctx.gold != null ? int(ctx.gold) : int(s.gold);
+    if (gold < cost.gold) lack.gold = cost.gold - gold;
+    for (const [k, v] of Object.entries(cost.mats)) if (int(M[k]) < v) lack[k] = v - int(M[k]);
+    if (int(M.raidCore) < cost.raidCore) lack.raidCore = cost.raidCore - int(M.raidCore);
+    const heroOk = int(ctx.heroLevel) >= cost.hero;
+    return {id, lvl, next, maxed: false, cost, lack, heroOk, ok: heroOk && !Object.keys(lack).length};
+  }
+  function build(s, id, ctx = {}) {
+    const c = buildCheck(s, id, ctx);
+    if (!c || !c.ok) return null;
+    const M = s.mats;
+    s.gold = Math.max(0, int(ctx.gold != null ? ctx.gold : s.gold) - c.cost.gold);
+    for (const [k, v] of Object.entries(c.cost.mats)) M[k] = int(M[k]) - v;
+    M.raidCore = int(M.raidCore) - c.cost.raidCore;
+    s.village[id] = c.next;
+    return {id, lvl: c.next, cost: c.cost};
+  }
+  const lvOf = (s, id) => Math.min(BUILD_MAX, int(obj(s.village) ? s.village[id] : 0));
+
+  /* ----- Effets des niveaux (ce que la fenêtre de construction annonce : chaque chiffre est appliqué quelque part) ----- */
+  const FORGE_CAP = [0, 4, 6, 8, 10, 10];
+  const forgeFor = top => FORGE_CAP.findIndex(c => c >= Math.min(10, top));
+  const RUNE_SLOTS = [0, 1, 1, 2, 2, 3], RUNE_POW = [0, 1, 1, 2, 2, 3];
+  const SHOP_SIZE = [0, 2, 3, 3, 4, 4], CORE_BONUS = [0, 0, 1, 1, 2, 2];
+  const fx = s => {
+    const L = id => lvOf(s, id);
+    return {
+      presets: L('house'),
+      forgeCap: FORGE_CAP[L('forge')], forgeDisc: L('forge') >= 5 ? .2 : 0, recycle: L('forge') >= 2 ? (L('forge') >= 4 ? .75 : .5) : 0, shopSize: SHOP_SIZE[L('forge')],
+      alchemy: L('alchemy'), alchDisc: L('alchemy') >= 5 ? .2 : 0,
+      runeSlots: RUNE_SLOTS[L('runes')], runePow: RUNE_POW[L('runes')],
+      bless: L('sanctuary'),
+      famMul: L('refuge') ? 1 + .1 * (L('refuge') - 1) : 1,
+      coreBonus: CORE_BONUS[L('monument')]
+    };
+  };
+  /* Textes des bénéfices par niveau [fr, en] */
+  const BEN = {
+    house: [null, ['Stockage, équipement et 1 emplacement de build', 'Storage, gear and 1 build slot'], ['2 emplacements de build', '2 build slots'], ['3 emplacements de build', '3 build slots'], ['4 emplacements de build', '4 build slots'], ['5 emplacements de build', '5 build slots']],
+    forge: [null, ['Améliorations jusqu’à +4, boutique de 2 objets', 'Upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des éclats rendus)', 'Upgrades up to +6, recycling (50% of shards back)'], ['Améliorations jusqu’à +8, boutique de 3 objets', 'Upgrades up to +8, 3-item shop'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets', 'Upgrades up to +10, 75% recycling, 4-item shop'], ['Améliorations 20 % moins chères', 'Upgrades 20% cheaper']],
+    alchemy: [null, ['Potion de soin du Donjon, Fiole de chance', 'Dungeon healing potion, Luck vial'], ['Encens de la forge, Huile élémentaire', 'Forge incense, Elemental oil'], ['Philtre de brèche, Grand élixir de chance', 'Breach philtre, Great luck elixir'], ['Cor de résonance, Élixir de force', 'Resonance horn, Strength elixir'], ['Potion d’écho, recettes 20 % moins chères', 'Echo potion, recipes 20% cheaper']],
+    runes: [null, ['1 emplacement de Rune sur ton arme, Runes de puissance I', '1 Rune slot on your weapon, power I Runes'], ['Runes moins chères à tailler', 'Runes cheaper to cut'], ['2 emplacements, Runes de puissance II', '2 slots, power II Runes'], ['Runes moins chères à tailler', 'Runes cheaper to cut'], ['3 emplacements, Runes de puissance III', '3 slots, power III Runes']],
+    sanctuary: [null, ['Pierres d’oubli, Bénédiction de la Forge', 'Stones of oblivion, Forge blessing'], ['Bénédiction de la Sève', 'Sap blessing'], ['Bénédiction du Lien', 'Bond blessing'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune', 'Fortune blessing']],
+    refuge: [null, ['Tes familiers et leur progression', 'Your familiars and their progress'], ['+10 % d’XP de familier', '+10% familiar XP'], ['+20 % d’XP de familier', '+20% familiar XP'], ['+30 % d’XP de familier', '+30% familiar XP'], ['+40 % d’XP de familier', '+40% familiar XP']],
+    monument: [null, ['Ta guilde et son raid', 'Your guild and its raid'], ['Statut de guilde détaillé', 'Detailed guild status'], ['+1 Cœur de raid par raid vaincu', '+1 Raid core per raid won'], ['Rappel du raid sur la carte', 'Raid reminder on the map'], ['+2 Cœurs de raid par raid vaincu', '+2 Raid cores per raid won']]
+  };
+
+  /* ----- Équipement : armures (PV max au Donjon) et anneaux (critique ou Or de fin de run) ----- */
+  const GEAR = {
+    cuir: {slot: 'armor', n: ['Veste de cuir', 'Leather jacket'], hp: .04, gold: 150, ore: 20, forge: 1},
+    maille: {slot: 'armor', n: ['Cotte de mailles', 'Chainmail'], hp: .06, gold: 300, ore: 40, forge: 1},
+    ecailles: {slot: 'armor', n: ['Armure d’écailles', 'Scale armour'], hp: .08, gold: 550, ore: 70, forge: 3},
+    plates: {slot: 'armor', n: ['Armure de plates', 'Plate armour'], hp: .10, gold: 900, ore: 110, forge: 4},
+    harnois: {slot: 'armor', n: ['Harnois runique', 'Runic harness'], hp: .12, gold: 1400, ore: 160, forge: 5},
+    cuivre: {slot: 'ring', n: ['Anneau de cuivre', 'Copper ring'], crit: .02, gold: 120, ore: 15, forge: 1},
+    jade: {slot: 'ring', n: ['Anneau de jade', 'Jade ring'], pay: .05, gold: 200, ore: 25, forge: 1},
+    argent: {slot: 'ring', n: ['Anneau d’argent', 'Silver ring'], crit: .03, gold: 350, ore: 45, forge: 3},
+    onyx: {slot: 'ring', n: ['Anneau d’onyx', 'Onyx ring'], pay: .10, gold: 600, ore: 70, forge: 4},
+    saphir: {slot: 'ring', n: ['Anneau de saphir', 'Sapphire ring'], crit: .05, gold: 900, ore: 100, forge: 5}
+  };
+  const gearMul = lv => 1 + .08 * Math.min(10, int(lv));
+  /* Amélioration de +lv à +lv+1 : éclats et Or (Forge niveau 5 : −20 %) */
+  const upCost = (lv, disc = 0) => ({ore: Math.round(20 * (lv + 1) * (1 - disc)), gold: Math.round(15 * (lv + 1) * (1 - disc))});
+  /* Recyclage : une part des éclats d'achat et d'amélioration */
+  function recycleValue(item, rate) {
+    const g = GEAR[item && item.k]; if (!g || !rate) return 0;
+    let ore = g.ore; for (let l = 0; l < int(item.lv); l++) ore += upCost(l).ore;
+    return Math.floor(ore * rate);
+  }
+  /* Boutique de la Forge : rotation chaque semaine, déterministe */
+  function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function forgeShop(s, week) {
+    const F = lvOf(s, 'forge'), n = SHOP_SIZE[F]; if (!n) return [];
+    const pool = Object.keys(GEAR).filter(k => GEAR[k].forge <= F).sort((a, b) => hash(week + a) - hash(week + b));
+    return pool.slice(0, n);
+  }
+  /* ----- Runes d'arme (Atelier de Runes) ----- */
+  const RUNES = {
+    crit: {n: ['Rune de Critique', 'Crit Rune'], ore: 30, herb: 10, gold: 120},
+    bleed: {n: ['Rune de Saignement', 'Bleed Rune'], ore: 30, herb: 10, gold: 120},
+    burn: {n: ['Rune de Brûlure', 'Burn Rune'], ore: 30, herb: 10, gold: 120},
+    vamp: {n: ['Rune de Vampirisme', 'Vampirism Rune'], ore: 30, herb: 10, gold: 120}
+  };
+  /* Effet au Donjon d'une Rune de puissance p */
+  const RUNE_FX = {crit: p => ({crit: .03 * p}), bleed: p => ({bleed: 4 * p}), burn: p => ({dmg: .04 * p}), vamp: p => ({heal: .05 * p})};
+  const runeCost = (k, lvl) => { const r = RUNES[k], d = lvl >= 4 ? .3 : lvl >= 2 ? .15 : 0; return {ore: Math.round(r.ore * (1 - d)), herb: Math.round(r.herb * (1 - d)), gold: Math.round(r.gold * (1 - d))}; };
+  /* ----- Bénédictions du Sanctuaire (24 h, une à la fois) ----- */
+  const BLESS = {
+    forge: {lv: 1, n: ['Bénédiction de la Forge', 'Forge blessing'], d: ['+50 % d’éclats de forge gagnés par tes activités', '+50% forge shards from your activities'], gold: 60, herb: 8},
+    seve: {lv: 2, n: ['Bénédiction de la Sève', 'Sap blessing'], d: ['+50 % de bois et d’herbes gagnés par tes activités', '+50% wood and herbs from your activities'], gold: 80, herb: 10},
+    lien: {lv: 3, n: ['Bénédiction du Lien', 'Bond blessing'], d: ['+50 % d’XP de familier', '+50% familiar XP'], gold: 100, herb: 14},
+    garde: {lv: 4, n: ['Bénédiction de la Garde', 'Guard blessing'], d: ['+10 % de PV max au Donjon', '+10% max HP in the Dungeon'], gold: 150, herb: 20},
+    fortune: {lv: 5, n: ['Bénédiction de Fortune', 'Fortune blessing'], d: ['+25 % d’Or en fin de run du Donjon', '+25% Gold at the end of a Dungeon run'], gold: 200, herb: 30}
+  };
+  const BLESS_MS = 24 * 3600e3;
+  const blessOn = (s, now = Date.now()) => obj(s.bless) && BLESS[s.bless.id] && +s.bless.until > now ? s.bless.id : '';
+  /* Multiplicateurs des récompenses d'activité (Refuge + bénédiction) */
+  function actBoost(s, now = Date.now()) {
+    const b = blessOn(s, now), F = fx(s);
+    return {ore: b === 'forge' ? 1.5 : 1, wood: b === 'seve' ? 1.5 : 1, herb: b === 'seve' ? 1.5 : 1, fam: F.famMul * (b === 'lien' ? 1.5 : 1)};
+  }
+  /* Bonus d'équipement au Donjon : armure, anneau, Runes de l'arme équipée, bénédiction */
+  function gearFx(s, now = Date.now()) {
+    const I = obj(s.inv) ? s.inv : {}, E = obj(I.equipped) ? I.equipped : {}, out = {hp: 0, crit: 0, pay: 0, dmg: 0, bleed: 0, heal: 0};
+    for (const slot of ['armor', 'ring']) {
+      const it = (obj(I[slot === 'armor' ? 'armors' : 'rings']) ? I[slot === 'armor' ? 'armors' : 'rings'] : {})[E[slot]], g = it && GEAR[it.k];
+      if (!g || g.slot !== slot) continue;
+      for (const k of ['hp', 'crit', 'pay']) if (g[k]) out[k] += g[k] * gearMul(it.lv);
+    }
+    const w = obj(I.weapons) && E.weapon ? I.weapons[E.weapon] : null, p = fx(s).runePow;
+    if (w && Array.isArray(w.runes) && p) for (const r of w.runes.slice(0, fx(s).runeSlots)) if (RUNE_FX[r]) for (const [k, v] of Object.entries(RUNE_FX[r](p))) out[k] += v;
+    const b = blessOn(s, now);
+    if (b === 'garde') out.hp += .1;
+    if (b === 'fortune') out.pay += .25;
+    for (const k of Object.keys(out)) out[k] = Math.round(out[k] * 1000) / 1000;
+    return out;
+  }
+  /* ----- Recettes de l'Alchimiste : item = clé dans l'appli ----- */
+  const RECIPES = [
+    {id: 'dsoin', lv: 1, gold: 30, herb: 5}, {id: 'luck', lv: 1, gold: 40, herb: 6},
+    {id: 'incense', lv: 2, gold: 60, herb: 10}, {id: 'oil', lv: 2, gold: 80, herb: 12},
+    {id: 'breach', lv: 3, gold: 100, herb: 16}, {id: 'big', lv: 3, gold: 120, herb: 18},
+    {id: 'horn', lv: 4, gold: 140, herb: 20}, {id: 'force', lv: 4, gold: 160, herb: 24},
+    {id: 'echo', lv: 5, gold: 180, herb: 26}
+  ];
+  const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0; return {gold: Math.round(r.gold * (1 - d)), herb: Math.round(r.herb * (1 - d))}; };
+
+  return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop, RUNES, RUNE_FX, runeCost, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
+    MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};
 });

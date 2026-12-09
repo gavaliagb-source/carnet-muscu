@@ -1,0 +1,383 @@
+/* Runelift 2.0, Phase 2 : le Village (carte verticale, constructions, intérieurs des 7 bâtiments).
+   Ce fichier fait l'écran et les actions ; les règles (coûts, prérequis, effets) sont dans runelift-v2.js.
+   Il utilise les outils de index.html (T, ic, modal, S, save…) : il ne s'exécute qu'après leur chargement. */
+const Village = (() => {
+  const V2 = RuneliftV2;
+  /* Pied de chaque bâtiment sur la carte (en % de la carte) et largeur de l'image (en % de la carte). */
+  const POS = {
+    monument: {x: 50, y: 24, w: 44},
+    sanctuary: {x: 19, y: 38.5, w: 34},
+    runes: {x: 81, y: 40.5, w: 34},
+    forge: {x: 22, y: 61, w: 38},
+    alchemy: {x: 80, y: 61.5, w: 36},
+    house: {x: 27, y: 85.5, w: 40},
+    refuge: {x: 75, y: 95, w: 40}
+  };
+  const ORDER = ['monument', 'sanctuary', 'runes', 'forge', 'alchemy', 'house', 'refuge'];
+  const ICON = {house: 'home', refuge: 'paw', forge: 'hammer', alchemy: 'flask', sanctuary: 'sparkles', runes: 'gem', monument: 'castle'};
+  const RES = [['gold', ''], ['ore', 'pickaxe'], ['wood', 'trees'], ['herb', 'leaf'], ['soulStone', 'gem'], ['raidCore', 'diamond']];
+  const name = id => T(...V2.VB[id].n);
+  const lv = id => V2.lvOf(S, id);
+  const heroLv = () => { try { return hunter().lvl; } catch (e) { return 1; } };
+  const check = id => V2.buildCheck(S, id, {heroLevel: heroLv(), gold: goldN()});
+  const img = (id, l) => `assets/village/${id}_niv${Math.max(1, Math.min(5, l))}.webp`;
+  const resIc = (k, sz = 16) => k === 'gold' ? goldIc(sz) : ic(RES.find(r => r[0] === k)[1], sz);
+  const resName = (k, n = 2) => k === 'gold' ? T('Or', 'Gold') : matName(k, n);
+  const have = k => k === 'gold' ? goldN() : matN(k);
+  const fmt = n => Math.round(n).toLocaleString(LOC());
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const busy = {id: ''};
+
+  /* ---------- Carte ---------- */
+  function resBar() {
+    return `<div class="vlres" role="list" aria-label="${T('Ressources', 'Resources')}">${RES.map(([k]) => `<span class="vlr" role="listitem" title="${esc(resName(k))}">${resIc(k, 15)}<b data-vlres="${k}">${fmt(have(k))}</b></span>`).join('')}</div>`;
+  }
+  function bld(id) {
+    const L = lv(id), c = check(id), p = POS[id], up = !!(c && c.ok);
+    return `<button class="vlb${L ? '' : ' ruin'}${up ? ' up' : ''}${p.x > 70 ? ' tr' : p.x < 30 ? ' tl' : ''}" data-act="vl-open" data-id="${id}" data-lv="${L}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;z-index:${Math.round(p.y)}" aria-label="${esc(name(id))}, ${L ? T(`niveau ${L}`, `level ${L}`) : T('à construire', 'to build')}">
+      <img src="${img(id, L || 1)}" alt="" draggable="false" decoding="async">
+      <span class="vltag"><b>${esc(name(id))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 11)} ${T('Construire', 'Build')}`}</i>${up ? `<span class="vlup" aria-label="${T('Amélioration possible', 'Upgrade available')}">${ic('upc', 13)}</span>` : ''}</span></button>`;
+  }
+  function view() {
+    css();
+    if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
+    const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
+    return `<div class="vlw">${resBar()}<div class="vlmap" style="background-image:url(assets/village/village-terrain.webp)">${ORDER.map(bld).join('')}</div>
+      <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>`;
+  }
+  const header = () => ib(T('Le Village', 'The Village'), T(
+    'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
+    'Each building has 5 levels. Building costs Gold and materials: forge shards (lifting), wood (cardio) and herbs (stretching, meditation). Levels 4 and 5 also need Raid cores, earned when your guild beats the raid boss. Tap a building to go inside.'));
+
+  /* ---------- Construction ---------- */
+  function costRows(cost) {
+    const rows = [['gold', cost.gold], ...Object.entries(cost.mats), ...(cost.raidCore ? [['raidCore', cost.raidCore]] : [])];
+    return `<div class="vlcost">${rows.map(([k, n]) => { const ok = have(k) >= n; return `<div class="vlci${ok ? '' : ' no'}">${resIc(k, 18)}<span>${esc(cap(resName(k, n)))}</span><b>${fmt(Math.min(have(k), n))} / ${fmt(n)}</b></div>`; }).join('')}</div>`;
+  }
+  function buildSheet(id) {
+    const c = check(id); if (!c) return;
+    if (c.maxed) { modal(`<div class="vlhd">${ic(ICON[id], 22)}<h2>${esc(name(id))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><p>${T('Niveau maximal atteint.', 'Maximum level reached.')}</p>`); return; }
+    const ben = V2.BEN[id][c.next];
+    modal(`<div class="vlhd">${ic(ICON[id], 22)}<h2>${c.lvl ? T(`Améliorer : ${esc(name(id))}`, `Upgrade: ${esc(name(id))}`) : T(`Construire : ${esc(name(id))}`, `Build: ${esc(name(id))}`)}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
+      <div class="vlnext"><img src="${img(id, c.next)}" alt="" class="vlnimg"><div><div class="small muted">${c.lvl ? T(`Niveau ${c.lvl} → ${c.next}`, `Level ${c.lvl} → ${c.next}`) : T('Niveau 1', 'Level 1')}</div><b>${esc(T(ben[0], ben[1]))}</b></div></div>
+      <h3 class="vlh3">${T('Coût', 'Cost')}</h3>${costRows(c.cost)}
+      <div class="vlci${c.heroOk ? '' : ' no'}">${ic('user', 18)}<span>${T('Niveau du héros', 'Hero level')}</span><b>${heroLv()} / ${c.cost.hero}</b></div>
+      ${c.ok ? '' : `<p class="small muted" style="margin:10px 0 0">${missText(c)}</p>`}
+      <button class="btn primary block" style="margin-top:12px" data-act="vl-build" data-id="${id}" ${c.ok ? '' : 'disabled'}>${ic('hammer', 16)} ${c.lvl ? T(`Améliorer au niveau ${c.next}`, `Upgrade to level ${c.next}`) : T('Construire', 'Build')}</button>`, {id: 'vlb'});
+  }
+  function missText(c) {
+    const parts = Object.entries(c.lack).map(([k, n]) => `${fmt(n)} ${resName(k, n)}`);
+    if (!c.heroOk) parts.push(T(`héros niveau ${c.cost.hero}`, `hero level ${c.cost.hero}`));
+    return T(`Il te manque : ${parts.join(', ')}.`, `You still need: ${parts.join(', ')}.`);
+  }
+  function doBuild(id) {
+    if (busy.id) return;
+    goldN();
+    const r = V2.build(S, id, {heroLevel: heroLv(), gold: goldN()});
+    if (!r) { toast(T('Il manque encore quelque chose.', 'Something is still missing.')); return; }
+    RC = {}; DV++; save();
+    closeAll();
+    if (cur().v !== 'village' || stack.length > 1) { setRoot('village'); render(); }
+    animate(id, r.lvl);
+  }
+  function animate(id, L) {
+    const el = document.querySelector(`#app .vlb[data-id="${id}"]`), still = compStill();
+    const done = () => {
+      busy.id = '';
+      const ben = V2.BEN[id][L];
+      try { sfx('victory'); } catch (e) {} confetti(L >= 4 ? 160 : 90);
+      modal(`<div class="vldone"><img src="${img(id, L)}" alt=""><div class="sysh">[ ${L === 1 ? T('CONSTRUIT', 'BUILT') : T('AMÉLIORÉ', 'UPGRADED')} ]</div><h2>${esc(name(id))} · ${T(`niveau ${L}`, `level ${L}`)}</h2>
+        <p>${T('Débloqué', 'Unlocked')} : <b>${esc(T(...ben))}</b></p><div class="grid2"><button class="btn" data-act="close">${T('Fermer', 'Close')}</button><button class="btn primary" data-act="vl-open" data-id="${id}">${T('Entrer', 'Go inside')}</button></div></div>`, {onclose: () => { if (cur().v === 'village') render(); }});
+      notice(T(`${name(id)} : niveau ${L}`, `${name(id)}: level ${L}`));
+    };
+    if (!el || still) { done(); return; }
+    busy.id = id;
+    el.classList.add('vlwork');
+    el.insertAdjacentHTML('beforeend', `<span class="vlscaf" aria-hidden="true">${'<i></i>'.repeat(8)}<span class="vlbar"><b></b></span><span class="vlham">${ic('hammer', 22)}</span></span>`);
+    try { sfx('hammer'); setTimeout(() => sfx('hammer'), 520); setTimeout(() => sfx('hammer'), 1040); } catch (e) {}
+    setTimeout(() => {
+      const im = el.querySelector('img'); if (im) im.src = img(id, L);
+      el.classList.remove('vlwork', 'ruin', 'up'); el.classList.add('vlgrow'); el.dataset.lv = L;
+      const sc = el.querySelector('.vlscaf'); if (sc) sc.remove();
+      const tag = el.querySelector('.vltag i'); if (tag) tag.textContent = T(`Niv. ${L}`, `Lv. ${L}`);
+      document.querySelectorAll('#app [data-vlres]').forEach(b => { b.textContent = fmt(have(b.dataset.vlres)); });
+      setTimeout(() => { el.classList.remove('vlgrow'); done(); }, 900);
+    }, 1600);
+  }
+
+  /* ---------- Intérieurs ---------- */
+  function open(id) {
+    if (!V2.VB[id] || busy.id) return;
+    if (!lv(id)) { buildSheet(id); return; }
+    modal(panel(id), {id: 'vlp'});
+  }
+  function rePanel(id) { const el = document.getElementById('vlp'); if (!el) { open(id); return; } el.innerHTML = panel(id); try { iconize(el); } catch (e) {} if (cur().v === 'village') { document.querySelectorAll('#app [data-vlres]').forEach(b => { b.textContent = fmt(have(b.dataset.vlres)); }); } }
+  function panel(id) {
+    const L = lv(id), c = check(id);
+    const top = `<div class="vlhd">${ic(ICON[id], 22)}<h2>${esc(name(id))} <span class="vllv">${T(`Niv. ${L}`, `Lv. ${L}`)}</span></h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
+      <div class="vlpimg"><img src="${img(id, L)}" alt=""></div>
+      ${c.maxed ? '' : `<button class="btn block vlupb${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic('upc', 16)} ${T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`)}</button>`}`;
+    return top + `<div class="vlin" data-vlin="${id}">${({house, forge, alchemy, runes, sanctuary, refuge, monument})[id]()}</div>`;
+  }
+  const sec = (title, body, icon) => `<div class="vlsec"><h3 class="vlh3">${icon ? ic(icon, 16) + ' ' : ''}${title}</h3>${body}</div>`;
+  const row = (art, title, sub, right = '', wrap = false) => `<div class="vlrow${wrap ? ' wrap' : ''}">${art}<div class="vlrt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>${right}</div>`;
+  const art = (icon, sz = 40) => `<span class="vlart" style="width:${sz}px;height:${sz}px">${ic(icon, Math.round(sz * .55))}</span>`;
+  const afford = p => Object.entries(p).every(([k, n]) => have(k) >= n);
+  function pay(p) { for (const [k, n] of Object.entries(p)) { if (!(n > 0)) continue; if (k === 'gold') S.gold = goldN() - n; else matAdd(k, -n); } }
+  const gearName = it => { const g = V2.GEAR[it.k]; return g ? `${T(...g.n)}${it.lv ? ` +${it.lv}` : ''}` : '?'; };
+  const gearStat = it => { const g = V2.GEAR[it.k], m = V2.gearMul(it.lv); if (!g) return ''; return g.hp ? T(`+${Math.round(g.hp * m * 100)} % de PV max au Donjon`, `+${Math.round(g.hp * m * 100)}% max HP in the Dungeon`) : g.crit ? T(`+${(g.crit * m * 100).toFixed(1).replace('.0', '').replace('.', ',')} % de critique au Donjon`, `+${(g.crit * m * 100).toFixed(1).replace('.0', '')}% crit in the Dungeon`) : T(`+${Math.round(g.pay * m * 100)} % d’Or en fin de run du Donjon`, `+${Math.round(g.pay * m * 100)}% Gold at the end of a Dungeon run`); };
+  const items = slot => Object.entries(invSt()[slot === 'armor' ? 'armors' : 'rings']).map(([iid, it]) => ({iid, ...it})).filter(it => V2.GEAR[it.k]);
+  const equipped = slot => { const id = invSt().equipped[slot]; return id ? items(slot).find(it => it.iid === id) || null : null; };
+
+  /* Maison : stockage, équipement actif, builds */
+  function house() {
+    const F = V2.fx(S), w = eqCur(), I = invSt(), P = I.presets;
+    const eqRow = (slot, label, icon) => {
+      if (slot === 'weapon') return row(w ? wpArt(w, 40) : art('sword'), `${label} : ${w ? esc(w.name) + (fgLv(w.name) ? ` +${fgLv(w.name)}` : '') : T('aucune', 'none')}`, w ? runeLine() : T('Tes armes viennent de tes records.', 'Your weapons come from your records.'), `<button class="btn sm" data-act="vl-eqw">${T('Changer', 'Change')}</button>`);
+      const it = equipped(slot);
+      return row(art(icon), `${label} : ${it ? esc(gearName(it)) : T('aucune', 'none')}`, it ? gearStat(it) : T('S’achète à la Forge.', 'Bought at the Forge.'), `<button class="btn sm" data-act="vl-eqpick" data-slot="${slot}">${T('Changer', 'Change')}</button>`);
+    };
+    const fam = (() => { try { const k = compOf(); return k.st >= 0 ? k.name : ''; } catch (e) { return ''; } })();
+    const slots = Array.from({length: F.presets}, (_, i) => {
+      const p = P['p' + (i + 1)];
+      const sum = p ? [p.w ? (shadowArmy().find(x => norm(x.name) === p.w) || {}).name : '', p.a && I.armors[p.a] ? gearName(I.armors[p.a]) : '', p.r && I.rings[p.r] ? gearName(I.rings[p.r]) : '', p.f && COMP[p.f] ? T(...COMP[p.f].n[0]) : ''].filter(Boolean).join(' · ') : '';
+      return row(art('package', 36), T(`Build ${i + 1}`, `Build ${i + 1}`), sum ? esc(sum) : T('Vide', 'Empty'), `<span class="row" style="gap:6px"><button class="btn sm" data-act="vl-psave" data-i="${i + 1}">${T('Enregistrer', 'Save')}</button>${p ? `<button class="btn sm primary" data-act="vl-pload" data-i="${i + 1}">${T('Équiper', 'Equip')}</button>` : ''}</span>`);
+    }).join('');
+    const mats = ['ore', 'wood', 'herb', 'soulStone', 'raidCore'].map(k => `<span class="vlr">${resIc(k, 15)}<b>${fmt(matN(k))}</b><small>${esc(resName(k))}</small></span>`).join('');
+    const bag = [...Object.keys(INV).filter(k => invN(k) > 0).map(k => `${T(INV[k].n[0], INV[k].n[1])} ×${invN(k)}`), ...POT_K.filter(k => potN(k) > 0).map(k => `${potName(k)} ×${potN(k)}`), ...(+S.forceN > 0 ? [`${T('Élixir de force', 'Strength elixir')} ×${S.forceN}`] : [])];
+    return sec(T('Équipement actif', 'Active gear'), eqRow('weapon', T('Arme', 'Weapon')) + eqRow('armor', T('Armure', 'Armour'), 'shield') + eqRow('ring', T('Anneau', 'Ring'), 'ring') + (fam ? row(art('paw'), T(`Familier : ${esc(fam)}`, `Familiar: ${esc(fam)}`), T('Il se choisit au Refuge.', 'Chosen at the Refuge.')) : ''), 'user')
+      + sec(T('Builds', 'Builds'), `<p class="small muted vlp0">${T('Un build garde ton arme, ton armure, ton anneau et ton familier pour les rééquiper d’un geste.', 'A build keeps your weapon, armour, ring and familiar so you can re-equip them in one tap.')}</p>${slots}`, 'package')
+      + sec(T('Stockage', 'Storage'), `<div class="vlmats">${mats}</div><p class="small muted vlp0">${bag.length ? esc(bag.join(' · ')) : T('Ton sac est vide.', 'Your bag is empty.')}</p><button class="btn block" data-act="pot-bag">${ic('package', 16)} ${T('Ouvrir le sac', 'Open the bag')}</button>`, 'store');
+  }
+  function runeLine() {
+    const w = eqWeapon(), R = (w && w.runes) || [];
+    return R.length ? esc(R.map(k => T(...V2.RUNES[k].n)).join(' · ')) : T('Aucune Rune sertie', 'No Rune set');
+  }
+  const eqWeapon = () => { const k = invSt().equipped.weapon; return k ? invSt().weapons[k] || null : null; };
+
+  /* Forge : améliorations, boutique, recyclage */
+  function forge() {
+    const F = V2.fx(S), w = eqCur(), up = it => V2.upCost(it.lv || 0, F.forgeDisc);
+    const gearRows = ['armor', 'ring'].flatMap(slot => items(slot)).map(it => {
+      const c = up(it), max = (it.lv || 0) >= Math.min(10, F.forgeCap), on = [invSt().equipped.armor, invSt().equipped.ring].includes(it.iid);
+      return row(art(V2.GEAR[it.k].slot === 'armor' ? 'shield' : 'ring', 36), `${esc(gearName(it))}${on ? ` <span class="vlon">${T('équipé', 'equipped')}</span>` : ''}`, gearStat(it),
+        max ? `<span class="small muted">${(it.lv || 0) >= 10 ? '+10' : T(`max +${F.forgeCap}`, `max +${F.forgeCap}`)}</span>` : `<button class="btn sm${afford(c) ? ' primary' : ''}" data-act="vl-gup" data-id="${it.iid}" ${afford(c) ? '' : 'disabled'}>+${(it.lv || 0) + 1} · ${c.ore} ${ic('pickaxe', 12)} ${c.gold} ${goldIc(12)}</button>`);
+    }).join('');
+    const weap = w ? row(wpArt(w, 40), `${esc(w.name)}${fgLv(w.name) ? ` +${fgLv(w.name)}` : ''} <span class="vlon">${T('équipée', 'equipped')}</span>`, T(`Améliorations jusqu’à +${F.forgeCap}`, `Upgrades up to +${F.forgeCap}`), `<button class="btn sm" data-act="vl-fgw">${T('Forger', 'Forge')}</button>`) : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour la forger.', 'Equip a weapon (House) to forge it.')}</p>`;
+    const wk = wkKey(new Date()), shop = V2.forgeShop(S, wk);
+    const shopRows = shop.map(k => { const g = V2.GEAR[k], p = {gold: g.gold, ore: g.ore}; return row(art(g.slot === 'armor' ? 'shield' : 'ring', 36), esc(T(...g.n)), gearStat({k, lv: 0}), `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-buy" data-k="${k}" ${afford(p) ? '' : 'disabled'}>${g.gold} ${goldIc(12)} ${g.ore} ${ic('pickaxe', 12)}</button>`); }).join('');
+    const spare = ['armor', 'ring'].flatMap(slot => items(slot)).filter(it => ![invSt().equipped.armor, invSt().equipped.ring].includes(it.iid));
+    const recy = F.recycle ? (spare.length ? spare.map(it => row(art('recycle', 36), esc(gearName(it)), T(`Rend ${V2.recycleValue(it, F.recycle)} éclats de forge`, `Gives back ${V2.recycleValue(it, F.recycle)} forge shards`), `<button class="btn sm" data-act="vl-recy" data-id="${it.iid}">${T('Recycler', 'Recycle')}</button>`)).join('') : `<p class="small muted vlp0">${T('Rien à recycler : l’équipement porté ne se recycle pas.', 'Nothing to recycle: equipped gear can’t be recycled.')}</p>`) : `<p class="small muted vlp0">${T('Le recyclage s’ouvre au niveau 2 de la Forge.', 'Recycling opens at Forge level 2.')}</p>`;
+    return sec(T('Améliorer', 'Upgrade'), `<p class="small muted vlp0">${T(`Chaque niveau coûte des éclats de forge et de l’Or. Ta Forge permet jusqu’à +${F.forgeCap}${F.forgeDisc ? ', 20 % moins cher' : ''}.`, `Each level costs forge shards and Gold. Your Forge allows up to +${F.forgeCap}${F.forgeDisc ? ', 20% cheaper' : ''}.`)}</p>${weap}${gearRows}`, 'hammer')
+      + sec(T('Boutique de la semaine', 'This week’s shop'), `<p class="small muted vlp0">${T('Armures (PV max au Donjon) et anneaux (critique ou Or de fin de run). Nouveau choix chaque lundi.', 'Armour (max HP in the Dungeon) and rings (crit or end-of-run Gold). New picks every Monday.')}</p>${shopRows}`, 'store')
+      + sec(T('Recyclage', 'Recycling'), recy, 'recycle');
+  }
+
+  /* Alchimiste : recettes contre herbes et Or */
+  const recName = id => id === 'force' ? T('Élixir de force', 'Strength elixir') : POT[id] ? potName(id) : T(INV[id].n[0], INV[id].n[1]);
+  const recDesc = id => id === 'force' ? T('+10 % de dégâts au raid pendant 24 h (+15 % pendant un raid).', '+10% raid damage for 24 hours (+15% during a raid).') : POT[id] ? T(...POT[id].d) : T(INV[id].d[0], INV[id].d[1]);
+  const recHave = id => id === 'force' ? +S.forceN || 0 : POT[id] ? potN(id) : invN(id);
+  const recMax = id => id === 'force' ? 5 : potionMax(id);
+  const recArt = id => id === 'force' ? forceIc(40) : POT[id] ? potSvg(id, 40) : invImg(id, 40);
+  function alchemy() {
+    const L = lv('alchemy');
+    const rows = V2.RECIPES.map(r => {
+      const c = V2.recipeCost(r, L), p = {gold: c.gold, herb: c.herb}, open = L >= r.lv, full = recHave(r.id) >= recMax(r.id);
+      const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${r.lv}`, `Lv. ${r.lv}`)}</span>` : full ? `<span class="small muted">${T('Plein', 'Full')}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-brew" data-id="${r.id}" ${afford(p) ? '' : 'disabled'}>${c.herb} ${ic('leaf', 12)} ${c.gold} ${goldIc(12)}</button>`;
+      return `<div class="vlrow${open ? '' : ' off'}">${recArt(r.id)}<div class="vlrt"><b>${esc(recName(r.id))} <small class="muted">×${recHave(r.id)}/${recMax(r.id)}</small></b><small>${esc(recDesc(r.id))}</small></div>${btn}</div>`;
+    }).join('');
+    return sec(T('Recettes', 'Recipes'), `<p class="small muted vlp0">${T(`Tes herbes viennent des étirements et de la méditation. Tu as ${fmt(matN('herb'))} herbes.`, `Your herbs come from stretching and meditation. You have ${fmt(matN('herb'))} herbs.`)}</p>${rows}`, 'flask');
+  }
+
+  /* Atelier de Runes : tailler et sertir sur l'arme équipée */
+  const runeFxText = (k, p) => ({
+    crit: T(`+${3 * p} % de critique au Donjon`, `+${3 * p}% crit in the Dungeon`),
+    bleed: T(`Saignement ${4 * p} sur ton 1er coup de chaque combat du Donjon`, `Bleed ${4 * p} on your 1st hit of each Dungeon fight`),
+    burn: T(`+${4 * p} % de dégâts au Donjon`, `+${4 * p}% damage in the Dungeon`),
+    vamp: T(`+${5 * p} % de PV soignés après chaque victoire au Donjon`, `+${5 * p}% HP healed after each Dungeon win`)
+  })[k];
+  function runes() {
+    const L = lv('runes'), F = V2.fx(S), w = eqCur(), W = eqWeapon(), set = (W && W.runes) || [];
+    const sockets = w ? `<div class="vlsock">${Array.from({length: F.runeSlots}, (_, i) => set[i] ? `<button class="vlsk on" data-act="vl-runset" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('gem', 20)}<small>${esc(T(...V2.RUNES[set[i]].n).replace(/^Rune (de |d’)?|Rune$/g, '').trim())}</small></button>` : `<span class="vlsk">${ic('plus', 18)}<small>${T('Libre', 'Empty')}</small></span>`).join('')}</div><p class="small muted vlp0">${T(`Puissance ${F.runePow} · touche une Rune sertie pour la retirer (elle retourne dans ton stock).`, `Power ${F.runePow} · tap a set Rune to remove it (it goes back to your stock).`)}</p>` : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour y sertir des Runes.', 'Equip a weapon (House) to set Runes in it.')}</p>`;
+    const free = w && set.length < F.runeSlots;
+    const rows = Object.keys(V2.RUNES).map(k => {
+      const c = V2.runeCost(k, L), n = +invSt()['rune_' + k] || 0;
+      return row(art('gem', 36), `${esc(T(...V2.RUNES[k].n))} <small class="muted">×${n}</small>`, esc(runeFxText(k, F.runePow)),
+        `<span class="row" style="gap:6px">${n && free ? `<button class="btn sm primary" data-act="vl-rset" data-k="${k}">${T('Sertir', 'Set')}</button>` : ''}<button class="btn sm${afford(c) && n < 5 && !(n && free) ? ' primary' : ''}" data-act="vl-rcut" data-k="${k}" ${afford(c) && n < 5 ? '' : 'disabled'} aria-label="${T('Tailler', 'Cut')}">${ic('plus', 12)} ${c.ore} ${ic('pickaxe', 12)} ${c.herb} ${ic('leaf', 12)} ${c.gold} ${goldIc(12)}</button></span>`, true);
+    }).join('');
+    return sec(w ? T(`Arme : ${esc(w.name)}`, `Weapon: ${esc(w.name)}`) : T('Arme', 'Weapon'), sockets, 'sword') + sec(T('Runes', 'Runes'), rows, 'gem');
+  }
+
+  /* Sanctuaire : Pierres d'oubli et bénédictions */
+  function sanctuary() {
+    const L = lv('sanctuary'), on = V2.blessOn(S), st = matN('soulStone'), spent = attrSpent();
+    const stone = row(art('gem'), T(`Pierres d’oubli : ${st}`, `Stones of oblivion: ${st}`), T('Une Pierre replace tous tes points d’attributs. Ta classe ne change pas. Tu en gagnes une à chaque raid vaincu.', 'One Stone refunds all your attribute points. Your class stays. You earn one for each raid won.'),
+      `<button class="btn sm${st > 0 && spent ? ' primary' : ''}" data-act="at-stone" ${st > 0 && spent ? '' : 'disabled'}>${T('Utiliser', 'Use')}</button>`);
+    const rows = Object.entries(V2.BLESS).map(([k, b]) => {
+      const open = L >= b.lv, p = {gold: b.gold, herb: b.herb}, act = on === k;
+      const left = act ? Math.max(0, +S.bless.until - Date.now()) : 0, hl = Math.floor(left / 3600e3), ml = Math.ceil(left % 3600e3 / 60e3);
+      const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${b.lv}`, `Lv. ${b.lv}`)}</span>` : act ? `<span class="vlon">${T(`Active · ${hl} h ${ml} min`, `Active · ${hl}h ${ml}m`)}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-bless" data-id="${k}" ${afford(p) ? '' : 'disabled'}>${b.herb} ${ic('leaf', 12)} ${b.gold} ${goldIc(12)}</button>`;
+      return `<div class="vlrow${open ? '' : ' off'}">${art('sparkles', 36)}<div class="vlrt"><b>${esc(T(...b.n))}</b><small>${esc(T(...b.d))} · 24 h</small></div>${btn}</div>`;
+    }).join('');
+    return sec(T('Pierres d’oubli', 'Stones of oblivion'), stone, 'gem') + sec(T('Bénédictions', 'Blessings'), `<p class="small muted vlp0">${T('Une seule à la fois, pendant 24 h.', 'One at a time, for 24 hours.')}</p>${rows}`, 'sparkles');
+  }
+
+  /* Refuge : familiers, progression, familier actif */
+  function refuge() {
+    const c = compSt(), F = V2.fx(S), own = Object.keys(c.own || {}).filter(k => COMP[k]);
+    if (!own.length) return sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T('Ton premier familier sort de son œuf quand ton héros atteint le niveau requis.', 'Your first familiar hatches when your hero reaches the required level.')}</p><button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Voir l’œuf', 'See the egg')}</button>`, 'paw');
+    const rows = own.map(k => {
+      const o = compOfSp(k), f = V2.famOf(S, k) || {lv: 1, stage: 1, cur: 0, need: 14}, on = c.act === k, pct = f.need ? Math.round(100 * f.cur / f.need) : 100;
+      return `<div class="vlrow vlfam${on ? ' sel' : ''}"><img src="${o.img}" alt="" width="52" height="52"><div class="vlrt"><b>${esc(o.name)}${on ? ` <span class="vlon">${T('actif', 'active')}</span>` : ''}</b><small>${T(`Niveau ${f.lv} · stade ${f.stage}/3`, `Level ${f.lv} · stage ${f.stage}/3`)}</small><span class="vlxp"><b style="width:${pct}%"></b></span></div>${on ? '' : `<button class="btn sm" data-act="vl-fam" data-k="${k}">${T('Choisir', 'Choose')}</button>`}</div>`;
+    }).join('');
+    return sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T(`Le familier actif t’accompagne au Donjon et au Raid. Toutes tes activités lui donnent de l’XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)} % grâce au Refuge)` : ''}. Stade 2 au niveau 10, stade 3 au niveau 20.`, `Your active familiar joins you in the Dungeon and the Raid. All your activities give it XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)}% from the Refuge)` : ''}. Stage 2 at level 10, stage 3 at level 20.`)}</p>${rows}<button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Fiche du familier', 'Familiar sheet')}</button>`, 'paw');
+  }
+
+  /* Monument : statut de la guilde, raid, bonus */
+  function monument() {
+    const F = V2.fx(S), G = S.guild;
+    let raid = ''; try { const st = raidState(wkKey(new Date())); if (st && st.state) raid = T(`Raid de la semaine : palier ${st.state.tier}`, `This week’s raid: tier ${st.state.tier}`); } catch (e) {}
+    const guild = G && G.id ? row(art('castle'), esc(G.name || T('Ta guilde', 'Your guild')), `${(G.mem || []).length} ${T('membre(s)', 'member(s)')}${G.lvl ? ' · ' + T(`niveau ${G.lvl}`, `level ${G.lvl}`) : ''}${raid ? ' · ' + esc(raid) : ''}`)
+      + `<div class="grid2" style="margin-top:8px"><button class="btn" data-act="vl-guild">${ic('users', 16)} ${T('Guilde', 'Guild')}</button><button class="btn primary" data-act="vl-raid">${ic('swords', 16)} ${T('Raid', 'Raid')}</button></div>`
+      : `<p class="small muted vlp0">${T('Tu n’as pas encore de guilde. Rejoins-en une pour participer au raid de la semaine.', 'You don’t have a guild yet. Join one to take part in the weekly raid.')}</p><button class="btn primary block" data-act="vl-guild">${ic('users', 16)} ${T('Trouver une guilde', 'Find a guild')}</button>`;
+    const cores = row(art('diamond'), T(`Cœurs de raid : ${matN('raidCore')}`, `Raid cores: ${matN('raidCore')}`), T(`Chaque raid vaincu en rapporte ${1 + F.coreBonus}${F.coreBonus ? ` (dont +${F.coreBonus} du Monument)` : ''}. Ils servent aux niveaux 4 et 5 du Village.`, `Each raid won gives ${1 + F.coreBonus}${F.coreBonus ? ` (+${F.coreBonus} from the Monument)` : ''}. They are needed for Village levels 4 and 5.`));
+    return sec(T('Ta guilde', 'Your guild'), guild, 'castle') + sec(T('Bonus du Monument', 'Monument bonus'), cores, 'diamond');
+  }
+
+  /* ---------- Actions ---------- */
+  function act(a, b) {
+    const id = b.dataset.id, k = b.dataset.k, I = invSt(), F = V2.fx(S), refresh = pid => { RC = {}; DV++; save(); rePanel(pid); };
+    switch (a) {
+      case 'vl-open': closeAll(); if (cur().v !== 'village' || stack.length > 1) { setRoot('village'); render(); } open(id); break;
+      case 'vl-up': buildSheet(id); break;
+      case 'vl-build': doBuild(id); break;
+      case 'vl-eqw': closeAll(); eqOpen(); break;
+      case 'vl-fgw': { const w = eqCur(); if (w) { closeAll(); fgOpen(w.name); } break; }
+      case 'vl-eqpick': {
+        const slot = b.dataset.slot, L = items(slot), cur0 = I.equipped[slot];
+        modal(`<div class="vlhd">${ic(slot === 'armor' ? 'shield' : 'ring', 22)}<h2>${slot === 'armor' ? T('Armure', 'Armour') : T('Anneau', 'Ring')}</h2><button class="btn sm" data-act="close">${ic('x', 16)}</button></div>
+          ${L.length ? L.map(it => `<button class="vlrow vlpick${it.iid === cur0 ? ' sel' : ''}" data-act="vl-eq" data-slot="${slot}" data-id="${it.iid}">${art(slot === 'armor' ? 'shield' : 'ring', 36)}<span class="vlrt"><b>${esc(gearName(it))}</b><small>${esc(gearStat(it))}</small></span></button>`).join('') + (cur0 ? `<button class="btn block" style="margin-top:8px" data-act="vl-eq" data-slot="${slot}" data-id="">${T('Ne rien porter', 'Wear nothing')}</button>` : '') : `<p class="small muted">${T('Rien pour l’instant : la boutique de la Forge en propose chaque semaine.', 'Nothing yet: the Forge shop has some every week.')}</p>`}`, {id: 'vleq'});
+        break;
+      }
+      case 'vl-eq': I.equipped[b.dataset.slot] = id || ''; save(); closeModal(); rePanel('house'); toast(id ? T('Équipé', 'Equipped') : T('Retiré', 'Removed')); break;
+      case 'vl-psave': { const i = b.dataset.i; if (+i > F.presets) break; I.presets['p' + i] = {w: I.equipped.weapon || '', a: I.equipped.armor || '', r: I.equipped.ring || '', f: compSt().act || ''}; refresh('house'); toast(T(`Build ${i} enregistré`, `Build ${i} saved`)); break; }
+      case 'vl-pload': {
+        const p = I.presets['p' + b.dataset.i]; if (!p) break;
+        if (p.w && shadowArmy().some(x => norm(x.name) === p.w)) I.equipped.weapon = p.w;
+        I.equipped.armor = p.a && I.armors[p.a] ? p.a : ''; I.equipped.ring = p.r && I.rings[p.r] ? p.r : '';
+        if (p.f && compSt().own[p.f]) compSt().act = p.f;
+        refresh('house'); toast(T(`Build ${b.dataset.i} équipé`, `Build ${b.dataset.i} equipped`)); break;
+      }
+      case 'vl-gup': {
+        const it = (I.armors[id] && I.armors) || (I.rings[id] && I.rings); if (!it) break;
+        const o = it[id], lvl = +o.lv || 0, c = V2.upCost(lvl, F.forgeDisc); if (lvl >= Math.min(10, F.forgeCap) || !afford(c)) break;
+        pay(c); o.lv = lvl + 1; try { sfx('hammer'); } catch (e) {} refresh('forge'); toast(`${gearName(o)}`); break;
+      }
+      case 'vl-buy': {
+        const g = V2.GEAR[k], p = g && {gold: g.gold, ore: g.ore}; if (!g || !V2.forgeShop(S, wkKey(new Date())).includes(k) || !afford(p)) break;
+        pay(p); const iid = uid(), bag = g.slot === 'armor' ? I.armors : I.rings; bag[iid] = {k, lv: 0};
+        if (!I.equipped[g.slot]) I.equipped[g.slot] = iid;
+        refresh('forge'); confetti(50); toast(T(`${T(...g.n)} achetée`, `${T(...g.n)} bought`)); break;
+      }
+      case 'vl-recy': {
+        const bag = I.armors[id] ? I.armors : I.rings[id] ? I.rings : null; if (!bag || !F.recycle || [I.equipped.armor, I.equipped.ring].includes(id)) break;
+        const n = V2.recycleValue(bag[id], F.recycle);
+        if (!ask(T(`Recycler ${gearName(bag[id])} contre ${n} éclats de forge ?`, `Recycle ${gearName(bag[id])} for ${n} forge shards?`))) break;
+        delete bag[id]; Object.keys(I.presets).forEach(q => { const P = I.presets[q]; if (P.a === id) P.a = ''; if (P.r === id) P.r = ''; });
+        matAdd('ore', n); refresh('forge'); toast(T(`+${n} éclats de forge`, `+${n} forge shards`)); break;
+      }
+      case 'vl-brew': {
+        const r = V2.RECIPES.find(x => x.id === id), L = lv('alchemy'); if (!r || L < r.lv) break;
+        const c = V2.recipeCost(r, L), p = {gold: c.gold, herb: c.herb}; if (!afford(p) || recHave(id) >= recMax(id)) break;
+        let ok = false;
+        if (id === 'force') { S.forceN = (+S.forceN || 0) + 1; ok = true; } else if (POT[id]) ok = potAdd(id); else ok = invAdd(id);
+        if (!ok) break;
+        pay(p); try { sfx('heal'); } catch (e) {} refresh('alchemy'); toast(T(`${recName(id)} brassée`, `${recName(id)} brewed`)); break;
+      }
+      case 'vl-rcut': {
+        if (!V2.RUNES[k]) break; const c = V2.runeCost(k, lv('runes')), n = +I['rune_' + k] || 0; if (!afford(c) || n >= 5) break;
+        pay(c); I['rune_' + k] = n + 1; try { sfx('orb'); } catch (e) {} refresh('runes'); toast(T(`${T(...V2.RUNES[k].n)} taillée`, `${T(...V2.RUNES[k].n)} cut`)); break;
+      }
+      case 'vl-rset': {
+        const wk = I.equipped.weapon, n = +I['rune_' + k] || 0; if (!wk || !n || !V2.RUNES[k]) break;
+        const W = I.weapons[wk] = I.weapons[wk] || {lv: 0}, R = W.runes = Array.isArray(W.runes) ? W.runes : [];
+        if (R.length >= F.runeSlots) break;
+        R.push(k); I['rune_' + k] = n - 1; try { sfx('bless'); } catch (e) {} refresh('runes'); toast(T('Rune sertie', 'Rune set')); break;
+      }
+      case 'vl-runset': {
+        const W = eqWeapon(), i = +b.dataset.i; if (!W || !Array.isArray(W.runes) || !W.runes[i]) break;
+        const [r] = W.runes.splice(i, 1); I['rune_' + r] = (+I['rune_' + r] || 0) + 1; refresh('runes'); toast(T('Rune retirée', 'Rune removed')); break;
+      }
+      case 'vl-bless': {
+        const B = V2.BLESS[id]; if (!B || lv('sanctuary') < B.lv) break; const p = {gold: B.gold, herb: B.herb}; if (!afford(p)) break;
+        const on = V2.blessOn(S);
+        if (on && on !== id && !ask(T(`Remplacer ${T(...V2.BLESS[on].n)} ?`, `Replace ${T(...V2.BLESS[on].n)}?`))) break;
+        pay(p); S.bless = {id, until: Date.now() + V2.BLESS_MS}; try { sfx('bless'); } catch (e) {} confetti(40); refresh('sanctuary'); toast(T(`${T(...B.n)} active pendant 24 h`, `${T(...B.n)} active for 24 hours`)); break;
+      }
+      case 'vl-fam': { const c = compSt(); if (!c.own[k]) break; c.act = k; refresh('refuge'); toast(T(`${compOf().name} t’accompagne`, `${compOf().name} is with you`)); break; }
+      case 'vl-guild': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); if (S.guild && S.guild.id) go('gguild'); break;
+      case 'vl-raid': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); go('graid'); break;
+    }
+  }
+
+  /* ---------- Styles ---------- */
+  let styled = false;
+  function css() {
+    if (styled) return; styled = true;
+    const st = document.createElement('style'); st.id = 'vlcss';
+    st.textContent = `
+.vlw{margin:-16px -16px 0;position:relative}
+.vlres{position:sticky;top:var(--hdh,56px);z-index:120;display:flex;gap:4px;justify-content:space-between;padding:7px 8px;background:color-mix(in srgb,#0b0d12 82%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #ffffff14}
+.vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8}.vlr b{font-variant-numeric:tabular-nums;font-weight:700}.vlr .ico{flex:none;color:#d8c08a}
+.vlmap{position:relative;width:100%;aspect-ratio:1080/1920;background-size:cover;background-position:center top;overflow:hidden;contain:layout paint}
+.vlb{position:absolute;transform:translate(-50%,-100%);transform-origin:bottom center;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;aspect-ratio:1}
+.vlb img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px #0009);transition:filter .2s,transform .2s;pointer-events:none}
+.vlb:active img{transform:scale(.97)}
+.vlb.ruin img{filter:grayscale(1) brightness(.8) contrast(.85) drop-shadow(0 4px 6px #0008);opacity:.5}
+.vlb.tr .vltag{left:auto;right:4%;transform:none}.vlb.tl .vltag{left:4%;transform:none}
+.vltag{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 8px;border-radius:999px;background:#0d0f14d9;border:1px solid #ffffff22;color:#f5efe0;font-size:11px;line-height:1.2;box-shadow:0 2px 8px #0008}
+.vltag b{font-weight:700}.vltag i{font-style:normal;color:#d8c08a;display:inline-flex;align-items:center;gap:3px}
+.vlb.ruin .vltag{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}.vlb.ruin .vltag i{color:var(--accent)}
+.vlup{display:inline-flex;color:#111;background:var(--accent);border-radius:50%;padding:1px;animation:vlpulse 1.6s ease-in-out infinite}
+@keyframes vlpulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 35%,transparent)}}
+.vlhint{margin:10px 16px 0;font-size:13px;color:var(--muted);text-align:center}
+.vlhd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.vlhd h2{flex:1;margin:0;font-size:19px}.vlhd>.ico{color:var(--accent)}
+.vllv{font-size:13px;color:var(--muted);font-weight:600}
+.vlpimg{display:flex;justify-content:center;margin:-4px 0 6px}.vlpimg img{width:min(220px,62%);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px #0008)}
+.vlupb{margin:0 0 6px}
+.vlsec{margin-top:14px}.vlh3{display:flex;align-items:center;gap:6px;font-size:15px;margin:0 0 8px}
+.vlp0{margin:0 0 8px}
+.vlrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:var(--card2,#ffffff0a);margin-bottom:6px;width:100%;text-align:left;border:1px solid transparent;color:inherit}
+.vlrow.off{opacity:.55}.vlrow.wrap{flex-wrap:wrap}.vlrow.wrap>.vlrt{flex:1 1 calc(100% - 52px)}.vlrow.wrap>.row{width:100%;justify-content:flex-end}.vlrow.sel{border-color:var(--accent)}
+.vlrow img{flex:none;border-radius:10px;object-fit:contain}
+.vlrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.vlrt b{font-size:14px}.vlrt small{font-size:12px;color:var(--muted);line-height:1.35}
+.vlrow .btn.sm{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.vlart{flex:none;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.vlon{font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap}
+.vlxp{display:block;height:5px;border-radius:9px;background:#ffffff14;overflow:hidden;margin-top:3px}.vlxp b{display:block;height:100%;background:var(--accent)}
+.vlmats{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-bottom:8px}.vlmats .vlr{flex-direction:column;align-items:flex-start;padding:8px 10px;border-radius:12px;background:var(--card2,#ffffff0a);color:inherit}.vlmats .vlr small{font-size:11px;color:var(--muted)}
+.vlcost{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.vlci{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card2,#ffffff0a)}.vlci span{flex:1}.vlci b{font-variant-numeric:tabular-nums}.vlci.no b{color:#f87171}
+.vlnext{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,transparent);margin-bottom:12px}.vlnimg{width:84px;height:84px;object-fit:contain;flex:none}
+.vlsock{display:flex;gap:8px;margin-bottom:8px}.vlsk{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;border:1.5px dashed #ffffff33;color:var(--muted);background:none;font-size:11px}.vlsk.on{border-style:solid;border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.vldone{text-align:center}.vldone img{width:min(220px,70%);aspect-ratio:1;object-fit:contain;animation:vlpop .7s cubic-bezier(.2,1.6,.4,1)}.vldone h2{margin:4px 0 8px}
+@keyframes vlpop{from{transform:scale(.6);opacity:0}}
+.vlb.vlwork img{filter:brightness(.55) saturate(.6) drop-shadow(0 4px 6px #0008);animation:vlshake .26s linear infinite}
+@keyframes vlshake{25%{transform:translateX(-1.5px) rotate(-.4deg)}75%{transform:translateX(1.5px) rotate(.4deg)}}
+.vlscaf{position:absolute;inset:10% 14% 18%;pointer-events:none;border:2px solid #c69a5a;border-radius:4px;background:repeating-linear-gradient(90deg,#0000 0 22%,#c69a5a88 22% 24%),repeating-linear-gradient(0deg,#0000 0 30%,#c69a5a88 30% 33%)}
+.vlscaf i{position:absolute;left:50%;top:40%;width:5px;height:5px;border-radius:50%;background:#ffd27a;box-shadow:0 0 6px 2px #ffb347;animation:vlspark 1s ease-out infinite}
+.vlscaf i:nth-child(2){animation-delay:.12s;--dx:-30px}.vlscaf i:nth-child(3){animation-delay:.25s;--dx:26px}.vlscaf i:nth-child(4){animation-delay:.37s;--dx:-14px}.vlscaf i:nth-child(5){animation-delay:.5s;--dx:34px}.vlscaf i:nth-child(6){animation-delay:.62s;--dx:-36px}.vlscaf i:nth-child(7){animation-delay:.75s;--dx:12px}.vlscaf i:nth-child(8){animation-delay:.87s;--dx:-6px}
+@keyframes vlspark{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx,20px),-42px);opacity:0}}
+.vlham{position:absolute;left:50%;top:6%;transform:translateX(-50%);color:#ffd27a;filter:drop-shadow(0 0 4px #000);animation:vlhit .52s ease-in-out infinite;transform-origin:80% 80%}
+@keyframes vlhit{0%,100%{transform:translateX(-50%) rotate(-25deg)}50%{transform:translateX(-50%) rotate(20deg)}}
+.vlbar{position:absolute;left:8%;right:8%;bottom:-14px;height:6px;border-radius:9px;background:#0009;overflow:hidden}.vlbar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#ffd27a);animation:vlfill 1.55s linear forwards}
+@keyframes vlfill{to{width:100%}}
+.vlb.vlgrow img{animation:vlgrow .9s cubic-bezier(.2,1.5,.4,1)}
+@keyframes vlgrow{0%{transform:scale(.82);filter:brightness(2.4) sepia(1) saturate(3) drop-shadow(0 0 18px #ffd27a)}60%{transform:scale(1.07);filter:brightness(1.3) drop-shadow(0 0 14px #ffd27a)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.vlup,.vlb.vlwork img,.vlham,.vlscaf i,.vlb.vlgrow img{animation:none}}
+`;
+    document.head.appendChild(st);
+  }
+
+  return {view, header, act, open, POS, ORDER, _check: check};
+})();

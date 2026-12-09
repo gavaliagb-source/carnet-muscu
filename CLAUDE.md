@@ -38,6 +38,7 @@ Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 | Guilde (guildes, chat, classement) | `index.html` : `vGuild`, `vGGuild`, `vGChat`, `gldSync` | `.claude/modules/guilde.md` |
 | Raid de guilde | `raid-engine.js`, `raid-tactics.js`, `raid-beta.js` ; `vGRaid` | `.claude/modules/raid.md` |
 | Donjon roguelite (Runes, dés) | `rogue-engine.js`, `rogue-ui.js` (`RogueUI.open`) | `.claude/modules/donjon-roguelite.md` |
+| Village (Runelift 2.0) | `village.js` (`Village.view`, `vl-…`), règles dans `runelift-v2.js` ; `assets/village/` | `.claude/modules/village.md` |
 | Jeu hebdo et lore | `index.html` : `weekDungeon`, « Boss du mois », `vGQuests`, `vBestiary` | `.claude/modules/jeu-hebdo-lore.md` |
 | Infra, tests, site vitrine | `runelift-config.js`, `runelift-v2.js`, `.github/workflows/`, `tests/`, `runelift.html` | `.claude/modules/infra-tests.md` |
 
@@ -50,6 +51,7 @@ Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 - **Séance → jeu** (`finishWorkout`) : XP du héros, coffre de séance (`chestFill`), énergie et butin du raid, cœurs du compagnon, éclats de Forge, quêtes, et 1 Clé de donjon (`rogueKey(session)`, séance de 3 séries ou plus).
 - **Fiche du héros → donjon** : `sheet()` dans `rogue-ui.js` lit niveau (`hunter`), attributs, arme équipée et compagnon ; `todayBonuses()` lit les séances du jour (record, cardio, séries lourdes).
 - **Donjon → appli** : fin de run = Or (`payout` puis `giveGold('rogue', …)`) ; le Défi du jour publie `S.rogue.daily` dans la fiche de guilde (`gldSync`, champ `dj`).
+- **Village** (`village.js`, règles `RuneliftV2.fx`, `buildCheck`) : construire paie `S.gold` + `S.mats` (+ Cœurs de raid aux niv. 4-5) ; effets : Forge → plafond et coût Or des armes (`fgCap`, `fgUp`), Donjon ← équipement, Runes, bénédiction, potion (`gearFx` dans `sheet()`, `S.inv.dsoin`, `payMul`), activités ← Refuge et bénédictions (`actBoost`), raid → Cœurs de raid (`raLoot`, bonus du Monument).
 - **Activité → raid** : l'attaque « Méditation » lit `S.medLog`, `S.stretchLog` et `S.history` du jour (`RuneliftV2.activeToday`).
 - **Héros → raid** : classe, talents (`raid-talents.js`), arme et familier (`raid-familiars.js`) fixent les attaques ; le raid écrit dans Firestore (règles : `firestore.rules`, à publier à la main dans la console). Une seule version de règles : `v10_2_beta`.
 - **Une seule monnaie hors donjon** : l'Or (`goldAdd`, `giveGold`). L'XP vient des séances, et des étirements et méditations récompensés (`giveXp('act', …)`). L'Or de run du donjon est séparé. Les matériaux ne s'achètent pas.

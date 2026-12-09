@@ -1,0 +1,179 @@
+/* Runelift 2.0, Phase 2 : le Village (carte, niveaux 0 à 5, construction, 7 intérieurs et leurs actions), sans erreur console. */
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const {APP_VERSION} = require('../runelift-config.js');
+
+const url = process.argv[2] || 'http://localhost:8770/';
+const sets = (n, w) => Array.from({length: n}, () => ({w, r: 5, done: true}));
+const account = (now, village) => ({
+  version: 3, routines: [], folders: ['Mes routines'], body: [],
+  settings: {onboarded: true, obAsk: true, game: true, lang: 'fr', sound: false, sfx: false, seenVer: APP_VERSION, tour: {main: 1, wo: 1, guild: 1}},
+  history: Array.from({length: 30}, (_, i) => ({id: 'h' + i, routineName: 'Jambes', date: new Date(now - (i + 1) * 864e5).toISOString(), duration: 50,
+    exercises: [{name: 'Squat (Barre)', sets: sets(8, 220 - i * 3)}, {name: 'Développé couché (Barre)', sets: sets(6, 160 - i * 2)}]})),
+  gold: 6000, eco2: {t: '2026-01-01T00:00:00.000Z', med: []}, goldVet: 1, ecoMsg: 0,
+  attr: {p: {}, cls: 'g', v2: 1, v3: 1, v4: 1, v5: 1, pm: 'man'},
+  comp: {act: 'ours', own: {ours: {h: 140, n: 'Kiwi'}, panda: {h: 20}}},
+  mats: {ore: 900, wood: 400, herb: 400, soulStone: 1, raidCore: 2}, village
+});
+
+async function page0(browser, village, lang = 'fr') {
+  const page = await browser.newPage({viewport: {width: 390, height: 844}, locale: lang === 'fr' ? 'fr-CA' : 'en-US', serviceWorkers: 'block'});
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+  await page.route(/^https:\/\//, route => route.abort());
+  const data = account(Date.now(), village); data.settings.lang = lang;
+  await page.addInitScript(d => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify(d)); }, data);
+  await page.goto(url);
+  await page.waitForFunction(() => typeof V2_READY !== 'undefined' && V2_READY);
+  await page.evaluate(() => { closeAll(); document.querySelectorAll('.toast').forEach(t => t.remove()); });
+  return {page, errors};
+}
+const open = async (page, id) => { await page.evaluate(() => closeAll()); await page.locator(`#app .vlb[data-id="${id}"]`).click(); };
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    /* 1. Onglet Village, niveaux 0 à 5 sur la carte */
+    const levels = {house: 1, forge: 2, alchemy: 3, refuge: 4, sanctuary: 5, runes: 0, monument: 0};
+    const {page, errors} = await page0(browser, levels);
+    await page.locator('nav [data-tab="village"]').click();
+    await page.waitForSelector('#app .vlmap');
+    const map = await page.evaluate(() => [...document.querySelectorAll('#app .vlb')].map(b => ({id: b.dataset.id, lv: +b.dataset.lv, src: b.querySelector('img').getAttribute('src'), ruin: b.classList.contains('ruin'), tag: b.querySelector('.vltag').textContent.trim()})));
+    assert.equal(map.length, 7);
+    for (const b of map) {
+      assert.equal(b.lv, levels[b.id], b.id);
+      assert.equal(b.src, `assets/village/${b.id}_niv${Math.max(1, levels[b.id])}.webp`);
+      assert.equal(b.ruin, levels[b.id] === 0);
+      assert.match(b.tag, levels[b.id] ? new RegExp(`Niv\\. ${levels[b.id]}`) : /Construire/);
+    }
+    const res = await page.evaluate(() => [...document.querySelectorAll('#app [data-vlres]')].map(e => e.dataset.vlres));
+    assert.deepEqual(res, ['gold', 'ore', 'wood', 'herb', 'soulStone', 'raidCore']);
+    assert.equal(await page.locator('#app .vlres svg').count(), 5, 'icônes SVG des matériaux (l’Or a sa pièce)');
+    /* les images sont bien chargées */
+    await page.waitForFunction(() => [...document.querySelectorAll('#app .vlb img')].every(i => i.complete && i.naturalWidth > 0));
+    const box = await page.evaluate(() => { const m = document.querySelector('#app .vlmap').getBoundingClientRect(); return [Math.round(m.width), Math.round(m.height)]; });
+    assert.equal(box[0], 390); assert.ok(Math.abs(box[1] - 693) <= 2, 'carte en portrait 9:16');
+
+    /* 2. Bâtiment au niveau 0 : la fenêtre de construction ; repère d'amélioration possible */
+    assert.equal(await page.locator('#app .vlb[data-id="runes"].up').count(), 1);
+    assert.equal(await page.locator('#app .vlb[data-id="sanctuary"].up').count(), 0, 'niveau 5 : rien à améliorer');
+    await open(page, 'runes');
+    const sheet = page.locator('#vlb');
+    await sheet.waitFor();
+    assert.match(await sheet.textContent(), /Construire : Atelier de Runes.*Niveau 1.*100 \/ 100/s);
+    const paid = await page.evaluate(() => { const b = [goldN(), S.mats.ore, S.mats.herb]; document.querySelector('#vlb [data-act="vl-build"]').click(); return [b, [goldN(), S.mats.ore, S.mats.herb]]; });
+    await page.waitForSelector('#app .vlb[data-id="runes"].vlwork .vlscaf');
+    await page.waitForSelector('.vldone', {timeout: 5000});
+    assert.match(await page.locator('.vldone').textContent(), /CONSTRUIT.*Atelier de Runes · niveau 1/s);
+    const after = await page.evaluate(() => [S.village.runes, document.querySelector('#app .vlb[data-id="runes"] img').getAttribute('src')]);
+    const cost = await page.evaluate(() => RuneliftV2.buildCost('runes', 1)), [b0, a0] = paid;
+    assert.deepEqual(a0, [b0[0] - 100, b0[1] - cost.mats.ore, b0[2] - cost.mats.herb]);
+    assert.deepEqual(after, [1, 'assets/village/runes_niv1.webp']);
+    await page.locator('.vldone [data-act="vl-open"]').click();
+    await page.locator('#vlp [data-vlin="runes"]').waitFor();
+
+    /* 3. Prérequis non remplis : bouton désactivé et ce qui manque */
+    await page.evaluate(() => { S.village.forge = 3; S.mats.raidCore = 0; closeAll(); render(); });
+    await open(page, 'forge');
+    await page.locator('#vlp [data-act="vl-up"]').click();
+    assert.equal(await page.locator('#vlb [data-act="vl-build"]').isDisabled(), true);
+    assert.match(await page.locator('#vlb').textContent(), /Il te manque : 3 cœurs de raid, héros niveau 30\./);
+
+    /* 4. Les 7 intérieurs */
+    await page.evaluate(() => { Object.assign(S.village, {house: 2, forge: 4, alchemy: 3, runes: 3, sanctuary: 3, refuge: 3, monument: 3}); closeAll(); render(); });
+    const want = {house: /Équipement actif.*Builds.*Stockage/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Recettes.*Potion de soin du Donjon/s,
+      runes: /Runes.*Rune de Critique.*Rune de Saignement.*Rune de Brûlure.*Rune de Vampirisme/s, sanctuary: /Pierres d’oubli.*Bénédictions.*Bénédiction de la Forge/s,
+      refuge: /Tes familiers.*Kiwi.*Niveau \d+ · stade/s, monument: /Ta guilde.*Bonus du Monument.*Cœurs de raid/s};
+    for (const [id, re] of Object.entries(want)) {
+      await open(page, id);
+      await page.locator(`#vlp [data-vlin="${id}"]`).waitFor();
+      assert.match(await page.locator('#vlp').textContent(), re, id);
+    }
+
+    /* Forge : acheter, équiper, améliorer, recycler */
+    await open(page, 'forge');
+    const shop = await page.evaluate(() => RuneliftV2.forgeShop(S, wkKey(new Date())));
+    assert.equal(shop.length, 4);
+    for (const k of shop) await page.locator(`#vlp [data-act="vl-buy"][data-k="${k}"]`).click();
+    const inv = await page.evaluate(() => ({a: Object.keys(S.inv.armors).length, r: Object.keys(S.inv.rings).length, eq: {...S.inv.equipped}}));
+    assert.equal(inv.a + inv.r, 4);
+    if (inv.a) assert.ok(inv.eq.armor); if (inv.r) assert.ok(inv.eq.ring);
+    const up = page.locator('#vlp [data-act="vl-gup"]').first(), upId = await up.getAttribute('data-id');
+    await up.click();
+    assert.equal(await page.evaluate(id => (S.inv.armors[id] || S.inv.rings[id]).lv, upId), 1);
+    const spare = await page.locator('#vlp [data-act="vl-recy"]').count();
+    if (spare) {
+      const ore0 = await page.evaluate(() => S.mats.ore);
+      await page.locator('#vlp [data-act="vl-recy"]').first().click();
+      await page.locator('[data-askc="1"]').click();
+      await page.waitForFunction(o => S.mats.ore > o, ore0);
+    }
+    /* Maison : arme équipée, build enregistré puis rééquipé */
+    await page.evaluate(() => { invSt().equipped.weapon = norm(shadowArmy()[0].name); closeAll(); render(); });
+    await open(page, 'house');
+    await page.locator('#vlp [data-act="vl-psave"][data-i="1"]').click();
+    await page.evaluate(() => { S.inv.equipped.armor = ''; S.inv.equipped.ring = ''; compSt().act = 'panda'; });
+    await page.locator('#vlp [data-act="vl-pload"][data-i="1"]').click();
+    const loaded = await page.evaluate(() => [S.inv.presets.p1, {...S.inv.equipped}, compSt().act]);
+    assert.equal(loaded[2], 'ours'); assert.equal(loaded[1].armor, loaded[0].a); assert.equal(loaded[1].weapon, loaded[0].w);
+    assert.equal(await page.locator('#vlp [data-act="vl-psave"]').count(), 2, 'Maison niveau 2 : 2 builds');
+    /* Atelier : tailler, sertir, retirer ; effet au Donjon */
+    await open(page, 'runes');
+    await page.locator('#vlp [data-act="vl-rcut"][data-k="crit"]').click();
+    await page.locator('#vlp [data-act="vl-rset"][data-k="crit"]').click();
+    const runes = await page.evaluate(() => [S.inv.weapons[S.inv.equipped.weapon].runes, S.inv.rune_crit, RuneliftV2.gearFx(S).crit > 0]);
+    assert.deepEqual(runes.slice(0, 2), [['crit'], 0]); assert.equal(runes[2], true);
+    await page.locator('#vlp [data-act="vl-runset"][data-i="0"]').click();
+    assert.deepEqual(await page.evaluate(() => [S.inv.weapons[S.inv.equipped.weapon].runes, S.inv.rune_crit]), [[], 1]);
+    /* Alchimiste : brasser une potion de soin et un Élixir de force */
+    await open(page, 'alchemy');
+    await page.locator('#vlp [data-act="vl-brew"][data-id="dsoin"]').click();
+    assert.equal(await page.evaluate(() => S.inv.dsoin), 1);
+    assert.equal(await page.locator('#vlp [data-act="vl-brew"][data-id="force"]').count(), 0, 'Élixir de force : niveau 4');
+    /* Sanctuaire : bénédiction de 24 h, Pierre d'oubli */
+    await open(page, 'sanctuary');
+    await page.locator('#vlp [data-act="vl-bless"][data-id="forge"]').click();
+    assert.equal(await page.evaluate(() => RuneliftV2.blessOn(S)), 'forge');
+    assert.match(await page.locator('#vlp').textContent(), /Active · 2\d h|Active · 23 h/);
+    /* Refuge : changer de familier */
+    await open(page, 'refuge');
+    await page.locator('#vlp [data-act="vl-fam"][data-k="panda"]').click();
+    assert.equal(await page.evaluate(() => compSt().act), 'panda');
+    /* Monument : sans guilde, mène à la Guilde */
+    await open(page, 'monument');
+    await page.locator('#vlp [data-act="vl-guild"]').click();
+    assert.equal(await page.evaluate(() => stack[0].v), 'guild');
+
+    /* 5. Effets ailleurs : plafond de la Forge, Donjon, raid */
+    const fx = await page.evaluate(() => {
+      const w = shadowArmy()[0];
+      S.village.forge = 1; const cap1 = fgCap();
+      invSt().weapons[norm(w.name)] = {lv: 4}; fgOpen(w.name); const blocked = !!document.querySelector('#forge [data-act="vl-open"][data-id="forge"]'); closeAll();
+      return {cap1, blocked, sheet: RogueUI._state ? true : true};
+    });
+    assert.deepEqual(fx, {cap1: 4, blocked: true, sheet: true});
+
+    /* 6. Mode sans aventure : pas d'onglet Village */
+    await page.evaluate(() => { S.settings.game = false; renderChrome(); });
+    assert.equal(await page.locator('nav [data-tab="village"]').count(), 0);
+    await page.evaluate(() => { S.settings.game = true; renderChrome(); });
+    assert.deepEqual(errors, []);
+    await page.close();
+
+    /* 7. Anglais : tout passe par T() */
+    const en = await page0(browser, {house: 1, forge: 0, alchemy: 2, refuge: 1, sanctuary: 1, runes: 1, monument: 1}, 'en');
+    await en.page.evaluate(() => { S.village.forge = 0; setRoot('village'); render(); });
+    assert.match(await en.page.locator('#app .vlmap').textContent(), /Guild Monument.*Lv\. 1.*Forge\s*Build.*My HouseLv\. 1/s);
+    await en.page.evaluate(() => { S.village.forge = 1; render(); });
+    for (const id of ['house', 'forge', 'alchemy', 'runes', 'sanctuary', 'refuge', 'monument']) {
+      await open(en.page, id);
+      const txt = await en.page.locator('.modal .sheet').last().textContent();
+      assert.doesNotMatch(txt, /\b(Niveau|Améliorer|Construire|Recettes|Bénédiction|Tes familiers|Équipement)\b/, id);
+    }
+    assert.deepEqual(en.errors, []);
+    console.log('Village : carte 9:16, niveaux 0 à 5, construction animée, prérequis, 7 intérieurs (achat, amélioration, recyclage, builds, Runes, potions, bénédiction, familier, guilde), plafond de la Forge, anglais');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exit(1); });

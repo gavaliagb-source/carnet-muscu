@@ -230,8 +230,9 @@ const RogueUI = (() => {
     const power = Math.max(...['f', 'e', 'd', 's'].map(k => attrEv(attrV(k))));
     let familiar = null;
     try { if (compOn()) { const el = COMP_EL[compSt().act]; familiar = el === 'gla' || el === 'lum' ? 'heal' : el === 'ter' ? 'break' : compSt().act ? 'damage' : null; } } catch (e) {}
+    let gear = null; try { if (typeof RuneliftV2 !== 'undefined') gear = RuneliftV2.gearFx(S); } catch (e) {} /* Village : armure, anneau, Runes de l'arme, bénédiction */
     return E.playerStats({level: lvl, endurance: Math.round(attrEv(attrV('e'))), weaponBonus: eq ? eq.bon || 0 : 0, power,
-      critChance: .1 + (attrB.crit() || 0), classKey: A.cls || 'g', weapon: (wpAtkK() || 'wpn').slice(2), familiar});
+      critChance: .1 + (attrB.crit() || 0), classKey: A.cls || 'g', weapon: (wpAtkK() || 'wpn').slice(2), familiar, gear});
   }
   function todayBonuses() {
     const day = dkey(new Date()), today = S.history.filter(h => dkey(h.date) === day);
@@ -324,6 +325,8 @@ const RogueUI = (() => {
     if (!dj) G.seedInput = '';
     if (dj) G.daily = {d: dj.day, f: 0, h: 0, w: 0, on: 1};
     G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: dj ? dj.biome : G.biome || 'catacombes', tier: dj ? dj.tier : tierPick(G.biome || 'catacombes'), deck: dj ? dj.deck : deckPick()}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, code, ...(typed || dj ? {shared: true} : {}), ...(dj ? {daily: dj.day} : {}), ...(test ? {test: true} : {})};
+    try { const pay = RuneliftV2.gearFx(S).pay; if (pay > 0 && !test) G.run.payMul = pay; } catch (e) {} /* anneau ou Bénédiction de Fortune : fixé au départ de la run */
+    try { if (!test && +(S.inv || {}).dsoin > 0) { const more = E.addPotion(G.run, 'soin'); if (more) { G.run = more; S.inv.dsoin = +S.inv.dsoin - 1; } } } catch (e) {} /* Potion de soin de l'Alchimiste */
     RogueLog.ensure(G.run).start = G.run.runes.filter(Boolean).map(x => x.id);
     RogueLog.spend(G.run.log, 'depart', G.run.gold);
     persist(); draw();
@@ -369,7 +372,7 @@ const RogueUI = (() => {
     const maxLaunch = Math.round(Math.max(r.stats.maxLaunch || 0, r.stats.maxHit || 0)), launchRecord = !r.test && maxLaunch > (G.bestLaunch || 0);
     if (launchRecord) G.bestLaunch = maxLaunch;
     if (r.daily) { G.daily = {d: r.daily, f: r.floor, h: Math.round(r.stats.maxHit || 0), w: r.bossDown ? 1 : 0}; try { setTimeout(() => { try { gldSync(true); } catch (e) {} }, 400); } catch (e) {} }
-    const gold = r.test ? 0 : payout(r);
+    const gold = r.test ? 0 : Math.round(payout(r) * (1 + Math.min(1, +r.payMul || 0)));
     G.best = Math.max(G.best || 0, r.floor);
     G.last = {reason, floor: r.floor, wins: r.stats.wins, maxHit: r.stats.maxHit, gold, runes: r.runes.filter(Boolean), relics: [...(r.relics || [])], biome: r.home || r.biome, maxLaunch, launchRecord, tier: r.tier || 1, boss: r.bossDown,
       code: r.code || '', deck: r.deck || 'aventurier', goldTotal: r.goldTotal || 0, fresh: [...(r.fresh || [])], tierUp: r.tierUp || 0, infinite: !!r.infinite, abyss, abyssRecord, top: r.top || M.FLOORS, test: !!r.test, mastery: {...(r.mastery || {})}, log: doc, killer: reason === 'lose' ? r.killer || null : null, record, goal: goal ? goal.id : '', daily: r.daily || '', sealUp: r.sealUp || 0, dodges: r.dodges || 0};

@@ -21,5 +21,6 @@
 - `tests/ux.test.js`, `tests/ux-browser.js`, `tests/data-integrity.js` (soldes fusionnés : `CB_BALANCES`, dont `mats.*`).
 
 ## Pièges
+- Village (12.20) : grosse dépense d'Or (constructions, Forge, potions, Runes, bénédictions) ; voir `village.md`.
 - Une seule monnaie : ne pas réintroduire de fragments ni une seconde devise. Les matériaux (`S.mats` : `ore`, `wood`, `herb`, `raidCore`, `soulStone`) ne s'achètent pas : ils viennent des activités (12.19), et se voient dans le Sac (`matsRow()`).
 - Ne jamais écrire « gratuit » comme promesse.
