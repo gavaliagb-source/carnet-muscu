@@ -16,6 +16,7 @@
 
 - Intervalles (12.16.5) : accueil `vTimers` (`chrCard`, `tmCard`, `openTmNewMenu`) ; minuteur `startTimerRun`/`tmDraw` dans `#tmplayer` plein écran (classes du lecteur d'étirements + `tmrun`, couleur d'étape `--ph`) ; chronomètre `chrOpen`/`chrDraw`/`chrDial` dans `#chrplayer` (classes `sw-*`, pas `ch*` : déjà pris par les défis) ; éditeur `openTmEdit`/`renderTmEdit`/`tmStepCard` dans `#tmedit` (classes `tme-*`). Wake Lock commun `tmWakeOn`/`tmWakeOff`.
 
+- Méditation (12.17.0, section « 12.17 : Méditation ») : vue `med` = `vMed` (`medWeek`, durées `MED_DURS`, cloche `MED_BELLS` + `medBell()` synthétisée en Web Audio, ambiances `MED_TRACKS` = Silence + `LOFI`, lecteur `MedAmb`), respiration `BREATH` (coh, box, 478 ; ordre `BR_ORDER` ; textes `BR_TXT`). Séance `medStart(kind)` dans `#medplayer` plein écran (classes du lecteur + `medrun`, cercle `.md-breath`/`#mdorb` mis à l'échelle par `medTick` dans une boucle rAF), `medFinish` enregistre `S.medLog` {id, date, kind, name, sec} si ≥ 30 s. Réglages `localStorage` `rl-med` {dur, bell, snd, vib}. Actions `med-*`. Historique : `ahist` k=med.
 - Historique Étirements (12.16.7) : vue `ahist` k=stretch (`vActHist`, `AH_SRC.stretch`), ouverte par la carte « Cette semaine ».
 
 ## Points d'entrée
@@ -30,5 +31,6 @@
 - Musculation : l'import vidéo crée aussi des routines (`S.routines`, champs `vid` + `vt`, `musculation.md`) ; ouvert aussi depuis l'Assistant IA et reconnu par « Coller » (`applyPaste`).
 
 ## Tests
+- `tests/meditation-browser.js` (barre à 5 onglets, accueil, réglages, séance libre, respiration, sortie, paysage, anglais).
 - `tests/intervals-browser.js` (accueil, minuteur, chronomètre, éditeur ; 360/390 px et paysage), `tests/stretch-player-browser.js` (lecteur plein écran : 360/390 px, paysage 844 et 740, boutons, Lo-Fi), `tests/workout-polish-browser.js` (minuteur), `tests/data-integrity.js` (reprise sur un autre appareil), `tests/en-scan.js`.
 - `tests/video-import.test.js` (moments, liens `&t=`, parsing du bloc Gemini, conversions, synchro, minuteur libre), `tests/stretch-video-browser.js` (étirement libre, import étirements et musculation, 320 px, fr et en ; `RUNELIFT_LOCAL_FILES=1` pour le lancer sans serveur).

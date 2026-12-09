@@ -23,7 +23,7 @@ Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 |---|---|---|
 | Musculation (séances, routines) | `index.html` : `vTrain`, `vWorkout`, `startWorkout`, `finishWorkout` | `.claude/modules/musculation.md` |
 | Bibliothèque d'exercices | `exos.js`, `exos-fr.json`, `exos-en.json`, `rd/` | `.claude/modules/exercices.md` |
-| Étirements, minuteurs, chrono | `index.html` : `vStretch`, `vStPlay`, `vTimers` | `.claude/modules/etirements-minuteurs.md` |
+| Étirements, minuteurs, chrono, méditation | `index.html` : `vStretch`, `vStPlay`, `vTimers`, `vMed` | `.claude/modules/etirements-minuteurs.md` |
 | Cardio et santé | `index.html` : `vCardio`, `vCLive`, Health Connect | `.claude/modules/cardio-sante.md` |
 | Nutrition et corps | `index.html` : `nutriPlan`, `nutriCard`, `vBody` | `.claude/modules/nutrition-corps.md` |
 | Progrès et statistiques | `index.html` : `vStats`, `vHistory`, `vRecovery`, `vMuscleRanks` | `.claude/modules/progres-stats.md` |
@@ -42,7 +42,7 @@ Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 | Infra, tests, site vitrine | `runelift-config.js`, `.github/workflows/`, `tests/`, `runelift.html` | `.claude/modules/infra-tests.md` |
 
 ## Ponts transversaux
-- **État global `S`** (`index.html`, « État ») : un seul objet, stocké dans le navigateur. Clés principales : `settings`, `routines`, `folders`, `history`, `active`, `body`, `chests`, `guild`, `cloud`, `rogue`. Tout module lit et écrit `S`, puis appelle `save()`.
+- **État global `S`** (`index.html`, « État ») : un seul objet, stocké dans le navigateur. Clés principales : `settings`, `routines`, `stretchLog`, `medLog`, `folders`, `history`, `active`, `body`, `chests`, `guild`, `cloud`, `rogue`. Tout module lit et écrit `S`, puis appelle `save()`.
 - **Navigation commune** : `VIEWS`, `go()`, `setRoot()`, `render()`, boutons `data-act` → `onClickAct`. Le donjon a sa propre boucle (`data-rg` dans `rogue-ui.js`).
 - **`GAME()`** : vrai si le mode « Carnet + Aventure » est actif. Sans lui, aucun module de jeu ne doit s'afficher ni payer.
 - **Séance → jeu** (`finishWorkout`) : XP du héros, coffre de séance (`chestFill`), énergie et butin du raid, cœurs du compagnon, éclats de Forge, quêtes, et 1 Clé de donjon (`rogueKey(session)`, séance de 3 séries ou plus).
