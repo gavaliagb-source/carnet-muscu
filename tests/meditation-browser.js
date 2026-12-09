@@ -52,15 +52,15 @@ async function main() {
       await page.click('[data-act="med-bell"]');
       assert.match(await page.textContent('[data-act="med-bell"]'), /Toutes les 5 min/);
       await page.click('[data-act="med-snd"]');
-      await page.click('[data-act="med-sndpick"][data-v="windowpane_warmth"]');
-      assert.match(await page.textContent('[data-act="med-snd"]'), /Windowpane Warmth/);
-      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rl-med'))), {dur: 5, bell: '5', snd: 'windowpane_warmth', vib: true});
+      await page.click('[data-act="med-sndpick"][data-v="a3"]');
+      assert.match(await page.textContent('[data-act="med-snd"]'), /Lumière douce/);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rl-med'))), {dur: 5, bell: '5', snd: 'a3', vib: true, voice: true, vv: 80, av: 50});
       /* Séance libre : anneau, ambiance, fin automatique et enregistrement */
       await page.click('[data-act="med-go"]');
       await page.waitForSelector('#medplayer .medrun .string2');
       assert.ok(await page.evaluate(() => document.body.querySelector('#medplayer').getBoundingClientRect().height >= innerHeight - 1));
       assert.match(await page.textContent('#mdrem'), /Reste 0[45]:/);
-      assert.ok(await page.$('[data-act="med-amb"]'), 'contrôle d’ambiance');
+      assert.equal((await page.textContent('[data-act="med-aud"]')).trim(), 'Ambiance', 'bouton Son avec l’étiquette courte');
       assert.deepEqual(await overflow(page), []);
       await page.click('[data-act="med-pause"]');
       assert.match(await page.textContent('.md-num em'), /En pause/);
@@ -89,8 +89,10 @@ async function main() {
       const c = await page.evaluate(() => ({ph: document.getElementById('mdph').textContent, cnt: document.getElementById('mdcnt').textContent}));
       assert.equal(c.ph, 'Expire'); assert.equal(c.cnt, '4');
       assert.deepEqual(await overflow(page), []);
-      await page.click('[data-act="med-vib"]');
+      await page.click('[data-act="med-aud"]');
+      await page.click('#medaud [data-medtg="vib"]');
       assert.equal(await page.evaluate(() => medPref().vib), false);
+      await page.click('#medaud [data-act="close"]');
       /* Quitter : abandonner = rien d'enregistré */
       await page.click('[data-act="med-x"]');
       await page.click('[data-act="med-quit"]');

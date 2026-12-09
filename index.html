@@ -802,7 +802,8 @@ body.fold #app{padding-bottom:0!important}body.fold .wospace{height:calc(var(--n
 .md-free{padding:16px}.md-durs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:2px 0 12px}.md-durs .chip{margin:0;padding:8px 0;text-align:center;white-space:nowrap;font-size:clamp(11.5px,3.4vw,14px);min-width:0}
 .md-opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .md-opt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 10px;border-radius:14px;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);background:color-mix(in srgb,var(--card2) 55%,transparent);color:var(--text);font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
-.md-opt .ico{flex:none;color:var(--accent)}.md-opt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.md-opt b{font-weight:600}
+.md-opt .ico{flex:none;color:var(--accent)}.md-opt{justify-content:flex-start}.md-opt span{min-width:0;display:flex;flex-direction:column;line-height:1.25}.md-opt small{font-size:12px;color:var(--muted)}.md-opt b{font-weight:600;overflow-wrap:anywhere}
+.md-vo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;padding:6px 4px 6px 10px;font-size:14.5px}.md-vo span{display:flex;align-items:center;gap:8px}.md-vo .ico{color:var(--accent)}.md-vo b{font-weight:600}
 .md-rail{padding-bottom:8px}
 .md-br{flex:0 0 min(calc((100% - 20px) / 2.3),220px);scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;padding:16px;margin:0!important;cursor:pointer}
 .md-bt{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px}.md-bi{color:color-mix(in srgb,var(--accent) 60%,var(--muted))}
@@ -810,7 +811,16 @@ body.fold #app{padding-bottom:0!important}body.fold .wospace{height:calc(var(--n
 .md-br b{font-size:16px;font-weight:600;line-height:1.25}.md-br .sh-sub{font-size:13px;flex:1}
 .md-go{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:700;font-size:14px}.md-go .ico{fill:currentColor}
 .medrun .stmain{justify-content:center;padding-bottom:clamp(16px,6dvh,56px)}
-.md-num b{font-size:clamp(22px,22cqw,60px)!important}.medrun .string2{container-type:inline-size}
+.md-num b{font-size:clamp(22px,22cqw,60px)!important}
+.medrun .md-num em{font-size:.72rem;max-width:75%;white-space:normal;overflow:visible;text-overflow:clip;text-align:center;line-height:1.25;letter-spacing:.06em}
+.mdtrs{display:flex;flex-direction:column;gap:4px;padding:6px}
+.mdtr{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:10px 12px;border:0;border-radius:11px;background:transparent;color:var(--text);font:inherit;font-weight:600;font-size:15px;text-align:left;cursor:pointer}
+.mdtr .ico{flex:none;color:var(--muted)}.mdtr span{flex:1;min-width:0;overflow-wrap:anywhere}
+.mdtr.on{background:var(--accent);color:var(--accent-ink)}.mdtr.on .ico{color:var(--accent-ink)}
+.stlopt.on{background:var(--accent)!important;color:var(--accent-ink)!important;border-color:var(--accent)!important}.stlopt.on .ico{color:var(--accent-ink)}
+.mdvol{display:flex;align-items:center;gap:10px}.mdvol .ico{flex:none;color:var(--muted)}.mdvol input[type=range]{flex:1;min-width:0}.mdvol b{flex:none;min-width:46px;text-align:right;font-weight:600;color:var(--muted);font-size:14px}
+.mdvol.off{opacity:.45;pointer-events:none}
+#medaud .shd{margin-top:14px}#medaud .fsh{margin-bottom:4px}.medrun .string2{container-type:inline-size}
 @media (orientation:portrait){.stp.art-none.medrun .string2{width:min(64vw,40dvh,300px)}}
 .md-breath{position:relative;width:min(70vw,42dvh,320px);aspect-ratio:1;flex:none;display:grid;place-items:center;container-type:inline-size}
 .md-orb,.md-glow{position:absolute;inset:0;border-radius:50%;transform:scale(.55);will-change:transform}
@@ -10674,6 +10684,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.18.0', display: 'v12.18-beta', fr: ['Méditation : 3 nouvelles ambiances (Détente profonde, Sanctuaire zen, Lumière douce), en boucle sans coupure, avec un fondu au départ, en pause et à la fin.', 'Voix guidée en français ou en anglais : accueil, détente du corps, rappels doux et phrase de fin en méditation libre ; « Inspire », « Retiens », « Expire » à chaque phase en respiration guidée.', 'Bouton « Ambiance » en séance : voix (marche et volume), ambiance (choix et volume), cloche et vibreur, réglables en direct.', 'Le choix en cours est lisible dans « Ambiance » et « Respire calmement » n’est plus coupé.'], en: ['Meditation: 3 new ambiences (Deep Relaxation, Zen Sanctuary, Soft Light), looping seamlessly, with a fade at start, on pause and at the end.', 'Voice guide in English or French: welcome, body scan, gentle reminders and an ending in free meditation; “Breathe in”, “Hold”, “Breathe out” at each phase in guided breathing.', '“Ambience” button during a session: voice (on/off and volume), ambience (choice and volume), bell and vibration, adjustable live.', 'The current choice is readable in “Ambience” and “Breathe gently” is no longer cut off.']},
   {v: '12.17.9', display: 'v12.17-beta', fr: ['Réglages plus propres : un seul interrupteur « Sons du jeu », disque de 1,25 affiché en entier, noms de Mes thèmes jamais coupés.', '« Mes infos » directement dans Réglages → Compte, et le Mode test replié.', 'Politique de confidentialité plus lisible sur téléphone : une carte par donnée et un en-tête avec retour.'], en: ['Cleaner Settings: a single "Game sounds" switch, the 1.25 plate shown in full, My themes names never cut off.', '"My info" right in Settings → Account, and Test mode folded.', 'Privacy policy easier to read on a phone: one card per data item and a header with a back button.']},
   {v: '12.17.8', display: 'v12.17-beta', fr: ['Séance : le menu d’un exercice montre ses réglages en lignes « réglage : valeur », qui s’ouvrent au toucher.', 'Calculateur de disques : choix 2 côtés / 1 seul côté plus net, résumé « À mettre » et barre dessinée à l’horizontale.', 'Ajouter un exercice : recherche avec loupe, filtres compacts et grandes vignettes.'], en: ['Workout: the exercise menu shows its settings as "setting: value" rows that open on tap.', 'Plate calculator: clearer both sides / one side choice, a "Load" summary and a horizontal bar drawing.', 'Add exercise: search with a magnifier, compact filters and larger thumbnails.']},
   {v: '12.17.7', display: APP_DISPLAY_VERSION, d: '2026-12-09', fr: ["Onglet Amis plus propre : un ami en double n’apparaît plus qu’une fois (dans les défis, la barre d’amis et le classement), et la barre d’amis défile d’un bord à l’autre.", "Carte Défis avec un grand bouton « Lancer un défi », l’historique et les règles ; le classement n’affiche plus de ligne d’état inutile en dessous.", "Lancer un défi : Rapide ou Personnaliser en sélecteur, × en haut. Commentaires : × en haut, vraie police dans le champ et bouton d’envoi.", "Détail d’un ami avec un × rond en haut à droite ; « Ce que tes amis voient » en liste claire (visible ou privée) et « Arrêter le partage » en rouge.", "Partout dans l’appli, le × des fenêtres a le même bouton rond discret."], en: ["Cleaner Friends tab: a duplicate friend now shows only once (in challenges, the friends bar and the ranking), and the friends bar scrolls edge to edge.", "Challenges card with a big “Start a challenge” button, history and rules; the ranking no longer shows a needless status line below.", "Start a challenge: Quick or Customize as a switch, × at the top. Comments: × at the top, real font in the field and a send button.", "Friend details with a round × at the top right; “What friends see” as a clear list (visible or private) and “Stop sharing” in red.", "Across the app, the window × uses the same discreet round button."]},
@@ -11775,12 +11786,17 @@ function cvWeek() {
 
 
 /* ===================== 12.17 : Méditation (méditation libre et respiration guidée) =====================
-   Réglages sur l'appareil (localStorage 'rl-med') : dur (minutes, 0 = ∞), bell ('se' début + fin, '5' toutes les 5 min, 'none'), snd (id de MED_TRACKS), vib (vibration de la respiration).
+   Réglages sur l'appareil (localStorage 'rl-med') : dur (minutes, 0 = ∞), bell ('se' début + fin, '5' toutes les 5 min, 'none'), snd (id de MED_TRACKS), vib (vibration de la respiration),
+   voice (voix guidée), vv (volume de la voix, 0 à 100), av (volume de l'ambiance, 0 à 100).
+   12.18.0 : 3 ambiances propres à la méditation (assets/meditation/ambiances/), voix guidées fr / en (assets/meditation/fr|en/, scripts/generate-meditation-audio.py),
+   panneau Son en séance (#medaud). Les Étirements gardent leurs pistes Lo-Fi (LOFI).
    Séance plein écran (#medplayer) : même gabarit que les lecteurs d'étirements et d'intervalles. Journal synchronisé : S.medLog [{id, date, kind, name, sec}]. */
 const MED_DURS = [5, 10, 15, 20, 30, 0];
 const MED_BELLS = [['se', 'Début + fin', 'Start + end'], ['5', 'Toutes les 5 min', 'Every 5 min'], ['none', 'Aucune', 'None']];
-/* Ambiances : Silence puis les pistes Lo-Fi ; ajouter une musique de méditation = une ligne ici (fichier dans assets/) */
-const MED_TRACKS = [{id: 'none', n: ['Silence', 'Silence']}, ...LOFI.map(([id, n]) => ({id, n: [n, n], src: `assets/lofi/${id}.mp3`}))];
+/* Ambiances : Silence puis les 3 morceaux de méditation ; ajouter une ambiance = une ligne ici (fichier dans assets/meditation/ambiances/) */
+const MED_AMB_DIR = 'assets/meditation/ambiances/';
+const MED_TRACKS = [{id: 'none', n: ['Silence', 'Silence']}, {id: 'a1', n: ['Détente profonde', 'Deep Relaxation'], src: MED_AMB_DIR + 'ambiance-1.mp3'},
+  {id: 'a2', n: ['Sanctuaire zen', 'Zen Sanctuary'], src: MED_AMB_DIR + 'ambiance-2.mp3'}, {id: 'a3', n: ['Lumière douce', 'Soft Light'], src: MED_AMB_DIR + 'ambiance-3.mp3'}];
 const BREATH = {
   coh: {n: ['Cohérence cardiaque', 'Coherent breathing'], min: 5, ic: 'wind', ph: [['in', 5], ['out', 5]], d: ['5 s inspire · 5 s expire', '5 s in · 5 s out'], g: ['Équilibre & calme', 'Balance & calm']},
   box: {n: ['Respiration carrée', 'Box breathing'], min: 4, ic: 'repeat', ph: [['in', 4], ['hold', 4], ['out', 4], ['rest', 4]], d: ['4-4-4-4', '4-4-4-4'], g: ['Focus & gestion du stress', 'Focus & stress relief']},
@@ -11788,7 +11804,10 @@ const BREATH = {
 };
 const BR_ORDER = ['coh', 'box', '478']; /* ordre d'affichage (une clé « 478 » passerait sinon devant les autres) */
 const BR_TXT = {in: ['Inspire', 'Breathe in'], hold: ['Retiens', 'Hold'], out: ['Expire', 'Breathe out'], rest: ['Retiens', 'Hold']};
-const medPref = () => { try { const o = JSON.parse(localStorage.getItem('rl-med') || '{}'); return {dur: MED_DURS.includes(o.dur) ? o.dur : 15, bell: MED_BELLS.some(b => b[0] === o.bell) ? o.bell : 'se', snd: MED_TRACKS.some(t => t.id === o.snd) ? o.snd : 'none', vib: o.vib !== false}; } catch (e) { return {dur: 15, bell: 'se', snd: 'none', vib: true}; } };
+const medVol = (v, d) => Number.isFinite(+v) && v !== null && v !== '' ? Math.max(0, Math.min(100, Math.round(+v))) : d;
+const medPref = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('rl-med') || '{}') || {}; } catch (e) {}
+  const snd = MED_TRACKS.some(t => t.id === o.snd) ? o.snd : LOFI.some(x => x[0] === o.snd) ? 'a1' : 'none'; /* ancienne piste Lo-Fi choisie → 1re ambiance */
+  return {dur: MED_DURS.includes(o.dur) ? o.dur : 15, bell: MED_BELLS.some(b => b[0] === o.bell) ? o.bell : 'se', snd, vib: o.vib !== false, voice: o.voice !== false, vv: medVol(o.vv, 80), av: medVol(o.av, 50)}; };
 const medSet = o => { try { localStorage.setItem('rl-med', JSON.stringify({...medPref(), ...o})); } catch (e) {} };
 /* Cloche douce (bol chantant) synthétisée en Web Audio : quelques partiels inharmoniques qui s'éteignent lentement */
 function medBell(strike = 1) {
@@ -11802,17 +11821,107 @@ function medBell(strike = 1) {
     });
   } catch (e) {}
 }
-/* Ambiance : un seul lecteur, en boucle, coupé à la fin de la séance */
+/* Ambiance : deux lecteurs du même fichier pour une boucle sans trou (fondu de la fin vers le début), fondu de 1,5 s au départ,
+   en pause et à la fin. Volume par Web Audio (le volume d'un lecteur ne bouge pas sur iPhone) ; sans Web Audio, par le lecteur. Fichier manquant : silence. */
+const MED_FADE = 1.5, MED_XLOOP = 3;
 const MedAmb = (() => {
-  let a = null;
+  let decks = [], k = 0, playing = false, duck = 1, tk = 0, id = '';
   const tr = () => MED_TRACKS.find(t => t.id === medPref().snd) || MED_TRACKS[0];
+  const lvl = () => medPref().av / 100 * .8 * duck;
+  function ramp(p, to, sec) {
+    p.v = to; clearInterval(p.it);
+    if (p.g) { try { const g = p.g.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + Math.max(.03, sec)); } catch (e) { try { p.g.gain.value = to; } catch (e2) {} } return; }
+    const from = p.a.volume || 0, n = Math.max(1, Math.round(sec * 20)); let i = 0;
+    p.it = setInterval(() => { i++; try { p.a.volume = Math.max(0, Math.min(1, from + (to - from) * i / n)); } catch (e) {} if (i >= n) clearInterval(p.it); }, 50);
+  }
+  function deck(src) {
+    const a = new Audio(); a.preload = 'auto'; a.loop = true; a.src = src; const p = {a, g: null, v: 0};
+    try { if (actx) { const n = actx.createMediaElementSource(a); p.g = actx.createGain(); p.g.gain.value = 0; n.connect(p.g); p.g.connect(actx.destination); } } catch (e) { p.g = null; }
+    if (!p.g) try { a.volume = 0; } catch (e) {}
+    return p;
+  }
+  function drop(L) { L.forEach(p => { ramp(p, 0, MED_FADE); setTimeout(() => { try { p.a.pause(); p.a.removeAttribute('src'); p.a.load(); } catch (e) {} try { if (p.g) p.g.disconnect(); } catch (e) {} }, MED_FADE * 1000 + 80); }); }
+  function load() { const t = tr(); if (id === t.id && decks.length) return; if (decks.length) drop(decks); decks = t.src ? [deck(t.src), deck(t.src)] : []; k = 0; id = t.id; }
+  function start(p, sec) { if (p.hold) { clearTimeout(p.hold); p.hold = 0; } const r = p.a.play(); if (r && r.catch) r.catch(() => {}); ramp(p, lvl(), sec); }
+  /* Fondu de boucle : à 3 s de la fin, l'autre lecteur repart du début pendant que celui-ci s'éteint */
+  function loop() {
+    if (!playing || !decks.length) return;
+    const p = decks[k], q = decks[1 - k], d = p.a.duration;
+    if (d > MED_XLOOP * 3 && p.a.currentTime > d - MED_XLOOP) {
+      try { q.a.currentTime = 0; } catch (e) {} start(q, MED_XLOOP); ramp(p, 0, MED_XLOOP);
+      p.hold = setTimeout(() => { p.hold = 0; try { p.a.pause(); } catch (e) {} }, MED_XLOOP * 1000 + 100); k = 1 - k;
+    }
+  }
   return {
-    on: () => !!a && !a.paused, has: () => !!tr().src, name: () => T(...tr().n),
-    play() { const t = tr(); if (!t.src) return; if (!a) { a = new Audio(); a.loop = true; a.preload = 'none'; } if (!a.src.endsWith(t.src)) a.src = t.src; a.volume = .35; const p = a.play(); if (p && p.catch) p.catch(() => {}); },
-    pause() { if (a) a.pause(); },
-    stop() { if (!a) return; a.pause(); a.removeAttribute('src'); try { a.load(); } catch (e) {} a = null; }
+    on: () => playing, has: () => !!tr().src, name: () => T(...tr().n),
+    play() { if (!tr().src) { playing = false; return; } load(); playing = true; start(decks[k], MED_FADE); clearInterval(tk); tk = setInterval(loop, 250); },
+    pause() { playing = false; clearInterval(tk); decks.forEach(p => { ramp(p, 0, MED_FADE); clearTimeout(p.hold); p.hold = setTimeout(() => { p.hold = 0; try { p.a.pause(); } catch (e) {} }, MED_FADE * 1000 + 60); }); },
+    stop() { playing = false; clearInterval(tk); drop(decks); decks = []; id = ''; },
+    swap() { const was = playing; if (decks.length) drop(decks); decks = []; id = ''; playing = false; clearInterval(tk); if (was) this.play(); },
+    setVol() { if (playing && decks[k]) ramp(decks[k], lvl(), .25); },
+    duck(d) { if (duck === d) return; duck = d; if (playing && decks[k]) ramp(decks[k], lvl(), .5); },
+    _state: () => ({playing, n: decks.length, k, levels: decks.map(p => p.v), src: decks[0] ? decks[0].a.getAttribute('src') : '', loop: () => loop(), end: () => { const p = decks[k]; if (p) Object.defineProperty(p.a, 'duration', {configurable: true, get: () => 60}), Object.defineProperty(p.a, 'currentTime', {configurable: true, get: () => 58.5, set: () => {}}); }})
   };
 })();
+/* Voix guidée : fichiers mp3 de assets/meditation/<fr|en>/ décodés au départ (Web Audio, un clic débloque tout).
+   S'il manque un fichier : la voix du téléphone dans la bonne langue, sinon rien. La voix baisse un peu l'ambiance pendant qu'elle parle. */
+const MED_VO_DIR = 'assets/meditation/';
+const MED_VO = {intro: ['Installe-toi confortablement. Relâche les épaules et ferme doucement les yeux.', 'Get comfortable. Relax your shoulders and gently close your eyes.'],
+  inspire: ['Inspire lentement par le nez.', 'Breathe in slowly through your nose.'], retiens: ['Retiens doucement ta respiration.', 'Gently hold your breath.'],
+  expire: ['Expire longuement par la bouche et laisse partir la tension.', 'Exhale slowly through your mouth and let the tension go.'],
+  scan_tete: ['Desserre la mâchoire, relâche le front et les yeux.', 'Unclench your jaw, and soften your forehead and eyes.'],
+  scan_epaules: ['Laisse tes épaules tomber lourdement, loin de tes oreilles.', 'Let your shoulders drop heavily, away from your ears.'],
+  scan_dos: ['Relâche le haut du dos, les lombaires et le ventre.', 'Release your upper back, lower back, and belly.'],
+  scan_jambes: ['Sens tes jambes devenir lourdes et complètement détendues.', 'Feel your legs grow heavy and completely relaxed.'],
+  focus_avant: ['Visualise ta séance. Calme, précis, présent sur chaque répétition.', 'Picture your workout. Calm, focused, present on every single rep.'],
+  recup_apres: ['Ton corps a bien travaillé. Laisse ton rythme cardiaque redescendre tranquillement.', 'Your body worked hard. Let your heart rate slow down naturally.'],
+  pensee: ['Si une pensée passe, observe-la sans la suivre et reviens simplement à ton souffle.', 'If a thought drifts by, notice it without following it, and simply return to your breath.'],
+  fin: ['Prends une dernière grande inspiration. Quand tu es prêt, rouvre doucement les yeux.', 'Take one last deep breath. Whenever you\'re ready, gently open your eyes.']};
+const MedVoice = (() => {
+  const buf = {}, bad = {}; let src = null, gain = null, utt = null, tok = 0;
+  const lang = () => isEN() ? 'en' : 'fr';
+  function preload(keys) {
+    if (!actx || !window.fetch) return;
+    keys.forEach(key => { const idk = lang() + '/' + key; if (buf[idk] || bad[idk]) return;
+      buf[idk] = fetch(MED_VO_DIR + idk + '.mp3').then(r => { if (!r.ok) throw new Error('404'); return r.arrayBuffer(); })
+        .then(ab => new Promise((ok, ko) => { try { const pr = actx.decodeAudioData(ab, ok, ko); if (pr && pr.catch) pr.catch(ko); } catch (e) { ko(e); } }))
+        .catch(() => { bad[idk] = 1; return null; }); });
+  }
+  const phoneVoice = () => { try { return 'speechSynthesis' in window && speechSynthesis.getVoices().some(v => (v.lang || '').toLowerCase().startsWith(lang())); } catch (e) { return false; } };
+  function unlock() { try { if ('speechSynthesis' in window) { speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {} }
+  function stop() { tok++; try { if (src) src.stop(); } catch (e) {} src = null; gain = null; try { if (utt) speechSynthesis.cancel(); } catch (e) {} utt = null; MedAmb.duck(1); }
+  async function say(key) {
+    const p = medPref(); if (!p.voice || !MED_VO[key]) return;
+    stop(); const my = tok, idk = lang() + '/' + key; medVoiceLast = key;
+    if (!buf[idk] && !bad[idk]) preload([key]);
+    const b = buf[idk] ? await buf[idk] : null;
+    if (my !== tok) return;
+    if (b && actx) {
+      try { const n = actx.createBufferSource(), g = actx.createGain(); n.buffer = b; g.gain.value = p.vv / 100; n.connect(g); g.connect(actx.destination);
+        n.onended = () => { if (src === n) { src = null; gain = null; MedAmb.duck(1); } }; src = n; gain = g; MedAmb.duck(.55); n.start(); } catch (e) {}
+      return;
+    }
+    if (!phoneVoice()) return;
+    try { const u = new SpeechSynthesisUtterance(T(...MED_VO[key])); u.lang = isEN() ? 'en-US' : 'fr-FR'; u.rate = .85; u.volume = p.vv / 100;
+      u.onend = u.onerror = () => { if (utt === u) { utt = null; MedAmb.duck(1); } }; utt = u; MedAmb.duck(.55); speechSynthesis.speak(u); } catch (e) {}
+  }
+  return {preload, unlock, say, stop, setVol: () => { try { if (gain) gain.gain.value = medPref().vv / 100; } catch (e) {} }, speaking: () => !!(src || utt)};
+})();
+let medVoiceLast = '';
+/* Méditation libre : accueil, une phrase selon la journée (après ou avant une séance), détente du corps, rappels doux espacés, phrase de fin */
+function medCues(durMs) {
+  const D = durMs / 1000, c = [[3, 'intro']];
+  let ctx = '';
+  try { const last = S.history.slice().sort((x, y) => new Date(y.date) - new Date(x.date))[0], today = dkey(new Date());
+    if (last && Date.now() - (+new Date(last.date) + (+last.duration || 0) * 60000) < 3 * 36e5) ctx = 'recup_apres';
+    else if (plannedDay(new Date()) && !S.history.some(h => dkey(h.date) === today)) ctx = 'focus_avant'; } catch (e) {}
+  if (ctx) c.push([20, ctx]);
+  const s0 = ctx ? 40 : 28; ['scan_tete', 'scan_epaules', 'scan_dos', 'scan_jambes'].forEach((key, i) => c.push([s0 + i * 22, key]));
+  const gap = D ? Math.max(90, Math.round(D / 4)) : 240, endAt = D ? D - 45 : 6 * 3600;
+  for (let t = s0 + 3 * 22 + 40; t < endAt; t += gap) c.push([t, 'pensee']);
+  if (D >= 60) c.push([D - 11, 'fin']);
+  return c.sort((x, y) => x[0] - y[0]).filter(x => !D || x[0] < D);
+}
 let medp = null, medRaf = 0;
 const medEl = () => medp ? medp.acc + (medp.run ? Date.now() - medp.run : 0) : 0;
 function medWeek() {
@@ -11829,28 +11938,63 @@ function vMed() {
   return `${cdSeg('med')}<div class="sthome medhome">${medWeek()}
     <div class="card sh-card md-free"><div class="cd-h"><b>${T('Méditation libre', 'Free meditation')}</b><span class="sh-sub">${T('Minuteur de pleine conscience', 'Mindfulness timer')}</span></div>
       <div class="md-durs" role="radiogroup" aria-label="${T('Durée', 'Duration')}">${MED_DURS.map(d => `<button class="chip${p.dur === d ? ' on' : ''}" data-act="med-dur" data-v="${d}" role="radio" aria-checked="${p.dur === d}">${d ? d + ' min' : '∞'}</button>`).join('')}</div>
-      <div class="md-opts"><button class="md-opt" data-act="med-bell">${ic('bellr', 17)}<span>${T('Cloche', 'Bell')}${CLN()} <b>${T(bell[1], bell[2])}</b></span></button><button class="md-opt" data-act="med-snd">${ic('music', 17)}<span>${T('Son', 'Sound')}${CLN()} <b>${esc(T(...snd.n))}</b></span></button></div>
+      <div class="md-opts"><button class="md-opt" data-act="med-bell">${ic('bellr', 17)}<span><small>${T('Cloche', 'Bell')}</small><b>${T(bell[1], bell[2])}</b></span></button><button class="md-opt" data-act="med-snd">${ic('music', 17)}<span><small>${T('Ambiance', 'Ambience')}</small><b>${esc(T(...snd.n))}</b></span></button></div>
+      <label class="md-vo"><span>${ic('mic', 17)}<b>${T('Voix guidée', 'Voice guide')}</b></span><input type="checkbox" class="tgl" data-medtg="voice" ${p.voice ? 'checked' : ''}></label>
       <button class="btn primary block cd-go" data-act="med-go">${ic('play', 18)} ${T('Commencer la méditation', 'Start meditating')}</button></div>
     <div class="sh-h"><h3>${T('Respiration guidée', 'Guided breathing')}</h3></div>
     <div class="sh-rail md-rail">${BR_ORDER.map(k => card(k, BREATH[k])).join('')}</div></div>`;
 }
 function medSndMenu() {
   const cur = medPref().snd;
-  modal(`<div class="sh-menu"><h2 style="margin-top:0">${T('Ambiance', 'Ambience')}</h2>${MED_TRACKS.map(t => `<button class="btn block stlopt${t.id === cur ? ' on' : ''}" data-act="med-sndpick" data-v="${t.id}">${ic(t.id === cur ? 'check' : t.src ? 'music' : 'x', 18)} ${esc(T(...t.n))}</button>`).join('')}</div>`);
+  modal(`<div class="sh-menu">${shHead(T('Ambiance', 'Ambience'))}<div class="mdtrs">${MED_TRACKS.map(t => medTrk(t, cur, 'med-sndpick')).join('')}</div></div>`);
 }
+const medTrk = (t, cur, act) => `<button class="mdtr${t.id === cur ? ' on' : ''}" data-act="${act}" data-v="${t.id}" aria-pressed="${t.id === cur}">${ic(t.id === cur ? 'check' : t.src ? 'music' : 'x', 18)}<span>${esc(T(...t.n))}</span></button>`;
+/* Panneau Son en séance : voix guidée, ambiance, cloche (et vibreur en respiration). Tout change en direct. */
+function medAudHtml() {
+  const p = medPref(), br = medp && BREATH[medp.kind];
+  const tg = (k, on, t, sub) => `<label class="srow">${sLab(t, sub)}<input type="checkbox" class="tgl" data-medtg="${k}" ${on ? 'checked' : ''}></label>`;
+  const rg = (k, v, off, lab) => `<div class="srow mdvol${off ? ' off' : ''}">${ic('vol', 18)}<input type="range" min="0" max="100" step="5" value="${v}" data-medvol="${k}" style="--p:${v}%;margin:0" aria-label="${lab}"><b data-medvl="${k}">${v} %</b></div>`;
+  return `${shHead(T('Son de la séance', 'Session sound'))}
+    <div class="shd">${T('Voix guidée', 'Voice guide')}</div><div class="sgrp">${tg('voice', p.voice, T('Voix guidée', 'Voice guide'), br ? T('« Inspire », « Retiens », « Expire » à chaque phase', '“Breathe in”, “Hold”, “Breathe out” at each phase') : T('Accueil, détente du corps, rappels doux et fin', 'Welcome, body scan, gentle reminders and ending'))}${rg('vv', p.vv, !p.voice, T('Volume de la voix', 'Voice volume'))}</div>
+    <div class="shd">${T('Ambiance', 'Ambience')}</div><div class="sgrp"><div class="mdtrs">${MED_TRACKS.map(t => medTrk(t, p.snd, 'med-trk')).join('')}</div>${rg('av', p.av, p.snd === 'none', T('Volume de l’ambiance', 'Ambience volume'))}</div>
+    <div class="sgrp" style="margin-top:14px">${tg('bell', p.bell !== 'none', T('Cloche (bol) début et fin', 'Bell (bowl) at start and end'))}${br ? tg('vib', p.vib, T('Vibreur', 'Vibrate'), T('Une vibration à chaque phase', 'A buzz at each phase')) : ''}</div>
+    <button class="btn primary block" data-act="close" style="margin-top:16px">OK</button>`;
+}
+function medAudOpen() { modal(`<div id="medaudb">${medAudHtml()}</div>`, {id: 'medaud'}); }
+function medAudDraw() { const b = document.getElementById('medaudb'); if (b) b.innerHTML = medAudHtml(); try { iconize(b); } catch (e) {} }
+document.addEventListener('input', e => {
+  const t = e.target, k = t && t.dataset ? t.dataset.medvol : null; if (!k) return;
+  const v = +t.value; medSet({[k]: v}); t.style.setProperty('--p', v + '%'); const l = document.querySelector(`[data-medvl="${k}"]`); if (l) l.textContent = v + ' %';
+  if (k === 'av') MedAmb.setVol(); else MedVoice.setVol();
+});
+document.addEventListener('change', e => {
+  const t = e.target, k = t && t.dataset ? t.dataset.medtg : null; if (!k) return;
+  if (k === 'voice') { medSet({voice: t.checked}); if (!t.checked) MedVoice.stop(); else MedVoice.preload(Object.keys(MED_VO)); }
+  else if (k === 'bell') { medSet({bell: t.checked ? (medPref().bell === 'none' ? 'se' : medPref().bell) : 'none'}); if (t.checked) medBell(.5); }
+  else if (k === 'vib') medSet({vib: t.checked});
+  medAudDraw(); if (medp && !medp.done) medDraw(true);
+});
 /* ----- Séance ----- */
 function medStart(kind) {
   const p = medPref(), br = BREATH[kind];
-  closeAll(); ensureAudio();
+  closeAll(); ensureAudio(); MedVoice.stop(); MedVoice.unlock();
   medp = {kind, name: br ? T(...br.n) : T('Méditation libre', 'Free meditation'), dur: (br ? br.min : p.dur) * 60000, t0: Date.now(), acc: 0, run: Date.now(), bells: 0, ph: -1};
+  medp.cues = br ? [] : medCues(medp.dur);
+  if (p.voice) MedVoice.preload(br ? ['inspire', 'retiens', 'expire', 'fin'] : [...new Set(medp.cues.map(x => x[1]).concat('fin'))]);
   modal(`<div id="medbox"></div>`, {id: 'medplayer', onclose: medStop});
   tmWakeOn();
-  if (!br && p.bell !== 'none') medBell(); else if (br) medBell(.6);
+  if (p.bell !== 'none') medBell(br ? .6 : 1);
   if (MedAmb.has()) MedAmb.play();
   medDraw(true); cancelAnimationFrame(medRaf); medLoop();
 }
 function medLoop() { if (!medp || medp.done) return; medTick(); medRaf = requestAnimationFrame(medLoop); }
-function medStop() { cancelAnimationFrame(medRaf); MedAmb.stop(); tmWakeOff(); medp = null; if (cur().v === 'med') render(); }
+function medStop() { cancelAnimationFrame(medRaf); MedAmb.stop(); if (!medp || !medp.done) MedVoice.stop(); tmWakeOff(); medp = null; if (cur().v === 'med') render(); }
+function medPauseTog() {
+  if (!medp || medp.done) return;
+  if (medp.run) { medp.acc = medEl(); medp.run = null; MedAmb.pause(); MedVoice.stop(); tmWakeOff(); }
+  else { ensureAudio(); medp.run = Date.now(); MedAmb.play(); tmWakeOn(); }
+  medDraw(true);
+}
 function medDraw(full) {
   const box = $('#medbox'); if (!box || !medp) return;
   const br = BREATH[medp.kind], run = !!medp.run;
@@ -11864,8 +12008,7 @@ function medDraw(full) {
       <div class="stmedia">
         <button class="stmb" data-act="med-end"><i class="chcb">${ic('check', 22)}</i><span>${T('Terminer', 'Finish')}</span></button>
         <button class="stbig" data-act="med-pause" aria-label="${run ? 'Pause' : T('Reprendre', 'Resume')}">${run ? icf('pause', 32) : icf('play', 34)}</button>
-        ${br ? `<button class="stmb${medPref().vib ? ' on' : ''}" data-act="med-vib" aria-pressed="${medPref().vib}"><i class="chcb">${ic('vibrate', 22)}</i><span>${medPref().vib ? T('Vibreur', 'Vibrate') : T('Sans vibreur', 'No vibrate')}</span></button>`
-          : MedAmb.has() ? `<button class="stmb" data-act="med-amb" aria-pressed="${MedAmb.on()}"><i class="chcb">${MedAmb.on() ? icf('pause', 18) : ic('music', 20)}</i><span>${esc(MedAmb.name())}</span></button>` : '<span class="stmb md-sp"></span>'}
+        <button class="stmb md-aud" data-act="med-aud" aria-label="${T('Son de la séance : voix, ambiance, cloche', 'Session sound: voice, ambience, bell')}"><i class="chcb">${ic('music', 20)}</i><span>${T('Ambiance', 'Ambience')}</span></button>
       </div></div></div></div>`;
   medTick();
 }
@@ -11881,11 +12024,12 @@ function medTick() {
     const orb = document.getElementById('mdorb'), glow = document.getElementById('mdglow');
     if (orb) orb.style.transform = `scale(${sc.toFixed(4)})`; if (glow) glow.style.transform = `scale(${(sc * 1.12).toFixed(4)})`;
     const ph = Math.floor(el / cyc) * 10 + i;
-    if (ph !== medp.ph) { if (medp.ph >= 0 && medp.run && medPref().vib) haptic(k === 'in' ? 40 : [25, 60, 25]); medp.ph = ph; }
+    if (ph !== medp.ph) { if (medp.run) { if (medp.ph >= 0 && medPref().vib) haptic(k === 'in' ? 40 : [25, 60, 25]); MedVoice.say(k === 'in' ? 'inspire' : k === 'out' ? 'expire' : 'retiens'); } medp.ph = ph; }
     set('mdph', medp.run ? T(...BR_TXT[k]) : T('En pause', 'Paused')); set('mdcnt', String(Math.max(1, Math.ceil(sec - (pos - t) / 1000))));
   } else {
     set('mdbig', stMmss((dur ? left : el) / 1000)); set('mdsub', dur ? `${Math.round(dur / 60000)} min` : T('Sans limite', 'No limit'));
     const r = document.getElementById('string'); if (r && $('#medplayer')) r.setAttribute('stroke-dashoffset', dur ? String(552.9 * (el / dur)) : '0');
+    if (medp.run && medp.cues) while (medp.cues.length && el / 1000 >= medp.cues[0][0]) { const [t, key] = medp.cues.shift(); if (el / 1000 - t < 8) { if (key === 'fin') medp.saidFin = 1; MedVoice.say(key); } }
     if (medp.run && medPref().bell === '5') { const b = Math.floor(el / 300000); if (b > medp.bells) { medp.bells = b; if (!dur || el < dur - 2000) medBell(.7); } }
   }
   if (dur && el >= dur) medFinish(true);
@@ -11895,7 +12039,8 @@ function medFinish(auto) {
   const sec = Math.round(medEl() / 1000), br = BREATH[medp.kind];
   if (medp.run) { medp.acc = medEl(); medp.run = null; }
   medp.done = true; cancelAnimationFrame(medRaf); MedAmb.stop(); tmWakeOff();
-  if (br || medPref().bell !== 'none') medBell(auto ? 1 : .7);
+  if (medPref().bell !== 'none') medBell(auto ? 1 : .7);
+  if (!medp.saidFin) { medp.saidFin = 1; if (MedVoice.speaking() && medVoiceLast !== 'fin') MedVoice.stop(); if (medVoiceLast !== 'fin' || !MedVoice.speaking()) setTimeout(() => MedVoice.say('fin'), medPref().bell !== 'none' ? 1400 : 200); }
   if (auto) haptic([60, 80, 60]);
   const saved = sec >= 30;
   if (saved) { (S.medLog = S.medLog || []).push({id: 'med-' + medp.t0, date: new Date(medp.t0).toISOString(), kind: medp.kind, name: medp.name, sec}); save(); }
@@ -11903,7 +12048,7 @@ function medFinish(auto) {
     ${saved ? '' : `<p class="small muted">${T('Moins de 30 secondes : séance non enregistrée.', 'Under 30 seconds: session not saved.')}</p>`}<button class="btn primary block" data-act="close">OK</button></div></div>`;
   medDraw(true);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && medp && !medp.done) tmWakeOn(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && medp && !medp.done && medp.run) tmWakeOn(); });
 /* ===================== 12.16.7 : historique d'une activité (Cardio, Étirements, Méditation) =====================
    Une seule vue `ahist` ({k}) : période Semaine | Mois | Année, totaux et graphique en barres, calendrier mensuel, détail du jour ou du mois.
    Chaque activité fournit ses séances par AH_SRC[k]() → [{id, date, name, short, min, kc, st, ic}]. */
@@ -17964,6 +18109,7 @@ Object.assign(ICP, {
   zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
   heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   phone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+  mic: '<path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/>',
   vibrate: '<path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/><rect width="8" height="14" x="8" y="5" rx="1"/>',
   party: '<path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/>',
   person: '<circle cx="12" cy="4" r="2"/><path d="M12 7v7"/><path d="M7 9.5h10"/><path d="m9 21 3-7 3 7"/>',
@@ -18607,8 +18753,9 @@ function onClickAct0(e) {
     case 'med-sndpick': medSet({snd: b.dataset.v}); closeModal(); render(); break;
     case 'med-go': medStart('free'); break;
     case 'med-br': medStart(b.dataset.k); break;
-    case 'med-pause': if (medp && !medp.done) { if (medp.run) { medp.acc = medEl(); medp.run = null; MedAmb.pause(); } else { medp.run = Date.now(); if (MedAmb.has() && !BREATH[medp.kind] && medp.ambOn !== false) MedAmb.play(); } medDraw(true); } break;
-    case 'med-amb': if (medp) { if (MedAmb.on()) { MedAmb.pause(); medp.ambOn = false; } else { MedAmb.play(); medp.ambOn = true; } setTimeout(() => medDraw(true), 50); } break;
+    case 'med-pause': medPauseTog(); break;
+    case 'med-aud': medAudOpen(); break;
+    case 'med-trk': medSet({snd: b.dataset.v}); if (medp && !medp.done) { if (medp.run) { ensureAudio(); MedAmb.swap(); if (!MedAmb.on() && MedAmb.has()) MedAmb.play(); } else MedAmb.stop(); } medAudDraw(); break;
     case 'med-vib': medSet({vib: !medPref().vib}); medDraw(true); break;
     case 'med-end': medFinish(false); break;
     case 'med-x': if (medp && !medp.done) modal(`<div class="stmenu"><h2 style="margin-top:0">${T('Quitter la séance?', 'Leave the session?')}</h2><p class="muted" style="margin:0 0 6px">${T('« Terminer » l’enregistre avec le temps fait. « Abandonner » la supprime sans l’enregistrer.', '“Finish” saves it with the time you did. “Discard” deletes it without saving.')}</p>
