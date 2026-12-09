@@ -622,6 +622,21 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .wfoc{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-width:32px;height:26px;padding:0 6px;font-size:14px;line-height:1}
 .bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
 .setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
+/* 12.17.7 : Amis refait (variables du thème seulement) */
+.sheet .row.between>.btn.sm[data-act="close"]{flex:none;width:34px;height:34px;min-height:0;border-radius:50%;border:0;background:var(--card2);color:var(--muted);padding:0;display:grid;place-items:center;font-size:14px;box-shadow:none}
+.sheet .row.between>.btn.sm[data-act="close"]:focus{outline:none}
+.sheet textarea{font-family:inherit}
+.frlist{margin:0 -16px;padding:2px 16px 10px;scroll-padding:0 16px}
+.chcard .chh{display:flex;align-items:center;gap:8px;margin-bottom:10px}.chcard .chh b{font-size:17px}.chcard .chh .ico{color:var(--muted)}
+.chgo{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px}
+.chseg{display:flex;margin-top:12px}.chseg .chip{flex:1;margin:0;border:0;background:none;text-align:center}.chseg .chip.on{background:var(--accent);color:var(--accent-ink)}
+.frpriv .mgrp{margin-top:6px}.privrow{justify-content:space-between;min-height:44px;padding:9px 12px;font-size:14px}.privrow .mil{flex-direction:row;gap:4px;display:block}
+.privst{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted)}.privrow.off .privst{color:var(--warm)}
+.frstop{margin-top:12px;color:var(--danger)!important;border-color:color-mix(in srgb,var(--danger) 40%,transparent)!important;background:color-mix(in srgb,var(--danger) 10%,transparent)!important}
+.frx{position:absolute;top:12px;right:12px;z-index:5}
+.sheet:has(>.frx){position:relative}
+.frcmin{align-items:flex-end}.frcmin .btn.primary{flex:none;width:46px;height:46px;padding:0;display:grid;place-items:center}
+.frrank .sysh{text-align:left}
 /* 12.17.6 : séance active refaite (variables du thème seulement) */
 .wxh{display:flex;align-items:center;gap:10px}.wxh>.th,.wxh>img{flex:none}
 .wxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.wxt h3{margin:0;font-size:16.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -10624,6 +10639,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.17.7', display: APP_DISPLAY_VERSION, d: '2026-12-09', fr: ["Onglet Amis plus propre : un ami en double n’apparaît plus qu’une fois (dans les défis, la barre d’amis et le classement), et la barre d’amis défile d’un bord à l’autre.", "Carte Défis avec un grand bouton « Lancer un défi », l’historique et les règles ; le classement n’affiche plus de ligne d’état inutile en dessous.", "Lancer un défi : Rapide ou Personnaliser en sélecteur, × en haut. Commentaires : × en haut, vraie police dans le champ et bouton d’envoi.", "Détail d’un ami avec un × rond en haut à droite ; « Ce que tes amis voient » en liste claire (visible ou privée) et « Arrêter le partage » en rouge.", "Partout dans l’appli, le × des fenêtres a le même bouton rond discret."], en: ["Cleaner Friends tab: a duplicate friend now shows only once (in challenges, the friends bar and the ranking), and the friends bar scrolls edge to edge.", "Challenges card with a big “Start a challenge” button, history and rules; the ranking no longer shows a needless status line below.", "Start a challenge: Quick or Customize as a switch, × at the top. Comments: × at the top, real font in the field and a send button.", "Friend details with a round × at the top right; “What friends see” as a clear list (visible or private) and “Stop sharing” in red.", "Across the app, the window × uses the same discreet round button."]},
   {v: '12.17.6', display: APP_DISPLAY_VERSION, d: '2026-12-09', fr: ["Séance plus claire : le nom de l’exercice tient à côté de sa photo avec sa cible et son repos, ta note et le total par côté (« = total 220 lb ») sur une ligne, et la suggestion de charge prend moins de place.", "En bas de la séance, « Terminer la séance » et « Abandonner » côte à côte, et le bandeau Repos ne cache plus la fin de la liste.", "Mode Focus : nom complet de l’exercice, total quand tu écris par côté, et les miniatures des exercices pour passer de l’un à l’autre.", "Menu d’un exercice rangé en Actions et Réglages ; calculateur de disques et échauffement avec un × en haut ; filtres de muscles sur une ligne quand tu ajoutes un exercice.", "Téléphone sur le côté : à droite, un panneau pour régler la charge et les reps et valider la série, avec les exercices et les boutons d’ajout. Le chrono de repos plein écran tient sans rien couper."], en: ["Clearer workout: the exercise name sits next to its photo with its target and rest, your note and the per-side total (“= total 220 lb”) on one line, and the weight suggestion takes less room.", "At the bottom, “Finish workout” and “Discard” side by side, and the Rest banner no longer hides the end of the list.", "Focus mode: full exercise name, the total when you log per side, and exercise thumbnails to jump between them.", "Exercise menu sorted into Actions and Settings; plate calculator and warm-up with an × at the top; muscle filters on one line when adding an exercise.", "Phone sideways: on the right, a panel to set weight and reps and log the set, with your exercises and add buttons. The full-screen rest timer fits without cutting anything."]},
   {v: '12.17.5', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Muscu, Cardio, Intervalles, Étirements et Méditation ont le même en-tête « Entraînement » avec la cloche : l’écran ne saute plus quand tu changes d’onglet.", "Les 5 filtres du calendrier tiennent sur une ligne, sans défiler."], en: ["Lifting, Cardio, Intervals, Stretching and Meditation share the same “Workout” header with the bell: the screen no longer jumps when you switch tabs.", "The calendar’s 5 filters fit on one line, no scrolling."]},
   {v: '12.17.4', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Mon horaire et l’Assistant IA ne passent plus sous l’heure et la batterie en haut de l’écran.", "La carte « Cette semaine » du Profil ouvre le calendrier du mois, et le jour d’aujourd’hui reste lisible dans la vue Année."], en: ["My schedule and the AI assistant no longer slide under the clock and battery at the top of the screen.", "The Profile’s “This week” card opens the month calendar, and today stays readable in the Year view."]},
@@ -12045,7 +12061,7 @@ function cvSave() {
    Jamais dans la carte : poids corporel, mensurations, photos de progrès, sauvegarde complète. */
 const GKEY = 'AIzaSyBulF_TmjnuNO2-fJTWI1u9ZuyJd2k_yUE'; // clé API Google (lecture seule, limitée au site et à l'API Drive)
 const FRFILE = 'carnet-muscu-ami.json', FRCACHE = 'carnet-muscu-amis', FRSCOPE = 'https://www.googleapis.com/auth/drive.file';
-const FRS = () => (S.settings.fr = S.settings.fr || {list: [], re: [], hide: []});
+const FRS = () => { const fr = S.settings.fr = S.settings.fr || {list: [], re: [], hide: []}; /* 12.17.7 : un même ami gardé une seule fois */ if (Array.isArray(fr.list) && fr.list.length > 1 && new Set(fr.list.map(f => f.c)).size !== fr.list.length) { const seen = new Set(); fr.list = fr.list.filter(f => !seen.has(f.c) && seen.add(f.c)); } return fr; };
 const frOn = () => !!(S.settings.fr && S.settings.fr.on && S.settings.fr.file);
 const frTokOk = () => { try { const t = JSON.parse(localStorage.getItem(GDKEY) || 'null'); return !!(t && t.exp > Date.now() + 60000 && (t.sc || '').includes(FRSCOPE)); } catch (e) { return false; } };
 let frData = (() => { try { const o = JSON.parse(localStorage.getItem(FRCACHE) || '{}'), out = {}; Object.keys(o).forEach(k => { const x = o[k] || {}, d = cardIn(x.d, x.d && x.d.h); if (d) out[k] = {...x, d, live: safeLive(x.live)}; }); return out; } catch (e) { return {}; } })(), frBusy = false, frPubT = null, frLastLoad = 0;
@@ -13826,10 +13842,10 @@ function frRanking() {
   const L = rows.filter(r => r.d.hu).sort((a, b) => b.d.hu.xp - a.d.hu.xp);
   if (L.length < 2) return '';
   const old = rows.filter(r => !r.d.hu && !r.me).map(r => r.d.name), meNo = rows.some(r => r.me && !r.d.hu);
-  return `<div class="card sysw" style="margin:0 0 12px"><div class="sysh">[ ${T('CLASSEMENT', 'RANKING')} ]</div>
+  return `<div class="card sysw frrank" style="margin:0 0 12px"><div class="sysh">[ ${T('CLASSEMENT', 'RANKING')} ]</div>
     ${(frRkAll ? L : L.filter((r, i) => i < 3 || r.me)).map(r => [r, L.indexOf(r)]).map(([r, i]) => `<button class="frrk ${r.me ? 'me' : ''}" data-act="fr-who" data-c="${r.c}" style="--rc:${RKC[r.d.hu.r]}"><b class="frpos">${i + 1}</b>${frAv(r.d, r.c, 'sm')}<span style="flex:1;min-width:0;text-align:left"><b>${esc(r.me ? T('Moi', 'Me') : r.d.name)}</b><br><span class="small muted">${r.d.hu.k && PCL[r.d.hu.k] ? esc(pclName(r.d.hu.k)) : esc(huTitle(r.d.hu.r))}</span></span><span style="text-align:right">${rkBadge(r.d.hu.r, 'mrk lvrk')}<br><span class="small"><b>${T('Niv.', 'Lv.')} ${r.d.hu.l}</b></span></span></button>`).join('')}
     ${L.length > 4 || (L.length > 3 && !L.slice(0, 3).some(r => r.me)) ? `<button class="btn sm ghost block" data-act="fr-rkall" style="margin-top:6px">${frRkAll ? T('Réduire', 'Show less') : T(`Voir tout le classement (${L.length})`, `See full ranking (${L.length})`)}</button>` : ''}
-    ${meNo ? `<p class="small muted" style="margin:8px 0 0">${T('Termine ta première séance pour entrer dans le classement.', 'Finish your first workout to enter the ranking.')}</p>` : ''}${old.length ? `<p class="small muted" style="margin:8px 0 0">${T('Pas encore de niveau pour', 'No level yet for')} ${esc(old.join(', '))} : ${T('aucune séance terminée pour l\'instant.', 'no finished workout yet.')}</p>` : ''}</div>`;
+    ${meNo ? `<p class="small muted" style="margin:8px 0 0">${T('Termine ta première séance pour entrer dans le classement.', 'Finish your first workout to enter the ranking.')}</p>` : ''}</div>`;
 }
 function frItems(f, d) { const out = []; (d.s || []).forEach(s => out.push({f, d, s})); (d.p || []).forEach(ph => out.push({f, d, s: {id: ph.id, d: ph.d + 'T12:00:00', ph}})); return out; }
 function frFeed(onlyC) {
@@ -15881,8 +15897,8 @@ function chCard() {
       ${!over && fbIs(c.other) ? `<div class="chtx">${CH_TX.map(e => `<button data-act="ch-tx" data-id="${c.id}" data-e="${e}">${e}</button>`).join('')}</div>` : ''}
       <div class="row between small" style="margin-top:2px"><span>${lead}${ggOf(c) && !over ? ` <span class="muted">· ${T('gage', 'forfeit')}${CLN()} ${esc(ggName(ggOf(c)))}</span>` : ''}${betOf(c) ? ` <span style="color:#f8cf4a">· ${goldIc(13)} ${betOf(c) * 2}</span>` : ''}</span>${c.by !== 'me' && !over ? `<button class="linkbtn small" data-act="ch-no" data-id="${c.id}">${T('Refuser', 'Decline')}</button>` : ''}</div>${ggCardAction(c)}</div>`;
   };
-  return `<div class="card" data-challenges style="margin:0 0 12px"><div class="row between"><b>⚔️ ${T('Défis', 'Challenges')}</b><button class="btn sm primary" data-act="ch-new">＋ ${T('Lancer un défi', 'Start a challenge')}</button></div>
-    ${focused ? row(focused) : ''}${ggRows()}${chRecent(focused?.id)}${L.length ? L.map(row).join('') : ''}${H.length ? `<button class="btn sm block" data-act="ch-hist" style="margin-top:10px">${ic('clock', 15)} ${T(`Historique des défis (${H.length})`, `Challenge history (${H.length})`)}</button>` : ''}${L.length ? '' : `<p class="small muted" style="margin:6px 0 0">${T(`Défie un ami pour 1, 3 ou 7 jours : le plus de volume, de séances ou de reps.${GAME() ? ` Le gagnant prend +${GOLD2.ch} Or.` : ''}`, `Challenge a friend for 1, 3 or 7 days: most volume, workouts or reps.${GAME() ? ` The winner gets +${GOLD2.ch} Gold.` : ''}`)}</p>`}</div>`;
+  return `<div class="card chcard" data-challenges style="margin:0 0 12px"><div class="chh">⚔️ <b>${T('Défis', 'Challenges')}</b></div><button class="btn primary block chgo" data-act="ch-new">${ic('plus', 18)} ${T('Lancer un défi', 'Start a challenge')}</button>
+    ${focused ? row(focused) : ''}${ggRows()}${chRecent(focused?.id)}${L.length ? L.map(row).join('') : ''}${H.length ? `<button class="btn sm block" data-act="ch-hist" style="margin-top:8px">${T(`Historique des défis (${H.length})`, `Challenge history (${H.length})`)}</button>` : ''}${L.length ? '' : `<p class="small muted" style="margin:10px 0 0">${T(`Défie un ami pour 1, 3 ou 7 jours : le plus de volume, de séances ou de reps.${GAME() ? ` Le gagnant prend +${GOLD2.ch} Or.` : ''}`, `Challenge a friend for 1, 3 or 7 days: most volume, workouts or reps.${GAME() ? ` The winner gets +${GOLD2.ch} Gold.` : ''}`)}</p>`}</div>`;
 }
 /* ---------- Gage : le perdant d'un défi a 7 jours pour le faire (des gages que tout le monde peut faire) ---------- */
 const GG = { // [nom, quantité, exercice reconnu dans tes séances, en secondes?]
@@ -16010,14 +16026,14 @@ function chNew(pre, k, g) { useMark('ch');
   if (chActive() >= CH_ACT) { toast(T(`Tu as déjà ${CH_ACT} défis en cours : termine-en un avant d'en lancer un autre.`, `You already have ${CH_ACT} challenges running: finish one first.`)); return; }
   chDraft = {f: pre || fr.list.find(f => !f.gone)?.c, k: CH_CREATE.includes(k) ? k : 'prog',
     g: GG_PICK.includes(g) ? g : 'no', d: 7, cu: CH_CREATE.includes(k) && !CH_PRE.some(x => x[0] === k)};
-  modal(`<div class="row between"><h2 style="margin:0">⚔️ ${T('Lancer un défi', 'Start a challenge')}</h2><button class="btn sm" data-act="close">✕</button></div><div id="chbox"></div>`, {id: 'chnew'});
+  modal(`${shHead(`⚔️ ${T('Lancer un défi', 'Start a challenge')}`)}<div id="chbox"></div>`, {id: 'chnew'});
   chPaint();
 }
 let chDraft = null;
 function chPaint() {
   const box = $('#chbox'); if (!box || !chDraft) return; const fr = FRS();
   box.innerHTML = `<label>${T('Contre qui?', 'Against who?')}</label><div class="chips">${fr.list.filter(f => !f.gone).map(f => `<button class="chip ${chDraft.f === f.c ? 'on' : ''}" data-act="ch-f" data-c="${f.c}">${esc(f.n || '?')}</button>`).join('')}</div>
-    <div class="chips" role="group" aria-label="${T('Création du défi', 'Challenge setup')}" style="margin-top:12px">
+    <div class="seg chseg" role="group" aria-label="${T('Création du défi', 'Challenge setup')}">
       <button class="chip ${!chDraft.cu ? 'on' : ''}" aria-pressed="${!chDraft.cu}" data-act="ch-tab" data-mode="quick">${T('Rapide', 'Quick')}</button>
       <button class="chip ${chDraft.cu ? 'on' : ''}" aria-pressed="${chDraft.cu}" data-act="ch-tab" data-mode="custom">${T('Personnaliser', 'Customize')}</button></div>
     ${chDraft.cu ? `<label style="margin-top:10px">${T('Type', 'Type')}</label><div class="chips">${CH_CREATE.map(k => {
@@ -16045,12 +16061,12 @@ function frCmRow(f, s) {
 const cmAv = c => c.av ? `<img class="frav sm" src="${esc(c.av)}" alt="">` : `<span class="frav sm">${esc((String(c.n).replace(/^@/, '') || '?')[0].toUpperCase())}</span>`;
 function frCmOpen(owner, sid, reply) {
   const cs = frComments(owner, sid);
-  modal(`<div class="row between"><h2 style="margin:0">${T('Commentaires', 'Comments')}</h2><button class="btn sm" data-act="close">✕</button></div>
+  modal(`${shHead(T('Commentaires', 'Comments'))}
     <div class="frcml">${cs.length ? cs.map(c => `<div class="frcmi">${cmAv(c)}<div style="flex:1;min-width:0"><div class="small"><b>${esc(c.n)}</b> <span class="muted">· ${c.d ? frAgo(c.d) : ''}</span></div><div>${c.r ? `<span class="muted">@${esc(c.r)}</span> ` : ''}${esc(c.t)}</div>
       <div class="frcma">${c.me ? `<button class="linkbtn small" data-act="fr-cm-del" data-c="${owner}" data-s="${esc(sid)}" data-d="${esc(c.d || '')}">${T('Supprimer', 'Delete')}</button>` : `<button class="linkbtn small" data-act="fr-cm-rep" data-c="${owner}" data-s="${esc(sid)}" data-n="${esc(c.n)}">${T('Répondre', 'Reply')}</button> <button class="linkbtn small muted" data-act="usr-rep" data-u="${esc(String(c.c || '').replace(/^fb:/, ''))}" data-n="${esc(c.n)}" data-x="comment" data-t="${esc(c.t)}">${T('Signaler', 'Report')}</button>`}</div></div></div>`).join('') : `<p class="muted small">${T('Pas encore de commentaire. Sois le premier!', 'No comments yet. Be the first!')}</p>`}</div>
     ${reply ? `<div class="small muted" style="margin-bottom:4px">${T('Réponse à', 'Replying to')} <b>${esc(reply)}</b> · <button class="linkbtn small" data-act="fr-cm" data-c="${owner}" data-s="${esc(sid)}">${T('Annuler', 'Cancel')}</button></div>` : ''}
     <div class="frcmin"><textarea id="cmin" maxlength="200" rows="1" placeholder="${reply ? T(`Répondre à ${esc(reply)}…`, `Reply to ${esc(reply)}…`) : T('Écris un commentaire…', 'Write a comment…')}" data-noic></textarea>
-    <button class="btn primary" data-act="fr-cm-send" data-c="${owner}" data-s="${esc(sid)}" data-r="${esc(reply || '')}" aria-label="${T('Envoyer', 'Send')}">${ic('share', 18)}</button></div>`);
+    <button class="btn primary" data-act="fr-cm-send" data-c="${owner}" data-s="${esc(sid)}" data-r="${esc(reply || '')}" aria-label="${T('Envoyer', 'Send')}">${ic('send', 18)}</button></div>`, {id: 'cmsheet'});
   setTimeout(() => { const t = $('#cmin'); if (t) t.focus(); const l = document.querySelector('.frcml'); if (l) l.scrollTop = l.scrollHeight; }, 80);
 }
 function frLikersOpen(owner, sid) {
@@ -17366,12 +17382,12 @@ function vFriends() {
   return `${meCard}${hLine}${reqIn || accepted}${sent}${friends}${liveCard()}${chCard()}${frRanking()}
     <div class="row between" style="margin:14px 0 8px"><b>${T('Fil des amis', 'Friends feed')}</b>${fr.list.length ? `<button class="btn sm ghost" data-act="fr-refresh">↻ ${T('Actualiser', 'Refresh')}</button>` : ''}</div>
     ${feedHtml}
-    ${frOn() ? `<details class="card frpriv"><summary><b>🔒 ${T('Ce que tes amis voient', 'What friends see')}</b></summary>
+    ${frOn() ? `<details class="card frpriv"><summary><b>${ic('lock', 16)} ${T('Ce que tes amis voient', 'What friends see')}</b></summary>
       <label class="row" style="gap:10px;margin:10px 0"><input type="checkbox" data-act="fr-now" ${fr.noW ? 'checked' : ''} style="width:auto"> ${T('Cacher les poids soulevés', 'Hide weights lifted')}</label>
       <p class="muted small" style="margin:0 0 6px">${T('Touche une séance pour la rendre privée :', 'Tap a workout to make it private:')}</p>
-      ${S.history.slice(-8).reverse().map(x => `<button class="btn sm block" style="justify-content:space-between;margin-top:6px" data-act="fr-hide" data-id="${x.id}"><span>${esc(x.routineName || '')} · ${dateFr(x.date)}</span><span>${(fr.hide || []).includes(x.id) ? '🔒 ' + T('privée', 'private') : '👁 ' + T('visible', 'visible')}</span></button>`).join('')}
+      <div class="mgrp">${S.history.slice(-8).reverse().map(x => { const hid = (fr.hide || []).includes(x.id); return `<button class="mitem privrow${hid ? ' off' : ''}" data-act="fr-hide" data-id="${x.id}" aria-pressed="${hid}"><span class="mil">${esc(x.routineName || '')} <span class="muted">· ${dateFr(x.date)}</span></span><span class="privst">${ic(hid ? 'lock' : 'eye', 15)} ${hid ? T('privée', 'private') : T('visible', 'visible')}</span></button>`; }).join('')}</div>
       ${BLK().length ? `<p class="muted small" style="margin:14px 0 6px">${T('Personnes bloquées', 'Blocked people')}</p>${BLK().map(x => `<div class="row between small" style="margin-top:6px"><span>${esc(x.n || '?')}</span><button class="btn sm" data-act="usr-unblk" data-u="${esc(x.u)}">${T('Débloquer', 'Unblock')}</button></div>`).join('')}` : ''}
-      <button class="btn block" data-act="fr-stop" style="margin-top:12px;color:var(--bad)">${T('Arrêter le partage', 'Stop sharing')}</button></details>` : ''}`;
+      <button class="btn block frstop" data-act="fr-stop">${T('Arrêter le partage', 'Stop sharing')}</button></details>` : ''}`;
 }
 function frNewN() { const fr = S.settings.fr || {}; if (!(fr.list || []).length) return 0; const seen = fr.seen || ''; return frFeed().filter(x => !x.f.me && x.s.d > seen).length; }
 function friendsCard() {
@@ -17792,6 +17808,7 @@ setInterval(updElapsed, 1000);
 
 /* ===================== Icônes (style Lucide, dessinées en SVG) ===================== */
 const ICP = {
+  send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
   wind: '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>',
@@ -18537,7 +18554,7 @@ function onClickAct0(e) {
     case 'fr-who': { const me = b.dataset.c === 'me' || b.dataset.c === FRS().file, c = me ? 'me' : b.dataset.c;
       const f = me ? frMe().f : FRS().list.find(x => x.c === c), d = me ? frMe().d : frData[c] && frData[c].d; if (!f) break;
       const items = frFeed(c), nS = (d && d.s || []).length;
-      modal(`<div class="row between"><span></span><button class="btn sm" data-act="close">✕</button></div>
+      modal(`<button class="fsx frx" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 18)}</button>
         <div class="frhero${GAME() && d && d.hu ? bannerCls(d.hu.b) : ''}${GAME() && d && d.hu && SETC[d.hu.s] ? ' hsetf' : ''}" style="text-align:center;margin-top:-8px${GAME() && d && d.hu && SETC[d.hu.s] ? ';--sc:' + SETC[d.hu.s].c : ''}">${d && d.av ? `<img src="${d.av}" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--accent)">` : `<span class="frav" style="width:110px;height:110px;font-size:44px">${esc(((d && d.name) || f.n || '?')[0].toUpperCase())}</span>`}
           <h2 style="margin:8px 0 2px">${esc((d && d.name) || f.n || '')} ${GAME() && d && d.hu ? emblemOf(d.hu.e) : ''} ${GAME() ? seasonTrophies(d) : ''}</h2>${GAME() && d && d.hu ? `<div style="margin:2px 0 6px">${frLv(d, true)}</div>` : ''}
           ${d ? `<p class="small muted" style="margin:0">🔥 ${d.wk || 0} ${T('sem. de suite', 'weeks in a row')} · ${nS} ${T('séance' + (nS > 1 ? 's' : ''), 'workout' + (nS > 1 ? 's' : ''))} · ${(d.p || []).length} 📸</p>` : ''}${frBossRow(d)}</div>${me ? '' : ggWith(c)}

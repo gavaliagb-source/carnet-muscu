@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.17-beta (12.17.6)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.17-beta (12.17.7)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -19,7 +19,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 | Assistant IA, programmes | Stable | Texte à coller dans l'IA du joueur, programmes prêts |
 | Profil, paramètres, langue | Stable, FR et EN vérifiés en CI | 10.5.8 : numéro de version complet dans Réglages |
 | Sauvegarde et synchro | Stable, conflits à tester sur 2 appareils | 12.15.6 : plus de faux « Synchronisé depuis ton autre appareil » à chaque ouverture (repère d'envoi écrit tout de suite) ; 12.14.2 : fenêtre de conflit avec les deux dates ; vidéo d'exercice rangée par identité d'exercice |
-| Social (amis, défis, ligues) | Stable | 12.15.7 : « En direct » à jour au retour dans l'appli (connexion Firestore rouverte, écoutes recréées après erreur) ; Amis par code court Firebase, signalement et blocage |
+| Social (amis, défis, ligues) | Stable | 12.17.7 : onglet Amis refait (doublons retirés dans `FRS()`, barre d'amis bord à bord, carte Défis `.chcard`, classement `.frrank` sans ligne d'état, Lancer un défi `.chseg`, Commentaires `#cmsheet`, détail `.frx`, confidentialité `.privrow` / `.frstop`) ; 12.15.7 : « En direct » à jour au retour dans l'appli (connexion Firestore rouverte, écoutes recréées après erreur) ; Amis par code court Firebase, signalement et blocage |
 | Notifications, Android, montre | Fonctionnel, à tester sur vrais appareils | 12.14.4 : centre réservé aux vrais événements (`notice()`), toasts d'action éphémères, anciennes entrées nettoyées |
 | Héros et progression | Stable | 9.190 : arbre du héros ; économie v2 (XP par les séances seulement) |
 | Économie, coffres, marchand | Stable | v10.3 : coffres reportables, plafonds de potions |
@@ -28,7 +28,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
 | Donjon roguelite | Bêta, chantier principal | 12.15.5 : les 96 Runes et toutes les faces ont leur illustration ; 12.15.4 : Reliques de la Boutique plus coupées à droite ; 12.15.3 : retours du test mobile (UI, aide en onglets, compteurs, animations, Grimoire) ; 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
-| Infra et tests | En place | 358 tests unitaires (tous en CI, dont `rogue-wave2`), 18 suites navigateur (dont `seance-browser`, `profil-browser`, `muscu-browser`, `meditation-browser`, `history-browser`, `intervals-browser`, `cardio-browser`, `stretch-player-browser`, `stretch-video-browser`) |
+| Infra et tests | En place | 358 tests unitaires (tous en CI, dont `rogue-wave2`), 19 suites navigateur (dont `amis-browser`, `seance-browser`, `profil-browser`, `muscu-browser`, `meditation-browser`, `history-browser`, `intervals-browser`, `cardio-browser`, `stretch-player-browser`, `stretch-video-browser`) |
 
 ## En cours / En pause
 - **Méditation (12.17.0)** : onglet `med` (5e sous-onglet d'Entraînement, `.trseg` défile et centre l'onglet ouvert). Réglages sur l'appareil `rl-med` (durée, cloche, ambiance, vibreur), journal synchronisé `S.medLog`. À tester sur le téléphone : son de la cloche, ambiance écran éteint, vibration à chaque phase, rotation, Wake Lock.
@@ -61,7 +61,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
-0. Test réel de la 12.17.6 (séance active : carte, Focus, menu d'exercice, paysage) et de la 12.17.3 (calendrier en couleurs, filtres, vues Aujourd'hui et Semaine, haut fixe) et de la 12.17.2 (Profil : filtres, Bilans, Muscles, 3 onglets de Mesures, photos) et de la 12.17.1 (Muscu : Mon horaire plein écran, Coller avec le clavier, menus) et de la 12.17.0 (Méditation : cloche, ambiance, vibreur, respiration en paysage), puis des 12.16.5 et 12.16.6 (Intervalles : minuteur en paysage, étape en réps, chronomètre et tours, éditeur avec glisser-déposer) et de la 12.16.4 (onglet Cardio : activité partagée, GPS, Par pas / Temps et vitesse, cardio en direct sans montre) et de la 12.16.3 (accueil des étirements : ⚙ de l'Étirement libre, menu + Nouvelle) et de la 12.16.2 (Étirement libre : 5 tours puis ∞, rotation, musique, écran allumé) et de la 12.16.1 : séance d'étirements en portrait puis en paysage (rotation en cours de séance), musique (lecture, pause, piste suivante, écran éteint), écran qui reste allumé.
+0. Test réel de la 12.17.7 (Amis : défis, commentaires au-dessus du clavier, détail d'un ami) et de la 12.17.6 (séance active : carte, Focus, menu d'exercice, paysage) et de la 12.17.3 (calendrier en couleurs, filtres, vues Aujourd'hui et Semaine, haut fixe) et de la 12.17.2 (Profil : filtres, Bilans, Muscles, 3 onglets de Mesures, photos) et de la 12.17.1 (Muscu : Mon horaire plein écran, Coller avec le clavier, menus) et de la 12.17.0 (Méditation : cloche, ambiance, vibreur, respiration en paysage), puis des 12.16.5 et 12.16.6 (Intervalles : minuteur en paysage, étape en réps, chronomètre et tours, éditeur avec glisser-déposer) et de la 12.16.4 (onglet Cardio : activité partagée, GPS, Par pas / Temps et vitesse, cardio en direct sans montre) et de la 12.16.3 (accueil des étirements : ⚙ de l'Étirement libre, menu + Nouvelle) et de la 12.16.2 (Étirement libre : 5 tours puis ∞, rotation, musique, écran allumé) et de la 12.16.1 : séance d'étirements en portrait puis en paysage (rotation en cours de séance), musique (lecture, pause, piste suivante, écran éteint), écran qui reste allumé.
 1. Test réel de la 12.15.3 (aide en onglets, compteurs, animation de face, Grimoire, spam du bouton) puis des 12.15.x (Or des combats, Boutique, nouvelles valeurs) : Aimant + Écho des Extrêmes, Miroir sur un dé en Verre, Débordement, Booster avec une face rare.
 2. Test réel de la 12.14.5 : une vraie vidéo YouTube passée dans Gemini (étirements, puis musculation), boutons vidéo qui s'ouvrent au bon moment dans l'appli YouTube ; Étirement libre avec écran verrouillé.
 3. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.

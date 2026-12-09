@@ -25,3 +25,9 @@
 ## Pièges
 - Tout texte venu d'un autre joueur est échappé et filtré.
 - Signalement et blocage sont exigés par Google Play : ne pas les retirer.
+
+## Refonte 12.17.7
+- `FRS()` retire les doublons de `fr.list` (même code `c`) à chaque lecture : défis, barre d'amis, classement et fil n'affichent un ami qu'une fois.
+- `vFriends` : barre `.frlist` bord à bord ; `chCard` = `.chcard` (titre, bouton `.chgo`, historique, règles) ; `frRanking` = `.frrank` (plus de ligne « Pas encore de niveau ») ; confidentialité en `.mgrp` de `.privrow` (`fr-hide`) et `.frstop`.
+- Feuilles : `chNew` et `frCmOpen` avec `shHead` (`#chnew`, `#cmsheet`, envoi = icône `send`), détail d'un ami (`fr-who`) avec `.frx`. Le × `.btn.sm[data-act="close"]` des en-têtes `.row.between` a partout le style rond de `.fsx`.
+- Test : `tests/amis-browser.js`.
