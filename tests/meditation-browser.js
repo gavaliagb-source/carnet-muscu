@@ -58,6 +58,11 @@ async function main() {
       /* Séance libre : anneau, ambiance, fin automatique et enregistrement */
       await page.click('[data-act="med-go"]');
       await page.waitForSelector('#medplayer .medrun .string2');
+      /* 12.18.2 : 10 s pour s'installer, le cercle compte à rebours ; le toucher lance tout de suite */
+      assert.deepEqual(await page.evaluate(() => [document.querySelector('.md-num em').textContent, +document.getElementById('mdbig').textContent, !!document.querySelector('.md-hint'), medEl()]), ['Prépare-toi', 10, true, 0]);
+      await page.click('#medplayer [data-act="med-now"]');
+      assert.equal(await page.textContent('.md-num em'), 'Respire calmement');
+      assert.equal(await page.$('.md-hint'), null);
       assert.ok(await page.evaluate(() => document.body.querySelector('#medplayer').getBoundingClientRect().height >= innerHeight - 1));
       assert.match(await page.textContent('#mdrem'), /Reste 0[45]:/);
       assert.equal((await page.textContent('[data-act="med-aud"]')).trim(), 'Ambiance', 'bouton Son avec l’étiquette courte');
@@ -77,6 +82,8 @@ async function main() {
       /* Respiration guidée : phases et cercle */
       await page.click('.md-br[data-k="478"]');
       await page.waitForSelector('#mdorb');
+      assert.deepEqual(await page.evaluate(() => [document.getElementById('mdph').textContent, document.getElementById('mdcnt').textContent]), ['Prépare-toi', '10']);
+      await page.click('#medplayer [data-act="med-now"]');
       await page.evaluate(() => { medp.acc = 2000; medp.run = Date.now(); });
       await page.waitForTimeout(250);
       const a = await page.evaluate(() => ({ph: document.getElementById('mdph').textContent, sc: +getComputedStyle(document.getElementById('mdorb')).transform.split('(')[1].split(',')[0], rem: document.getElementById('mdrem').textContent}));
@@ -116,7 +123,7 @@ async function main() {
     /* Paysage : rien ne déborde, cercle et commandes visibles */
     for (const [w, h, k] of [[844, 390, 'free'], [800, 360, 'box']]) {
       const {ctx, page, errors} = await open(browser, w, h);
-      await page.evaluate(k => { setRoot('med'); render(); medStart(k); medp.acc = 3000; medp.run = Date.now(); }, k);
+      await page.evaluate(k => { setRoot('med'); render(); medStart(k); medBegin(); medp.acc = 3000; medp.run = Date.now(); }, k);
       await page.waitForTimeout(400);
       assert.deepEqual(await overflow(page), [], `paysage ${w}x${h}`);
       const v = await page.evaluate(() => { const c = document.querySelector('.string2, .md-breath').getBoundingClientRect(), p = document.querySelector('[data-act="med-pause"]').getBoundingClientRect(); return c.height > 150 && p.bottom <= innerHeight && c.bottom <= innerHeight; });

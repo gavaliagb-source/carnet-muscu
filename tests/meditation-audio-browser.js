@@ -41,14 +41,21 @@ const st = page => page.evaluate(() => { const s = MedAmb._state(); return {play
       await page.click('#medaud, .sheet [data-act="close"]').catch(() => page.evaluate(() => closeModal()));
       /* Méditation libre : ambiance 1 en fondu, voix : accueil puis détente du corps */
       await page.evaluate(() => { closeAll(); medStart('free'); });
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(900);
+      /* Préparation : ambiance qui monte, accueil dit tout de suite, chrono pas encore parti ; pause gèle le compte à rebours */
+      assert.deepEqual(await page.evaluate(() => [!!medp.prep, medEl(), _said.join()]), [true, 0, 'intro']);
+      await page.click('[data-act="med-pause"]');
+      const frozen = await page.evaluate(() => medPrepLeft()); await page.waitForTimeout(400);
+      assert.equal(await page.evaluate(() => medPrepLeft()), frozen); assert.equal((await st(page)).playing, false);
+      await page.click('[data-act="med-pause"]');
+      await page.evaluate(() => { medp.prep.left = 50; }); await page.waitForTimeout(250);
+      assert.deepEqual(await page.evaluate(() => [medp.prep, !!medp.run]), [null, true], 'départ automatique à la fin du compte à rebours');
       let s = await st(page);
       assert.ok(s.playing && s.n === 2 && s.src.endsWith('ambiance-1.mp3'), 'ambiance 1 en boucle sur 2 lecteurs');
       assert.equal(s.levels[0], .4, 'volume 50 % (fondu vers 0,4)');
-      assert.ok(await page.evaluate(() => medp.cues.map(x => x[1]).join() .startsWith('intro,scan_tete,scan_epaules,scan_dos,scan_jambes,pensee')));
+      assert.ok(await page.evaluate(() => medp.cues.map(x => x[1]).join() .startsWith('scan_tete,scan_epaules,scan_dos,scan_jambes,pensee')));
       assert.equal(await page.evaluate(() => medp.cues.at(-1).join()), '889,fin', 'phrase de fin 11 s avant la fin (15 min)');
-      await page.evaluate(() => { medp.acc = 3500; medp.run = Date.now(); }); await page.waitForTimeout(250);
-      await page.evaluate(() => { medp.acc = 28500; medp.run = Date.now(); }); await page.waitForTimeout(250);
+      await page.evaluate(() => { medp.acc = 20500; medp.run = Date.now(); }); await page.waitForTimeout(250);
       assert.deepEqual(await page.evaluate(() => _said), ['intro', 'scan_tete']);
       assert.ok(voice.includes(lang + '/intro'), 'voix dans la langue de l’appli');
       const ring = await page.evaluate(() => { const e = document.querySelector('.md-num em'), c = getComputedStyle(e); return [e.textContent, e.scrollWidth <= e.clientWidth + 1, c.textOverflow, c.fontSize]; });
@@ -84,7 +91,7 @@ const st = page => page.evaluate(() => { const s = MedAmb._state(); return {play
       assert.ok(await page.evaluate(() => _said.includes('fin')));
       await page.click('#medplayer [data-act="close"]');
       /* Respiration guidée : ambiance aussi, inspire / retiens / expire au début de chaque phase */
-      await page.evaluate(() => { _said.length = 0; medStart('box'); });
+      await page.evaluate(() => { _said.length = 0; medStart('box'); medBegin(); });
       await page.waitForTimeout(250);
       for (const ms of [4200, 8200, 12200]) { await page.evaluate(ms => { medp.acc = ms; medp.run = Date.now(); }, ms); await page.waitForTimeout(200); }
       assert.deepEqual(await page.evaluate(() => _said), ['inspire_court', 'retiens_court', 'expire_court', 'retiens_court'], 'phrases courtes sur les phases de 4 s');
