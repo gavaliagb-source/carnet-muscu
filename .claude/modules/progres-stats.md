@@ -8,6 +8,8 @@
 - `index.html` « Bilan de l'année », « Grille d'activité de l'année ».
 - Silhouettes : `MUSCLE_MAP_REGIONS`, `MUSCLE_MAP_OUTLINE`, `RECOVERY_COLORS`.
 
+- Refonte 12.17.2 : `vStats` = 4 KPIs (`sysStatsCard`, Médailles → `medals`) + 4 blocs ; `vBilans` (`bilT` : `wkRecapHtml`, `vMonth`, `vYear`), `vMuscles` (`musT` : `vBodyMap`, `vRadar`, `vMuscleRanks` ; période commune `bmP` = `radP`), `vRecTop` (`rtT` : `vRecords`, `vTopEx`) ; sous-onglets `pgSeg` + action `pg-tab`. Anciennes vues (`st-body`, `st-radar`, `murank`, `st-month`, `year`, `st-top`, `st-rec`) gardées pour les liens directs. Historique : `histAllL` (séances, étirements, méditations), `hKind`, filtre `histF` (`localStorage` `rl-hf`), `medHistCard`. Mesures : `bodyTab` (`rl-bt`), `photosTab`. Bilan de l'année fermable (`rl-yb`). `monthStats` ignore le cardio.
+
 ## Points d'entrée
 - Vues : `vHistory`, `vHistAll`, `vHistList`, `vCalendar`, `vCal2`, `vCalYear`, `vProgress`, `vExProgress`, `vRecords`, `vVolume`, `vStats`, `vRadar`, `vBodyMap`, `vTopEx`, `vMonth`, `vRecovery`, `vMuscleRanks`, `vMedals`, `vCompare`, `vYear`.
 - Records du jour : `hsPR()`.

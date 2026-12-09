@@ -622,6 +622,21 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .wfoc{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-width:32px;height:26px;padding:0 6px;font-size:14px;line-height:1}
 .bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
 .setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
+/* 12.17.2 : Profil refait (variables du thème seulement) */
+.pfhead{position:relative}.pfinfo{padding-right:34px}
+.pfcust{position:absolute;top:2px;right:2px;z-index:2;width:32px;height:32px;border-radius:50%;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);background:color-mix(in srgb,var(--card2) 80%,transparent);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.pfgrad{display:none}.pfhead.bn>.pfgrad{display:block;position:absolute;left:0;right:0;bottom:0;height:62%;border-radius:inherit;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--bg) 82%,transparent));pointer-events:none;z-index:0}
+.pfhead.bn>:not(.pfgrad):not(.pfcust){position:relative;z-index:1}.pfhead.bn .pfcust{top:8px;right:8px}
+.wcgo{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;min-height:40px}.wcgo .ico{color:var(--muted);flex:none}
+.yban{position:relative;margin-bottom:12px}.yban>.btn{border-color:var(--accent);padding-right:44px}.ybx{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:var(--card2);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.hfilt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:0 16px}.hfilt::-webkit-scrollbar{display:none}.hfilt .chip{flex:none;margin:0}
+.medh h3{margin:0 0 2px}
+.stkpi .sysstats>div[data-act]{cursor:pointer}.stkpi .sysstats span{letter-spacing:.02em;font-size:clamp(8.5px,2.55vw,10px);overflow:visible;text-overflow:clip}
+.st4{min-height:72px}.st4 .mic{display:grid;place-items:center;color:var(--accent)}.st4c{color:var(--muted);display:flex}
+.pgseg{margin-bottom:12px}.pgseg.pgsub{margin-top:-4px}.pgseg button{white-space:nowrap}
+.phh{margin:2px 0 12px;gap:10px}.phtab .phgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.phadd{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));margin-top:14px;z-index:2}
+.yrpg{padding-bottom:4px}
 /* 12.17.1 : Muscu refait (variables du thème seulement) */
 .modal.fsm{background:var(--bg);align-items:stretch}
 .sheet.fs{display:flex;flex-direction:column;max-height:none;height:100dvh;border-radius:0;border:0;padding:0;overflow:hidden}
@@ -4451,6 +4466,17 @@ const NUTRI = [['kcal', 'Calories', 'kcal'], ['prot', 'Protéines', 'g'], ['step
 function bodySeries(metric) {
   return S.body.slice().sort((a, b) => a.d.localeCompare(b.d)).map(e => ({d: e.d, v: metric === 'w' ? e.w : NUTRI.some(n => n[0] === metric) ? (e.n || {})[metric] : (e.m || {})[metric]})).filter(p => p.v != null && p.v !== '' && !isNaN(p.v));
 }
+let bodyTab = (() => { try { return localStorage.getItem('rl-bt') || 'obj'; } catch (e) { return 'obj'; } })();
+let phTabN = 30;
+function photosTab() {
+  const L = allPh().sort((a, b) => b.d.localeCompare(a.d));
+  setTimeout(phFill, 0);
+  if (Date.now() - phPullT > 60e3) { phPullT = Date.now(); cpMissing().then(m => { if (m.length) cpPull(true); }).catch(() => {}); }
+  return `<div class="phtab"><div class="row between phh"><h3 style="margin:0">${T('Photos de progrès', 'Progress photos')} (${L.length})${ib(T('Photos de progrès', 'Progress photos'), T('Tes photos sont privées. Touche une photo puis « Partager avec mes amis » pour la montrer à tes amis.', 'Your photos are private. Tap a photo, then “Share with my friends” to show it to your friends.') + '<br><br>' + T('Prends une photo toutes les 2 à 4 semaines, même pose et même lumière : c\'est la meilleure façon de voir tes progrès.', 'Take a photo every 2–4 weeks, same pose and same light: it\'s the best way to see your progress.'))}</h3>${L.length > 1 ? `<button class="btn sm" data-act="ph-cmp" data-id="${L[0].id}">${ic('repeat', 15)} ${T('Comparer', 'Compare')}</button>` : ''}</div>
+    ${L.length ? `<div class="phgrid">${L.slice(0, phTabN).map(p => `<button class="phth" data-act="ph-view" data-id="${p.id}"><img data-ph="${p.id}" alt="">${frPhShared(p.id) ? `<i class="phsh">${ic('users', 13)}</i>` : ''}<span>${new Date(p.d + 'T12:00').toLocaleDateString(LOC(), {day: 'numeric', month: 'short'})}</span></button>`).join('')}</div>${L.length > phTabN ? `<button class="btn block" data-act="ph-tabmore" style="margin-top:10px">${T(`Voir plus (${L.length - phTabN})`, `Show more (${L.length - phTabN})`)}</button>` : ''}`
+      : `<div class="empty">${T('Prends une photo toutes les 2 à 4 semaines, même pose et même lumière.', 'Take a photo every 2 to 4 weeks, same pose and same light.')}</div>`}
+    <div class="phadd"><button class="btn primary block" data-act="ph-add">${ic('camera', 18)} ${T('Ajouter une photo', 'Add a photo')}</button></div></div>`;
+}
 function vBody() {
   const ws = bodySeries('w');
   let stats = '';
@@ -4470,7 +4496,11 @@ function vBody() {
   const today = dkey(new Date());
   const lastEntry = S.body.slice().sort((a, b) => a.d.localeCompare(b.d)).pop();
   const nut = NUTRI.map(([k, l, u]) => { const pts = bodySeries(k).filter(x => Date.now() - new Date(x.d + 'T12:00') <= 7 * 864e5); return pts.length ? `<div class="stat"><span class="muted small">${l} · 7 j</span><b>${Math.round(pts.reduce((a, x) => a + +x.v, 0) / pts.length).toLocaleString(LOC())}</b><span class="muted small">${u}/jour</span></div>` : ''; }).join('');
-  return meCard() + wGoalCard(ws) + nutriCard(false) + goalWeek() + photosCard() + stats + (nut ? `<div class="row" style="margin-bottom:12px;align-items:stretch">${nut}</div>` : '') + `
+  const tabs = pgSeg('bt', bodyTab, [['obj', T('Objectif', 'Goal')], ['mes', T('Mesures', 'Measures')], ['pho', T('Photos', 'Photos')]], 'bttabs');
+  if (bodyTab === 'obj') return tabs + meCard() + wGoalCard(ws) + nutriCard(false) + goalWeek();
+  if (bodyTab === 'pho') return tabs + photosTab();
+  const BL = S.body.filter(e => e.w != null || (e.m && MEAS.some(([k]) => e.m[k] != null))).sort((a, b) => b.d.localeCompare(a.d)); /* 12.17.2 : pesées et mensurations seulement */
+  return tabs + stats + (nut ? `<div class="row" style="margin-bottom:12px;align-items:stretch">${nut}</div>` : '') + `
     <div class="bmrow">${opts.map(([k, l]) => `<button class="btn sm ${k === bodyMetric ? 'on' : ''}" data-act="bm-pick" data-k="${k}">${esc(l)}</button>`).join('')}</div>
     <div class="card" style="margin-top:12px">${pts.length ? `<canvas id="chart"></canvas>${NUTRI.some(x => x[0] === bodyMetric) ? '' : predictHtml(pts.map(p => ({d: p.d + 'T12:00', v: +p.v})), bodyMetric === 'w' ? 'body' : 'cm')}` : `<div class="empty">${T('Aucune donnée pour cette mesure.', 'No data for this measure yet.')}</div>`}</div>
     <details class="card" id="bodyNew"><summary class="nomark" style="cursor:pointer;font-weight:800;font-size:16px">＋ ${T('Nouvelle mesure', 'New measurement')}</summary>
@@ -4482,7 +4512,7 @@ function vBody() {
       <div class="grid2">${NUTRI.map(([k, l, u]) => `<div><label>${k === 'steps' ? l : `${l} (${u})`}</label><input id="bn_${k}" inputmode="numeric"></div>`).join('')}</div>
       <div class="gap"></div><button class="btn primary block" data-act="body-save">${T('Enregistrer', 'Save')}</button>
     </details>
-    ${S.body.length ? `<div class="card"><h3>${T('Historique', 'History')}</h3><ul class="exlist">${S.body.slice().sort((a, b) => b.d.localeCompare(a.d)).slice(0, 30).map(e => `<li><span>${new Date(e.d + 'T12:00').toLocaleDateString(LOC(), {day: 'numeric', month: 'short', year: 'numeric'})}</span><span class="row" style="flex:1;min-width:0;justify-content:flex-end;gap:8px"><span class="tag" style="white-space:normal;text-align:right;min-width:0">${[e.w != null ? DN(e.w) + ' ' + U() : '', ...MEAS.filter(([k]) => e.m && e.m[k] != null).map(([k, l]) => `${l.toLowerCase()} ${DN(e.m[k])}`), ...NUTRI.filter(([k]) => e.n && e.n[k] != null).map(([k, l, u]) => `${Math.round(e.n[k]).toLocaleString(LOC())} ${u}`)].filter(Boolean).join(' · ')}</span><button class="btn danger sm" style="flex:none;min-width:44px;margin-left:auto" data-act="body-del" data-id="${e.id}">✕</button></span></li>`).join('')}</ul></div>` : ''}`;
+    ${BL.length ? `<div class="card"><h3>${T('Historique des mesures', 'Measurement history')}</h3><ul class="exlist">${BL.slice(0, 30).map(e => `<li><span>${new Date(e.d + 'T12:00').toLocaleDateString(LOC(), {day: 'numeric', month: 'short', year: 'numeric'})}</span><span class="row" style="flex:1;min-width:0;justify-content:flex-end;gap:8px"><span class="tag" style="white-space:normal;text-align:right;min-width:0">${[e.w != null ? DN(e.w) + ' ' + U() : '', ...MEAS.filter(([k]) => e.m && e.m[k] != null).map(([k, l]) => `${l.toLowerCase()} ${DN(e.m[k])}`)].filter(Boolean).join(' · ')}</span><button class="btn danger sm" style="flex:none;min-width:44px;margin-left:auto" data-act="body-del" data-id="${e.id}">✕</button></span></li>`).join('')}</ul></div>` : ''}`;
 }
 /* Objectif de poids : une cible, une barre de progression et une date estimée d'après la tendance. */
 let wgPace = null;
@@ -6588,10 +6618,10 @@ function vProfile() {
       <button class="btn tile" data-act="go" data-v="stats">${IC('chart', '📈')} ${T('Statistiques', 'Statistics')}</button>
       <button class="btn tile" data-act="go" data-v="exercises">${IC('dumbbell', '🏋️')} ${T('Exercices', 'Exercises')}</button>
     </div>${GAME() ? '' : `<button class="btn tile block" style="margin-top:10px" data-act="go" data-v="medals">${IC('medal', '🏅')} ${T('Médailles', 'Medals')}</button>`}${pfHist()}`};
-  return `<div class="row pfhead${bannerCls(myCos('banner'))}" style="gap:14px;margin-bottom:16px"><button class="avatar${S.history.length ? rkFrame(GAME() ? hunter().rk : '', myFrame()) : ''}" data-act="avatar" aria-label="${T('Photo de profil', 'Profile photo')}">${S.settings.avatar ? `<img src="${S.settings.avatar}" alt="">` : esc((nm.trim()[0] || '?').toUpperCase())}<span class="cam">📷</span></button>
-      <div style="flex:1;min-width:0"><h2 style="font-size:20px;margin-bottom:0${mySet() ? ';text-shadow:0 0 12px ' + mySet().c : ''}">${esc(nm)} ${emblemOf(myCos('emblem'))}</h2>${mySet() ? `<div class="small" style="color:${mySet().c};font-weight:800">${T('Ensemble', 'Set')} ${esc(T(mySet().n[0], mySet().n[1]))}</div>` : ''}${(() => { if (!S.history.length || !GAME()) return ''; const hu = hunter(); return `<button class="rkchip" style="--rc:${hu.col}" data-act="go" data-v="medals">${rkBadgeH(hu.rk)} ${T('Niv.', 'Lv.')} ${hu.lvl} · ${clsCur() ? esc(pclName(clsCur())) : esc(hu.title)}</button><div class="small pftitle" style="--rc:${hu.col}">${esc(hu.title)}${myTitle() ? ` · <span style="white-space:nowrap">« ${esc(myTitle())} »</span>` : ''}</div>`; })()}
+  return `<div class="row pfhead${bannerCls(myCos('banner'))}" style="gap:14px;margin-bottom:16px"><span class="pfgrad" aria-hidden="true"></span><button class="pfcust" data-act="pfcust" aria-label="${T('Personnaliser le profil', 'Customize profile')}">${ic('pencil', 16)}</button><button class="avatar${S.history.length ? rkFrame(GAME() ? hunter().rk : '', myFrame()) : ''}" data-act="avatar" aria-label="${T('Photo de profil', 'Profile photo')}">${S.settings.avatar ? `<img src="${S.settings.avatar}" alt="">` : esc((nm.trim()[0] || '?').toUpperCase())}<span class="cam">📷</span></button>
+      <div class="pfinfo" style="flex:1;min-width:0"><h2 style="font-size:20px;margin-bottom:0${mySet() ? ';text-shadow:0 0 12px ' + mySet().c : ''}">${esc(nm)} ${emblemOf(myCos('emblem'))}</h2>${mySet() ? `<div class="small" style="color:${mySet().c};font-weight:800">${T('Ensemble', 'Set')} ${esc(T(mySet().n[0], mySet().n[1]))}</div>` : ''}${(() => { if (!S.history.length || !GAME()) return ''; const hu = hunter(); return `<button class="rkchip" style="--rc:${hu.col}" data-act="go" data-v="medals">${rkBadgeH(hu.rk)} ${T('Niv.', 'Lv.')} ${hu.lvl} · ${clsCur() ? esc(pclName(clsCur())) : esc(hu.title)}</button><div class="small pftitle" style="--rc:${hu.col}">${esc(hu.title)}${myTitle() ? ` · <span style="white-space:nowrap">« ${esc(myTitle())} »</span>` : ''}</div>`; })()}
       <div class="pfstats"><div><span class="muted small">${T('Séances', 'Workouts')}</span><br><b>${S.history.length}</b></div><div><span class="muted small">${T('Série', 'Streak')}</span><br><b>🔥 ${streakWeeks()} sem.</b></div><div><span class="muted small">Ce mois</span><br><b>${month}</b></div></div></div></div>${secTop('pf')}${pfOrder().filter(id => !(S.settings.pfHide || []).includes(id)).map(id => secWrap('pf', id, PFS[id]())).join('')}${secHidden('pf')}
-    ${secEdit === 'pf' ? '' : `<button class="linkbtn" style="margin:14px auto 0;display:block" data-act="pfcust">${T('Personnaliser le profil', 'Customize profile')}</button>`}`;
+`;
 }
 let histLim = 40;
 function stHistItems(x) {
@@ -6632,24 +6662,37 @@ function openStHistEdit(key) {
     <div class="row" style="margin-top:14px"><button class="btn" data-act="close">${T('Annuler', 'Cancel')}</button>
     <button class="btn primary" style="flex:1" data-act="sthist-save" data-id="${esc(x.id)}">${T('Enregistrer', 'Save')}</button></div>`);
 }
+/* 12.17.2 : toutes les activités, avec un filtre rapide (gardé sur l'appareil) */
+let histF = (() => { try { return localStorage.getItem('rl-hf') || 'all'; } catch (e) { return 'all'; } })();
+const hKind = o => o.x ? 'st' : o.m ? 'med' : o.h.exercises.length && o.h.exercises.every(e => isCardio(e)) ? 'cardio' : 'lift';
+const histAllL = () => [...S.history.map(h => ({t: h.date, h})), ...(S.stretchLog || []).map(x => ({t: x.date, x})), ...(S.medLog || []).map(m => ({t: m.date, m}))].sort((a, b) => new Date(b.t) - new Date(a.t));
+const histFilt = L => histF === 'all' ? L : L.filter(o => hKind(o) === histF);
+const histChips = () => `<div class="hfilt">${[['all', T('Tout', 'All')], ['lift', T('Muscu', 'Lifting')], ['cardio', 'Cardio'], ['st', T('Étirements', 'Stretching')], ['med', T('Méditation', 'Meditation')]].map(([k, l]) => `<button class="chip${histF === k ? ' on' : ''}" data-act="h-filt" data-k="${k}" aria-pressed="${histF === k}">${l}</button>`).join('')}</div>`;
+function medHistCard(m) {
+  const d = new Date(m.date), id = esc(m.id || m.date);
+  return `<div class="card hist medh" data-hid="${id}"><div class="row between"><div style="min-width:0"><h3>${esc(m.name || T('Méditation', 'Meditation'))}</h3>
+    <span class="muted small">${d.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})} · ${d.toLocaleTimeString(LOC(), {hour: 'numeric', minute: '2-digit'})} · ${fmtDur((+m.sec || 0) * 1000)}</span></div>
+    <button class="btn sm ghost" data-act="medh-del" data-id="${id}" aria-label="${T('Supprimer', 'Delete')}">${ic('trash', 17)}</button></div></div>`;
+}
+const histItem = (o, focus) => o.h ? histCard(o.h, o.h.id === focus) : o.x ? stHistCard(o.x, (o.x.id || o.x.date) === focus) : medHistCard(o.m);
 function pfHist() { /* 9.200 : les dernières séances directement sous le tableau de bord (au lieu d'une case) */
-  const L = [...S.history.map(h => ({t: h.date, h})), ...(S.stretchLog || []).map(x => ({t: x.date, x}))].sort((a, b) => new Date(b.t) - new Date(a.t));
-  if (!L.length) return '';
-  return `<div class="row between" style="margin:18px 0 8px;align-items:center"><p class="muted" style="margin:0">${T('Historique', 'History')}</p><button class="linkbtn small" data-act="go" data-v="history">${ic('calendar', 14)} ${T('Calendrier', 'Calendar')}</button></div>`
-    + L.slice(0, 3).map(o => o.h ? histCard(o.h) : stHistCard(o.x)).join('')
+  const all = histAllL(); if (!all.length) return '';
+  const L = histFilt(all);
+  return `<div class="row between" style="margin:18px 0 8px;align-items:center"><p class="muted" style="margin:0">${T('Historique', 'History')}</p><button class="linkbtn small" data-act="go" data-v="history">${ic('calendar', 14)} ${T('Calendrier', 'Calendar')}</button></div>${histChips()}`
+    + (L.length ? L.slice(0, 3).map(o => histItem(o)).join('') : `<p class="muted small center" style="margin:10px 0 14px">${T('Rien pour ce filtre.', 'Nothing for this filter.')}</p>`)
     + `<button class="btn block" data-act="go" data-v="history">${T(`Voir tout l'historique (${L.length})`, `See full history (${L.length})`)}</button>`;
 }
 function vHistAll() { // 9.192 : le calendrier en haut, la liste des séances en dessous
   let cal = ''; try { cal = `<div class="hcal">${vCal2()}</div>`; } catch (e) {}
-  return cal + vHistList();
+  return cal + histChips() + vHistList();
 }
 function vHistList() {
-  const L = [...S.history.map(h => ({t: h.date, h})), ...(S.stretchLog || []).map(x => ({t: x.date, x}))].sort((a, b) => new Date(b.t) - new Date(a.t));
+  const L = histFilt(histAllL());
   const focus = cur().focusWorkout;
   const limit = Math.max(histLim, focus ? L.findIndex(o => o.h?.id === focus || (o.x && (o.x.id || o.x.date) === focus)) + 1 : 0);
   const more = L.length - limit;
   return ''/* le bouton « Ajouter une séance oubliée » est déjà sous le calendrier */ +
-    (L.length ? L.slice(0, limit).map(o => o.h ? histCard(o.h, o.h.id === focus) : stHistCard(o.x, (o.x.id || o.x.date) === focus)).join('') + (more > 0 ? `<button class="btn block" data-act="hist-more">${T(`Voir plus (${more} autres)`, `Show more (${more} more)`)}</button>` : '') : `<div class="empty">${T('Aucune séance encore.', 'No workouts yet.')}<button class="btn primary sm" data-tab="train" style="margin-top:12px">${T('Démarrer une séance', 'Start a workout')}</button></div>`);
+    (L.length ? L.slice(0, limit).map(o => histItem(o, focus)).join('') + (more > 0 ? `<button class="btn block" data-act="hist-more">${T(`Voir plus (${more} autres)`, `Show more (${more} more)`)}</button>` : '') : `<div class="empty">${T('Aucune séance encore.', 'No workouts yet.')}<button class="btn primary sm" data-tab="train" style="margin-top:12px">${T('Démarrer une séance', 'Start a workout')}</button></div>`);
 }
 
 /* ---------- Statistiques ---------- */
@@ -6668,12 +6711,9 @@ function wkStats(d0) {
   const hs = S.history.filter(h => { const t = +new Date(h.date); return t >= t0 && t < t1; });
   return {n: hs.length, vol: hs.reduce((a, h) => a + sessVol(h), 0), dur: hs.reduce((a, h) => a + (+h.duration || 0), 0), pr: hs.reduce((a, h) => a + sessPRs(h).length, 0), sets: hs.reduce((a, h) => a + h.exercises.reduce((n, x) => n + work(x.sets).length, 0), 0)};
 }
-function weekRecap(auto) {
+function wkRecapHtml() {
   const d1 = weekStart(new Date()); d1.setDate(d1.getDate() - 7); const d0 = new Date(d1); d0.setDate(d0.getDate() - 7);
-  const key = dkey(d1);
-  if (auto) { if (S.settings.wkSeen === key) return; const first = !S.settings.wkSeen; S.settings.wkSeen = key; saveLocal(); if (first) return; }
   const a = wkStats(d1), b = wkStats(d0);
-  if (auto && !a.n) return;
   const end = new Date(d1); end.setDate(end.getDate() + 6);
   const fd = d => d.toLocaleDateString(LOC(), {day: 'numeric', month: 'short'});
   const dl = (x, y) => !y ? '' : x === y ? `<span class="muted small">=</span>` : `<span class="small" style="color:${x > y ? 'var(--ok)' : 'var(--warm)'}">${x > y ? '+' : '−'}${Math.abs(Math.round((x - y) / y * 100))} %</span>`;
@@ -6682,17 +6722,47 @@ function weekRecap(auto) {
     : a.n > b.n ? T('Plus de séances que la semaine d\'avant. Continue comme ça!', 'More workouts than the week before. Keep it up!')
     : a.pr ? T(`${a.pr} record${a.pr > 1 ? 's' : ''} battu${a.pr > 1 ? 's' : ''} cette semaine-là. Beau travail!`, `${a.pr} record${a.pr > 1 ? 's' : ''} broken that week. Nice work!`)
     : T('Une semaine de plus au compteur. La régularité, c\'est ce qui paie.', 'One more week in the books. Consistency is what pays off.');
-  modal(`<h2>🗓️ ${T('Ta semaine', 'Your week')}</h2><p class="muted small" style="margin-top:-4px">${fd(d1)} – ${fd(end)}${b.n ? ' · ' + T('comparée à la semaine d\'avant', 'compared to the week before') : ''}</p>
+  return {a, html: `<p class="muted small" style="margin-top:-4px">${fd(d1)} – ${fd(end)}${b.n ? ' · ' + T('comparée à la semaine d\'avant', 'compared to the week before') : ''}</p>
     <div class="row" style="margin-bottom:8px">${tile(T('Séances', 'Workouts'), a.n, dl(a.n, b.n))}${tile(T('Temps', 'Time'), hm(a.dur), dl(a.dur, b.dur))}</div>
     <div class="row" style="margin-bottom:10px">${tile('Volume', Math.round(a.vol).toLocaleString(LOC()) + ' ' + U(), dl(a.vol, b.vol))}${tile('Records', a.pr, dl(a.pr, b.pr))}</div>
-    <p class="small" style="margin:0 0 12px">${msg}</p>
+    <p class="small" style="margin:0 0 12px">${msg}</p>`};
+}
+function weekRecap(auto) {
+  const d1 = weekStart(new Date()); d1.setDate(d1.getDate() - 7);
+  const key = dkey(d1);
+  if (auto) { if (S.settings.wkSeen === key) return; const first = !S.settings.wkSeen; S.settings.wkSeen = key; saveLocal(); if (first) return; }
+  const r = wkRecapHtml();
+  if (auto && !r.a.n) return;
+  modal(`${shHead(`${ic('calendar', 20)} ${T('Ta semaine', 'Your week')}`)}${r.html}
     <button class="btn primary block" data-act="close">${T('Super!', 'Great!')}</button>`);
 }
 setTimeout(() => { try { if (S.settings.onboarded && !S.active && !modals.length && !$('#ob')) weekRecap(true); } catch (e) {} }, 2600);
 try { if (S.settings.lbOn == null && !S.settings.lbOff) S.settings.lbOn = true; } catch (e) {} // classement : tout le monde participe de base
 setTimeout(() => { try { stRestore(S.syncStretch); if (stp && cur().v === 'stretch') render(); } catch (e) {} }, 400);
-function vStats() {
-  return ((S.history.length ? sysStatsCard() : '') + `<button class="mrow" data-act="wk-recap"><span class="mic">🗓️</span><span style="flex:1"><b>${T('Bilan de la semaine', 'Weekly recap')}</b><br><span class="muted small">${T('Ta dernière semaine : séances, temps, volume et records, comparés à la semaine d\'avant.', 'Your last week: workouts, time, volume and records, compared to the week before.')}</span></span><span class="muted">›</span></button>` + STATS.map(([v, ic, t, d]) => `<button class="mrow" data-act="go" data-v="${v}"><span class="mic">${ic}</span><span style="flex:1"><b>${t}</b><br><span class="muted small">${d}</span></span><span class="muted">›</span></button>`).join(''));
+function vStats() { /* 12.17.2 : 4 KPIs (Médailles ouvre la collection) et 4 blocs */
+  const B = [['bilans', 'calendar', T('Bilans', 'Reviews'), T('Semaine, mois et bilan de l’année', 'Week, month and year review')],
+    ['muscles', 'person', T('Muscles', 'Muscles'), T('Carte thermique, radar et rangs S–E', 'Heat map, radar and S–E ranks')],
+    ['compare', 'scale', T('Comparer deux périodes', 'Compare two periods'), T('Force et volume sur 1 à 12 mois', 'Strength and volume over 1 to 12 months')],
+    ['rectop', 'trophy', T('Records & Top exercices', 'Records & top exercises'), T('Meilleures performances et favoris', 'Best performances and favorites')]];
+  return (S.history.length ? `<div class="stkpi">${sysStatsCard().replace('data-act="stat-info" data-k="med"', `data-act="go" data-v="medals" role="button" aria-label="${T('Médailles', 'Medals')}"`)}</div>` : '')
+    + B.map(([v, i, t, d]) => `<button class="mrow st4" data-act="go" data-v="${v}"><span class="mic">${ic(i, 22)}</span><span style="flex:1;min-width:0"><b>${t}</b><br><span class="muted small">${d}</span></span><span class="st4c">${ic('chevr', 18)}</span></button>`).join('');
+}
+/* Sous-onglets d'une page (Bilans, Muscles, Records, Mesures) */
+const pgSeg = (k, v, opts, cls = '') => `<div class="seg pgseg ${cls}" role="tablist">${opts.map(([x, l]) => `<button class="${String(v) === String(x) ? 'on' : ''}" role="tab" aria-selected="${String(v) === String(x)}" data-act="pg-tab" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</div>`;
+let bilT = 'wk', musT = 'map', rtT = 'rec';
+function vBilans() {
+  const body = bilT === 'mo' ? vMonth() : bilT === 'yr' ? `<div class="yrpg">${vYear()}</div>` : (() => { const r = wkRecapHtml(); return `<div class="card"><h3 style="margin:0 0 2px">${T('Ta dernière semaine', 'Your last week')}</h3>${r.html}</div>`; })();
+  return pgSeg('bil', bilT, [['wk', T('Semaine', 'Week')], ['mo', T('Mois', 'Month')], ['yr', T('Année', 'Year')]]) + body;
+}
+function vMuscles() {
+  radP = bmP;
+  const strip = h => h.replace(/^\s*<div class="seg">[\s\S]*?<\/div>/, '');
+  const body = musT === 'radar' ? strip(vRadar()) : musT === 'rank' ? vMuscleRanks() : strip(vBodyMap());
+  return pgSeg('mus', musT, [['map', T('Carte', 'Map')], ['radar', 'Radar'], ['rank', T('Rangs', 'Ranks')]])
+    + (musT === 'rank' ? '' : pgSeg('musp', bmP, [[7, T('7 jours', '7 days')], [30, T('30 jours', '30 days')], [90, T('3 mois', '3 months')]], 'pgsub')) + body;
+}
+function vRecTop() {
+  return pgSeg('rt', rtT, [['rec', T('Records', 'Records')], ['top', T('Top exercices', 'Top exercises')]]) + (rtT === 'top' ? vTopEx() : vRecords());
 }
 function statsMore() { // 9.192 : les rangs par muscle et le bilan de l'année sont dans les Statistiques
   if (!S.history.length) return ''; const sec = (k, t, body) => `<details class="card stmore"${S.settings[k] ? ' open' : ''}><summary data-act="st-more" data-k="${k}"><b>${t}</b></summary><div style="margin-top:10px">${S.settings[k] ? body() : ''}</div></details>`;
@@ -6761,7 +6831,7 @@ function monthStats(y, m) {
   const st = {n: hs.length, dur: 0, vol: 0, sets: 0, reps: 0, days: new Set(), ex: new Map()};
   hs.forEach(h => {
     st.dur += +h.duration || 0; st.vol += sessVol(h); st.reps += sessReps(h); st.days.add(dkey(h.date));
-    h.exercises.forEach(e => { const n = work(e.sets).length; st.sets += n; const k = exerciseKey(e.name); const r = st.ex.get(k) || {name: e.name, sets: 0}; r.sets += n; st.ex.set(k, r); });
+    h.exercises.forEach(e => { if (isCardio(e)) return; /* 12.17.2 : la marche ou la course ne comptent pas comme séries de muscu */ const n = work(e.sets).length; st.sets += n; const k = exerciseKey(e.name); const r = st.ex.get(k) || {name: e.name, sets: 0}; r.sets += n; st.ex.set(k, r); });
   });
   return st;
 }
@@ -6780,7 +6850,7 @@ function vMonth() {
   const a = monthStats(mon.y, mon.m), b = monthStats(mon.m ? mon.y : mon.y - 1, mon.m ? mon.m - 1 : 11);
   const title = new Date(mon.y, mon.m, 1).toLocaleDateString(LOC(), {month: 'long', year: 'numeric'});
   const dl = (x, y) => { if (!y) return ''; const pc = Math.round((x - y) / y * 100); return `<span class="small" style="white-space:nowrap;color:${pc >= 0 ? 'var(--ok)' : 'var(--danger)'}">${pc >= 0 ? '▲' : '▼'} ${Math.abs(pc)} %</span>`; };
-  const prs = [...prEvents().filter(e => { const d = new Date(e.date); return d.getFullYear() === mon.y && d.getMonth() === mon.m; }).reduce((m, e) => { const k = exerciseKey(e.name), o = m.get(k); if (!o || e1rm(e.s.w, e.s.r) > e1rm(o.s.w, o.s.r)) m.set(k, e); return m; }, new Map()).values()];
+  const prs = [...prEvents().filter(e => { const d = new Date(e.date); return d.getFullYear() === mon.y && d.getMonth() === mon.m && !isCardio({name: e.name}); }).reduce((m, e) => { const k = exerciseKey(e.name), o = m.get(k); if (!o || e1rm(e.s.w, e.s.r) > e1rm(o.s.w, o.s.r)) m.set(k, e); return m; }, new Map()).values()];
   const top = [...a.ex.values()].sort((x, y) => y.sets - x.sets).slice(0, 5);
   const mus = Object.entries(volumeBy(new Date(mon.y, mon.m, 1), new Date(mon.y, mon.m + 1, 1)).out).sort((x, y) => y[1] - x[1]).slice(0, 6);
   const mmax = Math.max(1, ...mus.map(x => x[1]));
@@ -6789,7 +6859,7 @@ function vMonth() {
     ${a.n ? `<div class="grid2">${tile('Séances', a.n, dl(a.n, b.n))}${tile('Durée totale', hm(a.dur), dl(a.dur, b.dur))}${tile('Volume', Math.round(a.vol).toLocaleString(LOC()) + ' ' + U(), dl(a.vol, b.vol))}${tile('Séries', a.sets, dl(a.sets, b.sets))}${tile('Réps', a.reps.toLocaleString(LOC()), dl(a.reps, b.reps))}${tile('Jours actifs', a.days.size, '')}</div>
     <p class="muted small">Les flèches comparent avec le mois précédent.</p>
     <div class="card"><h3>🏆 Records du mois (${prs.length})</h3>${prs.length ? prs.map(e => `<div class="row between" style="padding:5px 0"><span>${esc(e.name)}</span><span class="pr">${DN(e.s.w)}×${e.s.r}</span></div>`).join('') : '<p class="muted small">Aucun record ce mois-ci.</p>'}</div>
-    <div class="card"><h3>Exercices les plus travaillés</h3>${top.map(t => `<div class="row between" style="padding:5px 0"><span class="row" style="gap:8px">${thumb(t.name, 28)}${esc(t.name)}</span><span class="muted small">${t.sets} séries</span></div>`).join('')}</div>
+    <div class="card"><h3>Exercices les plus travaillés</h3>${top.map(t => `<div class="row between mtop" style="padding:5px 0;gap:10px"><span class="row" style="gap:8px;min-width:0;flex:1">${thumb(t.name, 28)}<span style="min-width:0">${esc(t.name)}</span></span><span class="muted small" style="white-space:nowrap;flex:none">${t.sets} ${T('séries', 'sets')}</span></div>`).join('')}</div>
     <div class="card"><h3>Muscles</h3>${mus.map(([m, v]) => `<div class="bar"><span>${esc(musN(m))}</span><div class="track"><div class="fill" style="width:${Math.max(3, v / mmax * 100)}%"></div></div><b>${f1c(v)}</b></div>`).join('')}</div>`
     : '<div class="empty">Aucune séance ce mois-ci.</div>'}`;
 }
@@ -9224,7 +9294,7 @@ function vYear() {
     ${st.gain && st.gain.pc > 0 ? `<div class="card"><span class="muted small">🚀 ${T('Ton plus gros progrès', 'Your biggest progress')}</span><h3 style="margin:4px 0">${esc(st.gain.name)}</h3><span class="small" style="color:var(--ok)">+${Math.round(st.gain.pc)} % ${T('sur ton 1RM estimé', 'on your estimated 1RM')}</span></div>` : ''}
     <div class="card"><span class="muted small">🗓️ ${T('Ton meilleur mois', 'Your best month')}</span><h3 style="margin:4px 0;text-transform:capitalize">${mName}</h3><span class="small muted">${T(`${st.months[st.bestM]} séances`, `${st.months[st.bestM]} workouts`)} · 🏅 ${T(`${st.medals} médailles gagnées cette année`, `${st.medals} medals earned this year`)}</span>
       <div class="ymonths">${st.months.map((v, i) => `<div title="${v}"><span style="height:${Math.round(v / Math.max(1, ...st.months) * 100)}%"></span><i>${new Date(y, i, 1).toLocaleDateString(LOC(), {month: 'narrow'})}</i></div>`).join('')}</div></div>
-    <button class="btn primary block" data-act="yr-share" data-y="${y}">${T('Partager mon bilan (image)', 'Share my review (image)')}</button><button class="linkbtn" style="display:block;margin:10px auto 0" data-act="yr-text" data-y="${y}">${T('Copier en texte', 'Copy as text')}</button>`;
+    <button class="btn primary block" data-act="yr-share" data-y="${y}">${T('Partager mon bilan (image)', 'Share my review (image)')}</button><button class="linkbtn" style="display:block;margin:10px auto calc(80px + env(safe-area-inset-bottom))" data-act="yr-text" data-y="${y}">${T('Copier en texte', 'Copy as text')}</button>`;
 }
 async function shareYearImage(y) {
   const st = yearStats(y), W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
@@ -9254,7 +9324,9 @@ function yearText(y) {
 function yearBanner() {
   const n = new Date(), y = n.getMonth() === 11 ? n.getFullYear() : n.getMonth() === 0 ? n.getFullYear() - 1 : null;
   if (y == null || !S.history.some(h => new Date(h.date).getFullYear() === y)) return '';
-  return `<button class="btn block" data-act="go-year" data-y="${y}" style="border-color:var(--accent);margin-bottom:12px">🎉 ${T(`Ton bilan ${y} est prêt!`, `Your ${y} review is ready!`)}</button>`;
+  let off = ''; try { off = localStorage.getItem('rl-yb') || ''; } catch (e) {}
+  if (off === String(y)) return ''; /* 12.17.2 : fermée une fois = cachée jusqu'au bilan suivant */
+  return `<div class="yban"><button class="btn block" data-act="go-year" data-y="${y}">${ic('party', 18)} ${T(`Ton bilan ${y} est prêt!`, `Your ${y} review is ready!`)}</button><button class="ybx" data-act="yb-x" data-y="${y}" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>`;
 }
 
 
@@ -10500,6 +10572,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.17.2', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Profil plus clair : un bouton ✎ pour personnaliser ta bannière, une seule entrée « Mesures, nutrition & photos » sous ton poids, et l’annonce du bilan de l’année se ferme d’un ×.", "Historique filtrable : Tout, Muscu, Cardio, Étirements ou Méditation, sur le profil comme dans Séances. Tes méditations y apparaissent aussi.", "Statistiques en 4 blocs : Bilans (semaine, mois, année), Muscles (carte, radar et rangs avec la période), Comparer deux périodes, Records & Top exercices. La case Médailles ouvre ta collection.", "Mesures et progrès en 3 onglets : Objectif, Mesures (pesées et mensurations seulement dans l’historique) et Photos.", "Le rapport mensuel ne compte plus la marche ou la course comme séries de muscu, et le bouton « Copier en texte » du bilan de l’année n’est plus caché par la barre du bas. Le questionnaire « Mes infos » garde son × à chaque étape."], en: ["Clearer profile: a ✎ button to customize your banner, a single “Measures, nutrition & photos” entry under your weight, and the year review banner closes with an ×.", "Filterable history: All, Lifting, Cardio, Stretching or Meditation, on the profile and in Workouts. Your meditations show up there too.", "Statistics in 4 blocks: Reviews (week, month, year), Muscles (map, radar and ranks with the period), Compare two periods, Records & top exercises. The Medals tile opens your collection.", "Measurements and progress in 3 tabs: Goal, Measures (only weigh-ins and measurements in the history) and Photos.", "The monthly report no longer counts walking or running as lifting sets, and the year review’s “Copy as text” button is no longer hidden by the bottom bar. The “My info” questionnaire keeps its × on every step."]},
   {v: '12.17.1', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Onglet Muscu refait dans le style des autres onglets : après ta séance, la Forme du jour tient sur une ligne ; la carte Cycle montre la séance du jour, un bouton Démarrer (ou « Séance faite · Demain : … ») et tes 7 jours sans nom coupé ; Séance IA et Séance vide côte à côte ; un seul bouton « + Nouvelle » pour les routines, dossiers et l’Assistant IA.", "Cartes de routine plus nettes : nombre d’exercices, aperçu sur deux lignes, bouton Démarrer compact.", "Mon horaire en plein écran : les 7 jours sur une ligne, OK toujours visible en bas, boutons « + Dossier » et « + Routine ».", "Assistant IA regroupé en 3 choix (importer, créer ou améliorer, analyser) avec « Coller une réponse de l’IA » en bas. Menus d’une routine et d’un dossier rangés en sections, avec « Optimiser avec l’IA ».", "Coller la version de l’IA : le clavier s’ouvre tout de suite, plus de faux bouton Coller. La séance générée ne propose plus de cardio. Titres sans empattements partout."], en: ["Lifting tab redesigned like the other tabs: after your workout, Today’s readiness fits on one line; the Cycle card shows today’s workout, a Start button (or “Workout done · Tomorrow: …”) and your 7 days with no cut-off names; AI workout and Empty workout side by side; a single “+ New” button for routines, folders and the AI assistant.", "Cleaner routine cards: exercise count, two-line preview, compact Start button.", "My schedule in full screen: all 7 days on one line, OK always visible at the bottom, “+ Folder” and “+ Routine” buttons.", "AI assistant grouped into 3 choices (import, create or improve, analyze) with “Paste an AI answer” at the bottom. Routine and folder menus sorted into sections, with “Optimize with AI”.", "Paste the AI version: the keyboard opens right away, no more fake Paste button. Generated workouts no longer suggest cardio. Sans-serif titles everywhere."]},
   {v: '12.17.0', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel onglet Méditation, à côté des Étirements : ta semaine (touche-la pour l’historique), une méditation libre de 5 à 30 minutes ou sans limite, avec une cloche douce (début et fin, ou toutes les 5 minutes) et une ambiance Lo-Fi au choix.", "Respiration guidée en un toucher : cohérence cardiaque, respiration carrée et détente 4-7-8. Un cercle lumineux gonfle et dégonfle à ton rythme, avec une petite vibration à chaque phase pour pouvoir fermer les yeux.", "Séances en plein écran, en portrait comme en paysage, écran allumé, et enregistrées dans ton historique.", "La barre Muscu, Cardio, Intervalles, Étirements, Méditation défile et se centre sur l’onglet ouvert."], en: ["New Meditation tab, next to Stretching: your week (tap it for history), free meditation from 5 to 30 minutes or with no limit, a soft bell (start and end, or every 5 minutes) and an optional Lo-Fi ambience.", "One-tap guided breathing: coherent breathing, box breathing and 4-7-8 relaxation. A glowing circle grows and shrinks with your breath, with a light vibration at each phase so you can close your eyes.", "Full-screen sessions in portrait and landscape, screen kept on, saved to your history.", "The Lifting, Cardio, Intervals, Stretching, Meditation bar scrolls and centers on the open tab."]},
   {v: '12.16.7', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouveaux historiques Cardio et Étirements : touche la carte de ta semaine pour voir tes totaux et un graphique par semaine, mois ou année, un calendrier avec l’activité de chaque jour, et le détail de tes séances.", "Cardio : la rangée d’activités laisse dépasser la suivante, pour montrer qu’on peut faire défiler."], en: ["New Cardio and Stretching histories: tap your week card to see your totals and a chart by week, month or year, a calendar showing each day's activity, and your session details.", "Cardio: the activity row lets the next one peek out, to show you can scroll."]},
@@ -11512,9 +11585,9 @@ function bodyCard() {
   const pts = ws.slice(-20).map(b => +b.w), mn = Math.min(...pts), mx = Math.max(...pts);
   const spark = pts.length > 1 ? `<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:38px;display:block;margin-top:6px"><polyline fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="${pts.map((v, i) => `${i / (pts.length - 1) * 100},${mx === mn ? 15 : 28 - (v - mn) / (mx - mn) * 26}`).join(' ')}"/></svg>` : '';
   const nPh = allPh().length;
-  return `<div class="card"><div class="row between"><div><span class="muted small">⚖️ ${T('Poids', 'Weight')}</span><br>${last ? `<b style="font-size:22px">${dec1(last.w)} ${U()}</b>${diff != null ? ` <span class="small" style="color:${diff > 0 ? 'var(--warm)' : 'var(--ok, #4ade80)'}">${diff > 0 ? '+' : ''}${dec1(diff)} ${T('en 30 j', 'in 30 d')}</span>` : ''}` : `<span class="muted">${T('Pas encore entré', 'Not entered yet')}</span>`}</div>
+  return `<div class="card wcard"><div class="row between"><div><span class="muted small">${T('Poids', 'Weight')}</span><br>${last ? `<b style="font-size:22px">${dec1(last.w)} ${U()}</b>${diff != null ? ` <span class="small" style="color:${diff > 0 ? 'var(--warm)' : 'var(--ok, #4ade80)'}">${diff > 0 ? '+' : ''}${dec1(diff)} ${T('en 30 j', 'in 30 d')}</span>` : ''}` : `<span class="muted">${T('Pas encore entré', 'Not entered yet')}</span>`}</div>
     <button class="btn sm primary" data-act="bw-quick">＋ ${T('Poids', 'Weight')}</button></div>${spark}
-    <div class="row" style="margin-top:10px"><button class="btn sm" style="flex:1" data-act="me-edit">👤 ${T('Mes infos', 'My info')}</button><button class="btn sm" style="flex:1.6" data-act="go" data-v="measures">📏 ${T('Mesures et photos', 'Measures & photos')}${nPh ? ' (' + nPh + ')' : ''}</button></div></div>`;
+    <button class="btn sm block wcgo" data-act="go" data-v="measures">${T('Mesures, nutrition & photos', 'Measures, nutrition & photos')}${nPh ? ' (' + nPh + ')' : ''}${ic('chevr', 16)}</button></div>`;
 }
 function bwQuick() {
   const ws = S.body.filter(b => b.w != null).sort((a, b) => a.d.localeCompare(b.d)), last = ws[ws.length - 1];
@@ -17364,7 +17437,7 @@ const VIEWS = {
   routine: ['Routine', () => vRoutineDetail()], redit: ['Modifier la routine', () => vRoutineEditor()],
   stats: ['Statistiques', () => vStats()], 'st-vol': ['Séries par muscle', () => vVolume()], 'st-radar': ['Répartition musculaire', () => vRadar()],
   'st-body': ['Carte des muscles', () => vBodyMap()], 'st-top': ['Principaux exercices', () => vTopEx()], 'st-rec': ['Records personnels', () => vRecords()],
-  'st-month': ['Rapport mensuel', () => vMonth()], exercises: ['Exercices', () => vExList()], exdetail: ['Exercice', () => vExDetail()],
+  'st-month': ['Rapport mensuel', () => vMonth()], bilans: [() => T('Bilans', 'Reviews'), () => vBilans()], muscles: [() => T('Muscles', 'Muscles'), () => vMuscles()], rectop: [() => T('Records & Top exercices', 'Records & top exercises'), () => vRecTop()], exercises: ['Exercices', () => vExList()], exdetail: ['Exercice', () => vExDetail()],
   measures: ['Mesures et progrès', () => vBody()], clive: ['Cardio en direct', () => vCLive()], stretch: ['Étirements', () => vStretch()], med: [() => T('Méditation', 'Meditation'), () => vMed()], ahist: [() => T(...(AH_TITLE[cur().k] || AH_TITLE.cardio)), () => vActHist()], stplay: ['Étirements', () => vStPlay()], timers: ['Intervalles', () => vTimers()], friends: ['Amis', () => vFriends()], notifs: ['Notifications', () => vNotifs()], world: ['Classement de la semaine', () => vGLeague()], cardio: ['Cardio', () => vCardio()], recov: ['Récupération', () => vRecovery()], medals: ['Médailles', () => vMedals()], murank: ['Rangs par muscle', () => vMuscleRanks()], shadows: ['Arsenal', () => vShadows()], compare: ['Comparer deux périodes', () => vCompare()], year: ['Bilan de l\'année', () => vYear()], calendar: ['Séances', () => vHistAll()], history: ['Séances', () => vHistAll()], settings: ['Réglages', () => vSettings()], setp: ['Réglages', () => vSetPage()], guild: ['Guilde', () => vGuild()], ghero: [() => T('Mon personnage', 'My character'), () => vGHero()], gquests: [() => T('Quêtes', 'Quests'), () => vGQuests()], graid: [() => T('Raid de guilde', 'Guild raid'), () => vGRaid()], gguild: [() => (S.guild && S.guild.name) || T('Ma guilde', 'My guild'), () => vGGuild()], gchat: [() => T('Chat de guilde', 'Guild chat'), () => vGChat()], gleague: [() => T('Ligues', 'Leagues'), () => vGLeague()], gseason: [() => T('Saison du mois', 'Monthly season'), () => vGSeason()], garmory: [() => T('Armurerie', 'Armory'), () => vGArmory()]
 };
 const chatBtn = () => { if (!S.guild) return ''; const k = gcUnread(); return `<button class="hbtn bellb" data-act="go" data-v="gchat" aria-label="${T('Chat de guilde', 'Guild chat')}">${IC('chat', '💬', 24)}${k ? `<b>${k > 9 ? '9+' : k}</b>` : ''}</button>`; };
@@ -17538,7 +17611,7 @@ function afterRender(c) {
   if (c.v === 'notifs') setTimeout(notifRestorePending, 0);
   if (GAME() && moonOn()) setTimeout(moonNotice, 0);
   if (c.v === 'graid' || c.v === 'guild') raidCheck();
-  if (c.v === 'st-body') {
+  if (c.v === 'st-body' || (c.v === 'muscles' && musT === 'map')) {
     const {out, max} = RC.bodyVolumeMap || bodyVolumeMap();
     paintMuscleMap(m => {
       const color = HEAT[heatLv(out[m] || 0, max)];
@@ -17550,7 +17623,7 @@ function afterRender(c) {
     paintMuscleMap(m => RECOVERY_COLORS[recoveryBand(m in f ? Math.round((1 - f[m]) * 100) : null)], recoverySelection,
       m => { recoverySelection = m; render(); });
   }
-  if (c.v === 'murank') {
+  if (c.v === 'murank' || (c.v === 'muscles' && musT === 'rank')) {
     const {res} = RC.muscleRankMap || muscleRanks();
     paintMuscleMap(m => res[m]?.rk ? ['#263044', RKC[res[m].rk]] : RECOVERY_COLORS.unknown, mrSel,
       m => { if (res[m]) { mrSel = mrSel === m ? null : m; render(); } });
@@ -18987,7 +19060,15 @@ function onClickAct0(e) {
     case 'train-more': modal(`${shHead(T('Plus', 'More'))}${mSec('', [mItem('data-act="programs"', 'book', T('Programmes connus prêts à importer', 'Popular programs ready to import'), 'chv'), deloadOn() ? '' : mItem('data-act="deload-menu"', 'feather', T('Semaine de récupération (deload)', 'Recovery week (deload)'), 'chv')])}<p class="muted small" style="margin:12px 2px 0">${T('Appuie longtemps sur une routine pour en sélectionner plusieurs, ou sur un dossier pour changer l\'ordre.', 'Long-press a routine to select several, or a folder to reorder.')}</p>`, {id: 'trmore'}); break;
     case 'prog-add': addProgram(b.dataset.k); break;
     case 'yr': yrSel = +b.dataset.y; render(); break;
-    case 'go-year': yrSel = +b.dataset.y; S.settings.stYr = 1; go('stats'); break;
+    case 'go-year': yrSel = +b.dataset.y; bilT = 'yr'; go('bilans'); break;
+    case 'yb-x': try { localStorage.setItem('rl-yb', b.dataset.y); } catch (e) {} render(); break;
+    case 'pg-tab': { const k = b.dataset.k, v = b.dataset.v;
+      if (k === 'bil') bilT = v; else if (k === 'mus') musT = v; else if (k === 'musp') { bmP = radP = +v; } else if (k === 'rt') rtT = v;
+      else if (k === 'bt') { bodyTab = v; try { localStorage.setItem('rl-bt', v); } catch (e) {} }
+      render(); window.scrollTo(0, 0); break; }
+    case 'h-filt': histF = b.dataset.k; try { localStorage.setItem('rl-hf', histF); } catch (e) {} histLim = 40; render(); break;
+    case 'ph-tabmore': phTabN += 30; render(); break;
+    case 'medh-del': if (ask(T('Supprimer cette séance de méditation?', 'Delete this meditation session?'))) { snap(); S.medLog = (S.medLog || []).filter(x => (x.id || x.date) !== b.dataset.id); save(); render(); undoToast(T('Séance supprimée', 'Session deleted')); } break;
     case 'st-more': e.preventDefault(); { const k = b.dataset.k; if (k === 'stMr' || k === 'stYr') { S.settings[k] = !S.settings[k]; saveLocal(); render(); } } break;
     case 'yr-share': shareYearImage(+b.dataset.y); break;
     case 'yr-text': shareText(yearText(+b.dataset.y)); break;
@@ -19758,7 +19839,7 @@ function obSched(rs, days) { const sc = ['rest', 'rest', 'rest', 'rest', 'rest',
 function obRender() {
   if (!obSt) return; const o = obEl(), d = obSt.d, step = obSt.steps[obSt.i], edit = obSt.mode === 'edit';
   const n = obSt.steps.filter(s => s !== 'home').length, k = obSt.steps.slice(0, obSt.i + 1).filter(s => s !== 'home').length;
-  const head = step === 'home' ? '' : `<div class="ob-hd"><button class="ob-back" data-act="${obSt.i > 0 ? 'ob-back' : 'ob-later'}" aria-label="${T('Retour', 'Back')}">${ic('back', 22)}</button>${n > 1 && step !== 'back' ? `<div class="ob-prog"><i style="width:${Math.round(k / n * 100)}%"></i></div>` : '<span style="flex:1"></span>'}${step === 'toi' ? `<button class="ob-back" data-act="ob-cancel-toi" type="button" aria-label="${T('Annuler', 'Cancel')}" title="${T('Annuler', 'Cancel')}">${ic('x', 22)}</button>` : '<span style="width:40px"></span>'}</div>`;
+  const head = step === 'home' ? '' : `<div class="ob-hd"><button class="ob-back" data-act="${obSt.i > 0 ? 'ob-back' : 'ob-later'}" aria-label="${T('Retour', 'Back')}">${ic('back', 22)}</button>${n > 1 && step !== 'back' ? `<div class="ob-prog"><i style="width:${Math.round(k / n * 100)}%"></i></div>` : '<span style="flex:1"></span>'}${step === 'toi' || edit ? `<button class="ob-back" data-act="${step === 'toi' ? 'ob-cancel-toi' : 'ob-later'}" type="button" aria-label="${step === 'toi' ? T('Annuler', 'Cancel') : T('Fermer', 'Close')}" title="${step === 'toi' ? T('Annuler', 'Cancel') : T('Fermer', 'Close')}">${ic('x', 22)}</button>` : '<span style="width:40px"></span>'}</div>`;
   const nextBtn = (lbl, extra = '') => `<div class="ob-bot">${extra}<button class="btn primary block ob-big" data-act="ob-next">${lbl}</button></div>`;
   const title = (t, s) => `<h2 class="ob-h2">${t}</h2>${s ? `<p class="ob-sub">${s}</p>` : ''}`;
   let h = '';
