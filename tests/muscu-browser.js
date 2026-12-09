@@ -42,6 +42,10 @@ async function main() {
   try {
     for (const [w, h] of [[360, 760], [390, 844]]) {
       const {ctx, page, errors} = await open(browser, w, h);
+      /* 12.17.5 : même en-tête (titre + cloche) sur les 5 sous-onglets, la barre ne bouge pas */
+      const hd = await page.evaluate(() => ['train', 'cardio', 'timers', 'stretch', 'med'].map(v => { setRoot(v); render(); return [document.getElementById('title').textContent, !!document.querySelector('header [data-v="notifs"], header .bellb'), Math.round(document.querySelector('#app .trseg').getBoundingClientRect().top)]; }));
+      assert.ok(hd.every(x => x[0] === 'Entraînement' && x[1] && x[2] === hd[0][2]), JSON.stringify(hd));
+      await page.evaluate(() => { setRoot('train'); render(); });
       /* Accueil */
       const home = await page.evaluate(() => {
         const q = s => document.querySelector('#app ' + s), cells = [...document.querySelectorAll('#app .tdc .wday')];

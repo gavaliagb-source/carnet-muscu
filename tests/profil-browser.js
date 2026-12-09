@@ -66,7 +66,8 @@ async function main() {
       const cal = await page.evaluate(() => { const c = [...document.querySelectorAll('#app .cal2 .cday.has')]; return {n: c.length, rest: !!document.querySelector('#app .calbar') && /Entraîné aujourd|jour.* de repos/.test(document.querySelector('#app .calbar').textContent),
         mixed: (c.find(x => x.querySelector('.dn').textContent === '8') || {}).getAttribute?.('style') || '', l7: (c.find(x => x.querySelector('.dn').textContent === '7') || {querySelector: () => ({})}).querySelector('.dl').textContent,
         l6: c.find(x => x.querySelector('.dn').textContent === '6').querySelector('.dl').textContent, chips: [...document.querySelectorAll('#app .calsticky .hfilt .chip')].map(x => x.textContent)}; });
-      assert.ok(!cal.rest, 'plus de « Entraîné aujourd’hui »'); assert.deepEqual(cal.chips, ['Tout', 'Muscu', 'Cardio', 'Étirements', 'Méditation']);
+      assert.ok(!cal.rest, 'plus de « Entraîné aujourd’hui »');
+      assert.ok(await page.evaluate(() => { const c = [...document.querySelectorAll('#app .calf .chip')]; return c.every(x => x.getBoundingClientRect().right <= innerWidth && x.scrollWidth <= x.clientWidth + 1); }), 'les 5 filtres tiennent sans défiler'); assert.deepEqual(cal.chips, ['Tout', 'Muscu', 'Cardio', 'Étirements', 'Méditation']);
       assert.match(cal.mixed, /conic-gradient\(var\(--c-med\)/, 'anneau de la méditation du 8');
       assert.equal(cal.l7, 'Cardio'); assert.equal(cal.l6, 'Après Upper', 'étirements seuls ce jour-là');
       await page.click('#app .calsticky [data-k="st"]');
