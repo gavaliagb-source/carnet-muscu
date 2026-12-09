@@ -37,8 +37,24 @@ LINES = {
 }
 
 
+async def make(text, voice, path, tries=5):
+    """Le service ferme parfois la connexion sans raison (erreur passagère) : on réessaie en attendant un peu plus à chaque fois."""
+    for n in range(1, tries + 1):
+        try:
+            await edge_tts.Communicate(text, voice, rate=RATE).save(path)
+            if os.path.getsize(path) > 1000:
+                return True
+            raise RuntimeError('fichier vide')
+        except Exception as e:
+            if os.path.exists(path):
+                os.remove(path)
+            print(f'  essai {n}/{tries} raté : {type(e).__name__}', flush=True)
+            await asyncio.sleep(3 * n)
+    return False
+
+
 async def main(force):
-    made = 0
+    made, failed = 0, []
     for i, (lang, voice) in enumerate(VOICES.items()):
         out = os.path.join(ROOT, lang)
         os.makedirs(out, exist_ok=True)
@@ -46,10 +62,16 @@ async def main(force):
             path = os.path.join(out, key + '.mp3')
             if os.path.exists(path) and not force:
                 continue
-            await edge_tts.Communicate(texts[i], voice, rate=RATE).save(path)
-            made += 1
-            print(f'{lang}/{key}.mp3')
+            if await make(texts[i], voice, path):
+                made += 1
+                print(f'{lang}/{key}.mp3', flush=True)
+            else:
+                failed.append(f'{lang}/{key}')
+            await asyncio.sleep(1)
     print(f'{made} fichier(s) créé(s) dans {os.path.normpath(ROOT)}')
+    if failed:
+        print('Raté(s), à relancer : ' + ', '.join(failed))
+        sys.exit(1)
 
 
 if __name__ == '__main__':
