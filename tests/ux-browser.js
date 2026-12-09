@@ -99,8 +99,8 @@ async function main() {
         items: [SI('Spine', 'Spine', 'Spine Stretch', 30)]}];
       S.history = [{id: 'push', routineId: 'push-routine', routineName: 'Push B', duration: 25,
         date: new Date(Date.now() - 3600e3).toISOString(), exercises: [{name: 'Développé couché (Barre)', sets: [{w: 100, r: 10}]}]}];
-      setRoot('profile');
-      render();
+      setRoot('profile'); calMode = 'month'; histF = 'all';
+      go('history'); /* 12.17.3 : l'historique n'est plus sur le Profil, il est sous le calendrier */
     });
     const stretch = page.locator('details[data-hid="stretch-record"]');
     assert.equal(await stretch.locator('[data-act="sthist-del"]').isVisible(), false);

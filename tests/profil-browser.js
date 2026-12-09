@@ -48,22 +48,49 @@ async function main() {
         yban: !!document.querySelector('#app .yban [data-act="yb-x"]'), chips: [...document.querySelectorAll('#app .hfilt .chip')].map(c => c.textContent), sw: document.documentElement.scrollWidth <= innerWidth}));
       assert.ok(pf.cust && !pf.oldLink, 'bouton ✎ à la place du lien du bas');
       assert.ok(!pf.meEdit); assert.equal(pf.wBtns.length, 2); assert.match(pf.wBtns[1], /^go:Mesures, nutrition & photos/);
-      assert.ok(pf.yban); assert.deepEqual(pf.chips, ['Tout', 'Muscu', 'Cardio', 'Étirements', 'Méditation']); assert.ok(pf.sw);
+      assert.ok(pf.yban); assert.ok(pf.sw);
       await page.click('#app .yban [data-act="yb-x"]');
       assert.equal(await page.$('#app .yban'), null, 'bilan fermé');
       assert.equal(await page.evaluate(() => localStorage.getItem('rl-yb')), '2026');
       await page.evaluate(() => render()); assert.equal(await page.$('#app .yban'), null, 'reste fermé');
-      /* Filtres de l'historique */
-      const kinds = async k => { await page.click(`#app .hfilt [data-k="${k}"]`); return page.$$eval('#app .card.hist h3', x => x.map(e => e.textContent)); };
-      assert.deepEqual(await kinds('cardio'), ['Cardio']);
-      assert.deepEqual(await kinds('med'), ['Cohérence cardiaque']);
-      assert.deepEqual(await kinds('st'), ['Après Upper']);
-      assert.ok((await kinds('lift')).every(n => /A$/.test(n)));
-      await page.evaluate(() => go('history'));
-      assert.equal(await page.$eval('#app .hfilt .chip.on', e => e.dataset.k), 'lift', 'filtre gardé dans Séances');
-      assert.ok((await page.$$eval('#app .card.hist h3', x => x.map(e => e.textContent))).every(n => /A$/.test(n)));
-      await page.click('#app .hfilt [data-k="all"]');
-      assert.equal(await page.$$eval('#app .card.hist', x => x.length), 8);
+      /* Profil : la semaine remplace l'historique */
+      assert.equal(await page.$('#app .hfilt'), null, 'plus d’historique sur le Profil');
+      const wk = await page.evaluate(() => ({n: document.querySelectorAll('#app .pfwk .pfwk-d > span').length, sub: document.querySelector('#app .pfwk-h .muted').textContent, on: [...document.querySelectorAll('#app .pfwk .pfwk-d > span.on')].length}));
+      assert.equal(wk.n, 7); assert.match(wk.sub, /^2 activités · 35 min/); assert.equal(wk.on, 2, 'cardio lundi, méditation mardi');
+      await page.click('#app .pfwk');
+      assert.deepEqual(await page.evaluate(() => [cur().v, calMode]), ['history', 'week']);
+      assert.equal(await page.$$eval('#app .calwk .cday', x => x.length), 7);
+      /* Calendrier : anneaux, filtres, texte, haut fixe */
+      await page.evaluate(() => { calMode = 'month'; render(); window.scrollTo(0, 0); });
+      const cal = await page.evaluate(() => { const c = [...document.querySelectorAll('#app .cal2 .cday.has')]; return {n: c.length, rest: !!document.querySelector('#app .calbar') && /Entraîné aujourd|jour.* de repos/.test(document.querySelector('#app .calbar').textContent),
+        mixed: (c.find(x => x.querySelector('.dn').textContent === '8') || {}).getAttribute?.('style') || '', l7: (c.find(x => x.querySelector('.dn').textContent === '7') || {querySelector: () => ({})}).querySelector('.dl').textContent,
+        l6: c.find(x => x.querySelector('.dn').textContent === '6').querySelector('.dl').textContent, chips: [...document.querySelectorAll('#app .calsticky .hfilt .chip')].map(x => x.textContent)}; });
+      assert.ok(!cal.rest, 'plus de « Entraîné aujourd’hui »'); assert.deepEqual(cal.chips, ['Tout', 'Muscu', 'Cardio', 'Étirements', 'Méditation']);
+      assert.match(cal.mixed, /conic-gradient\(var\(--c-med\)/, 'anneau de la méditation du 8');
+      assert.equal(cal.l7, 'Cardio'); assert.equal(cal.l6, 'Après Upper', 'étirements seuls ce jour-là');
+      await page.click('#app .calsticky [data-k="st"]');
+      assert.deepEqual(await page.$$eval('#app .cal2 .cday.has .dl', x => x.map(e => e.textContent)), ['Après Upper'], 'filtre : nom de l’étirement');
+      await page.click('#app .calsticky [data-k="lift"]');
+      assert.ok((await page.$$eval('#app .cal2 .cday.has .dl', x => x.map(e => e.textContent))).every(t => /A$/.test(t)), 'filtre Muscu : noms des séances');
+      assert.ok((await page.$$eval('#app .cal2 .cday.has', x => x.map(e => e.getAttribute('style')))).every(st => /var\(--c-lift\)/.test(st)));
+      assert.ok((await page.$$eval('#app .card.hist h3', x => x.map(e => e.textContent))).every(n => /A$/.test(n)), 'liste filtrée');
+      await page.click('#app .calsticky [data-k="all"]');
+      const stick = await page.evaluate(() => { window.scrollTo(0, 600); const r = document.querySelector('#app .calsticky').getBoundingClientRect(), h = document.querySelector('header').getBoundingClientRect(); return Math.abs(r.top - h.bottom) <= 1; });
+      assert.ok(stick, 'série, filtres et jours restent sous l’en-tête');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.click('#app .cal2 .cday.has[data-d="2026-12-08"]');
+      assert.deepEqual(await page.$$eval('#calday .card.hist h3', x => x.map(e => e.textContent)), ['Cohérence cardiaque']);
+      await page.evaluate(() => closeAll());
+      /* Affichage : Aujourd'hui | Semaine | Mois | Année */
+      await page.click('header [data-act="cal-mode"]');
+      assert.deepEqual(await page.$$eval('#calmode .mitem', x => x.map(e => e.dataset.m)), ['day', 'week', 'month', 'year']);
+      await page.click('#calmode [data-m="day"]');
+      assert.match(await page.textContent('#app .calbig'), /5 min/); assert.equal(await page.$$eval('#app .card.hist', x => x.length), 1);
+      await page.click('#app [data-act="cal-off"][data-d="-1"]');
+      assert.match(await page.textContent('#app .calnav h3'), /Hier/); assert.match(await page.textContent('#app .calbig'), /30 min/);
+      await page.evaluate(() => { calMode = 'year'; calOff = 0; render(); });
+      assert.ok(await page.$('#app .ymg i.has[style*="conic-gradient"], #app .ymg i.has[style*="--c-"]'));
+      await page.evaluate(() => { calMode = 'month'; render(); });
       /* Statistiques */
       await page.evaluate(() => { setRoot('profile'); render(); go('stats'); });
       const st = await page.evaluate(() => { const sp = [...document.querySelectorAll('#app .sysstats span')]; return {cut: sp.filter(s => s.scrollWidth > s.clientWidth + 1).length, med: sp[3].textContent, blocks: [...document.querySelectorAll('#app .st4')].map(b => b.dataset.v)}; });
@@ -125,7 +152,7 @@ async function main() {
       await page.evaluate(() => { bodyTab = 'obj'; go('measures'); });
       assert.deepEqual(await page.$$eval('#app .bttabs button', b => b.map(x => x.textContent)), ['Goal', 'Measures', 'Photos']);
       assert.deepEqual(errors, []); await ctx.close(); }
-    console.log('Profil : accueil, filtres, Statistiques, Bilans, Muscles, Records, Mesures (3 onglets), questionnaire vérifiés (360 et 390 px, fr et en).');
+    console.log('Profil : accueil, semaine, calendrier (anneaux, filtres, 4 vues, haut fixe), Statistiques, Bilans, Muscles, Records, Mesures (3 onglets), questionnaire vérifiés (360 et 390 px, fr et en).');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

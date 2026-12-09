@@ -288,7 +288,7 @@ button.chip{cursor:pointer}
 .wd7{position:sticky;top:calc(52px + var(--sat));z-index:3;background:var(--bg);margin:0;padding:6px 0}
 .mtitle{margin:26px 0 12px;text-transform:capitalize;font-size:22px;font-weight:800;letter-spacing:-.3px;scroll-margin-top:calc(150px + var(--sat))}
 .cal2{gap:0 !important}
-.calsticky{position:sticky;top:calc(52px + var(--sat));z-index:3;background:var(--bg);margin:-16px -16px 0}
+.calsticky{position:sticky;top:var(--hdh,calc(52px + var(--sat)));z-index:3;background:var(--bg);margin:-16px -16px 0}
 .calbar{display:flex;border-bottom:1px solid var(--line)}.calbar>div{flex:1;text-align:center;padding:12px 6px;font-size:14px;min-width:0}.calbar>div+div{border-left:1px solid var(--line)}
 .calwd{display:grid;grid-template-columns:repeat(7,1fr);padding:9px 16px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px;text-align:center}
 .calmore{display:block;margin:14px auto 0;background:none;border:0;color:var(--muted);font-size:13px}
@@ -300,14 +300,14 @@ button.chip{cursor:pointer}
 .ymon b{display:block;font-size:14px;margin-bottom:6px;text-transform:capitalize}
 .ymg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .ymg i{aspect-ratio:1/1;border-radius:50%;font-style:normal;font-size:8px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
-.ymg i.has{background:var(--accent);color:var(--accent-ink);font-weight:700}.ymg i.today{color:var(--accent);font-weight:800}
+.ymg i.has{color:var(--bg);font-weight:700}.ymg i.today{color:var(--accent);font-weight:800}
 .ymon .yc{display:block;font-size:11px;color:var(--muted);margin-top:5px}
 .cal2{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:8px}
 .cday{background:none;border:0;border-top:1px solid var(--line);color:var(--text);padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:72px;min-width:0;border-radius:0}
 .cday .dn{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px}
-.cday.has .dn{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.cday.has .dn{position:relative;font-weight:700;color:var(--text)}.cday.has .dn::before{content:'';position:absolute;inset:0;border-radius:50%;background:var(--ring);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px))}
 .cday.today:not(.has) .dn{color:var(--accent);font-weight:700}
-.cday.today.has .dn{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
+.cday.today .dn{color:var(--accent);font-weight:800}
 .wstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 4px}
 .wday{background:var(--card2);border:0;border-radius:8px;padding:6px 2px;text-align:center;font:inherit;font-size:11px;color:var(--text);min-width:0;cursor:pointer}.wday:not([data-act]){cursor:default}.wday[data-act]:active{filter:brightness(1.25)}
 .tlink{cursor:pointer}.tlink .chev{color:var(--muted);font-weight:400;margin-left:4px}
@@ -617,11 +617,29 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .prex{font-weight:700;font-size:15px;margin-top:6px}.prbig{font-size:34px;font-weight:900;color:#f5c542;letter-spacing:.5px;margin:2px 0 10px;text-shadow:0 0 18px #f5c54266}
 .prch{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card2);border:1.5px solid #a78bfa;border-radius:14px;padding:8px 12px}.prch small{display:block;color:var(--muted);font-size:12px}
 .moonb{display:flex;gap:10px;align-items:center;border:1.5px solid #a78bfa;background:color-mix(in srgb,#a78bfa 12%,var(--card));border-radius:14px;padding:10px 12px;margin-bottom:12px}.moonb .mn{width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f5f3ff,#c4b5fd 55%,#7c3aed);box-shadow:0 0 14px #a78bfa}.moonb b{color:#c4b5fd}.moonb small{display:block;color:var(--muted);font-size:12px}
-.hcal .calsticky{position:static}.hcal{margin-bottom:14px}
+.hcal{margin-bottom:14px}.hcl{margin-top:14px}
 .ob-gsec{margin-top:10px;background:transparent!important;border:1px solid var(--line)!important;color:var(--text)!important;box-shadow:none!important}.svcard{border:1.5px solid #60a5fa;background:color-mix(in srgb,#60a5fa 10%,var(--card));border-radius:14px;padding:12px;margin-top:12px;text-align:left}
 .wfoc{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-width:32px;height:26px;padding:0 6px;font-size:14px;line-height:1}
 .bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
 .setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
+/* 12.17.3 : calendrier aux 4 activités (couleurs des catégories ; muscu = accent du thème) */
+:root{--c-lift:var(--accent);--c-cardio:#fb923c;--c-st:#60a5fa;--c-med:#a78bfa}
+.calbar>div{display:flex;align-items:center;justify-content:center;gap:6px}.calbar .ico{color:#fb923c}
+.calf{padding:8px 16px 0;border-bottom:1px solid var(--line)}.calf .hfilt{margin:0 -16px;padding:0 16px 8px}
+.calleg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:10px 0 2px;font-size:12px;color:var(--muted)}.calleg span{display:inline-flex;align-items:center;gap:5px}.calleg span.off{opacity:.4}.calleg i{width:9px;height:9px;border-radius:50%}
+.calnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.calnav h3{margin:0;text-align:center;flex:1}.calnav h3::first-letter{text-transform:uppercase}
+.calwk{margin:0 0 12px}.calwk .cday{border-top:0}
+.calday{display:flex;align-items:center;gap:16px}.calbig{position:relative;flex:none;width:112px;height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.calbig::before{content:'';position:absolute;inset:0;border-radius:50%;background:var(--ring);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px))}.calbig b{font-size:19px}
+.calsps{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.calsp{display:flex;align-items:center;gap:8px;font-size:14px}.calsp i{flex:none;width:10px;height:10px;border-radius:50%}.calsp span{flex:1;min-width:0}.calsp b{white-space:nowrap}
+.mitem.mon{color:var(--accent)}.mitem.mon>.ico{color:var(--accent)}
+.pfwk{display:block;width:100%;text-align:left;font:inherit;color:var(--text);cursor:pointer;margin-top:18px}
+.pfwk-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.pfwk-h>span{display:flex;flex-direction:column;gap:2px}.pfwk-h>.ico{color:var(--muted);flex:none}
+.pfwk-d{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:12px}
+.pfwk-d>span{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}.pfwk-d small{font-size:11px;color:var(--muted)}
+.pfwk-d i{position:relative;font-style:normal;width:clamp(32px,9vw,38px);height:clamp(32px,9vw,38px);display:grid;place-items:center;font-size:14px;color:var(--muted)}
+.pfwk-d .on i{color:var(--text);font-weight:700}.pfwk-d .td i{color:var(--accent);font-weight:800}
+.pfwk-d .on i::before{content:'';position:absolute;inset:0;border-radius:50%;background:var(--ring);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px))}
 /* 12.17.2 : Profil refait (variables du thème seulement) */
 .pfhead{position:relative}.pfinfo{padding-right:34px}
 .pfcust{position:absolute;top:2px;right:2px;z-index:2;width:32px;height:32px;border-radius:50%;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);background:color-mix(in srgb,var(--card2) 80%,transparent);color:var(--muted);display:grid;place-items:center;cursor:pointer}
@@ -6617,7 +6635,7 @@ function vProfile() {
     <div class="grid2">
       <button class="btn tile" data-act="go" data-v="stats">${IC('chart', '📈')} ${T('Statistiques', 'Statistics')}</button>
       <button class="btn tile" data-act="go" data-v="exercises">${IC('dumbbell', '🏋️')} ${T('Exercices', 'Exercises')}</button>
-    </div>${GAME() ? '' : `<button class="btn tile block" style="margin-top:10px" data-act="go" data-v="medals">${IC('medal', '🏅')} ${T('Médailles', 'Medals')}</button>`}${pfHist()}`};
+    </div>${GAME() ? '' : `<button class="btn tile block" style="margin-top:10px" data-act="go" data-v="medals">${IC('medal', '🏅')} ${T('Médailles', 'Medals')}</button>`}${S.history.length || (S.stretchLog || []).length || (S.medLog || []).length ? pfWeek() : ''}`};
   return `<div class="row pfhead${bannerCls(myCos('banner'))}" style="gap:14px;margin-bottom:16px"><span class="pfgrad" aria-hidden="true"></span><button class="pfcust" data-act="pfcust" aria-label="${T('Personnaliser le profil', 'Customize profile')}">${ic('pencil', 16)}</button><button class="avatar${S.history.length ? rkFrame(GAME() ? hunter().rk : '', myFrame()) : ''}" data-act="avatar" aria-label="${T('Photo de profil', 'Profile photo')}">${S.settings.avatar ? `<img src="${S.settings.avatar}" alt="">` : esc((nm.trim()[0] || '?').toUpperCase())}<span class="cam">📷</span></button>
       <div class="pfinfo" style="flex:1;min-width:0"><h2 style="font-size:20px;margin-bottom:0${mySet() ? ';text-shadow:0 0 12px ' + mySet().c : ''}">${esc(nm)} ${emblemOf(myCos('emblem'))}</h2>${mySet() ? `<div class="small" style="color:${mySet().c};font-weight:800">${T('Ensemble', 'Set')} ${esc(T(mySet().n[0], mySet().n[1]))}</div>` : ''}${(() => { if (!S.history.length || !GAME()) return ''; const hu = hunter(); return `<button class="rkchip" style="--rc:${hu.col}" data-act="go" data-v="medals">${rkBadgeH(hu.rk)} ${T('Niv.', 'Lv.')} ${hu.lvl} · ${clsCur() ? esc(pclName(clsCur())) : esc(hu.title)}</button><div class="small pftitle" style="--rc:${hu.col}">${esc(hu.title)}${myTitle() ? ` · <span style="white-space:nowrap">« ${esc(myTitle())} »</span>` : ''}</div>`; })()}
       <div class="pfstats"><div><span class="muted small">${T('Séances', 'Workouts')}</span><br><b>${S.history.length}</b></div><div><span class="muted small">${T('Série', 'Streak')}</span><br><b>🔥 ${streakWeeks()} sem.</b></div><div><span class="muted small">Ce mois</span><br><b>${month}</b></div></div></div></div>${secTop('pf')}${pfOrder().filter(id => !(S.settings.pfHide || []).includes(id)).map(id => secWrap('pf', id, PFS[id]())).join('')}${secHidden('pf')}
@@ -6683,8 +6701,8 @@ function pfHist() { /* 9.200 : les dernières séances directement sous le table
     + `<button class="btn block" data-act="go" data-v="history">${T(`Voir tout l'historique (${L.length})`, `See full history (${L.length})`)}</button>`;
 }
 function vHistAll() { // 9.192 : le calendrier en haut, la liste des séances en dessous
-  let cal = ''; try { cal = `<div class="hcal">${vCal2()}</div>`; } catch (e) {}
-  return cal + histChips() + vHistList();
+  let cal = ''; try { cal = vCal2(); } catch (e) {}
+  return `<div class="hcal">${cal}${calMode === 'day' || calMode === 'week' ? '' : `<div class="hcl">${vHistList()}</div>`}</div>`; /* 12.17.3 : un seul bloc, pour que la barre du haut reste collée aussi sur la liste */
 }
 function vHistList() {
   const L = histFilt(histAllL());
@@ -10572,6 +10590,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.17.3', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Calendrier en couleurs : chaque jour a un anneau partagé selon le temps passé en muscu (vert), cardio (orange), étirements (bleu) et méditation (violet).", "Filtres Tout, Muscu, Cardio, Étirements et Méditation dans le calendrier : avec un filtre, seuls ces jours s’affichent, avec le nom de l’activité sous la date.", "Nouvel affichage Aujourd’hui et Semaine, en plus de Mois et Année. La série de semaines, les filtres et les jours restent en haut quand tu défiles.", "Sur le Profil, l’historique laisse la place à « Cette semaine » : tes 7 jours en couleurs, touche-la pour ouvrir le calendrier."], en: ["Color calendar: each day has a ring split by the time spent lifting (green), on cardio (orange), stretching (blue) and meditating (purple).", "All, Lifting, Cardio, Stretching and Meditation filters in the calendar: with a filter, only those days show, with the activity name under the date.", "New Today and Week views, next to Month and Year. Your week streak, the filters and the weekdays stay at the top as you scroll.", "On the Profile, the history makes way for “This week”: your 7 days in color, tap it to open the calendar."]},
   {v: '12.17.2', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Profil plus clair : un bouton ✎ pour personnaliser ta bannière, une seule entrée « Mesures, nutrition & photos » sous ton poids, et l’annonce du bilan de l’année se ferme d’un ×.", "Historique filtrable : Tout, Muscu, Cardio, Étirements ou Méditation, sur le profil comme dans Séances. Tes méditations y apparaissent aussi.", "Statistiques en 4 blocs : Bilans (semaine, mois, année), Muscles (carte, radar et rangs avec la période), Comparer deux périodes, Records & Top exercices. La case Médailles ouvre ta collection.", "Mesures et progrès en 3 onglets : Objectif, Mesures (pesées et mensurations seulement dans l’historique) et Photos.", "Le rapport mensuel ne compte plus la marche ou la course comme séries de muscu, et le bouton « Copier en texte » du bilan de l’année n’est plus caché par la barre du bas. Le questionnaire « Mes infos » garde son × à chaque étape."], en: ["Clearer profile: a ✎ button to customize your banner, a single “Measures, nutrition & photos” entry under your weight, and the year review banner closes with an ×.", "Filterable history: All, Lifting, Cardio, Stretching or Meditation, on the profile and in Workouts. Your meditations show up there too.", "Statistics in 4 blocks: Reviews (week, month, year), Muscles (map, radar and ranks with the period), Compare two periods, Records & top exercises. The Medals tile opens your collection.", "Measurements and progress in 3 tabs: Goal, Measures (only weigh-ins and measurements in the history) and Photos.", "The monthly report no longer counts walking or running as lifting sets, and the year review’s “Copy as text” button is no longer hidden by the bottom bar. The “My info” questionnaire keeps its × on every step."]},
   {v: '12.17.1', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Onglet Muscu refait dans le style des autres onglets : après ta séance, la Forme du jour tient sur une ligne ; la carte Cycle montre la séance du jour, un bouton Démarrer (ou « Séance faite · Demain : … ») et tes 7 jours sans nom coupé ; Séance IA et Séance vide côte à côte ; un seul bouton « + Nouvelle » pour les routines, dossiers et l’Assistant IA.", "Cartes de routine plus nettes : nombre d’exercices, aperçu sur deux lignes, bouton Démarrer compact.", "Mon horaire en plein écran : les 7 jours sur une ligne, OK toujours visible en bas, boutons « + Dossier » et « + Routine ».", "Assistant IA regroupé en 3 choix (importer, créer ou améliorer, analyser) avec « Coller une réponse de l’IA » en bas. Menus d’une routine et d’un dossier rangés en sections, avec « Optimiser avec l’IA ».", "Coller la version de l’IA : le clavier s’ouvre tout de suite, plus de faux bouton Coller. La séance générée ne propose plus de cardio. Titres sans empattements partout."], en: ["Lifting tab redesigned like the other tabs: after your workout, Today’s readiness fits on one line; the Cycle card shows today’s workout, a Start button (or “Workout done · Tomorrow: …”) and your 7 days with no cut-off names; AI workout and Empty workout side by side; a single “+ New” button for routines, folders and the AI assistant.", "Cleaner routine cards: exercise count, two-line preview, compact Start button.", "My schedule in full screen: all 7 days on one line, OK always visible at the bottom, “+ Folder” and “+ Routine” buttons.", "AI assistant grouped into 3 choices (import, create or improve, analyze) with “Paste an AI answer” at the bottom. Routine and folder menus sorted into sections, with “Optimize with AI”.", "Paste the AI version: the keyboard opens right away, no more fake Paste button. Generated workouts no longer suggest cardio. Sans-serif titles everywhere."]},
   {v: '12.17.0', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel onglet Méditation, à côté des Étirements : ta semaine (touche-la pour l’historique), une méditation libre de 5 à 30 minutes ou sans limite, avec une cloche douce (début et fin, ou toutes les 5 minutes) et une ambiance Lo-Fi au choix.", "Respiration guidée en un toucher : cohérence cardiaque, respiration carrée et détente 4-7-8. Un cercle lumineux gonfle et dégonfle à ton rythme, avec une petite vibration à chaque phase pour pouvoir fermer les yeux.", "Séances en plein écran, en portrait comme en paysage, écran allumé, et enregistrées dans ton historique.", "La barre Muscu, Cardio, Intervalles, Étirements, Méditation défile et se centre sur l’onglet ouvert."], en: ["New Meditation tab, next to Stretching: your week (tap it for history), free meditation from 5 to 30 minutes or with no limit, a soft bell (start and end, or every 5 minutes) and an optional Lo-Fi ambience.", "One-tap guided breathing: coherent breathing, box breathing and 4-7-8 relaxation. A glowing circle grows and shrinks with your breath, with a light vibration at each phase so you can close your eyes.", "Full-screen sessions in portrait and landscape, screen kept on, saved to your history.", "The Lifting, Cardio, Intervals, Stretching, Meditation bar scrolls and centers on the open tab."]},
@@ -17361,42 +17380,96 @@ async function frLanding(code) {
 }
 
 /* ---------- Calendrier façon Hevy ---------- */
-let calMonths = 1, calMode = 'month', calYear = new Date().getFullYear();
+/* 12.17.3 : 4 activités dans le calendrier. Chaque jour actif a un anneau partagé selon le temps de chaque activité
+   (muscu, cardio, étirements, méditation : --c-lift, --c-cardio, --c-st, --c-med). Filtre commun avec l'historique (histF).
+   Affichage : day (Aujourd'hui), week, month, year ; calOff = décalage en jours (day) ou en semaines (week). */
+let calMonths = 1, calMode = 'month', calYear = new Date().getFullYear(), calOff = 0;
+const ACT_K = ['lift', 'cardio', 'st', 'med'];
+const ACT_N = () => ({lift: T('Muscu', 'Lifting'), cardio: 'Cardio', st: T('Étirements', 'Stretching'), med: T('Méditation', 'Meditation')});
 const calWd = () => { const a = isEN() ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']; return sunFirst() ? [a[6], ...a.slice(0, 6)] : a; };
-const calByDay = () => { const o = {}; S.history.forEach(h => { const k = dkey(h.date); (o[k] = o[k] || []).push(h); }); return o; };
+function actByDay() { /* {jour: {lift, cardio, st, med (minutes), items: [{t, kind, n, o}]}} */
+  const o = {}, put = (k, kind, min, it) => { const d = o[k] || (o[k] = {lift: 0, cardio: 0, st: 0, med: 0, items: []}); d[kind] += min; it.kind = it.kind || kind; d.items.push(it); };
+  S.history.forEach(h => { const k = dkey(h.date), dur = Math.max(1, +h.duration || 0), all = hKind({h}) === 'cardio';
+    const cm = all ? dur : Math.min(dur * .8, h.exercises.filter(e => isCardio(e)).reduce((a, e) => a + e.sets.filter(x => x.u === 'c').reduce((b, x) => b + (+x.r || 0), 0), 0));
+    if (cm > 0) put(k, 'cardio', cm, all ? {t: h.date, n: h.routineName, o: {t: h.date, h}} : {t: h.date, n: h.routineName, o: {t: h.date, h}, part: 1});
+    if (!all) put(k, 'lift', dur - cm, {t: h.date, n: h.routineName, o: {t: h.date, h}}); });
+  (S.stretchLog || []).forEach(x => put(dkey(x.date), 'st', Math.max(1, (+x.sec || 0) / 60), {t: x.date, n: x.name || T('Étirements', 'Stretching'), o: {t: x.date, x}}));
+  (S.medLog || []).forEach(m => put(dkey(m.date), 'med', Math.max(1, (+m.sec || 0) / 60), {t: m.date, n: m.name || T('Méditation', 'Meditation'), o: {t: m.date, m}}));
+  Object.values(o).forEach(d => d.items.sort((a, b) => new Date(a.t) - new Date(b.t)));
+  return o;
+}
+const calOn = d => !!d && (histF === 'all' ? ACT_K.some(k => d[k] > 0) : d[histF] > 0);
+function calRing(d) { /* anneau : parts au prorata du temps, ou plein si un filtre est actif */
+  if (!calOn(d)) return '';
+  if (histF !== 'all') return `var(--c-${histF})`;
+  const tot = ACT_K.reduce((a, k) => a + d[k], 0); let acc = 0;
+  return `conic-gradient(${ACT_K.filter(k => d[k] > 0).map(k => { const a = acc / tot * 360; acc += d[k]; return `var(--c-${k}) ${a.toFixed(1)}deg ${(acc / tot * 360).toFixed(1)}deg`; }).join(',')})`;
+}
+function calLabel(d) { /* muscu d'abord ; avec un filtre, le nom de cette activité */
+  const its = calItems(d);
+  const main = histF !== 'all' ? its[0] : its.find(it => it.kind === 'lift') || its.slice().sort((a, b) => d[b.kind] - d[a.kind])[0];
+  return main ? esc(main.n) + (its.length > 1 ? ' +' + (its.length - 1) : '') : '';
+}
+const calItems = (d, f = histF) => d ? d.items.filter(it => it.o && (f === 'all' ? !it.part : it.kind === f)) : [];
 function calMaxMonths() {
-  if (!S.history.length) return 1;
-  const o = new Date(Math.min(...S.history.map(h => +new Date(h.date)))), n = new Date();
+  const ts = [...S.history, ...(S.stretchLog || []), ...(S.medLog || [])].map(h => +new Date(h.date)).filter(Boolean);
+  if (!ts.length) return 1;
+  const o = new Date(Math.min(...ts)), n = new Date();
   return (n.getFullYear() - o.getFullYear()) * 12 + n.getMonth() - o.getMonth() + 1;
 }
+const calLegend = () => `<div class="calleg">${ACT_K.map(k => `<span class="${histF === 'all' || histF === k ? '' : 'off'}"><i style="background:var(--c-${k})"></i>${ACT_N()[k]}</span>`).join('')}</div>`;
 function calBar(withWd) {
-  const rd = restDays(), sw = streakWeeks();
-  const rest = rd == null ? T('Aucune séance', 'No workouts') : rd === 0 ? T('Entraîné aujourd\'hui', 'Trained today') : isEN() ? `${rd} rest day${rd > 1 ? 's' : ''}` : `${rd} jour${rd > 1 ? 's' : ''} de repos`;
-  const ser = isEN() ? `Streak: <b>${sw}</b> week${sw > 1 ? 's' : ''}` : `Série de <b>${sw}</b> semaine${sw > 1 ? 's' : ''}`;
-  return `<div class="calsticky"><div class="calbar"><div>🔥 ${ser}</div><div>🌙 ${rest}</div></div>${withWd ? `<div class="calwd">${calWd().map(d => `<span>${d}</span>`).join('')}</div>` : ''}</div>`;
+  const sw = streakWeeks(), ser = isEN() ? `Streak: <b>${sw}</b> week${sw > 1 ? 's' : ''}` : `Série de <b>${sw}</b> semaine${sw > 1 ? 's' : ''}`;
+  return `<div class="calsticky"><div class="calbar"><div>${ic('flame', 18)} ${ser}</div></div><div class="calf">${histChips()}</div>${withWd ? `<div class="calwd">${calWd().map(d => `<span>${d}</span>`).join('')}</div>` : ''}</div>`;
+}
+function calCell(k, d, num, today, cls = '') {
+  const on = calOn(d);
+  return `<button class="cday ${on ? 'has' : ''} ${k === today ? 'today' : ''} ${cls}" ${on ? `data-act="cal2-day" data-d="${k}" style="--ring:${calRing(d)}"` : 'tabindex="-1"'}><span class="dn">${num}</span>${on ? `<span class="dl">${calLabel(d)}</span>` : ''}</button>`;
 }
 function vCal2() {
   if (calMode === 'year') return vCalYear();
-  const byDay = calByDay(), max = calMaxMonths();
+  if (calMode === 'day') return vCalDay();
+  if (calMode === 'week') return vCalWeek();
+  const byDay = actByDay(), max = calMaxMonths();
   if (calMonths > max) calMonths = Math.max(1, max);
-  let h = calBar(true) + (calMonths < max ? `<button class="calmore" id="calmore" data-act="cal-more">${T('Afficher les mois précédents', 'Show previous months')}</button>` : '');
+  let h = calBar(true) + calLegend() + (calMonths < max ? `<button class="calmore" id="calmore" data-act="cal-more">${T('Afficher les mois précédents', 'Show previous months')}</button>` : '');
   const now = new Date(), today = dkey(now);
   for (let i = calMonths - 1; i >= 0; i--) {
     const first = new Date(now.getFullYear(), now.getMonth() - i, 1), Y = first.getFullYear(), M = first.getMonth();
     const days = new Date(Y, M + 1, 0).getDate(), lead = wOff(first);
     h += `<h3 class="mtitle" id="m-${Y}-${M + 1}">${first.toLocaleDateString(LOC(), {month: 'long', year: 'numeric'})}</h3><div class="cal2">`;
     for (let j = 0; j < lead; j++) h += '<div></div>';
-    for (let d = 1; d <= days; d++) {
-      const k = `${Y}-${pad2(M + 1)}-${pad2(d)}`, hs = byDay[k];
-      h += `<button class="cday ${hs ? 'has' : ''} ${k === today ? 'today' : ''}" ${hs ? `data-act="cal2-day" data-d="${k}"` : 'tabindex="-1"'}><span class="dn">${d}</span>${hs ? `<span class="dl">${esc(hs[0].routineName)}${hs.length > 1 ? ' +' + (hs.length - 1) : ''}</span>` : ''}</button>`;
-    }
+    for (let d = 1; d <= days; d++) { const k = `${Y}-${pad2(M + 1)}-${pad2(d)}`; h += calCell(k, byDay[k], d, today); }
     h += '</div>';
   }
   return h + `<button class="btn sm block" data-act="hist-new" style="margin-top:16px">＋ ${T('Ajouter une séance oubliée', 'Add a missed workout')}</button>`;
 }
+const calMinTxt = m => hm(Math.round(m));
+function calSplit(days) { /* temps par activité sur plusieurs jours (selon le filtre) */
+  const t = {lift: 0, cardio: 0, st: 0, med: 0}; days.forEach(d => d && ACT_K.forEach(k => { t[k] += d[k]; }));
+  return ACT_K.filter(k => t[k] > 0 && (histF === 'all' || histF === k)).map(k => `<div class="calsp"><i style="background:var(--c-${k})"></i><span>${ACT_N()[k]}</span><b>${calMinTxt(t[k])}</b></div>`).join('');
+}
+const calList = its => its.length ? its.slice().reverse().map(it => histItem(it.o)).join('') : `<p class="muted small center" style="margin:16px 0">${T('Aucune activité sur cette période.', 'No activity in this period.')}</p>`;
+function vCalDay() {
+  const byDay = actByDay(), dd = new Date(); dd.setDate(dd.getDate() + calOff); const k = dkey(dd), d = byDay[k], its = calItems(d);
+  const tot = d ? ACT_K.filter(x => histF === 'all' || x === histF).reduce((a, x) => a + d[x], 0) : 0;
+  const lbl = calOff === 0 ? T('Aujourd\'hui', 'Today') : calOff === -1 ? T('Hier', 'Yesterday') : dd.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'});
+  return calBar(false) + `<div class="calnav"><button class="btn sm" data-act="cal-off" data-d="-1" aria-label="${T('Jour précédent', 'Previous day')}">${ic('chevl', 18)}</button><h3>${lbl}</h3><button class="btn sm" data-act="cal-off" data-d="1" ${calOff >= 0 ? 'disabled style="visibility:hidden"' : ''} aria-label="${T('Jour suivant', 'Next day')}">${ic('chevr', 18)}</button></div>
+    <div class="card calday"><div class="calbig" style="--ring:${calRing(d) || 'var(--line)'}"><b>${calMinTxt(tot)}</b><span class="muted small">${T('au total', 'in total')}</span></div><div class="calsps">${calSplit([d]) || `<p class="muted small" style="margin:0">${T('Rien ce jour-là.', 'Nothing that day.')}</p>`}</div></div>${calList(its)}`;
+}
+function vCalWeek() {
+  const byDay = actByDay(), ws = weekStart(new Date()); ws.setDate(ws.getDate() + calOff * 7); const today = dkey(new Date());
+  const ks = Array.from({length: 7}, (_, i) => { const a = new Date(ws); a.setDate(a.getDate() + i); return a; });
+  const ds = ks.map(a => byDay[dkey(a)]), its = ds.flatMap(d => calItems(d));
+  const fd = a => a.toLocaleDateString(LOC(), {day: 'numeric', month: 'short'});
+  const lbl = calOff === 0 ? T('Cette semaine', 'This week') : calOff === -1 ? T('La semaine dernière', 'Last week') : `${fd(ks[0])} – ${fd(ks[6])}`;
+  return calBar(true) + `<div class="calnav"><button class="btn sm" data-act="cal-off" data-d="-1" aria-label="${T('Semaine précédente', 'Previous week')}">${ic('chevl', 18)}</button><h3>${lbl}</h3><button class="btn sm" data-act="cal-off" data-d="1" ${calOff >= 0 ? 'disabled style="visibility:hidden"' : ''} aria-label="${T('Semaine suivante', 'Next week')}">${ic('chevr', 18)}</button></div>
+    <div class="cal2 calwk">${ks.map((a, i) => calCell(dkey(a), ds[i], a.getDate(), today)).join('')}</div>
+    <div class="card calsps calwks"><p class="small muted" style="margin:0 0 6px">${its.length} ${T(its.length > 1 ? 'activités' : 'activité', its.length !== 1 ? 'activities' : 'activity')}</p>${calSplit(ds) || ''}</div>${calList(its)}`;
+}
 function vCalYear() {
-  const byDay = calByDay(), Y = calYear, today = dkey(new Date());
-  const yrs = S.history.map(h => new Date(h.date).getFullYear()), minY = Math.min(new Date().getFullYear(), ...yrs), maxY = new Date().getFullYear();
+  const byDay = actByDay(), Y = calYear, today = dkey(new Date());
+  const yrs = [...S.history, ...(S.stretchLog || []), ...(S.medLog || [])].map(h => new Date(h.date).getFullYear()).filter(Boolean), minY = Math.min(new Date().getFullYear(), ...yrs), maxY = new Date().getFullYear();
   let tot = 0, act = 0;
   let g = '';
   for (let M = 0; M < 12; M++) {
@@ -17404,16 +17477,27 @@ function vCalYear() {
     let cells = '', n = 0;
     for (let j = 0; j < lead; j++) cells += '<i></i>';
     for (let d = 1; d <= days; d++) {
-      const k = `${Y}-${pad2(M + 1)}-${pad2(d)}`, c = (byDay[k] || []).length;
+      const k = `${Y}-${pad2(M + 1)}-${pad2(d)}`, dd = byDay[k], c = calItems(dd).length;
       if (c) { n += c; act++; }
-      cells += `<i class="${c ? 'has' : ''} ${k === today ? 'today' : ''}">${d}</i>`;
+      cells += `<i class="${c ? 'has' : ''} ${k === today ? 'today' : ''}"${c ? ` style="background:${calRing(dd)}"` : ''}>${d}</i>`;
     }
     tot += n;
-    g += `<button class="ymon" data-act="cal-ym" data-y="${Y}" data-m="${M}"><b>${first.toLocaleDateString(LOC(), {month: 'long'})}</b><div class="ymg">${cells}</div><span class="yc">${n ? (isEN() ? `${n} workout${n > 1 ? 's' : ''}` : `${n} séance${n > 1 ? 's' : ''}`) : '—'}</span></button>`;
+    g += `<button class="ymon" data-act="cal-ym" data-y="${Y}" data-m="${M}"><b>${first.toLocaleDateString(LOC(), {month: 'long'})}</b><div class="ymg">${cells}</div><span class="yc">${n ? (isEN() ? `${n} activit${n > 1 ? 'ies' : 'y'}` : `${n} activité${n > 1 ? 's' : ''}`) : '—'}</span></button>`;
   }
-  return calBar(false) + `<div class="yhead"><button class="btn sm" data-act="cal-yr" data-d="-1" ${Y <= minY ? 'disabled style="visibility:hidden"' : ''}>‹</button><h3>${Y}</h3><button class="btn sm" data-act="cal-yr" data-d="1" ${Y >= maxY ? 'disabled style="visibility:hidden"' : ''}>›</button></div>
-    <p class="muted small ysum">${isEN() ? `${tot} workout${tot > 1 ? 's' : ''} · ${act} active day${act > 1 ? 's' : ''}` : `${tot} séance${tot > 1 ? 's' : ''} · ${act} jour${act > 1 ? 's' : ''} actif${act > 1 ? 's' : ''}`}</p>
+  return calBar(false) + calLegend() + `<div class="yhead"><button class="btn sm" data-act="cal-yr" data-d="-1" ${Y <= minY ? 'disabled style="visibility:hidden"' : ''}>‹</button><h3>${Y}</h3><button class="btn sm" data-act="cal-yr" data-d="1" ${Y >= maxY ? 'disabled style="visibility:hidden"' : ''}>›</button></div>
+    <p class="muted small ysum">${isEN() ? `${tot} activit${tot > 1 ? 'ies' : 'y'} · ${act} active day${act > 1 ? 's' : ''}` : `${tot} activité${tot > 1 ? 's' : ''} · ${act} jour${act > 1 ? 's' : ''} actif${act > 1 ? 's' : ''}`}</p>
     <div class="ygrid">${g}</div>`;
+}
+/* Profil : ta semaine en un coup d'œil (remplace l'historique) ; touche-la pour le calendrier */
+function pfWeek() {
+  const byDay = actByDay(), ws = weekStart(new Date()), today = dkey(new Date());
+  const ks = Array.from({length: 7}, (_, i) => { const a = new Date(ws); a.setDate(a.getDate() + i); return a; }), ds = ks.map(a => byDay[dkey(a)]);
+  const its = ds.flatMap(d => calItems(d, 'all')), min = ds.reduce((a, d) => a + (d ? ACT_K.reduce((b, k) => b + d[k], 0) : 0), 0);
+  const wd = calWd();
+  return `<button class="card pfwk" data-act="cal-week" aria-label="${T('Ouvrir le calendrier', 'Open the calendar')}"><div class="pfwk-h"><span><b>${T('Cette semaine', 'This week')}</b><span class="muted small">${its.length} ${T(its.length > 1 ? 'activités' : 'activité', its.length !== 1 ? 'activities' : 'activity')} · ${calMinTxt(min)}</span></span>${ic('chevr', 18)}</div>
+    <div class="pfwk-d">${ks.map((a, i) => { const d = ds[i], on = d && ACT_K.some(k => d[k] > 0); let r = '';
+      if (on) { const tot = ACT_K.reduce((x, k) => x + d[k], 0); let acc = 0; r = `conic-gradient(${ACT_K.filter(k => d[k] > 0).map(k => { const s0 = acc / tot * 360; acc += d[k]; return `var(--c-${k}) ${s0.toFixed(1)}deg ${(acc / tot * 360).toFixed(1)}deg`; }).join(',')})`; }
+      return `<span class="${on ? 'on' : ''}${dkey(a) === today ? ' td' : ''}"><small>${wd[i]}</small><i${on ? ` style="--ring:${r}"` : ''}>${a.getDate()}</i></span>`; }).join('')}</div></button>`;
 }
 function calLoadMore() {
   if (calMode !== 'month' || calMonths >= calMaxMonths()) return;
@@ -17451,7 +17535,7 @@ function headerRight(v) {
     `Les messages restent ${GC_DAYS} jours. Fais un appui long sur un message pour y réagir. Les attaques du raid apparaissent ici. Touche l’avatar d’un membre pour masquer ses messages.`,
     `Messages stay for ${GC_DAYS} days. Press and hold a message to react. Raid attacks appear here. Tap a member’s avatar to hide their messages.`));
   if (['train', 'friends'].includes(v)) return bellBtn();
-  if (v === 'calendar' || v === 'history') return `<button class="hbtn calmode" data-act="cal-mode">${calMode === 'year' ? T('Année', 'Year') : T('Mois', 'Month')} ▾</button>`;
+  if (v === 'calendar' || v === 'history') return `<button class="hbtn calmode" data-act="cal-mode">${({day: T('Aujourd\'hui', 'Today'), week: T('Semaine', 'Week'), year: T('Année', 'Year')})[calMode] || T('Mois', 'Month')} ▾</button>`;
   if (v === 'profile') return `${bellBtn()}<button class="hbtn" data-act="go" data-v="settings" aria-label="Réglages">${IC('gear', '⚙️', 24)}</button>`;
   if (v === 'stplay' && stp && !stp.done) return `<span class="chrono" id="stel"></span><button class="btn primary sm" data-act="st-end">${T('Terminer', 'Finish')}</button>`;
   if (v === 'workout' && S.active) return '<span class="chrono" id="elapsed"></span><button class="btn primary sm" data-act="finish">Terminer</button>';
@@ -17584,6 +17668,7 @@ function render() {
   if (!icoObs) { try { startIconObs(); } catch (e) { setTimeout(startIconObs, 0); } }
   document.body.classList.toggle('focusing', !!(focusOn && S.active && cur().v === 'workout'));
   document.body.classList.toggle('stimm', cur().v === 'stplay');
+  { const hd = document.querySelector('header'); if (hd && hd.offsetHeight) document.documentElement.style.setProperty('--hdh', hd.offsetHeight + 'px'); }
   { const sg = document.querySelector('#app .trseg'), on = sg && sg.querySelector('button.on'); if (on && sg.scrollWidth > sg.clientWidth) sg.scrollLeft = on.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2; }
   if (navAnim) { const d = navAnim === true ? 'fade' : navAnim; navAnim = false; const a = $('#app'); a.classList.remove('enter', 'nv-fwd', 'nv-back', 'nv-fade'); void a.offsetWidth; a.classList.add('enter', 'nv-' + d); clearTimeout(enterT); enterT = setTimeout(() => a.classList.remove('enter', 'nv-fwd', 'nv-back', 'nv-fade'), 450); } // l'apparition en fondu une seule fois : les mises à jour suivantes ne la rejouent plus
   syncWake();
@@ -18789,11 +18874,13 @@ function onClickAct0(e) {
     case 'month-prev': mon.m--; if (mon.m < 0) { mon.m = 11; mon.y--; } render(); break;
     case 'month-next': mon.m++; if (mon.m > 11) { mon.m = 0; mon.y++; } render(); break;
     case 'cal-more': calLoadMore(); break;
-    case 'cal-mode': modal(`<h2>${T('Affichage', 'View')}</h2><button class="btn block ${calMode === 'month' ? 'primary' : ''}" data-act="cal-set" data-m="month" style="margin-bottom:8px">📅 ${T('Mois', 'Month')}</button><button class="btn block ${calMode === 'year' ? 'primary' : ''}" data-act="cal-set" data-m="year">🗓 ${T('Année', 'Year')}</button>`); break;
-    case 'cal-set': closeModal(); if (calMode !== b.dataset.m) { calMode = b.dataset.m; calYear = new Date().getFullYear(); cur().scrolled = false; render(); } break;
+    case 'cal-mode': modal(`${shHead(T('Affichage', 'View'))}${mSec('', [['day', 'clock', T('Aujourd\'hui', 'Today')], ['week', 'calendar', T('Semaine', 'Week')], ['month', 'calendar', T('Mois', 'Month')], ['year', 'calendar', T('Année', 'Year')]].map(([m, i, l]) => mItem(`data-act="cal-set" data-m="${m}" aria-pressed="${calMode === m}"`, i, l, calMode === m ? 'mon' : '')))}`, {id: 'calmode'}); break;
+    case 'cal-set': closeModal(); if (calMode !== b.dataset.m) { calMode = b.dataset.m; calYear = new Date().getFullYear(); calOff = 0; cur().scrolled = false; render(); window.scrollTo(0, 0); } break;
+    case 'cal-off': calOff = Math.min(0, calOff + +b.dataset.d); render(); break;
+    case 'cal-week': calMode = 'week'; calOff = 0; go('history'); break;
     case 'cal-yr': calYear += +b.dataset.d; render(); window.scrollTo(0, 0); break;
     case 'cal-ym': { const y = +b.dataset.y, m = +b.dataset.m, n = new Date(); calMode = 'month'; calMonths = Math.max(calMonths, (n.getFullYear() - y) * 12 + n.getMonth() - m + 1, 1); cur().scrolled = true; render(); const t = document.getElementById(`m-${y}-${m + 1}`); if (t) t.scrollIntoView(); else window.scrollTo(0, document.body.scrollHeight); break; }
-    case 'cal2-day': { const hs = S.history.filter(x => dkey(x.date) === b.dataset.d); modal(`<div class="row between"><h2>${new Date(b.dataset.d + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})}</h2><button class="btn sm" data-act="close">✕</button></div>${hs.map(x => histCard(x, true)).join('')}`); break; }
+    case 'cal2-day': { const d = actByDay()[b.dataset.d], its = calItems(d); modal(`${shHead(new Date(b.dataset.d + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}))}${d ? `<div class="calsps" style="margin:0 0 12px">${calSplit([d])}</div>` : ''}${its.map(it => it.o.h ? histCard(it.o.h, true) : histItem(it.o)).join('')}`, {id: 'calday'}); break; }
     case 'pk-more': if (pk) { pk.more = true; renderPicker(); } break;
     case 'lib-browse': openPicker({title: 'Bibliothèque', libOnly: true, cb: p => go('exdetail', {n: p.name})}); break;
     case 'rd-set-type': { const s = rdraft.exercises[ei].sl[si]; s.t = !s.t ? 'W' : s.t === 'W' ? 'F' : s.t === 'F' ? 'D' : undefined; if (!s.t) delete s.t; rdraft.exercises[ei].fplan = true; rdirty = true; render(); break; }
