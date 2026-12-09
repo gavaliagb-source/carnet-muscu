@@ -58,7 +58,8 @@ async function main() {
       const wk = await page.evaluate(() => ({n: document.querySelectorAll('#app .pfwk .pfwk-d > span').length, sub: document.querySelector('#app .pfwk-h .muted').textContent, on: [...document.querySelectorAll('#app .pfwk .pfwk-d > span.on')].length}));
       assert.equal(wk.n, 7); assert.match(wk.sub, /^2 activités · 35 min/); assert.equal(wk.on, 2, 'cardio lundi, méditation mardi');
       await page.click('#app .pfwk');
-      assert.deepEqual(await page.evaluate(() => [cur().v, calMode]), ['history', 'week']);
+      assert.deepEqual(await page.evaluate(() => [cur().v, calMode]), ['history', 'month'], 'la carte ouvre le mois');
+      await page.evaluate(() => { calMode = 'week'; render(); });
       assert.equal(await page.$$eval('#app .calwk .cday', x => x.length), 7);
       /* Calendrier : anneaux, filtres, texte, haut fixe */
       await page.evaluate(() => { calMode = 'month'; render(); window.scrollTo(0, 0); });
@@ -90,6 +91,8 @@ async function main() {
       assert.match(await page.textContent('#app .calnav h3'), /Hier/); assert.match(await page.textContent('#app .calbig'), /30 min/);
       await page.evaluate(() => { calMode = 'year'; calOff = 0; render(); });
       assert.ok(await page.$('#app .ymg i.has[style*="conic-gradient"], #app .ymg i.has[style*="--c-"]'));
+      const td = await page.evaluate(() => { const e = document.querySelector('#app .ymg i.today.has'); const cs = getComputedStyle(e); return [cs.color, cs.boxShadow]; });
+      assert.notEqual(td[1], 'none', 'aujourd’hui entouré dans la vue Année'); assert.doesNotMatch(td[0], /^rgb\(19[0-9], 2[0-9]{2}, /, 'chiffre pas de la couleur d’accent');
       await page.evaluate(() => { calMode = 'month'; render(); });
       /* Statistiques */
       await page.evaluate(() => { setRoot('profile'); render(); go('stats'); });
