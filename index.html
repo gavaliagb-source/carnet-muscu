@@ -622,6 +622,32 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .wfoc{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-width:32px;height:26px;padding:0 6px;font-size:14px;line-height:1}
 .bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
 .setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
+/* 12.16.4 : onglet Cardio aligné sur l'accueil des étirements (variables du thème seulement) */
+.cdhome .sh-card{padding:16px}
+.cd-tag{display:block;color:var(--muted);margin-bottom:6px}
+.cd-wrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.cd-stats{display:flex;gap:clamp(14px,5vw,26px);min-width:0}.cd-stats div{display:flex;flex-direction:column;min-width:0}.cd-stats b{font-size:clamp(22px,6.4vw,26px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.cd-stats span{color:var(--muted);font-size:13px;white-space:nowrap}
+.cd-bars{display:flex;gap:clamp(4px,1.4vw,7px);flex:none}.cd-bars span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);text-transform:uppercase}
+.cd-bars i{position:relative;width:clamp(9px,2.6vw,11px);height:34px;border-radius:99px;background:var(--card2);overflow:hidden;display:block}
+.cd-bars em{position:absolute;left:0;right:0;bottom:0;border-radius:99px;background:var(--accent);box-shadow:0 0 8px color-mix(in srgb,var(--accent) 40%,transparent)}.cd-bars .td{color:var(--text);font-weight:700}
+.cd-h{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}.cd-h>b{font-size:18px;font-weight:700}.cd-kn{color:var(--accent);font-weight:600}
+.cd-kinds{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:4px 16px 4px;scrollbar-width:none;scroll-padding:0 16px;-webkit-mask-image:linear-gradient(to right,transparent 0,black 14px,black calc(100% - 30px),transparent);mask-image:linear-gradient(to right,transparent 0,black 14px,black calc(100% - 30px),transparent)}.cd-kinds::-webkit-scrollbar{display:none}
+.cd-k{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:62px;width:auto;padding:0;background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.cd-k span{width:58px;height:54px;border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);background:var(--card2);color:var(--text);display:grid;place-items:center;transition:border-color .2s,box-shadow .2s}
+.cd-k.on{color:var(--accent);font-weight:600}.cd-k.on span{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.cd-gps{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:color-mix(in srgb,var(--card2) 55%,transparent)}
+.cd-gt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.cd-gt b{font-weight:600;font-size:15px}.cd-gt .sh-sub{font-size:13px}
+.cd-sw{position:relative;width:46px;height:28px;flex:none;border-radius:99px;border:1px solid var(--line);background:var(--card2);padding:0;cursor:pointer;transition:background .2s,border-color .2s}
+.cd-sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s}
+.cd-sw.on{background:color-mix(in srgb,var(--accent) 30%,var(--card2));border-color:var(--accent)}.cd-sw.on i{transform:translateX(18px);background:var(--accent)}
+.cd-go{margin-top:14px;height:50px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}.cd-go .ico{fill:currentColor}
+.cd-seg{margin:0 0 12px}.cd-seg button{flex:1}
+.cd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cd-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cd-f label{margin:0 0 6px;font-size:13px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.cd-f input{width:100%}
+.cd-est{display:flex;align-items:center;gap:6px;margin-top:12px;color:var(--muted);font-size:14px;line-height:1.4}.cd-est b{color:var(--text);font-weight:600}.cd-est .ibtn{flex:none}
+.cd-eq{margin:6px 0 0;font-size:13px;color:var(--muted)}.cd-eq b{color:var(--accent)}
+.cd-save{margin-top:14px;height:48px;background:var(--card2);border:1px solid var(--line);color:var(--text);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:none}
+@media (max-width:370px){.cd-stats{gap:12px}.cd-bars{gap:3px}.cd-k span{width:54px;height:50px}.cd-grid{gap:8px}.cd-f label{font-size:12px}}
 /* 12.16.3 : accueil des étirements épuré (maquette) */
 .sthome{display:flex;flex-direction:column;gap:12px;margin-top:4px}.sthome>.card,.sthome>.stempty{margin:0!important}
 .sh-card{border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:20px;background:var(--card);box-shadow:none}
@@ -10234,6 +10260,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.16.4', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel onglet Cardio, plus clair : tes 7 derniers jours en haut (minutes, calories, pas équivalents et une barre par jour), puis Cardio en direct, puis le Convertisseur.", "Une seule rangée d’activités (tapis, course, vélo, elliptique, escaliers, rameur, corde à sauter), partagée par Cardio en direct et le Convertisseur.", "Cardio en direct est toujours là, même sans montre. Le GPS extérieur est un vrai interrupteur.", "Convertisseur : « Par pas » ou « Temps et vitesse », champs sur une ligne, et l’estimation en direct (calories, distance, pas équivalents)."], en: ["New Cardio tab, clearer: your last 7 days at the top (minutes, calories, equivalent steps and one bar per day), then Live cardio, then the Converter.", "A single row of activities (treadmill, run, bike, elliptical, stairs, rower, jump rope), shared by Live cardio and the Converter.", "Live cardio is always there, even without a watch. Outdoor GPS is a real switch.", "Converter: “By steps” or “Time and speed”, fields on one line, and a live estimate (calories, distance, equivalent steps)."]},
   {v: '12.16.3', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel accueil des étirements, plus clair : ta semaine sur une ligne, l’étirement conseillé après ta dernière séance tout en haut, puis l’Étirement libre, tes routines et les routines prêtes.", "Étirement libre : une seule ligne avec le résumé de tes réglages. Touche l’engrenage pour les changer, ou ▶ pour lancer tout de suite.", "Mes routines : un seul bouton « + Nouvelle » pour créer à la main, avec l’IA, en collant une routine ou depuis une vidéo. Chaque routine montre sa durée (ex. 9m) et son nombre d’étirements.", "Corrigé : dans le convertisseur lb ↔ kg, ce que tu tapais pouvait passer dans l’autre case juste après l’ouverture."], en: ["New stretching home, clearer: your week on one line, the stretch suggested after your last workout at the top, then Free stretch, your routines and the ready-made ones.", "Free stretch: a single line with a summary of your settings. Tap the gear to change them, or ▶ to start right away.", "My routines: a single “+ New” button to create by hand, with AI, by pasting a routine or from a video. Each routine shows its duration (e.g. 9m) and number of stretches.", "Fixed: in the lb ↔ kg converter, what you typed could jump to the other box right after opening."]},
   {v: '12.16.2', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["L’Étirement libre s’ouvre maintenant dans le même écran que tes routines d’étirements : grand chrono (ambre pour se préparer, couleur de ton thème pour tenir), -15 s / +15 s, Précédent, Pause, Suivant et musique Lo-Fi. Fini l’ancien minuteur orange.", "En haut : « Tour 2 / 5 » avec les points de progression et le temps restant. En tours illimités : simplement « Tour 2 ».", "Le bouton × propose Terminer et enregistrer, Abandonner ou Continuer. L’écran reste allumé pendant la séance."], en: ["Free stretch now opens in the same screen as your stretching routines: big timer (amber to get ready, your theme color to hold), -15 s / +15 s, Previous, Pause, Next and Lo-Fi music. No more old orange timer.", "At the top: “Round 2 / 5” with progress dots and the time left. With unlimited rounds: just “Round 2”.", "The × button offers Finish and save, Discard or Keep going. The screen stays on during the session."]},
   {v: '12.16.1', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Étirements en paysage : plus rien n’est coupé en bas (sous-titre et musique bien visibles), en-tête plus compact et chrono à la bonne taille.", "Étirement sans image : ses consignes s’affichent à la place, dans une carte aux couleurs de ton thème, avec le bouton vidéo. Sans image ni consigne, le chrono prend la place et grossit.", "Musique : le morceau choisi joue en boucle. Touche son nom pour choisir un autre morceau ou « Aucune musique ».", "Bouton × : Terminer, Abandonner ou Continuer, tout au même endroit. Le menu ••• garde seulement « Ajouter une série »."], en: ["Stretching in landscape: nothing is cut off at the bottom anymore (subtitle and music fully visible), a more compact header and a better-sized timer.", "Stretch without a picture: its instructions show instead, in a card in your theme colors, with the video button. With neither picture nor instructions, the timer takes the space and grows.", "Music: the chosen track loops. Tap its name to pick another track or “No music”.", "× button: Finish, Discard or Keep going, all in one place. The ••• menu now only has “Add a set”."]},
@@ -11242,7 +11269,7 @@ function bwQuick() {
 
 /* ===================== Onglet Cardio ===================== */
 const CV_KINDS = [['walk', '🚶', ['Tapis / marche', 'Treadmill / walk'], 'cwalk'], ['run', '🏃', ['Course', 'Run'], 'crun'], ['bike', '🚴', ['Vélo', 'Bike'], 'cbike'], ['ell', '⛷️', ['Elliptique', 'Elliptical'], 'cell'], ['stair', '🪜', ['Escaliers', 'Stairs'], 'cstair'], ['row', '🚣', ['Rameur', 'Rower'], 'crow'], ['rope', '🪢', ['Corde à sauter', 'Jump rope'], 'crope']];
-let cv = {k: 'walk', mode: 'steps', steps: '', min: '', kmh: '', inc: '', level: ''};
+let cv = {k: 'run', mode: 'time', steps: '', min: '', kmh: '', inc: '', level: ''};
 const spdU = () => kmU() === 'mi' ? 'mph' : 'km/h';
 function meLine() {
   const m = ME(), kgv = bodyKg(), wv = U() === 'kg' ? Math.round(kgv) : Math.round(kgv * 2.20462);
@@ -11275,30 +11302,35 @@ function saveMe() {
 }
 function cvInputs() {
   const k = cv.k, wr = k === 'walk' || k === 'run';
-  const fld = (key, lab, ph) => `<div><label>${lab}</label><input inputmode="decimal" data-cv="${key}" value="${esc(cv[key])}" placeholder="${ph}"></div>`;
-  if (wr) return `<div class="seg" style="margin-top:12px"><button class="btn ${cv.mode === 'steps' ? 'primary' : ''}" data-act="cv-mode" data-m="steps">${IC('cwalk', '👣', 16)} ${T('J\'ai mes pas', 'I have my steps')}</button><button class="btn ${cv.mode === 'time' ? 'primary' : ''}" data-act="cv-mode" data-m="time">${IC('timer', '⏱', 16)} ${T('Temps et vitesse', 'Time & speed')}</button></div>
-    <div class="grid2">${cv.mode === 'steps' ? fld('steps', T('Pas faits', 'Steps done'), 'ex. 1000') + fld('inc', T('Inclinaison (%)', 'Incline (%)'), 'ex. 15') + fld('kmh', T('Vitesse', 'Speed') + ` (${spdU()})`, T('facultatif', 'optional'))
-      : fld('min', T('Durée (min)', 'Time (min)'), 'ex. 20') + fld('kmh', T('Vitesse', 'Speed') + ` (${spdU()})`, k === 'run' ? 'ex. 9.5' : 'ex. 5') + fld('inc', T('Inclinaison (%)', 'Incline (%)'), '0')}</div>`;
-  return `<div class="grid2" style="margin-top:12px">${fld('min', T('Durée (min)', 'Time (min)'), 'ex. 20')}${fld('level', T('Niveau (1-20)', 'Level (1-20)'), T('facultatif', 'optional'))}</div>`;
+  const fld = (key, lab, ph) => `<div class="cd-f"><label>${lab}</label><input inputmode="decimal" data-cv="${key}" value="${esc(cv[key])}" placeholder="${ph}"></div>`;
+  if (wr) return `<div class="seg cd-seg"><button class="${cv.mode === 'steps' ? 'on' : ''}" data-act="cv-mode" data-m="steps" aria-pressed="${cv.mode === 'steps'}">${T('Par pas', 'By steps')}</button><button class="${cv.mode === 'time' ? 'on' : ''}" data-act="cv-mode" data-m="time" aria-pressed="${cv.mode === 'time'}">${T('Temps et vitesse', 'Time and speed')}</button></div>
+    <div class="cd-grid">${cv.mode === 'steps' ? fld('steps', T('Pas faits', 'Steps done'), 'ex. 1000') + fld('inc', T('Inclinaison (%)', 'Incline (%)'), 'ex. 15') + fld('kmh', `${T('Vitesse', 'Speed')} (${spdU()})`, T('facult.', 'optional'))
+      : fld('min', T('Durée (min)', 'Time (min)'), 'ex. 20') + fld('kmh', `${T('Vitesse', 'Speed')} (${spdU()})`, k === 'run' ? 'ex. 9.5' : 'ex. 5') + fld('inc', T('Inclinaison (%)', 'Incline (%)'), '0')}</div>`;
+  return `<div class="cd-grid two">${fld('min', T('Durée (min)', 'Time (min)'), 'ex. 20')}${fld('level', T('Niveau (1-20)', 'Level (1-20)'), T('facultatif', 'optional'))}</div>`;
 }
 function cvResult() {
   const sp = +String(cv.kmh).replace(',', '.') || 0;
   const r = cardioCompute({kind: cv.k, steps: cv.mode === 'steps' ? +String(cv.steps).replace(',', '.') : 0, min: cv.mode === 'time' || !['walk', 'run'].includes(cv.k) ? +String(cv.min).replace(',', '.') : 0,
     kmh: kmU() === 'mi' ? sp * 1.609 : sp, inc: +String(cv.inc).replace(',', '.') || 0, level: +String(cv.level).replace(',', '.') || 0});
   window._cvR = r;
-  if (!r) return `<div class="cvout"><span class="muted">${T('Entre tes valeurs pour voir le résultat', 'Enter your values to see the result')}</span></div>`;
-  const d = x => dec1(kmU() === 'mi' ? x / 1.609 : x), N = x => Math.round(x / 10) * 10;
-  const wr = ['walk', 'run'].includes(cv.k);
-  return `<div class="cvout"><div class="cvbig"><span>${T('Pas équivalents', 'Equivalent steps')}</span><b>${N(r.steps).toLocaleString(LOC())}</b><small>${T('à plat', 'on flat ground')}</small></div>
-    <div class="row" style="justify-content:space-around;margin-top:10px"><div class="cvsm"><span>${T('Distance éq.', 'Eq. distance')}</span><b>${d(r.km)} ${kmU()}</b><small>${wr ? T('réel : ', 'actual: ') + d(r.realKm) + ' ' + kmU() : T('en marchant', 'walking')}</small></div><div class="cvsm"><span>Calories</span><b>${r.kcal}</b><small>kcal</small></div><div class="cvsm"><span>${T('Durée', 'Time')}</span><b>${Math.round(r.min)}</b><small>min</small></div></div>
-    ${wr && r.realSteps ? `<p class="small" style="margin:12px 0 0;text-align:center">${r.realSteps.toLocaleString(LOC())} ${T('pas', 'steps')}${+cv.inc ? ` ${T('à', 'at')} ${cv.inc} %` : ''} ≈ <b>${N(r.steps).toLocaleString(LOC())} ${T('pas à plat', 'flat steps')}</b>${r.ratio > 1.05 ? ` (×${dec1(r.ratio)})` : ''}</p>` : ''}</div>`;
+  const info = ib(T('Estimations', 'Estimates'), T('Estimations selon ton poids, ta grandeur, ton âge et ton sexe (formules ACSM et Mifflin-St Jeor). Une montre peut donner un peu différent. Les pas équivalents ramènent ton effort (pente, vitesse, autre machine) à des pas de marche à plat.', 'Estimates from your weight, height, age and sex (ACSM and Mifflin-St Jeor formulas). A watch may give slightly different numbers. Equivalent steps turn your effort (incline, speed, other machine) into flat walking steps.'));
+  if (!r) return `<div class="cd-est"><span>${T('Entre tes valeurs pour voir l’estimation', 'Enter your values to see the estimate')}</span>${info}</div>`;
+  const d = x => dec1(kmU() === 'mi' ? x / 1.609 : x), N = x => Math.round(x / 10) * 10, wr = ['walk', 'run'].includes(cv.k);
+  return `<div class="cd-est"><span>${T('Valeurs estimées', 'Estimated values')}${CLN()} <b>~${r.kcal.toLocaleString(LOC())} kcal</b> · <b>${d(wr ? r.realKm : r.km)} ${kmU()}</b> · <b>${N(r.steps).toLocaleString(LOC())}</b> ${T('pas éq.', 'eq. steps')}</span>${info}</div>
+    ${wr && r.realSteps && +cv.inc ? `<p class="cd-eq">${r.realSteps.toLocaleString(LOC())} ${T('pas', 'steps')} ${T('à', 'at')} ${DN(+cv.inc)} % ≈ <b>${N(r.steps).toLocaleString(LOC())} ${T('pas à plat', 'flat steps')}</b>${r.ratio > 1.05 ? ` (×${dec1(r.ratio)})` : ''}</p>` : ''}`;
 }
 function cvWeek() {
-  const t0 = Date.now() - 7 * 864e5; let min = 0, kc = 0, st = 0;
-  S.history.filter(h => new Date(h.date) >= t0).forEach(h => h.exercises.forEach(e => e.sets.forEach(s => { if (s.u === 'c') { min += +s.r || 0; kc += +s.kc || 0; st += +s.st || 0; } })));
-  return min ? `<div class="card"><span class="muted small" style="display:inline-flex;align-items:center;gap:5px">${IC('calendar', '📅', 15)} ${T('Cardio des 7 derniers jours', 'Cardio, last 7 days')}</span><div class="row" style="justify-content:space-around;margin-top:8px"><div class="cvsm"><b>${Math.round(min)}</b><small>min</small></div><div class="cvsm"><b>${Math.round(kc)}</b><small>kcal</small></div><div class="cvsm"><b>${(Math.round(st / 10) * 10).toLocaleString(LOC())}</b><small>${T('pas éq.', 'eq. steps')}</small></div></div></div>` : '';
+  const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const days = Array.from({length: 7}, (_, i) => { const d = new Date(day0); d.setDate(d.getDate() - 6 + i); return {d, min: 0, l: d.toLocaleDateString(isEN() ? 'en' : 'fr', {weekday: 'narrow'})}; });
+  const t0 = +days[0].d; let min = 0, kc = 0, st = 0;
+  S.history.filter(h => +new Date(h.date) >= t0).forEach(h => h.exercises.forEach(e => e.sets.forEach(s => {
+    if (s.u !== 'c') return; min += +s.r || 0; kc += +s.kc || 0; st += +s.st || 0;
+    const i = Math.floor((+new Date(h.date) - t0) / 864e5); if (days[i]) days[i].min += +s.r || 0; })));
+  const mx = Math.max(30, ...days.map(x => x.min)), f = n => Math.round(n).toLocaleString(LOC());
+  return `<div class="card sh-card cd-week"><span class="sh-tag cd-tag">${T('7 derniers jours', 'Last 7 days')}</span>
+    <div class="cd-wrow"><div class="cd-stats"><div><b>${f(min)}</b><span>min</span></div><div><b>${f(kc)}</b><span>kcal</span></div><div><b>${f(Math.round(st / 10) * 10)}</b><span>${T('pas éq.', 'eq. steps')}</span></div></div>
+    <div class="cd-bars" aria-label="${T('Minutes de cardio par jour', 'Cardio minutes per day')}">${days.map((x, i) => `<span class="${x.min ? 'on' : ''}${i === 6 ? ' td' : ''}" title="${f(x.min)} min"><i><em style="height:${x.min ? Math.max(18, Math.round(x.min / mx * 100)) : 0}%"></em></i>${esc(x.l)}</span>`).join('')}</div></div></div>`;
 }
-
 /* ===================== Cardio en direct : chrono, pouls et zone (montre), distance GPS, calories ===================== */
 const CL_NAMES = {walk: ['Tapis roulant (marche)', 'Marche extérieure'], run: ['Tapis roulant (course)', 'Course'], bike: ['Vélo stationnaire', 'Vélo extérieur'], ell: ['Elliptique'], stair: ['Escaliers (StairMaster)'], row: ['Rameur'], rope: ['Corde à sauter']};
 const CL_ZONES = [['#7dd3fc', 'Z1', 0, 'Très léger', 'Very light'], ['#4ade80', 'Z2', .6, 'Endurance', 'Endurance'], ['#facc15', 'Z3', .7, 'Tempo', 'Tempo'], ['#fb923c', 'Z4', .8, 'Seuil', 'Threshold'], ['#ef4444', 'Z5', .9, 'Maximal', 'Maximum']];
@@ -11391,27 +11423,24 @@ function clFinish(fromWatch) {
 }
 function cardioLiveCard() {
   const a = S.active;
-  if (a && a.cl) return `<div class="card sysw"><div class="sysh" style="margin:0 0 8px">[ ${T('CARDIO EN DIRECT', 'LIVE CARDIO')} ]</div><p class="small muted" style="margin:0 0 10px">${T('Une séance cardio est en cours.', 'A cardio session is in progress.')}</p><button class="btn primary block" data-act="go" data-v="clive">${T('Reprendre', 'Resume')}</button></div>`;
+  if (a && a.cl) return `<div class="card sh-card cd-live"><div class="cd-h"><b>${T('Cardio en direct', 'Live cardio')}</b><span class="sh-sub">${T('Une séance cardio est en cours.', 'A cardio session is in progress.')}</span></div><button class="btn primary block cd-go" data-act="go" data-v="clive">${ic('play', 18)} ${T('Reprendre la séance', 'Resume the session')}</button></div>`;
   try { wearNodesChk(); } catch (e) {}
-  if (!(WR() && wearNodes > 0)) return ''; // seulement quand une montre est connectée au téléphone
-  return `<div class="card"><h3 style="margin:0 0 4px">${IC('heart', '❤️', 20)} ${T('Cardio en direct', 'Live cardio')}</h3>
-    <p class="muted small" style="margin:0 0 10px">${T('Lance une séance : chrono, pouls et zone de ta montre, distance (GPS) et calories.', 'Start a session: timer, heart rate and zone from your watch, distance (GPS) and calories.')}</p>
-    <div class="cvkinds">${CV_KINDS.map(([k, emo, n, ik]) => `<button class="cvk ${clK === k ? 'on' : ''}" data-act="cl-kind" data-k="${k}"><span>${IC(ik, emo, 26)}</span>${T(n[0], n[1])}</button>`).join('')}</div>
-    ${CL_GPSK.includes(clK) ? `<button class="btn sm block" data-act="cl-gpsopt" style="margin-top:10px;${clGpsOn ? 'border-color:var(--accent);color:var(--accent)' : ''}">${clGpsOn ? T('GPS dehors : activé (distance et allure)', 'Outdoor GPS: on (distance and pace)') : T('GPS dehors : désactivé (intérieur)', 'Outdoor GPS: off (indoors)')}</button>` : `<p class="muted small" style="margin:10px 0 0">${T('Pas de GPS pour cette activité : durée, pouls et calories.', 'No GPS for this activity: time, heart rate and calories.')}</p>`}
-    <button class="btn primary block" data-act="cl-start" style="margin-top:12px">${T('Démarrer', 'Start')}</button></div>`;
+  const gpsOk = CL_GPSK.includes(cv.k);
+  return `<div class="card sh-card cd-live"><div class="cd-h"><b>${T('Cardio en direct', 'Live cardio')}</b><span class="sh-sub">${T('Chrono, distance (GPS), pouls et calories', 'Timer, distance (GPS), heart rate and calories')}</span></div>
+    <div class="cvkinds cd-kinds" role="radiogroup" aria-label="${T('Activité', 'Activity')}">${CV_KINDS.map(([k, emo, n, ik]) => `<button class="cd-k${cv.k === k ? ' on' : ''}" data-act="cv-kind" data-k="${k}" role="radio" aria-checked="${cv.k === k}"><span>${IC(ik, emo, 24)}</span>${T(n[0], n[1])}</button>`).join('')}</div>
+    ${gpsOk ? `<div class="cd-gps"><span class="cd-gt"><b>${T('GPS extérieur', 'Outdoor GPS')}</b><span class="sh-sub">${clGpsOn ? T('Activé (distance et allure)', 'On (distance and pace)') : T('Désactivé (intérieur)', 'Off (indoor)')}</span></span><button class="cd-sw${clGpsOn ? ' on' : ''}" data-act="cl-gpsopt" role="switch" aria-checked="${clGpsOn}" aria-label="${T('GPS extérieur', 'Outdoor GPS')}"><i></i></button></div>` : ''}
+    <button class="btn primary block cd-go" data-act="cl-start">${ic('play', 18)} ${T('Démarrer la séance', 'Start the session')}</button></div>`;
 }
 const cdSeg = v => trSeg(v); // ancien sélecteur Cardio/Intervalles : remplacé par celui de l'onglet Entraînement
 const trSeg = v => `<div class="seg cdseg trseg">${[['train', T('Muscu', 'Lifting')], ['cardio', 'Cardio'], ['timers', T('Intervalles', 'Intervals')], ['stretch', T('Étirements', 'Stretch')]].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="cd-sub" data-v="${k}">${l}</button>`).join('')}</div>`;
 function vCardio() {
   const _m = ME(); setTimeout(() => hcxFetch(false), 0);
-  return `${cdSeg('cardio')}${hcxCard()}${_m.h && _m.age && _m.sex ? '' : meLine()}${cardioLiveCard()}
-    <div class="card"><h3 style="margin:0 0 10px;display:flex;align-items:center;gap:8px">${IC('heartp', '👣', 20)} ${T('Convertisseur', 'Converter')}</h3>
-      <div class="cvkinds">${CV_KINDS.map(([k, emo, n, ik]) => `<button class="cvk ${cv.k === k ? 'on' : ''}" data-act="cv-kind" data-k="${k}"><span>${IC(ik, emo, 26)}</span>${T(n[0], n[1])}</button>`).join('')}</div>
+  return `${cdSeg('cardio')}<div class="sthome cdhome">${cvWeek()}${cardioLiveCard()}
+    <div class="card sh-card cd-conv"><div class="cd-h"><b>${T('Convertisseur & Saisie', 'Converter & Log')}</b><span class="sh-sub">${T('Ajoute une séance ou convertis tes pas de machine', 'Add a session or convert your machine steps')} · <b class="cd-kn">${T(...CV_KINDS.find(x => x[0] === cv.k)[2])}</b></span></div>
       <div id="cvin">${cvInputs()}</div>
       <div id="cvres">${cvResult()}</div>
-      <button class="btn primary block" data-act="cv-save" style="margin-top:12px">💾 ${T('Ajouter à mon historique', 'Add to my history')}</button>
-      <div class="small muted" style="margin:8px 0 0">${T('Valeurs estimées', 'Estimated values')}${ib(T('Estimations', 'Estimates'), T('Estimations selon ton poids, ta grandeur, ton âge et ton sexe (formules ACSM et Mifflin-St Jeor). Une montre peut donner un peu différent.', 'Estimates from your weight, height, age and sex (ACSM and Mifflin-St Jeor formulas). A watch may differ a bit.'))}</div></div>
-    ${cvWeek()}`;
+      <button class="btn block cd-save" data-act="cv-save">${ic('save', 18)} ${T('Ajouter à mon historique', 'Add to my history')}</button></div>
+    ${hcxCard()}${_m.h && _m.age && _m.sex ? '' : meLine()}</div>`;
 }
 function cvSave() {
   const r = window._cvR; if (!r) { toast(T('Entre tes valeurs d\'abord', 'Enter your values first')); return; }
@@ -17848,7 +17877,7 @@ function onClickAct0(e) {
       if (!me && fbIs(c)) { const sh = document.querySelector('.modal:last-child .sheet') || document.querySelector('.sheet'); if (sh) sh.insertAdjacentHTML('beforeend', `<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1" data-act="usr-rep" data-u="${c.slice(3)}" data-n="${esc((d && d.name) || f.n || '')}" data-x="profile">${T('Signaler', 'Report')}</button><button class="btn sm" style="flex:1;color:var(--bad)" data-act="usr-blk" data-u="${c.slice(3)}" data-n="${esc((d && d.name) || f.n || '')}">${T('Bloquer', 'Block')}</button></div>`); }
       setTimeout(phFill, 0); break; }
     case 'fr-del': { const fr = FRS(); fr.list = fr.list.filter(x => x.c !== b.dataset.c); fr.re = (fr.re || []).filter(x => x.to !== b.dataset.c); delete frData[b.dataset.c]; frSaveCache(); save(); closeAll(); render(); if (frOn()) frQueue(false); fbAllowSync(); break; }
-    case 'cv-kind': cv.k = b.dataset.k; render(); break;
+    case 'cv-kind': { cv.k = clK = b.dataset.k; const y = scrollY, sl = ($('.cd-kinds') || {}).scrollLeft || 0; render(); window.scrollTo(0, y); const kk = $('.cd-kinds'); if (kk) kk.scrollLeft = sl; break; }
     case 'cv-mode': cv.mode = b.dataset.m; render(); break;
     case 'cv-save': cvSave(); break;
     case 'me-edit': closeAll(); openOnboard('edit'); break;
@@ -17881,9 +17910,9 @@ function onClickAct0(e) {
     case 'chr-reset': chr = {acc: 0, start: null, laps: []}; chrSave(); chrDraw(true); break;
     case 'cpick': openColorPicker(b.dataset.k); break;
     case 'pg': { PGS[b.dataset.k] = (PGS[b.dataset.k] || 0) + +b.dataset.d; if (b.dataset.k.startsWith('arm:')) armRefresh(true); else { const y = scrollY; render(); window.scrollTo(0, y); } break; }
-    case 'cl-kind': clK = b.dataset.k; { const y = scrollY; render(); window.scrollTo(0, y); } break;
+    case 'cl-kind': clK = cv.k = b.dataset.k; { const y = scrollY; render(); window.scrollTo(0, y); } break;
     case 'cl-gpsopt': clGpsOn = !clGpsOn; { const y = scrollY; render(); window.scrollTo(0, y); } break;
-    case 'cl-start': clStart(clK, clGpsOn); break;
+    case 'cl-start': clK = cv.k; clStart(clK, clGpsOn); break;
     case 'cl-pause': { const c = S.active && S.active.cl; if (!c) break; if (c.pat) { c.pms = (c.pms || 0) + Date.now() - c.pat; c.pat = 0; clLast = null; } else c.pat = Date.now(); save(); clTick(); break; }
     case 'cl-finish': if (ask(T('Terminer la séance cardio?', 'Finish the cardio session?'))) clFinish(); break;
     case 'cl-cancel': if (ask(T('Abandonner cette séance cardio? Rien ne sera enregistré.', 'Discard this cardio session? Nothing will be saved.'))) { S.active = null; clStop(); save(); stopTimer(); setRoot('cardio'); render(); } break;

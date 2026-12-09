@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.16-beta (12.16.3)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.16-beta (12.16.4)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -13,7 +13,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 | Musculation | Stable | 12.16.3 : convertisseur lb ↔ kg, le curseur ne change plus de case en pleine saisie ; 12.15.9 : glisser à gauche s'arrête sur « Supprimer », toucher pour supprimer ; 12.15.8 : suppression d'une série en glissant à gauche (façon Hevy), un seul bouton « Ajouter une série », échauffement auto dans le menu ⋯ ; 12.14.5 : routine importée d'une vidéo (Gemini), bouton vidéo au bon moment dans la routine et la séance ; 12.14.3 : échauffements, compteurs, convertisseur lb ↔ kg |
 | Exercices | Stable | 9.222–9.223 : identité par alias, audit des consignes et des images |
 | Étirements, minuteurs | Stable | 12.16.3 : accueil refait (semaine sur une ligne, vedette en haut, Étirement libre repliable, « + Nouvelle » regroupe les 4 créations, badges de durée, carrousel) ; 12.16.2 : Étirement libre dans le même lecteur que les routines (Tour X / Y, Reste MM:SS, ∞) ; 12.16.1 : paysage sans débordement, carte de consignes si pas d'image, Lo-Fi en boucle + choix de piste / Aucune musique, × regroupe les sorties ; 12.16.0 : lecteur plein écran refait (maquettes, portrait et paysage 2 colonnes, sans défilement), boutons ? et •••, Wake Lock, musique Lo-Fi (3 pistes) ; 12.15.10 : « Modifier » une séance d'étirements passée (nom, date, durée) ; 12.14.5 : Étirement libre (minuteur sans routine) ; import d'une vidéo YouTube via Gemini, lien au moment exact |
-| Cardio et santé | Stable (Health Connect et GPS : Android seulement) | 9.216–9.217 : Forme du jour, écran Récupération |
+| Cardio et santé | Stable (Health Connect et GPS : Android seulement) | 12.16.4 : onglet refait (7 derniers jours en haut, Cardio en direct toujours visible avec une seule rangée d'activités partagée et interrupteur GPS, Convertisseur & Saisie compact) ; 9.216–9.217 : Forme du jour, écran Récupération |
 | Nutrition et corps | Stable | Plan calories et macros, poids tendance |
 | Progrès et stats | Stable | 9.219 : silhouettes avant et arrière pour récupération et rangs |
 | Assistant IA, programmes | Stable | Texte à coller dans l'IA du joueur, programmes prêts |
@@ -28,7 +28,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 | Raid de guilde | Bêta, règles v10.2 | 10.5.x : diagnostic des refus Firestore, règles resserrées |
 | Donjon roguelite | Bêta, chantier principal | 12.15.5 : les 96 Runes et toutes les faces ont leur illustration ; 12.15.4 : Reliques de la Boutique plus coupées à droite ; 12.15.3 : retours du test mobile (UI, aide en onglets, compteurs, animations, Grimoire) ; 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
-| Infra et tests | En place | 358 tests unitaires (tous en CI, dont `rogue-wave2`), 11 suites navigateur (dont `stretch-player-browser`, `stretch-video-browser`) |
+| Infra et tests | En place | 358 tests unitaires (tous en CI, dont `rogue-wave2`), 12 suites navigateur (dont `cardio-browser`, `stretch-player-browser`, `stretch-video-browser`) |
 
 ## En cours / En pause
 - **Lecteur d'étirements (12.16.0, peaufiné en 12.16.1)** : écran unique immersif (en-tête et barre du bas masqués, rien ne défile en 360–390 px ni en paysage 740–844 px). Paysage petit écran (`max-height:500px`) : en-tête 44 px, carte ≤ 58dvh, chrono `clamp(100px,32dvh,140px)`, bouton central 48 px, Lo-Fi au-dessus de la barre système. Sans image : carte de consignes `--card` (`.sthow`, `stHowHtml`) ou rien (`art-none`, chrono agrandi, centré à gauche en paysage). × = Terminer / Abandonner la séance / Continuer ; ••• = Ajouter une série ; ? sans placeholder. Lo-Fi (`Lofi`) : `loop`, menu de piste + « Aucune musique » (`lofi-menu`, `lofi-pick`), choix gardé dans `localStorage` `rl-lofi`, audio libéré à la sortie. À tester sur le téléphone : son, Wake Lock, rotation. **Étirement libre (12.16.2)** : `stFreeGo` → `startStretchObj(stFreeRt(...))` (un item, un tour = une série, `rt.free = {h, r, n}`), préparation 5 s puis transitions de `r` s, `stFreeMore` ajoute un tour en mode ∞, barre « Tour X / Y » + points + « Reste MM:SS » (`stFreeLeft`, `stMmss`) ou « Tour X » en ∞, pilule `stFreeNext`, gabarit `art-none`, journal ≥ 30 s avec les tours faits ; l'ancien minuteur (`stFreeTimer`, `stfLog`) ne sert plus qu'à finir une séance libre commencée avant la mise à jour.
@@ -60,7 +60,7 @@ Mis à jour le 2026-12-08. Lisible en 30 secondes ; règles et commandes dans `C
 - **Côté propriétaire** : publier dans la console Firebase la règle du champ `dj` (Défi du jour) et celle des codes ami ; créer la clé de publication Android.
 
 ## Prochaines étapes / Idées notées
-0. Test réel de la 12.16.3 (accueil des étirements : ⚙ de l'Étirement libre, menu + Nouvelle) et de la 12.16.2 (Étirement libre : 5 tours puis ∞, rotation, musique, écran allumé) et de la 12.16.1 : séance d'étirements en portrait puis en paysage (rotation en cours de séance), musique (lecture, pause, piste suivante, écran éteint), écran qui reste allumé.
+0. Test réel de la 12.16.4 (onglet Cardio : activité partagée, GPS, Par pas / Temps et vitesse, cardio en direct sans montre) et de la 12.16.3 (accueil des étirements : ⚙ de l'Étirement libre, menu + Nouvelle) et de la 12.16.2 (Étirement libre : 5 tours puis ∞, rotation, musique, écran allumé) et de la 12.16.1 : séance d'étirements en portrait puis en paysage (rotation en cours de séance), musique (lecture, pause, piste suivante, écran éteint), écran qui reste allumé.
 1. Test réel de la 12.15.3 (aide en onglets, compteurs, animation de face, Grimoire, spam du bouton) puis des 12.15.x (Or des combats, Boutique, nouvelles valeurs) : Aimant + Écho des Extrêmes, Miroir sur un dé en Verre, Débordement, Booster avec une face rare.
 2. Test réel de la 12.14.5 : une vraie vidéo YouTube passée dans Gemini (étirements, puis musculation), boutons vidéo qui s'ouvrent au bon moment dans l'appli YouTube ; Étirement libre avec écran verrouillé.
 3. Test réel des 12.14.2 à 12.14.4 (centre de notifications propre après une séance) : même routine modifiée sur deux appareils (fenêtre de conflit) ; en séance, « Appliquer » avec échauffements, compteurs et convertisseur.

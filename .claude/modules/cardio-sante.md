@@ -8,6 +8,8 @@
 - `index.html` « Séances de ta montre (… via Health Connect) » : séances importées proposées dans l'onglet Cardio.
 - `index.html` « Anneaux de la semaine (séances, volume, cardio) ».
 
+- Onglet (12.16.4) : `vCardio` = `cvWeek` (7 derniers jours) → `cardioLiveCard` (toujours visible, interrupteur GPS `cd-sw`) → Convertisseur & Saisie (`cvInputs`, `cvResult`, `cvSave`). Une seule activité : `cv.k` (= `clK`), action `cv-kind`.
+
 ## Points d'entrée
 - Vues : `vCardio`, `vCLive`.
 
@@ -18,4 +20,4 @@
 - Donjon : une série cardio du jour donne un bonus de run (`todayBonuses()` dans `rogue-ui.js`).
 
 ## Tests
-- `tests/ux-browser.js` (parcours), `tests/en-scan.js`. Le GPS et Health Connect se testent sur un vrai téléphone.
+- `tests/cardio-browser.js` (onglet : ordre, activité partagée, GPS, modes, estimation, ajout, départ en direct ; 360 et 390 px, fr et en), `tests/ux-browser.js` (parcours), `tests/en-scan.js`. Le GPS et Health Connect se testent sur un vrai téléphone.
