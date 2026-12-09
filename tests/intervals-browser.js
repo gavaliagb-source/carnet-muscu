@@ -72,7 +72,9 @@ async function main() {
       await page.locator('[data-act="tm-sub15"]').click();
       assert.ok(Math.abs(await left() - l0) <= 1, '-15 s');
       await page.locator('#tmpl .stmb[data-act="tm-next"]').click();
-      assert.match(await page.locator('.tm-bt').textContent(), /Série 1 \/ 8/);
+      assert.equal((await page.locator('.tm-bt').textContent()).trim(), 'Tabata 20 s / 10 s × 8', 'en-tête : le nom seulement');
+      assert.equal((await page.locator('.tmnum small').textContent()).trim(), 'Série 1 / 8', 'la série est dans le cercle');
+      if (h > w) { const [ring, bar] = await Promise.all(['#tmpl .string2', '#tmpl .stbar'].map(sel => page.locator(sel).boundingBox())); assert.ok(ring.width >= Math.min(w * .58, h * .38, 290), `cercle agrandi : ${ring.width}`); assert.ok(ring.y - (bar.y + bar.height) < h * .3, 'moins de vide au-dessus du cercle'); }
       assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('tmpw')).getPropertyValue('--ph').trim()), '#c0392b', 'anneau à la couleur de Travail');
       await page.locator('#tmpl [data-act="tm-pause"]').click();
       assert.equal(await page.evaluate(() => tmp.paused != null), true, 'Pause');

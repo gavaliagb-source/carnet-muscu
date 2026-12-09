@@ -123,6 +123,7 @@ async function main() {
     await page.evaluate(() => { const k = stp.steps.findIndex(x => x.k === 2); stGoto(k); stp.end = Date.now() - 1; stTick(); });
     assert.equal(await page.locator('.stbig').getAttribute('data-act'), 'st-next');
     assert.equal(await page.locator('[data-act="st-sub15"]').isDisabled(), true);
+    assert.deepEqual(await page.locator('#stpw .stpill').evaluateAll(g => g.map(b => getComputedStyle(b).visibility)), ['hidden', 'hidden'], 'répétitions : -15s et +15s cachés');
     assert.equal((await page.locator('#sttxt').textContent()).trim(), '10');
 
     /* 9. Bouton × : toutes les sorties au même endroit, puis terminer et enregistrer, écran de fin et retour */
@@ -153,6 +154,14 @@ async function main() {
       assert.equal(await p2.locator('.modal .stcard').count(), 0, 'tiroir ? sans rectangle placeholder');
       assert.match(await p2.locator('.modal').textContent(), /Respire lentement/);
       await p2.evaluate(() => closeAll());
+      /* Consigne trop longue : fondu et « Lire la suite » au lieu d'une coupure en pleine phrase */
+      await p2.evaluate(() => { stp.rt.items[0].note = Array.from({length: 40}, (_, i) => `Phrase ${i + 1} de la consigne, à lire jusqu’au bout.`).join(' '); stDraw(true); });
+      assert.equal(await p2.locator('.sthow.clip').count(), 1, 'texte trop long détecté');
+      await p2.locator('.sthow .sthmore').click();
+      assert.match(await p2.locator('.modal .sthelp').textContent(), /Phrase 40 de la consigne/, 'Lire la suite : texte complet');
+      await p2.evaluate(() => closeAll());
+      await p2.evaluate(() => { stp.rt.items[0].note = 'Respire lentement, épaules basses.'; stDraw(true); });
+      assert.equal(await p2.locator('.sthow.clip, .sthmore').count(), 0, 'texte court : rien à couper');
       await p2.evaluate(() => stGoto(1));
       assert.equal(await p2.locator('#stpw.art-none').count(), 1);
       assert.equal(await p2.locator('.stcard, .sthow').count(), 0, 'ni image ni consignes : pas de carte');
