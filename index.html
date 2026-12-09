@@ -622,6 +622,31 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .wfoc{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-width:32px;height:26px;padding:0 6px;font-size:14px;line-height:1}
 .bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
 .setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
+/* 12.17.8 : menu d'exercice, disques et ajout d'exercice au plus près des maquettes */
+#exmenu .xmgrid{gap:8px}#exmenu .xmt{min-height:58px;padding:8px 6px;font-size:13.5px;font-weight:500;gap:4px}#exmenu .xmt .ico{color:var(--text)}
+#exmenu .xmset{padding:0;overflow:hidden}
+.xmrow{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}.xmrow:first-child{border-top:0}
+.xmrow>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;font-size:14.5px}.xmrow>summary::-webkit-details-marker{display:none}
+.xml{flex:none;color:var(--text)}.xmv{min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.xmv.xmb{flex:none;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.xmrow[open]>summary{background:color-mix(in srgb,var(--text) 4%,transparent)}.xmbody{padding:4px 14px 14px}.xmbody>label:first-child{margin-top:6px}
+#exmenu .xmfoot{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));margin:14px -16px calc(-16px - env(safe-area-inset-bottom));padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.xmrow[data-xm="side"] .xmbody>label:first-child{display:none}.xmrow[data-xm="side"] .xmbody>.seg{margin-top:10px}
+#exmenu .xmfoot{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}#exmenu .xmfoot .btn{white-space:nowrap;font-size:14.5px;padding-left:8px;padding-right:8px}
+.pltin{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}.pltin select{font-size:14.5px;padding-left:10px;padding-right:4px}
+@media (max-width:380px){#exmenu .xmfoot .btn{font-size:13.5px;gap:4px}#exmenu .xmfoot .btn .ico{width:15px;height:15px}}.pltseg button.on{background:var(--accent);color:var(--accent-ink)}
+.pltseg{margin-top:4px}.pltseg button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pltcard{background:var(--card2);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:14px;padding:14px 12px 16px}
+.pltsum{margin:0 0 12px;text-align:center;font-weight:700;font-size:15px}
+.pltviz2{display:flex;align-items:center;justify-content:center;gap:3px;min-height:140px;position:relative}
+.pltviz2::before{content:'';position:absolute;left:6%;right:6%;top:50%;height:10px;margin-top:-5px;border-radius:4px;background:color-mix(in srgb,var(--muted) 70%,var(--card2))}
+.pltviz2 .pbar{width:28px}.pltviz2 .pcol{position:relative;width:8px;height:26px;border-radius:3px;background:var(--muted);z-index:1}
+.pl2{position:relative;z-index:1;width:var(--pw,30px);border-radius:6px;background:color-mix(in srgb,var(--accent) 62%,var(--card2));border:1px solid color-mix(in srgb,var(--accent) 80%,transparent);color:var(--text);font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.pksearch{position:relative}.pksearch .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}.pksearch input{padding-left:40px}
+.pkchips{flex-wrap:wrap!important;overflow:visible!important;margin:10px 0 6px!important;padding:0!important;gap:6px}.pkchips .chip{padding:5px 11px!important;font-size:12.5px!important;margin:0}
+#pkres .pkrow{padding:10px;gap:12px;border-radius:14px;background:var(--card2);border-color:color-mix(in srgb,var(--line) 70%,transparent);font-weight:700;font-size:15px}
+#pkres .pkrow>.th,#pkres .pkrow>img{width:52px!important;height:52px!important;--s:52px!important;border-radius:10px!important;flex:none}
+#pkres .pkrow>.th img{border-radius:10px}
 /* 12.17.7 : Amis refait (variables du thème seulement) */
 .sheet .row.between>.btn.sm[data-act="close"]{flex:none;width:34px;height:34px;min-height:0;border-radius:50%;border:0;background:var(--card2);color:var(--muted);padding:0;display:grid;place-items:center;font-size:14px;box-shadow:none}
 .sheet .row.between>.btn.sm[data-act="close"]:focus{outline:none}
@@ -3229,7 +3254,7 @@ function openPicker(o) {
   pk = {cb: o.cb, libOnly: !!o.libOnly, chip: -1, alt: o.alt || '', more: false};
   modal(`
     ${shHead(esc(o.title || T('Choisir un exercice', 'Choose an exercise')))}
-    <input id="pkq" placeholder="${T('Chercher (français ou anglais)…', 'Search (English or French)…')}" autocomplete="off">
+    <div class="pksearch">${ic('search', 18)}<input id="pkq" placeholder="${T('Chercher (français ou anglais)…', 'Search (English or French)…')}" autocomplete="off"></div>
     <div class="chips pkchips" id="pkchips">${CHIPS.map((c, i) => `<button class="chip" data-act="pk-chip" data-i="${i}">${c[0]}</button>`).join('')}</div>
     <div id="pkres"></div>`);
   renderPicker();
@@ -3382,11 +3407,15 @@ function sideMenu(n) { // « Comment tu écris la charge » : total ou par côt�
       <p class="small muted" style="margin:6px 0 0">${T('Si une ancienne charge est incorrecte, tu peux modifier cette séance dans ton historique.', 'If an old weight is wrong, you can edit that workout in your history.')}</p>` : ''}
     ${conv ? `<button class="linkbtn small" style="margin-top:6px" data-act="side-unconv" data-n="${esc(n)}">${T(`Annuler la correction des anciennes séances (${conv} séries)`, `Undo the fix of past workouts (${conv} sets)`)}</button>` : ''}`;
 }
+let xmOpen = null; /* réglage ouvert dans le menu d'un exercice (gardé quand le menu se redessine) */
+document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.xm) { if (d.open) { xmOpen = d.dataset.xm; document.querySelectorAll('details[data-xm]').forEach(x => { if (x !== d) x.open = false; }); } else if (xmOpen === d.dataset.xm) xmOpen = null; } }, true);
 function openExMenu(ei) {
   const e = S.active.exercises[ei];
   const next = S.active.exercises[ei + 1];
-  const RS = [['', 'Par défaut'], [-1, 'Désactivé'], 30, 60, 90, 120, 150, 180, 240, 300].map(x => Array.isArray(x) ? x : [x, x + ' s']);
+  const RS = [['', T('Par défaut', 'Default')], [-1, T('Désactivé', 'Off')], 30, 60, 90, 120, 150, 180, 240, 300].map(x => Array.isArray(x) ? x : [x, x + ' s']);
   const tile = (a, i, l) => `<button class="btn xmt" ${a}>${ic(i, 20)}<span>${l}</span></button>`;
+  const restV = e.rest === -1 ? T('Désactivé', 'Off') : e.rest ? `${e.rest} s` : T('Par défaut', 'Default');
+  const row = (k, l, v, body) => `<details class="xmrow" data-xm="${k}"${xmOpen === k ? ' open' : ''}><summary><span class="xml">${l}${CLN()}</span><span class="xmv${k === 'inc' ? ' xmb' : ''}">${v}</span></summary><div class="xmbody">${body}</div></details>`;
   modal(`${shHead(esc(e.name))}
     <div class="msect">${T('Actions', 'Actions')}</div>
     <div class="xmgrid">
@@ -3399,15 +3428,14 @@ function openExMenu(ei) {
       ${tile(`data-act="conv" data-e="${ei}"`, 'scale', T('Convertir lb ↔ kg', 'Convert lb ↔ kg'))}
     </div>
     <div class="msect" style="margin-top:16px">${T('Réglages', 'Settings')}</div>
-    <div class="xmset">${sideMenu(e.name)}
-    <label>${T('Augmentation de charge suggérée pour cet exercice', 'Suggested weight increase for this exercise')}</label>
-    <div class="chips">${INC_OPTS().map(v => `<button class="chip ${incFor(e.name) === v ? 'on' : ''}" data-act="inc-set" data-n="${esc(e.name)}" data-v="${v}">+${dec1(v)} ${U()}</button>`).join('')}</div>
-    <label>Repos après chaque série de cet exercice</label>
-    <select data-exrest="${ei}">${RS.map(([v, l]) => `<option value="${v}" ${String(e.rest || '') === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>
-    <label>${T('Note sur l\'exercice (gardée pour toutes tes séances, peu importe la routine)', 'Exercise note (kept for all your workouts, whatever the routine)')}</label>
-    <textarea class="short" data-exnote="${ei}" placeholder="${T('Ex. : réglage banc cran 3, prise large…', 'E.g.: bench notch 3, wide grip…')}">${esc(exNote(e.name))}</textarea></div>
+    <div class="xmset">
+      ${row('side', T('Comment tu écris la charge', 'How you write the weight'), sideOf(e.name) ? T('Un seul côté', 'One side') : T('Le total', 'The total'), sideMenu(e.name))}
+      ${row('inc', T('Augmentation suggérée', 'Suggested increase'), `+${dec1(incFor(e.name))} ${U()}`, `<div class="chips">${INC_OPTS().map(v => `<button class="chip ${incFor(e.name) === v ? 'on' : ''}" data-act="inc-set" data-n="${esc(e.name)}" data-v="${v}">+${dec1(v)} ${U()}</button>`).join('')}</div>`)}
+      ${row('rest', T('Repos après chaque série', 'Rest after each set'), restV, `<select data-exrest="${ei}">${RS.map(([v, l]) => `<option value="${v}" ${String(e.rest || '') === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+      ${row('note', T('Note', 'Note'), exNote(e.name) ? esc(exNote(e.name)) : `<span class="muted">${T('Ajouter', 'Add')}</span>`, `<textarea class="short" data-exnote="${ei}" placeholder="${T('Ex. : réglage banc cran 3, prise large…', 'E.g.: bench notch 3, wide grip…')}">${esc(exNote(e.name))}</textarea><p class="small muted" style="margin:6px 0 0">${T('Gardée pour toutes tes séances, peu importe la routine.', 'Kept for all your workouts, whatever the routine.')}</p>`)}
+    </div>
     <div class="xmfoot"><button class="btn xmdel" data-act="ex-del" data-e="${ei}">${ic('trash', 17)} ${T('Supprimer l’exercice', 'Delete exercise')}</button>
-    <button class="btn primary" data-act="close">OK</button></div>`, {onclose: () => { save(); render(); }, id: 'exmenu'});
+    <button class="btn primary" data-act="close">OK</button></div>`, {onclose: () => { xmOpen = null; save(); render(); }, id: 'exmenu'});
 }
 
 /* ---------- Séance ---------- */
@@ -5582,7 +5610,7 @@ function openPlates(w, exName) {
   modal(`${shHead(T('Calculateur de disques', 'Plate calculator'))}
     <div class="grid2 pltin"><div><label>${T('Charge totale', 'Total weight')} (${U()})</label><input id="pltw" inputmode="decimal" maxlength="7" value="${esc(w || '')}"></div>
     <div><label>${T('Barre', 'Bar')}</label><select id="pltb">${bars.map(b => `<option value="${b}" ${b === bar ? 'selected' : ''}>${b ? b + ' ' + U() : T('Aucune (machine)', 'None (machine)')}</option>`).join('')}</select></div></div>
-    <label>${T('Où vont les disques?', 'Where do plates go?')}</label><div class="seg" id="pltsd"><button class="btn ${pltSides() === 2 ? 'primary' : ''}" data-act="plt-sides" data-n="2">⇆ ${T('2 côtés', '2 sides')}</button><button class="btn ${pltSides() === 1 ? 'primary' : ''}" data-act="plt-sides" data-n="1">→ ${T('1 seul côté', '1 side only')}</button></div>
+    <label>${T('Où vont les disques?', 'Where do plates go?')}</label><div class="seg pltseg" id="pltsd"><button class="${pltSides() === 2 ? 'on' : ''}" data-act="plt-sides" data-n="2">${T('2 côtés', '2 sides')}</button><button class="${pltSides() === 1 ? 'on' : ''}" data-act="plt-sides" data-n="1">${ic('arrowr', 14)} ${T('1 seul côté', '1 side only')}</button></div>
     <p class="muted small" style="margin:6px 0 0">${T('« 1 seul côté » : machines à mollets, T-bar, presse à un chargement…', '“1 side only”: calf machines, T-bar, single-load press…')}${pltEx ? ' ' + T('Retenu pour cet exercice.', 'Remembered for this exercise.') : ''}</p>
     <div id="pltres" style="margin-top:12px"></div><button class="btn primary block" data-act="close" style="margin-top:14px">OK</button>`, {id: 'plates'});
   renderPlates();
@@ -5595,8 +5623,8 @@ function renderPlates() {
   const sides = pltSides(), {out, rest, under} = platesFor(t, bar, sides);
   const big = PLATES[U()][0];
   box.innerHTML = under ? `<p class="muted">C'est moins que la barre (${bar} ${U()}).</p>` :
-    `<p style="margin:0 0 8px"><b>${sides === 1 ? T('À mettre :', 'Load:') : T('De chaque côté :', 'Each side:')}</b> ${out.length ? out.join(' + ') + ' ' + U() : bar ? T('rien, la barre seule', 'nothing, just the bar') : T('rien', 'nothing')}</p>
-     <div class="pltviz"><span class="sleeve"></span>${out.map(pl => `<span class="plate" style="height:${Math.round(34 + pl / big * 76)}px">${pl}</span>`).join('')}</div>
+    `<div class="pltcard"><p class="pltsum">${sides === 1 ? T('À mettre :', 'Load:') : T('De chaque côté :', 'Each side:')} ${out.length ? [...new Set(out)].map(pl => { const n = out.filter(x => x === pl).length; return n > 1 ? `${pl} × ${n}` : `${pl}`; }).join(' + ') + ' ' + U() : bar ? T('rien, la barre seule', 'nothing, just the bar') : T('rien', 'nothing')}</p>
+     <div class="pltviz2"><span class="pbar l"></span><span class="pcol"></span>${out.map(pl => `<span class="pl2" style="height:${Math.round(40 + pl / big * 92)}px;--pw:${pl / big > .5 ? 34 : 26}px">${pl}</span>`).join('')}<span class="pcol"></span><span class="pbar r"></span></div></div>
      ${rest > 0.001 ? `<p class="small" style="color:var(--warm)">⚠️ Impossible exactement : il manque ${rest} ${U()} avec ${(S.settings.plates || {})[U()] ? T('les disques de ton gym', 'your gym’s plates') : T('les disques standards', 'standard plates')}.</p>` : ''}`;
 }
 
@@ -10639,6 +10667,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.17.8', display: 'v12.17-beta', fr: ['Séance : le menu d’un exercice montre ses réglages en lignes « réglage : valeur », qui s’ouvrent au toucher.', 'Calculateur de disques : choix 2 côtés / 1 seul côté plus net, résumé « À mettre » et barre dessinée à l’horizontale.', 'Ajouter un exercice : recherche avec loupe, filtres compacts et grandes vignettes.'], en: ['Workout: the exercise menu shows its settings as "setting: value" rows that open on tap.', 'Plate calculator: clearer both sides / one side choice, a "Load" summary and a horizontal bar drawing.', 'Add exercise: search with a magnifier, compact filters and larger thumbnails.']},
   {v: '12.17.7', display: APP_DISPLAY_VERSION, d: '2026-12-09', fr: ["Onglet Amis plus propre : un ami en double n’apparaît plus qu’une fois (dans les défis, la barre d’amis et le classement), et la barre d’amis défile d’un bord à l’autre.", "Carte Défis avec un grand bouton « Lancer un défi », l’historique et les règles ; le classement n’affiche plus de ligne d’état inutile en dessous.", "Lancer un défi : Rapide ou Personnaliser en sélecteur, × en haut. Commentaires : × en haut, vraie police dans le champ et bouton d’envoi.", "Détail d’un ami avec un × rond en haut à droite ; « Ce que tes amis voient » en liste claire (visible ou privée) et « Arrêter le partage » en rouge.", "Partout dans l’appli, le × des fenêtres a le même bouton rond discret."], en: ["Cleaner Friends tab: a duplicate friend now shows only once (in challenges, the friends bar and the ranking), and the friends bar scrolls edge to edge.", "Challenges card with a big “Start a challenge” button, history and rules; the ranking no longer shows a needless status line below.", "Start a challenge: Quick or Customize as a switch, × at the top. Comments: × at the top, real font in the field and a send button.", "Friend details with a round × at the top right; “What friends see” as a clear list (visible or private) and “Stop sharing” in red.", "Across the app, the window × uses the same discreet round button."]},
   {v: '12.17.6', display: APP_DISPLAY_VERSION, d: '2026-12-09', fr: ["Séance plus claire : le nom de l’exercice tient à côté de sa photo avec sa cible et son repos, ta note et le total par côté (« = total 220 lb ») sur une ligne, et la suggestion de charge prend moins de place.", "En bas de la séance, « Terminer la séance » et « Abandonner » côte à côte, et le bandeau Repos ne cache plus la fin de la liste.", "Mode Focus : nom complet de l’exercice, total quand tu écris par côté, et les miniatures des exercices pour passer de l’un à l’autre.", "Menu d’un exercice rangé en Actions et Réglages ; calculateur de disques et échauffement avec un × en haut ; filtres de muscles sur une ligne quand tu ajoutes un exercice.", "Téléphone sur le côté : à droite, un panneau pour régler la charge et les reps et valider la série, avec les exercices et les boutons d’ajout. Le chrono de repos plein écran tient sans rien couper."], en: ["Clearer workout: the exercise name sits next to its photo with its target and rest, your note and the per-side total (“= total 220 lb”) on one line, and the weight suggestion takes less room.", "At the bottom, “Finish workout” and “Discard” side by side, and the Rest banner no longer hides the end of the list.", "Focus mode: full exercise name, the total when you log per side, and exercise thumbnails to jump between them.", "Exercise menu sorted into Actions and Settings; plate calculator and warm-up with an × at the top; muscle filters on one line when adding an exercise.", "Phone sideways: on the right, a panel to set weight and reps and log the set, with your exercises and add buttons. The full-screen rest timer fits without cutting anything."]},
   {v: '12.17.5', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Muscu, Cardio, Intervalles, Étirements et Méditation ont le même en-tête « Entraînement » avec la cloche : l’écran ne saute plus quand tu changes d’onglet.", "Les 5 filtres du calendrier tiennent sur une ligne, sans défiler."], en: ["Lifting, Cardio, Intervals, Stretching and Meditation share the same “Workout” header with the bell: the screen no longer jumps when you switch tabs.", "The calendar’s 5 filters fit on one line, no scrolling."]},
@@ -19064,7 +19093,7 @@ function onClickAct0(e) {
     }
     case 'plates': { const e = A.exercises[ei], ws = e.sets.find(x => x.t !== 'W' && +x.w > 0); closeModal(); openPlates(ws ? ws.w : '', e.name); break; }
     case 'plt-sides': { const n = +b.dataset.n; if (pltEx) { S.settings.plSide = S.settings.plSide || {}; if (n === 2) delete S.settings.plSide[pltEx]; else S.settings.plSide[pltEx] = n; save(); } else window._pltS = n;
-      b.parentNode.querySelectorAll('.btn').forEach(x => x.classList.toggle('primary', x === b)); renderPlates(); break; }
+      b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderPlates(); break; }
     case 'plates-free': openPlates(''); break;
     case 'st-rir': { const s = setCtx.sets[setCtx.si]; if (b.dataset.v === '') delete s.rir; else s.rir = +b.dataset.v; document.querySelectorAll('.rirs .btn').forEach(x => x.classList.toggle('on', x === b)); break; }
     case 'deload-menu': closeAll();
@@ -19148,7 +19177,7 @@ function onClickAct0(e) {
     case 'finish': finishWorkout(); if (!S.active && S.guild) setTimeout(() => gldSync(true), 4000); if (!S.active) hcPush(S.history[S.history.length - 1]); if (frOn() && !S.active) frPublish(true); if (!S.active) { liveSync(true); if (cbOn()) cbPush(false); } if (gdOn() && !S.active) { if (gdTok()) gdPush(); else if (!cbOn() && (!S.gd.last || Date.now() - new Date(S.gd.last) > 20 * 3600e3)) gdSync(); else { S.gd.pending = true; saveLocal(); } } break;
     case 'cancel-workout': if (ask('Abandonner cette séance sans l\'enregistrer?')) { S.active = null; save(); liveSync(true); stopTimer(); setRoot('train'); render(); } break;
     case 'hurt-lv': { S.settings.hurt = S.settings.hurt || {}; const v = +b.dataset.v; if (v > 0) S.settings.hurt[b.dataset.z] = v; else delete S.settings.hurt[b.dataset.z]; save(); render(); break; }
-    case 'inc-set': { S.incs = S.incs || {}; S.incs[exerciseKey(b.dataset.n)] = +b.dataset.v; save(); b.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); if (!b.closest('.sheet .chips[data-ret]')) {} break; }
+    case 'inc-set': { S.incs = S.incs || {}; S.incs[exerciseKey(b.dataset.n)] = +b.dataset.v; save(); b.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); { const v = b.closest('details') && b.closest('details').querySelector('.xmv'); if (v) v.textContent = b.textContent; } if (!b.closest('.sheet .chips[data-ret]')) {} break; }
     case 'inc-menu': { const e = A.exercises[ei]; modal(`<h2>${T('Augmentation suggérée', 'Suggested increase')}</h2><p class="muted small">${esc(e.name)} · ${T("Quand tu atteins le haut de ta plage de reps, l'appli propose d'ajouter ce poids.", 'When you reach the top of your rep range, the app suggests adding this weight.')}</p>
       <div class="chips">${INC_OPTS().map(v => `<button class="chip ${incFor(e.name) === v ? 'on' : ''}" data-act="inc-set" data-n="${esc(e.name)}" data-v="${v}">+${dec1(v)} ${U()}</button>`).join('')}</div>
       <button class="btn primary block" data-act="close" style="margin-top:12px">OK</button>`, {onclose: () => render()}); break; }
@@ -19309,7 +19338,7 @@ document.addEventListener('input', e => {
     if (k === 'date') { const d = new Date(t.value); if (!isNaN(d)) draft.date = d.toISOString(); } else draft[k] = t.value;
   }
   if (t.dataset.stnote !== undefined && setCtx) { const s = setCtx.sets[setCtx.si]; if (t.value.trim()) s.n = t.value; else delete s.n; }
-  if (t.dataset.exnote !== undefined && S.active) { const x = S.active.exercises[+t.dataset.exnote]; setExNote(x.name, t.value); x.note = t.value.trim(); }
+  if (t.dataset.exnote !== undefined && S.active) { const x = S.active.exercises[+t.dataset.exnote]; setExNote(x.name, t.value); x.note = t.value.trim(); const v = t.closest('details') && t.closest('details').querySelector('.xmv'); if (v) v.textContent = x.note || T('Ajouter', 'Add'); }
   if (t.dataset.set) {
     if (t.dataset.set === 'unit') { convertWeightUnit(t.value); return; }
     if (t.dataset.set === 'effort') { S.settings.effort = t.value; S.settings.failDefault = t.value === 'fail'; save(); return; }
@@ -19395,7 +19424,7 @@ document.addEventListener('change', e => {
     const ok = document.querySelector('[data-act="paste-ok"]'); previewPaste(ok ? ok.dataset.rid : '');
   }
   if (t.dataset.exrest !== undefined && S.active) {
-    const x = S.active.exercises[+t.dataset.exrest]; x.rest = t.value ? +t.value : undefined;
+    const x = S.active.exercises[+t.dataset.exrest]; x.rest = t.value ? +t.value : undefined; { const v = t.closest('details') && t.closest('details').querySelector('.xmv'); if (v) v.textContent = t.options[t.selectedIndex].text; }
     save();
   }
 });

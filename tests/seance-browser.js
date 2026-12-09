@@ -72,17 +72,30 @@ async function main() {
       assert.deepEqual(m.sec, ['Actions', 'Réglages']); assert.deepEqual(m.tiles, ['exo', 'ex-replace', 'wo-reorder', 'wo-ss-pick', 'warm-auto-m', 'plates', 'conv']);
       assert.ok(m.x && m.side); assert.deepEqual(m.foot, ['ex-del', 'close']);
       assert.deepEqual(await offscreen(page, '#exmenu .xmt'), []);
+      const rows = await page.evaluate(() => [...document.querySelectorAll('#exmenu .xmrow > summary')].map(x => [x.querySelector('.xml').textContent.trim(), x.querySelector('.xmv').textContent.trim()]));
+      assert.deepEqual(rows.map(r => r[0]), ['Comment tu écris la charge :', 'Augmentation suggérée :', 'Repos après chaque série :', 'Note :']);
+      assert.equal(rows[0][1], 'Un seul côté'); assert.equal(rows[1][1], '+5 lb'); assert.equal(rows[2][1], '180 s');
+      await page.click('#exmenu .xmrow[data-xm="rest"] > summary');
+      await page.selectOption('#exmenu select[data-exrest]', '90');
+      assert.equal(await page.textContent('#exmenu .xmrow[data-xm="rest"] .xmv'), '90 s', 'valeur du résumé mise à jour');
+      assert.deepEqual(await offscreen(page, '#exmenu .xmfoot .btn'), []);
       await page.evaluate(() => closeAll());
       /* Disques et échauffement : × en haut */
       await page.evaluate(() => openPlates('220', 'Hack squat (Machine)'));
       const pl = await page.evaluate(() => ({x: !!document.querySelector('#plates .fsx'), opts: [...document.querySelectorAll('#pltb option')].map(o => o.textContent), ok: !!document.querySelector('#plates [data-act="close"].primary')}));
       assert.ok(pl.x && pl.ok); assert.ok(pl.opts.includes('Aucune (machine)'));
+      await page.evaluate(() => { document.getElementById('pltb').value = '0'; fakeAct('plt-sides', {n: '1'}); });
+      await page.evaluate(() => { const b = document.querySelector('#pltsd [data-n="1"]'); b.click(); });
+      assert.match(await page.textContent('#plates .pltsum'), /À mettre : 45 × 4 \+ 35 \+ 5 lb/);
+      assert.equal(await page.$$eval('#plates .pl2', x => x.length), 6);
+      assert.ok(await page.evaluate(() => { const s = document.getElementById('pltb'); return s.scrollWidth <= s.clientWidth + 1; }), 'barre lisible');
       await page.evaluate(() => { closeAll(); openWarmAuto(0); });
       const wm = await page.evaluate(() => ({x: !!document.querySelector('#warmsheet .fsx'), cancel: [...document.querySelectorAll('#warmsheet button')].some(b => b.textContent.trim() === 'Annuler')}));
       assert.ok(wm.x && !wm.cancel);
-      /* Ajouter un exercice : filtres sur une rangée */
+      /* Ajouter un exercice : filtres compacts */
       await page.evaluate(() => { closeAll(); fakeAct('add-exo', {}); });
-      assert.equal(await page.evaluate(() => new Set([...document.querySelectorAll('#pkchips .chip')].map(c => Math.round(c.getBoundingClientRect().top))).size), 1);
+      await page.waitForTimeout(700);
+      assert.ok(await page.evaluate(() => new Set([...document.querySelectorAll('#pkchips .chip')].map(c => Math.round(c.getBoundingClientRect().top))).size <= 3 && document.querySelector('#pkres .pkrow').getBoundingClientRect().top < innerHeight * .7), 'filtres compacts, liste visible dès l’ouverture');
       await page.evaluate(() => closeAll());
       assert.deepEqual(errors, []);
       await ctx.close();
