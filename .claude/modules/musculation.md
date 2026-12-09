@@ -14,6 +14,7 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 - `index.html` « Éditeur de séance passée », « Fin de séance : mettre la routine à jour? », « Séances passées → routines dans un dossier ».
 
 - Accueil et feuilles (12.17.1) : `todayCard` (carte Cycle / Ma semaine, `wsh` = nom court du bandeau), `formeCard` (ligne `.fline` une fois la séance faite, carte complète sinon), `.qact` (Séance IA, Séance vide), `.rt-h` (`tr-new` → `openTrNew`, `train-more`), `routineCard` (`.rc2`). Gabarit des feuilles : `modal(html, {fs: true})` = plein écran opaque (`.fsh` en-tête, `.sbd` corps qui défile, `.sft` pied fixe) ; `shHead`, `mSec`, `mItem` pour les menus en sections (`openRoutineMenu`, `openRoutineAi`, `openFolderMenu`, `openAiMenu` + `openAiSub`). `openPaste` : focus du champ, `paste-clr`. `genBuild` écarte le cardio.
+- Séance active 12.17.6 (`vWorkout`) : en-tête de carte `.wxh` (miniature, nom sur 2 lignes max, cible et repos `.wxs`, •••), ligne `.wxn` (note + « Par côté (= total) »), suggestion `.sug2` (Appliquer et incrément sur une ligne), bas `.wofoot` + `.wospace` (place du bandeau Repos). `vFocus` : nom complet, `.ftot`, miniatures `.fstrip` (action `f-go`). `openExMenu` (`#exmenu`, `.xmgrid` / `.xmset` / `.xmfoot`), `openPlates` (`#plates`), `openWarmAuto` (`#warmsheet`), `openPicker` (`.pkchips` sur une rangée). Paysage (`foldSide`) : `foldAct` = panneau Prochaine série (−/+ charge et reps, Valider), puis miniatures et `.fdadd` ; hauteur réelle de l'en-tête et de la barre du bas (`--hdh`, `--navh`). Chrono plein écran `bigTimerOpen` : barre de 4 px, taille réduite en paysage.
 
 ## Points d'entrée
 - Vues : `vTrain`, `vRoutines`, `vRoutineDetail`, `vRoutineEditor`, `vWorkout`, `vFocus`.
@@ -27,6 +28,7 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 - Montre et écran verrouillé : `notifications-android.md`.
 
 ## Tests
+- `tests/seance-browser.js` (séance active en portrait 360/390 et en paysage 844/800).
 - `tests/muscu-browser.js` (accueil, cartes, Mon horaire, Assistant IA, menus, Coller, séance générée, éditeur vide ; 360 et 390 px).
 - `tests/workout-polish.test.js`, `tests/workout-polish-browser.js` (repos, RPE, minuteur, 320 px).
 - `tests/workout-sets.test.js`, `tests/workout-sets-browser.js` (échauffement recalculé, ajout/retrait, convertisseur, 320 px, fr et en).
