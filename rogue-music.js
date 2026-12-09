@@ -233,11 +233,10 @@ const RogueMusic = (() => {
   }
   try { document.addEventListener('visibilitychange', onVisibility); } catch (e) {}
 
-  /* Lignes à insérer dans Réglages (les curseurs sont gérés ici, la case Muet par le réglage générique de l'appli) */
+  /* Lignes à insérer dans Réglages (les curseurs ; le son se coupe avec « Sons du jeu » de l'appli) */
   function settingsRows() {
     const row = (key, fr, en, value) => `<div class="srow col" data-st="${esc(T(fr, en))}"><span class="stx"><b>${T(fr, en)} <span class="muted" style="font-weight:500" data-dnjvl="${key}">${value} %</span></b></span><input type="range" min="0" max="100" step="5" value="${value}" data-dnjvol="${key}" style="--p:${value}%;margin:0"></div>`;
-    return row('musicVol', 'Volume de la musique du Donjon', 'Dungeon music volume', setting('musicVol', 40)) + row('sfxVol', 'Volume des effets sonores', 'Sound effects volume', setting('sfxVol', 100))
-      + sTog('audioMute', !!setting('audioMute', false), T('Couper le son du jeu', 'Mute game audio'), T('Musique et effets. Le bip de fin de repos n’est pas touché.', 'Music and effects. The end-of-rest beep is not affected.'));
+    return row('musicVol', 'Volume de la musique du Donjon', 'Dungeon music volume', setting('musicVol', 40)) + row('sfxVol', 'Volume des effets sonores', 'Sound effects volume', setting('sfxVol', 100));
   }
   try {
     document.addEventListener('input', e => {

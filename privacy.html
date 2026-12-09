@@ -9,17 +9,27 @@
 :root{--bg:#0f1114;--card:#181b20;--text:#eef0f3;--muted:#9aa3ad;--acc:#c6f135;--line:#2c313a}
 @media (prefers-color-scheme: light){:root{--bg:#f6f7f9;--card:#fff;--text:#14171c;--muted:#5b6470;--acc:#1f9d55;--line:#e3e6ea}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:28px 16px 60px}
+main{max-width:720px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
 h1{font-size:28px;margin:0 0 4px}h2{font-size:19px;margin:30px 0 8px}p,li{color:var(--text)}.muted{color:var(--muted);font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
 ul{padding-left:20px}li{margin:4px 0}a{color:var(--acc)}
 .lang{display:flex;gap:6px;justify-content:flex-end}.lang a{border:1px solid var(--line);border-radius:9px;padding:4px 10px;text-decoration:none;color:var(--muted);font-size:13px;font-weight:700}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:700}
+.dcards{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.dt{font-weight:700;font-size:15px;line-height:1.4;margin-bottom:8px}
+.dl{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:7px 0 0;border-top:1px solid var(--line);margin-top:7px;font-size:14px;line-height:1.45}
+.dl span{color:var(--muted);font-weight:600}.dl p{margin:0}
+.phd{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.phd .bk{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;color:var(--text);text-decoration:none}
+.phd .ptl{flex:1;min-width:0;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phd .lang a{padding:3px 9px}
+.pbtn{display:block;text-align:center;margin:36px 0 0;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font-weight:700;text-decoration:none}
+section{scroll-margin-top:64px}
 </style>
 </head>
 <body>
+<header class="phd"><a class="bk" href="./" aria-label="Retour / Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a><span class="ptl" id="ptl">Politique de confidentialité</span><div class="lang"><a href="#fr">FR</a><a href="#en">EN</a></div></header>
 <main>
-<div class="lang"><a href="#fr">FR</a><a href="#en">EN</a></div>
 
 <section id="fr">
 <h1>Politique de confidentialité</h1>
@@ -32,20 +42,19 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
 
 <h2>2. Si tu te connectes avec Google</h2>
 <p>La connexion passe par Google Firebase (serveurs de Google, région Montréal, Canada). Voici ce qui est enregistré et pourquoi :</p>
-<table>
-<tr><th>Donnée</th><th>Pourquoi</th><th>Qui la voit</th></tr>
-<tr><td>Identifiant de compte et courriel Google</td><td>Te connecter et retrouver ton compte sur un autre téléphone</td><td>Personne (seulement le système de connexion)</td></tr>
-<tr><td>Sauvegarde complète de ton carnet</td><td>Retrouver tes données si tu changes de téléphone</td><td>Toi seulement</td></tr>
-<tr><td>Photos de progrès, de séance et d’exercices personnels (jusqu’à 500 au total)</td><td>Retrouver tes photos dans le navigateur et l’appli</td><td>Toi seulement</td></tr>
-<tr><td>Rapports d'erreur : message d'erreur, écran, version de l'appli, type d'appareil (jamais tes séances ni tes mesures). Se coupe dans Réglages → Confidentialité et compte.</td><td>Corriger les bugs</td><td>Le développeur de Runelift</td></tr>
-<tr><td>Ta dernière séance (nom de la routine et date)</td><td>Prévenir tes amis quand tu termines une séance</td><td>Seulement les amis que tu as acceptés</td></tr>
-<tr><td>Si tu rejoins une guilde : ton prénom, ton niveau, ton rang, ton cadre et l'XP gagnée depuis ton arrivée</td><td>Afficher la guilde, son niveau et le classement de la semaine</td><td>Les membres de ta guilde (et toute personne qui a son code)</td></tr>
-<tr><td>Ta carte d'ami : nom, photo de profil, niveau, rang, résumé de tes séances, records, réactions, commentaires, défis, statut « s'entraîne ». Les photos que tu choisis de partager et tes réactions sont rangées dans des fiches séparées, avec les mêmes droits d'accès.</td><td>Te permettre de voir tes amis et qu'ils te voient</td><td>Seulement les amis que tu as acceptés</td></tr>
-<tr><td>Ton @pseudo, ton nom et ton niveau</td><td>Que tes amis te trouvent avec la recherche</td><td>Les utilisateurs connectés de l'appli</td></tr>
-<tr><td>Ligues de la semaine (seulement si tu les rejoins) : nom, niveau, rang, XP totale, XP de la semaine, ta ligue et ton groupe</td><td>Te comparer aux autres et former des groupes de 30 joueurs</td><td>Les utilisateurs connectés de l'appli</td></tr>
-<tr><td>Signalements que tu envoies : la personne signalée, la raison, l'endroit (ligue, classement, profil, commentaire) et le texte signalé</td><td>Modérer l'appli et retirer les abus</td><td>Le développeur de Runelift seulement. La personne signalée ne sait pas qui l'a signalée.</td></tr>
-<tr><td>Messages (demandes d'ami, encouragements, défis)</td><td>Te les livrer</td><td>Toi, puis ils sont effacés une fois reçus</td></tr>
-</table>
+<div class="dcards">
+<div class="dcard"><div class="dt">Identifiant de compte et courriel Google</div><div class="dl"><span>Pourquoi</span><p>Te connecter et retrouver ton compte sur un autre téléphone</p></div><div class="dl"><span>Qui la voit</span><p>Personne (seulement le système de connexion)</p></div></div>
+<div class="dcard"><div class="dt">Sauvegarde complète de ton carnet</div><div class="dl"><span>Pourquoi</span><p>Retrouver tes données si tu changes de téléphone</p></div><div class="dl"><span>Qui la voit</span><p>Toi seulement</p></div></div>
+<div class="dcard"><div class="dt">Photos de progrès, de séance et d’exercices personnels (jusqu’à 500 au total)</div><div class="dl"><span>Pourquoi</span><p>Retrouver tes photos dans le navigateur et l’appli</p></div><div class="dl"><span>Qui la voit</span><p>Toi seulement</p></div></div>
+<div class="dcard"><div class="dt">Rapports d'erreur : message d'erreur, écran, version de l'appli, type d'appareil (jamais tes séances ni tes mesures). Se coupe dans Réglages → Confidentialité et compte.</div><div class="dl"><span>Pourquoi</span><p>Corriger les bugs</p></div><div class="dl"><span>Qui la voit</span><p>Le développeur de Runelift</p></div></div>
+<div class="dcard"><div class="dt">Ta dernière séance (nom de la routine et date)</div><div class="dl"><span>Pourquoi</span><p>Prévenir tes amis quand tu termines une séance</p></div><div class="dl"><span>Qui la voit</span><p>Seulement les amis que tu as acceptés</p></div></div>
+<div class="dcard"><div class="dt">Si tu rejoins une guilde : ton prénom, ton niveau, ton rang, ton cadre et l'XP gagnée depuis ton arrivée</div><div class="dl"><span>Pourquoi</span><p>Afficher la guilde, son niveau et le classement de la semaine</p></div><div class="dl"><span>Qui la voit</span><p>Les membres de ta guilde (et toute personne qui a son code)</p></div></div>
+<div class="dcard"><div class="dt">Ta carte d'ami : nom, photo de profil, niveau, rang, résumé de tes séances, records, réactions, commentaires, défis, statut « s'entraîne ». Les photos que tu choisis de partager et tes réactions sont rangées dans des fiches séparées, avec les mêmes droits d'accès.</div><div class="dl"><span>Pourquoi</span><p>Te permettre de voir tes amis et qu'ils te voient</p></div><div class="dl"><span>Qui la voit</span><p>Seulement les amis que tu as acceptés</p></div></div>
+<div class="dcard"><div class="dt">Ton @pseudo, ton nom et ton niveau</div><div class="dl"><span>Pourquoi</span><p>Que tes amis te trouvent avec la recherche</p></div><div class="dl"><span>Qui la voit</span><p>Les utilisateurs connectés de l'appli</p></div></div>
+<div class="dcard"><div class="dt">Ligues de la semaine (seulement si tu les rejoins) : nom, niveau, rang, XP totale, XP de la semaine, ta ligue et ton groupe</div><div class="dl"><span>Pourquoi</span><p>Te comparer aux autres et former des groupes de 30 joueurs</p></div><div class="dl"><span>Qui la voit</span><p>Les utilisateurs connectés de l'appli</p></div></div>
+<div class="dcard"><div class="dt">Signalements que tu envoies : la personne signalée, la raison, l'endroit (ligue, classement, profil, commentaire) et le texte signalé</div><div class="dl"><span>Pourquoi</span><p>Modérer l'appli et retirer les abus</p></div><div class="dl"><span>Qui la voit</span><p>Le développeur de Runelift seulement. La personne signalée ne sait pas qui l'a signalée.</p></div></div>
+<div class="dcard"><div class="dt">Messages (demandes d'ami, encouragements, défis)</div><div class="dl"><span>Pourquoi</span><p>Te les livrer</p></div><div class="dl"><span>Qui la voit</span><p>Toi, puis ils sont effacés une fois reçus</p></div></div>
+</div>
 <p>Sur l'appli Android, le téléphone vérifie environ toutes les 2 heures, avec ton propre compte, s'il y a de nouveaux messages et la dernière séance des amis qui viennent de s'entraîner, pour t'avertir. Rien d'autre n'est lu.</p>
 <p><b>Notifications</b> : sur l'appli Android, si tu acceptes les notifications, ton téléphone s'abonne à des annonces générales (nouveau stock du marchand, fin du raid de la semaine) envoyées par Firebase Cloud Messaging, le service de notifications de Google. Ces annonces sont les mêmes pour tout le monde : elles ne contiennent aucune donnée sur toi. Google gère pour cela un identifiant de notification propre à ton appareil. Tu peux couper les notifications dans les réglages de ton téléphone.</p>
 <p><b>Statistiques d'usage anonymes</b> : une fois par jour, l'appli peut envoyer combien de fois certaines fonctions ont été ouvertes (marchand, dé, raid, défis, donjon), avec la version de l'appli, la langue et la date. Ces données sont rangées sous un identifiant au hasard créé sur ton appareil, sans ton nom, ton courriel ni ton compte, et ne sont jamais relues par l'appli. Elles servent seulement à savoir quoi améliorer. Tu peux les couper dans <b>Réglages → Confidentialité et compte → Statistiques d'usage anonymes</b>.</p>
@@ -82,6 +91,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
 
 <h2>8. Changements et contact</h2>
 <p>Si cette politique change, la date en haut sera mise à jour et l'appli te le dira. Pour toute question ou demande sur tes données : <b><a href="mailto:runelift.app@gmail.com">runelift.app@gmail.com</a></b>.</p>
+<a class="pbtn" href="./">Retour à l'appli</a>
 </section>
 
 <hr style="border:0;border-top:1px solid var(--line);margin:44px 0">
@@ -113,8 +123,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
 <p>The app is not intended for children under 13.</p>
 <h2>8. Changes and contact</h2>
 <p>If this policy changes, the date above will be updated and the app will tell you. For any question or request about your data: <b><a href="mailto:runelift.app@gmail.com">runelift.app@gmail.com</a></b>.</p>
+<a class="pbtn" href="./">Back to the app</a>
 </section>
-<p class="muted" style="margin-top:40px;text-align:center"><a href="./">← Retour à l'appli / Back to the app</a></p>
 </main>
+<script>
+(function(){var t=document.getElementById('ptl'),en=document.getElementById('en');
+function up(){var e=en&&en.getBoundingClientRect().top<120;t.textContent=e?'Privacy policy':'Politique de confidentialité';document.documentElement.lang=e?'en':'fr';}
+addEventListener('scroll',up,{passive:true});addEventListener('hashchange',up);up();})();
+</script>
 </body>
 </html>

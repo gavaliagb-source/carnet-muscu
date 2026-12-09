@@ -19,5 +19,11 @@
 - `GAME()` (mode « Carnet + Aventure ») coupe ou affiche tous les modules de jeu.
 - Sauvegarde : certains réglages restent propres à l'appareil (`CB_DEVICE_SETTINGS`).
 
+## Réglages 12.17.9
+- Page d'accueil `vSettings` : groupe Compte = `ob-edit` (Mes infos, questionnaire `obSt` en mode `edit` : toi, obj, lvl) + `data` ; Mode test dans `<details class="slab">` replié ; pied `.sfoot` avec la version.
+- Son : seul `sfx` coupe musique et effets du donjon (`audioMute` retiré de l'interface, migré dans `migrate`). Disques : `plN` (valeur exacte). Mes thèmes : `.mythl` / `.mythr` / `.mythx`. Pages : `.spg` garde 80 px + zone sûre en bas.
+- `privacy.html` : cartes `.dcard` (titre, Pourquoi, Qui la voit), en-tête fixe `.phd` (titre suit la section FR / EN), `.pbtn`. Ouvert avec `#en` en anglais.
+
 ## Tests
+- `tests/reglages-browser.js` (12.17.9).
 - `tests/en-scan.js` (aucun texte non traduit), `tests/ux.test.js`, `tests/ux-browser.js`, `tests/workout-polish-browser.js`.

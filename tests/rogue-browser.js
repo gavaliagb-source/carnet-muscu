@@ -550,7 +550,7 @@ async function main() {
     const rows = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = RogueMusic.settingsRows(); document.body.appendChild(d);
       const m = d.querySelector('[data-dnjvol="musicVol"]'); m.value = 25; m.dispatchEvent(new Event('input', {bubbles: true}));
       const out = [d.querySelectorAll('input[type=range]').length, !!d.querySelector('[data-set="audioMute"]'), S.settings.musicVol, d.querySelector('[data-dnjvl="musicVol"]').textContent]; d.remove(); return out; });
-    assert.deepEqual(rows, [2, true, 25, '25 %'], 'Réglages : 2 curseurs de volume et un bouton Muet');
+    assert.deepEqual(rows, [2, false, 25, '25 %'], 'Réglages : 2 curseurs de volume, plus de bouton Muet en double (Sons du jeu suffit)');
     await page.evaluate(() => { S.rogue.run = null; S.rogue.combat = null; RogueUI.draw(); });
 
     /* 10.5.41 : les 5 pistes sont de vrais fichiers, avec fondu entre ambiances, reprise, fondu de boucle, secours en synthèse */
