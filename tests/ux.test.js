@@ -40,7 +40,7 @@ test('Une séance terminée cible seulement la séance planifiée du lendemain',
   assert.doesNotMatch(call.formeCard(), /Encore fatigués pour Push B/);
   scope.schedR = i => i === 1 ? routines[0] : null;
   const rest = call.formeCard();
-  assert.match(rest, /Séance du jour terminée · récupération en cours/);
+  assert.match(rest, /Forme du jour.*Récupération en cours/);
   assert.doesNotMatch(rest, /faible|demain|rcchip/);
   scope.cycleOn = () => true;
   scope.cycSeq = () => [{r: routines[0]}, {r: routines[1]}];

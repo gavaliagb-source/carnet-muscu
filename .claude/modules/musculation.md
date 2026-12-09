@@ -13,6 +13,8 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 - Exercice de routine importé d'une vidéo : `vid` (lien) + `vt` (début en secondes), copiés dans `S.active` via `target` ; bouton `vidBtn` sur la page de la routine et dans la séance (`.wvid`). Gardés quand un texte collé met la routine à jour. Création : `vidToRoutine` (`etirements-minuteurs.md`).
 - `index.html` « Éditeur de séance passée », « Fin de séance : mettre la routine à jour? », « Séances passées → routines dans un dossier ».
 
+- Accueil et feuilles (12.17.1) : `todayCard` (carte Cycle / Ma semaine, `wsh` = nom court du bandeau), `formeCard` (ligne `.fline` une fois la séance faite, carte complète sinon), `.qact` (Séance IA, Séance vide), `.rt-h` (`tr-new` → `openTrNew`, `train-more`), `routineCard` (`.rc2`). Gabarit des feuilles : `modal(html, {fs: true})` = plein écran opaque (`.fsh` en-tête, `.sbd` corps qui défile, `.sft` pied fixe) ; `shHead`, `mSec`, `mItem` pour les menus en sections (`openRoutineMenu`, `openRoutineAi`, `openFolderMenu`, `openAiMenu` + `openAiSub`). `openPaste` : focus du champ, `paste-clr`. `genBuild` écarte le cardio.
+
 ## Points d'entrée
 - Vues : `vTrain`, `vRoutines`, `vRoutineDetail`, `vRoutineEditor`, `vWorkout`, `vFocus`.
 - Actions : `startWorkout`, `finishWorkout` (clôture, records, récompenses), boutons `data-act` → `onClickAct`.
@@ -25,6 +27,7 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 - Montre et écran verrouillé : `notifications-android.md`.
 
 ## Tests
+- `tests/muscu-browser.js` (accueil, cartes, Mon horaire, Assistant IA, menus, Coller, séance générée, éditeur vide ; 360 et 390 px).
 - `tests/workout-polish.test.js`, `tests/workout-polish-browser.js` (repos, RPE, minuteur, 320 px).
 - `tests/workout-sets.test.js`, `tests/workout-sets-browser.js` (échauffement recalculé, ajout/retrait, convertisseur, 320 px, fr et en).
 - `tests/video-import.test.js`, `tests/stretch-video-browser.js` (routine importée d'une vidéo, lien au bon moment pendant la séance).

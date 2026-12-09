@@ -42,7 +42,7 @@ jobs:
         run: |
           (python3 -m http.server 8770 >/dev/null 2>&1 &)
           sleep 2
-          for test in data-integrity rogue-browser raid-beta-browser exercise-identity ux-browser guild-chat-browser workout-polish-browser workout-sets-browser stretch-video-browser stretch-player-browser cardio-browser intervals-browser history-browser meditation-browser en-scan; do
+          for test in data-integrity rogue-browser raid-beta-browser exercise-identity ux-browser guild-chat-browser workout-polish-browser workout-sets-browser stretch-video-browser stretch-player-browser cardio-browser intervals-browser history-browser meditation-browser muscu-browser en-scan; do
             if output=$(node "tests/$test.js" http://localhost:8770/ 2>&1); then
               printf '%s\n' "$output"
             else

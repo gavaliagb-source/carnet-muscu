@@ -71,7 +71,7 @@ nav button.on{color:var(--accent)}
 /* Style Premium (optionnel) */
 html.lux{--radius:18px}
 html.lux body{-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1,"lnum" 1}
-html.lux header h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:600;letter-spacing:.02em}
+html.lux header h1{font-family:inherit;font-weight:700;letter-spacing:-.01em}
 html.lux h2{font-weight:750;letter-spacing:-.01em}
 html.lux h3{font-weight:700;letter-spacing:-.005em}
 html.lux label:not(.row){font-weight:600;letter-spacing:.01em}
@@ -81,7 +81,7 @@ html.lux .btn:active{transform:scale(.97)}
 html.lux .btn.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 88%,#fff),var(--accent));box-shadow:0 8px 20px -10px var(--accent),inset 0 1px 0 rgba(255,255,255,.28)}
 html.lux .btn.on{box-shadow:0 0 0 1px var(--accent) inset}
 html.lux .sheet{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 93%,#fff),var(--bg));border-color:color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 -24px 60px -24px rgba(0,0,0,.85)}
-html.lux .sheet h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:600;font-size:21px;letter-spacing:.01em}
+html.lux .sheet h2{font-family:inherit;font-weight:700;font-size:20px;letter-spacing:-.01em}
 html.lux .stat{background:linear-gradient(165deg,color-mix(in srgb,var(--card2) 90%,#fff),var(--card2));border:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-radius:14px}
 html.lux .stat b{font-size:20px;letter-spacing:-.01em}
 html.lux .lvup{box-shadow:0 0 30px -8px var(--accent),inset 0 1px 0 rgba(255,255,255,.08)}
@@ -622,6 +622,67 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .wfoc{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-width:32px;height:26px;padding:0 6px;font-size:14px;line-height:1}
 .bossfold summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bossfold summary::-webkit-details-marker{display:none}.bossfold:not([open]){padding:6px 10px}
 .setrow.w5.rpe,.colhead.w5.rpe{grid-template-columns:30px 56px 1fr 1fr 40px 46px;gap:5px}.rpeb{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-weight:700;font-size:13px;padding:0}.rpeb.on{color:var(--text);border-color:var(--accent)}
+/* 12.17.1 : Muscu refait (variables du thème seulement) */
+.modal.fsm{background:var(--bg);align-items:stretch}
+.sheet.fs{display:flex;flex-direction:column;max-height:none;height:100dvh;border-radius:0;border:0;padding:0;overflow:hidden}
+.sheet.fs>.fsh{flex:none;padding:16px 16px 12px;margin:0;border-bottom:1px solid var(--line)}
+.sheet.fs>.sbd{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 18px;-webkit-overflow-scrolling:touch}
+.sheet.fs>.sft{flex:none;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.fsh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:-2px 0 12px}
+.fsht{min-width:0}.fsh h2{margin:0;font-size:19px;line-height:1.25;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}.fsh h2 .ico{color:var(--accent);flex:none}
+.fssub{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.35}
+.fsx{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--card2);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.msec{margin:14px 0 0}.msec:first-of-type{margin-top:4px}
+.msect{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 2px 6px}
+.mgrp{background:var(--card2);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:14px;overflow:hidden}
+.mitem{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:11px 14px;background:none;border:0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);color:var(--text);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.mitem:first-child{border-top:0}.mitem>.ico{flex:none;color:var(--muted)}.mitem:active{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.mil{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.mil small{color:var(--muted);font-size:12.5px;line-height:1.3}
+.mitem.chv::after{content:'›';color:var(--muted);font-size:20px;line-height:1}
+.mitem.danger,.mitem.danger>.ico{color:var(--danger)}
+.fsx:focus,.fsx:focus-visible{outline:none}
+#cycbox .reo{background:var(--card2);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:12px;margin-bottom:6px;padding-top:4px;padding-bottom:4px}
+.mselect{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 14px;background:var(--card2);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:14px;color:var(--text);font-weight:400!important;margin:0}
+.mselect>.ico{flex:none;color:var(--muted)}.ms-l{flex:none;font-size:15px}.mselect select{flex:1;min-width:0;border:0;background:transparent;margin:0;padding-left:4px;font-size:15px}
+/* accueil */
+.fline{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 14px;font:inherit;color:var(--text);text-align:left;cursor:pointer}
+.fl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px}.fl-c{flex:none;color:var(--muted);display:flex}
+.card.tdc{border-color:color-mix(in srgb,var(--line) 75%,transparent);padding:14px}
+.td-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.td-t{min-width:0;display:flex;flex-direction:column;gap:2px}.td-t b{font-size:17px}.td-t .muted{font-size:14px}.td-t .tlink{color:var(--text)}
+.td-sch{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 10px;font-size:13px;color:var(--muted)!important;background:var(--card2)}
+.td-done{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 10px;border-radius:999px;font-size:13px;color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);max-width:100%}
+.td-done .ico{flex:none}.td-go{margin-top:12px}.td-go .ico{fill:currentColor}
+.td-next{display:block;margin-top:8px;font-size:13px;color:var(--muted)}
+.tdc .wstrip{gap:clamp(3px,1.1vw,6px);margin:12px 0 0}
+.tdc .wday{padding:6px 1px;border:1px solid transparent;border-radius:10px;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tdc .wday span{font-size:clamp(10px,2.9vw,11.5px);padding:0;line-height:1.2;display:flex;align-items:center;justify-content:center;min-height:16px;text-overflow:clip}
+.tdc .wday.dn{border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent);opacity:1}.tdc .wday.past:not(.dn){opacity:.7}
+.qact{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 6px}
+.qact .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;font-size:15px;padding:10px 8px;white-space:nowrap}.qact .ico{color:var(--accent);flex:none}
+.rt-h{display:flex;align-items:center;gap:8px;margin:20px 0 10px}.rt-h h2{margin:0;flex:1;font-size:20px}
+.rt-new{display:inline-flex;align-items:center;gap:4px;padding:7px 12px}.rt-more{padding:6px 8px}
+.gstrip.qmin{padding:10px 12px}.gstrip .gshead{text-align:left}.gstrip .sysh{letter-spacing:.08em;font-size:13px}
+.gstrip .qchip{padding:5px 4px;border-color:color-mix(in srgb,var(--line) 90%,transparent);gap:2px}.gstrip .qchip.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.fhead .fhch{display:flex;color:var(--muted);transition:transform .15s}.fhead .fhch.open{transform:rotate(90deg)}.fhead .fhm{padding:4px 6px}
+/* cartes de routine */
+.rc2{padding:14px}.rc2-h{display:flex;align-items:center;gap:8px}.rc2-h h3{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16.5px}
+.rc2-n{flex:none;font-size:12px;color:var(--muted);padding:2px 8px;border-radius:999px;background:var(--card2);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.rc2-m{margin-left:auto;padding:4px 6px}
+.rc2-x{margin:6px 0 10px;color:var(--muted);font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rc2-go{min-height:40px;padding:8px 12px;display:flex;align-items:center;justify-content:center;gap:8px}.rc2-go .ico{fill:currentColor}
+/* Mon horaire */
+.cycdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,6px);flex-wrap:nowrap}.cycdays .chip{margin:0;padding:8px 0;text-align:center;min-width:0;font-size:clamp(12px,3.4vw,14px)}
+#schedbox .seg button{white-space:nowrap}
+/* Assistant IA */
+.aiq{margin:0 0 10px;font-weight:600}.aic{align-items:center}.aic>.ico{flex:none;color:var(--muted);margin-left:auto}.aic .ic{display:flex;color:var(--accent)}.aiw{margin:12px 2px 0}
+/* Coller */
+.pastew{position:relative}.pasteta{min-height:200px;border:1.5px solid color-mix(in srgb,var(--accent) 60%,var(--line))}
+.pclr{position:absolute;right:8px;bottom:10px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}.pclr.hid{display:none}
+.pbtns{margin-top:12px}
+/* éditeur */
+.rdtips{display:flex;align-items:center;gap:6px;margin:14px auto 12px;color:var(--muted);font-weight:500;font-size:14px}
+.empty::after{top:calc(30px + 17px)}html.lux .empty::after{top:calc(48px + 17px)}
 /* 12.17 : Méditation (variables du thème seulement) */
 .trseg{overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth}.trseg::-webkit-scrollbar{display:none}.trseg button{flex:1 0 auto;padding-left:12px;padding-right:12px}
 #medplayer{position:fixed;inset:0;max-width:none;width:100%;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;margin:0;overflow:hidden;background:var(--bg);color:var(--text);animation:none}
@@ -1538,7 +1599,7 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .ob-demo~.ob-in{padding-top:calc(var(--sat) + 50px)}
 .ob-in{max-width:460px;margin:0 auto;min-height:100%;box-sizing:border-box;padding:calc(var(--sat) + 14px) 22px 0;display:flex;flex-direction:column;position:relative}
 .ob-in label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:18px 0 7px;text-transform:uppercase;letter-spacing:.06em}
-.ob-h1,.ob-h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:700;letter-spacing:.01em;line-height:1.15}
+.ob-h1,.ob-h2{font-family:inherit;font-weight:700;letter-spacing:.01em;line-height:1.15}
 .ob-h1{font-size:27px;margin:0}.ob-h2{font-size:27px;margin:6px 0 6px}
 .ob-sub{color:var(--muted);font-size:15px;line-height:1.45;margin:0}.ob-hint{color:var(--muted);font-size:13px;line-height:1.45;margin:8px 2px 0}
 .ob-ok{display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600;margin-bottom:2px}
@@ -1552,7 +1613,7 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .ob-back:active{background:var(--card)}
 .ob-prog{flex:1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.ob-prog i{display:block;height:100%;border-radius:9px;background:var(--accent);transition:width .35s ease}
 .ob-top{display:flex;align-items:center;justify-content:space-between}
-.ob-brand{display:flex;align-items:center;gap:10px;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:700;font-size:20px;letter-spacing:.02em}
+.ob-brand{display:flex;align-items:center;gap:10px;font-family:inherit;font-weight:700;font-size:20px;letter-spacing:.02em}
 .ob-brand img{width:34px;height:34px;border-radius:10px}
 .ob-lang{display:flex;gap:4px}.ob-lang button{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:6px 10px;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer}.ob-lang button.on{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
 .ob-car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:16px -22px 0;flex:1 0 auto;overscroll-behavior-x:contain}
@@ -2702,8 +2763,8 @@ function a11yFix(root) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modals.length && !document.getElementById('chesto')) { e.preventDefault(); closeModal(); } });
 function modal(html, opts = {}) {
-  const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"${opts.id ? ` id="${opts.id}"` : ''}>${html}</div>`;
+  const m = document.createElement('div'); m.className = 'modal' + (opts.fs ? ' fsm' : '');
+  m.innerHTML = `<div class="sheet${opts.fs ? ' fs' : ''}" role="dialog" aria-modal="true"${opts.id ? ` id="${opts.id}"` : ''}>${html}</div>`;
   try { a11yFix(m); const h = m.querySelector('h1,h2,h3'); if (h) { h.id = h.id || 'mh' + Date.now().toString(36); m.firstChild.setAttribute('aria-labelledby', h.id); } setTimeout(() => { if (m.isConnected && !m.contains(document.activeElement)) { const f = m.querySelector('[data-askc="1"], input:not([type=hidden]), button, [tabindex]'); if (f && f.tagName !== 'INPUT') f.focus({preventScroll: true}); } }, 60); } catch (e) {}
   m._onclose = opts.onclose || null;
   m.addEventListener('click', e => { if (e.target === m) closeModal(); });
@@ -2997,17 +3058,14 @@ let pasteFolder = null;
 function openPaste(rid, folder) {
   pasteFolder = folder || null;
   const r = S.routines.find(x => x.id === rid);
-  const m = modal(`
-    <h2>Coller la version de l'IA</h2>
-    <p class="muted small">${r ? `Remplace « ${esc(r.name)} ». ` : ''}${pasteFolder ? `📁 ${esc(pasteFolder)} : ` : ''}Colle la réponse de l'IA au complet; l'appli trouve les lignes toute seule. Une réponse avec plusieurs ROUTINE: les met toutes à jour.</p>
-    <textarea id="pasteTa" placeholder="ROUTINE: Upper A&#10;- Développé couché | 2 x 6-10 | 185 lb"></textarea>
+  const m = modal(`${shHead(T('Coller la version de l\'IA', 'Paste the AI version'))}
+    <p class="muted small" style="margin:0 0 10px">${r ? T(`Remplace « ${esc(r.name)} ». `, `Replaces “${esc(r.name)}”. `) : ''}${pasteFolder ? `${esc(pasteFolder)}${CLN()} ` : ''}${T('Colle la réponse de l\'IA au complet ; l\'appli détecte les routines automatiquement.', 'Paste the AI\'s whole answer; the app finds the routines automatically.')}</p>
+    <div class="pastew"><textarea id="pasteTa" class="pasteta" placeholder="ROUTINE: Upper A&#10;- Développé couché | 2 x 6-10 | 185 lb"></textarea><button class="pclr hid" data-act="paste-clr" type="button">${T('Effacer', 'Clear')}</button></div>
     <div id="pv"></div>
-    <div class="row" style="margin-top:10px">
-      <button class="btn" data-act="paste-clip">📋 Coller</button>
-      <button class="btn" data-act="close">Annuler</button>
-      <button class="btn primary" style="flex:1" data-act="paste-ok" data-rid="${rid || ''}">Appliquer</button>
-    </div>`);
-  m.querySelector('#pasteTa').addEventListener('input', () => previewPaste(rid));
+    <div class="grid2 pbtns"><button class="btn" data-act="close">${T('Annuler', 'Cancel')}</button><button class="btn primary" data-act="paste-ok" data-rid="${rid || ''}">${T('Appliquer', 'Apply')}</button></div>`, {id: 'pastesheet'});
+  const ta = m.querySelector('#pasteTa');
+  ta.addEventListener('input', () => { previewPaste(rid); m.querySelector('.pclr').classList.toggle('hid', !ta.value); });
+  ta.focus(); setTimeout(() => { if (ta.isConnected && document.activeElement !== ta) ta.focus(); }, 80);
 }
 function previewPaste(rid) {
   const r = S.routines.find(x => x.id === rid);
@@ -3687,6 +3745,7 @@ function genBuild() {
   for (let i = 0; i < n; i++) {
     let best = null, bv = 0;
     pool.forEach((name, k) => { if (picks.some(x => x.name === name || libId(x.name) === libId(name))) return; const L = libEntry(name); if (!L || !L.p.length) return;
+      if (isCardio(known[name] || {name}) || L.p.some(m => /^cardio/i.test(m)) || /^cardio/i.test(L.cat || L.c || '')) return; /* 12.17.1 : pas de marche ni de vélo en 3 × 10-15 */
       if (L.p.some(m => score(m) < 0) || L.s.some(m => (rec[m] || 0) > .5)) return;
       if (hurtOf(name).some(h => h.lv >= 2)) return; // zone en douleur ou blessée
       let v = L.p.reduce((a, m) => a + score(m) * Math.pow(.3, cov[m] || 0), 0) / Math.sqrt(L.p.length) + L.s.reduce((a, m) => a + Math.max(0, score(m)) * .2 * Math.pow(.3, cov[m] || 0), 0);
@@ -3705,8 +3764,8 @@ function genBuild() {
 function openGen(keep) {
   if (!keep) genSt.seed = 0; genBuild(); closeAll();
   const L = genSt.list, seg = [30, 45, 60, 90].map(m => `<button class="${genSt.min === m ? 'on' : ''}" data-act="gen-min" data-m="${m}">${m} min</button>`).join('');
-  modal(`<div class="row between"><h2 style="margin:0">✨ ${T('Séance générée', 'Generated workout')}</h2><button class="btn sm" data-act="close">✕</button></div>
-    <p class="muted small" style="margin:8px 0">${T('Choisie pour toi selon tes muscles reposés et ce que tu as moins travaillé cette semaine.', 'Picked for you from your rested muscles and what you trained less this week.')}${genSt.light ? ' <b style="color:#f5c542">' + T('Version légère : moins de séries, charges plus légères, sans aller à l\'échec.', 'Light version: fewer sets, lighter weights, no training to failure.') + '</b>' : ''}</p>
+  modal(`${shHead(`${ic('spark', 20)} ${T('Séance générée', 'Generated workout')}`)}
+    <p class="muted small" style="margin:0 0 10px">${T('Choisie pour toi selon tes muscles reposés et ce que tu as moins travaillé cette semaine.', 'Picked for you from your rested muscles and what you trained less this week.')}${genSt.light ? ' <b style="color:#f5c542">' + T('Version légère : moins de séries, charges plus légères, sans aller à l\'échec.', 'Light version: fewer sets, lighter weights, no training to failure.') + '</b>' : ''}</p>
     <div class="seg" style="margin-bottom:10px">${seg}</div>
     ${L.length ? L.map(x => `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px"><span style="min-width:0"><b>${esc(x.e.name)}</b><br><span class="muted small">${x.mus.map(musN).join(', ')}</span></span><span class="muted small" style="white-space:nowrap">${x.e.sets} × ${esc(String(x.e.reps || ''))}</span></div>`).join('') : `<p class="center muted" style="margin:18px 0">${T('Tous tes muscles sont encore fatigués. Une journée de repos ou des étirements seraient mieux aujourd\'hui.', 'All your muscles are still tired. A rest day or some stretching would be better today.')}</p>`}
     ${hurtOn() ? `<p class="muted small" style="margin:10px 0 0">${ic('alert', 13)} ${T('Adaptée à tes douleurs', 'Adapted to your pain')}${CLN()} ${esc(HURT_Z.filter(([z]) => +hurtMap()[z] >= 2).map(([z]) => hurtZN(z)).join(', ') || T('gênes légères seulement', 'mild discomfort only'))}</p>` : ''}
@@ -5181,14 +5240,11 @@ function folders() {
 }
 function openFolderMenu(f) {
   const n = S.routines.filter(r => (r.folder || DEF_FOLDER) === f).length;
-  modal(`<h2>📁 ${esc(f)}</h2><div class="menu" style="margin-top:10px">
-    ${n ? `<button class="btn block" data-act="ai-folder" data-f="${esc(f)}">🤖 ${T(`Modifier ce dossier avec l'IA (${n} routine${n > 1 ? 's' : ''})`, `Edit this folder with AI (${n} routine${n > 1 ? 's' : ''})`)}</button>` : ''}
-    <button class="btn block" data-act="paste-folder" data-f="${esc(f)}">📥 ${T("Coller la réponse de l'IA dans ce dossier", "Paste the AI's answer into this folder")}</button>
-    <p class="muted small" style="margin:2px 0 6px">${T("Le collage touche seulement les routines de ce dossier : les autres dossiers ne changent pas.", 'Pasting only touches the routines in this folder: other folders stay unchanged.')}</p>
-    ${n ? `<button class="btn block" data-act="share-f" data-f="${esc(f)}">📤 ${T('Partager le dossier à un ami', 'Share the folder with a friend')}</button>` : ''}
-    <button class="btn block" data-act="rename-folder" data-f="${esc(f)}">✏️ Renommer</button>
-    <button class="btn danger block" data-act="del-folder" data-f="${esc(f)}">🗑 ${T('Supprimer le dossier', 'Delete folder')}</button>
-    <button class="btn block" data-act="close">Annuler</button></div>`);
+  modal(`<div class="fsh"><div class="fsht"><h2>${ic('folder', 20)} ${esc(f)}</h2></div><button class="fsx" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 18)}</button></div>
+    ${mSec(T('IA', 'AI'), [n ? mItem(`data-act="ai-folder" data-f="${esc(f)}"`, 'bot', T('Modifier ce dossier avec l\'IA', 'Edit this folder with AI'), '', T(`${n} routine${n > 1 ? 's' : ''}`, `${n} routine${n > 1 ? 's' : ''}`)) : '',
+      mItem(`data-act="paste-folder" data-f="${esc(f)}"`, 'clip', T('Coller la réponse de l\'IA dans ce dossier', 'Paste the AI\'s answer into this folder'), '', T('Les autres dossiers ne changent pas.', 'Other folders stay unchanged.'))])}
+    ${mSec(T('Partage & édition', 'Sharing & editing'), [n ? mItem(`data-act="share-f" data-f="${esc(f)}"`, 'share', T('Partager le dossier à un ami', 'Share the folder with a friend')) : '', mItem(`data-act="rename-folder" data-f="${esc(f)}"`, 'pencil', T('Renommer', 'Rename'))])}
+    ${mSec(T('Organisation', 'Organization'), [mItem(`data-act="del-folder" data-f="${esc(f)}"`, 'trash', T('Supprimer le dossier', 'Delete folder'), 'danger')])}`, {id: 'fmenu'});
 }
 function openFolderReo() {
   const fs = folders();
@@ -5490,26 +5546,31 @@ function todayCard() {
     return `<button class="btn block" data-act="sched-edit" style="margin-bottom:10px;text-align:left">📅 ${T('Planifier ma semaine', 'Plan my week')} <span class="muted small">${T('(lundi : Upper, mardi : repos…)', '(Monday: Upper, Tuesday: rest…)')}</span></button>`;
   const di = dayIdx(new Date()), wp = weekPlan(), r = wp[di].r && wp[di].r.id ? wp[di].r : null;
   const doneToday = S.history.some(x => dkey(x.date) === dkey(new Date()));
-  let nxt = '';
-  if (cycleOn()) { const sq = cycSeq(15); for (let k = 1; k < sq.length; k++) if (sq[k].r) { const j = dayIdx(sq[k].d); nxt = T(`Prochaine séance : ${k === 1 ? 'demain' : days()[j].toLowerCase()} — ${esc(sq[k].r.name)}`, `Next session: ${k === 1 ? 'tomorrow' : days()[j]} — ${esc(sq[k].r.name)}`); break; } }
-  else for (let k = 1; k <= 7; k++) { const j = (di + k) % 7, rr = wp[j].r; if (rr) { nxt = T(`Prochaine séance : ${k === 1 ? 'demain' : days()[j].toLowerCase()} — ${esc(rr.name)}`, `Next session: ${k === 1 ? 'tomorrow' : days()[j]} — ${esc(rr.name)}`); break; } }
-  let main = `<div class="muted small">${T("Aujourd'hui", 'Today')} · ${days()[di]}${cycleOn() ? ' · 🔁 ' + T('cycle', 'cycle') : ''}</div>`;
-  if (r) main += `<h2 class="tlink" style="margin:4px 0 10px" data-act="open-routine" data-rid="${r.id}">${esc(r.name)}<span class="chev">›</span></h2>${doneToday ? '<p class="small" style="color:var(--ok);margin:0 0 8px">✅ Séance faite aujourd\'hui</p>' : ''}${doneToday && cycleOn() ? `<p class="muted small" style="margin:0">${nxt}</p>` : `<button class="btn primary block" data-act="start" data-rid="${r.id}">▶ Lancer la séance d'aujourd'hui</button>`}`;
-  else if (wp[di].rest) main += `<h2 style="margin:4px 0">😴 Jour de repos</h2>${doneToday ? '<p class="small" style="color:var(--ok);margin:0 0 4px">✅ Séance faite aujourd\'hui</p>' : ''}<p class="muted small" style="margin:4px 0 0">${nxt || 'Récupère bien.'}</p>`;
-  else main += `<h2 style="margin:4px 0">Rien de prévu</h2><p class="muted small" style="margin:4px 0 0">${nxt}</p>`;
+  let nx = null;
+  if (cycleOn()) { const sq = cycSeq(15); for (let k = 1; k < sq.length; k++) if (sq[k].r) { nx = {k, j: dayIdx(sq[k].d), r: sq[k].r}; break; } }
+  else for (let k = 1; k <= 7; k++) { const j = (di + k) % 7, rr = wp[j].r; if (rr) { nx = {k, j, r: rr}; break; } }
+  const nxTxt = nx ? `${nx.k === 1 ? T('Demain', 'Tomorrow') : days()[nx.j]}${CLN()} ${esc(nx.r.name)}` : '';
+  /* 12.17.1 : nom court pour le bandeau des 7 jours (Push, Pull, Jam.), jamais « Pus... » */
+  const wsh = n => { const t = String(n || '').trim(); if (t.length <= 5) return t; const w = t.split(/\s+/)[0]; return w.length <= 5 ? w : w.slice(0, 3) + '.'; };
+  const todayN = r ? `<span class="tlink" data-act="open-routine" data-rid="${r.id}">${esc(r.name)}</span>` : wp[di].rest ? T('Repos', 'Rest') : T('Rien de prévu', 'Nothing planned');
+  let main = `<div class="td-h"><div class="td-t"><b>${cycleOn() ? T('Cycle', 'Cycle') : T('Ma semaine', 'My week')}</b><span class="muted">${T("Aujourd'hui", 'Today')} · ${todayN}</span></div><button class="btn sm td-sch" data-act="sched-edit">${ic('gear', 15)} ${T('Horaire', 'Schedule')}</button></div>`;
+  if (doneToday) main += `<span class="td-done">${ic('check', 14)} ${T('Séance faite', 'Workout done')}${nxTxt ? ' · ' + nxTxt : ''}</span>`;
+  else if (r) main += `<button class="btn primary block td-go" data-act="start" data-rid="${r.id}">${icf('play', 16)} ${T('Démarrer', 'Start')}</button>`;
+  else if (nxTxt) main += `<span class="td-next">${T('Prochaine séance', 'Next workout')}${CLN()} ${nxTxt}</span>`;
   const strip = days().map((d, i) => { const p = wp[i], dd = new Date(); dd.setDate(dd.getDate() + i - di); const k = dkey(dd), hasH = i <= di && S.history.some(x => dkey(x.date) === k);
     const act = hasH ? `data-act="cal2-day" data-d="${k}"` : p.r && p.r.id ? `data-act="open-routine" data-rid="${p.r.id}"` : 'tabindex="-1"';
-    return `<button class="wday ${i === di ? 'on' : ''} ${p.past ? 'past' : ''}" ${act}><b>${d.slice(0, 3)}</b><span>${p.r ? (p.done && i !== di ? '✓ ' : '') + esc(p.r.name) : p.rest ? '😴' : '—'}</span></button>`; }).join('');
-  return `<div class="card today">${main}<div class="wstrip">${strip}</div><button class="linkbtn" data-act="sched-edit">${IC('calendar', '📅', 18)} Modifier mon horaire</button></div>`;
+    const lab = p.r ? (p.done && i !== di ? ic('check', 15) : esc(i === di && p.r.name.length <= 7 ? p.r.name : wsh(p.r.name))) : p.rest ? ic('moon', 14) : '—';
+    return `<button class="wday ${i === di ? 'on' : ''} ${p.past ? 'past' : ''}${p.done && i !== di ? ' dn' : ''}" ${act} aria-label="${esc(d)}${p.r ? ' · ' + esc(p.r.name) : p.rest ? ' · ' + T('repos', 'rest') : ''}"><b>${d.slice(0, 3)}</b><span>${lab}</span></button>`; }).join('');
+  return `<div class="card today tdc">${main}<div class="wstrip">${strip}</div></div>`;
 }
 function openSched() {
-  modal(`<div class="row between"><h2>📅 Mon horaire</h2><button class="btn sm" data-act="close">✕</button></div><div id="schedbox"></div>`, {onclose: () => render()});
+  modal(`${shHead(T('Mon horaire', 'My schedule'))}<div id="schedbox" class="sbd"></div><div class="sft"><button class="btn primary block" data-act="close">OK</button></div>`, {onclose: () => render(), fs: true, id: 'schedsheet'});
   renderSched();
 }
 function renderSched() {
   const box = $('#schedbox'); if (!box) return;
   const c = cyc(), on = c.on;
-  let h = `<div class="seg"><button class="${on ? '' : 'on'}" data-act="sched-mode" data-m="0">📅 ${T('Semaine fixe', 'Fixed week')}</button><button class="${on ? 'on' : ''}" data-act="sched-mode" data-m="1">🔁 ${T('Cycle en rotation', 'Rotating cycle')}</button></div>`;
+  let h = `<div class="seg"><button class="${on ? '' : 'on'}" data-act="sched-mode" data-m="0">${T('Semaine fixe', 'Fixed week')}</button><button class="${on ? 'on' : ''}" data-act="sched-mode" data-m="1">${T('Cycle en rotation', 'Rotating cycle')}</button></div>`;
   if (!on) {
     h += `<p class="muted small">Choisis la routine de chaque jour. L'onglet Entraînement te proposera la séance du jour.</p>
     ${days().map((d, i) => `<label>${d}</label><select data-sched="${i}"><option value="">— Rien</option><option value="rest" ${S.schedule[i] === 'rest' ? 'selected' : ''}>Repos</option>${S.routines.map(r => `<option value="${r.id}" ${S.schedule[i] === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>`).join('')}`;
@@ -5517,19 +5578,18 @@ function renderSched() {
     const rs = cycRs(), seq = rs.length ? cycSeq(14) : [];
     h += `<p class="muted small">${T('Tes routines tournent dans l\'ordre sur tes jours d\'entraînement (ex. Push → Pull → Legs → Push…). Le cycle suit ta dernière séance : si tu sautes un jour, il reprend où tu étais.', 'Your routines rotate in order on your training days (e.g. Push → Pull → Legs → Push…). The cycle follows your last workout: if you skip a day, it picks up where you left off.')}</p>
       <label>${T('Jours d\'entraînement', 'Training days')} (${c.days.filter(Boolean).length}/7)</label>
-      <div class="chips">${days().map((d, i) => `<button class="chip ${c.days[i] ? 'on' : ''}" data-act="cyc-day" data-i="${i}">${d.slice(0, 3)}</button>`).join('')}</div>
+      <div class="chips cycdays">${days().map((d, i) => `<button class="chip ${c.days[i] ? 'on' : ''}" data-act="cyc-day" data-i="${i}" aria-pressed="${!!c.days[i]}">${d.slice(0, 3)}</button>`).join('')}</div>
       <label>${T('Ordre du cycle', 'Cycle order')}</label>
       ${rs.length ? `<div id="cycbox">${rs.map((r, i) => `<div class="reo" data-i="${i}"><span class="handle" aria-label="${T('Glisser', 'Drag')}">≡</span><b class="muted" style="width:20px">${i + 1}.</b><span class="reon">${esc(r.name)}</span><button class="reodel" data-act="cyc-rm" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">−</button></div>`).join('')}</div><p class="muted small" style="margin:4px 0 0">${T('Glisse ≡ pour changer l\'ordre. Touche − pour retirer.', 'Drag ≡ to change the order. Tap − to remove.')}</p>` : `<p class="muted small">${T('Aucune routine. Ajoute un dossier ou des routines ci-dessous.', 'No routines yet. Add a folder or routines below.')}</p>`}
       <div class="grid2" style="margin-top:8px">
-        <select data-cycfold><option value="">＋ ${T('Ajouter un dossier…', 'Add a folder…')}</option>${folders().map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select>
-        <select data-cycadd><option value="">＋ ${T('Ajouter une routine…', 'Add a routine…')}</option>${S.routines.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select>
+        <select data-cycfold aria-label="${T('Ajouter un dossier', 'Add a folder')}"><option value="">＋ ${T('Dossier', 'Folder')}</option>${folders().map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select>
+        <select data-cycadd aria-label="${T('Ajouter une routine', 'Add a routine')}"><option value="">＋ ${T('Routine', 'Routine')}</option>${S.routines.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select>
       </div>
       ${rs.length ? `<label>${T('Prochaine séance du cycle', 'Next workout in the cycle')}</label>
       <select data-cycnext>${rs.map(r => `<option value="${r.id}" ${seq.find(x => x.r && !x.done) && seq.find(x => x.r && !x.done).r.id === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
       <label>${T('Aperçu des 2 prochaines semaines', 'Preview of the next 2 weeks')}</label>
       <div class="cycprev">${seq.map(x => `<div class="${x.rest ? 'rest' : ''}"><b>${x.d.toLocaleDateString(LOC(), {weekday: 'short', day: 'numeric'})}</b><span>${x.rest ? '😴' : (x.done ? '✓ ' : '') + esc(x.r.name)}</span></div>`).join('')}</div>` : ''}`;
   }
-  h += `<button class="btn primary block" data-act="close" style="margin-top:14px">OK</button>`;
   box.innerHTML = h; try { iconize(box); } catch (e) {}
   const cb = $('#cycbox'); if (cb) makeSortable(cb, box.closest('.sheet'), order => { const ids = cycRs().map(r => r.id); S.cycle.order = order.map(i => ids[i]); save(); renderSched(); });
 }
@@ -5780,9 +5840,8 @@ function vTrain() {
   if (deloadOn()) h += `<div class="card" style="border-color:var(--warm)"><div class="row between"><div><b>🪶 Semaine de récupération</b><br><span class="muted small">Charges −${S.settings.deload.pct} % jusqu'au ${new Date(S.settings.deload.until + 'T12:00').toLocaleDateString(LOC(), {day: 'numeric', month: 'long'})}</span></div><button class="btn sm" data-act="deload-off">Arrêter</button></div></div>`;
   if (!S.history.length && !S.settings.xferHide) h += `<div class="card" style="border-color:var(--accent)"><div class="row between" style="align-items:flex-start"><div><b>📲 ${T('Tu viens d\'une autre appli?', 'Coming from another app?')}</b><br><span class="muted small">${T('Ramène ton historique, tes records et tes routines de Hevy, Strong ou de n\'importe quelle appli qui exporte un fichier CSV.', 'Bring your history, records and routines from Hevy, Strong or any app that exports a CSV file.')}</span></div><button class="btn sm ghost" data-act="xfer-hide" aria-label="${T('Masquer', 'Hide')}">✕</button></div><button class="btn primary block" data-act="xfer-open" style="margin-top:10px">📥 ${T('Importer mon fichier CSV', 'Import my CSV file')}</button></div>`;
   if (FRS().fb && !FRS().list.length && !(FRS().reqOut || []).length && !S.settings.frHintHide) h += `<div class="card" style="border-color:var(--accent)"><div class="row between" style="align-items:flex-start"><div><b>👥 ${T('Entraîne-toi avec tes amis', 'Train with your friends')}</b><br><span class="muted small">${T('Ajoute tes amis avec leur @pseudo : vous voyez vos séances, vous vous encouragez et vous faites les raids ensemble.', 'Add friends by @username: see each other\'s workouts, cheer each other on and do raids together.')}</span></div><button class="btn sm ghost" data-act="frhint-hide" aria-label="${T('Masquer', 'Hide')}">✕</button></div><button class="btn primary block" data-act="fr-add" style="margin-top:10px">＋ ${T('Ajouter des amis', 'Add friends')}</button></div>`;
-  h += `<button class="btn block big" data-act="gen-open" style="margin-bottom:8px">${IC('spark', '✨')} ${T('Séance générée selon ma récupération', 'Generate a workout from my recovery')}</button><button class="btn block big" data-act="start-empty">${IC('plus', '＋')} ${T('Démarrer un entraînement vide', 'Start an empty workout')}</button>
-    <div class="row between" style="margin:18px 0 8px"><h2 style="margin:0">Routines</h2><button class="btn sm" data-act="new-folder" aria-label="Nouveau dossier">${IC('folderp', '📁＋')}</button></div>
-    <div class="row trow" style="margin-bottom:12px;gap:8px"><button class="btn" style="flex:1" data-act="new-routine">${IC('clip', '📋')} ${T('Nouv. routine', 'New routine')}</button><button class="btn" style="flex:1" data-act="ai-menu">${IC('spark', '🤖')} ${T('Assistant IA', 'AI assistant')}</button><button class="btn" data-act="train-more" aria-label="${T('Plus', 'More')}">${IC('more', '⋯')}</button></div>`;
+  h += `<div class="qact"><button class="btn" data-act="gen-open" aria-label="${T('Séance générée selon ma récupération', 'Workout generated from my recovery')}">${ic('spark', 18)} ${T('Séance IA', 'AI workout')}</button><button class="btn" data-act="start-empty" aria-label="${T('Démarrer un entraînement vide', 'Start an empty workout')}">${ic('plus', 18)} ${T('Séance vide', 'Empty workout')}</button></div>
+    <div class="rt-h"><h2>Routines</h2><button class="btn sm primary rt-new" data-act="tr-new">${ic('plus', 16)} ${T('Nouvelle', 'New')}</button><button class="btn sm ghost rt-more" data-act="train-more" aria-label="${T('Plus', 'More')}">${ic('more', 20)}</button></div>`;
   if (selR) h += `<p class="muted small" style="margin:0 0 10px">☑️ ${T('Touche pour cocher · glisse ≡ pour changer l\'ordre · « Déplacer » pour changer de dossier', 'Tap to select · drag ≡ to reorder · “Move” to change folder')}</p>`;
   if (!folders().length) h += `<p class="muted small" style="margin:4px 0 12px">${T('Aucune routine. Crée-en une, choisis un programme connu (⋯) ou utilise l\'Assistant IA.', 'No routines. Create one, pick a popular program (⋯) or use the AI assistant.')}</p>`;
   folders().forEach(f => {
@@ -5794,32 +5853,38 @@ function vTrain() {
       h += `<div class="sellist" data-f="${esc(f)}">` + rs.map(r => `<div class="card rcard selc reo ${selR.has(r.id) ? 'on' : ''}" data-act="sel-r" data-rid="${r.id}"><div class="row" style="gap:10px;width:100%"><span class="selbox ${selR.has(r.id) ? 'on' : ''}">${selR.has(r.id) ? '✓' : ''}</span><h3 style="margin:0;flex:1;min-width:0">${esc(r.name)}</h3><span class="handle" aria-label="${T('Glisser', 'Drag')}">≡</span></div></div>`).join('') + '</div></div>';
       return;
     }
-    h += `<div class="folder"><div class="row between fhead" data-act="fold" data-f="${esc(f)}"><span class="fhn"><span class="fhic">${ic('folder', 17)}</span><span class="fhtx"><b>${esc(f)}</b><span class="muted small">${rs.length} ${T('routine' + (rs.length > 1 ? 's' : ''), 'routine' + (rs.length !== 1 ? 's' : ''))}</span></span></span><span class="fhch">${closed ? '›' : '⌄'}</span><button class="btn sm ghost" data-act="folder-menu" data-f="${esc(f)}" aria-label="Options du dossier">⋯</button></div>`;
+    h += `<div class="folder"><div class="row between fhead" data-act="fold" data-f="${esc(f)}"><span class="fhn"><span class="fhic">${ic('folder', 17)}</span><span class="fhtx"><b>${esc(f)}</b><span class="muted small">${rs.length} ${T('routine' + (rs.length > 1 ? 's' : ''), 'routine' + (rs.length !== 1 ? 's' : ''))}</span></span></span><span class="fhch${closed ? '' : ' open'}">${ic('chevr', 18)}</span><button class="btn sm ghost fhm" data-act="folder-menu" data-f="${esc(f)}" aria-label="${T('Options du dossier', 'Folder options')}">${ic('more', 20)}</button></div>`;
     if (!closed) h += rs.length ? rs.map(routineCard).join('') : `<div class="fempty"><button data-act="new-routine" data-f="${esc(f)}">＋ ${T('Nouvelle routine', 'New routine')}</button><button data-act="ai-guide" data-k="fresh" data-f="${esc(f)}">✨ ${T('Créer avec l\'IA', 'Create with AI')}</button></div>`;
     h += '</div>';
   });
   return h;
 }
 function routineCard(r) {
-  return `<div class="card rcard" data-act="open-routine" data-rid="${r.id}">
-    <div class="row between"><h3>${esc(r.name)}</h3><button class="btn sm ghost" data-act="routine-menu" data-rid="${r.id}" aria-label="Options">⋯</button></div>
-    <p class="muted small" style="margin:6px 0 10px">${r.exercises.length ? esc(r.exercises.map(e => e.name).join(', ')) : 'Aucun exercice'}</p>
-    <button class="btn primary block" data-act="start" data-rid="${r.id}">Démarrer la routine</button></div>`;
+  const n = r.exercises.length;
+  return `<div class="card rcard rc2" data-act="open-routine" data-rid="${r.id}">
+    <div class="rc2-h"><h3>${esc(r.name)}</h3>${n ? `<span class="rc2-n">${n} ${T('exos', n > 1 ? 'exercises' : 'exercise')}</span>` : ''}<button class="btn sm ghost rc2-m" data-act="routine-menu" data-rid="${r.id}" aria-label="${T('Options de la routine', 'Routine options')}">${ic('more', 20)}</button></div>
+    <p class="rc2-x">${n ? esc(r.exercises.map(e => e.name).join(', ')) : T('Aucun exercice', 'No exercises')}</p>
+    <button class="btn primary block rc2-go" data-act="start" data-rid="${r.id}">${icf('play', 15)} ${T('Démarrer', 'Start')}</button></div>`;
+}
+/* 12.17.1 : gabarit commun des feuilles (en-tête avec ×, sections de menu) */
+const shHead = (t, sub) => `<div class="fsh"><div class="fsht"><h2>${t}</h2>${sub ? `<p class="fssub">${sub}</p>` : ''}</div><button class="fsx" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 18)}</button></div>`;
+const mItem = (attrs, icn, label, cls = '', sub = '') => `<button class="mitem ${cls}" ${attrs}>${ic(icn, 19)}<span class="mil">${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+const mSec = (t, items) => { items = items.filter(Boolean); return items.length ? `<div class="msec">${t ? `<div class="msect">${t}</div>` : ''}<div class="mgrp">${items.join('')}</div></div>` : ''; };
+function openTrNew() {
+  modal(`${shHead(T('Nouvelle', 'New'))}${mSec('', [mItem('data-act="new-routine"', 'clip', T('Nouvelle routine', 'New routine')), mItem('data-act="new-folder"', 'folderp', T('Nouveau dossier', 'New folder')), mItem('data-act="ai-menu"', 'spark', T('Assistant IA', 'AI assistant'), '', T('Importer, créer ou améliorer avec ChatGPT, Claude ou Gemini', 'Import, create or improve with ChatGPT, Claude or Gemini'))])}`, {id: 'trnew'});
 }
 function openRoutineMenu(rid) {
   const r = S.routines.find(x => x.id === rid); if (!r) return;
-  modal(`<div class="row between"><h2>${esc(r.name)}</h2><button class="btn sm" data-act="close">✕</button></div>
-    <div class="menu" style="margin-top:10px">
-      <button class="btn block" data-act="edit-routine" data-rid="${rid}">✏️ Modifier la routine</button>
-      <button class="btn block" data-act="ai-copy" data-rid="${rid}">🤖 Envoyer à l'IA</button>
-      <button class="btn block" data-act="paste" data-rid="${rid}">📥 Coller la version de l'IA</button>
-      <button class="btn block" data-act="share-r" data-rid="${rid}">📤 ${T('Partager à un ami', 'Share with a friend')}</button>
-      <button class="btn block" data-act="ai-share" data-rid="${rid}">↗ ${T('Partager le texte (IA)', 'Share as text (AI)')}</button>
-      <button class="btn block" data-act="edit" data-rid="${rid}">📝 Modifier en texte</button>
-      <button class="btn block" data-act="dup-routine" data-rid="${rid}">⧉ Dupliquer</button>
-    </div>
-    <label>Dossier</label><select data-move="${rid}">${folders().map(f => `<option ${f === (r.folder || DEF_FOLDER) ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ Nouveau dossier…</option></select>
-    <button class="btn danger block" data-act="del-routine" data-rid="${rid}" style="margin-top:14px">Supprimer la routine</button>`);
+  modal(`${shHead(esc(r.name))}
+    ${mSec(T('Édition', 'Editing'), [mItem(`data-act="edit-routine" data-rid="${rid}"`, 'pencil', T('Modifier la routine', 'Edit routine')), mItem(`data-act="edit" data-rid="${rid}"`, 'file', T('Modifier en texte', 'Edit as text')), mItem(`data-act="dup-routine" data-rid="${rid}"`, 'copy', T('Dupliquer', 'Duplicate'))])}
+    ${mSec(T('Partage & IA', 'Sharing & AI'), [mItem(`data-act="r-ai" data-rid="${rid}"`, 'spark', T('Optimiser avec l\'IA', 'Optimize with AI'), 'chv'), mItem(`data-act="share-r" data-rid="${rid}"`, 'share', T('Partager à un ami', 'Share with a friend'))])}
+    <div class="msec"><div class="msect">${T('Organisation', 'Organization')}</div><label class="mselect">${ic('folder', 19)}<span class="ms-l">${T('Dossier', 'Folder')}${CLN()}</span><select data-move="${rid}" aria-label="${T('Dossier', 'Folder')}">${folders().map(f => `<option ${f === (r.folder || DEF_FOLDER) ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ ${T('Nouveau dossier…', 'New folder…')}</option></select></label>
+    <div class="mgrp" style="margin-top:8px">${mItem(`data-act="del-routine" data-rid="${rid}"`, 'trash', T('Supprimer la routine', 'Delete routine'), 'danger')}</div></div>`, {id: 'rmenu'});
+}
+function openRoutineAi(rid) {
+  const r = S.routines.find(x => x.id === rid); if (!r) return;
+  modal(`${shHead(T('Optimiser avec l\'IA', 'Optimize with AI'), esc(r.name))}<p class="muted small" style="margin:0 0 10px">${T('Copie la routine pour ChatGPT, Claude ou Gemini, demande-lui ce que tu veux changer, puis colle sa réponse ici.', 'Copy the routine for ChatGPT, Claude or Gemini, ask for the changes you want, then paste its answer here.')}</p>
+    ${mSec('', [mItem(`data-act="ai-copy" data-rid="${rid}"`, 'copy', T('Copier pour l\'IA', 'Copy for the AI')), mItem(`data-act="paste" data-rid="${rid}"`, 'clip', T('Coller la réponse', 'Paste the answer')), mItem(`data-act="ai-share" data-rid="${rid}"`, 'share', T('Envoyer le texte à l\'IA', 'Send the text to the AI'))])}`);
 }
 
 /* ===================== Assistant IA (guide pas à pas) ===================== */
@@ -5870,18 +5935,21 @@ const AI_KINDS = {
 let aiG = null;
 function openAiMenu() {
   const hasR = S.routines.length > 0, hasH = S.history.length > 0, newbie = !hasH;
-  const opt = (act, ic, t, d, main) => `<button class="aiopt${main ? ' main' : ''}" ${act}><span class="ic">${ic}</span><span><b>${t}</b><span>${d}</span></span></button>`;
-  modal(`<div class="row between"><h2 style="margin:0">🤖 ${T('Assistant IA', 'AI assistant')}</h2><button class="btn sm" data-act="close">✕</button></div>
-    <p class="muted small" style="margin:8px 0 4px">${T('Marche avec ChatGPT, Claude ou Gemini (version gratuite OK). Toujours 3 étapes :', 'Works with ChatGPT, Claude or Gemini (free version is fine). Always 3 steps:')}</p>
-    <div class="aisteps"><div><b>1</b>${T('Copier le message', 'Copy the message')}</div><div><b>2</b>${T('Le coller dans l\'IA', 'Paste it in the AI')}</div><div><b>3</b>${T('Coller sa réponse ici', 'Paste its answer here')}</div></div>
-    <p class="muted small" style="margin:0 0 8px">${T('Qu\'est-ce que tu veux faire?', 'What do you want to do?')}</p>
-    ${opt('data-act="ai-guide" data-k="transfer"', '📲', T('Transférer mes routines d\'une autre appli', 'Move my routines from another app'), T('Hevy, Strong, une feuille, des captures d\'écran… l\'IA les recopie ici.', 'Hevy, Strong, a sheet, screenshots… the AI copies them here.'), newbie)}
-    ${opt('data-act="ai-guide" data-k="fresh"', '✨', T('Créer un nouveau programme', 'Create a new program'), T('Dis tes objectifs et tes jours dispo, l\'IA choisit les exercices.', 'Give your goals and available days, the AI picks the exercises.'))}
-    ${hasR ? opt('data-act="ai-guide" data-k="improve"', '🔧', T('Améliorer mon programme actuel', 'Improve my current program'), T('L\'IA ajuste tes routines (charges, exercices, volume).', 'The AI adjusts your routines (weights, exercises, volume).')) : ''}
-    ${hasH ? opt('data-act="ai-guide" data-k="analyse"', '📊', T('Analyser mes dernières séances', 'Analyze my recent workouts'), T('Conseils sur tes 30 derniers jours.', 'Advice on your last 30 days.')) : ''}
-    ${opt('data-act="vid-import" data-k="workout"', ic('film', 22), T('Importer une routine depuis une vidéo', 'Import a routine from a video'), T('Gemini regarde ta vidéo YouTube ; chaque exercice garde son moment dans la vidéo.', 'Gemini watches your YouTube video; each exercise keeps its moment in the video.'))}
-    ${opt('data-act="paste" data-rid=""', '📥', T('J\'ai déjà la réponse de l\'IA', 'I already have the AI\'s answer'), T('Colle-la directement.', 'Paste it directly.'))}
-    ${newbie ? `<p class="muted small" style="margin:10px 0 0">💡 ${T('Tu viens de Hevy, Strong ou une autre appli qui exporte en CSV? Importe tout ton <b>historique</b> (Réglages → Importer et exporter). L\'appli te proposera ensuite de recréer tes routines.', 'Coming from Hevy, Strong or another app with CSV export? Import your whole <b>history</b> (Settings → Import and export). The app will then offer to rebuild your routines.')}</p>` : ''}`);
+  const card = (act, icn, t, d) => `<button class="aiopt aic" ${act}><span class="ic">${ic(icn, 22)}</span><span><b>${t}</b><span>${d}</span></span>${ic('chevr', 18)}</button>`;
+  closeAll();
+  modal(`${shHead(T('Assistant IA', 'AI assistant'), T('1. Copie · 2. Colle dans l\'IA · 3. Colle la réponse ici', '1. Copy · 2. Paste in the AI · 3. Paste the answer here'))}
+    <div class="sbd"><p class="aiq">${T('Qu\'est-ce que tu veux faire?', 'What do you want to do?')}</p>
+    ${card('data-act="ai-sub" data-k="imp"', 'login', T('Importer une routine', 'Import a routine'), T('Hevy, Strong, capture d\'écran, texte ou lien YouTube', 'Hevy, Strong, screenshot, text or YouTube link'))}
+    ${card('data-act="ai-sub" data-k="prog"', 'spark', T('Créer ou améliorer un programme', 'Create or improve a program'), hasR ? T('Partir de zéro ou ajuster tes routines actuelles', 'Start from scratch or adjust your current routines') : T('Dis tes objectifs et tes jours dispo, l\'IA choisit les exercices', 'Give your goals and available days, the AI picks the exercises'))}
+    ${hasH ? card('data-act="ai-guide" data-k="analyse"', 'chart', T('Analyser mes dernières séances', 'Analyze my recent workouts'), T('Conseils sur tes 30 derniers jours', 'Advice on your last 30 days')) : ''}
+    <p class="muted small aiw">${T('Marche avec ChatGPT, Claude ou Gemini (version gratuite OK).', 'Works with ChatGPT, Claude or Gemini (free version is fine).')}</p>
+    ${newbie ? `<p class="muted small aiw">${T('Tu viens de Hevy, Strong ou une autre appli qui exporte en CSV? Importe tout ton <b>historique</b> (Réglages → Importer et exporter). L\'appli te proposera ensuite de recréer tes routines.', 'Coming from Hevy, Strong or another app with CSV export? Import your whole <b>history</b> (Settings → Import and export). The app will then offer to rebuild your routines.')}</p>` : ''}</div>
+    <div class="sft"><button class="btn block" data-act="paste" data-rid="">${ic('clip', 18)} ${T('Coller une réponse de l\'IA', 'Paste an AI answer')}</button></div>`, {fs: true, id: 'aimenu'});
+}
+function openAiSub(k) {
+  const hasR = S.routines.length > 0;
+  if (k === 'imp') modal(`${shHead(T('Importer une routine', 'Import a routine'))}${mSec('', [mItem('data-act="ai-guide" data-k="transfer"', 'phone', T('Depuis une autre appli', 'From another app'), 'chv', T('Hevy, Strong, une feuille ou des captures d\'écran : l\'IA les recopie ici', 'Hevy, Strong, a sheet or screenshots: the AI copies them here')), mItem('data-act="vid-import" data-k="workout"', 'film', T('Depuis une vidéo YouTube', 'From a YouTube video'), 'chv', T('Gemini regarde la vidéo ; chaque exercice garde son moment', 'Gemini watches the video; each exercise keeps its moment')), mItem('data-act="paste" data-rid=""', 'clip', T('J\'ai déjà le texte', 'I already have the text'), 'chv', T('Colle-le directement', 'Paste it directly'))])}`, {id: 'aisub'});
+  else modal(`${shHead(T('Créer ou améliorer un programme', 'Create or improve a program'))}${mSec('', [mItem('data-act="ai-guide" data-k="fresh"', 'spark', T('Partir de zéro', 'Start from scratch'), 'chv', T('Tes objectifs et tes jours dispo, l\'IA choisit les exercices', 'Your goals and available days, the AI picks the exercises')), hasR ? mItem('data-act="ai-guide" data-k="improve"', 'wrench', T('Ajuster mes routines actuelles', 'Adjust my current routines'), 'chv', T('Charges, exercices, volume', 'Weights, exercises, volume')) : ''])}`, {id: 'aisub'});
 }
 function aiGuide(k, folder) {
   const g = AI_KINDS[k]; if (!g) return;
@@ -5985,10 +6053,10 @@ function vRoutineEditor() {
   return rdWas ? `<div class="rdwide">${rdCatHtml()}<div class="rdmain">${body}</div></div>` : body;
 }
 function vRoutineEditor0(d, RS, fl) {
-  return `<input class="tinput" data-rd="name" placeholder="Nom de la routine" value="${esc(d.name)}">
-    <label>Dossier</label><select data-rd="folder">${fl.map(f => `<option ${f === d.folder ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ Nouveau dossier…</option></select>
+  return `<label>${T('Nom de la routine', 'Routine name')}</label><input class="tinput" data-rd="name" placeholder="${T('Nom de la routine', 'Routine name')}" value="${esc(d.name)}">
+    <label>${T('Dossier', 'Folder')}</label><select data-rd="folder">${fl.map(f => `<option ${f === d.folder ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ Nouveau dossier…</option></select>
     <div class="gap"></div>
-    ${d.exercises.length ? '' : '<div class="empty">Commence par ajouter un exercice.</div>'}
+    ${d.exercises.length ? '' : `<div class="empty">${T('Commence par ajouter un exercice.', 'Start by adding an exercise.')}</div>`}
     ${d.exercises.map((e, ei) => {
       const rv = e.rest > 0 ? String(e.rest) : e.rest === -1 ? 'off' : '';
       let n = 0;
@@ -6007,9 +6075,10 @@ function vRoutineEditor0(d, RS, fl) {
     </div>`; }).join('')}
     <button class="btn primary block" data-act="rd-add-ex">＋ Ajouter un exercice</button>
     <div class="gap"></div>
-    <button class="btn block" data-act="rd-smart" style="margin-bottom:8px">⚡ ${T('Plan auto : échauffements + échec', 'Auto plan: warm-ups + failure')}</button>
-    <div class="grid2"><button class="btn" data-act="rd-reorder">↕ Réorganiser</button><button class="btn" data-act="rd-text">📝 Mode texte / IA</button></div>
-    <p class="muted small">${T(`Touche le numéro d'une série pour la changer : échauffement (É), à l'échec (F) ou dropset (D). « Plan auto » met 1-2 échauffements sur les exercices lourds et la dernière série à l'échec seulement là où c'est sans risque (isolation, machines). Laisse ${U()} vide pour le poids du corps.`, `Tap a set number to change it: warm-up (W), to failure (F) or drop set (D). “Auto plan” adds 1-2 warm-ups on heavy lifts and the last set to failure only where it's safe (isolation, machines). Leave ${U()} empty for bodyweight.`)}</p>
+    ${d.exercises.length ? `<button class="btn block" data-act="rd-smart" style="margin-bottom:8px">⚡ ${T('Plan auto : échauffements + échec', 'Auto plan: warm-ups + failure')}</button>
+    <div class="grid2"><button class="btn" data-act="rd-reorder">↕ ${T('Réorganiser', 'Reorder')}</button><button class="btn" data-act="rd-text">${ic('file', 17)} ${T('Mode texte / IA', 'Text / AI mode')}</button></div>`
+      : `<button class="btn block" data-act="rd-text">${ic('file', 17)} ${T('Mode texte / IA', 'Text / AI mode')}</button>`}
+    <button class="linkbtn rdtips" data-act="rd-tips">${ic('info', 16)} ${T('Astuces de séries', 'Set tips')}</button>
     ${d.id ? `<button class="btn danger block" data-act="del-routine" data-rid="${d.id}">Supprimer la routine</button>` : ''}`;
 }
 function openRdExMenu(ei) {
@@ -7080,9 +7149,7 @@ function formeData() {
 function formeCard() {
   if (!S.history.length) return recCard(); // pas encore de séance : seulement l'invitation à connecter la montre, s'il y a lieu
   const d = formeData();
-  if (d.done && !d.tired.length) return `<div class="card recc forme"><div class="row between">
-    <div><span class="small muted">${T('Forme du jour', 'Today’s readiness')}</span><br><b>${T('Séance du jour terminée · récupération en cours', 'Today’s workout is complete · recovering')}</b></div>
-    <button class="btn sm ghost" data-act="go" data-v="recov" aria-label="${T('Détail des muscles', 'Muscle details')}">${CHEV}</button></div></div>`;
+  if (d.done && !d.tired.length) return `<button class="card recc forme fline" data-act="go" data-v="recov" aria-label="${T('Détail des muscles', 'Muscle details')}"><span class="fl-t"><b>${T('Forme du jour', 'Today’s readiness')}</b><span class="muted"> · ${T('Récupération en cours', 'Recovering')}</span></span><span class="fl-c">${CHEV}</span></button>`;
   const lvl = d.sc >= 75 ? 2 : d.sc >= 50 ? 1 : 0, col = ['var(--bad)', '#f5c542', 'var(--ok)'][lvl];
   const light = !d.done && d.r?.id && lvl === 0 && (d.rs || d.tired.length > 0);
   const lab = d.rs
@@ -10433,6 +10500,7 @@ function doImport() {
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
   {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Donjon : les 34 Runes qui n’avaient qu’une icône ont enfin leur illustration (Vague 1 et Vague 2), et les Faces Miroir et Sanglante ont leur propre image au lieu d’une copie recolorée de l’Écho et de la Berserk."], en: ["Dungeon: the 34 Runes that only had an icon now have their own artwork (Wave 1 and Wave 2), and the Mirror and Bloody faces get their own picture instead of a recoloured copy of Echo and Berserk."]},
+  {v: '12.17.1', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Onglet Muscu refait dans le style des autres onglets : après ta séance, la Forme du jour tient sur une ligne ; la carte Cycle montre la séance du jour, un bouton Démarrer (ou « Séance faite · Demain : … ») et tes 7 jours sans nom coupé ; Séance IA et Séance vide côte à côte ; un seul bouton « + Nouvelle » pour les routines, dossiers et l’Assistant IA.", "Cartes de routine plus nettes : nombre d’exercices, aperçu sur deux lignes, bouton Démarrer compact.", "Mon horaire en plein écran : les 7 jours sur une ligne, OK toujours visible en bas, boutons « + Dossier » et « + Routine ».", "Assistant IA regroupé en 3 choix (importer, créer ou améliorer, analyser) avec « Coller une réponse de l’IA » en bas. Menus d’une routine et d’un dossier rangés en sections, avec « Optimiser avec l’IA ».", "Coller la version de l’IA : le clavier s’ouvre tout de suite, plus de faux bouton Coller. La séance générée ne propose plus de cardio. Titres sans empattements partout."], en: ["Lifting tab redesigned like the other tabs: after your workout, Today’s readiness fits on one line; the Cycle card shows today’s workout, a Start button (or “Workout done · Tomorrow: …”) and your 7 days with no cut-off names; AI workout and Empty workout side by side; a single “+ New” button for routines, folders and the AI assistant.", "Cleaner routine cards: exercise count, two-line preview, compact Start button.", "My schedule in full screen: all 7 days on one line, OK always visible at the bottom, “+ Folder” and “+ Routine” buttons.", "AI assistant grouped into 3 choices (import, create or improve, analyze) with “Paste an AI answer” at the bottom. Routine and folder menus sorted into sections, with “Optimize with AI”.", "Paste the AI version: the keyboard opens right away, no more fake Paste button. Generated workouts no longer suggest cardio. Sans-serif titles everywhere."]},
   {v: '12.17.0', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouvel onglet Méditation, à côté des Étirements : ta semaine (touche-la pour l’historique), une méditation libre de 5 à 30 minutes ou sans limite, avec une cloche douce (début et fin, ou toutes les 5 minutes) et une ambiance Lo-Fi au choix.", "Respiration guidée en un toucher : cohérence cardiaque, respiration carrée et détente 4-7-8. Un cercle lumineux gonfle et dégonfle à ton rythme, avec une petite vibration à chaque phase pour pouvoir fermer les yeux.", "Séances en plein écran, en portrait comme en paysage, écran allumé, et enregistrées dans ton historique.", "La barre Muscu, Cardio, Intervalles, Étirements, Méditation défile et se centre sur l’onglet ouvert."], en: ["New Meditation tab, next to Stretching: your week (tap it for history), free meditation from 5 to 30 minutes or with no limit, a soft bell (start and end, or every 5 minutes) and an optional Lo-Fi ambience.", "One-tap guided breathing: coherent breathing, box breathing and 4-7-8 relaxation. A glowing circle grows and shrinks with your breath, with a light vibration at each phase so you can close your eyes.", "Full-screen sessions in portrait and landscape, screen kept on, saved to your history.", "The Lifting, Cardio, Intervals, Stretching, Meditation bar scrolls and centers on the open tab."]},
   {v: '12.16.7', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Nouveaux historiques Cardio et Étirements : touche la carte de ta semaine pour voir tes totaux et un graphique par semaine, mois ou année, un calendrier avec l’activité de chaque jour, et le détail de tes séances.", "Cardio : la rangée d’activités laisse dépasser la suivante, pour montrer qu’on peut faire défiler."], en: ["New Cardio and Stretching histories: tap your week card to see your totals and a chart by week, month or year, a calendar showing each day's activity, and your session details.", "Cardio: the activity row lets the next one peek out, to show you can scroll."]},
   {v: '12.16.6', display: APP_DISPLAY_VERSION, d: '2026-12-08', fr: ["Minuteur : le nom prend toute la place en haut (la série est déjà dans le cercle), et le cercle est plus grand et mieux centré.", "Étirements : une consigne trop longue ne se coupe plus en pleine phrase. Elle s’efface en douceur avec « Lire la suite », qui ouvre le texte complet.", "Étirements en répétitions : les boutons -15 s et +15 s sont cachés au lieu d’être grisés."], en: ["Timer: the name gets the whole top bar (the set is already in the circle), and the circle is bigger and better centered.", "Stretching: long instructions no longer cut off mid-sentence. They fade out with “Read more”, which opens the full text.", "Stretching in reps: the -15 s and +15 s buttons are hidden instead of grayed out."]},
@@ -17519,6 +17587,8 @@ setInterval(updElapsed, 1000);
 
 /* ===================== Icônes (style Lucide, dessinées en SVG) ===================== */
 const ICP = {
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
   wind: '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>',
   bellr: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
   chevr: '<path d="m9 18 6-6-6-6"/>',
@@ -18909,10 +18979,12 @@ function onClickAct0(e) {
     case 'sp-fill': { const e = S.active && S.active.exercises[+b.dataset.e], x = e && spStep(e.name); if (!x) break; let n = 0; e.sets.forEach(st => { if (st.done || isW(st)) return; n++; if (n > x.st.n) return; if (x.st.w > 0) setLiveWeight(st, String(x.st.w)); st.r = String(x.st.r); }); save(); render(); toast(T('Charges du plan remplies', 'Plan weights filled in')); break; }
     case 'stag-deload': { const e = S.active && S.active.exercises[+b.dataset.e]; if (e) { e.sets.forEach(s => { if (!s.done && !isW(s) && +s.w > 0) setLiveWeight(s, Math.round(+s.w * 0.9 / incr()) * incr()); }); save(); closeModal(); render(); toast(T('🪶 −10 % appliqué', '🪶 −10 % applied')); } break; }
     case 'programs': closeAll(); openPrograms(); break;
-    case 'train-more': modal(`<div class="row between"><h2>${T('Plus', 'More')}</h2><button class="btn sm" data-act="close">✕</button></div><div class="menu">
-      <button class="btn block" data-act="programs">${IC('book', '📚')} ${T('Programmes connus prêts à importer', 'Popular programs ready to import')}</button>
-      ${deloadOn() ? '' : `<button class="btn block" data-act="deload-menu">${IC('feather', '🪶')} ${T('Semaine de récupération (deload)', 'Recovery week (deload)')}</button>`}
-      </div><p class="muted small" style="margin:6px 2px 0">💡 ${T('Appuie longtemps sur une routine pour en sélectionner plusieurs, ou sur un dossier pour changer l\'ordre.', 'Long-press a routine to select several, or a folder to reorder.')}</p>`); break;
+    case 'tr-new': openTrNew(); break;
+    case 'ai-sub': openAiSub(b.dataset.k); break;
+    case 'r-ai': closeAll(); openRoutineAi(b.dataset.rid); break;
+    case 'paste-clr': { const ta = $('#pasteTa'); if (ta) { ta.value = ''; ta.dispatchEvent(new Event('input')); ta.focus(); } break; }
+    case 'rd-tips': modal(`${shHead(T('Astuces de séries', 'Set tips'))}<p style="margin:0;line-height:1.5">${T(`Touche le numéro d'une série pour la changer : échauffement (É), à l'échec (F) ou dropset (D). « Plan auto » met 1-2 échauffements sur les exercices lourds et la dernière série à l'échec seulement là où c'est sans risque (isolation, machines). Laisse ${U()} vide pour le poids du corps.`, `Tap a set number to change it: warm-up (W), to failure (F) or drop set (D). “Auto plan” adds 1-2 warm-ups on heavy lifts and the last set to failure only where it's safe (isolation, machines). Leave ${U()} empty for bodyweight.`)}</p>`); break;
+    case 'train-more': modal(`${shHead(T('Plus', 'More'))}${mSec('', [mItem('data-act="programs"', 'book', T('Programmes connus prêts à importer', 'Popular programs ready to import'), 'chv'), deloadOn() ? '' : mItem('data-act="deload-menu"', 'feather', T('Semaine de récupération (deload)', 'Recovery week (deload)'), 'chv')])}<p class="muted small" style="margin:12px 2px 0">${T('Appuie longtemps sur une routine pour en sélectionner plusieurs, ou sur un dossier pour changer l\'ordre.', 'Long-press a routine to select several, or a folder to reorder.')}</p>`, {id: 'trmore'}); break;
     case 'prog-add': addProgram(b.dataset.k); break;
     case 'yr': yrSel = +b.dataset.y; render(); break;
     case 'go-year': yrSel = +b.dataset.y; S.settings.stYr = 1; go('stats'); break;

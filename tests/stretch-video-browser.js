@@ -149,7 +149,9 @@ async function main() {
 
     /* 5. Import de musculation depuis l'Assistant IA, bouton Coller, lien dans la routine et pendant la séance. */
     await page.evaluate(w => { window.__clipIn = w; setRoot('train'); render(); }, WORKOUT);
-    await page.locator('#app [data-act="ai-menu"]').click();
+    await page.locator('#app [data-act="tr-new"]').click();
+    await page.locator('#trnew [data-act="ai-menu"]').click();
+    await page.locator('#aimenu [data-act="ai-sub"][data-k="imp"]').click();
     await page.locator('[data-act="vid-import"][data-k="workout"]').click();
     await page.locator('#vidimp [data-act="vid-clip"]').click();
     await page.locator('#vidpv .vidrow').first().waitFor();
