@@ -54,14 +54,14 @@ const Interiors = (() => {
   const iconOf = id => isBarn(id) ? 'store' : Village.ICON[id];
   const posts = id => (POSTS[id] || []).map(([k, icon, n, d, need, fn]) => ({k, icon, n, d, need, fn}));
   const open = (id, k) => { const L = lvOf(id), p = posts(id).find(x => x.k === k); return !!p && L >= p.need; };
-  const title = () => { const id = cur().k; return nameOf(id) || T('Village', 'Village'); };
+  const title = () => { const id = cur().k; return POSTS[id] ? nameOf(id) : T('Village', 'Village'); };
 
   /* ---------- Vue ---------- */
   function view() {
     Village.css(); css();
-    const id = cur().k, L = lvOf(id), P = posts(id);
+    const id = cur().k, P = posts(id);
     if (!P.length) return `<div class="card"><p>${T('Bâtiment inconnu.', 'Unknown building.')}</p></div>`;
-    const s = stateOf(L), art = ART[id] && ART[id].s && ART[id].s[s];
+    const L = lvOf(id), s = stateOf(L), art = ART[id] && ART[id].s && ART[id].s[s];
     const lock = p => L < p.need;
     const head = art
       ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b></button>` : ''; }).join('')}</div>`

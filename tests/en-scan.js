@@ -5,7 +5,7 @@ const {chromium} = require('playwright');
 const URL = process.argv[2] || 'http://localhost:8770/';
 const ENGLISH_SHOP_QUOTE = '« Looking or buying? Starting tomorrow, I charge for looking. »';
 const FR = /[àâçéèêëîïôûùüÿœ]|\b(le|la|les|des|du|une|un|et|ou|avec|pour|dans|sur|tes|ton|ta|mes|mon|ma|vos|votre|aucun|aucune|séance|séances|série|séries|semaine|jours?|aujourd|hier|demain|ajouter|démarrer|reprendre|terminer|modifier|supprimer|enregistrer|annuler|fermer|choisis|touche|encore|déjà|plus|moins|fois|poids|mesures?|récup|exercices?|minutes?|secondes?|heures?|mois|année|niveau|repos|charge|répétitions|objectif|historique|réglages|statistiques)\b/i;
-const OK = /^(OK|Mon|EVERY MINUTE|Every minute|Français|Upper|Lower|Push|Pull|Legs|PPL|RPE|RIR|XP|kg|lb|km|min|s|Runelift|Cardio|Total|Volume|Records?|Note|Notes|Superset|Focus|Guide|Plan|Stop|Pause|Go|Max|Score|Sets?|Reps?|Top|Bonus|Combo|Raid|Boss|Rang|Arsenal|Bestiaire|Dragon|Liche|Kraken|Mimic)$/;
+const OK = /^(OK|Mon|EVERY MINUTE|Every minute|Français|Upper|Lower|Push|Pull|Legs|PPL|RPE|RIR|XP|kg|lb|km|min|s|Runelift|Barnabé|Cardio|Total|Volume|Records?|Note|Notes|Superset|Focus|Guide|Plan|Stop|Pause|Go|Max|Score|Sets?|Reps?|Top|Bonus|Combo|Raid|Boss|Rang|Arsenal|Bestiaire|Dragon|Liche|Kraken|Mimic)$/;
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({viewport: {width: 390, height: 844}}); const errs = [];
   p.on('pageerror', e => errs.push(e.message));
