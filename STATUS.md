@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-09. **Runelift 2.0 — Phase 2/5 terminée** (phase 1 : modèle v2 et activités ; phase 2 : le Village). Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.20-beta (12.20.6)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.20-beta (12.20.7)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 
@@ -27,7 +27,7 @@ Mis à jour le 2026-12-09. **Runelift 2.0 — Phase 2/5 terminée** (phase 1 : m
 | Guilde | Stable | 12.19.0 : blasons et emblèmes en noms (`embKey` lit les anciens émojis), `gldReps` retiré ; v10.4 : chat de guilde |
 | Raid de guilde | Bêta, règles v10.2 seules | 12.19.0 : ancien raid local et règles v10.0/v10.1 supprimés, attaque « Méditation » sur l'activité du jour (`S.medLog` compris) ; 10.5.x : diagnostic des refus Firestore |
 | Donjon roguelite | Bêta, chantier principal | 12.20.0 : bonus du Village (armure, anneau, Runes d'arme, bénédiction, potion de soin) ; 12.15.5 : les 96 Runes et toutes les faces ont leur illustration ; 12.15.4 : Reliques de la Boutique plus coupées à droite ; 12.15.3 : retours du test mobile (UI, aide en onglets, compteurs, animations, Grimoire) ; 12.15.2 : plus d'Or (combats 67–87, +7 %/Palier) ; 12.15.1 : audit et équilibrage des 96 Runes ; v12.15 : Vague 2 (13 Runes de dés, Élan et Alambic réécrites), faces rares Caméléon, Miroir, Sanglante ; v12.14 : Vague 1 (20 Runes) |
-| Village (Runelift 2.0) | Bêta, nouveau | 12.20.6 : Jour/Nuit en calques (nuit 20 h-6 h, fondu), tout le monde part du niveau 0 ; 12.20.5 : ruines du niveau 0 ; 12.20.4 : carte en calques |
+| Village (Runelift 2.0) | Bêta, nouveau | 12.20.7 : calques de nuit identiques au jour ; 12.20.6 : Jour/Nuit en calques (nuit 20 h-6 h, fondu), tout le monde part du niveau 0 ; 12.20.5 : ruines du niveau 0 ; 12.20.4 : carte en calques |
 | Jeu hebdo et lore | Stable | Donjon de la semaine, Boss du mois, bestiaire |
 | Infra et tests | En place | 378 tests unitaires (tous en CI, dont `village`, `runelift-v2`), 21 suites navigateur (dont `village-browser`, `v2-browser`, `amis-browser`, `seance-browser`, `profil-browser`, `muscu-browser`, `meditation-browser`, `history-browser`, `intervals-browser`, `cardio-browser`, `stretch-player-browser`, `stretch-video-browser`) |
 
