@@ -29,7 +29,9 @@ async function page0(browser, village, lang = 'fr') {
   await page.evaluate(() => { closeAll(); document.querySelectorAll('.toast').forEach(t => t.remove()); });
   return {page, errors};
 }
-const open = async (page, id) => { await page.evaluate(() => closeAll()); await page.locator(`#app .vlhit[data-id="${id}"]`).click({position: {x: 8, y: 8}, force: true}); };
+/* 3.0b : un bâtiment s'ouvre en vue intérieure ; un poste ouvre son panneau du bas (#vlst) */
+const open = async (page, id) => { await page.evaluate(() => { closeAll(); if (cur().v !== 'village') { setRoot('village'); render(); } }); await page.locator(`#app .vlhit[data-id="${id}"]`).click({position: {x: 8, y: 8}, force: true}); await page.locator(`#app .intw[data-b="${id}"]`).waitFor(); };
+const st = async (page, id, k) => { await open(page, id); await page.locator(`#app .intile[data-k="${k}"]`).click(); await page.locator(`#vlst [data-st="${k}"]`).waitFor(); };
 
 (async () => {
   const browser = await chromium.launch();
@@ -43,7 +45,7 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
       bg: document.querySelector('#app .vlbg').getAttribute('src'),
       layers: Object.fromEntries([...document.querySelectorAll('#app .vlly')].map(i => [i.dataset.ly, [i.getAttribute('src'), +getComputedStyle(i).zIndex, i.getBoundingClientRect().width, i.getBoundingClientRect().height]])),
       hits: Object.fromEntries([...document.querySelectorAll('#app .vlhit')].map(b => [b.dataset.id, [+b.dataset.lv, getComputedStyle(b).backdropFilter]])),
-      pins: Object.fromEntries([...document.querySelectorAll('#app .vlpin')].map(b => [b.dataset.id, [b.textContent.trim(), b.style.left, b.style.top, +getComputedStyle(b).zIndex, b.classList.contains('up')]]))
+      pins: Object.fromEntries([...document.querySelectorAll('#app .vlpin:not(.barn)')].map(b => [b.dataset.id, [b.textContent.trim(), b.style.left, b.style.top, +getComputedStyle(b).zIndex, b.classList.contains('up')]]))
     }));
     const man = require('../assets/village/layers/manifest.json');
     let sc = await scene();
@@ -170,6 +172,10 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     assert.equal(await page.locator('#app .vlpin[data-id="runes"].up .vlup').count(), 1);
     assert.equal(await page.locator('#app .vlpin[data-id="sanctuary"].up').count(), 0, 'niveau 5 : rien à améliorer');
     await page.locator('#app .vlpin[data-id="runes"]').click();
+    /* 3.0b : niveau 0 = intérieur en ruines (postes à construire), bouton de construction */
+    await page.locator('#app .intw[data-b="runes"][data-s="0"]').waitFor();
+    assert.equal(await page.locator('#app .intile.off').count(), 2, 'tous les postes attendent la construction');
+    await page.locator('#app .inup[data-act="vl-up"]').click();
     const sheet = page.locator('#vlb');
     await sheet.waitFor();
     assert.match(await sheet.textContent(), /Construire : Atelier des Gemmes.*Niveau 1.*100 \/ 100/s);
@@ -185,19 +191,27 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     await page.evaluate(() => closeAll());
     const others = await page.evaluate(() => [...document.querySelectorAll('#app .vlly')].map(i => i.getAttribute('src')).sort());
     await page.evaluate(() => { document.querySelector('#app .vlpin[data-id="house"]').click(); });
-    await page.locator('#vlp [data-act="vl-up"]').click();
+    await page.locator('#app .intw[data-b="house"] [data-act="vl-up"]').click();
     await page.locator('#vlb [data-act="vl-build"]').click();
     await page.waitForSelector('.vldone', {timeout: 6000});
     const house = await page.evaluate(() => [S.village.house, [...document.querySelectorAll('#app .vlly')].map(i => i.getAttribute('src')).sort(), getComputedStyle(document.querySelector('#app .vlly[data-ly="house"]')).opacity, getComputedStyle(document.querySelector('#app .vlly')).transitionDuration]);
     assert.deepEqual(house, [2, [...others.filter(x => !x.includes('house_')), L('house', 2)].sort(), '1', '0.35s']);
     await page.evaluate(() => closeAll());
     await open(page, 'runes');
-    await page.locator('#vlp [data-vlin="runes"]').waitFor();
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('#app .intw').dataset.s, document.querySelectorAll('#app .intile.off').length, document.querySelector('#app .intw img').getAttribute('src')]), ['1', 0, 'assets/village/runes_niv1.webp']);
+    /* L'étal de Barnabé : un repère sans bâtiment, un intérieur, sa boutique */
+    await page.evaluate(() => { closeAll(); setRoot('village'); render(); });
+    await page.locator('#app .vlpin[data-id="barnabe"]').click();
+    await page.locator('#app .intw[data-b="barnabe"]').waitFor();
+    await page.locator('#app .intile[data-k="stall"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('.modal').length === 1 && !document.getElementById('vlst'));
+    await page.evaluate(() => closeAll());
 
     /* 3. Prérequis non remplis : bouton désactivé et ce qui manque */
     await page.evaluate(() => { S.village.forge = 3; S.mats.raidCore = 0; closeAll(); render(); });
     await open(page, 'forge');
-    await page.locator('#vlp [data-act="vl-up"]').click();
+    assert.equal(await page.locator('#app .intile.off[data-k="recycle"]').count(), 0);
+    await page.locator('#app .intw [data-act="vl-up"]').click();
     assert.equal(await page.locator('#vlb [data-act="vl-build"]').isDisabled(), true);
     assert.match(await page.locator('#vlb').textContent(), /Il te manque : 3 cœurs de raid, héros niveau 30\./);
 
@@ -207,38 +221,48 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
       runes: /Gemmes.*Gemme de critique.*Gemme de saignement.*Gemme de brûlure.*Gemme de vampirisme/s, sanctuary: /Pierres d’âme.*Bénédictions.*Bénédiction de la Forge/s,
       refuge: /Tes familiers.*Kiwi.*Niveau \d+ · stade/s, monument: /Ta guilde.*Bonus du Monument.*Cœurs de raid/s};
     for (const [id, re] of Object.entries(want)) {
-      await open(page, id);
-      await page.locator(`#vlp [data-vlin="${id}"]`).waitFor();
-      assert.match(await page.locator('#vlp').textContent(), re, id);
+      let txt = '';
+      for (const p of await page.evaluate(b => Interiors.posts(b).filter(x => !x.fn).map(x => x.k), id)) { await st(page, id, p); txt += await page.locator('#vlst').textContent(); }
+      assert.match(txt, re, id);
     }
+    /* Un poste au-dessus du niveau : verrouillé (Fonderie : Forge niveau 2) */
+    await page.evaluate(() => { S.village.forge = 1; });
+    await open(page, 'forge');
+    assert.equal(await page.locator('#app .intile.off[data-k="recycle"]').count(), 1);
+    await page.locator('#app .intile[data-k="recycle"]').click();
+    assert.equal(await page.locator('#vlst').count(), 0, 'pas de panneau pour un poste verrouillé');
+    await page.evaluate(() => { S.village.forge = 4; });
 
     /* Forge (Phase 3) : boutique de la semaine, amélioration, fabrication (normale et avec un Cœur de raid), recyclage ; écran Équipement */
-    await open(page, 'forge');
+    await st(page, 'forge', 'shop');
     const shop = await page.evaluate(() => RuneliftV2.forgeItems(S, wkKey(new Date()), hunter().lvl).map(x => x.i));
     assert.deepEqual(shop, [0, 1, 2, 3]);
-    for (const i of shop) await page.locator(`#vlp [data-act="vl-buy"][data-i="${i}"]`).click();
+    for (const i of shop) await page.locator(`#vlst [data-act="vl-buy"][data-i="${i}"]`).click();
     const inv = await page.evaluate(() => ({n: RuneliftV2.itemsOf(S).length, eq: {...S.inv.equipped}, b: S.fshop.b.slice().sort()}));
     assert.equal(inv.n, 4); assert.deepEqual(inv.b, [0, 1, 2, 3]);
     assert.ok(inv.eq.armor && inv.eq.ring && inv.eq.weapon, 'un objet acheté s’équipe s’il n’y a rien dans l’emplacement');
-    assert.equal(await page.locator('#vlp [data-act="vl-buy"]').count(), 0, 'chaque objet s’achète une fois');
-    const up = page.locator('#vlp [data-act="vl-iup"]').first(), upId = await up.getAttribute('data-id');
+    assert.equal(await page.locator('#vlst [data-act="vl-buy"]').count(), 0, 'chaque objet s’achète une fois');
+    await st(page, 'forge', 'upgrade');
+    const up = page.locator('#vlst [data-act="vl-iup"]').first(), upId = await up.getAttribute('data-id');
     await up.click();
     assert.equal(await page.evaluate(id => RuneliftV2.itemsOf(S).find(x => x.id === id).it.lv, upId), 1);
-    await page.locator('#vlp [data-act="vl-csel"][data-k="bow"]').click();
+    await st(page, 'forge', 'craft');
+    await page.locator('#vlst [data-act="vl-csel"][data-k="bow"]').click();
     
-    await page.locator('#vlp [data-act="vl-craft"]:not([data-core])').click();
+    await page.locator('#vlst [data-act="vl-craft"]:not([data-core])').click();
     await page.locator('#gearit').waitFor();
     const made = await page.evaluate(() => RuneliftV2.itemsOf(S).sort((a, b) => b.it.at - a.it.at)[0].it);
     assert.equal(made.t, 'bow'); assert.equal(made.il, await page.evaluate(() => hunter().lvl));
     await page.locator('#gearit [data-act="close"]').click();
     await page.evaluate(() => { S.gold = 9000; Object.assign(S.mats, {ore: 900, wood: 400, herb: 400, raidCore: 2}); Village.refresh(); });
-    await page.locator('#vlp [data-act="vl-craft"][data-core="1"]').click();
+    await page.locator('#vlst [data-act="vl-craft"][data-core="1"]').click();
     await page.locator('#gearit').waitFor();
     const epic = await page.evaluate(() => [RuneliftV2.itemsOf(S).sort((a, b) => b.it.at - a.it.at)[0].it.r, S.mats.raidCore]);
     assert.ok(epic[0] >= 3, 'Épique ou Légendaire'); assert.equal(epic[1], 1);
     await page.locator('#gearit [data-act="close"]').click();
     const n0 = await page.evaluate(() => RuneliftV2.itemsOf(S).length), wood0 = await page.evaluate(() => S.mats.wood + S.mats.ore + S.mats.herb);
-    await page.locator('#vlp [data-act="gr-recy"]').first().click();
+    await st(page, 'forge', 'recycle');
+    await page.locator('#vlst [data-act="gr-recy"]').first().click();
     await page.locator('[data-askc="1"]').click();
     await page.waitForFunction(n => RuneliftV2.itemsOf(S).length === n - 1, n0);
     assert.ok(await page.evaluate(() => S.mats.wood + S.mats.ore + S.mats.herb) > wood0, 'des matériaux reviennent');
@@ -268,38 +292,39 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     await page.evaluate(() => closeAll());
     /* Maison : arme de butin équipée, build enregistré puis rééquipé */
     await page.evaluate(() => { invSt().equipped.weapon = RuneliftV2.itemsOf(S).find(x => x.slot === 'weapon').id; closeAll(); render(); });
-    await open(page, 'house');
-    await page.locator('#vlp [data-act="vl-psave"][data-i="1"]').click();
+    await st(page, 'house', 'builds');
+    await page.locator('#vlst [data-act="vl-psave"][data-i="1"]').click();
     await page.evaluate(() => { S.inv.equipped.armor = ''; S.inv.equipped.ring = ''; compSt().act = 'panda'; });
-    await page.locator('#vlp [data-act="vl-pload"][data-i="1"]').click();
+    await page.locator('#vlst [data-act="vl-pload"][data-i="1"]').click();
     const loaded = await page.evaluate(() => [S.inv.presets.p1, {...S.inv.equipped}, compSt().act]);
     assert.equal(loaded[2], 'ours'); assert.equal(loaded[1].armor, loaded[0].a); assert.equal(loaded[1].weapon, loaded[0].w);
-    assert.equal(await page.locator('#vlp [data-act="vl-psave"]').count(), 2, 'Maison niveau 2 : 2 builds');
+    assert.equal(await page.locator('#vlst [data-act="vl-psave"]').count(), 2, 'Maison niveau 2 : 2 builds');
     /* Atelier : tailler, sertir, retirer ; effet au Donjon */
-    await open(page, 'runes');
-    await page.locator('#vlp [data-act="vl-rcut"][data-k="crit"]').click();
-    await page.locator('#vlp [data-act="vl-rset"][data-k="crit"]').click();
+    await st(page, 'runes', 'cut');
+    await page.locator('#vlst [data-act="vl-rcut"][data-k="crit"]').click();
+    await page.locator('#vlst [data-act="vl-rset"][data-k="crit"]').click();
     const runes = await page.evaluate(() => [S.inv.weapons[S.inv.equipped.weapon].runes, S.inv.rune_crit, RuneliftV2.gearFx(S).crit > 0]);
     assert.deepEqual(runes.slice(0, 2), [['crit'], 0]); assert.equal(runes[2], true);
-    await page.locator('#vlp [data-act="vl-runset"][data-i="0"]').click();
+    await st(page, 'runes', 'sockets');
+    await page.locator('#vlst [data-act="vl-runset"][data-i="0"]').click();
     assert.deepEqual(await page.evaluate(() => [S.inv.weapons[S.inv.equipped.weapon].runes, S.inv.rune_crit]), [[], 1]);
     /* Alchimiste : brasser une potion de soin et un Élixir de force */
-    await open(page, 'alchemy');
-    await page.locator('#vlp [data-act="vl-brew"][data-id="dsoin"]').click();
+    await st(page, 'alchemy', 'recipes');
+    await page.locator('#vlst [data-act="vl-brew"][data-id="dsoin"]').click();
     assert.equal(await page.evaluate(() => S.inv.dsoin), 1);
-    assert.equal(await page.locator('#vlp [data-act="vl-brew"][data-id="force"]').count(), 0, 'Élixir de force : niveau 4');
+    assert.equal(await page.locator('#vlst [data-act="vl-brew"][data-id="force"]').count(), 0, 'Élixir de force : niveau 4');
     /* Sanctuaire : bénédiction de 24 h, Pierre d'âme */
-    await open(page, 'sanctuary');
-    await page.locator('#vlp [data-act="vl-bless"][data-id="forge"]').click();
+    await st(page, 'sanctuary', 'blessings');
+    await page.locator('#vlst [data-act="vl-bless"][data-id="forge"]').click();
     assert.equal(await page.evaluate(() => RuneliftV2.blessOn(S)), 'forge');
-    assert.match(await page.locator('#vlp').textContent(), /Active · 2\d h|Active · 23 h/);
+    assert.match(await page.locator('#vlst').textContent(), /Active · 2\d h|Active · 23 h/);
     /* Refuge : changer de familier */
-    await open(page, 'refuge');
-    await page.locator('#vlp [data-act="vl-fam"][data-k="panda"]').click();
+    await st(page, 'refuge', 'familiars');
+    await page.locator('#vlst [data-act="vl-fam"][data-k="panda"]').click();
     assert.equal(await page.evaluate(() => compSt().act), 'panda');
     /* Monument : sans guilde, mène à la Guilde */
-    await open(page, 'monument');
-    await page.locator('#vlp [data-act="vl-guild"]').click();
+    await st(page, 'monument', 'guild');
+    await page.locator('#vlst [data-act="vl-guild"]').click();
     assert.equal(await page.evaluate(() => stack[0].v), 'guild');
 
     /* 5. Effets ailleurs : plafond de la Forge, Donjon, raid */
@@ -323,10 +348,12 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     await en.page.evaluate(() => { S.village.forge = 0; setRoot('village'); render(); });
     assert.match(await en.page.locator('#app .vlmap').textContent(), /MonumentLv\. 1.*Forge.*Build.*HouseLv\. 1/s);
     await en.page.evaluate(() => { S.village.forge = 1; render(); });
-    for (const id of ['house', 'forge', 'alchemy', 'runes', 'sanctuary', 'refuge', 'monument']) {
-      await open(en.page, id);
-      const txt = await en.page.locator('.modal .sheet').last().textContent();
-      assert.doesNotMatch(txt, /\b(Niveau|Améliorer|Construire|Recettes|Bénédiction|Tes familiers|Équipement)\b/, id);
+    for (const id of ['house', 'forge', 'alchemy', 'runes', 'sanctuary', 'refuge', 'monument', 'barnabe']) {
+      if (id === 'barnabe') { await en.page.evaluate(() => { closeAll(); setRoot('village'); render(); }); await en.page.locator('#app .vlpin[data-id="barnabe"]').click(); await en.page.locator('#app .intw').waitFor(); }
+      else await open(en.page, id);
+      let txt = await en.page.locator('#app').textContent() + await en.page.locator('header').textContent();
+      for (const k of await en.page.evaluate(b => Interiors.posts(b).filter(x => !x.fn && Interiors.open(b, x.k)).map(x => x.k), id)) { await st(en.page, id, k); txt += await en.page.locator('#vlst').textContent(); }
+      assert.doesNotMatch(txt, /\b(Niveau|Améliorer|Construire|Recettes|Bénédiction|Tes familiers|Équipement|Étal|Enclume|Coffre|Établi)\b/, id);
     }
     assert.deepEqual(en.errors, []);
     console.log('Village : carte 9:16, niveaux 0 à 5, construction animée, prérequis, 7 intérieurs (achat, amélioration, recyclage, builds, Runes, potions, bénédiction, familier, guilde), plafond de la Forge, anglais');

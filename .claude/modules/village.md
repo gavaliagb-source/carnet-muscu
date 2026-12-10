@@ -43,6 +43,13 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 ## Noms (3.0, 12.24.0)
 - Le bâtiment `runes` s'affiche « Atelier des Gemmes » ; les Runes d'arme s'affichent « Gemmes » (clés `runes`, `RUNES`, `rune_<id>` inchangées). `soulStone` s'affiche « Pierre d'âme ».
 
+## Intérieurs (3.0b, 12.25.0)
+- `interiors.js` : toucher un bâtiment ouvre `go('vint', {k})` (titre `Interiors.title`). Vue : illustration `ART[id].s[état]` avec repères `ART[id].pos[poste] = [x %, y %]`, sinon bandeau (image du bâtiment `Village.img`, grisée au niveau 0) ; bouton Construire ou Améliorer (`vl-up`) ; tuiles des postes (`.intile`, `data-act="in-st"`). État `stateOf` : 0 (niveau 0), 1 (1-2), 2 (3-4), 3 (5).
+- `POSTS[id]` = [clé, icône, nom, rôle, niveau requis, action]. Sans action : panneau du bas `#vlst` rempli par `Village.station(id, clé)` (sections de `BUILD_FN`, ex. Forge : `upgrade`, `craft`, `shop`, `recycle`). Avec action : écran (Trophées) ou boutique (Barnabé). Poste verrouillé : message, pas de panneau.
+- `rePanel(id)` remet à jour `#vlst` (sinon l'ancien `#vlp`) et redessine la vue intérieure. Ajouter un poste = une ligne dans `POSTS` + une clé dans la fonction du bâtiment.
+- Barnabé : repère `.vlpin.barn` (`data-id="barnabe"`, 50 %, 84 %), sans bâtiment ni zone cliquable ; intérieur à 1 poste (`shopOpen`).
+- Images à venir (Gemini) : 4 par bâtiment (états 0 à 3), format portrait 3:4 ; remplir `ART` sans toucher au reste.
+
 ## Mode test
 - Avec `S.settings.lab` (7 touches sur la version) : barre dans le bandeau collant `.vltop` : `Réel | Niv. 0…5 | Mix` (4 mélanges `MIXES`, le 1er = Forge 5 et le reste en ruines) + chantier, et en 2e ligne `Auto | Jour | Nuit | Anim: ON/OFF`, 3e ligne saisons. `preview` (`lv`, `mix`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.
 

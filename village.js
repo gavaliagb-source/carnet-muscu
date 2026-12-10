@@ -76,13 +76,15 @@ const Village = (() => {
     const L = shownLv(id), c = check(id), p = MAN[id].pin, up = !demoOn() && !!(c && c.ok);
     return `<button class="vlpin${L ? '' : ' ruin'}${up ? ' up' : ''}" data-act="vl-open" data-id="${id}" data-tag="${id}" style="left:${p.x}%;top:${p.y}%" tabindex="-1" aria-hidden="true"><b>${esc(T(...SHORT[id]))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? '<span class="vlup"></span>' : ''}</button>`;
   }
+  /* 3.0b : l'étal de Barnabé, sans bâtiment, sur le chemin entre la Maison et le Refuge */
+  const barnPin = () => `<button class="vlpin barn" data-act="vl-open" data-id="barnabe" style="left:50%;top:84%" aria-label="${T('Étal de Barnabé', 'Barnabé’s stall')}"><b>Barnabé</b><i>${ic('store', 10)} ${T('Étal', 'Stall')}</i></button>`;
   function view() {
     css();
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
     const th = theme(); watch(); requestAnimationFrame(fxStart);
-    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}</div>
+    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div>
       <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
@@ -289,19 +291,26 @@ const Village = (() => {
     }, 1600);
   }
 
-  /* ---------- Intérieurs ---------- */
+  /* ---------- Intérieurs (3.0b) : chaque bâtiment s'ouvre en vue plein écran (interiors.js) ; ses postes affichent les sections ci-dessous ---------- */
+  const BUILD_FN = {house, forge, alchemy, runes, sanctuary, refuge, monument};
+  const station = (id, k) => { const f = BUILD_FN[id]; if (!f) return ''; const o = f(); return o[k] || ''; };
   function open(id) {
-    if (!V2.VB[id] || busy.id) return;
-    if (!lv(id)) { buildSheet(id); return; }
-    modal(panel(id), {id: 'vlp'});
+    if (busy.id || (!V2.VB[id] && id !== 'barnabe')) return;
+    if (cur().v === 'vint' && cur().k === id) { render(); return; }
+    go('vint', {k: id});
   }
-  function rePanel(id) { const el = document.getElementById('vlp'); if (!el) { open(id); return; } el.innerHTML = panel(id); try { iconize(el); } catch (e) {} if (cur().v === 'village') { document.querySelectorAll('#app [data-vlres]').forEach(b => { b.textContent = fmt(have(b.dataset.vlres)); }); } }
+  function rePanel(id) {
+    const st = document.getElementById('vlst'), el = document.getElementById('vlp');
+    if (st) { const box = st.querySelector('[data-vlin]'); if (box) { box.innerHTML = station(box.dataset.vlin, box.dataset.st); try { iconize(box); } catch (e) {} } }
+    else if (el) { el.innerHTML = panel(id); try { iconize(el); } catch (e) {} }
+    if (cur().v === 'vint') { const y = scrollY; render(); window.scrollTo(0, y); }
+    if (cur().v === 'village') { document.querySelectorAll('#app [data-vlres]').forEach(b => { b.textContent = fmt(have(b.dataset.vlres)); }); } }
   function panel(id) {
     const L = lv(id), c = check(id);
     const top = `<div class="vlhd">${ic(ICON[id], 22)}<h2>${esc(name(id))} <span class="vllv">${T(`Niv. ${L}`, `Lv. ${L}`)}</span></h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
       <div class="vlpimg"><img src="${img(id, L)}" alt=""></div>
       ${c.maxed ? '' : `<button class="btn block vlupb${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic('upc', 16)} ${T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`)}</button>`}`;
-    return top + `<div class="vlin" data-vlin="${id}">${({house, forge, alchemy, runes, sanctuary, refuge, monument})[id]()}</div>`;
+    return top + `<div class="vlin" data-vlin="${id}">${Object.values(BUILD_FN[id]()).join('')}</div>`;
   }
   const sec = (title, body, icon) => `<div class="vlsec"><h3 class="vlh3">${icon ? ic(icon, 16) + ' ' : ''}${title}</h3>${body}</div>`;
   const row = (art, title, sub, right = '', wrap = false) => `<div class="vlrow${wrap ? ' wrap' : ''}">${art}<div class="vlrt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>${right}</div>`;
@@ -334,10 +343,10 @@ const Village = (() => {
     const mats = ['ore', 'wood', 'herb', 'soulStone', 'raidCore'].map(k => `<span class="vlr">${resIc(k, 15)}<b>${fmt(matN(k))}</b><small>${esc(resName(k))}</small></span>`).join('');
     const bag = [...Object.keys(INV).filter(k => invN(k) > 0).map(k => `${T(INV[k].n[0], INV[k].n[1])} ×${invN(k)}`), ...POT_K.filter(k => potN(k) > 0).map(k => `${potName(k)} ×${potN(k)}`), ...(+S.forceN > 0 ? [`${T('Élixir de force', 'Strength elixir')} ×${S.forceN}`] : [])];
     const n = V2.itemsOf(S).length;
-    return sec(T('Équipement actif', 'Active gear'), eqRow('weapon', T('Arme', 'Weapon'), 'sword') + eqRow('armor', T('Armure', 'Armour'), 'shield') + eqRow('ring', T('Anneau', 'Ring'), 'ring') + (fam ? row(art('paw'), T(`Familier : ${esc(fam)}`, `Familiar: ${esc(fam)}`), T('Il se choisit au Refuge.', 'Chosen at the Refuge.')) : '')
+    return {gear: sec(T('Équipement actif', 'Active gear'), eqRow('weapon', T('Arme', 'Weapon'), 'sword') + eqRow('armor', T('Armure', 'Armour'), 'shield') + eqRow('ring', T('Anneau', 'Ring'), 'ring') + (fam ? row(art('paw'), T(`Familier : ${esc(fam)}`, `Familiar: ${esc(fam)}`), T('Il se choisit au Refuge.', 'Chosen at the Refuge.')) : '')
       + `<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T(`Tout l’équipement (${n}/${V2.BAG_MAX})`, `All gear (${n}/${V2.BAG_MAX})`)}</button>`, 'user')
-      + sec(T('Builds', 'Builds'), `<p class="small muted vlp0">${T('Un build garde ton arme, ton armure, ton anneau et ton familier pour les rééquiper d’un geste.', 'A build keeps your weapon, armour, ring and familiar so you can re-equip them in one tap.')}</p>${slots}`, 'package')
-      + sec(T('Stockage', 'Storage'), `<div class="vlmats">${mats}</div><p class="small muted vlp0">${bag.length ? esc(bag.join(' · ')) : T('Ton sac est vide.', 'Your bag is empty.')}</p><button class="btn block" data-act="pot-bag">${ic('package', 16)} ${T('Ouvrir le sac', 'Open the bag')}</button>`, 'store');
+      , builds: sec(T('Builds', 'Builds'), `<p class="small muted vlp0">${T('Un build garde ton arme, ton armure, ton anneau et ton familier pour les rééquiper d’un geste.', 'A build keeps your weapon, armour, ring and familiar so you can re-equip them in one tap.')}</p>${slots}`, 'package')
+      , storage: sec(T('Stockage', 'Storage'), `<div class="vlmats">${mats}</div><p class="small muted vlp0">${bag.length ? esc(bag.join(' · ')) : T('Ton sac est vide.', 'Your bag is empty.')}</p><button class="btn block" data-act="pot-bag">${ic('package', 16)} ${T('Ouvrir le sac', 'Open the bag')}</button>`, 'store')};
   }
   function runeLine() {
     const w = eqWeapon(), R = (w && w.runes) || [];
@@ -348,7 +357,7 @@ const Village = (() => {
   /* Forge : améliorations, fabrication, boutique, recyclage */
   function forge() {
     const F = V2.fx(S), w = eqCur(), L = lv('forge'), hl = heroLv();
-    if (!L) return sec(T('Forge en ruines', 'Forge in ruins'), `<p class="small muted vlp0">${T('Construis la Forge pour améliorer, fabriquer et recycler ton équipement.', 'Build the Forge to upgrade, craft and recycle your gear.')}</p>`, 'hammer');
+    if (!L) return {upgrade: sec(T('Forge en ruines', 'Forge in ruins'), `<p class="small muted vlp0">${T('Construis la Forge pour améliorer, fabriquer et recycler ton équipement.', 'Build the Forge to upgrade, craft and recycle your gear.')}</p>`, 'hammer')};
     const worn = ['weapon', 'armor', 'ring'].map(slot => {
       const x = Gear.worn(slot); if (!x) return '';
       const lvl = +x.it.lv || 0, c = V2.upCost(lvl, F.forgeDisc), max = lvl >= Math.min(10, F.forgeCap), ok = afford(c);
@@ -375,10 +384,10 @@ const Village = (() => {
     const spare = Gear.items().filter(x => !Gear.isWorn(x.id));
     const recy = F.recycle ? (spare.length ? spare.slice(0, 12).map(x => { const m = V2.recycleMats(x.it, F.recycle); return row(gArt(x.it, 36), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, T(`Rend ${costTxt(m)}`, `Gives back ${costTxt(m)}`), `<button class="btn sm" data-act="gr-recy" data-id="${esc(x.id)}">${T('Recycler', 'Recycle')}</button>`); }).join('') + (spare.length > 12 ? `<button class="btn block" style="margin-top:6px" data-act="gr-open">${T(`Voir les ${spare.length} objets`, `See all ${spare.length} items`)}</button>` : '')
       : `<p class="small muted vlp0">${T('Rien à recycler : l’équipement porté ne se recycle pas.', 'Nothing to recycle: worn gear can’t be recycled.')}</p>`) : `<p class="small muted vlp0">${T('Le recyclage s’ouvre au niveau 2 de la Forge.', 'Recycling opens at Forge level 2.')}</p>`;
-    return sec(T('Améliorer', 'Upgrade'), `<p class="small muted vlp0">${T(`Chaque niveau coûte des éclats de forge et de l’Or. Ta Forge permet jusqu’à +${F.forgeCap}${F.forgeDisc ? ', 20 % moins cher' : ''}.`, `Each level costs forge shards and Gold. Your Forge allows up to +${F.forgeCap}${F.forgeDisc ? ', 20% cheaper' : ''}.`)}</p>${worn}<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T('Tout l’équipement', 'All gear')}</button>`, 'hammer')
-      + sec(T('Fabrication', 'Crafting'), craft, 'sparkles')
-      + sec(T('Boutique de la semaine', 'This week’s shop'), `<p class="small muted vlp0">${T('Nouveau choix chaque lundi. Chaque objet s’achète une fois.', 'New picks every Monday. Each item can be bought once.')}</p>${shopRows}`, 'store')
-      + sec(T('Recyclage', 'Recycling'), recy, 'recycle');
+    return {upgrade: sec(T('Améliorer', 'Upgrade'), `<p class="small muted vlp0">${T(`Chaque niveau coûte des éclats de forge et de l’Or. Ta Forge permet jusqu’à +${F.forgeCap}${F.forgeDisc ? ', 20 % moins cher' : ''}.`, `Each level costs forge shards and Gold. Your Forge allows up to +${F.forgeCap}${F.forgeDisc ? ', 20% cheaper' : ''}.`)}</p>${worn}<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T('Tout l’équipement', 'All gear')}</button>`, 'hammer')
+      , craft: sec(T('Fabrication', 'Crafting'), craft, 'sparkles')
+      , shop: sec(T('Boutique de la semaine', 'This week’s shop'), `<p class="small muted vlp0">${T('Nouveau choix chaque lundi. Chaque objet s’achète une fois.', 'New picks every Monday. Each item can be bought once.')}</p>${shopRows}`, 'store')
+      , recycle: sec(T('Recyclage', 'Recycling'), recy, 'recycle')};
   }
 
   /* Alchimiste : recettes contre herbes et Or */
@@ -394,7 +403,7 @@ const Village = (() => {
       const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${r.lv}`, `Lv. ${r.lv}`)}</span>` : full ? `<span class="small muted">${T('Plein', 'Full')}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-brew" data-id="${r.id}" ${afford(p) ? '' : 'disabled'}>${c.herb} ${ic('leaf', 12)} ${c.gold} ${goldIc(12)}</button>`;
       return `<div class="vlrow${open ? '' : ' off'}">${recArt(r.id)}<div class="vlrt"><b>${esc(recName(r.id))} <small class="muted">×${recHave(r.id)}/${recMax(r.id)}</small></b><small>${esc(recDesc(r.id))}</small></div>${btn}</div>`;
     }).join('');
-    return sec(T('Recettes', 'Recipes'), `<p class="small muted vlp0">${T(`Tes herbes viennent des étirements et de la méditation. Tu as ${fmt(matN('herb'))} herbes.`, `Your herbs come from stretching and meditation. You have ${fmt(matN('herb'))} herbs.`)}</p>${rows}`, 'flask');
+    return {recipes: sec(T('Recettes', 'Recipes'), `<p class="small muted vlp0">${T(`Tes herbes viennent des étirements et de la méditation. Tu as ${fmt(matN('herb'))} herbes.`, `Your herbs come from stretching and meditation. You have ${fmt(matN('herb'))} herbs.`)}</p>${rows}`, 'flask')};
   }
 
   /* Atelier des Gemmes : tailler et sertir sur l'arme équipée */
@@ -413,7 +422,7 @@ const Village = (() => {
       return row(art('gem', 36), `${esc(T(...V2.RUNES[k].n))} <small class="muted">×${n}</small>`, esc(runeFxText(k, F.runePow)),
         `<span class="row" style="gap:6px">${n && free ? `<button class="btn sm primary" data-act="vl-rset" data-k="${k}">${T('Sertir', 'Set')}</button>` : ''}<button class="btn sm${afford(c) && n < 5 && !(n && free) ? ' primary' : ''}" data-act="vl-rcut" data-k="${k}" ${afford(c) && n < 5 ? '' : 'disabled'} aria-label="${T('Tailler', 'Cut')}">${ic('plus', 12)} ${c.ore} ${ic('pickaxe', 12)} ${c.herb} ${ic('leaf', 12)} ${c.gold} ${goldIc(12)}</button></span>`, true);
     }).join('');
-    return sec(w ? T(`Arme : ${esc(w.name)}`, `Weapon: ${esc(w.name)}`) : T('Arme', 'Weapon'), sockets, 'sword') + sec(T('Gemmes', 'Gems'), rows, 'gem');
+    return {sockets: sec(w ? T(`Arme : ${esc(w.name)}`, `Weapon: ${esc(w.name)}`) : T('Arme', 'Weapon'), sockets, 'sword'), cut: sec(T('Gemmes', 'Gems'), rows, 'gem')};
   }
 
   /* Sanctuaire : Pierres d'âme et bénédictions */
@@ -427,18 +436,18 @@ const Village = (() => {
       const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${b.lv}`, `Lv. ${b.lv}`)}</span>` : act ? `<span class="vlon">${T(`Active · ${hl} h ${ml} min`, `Active · ${hl}h ${ml}m`)}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-bless" data-id="${k}" ${afford(p) ? '' : 'disabled'}>${b.herb} ${ic('leaf', 12)} ${b.gold} ${goldIc(12)}</button>`;
       return `<div class="vlrow${open ? '' : ' off'}">${art('sparkles', 36)}<div class="vlrt"><b>${esc(T(...b.n))}</b><small>${esc(T(...b.d))} · 24 h</small></div>${btn}</div>`;
     }).join('');
-    return sec(T('Pierres d’âme', 'Soul stones'), stone, 'gem') + sec(T('Bénédictions', 'Blessings'), `<p class="small muted vlp0">${T('Une seule à la fois, pendant 24 h.', 'One at a time, for 24 hours.')}</p>${rows}`, 'sparkles');
+    return {stones: sec(T('Pierres d’âme', 'Soul stones'), stone, 'gem'), blessings: sec(T('Bénédictions', 'Blessings'), `<p class="small muted vlp0">${T('Une seule à la fois, pendant 24 h.', 'One at a time, for 24 hours.')}</p>${rows}`, 'sparkles')};
   }
 
   /* Refuge : familiers, progression, familier actif */
   function refuge() {
     const c = compSt(), F = V2.fx(S), own = Object.keys(c.own || {}).filter(k => COMP[k]);
-    if (!own.length) return sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T('Ton premier familier sort de son œuf quand ton héros atteint le niveau requis.', 'Your first familiar hatches when your hero reaches the required level.')}</p><button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Voir l’œuf', 'See the egg')}</button>`, 'paw');
+    if (!own.length) return {familiars: sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T('Ton premier familier sort de son œuf quand ton héros atteint le niveau requis.', 'Your first familiar hatches when your hero reaches the required level.')}</p><button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Voir l’œuf', 'See the egg')}</button>`, 'paw')};
     const rows = own.map(k => {
       const o = compOfSp(k), f = V2.famOf(S, k) || {lv: 1, stage: 1, cur: 0, need: 14}, on = c.act === k, pct = f.need ? Math.round(100 * f.cur / f.need) : 100;
       return `<div class="vlrow vlfam${on ? ' sel' : ''}"><img src="${o.img}" alt="" width="52" height="52"><div class="vlrt"><b>${esc(o.name)}${on ? ` <span class="vlon">${T('actif', 'active')}</span>` : ''}</b><small>${T(`Niveau ${f.lv} · stade ${f.stage}/3`, `Level ${f.lv} · stage ${f.stage}/3`)}</small><span class="vlxp"><b style="width:${pct}%"></b></span></div>${on ? '' : `<button class="btn sm" data-act="vl-fam" data-k="${k}">${T('Choisir', 'Choose')}</button>`}</div>`;
     }).join('');
-    return sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T(`Le familier actif t’accompagne au Donjon et au Raid. Toutes tes activités lui donnent de l’XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)} % grâce au Refuge)` : ''}. Stade 2 au niveau 10, stade 3 au niveau 20.`, `Your active familiar joins you in the Dungeon and the Raid. All your activities give it XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)}% from the Refuge)` : ''}. Stage 2 at level 10, stage 3 at level 20.`)}</p>${rows}<button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Fiche du familier', 'Familiar sheet')}</button>`, 'paw');
+    return {familiars: sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T(`Le familier actif t’accompagne au Donjon et au Raid. Toutes tes activités lui donnent de l’XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)} % grâce au Refuge)` : ''}. Stade 2 au niveau 10, stade 3 au niveau 20.`, `Your active familiar joins you in the Dungeon and the Raid. All your activities give it XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)}% from the Refuge)` : ''}. Stage 2 at level 10, stage 3 at level 20.`)}</p>${rows}<button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Fiche du familier', 'Familiar sheet')}</button>`, 'paw')};
   }
 
   /* Monument : statut de la guilde, raid, bonus */
@@ -449,14 +458,14 @@ const Village = (() => {
       + `<div class="grid2" style="margin-top:8px"><button class="btn" data-act="vl-guild">${ic('users', 16)} ${T('Guilde', 'Guild')}</button><button class="btn primary" data-act="vl-raid">${ic('swords', 16)} ${T('Raid', 'Raid')}</button></div>`
       : `<p class="small muted vlp0">${T('Tu n’as pas encore de guilde. Rejoins-en une pour participer au raid de la semaine.', 'You don’t have a guild yet. Join one to take part in the weekly raid.')}</p><button class="btn primary block" data-act="vl-guild">${ic('users', 16)} ${T('Trouver une guilde', 'Find a guild')}</button>`;
     const cores = row(art('diamond'), T(`Cœurs de raid : ${matN('raidCore')}`, `Raid cores: ${matN('raidCore')}`), T(`Chaque raid vaincu en rapporte ${1 + F.coreBonus}${F.coreBonus ? ` (dont +${F.coreBonus} du Monument)` : ''}. Ils servent aux niveaux 4 et 5 du Village.`, `Each raid won gives ${1 + F.coreBonus}${F.coreBonus ? ` (+${F.coreBonus} from the Monument)` : ''}. They are needed for Village levels 4 and 5.`));
-    return sec(T('Ta guilde', 'Your guild'), guild, 'castle') + sec(T('Bonus du Monument', 'Monument bonus'), cores, 'diamond');
+    return {guild: sec(T('Ta guilde', 'Your guild'), guild, 'castle'), bonus: sec(T('Bonus du Monument', 'Monument bonus'), cores, 'diamond')};
   }
 
   /* ---------- Actions ---------- */
   function act(a, b) {
     const id = b.dataset.id, k = b.dataset.k, I = invSt(), F = V2.fx(S), refresh = pid => { RC = {}; DV++; save(); rePanel(pid); };
     switch (a) {
-      case 'vl-open': closeAll(); if (cur().v !== 'village' || stack.length > 1) { setRoot('village'); render(); } open(id); break;
+      case 'vl-open': closeAll(); if (cur().v !== 'village' || stack.length > 1) { setRoot('village'); render(); } if (!busy.id && V2.VB[id] && !lv(id) && b.dataset.build) { buildSheet(id); break; } open(id); break;
       case 'vl-up': buildSheet(id); break;
       case 'vl-build': doBuild(id); break;
       case 'vl-dev': {
@@ -607,5 +616,5 @@ const Village = (() => {
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, refresh: () => { const el = document.querySelector('#vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, css, station, BUILD_FN, panel, img, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();

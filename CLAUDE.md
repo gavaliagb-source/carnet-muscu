@@ -38,7 +38,7 @@ Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 | Guilde (guildes, chat, classement) | `index.html` : `vGuild`, `vGGuild`, `vGChat`, `gldSync` | `.claude/modules/guilde.md` |
 | Raid de guilde | `raid-engine.js`, `raid-tactics.js`, `raid-beta.js` ; `vGRaid` | `.claude/modules/raid.md` |
 | Donjon roguelite (Runes, dés) | `rogue-engine.js`, `rogue-ui.js` (`RogueUI.open`) | `.claude/modules/donjon-roguelite.md` |
-| Village (Runelift 2.0) | `village.js` (`Village.view`, `vl-…`), règles dans `runelift-v2.js` ; `assets/village/layers/` (calques + `manifest.json`) | `.claude/modules/village.md` |
+| Village (Runelift 2.0) | `village.js` (`Village.view`, `vl-…`), intérieurs `interiors.js` (`VIEWS.vint`, `POSTS`, `in-…`), règles dans `runelift-v2.js` ; `assets/village/layers/` (calques + `manifest.json`) | `.claude/modules/village.md` |
 | Jeu hebdo et lore | `index.html` : `weekDungeon`, « Boss du mois », `vGQuests`, `vBestiary` | `.claude/modules/jeu-hebdo-lore.md` |
 | Infra, tests, site vitrine | `runelift-config.js`, `runelift-v2.js`, `.github/workflows/`, `tests/`, `runelift.html` | `.claude/modules/infra-tests.md` |
 

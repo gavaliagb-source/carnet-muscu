@@ -1,0 +1,105 @@
+/* Runelift 2.0, Phase 3.0b : l'intérieur des bâtiments du Village.
+   Chaque bâtiment s'ouvre en vue plein écran (VIEWS.vint, cur().k = bâtiment) : en haut l'illustration intérieure avec ses postes cliquables
+   (positions en %) ou, tant qu'il n'y a pas d'image, la vignette du bâtiment ; en dessous, les postes en tuiles. Un poste ouvre un panneau du bas
+   (sections fournies par Village.station) ou une action (écran, boutique).
+   Ajouter un poste = une ligne dans POSTS. Ajouter une image = une entrée dans ART (même forme que assets/village/interiors/manifest.json).
+   Ce fichier utilise les outils de index.html (T, ic, modal, S…) et de village.js : il ne s'exécute qu'après leur chargement. */
+const Interiors = (() => {
+  const V2 = RuneliftV2;
+  /* 4 états visuels : 0 = ruines ou chantier (niveau 0), 1 = niveaux 1-2, 2 = niveaux 3-4, 3 = niveau 5 */
+  const stateOf = L => L <= 0 ? 0 : L <= 2 ? 1 : L <= 4 ? 2 : 3;
+  const STATE_N = [['En ruines', 'In ruins'], ['Atelier modeste', 'Modest workshop'], ['Bien équipé', 'Well equipped'], ['Chef-d’œuvre', 'Masterpiece']];
+  /* Illustrations intérieures (vide tant que le propriétaire n'a pas fourni les images) :
+     ART[bâtiment] = {s: ['fichier état 0', 'état 1', 'état 2', 'état 3'], pos: {poste: [x %, y %]}} */
+  const ART = {};
+  /* Postes : [clé, icône Lucide, nom, rôle, niveau requis, action] ; action absente = panneau du bas avec Village.station(bâtiment, clé) */
+  const POSTS = {
+    house: [
+      ['gear', 'user', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
+      ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],
+      ['storage', 'store', ['Coffre', 'Chest'], ['Matériaux, potions et objets du sac', 'Materials, potions and bag items'], 1],
+      ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Les trophées de tes records', 'Your record trophies'], 1, () => { closeAll(); go('shadows'); }]
+    ],
+    forge: [
+      ['upgrade', 'hammer', ['Enclume', 'Anvil'], ['Améliorer ton équipement de +1 à +10', 'Upgrade your gear from +1 to +10'], 1],
+      ['craft', 'sparkles', ['Établi', 'Workbench'], ['Fabriquer une arme, une armure ou un anneau', 'Craft a weapon, armour or ring'], 1],
+      ['shop', 'store', ['Étal du forgeron', 'Smith’s stall'], ['Les objets de la semaine', 'This week’s items'], 1],
+      ['recycle', 'recycle', ['Fonderie', 'Smelter'], ['Recycler un objet contre des matériaux', 'Recycle an item for materials'], 2]
+    ],
+    alchemy: [
+      ['recipes', 'flask', ['Alambic', 'Alembic'], ['Potions et élixirs contre des herbes', 'Potions and elixirs for herbs'], 1]
+    ],
+    runes: [
+      ['sockets', 'gem', ['Établi de sertissage', 'Setting bench'], ['Sertir ou retirer les Gemmes de ton arme', 'Set or remove your weapon’s Gems'], 1],
+      ['cut', 'diamond', ['Meule', 'Grinding wheel'], ['Tailler des Gemmes', 'Cut Gems'], 1]
+    ],
+    sanctuary: [
+      ['stones', 'gem', ['Autel des âmes', 'Altar of souls'], ['Pierres d’âme : replacer tes points', 'Soul stones: respec your points'], 1],
+      ['blessings', 'sparkles', ['Bassin des bénédictions', 'Blessing pool'], ['Une bénédiction de 24 h', 'A 24-hour blessing'], 1]
+    ],
+    refuge: [
+      ['familiars', 'paw', ['Enclos', 'Pen'], ['Tes familiers et le familier actif', 'Your familiars and the active one'], 1]
+    ],
+    monument: [
+      ['guild', 'castle', ['Salle de la guilde', 'Guild hall'], ['Ta guilde et le raid de la semaine', 'Your guild and this week’s raid'], 1],
+      ['bonus', 'diamond', ['Reliquaire', 'Reliquary'], ['Cœurs de raid et bonus du Monument', 'Raid cores and Monument bonus'], 1]
+    ],
+    barnabe: [
+      ['stall', 'store', ['Étal de Barnabé', 'Barnabé’s stall'], ['Ses objets de la semaine', 'His items this week'], 0, () => { closeAll(); shopOpen(); }]
+    ]
+  };
+  const isBarn = id => id === 'barnabe';
+  const lvOf = id => isBarn(id) ? 1 : Village.lv(id);
+  const nameOf = id => isBarn(id) ? T('Barnabé', 'Barnabé') : Village.name(id);
+  const iconOf = id => isBarn(id) ? 'store' : Village.ICON[id];
+  const posts = id => (POSTS[id] || []).map(([k, icon, n, d, need, fn]) => ({k, icon, n, d, need, fn}));
+  const open = (id, k) => { const L = lvOf(id), p = posts(id).find(x => x.k === k); return !!p && L >= p.need; };
+  const title = () => { const id = cur().k; return nameOf(id) || T('Village', 'Village'); };
+
+  /* ---------- Vue ---------- */
+  function view() {
+    Village.css(); css();
+    const id = cur().k, L = lvOf(id), P = posts(id);
+    if (!P.length) return `<div class="card"><p>${T('Bâtiment inconnu.', 'Unknown building.')}</p></div>`;
+    const s = stateOf(L), art = ART[id] && ART[id].s && ART[id].s[s];
+    const lock = p => L < p.need;
+    const head = art
+      ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b></button>` : ''; }).join('')}</div>`
+      : `<div class="inban s${s}">${isBarn(id) ? `<span class="inbart">${ic('store', 44)}</span>` : `<img src="${Village.img(id, Math.max(1, L))}" alt="" decoding="async">`}<div><b>${esc(nameOf(id))}</b><small>${isBarn(id) ? T('Marchand ambulant', 'Travelling merchant') : `${T(`Niveau ${L}`, `Level ${L}`)} · ${esc(T(...STATE_N[s]))}`}</small></div></div>`;
+    let up = '';
+    if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up = `<button class="btn block inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`) : T('Construire ce bâtiment', 'Build this building')}</button>`; }
+    const tiles = P.map(p => `<button class="intile${lock(p) ? ' off' : ''}" data-act="in-st" data-b="${id}" data-k="${p.k}">${ic(p.icon, 22)}<b>${esc(T(...p.n))}</b><small>${esc(T(...p.d))}</small>${lock(p) ? `<i>${ic('lock', 11)} ${L ? T(`Niv. ${p.need}`, `Lv. ${p.need}`) : T('À construire', 'To build')}</i>` : ''}</button>`).join('');
+    return `<div class="intw" data-b="${id}" data-s="${s}">${head}${up}<div class="intiles">${tiles}</div></div>`;
+  }
+  /* Panneau du bas d'un poste */
+  function station(id, k) {
+    const p = posts(id).find(x => x.k === k); if (!p) return;
+    if (!open(id, k)) { toast(lvOf(id) ? T(`Ce poste s’ouvre au niveau ${p.need}.`, `This station opens at level ${p.need}.`) : T('Construis d’abord ce bâtiment.', 'Build this building first.')); return; }
+    if (p.fn) { p.fn(); return; }
+    Village.css(); closeAll();
+    modal(`<div class="vlhd">${ic(p.icon, 22)}<h2>${esc(T(...p.n))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><div class="vlin" data-vlin="${id}" data-st="${k}">${Village.station(id, k)}</div>`, {id: 'vlst'});
+  }
+  function act(a, b) {
+    if (a === 'in-st') station(b.dataset.b, b.dataset.k);
+  }
+  let done = false;
+  function css() {
+    if (done) return; done = true;
+    const st = document.createElement('style');
+    st.textContent = `.intw{display:flex;flex-direction:column;gap:12px;padding-bottom:12px}
+.inban{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:linear-gradient(160deg,#ffffff0d,#ffffff04);border:1px solid #ffffff14}
+.inban img{width:96px;height:96px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 10px #0008)}.inban.s0 img{filter:grayscale(.85) brightness(.7)}
+.inban b{font-size:18px;display:block}.inban small{color:var(--muted);font-size:13px}
+.inbart{width:96px;height:96px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:18px;background:#c9a86a22;color:#e6c88f}
+.inart{position:relative;width:100%;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:#111}.inart img{width:100%;height:100%;object-fit:cover;display:block}
+.inpin{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;border:1px solid #c9a86a88;background:#0d0f14d9;color:#f3e7cf;font-size:11.5px;box-shadow:0 2px 8px #0009}.inpin.off{opacity:.55}
+.inup{margin:0}
+.intiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.intile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px;border-radius:14px;border:1px solid #ffffff1a;background:#ffffff08;color:inherit;min-height:104px;position:relative}
+.intile svg{color:var(--accent)}.intile b{font-size:14px;line-height:1.2}.intile small{font-size:12px;color:var(--muted);line-height:1.3}
+.intile.off{opacity:.55}.intile.off svg{color:var(--muted)}.intile i{font-style:normal;font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;margin-top:auto}
+.vlpin.barn{background:#2a1f10e6;border-color:#e6c88f99}`;
+    document.head.appendChild(st);
+  }
+  return {POSTS, ART, stateOf, view, title, station, act, open, posts, css};
+})();
