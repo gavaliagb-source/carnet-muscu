@@ -14969,7 +14969,7 @@ function oreLegacy(s) {
 function arsenalNotice() {
   const P = S.v2 && S.v2.p30; if (!P || P.seen || !GAME()) return;
   P.seen = 1;
-  if (!P.ore && !P.gold && !P.gems && !P.starter) return;
+  if (!P.ore && !P.gold && !P.gems && !P.n) return; /* compte neuf (arme de départ seulement) : rien à annoncer */
   const parts = [P.ore ? T(`${P.ore} éclats de forge`, `${P.ore} forge shards`) : '', P.gold ? T(`${P.gold} Or`, `${P.gold} Gold`) : '', P.gems ? T(`${P.gems} Gemme${P.gems > 1 ? 's' : ''}`, `${P.gems} Gem${P.gems > 1 ? 's' : ''}`) : ''].filter(Boolean);
   setTimeout(() => { try { notice(T(`Tes records sont maintenant des trophées.${parts.length ? ` Remboursé : ${parts.join(', ')}.` : ''}${P.starter ? ' Une arme de départ t’attend dans ton Équipement.' : ''}`, `Your records are now trophies.${parts.length ? ` Refunded: ${parts.join(', ')}.` : ''}${P.starter ? ' A starter weapon is waiting in your Gear.' : ''}`)); } catch (e) {} }, 2500);
 }
