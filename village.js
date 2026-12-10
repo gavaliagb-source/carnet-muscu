@@ -437,7 +437,18 @@ const Village = (() => {
       const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${b.lv}`, `Lv. ${b.lv}`)}</span>` : act ? `<span class="vlon">${T(`Active · ${hl} h ${ml} min`, `Active · ${hl}h ${ml}m`)}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-bless" data-id="${k}" ${afford(p) ? '' : 'disabled'}>${b.herb} ${ic('leaf', 12)} ${b.gold} ${goldIc(12)}</button>`;
       return `<div class="vlrow${open ? '' : ' off'}">${art('sparkles', 36)}<div class="vlrt"><b>${esc(T(...b.n))}</b><small>${esc(T(...b.d))} · 24 h</small></div>${btn}</div>`;
     }).join('');
-    return {stones: sec(T('Pierres d’âme', 'Soul stones'), stone, 'gem'), blessings: sec(T('Bénédictions', 'Blessings'), `<p class="small muted vlp0">${T('Une seule à la fois, pendant 24 h.', 'One at a time, for 24 hours.')}</p>${rows}`, 'sparkles')};
+    /* Phase 3.2 : Cercle rituel. Purification (niv. 1) d'un objet Maudit ; rituel (niv. 2) : un enchantement Maudit au hasard */
+    const own = V2.itemsOf(S).filter(x => x.it && (x.slot === 'weapon' ? x.it.t : true)), cur = own.filter(x => V2.curseOf(x.it)), can = own.filter(x => V2.cursable(x.it));
+    const it36 = x => { try { return Gear.art(x.it, 36); } catch (e) { return art('sparkles', 36); } };
+    const pur = cur.map(x => { const c = V2.purifyCost(x.it), C = V2.CURSE[x.it.cu[0]];
+      return row(it36(x), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc(T(...C.n)), `<button class="btn sm${afford(c) ? ' primary' : ''}" data-act="vl-purify" data-id="${esc(x.id)}" ${afford(c) ? '' : 'disabled'}>${c.herb} ${ic('leaf', 12)} ${c.gold} ${goldIc(12)}</button>`); }).join('')
+      || `<p class="small muted vlp0">${T('Aucun objet Maudit dans ton sac.', 'No Cursed item in your bag.')}</p>`;
+    const cc = V2.CURSE_COST, ok = L >= 2 && afford(cc);
+    const rit = L < 2 ? `<p class="small muted vlp0">${ic('lock', 12)} ${T('Le rituel s’ouvre au niveau 2 du Sanctuaire.', 'The ritual opens at Sanctuary level 2.')}</p>`
+      : can.map(x => row(it36(x), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc(Gear.typeLine(x.it)), `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-curse" data-id="${esc(x.id)}" ${ok ? '' : 'disabled'}>${cc.soulStone} ${ic('gem', 12)} ${cc.herb} ${ic('leaf', 12)}</button>`)).join('')
+      || `<p class="small muted vlp0">${T('Aucun objet Peu commun ou mieux sans malédiction.', 'No Uncommon or better item without a curse.')}</p>`;
+    const ritual = `<p class="small muted vlp0">${T('Un enchantement Maudit donne un gros bonus contre un vrai malus. Le rituel en tire un au hasard ; la purification le retire.', 'A Cursed enchantment gives a big bonus against a real drawback. The ritual draws one at random; purification removes it.')}</p><h4 class="vlh4">${T('Purifier', 'Purify')}</h4>${pur}<h4 class="vlh4">${T('Rituel', 'Ritual')}</h4>${rit}`;
+    return {ritual: sec(T('Cercle rituel', 'Ritual circle'), ritual, 'flame'), stones: sec(T('Pierres d’âme', 'Soul stones'), stone, 'gem'), blessings: sec(T('Bénédictions', 'Blessings'), `<p class="small muted vlp0">${T('Une seule à la fois, pendant 24 h.', 'One at a time, for 24 hours.')}</p>${rows}`, 'sparkles')};
   }
 
   /* Refuge : familiers, progression, familier actif */
@@ -538,6 +549,20 @@ const Village = (() => {
         const W = eqWeapon(), i = +b.dataset.i; if (!W || !Array.isArray(W.runes) || !W.runes[i]) break;
         const [r] = W.runes.splice(i, 1); I['rune_' + r] = (+I['rune_' + r] || 0) + 1; refresh('runes'); toast(T('Gemme retirée', 'Gem removed')); break;
       }
+      case 'vl-purify': {
+        const x = V2.itemsOf(S).find(y => y.id === b.dataset.id); if (!x || !V2.curseOf(x.it)) break;
+        const c = V2.purifyCost(x.it); if (!afford(c)) break;
+        if (!ask(T(`Purifier ${Gear.fullName(x.it)} ? Son bonus et son malus disparaissent.`, `Purify ${Gear.fullName(x.it)}? Its bonus and drawback both go away.`))) break;
+        pay(c); delete x.it.cu; try { sfx('bless'); } catch (e) {} refresh('sanctuary'); try { Gear.refresh(); } catch (e) {} toast(T('Objet purifié', 'Item purified')); break;
+      }
+      case 'vl-curse': {
+        const x = V2.itemsOf(S).find(y => y.id === b.dataset.id), cc = V2.CURSE_COST; if (!x || !V2.cursable(x.it) || lv('sanctuary') < 2 || !afford(cc)) break;
+        if (!ask(T(`Lancer le rituel sur ${Gear.fullName(x.it)} ? Une malédiction au hasard : gros bonus, vrai malus.`, `Perform the ritual on ${Gear.fullName(x.it)}? A random curse: big bonus, real drawback.`))) break;
+        pay(cc); x.it.cu = V2.rollCurse(Math.random);
+        try { sfx('bless'); } catch (e) {} refresh('sanctuary'); try { Gear.refresh(); } catch (e) {}
+        notice(T(`Rituel : ${Gear.fullName(x.it)} reçoit ${T(...V2.CURSE[x.it.cu[0]].n)}`, `Ritual: ${Gear.fullName(x.it)} gets ${T(...V2.CURSE[x.it.cu[0]].n)}`));
+        try { Gear.sheet(x.id); } catch (e) {} break;
+      }
       case 'vl-bless': {
         const B = V2.BLESS[id]; if (!B || lv('sanctuary') < B.lv) break; const p = {gold: B.gold, herb: B.herb}; if (!afford(p)) break;
         const on = V2.blessOn(S);
@@ -586,7 +611,7 @@ const Village = (() => {
 .vllv{font-size:13px;color:var(--muted);font-weight:600}
 .vlpimg{display:flex;justify-content:center;margin:-4px 0 6px}.vlpimg img{width:min(220px,62%);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px #0008)}
 .vlupb{margin:0 0 6px}
-.vlsec{margin-top:14px}.vlh3{display:flex;align-items:center;gap:6px;font-size:15px;margin:0 0 8px}
+.vlsec{margin-top:14px}.vlh3{display:flex;align-items:center;gap:6px;font-size:15px;margin:0 0 8px}.vlh4{margin:10px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .vlp0{margin:0 0 8px}
 .vlrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:var(--card2,#ffffff0a);margin-bottom:6px;width:100%;text-align:left;border:1px solid transparent;color:inherit}
 .vlrow.off{opacity:.55}.vlrow.wrap{flex-wrap:wrap}.vlrow.wrap>.vlrt{flex:1 1 calc(100% - 52px)}.vlrow.wrap>.row{width:100%;justify-content:flex-end}.vlrow.sel{border-color:var(--accent)}

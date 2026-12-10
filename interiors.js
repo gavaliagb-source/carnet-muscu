@@ -35,6 +35,7 @@ const Interiors = (() => {
     ],
     sanctuary: [
       ['stones', 'gem', ['Autel des âmes', 'Altar of souls'], ['Pierres d’âme : replacer tes points', 'Soul stones: respec your points'], 1],
+      ['ritual', 'flame', ['Cercle rituel', 'Ritual circle'], ['Purifier ou maudire un objet', 'Purify or curse an item'], 1],
       ['blessings', 'sparkles', ['Bassin des bénédictions', 'Blessing pool'], ['Une bénédiction de 24 h', 'A 24-hour blessing'], 1]
     ],
     refuge: [

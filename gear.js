@@ -21,25 +21,27 @@ const Gear = (() => {
   const icon = it => it && it.t ? (V2.WTYPE[it.t] || {}).ic || 'sword' : V2.slotOf(it) === 'armor' ? ARM_IC : RING_IC;
   /* Case de l'objet : couleur de la rareté, icône du type, niveau d'amélioration */
   const art = (it, sz = 40) => { css(); return `<span class="grart r${rarOf(it)}" style="--rc:${rarCol(rarOf(it))};width:${sz}px;height:${sz}px">${ic(icon(it), Math.round(sz * .52))}${+it.lv ? `<b>+${it.lv}</b>` : ''}</span>`; };
-  const tag = it => { css(); return `<span class="grtag" style="--rc:${rarCol(rarOf(it))}">${esc(rarName(rarOf(it)))}</span>`; };
+  const tag = it => { css(); return `<span class="grtag" style="--rc:${rarCol(rarOf(it))}">${esc(rarName(rarOf(it)))}</span>${V2.curseOf(it) ? ` <span class="grtag grcut">${T('Maudit', 'Cursed')}</span>` : ''}`; };
+  /* Signe d'un effet (un enchantement Maudit donne des valeurs négatives) */
+  const sg = v => v < 0 ? '−' : '+', pa = v => pc(Math.abs(v));
   const pc = v => { const n = Math.round(v * 1000) / 10; return (Number.isInteger(n) ? String(n) : n.toFixed(1)).replace('.', isEN() ? '.' : ','); };
   /* Effets lisibles d'un objet (mêmes chiffres que ceux appliqués au combat) */
   /* Effets lisibles (mêmes chiffres que ceux appliqués au combat) : d'un objet, ou d'une partie de ses effets */
   function fxText(f) {
     const out = [];
     if (f.wb) out.push(T(`+${pc(f.wb)} % de dégâts d’arme (Donjon et raid)`, `+${pc(f.wb)}% weapon damage (Dungeon and raid)`));
-    if (f.dmg) out.push(T(`+${pc(f.dmg)} % de dégâts au Donjon`, `+${pc(f.dmg)}% damage in the Dungeon`));
+    if (f.dmg) out.push(T(`${sg(f.dmg)}${pa(f.dmg)} % de dégâts au Donjon`, `${sg(f.dmg)}${pa(f.dmg)}% damage in the Dungeon`));
     if (f.brk) out.push(T(`Tes coups ignorent ${pc(f.brk)} % de la Garde`, `Your hits ignore ${pc(f.brk)}% of Guard`));
-    if (f.crit) out.push(T(`+${pc(f.crit)} % de critique`, `+${pc(f.crit)}% crit`));
+    if (f.crit) out.push(T(`${sg(f.crit)}${pa(f.crit)} % de critique`, `${sg(f.crit)}${pa(f.crit)}% crit`));
     if (f.first) out.push(T('1er coup de chaque combat : critique', '1st hit of each fight: critical'));
     if (f.bleed) out.push(T(`Saignement ${Math.round(f.bleed)} sur ton 1er coup de chaque combat`, `Bleed ${Math.round(f.bleed)} on your 1st hit of each fight`));
     if (f.poison) out.push(T(`Poison +${Math.round(f.poison)} avec ta compétence d’arme`, `Poison +${Math.round(f.poison)} with your weapon skill`));
-    if (f.hp) out.push(T(`+${pc(f.hp)} % de PV max au Donjon`, `+${pc(f.hp)}% max HP in the Dungeon`));
-    if (f.parry) out.push(T(`+${pc(f.parry)} % de Bouclier sur tes Parades`, `+${pc(f.parry)}% Shield on your Parries`));
+    if (f.hp) out.push(T(`${sg(f.hp)}${pa(f.hp)} % de PV max au Donjon`, `${sg(f.hp)}${pa(f.hp)}% max HP in the Dungeon`));
+    if (f.parry) out.push(T(`${sg(f.parry)}${pa(f.parry)} % de Bouclier sur tes Parades`, `${sg(f.parry)}${pa(f.parry)}% Shield on your Parries`));
     if (f.shield0) out.push(T(`Bouclier de ${pc(f.shield0)} % de tes PV au début de chaque combat`, `Shield worth ${pc(f.shield0)}% of your HP at the start of each fight`));
-    if (f.roll1) out.push(T(`+${Math.round(f.roll1)} Relance au 1er tour de chaque combat`, `+${Math.round(f.roll1)} Reroll on turn 1 of each fight`));
+    if (f.roll1) out.push(T(`${sg(f.roll1)}${Math.abs(Math.round(f.roll1))} Relance au 1er tour de chaque combat`, `${sg(f.roll1)}${Math.abs(Math.round(f.roll1))} Reroll on turn 1 of each fight`));
     if (f.cdm) out.push(T('Attaque d’arme prête 1 tour plus tôt', 'Weapon attack ready 1 turn sooner'));
-    if (f.heal) out.push(T(`+${pc(f.heal)} % de PV soignés après chaque victoire au Donjon`, `+${pc(f.heal)}% HP healed after each Dungeon win`));
+    if (f.heal) out.push(T(`${sg(f.heal)}${pa(f.heal)} % de PV soignés après chaque victoire au Donjon`, `${sg(f.heal)}${pa(f.heal)}% HP healed after each Dungeon win`));
     if (f.pay) out.push(T(`+${pc(f.pay)} % d’Or en fin de run du Donjon`, `+${pc(f.pay)}% Gold at the end of a Dungeon run`));
     return out;
   }
@@ -81,14 +83,14 @@ const Gear = (() => {
   function dungeon(r) {
     if (!r || r.test || !GAME()) return [];
     const rng = Math.random, lv = heroLv(), out = [], tier = r.tier || 1;
-    const roll = w => { const x = give(V2.rollItem(rng, {il: V2.dropIl(rng, lv), weights: V2.tierShift(w, tier)}), ['du Donjon', 'from the Dungeon']); if (x) out.push(x); };
+    const roll = w => { const x = give(V2.rollItem(rng, {il: V2.dropIl(rng, lv), weights: V2.tierShift(w, tier), curse: 1}), ['du Donjon', 'from the Dungeon']); if (x) out.push(x); };
     if (r.bossDown) { roll(V2.LOOT.dungeonWin); if (rng() < .35) roll(V2.LOOT.dungeonWin); }
     else if (rng() < Math.min(.6, (r.stats && r.stats.wins || 0) * .06)) roll(V2.LOOT.dungeonLoss);
     for (let k = 0; k < Math.min(3, Math.floor((r.infWins || 0) / 3)); k++) roll(V2.LOOT.endless);
     return out;
   }
   /* Raid vaincu : 1 objet Rare ou mieux */
-  function raid() { if (!GAME()) return null; const rng = Math.random; return give(V2.rollItem(rng, {il: V2.dropIl(rng, heroLv()) + 2, weights: V2.LOOT.raid}), ['du raid', 'from the raid']); }
+  function raid() { if (!GAME()) return null; const rng = Math.random; return give(V2.rollItem(rng, {il: V2.dropIl(rng, heroLv()) + 2, weights: V2.LOOT.raid, curse: 1}), ['du raid', 'from the raid']); }
 
   /* ---------- Écran Équipement ---------- */
   const row = (a, title, sub, right = '', attrs = '') => `<div class="grrow"${attrs}>${a}<div class="grrt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>${right}</div>`;
@@ -132,7 +134,7 @@ const Gear = (() => {
       ${W ? `<p class="small muted grp0">${esc(T(...W.d))}</p>` : ''}
       <ul class="grfx">${fxLines(x.it).map(l => `<li>${esc(l)}</li>`).join('') || `<li>${T('Aucun effet', 'No effect')}</li>`}</ul>
       ${(() => { const P = V2.itemParts(x.it), L = V2.LEGEND[x.it.u], part = (t, f) => { const l = fxText(f); return l.length ? `<div class="grpart"><small>${t}</small><span>${esc(l.join(' · '))}</span></div>` : ''; };
-        return `<div class="grparts">${part(T('Propre au modèle', 'Model trait'), P.imp)}${P.en.length ? `<div class="grpart"><small>${T('Enchantements', 'Enchantments')}</small><span>${esc(P.en.map(([k, v]) => fxText({[k]: v})[0]).filter(Boolean).join(' · '))}</span></div>` : ''}${L ? part(T(`Légendaire : ${T(...L.n)}`, `Legendary: ${T(...L.n)}`), P.u) : ''}<div class="grpart"><small>${T('Emplacements de Gemme', 'Gem slots')}</small><span>${x.it.gs || 1}</span></div></div>`; })()}
+        return `<div class="grparts">${part(T('Propre au modèle', 'Model trait'), P.imp)}${P.en.length ? `<div class="grpart"><small>${T('Enchantements', 'Enchantments')}</small><span>${esc(P.en.map(([k, v]) => fxText({[k]: v})[0]).filter(Boolean).join(' · '))}</span></div>` : ''}${L ? part(T(`Légendaire : ${T(...L.n)}`, `Legendary: ${T(...L.n)}`), P.u) : ''}${P.cu ? `<div class="grpart grcu"><small>${T(`Maudit : ${T(...V2.CURSE[P.cu.k].n)}`, `Cursed: ${T(...V2.CURSE[P.cu.k].n)}`)}</small><span>${esc(fxText(P.cu.up).join(' · '))}</span><span class="grmal">${esc(fxText(P.cu.down).join(' · '))}</span><em>${T('Le Sanctuaire peut le purifier.', 'The Sanctuary can purify it.')}</em></div>` : ''}<div class="grpart"><small>${T('Emplacements de Gemme', 'Gem slots')}</small><span>${x.it.gs || 1}</span></div></div>`; })()}
       ${cmp}
       <div class="grbtns">
         ${on ? `<button class="btn" data-act="gr-off" data-slot="${x.slot}">${T('Retirer', 'Unequip')}</button>` : `<button class="btn primary" data-act="gr-on" data-id="${esc(id)}" data-slot="${x.slot}">${T('Équiper', 'Equip')}</button>`}
@@ -197,7 +199,7 @@ const Gear = (() => {
 .grtag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;color:var(--rc);border:1px solid color-mix(in srgb,var(--rc) 60%,transparent);vertical-align:1px}
 .gron{font-size:10.5px;color:var(--accent)}
 .grtabs{display:flex;gap:4px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}.grtabs button{border:1px solid #ffffff1f;background:none;color:inherit;border-radius:999px;padding:5px 11px;font-size:12.5px;white-space:nowrap}.grtabs button.on{background:var(--accent);color:#111;border-color:transparent;font-weight:700}
-.grp0{margin:4px 0}.grparts{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.grpart{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:10px;background:#ffffff07}.grpart small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.grpart span{font-size:13px;line-height:1.35}.grfx{margin:8px 0;padding-left:18px;font-size:13.5px;line-height:1.45}.grcmp{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#ffffff08;margin:6px 0}
+.grp0{margin:4px 0}.grcut{--rc:#f472b6}.grpart.grcu{background:#f472b612;border:1px solid #f472b640}.grcu .grmal{color:#fb7185}.grcu em{font-size:11.5px;font-style:normal;color:var(--muted)}.grparts{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.grpart{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:10px;background:#ffffff07}.grpart small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.grpart span{font-size:13px;line-height:1.35}.grfx{margin:8px 0;padding-left:18px;font-size:13.5px;line-height:1.45}.grcmp{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#ffffff08;margin:6px 0}
 .grbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}.grbtns .btn{justify-content:center}`;
     document.head.appendChild(st);
   }

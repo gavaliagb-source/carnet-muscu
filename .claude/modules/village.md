@@ -61,3 +61,6 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 
 ## Atelier des Gemmes (12.26.0)
 - Emplacements = `V2.gemSlots(S, arme)` : min(niveau de l'Atelier, emplacements `gs` de l'arme).
+
+## Sanctuaire : Cercle rituel (12.27.0)
+- Poste `ritual` : purifier (niv. 1, `purifyCost`), rituel (niv. 2, `CURSE_COST` = 1 Pierre d'âme + 15 herbes, malédiction au hasard `rollCurse`, ouvre la fiche de l'objet). Actions `vl-purify`, `vl-curse` (confirmation `ask`).

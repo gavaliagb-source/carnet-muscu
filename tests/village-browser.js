@@ -318,6 +318,19 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.locator('#vlst [data-act="vl-bless"][data-id="forge"]').click();
     assert.equal(await page.evaluate(() => RuneliftV2.blessOn(S)), 'forge');
     assert.match(await page.locator('#vlst').textContent(), /Active · 2\d h|Active · 23 h/);
+    /* Sanctuaire (3.2) : rituel des malédictions puis purification */
+    const cid = await page.evaluate(() => { S.mats.soulStone = 3; S.mats.herb = 200; S.gold = 2000; const id = RuneliftV2.itemsOf(S).find(x => RuneliftV2.cursable(x.it)).id; save(); return id; });
+    await st(page, 'sanctuary', 'ritual');
+    await page.locator(`#vlst [data-act="vl-curse"][data-id="${cid}"]`).click();
+    await page.locator('[data-askc="1"]').click();
+    await page.waitForFunction(id => RuneliftV2.curseOf(RuneliftV2.itemsOf(S).find(x => x.id === id).it), cid);
+    assert.equal(await page.evaluate(() => S.mats.soulStone), 2);
+    await page.locator('#gearit .grcu').waitFor();
+    await page.evaluate(() => closeAll());
+    await st(page, 'sanctuary', 'ritual');
+    await page.locator(`#vlst [data-act="vl-purify"][data-id="${cid}"]`).click();
+    await page.locator('[data-askc="1"]').click();
+    await page.waitForFunction(id => !RuneliftV2.curseOf(RuneliftV2.itemsOf(S).find(x => x.id === id).it), cid);
     /* Refuge : changer de familier */
     await st(page, 'refuge', 'familiars');
     await page.locator('#vlst [data-act="vl-fam"][data-k="panda"]').click();

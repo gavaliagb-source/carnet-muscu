@@ -34,3 +34,7 @@
 - `runelift-v2.js` : `MODELS` (36 armes, 6 par type, `MODELS_OF`, `OLD_MODEL` pour la migration), `GEAR` (armures `wt` l/m/h, anneaux), `ENCH`/`ENCH_N` (0-3 enchantements selon la rareté), `GEM_N` (1-3 emplacements), `LEGEND` (effet unique). `itemParts` (base, modèle, enchantements, légendaire) → `itemFx`. `rollItem` tire modèle + extras ; `migrateCatalog` complète les vieux objets (graine `cat|id`).
 - Un modèle doit avoir le même type que l'arme (`modelOf` sinon retombe sur le modèle par défaut du type).
 - Effets seulement sur de vrais leviers : pas de « +1 action » (le moteur change les actions en trop en Relances).
+
+## Enchantements Maudits (3.2, 12.27.0)
+- `CURSE` (7) : `up` (× tirage × niveau d'objet) et `down` (fixe, négatif). Objet : `cu = [clé, tirage]`, un au plus (`curseOf`). Butin seulement (`rollItem({curse: 1})`, chance `CURSE_P` par rareté), jamais Forge ni boutiques.
+- `itemParts().cu` → `itemFx` ; `gearFx` borne `roll1` à −1. Raid : non concerné (lit seulement `wb`).

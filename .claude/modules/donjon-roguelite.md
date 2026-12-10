@@ -42,3 +42,6 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 
 ## Leviers d'équipement (12.26.0)
 - `playerStats` lit `roll1` (≤ 2, Relances au tour 1), `cdm` (compétence d'arme 1 tour plus tôt, dans `cooldown`), `shield0` (≤ 30 % des PV max en Bouclier au départ, dans `startCombat`).
+
+## Malus d'équipement (12.27.0)
+- `playerStats` accepte des valeurs négatives bornées : `hp` ≥ −50 %, `dmg` ≥ −50 %, `crit` (chance ≥ 0), `parry` ≥ −50 %, `heal` ≥ −`HEAL_AFTER_WIN`, `roll1` ≥ −1.

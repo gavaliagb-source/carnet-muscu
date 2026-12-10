@@ -238,7 +238,7 @@
     forge: [null, ['Fabrication d’objets, améliorations jusqu’à +4, boutique de 2 objets', 'Item crafting, upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des matériaux), meilleures raretés', 'Upgrades up to +6, recycling (50% of materials), better rarities'], ['Améliorations jusqu’à +8, boutique de 3 objets, meilleures raretés', 'Upgrades up to +8, 3-item shop, better rarities'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets, meilleures raretés', 'Upgrades up to +10, 75% recycling, 4-item shop, better rarities'], ['Améliorations 20 % moins chères, meilleures raretés', 'Upgrades 20% cheaper, better rarities']],
     alchemy: [null, ['Potion de soin du Donjon, Fiole de chance', 'Dungeon healing potion, Luck vial'], ['Encens de la forge, Huile élémentaire', 'Forge incense, Elemental oil'], ['Philtre de brèche, Grand élixir de chance', 'Breach philtre, Great luck elixir'], ['Cor de résonance, Élixir de force', 'Resonance horn, Strength elixir'], ['Potion d’écho, recettes 20 % moins chères', 'Echo potion, recipes 20% cheaper']],
     runes: [null, ['1 Gemme sertie sur ton arme, Gemmes de puissance I', '1 Gem set in your weapon, power I Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 2 Gemmes (selon les emplacements de ton arme), puissance II', 'Up to 2 Gems (depending on your weapon’s slots), power II'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 3 Gemmes (selon les emplacements de ton arme), puissance III', 'Up to 3 Gems (depending on your weapon’s slots), power III']],
-    sanctuary: [null, ['Pierres d’âme, Bénédiction de la Forge', 'Soul stones, Forge blessing'], ['Bénédiction de la Sève', 'Sap blessing'], ['Bénédiction du Lien', 'Bond blessing'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune', 'Fortune blessing']],
+    sanctuary: [null, ['Pierres d’âme, Bénédiction de la Forge, purification des objets Maudits', 'Soul stones, Forge blessing, purifying Cursed items'], ['Bénédiction de la Sève, rituel des malédictions', 'Sap blessing, curse ritual'], ['Bénédiction du Lien', 'Bond blessing'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune', 'Fortune blessing']],
     refuge: [null, ['Tes familiers et leur progression', 'Your familiars and their progress'], ['+10 % d’XP de familier', '+10% familiar XP'], ['+20 % d’XP de familier', '+20% familiar XP'], ['+30 % d’XP de familier', '+30% familiar XP'], ['+40 % d’XP de familier', '+40% familiar XP']],
     monument: [null, ['Ta guilde et son raid', 'Your guild and its raid'], ['Statut de guilde détaillé', 'Detailed guild status'], ['+1 Cœur de raid par raid vaincu', '+1 Raid core per raid won'], ['Rappel du raid sur la carte', 'Raid reminder on the map'], ['+2 Cœurs de raid par raid vaincu', '+2 Raid cores per raid won']]
   };
@@ -325,7 +325,7 @@
     if (b === 'garde') out.hp += .1;
     if (b === 'fortune') out.pay += .25;
     out.first = out.first ? 1 : 0; out.bleed = Math.round(out.bleed); out.poison = Math.round(out.poison);
-    out.roll1 = Math.min(2, Math.round(out.roll1)); out.cdm = out.cdm ? 1 : 0; out.shield0 = Math.min(.3, out.shield0);
+    out.roll1 = Math.max(-1, Math.min(2, Math.round(out.roll1))); out.cdm = out.cdm ? 1 : 0; out.shield0 = Math.max(0, Math.min(.3, out.shield0));
     for (const k of Object.keys(out)) out[k] = Math.round(out[k] * 1000) / 1000;
     return out;
   }
@@ -427,6 +427,26 @@
     hate: {n: ['Hâte', 'Haste'], fx: {cdm: 1}}, saignee: {n: ['Saignée', 'Bloodletting'], fx: {bleed: 6}}
   };
   const LEGEND_K = Object.keys(LEGEND);
+  /* Phase 3.2 : enchantements Maudits (un au plus par objet, champ cu = [clé, tirage]). Gros bonus (× tirage × niveau d'objet, comme
+     un enchantement) contre un malus fixe, toujours sur de vrais leviers du Donjon. Viennent du butin (Peu commun et mieux) ou du rituel
+     du Sanctuaire (niv. 2) ; la purification (niv. 1) les retire. */
+  const CURSE = {
+    sang: {n: ['Soif de sang', 'Bloodthirst'], up: {dmg: .18}, down: {hp: -.08}},
+    fureur: {n: ['Fureur aveugle', 'Blind fury'], up: {crit: .15}, down: {parry: -.12}},
+    fievre: {n: ['Fièvre noire', 'Black fever'], up: {poison: 8, dmg: .08}, down: {hp: -.04}},
+    chaines: {n: ['Chaînes du destin', 'Chains of fate'], up: {dmg: .12, brk: .15}, down: {roll1: -1}},
+    ombre: {n: ['Pacte d’ombre', 'Shadow pact'], up: {shield0: .12}, down: {dmg: -.08}},
+    hemo: {n: ['Hémorragie', 'Haemorrhage'], up: {bleed: 7}, down: {crit: -.04}},
+    avarice: {n: ['Avarice', 'Greed'], up: {pay: .25}, down: {heal: -.02}}
+  };
+  const CURSE_K = Object.keys(CURSE);
+  /* Chance qu'un butin soit Maudit, selon la rareté (Commun jamais) */
+  const CURSE_P = [0, .06, .08, .1, .1];
+  /* Rituel (Sanctuaire niv. 2) et purification (niv. 1) : coûts */
+  const CURSE_COST = {soulStone: 1, herb: 15};
+  const purifyCost = it => ({gold: 40 + 30 * Math.min(4, int(it && it.r)), herb: 8});
+  const cursable = it => !!(obj(it) && int(it.r) >= 1 && !curseOf(it) && slotOf(it) && (it.t || it.r != null));
+  function curseOf(it) { const c = obj(it) && Array.isArray(it.cu) ? it.cu : null; return c && CURSE[c[0]] ? c : null; }
   const INT_FX = ['bleed', 'poison', 'first', 'roll1', 'cdm'];
   const slotOf = it => !obj(it) ? '' : it.t ? 'weapon' : GEAR[it.k] ? GEAR[it.k].slot : '';
   const modelOf = it => !obj(it) ? null : it.t ? (MODELS[it.m] && MODELS[it.m].t === it.t ? MODELS[it.m] : null) || MODELS[(OLD_MODEL[it.t] || [])[int(it.s)] || (OLD_MODEL[it.t] || [])[0]] || null : GEAR[it.k] || null;
@@ -440,12 +460,14 @@
     else if (sl === 'ring') { const k = ringKind(it.k); base[k] = RING_BASE[k] * P; }
     const q = .8 + Math.min(IL_MAX, Math.max(1, int(it.il) || 1)) / 150;
     const en = (Array.isArray(it.en) ? it.en : []).filter(e => Array.isArray(e) && ENCH[e[0]]).map(([k, x]) => [k, ENCH[k] * Math.max(.75, Math.min(1.25, +x || 1)) * q]);
-    return {base, imp: M && M.imp ? {...M.imp} : {}, en, u: LEGEND[it.u] ? {...LEGEND[it.u].fx} : {}};
+    const c = curseOf(it), cu = c ? {k: c[0], up: Object.fromEntries(Object.entries(CURSE[c[0]].up).map(([k, v]) => [k, v * Math.max(.75, Math.min(1.25, +c[1] || 1)) * q])), down: {...CURSE[c[0]].down}} : null;
+    return {base, imp: M && M.imp ? {...M.imp} : {}, en, u: LEGEND[it.u] ? {...LEGEND[it.u].fx} : {}, cu};
   }
   function itemFx(it) {
     const p = itemParts(it), out = {}, add = (k, v) => { out[k] = (out[k] || 0) + v; };
     for (const f of [p.base, p.imp, p.u]) for (const [k, v] of Object.entries(f)) add(k, v);
     for (const [k, v] of p.en) add(k, v);
+    if (p.cu) for (const f of [p.cu.up, p.cu.down]) for (const [k, v] of Object.entries(f)) add(k, v);
     for (const k of Object.keys(out)) out[k] = INT_FX.includes(k) ? Math.round(out[k]) : r3(out[k]);
     if (out.first) out.first = 1; if (out.cdm) out.cdm = 1;
     return out;
@@ -472,7 +494,7 @@
   /* Le Palier du Donjon décale les chances vers le haut (au plus +8 points vers Rare et mieux) */
   const tierShift = (w, tier) => { const k = Math.min(8, Math.max(0, int(tier) - 1)); const v = w.slice(); const take = Math.min(v[0], k); v[0] -= take; v[2] += take * .5; v[3] += take * .35; v[4] += take * .15; return v; };
   /* Nouvel objet : slot (weapon, armor, ring ou vide = au hasard), type d'arme imposé ou non, niveau d'objet, poids de rareté */
-  function rollItem(rng, {slot = '', type = '', model = '', il = 1, weights = LOOT.dungeonWin, now = Date.now()} = {}) {
+  function rollItem(rng, {slot = '', type = '', model = '', il = 1, weights = LOOT.dungeonWin, curse = 0, now = Date.now()} = {}) {
     const sl = slot || ['weapon', 'weapon', 'armor', 'ring'][Math.floor(rng() * 4)], r = pickW(rng, weights), lvl = Math.max(1, Math.min(IL_MAX, int(il) || 1));
     let it;
     if (sl === 'weapon') {
@@ -480,8 +502,12 @@
       const m = MODELS[model] ? model : list[Math.floor(rng() * list.length)];
       it = {t, m, r, il: lvl, lv: 0};
     } else { const list = sl === 'armor' ? ARMORS : RINGS_ALL; it = {k: GEAR[model] && GEAR[model].slot === sl ? model : list[Math.floor(rng() * list.length)], r, il: lvl, lv: 0}; }
-    return {...it, ...rollExtras(rng, r), at: now};
+    const out = {...it, ...rollExtras(rng, r), at: now};
+    /* Butin seulement (curse = 1) : la Forge et les boutiques ne vendent jamais d'objet Maudit */
+    if (curse && rng() < CURSE_P[r] * curse) out.cu = rollCurse(rng);
+    return out;
   }
+  const rollCurse = rng => [CURSE_K[Math.floor(rng() * CURSE_K.length)], Math.round((.75 + rng() * .5) * 100) / 100];
   /* Phase 3.1 : les objets d'avant le catalogue reçoivent un modèle, leurs enchantements et leurs emplacements de Gemme (tirés d'une graine
      propre à l'objet : le même résultat sur tous les appareils). Une seule fois par objet (champ gs). */
   function migrateCatalog(s) {
@@ -621,7 +647,7 @@
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0; return {gold: Math.round(r.gold * (1 - d)), herb: Math.round(r.herb * (1 - d))}; };
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
-    gemSlots, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
+    gemSlots, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,

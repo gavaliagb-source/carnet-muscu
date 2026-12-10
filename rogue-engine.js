@@ -366,18 +366,19 @@ const RogueEngine = (() => {
   /* gear (Village, Runelift 2.0) : hp = part de PV max en plus (les ennemis gardent la force calculée sans elle : scaleHp),
      crit, dmg (Rune de Brûlure), bleed (Rune de Saignement : 1er coup de chaque combat), heal (Rune de Vampirisme : soin après une victoire) */
   function playerStats({level = 1, endurance = 0, weaponBonus = 0, power = 0, critChance = .1, classKey = 'g', weapon = 'n', familiar = null, gear = null} = {}) {
-    const base = 100 + level * 4 + endurance * 2, G = gear || {}, num = v => Math.max(0, Math.min(1, +v || 0));
+    /* Phase 3.2 : un enchantement Maudit peut rendre hp, dmg, crit, parry, heal et roll1 négatifs (malus borné : sgn) */
+    const base = 100 + level * 4 + endurance * 2, G = gear || {}, sgn = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
     return {
-      maxHp: G.hp ? Math.round(base * (1 + num(G.hp))) : base, ...(G.hp ? {scaleHp: base} : {}),
-      ...(G.dmg ? {runeDmg: 1 + num(G.dmg)} : {}), ...(G.bleed ? {runeBleed: Math.round(Math.max(0, Math.min(30, +G.bleed || 0)))} : {}), ...(G.heal ? {runeHeal: num(G.heal)} : {}),
+      maxHp: G.hp ? Math.max(1, Math.round(base * (1 + sgn(G.hp, -.5, 1)))) : base, ...(G.hp ? {scaleHp: base} : {}),
+      ...(G.dmg ? {runeDmg: 1 + sgn(G.dmg, -.5, 1)} : {}), ...(G.bleed ? {runeBleed: Math.round(Math.max(0, Math.min(30, +G.bleed || 0)))} : {}), ...(G.heal ? {runeHeal: sgn(G.heal, -HEAL_AFTER_WIN, 1)} : {}),
       baseDmg: 20 + Math.max(0, Math.min(15, Math.round(weaponBonus * 40 + power * .2))),
-      parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry * (1 + Math.max(0, Math.min(2, +G.parry || 0)))),
+      parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry * (1 + sgn(G.parry, -.5, 2))),
       /* Phase 3 : part de Garde ignorée (arme lourde, lance), 1er coup critique (arc), Poison de la compétence d'arme (bâton) */
       ...(G.brk ? {brk: Math.max(0, Math.min(.8, +G.brk || 0))} : {}),
       /* Phase 3.1 : +Relances au 1er tour, Attaque d'arme prête 1 tour plus tôt, Bouclier au début de chaque combat (part des PV max) */
-      ...(G.roll1 ? {roll1: Math.max(0, Math.min(2, Math.round(+G.roll1 || 0)))} : {}),
+      ...(G.roll1 ? {roll1: Math.max(-1, Math.min(2, Math.round(+G.roll1 || 0)))} : {}),
       ...(G.cdm ? {cdm: 1} : {}), ...(G.shield0 ? {shield0: Math.max(0, Math.min(.3, +G.shield0 || 0))} : {}), ...(G.first ? {firstCrit: true} : {}), ...(G.poison ? {wpPoison: Math.round(Math.max(0, Math.min(40, +G.poison || 0)))} : {}),
-      critChance: Math.min(1, critChance + num(G.crit)), classKey: SKILLS[classKey] ? classKey : 'g', weapon: WEAPONS[weapon] ? weapon : 'n', familiar: FAMILIARS[familiar] ? familiar : null
+      critChance: Math.max(0, Math.min(1, critChance + sgn(G.crit, -.5, 1))), classKey: SKILLS[classKey] ? classKey : 'g', weapon: WEAPONS[weapon] ? weapon : 'n', familiar: FAMILIARS[familiar] ? familiar : null
     };
   }
 

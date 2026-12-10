@@ -232,3 +232,32 @@ test('Phase 3.1 : Donjon, Relance en plus au 1er tour, Attaque d’arme plus tô
   const v0 = Engine.preview(c0), v1 = Engine.preview(c1);
   assert.equal(v1.weapon.cooldown, v0.weapon.cooldown - 1);
 });
+
+test('Phase 3.2 : enchantements Maudits, bonus contre malus, seulement sur le butin', () => {
+  for (const [k, c] of Object.entries(V2.CURSE)) {
+    assert.ok(c.n[0] && c.n[1], k);
+    assert.ok(Object.values(c.up).every(v => v > 0) && Object.values(c.down).every(v => v < 0), k);
+  }
+  const it = {t: 'heavy', m: 'hache', r: 2, il: 30, lv: 0, en: [], gs: 2};
+  const plain = V2.itemFx(it), cursed = V2.itemFx({...it, cu: ['sang', 1]});
+  assert.ok(cursed.dmg > (plain.dmg || 0) + .15 && cursed.hp === -.08);
+  assert.equal(V2.itemFx({...it, cu: ['chaines', 1]}).roll1, -1);
+  assert.equal(V2.curseOf({...it, cu: ['inconnu', 1]}), null);
+  /* Butin : chance par rareté ; Forge et boutiques (curse = 0) jamais */
+  const always = () => 0;
+  assert.equal(V2.rollItem(always, {weights: [0, 1, 0, 0, 0]}).cu, undefined);
+  assert.ok(V2.CURSE[V2.rollItem(always, {weights: [0, 1, 0, 0, 0], curse: 1}).cu[0]]);
+  assert.equal(V2.rollItem(always, {weights: [1, 0, 0, 0, 0], curse: 1}).cu, undefined);
+  /* Rituel et purification */
+  assert.equal(V2.cursable({...it, r: 0}), false);
+  assert.equal(V2.cursable(it), true);
+  assert.equal(V2.cursable({...it, cu: ['sang', 1]}), false);
+  assert.ok(V2.purifyCost({r: 4}).gold > V2.purifyCost({r: 1}).gold);
+  /* Le Donjon applique les malus (PV, Relances, critique, Parade) sans descendre sous zéro */
+  const S = {inv: {weapons: {w: {...it, cu: ['chaines', 1]}}, armors: {}, rings: {}, equipped: {weapon: 'w'}}, village: {}};
+  const g = V2.gearFx(S);
+  assert.equal(g.roll1, -1);
+  const p = Engine.playerStats({level: 10, gear: {hp: -.1, crit: -.2, parry: -.3, roll1: -1, heal: -.5}});
+  const p0 = Engine.playerStats({level: 10});
+  assert.ok(p.maxHp < p0.maxHp && p.critChance === 0 && p.parry < p0.parry && p.roll1 === -1 && p.runeHeal === -.15);
+});
