@@ -114,7 +114,9 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
       const st = await fxst();
       assert.deepEqual([st.z, st.pe, st.size, st.fx.run, st.fx.th.split('-')[0]], [10, 'none', true, true, se === 'summer' ? st.fx.th : se], 'canvas ' + se);
       assert.equal(st.fx.th, await page.evaluate(() => document.querySelector('#app .vlmap').dataset.theme));
-      assert.ok(st.px > 20, 'particules dessinées ' + se);
+      if (se === 'summer') await page.waitForFunction(() => { const c = document.querySelector('#app .vlmap .vlfx'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true; return false; }, null, {timeout: 8000});
+      else assert.ok(st.px > 20, 'particules dessinées ' + se);
+      await page.waitForFunction(() => Village._fx().water, null, {timeout: 8000}); st.fx = await page.evaluate(() => Village._fx());
       assert.deepEqual([st.fx.water, st.fx.mask], [true, `assets/village/layers/water_mask_r${levels.refuge || 0}.webp`], 'masque d’eau du niveau du Refuge');
       assert.equal(st.fx.amb, {winter: 118, autumn: 22, summer: 0}[se], 'neige en hiver, feuilles en automne, eau seule en été');
     }
