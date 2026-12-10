@@ -128,13 +128,17 @@ test('recettes et bénédictions débloquées par niveau', () => {
   for (const r of V2.RECIPES) assert.ok(r.id === 'force' || raid.hasItem(r.id) || new RegExp(`\\b${r.id}: \\{n: \\[`).test(html), r.id);
 });
 
-test('les 36 images du Village existent, en WebP léger', () => {
-  const dir = path.join(__dirname, '../assets/village');
-  const terr = ['village-terrain.webp', 'village-terrain-day.webp', 'village-terrain-night.webp', ...['spring', 'summer', 'autumn', 'winter'].flatMap(x => [`village-terrain-${x}-day.webp`, `village-terrain-${x}-night.webp`])];
-  const files = [...terr, ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `${id}_niv${l}.webp`))];
+test('images du Village : fond et calques plein cadre, illustrations des fiches', () => {
+  const dir = path.join(__dirname, '../assets/village'), man = require('../assets/village/layers/manifest.json');
+  assert.equal(man.base, 'assets/village/layers/base_stage1.webp');
+  assert.deepEqual(Object.keys(man.buildings).sort(), [...V2.BUILDINGS].sort());
+  const layers = ['layers/base_stage1.webp', ...V2.BUILDINGS.flatMap(id => [2, 3, 4, 5].map(l => `layers/${id}_lvl${l}.webp`))];
+  const sheets = V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `${id}_niv${l}.webp`));
   let total = 0;
-  for (const f of files) { const st = fs.statSync(path.join(dir, f)); total += st.size; assert.ok(st.size < 300e3, f); }
-  assert.ok(total < 5e6, 'moins de 5 Mo en tout (une seule carte chargée à la fois)');
+  for (const f of [...layers, ...sheets]) { const st = fs.statSync(path.join(dir, f)); total += st.size; assert.ok(st.size < 520e3, f); }
+  assert.ok(total < 6e6, 'moins de 6 Mo en tout');
+  for (const [id, b] of Object.entries(man.buildings)) { assert.ok(b.zIndex >= 1 && b.zIndex <= 4, id); assert.ok(b.pin.x > 0 && b.pin.x < 100 && b.pin.y > 0 && b.pin.y < 100, id); }
+  assert.equal(fs.readdirSync(dir).filter(f => f.startsWith('village-terrain')).length, 0, 'anciennes cartes retirées');
   const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
   assert.match(sw, /'\.\/village\.js'/);
 });

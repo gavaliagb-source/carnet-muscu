@@ -29,100 +29,114 @@ async function page0(browser, village, lang = 'fr') {
   await page.evaluate(() => { closeAll(); document.querySelectorAll('.toast').forEach(t => t.remove()); });
   return {page, errors};
 }
-const open = async (page, id) => { await page.evaluate(() => closeAll()); await page.locator(`#app .vlb[data-id="${id}"]`).click(); };
+const open = async (page, id) => { await page.evaluate(() => closeAll()); await page.locator(`#app .vlhit[data-id="${id}"]`).click({position: {x: 8, y: 8}, force: true}); };
 
 (async () => {
   const browser = await chromium.launch();
   try {
-    /* 1. Onglet Village, niveaux 0 à 5 sur la carte */
+    /* 1. Onglet Village : fond niveau 1 + un calque plein cadre par bâtiment de niveau 2 à 5, repères du manifeste */
     const levels = {house: 1, forge: 2, alchemy: 3, refuge: 4, sanctuary: 5, runes: 0, monument: 0};
     const {page, errors} = await page0(browser, levels);
     await page.locator('nav [data-tab="village"]').click();
     await page.waitForSelector('#app .vlmap');
-    const map = await page.evaluate(() => [...document.querySelectorAll('#app .vlb')].map(b => ({id: b.dataset.id, lv: +b.dataset.lv, src: b.querySelector('img').getAttribute('src'), ruin: b.classList.contains('ruin'), tag: document.querySelector(`#app .vltag[data-tag="${b.dataset.id}"]`).textContent.trim(), tagOnTop: +getComputedStyle(document.querySelector('#app .vltags')).zIndex > Math.max(...[...document.querySelectorAll('#app .vlb')].map(x => +x.style.zIndex))})));
-    assert.equal(map.length, 7);
-    for (const b of map) {
-      assert.equal(b.lv, levels[b.id], b.id);
-      assert.equal(b.src, `assets/village/${b.id}_niv${Math.max(1, levels[b.id])}.webp`);
-      assert.equal(b.ruin, levels[b.id] === 0);
-      assert.equal(b.tagOnTop, true, 'étiquettes au-dessus de tous les toits');
-      assert.match(b.tag, levels[b.id] ? new RegExp(`Niv\\. ${levels[b.id]}`) : /Construire/);
+    const scene = () => page.evaluate(() => ({
+      bg: document.querySelector('#app .vlbg').getAttribute('src'),
+      layers: Object.fromEntries([...document.querySelectorAll('#app .vlly')].map(i => [i.dataset.ly, [i.getAttribute('src'), +getComputedStyle(i).zIndex, i.getBoundingClientRect().width, i.getBoundingClientRect().height]])),
+      hits: Object.fromEntries([...document.querySelectorAll('#app .vlhit')].map(b => [b.dataset.id, [+b.dataset.lv, b.classList.contains('ruin')]])),
+      pins: Object.fromEntries([...document.querySelectorAll('#app .vlpin')].map(b => [b.dataset.id, [b.textContent.trim(), b.style.left, b.style.top, +getComputedStyle(b).zIndex, b.classList.contains('up')]]))
+    }));
+    const man = require('../assets/village/layers/manifest.json');
+    let sc = await scene();
+    assert.equal(sc.bg, 'assets/village/layers/base_stage1.webp');
+    assert.deepEqual(Object.keys(sc.layers).sort(), ['alchemy', 'forge', 'refuge', 'sanctuary'], 'calque seulement à partir du niveau 2');
+    for (const [id, [src, z, w, h]] of Object.entries(sc.layers)) {
+      assert.equal(src, `assets/village/layers/${id}_lvl${levels[id]}.webp`);
+      assert.equal(z, man.buildings[id].zIndex, id);
+      assert.deepEqual([Math.round(w), Math.round(h)], [390, 693], 'calque plein cadre');
     }
+    for (const id of Object.keys(levels)) {
+      assert.deepEqual(sc.hits[id], [levels[id], levels[id] === 0], id);
+      const [txt, x, y, z] = sc.pins[id];
+      assert.equal(x, man.buildings[id].pin.x + '%'); assert.equal(y, man.buildings[id].pin.y + '%'); assert.ok(z >= 20);
+      assert.match(txt, levels[id] ? new RegExp(`Niv\\. ${levels[id]}$`) : /Construire$/);
+    }
+    assert.deepEqual(await page.evaluate(() => Village.MAN), Object.fromEntries(Object.entries(man.buildings).map(([k, v]) => [k, {z: v.zIndex, pin: v.pin}])), 'copie fidèle du manifeste');
     const res = await page.evaluate(() => [...document.querySelectorAll('#app [data-vlres]')].map(e => e.dataset.vlres));
     assert.deepEqual(res, ['gold', 'ore', 'wood', 'herb', 'soulStone', 'raidCore']);
     assert.equal(await page.locator('#app .vlres svg').count(), 6, 'les 6 ressources en icônes SVG du même style');
     assert.equal(await page.locator('#app .vldev').count(), 0, 'pas de barre d’aperçu hors mode test');
-    /* les images sont bien chargées */
-    await page.waitForFunction(() => [...document.querySelectorAll('#app .vlb img')].every(i => i.complete && i.naturalWidth > 0));
+    await page.waitForFunction(() => [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && i.naturalWidth === 1080));
     const box = await page.evaluate(() => { const m = document.querySelector('#app .vlmap').getBoundingClientRect(); return [Math.round(m.width), Math.round(m.height)]; });
     assert.equal(box[0], 390); assert.ok(Math.abs(box[1] - 693) <= 2, 'carte en portrait 9:16');
+    /* zone cliquable confortable autour de chaque bâtiment (au moins 120 × 120 px sur 390 px) */
+    const zones = await page.evaluate(() => [...document.querySelectorAll('#app .vlhit')].map(b => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); }));
+    assert.ok(zones.every(v => v >= 120), JSON.stringify(zones));
 
-    /* Mode test : aperçu des niveaux 0 à 5 sans toucher au compte */
+    /* Mode test : niveaux 1 à 5 et mélanges, sans toucher au compte */
     const snap = () => page.evaluate(() => { saveLocal(true); return [JSON.stringify(S.village), JSON.stringify(JSON.parse(localStorage.getItem('carnet-muscu-v1')).village)]; });
     const saved0 = await snap();
     await page.evaluate(() => { S.settings.lab = true; render(); });
-    for (const l of [0, 3, 5]) {
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#app .vldev button')].map(b => b.textContent.trim())), ['Réel', 'Niv. 1', 'Niv. 2', 'Niv. 3', 'Niv. 4', 'Niv. 5', 'Mix', '']);
+    assert.equal(await page.locator('#app .vldev [data-season], #app .vldev [data-amb]').count(), 0, 'plus de saisons ni jour/nuit');
+    const bar = await page.evaluate(() => { const r = document.querySelector('#app .vldev > div').getBoundingClientRect(), t = document.querySelector('#app .vltop').getBoundingClientRect(); return [r.left >= 0, r.right <= 390, r.top >= t.top]; });
+    assert.deepEqual(bar, [true, true, true], 'barre du mode test entière');
+    for (const l of [1, 3, 5]) {
       await page.locator(`#app .vldev [data-l="${l}"]`).click();
-      const shown = await page.evaluate(() => [...document.querySelectorAll('#app .vlb')].map(b => [+b.dataset.lv, b.querySelector('img').getAttribute('src'), b.classList.contains('up')]));
-      for (const [lv, src, up] of shown) { assert.equal(lv, l); assert.match(src, new RegExp(`_niv${Math.max(1, l)}\\.webp$`)); assert.equal(up, false); }
+      sc = await scene();
+      assert.equal(Object.keys(sc.layers).length, l >= 2 ? 7 : 0, `niveau ${l}`);
+      for (const [src] of Object.values(sc.layers)) assert.match(src, new RegExp(`_lvl${l}\\.webp$`));
+      assert.ok(Object.values(sc.pins).every(p => p[0].endsWith(`Niv. ${l}`) && !p[4]));
     }
-    /* Saisons × jour/nuit */
-    const seasons = await page.evaluate(() => [0, 2, 5, 8, 11].map(m => Village.seasonOf(new Date(2026, m, 10, 12))).concat([5, 6, 19, 20, 23].map(h => Village.nightOf(new Date(2026, 5, 10, h)))));
-    assert.deepEqual(seasons, ['winter', 'spring', 'summer', 'autumn', 'winter', true, false, false, true, true]);
-    const flat = await page.evaluate(() => Village.FLAT_TEST);
-    if (flat) {
-      assert.equal(await page.locator('#app .vldev [data-season]').count(), 0, 'carte plate en test : pas de saisons');
-      for (const amb of ['day', 'night']) {
-        await page.locator(`#app .vldev [data-amb="${amb}"]`).click();
-        assert.deepEqual(await page.evaluate(() => { const m = document.querySelector('#app .vlmap'); return [m.querySelector('.vlbg').getAttribute('src'), m.classList.contains('vlnight')]; }), ['assets/village/village-terrain.webp', amb === 'night']);
+    const mixes = await page.evaluate(() => Village.MIXES);
+    for (let m = 0; m < mixes.length; m++) {
+      await page.locator('#app .vldev [data-l="mix"]').click();
+      sc = await scene();
+      for (const id of Object.keys(levels)) {
+        const want = mixes[m][id] || 1;
+        assert.equal(sc.pins[id][0].endsWith(`Niv. ${want}`), true, `mix ${m + 1} ${id}`);
+        assert.equal(sc.layers[id] ? sc.layers[id][0] : null, want >= 2 ? `assets/village/layers/${id}_lvl${want}.webp` : null);
       }
     }
-    for (const [amb, season] of flat ? [] : [['day', 'spring'], ['night', 'winter'], ['day', 'autumn'], ['night', 'summer']]) {
-      await page.locator(`#app .vldev [data-amb="${amb}"]`).click();
-      await page.locator(`#app .vldev [data-season="${season}"]`).click();
-      const bg = await page.evaluate(() => { const m = document.querySelector('#app .vlmap'); return [m.querySelector('.vlbg').getAttribute('src'), m.classList.contains('vlnight')]; });
-      assert.deepEqual(bg, [`assets/village/village-terrain-${season}-${amb}.webp`, amb === 'night']);
-      await page.waitForFunction(() => { const i = document.querySelector('#app .vlbg'); return i.complete && i.naturalWidth > 0; });
-    }
-    await page.locator('#app .vldev [data-amb="night"]').click();
-    const dim = await page.evaluate(() => getComputedStyle(document.querySelector('#app .vlb:not(.ruin) img')).filter);
-    assert.match(dim, /brightness\(0\.72\)/);
-    if (!flat) {
-    await page.locator('#app .vldev [data-amb="auto"]').click(); await page.locator('#app .vldev [data-season="auto"]').click();
-    const auto = await page.evaluate(() => { const d = new Date(); return [document.querySelector('#app .vlbg').getAttribute('src'), `assets/village/village-terrain-${Village.seasonOf(d)}-${Village.nightOf(d) ? 'night' : 'day'}.webp`]; });
-    assert.equal(auto[0], auto[1]);
-    /* image manquante : repli sur la carte par défaut */
-    await page.evaluate(() => { const i = document.querySelector('#app .vlbg'); i.onerror = null; i.setAttribute('onerror', "this.onerror=null;this.src='assets/village/village-terrain.webp'"); i.src = 'assets/village/absente.webp'; });
-    await page.waitForFunction(() => document.querySelector('#app .vlbg').getAttribute('src') === 'assets/village/village-terrain.webp');
-    }
-    await page.locator('#app .vldev [data-amb="auto"]').click();
+    assert.deepEqual(Object.keys((await scene()).layers).length, 6);
+    await page.locator('#app .vldev [data-l="1"]').click();
     await page.locator('#app .vldev [data-act="vl-devanim"]').click();
-    await page.waitForSelector('#app .vlb[data-id="forge"].vlwork');
-    await page.waitForSelector('.vldone', {timeout: 5000});
+    await page.waitForSelector('#app .vlhit[data-id="forge"].vlwork .vlscaf');
+    await page.waitForSelector('.vldone', {timeout: 6000});
     assert.match(await page.locator('.vldone').textContent(), /Aperçu du mode test/);
+    assert.equal(await page.evaluate(() => document.querySelector('#app .vlly[data-ly="forge"]').getAttribute('src')), 'assets/village/layers/forge_lvl2.webp');
     await page.evaluate(() => closeAll());
     await page.locator('#app .vldev [data-l="r"]').click();
-    const real = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#app .vlb')].map(b => [b.dataset.id, +b.dataset.lv])));
-    assert.deepEqual(real, levels);
+    sc = await scene();
+    assert.deepEqual(Object.fromEntries(Object.entries(sc.hits).map(([k, v]) => [k, v[0]])), levels);
     assert.deepEqual(await snap(), saved0, 'rien d’enregistré');
     await page.evaluate(() => { S.settings.lab = false; render(); });
 
     /* 2. Bâtiment au niveau 0 : la fenêtre de construction ; repère d'amélioration possible */
-    assert.equal(await page.locator('#app .vlb[data-id="runes"].up').count(), 1);
-    assert.equal(await page.locator('#app .vlb[data-id="sanctuary"].up').count(), 0, 'niveau 5 : rien à améliorer');
-    await open(page, 'runes');
+    assert.equal(await page.locator('#app .vlpin[data-id="runes"].up .vlup').count(), 1);
+    assert.equal(await page.locator('#app .vlpin[data-id="sanctuary"].up').count(), 0, 'niveau 5 : rien à améliorer');
+    await page.locator('#app .vlpin[data-id="runes"]').click();
     const sheet = page.locator('#vlb');
     await sheet.waitFor();
     assert.match(await sheet.textContent(), /Construire : Atelier de Runes.*Niveau 1.*100 \/ 100/s);
     const paid = await page.evaluate(() => { const b = [goldN(), S.mats.ore, S.mats.herb]; document.querySelector('#vlb [data-act="vl-build"]').click(); return [b, [goldN(), S.mats.ore, S.mats.herb]]; });
-    await page.waitForSelector('#app .vlb[data-id="runes"].vlwork .vlscaf');
-    await page.waitForSelector('.vldone', {timeout: 5000});
+    await page.waitForSelector('#app .vlhit[data-id="runes"].vlwork .vlscaf');
+    await page.waitForSelector('.vldone', {timeout: 6000});
     assert.match(await page.locator('.vldone').textContent(), /CONSTRUIT.*Atelier de Runes · niveau 1/s);
-    const after = await page.evaluate(() => [S.village.runes, document.querySelector('#app .vlb[data-id="runes"] img').getAttribute('src')]);
+    const after = await page.evaluate(() => [S.village.runes, document.querySelector('#app .vlhit[data-id="runes"]').classList.contains('ruin'), document.querySelector('#app .vlpin[data-id="runes"]').textContent.trim(), !!document.querySelector('#app .vlly[data-ly="runes"]')]);
     const cost = await page.evaluate(() => RuneliftV2.buildCost('runes', 1)), [b0, a0] = paid;
     assert.deepEqual(a0, [b0[0] - 100, b0[1] - cost.mats.ore, b0[2] - cost.mats.herb]);
-    assert.deepEqual(after, [1, 'assets/village/runes_niv1.webp']);
-    await page.locator('.vldone [data-act="vl-open"]').click();
+    assert.deepEqual(after, [1, false, 'RunesNiv. 1', false]);
+    /* Amélioration 1 → 2 : le calque de la Maison apparaît en fondu, sans toucher aux autres */
+    await page.evaluate(() => closeAll());
+    const others = await page.evaluate(() => [...document.querySelectorAll('#app .vlly')].map(i => i.getAttribute('src')).sort());
+    await page.evaluate(() => { document.querySelector('#app .vlpin[data-id="house"]').click(); });
+    await page.locator('#vlp [data-act="vl-up"]').click();
+    await page.locator('#vlb [data-act="vl-build"]').click();
+    await page.waitForSelector('.vldone', {timeout: 6000});
+    const house = await page.evaluate(() => [S.village.house, [...document.querySelectorAll('#app .vlly')].map(i => i.getAttribute('src')).sort(), getComputedStyle(document.querySelector('#app .vlly[data-ly="house"]')).opacity, getComputedStyle(document.querySelector('#app .vlly')).transitionDuration]);
+    assert.deepEqual(house, [2, [...others, 'assets/village/layers/house_lvl2.webp'].sort(), '1', '0.35s']);
+    await page.evaluate(() => closeAll());
+    await open(page, 'runes');
     await page.locator('#vlp [data-vlin="runes"]').waitFor();
 
     /* 3. Prérequis non remplis : bouton désactivé et ce qui manque */
@@ -216,7 +230,7 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     /* 7. Anglais : tout passe par T() */
     const en = await page0(browser, {house: 1, forge: 0, alchemy: 2, refuge: 1, sanctuary: 1, runes: 1, monument: 1}, 'en');
     await en.page.evaluate(() => { S.village.forge = 0; setRoot('village'); render(); });
-    assert.match(await en.page.locator('#app .vlmap').textContent(), /Guild Monument.*Lv\. 1.*Forge\s*Build.*My HouseLv\. 1/s);
+    assert.match(await en.page.locator('#app .vlmap').textContent(), /MonumentLv\. 1.*Forge.*Build.*HouseLv\. 1/s);
     await en.page.evaluate(() => { S.village.forge = 1; render(); });
     for (const id of ['house', 'forge', 'alchemy', 'runes', 'sanctuary', 'refuge', 'monument']) {
       await open(en.page, id);
