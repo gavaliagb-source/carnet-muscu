@@ -61,7 +61,10 @@ const RogueEngine = (() => {
     t: {name: ['Entaille', 'Gash'], bleed: 15},
     g: {name: ['Double lame', 'Twin blades'], hits: 2, mult: 1.1},
     v: {name: ['Tir lointain', 'Long shot'], ap: 1},
-    n: {name: ['Estoc', 'Thrust'], mult: 2.6}
+    n: {name: ['Estoc', 'Thrust'], mult: 2.6},
+    /* Phase 3 : Bâton (le coup empoisonne) et Épée et bouclier (le coup donne du Bouclier) */
+    a: {name: ['Trait arcanique', 'Arcane bolt'], mult: 2.2, poison: 6},
+    b: {name: ['Coup de bouclier', 'Shield bash'], mult: 1.8, shield: .6}
   };
   const FAMILIARS = {damage: .6, heal: .08, break: 1};
   /* Potions : 3 emplacements, utilisables gratuitement pendant un combat (elles ne comptent pas comme une action).
@@ -368,7 +371,9 @@ const RogueEngine = (() => {
       maxHp: G.hp ? Math.round(base * (1 + num(G.hp))) : base, ...(G.hp ? {scaleHp: base} : {}),
       ...(G.dmg ? {runeDmg: 1 + num(G.dmg)} : {}), ...(G.bleed ? {runeBleed: Math.round(Math.max(0, Math.min(30, +G.bleed || 0)))} : {}), ...(G.heal ? {runeHeal: num(G.heal)} : {}),
       baseDmg: 20 + Math.max(0, Math.min(15, Math.round(weaponBonus * 40 + power * .2))),
-      parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry),
+      parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry * (1 + Math.max(0, Math.min(2, +G.parry || 0)))),
+      /* Phase 3 : part de Garde ignorée (arme lourde, lance), 1er coup critique (arc), Poison de la compétence d'arme (bâton) */
+      ...(G.brk ? {brk: Math.max(0, Math.min(.8, +G.brk || 0))} : {}), ...(G.first ? {firstCrit: true} : {}), ...(G.poison ? {wpPoison: Math.round(Math.max(0, Math.min(40, +G.poison || 0)))} : {}),
       critChance: Math.min(1, critChance + num(G.crit)), classKey: SKILLS[classKey] ? classKey : 'g', weapon: WEAPONS[weapon] ? weapon : 'n', familiar: FAMILIARS[familiar] ? familiar : null
     };
   }
@@ -743,6 +748,7 @@ const RogueEngine = (() => {
     if (!dot && e.broken) dmg *= 2;
     if (dot) ignore = 1;
     else if (source === 'direct' && c.bonuses.heavy) ignore = Math.max(ignore, .5);
+    if (!dot && source === 'direct' && c.player.brk) ignore = Math.max(ignore, c.player.brk);
     const guard = Math.floor(e.guard * (1 - ignore)), absorbed = Math.min(dmg, guard);
     let loss = Math.min(e.hp, dmg - absorbed);
     /* Carapace Absolue : pas plus de 40 % de ses PV max perdus dans le même tour */
@@ -819,7 +825,7 @@ const RogueEngine = (() => {
     if (c.rage) { const fury = c.rage === true ? POTIONS.rage.rage : c.rage; res.total *= fury; res.steps.push({slot: -1, id: 'rage', op: '×', value: fury, total: res.total}); c.rage = false; }
     /* v12.8 : Emballement. Chaque coup d'un même Lancer de barre frappe plus fort que le précédent, et le gain se cumule. */
     if (vol) { const n = vol.chain || 0; if (n > 0) { const x = Math.pow(1 + TUNE.dice.chain, n); res.total *= x; res.steps.push({slot: -1, id: 'chain', op: '×', value: x, total: res.total, n}); } vol.chain = n + 1; c.stats.maxChain = Math.max(c.stats.maxChain || 0, vol.chain); }
-    const roll = rand(c), guaranteed = forceCrit || res.forceCrit || (c.bonuses.pr && !c.firstHitDone) || !!(vol && vol.crit);
+    const roll = rand(c), guaranteed = forceCrit || res.forceCrit || ((c.bonuses.pr || c.player.firstCrit) && !c.firstHitDone) || !!(vol && vol.crit);
     const crit = guaranteed || roll < Math.min(1, res.critChance + critBonus + (vol ? vol.critPlus : 0));
     /* Alchimiste : +5 % de dégâts par Potion bue depuis le début de la run */
     const brewed = 1 + (deckOf(c).brew || 0) * (c.brew || 0);
@@ -896,6 +902,8 @@ const RogueEngine = (() => {
     const w = WEAPONS[c.player.weapon], p = c.player, list = eff(c);
     for (let i = 0; i < (w.hits || 1) && !c.over; i++) hit(c, ev, {action: 'weapon', mult: (w.mult || WEAPON_MULT) * ML(c, 'weapon') * m, pierce: w.pierce || 0, forceCrit: !!w.crit});
     if (w.bleed) applyBleed(c, ev, flat(c, w.bleed));
+    if ((w.poison || p.wpPoison) && !c.over) { const amount = Math.max(1, Math.round((w.poison || 0) + (p.wpPoison || 0))); c.enemy.poison = (c.enemy.poison || 0) + amount; ev.push({t: 'poisoned', amount, total: c.enemy.poison}); }
+    if (w.shield && !c.over) { const gain = Math.round(p.parry * w.shield); p.shield += gain; ev.push({t: 'shield', amount: gain, total: p.shield, steps: []}); }
     const factor = Runes.prod(list, 'hemorragie');
     if (factor > 1 && c.enemy.bleed > 0 && !c.over) applyBleed(c, ev, c.enemy.bleed * (factor - 1));
     if (w.ap) c.apBonusNext += w.ap;

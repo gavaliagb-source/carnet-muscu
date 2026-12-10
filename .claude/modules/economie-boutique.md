@@ -24,3 +24,4 @@
 - Village (12.20) : grosse dépense d'Or (constructions, Forge, potions, Runes, bénédictions) ; voir `village.md`.
 - Une seule monnaie : ne pas réintroduire de fragments ni une seconde devise. Les matériaux (`S.mats` : `ore`, `wood`, `herb`, `raidCore`, `soulStone`) ne s'achètent pas : ils viennent des activités (12.19), et se voient dans le Sac (`matsRow()`).
 - Ne jamais écrire « gratuit » comme promesse.
+- Phase 3 (12.23.0) : revendre un objet d'équipement rend de l'Or (`sellValue`, `goldAdd(null, n)`) ; le recyclage rend des matériaux, jamais de l'Or. Les matériaux ne s'achètent toujours pas.

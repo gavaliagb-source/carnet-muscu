@@ -210,24 +210,60 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
       assert.match(await page.locator('#vlp').textContent(), re, id);
     }
 
-    /* Forge : acheter, équiper, améliorer, recycler */
+    /* Forge (Phase 3) : boutique de la semaine, amélioration, fabrication (normale et avec un Cœur de raid), recyclage ; écran Équipement */
     await open(page, 'forge');
-    const shop = await page.evaluate(() => RuneliftV2.forgeShop(S, wkKey(new Date())));
-    assert.equal(shop.length, 4);
-    for (const k of shop) await page.locator(`#vlp [data-act="vl-buy"][data-k="${k}"]`).click();
-    const inv = await page.evaluate(() => ({a: Object.keys(S.inv.armors).length, r: Object.keys(S.inv.rings).length, eq: {...S.inv.equipped}}));
-    assert.equal(inv.a + inv.r, 4);
-    if (inv.a) assert.ok(inv.eq.armor); if (inv.r) assert.ok(inv.eq.ring);
-    const up = page.locator('#vlp [data-act="vl-gup"]').first(), upId = await up.getAttribute('data-id');
+    const shop = await page.evaluate(() => RuneliftV2.forgeItems(S, wkKey(new Date()), hunter().lvl).map(x => x.i));
+    assert.deepEqual(shop, [0, 1, 2, 3]);
+    for (const i of shop) await page.locator(`#vlp [data-act="vl-buy"][data-i="${i}"]`).click();
+    const inv = await page.evaluate(() => ({n: RuneliftV2.itemsOf(S).length, eq: {...S.inv.equipped}, b: S.fshop.b.slice().sort()}));
+    assert.equal(inv.n, 4); assert.deepEqual(inv.b, [0, 1, 2, 3]);
+    assert.ok(inv.eq.armor && inv.eq.ring && inv.eq.weapon, 'un objet acheté s’équipe s’il n’y a rien dans l’emplacement');
+    assert.equal(await page.locator('#vlp [data-act="vl-buy"]').count(), 0, 'chaque objet s’achète une fois');
+    const up = page.locator('#vlp [data-act="vl-iup"]').first(), upId = await up.getAttribute('data-id');
     await up.click();
-    assert.equal(await page.evaluate(id => (S.inv.armors[id] || S.inv.rings[id]).lv, upId), 1);
-    const spare = await page.locator('#vlp [data-act="vl-recy"]').count();
-    if (spare) {
-      const ore0 = await page.evaluate(() => S.mats.ore);
-      await page.locator('#vlp [data-act="vl-recy"]').first().click();
-      await page.locator('[data-askc="1"]').click();
-      await page.waitForFunction(o => S.mats.ore > o, ore0);
-    }
+    assert.equal(await page.evaluate(id => RuneliftV2.itemsOf(S).find(x => x.id === id).it.lv, upId), 1);
+    await page.locator('#vlp [data-act="vl-csel"][data-k="bow"]').click();
+    
+    await page.locator('#vlp [data-act="vl-craft"]:not([data-core])').click();
+    await page.locator('#gearit').waitFor();
+    const made = await page.evaluate(() => RuneliftV2.itemsOf(S).sort((a, b) => b.it.at - a.it.at)[0].it);
+    assert.equal(made.t, 'bow'); assert.equal(made.il, await page.evaluate(() => hunter().lvl));
+    await page.locator('#gearit [data-act="close"]').click();
+    await page.evaluate(() => { S.gold = 9000; Object.assign(S.mats, {ore: 900, wood: 400, herb: 400, raidCore: 2}); Village.refresh(); });
+    await page.locator('#vlp [data-act="vl-craft"][data-core="1"]').click();
+    await page.locator('#gearit').waitFor();
+    const epic = await page.evaluate(() => [RuneliftV2.itemsOf(S).sort((a, b) => b.it.at - a.it.at)[0].it.r, S.mats.raidCore]);
+    assert.ok(epic[0] >= 3, 'Épique ou Légendaire'); assert.equal(epic[1], 1);
+    await page.locator('#gearit [data-act="close"]').click();
+    const n0 = await page.evaluate(() => RuneliftV2.itemsOf(S).length), wood0 = await page.evaluate(() => S.mats.wood + S.mats.ore + S.mats.herb);
+    await page.locator('#vlp [data-act="gr-recy"]').first().click();
+    await page.locator('[data-askc="1"]').click();
+    await page.waitForFunction(n => RuneliftV2.itemsOf(S).length === n - 1, n0);
+    assert.ok(await page.evaluate(() => S.mats.wood + S.mats.ore + S.mats.herb) > wood0, 'des matériaux reviennent');
+    /* Écran Équipement : onglets, fiche, équiper, vendre */
+    await page.evaluate(() => closeAll());
+    await page.evaluate(() => Gear.open());
+    await page.locator('#gear [data-act="gr-tab"][data-gt="weapon"]').click();
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('#gear .grrow b')].length >= 2));
+    const spareId = await page.evaluate(() => RuneliftV2.itemsOf(S).find(x => !Object.values(S.inv.equipped).includes(x.id)).id);
+    await page.evaluate(id => Gear.sheet(id), spareId);
+    const gold0 = await page.evaluate(() => goldN());
+    await page.locator('#gearit [data-act="gr-sell"]').click();
+    await page.locator('[data-askc="1"]').click();
+    await page.waitForFunction(g => goldN() > g, gold0);
+    assert.equal(await page.evaluate(id => RuneliftV2.itemsOf(S).some(x => x.id === id), spareId), false);
+    const other = await page.evaluate(() => RuneliftV2.itemsOf(S).find(x => x.slot === 'weapon' && !Object.values(S.inv.equipped).includes(x.id)).id);
+    await page.evaluate(id => Gear.sheet(id), other);
+    await page.locator('#gearit [data-act="gr-on"]').click();
+    assert.equal(await page.evaluate(() => S.inv.equipped.weapon), other);
+    assert.equal(await page.locator('#gearit').count(), 0, 'la fiche se ferme, l’écran Équipement reste');
+    assert.match(await page.locator('#gear').textContent(), /Porté.*Sac \(\d+\/60\)/s);
+    /* Fiche du Donjon : l'arme de butin équipée donne sa compétence et ses effets ; butin de fin de run */
+    const dj = await page.evaluate(() => { const id = Object.keys(S.inv.weapons).find(k => S.inv.weapons[k].t); S.inv.weapons[id] = {...S.inv.weapons[id], t: 'staff', s: 0, r: 3, il: 20, lv: 0}; S.inv.equipped.weapon = id; const p = RogueUI._sheet(); return [p.weapon, p.wpPoison > 0, p.baseDmg > 20]; });
+    assert.deepEqual(dj, ['a', true, true]);
+    const loot = await page.evaluate(() => { const n0 = RuneliftV2.itemsOf(S).length; const a = Gear.dungeon({bossDown: true, tier: 3, stats: {wins: 9}}); const t = Gear.dungeon({bossDown: true, test: true, stats: {wins: 9}}); return [a.length >= 1, t.length, RuneliftV2.itemsOf(S).length - n0 === a.filter(x => x.id).length]; });
+    assert.deepEqual(loot, [true, 0, true]);
+    await page.evaluate(() => closeAll());
     /* Maison : arme équipée, build enregistré puis rééquipé */
     await page.evaluate(() => { invSt().equipped.weapon = norm(shadowArmy()[0].name); closeAll(); render(); });
     await open(page, 'house');

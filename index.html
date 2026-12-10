@@ -2028,6 +2028,7 @@ html.moving .dghero{animation-play-state:paused}
 <script src="rogue-music.js"></script>
 <script src="rogue-ui.js"></script>
 <script src="village.js"></script>
+<script src="gear.js"></script>
 <script>
 'use strict';
 const KEY = 'carnet-muscu-v1';
@@ -8026,6 +8027,7 @@ const SCL = {S: 1, A: .85, B: .65, C: .45, D: .25, E: .1};
 const WP_SC = {feu: {f: 'A', e: 'C'}, fou: {f: 'B', d: 'C'}, ter: {d: 'B', f: 'C'}, gla: {d: 'B', s: 'C'}, ven: {e: 'A', s: 'D'}, '': {f: 'C', s: 'C'}};
 const WP_REQ = {E: 0, D: 0, C: 12, B: 16, A: 22, S: 28};
 function wpInfo(w) {
+  if (w && w.loot) return {el: w.el || '', sc: {}, main: 'f', req: 0, ok: true, base: w.bon, add: 0, fl: w.fl, bon: w.bon}; /* Phase 3 : arme de butin */
   let el = ''; try { el = exEl({name: w.name, sets: []}) || ''; } catch (e) {}
   const sc = WP_SC[el] || WP_SC[''], main = Object.keys(sc)[0], req = WP_REQ[w.rk] || 0, ok = !clsCur() || attrV(main) >= req;
   const base = EQ_BON[w.rk] || 0, add = ok ? Object.keys(sc).reduce((t, k) => t + SCL[sc[k]] * attrEv(attrV(k)) * .006, 0) : 0;
@@ -10663,7 +10665,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-10', fr: ['Village : le ciel des ruines de départ est maintenant d’une seule pièce au printemps, en automne et la nuit en hiver (plus de nuage coupé).'], en: ['Village: the sky above the starting ruins is now seamless in spring, autumn and on winter nights (no more cut-off cloud).']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-10', fr: ['Nouvel écran Équipement : armes, armures et anneaux en 5 raretés (Commun à Légendaire), avec un niveau d’objet et des améliorations jusqu’à +10.', '6 types d’armes au style bien à eux : Arme lourde, Dagues, Lance, Arc, Bâton, Épée et bouclier. Tes armes de records deviennent l’un de ces types, et leur rang donne leur rareté.', 'Du butin tombe à la fin du Donjon (garanti si tu bats le Boss) et quand ta guilde bat le raid. La Forge fabrique aussi des objets (un Cœur de raid garantit Épique ou mieux).', 'Revends un objet contre de l’Or ou recycle-le à la Forge contre des matériaux. Tes builds de la Maison gardent aussi l’équipement de butin.'], en: ['New Gear screen: weapons, armour and rings in 5 rarities (Common to Legendary), with an item level and upgrades up to +10.', '6 weapon types, each with its own style: Heavy weapon, Daggers, Spear, Bow, Staff, Sword and shield. Your record weapons become one of these types, and their rank gives their rarity.', 'Loot drops at the end of the Dungeon (guaranteed if you beat the Boss) and when your guild beats the raid. The Forge also crafts items (a Raid core guarantees Epic or better).', 'Sell an item for Gold or recycle it at the Forge for materials. Your House builds also keep loot gear.']},
+  {v: '12.22.2', display: 'v12.22-beta', d: '2026-12-10', fr: ['Village : le ciel des ruines de départ est maintenant d’une seule pièce au printemps, en automne et la nuit en hiver (plus de nuage coupé).'], en: ['Village: the sky above the starting ruins is now seamless in spring, autumn and on winter nights (no more cut-off cloud).']},
   {v: '12.22.1', display: 'v12.22-beta', d: '2026-12-10', fr: ['Village : l’eau des cascades et de la rivière bouge de façon plus naturelle et plus discrète, seulement sur l’eau elle-même.'], en: ['Village: the water in the waterfalls and the river now moves more naturally and subtly, only on the water itself.']},
   {v: '12.22.0', display: 'v12.22-beta', d: '2026-12-10', fr: ['Le Village s’anime : l’eau coule dans les cascades et la rivière, la neige tombe en hiver et les feuilles tourbillonnent en automne.'], en: ['The Village comes alive: water runs down the waterfalls and the river, snow falls in winter and leaves swirl in autumn.']},
   {v: '12.21.1', display: 'v12.21-beta', d: '2026-12-10', fr: ['Village : les ruines du départ ont maintenant leur propre version au printemps, en automne et la nuit en hiver.'], en: ['Village: the starting ruins now have their own spring, autumn and winter-night versions.']},
@@ -14801,10 +14804,11 @@ const RA_ATK = {
   wpn: ['Estoc', 'Thrust', 10, 1.6, '', 0, 'Épée : attaque 60 % plus forte. Une fois par jour.', 'Sword: attack 60% stronger. Once a day.']
 };
 const WP_TYPE = {feu: ['Marteau', 'Hammer', 'wpf'], fou: ['Lance', 'Spear', 'wpl'], ter: ['Hache', 'Axe', 'wpt'], gla: ['Dagues', 'Daggers', 'wpg'], ven: ['Arc', 'Bow', 'wpv'], '': ['Épée', 'Sword', 'wpn']};
-const wpType = w => WP_TYPE[(w && wpInfo(w).el) || ''] || WP_TYPE[''];
+const wpType = w => { if (w && w.loot && w.item) { const W = RuneliftV2.WTYPE[w.item.t], k = RuneliftV2.atkOf(w.item); return [W.n[+w.item.s || 0][0], W.n[+w.item.s || 0][1], 'fltgvn'.includes(k) ? 'wp' + k : 'wpn']; } return WP_TYPE[(w && wpInfo(w).el) || ''] || WP_TYPE['']; }; /* Phase 3 : au raid, Bâton et Épée et bouclier frappent comme l'Épée */
 const wpTypeName = w => { const t = wpType(w), el = (w && wpInfo(w).el) || ''; return T(t[0], t[1]) + (el && EL[el] ? ' ' + T('de ' + EL[el][0], 'of ' + EL[el][1]) : ''); };
 const WP_ART = {feu: 1, fou: 1, ter: 1, gla: 1, ven: 1, neu: 1}; // images wp/<élément>.webp (neu : l'épée, sans élément)
 function wpArt(w, sz = 48) { // l'image de l'arme : la case prend la couleur du rang, la lueur vient du niveau de forge
+  if (w && w.loot && w.item && typeof Gear !== 'undefined') return Gear.art(w.item, sz); /* Phase 3 : arme de butin */
   const el = (w && wpInfo(w).el) || '', k = el || 'neu', l = w ? fgLv(w.name) : 0, g = l >= 10 ? 4 : l >= 7 ? 3 : l >= 4 ? 2 : l >= 1 ? 1 : 0, ec = el && EL[el] ? EL[el][2] : '#e5e7eb';
   return `<span class="wpico g${g}" style="--ec:${ec};--rc:${RKC[w && w.rk] || '#9aa3ad'};width:${sz}px;height:${sz}px">${WP_ART[k] ? `<img src="wp/${k}.webp" alt="" decoding="async" draggable="false">` : `<b class="wpnoimg">${esc((w && w.rk) || '')}</b>`}${g >= 3 ? '<i class="wpp"></i><i class="wpp b"></i>' : ''}<b class="wprk">${esc((w && w.rk) || '')}</b>${l ? `<b class="wplv">+${l}</b>` : ''}</span>`;
 }
@@ -14987,7 +14991,7 @@ function actWorkout(h, delay) { /* une séance de l'historique : tout cardio = C
   return actGrant('lift', {id: h.id, sets: h.exercises.filter(e => !isCardio(e)).reduce((u, e) => u + work(e.sets).length, 0), cardio: cardioMin >= 10}, delay);
 }
 const fgLeft = () => matN('ore');
-const fgLv = n => +((invSt().weapons[norm(n)] || {}).lv || 0);
+const fgLv = n => { const I = invSt(), L = I.weapons[I.equipped.weapon]; if (L && L.t && typeof Gear !== 'undefined' && Gear.name(L) === n) return +L.lv || 0; return +((I.weapons[norm(n)] || {}).lv || 0); }; /* Phase 3 : une arme de butin équipée garde son niveau dans son objet */
 function wpInscr(w) { // « Forgée le … » : la date du premier record, le nombre de records, le meilleur coup
   try { const r = w.set || {}, d = new Date(w.first).toLocaleDateString(LOC(), {day: 'numeric', month: 'long', year: 'numeric'}), wt = +r.w ? `${dec1(+r.w)} ${U()}` : T('poids du corps', 'bodyweight'), n = w.prs || 0;
     return T(`Forgée le ${d}. Trempée dans ${n} record${n > 1 ? 's' : ''}. Son plus beau coup : ${wt} × ${+r.r || 0}.`, `Forged on ${d}. Tempered in ${n} record${n > 1 ? 's' : ''}. Finest blow: ${wt} × ${+r.r || 0}.`); } catch (e) { return ''; }
@@ -15005,7 +15009,7 @@ function fgOpen(n) {
 }
 /* ---------- Équipement : une arme de ton Arsenal donne un bonus de dégâts au raid ---------- */
 const EQ_BON = {E: .02, D: .04, C: .06, B: .08, A: .1, S: .12};
-const eqCur = () => { const n = invSt().equipped.weapon; if (!n) return null; const w = shadowArmy().find(x => norm(x.name) === n); return w ? {...w, ...wpInfo(w)} : null; };
+const eqCur = () => { const n = invSt().equipped.weapon; if (!n) return null; if (typeof Gear !== 'undefined') { const L = Gear.eqLoot(n); if (L) return L; } const w = shadowArmy().find(x => norm(x.name) === n); return w ? {...w, ...wpInfo(w)} : null; }; /* Phase 3 : arme de l'Arsenal ou arme de butin */
 function eqOpen() {
   const cur = eqCur(), L = shadowArmy().slice().sort((a, b) => (cur && norm(b.name) === norm(cur.name) ? 1 : 0) - (cur && norm(a.name) === norm(cur.name) ? 1 : 0)); // l'arme équipée en premier
   modal(`<div class="row between"><h2 style="margin:0">${T('Ton arme', 'Your weapon')}${ib(T('Armes', 'Weapons'), T('Chaque exercice où tu bats des records devient une arme. Son rang (E à S) donne ses dégâts de base. Les lettres disent avec quels attributs elle monte : S monte le plus, E le moins. Les armes de rang C et plus demandent un minimum dans leur attribut principal, sinon leur bonus est divisé par 2. Le type d\'arme vient du muscle travaillé (jambes : Marteau, poussée : Lance, tirage : Hache, abdos : Dagues, cardio : Arc, autre : Épée) et donne une attaque spéciale au raid, une fois par jour.', 'Each exercise where you break records becomes a weapon. Its rank (E to S) sets its base damage. The letters show which attributes it scales with: S scales most, E least. Rank C and above require a minimum in their main attribute, otherwise their bonus is halved. The weapon type comes from the muscle worked (legs: Hammer, push: Spear, pull: Axe, abs: Daggers, cardio: Bow, other: Sword) and gives a special raid attack, once a day.'))}</h2><button class="btn sm" data-act="close">✕</button></div><div style="height:8px"></div>
@@ -15071,7 +15075,7 @@ function clsTiles() { // page Personnage : attributs, talents, arme, pouvoir, hi
   const p = powCur(), P = p && POW[p.c], b = stBase(cl), X = b ? stState(b) : null, nC = b ? STORY[b][1].length : 0, e = eqCur(), th = ctHot(), A = attrSt();
   const tile = (act, lab, val, hot) => `<button class="ctile${hot ? ' hot' : ''}" data-act="${act}"><small>${lab}${hot ? '<i class="cdot"></i>' : ''}</small><b>${val}</b></button>`;
   const lf = A.pm !== 'auto' ? attrPts() - attrSpent() : 0, tv = clsCanEvo() ? T('Évolution prête', 'Evolution ready') : lf > 0 ? `${lf} ${T(lf > 1 ? 'points à placer' : 'point à placer', lf > 1 ? 'points to place' : 'point to place')}` : th ? `${th} ${T('talent à choisir', 'talent to pick')}` : `${T('Puissance', 'Power')} ${ATTR_K.reduce((t, k) => t + attrV(k), 0)}`;
-  return `<div class="ctiles">${tile('pcl-pick', T('Arbre du héros', 'Hero tree'), tv, attrHot() || th > 0 || (powOk() && (!p || powAgain())))}${tile('eq-open', T('Arme', 'Weapon'), e ? `${esc(e.name)}${e.fl ? ' +' + e.fl : ''} <i>+${Math.round(e.bon * 100)} %</i>` : T('Aucune', 'None'), armHot())}${tile('pot-bag', T('Potions', 'Potions'), (() => { const n = POT_K.reduce((a, x) => a + potN(x), 0); return n ? `${n} ${T(n > 1 ? 'potions' : 'potion', n > 1 ? 'potions' : 'potion')}` : T('Sac vide', 'Empty bag'); })(), false)}${tile('shop', T('Marchand', 'Merchant'), `${goldIc(15)} ${goldN().toLocaleString(LOC())} ${T('Or', 'Gold')}`, shopHot())}</div>`;
+  return `<div class="ctiles">${tile('pcl-pick', T('Arbre du héros', 'Hero tree'), tv, attrHot() || th > 0 || (powOk() && (!p || powAgain())))}${tile('gr-open', T('Arme', 'Weapon'), e ? `${esc(e.name)}${e.fl ? ' +' + e.fl : ''} <i>+${Math.round(e.bon * 100)} %</i>` : T('Aucune', 'None'), armHot())}${tile('pot-bag', T('Potions', 'Potions'), (() => { const n = POT_K.reduce((a, x) => a + potN(x), 0); return n ? `${n} ${T(n > 1 ? 'potions' : 'potion', n > 1 ? 'potions' : 'potion')}` : T('Sac vide', 'Empty bag'); })(), false)}${tile('shop', T('Marchand', 'Merchant'), `${goldIc(15)} ${goldN().toLocaleString(LOC())} ${T('Or', 'Gold')}`, shopHot())}</div>`;
 }
 const stDone = b => !!(S.story && S.story[b] && S.story[b].ch >= STORY[b][1].length);
 /* Bonus perso au raid (attributs, talents, arme forgée, bête) : plein jusqu'à +60 %, moitié au-delà, maximum +100 %. Évite que les boss tombent en 2 jours. */
@@ -15219,10 +15223,10 @@ function raLoot(wk, st = raidState(wk)) {
   const mine = st.rows.find(x => x.me); if (!st.done || !mine || mine.r < RaidEngine.lootThreshold) return;
   const L = S.raidLoot = S.raidLoot || {}; if (L['w' + wk]) return;
   const bi = raBossIdx(wk), top = st.rows.filter(x => x.r > 0)[0], mvp = top && top.me, nm = RAID_BOSS[bi];
-  L['w' + wk] = 1; L['b' + bi] = wk; if (mvp) L.mvp = (L.mvp || 0) + 1; matAdd('soulStone', 1); const cores = 1 + RuneliftV2.fx(S).coreBonus; matAdd('raidCore', cores); save(); /* Phase 2 : les Cœurs de raid servent aux niveaux 4 et 5 du Village */
+  L['w' + wk] = 1; L['b' + bi] = wk; if (mvp) L.mvp = (L.mvp || 0) + 1; matAdd('soulStone', 1); const cores = 1 + RuneliftV2.fx(S).coreBonus; matAdd('raidCore', cores); let gear = null; try { gear = Gear.raid(); } catch (e) {} save(); /* Phase 3 : 1 objet Rare ou mieux */ /* Phase 2 : les Cœurs de raid servent aux niveaux 4 et 5 du Village */
   setTimeout(() => modal(`<div class="bosskill"><span class="bart kill"><img src="boss/r${bi}.webp" alt=""></span><div class="sysh">[ ${T('BUTIN DE RAID', 'RAID LOOT')} ]</div><h2 style="margin:6px 0">${esc(T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase()))}</h2>
     <p class="small">${T('Pierre d\'oubli gagnée : elle permet de replacer tes points d\'attributs (ta classe ne change pas).', 'Stone of oblivion earned: it lets you respec your attribute points (your class stays the same).')}</p>
-    <p class="small">${T(`+${cores} Cœur${cores > 1 ? 's' : ''} de raid pour agrandir ton Village.`, `+${cores} Raid core${cores > 1 ? 's' : ''} to grow your Village.`)}</p>
+    <p class="small">${T(`+${cores} Cœur${cores > 1 ? 's' : ''} de raid pour agrandir ton Village.`, `+${cores} Raid core${cores > 1 ? 's' : ''} to grow your Village.`)}</p>${gear && gear.it ? `<div class="row" style="gap:10px;justify-content:center;margin:6px 0">${Gear.art(gear.it, 40)}<span class="small" style="text-align:left"><b>${esc(Gear.name(gear.it))}</b> ${Gear.tag(gear.it)}<br>${gear.sold ? T(`Sac plein : vendu ${gear.sold} Or`, `Bag full: sold for ${gear.sold} Gold`) : T('Ajouté à ton équipement', 'Added to your gear')}</span></div>` : ''}
     <p class="small">${T('Nouveau titre débloqué', 'New title unlocked')} : <b>${esc(titleOf('rl' + bi))}</b></p>${mvp ? `<p class="small">${T('Tu as fait le plus de dégâts de la semaine', 'You dealt the most damage this week')} : <b>${esc(titleOf('rmvp0'))}</b></p>` : ''}
     ${RB_ART[bi] ? `<div class="cosbn${bannerCls('rb' + bi)}" style="height:90px;width:100%;display:block;border-radius:12px;margin:8px 0"></div><p class="small">${T('Bannière débloquée', 'Banner unlocked')} : <b>${esc(T(RB_BN[bi][0], RB_BN[bi][1]))}</b> ${T('pour toi et pour ta guilde', 'for you and your guild')}</p>` : ''}<p class="small muted">${T('Choisis tes titres et bannières dans l\'Armurerie.', 'Pick your titles and banners in the Armory.')}</p><button class="btn primary block" data-act="close">${T('Super', 'Great')}</button></div>`), 1400);
 }
@@ -17961,6 +17965,9 @@ Object.assign(ICP, {
 });
 ICP.crown = '<path d="M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.29L21.18 5.5a.5.5 0 0 1 .8.52L19.15 16.3a1 1 0 0 1-.95.7H5.8a1 1 0 0 1-.96-.7L2.02 6.02a.5.5 0 0 1 .8-.52l4.27 3.66a1 1 0 0 0 1.52-.29z"/><path d="M5 21h14"/>';
 ICP.pullup = '<path d="M3 4h18"/><circle cx="12" cy="9.5" r="2"/><path d="m8 4 2 7.5h4L16 4"/><path d="M12 11.5v5.5"/><path d="m9 21 3-4 3 4"/>';
+ICP.wand = '<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>'; /* Lucide wand-sparkles */
+ICP.bow = '<path d="M17 3h4v4"/><path d="M18.575 11.082a13 13 0 0 1 1.048 9.027 1.17 1.17 0 0 1-1.914.597L14 17"/><path d="M7 10 3.29 6.29a1.17 1.17 0 0 1 .6-1.91 13 13 0 0 1 9.03 1.05"/><path d="M7 14a1.7 1.7 0 0 0-1.207.5l-2.646 2.646A.5.5 0 0 0 3.5 18H5a1 1 0 0 1 1 1v1.5a.5.5 0 0 0 .854.354L9.5 18.207A1.7 1.7 0 0 0 10 17v-2a1 1 0 0 0-1-1z"/><path d="M9.707 14.293 21 3"/>'; /* Lucide bow-arrow */
+ICP.spear = '<path d="M13 5h6v6"/><path d="M19 5 5 19"/>'; /* Lucide move-up-right (la lance) */
 ICP.swords = '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/>';
 ICP.skull = '<path d="m12.5 17-.5-1-.5 1h1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/>';
 /* Runelift 2.0 Phase 2 : icônes du Village (Lucide) */
@@ -18246,7 +18253,8 @@ function onClickAct0(e) {
   if (n) { const ti = ROOT_TABS.indexOf(n.dataset.tab), fi = ROOT_TABS.indexOf(stack[0].v); navAnim = false; let t0 = n.dataset.tab; if (t0 === 'cardio' && tabOf(stack[0].v) !== 'cardio' && S.settings.cdSub === 'timers') t0 = 'timers'; if (t0 === 'train' && n.closest('nav') && tabOf(stack[0].v) !== 'train' && TR_SUB.includes(S.settings.trSub)) t0 = S.settings.trSub; /* l'onglet du bas rouvre le dernier sous-onglet */ const same = stack.length === 1 && stack[0].v === t0; if (stack.length === 1) TABY[stack[0].v] = Math.round(scrollY); setRoot(t0); render(); const y0 = same ? 0 : (TABY[t0] || 0); window.scrollTo(0, y0); if (y0) setTimeout(() => window.scrollTo(0, y0), 60); return; } // onglets du bas : affichage net immédiat, sans fondu
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, rid = b.dataset.rid, r = S.routines.find(x => x.id === rid);
-  if (act.startsWith('vl-')) { Village.act(act, b); return; } /* Runelift 2.0 : le Village (village.js) */
+  if (act.startsWith('vl-')) { Village.act(act, b); return; }
+  if (act.startsWith('gr-')) { Gear.act(act, b); return; } /* Phase 3 : l'équipement (gear.js) */ /* Runelift 2.0 : le Village (village.js) */
   const ei = +b.dataset.e, si = +b.dataset.s;
   const A = S.active;
   if (['ai-copy', 'ai-share', 'ai-all', 'ai-history', 'paste', 'edit', 'dup-routine'].includes(act) && b.closest('.sheet') && !b.closest('#pv')) closeModal();

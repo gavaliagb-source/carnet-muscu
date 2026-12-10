@@ -230,9 +230,11 @@ const RogueUI = (() => {
     const power = Math.max(...['f', 'e', 'd', 's'].map(k => attrEv(attrV(k))));
     let familiar = null;
     try { if (compOn()) { const el = COMP_EL[compSt().act]; familiar = el === 'gla' || el === 'lum' ? 'heal' : el === 'ter' ? 'break' : compSt().act ? 'damage' : null; } } catch (e) {}
-    let gear = null; try { if (typeof RuneliftV2 !== 'undefined') gear = RuneliftV2.gearFx(S); } catch (e) {} /* Village : armure, anneau, Runes de l'arme, bénédiction */
+    /* Village et Phase 3 : armure, anneau, arme (type et rareté ; une arme de l'Arsenal compte comme un objet), Runes de l'arme, bénédiction */
+    let gear = null; try { if (typeof RuneliftV2 !== 'undefined') gear = RuneliftV2.gearFx(S, Date.now(), {weapon: eq && !eq.loot && typeof Gear !== 'undefined' ? Gear.recOf(eq) : null}); } catch (e) {}
+    const weapon = eq && eq.loot ? RuneliftV2.atkOf(eq.item) : (wpAtkK() || 'wpn').slice(2);
     return E.playerStats({level: lvl, endurance: Math.round(attrEv(attrV('e'))), weaponBonus: eq ? eq.bon || 0 : 0, power,
-      critChance: .1 + (attrB.crit() || 0), classKey: A.cls || 'g', weapon: (wpAtkK() || 'wpn').slice(2), familiar, gear});
+      critChance: .1 + (attrB.crit() || 0), classKey: A.cls || 'g', weapon, familiar, gear});
   }
   function todayBonuses() {
     const day = dkey(new Date()), today = S.history.filter(h => dkey(h.date) === day);
@@ -376,6 +378,8 @@ const RogueUI = (() => {
     G.best = Math.max(G.best || 0, r.floor);
     G.last = {reason, floor: r.floor, wins: r.stats.wins, maxHit: r.stats.maxHit, gold, runes: r.runes.filter(Boolean), relics: [...(r.relics || [])], biome: r.home || r.biome, maxLaunch, launchRecord, tier: r.tier || 1, boss: r.bossDown,
       code: r.code || '', deck: r.deck || 'aventurier', goldTotal: r.goldTotal || 0, fresh: [...(r.fresh || [])], tierUp: r.tierUp || 0, infinite: !!r.infinite, abyss, abyssRecord, top: r.top || M.FLOORS, test: !!r.test, mastery: {...(r.mastery || {})}, log: doc, killer: reason === 'lose' ? r.killer || null : null, record, goal: goal ? goal.id : '', daily: r.daily || '', sealUp: r.sealUp || 0, dodges: r.dodges || 0};
+    /* Phase 3 : butin d'équipement de fin de run (jamais en run de test) */
+    try { if (typeof Gear !== 'undefined') G.last.loot = Gear.dungeon(r).map(x => ({it: x.it, sold: x.sold || 0})); } catch (e) {}
     G.run = null; G.combat = null; screen = 'summary'; tip = null; sel = -1;
     if (gold) giveGold('rogue', r.id, gold); else persist();
     draw();
@@ -1557,6 +1561,7 @@ const RogueUI = (() => {
         ${stat('key', t('Deck', 'Deck'), esc(name((E.DECKS[L.deck] || E.DECKS.aventurier).name)))}${stat('zap', t('Coup max', 'Max hit'), R.fmt(L.maxHit))}${stat('coin', t('Or de run', 'Run Gold'), R.fmt(L.goldTotal || 0))}${L.code ? `<span><small>Seed</small><b><button class="dnjseedtag" data-rg="copyseed" data-code="${esc(L.code)}" aria-label="${t('Copier la Seed', 'Copy the Seed')}">${esc(L.code)}</button></b></span>` : stat('star', 'Seed', '—')}
       </div></div>
       <div class="dnjinterest">${i('coin', 16)}<span><b>${L.gold ? t(`+${L.gold} Or réel`, `+${L.gold} real Gold`) : t('Aucun Or réel', 'No real Gold')}</b><small>${L.test ? t('Run lancée avec une Clé de test : elle ne rapporte pas d’Or réel.', 'Run started with a test Key: it pays no real Gold.') : L.gold ? t('Versé sur ton compte de chasseur.', 'Paid to your hunter account.') : t('Gagne au moins un combat pour en recevoir.', 'Win at least one fight to earn some.')}</small></span></div>
+      ${(L.loot || []).length && typeof Gear !== 'undefined' ? `<div class="dnjcard"><b>${t('Butin d’équipement', 'Gear loot')}</b>${L.loot.map(x => `<div class="dnjloot">${Gear.art(x.it, 40)}<span><b>${esc(Gear.name(x.it))}</b> ${Gear.tag(x.it)}<small>${esc(x.sold ? t(`Sac plein : vendu ${x.sold} Or`, `Bag full: sold for ${x.sold} Gold`) : Gear.typeLine(x.it))}</small></span></div>`).join('')}<button class="dnjbtn" data-rg="gear">${t('Voir mon équipement', 'See my gear')}</button></div>` : ''}
       ${L.killer && E.ENEMIES[L.killer.id] ? `<div class="dnjinterest">${i('elite', 16)}<span><b>${t(`Tombé contre ${name(E.ENEMIES[L.killer.id].name)}`, `Fell to ${name(E.ENEMIES[L.killer.id].name)}`)}</b><small>${t(`Il lui restait ${L.killer.pct} % de ses PV.`, `It had ${L.killer.pct}% of its HP left.`)}</small></span></div>` : ''}
       ${L.abyssRecord ? `<div class="dnjinterest abyss">${i('boss', 16)}<span><b>${t(`Nouveau record : étage Infini ${L.abyss}`, `New record: Endless floor ${L.abyss}`)}</b><small>${t('Ton meilleur étage du Mode Infini, toutes runs confondues.', 'Your best Endless Mode floor, across all runs.')}</small></span></div>` : ''}
       ${L.record ? `<div class="dnjinterest">${i('boss', 16)}<span><b>${t(`Nouveau record : étage ${L.floor}`, `New record: floor ${L.floor}`)}</b><small>${t('Ton meilleur étage, tous Decks confondus.', 'Your best floor across all Decks.')}</small></span></div>` : ''}
@@ -1804,6 +1809,7 @@ const RogueUI = (() => {
     else if (a === 'alt') { RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'recompense', offre: (r.pending.offer || []).slice(), choix: 'or'}); r.gold += r.pending.alt; r.goldTotal = (r.goldTotal || 0) + r.pending.alt; afterNode(); }
     else if (a === 'replay') { screen = null; start(); }
     else if (a === 'hall') { screen = null; hall = 'play'; draw(); }
+    else if (a === 'gear') { try { Gear.open(); } catch (e) {} } /* Phase 3 : butin de fin de run */
     else if (a === 'htab') { hall = b.dataset.k; tip = null; RogueSfx.play('tick'); draw(); const bd = el.querySelector('.dnjbody'); if (bd) bd.scrollTop = 0; }
     else if (a === 'topurge') { r.pending = {purge: true}; draw(); }
     else if (a === 'purge') { const out = E.purge(r, +b.dataset.k); if (out) { RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: r.phase === 'shop' ? 'boutique' : 'camp', choix: 'epuration', id: (r.runes[+b.dataset.k] || {}).id}); RogueLog.spend(RogueLog.ensure(r), 'epuration', r.gold - (out.gold == null ? r.gold : out.gold)); Object.assign(r, out); RogueSfx.play('drop'); afterNode(true); campFx('purge', b); } }
@@ -1877,6 +1883,7 @@ const RogueUI = (() => {
     if (styled) return; styled = true;
     const s = document.createElement('style');
     s.textContent = `
+.dnjloot{display:flex;gap:10px;align-items:center;margin:8px 0}.dnjloot span{display:flex;flex-direction:column;gap:2px;min-width:0}.dnjloot small{color:#a8a29e;font-size:12px}
 .dnj{position:fixed;inset:0;z-index:15;background:radial-gradient(120% 70% at 50% 0%,#1d1730 0%,#0c0d12 60%);color:#eef0f3;display:flex;flex-direction:column;padding:calc(max(var(--sat,0px),env(safe-area-inset-top,0px)) + 12px) 0 env(safe-area-inset-bottom);font-size:14px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 @keyframes dnjIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .dnj *{box-sizing:border-box}.dnj button{font:inherit;color:inherit;cursor:pointer}.dnj small{color:#9aa3b2;font-size:12px;line-height:1.35}.dnj .dnji{flex:none;vertical-align:-3px}
@@ -2620,7 +2627,7 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
     document.head.appendChild(s);
   }
 
-  return {open, close, onWorkout, onActivity, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
+  return {open, close, onWorkout, onActivity, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _sheet: () => sheet(), _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
 })();
 function rogueKey(session) { try { RogueUI.onWorkout(session); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }

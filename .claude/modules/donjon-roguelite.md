@@ -9,6 +9,7 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - `rogue-engine.js` : règles pures. `newRun`, `startCombat`, `act` (relit chaque action : prime Combat propre), `finishCombat`, `rollReward`, `openShop` et achats, Arcanes, Événements, Paliers (`TIER_STEPS`), Malédictions, Affixes, classes (`DECKS`), réglages `TUNE`.
 - `rogue-ui.js` : écrans et CSS (`RogueUI.open`, actions `data-rg`), `sheet()`, `todayBonuses()`, `payout()`, liste d'images `ART`.
 - Village (12.20) : `playerStats({…, gear})` (PV max avec `scaleHp` pour ne pas renforcer les ennemis, `runeDmg`, `runeBleed`, `runeHeal`, critique) ; `sheet()` lit `RuneliftV2.gearFx(S)` ; au départ d'une run : `payMul` (Or de fin de run) et potion `S.inv.dsoin`.
+- Phase 3 (12.23.0) : `playerStats` lit aussi `gear.brk` (part de Garde ignorée sur les coups directs, `hurtEnemy`), `gear.first` (`firstCrit`), `gear.poison` (`wpPoison`, ajouté par la compétence d'arme), `gear.parry` (Parade × (1 + parry)) ; nouvelles compétences `WEAPONS.a` (Trait arcanique, Poison 6) et `WEAPONS.b` (Coup de bouclier, Bouclier = 60 % de la Parade). Sans équipement, la fiche est identique. `endRun` remplit `G.last.loot` (`Gear.dungeon`) ; carte « Butin d’équipement » dans `summaryView`. `RogueUI._sheet()` pour les tests.
 - `rogue-log.js` : journal de run exportable (format 2, pour l'équilibrage).
 - `rogue-sfx.js`, `rogue-music.js` : sons synthétisés et musique.
 - `scripts/rogue-sim.js` : simulation de runs entières (`--smart`, `--endless`, `--json`).

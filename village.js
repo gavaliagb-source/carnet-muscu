@@ -308,28 +308,35 @@ const Village = (() => {
   const art = (icon, sz = 40) => `<span class="vlart" style="width:${sz}px;height:${sz}px">${ic(icon, Math.round(sz * .55))}</span>`;
   const afford = p => Object.entries(p).every(([k, n]) => have(k) >= n);
   function pay(p) { for (const [k, n] of Object.entries(p)) { if (!(n > 0)) continue; if (k === 'gold') S.gold = goldN() - n; else matAdd(k, -n); } }
-  const gearName = it => { const g = V2.GEAR[it.k]; return g ? `${T(...g.n)}${it.lv ? ` +${it.lv}` : ''}` : '?'; };
-  const gearStat = it => { const g = V2.GEAR[it.k], m = V2.gearMul(it.lv); if (!g) return ''; return g.hp ? T(`+${Math.round(g.hp * m * 100)} % de PV max au Donjon`, `+${Math.round(g.hp * m * 100)}% max HP in the Dungeon`) : g.crit ? T(`+${(g.crit * m * 100).toFixed(1).replace('.0', '').replace('.', ',')} % de critique au Donjon`, `+${(g.crit * m * 100).toFixed(1).replace('.0', '')}% crit in the Dungeon`) : T(`+${Math.round(g.pay * m * 100)} % d’Or en fin de run du Donjon`, `+${Math.round(g.pay * m * 100)}% Gold at the end of a Dungeon run`); };
-  const items = slot => Object.entries(invSt()[slot === 'armor' ? 'armors' : 'rings']).map(([iid, it]) => ({iid, ...it})).filter(it => V2.GEAR[it.k]);
-  const equipped = slot => { const id = invSt().equipped[slot]; return id ? items(slot).find(it => it.iid === id) || null : null; };
+  /* Phase 3 : objets (gear.js) */
+  const gArt = (it, sz = 36) => Gear.art(it, sz);
+  const costTxt = c => Object.entries(c).filter(([, n]) => n > 0).map(([k, n]) => `${fmt(n)} ${k === 'gold' ? goldIc(12) : resIc(k, 12)}`).join(' ');
+  const odds = w => { const tot = w.reduce((x, y) => x + y, 0); return w.map((v, r) => v ? `<span style="color:${V2.RAR[r].c}">${esc(T(...V2.RAR[r].n))} ${Math.round(v / tot * 100)} %</span>` : '').filter(Boolean).join(' · '); };
+  let craftSel = 'heavy';
+  const CRAFTS = [...V2.WTYPES.map(t => ['weapon', t]), ['armor', ''], ['ring', '']];
+  const craftName = (slot, t) => slot === 'weapon' ? T(...V2.WTYPE[t].g) : slot === 'armor' ? T('Armure', 'Armour') : T('Anneau', 'Ring');
+  const craftIc = (slot, t) => slot === 'weapon' ? V2.WTYPE[t].ic : slot === 'armor' ? 'shield' : 'ring';
 
   /* Maison : stockage, équipement actif, builds */
   function house() {
     const F = V2.fx(S), w = eqCur(), I = invSt(), P = I.presets;
     const eqRow = (slot, label, icon) => {
-      if (slot === 'weapon') return row(w ? wpArt(w, 40) : art('sword'), `${label} : ${w ? esc(w.name) + (fgLv(w.name) ? ` +${fgLv(w.name)}` : '') : T('aucune', 'none')}`, w ? runeLine() : T('Tes armes viennent de tes records.', 'Your weapons come from your records.'), `<button class="btn sm" data-act="vl-eqw">${T('Changer', 'Change')}</button>`);
-      const it = equipped(slot);
-      return row(art(icon), `${label} : ${it ? esc(gearName(it)) : T('aucune', 'none')}`, it ? gearStat(it) : T('S’achète à la Forge.', 'Bought at the Forge.'), `<button class="btn sm" data-act="vl-eqpick" data-slot="${slot}">${T('Changer', 'Change')}</button>`);
+      const x = Gear.worn(slot), btn = `<button class="btn sm" data-act="gr-open" data-slot="${slot}">${T('Changer', 'Change')}</button>`;
+      if (slot === 'weapon' && w && !w.loot) return row(wpArt(w, 40), `${label} : ${esc(w.name)}${fgLv(w.name) ? ` +${fgLv(w.name)}` : ''} ${x ? Gear.tag(x.it) : ''}`, runeLine(), btn);
+      if (!x) return row(art(icon), `${label} : ${T('aucun', 'none')}`, slot === 'weapon' ? T('Une arme de tes records ou de ton butin.', 'A weapon from your records or your loot.') : T('Gagne-en au Donjon, au raid ou à la Forge.', 'Earn some in the Dungeon, the raid or at the Forge.'), btn);
+      return row(gArt(x.it, 40), `${label} : ${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc([...Gear.fxLines(x.it), ...(slot === 'weapon' ? [runeLine()] : [])].join(' · ')), btn);
     };
     const fam = (() => { try { const k = compOf(); return k.st >= 0 ? k.name : ''; } catch (e) { return ''; } })();
     const slots = Array.from({length: F.presets}, (_, i) => {
       const p = P['p' + (i + 1)];
-      const sum = p ? [p.w ? (shadowArmy().find(x => norm(x.name) === p.w) || {}).name : '', p.a && I.armors[p.a] ? gearName(I.armors[p.a]) : '', p.r && I.rings[p.r] ? gearName(I.rings[p.r]) : '', p.f && COMP[p.f] ? T(...COMP[p.f].n[0]) : ''].filter(Boolean).join(' · ') : '';
+      const sum = p ? [Gear.nameOfId(p.w), Gear.nameOfId(p.a), Gear.nameOfId(p.r), p.f && COMP[p.f] ? T(...COMP[p.f].n[0]) : ''].filter(Boolean).join(' · ') : '';
       return row(art('package', 36), T(`Build ${i + 1}`, `Build ${i + 1}`), sum ? esc(sum) : T('Vide', 'Empty'), `<span class="row" style="gap:6px"><button class="btn sm" data-act="vl-psave" data-i="${i + 1}">${T('Enregistrer', 'Save')}</button>${p ? `<button class="btn sm primary" data-act="vl-pload" data-i="${i + 1}">${T('Équiper', 'Equip')}</button>` : ''}</span>`);
     }).join('');
     const mats = ['ore', 'wood', 'herb', 'soulStone', 'raidCore'].map(k => `<span class="vlr">${resIc(k, 15)}<b>${fmt(matN(k))}</b><small>${esc(resName(k))}</small></span>`).join('');
     const bag = [...Object.keys(INV).filter(k => invN(k) > 0).map(k => `${T(INV[k].n[0], INV[k].n[1])} ×${invN(k)}`), ...POT_K.filter(k => potN(k) > 0).map(k => `${potName(k)} ×${potN(k)}`), ...(+S.forceN > 0 ? [`${T('Élixir de force', 'Strength elixir')} ×${S.forceN}`] : [])];
-    return sec(T('Équipement actif', 'Active gear'), eqRow('weapon', T('Arme', 'Weapon')) + eqRow('armor', T('Armure', 'Armour'), 'shield') + eqRow('ring', T('Anneau', 'Ring'), 'ring') + (fam ? row(art('paw'), T(`Familier : ${esc(fam)}`, `Familiar: ${esc(fam)}`), T('Il se choisit au Refuge.', 'Chosen at the Refuge.')) : ''), 'user')
+    const n = V2.itemsOf(S).length;
+    return sec(T('Équipement actif', 'Active gear'), eqRow('weapon', T('Arme', 'Weapon'), 'sword') + eqRow('armor', T('Armure', 'Armour'), 'shield') + eqRow('ring', T('Anneau', 'Ring'), 'ring') + (fam ? row(art('paw'), T(`Familier : ${esc(fam)}`, `Familiar: ${esc(fam)}`), T('Il se choisit au Refuge.', 'Chosen at the Refuge.')) : '')
+      + `<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T(`Tout l’équipement (${n}/${V2.BAG_MAX})`, `All gear (${n}/${V2.BAG_MAX})`)}</button>`, 'user')
       + sec(T('Builds', 'Builds'), `<p class="small muted vlp0">${T('Un build garde ton arme, ton armure, ton anneau et ton familier pour les rééquiper d’un geste.', 'A build keeps your weapon, armour, ring and familiar so you can re-equip them in one tap.')}</p>${slots}`, 'package')
       + sec(T('Stockage', 'Storage'), `<div class="vlmats">${mats}</div><p class="small muted vlp0">${bag.length ? esc(bag.join(' · ')) : T('Ton sac est vide.', 'Your bag is empty.')}</p><button class="btn block" data-act="pot-bag">${ic('package', 16)} ${T('Ouvrir le sac', 'Open the bag')}</button>`, 'store');
   }
@@ -339,21 +346,40 @@ const Village = (() => {
   }
   const eqWeapon = () => { const k = invSt().equipped.weapon; return k ? invSt().weapons[k] || null : null; };
 
-  /* Forge : améliorations, boutique, recyclage */
+  /* Forge : améliorations, fabrication, boutique, recyclage */
   function forge() {
-    const F = V2.fx(S), w = eqCur(), up = it => V2.upCost(it.lv || 0, F.forgeDisc);
-    const gearRows = ['armor', 'ring'].flatMap(slot => items(slot)).map(it => {
-      const c = up(it), max = (it.lv || 0) >= Math.min(10, F.forgeCap), on = [invSt().equipped.armor, invSt().equipped.ring].includes(it.iid);
-      return row(art(V2.GEAR[it.k].slot === 'armor' ? 'shield' : 'ring', 36), `${esc(gearName(it))}${on ? ` <span class="vlon">${T('équipé', 'equipped')}</span>` : ''}`, gearStat(it),
-        max ? `<span class="small muted">${(it.lv || 0) >= 10 ? '+10' : T(`max +${F.forgeCap}`, `max +${F.forgeCap}`)}</span>` : `<button class="btn sm${afford(c) ? ' primary' : ''}" data-act="vl-gup" data-id="${it.iid}" ${afford(c) ? '' : 'disabled'}>+${(it.lv || 0) + 1} · ${c.ore} ${ic('pickaxe', 12)} ${c.gold} ${goldIc(12)}</button>`);
+    const F = V2.fx(S), w = eqCur(), L = lv('forge'), hl = heroLv();
+    if (!L) return sec(T('Forge en ruines', 'Forge in ruins'), `<p class="small muted vlp0">${T('Construis la Forge pour améliorer, fabriquer et recycler ton équipement.', 'Build the Forge to upgrade, craft and recycle your gear.')}</p>`, 'hammer');
+    const worn = ['weapon', 'armor', 'ring'].map(slot => {
+      const x = Gear.worn(slot); if (!x) return '';
+      if (x.rec) return row(wpArt(w, 40), `${esc(w.name)}${fgLv(w.name) ? ` +${fgLv(w.name)}` : ''} <span class="vlon">${T('équipée', 'equipped')}</span>`, T(`Arme de record : améliorations jusqu’à +${F.forgeCap}`, `Record weapon: upgrades up to +${F.forgeCap}`), `<button class="btn sm" data-act="vl-fgw">${T('Forger', 'Forge')}</button>`);
+      const lvl = +x.it.lv || 0, c = V2.upCost(lvl, F.forgeDisc), max = lvl >= Math.min(10, F.forgeCap), ok = afford(c);
+      return row(gArt(x.it, 40), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc(Gear.typeLine(x.it)), max ? `<span class="small muted">${lvl >= 10 ? '+10' : T(`max +${F.forgeCap}`, `max +${F.forgeCap}`)}</span>` : `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-iup" data-id="${esc(x.id)}" ${ok ? '' : 'disabled'}>+${lvl + 1} · ${costTxt(c)}</button>`);
+    }).join('') || `<p class="small muted vlp0">${T('Rien n’est équipé.', 'Nothing is equipped.')}</p>`;
+    /* Fabrication */
+    const [cs, ct] = CRAFTS.find(([sl, t]) => (t || sl) === craftSel) || CRAFTS[0];
+    const chips = CRAFTS.map(([sl, t]) => `<button class="${(t || sl) === craftSel ? 'on' : ''}" data-act="vl-csel" data-k="${t || sl}">${ic(craftIc(sl, t), 14)} ${esc(craftName(sl, t))}</button>`).join('');
+    const c0 = V2.craftCost(cs, ct, hl), c1 = V2.craftCost(cs, ct, hl, true), full = V2.itemsOf(S).length >= V2.BAG_MAX;
+    const craft = `<p class="small muted vlp0">${T(`Choisis quoi forger. L’objet a ton niveau (${hl}) comme niveau d’objet ; sa rareté est tirée au hasard.`, `Pick what to forge. The item gets your level (${hl}) as item level; its rarity is random.`)}</p>
+      <div class="vlchips">${chips}</div>
+      ${cs === 'weapon' ? `<p class="small vlp0">${esc(T(...V2.WTYPE[ct].d))}</p>` : ''}
+      <p class="small vlp0">${T('Chances', 'Odds')} : ${odds(V2.craftWeights(S))}</p>
+      ${full ? `<p class="small vlp0" style="color:var(--warm)">${T('Ton sac est plein (60) : vends ou recycle des objets.', 'Your bag is full (60): sell or recycle items.')}</p>` : ''}
+      <button class="btn block${afford(c0) && !full ? ' primary' : ''}" data-act="vl-craft" ${afford(c0) && !full ? '' : 'disabled'}>${ic('hammer', 16)} ${T('Forger', 'Forge')} · ${costTxt(c0)}</button>
+      <button class="btn block" style="margin-top:6px" data-act="vl-craft" data-core="1" ${afford(c1) && !full ? '' : 'disabled'}>${ic('diamond', 16)} ${T('Épique ou Légendaire', 'Epic or Legendary')} · ${costTxt(c1)}</button>`;
+    /* Boutique de la semaine */
+    const wk = wkKey(new Date()), got = S.fshop && S.fshop.w === wk && Array.isArray(S.fshop.b) ? S.fshop.b : [];
+    const shopRows = V2.forgeItems(S, wk, hl).map(({i, it, price}) => {
+      const sold = got.includes(i), ok = afford(price) && !full;
+      return row(gArt(it, 36), `${esc(Gear.name(it))} ${Gear.tag(it)}`, esc([Gear.typeLine(it), ...Gear.fxLines(it)].join(' · ')), sold ? `<span class="small muted">${T('Acheté', 'Bought')}</span>` : `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-buy" data-i="${i}" ${ok ? '' : 'disabled'}>${costTxt(price)}</button>`, true);
     }).join('');
-    const weap = w ? row(wpArt(w, 40), `${esc(w.name)}${fgLv(w.name) ? ` +${fgLv(w.name)}` : ''} <span class="vlon">${T('équipée', 'equipped')}</span>`, T(`Améliorations jusqu’à +${F.forgeCap}`, `Upgrades up to +${F.forgeCap}`), `<button class="btn sm" data-act="vl-fgw">${T('Forger', 'Forge')}</button>`) : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour la forger.', 'Equip a weapon (House) to forge it.')}</p>`;
-    const wk = wkKey(new Date()), shop = V2.forgeShop(S, wk);
-    const shopRows = shop.map(k => { const g = V2.GEAR[k], p = {gold: g.gold, ore: g.ore}; return row(art(g.slot === 'armor' ? 'shield' : 'ring', 36), esc(T(...g.n)), gearStat({k, lv: 0}), `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-buy" data-k="${k}" ${afford(p) ? '' : 'disabled'}>${g.gold} ${goldIc(12)} ${g.ore} ${ic('pickaxe', 12)}</button>`); }).join('');
-    const spare = ['armor', 'ring'].flatMap(slot => items(slot)).filter(it => ![invSt().equipped.armor, invSt().equipped.ring].includes(it.iid));
-    const recy = F.recycle ? (spare.length ? spare.map(it => row(art('recycle', 36), esc(gearName(it)), T(`Rend ${V2.recycleValue(it, F.recycle)} éclats de forge`, `Gives back ${V2.recycleValue(it, F.recycle)} forge shards`), `<button class="btn sm" data-act="vl-recy" data-id="${it.iid}">${T('Recycler', 'Recycle')}</button>`)).join('') : `<p class="small muted vlp0">${T('Rien à recycler : l’équipement porté ne se recycle pas.', 'Nothing to recycle: equipped gear can’t be recycled.')}</p>`) : `<p class="small muted vlp0">${T('Le recyclage s’ouvre au niveau 2 de la Forge.', 'Recycling opens at Forge level 2.')}</p>`;
-    return sec(T('Améliorer', 'Upgrade'), `<p class="small muted vlp0">${T(`Chaque niveau coûte des éclats de forge et de l’Or. Ta Forge permet jusqu’à +${F.forgeCap}${F.forgeDisc ? ', 20 % moins cher' : ''}.`, `Each level costs forge shards and Gold. Your Forge allows up to +${F.forgeCap}${F.forgeDisc ? ', 20% cheaper' : ''}.`)}</p>${weap}${gearRows}`, 'hammer')
-      + sec(T('Boutique de la semaine', 'This week’s shop'), `<p class="small muted vlp0">${T('Armures (PV max au Donjon) et anneaux (critique ou Or de fin de run). Nouveau choix chaque lundi.', 'Armour (max HP in the Dungeon) and rings (crit or end-of-run Gold). New picks every Monday.')}</p>${shopRows}`, 'store')
+    /* Recyclage */
+    const spare = Gear.items().filter(x => !Gear.isWorn(x.id));
+    const recy = F.recycle ? (spare.length ? spare.slice(0, 12).map(x => { const m = V2.recycleMats(x.it, F.recycle); return row(gArt(x.it, 36), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, T(`Rend ${costTxt(m)}`, `Gives back ${costTxt(m)}`), `<button class="btn sm" data-act="gr-recy" data-id="${esc(x.id)}">${T('Recycler', 'Recycle')}</button>`); }).join('') + (spare.length > 12 ? `<button class="btn block" style="margin-top:6px" data-act="gr-open">${T(`Voir les ${spare.length} objets`, `See all ${spare.length} items`)}</button>` : '')
+      : `<p class="small muted vlp0">${T('Rien à recycler : l’équipement porté ne se recycle pas.', 'Nothing to recycle: worn gear can’t be recycled.')}</p>`) : `<p class="small muted vlp0">${T('Le recyclage s’ouvre au niveau 2 de la Forge.', 'Recycling opens at Forge level 2.')}</p>`;
+    return sec(T('Améliorer', 'Upgrade'), `<p class="small muted vlp0">${T(`Chaque niveau coûte des éclats de forge et de l’Or. Ta Forge permet jusqu’à +${F.forgeCap}${F.forgeDisc ? ', 20 % moins cher' : ''}.`, `Each level costs forge shards and Gold. Your Forge allows up to +${F.forgeCap}${F.forgeDisc ? ', 20% cheaper' : ''}.`)}</p>${worn}<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T('Tout l’équipement', 'All gear')}</button>`, 'hammer')
+      + sec(T('Fabrication', 'Crafting'), craft, 'sparkles')
+      + sec(T('Boutique de la semaine', 'This week’s shop'), `<p class="small muted vlp0">${T('Nouveau choix chaque lundi. Chaque objet s’achète une fois.', 'New picks every Monday. Each item can be bought once.')}</p>${shopRows}`, 'store')
       + sec(T('Recyclage', 'Recycling'), recy, 'recycle');
   }
 
@@ -452,38 +478,37 @@ const Village = (() => {
       }
       case 'vl-eqw': closeAll(); eqOpen(); break;
       case 'vl-fgw': { const w = eqCur(); if (w) { closeAll(); fgOpen(w.name); } break; }
-      case 'vl-eqpick': {
-        const slot = b.dataset.slot, L = items(slot), cur0 = I.equipped[slot];
-        modal(`<div class="vlhd">${ic(slot === 'armor' ? 'shield' : 'ring', 22)}<h2>${slot === 'armor' ? T('Armure', 'Armour') : T('Anneau', 'Ring')}</h2><button class="btn sm" data-act="close">${ic('x', 16)}</button></div>
-          ${L.length ? L.map(it => `<button class="vlrow vlpick${it.iid === cur0 ? ' sel' : ''}" data-act="vl-eq" data-slot="${slot}" data-id="${it.iid}">${art(slot === 'armor' ? 'shield' : 'ring', 36)}<span class="vlrt"><b>${esc(gearName(it))}</b><small>${esc(gearStat(it))}</small></span></button>`).join('') + (cur0 ? `<button class="btn block" style="margin-top:8px" data-act="vl-eq" data-slot="${slot}" data-id="">${T('Ne rien porter', 'Wear nothing')}</button>` : '') : `<p class="small muted">${T('Rien pour l’instant : la boutique de la Forge en propose chaque semaine.', 'Nothing yet: the Forge shop has some every week.')}</p>`}`, {id: 'vleq'});
-        break;
-      }
-      case 'vl-eq': I.equipped[b.dataset.slot] = id || ''; save(); closeModal(); rePanel('house'); toast(id ? T('Équipé', 'Equipped') : T('Retiré', 'Removed')); break;
       case 'vl-psave': { const i = b.dataset.i; if (+i > F.presets) break; I.presets['p' + i] = {w: I.equipped.weapon || '', a: I.equipped.armor || '', r: I.equipped.ring || '', f: compSt().act || ''}; refresh('house'); toast(T(`Build ${i} enregistré`, `Build ${i} saved`)); break; }
       case 'vl-pload': {
         const p = I.presets['p' + b.dataset.i]; if (!p) break;
-        if (p.w && shadowArmy().some(x => norm(x.name) === p.w)) I.equipped.weapon = p.w;
+        if (p.w && Gear.exists(p.w)) I.equipped.weapon = p.w;
         I.equipped.armor = p.a && I.armors[p.a] ? p.a : ''; I.equipped.ring = p.r && I.rings[p.r] ? p.r : '';
         if (p.f && compSt().own[p.f]) compSt().act = p.f;
-        refresh('house'); toast(T(`Build ${b.dataset.i} équipé`, `Build ${b.dataset.i} equipped`)); break;
+        RC = {}; refresh('house'); toast(T(`Build ${b.dataset.i} équipé`, `Build ${b.dataset.i} equipped`)); break;
       }
-      case 'vl-gup': {
-        const it = (I.armors[id] && I.armors) || (I.rings[id] && I.rings); if (!it) break;
-        const o = it[id], lvl = +o.lv || 0, c = V2.upCost(lvl, F.forgeDisc); if (lvl >= Math.min(10, F.forgeCap) || !afford(c)) break;
-        pay(c); o.lv = lvl + 1; try { sfx('hammer'); } catch (e) {} refresh('forge'); toast(`${gearName(o)}`); break;
+      /* Phase 3 : améliorer un objet porté, choisir et fabriquer, acheter à la boutique de la semaine */
+      case 'vl-iup': {
+        const x = Gear.items().find(y => y.id === id); if (!x) break;
+        const lvl = +x.it.lv || 0, c = V2.upCost(lvl, F.forgeDisc); if (lvl >= Math.min(10, F.forgeCap) || !afford(c)) break;
+        pay(c); x.it.lv = lvl + 1; try { sfx('hammer'); } catch (e) {} RC = {}; refresh('forge'); toast(Gear.fullName(x.it)); break;
+      }
+      case 'vl-csel': craftSel = k; rePanel('forge'); break;
+      case 'vl-craft': {
+        if (!lv('forge') || V2.itemsOf(S).length >= V2.BAG_MAX) break;
+        const [cs, ct] = CRAFTS.find(([sl, t]) => (t || sl) === craftSel) || CRAFTS[0], core = !!b.dataset.core, hl = heroLv(), c = V2.craftCost(cs, ct, hl, core);
+        if (!afford(c)) break;
+        pay(c); const it = V2.rollItem(Math.random, {slot: cs, type: ct, il: hl, weights: V2.craftWeights(S, core)}), got = Gear.give(it, ['de la Forge', 'from the Forge']);
+        try { sfx('hammer'); } catch (e) {} if (it.r >= 3) confetti(60);
+        refresh('forge'); if (got && got.id) Gear.sheet(got.id); break;
       }
       case 'vl-buy': {
-        const g = V2.GEAR[k], p = g && {gold: g.gold, ore: g.ore}; if (!g || !V2.forgeShop(S, wkKey(new Date())).includes(k) || !afford(p)) break;
-        pay(p); const iid = uid(), bag = g.slot === 'armor' ? I.armors : I.rings; bag[iid] = {k, lv: 0};
-        if (!I.equipped[g.slot]) I.equipped[g.slot] = iid;
-        refresh('forge'); confetti(50); toast(T(`${T(...g.n)} achetée`, `${T(...g.n)} bought`)); break;
-      }
-      case 'vl-recy': {
-        const bag = I.armors[id] ? I.armors : I.rings[id] ? I.rings : null; if (!bag || !F.recycle || [I.equipped.armor, I.equipped.ring].includes(id)) break;
-        const n = V2.recycleValue(bag[id], F.recycle);
-        if (!ask(T(`Recycler ${gearName(bag[id])} contre ${n} éclats de forge ?`, `Recycle ${gearName(bag[id])} for ${n} forge shards?`))) break;
-        delete bag[id]; Object.keys(I.presets).forEach(q => { const P = I.presets[q]; if (P.a === id) P.a = ''; if (P.r === id) P.r = ''; });
-        matAdd('ore', n); refresh('forge'); toast(T(`+${n} éclats de forge`, `+${n} forge shards`)); break;
+        const wk = wkKey(new Date()), o = V2.forgeItems(S, wk, heroLv()).find(x => x.i === +b.dataset.i);
+        if (!o || V2.itemsOf(S).length >= V2.BAG_MAX) break;
+        if (!(S.fshop && S.fshop.w === wk && Array.isArray(S.fshop.b))) S.fshop = {w: wk, b: []};
+        if (S.fshop.b.includes(o.i) || !afford(o.price)) break;
+        pay(o.price); S.fshop.b.push(o.i); const got = Gear.give({...o.it, at: Date.now()}, ['de la Forge', 'from the Forge']);
+        if (got && got.id && !I.equipped[V2.slotOf(o.it)]) I.equipped[V2.slotOf(o.it)] = got.id;
+        RC = {}; refresh('forge'); confetti(50); break;
       }
       case 'vl-brew': {
         const r = V2.RECIPES.find(x => x.id === id), L = lv('alchemy'); if (!r || L < r.lv) break;
@@ -533,6 +558,7 @@ const Village = (() => {
 .vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8}.vlr b{font-variant-numeric:tabular-nums;font-weight:700}.vlr .ico{flex:none;color:#d8c08a}
 .vlmap{position:relative;width:100%;aspect-ratio:1080/1920;overflow:hidden;contain:layout paint;background:#1a1d16}
 .vlmap{aspect-ratio:9/16}
+.vlchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.vlchips button{display:inline-flex;align-items:center;gap:4px;border:1px solid #ffffff22;background:none;color:inherit;border-radius:999px;padding:6px 10px;font-size:12.5px}.vlchips button.on{background:var(--accent);color:#111;font-weight:700;border-color:transparent}
 .vlfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
 .vlbg{display:block;width:100%;height:100%;pointer-events:none;user-select:none}
 .vlly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;opacity:1;transition:opacity .35s ease}
@@ -585,5 +611,5 @@ const Village = (() => {
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, refresh: () => { const el = document.querySelector('#vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();

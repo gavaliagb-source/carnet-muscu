@@ -11,6 +11,13 @@
 - `index.html` « Récompenses de la Guilde : titres, thèmes et cadres », « L'Armurerie », « Guilde+ » (ensembles, carte de héros) ; images `frm/`, `ban/`, `emb/`.
 - `index.html` « Économie v2 (9.188) » : l'XP ne vient que des séances et des records.
 
+## Équipement (Phase 3, 12.23.0)
+- Règles pures dans `runelift-v2.js` : `RAR` (Commun, Peu commun, Rare, Épique, Légendaire ; couleur, multiplicateur), `WTYPE` (Arme lourde [Marteau, Épée lourde, Hache], Dagues, Lance, Arc, Bâton, Épée et bouclier : nom, icône, compétence `atk`, élément `el`, matériau, effets `fx(P)`), puissance `itemPow` = (0,6 + 0,02 × niveau d'objet) × rareté × (1 + 0,08 × amélioration), effets `itemFx` (`wb` dégâts d'arme, `dmg`, `brk`, `crit`, `first`, `bleed`, `poison`, `hp`, `parry`, `pay`).
+- Arme de record : `recItem({el, rk, fl}, niveau)` (élément → type, rang E-D Commun … S Légendaire, niveau d'objet = niveau du héros). Ses dégâts restent ceux du record (`wpInfo().bon`), seuls les effets de type s'ajoutent (`gearFx(s, now, {weapon})` enlève `wb`).
+- `gear.js` : écran Équipement (`Gear.open(slot)`, onglets `data-gt`, jamais `data-tab` qui change d'onglet de l'appli), fiche (`Gear.sheet(id)` : équiper, améliorer, vendre, recycler, comparaison), butin `Gear.dungeon(run)` et `Gear.raid()`, `Gear.give(item)` (sac de 60 : au-delà, vendu tout de suite). Actions `gr-…` (dispatch dans `onClickAct`).
+- `eqCur()` rend une arme de butin `{name, key, loot, item, el, rk, fl, bon}` ; `wpInfo`, `wpType` (au raid, Bâton et Épée et bouclier frappent comme l'Épée), `wpArt`, `fgLv` la reconnaissent.
+- Migration : `migrateItems` (appelée par `migrateToV2`) donne aux anciennes armures et anneaux une rareté et un niveau d'objet qui gardent au moins leur ancien bonus.
+
 ## Points d'entrée
 - Vues : `vGHero`, `vGSeason`, `vGArmory`, `vShadows`.
 
@@ -21,4 +28,4 @@
 - Économie : achats et coffres donnent armes et cosmétiques.
 
 ## Tests
-- `tests/runelift-v2.test.js`, `tests/v2-browser.js`, `tests/ux.test.js`, `tests/ux-browser.js`, `tests/raid-tactics.test.js` (talents), `tests/en-scan.js`.
+- `tests/gear.test.js` (objets, butin, sac, migration, moteur), `tests/village-browser.js` (Forge, écran Équipement, fiche du Donjon), `tests/runelift-v2.test.js`, `tests/v2-browser.js`, `tests/ux.test.js`, `tests/ux-browser.js`, `tests/raid-tactics.test.js` (talents), `tests/en-scan.js`.

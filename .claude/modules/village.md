@@ -36,6 +36,10 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Positions en fraction de la carte : `FALLS` (cascade centrale, chute sous le pont, petite chute à gauche ; filets vers le bas), `POOLS` (bassins et rivière : reflets qui suivent le courant). L'eau est dessinée dans un canvas à part puis découpée (`destination-in`) par `assets/village/layers/water_mask_r{N}.webp`, N = niveau affiché du Refuge (son toit couvre la rivière). Masque = pixels d'eau (teinte 85-115 HSV ou écume claire) présents sur les scènes de jour été/printemps/automne de tous les niveaux, nettoyé puis flouté (bords fondus). Si les scènes changent de cadrage, refaire les masques et remesurer.
 - `Village._fx()` (tests) : `run`, `th`, `n`, `amb` (flocons + feuilles), `water` (masque chargé), `mask`, `frames`.
 
+## Maison et Forge (Phase 3, 12.23.0)
+- Maison : équipement actif par emplacement (`Gear.worn`), bouton « Tout l’équipement », builds qui gardent aussi les objets de butin (`Gear.exists`, `Gear.nameOfId`).
+- Forge : amélioration des objets portés (`vl-iup`, `upCost`), fabrication (`vl-csel`, `vl-craft` : `craftCost`, `craftWeights` selon le niveau de Forge, `data-core` = 1 Cœur de raid pour Épique ou mieux), boutique de la semaine en objets (`forgeItems`, un achat par objet et par semaine dans `S.fshop`), recyclage (`gr-recy`, `recycleMats`). `Village.refresh()` remet à jour le bâtiment ouvert.
+
 ## Mode test
 - Avec `S.settings.lab` (7 touches sur la version) : barre dans le bandeau collant `.vltop` : `Réel | Niv. 0…5 | Mix` (4 mélanges `MIXES`, le 1er = Forge 5 et le reste en ruines) + chantier, et en 2e ligne `Auto | Jour | Nuit | Anim: ON/OFF`, 3e ligne saisons. `preview` (`lv`, `mix`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.
 
