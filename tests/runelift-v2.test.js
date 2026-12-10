@@ -36,7 +36,7 @@ test('migrateToV2 : un ancien compte passe en v2 sans rien perdre', () => {
   assert.deepEqual(s.inv.equipped, {weapon: 'squat', armor: '', ring: ''});
   assert.deepEqual([s.inv.armors, s.inv.rings, s.inv.presets], [{}, {}, {}]);
   /* Village : Maison au niveau 1, les autres à 0 ou 1 selon ce que le joueur a déjà */
-  assert.deepEqual(s.village, {house: 1, forge: 1, alchemy: 1, runes: 0, sanctuary: 1, refuge: 1, monument: 1});
+  assert.deepEqual(s.village, {house: 0, forge: 0, alchemy: 0, runes: 0, sanctuary: 0, refuge: 0, monument: 0}, 'tout le monde commence en ruines');
   /* Familiers : créature actuelle gardée, cœurs → XP et niveau */
   assert.equal(s.familiars.active, 'ours');
   assert.deepEqual(Object.keys(s.familiars.list).sort(), ['ours', 'panda']);
@@ -59,7 +59,7 @@ test('migrateToV2 : la relancer ne change plus rien (idempotente)', () => {
 test('migrateToV2 : un compte neuf, et ce qu’un ancien appareil renvoie après coup', () => {
   const fresh = V2.migrateToV2({settings: {}, history: [], routines: []}, {oreLeft: () => 0, heroLevel: 1});
   assert.deepEqual(fresh.mats, {ore: 0, wood: 0, herb: 0, raidCore: 0, soulStone: 0});
-  assert.deepEqual(fresh.village, {house: 1, forge: 0, alchemy: 0, runes: 0, sanctuary: 0, refuge: 0, monument: 0});
+  assert.deepEqual(fresh.village, {house: 0, forge: 0, alchemy: 0, runes: 0, sanctuary: 0, refuge: 0, monument: 0});
   assert.deepEqual(fresh.familiars, {list: {}, active: ''});
   /* Un appareil pas encore à jour gagne une Pierre, forge une arme et change d'arme : rien n'est perdu ni compté deux fois */
   const s = V2.migrateToV2(oldAccount(), ctx);

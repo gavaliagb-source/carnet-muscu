@@ -37,7 +37,7 @@ const old = now => ({
     /* 12 séances × 10 séries = 120 éclats + 3 d'encens − 20 dépensés */
     assert.deepEqual(first.mats, {ore: 103, wood: 0, herb: 0, raidCore: 0, soulStone: 2});
     assert.ok(first.gold >= 900, 'aucun Or perdu (les médailles déjà gagnées peuvent en ajouter au premier lancement)'); assert.equal(first.sessions, 12);
-    assert.deepEqual(first.village, {house: 1, forge: 1, alchemy: 1, runes: 0, sanctuary: 0, refuge: 1, monument: 0});
+    assert.deepEqual(first.village, {house: 0, forge: 0, alchemy: 0, runes: 0, sanctuary: 0, refuge: 0, monument: 0}, 'tout le monde commence en ruines');
     assert.deepEqual([first.weapon, first.forged, first.bag, first.emblem], ['squat (barre)', 1, 1, 'phoenix']);
     assert.deepEqual([first.dead, first.stones], [[], false]);
     assert.deepEqual(first.comp, {h: 70, n: 'kiwi'});
@@ -81,7 +81,10 @@ const old = now => ({
 
     /* Forge et Pierre d'oubli lisent les nouveaux champs */
     const forge = await page.evaluate(() => {
-      const w = shadowArmy()[0], n = norm(w.name), l0 = fgLv(w.name), cost = fgCost(l0), ore0 = S.mats.ore; fakeAct('fg-up', {n}); closeAll();
+      const w = shadowArmy()[0], n = norm(w.name), l0 = fgLv(w.name);
+      const blocked = fgCap() === 0; fakeAct('fg-up', {n}); closeAll(); const still = fgLv(w.name) === l0;
+      S.village.forge = 1; /* sans Forge construite, pas d'amélioration */
+      const cost = fgCost(l0), ore0 = S.mats.ore; fakeAct('fg-up', {n}); closeAll(); if (!blocked || !still) return ['forge 0 non bloquée'];
       return [ore0 - S.mats.ore === cost, fgLv(w.name) - l0, S.inv.weapons[n].lv === l0 + 1, treeResetTxt(attrSt())];
     });
     assert.deepEqual(forge.slice(0, 3), [true, 1, true]);

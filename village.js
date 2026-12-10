@@ -3,10 +3,14 @@
    Il utilise les outils de index.html (T, ic, modal, S, save…) : il ne s'exécute qu'après leur chargement. */
 const Village = (() => {
   const V2 = RuneliftV2;
-  /* Carte en calques (12.20.5) : un fond où tout est en ruines (niveau 0), puis un calque plein cadre par bâtiment de niveau 1 à 5.
+  /* Carte en calques (12.20.6) : un fond où tout est en ruines (niveau 0), puis un calque plein cadre par bâtiment de niveau 1 à 5, en version Jour ou Nuit.
      Copie de assets/village/layers/manifest.json (vérifiée par les tests) : profondeur et repère cliquable en % ;
      HIT = zone cliquable autour du bâtiment (x, y, largeur, hauteur en %), mesurée sur les calques. */
-  const LAYERS = 'assets/village/layers/', BASE = LAYERS + 'base_stage0.webp', LEVELS = [0, 1, 2, 3, 4, 5];
+  const LAYERS = 'assets/village/layers/', LEVELS = [0, 1, 2, 3, 4, 5];
+  const THEMES = {
+    day: {base: 'assets/village/layers/base_stage0.webp', layerPattern: 'assets/village/layers/{id}_lvl{lvl}.webp'},
+    night: {base: 'assets/village/layers/night/base_stage0.webp', layerPattern: 'assets/village/layers/night/{id}_lvl{lvl}.webp'}
+  };
   const MAN = {
     monument: {z: 1, pin: {x: 55, y: 28}}, sanctuary: {z: 2, pin: {x: 22, y: 43}}, runes: {z: 2, pin: {x: 82, y: 44}},
     forge: {z: 3, pin: {x: 24, y: 63}}, alchemy: {z: 3, pin: {x: 79, y: 65}}, house: {z: 4, pin: {x: 23, y: 89}}, refuge: {z: 4, pin: {x: 80, y: 91}}
@@ -24,10 +28,13 @@ const Village = (() => {
   const heroLv = () => { try { return hunter().lvl; } catch (e) { return 1; } };
   const check = id => V2.buildCheck(S, id, {heroLevel: heroLv(), gold: goldN()});
   const img = (id, l) => `assets/village/${id}_niv${Math.max(1, Math.min(5, l))}.webp`; /* illustration seule, pour les fiches */
-  const layer = (id, l) => `${LAYERS}${id}_lvl${l}.webp`;
+  /* Jour de 6 h à 19 h 59 (heure de l'appareil), nuit de 20 h à 5 h 59 ; le mode test peut forcer l'un ou l'autre */
+  const nightOf = (d = new Date()) => d.getHours() < 6 || d.getHours() >= 20;
+  const theme = (d = new Date()) => preview.amb !== 'auto' ? preview.amb : nightOf(d) ? 'night' : 'day';
+  const layer = (id, l, th = theme()) => THEMES[th].layerPattern.replace('{id}', id).replace('{lvl}', l);
   const resIc = (k, sz = 16) => ic(RES.find(r => r[0] === k)[1], sz);
   /* Mode test : niveau affiché (un nombre pour tous, ou un mélange par bâtiment), jamais enregistré */
-  const preview = {lv: null, mix: -1};
+  const preview = {lv: null, mix: -1, amb: 'auto'};
   const MIXES = [
     {forge: 5, monument: 0, sanctuary: 0, runes: 0, alchemy: 0, house: 0, refuge: 0},
     {forge: 5},
@@ -46,7 +53,7 @@ const Village = (() => {
   function resBar() {
     return `<div class="vlres" role="list" aria-label="${T('Ressources', 'Resources')}">${RES.map(([k]) => `<span class="vlr" role="listitem" title="${esc(resName(k))}">${resIc(k, 15)}<b data-vlres="${k}">${fmt(have(k))}</b></span>`).join('')}</div>`;
   }
-  const lyr = (id, L) => L >= 1 ? `<img class="vlly" data-ly="${id}" data-lv="${L}" src="${layer(id, L)}" alt="" draggable="false" decoding="async" style="z-index:${MAN[id].z}">` : '';
+  const lyr = (id, L, th = theme()) => L >= 1 ? `<img class="vlly" data-ly="${id}" data-lv="${L}" src="${layer(id, L, th)}" alt="" draggable="false" decoding="async" style="z-index:${MAN[id].z}">` : '';
   /* Zone cliquable autour du bâtiment (+ voile s'il est encore à construire) */
   function hit(id) {
     const L = shownLv(id), h = HIT[id];
@@ -61,14 +68,36 @@ const Village = (() => {
     css();
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
-    if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1});
-    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap"><img class="vlbg" src="${BASE}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id))).join('')}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}</div>
+    if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto'});
+    const th = theme(); watch();
+    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}</div>
       <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
   function devBar() {
     const b = (l, t) => `<button data-act="vl-dev" data-l="${l}" class="${(l === 'r' ? !demoOn() : preview.mix < 0 && preview.lv === l) ? 'on' : ''}">${t}</button>`;
-    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}"><div>${b('r', T('Réel', 'Real'))}${LEVELS.map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-dev" data-l="mix" class="${preview.mix >= 0 ? 'on' : ''}">${preview.mix >= 0 ? `Mix ${preview.mix + 1}/${MIXES.length}` : 'Mix'}</button><button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div></div>`;
+    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}"><div>${b('r', T('Réel', 'Real'))}${LEVELS.map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-dev" data-l="mix" class="${preview.mix >= 0 ? 'on' : ''}">${preview.mix >= 0 ? `Mix ${preview.mix + 1}/${MIXES.length}` : 'Mix'}</button><button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div><div>${['auto', 'day', 'night'].map(a => `<button data-act="vl-dev" data-amb="${a}" class="${preview.amb === a ? 'on' : ''}">${{auto: 'Auto', day: T('Jour', 'Day'), night: T('Nuit', 'Night')}[a]}</button>`).join('')}</div></div>`;
+  }
+  /* Changement Jour ↔ Nuit : l'ancienne image s'efface en fondu par-dessus la nouvelle (jamais d'écran vide) */
+  function swapTheme() {
+    const old = document.querySelector('#app .vlmap'); if (!old) { render(); return; }
+    const ghost = document.createElement('div'); ghost.className = 'vlfade';
+    old.querySelectorAll('.vlbg, .vlly').forEach(im => { const c = im.cloneNode(); c.classList.remove('vlin', 'vlflash', 'vlwork'); ghost.appendChild(c); });
+    render();
+    const map = document.querySelector('#app .vlmap'); if (!map) return;
+    map.appendChild(ghost);
+    requestAnimationFrame(() => requestAnimationFrame(() => ghost.classList.add('out')));
+    setTimeout(() => ghost.remove(), 700);
+  }
+  /* En mode Auto, la carte passe d'elle-même au thème de l'heure (vérifié chaque minute, seulement quand le Village est affiché) */
+  let clock = 0;
+  function watch() {
+    if (clock) return;
+    clock = setInterval(() => {
+      const map = document.querySelector('#app .vlmap');
+      if (!map || cur().v !== 'village') { clearInterval(clock); clock = 0; return; }
+      if (!busy.id && !document.querySelector('.modal') && map.dataset.theme !== theme()) swapTheme();
+    }, 60e3);
   }
   const header = () => ib(T('Le Village', 'The Village'), T(
     'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
@@ -285,14 +314,15 @@ const Village = (() => {
       case 'vl-build': doBuild(id); break;
       case 'vl-dev': {
         if (!S.settings.lab || busy.id) break;
+        if (b.dataset.amb) { preview.amb = b.dataset.amb; swapTheme(); break; }
         const l = b.dataset.l;
         if (l === 'mix') { preview.mix = (preview.mix + 1) % MIXES.length; preview.lv = null; } else { preview.mix = -1; preview.lv = l === 'r' ? null : +l; }
         render(); break;
       }
       case 'vl-devanim': {
         if (!S.settings.lab || busy.id) break;
-        const from = shownLv('forge'), to = from >= 5 ? 2 : from + 1;
-        if (from >= 5) { preview.mix = -1; preview.lv = 1; render(); } else if (!demoOn()) { preview.lv = from; render(); }
+        const from = shownLv('forge'), to = from >= 5 ? 1 : from + 1;
+        if (from >= 5) { preview.mix = -1; preview.lv = 0; render(); } else if (!demoOn()) { preview.lv = from; render(); }
         animate('forge', to, true); break;
       }
       case 'vl-eqw': closeAll(); eqOpen(); break;
@@ -381,6 +411,7 @@ const Village = (() => {
 .vlbg{display:block;width:100%;height:100%;pointer-events:none;user-select:none}
 .vlly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;opacity:1;transition:opacity .35s ease}
 .vlly.vlin{opacity:0}
+.vlfade{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:1;transition:opacity .45s ease}.vlfade.out{opacity:0}.vlfade>img{position:absolute;inset:0;width:100%;height:100%}
 .vlly.vlflash{animation:vlflash .9s ease-out}
 @keyframes vlflash{0%{filter:brightness(2) sepia(.8) saturate(2.5) drop-shadow(0 0 14px #ffd27a)}100%{filter:none}}
 .vlly.vlwork{animation:vlshake .26s linear infinite;filter:brightness(.6) saturate(.6)}
@@ -428,5 +459,5 @@ const Village = (() => {
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, MAN, BASE, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, THEMES, theme, nightOf, MAN, BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();

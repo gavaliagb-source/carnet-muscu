@@ -70,7 +70,7 @@
     }
     if (typeof s.eq === 'string' && s.eq) I.equipped.weapon = s.eq;
     delete s.eq; delete s.forge;
-    /* Village : 7 bâtiments, niveau 0 à 5. La Maison existe toujours ; les autres ouvrent au niveau 1 selon ce que le joueur a déjà. */
+    /* Village : 7 bâtiments, niveau 0 à 5. Tout le monde commence en ruines (niveau 0) et construit lui-même. */
     const V = s.village = obj(s.village) ? s.village : {};
     for (const k of BUILDINGS) V[k] = Math.min(BUILD_MAX, int(V[k]));
     const level = int(ctx.heroLevel), has = v => Array.isArray(v) ? v.length > 0 : obj(v) && Object.keys(v).length > 0;
@@ -84,10 +84,13 @@
       refuge: obj(s.comp) && has(s.comp.own),
       monument: has(s.prestige) || has(s.raidLoot)
     };
-    for (const k of BUILDINGS) if (open[k] && V[k] < 1) V[k] = 1;
-    /* Phase 2 : la Forge plafonne les améliorations ; une arme déjà forgée garde de quoi continuer */
-    const top = Math.max(0, ...Object.values(I.weapons).map(w => int(w && w.lv)));
-    if (top) V.forge = Math.max(V.forge, forgeFor(top));
+    /* 12.19 à 12.20.5 donnaient d'office le niveau 1 (et la Forge selon les armes forgées) : une seule fois, ces niveaux
+       offerts reviennent à 0 ; un niveau payé au-dessus reste. */
+    if (!(obj(s.v2) && s.v2.v0)) {
+      const top = Math.max(0, ...Object.values(I.weapons).map(w => int(w && w.lv)));
+      const auto = k => Math.max(open[k] ? 1 : 0, k === 'forge' && top ? forgeFor(top) : 0);
+      for (const k of BUILDINGS) if (V[k] <= auto(k)) V[k] = 0;
+    }
     /* Familiers : les cœurs deviennent de l'XP (la créature actuelle et son nom ne changent pas) */
     famSync(s);
     /* Cosmétiques : anciens identifiants d'emblème (émojis) vers les noms */
@@ -102,6 +105,7 @@
     delete s.raidW; delete s.tal;
     if (s.eco2) { delete s.frag; delete s.frags; }
     if (first) s.v2 = {t: new Date(ctx.now || Date.now()).toISOString(), n: 1};
+    s.v2.v0 = 1;
     return s;
   }
 

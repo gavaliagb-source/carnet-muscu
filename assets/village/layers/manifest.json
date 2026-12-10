@@ -1,9 +1,19 @@
 {
-  "version": 2,
+  "version": 3,
   "aspectRatio": "9:16",
   "width": 1080,
   "height": 1920,
   "base": "assets/village/layers/base_stage0.webp",
+  "themes": {
+    "day": {
+      "base": "assets/village/layers/base_stage0.webp",
+      "layerPattern": "assets/village/layers/{id}_lvl{lvl}.webp"
+    },
+    "night": {
+      "base": "assets/village/layers/night/base_stage0.webp",
+      "layerPattern": "assets/village/layers/night/{id}_lvl{lvl}.webp"
+    }
+  },
   "buildings": {
     "monument": {
       "zIndex": 1,

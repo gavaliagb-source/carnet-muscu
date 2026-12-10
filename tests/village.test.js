@@ -65,12 +65,17 @@ test('effets des niveaux : Forge, Atelier, Refuge, Maison, Monument', () => {
   for (const id of V2.BUILDINGS) for (let l = 1; l <= 5; l++) assert.ok(V2.BEN[id][l][0] && V2.BEN[id][l][1], id + l);
 });
 
-test('une arme déjà forgée garde une Forge assez haute (migration)', () => {
-  const s = V2.migrateToV2({settings: {}, history: [], forge: {lv: {squat: 7}}}, {oreLeft: 0, heroLevel: 20});
-  assert.equal(s.village.forge, 3);
-  assert.equal(V2.fx(s).forgeCap, 8);
+test('tout le monde repart du niveau 0 ; seuls les niveaux payés restent (12.20.6)', () => {
+  /* compte de la 12.20.5 : niveaux offerts d'office (Maison 1, Forge 3 pour une arme +7, Refuge 1) et un niveau payé (Maison 2) */
+  const old = {settings: {}, history: [], inv: {weapons: {squat: {lv: 7}}}, comp: {own: {ours: {h: 1}}}, v2: {t: '2026-12-09T00:00:00.000Z', n: 1},
+    village: {house: 2, forge: 3, alchemy: 0, runes: 0, sanctuary: 0, refuge: 1, monument: 0}};
+  const s = V2.migrateToV2(old, {heroLevel: 20});
+  assert.deepEqual(s.village, {house: 2, forge: 0, alchemy: 0, runes: 0, sanctuary: 0, refuge: 0, monument: 0});
+  assert.equal(s.v2.v0, 1);
+  assert.equal(s.inv.weapons.squat.lv, 7, 'l’arme garde son niveau');
+  assert.equal(V2.fx(s).forgeCap, 0, 'il faut construire la Forge pour continuer');
   s.village.forge = 1; V2.migrateToV2(s, {heroLevel: 20});
-  assert.equal(s.village.forge, 3, 'jamais en dessous');
+  assert.equal(s.village.forge, 1, 'une seule fois : une construction faite ensuite reste');
 });
 
 test('équipement, Runes et bénédiction : bonus au Donjon', () => {
@@ -130,15 +135,18 @@ test('recettes et bénédictions débloquées par niveau', () => {
 
 test('images du Village : fond et calques plein cadre, illustrations des fiches', () => {
   const dir = path.join(__dirname, '../assets/village'), man = require('../assets/village/layers/manifest.json');
-  assert.equal(man.version, 2); assert.equal(man.base, 'assets/village/layers/base_stage0.webp');
+  assert.equal(man.version, 3); assert.equal(man.base, 'assets/village/layers/base_stage0.webp');
+  assert.deepEqual(man.themes, {day: {base: 'assets/village/layers/base_stage0.webp', layerPattern: 'assets/village/layers/{id}_lvl{lvl}.webp'}, night: {base: 'assets/village/layers/night/base_stage0.webp', layerPattern: 'assets/village/layers/night/{id}_lvl{lvl}.webp'}});
+  const vsrc = fs.readFileSync(path.join(__dirname, '../village.js'), 'utf8');
+  for (const th of ['day', 'night']) for (const k of ['base', 'layerPattern']) assert.ok(vsrc.includes(`'${man.themes[th][k]}'`), `copie du manifeste : ${th}.${k}`);
   for (const b of Object.values(man.buildings)) assert.deepEqual(b.levels, [0, 1, 2, 3, 4, 5]);
   assert.equal(fs.existsSync(path.join(dir, 'layers/base_stage1.webp')), false, 'ancien fond retiré');
   assert.deepEqual(Object.keys(man.buildings).sort(), [...V2.BUILDINGS].sort());
-  const layers = ['layers/base_stage0.webp', ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `layers/${id}_lvl${l}.webp`))];
+  const layers = ['day', 'night'].flatMap(th => [man.themes[th].base, ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => man.themes[th].layerPattern.replace('{id}', id).replace('{lvl}', l)))]).map(f => f.replace('assets/village/', ''));
   const sheets = V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `${id}_niv${l}.webp`));
   let total = 0;
   for (const f of [...layers, ...sheets]) { const st = fs.statSync(path.join(dir, f)); total += st.size; assert.ok(st.size < 520e3, f); }
-  assert.ok(total < 6e6, 'moins de 6 Mo en tout');
+  assert.ok(total < 9e6, 'moins de 9 Mo en tout (un seul thème chargé à la fois)');
   for (const [id, b] of Object.entries(man.buildings)) { assert.ok(b.zIndex >= 1 && b.zIndex <= 4, id); assert.ok(b.pin.x > 0 && b.pin.x < 100 && b.pin.y > 0 && b.pin.y < 100, id); }
   assert.equal(fs.readdirSync(dir).filter(f => f.startsWith('village-terrain')).length, 0, 'anciennes cartes retirées');
   const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
