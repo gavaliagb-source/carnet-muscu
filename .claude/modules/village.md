@@ -22,6 +22,10 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 ## Tests
 - `tests/village.test.js` (coûts, prérequis, effets, migration de la Forge, équipement et moteur du Donjon, boutique, recyclage, bonus d'activité, images), `tests/village-browser.js` (carte 9:16, niveaux 0 à 5, construction animée, 7 intérieurs et leurs actions, anglais).
 
+## Carte plate en essai (12.20.3)
+- `FLAT_TEST = true` (`village.js`) : seule `village-terrain.webp` est affichée, rangée des saisons masquée, la nuit ne vient que du mode test. Les 10 cartes de saison (12.20.2) ont un autre tracé : ne pas les réactiver telles quelles.
+- Étiquettes : calque `.vltags` (z-index 100, au-dessus des bâtiments, sous le bandeau `.vltop`).
+
 ## Mode test
 - Avec `S.settings.lab` (7 touches sur la version) : barre au-dessus de la carte : `Réel | Niv. 0…5` + chantier, `Auto | Jour | Nuit`, `Auto | Printemps | Été | Automne | Hiver`. `preview` (`lv`, `amb`, `season`) (dans `village.js`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.
 

@@ -5,13 +5,13 @@ const Village = (() => {
   const V2 = RuneliftV2;
   /* Pied de chaque bâtiment sur la carte (en % de la carte) et largeur de l'image (en % de la carte). */
   const POS = {
-    monument: {x: 52, y: 23, w: 44},
-    sanctuary: {x: 26, y: 45.5, w: 38},
-    runes: {x: 77, y: 37, w: 37},
-    forge: {x: 26, y: 68.7, w: 39},
-    alchemy: {x: 73, y: 57.5, w: 35},
-    house: {x: 24, y: 94, w: 38},
-    refuge: {x: 73, y: 86.3, w: 42}
+    monument: {x: 50, y: 26, w: 44},
+    sanctuary: {x: 20, y: 41.5, w: 36},
+    runes: {x: 79, y: 39.5, w: 36},
+    forge: {x: 20, y: 63, w: 36},
+    alchemy: {x: 79, y: 64, w: 36},
+    house: {x: 20, y: 83, w: 36},
+    refuge: {x: 79, y: 85.5, w: 36}
   };
   const ORDER = ['monument', 'sanctuary', 'runes', 'forge', 'alchemy', 'house', 'refuge'];
   const ICON = {house: 'home', refuge: 'paw', forge: 'hammer', alchemy: 'flask', sanctuary: 'sparkles', runes: 'gem', monument: 'castle'};
@@ -27,7 +27,10 @@ const Village = (() => {
   const SEASONS = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
   const seasonOf = (d = new Date()) => SEASONS[d.getMonth()];
   const nightOf = (d = new Date()) => d.getHours() < 6 || d.getHours() >= 20;
+  /* Test de la carte plate (12.20.3) : une seule carte, village-terrain.webp, tant que la base n'est pas validée */
+  const FLAT_TEST = true;
   function ambiance(d = new Date()) {
+    if (FLAT_TEST) { const night = preview.amb === 'night'; return {season: 'base', night, src: 'assets/village/village-terrain.webp', fallback: 'assets/village/village-terrain.webp'}; }
     const season = preview.season !== 'auto' ? preview.season : seasonOf(d), night = preview.amb !== 'auto' ? preview.amb === 'night' : nightOf(d);
     return {season, night, src: `assets/village/village-terrain-${season}-${night ? 'night' : 'day'}.webp`, fallback: `assets/village/village-terrain${night ? '-night' : ''}.webp`};
   }
@@ -44,8 +47,13 @@ const Village = (() => {
   function bld(id) {
     const demo = preview.lv != null, L = demo ? preview.lv : lv(id), c = check(id), p = POS[id], up = !demo && !!(c && c.ok);
     return `<button class="vlb${L ? '' : ' ruin'}${up ? ' up' : ''}${p.x > 70 ? ' tr' : p.x < 30 ? ' tl' : ''}" data-act="vl-open" data-id="${id}" data-lv="${L}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;z-index:${Math.round(p.y)}" aria-label="${esc(name(id))}, ${L ? T(`niveau ${L}`, `level ${L}`) : T('à construire', 'to build')}">
-      <img src="${img(id, L || 1)}" alt="" draggable="false" decoding="async">
-      <span class="vltag"><b>${esc(name(id))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? `<span class="vlup" aria-label="${T('Amélioration possible', 'Upgrade available')}">${ic('upc', 11)}</span>` : ''}</span></button>`;
+      <img src="${img(id, L || 1)}" alt="" draggable="false" decoding="async"></button>`;
+  }
+  /* Étiquettes dans leur propre calque, toujours au-dessus des toits voisins */
+  function tag(id) {
+    const demo = preview.lv != null, L = demo ? preview.lv : lv(id), c = check(id), p = POS[id], up = !demo && !!(c && c.ok);
+    const side = p.x > 70 ? `right:${(100 - p.x - p.w / 2 + 3).toFixed(1)}%` : p.x < 30 ? `left:${(p.x - p.w / 2 + 3).toFixed(1)}%` : `left:${p.x}%`;
+    return `<span class="vltag${L ? '' : ' ruin'}${p.x > 70 || p.x < 30 ? ' side' : ''}" data-tag="${id}" style="${side};top:${p.y}%"><b>${esc(name(id))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? `<span class="vlup" aria-label="${T('Amélioration possible', 'Upgrade available')}">${ic('upc', 11)}</span>` : ''}</span>`;
   }
   function view() {
     css();
@@ -53,7 +61,7 @@ const Village = (() => {
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, amb: 'auto', season: 'auto'});
     const amb = ambiance();
-    return `<div class="vlw">${resBar()}${S.settings.lab ? devBar() : ''}<div class="vlmap${amb.night ? ' vlnight' : ''}" data-season="${amb.season}" data-time="${amb.night ? 'night' : 'day'}"><img class="vlbg" src="${amb.src}" alt="" draggable="false" decoding="async" onerror="this.onerror=null;this.src='${amb.fallback}'">${ORDER.map(bld).join('')}</div>
+    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap${amb.night ? ' vlnight' : ''}" data-season="${amb.season}" data-time="${amb.night ? 'night' : 'day'}"><img class="vlbg" src="${amb.src}" alt="" draggable="false" decoding="async" onerror="this.onerror=null;this.src='${amb.fallback}'">${ORDER.map(bld).join('')}<div class="vltags">${ORDER.map(tag).join('')}</div></div>
       <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : voir les 7 bâtiments à un niveau donné et rejouer le chantier, sans toucher au compte */
@@ -63,7 +71,7 @@ const Village = (() => {
     return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}">
       <div>${b('r', T('Réel', 'Real'))}${[0, 1, 2, 3, 4, 5].map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div>
       <div>${o('amb', 'auto', 'Auto')}${o('amb', 'day', T('Jour', 'Day'))}${o('amb', 'night', T('Nuit', 'Night'))}</div>
-      <div>${o('season', 'auto', 'Auto')}${o('season', 'spring', T('Printemps', 'Spring'))}${o('season', 'summer', T('Été', 'Summer'))}${o('season', 'autumn', T('Automne', 'Autumn'))}${o('season', 'winter', T('Hiver', 'Winter'))}</div></div>`;
+      ${FLAT_TEST ? `<div class="vldevn">${T('Carte plate en test : saisons coupées', 'Flat map test: seasons off')}</div>` : `<div>${o('season', 'auto', 'Auto')}${o('season', 'spring', T('Printemps', 'Spring'))}${o('season', 'summer', T('Été', 'Summer'))}${o('season', 'autumn', T('Automne', 'Autumn'))}${o('season', 'winter', T('Hiver', 'Winter'))}</div>`}</div>`;
   }
   const header = () => ib(T('Le Village', 'The Village'), T(
     'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
@@ -119,7 +127,7 @@ const Village = (() => {
       const im = el.querySelector('img'); if (im) im.src = img(id, L);
       el.classList.remove('vlwork', 'ruin', 'up'); el.classList.add('vlgrow'); el.dataset.lv = L;
       const sc = el.querySelector('.vlscaf'); if (sc) sc.remove();
-      const tag = el.querySelector('.vltag i'); if (tag) tag.textContent = T(`Niv. ${L}`, `Lv. ${L}`);
+      const tg = document.querySelector(`#app .vltag[data-tag="${id}"]`); if (tg) { tg.classList.remove('ruin'); const i = tg.querySelector('i'); if (i) i.textContent = T(`Niv. ${L}`, `Lv. ${L}`); const u = tg.querySelector('.vlup'); if (u) u.remove(); }
       document.querySelectorAll('#app [data-vlres]').forEach(b => { b.textContent = fmt(have(b.dataset.vlres)); });
       setTimeout(() => { el.classList.remove('vlgrow'); done(); }, 900);
     }, 1600);
@@ -359,9 +367,10 @@ const Village = (() => {
     const st = document.createElement('style'); st.id = 'vlcss';
     st.textContent = `
 .vlw{margin:-16px -16px 0;position:relative}
-.vlres{position:sticky;top:var(--hdh,56px);z-index:120;display:flex;gap:4px;justify-content:space-between;padding:7px 8px;background:color-mix(in srgb,#0b0d12 82%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #ffffff14}
-.vldev{margin:6px auto;width:max-content;max-width:calc(100% - 12px);display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px;border-radius:14px;background:rgba(12,14,18,.82);border:1px solid rgba(201,168,106,.35);box-shadow:0 2px 10px rgba(0,0,0,.5)}
-.vldev>div{display:flex;gap:2px}.vldev button{border:0;background:none;color:#cfc6b2;font-size:10px;white-space:nowrap;padding:4px 5px;border-radius:999px;display:inline-flex;align-items:center}.vldev button.on{background:var(--accent);color:#111;font-weight:700}
+.vltop{position:sticky;top:var(--hdh,56px);z-index:120;background:color-mix(in srgb,#0b0d12 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.vlres{display:flex;gap:4px;justify-content:space-between;padding:7px 8px;background:color-mix(in srgb,#0b0d12 82%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #ffffff14}
+.vldev{margin:0 auto 6px;width:max-content;max-width:calc(100% - 8px);display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px;border-radius:14px;background:rgba(12,14,18,.82);border:1px solid rgba(201,168,106,.35);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.vldev>div{display:flex;gap:1px;max-width:100%;overflow-x:auto;scrollbar-width:none}.vldevn{font-size:10px;color:#9a917e;padding:2px 6px}.vldev button{border:0;background:none;color:#cfc6b2;font-size:10px;white-space:nowrap;padding:4px 5px;border-radius:999px;display:inline-flex;align-items:center}.vldev button.on{background:var(--accent);color:#111;font-weight:700}
 .vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8}.vlr b{font-variant-numeric:tabular-nums;font-weight:700}.vlr .ico{flex:none;color:#d8c08a}
 .vlmap{position:relative;width:100%;aspect-ratio:1080/1920;overflow:hidden;contain:layout paint;background:#1a1d16}
 .vlbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
@@ -371,10 +380,11 @@ const Village = (() => {
 .vlb::before{content:'';position:absolute;left:16%;right:16%;bottom:5%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,.25) 60%,transparent);pointer-events:none}
 .vlb:active img{transform:scale(.97)}
 .vlb.ruin img{filter:grayscale(1) brightness(.8) contrast(.85) drop-shadow(0 4px 6px rgba(0,0,0,.55));opacity:.5}.vlb.ruin::before{opacity:.5}
-.vlb.tr .vltag{left:auto;right:4%;transform:none}.vlb.tl .vltag{left:4%;transform:none}
-.vltag{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;white-space:nowrap;padding:1px 6px;border-radius:999px;background:rgba(12,14,18,.78);border:1px solid rgba(201,168,106,.42);color:#efe6d0;font-size:9.5px;line-height:1.35;letter-spacing:.01em;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.vltags{position:absolute;inset:0;z-index:100;pointer-events:none}
+.vltag{position:absolute;transform:translate(-50%,-135%);display:flex;align-items:center;gap:4px;white-space:nowrap;padding:1px 6px;border-radius:999px;background:rgba(12,14,18,.78);border:1px solid rgba(201,168,106,.42);color:#efe6d0;font-size:9.5px;line-height:1.35;letter-spacing:.01em;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .vltag b{font-weight:600}.vltag i{font-style:normal;color:#d8c08a;display:inline-flex;align-items:center;gap:3px}
-.vlb.ruin .vltag{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}.vlb.ruin .vltag i{color:var(--accent)}
+.vltag.side{transform:translateY(-135%)}
+.vltag.ruin{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}.vltag.ruin i{color:var(--accent)}
 .vlup{display:inline-flex;color:#111;background:var(--accent);border-radius:50%;padding:1px;animation:vlpulse 1.6s ease-in-out infinite}
 @keyframes vlpulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 35%,transparent)}}
 .vlhint{margin:10px 16px 0;font-size:13px;color:var(--muted);text-align:center}
@@ -416,5 +426,5 @@ const Village = (() => {
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, POS, ORDER, _check: check, ambiance, seasonOf, nightOf};
+  return {view, header, act, open, POS, ORDER, FLAT_TEST, _check: check, ambiance, seasonOf, nightOf};
 })();
