@@ -31,8 +31,13 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Repères `.vlpin` (z 20) : nom court (`SHORT`) + niveau ou « Construire », point doré `.vlup` si l'amélioration est possible.
 - Les illustrations seules `{id}_niv{N}.webp` servent aux fiches (construction, intérieur, récapitulatif).
 
+## Ambiance animée (12.22.0)
+- `<canvas class="vlfx">` dans `.vlmap` (z 10 : au-dessus des calques 1-4, sous les zones 11-14 et repères 20, `pointer-events: none`), absent si `fxOn()` est faux (mode test `Anim: OFF`, ou « réduire les animations » du système). `fxStart()` après chaque rendu : `ResizeObserver` (dpr ≤ 2), `fxSeed()` au changement de thème, boucle `fxTick` qui s'arrête seule si le canvas disparaît, hors Village ou écran caché.
+- Positions en fraction de la carte : `FALLS` (cascade centrale, chute sous le pont, petite chute à gauche), `RIVER` (reflets). Si les scènes changent de cadrage, remesurer sur `base_stage0`.
+- `Village._fx()` (tests) : `run`, `th`, `n`, `amb` (flocons + feuilles), `frames`.
+
 ## Mode test
-- Avec `S.settings.lab` (7 touches sur la version) : barre dans le bandeau collant `.vltop` : `Réel | Niv. 0…5 | Mix` (4 mélanges `MIXES`, le 1er = Forge 5 et le reste en ruines) + chantier, et en 2e ligne `Auto | Jour | Nuit`. `preview` (`lv`, `mix`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.
+- Avec `S.settings.lab` (7 touches sur la version) : barre dans le bandeau collant `.vltop` : `Réel | Niv. 0…5 | Mix` (4 mélanges `MIXES`, le 1er = Forge 5 et le reste en ruines) + chantier, et en 2e ligne `Auto | Jour | Nuit | Anim: ON/OFF`, 3e ligne saisons. `preview` (`lv`, `mix`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.
 
 ## Pièges
 - Niveau 0 pour tous (12.20.6) : `migrateToV2` ne donne plus aucun niveau d'office ; une seule fois (`S.v2.v0`), les niveaux offerts par 12.19 à 12.20.5 repassent à 0 (un niveau payé au-dessus reste). Forge au niveau 0 : `fgCap()` = 0, aucune amélioration d'arme avant de la construire.

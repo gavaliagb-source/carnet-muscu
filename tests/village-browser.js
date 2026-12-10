@@ -84,7 +84,7 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     const snap = () => page.evaluate(() => { saveLocal(true); return [JSON.stringify(S.village), JSON.stringify(JSON.parse(localStorage.getItem('carnet-muscu-v1')).village)]; });
     const saved0 = await snap();
     await page.evaluate(() => { S.settings.lab = true; render(); });
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#app .vldev button')].map(b => b.textContent.trim())), ['Réel', 'Niv. 0', 'Niv. 1', 'Niv. 2', 'Niv. 3', 'Niv. 4', 'Niv. 5', 'Mix', '', 'Auto', 'Jour', 'Nuit', 'Auto', 'Printemps', 'Été', 'Automne', 'Hiver']);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#app .vldev button')].map(b => b.textContent.trim())), ['Réel', 'Niv. 0', 'Niv. 1', 'Niv. 2', 'Niv. 3', 'Niv. 4', 'Niv. 5', 'Mix', '', 'Auto', 'Jour', 'Nuit', 'Anim: ON', 'Auto', 'Printemps', 'Été', 'Automne', 'Hiver']);
     await page.locator('#app .vldev [data-season="summer"]').click();
     await page.waitForFunction(() => !document.querySelector('#app .vlfade'));
     /* Jour / Nuit forcés : fond et calques du thème, fondu sans écran vide */
@@ -106,6 +106,28 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
       await page.waitForFunction(() => !document.querySelector('#app .vlfade') && [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && i.naturalWidth === 1080));
     }
     await page.locator('#app .vldev [data-amb="auto"]').click();
+    /* Ambiance animée : canvas entre les calques et les repères, à la taille de l'écran, boucle qui tourne, coupée par « Anim: OFF » et hors du Village */
+    const fxst = () => page.evaluate(() => { const c = document.querySelector('#app .vlmap .vlfx'); if (!c) return null; const r = c.getBoundingClientRect(), cs = getComputedStyle(c), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return {z: +cs.zIndex, pe: cs.pointerEvents, size: c.width === Math.round(r.width * Math.min(2, devicePixelRatio)) && Math.abs(r.height - document.querySelector('#app .vlmap').getBoundingClientRect().height) < 1, px: n, fx: Village._fx()}; });
+    for (const se of ['winter', 'autumn', 'summer']) {
+      await page.locator(`#app .vldev [data-season="${se}"]`).click();
+      await page.waitForFunction(n => Village._fx().frames > n + 10, (await page.evaluate(() => Village._fx().frames)));
+      const st = await fxst();
+      assert.deepEqual([st.z, st.pe, st.size, st.fx.run, st.fx.th.split('-')[0]], [10, 'none', true, true, se === 'summer' ? st.fx.th : se], 'canvas ' + se);
+      assert.equal(st.fx.th, await page.evaluate(() => document.querySelector('#app .vlmap').dataset.theme));
+      assert.ok(st.px > 50, 'particules dessinées ' + se);
+      assert.equal(st.fx.amb, {winter: 118, autumn: 22, summer: 0}[se], 'neige en hiver, feuilles en automne, eau seule en été');
+    }
+    assert.ok(await page.evaluate(() => { const z = [...document.querySelectorAll('#app .vlpin')].map(b => +getComputedStyle(b).zIndex); return z.every(v => v > 10); }), 'repères au-dessus du canvas');
+    await page.locator('#app .vldev [data-anim]').click();
+    assert.equal(await page.locator('#app .vlmap .vlfx').count(), 0);
+    assert.equal(await page.locator('#app .vldev [data-anim]').textContent(), 'Anim: OFF');
+    await page.waitForFunction(() => !Village._fx().run);
+    await page.locator('#app .vldev [data-anim]').click();
+    await page.waitForFunction(() => Village._fx().run && document.querySelector('#app .vlmap .vlfx'));
+    await page.locator('nav [data-tab]:not([data-tab="village"])').first().click();
+    await page.waitForFunction(() => !Village._fx().run);
+    await page.locator('nav [data-tab="village"]').click();
+    await page.waitForFunction(() => Village._fx().run);
     await page.locator('#app .vldev [data-season="auto"]').click();
     assert.equal(await page.evaluate(() => document.querySelector('#app .vlmap').dataset.theme), th[0]);
     const bar = await page.evaluate(() => [...document.querySelectorAll('#app .vldev > div')].map(d => { const r = d.getBoundingClientRect(), t = document.querySelector('#app .vltop').getBoundingClientRect(); return [r.left >= 0, r.right <= 390, r.top >= t.top, d.scrollWidth <= d.clientWidth + 1]; }));

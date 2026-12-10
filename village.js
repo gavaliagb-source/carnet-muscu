@@ -46,7 +46,7 @@ const Village = (() => {
   const layer = (id, l, th = theme()) => THEMES[th].layerPattern.replace('{id}', id).replace('{lvl}', l);
   const resIc = (k, sz = 16) => ic(RES.find(r => r[0] === k)[1], sz);
   /* Mode test : niveau affiché (un nombre pour tous, ou un mélange par bâtiment), jamais enregistré */
-  const preview = {lv: null, mix: -1, amb: 'auto', season: 'auto'};
+  const preview = {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null};
   const MIXES = [
     {forge: 5, monument: 0, sanctuary: 0, runes: 0, alchemy: 0, house: 0, refuge: 0},
     {forge: 5},
@@ -80,15 +80,15 @@ const Village = (() => {
     css();
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
-    if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto'});
-    const th = theme(); watch();
-    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}</div>
+    if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
+    const th = theme(); watch(); requestAnimationFrame(fxStart);
+    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}</div>
       <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
   function devBar() {
     const b = (l, t) => `<button data-act="vl-dev" data-l="${l}" class="${(l === 'r' ? !demoOn() : preview.mix < 0 && preview.lv === l) ? 'on' : ''}">${t}</button>`;
-    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}"><div>${b('r', T('Réel', 'Real'))}${LEVELS.map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-dev" data-l="mix" class="${preview.mix >= 0 ? 'on' : ''}">${preview.mix >= 0 ? `Mix ${preview.mix + 1}/${MIXES.length}` : 'Mix'}</button><button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div><div>${['auto', 'day', 'night'].map(a => `<button data-act="vl-dev" data-amb="${a}" class="${preview.amb === a ? 'on' : ''}">${{auto: 'Auto', day: T('Jour', 'Day'), night: T('Nuit', 'Night')}[a]}</button>`).join('')}</div><div>${['auto', ...SEASONS].map(a => `<button data-act="vl-dev" data-season="${a}" class="${preview.season === a ? 'on' : ''}">${{auto: 'Auto', spring: T('Printemps', 'Spring'), summer: T('Été', 'Summer'), autumn: T('Automne', 'Autumn'), winter: T('Hiver', 'Winter')}[a]}</button>`).join('')}</div></div>`;
+    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}"><div>${b('r', T('Réel', 'Real'))}${LEVELS.map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-dev" data-l="mix" class="${preview.mix >= 0 ? 'on' : ''}">${preview.mix >= 0 ? `Mix ${preview.mix + 1}/${MIXES.length}` : 'Mix'}</button><button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div><div>${['auto', 'day', 'night'].map(a => `<button data-act="vl-dev" data-amb="${a}" class="${preview.amb === a ? 'on' : ''}">${{auto: 'Auto', day: T('Jour', 'Day'), night: T('Nuit', 'Night')}[a]}</button>`).join('')}<button data-act="vl-dev" data-anim="1" class="${fxOn() ? 'on' : ''}">Anim: ${fxOn() ? 'ON' : 'OFF'}</button></div><div>${['auto', ...SEASONS].map(a => `<button data-act="vl-dev" data-season="${a}" class="${preview.season === a ? 'on' : ''}">${{auto: 'Auto', spring: T('Printemps', 'Spring'), summer: T('Été', 'Summer'), autumn: T('Automne', 'Autumn'), winter: T('Hiver', 'Winter')}[a]}</button>`).join('')}</div></div>`;
   }
   /* Changement de thème (Jour ↔ Nuit, saison) : l'ancienne image s'efface en fondu par-dessus la nouvelle (jamais d'écran vide) */
   function swapTheme() {
@@ -114,6 +114,92 @@ const Village = (() => {
   const header = () => ib(T('Le Village', 'The Village'), T(
     'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
     'Each building has 5 levels. Building costs Gold and materials: forge shards (lifting), wood (cardio) and herbs (stretching, meditation). Levels 4 and 5 also need Raid cores, earned when your guild beats the raid boss. Tap a building to go inside.'));
+
+  /* ---------- Ambiance animée (12.22.0) : un <canvas> léger au-dessus des calques (z 10), sous les repères (z 20) ----------
+     Eau des chutes et de la rivière en toutes saisons, neige en hiver, feuilles en automne. Coordonnées en fraction de la carte (0 à 1),
+     mesurées sur base_stage0 (toutes les saisons sont alignées). Boucle arrêtée hors du Village ou écran caché. */
+  const FALLS = [[.508, .548, .386, .436], [.554, .594, .488, .512], [.402, .442, .672, .702]];
+  const RIVER = [.53, .92, .766, .78];
+  const LEAF = ['#e3a02b', '#d9711c', '#b5481b', '#c98b2e', '#8f3b17'];
+  const FX = {raf: 0, cv: null, ctx: null, ro: null, p: [], th: '', w: 0, h: 0, last: 0, frames: 0};
+  const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const fxOn = () => preview.anim != null ? preview.anim : !reduced();
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function fxSize() {
+    const cv = FX.cv; if (!cv) return;
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    FX.w = r.width; FX.h = r.height;
+    const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    FX.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  /* Particules d'un thème : w = traînée d'eau, s = éclat au pied de la chute, g = reflet de rivière, n = flocon, f = feuille */
+  function fxSeed() {
+    const th = FX.th, se = th.includes('-') ? th.split('-')[0] : 'summer', P = [];
+    FALLS.forEach((f, e) => { for (let i = 0; i < (e ? 9 : 20); i++) P.push({k: 'w', e, x: rnd(f[0], f[1]), y: rnd(f[2], f[3]), v: rnd(.05, .09), len: rnd(.008, .02)}); });
+    for (let i = 0; i < 12; i++) P.push({k: 'g', x: rnd(RIVER[0], RIVER[1]), y: rnd(RIVER[2], RIVER[3]), v: rnd(.006, .014), ph: rnd(0, 6.3), l: rnd(.012, .026)});
+    if (se === 'winter') [[60, .6, .022], [38, 1, .034], [20, 1.5, .05]].forEach(([n, z, v]) => { for (let i = 0; i < n; i++) P.push({k: 'n', x: Math.random(), y: Math.random(), z, v: v * rnd(.8, 1.2), ph: rnd(0, 6.3), sw: rnd(.4, 1.1)}); });
+    if (se === 'autumn') for (let i = 0; i < 22; i++) P.push({k: 'f', x: Math.random(), y: Math.random(), v: rnd(.028, .05), ph: rnd(0, 6.3), sw: rnd(.6, 1.4), r: rnd(0, 6.3), spin: rnd(-2.2, 2.2), s: rnd(3.5, 6.5), c: LEAF[i % LEAF.length]});
+    FX.p = P;
+  }
+  function fxDraw(dt, t) {
+    const c = FX.ctx, W = FX.w, H = FX.h, th = FX.th, night = th.endsWith('night'), winter = th.startsWith('winter');
+    if (!W || !H) return;
+    c.clearRect(0, 0, W, H);
+    const water = winter ? '190,222,255' : night ? '196,206,226' : '236,248,255', wa = night ? .45 : .7;
+    c.lineCap = 'round';
+    for (const p of FX.p) {
+      if (p.k === 'w') {
+        const f = FALLS[p.e]; p.y += p.v * dt;
+        if (p.y - p.len > f[3]) { p.y = f[2]; p.x = rnd(f[0], f[1]); for (let i = 0; i < 2; i++) FX.p.push({k: 's', x: p.x, y: f[3], vx: rnd(-.03, .03), vy: rnd(-.05, -.02), life: rnd(.4, .8), t: 0}); }
+        const y1 = Math.min(p.y, f[3]), y0 = Math.max(f[2], p.y - p.len); if (y1 <= y0) continue;
+        c.strokeStyle = `rgba(${water},${wa * (1 - (y1 - f[2]) / (f[3] - f[2]) * .4)})`; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(p.x * W, y0 * H); c.lineTo(p.x * W, y1 * H); c.stroke();
+      } else if (p.k === 's') {
+        p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += .12 * dt;
+        c.fillStyle = `rgba(${water},${wa * Math.max(0, 1 - p.t / p.life)})`; c.beginPath(); c.arc(p.x * W, p.y * H, 1.1, 0, 6.3); c.fill();
+      } else if (p.k === 'g') {
+        p.x += p.v * dt; if (p.x > RIVER[1]) p.x = RIVER[0];
+        const a = (Math.sin(t * 2.2 + p.ph) + 1) / 2 * wa * .8; if (a < .05) continue;
+        c.strokeStyle = `rgba(${water},${a})`; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x * W, p.y * H); c.lineTo((p.x + p.l) * W, p.y * H); c.stroke();
+      } else if (p.k === 'n') {
+        p.y += p.v * dt; p.x += Math.sin(t * p.sw + p.ph) * .006 * p.z * dt;
+        if (p.y > 1.02) { p.y = -.02; p.x = Math.random(); }
+        c.fillStyle = `rgba(255,255,255,${(night ? .6 : .9) * (.55 + p.z * .3)})`; c.strokeStyle = 'rgba(90,115,150,.28)'; c.lineWidth = .6; c.beginPath(); c.arc(p.x * W, p.y * H, p.z * 1.7, 0, 6.3); c.fill(); c.stroke();
+      } else if (p.k === 'f') {
+        p.y += p.v * dt; p.x += Math.sin(t * p.sw + p.ph) * .025 * dt; p.r += p.spin * dt;
+        if (p.y > 1.03) { p.y = -.03; p.x = Math.random(); }
+        c.save(); c.translate(p.x * W, p.y * H); c.rotate(p.r); c.scale(1, .35 + .65 * Math.abs(Math.cos(t * p.sw * 1.7 + p.ph)));
+        c.globalAlpha = night ? .6 : .95; c.fillStyle = p.c;
+        c.beginPath(); c.moveTo(-p.s, 0); c.quadraticCurveTo(0, -p.s * .7, p.s, 0); c.quadraticCurveTo(0, p.s * .7, -p.s, 0); c.fill(); c.restore();
+      }
+    }
+    if (FX.p.length > 400 || FX.frames % 30 === 0) FX.p = FX.p.filter(p => p.k !== 's' || p.t < p.life);
+    FX.frames++;
+  }
+  function fxTick(t) {
+    FX.raf = 0;
+    const cv = FX.cv;
+    if (!cv || !cv.isConnected) { fxStop(); return; }
+    if (document.hidden || cur().v !== 'village') return;
+    const dt = FX.last ? Math.min(.05, (t - FX.last) / 1000) : .016; FX.last = t;
+    fxDraw(dt, t / 1000);
+    FX.raf = requestAnimationFrame(fxTick);
+  }
+  function fxStop() { if (FX.raf) cancelAnimationFrame(FX.raf); FX.raf = 0; if (FX.ro) FX.ro.disconnect(); FX.ro = null; FX.cv = null; }
+  function fxStart() {
+    const cv = document.querySelector('#app .vlmap .vlfx');
+    if (!cv) { fxStop(); return; }
+    if (FX.cv !== cv) {
+      fxStop(); FX.cv = cv; FX.ctx = cv.getContext('2d');
+      if (window.ResizeObserver) { FX.ro = new ResizeObserver(fxSize); FX.ro.observe(cv); }
+      fxSize();
+    }
+    const th = cv.parentNode.dataset.theme;
+    if (th !== FX.th) { FX.th = th; fxSeed(); }
+    if (!FX.raf && !document.hidden && cur().v === 'village') { FX.last = 0; FX.raf = requestAnimationFrame(fxTick); }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (FX.raf) cancelAnimationFrame(FX.raf); FX.raf = 0; } else fxStart(); });
 
   /* ---------- Construction ---------- */
   function costRows(cost) {
@@ -328,6 +414,7 @@ const Village = (() => {
         if (!S.settings.lab || busy.id) break;
         if (b.dataset.amb) { preview.amb = b.dataset.amb; swapTheme(); break; }
         if (b.dataset.season) { preview.season = b.dataset.season; swapTheme(); break; }
+        if (b.dataset.anim) { preview.anim = !fxOn(); render(); break; }
         const l = b.dataset.l;
         if (l === 'mix') { preview.mix = (preview.mix + 1) % MIXES.length; preview.lv = null; } else { preview.mix = -1; preview.lv = l === 'r' ? null : +l; }
         render(); break;
@@ -421,6 +508,7 @@ const Village = (() => {
 .vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8}.vlr b{font-variant-numeric:tabular-nums;font-weight:700}.vlr .ico{flex:none;color:#d8c08a}
 .vlmap{position:relative;width:100%;aspect-ratio:1080/1920;overflow:hidden;contain:layout paint;background:#1a1d16}
 .vlmap{aspect-ratio:9/16}
+.vlfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
 .vlbg{display:block;width:100%;height:100%;pointer-events:none;user-select:none}
 .vlly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;opacity:1;transition:opacity .35s ease}
 .vlly.vlin{opacity:0}
@@ -472,5 +560,5 @@ const Village = (() => {
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();
