@@ -9,8 +9,15 @@ const Village = (() => {
   const LAYERS = 'assets/village/layers/', LEVELS = [0, 1, 2, 3, 4, 5];
   const THEMES = {
     day: {base: 'assets/village/layers/base_stage0.webp', layerPattern: 'assets/village/layers/{id}_lvl{lvl}.webp'},
-    night: {base: 'assets/village/layers/night/base_stage0.webp', layerPattern: 'assets/village/layers/night/{id}_lvl{lvl}.webp'}
+    night: {base: 'assets/village/layers/night/base_stage0.webp', layerPattern: 'assets/village/layers/night/{id}_lvl{lvl}.webp'},
+    'spring-day': {base: 'assets/village/layers/spring/day/base_stage0.webp', layerPattern: 'assets/village/layers/spring/day/{id}_lvl{lvl}.webp'},
+    'spring-night': {base: 'assets/village/layers/spring/night/base_stage0.webp', layerPattern: 'assets/village/layers/spring/night/{id}_lvl{lvl}.webp'},
+    'autumn-day': {base: 'assets/village/layers/autumn/day/base_stage0.webp', layerPattern: 'assets/village/layers/autumn/day/{id}_lvl{lvl}.webp'},
+    'autumn-night': {base: 'assets/village/layers/autumn/night/base_stage0.webp', layerPattern: 'assets/village/layers/autumn/night/{id}_lvl{lvl}.webp'},
+    'winter-day': {base: 'assets/village/layers/winter/day/base_stage0.webp', layerPattern: 'assets/village/layers/winter/day/{id}_lvl{lvl}.webp'},
+    'winter-night': {base: 'assets/village/layers/winter/night/base_stage0.webp', layerPattern: 'assets/village/layers/winter/night/{id}_lvl{lvl}.webp'}
   };
+  const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
   const MAN = {
     monument: {z: 1, pin: {x: 55, y: 28}}, sanctuary: {z: 2, pin: {x: 22, y: 43}}, runes: {z: 2, pin: {x: 82, y: 44}},
     forge: {z: 3, pin: {x: 24, y: 63}}, alchemy: {z: 3, pin: {x: 79, y: 65}}, house: {z: 4, pin: {x: 23, y: 89}}, refuge: {z: 4, pin: {x: 80, y: 91}}
@@ -30,11 +37,16 @@ const Village = (() => {
   const img = (id, l) => `assets/village/${id}_niv${Math.max(1, Math.min(5, l))}.webp`; /* illustration seule, pour les fiches */
   /* Jour de 6 h à 19 h 59 (heure de l'appareil), nuit de 20 h à 5 h 59 ; le mode test peut forcer l'un ou l'autre */
   const nightOf = (d = new Date()) => d.getHours() < 6 || d.getHours() >= 20;
-  const theme = (d = new Date()) => preview.amb !== 'auto' ? preview.amb : nightOf(d) ? 'night' : 'day';
+  /* Saisons (12.21.0) : printemps mars-mai, été juin-août, automne sept.-nov., hiver déc.-févr. ; l'été garde les calques day/night d'origine */
+  const seasonOf = (d = new Date()) => SEASONS[Math.floor(((d.getMonth() + 10) % 12) / 3)];
+  const theme = (d = new Date()) => {
+    const t = preview.amb !== 'auto' ? preview.amb : nightOf(d) ? 'night' : 'day', se = preview.season !== 'auto' ? preview.season : seasonOf(d);
+    return se === 'summer' ? t : `${se}-${t}`;
+  };
   const layer = (id, l, th = theme()) => THEMES[th].layerPattern.replace('{id}', id).replace('{lvl}', l);
   const resIc = (k, sz = 16) => ic(RES.find(r => r[0] === k)[1], sz);
   /* Mode test : niveau affiché (un nombre pour tous, ou un mélange par bâtiment), jamais enregistré */
-  const preview = {lv: null, mix: -1, amb: 'auto'};
+  const preview = {lv: null, mix: -1, amb: 'auto', season: 'auto'};
   const MIXES = [
     {forge: 5, monument: 0, sanctuary: 0, runes: 0, alchemy: 0, house: 0, refuge: 0},
     {forge: 5},
@@ -68,7 +80,7 @@ const Village = (() => {
     css();
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
-    if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto'});
+    if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto'});
     const th = theme(); watch();
     return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}</div>
       <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>`;
@@ -76,9 +88,9 @@ const Village = (() => {
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
   function devBar() {
     const b = (l, t) => `<button data-act="vl-dev" data-l="${l}" class="${(l === 'r' ? !demoOn() : preview.mix < 0 && preview.lv === l) ? 'on' : ''}">${t}</button>`;
-    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}"><div>${b('r', T('Réel', 'Real'))}${LEVELS.map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-dev" data-l="mix" class="${preview.mix >= 0 ? 'on' : ''}">${preview.mix >= 0 ? `Mix ${preview.mix + 1}/${MIXES.length}` : 'Mix'}</button><button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div><div>${['auto', 'day', 'night'].map(a => `<button data-act="vl-dev" data-amb="${a}" class="${preview.amb === a ? 'on' : ''}">${{auto: 'Auto', day: T('Jour', 'Day'), night: T('Nuit', 'Night')}[a]}</button>`).join('')}</div></div>`;
+    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}"><div>${b('r', T('Réel', 'Real'))}${LEVELS.map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-dev" data-l="mix" class="${preview.mix >= 0 ? 'on' : ''}">${preview.mix >= 0 ? `Mix ${preview.mix + 1}/${MIXES.length}` : 'Mix'}</button><button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div><div>${['auto', 'day', 'night'].map(a => `<button data-act="vl-dev" data-amb="${a}" class="${preview.amb === a ? 'on' : ''}">${{auto: 'Auto', day: T('Jour', 'Day'), night: T('Nuit', 'Night')}[a]}</button>`).join('')}</div><div>${['auto', ...SEASONS].map(a => `<button data-act="vl-dev" data-season="${a}" class="${preview.season === a ? 'on' : ''}">${{auto: 'Auto', spring: T('Printemps', 'Spring'), summer: T('Été', 'Summer'), autumn: T('Automne', 'Autumn'), winter: T('Hiver', 'Winter')}[a]}</button>`).join('')}</div></div>`;
   }
-  /* Changement Jour ↔ Nuit : l'ancienne image s'efface en fondu par-dessus la nouvelle (jamais d'écran vide) */
+  /* Changement de thème (Jour ↔ Nuit, saison) : l'ancienne image s'efface en fondu par-dessus la nouvelle (jamais d'écran vide) */
   function swapTheme() {
     const old = document.querySelector('#app .vlmap'); if (!old) { render(); return; }
     const ghost = document.createElement('div'); ghost.className = 'vlfade';
@@ -315,6 +327,7 @@ const Village = (() => {
       case 'vl-dev': {
         if (!S.settings.lab || busy.id) break;
         if (b.dataset.amb) { preview.amb = b.dataset.amb; swapTheme(); break; }
+        if (b.dataset.season) { preview.season = b.dataset.season; swapTheme(); break; }
         const l = b.dataset.l;
         if (l === 'mix') { preview.mix = (preview.mix + 1) % MIXES.length; preview.lv = null; } else { preview.mix = -1; preview.lv = l === 'r' ? null : +l; }
         render(); break;
@@ -459,5 +472,5 @@ const Village = (() => {
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, THEMES, theme, nightOf, MAN, BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();

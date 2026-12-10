@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "aspectRatio": "9:16",
   "width": 1080,
   "height": 1920,
@@ -12,6 +12,30 @@
     "night": {
       "base": "assets/village/layers/night/base_stage0.webp",
       "layerPattern": "assets/village/layers/night/{id}_lvl{lvl}.webp"
+    },
+    "spring-day": {
+      "base": "assets/village/layers/spring/day/base_stage0.webp",
+      "layerPattern": "assets/village/layers/spring/day/{id}_lvl{lvl}.webp"
+    },
+    "spring-night": {
+      "base": "assets/village/layers/spring/night/base_stage0.webp",
+      "layerPattern": "assets/village/layers/spring/night/{id}_lvl{lvl}.webp"
+    },
+    "autumn-day": {
+      "base": "assets/village/layers/autumn/day/base_stage0.webp",
+      "layerPattern": "assets/village/layers/autumn/day/{id}_lvl{lvl}.webp"
+    },
+    "autumn-night": {
+      "base": "assets/village/layers/autumn/night/base_stage0.webp",
+      "layerPattern": "assets/village/layers/autumn/night/{id}_lvl{lvl}.webp"
+    },
+    "winter-day": {
+      "base": "assets/village/layers/winter/day/base_stage0.webp",
+      "layerPattern": "assets/village/layers/winter/day/{id}_lvl{lvl}.webp"
+    },
+    "winter-night": {
+      "base": "assets/village/layers/winter/night/base_stage0.webp",
+      "layerPattern": "assets/village/layers/winter/night/{id}_lvl{lvl}.webp"
     }
   },
   "buildings": {
@@ -120,5 +144,28 @@
         5
       ]
     }
+  },
+  "seasons": {
+    "spring": [
+      3,
+      4,
+      5
+    ],
+    "summer": [
+      6,
+      7,
+      8
+    ],
+    "autumn": [
+      9,
+      10,
+      11
+    ],
+    "winter": [
+      12,
+      1,
+      2
+    ],
+    "note": "summer uses the day/night themes"
   }
 }

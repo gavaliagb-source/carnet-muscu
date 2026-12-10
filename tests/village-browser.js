@@ -48,8 +48,10 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     const man = require('../assets/village/layers/manifest.json');
     let sc = await scene();
     /* thème du moment (jour de 6 h à 19 h 59) : les chemins suivent le manifeste */
-    const th = await page.evaluate(() => [Village.theme(), new Date().getHours()]);
-    assert.equal(th[0], th[1] >= 6 && th[1] < 20 ? 'day' : 'night');
+    const th = await page.evaluate(() => [Village.theme(), new Date().getHours(), new Date().getMonth()]);
+    const se0 = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][th[2]], t0 = th[1] >= 6 && th[1] < 20 ? 'day' : 'night';
+    assert.equal(th[0], se0 === 'summer' ? t0 : `${se0}-${t0}`);
+    assert.deepEqual(await page.evaluate(() => [0, 2, 5, 8, 11].map(m => Village.seasonOf(new Date(2026, m, 15)))), ['winter', 'spring', 'summer', 'autumn', 'winter']);
     const TH = man.themes[th[0]], L = (id, l) => TH.layerPattern.replace('{id}', id).replace('{lvl}', l);
     assert.equal(sc.bg, TH.base);
     assert.deepEqual(await page.evaluate(() => Village.THEMES), man.themes, 'copie fidèle des thèmes du manifeste');
@@ -82,8 +84,9 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     const snap = () => page.evaluate(() => { saveLocal(true); return [JSON.stringify(S.village), JSON.stringify(JSON.parse(localStorage.getItem('carnet-muscu-v1')).village)]; });
     const saved0 = await snap();
     await page.evaluate(() => { S.settings.lab = true; render(); });
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#app .vldev button')].map(b => b.textContent.trim())), ['Réel', 'Niv. 0', 'Niv. 1', 'Niv. 2', 'Niv. 3', 'Niv. 4', 'Niv. 5', 'Mix', '', 'Auto', 'Jour', 'Nuit']);
-    assert.equal(await page.locator('#app .vldev [data-season]').count(), 0, 'pas de saisons');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#app .vldev button')].map(b => b.textContent.trim())), ['Réel', 'Niv. 0', 'Niv. 1', 'Niv. 2', 'Niv. 3', 'Niv. 4', 'Niv. 5', 'Mix', '', 'Auto', 'Jour', 'Nuit', 'Auto', 'Printemps', 'Été', 'Automne', 'Hiver']);
+    await page.locator('#app .vldev [data-season="summer"]').click();
+    await page.waitForFunction(() => !document.querySelector('#app .vlfade'));
     /* Jour / Nuit forcés : fond et calques du thème, fondu sans écran vide */
     for (const amb of ['night', 'day', 'night']) {
       await page.locator(`#app .vldev [data-amb="${amb}"]`).click();
@@ -93,10 +96,20 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
       for (const [id, src] of got[2]) assert.equal(src, t.layerPattern.replace('{id}', id).replace('{lvl}', levels[id]));
       await page.waitForFunction(() => !document.querySelector('#app .vlfade') && [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && i.naturalWidth === 1080));
     }
+    /* Saisons forcées : chaque thème saisonnier, jour et nuit */
+    for (const se of ['spring', 'autumn', 'winter']) for (const amb of ['day', 'night']) {
+      await page.locator(`#app .vldev [data-amb="${amb}"]`).click();
+      await page.locator(`#app .vldev [data-season="${se}"]`).click();
+      const k = `${se}-${amb}`, t = man.themes[k], got = await page.evaluate(() => [document.querySelector('#app .vlmap').dataset.theme, document.querySelector('#app .vlbg').getAttribute('src'), [...document.querySelectorAll('#app .vlmap > .vlly')].map(i => [i.dataset.ly, i.getAttribute('src')])]);
+      assert.equal(got[0], k); assert.equal(got[1], t.base);
+      for (const [id, src] of got[2]) assert.equal(src, t.layerPattern.replace('{id}', id).replace('{lvl}', levels[id]));
+      await page.waitForFunction(() => !document.querySelector('#app .vlfade') && [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && i.naturalWidth === 1080));
+    }
     await page.locator('#app .vldev [data-amb="auto"]').click();
+    await page.locator('#app .vldev [data-season="auto"]').click();
     assert.equal(await page.evaluate(() => document.querySelector('#app .vlmap').dataset.theme), th[0]);
     const bar = await page.evaluate(() => [...document.querySelectorAll('#app .vldev > div')].map(d => { const r = d.getBoundingClientRect(), t = document.querySelector('#app .vltop').getBoundingClientRect(); return [r.left >= 0, r.right <= 390, r.top >= t.top, d.scrollWidth <= d.clientWidth + 1]; }));
-    assert.deepEqual(bar, [[true, true, true, true], [true, true, true, true]], 'les deux lignes du mode test entières');
+    assert.deepEqual(bar, [[true, true, true, true], [true, true, true, true], [true, true, true, true]], 'les trois lignes du mode test entières');
     for (const l of [0, 1, 3, 5]) {
       await page.locator(`#app .vldev [data-l="${l}"]`).click();
       sc = await scene();

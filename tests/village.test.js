@@ -135,18 +135,22 @@ test('recettes et bénédictions débloquées par niveau', () => {
 
 test('images du Village : fond et calques plein cadre, illustrations des fiches', () => {
   const dir = path.join(__dirname, '../assets/village'), man = require('../assets/village/layers/manifest.json');
-  assert.equal(man.version, 3); assert.equal(man.base, 'assets/village/layers/base_stage0.webp');
-  assert.deepEqual(man.themes, {day: {base: 'assets/village/layers/base_stage0.webp', layerPattern: 'assets/village/layers/{id}_lvl{lvl}.webp'}, night: {base: 'assets/village/layers/night/base_stage0.webp', layerPattern: 'assets/village/layers/night/{id}_lvl{lvl}.webp'}});
+  assert.equal(man.version, 4); assert.equal(man.base, 'assets/village/layers/base_stage0.webp');
+  const TH = ['day', 'night', ...['spring', 'autumn', 'winter'].flatMap(s => [`${s}-day`, `${s}-night`])];
+  assert.deepEqual(Object.keys(man.themes), TH, 'été = day/night, puis 3 saisons × jour/nuit');
+  assert.deepEqual(man.themes.day, {base: 'assets/village/layers/base_stage0.webp', layerPattern: 'assets/village/layers/{id}_lvl{lvl}.webp'});
+  assert.deepEqual(man.themes['winter-night'], {base: 'assets/village/layers/winter/night/base_stage0.webp', layerPattern: 'assets/village/layers/winter/night/{id}_lvl{lvl}.webp'});
   const vsrc = fs.readFileSync(path.join(__dirname, '../village.js'), 'utf8');
-  for (const th of ['day', 'night']) for (const k of ['base', 'layerPattern']) assert.ok(vsrc.includes(`'${man.themes[th][k]}'`), `copie du manifeste : ${th}.${k}`);
+  for (const th of TH) for (const k of ['base', 'layerPattern']) assert.ok(vsrc.includes(`'${man.themes[th][k]}'`), `copie du manifeste : ${th}.${k}`);
   for (const b of Object.values(man.buildings)) assert.deepEqual(b.levels, [0, 1, 2, 3, 4, 5]);
   assert.equal(fs.existsSync(path.join(dir, 'layers/base_stage1.webp')), false, 'ancien fond retiré');
   assert.deepEqual(Object.keys(man.buildings).sort(), [...V2.BUILDINGS].sort());
-  const layers = ['day', 'night'].flatMap(th => [man.themes[th].base, ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => man.themes[th].layerPattern.replace('{id}', id).replace('{lvl}', l)))]).map(f => f.replace('assets/village/', ''));
+  const layers = TH.flatMap(th => [man.themes[th].base, ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => man.themes[th].layerPattern.replace('{id}', id).replace('{lvl}', l)))]).map(f => f.replace('assets/village/', ''));
   const sheets = V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `${id}_niv${l}.webp`));
-  let total = 0;
-  for (const f of [...layers, ...sheets]) { const st = fs.statSync(path.join(dir, f)); total += st.size; assert.ok(st.size < 520e3, f); }
-  assert.ok(total < 9e6, 'moins de 9 Mo en tout (un seul thème chargé à la fois)');
+  const per = {};
+  for (const f of [...layers, ...sheets]) { const st = fs.statSync(path.join(dir, f)); const k = layers.includes(f) ? f.split('/').slice(0, -1).join('/') : 'fiches'; per[k] = (per[k] || 0) + st.size; assert.ok(st.size < 520e3, f); }
+  for (const [k, n] of Object.entries(per)) assert.ok(n < 4.5e6, `${k} : moins de 4,5 Mo (un seul thème chargé à la fois)`);
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8'), /layers\//, 'calques hors du cache d’installation');
   for (const [id, b] of Object.entries(man.buildings)) { assert.ok(b.zIndex >= 1 && b.zIndex <= 4, id); assert.ok(b.pin.x > 0 && b.pin.x < 100 && b.pin.y > 0 && b.pin.y < 100, id); }
   assert.equal(fs.readdirSync(dir).filter(f => f.startsWith('village-terrain')).length, 0, 'anciennes cartes retirées');
   const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
