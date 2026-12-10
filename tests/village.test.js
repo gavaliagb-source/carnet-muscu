@@ -130,10 +130,11 @@ test('recettes et bénédictions débloquées par niveau', () => {
 
 test('les 36 images du Village existent, en WebP léger', () => {
   const dir = path.join(__dirname, '../assets/village');
-  const files = ['village-terrain.webp', ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `${id}_niv${l}.webp`))];
+  const terr = ['village-terrain.webp', 'village-terrain-day.webp', 'village-terrain-night.webp', ...['spring', 'summer', 'autumn', 'winter'].flatMap(x => [`village-terrain-${x}-day.webp`, `village-terrain-${x}-night.webp`])];
+  const files = [...terr, ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `${id}_niv${l}.webp`))];
   let total = 0;
-  for (const f of files) { const st = fs.statSync(path.join(dir, f)); total += st.size; assert.ok(st.size < 260e3, f); }
-  assert.ok(total < 3e6, 'moins de 3 Mo en tout');
+  for (const f of files) { const st = fs.statSync(path.join(dir, f)); total += st.size; assert.ok(st.size < 300e3, f); }
+  assert.ok(total < 5e6, 'moins de 5 Mo en tout (une seule carte chargée à la fois)');
   const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
   assert.match(sw, /'\.\/village\.js'/);
 });

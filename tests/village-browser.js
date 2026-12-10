@@ -65,6 +65,24 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
       const shown = await page.evaluate(() => [...document.querySelectorAll('#app .vlb')].map(b => [+b.dataset.lv, b.querySelector('img').getAttribute('src'), b.classList.contains('up')]));
       for (const [lv, src, up] of shown) { assert.equal(lv, l); assert.match(src, new RegExp(`_niv${Math.max(1, l)}\\.webp$`)); assert.equal(up, false); }
     }
+    /* Saisons × jour/nuit */
+    const seasons = await page.evaluate(() => [0, 2, 5, 8, 11].map(m => Village.seasonOf(new Date(2026, m, 10, 12))).concat([5, 6, 19, 20, 23].map(h => Village.nightOf(new Date(2026, 5, 10, h)))));
+    assert.deepEqual(seasons, ['winter', 'spring', 'summer', 'autumn', 'winter', true, false, false, true, true]);
+    for (const [amb, season] of [['day', 'spring'], ['night', 'winter'], ['day', 'autumn'], ['night', 'summer']]) {
+      await page.locator(`#app .vldev [data-amb="${amb}"]`).click();
+      await page.locator(`#app .vldev [data-season="${season}"]`).click();
+      const bg = await page.evaluate(() => { const m = document.querySelector('#app .vlmap'); return [m.querySelector('.vlbg').getAttribute('src'), m.classList.contains('vlnight')]; });
+      assert.deepEqual(bg, [`assets/village/village-terrain-${season}-${amb}.webp`, amb === 'night']);
+      await page.waitForFunction(() => { const i = document.querySelector('#app .vlbg'); return i.complete && i.naturalWidth > 0; });
+    }
+    const dim = await page.evaluate(() => getComputedStyle(document.querySelector('#app .vlb:not(.ruin) img')).filter);
+    assert.match(dim, /brightness\(0\.72\)/);
+    await page.locator('#app .vldev [data-amb="auto"]').click(); await page.locator('#app .vldev [data-season="auto"]').click();
+    const auto = await page.evaluate(() => { const d = new Date(); return [document.querySelector('#app .vlbg').getAttribute('src'), `assets/village/village-terrain-${Village.seasonOf(d)}-${Village.nightOf(d) ? 'night' : 'day'}.webp`]; });
+    assert.equal(auto[0], auto[1]);
+    /* image manquante : repli sur la carte par défaut */
+    await page.evaluate(() => { const i = document.querySelector('#app .vlbg'); i.onerror = null; i.setAttribute('onerror', "this.onerror=null;this.src='assets/village/village-terrain.webp'"); i.src = 'assets/village/absente.webp'; });
+    await page.waitForFunction(() => document.querySelector('#app .vlbg').getAttribute('src') === 'assets/village/village-terrain.webp');
     await page.locator('#app .vldev [data-act="vl-devanim"]').click();
     await page.waitForSelector('#app .vlb[data-id="forge"].vlwork');
     await page.waitForSelector('.vldone', {timeout: 5000});

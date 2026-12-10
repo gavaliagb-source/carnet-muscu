@@ -5,13 +5,13 @@ const Village = (() => {
   const V2 = RuneliftV2;
   /* Pied de chaque bâtiment sur la carte (en % de la carte) et largeur de l'image (en % de la carte). */
   const POS = {
-    monument: {x: 50, y: 24, w: 44},
-    sanctuary: {x: 19, y: 39, w: 38.5},
-    runes: {x: 80.5, y: 41, w: 38.5},
-    forge: {x: 22, y: 61, w: 38},
-    alchemy: {x: 79, y: 66, w: 36},
-    house: {x: 25, y: 87.5, w: 40},
-    refuge: {x: 75, y: 95, w: 40}
+    monument: {x: 52, y: 23, w: 44},
+    sanctuary: {x: 26, y: 45.5, w: 38},
+    runes: {x: 77, y: 37, w: 37},
+    forge: {x: 26, y: 68.7, w: 39},
+    alchemy: {x: 73, y: 57.5, w: 35},
+    house: {x: 24, y: 94, w: 38},
+    refuge: {x: 73, y: 86.3, w: 42}
   };
   const ORDER = ['monument', 'sanctuary', 'runes', 'forge', 'alchemy', 'house', 'refuge'];
   const ICON = {house: 'home', refuge: 'paw', forge: 'hammer', alchemy: 'flask', sanctuary: 'sparkles', runes: 'gem', monument: 'castle'};
@@ -22,7 +22,15 @@ const Village = (() => {
   const check = id => V2.buildCheck(S, id, {heroLevel: heroLv(), gold: goldN()});
   const img = (id, l) => `assets/village/${id}_niv${Math.max(1, Math.min(5, l))}.webp`;
   const resIc = (k, sz = 16) => ic(RES.find(r => r[0] === k)[1], sz);
-  const preview = {lv: null}; /* Mode test : niveau affiché sur la carte, jamais enregistré */
+  const preview = {lv: null, amb: 'auto', season: 'auto'}; /* Mode test : niveau, ambiance et saison affichés, jamais enregistrés */
+  /* Carte selon la saison (mois) et l'heure locale : jour de 6 h à 20 h */
+  const SEASONS = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+  const seasonOf = (d = new Date()) => SEASONS[d.getMonth()];
+  const nightOf = (d = new Date()) => d.getHours() < 6 || d.getHours() >= 20;
+  function ambiance(d = new Date()) {
+    const season = preview.season !== 'auto' ? preview.season : seasonOf(d), night = preview.amb !== 'auto' ? preview.amb === 'night' : nightOf(d);
+    return {season, night, src: `assets/village/village-terrain-${season}-${night ? 'night' : 'day'}.webp`, fallback: `assets/village/village-terrain${night ? '-night' : ''}.webp`};
+  }
   const resName = (k, n = 2) => k === 'gold' ? T('Or', 'Gold') : matName(k, n);
   const have = k => k === 'gold' ? goldN() : matN(k);
   const fmt = n => Math.round(n).toLocaleString(LOC());
@@ -43,14 +51,19 @@ const Village = (() => {
     css();
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
-    if (!S.settings.lab) preview.lv = null;
-    return `<div class="vlw">${resBar()}<div class="vlmap" style="background-image:url(assets/village/village-terrain.webp)">${S.settings.lab ? devBar() : ''}${ORDER.map(bld).join('')}</div>
+    if (!S.settings.lab) Object.assign(preview, {lv: null, amb: 'auto', season: 'auto'});
+    const amb = ambiance();
+    return `<div class="vlw">${resBar()}${S.settings.lab ? devBar() : ''}<div class="vlmap${amb.night ? ' vlnight' : ''}" data-season="${amb.season}" data-time="${amb.night ? 'night' : 'day'}"><img class="vlbg" src="${amb.src}" alt="" draggable="false" decoding="async" onerror="this.onerror=null;this.src='${amb.fallback}'">${ORDER.map(bld).join('')}</div>
       <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : voir les 7 bâtiments à un niveau donné et rejouer le chantier, sans toucher au compte */
   function devBar() {
     const b = (l, t) => `<button data-act="vl-dev" data-l="${l}" class="${(l === 'r' ? preview.lv == null : preview.lv === l) ? 'on' : ''}">${t}</button>`;
-    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}">${b('r', T('Réel', 'Real'))}${[0, 1, 2, 3, 4, 5].map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div>`;
+    const o = (k, v, t) => `<button data-act="vl-dev" data-${k}="${v}" class="${preview[k === 'amb' ? 'amb' : 'season'] === v ? 'on' : ''}">${t}</button>`;
+    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}">
+      <div>${b('r', T('Réel', 'Real'))}${[0, 1, 2, 3, 4, 5].map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div>
+      <div>${o('amb', 'auto', 'Auto')}${o('amb', 'day', T('Jour', 'Day'))}${o('amb', 'night', T('Nuit', 'Night'))}</div>
+      <div>${o('season', 'auto', 'Auto')}${o('season', 'spring', T('Printemps', 'Spring'))}${o('season', 'summer', T('Été', 'Summer'))}${o('season', 'autumn', T('Automne', 'Autumn'))}${o('season', 'winter', T('Hiver', 'Winter'))}</div></div>`;
   }
   const header = () => ib(T('Le Village', 'The Village'), T(
     'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
@@ -258,7 +271,12 @@ const Village = (() => {
       case 'vl-open': closeAll(); if (cur().v !== 'village' || stack.length > 1) { setRoot('village'); render(); } open(id); break;
       case 'vl-up': buildSheet(id); break;
       case 'vl-build': doBuild(id); break;
-      case 'vl-dev': if (!S.settings.lab || busy.id) break; preview.lv = b.dataset.l === 'r' ? null : +b.dataset.l; render(); break;
+      case 'vl-dev':
+        if (!S.settings.lab || busy.id) break;
+        if (b.dataset.l != null) preview.lv = b.dataset.l === 'r' ? null : +b.dataset.l;
+        if (b.dataset.amb) preview.amb = b.dataset.amb;
+        if (b.dataset.season) preview.season = b.dataset.season;
+        render(); break;
       case 'vl-devanim': {
         if (!S.settings.lab || busy.id) break;
         const from = preview.lv != null ? preview.lv : lv('forge'), to = Math.min(5, from + 1);
@@ -342,10 +360,12 @@ const Village = (() => {
     st.textContent = `
 .vlw{margin:-16px -16px 0;position:relative}
 .vlres{position:sticky;top:var(--hdh,56px);z-index:120;display:flex;gap:4px;justify-content:space-between;padding:7px 8px;background:color-mix(in srgb,#0b0d12 82%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #ffffff14}
-.vldev{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:110;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(12,14,18,.82);border:1px solid rgba(201,168,106,.35);box-shadow:0 2px 10px rgba(0,0,0,.5)}
-.vldev button{border:0;background:none;color:#cfc6b2;font-size:10px;white-space:nowrap;padding:4px 5px;border-radius:999px;display:inline-flex;align-items:center}.vldev button.on{background:var(--accent);color:#111;font-weight:700}
+.vldev{margin:6px auto;width:max-content;max-width:calc(100% - 12px);display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px;border-radius:14px;background:rgba(12,14,18,.82);border:1px solid rgba(201,168,106,.35);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.vldev>div{display:flex;gap:2px}.vldev button{border:0;background:none;color:#cfc6b2;font-size:10px;white-space:nowrap;padding:4px 5px;border-radius:999px;display:inline-flex;align-items:center}.vldev button.on{background:var(--accent);color:#111;font-weight:700}
 .vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8}.vlr b{font-variant-numeric:tabular-nums;font-weight:700}.vlr .ico{flex:none;color:#d8c08a}
-.vlmap{position:relative;width:100%;aspect-ratio:1080/1920;background-size:cover;background-position:center top;overflow:hidden;contain:layout paint}
+.vlmap{position:relative;width:100%;aspect-ratio:1080/1920;overflow:hidden;contain:layout paint;background:#1a1d16}
+.vlbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.vlnight .vlb:not(.ruin) img{filter:brightness(.72) contrast(1.05) drop-shadow(0 6px 8px rgba(0,0,0,.7))}.vlnight .vlb::before{opacity:.8}
 .vlb{position:absolute;transform:translate(-50%,-100%);transform-origin:bottom center;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;aspect-ratio:1}
 .vlb img{position:relative;display:block;width:100%;height:100%;object-fit:contain;filter:brightness(.92) contrast(1.05) drop-shadow(0 6px 8px rgba(0,0,0,.65));transition:filter .2s,transform .2s;pointer-events:none}
 .vlb::before{content:'';position:absolute;left:16%;right:16%;bottom:5%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,.25) 60%,transparent);pointer-events:none}
@@ -396,5 +416,5 @@ const Village = (() => {
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, POS, ORDER, _check: check};
+  return {view, header, act, open, POS, ORDER, _check: check, ambiance, seasonOf, nightOf};
 })();
