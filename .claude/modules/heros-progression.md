@@ -29,3 +29,8 @@
 
 ## Tests
 - `tests/gear.test.js` (objets, butin, sac, migration, moteur), `tests/village-browser.js` (Forge, écran Équipement, fiche du Donjon), `tests/runelift-v2.test.js`, `tests/v2-browser.js`, `tests/ux.test.js`, `tests/ux-browser.js`, `tests/raid-tactics.test.js` (talents), `tests/en-scan.js`.
+
+## Catalogue (3.1, 12.26.0)
+- `runelift-v2.js` : `MODELS` (36 armes, 6 par type, `MODELS_OF`, `OLD_MODEL` pour la migration), `GEAR` (armures `wt` l/m/h, anneaux), `ENCH`/`ENCH_N` (0-3 enchantements selon la rareté), `GEM_N` (1-3 emplacements), `LEGEND` (effet unique). `itemParts` (base, modèle, enchantements, légendaire) → `itemFx`. `rollItem` tire modèle + extras ; `migrateCatalog` complète les vieux objets (graine `cat|id`).
+- Un modèle doit avoir le même type que l'arme (`modelOf` sinon retombe sur le modèle par défaut du type).
+- Effets seulement sur de vrais leviers : pas de « +1 action » (le moteur change les actions en trop en Relances).

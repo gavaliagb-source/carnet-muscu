@@ -14,7 +14,7 @@ const Gear = (() => {
   /* Nom d'un objet : sous-type d'arme, ou nom d'armure / d'anneau */
   function name(it) {
     if (!it) return '';
-    if (it.t && V2.WTYPE[it.t]) { const W = V2.WTYPE[it.t]; return T(...(W.n[+it.s || 0] || W.n[0])); }
+    if (it.t && V2.WTYPE[it.t]) { const M = V2.modelOf(it); if (M) return T(...M.n); const W = V2.WTYPE[it.t]; return T(...(W.n[+it.s || 0] || W.n[0])); }
     const g = V2.GEAR[it.k]; return g ? T(...g.n) : '?';
   }
   const fullName = it => `${name(it)}${+it.lv ? ` +${it.lv}` : ''}`;
@@ -24,21 +24,29 @@ const Gear = (() => {
   const tag = it => { css(); return `<span class="grtag" style="--rc:${rarCol(rarOf(it))}">${esc(rarName(rarOf(it)))}</span>`; };
   const pc = v => { const n = Math.round(v * 1000) / 10; return (Number.isInteger(n) ? String(n) : n.toFixed(1)).replace('.', isEN() ? '.' : ','); };
   /* Effets lisibles d'un objet (mêmes chiffres que ceux appliqués au combat) */
-  function fxLines(it) {
-    const f = V2.itemFx(it), out = [];
+  /* Effets lisibles (mêmes chiffres que ceux appliqués au combat) : d'un objet, ou d'une partie de ses effets */
+  function fxText(f) {
+    const out = [];
     if (f.wb) out.push(T(`+${pc(f.wb)} % de dégâts d’arme (Donjon et raid)`, `+${pc(f.wb)}% weapon damage (Dungeon and raid)`));
     if (f.dmg) out.push(T(`+${pc(f.dmg)} % de dégâts au Donjon`, `+${pc(f.dmg)}% damage in the Dungeon`));
     if (f.brk) out.push(T(`Tes coups ignorent ${pc(f.brk)} % de la Garde`, `Your hits ignore ${pc(f.brk)}% of Guard`));
     if (f.crit) out.push(T(`+${pc(f.crit)} % de critique`, `+${pc(f.crit)}% crit`));
     if (f.first) out.push(T('1er coup de chaque combat : critique', '1st hit of each fight: critical'));
-    if (f.bleed) out.push(T(`Saignement ${f.bleed} sur ton 1er coup de chaque combat`, `Bleed ${f.bleed} on your 1st hit of each fight`));
-    if (f.poison) out.push(T(`Poison +${f.poison} avec ta compétence d’arme`, `Poison +${f.poison} with your weapon skill`));
+    if (f.bleed) out.push(T(`Saignement ${Math.round(f.bleed)} sur ton 1er coup de chaque combat`, `Bleed ${Math.round(f.bleed)} on your 1st hit of each fight`));
+    if (f.poison) out.push(T(`Poison +${Math.round(f.poison)} avec ta compétence d’arme`, `Poison +${Math.round(f.poison)} with your weapon skill`));
     if (f.hp) out.push(T(`+${pc(f.hp)} % de PV max au Donjon`, `+${pc(f.hp)}% max HP in the Dungeon`));
     if (f.parry) out.push(T(`+${pc(f.parry)} % de Bouclier sur tes Parades`, `+${pc(f.parry)}% Shield on your Parries`));
+    if (f.shield0) out.push(T(`Bouclier de ${pc(f.shield0)} % de tes PV au début de chaque combat`, `Shield worth ${pc(f.shield0)}% of your HP at the start of each fight`));
+    if (f.roll1) out.push(T(`+${Math.round(f.roll1)} Relance au 1er tour de chaque combat`, `+${Math.round(f.roll1)} Reroll on turn 1 of each fight`));
+    if (f.cdm) out.push(T('Attaque d’arme prête 1 tour plus tôt', 'Weapon attack ready 1 turn sooner'));
+    if (f.heal) out.push(T(`+${pc(f.heal)} % de PV soignés après chaque victoire au Donjon`, `+${pc(f.heal)}% HP healed after each Dungeon win`));
     if (f.pay) out.push(T(`+${pc(f.pay)} % d’Or en fin de run du Donjon`, `+${pc(f.pay)}% Gold at the end of a Dungeon run`));
     return out;
   }
-  const typeLine = it => it.t ? `${T(...V2.WTYPE[it.t].g)} · ${T(`niv. d’objet ${it.il || 1}`, `item lv. ${it.il || 1}`)}` : `${T(...SLOT_N[V2.slotOf(it)])} · ${T(`niv. d’objet ${it.il || 1}`, `item lv. ${it.il || 1}`)}`;
+  const fxLines = it => fxText(V2.itemFx(it));
+  const WCLASS = {l: ['Légère', 'Light'], m: ['Moyenne', 'Medium'], h: ['Lourde', 'Heavy']};
+  const typeLine = it => { const M = V2.modelOf(it), sl = V2.slotOf(it), kind = it.t ? T(...V2.WTYPE[it.t].g) : sl === 'armor' && M && WCLASS[M.wt] ? `${T(...SLOT_N.armor)} ${T(...WCLASS[M.wt]).toLowerCase()}` : T(...SLOT_N[sl]);
+    return `${kind} · ${T(`poids ${V2.weightOf(it)}`, `weight ${V2.weightOf(it)}`)} · ${T(`niv. d’objet ${it.il || 1}`, `item lv. ${it.il || 1}`)}`; };
   /* Arme de butin équipée, sous la forme qu'attendent le raid et la fiche du héros (eqCur) */
   function eqLoot(id) {
     const it = I().weapons[id]; if (!it || !V2.WTYPE[it.t]) return null;
@@ -90,7 +98,8 @@ const Gear = (() => {
     const top = SLOTS.map(slot => {
       const x = worn(slot);
       if (!x) return row(slotArt(slot), `${T(...SLOT_N[slot])} : ${T('aucun', 'none')}`, slot === 'weapon' ? T('Une arme de ton butin ou des boutiques du Village.', 'A weapon from your loot or the Village shops.') : T('Gagne-en au Donjon, au raid ou à la Forge.', 'Earn some in the Dungeon, the raid or at the Forge.'), `<button class="btn sm" data-act="gr-tab" data-gt="${slot}">${T('Choisir', 'Pick')}</button>`);
-      return row(art(x.it), `${esc(fullName(x.it))} ${tag(x.it)}`, esc([typeLine(x.it), ...fxLines(x.it)].join(' · ')), `<button class="btn sm" data-act="gr-item" data-id="${esc(x.id)}">${T('Voir', 'View')}</button>`);
+      const fl = fxLines(x.it);
+      return row(art(x.it), `${esc(fullName(x.it))} ${tag(x.it)}`, esc([typeLine(x.it), ...fl.slice(0, 2)].join(' · ') + (fl.length > 2 ? ' …' : '')), `<button class="btn sm" data-act="gr-item" data-id="${esc(x.id)}">${T('Voir', 'View')}</button>`);
     }).join('');
     const L = items(tab === 'all' ? '' : tab), n = V2.itemsOf(S).length;
     const tabs = [['all', T('Tout', 'All')], ['weapon', T('Armes', 'Weapons')], ['armor', T('Armures', 'Armour')], ['ring', T('Anneaux', 'Rings')]].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="gr-tab" data-gt="${k}">${l}</button>`).join('');
@@ -122,6 +131,8 @@ const Gear = (() => {
       <p class="grp0">${tag(x.it)} <span class="small muted">${esc(typeLine(x.it))}</span></p>
       ${W ? `<p class="small muted grp0">${esc(T(...W.d))}</p>` : ''}
       <ul class="grfx">${fxLines(x.it).map(l => `<li>${esc(l)}</li>`).join('') || `<li>${T('Aucun effet', 'No effect')}</li>`}</ul>
+      ${(() => { const P = V2.itemParts(x.it), L = V2.LEGEND[x.it.u], part = (t, f) => { const l = fxText(f); return l.length ? `<div class="grpart"><small>${t}</small><span>${esc(l.join(' · '))}</span></div>` : ''; };
+        return `<div class="grparts">${part(T('Propre au modèle', 'Model trait'), P.imp)}${P.en.length ? `<div class="grpart"><small>${T('Enchantements', 'Enchantments')}</small><span>${esc(P.en.map(([k, v]) => fxText({[k]: v})[0]).filter(Boolean).join(' · '))}</span></div>` : ''}${L ? part(T(`Légendaire : ${T(...L.n)}`, `Legendary: ${T(...L.n)}`), P.u) : ''}<div class="grpart"><small>${T('Emplacements de Gemme', 'Gem slots')}</small><span>${x.it.gs || 1}</span></div></div>`; })()}
       ${cmp}
       <div class="grbtns">
         ${on ? `<button class="btn" data-act="gr-off" data-slot="${x.slot}">${T('Retirer', 'Unequip')}</button>` : `<button class="btn primary" data-act="gr-on" data-id="${esc(id)}" data-slot="${x.slot}">${T('Équiper', 'Equip')}</button>`}
@@ -186,9 +197,9 @@ const Gear = (() => {
 .grtag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;color:var(--rc);border:1px solid color-mix(in srgb,var(--rc) 60%,transparent);vertical-align:1px}
 .gron{font-size:10.5px;color:var(--accent)}
 .grtabs{display:flex;gap:4px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}.grtabs button{border:1px solid #ffffff1f;background:none;color:inherit;border-radius:999px;padding:5px 11px;font-size:12.5px;white-space:nowrap}.grtabs button.on{background:var(--accent);color:#111;border-color:transparent;font-weight:700}
-.grp0{margin:4px 0}.grfx{margin:8px 0;padding-left:18px;font-size:13.5px;line-height:1.45}.grcmp{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#ffffff08;margin:6px 0}
+.grp0{margin:4px 0}.grparts{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.grpart{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:10px;background:#ffffff07}.grpart small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.grpart span{font-size:13px;line-height:1.35}.grfx{margin:8px 0;padding-left:18px;font-size:13.5px;line-height:1.45}.grcmp{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#ffffff08;margin:6px 0}
 .grbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}.grbtns .btn{justify-content:center}`;
     document.head.appendChild(st);
   }
-  return {SLOTS, refresh, name, fullName, art, tag, rarName, rarCol, rarOf, fxLines, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css};
+  return {SLOTS, refresh, name, fullName, art, tag, rarName, rarCol, rarOf, fxLines, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css};
 })();

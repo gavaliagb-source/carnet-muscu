@@ -108,6 +108,7 @@
     if (first) s.v2 = {t: new Date(ctx.now || Date.now()).toISOString(), n: 1};
     s.v2.v0 = 1;
     migrateArsenal(s, ctx);
+    migrateCatalog(s);
     return s;
   }
 
@@ -236,7 +237,7 @@
     house: [null, ['Stockage, équipement et 1 emplacement de build', 'Storage, gear and 1 build slot'], ['2 emplacements de build', '2 build slots'], ['3 emplacements de build', '3 build slots'], ['4 emplacements de build', '4 build slots'], ['5 emplacements de build', '5 build slots']],
     forge: [null, ['Fabrication d’objets, améliorations jusqu’à +4, boutique de 2 objets', 'Item crafting, upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des matériaux), meilleures raretés', 'Upgrades up to +6, recycling (50% of materials), better rarities'], ['Améliorations jusqu’à +8, boutique de 3 objets, meilleures raretés', 'Upgrades up to +8, 3-item shop, better rarities'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets, meilleures raretés', 'Upgrades up to +10, 75% recycling, 4-item shop, better rarities'], ['Améliorations 20 % moins chères, meilleures raretés', 'Upgrades 20% cheaper, better rarities']],
     alchemy: [null, ['Potion de soin du Donjon, Fiole de chance', 'Dungeon healing potion, Luck vial'], ['Encens de la forge, Huile élémentaire', 'Forge incense, Elemental oil'], ['Philtre de brèche, Grand élixir de chance', 'Breach philtre, Great luck elixir'], ['Cor de résonance, Élixir de force', 'Resonance horn, Strength elixir'], ['Potion d’écho, recettes 20 % moins chères', 'Echo potion, recipes 20% cheaper']],
-    runes: [null, ['1 emplacement de Gemme sur ton arme, Gemmes de puissance I', '1 Gem slot on your weapon, power I Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['2 emplacements, Gemmes de puissance II', '2 slots, power II Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['3 emplacements, Gemmes de puissance III', '3 slots, power III Gems']],
+    runes: [null, ['1 Gemme sertie sur ton arme, Gemmes de puissance I', '1 Gem set in your weapon, power I Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 2 Gemmes (selon les emplacements de ton arme), puissance II', 'Up to 2 Gems (depending on your weapon’s slots), power II'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 3 Gemmes (selon les emplacements de ton arme), puissance III', 'Up to 3 Gems (depending on your weapon’s slots), power III']],
     sanctuary: [null, ['Pierres d’âme, Bénédiction de la Forge', 'Soul stones, Forge blessing'], ['Bénédiction de la Sève', 'Sap blessing'], ['Bénédiction du Lien', 'Bond blessing'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune', 'Fortune blessing']],
     refuge: [null, ['Tes familiers et leur progression', 'Your familiars and their progress'], ['+10 % d’XP de familier', '+10% familiar XP'], ['+20 % d’XP de familier', '+20% familiar XP'], ['+30 % d’XP de familier', '+30% familiar XP'], ['+40 % d’XP de familier', '+40% familiar XP']],
     monument: [null, ['Ta guilde et son raid', 'Your guild and its raid'], ['Statut de guilde détaillé', 'Detailed guild status'], ['+1 Cœur de raid par raid vaincu', '+1 Raid core per raid won'], ['Rappel du raid sur la carte', 'Raid reminder on the map'], ['+2 Cœurs de raid par raid vaincu', '+2 Raid cores per raid won']]
@@ -244,16 +245,25 @@
 
   /* ----- Équipement : armures (PV max au Donjon) et anneaux (critique ou Or de fin de run) ----- */
   const GEAR = {
-    cuir: {slot: 'armor', n: ['Veste de cuir', 'Leather jacket'], hp: .04, gold: 150, ore: 20, forge: 1},
-    maille: {slot: 'armor', n: ['Cotte de mailles', 'Chainmail'], hp: .06, gold: 300, ore: 40, forge: 1},
-    ecailles: {slot: 'armor', n: ['Armure d’écailles', 'Scale armour'], hp: .08, gold: 550, ore: 70, forge: 3},
-    plates: {slot: 'armor', n: ['Armure de plates', 'Plate armour'], hp: .10, gold: 900, ore: 110, forge: 4},
-    harnois: {slot: 'armor', n: ['Harnois runique', 'Runic harness'], hp: .12, gold: 1400, ore: 160, forge: 5},
-    cuivre: {slot: 'ring', n: ['Anneau de cuivre', 'Copper ring'], crit: .02, gold: 120, ore: 15, forge: 1},
-    jade: {slot: 'ring', n: ['Anneau de jade', 'Jade ring'], pay: .05, gold: 200, ore: 25, forge: 1},
-    argent: {slot: 'ring', n: ['Anneau d’argent', 'Silver ring'], crit: .03, gold: 350, ore: 45, forge: 3},
-    onyx: {slot: 'ring', n: ['Anneau d’onyx', 'Onyx ring'], pay: .10, gold: 600, ore: 70, forge: 4},
-    saphir: {slot: 'ring', n: ['Anneau de saphir', 'Sapphire ring'], crit: .05, gold: 900, ore: 100, forge: 5}
+    /* Phase 3.1 : chaque modèle a un poids (w), une classe de poids pour les armures (wt : l léger, m moyen, h lourd), un effet propre (imp)
+       et, pour les anneaux, son effet de base (kind). hp, crit, pay, gold, ore, forge : anciens chiffres (objets d'avant la Phase 3 et vieille boutique). */
+    cuir: {slot: 'armor', n: ['Veste de cuir', 'Leather jacket'], hp: .04, gold: 150, ore: 20, forge: 1, w: 5, wt: 'l', imp: {crit: .02}},
+    rodeur: {slot: 'armor', n: ['Tunique de rôdeur', 'Ranger’s tunic'], w: 4, wt: 'l', imp: {pay: .05}},
+    robe: {slot: 'armor', n: ['Robe d’arcaniste', 'Arcanist robe'], w: 3, wt: 'l', imp: {heal: .05}},
+    maille: {slot: 'armor', n: ['Cotte de mailles', 'Chainmail'], hp: .06, gold: 300, ore: 40, forge: 1, w: 9, wt: 'm', imp: {hp: .02}},
+    brigandine: {slot: 'armor', n: ['Brigandine', 'Brigandine'], w: 10, wt: 'm', imp: {parry: .08}},
+    ecailles: {slot: 'armor', n: ['Armure d’écailles', 'Scale armour'], hp: .08, gold: 550, ore: 70, forge: 3, w: 11, wt: 'm', imp: {shield0: .04}},
+    plates: {slot: 'armor', n: ['Armure de plates', 'Plate armour'], hp: .10, gold: 900, ore: 110, forge: 4, w: 15, wt: 'h', imp: {hp: .03}},
+    harnois: {slot: 'armor', n: ['Harnois runique', 'Runic harness'], hp: .12, gold: 1400, ore: 160, forge: 5, w: 18, wt: 'h', imp: {shield0: .06}},
+    colosse: {slot: 'armor', n: ['Armure du colosse', 'Colossus armour'], w: 17, wt: 'h', imp: {parry: .15}},
+    cuivre: {slot: 'ring', n: ['Anneau de cuivre', 'Copper ring'], crit: .02, gold: 120, ore: 15, forge: 1, w: 0, kind: 'crit', imp: {}},
+    jade: {slot: 'ring', n: ['Anneau de jade', 'Jade ring'], pay: .05, gold: 200, ore: 25, forge: 1, w: 0, kind: 'pay', imp: {}},
+    argent: {slot: 'ring', n: ['Anneau d’argent', 'Silver ring'], crit: .03, gold: 350, ore: 45, forge: 3, w: 1, kind: 'crit', imp: {parry: .05}},
+    onyx: {slot: 'ring', n: ['Anneau d’onyx', 'Onyx ring'], pay: .10, gold: 600, ore: 70, forge: 4, w: 1, kind: 'pay', imp: {shield0: .03}},
+    saphir: {slot: 'ring', n: ['Anneau de saphir', 'Sapphire ring'], crit: .05, gold: 900, ore: 100, forge: 5, w: 1, kind: 'crit', imp: {first: 1}},
+    rubis: {slot: 'ring', n: ['Anneau de rubis', 'Ruby ring'], w: 0, kind: 'dmg', imp: {}},
+    emeraude: {slot: 'ring', n: ['Anneau d’émeraude', 'Emerald ring'], w: 0, kind: 'heal', imp: {}},
+    grenat: {slot: 'ring', n: ['Anneau de grenat', 'Garnet ring'], w: 1, kind: 'bleed', imp: {}}
   };
   const gearMul = lv => 1 + .08 * Math.min(10, int(lv));
   /* Amélioration de +lv à +lv+1 : éclats et Or (Forge niveau 5 : −20 %) */
@@ -296,9 +306,11 @@
     const b = blessOn(s, now), F = fx(s);
     return {ore: b === 'forge' ? 1.5 : 1, wood: b === 'seve' ? 1.5 : 1, herb: b === 'seve' ? 1.5 : 1, fam: F.famMul * (b === 'lien' ? 1.5 : 1)};
   }
+  /* Emplacements de Gemme utilisables sur l'arme : ceux de l'objet (1 à 3 selon la rareté), plafonnés par l'Atelier */
+  const gemSlots = (s, w) => Math.min(fx(s).runeSlots, Math.max(1, int(w && w.gs) || 1));
   /* Bonus d'équipement au Donjon : armure, anneau, arme (type et rareté), Gemmes de l'arme équipée, bénédiction */
   function gearFx(s, now = Date.now()) {
-    const I = obj(s.inv) ? s.inv : {}, E = obj(I.equipped) ? I.equipped : {}, out = {hp: 0, crit: 0, pay: 0, dmg: 0, bleed: 0, heal: 0, brk: 0, parry: 0, poison: 0, first: 0, wb: 0};
+    const I = obj(s.inv) ? s.inv : {}, E = obj(I.equipped) ? I.equipped : {}, out = {hp: 0, crit: 0, pay: 0, dmg: 0, bleed: 0, heal: 0, brk: 0, parry: 0, poison: 0, first: 0, wb: 0, roll1: 0, cdm: 0, shield0: 0};
     const add = f => { for (const [k, v] of Object.entries(f)) if (k in out) out[k] += v; };
     for (const slot of ['armor', 'ring']) {
       const it = (obj(I[bagOf(slot)]) ? I[bagOf(slot)] : {})[E[slot]], g = it && GEAR[it.k];
@@ -308,11 +320,12 @@
     const w = obj(I.weapons) && E.weapon ? I.weapons[E.weapon] : null;
     if (w && w.t) add(itemFx(w));
     const p = fx(s).runePow;
-    if (w && Array.isArray(w.runes) && p) for (const r of w.runes.slice(0, fx(s).runeSlots)) if (RUNE_FX[r]) for (const [k, v] of Object.entries(RUNE_FX[r](p))) out[k] += v;
+    if (w && Array.isArray(w.runes) && p) for (const r of w.runes.slice(0, gemSlots(s, w))) if (RUNE_FX[r]) for (const [k, v] of Object.entries(RUNE_FX[r](p))) out[k] += v;
     const b = blessOn(s, now);
     if (b === 'garde') out.hp += .1;
     if (b === 'fortune') out.pay += .25;
     out.first = out.first ? 1 : 0; out.bleed = Math.round(out.bleed); out.poison = Math.round(out.poison);
+    out.roll1 = Math.min(2, Math.round(out.roll1)); out.cdm = out.cdm ? 1 : 0; out.shield0 = Math.min(.3, out.shield0);
     for (const k of Object.keys(out)) out[k] = Math.round(out[k] * 1000) / 1000;
     return out;
   }
@@ -352,20 +365,100 @@
   const WTYPES = Object.keys(WTYPE);
   /* Type de l'arme de départ selon l'élément de l'ancienne arme de record portée (Phase 3.0) */
   const EL_TYPE = {feu: ['heavy', 0], ter: ['heavy', 2], gla: ['daggers', 0], fou: ['spear', 0], ven: ['bow', 0], '': ['shield', 0]};
-  const ARMORS = ['cuir', 'maille', 'ecailles', 'plates', 'harnois'], RINGS = {crit: ['cuivre', 'argent', 'saphir'], pay: ['jade', 'onyx']};
-  const ringKind = k => RINGS.pay.includes(k) ? 'pay' : 'crit';
+  /* ----- Phase 3.1 : le catalogue. 6 modèles par type d'arme (36), 9 armures (3 légères, 3 moyennes, 3 lourdes), 8 anneaux.
+     Chaque modèle : nom, compétence d'arme (atk), poids (w, servira aux paliers de charge en 3.3) et effet propre (imp), fixe.
+     Clés d'effet : wb, dmg, crit, hp, parry, brk, bleed, poison, heal, pay, first (1er coup critique), roll1 (+Relance au 1er tour),
+     cdm (Attaque d'arme prête 1 tour plus tôt), shield0 (Bouclier de départ, part des PV max). */
+  const MODELS = {
+    forgeron: {t: 'heavy', atk: 'f', w: 8, n: ['Marteau de forgeron', 'Smith’s hammer'], imp: {brk: .1}},
+    masse: {t: 'heavy', atk: 'f', w: 9, n: ['Masse cloutée', 'Spiked mace'], imp: {bleed: 3}},
+    epeelourde: {t: 'heavy', atk: 'f', w: 10, n: ['Épée lourde', 'Greatsword'], imp: {dmg: .06}},
+    hache: {t: 'heavy', atk: 't', w: 9, n: ['Hache de guerre', 'War axe'], imp: {crit: .03}},
+    runique: {t: 'heavy', atk: 'f', w: 12, n: ['Marteau runique', 'Runic hammer'], imp: {shield0: .05}},
+    bourreau: {t: 'heavy', atk: 't', w: 13, n: ['Hache du bourreau', 'Executioner’s axe'], imp: {first: 1}},
+    voleur: {t: 'daggers', atk: 'g', w: 2, n: ['Dagues de voleur', 'Thief’s daggers'], imp: {pay: .05}},
+    crocs: {t: 'daggers', atk: 'g', w: 3, n: ['Crocs jumeaux', 'Twin fangs'], imp: {bleed: 4}},
+    vent: {t: 'daggers', atk: 'g', w: 2, n: ['Lames du vent', 'Wind blades'], imp: {roll1: 1}},
+    venin: {t: 'daggers', atk: 'g', w: 3, n: ['Dagues venimeuses', 'Venom daggers'], imp: {poison: 3}},
+    ombre: {t: 'daggers', atk: 'g', w: 3, n: ['Kriss de l’ombre', 'Shadow kris'], imp: {crit: .04}},
+    chasse: {t: 'daggers', atk: 'g', w: 4, n: ['Lames de chasse', 'Hunting blades'], imp: {first: 1}},
+    epieu: {t: 'spear', atk: 'l', w: 6, n: ['Épieu', 'Boar spear'], imp: {brk: .1}},
+    pique: {t: 'spear', atk: 'l', w: 8, n: ['Pique de garde', 'Guard pike'], imp: {parry: .1}},
+    cavalerie: {t: 'spear', atk: 'l', w: 9, n: ['Lance de cavalerie', 'Cavalry lance'], imp: {dmg: .06}},
+    trident: {t: 'spear', atk: 'l', w: 7, n: ['Trident', 'Trident'], imp: {bleed: 3}},
+    hallebarde: {t: 'spear', atk: 'l', w: 10, n: ['Hallebarde', 'Halberd'], imp: {brk: .12}},
+    lancerune: {t: 'spear', atk: 'l', w: 8, n: ['Lance runique', 'Runic spear'], imp: {crit: .03}},
+    court: {t: 'bow', atk: 'v', w: 3, n: ['Arc court', 'Short bow'], imp: {roll1: 1}},
+    long: {t: 'bow', atk: 'v', w: 5, n: ['Arc long', 'Longbow'], imp: {crit: .03}},
+    arbalete: {t: 'bow', atk: 'v', w: 7, n: ['Arbalète', 'Crossbow'], imp: {brk: .15}},
+    composite: {t: 'bow', atk: 'v', w: 4, n: ['Arc composite', 'Composite bow'], imp: {dmg: .05}},
+    chasseur: {t: 'bow', atk: 'v', w: 4, n: ['Arc du chasseur', 'Hunter’s bow'], imp: {bleed: 3}},
+    marais: {t: 'bow', atk: 'v', w: 4, n: ['Arc des marais', 'Marsh bow'], imp: {poison: 3}},
+    pelerin: {t: 'staff', atk: 'a', w: 5, n: ['Bâton de pèlerin', 'Pilgrim’s staff'], imp: {heal: .05}},
+    braise: {t: 'staff', atk: 'a', w: 5, n: ['Bâton de braise', 'Ember staff'], imp: {dmg: .06}},
+    vipere: {t: 'staff', atk: 'a', w: 5, n: ['Bâton de la vipère', 'Viper staff'], imp: {poison: 4}},
+    sceptre: {t: 'staff', atk: 'a', w: 4, n: ['Sceptre runique', 'Runic sceptre'], imp: {cdm: 1}},
+    ermite: {t: 'staff', atk: 'a', w: 6, n: ['Bourdon de l’ermite', 'Hermit’s staff'], imp: {shield0: .05}},
+    etoile: {t: 'staff', atk: 'a', w: 3, n: ['Baguette d’étoile', 'Star wand'], imp: {crit: .03}},
+    glaive: {t: 'shield', atk: 'b', w: 9, n: ['Glaive et rondache', 'Gladius and buckler'], imp: {parry: .1}},
+    ecu: {t: 'shield', atk: 'b', w: 10, n: ['Épée et écu', 'Sword and kite shield'], imp: {hp: .04}},
+    rapiere: {t: 'shield', atk: 'b', w: 7, n: ['Rapière et targe', 'Rapier and targe'], imp: {crit: .03}},
+    pavois: {t: 'shield', atk: 'b', w: 14, n: ['Épée et pavois', 'Sword and tower shield'], imp: {shield0: .08}},
+    pointes: {t: 'shield', atk: 'b', w: 11, n: ['Lame et bouclier à pointes', 'Blade and spiked shield'], imp: {bleed: 3}},
+    bastion: {t: 'shield', atk: 'b', w: 12, n: ['Épée bâtarde et bouclier runique', 'Bastard sword and rune shield'], imp: {cdm: 1}}
+  };
+  const MODELS_OF = t => Object.keys(MODELS).filter(k => MODELS[k].t === t);
+  /* Modèle d'une arme d'avant la 3.1 (type + sous-type) : Marteau, Épée lourde, Hache ; sinon le 1er modèle du type */
+  const OLD_MODEL = {heavy: ['forgeron', 'epeelourde', 'hache'], daggers: ['voleur'], spear: ['epieu'], bow: ['court'], staff: ['pelerin'], shield: ['glaive']};
+  const ARMORS = Object.keys(GEAR).filter(k => GEAR[k].slot === 'armor'), RINGS_ALL = Object.keys(GEAR).filter(k => GEAR[k].slot === 'ring');
+  const RINGS = {crit: RINGS_ALL.filter(k => GEAR[k].kind === 'crit'), pay: RINGS_ALL.filter(k => GEAR[k].kind === 'pay')};
+  const ringKind = k => (GEAR[k] && GEAR[k].kind) || 'crit';
+  const ARMOR_W = {l: .7, m: 1, h: 1.35};
+  const RING_BASE = {crit: .02, pay: .05, dmg: .02, heal: .02, bleed: 1.2};
+  /* Rareté : nombre d'enchantements et d'emplacements de Gemme (Commun → Légendaire) ; un Légendaire a aussi un effet unique */
+  const ENCH_N = [0, 1, 1, 2, 3], GEM_N = [1, 1, 2, 2, 3];
+  /* Enchantements : valeur de base × tirage (0,75 à 1,25, gardé dans l'objet) × (0,8 + niveau d'objet / 150) */
+  const ENCH = {dmg: .04, crit: .03, hp: .04, parry: .08, brk: .08, bleed: 3, poison: 3, heal: .04, pay: .06, shield0: .04};
+  const ENCH_K = Object.keys(ENCH);
+  /* Effets uniques des Légendaires (un tiré au hasard) */
+  const LEGEND = {
+    elan: {n: ['Élan', 'Momentum'], fx: {roll1: 1, dmg: .05}}, vivacite: {n: ['Vivacité', 'Quickness'], fx: {roll1: 1}},
+    rempart: {n: ['Rempart', 'Bulwark'], fx: {shield0: .1}}, execution: {n: ['Exécution', 'Execution'], fx: {first: 1, crit: .03}},
+    hate: {n: ['Hâte', 'Haste'], fx: {cdm: 1}}, saignee: {n: ['Saignée', 'Bloodletting'], fx: {bleed: 6}}
+  };
+  const LEGEND_K = Object.keys(LEGEND);
+  const INT_FX = ['bleed', 'poison', 'first', 'roll1', 'cdm'];
   const slotOf = it => !obj(it) ? '' : it.t ? 'weapon' : GEAR[it.k] ? GEAR[it.k].slot : '';
+  const modelOf = it => !obj(it) ? null : it.t ? (MODELS[it.m] && MODELS[it.m].t === it.t ? MODELS[it.m] : null) || MODELS[(OLD_MODEL[it.t] || [])[int(it.s)] || (OLD_MODEL[it.t] || [])[0]] || null : GEAR[it.k] || null;
+  const weightOf = it => { const M = modelOf(it); return M ? int(M.w) : 0; };
   const itemPow = it => (.6 + .02 * Math.min(IL_MAX, Math.max(1, int(it.il) || 1))) * RAR[Math.min(4, int(it.r))].m * (1 + .08 * Math.min(10, int(it.lv)));
-  /* Effets d'un objet (fractions) : wb = bonus de dégâts d'arme ; hp, crit, pay, dmg, brk, bleed, poison, parry, first */
+  /* Effets d'un objet, par origine : base (type, poids d'armure, nature de l'anneau), modèle, enchantements, effet légendaire */
+  function itemParts(it) {
+    const sl = slotOf(it), P = itemPow(it), M = modelOf(it), base = {};
+    if (sl === 'weapon') { const W = WTYPE[it.t]; if (W) { base.wb = .035 * P; Object.assign(base, W.fx(P)); } }
+    else if (sl === 'armor') base.hp = .05 * P * (ARMOR_W[M && M.wt] || 1);
+    else if (sl === 'ring') { const k = ringKind(it.k); base[k] = RING_BASE[k] * P; }
+    const q = .8 + Math.min(IL_MAX, Math.max(1, int(it.il) || 1)) / 150;
+    const en = (Array.isArray(it.en) ? it.en : []).filter(e => Array.isArray(e) && ENCH[e[0]]).map(([k, x]) => [k, ENCH[k] * Math.max(.75, Math.min(1.25, +x || 1)) * q]);
+    return {base, imp: M && M.imp ? {...M.imp} : {}, en, u: LEGEND[it.u] ? {...LEGEND[it.u].fx} : {}};
+  }
   function itemFx(it) {
-    const sl = slotOf(it), P = itemPow(it), out = {};
-    if (sl === 'weapon') { const W = WTYPE[it.t]; if (!W) return out; out.wb = .035 * P; Object.assign(out, W.fx(P)); }
-    else if (sl === 'armor') out.hp = .05 * P;
-    else if (sl === 'ring') out[ringKind(it.k)] = (ringKind(it.k) === 'pay' ? .05 : .02) * P;
-    for (const k of Object.keys(out)) out[k] = r3(out[k]);
+    const p = itemParts(it), out = {}, add = (k, v) => { out[k] = (out[k] || 0) + v; };
+    for (const f of [p.base, p.imp, p.u]) for (const [k, v] of Object.entries(f)) add(k, v);
+    for (const [k, v] of p.en) add(k, v);
+    for (const k of Object.keys(out)) out[k] = INT_FX.includes(k) ? Math.round(out[k]) : r3(out[k]);
+    if (out.first) out.first = 1; if (out.cdm) out.cdm = 1;
     return out;
   }
-  const atkOf = it => { const W = WTYPE[it && it.t]; return W ? W.atk[Math.min(W.atk.length - 1, int(it.s))] : 'n'; };
+  const atkOf = it => { const M = it && it.t ? modelOf(it) : null; if (M && M.atk) return M.atk; const W = WTYPE[it && it.t]; return W ? W.atk[Math.min(W.atk.length - 1, int(it.s))] : 'n'; };
+  /* Enchantements, emplacements de Gemme et effet légendaire tirés pour une rareté donnée */
+  function rollExtras(rng, r) {
+    const keys = ENCH_K.slice(), en = [];
+    for (let i = 0; i < ENCH_N[r]; i++) { const k = keys.splice(Math.floor(rng() * keys.length), 1)[0]; en.push([k, Math.round((.75 + rng() * .5) * 100) / 100]); }
+    const out = {en, gs: GEM_N[r]};
+    if (r >= 4) out.u = LEGEND_K[Math.floor(rng() * LEGEND_K.length)];
+    return out;
+  }
   /* Hasard : une fonction rng() → [0, 1) ; ou une graine texte (boutique de la semaine) */
   function seeded(str) { let a = hash(str) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const pickW = (rng, w) => { const tot = w.reduce((a, b) => a + b, 0); let x = rng() * tot; for (let i = 0; i < w.length; i++) { if ((x -= w[i]) < 0) return i; } return w.length - 1; };
@@ -379,12 +472,27 @@
   /* Le Palier du Donjon décale les chances vers le haut (au plus +8 points vers Rare et mieux) */
   const tierShift = (w, tier) => { const k = Math.min(8, Math.max(0, int(tier) - 1)); const v = w.slice(); const take = Math.min(v[0], k); v[0] -= take; v[2] += take * .5; v[3] += take * .35; v[4] += take * .15; return v; };
   /* Nouvel objet : slot (weapon, armor, ring ou vide = au hasard), type d'arme imposé ou non, niveau d'objet, poids de rareté */
-  function rollItem(rng, {slot = '', type = '', il = 1, weights = LOOT.dungeonWin, now = Date.now()} = {}) {
+  function rollItem(rng, {slot = '', type = '', model = '', il = 1, weights = LOOT.dungeonWin, now = Date.now()} = {}) {
     const sl = slot || ['weapon', 'weapon', 'armor', 'ring'][Math.floor(rng() * 4)], r = pickW(rng, weights), lvl = Math.max(1, Math.min(IL_MAX, int(il) || 1));
-    if (sl === 'weapon') { const t = WTYPE[type] ? type : WTYPES[Math.floor(rng() * WTYPES.length)], s = Math.floor(rng() * WTYPE[t].n.length); return {t, s, r, il: lvl, lv: 0, at: now}; }
-    if (sl === 'armor') return {k: ARMORS[Math.min(4, Math.max(0, r + (rng() < .3 ? -1 : 0)))], r, il: lvl, lv: 0, at: now};
-    const kind = rng() < .6 ? 'crit' : 'pay', list = RINGS[kind];
-    return {k: list[Math.min(list.length - 1, Math.floor(r / 5 * list.length))], r, il: lvl, lv: 0, at: now};
+    let it;
+    if (sl === 'weapon') {
+      const t = MODELS[model] ? MODELS[model].t : WTYPE[type] ? type : WTYPES[Math.floor(rng() * WTYPES.length)], list = MODELS_OF(t);
+      const m = MODELS[model] ? model : list[Math.floor(rng() * list.length)];
+      it = {t, m, r, il: lvl, lv: 0};
+    } else { const list = sl === 'armor' ? ARMORS : RINGS_ALL; it = {k: GEAR[model] && GEAR[model].slot === sl ? model : list[Math.floor(rng() * list.length)], r, il: lvl, lv: 0}; }
+    return {...it, ...rollExtras(rng, r), at: now};
+  }
+  /* Phase 3.1 : les objets d'avant le catalogue reçoivent un modèle, leurs enchantements et leurs emplacements de Gemme (tirés d'une graine
+     propre à l'objet : le même résultat sur tous les appareils). Une seule fois par objet (champ gs). */
+  function migrateCatalog(s) {
+    const I = obj(s && s.inv) ? s.inv : null; if (!I) return s;
+    for (const bag of ['weapons', 'armors', 'rings']) for (const [id, it] of Object.entries(obj(I[bag]) ? I[bag] : {})) {
+      if (!obj(it) || it.gs != null || (bag === 'weapons' ? !it.t : !GEAR[it.k])) continue;
+      const r = Math.min(4, int(it.r));
+      if (bag === 'weapons' && !(MODELS[it.m] && MODELS[it.m].t === it.t)) { const L = OLD_MODEL[it.t] || ['glaive']; it.m = L[Math.min(L.length - 1, int(it.s))] || L[0]; if (!MODELS[it.m]) it.m = MODELS_OF(it.t)[0]; }
+      Object.assign(it, rollExtras(seeded('cat|' + id), r));
+    }
+    return s;
   }
   /* Niveau d'objet d'un butin : ton niveau de héros ± 2 */
   const dropIl = (rng, heroLevel) => Math.max(1, Math.min(IL_MAX, int(heroLevel) + Math.floor(rng() * 5) - 2));
@@ -496,8 +604,8 @@
     const I = obj(s.inv) ? s.inv : null; if (!I) return s;
     for (const bag of ['armors', 'rings']) for (const it of Object.values(obj(I[bag]) ? I[bag] : {})) {
       if (!obj(it) || !GEAR[it.k] || it.r != null) continue;
-      const g = GEAR[it.k], r = OLD_RAR[it.k] || 0, m = RAR[r].m, kk = g.hp ? ['hp', .05] : g.crit ? ['crit', .02] : ['pay', .05];
-      it.r = r; it.il = Math.max(1, Math.min(IL_MAX, Math.ceil((g[kk[0]] / kk[1] / m - .6) / .02)));
+      const g = GEAR[it.k], r = OLD_RAR[it.k] || 0, m = RAR[r].m, kk = g.hp ? ['hp', .05 * (ARMOR_W[g.wt] || 1)] : g.crit ? ['crit', .02] : ['pay', .05];
+      it.r = r; it.il = g[kk[0]] > 0 ? Math.max(1, Math.min(IL_MAX, Math.ceil((g[kk[0]] / kk[1] / m - .6) / .02))) : 1;
     }
     return s;
   }
@@ -513,7 +621,8 @@
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0; return {gold: Math.round(r.gold * (1 - d)), herb: Math.round(r.herb * (1 - d))}; };
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
-    RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, ringKind, slotOf, itemPow, itemFx, atkOf, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
+    gemSlots, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
+    MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};

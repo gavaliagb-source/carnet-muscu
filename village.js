@@ -415,8 +415,9 @@ const Village = (() => {
   })[k];
   function runes() {
     const L = lv('runes'), F = V2.fx(S), w = eqCur(), W = eqWeapon(), set = (W && W.runes) || [];
-    const sockets = w ? `<div class="vlsock">${Array.from({length: F.runeSlots}, (_, i) => set[i] ? `<button class="vlsk on" data-act="vl-runset" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('gem', 20)}<small>${esc(T(...V2.RUNES[set[i]].n).replace(/^Gemme (de |d’)?| Gem$/g, '').trim())}</small></button>` : `<span class="vlsk">${ic('plus', 18)}<small>${T('Libre', 'Empty')}</small></span>`).join('')}</div><p class="small muted vlp0">${T(`Puissance ${F.runePow} · touche une Rune sertie pour la retirer (elle retourne dans ton stock).`, `Power ${F.runePow} · tap a set Rune to remove it (it goes back to your stock).`)}</p>` : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour y sertir des Runes.', 'Equip a weapon (House) to set Runes in it.')}</p>`;
-    const free = w && set.length < F.runeSlots;
+    const slots = W ? V2.gemSlots(S, W) : 0;
+    const sockets = w ? `<div class="vlsock">${Array.from({length: slots}, (_, i) => set[i] ? `<button class="vlsk on" data-act="vl-runset" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('gem', 20)}<small>${esc(T(...V2.RUNES[set[i]].n).replace(/^Gemme (de |d’)?| Gem$/g, '').trim())}</small></button>` : `<span class="vlsk">${ic('plus', 18)}<small>${T('Libre', 'Empty')}</small></span>`).join('')}</div><p class="small muted vlp0">${T(`Puissance ${F.runePow} · touche une Rune sertie pour la retirer (elle retourne dans ton stock).`, `Power ${F.runePow} · tap a set Rune to remove it (it goes back to your stock).`)}</p>` : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour y sertir des Runes.', 'Equip a weapon (House) to set Runes in it.')}</p>`;
+    const free = w && set.length < slots;
     const rows = Object.keys(V2.RUNES).map(k => {
       const c = V2.runeCost(k, L), n = +invSt()['rune_' + k] || 0;
       return row(art('gem', 36), `${esc(T(...V2.RUNES[k].n))} <small class="muted">×${n}</small>`, esc(runeFxText(k, F.runePow)),
@@ -530,7 +531,7 @@ const Village = (() => {
       case 'vl-rset': {
         const wk = I.equipped.weapon, n = +I['rune_' + k] || 0; if (!wk || !n || !V2.RUNES[k]) break;
         const W = I.weapons[wk] = I.weapons[wk] || {lv: 0}, R = W.runes = Array.isArray(W.runes) ? W.runes : [];
-        if (R.length >= F.runeSlots) break;
+        if (R.length >= V2.gemSlots(S, W)) break;
         R.push(k); I['rune_' + k] = n - 1; try { sfx('bless'); } catch (e) {} refresh('runes'); toast(T('Gemme sertie', 'Gem set')); break;
       }
       case 'vl-runset': {

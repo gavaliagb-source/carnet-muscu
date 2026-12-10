@@ -39,3 +39,6 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - v12.15.3 : `onClick` enveloppe `onAction` et compare les dés de la run avant/après (`diceSnap`/`diceDiff`) pour lancer `reveal()` (face transformée, trempée, scellée). Hors combat seulement.
 - v12.15.3 : pendant la lecture d'un combat, toucher un bouton d'action (`GESTURE`) ne fait rien ; seul un toucher ailleurs accélère (`fast`). Après un tel spam, les gestes attendent la fin du lancer du nouveau tour (`settle`).
 - v12.15.3 : compteur des tuiles = `countText()` (×1,6 pour un multiplicateur, +12 pour un bonus, cumuls de combat via `liveCount()`). Aide des dés : onglets `dtab` (tour, combos, regles). Grimoire : filtres `grim` (st, rar, arch). Biome du hall : `BIOMES[id].short`.
+
+## Leviers d'équipement (12.26.0)
+- `playerStats` lit `roll1` (≤ 2, Relances au tour 1), `cdm` (compétence d'arme 1 tour plus tôt, dans `cooldown`), `shield0` (≤ 30 % des PV max en Bouclier au départ, dans `startCombat`).

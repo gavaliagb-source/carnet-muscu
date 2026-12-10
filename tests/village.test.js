@@ -83,14 +83,18 @@ test('équipement, Runes et bénédiction : bonus au Donjon', () => {
   const now = Date.parse('2026-12-09T12:00:00Z'), s = base();
   s.village.runes = 3; s.village.forge = 4;
   s.inv.armors.a1 = {k: 'plates', lv: 5}; s.inv.rings.r1 = {k: 'onyx', lv: 0};
-  s.inv.weapons.squat = {lv: 2, runes: ['crit', 'bleed', 'vamp']};
-  Object.assign(s.inv.equipped, {weapon: 'squat', armor: 'a1', ring: 'r1'});
+  /* Phase 3.1 : arme Rare (2 emplacements de Gemme) sans enchantement ; ses propres effets s'ajoutent */
+  s.inv.weapons.w1 = {t: 'spear', m: 'epieu', r: 2, il: 10, lv: 0, en: [], gs: 2, runes: ['crit', 'bleed', 'vamp']};
+  Object.assign(s.inv.equipped, {weapon: 'w1', armor: 'a1', ring: 'r1'});
   s.bless = {id: 'garde', until: now + 1000};
-  const g = V2.gearFx(s, now);
+  const g = V2.gearFx(s, now), wf = V2.itemFx(s.inv.weapons.w1);
   assert.equal(g.hp, +(0.1 * 1.4 + .1).toFixed(3));
   assert.equal(g.pay, .1);
-  assert.equal(g.crit, .06, 'Atelier niveau 3 : 2 emplacements, puissance 2');
-  assert.equal(g.bleed, 8); assert.equal(g.heal, 0, '3e Rune ignorée faute de place');
+  assert.equal(g.crit, +(.06 + (wf.crit || 0)).toFixed(3), 'Atelier niveau 3 et arme Rare : 2 emplacements, puissance 2');
+  assert.equal(g.bleed, 8); assert.equal(g.heal, 0, '3e Gemme ignorée faute de place');
+  s.inv.weapons.w1.gs = 1;
+  assert.equal(V2.gearFx(s, now).bleed, 0, 'arme Commune : 1 seul emplacement');
+  s.inv.weapons.w1.gs = 2;
   assert.equal(V2.gearFx(s, now + 2000).hp, +(0.1 * 1.4).toFixed(3), 'bénédiction finie');
   /* le moteur du Donjon applique ces bonus sans renforcer les ennemis */
   const p = E.playerStats({level: 10, gear: {hp: .14, crit: .06, dmg: .08, bleed: 8, heal: .1}}), plain = E.playerStats({level: 10});

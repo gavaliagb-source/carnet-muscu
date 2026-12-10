@@ -187,7 +187,7 @@ const RogueEngine = (() => {
   const ACTIONS = ['basic', 'parry', 'skill', 'weapon'];
   const lvl = (x, k) => Math.max(0, Math.min(MASTERY.max, ((x && x.mastery) || {})[k] || 0));
   const ML = (x, k) => 1 + MASTERY[k].step * lvl(x, k);
-  const cooldown = x => Math.max(1, WEAPON_COOLDOWN - (lvl(x, 'weapon') >= MASTERY.weapon.quick ? 1 : 0) - (x.runes ? Runes.count(Runes.effective(x.runes, x.runes.findIndex(r => r && r.off)), 'sablier_noir') : 0));
+  const cooldown = x => Math.max(1, WEAPON_COOLDOWN - (x.player && x.player.cdm ? 1 : 0) - (lvl(x, 'weapon') >= MASTERY.weapon.quick ? 1 : 0) - (x.runes ? Runes.count(Runes.effective(x.runes, x.runes.findIndex(r => r && r.off)), 'sablier_noir') : 0));
   const scrollPrice = (run, k) => MASTERY.price + MASTERY.priceStep * lvl(run, k);
   /* v12.4 : Parchemin en Boutique, 40 Or puis +12 par niveau déjà gagné (40, 52, 64, 76) */
   const scrollCost = (run, k) => 40 + 12 * lvl(run, k);
@@ -373,7 +373,10 @@ const RogueEngine = (() => {
       baseDmg: 20 + Math.max(0, Math.min(15, Math.round(weaponBonus * 40 + power * .2))),
       parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry * (1 + Math.max(0, Math.min(2, +G.parry || 0)))),
       /* Phase 3 : part de Garde ignorée (arme lourde, lance), 1er coup critique (arc), Poison de la compétence d'arme (bâton) */
-      ...(G.brk ? {brk: Math.max(0, Math.min(.8, +G.brk || 0))} : {}), ...(G.first ? {firstCrit: true} : {}), ...(G.poison ? {wpPoison: Math.round(Math.max(0, Math.min(40, +G.poison || 0)))} : {}),
+      ...(G.brk ? {brk: Math.max(0, Math.min(.8, +G.brk || 0))} : {}),
+      /* Phase 3.1 : +Relances au 1er tour, Attaque d'arme prête 1 tour plus tôt, Bouclier au début de chaque combat (part des PV max) */
+      ...(G.roll1 ? {roll1: Math.max(0, Math.min(2, Math.round(+G.roll1 || 0)))} : {}),
+      ...(G.cdm ? {cdm: 1} : {}), ...(G.shield0 ? {shield0: Math.max(0, Math.min(.3, +G.shield0 || 0))} : {}), ...(G.first ? {firstCrit: true} : {}), ...(G.poison ? {wpPoison: Math.round(Math.max(0, Math.min(40, +G.poison || 0)))} : {}),
       critChance: Math.min(1, critChance + num(G.crit)), classKey: SKILLS[classKey] ? classKey : 'g', weapon: WEAPONS[weapon] ? weapon : 'n', familiar: FAMILIARS[familiar] ? familiar : null
     };
   }
@@ -430,7 +433,7 @@ const RogueEngine = (() => {
     const combat = {
       turn: 1, apPlus: (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), tier: run.tier || 1, guardian: !!opts.guardian,
       ap: AP + (run.bonuses.cardio ? 1 : 0) + (has(run, 'sablier') ? 1 : 0) + (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), apBonusNext: 0, shieldNext: 0, over: null, floor, rng: run.rng, kd, ks, flat: !!opts.flat,
-      player: {...run.player, critChance: Math.min(1, run.player.critChance + (deckOf(run).crit || 0)), hp: run.hp, shield: has(run, 'roi') ? 0 : (has(run, 'egide') ? run.player.parry : 0) + Math.round(run.player.maxHp * (biome(run).shield || 0)), bleed: 0, weak: 0, poison: false},
+      player: {...run.player, critChance: Math.min(1, run.player.critChance + (deckOf(run).crit || 0)), hp: run.hp, shield: has(run, 'roi') ? 0 : (has(run, 'egide') ? run.player.parry : 0) + Math.round(run.player.maxHp * ((biome(run).shield || 0) + (run.player.shield0 || 0))), bleed: 0, weak: 0, poison: false},
       biome: run.biome || 'catacombes', parriedOnce: false,
       mastery: {...(run.mastery || {})}, frozen: null,
       potions: belt(run.potions), relics: [...(run.relics || [])], rage: false,
@@ -517,7 +520,7 @@ const RogueEngine = (() => {
     /* v12.5 : Torrent (+2 Relances par tour). v12.10.1 : Cambrioleur, 2 Lancers de barre par tour contre 1 Relance de moins (aucune en version +) ;
        les autres bonus de Relances (Torrent, Sablier, séance cardio...) comptent toujours. Avant : 0 Relance, quoi qu'on possède. */
     const list = eff(c), burglar = Runes.count(list, 'cambrioleur') > 0;
-    c.rolls = Math.max(0, Dice.ROLLS - (burglar ? Runes.sum(list, 'cambrioleur') : 0) + extra + Runes.sum(list, 'torrent') + (c.turn === 1 ? Runes.sum(list, 'cadence') : 0) + (c.sealBreak ? Runes.sum(list, 'briseur') : 0) - (has(c, 'coeurtitan') ? 1 : 0) - gust + (deckOf(c).rolls || 0)); c.rollsMax = Math.max(Dice.ROLLS, c.rolls);
+    c.rolls = Math.max(0, Dice.ROLLS - (burglar ? Runes.sum(list, 'cambrioleur') : 0) + extra + Runes.sum(list, 'torrent') + (c.turn === 1 ? Runes.sum(list, 'cadence') + (c.player.roll1 || 0) : 0) + (c.sealBreak ? Runes.sum(list, 'briseur') : 0) - (has(c, 'coeurtitan') ? 1 : 0) - gust + (deckOf(c).rolls || 0)); c.rollsMax = Math.max(Dice.ROLLS, c.rolls);
     c.throws = 1 + (burglar ? THROWS.burglar : 0); c.surge = 0;
     /* Dé Lourd : verrouillé d'office sur son premier jet. Dé en Verre brisé : une Face Vide jusqu'à la fin du combat. */
     c.hand = c.dice.map((_, k) => freshDie(c, k));

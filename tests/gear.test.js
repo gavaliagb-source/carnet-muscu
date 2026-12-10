@@ -28,17 +28,17 @@ test('la puissance monte avec la rareté, le niveau d’objet et l’améliorati
   for (const t of V2.WTYPES) {
     const f = V2.itemFx({t, s: 0, r: 4, il: 60, lv: 10});
     assert.ok(f.wb > 0 && f.wb < .3, t);
-    assert.ok(!(f.brk > .7) && !(f.crit > .15) && !(f.hp > .25) && !(f.dmg > .25), `${t} : ${JSON.stringify(f)}`);
+    assert.ok(!(f.brk > .8) && !(f.crit > .15) && !(f.hp > .25) && !(f.dmg > .25), `${t} : ${JSON.stringify(f)}`);
   }
-  assert.deepEqual(Object.keys(V2.itemFx({k: 'cuir', r: 0, il: 1})), ['hp']);
-  assert.deepEqual(Object.keys(V2.itemFx({k: 'saphir', r: 0, il: 1})), ['crit']);
-  assert.deepEqual(Object.keys(V2.itemFx({k: 'onyx', r: 0, il: 1})), ['pay']);
+  assert.deepEqual(Object.keys(V2.itemParts({k: 'cuir', r: 0, il: 1}).base), ['hp']);
+  assert.deepEqual(Object.keys(V2.itemParts({k: 'saphir', r: 0, il: 1}).base), ['crit']);
+  assert.deepEqual(Object.keys(V2.itemParts({k: 'onyx', r: 0, il: 1}).base), ['pay']);
 });
 
 test('armures et anneaux d’avant la Phase 3 : rareté donnée, bonus gardé ou meilleur, migration sans effet la 2e fois', () => {
   const s = {inv: {armors: {}, rings: {}, equipped: {}}};
   const old = {};
-  for (const [k, g] of Object.entries(V2.GEAR)) for (const lv of [0, 3, 10]) {
+  for (const [k, g] of Object.entries(V2.GEAR).filter(([, g]) => g.gold)) for (const lv of [0, 3, 10]) { /* les modèles d'avant la Phase 3 */
     const id = `${k}${lv}`; s.inv[g.slot === 'armor' ? 'armors' : 'rings'][id] = {k, lv};
     old[id] = g[g.hp ? 'hp' : g.crit ? 'crit' : 'pay'] * V2.gearMul(lv);
   }
@@ -48,7 +48,7 @@ test('armures et anneaux d’avant la Phase 3 : rareté donnée, bonus gardé ou
   assert.deepEqual(s, once);
   for (const bag of ['armors', 'rings']) for (const [id, it] of Object.entries(s.inv[bag])) {
     assert.ok(it.r >= 0 && it.r <= 4 && it.il >= 1 && it.il <= 60, id);
-    const v = Object.values(V2.itemFx(it))[0];
+    const v = Object.values(V2.itemParts(it).base)[0];
     assert.ok(v >= old[id] - .001, `${id} : ${v} ≥ ${old[id]}`);
     assert.ok(v <= old[id] * 1.15 + .002, `${id} : pas de gros cadeau (${v} pour ${old[id]})`);
   }
@@ -60,7 +60,7 @@ test('armures et anneaux d’avant la Phase 3 : rareté donnée, bonus gardé ou
 
 test('tirage d’un objet : emplacement, type imposé, niveau d’objet, rareté selon les poids', () => {
   const w = V2.rollItem(seq(.99, .2), {slot: 'weapon', type: 'bow', il: 12, now: 5});
-  assert.deepEqual(w, {t: 'bow', s: 0, r: 4, il: 12, lv: 0, at: 5});
+  assert.deepEqual([w.t, V2.MODELS[w.m].t, w.r, w.il, w.lv, w.at, w.en.length, w.gs, !!V2.LEGEND[w.u]], ['bow', 'bow', 4, 12, 0, 5, 3, 3, true]);
   assert.equal(V2.slotOf(V2.rollItem(seq(.5), {slot: 'armor'})), 'armor');
   assert.equal(V2.slotOf(V2.rollItem(seq(.5), {slot: 'ring'})), 'ring');
   assert.equal(V2.rollItem(seq(.1), {slot: 'weapon', il: 500}).il, 60);
@@ -169,4 +169,66 @@ test('Donjon : Garde ignorée, 1er coup critique, Poison du Bâton, Bouclier du 
   assert.ok(staff.events.filter(e => e.t === 'hit')[0].crit, '1er coup critique');
   const sh = go(fight({...Engine.playerStats({level: 10, endurance: 10, critChance: 0, weapon: 'b'}), baseDmg: 22}), 'weapon');
   assert.ok(sh.events.some(e => e.t === 'shield' && e.amount > 0), 'Coup de bouclier : du Bouclier');
+});
+
+test('Phase 3.1 : catalogue de 36 armes (6 par type), 9 armures (3 par poids), 8 anneaux ; effets propres connus du moteur', () => {
+  const FX = new Set(['wb', 'dmg', 'crit', 'hp', 'parry', 'brk', 'bleed', 'poison', 'heal', 'pay', 'first', 'roll1', 'cdm', 'shield0']);
+  assert.equal(Object.keys(V2.MODELS).length, 36);
+  for (const t of V2.WTYPES) assert.equal(V2.MODELS_OF(t).length, 6, t);
+  for (const [k, M] of Object.entries(V2.MODELS)) {
+    assert.ok(Engine.WEAPONS[M.atk], k); assert.ok(M.w > 0 && M.n[0] && M.n[1], k);
+    assert.ok(Object.keys(M.imp).length && Object.keys(M.imp).every(x => FX.has(x)), k);
+  }
+  assert.equal(new Set(Object.values(V2.MODELS).map(M => M.n[0])).size, 36, 'noms uniques');
+  const A = V2.ARMORS.map(k => V2.GEAR[k]);
+  assert.equal(A.length, 9); for (const c of ['l', 'm', 'h']) assert.equal(A.filter(g => g.wt === c).length, 3, c);
+  assert.ok(Math.max(...A.filter(g => g.wt === 'l').map(g => g.w)) < Math.min(...A.filter(g => g.wt === 'h').map(g => g.w)), 'les légères pèsent moins que les lourdes');
+  assert.equal(V2.RINGS_ALL.length, 8);
+  for (const k of V2.RINGS_ALL) assert.ok(V2.RING_BASE[V2.GEAR[k].kind] > 0, k);
+  for (const g of [...A, ...V2.RINGS_ALL.map(k => V2.GEAR[k])]) assert.ok(Object.keys(g.imp).every(x => FX.has(x)));
+  for (const [k, L] of Object.entries(V2.LEGEND)) assert.ok(Object.keys(L.fx).every(x => FX.has(x)) && L.n[1], k);
+  for (const k of Object.keys(V2.ENCH)) assert.ok(FX.has(k), k);
+});
+
+test('Phase 3.1 : la rareté donne enchantements, emplacements de Gemme et effet unique ; l’objet garde ses tirages', () => {
+  const rng = V2.seeded('rar');
+  for (let r = 0; r < 5; r++) for (let i = 0; i < 20; i++) {
+    const it = V2.rollItem(rng, {weights: [0, 0, 0, 0, 0].map((_, j) => j === r ? 1 : 0), il: 20});
+    assert.equal(it.en.length, V2.ENCH_N[r]); assert.equal(it.gs, V2.GEM_N[r]); assert.equal(!!it.u, r === 4);
+    assert.equal(new Set(it.en.map(e => e[0])).size, it.en.length, 'enchantements différents');
+    assert.ok(it.en.every(e => e[1] >= .75 && e[1] <= 1.25));
+  }
+  assert.equal(V2.rollItem(V2.seeded('m'), {slot: 'weapon', model: 'hallebarde'}).m, 'hallebarde');
+  /* Un enchantement compte dans les effets, plus fort à haut niveau d'objet */
+  const a = {t: 'bow', m: 'court', r: 1, il: 1, lv: 0, en: [['parry', 1]], gs: 1}, b = {...a, il: 60};
+  assert.ok(V2.itemFx(a).parry > 0 && V2.itemFx(b).parry > V2.itemFx(a).parry);
+  assert.equal(V2.itemFx({t: 'bow', m: 'court', r: 4, il: 1, lv: 0, en: [], gs: 3, u: 'execution'}).first, 1, 'plafonné à 1');
+  assert.equal(V2.atkOf({t: 'heavy', m: 'bourreau'}), 't'); assert.equal(V2.weightOf({t: 'heavy', m: 'bourreau'}), 13); assert.equal(V2.weightOf({k: 'harnois'}), 18);
+});
+
+test('Phase 3.1 : les objets d’avant le catalogue reçoivent un modèle, des enchantements et des Gemmes, pareil sur chaque appareil', () => {
+  const mk = () => ({inv: {weapons: {a: {t: 'heavy', s: 2, r: 3, il: 10, lv: 1}, b: {t: 'staff', s: 0, r: 0, il: 5, lv: 0}, squat: {lv: 0}}, armors: {c: {k: 'cuir', r: 4, il: 9, lv: 0}}, rings: {d: {k: 'jade', r: 1, il: 3, lv: 0}}}});
+  const s = V2.migrateCatalog(mk()), t = V2.migrateCatalog(mk());
+  assert.deepEqual(s, t, 'même graine, même résultat');
+  assert.equal(s.inv.weapons.a.m, 'hache'); assert.equal(s.inv.weapons.b.m, 'pelerin');
+  assert.deepEqual([s.inv.weapons.a.en.length, s.inv.weapons.a.gs, s.inv.armors.c.en.length, !!s.inv.armors.c.u, s.inv.rings.d.gs], [2, 2, 3, true, 1]);
+  assert.deepEqual(s.inv.weapons.squat, {lv: 0}, 'une entrée sans type n’est pas touchée');
+  const once = JSON.stringify(s); V2.migrateCatalog(s); assert.equal(JSON.stringify(s), once, 'une seule fois');
+  /* L'arme de départ d'un compte neuf a son modèle */
+  const u = V2.migrateToV2({}, {heroLevel: 3});
+  assert.equal(u.inv.weapons.starter.m, 'glaive'); assert.equal(u.inv.weapons.starter.gs, 1);
+});
+
+test('Phase 3.1 : Donjon, Relance en plus au 1er tour, Attaque d’arme plus tôt, Bouclier de départ', () => {
+  const base = Engine.playerStats({level: 10, endurance: 10, critChance: 0, weapon: 'f'});
+  const p = Engine.playerStats({level: 10, endurance: 10, critChance: 0, weapon: 'f', gear: {roll1: 1, cdm: 1, shield0: .1}});
+  assert.deepEqual([p.roll1, p.cdm, p.shield0], [1, 1, .1]);
+  assert.ok(!('roll1' in base) && !('shield0' in base), 'sans équipement : fiche inchangée');
+  assert.deepEqual([Engine.playerStats({gear: {roll1: 9, shield0: 2}}).roll1, Engine.playerStats({gear: {roll1: 9, shield0: 2}}).shield0], [2, .3], 'bornés');
+  const start = pl => Engine.startCombat(Engine.newRun({seed: 7, player: pl}), 'golem', 1, {flat: true});
+  const c0 = start(base), c1 = start(p);
+  assert.equal(c1.player.shield, c0.player.shield + Math.round(p.maxHp * .1));
+  assert.equal(c1.rolls, c0.rolls + 1);
+  const v0 = Engine.preview(c0), v1 = Engine.preview(c1);
+  assert.equal(v1.weapon.cooldown, v0.weapon.cooldown - 1);
 });

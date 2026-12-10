@@ -58,3 +58,6 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Chaque texte de bénéfice (`BEN`) doit correspondre à un effet réellement appliqué.
 - Nouveaux champs : `S.bless` ; `S.inv.rune_<id>`, `S.inv.dsoin` (soldes fusionnés par `CB_BALANCES`), `S.inv.armors|rings` (objets par identifiant), `S.inv.weapons[nom].runes`.
 - Les images sont mises en cache à l'usage par `sw.js` (pas dans `FILES`).
+
+## Atelier des Gemmes (12.26.0)
+- Emplacements = `V2.gemSlots(S, arme)` : min(niveau de l'Atelier, emplacements `gs` de l'arme).
