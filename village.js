@@ -3,10 +3,10 @@
    Il utilise les outils de index.html (T, ic, modal, S, save…) : il ne s'exécute qu'après leur chargement. */
 const Village = (() => {
   const V2 = RuneliftV2;
-  /* Carte en calques (12.20.4) : un fond où tout est au niveau 1, puis un calque plein cadre par bâtiment de niveau 2 à 5.
+  /* Carte en calques (12.20.5) : un fond où tout est en ruines (niveau 0), puis un calque plein cadre par bâtiment de niveau 1 à 5.
      Copie de assets/village/layers/manifest.json (vérifiée par les tests) : profondeur et repère cliquable en % ;
      HIT = zone cliquable autour du bâtiment (x, y, largeur, hauteur en %), mesurée sur les calques. */
-  const LAYERS = 'assets/village/layers/';
+  const LAYERS = 'assets/village/layers/', BASE = LAYERS + 'base_stage0.webp', LEVELS = [0, 1, 2, 3, 4, 5];
   const MAN = {
     monument: {z: 1, pin: {x: 55, y: 28}}, sanctuary: {z: 2, pin: {x: 22, y: 43}}, runes: {z: 2, pin: {x: 82, y: 44}},
     forge: {z: 3, pin: {x: 24, y: 63}}, alchemy: {z: 3, pin: {x: 79, y: 65}}, house: {z: 4, pin: {x: 23, y: 89}}, refuge: {z: 4, pin: {x: 80, y: 91}}
@@ -29,11 +29,12 @@ const Village = (() => {
   /* Mode test : niveau affiché (un nombre pour tous, ou un mélange par bâtiment), jamais enregistré */
   const preview = {lv: null, mix: -1};
   const MIXES = [
+    {forge: 5, monument: 0, sanctuary: 0, runes: 0, alchemy: 0, house: 0, refuge: 0},
     {forge: 5},
     {monument: 5, sanctuary: 2, runes: 4, forge: 3, alchemy: 5, house: 2, refuge: 4},
     {monument: 2, sanctuary: 5, runes: 1, forge: 4, alchemy: 2, house: 5, refuge: 3}
   ];
-  const shownLv = id => preview.mix >= 0 ? (MIXES[preview.mix][id] || 1) : preview.lv != null ? preview.lv : lv(id);
+  const shownLv = id => preview.mix >= 0 ? (MIXES[preview.mix][id] ?? 1) : preview.lv != null ? preview.lv : lv(id);
   const demoOn = () => preview.lv != null || preview.mix >= 0;
   const resName = (k, n = 2) => k === 'gold' ? T('Or', 'Gold') : matName(k, n);
   const have = k => k === 'gold' ? goldN() : matN(k);
@@ -45,11 +46,11 @@ const Village = (() => {
   function resBar() {
     return `<div class="vlres" role="list" aria-label="${T('Ressources', 'Resources')}">${RES.map(([k]) => `<span class="vlr" role="listitem" title="${esc(resName(k))}">${resIc(k, 15)}<b data-vlres="${k}">${fmt(have(k))}</b></span>`).join('')}</div>`;
   }
-  const lyr = (id, L) => L >= 2 ? `<img class="vlly" data-ly="${id}" data-lv="${L}" src="${layer(id, L)}" alt="" draggable="false" decoding="async" style="z-index:${MAN[id].z}">` : '';
+  const lyr = (id, L) => L >= 1 ? `<img class="vlly" data-ly="${id}" data-lv="${L}" src="${layer(id, L)}" alt="" draggable="false" decoding="async" style="z-index:${MAN[id].z}">` : '';
   /* Zone cliquable autour du bâtiment (+ voile s'il est encore à construire) */
   function hit(id) {
     const L = shownLv(id), h = HIT[id];
-    return `<button class="vlhit${L ? '' : ' ruin'}" data-act="vl-open" data-id="${id}" data-lv="${L}" style="left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%;z-index:${10 + MAN[id].z}" aria-label="${esc(name(id))}, ${L ? T(`niveau ${L}`, `level ${L}`) : T('à construire', 'to build')}"></button>`;
+    return `<button class="vlhit" data-act="vl-open" data-id="${id}" data-lv="${L}" style="left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%;z-index:${10 + MAN[id].z}" aria-label="${esc(name(id))}, ${L ? T(`niveau ${L}`, `level ${L}`) : T('à construire', 'to build')}"></button>`;
   }
   /* Repère : petite pilule nom court + niveau, au point du manifeste */
   function pin(id) {
@@ -61,13 +62,13 @@ const Village = (() => {
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1});
-    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap"><img class="vlbg" src="${LAYERS}base_stage1.webp" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id))).join('')}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}</div>
+    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap"><img class="vlbg" src="${BASE}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id))).join('')}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}</div>
       <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
   function devBar() {
     const b = (l, t) => `<button data-act="vl-dev" data-l="${l}" class="${(l === 'r' ? !demoOn() : preview.mix < 0 && preview.lv === l) ? 'on' : ''}">${t}</button>`;
-    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}"><div>${b('r', T('Réel', 'Real'))}${[1, 2, 3, 4, 5].map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-dev" data-l="mix" class="${preview.mix >= 0 ? 'on' : ''}">${preview.mix >= 0 ? `Mix ${preview.mix + 1}/${MIXES.length}` : 'Mix'}</button><button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div></div>`;
+    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}"><div>${b('r', T('Réel', 'Real'))}${LEVELS.map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-dev" data-l="mix" class="${preview.mix >= 0 ? 'on' : ''}">${preview.mix >= 0 ? `Mix ${preview.mix + 1}/${MIXES.length}` : 'Mix'}</button><button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div></div>`;
   }
   const header = () => ib(T('Le Village', 'The Village'), T(
     'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
@@ -122,8 +123,8 @@ const Village = (() => {
     try { sfx('hammer'); setTimeout(() => sfx('hammer'), 520); setTimeout(() => sfx('hammer'), 1040); } catch (e) {}
     setTimeout(() => {
       const sc = zone.querySelector('.vlscaf'); if (sc) sc.remove();
-      zone.classList.remove('vlwork', 'ruin'); zone.dataset.lv = L;
-      if (L >= 2) {
+      zone.classList.remove('vlwork'); zone.dataset.lv = L;
+      if (L >= 1) {
         /* le nouveau calque apparaît en fondu par-dessus l'ancien, puis l'ancien s'en va */
         map.insertAdjacentHTML('beforeend', lyr(id, L).replace('class="vlly"', 'class="vlly vlin"'));
         const nu = map.querySelector(`.vlly.vlin[data-ly="${id}"]`);
@@ -385,7 +386,6 @@ const Village = (() => {
 .vlly.vlwork{animation:vlshake .26s linear infinite;filter:brightness(.6) saturate(.6)}
 .vlhit{position:absolute;background:none;border:0;padding:0;margin:0;cursor:pointer;border-radius:18px;-webkit-tap-highlight-color:transparent}
 .vlhit:active{background:radial-gradient(closest-side,rgba(255,215,130,.16),transparent)}
-.vlhit.ruin{-webkit-backdrop-filter:grayscale(1) brightness(.7);backdrop-filter:grayscale(1) brightness(.7);-webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent);mask-image:radial-gradient(closest-side,#000 55%,transparent)}
 .vlpin{position:absolute;z-index:20;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;white-space:nowrap;padding:2px 7px;border-radius:999px;background:rgba(14,18,26,.78);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border:1px solid rgba(201,168,106,.5);color:#efe6d0;font-size:10px;line-height:1.35;box-shadow:0 1px 5px rgba(0,0,0,.45);cursor:pointer}
 .vlpin::after{content:'';position:absolute;inset:-10px -6px}
 .vlpin b{font-weight:600}.vlpin i{font-style:normal;color:#d8c08a;display:inline-flex;align-items:center;gap:3px}
@@ -428,5 +428,5 @@ const Village = (() => {
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, MAN, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, MAN, BASE, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();

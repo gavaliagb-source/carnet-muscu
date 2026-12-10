@@ -22,15 +22,15 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 ## Tests
 - `tests/village.test.js` (coûts, prérequis, effets, migration de la Forge, équipement et moteur du Donjon, boutique, recyclage, bonus d'activité, images), `tests/village-browser.js` (carte 9:16, niveaux 0 à 5, construction animée, 7 intérieurs et leurs actions, anglais).
 
-## Carte en calques (12.20.4)
-- `assets/village/layers/` : `base_stage1.webp` (les 7 bâtiments au niveau 1) et `{id}_lvl{2..5}.webp`, chacun plein cadre 1080×1920, posé par-dessus (`.vlly`, z-index du manifeste). Aucune position à calculer.
-- `manifest.json` : `zIndex` et repère `pin` en % ; `MAN` dans `village.js` en est une copie (le test navigateur vérifie qu'elles sont égales : changer les deux).
-- `HIT` : zone cliquable en % autour de chaque bâtiment (mesurée sur les calques) ; niveau 0 = voile gris sur la zone (le fond montre quand même le niveau 1).
-- Repères `.vlpin` (z 20) : nom court (`SHORT`) + niveau, point doré `.vlup` si l'amélioration est possible.
+## Carte en calques (12.20.5)
+- `assets/village/layers/` (manifeste v2) : `base_stage0.webp` (les 7 emplacements en ruines) et `{id}_lvl{1..5}.webp`, chacun plein cadre 1080×1920, posé par-dessus (`.vlly`, z-index du manifeste) dès le niveau 1. Au niveau 0 rien n'est posé : on voit les ruines du fond. Aucune position à calculer.
+- `manifest.json` : `base`, `levels`, `zIndex` et repère `pin` en % ; `BASE`, `LEVELS` et `MAN` dans `village.js` en sont la copie (le test navigateur vérifie qu'elles sont égales : changer les deux).
+- `HIT` : zone cliquable en % autour de chaque bâtiment (mesurée sur les calques).
+- Repères `.vlpin` (z 20) : nom court (`SHORT`) + niveau ou « Construire », point doré `.vlup` si l'amélioration est possible.
 - Les illustrations seules `{id}_niv{N}.webp` servent aux fiches (construction, intérieur, récapitulatif).
 
 ## Mode test
-- Avec `S.settings.lab` (7 touches sur la version) : barre dans le bandeau collant `.vltop` : `Réel | Niv. 1…5 | Mix` (3 mélanges `MIXES`, ex. Forge 5 et le reste 1) + chantier. `preview` (`lv`, `mix`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.
+- Avec `S.settings.lab` (7 touches sur la version) : barre dans le bandeau collant `.vltop` : `Réel | Niv. 0…5 | Mix` (4 mélanges `MIXES`, le 1er = Forge 5 et le reste en ruines) + chantier. `preview` (`lv`, `mix`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.
 
 ## Pièges
 - Chaque texte de bénéfice (`BEN`) doit correspondre à un effet réellement appliqué.

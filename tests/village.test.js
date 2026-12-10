@@ -130,9 +130,11 @@ test('recettes et bénédictions débloquées par niveau', () => {
 
 test('images du Village : fond et calques plein cadre, illustrations des fiches', () => {
   const dir = path.join(__dirname, '../assets/village'), man = require('../assets/village/layers/manifest.json');
-  assert.equal(man.base, 'assets/village/layers/base_stage1.webp');
+  assert.equal(man.version, 2); assert.equal(man.base, 'assets/village/layers/base_stage0.webp');
+  for (const b of Object.values(man.buildings)) assert.deepEqual(b.levels, [0, 1, 2, 3, 4, 5]);
+  assert.equal(fs.existsSync(path.join(dir, 'layers/base_stage1.webp')), false, 'ancien fond retiré');
   assert.deepEqual(Object.keys(man.buildings).sort(), [...V2.BUILDINGS].sort());
-  const layers = ['layers/base_stage1.webp', ...V2.BUILDINGS.flatMap(id => [2, 3, 4, 5].map(l => `layers/${id}_lvl${l}.webp`))];
+  const layers = ['layers/base_stage0.webp', ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `layers/${id}_lvl${l}.webp`))];
   const sheets = V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `${id}_niv${l}.webp`));
   let total = 0;
   for (const f of [...layers, ...sheets]) { const st = fs.statSync(path.join(dir, f)); total += st.size; assert.ok(st.size < 520e3, f); }

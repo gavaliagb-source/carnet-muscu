@@ -34,7 +34,7 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
 (async () => {
   const browser = await chromium.launch();
   try {
-    /* 1. Onglet Village : fond niveau 1 + un calque plein cadre par bâtiment de niveau 2 à 5, repères du manifeste */
+    /* 1. Onglet Village : fond en ruines (niveau 0) + un calque plein cadre par bâtiment de niveau 1 à 5, repères du manifeste */
     const levels = {house: 1, forge: 2, alchemy: 3, refuge: 4, sanctuary: 5, runes: 0, monument: 0};
     const {page, errors} = await page0(browser, levels);
     await page.locator('nav [data-tab="village"]').click();
@@ -42,25 +42,26 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     const scene = () => page.evaluate(() => ({
       bg: document.querySelector('#app .vlbg').getAttribute('src'),
       layers: Object.fromEntries([...document.querySelectorAll('#app .vlly')].map(i => [i.dataset.ly, [i.getAttribute('src'), +getComputedStyle(i).zIndex, i.getBoundingClientRect().width, i.getBoundingClientRect().height]])),
-      hits: Object.fromEntries([...document.querySelectorAll('#app .vlhit')].map(b => [b.dataset.id, [+b.dataset.lv, b.classList.contains('ruin')]])),
+      hits: Object.fromEntries([...document.querySelectorAll('#app .vlhit')].map(b => [b.dataset.id, [+b.dataset.lv, getComputedStyle(b).backdropFilter]])),
       pins: Object.fromEntries([...document.querySelectorAll('#app .vlpin')].map(b => [b.dataset.id, [b.textContent.trim(), b.style.left, b.style.top, +getComputedStyle(b).zIndex, b.classList.contains('up')]]))
     }));
     const man = require('../assets/village/layers/manifest.json');
     let sc = await scene();
-    assert.equal(sc.bg, 'assets/village/layers/base_stage1.webp');
-    assert.deepEqual(Object.keys(sc.layers).sort(), ['alchemy', 'forge', 'refuge', 'sanctuary'], 'calque seulement à partir du niveau 2');
+    assert.equal(sc.bg, 'assets/village/layers/base_stage0.webp');
+    assert.deepEqual(Object.keys(sc.layers).sort(), ['alchemy', 'forge', 'house', 'refuge', 'sanctuary'], 'calque dès le niveau 1, rien au niveau 0 (les ruines du fond)');
     for (const [id, [src, z, w, h]] of Object.entries(sc.layers)) {
       assert.equal(src, `assets/village/layers/${id}_lvl${levels[id]}.webp`);
       assert.equal(z, man.buildings[id].zIndex, id);
       assert.deepEqual([Math.round(w), Math.round(h)], [390, 693], 'calque plein cadre');
     }
     for (const id of Object.keys(levels)) {
-      assert.deepEqual(sc.hits[id], [levels[id], levels[id] === 0], id);
+      assert.deepEqual(sc.hits[id], [levels[id], 'none'], id + ' : plus de voile gris');
       const [txt, x, y, z] = sc.pins[id];
       assert.equal(x, man.buildings[id].pin.x + '%'); assert.equal(y, man.buildings[id].pin.y + '%'); assert.ok(z >= 20);
       assert.match(txt, levels[id] ? new RegExp(`Niv\\. ${levels[id]}$`) : /Construire$/);
     }
     assert.deepEqual(await page.evaluate(() => Village.MAN), Object.fromEntries(Object.entries(man.buildings).map(([k, v]) => [k, {z: v.zIndex, pin: v.pin}])), 'copie fidèle du manifeste');
+    assert.deepEqual(await page.evaluate(() => [Village.BASE, Village.LEVELS]), [man.base, man.buildings.forge.levels]);
     const res = await page.evaluate(() => [...document.querySelectorAll('#app [data-vlres]')].map(e => e.dataset.vlres));
     assert.deepEqual(res, ['gold', 'ore', 'wood', 'herb', 'soulStone', 'raidCore']);
     assert.equal(await page.locator('#app .vlres svg').count(), 6, 'les 6 ressources en icônes SVG du même style');
@@ -76,34 +77,34 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     const snap = () => page.evaluate(() => { saveLocal(true); return [JSON.stringify(S.village), JSON.stringify(JSON.parse(localStorage.getItem('carnet-muscu-v1')).village)]; });
     const saved0 = await snap();
     await page.evaluate(() => { S.settings.lab = true; render(); });
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#app .vldev button')].map(b => b.textContent.trim())), ['Réel', 'Niv. 1', 'Niv. 2', 'Niv. 3', 'Niv. 4', 'Niv. 5', 'Mix', '']);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#app .vldev button')].map(b => b.textContent.trim())), ['Réel', 'Niv. 0', 'Niv. 1', 'Niv. 2', 'Niv. 3', 'Niv. 4', 'Niv. 5', 'Mix', '']);
     assert.equal(await page.locator('#app .vldev [data-season], #app .vldev [data-amb]').count(), 0, 'plus de saisons ni jour/nuit');
     const bar = await page.evaluate(() => { const r = document.querySelector('#app .vldev > div').getBoundingClientRect(), t = document.querySelector('#app .vltop').getBoundingClientRect(); return [r.left >= 0, r.right <= 390, r.top >= t.top]; });
     assert.deepEqual(bar, [true, true, true], 'barre du mode test entière');
-    for (const l of [1, 3, 5]) {
+    for (const l of [0, 1, 3, 5]) {
       await page.locator(`#app .vldev [data-l="${l}"]`).click();
       sc = await scene();
-      assert.equal(Object.keys(sc.layers).length, l >= 2 ? 7 : 0, `niveau ${l}`);
+      assert.equal(Object.keys(sc.layers).length, l >= 1 ? 7 : 0, `niveau ${l}`);
       for (const [src] of Object.values(sc.layers)) assert.match(src, new RegExp(`_lvl${l}\\.webp$`));
-      assert.ok(Object.values(sc.pins).every(p => p[0].endsWith(`Niv. ${l}`) && !p[4]));
+      assert.ok(Object.values(sc.pins).every(p => p[0].endsWith(l ? `Niv. ${l}` : 'Construire') && !p[4]));
     }
     const mixes = await page.evaluate(() => Village.MIXES);
     for (let m = 0; m < mixes.length; m++) {
       await page.locator('#app .vldev [data-l="mix"]').click();
       sc = await scene();
       for (const id of Object.keys(levels)) {
-        const want = mixes[m][id] || 1;
-        assert.equal(sc.pins[id][0].endsWith(`Niv. ${want}`), true, `mix ${m + 1} ${id}`);
-        assert.equal(sc.layers[id] ? sc.layers[id][0] : null, want >= 2 ? `assets/village/layers/${id}_lvl${want}.webp` : null);
+        const want = mixes[m][id] ?? 1;
+        assert.equal(sc.pins[id][0].endsWith(want ? `Niv. ${want}` : 'Construire'), true, `mix ${m + 1} ${id}`);
+        assert.equal(sc.layers[id] ? sc.layers[id][0] : null, want >= 1 ? `assets/village/layers/${id}_lvl${want}.webp` : null);
       }
     }
-    assert.deepEqual(Object.keys((await scene()).layers).length, 6);
-    await page.locator('#app .vldev [data-l="1"]').click();
+    assert.deepEqual(Object.keys((await scene()).layers).length, 7);
+    await page.locator('#app .vldev [data-l="0"]').click();
     await page.locator('#app .vldev [data-act="vl-devanim"]').click();
     await page.waitForSelector('#app .vlhit[data-id="forge"].vlwork .vlscaf');
     await page.waitForSelector('.vldone', {timeout: 6000});
     assert.match(await page.locator('.vldone').textContent(), /Aperçu du mode test/);
-    assert.equal(await page.evaluate(() => document.querySelector('#app .vlly[data-ly="forge"]').getAttribute('src')), 'assets/village/layers/forge_lvl2.webp');
+    assert.equal(await page.evaluate(() => document.querySelector('#app .vlly[data-ly="forge"]').getAttribute('src')), 'assets/village/layers/forge_lvl1.webp', 'construction progressive : ruines → niveau 1');
     await page.evaluate(() => closeAll());
     await page.locator('#app .vldev [data-l="r"]').click();
     sc = await scene();
@@ -125,7 +126,7 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     const after = await page.evaluate(() => [S.village.runes, document.querySelector('#app .vlhit[data-id="runes"]').classList.contains('ruin'), document.querySelector('#app .vlpin[data-id="runes"]').textContent.trim(), !!document.querySelector('#app .vlly[data-ly="runes"]')]);
     const cost = await page.evaluate(() => RuneliftV2.buildCost('runes', 1)), [b0, a0] = paid;
     assert.deepEqual(a0, [b0[0] - 100, b0[1] - cost.mats.ore, b0[2] - cost.mats.herb]);
-    assert.deepEqual(after, [1, false, 'RunesNiv. 1', false]);
+    assert.deepEqual(after, [1, false, 'RunesNiv. 1', true]);
     /* Amélioration 1 → 2 : le calque de la Maison apparaît en fondu, sans toucher aux autres */
     await page.evaluate(() => closeAll());
     const others = await page.evaluate(() => [...document.querySelectorAll('#app .vlly')].map(i => i.getAttribute('src')).sort());
@@ -134,7 +135,7 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     await page.locator('#vlb [data-act="vl-build"]').click();
     await page.waitForSelector('.vldone', {timeout: 6000});
     const house = await page.evaluate(() => [S.village.house, [...document.querySelectorAll('#app .vlly')].map(i => i.getAttribute('src')).sort(), getComputedStyle(document.querySelector('#app .vlly[data-ly="house"]')).opacity, getComputedStyle(document.querySelector('#app .vlly')).transitionDuration]);
-    assert.deepEqual(house, [2, [...others, 'assets/village/layers/house_lvl2.webp'].sort(), '1', '0.35s']);
+    assert.deepEqual(house, [2, [...others.filter(x => !x.includes('house_')), 'assets/village/layers/house_lvl2.webp'].sort(), '1', '0.35s']);
     await page.evaluate(() => closeAll());
     await open(page, 'runes');
     await page.locator('#vlp [data-vlin="runes"]').waitFor();
