@@ -6,22 +6,23 @@ const Village = (() => {
   /* Pied de chaque bâtiment sur la carte (en % de la carte) et largeur de l'image (en % de la carte). */
   const POS = {
     monument: {x: 50, y: 24, w: 44},
-    sanctuary: {x: 19, y: 38.5, w: 34},
-    runes: {x: 81, y: 40.5, w: 34},
+    sanctuary: {x: 19, y: 39, w: 38.5},
+    runes: {x: 80.5, y: 41, w: 38.5},
     forge: {x: 22, y: 61, w: 38},
-    alchemy: {x: 80, y: 61.5, w: 36},
-    house: {x: 27, y: 85.5, w: 40},
+    alchemy: {x: 79, y: 66, w: 36},
+    house: {x: 25, y: 87.5, w: 40},
     refuge: {x: 75, y: 95, w: 40}
   };
   const ORDER = ['monument', 'sanctuary', 'runes', 'forge', 'alchemy', 'house', 'refuge'];
   const ICON = {house: 'home', refuge: 'paw', forge: 'hammer', alchemy: 'flask', sanctuary: 'sparkles', runes: 'gem', monument: 'castle'};
-  const RES = [['gold', ''], ['ore', 'pickaxe'], ['wood', 'trees'], ['herb', 'leaf'], ['soulStone', 'gem'], ['raidCore', 'diamond']];
+  const RES = [['gold', 'coins'], ['ore', 'pickaxe'], ['wood', 'trees'], ['herb', 'leaf'], ['soulStone', 'gem'], ['raidCore', 'diamond']];
   const name = id => T(...V2.VB[id].n);
   const lv = id => V2.lvOf(S, id);
   const heroLv = () => { try { return hunter().lvl; } catch (e) { return 1; } };
   const check = id => V2.buildCheck(S, id, {heroLevel: heroLv(), gold: goldN()});
   const img = (id, l) => `assets/village/${id}_niv${Math.max(1, Math.min(5, l))}.webp`;
-  const resIc = (k, sz = 16) => k === 'gold' ? goldIc(sz) : ic(RES.find(r => r[0] === k)[1], sz);
+  const resIc = (k, sz = 16) => ic(RES.find(r => r[0] === k)[1], sz);
+  const preview = {lv: null}; /* Mode test : niveau affiché sur la carte, jamais enregistré */
   const resName = (k, n = 2) => k === 'gold' ? T('Or', 'Gold') : matName(k, n);
   const have = k => k === 'gold' ? goldN() : matN(k);
   const fmt = n => Math.round(n).toLocaleString(LOC());
@@ -33,17 +34,23 @@ const Village = (() => {
     return `<div class="vlres" role="list" aria-label="${T('Ressources', 'Resources')}">${RES.map(([k]) => `<span class="vlr" role="listitem" title="${esc(resName(k))}">${resIc(k, 15)}<b data-vlres="${k}">${fmt(have(k))}</b></span>`).join('')}</div>`;
   }
   function bld(id) {
-    const L = lv(id), c = check(id), p = POS[id], up = !!(c && c.ok);
+    const demo = preview.lv != null, L = demo ? preview.lv : lv(id), c = check(id), p = POS[id], up = !demo && !!(c && c.ok);
     return `<button class="vlb${L ? '' : ' ruin'}${up ? ' up' : ''}${p.x > 70 ? ' tr' : p.x < 30 ? ' tl' : ''}" data-act="vl-open" data-id="${id}" data-lv="${L}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;z-index:${Math.round(p.y)}" aria-label="${esc(name(id))}, ${L ? T(`niveau ${L}`, `level ${L}`) : T('à construire', 'to build')}">
       <img src="${img(id, L || 1)}" alt="" draggable="false" decoding="async">
-      <span class="vltag"><b>${esc(name(id))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 11)} ${T('Construire', 'Build')}`}</i>${up ? `<span class="vlup" aria-label="${T('Amélioration possible', 'Upgrade available')}">${ic('upc', 13)}</span>` : ''}</span></button>`;
+      <span class="vltag"><b>${esc(name(id))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? `<span class="vlup" aria-label="${T('Amélioration possible', 'Upgrade available')}">${ic('upc', 11)}</span>` : ''}</span></button>`;
   }
   function view() {
     css();
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
-    return `<div class="vlw">${resBar()}<div class="vlmap" style="background-image:url(assets/village/village-terrain.webp)">${ORDER.map(bld).join('')}</div>
+    if (!S.settings.lab) preview.lv = null;
+    return `<div class="vlw">${resBar()}<div class="vlmap" style="background-image:url(assets/village/village-terrain.webp)">${S.settings.lab ? devBar() : ''}${ORDER.map(bld).join('')}</div>
       <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>`;
+  }
+  /* Mode test (Réglages, 7 touches sur la version) : voir les 7 bâtiments à un niveau donné et rejouer le chantier, sans toucher au compte */
+  function devBar() {
+    const b = (l, t) => `<button data-act="vl-dev" data-l="${l}" class="${(l === 'r' ? preview.lv == null : preview.lv === l) ? 'on' : ''}">${t}</button>`;
+    return `<div class="vldev" role="toolbar" aria-label="${T('Aperçu du mode test', 'Test mode preview')}">${b('r', T('Réel', 'Real'))}${[0, 1, 2, 3, 4, 5].map(l => b(l, T(`Niv. ${l}`, `Lv. ${l}`))).join('')}<button data-act="vl-devanim" aria-label="${T('Rejouer le chantier', 'Replay the building work')}">${ic('hammer', 13)}</button></div>`;
   }
   const header = () => ib(T('Le Village', 'The Village'), T(
     'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
@@ -80,15 +87,15 @@ const Village = (() => {
     if (cur().v !== 'village' || stack.length > 1) { setRoot('village'); render(); }
     animate(id, r.lvl);
   }
-  function animate(id, L) {
+  function animate(id, L, demo = false) {
     const el = document.querySelector(`#app .vlb[data-id="${id}"]`), still = compStill();
     const done = () => {
       busy.id = '';
       const ben = V2.BEN[id][L];
       try { sfx('victory'); } catch (e) {} confetti(L >= 4 ? 160 : 90);
       modal(`<div class="vldone"><img src="${img(id, L)}" alt=""><div class="sysh">[ ${L === 1 ? T('CONSTRUIT', 'BUILT') : T('AMÉLIORÉ', 'UPGRADED')} ]</div><h2>${esc(name(id))} · ${T(`niveau ${L}`, `level ${L}`)}</h2>
-        <p>${T('Débloqué', 'Unlocked')} : <b>${esc(T(...ben))}</b></p><div class="grid2"><button class="btn" data-act="close">${T('Fermer', 'Close')}</button><button class="btn primary" data-act="vl-open" data-id="${id}">${T('Entrer', 'Go inside')}</button></div></div>`, {onclose: () => { if (cur().v === 'village') render(); }});
-      notice(T(`${name(id)} : niveau ${L}`, `${name(id)}: level ${L}`));
+        <p>${T('Débloqué', 'Unlocked')} : <b>${esc(T(...ben))}</b></p>${demo ? `<p class="small muted">${T('Aperçu du mode test : ton compte n’a pas changé.', 'Test mode preview: your account did not change.')}</p><button class="btn block" data-act="close">${T('Fermer', 'Close')}</button>` : `<div class="grid2"><button class="btn" data-act="close">${T('Fermer', 'Close')}</button><button class="btn primary" data-act="vl-open" data-id="${id}">${T('Entrer', 'Go inside')}</button></div>`}</div>`, {onclose: () => { if (cur().v === 'village') render(); }});
+      if (!demo) notice(T(`${name(id)} : niveau ${L}`, `${name(id)}: level ${L}`));
     };
     if (!el || still) { done(); return; }
     busy.id = id;
@@ -251,6 +258,13 @@ const Village = (() => {
       case 'vl-open': closeAll(); if (cur().v !== 'village' || stack.length > 1) { setRoot('village'); render(); } open(id); break;
       case 'vl-up': buildSheet(id); break;
       case 'vl-build': doBuild(id); break;
+      case 'vl-dev': if (!S.settings.lab || busy.id) break; preview.lv = b.dataset.l === 'r' ? null : +b.dataset.l; render(); break;
+      case 'vl-devanim': {
+        if (!S.settings.lab || busy.id) break;
+        const from = preview.lv != null ? preview.lv : lv('forge'), to = Math.min(5, from + 1);
+        if (preview.lv == null) { preview.lv = from; render(); }
+        animate('forge', to, true); break;
+      }
       case 'vl-eqw': closeAll(); eqOpen(); break;
       case 'vl-fgw': { const w = eqCur(); if (w) { closeAll(); fgOpen(w.name); } break; }
       case 'vl-eqpick': {
@@ -328,15 +342,18 @@ const Village = (() => {
     st.textContent = `
 .vlw{margin:-16px -16px 0;position:relative}
 .vlres{position:sticky;top:var(--hdh,56px);z-index:120;display:flex;gap:4px;justify-content:space-between;padding:7px 8px;background:color-mix(in srgb,#0b0d12 82%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #ffffff14}
+.vldev{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:110;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(12,14,18,.82);border:1px solid rgba(201,168,106,.35);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.vldev button{border:0;background:none;color:#cfc6b2;font-size:10px;white-space:nowrap;padding:4px 5px;border-radius:999px;display:inline-flex;align-items:center}.vldev button.on{background:var(--accent);color:#111;font-weight:700}
 .vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8}.vlr b{font-variant-numeric:tabular-nums;font-weight:700}.vlr .ico{flex:none;color:#d8c08a}
 .vlmap{position:relative;width:100%;aspect-ratio:1080/1920;background-size:cover;background-position:center top;overflow:hidden;contain:layout paint}
 .vlb{position:absolute;transform:translate(-50%,-100%);transform-origin:bottom center;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;aspect-ratio:1}
-.vlb img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px #0009);transition:filter .2s,transform .2s;pointer-events:none}
+.vlb img{position:relative;display:block;width:100%;height:100%;object-fit:contain;filter:brightness(.92) contrast(1.05) drop-shadow(0 6px 8px rgba(0,0,0,.65));transition:filter .2s,transform .2s;pointer-events:none}
+.vlb::before{content:'';position:absolute;left:16%;right:16%;bottom:5%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,.25) 60%,transparent);pointer-events:none}
 .vlb:active img{transform:scale(.97)}
-.vlb.ruin img{filter:grayscale(1) brightness(.8) contrast(.85) drop-shadow(0 4px 6px #0008);opacity:.5}
+.vlb.ruin img{filter:grayscale(1) brightness(.8) contrast(.85) drop-shadow(0 4px 6px rgba(0,0,0,.55));opacity:.5}.vlb.ruin::before{opacity:.5}
 .vlb.tr .vltag{left:auto;right:4%;transform:none}.vlb.tl .vltag{left:4%;transform:none}
-.vltag{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 8px;border-radius:999px;background:#0d0f14d9;border:1px solid #ffffff22;color:#f5efe0;font-size:11px;line-height:1.2;box-shadow:0 2px 8px #0008}
-.vltag b{font-weight:700}.vltag i{font-style:normal;color:#d8c08a;display:inline-flex;align-items:center;gap:3px}
+.vltag{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;white-space:nowrap;padding:1px 6px;border-radius:999px;background:rgba(12,14,18,.78);border:1px solid rgba(201,168,106,.42);color:#efe6d0;font-size:9.5px;line-height:1.35;letter-spacing:.01em;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.vltag b{font-weight:600}.vltag i{font-style:normal;color:#d8c08a;display:inline-flex;align-items:center;gap:3px}
 .vlb.ruin .vltag{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}.vlb.ruin .vltag i{color:var(--accent)}
 .vlup{display:inline-flex;color:#111;background:var(--accent);border-radius:50%;padding:1px;animation:vlpulse 1.6s ease-in-out infinite}
 @keyframes vlpulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 35%,transparent)}}

@@ -22,6 +22,9 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 ## Tests
 - `tests/village.test.js` (coûts, prérequis, effets, migration de la Forge, équipement et moteur du Donjon, boutique, recyclage, bonus d'activité, images), `tests/village-browser.js` (carte 9:16, niveaux 0 à 5, construction animée, 7 intérieurs et leurs actions, anglais).
 
+## Mode test
+- Avec `S.settings.lab` (7 touches sur la version) : barre `Réel | Niv. 0…5` + bouton chantier en haut de la carte. `preview.lv` (dans `village.js`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.
+
 ## Pièges
 - Chaque texte de bénéfice (`BEN`) doit correspondre à un effet réellement appliqué.
 - Nouveaux champs : `S.bless` ; `S.inv.rune_<id>`, `S.inv.dsoin` (soldes fusionnés par `CB_BALANCES`), `S.inv.armors|rings` (objets par identifiant), `S.inv.weapons[nom].runes`.

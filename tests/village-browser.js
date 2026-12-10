@@ -49,11 +49,32 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     }
     const res = await page.evaluate(() => [...document.querySelectorAll('#app [data-vlres]')].map(e => e.dataset.vlres));
     assert.deepEqual(res, ['gold', 'ore', 'wood', 'herb', 'soulStone', 'raidCore']);
-    assert.equal(await page.locator('#app .vlres svg').count(), 5, 'icônes SVG des matériaux (l’Or a sa pièce)');
+    assert.equal(await page.locator('#app .vlres svg').count(), 6, 'les 6 ressources en icônes SVG du même style');
+    assert.equal(await page.locator('#app .vldev').count(), 0, 'pas de barre d’aperçu hors mode test');
     /* les images sont bien chargées */
     await page.waitForFunction(() => [...document.querySelectorAll('#app .vlb img')].every(i => i.complete && i.naturalWidth > 0));
     const box = await page.evaluate(() => { const m = document.querySelector('#app .vlmap').getBoundingClientRect(); return [Math.round(m.width), Math.round(m.height)]; });
     assert.equal(box[0], 390); assert.ok(Math.abs(box[1] - 693) <= 2, 'carte en portrait 9:16');
+
+    /* Mode test : aperçu des niveaux 0 à 5 sans toucher au compte */
+    const snap = () => page.evaluate(() => { saveLocal(true); return [JSON.stringify(S.village), JSON.stringify(JSON.parse(localStorage.getItem('carnet-muscu-v1')).village)]; });
+    const saved0 = await snap();
+    await page.evaluate(() => { S.settings.lab = true; render(); });
+    for (const l of [0, 3, 5]) {
+      await page.locator(`#app .vldev [data-l="${l}"]`).click();
+      const shown = await page.evaluate(() => [...document.querySelectorAll('#app .vlb')].map(b => [+b.dataset.lv, b.querySelector('img').getAttribute('src'), b.classList.contains('up')]));
+      for (const [lv, src, up] of shown) { assert.equal(lv, l); assert.match(src, new RegExp(`_niv${Math.max(1, l)}\\.webp$`)); assert.equal(up, false); }
+    }
+    await page.locator('#app .vldev [data-act="vl-devanim"]').click();
+    await page.waitForSelector('#app .vlb[data-id="forge"].vlwork');
+    await page.waitForSelector('.vldone', {timeout: 5000});
+    assert.match(await page.locator('.vldone').textContent(), /Aperçu du mode test/);
+    await page.evaluate(() => closeAll());
+    await page.locator('#app .vldev [data-l="r"]').click();
+    const real = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#app .vlb')].map(b => [b.dataset.id, +b.dataset.lv])));
+    assert.deepEqual(real, levels);
+    assert.deepEqual(await snap(), saved0, 'rien d’enregistré');
+    await page.evaluate(() => { S.settings.lab = false; render(); });
 
     /* 2. Bâtiment au niveau 0 : la fenêtre de construction ; repère d'amélioration possible */
     assert.equal(await page.locator('#app .vlb[data-id="runes"].up').count(), 1);
