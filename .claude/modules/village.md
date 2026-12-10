@@ -33,8 +33,8 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 
 ## Ambiance animée (12.22.0)
 - `<canvas class="vlfx">` dans `.vlmap` (z 10 : au-dessus des calques 1-4, sous les zones 11-14 et repères 20, `pointer-events: none`), absent si `fxOn()` est faux (mode test `Anim: OFF`, ou « réduire les animations » du système). `fxStart()` après chaque rendu : `ResizeObserver` (dpr ≤ 2), `fxSeed()` au changement de thème, boucle `fxTick` qui s'arrête seule si le canvas disparaît, hors Village ou écran caché.
-- Positions en fraction de la carte : `FALLS` (cascade centrale, chute sous le pont, petite chute à gauche), `RIVER` (reflets). Si les scènes changent de cadrage, remesurer sur `base_stage0`.
-- `Village._fx()` (tests) : `run`, `th`, `n`, `amb` (flocons + feuilles), `frames`.
+- Positions en fraction de la carte : `FALLS` (cascade centrale, chute sous le pont, petite chute à gauche ; filets vers le bas), `POOLS` (bassins et rivière : reflets qui suivent le courant). L'eau est dessinée dans un canvas à part puis découpée (`destination-in`) par `assets/village/layers/water_mask_r{N}.webp`, N = niveau affiché du Refuge (son toit couvre la rivière). Masque = pixels d'eau (teinte 85-115 HSV ou écume claire) présents sur les scènes de jour été/printemps/automne de tous les niveaux, nettoyé puis flouté (bords fondus). Si les scènes changent de cadrage, refaire les masques et remesurer.
+- `Village._fx()` (tests) : `run`, `th`, `n`, `amb` (flocons + feuilles), `water` (masque chargé), `mask`, `frames`.
 
 ## Mode test
 - Avec `S.settings.lab` (7 touches sur la version) : barre dans le bandeau collant `.vltop` : `Réel | Niv. 0…5 | Mix` (4 mélanges `MIXES`, le 1er = Forge 5 et le reste en ruines) + chantier, et en 2e ligne `Auto | Jour | Nuit | Anim: ON/OFF`, 3e ligne saisons. `preview` (`lv`, `mix`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.

@@ -114,7 +114,8 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
       const st = await fxst();
       assert.deepEqual([st.z, st.pe, st.size, st.fx.run, st.fx.th.split('-')[0]], [10, 'none', true, true, se === 'summer' ? st.fx.th : se], 'canvas ' + se);
       assert.equal(st.fx.th, await page.evaluate(() => document.querySelector('#app .vlmap').dataset.theme));
-      assert.ok(st.px > 50, 'particules dessinées ' + se);
+      assert.ok(st.px > 20, 'particules dessinées ' + se);
+      assert.deepEqual([st.fx.water, st.fx.mask], [true, `assets/village/layers/water_mask_r${levels.refuge || 0}.webp`], 'masque d’eau du niveau du Refuge');
       assert.equal(st.fx.amb, {winter: 118, autumn: 22, summer: 0}[se], 'neige en hiver, feuilles en automne, eau seule en été');
     }
     assert.ok(await page.evaluate(() => { const z = [...document.querySelectorAll('#app .vlpin')].map(b => +getComputedStyle(b).zIndex); return z.every(v => v > 10); }), 'repères au-dessus du canvas');

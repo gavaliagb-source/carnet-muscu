@@ -115,13 +115,18 @@ const Village = (() => {
     'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
     'Each building has 5 levels. Building costs Gold and materials: forge shards (lifting), wood (cardio) and herbs (stretching, meditation). Levels 4 and 5 also need Raid cores, earned when your guild beats the raid boss. Tap a building to go inside.'));
 
-  /* ---------- Ambiance animée (12.22.0) : un <canvas> léger au-dessus des calques (z 10), sous les repères (z 20) ----------
-     Eau des chutes et de la rivière en toutes saisons, neige en hiver, feuilles en automne. Coordonnées en fraction de la carte (0 à 1),
-     mesurées sur base_stage0 (toutes les saisons sont alignées). Boucle arrêtée hors du Village ou écran caché. */
-  const FALLS = [[.508, .548, .386, .436], [.554, .594, .488, .512], [.402, .442, .672, .702]];
-  const RIVER = [.53, .92, .766, .78];
+  /* ---------- Ambiance animée (12.22.0, eau affinée en 12.22.1) : un <canvas> léger au-dessus des calques (z 10), sous les repères (z 20) ----------
+     Eau en toutes saisons, neige en hiver, feuilles en automne. Coordonnées en fraction de la carte (0 à 1), mesurées sur les scènes (toutes alignées).
+     L'eau est dessinée à part puis découpée par water_mask_r{niveau du Refuge}.webp (pixels d'eau à tous les niveaux + rivière visible à ce niveau du Refuge,
+     bords fondus) : rien ne déborde sur la roche, l'herbe, les chemins ni le toit du Refuge.
+     Boucle arrêtée hors du Village ou écran caché. */
+  const WMASK = l => `assets/village/layers/water_mask_r${l}.webp`;
+  /* Chutes (x0, x1, y0, y1), courant vers le bas */
+  const FALLS = [[.508, .567, .386, .446], [.553, .598, .484, .511], [.4, .437, .673, .709]];
+  /* Bassins et rivière (x0, x1, y0, y1, vitesse x, vitesse y) : le courant suit la pente */
+  const POOLS = [[.5, .59, .432, .456, .004, 0], [.553, .6, .5, .512, .003, .001], [.4, .44, .698, .71, .002, .001], [.52, .99, .748, .8, .008, .0015]];
   const LEAF = ['#e3a02b', '#d9711c', '#b5481b', '#c98b2e', '#8f3b17'];
-  const FX = {raf: 0, cv: null, ctx: null, ro: null, p: [], th: '', w: 0, h: 0, last: 0, frames: 0};
+  const FX = {raf: 0, cv: null, ctx: null, ro: null, p: [], th: '', w: 0, h: 0, last: 0, frames: 0, wc: null, mask: null, masks: {}};
   const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const fxOn = () => preview.anim != null ? preview.anim : !reduced();
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -132,37 +137,55 @@ const Village = (() => {
     const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     FX.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!FX.wc) FX.wc = document.createElement('canvas');
+    if (FX.wc.width !== W || FX.wc.height !== H) { FX.wc.width = W; FX.wc.height = H; }
+    FX.wc.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  /* Particules d'un thème : w = traînée d'eau, s = éclat au pied de la chute, g = reflet de rivière, n = flocon, f = feuille */
+  /* Particules : w = filet d'eau qui descend, o = écume douce au pied d'une chute, g = reflet qui suit le courant, n = flocon, f = feuille */
   function fxSeed() {
     const th = FX.th, se = th.includes('-') ? th.split('-')[0] : 'summer', P = [];
-    FALLS.forEach((f, e) => { for (let i = 0; i < (e ? 9 : 20); i++) P.push({k: 'w', e, x: rnd(f[0], f[1]), y: rnd(f[2], f[3]), v: rnd(.05, .09), len: rnd(.008, .02)}); });
-    for (let i = 0; i < 12; i++) P.push({k: 'g', x: rnd(RIVER[0], RIVER[1]), y: rnd(RIVER[2], RIVER[3]), v: rnd(.006, .014), ph: rnd(0, 6.3), l: rnd(.012, .026)});
+    FALLS.forEach((f, e) => { for (let i = 0; i < (e ? 8 : 14); i++) P.push({k: 'w', e, x: rnd(f[0], f[1]), y: rnd(f[2] - .01, f[3]), v: rnd(.03, .05), len: rnd(.01, .02), wd: rnd(1, 2.2), a: rnd(.55, 1)}); });
+    FALLS.forEach((f, e) => { for (let i = 0; i < (e ? 3 : 5); i++) P.push({k: 'o', x: rnd(f[0], f[1]), y: f[3] + rnd(-.004, .004), r: rnd(2.5, 5), ph: rnd(0, 6.3), sp: rnd(.6, 1.2), dx: rnd(-.002, .002)}); });
+    POOLS.forEach((q, e) => { for (let i = 0; i < (e === 3 ? 22 : 4); i++) P.push({k: 'g', e, x: rnd(q[0], q[1]), y: rnd(q[2], q[3]), l: rnd(.006, .014), ph: rnd(0, 6.3), sp: rnd(.5, 1.1)}); });
     if (se === 'winter') [[60, .6, .022], [38, 1, .034], [20, 1.5, .05]].forEach(([n, z, v]) => { for (let i = 0; i < n; i++) P.push({k: 'n', x: Math.random(), y: Math.random(), z, v: v * rnd(.8, 1.2), ph: rnd(0, 6.3), sw: rnd(.4, 1.1)}); });
     if (se === 'autumn') for (let i = 0; i < 22; i++) P.push({k: 'f', x: Math.random(), y: Math.random(), v: rnd(.028, .05), ph: rnd(0, 6.3), sw: rnd(.6, 1.4), r: rnd(0, 6.3), spin: rnd(-2.2, 2.2), s: rnd(3.5, 6.5), c: LEAF[i % LEAF.length]});
     FX.p = P;
+  }
+  /* Eau : tout à faible opacité, dégradés aux deux bouts, puis découpe par le masque (bords fondus) */
+  function fxWater(dt, t, W, H, night, winter) {
+    const m = FX.mask; if (!FX.wc || !m || !m.complete || !m.naturalWidth) return;
+    const c = FX.wc.getContext('2d'), rgb = night ? '186,198,222' : winter ? '214,231,248' : '232,243,250', k = night ? .5 : winter ? .85 : 1;
+    c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.lineCap = 'round';
+    for (const p of FX.p) {
+      if (p.k === 'w') {
+        const f = FALLS[p.e]; p.y += p.v * dt;
+        if (p.y - p.len > f[3]) { p.y = f[2] - rnd(0, .01); p.x = rnd(f[0], f[1]); }
+        const x = (p.x + Math.sin(t * .7 + p.y * 60) * .0012) * W, y0 = (p.y - p.len) * H, y1 = p.y * H, a = .22 * k * p.a;
+        const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(.6, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+        c.strokeStyle = g; c.lineWidth = p.wd; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.stroke();
+      } else if (p.k === 'o') {
+        const a = (.06 + .06 * (Math.sin(t * p.sp + p.ph) + 1) / 2) * k, x = (p.x + Math.sin(t * .4 + p.ph) * p.dx * 4) * W, y = p.y * H, r = p.r * (1 + .15 * Math.sin(t * p.sp * .7 + p.ph));
+        const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill();
+      } else if (p.k === 'g') {
+        const q = POOLS[p.e]; p.x += q[4] * dt; p.y += q[5] * dt;
+        if (p.x > q[1] || p.y > q[3]) { p.x = q[0] + rnd(0, (q[1] - q[0]) * .3); p.y = rnd(q[2], q[3]); }
+        const a = Math.max(0, Math.sin(t * p.sp + p.ph)) * .16 * k; if (a < .01) continue;
+        const x0 = p.x * W, x1 = (p.x + p.l) * W, y = p.y * H, dy = q[5] / (q[4] || 1) * p.l * W;
+        const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(.5, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+        c.strokeStyle = g; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y + dy); c.stroke();
+      }
+    }
+    c.globalCompositeOperation = 'destination-in'; c.drawImage(m, 0, 0, W, H); c.globalCompositeOperation = 'source-over';
+    FX.ctx.drawImage(FX.wc, 0, 0, W, H);
   }
   function fxDraw(dt, t) {
     const c = FX.ctx, W = FX.w, H = FX.h, th = FX.th, night = th.endsWith('night'), winter = th.startsWith('winter');
     if (!W || !H) return;
     c.clearRect(0, 0, W, H);
-    const water = winter ? '190,222,255' : night ? '196,206,226' : '236,248,255', wa = night ? .45 : .7;
-    c.lineCap = 'round';
+    fxWater(dt, t, W, H, night, winter);
     for (const p of FX.p) {
-      if (p.k === 'w') {
-        const f = FALLS[p.e]; p.y += p.v * dt;
-        if (p.y - p.len > f[3]) { p.y = f[2]; p.x = rnd(f[0], f[1]); for (let i = 0; i < 2; i++) FX.p.push({k: 's', x: p.x, y: f[3], vx: rnd(-.03, .03), vy: rnd(-.05, -.02), life: rnd(.4, .8), t: 0}); }
-        const y1 = Math.min(p.y, f[3]), y0 = Math.max(f[2], p.y - p.len); if (y1 <= y0) continue;
-        c.strokeStyle = `rgba(${water},${wa * (1 - (y1 - f[2]) / (f[3] - f[2]) * .4)})`; c.lineWidth = 1.6;
-        c.beginPath(); c.moveTo(p.x * W, y0 * H); c.lineTo(p.x * W, y1 * H); c.stroke();
-      } else if (p.k === 's') {
-        p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += .12 * dt;
-        c.fillStyle = `rgba(${water},${wa * Math.max(0, 1 - p.t / p.life)})`; c.beginPath(); c.arc(p.x * W, p.y * H, 1.1, 0, 6.3); c.fill();
-      } else if (p.k === 'g') {
-        p.x += p.v * dt; if (p.x > RIVER[1]) p.x = RIVER[0];
-        const a = (Math.sin(t * 2.2 + p.ph) + 1) / 2 * wa * .8; if (a < .05) continue;
-        c.strokeStyle = `rgba(${water},${a})`; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x * W, p.y * H); c.lineTo((p.x + p.l) * W, p.y * H); c.stroke();
-      } else if (p.k === 'n') {
+      if (p.k === 'n') {
         p.y += p.v * dt; p.x += Math.sin(t * p.sw + p.ph) * .006 * p.z * dt;
         if (p.y > 1.02) { p.y = -.02; p.x = Math.random(); }
         c.fillStyle = `rgba(255,255,255,${(night ? .6 : .9) * (.55 + p.z * .3)})`; c.strokeStyle = 'rgba(90,115,150,.28)'; c.lineWidth = .6; c.beginPath(); c.arc(p.x * W, p.y * H, p.z * 1.7, 0, 6.3); c.fill(); c.stroke();
@@ -174,7 +197,6 @@ const Village = (() => {
         c.beginPath(); c.moveTo(-p.s, 0); c.quadraticCurveTo(0, -p.s * .7, p.s, 0); c.quadraticCurveTo(0, p.s * .7, -p.s, 0); c.fill(); c.restore();
       }
     }
-    if (FX.p.length > 400 || FX.frames % 30 === 0) FX.p = FX.p.filter(p => p.k !== 's' || p.t < p.life);
     FX.frames++;
   }
   function fxTick(t) {
@@ -195,6 +217,9 @@ const Village = (() => {
       if (window.ResizeObserver) { FX.ro = new ResizeObserver(fxSize); FX.ro.observe(cv); }
       fxSize();
     }
+    const rl = Math.max(0, Math.min(5, shownLv('refuge') | 0));
+    if (!FX.masks[rl]) { const m = new Image(); m.decoding = 'async'; m.src = WMASK(rl); FX.masks[rl] = m; }
+    FX.mask = FX.masks[rl];
     const th = cv.parentNode.dataset.theme;
     if (th !== FX.th) { FX.th = th; fxSeed(); }
     if (!FX.raf && !document.hidden && cur().v === 'village') { FX.last = 0; FX.raf = requestAnimationFrame(fxTick); }
@@ -560,5 +585,5 @@ const Village = (() => {
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();

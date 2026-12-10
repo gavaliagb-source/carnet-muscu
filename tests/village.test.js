@@ -146,6 +146,8 @@ test('images du Village : fond et calques plein cadre, illustrations des fiches'
   assert.equal(fs.existsSync(path.join(dir, 'layers/base_stage1.webp')), false, 'ancien fond retiré');
   assert.deepEqual(Object.keys(man.buildings).sort(), [...V2.BUILDINGS].sort());
   const layers = TH.flatMap(th => [man.themes[th].base, ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => man.themes[th].layerPattern.replace('{id}', id).replace('{lvl}', l)))]).map(f => f.replace('assets/village/', ''));
+  for (let l = 0; l <= 5; l++) { const st = fs.statSync(path.join(dir, `layers/water_mask_r${l}.webp`)); assert.ok(st.size < 20e3, 'masque d’eau ' + l); }
+  assert.ok(vsrc.includes('water_mask_r${l}.webp'), 'masque d’eau par niveau du Refuge');
   const sheets = V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `${id}_niv${l}.webp`));
   const per = {};
   for (const f of [...layers, ...sheets]) { const st = fs.statSync(path.join(dir, f)); const k = layers.includes(f) ? f.split('/').slice(0, -1).join('/') : 'fiches'; per[k] = (per[k] || 0) + st.size; assert.ok(st.size < 520e3, f); }
