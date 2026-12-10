@@ -28,7 +28,7 @@ const Village = (() => {
   };
   const ORDER = ['monument', 'sanctuary', 'runes', 'forge', 'alchemy', 'house', 'refuge'];
   const ICON = {house: 'home', refuge: 'paw', forge: 'hammer', alchemy: 'flask', sanctuary: 'sparkles', runes: 'gem', monument: 'castle'};
-  const SHORT = {monument: ['Monument', 'Monument'], sanctuary: ['Sanctuaire', 'Sanctuary'], runes: ['Runes', 'Runes'], forge: ['Forge', 'Forge'], alchemy: ['Alchimiste', 'Alchemist'], house: ['Maison', 'House'], refuge: ['Refuge', 'Refuge']};
+  const SHORT = {monument: ['Monument', 'Monument'], sanctuary: ['Sanctuaire', 'Sanctuary'], runes: ['Gemmes', 'Gems'], forge: ['Forge', 'Forge'], alchemy: ['Alchimiste', 'Alchemist'], house: ['Maison', 'House'], refuge: ['Refuge', 'Refuge']};
   const RES = [['gold', 'coins'], ['ore', 'pickaxe'], ['wood', 'trees'], ['herb', 'leaf'], ['soulStone', 'gem'], ['raidCore', 'diamond']];
   const name = id => T(...V2.VB[id].n);
   const lv = id => V2.lvOf(S, id);
@@ -322,8 +322,7 @@ const Village = (() => {
     const F = V2.fx(S), w = eqCur(), I = invSt(), P = I.presets;
     const eqRow = (slot, label, icon) => {
       const x = Gear.worn(slot), btn = `<button class="btn sm" data-act="gr-open" data-slot="${slot}">${T('Changer', 'Change')}</button>`;
-      if (slot === 'weapon' && w && !w.loot) return row(wpArt(w, 40), `${label} : ${esc(w.name)}${fgLv(w.name) ? ` +${fgLv(w.name)}` : ''} ${x ? Gear.tag(x.it) : ''}`, runeLine(), btn);
-      if (!x) return row(art(icon), `${label} : ${T('aucun', 'none')}`, slot === 'weapon' ? T('Une arme de tes records ou de ton butin.', 'A weapon from your records or your loot.') : T('Gagne-en au Donjon, au raid ou à la Forge.', 'Earn some in the Dungeon, the raid or at the Forge.'), btn);
+      if (!x) return row(art(icon), `${label} : ${T('aucun', 'none')}`, slot === 'weapon' ? T('Une arme de ton butin ou des boutiques du Village.', 'A weapon from your loot or the Village shops.') : T('Gagne-en au Donjon, au raid ou à la Forge.', 'Earn some in the Dungeon, the raid or at the Forge.'), btn);
       return row(gArt(x.it, 40), `${label} : ${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc([...Gear.fxLines(x.it), ...(slot === 'weapon' ? [runeLine()] : [])].join(' · ')), btn);
     };
     const fam = (() => { try { const k = compOf(); return k.st >= 0 ? k.name : ''; } catch (e) { return ''; } })();
@@ -342,7 +341,7 @@ const Village = (() => {
   }
   function runeLine() {
     const w = eqWeapon(), R = (w && w.runes) || [];
-    return R.length ? esc(R.map(k => T(...V2.RUNES[k].n)).join(' · ')) : T('Aucune Rune sertie', 'No Rune set');
+    return R.length ? esc(R.map(k => T(...V2.RUNES[k].n)).join(' · ')) : T('Aucune Gemme sertie', 'No Gem set');
   }
   const eqWeapon = () => { const k = invSt().equipped.weapon; return k ? invSt().weapons[k] || null : null; };
 
@@ -352,7 +351,6 @@ const Village = (() => {
     if (!L) return sec(T('Forge en ruines', 'Forge in ruins'), `<p class="small muted vlp0">${T('Construis la Forge pour améliorer, fabriquer et recycler ton équipement.', 'Build the Forge to upgrade, craft and recycle your gear.')}</p>`, 'hammer');
     const worn = ['weapon', 'armor', 'ring'].map(slot => {
       const x = Gear.worn(slot); if (!x) return '';
-      if (x.rec) return row(wpArt(w, 40), `${esc(w.name)}${fgLv(w.name) ? ` +${fgLv(w.name)}` : ''} <span class="vlon">${T('équipée', 'equipped')}</span>`, T(`Arme de record : améliorations jusqu’à +${F.forgeCap}`, `Record weapon: upgrades up to +${F.forgeCap}`), `<button class="btn sm" data-act="vl-fgw">${T('Forger', 'Forge')}</button>`);
       const lvl = +x.it.lv || 0, c = V2.upCost(lvl, F.forgeDisc), max = lvl >= Math.min(10, F.forgeCap), ok = afford(c);
       return row(gArt(x.it, 40), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc(Gear.typeLine(x.it)), max ? `<span class="small muted">${lvl >= 10 ? '+10' : T(`max +${F.forgeCap}`, `max +${F.forgeCap}`)}</span>` : `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-iup" data-id="${esc(x.id)}" ${ok ? '' : 'disabled'}>+${lvl + 1} · ${costTxt(c)}</button>`);
     }).join('') || `<p class="small muted vlp0">${T('Rien n’est équipé.', 'Nothing is equipped.')}</p>`;
@@ -399,7 +397,7 @@ const Village = (() => {
     return sec(T('Recettes', 'Recipes'), `<p class="small muted vlp0">${T(`Tes herbes viennent des étirements et de la méditation. Tu as ${fmt(matN('herb'))} herbes.`, `Your herbs come from stretching and meditation. You have ${fmt(matN('herb'))} herbs.`)}</p>${rows}`, 'flask');
   }
 
-  /* Atelier de Runes : tailler et sertir sur l'arme équipée */
+  /* Atelier des Gemmes : tailler et sertir sur l'arme équipée */
   const runeFxText = (k, p) => ({
     crit: T(`+${3 * p} % de critique au Donjon`, `+${3 * p}% crit in the Dungeon`),
     bleed: T(`Saignement ${4 * p} sur ton 1er coup de chaque combat du Donjon`, `Bleed ${4 * p} on your 1st hit of each Dungeon fight`),
@@ -408,20 +406,20 @@ const Village = (() => {
   })[k];
   function runes() {
     const L = lv('runes'), F = V2.fx(S), w = eqCur(), W = eqWeapon(), set = (W && W.runes) || [];
-    const sockets = w ? `<div class="vlsock">${Array.from({length: F.runeSlots}, (_, i) => set[i] ? `<button class="vlsk on" data-act="vl-runset" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('gem', 20)}<small>${esc(T(...V2.RUNES[set[i]].n).replace(/^Rune (de |d’)?|Rune$/g, '').trim())}</small></button>` : `<span class="vlsk">${ic('plus', 18)}<small>${T('Libre', 'Empty')}</small></span>`).join('')}</div><p class="small muted vlp0">${T(`Puissance ${F.runePow} · touche une Rune sertie pour la retirer (elle retourne dans ton stock).`, `Power ${F.runePow} · tap a set Rune to remove it (it goes back to your stock).`)}</p>` : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour y sertir des Runes.', 'Equip a weapon (House) to set Runes in it.')}</p>`;
+    const sockets = w ? `<div class="vlsock">${Array.from({length: F.runeSlots}, (_, i) => set[i] ? `<button class="vlsk on" data-act="vl-runset" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('gem', 20)}<small>${esc(T(...V2.RUNES[set[i]].n).replace(/^Gemme (de |d’)?| Gem$/g, '').trim())}</small></button>` : `<span class="vlsk">${ic('plus', 18)}<small>${T('Libre', 'Empty')}</small></span>`).join('')}</div><p class="small muted vlp0">${T(`Puissance ${F.runePow} · touche une Rune sertie pour la retirer (elle retourne dans ton stock).`, `Power ${F.runePow} · tap a set Rune to remove it (it goes back to your stock).`)}</p>` : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour y sertir des Runes.', 'Equip a weapon (House) to set Runes in it.')}</p>`;
     const free = w && set.length < F.runeSlots;
     const rows = Object.keys(V2.RUNES).map(k => {
       const c = V2.runeCost(k, L), n = +invSt()['rune_' + k] || 0;
       return row(art('gem', 36), `${esc(T(...V2.RUNES[k].n))} <small class="muted">×${n}</small>`, esc(runeFxText(k, F.runePow)),
         `<span class="row" style="gap:6px">${n && free ? `<button class="btn sm primary" data-act="vl-rset" data-k="${k}">${T('Sertir', 'Set')}</button>` : ''}<button class="btn sm${afford(c) && n < 5 && !(n && free) ? ' primary' : ''}" data-act="vl-rcut" data-k="${k}" ${afford(c) && n < 5 ? '' : 'disabled'} aria-label="${T('Tailler', 'Cut')}">${ic('plus', 12)} ${c.ore} ${ic('pickaxe', 12)} ${c.herb} ${ic('leaf', 12)} ${c.gold} ${goldIc(12)}</button></span>`, true);
     }).join('');
-    return sec(w ? T(`Arme : ${esc(w.name)}`, `Weapon: ${esc(w.name)}`) : T('Arme', 'Weapon'), sockets, 'sword') + sec(T('Runes', 'Runes'), rows, 'gem');
+    return sec(w ? T(`Arme : ${esc(w.name)}`, `Weapon: ${esc(w.name)}`) : T('Arme', 'Weapon'), sockets, 'sword') + sec(T('Gemmes', 'Gems'), rows, 'gem');
   }
 
-  /* Sanctuaire : Pierres d'oubli et bénédictions */
+  /* Sanctuaire : Pierres d'âme et bénédictions */
   function sanctuary() {
     const L = lv('sanctuary'), on = V2.blessOn(S), st = matN('soulStone'), spent = attrSpent();
-    const stone = row(art('gem'), T(`Pierres d’oubli : ${st}`, `Stones of oblivion: ${st}`), T('Une Pierre replace tous tes points d’attributs. Ta classe ne change pas. Tu en gagnes une à chaque raid vaincu.', 'One Stone refunds all your attribute points. Your class stays. You earn one for each raid won.'),
+    const stone = row(art('gem'), T(`Pierres d’âme : ${st}`, `Soul stones: ${st}`), T('Une Pierre replace tous tes points d’attributs. Ta classe ne change pas. Tu en gagnes une à chaque raid vaincu.', 'One Stone refunds all your attribute points. Your class stays. You earn one for each raid won.'),
       `<button class="btn sm${st > 0 && spent ? ' primary' : ''}" data-act="at-stone" ${st > 0 && spent ? '' : 'disabled'}>${T('Utiliser', 'Use')}</button>`);
     const rows = Object.entries(V2.BLESS).map(([k, b]) => {
       const open = L >= b.lv, p = {gold: b.gold, herb: b.herb}, act = on === k;
@@ -429,7 +427,7 @@ const Village = (() => {
       const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${b.lv}`, `Lv. ${b.lv}`)}</span>` : act ? `<span class="vlon">${T(`Active · ${hl} h ${ml} min`, `Active · ${hl}h ${ml}m`)}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-bless" data-id="${k}" ${afford(p) ? '' : 'disabled'}>${b.herb} ${ic('leaf', 12)} ${b.gold} ${goldIc(12)}</button>`;
       return `<div class="vlrow${open ? '' : ' off'}">${art('sparkles', 36)}<div class="vlrt"><b>${esc(T(...b.n))}</b><small>${esc(T(...b.d))} · 24 h</small></div>${btn}</div>`;
     }).join('');
-    return sec(T('Pierres d’oubli', 'Stones of oblivion'), stone, 'gem') + sec(T('Bénédictions', 'Blessings'), `<p class="small muted vlp0">${T('Une seule à la fois, pendant 24 h.', 'One at a time, for 24 hours.')}</p>${rows}`, 'sparkles');
+    return sec(T('Pierres d’âme', 'Soul stones'), stone, 'gem') + sec(T('Bénédictions', 'Blessings'), `<p class="small muted vlp0">${T('Une seule à la fois, pendant 24 h.', 'One at a time, for 24 hours.')}</p>${rows}`, 'sparkles');
   }
 
   /* Refuge : familiers, progression, familier actif */
@@ -476,8 +474,6 @@ const Village = (() => {
         if (from >= 5) { preview.mix = -1; preview.lv = 0; render(); } else if (!demoOn()) { preview.lv = from; render(); }
         animate('forge', to, true); break;
       }
-      case 'vl-eqw': closeAll(); eqOpen(); break;
-      case 'vl-fgw': { const w = eqCur(); if (w) { closeAll(); fgOpen(w.name); } break; }
       case 'vl-psave': { const i = b.dataset.i; if (+i > F.presets) break; I.presets['p' + i] = {w: I.equipped.weapon || '', a: I.equipped.armor || '', r: I.equipped.ring || '', f: compSt().act || ''}; refresh('house'); toast(T(`Build ${i} enregistré`, `Build ${i} saved`)); break; }
       case 'vl-pload': {
         const p = I.presets['p' + b.dataset.i]; if (!p) break;
@@ -526,11 +522,11 @@ const Village = (() => {
         const wk = I.equipped.weapon, n = +I['rune_' + k] || 0; if (!wk || !n || !V2.RUNES[k]) break;
         const W = I.weapons[wk] = I.weapons[wk] || {lv: 0}, R = W.runes = Array.isArray(W.runes) ? W.runes : [];
         if (R.length >= F.runeSlots) break;
-        R.push(k); I['rune_' + k] = n - 1; try { sfx('bless'); } catch (e) {} refresh('runes'); toast(T('Rune sertie', 'Rune set')); break;
+        R.push(k); I['rune_' + k] = n - 1; try { sfx('bless'); } catch (e) {} refresh('runes'); toast(T('Gemme sertie', 'Gem set')); break;
       }
       case 'vl-runset': {
         const W = eqWeapon(), i = +b.dataset.i; if (!W || !Array.isArray(W.runes) || !W.runes[i]) break;
-        const [r] = W.runes.splice(i, 1); I['rune_' + r] = (+I['rune_' + r] || 0) + 1; refresh('runes'); toast(T('Rune retirée', 'Rune removed')); break;
+        const [r] = W.runes.splice(i, 1); I['rune_' + r] = (+I['rune_' + r] || 0) + 1; refresh('runes'); toast(T('Gemme retirée', 'Gem removed')); break;
       }
       case 'vl-bless': {
         const B = V2.BLESS[id]; if (!B || lv('sanctuary') < B.lv) break; const p = {gold: B.gold, herb: B.herb}; if (!afford(p)) break;

@@ -6,7 +6,7 @@ const V2 = require('../runelift-v2.js');
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const dayOf = d => String(d).slice(0, 10);
-/* Un compte d'avant Runelift 2.0 : Or, niveau (séances), cosmétiques, forge, Pierres d'oubli, compagnon, sac, données mortes. */
+/* Un compte d'avant Runelift 2.0 : Or, niveau (séances), cosmétiques, forge, Pierres d'âme, compagnon, sac, données mortes. */
 const oldAccount = () => ({
   version: 3, gold: 1234, gk: {w1: 15}, eco2: {t: '2026-06-01T00:00:00.000Z'},
   settings: {game: true, cos: {emblem: '\u{1F525}', frame: 'gold'}, cosSeen: {'emblem:⭐': 1, 'frame:gold': 1}},
@@ -19,21 +19,24 @@ const oldAccount = () => ({
   stretchLog: [{id: 'stretch-1', date: '2026-12-02T10:00:00.000Z', sec: 300}], medLog: [],
   raidW: {'2026-11-30': {log: []}}, tal: {a: 1}, frag: 0, frags: {liche: 0}, raidLoot: {w1: 1}
 });
+/* Phase 3.0 : les armes de record forgées sont remboursées (squat +3, bench +1) */
+const REF = [0, 1, 2, 0].reduce((o, l) => ({ore: o.ore + V2.upCost(l).ore, gold: o.gold + V2.upCost(l).gold}), {ore: 0, gold: 0});
 const ctx = {oreLeft: () => 77, heroLevel: 12, embKey: e => ({'\u{1F525}': 'phoenix', '⭐': 'aven'})[e] || e, now: Date.parse('2026-12-09T12:00:00Z')};
 
 test('migrateToV2 : un ancien compte passe en v2 sans rien perdre', () => {
   const before = oldAccount(), s = V2.migrateToV2(oldAccount(), ctx);
   /* Or, niveau (séances et XP bonus), cosmétiques et historique : identiques */
-  for (const k of ['gold', 'gk', 'history', 'xpb', 'chests', 'shopOwn', 'prestige', 'stretchLog', 'comp', 'pots', 'raidLoot']) assert.deepEqual(s[k], before[k], k);
+  assert.equal(s.gold, before.gold + REF.gold, 'Or + remboursement de la Forge des records');
+  for (const k of ['gk', 'history', 'xpb', 'chests', 'shopOwn', 'prestige', 'stretchLog', 'comp', 'pots', 'raidLoot']) assert.deepEqual(s[k], before[k], k);
   assert.equal(s.settings.cos.frame, 'gold');
   assert.equal(s.attr.cls, 'g'); assert.deepEqual(s.attr.p, {str: 4});
-  /* Matériaux : éclats de forge → ore, Pierres d'oubli → soulStone */
-  assert.deepEqual(s.mats, {ore: 77, wood: 0, herb: 0, raidCore: 0, soulStone: 2});
+  /* Matériaux : éclats de forge → ore, Pierres d'âme → soulStone */
+  assert.deepEqual(s.mats, {ore: 77 + REF.ore, wood: 0, herb: 0, raidCore: 0, soulStone: 2});
   assert.equal('stones' in s.attr, false);
-  /* Inventaire : le sac reste, les armes forgées et l'arme équipée suivent */
+  /* Inventaire : le sac reste ; les records deviennent des trophées (Phase 3.0) : arme de départ portée à la place */
   assert.equal(s.inv.horn, 2); assert.equal(s.inv.scroll, 1);
-  assert.deepEqual(s.inv.weapons, {squat: {lv: 3}, bench: {lv: 1}});
-  assert.deepEqual(s.inv.equipped, {weapon: 'squat', armor: '', ring: ''});
+  assert.deepEqual(Object.keys(s.inv.weapons), ['starter']);
+  assert.deepEqual(s.inv.equipped, {weapon: 'starter', armor: '', ring: ''});
   assert.deepEqual([s.inv.armors, s.inv.rings, s.inv.presets], [{}, {}, {}]);
   /* Village : Maison au niveau 1, les autres à 0 ou 1 selon ce que le joueur a déjà */
   assert.deepEqual(s.village, {house: 0, forge: 0, alchemy: 0, runes: 0, sanctuary: 0, refuge: 0, monument: 0}, 'tout le monde commence en ruines');
@@ -66,9 +69,9 @@ test('migrateToV2 : un compte neuf, et ce qu’un ancien appareil renvoie après
   s.attr.stones = 1; s.forge = {sp: 100, lv: {squat: 2, curl: 4}}; s.eq = 'curl';
   V2.migrateToV2(s, ctx);
   assert.equal(s.mats.soulStone, 3);
-  assert.equal(s.mats.ore, 77, 'les éclats ne sont convertis qu’une fois');
-  assert.deepEqual(s.inv.weapons, {squat: {lv: 3}, bench: {lv: 1}, curl: {lv: 4}});
-  assert.equal(s.inv.equipped.weapon, 'curl');
+  assert.equal(s.mats.ore, 77 + REF.ore, 'les éclats ne sont convertis (et remboursés) qu’une fois');
+  assert.deepEqual(Object.keys(s.inv.weapons), ['starter'], 'les armes de record renvoyées par un vieil appareil sont retirées');
+  assert.equal(s.inv.equipped.weapon, 'starter');
   /* Un bâtiment déjà monté ne redescend pas */
   s.village.forge = 4; s.village.runes = 9;
   V2.migrateToV2(s, {...ctx, heroLevel: 1});
@@ -94,7 +97,7 @@ test('Méditation (S.medLog) et étirements : XP, Or, Clé, herbes, XP du famili
   const xp0 = s.familiars.list.ours.xp;
   const med = V2.actReward(s, 'med', {id: 'med-1', day, sec: 300});
   assert.deepEqual({xp: med.xp, gold: med.gold, key: med.key, mats: med.mats}, {xp: 30, gold: 5, key: true, mats: {ore: 1, wood: 1, herb: 3}});
-  assert.equal(s.mats.herb, 3); assert.equal(s.mats.ore, 78); assert.equal(s.mats.wood, 1);
+  assert.equal(s.mats.herb, 3); assert.equal(s.mats.ore, 78 + REF.ore); assert.equal(s.mats.wood, 1);
   assert.equal(s.familiars.list.ours.xp, xp0 + V2.ACT.med.fam);
   assert.equal(V2.actReward(s, 'med', {id: 'med-1', day, sec: 300}), null, 'une séance ne paie qu’une fois');
   const st = V2.actReward(s, 'st', {id: 'stretch-9', day, sec: 700});

@@ -107,6 +107,7 @@
     migrateItems(s);
     if (first) s.v2 = {t: new Date(ctx.now || Date.now()).toISOString(), n: 1};
     s.v2.v0 = 1;
+    migrateArsenal(s, ctx);
     return s;
   }
 
@@ -173,7 +174,7 @@
     forge: {n: ['Forge', 'Forge'], mix: {ore: .7, wood: .3}},
     alchemy: {n: ['Alchimiste', 'Alchemist'], mix: {herb: .7, wood: .3}},
     sanctuary: {n: ['Sanctuaire', 'Sanctuary'], mix: {herb: .6, ore: .4}},
-    runes: {n: ['Atelier de Runes', 'Rune Workshop'], mix: {ore: .5, herb: .5}},
+    runes: {n: ['Atelier des Gemmes', 'Gem Workshop'], mix: {ore: .5, herb: .5}},
     monument: {n: ['Monument de Guilde', 'Guild Monument'], mix: {ore: .34, wood: .33, herb: .33}}
   };
   /* Coût pour ATTEINDRE un niveau : Or, matériaux (répartis selon le bâtiment), Cœurs de raid, niveau de héros requis. */
@@ -235,8 +236,8 @@
     house: [null, ['Stockage, équipement et 1 emplacement de build', 'Storage, gear and 1 build slot'], ['2 emplacements de build', '2 build slots'], ['3 emplacements de build', '3 build slots'], ['4 emplacements de build', '4 build slots'], ['5 emplacements de build', '5 build slots']],
     forge: [null, ['Fabrication d’objets, améliorations jusqu’à +4, boutique de 2 objets', 'Item crafting, upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des matériaux), meilleures raretés', 'Upgrades up to +6, recycling (50% of materials), better rarities'], ['Améliorations jusqu’à +8, boutique de 3 objets, meilleures raretés', 'Upgrades up to +8, 3-item shop, better rarities'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets, meilleures raretés', 'Upgrades up to +10, 75% recycling, 4-item shop, better rarities'], ['Améliorations 20 % moins chères, meilleures raretés', 'Upgrades 20% cheaper, better rarities']],
     alchemy: [null, ['Potion de soin du Donjon, Fiole de chance', 'Dungeon healing potion, Luck vial'], ['Encens de la forge, Huile élémentaire', 'Forge incense, Elemental oil'], ['Philtre de brèche, Grand élixir de chance', 'Breach philtre, Great luck elixir'], ['Cor de résonance, Élixir de force', 'Resonance horn, Strength elixir'], ['Potion d’écho, recettes 20 % moins chères', 'Echo potion, recipes 20% cheaper']],
-    runes: [null, ['1 emplacement de Rune sur ton arme, Runes de puissance I', '1 Rune slot on your weapon, power I Runes'], ['Runes moins chères à tailler', 'Runes cheaper to cut'], ['2 emplacements, Runes de puissance II', '2 slots, power II Runes'], ['Runes moins chères à tailler', 'Runes cheaper to cut'], ['3 emplacements, Runes de puissance III', '3 slots, power III Runes']],
-    sanctuary: [null, ['Pierres d’oubli, Bénédiction de la Forge', 'Stones of oblivion, Forge blessing'], ['Bénédiction de la Sève', 'Sap blessing'], ['Bénédiction du Lien', 'Bond blessing'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune', 'Fortune blessing']],
+    runes: [null, ['1 emplacement de Gemme sur ton arme, Gemmes de puissance I', '1 Gem slot on your weapon, power I Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['2 emplacements, Gemmes de puissance II', '2 slots, power II Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['3 emplacements, Gemmes de puissance III', '3 slots, power III Gems']],
+    sanctuary: [null, ['Pierres d’âme, Bénédiction de la Forge', 'Soul stones, Forge blessing'], ['Bénédiction de la Sève', 'Sap blessing'], ['Bénédiction du Lien', 'Bond blessing'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune', 'Fortune blessing']],
     refuge: [null, ['Tes familiers et leur progression', 'Your familiars and their progress'], ['+10 % d’XP de familier', '+10% familiar XP'], ['+20 % d’XP de familier', '+20% familiar XP'], ['+30 % d’XP de familier', '+30% familiar XP'], ['+40 % d’XP de familier', '+40% familiar XP']],
     monument: [null, ['Ta guilde et son raid', 'Your guild and its raid'], ['Statut de guilde détaillé', 'Detailed guild status'], ['+1 Cœur de raid par raid vaincu', '+1 Raid core per raid won'], ['Rappel du raid sur la carte', 'Raid reminder on the map'], ['+2 Cœurs de raid par raid vaincu', '+2 Raid cores per raid won']]
   };
@@ -270,12 +271,12 @@
     const pool = Object.keys(GEAR).filter(k => GEAR[k].forge <= F).sort((a, b) => hash(week + a) - hash(week + b));
     return pool.slice(0, n);
   }
-  /* ----- Runes d'arme (Atelier de Runes) ----- */
+  /* ----- Gemmes d'arme (Atelier des Gemmes ; clés internes « runes » gardées pour les sauvegardes) ----- */
   const RUNES = {
-    crit: {n: ['Rune de Critique', 'Crit Rune'], ore: 30, herb: 10, gold: 120},
-    bleed: {n: ['Rune de Saignement', 'Bleed Rune'], ore: 30, herb: 10, gold: 120},
-    burn: {n: ['Rune de Brûlure', 'Burn Rune'], ore: 30, herb: 10, gold: 120},
-    vamp: {n: ['Rune de Vampirisme', 'Vampirism Rune'], ore: 30, herb: 10, gold: 120}
+    crit: {n: ['Gemme de critique', 'Crit Gem'], ore: 30, herb: 10, gold: 120},
+    bleed: {n: ['Gemme de saignement', 'Bleed Gem'], ore: 30, herb: 10, gold: 120},
+    burn: {n: ['Gemme de brûlure', 'Burn Gem'], ore: 30, herb: 10, gold: 120},
+    vamp: {n: ['Gemme de vampirisme', 'Vampirism Gem'], ore: 30, herb: 10, gold: 120}
   };
   /* Effet au Donjon d'une Rune de puissance p */
   const RUNE_FX = {crit: p => ({crit: .03 * p}), bleed: p => ({bleed: 4 * p}), burn: p => ({dmg: .04 * p}), vamp: p => ({heal: .05 * p})};
@@ -295,9 +296,8 @@
     const b = blessOn(s, now), F = fx(s);
     return {ore: b === 'forge' ? 1.5 : 1, wood: b === 'seve' ? 1.5 : 1, herb: b === 'seve' ? 1.5 : 1, fam: F.famMul * (b === 'lien' ? 1.5 : 1)};
   }
-  /* Bonus d'équipement au Donjon : armure, anneau, arme (type et rareté), Runes de l'arme équipée, bénédiction.
-     opt.weapon : l'arme de l'Arsenal équipée, vue comme un objet (recItem), que ce module ne sait pas calculer seul. */
-  function gearFx(s, now = Date.now(), opt = {}) {
+  /* Bonus d'équipement au Donjon : armure, anneau, arme (type et rareté), Gemmes de l'arme équipée, bénédiction */
+  function gearFx(s, now = Date.now()) {
     const I = obj(s.inv) ? s.inv : {}, E = obj(I.equipped) ? I.equipped : {}, out = {hp: 0, crit: 0, pay: 0, dmg: 0, bleed: 0, heal: 0, brk: 0, parry: 0, poison: 0, first: 0, wb: 0};
     const add = f => { for (const [k, v] of Object.entries(f)) if (k in out) out[k] += v; };
     for (const slot of ['armor', 'ring']) {
@@ -307,7 +307,6 @@
     }
     const w = obj(I.weapons) && E.weapon ? I.weapons[E.weapon] : null;
     if (w && w.t) add(itemFx(w));
-    else if (opt && obj(opt.weapon) && WTYPE[opt.weapon.t]) { const f = itemFx(opt.weapon); delete f.wb; add(f); }
     const p = fx(s).runePow;
     if (w && Array.isArray(w.runes) && p) for (const r of w.runes.slice(0, fx(s).runeSlots)) if (RUNE_FX[r]) for (const [k, v] of Object.entries(RUNE_FX[r](p))) out[k] += v;
     const b = blessOn(s, now);
@@ -351,9 +350,8 @@
       fx: P => ({hp: .025 * P, parry: .06 * P})}
   };
   const WTYPES = Object.keys(WTYPE);
-  /* Arme de l'Arsenal (records) : élément de l'exercice → type ; rang de force → rareté */
+  /* Type de l'arme de départ selon l'élément de l'ancienne arme de record portée (Phase 3.0) */
   const EL_TYPE = {feu: ['heavy', 0], ter: ['heavy', 2], gla: ['daggers', 0], fou: ['spear', 0], ven: ['bow', 0], '': ['shield', 0]};
-  const RANK_RAR = {E: 0, D: 0, C: 1, B: 2, A: 3, S: 4};
   const ARMORS = ['cuir', 'maille', 'ecailles', 'plates', 'harnois'], RINGS = {crit: ['cuivre', 'argent', 'saphir'], pay: ['jade', 'onyx']};
   const ringKind = k => RINGS.pay.includes(k) ? 'pay' : 'crit';
   const slotOf = it => !obj(it) ? '' : it.t ? 'weapon' : GEAR[it.k] ? GEAR[it.k].slot : '';
@@ -366,12 +364,6 @@
     else if (sl === 'ring') out[ringKind(it.k)] = (ringKind(it.k) === 'pay' ? .05 : .02) * P;
     for (const k of Object.keys(out)) out[k] = r3(out[k]);
     return out;
-  }
-  /* Arme de l'Arsenal vue comme un objet : son élément, son rang, ton niveau (plafonné) et son niveau de forge */
-  function recItem(w, heroLevel) {
-    if (!obj(w)) return null;
-    const [t, sub] = EL_TYPE[w.el] || EL_TYPE[''];
-    return {t, s: sub, r: RANK_RAR[w.rk] || 0, il: Math.max(1, Math.min(IL_MAX, int(heroLevel) || 1)), lv: Math.min(10, int(w.fl)), rec: 1};
   }
   const atkOf = it => { const W = WTYPE[it && it.t]; return W ? W.atk[Math.min(W.atk.length - 1, int(it.s))] : 'n'; };
   /* Hasard : une fonction rng() → [0, 1) ; ou une graine texte (boutique de la semaine) */
@@ -453,6 +445,51 @@
     }
     return false;
   }
+  /* Phase 3.0 : les records ne sont plus des armes (ils deviennent des trophées). Une seule fois :
+     - chaque arme de record forgée rend ses éclats et son Or (amélioration au plein tarif), ses Gemmes serties reviennent au sac (S.inv.rune_<id>) ;
+     - l'entrée de l'arme de record disparaît de s.inv.weapons ; les builds qui la gardaient la perdent ;
+     - qui n'a aucune arme de butin reçoit une arme de départ (Commune, type selon l'arme de record portée, sinon Épée et bouclier), portée si l'emplacement se vide.
+     ctx : {heroLevel, elOf(nom d'exercice) → élément}. Rend le résumé (aussi gardé dans s.v2.p30) ou null si déjà fait. */
+  function migrateArsenal(s, ctx = {}) {
+    if (!obj(s)) return null;
+    if (obj(s.v2) && s.v2.p30) {
+      /* Déjà fait : un appareil pas à jour peut renvoyer des armes de record ; on les retire sans rembourser une 2e fois */
+      const I = obj(s.inv) ? s.inv : null, W = I && obj(I.weapons) ? I.weapons : null;
+      if (W) {
+        for (const k of Object.keys(W)) if (!(obj(W[k]) && W[k].t)) delete W[k];
+        const E = obj(I.equipped) ? I.equipped : null;
+        if (E && E.weapon && !(obj(W[E.weapon]) && W[E.weapon].t)) E.weapon = obj(W.starter) && W.starter.t ? 'starter' : '';
+      }
+      return null;
+    }
+    const I = s.inv = obj(s.inv) ? s.inv : {};
+    for (const k of ['weapons', 'equipped', 'presets']) if (!obj(I[k])) I[k] = {};
+    const W = I.weapons, E = I.equipped, M = s.mats = obj(s.mats) ? s.mats : {};
+    const isLoot = id => !!id && obj(W[id]) && !!W[id].t;
+    const out = {ore: 0, gold: 0, gems: 0, n: 0, starter: ''};
+    for (const k of Object.keys(W)) {
+      const w = W[k]; if (isLoot(k)) continue;
+      const lv = Math.min(10, int(obj(w) && w.lv));
+      for (let l = 0; l < lv; l++) { const c = upCost(l); out.ore += c.ore; out.gold += c.gold; }
+      if (obj(w) && Array.isArray(w.runes)) for (const r of w.runes) if (RUNES[r]) { I['rune_' + r] = int(I['rune_' + r]) + 1; out.gems++; }
+      if (lv || (obj(w) && Array.isArray(w.runes) && w.runes.length)) out.n++;
+      delete W[k];
+    }
+    const was = typeof E.weapon === 'string' ? E.weapon : '', wasRec = !!was && !isLoot(was);
+    if (wasRec) E.weapon = '';
+    if (!Object.keys(W).some(isLoot)) {
+      let el = ''; try { el = wasRec && typeof ctx.elOf === 'function' ? ctx.elOf(was) || '' : ''; } catch (e) {}
+      const [t, sub] = EL_TYPE[el] || EL_TYPE[''];
+      W.starter = {t, s: sub, r: 0, il: Math.max(1, Math.min(IL_MAX, int(ctx.heroLevel) || 1)), lv: 0, at: 0};
+      out.starter = 'starter';
+    }
+    if (!E.weapon && out.starter) E.weapon = out.starter;
+    for (const P of Object.values(I.presets)) if (obj(P) && P.w && !isLoot(P.w)) P.w = wasRec && P.w === was && E.weapon ? E.weapon : '';
+    M.ore = int(M.ore) + out.ore; s.gold = int(s.gold) + out.gold;
+    s.v2 = obj(s.v2) ? s.v2 : {};
+    s.v2.p30 = {...out, seen: 0};
+    return out;
+  }
   /* Armures et anneaux d'avant la Phase 3 ({k, lv}) : rareté selon le modèle, niveau d'objet choisi pour garder au moins l'ancien bonus */
   const OLD_RAR = {cuir: 0, maille: 1, ecailles: 2, plates: 3, harnois: 4, cuivre: 0, jade: 0, argent: 2, onyx: 3, saphir: 4};
   function migrateItems(s) {
@@ -476,8 +513,8 @@
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0; return {gold: Math.round(r.gold * (1 - d)), herb: Math.round(r.herb * (1 - d))}; };
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
-    RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, RANK_RAR, ARMORS, RINGS, ringKind, slotOf, itemPow, itemFx, recItem, atkOf, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
-    sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, RUNES, RUNE_FX, runeCost, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
+    RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, ringKind, slotOf, itemPow, itemFx, atkOf, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
+    sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};
 });

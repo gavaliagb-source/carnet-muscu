@@ -230,9 +230,9 @@ const RogueUI = (() => {
     const power = Math.max(...['f', 'e', 'd', 's'].map(k => attrEv(attrV(k))));
     let familiar = null;
     try { if (compOn()) { const el = COMP_EL[compSt().act]; familiar = el === 'gla' || el === 'lum' ? 'heal' : el === 'ter' ? 'break' : compSt().act ? 'damage' : null; } } catch (e) {}
-    /* Village et Phase 3 : armure, anneau, arme (type et rareté ; une arme de l'Arsenal compte comme un objet), Runes de l'arme, bénédiction */
-    let gear = null; try { if (typeof RuneliftV2 !== 'undefined') gear = RuneliftV2.gearFx(S, Date.now(), {weapon: eq && !eq.loot && typeof Gear !== 'undefined' ? Gear.recOf(eq) : null}); } catch (e) {}
-    const weapon = eq && eq.loot ? RuneliftV2.atkOf(eq.item) : (wpAtkK() || 'wpn').slice(2);
+    /* Village et Phase 3 : armure, anneau, arme (type et rareté), Gemmes de l'arme, bénédiction. Sans arme : l'Estoc. */
+    let gear = null; try { if (typeof RuneliftV2 !== 'undefined') gear = RuneliftV2.gearFx(S); } catch (e) {}
+    const weapon = eq && eq.item ? RuneliftV2.atkOf(eq.item) : 'n';
     return E.playerStats({level: lvl, endurance: Math.round(attrEv(attrV('e'))), weaponBonus: eq ? eq.bon || 0 : 0, power,
       critChance: .1 + (attrB.crit() || 0), classKey: A.cls || 'g', weapon, familiar, gear});
   }

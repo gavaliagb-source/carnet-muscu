@@ -72,7 +72,8 @@ test('tout le monde repart du niveau 0 ; seuls les niveaux payés restent (12.20
   const s = V2.migrateToV2(old, {heroLevel: 20});
   assert.deepEqual(s.village, {house: 2, forge: 0, alchemy: 0, runes: 0, sanctuary: 0, refuge: 0, monument: 0});
   assert.equal(s.v2.v0, 1);
-  assert.equal(s.inv.weapons.squat.lv, 7, 'l’arme garde son niveau');
+  assert.equal(s.inv.weapons.squat, undefined, 'Phase 3.0 : l’arme de record devient un trophée (remboursée)');
+  assert.ok(s.mats.ore > 0 && s.v2.p30.ore === s.mats.ore);
   assert.equal(V2.fx(s).forgeCap, 0, 'il faut construire la Forge pour continuer');
   s.village.forge = 1; V2.migrateToV2(s, {heroLevel: 20});
   assert.equal(s.village.forge, 1, 'une seule fois : une construction faite ensuite reste');

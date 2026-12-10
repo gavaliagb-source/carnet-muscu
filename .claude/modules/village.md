@@ -40,6 +40,9 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Maison : équipement actif par emplacement (`Gear.worn`), bouton « Tout l’équipement », builds qui gardent aussi les objets de butin (`Gear.exists`, `Gear.nameOfId`).
 - Forge : amélioration des objets portés (`vl-iup`, `upCost`), fabrication (`vl-csel`, `vl-craft` : `craftCost`, `craftWeights` selon le niveau de Forge, `data-core` = 1 Cœur de raid pour Épique ou mieux), boutique de la semaine en objets (`forgeItems`, un achat par objet et par semaine dans `S.fshop`), recyclage (`gr-recy`, `recycleMats`). `Village.refresh()` remet à jour le bâtiment ouvert.
 
+## Noms (3.0, 12.24.0)
+- Le bâtiment `runes` s'affiche « Atelier des Gemmes » ; les Runes d'arme s'affichent « Gemmes » (clés `runes`, `RUNES`, `rune_<id>` inchangées). `soulStone` s'affiche « Pierre d'âme ».
+
 ## Mode test
 - Avec `S.settings.lab` (7 touches sur la version) : barre dans le bandeau collant `.vltop` : `Réel | Niv. 0…5 | Mix` (4 mélanges `MIXES`, le 1er = Forge 5 et le reste en ruines) + chantier, et en 2e ligne `Auto | Jour | Nuit | Anim: ON/OFF`, 3e ligne saisons. `preview` (`lv`, `mix`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.
 

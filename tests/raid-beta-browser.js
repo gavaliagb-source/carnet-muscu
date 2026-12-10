@@ -89,6 +89,7 @@ async function setup(browser, uid, lang = 'fr', missingScript = '', now = '2026-
       gldSync = async () => {};
     }
     S.raBon = {wk: wkKey(new Date()), n: 300};
+    invSt().equipped.weapon = ''; /* Phase 3.0 : l'arme de départ est retirée pour garder les chiffres de référence sans arme */
     raShare = () => {};
     Math.random = () => .99;
     setRoot('guild'); go('graid');
@@ -220,7 +221,7 @@ async function checkRaidPresentation(browser) {
     const name = 'Rowing Assis (Machine)';
     S.history = [80, 100].map((w, i) => ({id: 'row-' + i, date: new Date(Date.now() - (2 - i) * 60000).toISOString(),
       exercises: [{name, sets: [{w, r: 10}]}]}));
-    invSt().equipped.weapon = norm(name);
+    invSt().weapons.tw = {t: 'heavy', s: 2, r: 2, il: 10, lv: 0, at: 1}; invSt().equipped.weapon = 'tw'; /* Phase 3.0 : une Hache de butin (Entaille au raid) */
     S.comp = {act: 'ours', own: {ours: {h: 170, n: 'kiwi'}}};
     PC = {};
     const context = raidBetaContext(wkKey(new Date()));
@@ -466,7 +467,7 @@ async function main() {
       const name = 'Treadmill';
       S.history = [1, 2].map((i) => ({id: 'cardio-' + i, date: new Date(Date.now() - (3 - i) * 864e5).toISOString(),
         duration: 30, exercises: [{name, cardio: true, sets: [{u: 'c', w: i + 5, r: 20}]}]}));
-      invSt().equipped.weapon = norm(name);
+      invSt().weapons.bw = {t: 'bow', s: 0, r: 1, il: 10, lv: 0, at: 1}; invSt().equipped.weapon = 'bw'; /* Phase 3.0 : un Arc de butin */
       PC = {};
       return wpAtkK();
     });

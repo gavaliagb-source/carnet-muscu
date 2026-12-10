@@ -24,9 +24,9 @@ const Gear = (() => {
   const tag = it => { css(); return `<span class="grtag" style="--rc:${rarCol(rarOf(it))}">${esc(rarName(rarOf(it)))}</span>`; };
   const pc = v => { const n = Math.round(v * 1000) / 10; return (Number.isInteger(n) ? String(n) : n.toFixed(1)).replace('.', isEN() ? '.' : ','); };
   /* Effets lisibles d'un objet (mêmes chiffres que ceux appliqués au combat) */
-  function fxLines(it, rec) {
+  function fxLines(it) {
     const f = V2.itemFx(it), out = [];
-    if (f.wb && !rec) out.push(T(`+${pc(f.wb)} % de dégâts d’arme (Donjon et raid)`, `+${pc(f.wb)}% weapon damage (Dungeon and raid)`));
+    if (f.wb) out.push(T(`+${pc(f.wb)} % de dégâts d’arme (Donjon et raid)`, `+${pc(f.wb)}% weapon damage (Dungeon and raid)`));
     if (f.dmg) out.push(T(`+${pc(f.dmg)} % de dégâts au Donjon`, `+${pc(f.dmg)}% damage in the Dungeon`));
     if (f.brk) out.push(T(`Tes coups ignorent ${pc(f.brk)} % de la Garde`, `Your hits ignore ${pc(f.brk)}% of Guard`));
     if (f.crit) out.push(T(`+${pc(f.crit)} % de critique`, `+${pc(f.crit)}% crit`));
@@ -39,32 +39,22 @@ const Gear = (() => {
     return out;
   }
   const typeLine = it => it.t ? `${T(...V2.WTYPE[it.t].g)} · ${T(`niv. d’objet ${it.il || 1}`, `item lv. ${it.il || 1}`)}` : `${T(...SLOT_N[V2.slotOf(it)])} · ${T(`niv. d’objet ${it.il || 1}`, `item lv. ${it.il || 1}`)}`;
-  /* L'arme de l'Arsenal équipée, vue comme un objet (type selon l'exercice, rareté selon le rang) */
-  function recOf(w) {
-    if (!w || w.loot) return null;
-    let el = ''; try { el = wpInfo(w).el || ''; } catch (e) {}
-    return V2.recItem({el, rk: w.rk, fl: w.fl != null ? w.fl : fgLv(w.name)}, heroLv());
-  }
   /* Arme de butin équipée, sous la forme qu'attendent le raid et la fiche du héros (eqCur) */
   function eqLoot(id) {
     const it = I().weapons[id]; if (!it || !V2.WTYPE[it.t]) return null;
     const f = V2.itemFx(it), W = V2.WTYPE[it.t];
     return {name: name(it), key: id, loot: 1, item: it, el: W.el, rk: 'EDCBAS'[Math.min(5, rarOf(it) + 1)], fl: +it.lv || 0, bon: f.wb || 0};
   }
-  /* Objet d'un emplacement porté : {id, it, rec?} */
+  /* Objet d'un emplacement porté : {id, it} */
   function worn(slot) {
     const id = I().equipped[slot]; if (!id) return null;
-    if (slot === 'weapon') {
-      const L = I().weapons[id]; if (L && L.t) return {id, it: L};
-      const w = typeof eqCur === 'function' ? eqCur() : null; const r = recOf(w);
-      return r ? {id, it: r, rec: w} : null;
-    }
+    if (slot === 'weapon') { const L = I().weapons[id]; return L && L.t ? {id, it: L} : null; }
     const it = I()[V2.bagOf(slot)][id]; return it && V2.GEAR[it.k] ? {id, it} : null;
   }
   const items = slot => V2.itemsOf(S).filter(x => !slot || x.slot === slot).sort((a, b) => rarOf(b.it) - rarOf(a.it) || (+b.it.il || 0) - (+a.it.il || 0) || (+b.it.lv || 0) - (+a.it.lv || 0) || (+b.it.at || 0) - (+a.it.at || 0));
   const isWorn = id => Object.values(I().equipped).includes(id);
-  const nameOfId = id => { if (!id) return ''; for (const bag of ['weapons', 'armors', 'rings']) { const it = I()[bag][id]; if (it && (it.t || V2.GEAR[it.k])) return fullName(it); } const w = shadowArmy().find(x => norm(x.name) === id); return w ? w.name : ''; };
-  const exists = id => !!id && (['armors', 'rings'].some(b => I()[b][id]) || !!(I().weapons[id] && I().weapons[id].t) || shadowArmy().some(x => norm(x.name) === id));
+  const nameOfId = id => { if (!id) return ''; for (const bag of ['weapons', 'armors', 'rings']) { const it = I()[bag][id]; if (it && (it.t || V2.GEAR[it.k])) return fullName(it); } return ''; };
+  const exists = id => !!id && (['armors', 'rings'].some(b => I()[b][id]) || !!(I().weapons[id] && I().weapons[id].t));
 
   /* ---------- Butin ---------- */
   /* Ajoute un objet au sac ; sac plein : vendu tout de suite. Rend {id, it} ou {it, sold}. */
@@ -97,19 +87,16 @@ const Gear = (() => {
   const slotArt = slot => `<span class="grart gremp" style="width:40px;height:40px">${ic(SLOT_IC[slot], 20)}</span>`;
   let tab = 'all';
   function view() {
-    const W = worn('weapon'), wRec = W && W.rec;
     const top = SLOTS.map(slot => {
       const x = worn(slot);
-      if (!x) return row(slotArt(slot), `${T(...SLOT_N[slot])} : ${T('aucun', 'none')}`, slot === 'weapon' ? T('Une arme de ton Arsenal ou de ton butin.', 'A weapon from your Arsenal or your loot.') : T('Gagne-en au Donjon, au raid ou à la Forge.', 'Earn some in the Dungeon, the raid or at the Forge.'), `<button class="btn sm" data-act="gr-tab" data-gt="${slot}">${T('Choisir', 'Pick')}</button>`);
-      const a = x.rec ? (typeof wpArt === 'function' ? wpArt(x.rec, 40) : art(x.it)) : art(x.it);
-      const title = `${esc(x.rec ? x.rec.name + (x.it.lv ? ` +${x.it.lv}` : '') : fullName(x.it))} ${tag(x.it)}`;
-      return row(a, title, esc([typeLine(x.it), ...fxLines(x.it, !!x.rec)].join(' · ')), `<button class="btn sm" data-act="gr-item" data-id="${esc(x.id)}">${T('Voir', 'View')}</button>`);
+      if (!x) return row(slotArt(slot), `${T(...SLOT_N[slot])} : ${T('aucun', 'none')}`, slot === 'weapon' ? T('Une arme de ton butin ou des boutiques du Village.', 'A weapon from your loot or the Village shops.') : T('Gagne-en au Donjon, au raid ou à la Forge.', 'Earn some in the Dungeon, the raid or at the Forge.'), `<button class="btn sm" data-act="gr-tab" data-gt="${slot}">${T('Choisir', 'Pick')}</button>`);
+      return row(art(x.it), `${esc(fullName(x.it))} ${tag(x.it)}`, esc([typeLine(x.it), ...fxLines(x.it)].join(' · ')), `<button class="btn sm" data-act="gr-item" data-id="${esc(x.id)}">${T('Voir', 'View')}</button>`);
     }).join('');
     const L = items(tab === 'all' ? '' : tab), n = V2.itemsOf(S).length;
     const tabs = [['all', T('Tout', 'All')], ['weapon', T('Armes', 'Weapons')], ['armor', T('Armures', 'Armour')], ['ring', T('Anneaux', 'Rings')]].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="gr-tab" data-gt="${k}">${l}</button>`).join('');
     const list = L.length ? L.map(x => row(art(x.it), `${esc(fullName(x.it))} ${tag(x.it)}${isWorn(x.id) ? ` <span class="gron">${T('porté', 'worn')}</span>` : ''}`, esc(typeLine(x.it)), `<button class="btn sm${isWorn(x.id) ? '' : ' primary'}" data-act="gr-item" data-id="${esc(x.id)}">${T('Voir', 'View')}</button>`)).join('')
       : `<p class="small muted grp0">${T('Rien ici pour l’instant. Le Donjon, le raid et la Forge donnent de l’équipement.', 'Nothing here yet. The Dungeon, the raid and the Forge give gear.')}</p>`;
-    const ars = tab === 'all' || tab === 'weapon' ? `<button class="btn block" style="margin-top:8px" data-act="gr-arsenal">${ic('dumbbell', 16)} ${T('Arsenal : les armes de tes records', 'Arsenal: your record weapons')}${wRec ? '' : ''}</button>` : '';
+    const ars = `<button class="btn block" style="margin-top:8px" data-act="gr-arsenal">${ic('trophy', 16)} ${T('Trophées de tes records', 'Your record trophies')}</button>`;
     return `<div class="grhd">${ic('package', 22)}<h2>${T('Équipement', 'Gear')}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
       <div class="grsec"><h3>${T('Porté', 'Worn')}</h3>${top}</div>
       <div class="grsec"><h3>${T(`Sac (${n}/${V2.BAG_MAX})`, `Bag (${n}/${V2.BAG_MAX})`)}</h3><div class="grtabs" role="tablist">${tabs}</div>${list}${ars}</div>`;
@@ -124,27 +111,26 @@ const Gear = (() => {
   /* Fiche d'un objet : effets, comparaison avec l'objet porté, équiper, améliorer, vendre, recycler */
   function sheet(id) { css(); const h = sheetHtml(id); if (h) modal(h, {id: 'gearit'}); }
   function sheetHtml(id) {
-    const x = items().find(y => y.id === id) || (() => { const w = worn('weapon'); return w && w.id === id ? {id, slot: 'weapon', it: w.it, rec: w.rec} : null; })();
+    const x = items().find(y => y.id === id);
     if (!x) return '';
     const F = V2.fx(S), on = isWorn(id), cur = worn(x.slot), lv = +x.it.lv || 0, cap = Math.min(10, F.forgeCap);
-    const up = V2.upCost(lv, F.forgeDisc), canUp = !x.rec && lv < cap && Object.entries(up).every(([k, n]) => (k === 'gold' ? goldN() : matN(k)) >= n);
-    const cmp = !on && cur ? `<div class="grcmp"><small>${T('À la place de', 'Instead of')} : <b>${esc(cur.rec ? cur.rec.name : fullName(cur.it))}</b> ${tag(cur.it)}</small><small>${esc(fxLines(cur.it, !!cur.rec).join(' · ') || '—')}</small></div>` : '';
-    const rec = F.recycle && !x.rec ? V2.recycleMats(x.it, F.recycle) : null, recTxt = rec ? Object.entries(rec).map(([k, n]) => `${n} ${esc(matName(k, n))}`).join(', ') : '';
+    const up = V2.upCost(lv, F.forgeDisc), canUp = lv < cap && Object.entries(up).every(([k, n]) => (k === 'gold' ? goldN() : matN(k)) >= n);
+    const cmp = !on && cur ? `<div class="grcmp"><small>${T('À la place de', 'Instead of')} : <b>${esc(fullName(cur.it))}</b> ${tag(cur.it)}</small><small>${esc(fxLines(cur.it).join(' · ') || '—')}</small></div>` : '';
+    const rec = F.recycle ? V2.recycleMats(x.it, F.recycle) : null, recTxt = rec ? Object.entries(rec).map(([k, n]) => `${n} ${esc(matName(k, n))}`).join(', ') : '';
     const W = x.it.t ? V2.WTYPE[x.it.t] : null;
-    return `<div class="grhd">${art(x.it, 48)}<h2>${esc(x.rec ? x.rec.name : name(x.it))}${lv ? ` +${lv}` : ''}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
-      <p class="grp0">${tag(x.it)} <span class="small muted">${esc(typeLine(x.it))}${x.rec ? ' · ' + T('Arsenal (record)', 'Arsenal (record)') : ''}</span></p>
+    return `<div class="grhd">${art(x.it, 48)}<h2>${esc(name(x.it))}${lv ? ` +${lv}` : ''}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
+      <p class="grp0">${tag(x.it)} <span class="small muted">${esc(typeLine(x.it))}</span></p>
       ${W ? `<p class="small muted grp0">${esc(T(...W.d))}</p>` : ''}
-      <ul class="grfx">${fxLines(x.it, !!x.rec).map(l => `<li>${esc(l)}</li>`).join('') || `<li>${T('Aucun effet', 'No effect')}</li>`}</ul>
-      ${x.rec ? `<p class="small muted grp0">${T('Sa puissance suit ton niveau, son rang de record et la Forge. Ses dégâts d’arme viennent de ton record.', 'Its power follows your level, its record rank and the Forge. Its weapon damage comes from your record.')}</p>` : ''}
+      <ul class="grfx">${fxLines(x.it).map(l => `<li>${esc(l)}</li>`).join('') || `<li>${T('Aucun effet', 'No effect')}</li>`}</ul>
       ${cmp}
       <div class="grbtns">
         ${on ? `<button class="btn" data-act="gr-off" data-slot="${x.slot}">${T('Retirer', 'Unequip')}</button>` : `<button class="btn primary" data-act="gr-on" data-id="${esc(id)}" data-slot="${x.slot}">${T('Équiper', 'Equip')}</button>`}
-        ${x.rec ? '' : lv >= 10 ? '' : !F.forgeCap ? `<button class="btn" disabled>${ic('lock', 14)} ${T('Forge à construire', 'Build the Forge')}</button>` : lv >= cap ? `<button class="btn" disabled>${T(`Forge : max +${cap}`, `Forge: max +${cap}`)}</button>`
+        ${lv >= 10 ? '' : !F.forgeCap ? `<button class="btn" disabled>${ic('lock', 14)} ${T('Forge à construire', 'Build the Forge')}</button>` : lv >= cap ? `<button class="btn" disabled>${T(`Forge : max +${cap}`, `Forge: max +${cap}`)}</button>`
           : `<button class="btn${canUp ? '' : ''}" data-act="gr-up" data-id="${esc(id)}" ${canUp ? '' : 'disabled'}>${ic('hammer', 14)} +${lv + 1} · ${up.ore} ${ic('pickaxe', 12)} ${up.gold} ${goldIc(12)}</button>`}
-        ${x.rec ? `<button class="btn" data-act="gr-arsenal">${ic('hammer', 14)} ${T('Forger à l’Arsenal', 'Forge in the Arsenal')}</button>` : on ? '' : `<button class="btn" data-act="gr-sell" data-id="${esc(id)}">${ic('coins', 14)} ${T(`Vendre ${V2.sellValue(x.it)} Or`, `Sell ${V2.sellValue(x.it)} Gold`)}</button>`}
-        ${!x.rec && !on && rec && recTxt ? `<button class="btn" data-act="gr-recy" data-id="${esc(id)}">${ic('recycle', 14)} ${T('Recycler', 'Recycle')} : ${recTxt}</button>` : ''}
+        ${on ? '' : `<button class="btn" data-act="gr-sell" data-id="${esc(id)}">${ic('coins', 14)} ${T(`Vendre ${V2.sellValue(x.it)} Or`, `Sell ${V2.sellValue(x.it)} Gold`)}</button>`}
+        ${!on && rec && recTxt ? `<button class="btn" data-act="gr-recy" data-id="${esc(id)}">${ic('recycle', 14)} ${T('Recycler', 'Recycle')} : ${recTxt}</button>` : ''}
       </div>
-      ${!x.rec && !on && !F.recycle ? `<p class="small muted grp0">${T('Le recyclage s’ouvre avec la Forge du Village niveau 2.', 'Recycling opens with the Village Forge at level 2.')}</p>` : ''}`;
+      ${!on && !F.recycle ? `<p class="small muted grp0">${T('Le recyclage s’ouvre avec la Forge du Village niveau 2.', 'Recycling opens with the Village Forge at level 2.')}</p>` : ''}`;
   }
   /* Choix rapide d'une arme : butin et Arsenal */
   function act(a, b) {
@@ -153,7 +139,7 @@ const Gear = (() => {
       case 'gr-open': open(b.dataset.slot || ''); break;
       case 'gr-tab': tab = b.dataset.gt || 'all'; if (document.getElementById('gear')) refresh(); else open(tab); break;
       case 'gr-item': sheet(id); break;
-      case 'gr-arsenal': closeAll(); eqOpen(); break;
+      case 'gr-arsenal': closeAll(); go('shadows'); break; /* Phase 3.0 : les trophées de records */
       case 'gr-on': {
         const slot = b.dataset.slot; if (!SLOTS.includes(slot) || !exists(id)) break;
         E[slot] = id; save(); RC = {}; closeSheet(); refresh(); toast(T('Équipé', 'Equipped')); break;
@@ -204,5 +190,5 @@ const Gear = (() => {
 .grbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}.grbtns .btn{justify-content:center}`;
     document.head.appendChild(st);
   }
-  return {SLOTS, refresh, name, fullName, art, tag, rarName, rarCol, rarOf, fxLines, typeLine, recOf, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css};
+  return {SLOTS, refresh, name, fullName, art, tag, rarName, rarCol, rarOf, fxLines, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css};
 })();

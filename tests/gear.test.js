@@ -117,22 +117,42 @@ test('boutique de la Forge : taille selon le niveau, la même pour une semaine d
   assert.ok(a.every(x => x.price.gold > 0 && x.price.ore > 0 && V2.slotOf(x.it)));
 });
 
-test('bonus au Donjon : arme de butin, arme de l’Arsenal (sans double bonus de dégâts), armure, anneau', () => {
+test('bonus au Donjon : arme de butin, armure, anneau ; ancienne armure sans rareté', () => {
   const s = {inv: {weapons: {L: {t: 'spear', s: 0, r: 3, il: 30, lv: 2}}, armors: {A: {k: 'plates', r: 2, il: 20, lv: 0}}, rings: {R: {k: 'argent', r: 1, il: 10, lv: 0}}, equipped: {weapon: 'L', armor: 'A', ring: 'R'}}};
   const g = V2.gearFx(s, 0), f = V2.itemFx(s.inv.weapons.L);
   assert.equal(g.wb, f.wb); assert.equal(g.brk, f.brk);
   assert.ok(g.hp > 0 && g.crit > 0);
   s.inv.equipped.weapon = 'squat';
-  const rec = V2.recItem({el: 'feu', rk: 'A', fl: 4}, 25);
-  assert.deepEqual(rec, {t: 'heavy', s: 0, r: 3, il: 25, lv: 4, rec: 1});
-  const g2 = V2.gearFx(s, 0, {weapon: rec});
-  assert.equal(g2.wb, 0, 'l’arme de record garde ses propres dégâts');
-  assert.ok(g2.brk > 0 && g2.dmg > 0);
-  assert.equal(V2.atkOf(V2.recItem({el: 'ter', rk: 'B'}, 10)), 't', 'une Hache garde son Entaille');
+  assert.equal(V2.gearFx(s, 0).wb, 0, 'un nom d’exercice n’est plus une arme');
+  assert.equal(V2.atkOf({t: 'heavy', s: 2}), 't', 'une Hache garde son Entaille');
   assert.equal(V2.atkOf({t: 'staff'}), 'a');
-  /* Ancienne armure (sans rareté) : même calcul qu'avant la Phase 3 */
   const legacy = V2.gearFx({inv: {armors: {x: {k: 'cuir', lv: 2}}, equipped: {armor: 'x'}}}, 0);
   assert.equal(legacy.hp, Math.round(.04 * V2.gearMul(2) * 1000) / 1000);
+});
+
+test('Phase 3.0 : les records deviennent des trophées (remboursement, Gemmes rendues, arme de départ), une seule fois', () => {
+  const s = {gold: 100, mats: {ore: 5}, v2: {v0: 1}, inv: {weapons: {squat: {lv: 3, runes: ['crit', 'bleed']}, curl: {lv: 0}, 'développé couché': {lv: 1}},
+    armors: {}, rings: {}, equipped: {weapon: 'squat', armor: '', ring: ''}, presets: {p1: {w: 'squat', a: '', r: ''}, p2: {w: 'curl', a: '', r: ''}}, rune_crit: 1}};
+  let ore = 0, gold = 0; for (const l of [0, 1, 2, 0]) { ore += V2.upCost(l).ore; gold += V2.upCost(l).gold; }
+  const r = V2.migrateArsenal(s, {heroLevel: 14, elOf: n => n === 'squat' ? 'feu' : ''});
+  assert.deepEqual({ore: r.ore, gold: r.gold, gems: r.gems, n: r.n}, {ore, gold, gems: 2, n: 2});
+  assert.equal(s.mats.ore, 5 + ore); assert.equal(s.gold, 100 + gold);
+  assert.equal(s.inv.rune_crit, 2); assert.equal(s.inv.rune_bleed, 1);
+  assert.deepEqual(Object.keys(s.inv.weapons), ['starter']);
+  assert.deepEqual(s.inv.weapons.starter, {t: 'heavy', s: 0, r: 0, il: 14, lv: 0, at: 0}, 'arme de départ du type de l’ancienne arme portée');
+  assert.equal(s.inv.equipped.weapon, 'starter');
+  assert.deepEqual([s.inv.presets.p1.w, s.inv.presets.p2.w], ['starter', '']);
+  assert.equal(s.v2.p30.seen, 0);
+  const again = JSON.stringify(s);
+  assert.equal(V2.migrateArsenal(s, {heroLevel: 14}), null);
+  assert.equal(JSON.stringify(s), again, 'sans effet la 2e fois');
+  /* Qui a déjà une arme de butin la garde, sans arme de départ */
+  const t = {inv: {weapons: {x: {t: 'bow', s: 0, r: 2, il: 5, lv: 0}, curl: {lv: 2}}, equipped: {weapon: 'curl'}}};
+  const r2 = V2.migrateArsenal(t, {heroLevel: 3});
+  assert.equal(r2.starter, ''); assert.equal(t.inv.equipped.weapon, ''); assert.deepEqual(Object.keys(t.inv.weapons), ['x']);
+  /* Nouveau compte : arme de départ Épée et bouclier, portée ; migrateToV2 s'en charge */
+  const u = V2.migrateToV2({}, {heroLevel: 1});
+  assert.deepEqual([u.inv.weapons.starter.t, u.inv.equipped.weapon, !!u.v2.p30], ['shield', 'starter', true]);
 });
 
 test('Donjon : Garde ignorée, 1er coup critique, Poison du Bâton, Bouclier du coup de bouclier', () => {

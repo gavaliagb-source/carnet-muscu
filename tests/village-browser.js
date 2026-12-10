@@ -13,7 +13,7 @@ const account = (now, village) => ({
   gold: 6000, eco2: {t: '2026-01-01T00:00:00.000Z', med: []}, goldVet: 1, ecoMsg: 0,
   attr: {p: {}, cls: 'g', v2: 1, v3: 1, v4: 1, v5: 1, pm: 'man'},
   comp: {act: 'ours', own: {ours: {h: 140, n: 'Kiwi'}, panda: {h: 20}}},
-  mats: {ore: 900, wood: 400, herb: 400, soulStone: 1, raidCore: 2}, village, v2: {t: '2026-12-10T00:00:00.000Z', n: 1, v0: 1}
+  mats: {ore: 900, wood: 400, herb: 400, soulStone: 1, raidCore: 2}, village, v2: {t: '2026-12-10T00:00:00.000Z', n: 1, v0: 1, p30: {seen: 1}}
 });
 
 async function page0(browser, village, lang = 'fr') {
@@ -172,15 +172,15 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     await page.locator('#app .vlpin[data-id="runes"]').click();
     const sheet = page.locator('#vlb');
     await sheet.waitFor();
-    assert.match(await sheet.textContent(), /Construire : Atelier de Runes.*Niveau 1.*100 \/ 100/s);
+    assert.match(await sheet.textContent(), /Construire : Atelier des Gemmes.*Niveau 1.*100 \/ 100/s);
     const paid = await page.evaluate(() => { const b = [goldN(), S.mats.ore, S.mats.herb]; document.querySelector('#vlb [data-act="vl-build"]').click(); return [b, [goldN(), S.mats.ore, S.mats.herb]]; });
     await page.waitForSelector('#app .vlhit[data-id="runes"].vlwork .vlscaf');
     await page.waitForSelector('.vldone', {timeout: 6000});
-    assert.match(await page.locator('.vldone').textContent(), /CONSTRUIT.*Atelier de Runes · niveau 1/s);
+    assert.match(await page.locator('.vldone').textContent(), /CONSTRUIT.*Atelier des Gemmes · niveau 1/s);
     const after = await page.evaluate(() => [S.village.runes, document.querySelector('#app .vlhit[data-id="runes"]').classList.contains('ruin'), document.querySelector('#app .vlpin[data-id="runes"]').textContent.trim(), !!document.querySelector('#app .vlly[data-ly="runes"]')]);
     const cost = await page.evaluate(() => RuneliftV2.buildCost('runes', 1)), [b0, a0] = paid;
     assert.deepEqual(a0, [b0[0] - 100, b0[1] - cost.mats.ore, b0[2] - cost.mats.herb]);
-    assert.deepEqual(after, [1, false, 'RunesNiv. 1', true]);
+    assert.deepEqual(after, [1, false, 'GemmesNiv. 1', true]);
     /* Amélioration 1 → 2 : le calque de la Maison apparaît en fondu, sans toucher aux autres */
     await page.evaluate(() => closeAll());
     const others = await page.evaluate(() => [...document.querySelectorAll('#app .vlly')].map(i => i.getAttribute('src')).sort());
@@ -204,7 +204,7 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     /* 4. Les 7 intérieurs */
     await page.evaluate(() => { Object.assign(S.village, {house: 2, forge: 4, alchemy: 3, runes: 3, sanctuary: 3, refuge: 3, monument: 3}); closeAll(); render(); });
     const want = {house: /Équipement actif.*Builds.*Stockage/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Recettes.*Potion de soin du Donjon/s,
-      runes: /Runes.*Rune de Critique.*Rune de Saignement.*Rune de Brûlure.*Rune de Vampirisme/s, sanctuary: /Pierres d’oubli.*Bénédictions.*Bénédiction de la Forge/s,
+      runes: /Gemmes.*Gemme de critique.*Gemme de saignement.*Gemme de brûlure.*Gemme de vampirisme/s, sanctuary: /Pierres d’âme.*Bénédictions.*Bénédiction de la Forge/s,
       refuge: /Tes familiers.*Kiwi.*Niveau \d+ · stade/s, monument: /Ta guilde.*Bonus du Monument.*Cœurs de raid/s};
     for (const [id, re] of Object.entries(want)) {
       await open(page, id);
@@ -266,8 +266,8 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     const loot = await page.evaluate(() => { const n0 = RuneliftV2.itemsOf(S).length; const a = Gear.dungeon({bossDown: true, tier: 3, stats: {wins: 9}}); const t = Gear.dungeon({bossDown: true, test: true, stats: {wins: 9}}); return [a.length >= 1, t.length, RuneliftV2.itemsOf(S).length - n0 === a.filter(x => x.id).length]; });
     assert.deepEqual(loot, [true, 0, true]);
     await page.evaluate(() => closeAll());
-    /* Maison : arme équipée, build enregistré puis rééquipé */
-    await page.evaluate(() => { invSt().equipped.weapon = norm(shadowArmy()[0].name); closeAll(); render(); });
+    /* Maison : arme de butin équipée, build enregistré puis rééquipé */
+    await page.evaluate(() => { invSt().equipped.weapon = RuneliftV2.itemsOf(S).find(x => x.slot === 'weapon').id; closeAll(); render(); });
     await open(page, 'house');
     await page.locator('#vlp [data-act="vl-psave"][data-i="1"]').click();
     await page.evaluate(() => { S.inv.equipped.armor = ''; S.inv.equipped.ring = ''; compSt().act = 'panda'; });
@@ -288,7 +288,7 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
     await page.locator('#vlp [data-act="vl-brew"][data-id="dsoin"]').click();
     assert.equal(await page.evaluate(() => S.inv.dsoin), 1);
     assert.equal(await page.locator('#vlp [data-act="vl-brew"][data-id="force"]').count(), 0, 'Élixir de force : niveau 4');
-    /* Sanctuaire : bénédiction de 24 h, Pierre d'oubli */
+    /* Sanctuaire : bénédiction de 24 h, Pierre d'âme */
     await open(page, 'sanctuary');
     await page.locator('#vlp [data-act="vl-bless"][data-id="forge"]').click();
     assert.equal(await page.evaluate(() => RuneliftV2.blessOn(S)), 'forge');
@@ -304,12 +304,12 @@ const open = async (page, id) => { await page.evaluate(() => closeAll()); await 
 
     /* 5. Effets ailleurs : plafond de la Forge, Donjon, raid */
     const fx = await page.evaluate(() => {
-      const w = shadowArmy()[0];
-      S.village.forge = 1; const cap1 = fgCap();
-      invSt().weapons[norm(w.name)] = {lv: 4}; fgOpen(w.name); const blocked = !!document.querySelector('#forge [data-act="vl-open"][data-id="forge"]'); closeAll();
-      return {cap1, blocked, sheet: RogueUI._state ? true : true};
+      S.village.forge = 1; S.gold = 9000; S.mats.ore = 900; const cap1 = fgCap();
+      const x = RuneliftV2.itemsOf(S).find(y => y.slot === 'weapon'); x.it.lv = 4;
+      fakeAct('gr-up', {id: x.id}); closeAll();
+      return {cap1, blocked: x.it.lv === 4};
     });
-    assert.deepEqual(fx, {cap1: 4, blocked: true, sheet: true});
+    assert.deepEqual(fx, {cap1: 4, blocked: true}, 'Forge niveau 1 : pas au-delà de +4');
 
     /* 6. Mode sans aventure : pas d'onglet Village */
     await page.evaluate(() => { S.settings.game = false; renderChrome(); });

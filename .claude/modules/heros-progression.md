@@ -5,7 +5,7 @@
 - `index.html` « Classes (v9.93) », « Classe du joueur » : `clsCur()`, `pclMast()`, portraits `cls/`.
 - `index.html` « Arbre du héros (9.190) » : attributs, talents, pouvoir ultime (`attrOpen()`, `ATTR`).
 - `index.html` « Arbre de talents de classe », « Pouvoirs de classe », « Histoire de classe ».
-- `index.html` « Forge » (armes +1 à +10), « Équipement » ; images `wp/`. Depuis la 12.19 : éclats = `S.mats.ore` (`fgLeft()`, `matAdd`), niveau d'arme = `S.inv.weapons[nom].lv` (`fgLv`), arme équipée = `S.inv.equipped.weapon`, Pierres d'oubli = `S.mats.soulStone`. 12.20 : la Forge du Village plafonne l'amélioration (`fgCap`) et chaque niveau coûte aussi de l'Or (`fgGold`) ; le niveau d'une arme garde ses Runes (`S.inv.weapons[nom] = {lv, runes}`).
+- `index.html` « Équipement (Phase 3.0) » (`eqCur`, `eqOpen` → écran Équipement) ; images `wp/` (trophées). Depuis la 12.19 : éclats = `S.mats.ore` (`fgLeft()`, `matAdd`), niveau d'arme = `S.inv.weapons[nom].lv` (`fgLv`), arme équipée = `S.inv.equipped.weapon`, Pierres d'âme (ex-Pierres d'oubli) = `S.mats.soulStone`. 12.20 : la Forge du Village plafonne l'amélioration (`fgCap`) et chaque niveau coûte aussi de l'Or (`fgGold`) ; le niveau d'une arme garde ses Runes (`S.inv.weapons[nom] = {lv, runes}`).
 - `runelift-v2.js` : modèle v2 (`migrateToV2`, `S.mats`, `S.village`, `S.inv`, `S.familiars`) et récompenses d'activité (`actReward`) ; côté appli : `migrateToV2(s)`, `actGrant()`, `actWorkout()`.
 - `index.html` « Saison : XP gagnée pendant le mois seulement », « Écran « Rang supérieur » ».
 - `index.html` « Récompenses de la Guilde : titres, thèmes et cadres », « L'Armurerie », « Guilde+ » (ensembles, carte de héros) ; images `frm/`, `ban/`, `emb/`.
@@ -13,9 +13,9 @@
 
 ## Équipement (Phase 3, 12.23.0)
 - Règles pures dans `runelift-v2.js` : `RAR` (Commun, Peu commun, Rare, Épique, Légendaire ; couleur, multiplicateur), `WTYPE` (Arme lourde [Marteau, Épée lourde, Hache], Dagues, Lance, Arc, Bâton, Épée et bouclier : nom, icône, compétence `atk`, élément `el`, matériau, effets `fx(P)`), puissance `itemPow` = (0,6 + 0,02 × niveau d'objet) × rareté × (1 + 0,08 × amélioration), effets `itemFx` (`wb` dégâts d'arme, `dmg`, `brk`, `crit`, `first`, `bleed`, `poison`, `hp`, `parry`, `pay`).
-- Arme de record : `recItem({el, rk, fl}, niveau)` (élément → type, rang E-D Commun … S Légendaire, niveau d'objet = niveau du héros). Ses dégâts restent ceux du record (`wpInfo().bon`), seuls les effets de type s'ajoutent (`gearFx(s, now, {weapon})` enlève `wb`).
+- Phase 3.0 (12.24.0) : les records ne sont plus des armes. `migrateArsenal` (une fois, `S.v2.p30`) rembourse la forge des armes de record (éclats + Or), rend leurs Gemmes, donne l'arme de départ `starter` (type selon `EL_TYPE` de l'arme portée). Les records = Trophées (`vShadows`, vue `shadows`, lien « Trophées de tes records » dans l'écran Équipement). Plus de `fgOpen`, `fg-up`, `eq-set`, `recItem` ; `armHot` vaut toujours faux. Attributs et talents de classe inchangés jusqu'aux étapes 3.6 et 3.7.
 - `gear.js` : écran Équipement (`Gear.open(slot)`, onglets `data-gt`, jamais `data-tab` qui change d'onglet de l'appli), fiche (`Gear.sheet(id)` : équiper, améliorer, vendre, recycler, comparaison), butin `Gear.dungeon(run)` et `Gear.raid()`, `Gear.give(item)` (sac de 60 : au-delà, vendu tout de suite). Actions `gr-…` (dispatch dans `onClickAct`).
-- `eqCur()` rend une arme de butin `{name, key, loot, item, el, rk, fl, bon}` ; `wpInfo`, `wpType` (au raid, Bâton et Épée et bouclier frappent comme l'Épée), `wpArt`, `fgLv` la reconnaissent.
+- `eqCur()` ne rend qu'une arme de butin `{name, key, loot, item, el, rk, fl, bon}` (ou null) ; `wpInfo`, `wpType` (au raid, Bâton et Épée et bouclier frappent comme l'Épée) et `wpArt` la reconnaissent ; `wpArt`/`wpInfo` servent encore à dessiner les trophées.
 - Migration : `migrateItems` (appelée par `migrateToV2`) donne aux anciennes armures et anneaux une rareté et un niveau d'objet qui gardent au moins leur ancien bonus.
 
 ## Points d'entrée
