@@ -75,3 +75,6 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 
 ## Refuge (Phase 4, 12.33.0)
 - Poste `ritual` (Autel d'éveil) : `vl-evo` → `famEvolve` + `evoCeremony`. Enclos : niveau/plafond, stade, compétence au Donjon.
+
+## Monument → guilde (5.0, 12.35.0)
+- Le niveau du Monument est publié dans la fiche de membre (`mo`) ; la moyenne des membres donne les bonus de guilde (`GuildRules.MON_TIERS`, voir guilde.md).

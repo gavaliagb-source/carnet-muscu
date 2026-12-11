@@ -2,6 +2,45 @@
    Script classique chargé AVANT le script principal d'index.html : ses fonctions et constantes sont globales.
    Au chargement, il ne fait qu'enregistrer des écouteurs ; tout le reste s'exécute plus tard, quand index.html a tout défini
    (S, T, save, render, Firebase…). Ne rien ajouter ici qui appelle une fonction d'index.html au chargement. */
+/* GuildRules:start ---------- Phase 5.0 : règles pures de la Guilde v2 (aucun accès à l'écran, testées dans tests/guild-rules.test.js) ----------
+   Rôles : Chef (owner), Officiers (of, 2 au plus), Membres. Bonus du Monument : moyenne des niveaux de Monument des membres (champ mo de la
+   fiche de membre), paliers 1 à 5. Les effets sont des données (MON_TIERS) : le raid aux dés (5.1) et la Posture (5.2) les liront tels quels. */
+const GuildRules = (() => {
+  const OF_MAX = 2, ACC_MAX = 20, ABSENT_DAYS = 14, PIN_LEN = 140;
+  const roleOf = (g, uid) => !g || !uid ? '' : g.owner === uid ? 'chef' : (g.of || []).includes(uid) ? 'officier' : 'membre';
+  const isStaff = (g, uid) => ['chef', 'officier'].includes(roleOf(g, uid));
+  /* Retirer : le Chef retire tout le monde sauf lui ; un Officier retire seulement les membres */
+  const canKick = (g, by, target) => by !== target && (roleOf(g, by) === 'chef' || (roleOf(g, by) === 'officier' && roleOf(g, target) === 'membre'));
+  const canPromote = (g, by, target) => roleOf(g, by) === 'chef' && roleOf(g, target) === 'membre' && (g.of || []).length < OF_MAX;
+  const canDemote = (g, by, target) => roleOf(g, by) === 'chef' && roleOf(g, target) === 'officier';
+  /* Chef absent depuis 14 jours (dernière fiche t) : le rôle passe à l'officier le plus actif, sinon au membre le plus actif */
+  const lastSeen = m => Date.parse(m && m.t || '') || 0;
+  const absent = (g, members, now = Date.now()) => { const o = (members || []).find(m => m.uid === g.owner); return !o || now - lastSeen(o) > ABSENT_DAYS * 864e5; };
+  function heirOf(g, members, now = Date.now()) {
+    if (!g || !absent(g, members, now)) return '';
+    const here = (members || []).filter(m => m.uid !== g.owner && now - lastSeen(m) <= ABSENT_DAYS * 864e5);
+    const act = (a, b) => (b.wk || 0) - (a.wk || 0) || lastSeen(b) - lastSeen(a);
+    const of = here.filter(m => (g.of || []).includes(m.uid)).sort(act);
+    return (of[0] || here.slice().sort(act)[0] || {}).uid || '';
+  }
+  /* Paliers du Monument de guilde (moyenne arrondie vers le bas). live : effet déjà actif ; sinon il arrive avec le raid aux dés (5.1, 5.2). */
+  const MON_TIERS = [
+    {t: 1, fx: {dmg: .05}, live: 1, n: ['+5 % de dégâts au raid', '+5% raid damage']},
+    {t: 2, fx: {nrg: 1}, live: 0, n: ['+1 énergie de raid stockable', '+1 storable raid energy']},
+    {t: 3, fx: {core: 1}, live: 1, n: ['+1 Cœur de raid quand le boss tombe', '+1 Raid core when the boss falls']},
+    {t: 4, fx: {posture: .15}, live: 0, n: ['La Posture du boss se remplit 15 % plus vite', 'Boss Posture fills 15% faster']},
+    {t: 5, fx: {gem: 1}, live: 1, n: ['Une Gemme Rare quand le boss tombe', 'A Rare Gem when the boss falls']}
+  ];
+  const monLv = m => Math.max(0, Math.min(5, Math.floor(+(m && m.mo) || 0)));
+  function monAvg(members) { const L = (members || []).filter(Boolean); return L.length ? Math.round(L.reduce((a, m) => a + monLv(m), 0) / L.length * 10) / 10 : 0; }
+  const monTier = members => Math.min(5, Math.floor(monAvg(members)));
+  function monFx(members) { const t = monTier(members), out = {dmg: 0, nrg: 0, core: 0, posture: 0, gem: 0, tier: t}; for (const x of MON_TIERS) if (x.t <= t) for (const [k, v] of Object.entries(x.fx)) out[k] += v; return out; }
+  /* Épingle : texte court, jamais vide */
+  const pinOf = x => { const s = String(x || '').replace(/\s+/g, ' ').trim().slice(0, PIN_LEN); return s; };
+  return {OF_MAX, ACC_MAX, ABSENT_DAYS, PIN_LEN, roleOf, isStaff, canKick, canPromote, canDemote, absent, heirOf, MON_TIERS, monLv, monAvg, monTier, monFx, pinOf};
+})();
+/* GuildRules:end */
+
 /* ---------- Raid de guilde : tes séances donnent de l'énergie, tu choisis tes attaques de classe ---------- */
 /* Particularité de chaque boss de raid (même ordre que RAID_BOSS) */
 const RA_TRAIT = [
@@ -191,7 +230,10 @@ function weekXp() {
 }
 const gldCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; };
 let gldBusy = 0, gldT = 0;
-function gldMemOf(docs, ban, wkk) { return docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || ''), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || ''), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {...m.ra, wk: String(m.ra.wk || '')} : null, dj: m.dj && typeof m.dj === 'object' ? {d: String(m.dj.d || '').slice(0, 10), f: Math.max(0, Math.min(200, +m.dj.f || 0)), h: Math.max(0, +m.dj.h || 0), w: m.dj.w ? 1 : 0} : null, cm: gcRecent(m.cm), cr: gcRecent(m.cr, true)}; }).filter(m => !ban.includes(m.uid)); }
+function gldMemOf(docs, ban, wkk) { return docs.map(x => { const m = x.data() || {}; return {uid: x.id, n: String(m.n || '?').slice(0, 24), l: +m.l || 1, r: RKC[m.r] ? m.r : 'E', f: String(m.f || '').slice(0, 20), c: Math.max(0, (+m.xp || 0) - (+m.x0 || 0)), wk: m.wkk === wkk ? Math.max(0, +m.wk || 0) : 0, rp: Math.max(0, +m.rp || 0), rk: String(m.rk || ''), qp: Math.max(0, +m.qp || 0), qk: String(m.qk || ''), cl: PCL[m.cl] ? m.cl : '', lk: m.lk === 'f' ? 'f' : 'm', cv: Math.max(0, Math.min(PCL_LV.length - 1, +m.cv || 0)), ra: m.ra && typeof m.ra === 'object' ? {...m.ra, wk: String(m.ra.wk || '')} : null, dj: m.dj && typeof m.dj === 'object' ? {d: String(m.dj.d || '').slice(0, 10), f: Math.max(0, Math.min(200, +m.dj.f || 0)), h: Math.max(0, +m.dj.h || 0), w: m.dj.w ? 1 : 0} : null, cm: gcRecent(m.cm), cr: gcRecent(m.cr, true), mo: GuildRules.monLv(m), t: typeof m.t === 'string' ? m.t.slice(0, 30) : ''}; }).filter(m => !ban.includes(m.uid)); }
+/* Phase 5.0 : bonus du Monument de la guilde (moyenne des membres) ; null hors guilde ou hors mode Aventure */
+function gldMonFx() { try { const g = S.guild; if (!g || !GAME() || !(g.mem || []).length) return GuildRules.monFx([]); return GuildRules.monFx(g.mem); } catch (e) { return GuildRules.monFx([]); } }
+const gldRole = uid => GuildRules.roleOf(S.guild, uid || (S.guild && S.guild.me));
 /* Guilde en direct : quand un membre attaque le boss ou gagne de l'XP, tous les autres le voient tout de suite (seulement pendant que l'onglet Guilde est ouvert) */
 let gldSub = null, gldSubId = '';
 var gldSeen = 0; /* 9.199 : quota Firebase, voir gldWatch */
@@ -234,9 +276,17 @@ async function gldSync(force) {
     /* Défi du jour du Donjon : un petit champ à part, envoyé seulement quand il change. Si les règles ne le connaissent pas encore, on n'insiste pas. */
     try { const dj = !window.gldNoDj && typeof RogueUI === 'object' && RogueUI.dailyPub ? RogueUI.dailyPub() : null, sig = dj ? JSON.stringify(dj) : '';
       if (dj && g.djSent !== sig) { try { await mref.set({dj}, {mergeFields: ['dj']}); g.djSent = sig; } catch (e) { window.gldNoDj = 1; } } } catch (e) {}
+    /* Phase 5.0 : niveau de Monument publié dans la fiche (seulement quand il change ; ignoré tant que les règles ne le connaissent pas) */
+    try { const mo = typeof RuneliftV2 === 'object' ? RuneliftV2.lvOf(S, 'monument') : 0;
+      if (!window.gldNoMo && g.moSent !== mo) { try { await mref.set({mo}, {mergeFields: ['mo']}); g.moSent = mo; } catch (e) { window.gldNoMo = 1; } } } catch (e) {}
     const ms = await ref.collection('m').limit(GLD_MAX + 5).get();
     g.name = String(d.name || g.name || '').slice(0, 30); g.emb = embKey(d.emb) || 'swords'; g.bn = d.bn || ''; g.owner = d.owner; g.me = u.uid;
     g.mem = gldMemOf(ms.docs, d.ban || [], wkk); g.ban = d.ban || [];
+    g.of = Array.isArray(d.of) ? d.of.slice(0, GuildRules.OF_MAX) : []; g.op = d.op !== false; g.acc = Array.isArray(d.acc) ? d.acc.slice(0, GuildRules.ACC_MAX) : []; g.pin = d.pin && typeof d.pin === 'object' ? {x: GuildRules.pinOf(d.pin.x), t: String(d.pin.t || ''), by: String(d.pin.by || '').slice(0, 24)} : null;
+    /* Chef absent 14 jours : n'importe quel membre fait la passation (les règles vérifient l'absence) */
+    try { const heir = GuildRules.heirOf(g, g.mem); if (heir && !window.gldNoHeir) { await ref.update({owner: heir, of: g.of.filter(x => x !== heir)}); g.owner = heir; g.of = g.of.filter(x => x !== heir); notice(T('Le chef de ta guilde était absent depuis 14 jours : un nouveau chef a pris le relais.', 'Your guild leader had been away for 14 days: a new leader took over.')); } } catch (e) { window.gldNoHeir = 1; }
+    /* Demandes pour rejoindre (guilde sur demande) : lues seulement par le Chef et les Officiers, à la synchro */
+    try { if (GuildRules.isStaff(g, u.uid) && !g.op && !window.gldNoReq) { const rq = await ref.collection('req').limit(20).get(); g.req = rq.docs.map(x => ({uid: x.id, n: String((x.data() || {}).n || '?').slice(0, 24)})); } else g.req = []; } catch (e) { window.gldNoReq = 1; g.req = []; }
     g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); S.gpeak = Math.max(+S.gpeak || 0, g.lvl); g.t = Date.now(); g.err = '';
     save(); RC = {}; DV++; try { raidCheck(); } catch (e) {} try { glbTick(); glbReward(); } catch (e) {} if (cur().v === 'gchat') gcRefresh(); else if (inGuild() && !modals.length) { if (window.raSoft && document.querySelector('#app .raidbox')) raRefresh(); else render(); } window.raSoft = 0; raNotif();
   } catch (e) { if (S.guild) { S.guild.err = String(e && e.message || e).slice(0, 140); saveLocal(); } } finally { gldBusy = 0; }
@@ -258,21 +308,28 @@ async function gldJoin(code) {
   const ref = fbDb().collection('guilds').doc(code), gd = await ref.get(); if (!gd.exists) throw new Error(T('Aucune guilde avec ce code.', 'No guild with this code.'));
   const d = gd.data() || {}; if ((d.ban || []).includes(u.uid)) throw new Error(T('Tu ne peux pas rejoindre cette guilde.', 'You can\'t join this guild.'));
   const ms = await ref.collection('m').limit(GLD_MAX + 1).get(); if (ms.docs.filter(x => x.id !== u.uid).length >= GLD_MAX) throw new Error(T(`Cette guilde est pleine (${GLD_MAX} membres).`, `This guild is full (${GLD_MAX} members).`));
+  /* Phase 5.0 : guilde sur demande → on dépose une demande ; le Chef ou un Officier l'accepte, puis on rejoint au prochain essai */
+  if (d.op === false && !(d.acc || []).includes(u.uid) && !ms.docs.some(x => x.id === u.uid)) {
+    await ref.collection('req').doc(u.uid).set({n: myNm().slice(0, 24), t: fsNow()}); S.gReq = {id: code, n: String(d.name || '').slice(0, 30), t: Date.now()}; save();
+    throw new Error(T('Cette guilde est sur demande : ta demande est envoyée. Tu la rejoindras dès qu’un Chef ou un Officier l’accepte (essaie de nouveau plus tard).', 'This guild is by request: your request was sent. You will join as soon as a Leader or an Officer accepts it (try again later).'));
+  }
+  if (S.gReq && S.gReq.id === code) delete S.gReq;
   S.guild = {id: code, name: d.name, emb: d.emb, bn: d.bn, owner: d.owner, me: u.uid, x0: hunter().raw, xp: 0, lvl: 1, mem: []}; save();
   await gldSync(true);
 }
 async function gldLeave() {
   const g = S.guild; if (!g) return; const u = await fbSignIn(false); const ref = fbDb().collection('guilds').doc(g.id);
   if (u) {
-    const others = (g.mem || []).filter(m => m.uid !== u.uid).sort((a, b) => b.c - a.c);
-    if (g.owner === u.uid) { if (others.length) await ref.set({owner: others[0].uid}, {merge: true}); }
+    /* 5.0 : le Chef qui part laisse sa place à un Officier d'abord, sinon au membre qui a le plus contribué */
+    const others = (g.mem || []).filter(m => m.uid !== u.uid).sort((a, b) => ((g.of || []).includes(b.uid) - (g.of || []).includes(a.uid)) || b.c - a.c);
+    if (g.owner === u.uid) { if (others.length) await ref.set({owner: others[0].uid, of: (g.of || []).filter(x => x !== others[0].uid)}, {merge: true}); }
     await ref.collection('m').doc(u.uid).delete();
     if (g.owner === u.uid && !others.length) await ref.delete();
   }
   S.guild = null; save();
 }
 async function gldKick(uid) {
-  const g = S.guild; if (!g || g.owner !== g.me || uid === g.me) return;
+  const g = S.guild; if (!g || !GuildRules.canKick(g, g.me, uid)) return;
   const ref = fbDb().collection('guilds').doc(g.id), d = (await ref.get()).data() || {};
   await ref.set({ban: (d.ban || []).concat(uid).slice(-60)}, {merge: true}); await ref.collection('m').doc(uid).delete();
   g.mem = (g.mem || []).filter(m => m.uid !== uid); save();
@@ -593,17 +650,73 @@ function glbBody() {
 }
 function gldBody() {
   const g = S.guild;
-  if (!g) return `<p class="small" style="margin:0 0 10px">${T('Crée ta guilde et invite tes amis avec un code. Toute l\'XP gagnée par les membres fait monter le niveau de la guilde, qui débloque des récompenses pour tout le monde.', 'Create your guild and invite your friends with a code. All XP earned by members levels up the guild, which unlocks rewards for everyone.')}</p>
+  if (!g) return `${S.gReq ? `<div class="card gvmon" style="margin:0 0 10px"><b>${T(`Demande envoyée à ${esc(S.gReq.n)}`, `Request sent to ${esc(S.gReq.n)}`)}</b><p class="small muted" style="margin:4px 0 8px">${T('Dès qu’un Chef ou un Officier l’accepte, touche « Réessayer ».', 'As soon as a Leader or an Officer accepts it, tap “Try again”.')}</p><div class="row" style="gap:8px"><button class="btn primary" style="flex:1" data-act="gv-retry">${T('Réessayer', 'Try again')}</button><button class="btn" data-act="gv-cancel">${T('Annuler', 'Cancel')}</button></div></div>` : ''}<p class="small" style="margin:0 0 10px">${T('Crée ta guilde et invite tes amis avec un code. Toute l\'XP gagnée par les membres fait monter le niveau de la guilde, qui débloque des récompenses pour tout le monde.', 'Create your guild and invite your friends with a code. All XP earned by members levels up the guild, which unlocks rewards for everyone.')}</p>
     <div class="row" style="gap:8px"><button class="btn primary" style="flex:1" data-act="gld-new">${T('Créer une guilde', 'Create a guild')}</button><button class="btn" style="flex:1" data-act="gld-join">${T('Rejoindre', 'Join')}</button></div>${gldRewards()}`;
   const lv = g.lvl || 1, a = gldAt(lv), b = gldAt(lv + 1), mem = (g.mem || []).slice().sort((x, y) => y.wk - x.wk || y.c - x.c), own = g.owner && g.owner === g.me, fmt = v => Math.round(v).toLocaleString(LOC());
-  const rows = mem.map((m, i) => [m, i]).filter(([m, i]) => gldAll || i < 5 || m.uid === g.me).map(([m, i]) => `<div class="gldm${m.uid === g.me ? ' me' : ''}"><span class="gldn">${i + 1}</span><span class="frav sm${rkFrame(m.r, m.f)}">${esc((m.n[0] || '?').toUpperCase())}</span>${m.cl ? `<span class="gldcl">${pclImg(m.cl, 40, m.lk)}</span>` : ''}<div class="gldmi"><b>${esc(m.n)}${m.uid === g.owner ? ` <span class="gldchef">${T('Chef', 'Leader')}</span>` : ''}</b><small>${T('Niv.', 'Lv.')} ${m.l}${m.cl ? ' · ' + esc(pclName(m.cl)) : ''}</small></div><span class="gldwk"><b>${fmt(m.wk)}</b><small>${T('cette sem.', 'this wk')}</small></span>${own && m.uid !== g.me ? `<button class="btn sm gldkick" data-act="gld-kick" data-u="${esc(m.uid)}" aria-label="${T('Retirer', 'Remove')}">✕</button>` : ''}</div>`).join('');
-  return `<div class="gldhead${g.bn ? bannerCls(g.bn) : ''}"><span class="gldcrest">${embSvg(g.emb || 'swords')}</span><div style="min-width:0"><b class="gldname">${esc(g.name || '')}</b><small>${T('Niveau', 'Level')} ${lv} · ${mem.length || 1} / ${GLD_MAX} ${T(mem.length > 1 ? 'membres' : 'membre', mem.length > 1 ? 'members' : 'member')}${mem.length >= GLD_MAX ? ' · ' + T('pleine', 'full') : ''}</small></div></div>
+  const rows = mem.map((m, i) => [m, i]).filter(([m, i]) => gldAll || i < 5 || m.uid === g.me).map(([m, i]) => `<div class="gldm${m.uid === g.me ? ' me' : ''}"><span class="gldn">${i + 1}</span><span class="frav sm${rkFrame(m.r, m.f)}">${esc((m.n[0] || '?').toUpperCase())}</span>${m.cl ? `<span class="gldcl">${pclImg(m.cl, 40, m.lk)}</span>` : ''}<div class="gldmi"><b>${esc(m.n)}${m.uid === g.owner ? ` <span class="gldchef">${T('Chef', 'Leader')}</span>` : (g.of || []).includes(m.uid) ? ` <span class="gldchef gldof">${T('Officier', 'Officer')}</span>` : ''}</b><small>${T('Niv.', 'Lv.')} ${m.l}${m.cl ? ' · ' + esc(pclName(m.cl)) : ''}</small></div><span class="gldwk"><b>${fmt(m.wk)}</b><small>${T('cette sem.', 'this wk')}</small></span>${m.uid !== g.me && (GuildRules.canKick(g, g.me, m.uid) || GuildRules.canPromote(g, g.me, m.uid) || GuildRules.canDemote(g, g.me, m.uid)) ? `<button class="btn sm gldkick" data-act="gv-mem" data-u="${esc(m.uid)}" aria-label="${T('Gérer ce membre', 'Manage this member')}">${ic('more', 14)}</button>` : ''}</div>`).join('');
+  return `${g.pin && g.pin.x ? `<div class="gvpin">${ic('pin', 14)}<span><b>${esc(g.pin.x)}</b><small>${esc(g.pin.by)}</small></span></div>` : ''}<div class="gldhead${g.bn ? bannerCls(g.bn) : ''}"><span class="gldcrest">${embSvg(g.emb || 'swords')}</span><div style="min-width:0"><b class="gldname">${esc(g.name || '')}</b><small>${T('Niveau', 'Level')} ${lv} · ${mem.length || 1} / ${GLD_MAX} ${T(mem.length > 1 ? 'membres' : 'membre', mem.length > 1 ? 'members' : 'member')}${mem.length >= GLD_MAX ? ' · ' + T('pleine', 'full') : ''}</small></div></div>
     <div class="row between small" style="margin-top:10px"><span>${T('XP de guilde', 'Guild XP')}</span><b>${fmt((g.xp || 0) - a)} / ${fmt(b - a)}</b></div><div class="goal sysbar" style="margin:4px 0 2px"><div style="width:${Math.min(100, Math.round(((g.xp || 0) - a) / Math.max(1, b - a) * 100))}%"></div></div>
     <div class="small muted">${T(`Niveau ${lv + 1} dans ${fmt(b - (g.xp || 0))} XP. Seule l'XP gagnée depuis ton arrivée compte.${mem.length > 6 ? ` Au-delà de 6 membres, chaque membre en plus rapporte un peu moins d'XP de guilde (${Math.round(gldScale(mem.length) * 100)} % à ${mem.length}) pour que les petites guildes puissent suivre.` : ''}`, `Level ${lv + 1} in ${fmt(b - (g.xp || 0))} XP. Only XP earned since joining counts.${mem.length > 6 ? ` Beyond 6 members, each extra member adds a bit less guild XP (${Math.round(gldScale(mem.length) * 100)}% at ${mem.length}) so small guilds can keep up.` : ''}`)}</div>
     <h4 style="margin:14px 0 6px">${T('Membres · classement de la semaine', 'Members · this week\'s ranking')}</h4><div class="gldlist">${rows || `<p class="small muted">${T('Chargement…', 'Loading…')}</p>`}</div>${mem.length > 6 ? `<button class="btn sm ghost block" data-act="gld-all" style="margin-top:6px">${gldAll ? T('Réduire', 'Show less') : T(`Voir tous les membres (${mem.length})`, `See all members (${mem.length})`)}</button>` : ''}
     ${g.err ? `<p class="small" style="color:var(--warm);margin:8px 0 0">${esc(g.err)}</p>` : ''}
-        <div style="margin-top:12px">${gsCard()}</div>
+        <div style="margin-top:12px">${gsCard()}</div>${gvMonCard(g)}${gvStaffCard(g)}
     <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" style="flex:1" data-act="gld-inv">${T('Inviter', 'Invite')} · ${esc(g.id)}</button>${own ? `<button class="btn" data-act="gld-edit">${T('Modifier', 'Edit')}</button>` : ''}<button class="btn" data-act="gld-sync">↻</button><button class="btn danger" data-act="gld-leave">${T('Quitter', 'Leave')}</button></div>${gldRewards()}`;
+}
+/* ---------- Phase 5.0 : Monument de guilde, gestion (Chef et Officiers), actions gv-… ---------- */
+function gvMonCard(g) {
+  const L = g.mem || [], avg = GuildRules.monAvg(L), t = GuildRules.monTier(L), num = v => String(v).replace('.', isEN() ? '.' : ',');
+  const tiers = GuildRules.MON_TIERS.map(x => `<li class="${x.t <= t ? 'on' : ''}"><b>${x.t}</b><span>${esc(T(...x.n))}${x.live ? '' : ` <small>${T('· avec le nouveau raid', '· with the new raid')}</small>`}</span></li>`).join('');
+  return `<div class="card gvmon"><div class="row between"><b>${ic('castle', 16)} ${T('Monument de guilde', 'Guild Monument')}</b><span class="small">${T(`Moyenne ${num(avg)} · palier ${t}`, `Average ${num(avg)} · tier ${t}`)}</span></div>
+    <p class="small muted" style="margin:6px 0">${T('La moyenne des Monuments du Village de tous les membres. Chaque niveau construit aide toute la guilde.', 'The average of every member’s Village Monument. Each level you build helps the whole guild.')}</p><ol class="gvtiers">${tiers}</ol></div>`;
+}
+function gvStaffCard(g) {
+  if (!GuildRules.isStaff(g, g.me)) return '';
+  const chef = gldRole() === 'chef', req = (g.req || []).map(r => `<div class="row between gvreq"><span>${esc(r.n)}</span><span class="row" style="gap:6px"><button class="btn sm primary" data-act="gv-acc" data-u="${esc(r.uid)}">${T('Accepter', 'Accept')}</button><button class="btn sm" data-act="gv-dec" data-u="${esc(r.uid)}">${T('Refuser', 'Decline')}</button></span></div>`).join('');
+  return `<div class="card gvstaff"><b>${ic('shield', 16)} ${chef ? T('Gestion (Chef)', 'Management (Leader)') : T('Gestion (Officier)', 'Management (Officer)')}</b>
+    ${chef ? `<div class="row between" style="margin-top:8px"><span class="small">${g.op ? T('Guilde ouverte : tout le monde peut entrer avec le code.', 'Open guild: anyone can join with the code.') : T('Guilde sur demande : le Chef ou un Officier accepte chaque arrivée.', 'Guild by request: the Leader or an Officer accepts each newcomer.')}</span><button class="btn sm" data-act="gv-open">${g.op ? T('Passer sur demande', 'Switch to by request') : T('Ouvrir', 'Open')}</button></div>` : ''}
+    ${!g.op ? `<h4 style="margin:10px 0 4px">${T('Demandes', 'Requests')}</h4>${req || `<p class="small muted" style="margin:0">${T('Aucune demande pour l’instant.', 'No request yet.')}</p>`}` : ''}
+    <button class="btn block" style="margin-top:10px" data-act="gv-pin">${ic('pin', 14)} ${g.pin && g.pin.x ? T('Changer le message épinglé', 'Change the pinned message') : T('Épingler un message', 'Pin a message')}</button></div>`;
+}
+/* Fiche d'un membre : promouvoir, rétrograder, retirer (selon ton rôle) */
+function gvMember(uid) {
+  const g = S.guild, m = g && (g.mem || []).find(x => x.uid === uid); if (!m) return;
+  const role = GuildRules.roleOf(g, uid), rn = {chef: T('Chef', 'Leader'), officier: T('Officier', 'Officer'), membre: T('Membre', 'Member')}[role];
+  modal(`<div class="row between"><h2 style="margin:0">${esc(m.n)}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><p class="small muted">${rn} · ${T('Niv.', 'Lv.')} ${m.l} · ${T(`Monument ${m.mo}`, `Monument ${m.mo}`)}</p><div class="menu">
+    ${GuildRules.canPromote(g, g.me, uid) ? `<button class="btn block" data-act="gv-role" data-u="${esc(uid)}" data-r="of">${ic('shield', 15)} ${T('Nommer Officier', 'Make Officer')}</button>` : ''}
+    ${GuildRules.canDemote(g, g.me, uid) ? `<button class="btn block" data-act="gv-role" data-u="${esc(uid)}" data-r="m">${T('Redevenir Membre', 'Back to Member')}</button>` : ''}
+    ${GuildRules.canKick(g, g.me, uid) ? `<button class="btn block danger" data-act="gld-kick" data-u="${esc(uid)}">${ic('x', 15)} ${T('Retirer de la guilde', 'Remove from the guild')}</button>` : ''}</div>
+    ${role === 'membre' && (g.of || []).length >= GuildRules.OF_MAX && gldRole() === 'chef' ? `<p class="small muted">${T(`${GuildRules.OF_MAX} Officiers au plus.`, `${GuildRules.OF_MAX} Officers at most.`)}</p>` : ''}`, {id: 'gvmem'});
+}
+async function gldAct(a, b) {
+  if (a === 'gv-retry') { const r = S.gReq; if (!r) return; try { await gldJoin(r.id); toast(T('Bienvenue dans la guilde !', 'Welcome to the guild!')); } catch (e) { toast(String(e && e.message || e).slice(0, 160)); } RC = {}; render(); return; }
+  if (a === 'gv-cancel') { delete S.gReq; save(); render(); return; }
+  const g = S.guild; if (!g) return; const uid = b && b.dataset ? b.dataset.u : '';
+  const ref = () => fbDb().collection('guilds').doc(g.id), FV = () => firebase.firestore.FieldValue;
+  const fail = e => { toast(T('Action refusée : les nouvelles règles de guilde ne sont peut-être pas encore publiées.', 'Action refused: the new guild rules may not be published yet.')); try { console.warn('gv', e); } catch (x) {} };
+  try {
+    if (a === 'gv-mem') { gvMember(uid); return; }
+    if (a === 'gv-role') {
+      if (b.dataset.r === 'of' ? !GuildRules.canPromote(g, g.me, uid) : !GuildRules.canDemote(g, g.me, uid)) return;
+      const of = b.dataset.r === 'of' ? [...(g.of || []), uid].slice(0, GuildRules.OF_MAX) : (g.of || []).filter(x => x !== uid);
+      await ref().update({of}); g.of = of; closeAll(); toast(b.dataset.r === 'of' ? T('Nouvel Officier', 'New Officer') : T('Redevenu Membre', 'Back to Member'));
+    } else if (a === 'gv-open') {
+      if (gldRole() !== 'chef') return; await ref().update({op: !g.op}); g.op = !g.op; g.req = []; toast(g.op ? T('Guilde ouverte', 'Guild open') : T('Guilde sur demande', 'Guild by request')); gldSync(true);
+    } else if (a === 'gv-acc' || a === 'gv-dec') {
+      if (!GuildRules.isStaff(g, g.me)) return;
+      if (a === 'gv-acc') { const acc = [...(g.acc || []).filter(x => x !== uid), uid].slice(-GuildRules.ACC_MAX); await ref().update({acc}); g.acc = acc; }
+      await ref().collection('req').doc(uid).delete(); g.req = (g.req || []).filter(r => r.uid !== uid); toast(a === 'gv-acc' ? T('Demande acceptée : il peut entrer avec le code', 'Request accepted: they can join with the code') : T('Demande refusée', 'Request declined'));
+    } else if (a === 'gv-pin') {
+      if (!GuildRules.isStaff(g, g.me)) return;
+      modal(`<h2 style="margin:0 0 8px">${T('Message épinglé', 'Pinned message')}</h2><p class="small muted" style="margin:0 0 8px">${T(`Visible en haut de la guilde pour tous les membres. ${GuildRules.PIN_LEN} caractères au plus ; vide pour l’enlever.`, `Shown at the top of the guild for every member. ${GuildRules.PIN_LEN} characters at most; empty to remove it.`)}</p>
+        <textarea id="gvpinx" maxlength="${GuildRules.PIN_LEN}" rows="3" style="width:100%">${esc((g.pin && g.pin.x) || '')}</textarea><div class="row" style="gap:8px;margin-top:10px"><button class="btn" style="flex:1" data-act="close">${T('Annuler', 'Cancel')}</button><button class="btn primary" style="flex:1" data-act="gv-pinok">${T('Enregistrer', 'Save')}</button></div>`, {id: 'gvpin'});
+      return;
+    } else if (a === 'gv-pinok') {
+      if (!GuildRules.isStaff(g, g.me)) return;
+      const x = GuildRules.pinOf((document.getElementById('gvpinx') || {}).value || ''); closeAll();
+      await ref().update({pin: x ? {x, t: new Date().toISOString(), by: myNm().slice(0, 24)} : FV().delete()}); g.pin = x ? {x, t: new Date().toISOString(), by: myNm().slice(0, 24)} : null;
+    } else return;
+    save(); RC = {}; DV++; render();
+  } catch (e) { fail(e); }
 }
 function gldRewards() {
   const L = S.gpeak || 0;

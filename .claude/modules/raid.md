@@ -32,3 +32,6 @@
 
 ## Fichier (12.34.0)
 - L'écran du raid (`RA_TRAIT`, `RA_ATK`, `raidCard`, `raAttack`, `raShare`, `raidState`…) est dans `guild.js` (plus dans `index.html`). `calendarWeekKey`/`wkKey` restent dans `index.html`.
+
+## Monument de guilde (5.0, 12.35.0)
+- `gldMonFx()` (guild.js) : `dmg` ajouté à `attrB.dmg` (+5 % au palier 1), `core` (+1 Cœur au palier 3) et `gem` (Gemme Rare au palier 5) dans `raLoot`. `nrg` (+1 énergie stockable) et `posture` (+15 %) attendent le raid aux dés (5.1, 5.2).

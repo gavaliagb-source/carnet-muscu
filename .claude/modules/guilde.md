@@ -27,3 +27,10 @@
 
 ## Fichier (12.34.0)
 - Tout le code de la guilde (vraies guildes, chat, Ravitaillement, classement, mode développeur des boss, onglet Guilde épuré) est dans `guild.js`, chargé avant le script principal d'`index.html`. Règle : au chargement, `guild.js` n'exécute que des déclarations et des écouteurs ; aucun appel à une fonction d'`index.html`.
+
+## Guilde v2 (Phase 5.0, 12.35.0)
+- Rôles (`GuildRules.roleOf`) : Chef = `owner`, Officiers = `of` (2 au plus), Membres. Chef : nommer/retirer un Officier (`gv-role`), ouvrir ou passer sur demande (`gv-open`, champ `op`, vrai par défaut), tout ce que fait un Officier. Officier : accepter/refuser une demande (`gv-acc`, `gv-dec`, champ `acc`), retirer un Membre (`gld-kick` → `gldKick`, contrôlé par `canKick`), épingler un message (`gv-pin`/`gv-pinok`, champ `pin {x, t, by}`, 140 caractères).
+- Demandes : `guilds/{gid}/req/{uid} = {n, t}` (écrite par le joueur, lue/effacée par le Chef et les Officiers à la synchro). `gldJoin` d'une guilde sur demande crée la demande et garde `S.gReq` (bouton « Réessayer » dans l'onglet Guilde).
+- Passation : `GuildRules.heirOf` (Chef sans fiche écrite depuis 14 jours → Officier le plus actif, sinon membre le plus actif), faite par n'importe quel membre dans `gldSync`, vérifiée par `heirEdit` (champ `ts` de la fiche du Chef). Un Chef qui quitte laisse sa place à un Officier d'abord.
+- Monument de guilde : `mo` dans la fiche de membre (0 à 5, écrit à part avec `mergeFields`), `monAvg`/`monTier` (moyenne arrondie vers le bas), `MON_TIERS` (`live` = déjà actif). `gvMonCard` dans l'onglet Guilde.
+- Si les règles ne sont pas publiées : `mo` n'est pas envoyé (`window.gldNoMo`), les actions `gv-…` affichent « Action refusée… », la passation et les demandes sont ignorées (`gldNoHeir`, `gldNoReq`).

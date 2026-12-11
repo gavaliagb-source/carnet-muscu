@@ -291,12 +291,42 @@ service cloud.firestore {
         && raidDay(d().week) && raidProbe(k, d());
       allow delete: if isMe(uid);
     }
+    // ---------- Guilde v2 (Phase 5.0, 12.35.0) : Chef (owner), Officiers (of, 2 au plus), Membres ----------
+    // Champs du document de guilde : name, emb, bn, owner, on, c, ban (exclus), of (officiers), op (ouverte, vrai par défaut),
+    // acc (demandes acceptées, 20 au plus), pin (message épinglé {x, t, by}).
+    function memPath(gid, uid) { return /databases/$(database)/documents/guilds/$(gid)/m/$(uid); }
+    function guildShape(g) {
+      return str(g.name, 30)
+        && (!('ban' in g) || (g.ban is list && g.ban.size() <= 60))
+        && (!('of' in g) || (g.of is list && g.of.size() <= 2))
+        && (!('op' in g) || g.op is bool)
+        && (!('acc' in g) || (g.acc is list && g.acc.size() <= 20))
+        && (!('pin' in g) || (g.pin is map && g.pin.keys().hasOnly(['x', 't', 'by']) && str(g.pin.x, 140) && str(g.pin.t, 30) && str(g.pin.by, 24)));
+    }
+    function onlyChanged(keys) { return d().diff(old()).affectedKeys().hasOnly(keys); }
+    // Officier : seulement exclus (jamais le Chef ni un Officier), demandes acceptées et message épinglé
+    function officerEdit() {
+      return request.auth.uid in old().get('of', []) && onlyChanged(['ban', 'acc', 'pin'])
+        && !(old().owner in d().get('ban', [])) && !d().get('ban', []).hasAny(old().get('of', []));
+    }
+    // Passation : le Chef n'a plus écrit sa fiche depuis 14 jours (ou l'a quittée) ; le nouveau Chef est un membre de la guilde
+    function heirEdit(gid) {
+      return exists(memPath(gid, request.auth.uid)) && onlyChanged(['owner', 'of'])
+        && exists(memPath(gid, d().owner)) && d().owner != old().owner
+        && (!exists(memPath(gid, old().owner)) || get(memPath(gid, old().owner)).data.get('ts', timestamp.value(0)) < request.time - duration.value(14, 'd'));
+    }
     match /guilds/{gid} {
       allow read: if signedIn();
-      allow create: if signedIn() && d().owner == request.auth.uid && str(d().name, 30);
-      allow update: if signedIn() && old().owner == request.auth.uid && str(d().name, 30)
-        && (!('ban' in d()) || (d().ban is list && d().ban.size() <= 60));
+      allow create: if signedIn() && d().owner == request.auth.uid && guildShape(d()) && d().get('of', []).size() == 0;
+      allow update: if signedIn() && guildShape(d()) && !(d().owner in d().get('of', []))
+        && (old().owner == request.auth.uid || officerEdit() || heirEdit(gid));
       allow delete: if signedIn() && old().owner == request.auth.uid;
+
+      // Demande pour rejoindre une guilde sur demande : écrite par le joueur, lue et effacée par le Chef ou un Officier
+      match /req/{uid} {
+        allow create: if isMe(uid) && d().keys().hasOnly(['n', 't']) && str(d().n, 24) && d().t == request.time;
+        allow read, delete: if isMe(uid) || (signedIn() && (guild(gid).owner == request.auth.uid || request.auth.uid in guild(gid).get('of', [])));
+      }
 
       match /raidWeeks/{week} {
         allow get: if isGuildMember(gid);
@@ -305,8 +335,17 @@ service cloud.firestore {
 
       match /m/{uid} {          // fiche d'un membre : seulement la sienne
         allow read: if signedIn();
-        allow create, update: if isMe(uid) && !(request.auth.uid in guild(gid).get('ban', []))
-          && d().keys().hasOnly(['n','l','r','f','x0','xp','wk','wkk','rp','rk','qp','qk','t','ts','cm','cr','cl','lk','cv','ra','dj'])
+        // 5.0 : rejoindre une guilde sur demande exige d'être dans acc (ou une guilde ouverte) ; mo = niveau du Monument (0 à 5)
+        allow create: if memberDoc(gid, uid) && (guild(gid).get('op', true) == true || request.auth.uid in guild(gid).get('acc', []));
+        allow update: if memberDoc(gid, uid);
+        allow delete: if isMe(uid) || (signedIn() && (guild(gid).owner == request.auth.uid
+          || (request.auth.uid in guild(gid).get('of', []) && uid != guild(gid).owner && !(uid in guild(gid).get('of', [])))));
+      }
+    }
+    function memberDoc(gid, uid) {
+      return isMe(uid) && !(request.auth.uid in guild(gid).get('ban', []))
+          && d().keys().hasOnly(['n','l','r','f','x0','xp','wk','wkk','rp','rk','qp','qk','t','ts','cm','cr','cl','lk','cv','ra','dj','mo'])
+          && (!('mo' in d()) || (d().mo is int && d().mo >= 0 && d().mo <= 5))
           // Défi du jour du Donjon : date, étage, plus gros coup, Boss vaincu
           && (!('dj' in d()) || (d().dj is map && d().dj.keys().hasOnly(['d', 'f', 'h', 'w'])
             && d().dj.d is string && d().dj.d.size() == 10 && d().dj.f is int && d().dj.f >= 0 && d().dj.f <= 200
@@ -321,8 +360,6 @@ service cloud.firestore {
             && d().ra.ds is list && d().ra.ds.size() <= 7))
           // les scores ne bougent qu'une fois toutes les 15 s ; le chat et les réactions restent libres
           && ((!changed('xp') && !changed('wk') && !changed('rp')) || freshTs(15));
-        allow delete: if isMe(uid) || (signedIn() && guild(gid).owner == request.auth.uid);
-      }
     }
 
     // Une escouade d'amis a une liste fixe pour la semaine, incluant les raids solo connectés.

@@ -1,6 +1,6 @@
-const APP_DISPLAY_VERSION = 'v12.34-beta';
+const APP_DISPLAY_VERSION = 'v12.35-beta';
 /* Révision croissante du client, indépendante de la version affichée. */
-const APP_VERSION = '12.34.0';
+const APP_VERSION = '12.35.0';
 /* Raid : une seule version de règles depuis Runelift 2.0 (phase 1). La valeur reste celle des raids déjà enregistrés. */
 const CURRENT_RAID_RULES_VERSION = 'v10_2_beta';
 const TIER_HP_CONFIG = Object.freeze([3000, 2500, 3000, 3500]);
