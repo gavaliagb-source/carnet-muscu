@@ -473,6 +473,26 @@
     return out;
   }
   const atkOf = it => { const M = it && it.t ? modelOf(it) : null; if (M && M.atk) return M.atk; const W = WTYPE[it && it.t]; return W ? W.atk[Math.min(W.atk.length - 1, int(it.s))] : 'n'; };
+  /* Phase 3.3 : charge. Capacité = 14 + 0,6 × (Force + Endurance, avec les mêmes paliers que les attributs, 6 au moins chacun).
+     Paliers selon la part de la capacité : Léger ≤ 40 %, Équilibré ≤ 70 %, Lourd ≤ 100 %, Surchargé au-delà. Les effets sont dans le moteur du Donjon (LOAD). */
+  const LOAD_T = [
+    {k: 'l', max: .4, n: ['Léger', 'Light']}, {k: 'b', max: .7, n: ['Équilibré', 'Balanced']},
+    {k: 'h', max: 1, n: ['Lourd', 'Heavy']}, {k: 'o', max: Infinity, n: ['Surchargé', 'Overloaded']}
+  ];
+  const attrTier = v => { v = Math.max(0, +v || 0); return Math.min(v, 20) + Math.max(0, Math.min(v, 40) - 20) * .5 + Math.max(0, v - 40) * .25; };
+  const capOf = (force, endurance) => Math.round(14 + .6 * (attrTier(Math.max(6, +force || 0)) + attrTier(Math.max(6, +endurance || 0))));
+  /* Poids porté : arme + armure + anneau équipés (ou un remplacement : {weapon|armor|ring: objet}) */
+  function wornWeight(s, swap = {}) {
+    const I = obj(s && s.inv) ? s.inv : {}, E = obj(I.equipped) ? I.equipped : {};
+    let w = 0;
+    for (const slot of ['weapon', 'armor', 'ring']) {
+      const it = slot in swap ? swap[slot] : (obj(I[bagOf(slot)]) ? I[bagOf(slot)] : {})[E[slot]];
+      if (obj(it) && (slot === 'weapon' ? it.t : GEAR[it.k])) w += weightOf(it);
+    }
+    return w;
+  }
+  const loadTier = (w, cap) => { const r = cap > 0 ? w / cap : 9; return LOAD_T.find(x => r <= x.max + 1e-9); };
+  function loadOf(s, force, endurance, swap) { const w = wornWeight(s, swap), cap = capOf(force, endurance), T = loadTier(w, cap); return {w, cap, pct: Math.round(100 * w / cap), tier: T.k, t: T}; }
   /* Enchantements, emplacements de Gemme et effet légendaire tirés pour une rareté donnée */
   function rollExtras(rng, r) {
     const keys = ENCH_K.slice(), en = [];
@@ -647,7 +667,7 @@
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0; return {gold: Math.round(r.gold * (1 - d)), herb: Math.round(r.herb * (1 - d))}; };
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
-    gemSlots, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
+    gemSlots, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,

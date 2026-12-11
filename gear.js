@@ -46,6 +46,23 @@ const Gear = (() => {
     return out;
   }
   const fxLines = it => fxText(V2.itemFx(it));
+  /* Phase 3.3 : charge (poids porté / capacité de Force + Endurance) et effets de son palier au Donjon */
+  const attr = k => { try { return attrV(k); } catch (e) { return 0; } };
+  const load = swap => V2.loadOf(S, attr('f'), attr('e'), swap);
+  const LOAD_C = {l: '#5eead4', b: '#a3e635', h: '#fbbf24', o: '#f87171'};
+  const LOAD_FX = {
+    l: ['+1 Relance au 1er tour · Esquive 10 % · Attaque d’arme 1 tour plus tôt · Parade −15 % · Gros coups subis +10 %', '+1 Reroll on turn 1 · 10% Dodge · Weapon attack 1 turn sooner · Parry −15% · Big hits taken +10%'],
+    b: ['Esquive 4 %', '4% Dodge'],
+    h: ['Parade +12 % · Faiblesse subie 1 tour plus courte · Saignement subi divisé par 2 · Pas d’esquive', 'Parry +12% · Weakness taken 1 turn shorter · Bleed taken halved · No dodge'],
+    o: ['−1 Relance au 1er tour · Parade −10 % · Pas d’esquive', '−1 Reroll on turn 1 · Parry −10% · No dodge']
+  };
+  const loadName = L => T(...L.t.n);
+  function loadBox() {
+    const L = load();
+    return `<div class="grload" style="--lc:${LOAD_C[L.tier]}"><div class="grlt"><b>${T('Charge', 'Load')} : ${esc(loadName(L))}</b><span>${L.w} / ${L.cap} (${L.pct} %)</span></div>
+      <div class="grlbar"><i style="width:${Math.min(100, L.pct)}%"></i><s style="left:40%"></s><s style="left:70%"></s></div>
+      <small>${esc(T(...LOAD_FX[L.tier]))}</small><small class="grlhelp">${T('Capacité : Force et Endurance. Léger jusqu’à 40 %, Équilibré jusqu’à 70 %, Lourd jusqu’à 100 %, Surchargé au-delà. Compte au Donjon.', 'Capacity: Strength and Endurance. Light up to 40%, Balanced up to 70%, Heavy up to 100%, Overloaded beyond. Applies in the Dungeon.')}</small></div>`;
+  }
   const WCLASS = {l: ['Légère', 'Light'], m: ['Moyenne', 'Medium'], h: ['Lourde', 'Heavy']};
   const typeLine = it => { const M = V2.modelOf(it), sl = V2.slotOf(it), kind = it.t ? T(...V2.WTYPE[it.t].g) : sl === 'armor' && M && WCLASS[M.wt] ? `${T(...SLOT_N.armor)} ${T(...WCLASS[M.wt]).toLowerCase()}` : T(...SLOT_N[sl]);
     return `${kind} · ${T(`poids ${V2.weightOf(it)}`, `weight ${V2.weightOf(it)}`)} · ${T(`niv. d’objet ${it.il || 1}`, `item lv. ${it.il || 1}`)}`; };
@@ -109,7 +126,7 @@ const Gear = (() => {
       : `<p class="small muted grp0">${T('Rien ici pour l’instant. Le Donjon, le raid et la Forge donnent de l’équipement.', 'Nothing here yet. The Dungeon, the raid and the Forge give gear.')}</p>`;
     const ars = `<button class="btn block" style="margin-top:8px" data-act="gr-arsenal">${ic('trophy', 16)} ${T('Trophées de tes records', 'Your record trophies')}</button>`;
     return `<div class="grhd">${ic('package', 22)}<h2>${T('Équipement', 'Gear')}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
-      <div class="grsec"><h3>${T('Porté', 'Worn')}</h3>${top}</div>
+      <div class="grsec"><h3>${T('Porté', 'Worn')}</h3>${loadBox()}${top}</div>
       <div class="grsec"><h3>${T(`Sac (${n}/${V2.BAG_MAX})`, `Bag (${n}/${V2.BAG_MAX})`)}</h3><div class="grtabs" role="tablist">${tabs}</div>${list}${ars}</div>`;
   }
   function open(slot) { css(); tab = slot || 'all'; modal(view(), {id: 'gear'}); }
@@ -126,6 +143,8 @@ const Gear = (() => {
     if (!x) return '';
     const F = V2.fx(S), on = isWorn(id), cur = worn(x.slot), lv = +x.it.lv || 0, cap = Math.min(10, F.forgeCap);
     const up = V2.upCost(lv, F.forgeDisc), canUp = lv < cap && Object.entries(up).every(([k, n]) => (k === 'gold' ? goldN() : matN(k)) >= n);
+    const L0 = load(), L1 = on ? L0 : load({[x.slot]: x.it});
+    const lchg = !on ? `<p class="small grp0 grlnext" style="--lc:${LOAD_C[L1.tier]}">${T('Charge avec cet objet', 'Load with this item')} : <b>${esc(loadName(L1))}</b> (${L1.pct} %)${L1.tier !== L0.tier ? ` · ${T(`au lieu de ${loadName(L0)}`, `instead of ${loadName(L0)}`)}` : ''}</p>` : '';
     const cmp = !on && cur ? `<div class="grcmp"><small>${T('À la place de', 'Instead of')} : <b>${esc(fullName(cur.it))}</b> ${tag(cur.it)}</small><small>${esc(fxLines(cur.it).join(' · ') || '—')}</small></div>` : '';
     const rec = F.recycle ? V2.recycleMats(x.it, F.recycle) : null, recTxt = rec ? Object.entries(rec).map(([k, n]) => `${n} ${esc(matName(k, n))}`).join(', ') : '';
     const W = x.it.t ? V2.WTYPE[x.it.t] : null;
@@ -135,7 +154,7 @@ const Gear = (() => {
       <ul class="grfx">${fxLines(x.it).map(l => `<li>${esc(l)}</li>`).join('') || `<li>${T('Aucun effet', 'No effect')}</li>`}</ul>
       ${(() => { const P = V2.itemParts(x.it), L = V2.LEGEND[x.it.u], part = (t, f) => { const l = fxText(f); return l.length ? `<div class="grpart"><small>${t}</small><span>${esc(l.join(' · '))}</span></div>` : ''; };
         return `<div class="grparts">${part(T('Propre au modèle', 'Model trait'), P.imp)}${P.en.length ? `<div class="grpart"><small>${T('Enchantements', 'Enchantments')}</small><span>${esc(P.en.map(([k, v]) => fxText({[k]: v})[0]).filter(Boolean).join(' · '))}</span></div>` : ''}${L ? part(T(`Légendaire : ${T(...L.n)}`, `Legendary: ${T(...L.n)}`), P.u) : ''}${P.cu ? `<div class="grpart grcu"><small>${T(`Maudit : ${T(...V2.CURSE[P.cu.k].n)}`, `Cursed: ${T(...V2.CURSE[P.cu.k].n)}`)}</small><span>${esc(fxText(P.cu.up).join(' · '))}</span><span class="grmal">${esc(fxText(P.cu.down).join(' · '))}</span><em>${T('Le Sanctuaire peut le purifier.', 'The Sanctuary can purify it.')}</em></div>` : ''}<div class="grpart"><small>${T('Emplacements de Gemme', 'Gem slots')}</small><span>${x.it.gs || 1}</span></div></div>`; })()}
-      ${cmp}
+      ${lchg}${cmp}
       <div class="grbtns">
         ${on ? `<button class="btn" data-act="gr-off" data-slot="${x.slot}">${T('Retirer', 'Unequip')}</button>` : `<button class="btn primary" data-act="gr-on" data-id="${esc(id)}" data-slot="${x.slot}">${T('Équiper', 'Equip')}</button>`}
         ${lv >= 10 ? '' : !F.forgeCap ? `<button class="btn" disabled>${ic('lock', 14)} ${T('Forge à construire', 'Build the Forge')}</button>` : lv >= cap ? `<button class="btn" disabled>${T(`Forge : max +${cap}`, `Forge: max +${cap}`)}</button>`
@@ -199,9 +218,9 @@ const Gear = (() => {
 .grtag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;color:var(--rc);border:1px solid color-mix(in srgb,var(--rc) 60%,transparent);vertical-align:1px}
 .gron{font-size:10.5px;color:var(--accent)}
 .grtabs{display:flex;gap:4px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}.grtabs button{border:1px solid #ffffff1f;background:none;color:inherit;border-radius:999px;padding:5px 11px;font-size:12.5px;white-space:nowrap}.grtabs button.on{background:var(--accent);color:#111;border-color:transparent;font-weight:700}
-.grp0{margin:4px 0}.grcut{--rc:#f472b6}.grpart.grcu{background:#f472b612;border:1px solid #f472b640}.grcu .grmal{color:#fb7185}.grcu em{font-size:11.5px;font-style:normal;color:var(--muted)}.grparts{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.grpart{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:10px;background:#ffffff07}.grpart small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.grpart span{font-size:13px;line-height:1.35}.grfx{margin:8px 0;padding-left:18px;font-size:13.5px;line-height:1.45}.grcmp{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#ffffff08;margin:6px 0}
+.grp0{margin:4px 0}.grload{--lc:#a3e635;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#ffffff07;border:1px solid color-mix(in srgb,var(--lc) 35%,transparent);display:flex;flex-direction:column;gap:5px}.grlt{display:flex;justify-content:space-between;gap:8px;font-size:14px}.grlt b{color:var(--lc)}.grlt span{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}.grlbar{position:relative;height:6px;border-radius:99px;background:#ffffff14;overflow:hidden}.grlbar i{position:absolute;inset:0 auto 0 0;background:var(--lc);border-radius:99px}.grlbar s{position:absolute;top:0;bottom:0;width:2px;background:#0008}.grload small{font-size:12.5px;line-height:1.35}.grload .grlhelp{color:var(--muted);font-size:11.5px}.grlnext b{color:var(--lc)}.grcut{--rc:#f472b6}.grpart.grcu{background:#f472b612;border:1px solid #f472b640}.grcu .grmal{color:#fb7185}.grcu em{font-size:11.5px;font-style:normal;color:var(--muted)}.grparts{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.grpart{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:10px;background:#ffffff07}.grpart small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.grpart span{font-size:13px;line-height:1.35}.grfx{margin:8px 0;padding-left:18px;font-size:13.5px;line-height:1.45}.grcmp{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#ffffff08;margin:6px 0}
 .grbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}.grbtns .btn{justify-content:center}`;
     document.head.appendChild(st);
   }
-  return {SLOTS, refresh, name, fullName, art, tag, rarName, rarCol, rarOf, fxLines, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css};
+  return {SLOTS, load, loadName, LOAD_FX, refresh, name, fullName, art, tag, rarName, rarCol, rarOf, fxLines, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css};
 })();

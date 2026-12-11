@@ -187,7 +187,7 @@ const RogueEngine = (() => {
   const ACTIONS = ['basic', 'parry', 'skill', 'weapon'];
   const lvl = (x, k) => Math.max(0, Math.min(MASTERY.max, ((x && x.mastery) || {})[k] || 0));
   const ML = (x, k) => 1 + MASTERY[k].step * lvl(x, k);
-  const cooldown = x => Math.max(1, WEAPON_COOLDOWN - (x.player && x.player.cdm ? 1 : 0) - (lvl(x, 'weapon') >= MASTERY.weapon.quick ? 1 : 0) - (x.runes ? Runes.count(Runes.effective(x.runes, x.runes.findIndex(r => r && r.off)), 'sablier_noir') : 0));
+  const cooldown = x => Math.max(1, WEAPON_COOLDOWN - (x.player && x.player.cdm ? 1 : 0) - (x.player && LOAD[x.player.load] && LOAD[x.player.load].quick ? 1 : 0) - (lvl(x, 'weapon') >= MASTERY.weapon.quick ? 1 : 0) - (x.runes ? Runes.count(Runes.effective(x.runes, x.runes.findIndex(r => r && r.off)), 'sablier_noir') : 0));
   const scrollPrice = (run, k) => MASTERY.price + MASTERY.priceStep * lvl(run, k);
   /* v12.4 : Parchemin en Boutique, 40 Or puis +12 par niveau déjà gagné (40, 52, 64, 76) */
   const scrollCost = (run, k) => 40 + 12 * lvl(run, k);
@@ -361,18 +361,30 @@ const RogueEngine = (() => {
     });
   }
   const CHILL = .9;
+  /* Phase 3.3 : palier de charge de l'équipement (Runelift 2.0). r = Relances à chaque tour, r1 = en plus au tour 1, dodge = esquive d'un coup,
+     quick = Attaque d'arme 1 tour plus tôt, parry = Parade ×, big = Posture sur les gros coups (× dégâts reçus ; gros coup = 15 % des PV max
+     ou plus), hold = Posture haute : Faiblesse 1 tour plus courte, Saignement reçu divisé par 2. */
+  const LOAD = {
+    l: {r1: 1, dodge: .1, quick: 1, parry: .85, big: 1.1},
+    b: {dodge: .04},
+    h: {parry: 1.12, hold: 1},
+    o: {r1: -1, parry: .9}
+  };
+  const BIG_HIT = .15;
 
   /* Stats de combat du joueur à partir de sa fiche. weaponBonus = bonus de l'arme (0,02 à ~0,3), power = attribut principal effectif. */
   /* gear (Village, Runelift 2.0) : hp = part de PV max en plus (les ennemis gardent la force calculée sans elle : scaleHp),
      crit, dmg (Rune de Brûlure), bleed (Rune de Saignement : 1er coup de chaque combat), heal (Rune de Vampirisme : soin après une victoire) */
-  function playerStats({level = 1, endurance = 0, weaponBonus = 0, power = 0, critChance = .1, classKey = 'g', weapon = 'n', familiar = null, gear = null} = {}) {
+  function playerStats({level = 1, endurance = 0, weaponBonus = 0, power = 0, critChance = .1, classKey = 'g', weapon = 'n', familiar = null, gear = null, load = ''} = {}) {
+    const LD = LOAD[load] || null;
     /* Phase 3.2 : un enchantement Maudit peut rendre hp, dmg, crit, parry, heal et roll1 négatifs (malus borné : sgn) */
     const base = 100 + level * 4 + endurance * 2, G = gear || {}, sgn = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
     return {
       maxHp: G.hp ? Math.max(1, Math.round(base * (1 + sgn(G.hp, -.5, 1)))) : base, ...(G.hp ? {scaleHp: base} : {}),
       ...(G.dmg ? {runeDmg: 1 + sgn(G.dmg, -.5, 1)} : {}), ...(G.bleed ? {runeBleed: Math.round(Math.max(0, Math.min(30, +G.bleed || 0)))} : {}), ...(G.heal ? {runeHeal: sgn(G.heal, -HEAL_AFTER_WIN, 1)} : {}),
       baseDmg: 20 + Math.max(0, Math.min(15, Math.round(weaponBonus * 40 + power * .2))),
-      parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry * (1 + sgn(G.parry, -.5, 2))),
+      parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry * (1 + sgn(G.parry, -.5, 2)) * (LD && LD.parry || 1)),
+      ...(LD ? {load} : {}), ...(LD && LD.dodge ? {dodge: LD.dodge} : {}),
       /* Phase 3 : part de Garde ignorée (arme lourde, lance), 1er coup critique (arc), Poison de la compétence d'arme (bâton) */
       ...(G.brk ? {brk: Math.max(0, Math.min(.8, +G.brk || 0))} : {}),
       /* Phase 3.1 : +Relances au 1er tour, Attaque d'arme prête 1 tour plus tôt, Bouclier au début de chaque combat (part des PV max) */
@@ -521,7 +533,7 @@ const RogueEngine = (() => {
     /* v12.5 : Torrent (+2 Relances par tour). v12.10.1 : Cambrioleur, 2 Lancers de barre par tour contre 1 Relance de moins (aucune en version +) ;
        les autres bonus de Relances (Torrent, Sablier, séance cardio...) comptent toujours. Avant : 0 Relance, quoi qu'on possède. */
     const list = eff(c), burglar = Runes.count(list, 'cambrioleur') > 0;
-    c.rolls = Math.max(0, Dice.ROLLS - (burglar ? Runes.sum(list, 'cambrioleur') : 0) + extra + Runes.sum(list, 'torrent') + (c.turn === 1 ? Runes.sum(list, 'cadence') + (c.player.roll1 || 0) : 0) + (c.sealBreak ? Runes.sum(list, 'briseur') : 0) - (has(c, 'coeurtitan') ? 1 : 0) - gust + (deckOf(c).rolls || 0)); c.rollsMax = Math.max(Dice.ROLLS, c.rolls);
+    c.rolls = Math.max(0, Dice.ROLLS - (burglar ? Runes.sum(list, 'cambrioleur') : 0) + extra + Runes.sum(list, 'torrent') + (c.turn === 1 ? Runes.sum(list, 'cadence') + (c.player.roll1 || 0) + ((LOAD[c.player.load] || {}).r1 || 0) : 0) + ((LOAD[c.player.load] || {}).r || 0) + (c.sealBreak ? Runes.sum(list, 'briseur') : 0) - (has(c, 'coeurtitan') ? 1 : 0) - gust + (deckOf(c).rolls || 0)); c.rollsMax = Math.max(Dice.ROLLS, c.rolls);
     c.throws = 1 + (burglar ? THROWS.burglar : 0); c.surge = 0;
     /* Dé Lourd : verrouillé d'office sur son premier jet. Dé en Verre brisé : une Face Vide jusqu'à la fin du combat. */
     c.hand = c.dice.map((_, k) => freshDie(c, k));
@@ -1094,7 +1106,10 @@ const RogueEngine = (() => {
       if (c.over) break;
       const shieldBefore = p.shield, thorns = Math.round(shieldBefore * Runes.sum(list, 'epines') * (c.kd || 1) / (c.ks || 1));
       attacked += blow;
-      const loss = hurtPlayer(c, ev, blow, 'attack', view.pierce, view.through);
+      /* Charge : esquive (coup évité) et Posture (gros coups) */
+      if (p.dodge > 0 && rand(c) < p.dodge) { ev.push({t: 'dodge', dmg: blow}); c.stats.dodges = (c.stats.dodges || 0) + 1; continue; }
+      const post = (LOAD[p.load] || {}).big || 1, big = post !== 1 && blow >= p.maxHp * BIG_HIT;
+      const loss = hurtPlayer(c, ev, big ? Math.round(blow * post) : blow, 'attack', view.pierce, view.through);
       lost += loss;
       const steal = Math.max(def.lifesteal || 0, c.affix === 'vampirique' ? AFFIXES.vampirique.lifesteal : 0);
       if (steal && loss > 0 && e.hp > 0) { const drain = Math.min(e.maxHp - e.hp, Math.round(loss * steal)); e.hp += drain; if (drain) ev.push({t: 'drain', amount: drain}); }
@@ -1106,8 +1121,9 @@ const RogueEngine = (() => {
     /* Pilleur : une fois par tour, si un coup a touché */
     if (!c.over && c.affix === 'pilleur' && lost > 0) { const take = Math.min(AFFIXES.pilleur.gold, Math.max(0, c.gold + c.goldEarned)); if (take > 0) { c.goldEarned -= take; c.stolen = (c.stolen || 0) + take; ev.push({t: 'loot', amount: take, total: c.stolen}); } }
     if (c.over) return;
-    if (view.bleed) p.bleed += view.bleed;
-    if (view.weak) p.weak = Math.max(p.weak, view.weak);
+    const hold = !!(LOAD[p.load] || {}).hold;
+    if (view.bleed) p.bleed += hold ? Math.ceil(view.bleed / 2) : view.bleed;
+    if (view.weak) p.weak = Math.max(p.weak, hold ? view.weak - 1 : view.weak);
     if (view.poison && lost > 0 && !p.poison) { p.poison = true; ev.push({t: 'poison'}); }
     if (view.chill && lost > 0 && !p.chill) { p.chill = true; ev.push({t: 'chill'}); }
     if (view.sap && lost > 0) { c.apBonusNext -= view.sap; ev.push({t: 'sap', amount: view.sap}); }
@@ -1988,7 +2004,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.max(0, Math.min(run.gold, run.shopDebt || 0)); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {VENOM, epicW, shopWeights, CLEAN, REWARD, giftFace, credit, poor, eased, deckOpen, arcSlots, restock, CURSES, AFFIXES, CURSE_GUARDIAN_TIER, AFFIX_TIER, dressNodes, moveRune, packRunes, endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {LOAD, BIG_HIT, VENOM, epicW, shopWeights, CLEAN, REWARD, giftFace, credit, poor, eased, deckOpen, arcSlots, restock, CURSES, AFFIXES, CURSE_GUARDIAN_TIER, AFFIX_TIER, dressNodes, moveRune, packRunes, endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

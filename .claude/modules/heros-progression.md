@@ -38,3 +38,7 @@
 ## Enchantements Maudits (3.2, 12.27.0)
 - `CURSE` (7) : `up` (× tirage × niveau d'objet) et `down` (fixe, négatif). Objet : `cu = [clé, tirage]`, un au plus (`curseOf`). Butin seulement (`rollItem({curse: 1})`, chance `CURSE_P` par rareté), jamais Forge ni boutiques.
 - `itemParts().cu` → `itemFx` ; `gearFx` borne `roll1` à −1. Raid : non concerné (lit seulement `wb`).
+
+## Charge (3.3, 12.28.0)
+- `capOf(F, E)` = 14 + 0,6 × (attributs avec paliers, 6 au moins chacun) ; `wornWeight` (arme, armure, anneau ; `swap` pour simuler un remplacement) ; `loadOf` → `{w, cap, pct, tier, t}` ; `LOAD_T` (Léger ≤ 40 %, Équilibré ≤ 70 %, Lourd ≤ 100 %, Surchargé).
+- `gear.js` : `loadBox()` dans l'écran Équipement, ligne « Charge avec cet objet » sur la fiche. Attributs lus avec `attrV('f')`, `attrV('e')` (valeurs brutes).

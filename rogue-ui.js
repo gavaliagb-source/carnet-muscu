@@ -233,8 +233,10 @@ const RogueUI = (() => {
     /* Village et Phase 3 : armure, anneau, arme (type et rareté), Gemmes de l'arme, bénédiction. Sans arme : l'Estoc. */
     let gear = null; try { if (typeof RuneliftV2 !== 'undefined') gear = RuneliftV2.gearFx(S); } catch (e) {}
     const weapon = eq && eq.item ? RuneliftV2.atkOf(eq.item) : 'n';
+    /* Phase 3.3 : palier de charge (poids porté / capacité de Force + Endurance) */
+    let load = ''; try { if (typeof RuneliftV2 !== 'undefined') load = RuneliftV2.loadOf(S, attrV('f'), attrV('e')).tier; } catch (e) {}
     return E.playerStats({level: lvl, endurance: Math.round(attrEv(attrV('e'))), weaponBonus: eq ? eq.bon || 0 : 0, power,
-      critChance: .1 + (attrB.crit() || 0), classKey: A.cls || 'g', weapon, familiar, gear});
+      critChance: .1 + (attrB.crit() || 0), classKey: A.cls || 'g', weapon, familiar, gear, load});
   }
   function todayBonuses() {
     const day = dkey(new Date()), today = S.history.filter(h => dkey(h.date) === day);
@@ -767,6 +769,7 @@ const RogueUI = (() => {
       else if (ev.t === 'cure') { RogueSfx.play('heal'); float('.dnjme', t('Venin soigné', 'Venom cured'), 'heal'); await wait(200); }
       else if (ev.t === 'drain') { RogueSfx.play('bleed'); view.ehp += ev.amount; float('.dnjenemy', '+' + R.fmt(ev.amount) + ' ' + t('PV', 'HP'), 'heal'); bars(); await wait(240); }
       else if (ev.t === 'enemy') { lastAction = 'enemy'; chain = 0; launched = false; { const m = el.querySelector('.dnjheat'); if (m) m.classList.add('out'); } RogueSfx.play('enemy'); bump('.dnjenemy .dnjport', 'lunge'); await wait(300); }
+      else if (ev.t === 'dodge') { RogueSfx.play('toss'); float('.dnjme', t('Esquive !', 'Dodged!'), 'note'); await wait(260); }
       else if (ev.t === 'hurt') {
         view.php -= ev.loss; view.sh -= ev.absorbed;
         if (ev.absorbed && ev.source === 'attack') popRune('epines', t('Épines', 'Thorns'), 'add');

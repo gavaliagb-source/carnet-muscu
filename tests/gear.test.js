@@ -261,3 +261,30 @@ test('Phase 3.2 : enchantements Maudits, bonus contre malus, seulement sur le bu
   const p0 = Engine.playerStats({level: 10});
   assert.ok(p.maxHp < p0.maxHp && p.critChance === 0 && p.parry < p0.parry && p.roll1 === -1 && p.runeHeal === -.15);
 });
+
+test('Phase 3.3 : charge, capacité par Force et Endurance, 4 paliers et leurs effets au Donjon', () => {
+  assert.equal(V2.capOf(0, 0), V2.capOf(6, 6));
+  assert.ok(V2.capOf(30, 20) > V2.capOf(10, 10));
+  assert.deepEqual([.3, .4, .55, .7, .9, 1, 1.2].map(r => V2.loadTier(r * 40, 40).k), ['l', 'l', 'b', 'b', 'h', 'h', 'o']);
+  const S = {inv: {weapons: {w: {t: 'heavy', m: 'bourreau', r: 0, il: 1, en: [], gs: 1}}, armors: {a: {k: 'harnois', r: 0, il: 1, en: [], gs: 1}}, rings: {r: {k: 'cuivre', r: 0, il: 1}}, equipped: {weapon: 'w', armor: 'a', ring: 'r'}}};
+  const L = V2.loadOf(S, 6, 6);
+  assert.equal(L.w, 13 + 18 + 0);
+  assert.equal(L.tier, 'o');
+  assert.equal(V2.loadOf(S, 6, 6, {armor: {k: 'cuir', r: 0, il: 1}}).w, 18);
+  assert.equal(V2.loadOf(S, 40, 40).tier, 'b');
+  /* Moteur : esquive, Parade, Relances du 1er tour, Attaque d'arme plus tôt */
+  const P = load => Engine.playerStats({level: 10, load});
+  assert.equal(P('l').dodge, .1); assert.equal(P('b').dodge, .04); assert.equal(P('h').dodge, undefined); assert.equal(P('o').dodge, undefined);
+  assert.ok(P('h').parry > P('b').parry && P('l').parry < P('b').parry && P('o').parry < P('b').parry);
+  assert.equal(P('').load, undefined);
+});
+
+test('Phase 3.3 : au combat, Léger relance plus et frappe plus tôt, Surchargé relance moins', () => {
+  const P = load => Engine.playerStats({level: 10, endurance: 10, critChance: 0, weapon: 'f', load});
+  const start = pl => Engine.startCombat(Engine.newRun({seed: 7, player: pl}), 'golem', 1, {flat: true});
+  const b = start(P('b')), l = start(P('l')), o = start(P('o')), h = start(P('h'));
+  assert.equal(l.rolls, b.rolls + 1);
+  assert.equal(o.rolls, b.rolls - 1);
+  assert.equal(h.rolls, b.rolls);
+  assert.equal(Engine.preview(l).weapon.cooldown, Engine.preview(b).weapon.cooldown - 1);
+});
