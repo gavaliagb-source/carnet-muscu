@@ -120,6 +120,31 @@ async function main() {
     assert.match(await page.locator('#app').textContent(), /Séance terminée · \+\d+ Or/);
     assert.ok(await page.evaluate(() => S.appMessages.every(n => n.imp)), 'seuls les événements marqués sont gardés');
     assert.doesNotMatch(await page.locator('#app').textContent(), /Série retirée|Échauffement retiré|Nouvelle charge|Annuler/);
+    /* Terminer sans rien de rempli (répétitions seulement suggérées, rien de coché) : UNE seule question, stable, et l'abandon marche */
+    await page.evaluate(bench => { closeAll(); startWorkout('push'); closeAll(); S.active.exercises[0].sets.forEach(s => { s.w = ''; s.r = ''; s.ph = '10'; s.done = false; }); save(); go('workout'); }, bench);
+    const fin = () => page.locator('#app [data-act="finish"]').or(page.locator('#hdr [data-act="finish"]')).first().click();
+    await fin();
+    const dlg = page.locator('.askc p');
+    await dlg.waitFor();
+    const m1 = await dlg.textContent();
+    assert.match(m1, /Aucune série remplie/);
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator('.askc').count(), 1); assert.equal(await dlg.textContent(), m1, 'la question ne change pas');
+    await page.locator('[data-askc="0"]').click();
+    assert.ok(await page.evaluate(() => !!S.active), 'Annuler garde la séance');
+    await fin(); await dlg.waitFor();
+    await page.locator('[data-askc="1"]').click();
+    await page.waitForFunction(() => !S.active);
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('.askc').count(), 0, 'aucune 2e question après l’abandon');
+    /* Une série remplie mais pas cochée, les autres vides : une seule question, puis la séance est enregistrée */
+    const n0 = await page.evaluate(() => S.history.length);
+    await page.evaluate(() => { startWorkout('push'); closeAll(); S.active.exercises[0].sets.forEach((s, i) => { s.r = i ? '' : '8'; s.w = i ? '' : 80; s.done = false; }); save(); go('workout'); });
+    await fin(); await dlg.waitFor();
+    assert.match(await dlg.textContent(), /1 remplie \(gardée\), \d+ vides? \(ignorées?\)/);
+    await page.locator('[data-askc="1"]').click();
+    await page.waitForFunction(n => !S.active && S.history.length === n + 1, n0);
+    assert.deepEqual(await page.evaluate(() => S.history[S.history.length - 1].exercises[0].sets.map(s => [s.w, s.r])), [[80, 8]]);
     assert.deepEqual(errors, []);
     console.log('Séance : échauffement recalculé avec la nouvelle charge, ajout/retrait des séries et échauffements, convertisseur lb ↔ kg (320 px, fr et en) ; toasts de séance hors du centre de notifications, vraie notification gardée.');
   } finally {

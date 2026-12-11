@@ -38,3 +38,7 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 ## Pièges
 - Retirer une série : toujours `snap()` + `undoToast` (jamais `pop()` à l'aveugle) ; garder au moins une série. Glisser à droite = valider, à gauche = supprimer : ne pas casser l'un en touchant l'autre.
 - Un échauffement (`t: 'W'`) ne compte pas comme série de travail : les suggestions et le convertisseur ne changent que les séries non cochées hors `W`, puis `warmRescale` ajuste les `W`.
+
+## Terminer la séance (12.29.1)
+- Série « remplie » = cochée ou répétitions saisies (`s.r` > 0) ; `s.ph` (nombre grisé) n'est qu'une suggestion. Une seule question : aucune série remplie → abandonner ; sinon, s'il reste des séries non cochées → terminer (remplies gardées, vides ignorées).
+- `ask()` (confirmation maison) relance l'action après « Confirmer » ; plusieurs `ask()` dans une même action sont possibles (réponses gardées dans `askPass.msgs`).
