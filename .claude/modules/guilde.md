@@ -24,3 +24,6 @@
 - Mise à jour ciblée de la fiche de guilde pour ne pas écraser le chat.
 - Blasons et emblèmes (12.19) : identifiants en noms (`swords`, `tower`, `aven`…, liste `GLD_CREST`) ; les anciens émojis enregistrés sont lus par `embKey()`. Toujours passer par `embKey()` avant d'afficher un `emb` venu de Firestore.
 - Toute nouvelle donnée de fiche demande une règle dans `firestore.rules`, publiée à la main.
+
+## Fichier (12.34.0)
+- Tout le code de la guilde (vraies guildes, chat, Ravitaillement, classement, mode développeur des boss, onglet Guilde épuré) est dans `guild.js`, chargé avant le script principal d'`index.html`. Règle : au chargement, `guild.js` n'exécute que des déclarations et des écouteurs ; aucun appel à une fonction d'`index.html`.

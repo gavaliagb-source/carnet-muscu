@@ -4,7 +4,8 @@ const {join} = require('node:path');
 const {test} = require('node:test');
 const vm = require('node:vm');
 
-const source = readFileSync(join(__dirname, '..', 'index.html'), 'utf8').split('\n');
+/* 12.34.0 : la guilde vit dans guild.js ; on lit les deux fichiers (les fonctions sont cherchées par leur nom) */
+const source = [readFileSync(join(__dirname, '..', 'index.html'), 'utf8'), readFileSync(join(__dirname, '..', 'guild.js'), 'utf8')].join('\n').split('\n');
 function chatFunctions(names, globals = {}) {
   const snippets = names.map(name => {
     const start = source.findIndex(line => new RegExp(`^(?:async )?function ${name}\\(`).test(line));

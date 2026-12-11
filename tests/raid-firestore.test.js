@@ -10,7 +10,7 @@ const RuneliftV2 = require('../runelift-v2.js');
 const read = name => fs.readFileSync(require.resolve('../' + name), 'utf8');
 const raidSource = read('raid-beta.js');
 const rules = read('firestore.rules');
-const attacks = read('index.html').match(/const RA_ATK = \{\n[\s\S]+?\n\};/)[0];
+const attacks = read('guild.js').match(/const RA_ATK = \{\n[\s\S]+?\n\};/)[0];
 const week = '2026-12-02';
 const now = Date.parse(week + 'T18:00:00Z');
 const uid = 'sage';

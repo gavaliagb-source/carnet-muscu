@@ -1,6 +1,6 @@
 # Runelift : index pour les agents IA
 
-Appli de musculation + jeu de rôle (PWA statique, GitHub Pages). Tout l'écran principal est dans `index.html` ; le raid et le donjon roguelite ont leurs propres fichiers JS à la racine.
+Appli de musculation + jeu de rôle (PWA statique, GitHub Pages). Tout l'écran principal est dans `index.html` ; le raid, la guilde (`guild.js`, chargé avant le script principal : rien ne doit y appeler `index.html` au chargement) et le donjon roguelite ont leurs propres fichiers JS à la racine.
 Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 
 ## Règles de travail automatiques (sans que le propriétaire le demande)
@@ -35,8 +35,8 @@ Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 | Héros et progression | `index.html` : `hunter`, `clsCur`, `attrOpen`, `vGHero` ; équipement : `gear.js` (`Gear.open`, `Gear.sheet`), règles dans `runelift-v2.js` | `.claude/modules/heros-progression.md` |
 | Économie (Or, coffres, marchand) | `index.html` : `goldAdd`, `giveGold`, `chestFill`, `shopWeek` | `.claude/modules/economie-boutique.md` |
 | Compagnon / familier (buddy) | `index.html` : `COMP`, `compOn`, `compSt` ; `comp/` | `.claude/modules/compagnon.md` |
-| Guilde (guildes, chat, classement) | `index.html` : `vGuild`, `vGGuild`, `vGChat`, `gldSync` | `.claude/modules/guilde.md` |
-| Raid de guilde | `raid-engine.js`, `raid-tactics.js`, `raid-beta.js` ; `vGRaid` | `.claude/modules/raid.md` |
+| Guilde (guildes, chat, classement) | `guild.js` : `vGuild`, `vGGuild`, `vGChat`, `gldSync` | `.claude/modules/guilde.md` |
+| Raid de guilde | `raid-engine.js`, `raid-tactics.js`, `raid-beta.js` ; écran dans `guild.js` (`vGRaid`, `raidCard`, `raAttack`) | `.claude/modules/raid.md` |
 | Donjon roguelite (Runes, dés) | `rogue-engine.js`, `rogue-ui.js` (`RogueUI.open`) | `.claude/modules/donjon-roguelite.md` |
 | Village (Runelift 2.0) | `village.js` (`Village.view`, `vl-…`), intérieurs `interiors.js` (`VIEWS.vint`, `POSTS`, `in-…`), règles dans `runelift-v2.js` ; `assets/village/layers/` (calques + `manifest.json`) | `.claude/modules/village.md` |
 | Jeu hebdo et lore | `index.html` : `weekDungeon`, « Boss du mois », `vGQuests`, `vBestiary` | `.claude/modules/jeu-hebdo-lore.md` |
