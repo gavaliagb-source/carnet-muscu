@@ -324,3 +324,10 @@ test('Phase 3.7 : arbre de talents de combat (1 point tous les 5 niveaux) et 24 
   assert.equal(Engine.playerStats({level: 10, load: 'b', gear: {dodge: .07}}).dodge, .11);
   assert.equal(Engine.playerStats({level: 10, load: 'h', gear: {dodge: .07}}).dodge, undefined);
 });
+
+test('Phase 4 : la puissance du familier (stade) renforce son action au Donjon', () => {
+  const p1 = Engine.playerStats({level: 10, familiar: 'damage'}), p2 = Engine.playerStats({level: 10, familiar: 'damage', famPow: 1.5});
+  assert.equal(p1.famPow, undefined); assert.equal(p2.famPow, 1.5);
+  const start = pl => Engine.startCombat(Engine.newRun({seed: 7, player: pl}), 'golem', 1, {flat: true});
+  assert.ok(Engine.preview(start(p2)).familiar.dmg > Engine.preview(start(p1)).familiar.dmg);
+});

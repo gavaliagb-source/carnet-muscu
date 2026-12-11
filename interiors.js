@@ -41,7 +41,8 @@ const Interiors = (() => {
       ['blessings', 'sparkles', ['Bassin des bénédictions', 'Blessing pool'], ['Une bénédiction de 24 h', 'A 24-hour blessing'], 1]
     ],
     refuge: [
-      ['familiars', 'paw', ['Enclos', 'Pen'], ['Tes familiers et le familier actif', 'Your familiars and the active one'], 1]
+      ['familiars', 'paw', ['Enclos', 'Pen'], ['Tes familiers et le familier actif', 'Your familiars and the active one'], 1],
+      ['ritual', 'sparkles', ['Autel d’éveil', 'Awakening altar'], ['Rituel pour faire évoluer ton familier', 'Ritual to evolve your familiar'], 1]
     ],
     monument: [
       ['guild', 'castle', ['Salle de la guilde', 'Guild hall'], ['Ta guilde et le raid de la semaine', 'Your guild and this week’s raid'], 1],

@@ -29,24 +29,63 @@
     }
     return 0;
   }
+  /* Phase 4 : S.familiars est la seule source de progression. ev = éveil (0 bébé, 1 jeune, 2 adulte), obtenu par un rituel au Refuge ;
+     le niveau plafonne à 10 (ev 0), 20 (ev 1), 30 (ev 2). Forme dorée = adulte niveau 30. Migration : l'éveil reprend le plus haut stade
+     déjà atteint (cœurs ou niveau), jamais moins. */
+  const FAM_CAP = [10, 20, 30];
+  const heartsEv = h => h >= 130 ? 2 : h >= 60 ? 1 : 0;
   function famSync(s) {
     const F = s.familiars = obj(s.familiars) ? s.familiars : {};
     if (!obj(F.list)) F.list = {};
     const own = obj(s.comp) && obj(s.comp.own) ? s.comp.own : {};
     for (const k of Object.keys(own)) if (!obj(F.list[k])) F.list[k] = {xp: heartsToXp(own[k] && own[k].h)};
-    for (const k of Object.keys(F.list)) F.list[k].xp = int(F.list[k].xp);
+    for (const k of Object.keys(F.list)) {
+      const me = F.list[k]; me.xp = int(me.xp);
+      if (me.ev == null) { const lv = famLv(me.xp); me.ev = Math.max(heartsEv(own[k] ? +own[k].h || 0 : 0), lv > 20 ? 2 : lv > 10 ? 1 : 0); }
+      me.ev = Math.min(2, int(me.ev));
+    }
     F.active = (obj(s.comp) && s.comp.act && own[s.comp.act] ? s.comp.act : '') || '';
     return F;
   }
   function famAdd(s, xp) { /* XP au familier actif ; rend {id, xp, lv, stage, up} ou null sans familier */
     const F = famSync(s), me = F.active && F.list[F.active];
     if (!me || !(xp > 0)) return null;
-    const before = famLv(me.xp);
-    me.xp = Math.min(famXpAt(FAM_MAX), me.xp + int(xp));
+    const before = famLv(me.xp), cap = FAM_CAP[me.ev];
+    me.xp = Math.max(me.xp, Math.min(famXpAt(cap), me.xp + int(xp))); /* plafond de l'éveil (une XP déjà au-delà, d'avant la Phase 4, reste) */
     const lv = famLv(me.xp);
-    return {id: F.active, xp: me.xp, lv, stage: famStage(lv), up: lv > before};
+    return {id: F.active, xp: me.xp, lv, ev: me.ev, stage: me.ev + 1, up: lv > before, wait: lv >= cap && me.ev < 2, gold: me.ev === 2 && lv >= FAM_MAX};
   }
-  const famOf = (s, id) => { const F = famSync(s), me = F.list[id || F.active]; if (!me) return null; const lv = famLv(me.xp); return {id: id || F.active, xp: me.xp, lv, stage: famStage(lv), cur: me.xp - famXpAt(lv), need: lv >= FAM_MAX ? 0 : famNeed(lv)}; };
+  const famOf = (s, id) => { const F = famSync(s), me = F.list[id || F.active]; if (!me) return null; const lv = famLv(me.xp), cap = FAM_CAP[me.ev];
+    return {id: id || F.active, xp: me.xp, lv, ev: me.ev, stage: me.ev + 1, cap, ready: lv >= cap && me.ev < 2, golden: me.ev === 2 && lv >= FAM_MAX, cur: me.xp - famXpAt(lv), need: lv >= cap ? 0 : famNeed(lv)}; };
+  /* Rituel d'éveil (Refuge) : niveau 10 → jeune (herbes + Or) ; niveau 20 → adulte (herbes + Cœur de raid + Or) */
+  const EVOLVE_COST = [{herb: 40, gold: 200}, {herb: 80, raidCore: 1, gold: 500}];
+  const evolveCheck = (s, id) => { const f = famOf(s, id); if (!f) return null; return {f, cost: f.ev < 2 ? EVOLVE_COST[f.ev] : null, ready: f.ready}; };
+  function famEvolve(s, id) { const F = famSync(s), me = F.list[id]; if (!me) return false; const f = famOf(s, id); if (!f.ready) return false; me.ev++; return true; }
+  /* Phase 4 : compétence de combat propre à chaque familier (Donjon). kind = action du familier (dégâts, soin, brise-garde) ;
+     fx = passif, multiplié par le stade (bébé ×1, jeune ×1,5, adulte ×2, doré ×2,4) ; la puissance de l'action monte aussi (FAM_POW). */
+  const FAM_POW = [1, 1.25, 1.5, 1.7], FAM_FXM = [1, 1.5, 2, 2.4];
+  const FAM_SKILL = {
+    panda: {n: ['Patte de braise', 'Ember paw'], kind: 'damage', fx: {dmg: .02}},
+    sanglier: {n: ['Charge de bronze', 'Bronze charge'], kind: 'break', fx: {brk: .04}},
+    rhino: {n: ['Corne de pierre', 'Stone horn'], kind: 'break', fx: {shield0: .02}},
+    ours: {n: ['Étreinte de mousse', 'Moss hug'], kind: 'heal', fx: {hp: .02}},
+    axolotl: {n: ['Bulle de soin', 'Healing bubble'], kind: 'heal', fx: {heal: .02}},
+    tortue: {n: ['Carapace runique', 'Rune shell'], kind: 'heal', fx: {parry: .06}},
+    renard: {n: ['Feu follet', 'Will-o’-wisp'], kind: 'damage', fx: {crit: .015}},
+    panthere: {n: ['Griffe lunaire', 'Moon claw'], kind: 'damage', fx: {dodge: .015}},
+    lion: {n: ['Rugissement', 'Roar'], kind: 'break', fx: {dmg: .015, parry: .03}},
+    pegase: {n: ['Aile de lumière', 'Wing of light'], kind: 'heal', fx: {shield0: .015, heal: .01}},
+    fantome: {n: ['Hantise', 'Haunting'], kind: 'damage', fx: {bleed: 1.5}},
+    parasite: {n: ['Drain', 'Drain'], kind: 'heal', fx: {poison: 1.5}}
+  };
+  const famStageOf = f => !f ? 0 : f.golden ? 3 : f.ev;
+  function famSkill(id, f) {
+    const K = FAM_SKILL[id]; if (!K) return null; const st = famStageOf(f), m = FAM_FXM[st];
+    const fx = {}; for (const [k, v] of Object.entries(K.fx)) fx[k] = Math.round(v * m * 1000) / 1000;
+    return {id, n: K.n, kind: K.kind, pow: FAM_POW[st], fx, st};
+  }
+  /* Familier actif au combat (null sans familier) */
+  const famCombat = s => { const f = famOf(s); return f ? famSkill(f.id, f) : null; };
 
   /* ----- Migration vers le modèle v2 : sans perte, et sans effet quand on la relance -----
      ctx : {oreLeft(s) éclats de forge restants selon l'ancien calcul, heroLevel, embKey(e), now} */
@@ -780,6 +819,6 @@
     gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
-    MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,
+    MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf, FAM_CAP, EVOLVE_COST, evolveCheck, famEvolve, FAM_POW, FAM_FXM, FAM_SKILL, famStageOf, famSkill, famCombat,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};
 });

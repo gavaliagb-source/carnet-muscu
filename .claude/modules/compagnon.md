@@ -13,7 +13,7 @@
 
 ## Dépendances
 - Musculation : les séances donnent les cœurs ; le compagnon peut s'afficher sur le minuteur.
-- Runelift 2.0 (12.19) : `S.familiars` (`active`, `list[id].xp`) porte l'XP du familier, niveau 1 à 30 et stade 1 à 3 calculés (`RuneliftV2.famOf`) ; convertie une fois depuis les cœurs (60 = niv. 10, 130 = niv. 20, 250 = niv. 30). Les quatre activités donnent de l'XP (`actGrant`). Les écrans lisent encore les cœurs (`S.comp`) jusqu'à la phase suivante : ne pas retirer `S.comp`.
+- Runelift 2.0 (12.19) : `S.familiars` (`active`, `list[id].xp`) porte l'XP du familier, niveau 1 à 30 et stade 1 à 3 calculés (`RuneliftV2.famOf`) ; convertie une fois depuis les cœurs (60 = niv. 10, 130 = niv. 20, 250 = niv. 30). Les quatre activités donnent de l'XP (`actGrant`). Depuis la Phase 4 (12.33.0), c'est la seule source de progression (voir plus bas) ; `S.comp` garde espèce, nom, actif, cœurs d'affection : ne pas le retirer.
 - Raid : le familier actif donne un pouvoir (`raid.md`).
 - Village (12.20) : le Refuge liste les familiers (`famOf`), change le familier actif et donne +10 % d'XP de familier par niveau au-delà du 1er (`actBoost`).
 - Donjon roguelite : `sheet()` traduit l'élément du compagnon en familier de combat (soin, brise-garde ou dégâts).
@@ -25,3 +25,9 @@
 ## Pièges
 - Contenus cachés (fantôme, parasite) : ne pas les révéler dans les notes de version.
 - Créatures 100 % originales.
+
+## Familiers v2 (Phase 4, 12.33.0)
+- `S.familiars.list[id] = {xp, ev, wn?, eg?}` : `ev` = éveil (0 bébé, 1 jeune, 2 adulte), migré une fois depuis le plus haut des cœurs (60 → 1, 130 → 2) ou du niveau. Plafond `FAM_CAP` 10/20/30 (`famAdd` → `wait`). Forme dorée = adulte niveau 30 (`golden`).
+- Rituel d'éveil : Refuge, poste `ritual` (`vl-evo`), coût `EVOLVE_COST` (niv. 10 : 40 herbes + 200 Or ; niv. 20 : 80 herbes + 1 Cœur de raid + 500 Or), cérémonie `evoCeremony` (fenêtre `#famevo`).
+- Écrans : `compOf().st` et `bondH()` viennent de `famHearts(sp)` (paliers BOND dérivés du niveau et de l'éveil) ; la fiche montre la frise niv. 1/10/20/30 (`data-lv`), le niveau et la compétence. Caresser : 2 XP par cœur (`bondCollect`). Nouvel œuf : à la forme dorée (`actGrant`), plus aux 250 cœurs.
+- Donjon : `FAM_SKILL` (12 familiers : `kind` damage/heal/break + passif `fx`), `famSkill(id, f)` (× `FAM_FXM` et `FAM_POW` selon le stade), `famCombat(S)` lu par `sheet()`. Raid : inchangé (Phase 5).

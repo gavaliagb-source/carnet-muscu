@@ -66,7 +66,8 @@ const RogueEngine = (() => {
     a: {name: ['Trait arcanique', 'Arcane bolt'], mult: 2.2, poison: 6},
     b: {name: ['Coup de bouclier', 'Shield bash'], mult: 1.8, shield: .6}
   };
-  const FAMILIARS = {damage: .6, heal: .08, break: 1};
+  /* Phase 4 : rééquilibré (le soin dominait) : dégâts 1,8 × dégâts de base, soin 2,8 % des PV max, brise-garde = Garde retirée + 0,9 × dégâts de base ; × puissance du stade */
+  const FAMILIARS = {damage: 1.8, heal: .028, break: 1, breakDmg: .9};
   /* Potions : 3 emplacements, utilisables gratuitement pendant un combat (elles ne comptent pas comme une action).
      POTION_CASH : Or reçu quand on convertit une potion gagnée alors que la ceinture est pleine. */
   const POTION_SLOTS = 3, POTION_CASH = 10;
@@ -376,7 +377,7 @@ const RogueEngine = (() => {
   /* gear (Village, Runelift 2.0) : hp = part de PV max en plus (les ennemis gardent la force calculée sans elle : scaleHp),
      crit, dmg (Rune de Brûlure), bleed (Rune de Saignement : 1er coup de chaque combat), heal (Rune de Vampirisme : soin après une victoire) */
   /* Phase 3.6 : agility = Agilité (avec paliers) ; elle ajoute 0,2 % d'esquive par point (8 % au plus), seulement si la charge permet d'esquiver */
-  function playerStats({level = 1, endurance = 0, weaponBonus = 0, power = 0, critChance = .1, classKey = 'g', weapon = 'n', familiar = null, gear = null, load = '', agility = 0} = {}) {
+  function playerStats({level = 1, endurance = 0, weaponBonus = 0, power = 0, critChance = .1, classKey = 'g', weapon = 'n', familiar = null, gear = null, load = '', agility = 0, famPow = 1} = {}) {
     const LD = LOAD[load] || null;
     /* Phase 3.2 : un enchantement Maudit peut rendre hp, dmg, crit, parry, heal et roll1 négatifs (malus borné : sgn) */
     const base = 100 + level * 4 + endurance * 2, G = gear || {}, sgn = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
@@ -391,7 +392,7 @@ const RogueEngine = (() => {
       /* Phase 3.1 : +Relances au 1er tour, Attaque d'arme prête 1 tour plus tôt, Bouclier au début de chaque combat (part des PV max) */
       ...(G.roll1 ? {roll1: Math.max(-1, Math.min(2, Math.round(+G.roll1 || 0)))} : {}),
       ...(G.cdm ? {cdm: 1} : {}), ...(G.shield0 ? {shield0: Math.max(0, Math.min(.3, +G.shield0 || 0))} : {}), ...(G.first ? {firstCrit: true} : {}), ...(G.poison ? {wpPoison: Math.round(Math.max(0, Math.min(40, +G.poison || 0)))} : {}),
-      critChance: Math.max(0, Math.min(1, critChance + sgn(G.crit, -.5, 1))), classKey: SKILLS[classKey] ? classKey : 'g', weapon: WEAPONS[weapon] ? weapon : 'n', familiar: FAMILIARS[familiar] ? familiar : null
+      critChance: Math.max(0, Math.min(1, critChance + sgn(G.crit, -.5, 1))), classKey: SKILLS[classKey] ? classKey : 'g', weapon: WEAPONS[weapon] ? weapon : 'n', ...(FAMILIARS[familiar] && +famPow > 1 ? {famPow: Math.min(2, +famPow)} : {}), familiar: FAMILIARS[familiar] ? familiar : null
     };
   }
 
@@ -1081,9 +1082,10 @@ const RogueEngine = (() => {
     if (!kind || c.over || (c.fam.charges < FAMILIAR_CHARGES && c.fam.turns < FAMILIAR_TURNS)) return;
     c.fam = {charges: 0, turns: 0};
     ev.push({t: 'familiar', kind});
-    if (kind === 'damage') hurtEnemy(c, ev, Math.round(c.player.baseDmg * FAMILIARS.damage), {source: 'familiar'});
-    else if (kind === 'heal') c.player.hp = Math.min(c.player.maxHp, c.player.hp + Math.round(c.player.maxHp * FAMILIARS.heal));
-    else if (kind === 'break') { const had = c.enemy.guard > 0; c.enemy.guard = 0; if (had) breakGuard(c, ev); }
+    const fp = c.player.famPow || 1; /* Phase 4 : stade du familier */
+    if (kind === 'damage') hurtEnemy(c, ev, Math.round(c.player.baseDmg * FAMILIARS.damage * fp), {source: 'familiar'});
+    else if (kind === 'heal') c.player.hp = Math.min(c.player.maxHp, c.player.hp + Math.round(c.player.maxHp * FAMILIARS.heal * fp));
+    else if (kind === 'break') { const had = c.enemy.guard > 0; c.enemy.guard = 0; if (had) breakGuard(c, ev); if (!c.over) hurtEnemy(c, ev, Math.round(c.player.baseDmg * FAMILIARS.breakDmg * fp), {source: 'familiar'}); }
     const list = eff(c), shield = Runes.sum(list, 'familier', 'v', sc(c));
     if (shield) { c.player.shield += shield; c.famCharge = true; ev.push({t: 'shield', amount: shield, total: c.player.shield, steps: []}); }
   }
@@ -1503,7 +1505,7 @@ const RogueEngine = (() => {
       skill: {dmg: Math.round(b0 * m * (s.opener && c.actionsThisTurn === 0 ? s.opener : s.mult)), hits: s.hits || 1, pierce: !!s.pierce, mark: s.mark || 0, heal: s.heal ? Math.round(p.maxHp * s.heal * m) : 0,
         shield: s.shield ? flat(c, s.shield * m, 's') : 0, bleed: s.bleed ? flat(c, s.bleed * m) : 0, ap: s.ap || 0, crit: s.crit || 0, opener: !!s.opener, lv: lvl(c, 'skill') + 1},
       weapon: {dmg: Math.round(b0 * ML(c, 'weapon') * (w.mult || WEAPON_MULT)), hits: w.hits || 1, crit: !!w.crit, pierce: !!w.pierce, bleed: w.bleed ? flat(c, w.bleed) : 0, ap: w.ap || 0, cooldown: cooldown(c), lv: lvl(c, 'weapon') + 1},
-      familiar: p.familiar ? {kind: p.familiar, dmg: Math.round(p.baseDmg * FAMILIARS.damage), heal: Math.round(p.maxHp * FAMILIARS.heal), charges: c.fam.charges, need: FAMILIAR_CHARGES, every: FAMILIAR_TURNS} : null
+      familiar: p.familiar ? {kind: p.familiar, dmg: Math.round(p.baseDmg * FAMILIARS.damage * (p.famPow || 1)), heal: Math.round(p.maxHp * FAMILIARS.heal * (p.famPow || 1)), charges: c.fam.charges, need: FAMILIAR_CHARGES, every: FAMILIAR_TURNS} : null
     };
   }
 

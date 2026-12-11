@@ -51,3 +51,6 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 
 ## Agilité (12.31.0)
 - `playerStats({agility})` : esquive du palier de charge + min(8 %, Agilité × 0,2 %), seulement si `LOAD[load].dodge`.
+
+## Familiers (12.33.0)
+- `FAMILIARS` = {damage 1,8, heal 0,028, break 1, breakDmg 0,9} ; `player.famPow` (stade du familier, jusqu'à ×1,7) multiplie dégâts, soin et dégâts du brise-garde.

@@ -25,22 +25,26 @@ function renderFunctions(names, globals) {
   });
 }
 
-test('La frise conserve les quatre seuils et indique l’évolution en cours', () => {
+test('La frise montre les quatre formes (niveaux 1, 10, 20, 30) et indique l’évolution en cours', () => {
   const {compEvolutionTrack} = renderFunctions(['compEvolutionTrack'], {});
   const html = compEvolutionTrack({st: 1}, {f: 'ours', n: [['Ourson'], ['Ourson de mousse'], ['Ours']]});
-  assert.deepEqual([...html.matchAll(/data-hearts="(\d+)"/g)].map(x => +x[1]), [0, 60, 130, 250]);
-  assert.match(html, /data-hearts="60" class="current" aria-current="step"/);
+  /* Phase 4 : les formes suivent les niveaux du familier (éveils aux niveaux 10 et 20, forme dorée au 30) */
+  assert.deepEqual([...html.matchAll(/data-lv="(\d+)"/g)].map(x => +x[1]), [1, 10, 20, 30]);
+  assert.match(html, /data-lv="10" class="current" aria-current="step"/);
   assert.equal((html.match(/<img /g) || []).length, 2);
 });
 
 test('Le lien affiche la progression, les cinq sources et leur état quotidien', () => {
   const {bondHtml, bondLv} = renderFunctions(['bondHtml', 'bondLv'], {
-    bondDay: () => ({g: {wo: 1, pr: 1}}), bondPend: () => 4
+    bondDay: () => ({g: {wo: 1, pr: 1}}), bondPend: () => 4, S: {},
+    RuneliftV2: {famOf: () => ({lv: 7, cap: 10, cur: 7, need: 14, ready: false, golden: false})}
   });
   assert.equal(bondLv(60), 2);
-  const html = bondHtml(40, 4, {col: '#7bc96f'});
+  const html = bondHtml(40, 4, {col: '#7bc96f', sp: 'ours'});
+  /* Phase 4 : la progression affichée est celle du familier (niveau et XP) */
   assert.match(html, /aria-valuenow="50"/);
-  assert.match(html, /40 \/ 60 cœurs/);
+  assert.match(html, /niveau 7\/10/);
+  assert.match(html, /Niveau 8 : encore 7 XP/);
   assert.match(html, /4 à lui donner/);
   assert.deepEqual([...html.matchAll(/data-heart-source="(\w+)"/g)].map(x => x[1]), ['wo', 'pr', 'q', 'cd', 'st']);
   assert.match(html, /Séance<small>Validé/);

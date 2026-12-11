@@ -244,7 +244,7 @@ test('le familier agit à 3 charges ou tous les 2 tours', () => {
   const withFam = kind => fight({player: player({familiar: kind})}, 'chevalier');
   const fast = play(withFam('damage'), 'basic', 'basic', 'basic', 'endTurn');
   assert.ok(fast.events.some(e => e.t === 'familiar'), '3 Attaques de base le chargent');
-  assert.equal(fast.state.enemy.hp, 230 - 66 - Math.round(22 * .6));
+  assert.equal(fast.state.enemy.hp, 230 - 66 - Math.round(22 * Engine.FAMILIARS.damage));
   const slow = play(withFam('heal'), 'endTurn');
   assert.ok(!slow.events.some(e => e.t === 'familiar'));
   assert.ok(play(slow.state, 'endTurn').events.some(e => e.t === 'familiar'), 'sinon il agit au 2e tour');
@@ -662,7 +662,7 @@ test('aperçu des actions : les vrais chiffres de chaque bouton', () => {
   assert.equal(v.parry.shield, 39);
   assert.deepEqual([v.skill.dmg, v.skill.ap], [56, 1], 'Éveil : 56 dégâts, rend 1 PA');
   assert.deepEqual([v.weapon.dmg, v.weapon.bleed, v.weapon.cooldown], [77, Math.round(15 * 35 / 20), 2], 'Entaille : 77 dégâts, Saignement, recharge 2 tours');
-  assert.deepEqual([v.familiar.kind, v.familiar.dmg, v.familiar.need], ['damage', 21, 3]);
+  assert.deepEqual([v.familiar.kind, v.familiar.dmg, v.familiar.need], ['damage', Math.round(35 * Engine.FAMILIARS.damage), 3]);
   const real = Engine.act(c, {type: 'skill'});
   assert.equal(real.events.find(e => e.t === 'hit').base, v.skill.dmg, 'l’aperçu annonce exactement la valeur de base du coup');
   assert.equal(Engine.preview({...c, runes: bar('rempart')}).parry.shield, 39 + Runes.amount({id: 'rempart'}, {s: c.ks}));

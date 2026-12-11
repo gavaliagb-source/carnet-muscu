@@ -177,7 +177,7 @@ test('La révision de mise à jour est indépendante du numéro affiché et des 
   const {scope} = load([], {}, ['verCmp']);
   assert.equal(release.v, APP_VERSION);
   assert.equal(release.display, APP_DISPLAY_VERSION);
-  assert.equal(APP_DISPLAY_VERSION, 'v12.32-beta');
+  assert.equal(APP_DISPLAY_VERSION, 'v12.33-beta');
   assert.equal(CURRENT_RAID_RULES_VERSION, 'v10_2_beta');
   assert.ok(vm.runInContext("verCmp('10.3.0', '10.2.0') > 0 && verCmp('10.5.0', '10.4.0') > 0", scope));
 });

@@ -32,9 +32,10 @@ async function main() {
     assert.equal(await sheet.locator('h2').textContent(), 'kiwi');
     assert.match(await sheet.locator('.cpfkind').textContent(), /Ours/);
     assert.match(await sheet.locator('.cpfmood').textContent(), /Content/);
-    assert.deepEqual(await sheet.locator('.cpfstages li').evaluateAll(items => items.map(i => i.dataset.hearts)),
-      ['0', '60', '130', '250']);
-    assert.equal(await sheet.locator('.cpfstages [aria-current="step"]').getAttribute('data-hearts'), '60');
+    /* Phase 4 : formes aux niveaux 1, 10, 20, 30 (75 cœurs d'avant = jeune, niveau 10 à 20) */
+    assert.deepEqual(await sheet.locator('.cpfstages li').evaluateAll(items => items.map(i => i.dataset.lv)),
+      ['1', '10', '20', '30']);
+    assert.equal(await sheet.locator('.cpfstages [aria-current="step"]').getAttribute('data-lv'), '10');
     assert.equal(await sheet.locator('.cpsrc2').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 2);
     assert.equal(await sheet.locator('.cpsrc2 [data-heart-source]').count(), 5);
     assert.match(await sheet.locator('[data-heart-source="wo"]').textContent(), /Validé/);

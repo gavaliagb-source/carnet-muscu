@@ -219,7 +219,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.evaluate(() => { Object.assign(S.village, {house: 2, forge: 4, alchemy: 3, runes: 3, sanctuary: 3, refuge: 3, monument: 3}); closeAll(); render(); });
     const want = {house: /Équipement actif.*Builds.*Stockage/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Recettes.*Potion de soin du Donjon/s,
       runes: /Gemmes.*Gemme de critique.*Gemme de saignement.*Gemme de brûlure.*Gemme de vampirisme/s, sanctuary: /Pierres d’âme.*Bénédictions.*Bénédiction de la Forge/s,
-      refuge: /Tes familiers.*Kiwi.*Niveau \d+ · stade/s, monument: /Ta guilde.*Bonus du Monument.*Cœurs de raid/s};
+      refuge: /Tes familiers.*Kiwi.*Niveau \d+\/\d+ · (bébé|jeune|adulte|doré).*Autel d’éveil/s, monument: /Ta guilde.*Bonus du Monument.*Cœurs de raid/s};
     for (const [id, re] of Object.entries(want)) {
       let txt = '';
       for (const p of await page.evaluate(b => Interiors.posts(b).filter(x => !x.fn && Interiors.open(b, x.k)).map(x => x.k), id)) { await st(page, id, p); txt += await page.locator('#vlst').textContent(); }
@@ -368,6 +368,13 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await st(page, 'refuge', 'familiars');
     await page.locator('#vlst [data-act="vl-fam"][data-k="panda"]').click();
     assert.equal(await page.evaluate(() => compSt().act), 'panda');
+    /* Phase 4 : Autel d'éveil (niveau 10 → jeune), cérémonie, plafond levé */
+    await page.evaluate(() => { const L = RuneliftV2.famSync(S).list; L.panda.xp = RuneliftV2.famXpAt(10); L.panda.ev = 0; S.mats.herb = 500; S.gold = 5000; save(); });
+    await st(page, 'refuge', 'ritual');
+    await page.locator('#vlst [data-act="vl-evo"][data-k="panda"]').click();
+    await page.locator('#famevo .fevo1').waitFor();
+    assert.deepEqual(await page.evaluate(() => [RuneliftV2.famOf(S, 'panda').ev, RuneliftV2.famOf(S, 'panda').cap, compOf().st]), [1, 20, 1]);
+    await page.evaluate(() => closeAll());
     /* Monument : sans guilde, mène à la Guilde */
     await st(page, 'monument', 'guild');
     await page.locator('#vlst [data-act="vl-guild"]').click();

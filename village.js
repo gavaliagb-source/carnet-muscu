@@ -491,15 +491,35 @@ const Village = (() => {
   }
 
   /* Refuge : familiers, progression, familier actif */
+  /* Phase 4 : familiers (S.familiars), compétence propre, Autel d'éveil (rituel aux niveaux 10 et 20) */
+  const famSkTxt = sk => sk ? `${T(...sk.n)} · ${{damage: T('frappe l’ennemi', 'strikes the enemy'), heal: T('te soigne', 'heals you'), break: T('brise la Garde', 'breaks Guard')}[sk.kind]}${sk.pow > 1 ? ` ×${String(sk.pow).replace('.', isEN() ? '.' : ',')}` : ''} · ${Gear.fxText(sk.fx).join(' · ')}` : '';
+  const STN = [['bébé', 'baby'], ['jeune', 'young'], ['adulte', 'adult'], ['doré', 'golden']];
   function refuge() {
     const c = compSt(), F = V2.fx(S), own = Object.keys(c.own || {}).filter(k => COMP[k]);
-    if (!own.length) return {familiars: sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T('Ton premier familier sort de son œuf quand ton héros atteint le niveau requis.', 'Your first familiar hatches when your hero reaches the required level.')}</p><button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Voir l’œuf', 'See the egg')}</button>`, 'paw')};
+    if (!own.length) { const none = `<p class="small muted vlp0">${T('Ton premier familier sort de son œuf quand ton héros atteint le niveau requis.', 'Your first familiar hatches when your hero reaches the required level.')}</p><button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Voir l’œuf', 'See the egg')}</button>`; return {familiars: sec(T('Tes familiers', 'Your familiars'), none, 'paw'), ritual: sec(T('Autel d’éveil', 'Awakening altar'), none, 'sparkles')}; }
     const rows = own.map(k => {
-      const o = compOfSp(k), f = V2.famOf(S, k) || {lv: 1, stage: 1, cur: 0, need: 14}, on = c.act === k, pct = f.need ? Math.round(100 * f.cur / f.need) : 100;
-      return `<div class="vlrow vlfam${on ? ' sel' : ''}"><img src="${o.img}" alt="" width="52" height="52"><div class="vlrt"><b>${esc(o.name)}${on ? ` <span class="vlon">${T('actif', 'active')}</span>` : ''}</b><small>${T(`Niveau ${f.lv} · stade ${f.stage}/3`, `Level ${f.lv} · stage ${f.stage}/3`)}</small><span class="vlxp"><b style="width:${pct}%"></b></span></div>${on ? '' : `<button class="btn sm" data-act="vl-fam" data-k="${k}">${T('Choisir', 'Choose')}</button>`}</div>`;
+      const o = compOfSp(k), f = V2.famOf(S, k) || {lv: 1, ev: 0, cap: 10, cur: 0, need: 14}, on = c.act === k, pct = f.need ? Math.round(100 * f.cur / f.need) : 100, st = V2.famStageOf(f), sk = V2.famSkill(k, f);
+      return `<div class="vlrow wrap vlfam${on ? ' sel' : ''}"><img src="${o.img}" alt="" width="52" height="52"><div class="vlrt"><b>${esc(o.name)}${on ? ` <span class="vlon">${T('actif', 'active')}</span>` : ''}</b><small>${T(`Niveau ${f.lv}/${f.cap} · ${STN[st][0]}`, `Level ${f.lv}/${f.cap} · ${STN[st][1]}`)}${f.ready ? ` · <b style="color:var(--accent)">${T('prêt pour l’éveil', 'ready to awaken')}</b>` : ''}</small><span class="vlxp"><b style="width:${pct}%"></b></span>${sk ? `<small>${esc(famSkTxt(sk))}</small>` : ''}</div>${on ? '' : `<button class="btn sm" data-act="vl-fam" data-k="${k}">${T('Choisir', 'Choose')}</button>`}</div>`;
     }).join('');
-    return {familiars: sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T(`Le familier actif t’accompagne au Donjon et au Raid. Toutes tes activités lui donnent de l’XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)} % grâce au Refuge)` : ''}. Stade 2 au niveau 10, stade 3 au niveau 20.`, `Your active familiar joins you in the Dungeon and the Raid. All your activities give it XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)}% from the Refuge)` : ''}. Stage 2 at level 10, stage 3 at level 20.`)}</p>${rows}<button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Fiche du familier', 'Familiar sheet')}</button>`, 'paw')};
+    const alt = own.map(k => {
+      const o = compOfSp(k), E = V2.evolveCheck(S, k); if (!E) return ''; const f = E.f, cost = E.cost;
+      if (!cost) return row(`<img src="${o.img}" alt="" width="44" height="44">`, esc(o.name), f.golden ? T('Forme dorée : éveil complet', 'Golden form: fully awakened') : T(`Adulte : niveau ${f.lv}/30, puis la forme dorée`, `Adult: level ${f.lv}/30, then the golden form`));
+      const ok = E.ready && afford(cost), txt = Object.entries(cost).map(([m, n]) => `${n} ${m === 'gold' ? goldIc(12) : resIc(m, 12)}`).join(' ');
+      return row(`<img src="${o.img}" alt="" width="44" height="44">`, esc(o.name), E.ready ? T(`Prêt : devient ${STN[f.ev + 1][0]}`, `Ready: becomes ${STN[f.ev + 1][1]}`) : T(`Niveau ${f.lv}/${f.cap} : rituel possible au niveau ${f.cap}`, `Level ${f.lv}/${f.cap}: ritual at level ${f.cap}`),
+        `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-evo" data-k="${k}" ${ok ? '' : 'disabled'}>${txt}</button>`, true);
+    }).join('');
+    return {familiars: sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T(`Le familier actif t’accompagne au Donjon (sa compétence) et au Raid. Toutes tes activités lui donnent de l’XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)} % grâce au Refuge)` : ''}.`, `Your active familiar joins you in the Dungeon (its skill) and the Raid. All your activities give it XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)}% from the Refuge)` : ''}.`)}</p>${rows}<button class="btn block" data-act="comp-info" style="margin-top:8px">${ic('paw', 16)} ${T('Fiche du familier', 'Familiar sheet')}</button>`, 'paw'),
+      ritual: sec(T('Autel d’éveil', 'Awakening altar'), `<p class="small muted vlp0">${T('Au niveau 10, ton familier s’arrête et attend son rituel : il devient jeune (herbes + Or). Au niveau 20, il devient adulte (herbes, 1 Cœur de raid + Or). Chaque éveil renforce sa compétence.', 'At level 10, your familiar stops and waits for its ritual: it becomes young (herbs + Gold). At level 20, it becomes an adult (herbs, 1 Raid core + Gold). Each awakening strengthens its skill.')}</p>${alt}`, 'sparkles')};
   }
+  /* Cérémonie d'éveil : ancienne forme, lumière, nouvelle forme et compétence renforcée */
+  function evoCeremony(k, before) {
+    const o = compOfSp(k), f = V2.famOf(S, k), sk = V2.famSkill(k, f);
+    modal(`<div class="fevo"><div class="fevost"><img class="fevo0" src="${before}" alt=""><img class="fevo1" src="${o.img}" alt=""><i class="fevofl"></i></div>
+      <div class="sysh">[ ${T('ÉVEIL', 'AWAKENING')} ]</div><h2>${esc(o.name)}</h2><p class="small muted">${T(`Devient ${STN[V2.famStageOf(f)][0]} · niveau max ${f.cap}`, `Becomes ${STN[V2.famStageOf(f)][1]} · max level ${f.cap}`)}</p>
+      ${sk ? `<p class="small"><b>${esc(T(...sk.n))}</b><br>${esc(famSkTxt(sk))}</p>` : ''}<button class="btn primary block" data-act="close">${T('Magnifique', 'Wonderful')}</button></div>`, {id: 'famevo'});
+    try { sfx('bless'); } catch (e) {} setTimeout(() => { try { confetti(120); haptic([40, 60, 120]); } catch (e) {} }, 1500);
+  }
+
 
   /* Monument : statut de la guilde, raid, bonus */
   function monument() {
@@ -651,6 +671,10 @@ const Village = (() => {
         if (on && on !== id && !ask(T(`Remplacer ${T(...V2.BLESS[on].n)} ?`, `Replace ${T(...V2.BLESS[on].n)}?`))) break;
         pay(p); S.bless = {id, until: Date.now() + V2.BLESS_MS}; try { sfx('bless'); } catch (e) {} confetti(40); refresh('sanctuary'); toast(T(`${T(...B.n)} active pendant 24 h`, `${T(...B.n)} active for 24 hours`)); break;
       }
+      case 'vl-evo': {
+        const E = V2.evolveCheck(S, k); if (!E || !E.ready || !E.cost || !afford(E.cost)) break;
+        const before = compOfSp(k).img; pay(E.cost); V2.famEvolve(S, k); RC = {}; DV++; save(); rePanel('refuge'); closeAll(); evoCeremony(k, before); break;
+      }
       case 'vl-fam': { const c = compSt(); if (!c.own[k]) break; c.act = k; refresh('refuge'); toast(T(`${compOf().name} t’accompagne`, `${compOf().name} is with you`)); break; }
       case 'vl-guild': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); if (S.guild && S.guild.id) go('gguild'); break;
       case 'vl-raid': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); go('graid'); break;
@@ -693,7 +717,13 @@ const Village = (() => {
 .vllv{font-size:13px;color:var(--muted);font-weight:600}
 .vlpimg{display:flex;justify-content:center;margin:-4px 0 6px}.vlpimg img{width:min(220px,62%);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px #0008)}
 .vlupb{margin:0 0 6px}
-.vlsec{margin-top:14px}.vlh3{display:flex;align-items:center;gap:6px;font-size:15px;margin:0 0 8px}.vlh4{margin:10px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.vlsec{margin-top:14px}.vlh3{display:flex;align-items:center;gap:6px;font-size:15px;margin:0 0 8px}.fevo{text-align:center}.fevost{position:relative;width:200px;height:200px;margin:4px auto 10px}.fevost img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.fevo0{animation:fevo0 1.5s ease-in forwards}.fevo1{opacity:0;animation:fevo1 .9s 1.4s ease-out forwards}.fevofl{position:absolute;inset:-30px;border-radius:50%;background:radial-gradient(circle,#fff 0,#fde68a88 35%,transparent 70%);opacity:0;animation:fevofl 1.1s .9s ease-out forwards}
+@keyframes fevo0{0%{transform:scale(1);filter:none}60%{transform:scale(1.04) rotate(-2deg);filter:brightness(1.6) drop-shadow(0 0 16px #fde68a)}80%{transform:scale(1.08) rotate(2deg);filter:brightness(3)}100%{opacity:0;transform:scale(1.15);filter:brightness(4)}}
+@keyframes fevo1{0%{opacity:0;transform:scale(.7);filter:brightness(3)}100%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 18px #fde68a99)}}
+@keyframes fevofl{0%{opacity:0;transform:scale(.4)}35%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
+@media (prefers-reduced-motion: reduce){.fevo0{display:none}.fevo1{opacity:1;animation:none}.fevofl{display:none}}
+.vlh4{margin:10px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .vlp0{margin:0 0 8px}
 .vlrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:var(--card2,#ffffff0a);margin-bottom:6px;width:100%;text-align:left;border:1px solid transparent;color:inherit}
 .vlrow.off{opacity:.55}.vlrow.wrap{flex-wrap:wrap}.vlrow.wrap>.vlrt{flex:1 1 calc(100% - 52px)}.vlrow.wrap>.row{width:100%;justify-content:flex-end}.vlrow.sel{border-color:var(--accent)}

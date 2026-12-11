@@ -72,3 +72,6 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 
 ## Boutiques (3.5, 12.30.0)
 - Forge : `forgeItems` = armes et armures seulement. Atelier : poste `shop` (Vitrine), `atelierShop` (anneaux selon `ATELIER_RINGS`, Gemmes `GEM_PRICE`), achat `vl-abuy`, suivi `S.ashop = {w, b}`. Barnabé : poste `rare` (`BUILD_FN.barnabe`, `barnabeItem`, `vl-bbuy`, `S.bshop = {w, b}`). Alchimiste : recettes (potions, Huile de sertissage).
+
+## Refuge (Phase 4, 12.33.0)
+- Poste `ritual` (Autel d'éveil) : `vl-evo` → `famEvolve` + `evoCeremony`. Enclos : niveau/plafond, stade, compétence au Donjon.

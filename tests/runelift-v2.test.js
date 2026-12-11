@@ -166,3 +166,31 @@ test('ménage : plus de code mort ni d’émoji dans les blasons, les classes et
   for (const f of ['sw.js', 'scripts/check_syntax.py']) assert.match(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), /runelift-v2\.js/);
   assert.match(html, /<script src="runelift-v2\.js"><\/script>/);
 });
+
+test('Phase 4 : S.familiars seule source, éveil par rituel (niveaux 10 et 20), compétence propre à chaque familier', () => {
+  /* Migration : l'éveil reprend le plus haut stade déjà atteint (cœurs ou niveau) */
+  const s = {comp: {own: {panda: {h: 70}, ours: {h: 10}, lion: {h: 0}}, act: 'panda'}, familiars: {list: {lion: {xp: V2.famXpAt(25)}}}};
+  V2.famSync(s);
+  assert.deepEqual([s.familiars.list.panda.ev, s.familiars.list.ours.ev, s.familiars.list.lion.ev], [1, 0, 2]);
+  /* Plafond : bébé niveau 10, jeune 20, adulte 30 */
+  const t = {comp: {own: {ours: {h: 0}}, act: 'ours'}};
+  const r = V2.famAdd(t, 100000);
+  assert.equal(r.lv, 10); assert.equal(r.wait, true);
+  let f = V2.famOf(t);
+  assert.deepEqual([f.ev, f.cap, f.ready, f.need], [0, 10, true, 0]);
+  assert.deepEqual(V2.evolveCheck(t, 'ours').cost, {herb: 40, gold: 200});
+  assert.equal(V2.famEvolve(t, 'ours'), true);
+  assert.equal(V2.famEvolve(t, 'ours'), false, 'pas prêt : niveau 10 sur 20');
+  V2.famAdd(t, 100000); f = V2.famOf(t);
+  assert.deepEqual([f.lv, f.cap, f.ready], [20, 20, true]);
+  assert.ok(V2.evolveCheck(t, 'ours').cost.raidCore === 1);
+  V2.famEvolve(t, 'ours'); const g = V2.famAdd(t, 100000);
+  assert.deepEqual([g.lv, g.gold, V2.famOf(t).golden], [30, true, true]);
+  assert.equal(V2.evolveCheck(t, 'ours').cost, null);
+  /* Compétence : action + passif, plus forts à chaque stade */
+  for (const k of Object.keys(V2.FAM_SKILL)) assert.ok(['damage', 'heal', 'break'].includes(V2.FAM_SKILL[k].kind), k);
+  const b = V2.famSkill('ours', {ev: 0}), a = V2.famSkill('ours', {ev: 2, golden: true});
+  assert.deepEqual([b.pow, b.fx.hp, a.pow, a.fx.hp], [1, .02, 1.7, .048]);
+  assert.equal(V2.famCombat(t).kind, 'heal');
+  assert.equal(V2.famCombat({comp: {own: {}}}), null);
+});
