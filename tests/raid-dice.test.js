@@ -138,3 +138,11 @@ test('firestore.rules : Posture et relais contrôlés', () => {
   assert.match(r, /function raid11Relay/);
   assert.strictEqual(RD.PO_MAX - RD.PO_CAP, 54);
 });
+
+test('12.37.1 : le cardio seul donne de l’énergie (1 dès 20 min, 2 dès 45 min)', () => {
+  assert.strictEqual(RD.energyOf({sets: 1, min: 15, cmin: 15}), 0);
+  assert.strictEqual(RD.energyOf({sets: 1, min: 20, cmin: 20}), 1);
+  assert.strictEqual(RD.energyOf({sets: 1, min: 30, cmin: 30}), 1);
+  assert.strictEqual(RD.energyOf({sets: 1, min: 45, cmin: 45}), 2);
+  assert.strictEqual(RD.energyOf({sets: 4, min: 10, cmin: 0}), 1, 'la muscu ne change pas');
+});

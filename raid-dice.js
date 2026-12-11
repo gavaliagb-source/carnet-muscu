@@ -23,10 +23,14 @@
   const int = v => Math.max(0, Math.floor(+v || 0));
   const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-  function energyOf(s) { /* s = {sets, min, pr} d'une séance */
-    if (!s || int(s.sets) < 3) return 0;
+  /* s = {sets, min, pr, cmin} d'une séance ; cmin = minutes de cardio continu (séance de cardio seul, 12.37.1) : 1 dès 20 min, 2 dès 45 min */
+  const CARDIO_MIN = [20, 45];
+  function energyOf(s) {
+    if (!s) return 0;
+    const c = int(s.cmin) >= CARDIO_MIN[1] ? 2 : int(s.cmin) >= CARDIO_MIN[0] ? 1 : 0;
+    if (int(s.sets) < 3) return c;
     if (int(s.pr) > 0) return 3;
-    return int(s.sets) >= 12 || int(s.min) >= 30 ? 2 : 1;
+    return Math.max(c, int(s.sets) >= 12 || int(s.min) >= 30 ? 2 : 1);
   }
   /* Stock d'énergie au moment now : on rejoue dans l'ordre les gains (séances de la semaine) et les assauts déjà faits, avec le plafond */
   function energy(gains, spends, cap = STOCK, now = Date.now()) {
@@ -98,5 +102,5 @@
   const over = c => !!c && (!!c.over || c.turn > TURNS);
   /* Dégâts d'un assaut : × 1,5 si le boss était brisé au départ, puis plafond */
   const damage = c => { if (!c) return 0; const raw = Math.min(ASSAULT_CAP, Math.max(0, Math.round(c.enemy.maxHp - Math.max(0, c.enemy.hp)))); return c.raid11 && c.raid11.broken ? Math.min(BROKEN_CAP, Math.round(raw * BREAK_MUL)) : raw; };
-  return {PO_MAX, PO_CAP, BREAK_MS, BREAK_MUL, BROKEN_CAP, RELAY_MS, RELAYS, broken, brokenLeft, relays, capFor, postureGain, leftOf, V, DOC, TURNS, FLOOR, ASSAULT_CAP, HP_PER, HP_MIN, HP_MAX, ENEMY, STOCK, ASSAULTS_MAX, energyOf, energy, seed, hpFor, empty, isState, apply, validStep, done, rows, share, start, over, damage};
+  return {CARDIO_MIN, PO_MAX, PO_CAP, BREAK_MS, BREAK_MUL, BROKEN_CAP, RELAY_MS, RELAYS, broken, brokenLeft, relays, capFor, postureGain, leftOf, V, DOC, TURNS, FLOOR, ASSAULT_CAP, HP_PER, HP_MIN, HP_MAX, ENEMY, STOCK, ASSAULTS_MAX, energyOf, energy, seed, hpFor, empty, isState, apply, validStep, done, rows, share, start, over, damage};
 });

@@ -129,6 +129,12 @@ async function main() {
     assert.equal(tac.shop, false, 'plus au marchand');
     assert.equal(tac.bag, false, 'plus dans le sac');
 
+    /* 12.37.1 : une séance de cardio de 25 min (1 série) donne 1 énergie */
+    const cardio = await page.evaluate(() => { const g0 = r11Gains(wkKey(new Date())).length;
+      S.history.push({id: 'cv', routineName: 'Cardio', date: new Date(Date.now() - 3600e3).toISOString(), duration: 25, exercises: [{name: 'Course', cardio: true, sets: [{done: true}]}]}); prcMemo = null;
+      const L = r11Gains(wkKey(new Date())); return {n: L.length - g0, e: L.find(x => x.e && Math.abs(x.t - (Date.now() - 3600e3)) < 1000)?.e}; });
+    assert.equal(cardio.n, 1);
+    assert.equal(cardio.e, 1);
     assert.deepEqual(errors, []);
     console.log('Raid aux 5 dés · énergie, assaut de 3 tours, run du Donjon rendue, dégâts, butin unique, transaction de guilde, Posture brisée, relais, consommables retirés');
   } finally { await browser.close(); }
