@@ -11,6 +11,8 @@ async function main() {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route(/^https:\/\//, route => route.abort());
+    /* Phase 3.3 : l'esquive (tirée au hasard) est coupée ici, ces tests attendent des coups qui touchent (elle a ses tests unitaires) */
+    await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { try { for (const k in RogueEngine.LOAD) delete RogueEngine.LOAD[k].dodge; } catch (e) {} }));
     await page.addInitScript(version => {
       if (localStorage.getItem('carnet-muscu-v1')) return;
       localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: true, lang: 'fr', seenVer: version, obAsk: true, tour: {main: 1, wo: 1, guild: 1}, name: 'Test'}}));
