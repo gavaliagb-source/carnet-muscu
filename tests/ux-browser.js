@@ -144,7 +144,7 @@ async function main() {
     });
     await page.locator('[data-act="ntf-open"][data-id="moon"]').click();
     assert.equal(await page.evaluate(() => cur().v), 'garmory');
-    assert.equal(await page.evaluate(() => stack[0].v), 'guild');
+    assert.equal(await page.evaluate(() => stack[0].v), 'village'); /* 12.40.0 : l'onglet Guilde est fusionné au Village */
     assert.equal(await page.locator('[data-act="arm-tab"][data-t="chest"].on').count(), 1);
     await page.evaluate(() => {
       window.originalRaidView = VIEWS.graid[1];

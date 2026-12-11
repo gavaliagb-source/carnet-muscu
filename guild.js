@@ -384,7 +384,7 @@ function gldWatch() {
       const g = S.guild; if (!g || g.id !== gldSubId) return;
       const wkk = dkey(weekStart(new Date())); g.mem = gldMemOf(qs.docs, g.ban || [], wkk);
       g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); g.t = Date.now();
-      saveLocal(); RC = {}; DV++; try { raidCheck(); } catch (e) {} if (cur().v === 'gchat') { gcRefresh(); return; } if (inGuild() && !modals.length) { if (document.querySelector('#app .raidbox')) raRefresh(); else if (cur().v === 'guild') render(); }
+      saveLocal(); RC = {}; DV++; try { raidCheck(); } catch (e) {} if (cur().v === 'gchat') { gcRefresh(); return; } if (inGuild() && !modals.length) { if (document.querySelector('#app .raidbox')) raRefresh(); else if (['guild', 'village'].includes(cur().v)) render(); }
     }, () => { gldSub = null; gldSubId = ''; });
   } catch (e) {}
 }
@@ -756,14 +756,14 @@ function glbTick() { if (!S.guild || window.glbNo) return; const sc = glbScore()
 let glbData = null;
 async function glbLoad(force) {
   let C = null; try { C = JSON.parse(localStorage.getItem(GLB_K) || 'null'); } catch (e) {}
-  if (!force && C && C.mi === glbMi() && Date.now() - C.at < GLB_TTL) { if (!glbData) { glbData = C.d; if (cur().v === 'guild') render(); } return; }
+  if (!force && C && C.mi === glbMi() && Date.now() - C.at < GLB_TTL) { if (!glbData) { glbData = C.d; if (['guild', 'village'].includes(cur().v)) render(); } return; }
   const u = await fbSignIn(false).catch(() => null); if (!u) { glbData = {err: 'login'}; return; }
   try { const mi = glbMi(), qs = await fbDb().collection('lb').where('gs', '>=', mi * 1e8).orderBy('gs', 'desc').limit(100).get(), M = {};
     qs.docs.forEach(d => { const x = d.data() || {}, id = sStr(x.gid, 12); if (!id) return; const sc = Math.max(0, Math.min(99999999, (+x.gs || 0) - mi * 1e8)); const gc = sInt(x.gc, 1, 1, 99); if (sc > gc * GLB_MEM_MAX) return; // score impossible pour ce nombre de membres : écarté
       if (!M[id] || sc > M[id].s) M[id] = {id, n: wMask(sStr(x.gn, 30), true), e: sStr(x.ge, 8), l: sInt(x.gl, 1, 1, 999), c: gc, s: sc}; });
     glbData = Object.values(M).sort((a, b) => b.s - a.s).slice(0, 50); try { localStorage.setItem(GLB_K, JSON.stringify({at: Date.now(), mi, d: glbData})); } catch (e) {}
   } catch (e) { glbData = {err: e.code || e.message}; }
-  if (cur().v === 'guild') render();
+  if (['guild', 'village'].includes(cur().v)) render();
 }
 async function glbReward() { // début de mois : la guilde a-t-elle fini dans le top du mois passé?
   const g = S.guild, pm = glbMi() - 1; if (!g || (S.glbRw || 0) >= pm || new Date().getDate() > 10) return; S.glbRw = pm; saveLocal();

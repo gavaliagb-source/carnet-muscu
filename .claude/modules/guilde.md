@@ -34,3 +34,6 @@
 - Passation : `GuildRules.heirOf` (Chef sans fiche écrite depuis 14 jours → Officier le plus actif, sinon membre le plus actif), faite par n'importe quel membre dans `gldSync`, vérifiée par `heirEdit` (champ `ts` de la fiche du Chef). Un Chef qui quitte laisse sa place à un Officier d'abord.
 - Monument de guilde : `mo` dans la fiche de membre (0 à 5, écrit à part avec `mergeFields`), `monAvg`/`monTier` (moyenne arrondie vers le bas), `MON_TIERS` (`live` = déjà actif). `gvMonCard` dans l'onglet Guilde.
 - Si les règles ne sont pas publiées : `mo` n'est pas envoyé (`window.gldNoMo`), les actions `gv-…` affichent « Action refusée… », la passation et les demandes sont ignorées (`gldNoHeir`, `gldNoReq`).
+
+## 12.40.0
+- Plus d'onglet Guilde : `vGuild()` s'affiche sous la carte du Village ; `setRoot('guild')` redirige vers `village` ; tests de vue via `onGV()`.

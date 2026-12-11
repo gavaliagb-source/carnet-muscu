@@ -77,6 +77,13 @@ const Village = (() => {
     return `<button class="vlpin${L ? '' : ' ruin'}${up ? ' up' : ''}" data-act="vl-open" data-id="${id}" data-tag="${id}" style="left:${p.x}%;top:${p.y}%" tabindex="-1" aria-hidden="true"><b>${esc(T(...SHORT[id]))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? '<span class="vlup"></span>' : ''}</button>`;
   }
   /* 3.0b : l'étal de Barnabé, sans bâtiment, sur le chemin entre la Maison et le Refuge */
+  /* 12.40.0 : tout le jeu se passe au Village. Ton héros et ton familier actif se tiennent sur le chemin central ; les toucher ouvre leur fiche */
+  const heroTok = () => { let k = 'g'; try { k = clsCur() || 'g'; } catch (e) {} const art = typeof pclArt === 'function' ? pclArt(k) : ''; if (!art) return '';
+    return `<button class="vltok hero" data-act="vl-open" data-id="house" style="left:46%;top:76%" aria-label="${T('Mon personnage', 'My character')}"><img src="hero/${art}.webp" alt="" draggable="false" decoding="async"></button>`; };
+  const famTok = () => { if (!S.history.length || (typeof compOn === 'function' && !compOn())) return ''; let k; try { k = compOf(); } catch (e) { return ''; }
+    return `<button class="vltok fam${k.st < 0 ? ' egg' : ''}" data-act="${k.ready ? 'comp-choose' : 'comp-info'}" style="left:57%;top:77%" aria-label="${esc(k.name)}"><img src="${k.img}" alt="" draggable="false" decoding="async"></button>`; };
+  /* Tout ce qui était dans l'onglet Guilde (statut, Donjon, raid, guilde, quêtes, familier, classement, collection) s'affiche sous la carte */
+  const hub = () => { if (typeof vGuild !== 'function') return ''; try { return `<div class="vlhub">${vGuild()}</div>`; } catch (e) { return ''; } };
   const barnPin = () => `<button class="vlpin barn" data-act="vl-open" data-id="barnabe" style="left:50%;top:84%" aria-label="${T('Étal de Barnabé', 'Barnabé’s stall')}"><b>Barnabé</b><i>${ic('store', 10)} ${T('Étal', 'Stall')}</i></button>`;
   function view() {
     css();
@@ -84,8 +91,8 @@ const Village = (() => {
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
     const th = theme(); watch(); requestAnimationFrame(fxStart);
-    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div>
-      <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>`;
+    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}${heroTok()}${famTok()}</div>
+      <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>${hub()}`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
   function devBar() {
@@ -688,6 +695,16 @@ const Village = (() => {
     const st = document.createElement('style'); st.id = 'vlcss';
     st.textContent = `
 .vlw{margin:-16px -16px 0;position:relative}
+.vltok{position:absolute;z-index:16;transform:translate(-50%,-100%);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vltok::before{content:'';position:absolute;left:12%;right:12%;bottom:-3%;height:9%;border-radius:50%;background:radial-gradient(closest-side,#000a,#0000)}
+.vltok img{position:relative;display:block;width:100%;object-fit:contain;filter:drop-shadow(0 0 1px #000) drop-shadow(0 3px 5px #0008);transform-origin:50% 100%}
+.vltok.hero{width:15%}.vltok.hero img{aspect-ratio:2/3;animation:vlBreath 4.2s ease-in-out infinite}
+.vltok.fam{width:10%}.vltok.fam img{aspect-ratio:1;animation:vlBob 2.8s ease-in-out infinite}.vltok.fam.egg{width:7%}
+.vltok:active img{transform:scale(.94)}
+@keyframes vlBreath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.015)}}
+@keyframes vlBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6%)}}
+@media (prefers-reduced-motion:reduce){.vltok img{animation:none}}
+.vlhub{margin-top:14px}
 .vltop{position:sticky;top:var(--hdh,56px);z-index:120;background:color-mix(in srgb,#0b0d12 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .vlres{display:flex;gap:4px;justify-content:space-between;padding:7px 8px;background:color-mix(in srgb,#0b0d12 82%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #ffffff14}
 .vldev{margin:0 auto 6px;width:max-content;max-width:calc(100% - 8px);display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px;border-radius:14px;background:rgba(12,14,18,.82);border:1px solid rgba(201,168,106,.35);box-shadow:0 2px 10px rgba(0,0,0,.5)}

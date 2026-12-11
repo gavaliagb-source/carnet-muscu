@@ -378,7 +378,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     /* Monument : sans guilde, mène à la Guilde */
     await st(page, 'monument', 'guild');
     await page.locator('#vlst [data-act="vl-guild"]').click();
-    assert.equal(await page.evaluate(() => stack[0].v), 'guild');
+    assert.equal(await page.evaluate(() => stack[0].v), 'village');
 
     /* 5. Effets ailleurs : plafond de la Forge, Donjon, raid */
     const fx = await page.evaluate(() => {

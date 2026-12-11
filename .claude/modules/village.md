@@ -78,3 +78,8 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 
 ## Monument → guilde (5.0, 12.35.0)
 - Le niveau du Monument est publié dans la fiche de membre (`mo`) ; la moyenne des membres donne les bonus de guilde (`GuildRules.MON_TIERS`, voir guilde.md).
+
+## Centre du jeu (12.40.0)
+- L'onglet Guilde est fusionné : `Village.view` ajoute `vGuild()` sous la carte (`.vlhub`) ; `setRoot('guild')` → `village` (défile jusqu'au hub) ; en-tête : info + chat de guilde + cloche.
+- Sur la carte (z 16, chemin central) : `heroTok` (héros en pied, `pclArt`, ouvre la Maison) et `famTok` (familier actif ou œuf, ouvre sa fiche ou le choix à l'éclosion).
+- Maison (`interiors.js`) : postes `mirror` (`heroMirror` dans `index.html`), `skills` (`attrOpen`), `journal` (`ghero`), niveau requis 0 (utilisables avant de construire).

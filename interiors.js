@@ -15,6 +15,9 @@ const Interiors = (() => {
   /* Postes : [clé, icône Lucide, nom, rôle, niveau requis, action] ; action absente = panneau du bas avec Village.station(bâtiment, clé) */
   const POSTS = {
     house: [
+      ['mirror', 'user', ['Miroir', 'Mirror'], ['Ton héros : classe, homme ou femme, teint', 'Your hero: class, look, skin tone'], 0, () => { closeAll(); heroMirror(); }],
+      ['skills', 'sparkles', ['Table des talents', 'Talent table'], ['Attributs, talents et pouvoir ultime', 'Attributes, talents and ultimate power'], 0, () => { closeAll(); attrOpen(); }],
+      ['journal', 'book', ['Journal du héros', 'Hero journal'], ['Niveau, rang, maîtrise et prochaines étapes', 'Level, rank, mastery and next steps'], 0, () => { closeAll(); go('ghero'); }],
       ['gear', 'user', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
       ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],
       ['storage', 'store', ['Coffre', 'Chest'], ['Matériaux, potions et objets du sac', 'Materials, potions and bag items'], 1],
