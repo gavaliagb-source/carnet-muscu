@@ -973,7 +973,7 @@ function gHeroSum() { // Statut + la prochaine chose à faire (une seule), coll�
       <div class="ghlv">${rkBadgeH(hu.rk, 'rkbig ghrk')}<div><small>${T('Niveau', 'Level')}</small><b>${hu.lvl}</b></div></div>
       <b class="ghname">${k ? esc(clsTitle(k)) : esc(hu.title)}</b>
       ${gBar(pct, `linear-gradient(90deg,var(--accent),${hu.col})`)}<small class="ghxp">${gFmt(hu.cur)} / ${gFmt(hu.need)} XP${nx ? ` · ${T(`niv. ${nx[1]} : ${nx[0].map(k => UNL_NAME[k][0]).join(' et ')}`, `lv. ${nx[1]}: ${nx[0].map(k => UNL_NAME[k][1]).join(' and ')}`)}` : ''}</small></div>
-    <div class="ghart">${k ? pclImg(k, 150) : ''}</div><span class="gmore">${CHEV}</span></div>${next}</div>`;
+    <div class="ghart">${k ? pclImg(k, 225, undefined, undefined, true) : ''}</div><span class="gmore">${CHEV}</span></div>${next}</div>`;
 }
 function gQuestSum() {
   const q = dailyQuest(), dg = weekDungeon(), bo = monthBoss(), pen = questPenalty(), pc = (a, b) => Math.round(a / Math.max(1, b) * 100);

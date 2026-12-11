@@ -2,7 +2,7 @@
 
 ## Fichiers clés
 - `index.html` « Système de chasseur (niveau, rang, XP) » : `hunter()`, `HRANKS`.
-- `index.html` « Classes (v9.93) », « Classe du joueur » : `clsCur()`, `pclMast()`, portraits `cls/`.
+- `index.html` « Classes (v9.93) », « Classe du joueur » : `clsCur()`, `pclMast()` ; portraits (Phase 6, 12.39.0) : `pclImg(k, sz, look, maîtrise, full)` lit `hero/b/<classe>-<m|f>[-v].webp` (buste 512²) ou, avec `full`, `hero/<…>.webp` (en pied 768 × 1152) ; `pclArt(k, look, teint)`, `PCL_ART` = numéro de l'image sans suffixe, teint `S.settings.skin` (0 = d'origine, 1 clair, 2 moyen, 3 foncé ; choix « Teint » dans `attrOpen`, action `at-skin`). Anciens portraits `cls/` plus utilisés, à retirer.
 - `index.html` « Arbre du héros (9.190) » : attributs, talents, pouvoir ultime (`attrOpen()`, `ATTR`).
 - `index.html` « Arbre de talents de classe », « Pouvoirs de classe », « Histoire de classe ».
 - `index.html` « Équipement (Phase 3.0) » (`eqCur`, `eqOpen` → écran Équipement) ; images `wp/` (trophées). Depuis la 12.19 : éclats = `S.mats.ore` (`fgLeft()`, `matAdd`), niveau d'arme = `S.inv.weapons[nom].lv` (`fgLv`), arme équipée = `S.inv.equipped.weapon`, Pierres d'âme (ex-Pierres d'oubli) = `S.mats.soulStone`. 12.20 : la Forge du Village plafonne l'amélioration (`fgCap`) et chaque niveau coûte aussi de l'Or (`fgGold`) ; le niveau d'une arme garde ses Runes (`S.inv.weapons[nom] = {lv, runes}`).
