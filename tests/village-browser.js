@@ -30,7 +30,7 @@ async function page0(browser, village, lang = 'fr') {
   return {page, errors};
 }
 /* 3.0b : un bâtiment s'ouvre en vue intérieure ; un poste ouvre son panneau du bas (#vlst) */
-const open = async (page, id) => { await page.evaluate(() => { closeAll(); if (cur().v !== 'village') { setRoot('village'); render(); } }); await page.locator(`#app .vlhit[data-id="${id}"]`).click({position: {x: 8, y: 8}, force: true}); await page.locator(`#app .intw[data-b="${id}"]`).waitFor(); };
+const open = async (page, id) => { await page.evaluate(() => { closeAll(); if (cur().v !== 'village') { setRoot('village'); render(); } }); await (id === 'barnabe' ? page.locator('#app .vlpin.barn').click() : page.locator(`#app .vlhit[data-id="${id}"]`).click({position: {x: 8, y: 8}, force: true})); await page.locator(`#app .intw[data-b="${id}"]`).waitFor(); };
 const st = async (page, id, k) => { await open(page, id); await page.locator(`#app .intile[data-k="${k}"]`).click(); await page.locator(`#vlst [data-st="${k}"]`).waitFor(); };
 
 (async () => {
@@ -174,7 +174,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.locator('#app .vlpin[data-id="runes"]').click();
     /* 3.0b : niveau 0 = intérieur en ruines (postes à construire), bouton de construction */
     await page.locator('#app .intw[data-b="runes"][data-s="0"]').waitFor();
-    assert.equal(await page.locator('#app .intile.off').count(), 3, 'tous les postes attendent la construction');
+    assert.equal(await page.locator('#app .intile.off').count(), 4, 'tous les postes attendent la construction');
     await page.locator('#app .inup[data-act="vl-up"]').click();
     const sheet = page.locator('#vlb');
     await sheet.waitFor();
@@ -240,8 +240,25 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     for (const i of shop) await page.locator(`#vlst [data-act="vl-buy"][data-i="${i}"]`).click();
     const inv = await page.evaluate(() => ({n: RuneliftV2.itemsOf(S).length, eq: {...S.inv.equipped}, b: S.fshop.b.slice().sort()}));
     assert.equal(inv.n, 4); assert.deepEqual(inv.b, [0, 1, 2, 3]);
-    assert.ok(inv.eq.armor && inv.eq.ring && inv.eq.weapon, 'un objet acheté s’équipe s’il n’y a rien dans l’emplacement');
+    assert.ok(inv.eq.armor && inv.eq.weapon && !inv.eq.ring, 'un objet acheté s’équipe s’il n’y a rien dans l’emplacement ; la Forge ne vend plus d’anneau');
     assert.equal(await page.locator('#vlst [data-act="vl-buy"]').count(), 0, 'chaque objet s’achète une fois');
+    /* 3.5 : vitrine de l'Atelier (anneau + Gemmes) et pièce rare de Barnabé */
+    await page.evaluate(() => { S.gold = 50000; S.mats.herb = 500; save(); });
+    await st(page, 'runes', 'shop');
+    const ash = await page.evaluate(() => RuneliftV2.atelierShop(S, wkKey(new Date()), hunter().lvl).map(o => [o.i, o.kind]));
+    assert.deepEqual(ash.map(x => x[1]), ['ring', 'ring', 'gem', 'gem'], 'Atelier niv. 3 : 2 anneaux, Gemme Commune et Rare');
+    for (const [i] of ash) await page.locator(`#vlst [data-act="vl-abuy"][data-i="${i}"]`).click();
+    assert.equal(await page.locator('#vlst [data-act="vl-abuy"]').count(), 0);
+    assert.ok(await page.evaluate(() => !!S.inv.equipped.ring && S.ashop.b.length === 4));
+    await page.evaluate(() => closeAll());
+    await page.evaluate(() => { closeAll(); setRoot('village'); render(); });
+    await page.locator('#app .vlpin.barn').click();
+    await page.locator('#app .intile[data-k="rare"]').click();
+    const n1 = await page.evaluate(() => RuneliftV2.itemsOf(S).length);
+    await page.locator('#vlst [data-act="vl-bbuy"]').click();
+    assert.equal(await page.evaluate(() => RuneliftV2.itemsOf(S).length), n1 + 1);
+    assert.equal(await page.locator('#vlst [data-act="vl-bbuy"]').count(), 0, 'un seul exemplaire par semaine');
+    await page.evaluate(() => { closeAll(); for (const k of Object.keys(S.inv)) if (k.startsWith('rune_')) delete S.inv[k]; save(); });
     await st(page, 'forge', 'upgrade');
     const up = page.locator('#vlst [data-act="vl-iup"]').first(), upId = await up.getAttribute('data-id');
     await up.click();

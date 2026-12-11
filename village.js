@@ -292,7 +292,13 @@ const Village = (() => {
   }
 
   /* ---------- Intérieurs (3.0b) : chaque bâtiment s'ouvre en vue plein écran (interiors.js) ; ses postes affichent les sections ci-dessous ---------- */
-  const BUILD_FN = {house, forge, alchemy, runes, sanctuary, refuge, monument};
+  /* Phase 3.5 : la pièce rare de Barnabé (1 objet Rare ou mieux par semaine) */
+  function barnabe() {
+    const wk = wkKey(new Date()), o = V2.barnabeItem(wk, heroLv()), sold = S.bshop && S.bshop.w === wk && S.bshop.b, full = V2.itemsOf(S).length >= V2.BAG_MAX, ok = afford(o.price) && !full;
+    const it = row(gArt(o.it, 44), `${esc(Gear.name(o.it))} ${Gear.tag(o.it)}`, esc([Gear.typeLine(o.it), ...Gear.fxLines(o.it)].join(' · ')), sold ? `<span class="small muted">${T('Acheté', 'Bought')}</span>` : `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-bbuy" ${ok ? '' : 'disabled'}>${costTxt(o.price)}</button>`, true);
+    return {rare: sec(T('Pièce rare de la semaine', 'This week’s rare find'), `<p class="small muted vlp0">${T('« Trouvé au bout du monde, garanti Rare ou mieux. Un seul exemplaire, et je repars lundi. »', '“Found at the end of the world, Rare or better guaranteed. Only one, and I leave on Monday.”')}</p>${it}`, 'sparkles')};
+  }
+  const BUILD_FN = {house, forge, alchemy, runes, sanctuary, refuge, monument, barnabe};
   const station = (id, k) => { const f = BUILD_FN[id]; if (!f) return ''; const o = f(); return o[k] || ''; };
   function open(id) {
     if (busy.id || (!V2.VB[id] && id !== 'barnabe')) return;
@@ -386,7 +392,7 @@ const Village = (() => {
       : `<p class="small muted vlp0">${T('Rien à recycler : l’équipement porté ne se recycle pas.', 'Nothing to recycle: worn gear can’t be recycled.')}</p>`) : `<p class="small muted vlp0">${T('Le recyclage s’ouvre au niveau 2 de la Forge.', 'Recycling opens at Forge level 2.')}</p>`;
     return {upgrade: sec(T('Améliorer', 'Upgrade'), `<p class="small muted vlp0">${T(`Chaque niveau coûte des éclats de forge et de l’Or. Ta Forge permet jusqu’à +${F.forgeCap}${F.forgeDisc ? ', 20 % moins cher' : ''}.`, `Each level costs forge shards and Gold. Your Forge allows up to +${F.forgeCap}${F.forgeDisc ? ', 20% cheaper' : ''}.`)}</p>${worn}<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T('Tout l’équipement', 'All gear')}</button>`, 'hammer')
       , craft: sec(T('Fabrication', 'Crafting'), craft, 'sparkles')
-      , shop: sec(T('Boutique de la semaine', 'This week’s shop'), `<p class="small muted vlp0">${T('Nouveau choix chaque lundi. Chaque objet s’achète une fois.', 'New picks every Monday. Each item can be bought once.')}</p>${shopRows}`, 'store')
+      , shop: sec(T('Boutique de la semaine', 'This week’s shop'), `<p class="small muted vlp0">${T('Armes et armures, nouveau choix chaque lundi. Chaque objet s’achète une fois. Les anneaux sont à l’Atelier des Gemmes.', 'Weapons and armour, new picks every Monday. Each item can be bought once. Rings are at the Gem Workshop.')}</p>${shopRows}`, 'store')
       , recycle: sec(T('Recyclage', 'Recycling'), recy, 'recycle')};
   }
 
@@ -434,7 +440,16 @@ const Village = (() => {
       : (gemStock().filter(x => V2.nextGem(x.r) != null).map(x => { const c = V2.fuseCost(x.r), nx = V2.nextGem(x.r), on = x.n >= V2.GEM_FUSE_N && afford(c) && V2.gemCount(S, x.k, nx) < V2.GEM_MAX;
         return row(art('gem', 36), `${esc(T(...V2.RUNES[x.k].n))} ${Gear.gemTag(x.r)} <small class="muted">×${x.n}</small>`, T(`${V2.GEM_FUSE_N} → 1 ${Gear.gemName(x.k, nx)}`, `${V2.GEM_FUSE_N} → 1 ${Gear.gemName(x.k, nx)}`), `<button class="btn sm${on ? ' primary' : ''}" data-act="vl-fuse" data-k="${V2.gemKey(x.k, x.r)}" ${on ? '' : 'disabled'}>${c.gold} ${goldIc(12)}</button>`); }).join('')
         || `<p class="small muted vlp0">${T(`Il faut ${V2.GEM_FUSE_N} Gemmes identiques (même sorte, même rareté).`, `You need ${V2.GEM_FUSE_N} identical Gems (same kind, same rarity).`)}</p>`);
-    return {sockets: sec(w ? T(`Arme : ${esc(w.name)}`, `Weapon: ${esc(w.name)}`) : T('Arme', 'Weapon'), sockets + `<h4 class="vlh4">${T('Tes Gemmes', 'Your Gems')}</h4>` + stock, 'sword'),
+    /* Phase 3.5 : vitrine de la semaine (anneaux + Gemmes) */
+    const wk = wkKey(new Date()), got = S.ashop && S.ashop.w === wk && Array.isArray(S.ashop.b) ? S.ashop.b : [], bagFull = V2.itemsOf(S).length >= V2.BAG_MAX;
+    const shopRows = V2.atelierShop(S, wk, heroLv()).map(o => {
+      const sold = got.includes(o.i), ok = afford(o.price) && (o.kind === 'gem' ? V2.gemCount(S, o.g.k, o.g.r) < V2.GEM_MAX : !bagFull);
+      const btn = sold ? `<span class="small muted">${T('Acheté', 'Bought')}</span>` : `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-abuy" data-i="${o.i}" ${ok ? '' : 'disabled'}>${costTxt(o.price)}</button>`;
+      return o.kind === 'ring' ? row(gArt(o.it, 36), `${esc(Gear.name(o.it))} ${Gear.tag(o.it)}`, esc([Gear.typeLine(o.it), ...Gear.fxLines(o.it)].join(' · ')), btn, true)
+        : row(art('gem', 36), `${esc(T(...V2.RUNES[o.g.k].n))} ${Gear.gemTag(o.g.r)}`, esc(runeFxText(o.g.k, Math.max(1, F.runePow) * V2.GEM_M[o.g.r])), btn);
+    }).join('');
+    return {shop: sec(T('Vitrine de la semaine', 'This week’s display'), `<p class="small muted vlp0">${T('Anneaux et Gemmes, nouveau choix chaque lundi. Chaque article s’achète une fois.', 'Rings and Gems, new picks every Monday. Each one can be bought once.')}</p>${shopRows}`, 'store'),
+      sockets: sec(w ? T(`Arme : ${esc(w.name)}`, `Weapon: ${esc(w.name)}`) : T('Arme', 'Weapon'), sockets + `<h4 class="vlh4">${T('Tes Gemmes', 'Your Gems')}</h4>` + stock, 'sword'),
       cut: sec(T('Tailler', 'Cut'), `<p class="small muted vlp0">${T(`Gemmes Communes dès le niveau 1, Rares dès le niveau ${V2.GEM_RARE_LV}. Épiques et Légendaires : butin du Donjon et du raid, ou fusion.`, `Common Gems from level 1, Rare from level ${V2.GEM_RARE_LV}. Epic and Legendary: Dungeon and raid loot, or fusion.`)}</p>${cutRows}`, 'gem'),
       fuse: sec(T('Fusion', 'Fusion'), fuse, 'sparkles')};
   }
@@ -550,6 +565,21 @@ const Village = (() => {
         pay(o.price); S.fshop.b.push(o.i); const got = Gear.give({...o.it, at: Date.now()}, ['de la Forge', 'from the Forge']);
         if (got && got.id && !I.equipped[V2.slotOf(o.it)]) I.equipped[V2.slotOf(o.it)] = got.id;
         RC = {}; refresh('forge'); confetti(50); break;
+      }
+      case 'vl-abuy': {
+        const wk = wkKey(new Date()), o = V2.atelierShop(S, wk, heroLv()).find(x => x.i === +b.dataset.i); if (!o) break;
+        if (!(S.ashop && S.ashop.w === wk && Array.isArray(S.ashop.b))) S.ashop = {w: wk, b: []};
+        if (S.ashop.b.includes(o.i) || !afford(o.price)) break;
+        if (o.kind === 'gem') { const key = 'rune_' + V2.gemKey(o.g.k, o.g.r); if ((+I[key] || 0) >= V2.GEM_MAX) break; pay(o.price); I[key] = (+I[key] || 0) + 1; toast(T(`${Gear.gemName(o.g.k, o.g.r)} achetée`, `${Gear.gemName(o.g.k, o.g.r)} bought`)); }
+        else { if (V2.itemsOf(S).length >= V2.BAG_MAX) break; pay(o.price); const got = Gear.give({...o.it, at: Date.now()}, ['de l’Atelier', 'from the Workshop']); if (got && got.id && !I.equipped.ring) I.equipped.ring = got.id; }
+        S.ashop.b.push(o.i); try { sfx('orb'); } catch (e) {} RC = {}; refresh('runes'); break;
+      }
+      case 'vl-bbuy': {
+        const wk = wkKey(new Date()), o = V2.barnabeItem(wk, heroLv());
+        if ((S.bshop && S.bshop.w === wk && S.bshop.b) || !afford(o.price) || V2.itemsOf(S).length >= V2.BAG_MAX) break;
+        pay(o.price); S.bshop = {w: wk, b: 1};
+        const got = Gear.give({...o.it, at: Date.now()}, ['de Barnabé', 'from Barnabé']), sl = V2.slotOf(o.it); if (got && got.id && !I.equipped[sl]) I.equipped[sl] = got.id;
+        RC = {}; refresh('barnabe'); confetti(60); break;
       }
       case 'vl-brew': {
         const r = V2.RECIPES.find(x => x.id === id), L = lv('alchemy'); if (!r || L < r.lv) break;

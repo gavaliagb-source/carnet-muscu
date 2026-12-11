@@ -188,3 +188,21 @@ test('Phase 3.4 : Gemmes en 4 raretés, retrait au dé, fusion, butin', () => {
   assert.equal(V2.rollGem(() => 0, V2.GEM_LOOT.raid).r, 2, 'raid : jamais de Commune');
   assert.ok(V2.RECIPES.some(x => x.id === 'soil'));
 });
+
+test('Phase 3.5 : Forge = armes et armures, Atelier = anneaux et Gemmes, pièce rare de Barnabé, objets des coffres', () => {
+  const S = v => ({village: v});
+  const fg = V2.forgeItems(S({forge: 5}), '2026-W50', 20);
+  assert.ok(fg.length === 4 && fg.every(o => ['weapon', 'armor'].includes(V2.slotOf(o.it))));
+  assert.deepEqual(V2.atelierShop(S({runes: 0}), 'w', 10), []);
+  const a1 = V2.atelierShop(S({runes: 1}), 'w', 10), a5 = V2.atelierShop(S({runes: 5}), 'w', 10);
+  assert.deepEqual(a1.map(o => o.kind), ['ring', 'gem']);
+  assert.ok(a1.filter(o => o.kind === 'ring').every(o => V2.slotOf(o.it) === 'ring'));
+  assert.deepEqual(a5.filter(o => o.kind === 'gem').map(o => o.g.r), [0, 2, 3]);
+  assert.equal(a5.filter(o => o.kind === 'ring').length, 3);
+  assert.deepEqual(V2.atelierShop(S({runes: 3}), 'w', 10), V2.atelierShop(S({runes: 3}), 'w', 10), 'même vitrine toute la semaine');
+  assert.ok(new Set(a5.map(o => o.i)).size === a5.length);
+  for (let w = 0; w < 30; w++) { const b = V2.barnabeItem('w' + w, 12); assert.ok(b.it.r >= 2 && b.price.gold > 150 && !b.it.cu); }
+  assert.equal(V2.CHEST_GEAR_P, 1 / 8);
+  assert.ok(V2.CHEST_GEAR.every(w => w.length === 5));
+  assert.ok(V2.CHEST_GEAR[3][4] > V2.CHEST_GEAR[0][4]);
+});

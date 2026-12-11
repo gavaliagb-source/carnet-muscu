@@ -30,6 +30,7 @@ const Interiors = (() => {
       ['recipes', 'flask', ['Alambic', 'Alembic'], ['Potions et élixirs contre des herbes', 'Potions and elixirs for herbs'], 1]
     ],
     runes: [
+      ['shop', 'store', ['Vitrine', 'Display case'], ['Anneaux et Gemmes de la semaine', 'This week’s rings and Gems'], 1],
       ['sockets', 'gem', ['Établi de sertissage', 'Setting bench'], ['Sertir ou retirer les Gemmes de ton arme', 'Set or remove your weapon’s Gems'], 1],
       ['cut', 'diamond', ['Meule', 'Grinding wheel'], ['Tailler des Gemmes', 'Cut Gems'], 1],
       ['fuse', 'sparkles', ['Creuset', 'Crucible'], ['Fusionner 3 Gemmes identiques', 'Fuse 3 identical Gems'], 4]
@@ -47,7 +48,8 @@ const Interiors = (() => {
       ['bonus', 'diamond', ['Reliquaire', 'Reliquary'], ['Cœurs de raid et bonus du Monument', 'Raid cores and Monument bonus'], 1]
     ],
     barnabe: [
-      ['stall', 'store', ['Étal de Barnabé', 'Barnabé’s stall'], ['Ses objets de la semaine', 'His items this week'], 0, () => { closeAll(); shopOpen(); }]
+      ['stall', 'store', ['Étal de Barnabé', 'Barnabé’s stall'], ['Potions, coffres et objets du sac', 'Potions, chests and bag items'], 0, () => { closeAll(); shopOpen(); }],
+      ['rare', 'sparkles', ['Pièce rare', 'Rare find'], ['1 objet Rare ou mieux par semaine', '1 Rare or better item each week'], 0]
     ]
   };
   const isBarn = id => id === 'barnabe';

@@ -73,6 +73,14 @@ async function main() {
     assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem(KEY)).chests.find(c => c.id === 'second').dice));
     await page.locator('#chesto .chbox').click();
     assert.equal(await dismiss.isVisible(), false);
+    /* 3.5 : un coffre de séance sur 8 contient un objet d'équipement (mode Aventure), tiré à l'ouverture */
+    await page.evaluate(() => { document.getElementById('chesto').remove(); S.settings.game = true; S.chests.push({id: 'gear', rar: 3, open: false, gi: 1, gold: 10}); });
+    const items0 = await page.evaluate(() => RuneliftV2.itemsOf(S).length);
+    await page.evaluate(() => chestOpen('gear'));
+    await page.locator('#chesto .chbox').click();
+    await page.getByText('Rangé dans ton équipement').waitFor();
+    assert.equal(await page.evaluate(() => RuneliftV2.itemsOf(S).length), items0 + 1);
+    assert.ok(await page.evaluate(() => !!S.chests.find(c => c.id === 'gear').gear));
 
     await page.evaluate(() => {
       document.getElementById('chesto').remove();

@@ -69,3 +69,6 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Postes : `sockets` (emplacements de l'arme + stock « Tes Gemmes », Sertir `vl-rset`), `cut` (Commune ; Rare dès niv. 3, ×3 le prix ; `vl-rcut` avec la clé de Gemme), `fuse` (Creuset, niv. 4 : 3 identiques → rareté suivante, `vl-fuse`).
 - Retrait : `vl-runset` ouvre `gemOff(i)` (fenêtre `#vlgem`) ; `vl-gemoff` data-m `oil` (Huile, sans dé) ou `dice` (Or payé, résultat tiré puis animé avec `dice3d`/`roll3d` d'`index.html`, relance d'un échec dès l'Atelier 3) ; casse = `gemShards` rendus.
 - Huile de sertissage : recette `soil` (Alchimiste niv. 2), objet `INV.soil` dans `index.html`.
+
+## Boutiques (3.5, 12.30.0)
+- Forge : `forgeItems` = armes et armures seulement. Atelier : poste `shop` (Vitrine), `atelierShop` (anneaux selon `ATELIER_RINGS`, Gemmes `GEM_PRICE`), achat `vl-abuy`, suivi `S.ashop = {w, b}`. Barnabé : poste `rare` (`BUILD_FN.barnabe`, `barnabeItem`, `vl-bbuy`, `S.bshop = {w, b}`). Alchimiste : recettes (potions, Huile de sertissage).

@@ -25,3 +25,6 @@
 - Une seule monnaie : ne pas réintroduire de fragments ni une seconde devise. Les matériaux (`S.mats` : `ore`, `wood`, `herb`, `raidCore`, `soulStone`) ne s'achètent pas : ils viennent des activités (12.19), et se voient dans le Sac (`matsRow()`).
 - Ne jamais écrire « gratuit » comme promesse.
 - Phase 3 (12.23.0) : revendre un objet d'équipement rend de l'Or (`sellValue`, `goldAdd(null, n)`) ; le recyclage rend des matériaux, jamais de l'Or. Les matériaux ne s'achètent toujours pas.
+
+## Objets dans les coffres de séance (3.5, 12.30.0)
+- `chestRoll` : en mode Aventure, 1 coffre sur 8 reçoit `gi: 1`. À l'ouverture (`chestOpen`, pas pour un coffre vide après un dé raté), un objet est tiré avec `RuneliftV2.CHEST_GEAR[rareté finale]` et donné par `Gear.give` ; gardé dans `c.gear` (affiché dans le contenu).

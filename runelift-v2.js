@@ -592,10 +592,33 @@
   function forgeItems(s, week, heroLevel) {
     const F = lvOf(s, 'forge'), n = SHOP_SIZE[F]; if (!n) return [];
     return Array.from({length: n}, (_, i) => {
-      const rng = seeded(`${week}|${F}|${i}`), it = rollItem(rng, {slot: ['weapon', 'armor', 'ring', 'weapon'][i % 4], il: Math.max(1, int(heroLevel)), weights: LOOT.craft[F], now: 0});
+      /* Phase 3.5 : la Forge vend armes et armures ; les anneaux sont à l'Atelier des Gemmes */
+      const rng = seeded(`${week}|${F}|${i}`), it = rollItem(rng, {slot: ['weapon', 'armor', 'weapon', 'armor'][i % 4], il: Math.max(1, int(heroLevel)), weights: LOOT.craft[F], now: 0});
       return {i, it, price: {gold: 40 + 3 * sellValue(it), ore: 10 + 2 * int(it.il)}};
     });
   }
+  /* Phase 3.5 : boutique de l'Atelier des Gemmes (anneaux + Gemmes), renouvelée chaque lundi. Gemme : Commune, Rare dès le niv. 3,
+     Épique au niv. 5 ; plus chère que la taille, mais sans matériaux. */
+  const ATELIER_RINGS = [0, 1, 1, 2, 2, 3], GEM_PRICE = {0: 160, 2: 420, 3: 900};
+  function atelierShop(s, week, heroLevel) {
+    const L = lvOf(s, 'runes'); if (!L) return [];
+    const out = Array.from({length: ATELIER_RINGS[L]}, (_, i) => {
+      const it = rollItem(seeded(`at|${week}|${L}|${i}`), {slot: 'ring', il: Math.max(1, int(heroLevel)), weights: LOOT.craft[L], now: 0});
+      return {i, kind: 'ring', it, price: {gold: 40 + 3 * sellValue(it), herb: 8 + int(it.il)}};
+    });
+    const ks = Object.keys(RUNES), gem = r => { const rng = seeded(`atg|${week}|${r}`); return {k: ks[Math.floor(rng() * ks.length)], r}; };
+    for (const r of [0, ...(L >= GEM_RARE_LV ? [2] : []), ...(L >= 5 ? [3] : [])]) out.push({i: 10 + r, kind: 'gem', g: gem(r), price: {gold: GEM_PRICE[r]}});
+    return out;
+  }
+  /* Phase 3.5 : la pièce rare de Barnabé (1 par semaine, Rare ou mieux, payée en Or) */
+  const BARN_W = [0, 0, 62, 32, 6];
+  function barnabeItem(week, heroLevel) {
+    const it = rollItem(seeded(`barn|${week}`), {il: Math.max(1, int(heroLevel)) + 2, weights: BARN_W, now: 0});
+    return {it, price: {gold: 150 + 5 * sellValue(it)}};
+  }
+  /* Phase 3.5 : 1 coffre de séance sur 8 contient un objet ; sa rareté suit celle du coffre (Commun → Légendaire) */
+  const CHEST_GEAR_P = 1 / 8;
+  const CHEST_GEAR = [[60, 30, 9, 1, 0], [42, 36, 17, 5, 0], [25, 35, 27, 11, 2], [10, 28, 34, 21, 7]];
   /* Liste à plat des objets possédés (sans les armes de l'Arsenal) */
   function itemsOf(s) {
     const I = obj(s.inv) ? s.inv : {}, out = [];
@@ -691,7 +714,7 @@
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0; return {gold: Math.round(r.gold * (1 - d)), herb: Math.round(r.herb * (1 - d))}; };
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
-    gemSlots, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
+    gemSlots, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,
