@@ -39,9 +39,8 @@ async function main() {
     assert.equal(await sheet.locator('.cpsrc2').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 2);
     assert.equal(await sheet.locator('.cpsrc2 [data-heart-source]').count(), 5);
     assert.match(await sheet.locator('[data-heart-source="wo"]').textContent(), /Validé/);
-    const ranks = sheet.locator('.cprank');
-    assert.equal(await ranks.count(), 3);
-    assert.deepEqual(await ranks.evaluateAll(items => items.map(r => r.dataset.state)), ['active', 'locked', 'locked']);
+    /* 5.2 : plus de pouvoirs de raid dans la fiche du familier */
+    assert.equal(await sheet.locator('.cprank').count(), 0);
     const footerBefore = await footer.boundingBox();
     await content.evaluate(el => { el.scrollTop = el.scrollHeight; });
     assert.ok(await content.evaluate(el => el.scrollTop > 0));
