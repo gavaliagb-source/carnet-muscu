@@ -328,6 +328,12 @@ service cloud.firestore {
         allow read, delete: if isMe(uid) || (signedIn() && (guild(gid).owner == request.auth.uid || request.auth.uid in guild(gid).get('of', [])));
       }
 
+      // Raid aux 5 dés (v11, Phase 5.1) : un assaut = une écriture ; seul l'auteur change sa ligne (a + 1, dégâts plafonnés)
+      match /raid11/{week} {
+        allow get: if isGuildMember(gid);
+        allow create, update: if isGuildMember(gid) && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && raid11Ok(week);
+      }
+
       match /raidWeeks/{week} {
         allow get: if isGuildMember(gid);
         allow create, update: if isGuildMember(gid) && d().keys().hasOnly(['state', 'lastActor']) && raidWeek(week, gid + '/' + week);
@@ -341,6 +347,25 @@ service cloud.firestore {
         allow delete: if isMe(uid) || (signedIn() && (guild(gid).owner == request.auth.uid
           || (request.auth.uid in guild(gid).get('of', []) && uid != guild(gid).owner && !(uid in guild(gid).get('of', [])))));
       }
+    }
+    // Raid aux 5 dés : contrôle d'un assaut (create = premier assaut de la semaine dans la guilde)
+    function raid11Ok(week) {
+      let me = request.auth.uid;
+      let n = d();
+      let o = resource == null ? {'hp': n.mx, 'mx': n.mx, 'b': n.b, 'p': {}} : old();
+      let before = o.p.get(me, {'d': 0, 'a': 0});
+      let after = n.p[me];
+      return n.keys().hasOnly(['v', 'wk', 'b', 'hp', 'mx', 'p', 'la', 'at'])
+        && n.v == 11 && n.wk == week && n.la == me && n.at == request.time
+        && n.b is int && n.b >= 0 && n.b <= 5 && n.mx is int && n.mx >= 5000 && n.mx <= 60000
+        && n.mx == o.mx && n.b == o.b && n.p.size() <= 20
+        && n.p.diff(o.p).affectedKeys().hasOnly([me])
+        && after.keys().hasOnly(['n', 'd', 'a', 't']) && str(after.n, 24)
+        && after.a is int && after.a == before.a + 1 && after.a <= 60
+        && after.d is int && after.d >= before.d && after.d - before.d <= 4000
+        && n.hp is int && n.hp == math.max(0, o.hp - (after.d - before.d))
+        && after.t == request.time
+        && (!('t' in before) || request.time > before.t + duration.value(20, 's'));
     }
     function memberDoc(gid, uid) {
       return isMe(uid) && !(request.auth.uid in guild(gid).get('ban', []))
