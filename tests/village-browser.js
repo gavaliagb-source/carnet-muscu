@@ -317,7 +317,8 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     const loaded = await page.evaluate(() => [S.inv.presets.p1, {...S.inv.equipped}, compSt().act]);
     assert.equal(loaded[2], 'ours'); assert.equal(loaded[1].armor, loaded[0].a); assert.equal(loaded[1].weapon, loaded[0].w);
     assert.equal(await page.locator('#vlst [data-act="vl-psave"]').count(), 2, 'Maison niveau 2 : 2 builds');
-    /* Atelier : tailler, sertir, retirer ; effet au Donjon */
+    /* Atelier : tailler, sertir, retirer ; effet au Donjon (stock vidé : le butin du Donjon plus haut peut donner une Gemme au hasard) */
+    await page.evaluate(() => { for (const k of Object.keys(S.inv)) if (k.startsWith('rune_')) delete S.inv[k]; save(); });
     await st(page, 'runes', 'cut');
     await page.locator('#vlst [data-act="vl-rcut"][data-k="crit"]').click();
     await st(page, 'runes', 'sockets');
