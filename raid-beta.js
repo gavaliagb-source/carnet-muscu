@@ -498,6 +498,7 @@ function raidBetaAccept(c, raw) {
 }
 
 function raidBetaObserve(view) {
+  if (typeof raid11On === 'function' && raid11On()) { if (raidBetaWatch) raidBetaWatch.stop(); raidBetaWatch = null; return; } /* 5.2 : ancien raid sans écoute */
   const c = (view === 'graid' || view === 'gchat') && raidBetaContext(wkKey(new Date()));
   const key = c && !c.local && fbMe() && document.visibilityState === 'visible' ? raidBetaKey(c) : '';
   if (raidBetaWatch?.key === key) return;

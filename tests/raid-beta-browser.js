@@ -412,7 +412,7 @@ async function main() {
     assert.deepEqual(rewards.gold, [50]);
     assert.deepEqual(rewards.chests, [[1,0],[2,0],[3,0],[1,0]].slice(0, final.tier - 1));
     assert.equal(rewards.force, 70);
-    assert.match(rewards.shop, /\+5 raid energy/);
+    assert.match(rewards.shop, /\+2 raid energy/);
     assert.match(rewards.guard, /inactivity counterattack/);
     await solo.evaluate(() => {
       closeAll();
@@ -435,10 +435,7 @@ async function main() {
     assert.equal(chestLoot.gained, 16);
     assert.equal(chestLoot.energy, 2);
     assert.ok(chestLoot.gold >= 290 && chestLoot.gold <= 385);
-    await solo.evaluate(() => { closeAll(); labSel = {sp: 'panda', bl: 4, mood: 'sleep'}; labOpen(); });
-    const activePower = solo.locator('[data-comp-raid] .cprank[data-state="active"]');
-    assert.equal(await activePower.count(), 1);
-    assert.equal(await activePower.getAttribute('data-rank'), '1');
+    /* 5.2 : les pouvoirs de raid des familiers ne s'affichent plus */
     await solo.close();
 
     const [alice, bob] = await Promise.all([setup(browser, 'alice'), setup(browser, 'bob')]);

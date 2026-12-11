@@ -69,8 +69,72 @@ test('même semaine, même joueur, même numéro : même hasard', () => {
 test('firestore.rules : raid11 lisible par les membres, écriture bornée', () => {
   const r = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
   assert.match(r, /match \/raid11\/\{week\}/);
-  assert.match(r, /after\.d - before\.d <= 4000/);
+  assert.match(r, /after\.d - before\.d <= \(brk \? 6000 : 4000\)/);
   assert.match(r, /n\.p\.diff\(o\.p\)\.affectedKeys\(\)\.hasOnly\(\[me\]\)/);
   assert.match(r, /duration\.value\(20, 's'\)/);
   assert.strictEqual(RD.ASSAULT_CAP, 4000);
+});
+
+/* ---------- 5.2 : Posture partagée et relais de statuts ---------- */
+test('Posture : se remplit, se brise à 100 pour 6 h, dégâts × 1,5 et plafond 6 000', () => {
+  let st = RD.empty('2026-12-07', 0, 4, 0);
+  st = RD.apply(st, 'u1', 'A', 800, 1000, {gain: 30});
+  assert.strictEqual(st.po, 30);
+  assert.ok(RD.validStep(RD.empty('2026-12-07', 0, 4, 0), st, 'u1'));
+  const before = {...st, po: 80};
+  const br = RD.apply(before, 'u2', 'B', 800, 50000, {gain: 30});
+  assert.strictEqual(br.po, 0);
+  assert.strictEqual(br.bt, 50000);
+  assert.ok(RD.validStep(before, br, 'u2'));
+  assert.ok(RD.broken(br, 50000 + RD.BREAK_MS - 1));
+  assert.ok(!RD.broken(br, 50000 + RD.BREAK_MS));
+  assert.strictEqual(RD.capFor(br, 60000), 6000);
+  /* brisé : la Posture ne bouge pas, 6 000 au plus */
+  const hit = RD.apply(br, 'u1', 'A', 9000, 80000, {gain: 40});
+  assert.strictEqual(hit.po, 0);
+  assert.strictEqual(hit.p.u1.d, 800 + 6000);
+  assert.ok(RD.validStep(br, hit, 'u1'));
+  /* tricher : gain trop gros, rupture trop tôt */
+  assert.ok(!RD.validStep(st, {...RD.apply(st, 'u1', 'A', 100, 70000), po: st.po + 50}, 'u1'));
+  assert.ok(!RD.validStep(st, {...RD.apply(st, 'u1', 'A', 100, 70000), po: 0, bt: 70000}, 'u1'));
+});
+
+test('Posture gagnée : dégâts et statuts laissés, bonus du Monument, plafond 46', () => {
+  assert.strictEqual(RD.postureGain(0, 0), 10);
+  assert.strictEqual(RD.postureGain(800, 0), 20);
+  assert.strictEqual(RD.postureGain(800, 2), 32);
+  assert.strictEqual(RD.postureGain(5000, 3), 40);
+  assert.strictEqual(RD.postureGain(5000, 3, .15), 46);
+});
+
+test('Relais : un par sorte, 6 h, seul l’auteur pose le sien', () => {
+  const st0 = RD.empty('2026-12-07', 0, 2, 0);
+  const st = RD.apply(st0, 'u1', 'A', 500, 1000, {gain: 10, left: ['poi', 'mar']});
+  assert.deepStrictEqual(RD.relays(st, 2000), ['poi', 'mar']);
+  assert.deepStrictEqual(RD.relays(st, 1000 + RD.RELAY_MS), []);
+  assert.ok(RD.validStep(st0, st, 'u1'));
+  const forged = {...RD.apply(st, 'u2', 'B', 500, 30000), rl: {...st.rl, ble: {u: 'u1', t: 30000}}};
+  assert.ok(!RD.validStep(st, forged, 'u2'), 'un relais au nom d’un autre est refusé');
+  const gone = {...RD.apply(st, 'u2', 'B', 500, 30000), rl: {}};
+  assert.ok(!RD.validStep(st, gone, 'u2'), 'un relais ne disparaît pas');
+});
+
+test('assaut avec relais et boss brisé : statuts au départ, dégâts × 1,5', () => {
+  const player = {...E.playerStats({level: 10, endurance: 10, critChance: 0, classKey: 'ms', weapon: 'n'}), baseDmg: 22, parry: 26};
+  const {combat: c} = RD.start(E, player, {week: '2026-12-07', uid: 'u1', n: 1, boss: 2, relays: ['poi', 'ble', 'mar'], broken: true});
+  assert.ok(c.enemy.poison > 0 && c.enemy.bleed > 0 && c.enemy.marked > 0);
+  assert.deepStrictEqual(RD.leftOf(c), ['poi', 'ble', 'mar']);
+  c.enemy.hp = c.enemy.maxHp - 1000;
+  assert.strictEqual(RD.damage(c), 1500);
+  c.enemy.hp = c.enemy.maxHp - 5000;
+  assert.strictEqual(RD.damage(c), 6000);
+});
+
+test('firestore.rules : Posture et relais contrôlés', () => {
+  const r = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
+  assert.match(r, /n\.po >= 0 && n\.po < 100/);
+  assert.match(r, /n\.po == 0 && op >= 54 && n\.bt == request\.time/);
+  assert.match(r, /brk \? 6000 : 4000/);
+  assert.match(r, /function raid11Relay/);
+  assert.strictEqual(RD.PO_MAX - RD.PO_CAP, 54);
 });

@@ -93,8 +93,44 @@ async function main() {
     assert.equal(doc.d.at, 'TS');
     assert.equal(doc.d.la, 'uid1');
 
+    /* 5.2 : Posture brisée et relais dans la transaction (heure du serveur) */
+    const doc2 = await page.evaluate(async () => {
+      const wk = wkKey(new Date()), store = {}, path = 'guilds/G1/raid11/' + wk, now = Date.now();
+      store[path] = {v: 11, wk, b: 0, hp: 9000, mx: 10000, la: 'uid2', at: now - 60000, po: 90, rl: {poi: {u: 'uid2', t: now - 1000}}, p: {uid2: {n: 'B', d: 1000, a: 1, t: now - 60000}}};
+      const ref = p => ({path: p, get: async () => ({exists: !!store[p], data: () => store[p]})});
+      const db = {collection: a => ({doc: b => ({collection: c => ({doc: d => ref(a + '/' + b + '/' + c + '/' + d)})})}), runTransaction: async fn => fn({get: r => r.get(), set: (r, v) => { store[r.path] = JSON.parse(JSON.stringify(v)); }})};
+      window.firebase = {firestore: Object.assign(() => db, {FieldValue: {serverTimestamp: () => 'TS'}})};
+      S.guild = {id: 'G1', me: 'uid1', mem: [{uid: 'uid1'}, {uid: 'uid2'}]};
+      const ok = await r11Submit(wk, 900, {gain: 20, left: ['ble']});
+      const st = r11State(wk);
+      return {ok, d: store[path], broken: RaidDice.broken(st), relays: RaidDice.relays(st)};
+    });
+    assert.ok(doc2.ok);
+    assert.equal(doc2.d.po, 0, 'Posture remise à 0');
+    assert.equal(doc2.d.bt, 'TS', 'rupture à l’heure du serveur');
+    assert.equal(doc2.d.rl.ble.u, 'uid1');
+    assert.equal(doc2.d.rl.ble.t, 'TS');
+    assert.equal(doc2.d.rl.poi.u, 'uid2', 'relais d’un autre recopié tel quel');
+    assert.ok(doc2.broken, 'boss brisé');
+    assert.deepEqual(doc2.relays.sort(), ['ble', 'poi']);
+    await page.evaluate(() => { closeAll(); render(); });
+    await page.waitForSelector('#app .r11po.brk');
+    assert.match(await page.locator('#app .r11po').innerText(), /brisé/);
+    assert.equal(await page.locator('#app .r11rl').count(), 2, '2 relais affichés');
+    /* l'assaut suivant part brisé, avec les relais */
+    const c2 = await page.evaluate(() => { const st = r11State(wkKey(new Date())); const {combat} = RaidDice.start(RogueEngine, RogueUI._sheet(), {week: st.wk, uid: 'uid1', n: 9, boss: st.b, relays: RaidDice.relays(st), broken: RaidDice.broken(st)}); return {brk: combat.raid11.broken, poi: combat.enemy.poison, ble: combat.enemy.bleed}; });
+    assert.ok(c2.brk && c2.poi > 0 && c2.ble > 0);
+
+    /* 5.2 : consommables de l'ancien raid remboursés, retirés du sac et du marchand */
+    const tac = await page.evaluate(() => { S.inv.oil = 2; S.inv.horn = 1; const g0 = S.gold; S.r11.tac = 0; raidTacRefund(); raidTacRefund();
+      return {gold: S.gold - g0, oil: S.inv.oil, shop: shopWeek().items.some(x => RaidFamiliars.hasItem(x.id)), bag: invRows().includes('Cor de')}; });
+    assert.equal(tac.gold, 2 * 50 + 60, 'remboursés une fois');
+    assert.equal(tac.oil, 0);
+    assert.equal(tac.shop, false, 'plus au marchand');
+    assert.equal(tac.bag, false, 'plus dans le sac');
+
     assert.deepEqual(errors, []);
-    console.log('Raid aux 5 dés · énergie, assaut de 3 tours, run du Donjon rendue, dégâts, butin unique, transaction de guilde');
+    console.log('Raid aux 5 dés · énergie, assaut de 3 tours, run du Donjon rendue, dégâts, butin unique, transaction de guilde, Posture brisée, relais, consommables retirés');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

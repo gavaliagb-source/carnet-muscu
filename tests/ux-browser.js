@@ -89,12 +89,13 @@ async function main() {
     const bag = page.locator('#potm');
     assert.match(await bag.locator('.potrow').filter({hasText: 'Parchemin de raid'}).textContent(), /×4\/3/);
     assert.match(await bag.locator('.potrow').filter({hasText: 'Fiole de chance'}).textContent(), /×7\/5/);
-    assert.equal(await bag.locator('[data-act="pot-fuse"][data-id="oil"]').isDisabled(), true);
-    assert.match(await bag.locator('[data-act="pot-fuse"][data-id="oil"]').textContent(), /Stock max/);
+    /* 5.2 : plus de consommables de raid (ni recette, ni sac, ni marchand) */
+    assert.equal(await bag.locator('[data-act="pot-fuse"][data-id="oil"]').count(), 0);
     await page.evaluate(() => { closeAll(); shopOpen(); });
     const shop = page.locator('#shopm');
-    const oil = shop.locator('.shit').filter({has: page.locator('[data-act="shop-ask"][data-id="oil"]')});
-    assert.equal(await oil.locator('.ibtn').count(), 1);
+    assert.equal(await shop.locator('[data-act="shop-ask"][data-id="oil"]').count(), 0);
+    const oil = shop.locator('.shit').filter({has: page.locator('[data-act="shop-ask"][data-id="scroll"]')});
+    assert.equal(await oil.count(), 1);
     assert.equal(await oil.locator('.shlore').evaluate(el => getComputedStyle(el).fontStyle), 'italic');
     assert.ok(await oil.locator('.sheffect').textContent());
     assert.equal(await oil.locator('[data-act="shop-ask"]').isDisabled(), true);

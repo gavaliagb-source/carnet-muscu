@@ -52,16 +52,9 @@ test('Le lien affiche la progression, les cinq sources et leur état quotidien',
   assert.match(bondHtml(250, 10, {col: '#7bc96f'}), /Limite du jour/);
 });
 
-test('Les trois cartes de raid reflètent les paliers et les pouvoirs déterminés par l’humeur', () => {
-  const {compRaidDetails, bondLv} = renderFunctions(['compRaidDetails', 'bondLv'], {RaidFamiliars});
-  const states = html => [...html.matchAll(/data-state="(\w+)"/g)].map(m => m[1]);
-  const pet = {st: 0, h: 20, sp: 'ours', mood: 'happy'};
-  assert.match(compRaidDetails(pet), /\+5 % de base/);
-  assert.deepEqual(states(compRaidDetails(pet)), ['active', 'locked', 'locked']);
-  assert.deepEqual(states(compRaidDetails({...pet, h: 250, mood: 'sleep'})), ['active', 'ready', 'ready']);
-  assert.deepEqual(states(compRaidDetails({...pet, h: 250, mood: 'sad'})), ['ready', 'ready', 'ready']);
-  assert.deepEqual(states(compRaidDetails({...pet, h: 250})), ['ready', 'active', 'active']);
-  assert.match(compRaidDetails({...pet, sp: 'fantome', h: 250}), /Embuscade spectrale/);
+test('5.2 : la fiche du familier ne montre plus de pouvoirs de raid', () => {
+  const {compRaidDetails} = renderFunctions(['compRaidDetails', 'bondLv'], {RaidFamiliars});
+  assert.equal(compRaidDetails({st: 0, h: 250, sp: 'ours', mood: 'happy'}), '');
 });
 
 test('Le sélecteur RPE affiche les notes du carnet et présélectionne la valeur enregistrée', () => {
