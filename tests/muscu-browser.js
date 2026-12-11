@@ -26,7 +26,8 @@ async function open(browser, w, h, doneToday = true) {
     S.routines = [R('ra', 'Push A', ['Développé couché incliné (Barre)', 'Butterfly', 'Élévation latérale (Haltères)', 'Dips', 'Extension triceps poulie', 'Développé militaire (Haltères)']),
       R('rb', 'Pull A', ['Tractions', 'Rowing assis', 'Oiseau', 'Curl incliné', 'Face pull']), R('rc', 'Jambes A', ['Hack squat (Machine)', 'Split squat bulgare', 'Leg extension', 'Leg curl', 'Mollets debout', 'Crunch poulie'])];
     S.folders = ['push pull leg'];
-    S.cycle = {on: true, order: ['ra', 'rb', 'rc'], days: [true, true, true, true, false, false, true]};
+    /* tous les jours actifs : le test ne dépend pas du jour de la semaine (avant, il échouait le vendredi en UTC, jour de repos) */
+    S.cycle = {on: true, order: ['ra', 'rb', 'rc'], days: [true, true, true, true, true, true, true]};
     const d = n => new Date(Date.now() - n * 864e5).toISOString(), done = (n, r) => ({id: 'h' + n, routineId: r, routineName: S.routines.find(x => x.id === r).name, date: d(n), duration: 50,
       exercises: [{name: 'Développé couché (Barre)', sets: [{w: 100, r: 8, done: true}, {w: 100, r: 8, done: true}]}, {name: 'Marche extérieure', sets: [{w: '', r: 30, u: 'c', done: true}]}]});
     S.history = (doneToday ? [3, 2, 1, 0] : [4, 3, 2]).map((n, i) => done(n, ['ra', 'rb', 'rc'][i % 3]));
