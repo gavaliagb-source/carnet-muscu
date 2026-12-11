@@ -31,7 +31,8 @@ const Interiors = (() => {
     ],
     runes: [
       ['sockets', 'gem', ['Établi de sertissage', 'Setting bench'], ['Sertir ou retirer les Gemmes de ton arme', 'Set or remove your weapon’s Gems'], 1],
-      ['cut', 'diamond', ['Meule', 'Grinding wheel'], ['Tailler des Gemmes', 'Cut Gems'], 1]
+      ['cut', 'diamond', ['Meule', 'Grinding wheel'], ['Tailler des Gemmes', 'Cut Gems'], 1],
+      ['fuse', 'sparkles', ['Creuset', 'Crucible'], ['Fusionner 3 Gemmes identiques', 'Fuse 3 identical Gems'], 4]
     ],
     sanctuary: [
       ['stones', 'gem', ['Autel des âmes', 'Altar of souls'], ['Pierres d’âme : replacer tes points', 'Soul stones: respec your points'], 1],

@@ -42,3 +42,6 @@
 ## Charge (3.3, 12.28.0)
 - `capOf(F, E)` = 14 + 0,6 × (attributs avec paliers, 6 au moins chacun) ; `wornWeight` (arme, armure, anneau ; `swap` pour simuler un remplacement) ; `loadOf` → `{w, cap, pct, tier, t}` ; `LOAD_T` (Léger ≤ 40 %, Équilibré ≤ 70 %, Lourd ≤ 100 %, Surchargé).
 - `gear.js` : `loadBox()` dans l'écran Équipement, ligne « Charge avec cet objet » sur la fiche. Attributs lus avec `attrV('f')`, `attrV('e')` (valeurs brutes).
+
+## Gemmes (3.4, 12.29.0)
+- `gearFx` lit `w.runes` avec `gemParse` : effet `RUNE_FX[k](runePow × GEM_M[r])`. Vendre ou recycler une arme perd ses Gemmes serties (prévenu dans la confirmation). Fiche d'objet : Gemmes serties listées sous les emplacements.

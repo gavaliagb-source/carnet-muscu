@@ -64,3 +64,8 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 
 ## Sanctuaire : Cercle rituel (12.27.0)
 - Poste `ritual` : purifier (niv. 1, `purifyCost`), rituel (niv. 2, `CURSE_COST` = 1 Pierre d'âme + 15 herbes, malédiction au hasard `rollCurse`, ouvre la fiche de l'objet). Actions `vl-purify`, `vl-curse` (confirmation `ask`).
+
+## Atelier des Gemmes (3.4, 12.29.0)
+- Postes : `sockets` (emplacements de l'arme + stock « Tes Gemmes », Sertir `vl-rset`), `cut` (Commune ; Rare dès niv. 3, ×3 le prix ; `vl-rcut` avec la clé de Gemme), `fuse` (Creuset, niv. 4 : 3 identiques → rareté suivante, `vl-fuse`).
+- Retrait : `vl-runset` ouvre `gemOff(i)` (fenêtre `#vlgem`) ; `vl-gemoff` data-m `oil` (Huile, sans dé) ou `dice` (Or payé, résultat tiré puis animé avec `dice3d`/`roll3d` d'`index.html`, relance d'un échec dès l'Atelier 3) ; casse = `gemShards` rendus.
+- Huile de sertissage : recette `soil` (Alchimiste niv. 2), objet `INV.soil` dans `index.html`.

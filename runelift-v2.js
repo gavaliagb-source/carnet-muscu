@@ -237,7 +237,7 @@
     house: [null, ['Stockage, équipement et 1 emplacement de build', 'Storage, gear and 1 build slot'], ['2 emplacements de build', '2 build slots'], ['3 emplacements de build', '3 build slots'], ['4 emplacements de build', '4 build slots'], ['5 emplacements de build', '5 build slots']],
     forge: [null, ['Fabrication d’objets, améliorations jusqu’à +4, boutique de 2 objets', 'Item crafting, upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des matériaux), meilleures raretés', 'Upgrades up to +6, recycling (50% of materials), better rarities'], ['Améliorations jusqu’à +8, boutique de 3 objets, meilleures raretés', 'Upgrades up to +8, 3-item shop, better rarities'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets, meilleures raretés', 'Upgrades up to +10, 75% recycling, 4-item shop, better rarities'], ['Améliorations 20 % moins chères, meilleures raretés', 'Upgrades 20% cheaper, better rarities']],
     alchemy: [null, ['Potion de soin du Donjon, Fiole de chance', 'Dungeon healing potion, Luck vial'], ['Encens de la forge, Huile élémentaire', 'Forge incense, Elemental oil'], ['Philtre de brèche, Grand élixir de chance', 'Breach philtre, Great luck elixir'], ['Cor de résonance, Élixir de force', 'Resonance horn, Strength elixir'], ['Potion d’écho, recettes 20 % moins chères', 'Echo potion, recipes 20% cheaper']],
-    runes: [null, ['1 Gemme sertie sur ton arme, Gemmes de puissance I', '1 Gem set in your weapon, power I Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 2 Gemmes (selon les emplacements de ton arme), puissance II', 'Up to 2 Gems (depending on your weapon’s slots), power II'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 3 Gemmes (selon les emplacements de ton arme), puissance III', 'Up to 3 Gems (depending on your weapon’s slots), power III']],
+    runes: [null, ['1 Gemme sertie sur ton arme, Gemmes de puissance I', '1 Gem set in your weapon, power I Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 2 Gemmes (selon les emplacements de ton arme), puissance II, Gemmes Rares, un retrait raté se relance', 'Up to 2 Gems (depending on your weapon’s slots), power II, Rare Gems, a failed removal is rerolled'], ['Gemmes moins chères à tailler, fusion de 3 Gemmes', 'Gems cheaper to cut, fusing 3 Gems'], ['Jusqu’à 3 Gemmes (selon les emplacements de ton arme), puissance III, retrait plus sûr', 'Up to 3 Gems (depending on your weapon’s slots), power III, safer removal']],
     sanctuary: [null, ['Pierres d’âme, Bénédiction de la Forge, purification des objets Maudits', 'Soul stones, Forge blessing, purifying Cursed items'], ['Bénédiction de la Sève, rituel des malédictions', 'Sap blessing, curse ritual'], ['Bénédiction du Lien', 'Bond blessing'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune', 'Fortune blessing']],
     refuge: [null, ['Tes familiers et leur progression', 'Your familiars and their progress'], ['+10 % d’XP de familier', '+10% familiar XP'], ['+20 % d’XP de familier', '+20% familiar XP'], ['+30 % d’XP de familier', '+30% familiar XP'], ['+40 % d’XP de familier', '+40% familiar XP']],
     monument: [null, ['Ta guilde et son raid', 'Your guild and its raid'], ['Statut de guilde détaillé', 'Detailed guild status'], ['+1 Cœur de raid par raid vaincu', '+1 Raid core per raid won'], ['Rappel du raid sur la carte', 'Raid reminder on the map'], ['+2 Cœurs de raid par raid vaincu', '+2 Raid cores per raid won']]
@@ -290,6 +290,30 @@
   };
   /* Effet au Donjon d'une Rune de puissance p */
   const RUNE_FX = {crit: p => ({crit: .03 * p}), bleed: p => ({bleed: 4 * p}), burn: p => ({dmg: .04 * p}), vamp: p => ({heal: .05 * p})};
+  /* Phase 3.4 : rareté des Gemmes (Commune, Rare, Épique, Légendaire = index RAR 0, 2, 3, 4). Clé : « crit » (Commune) ou « crit_3 » ;
+     stock : s.inv['rune_' + clé] ; sur l'arme : w.runes = [clé…]. Effet = RUNE_FX(puissance de l'Atelier × GEM_M). */
+  const GEM_R = [0, 2, 3, 4], GEM_M = {0: 1, 2: 1.35, 3: 1.75, 4: 2.25}, GEM_MAX = 9;
+  const gemKey = (k, r) => int(r) ? `${k}_${int(r)}` : k;
+  const gemParse = e => { const [k, r] = String(e || '').split('_'); return RUNES[k] && GEM_M[int(r)] ? {k, r: int(r)} : null; };
+  const nextGem = r => GEM_R[GEM_R.indexOf(int(r)) + 1];
+  /* Retrait d'une Gemme sertie : coût en Or, puis un dé à 6 faces (comme le dé des coffres) : la Gemme casse sur un résultat ≤ seuil.
+     Seuil selon la rareté (Commune 1, Rare 2, Épique 3, Légendaire 4), −1 à l'Atelier niv. 5 ; Atelier niv. 3 : un échec se relance une fois.
+     Huile de sertissage (Alchimiste) : aucun dé. Casse : une part des matériaux revient. */
+  const GEM_BRK = {0: 1, 2: 2, 3: 3, 4: 4};
+  const gemNeed = (r, lvl) => Math.max(0, (GEM_BRK[int(r)] || 1) - (int(lvl) >= 5 ? 1 : 0));
+  const gemReroll = lvl => int(lvl) >= 3;
+  const gemRisk = (r, lvl) => { const p = gemNeed(r, lvl) / 6; return Math.round((gemReroll(lvl) ? p * p : p) * 100) / 100; };
+  const gemRemoveCost = r => ({gold: {0: 25, 2: 50, 3: 90, 4: 140}[int(r)] || 25});
+  const gemShards = (k, r) => { const m = 1 + GEM_R.indexOf(int(r)), R = RUNES[k] || RUNES.crit; return {ore: Math.round(R.ore * .4 * m), herb: Math.round(R.herb * .4 * m)}; };
+  /* Fusion (Atelier niv. 4) : 3 Gemmes identiques → 1 de la rareté suivante */
+  const GEM_FUSE_LV = 4, GEM_FUSE_N = 3;
+  const fuseCost = r => ({gold: {0: 80, 2: 160, 3: 300}[int(r)] || 0});
+  /* Taille : Commune dès le niv. 1, Rare dès le niv. 3 (3 fois le prix) */
+  const GEM_RARE_LV = 3;
+  /* Butin : chance d'une Gemme et rareté (Commune, Rare, Épique, Légendaire) */
+  const GEM_LOOT = {dungeon: [58, 30, 9, 3], raid: [0, 60, 30, 10]};
+  const rollGem = (rng, w) => { const ks = Object.keys(RUNES); return {k: ks[Math.floor(rng() * ks.length)], r: GEM_R[pickW(rng, w)]}; };
+  const gemCount = (s, k, r) => int(obj(s && s.inv) ? s.inv['rune_' + gemKey(k, r)] : 0);
   const runeCost = (k, lvl) => { const r = RUNES[k], d = lvl >= 4 ? .3 : lvl >= 2 ? .15 : 0; return {ore: Math.round(r.ore * (1 - d)), herb: Math.round(r.herb * (1 - d)), gold: Math.round(r.gold * (1 - d))}; };
   /* ----- Bénédictions du Sanctuaire (24 h, une à la fois) ----- */
   const BLESS = {
@@ -320,7 +344,7 @@
     const w = obj(I.weapons) && E.weapon ? I.weapons[E.weapon] : null;
     if (w && w.t) add(itemFx(w));
     const p = fx(s).runePow;
-    if (w && Array.isArray(w.runes) && p) for (const r of w.runes.slice(0, gemSlots(s, w))) if (RUNE_FX[r]) for (const [k, v] of Object.entries(RUNE_FX[r](p))) out[k] += v;
+    if (w && Array.isArray(w.runes) && p) for (const e of w.runes.slice(0, gemSlots(s, w))) { const g = gemParse(e); if (g) for (const [k, v] of Object.entries(RUNE_FX[g.k](p * GEM_M[g.r]))) out[k] += v; }
     const b = blessOn(s, now);
     if (b === 'garde') out.hp += .1;
     if (b === 'fortune') out.pay += .25;
@@ -658,7 +682,7 @@
 
   /* ----- Recettes de l'Alchimiste : item = clé dans l'appli ----- */
   const RECIPES = [
-    {id: 'dsoin', lv: 1, gold: 30, herb: 5}, {id: 'luck', lv: 1, gold: 40, herb: 6},
+    {id: 'dsoin', lv: 1, gold: 30, herb: 5}, {id: 'luck', lv: 1, gold: 40, herb: 6}, {id: 'soil', lv: 2, gold: 90, herb: 14},
     {id: 'incense', lv: 2, gold: 60, herb: 10}, {id: 'oil', lv: 2, gold: 80, herb: 12},
     {id: 'breach', lv: 3, gold: 100, herb: 16}, {id: 'big', lv: 3, gold: 120, herb: 18},
     {id: 'horn', lv: 4, gold: 140, herb: 20}, {id: 'force', lv: 4, gold: 160, herb: 24},
@@ -669,7 +693,7 @@
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
     gemSlots, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
-    sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
+    sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};
 });

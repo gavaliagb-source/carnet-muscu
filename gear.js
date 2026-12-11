@@ -46,6 +46,18 @@ const Gear = (() => {
     return out;
   }
   const fxLines = it => fxText(V2.itemFx(it));
+  /* Phase 3.4 : nom d'une Gemme selon sa rareté (Commune, Rare, Épique, Légendaire) */
+  const GEM_RN = {0: ['Commune', 'Common'], 2: ['Rare', 'Rare'], 3: ['Épique', 'Epic'], 4: ['Légendaire', 'Legendary']};
+  const gemName = (k, r) => { const R = V2.RUNES[k]; if (!R) return '?'; const q = GEM_RN[+r || 0] || GEM_RN[0]; return T(`${R.n[0]} ${q[0].toLowerCase()}`, `${q[1]} ${R.n[1]}`); };
+  const gemTag = r => { css(); return `<span class="grtag" style="--rc:${rarCol(+r || 0)}">${esc(T(...(GEM_RN[+r || 0] || GEM_RN[0])))}</span>`; };
+  /* Gemme gagnée au butin (Donjon ou raid) : rangée dans le stock (9 au plus par sorte), avec un avis */
+  function giveGem(w, src) {
+    const g = V2.rollGem(Math.random, w), key = 'rune_' + V2.gemKey(g.k, g.r), I0 = I();
+    if ((+I0[key] || 0) >= V2.GEM_MAX) return null;
+    I0[key] = (+I0[key] || 0) + 1; save();
+    try { notice(T(`Gemme trouvée ${src[0]} : ${gemName(g.k, g.r)}`, `Gem found ${src[1]}: ${gemName(g.k, g.r)}`)); } catch (e) {}
+    return g;
+  }
   /* Phase 3.3 : charge (poids porté / capacité de Force + Endurance) et effets de son palier au Donjon */
   const attr = k => { try { return attrV(k); } catch (e) { return 0; } };
   const load = swap => V2.loadOf(S, attr('f'), attr('e'), swap);
@@ -104,10 +116,12 @@ const Gear = (() => {
     if (r.bossDown) { roll(V2.LOOT.dungeonWin); if (rng() < .35) roll(V2.LOOT.dungeonWin); }
     else if (rng() < Math.min(.6, (r.stats && r.stats.wins || 0) * .06)) roll(V2.LOOT.dungeonLoss);
     for (let k = 0; k < Math.min(3, Math.floor((r.infWins || 0) / 3)); k++) roll(V2.LOOT.endless);
+    /* Phase 3.4 : une Gemme (Boss vaincu : 40 % ; sinon 4 % par combat gagné, 30 % au plus) */
+    if (rng() < (r.bossDown ? .4 : Math.min(.3, (r.stats && r.stats.wins || 0) * .04))) giveGem(V2.GEM_LOOT.dungeon, ['au Donjon', 'in the Dungeon']);
     return out;
   }
   /* Raid vaincu : 1 objet Rare ou mieux */
-  function raid() { if (!GAME()) return null; const rng = Math.random; return give(V2.rollItem(rng, {il: V2.dropIl(rng, heroLv()) + 2, weights: V2.LOOT.raid, curse: 1}), ['du raid', 'from the raid']); }
+  function raid() { if (!GAME()) return null; const rng = Math.random; if (rng() < .5) giveGem(V2.GEM_LOOT.raid, ['au raid', 'in the raid']); return give(V2.rollItem(rng, {il: V2.dropIl(rng, heroLv()) + 2, weights: V2.LOOT.raid, curse: 1}), ['du raid', 'from the raid']); }
 
   /* ---------- Écran Équipement ---------- */
   const row = (a, title, sub, right = '', attrs = '') => `<div class="grrow"${attrs}>${a}<div class="grrt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>${right}</div>`;
@@ -153,7 +167,7 @@ const Gear = (() => {
       ${W ? `<p class="small muted grp0">${esc(T(...W.d))}</p>` : ''}
       <ul class="grfx">${fxLines(x.it).map(l => `<li>${esc(l)}</li>`).join('') || `<li>${T('Aucun effet', 'No effect')}</li>`}</ul>
       ${(() => { const P = V2.itemParts(x.it), L = V2.LEGEND[x.it.u], part = (t, f) => { const l = fxText(f); return l.length ? `<div class="grpart"><small>${t}</small><span>${esc(l.join(' · '))}</span></div>` : ''; };
-        return `<div class="grparts">${part(T('Propre au modèle', 'Model trait'), P.imp)}${P.en.length ? `<div class="grpart"><small>${T('Enchantements', 'Enchantments')}</small><span>${esc(P.en.map(([k, v]) => fxText({[k]: v})[0]).filter(Boolean).join(' · '))}</span></div>` : ''}${L ? part(T(`Légendaire : ${T(...L.n)}`, `Legendary: ${T(...L.n)}`), P.u) : ''}${P.cu ? `<div class="grpart grcu"><small>${T(`Maudit : ${T(...V2.CURSE[P.cu.k].n)}`, `Cursed: ${T(...V2.CURSE[P.cu.k].n)}`)}</small><span>${esc(fxText(P.cu.up).join(' · '))}</span><span class="grmal">${esc(fxText(P.cu.down).join(' · '))}</span><em>${T('Le Sanctuaire peut le purifier.', 'The Sanctuary can purify it.')}</em></div>` : ''}<div class="grpart"><small>${T('Emplacements de Gemme', 'Gem slots')}</small><span>${x.it.gs || 1}</span></div></div>`; })()}
+        return `<div class="grparts">${part(T('Propre au modèle', 'Model trait'), P.imp)}${P.en.length ? `<div class="grpart"><small>${T('Enchantements', 'Enchantments')}</small><span>${esc(P.en.map(([k, v]) => fxText({[k]: v})[0]).filter(Boolean).join(' · '))}</span></div>` : ''}${L ? part(T(`Légendaire : ${T(...L.n)}`, `Legendary: ${T(...L.n)}`), P.u) : ''}${P.cu ? `<div class="grpart grcu"><small>${T(`Maudit : ${T(...V2.CURSE[P.cu.k].n)}`, `Cursed: ${T(...V2.CURSE[P.cu.k].n)}`)}</small><span>${esc(fxText(P.cu.up).join(' · '))}</span><span class="grmal">${esc(fxText(P.cu.down).join(' · '))}</span><em>${T('Le Sanctuaire peut le purifier.', 'The Sanctuary can purify it.')}</em></div>` : ''}<div class="grpart"><small>${T('Emplacements de Gemme', 'Gem slots')}</small><span>${x.it.gs || 1}${(x.it.runes || []).length ? ' · ' + esc(x.it.runes.map(e => { const g = V2.gemParse(e); return g ? gemName(g.k, g.r) : ''; }).filter(Boolean).join(', ')) : ''}</span></div></div>`; })()}
       ${lchg}${cmp}
       <div class="grbtns">
         ${on ? `<button class="btn" data-act="gr-off" data-slot="${x.slot}">${T('Retirer', 'Unequip')}</button>` : `<button class="btn primary" data-act="gr-on" data-id="${esc(id)}" data-slot="${x.slot}">${T('Équiper', 'Equip')}</button>`}
@@ -189,14 +203,16 @@ const Gear = (() => {
       case 'gr-sell': {
         const x = items().find(y => y.id === id); if (!x || isWorn(id)) break;
         const g = V2.sellValue(x.it);
-        if (!ask(T(`Vendre ${fullName(x.it)} pour ${g} Or ?`, `Sell ${fullName(x.it)} for ${g} Gold?`))) break;
+        const gl = (x.it.runes || []).length ? T(' Ses Gemmes serties sont perdues.', ' Its set Gems are lost.') : '';
+        if (!ask(T(`Vendre ${fullName(x.it)} pour ${g} Or ?${gl}`, `Sell ${fullName(x.it)} for ${g} Gold?${gl}`))) break;
         if (!V2.removeItem(S, id)) break;
         goldAdd(null, g); save(); RC = {}; closeSheet(); refresh(); toast(T(`+${g} Or`, `+${g} Gold`)); break;
       }
       case 'gr-recy': {
         const x = items().find(y => y.id === id), F = V2.fx(S); if (!x || isWorn(id) || !F.recycle) break;
         const m = V2.recycleMats(x.it, F.recycle), txt = Object.entries(m).map(([k, n]) => `${n} ${matName(k, n)}`).join(', ');
-        if (!txt || !ask(T(`Recycler ${fullName(x.it)} contre ${txt} ?`, `Recycle ${fullName(x.it)} for ${txt}?`))) break;
+        const gl = (x.it.runes || []).length ? T(' Ses Gemmes serties sont perdues.', ' Its set Gems are lost.') : '';
+        if (!txt || !ask(T(`Recycler ${fullName(x.it)} contre ${txt} ?${gl}`, `Recycle ${fullName(x.it)} for ${txt}?${gl}`))) break;
         if (!V2.removeItem(S, id)) break;
         for (const [k, n] of Object.entries(m)) matAdd(k, n);
         save(); RC = {}; closeSheet(); refresh(); toast(`+${txt}`); break;
@@ -222,5 +238,5 @@ const Gear = (() => {
 .grbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}.grbtns .btn{justify-content:center}`;
     document.head.appendChild(st);
   }
-  return {SLOTS, load, loadName, LOAD_FX, refresh, name, fullName, art, tag, rarName, rarCol, rarOf, fxLines, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css};
+  return {SLOTS, gemName, gemTag, giveGem, load, loadName, LOAD_FX, refresh, name, fullName, art, tag, rarName, rarCol, rarOf, fxLines, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css};
 })();

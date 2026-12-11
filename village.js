@@ -350,7 +350,7 @@ const Village = (() => {
   }
   function runeLine() {
     const w = eqWeapon(), R = (w && w.runes) || [];
-    return R.length ? esc(R.map(k => T(...V2.RUNES[k].n)).join(' · ')) : T('Aucune Gemme sertie', 'No Gem set');
+    return R.length ? esc(R.map(e => { const g = V2.gemParse(e); return g ? Gear.gemName(g.k, g.r) : ''; }).filter(Boolean).join(' · ')) : T('Aucune Gemme sertie', 'No Gem set');
   }
   const eqWeapon = () => { const k = invSt().equipped.weapon; return k ? invSt().weapons[k] || null : null; };
 
@@ -407,23 +407,47 @@ const Village = (() => {
   }
 
   /* Atelier des Gemmes : tailler et sertir sur l'arme équipée */
+  /* Effet au Donjon d'une Gemme (puissance de l'Atelier × rareté) */
+  const n1 = v => { const x = Math.round(v * 10) / 10; return (Number.isInteger(x) ? String(x) : x.toFixed(1)).replace('.', isEN() ? '.' : ','); };
   const runeFxText = (k, p) => ({
-    crit: T(`+${3 * p} % de critique au Donjon`, `+${3 * p}% crit in the Dungeon`),
-    bleed: T(`Saignement ${4 * p} sur ton 1er coup de chaque combat du Donjon`, `Bleed ${4 * p} on your 1st hit of each Dungeon fight`),
-    burn: T(`+${4 * p} % de dégâts au Donjon`, `+${4 * p}% damage in the Dungeon`),
-    vamp: T(`+${5 * p} % de PV soignés après chaque victoire au Donjon`, `+${5 * p}% HP healed after each Dungeon win`)
+    crit: T(`+${n1(3 * p)} % de critique au Donjon`, `+${n1(3 * p)}% crit in the Dungeon`),
+    bleed: T(`Saignement ${Math.round(4 * p)} sur ton 1er coup de chaque combat du Donjon`, `Bleed ${Math.round(4 * p)} on your 1st hit of each Dungeon fight`),
+    burn: T(`+${n1(4 * p)} % de dégâts au Donjon`, `+${n1(4 * p)}% damage in the Dungeon`),
+    vamp: T(`+${n1(5 * p)} % de PV soignés après chaque victoire au Donjon`, `+${n1(5 * p)}% HP healed after each Dungeon win`)
   })[k];
+  /* Gemmes en stock : [{k, r, n}] (Commune d'abord) */
+  const gemStock = () => Object.keys(V2.RUNES).flatMap(k => V2.GEM_R.map(r => ({k, r, n: V2.gemCount(S, k, r)}))).filter(x => x.n > 0);
+  const gemShort = e => { const g = V2.gemParse(e); return g ? T(...V2.RUNES[g.k].n).replace(/^Gemme (de |d’)?| Gem$/g, '').trim() : '?'; };
+  const needTxt = (r, L) => { const n = V2.gemNeed(r, L); return n <= 0 ? T('aucun risque', 'no risk') : n === 1 ? T('casse sur un 1', 'breaks on a 1') : T(`casse sur ${n} ou moins`, `breaks on ${n} or less`); };
   function runes() {
     const L = lv('runes'), F = V2.fx(S), w = eqCur(), W = eqWeapon(), set = (W && W.runes) || [];
-    const slots = W ? V2.gemSlots(S, W) : 0;
-    const sockets = w ? `<div class="vlsock">${Array.from({length: slots}, (_, i) => set[i] ? `<button class="vlsk on" data-act="vl-runset" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('gem', 20)}<small>${esc(T(...V2.RUNES[set[i]].n).replace(/^Gemme (de |d’)?| Gem$/g, '').trim())}</small></button>` : `<span class="vlsk">${ic('plus', 18)}<small>${T('Libre', 'Empty')}</small></span>`).join('')}</div><p class="small muted vlp0">${T(`Puissance ${F.runePow} · touche une Rune sertie pour la retirer (elle retourne dans ton stock).`, `Power ${F.runePow} · tap a set Rune to remove it (it goes back to your stock).`)}</p>` : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour y sertir des Runes.', 'Equip a weapon (House) to set Runes in it.')}</p>`;
-    const free = w && set.length < slots;
-    const rows = Object.keys(V2.RUNES).map(k => {
-      const c = V2.runeCost(k, L), n = +invSt()['rune_' + k] || 0;
-      return row(art('gem', 36), `${esc(T(...V2.RUNES[k].n))} <small class="muted">×${n}</small>`, esc(runeFxText(k, F.runePow)),
-        `<span class="row" style="gap:6px">${n && free ? `<button class="btn sm primary" data-act="vl-rset" data-k="${k}">${T('Sertir', 'Set')}</button>` : ''}<button class="btn sm${afford(c) && n < 5 && !(n && free) ? ' primary' : ''}" data-act="vl-rcut" data-k="${k}" ${afford(c) && n < 5 ? '' : 'disabled'} aria-label="${T('Tailler', 'Cut')}">${ic('plus', 12)} ${c.ore} ${ic('pickaxe', 12)} ${c.herb} ${ic('leaf', 12)} ${c.gold} ${goldIc(12)}</button></span>`, true);
+    const slots = W ? V2.gemSlots(S, W) : 0, free = !!w && set.length < slots;
+    const sockets = w ? `<div class="vlsock">${Array.from({length: slots}, (_, i) => { const g = V2.gemParse(set[i]); return g ? `<button class="vlsk on" style="--rc:${Gear.rarCol(g.r)}" data-act="vl-runset" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('gem', 20)}<small>${esc(gemShort(set[i]))}</small></button>` : `<span class="vlsk">${ic('plus', 18)}<small>${T('Libre', 'Empty')}</small></span>`; }).join('')}</div><p class="small muted vlp0">${T(`Puissance ${F.runePow} de l’Atelier. Touche une Gemme sertie pour la retirer : ça coûte de l’Or, et un dé décide si elle casse (sauf avec une Huile de sertissage).`, `Workshop power ${F.runePow}. Tap a set Gem to remove it: it costs Gold, and a die decides whether it breaks (unless you use Setting oil).`)}</p>` : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour y sertir des Gemmes.', 'Equip a weapon (House) to set Gems in it.')}</p>`;
+    const stock = gemStock().map(x => row(art('gem', 36), `${esc(T(...V2.RUNES[x.k].n))} ${Gear.gemTag(x.r)} <small class="muted">×${x.n}</small>`, esc(runeFxText(x.k, F.runePow * V2.GEM_M[x.r])),
+      free ? `<button class="btn sm primary" data-act="vl-rset" data-k="${V2.gemKey(x.k, x.r)}">${T('Sertir', 'Set')}</button>` : '')).join('') || `<p class="small muted vlp0">${T('Aucune Gemme en stock. Taille-en à la Meule, ou trouve-en au Donjon et au raid.', 'No Gem in stock. Cut some at the Grinding wheel, or find some in the Dungeon and the raid.')}</p>`;
+    const cutRows = Object.keys(V2.RUNES).map(k => {
+      const c = V2.runeCost(k, L), c2 = {ore: c.ore * 3, herb: c.herb * 3, gold: c.gold * 3}, n = V2.gemCount(S, k, 0), n2 = V2.gemCount(S, k, 2), ok = afford(c) && n < V2.GEM_MAX, ok2 = L >= V2.GEM_RARE_LV && afford(c2) && n2 < V2.GEM_MAX;
+      const btn = (key, cc, on, lbl) => `<button class="btn sm${on ? ' primary' : ''}" data-act="vl-rcut" data-k="${key}" ${on ? '' : 'disabled'}>${lbl} · ${cc.ore} ${ic('pickaxe', 12)} ${cc.herb} ${ic('leaf', 12)} ${cc.gold} ${goldIc(12)}</button>`;
+      return `<div class="vlrow wrap">${art('gem', 36)}<div class="vlrt"><b>${esc(T(...V2.RUNES[k].n))}</b><small>${esc(runeFxText(k, Math.max(1, F.runePow)))}</small></div><div class="vlcut">${btn(k, c, ok, T('Commune', 'Common'))}${L >= V2.GEM_RARE_LV ? btn(V2.gemKey(k, 2), c2, ok2, T('Rare', 'Rare')) : `<span class="small muted">${ic('lock', 12)} ${T(`Rare : niv. ${V2.GEM_RARE_LV}`, `Rare: lv. ${V2.GEM_RARE_LV}`)}</span>`}</div></div>`;
     }).join('');
-    return {sockets: sec(w ? T(`Arme : ${esc(w.name)}`, `Weapon: ${esc(w.name)}`) : T('Arme', 'Weapon'), sockets, 'sword'), cut: sec(T('Gemmes', 'Gems'), rows, 'gem')};
+    const fuse = L < V2.GEM_FUSE_LV ? `<p class="small muted vlp0">${ic('lock', 12)} ${T(`La fusion s’ouvre au niveau ${V2.GEM_FUSE_LV} de l’Atelier.`, `Fusion opens at Workshop level ${V2.GEM_FUSE_LV}.`)}</p>`
+      : (gemStock().filter(x => V2.nextGem(x.r) != null).map(x => { const c = V2.fuseCost(x.r), nx = V2.nextGem(x.r), on = x.n >= V2.GEM_FUSE_N && afford(c) && V2.gemCount(S, x.k, nx) < V2.GEM_MAX;
+        return row(art('gem', 36), `${esc(T(...V2.RUNES[x.k].n))} ${Gear.gemTag(x.r)} <small class="muted">×${x.n}</small>`, T(`${V2.GEM_FUSE_N} → 1 ${Gear.gemName(x.k, nx)}`, `${V2.GEM_FUSE_N} → 1 ${Gear.gemName(x.k, nx)}`), `<button class="btn sm${on ? ' primary' : ''}" data-act="vl-fuse" data-k="${V2.gemKey(x.k, x.r)}" ${on ? '' : 'disabled'}>${c.gold} ${goldIc(12)}</button>`); }).join('')
+        || `<p class="small muted vlp0">${T(`Il faut ${V2.GEM_FUSE_N} Gemmes identiques (même sorte, même rareté).`, `You need ${V2.GEM_FUSE_N} identical Gems (same kind, same rarity).`)}</p>`);
+    return {sockets: sec(w ? T(`Arme : ${esc(w.name)}`, `Weapon: ${esc(w.name)}`) : T('Arme', 'Weapon'), sockets + `<h4 class="vlh4">${T('Tes Gemmes', 'Your Gems')}</h4>` + stock, 'sword'),
+      cut: sec(T('Tailler', 'Cut'), `<p class="small muted vlp0">${T(`Gemmes Communes dès le niveau 1, Rares dès le niveau ${V2.GEM_RARE_LV}. Épiques et Légendaires : butin du Donjon et du raid, ou fusion.`, `Common Gems from level 1, Rare from level ${V2.GEM_RARE_LV}. Epic and Legendary: Dungeon and raid loot, or fusion.`)}</p>${cutRows}`, 'gem'),
+      fuse: sec(T('Fusion', 'Fusion'), fuse, 'sparkles')};
+  }
+  /* Retrait d'une Gemme sertie : fenêtre avec le coût, le risque, l'Huile, puis le dé */
+  function gemOff(i) {
+    const W = eqWeapon(), g = W && Array.isArray(W.runes) ? V2.gemParse(W.runes[i]) : null; if (!g) return;
+    const L = lv('runes'), c = V2.gemRemoveCost(g.r), oil = +invSt().soil || 0, risk = Math.round(100 * V2.gemRisk(g.r, L));
+    modal(`<div class="vlhd">${ic('gem', 22)}<h2>${T('Retirer la Gemme', 'Remove the Gem')}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
+      <p class="grp0"><b>${esc(T(...V2.RUNES[g.k].n))}</b> ${Gear.gemTag(g.r)}</p>
+      <p class="small muted">${T(`Coût : ${c.gold} Or. Le dé ${needTxt(g.r, L)}${V2.gemReroll(L) && V2.gemNeed(g.r, L) ? ', et un échec se relance une fois (Atelier niv. 3)' : ''}. Risque : ${risk} %. Si elle casse, une partie de ses matériaux te revient.`, `Cost: ${c.gold} Gold. The die ${needTxt(g.r, L)}${V2.gemReroll(L) && V2.gemNeed(g.r, L) ? ', and a failure is rerolled once (Workshop lv. 3)' : ''}. Risk: ${risk}%. If it breaks, part of its materials come back.`)}</p>
+      <div id="vlgemz"><div class="grbtns"><button class="btn primary" data-act="vl-gemoff" data-i="${i}" data-m="dice" ${goldN() >= c.gold ? '' : 'disabled'}>${diceSvg(6, 18)} ${T(`Lancer le dé · ${c.gold} Or`, `Roll the die · ${c.gold} Gold`)}</button>
+      <button class="btn" data-act="vl-gemoff" data-i="${i}" data-m="oil" ${oil > 0 && goldN() >= c.gold ? '' : 'disabled'}>${ic('flask', 14)} ${T(`Huile de sertissage (${oil}) · sans risque`, `Setting oil (${oil}) · no risk`)}</button></div>
+      ${oil ? '' : `<p class="small muted grp0">${T('L’Huile de sertissage se brasse chez l’Alchimiste (niveau 2).', 'Setting oil is brewed at the Alchemist (level 2).')}</p>`}</div>`, {id: 'vlgem'});
   }
 
   /* Sanctuaire : Pierres d'âme et bénédictions */
@@ -536,18 +560,46 @@ const Village = (() => {
         pay(p); try { sfx('heal'); } catch (e) {} refresh('alchemy'); toast(T(`${recName(id)} brassée`, `${recName(id)} brewed`)); break;
       }
       case 'vl-rcut': {
-        if (!V2.RUNES[k]) break; const c = V2.runeCost(k, lv('runes')), n = +I['rune_' + k] || 0; if (!afford(c) || n >= 5) break;
-        pay(c); I['rune_' + k] = n + 1; try { sfx('orb'); } catch (e) {} refresh('runes'); toast(T(`${T(...V2.RUNES[k].n)} taillée`, `${T(...V2.RUNES[k].n)} cut`)); break;
+        const g = V2.gemParse(k), L = lv('runes'); if (!g || (g.r && (g.r !== 2 || L < V2.GEM_RARE_LV))) break;
+        const c0 = V2.runeCost(g.k, L), c = g.r ? {ore: c0.ore * 3, herb: c0.herb * 3, gold: c0.gold * 3} : c0, key = 'rune_' + k, n = +I[key] || 0; if (!afford(c) || n >= V2.GEM_MAX) break;
+        pay(c); I[key] = n + 1; try { sfx('orb'); } catch (e) {} refresh('runes'); toast(T(`${Gear.gemName(g.k, g.r)} taillée`, `${Gear.gemName(g.k, g.r)} cut`)); break;
       }
       case 'vl-rset': {
-        const wk = I.equipped.weapon, n = +I['rune_' + k] || 0; if (!wk || !n || !V2.RUNES[k]) break;
+        const g = V2.gemParse(k), wk = I.equipped.weapon, key = 'rune_' + k, n = +I[key] || 0; if (!wk || !n || !g) break;
         const W = I.weapons[wk] = I.weapons[wk] || {lv: 0}, R = W.runes = Array.isArray(W.runes) ? W.runes : [];
         if (R.length >= V2.gemSlots(S, W)) break;
-        R.push(k); I['rune_' + k] = n - 1; try { sfx('bless'); } catch (e) {} refresh('runes'); toast(T('Gemme sertie', 'Gem set')); break;
+        R.push(k); I[key] = n - 1; try { sfx('bless'); } catch (e) {} refresh('runes'); toast(T('Gemme sertie', 'Gem set')); break;
       }
-      case 'vl-runset': {
-        const W = eqWeapon(), i = +b.dataset.i; if (!W || !Array.isArray(W.runes) || !W.runes[i]) break;
-        const [r] = W.runes.splice(i, 1); I['rune_' + r] = (+I['rune_' + r] || 0) + 1; refresh('runes'); toast(T('Gemme retirée', 'Gem removed')); break;
+      case 'vl-runset': gemOff(+b.dataset.i); break;
+      case 'vl-gemoff': {
+        const W = eqWeapon(), i = +b.dataset.i, g = W && Array.isArray(W.runes) ? V2.gemParse(W.runes[i]) : null; if (!g) break;
+        const L = lv('runes'), c = V2.gemRemoveCost(g.r), oil = b.dataset.m === 'oil'; if (goldN() < c.gold || (oil && !(+I.soil > 0))) break;
+        const key = 'rune_' + W.runes[i], back = () => { I[key] = (+I[key] || 0) + 1; };
+        pay(c); W.runes.splice(i, 1);
+        if (oil) { I.soil = +I.soil - 1; back(); try { sfx('bless'); } catch (e) {} refresh('runes'); closeAll(); toast(T(`${Gear.gemName(g.k, g.r)} retirée sans risque`, `${Gear.gemName(g.k, g.r)} removed safely`)); break; }
+        /* Le résultat est fixé avant l'animation : fermer la fenêtre ne change rien */
+        const need = V2.gemNeed(g.r, L), d6 = () => 1 + Math.floor(Math.random() * 6), a1 = d6(), a2 = a1 <= need && V2.gemReroll(L) ? d6() : 0, broke = (a2 || a1) <= need, sh = V2.gemShards(g.k, g.r);
+        if (broke) { for (const [m, n] of Object.entries(sh)) matAdd(m, n); } else back();
+        RC = {}; DV++; save();
+        const z = document.getElementById('vlgemz'), end = () => {
+          const zz = document.getElementById('vlgemz'); if (!zz) return;
+          zz.insertAdjacentHTML('beforeend', broke ? `<div class="chdq vlgemres bad"><b>${a2 || a1}. ${T('La Gemme se brise !', 'The Gem shatters!')}</b><div class="small muted">${T(`Tu récupères ${sh.ore} éclats de forge et ${sh.herb} herbes.`, `You get back ${sh.ore} forge shards and ${sh.herb} herbs.`)}</div></div>`
+            : `<div class="chdq vlgemres"><b>${a2 || a1}. ${T('Gemme retirée intacte', 'Gem removed intact')}</b><div class="small muted">${T('Elle retourne dans ton stock.', 'It goes back to your stock.')}</div></div>`);
+          try { haptic(broke ? [80, 40, 80] : [40, 60, 120]); } catch (e) {}
+          try { rePanel('runes'); } catch (e) {}
+        };
+        if (!z) { end(); break; }
+        z.innerHTML = dice3d(); const st = z.firstChild;
+        roll3d(st, a1, () => {
+          if (!a2) { setTimeout(end, 350); return; }
+          setTimeout(() => { const zz = document.getElementById('vlgemz'); if (!zz) return; zz.insertAdjacentHTML('beforeend', `<p class="small grp0">${T(`${a1} : raté, l’Atelier relance une fois…`, `${a1}: failed, the Workshop rerolls once…`)}</p>`); zz.insertAdjacentHTML('beforeend', dice3d()); roll3d(zz.lastChild, a2, () => setTimeout(end, 350)); }, 500);
+        });
+        break;
+      }
+      case 'vl-fuse': {
+        const g = V2.gemParse(k), L = lv('runes'), nx = g ? V2.nextGem(g.r) : null; if (!g || nx == null || L < V2.GEM_FUSE_LV) break;
+        const c = V2.fuseCost(g.r), key = 'rune_' + k, key2 = 'rune_' + V2.gemKey(g.k, nx); if (!afford(c) || (+I[key] || 0) < V2.GEM_FUSE_N || (+I[key2] || 0) >= V2.GEM_MAX) break;
+        pay(c); I[key] = +I[key] - V2.GEM_FUSE_N; I[key2] = (+I[key2] || 0) + 1; try { sfx('orb'); } catch (e) {} confetti(40); refresh('runes'); toast(T(`Fusion : ${Gear.gemName(g.k, nx)}`, `Fusion: ${Gear.gemName(g.k, nx)}`)); break;
       }
       case 'vl-purify': {
         const x = V2.itemsOf(S).find(y => y.id === b.dataset.id); if (!x || !V2.curseOf(x.it)) break;
@@ -625,7 +677,7 @@ const Village = (() => {
 .vlcost{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
 .vlci{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card2,#ffffff0a)}.vlci span{flex:1}.vlci b{font-variant-numeric:tabular-nums}.vlci.no b{color:#f87171}
 .vlnext{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,transparent);margin-bottom:12px}.vlnimg{width:84px;height:84px;object-fit:contain;flex:none}
-.vlsock{display:flex;gap:8px;margin-bottom:8px}.vlsk{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;border:1.5px dashed #ffffff33;color:var(--muted);background:none;font-size:11px}.vlsk.on{border-style:solid;border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.vlsock{display:flex;gap:8px;margin-bottom:8px}.vlsk{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;border:1.5px dashed #ffffff33;color:var(--muted);background:none;font-size:11px}.vlsk.on{--rc:var(--accent);border-style:solid;border-color:var(--rc);color:var(--rc);background:color-mix(in srgb,var(--rc) 10%,transparent)}.vlcut{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:6px}.vlgemres{margin-top:10px}.vlgemres.bad b{color:#fb7185}#vlgemz .d3stage{margin:8px auto}
 .vldone{text-align:center}.vldone img{width:min(220px,70%);aspect-ratio:1;object-fit:contain;animation:vlpop .7s cubic-bezier(.2,1.6,.4,1)}.vldone h2{margin:4px 0 8px}
 @keyframes vlpop{from{transform:scale(.6);opacity:0}}
 @keyframes vlshake{25%{transform:translateX(-1.5px) rotate(-.4deg)}75%{transform:translateX(1.5px) rotate(.4deg)}}

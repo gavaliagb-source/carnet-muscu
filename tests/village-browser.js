@@ -174,7 +174,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.locator('#app .vlpin[data-id="runes"]').click();
     /* 3.0b : niveau 0 = intérieur en ruines (postes à construire), bouton de construction */
     await page.locator('#app .intw[data-b="runes"][data-s="0"]').waitFor();
-    assert.equal(await page.locator('#app .intile.off').count(), 2, 'tous les postes attendent la construction');
+    assert.equal(await page.locator('#app .intile.off').count(), 3, 'tous les postes attendent la construction');
     await page.locator('#app .inup[data-act="vl-up"]').click();
     const sheet = page.locator('#vlb');
     await sheet.waitFor();
@@ -198,7 +198,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     assert.deepEqual(house, [2, [...others.filter(x => !x.includes('house_')), L('house', 2)].sort(), '1', '0.35s']);
     await page.evaluate(() => closeAll());
     await open(page, 'runes');
-    assert.deepEqual(await page.evaluate(() => [document.querySelector('#app .intw').dataset.s, document.querySelectorAll('#app .intile.off').length, document.querySelector('#app .intw img').getAttribute('src')]), ['1', 0, 'assets/village/runes_niv1.webp']);
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('#app .intw').dataset.s, document.querySelectorAll('#app .intile.off').length, document.querySelector('#app .intw img').getAttribute('src')]), ['1', 1, 'assets/village/runes_niv1.webp'], 'niveau 1 : seul le Creuset (niv. 4) reste verrouillé');
     /* L'étal de Barnabé : un repère sans bâtiment, un intérieur, sa boutique */
     await page.evaluate(() => { closeAll(); setRoot('village'); render(); });
     await page.locator('#app .vlpin[data-id="barnabe"]').click();
@@ -222,7 +222,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
       refuge: /Tes familiers.*Kiwi.*Niveau \d+ · stade/s, monument: /Ta guilde.*Bonus du Monument.*Cœurs de raid/s};
     for (const [id, re] of Object.entries(want)) {
       let txt = '';
-      for (const p of await page.evaluate(b => Interiors.posts(b).filter(x => !x.fn).map(x => x.k), id)) { await st(page, id, p); txt += await page.locator('#vlst').textContent(); }
+      for (const p of await page.evaluate(b => Interiors.posts(b).filter(x => !x.fn && Interiors.open(b, x.k)).map(x => x.k), id)) { await st(page, id, p); txt += await page.locator('#vlst').textContent(); }
       assert.match(txt, re, id);
     }
     /* Un poste au-dessus du niveau : verrouillé (Fonderie : Forge niveau 2) */
@@ -303,12 +303,26 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     /* Atelier : tailler, sertir, retirer ; effet au Donjon */
     await st(page, 'runes', 'cut');
     await page.locator('#vlst [data-act="vl-rcut"][data-k="crit"]').click();
+    await st(page, 'runes', 'sockets');
     await page.locator('#vlst [data-act="vl-rset"][data-k="crit"]').click();
     const runes = await page.evaluate(() => [S.inv.weapons[S.inv.equipped.weapon].runes, S.inv.rune_crit, RuneliftV2.gearFx(S).crit > 0]);
     assert.deepEqual(runes.slice(0, 2), [['crit'], 0]); assert.equal(runes[2], true);
+    /* 3.4 : retrait avec l'Huile de sertissage (sans dé), puis au dé (intacte ou brisée, jamais les deux) */
+    await page.evaluate(() => { S.inv.soil = 1; save(); });
     await st(page, 'runes', 'sockets');
     await page.locator('#vlst [data-act="vl-runset"][data-i="0"]').click();
-    assert.deepEqual(await page.evaluate(() => [S.inv.weapons[S.inv.equipped.weapon].runes, S.inv.rune_crit]), [[], 1]);
+    await page.locator('#vlgem [data-act="vl-gemoff"][data-m="oil"]').click();
+    assert.deepEqual(await page.evaluate(() => [S.inv.weapons[S.inv.equipped.weapon].runes, S.inv.rune_crit, S.inv.soil]), [[], 1, 0]);
+    await st(page, 'runes', 'sockets');
+    await page.locator('#vlst [data-act="vl-rset"][data-k="crit"]').click();
+    const ore0 = await page.evaluate(() => S.mats.ore);
+    await page.locator('#vlst [data-act="vl-runset"][data-i="0"]').click();
+    await page.locator('#vlgem [data-act="vl-gemoff"][data-m="dice"]').click();
+    await page.locator('#vlgem .vlgemres').waitFor({timeout: 9000});
+    const gOff = await page.evaluate(o => [S.inv.weapons[S.inv.equipped.weapon].runes.length, +S.inv.rune_crit || 0, S.mats.ore > o], ore0);
+    assert.equal(gOff[0], 0);
+    assert.ok((gOff[1] === 1) !== gOff[2], 'intacte (de retour au stock) ou brisée (matériaux rendus)');
+    await page.evaluate(() => closeAll());
     /* Alchimiste : brasser une potion de soin et un Élixir de force */
     await st(page, 'alchemy', 'recipes');
     await page.locator('#vlst [data-act="vl-brew"][data-id="dsoin"]').click();

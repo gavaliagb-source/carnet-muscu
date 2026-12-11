@@ -135,7 +135,7 @@ test('recettes et bénédictions débloquées par niveau', () => {
   assert.deepEqual(V2.recipeCost(V2.RECIPES[0], 5), {gold: 24, herb: 4});
   assert.deepEqual(Object.values(V2.BLESS).map(b => b.lv), [1, 2, 3, 4, 5]);
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), raid = require('../raid-familiars.js');
-  for (const r of V2.RECIPES) assert.ok(r.id === 'force' || raid.hasItem(r.id) || new RegExp(`\\b${r.id}: \\{n: \\[`).test(html), r.id);
+  for (const r of V2.RECIPES) assert.ok(r.id === 'force' || r.id === 'soil' || raid.hasItem(r.id) || new RegExp(`\\b${r.id}: \\{n: \\[`).test(html), r.id);
 });
 
 test('images du Village : fond et calques plein cadre, illustrations des fiches', () => {
@@ -162,4 +162,29 @@ test('images du Village : fond et calques plein cadre, illustrations des fiches'
   assert.equal(fs.readdirSync(dir).filter(f => f.startsWith('village-terrain')).length, 0, 'anciennes cartes retirées');
   const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
   assert.match(sw, /'\.\/village\.js'/);
+});
+
+test('Phase 3.4 : Gemmes en 4 raretés, retrait au dé, fusion, butin', () => {
+  assert.deepEqual(V2.GEM_R, [0, 2, 3, 4]);
+  assert.equal(V2.gemKey('crit', 0), 'crit'); assert.equal(V2.gemKey('crit', 3), 'crit_3');
+  assert.deepEqual(V2.gemParse('crit_3'), {k: 'crit', r: 3}); assert.deepEqual(V2.gemParse('vamp'), {k: 'vamp', r: 0});
+  assert.equal(V2.gemParse('crit_1'), null); assert.equal(V2.gemParse('xx'), null);
+  /* L'effet monte avec la rareté */
+  const S = r => ({village: {runes: 3}, inv: {weapons: {w: {t: 'spear', m: 'epieu', r: 2, il: 1, en: [], gs: 2, runes: [V2.gemKey('burn', r)]}}, armors: {}, rings: {}, equipped: {weapon: 'w'}}});
+  const base = V2.gearFx({village: {runes: 3}, inv: {weapons: {w: {t: 'spear', m: 'epieu', r: 2, il: 1, en: [], gs: 2}}, armors: {}, rings: {}, equipped: {weapon: 'w'}}}).dmg;
+  const d = r => Math.round((V2.gearFx(S(r)).dmg - base) * 1000) / 1000;
+  assert.ok(d(0) > 0 && d(2) > d(0) && d(3) > d(2) && d(4) > d(3));
+  assert.equal(d(0), .08);
+  /* Risque du dé : plus haut pour une rareté haute, plus bas avec l'Atelier */
+  for (const r of V2.GEM_R) assert.ok(V2.gemRisk(r, 1) > V2.gemRisk(r, 3) && V2.gemRisk(r, 3) >= V2.gemRisk(r, 5), String(r));
+  assert.ok(V2.gemRisk(4, 1) > V2.gemRisk(0, 1));
+  assert.equal(V2.gemRisk(0, 5), 0);
+  assert.ok(V2.gemShards('crit', 4).ore > V2.gemShards('crit', 0).ore);
+  /* Fusion et butin */
+  assert.deepEqual([V2.nextGem(0), V2.nextGem(2), V2.nextGem(3), V2.nextGem(4)], [2, 3, 4, undefined]);
+  assert.ok(V2.fuseCost(3).gold > V2.fuseCost(0).gold);
+  const g = V2.rollGem(() => .999, V2.GEM_LOOT.raid);
+  assert.ok(V2.RUNES[g.k] && g.r === 4);
+  assert.equal(V2.rollGem(() => 0, V2.GEM_LOOT.raid).r, 2, 'raid : jamais de Commune');
+  assert.ok(V2.RECIPES.some(x => x.id === 'soil'));
 });
