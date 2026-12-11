@@ -1,0 +1,76 @@
+{
+ "monument": {
+  "s": [
+   "assets/village/interiors/monument.webp",
+   "assets/village/interiors/monument.webp",
+   "assets/village/interiors/monument.webp",
+   "assets/village/interiors/monument.webp"
+  ],
+  "ar": [
+   16,
+   9
+  ],
+  "start": 0.5,
+  "pos": {
+   "altar": [
+    50,
+    52
+   ],
+   "war": [
+    26,
+    50
+   ],
+   "supply": [
+    16,
+    73
+   ],
+   "board": [
+    87,
+    49
+   ],
+   "stele": [
+    66,
+    18
+   ]
+  },
+  "zone": {
+   "altar": [
+    35,
+    51,
+    30,
+    31
+   ],
+   "war": [
+    17,
+    52,
+    18,
+    20
+   ],
+   "supply": [
+    0,
+    70,
+    32,
+    30
+   ],
+   "board": [
+    69,
+    46,
+    30,
+    50
+   ],
+   "stele": [
+    57,
+    18,
+    17,
+    34
+   ]
+  },
+  "glow": {
+   "altar": [
+    50,
+    63,
+    16
+   ]
+  }
+ }
+}

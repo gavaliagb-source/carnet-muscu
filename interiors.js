@@ -62,6 +62,8 @@ const Interiors = (() => {
   };
   /* Pastille sur un poste (nouveaux messages du chat de guilde) */
   const BADGE = {monument: {board: () => { try { return S.guild && typeof gcUnread === 'function' ? gcUnread() : 0; } catch (e) { return 0; } }}};
+  /* Lueurs d'état sur la scène : '' (rien), 'on' (braise), 'brk' (boss brisé) */
+  const GLOW = {monument: {altar: () => { try { if (typeof raid11On !== 'function' || !raid11On()) return ''; const st = r11State(wkKey(new Date())); if (RaidDice.done(st)) return ''; return RaidDice.broken(st, Date.now()) ? 'brk' : 'on'; } catch (e) { return ''; } }}};
   const badge = (id, k) => { const f = (BADGE[id] || {})[k], n = f ? f() : 0; return n ? `<em class="inbdg">${n > 9 ? '9+' : n}</em>` : ''; };
   /* Illustrations intérieures : remplies par assets/village/interiors/manifest.json s'il existe (rien ne casse tant qu'il manque) */
   try { fetch('assets/village/interiors/manifest.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(m => { if (m && typeof m === 'object') { Object.assign(ART, m); if (cur().v === 'vint') render(); } }).catch(() => {}); } catch (e) {}
@@ -80,6 +82,16 @@ const Interiors = (() => {
     if (!P.length) return `<div class="card"><p>${T('Bâtiment inconnu.', 'Unknown building.')}</p></div>`;
     const L = lvOf(id), s = stateOf(L), art = ART[id] && ART[id].s && ART[id].s[s];
     const lock = p => L < p.need;
+    /* Scène large (ar, ex. 16:9) : panoramique qui défile à l'horizontale, zones cliquables (zone) et repères (pos) en % de l'image, lueurs (glow) */
+    const A = ART[id] || {}, wide = art && A.ar && A.ar[0] > A.ar[1];
+    if (wide) {
+      const zones = P.map(p => { const z = (A.zone || {})[p.k]; return z ? `<button class="inzone${lock(p) ? ' off' : ''}" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}"></button>` : ''; }).join('');
+      const pins = P.map(p => { const xy = (A.pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" tabindex="-1" aria-hidden="true">${ic(p.icon, 13)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('');
+      const glows = Object.entries(A.glow || {}).map(([k, g]) => { const c = (GLOW[id] || {})[k], st = c ? c() : ''; return st ? `<i class="inglow ${st}" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}%"></i>` : ''; }).join('');
+      let up2 = ''; if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up2 = `<button class="btn block inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Améliorer : niveau ${c.next}`, `Upgrade: level ${c.next}`) : T('Construire ce bâtiment', 'Build this building')}</button>`; }
+      requestAnimationFrame(() => { const sc = document.querySelector('#app .inscene'); if (sc && !sc.dataset.set) { sc.dataset.set = 1; sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * (A.start == null ? .5 : A.start); } });
+      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${zones}${pins}</div></div><p class="inhint">${ic('hand', 13)} ${T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}${S.settings.lab ? ` <button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}</p>${up2}</div>`;
+    }
     const head = art
       ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('')}</div>`
       : `<div class="inban s${s}">${isBarn(id) ? `<span class="inbart">${ic('store', 44)}</span>` : `<img src="${Village.img(id, Math.max(1, L))}" alt="" decoding="async">`}<div><b>${esc(nameOf(id))}</b><small>${isBarn(id) ? T('Marchand ambulant', 'Travelling merchant') : `${T(`Niveau ${L}`, `Level ${L}`)} · ${esc(T(...STATE_N[s]))}`}</small></div></div>`;
@@ -94,10 +106,11 @@ const Interiors = (() => {
     if (!open(id, k)) { toast(lvOf(id) ? T(`Ce poste s’ouvre au niveau ${p.need}.`, `This station opens at level ${p.need}.`) : T('Construis d’abord ce bâtiment.', 'Build this building first.')); return; }
     if (p.fn) { p.fn(); return; }
     Village.css(); closeAll();
-    modal(`<div class="vlhd">${ic(p.icon, 22)}<h2>${esc(T(...p.n))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><div class="vlin" data-vlin="${id}" data-st="${k}">${Village.station(id, k)}</div>`, {id: 'vlst'});
+const sh = modal(`<div class="vlhd">${ic(p.icon, 22)}<h2>${esc(T(...p.n))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><div class="vlin" data-vlin="${id}" data-st="${k}">${Village.station(id, k)}</div>`, {id: 'vlst'}); if (ART[id] && ART[id].ar && sh && sh.firstChild) sh.firstChild.classList.add('parch');
   }
   function act(a, b) {
     if (a === 'in-st') station(b.dataset.b, b.dataset.k);
+    if (a === 'in-dbg') { S.settings.inZones = !S.settings.inZones; save(); const sc = document.querySelector('#app .inscene'); if (sc) sc.classList.toggle('dbg', !!S.settings.inZones); const bt = document.querySelector('#app [data-act="in-dbg"]'); if (bt) bt.classList.toggle('primary', !!S.settings.inZones); } /* mode test : contour des zones pour vérifier l'alignement */
   }
   let done = false;
   function css() {
@@ -115,6 +128,22 @@ const Interiors = (() => {
 .intile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px;border-radius:14px;border:1px solid #ffffff1a;background:#ffffff08;color:inherit;min-height:104px;position:relative}
 .intile svg{color:var(--accent)}.intile b{font-size:14px;line-height:1.2}.intile small{font-size:12px;color:var(--muted);line-height:1.3}
 .inbdg{position:absolute;top:8px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font:700 11px/18px system-ui;font-style:normal;text-align:center}.inpin .inbdg{position:static;margin-left:2px}
+.intw.wide{margin:-16px -16px 0;gap:10px}
+.inscene{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;height:min(58vh,480px);background:#0a0908;position:relative;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}.inscene::-webkit-scrollbar{display:none}
+.inpan{position:relative;height:100%;max-width:none}.inpan > img{height:100%;width:auto;display:block;user-select:none;-webkit-user-drag:none}
+.inzone{position:absolute;padding:0;border:0;background:transparent;border-radius:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.inscene.dbg .inzone{outline:2px dashed #4ade80;background:#4ade8018}.inscene.dbg .inzone::after{content:attr(data-k);position:absolute;left:4px;top:2px;font:700 10px system-ui;color:#4ade80}
+.inzone:active{background:radial-gradient(closest-side,#f5b04233,transparent)}
+.inpan .inpin{z-index:3;font-size:11px;padding:3px 8px;border-color:#c9a86a99;background:#16110bd9;letter-spacing:.2px}
+.inglow{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(closest-side,#ffa04a99,#ff5a1f33 55%,transparent);animation:inEmb 2.6s ease-in-out infinite}
+.inglow.brk{background:radial-gradient(closest-side,#ff3b2f99,#ff6a1f33 55%,transparent);animation-duration:1.4s}
+@keyframes inEmb{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.96)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.inglow{animation:none}}
+.inhint{margin:0 16px;text-align:center;font-size:12px;color:var(--muted);display:flex;gap:5px;align-items:center;justify-content:center}
+.intw.wide .inup{margin:0 16px;width:auto}
+#vlst.parch{background:linear-gradient(180deg,#2a2118,#17120d);border-top:1px solid #c9a86a55;box-shadow:0 -12px 40px #000c}
+#vlst.parch .vlsec{background:#ffffff06;border:1px solid #c9a86a22;border-radius:14px;padding:10px}
+#vlst.parch .vlhd h2{font-family:Georgia,'Times New Roman',serif;color:#f1e2c2;letter-spacing:.3px}
 .intile.off{opacity:.55}.intile.off svg{color:var(--muted)}.intile i{font-style:normal;font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;margin-top:auto}
 .vlpin.barn{background:#2a1f10e6;border-color:#e6c88f99}`;
     document.head.appendChild(st);

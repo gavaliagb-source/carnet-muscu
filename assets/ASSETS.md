@@ -10,10 +10,11 @@ Toutes les images sont en WebP, fond transparent sauf les scènes. Ajouter une i
 | Familiers (12 × 3 stades) | `fam/<p>-<1\|2\|3>.webp`, yeux fermés `…c.webp`, endormi `…s.webp` | 768 × 768 | `COMP[id].p`, `compPic` |
 | Œufs | `fam/<p>-oeuf.webp`, Œuf mystérieux `fam/oeuf.webp` | 768 × 768 | `compEgg` |
 | Village (carte) | `assets/village/layers/…` | 1080 × 1920 | `village.js` (`THEMES`, `MAN`) |
+| Scène du Monument de guilde | `assets/village/interiors/monument.webp` | 1920 × 1080 (16:9) | `manifest.json` : `ar`, `pos`, `zone`, `glow` |
 | Habitant (pas encore affiché) | `npc/alchemy.webp` | 768 × 1152 | à brancher sur la carte |
 
 ## Intérieurs des bâtiments (scènes avec postes cliquables)
-Format : scène plein cadre **3:4** (1080 × 1440), 4 états possibles (0 ruines, 1 niveaux 1-2, 2 niveaux 3-4, 3 niveau 5 ; la même image peut servir aux 4).
+Format : scène plein cadre **3:4** (1080 × 1440), ou **paysage 16:9** (1920 × 1080, panoramique qui défile ; ajouter `"ar": [16, 9]`, `"start"` = position de départ 0 à 1, `"zone"` = zones cliquables `[x, y, largeur, hauteur]` en %, `"glow"` = lueurs `[x, y, largeur]`), 4 états possibles (0 ruines, 1 niveaux 1-2, 2 niveaux 3-4, 3 niveau 5 ; la même image peut servir aux 4).
 Chemin conseillé : `assets/village/interiors/<bâtiment>_s<0-3>.webp`.
 Activation : `assets/village/interiors/manifest.json` (lu au démarrage par `interiors.js`, rien ne casse tant qu'il manque) :
 ```json
