@@ -26,7 +26,7 @@ function renderFunctions(names, globals) {
 }
 
 test('La frise montre les quatre formes (niveaux 1, 10, 20, 30) et indique l’évolution en cours', () => {
-  const {compEvolutionTrack} = renderFunctions(['compEvolutionTrack'], {});
+  const {compEvolutionTrack} = renderFunctions(['compEvolutionTrack'], {compPic: (sp, i) => `fam/racinier-${Math.min(i, 2) + 1}.webp`});
   const html = compEvolutionTrack({st: 1}, {f: 'ours', n: [['Ourson'], ['Ourson de mousse'], ['Ours']]});
   /* Phase 4 : les formes suivent les niveaux du familier (éveils aux niveaux 10 et 20, forme dorée au 30) */
   assert.deepEqual([...html.matchAll(/data-lv="(\d+)"/g)].map(x => +x[1]), [1, 10, 20, 30]);

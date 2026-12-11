@@ -30,7 +30,7 @@ async function main() {
     const content = sheet.locator('.cpfscroll');
     const footer = sheet.locator('.cpfactions');
     assert.equal(await sheet.locator('h2').textContent(), 'kiwi');
-    assert.match(await sheet.locator('.cpfkind').textContent(), /Ours/);
+    assert.match(await sheet.locator('.cpfkind').textContent(), /Racinier/);
     assert.match(await sheet.locator('.cpfmood').textContent(), /Content/);
     /* Phase 4 : formes aux niveaux 1, 10, 20, 30 (75 cœurs d'avant = jeune, niveau 10 à 20) */
     assert.deepEqual(await sheet.locator('.cpfstages li').evaluateAll(items => items.map(i => i.dataset.lv)),

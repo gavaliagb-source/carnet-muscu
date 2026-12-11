@@ -4,8 +4,8 @@
 - `index.html` « Compagnon : un œuf, puis la créature que TU choisis » : espèces `COMP`, état `compSt()`, `compOn()`.
 - `index.html` « Lien avec le compagnon (cœurs) » : 10 cœurs par jour au plus, jamais de baisse.
 - `index.html` « Marionnette » : animation WebGL d'une image fixe (`PUP_VS`, `PUP_EYES`).
-- `index.html` « Easter egg (9.205) : un fantôme perdu… » : `ghostStart()`, `GH_VIEWS`.
-- Répliques : `COMP_VOICE`. Images : `comp/` (stades, poses endormies).
+- `index.html` « Easter egg (9.205) : un fantôme perdu… » : `ghostStart()`, `GH_VIEWS` (depuis 12.38.0 : une petite méduse de braise perdue).
+- Répliques : `COMP_VOICE`. Images (Phase 6, 12.38.0) : `fam/<p>-<1|2|3>[c|s].webp` (c = yeux fermés, s = endormi) et `fam/<p>-oeuf.webp`, `fam/oeuf.webp` (Œuf mystérieux), via `compPic(sp, stade, suf)` et `compEgg(sp)` ; `p` = préfixe dans `COMP` (les ids restent panda, rhino… pour les sauvegardes). Créatures : panda = Tisonnier, rhino = Rouillard, renard = Follet, axolotl = Mousselin, lion = Gargouille, pegase = Phalène de cendre, sanglier = Mange-Rouille, panthere = Suiron, ours = Racinier, tortue = Reliquaire, fantome = Méduse de braise (secret), parasite = Larve de rouille (secret). Anciennes images `comp/` à retirer.
 - `raid-familiars.js` : profils des 12 familiers de raid, humeurs, consommables.
 
 ## Points d'entrée

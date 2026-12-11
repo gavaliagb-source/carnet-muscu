@@ -604,7 +604,7 @@ function raidFamiliarBadge({familiar: pet, state, context}, now) {
   const species = COMP[pet.id];
   const name = compSt().own[pet.id]?.n || T(...species.s);
   return `<div class="row small" data-raid-familiar style="gap:6px;align-items:center;margin:6px 0">
-    <img src="comp/${species.f}${Math.min(2, compStage(h))}.webp" alt="" width="32" height="32"><b>${esc(name)} · ${status}</b>
+    <img src="${compPic(pet.id, compStage(h))}" alt="" width="32" height="32"><b>${esc(name)} · ${status}</b>
     ${ib(T('Pouvoir du familier', 'Familiar power'), help)}${pet.locked ? `<span class="muted">${T('Équipé pour la semaine', 'Equipped for the week')}</span>` : ''}</div>`;
 }
 

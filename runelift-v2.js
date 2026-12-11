@@ -65,18 +65,18 @@
      fx = passif, multiplié par le stade (bébé ×1, jeune ×1,5, adulte ×2, doré ×2,4) ; la puissance de l'action monte aussi (FAM_POW). */
   const FAM_POW = [1, 1.25, 1.5, 1.7], FAM_FXM = [1, 1.5, 2, 2.4];
   const FAM_SKILL = {
-    panda: {n: ['Patte de braise', 'Ember paw'], kind: 'damage', fx: {dmg: .02}},
-    sanglier: {n: ['Charge de bronze', 'Bronze charge'], kind: 'break', fx: {brk: .04}},
-    rhino: {n: ['Corne de pierre', 'Stone horn'], kind: 'break', fx: {shield0: .02}},
-    ours: {n: ['Étreinte de mousse', 'Moss hug'], kind: 'heal', fx: {hp: .02}},
-    axolotl: {n: ['Bulle de soin', 'Healing bubble'], kind: 'heal', fx: {heal: .02}},
-    tortue: {n: ['Carapace runique', 'Rune shell'], kind: 'heal', fx: {parry: .06}},
+    panda: {n: ['Coup de tison', 'Ember strike'], kind: 'damage', fx: {dmg: .02}},
+    sanglier: {n: ['Dent de rouille', 'Rust bite'], kind: 'break', fx: {brk: .04}},
+    rhino: {n: ['Coup de carapace', 'Shell bash'], kind: 'break', fx: {shield0: .02}},
+    ours: {n: ['Sève guérisseuse', 'Healing sap'], kind: 'heal', fx: {hp: .02}},
+    axolotl: {n: ['Mousse apaisante', 'Soothing moss'], kind: 'heal', fx: {heal: .02}},
+    tortue: {n: ['Cierge béni', 'Blessed candle'], kind: 'heal', fx: {parry: .06}},
     renard: {n: ['Feu follet', 'Will-o’-wisp'], kind: 'damage', fx: {crit: .015}},
-    panthere: {n: ['Griffe lunaire', 'Moon claw'], kind: 'damage', fx: {dodge: .015}},
-    lion: {n: ['Rugissement', 'Roar'], kind: 'break', fx: {dmg: .015, parry: .03}},
-    pegase: {n: ['Aile de lumière', 'Wing of light'], kind: 'heal', fx: {shield0: .015, heal: .01}},
-    fantome: {n: ['Hantise', 'Haunting'], kind: 'damage', fx: {bleed: 1.5}},
-    parasite: {n: ['Drain', 'Drain'], kind: 'heal', fx: {poison: 1.5}}
+    panthere: {n: ['Griffe de suie', 'Soot claw'], kind: 'damage', fx: {dodge: .015}},
+    lion: {n: ['Glas de pierre', 'Stone knell'], kind: 'break', fx: {dmg: .015, parry: .03}},
+    pegase: {n: ['Poudre de cendre', 'Ash dust'], kind: 'heal', fx: {shield0: .015, heal: .01}},
+    fantome: {n: ['Filaments de braise', 'Ember tendrils'], kind: 'damage', fx: {bleed: 1.5}},
+    parasite: {n: ['Drain de rouille', 'Rust drain'], kind: 'heal', fx: {poison: 1.5}}
   };
   const famStageOf = f => !f ? 0 : f.golden ? 3 : f.ev;
   function famSkill(id, f) {

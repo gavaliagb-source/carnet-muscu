@@ -34,7 +34,7 @@ Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 | Notifications, Android, montre | `sw.js`, `scripts/fcm_send.py`, branche `android` | `.claude/modules/notifications-android.md` |
 | Héros et progression | `index.html` : `hunter`, `clsCur`, `attrOpen`, `vGHero` ; équipement : `gear.js` (`Gear.open`, `Gear.sheet`), règles dans `runelift-v2.js` | `.claude/modules/heros-progression.md` |
 | Économie (Or, coffres, marchand) | `index.html` : `goldAdd`, `giveGold`, `chestFill`, `shopWeek` | `.claude/modules/economie-boutique.md` |
-| Compagnon / familier (buddy) | `index.html` : `COMP`, `compOn`, `compSt` ; `comp/` | `.claude/modules/compagnon.md` |
+| Compagnon / familier (buddy) | `index.html` : `COMP`, `compOn`, `compSt`, `compPic` ; images `fam/` | `.claude/modules/compagnon.md` |
 | Guilde (guildes, chat, classement) | `guild.js` : `vGuild`, `vGGuild`, `vGChat`, `gldSync` | `.claude/modules/guilde.md` |
 | Raid de guilde | 5.1 : `raid-dice.js` (règles pures) ; client et écran dans `guild.js` (`raid11Card`, `r11Go`, `r11Submit`, `vGRaid`) ; assaut joué par `RogueUI.raidStart` ; ancien raid `raid-engine.js`, `raid-tactics.js`, `raid-beta.js` (neutralisé en 5.2 : `raidContext` nul ; code à retirer à la passe fiabilité) | `.claude/modules/raid.md` |
 | Donjon roguelite (Runes, dés) | `rogue-engine.js`, `rogue-ui.js` (`RogueUI.open`) | `.claude/modules/donjon-roguelite.md` |
