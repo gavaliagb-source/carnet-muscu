@@ -299,3 +299,28 @@ test('Phase 3.6 : chaque arme frappe avec son attribut, l’Agilité donne de l�
   assert.equal(P('l', 20).dodge, .14); assert.equal(P('b', 20).dodge, .08); assert.equal(P('b', 100).dodge, .12, 'bonus plafonné à 8 %');
   assert.equal(P('h', 40).dodge, undefined); assert.equal(P('o', 40).dodge, undefined); assert.equal(P('', 40).dodge, undefined);
 });
+
+test('Phase 3.7 : arbre de talents de combat (1 point tous les 5 niveaux) et 24 titres de combat', () => {
+  assert.equal(Object.keys(V2.CTREE).length, 4);
+  assert.ok(Object.values(V2.CTREE).every(B => B.nodes.length === 5));
+  assert.equal(V2.ctPoints(4), 0); assert.equal(V2.ctPoints(10), 2); assert.equal(V2.ctPoints(50), 10);
+  assert.equal(V2.ctCanAdd({}, 'fu2', 50), false, 'demande le talent du dessus');
+  assert.equal(V2.ctCanAdd({}, 'fu1', 50), true);
+  assert.equal(V2.ctCanAdd({fu1: 1, fu2: 1}, 're1', 10), false, 'plus de point');
+  assert.equal(V2.ctCanDel({fu1: 1, fu2: 1}, 'fu1'), false, 'on rend le dernier de la branche d’abord');
+  assert.equal(V2.ctCanDel({fu1: 1, fu2: 1}, 'fu2'), true);
+  assert.deepEqual(V2.ctValid({fu2: 1, re1: 1}, 50), ['re1'], 'un talent sans son prérequis ne compte pas');
+  assert.deepEqual(V2.ctFx({fu1: 1, fu2: 1, re1: 1}, 15), {dmg: .04, brk: .08, hp: .05});
+  assert.deepEqual(V2.ctFx({fu1: 1, fu2: 1, re1: 1}, 10), {dmg: .04, brk: .08}, 'limité aux points du niveau');
+  /* Titres */
+  let n = 0; for (const a of ['f', 'e', 'd', 's']) for (const t of V2.WTYPES) { const ti = V2.titleOf({f: 1, e: 1, d: 1, s: 1, [a]: 30}, t); assert.equal(ti.a, a); assert.ok(ti.n[0] && ti.n[1]); n++; }
+  assert.equal(n, 24);
+  assert.equal(new Set(Object.values(V2.TITLES).flatMap(o => Object.values(o).map(x => x[0]))).size, 24, '24 noms différents');
+  assert.equal(V2.domAttr({f: 20, d: 20}, 'daggers'), 'd', 'égalité : l’attribut de l’arme');
+  assert.equal(V2.titleOf({}, 'heavy'), null);
+  assert.deepEqual(V2.titleOf({f: 30}, 'spear').fx, {dmg: .06, parry: .1});
+  /* Somme bornée et branchement au moteur (esquive des talents seulement avec une charge qui permet d'esquiver) */
+  assert.deepEqual(V2.addFx({roll1: 2, first: 1}, {roll1: 1, first: 1, dodge: .5}), {roll1: 2, first: 1, dodge: .2});
+  assert.equal(Engine.playerStats({level: 10, load: 'b', gear: {dodge: .07}}).dodge, .11);
+  assert.equal(Engine.playerStats({level: 10, load: 'h', gear: {dodge: .07}}).dodge, undefined);
+});

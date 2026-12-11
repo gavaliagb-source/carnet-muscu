@@ -214,6 +214,21 @@ async function main() {
     assert.equal(gage.msg.id, 'old-push');
     assert.equal(gage.msg.type, 'gage');
     assert.deepEqual(Object.keys(gage.msg).sort(), ['from', 'id', 'name', 't', 'type']);
+    /* 3.7 : talents de combat (Arbre du héros) et titre de combat, branchés sur la fiche du Donjon */
+    await page.evaluate(() => { closeAll(); S.settings.game = true; S.attr = {p: {f: 2}, cls: 'g', pm: 'man', v2: 1, v3: 1, v4: 1, v5: 1, v6: 1, pp: 0};
+      S.history = [...(S.history || []), ...Array.from({length: 20}, (_, i) => ({id: 'ct' + i, routineName: 'Push', date: new Date(Date.now() - (i + 2) * 864e5).toISOString(), duration: 40, exercises: [{name: 'Développé couché (Barre)', sets: Array.from({length: 4}, () => ({w: 80, r: 8, done: true}))}]}))];
+      DV++; RC = {}; attrOpen(); });
+    const pts = await page.evaluate(() => ctLeft());
+    assert.ok(pts > 0, 'niveau 5 ou plus : au moins 1 point de talent');
+    {
+      await page.locator('#attr [data-act="ct2"][data-id="fu1"]').click();
+      assert.deepEqual(await page.evaluate(() => [S.attr.ct.fu1, ctLeft()]), [1, pts - 1]);
+      assert.ok(await page.evaluate(() => RogueUI._sheet().runeDmg > 1), 'Coups lourds : +4 % de dégâts au Donjon');
+      await page.locator('#attr [data-act="ct2"][data-id="fu1"]').click();
+      assert.equal(await page.evaluate(() => !!S.attr.ct.fu1), false, 'rendu gratuitement');
+    }
+    assert.equal(await page.locator('#attr .ctgrid .trnode').count(), 20);
+    await page.evaluate(() => closeAll());
     assert.deepEqual(errors, []);
     console.log('Parcours UX vérifiés dans Chromium.');
   } finally {

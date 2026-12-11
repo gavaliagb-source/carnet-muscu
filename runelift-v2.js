@@ -500,6 +500,66 @@
   /* Phase 3.6 : attribut qui fait frapper chaque type d'arme (f Force, e Endurance, d Agilité, s Esprit ; deux attributs = leur moyenne) */
   const WSCALE = {heavy: ['f'], shield: ['f', 'e'], spear: ['e', 'd'], daggers: ['d'], bow: ['d'], staff: ['s']};
   const powerOf = (type, ev) => { const L = WSCALE[type]; if (!L) return Math.max(0, ...['f', 'e', 'd', 's'].map(k => +ev[k] || 0)); return L.reduce((t, k) => t + (+ev[k] || 0), 0) / L.length; };
+  /* Phase 3.7 : arbre de talents de combat (un seul pour tous) : 4 branches de 5 talents, 1 point tous les 5 niveaux de héros.
+     Un talent demande le précédent de sa branche. Effets sur les mêmes leviers que l'équipement (Donjon ; le raid suivra en Phase 5). */
+  const CTREE = {
+    fureur: {n: ['Fureur', 'Fury'], c: '#f87171', nodes: [
+      ['fu1', ['Coups lourds', 'Heavy blows'], {dmg: .04}], ['fu2', ['Brèche', 'Breach'], {brk: .08}], ['fu3', ['Œil du boucher', 'Butcher’s eye'], {crit: .03}],
+      ['fu4', ['Premier sang', 'First blood'], {first: 1}], ['fu5', ['Carnage', 'Carnage'], {dmg: .07}]]},
+    rempart: {n: ['Rempart', 'Bulwark'], c: '#4ade80', nodes: [
+      ['re1', ['Peau dure', 'Tough skin'], {hp: .05}], ['re2', ['Parade ferme', 'Firm parry'], {parry: .15}], ['re3', ['Garde levée', 'Raised guard'], {shield0: .05}],
+      ['re4', ['Second souffle', 'Second wind'], {heal: .04}], ['re5', ['Colosse', 'Colossus'], {hp: .08}]]},
+    ombre: {n: ['Ombre', 'Shadow'], c: '#60a5fa', nodes: [
+      ['om1', ['Pas léger', 'Light step'], {dodge: .03}], ['om2', ['Lame vive', 'Quick blade'], {bleed: 3}], ['om3', ['Précision', 'Precision'], {crit: .04}],
+      ['om4', ['Réflexes', 'Reflexes'], {roll1: 1}], ['om5', ['Insaisissable', 'Elusive'], {dodge: .04}]]},
+    arcanes: {n: ['Arcanes', 'Arcana'], c: '#a78bfa', nodes: [
+      ['ar1', ['Venin', 'Venom'], {poison: 3}], ['ar2', ['Focalisation', 'Focus'], {crit: .03}], ['ar3', ['Rituel de soin', 'Healing rite'], {heal: .04}],
+      ['ar4', ['Canalisation', 'Channelling'], {cdm: 1}], ['ar5', ['Maîtrise', 'Mastery'], {dmg: .04, crit: .02}]]}
+  };
+  const CT_NODE = {}; for (const [b, B] of Object.entries(CTREE)) B.nodes.forEach(([id, n, fx], i) => { CT_NODE[id] = {b, i, n, fx}; });
+  const ctPoints = level => Math.max(0, Math.floor(int(level) / 5));
+  const ctList = ct => Object.keys(obj(ct) ? ct : {}).filter(id => ct[id] && CT_NODE[id]);
+  /* Un talent peut se prendre si le précédent de sa branche est pris et qu'il reste un point ; se retirer s'il est le dernier pris de sa branche */
+  const ctCanAdd = (ct, id, level) => { const N = CT_NODE[id], L = ctList(ct); if (!N || L.includes(id) || L.length >= ctPoints(level)) return false; return N.i === 0 || L.includes(CTREE[N.b].nodes[N.i - 1][0]); };
+  const ctCanDel = (ct, id) => { const N = CT_NODE[id], L = ctList(ct); if (!N || !L.includes(id)) return false; const nx = CTREE[N.b].nodes[N.i + 1]; return !nx || !L.includes(nx[0]); };
+  /* Talents valides seulement (prérequis et nombre de points), dans l'ordre des branches */
+  function ctValid(ct, level) {
+    const L = ctList(ct), out = [];
+    for (const B of Object.values(CTREE)) for (const [id] of B.nodes) { if (!L.includes(id)) break; if (out.length < ctPoints(level)) out.push(id); }
+    return out;
+  }
+  /* Titre de combat : attribut dominant × type d'arme (24 titres) ; passif = moitié attribut + moitié arme */
+  const TITLE_A = {f: {dmg: .03}, e: {hp: .04}, d: {dodge: .02}, s: {crit: .02}};
+  const TITLE_W = {heavy: {brk: .05}, shield: {shield0: .03}, spear: {parry: .1, dmg: .03}, daggers: {bleed: 2}, bow: {crit: .02}, staff: {poison: 2}};
+  const TITLES = {
+    f: {heavy: ['Briseur', 'Breaker'], shield: ['Gardien d’acier', 'Steel warden'], spear: ['Hallebardier', 'Halberdier'], daggers: ['Écorcheur', 'Flayer'], bow: ['Arbalétrier', 'Crossbowman'], staff: ['Moine de guerre', 'War monk']},
+    e: {heavy: ['Titan', 'Titan'], shield: ['Rempart vivant', 'Living bulwark'], spear: ['Sentinelle', 'Sentinel'], daggers: ['Coureur des ombres', 'Shadow runner'], bow: ['Pisteur', 'Tracker'], staff: ['Pèlerin', 'Pilgrim']},
+    d: {heavy: ['Danseur de lame', 'Blade dancer'], shield: ['Duelliste', 'Duelist'], spear: ['Lancier vif', 'Swift lancer'], daggers: ['Assassin', 'Assassin'], bow: ['Archer', 'Archer'], staff: ['Acrobate', 'Acrobat']},
+    s: {heavy: ['Paladin', 'Paladin'], shield: ['Templier', 'Templar'], spear: ['Oracle de guerre', 'War oracle'], daggers: ['Lame mystique', 'Mystic blade'], bow: ['Archer mystique', 'Mystic archer'], staff: ['Mage', 'Mage']}
+  };
+  /* Attribut dominant : le plus haut (égalité : celui de l'arme, puis Force, Endurance, Agilité, Esprit) */
+  function domAttr(vals, type) {
+    const pref = [...(WSCALE[type] || []), 'f', 'e', 'd', 's'], best = Math.max(...['f', 'e', 'd', 's'].map(k => +vals[k] || 0));
+    return best > 0 ? pref.find(k => (+vals[k] || 0) === best) : '';
+  }
+  function titleOf(vals, type) {
+    const a = domAttr(vals, type); if (!a || !TITLE_W[type]) return null;
+    const fx = {...TITLE_A[a]}; for (const [k, v] of Object.entries(TITLE_W[type])) fx[k] = (fx[k] || 0) + v;
+    return {a, t: type, n: TITLES[a][type], fx};
+  }
+  /* Somme d'effets (équipement + talents + titre), avec les mêmes bornes que gearFx */
+  function addFx(...list) {
+    const out = {};
+    for (const f of list) if (obj(f)) for (const [k, v] of Object.entries(f)) if (typeof v === 'number') out[k] = (out[k] || 0) + v;
+    if (out.first) out.first = 1; if (out.cdm) out.cdm = 1;
+    if ('roll1' in out) out.roll1 = Math.max(-1, Math.min(2, Math.round(out.roll1)));
+    if ('shield0' in out) out.shield0 = Math.max(0, Math.min(.3, out.shield0));
+    if ('dodge' in out) out.dodge = Math.max(0, Math.min(.2, out.dodge));
+    for (const k of ['bleed', 'poison']) if (k in out) out[k] = Math.round(out[k]);
+    for (const k of Object.keys(out)) out[k] = Math.round(out[k] * 1000) / 1000;
+    return out;
+  }
+  const ctFx = (ct, level) => addFx(...ctValid(ct, level).map(id => CT_NODE[id].fx));
   /* Phase 3.3 : charge. Capacité = 14 + 0,6 × (Force + Endurance, avec les mêmes paliers que les attributs, 6 au moins chacun).
      Paliers selon la part de la capacité : Léger ≤ 40 %, Équilibré ≤ 70 %, Lourd ≤ 100 %, Surchargé au-delà. Les effets sont dans le moteur du Donjon (LOAD). */
   const LOAD_T = [
@@ -717,7 +777,7 @@
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0; return {gold: Math.round(r.gold * (1 - d)), herb: Math.round(r.herb * (1 - d))}; };
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
-    gemSlots, WSCALE, powerOf, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
+    gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,

@@ -234,6 +234,8 @@ const RogueUI = (() => {
     try { if (compOn()) { const el = COMP_EL[compSt().act]; familiar = el === 'gla' || el === 'lum' ? 'heal' : el === 'ter' ? 'break' : compSt().act ? 'damage' : null; } } catch (e) {}
     /* Village et Phase 3 : armure, anneau, arme (type et rareté), Gemmes de l'arme, bénédiction. Sans arme : l'Estoc. */
     let gear = null; try { if (typeof RuneliftV2 !== 'undefined') gear = RuneliftV2.gearFx(S); } catch (e) {}
+    /* Phase 3.7 : talents de combat et titre de combat s'ajoutent à l'équipement */
+    try { if (gear && typeof combatTitle === 'function') { const ti = combatTitle(); gear = RuneliftV2.addFx(gear, RuneliftV2.ctFx(attrSt().ct, lvl), ti ? ti.fx : null); } } catch (e) {}
     const weapon = eq && eq.item ? RuneliftV2.atkOf(eq.item) : 'n';
     /* Phase 3.3 : palier de charge (poids porté / capacité de Force + Endurance) */
     let load = ''; try { if (typeof RuneliftV2 !== 'undefined') load = RuneliftV2.loadOf(S, attrV('f'), attrV('e')).tier; } catch (e) {}

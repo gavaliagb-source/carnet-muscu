@@ -41,6 +41,7 @@ const Gear = (() => {
     if (f.shield0) out.push(T(`Bouclier de ${pc(f.shield0)} % de tes PV au début de chaque combat`, `Shield worth ${pc(f.shield0)}% of your HP at the start of each fight`));
     if (f.roll1) out.push(T(`${sg(f.roll1)}${Math.abs(Math.round(f.roll1))} Relance au 1er tour de chaque combat`, `${sg(f.roll1)}${Math.abs(Math.round(f.roll1))} Reroll on turn 1 of each fight`));
     if (f.cdm) out.push(T('Attaque d’arme prête 1 tour plus tôt', 'Weapon attack ready 1 turn sooner'));
+    if (f.dodge) out.push(T(`+${pc(f.dodge)} % d’esquive (charge Légère ou Équilibrée)`, `+${pc(f.dodge)}% dodge (Light or Balanced load)`));
     if (f.heal) out.push(T(`${sg(f.heal)}${pa(f.heal)} % de PV soignés après chaque victoire au Donjon`, `${sg(f.heal)}${pa(f.heal)}% HP healed after each Dungeon win`));
     if (f.pay) out.push(T(`+${pc(f.pay)} % d’Or en fin de run du Donjon`, `+${pc(f.pay)}% Gold at the end of a Dungeon run`));
     return out;
@@ -140,7 +141,7 @@ const Gear = (() => {
       : `<p class="small muted grp0">${T('Rien ici pour l’instant. Le Donjon, le raid et la Forge donnent de l’équipement.', 'Nothing here yet. The Dungeon, the raid and the Forge give gear.')}</p>`;
     const ars = `<button class="btn block" style="margin-top:8px" data-act="gr-arsenal">${ic('trophy', 16)} ${T('Trophées de tes records', 'Your record trophies')}</button>`;
     return `<div class="grhd">${ic('package', 22)}<h2>${T('Équipement', 'Gear')}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
-      <div class="grsec"><h3>${T('Porté', 'Worn')}</h3>${loadBox()}${top}</div>
+      <div class="grsec"><h3>${T('Porté', 'Worn')}</h3>${loadBox()}${(() => { try { const ti = combatTitle(); return ti ? `<p class="small grp0">${T('Titre de combat', 'Combat title')} : <b>${esc(T(...ti.n))}</b> · ${esc(fxText(ti.fx).join(' · '))}</p>` : ''; } catch (e) { return ''; } })()}${top}</div>
       <div class="grsec"><h3>${T(`Sac (${n}/${V2.BAG_MAX})`, `Bag (${n}/${V2.BAG_MAX})`)}</h3><div class="grtabs" role="tablist">${tabs}</div>${list}${ars}</div>`;
   }
   function open(slot) { css(); tab = slot || 'all'; modal(view(), {id: 'gear'}); }

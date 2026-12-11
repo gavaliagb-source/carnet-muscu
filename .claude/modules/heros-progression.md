@@ -50,3 +50,8 @@
 - Clés gardées : `f` Force, `e` Endurance, `d` Agilité (ex-Discipline), `s` Esprit. Plus aucun bonus d'XP (`attrXp` = talents seulement) ni de coffre (Esprit retiré de `chestRoll`).
 - Donjon : puissance = `RuneliftV2.powerOf(type d'arme, attributs avec paliers)` (`WSCALE`), PV/Parade = Endurance, critique = Esprit, esquive = Agilité × 0,2 % (8 % au plus, charge Légère ou Équilibrée), capacité de charge = Force + Endurance. Raid : inchangé (Phase 5).
 - `attrSt` v6 : `A.free = 1` (replacement offert) pour ceux qui avaient placé des points, avis unique `attrNotice()` (`A.v6n`).
+
+## Talents et titre de combat (3.7, 12.32.0)
+- Arbre de talents de combat : `RuneliftV2.CTREE` (Fureur, Rempart, Ombre, Arcanes ; 5 talents chacun), `ctPoints(niveau)` = niveau / 5, prérequis = talent du dessus (`ctCanAdd`, `ctCanDel`, `ctValid`), stockage `S.attr.ct = {id: 1}`. Écran : `ctTree()` (section 2 de l'Arbre du héros), action `ct2` (prendre / rendre gratuitement).
+- Titre de combat : `combatTitle()` → `RuneliftV2.titleOf(attributs, type d'arme)` (24 `TITLES`, passif `TITLE_A` + `TITLE_W`). Affiché dans l'Arbre du héros et l'écran Équipement.
+- Donjon : `sheet()` fait `addFx(gearFx, ctFx, titre.fx)`. Raid : seulement les anciens talents de classe (`ctSelected`, section repliée « Talents de raid »), jusqu'en Phase 5.

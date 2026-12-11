@@ -385,7 +385,7 @@ const RogueEngine = (() => {
       ...(G.dmg ? {runeDmg: 1 + sgn(G.dmg, -.5, 1)} : {}), ...(G.bleed ? {runeBleed: Math.round(Math.max(0, Math.min(30, +G.bleed || 0)))} : {}), ...(G.heal ? {runeHeal: sgn(G.heal, -HEAL_AFTER_WIN, 1)} : {}),
       baseDmg: 20 + Math.max(0, Math.min(15, Math.round(weaponBonus * 40 + power * .2))),
       parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry * (1 + sgn(G.parry, -.5, 2)) * (LD && LD.parry || 1)),
-      ...(LD ? {load} : {}), ...(LD && LD.dodge ? {dodge: Math.round((LD.dodge + Math.min(.08, Math.max(0, +agility || 0) * .002)) * 1000) / 1000} : {}),
+      ...(LD ? {load} : {}), ...(LD && LD.dodge ? {dodge: Math.round(Math.min(.3, LD.dodge + Math.min(.08, Math.max(0, +agility || 0) * .002) + Math.max(0, Math.min(.2, +G.dodge || 0))) * 1000) / 1000} : {}), /* 3.7 : G.dodge = talents et titre */
       /* Phase 3 : part de Garde ignorée (arme lourde, lance), 1er coup critique (arc), Poison de la compétence d'arme (bâton) */
       ...(G.brk ? {brk: Math.max(0, Math.min(.8, +G.brk || 0))} : {}),
       /* Phase 3.1 : +Relances au 1er tour, Attaque d'arme prête 1 tour plus tôt, Bouclier au début de chaque combat (part des PV max) */
