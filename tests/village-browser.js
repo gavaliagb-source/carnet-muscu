@@ -219,7 +219,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.evaluate(() => { Object.assign(S.village, {house: 2, forge: 4, alchemy: 3, runes: 3, sanctuary: 3, refuge: 3, monument: 3}); closeAll(); render(); });
     const want = {house: /Équipement actif.*Builds.*Stockage/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Recettes.*Potion de soin du Donjon/s,
       runes: /Gemmes.*Gemme de critique.*Gemme de saignement.*Gemme de brûlure.*Gemme de vampirisme/s, sanctuary: /Pierres d’âme.*Bénédictions.*Bénédiction de la Forge/s,
-      refuge: /Tes familiers.*Kiwi.*Niveau \d+\/\d+ · (bébé|jeune|adulte|doré).*Autel d’éveil/s, monument: /Ta guilde.*Bonus du Monument.*Cœurs de raid/s};
+      refuge: /Tes familiers.*Kiwi.*Niveau \d+\/\d+ · (bébé|jeune|adulte|doré).*Autel d’éveil/s, monument: /Raid de la semaine.*Lancer un assaut/s};
     for (const [id, re] of Object.entries(want)) {
       let txt = '';
       for (const p of await page.evaluate(b => Interiors.posts(b).filter(x => !x.fn && Interiors.open(b, x.k)).map(x => x.k), id)) { await st(page, id, p); txt += await page.locator('#vlst').textContent(); }
@@ -375,10 +375,16 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.locator('#famevo .fevo1').waitFor();
     assert.deepEqual(await page.evaluate(() => [RuneliftV2.famOf(S, 'panda').ev, RuneliftV2.famOf(S, 'panda').cap, compOf().st]), [1, 20, 1]);
     await page.evaluate(() => closeAll());
-    /* Monument : sans guilde, mène à la Guilde */
-    await st(page, 'monument', 'guild');
-    await page.locator('#vlst [data-act="vl-guild"]').click();
-    assert.equal(await page.evaluate(() => stack[0].v), 'village');
+    /* 12.41.0 : la Guilde vit dans le Monument (5 postes) ; sans guilde, la Table de guerre propose de créer ou rejoindre */
+    await st(page, 'monument', 'war');
+    await page.locator('#vlst [data-act="gld-new"]').waitFor();
+    await page.evaluate(() => closeAll());
+    await st(page, 'monument', 'altar');
+    await page.locator('#vlst [data-act="raid-rules"]').first().waitFor();
+    await page.evaluate(() => closeAll());
+    await st(page, 'monument', 'stele');
+    await page.locator('#vlst [data-act="raid-rules"]').waitFor();
+    await page.evaluate(() => closeAll());
 
     /* 5. Effets ailleurs : plafond de la Forge, Donjon, raid */
     const fx = await page.evaluate(() => {

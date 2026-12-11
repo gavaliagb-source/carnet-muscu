@@ -37,3 +37,4 @@
 
 ## 12.40.0
 - Plus d'onglet Guilde : `vGuild()` s'affiche sous la carte du Village ; `setRoot('guild')` redirige vers `village` ; tests de vue via `onGV()`.
+- 12.41.0 : la Guilde s'ouvre dans le Monument du Village (5 postes). `gldBody(part)` : `war` (en-tête, XP, membres), `supply` (`gvMonCard`), `stele` (saison, gestion, boutons) ; sans `part`, tout comme avant (vue `gguild`). `gMonSum` (sous la carte) remplace `gRaidSum` + `gGuildSum` dans `vGuild`. `r11Load` rafraîchit le tiroir `altar` ouvert.

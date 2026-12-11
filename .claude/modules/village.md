@@ -83,3 +83,7 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - L'onglet Guilde est fusionné : `Village.view` ajoute `vGuild()` sous la carte (`.vlhub`) ; `setRoot('guild')` → `village` (défile jusqu'au hub) ; en-tête : info + chat de guilde + cloche.
 - Sur la carte (z 16, chemin central) : `heroTok` (héros en pied, `pclArt`, ouvre la Maison) et `famTok` (familier actif ou œuf, ouvre sa fiche ou le choix à l'éclosion).
 - Maison (`interiors.js`) : postes `mirror` (`heroMirror` dans `index.html`), `skills` (`attrOpen`), `journal` (`ghero`), niveau requis 0 (utilisables avant de construire).
+
+## Guilde dans le Monument (12.41.0)
+- `POSTS.monument` (`interiors.js`) : `altar`, `war`, `supply`, `board` (action directe → `gchat`), `stele` ; niveau requis 0 ; contenu des tiroirs dans `village.js` `monument()` (blocs de `guild.js`). Pastilles : `BADGE` (chat non lu).
+- Scènes : `assets/village/interiors/manifest.json` → `ART` (`s` = 4 images d'état, `pos` = repères en %), chargé au démarrage ; sans manifeste, bandeau + tuiles. Positions prévues et liste des images : `assets/ASSETS.md`.

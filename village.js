@@ -536,7 +536,14 @@ const Village = (() => {
       + `<div class="grid2" style="margin-top:8px"><button class="btn" data-act="vl-guild">${ic('users', 16)} ${T('Guilde', 'Guild')}</button><button class="btn primary" data-act="vl-raid">${ic('swords', 16)} ${T('Raid', 'Raid')}</button></div>`
       : `<p class="small muted vlp0">${T('Tu n’as pas encore de guilde. Rejoins-en une pour participer au raid de la semaine.', 'You don’t have a guild yet. Join one to take part in the weekly raid.')}</p><button class="btn primary block" data-act="vl-guild">${ic('users', 16)} ${T('Trouver une guilde', 'Find a guild')}</button>`;
     const cores = row(art('diamond'), T(`Cœurs de raid : ${matN('raidCore')}`, `Raid cores: ${matN('raidCore')}`), T(`Chaque raid vaincu en rapporte ${1 + F.coreBonus}${F.coreBonus ? ` (dont +${F.coreBonus} du Monument)` : ''}. Ils servent aux niveaux 4 et 5 du Village.`, `Each raid won gives ${1 + F.coreBonus}${F.coreBonus ? ` (+${F.coreBonus} from the Monument)` : ''}. They are needed for Village levels 4 and 5.`));
-    return {guild: sec(T('Ta guilde', 'Your guild'), guild, 'castle'), bonus: sec(T('Bonus du Monument', 'Monument bonus'), cores, 'diamond')};
+    /* 12.41.0 : la Guilde vit dans le Monument, en 5 postes (le tiroir du bas garde l'illustration visible au-dessus) */
+    const has = !!(G && G.id), noG = typeof gldBody === 'function' ? gldBody() : guild;
+    const altar = typeof raid11On === 'function' && raid11On() ? `<div class="raidbox">${raid11Card()}</div>` : (typeof gRaidSum === 'function' ? gRaidSum() : '') || `<p class="small muted vlp0">${T('Pas de raid cette semaine.', 'No raid this week.')}</p>`;
+    const rules = `<button class="btn sm block" style="margin-top:8px" data-act="raid-rules">${ic('book', 14)} ${T('Règles du raid', 'Raid rules')}</button>`;
+    return {altar: sec(T('Raid de la semaine', 'Raid of the week'), altar + rules, 'swords'),
+      war: has ? sec(T('Membres et rôles', 'Members and roles'), gldBody('war'), 'users') + (typeof glbBody === 'function' ? glbBody() : '') : sec(T('Ta guilde', 'Your guild'), noG, 'users'),
+      supply: sec(T('Ravitaillement', 'Supplies'), cores, 'diamond') + (has ? gldBody('supply') : `<p class="small muted vlp0">${T('Les paliers du Monument de guilde s’ouvrent avec une guilde.', 'The guild Monument tiers open once you have a guild.')}</p>`),
+      stele: sec(T('Stèle gravée', 'Engraved stele'), rules + (has ? gldBody('stele') : ''), 'book')};
   }
 
   /* ---------- Actions ---------- */

@@ -47,15 +47,24 @@ const Interiors = (() => {
       ['familiars', 'paw', ['Enclos', 'Pen'], ['Tes familiers et le familier actif', 'Your familiars and the active one'], 1],
       ['ritual', 'sparkles', ['Autel d’éveil', 'Awakening altar'], ['Rituel pour faire évoluer ton familier', 'Ritual to evolve your familiar'], 1]
     ],
+    /* 12.41.0 : la Guilde dans le Monument (5 postes, ouverts même avant de le construire) ; positions de l'illustration dans assets/village/interiors/manifest.json */
     monument: [
-      ['guild', 'castle', ['Salle de la guilde', 'Guild hall'], ['Ta guilde et le raid de la semaine', 'Your guild and this week’s raid'], 1],
-      ['bonus', 'diamond', ['Reliquaire', 'Reliquary'], ['Cœurs de raid et bonus du Monument', 'Raid cores and Monument bonus'], 1]
+      ['altar', 'flame', ['Brasier du Boss', 'Boss brazier'], ['Raid aux 5 dés, Posture et relais', '5-dice raid, Posture and relays'], 0],
+      ['war', 'users', ['Table de guerre', 'War table'], ['Membres, rôles et classement de la semaine', 'Members, roles and this week’s ranking'], 0],
+      ['supply', 'package', ['Caisses et chariots', 'Crates and carts'], ['Ravitaillement et paliers du Monument', 'Supplies and Monument tiers'], 0],
+      ['board', 'chat', ['Feu de camp', 'Campfire'], ['Le chat de la guilde', 'The guild chat'], 0, () => { closeAll(); if (S.guild && S.guild.id) go('gchat'); else { toast(T('Rejoins une guilde pour parler avec elle.', 'Join a guild to chat with it.')); station('monument', 'war'); } }],
+      ['stele', 'book', ['Stèle gravée', 'Engraved stele'], ['Règles du raid, saison et gestion de la guilde', 'Raid rules, season and guild management'], 0]
     ],
     barnabe: [
       ['stall', 'store', ['Étal de Barnabé', 'Barnabé’s stall'], ['Potions, coffres et objets du sac', 'Potions, chests and bag items'], 0, () => { closeAll(); shopOpen(); }],
       ['rare', 'sparkles', ['Pièce rare', 'Rare find'], ['1 objet Rare ou mieux par semaine', '1 Rare or better item each week'], 0]
     ]
   };
+  /* Pastille sur un poste (nouveaux messages du chat de guilde) */
+  const BADGE = {monument: {board: () => { try { return S.guild && typeof gcUnread === 'function' ? gcUnread() : 0; } catch (e) { return 0; } }}};
+  const badge = (id, k) => { const f = (BADGE[id] || {})[k], n = f ? f() : 0; return n ? `<em class="inbdg">${n > 9 ? '9+' : n}</em>` : ''; };
+  /* Illustrations intérieures : remplies par assets/village/interiors/manifest.json s'il existe (rien ne casse tant qu'il manque) */
+  try { fetch('assets/village/interiors/manifest.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(m => { if (m && typeof m === 'object') { Object.assign(ART, m); if (cur().v === 'vint') render(); } }).catch(() => {}); } catch (e) {}
   const isBarn = id => id === 'barnabe';
   const lvOf = id => isBarn(id) ? 1 : Village.lv(id);
   const nameOf = id => isBarn(id) ? T('Barnabé', 'Barnabé') : Village.name(id);
@@ -72,11 +81,11 @@ const Interiors = (() => {
     const L = lvOf(id), s = stateOf(L), art = ART[id] && ART[id].s && ART[id].s[s];
     const lock = p => L < p.need;
     const head = art
-      ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b></button>` : ''; }).join('')}</div>`
+      ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('')}</div>`
       : `<div class="inban s${s}">${isBarn(id) ? `<span class="inbart">${ic('store', 44)}</span>` : `<img src="${Village.img(id, Math.max(1, L))}" alt="" decoding="async">`}<div><b>${esc(nameOf(id))}</b><small>${isBarn(id) ? T('Marchand ambulant', 'Travelling merchant') : `${T(`Niveau ${L}`, `Level ${L}`)} · ${esc(T(...STATE_N[s]))}`}</small></div></div>`;
     let up = '';
     if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up = `<button class="btn block inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`) : T('Construire ce bâtiment', 'Build this building')}</button>`; }
-    const tiles = P.map(p => `<button class="intile${lock(p) ? ' off' : ''}" data-act="in-st" data-b="${id}" data-k="${p.k}">${ic(p.icon, 22)}<b>${esc(T(...p.n))}</b><small>${esc(T(...p.d))}</small>${lock(p) ? `<i>${ic('lock', 11)} ${L ? T(`Niv. ${p.need}`, `Lv. ${p.need}`) : T('À construire', 'To build')}</i>` : ''}</button>`).join('');
+    const tiles = P.map(p => `<button class="intile${lock(p) ? ' off' : ''}" data-act="in-st" data-b="${id}" data-k="${p.k}">${ic(p.icon, 22)}<b>${esc(T(...p.n))}</b><small>${esc(T(...p.d))}</small>${badge(id, p.k)}${lock(p) ? `<i>${ic('lock', 11)} ${L ? T(`Niv. ${p.need}`, `Lv. ${p.need}`) : T('À construire', 'To build')}</i>` : ''}</button>`).join('');
     return `<div class="intw" data-b="${id}" data-s="${s}">${head}${up}<div class="intiles">${tiles}</div></div>`;
   }
   /* Panneau du bas d'un poste */
@@ -105,6 +114,7 @@ const Interiors = (() => {
 .intiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .intile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px;border-radius:14px;border:1px solid #ffffff1a;background:#ffffff08;color:inherit;min-height:104px;position:relative}
 .intile svg{color:var(--accent)}.intile b{font-size:14px;line-height:1.2}.intile small{font-size:12px;color:var(--muted);line-height:1.3}
+.inbdg{position:absolute;top:8px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font:700 11px/18px system-ui;font-style:normal;text-align:center}.inpin .inbdg{position:static;margin-left:2px}
 .intile.off{opacity:.55}.intile.off svg{color:var(--muted)}.intile i{font-style:normal;font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;margin-top:auto}
 .vlpin.barn{background:#2a1f10e6;border-color:#e6c88f99}`;
     document.head.appendChild(st);
