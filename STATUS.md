@@ -1,6 +1,6 @@
 # Runelift : état du projet
 
-Mis à jour le 2026-12-11. **Runelift 2.0 — Phase 5 en cours** (plan de match validé le 2026-12-10 : Phases 3, 4 et 5 terminées ; Phase 6 en cadrage : direction Dark Fantasy, bodies, grimoire, intérieurs, équipement, familiers, lore ; emplacements d'images listés dans le doc « Runelift Phase 6 : emplacements des assets visuels », en attente des choix et images du propriétaire). Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
+Mis à jour le 2026-12-11. **Runelift 2.0 — Phase 5 en cours** (plan de match validé le 2026-12-10 : Phases 3, 4 et 5 terminées ; Phase 6 en cours : héros redessinés un par un (`hero/<classe>-<m|f>.webp`, 768 × 1152 transparents, pas encore branchés ; 8/20 faits : g, r, m, s) et habitants du Village (`npc/`) ; direction Dark Fantasy, bodies, grimoire, intérieurs, équipement, familiers, lore ; emplacements d'images listés dans le doc « Runelift Phase 6 : emplacements des assets visuels », en attente des choix et images du propriétaire). Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
 - **v12.37-beta (12.37.1)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
