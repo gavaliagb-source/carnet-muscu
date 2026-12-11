@@ -37,6 +37,7 @@ async function setup(browser, uid, lang = 'fr', missingScript = '', now = '2026-
     }), {key, data}).catch(() => {});
     return true;
   });
+  await page.addInitScript(() => { window.raidOld = 1; }); /* 5.1 : ce test couvre l'ancien raid */
   await page.goto(url);
   await page.evaluate(({uid, lang}) => {
     obClose(); closeAll();

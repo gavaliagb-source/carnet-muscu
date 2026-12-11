@@ -1,6 +1,8 @@
 # Raid de guilde
 
 ## Fichiers clés
+- **Raid aux 5 dés (5.1, 12.36.0, actif)** : `raid-dice.js` (UMD pur `RaidDice` : `energyOf`, `energy`, `seed`, `hpFor`, `empty`, `apply`, `validStep`, `start`, `over`, `damage`, `rows`, `share` ; plafond 4 000 par assaut, 5 000 PV par membre, 5 000 à 60 000). Client dans `guild.js` « Phase 5.1 » (`raid11On`, `r11Energy`, `r11Go`, `r11Submit` = 1 transaction sur `guilds/{gid}/raid11/{semaine}`, `r11Load` lecture avec 60 s de cache, sans écoute ; `r11Resume`, `r11Loot`, `raid11Card` ; seul : `S.r11.solo`). État local `S.r11` (`sp` assauts dépensés par semaine, `pend` assaut à envoyer, `loot`, `last`). Assaut joué dans l'écran du Donjon : `RogueUI.raidStart/raidEnd/raidRecover/raidOn` (`rogue-ui.js`, run du Donjon mise de côté dans `S.rogue.raidStash`). Règles `raid11Ok` dans `firestore.rules`. `raidCard()` renvoie `raid11Card()`, `raidCheck()` ne lit plus rien, `raDmg` lit `raid11` ; ancien raid gardé derrière `window.raidOld` (tests) jusqu'à la 5.2.
+- Ancien raid (v10.2, désactivé en 5.1, retiré en 5.2) :
 - `raid-engine.js` : moteur pur commun au navigateur et aux tests (paliers, dégâts ; n'altère jamais ses entrées).
 - `raid-tactics.js` : réactions élémentaires, boss tactiques, familiers (toujours actifs depuis la 12.19).
 - `raid-talents.js` : choix de talents par classe et par niveau.
@@ -22,7 +24,7 @@
 - Notifications : rappel « le raid finit demain » (`push.yml`).
 
 ## Tests
-- `tests/raid-engine.test.js`, `tests/raid-tactics.test.js`, `tests/raid-familiars.test.js`, `tests/raid-firestore.test.js`, `tests/raid-beta-browser.js`.
+- `tests/raid-dice.test.js`, `tests/raid-dice-browser.js` (5.1) ; ancien raid : `tests/raid-engine.test.js`, `tests/raid-tactics.test.js`, `tests/raid-familiars.test.js`, `tests/raid-firestore.test.js`, `tests/raid-beta-browser.js`.
 
 ## Pièges
 - Ne changer la version des règles de raid que si la mécanique change.

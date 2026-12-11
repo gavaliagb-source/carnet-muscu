@@ -277,7 +277,7 @@ const RogueUI = (() => {
     if (el) return;
     css();
     el = document.createElement('div'); hall = 'play'; el.id = 'rogue'; el.className = 'dnj opening'; try { document.documentElement.classList.add('dnj-on'); } catch (e) {} { const node = el; setTimeout(() => { try { node.classList.remove('opening'); } catch (e) {} }, 320); }
-    el._onclose = () => { try { document.documentElement.classList.remove('dnj-on'); } catch (e) {} el = null; sel = -1; busy = false; screen = null; tip = null; try { RogueMusic.stop(); } catch (e) {} try { render(); } catch (e) {} };
+    el._onclose = () => { try { if (raidOn()) raidEnd(true); } catch (e) {} try { document.documentElement.classList.remove('dnj-on'); } catch (e) {} el = null; sel = -1; busy = false; screen = null; tip = null; try { RogueMusic.stop(); } catch (e) {} try { render(); } catch (e) {} };
     el.addEventListener('click', onClick);
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('input', e => { if (e.target && e.target.dataset && e.target.dataset.rgSeed != null) st().seedInput = e.target.value; });
@@ -286,7 +286,30 @@ const RogueUI = (() => {
     draw();
   }
   const close = () => { if (el && modals[modals.length - 1] === el) closeModal(); };
-  const persist = () => { try { const r = S.rogue && S.rogue.run; if (r && r.log && r.runes) RogueLog.sync(r.log, r.floor || 0, r.runes.filter(Boolean).map(x => x.id), r.relics || []); } catch (e) {} try { save(); } catch (e) {} };
+  /* ---------- Phase 5.1 : assaut de raid aux 5 dés (3 tours) dans le même écran de combat ----------
+     La run et le combat du Donjon en cours sont mis de côté (G.raidStash) puis rendus à la fin ; la run d'assaut porte raid = 1. */
+  let raidCb = null, raidMeta = null;
+  const raidOn = () => { const c = S.rogue && S.rogue.combat; return !!(c && c.raid11); };
+  function raidStart({run: rr, combat: cc, name: nm, art: im, onDone}) {
+    const G = st(); if (raidOn()) return false;
+    G.raidStash = {run: G.run || null, combat: G.combat || null};
+    G.run = {...rr, phase: 'combat', raid: 1}; G.combat = cc; raidCb = onDone || null; raidMeta = {name: nm || '', art: im || ''};
+    screen = null; tip = null; aim = null; persist();
+    if (el) draw(); else open();
+    return true;
+  }
+  /* Fin de l'assaut (3 tours joués, héros tombé, ou fenêtre fermée) : dégâts comptés, run du Donjon rendue */
+  function raidEnd(closing) {
+    const G = st(), c = G.combat; if (!c || !c.raid11) return null;
+    const dmg = RaidDice.damage(c), stash = G.raidStash || {run: null, combat: null}, cb = raidCb;
+    G.run = stash.run; G.combat = stash.combat; delete G.raidStash; raidCb = null; raidMeta = null; persist();
+    try { if (cb) cb(dmg, c); } catch (e) { console.warn('raid', e); } /* avant close() : le rendu qui suit ne doit plus voir l'assaut en cours */
+    if (!closing) close();
+    return {dmg, combat: c};
+  }
+  /* Après un redémarrage en plein assaut : on termine avec ce qui a été fait (le guild.js envoie les dégâts) */
+  function raidRecover() { return raidOn() && !raidCb ? raidEnd(true) : null; }
+  const persist = () => { try { const r = S.rogue && S.rogue.run; if (r && !r.raid && r.log && r.runes) RogueLog.sync(r.log, r.floor || 0, r.runes.filter(Boolean).map(x => x.id), r.relics || []); } catch (e) {} try { save(); } catch (e) {} };
 
   /* ---------- Déroulement d'une run ---------- */
   const run = () => st().run, combat = () => st().combat;
@@ -900,7 +923,7 @@ const RogueUI = (() => {
     }
     aim = null;
     const c0 = G.combat;
-    if (G.run && action.type !== 'reorder') RogueLog.note(RogueLog.ensure(G.run), out.events, c0.player.hp, Math.max(c0.player.shield || 0, out.state.player.shield || 0));
+    if (G.run && !G.run.raid && action.type !== 'reorder') RogueLog.note(RogueLog.ensure(G.run), out.events, c0.player.hp, Math.max(c0.player.shield || 0, out.state.player.shield || 0));
     G.combat = out.state; persist();
     if (action.type === 'reorder') { RogueSfx.play('drop'); draw(); return; }
     if (action.type === 'lock') { RogueSfx.play('tick'); try { haptic(8); } catch (e) {} draw(); return; }
@@ -914,6 +937,7 @@ const RogueUI = (() => {
     busy = false; view = null;
     if (!el) return;
     el.classList.remove('busy');
+    if (out.state.raid11 && RaidDice.over(out.state)) { draw(); await new Promise(done => setTimeout(done, 650)); if (st().combat === out.state) raidEnd(); return; }
     if (out.state.over) { draw(); if (out.state.over === 'win') await slainSeq(out.state); else await new Promise(done => setTimeout(done, 700)); if (st().combat === out.state) combatDone(); return; }
     draw();
     /* Nouveau tour : l'ennemi lance ses dés en premier (350 ms), les tiens suivent */
@@ -1345,11 +1369,12 @@ const RogueUI = (() => {
     const rollBtn = can.rolls > 0 || !can.force ? `<button class="dnjbtn" data-rg="roll" ${can.reroll ? '' : 'aria-disabled="true"'}>${i('repeat', 16)} ${t('Relancer', 'Reroll')} (${can.rolls}/${can.rollsMax})</button>`
       : `<button class="dnjbtn force" data-rg="force" aria-label="${t(`Forcer une relance pour ${can.forceCost} PV`, `Force a reroll for ${can.forceCost} HP`)}">${t(`Forcer (−${Math.round(E.FORCE.cost * 100)} % PV)`, `Force (−${Math.round(E.FORCE.cost * 100)}% HP)`)}</button>`;
     const weaponLine = v.dice.weaponReady ? t(`${name(w.name)} prête : ta 1re Épée devient l’Attaque d’arme`, `${name(w.name)} ready: your 1st Sword becomes the Weapon attack`) : t(`${name(w.name)} : prête dans ${v.dice.weaponIn} tour${v.dice.weaponIn > 1 ? 's' : ''}`, `${name(w.name)}: ready in ${v.dice.weaponIn} turn${v.dice.weaponIn > 1 ? 's' : ''}`);
-    return `${top(r, t(`Étage ${c.floor}`, `Floor ${c.floor}`) + ' · ' + t(`Tour ${c.turn}`, `Turn ${c.turn}`))}
+    const raid = c.raid11 ? raidMeta || {} : null, raidDmg = raid ? RaidDice.damage(c) : 0;
+    return `${top(r, raid ? t(`Assaut de raid · Tour ${Math.min(c.turn, RaidDice.TURNS)}/${RaidDice.TURNS}`, `Raid assault · Turn ${Math.min(c.turn, RaidDice.TURNS)}/${RaidDice.TURNS}`) : t(`Étage ${c.floor}`, `Floor ${c.floor}`) + ' · ' + t(`Tour ${c.turn}`, `Turn ${c.turn}`))}
       ${belt(r)}${runeBar(c.runes, true)}
       <div class="dnjstage">
-        <div class="dnjenemy"><div class="dnjintent">${foeDiceHtml(c)}</div><div class="dnjport ${c.enemy.tier}${c.over === 'win' ? ' slain' : ''}">${enemyArt(c.enemy.id, c.enemy.tier)}</div>
-          <div class="dnjnamerow"><b class="dnjname">${esc(name(def.name))}</b><button class="dnjpass ${c.enemy.tier}" data-rg="tip" data-k="foe" aria-label="${t('Passif de l’ennemi', 'Enemy passive')}">${c.sealBreak ? `<s>${esc(name(def.passive.name))}</s>` : esc(name(def.passive.name))}<u>?</u></button>${c.curse || c.affix ? `<button class="dnjpass hex" data-rg="tip" data-k="hex" aria-label="${c.curse ? t('Malédiction de Boss', 'Boss Curse') : t('Affixe d’Élite', 'Elite Affix')}">${i(c.curse ? 'skull' : 'star', 12)}${esc(name((c.curse ? E.CURSES[c.curse] : E.AFFIXES[c.affix]).name))}${c.curse2 ? ' +1' : ''}</button>` : ''}</div>${hpBar(c.enemy.hp, c.enemy.maxHp, 'ehp', '#ef4444')}<div class="dnjchips">${chips}</div></div>
+        <div class="dnjenemy"><div class="dnjintent">${foeDiceHtml(c)}</div><div class="dnjport ${c.enemy.tier}${c.over === 'win' ? ' slain' : ''}">${raid && raid.art ? `<img src="${esc(raid.art)}" alt="" style="width:100%;height:100%;object-fit:cover">` : enemyArt(c.enemy.id, c.enemy.tier)}</div>
+          <div class="dnjnamerow"><b class="dnjname">${esc(raid && raid.name ? raid.name : name(def.name))}</b><button class="dnjpass ${c.enemy.tier}" data-rg="tip" data-k="foe" aria-label="${t('Passif de l’ennemi', 'Enemy passive')}">${c.sealBreak ? `<s>${esc(name(def.passive.name))}</s>` : esc(name(def.passive.name))}<u>?</u></button>${c.curse || c.affix ? `<button class="dnjpass hex" data-rg="tip" data-k="hex" aria-label="${c.curse ? t('Malédiction de Boss', 'Boss Curse') : t('Affixe d’Élite', 'Elite Affix')}">${i(c.curse ? 'skull' : 'star', 12)}${esc(name((c.curse ? E.CURSES[c.curse] : E.AFFIXES[c.affix]).name))}${c.curse2 ? ' +1' : ''}</button>` : ''}</div>${raid ? `<div class="dnjraidhit" role="status">${i('combat', 14)} ${t(`Dégâts de l’assaut : <b>${R.fmt(raidDmg)}</b>`, `Assault damage: <b>${R.fmt(raidDmg)}</b>`)}</div>` : hpBar(c.enemy.hp, c.enemy.maxHp, 'ehp', '#ef4444')}<div class="dnjchips">${chips}</div></div>
       </div>
       <div class="dnjme"><div class="dnjrow"><span class="dnjhp">${i('heart', 15)}${hpBar(p.hp, p.maxHp, 'php', '#22c55e')}</span><span class="dnjshield${p.shield > 0 ? ' on' : ''}">${i('shield', 16)}<b data-rg-sh>${R.fmt(p.shield)}</b></span></div>
         <div class="dnjrow">${fam}<span class="dnjchips">${mine}</span></div></div>
@@ -1927,7 +1952,7 @@ const RogueUI = (() => {
 .dnjph{width:100%;height:100%;display:grid;place-items:center;color:var(--tc);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--tc) 30%,#14161b),#14161b 75%);border:2px solid color-mix(in srgb,var(--tc) 55%,#14161b);border-radius:22px}
 .dnjport.slam{animation:dnjSlam .42s}@keyframes dnjSlam{0%{transform:none;filter:brightness(3)}20%{transform:translate(-12px,8px) rotate(-5deg) scale(.94)}45%{transform:translate(10px,-4px) rotate(4deg)}70%{transform:translateX(-5px)}100%{transform:none;filter:none}}.dnjfloat.big{font-size:44px}
 .dnjport.shake{animation:dnjShake .28s}.dnjme.shake{animation:dnjShake .28s}@keyframes dnjShake{0%,100%{transform:none}25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}.dnjport.lunge{animation:dnjLunge .3s}@keyframes dnjLunge{50%{transform:translateY(16px) scale(1.06)}}
-.dnjname{font-size:15px}.dnjbar{position:relative;display:block;width:100%;height:18px;border-radius:9px;background:#0008;border:1px solid #2c313a;overflow:hidden}.dnjbar i{position:absolute;inset:0 auto 0 0;transition:width .3s ease}.dnjbar b{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;text-shadow:0 1px 2px #000}
+.dnjname{font-size:15px}.dnjraidhit{display:flex;align-items:center;gap:6px;justify-content:center;padding:6px 10px;border-radius:10px;background:#ef444422;border:1px solid #ef444455;font-size:13px;margin:4px 0}.dnjraidhit b{font-size:16px;color:#fca5a5}.dnjbar{position:relative;display:block;width:100%;height:18px;border-radius:9px;background:#0008;border:1px solid #2c313a;overflow:hidden}.dnjbar i{position:absolute;inset:0 auto 0 0;transition:width .3s ease}.dnjbar b{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;text-shadow:0 1px 2px #000}
 .dnjchips{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;min-height:22px}.dnjchip{display:inline-flex;align-items:center;gap:4px;background:#ffffff12;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:700}.dnjchip.red{color:#ff8a8a;background:#ef444422}
 .dnjme{position:relative;padding:8px 14px 4px;display:flex;flex-direction:column;gap:7px;max-width:560px;width:100%;margin:0 auto}.dnjhp{display:flex;align-items:center;gap:7px;flex:1;color:#ff8a8a}.dnjstatus{padding:0 14px 6px;max-width:560px;width:100%;margin:0 auto}
 .dnjshield{display:inline-flex;align-items:center;gap:5px;color:#5b6474;font-weight:800;min-width:54px;justify-content:flex-end}.dnjshield.on{color:#7dd3fc}
@@ -2635,7 +2660,7 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
     document.head.appendChild(s);
   }
 
-  return {open, close, onWorkout, onActivity, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _sheet: () => sheet(), _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
+  return {raidStart, raidEnd, raidRecover, raidOn, open, close, onWorkout, onActivity, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _sheet: () => sheet(), _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
 })();
 function rogueKey(session) { try { RogueUI.onWorkout(session); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }

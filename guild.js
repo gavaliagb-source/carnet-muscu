@@ -141,7 +141,9 @@ function raEarn(wk, until = Infinity, bear = 0) { // énergie gagnée par les s�
   p += raWeakBonus(wk, until); // séries de l'élément qui fait mal au boss : +50 %
   return Math.floor(p);
 }
-const raDmg = wk => { const c = raidContext(wk); return c ? raidBetaStored(c)?.players[c.playerId]?.directDamage || 0 : 0; };
+const raDmg = wk => { if (raid11On()) { const st = r11State(wk), me = S.guild && S.guild.id ? S.guild.me : 'me'; return st && st.p[me] ? +st.p[me].d || 0 : 0; }
+  return raDmgOld(wk); };
+const raDmgOld = wk => { const c = raidContext(wk); return c ? raidBetaStored(c)?.players[c.playerId]?.directDamage || 0 : 0; };
 const raMyId = () => S.guild && (S.guild.mem || []).length ? S.guild.me : FRS().file;
 function raPub(wk) { /* ce que je partage avec ma guilde / mes amis */
   const c = raidContext(wk); if (!c) return {d: 0, b: [], g: {}, h: [], kl: 0, ds: []};
@@ -203,10 +205,109 @@ function raRm() { // les autres combattants du raid (guilde, sinon amis) : [uid,
 }
 function raShare() { clearTimeout(raShT); raShT = setTimeout(() => { try { bgSync(); remindSync(); } catch (e) {} try { if (S.guild && typeof gldSync === 'function') { window.raSoft = 1; gldSync(true); } } catch (e) {} try { if (FRS().list.length && typeof frPublish === 'function') frPublish(true); } catch (e) {} try { if (cbOn()) cbPush(false); } catch (e) {} }, 1500); }
 function raidCheck() {
+  if (raid11On()) return; /* 5.1 : l'ancien raid ne lit plus Firestore */
   if (!GAME() || !raidClientReady()) return;
   const now = new Date(), wk = wkKey(now), pw = prevWk(wk);
   [...new Set([pw, wk, ...Object.keys(S.raidBetaSessions || {})])].forEach(w => { if (raidContext(w)) raidBetaCheck(w); });
 }
+/* ---------- Phase 5.1 : raid aux 5 dés (règles pures : raid-dice.js) ----------
+   Énergie : séances de la semaine (1 à 3 chacune), 6 en stock (+ Monument de guilde), assauts dépensés gardés dans S.r11.sp[semaine].
+   Guilde : un document guilds/{gid}/raid11/{semaine}, lu à l'ouverture (60 s de cache) et écrit en une transaction par assaut.
+   Sans guilde : le même raid, gardé sur le téléphone (S.r11.solo). */
+const RAID11 = true;
+const raid11On = () => RAID11 && !window.raidOld && typeof RaidDice === 'object' && GAME(); /* window.raidOld : ancien raid, gardé pour ses tests jusqu'à la 5.2 */
+const r11S = () => { const R = S.r11 = S.r11 && typeof S.r11 === 'object' ? S.r11 : {}; ['sp', 'solo', 'loot', 'seen'].forEach(k => { if (!R[k] || typeof R[k] !== 'object') R[k] = {}; }); return R; };
+const r11Cache = new Map();
+const r11Key = wk => S.guild && S.guild.id ? S.guild.id + '/' + wk : 'solo/' + wk;
+function r11State(wk) { const R = r11S(); return S.guild && S.guild.id ? (r11Cache.get(r11Key(wk)) || {}).st || (R.last && R.last.k === r11Key(wk) ? R.last.st : null) : R.solo[wk] || null; }
+const r11Members = () => S.guild && S.guild.id ? Math.max(1, (S.guild.mem || []).length) : 1;
+function r11Gains(wk) {
+  const [a, b] = wkRange(wk), pc = prCounts();
+  return S.history.filter(h => { const t = +new Date(h.date); return t >= a && t < b; }).map(h => ({t: +new Date(h.date),
+    e: RaidDice.energyOf({sets: h.exercises.reduce((u, e) => u + work(e.sets).length, 0), min: +h.duration || 0, pr: pc.get(h.id) || 0})})).filter(x => x.e > 0);
+}
+function r11Energy(wk = wkKey(new Date())) { const mon = typeof gldMonFx === 'function' ? gldMonFx() : {nrg: 0}; return RaidDice.energy(r11Gains(wk), r11S().sp[wk] || [], RaidDice.STOCK + (mon.nrg || 0)); }
+const r11Doc = wk => fbDb().collection('guilds').doc(S.guild.id).collection(RaidDice.DOC).doc(wk);
+/* Un document Firestore → état (les horodatages du serveur deviennent des millisecondes) */
+function r11From(d) {
+  if (!d || d.v !== RaidDice.V) return null; const ms = x => x && typeof x.toMillis === 'function' ? x.toMillis() : +x || 0, p = {};
+  for (const [k, v] of Object.entries(d.p || {})) p[k] = {n: String(v.n || '?').slice(0, 24), d: Math.max(0, +v.d || 0), a: Math.max(0, +v.a || 0), t: ms(v.t)};
+  return {v: d.v, wk: String(d.wk), b: +d.b || 0, hp: Math.max(0, +d.hp || 0), mx: Math.max(1, +d.mx || 1), p, la: d.la || '', at: ms(d.at)};
+}
+let r11Busy = false;
+async function r11Load(force) {
+  const wk = wkKey(new Date()), key = r11Key(wk), c = r11Cache.get(key);
+  if (!S.guild || !S.guild.id || r11Busy || (!force && c && Date.now() - c.at < 60000)) return;
+  try { const doc = await r11Doc(wk).get(); const st = doc.exists ? r11From(doc.data()) : null; r11Cache.set(key, {st, at: Date.now()}); if (st) { r11S().last = {k: key, st}; saveLocal(); } r11Loot(wk); if (cur().v === 'graid') render(); }
+  catch (e) { r11Cache.set(key, {st: c && c.st, at: Date.now(), err: 1}); }
+}
+/* Envoi d'un assaut : une transaction (lecture + écriture) ; sans guilde, sur le téléphone */
+async function r11Submit(wk, dmg) {
+  const R = r11S(), me = S.guild && S.guild.id ? S.guild.me : 'me', name = (typeof myNm === 'function' ? myNm() : '').slice(0, 24) || T('Aventurier', 'Adventurer');
+  delete R.pend;
+  if (!S.guild || !S.guild.id) {
+    const st = R.solo[wk] || RaidDice.empty(wk, raBossIdx(wk), 1); R.solo[wk] = RaidDice.apply(st, me, name, dmg) || st; save(); r11Loot(wk); return true;
+  }
+  try {
+    const db = fbDb(), ref = r11Doc(wk), FV = firebase.firestore.FieldValue;
+    const st = await db.runTransaction(async tx => {
+      const doc = await tx.get(ref), old = doc.exists ? r11From(doc.data()) : null, base = old || RaidDice.empty(wk, raBossIdx(wk), r11Members());
+      const next = RaidDice.apply(base, me, name, dmg); if (!next) throw new Error('raid11');
+      const out = {v: next.v, wk: next.wk, b: next.b, hp: next.hp, mx: next.mx, la: me, at: FV.serverTimestamp(), p: {}};
+      for (const [k, v] of Object.entries(next.p)) out.p[k] = k === me ? {n: v.n, d: v.d, a: v.a, t: FV.serverTimestamp()} : (doc.exists ? doc.data().p[k] : v);
+      tx.set(ref, out); return next;
+    });
+    r11Cache.set(r11Key(wk), {st, at: Date.now()}); R.last = {k: r11Key(wk), st}; save(); r11Loot(wk); try { gldSync(true); } catch (e) {} return true;
+  } catch (e) {
+    /* Les règles ou le réseau refusent : l'assaut reste à envoyer (il sera renvoyé à l'ouverture du raid) */
+    R.pend = {wk, dmg, t: Date.now()}; save();
+    toast(T('Assaut gardé : il sera envoyé à ta guilde dès que possible.', 'Assault kept: it will be sent to your guild as soon as possible.')); return false;
+  }
+}
+/* Lance un assaut : dépense 1 énergie, ouvre l'écran de combat du Donjon pour 3 tours */
+function r11Go() {
+  const wk = wkKey(new Date()), en = r11Energy(wk), R = r11S();
+  if (en.stock < 1) { toast(T('Plus d’énergie : fais une séance pour en regagner.', 'No energy left: do a workout to get some back.')); return; }
+  if (R.pend && !R.pend.live) { r11Submit(R.pend.wk, R.pend.dmg); return; }
+  if (typeof RogueUI !== 'object' || RogueUI.raidOn()) return;
+  const n = (R.sp[wk] || []).length + 1, bi = raBossIdx(wk), me = S.guild && S.guild.id ? S.guild.me : 'me', player = RogueUI._sheet();
+  const {run, combat} = RaidDice.start(RogueEngine, player, {week: wk, uid: me, n, boss: bi});
+  R.sp[wk] = [...(R.sp[wk] || []), Date.now()]; R.pend = {wk, dmg: 0, t: Date.now(), live: 1}; save();
+  let ok = false; try { ok = RogueUI.raidStart({run, combat, name: T(...RAID_BOSS[bi]), art: `boss/r${bi}.webp`, onDone: dmg => { r11Submit(wk, dmg).then(() => { RC = {}; if (cur().v === 'graid') render(); }); notice(T(`Assaut de raid : ${gFmt(dmg)} dégâts`, `Raid assault: ${gFmt(dmg)} damage`)); }}) } catch (e) { console.warn('raid11', e); }
+  if (!ok) { R.sp[wk] = (R.sp[wk] || []).slice(0, -1); delete R.pend; save(); toast(T('L’assaut n’a pas pu commencer. Ton énergie est rendue.', 'The assault could not start. Your energy is refunded.')); }
+}
+/* Reprise : un assaut interrompu (appli fermée) ou pas encore envoyé */
+function r11Resume() {
+  try { const R = r11S(), back = typeof RogueUI === 'object' ? RogueUI.raidRecover() : null; if (!R.pend) return;
+    if (back) Object.assign(R.pend, {dmg: back.dmg, live: 0, t: 0});
+    if (R.pend.live) { if (typeof RogueUI === 'object' && RogueUI.raidOn()) return; Object.assign(R.pend, {live: 0, t: 0}); }
+    if (!R.pend.t || Date.now() - R.pend.t > 60000) r11Submit(R.pend.wk, R.pend.dmg); } catch (e) {}
+}
+/* Butin quand le boss tombe : pour chaque participant qui a fait des dégâts */
+function r11Loot(wk) {
+  const st = r11State(wk), R = r11S(), me = S.guild && S.guild.id ? S.guild.me : 'me';
+  if (!RaidDice.done(st) || R.loot[wk] || !(st.p[me] && st.p[me].d > 0)) return;
+  R.loot[wk] = 1; const mon = typeof gldMonFx === 'function' ? gldMonFx() : {core: 0, gem: 0}, cores = 1 + RuneliftV2.fx(S).coreBonus + (mon.core || 0), part = Math.round(RaidDice.share(st, me) * 100);
+  matAdd('soulStone', 1); matAdd('raidCore', cores); let gear = null; try { gear = Gear.raid(); } catch (e) {} if (mon.gem) try { Gear.giveGem([0, 1, 0, 0], ['du Monument de guilde', 'from the Guild Monument']); } catch (e) {}
+  const gold = 100 + Math.round(4 * part); goldAdd('r11' + wk, gold); save();
+  notice(T(`Boss de raid vaincu ! Ta part : ${part} %. +${gold} Or, +${cores} Cœur${cores > 1 ? 's' : ''} de raid, +1 Pierre d’âme${gear && gear.it ? ', ' + Gear.name(gear.it) : ''}.`, `Raid boss defeated! Your share: ${part}%. +${gold} Gold, +${cores} Raid core${cores > 1 ? 's' : ''}, +1 Soul stone${gear && gear.it ? ', ' + Gear.name(gear.it) : ''}.`));
+}
+function raid11Card() {
+  r11Resume(); setTimeout(() => r11Load(), 300);
+  const wk = wkKey(new Date()), bi = raBossIdx(wk), st = r11State(wk), en = r11Energy(wk), mx = st ? st.mx : RaidDice.hpFor(r11Members()), hp = st ? st.hp : mx, pct = Math.round(100 * hp / mx), me = S.guild && S.guild.id ? S.guild.me : 'me', R = r11S();
+  const rows = RaidDice.rows(st).map((x, k) => `<div class="r11row${x.uid === me ? ' me' : ''}"><span>${k + 1}</span><b>${esc(x.n)}</b><small>${x.a} ${T(x.a > 1 ? 'assauts' : 'assaut', x.a > 1 ? 'assaults' : 'assault')}</small><em>${gFmt(x.d)}</em></div>`).join('');
+  const dots = Array.from({length: en.cap}, (_, k) => `<i class="${k < en.stock ? 'on' : ''}"></i>`).join('');
+  const done = RaidDice.done(st);
+  return `<div class="r11"><div class="r11boss"><img src="boss/r${bi}.webp" alt=""><div><small>${S.guild && S.guild.id ? T('Raid de guilde', 'Guild raid') : T('Raid seul', 'Solo raid')} · ${T('jusqu’à dimanche soir', 'until Sunday night')}</small><b>${esc(T(...RAID_BOSS[bi]))}</b></div></div>
+    <div class="r11hp"><i style="width:${pct}%"></i><span>${gFmt(hp)} / ${gFmt(mx)} ${T('PV', 'HP')}</span></div>
+    ${done ? `<p class="r11done">${T('Boss vaincu ! Le butin est donné à chaque participant. Nouveau boss lundi.', 'Boss defeated! Every participant gets the loot. New boss on Monday.')}</p>` : `
+    <div class="r11en"><span>${T('Énergie', 'Energy')}</span><span class="r11dots">${dots}</span><b>${en.stock}/${en.cap}</b></div>
+    <button class="btn primary block" data-act="r11-go" ${en.stock > 0 || R.pend ? '' : 'disabled'}>${ic('swords', 16)} ${R.pend && !R.pend.live ? T('Envoyer l’assaut en attente', 'Send the pending assault') : T('Lancer un assaut · 1 énergie', 'Launch an assault · 1 energy')}</button>
+    <p class="small muted" style="margin:6px 0 0">${T('Un assaut = 3 tours aux 5 dés contre le boss, avec ton équipement, tes talents et ton familier. Énergie : 1 par séance de 3 séries, 2 à 12 séries ou 30 min, 3 avec un record ; 6 au plus, remise à zéro le lundi.', 'An assault = 3 turns with the 5 dice against the boss, with your gear, talents and familiar. Energy: 1 per workout of 3 sets, 2 at 12 sets or 30 min, 3 with a record; 6 at most, reset on Monday.')}</p>`}
+    <h4 style="margin:12px 0 6px">${T('Dégâts de la semaine', 'This week’s damage')}</h4>${rows || `<p class="small muted" style="margin:0">${T('Personne n’a encore attaqué. Lance le premier assaut !', 'Nobody has attacked yet. Launch the first assault!')}</p>`}
+    ${S.guild && S.guild.id ? `<button class="btn sm ghost block" style="margin-top:8px" data-act="r11-sync">${ic('refresh', 14)} ${T('Actualiser', 'Refresh')}</button>` : ''}</div>`;
+}
+function r11Act(a) { if (a === 'r11-go') r11Go(); else if (a === 'r11-sync') r11Load(true); }
 function talOpen() {
   const cl = clsCur(); if (!cl) { toast(T('Choisis d\'abord une classe.', 'Pick a class first.')); return; }
   modal(`<div class="row between"><h2 style="margin:0">${T('Talents', 'Talents')} · ${esc(pclName(cl))}</h2><button class="btn sm" data-act="close">✕</button></div>

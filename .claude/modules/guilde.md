@@ -12,7 +12,7 @@
 - État : `S.guild` ; fiche de membre dans Firestore.
 
 ## Dépendances
-- Raid : le raid partagé vit dans la guilde (`raid.md`).
+- Raid : le raid partagé vit dans la guilde (`raid.md`) ; depuis 12.36.0 (5.1), un document `guilds/{gid}/raid11/{semaine}` (lecture des membres, écriture `raid11Ok`) ; son énergie stockable reçoit +1 du Monument de guilde (palier 2, `gldMonFx().nrg`), son butin +1 Cœur et la Gemme Rare.
 - Donjon roguelite : le Défi du jour publie son score dans la fiche de membre (champ `dj`).
 - Social : même compte, filtre de mots, signalement (`social-amis.md`).
 - Économie : Ravitaillement et classement paient en coffres et en Or.
