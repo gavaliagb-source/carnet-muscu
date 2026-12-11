@@ -48,3 +48,6 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 
 ## Charge (12.28.0)
 - `LOAD` : l {r1 +1, dodge .1, quick, parry .85, big 1.1}, b {dodge .04}, h {parry 1.12, hold}, o {r1 −1, parry .9}. Esquive tirée avec `rand(c)` seulement si `p.dodge` (les runs sans charge gardent le même hasard). Gros coup = `BIG_HIT` (15 % des PV max). `hold` : Faiblesse −1 tour, Saignement reçu ÷ 2.
+
+## Agilité (12.31.0)
+- `playerStats({agility})` : esquive du palier de charge + min(8 %, Agilité × 0,2 %), seulement si `LOAD[load].dodge`.

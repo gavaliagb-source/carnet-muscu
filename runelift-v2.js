@@ -497,6 +497,9 @@
     return out;
   }
   const atkOf = it => { const M = it && it.t ? modelOf(it) : null; if (M && M.atk) return M.atk; const W = WTYPE[it && it.t]; return W ? W.atk[Math.min(W.atk.length - 1, int(it.s))] : 'n'; };
+  /* Phase 3.6 : attribut qui fait frapper chaque type d'arme (f Force, e Endurance, d Agilité, s Esprit ; deux attributs = leur moyenne) */
+  const WSCALE = {heavy: ['f'], shield: ['f', 'e'], spear: ['e', 'd'], daggers: ['d'], bow: ['d'], staff: ['s']};
+  const powerOf = (type, ev) => { const L = WSCALE[type]; if (!L) return Math.max(0, ...['f', 'e', 'd', 's'].map(k => +ev[k] || 0)); return L.reduce((t, k) => t + (+ev[k] || 0), 0) / L.length; };
   /* Phase 3.3 : charge. Capacité = 14 + 0,6 × (Force + Endurance, avec les mêmes paliers que les attributs, 6 au moins chacun).
      Paliers selon la part de la capacité : Léger ≤ 40 %, Équilibré ≤ 70 %, Lourd ≤ 100 %, Surchargé au-delà. Les effets sont dans le moteur du Donjon (LOAD). */
   const LOAD_T = [
@@ -714,7 +717,7 @@
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0; return {gold: Math.round(r.gold * (1 - d)), herb: Math.round(r.herb * (1 - d))}; };
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
-    gemSlots, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
+    gemSlots, WSCALE, powerOf, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf,

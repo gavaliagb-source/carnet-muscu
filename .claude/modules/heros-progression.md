@@ -45,3 +45,8 @@
 
 ## Gemmes (3.4, 12.29.0)
 - `gearFx` lit `w.runes` avec `gemParse` : effet `RUNE_FX[k](runePow × GEM_M[r])`. Vendre ou recycler une arme perd ses Gemmes serties (prévenu dans la confirmation). Fiche d'objet : Gemmes serties listées sous les emplacements.
+
+## Attributs de combat (3.6, 12.31.0)
+- Clés gardées : `f` Force, `e` Endurance, `d` Agilité (ex-Discipline), `s` Esprit. Plus aucun bonus d'XP (`attrXp` = talents seulement) ni de coffre (Esprit retiré de `chestRoll`).
+- Donjon : puissance = `RuneliftV2.powerOf(type d'arme, attributs avec paliers)` (`WSCALE`), PV/Parade = Endurance, critique = Esprit, esquive = Agilité × 0,2 % (8 % au plus, charge Légère ou Équilibrée), capacité de charge = Force + Endurance. Raid : inchangé (Phase 5).
+- `attrSt` v6 : `A.free = 1` (replacement offert) pour ceux qui avaient placé des points, avis unique `attrNotice()` (`A.v6n`).

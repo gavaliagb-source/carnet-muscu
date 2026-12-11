@@ -288,3 +288,14 @@ test('Phase 3.3 : au combat, Léger relance plus et frappe plus tôt, Surchargé
   assert.equal(h.rolls, b.rolls);
   assert.equal(Engine.preview(l).weapon.cooldown, Engine.preview(b).weapon.cooldown - 1);
 });
+
+test('Phase 3.6 : chaque arme frappe avec son attribut, l’Agilité donne de l’esquive si la charge le permet', () => {
+  const ev = {f: 20, e: 10, d: 4, s: 6};
+  assert.equal(V2.powerOf('heavy', ev), 20); assert.equal(V2.powerOf('daggers', ev), 4); assert.equal(V2.powerOf('staff', ev), 6);
+  assert.equal(V2.powerOf('spear', ev), 7); assert.equal(V2.powerOf('shield', ev), 15);
+  assert.equal(V2.powerOf('', ev), 20, 'sans arme : le meilleur attribut');
+  assert.ok(V2.WTYPES.every(t => V2.WSCALE[t]));
+  const P = (load, agility) => Engine.playerStats({level: 10, load, agility});
+  assert.equal(P('l', 20).dodge, .14); assert.equal(P('b', 20).dodge, .08); assert.equal(P('b', 100).dodge, .12, 'bonus plafonné à 8 %');
+  assert.equal(P('h', 40).dodge, undefined); assert.equal(P('o', 40).dodge, undefined); assert.equal(P('', 40).dodge, undefined);
+});

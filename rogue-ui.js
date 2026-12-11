@@ -227,7 +227,9 @@ const RogueUI = (() => {
   /* ---------- Fiche du joueur et bonus de séance du jour ---------- */
   function sheet() {
     const A = attrSt(), eq = eqCur(), lvl = hunter().lvl;
-    const power = Math.max(...['f', 'e', 'd', 's'].map(k => attrEv(attrV(k))));
+    /* Phase 3.6 : les dégâts suivent l'attribut de l'arme (Force, Agilité ou Esprit) ; sans arme, le meilleur attribut */
+    const ev = {f: attrEv(attrV('f')), e: attrEv(attrV('e')), d: attrEv(attrV('d')), s: attrEv(attrV('s'))}, eqIt = eq;
+    const power = typeof RuneliftV2 !== 'undefined' ? RuneliftV2.powerOf(eqIt && eqIt.item ? eqIt.item.t : '', ev) : Math.max(ev.f, ev.e, ev.d, ev.s);
     let familiar = null;
     try { if (compOn()) { const el = COMP_EL[compSt().act]; familiar = el === 'gla' || el === 'lum' ? 'heal' : el === 'ter' ? 'break' : compSt().act ? 'damage' : null; } } catch (e) {}
     /* Village et Phase 3 : armure, anneau, arme (type et rareté), Gemmes de l'arme, bénédiction. Sans arme : l'Estoc. */
@@ -236,7 +238,7 @@ const RogueUI = (() => {
     /* Phase 3.3 : palier de charge (poids porté / capacité de Force + Endurance) */
     let load = ''; try { if (typeof RuneliftV2 !== 'undefined') load = RuneliftV2.loadOf(S, attrV('f'), attrV('e')).tier; } catch (e) {}
     return E.playerStats({level: lvl, endurance: Math.round(attrEv(attrV('e'))), weaponBonus: eq ? eq.bon || 0 : 0, power,
-      critChance: .1 + (attrB.crit() || 0), classKey: A.cls || 'g', weapon, familiar, gear, load});
+      critChance: .1 + (attrB.crit() || 0), classKey: A.cls || 'g', weapon, familiar, gear, load, agility: ev.d});
   }
   function todayBonuses() {
     const day = dkey(new Date()), today = S.history.filter(h => dkey(h.date) === day);

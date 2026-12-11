@@ -375,7 +375,8 @@ const RogueEngine = (() => {
   /* Stats de combat du joueur à partir de sa fiche. weaponBonus = bonus de l'arme (0,02 à ~0,3), power = attribut principal effectif. */
   /* gear (Village, Runelift 2.0) : hp = part de PV max en plus (les ennemis gardent la force calculée sans elle : scaleHp),
      crit, dmg (Rune de Brûlure), bleed (Rune de Saignement : 1er coup de chaque combat), heal (Rune de Vampirisme : soin après une victoire) */
-  function playerStats({level = 1, endurance = 0, weaponBonus = 0, power = 0, critChance = .1, classKey = 'g', weapon = 'n', familiar = null, gear = null, load = ''} = {}) {
+  /* Phase 3.6 : agility = Agilité (avec paliers) ; elle ajoute 0,2 % d'esquive par point (8 % au plus), seulement si la charge permet d'esquiver */
+  function playerStats({level = 1, endurance = 0, weaponBonus = 0, power = 0, critChance = .1, classKey = 'g', weapon = 'n', familiar = null, gear = null, load = '', agility = 0} = {}) {
     const LD = LOAD[load] || null;
     /* Phase 3.2 : un enchantement Maudit peut rendre hp, dmg, crit, parry, heal et roll1 négatifs (malus borné : sgn) */
     const base = 100 + level * 4 + endurance * 2, G = gear || {}, sgn = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
@@ -384,7 +385,7 @@ const RogueEngine = (() => {
       ...(G.dmg ? {runeDmg: 1 + sgn(G.dmg, -.5, 1)} : {}), ...(G.bleed ? {runeBleed: Math.round(Math.max(0, Math.min(30, +G.bleed || 0)))} : {}), ...(G.heal ? {runeHeal: sgn(G.heal, -HEAL_AFTER_WIN, 1)} : {}),
       baseDmg: 20 + Math.max(0, Math.min(15, Math.round(weaponBonus * 40 + power * .2))),
       parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry * (1 + sgn(G.parry, -.5, 2)) * (LD && LD.parry || 1)),
-      ...(LD ? {load} : {}), ...(LD && LD.dodge ? {dodge: LD.dodge} : {}),
+      ...(LD ? {load} : {}), ...(LD && LD.dodge ? {dodge: Math.round((LD.dodge + Math.min(.08, Math.max(0, +agility || 0) * .002)) * 1000) / 1000} : {}),
       /* Phase 3 : part de Garde ignorée (arme lourde, lance), 1er coup critique (arc), Poison de la compétence d'arme (bâton) */
       ...(G.brk ? {brk: Math.max(0, Math.min(.8, +G.brk || 0))} : {}),
       /* Phase 3.1 : +Relances au 1er tour, Attaque d'arme prête 1 tour plus tôt, Bouclier au début de chaque combat (part des PV max) */
