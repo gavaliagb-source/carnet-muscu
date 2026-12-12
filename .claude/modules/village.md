@@ -104,4 +104,4 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Forge : Légendaire garanti (`RuneliftV2.legendCost`, 3 `bossEss`), bouton `vl-craft` avec `data-leg`.
 
 ## Ambiances sonores (12.60.0)
-- `Amb` dans `index.html` : une boucle par lieu, `assets/amb/<lieu>.mp3` (clés = `cur().k` des intérieurs, `village` pour la carte). Fichier absent = boucle du Village. Bouton `amb-tog` dans l'en-tête du Village et des intérieurs.
+- `Amb` dans `index.html` (liste de lecture depuis 12.60.3) : une seule musique pour la carte et tous les intérieurs, les 9 pistes de `assets/amb/` (`LIST`, noms des morceaux) en ordre mélangé, fondu croisé de 4 s (`XF`), suivante créée 30 s avant la fin (`PRE`), une seule piste chargée à la fois. Pause en fondu hors du Village, en arrière-plan et au Donjon, reprise au même endroit. Tests : `Amb._state()` (`live`, `track`, `skip()`). Bouton `amb-tog` dans l'en-tête du Village et des intérieurs.

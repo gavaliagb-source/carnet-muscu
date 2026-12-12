@@ -67,7 +67,7 @@ Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 - **Import vidéo (Gemini)** (`index.html` « Routine tirée d'une vidéo YouTube ») : un seul parseur (`vidParse`) pour Étirements (`S.stretches`, `yt` + `ts`) et Musculation (`S.routines`, `vid` + `vt`) ; ouvert depuis Étirements, l'Assistant IA et « Coller » ; lien au bon moment = `ytAt`.
 - **Toasts et notifications** (tous les domaines) : `toast()` = retour éphémère d'une action, jamais gardé ; `notice()` = vrai événement (récompense, social, guilde, raid, mise à jour, alerte), aussi gardé dans le centre ; social avec clé : `notifAdd()`. Depuis 12.59.0, les `notice()` émises pendant le bilan de séance (`data-wfin`) attendent sa fermeture (`toastHeld`, `toastFlush`).
 - **Sons** : le moteur WebAudio de `index.html` (« Sons du jeu ») est réutilisé par `rogue-sfx.js` ; réglage commun `S.settings.sfx`.
-- **Ambiances du Village (12.60.0)** : `Amb` (`index.html`) joue `assets/amb/<lieu>.mp3` (village, house, forge, alchemy, runes, sanctuary, refuge, monument, barnabe ; absent = boucle du Village) au Village et dans les intérieurs ; coupé en arrière-plan et au Donjon ; réglage `S.settings.amb`, bouton `amb-tog`.
+- **Ambiances du Village (12.60.0, liste de lecture depuis 12.60.3)** : `Amb` (`index.html`) joue une seule musique pour tout le Village et ses intérieurs : les 9 pistes complètes de `assets/amb/` (`LIST`), ordre mélangé, fondu croisé de 4 s, suivante chargée 30 s avant la fin ; entrer dans une pièce ne change rien ; pause hors du Village, en arrière-plan et au Donjon (reprise au même endroit) ; réglage `S.settings.amb`, bouton `amb-tog`.
 
 ## Commandes exactes
 ```
