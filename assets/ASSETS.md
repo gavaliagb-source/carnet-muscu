@@ -33,7 +33,7 @@ Activation : `assets/village/interiors/manifest.json` (lu au démarrage par `int
 | Bâtiment | Postes (clé : élément à dessiner) |
 |---|---|
 | **Monument de guilde** (cour) | `altar` : brasier / autel du Boss (centre) · `war` : table de guerre avec carte (gauche) · `supply` : caisses et chariots (bas gauche) · `board` : feu de camp et panneau d'annonces (droite) · `stele` : stèle gravée (fond) |
-| Maison | `mirror` : miroir · `skills` : table des talents · `journal` : journal du héros · `gear` : râtelier d'armure · `builds` : râtelier des builds · `storage` : coffre · `trophies` : mur des trophées |
+| Maison | `mirror` : miroir (fenêtre : `assets/village/mirror.webp`, 1449 × 2576, zones en % dans `heroMirror`) · `skills` : table des talents · `journal` : journal du héros · `gear` : râtelier d'armure · `builds` : râtelier des builds · `storage` : coffre · `trophies` : mur des trophées |
 | Forge | `upgrade` : enclume · `craft` : établi · `shop` : étal · `recycle` : fonderie |
 | Alchimiste | `recipes` : alambic |
 | Atelier des Gemmes | `shop` : vitrine · `sockets` : établi de sertissage · `cut` : meule · `fuse` : creuset |
