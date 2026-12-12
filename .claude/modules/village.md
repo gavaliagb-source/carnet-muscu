@@ -119,6 +119,6 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 
 ## Bouton Donjon, sorties, fenêtres (12.63.0)
 - Carte : bouton `.vlplay` (`playBtn`, action `rogue`) en bas à gauche, lit `RogueUI.status()` (`lock`, `run`, `keys`) ; doré et animé quand on peut jouer.
-- Intérieurs sans poste `door` (Barnabé, Monument) : bouton Sortir (`in-exit`) dans la barre du bas.
+- Sorties (12.63.1) : Barnabé et le Monument ont aussi le poste `door` dans l'image (ouverture de la tente ; arche à la fenêtre, à droite du Feu de camp), zones et repères dans le manifeste. Pas de bouton Sortir dans la barre du bas (refusé par le propriétaire).
 - Toutes les fenêtres ouvertes depuis un écran du jeu prennent la peau bois et braise (`body.gmskin .modal .sheet`, étal de Barnabé `#shopm` compris).
 

@@ -131,7 +131,9 @@ const Interiors = (() => {
   try { fetch('assets/village/interiors/manifest.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(m => { if (m && typeof m === 'object') { Object.assign(ART, m); if (cur().v === 'vint') render(); } }).catch(() => {}); } catch (e) {}
   /* 12.48.0 : une porte « Sortir » dans les 6 pièces qui en ont une : retour au Village */
   const EXIT = ['door', 'back', ['Sortir', 'Exit'], ['Retour au Village', 'Back to the Village'], 0, () => { closeAll(); setRoot('village'); render(); }];
+  /* 12.63.1 : aussi chez Barnabé (l'ouverture de la tente) et au Monument (l'arche à la fenêtre, à droite) ; ajoutée en premier pour rester sous les autres zones */
   ['house', 'forge', 'alchemy', 'runes', 'sanctuary', 'refuge'].forEach(id => { if (POSTS[id] && !POSTS[id].some(p => p[0] === 'door')) POSTS[id].push(EXIT); });
+  ['barnabe', 'monument'].forEach(id => { if (!POSTS[id].some(p => p[0] === 'door')) POSTS[id].unshift(EXIT); });
   const isBarn = id => id === 'barnabe';
   const lvOf = id => isBarn(id) ? 1 : Village.lv(id);
   const nameOf = id => isBarn(id) ? T('Barnabé', 'Barnabé') : Village.name(id);
@@ -156,7 +158,7 @@ const Interiors = (() => {
       const glows = Object.entries(A.glow || {}).map(([k, g]) => { const c = (GLOW[id] || {})[k], st = c ? c() : 'on'; /* sans règle : lueur d'ambiance (feu, braises) */ const h = (g[0] * 7 + g[1] * 13) % 10; return st ? `<i class="inglow ${st}" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}%;--d1:${(2.3 + h * .37).toFixed(2)}s;--d2:${(1.1 + h * .21).toFixed(2)}s;--dl:-${h * .4}s"></i>` : ''; }).join('');
       let up2 = ''; if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up2 = `<button class="btn sm inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 14)} ${L ? T(`Niveau ${c.next}`, `Level ${c.next}`) : T('Construire', 'Build')}</button>`; }
       requestAnimationFrame(() => { ambStart(A.fx); const sc = document.querySelector('#app .inscene'); if (sc && !sc.dataset.set) { sc.dataset.set = 1; sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * (A.start == null ? .5 : A.start); } });
-      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inwal">${Village.resBar()}</div><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${A.fx && fxOk() ? '<canvas class="infx" aria-hidden="true"></canvas>' : ''}${zones}${pins}</div></div><div class="inbar"><p class="inhint">${ic('hand', 13)} ${T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}</p>${P.some(p => p.k === 'door') ? '' : `<button class="btn sm inexit" data-act="in-exit">${ic('back', 14)} ${T('Sortir', 'Exit')}</button>`}${S.settings.lab ? `<button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}${up2}</div></div>`;
+      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inwal">${Village.resBar()}</div><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${A.fx && fxOk() ? '<canvas class="infx" aria-hidden="true"></canvas>' : ''}${zones}${pins}</div></div><div class="inbar"><p class="inhint">${ic('hand', 13)} ${T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}</p>${S.settings.lab ? `<button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}${up2}</div></div>`;
     }
     const head = art
       ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('')}</div>`
@@ -185,7 +187,6 @@ const Interiors = (() => {
   }
   function act(a, b) {
     if (a === 'in-st') station(b.dataset.b, b.dataset.k);
-    if (a === 'in-exit') { closeAll(); setRoot('village'); render(); } /* 12.63.0 : Barnabé et le Monument n'ont pas de porte peinte : bouton Sortir dans la barre du bas */
     if (a === 'in-dbg') { S.settings.inZones = !S.settings.inZones; save(); const sc = document.querySelector('#app .inscene'); if (sc) sc.classList.toggle('dbg', !!S.settings.inZones); const bt = document.querySelector('#app [data-act="in-dbg"]'); if (bt) bt.classList.toggle('primary', !!S.settings.inZones); } /* mode test : contour des zones pour vérifier l'alignement */
   }
   let done = false;
