@@ -46,3 +46,6 @@ Laisser de la place libre autour de chaque poste (le repère, une étiquette, s'
 ## À venir sur la carte du Village
 - Habitants qu'on touche (forgeronne, alchimiste, Barnabé…) : `npc/<bâtiment>.webp`, 768 × 1152, en pied, transparent.
 - Entrée du Donjon et tour du Raid : calques 1080 × 1920 posés comme les bâtiments (`assets/village/layers/`).
+
+## Ambiances sonores (12.60.0)
+Dossier `assets/amb/`, MP3 de 128 kb/s, boucle de 1 à 3 min : `village.mp3` (fait), `house.mp3` (Ma Maison), `forge.mp3`, `alchemy.mp3` (Alchimiste), `runes.mp3` (Atelier des Gemmes), `sanctuary.mp3`, `refuge.mp3`, `monument.mp3`, `barnabe.mp3` (étal). Un fichier absent garde la boucle du Village.

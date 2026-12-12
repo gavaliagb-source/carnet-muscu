@@ -102,3 +102,6 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 ## Première visite (12.56.0)
 - `firstTip(k)` (`index.html`, textes `TIPS`) : une fenêtre courte la première fois qu'on entre au Village ou dans un lieu (`S.tips`). Appelée par `Village.view` et `Interiors.view`.
 - Forge : Légendaire garanti (`RuneliftV2.legendCost`, 3 `bossEss`), bouton `vl-craft` avec `data-leg`.
+
+## Ambiances sonores (12.60.0)
+- `Amb` dans `index.html` : une boucle par lieu, `assets/amb/<lieu>.mp3` (clés = `cur().k` des intérieurs, `village` pour la carte). Fichier absent = boucle du Village. Bouton `amb-tog` dans l'en-tête du Village et des intérieurs.
