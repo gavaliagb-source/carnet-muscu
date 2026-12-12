@@ -14,7 +14,7 @@ test('courbe de coûts : Or, matériaux, Cœurs de raid et niveau de héros par 
     assert.ok(V2.VB[id], id);
     for (let l = 1; l <= 5; l++) {
       const c = V2.buildCost(id, l);
-      assert.deepEqual([c.gold, sum(c.mats), c.raidCore, c.hero], want[l], id + l);
+      assert.deepEqual([c.gold, sum(c.mats), c.raidCore, c.hero], [want[l][0], want[l][1], id === 'monument' ? want[l][2] : 0, 0], id + l); /* 12.56.1 */
       for (const k of Object.keys(c.mats)) assert.ok(['ore', 'wood', 'herb'].includes(k));
     }
     assert.equal(V2.buildCost(id, 6), null);
@@ -28,10 +28,11 @@ test('courbe de coûts : Or, matériaux, Cœurs de raid et niveau de héros par 
 test('prérequis : manque d’Or, de matériaux, de Cœurs de raid ou de niveau de héros', () => {
   const s = base({gold: 5000});
   s.village.forge = 3;
-  let c = V2.buildCheck(s, 'forge', {heroLevel: 29, gold: 5000});
-  assert.equal(c.next, 4); assert.equal(c.ok, false); assert.equal(c.heroOk, false);
-  assert.deepEqual(c.lack, {ore: 224, wood: 96, raidCore: 3});
-  Object.assign(s.mats, {ore: 300, wood: 100, raidCore: 3});
+  let c = V2.buildCheck(s, 'forge', {heroLevel: 1, gold: 5000});
+  assert.equal(c.next, 4); assert.equal(c.ok, false); assert.equal(c.heroOk, true, '12.56.1 : plus de niveau requis');
+  assert.deepEqual(c.lack, {ore: 224, wood: 96}, '12.56.1 : Cœurs de raid pour le Monument seulement');
+  assert.equal(V2.buildCost('monument', 4).raidCore, 3);
+  Object.assign(s.mats, {ore: 300, wood: 100});
   c = V2.buildCheck(s, 'forge', {heroLevel: 30, gold: 2199});
   assert.deepEqual(c.lack, {gold: 1}); assert.equal(c.ok, false);
   c = V2.buildCheck(s, 'forge', {heroLevel: 30, gold: 2200});

@@ -227,7 +227,7 @@
     keys.forEach(k => { mats[k] = Math.floor(t.mats * B.mix[k]); });
     const left = t.mats - keys.reduce((a, k) => a + mats[k], 0);
     mats[keys[0]] += left; /* le reste va à la spécialité */
-    return {gold: t.gold, mats, raidCore: t.core, hero: t.hero};
+    return {gold: t.gold, mats, raidCore: id === 'monument' ? t.core : 0, hero: 0}; /* 12.56.1 : Cœurs de raid pour le Monument seulement ; plus de niveau de héros requis */
   }
   /* ctx : {heroLevel, gold} */
   function buildCheck(s, id, ctx = {}) {
@@ -239,7 +239,7 @@
     if (gold < cost.gold) lack.gold = cost.gold - gold;
     for (const [k, v] of Object.entries(cost.mats)) if (int(M[k]) < v) lack[k] = v - int(M[k]);
     if (int(M.raidCore) < cost.raidCore) lack.raidCore = cost.raidCore - int(M.raidCore);
-    const heroOk = int(ctx.heroLevel) >= cost.hero;
+    const heroOk = true; /* 12.56.1 : construire dépend seulement de l'Or et des matériaux */
     return {id, lvl, next, maxed: false, cost, lack, heroOk, ok: heroOk && !Object.keys(lack).length};
   }
   function build(s, id, ctx = {}) {

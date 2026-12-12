@@ -211,12 +211,13 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.evaluate(() => closeAll());
 
     /* 3. Prérequis non remplis : bouton désactivé et ce qui manque */
-    await page.evaluate(() => { S.village.forge = 3; S.mats.raidCore = 0; closeAll(); render(); });
+    await page.evaluate(() => { S.village.forge = 3; S.mats.raidCore = 0; window.gold0 = S.gold; S.gold = 0; closeAll(); render(); }); /* 12.56.1 : plus de niveau ni de Cœurs pour la Forge */
     await open(page, 'forge');
     assert.equal(await page.locator('#app :is(.intile,.inzone).off[data-k="recycle"]').count(), 0);
     await page.locator('#app .intw [data-act="vl-up"]').click();
     assert.equal(await page.locator('#vlb [data-act="vl-build"]').isDisabled(), true);
-    assert.match(await page.locator('#vlb').textContent(), /Il te manque : 3 cœurs de raid, héros niveau 30\./);
+    assert.match(await page.locator('#vlb').textContent(), /Il te manque : 2\D?200 Or\./);
+    await page.evaluate(() => { S.gold = window.gold0; });
 
     /* 4. Les 7 intérieurs */
     await page.evaluate(() => { Object.assign(S.village, {house: 2, forge: 4, alchemy: 3, runes: 3, sanctuary: 3, refuge: 3, monument: 3}); closeAll(); render(); });
