@@ -83,9 +83,9 @@ const Village = (() => {
   /* 12.62.0 : toucher une ressource dit ce que c'est et d'où elle vient (comme dans les jeux mobiles) */
   const RES_HOW = {
     gold: ['Séances, coffres, quêtes, Donjon et raid. Sert à tout acheter.', 'Workouts, chests, quests, Dungeon and raid. Buys everything.'],
-    ore: ['Surtout la musculation ; un peu par les autres activités et le Donjon. Pour la Forge.', 'Mostly strength training; a little from other activities and the Dungeon. For the Forge.'],
-    wood: ['Surtout le cardio ; un peu par les autres activités et le Donjon. Pour construire.', 'Mostly cardio; a little from other activities and the Dungeon. For building.'],
-    herb: ['Surtout les étirements et la méditation ; un peu par les autres activités et le Donjon. Pour les potions et les bénédictions.', 'Mostly stretching and meditation; a little from other activities and the Dungeon. For potions and blessings.'],
+    ore: ['Surtout la musculation ; un peu par les autres activités, les coffres et le Donjon. Pour la Forge.', 'Mostly strength training; a little from other activities, chests and the Dungeon. For the Forge.'],
+    wood: ['Surtout le cardio ; un peu par les autres activités, les coffres et le Donjon. Pour construire.', 'Mostly cardio; a little from other activities, chests and the Dungeon. For building.'],
+    herb: ['Surtout les étirements et la méditation ; un peu par les autres activités, les coffres et le Donjon. Pour les potions et les bénédictions.', 'Mostly stretching and meditation; a little from other activities, chests and the Dungeon. For potions and blessings.'],
     soulStone: ['Butin du raid de guilde. Pour replacer tes points au Sanctuaire et éveiller un familier.', 'Guild raid loot. To respec at the Sanctuary and awaken a familiar.'],
     raidCore: ['Un par boss de raid vaincu. Pour les derniers niveaux du Monument et la fabrication Épique.', 'One per raid boss defeated. For the last Monument levels and Epic crafting.']
   };
@@ -572,7 +572,7 @@ const Village = (() => {
     if (!own.length) { const none = `<p class="small muted vlp0">${T('Ton premier familier sort de son œuf quand ton héros atteint le niveau requis.', 'Your first familiar hatches when your hero reaches the required level.')}</p><button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Voir l’œuf', 'See the egg')}</button>`; return {familiars: sec(T('Tes familiers', 'Your familiars'), none, 'paw'), ritual: sec(T('Autel d’éveil', 'Awakening altar'), none, 'sparkles')}; }
     const rows = own.map(k => {
       const o = compOfSp(k), f = V2.famOf(S, k) || {lv: 1, ev: 0, cap: 10, cur: 0, need: 14}, on = c.act === k, pct = f.need ? Math.round(100 * f.cur / f.need) : 100, st = V2.famStageOf(f), sk = V2.famSkill(k, f);
-      return `<div class="vlrow wrap vlfam${on ? ' sel' : ''}"><img src="${o.img}" alt="" width="52" height="52"><div class="vlrt"><b>${esc(o.name)}${on ? ` <span class="vlon">${T('actif', 'active')}</span>` : ''}</b><small>${T(`Niveau ${f.lv}/${f.cap} · ${STN[st][0]}`, `Level ${f.lv}/${f.cap} · ${STN[st][1]}`)}${f.ready ? ` · <b style="color:var(--accent)">${T('prêt pour l’éveil', 'ready to awaken')}</b>` : ''}</small><span class="vlxp"><b style="width:${pct}%"></b></span>${sk ? `<small>${esc(famSkTxt(sk))}</small>` : ''}</div>${on ? '' : `<button class="btn sm" data-act="vl-fam" data-k="${k}">${T('Choisir', 'Choose')}</button>`}</div>`;
+      return `<div class="vlrow wrap vlfam${on ? ' sel' : ''}"><img src="${o.img}" alt="" width="92" height="92"><div class="vlrt"><b>${esc(o.name)}${on ? ` <span class="vlon">${T('actif', 'active')}</span>` : ''}</b><small>${T(`Niveau ${f.lv}/${f.cap} · ${STN[st][0]}`, `Level ${f.lv}/${f.cap} · ${STN[st][1]}`)}${f.ready ? ` · <b style="color:var(--accent)">${T('prêt pour l’éveil', 'ready to awaken')}</b>` : ''}</small><span class="vlxp"><b style="width:${pct}%"></b></span>${sk ? `<small>${esc(famSkTxt(sk))}</small>` : ''}</div>${on ? '' : `<button class="btn sm" data-act="vl-fam" data-k="${k}">${T('Choisir', 'Choose')}</button>`}</div>`;
     }).join('');
     const alt = own.map(k => {
       const o = compOfSp(k), E = V2.evolveCheck(S, k); if (!E) return ''; const f = E.f, cost = E.cost;
@@ -840,7 +840,7 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlh4{margin:10px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .vlp0{margin:0 0 8px}
 .vlrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:var(--card2,#ffffff0a);margin-bottom:6px;width:100%;text-align:left;border:1px solid transparent;color:inherit}
-.vlrow.off{opacity:.55}.vlrow.wrap{flex-wrap:wrap}.vlrow.wrap>.vlrt{flex:1 1 calc(100% - 52px)}.vlrow.wrap>.row{width:100%;justify-content:flex-end}.vlrow.sel{border-color:var(--accent)}
+.vlrow.off{opacity:.55}.vlrow.wrap{flex-wrap:wrap}.vlrow.wrap>.vlrt{flex:1 1 calc(100% - 52px)}.vlrow.wrap.vlfam>.vlrt{flex:1 1 150px}.vlfam>img{width:92px;height:92px}.vlrow.wrap>.row{width:100%;justify-content:flex-end}.vlrow.sel{border-color:var(--accent)}
 .vlrow img{flex:none;border-radius:10px;object-fit:contain}
 .vlrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.vlrt b{font-size:14px}.vlrt small{font-size:12px;color:var(--muted);line-height:1.35}
 .vlrow .btn.sm{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}

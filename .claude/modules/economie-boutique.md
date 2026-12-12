@@ -31,3 +31,8 @@
 
 ## Essence de boss (12.56.0)
 - `S.mats.bossEss` : +1 quand le Boss d'une run du Donjon tombe (`endRun`) ; 3 forgent un Légendaire garanti.
+
+## 12.64.0
+- Coffres gagnés (séance, record, donjon de la semaine, fête) : à l'ouverture, `CHEST_MATS` = 1, 2, 3 ou 5 de chaque matériau (éclats, bois, herbes) selon la rareté finale ; marqué `c.mats` sur le coffre. Rien pour un coffre acheté (`c.shop`) ni un coffre vidé par le dé (`c.broke`).
+- Barnabé : nouvelle image `shop/barnabe.webp` (portrait, style des héros) ; `shop/marchand.webp` retiré.
+
