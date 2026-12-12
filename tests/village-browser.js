@@ -199,6 +199,9 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.evaluate(() => closeAll());
     await open(page, 'runes');
     assert.deepEqual(await page.evaluate(() => [document.querySelector('#app .intw').dataset.s, document.querySelectorAll('#app :is(.intile,.inzone).off').length, document.querySelector('#app .intw img').getAttribute('src')]), ['1', 1, 'assets/village/interiors/runes.webp'], 'niveau 1 : seul le Creuset (niv. 4) reste verrouillé');
+    /* 12.48.0 : la porte de la pièce ramène au Village */
+    await page.locator('#app .inzone[data-k="door"]').click();
+    await page.waitForFunction(() => cur().v === 'village' && stack.length === 1);
     /* L'étal de Barnabé : un repère sans bâtiment, un intérieur, sa boutique */
     await page.evaluate(() => { closeAll(); setRoot('village'); render(); });
     await page.locator('#app .vlpin[data-id="barnabe"]').click();

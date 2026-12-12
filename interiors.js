@@ -121,6 +121,9 @@ const Interiors = (() => {
   const badge = (id, k) => { const f = (BADGE[id] || {})[k], n = f ? f() : 0; return n ? `<em class="inbdg">${n > 9 ? '9+' : n}</em>` : ''; };
   /* Illustrations intérieures : remplies par assets/village/interiors/manifest.json s'il existe (rien ne casse tant qu'il manque) */
   try { fetch('assets/village/interiors/manifest.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(m => { if (m && typeof m === 'object') { Object.assign(ART, m); if (cur().v === 'vint') render(); } }).catch(() => {}); } catch (e) {}
+  /* 12.48.0 : une porte « Sortir » dans les 6 pièces qui en ont une : retour au Village */
+  const EXIT = ['door', 'back', ['Sortir', 'Exit'], ['Retour au Village', 'Back to the Village'], 0, () => { closeAll(); setRoot('village'); render(); }];
+  ['house', 'forge', 'alchemy', 'runes', 'sanctuary', 'refuge'].forEach(id => { if (POSTS[id] && !POSTS[id].some(p => p[0] === 'door')) POSTS[id].push(EXIT); });
   const isBarn = id => id === 'barnabe';
   const lvOf = id => isBarn(id) ? 1 : Village.lv(id);
   const nameOf = id => isBarn(id) ? T('Barnabé', 'Barnabé') : Village.name(id);
