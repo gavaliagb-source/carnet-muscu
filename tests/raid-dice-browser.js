@@ -28,6 +28,13 @@ async function main() {
       S.history.push({id: 'b', routineName: 'B', date: new Date(Date.now() - 1 * day).toISOString(), duration: 20, exercises: [{name: 'Squat', sets: sets(4)}, {name: 'Leg Press', sets: sets(10)}]});
       prcMemo = null;
       S.rogue = S.rogue || {}; S.rogue.run = {...RogueEngine.newRun({seed: 5, player: RogueUI._sheet()}), marker: 'donjon'}; S.rogue.combat = null;
+      /* 12.55.0 : le raid se joue en guilde ; Firestore simulé */
+      const store = window.raidStore = {};
+      const ref = p => ({path: p, collection: n => ({doc: d => ref(p + '/' + n + '/' + d)}), get: async () => ({exists: !!store[p], data: () => store[p]}), onSnapshot: () => () => {}});
+      const db = {collection: n => ({doc: d => ref(n + '/' + d)}), runTransaction: async fn => fn({get: r => r.get(), set: (r, v) => { store[r.path] = JSON.parse(JSON.stringify(v)); }})};
+      window.firebase = {firestore: Object.assign(() => db, {FieldValue: {serverTimestamp: () => Date.now()}})};
+      window.gldSync = () => {}; window.r11Load = () => {};
+      S.guild = {id: 'G1', me: 'uid1', mem: [{uid: 'uid1'}, {uid: 'uid2'}]};
       save(); S.settings.gTab = 'raid'; setRoot('guild'); render(); go('graid');
     });
     await page.waitForTimeout(800);
@@ -36,16 +43,30 @@ async function main() {
     const en0 = await page.evaluate(() => r11Energy().stock);
     assert.ok(en0 >= 3 && en0 <= 6, 'énergie de la semaine : ' + en0);
     assert.equal(await page.locator('#app .r11dots i.on').count(), en0);
-    assert.match(await page.locator('#app .r11hp').innerText(), /5\s?000/, 'raid seul : 5 000 PV');
+    assert.match(await page.locator('#app .r11hp').innerText(), /10\s?000/, 'guilde de 2 : 10 000 PV');
 
-    /* Lancer un assaut : 1 énergie, écran de combat du Donjon en mode raid */
+    /* Expédition : deck de Runes, puis 4 vagues et le boss */
     await page.click('#app [data-act="r11-go"]');
-    await page.waitForSelector('#rogue .dnjraidhit');
+    await page.waitForSelector('.modal .r11dk');
+    await page.locator('.modal [data-act="r11-rune"]').first().click();
+    assert.equal(await page.evaluate(() => S.r11.deck.length), 1, '1 Rune dans le deck');
+    await page.click('.modal [data-act="r11-start"]');
+    await page.waitForSelector('#rogue .dnjtop');
     assert.equal(await page.evaluate(() => r11Energy().stock), en0 - 1, '1 énergie dépensée');
-    assert.match(await page.locator('#rogue .dnjtop').innerText(), /Assaut de raid · Tour 1\/3/);
+    assert.match(await page.locator('#rogue .dnjtop').innerText(), /Expédition · Vague 1\/4/);
     assert.equal(await page.evaluate(() => S.rogue.raidStash.run.marker), 'donjon', 'la run du Donjon est mise de côté');
-
-    /* 3 tours : on lance la barre puis on finit le tour, jusqu'à la fin de l'assaut */
+    for (let w = 1; w <= 4; w++) {
+      /* vague gagnée vite : l'ennemi n'a plus qu'1 PV */
+      for (let k = 0; k < 30 && await page.evaluate(w => { const c = S.rogue.combat; return !!(c && c.raid11 && c.raid11.wave === w); }, w); k++) {
+        await page.evaluate(() => { const c = S.rogue.combat; if (!c || !c.raid11 || c.over) return; c.enemy.hp = 1; c.enemy.guard = 0; RogueUI._act({type: c.hand && c.hand.length ? 'volley' : 'endTurn'}); });
+        await page.waitForTimeout(300);
+      }
+      await page.waitForSelector('.modal .r11rw', {timeout: 15000});
+      await page.click('.modal [data-act="r11-pick"][data-k="heal"]');
+      await page.waitForTimeout(500);
+    }
+    await page.waitForFunction(() => S.rogue.combat && S.rogue.combat.raid11 && S.rogue.combat.raid11.boss, null, {timeout: 10000});
+    assert.match(await page.locator('#rogue .dnjtop').innerText(), /Boss de raid · Tour 1\/3/);
     for (let k = 0; k < 40 && await page.evaluate(() => !!(S.rogue.combat && S.rogue.combat.raid11)); k++) {
       await page.evaluate(() => { const c = S.rogue.combat; if (!c || !c.raid11) return; if (c.over || c.turn > 3) return; RogueUI._act({type: c.hand && c.hand.length ? 'volley' : 'endTurn'}); });
       await page.waitForTimeout(250);
@@ -53,18 +74,17 @@ async function main() {
       await page.waitForTimeout(250);
     }
     await page.waitForFunction(() => !(S.rogue.combat && S.rogue.combat.raid11), null, {timeout: 15000});
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => !S.r11.pend, null, {timeout: 10000});
     assert.equal(await page.evaluate(() => S.rogue.run && S.rogue.run.marker), 'donjon', 'la run du Donjon est rendue');
     assert.equal(await page.evaluate(() => !!S.rogue.raidStash), false);
-    const solo = await page.evaluate(() => S.r11.solo[wkKey(new Date())]);
-    assert.ok(solo && solo.p.me && solo.p.me.a === 1, 'assaut enregistré');
-    assert.ok(solo.p.me.d > 0 && solo.hp === solo.mx - solo.p.me.d, 'dégâts retirés des PV : ' + solo.p.me.d);
-    assert.equal(await page.evaluate(() => !!S.r11.pend), false, 'rien en attente');
-    assert.equal(await page.evaluate(() => raDmg(wkKey(new Date()))), solo.p.me.d, 'raDmg lit le nouveau raid');
+    assert.equal(await page.evaluate(() => !!S.r11.ex), false, 'expédition finie');
+    const g1 = await page.evaluate(() => window.raidStore['guilds/G1/raid11/' + wkKey(new Date())]);
+    assert.ok(g1 && g1.p.uid1 && g1.p.uid1.a === 1, 'expédition enregistrée');
+    assert.ok(g1.p.uid1.d > 0 && g1.hp === g1.mx - g1.p.uid1.d, 'dégâts retirés des PV : ' + g1.p.uid1.d);
 
     /* Boss vaincu : butin une seule fois */
     const before = await page.evaluate(() => ({core: S.mats.raidCore || 0, soul: S.mats.soulStone || 0, gold: S.gold}));
-    await page.evaluate(() => { const wk = wkKey(new Date()), st = S.r11.solo[wk]; st.hp = 0; r11Loot(wk); r11Loot(wk); });
+    await page.evaluate(() => { const wk = wkKey(new Date()), st = r11State(wk); st.hp = 0; r11Loot(wk); r11Loot(wk); });
     const after = await page.evaluate(() => ({core: S.mats.raidCore || 0, soul: S.mats.soulStone || 0, gold: S.gold}));
     assert.equal(after.soul, before.soul + 1, '1 Pierre d’âme');
     assert.ok(after.core >= before.core + 1, 'Cœur de raid');
@@ -136,7 +156,7 @@ async function main() {
     assert.equal(cardio.n, 1);
     assert.equal(cardio.e, 1);
     assert.deepEqual(errors, []);
-    console.log('Raid aux 5 dés · énergie, assaut de 3 tours, run du Donjon rendue, dégâts, butin unique, transaction de guilde, Posture brisée, relais, consommables retirés');
+    console.log('Raid · énergie, expédition (deck, 4 vagues, boss), run du Donjon rendue, dégâts, butin unique, transaction de guilde, Posture brisée, relais, consommables retirés');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

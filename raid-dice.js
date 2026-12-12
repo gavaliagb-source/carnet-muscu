@@ -99,8 +99,29 @@
     if (rl.includes('mar')) c.enemy.marked = Math.max(c.enemy.marked || 0, .2);
     return {run, combat: c};
   }
-  const over = c => !!c && (!!c.over || c.turn > TURNS);
+  const over = c => !!c && (!!c.over || c.turn > ((c.raid11 && c.raid11.turns) || TURNS));
+  /* Expédition de raid (12.55.0) : deck de Runes choisi (4 au plus), 4 vagues de plus en plus fortes avec une récompense entre chacune, puis le boss (3 tours).
+     Seuls les dégâts faits au boss partent dans le document du raid (mêmes règles Firestore). Les faiblesses du boss changent chaque semaine. */
+  const DECK_MAX = 4, WAVES = [{f: 2, t: 'mob'}, {f: 4, t: 'mob'}, {f: 6, t: 'mob'}, {f: 8, t: 'elite'}];
+  const MOBS = ['loup', 'golem', 'araignee', 'sentinelle', 'spectre', 'revenant', 'stalker', 'pyromancien', 'golem_laitier'], ELITES = ['chevalier', 'hydre', 'alchimiste', 'sentinelle_glace'];
+  const waveFoe = (week, uid, n, i) => { const w = WAVES[i], L = w.t === 'elite' ? ELITES : MOBS; return L[seed(week, uid + '|w' + i, n) % L.length]; };
+  /* Faiblesse de la semaine : Saignement (dégâts de saignement × 1,6, coups directs × 0,8) ou Coups (coups directs × 1,25, saignement × 0,7) */
+  const WEAK = {ble: {ble: 1.6, hit: .8}, hit: {ble: .7, hit: 1.25}};
+  const weakOf = week => seed(week, 'boss', 0) % 2 ? 'ble' : 'hit';
+  function waveStart(E, run, {week, uid, n, i}) {
+    const w = WAVES[i], c = E.startCombat(run, waveFoe(week, uid, n, i), w.f, {});
+    c.raid11 = {week, n, wave: i + 1, turns: 99}; return c;
+  }
+  function bossStart(E, run, {week, n, boss, relays: rl = [], broken: brk = false}) {
+    const c = E.startCombat(run, ENEMY[int(boss) % ENEMY.length], FLOOR, {});
+    c.enemy.hp = c.enemy.maxHp = 1e7; c.raid11 = {week, n, boss: 1, turns: TURNS, broken: !!brk, relays: rl.filter(k => RELAYS.includes(k)), weak: weakOf(week)};
+    const base = Math.max(4, +(c.player && c.player.baseDmg) || 10);
+    if (rl.includes('poi')) c.enemy.poison = (c.enemy.poison || 0) + Math.round(base * .4);
+    if (rl.includes('ble')) c.enemy.bleed = (c.enemy.bleed || 0) + Math.round(base * .5);
+    if (rl.includes('mar')) c.enemy.marked = Math.max(c.enemy.marked || 0, .2);
+    return c;
+  }
   /* Dégâts d'un assaut : × 1,5 si le boss était brisé au départ, puis plafond */
-  const damage = c => { if (!c) return 0; const raw = Math.min(ASSAULT_CAP, Math.max(0, Math.round(c.enemy.maxHp - Math.max(0, c.enemy.hp)))); return c.raid11 && c.raid11.broken ? Math.min(BROKEN_CAP, Math.round(raw * BREAK_MUL)) : raw; };
-  return {CARDIO_MIN, PO_MAX, PO_CAP, BREAK_MS, BREAK_MUL, BROKEN_CAP, RELAY_MS, RELAYS, broken, brokenLeft, relays, capFor, postureGain, leftOf, V, DOC, TURNS, FLOOR, ASSAULT_CAP, HP_PER, HP_MIN, HP_MAX, ENEMY, STOCK, ASSAULTS_MAX, energyOf, energy, seed, hpFor, empty, isState, apply, validStep, done, rows, share, start, over, damage};
+  const damage = c => { if (!c || (c.raid11 && c.raid11.wave)) return 0; let raw0 = Math.max(0, c.enemy.maxHp - Math.max(0, c.enemy.hp)); const W = c.raid11 && WEAK[c.raid11.weak], st = c.stats || {}; if (W) raw0 += (+st.bleedDmg || 0) * (W.ble - 1) + Math.max(0, raw0 - (+st.bleedDmg || 0)) * (W.hit - 1); const raw = Math.min(ASSAULT_CAP, Math.max(0, Math.round(raw0))); return c.raid11 && c.raid11.broken ? Math.min(BROKEN_CAP, Math.round(raw * BREAK_MUL)) : raw; };
+  return {DECK_MAX, WAVES, waveFoe, WEAK, weakOf, waveStart, bossStart, CARDIO_MIN, PO_MAX, PO_CAP, BREAK_MS, BREAK_MUL, BROKEN_CAP, RELAY_MS, RELAYS, broken, brokenLeft, relays, capFor, postureGain, leftOf, V, DOC, TURNS, FLOOR, ASSAULT_CAP, HP_PER, HP_MIN, HP_MAX, ENEMY, STOCK, ASSAULTS_MAX, energyOf, energy, seed, hpFor, empty, isState, apply, validStep, done, rows, share, start, over, damage};
 });

@@ -146,3 +146,16 @@ test('12.37.1 : le cardio seul donne de l’énergie (1 dès 20 min, 2 dès 45 m
   assert.strictEqual(RD.energyOf({sets: 1, min: 45, cmin: 45}), 2);
   assert.strictEqual(RD.energyOf({sets: 4, min: 10, cmin: 0}), 1, 'la muscu ne change pas');
 });
+
+/* 12.55.0 : Expédition de raid */
+test('expédition : vagues, faiblesse de la semaine, dégâts du boss seulement', () => {
+  assert.equal(RD.WAVES.length, 4);
+  assert.equal(RD.waveFoe('2026-W50', 'u', 1, 0), RD.waveFoe('2026-W50', 'u', 1, 0), 'même ennemi pour le même assaut');
+  assert.ok(['ble', 'hit'].includes(RD.weakOf('2026-W50')));
+  const wave = {enemy: {maxHp: 100, hp: 0}, raid11: {wave: 2}, stats: {}};
+  assert.equal(RD.damage(wave), 0, 'une vague ne compte pas pour la guilde');
+  const boss = w => ({enemy: {maxHp: 1e7, hp: 1e7 - 1000}, raid11: {boss: 1, weak: w}, stats: {bleedDmg: 400}});
+  assert.equal(RD.damage(boss('ble')), Math.round(1000 + 400 * .6 - 600 * .2), 'faible au Saignement');
+  assert.equal(RD.damage(boss('hit')), Math.round(1000 - 400 * .3 + 600 * .25), 'faible aux coups');
+  assert.ok(RD.over({turn: 5, raid11: {wave: 1, turns: 99}}) === false && RD.over({turn: 4, raid11: {boss: 1, turns: 3}}));
+});

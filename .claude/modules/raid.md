@@ -38,3 +38,7 @@
 
 ## Monument de guilde (5.0, 12.35.0)
 - `gldMonFx()` (guild.js) : `dmg` ajouté à `attrB.dmg` (+5 % au palier 1), `core` (+1 Cœur au palier 3) et `gem` (Gemme Rare au palier 5) dans `raLoot`. `nrg` (+1 énergie stockable) et `posture` (+15 %) attendent le raid aux dés (5.1, 5.2).
+
+## Expédition de raid (12.55.0)
+- Règles pures dans `raid-dice.js` : `DECK_MAX`, `WAVES`, `waveFoe`, `weakOf`, `WEAK`, `waveStart`, `bossStart` ; `damage` = 0 pour une vague, faiblesse appliquée au boss.
+- Client `guild.js` : `r11Go` → `r11DeckOpen` → `r11Start` → `r11Next` / `r11After` / `r11Reward` / `r11Pick` ; état entre deux vagues `S.r11.ex` (run sans carte) ; deck `S.r11.deck`. Guildes seulement (`raid11Card` sans guilde = message). `RaidDice.start` (ancien assaut de 3 tours) reste pour les tests.

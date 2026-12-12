@@ -222,7 +222,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.evaluate(() => { Object.assign(S.village, {house: 2, forge: 4, alchemy: 3, runes: 3, sanctuary: 3, refuge: 3, monument: 3}); closeAll(); render(); });
     const want = {house: /Équipement actif.*Builds.*Stockage/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Recettes.*Potion de soin du Donjon/s,
       runes: /Gemmes.*Gemme de critique.*Gemme de saignement.*Gemme de brûlure.*Gemme de vampirisme/s, sanctuary: /Pierres d’âme.*Bénédictions.*Bénédiction de la Forge/s,
-      refuge: /Tes familiers.*Kiwi.*Niveau \d+\/\d+ · (bébé|jeune|adulte|doré).*Autel d’éveil/s, monument: /Raid de la semaine.*Lancer un assaut/s};
+      refuge: /Tes familiers.*Kiwi.*Niveau \d+\/\d+ · (bébé|jeune|adulte|doré).*Autel d’éveil/s, monument: /Raid de la semaine.*(Partir en expédition|se joue en guilde)/s}; /* 12.55.0 : expédition, guildes seulement */
     for (const [id, re] of Object.entries(want)) {
       let txt = '';
       for (const p of await page.evaluate(b => Interiors.posts(b).filter(x => !x.fn && Interiors.open(b, x.k)).map(x => x.k), id)) { await st(page, id, p); txt += await page.locator('#vlst').textContent(); }

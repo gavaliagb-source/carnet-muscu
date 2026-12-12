@@ -280,22 +280,83 @@ async function r11Submit(wk, dmg, x = {}) {
   }
 }
 /* Lance un assaut : dépense 1 énergie, ouvre l'écran de combat du Donjon pour 3 tours */
+/* 12.55.0 : Expédition de raid. Deck de Runes (RaidDice.DECK_MAX), 4 vagues avec une récompense entre chacune, puis le boss (3 tours).
+   L'énergie est prise au départ ; l'état entre deux vagues est gardé dans r11S().ex (run du moteur, sans carte). Guildes seulement. */
+const r11Pool = () => { try { const G = S.rogue || {}; return [...new Set([...RogueRunes.starters(), ...(G.unlocked || [])])].filter(id => RogueRunes.get(id)); } catch (e) { return []; } };
+const r11RName = id => { try { const d = RogueRunes.get(id); return T(d.name[0], d.name[1]); } catch (e) { return id; } };
+function r11Deck() { const R = r11S(), P = r11Pool(); R.deck = (R.deck || []).filter(id => P.includes(id)).slice(0, RaidDice.DECK_MAX); return R.deck; }
+const r11ExOn = () => { const R = r11S(); return !!(R.ex && R.ex.wk === wkKey(new Date())); };
+const r11Weak = wk => RaidDice.weakOf(wk) === 'ble' ? [T('Saignement', 'Bleed'), T('Coups directs', 'Direct hits')] : [T('Coups directs', 'Direct hits'), T('Saignement', 'Bleed')];
 function r11Go() {
+  if (!S.guild || !S.guild.id) { toast(T('Le raid se joue en guilde : rejoins-en une ou crée la tienne.', 'The raid is played with a guild: join one or create your own.')); return; }
   const wk = wkKey(new Date()), en = r11Energy(wk), R = r11S();
-  if (en.stock < 1) { toast(T('Plus d’énergie : fais une séance pour en regagner.', 'No energy left: do a workout to get some back.')); return; }
+  if (r11ExOn()) { r11Next(); return; }
   if (R.pend && !R.pend.live) { r11Submit(R.pend.wk, R.pend.dmg, R.pend.x); return; }
+  if (en.stock < 1) { toast(T('Plus d’énergie : fais une séance pour en regagner.', 'No energy left: do a workout to get some back.')); return; }
   if (typeof RogueUI !== 'object' || RogueUI.raidOn()) return;
-  const n = (R.sp[wk] || []).length + 1, bi = raBossIdx(wk), me = S.guild && S.guild.id ? S.guild.me : 'me', player = RogueUI._sheet();
-  const st = r11State(wk), now = Date.now(), mon = typeof gldMonFx === 'function' ? gldMonFx() : {posture: 0};
-  const {run, combat} = RaidDice.start(RogueEngine, player, {week: wk, uid: me, n, boss: bi, relays: RaidDice.relays(st, now), broken: RaidDice.broken(st, now)});
-  R.sp[wk] = [...(R.sp[wk] || []), Date.now()]; R.pend = {wk, dmg: 0, t: Date.now(), live: 1}; save();
-  let ok = false; try { ok = RogueUI.raidStart({run, combat, name: T(...RAID_BOSS[bi]), art: `boss/r${bi}.webp`, onDone: (dmg, c) => { const left = RaidDice.leftOf(c), x = {gain: RaidDice.postureGain(dmg, left.length, mon.posture), left}; if (R.pend) R.pend.x = x; r11Submit(wk, dmg, x).then(() => { RC = {}; if (cur().v === 'graid') render(); }); notice(T(`Assaut de raid : ${gFmt(dmg)} dégâts`, `Raid assault: ${gFmt(dmg)} damage`)); }}) } catch (e) { console.warn('raid11', e); }
-  if (!ok) { R.sp[wk] = (R.sp[wk] || []).slice(0, -1); delete R.pend; save(); toast(T('L’assaut n’a pas pu commencer. Ton énergie est rendue.', 'The assault could not start. Your energy is refunded.')); }
+  r11DeckOpen();
 }
-/* Reprise : un assaut interrompu (appli fermée) ou pas encore envoyé */
+function r11DeckOpen() {
+  const wk = wkKey(new Date()), P = r11Pool(), D = r11Deck(), w = r11Weak(wk), bi = raBossIdx(wk);
+  const chip = id => `<button class="btn sm${D.includes(id) ? ' primary' : ''}" style="margin:3px" data-act="r11-rune" data-k="${esc(id)}">${esc(r11RName(id))}</button>`;
+  const html = `<div class="row between"><h2 style="margin:0">${T('Expédition de raid', 'Raid expedition')}</h2><button class="btn sm" data-act="close">✕</button></div>
+    <p class="small" style="margin:6px 0">${esc(T(...RAID_BOSS[bi]))} · ${T('faible au', 'weak to')} <b>${w[0]}</b>, ${T('résiste aux', 'resists')} <b>${w[1]}</b>.</p>
+    <p class="small muted" style="margin:0 0 8px">${T(`Choisis jusqu’à ${RaidDice.DECK_MAX} Runes. Tu affrontes ${RaidDice.WAVES.length} vagues, avec une récompense après chacune, puis le boss pendant ${RaidDice.TURNS} tours. Seuls les dégâts au boss comptent pour la guilde.`, `Pick up to ${RaidDice.DECK_MAX} Runes. You face ${RaidDice.WAVES.length} waves, with a reward after each one, then the boss for ${RaidDice.TURNS} turns. Only boss damage counts for the guild.`)}</p>
+    <div class="small" style="margin:0 0 4px"><b>${T('Ton deck', 'Your deck')} ${D.length}/${RaidDice.DECK_MAX}</b></div><div style="max-height:46vh;overflow:auto;margin:0 -3px">${P.map(chip).join('')}</div>
+    <button class="btn primary block" style="margin-top:10px" data-act="r11-start">${ic('swords', 16)} ${T('Partir · 1 énergie', 'Set out · 1 energy')}</button>`;
+  const m = document.querySelector('.modal .r11dk'); if (m) m.innerHTML = html; else modal(`<div class="r11dk">${html}</div>`);
+}
+function r11Start() {
+  const wk = wkKey(new Date()), en = r11Energy(wk), R = r11S(); if (!S.guild || !S.guild.id || en.stock < 1 || r11ExOn() || (typeof RogueUI === 'object' && RogueUI.raidOn())) return;
+  const n = (R.sp[wk] || []).length + 1, me = S.guild.me, player = RogueUI._sheet();
+  const run0 = RogueEngine.newRun({seed: RaidDice.seed(wk, me, n), player, biome: 'catacombes'});
+  const run = {...run0, map: {floors: []}, top: 6, runes: RogueRunes.fit(r11Deck().map(id => ({id}))) || run0.runes};
+  R.sp[wk] = [...(R.sp[wk] || []), Date.now()]; R.pend = {wk, dmg: 0, t: Date.now(), live: 1}; R.ex = {wk, n, i: 0, run, t: Date.now()}; save(); closeAll();
+  r11Next();
+}
+/* Lance la vague en cours (ou le boss) */
+function r11Next() {
+  const R = r11S(), X = R.ex; if (!X || typeof RogueUI !== 'object' || RogueUI.raidOn()) return;
+  if (X.offer) { r11Reward(); return; }
+  const me = S.guild && S.guild.id ? S.guild.me : 'me', bi = raBossIdx(X.wk);
+  let combat, name = '', art = '';
+  if (X.i < RaidDice.WAVES.length) combat = RaidDice.waveStart(RogueEngine, X.run, {week: X.wk, uid: me, n: X.n, i: X.i});
+  else { const st = r11State(X.wk), now = Date.now(); combat = RaidDice.bossStart(RogueEngine, X.run, {week: X.wk, n: X.n, boss: bi, relays: RaidDice.relays(st, now), broken: RaidDice.broken(st, now)}); name = T(...RAID_BOSS[bi]); art = `boss/r${bi}.webp`; }
+  const ok = RogueUI.raidStart({run: X.run, combat, name, art, onDone: (dmg, c) => r11After(dmg, c)});
+  if (!ok) toast(T('L’expédition n’a pas pu reprendre.', 'The expedition could not resume.'));
+}
+function r11After(dmg, c) {
+  const R = r11S(), X = R.ex; if (!X || !c || !c.raid11) return;
+  if (c.raid11.boss) { const mon = typeof gldMonFx === 'function' ? gldMonFx() : {posture: 0}, left = RaidDice.leftOf(c), x = {gain: RaidDice.postureGain(dmg, left.length, mon.posture), left};
+    delete R.ex; if (R.pend) R.pend.x = x; save(); r11Submit(X.wk, dmg, x).then(() => { RC = {}; if (cur().v === 'graid') render(); }); notice(T(`Expédition terminée : ${gFmt(dmg)} dégâts au boss`, `Expedition complete: ${gFmt(dmg)} damage to the boss`)); return; }
+  if (c.over !== 'win') { delete R.ex; save(); r11Submit(X.wk, 0, {gain: 0, left: []}).then(() => { RC = {}; if (cur().v === 'graid') render(); }); notice(T(`Ton expédition s’arrête à la vague ${c.raid11.wave}. Aucun dégât au boss cette fois.`, `Your expedition ends at wave ${c.raid11.wave}. No boss damage this time.`)); return; }
+  let next = X.run; try { next = RogueEngine.finishCombat(X.run, c); } catch (e) {}
+  const P = r11Pool().filter(id => !(next.runes || []).some(r => r && r.id === id)), rid = P.length ? P[RaidDice.seed(X.wk, 'rw' + X.i, X.n) % P.length] : '';
+  X.run = next; X.i++; X.offer = {rune: rid}; X.t = Date.now(); save();
+  setTimeout(r11Reward, 350);
+}
+function r11Reward() {
+  const R = r11S(), X = R.ex; if (!X || !X.offer) return; const run = X.run, mx = (run.player && run.player.maxHp) || 1, hp = Math.round(run.hp || 0), free = (run.runes || []).some(r => !r);
+  const opt = (k, t, s, ok = true) => `<button class="btn block" style="text-align:left;margin-top:8px" data-act="r11-pick" data-k="${k}" ${ok ? '' : 'disabled'}><b>${t}</b><br><span class="small muted">${s}</span></button>`;
+  modal(`<div class="r11rw"><h2 style="margin:0">${T(`Vague ${X.i} vaincue`, `Wave ${X.i} cleared`)}</h2><p class="small muted" style="margin:4px 0 6px">${T('PV', 'HP')} ${hp} / ${mx} · ${X.i < RaidDice.WAVES.length ? T(`Prochaine : vague ${X.i + 1}`, `Next: wave ${X.i + 1}`) : T('Prochain : le boss', 'Next: the boss')}</p>
+    ${X.offer.rune ? opt('rune', T(`Rune : ${r11RName(X.offer.rune)}`, `Rune: ${r11RName(X.offer.rune)}`), free ? T('Ajoutée à ta barre pour cette expédition.', 'Added to your bar for this expedition.') : T('Ta barre est pleine.', 'Your bar is full.'), free) : ''}
+    ${opt('heal', T('Soin', 'Heal'), T('Rend 35 % de tes PV.', 'Restores 35% of your HP.'))}
+    ${opt('potion', T('Potion de soin', 'Healing potion'), T('Une potion de plus dans ta ceinture.', 'One more potion in your belt.'))}</div>`);
+}
+function r11Pick(k) {
+  const R = r11S(), X = R.ex; if (!X || !X.offer) return; let run = X.run;
+  try { if (k === 'rune' && X.offer.rune) run = RogueEngine.addRune(run, X.offer.rune) || run;
+    else if (k === 'heal') run = {...run, hp: Math.min(run.player.maxHp, Math.round(run.hp + run.player.maxHp * .35))};
+    else if (k === 'potion') run = RogueEngine.addPotion(run, 'soin') || run; } catch (e) {}
+  X.run = run; delete X.offer; save(); closeAll(); setTimeout(r11Next, 250);
+}
+/* Reprise : un assaut interrompu (appli fermée) ou pas encore envoyé ; une expédition en cours attend qu'on la reprenne */
 function r11Resume() {
   try { const R = r11S(), back = typeof RogueUI === 'object' ? RogueUI.raidRecover() : null; if (!R.pend) return;
-    if (back) { const left = RaidDice.leftOf(back.combat); Object.assign(R.pend, {dmg: back.dmg, x: {gain: RaidDice.postureGain(back.dmg, left.length, (gldMonFx() || {}).posture), left}, live: 0, t: 0}); }
+    if (R.ex && R.ex.wk !== R.pend.wk) delete R.ex;
+    if (back && back.combat && back.combat.raid11 && !back.combat.raid11.boss && R.ex) return; /* vague interrompue : on la reprendra */
+    if (R.ex && !back) return;
+    if (back) { delete R.ex; const left = RaidDice.leftOf(back.combat); Object.assign(R.pend, {dmg: back.dmg, x: {gain: RaidDice.postureGain(back.dmg, left.length, (gldMonFx() || {}).posture), left}, live: 0, t: 0}); }
     if (R.pend.live) { if (typeof RogueUI === 'object' && RogueUI.raidOn()) return; Object.assign(R.pend, {live: 0, t: 0}); }
     if (!R.pend.t || Date.now() - R.pend.t > 60000) r11Submit(R.pend.wk, R.pend.dmg, R.pend.x); } catch (e) {}
 }
@@ -312,6 +373,7 @@ function r11Loot(wk) {
 }
 function raid11Card() {
   r11Resume(); setTimeout(() => r11Load(), 300);
+  if (!S.guild || !S.guild.id) return `<div class="r11"><p class="small" style="margin:0 0 10px">${T('Le raid se joue en guilde (12.55.0) : rejoins une guilde ou crée la tienne pour partir en expédition contre le boss de la semaine.', 'The raid is played with a guild: join a guild or create your own to set out on expeditions against the weekly boss.')}</p><button class="btn sm primary" data-act="go" data-v="gguild">${T('Ma guilde', 'My guild')}</button></div>`;
   const wk = wkKey(new Date()), bi = raBossIdx(wk), st = r11State(wk), en = r11Energy(wk), mx = st ? st.mx : RaidDice.hpFor(r11Members()), hp = st ? st.hp : mx, pct = Math.round(100 * hp / mx), me = S.guild && S.guild.id ? S.guild.me : 'me', R = r11S();
   const rows = RaidDice.rows(st).map((x, k) => `<div class="r11row${x.uid === me ? ' me' : ''}"><span>${k + 1}</span><b>${esc(x.n)}</b><small>${x.a} ${T(x.a > 1 ? 'assauts' : 'assaut', x.a > 1 ? 'assaults' : 'assault')}</small><em>${gFmt(x.d)}</em></div>`).join('');
   const dots = Array.from({length: en.cap}, (_, k) => `<i class="${k < en.stock ? 'on' : ''}"></i>`).join('');
@@ -324,8 +386,8 @@ function raid11Card() {
     <div class="r11hp"><i style="width:${pct}%"></i><span>${gFmt(hp)} / ${gFmt(mx)} ${T('PV', 'HP')}</span></div>
     ${posture}${done ? `<p class="r11done">${T('Boss vaincu ! Le butin est donné à chaque participant. Nouveau boss lundi.', 'Boss defeated! Every participant gets the loot. New boss on Monday.')}</p>` : `
     <div class="r11en"><span>${T('Énergie', 'Energy')}</span><span class="r11dots">${dots}</span><b>${en.stock}/${en.cap}</b></div>
-    <button class="btn primary block" data-act="r11-go" ${en.stock > 0 || R.pend ? '' : 'disabled'}>${ic('swords', 16)} ${R.pend && !R.pend.live ? T('Envoyer l’assaut en attente', 'Send the pending assault') : T('Lancer un assaut · 1 énergie', 'Launch an assault · 1 energy')}</button>
-    <p class="small muted" style="margin:6px 0 0">${T('Un assaut = 3 tours aux 5 dés contre le boss, avec ton équipement, tes talents et ton familier. Énergie : 1 par séance de 3 séries, 2 à 12 séries ou 30 min, 3 avec un record, et en cardio 1 dès 20 min, 2 dès 45 min ; 6 au plus, remise à zéro le lundi.', 'An assault = 3 turns with the 5 dice against the boss, with your gear, talents and familiar. Energy: 1 per workout of 3 sets, 2 at 12 sets or 30 min, 3 with a record, and for cardio 1 from 20 min, 2 from 45 min; 6 at most, reset on Monday.')}</p>
+    <button class="btn primary block" data-act="r11-go" ${en.stock > 0 || R.pend || r11ExOn() ? '' : 'disabled'}>${ic('swords', 16)} ${r11ExOn() ? T(`Reprendre l’expédition · ${R.ex.i < RaidDice.WAVES.length ? T(`vague ${R.ex.i + 1}`, `wave ${R.ex.i + 1}`) : T('boss', 'boss')}`, `Resume the expedition · ${R.ex.i < RaidDice.WAVES.length ? `wave ${R.ex.i + 1}` : 'boss'}`) : R.pend && !R.pend.live ? T('Envoyer l’assaut en attente', 'Send the pending assault') : T('Partir en expédition · 1 énergie', 'Set out on an expedition · 1 energy')}</button>
+    <p class="small muted" style="margin:6px 0 0">${(() => { const w = r11Weak(wk); return T(`Une expédition = ${RaidDice.WAVES.length} vagues avec ton deck de Runes, une récompense après chacune, puis ${RaidDice.TURNS} tours contre le boss. Cette semaine, il est faible au ${w[0]} et résiste aux ${w[1]}.`, `An expedition = ${RaidDice.WAVES.length} waves with your Rune deck, a reward after each one, then ${RaidDice.TURNS} turns against the boss. This week it is weak to ${w[0]} and resists ${w[1]}.`); })()} ${T('Énergie : 1 par séance de 3 séries, 2 à 12 séries ou 30 min, 3 avec un record ; en cardio 1 dès 20 min, 2 dès 45 min ; 6 au plus, remise à zéro le lundi.', 'Energy: 1 per workout of 3 sets, 2 at 12 sets or 30 min, 3 with a record; cardio 1 from 20 min, 2 from 45 min; 6 at most, reset on Monday.')}</p>
     <p class="small muted" style="margin:4px 0 0">${T('Chaque assaut remplit la Posture du boss ; à 100, il est brisé 6 h pour toute la guilde. Finir un assaut avec du Poison, du Saignement ou une Marque sur le boss le laisse 6 h aux suivants.', 'Each assault fills the boss’s posture; at 100, it is broken for 6 h for the whole guild. Ending an assault with Poison, Bleed or a Mark on the boss leaves it for the next 6 h.')}</p>`}
     <h4 style="margin:12px 0 6px">${T('Dégâts de la semaine', 'This week’s damage')}</h4>${rows || `<p class="small muted" style="margin:0">${T('Personne n’a encore attaqué. Lance le premier assaut !', 'Nobody has attacked yet. Launch the first assault!')}</p>`}
     ${S.guild && S.guild.id ? `<button class="btn sm ghost block" style="margin-top:8px" data-act="r11-sync">${ic('refresh', 14)} ${T('Actualiser', 'Refresh')}</button>` : ''}</div>`;
@@ -339,13 +401,16 @@ function raidTacRefund() {
 }
 function raid11Rules() {
   const R = [[T('Énergie', 'Energy'), T('Chaque séance de la semaine en donne : 1 dès 3 séries, 2 à 12 séries ou 30 min, 3 avec un record ; une séance de cardio : 1 dès 20 min, 2 dès 45 min. 6 au plus (+1 avec le Monument de guilde), remise à zéro le lundi. Le Parchemin de raid en ajoute 2.', 'Every workout this week gives some: 1 from 3 sets, 2 at 12 sets or 30 min, 3 with a record; a cardio session: 1 from 20 min, 2 from 45 min. 6 at most (+1 with the Guild Monument), reset on Monday. The Raid scroll adds 2.')],
-    [T('Assaut', 'Assault'), T('1 énergie = 3 tours aux 5 dés contre le boss, comme au Donjon : ton arme, ton armure, ton anneau, tes talents de combat et ton familier comptent. 4 000 dégâts au plus par assaut.', '1 energy = 3 turns with the 5 dice against the boss, like in the Dungeon: your weapon, armour, ring, combat talents and familiar all count. 4,000 damage at most per assault.')],
+    [T('Expédition', 'Expedition'), T(`1 énergie = 1 expédition : choisis jusqu’à ${RaidDice.DECK_MAX} Runes, bats ${RaidDice.WAVES.length} vagues de plus en plus fortes (une récompense après chacune : Rune, soin ou potion), puis frappe le boss pendant ${RaidDice.TURNS} tours. Ton équipement, tes talents et ton familier comptent. Le boss a une faiblesse et une résistance qui changent chaque semaine. 4 000 dégâts au plus par expédition ; tombé pendant une vague, tu ne fais pas de dégâts.`, `1 energy = 1 expedition: pick up to ${RaidDice.DECK_MAX} Runes, beat ${RaidDice.WAVES.length} stronger and stronger waves (a reward after each: Rune, heal or potion), then hit the boss for ${RaidDice.TURNS} turns. Your gear, talents and familiar count. The boss has a weakness and a resistance that change every week. 4,000 damage at most per expedition; fall during a wave and you deal no damage.`)],
     [T('Posture', 'Posture'), T('Chaque assaut remplit la Posture du boss (plus avec de gros dégâts et des statuts laissés, +15 % avec le Monument). À 100, il est brisé 6 h pour toute la guilde : dégâts × 1,5, jusqu’à 6 000 par assaut.', 'Each assault fills the boss’s posture (more with big damage and statuses left, +15% with the Monument). At 100, it is broken for 6 h for the whole guild: damage × 1.5, up to 6,000 per assault.')],
     [T('Relais', 'Relays'), T('Finir un assaut avec du Poison, du Saignement ou une Marque sur le boss le laisse 6 h : les assauts suivants commencent avec. Un relais par sorte, 3 au plus.', 'Ending an assault with Poison, Bleed or a Mark on the boss leaves it for 6 h: the next assaults start with it. One relay per kind, 3 at most.')],
     [T('Butin', 'Loot'), T('Quand le boss tombe, chaque participant reçoit de l’Or selon sa part, des Cœurs de raid, une Pierre d’âme, un objet et le titre du boss. Le meilleur de la semaine a un titre en plus.', 'When the boss falls, every participant gets Gold based on their share, Raid cores, a Soul stone, an item and the boss title. The week’s best gets an extra title.')]];
   modal(`<div class="row between"><h2 style="margin:0">${T('Règles du raid', 'Raid rules')}</h2><button class="btn sm" data-act="close">${ic('x', 16)}</button></div>${R.map(([h, d]) => `<div class="ercard"><b>${h}</b><p class="small" style="margin:6px 0 0">${d}</p></div>`).join('')}`);
 }
-function r11Act(a) { if (a === 'r11-go') r11Go(); else if (a === 'r11-sync') r11Load(true); }
+function r11Act(a, b) {
+  if (a === 'r11-go') r11Go(); else if (a === 'r11-sync') r11Load(true); else if (a === 'r11-start') r11Start(); else if (a === 'r11-pick') r11Pick(b && b.dataset.k);
+  else if (a === 'r11-rune') { const R = r11S(), k = b && b.dataset.k, D = r11Deck(); if (!k) return; R.deck = D.includes(k) ? D.filter(x => x !== k) : D.length < RaidDice.DECK_MAX ? [...D, k] : D; save(); r11DeckOpen(); }
+}
 function talOpen() {
   const cl = clsCur(); if (!cl) { toast(T('Choisis d\'abord une classe.', 'Pick a class first.')); return; }
   modal(`<div class="row between"><h2 style="margin:0">${T('Talents', 'Talents')} · ${esc(pclName(cl))}</h2><button class="btn sm" data-act="close">✕</button></div>
