@@ -34,3 +34,6 @@
 32. Accueil des nouveaux : découverte au fil du jeu, chaque lieu s'explique la première fois qu'on y entre (pas de visite guidée au début).
 33. Phase 8 : seulement l'audit de l'économie (prix et gains simulés). Mode difficile et codex retirés du plan ; Prestige retiré (point 10).
 34. Ordre validé : 1) nouvelles règles (classes, niveaux, familiers, matériaux, quêtes) ; 2) Expédition de raid ; 3) fin de la Phase 6 (illustrations) ; 4) accueil au fil du jeu ; 5) audit de l'économie ; 6) passe fiabilité ; 7) sortie Play Store ; 8) guerre de guilde.
+
+## Avancement
+- 12.53.0 (2026-12-12) : étape 1a faite (points 3 à 13 : classes, niveaux, Pierre d'âme, maîtrise, Prestige, Pouvoir, points manuels, aucun lien classe ↔ séances). Lecture prise sans le propriétaire : le transfert avec une Pierre d'âme déplace tous les points libres de la classe active ; « Replacer mes points » reste disponible pour libérer des points d'abord. Le Donjon garde le niveau du joueur pour sa difficulté.

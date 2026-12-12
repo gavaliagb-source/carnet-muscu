@@ -60,3 +60,9 @@
 - `grimoire.js` : vue `grim` (3 pages : `attr`, `class`, `combat`), positions des nœuds `Grimoire.M` (en % des images `assets/grimoire/page_*.webp`), jetons `node_locked|open|on`, signets. Aucune règle : le tiroir `#grst` appelle `at-u`, `at-d`, `at-ok`, `at-man`, `at-pm`, `tree-reset`, `ct-pick`, `ct2` ; `attrRe()` → `Grimoire.refresh()` quand le grimoire est affiché.
 - `attrOpen()` → grimoire si `GAME()` et classe choisie ; `attrOpen(false, true)` = ancienne vue en liste (bouton livre de l'en-tête, tests `ux-browser`).
 - Feuilletage (12.48.1) : pli diagonal façon liseuse (`rig`, `paint`, `run` : coin tenu, médiatrice = pli, `clip-path` + rabat réfléchi par `matrix`, ombre `.grshade`) ; seuil 10 px, 28 % ou geste rapide ; `.grw[data-noswipe]` bloque le glissement « retour » de l'appli ; `prefers-reduced-motion` : changement direct.
+
+## Classes v3 (12.53.0, plan revu le 2026-12-12)
+- 10 classes au choix dès le début (`UNL.cls` 1, `clsCanEvo` faux), changement libre : `pclSwitch(k)` range le build quitté dans `S.attr.B[k]` (`p`, `ct`, `pm`, `free`, `from`, `eq` = équipement porté) et reprend celui de la nouvelle classe.
+- Niveau par classe : `pclXpSync` (appelé par `render`) ajoute à `S.attr.cx[classe active]` l'XP gagnée depuis `cxL` ; `pclLvl(k)`, `attrLvl()` (= niveau de la classe active, sert aux points et aux talents). `attrPts()` = niveau − 1 + `A.tx[k]` (transfert de points libres avec 1 Pierre d'âme : `at-tx`, `at-txgo`). Le niveau du joueur (`hunter`) reste celui affiché aux autres.
+- Maîtrise : `A.mw[k]` via `pclWin(n)` (Donjon : victoires × 2 + 20 au Boss ; raid : 5 par assaut). Points d'avant gardés une fois.
+- Plus de Prestige (`hunter0` : `p` = paliers 100, 150, 200… pour les cosmétiques), plus de Pouvoir de la semaine (`powOk` faux), plus de placement automatique (`A.v7`), plus aucun lien classe ↔ séances (`clsBonus` 0, quêtes sans préférence, `ctXp` sans condition).

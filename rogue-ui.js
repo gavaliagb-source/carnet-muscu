@@ -410,6 +410,7 @@ const RogueUI = (() => {
       code: r.code || '', deck: r.deck || 'aventurier', goldTotal: r.goldTotal || 0, fresh: [...(r.fresh || [])], tierUp: r.tierUp || 0, infinite: !!r.infinite, abyss, abyssRecord, top: r.top || M.FLOORS, test: !!r.test, mastery: {...(r.mastery || {})}, log: doc, killer: reason === 'lose' ? r.killer || null : null, record, goal: goal ? goal.id : '', daily: r.daily || '', sealUp: r.sealUp || 0, dodges: r.dodges || 0};
     /* Phase 3 : butin d'équipement de fin de run (jamais en run de test) */
     try { if (typeof Gear !== 'undefined') G.last.loot = Gear.dungeon(r).map(x => ({it: x.it, sold: x.sold || 0})); } catch (e) {}
+    try { if (!r.test && !r.raid && typeof pclWin === 'function') pclWin((r.stats.wins || 0) * 2 + (r.bossDown ? 20 : 0)); } catch (e) {} /* 12.53.0 : maîtrise de classe */
     G.run = null; G.combat = null; screen = 'summary'; tip = null; sel = -1;
     if (gold) giveGold('rogue', r.id, gold); else persist();
     draw();

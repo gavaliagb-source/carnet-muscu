@@ -252,6 +252,7 @@ async function r11Load(force) {
 }
 /* Envoi d'un assaut : une transaction (lecture + écriture) ; sans guilde, sur le téléphone */
 async function r11Submit(wk, dmg, x = {}) {
+  try { if (typeof pclWin === 'function') pclWin(5); } catch (e) {} /* 12.53.0 : maîtrise de classe */
   const R = r11S(), me = S.guild && S.guild.id ? S.guild.me : 'me', name = (typeof myNm === 'function' ? myNm() : '').slice(0, 24) || T('Aventurier', 'Adventurer');
   delete R.pend;
   if (!S.guild || !S.guild.id) {

@@ -222,8 +222,7 @@ async function syncBetweenDevices(browser) {
     assert.equal(await pc.evaluate(() => cbPush(true)), true);
     assert.equal(await phone.evaluate(() => pullForTest()), true);
 
-    await pc.evaluate(() => fakeAct('at-cls', {k: 'g'}));
-    await pc.locator('[data-askc="1"]').click();
+    await pc.evaluate(() => fakeAct('at-cls', {k: 'g'})); /* 12.53.0 : changer de classe est libre, sans confirmation */
     await pc.locator('#app .grbook, .modal .atcls').first().waitFor(); /* 12.47.0 : le grimoire remplace la fenêtre */
     const selected = await pc.evaluate(name => {
       closeAll(); shopOpen(); closeAll();
