@@ -91,7 +91,7 @@ const Village = (() => {
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
     const th = theme(); watch(); requestAnimationFrame(fxStart);
-    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}${heroTok()}${famTok()}</div>
+    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div>
       <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>${hub()}`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
