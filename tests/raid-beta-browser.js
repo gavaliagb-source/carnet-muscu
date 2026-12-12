@@ -561,7 +561,7 @@ async function main() {
     for (const {id, hearts, chance, guaranteed, rank, familiar} of cases) {
       const context = {week: '2026-12-07', id: '2026-12-07', guildId: id, playerId: 'bob'};
       const before = await bob.evaluate(({context, hearts, familiar}) => {
-        attrSt().cls = 's';
+        attrSt().cls = 's'; attrSt().cx = {s: xpAt(40)}; /* 12.53.0 : niveau propre à la classe */
         S.xpb = [{id: 'test-level', k: 'chest', xp: xpAt(40)}];
         S.ctalV = 2;
         S.ctal = {s: [null, null, null, 1]};
