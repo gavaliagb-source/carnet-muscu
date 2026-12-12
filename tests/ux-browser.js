@@ -160,6 +160,7 @@ async function main() {
       notifAdd({id: 'test-event', type: 'raidEvent', txt: 'Palier validé'});
       go('notifs');
     });
+    await page.evaluate(() => document.querySelectorAll('#toast').forEach(t => t.classList.remove('show'))); /* un toast peut couvrir le bouton */
     await page.locator('[data-act="ntf-read-all"]').click();
     assert.equal(await page.locator('.ntf.unread').count(), 0);
     await page.evaluate(() => chNew('fb:friend'));
