@@ -3,7 +3,7 @@
 Mis à jour le 2026-12-11. **Runelift 2.0 — Phase 5 en cours** (plan de match validé le 2026-12-10 : Phases 3, 4 et 5 terminées ; Phase 6 en cours : héros redessinés un par un (`hero/<classe>-<m|f>.webp`, 768 × 1152 transparents, pas encore branchés ; 20/20 avec 3 apparences, **branchés en 12.39.0** : bustes `hero/b/`, en pied `hero/`, sélecteur « Teint » `S.settings.skin` ; anciens `cls/` à retirer) familiers redessinés en créatures de Sombreval (`fam/<espèce>-<1|2|3>[c|s].webp`, 768², 12/12 faits : Tisonnier (panda), Follet (renard), Suiron (panthere), Rouillard (rhino), Reliquaire (tortue), Gargouille (lion), Mange-Rouille (sanglier), Mousselin (axolotl), Racinier (ours, en faon de racines), Phalène (pegase), Méduse de braise (fantome), Larve (parasite) ; et 13 œufs, **branchés en 12.38.0** (`COMP.p`, `compPic`, `compEgg` ; ids inchangés) ; anciennes images `comp/` à retirer) et habitants du Village (`npc/`) ; direction Dark Fantasy, bodies, grimoire, intérieurs, équipement, familiers, lore ; emplacements d'images listés dans le doc « Runelift Phase 6 : emplacements des assets visuels », en attente des choix et images du propriétaire). Lisible en 30 secondes ; règles et commandes dans `CLAUDE.md`, détail par domaine dans `.claude/modules/`.
 
 ## Version actuelle
-- **v12.56-beta (12.56.1)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
+- **v12.56-beta (12.56.2)**, en ligne : https://gavaliagb-source.github.io/carnet-muscu/
 - PWA statique (GitHub Pages) + coquille Android et Wear OS (branche `android`, APK de test dans Releases).
 - Firebase sur le plan Spark. Bêta ouverte, sortie Play Store pas encore faite.
 

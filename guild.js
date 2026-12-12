@@ -252,13 +252,12 @@ async function r11Load(force) {
 }
 /* Envoi d'un assaut : une transaction (lecture + écriture) ; sans guilde, sur le téléphone */
 async function r11Submit(wk, dmg, x = {}) {
-  try { if (typeof pclWin === 'function') pclWin(5); } catch (e) {} /* 12.53.0 : maîtrise de classe */
-  try { if (S.guild && S.guild.id && typeof gqTick === 'function') gqTick('raid', 1); } catch (e) {} /* 12.54.0 : quête de jeu */
-  try { if (typeof matAdd === 'function') ['ore', 'wood', 'herb'].forEach(k => matAdd(k, 1)); } catch (e) {} /* 12.54.0 : un peu de matériaux par assaut */
+  /* 12.56.2 : maîtrise, quête de jeu et matériaux seulement quand l'assaut est vraiment enregistré (pas à chaque nouvel essai) */
+  const paid = () => { try { if (typeof pclWin === 'function') pclWin(5); } catch (e) {} try { if (S.guild && S.guild.id && typeof gqTick === 'function') gqTick('raid', 1); } catch (e) {} try { if (typeof matAdd === 'function') ['ore', 'wood', 'herb'].forEach(k => matAdd(k, 1)); } catch (e) {} };
   const R = r11S(), me = S.guild && S.guild.id ? S.guild.me : 'me', name = (typeof myNm === 'function' ? myNm() : '').slice(0, 24) || T('Aventurier', 'Adventurer');
   delete R.pend;
   if (!S.guild || !S.guild.id) {
-    const st = R.solo[wk] || RaidDice.empty(wk, raBossIdx(wk), 1); R.solo[wk] = RaidDice.apply(st, me, name, dmg, Date.now(), x) || st; save(); r11Loot(wk); return true;
+    const st = R.solo[wk] || RaidDice.empty(wk, raBossIdx(wk), 1); R.solo[wk] = RaidDice.apply(st, me, name, dmg, Date.now(), x) || st; paid(); save(); r11Loot(wk); return true;
   }
   try {
     const db = fbDb(), ref = r11Doc(wk), FV = firebase.firestore.FieldValue;
@@ -272,11 +271,12 @@ async function r11Submit(wk, dmg, x = {}) {
       for (const k of RaidDice.RELAYS) if (next.rl[k]) out.rl[k] = next.rl[k].t === now && next.rl[k].u === me ? {u: me, t: FV.serverTimestamp()} : (raw.rl || {})[k];
       tx.set(ref, out); return next;
     });
-    r11Cache.set(r11Key(wk), {st, at: Date.now()}); R.last = {k: r11Key(wk), st}; save(); r11Loot(wk); try { gldSync(true); } catch (e) {} return true;
+    r11Cache.set(r11Key(wk), {st, at: Date.now()}); R.last = {k: r11Key(wk), st}; paid(); save(); r11Loot(wk); try { gldSync(true); } catch (e) {} return true;
   } catch (e) {
     /* Les règles ou le réseau refusent : l'assaut reste à envoyer (il sera renvoyé à l'ouverture du raid) */
-    R.pend = {wk, dmg, x, t: Date.now()}; save();
-    toast(T('Assaut gardé : il sera envoyé à ta guilde dès que possible.', 'Assault kept: it will be sent to your guild as soon as possible.')); return false;
+    const why = String((e && (e.code || e.message)) || ''); R.pend = {wk, dmg, x, t: Date.now(), err: why.slice(0, 60)}; save();
+    if (/permission/i.test(why)) toast(T('Assaut gardé : le serveur refuse l’envoi. Les règles Firebase du raid doivent être publiées dans la console Firebase.', 'Assault kept: the server refuses it. The raid Firebase rules must be published in the Firebase console.'));
+    else toast(T('Assaut gardé : il sera envoyé à ta guilde dès que possible.', 'Assault kept: it will be sent to your guild as soon as possible.')); return false;
   }
 }
 /* Lance un assaut : dépense 1 énergie, ouvre l'écran de combat du Donjon pour 3 tours */
