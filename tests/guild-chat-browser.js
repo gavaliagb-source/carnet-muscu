@@ -62,9 +62,8 @@ async function main() {
     assert.equal(await compose.locator('input').getAttribute('placeholder'), 'Écris à ta guilde…');
     assert.deepEqual(await chat.locator('.gcday').allTextContents(), ['30 nov.', 'Hier', 'Aujourd’hui']);
     assert.equal(await chat.locator('.gcwho').count(), 2);
-    assert.equal(await chat.locator('.gcm.joined').count(), 2);
-    assert.match(await chat.locator('.gc-record').textContent(), /Nouveau record/);
-    assert.equal(await chat.locator('.gc-record button').count(), 0);
+    assert.equal(await chat.locator('.gcm.joined').count(), 1);
+    assert.equal(await chat.locator('.gc-record').count(), 0); /* 12.51.0 : plus de records dans le fil */
 
     const mine = chat.locator('.gcm.me .gcb').last();
     const colors = () => mine.evaluate(el => ({
@@ -72,9 +71,9 @@ async function main() {
       time: getComputedStyle(el.querySelector('time')).color
     }));
     await page.evaluate(() => { S.settings.accent = '#182e64'; S.settings.bg = '#ffffff'; applyTheme(); });
-    assert.deepEqual(await colors(), {bg: 'rgb(24, 46, 100)', text: 'rgb(255, 255, 255)', time: 'rgb(255, 255, 255)'});
+    assert.equal((await colors()).text, 'rgb(43, 28, 14)'); /* 12.51.0 : note de parchemin, encre sombre quel que soit le thème */
     await page.evaluate(() => { S.settings.accent = '#fbef40'; S.settings.bg = '#121212'; applyTheme(); });
-    assert.deepEqual(await colors(), {bg: 'rgb(251, 239, 64)', text: 'rgb(0, 0, 0)', time: 'rgb(0, 0, 0)'});
+    assert.equal((await colors()).text, 'rgb(43, 28, 14)');
 
     async function checkPicker(bubble, align) {
       const box = await bubble.boundingBox();
@@ -100,7 +99,7 @@ async function main() {
     await page.waitForFunction(() => window.chatChanges.some(change => change.cr?.some(r => r.e === 4)));
     assert.equal(await chat.locator('.gcm.me .gcrx').last().textContent(), '💪');
 
-    const record = chat.locator('.gc-record').first();
+    const record = chat.locator('.gcm:not(.me) .gcb').last();
     const recordKey = await record.evaluate(el => el.closest('.gcm').dataset.k);
     assert.match(recordKey, /^them\|/);
     await record.scrollIntoViewIfNeeded();
@@ -115,7 +114,6 @@ async function main() {
     await page.evaluate(() => {
       S.settings.lang = 'en'; render();
     });
-    assert.match(await chat.locator('.gc-record').textContent(), /New record/);
     assert.deepEqual(await chat.locator('.gcday').allTextContents(), ['Nov 30', 'Yesterday', 'Today']);
 
     await page.evaluate(() => {
@@ -137,10 +135,8 @@ async function main() {
       finishWorkout();
     });
     assert.equal(await page.evaluate(() => window.recordsBeforeFinish), 0);
-    await page.waitForFunction(() => window.chatChanges.some(change => change.cm));
-    const sent = await page.evaluate(() => window.chatChanges.find(change => change.cm).cm.filter(row => row.x.startsWith('New record')));
-    assert.deepEqual(sent.map(row => row.x), ['New record: Bench Press 110 lb × 8']);
-    assert.deepEqual(Object.keys(sent[0]).sort(), ['t', 'x']);
+    await page.waitForTimeout(800); /* 12.51.0 : une séance avec record ne publie plus rien dans le chat */
+    assert.equal(await page.evaluate(() => window.chatChanges.filter(change => change.cm).length), 0);
     assert.deepEqual(errors, []);
     console.log('Chat de guilde vérifié dans Chromium sur un écran de 320 px.');
   } finally {

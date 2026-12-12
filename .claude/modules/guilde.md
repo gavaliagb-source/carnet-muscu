@@ -28,6 +28,9 @@
 ## Fichier (12.34.0)
 - Tout le code de la guilde (vraies guildes, chat, Ravitaillement, classement, mode développeur des boss, onglet Guilde épuré) est dans `guild.js`, chargé avant le script principal d'`index.html`. Règle : au chargement, `guild.js` n'exécute que des déclarations et des écouteurs ; aucun appel à une fonction d'`index.html`.
 
+## Chat « Chronique » (12.51.0)
+- `vGChat` : bandeau `gcchron` (nom, niveau, XP de guilde via `gldAt`) + Ravitaillement ; vue `gchat` dans `GM_SKIN`, style parchemin/braise dans le bloc CSS 12.51.0 d'`index.html`. Les records ne sont plus publiés (`finishWorkout` n'appelle plus `gcPostRecords`) et les anciens sont filtrés par `gcMsgs` (`gcRecordBody`).
+
 ## Guilde v2 (Phase 5.0, 12.35.0)
 - Rôles (`GuildRules.roleOf`) : Chef = `owner`, Officiers = `of` (2 au plus), Membres. Chef : nommer/retirer un Officier (`gv-role`), ouvrir ou passer sur demande (`gv-open`, champ `op`, vrai par défaut), tout ce que fait un Officier. Officier : accepter/refuser une demande (`gv-acc`, `gv-dec`, champ `acc`), retirer un Membre (`gld-kick` → `gldKick`, contrôlé par `canKick`), épingler un message (`gv-pin`/`gv-pinok`, champ `pin {x, t, by}`, 140 caractères).
 - Demandes : `guilds/{gid}/req/{uid} = {n, t}` (écrite par le joueur, lue/effacée par le Chef et les Officiers à la synchro). `gldJoin` d'une guilde sur demande crée la demande et garde `S.gReq` (bouton « Réessayer » dans l'onglet Guilde).

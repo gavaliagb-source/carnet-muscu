@@ -160,7 +160,7 @@ const Interiors = (() => {
   /* Panneau du bas d'un poste */
   function station(id, k) {
     const p = posts(id).find(x => x.k === k); if (!p) return;
-    if (!open(id, k)) { toast(lvOf(id) ? T(`Ce poste s’ouvre au niveau ${p.need}.`, `This station opens at level ${p.need}.`) : T('Construis d’abord ce bâtiment.', 'Build this building first.')); return; }
+    if (!open(id, k) && !(S.settings && S.settings.lab)) { toast(lvOf(id) ? T(`Ce poste s’ouvre au niveau ${p.need}.`, `This station opens at level ${p.need}.`) : T('Construis d’abord ce bâtiment.', 'Build this building first.')); return; }
     if (p.fn) { p.fn(); return; }
     Village.css(); closeAll();
 const sh = modal(`<div class="vlhd">${ic(p.icon, 22)}<h2>${esc(T(...p.n))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><div class="vlin" data-vlin="${id}" data-st="${k}">${Village.station(id, k)}</div>`, {id: 'vlst'}); if (ART[id] && ART[id].ar && sh && sh.firstChild) sh.firstChild.classList.add('parch');

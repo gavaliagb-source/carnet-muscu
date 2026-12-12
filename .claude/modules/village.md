@@ -52,6 +52,7 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 
 ## Mode test
 - Avec `S.settings.lab` (7 touches sur la version) : barre dans le bandeau collant `.vltop` : `Réel | Niv. 0…5 | Mix` (4 mélanges `MIXES`, le 1er = Forge 5 et le reste en ruines) + chantier, et en 2e ligne `Auto | Jour | Nuit | Anim: ON/OFF`, 3e ligne saisons. `preview` (`lv`, `mix`) ne change que l'affichage, jamais `S.village` ni la sauvegarde ; l'animation de démonstration ne paie rien et n'envoie pas de notification.
+- Mode test (12.51.0) : avec `S.settings.lab`, `Interiors.station` ouvre aussi les postes verrouillés par le niveau du bâtiment et `unl()` (index.html) rend tout débloqué (classe, Forge, raid, talents).
 
 ## Pièges
 - Niveau 0 pour tous (12.20.6) : `migrateToV2` ne donne plus aucun niveau d'office ; une seule fois (`S.v2.v0`), les niveaux offerts par 12.19 à 12.20.5 repassent à 0 (un niveau payé au-dessus reste). Forge au niveau 0 : `fgCap()` = 0, aucune amélioration d'arme avant de la construire.

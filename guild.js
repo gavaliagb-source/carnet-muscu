@@ -643,7 +643,7 @@ function gcMsgs() { // messages de tous les membres + les actions du raid de la 
   (g.mem || []).forEach(m => {
     const me = m.uid === g.me;
     if (!me && mute[m.uid]) return;
-    gcRecent(m.cm).forEach(y => out.push({t: Date.parse(y.t), x: y.x, me, n: m.n, uid: m.uid, cl: m.cl, lk: m.lk, k: m.uid + '|' + y.t}));
+    gcRecent(m.cm).filter(y => !gcRecordBody(y.x)).forEach(y => out.push({t: Date.parse(y.t), x: y.x, me, n: m.n, uid: m.uid, cl: m.cl, lk: m.lk, k: m.uid + '|' + y.t}));
   });
   try { const wk = wkKey(new Date()); (g.mem || []).forEach(m => { const ra = m.ra && m.ra.wk === wk ? raSafe(m.ra) : null; if (m.uid === g.me) return; (ra ? ra.h : []).forEach(h => out.push({t: +h.t, sys: 1, x: `${m.n} : ${raName(h.k)} ${h.bl ? T('(bloqué)', '(blocked)') : h.cr ? T('critique!', 'critical!') : ''} −${Math.round(h.d).toLocaleString(LOC())}`})); });
     raPub(wk).h.filter(h => h.k !== 'm3' && h.k !== 'ms3' && !(+h.t > Date.now())).slice(-6).forEach(h => out.push({t: +h.t, sys: 1, x: `${T('Toi', 'You')} : ${raName(h.k)} ${h.bl ? T('(bloqué)', '(blocked)') : h.cr ? T('critique!', 'critical!') : ''} −${Math.round(+h.d || 0).toLocaleString(LOC())}`})); } catch (e) {}
@@ -692,7 +692,9 @@ function gcList() {
 function vGChat() {
   gPrep(); setTimeout(() => { gldWatch(); gldSync(); gcFit(); }, 300); requestAnimationFrame(gcFit); S.gcSeen = Date.now(); saveLocal();
   if (!S.guild) return `<div class="card"><p class="small muted" style="margin:0 0 10px">${T('Le chat est pour les membres d\'une guilde. Crée ta guilde ou rejoins celle d\'un ami.', 'The chat is for guild members. Create your guild or join a friend\'s.')}</p><button class="btn sm" data-act="go" data-v="gguild">${T('Ma guilde', 'My guild')}</button></div>`;
-  return `${gsCard(true)}<div class="card gchat"><div id="gclist" class="gclist">${gcList()}</div>
+  const g = S.guild, lv = g.lvl || 1, a0 = gldAt(lv), b0 = gldAt(lv + 1), gp = Math.max(0, Math.min(100, ((g.xp || 0) - a0) / Math.max(1, b0 - a0) * 100));
+  const chron = `<div class="gcchron"><b>${esc(g.name || T('Ta guilde', 'Your guild'))}</b><span>${T('Niveau', 'Level')} ${lv}</span><div class="gcxp"><i style="width:${Math.round(gp)}%"></i></div></div>`; /* 12.51.0 : bandeau de la Chronique (niveau et XP de guilde) */
+  return `${chron}${gsCard(true)}<div class="card gchat"><div id="gclist" class="gclist">${gcList()}</div>
     ${window.gcNo ? `<p class="small" style="color:var(--warm);margin:8px 0 0">${T('Le chat n\'est pas encore activé sur le serveur. Le créateur de l\'appli doit mettre à jour les règles Firebase.', 'The chat is not enabled on the server yet. The app creator must update the Firebase rules.')}</p>` : ''}
     <form class="gcin" data-act="gc-send" onsubmit="return false"><input id="gcinp" maxlength="${GC_LEN}" autocomplete="off" enterkeyhint="send" placeholder="${T('Écris à ta guilde…', 'Message your guild…')}" value="${esc(gcDraft)}" oninput="gcDraft=this.value"><button class="btn primary" data-act="gc-send" type="button">${T('Envoyer', 'Send')}</button></form>
     ${Object.keys(S.gmute || {}).length ? `<button class="btn sm ghost" data-act="gc-unmute" style="padding:2px 8px;margin-top:6px;align-self:flex-start">${T('Réafficher les messages masqués', 'Show hidden messages')}</button>` : ''}</div>`;
