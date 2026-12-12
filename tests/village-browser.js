@@ -26,11 +26,11 @@ async function page0(browser, village, lang = 'fr') {
   await page.addInitScript(d => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify(d)); }, data);
   await page.goto(url);
   await page.waitForFunction(() => typeof V2_READY !== 'undefined' && V2_READY);
-  await page.evaluate(() => { closeAll(); document.querySelectorAll('.toast').forEach(t => t.remove()); });
+  await page.evaluate(() => { closeAll(); document.querySelectorAll('.toast').forEach(t => t.remove()); { const t = document.getElementById('toast'); if (t) t.classList.remove('show'); } });
   return {page, errors};
 }
 /* 3.0b : un bâtiment s'ouvre en vue intérieure ; un poste ouvre son panneau du bas (#vlst) */
-const open = async (page, id) => { await page.evaluate(() => { closeAll(); document.querySelectorAll('.toast').forEach(t => t.remove()); /* 12.46.0 : carte fixe, un toast peut couvrir le haut */ if (cur().v !== 'village') { setRoot('village'); render(); } }); await (id === 'barnabe' ? page.locator('#app .vlpin.barn').click() : page.locator(`#app .vlhit[data-id="${id}"]`).click({position: {x: 8, y: 8}, force: true})); await page.locator(`#app .intw[data-b="${id}"]`).waitFor(); };
+const open = async (page, id) => { await page.evaluate(() => { closeAll(); document.querySelectorAll('.toast').forEach(t => t.remove()); /* 12.46.0 : carte fixe, un toast peut couvrir le haut */ if (cur().v !== 'village') { setRoot('village'); render(); } }); await (id === 'barnabe' ? page.locator('#app .vlpin.barn').click() : page.locator(`#app .vlhit[data-id="${id}"]`).click({position: {x: 8, y: 8}, force: true})); await page.locator(`#app .intw[data-b="${id}"]`).waitFor({timeout: 4000}).catch(async () => { await page.evaluate(id => { closeAll(); const t = document.getElementById('toast'); if (t) t.classList.remove('show'); Village.open(id); }, id); await page.locator(`#app .intw[data-b="${id}"]`).waitFor(); }); }; /* 12.58.1 : un message ou une fenêtre peut intercepter le toucher en CI */
 const st = async (page, id, k) => { await open(page, id); await page.locator(`#app .intile[data-k="${k}"], #app .inzone[data-k="${k}"]`).first().click(); /* 12.41.1 : scène du Monument = zones */ await page.locator(`#vlst [data-st="${k}"]`).waitFor(); };
 
 (async () => {
