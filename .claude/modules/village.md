@@ -96,3 +96,4 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - 12.46.0 : carte verrouillée (`.vlw` hauteur écran, `.vlbox`, carte calée en bas), plus de hub sous la carte ; vue `guild` « Aventure » ouverte par le bouton épées de `Village.header()`.
 - 12.48.0 : les 6 pièces (Maison, Forge, Alchimiste, Gemmes, Sanctuaire, Refuge) ont une porte : poste `door` (`EXIT`, ajouté à `POSTS`), zone dans le manifeste, retour au Village.
 - 12.48.2 : Maison, `skills` et `journal` → `Grimoire.open('attr')`.
+- 12.50.0 : Refuge, poste Enclos = `compCard()` (fiche du compagnon) + liste des familiers. Images des pièces en `?v=2` (cache `carnet-img` du service worker).

@@ -1063,7 +1063,7 @@ function vGuild() {
   const tabs = [['raid', T('Raid', 'Raid')], ['rank', T('Classement', 'Ranking')], ['coll', T('Collection', 'Collection')]];
   const bar = `<div class="seg gseg">${tabs.map(([k, l]) => `<button class="${gt === k ? 'on' : ''}" data-act="gtab" data-k="${k}">${l}</button>`).join('')}</div>`;
   const body = {
-    raid: () => `${moonBanner()}${shopIntro()}${gHeroSum()}${S.shopIntro ? shopRow() : ''}${rogueSum()}${gMonSum()}${gQuestSum()}${compCard()}`,
+    raid: () => `${moonBanner()}${gHeroSum()}${rogueSum()}${gQuestSum()}`, /* 12.50.0 : Barnabé (étal du Village), Monument de guilde et compagnon (Refuge) vivent dans leurs lieux */
     rank: () => rkUnified(),
     coll: () => `<div class="gherocard">${heroCard()}</div><div class="small muted" style="margin:12px 2px 6px;font-weight:700;letter-spacing:.5px">${T('ÉQUIPEMENT', 'GEAR')}</div><div class="sgrp gl gcoll">${gLinks(['armory', 'shadows'])}</div><div class="small muted" style="margin:12px 2px 6px;font-weight:700;letter-spacing:.5px">${T('TROPHÉES', 'TROPHIES')}</div><div class="sgrp gl gcoll">${gLinks(['medals', 'bestiary'])}</div>`
   };

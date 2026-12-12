@@ -139,10 +139,10 @@
  },
  "house": {
   "s": [
-   "assets/village/interiors/house.webp",
-   "assets/village/interiors/house.webp",
-   "assets/village/interiors/house.webp",
-   "assets/village/interiors/house.webp"
+   "assets/village/interiors/house.webp?v=2",
+   "assets/village/interiors/house.webp?v=2",
+   "assets/village/interiors/house.webp?v=2",
+   "assets/village/interiors/house.webp?v=2"
   ],
   "ar": [
    16,
@@ -277,10 +277,10 @@
  },
  "forge": {
   "s": [
-   "assets/village/interiors/forge.webp",
-   "assets/village/interiors/forge.webp",
-   "assets/village/interiors/forge.webp",
-   "assets/village/interiors/forge.webp"
+   "assets/village/interiors/forge.webp?v=2",
+   "assets/village/interiors/forge.webp?v=2",
+   "assets/village/interiors/forge.webp?v=2",
+   "assets/village/interiors/forge.webp?v=2"
   ],
   "ar": [
    16,
@@ -391,10 +391,10 @@
  },
  "alchemy": {
   "s": [
-   "assets/village/interiors/alchemy.webp",
-   "assets/village/interiors/alchemy.webp",
-   "assets/village/interiors/alchemy.webp",
-   "assets/village/interiors/alchemy.webp"
+   "assets/village/interiors/alchemy.webp?v=2",
+   "assets/village/interiors/alchemy.webp?v=2",
+   "assets/village/interiors/alchemy.webp?v=2",
+   "assets/village/interiors/alchemy.webp?v=2"
   ],
   "ar": [
    16,
@@ -484,10 +484,10 @@
  },
  "runes": {
   "s": [
-   "assets/village/interiors/runes.webp",
-   "assets/village/interiors/runes.webp",
-   "assets/village/interiors/runes.webp",
-   "assets/village/interiors/runes.webp"
+   "assets/village/interiors/runes.webp?v=2",
+   "assets/village/interiors/runes.webp?v=2",
+   "assets/village/interiors/runes.webp?v=2",
+   "assets/village/interiors/runes.webp?v=2"
   ],
   "ar": [
    16,
@@ -601,10 +601,10 @@
  },
  "sanctuary": {
   "s": [
-   "assets/village/interiors/sanctuary.webp",
-   "assets/village/interiors/sanctuary.webp",
-   "assets/village/interiors/sanctuary.webp",
-   "assets/village/interiors/sanctuary.webp"
+   "assets/village/interiors/sanctuary.webp?v=2",
+   "assets/village/interiors/sanctuary.webp?v=2",
+   "assets/village/interiors/sanctuary.webp?v=2",
+   "assets/village/interiors/sanctuary.webp?v=2"
   ],
   "ar": [
    16,
@@ -712,10 +712,10 @@
  },
  "refuge": {
   "s": [
-   "assets/village/interiors/refuge.webp",
-   "assets/village/interiors/refuge.webp",
-   "assets/village/interiors/refuge.webp",
-   "assets/village/interiors/refuge.webp"
+   "assets/village/interiors/refuge.webp?v=2",
+   "assets/village/interiors/refuge.webp?v=2",
+   "assets/village/interiors/refuge.webp?v=2",
+   "assets/village/interiors/refuge.webp?v=2"
   ],
   "ar": [
    16,
