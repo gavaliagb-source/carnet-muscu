@@ -25,7 +25,7 @@ const RogueEngine = (() => {
   /* v12.15.1 : Venin Pur, +50 % de Poison posé par les faces Poison */
   const VENOM = .5;
   /* v12.15.1 : reso = valeur d'un redéclenchement de Résonance (Épées seulement) ; surgeMax = Lancers bonus de Déferlante par combat */
-  const TUNE = {dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.0, boss: 5.8}, dmg: {mob: 1.9, elite: 1.95, boss: 1.15}, guard: 1.6,
+  const TUNE = {gearK: .8, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.0, boss: 5.8}, dmg: {mob: 1.9, elite: 1.95, boss: 1.15}, guard: 1.6,
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 15 % plus fort à chaque tour après le 5e (combats plus courts), et 2 tours plus tard le Bouclier commence à céder. */
@@ -382,7 +382,7 @@ const RogueEngine = (() => {
     /* Phase 3.2 : un enchantement Maudit peut rendre hp, dmg, crit, parry, heal et roll1 négatifs (malus borné : sgn) */
     const base = 100 + level * 4 + endurance * 2, G = gear || {}, sgn = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
     return {
-      maxHp: G.hp ? Math.max(1, Math.round(base * (1 + sgn(G.hp, -.5, 1)))) : base, ...(G.hp ? {scaleHp: base} : {}),
+      maxHp: G.hp ? Math.max(1, Math.round(base * (1 + sgn(G.hp, -.5, 1)))) : base, ...(G.hp ? {scaleHp: base} : {}), ...(G.hp > 0 ? {gearHp: 1 + sgn(G.hp, 0, 1)} : {}),
       ...(G.dmg ? {runeDmg: 1 + sgn(G.dmg, -.5, 1)} : {}), ...(G.bleed ? {runeBleed: Math.round(Math.max(0, Math.min(30, +G.bleed || 0)))} : {}), ...(G.heal ? {runeHeal: sgn(G.heal, -HEAL_AFTER_WIN, 1)} : {}),
       baseDmg: 20 + Math.max(0, Math.min(15, Math.round(weaponBonus * 40 + power * .2))),
       parry: Math.round((100 + level * 4 + endurance * 2) * TUNE.parry * (1 + sgn(G.parry, -.5, 2)) * (LD && LD.parry || 1)),
@@ -438,13 +438,16 @@ const RogueEngine = (() => {
     const floorScale = MapGen.scale(floor), dmgScale = MapGen.scaleDmg(floor), tm = opts.flat ? tierMods(1) : mods(run), hard = (opts.hard || 1);
     const early = !opts.flat && def.tier === 'mob' && !opts.guardian && floor <= TUNE.early.to ? TUNE.early : {hp: 1, dmg: 1};
     const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? TUNE.guardianHp : 1) * early.hp * (run.easy && def.tier === 'elite' ? .85 : 1); /* 12.58.0 : premières runs plus douces */
-    const byDmg = opts.flat ? 1 : run.player.baseDmg / TUNE.refDmg, byHp = opts.flat ? 1 : (run.player.scaleHp || run.player.maxHp) / TUNE.refHp;
+    /* 12.65.0 : les ennemis suivent aussi une part (TUNE.gearK) des bonus de dégâts et de PV de l'équipement, des talents et du familier.
+       Avant, ils ne suivaient que le héros nu : un héros équipé gagnait presque toujours (simulation : 85 à 97 % de victoires). */
+    const P0 = run.player, gk = opts.flat ? 0 : TUNE.gearK, gD = 1 + Math.max(0, (P0.runeDmg || 1) - 1) * gk, gH = 1 + Math.max(0, (P0.gearHp || 1) - 1) * gk; /* gearHp : PV de l'équipement seulement (pas les Reliques ni les Decks de la run) */
+    const byDmg0 = opts.flat ? 1 : run.player.baseDmg / TUNE.refDmg, byDmg = byDmg0 * gD, byHp = opts.flat ? 1 : (run.player.scaleHp || run.player.maxHp) / TUNE.refHp * gH;
     const lateK = opts.flat ? 1 : lateHp(floor, def.tier);
     const hp = Math.round(def.hp * floorScale * hard * tough * lateK * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]));
     const scale = dmgScale * hard * tm.dmg * early.dmg * (opts.flat ? 1 : byHp * TUNE.dmg[def.tier]), gscale = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.guard);
     const hpUnit = floorScale * hard * tough * lateK * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]);
     /* kd, ks : échelle des bonus fixes des Runes (dégâts et Bouclier) pour ce héros */
-    const kd = opts.flat ? 1 : byDmg, ks = opts.flat ? 1 : run.player.parry / (TUNE.refHp * TUNE.parry);
+    const kd = opts.flat ? 1 : byDmg0, ks = opts.flat ? 1 : run.player.parry / (TUNE.refHp * TUNE.parry);
     const combat = {
       turn: 1, apPlus: (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), tier: run.tier || 1, guardian: !!opts.guardian,
       ap: AP + (run.bonuses.cardio ? 1 : 0) + (has(run, 'sablier') ? 1 : 0) + (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), apBonusNext: 0, shieldNext: 0, over: null, floor, rng: run.rng, kd, ks, flat: !!opts.flat,

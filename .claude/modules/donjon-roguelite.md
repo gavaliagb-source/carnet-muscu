@@ -54,3 +54,9 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 
 ## Familiers (12.33.0)
 - `FAMILIARS` = {damage 1,8, heal 0,028, break 1, breakDmg 0,9} ; `player.famPow` (stade du familier, jusqu'à ×1,7) multiplie dégâts, soin et dégâts du brise-garde.
+
+## Difficulté et équipement (12.65.0)
+- `TUNE.gearK` = 0,8 : les ennemis suivent 80 % des bonus de dégâts (`runeDmg`) et de PV (`gearHp`, équipement seulement) du héros équipé ; les Reliques et Decks de la run ne comptent pas, et `kd` (bonus fixes des Runes) reste sur le héros nu. Parade, critique, Bouclier de départ et soin de l'équipement restent un avantage entier.
+- Mesure (300 runs, `--smart`, profils avec équipement de +12 % à +45 %) : avant 76 à 97 % de victoires pour un bon joueur, après 62 à 72 % ; joueur distrait 39 à 48 %. Sans équipement : inchangé (environ 56 % et 29 %).
+- `scripts/rogue-sim.js` ne modélise pas l'équipement : pour le mesurer, ajouter `gear: {…}` aux profils.
+
