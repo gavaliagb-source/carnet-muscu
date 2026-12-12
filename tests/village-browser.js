@@ -30,7 +30,7 @@ async function page0(browser, village, lang = 'fr') {
   return {page, errors};
 }
 /* 3.0b : un bâtiment s'ouvre en vue intérieure ; un poste ouvre son panneau du bas (#vlst) */
-const open = async (page, id) => { await page.evaluate(() => { closeAll(); if (cur().v !== 'village') { setRoot('village'); render(); } }); await (id === 'barnabe' ? page.locator('#app .vlpin.barn').click() : page.locator(`#app .vlhit[data-id="${id}"]`).click({position: {x: 8, y: 8}, force: true})); await page.locator(`#app .intw[data-b="${id}"]`).waitFor(); };
+const open = async (page, id) => { await page.evaluate(() => { closeAll(); document.querySelectorAll('.toast').forEach(t => t.remove()); /* 12.46.0 : carte fixe, un toast peut couvrir le haut */ if (cur().v !== 'village') { setRoot('village'); render(); } }); await (id === 'barnabe' ? page.locator('#app .vlpin.barn').click() : page.locator(`#app .vlhit[data-id="${id}"]`).click({position: {x: 8, y: 8}, force: true})); await page.locator(`#app .intw[data-b="${id}"]`).waitFor(); };
 const st = async (page, id, k) => { await open(page, id); await page.locator(`#app .intile[data-k="${k}"], #app .inzone[data-k="${k}"]`).first().click(); /* 12.41.1 : scène du Monument = zones */ await page.locator(`#vlst [data-st="${k}"]`).waitFor(); };
 
 (async () => {

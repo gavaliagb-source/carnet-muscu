@@ -90,9 +90,9 @@ const Village = (() => {
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
-    const th = theme(); watch(); requestAnimationFrame(fxStart);
-    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div>
-      <p class="vlhint">${ready ? T(`${ready} bâtiment${ready > 1 ? 's' : ''} peu${ready > 1 ? 'vent' : 't'} être amélioré${ready > 1 ? 's' : ''}.`, `${ready} building${ready > 1 ? 's' : ''} can be upgraded.`) : T('Tes séances, ton cardio, tes étirements et tes méditations rapportent les matériaux du Village.', 'Your workouts, cardio, stretching and meditation bring in the Village materials.')}</p></div>${hub()}`;
+    const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
+    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div>
+      </div></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
   function devBar() {
@@ -120,7 +120,8 @@ const Village = (() => {
       if (!busy.id && !document.querySelector('.modal') && map.dataset.theme !== theme()) swapTheme();
     }, 60e3);
   }
-  const header = () => ib(T('Le Village', 'The Village'), T(
+  /* 12.46.0 : la carte est verrouillée (pas de défilement) ; le contenu de l'ancien onglet Guilde s'ouvre par le bouton Aventure de l'en-tête */
+  const header = () => `<button class="hbtn" data-act="go" data-v="guild" aria-label="${T('Aventure', 'Adventure')}">${ic('swords', 22)}</button>` + ib(T('Le Village', 'The Village'), T(
     'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
     'Each building has 5 levels. Building costs Gold and materials: forge shards (lifting), wood (cardio) and herbs (stretching, meditation). Levels 4 and 5 also need Raid cores, earned when your guild beats the raid boss. Tap a building to go inside.'));
 
@@ -701,7 +702,10 @@ const Village = (() => {
     if (styled) return; styled = true;
     const st = document.createElement('style'); st.id = 'vlcss';
     st.textContent = `
-.vlw{margin:-16px -16px 0;position:relative}
+.vlw{margin:-16px -16px 0;position:relative;display:flex;flex-direction:column;overflow:hidden;height:calc(100vh - var(--hdh,56px) - var(--navh,72px));height:calc(100dvh - var(--hdh,56px) - var(--navh,72px));min-height:420px;overscroll-behavior:none;touch-action:manipulation}
+.vlw > .vltop{flex:none;position:relative;top:auto}
+.vlbox{flex:1;position:relative;overflow:hidden;background:#0b0d12}.vlbox > .vlmap{position:absolute;left:0;right:0;bottom:0}
+html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!important}
 .vltok{position:absolute;z-index:16;transform:translate(-50%,-100%);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vltok::before{content:'';position:absolute;left:12%;right:12%;bottom:-3%;height:9%;border-radius:50%;background:radial-gradient(closest-side,#000a,#0000)}
 .vltok img{position:relative;display:block;width:100%;object-fit:contain;filter:drop-shadow(0 0 1px #000) drop-shadow(0 3px 5px #0008);transform-origin:50% 100%}

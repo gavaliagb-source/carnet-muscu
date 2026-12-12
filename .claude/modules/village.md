@@ -93,3 +93,4 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - 12.45.0 : ambiance vivante (`ambStart`, canvas `.infx`, `fx` du manifeste : poussières, rayons, fumée, vapeur, braises, étincelles, lucioles), lueurs irrégulières et état `rdy` (`GLOW`), halo au toucher (`halo`). Coupé si `prefers-reduced-motion`.
 - 12.45.1 : retirés à la demande du propriétaire : étincelles (enclume, meule), halo au toucher, lueur de l'autel du Monument. Ne pas les remettre sans qu'il le demande.
 - 12.45.2 : héros et familier retirés de la carte (demande du propriétaire) ; `heroTok`/`famTok` restent dans `village.js` sans être appelés.
+- 12.46.0 : carte verrouillée (`.vlw` hauteur écran, `.vlbox`, carte calée en bas), plus de hub sous la carte ; vue `guild` « Aventure » ouverte par le bouton épées de `Village.header()`.
