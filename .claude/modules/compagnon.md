@@ -32,3 +32,6 @@
 - Écrans : `compOf().st` et `bondH()` viennent de `famHearts(sp)` (paliers BOND dérivés du niveau et de l'éveil) ; la fiche montre la frise niv. 1/10/20/30 (`data-lv`), le niveau et la compétence. Caresser : 2 XP par cœur (`bondCollect`). Nouvel œuf : à la forme dorée (`actGrant`), plus aux 250 cœurs.
 - Donjon : `FAM_SKILL` (12 familiers : `kind` damage/heal/break + passif `fx`), `famSkill(id, f)` (× `FAM_FXM` et `FAM_POW` selon le stade), `famCombat(S)` lu par `sheet()`. Raid : inchangé (Phase 5).
 - 12.50.0 : la carte du compagnon (`compCard`) n'est plus dans Aventure : elle est en tête du poste Enclos du Refuge (Village).
+
+## Couvoir (12.54.0)
+- Les nouveaux familiers s'achètent au Refuge, poste Enclos (`village.js` : `hatchery`, `eggCost`, `EGG_MYST`, actions `vl-egg`, `vl-eggm`, `vl-dupsell`, `vl-dupfeed`). Doublon en attente : `S.famDup`. Plus d'œuf à la forme dorée.

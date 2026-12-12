@@ -127,7 +127,7 @@ test('Refuge et bénédictions augmentent les récompenses d’activité', () =>
   assert.equal(r.mats.ore, 15);
   assert.equal(s.familiars.list.ours.xp, Math.round(V2.ACT.lift.fam * 1.2));
   s.bless = {id: 'seve', until: now + 1};
-  assert.deepEqual(V2.actReward(s, 'med', {id: 'm', day, sec: 700, boost: V2.actBoost(s, now)}).mats, {ore: 1, wood: 1, herb: 6});
+  assert.deepEqual(V2.actReward(s, 'med', {id: 'm', day, sec: 700, boost: V2.actBoost(s, now)}).mats, {ore: 2, wood: 3, herb: 6});
 });
 
 test('recettes et bénédictions débloquées par niveau', () => {

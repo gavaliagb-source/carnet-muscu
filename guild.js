@@ -253,6 +253,8 @@ async function r11Load(force) {
 /* Envoi d'un assaut : une transaction (lecture + écriture) ; sans guilde, sur le téléphone */
 async function r11Submit(wk, dmg, x = {}) {
   try { if (typeof pclWin === 'function') pclWin(5); } catch (e) {} /* 12.53.0 : maîtrise de classe */
+  try { if (S.guild && S.guild.id && typeof gqTick === 'function') gqTick('raid', 1); } catch (e) {} /* 12.54.0 : quête de jeu */
+  try { if (typeof matAdd === 'function') ['ore', 'wood', 'herb'].forEach(k => matAdd(k, 1)); } catch (e) {} /* 12.54.0 : un peu de matériaux par assaut */
   const R = r11S(), me = S.guild && S.guild.id ? S.guild.me : 'me', name = (typeof myNm === 'function' ? myNm() : '').slice(0, 24) || T('Aventurier', 'Adventurer');
   delete R.pend;
   if (!S.guild || !S.guild.id) {
@@ -984,7 +986,7 @@ function gHeroSum() { // Statut + la prochaine chose à faire (une seule), coll�
 }
 function gQuestSum() {
   const q = dailyQuest(), dg = weekDungeon(), bo = monthBoss(), pen = questPenalty(), pc = (a, b) => Math.round(a / Math.max(1, b) * 100);
-  const nd = (q.rest || q.done ? 1 : 0) + (bo && bo.done ? 1 : 0), tot = bo ? 2 : 1;
+  const gq0 = typeof gameQuest === 'function' ? gameQuest() : null, nd = (q.rest || q.done ? 1 : 0) + (bo && bo.done ? 1 : 0) + (gq0 && gq0.done ? 1 : 0), tot = (bo ? 2 : 1) + (gq0 ? 1 : 0);
   const row = (tile, t, sub, pct, done, cta) => `<span class="gqr${done ? ' ok' : ''}">${tile}<span class="gqt"><b>${t}</b><small>${sub}</small>${cta || ''}</span>${done ? `<span class="gqok">${ic('check', 16)}</span>` : `<span class="gqp">${gBar(pct)}</span>`}</span>`;
   const qr = q.rest ? row(sTile('moon', '#a78bfa'), T('Jour de repos', 'Rest day'), T('Pas de quête aujourd\'hui', 'No quest today'), 100, true)
     : row(sTile('target', '#c6f135'), esc(q.ts ? T(q.ts[0], q.ts[1]) : q.text), `${q.sub ? `<span class="gqsub">${esc(T(q.sub[0], q.sub[1]))}</span>` : ''}${gFmt(Math.min(q.cur, q.goal))} / ${gFmt(q.goal)} · +${GOLD.q} ${T('Or', 'Gold')}${q.note && !q.done ? ` · <span style="color:var(--warm)">${esc(T(q.note[0], q.note[1]))}</span>` : ''}`, pc(q.cur, q.goal), q.done);
@@ -992,7 +994,8 @@ function gQuestSum() {
   const dr = row(`<span class="stile gqrk" style="--h:#fb923c">${esc(dg.rk)}</span>`, `${T('Défi hebdo', 'Weekly challenge')} · ${esc(dg.text)}`, `${gFmt(Math.min(dg.cur, dg.goal))} / ${gFmt(dg.goal)} · ${T('cette semaine', 'this week')}`, pc(dg.cur, dg.goal), dg.done, door ? `<span class="gcta">${T('Choisir ma porte', 'Pick my door')}</span>` : '');
   const br = bo ? row(sTile('skull', '#f87171'), esc(bo.name), bo.done ? T('Épreuve du mois réussie', 'Monthly trial won') : `${T('Épreuve du mois', 'Monthly trial')} · ${bo.left} ${T('j', 'd')}`, pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done) : '';
   const miss = pen && !q.rest ? `<span class="gqmiss">${ic('alert', 14)} ${qfMsg()}</span>` : '';
-  const rows = [[qr, q.rest || q.done], [br, bo && bo.done]].filter(x => x[0]).sort((a, b) => (a[1] ? 1 : 0) - (b[1] ? 1 : 0)).map(x => x[0]).join(''); // ce qui reste à faire en haut, le fini en bas
+  const gq = typeof gameQuest === 'function' ? gameQuest() : null, gr = gq ? row(sTile(gq.ic, '#fb923c'), esc(gq.text), `${T('Quête de jeu', 'Game quest')} · ${gFmt(gq.cur)} / ${gFmt(gq.goal)} · +${GQ_GOLD} ${T('Or', 'Gold')}`, pc(gq.cur, gq.goal), gq.done) : ''; /* 12.54.0 */
+  const rows = [[qr, q.rest || q.done], [gr, gq && gq.done], [br, bo && bo.done]].filter(x => x[0]).sort((a, b) => (a[1] ? 1 : 0) - (b[1] ? 1 : 0)).map(x => x[0]).join(''); // ce qui reste à faire en haut, le fini en bas
   return `<div class="card sysw gwin gsum2 gcol gquest" data-act="go" data-v="gquests" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('QUÊTES', 'QUESTS')} ]</span><small>${nd} / ${tot} ${T('accomplies', 'complete')}</small><span class="chev">${CHEV}</span></div>${rows}${miss}</div>`;
 }
 function gRaidSum() {
@@ -1074,7 +1077,7 @@ function vGuild() {
 }
 /* Pages de détail : les sections complètes, une à la fois */
 function vGHero() { gPrep(); return statusCard(); }
-function vGQuests() { useMark('dg'); gPrep(); return `${chestPendBtn()}<div class="card sysw gwin">${dgLine(true)}</div>${eventCard()}<div class="card sysw gwin" data-gid="today">${questCard('inner')}</div>`; }
+function vGQuests() { useMark('dg'); gPrep(); return `${chestPendBtn()}<div class="card sysw gwin">${dgLine(true)}</div>${eventCard()}<div class="card sysw gwin" data-gid="today">${questCard('inner')}</div>${(() => { const gq = typeof gameQuest === 'function' ? gameQuest() : null; if (!gq) return ''; return `<div class="card sysw gwin" data-gid="gq"><div class="sysh">[ ${T('QUÊTE DE JEU DU JOUR', 'DAILY GAME QUEST')} ]</div><p style="margin:8px 0 4px"><b>${esc(gq.text)}</b></p><div class="small muted">${gq.done ? T('Accomplie', 'Complete') : `${gq.cur} / ${gq.goal}`} · +${GQ_GOLD} ${T('Or', 'Gold')} · ${T('2 éclats, 2 bois, 2 herbes', '2 shards, 2 wood, 2 herbs')}</div>${gq.done ? '' : `<button class="btn sm" style="margin-top:8px" data-act="${gq.id === 'raid' ? 'go' : 'rogue'}"${gq.id === 'raid' ? ' data-v="graid"' : ''}>${gq.id === 'raid' ? T('Aller au raid', 'Go to the raid') : T('Ouvrir le Donjon', 'Open the Dungeon')}</button>`}</div>`; })()}`; }
 function vGRaid() { useMark('raid');
   gPrep(); setTimeout(() => { gldSync(); }, 500);
   const r = raidCard();

@@ -184,12 +184,12 @@
     let key1 = false;
     if (kind === 'lift') {
       mats.ore = Math.floor(Math.min(30, sets) * (1 + (+info.matBonus || 0)));
-      if (sets >= 3) { mats.wood = 1; mats.herb = 1; }
+      if (sets >= 3) { mats.wood = 1 + Math.floor(Math.min(30, sets) / 8); mats.herb = mats.wood; } /* 12.54.0 : un peu des 3 matériaux, personne n'est bloqué */
       if (info.cardio) mats.wood += 2;
     } else if (kind === 'cardio') {
-      mats.wood = Math.min(8, 2 + Math.floor(sec / 600)); mats.ore = 1; mats.herb = 1; key1 = true;
+      mats.wood = Math.min(8, 2 + Math.floor(sec / 600)); mats.ore = Math.min(4, 1 + Math.floor(sec / 1200)); mats.herb = mats.ore; key1 = true;
     } else {
-      mats.herb = sec >= 600 ? 4 : 3; mats.ore = 1; mats.wood = 1; key1 = firstToday;
+      mats.herb = sec >= 600 ? 4 : 3; mats.ore = sec >= 600 ? 2 : 1; mats.wood = mats.ore; key1 = firstToday;
     }
     const M = s.mats = obj(s.mats) ? s.mats : {};
     const B = info.boost || {};

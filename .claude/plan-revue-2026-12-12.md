@@ -37,3 +37,4 @@
 
 ## Avancement
 - 12.53.0 (2026-12-12) : étape 1a faite (points 3 à 13 : classes, niveaux, Pierre d'âme, maîtrise, Prestige, Pouvoir, points manuels, aucun lien classe ↔ séances). Lecture prise sans le propriétaire : le transfert avec une Pierre d'âme déplace tous les points libres de la classe active ; « Replacer mes points » reste disponible pour libérer des points d'abord. Le Donjon garde le niveau du joueur pour sa difficulté.
+- 12.54.0 (2026-12-12) : étape 1b faite (points 2, 14, 15, 16, 20). Lectures prises : œuf choisi 400/700/1 000 Or + 30/50/80 herbes selon l'espèce, œuf mystère 250 Or + 20 herbes ; doublon = 150 Or ou 300 XP ; quête de jeu = 20 Or + 2 de chaque matériau, jamais d'XP (l'XP reste aux séances) ; Donjon 1 à 5 de chaque matériau selon l'étage, raid 1 de chaque par assaut. Tous ces chiffres seront revus à l'audit de l'économie (étape 5).

@@ -25,3 +25,6 @@
 ## Pièges
 - Noms de boss et créatures originaux ; aucun nom d'un autre jeu dans l'interface.
 - Contenus cachés : jamais dans les notes de version.
+
+## Quête de jeu (12.54.0)
+- `gameQuest()` / `gqTick(kind, v)` dans `index.html` (`S.gq`, `GQ_LIST` : run, win, floor, raid) ; appelés par `endRun` (`rogue-ui.js`) et `r11Submit` (`guild.js`) ; 20 Or + 2 de chaque matériau ; affichée par `gQuestSum` et `vGQuests`.

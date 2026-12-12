@@ -502,6 +502,19 @@ const Village = (() => {
   /* Phase 4 : familiers (S.familiars), compétence propre, Autel d'éveil (rituel aux niveaux 10 et 20) */
   const famSkTxt = sk => sk ? `${T(...sk.n)} · ${{damage: T('frappe l’ennemi', 'strikes the enemy'), heal: T('te soigne', 'heals you'), break: T('brise la Garde', 'breaks Guard')}[sk.kind]}${sk.pow > 1 ? ` ×${String(sk.pow).replace('.', isEN() ? '.' : ',')}` : ''} · ${Gear.fxText(sk.fx).join(' · ')}` : '';
   const STN = [['bébé', 'baby'], ['jeune', 'young'], ['adulte', 'adult'], ['doré', 'golden']];
+  /* 12.54.0 : le Couvoir du Refuge vend les œufs. Œuf choisi : prix selon l'espèce ; œuf mystère : moins cher, peut donner un doublon (vendre ou nourrir) */
+  const EGG_MYST = {gold: 250, herb: 20}, DUP_GOLD = 150, DUP_XP = 300;
+  const eggCost = k => { const i = Object.keys(COMP).indexOf(k); return i < 4 ? {gold: 400, herb: 30} : i < 8 ? {gold: 700, herb: 50} : {gold: 1000, herb: 80}; };
+  function hatchery() {
+    const c = compSt(), list = compList(), missing = list.filter(k => !c.own[k]);
+    if (!c.act) return '';
+    const dup = S.famDup && COMP[S.famDup] ? S.famDup : '';
+    const dupBox = dup ? `<div class="vlrow wrap"><img src="${compEgg(dup)}" alt="" width="44" height="44"><div class="vlrt"><b>${T('Doublon', 'Duplicate')} : ${esc(T(COMP[dup].s[0], COMP[dup].s[1]))}</b><small>${T('Tu l’as déjà. Vends-le ou donne-le à ton familier de la même espèce.', 'You already have it. Sell it or feed it to your familiar of the same species.')}</small></div><button class="btn sm" data-act="vl-dupsell">+${DUP_GOLD} ${goldIc(12)}</button><button class="btn sm primary" data-act="vl-dupfeed">+${DUP_XP} XP</button></div>` : '';
+    const myst = row(`<img src="fam/oeuf.webp" alt="" width="44" height="44">`, T('Œuf mystère', 'Mystery egg'), T('Un familier au hasard parmi les 12. Peut être un doublon.', 'A random familiar among the 12. Can be a duplicate.'), `<button class="btn sm${afford(EGG_MYST) && !dup ? ' primary' : ''}" data-act="vl-eggm" ${afford(EGG_MYST) && !dup ? '' : 'disabled'}>${costTxt(EGG_MYST)}</button>`);
+    const pick = missing.map(k => { const p = eggCost(k), ok = afford(p) && !dup; return row(`<img src="${compEgg(k)}" alt="" width="44" height="44">`, esc(T(COMP[k].s[0], COMP[k].s[1])), T('Œuf choisi : tu sais qui va éclore.', 'Chosen egg: you know who will hatch.'), `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-egg" data-k="${k}" ${ok ? '' : 'disabled'}>${costTxt(p)}</button>`); }).join('');
+    return sec(T('Couvoir', 'Hatchery'), `<p class="small muted vlp0">${T('Les nouveaux familiers s’achètent ici, en œuf.', 'New familiars are bought here, as eggs.')}</p>${dupBox}${myst}${pick ? `<details class="vleggs"><summary class="small" style="cursor:pointer;padding:8px 2px"><b>${T(`Œufs choisis (${missing.length})`, `Chosen eggs (${missing.length})`)}</b> <span class="muted">· ${T('400 à 1 000 Or', '400 to 1,000 Gold')}</span></summary>${pick}</details>` : `<p class="small muted vlp0">${T('Tu as déjà tous les familiers.', 'You already have every familiar.')}</p>`}`, 'egg');
+  }
+  function feedFam(k, xp) { try { const F = V2.famSync(S), me = F.list[k]; if (!me) return; const cap = V2.FAM_CAP[me.ev]; me.xp = Math.max(me.xp, Math.min(V2.famXpAt(cap), me.xp + xp)); } catch (e) {} }
   function refuge() {
     const c = compSt(), F = V2.fx(S), own = Object.keys(c.own || {}).filter(k => COMP[k]);
     if (!own.length) { const none = `<p class="small muted vlp0">${T('Ton premier familier sort de son œuf quand ton héros atteint le niveau requis.', 'Your first familiar hatches when your hero reaches the required level.')}</p><button class="btn block" data-act="comp-info">${ic('paw', 16)} ${T('Voir l’œuf', 'See the egg')}</button>`; return {familiars: sec(T('Tes familiers', 'Your familiars'), none, 'paw'), ritual: sec(T('Autel d’éveil', 'Awakening altar'), none, 'sparkles')}; }
@@ -517,7 +530,7 @@ const Village = (() => {
         `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-evo" data-k="${k}" ${ok ? '' : 'disabled'}>${txt}</button>`, true);
     }).join('');
     const cc = (() => { try { return typeof compCard === 'function' ? compCard() : ''; } catch (e) { return ''; } })(); /* 12.50.0 : la fiche du compagnon (cœurs, caresser) vit au Refuge */
-    return {familiars: (cc ? `<div class="vlcomp">${cc}</div>` : '') + sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T(`Le familier actif t’accompagne au Donjon (sa compétence) et au Raid. Toutes tes activités lui donnent de l’XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)} % grâce au Refuge)` : ''}.`, `Your active familiar joins you in the Dungeon (its skill) and the Raid. All your activities give it XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)}% from the Refuge)` : ''}.`)}</p>${rows}<button class="btn block" data-act="comp-info" style="margin-top:8px">${ic('paw', 16)} ${T('Fiche du familier', 'Familiar sheet')}</button>`, 'paw'),
+    return {familiars: (cc ? `<div class="vlcomp">${cc}</div>` : '') + hatchery() + sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T(`Le familier actif t’accompagne au Donjon (sa compétence) et au Raid. Toutes tes activités lui donnent de l’XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)} % grâce au Refuge)` : ''}.`, `Your active familiar joins you in the Dungeon (its skill) and the Raid. All your activities give it XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)}% from the Refuge)` : ''}.`)}</p>${rows}<button class="btn block" data-act="comp-info" style="margin-top:8px">${ic('paw', 16)} ${T('Fiche du familier', 'Familiar sheet')}</button>`, 'paw'),
       ritual: sec(T('Autel d’éveil', 'Awakening altar'), `<p class="small muted vlp0">${T('Au niveau 10, ton familier s’arrête et attend son rituel : il devient jeune (herbes + Or). Au niveau 20, il devient adulte (herbes, 1 Cœur de raid + Or). Chaque éveil renforce sa compétence.', 'At level 10, your familiar stops and waits for its ritual: it becomes young (herbs + Gold). At level 20, it becomes an adult (herbs, 1 Raid core + Gold). Each awakening strengthens its skill.')}</p>${alt}`, 'sparkles')};
   }
   /* Cérémonie d'éveil : ancienne forme, lumière, nouvelle forme et compétence renforcée */
@@ -691,6 +704,12 @@ const Village = (() => {
         const E = V2.evolveCheck(S, k); if (!E || !E.ready || !E.cost || !afford(E.cost)) break;
         const before = compOfSp(k).img; pay(E.cost); V2.famEvolve(S, k); RC = {}; DV++; save(); rePanel('refuge'); closeAll(); evoCeremony(k, before); break;
       }
+      case 'vl-egg': { const c = compSt(); if (!COMP[k] || c.own[k] || S.famDup) break; const p = eggCost(k); if (!afford(p)) break; pay(p); c.eggs = (c.eggs || 0) + 1; save(); closeAll(); compPick(k); break; }
+      case 'vl-eggm': { const c = compSt(), L = compList(); if (!L.length || S.famDup || !afford(EGG_MYST)) break; pay(EGG_MYST); const s = L[Math.floor(Math.random() * L.length)];
+        if (c.own[s]) { S.famDup = s; save(); rePanel('refuge'); notice(T(`Doublon : ${COMP[s].s[0]}. Vends-le ou nourris ton familier.`, `Duplicate: ${COMP[s].s[1]}. Sell it or feed your familiar.`)); break; }
+        c.eggs = (c.eggs || 0) + 1; save(); closeAll(); compPick(s); break; }
+      case 'vl-dupsell': { const d = S.famDup; if (!d) break; delete S.famDup; S.gold = goldN() + DUP_GOLD; save(); rePanel('refuge'); toast(T(`+${DUP_GOLD} Or`, `+${DUP_GOLD} Gold`)); break; }
+      case 'vl-dupfeed': { const d = S.famDup; if (!d) break; delete S.famDup; feedFam(d, DUP_XP); save(); rePanel('refuge'); toast(T(`+${DUP_XP} XP pour ${COMP[d].s[0]}`, `+${DUP_XP} XP for ${COMP[d].s[1]}`)); break; }
       case 'vl-fam': { const c = compSt(); if (!c.own[k]) break; c.act = k; refresh('refuge'); toast(T(`${compOf().name} t’accompagne`, `${compOf().name} is with you`)); break; }
       case 'vl-guild': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); if (S.guild && S.guild.id) go('gguild'); break;
       case 'vl-raid': closeAll(); S.settings.gTab = 'raid'; setRoot('guild'); render(); go('graid'); break;

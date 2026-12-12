@@ -101,7 +101,7 @@ test('Méditation (S.medLog) et étirements : XP, Or, Clé, herbes, XP du famili
   assert.equal(s.familiars.list.ours.xp, xp0 + V2.ACT.med.fam);
   assert.equal(V2.actReward(s, 'med', {id: 'med-1', day, sec: 300}), null, 'une séance ne paie qu’une fois');
   const st = V2.actReward(s, 'st', {id: 'stretch-9', day, sec: 700});
-  assert.deepEqual(st.mats, {ore: 1, wood: 1, herb: 4});
+  assert.deepEqual(st.mats, {ore: 2, wood: 2, herb: 4});
   assert.equal(st.key, true, 'première séance d’étirements du jour');
   assert.equal(s.mats.herb, 7);
 });
@@ -124,14 +124,14 @@ test('plafond du jour : 2 méditations et 2 étirements récompensés, trop cour
 test('spécialités : Muscu = minerai, Cardio = bois, et personne n’est bloqué sans un type de séance', () => {
   const day = '2026-12-09', s = V2.migrateToV2({settings: {}, history: []}, {oreLeft: 0, heroLevel: 1});
   const lift = V2.actReward(s, 'lift', {id: 'w1', day, sets: 12, matBonus: .25});
-  assert.deepEqual(lift.mats, {ore: 15, wood: 1, herb: 1});
+  assert.deepEqual(lift.mats, {ore: 15, wood: 2, herb: 2});
   assert.deepEqual([lift.xp, lift.gold, lift.key, lift.fam], [0, 0, false, null], 'XP, Or et Clé de la séance restent ceux de la séance ; pas de familier = pas d’erreur');
-  assert.deepEqual(V2.actReward(s, 'lift', {id: 'w2', day, sets: 50, cardio: true}).mats, {ore: 30, wood: 3, herb: 1});
+  assert.deepEqual(V2.actReward(s, 'lift', {id: 'w2', day, sets: 50, cardio: true}).mats, {ore: 30, wood: 6, herb: 4});
   assert.deepEqual(V2.actReward(s, 'lift', {id: 'w3', day, sets: 2}).mats, {ore: 2, wood: 0, herb: 0});
   assert.equal(V2.actReward(s, 'lift', {id: 'w4', day, sets: 10}), null, '3 séances récompensées par jour');
   assert.equal(V2.actReward(s, 'cardio', {id: 'c0', day, sec: 599}), null);
   const cardio = V2.actReward(s, 'cardio', {id: 'c1', day, sec: 1800});
-  assert.deepEqual({key: cardio.key, mats: cardio.mats}, {key: true, mats: {ore: 1, wood: 5, herb: 1}});
+  assert.deepEqual({key: cardio.key, mats: cardio.mats}, {key: true, mats: {ore: 2, wood: 5, herb: 2}});
   assert.equal(V2.actReward(s, 'cardio', {id: 'c2', day, sec: 36000}).mats.wood, 8);
   /* Chaque activité donne les trois matériaux : on peut tout obtenir sans jamais faire un type précis */
   for (const [kind, info] of [['lift', {sets: 6}], ['cardio', {sec: 900}], ['st', {sec: 300}], ['med', {sec: 300}]]) {
