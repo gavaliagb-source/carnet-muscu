@@ -72,7 +72,7 @@ const Grimoire = (() => {
     const pages = PAGES.map((p, i) => `<div class="grpg${i === pg ? ' cur' : ''}" data-p="${i}"><img class="grbg" src="${IMG(p)}" alt="" draggable="false" decoding="async">${PAGE_FN[p]()}</div>`).join('');
     const ribs = PAGES.map((p, i) => `<button class="grrib${i === pg ? ' on' : ''}" style="left:${60 + i * 12}%;--f:${RIB[p]}" data-act="grm-pg" data-p="${i}" aria-label="${esc(T(...NAME[p]))}"><img src="assets/grimoire/ribbon.webp" alt="" draggable="false"><span>${esc(T(...NAME[p]))}</span></button>`).join('');
     requestAnimationFrame(bind);
-    return `<div class="grw"><div class="grbook">${pages}${ribs}${foot()}</div></div>`;
+    return `<div class="grw" data-noswipe><div class="grbook">${pages}${ribs}${foot()}</div></div>`;
   }
   const header = () => `<button class="hbtn" data-act="grm-list" aria-label="${T('Voir en liste', 'List view')}">${ic('book', 22)}</button>`;
   const title = () => `${T('Grimoire', 'Grimoire')} · ${T(...NAME[curPg()])}`;
@@ -102,46 +102,84 @@ const Grimoire = (() => {
   function drawer(k) { sel = k; const h = drawerHtml(k); if (!h) return; const ex = document.getElementById('grst'); if (ex) { ex.innerHTML = h; try { iconize(ex); } catch (e) {} return; } const m = modal(h, {id: 'grst', onclose: () => { sel = null; }}); if (m && m.firstChild) m.firstChild.classList.add('grsheet'); }
   function refresh() { if (!live()) return; render(); if (sel && document.getElementById('grst')) drawer(sel); }
 
-  /* ---------- Feuilleter : la page suit le doigt, ombre sur le bord ; signets pour sauter ---------- */
+  /* ---------- Feuilleter (12.48.1) : page qui se plie en diagonale façon liseuse ----------
+     Géométrie : coin tenu C (bas ou haut à droite), point du doigt P ; le pli = médiatrice de [CP].
+     La page tournée garde la partie côté P (clip-path), le rabat = la partie côté C réfléchie sur le pli (matrix CSS, donc vue de dos),
+     la page suivante est dessous en entier (aucune translation : pas de bande vide), une ombre longe le pli sur la page révélée. */
   const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-  let drag = null, swallow = false;
-  function pagesEl() { return [...document.querySelectorAll('#app .grpg')]; }
-  function setT(el, x, shade) { el.style.transform = `translate3d(${x}px,0,0)`; el.style.setProperty('--sh', shade); }
+  let drag = null, swallow = false, anim = 0;
+  const pagesEl = () => [...document.querySelectorAll('#app .grpg')];
+  const clipHalf = (poly, f) => { const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b);
+    if (fa <= 0) out.push(a); if ((fa <= 0) !== (fb <= 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return out; };
+  const poly = pts => pts.length < 3 ? 'polygon(0 0,0 0,0 0)' : `polygon(${pts.map(q => `${q[0].toFixed(1)}px ${q[1].toFixed(1)}px`).join(',')})`;
+  function rig(book, mover, under, pageKey) {
+    const W = book.clientWidth, H = book.clientHeight;
+    under.classList.add('under'); mover.classList.add('mv');
+    const shade = document.createElement('i'); shade.className = 'grshade';
+    const flap = document.createElement('div'); flap.className = 'grflap'; flap.innerHTML = `<div class="grfin"><img src="${IMG(pageKey)}" alt="" draggable="false"><i class="grfback"></i><i class="grfhl"></i></div>`;
+    book.appendChild(shade); book.appendChild(flap);
+    return {W, H, mover, under, shade, flap, fin: flap.firstChild, hl: flap.querySelector('.grfhl')};
+  }
+  function paint(r, p, cy, lift) {
+    const {W, H} = r; p = Math.max(0, Math.min(1, p));
+    if (p < .002) { r.mover.style.clipPath = ''; r.flap.style.display = 'none'; r.shade.style.display = 'none'; return; }
+    r.flap.style.display = ''; r.shade.style.display = '';
+    const C = [W, cy], P = [W - 2 * W * p, cy + lift * 4 * p * (1 - p)];
+    let nx = C[0] - P[0], ny = C[1] - P[1]; const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L;
+    const M = [(C[0] + P[0]) / 2, (C[1] + P[1]) / 2], side = q => (q[0] - M[0]) * nx + (q[1] - M[1]) * ny, rect = [[0, 0], [W, 0], [W, H], [0, H]];
+    const flat = clipHalf(rect, side), fold = clipHalf(rect, q => -side(q));
+    r.mover.style.clipPath = poly(flat);
+    /* rabat : réflexion sur le pli */
+    const k = M[0] * nx + M[1] * ny;
+    r.flap.style.transform = `matrix(${1 - 2 * nx * nx},${-2 * nx * ny},${-2 * nx * ny},${1 - 2 * ny * ny},${2 * k * nx},${2 * k * ny})`;
+    r.fin.style.clipPath = poly(fold);
+    /* dégradés le long du pli (même repère que la page) */
+    const ang = Math.atan2(nx, -ny) * 180 / Math.PI, GL = Math.abs(W * nx) + Math.abs(H * ny), s0 = (M[0] - W / 2) * nx + (M[1] - H / 2) * ny + GL / 2;
+    const g = (stops) => `linear-gradient(${ang.toFixed(1)}deg,${stops.map(([c, d]) => `${c} ${(s0 + d).toFixed(1)}px`).join(',')})`;
+    const depth = Math.min(1, p * 2.2);
+    r.shade.style.clipPath = poly(fold); r.shade.style.background = g([['rgba(15,8,0,' + (.55 * depth).toFixed(2) + ')', 0], ['rgba(15,8,0,' + (.22 * depth).toFixed(2) + ')', 18], ['rgba(15,8,0,0)', 70]]);
+    r.hl.style.background = g([['rgba(40,25,5,.35)', 0], ['rgba(255,248,230,.45)', 10], ['rgba(255,248,230,.08)', 46], ['rgba(40,25,5,.18)', Math.max(60, GL)]]);
+  }
+  function unrig(r) { if (!r) return; r.mover.style.clipPath = ''; r.mover.classList.remove('mv'); r.under.classList.remove('under'); r.shade.remove(); r.flap.remove(); }
   function finish(to) {
-    const els = pagesEl(); els.forEach(e => { e.style.transition = ''; e.style.transform = ''; e.style.removeProperty('--sh'); e.classList.remove('mv', 'under'); });
-    pg = to; document.querySelectorAll('#app .grpg').forEach((e, i) => e.classList.toggle('cur', i === pg));
-    try { const tt = document.getElementById('title'); if (tt) tt.textContent = title(); } catch (e) {}
+    pg = to; try { const tt = document.getElementById('title'); if (tt) tt.textContent = title(); } catch (e) {}
     render();
   }
+  /* anime p de a vers b, puis termine */
+  function run(r, a, b, cy, lift, done) {
+    cancelAnimationFrame(anim); const t0 = performance.now(), D = 260 + 220 * Math.abs(b - a);
+    const step = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); paint(r, a + (b - a) * e, cy, lift * (1 - e)); if (k < 1) anim = requestAnimationFrame(step); else done(); };
+    anim = requestAnimationFrame(step);
+  }
   function turn(to) {
-    if (to === pg || to < 0 || to >= PAGES.length) return;
-    const els = pagesEl(), book = document.querySelector('#app .grbook'); if (!book || still()) { finish(to); return; }
-    const W = book.clientWidth, fwd = to > pg, mover = fwd ? els[pg] : els[to], under = fwd ? els[to] : els[pg];
-    under.classList.add('under'); mover.classList.add('mv');
-    if (!fwd) setT(mover, -W, 1);
-    requestAnimationFrame(() => { mover.style.transition = 'transform .28s cubic-bezier(.2,.7,.2,1)'; setT(mover, fwd ? -W : 0, fwd ? 1 : 0); setTimeout(() => finish(to), 300); });
+    if (to === pg || to < 0 || to >= PAGES.length || drag) return;
+    const book = document.querySelector('#app .grbook'), els = pagesEl(); if (!book || still()) { finish(to); return; }
+    const fwd = to > pg, r = fwd ? rig(book, els[pg], els[to], PAGES[pg]) : rig(book, els[to], els[pg], PAGES[to]), cy = r.H;
+    if (fwd) run(r, 0, 1, cy, -r.H * .25, () => { unrig(r); finish(to); });
+    else { paint(r, 1, cy, 0); run(r, 1, 0, cy, -r.H * .25, () => { unrig(r); finish(to); }); }
   }
   function bind() {
     const book = document.querySelector('#app .grbook'); if (!book || book.dataset.b) return; book.dataset.b = 1;
-    book.addEventListener('pointerdown', e => { if (e.button > 0) return; drag = {x: e.clientX, y: e.clientY, t: performance.now(), on: false, dx: 0, id: e.pointerId}; swallow = false; }, {passive: true});
+    book.addEventListener('pointerdown', e => { if (e.button > 0 || anim && drag) return; const b = book.getBoundingClientRect(); drag = {x: e.clientX, y: e.clientY, by: b.top, t: performance.now(), on: false, id: e.pointerId}; swallow = false; }, {passive: true});
     book.addEventListener('pointermove', e => {
       if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.on) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return; drag.on = true; swallow = true; try { book.setPointerCapture(e.pointerId); } catch (er) {}
-        const els = pagesEl(); drag.W = book.clientWidth; drag.fwd = dx < 0; drag.mover = drag.fwd ? els[pg + 1] && els[pg] : els[pg - 1]; drag.under = drag.fwd ? els[pg + 1] : els[pg];
-        if (drag.mover) { drag.mover.classList.add('mv'); drag.under.classList.add('under'); } }
-      drag.dx = dx; const W = drag.W;
-      if (!drag.mover) { const cu = pagesEl()[pg]; if (cu) cu.style.transform = `translate3d(${dx * .15}px,0,0)`; return; }
-      if (drag.fwd) setT(drag.mover, Math.min(0, dx), Math.min(1, -dx / W));
-      else setT(drag.mover, Math.min(0, -W + dx), Math.max(0, 1 - dx / W));
+      if (!drag.on) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+        drag.on = true; swallow = true; try { book.setPointerCapture(e.pointerId); } catch (er) {}
+        const els = pagesEl(); drag.fwd = dx < 0;
+        const has = drag.fwd ? pg < PAGES.length - 1 : pg > 0;
+        drag.r = !has ? null : drag.fwd ? rig(book, els[pg], els[pg + 1], PAGES[pg]) : rig(book, els[pg - 1], els[pg], PAGES[pg - 1]);
+        drag.cy = (drag.y - drag.by) > book.clientHeight / 2 ? book.clientHeight : 0; }
+      drag.dx = dx; if (!drag.r) return;
+      const W = drag.r.W, fy = e.clientY - drag.by, lift = (fy - drag.cy) * .5;
+      drag.p = drag.fwd ? Math.min(1, -dx / W * .9) : Math.max(0, 1 - dx / W * .9); drag.lift = lift;
+      if (!drag.raf) drag.raf = requestAnimationFrame(() => { if (!drag) return; drag.raf = 0; paint(drag.r, drag.p, drag.cy, drag.lift); });
     }, {passive: true});
     const end = e => {
-      if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; if (!d.on) return;
-      const cu = pagesEl()[pg]; if (!d.mover) { if (cu) { cu.style.transition = 'transform .2s'; cu.style.transform = ''; setTimeout(() => { if (cu) cu.style.transition = ''; }, 220); } return; }
-      const v = d.dx / Math.max(1, performance.now() - d.t), go = Math.abs(d.dx) > d.W * .3 || Math.abs(v) > .5;
-      const to = go ? pg + (d.fwd ? 1 : -1) : pg, W = d.W, m = d.mover;
-      m.style.transition = 'transform .24s cubic-bezier(.2,.7,.2,1)';
-      if (d.fwd) setT(m, go ? -W : 0, go ? 1 : 0); else setT(m, go ? 0 : -W, go ? 0 : 1);
-      setTimeout(() => finish(to), 250);
+      if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; if (!d.on || !d.r) return; cancelAnimationFrame(d.raf);
+      const v = d.dx / Math.max(1, performance.now() - d.t), turnIt = Math.abs(d.dx) > d.r.W * .28 || Math.abs(v) > .5;
+      const p = d.p || (d.fwd ? 0 : 1);
+      if (d.fwd) run(d.r, p, turnIt ? 1 : 0, d.cy, d.lift || 0, () => { unrig(d.r); if (turnIt) finish(pg + 1); });
+      else run(d.r, p, turnIt ? 0 : 1, d.cy, d.lift || 0, () => { unrig(d.r); if (turnIt) finish(pg - 1); });
     };
     book.addEventListener('pointerup', end); book.addEventListener('pointercancel', end);
     book.addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
@@ -161,12 +199,13 @@ const Grimoire = (() => {
     const st = document.createElement('style');
     st.textContent = `.grw{position:relative;margin:-16px -16px 0;height:calc(100vh - var(--hdh,56px) - var(--navh,72px));height:calc(100dvh - var(--hdh,56px) - var(--navh,72px));min-height:420px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#2b1f14,#0d0906 75%);touch-action:pan-y}
 html:has(.grw) body,#app:has(.grw){padding-bottom:0!important;margin-bottom:0!important}
-.grbook{position:absolute;inset:0;margin:auto;aspect-ratio:9/16;height:100%;max-width:100%;max-height:calc(100vw * 16 / 9);perspective:1400px;overflow:hidden}
-.grpg{position:absolute;inset:0;visibility:hidden;will-change:transform;background:#e9dcc0}
+.grbook{position:absolute;inset:0;margin:auto;aspect-ratio:9/16;height:100%;max-width:100%;max-height:calc(100vw * 16 / 9);overflow:hidden;touch-action:none}
+.grpg{position:absolute;inset:0;visibility:hidden;background:#e9dcc0}
 .grpg.cur{visibility:visible;z-index:2}.grpg.under{visibility:visible;z-index:1}.grpg.mv{visibility:visible;z-index:3}
-.grpg.mv::after{content:'';position:absolute;top:0;bottom:0;left:100%;width:44px;pointer-events:none;background:linear-gradient(90deg,rgba(20,10,0,.55),rgba(20,10,0,0));opacity:calc(var(--sh,0) * 1.2 + .2)}
-.grpg.mv::before{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(90deg,transparent 70%,rgba(40,20,0,.28));opacity:var(--sh,0)}
-.grpg.under::before{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:#000;opacity:.12}
+.grshade{position:absolute;inset:0;z-index:2;pointer-events:none}
+.grflap{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-events:none;transform-origin:0 0;filter:drop-shadow(-6px 4px 8px rgba(20,10,0,.45))}
+.grfin{position:absolute;inset:0;overflow:hidden}.grfin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.grfback{position:absolute;inset:0;background:rgba(236,224,198,.84)}.grfhl{position:absolute;inset:0}
 .grbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
 .grn{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
 .grn img{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px #0007)}

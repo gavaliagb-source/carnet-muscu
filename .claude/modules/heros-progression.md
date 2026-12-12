@@ -59,4 +59,4 @@
 ## Grimoire (12.47.0)
 - `grimoire.js` : vue `grim` (3 pages : `attr`, `class`, `combat`), positions des nœuds `Grimoire.M` (en % des images `assets/grimoire/page_*.webp`), jetons `node_locked|open|on`, signets. Aucune règle : le tiroir `#grst` appelle `at-u`, `at-d`, `at-ok`, `at-man`, `at-pm`, `tree-reset`, `ct-pick`, `ct2` ; `attrRe()` → `Grimoire.refresh()` quand le grimoire est affiché.
 - `attrOpen()` → grimoire si `GAME()` et classe choisie ; `attrOpen(false, true)` = ancienne vue en liste (bouton livre de l'en-tête, tests `ux-browser`).
-- Feuilletage : pointer events sur `.grbook`, seuil 10 px horizontal, page qui suit le doigt, ombre de bord, 30 % ou geste rapide pour tourner ; `prefers-reduced-motion` : changement direct.
+- Feuilletage (12.48.1) : pli diagonal façon liseuse (`rig`, `paint`, `run` : coin tenu, médiatrice = pli, `clip-path` + rabat réfléchi par `matrix`, ombre `.grshade`) ; seuil 10 px, 28 % ou geste rapide ; `.grw[data-noswipe]` bloque le glissement « retour » de l'appli ; `prefers-reduced-motion` : changement direct.
