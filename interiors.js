@@ -110,7 +110,13 @@ const Interiors = (() => {
   function halo(z) { const pan = z.closest('.inpan'); if (!pan) return; const h = document.createElement('i'); h.className = 'inhalo'; h.style.cssText = `left:${parseFloat(z.style.left) + parseFloat(z.style.width) / 2}%;top:${parseFloat(z.style.top) + parseFloat(z.style.height) / 2}%;width:${Math.max(parseFloat(z.style.width), parseFloat(z.style.height) * .5625) * 1.1}%`; pan.appendChild(h); setTimeout(() => h.remove(), 900); }
   /* 12.45.1 : halo au toucher retiré (choix du propriétaire) ; halo() reste disponible */
   /* Pastille sur un poste (nouveaux messages du chat de guilde) */
-  const BADGE = {monument: {board: () => { try { return S.guild && typeof gcUnread === 'function' ? gcUnread() : 0; } catch (e) { return 0; } }}};
+  /* 12.62.0 : pastille « nouveau stock » tant que l'étal de la semaine n'a pas été ouvert (S.seenWk[lieu.poste] = semaine vue), et rituel d'éveil prêt */
+  const WEEKLY = ['forge.shop', 'runes.shop', 'barnabe.rare'];
+  const fresh = key => { try { return (S.seenWk || {})[key] !== wkKey(new Date()) ? 1 : 0; } catch (e) { return 0; } };
+  const BADGE = {monument: {board: () => { try { return S.guild && typeof gcUnread === 'function' ? gcUnread() : 0; } catch (e) { return 0; } }},
+    forge: {shop: () => fresh('forge.shop')}, runes: {shop: () => fresh('runes.shop')},
+    barnabe: {rare: () => fresh('barnabe.rare'), stall: () => { try { return S.shopSeen !== shopWeek().wk ? 1 : 0; } catch (e) { return 0; } }},
+    refuge: {ritual: () => { try { return Object.keys((compSt() || {}).own || {}).some(k => { const E = V2.evolveCheck(S, k); return E && E.ready; }) ? 1 : 0; } catch (e) { return 0; } }}};
   /* Lueurs d'état sur la scène : '' (rien), 'on' (braise), 'brk' (boss brisé) */
   const GLOW = {
     /* autel : brisé > énergie disponible (vif) > boss debout (braise) */
@@ -118,7 +124,9 @@ const Interiors = (() => {
     /* rune d'éveil : vive quand un familier peut faire son rituel */
     refuge: {rune: () => { try { const own = Object.keys((compSt() || {}).own || {}); return own.some(k => { const E = V2.evolveCheck(S, k); return E && E.ready; }) ? 'on rdy' : 'on'; } catch (e) { return 'on'; } }}
   };
-  const badge = (id, k) => { const f = (BADGE[id] || {})[k], n = f ? f() : 0; return n ? `<em class="inbdg">${n > 9 ? '9+' : n}</em>` : ''; };
+  const bdgN = (id, k) => { const f = (BADGE[id] || {})[k]; return f && open(id, k) ? f() : 0; };
+  const badge = (id, k) => { const n = bdgN(id, k); return n ? `<em class="inbdg">${n > 9 ? '9+' : n}</em>` : ''; };
+  const todo = id => (POSTS[id] || []).reduce((t, p) => t + (bdgN(id, p[0]) || 0), 0); /* pour la carte du Village */
   /* Illustrations intérieures : remplies par assets/village/interiors/manifest.json s'il existe (rien ne casse tant qu'il manque) */
   try { fetch('assets/village/interiors/manifest.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(m => { if (m && typeof m === 'object') { Object.assign(ART, m); if (cur().v === 'vint') render(); } }).catch(() => {}); } catch (e) {}
   /* 12.48.0 : une porte « Sortir » dans les 6 pièces qui en ont une : retour au Village */
@@ -163,6 +171,7 @@ const Interiors = (() => {
     const p = posts(id).find(x => x.k === k); if (!p) return;
     /* 12.61.0 : un poste fermé ouvre une fiche (à quoi il sert, ce qu'il faut, le coût, le bouton) au lieu d'un message ou d'un panneau vide */
     const body = !p.fn ? Village.station(id, k) : '', shut = !open(id, k) && !(S.settings && S.settings.lab && (p.fn || body));
+    if (!shut && WEEKLY.includes(id + '.' + k) && fresh(id + '.' + k)) { S.seenWk = S.seenWk || {}; S.seenWk[id + '.' + k] = wkKey(new Date()); save(); const pn = document.querySelector(`#app .inpin[data-k="${k}"] .inbdg, #app .intile[data-k="${k}"] .inbdg`); if (pn) pn.remove(); }
     if (p.fn && !shut) { p.fn(); return; }
     Village.css(); css(); closeAll();
     const hd = `<div class="instk"><div class="vlhd">${ic(shut ? 'lock' : p.icon, 22)}<h2>${esc(T(...p.n))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>${Village.resBar()}</div>`;
@@ -230,5 +239,5 @@ html:has(.intw.wide) body,#app:has(.intw.wide){padding-bottom:0!important;margin
 .vlpin.barn{background:#2a1f10e6;border-color:#e6c88f99}`;
     document.head.appendChild(st);
   }
-  return {POSTS, ART, stateOf, view, title, station, act, open, posts, css};
+  return {POSTS, ART, stateOf, view, title, station, act, open, posts, css, todo};
 })();

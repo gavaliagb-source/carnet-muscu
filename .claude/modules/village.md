@@ -111,3 +111,9 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - `Village.resBar()` (Or et matériaux, `data-vlres`) s'affiche aussi en haut de chaque intérieur (`.inwal`) et, collée en haut, dans chaque panneau de poste (`.instk`). `Village.resSync()` met tous les compteurs à jour (rebond vert ou rouge) ; appelé par `rePanel`.
 - `Interiors.station` : un poste fermé (bâtiment non construit ou niveau trop bas) ouvre une fiche `lockBody` (rôle, raison, coût `Village.costRows`, bouton `vl-up`) ; jamais de panneau vide, même en mode test. Repères fermés : icône cadenas.
 - Barnabé : la scène s'ouvre sur l'étal (`start` 0,2 dans le manifeste).
+
+## Prix, pastilles et bourse touchable (12.62.0)
+- `costTxt` (tous les boutons de prix) : la part impayable est en rouge (`.vlno`, `data-k`, `data-m`). Toucher un bouton grisé (`missTap`) : message « Il te manque… » et la bourse tremble.
+- Toucher une ressource de la bourse (`vl-res`, `resInfo`, `RES_HOW`) : ce que c'est et d'où elle vient.
+- Pastilles : `BADGE` dans `interiors.js` (nouveau stock de la semaine tant que l'étal n'est pas ouvert : `S.seenWk['forge.shop'|'runes.shop'|'barnabe.rare']`, étal de Barnabé `S.shopSeen`, rituel d'éveil prêt, chat de guilde) ; `Interiors.todo(id)` → point rouge `.vldot` sur le repère de la carte.
+

@@ -78,8 +78,31 @@ const Village = (() => {
       const p = b.parentElement; if (p) { p.classList.remove('up', 'dn'); void p.offsetWidth; p.classList.add(down ? 'dn' : 'up'); setTimeout(() => p.classList.remove('up', 'dn'), 700); } });
   }
   function resBar() {
-    return `<div class="vlres" role="list" aria-label="${T('Ressources', 'Resources')}">${RES.map(([k]) => `<span class="vlr" role="listitem" title="${esc(resName(k))}">${resIc(k, 15)}<b data-vlres="${k}">${fmt(have(k))}</b></span>`).join('')}</div>`;
+    return `<div class="vlres" role="list" aria-label="${T('Ressources', 'Resources')}">${RES.map(([k]) => `<button class="vlr" role="listitem" data-act="vl-res" data-k="${k}" aria-label="${esc(resName(k))}">${resIc(k, 15)}<b data-vlres="${k}">${fmt(have(k))}</b></button>`).join('')}</div>`;
   }
+  /* 12.62.0 : toucher une ressource dit ce que c'est et d'où elle vient (comme dans les jeux mobiles) */
+  const RES_HOW = {
+    gold: ['Séances, coffres, quêtes, Donjon et raid. Sert à tout acheter.', 'Workouts, chests, quests, Dungeon and raid. Buys everything.'],
+    ore: ['Surtout la musculation ; un peu par les autres activités et le Donjon. Pour la Forge.', 'Mostly strength training; a little from other activities and the Dungeon. For the Forge.'],
+    wood: ['Surtout le cardio ; un peu par les autres activités et le Donjon. Pour construire.', 'Mostly cardio; a little from other activities and the Dungeon. For building.'],
+    herb: ['Surtout les étirements et la méditation ; un peu par les autres activités et le Donjon. Pour les potions et les bénédictions.', 'Mostly stretching and meditation; a little from other activities and the Dungeon. For potions and blessings.'],
+    soulStone: ['Butin du raid de guilde. Pour replacer tes points au Sanctuaire et éveiller un familier.', 'Guild raid loot. To respec at the Sanctuary and awaken a familiar.'],
+    raidCore: ['Un par boss de raid vaincu. Pour les derniers niveaux du Monument et la fabrication Épique.', 'One per raid boss defeated. For the last Monument levels and Epic crafting.']
+  };
+  function resInfo(k) {
+    if (!RES_HOW[k]) return;
+    modal(`<div class="vlhd">${resIc(k, 22)}<h2>${esc(cap(resName(k)))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><p style="font-size:26px;font-weight:800;margin:4px 0 8px">${fmt(have(k))}</p><p class="muted" style="margin:0 0 12px">${T(...RES_HOW[k])}</p>`);
+  }
+  /* Bouton grisé touché : dit ce qu'il manque et fait trembler la bourse */
+  function missTap(e) {
+    const box = e.target.closest && e.target.closest('.vlin'); if (!box || e.target.closest('button:not([disabled])')) return;
+    const bt = [...box.querySelectorAll('button[disabled]')].find(x => { const r = x.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }); if (!bt) return;
+    const ms = [...bt.querySelectorAll('.vlno')]; if (!ms.length) return;
+    toast(T('Il te manque ', 'You need ') + ms.map(x => `${fmt(+x.dataset.m)} ${resName(x.dataset.k, +x.dataset.m)}`).join(', ') + T('', ' more'));
+    ms.forEach(x => { const r = document.querySelector(`#vlst [data-vlres="${x.dataset.k}"]`), q = r && r.parentElement; if (q) { q.classList.remove('up', 'dn'); void q.offsetWidth; q.classList.add('dn'); setTimeout(() => q.classList.remove('dn'), 700); } });
+    try { haptic && haptic(12); } catch (er) {}
+  }
+  try { document.addEventListener('click', missTap); } catch (e) {}
   const lyr = (id, L, th = theme()) => L >= 1 ? `<img class="vlly" data-ly="${id}" data-lv="${L}" src="${layer(id, L, th)}" alt="" draggable="false" decoding="async" style="z-index:${MAN[id].z}">` : '';
   /* Zone cliquable autour du bâtiment (+ voile s'il est encore à construire) */
   function hit(id) {
@@ -89,7 +112,7 @@ const Village = (() => {
   /* Repère : petite pilule nom court + niveau, au point du manifeste */
   function pin(id) {
     const L = shownLv(id), c = check(id), p = MAN[id].pin, up = !demoOn() && !!(c && c.ok);
-    return `<button class="vlpin${L ? '' : ' ruin'}${up ? ' up' : ''}" data-act="vl-open" data-id="${id}" data-tag="${id}" style="left:${p.x}%;top:${p.y}%" tabindex="-1" aria-hidden="true"><b>${esc(T(...SHORT[id]))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? '<span class="vlup"></span>' : ''}</button>`;
+    return `<button class="vlpin${L ? '' : ' ruin'}${up ? ' up' : ''}" data-act="vl-open" data-id="${id}" data-tag="${id}" style="left:${p.x}%;top:${p.y}%" tabindex="-1" aria-hidden="true"><b>${esc(T(...SHORT[id]))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? '<span class="vlup"></span>' : ''}${todoDot(id)}</button>`;
   }
   /* 3.0b : l'étal de Barnabé, sans bâtiment, sur le chemin entre la Maison et le Refuge */
   /* 12.40.0 : tout le jeu se passe au Village. Ton héros et ton familier actif se tiennent sur le chemin central ; les toucher ouvre leur fiche */
@@ -99,7 +122,9 @@ const Village = (() => {
     return `<button class="vltok fam${k.st < 0 ? ' egg' : ''}" data-act="${k.ready ? 'comp-choose' : 'comp-info'}" style="left:57%;top:77%" aria-label="${esc(k.name)}"><img src="${k.img}" alt="" draggable="false" decoding="async"></button>`; };
   /* Tout ce qui était dans l'onglet Guilde (statut, Donjon, raid, guilde, quêtes, familier, classement, collection) s'affiche sous la carte */
   const hub = () => { if (typeof vGuild !== 'function') return ''; try { return `<div class="vlhub">${vGuild()}</div>`; } catch (e) { return ''; } };
-  const barnPin = () => `<button class="vlpin barn" data-act="vl-open" data-id="barnabe" style="left:50%;top:84%" aria-label="${T('Étal de Barnabé', 'Barnabé’s stall')}"><b>Barnabé</b><i>${ic('store', 10)} ${T('Étal', 'Stall')}</i></button>`;
+  /* 12.62.0 : point rouge sur un lieu où quelque chose attend (nouveau stock, rituel prêt, message de guilde) */
+  const todoDot = id => { try { return !demoOn() && typeof Interiors === 'object' && Interiors.todo(id) ? '<span class="vldot"></span>' : ''; } catch (e) { return ''; } };
+  const barnPin = () => `<button class="vlpin barn" data-act="vl-open" data-id="barnabe" style="left:50%;top:84%" aria-label="${T('Étal de Barnabé', 'Barnabé’s stall')}"><b>Barnabé</b><i>${ic('store', 10)} ${T('Étal', 'Stall')}</i>${todoDot('barnabe')}</button>`;
   function view() {
     css();
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
@@ -349,7 +374,8 @@ const Village = (() => {
   function pay(p) { for (const [k, n] of Object.entries(p)) { if (!(n > 0)) continue; if (k === 'gold') S.gold = goldN() - n; else matAdd(k, -n); } }
   /* Phase 3 : objets (gear.js) */
   const gArt = (it, sz = 36) => Gear.art(it, sz);
-  const costTxt = c => Object.entries(c).filter(([, n]) => n > 0).map(([k, n]) => `${fmt(n)} ${k === 'gold' ? goldIc(12) : resIc(k, 12)}`).join(' ');
+  /* 12.62.0 : la part du prix qu'on ne peut pas payer est en rouge (data-m = ce qu'il manque, lu par le toucher d'un bouton grisé) */
+  const costTxt = c => Object.entries(c).filter(([, n]) => n > 0).map(([k, n]) => { const m = n - have(k); return `<span class="vlpr${m > 0 ? ' vlno' : ''}"${m > 0 ? ` data-k="${k}" data-m="${Math.ceil(m)}"` : ''}>${fmt(n)} ${k === 'gold' ? goldIc(12) : resIc(k, 12)}</span>`; }).join(' ');
   const odds = w => { const tot = w.reduce((x, y) => x + y, 0); return w.map((v, r) => v ? `<span style="color:${V2.RAR[r].c}">${esc(T(...V2.RAR[r].n))} ${Math.round(v / tot * 100)} %</span>` : '').filter(Boolean).join(' · '); };
   let craftSel = 'heavy';
   const CRAFTS = [...V2.WTYPES.map(t => ['weapon', t]), ['armor', ''], ['ring', '']];
@@ -431,7 +457,7 @@ const Village = (() => {
     const L = lv('alchemy');
     const rows = V2.RECIPES.map(r => {
       const c = V2.recipeCost(r, L), p = {gold: c.gold, herb: c.herb}, open = L >= r.lv, full = recHave(r.id) >= recMax(r.id);
-      const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${r.lv}`, `Lv. ${r.lv}`)}</span>` : full ? `<span class="small muted">${T('Plein', 'Full')}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-brew" data-id="${r.id}" ${afford(p) ? '' : 'disabled'}>${c.herb} ${ic('leaf', 12)} ${c.gold} ${goldIc(12)}</button>`;
+      const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${r.lv}`, `Lv. ${r.lv}`)}</span>` : full ? `<span class="small muted">${T('Plein', 'Full')}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-brew" data-id="${r.id}" ${afford(p) ? '' : 'disabled'}>${costTxt({herb: c.herb, gold: c.gold})}</button>`;
       return `<div class="vlrow${open ? '' : ' off'}">${recArt(r.id)}<div class="vlrt"><b>${esc(recName(r.id))} <small class="muted">×${recHave(r.id)}/${recMax(r.id)}</small></b><small>${esc(recDesc(r.id))}</small></div>${btn}</div>`;
     }).join('');
     return {recipes: sec(T('Recettes', 'Recipes'), `<p class="small muted vlp0">${T(`Tes herbes viennent des étirements et de la méditation. Tu as ${fmt(matN('herb'))} herbes.`, `Your herbs come from stretching and meditation. You have ${fmt(matN('herb'))} herbs.`)}</p>${rows}`, 'flask')};
@@ -458,12 +484,12 @@ const Village = (() => {
       free ? `<button class="btn sm primary" data-act="vl-rset" data-k="${V2.gemKey(x.k, x.r)}">${T('Sertir', 'Set')}</button>` : '')).join('') || `<p class="small muted vlp0">${T('Aucune Gemme en stock. Taille-en à la Meule, ou trouve-en au Donjon et au raid.', 'No Gem in stock. Cut some at the Grinding wheel, or find some in the Dungeon and the raid.')}</p>`;
     const cutRows = Object.keys(V2.RUNES).map(k => {
       const c = V2.runeCost(k, L), c2 = {ore: c.ore * 3, herb: c.herb * 3, gold: c.gold * 3}, n = V2.gemCount(S, k, 0), n2 = V2.gemCount(S, k, 2), ok = afford(c) && n < V2.GEM_MAX, ok2 = L >= V2.GEM_RARE_LV && afford(c2) && n2 < V2.GEM_MAX;
-      const btn = (key, cc, on, lbl) => `<button class="btn sm${on ? ' primary' : ''}" data-act="vl-rcut" data-k="${key}" ${on ? '' : 'disabled'}>${lbl} · ${cc.ore} ${ic('pickaxe', 12)} ${cc.herb} ${ic('leaf', 12)} ${cc.gold} ${goldIc(12)}</button>`;
+      const btn = (key, cc, on, lbl) => `<button class="btn sm${on ? ' primary' : ''}" data-act="vl-rcut" data-k="${key}" ${on ? '' : 'disabled'}>${lbl} · ${costTxt({ore: cc.ore, herb: cc.herb, gold: cc.gold})}</button>`;
       return `<div class="vlrow wrap">${art('gem', 36)}<div class="vlrt"><b>${esc(T(...V2.RUNES[k].n))}</b><small>${esc(runeFxText(k, Math.max(1, F.runePow)))}</small></div><div class="vlcut">${btn(k, c, ok, T('Commune', 'Common'))}${L >= V2.GEM_RARE_LV ? btn(V2.gemKey(k, 2), c2, ok2, T('Rare', 'Rare')) : `<span class="small muted">${ic('lock', 12)} ${T(`Rare : niv. ${V2.GEM_RARE_LV}`, `Rare: lv. ${V2.GEM_RARE_LV}`)}</span>`}</div></div>`;
     }).join('');
     const fuse = L < V2.GEM_FUSE_LV ? `<p class="small muted vlp0">${ic('lock', 12)} ${T(`La fusion s’ouvre au niveau ${V2.GEM_FUSE_LV} de l’Atelier.`, `Fusion opens at Workshop level ${V2.GEM_FUSE_LV}.`)}</p>`
       : (gemStock().filter(x => V2.nextGem(x.r) != null).map(x => { const c = V2.fuseCost(x.r), nx = V2.nextGem(x.r), on = x.n >= V2.GEM_FUSE_N && afford(c) && V2.gemCount(S, x.k, nx) < V2.GEM_MAX;
-        return row(art('gem', 36), `${esc(T(...V2.RUNES[x.k].n))} ${Gear.gemTag(x.r)} <small class="muted">×${x.n}</small>`, T(`${V2.GEM_FUSE_N} → 1 ${Gear.gemName(x.k, nx)}`, `${V2.GEM_FUSE_N} → 1 ${Gear.gemName(x.k, nx)}`), `<button class="btn sm${on ? ' primary' : ''}" data-act="vl-fuse" data-k="${V2.gemKey(x.k, x.r)}" ${on ? '' : 'disabled'}>${c.gold} ${goldIc(12)}</button>`); }).join('')
+        return row(art('gem', 36), `${esc(T(...V2.RUNES[x.k].n))} ${Gear.gemTag(x.r)} <small class="muted">×${x.n}</small>`, T(`${V2.GEM_FUSE_N} → 1 ${Gear.gemName(x.k, nx)}`, `${V2.GEM_FUSE_N} → 1 ${Gear.gemName(x.k, nx)}`), `<button class="btn sm${on ? ' primary' : ''}" data-act="vl-fuse" data-k="${V2.gemKey(x.k, x.r)}" ${on ? '' : 'disabled'}>${costTxt({gold: c.gold})}</button>`); }).join('')
         || `<p class="small muted vlp0">${T(`Il faut ${V2.GEM_FUSE_N} Gemmes identiques (même sorte, même rareté).`, `You need ${V2.GEM_FUSE_N} identical Gems (same kind, same rarity).`)}</p>`);
     /* Phase 3.5 : vitrine de la semaine (anneaux + Gemmes) */
     const wk = wkKey(new Date()), got = S.ashop && S.ashop.w === wk && Array.isArray(S.ashop.b) ? S.ashop.b : [], bagFull = V2.itemsOf(S).length >= V2.BAG_MAX;
@@ -498,14 +524,14 @@ const Village = (() => {
     const rows = Object.entries(V2.BLESS).map(([k, b]) => {
       const open = L >= b.lv, p = {gold: b.gold, herb: b.herb}, act = on === k;
       const left = act ? Math.max(0, +S.bless.until - Date.now()) : 0, hl = Math.floor(left / 3600e3), ml = Math.ceil(left % 3600e3 / 60e3);
-      const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${b.lv}`, `Lv. ${b.lv}`)}</span>` : act ? `<span class="vlon">${T(`Active · ${hl} h ${ml} min`, `Active · ${hl}h ${ml}m`)}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-bless" data-id="${k}" ${afford(p) ? '' : 'disabled'}>${b.herb} ${ic('leaf', 12)} ${b.gold} ${goldIc(12)}</button>`;
+      const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${b.lv}`, `Lv. ${b.lv}`)}</span>` : act ? `<span class="vlon">${T(`Active · ${hl} h ${ml} min`, `Active · ${hl}h ${ml}m`)}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-bless" data-id="${k}" ${afford(p) ? '' : 'disabled'}>${costTxt({herb: b.herb, gold: b.gold})}</button>`;
       return `<div class="vlrow${open ? '' : ' off'}">${art('sparkles', 36)}<div class="vlrt"><b>${esc(T(...b.n))}</b><small>${esc(T(...b.d))} · 24 h</small></div>${btn}</div>`;
     }).join('');
     /* Phase 3.2 : Cercle rituel. Purification (niv. 1) d'un objet Maudit ; rituel (niv. 2) : un enchantement Maudit au hasard */
     const own = V2.itemsOf(S).filter(x => x.it && (x.slot === 'weapon' ? x.it.t : true)), cur = own.filter(x => V2.curseOf(x.it)), can = own.filter(x => V2.cursable(x.it));
     const it36 = x => { try { return Gear.art(x.it, 36); } catch (e) { return art('sparkles', 36); } };
     const pur = cur.map(x => { const c = V2.purifyCost(x.it), C = V2.CURSE[x.it.cu[0]];
-      return row(it36(x), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc(T(...C.n)), `<button class="btn sm${afford(c) ? ' primary' : ''}" data-act="vl-purify" data-id="${esc(x.id)}" ${afford(c) ? '' : 'disabled'}>${c.herb} ${ic('leaf', 12)} ${c.gold} ${goldIc(12)}</button>`); }).join('')
+      return row(it36(x), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc(T(...C.n)), `<button class="btn sm${afford(c) ? ' primary' : ''}" data-act="vl-purify" data-id="${esc(x.id)}" ${afford(c) ? '' : 'disabled'}>${costTxt({herb: c.herb, gold: c.gold})}</button>`); }).join('')
       || `<p class="small muted vlp0">${T('Aucun objet Maudit dans ton sac.', 'No Cursed item in your bag.')}</p>`;
     const cc = V2.CURSE_COST, ok = L >= 2 && afford(cc);
     const rit = L < 2 ? `<p class="small muted vlp0">${ic('lock', 12)} ${T('Le rituel s’ouvre au niveau 2 du Sanctuaire.', 'The ritual opens at Sanctuary level 2.')}</p>`
@@ -542,7 +568,7 @@ const Village = (() => {
     const alt = own.map(k => {
       const o = compOfSp(k), E = V2.evolveCheck(S, k); if (!E) return ''; const f = E.f, cost = E.cost;
       if (!cost) return row(`<img src="${o.img}" alt="" width="44" height="44">`, esc(o.name), f.golden ? T('Forme dorée : éveil complet', 'Golden form: fully awakened') : T(`Adulte : niveau ${f.lv}/30, puis la forme dorée`, `Adult: level ${f.lv}/30, then the golden form`));
-      const ok = E.ready && afford(cost), txt = Object.entries(cost).map(([m, n]) => `${n} ${m === 'gold' ? goldIc(12) : resIc(m, 12)}`).join(' ');
+      const ok = E.ready && afford(cost), txt = costTxt(cost);
       return row(`<img src="${o.img}" alt="" width="44" height="44">`, esc(o.name), E.ready ? T(`Prêt : devient ${STN[f.ev + 1][0]}`, `Ready: becomes ${STN[f.ev + 1][1]}`) : T(`Niveau ${f.lv}/${f.cap} : rituel possible au niveau ${f.cap}`, `Level ${f.lv}/${f.cap}: ritual at level ${f.cap}`),
         `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-evo" data-k="${k}" ${ok ? '' : 'disabled'}>${txt}</button>`, true);
     }).join('');
@@ -583,6 +609,7 @@ const Village = (() => {
     const id = b.dataset.id, k = b.dataset.k, I = invSt(), F = V2.fx(S), refresh = pid => { RC = {}; DV++; save(); rePanel(pid); };
     switch (a) {
       case 'vl-open': closeAll(); if (cur().v !== 'village' || stack.length > 1) { setRoot('village'); render(); } if (!busy.id && V2.VB[id] && !lv(id) && b.dataset.build) { buildSheet(id); break; } open(id); break;
+      case 'vl-res': resInfo(k); break;
       case 'vl-up': buildSheet(id); break;
       case 'vl-build': doBuild(id); break;
       case 'vl-dev': {
@@ -630,7 +657,7 @@ const Village = (() => {
         if (S.fshop.b.includes(o.i) || !afford(o.price)) break;
         pay(o.price); S.fshop.b.push(o.i); const got = Gear.give({...o.it, at: Date.now()}, ['de la Forge', 'from the Forge']);
         if (got && got.id && !I.equipped[V2.slotOf(o.it)]) I.equipped[V2.slotOf(o.it)] = got.id;
-        RC = {}; refresh('forge'); confetti(50); break;
+        try { sfx('hammer'); } catch (e) {} RC = {}; refresh('forge'); confetti(50); break;
       }
       case 'vl-abuy': {
         const wk = wkKey(new Date()), o = V2.atelierShop(S, wk, heroLv()).find(x => x.i === +b.dataset.i); if (!o) break;
@@ -645,7 +672,7 @@ const Village = (() => {
         if ((S.bshop && S.bshop.w === wk && S.bshop.b) || !afford(o.price) || V2.itemsOf(S).length >= V2.BAG_MAX) break;
         pay(o.price); S.bshop = {w: wk, b: 1};
         const got = Gear.give({...o.it, at: Date.now()}, ['de Barnabé', 'from Barnabé']), sl = V2.slotOf(o.it); if (got && got.id && !I.equipped[sl]) I.equipped[sl] = got.id;
-        RC = {}; refresh('barnabe'); confetti(60); break;
+        try { sfx('orb'); } catch (e) {} RC = {}; refresh('barnabe'); confetti(60); break;
       }
       case 'vl-brew': {
         const r = V2.RECIPES.find(x => x.id === id), L = lv('alchemy'); if (!r || L < r.lv) break;
@@ -762,7 +789,8 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 @keyframes vlgp{50%{box-shadow:inset 0 0 18px #e2833a88}}
 .vlgp{display:inline-flex;gap:8px;font:12px system-ui,sans-serif;color:#d9c7a3}.vlgp span{display:inline-flex;align-items:center;gap:3px}.vlgp .ok{color:#9be07a}
 @media (prefers-reduced-motion:reduce){.vlgoal.ready{animation:none}}
-.vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8;transition:color .3s}.vlr.up{animation:vlrUp .6s ease-out}.vlr.dn{animation:vlrDn .6s ease-out}
+.vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8;transition:color .3s}button.vlr{background:none;border:0;padding:4px 2px;margin:-4px 0;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vlpr{white-space:nowrap}.vlno,.vlno .ico{color:#ff8f7a!important}.vlin button[disabled]{pointer-events:none}.vlr.up{animation:vlrUp .6s ease-out}.vlr.dn{animation:vlrDn .6s ease-out}
 @keyframes vlrUp{30%{transform:scale(1.22);color:#9be28a}}@keyframes vlrDn{30%{transform:scale(1.22);color:#ff8f7a}}
 @media (prefers-reduced-motion:reduce){.vlr.up,.vlr.dn{animation:none}}.vlr b{font-variant-numeric:tabular-nums;font-weight:700}.vlr .ico{flex:none;color:#d8c08a}
 .vlmap{position:relative;width:100%;aspect-ratio:1080/1920;overflow:hidden;contain:layout paint;background:#1a1d16}
@@ -782,6 +810,7 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlpin::after{content:'';position:absolute;inset:-10px -6px}
 .vlpin b{font-weight:600}.vlpin i{font-style:normal;color:#d8c08a;display:inline-flex;align-items:center;gap:3px}
 .vlpin.ruin{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}.vlpin.ruin i{color:var(--accent)}
+.vlpin .vldot{width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 1.5px #16110b}
 .vlpin .vlup{width:7px;height:7px;border-radius:50%;background:#ffd27a;box-shadow:0 0 6px 1px #ffb347;animation:vlpulse 1.6s ease-in-out infinite}
 @keyframes vlpulse{50%{transform:scale(1.35);box-shadow:0 0 10px 3px #ffb347}}
 .vlhint{margin:10px 16px 0;font-size:13px;color:var(--muted);text-align:center}
