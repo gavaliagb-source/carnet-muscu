@@ -356,7 +356,7 @@ const RogueUI = (() => {
     const typed = dj ? '' : codeOf(G.seedInput), code = dj ? dj.code : typed || 'RL-' + String(1000 + Math.floor(Math.random() * 9000)), seed = seedOf(code);
     if (!dj) G.seedInput = '';
     if (dj) G.daily = {d: dj.day, f: 0, h: 0, w: 0, on: 1};
-    G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: dj ? dj.biome : G.biome || 'catacombes', tier: dj ? dj.tier : tierPick(G.biome || 'catacombes'), deck: dj ? dj.deck : deckPick()}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, code, ...(typed || dj ? {shared: true} : {}), ...(dj ? {daily: dj.day} : {}), ...(test ? {test: true} : {})};
+    G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: dj ? dj.biome : G.biome || 'catacombes', tier: dj ? dj.tier : tierPick(G.biome || 'catacombes'), deck: dj ? dj.deck : deckPick()}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, code, ...(typed || dj ? {shared: true} : {}), ...(dj ? {daily: dj.day} : {}), ...(test ? {test: true} : {}), ...(!dj && !typed && G.runs <= 3 ? {easy: 1} : {})}; /* 12.58.0 : 3 premières runs, Élites à −15 % de PV */
     try { const pay = RuneliftV2.gearFx(S).pay; if (pay > 0 && !test) G.run.payMul = pay; } catch (e) {} /* anneau ou Bénédiction de Fortune : fixé au départ de la run */
     try { if (!test && +(S.inv || {}).dsoin > 0) { const more = E.addPotion(G.run, 'soin'); if (more) { G.run = more; S.inv.dsoin = +S.inv.dsoin - 1; } } } catch (e) {} /* Potion de soin de l'Alchimiste */
     RogueLog.ensure(G.run).start = G.run.runes.filter(Boolean).map(x => x.id);
@@ -1212,7 +1212,7 @@ const RogueUI = (() => {
           <small>${t('12 étages : un Gardien à mi-parcours, un Boss au sommet, puis le Mode Infini. À chaque tour, lance tes 5 Dés Runiques, garde les bonnes faces, puis lance la barre.', '12 floors: a Guardian halfway, a Boss at the top, then Endless Mode. Each turn, roll your 5 Runic Dice, keep the right faces, then launch the bar.')}</small>
           <small>${t('Perdre une run ne coûte que la Clé : jamais d’XP ni de progression. L’Or trouvé dans le Donjon reste dans la run ; à la fin, tu reçois un peu d’Or réel selon ton parcours.', 'Losing a run only costs the Key: never XP or progress. Gold found in the Dungeon stays in the run; at the end you receive some real Gold based on how far you got.')}</small></div>`;
     }
-    return `${top(null, t('Donjon', 'Dungeon') + ' <em class="dnjbeta">' + t('BÊTA', 'BETA') + '</em>')}${tabBar}<div class="dnjbody dnjhallb" role="tabpanel">${body}
+    return `${top(null, t('Donjon', 'Dungeon'))}${tabBar}<div class="dnjbody dnjhallb" role="tabpanel">${body}
     </div><div class="dnjfoot dnjhallf">${lvl < UNLOCK_LV ? `<button class="dnjbtn" data-rg="grimoire">${i('star', 16)} ${t('Grimoire', 'Grimoire')}</button><button class="dnjbtn" disabled>${i('lock', 16)} ${t(`Se débloque au niveau ${UNLOCK_LV}`, `Unlocks at level ${UNLOCK_LV}`)}</button>`
       : `<button class="dnjbtn" data-rg="grimoire" aria-label="${t('Grimoire des Runes', 'Rune Grimoire')}">${i('star', 16)} ${t('Grimoire', 'Grimoire')} ${readable()}/${R.CATALOG.length}</button><button class="dnjbtn primary" data-rg="start" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Fais une séance pour une Clé', 'Do a workout for a Key') : t('Entrer (1 Clé)', 'Enter (1 Key)')}</button>`}</div>`;
   }
@@ -1912,7 +1912,7 @@ const RogueUI = (() => {
       if (!GAME()) return '';
       const G = st(), r = G.run, lvl = hunter().lvl;
       const line = lvl < UNLOCK_LV ? t(`Se débloque au niveau ${UNLOCK_LV}`, `Unlocks at level ${UNLOCK_LV}`) : r ? t(`Run en cours · étage ${r.floor || 1}`, `Run in progress · floor ${r.floor || 1}`) : t(`${G.keys} Clé${G.keys > 1 ? 's' : ''} · 6 étages, un Boss, des Runes à combiner`, `${G.keys} Key${G.keys === 1 ? '' : 's'} · 6 floors, a Boss, Runes to combine`);
-      return `<div class="card sysw gwin gsum2 grogue" data-act="rogue" role="button"><div class="ghd"><span class="sysh gsh">[ ${t('DONJON', 'DUNGEON')} ]</span><small>${t('BÊTA', 'BETA')}</small><span class="chev">${CHEV}</span></div>
+      return `<div class="card sysw gwin gsum2 grogue" data-act="rogue" role="button"><div class="ghd"><span class="sysh gsh">[ ${t('DONJON', 'DUNGEON')} ]</span><small></small><span class="chev">${CHEV}</span></div>
         <div class="row" style="gap:12px;align-items:center">${sTile('gem', '#c084fc', 22)}<small class="muted" style="flex:1">${line}</small></div></div>`;
     } catch (e) { return ''; }
   }

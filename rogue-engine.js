@@ -437,7 +437,7 @@ const RogueEngine = (() => {
     if (!def) throw new Error('unknown-enemy');
     const floorScale = MapGen.scale(floor), dmgScale = MapGen.scaleDmg(floor), tm = opts.flat ? tierMods(1) : mods(run), hard = (opts.hard || 1);
     const early = !opts.flat && def.tier === 'mob' && !opts.guardian && floor <= TUNE.early.to ? TUNE.early : {hp: 1, dmg: 1};
-    const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? TUNE.guardianHp : 1) * early.hp;
+    const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? TUNE.guardianHp : 1) * early.hp * (run.easy && def.tier === 'elite' ? .85 : 1); /* 12.58.0 : premières runs plus douces */
     const byDmg = opts.flat ? 1 : run.player.baseDmg / TUNE.refDmg, byHp = opts.flat ? 1 : (run.player.scaleHp || run.player.maxHp) / TUNE.refHp;
     const lateK = opts.flat ? 1 : lateHp(floor, def.tier);
     const hp = Math.round(def.hp * floorScale * hard * tough * lateK * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]));

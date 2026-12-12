@@ -43,3 +43,14 @@
 - 12.56.0 (2026-12-12) : étape 4 faite (point 32 : une fenêtre « Première visite » par lieu du Village) ; points 25-26 faits (Légendaire garanti à la Forge avec 3 Essences de boss, gagnées en battant le Boss d'une run du Donjon ; le bouton « Épique ou Légendaire » au Cœur de raid reste). L'étape 3 (illustrations) attend les images du propriétaire.
 - 12.56.1 (2026-12-12) : points 9 et 18 complétés (construire sans niveau de héros ; Cœurs de raid pour le Monument seulement). Étape 5 : audit chiffré dans `.claude/audit-economie-2026-12-12.md`, sans changer de prix ; 3 recommandations à valider (herbes des éveils, Or du niveau 5, attendre les vrais tests).
 - Étape 6 : carte des liens de l'ancien raid dans `.claude/carte-ancien-raid.md` (demandée par le propriétaire avant tout retrait). Rien de retiré : `raid-talents.js` porte encore les talents de classe et `raid-familiars.js` les objets et potions. Étape 3 (images) et étape 7 (Play Store) attendent le propriétaire ; étape 8 (guerre de guilde) après les tests de l'Expédition.
+
+## Audit complet (nuit du 12 déc., 12.57.0 à 12.58.0)
+Rapport complet : doc « Runelift : audit complet et plan de match » (Claude Docs). Nouveau plan proposé, à valider :
+1. Les 10 premières minutes : coffre de bienvenue (fait), objectif guidé sur la carte, première run du Donjon simplifiée, Élites −15 % pour 3 runs (fait), une notification à la fois.
+2. Raid jouable en vrai : le propriétaire publie `firestore.rules` et teste l'Expédition ; ajustements ensuite.
+3. Identité des classes : une Compétence de classe visible au Donjon et au raid, montrée au Miroir.
+4. Une seule marque visuelle (couleur à trancher par le propriétaire), onglets d'entraînement lisibles à 360 px.
+5. Images (objets, habitants, captures).
+6. Histoire visible (légende à l'arrivée des boss, Sombreval, site de présentation).
+7. Fiabilité et poids (ancien raid, code mort, `index.html` de 2,6 Mo, `cls/`, `comp/`, prix selon l'audit de l'économie).
+8. Sortie Play Store, puis guerre de guilde.
