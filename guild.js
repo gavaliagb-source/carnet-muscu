@@ -302,7 +302,7 @@ function r11DeckOpen() {
   const html = `<div class="row between"><h2 style="margin:0">${T('Expédition de raid', 'Raid expedition')}</h2><button class="btn sm" data-act="close">✕</button></div>
     <p class="small" style="margin:6px 0">${esc(T(...RAID_BOSS[bi]))} · ${T('faible au', 'weak to')} <b>${w[0]}</b>, ${T('résiste aux', 'resists')} <b>${w[1]}</b>.</p>
     <p class="small muted" style="margin:0 0 8px">${T(`Choisis jusqu’à ${RaidDice.DECK_MAX} Runes. Tu affrontes ${RaidDice.WAVES.length} vagues, avec une récompense après chacune, puis le boss pendant ${RaidDice.TURNS} tours. Seuls les dégâts au boss comptent pour la guilde.`, `Pick up to ${RaidDice.DECK_MAX} Runes. You face ${RaidDice.WAVES.length} waves, with a reward after each one, then the boss for ${RaidDice.TURNS} turns. Only boss damage counts for the guild.`)}</p>
-    <div class="small" style="margin:0 0 4px"><b>${T('Ton deck', 'Your deck')} ${D.length}/${RaidDice.DECK_MAX}</b></div><div style="max-height:46vh;overflow:auto;margin:0 -3px">${P.map(chip).join('')}</div>
+    <div class="small" style="margin:0 0 4px"><b>${T('Ton deck', 'Your deck')} ${D.length}/${RaidDice.DECK_MAX}</b></div>${D.length ? `<div class="small" style="margin:0 0 8px">${D.map(id => `<div style="margin:3px 0"><b>${esc(r11RName(id))}</b> · <span class="muted">${esc(typeof RogueUI === 'object' && RogueUI.runeInfo ? RogueUI.runeInfo(id) : '')}</span></div>`).join('')}</div>` : ''}<div style="max-height:46vh;overflow:auto;margin:0 -3px">${P.map(chip).join('')}</div>
     <button class="btn primary block" style="margin-top:10px" data-act="r11-start">${ic('swords', 16)} ${T('Partir · 1 énergie', 'Set out · 1 energy')}</button>`;
   const m = document.querySelector('.modal .r11dk'); if (m) m.innerHTML = html; else modal(`<div class="r11dk">${html}</div>`);
 }
@@ -373,7 +373,7 @@ function r11Loot(wk) {
 }
 function raid11Card() {
   r11Resume(); setTimeout(() => r11Load(), 300);
-  if (!S.guild || !S.guild.id) return `<div class="r11"><p class="small" style="margin:0 0 10px">${T('Le raid se joue en guilde (12.55.0) : rejoins une guilde ou crée la tienne pour partir en expédition contre le boss de la semaine.', 'The raid is played with a guild: join a guild or create your own to set out on expeditions against the weekly boss.')}</p><button class="btn sm primary" data-act="go" data-v="gguild">${T('Ma guilde', 'My guild')}</button></div>`;
+  if (!S.guild || !S.guild.id) return `<div class="r11"><p class="small" style="margin:0 0 10px">${T('Le raid se joue en guilde : rejoins une guilde ou crée la tienne pour partir en expédition contre le boss de la semaine.', 'The raid is played with a guild: join a guild or create your own to set out on expeditions against the weekly boss.')}</p><button class="btn sm primary" data-act="go" data-v="gguild">${T('Ma guilde', 'My guild')}</button></div>`;
   const wk = wkKey(new Date()), bi = raBossIdx(wk), st = r11State(wk), en = r11Energy(wk), mx = st ? st.mx : RaidDice.hpFor(r11Members()), hp = st ? st.hp : mx, pct = Math.round(100 * hp / mx), me = S.guild && S.guild.id ? S.guild.me : 'me', R = r11S();
   const rows = RaidDice.rows(st).map((x, k) => `<div class="r11row${x.uid === me ? ' me' : ''}"><span>${k + 1}</span><b>${esc(x.n)}</b><small>${x.a} ${T(x.a > 1 ? 'assauts' : 'assaut', x.a > 1 ? 'assaults' : 'assault')}</small><em>${gFmt(x.d)}</em></div>`).join('');
   const dots = Array.from({length: en.cap}, (_, k) => `<i class="${k < en.stock ? 'on' : ''}"></i>`).join('');
@@ -1093,6 +1093,7 @@ function gLeagueSum() {
   const L = lgS(); setTimeout(() => { lgRoll().then(() => lgJoin()).then(() => lgLoad(false)); }, 0);
   const left = Math.max(0, Math.ceil((wkRange(calendarWeekKey(new Date()))[1] - Date.now()) / 864e5)), lc = LG[L.t][2];
   let pos = '', sub = T('Chargement…', 'Loading…'), top = '';
+  if (lgData && lgData.err) sub = lgData.err === 'login' ? T('Connecte-toi avec Google pour voir ta ligue', 'Sign in with Google to see your league') : T('Ligue indisponible pour l’instant', 'League unavailable right now');
   if (lgData && lgData.key === lgKey(calendarWeekKey(new Date()), L.t, lgG(L, calendarWeekKey(new Date()))) && !lgData.err) {
     const R = lgData.rows, i = R.findIndex(r => r.me), act = R.filter(r => r.x > 0).length, up = L.t < LG.length - 1 ? lgUp(act) : 0, dn = L.t > 0 ? lgDn(act) : 0;
     pos = i >= 0 ? T(i + 1 + (i ? 'e' : 'er'), '#' + (i + 1)) : '';

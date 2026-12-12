@@ -2666,7 +2666,7 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
     document.head.appendChild(s);
   }
 
-  return {raidStart, raidEnd, raidRecover, raidOn, open, close, onWorkout, onActivity, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _sheet: () => sheet(), _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
+  return {runeInfo: id => { try { return runeText({id}); } catch (e) { return ''; } }, raidStart, raidEnd, raidRecover, raidOn, open, close, onWorkout, onActivity, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _sheet: () => sheet(), _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
 })();
 function rogueKey(session) { try { RogueUI.onWorkout(session); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }

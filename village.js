@@ -89,6 +89,7 @@ const Village = (() => {
     css();
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
     if (typeof firstTip === 'function') firstTip('village'); /* 12.56.0 */
+    if (S.village && !(S.village.house >= 1)) { S.village.house = 1; saveLocal(); } /* 12.57.0 : tout aventurier commence avec sa Maison (Miroir, équipement, coffre) */
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
     const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
