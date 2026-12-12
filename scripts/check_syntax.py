@@ -6,7 +6,7 @@ open('/tmp/main.js', 'w', encoding='utf-8').write(big.group(1))
 r = subprocess.run(['node', '--check', '/tmp/main.js'], capture_output=True, text=True)
 if r.returncode:
     print(r.stderr[:3000]); sys.exit(1)
-for f in ['sw.js', 'exos.js', 'runelift-v2.js', 'village.js', 'gear.js', 'interiors.js', 'guild.js', 'raid-dice.js', 'rogue-runes.js', 'rogue-map.js', 'rogue-dice.js', 'rogue-engine.js', 'rogue-log.js', 'rogue-sfx.js', 'rogue-music.js', 'rogue-ui.js']:
+for f in ['sw.js', 'exos.js', 'runelift-v2.js', 'village.js', 'gear.js', 'interiors.js', 'grimoire.js', 'guild.js', 'raid-dice.js', 'rogue-runes.js', 'rogue-map.js', 'rogue-dice.js', 'rogue-engine.js', 'rogue-log.js', 'rogue-sfx.js', 'rogue-music.js', 'rogue-ui.js']:
     r = subprocess.run(['node', '--check', f], capture_output=True, text=True)
     if r.returncode: print(f, r.stderr[:2000]); sys.exit(1)
 print('Syntaxe OK')

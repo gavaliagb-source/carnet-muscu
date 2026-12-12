@@ -16,7 +16,7 @@ const Interiors = (() => {
   const POSTS = {
     house: [
       ['mirror', 'user', ['Miroir', 'Mirror'], ['Ton héros : classe, homme ou femme, teint', 'Your hero: class, look, skin tone'], 0, () => { closeAll(); heroMirror(); }],
-      ['skills', 'sparkles', ['Table des talents', 'Talent table'], ['Attributs, talents et pouvoir ultime', 'Attributes, talents and ultimate power'], 0, () => { closeAll(); attrOpen(); }],
+      ['skills', 'sparkles', ['Table des talents', 'Talent table'], ['Le grimoire : attributs, talents et pouvoir ultime', 'The grimoire: attributes, talents and ultimate power'], 0, () => { closeAll(); if (typeof clsCur === 'function' && clsCur()) Grimoire.open(); else attrOpen(); }],
       ['journal', 'book', ['Journal du héros', 'Hero journal'], ['Niveau, rang, maîtrise et prochaines étapes', 'Level, rank, mastery and next steps'], 0, () => { closeAll(); go('ghero'); }],
       ['gear', 'user', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
       ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],

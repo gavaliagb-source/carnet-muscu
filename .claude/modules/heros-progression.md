@@ -55,3 +55,8 @@
 - Arbre de talents de combat : `RuneliftV2.CTREE` (Fureur, Rempart, Ombre, Arcanes ; 5 talents chacun), `ctPoints(niveau)` = niveau / 5, prérequis = talent du dessus (`ctCanAdd`, `ctCanDel`, `ctValid`), stockage `S.attr.ct = {id: 1}`. Écran : `ctTree()` (section 2 de l'Arbre du héros), action `ct2` (prendre / rendre gratuitement).
 - Titre de combat : `combatTitle()` → `RuneliftV2.titleOf(attributs, type d'arme)` (24 `TITLES`, passif `TITLE_A` + `TITLE_W`). Affiché dans l'Arbre du héros et l'écran Équipement.
 - Donjon : `sheet()` fait `addFx(gearFx, ctFx, titre.fx)`. Raid : seulement les anciens talents de classe (`ctSelected`, section repliée « Talents de raid »), jusqu'en Phase 5.
+
+## Grimoire (12.47.0)
+- `grimoire.js` : vue `grim` (3 pages : `attr`, `class`, `combat`), positions des nœuds `Grimoire.M` (en % des images `assets/grimoire/page_*.webp`), jetons `node_locked|open|on`, signets. Aucune règle : le tiroir `#grst` appelle `at-u`, `at-d`, `at-ok`, `at-man`, `at-pm`, `tree-reset`, `ct-pick`, `ct2` ; `attrRe()` → `Grimoire.refresh()` quand le grimoire est affiché.
+- `attrOpen()` → grimoire si `GAME()` et classe choisie ; `attrOpen(false, true)` = ancienne vue en liste (bouton livre de l'en-tête, tests `ux-browser`).
+- Feuilletage : pointer events sur `.grbook`, seuil 10 px horizontal, page qui suit le doigt, ombre de bord, 30 % ou geste rapide pour tourner ; `prefers-reduced-motion` : changement direct.

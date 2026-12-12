@@ -11,6 +11,8 @@ Toutes les images sont en WebP, fond transparent sauf les scènes. Ajouter une i
 | Œufs | `fam/<p>-oeuf.webp`, Œuf mystérieux `fam/oeuf.webp` | 768 × 768 | `compEgg` |
 | Village (carte) | `assets/village/layers/…` | 1080 × 1920 | `village.js` (`THEMES`, `MAN`) |
 | Scènes des 8 intérieurs (Monument, Maison, Forge, Alchimiste, Gemmes, Sanctuaire, Refuge, Barnabé) | `assets/village/interiors/<bâtiment>.webp` | 1920 × 1080 (16:9) | `manifest.json` : `ar`, `pos`, `zone`, `glow` |
+| Grimoire : 3 pages | `assets/grimoire/page_attr|page_class|page_combat.webp` | 1080 × 1920 (9:16) | `grimoire.js` (`Grimoire.M` : positions en %) |
+| Grimoire : jetons et signet | `assets/grimoire/node_locked|node_open|node_on.webp`, `ribbon.webp` | 256², 160 × 480 | `grimoire.js` |
 | Habitant (pas encore affiché) | `npc/alchemy.webp` | 768 × 1152 | à brancher sur la carte |
 
 ## Intérieurs des bâtiments (scènes avec postes cliquables)

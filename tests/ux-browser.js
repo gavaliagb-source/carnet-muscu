@@ -218,7 +218,7 @@ async function main() {
     /* 3.7 : talents de combat (Arbre du héros) et titre de combat, branchés sur la fiche du Donjon */
     await page.evaluate(() => { closeAll(); S.settings.game = true; S.attr = {p: {f: 2}, cls: 'g', pm: 'man', v2: 1, v3: 1, v4: 1, v5: 1, v6: 1, pp: 0};
       S.history = [...(S.history || []), ...Array.from({length: 20}, (_, i) => ({id: 'ct' + i, routineName: 'Push', date: new Date(Date.now() - (i + 2) * 864e5).toISOString(), duration: 40, exercises: [{name: 'Développé couché (Barre)', sets: Array.from({length: 4}, () => ({w: 80, r: 8, done: true}))}]}))];
-      DV++; RC = {}; attrOpen(); });
+      DV++; RC = {}; attrOpen(false, true); /* 12.47.0 : vue en liste ; le grimoire est testé plus bas */ });
     const pts = await page.evaluate(() => ctLeft());
     assert.ok(pts > 0, 'niveau 5 ou plus : au moins 1 point de talent');
     {
@@ -229,6 +229,21 @@ async function main() {
       assert.equal(await page.evaluate(() => !!S.attr.ct.fu1), false, 'rendu gratuitement');
     }
     assert.equal(await page.locator('#attr .ctgrid .trnode').count(), 20);
+    await page.evaluate(() => closeAll());
+    /* 12.47.0 : grimoire de l'Arbre du héros : 3 pages, nœuds, tiroir, même logique */
+    await page.evaluate(() => { closeAll(); attrOpen(); });
+    await page.locator('#app .grbook').waitFor();
+    assert.equal(await page.evaluate(() => cur().v), 'grim');
+    assert.equal(await page.locator('#app .grpg').count(), 3);
+    assert.equal(await page.locator('#app .grpg[data-p="0"] .grn').count(), 4, '4 attributs');
+    await page.locator('#app .grrib[data-p="2"]').click();
+    await page.waitForFunction(() => document.querySelector('#app .grpg.cur') && document.querySelector('#app .grpg.cur').dataset.p === '2');
+    assert.equal(await page.locator('#app .grpg[data-p="2"] .grn').count(), 20, '20 talents de combat');
+    await page.locator('#app .grpg.cur .grn[data-k="k:fu1"]').click();
+    await page.locator('#grst [data-act="ct2"][data-id="fu1"]').click();
+    assert.equal(await page.evaluate(() => S.attr.ct.fu1), 1, 'pris depuis le grimoire');
+    await page.locator('#grst [data-act="ct2"][data-id="fu1"]').click();
+    assert.equal(await page.evaluate(() => !!S.attr.ct.fu1), false, 'rendu depuis le grimoire');
     await page.evaluate(() => closeAll());
     assert.deepEqual(errors, []);
     console.log('Parcours UX vérifiés dans Chromium.');

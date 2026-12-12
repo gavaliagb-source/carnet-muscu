@@ -1,0 +1,198 @@
+/* Runelift Phase 6 (12.47.0) : le Grimoire de l'Arbre du héros.
+   Un livre en 3 pages (Attributs, Classe, Combat) : illustrations assets/grimoire/page_*.webp (9:16), nœuds posés en % (M ci-dessous),
+   jetons d'état node_locked / node_open / node_on, signets (ribbon.webp). Changement de page façon liseuse : la page suit le doigt.
+   Aucune règle ici : les boutons du tiroir appellent les actions existantes (at-u, at-d, at-ok, at-man, at-pm, tree-reset, ct-pick, ct2),
+   et attrRe() (index.html) rafraîchit le grimoire au lieu de rouvrir l'ancienne fenêtre. Ce fichier utilise les outils de index.html au moment
+   de l'affichage seulement (T, ic, esc, modal, S, attrSt, attrV…). */
+const Grimoire = (() => {
+  const PAGES = ['attr', 'class', 'combat'];
+  const NAME = {attr: ['Attributs', 'Attributes'], class: ['Classe', 'Class'], combat: ['Combat', 'Combat']};
+  const IMG = p => `assets/grimoire/page_${p}.webp`;
+  const TOK = st => `assets/grimoire/node_${st}.webp`;
+  /* Positions mesurées sur les illustrations (x, y en % de la page) */
+  const M = {
+    attr: {x: {f: 22.5, e: 39.8, d: 60.6, s: 77.5}, tip: 15, n20: 50, n40: 31.6},
+    class: {x: [18.7, 36.6, 63.3, 81.1], yOut: [80.2, 66.5, 52.7, 38.9, 24.8], yIn: [81.5, 68, 54.6, 41.1, 27.6], ult: [49.3, 13.5]},
+    combat: {x: [21.3, 40.4, 59.5, 78.6], y: [[76.2, 59.9, 44.3, 29.3, 13.7], [82, 66.8, 51.6, 35.8, 20.2], [76.3, 60.5, 44.5, 29.5, 13.6], [82, 66.9, 51.6, 36.1, 20.2]]}
+  };
+  const RIB = {attr: 'none', class: 'hue-rotate(38deg) saturate(1.3) brightness(1.15)', combat: 'hue-rotate(200deg) saturate(.9)'};
+  let pg = 0, sel = null;
+  const curPg = () => PAGES[pg];
+  const live = () => typeof cur === 'function' && cur().v === 'grim' && !document.getElementById('attr');
+
+  /* Aperçu des points en cours de placement, comme attrOpen() */
+  function withPreview(fn) {
+    const A = attrSt(), P0 = {...A.p}; Object.keys(atD).forEach(k => { A.p[k] = (+A.p[k] || 0) + atD[k]; }); RC = {};
+    try { return fn(A); } finally { A.p = P0; RC = {}; }
+  }
+  const node = (x, y, w, st, key, label, extra = '', cls = '') => `<button class="grn ${st}${cls}" style="left:${x}%;top:${y}%;width:${w}%" data-act="grm-node" data-k="${key}" aria-label="${esc(label)}"><img src="${TOK(st === 'alt' ? 'open' : st)}" alt="" draggable="false">${extra}<span class="grl">${esc(label)}</span></button>`;
+
+  /* ---------- Pages ---------- */
+  function pageAttr() {
+    return withPreview(A => {
+      const left = attrPts() - attrSpent() - atDT(), auto = A.pm === 'auto';
+      const nodes = ATTR_K.map(k => { const v = attrV(k), x = M.attr.x[k], c = TR_C[k];
+        const st = !A.cls ? 'locked' : (!auto && left > 0) ? 'open' : 'on';
+        return `<i class="grnotch${v >= 20 ? ' lit' : ''}" style="left:${x}%;top:${M.attr.n20}%;--c:${c}"></i><i class="grnotch${v >= 40 ? ' lit' : ''}" style="left:${x}%;top:${M.attr.n40}%;--c:${c}"></i>`
+          + node(x, M.attr.tip, 13, st, 'a:' + k, T(ATTR[k][0], ATTR[k][1]), `<b class="grv" style="--c:${c}">${v}${atD[k] ? `<small>+${atD[k]}</small>` : ''}</b>`); }).join('');
+      return nodes;
+    });
+  }
+  function pageClass() {
+    const cl = clsCur(), P = ctPick(cl), lv = attrLvl(); let h = '';
+    CT_LV.forEach((L, i) => {
+      const on = lv >= L, o = ctOpts(cl, i), pos = [null, null, null, null];
+      o.forEach((t, j) => { let c = ATTR_K.indexOf(CT_COL[Object.keys(t[4])[0]] || 'f'); while (pos[c] != null) c = (c + 1) % 4; pos[c] = j; });
+      pos.forEach((j, c) => { if (j == null) return; const t = o[j], picked = P[i] === j, st = !on ? 'locked' : picked ? 'on' : P[i] != null ? 'alt' : 'open';
+        h += node(M.class.x[c], (c === 0 || c === 3 ? M.class.yOut : M.class.yIn)[i], 14.5, st, `c:${i}:${j}`, T(t[0], t[1]), '', ` lv${i}`); });
+    });
+    const Pw = typeof POW === 'object' ? POW[cl] : null;
+    if (Pw) h += node(M.class.ult[0], M.class.ult[1], 21, powOk() ? 'on' : 'locked', 'u', T(Pw[1], Pw[2]), '', ' ult');
+    return h;
+  }
+  function pageCombat() {
+    const ct = ctCombat(), lv = attrLvl(), took = new Set(RuneliftV2.ctValid(ct, lv));
+    return Object.values(RuneliftV2.CTREE).map((B, c) => B.nodes.map(([id, n], i) => {
+      const sel = took.has(id), can = sel ? RuneliftV2.ctCanDel(ct, id) : !!ct[id] || RuneliftV2.ctCanAdd(ct, id, lv);
+      return node(M.combat.x[c], M.combat.y[c][i], 14.5, sel ? 'on' : can ? 'open' : 'locked', 'k:' + id, T(...n), '', '');
+    }).join('')).join('');
+  }
+  const PAGE_FN = {attr: pageAttr, class: pageClass, combat: pageCombat};
+  function foot() {
+    const p = curPg();
+    if (p === 'attr') { const A = attrSt(), left = attrPts() - attrSpent() - atDT(), n = atDT();
+      if (n) return `<div class="grfoot"><span>${T(`${n} point${n > 1 ? 's' : ''} en attente`, `${n} point${n > 1 ? 's' : ''} pending`)}</span><button class="btn sm" data-act="grm-cancel">${T('Annuler', 'Cancel')}</button><button class="btn sm primary" data-act="at-ok">${T('Graver', 'Engrave')}</button></div>`;
+      return `<div class="grfoot"><span>${A.pm === 'auto' ? T('Placement automatique', 'Automatic placement') : T(`Points à placer : ${Math.max(0, left)}`, `Points to place: ${Math.max(0, left)}`)}</span></div>`; }
+    if (p === 'combat') return `<div class="grfoot"><span>${T(`Points de talent : ${ctLeft()}`, `Talent points: ${ctLeft()}`)}</span></div>`;
+    return `<div class="grfoot"><span>${T(`Niveau ${attrLvl()} · un talent tous les 10 niveaux`, `Level ${attrLvl()} · a talent every 10 levels`)}</span></div>`;
+  }
+  function view() {
+    css();
+    const cl = clsCur(); if (!cl) return `<div class="card"><p>${T('Choisis d’abord ta classe.', 'Choose your class first.')}</p></div>`;
+    const pages = PAGES.map((p, i) => `<div class="grpg${i === pg ? ' cur' : ''}" data-p="${i}"><img class="grbg" src="${IMG(p)}" alt="" draggable="false" decoding="async">${PAGE_FN[p]()}</div>`).join('');
+    const ribs = PAGES.map((p, i) => `<button class="grrib${i === pg ? ' on' : ''}" style="left:${60 + i * 12}%;--f:${RIB[p]}" data-act="grm-pg" data-p="${i}" aria-label="${esc(T(...NAME[p]))}"><img src="assets/grimoire/ribbon.webp" alt="" draggable="false"><span>${esc(T(...NAME[p]))}</span></button>`).join('');
+    requestAnimationFrame(bind);
+    return `<div class="grw"><div class="grbook">${pages}${ribs}${foot()}</div></div>`;
+  }
+  const header = () => `<button class="hbtn" data-act="grm-list" aria-label="${T('Voir en liste', 'List view')}">${ic('book', 22)}</button>`;
+  const title = () => `${T('Grimoire', 'Grimoire')} · ${T(...NAME[curPg()])}`;
+
+  /* ---------- Tiroir d'un nœud ---------- */
+  function drawerHtml(k) {
+    const [t, a, b] = k.split(':'), cl = clsCur(), lv = attrLvl();
+    const top = (name, sub) => `<div class="grdh"><div><h2>${esc(name)}</h2>${sub ? `<small>${sub}</small>` : ''}</div><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>`;
+    if (t === 'a') return withPreview(A => {
+      const v = attrV(a), at = ATTR[a], left = attrPts() - attrSpent() - atDT(), cap = v >= 40 ? T('Palier 40 : les bonus suivants comptent pour un quart.', 'Tier 40: further bonuses count for a quarter.') : v >= 20 ? T('Palier 20 : les bonus suivants comptent pour moitié.', 'Tier 20: further bonuses count for half.') : T('Paliers à 20 et 40 points.', 'Tiers at 20 and 40 points.');
+      const ctl = !A.pm ? `<p class="small">${T('Comment veux-tu placer tes points ?', 'How do you want to place your points?')}</p><div class="row" style="gap:8px"><button class="btn sm primary" style="flex:1" data-act="at-pm" data-v="man">${T('Moi-même', 'Myself')}</button><button class="btn sm" style="flex:1" data-act="at-pm" data-v="auto">${T('Automatique', 'Automatic')}</button></div>`
+        : A.pm === 'auto' ? `<p class="small">${T('Tes points se placent tout seuls selon ta classe.', 'Your points are placed for you based on your class.')}</p><button class="btn sm block" data-act="at-man">${T('Je les place moi-même', 'I’ll place them myself')}</button>`
+        : `<div class="grctl"><button class="btn" data-act="at-d" data-k="${a}" ${atD[a] > 0 ? '' : 'disabled'} aria-label="${T('Retirer un point', 'Remove a point')}">${ic('minus', 18)}</button><b>${v}${atD[a] ? ` <small>(+${atD[a]})</small>` : ''}</b><button class="btn" data-act="at-u" data-k="${a}" ${left > 0 ? '' : 'disabled'} aria-label="${T('Ajouter un point', 'Add a point')}">${ic('plus', 18)}</button></div>
+          <p class="small muted" style="text-align:center;margin:4px 0 0">${T(`Points à placer : ${Math.max(0, left)}`, `Points to place: ${Math.max(0, left)}`)}</p>${atDT() ? `<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1" data-act="grm-cancel">${T('Annuler', 'Cancel')}</button><button class="btn sm primary" style="flex:1" data-act="at-ok">${T('Graver', 'Engrave')} (+${atDT()})</button></div>` : ''}`;
+      return top(T(at[0], at[1]), esc(cap)) + `<p>${esc(T(at[3], at[4]))}</p>${ctl}${attrSpent() && A.pm !== 'auto' && !atDT() ? `<button class="btn sm ghost block" style="margin-top:10px" data-act="tree-reset">${esc(treeResetTxt(A))}</button>` : ''}`;
+    });
+    if (t === 'c') { const i = +a, j = +b, o = ctOpts(cl, i)[j], P = ctPick(cl), on = lv >= CT_LV[i]; if (!o) return '';
+      return top(T(o[0], o[1]), T(`Talent du niveau ${CT_LV[i]}`, `Level ${CT_LV[i]} talent`)) + `<p>${esc(T(o[2], o[3]))}</p>`
+        + (!on ? `<p class="small muted">${T(`Se débloque au niveau ${CT_LV[i]}.`, `Unlocks at level ${CT_LV[i]}.`)}</p>` : `<button class="btn block${P[i] === j ? '' : ' primary'}" data-act="ct-pick" data-i="${i}" data-j="${j}">${P[i] === j ? T('Retirer ce talent', 'Remove this talent') : P[i] != null ? T('Choisir celui-ci à la place', 'Choose this one instead') : T('Choisir ce talent', 'Choose this talent')}</button>`); }
+    if (t === 'u') return top(T('Pouvoir ultime', 'Ultimate power'), '') + treePower(cl);
+    if (t === 'k') { const N = Object.values(RuneliftV2.CTREE).flatMap(B => B.nodes.map(n => ({b: B, n}))).find(x => x.n[0] === a); if (!N) return '';
+      const ct = ctCombat(), took = RuneliftV2.ctValid(ct, lv).includes(a), can = took ? RuneliftV2.ctCanDel(ct, a) : !!ct[a] || RuneliftV2.ctCanAdd(ct, a, lv);
+      return top(T(...N.n[1]), esc(T(...N.b.n))) + `<p>${esc(Gear.fxText(N.n[2]).join(' · '))}</p><p class="small muted">${T(`Points de talent : ${ctLeft()} · un talent demande celui d’en dessous.`, `Talent points: ${ctLeft()} · a talent needs the one below it.`)}</p>`
+        + (can ? `<button class="btn block${took ? '' : ' primary'}" data-act="ct2" data-id="${a}">${took ? T('Rendre ce talent (gratuit)', 'Refund this talent (free)') : T('Prendre ce talent', 'Take this talent')}</button>` : `<p class="small muted">${took ? T('Rends d’abord le talent au-dessus.', 'Refund the talent above first.') : T('Pas encore disponible.', 'Not available yet.')}</p>`); }
+    return '';
+  }
+  function drawer(k) { sel = k; const h = drawerHtml(k); if (!h) return; const ex = document.getElementById('grst'); if (ex) { ex.innerHTML = h; try { iconize(ex); } catch (e) {} return; } const m = modal(h, {id: 'grst', onclose: () => { sel = null; }}); if (m && m.firstChild) m.firstChild.classList.add('grsheet'); }
+  function refresh() { if (!live()) return; render(); if (sel && document.getElementById('grst')) drawer(sel); }
+
+  /* ---------- Feuilleter : la page suit le doigt, ombre sur le bord ; signets pour sauter ---------- */
+  const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  let drag = null, swallow = false;
+  function pagesEl() { return [...document.querySelectorAll('#app .grpg')]; }
+  function setT(el, x, shade) { el.style.transform = `translate3d(${x}px,0,0)`; el.style.setProperty('--sh', shade); }
+  function finish(to) {
+    const els = pagesEl(); els.forEach(e => { e.style.transition = ''; e.style.transform = ''; e.style.removeProperty('--sh'); e.classList.remove('mv', 'under'); });
+    pg = to; document.querySelectorAll('#app .grpg').forEach((e, i) => e.classList.toggle('cur', i === pg));
+    try { const tt = document.getElementById('title'); if (tt) tt.textContent = title(); } catch (e) {}
+    render();
+  }
+  function turn(to) {
+    if (to === pg || to < 0 || to >= PAGES.length) return;
+    const els = pagesEl(), book = document.querySelector('#app .grbook'); if (!book || still()) { finish(to); return; }
+    const W = book.clientWidth, fwd = to > pg, mover = fwd ? els[pg] : els[to], under = fwd ? els[to] : els[pg];
+    under.classList.add('under'); mover.classList.add('mv');
+    if (!fwd) setT(mover, -W, 1);
+    requestAnimationFrame(() => { mover.style.transition = 'transform .28s cubic-bezier(.2,.7,.2,1)'; setT(mover, fwd ? -W : 0, fwd ? 1 : 0); setTimeout(() => finish(to), 300); });
+  }
+  function bind() {
+    const book = document.querySelector('#app .grbook'); if (!book || book.dataset.b) return; book.dataset.b = 1;
+    book.addEventListener('pointerdown', e => { if (e.button > 0) return; drag = {x: e.clientX, y: e.clientY, t: performance.now(), on: false, dx: 0, id: e.pointerId}; swallow = false; }, {passive: true});
+    book.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return; drag.on = true; swallow = true; try { book.setPointerCapture(e.pointerId); } catch (er) {}
+        const els = pagesEl(); drag.W = book.clientWidth; drag.fwd = dx < 0; drag.mover = drag.fwd ? els[pg + 1] && els[pg] : els[pg - 1]; drag.under = drag.fwd ? els[pg + 1] : els[pg];
+        if (drag.mover) { drag.mover.classList.add('mv'); drag.under.classList.add('under'); } }
+      drag.dx = dx; const W = drag.W;
+      if (!drag.mover) { const cu = pagesEl()[pg]; if (cu) cu.style.transform = `translate3d(${dx * .15}px,0,0)`; return; }
+      if (drag.fwd) setT(drag.mover, Math.min(0, dx), Math.min(1, -dx / W));
+      else setT(drag.mover, Math.min(0, -W + dx), Math.max(0, 1 - dx / W));
+    }, {passive: true});
+    const end = e => {
+      if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; if (!d.on) return;
+      const cu = pagesEl()[pg]; if (!d.mover) { if (cu) { cu.style.transition = 'transform .2s'; cu.style.transform = ''; setTimeout(() => { if (cu) cu.style.transition = ''; }, 220); } return; }
+      const v = d.dx / Math.max(1, performance.now() - d.t), go = Math.abs(d.dx) > d.W * .3 || Math.abs(v) > .5;
+      const to = go ? pg + (d.fwd ? 1 : -1) : pg, W = d.W, m = d.mover;
+      m.style.transition = 'transform .24s cubic-bezier(.2,.7,.2,1)';
+      if (d.fwd) setT(m, go ? -W : 0, go ? 1 : 0); else setT(m, go ? 0 : -W, go ? 0 : 1);
+      setTimeout(() => finish(to), 250);
+    };
+    book.addEventListener('pointerup', end); book.addEventListener('pointercancel', end);
+    book.addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
+  }
+
+  function open(p) { if (p != null) pg = Math.max(0, PAGES.indexOf(p)); if (typeof clsCur === 'function' && !clsCur()) { attrOpen(false, true); return; } closeAll(); if (cur().v === 'grim') render(); else go('grim'); }
+  function act(a, b) {
+    if (a === 'grm-node') drawer(b.dataset.k);
+    else if (a === 'grm-pg') turn(+b.dataset.p);
+    else if (a === 'grm-cancel') { atD = {}; refresh(); }
+    else if (a === 'grm-list') { closeAll(); attrOpen(false, true); }
+  }
+
+  let done = false;
+  function css() {
+    if (done) return; done = true;
+    const st = document.createElement('style');
+    st.textContent = `.grw{position:relative;margin:-16px -16px 0;height:calc(100vh - var(--hdh,56px) - var(--navh,72px));height:calc(100dvh - var(--hdh,56px) - var(--navh,72px));min-height:420px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#2b1f14,#0d0906 75%);touch-action:pan-y}
+html:has(.grw) body,#app:has(.grw){padding-bottom:0!important;margin-bottom:0!important}
+.grbook{position:absolute;inset:0;margin:auto;aspect-ratio:9/16;height:100%;max-width:100%;max-height:calc(100vw * 16 / 9);perspective:1400px;overflow:hidden}
+.grpg{position:absolute;inset:0;visibility:hidden;will-change:transform;background:#e9dcc0}
+.grpg.cur{visibility:visible;z-index:2}.grpg.under{visibility:visible;z-index:1}.grpg.mv{visibility:visible;z-index:3}
+.grpg.mv::after{content:'';position:absolute;top:0;bottom:0;left:100%;width:44px;pointer-events:none;background:linear-gradient(90deg,rgba(20,10,0,.55),rgba(20,10,0,0));opacity:calc(var(--sh,0) * 1.2 + .2)}
+.grpg.mv::before{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(90deg,transparent 70%,rgba(40,20,0,.28));opacity:var(--sh,0)}
+.grpg.under::before{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:#000;opacity:.12}
+.grbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.grn{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
+.grn img{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px #0007)}
+.grn.open img{filter:drop-shadow(0 0 6px #f5c86a) drop-shadow(0 2px 3px #0007);animation:grBreath 2.8s ease-in-out infinite}
+.grn.alt img{opacity:.55;filter:grayscale(.4) drop-shadow(0 2px 3px #0007)}
+.grn.locked img{opacity:.92}
+.grn:active img{transform:scale(.94)}
+.grl{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:1px;width:150%;text-align:center;font:600 9.5px/1.15 Georgia,'Times New Roman',serif;color:#3a2410;text-shadow:0 0 3px #f3e6c8,0 0 2px #f3e6c8;pointer-events:none}
+.grn.locked .grl{color:#6b5a44}
+.grn.ult .grl{font-size:11px}
+.grv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 17px Georgia,serif;color:#fff3da;text-shadow:0 0 6px var(--c),0 1px 2px #000;pointer-events:none}.grv small{font-size:10px;margin-left:1px;color:#ffe08a}
+.grnotch{position:absolute;width:3.2%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:#5b4630;opacity:.35}
+.grnotch.lit{opacity:1;background:radial-gradient(circle,#fff2c4,var(--c) 55%,transparent 72%);box-shadow:0 0 10px var(--c)}
+.grrib{position:absolute;top:-1%;width:7%;padding:0;border:0;background:none;z-index:6;transform:translateY(-38%);transition:transform .25s;cursor:pointer}
+.grrib img{width:100%;display:block;filter:var(--f) drop-shadow(0 3px 3px #0008)}
+.grrib.on{transform:translateY(-12%)}
+.grrib span{position:absolute;left:50%;bottom:16%;transform:translateX(-50%) rotate(-90deg);transform-origin:center;white-space:nowrap;font:700 8.5px Georgia,serif;color:#fbe9c8;letter-spacing:.4px;text-shadow:0 1px 2px #000;pointer-events:none}
+.grfoot{position:absolute;left:50%;bottom:1.2%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-radius:999px;background:#2a1d12e6;border:1px solid #c9a86a66;color:#f3e2c2;font:600 12px Georgia,serif;white-space:nowrap;box-shadow:0 2px 10px #0009}
+.grfoot .btn{padding:5px 10px;font-size:12px;min-height:0;margin:0}
+.grsheet{background:linear-gradient(180deg,#2a2118,#17120d)!important;border-top:1px solid #c9a86a55;color:#f1e2c2}
+.grsheet .grdh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.grsheet h2{margin:0;font-family:Georgia,'Times New Roman',serif;color:#f1e2c2}.grsheet .grdh small{color:#c9b28a}
+.grsheet p{color:#e6d6b8}
+.grctl{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px}.grctl b{font:700 28px Georgia,serif;min-width:70px;text-align:center}.grctl small{font-size:14px;color:#ffe08a}
+@keyframes grBreath{0%,100%{filter:drop-shadow(0 0 3px #f5c86a) drop-shadow(0 2px 3px #0007)}50%{filter:drop-shadow(0 0 9px #f5c86a) drop-shadow(0 2px 3px #0007)}}
+@media (prefers-reduced-motion:reduce){.grn.open img{animation:none}.grrib{transition:none}}`;
+    document.head.appendChild(st);
+  }
+  return {view, open, act, header, title, refresh, live, M, PAGES};
+})();
