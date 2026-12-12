@@ -236,7 +236,7 @@ const RogueMusic = (() => {
   /* Lignes à insérer dans Réglages (les curseurs ; le son se coupe avec « Sons du jeu » de l'appli) */
   function settingsRows() {
     const row = (key, fr, en, value) => `<div class="srow col" data-st="${esc(T(fr, en))}"><span class="stx"><b>${T(fr, en)} <span class="muted" style="font-weight:500" data-dnjvl="${key}">${value} %</span></b></span><input type="range" min="0" max="100" step="5" value="${value}" data-dnjvol="${key}" style="--p:${value}%;margin:0"></div>`;
-    return row('musicVol', 'Volume de la musique du Donjon', 'Dungeon music volume', setting('musicVol', 40)) + row('sfxVol', 'Volume des effets sonores', 'Sound effects volume', setting('sfxVol', 100));
+    return row('musicVol', 'Volume de la musique', 'Music volume', setting('musicVol', 40)) + row('sfxVol', 'Volume des effets sonores', 'Sound effects volume', setting('sfxVol', 100));
   }
   try {
     document.addEventListener('input', e => {

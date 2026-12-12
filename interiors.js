@@ -16,8 +16,8 @@ const Interiors = (() => {
   const POSTS = {
     house: [
       ['mirror', 'user', ['Miroir', 'Mirror'], ['Ton héros : classe, homme ou femme, teint', 'Your hero: class, look, skin tone'], 0, () => { closeAll(); heroMirror(); }],
-      ['skills', 'sparkles', ['Table des talents', 'Talent table'], ['Le grimoire : attributs, talents et pouvoir ultime', 'The grimoire: attributes, talents and ultimate power'], 0, () => { closeAll(); Grimoire.open('attr'); }], /* 12.48.2 : directement sur la page Attributs */
-      ['journal', 'book', ['Grimoire du héros', 'Hero grimoire'], ['Attributs, talents de classe et de combat', 'Attributes, class and combat talents'], 0, () => { closeAll(); Grimoire.open('attr'); }],
+      ['skills', 'sparkles', ['Table des talents', 'Talent table'], ['Talents de classe et de combat', 'Class and combat talents'], 0, () => { closeAll(); Grimoire.open('class'); }], /* 12.60.4 : page des talents de classe (le lutrin ouvre les Attributs) */
+      ['journal', 'book', ['Grimoire du héros', 'Hero grimoire'], ['Tes attributs et les points à placer', 'Your attributes and points to spend'], 0, () => { closeAll(); Grimoire.open('attr'); }],
       ['gear', 'user', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
       ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],
       ['storage', 'store', ['Coffre', 'Chest'], ['Matériaux, potions et objets du sac', 'Materials, potions and bag items'], 1],
