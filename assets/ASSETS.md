@@ -48,4 +48,4 @@ Laisser de la place libre autour de chaque poste (le repère, une étiquette, s'
 - Entrée du Donjon et tour du Raid : calques 1080 × 1920 posés comme les bâtiments (`assets/village/layers/`).
 
 ## Ambiances sonores (12.60.0)
-Dossier `assets/amb/`, MP3 de 128 kb/s, boucle de 1 à 3 min : `village.mp3` (fait), `house.mp3` (Ma Maison), `forge.mp3`, `alchemy.mp3` (Alchimiste), `runes.mp3` (Atelier des Gemmes), `sanctuary.mp3`, `refuge.mp3`, `monument.mp3`, `barnabe.mp3` (étal). Un fichier absent garde la boucle du Village.
+Dossier `assets/amb/`, MP3 de 128 kb/s, boucle de 1 à 3 min : les 9 pistes sont en place (12.60.1) : `village` Cradled by Stone, `house` Beside the Dying Embers, `forge` Breath of the Hearth, `alchemy` Seven Drops of Nightshade, `runes` Altar of the Waning Sun, `sanctuary` Gilded Hall of Stillness, `refuge` Where the Creatures Sleep, `monument` Beneath the High Banner, `barnabe` The Trader's Exchange. Toutes ramenées à −14 LUFS. Un fichier absent garde la boucle du Village.
