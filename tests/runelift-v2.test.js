@@ -31,7 +31,7 @@ test('migrateToV2 : un ancien compte passe en v2 sans rien perdre', () => {
   assert.equal(s.settings.cos.frame, 'gold');
   assert.equal(s.attr.cls, 'g'); assert.deepEqual(s.attr.p, {str: 4});
   /* Matériaux : éclats de forge → ore, Pierres d'âme → soulStone */
-  assert.deepEqual(s.mats, {ore: 77 + REF.ore, wood: 0, herb: 0, raidCore: 0, soulStone: 2});
+  assert.deepEqual(s.mats, {ore: 77 + REF.ore, wood: 0, herb: 0, raidCore: 0, soulStone: 2, bossEss: 0});
   assert.equal('stones' in s.attr, false);
   /* Inventaire : le sac reste ; les records deviennent des trophées (Phase 3.0) : arme de départ portée à la place */
   assert.equal(s.inv.horn, 2); assert.equal(s.inv.scroll, 1);
@@ -61,7 +61,7 @@ test('migrateToV2 : la relancer ne change plus rien (idempotente)', () => {
 
 test('migrateToV2 : un compte neuf, et ce qu’un ancien appareil renvoie après coup', () => {
   const fresh = V2.migrateToV2({settings: {}, history: [], routines: []}, {oreLeft: () => 0, heroLevel: 1});
-  assert.deepEqual(fresh.mats, {ore: 0, wood: 0, herb: 0, raidCore: 0, soulStone: 0});
+  assert.deepEqual(fresh.mats, {ore: 0, wood: 0, herb: 0, raidCore: 0, soulStone: 0, bossEss: 0});
   assert.deepEqual(fresh.village, {house: 0, forge: 0, alchemy: 0, runes: 0, sanctuary: 0, refuge: 0, monument: 0});
   assert.deepEqual(fresh.familiars, {list: {}, active: ''});
   /* Un appareil pas encore à jour gagne une Pierre, forge une arme et change d'arme : rien n'est perdu ni compté deux fois */

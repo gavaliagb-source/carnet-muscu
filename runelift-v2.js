@@ -5,7 +5,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.RuneliftV2 = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-  const MATS = ['ore', 'wood', 'herb', 'raidCore', 'soulStone'];
+  const MATS = ['ore', 'wood', 'herb', 'raidCore', 'soulStone', 'bossEss']; /* 12.56.0 : bossEss = Essence de boss (Boss du Donjon), pour forger un Légendaire */
   const BUILDINGS = ['house', 'forge', 'alchemy', 'runes', 'sanctuary', 'refuge', 'monument'];
   const BUILD_MAX = 5, FAM_MAX = 30;
   const int = v => Math.max(0, Math.floor(+v || 0));
@@ -635,7 +635,8 @@
     dungeonWin: [40, 32, 19, 7, 2], dungeonLoss: [62, 26, 10, 2, 0], endless: [30, 32, 24, 11, 3],
     raid: [0, 0, 65, 28, 7],
     craft: [null, [70, 25, 5, 0, 0], [55, 30, 13, 2, 0], [45, 32, 17, 5, 1], [35, 33, 22, 8, 2], [25, 33, 27, 12, 3]],
-    core: [0, 0, 0, 82, 18]
+    core: [0, 0, 0, 82, 18],
+    legend: [0, 0, 0, 0, 100]
   };
   /* Le Palier du Donjon décale les chances vers le haut (au plus +8 points vers Rare et mieux) */
   const tierShift = (w, tier) => { const k = Math.min(8, Math.max(0, int(tier) - 1)); const v = w.slice(); const take = Math.min(v[0], k); v[0] -= take; v[2] += take * .5; v[3] += take * .35; v[4] += take * .15; return v; };
@@ -689,7 +690,10 @@
     if (core) c.raidCore = 1;
     return c;
   }
-  const craftWeights = (s, core = false) => core ? LOOT.core : LOOT.craft[Math.max(1, lvOf(s, 'forge'))];
+  const craftWeights = (s, core = false) => core === 'legend' ? LOOT.legend : core ? LOOT.core : LOOT.craft[Math.max(1, lvOf(s, 'forge'))];
+  /* 12.56.0 : Légendaire garanti à la Forge (long mais sûr) : 3 Essences de boss du Donjon */
+  const LEGEND_ESS = 3;
+  const legendCost = (slot, type, il) => { const c = craftCost(slot, type, il), L = Math.max(1, int(il)); c.gold = 600 + 10 * L; for (const k of Object.keys(c)) if (k !== 'gold') c[k] = c[k] * 2; c.bossEss = LEGEND_ESS; return c; };
   /* Boutique de la semaine : objets tirés d'une graine (semaine + emplacement), même pour tout le monde au même niveau de Forge */
   function forgeItems(s, week, heroLevel) {
     const F = lvOf(s, 'forge'), n = SHOP_SIZE[F]; if (!n) return [];
@@ -818,7 +822,7 @@
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
     gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
-    sellValue, recycleMats, craftCost, craftWeights, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
+    sellValue, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf, FAM_CAP, EVOLVE_COST, evolveCheck, famEvolve, FAM_POW, FAM_FXM, FAM_SKILL, famStageOf, famSkill, famCombat,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};
 });

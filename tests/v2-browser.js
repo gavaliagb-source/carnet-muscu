@@ -35,7 +35,7 @@ const old = now => ({
       dead: ['raidW', 'tal', 'eq', 'forge'].filter(k => k in S), stones: 'stones' in S.attr, comp: S.comp.own.ours
     }));
     /* 12 séances × 10 séries = 120 éclats + 3 d'encens − 20 dépensés, + 20 rendus (Phase 3.0 : l'arme de record +1 est remboursée) */
-    assert.deepEqual(first.mats, {ore: 123, wood: 0, herb: 0, raidCore: 0, soulStone: 2});
+    assert.deepEqual(first.mats, {ore: 123, wood: 0, herb: 0, raidCore: 0, soulStone: 2, bossEss: 0});
     assert.ok(first.gold >= 900, 'aucun Or perdu (les médailles déjà gagnées peuvent en ajouter au premier lancement)'); assert.equal(first.sessions, 12);
     assert.deepEqual(first.village, {house: 0, forge: 0, alchemy: 0, runes: 0, sanctuary: 0, refuge: 0, monument: 0}, 'tout le monde commence en ruines');
     assert.deepEqual([first.weapon, first.forged, first.bag, first.emblem], ['starter', 0, 1, 'phoenix'], 'arme de départ à la place de l’arme de record');

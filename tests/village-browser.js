@@ -269,7 +269,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await st(page, 'forge', 'craft');
     await page.locator('#vlst [data-act="vl-csel"][data-k="bow"]').click();
     
-    await page.locator('#vlst [data-act="vl-craft"]:not([data-core])').click();
+    await page.locator('#vlst [data-act="vl-craft"]:not([data-core]):not([data-leg])').click();
     await page.locator('#gearit').waitFor();
     const made = await page.evaluate(() => RuneliftV2.itemsOf(S).sort((a, b) => b.it.at - a.it.at)[0].it);
     assert.equal(made.t, 'bow'); assert.equal(made.il, await page.evaluate(() => hunter().lvl));

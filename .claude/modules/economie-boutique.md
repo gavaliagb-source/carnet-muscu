@@ -28,3 +28,6 @@
 
 ## Objets dans les coffres de séance (3.5, 12.30.0)
 - `chestRoll` : en mode Aventure, 1 coffre sur 8 reçoit `gi: 1`. À l'ouverture (`chestOpen`, pas pour un coffre vide après un dé raté), un objet est tiré avec `RuneliftV2.CHEST_GEAR[rareté finale]` et donné par `Gear.give` ; gardé dans `c.gear` (affiché dans le contenu).
+
+## Essence de boss (12.56.0)
+- `S.mats.bossEss` : +1 quand le Boss d'une run du Donjon tombe (`endRun`) ; 3 forgent un Légendaire garanti.

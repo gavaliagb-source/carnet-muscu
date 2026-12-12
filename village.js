@@ -44,7 +44,7 @@ const Village = (() => {
     return se === 'summer' ? t : `${se}-${t}`;
   };
   const layer = (id, l, th = theme()) => THEMES[th].layerPattern.replace('{id}', id).replace('{lvl}', l);
-  const resIc = (k, sz = 16) => ic(RES.find(r => r[0] === k)[1], sz);
+  const resIc = (k, sz = 16) => ic((RES.find(r => r[0] === k) || [k, k === 'bossEss' ? 'flame' : 'gem'])[1], sz);
   /* Mode test : niveau affiché (un nombre pour tous, ou un mélange par bâtiment), jamais enregistré */
   const preview = {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null};
   const MIXES = [
@@ -88,6 +88,7 @@ const Village = (() => {
   function view() {
     css();
     if (!GAME()) return `<div class="card"><p>${T('Le Village fait partie du mode Carnet + Aventure.', 'The Village is part of the Log + Adventure mode.')}</p></div>`;
+    if (typeof firstTip === 'function') firstTip('village'); /* 12.56.0 */
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
     const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
@@ -387,7 +388,8 @@ const Village = (() => {
       <p class="small vlp0">${T('Chances', 'Odds')} : ${odds(V2.craftWeights(S))}</p>
       ${full ? `<p class="small vlp0" style="color:var(--warm)">${T('Ton sac est plein (60) : vends ou recycle des objets.', 'Your bag is full (60): sell or recycle items.')}</p>` : ''}
       <button class="btn block${afford(c0) && !full ? ' primary' : ''}" data-act="vl-craft" ${afford(c0) && !full ? '' : 'disabled'}>${ic('hammer', 16)} ${T('Forger', 'Forge')} · ${costTxt(c0)}</button>
-      <button class="btn block" style="margin-top:6px" data-act="vl-craft" data-core="1" ${afford(c1) && !full ? '' : 'disabled'}>${ic('diamond', 16)} ${T('Épique ou Légendaire', 'Epic or Legendary')} · ${costTxt(c1)}</button>`;
+      <button class="btn block" style="margin-top:6px" data-act="vl-craft" data-core="1" ${afford(c1) && !full ? '' : 'disabled'}>${ic('diamond', 16)} ${T('Épique ou Légendaire', 'Epic or Legendary')} · ${costTxt(c1)}</button>
+      ${(() => { const c2 = V2.legendCost(cs, ct, hl), ok = afford(c2) && !full; return `<button class="btn block" style="margin-top:6px" data-act="vl-craft" data-leg="1" ${ok ? '' : 'disabled'}>${ic('flame', 16)} ${T('Légendaire garanti', 'Guaranteed Legendary')} · ${costTxt(c2)}</button><p class="small muted vlp0" style="margin-top:4px">${T(`Les Essences de boss tombent quand tu bats le Boss d’une run du Donjon (tu en as ${matN('bossEss')}).`, `Boss essences drop when you beat a Dungeon run’s Boss (you have ${matN('bossEss')}).`)}</p>`; })()}`;
     /* Boutique de la semaine */
     const wk = wkKey(new Date()), got = S.fshop && S.fshop.w === wk && Array.isArray(S.fshop.b) ? S.fshop.b : [];
     const shopRows = V2.forgeItems(S, wk, hl).map(({i, it, price}) => {
@@ -600,7 +602,7 @@ const Village = (() => {
       case 'vl-csel': craftSel = k; rePanel('forge'); break;
       case 'vl-craft': {
         if (!lv('forge') || V2.itemsOf(S).length >= V2.BAG_MAX) break;
-        const [cs, ct] = CRAFTS.find(([sl, t]) => (t || sl) === craftSel) || CRAFTS[0], core = !!b.dataset.core, hl = heroLv(), c = V2.craftCost(cs, ct, hl, core);
+        const [cs, ct] = CRAFTS.find(([sl, t]) => (t || sl) === craftSel) || CRAFTS[0], leg = !!b.dataset.leg, core = leg ? 'legend' : !!b.dataset.core, hl = heroLv(), c = leg ? V2.legendCost(cs, ct, hl) : V2.craftCost(cs, ct, hl, core);
         if (!afford(c)) break;
         pay(c); const it = V2.rollItem(Math.random, {slot: cs, type: ct, il: hl, weights: V2.craftWeights(S, core)}), got = Gear.give(it, ['de la Forge', 'from the Forge']);
         try { sfx('hammer'); } catch (e) {} if (it.r >= 3) confetti(60);

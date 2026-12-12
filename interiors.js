@@ -138,6 +138,7 @@ const Interiors = (() => {
     const id = cur().k, P = posts(id);
     if (!P.length) return `<div class="card"><p>${T('Bâtiment inconnu.', 'Unknown building.')}</p></div>`;
     const L = lvOf(id), s = stateOf(L), art = ART[id] && ART[id].s && ART[id].s[s];
+    if (typeof firstTip === 'function') firstTip(isBarn(id) ? 'barnabe' : id); /* 12.56.0 : première visite */
     const lock = p => L < p.need;
     /* Scène large (ar, ex. 16:9) : panoramique qui défile à l'horizontale, zones cliquables (zone) et repères (pos) en % de l'image, lueurs (glow) */
     const A = ART[id] || {}, wide = art && A.ar && A.ar[0] > A.ar[1];

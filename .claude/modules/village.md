@@ -98,3 +98,7 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - 12.48.0 : les 6 pièces (Maison, Forge, Alchimiste, Gemmes, Sanctuaire, Refuge) ont une porte : poste `door` (`EXIT`, ajouté à `POSTS`), zone dans le manifeste, retour au Village.
 - 12.48.2 : Maison, `skills` et `journal` → `Grimoire.open('attr')`.
 - 12.50.0 : Refuge, poste Enclos = `compCard()` (fiche du compagnon) + liste des familiers. Images des pièces en `?v=2` (cache `carnet-img` du service worker).
+
+## Première visite (12.56.0)
+- `firstTip(k)` (`index.html`, textes `TIPS`) : une fenêtre courte la première fois qu'on entre au Village ou dans un lieu (`S.tips`). Appelée par `Village.view` et `Interiors.view`.
+- Forge : Légendaire garanti (`RuneliftV2.legendCost`, 3 `bossEss`), bouton `vl-craft` avec `data-leg`.
