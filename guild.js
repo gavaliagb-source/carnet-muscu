@@ -296,13 +296,15 @@ function r11Go() {
   if (typeof RogueUI !== 'object' || RogueUI.raidOn()) return;
   r11DeckOpen();
 }
+/* 12.59.0 : Runes du deck classées par famille, comme le Grimoire du Donjon */
+const R11_FAM = [['legend', ['Légendaires', 'Legendary']], ['echo', ['Tempo, Écho et Surcharge', 'Tempo, Echo and Overload']], ['crit', ['Critique et Précision', 'Critical and Precision']], ['fort', ['Garde et Contre', 'Guard and Counter']], ['bleed', ['Saignement', 'Bleed']], ['sang', ['Sacrifice et Sang', 'Sacrifice and Blood']], ['alch', ['Alchimie et Reliques', 'Alchemy and Relics']], ['gold', ['Or et universelles', 'Gold and universal']]];
 function r11DeckOpen() {
   const wk = wkKey(new Date()), P = r11Pool(), D = r11Deck(), w = r11Weak(wk), bi = raBossIdx(wk);
   const chip = id => `<button class="btn sm${D.includes(id) ? ' primary' : ''}" style="margin:3px" data-act="r11-rune" data-k="${esc(id)}">${esc(r11RName(id))}</button>`;
   const html = `<div class="row between"><h2 style="margin:0">${T('Expédition de raid', 'Raid expedition')}</h2><button class="btn sm" data-act="close">✕</button></div>
     <p class="small" style="margin:6px 0">${esc(T(...RAID_BOSS[bi]))} · ${T('faible au', 'weak to')} <b>${w[0]}</b>, ${T('résiste aux', 'resists')} <b>${w[1]}</b>.</p>
     <p class="small muted" style="margin:0 0 8px">${T(`Choisis jusqu’à ${RaidDice.DECK_MAX} Runes. Tu affrontes ${RaidDice.WAVES.length} vagues, avec une récompense après chacune, puis le boss pendant ${RaidDice.TURNS} tours. Seuls les dégâts au boss comptent pour la guilde.`, `Pick up to ${RaidDice.DECK_MAX} Runes. You face ${RaidDice.WAVES.length} waves, with a reward after each one, then the boss for ${RaidDice.TURNS} turns. Only boss damage counts for the guild.`)}</p>
-    <div class="small" style="margin:0 0 4px"><b>${T('Ton deck', 'Your deck')} ${D.length}/${RaidDice.DECK_MAX}</b></div>${D.length ? `<div class="small" style="margin:0 0 8px">${D.map(id => `<div style="margin:3px 0"><b>${esc(r11RName(id))}</b> · <span class="muted">${esc(typeof RogueUI === 'object' && RogueUI.runeInfo ? RogueUI.runeInfo(id) : '')}</span></div>`).join('')}</div>` : ''}<div style="max-height:46vh;overflow:auto;margin:0 -3px">${P.map(chip).join('')}</div>
+    <div class="small" style="margin:0 0 4px"><b>${T('Ton deck', 'Your deck')} ${D.length}/${RaidDice.DECK_MAX}</b></div>${D.length ? `<div class="small" style="margin:0 0 8px">${D.map(id => `<div style="margin:3px 0"><b>${esc(r11RName(id))}</b> · <span class="muted">${esc(typeof RogueUI === 'object' && RogueUI.runeInfo ? RogueUI.runeInfo(id) : '')}</span></div>`).join('')}</div>` : ''}<div style="max-height:46vh;overflow:auto;margin:0 -3px">${R11_FAM.map(([k, l]) => { const L = P.filter(id => { try { return (RogueRunes.get(id).arch || 'echo') === k; } catch (e) { return k === 'echo'; } }); return L.length ? `<div class="small" style="margin:8px 3px 2px;color:#d9b77a;letter-spacing:.06em">${esc(T(...l))}</div>${L.map(chip).join('')}` : ''; }).join('')}</div>
     <button class="btn primary block" style="margin-top:10px" data-act="r11-start">${ic('swords', 16)} ${T('Partir · 1 énergie', 'Set out · 1 energy')}</button>`;
   const m = document.querySelector('.modal .r11dk'); if (m) m.innerHTML = html; else modal(`<div class="r11dk">${html}</div>`);
 }

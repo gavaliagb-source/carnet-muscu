@@ -54,3 +54,4 @@ Rapport complet : doc « Runelift : audit complet et plan de match » (Claude Do
 6. Histoire visible (légende à l'arrivée des boss, Sombreval, site de présentation).
 7. Fiabilité et poids (ancien raid, code mort, `index.html` de 2,6 Mo, `cls/`, `comp/`, prix selon l'audit de l'économie).
 8. Sortie Play Store, puis guerre de guilde.
+- 12.59.0 (2026-12-12) : plan d'audit, étapes 1 (objectif guidé, première run simplifiée, notifications après le bilan), 2 (deck par famille, énergie dans le butin), 3 (Compétence de classe montrée), 6 (légende des Boss, Sombreval) et une partie de 4 (onglets à 360 px). Restent : couleur de la marque (propriétaire), images, poids et code mort, Play Store.

@@ -62,6 +62,15 @@ const Village = (() => {
   const busy = {id: ''};
 
   /* ---------- Carte ---------- */
+  /* 12.59.0 : objectif guidé tant que Forge, Refuge et Alchimiste ne sont pas bâtis (ce que coûte le prochain, ce qu'on a déjà) */
+  const GOALS = ['forge', 'refuge', 'alchemy'];
+  function goalBar() {
+    const id = GOALS.find(k => !(lv(k) >= 1)); if (!id) return '';
+    const c = check(id); if (!c) return '';
+    const parts = [['gold', c.cost.gold], ...Object.entries(c.cost.mats)].filter(([, n]) => n > 0)
+      .map(([k, n]) => { const h = Math.min(n, have(k)); return `<span class="${h >= n ? 'ok' : ''}">${resIc(k, 13)}${fmt(h)}/${fmt(n)}</span>`; }).join('');
+    return `<button class="vlgoal${c.ok ? ' ready' : ''}" data-act="vl-open" data-id="${id}"><b>${c.ok ? T(`Tu peux bâtir : ${name(id)}`, `Ready to build: ${name(id)}`) : T(`Objectif : bâtir ${({forge: 'la Forge', refuge: 'le Refuge', alchemy: 'l’Alchimiste'})[id]}`, `Goal: build the ${name(id)}`)}</b><span class="vlgp">${parts}</span></button>`;
+  }
   function resBar() {
     return `<div class="vlres" role="list" aria-label="${T('Ressources', 'Resources')}">${RES.map(([k]) => `<span class="vlr" role="listitem" title="${esc(resName(k))}">${resIc(k, 15)}<b data-vlres="${k}">${fmt(have(k))}</b></span>`).join('')}</div>`;
   }
@@ -93,7 +102,7 @@ const Village = (() => {
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
     const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
-    return `<div class="vlw"><div class="vltop">${resBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div>
+    return `<div class="vlw"><div class="vltop">${resBar()}${goalBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div>
       </div></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
@@ -124,8 +133,8 @@ const Village = (() => {
   }
   /* 12.46.0 : la carte est verrouillée (pas de défilement) ; le contenu de l'ancien onglet Guilde s'ouvre par le bouton Aventure de l'en-tête */
   const header = () => `<button class="hbtn" data-act="go" data-v="guild" aria-label="${T('Aventure', 'Adventure')}">${ic('swords', 22)}</button>` + ib(T('Le Village', 'The Village'), T(
-    'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
-    'Each building has 5 levels. Building costs Gold and materials: forge shards (lifting), wood (cardio) and herbs (stretching, meditation). Levels 4 and 5 also need Raid cores, earned when your guild beats the raid boss. Tap a building to go inside.'));
+    'Chaque bâtiment a 5 niveaux. Construire coûte de l’Or et des matériaux : éclats de forge (musculation), bois (cardio) et herbes (étirements, méditation). Les niveaux 4 et 5 du Monument demandent aussi des Cœurs de raid, gagnés quand ta guilde bat le boss du raid. Touche un bâtiment pour entrer.',
+    'Each building has 5 levels. Building costs Gold and materials: forge shards (lifting), wood (cardio) and herbs (stretching, meditation). Monument levels 4 and 5 also need Raid cores, earned when your guild beats the raid boss. Tap a building to go inside.'));
 
   /* ---------- Ambiance animée (12.22.0, eau affinée en 12.22.1) : un <canvas> léger au-dessus des calques (z 10), sous les repères (z 20) ----------
      Eau en toutes saisons, neige en hiver, feuilles en automne. Coordonnées en fraction de la carte (0 à 1), mesurées sur les scènes (toutes alignées).
@@ -514,7 +523,7 @@ const Village = (() => {
     const dupBox = dup ? `<div class="vlrow wrap"><img src="${compEgg(dup)}" alt="" width="44" height="44"><div class="vlrt"><b>${T('Doublon', 'Duplicate')} : ${esc(T(COMP[dup].s[0], COMP[dup].s[1]))}</b><small>${T('Tu l’as déjà. Vends-le ou donne-le à ton familier de la même espèce.', 'You already have it. Sell it or feed it to your familiar of the same species.')}</small></div><button class="btn sm" data-act="vl-dupsell">+${DUP_GOLD} ${goldIc(12)}</button><button class="btn sm primary" data-act="vl-dupfeed">+${DUP_XP} XP</button></div>` : '';
     const myst = row(`<img src="fam/oeuf.webp" alt="" width="44" height="44">`, T('Œuf mystère', 'Mystery egg'), T('Un familier au hasard parmi les 12. Peut être un doublon.', 'A random familiar among the 12. Can be a duplicate.'), `<button class="btn sm${afford(EGG_MYST) && !dup ? ' primary' : ''}" data-act="vl-eggm" ${afford(EGG_MYST) && !dup ? '' : 'disabled'}>${costTxt(EGG_MYST)}</button>`);
     const pick = missing.map(k => { const p = eggCost(k), ok = afford(p) && !dup; return row(`<img src="${compEgg(k)}" alt="" width="44" height="44">`, esc(T(COMP[k].s[0], COMP[k].s[1])), T('Œuf choisi : tu sais qui va éclore.', 'Chosen egg: you know who will hatch.'), `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-egg" data-k="${k}" ${ok ? '' : 'disabled'}>${costTxt(p)}</button>`); }).join('');
-    return sec(T('Couvoir', 'Hatchery'), `<p class="small muted vlp0">${T('Les nouveaux familiers s’achètent ici, en œuf.', 'New familiars are bought here, as eggs.')}</p>${dupBox}${myst}${pick ? `<details class="vleggs"><summary class="small" style="cursor:pointer;padding:8px 2px"><b>${T(`Œufs choisis (${missing.length})`, `Chosen eggs (${missing.length})`)}</b> <span class="muted">· ${T('400 à 1 000 Or', '400 to 1,000 Gold')}</span></summary>${pick}</details>` : `<p class="small muted vlp0">${T('Tu as déjà tous les familiers.', 'You already have every familiar.')}</p>`}`, 'egg');
+    return sec(T('Couvoir', 'Hatchery'), `<p class="small muted vlp0">${T('Des œufs rapportés des marches de Sombreval. Les nouveaux familiers s’achètent ici.', 'Eggs brought back from the marches of Sombreval. New familiars are bought here.')}</p>${dupBox}${myst}${pick ? `<details class="vleggs"><summary class="small" style="cursor:pointer;padding:8px 2px"><b>${T(`Œufs choisis (${missing.length})`, `Chosen eggs (${missing.length})`)}</b> <span class="muted">· ${T('400 à 1 000 Or', '400 to 1,000 Gold')}</span></summary>${pick}</details>` : `<p class="small muted vlp0">${T('Tu as déjà tous les familiers.', 'You already have every familiar.')}</p>`}`, 'egg');
   }
   function feedFam(k, xp) { try { const F = V2.famSync(S), me = F.list[k]; if (!me) return; const cap = V2.FAM_CAP[me.ev]; me.xp = Math.max(me.xp, Math.min(V2.famXpAt(cap), me.xp + xp)); } catch (e) {} }
   function refuge() {
@@ -742,6 +751,11 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlres{display:flex;gap:4px;justify-content:space-between;padding:7px 8px;background:color-mix(in srgb,#0b0d12 82%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #ffffff14}
 .vldev{margin:0 auto 6px;width:max-content;max-width:calc(100% - 8px);display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px;border-radius:14px;background:rgba(12,14,18,.82);border:1px solid rgba(201,168,106,.35);box-shadow:0 2px 10px rgba(0,0,0,.5)}
 .vldev>div{display:flex;gap:1px;max-width:100%;overflow-x:auto;scrollbar-width:none}.vldevn{font-size:10px;color:#9a917e;padding:2px 6px}.vldev button{border:0;background:none;color:#cfc6b2;font-size:10px;white-space:nowrap;padding:4px 5px;border-radius:999px;display:inline-flex;align-items:center}.vldev button.on{background:var(--accent);color:#111;font-weight:700}
+.vlgoal{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;width:100%;padding:6px 10px;border:0;border-bottom:1px solid #9a744455;background:linear-gradient(180deg,#2e2014ee,#1c130bee);color:#f0dfbf;font:600 12.5px Georgia,'Times New Roman',serif;text-align:left;cursor:pointer}
+.vlgoal b{font-weight:700;color:#f0d49c}.vlgoal.ready{background:linear-gradient(180deg,#8f4a17ee,#5a2a0eee);animation:vlgp 2s ease-in-out infinite}.vlgoal.ready b{color:#fff3d6}
+@keyframes vlgp{50%{box-shadow:inset 0 0 18px #e2833a88}}
+.vlgp{display:inline-flex;gap:8px;font:12px system-ui,sans-serif;color:#d9c7a3}.vlgp span{display:inline-flex;align-items:center;gap:3px}.vlgp .ok{color:#9be07a}
+@media (prefers-reduced-motion:reduce){.vlgoal.ready{animation:none}}
 .vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8}.vlr b{font-variant-numeric:tabular-nums;font-weight:700}.vlr .ico{flex:none;color:#d8c08a}
 .vlmap{position:relative;width:100%;aspect-ratio:1080/1920;overflow:hidden;contain:layout paint;background:#1a1d16}
 .vlmap{aspect-ratio:9/16}
