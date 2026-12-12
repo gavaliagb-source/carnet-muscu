@@ -108,7 +108,7 @@ const Interiors = (() => {
   }
   /* Toucher un lieu : un halo s'allume sur l'objet, dans le décor */
   function halo(z) { const pan = z.closest('.inpan'); if (!pan) return; const h = document.createElement('i'); h.className = 'inhalo'; h.style.cssText = `left:${parseFloat(z.style.left) + parseFloat(z.style.width) / 2}%;top:${parseFloat(z.style.top) + parseFloat(z.style.height) / 2}%;width:${Math.max(parseFloat(z.style.width), parseFloat(z.style.height) * .5625) * 1.1}%`; pan.appendChild(h); setTimeout(() => h.remove(), 900); }
-  if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => { const z = e.target && e.target.closest && e.target.closest('.inzone, .inpan .inpin'); if (!z) return; const k = z.dataset.k, zone = z.classList.contains('inzone') ? z : z.closest('.inpan').querySelector(`.inzone[data-k="${k}"]`); if (zone) halo(zone); }, {passive: true});
+  /* 12.45.1 : halo au toucher retiré (choix du propriétaire) ; halo() reste disponible */
   /* Pastille sur un poste (nouveaux messages du chat de guilde) */
   const BADGE = {monument: {board: () => { try { return S.guild && typeof gcUnread === 'function' ? gcUnread() : 0; } catch (e) { return 0; } }}};
   /* Lueurs d'état sur la scène : '' (rien), 'on' (braise), 'brk' (boss brisé) */
