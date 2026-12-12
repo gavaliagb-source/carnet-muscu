@@ -4,7 +4,7 @@ Appli de musculation + jeu de rôle (PWA statique, GitHub Pages). Tout l'écran 
 Aucun domaine n'a son dossier : les fiches sont dans `.claude/modules/`.
 
 ## Règles de travail automatiques (sans que le propriétaire le demande)
-1. **Avant de coder** : lis `STATUS.md`, puis seulement la fiche du domaine touché (pas les autres).
+1. **Avant de coder** : lis `STATUS.md`, puis seulement la fiche du domaine touché (pas les autres). Pour tout ce qui touche au jeu, lis aussi `.claude/plan-revue-2026-12-12.md` (décisions du propriétaire, elles passent avant les fiches).
 2. **Règle permanente : à chaque modification ou déploiement, mets toujours à jour `STATUS.md` avant de conclure, sans attendre qu'on le demande** (version, ligne du domaine, En cours, Prochaines étapes), et inclus-le dans le même commit. Remplace les vieilles infos : le fichier reste sous 80 lignes.
 3. **Si tu ajoutes, changes ou retires un lien entre deux domaines** (pont, donnée partagée, récompense croisée) **ou les fichiers clés d'un module** : mets à jour « Ponts transversaux » ci-dessous et les fiches concernées avant de clore ta réponse.
 

@@ -1,0 +1,36 @@
+# Revue du plan de match (2026-12-12), décisions du propriétaire
+
+1. Séances → jeu : seulement des récompenses. Gardés : XP et matériaux, Clé de Donjon, coffre de séance, énergie du raid.
+2. Quêtes du jour : une quête de séance + une quête de jeu (Donjon, raid, Forge…) chaque jour.
+3. Maîtrise de classe (titre + aura, prestige seulement) : monte avec les combats du jeu (victoires au Donjon, assauts de raid joués avec la classe), plus avec le style d'entraînement.
+4. Changer de classe : quand on veut, gratuit. Chaque classe garde ses points.
+5. Niveaux : niveau du joueur + niveau propre à chaque classe (XP gagnée en la jouant) + niveau de chaque familier. Les autres (classements, guilde, amis) voient seulement le niveau du joueur.
+6. Pierre d'âme : retirer des points d'une classe et les placer sur une autre.
+7. Les 10 classes au choix dès le début (plus d'évolution au niveau 20).
+8. Choix de la classe dès le début (plus de déblocage par niveau).
+9. Forge, raid et autres : débloqués par les matériaux (construction au Village), pas par le niveau.
+10. Prestige : retiré. Niveau du joueur sans limite, paliers cosmétiques après 100 (titres, cadres, auras).
+11. Points d'attribut : placés par le joueur (plus de placement automatique).
+12. Pouvoir de la semaine : retiré.
+13. Classe libre, sans suggestion d'après les séances ; descriptions de classe en termes de combat ; plus de bonus de 25 % d'XP ; plus de quêtes orientées par la classe ; talents sans bonus d'XP selon le type de séance.
+14. Nouveaux familiers : seulement par achat d'un œuf au Refuge (matériaux et Or) ; plus d'œuf à la forme dorée.
+15. Œufs au Refuge : œufs choisis à différents prix + un œuf aléatoire moins cher, qui peut donner un doublon ; les doublons se vendent.
+16. Doublon de familier : au choix, vendre contre de l'Or ou nourrir le familier de la même espèce (beaucoup d'XP).
+17. Éveil des familiers : gardé tel quel (rituel au Refuge niv. 10 et 20, herbes + Or + Cœur de raid ; doré au niv. 30).
+18. Bâtiments du Village : Or + matériaux ; Cœurs de raid demandés seulement pour le Monument (bâtiment de guilde).
+19. Or : équilibré, moitié séances (coffres, quêtes), moitié jeu (Donjon, raid, ventes). Audit des chiffres en Phase 8.
+20. Matériaux : chaque séance donne les 3 (beaucoup de sa spécialité, un peu des autres) ; le Donjon et le raid en donnent un peu aussi. Personne n'est bloqué faute de faire une activité.
+21. Donjon : 1 Clé par run, Clés gagnées par les séances ; gardé tel quel.
+22. Ordre : ces règles se font tout de suite, avant de finir la Phase 6.
+23. Équipement : parfait comme ça (toutes les couches gardées).
+24. Équipement et classes : un seul sac partagé ; chaque classe garde ce qu'elle a équipé et le remet en changeant de classe.
+25. Meilleurs objets : les deux voies, butin aléatoire (Donjon, raid) ou fabrication à la Forge (longue mais sûre, matériaux rares).
+26. Matériau rare pour forger un Légendaire : butin des boss du Donjon seulement.
+27. Donjon : rien à changer ; ajustements après les tests du propriétaire.
+28. Raid : l'assaut de 3 tours n'est pas assez jouable. Remplacé par l'Expédition de raid : deck de Runes débloquées (ex. 6) + équipement avant ; boss de la semaine avec faiblesses et résistances ; 1 énergie = 4 vagues de plus en plus fortes avec choix de récompense entre les vagues (Rune, soin, face), puis le boss ; dégâts retirés de la vie commune du boss de guilde ; Posture partagée et relais gardés ; partie de 3 à 5 min. Pas de coop en direct (coût Firebase).
+29. Raid réservé aux guildes : pas de raid solo (pousse à rejoindre une guilde).
+30. Guilde (rôles, demandes, Monument de guilde, chat, classement) : rien à changer.
+31. Guerre de guilde : gardée, après que l'Expédition de raid soit faite et testée.
+32. Accueil des nouveaux : découverte au fil du jeu, chaque lieu s'explique la première fois qu'on y entre (pas de visite guidée au début).
+33. Phase 8 : seulement l'audit de l'économie (prix et gains simulés). Mode difficile et codex retirés du plan ; Prestige retiré (point 10).
+34. Ordre validé : 1) nouvelles règles (classes, niveaux, familiers, matériaux, quêtes) ; 2) Expédition de raid ; 3) fin de la Phase 6 (illustrations) ; 4) accueil au fil du jeu ; 5) audit de l'économie ; 6) passe fiabilité ; 7) sortie Play Store ; 8) guerre de guilde.
