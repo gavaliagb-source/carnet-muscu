@@ -117,3 +117,8 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Toucher une ressource de la bourse (`vl-res`, `resInfo`, `RES_HOW`) : ce que c'est et d'où elle vient.
 - Pastilles : `BADGE` dans `interiors.js` (nouveau stock de la semaine tant que l'étal n'est pas ouvert : `S.seenWk['forge.shop'|'runes.shop'|'barnabe.rare']`, étal de Barnabé `S.shopSeen`, rituel d'éveil prêt, chat de guilde) ; `Interiors.todo(id)` → point rouge `.vldot` sur le repère de la carte.
 
+## Bouton Donjon, sorties, fenêtres (12.63.0)
+- Carte : bouton `.vlplay` (`playBtn`, action `rogue`) en bas à gauche, lit `RogueUI.status()` (`lock`, `run`, `keys`) ; doré et animé quand on peut jouer.
+- Intérieurs sans poste `door` (Barnabé, Monument) : bouton Sortir (`in-exit`) dans la barre du bas.
+- Toutes les fenêtres ouvertes depuis un écran du jeu prennent la peau bois et braise (`body.gmskin .modal .sheet`, étal de Barnabé `#shopm` compris).
+

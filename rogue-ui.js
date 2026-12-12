@@ -1935,7 +1935,7 @@ const RogueUI = (() => {
     try {
       if (!GAME()) return '';
       const G = st(), r = G.run, lvl = hunter().lvl;
-      const line = lvl < UNLOCK_LV ? t(`Se débloque au niveau ${UNLOCK_LV}`, `Unlocks at level ${UNLOCK_LV}`) : r ? t(`Run en cours · étage ${r.floor || 1}`, `Run in progress · floor ${r.floor || 1}`) : t(`${G.keys} Clé${G.keys > 1 ? 's' : ''} · 6 étages, un Boss, des Runes à combiner`, `${G.keys} Key${G.keys === 1 ? '' : 's'} · 6 floors, a Boss, Runes to combine`);
+      const line = lvl < UNLOCK_LV ? t(`Se débloque au niveau ${UNLOCK_LV}`, `Unlocks at level ${UNLOCK_LV}`) : r ? t(`Run en cours · étage ${r.floor || 1}`, `Run in progress · floor ${r.floor || 1}`) : t(`${+G.keys || 0} Clé${G.keys > 1 ? 's' : ''} · 6 étages, un Boss, des Runes à combiner`, `${+G.keys || 0} Key${G.keys === 1 ? '' : 's'} · 6 floors, a Boss, Runes to combine`);
       return `<div class="card sysw gwin gsum2 grogue" data-act="rogue" role="button"><div class="ghd"><span class="sysh gsh">[ ${t('DONJON', 'DUNGEON')} ]</span><small></small><span class="chev">${CHEV}</span></div>
         <div class="row" style="gap:12px;align-items:center">${sTile('gem', '#c084fc', 22)}<small class="muted" style="flex:1">${line}</small></div></div>`;
     } catch (e) { return ''; }
@@ -2690,7 +2690,9 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
     document.head.appendChild(s);
   }
 
-  return {runeInfo: id => { try { return runeText({id}); } catch (e) { return ''; } }, raidStart, raidEnd, raidRecover, raidOn, open, close, onWorkout, onActivity, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _sheet: () => sheet(), _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
+  /* 12.63.0 : état du Donjon pour le bouton « Donjon » de la carte du Village */
+  const status = () => { try { const G = st(), lvl = hunter().lvl; return {lock: lvl < UNLOCK_LV ? UNLOCK_LV : 0, run: G.run ? (G.run.floor || 1) : 0, keys: +G.keys || 0}; } catch (e) { return {lock: 0, run: 0, keys: 0}; } };
+  return {status, runeInfo: id => { try { return runeText({id}); } catch (e) { return ''; } }, raidStart, raidEnd, raidRecover, raidOn, open, close, onWorkout, onActivity, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _sheet: () => sheet(), _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
 })();
 function rogueKey(session, quiet) { try { RogueUI.onWorkout(session, quiet); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }

@@ -122,6 +122,15 @@ const Village = (() => {
     return `<button class="vltok fam${k.st < 0 ? ' egg' : ''}" data-act="${k.ready ? 'comp-choose' : 'comp-info'}" style="left:57%;top:77%" aria-label="${esc(k.name)}"><img src="${k.img}" alt="" draggable="false" decoding="async"></button>`; };
   /* Tout ce qui était dans l'onglet Guilde (statut, Donjon, raid, guilde, quêtes, familier, classement, collection) s'affiche sous la carte */
   const hub = () => { if (typeof vGuild !== 'function') return ''; try { return `<div class="vlhub">${vGuild()}</div>`; } catch (e) { return ''; } };
+  /* 12.63.0 : le bouton « jouer » des jeux mobiles, toujours sous le pouce : Donjon (Clés, run en cours) */
+  function playBtn() {
+    try {
+      if (demoOn() || typeof RogueUI !== 'object' || !RogueUI.status) return '';
+      const d = RogueUI.status(), go = !d.lock && (d.run || d.keys > 0);
+      const sub = d.lock ? T(`Niveau ${d.lock}`, `Level ${d.lock}`) : d.run ? T(`Reprendre · étage ${d.run}`, `Resume · floor ${d.run}`) : d.keys ? T(`${d.keys} Clé${d.keys > 1 ? 's' : ''}`, `${d.keys} Key${d.keys === 1 ? '' : 's'}`) : T('1 Clé par séance', '1 Key per workout');
+      return `<button class="vlplay${go ? ' go' : ''}" data-act="rogue" aria-label="${T('Donjon', 'Dungeon')}, ${sub}">${ic(d.lock ? 'lock' : 'swords', 22)}<span><b>${T('Donjon', 'Dungeon')}</b><small>${sub}</small></span></button>`;
+    } catch (e) { return ''; }
+  }
   /* 12.62.0 : point rouge sur un lieu où quelque chose attend (nouveau stock, rituel prêt, message de guilde) */
   const todoDot = id => { try { return !demoOn() && typeof Interiors === 'object' && Interiors.todo(id) ? '<span class="vldot"></span>' : ''; } catch (e) { return ''; } };
   const barnPin = () => `<button class="vlpin barn" data-act="vl-open" data-id="barnabe" style="left:50%;top:84%" aria-label="${T('Étal de Barnabé', 'Barnabé’s stall')}"><b>Barnabé</b><i>${ic('store', 10)} ${T('Étal', 'Stall')}</i>${todoDot('barnabe')}</button>`;
@@ -133,7 +142,7 @@ const Village = (() => {
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
     const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
-    return `<div class="vlw"><div class="vltop">${resBar()}${goalBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div>
+    return `<div class="vlw"><div class="vltop">${resBar()}${goalBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div>${playBtn()}
       </div></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
@@ -810,6 +819,10 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlpin::after{content:'';position:absolute;inset:-10px -6px}
 .vlpin b{font-weight:600}.vlpin i{font-style:normal;color:#d8c08a;display:inline-flex;align-items:center;gap:3px}
 .vlpin.ruin{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}.vlpin.ruin i{color:var(--accent)}
+.vlplay{position:absolute;left:10px;bottom:10px;z-index:60;display:flex;align-items:center;gap:9px;padding:9px 16px 9px 12px;border-radius:14px;border:1px solid #c9a86a88;background:linear-gradient(180deg,#2e2014f2,#1a120bf2);color:#f0dfbf;box-shadow:0 6px 18px #000b,inset 0 1px 0 #ffffff1a;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vlplay b{display:block;font:700 15px Georgia,'Times New Roman',serif;letter-spacing:.3px}.vlplay small{display:block;font-size:11.5px;color:#cdb689}.vlplay .ico{flex:none;color:#e2a24c}
+.vlplay.go{border-color:#f0b860;background:linear-gradient(180deg,#e0963c,#b0621f);color:#1d1006;animation:vlplayG 2.4s ease-in-out infinite}.vlplay.go small{color:#3a2208}.vlplay.go .ico{color:#1d1006}.vlplay:active{transform:scale(.97)}
+@keyframes vlplayG{50%{box-shadow:0 6px 22px #000b,0 0 18px 2px #f0a04a88,inset 0 1px 0 #ffffff33}}@media (prefers-reduced-motion:reduce){.vlplay.go{animation:none}}
 .vlpin .vldot{width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 1.5px #16110b}
 .vlpin .vlup{width:7px;height:7px;border-radius:50%;background:#ffd27a;box-shadow:0 0 6px 1px #ffb347;animation:vlpulse 1.6s ease-in-out infinite}
 @keyframes vlpulse{50%{transform:scale(1.35);box-shadow:0 0 10px 3px #ffb347}}
