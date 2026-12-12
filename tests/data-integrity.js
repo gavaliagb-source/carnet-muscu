@@ -224,7 +224,7 @@ async function syncBetweenDevices(browser) {
 
     await pc.evaluate(() => fakeAct('at-cls', {k: 'g'}));
     await pc.locator('[data-askc="1"]').click();
-    await pc.locator('.modal .atcls').waitFor();
+    await pc.locator('#app .grbook, .modal .atcls').first().waitFor(); /* 12.47.0 : le grimoire remplace la fenêtre */
     const selected = await pc.evaluate(name => {
       closeAll(); shopOpen(); closeAll();
       fakeAct('side-set', {n: name, v: 1});
