@@ -106,3 +106,8 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 ## Ambiances sonores (12.60.0)
 - `Amb` dans `index.html` (liste de lecture depuis 12.60.3) : une seule musique pour la carte, tous les intérieurs et les écrans de `GM_SKIN` (grimoire, Aventure…), les 9 pistes de `assets/amb/` (`LIST`, noms des morceaux) en ordre mélangé, fondu croisé de 4 s (`XF`), suivante créée 30 s avant la fin (`PRE`), une seule piste chargée à la fois. Pause en fondu hors du jeu, en arrière-plan et au Donjon, reprise au même endroit. Volume `S.settings.musicVol` (partagé avec le Donjon) par un gain Web Audio (iPhone). Bouton `amb-tog` = panneau Son (`Amb.panel`, 12.60.4). Tests : `Amb._state()` (`live`, `track`, `vol`, `gain`, `skip()`).
 - Maison (12.60.4) : Table des talents → `Grimoire.open('class')` (talents), lutrin Grimoire du héros → `Grimoire.open('attr')` (attributs).
+
+## Bourse et postes fermés (12.61.0)
+- `Village.resBar()` (Or et matériaux, `data-vlres`) s'affiche aussi en haut de chaque intérieur (`.inwal`) et, collée en haut, dans chaque panneau de poste (`.instk`). `Village.resSync()` met tous les compteurs à jour (rebond vert ou rouge) ; appelé par `rePanel`.
+- `Interiors.station` : un poste fermé (bâtiment non construit ou niveau trop bas) ouvre une fiche `lockBody` (rôle, raison, coût `Village.costRows`, bouton `vl-up`) ; jamais de panneau vide, même en mode test. Repères fermés : icône cadenas.
+- Barnabé : la scène s'ouvre sur l'étal (`start` 0,2 dans le manifeste).

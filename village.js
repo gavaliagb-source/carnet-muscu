@@ -71,6 +71,12 @@ const Village = (() => {
       .map(([k, n]) => { const h = Math.min(n, have(k)); return `<span class="${h >= n ? 'ok' : ''}">${resIc(k, 13)}${fmt(h)}/${fmt(n)}</span>`; }).join('');
     return `<button class="vlgoal${c.ok ? ' ready' : ''}" data-act="vl-open" data-id="${id}"><b>${c.ok ? T(`Tu peux bâtir : ${name(id)}`, `Ready to build: ${name(id)}`) : T(`Objectif : bâtir ${({forge: 'la Forge', refuge: 'le Refuge', alchemy: 'l’Alchimiste'})[id]}`, `Goal: build the ${name(id)}`)}</b><span class="vlgp">${parts}</span></button>`;
   }
+  /* 12.61.0 : la bourse se met à jour partout (carte, intérieurs, panneaux) ; un chiffre qui change fait un petit rebond, rouge s'il baisse */
+  function resSync() {
+    document.querySelectorAll('[data-vlres]').forEach(b => { const t = fmt(have(b.dataset.vlres)); if (b.textContent === t) return;
+      const down = (+String(t).replace(/\D/g, '') || 0) < (+b.textContent.replace(/\D/g, '') || 0); b.textContent = t;
+      const p = b.parentElement; if (p) { p.classList.remove('up', 'dn'); void p.offsetWidth; p.classList.add(down ? 'dn' : 'up'); setTimeout(() => p.classList.remove('up', 'dn'), 700); } });
+  }
   function resBar() {
     return `<div class="vlres" role="list" aria-label="${T('Ressources', 'Resources')}">${RES.map(([k]) => `<span class="vlr" role="listitem" title="${esc(resName(k))}">${resIc(k, 15)}<b data-vlres="${k}">${fmt(have(k))}</b></span>`).join('')}</div>`;
   }
@@ -304,7 +310,7 @@ const Village = (() => {
         if (nu.complete) show(); else { nu.onload = show; nu.onerror = show; }
       } else if (old) old.remove();
       const tg = document.querySelector(`#app .vlpin[data-tag="${id}"]`); if (tg) { tg.classList.remove('ruin', 'up'); const i = tg.querySelector('i'); if (i) i.textContent = T(`Niv. ${L}`, `Lv. ${L}`); const u = tg.querySelector('.vlup'); if (u) u.remove(); }
-      document.querySelectorAll('#app [data-vlres]').forEach(b => { b.textContent = fmt(have(b.dataset.vlres)); });
+      resSync();
       setTimeout(done, 950);
     }, 1600);
   }
@@ -327,8 +333,8 @@ const Village = (() => {
     const st = document.getElementById('vlst'), el = document.getElementById('vlp');
     if (st) { const box = st.querySelector('[data-vlin]'); if (box) { box.innerHTML = station(box.dataset.vlin, box.dataset.st); try { iconize(box); } catch (e) {} } }
     else if (el) { el.innerHTML = panel(id); try { iconize(el); } catch (e) {} }
-    if (cur().v === 'vint') { const y = scrollY; render(); window.scrollTo(0, y); }
-    if (cur().v === 'village') { document.querySelectorAll('#app [data-vlres]').forEach(b => { b.textContent = fmt(have(b.dataset.vlres)); }); } }
+    if (cur().v === 'vint') { const y = scrollY, was = {}; document.querySelectorAll('#app [data-vlres]').forEach(b => { was[b.dataset.vlres] = b.textContent; }); render(); window.scrollTo(0, y); document.querySelectorAll('#app [data-vlres]').forEach(b => { if (was[b.dataset.vlres] != null) b.textContent = was[b.dataset.vlres]; }); }
+    resSync(); }
   function panel(id) {
     const L = lv(id), c = check(id);
     const top = `<div class="vlhd">${ic(ICON[id], 22)}<h2>${esc(name(id))} <span class="vllv">${T(`Niv. ${L}`, `Lv. ${L}`)}</span></h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
@@ -756,7 +762,9 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 @keyframes vlgp{50%{box-shadow:inset 0 0 18px #e2833a88}}
 .vlgp{display:inline-flex;gap:8px;font:12px system-ui,sans-serif;color:#d9c7a3}.vlgp span{display:inline-flex;align-items:center;gap:3px}.vlgp .ok{color:#9be07a}
 @media (prefers-reduced-motion:reduce){.vlgoal.ready{animation:none}}
-.vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8}.vlr b{font-variant-numeric:tabular-nums;font-weight:700}.vlr .ico{flex:none;color:#d8c08a}
+.vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8;transition:color .3s}.vlr.up{animation:vlrUp .6s ease-out}.vlr.dn{animation:vlrDn .6s ease-out}
+@keyframes vlrUp{30%{transform:scale(1.22);color:#9be28a}}@keyframes vlrDn{30%{transform:scale(1.22);color:#ff8f7a}}
+@media (prefers-reduced-motion:reduce){.vlr.up,.vlr.dn{animation:none}}.vlr b{font-variant-numeric:tabular-nums;font-weight:700}.vlr .ico{flex:none;color:#d8c08a}
 .vlmap{position:relative;width:100%;aspect-ratio:1080/1920;overflow:hidden;contain:layout paint;background:#1a1d16}
 .vlmap{aspect-ratio:9/16}
 .vlchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.vlchips button{display:inline-flex;align-items:center;gap:4px;border:1px solid #ffffff22;background:none;color:inherit;border-radius:999px;padding:6px 10px;font-size:12.5px}.vlchips button.on{background:var(--accent);color:#111;font-weight:700;border-color:transparent}
@@ -818,5 +826,5 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, css, station, BUILD_FN, panel, img, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, css, station, resBar, resSync, costRows, BUILD_FN, panel, img, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();

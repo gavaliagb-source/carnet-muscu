@@ -234,7 +234,12 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await open(page, 'forge');
     assert.equal(await page.locator('#app :is(.intile,.inzone).off[data-k="recycle"]').count(), 1);
     await page.locator('#app :is(.intile,.inzone)[data-k="recycle"]').click();
-    assert.equal(await page.locator('#vlst').count(), 0, 'pas de panneau pour un poste verrouillé');
+    /* 12.61.0 : une fiche « fermé » (raison, coût, bouton) avec la bourse, jamais le contenu du poste ni un panneau vide */
+    assert.equal(await page.locator('#vlst .inlock').count(), 1, 'fiche du poste verrouillé');
+    assert.equal(await page.locator('#vlst [data-vlin]').count(), 0, 'pas de contenu pour un poste verrouillé');
+    assert.equal(await page.locator('#vlst [data-vlres="gold"]').count(), 1, 'bourse dans le panneau');
+    assert.equal(await page.locator('#vlst [data-act="vl-up"]').count(), 1, 'bouton pour améliorer');
+    await page.evaluate(() => { let n = 9; while (modals.length && n--) closeModal(); });
     await page.evaluate(() => { S.village.forge = 4; });
 
     /* Forge (Phase 3) : boutique de la semaine, amélioration, fabrication (normale et avec un Cœur de raid), recyclage ; écran Équipement */

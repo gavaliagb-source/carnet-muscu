@@ -144,11 +144,11 @@ const Interiors = (() => {
     const A = ART[id] || {}, wide = art && A.ar && A.ar[0] > A.ar[1];
     if (wide) {
       const zones = P.map(p => { const z = (A.zone || {})[p.k]; return z ? `<button class="inzone${lock(p) ? ' off' : ''}" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}"></button>` : ''; }).join('');
-      const pins = P.map(p => { const xy = (A.pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" tabindex="-1" aria-hidden="true">${ic(p.icon, 13)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('');
+      const pins = P.map(p => { const xy = (A.pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" tabindex="-1" aria-hidden="true">${ic(lock(p) ? 'lock' : p.icon, 13)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('');
       const glows = Object.entries(A.glow || {}).map(([k, g]) => { const c = (GLOW[id] || {})[k], st = c ? c() : 'on'; /* sans règle : lueur d'ambiance (feu, braises) */ const h = (g[0] * 7 + g[1] * 13) % 10; return st ? `<i class="inglow ${st}" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}%;--d1:${(2.3 + h * .37).toFixed(2)}s;--d2:${(1.1 + h * .21).toFixed(2)}s;--dl:-${h * .4}s"></i>` : ''; }).join('');
       let up2 = ''; if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up2 = `<button class="btn sm inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 14)} ${L ? T(`Niveau ${c.next}`, `Level ${c.next}`) : T('Construire', 'Build')}</button>`; }
       requestAnimationFrame(() => { ambStart(A.fx); const sc = document.querySelector('#app .inscene'); if (sc && !sc.dataset.set) { sc.dataset.set = 1; sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * (A.start == null ? .5 : A.start); } });
-      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${A.fx && fxOk() ? '<canvas class="infx" aria-hidden="true"></canvas>' : ''}${zones}${pins}</div></div><div class="inbar"><p class="inhint">${ic('hand', 13)} ${T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}</p>${S.settings.lab ? `<button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}${up2}</div></div>`;
+      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inwal">${Village.resBar()}</div><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${A.fx && fxOk() ? '<canvas class="infx" aria-hidden="true"></canvas>' : ''}${zones}${pins}</div></div><div class="inbar"><p class="inhint">${ic('hand', 13)} ${T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}</p>${S.settings.lab ? `<button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}${up2}</div></div>`;
     }
     const head = art
       ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('')}</div>`
@@ -156,15 +156,23 @@ const Interiors = (() => {
     let up = '';
     if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up = `<button class="btn block inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`) : T('Construire ce bâtiment', 'Build this building')}</button>`; }
     const tiles = P.map(p => `<button class="intile${lock(p) ? ' off' : ''}" data-act="in-st" data-b="${id}" data-k="${p.k}">${ic(p.icon, 22)}<b>${esc(T(...p.n))}</b><small>${esc(T(...p.d))}</small>${badge(id, p.k)}${lock(p) ? `<i>${ic('lock', 11)} ${L ? T(`Niv. ${p.need}`, `Lv. ${p.need}`) : T('À construire', 'To build')}</i>` : ''}</button>`).join('');
-    return `<div class="intw" data-b="${id}" data-s="${s}">${head}${up}<div class="intiles">${tiles}</div></div>`;
+    return `<div class="intw" data-b="${id}" data-s="${s}">${Village.resBar()}${head}${up}<div class="intiles">${tiles}</div></div>`;
   }
   /* Panneau du bas d'un poste */
   function station(id, k) {
     const p = posts(id).find(x => x.k === k); if (!p) return;
-    if (!open(id, k) && !(S.settings && S.settings.lab)) { toast(lvOf(id) ? T(`Ce poste s’ouvre au niveau ${p.need}.`, `This station opens at level ${p.need}.`) : T('Construis d’abord ce bâtiment.', 'Build this building first.')); return; }
-    if (p.fn) { p.fn(); return; }
-    Village.css(); closeAll();
-const sh = modal(`<div class="vlhd">${ic(p.icon, 22)}<h2>${esc(T(...p.n))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><div class="vlin" data-vlin="${id}" data-st="${k}">${Village.station(id, k)}</div>`, {id: 'vlst'}); if (ART[id] && ART[id].ar && sh && sh.firstChild) sh.firstChild.classList.add('parch');
+    /* 12.61.0 : un poste fermé ouvre une fiche (à quoi il sert, ce qu'il faut, le coût, le bouton) au lieu d'un message ou d'un panneau vide */
+    const body = !p.fn ? Village.station(id, k) : '', shut = !open(id, k) && !(S.settings && S.settings.lab && (p.fn || body));
+    if (p.fn && !shut) { p.fn(); return; }
+    Village.css(); css(); closeAll();
+    const hd = `<div class="instk"><div class="vlhd">${ic(shut ? 'lock' : p.icon, 22)}<h2>${esc(T(...p.n))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>${Village.resBar()}</div>`;
+    const sh = modal(hd + (shut ? lockBody(id, p) : `<div class="vlin" data-vlin="${id}" data-st="${k}">${body || `<p class="muted inempty">${T('Rien à faire ici pour l’instant.', 'Nothing to do here for now.')}</p>`}</div>`), {id: 'vlst'}); if (ART[id] && ART[id].ar && sh && sh.firstChild) sh.firstChild.classList.add('parch');
+  }
+  function lockBody(id, p) {
+    const L = lvOf(id), c = isBarn(id) ? null : Village.check(id), nm = esc(nameOf(id));
+    const why = L ? T(`Ce poste s’ouvre au niveau ${p.need} : ${nm} est au niveau ${L}.`, `This station opens at level ${p.need}: ${nm} is level ${L}.`) : T('Ce bâtiment n’est pas encore construit. Construis-le pour ouvrir ce poste.', 'This building is not built yet. Build it to open this station.');
+    const cost = c && !c.maxed ? `<h3 class="vlh3">${L ? T(`Coût du niveau ${c.next}`, `Level ${c.next} cost`) : T('Coût de construction', 'Building cost')}</h3>${Village.costRows(c.cost)}<button class="btn block${c.ok ? ' primary' : ''}" style="margin-top:12px" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Améliorer au niveau ${c.next}`, `Upgrade to level ${c.next}`) : T('Construire', 'Build')}</button>` : '';
+    return `<div class="inlock"><span class="inlki">${ic(p.icon, 30)}</span><b>${esc(T(...p.d))}</b><p class="muted">${why}</p></div>${cost}`;
   }
   function act(a, b) {
     if (a === 'in-st') station(b.dataset.b, b.dataset.k);
@@ -205,6 +213,9 @@ html:has(.intw.wide) body,#app:has(.intw.wide){padding-bottom:0!important;margin
 .inglow.brk{background:radial-gradient(closest-side,#ff3b2f99,#ff6a1f33 55%,transparent);animation-duration:1.4s}
 @keyframes inEmb{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.96)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.inglow,.inglow::after,.inhalo{animation:none}.inhalo{display:none}}
+.inwal{position:absolute;left:0;right:0;top:0;z-index:5}.inwal .vlres{background:#16110be6;border-bottom:1px solid #c9a86a44}
+.instk{position:sticky;top:-16px;z-index:6;margin:-16px -16px 10px;padding:14px 16px 0;background:inherit;border-radius:18px 18px 0 0}.instk .vlhd{margin-bottom:8px}.instk .vlres{margin:0 -16px;padding:7px 14px;background:#0006;border-top:1px solid #c9a86a33;border-bottom:1px solid #c9a86a33}
+.inlock{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 8px 6px}.inlock b{font-size:15px}.inlock p{margin:0;font-size:13.5px;line-height:1.4}.inlki{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#c9a86a1f;border:1px solid #c9a86a55;color:#e6c88f}.inempty{text-align:center;padding:18px 0}
 .inbar{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;display:flex;align-items:center;gap:8px;pointer-events:none}
 .inbar > *{pointer-events:auto}
 .inhint{margin:0;flex:1;min-width:0;font-size:11.5px;color:#e8dcc4;display:flex;gap:5px;align-items:center;text-shadow:0 1px 3px #000;animation:inHint 6s ease forwards}
