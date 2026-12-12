@@ -72,5 +72,403 @@
     16
    ]
   }
+ },
+ "house": {
+  "s": [
+   "assets/village/interiors/house.webp",
+   "assets/village/interiors/house.webp",
+   "assets/village/interiors/house.webp",
+   "assets/village/interiors/house.webp"
+  ],
+  "ar": [
+   16,
+   9
+  ],
+  "start": 0.5,
+  "zone": {
+   "mirror": [
+    5,
+    34,
+    13,
+    46
+   ],
+   "skills": [
+    27,
+    56,
+    24,
+    26
+   ],
+   "journal": [
+    52,
+    46,
+    11,
+    32
+   ],
+   "gear": [
+    67,
+    40,
+    11,
+    36
+   ],
+   "builds": [
+    47,
+    28,
+    19,
+    16
+   ],
+   "storage": [
+    75,
+    64,
+    21,
+    30
+   ],
+   "trophies": [
+    80,
+    12,
+    19,
+    44
+   ]
+  },
+  "pos": {
+   "mirror": [
+    11,
+    33
+   ],
+   "skills": [
+    38,
+    56
+   ],
+   "journal": [
+    57,
+    46
+   ],
+   "gear": [
+    73,
+    40
+   ],
+   "builds": [
+    56,
+    28
+   ],
+   "storage": [
+    85,
+    64
+   ],
+   "trophies": [
+    89,
+    14
+   ]
+  },
+  "glow": {
+   "hearth": [
+    26,
+    62,
+    10
+   ]
+  }
+ },
+ "forge": {
+  "s": [
+   "assets/village/interiors/forge.webp",
+   "assets/village/interiors/forge.webp",
+   "assets/village/interiors/forge.webp",
+   "assets/village/interiors/forge.webp"
+  ],
+  "ar": [
+   16,
+   9
+  ],
+  "start": 0.5,
+  "zone": {
+   "upgrade": [
+    42,
+    56,
+    17,
+    38
+   ],
+   "craft": [
+    4,
+    54,
+    32,
+    28
+   ],
+   "shop": [
+    66,
+    30,
+    30,
+    46
+   ],
+   "recycle": [
+    33,
+    26,
+    16,
+    28
+   ]
+  },
+  "pos": {
+   "upgrade": [
+    50,
+    57
+   ],
+   "craft": [
+    20,
+    55
+   ],
+   "shop": [
+    80,
+    32
+   ],
+   "recycle": [
+    40,
+    27
+   ]
+  },
+  "glow": {
+   "coals": [
+    41,
+    48,
+    10
+   ]
+  }
+ },
+ "alchemy": {
+  "s": [
+   "assets/village/interiors/alchemy.webp",
+   "assets/village/interiors/alchemy.webp",
+   "assets/village/interiors/alchemy.webp",
+   "assets/village/interiors/alchemy.webp"
+  ],
+  "ar": [
+   16,
+   9
+  ],
+  "start": 0.5,
+  "zone": {
+   "recipes": [
+    33,
+    28,
+    32,
+    44
+   ]
+  },
+  "pos": {
+   "recipes": [
+    50,
+    28
+   ]
+  },
+  "glow": {
+   "still": [
+    50,
+    50,
+    14
+   ]
+  }
+ },
+ "runes": {
+  "s": [
+   "assets/village/interiors/runes.webp",
+   "assets/village/interiors/runes.webp",
+   "assets/village/interiors/runes.webp",
+   "assets/village/interiors/runes.webp"
+  ],
+  "ar": [
+   16,
+   9
+  ],
+  "start": 0.5,
+  "zone": {
+   "shop": [
+    9,
+    53,
+    26,
+    26
+   ],
+   "sockets": [
+    36,
+    59,
+    28,
+    30
+   ],
+   "cut": [
+    73,
+    52,
+    21,
+    40
+   ],
+   "fuse": [
+    55,
+    38,
+    15,
+    20
+   ]
+  },
+  "pos": {
+   "shop": [
+    21,
+    54
+   ],
+   "sockets": [
+    50,
+    60
+   ],
+   "cut": [
+    84,
+    53
+   ],
+   "fuse": [
+    62,
+    38
+   ]
+  },
+  "glow": {
+   "gems": [
+    62,
+    47,
+    8
+   ]
+  }
+ },
+ "sanctuary": {
+  "s": [
+   "assets/village/interiors/sanctuary.webp",
+   "assets/village/interiors/sanctuary.webp",
+   "assets/village/interiors/sanctuary.webp",
+   "assets/village/interiors/sanctuary.webp"
+  ],
+  "ar": [
+   16,
+   9
+  ],
+  "start": 0.5,
+  "zone": {
+   "stones": [
+    52,
+    36,
+    22,
+    24
+   ],
+   "ritual": [
+    18,
+    64,
+    40,
+    32
+   ],
+   "blessings": [
+    71,
+    62,
+    24,
+    30
+   ]
+  },
+  "pos": {
+   "stones": [
+    63,
+    37
+   ],
+   "ritual": [
+    38,
+    65
+   ],
+   "blessings": [
+    83,
+    62
+   ]
+  },
+  "glow": {
+   "soul": [
+    64,
+    44,
+    8
+   ]
+  }
+ },
+ "refuge": {
+  "s": [
+   "assets/village/interiors/refuge.webp",
+   "assets/village/interiors/refuge.webp",
+   "assets/village/interiors/refuge.webp",
+   "assets/village/interiors/refuge.webp"
+  ],
+  "ar": [
+   16,
+   9
+  ],
+  "start": 0.5,
+  "zone": {
+   "familiars": [
+    3,
+    48,
+    55,
+    48
+   ],
+   "ritual": [
+    68,
+    32,
+    16,
+    36
+   ]
+  },
+  "pos": {
+   "familiars": [
+    30,
+    50
+   ],
+   "ritual": [
+    76,
+    33
+   ]
+  },
+  "glow": {
+   "rune": [
+    76,
+    40,
+    8
+   ]
+  }
+ },
+ "barnabe": {
+  "s": [
+   "assets/village/interiors/barnabe.webp",
+   "assets/village/interiors/barnabe.webp",
+   "assets/village/interiors/barnabe.webp",
+   "assets/village/interiors/barnabe.webp"
+  ],
+  "ar": [
+   16,
+   9
+  ],
+  "start": 0.5,
+  "zone": {
+   "stall": [
+    10,
+    25,
+    42,
+    58
+   ],
+   "rare": [
+    66,
+    44,
+    22,
+    42
+   ]
+  },
+  "pos": {
+   "stall": [
+    30,
+    26
+   ],
+   "rare": [
+    77,
+    44
+   ]
+  },
+  "glow": {
+   "dome": [
+    77,
+    62,
+    8
+   ]
+  }
  }
 }

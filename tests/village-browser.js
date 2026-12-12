@@ -174,7 +174,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.locator('#app .vlpin[data-id="runes"]').click();
     /* 3.0b : niveau 0 = intérieur en ruines (postes à construire), bouton de construction */
     await page.locator('#app .intw[data-b="runes"][data-s="0"]').waitFor();
-    assert.equal(await page.locator('#app .intile.off').count(), 4, 'tous les postes attendent la construction');
+    assert.equal(await page.locator('#app :is(.intile,.inzone).off').count(), 4, 'tous les postes attendent la construction');
     await page.locator('#app .inup[data-act="vl-up"]').click();
     const sheet = page.locator('#vlb');
     await sheet.waitFor();
@@ -198,19 +198,19 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     assert.deepEqual(house, [2, [...others.filter(x => !x.includes('house_')), L('house', 2)].sort(), '1', '0.35s']);
     await page.evaluate(() => closeAll());
     await open(page, 'runes');
-    assert.deepEqual(await page.evaluate(() => [document.querySelector('#app .intw').dataset.s, document.querySelectorAll('#app .intile.off').length, document.querySelector('#app .intw img').getAttribute('src')]), ['1', 1, 'assets/village/runes_niv1.webp'], 'niveau 1 : seul le Creuset (niv. 4) reste verrouillé');
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('#app .intw').dataset.s, document.querySelectorAll('#app :is(.intile,.inzone).off').length, document.querySelector('#app .intw img').getAttribute('src')]), ['1', 1, 'assets/village/interiors/runes.webp'], 'niveau 1 : seul le Creuset (niv. 4) reste verrouillé');
     /* L'étal de Barnabé : un repère sans bâtiment, un intérieur, sa boutique */
     await page.evaluate(() => { closeAll(); setRoot('village'); render(); });
     await page.locator('#app .vlpin[data-id="barnabe"]').click();
     await page.locator('#app .intw[data-b="barnabe"]').waitFor();
-    await page.locator('#app .intile[data-k="stall"]').click();
+    await page.locator('#app :is(.intile,.inzone)[data-k="stall"]').click();
     await page.waitForFunction(() => document.querySelectorAll('.modal').length === 1 && !document.getElementById('vlst'));
     await page.evaluate(() => closeAll());
 
     /* 3. Prérequis non remplis : bouton désactivé et ce qui manque */
     await page.evaluate(() => { S.village.forge = 3; S.mats.raidCore = 0; closeAll(); render(); });
     await open(page, 'forge');
-    assert.equal(await page.locator('#app .intile.off[data-k="recycle"]').count(), 0);
+    assert.equal(await page.locator('#app :is(.intile,.inzone).off[data-k="recycle"]').count(), 0);
     await page.locator('#app .intw [data-act="vl-up"]').click();
     assert.equal(await page.locator('#vlb [data-act="vl-build"]').isDisabled(), true);
     assert.match(await page.locator('#vlb').textContent(), /Il te manque : 3 cœurs de raid, héros niveau 30\./);
@@ -228,8 +228,8 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     /* Un poste au-dessus du niveau : verrouillé (Fonderie : Forge niveau 2) */
     await page.evaluate(() => { S.village.forge = 1; });
     await open(page, 'forge');
-    assert.equal(await page.locator('#app .intile.off[data-k="recycle"]').count(), 1);
-    await page.locator('#app .intile[data-k="recycle"]').click();
+    assert.equal(await page.locator('#app :is(.intile,.inzone).off[data-k="recycle"]').count(), 1);
+    await page.locator('#app :is(.intile,.inzone)[data-k="recycle"]').click();
     assert.equal(await page.locator('#vlst').count(), 0, 'pas de panneau pour un poste verrouillé');
     await page.evaluate(() => { S.village.forge = 4; });
 
@@ -253,7 +253,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.evaluate(() => closeAll());
     await page.evaluate(() => { closeAll(); setRoot('village'); render(); });
     await page.locator('#app .vlpin.barn').click();
-    await page.locator('#app .intile[data-k="rare"]').click();
+    await page.locator('#app :is(.intile,.inzone)[data-k="rare"]').click();
     const n1 = await page.evaluate(() => RuneliftV2.itemsOf(S).length);
     await page.locator('#vlst [data-act="vl-bbuy"]').click();
     assert.equal(await page.evaluate(() => RuneliftV2.itemsOf(S).length), n1 + 1);

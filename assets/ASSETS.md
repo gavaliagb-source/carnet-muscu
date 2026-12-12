@@ -10,7 +10,7 @@ Toutes les images sont en WebP, fond transparent sauf les scènes. Ajouter une i
 | Familiers (12 × 3 stades) | `fam/<p>-<1\|2\|3>.webp`, yeux fermés `…c.webp`, endormi `…s.webp` | 768 × 768 | `COMP[id].p`, `compPic` |
 | Œufs | `fam/<p>-oeuf.webp`, Œuf mystérieux `fam/oeuf.webp` | 768 × 768 | `compEgg` |
 | Village (carte) | `assets/village/layers/…` | 1080 × 1920 | `village.js` (`THEMES`, `MAN`) |
-| Scène du Monument de guilde | `assets/village/interiors/monument.webp` | 1920 × 1080 (16:9) | `manifest.json` : `ar`, `pos`, `zone`, `glow` |
+| Scènes des 8 intérieurs (Monument, Maison, Forge, Alchimiste, Gemmes, Sanctuaire, Refuge, Barnabé) | `assets/village/interiors/<bâtiment>.webp` | 1920 × 1080 (16:9) | `manifest.json` : `ar`, `pos`, `zone`, `glow` |
 | Habitant (pas encore affiché) | `npc/alchemy.webp` | 768 × 1152 | à brancher sur la carte |
 
 ## Intérieurs des bâtiments (scènes avec postes cliquables)
