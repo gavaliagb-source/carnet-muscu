@@ -89,3 +89,4 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Scènes : `assets/village/interiors/manifest.json` → `ART` (`s` = 4 images d'état, `pos` = repères en %), chargé au démarrage ; sans manifeste, bandeau + tuiles. Positions prévues et liste des images : `assets/ASSETS.md`.
 - 12.42.0 : scène du Monument en place (16:9, panoramique `.inscene` qui défile, `zone` cliquables, repères `pos`, lueur `GLOW`). Quand une scène existe, les tuiles sont masquées. Tiroir `.parch`. Mode test : bouton « Zones » (`in-dbg`) pour voir les contours.
 - 12.43.0 : les 8 intérieurs ont leur scène (`assets/village/interiors/<id>.webp`, zones dans `manifest.json`). Une lueur sans règle `GLOW` reste allumée (ambiance).
+- 12.44.0 : scène plein espace (hauteur entre l'en-tête et la barre du bas : `--hdh`, `--navh`), contrôles en superposition `.inbar`. Ne pas mettre la scène en `position: fixed` : `#app` a `will-change: transform`.

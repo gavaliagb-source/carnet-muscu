@@ -88,9 +88,9 @@ const Interiors = (() => {
       const zones = P.map(p => { const z = (A.zone || {})[p.k]; return z ? `<button class="inzone${lock(p) ? ' off' : ''}" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}"></button>` : ''; }).join('');
       const pins = P.map(p => { const xy = (A.pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" tabindex="-1" aria-hidden="true">${ic(p.icon, 13)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('');
       const glows = Object.entries(A.glow || {}).map(([k, g]) => { const c = (GLOW[id] || {})[k], st = c ? c() : 'on'; /* sans règle : lueur d'ambiance (feu, braises) */ return st ? `<i class="inglow ${st}" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}%"></i>` : ''; }).join('');
-      let up2 = ''; if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up2 = `<button class="btn block inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Améliorer : niveau ${c.next}`, `Upgrade: level ${c.next}`) : T('Construire ce bâtiment', 'Build this building')}</button>`; }
+      let up2 = ''; if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up2 = `<button class="btn sm inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 14)} ${L ? T(`Niveau ${c.next}`, `Level ${c.next}`) : T('Construire', 'Build')}</button>`; }
       requestAnimationFrame(() => { const sc = document.querySelector('#app .inscene'); if (sc && !sc.dataset.set) { sc.dataset.set = 1; sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * (A.start == null ? .5 : A.start); } });
-      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${zones}${pins}</div></div><p class="inhint">${ic('hand', 13)} ${T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}${S.settings.lab ? ` <button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}</p>${up2}</div>`;
+      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${zones}${pins}</div></div><div class="inbar"><p class="inhint">${ic('hand', 13)} ${T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}</p>${S.settings.lab ? `<button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}${up2}</div></div>`;
     }
     const head = art
       ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('')}</div>`
@@ -128,9 +128,10 @@ const sh = modal(`<div class="vlhd">${ic(p.icon, 22)}<h2>${esc(T(...p.n))}</h2><
 .intile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px;border-radius:14px;border:1px solid #ffffff1a;background:#ffffff08;color:inherit;min-height:104px;position:relative}
 .intile svg{color:var(--accent)}.intile b{font-size:14px;line-height:1.2}.intile small{font-size:12px;color:var(--muted);line-height:1.3}
 .inbdg{position:absolute;top:8px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font:700 11px/18px system-ui;font-style:normal;text-align:center}.inpin .inbdg{position:static;margin-left:2px}
-.intw.wide{margin:-16px -16px 0;gap:10px}
-.inscene{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;height:min(58vh,480px);background:#0a0908;position:relative;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}.inscene::-webkit-scrollbar{display:none}
-.inpan{position:relative;height:100%;max-width:none}.inpan > img{height:100%;width:auto;display:block;user-select:none;-webkit-user-drag:none}
+.intw.wide{position:relative;display:block;margin:-16px -16px 0;padding:0;height:calc(100vh - var(--hdh,56px) - var(--navh,72px));height:calc(100dvh - var(--hdh,56px) - var(--navh,72px));min-height:280px;background:#0a0908;overflow:hidden}
+html:has(.intw.wide) body,#app:has(.intw.wide){padding-bottom:0!important;margin-bottom:0!important}
+.inscene{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;background:#0a0908;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}.inscene::-webkit-scrollbar{display:none}
+.inpan{position:relative;height:100%;max-width:none;margin:0 auto}.inpan > img{height:100%;width:auto;display:block;user-select:none;-webkit-user-drag:none}
 .inzone{position:absolute;padding:0;border:0;background:transparent;border-radius:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .inscene.dbg .inzone{outline:2px dashed #4ade80;background:#4ade8018}.inscene.dbg .inzone::after{content:attr(data-k);position:absolute;left:4px;top:2px;font:700 10px system-ui;color:#4ade80}
 .inzone:active{background:radial-gradient(closest-side,#f5b04233,transparent)}
@@ -139,8 +140,13 @@ const sh = modal(`<div class="vlhd">${ic(p.icon, 22)}<h2>${esc(T(...p.n))}</h2><
 .inglow.brk{background:radial-gradient(closest-side,#ff3b2f99,#ff6a1f33 55%,transparent);animation-duration:1.4s}
 @keyframes inEmb{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.96)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.inglow{animation:none}}
-.inhint{margin:0 16px;text-align:center;font-size:12px;color:var(--muted);display:flex;gap:5px;align-items:center;justify-content:center}
-.intw.wide .inup{margin:0 16px;width:auto}
+.inbar{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;display:flex;align-items:center;gap:8px;pointer-events:none}
+.inbar > *{pointer-events:auto}
+.inhint{margin:0;flex:1;min-width:0;font-size:11.5px;color:#e8dcc4;display:flex;gap:5px;align-items:center;text-shadow:0 1px 3px #000;animation:inHint 6s ease forwards}
+@keyframes inHint{0%,70%{opacity:1}100%{opacity:0;visibility:hidden}}
+.inbar .btn{background:#16110bd9;border:1px solid #c9a86a77;color:#f3e7cf;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 2px 10px #000a;padding:7px 12px;font-size:12.5px;min-height:0;width:auto;margin:0}
+.inbar .btn.primary{background:var(--accent);color:#111;border-color:transparent}
+@media (prefers-reduced-motion:reduce){.inhint{animation:none}}
 #vlst.parch{background:linear-gradient(180deg,#2a2118,#17120d);border-top:1px solid #c9a86a55;box-shadow:0 -12px 40px #000c}
 #vlst.parch .vlsec{background:#ffffff06;border:1px solid #c9a86a22;border-radius:14px;padding:10px}
 #vlst.parch .vlhd h2{font-family:Georgia,'Times New Roman',serif;color:#f1e2c2;letter-spacing:.3px}
