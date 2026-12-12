@@ -253,13 +253,13 @@ const RogueUI = (() => {
     heavy: [['Séance lourde aujourd’hui', 'Heavy session today'], ['Tes attaques ignorent 50 % de la Garde', 'Your attacks ignore 50% of Guard']]};
 
   /* ---------- Clés ---------- */
-  function onWorkout(session) {
+  function onWorkout(session, quiet) {
     const G = st();
     if (!session || G.seen.includes(session.id) || hsSets([session]) < 3) return;
     G.seen = [...G.seen, session.id].slice(-30);
     if (G.keys >= KEY_MAX) return;
     G.keys++; G.testKeys = Math.min(G.testKeys || 0, G.keys - 1);
-    setTimeout(() => (typeof notice === 'function' ? notice : toast)(t(`Clé de Donjon gagnée (${G.keys}/${KEY_MAX})`, `Dungeon Key earned (${G.keys}/${KEY_MAX})`)), 5200);
+    if (!quiet) setTimeout(() => (typeof notice === 'function' ? notice : toast)(t(`Clé de Donjon gagnée (${G.keys}/${KEY_MAX})`, `Dungeon Key earned (${G.keys}/${KEY_MAX})`)), 5200);
   }
 
   function onActivity(id) { /* Runelift 2.0 : cardio, étirements et méditation donnent aussi 1 Clé (une fois par activité) */
@@ -2668,5 +2668,5 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
 
   return {runeInfo: id => { try { return runeText({id}); } catch (e) { return ''; } }, raidStart, raidEnd, raidRecover, raidOn, open, close, onWorkout, onActivity, summary, draw, payout, KEY_MAX, EVENTS: () => Object.keys(EVENT_TEXT).map(id => ({id, file: eventArt(id) + '.webp', name: EVENT_TEXT[id][0], text: EVENT_TEXT[id][1]})), _art: ART, _pre: PRE, DEATH_MS, _aim: () => aim, _speed: () => speed(), dailyPub, dailyOf, _state: st, _endRun: endRun, _sheet: () => sheet(), _act: action => { doAct(action); }, _fitTop: () => { const bar = el && el.querySelector('.dnjtop'); if (bar) bar.classList.remove('tight', 'tighter'); fitTop(); }};
 })();
-function rogueKey(session) { try { RogueUI.onWorkout(session); } catch (e) {} }
+function rogueKey(session, quiet) { try { RogueUI.onWorkout(session, quiet); } catch (e) {} }
 function rogueSum() { return RogueUI.summary(); }
