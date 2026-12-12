@@ -27,3 +27,4 @@
 ## Tests
 - `tests/reglages-browser.js` (12.17.9).
 - `tests/en-scan.js` (aucun texte non traduit), `tests/ux.test.js`, `tests/ux-browser.js`, `tests/workout-polish-browser.js`.
+- 12.49.0 : peau Dark Fantasy des écrans du jeu (`GM_SKIN`, `body.gmskin`, CSS en fin de `<style>`), indépendante du thème choisi.

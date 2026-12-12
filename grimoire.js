@@ -74,7 +74,7 @@ const Grimoire = (() => {
     requestAnimationFrame(bind);
     return `<div class="grw" data-noswipe><div class="grbook">${pages}${ribs}${foot()}</div></div>`;
   }
-  const header = () => `<button class="hbtn" data-act="grm-list" aria-label="${T('Voir en liste', 'List view')}">${ic('book', 22)}</button>`;
+  const header = () => ''; /* 12.49.0 : plus de bouton vers la vue en liste */
   const title = () => `${T('Grimoire', 'Grimoire')} · ${T(...NAME[curPg()])}`;
 
   /* ---------- Tiroir d'un nœud ---------- */
