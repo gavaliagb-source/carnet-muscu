@@ -95,3 +95,4 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - 12.45.2 : héros et familier retirés de la carte (demande du propriétaire) ; `heroTok`/`famTok` restent dans `village.js` sans être appelés.
 - 12.46.0 : carte verrouillée (`.vlw` hauteur écran, `.vlbox`, carte calée en bas), plus de hub sous la carte ; vue `guild` « Aventure » ouverte par le bouton épées de `Village.header()`.
 - 12.48.0 : les 6 pièces (Maison, Forge, Alchimiste, Gemmes, Sanctuaire, Refuge) ont une porte : poste `door` (`EXIT`, ajouté à `POSTS`), zone dans le manifeste, retour au Village.
+- 12.48.2 : Maison, `skills` et `journal` → `Grimoire.open('attr')`.

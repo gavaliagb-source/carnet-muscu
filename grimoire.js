@@ -185,7 +185,7 @@ const Grimoire = (() => {
     book.addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
   }
 
-  function open(p) { if (p != null) pg = Math.max(0, PAGES.indexOf(p)); if (typeof clsCur === 'function' && !clsCur()) { attrOpen(false, true); return; } closeAll(); if (cur().v === 'grim') render(); else go('grim'); }
+  function open(p) { if (p != null) pg = Math.max(0, PAGES.indexOf(p)); if (typeof clsCur === 'function' && !clsCur()) { attrOpen(false, true); return; } closeAll(); sel = null; if (cur().v === 'grim') { render(); return; } go('grim'); try { const tt = document.getElementById('title'); if (tt) tt.textContent = title(); } catch (e) {} }
   function act(a, b) {
     if (a === 'grm-node') drawer(b.dataset.k);
     else if (a === 'grm-pg') turn(+b.dataset.p);
