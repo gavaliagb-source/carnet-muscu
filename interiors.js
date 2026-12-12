@@ -60,10 +60,64 @@ const Interiors = (() => {
       ['rare', 'sparkles', ['Pièce rare', 'Rare find'], ['1 objet Rare ou mieux par semaine', '1 Rare or better item each week'], 0]
     ]
   };
+  /* ---------- Ambiance vivante (12.45.0) : un seul <canvas> par scène, ~30 images/s, arrêté hors de la scène ou écran caché ----------
+     fx (manifest) : {dust: nombre de poussières, shafts: [[x, y, r]] rayons de lumière où elles brillent plus, emit: [{t, x, y, w, r, c}]}
+     t = smoke (fumée lente), steam (vapeur claire), ember (braises qui montent), spark (étincelles vives, par salves), mote (lucioles colorées) ; x, y, w en % ; r = débit par seconde ; c = couleur */
+  const fxOk = () => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } };
+  const AMB = {raf: 0, cv: null};
+  function puff(col, soft) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, col); r.addColorStop(soft ? .5 : .35, col.replace(/[\d.]+\)$/, (soft ? .25 : .5) + ')')); r.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; }
+  function ambStart(fx) {
+    cancelAnimationFrame(AMB.raf); AMB.raf = 0;
+    const cv = document.querySelector('#app .infx'); if (!cv || !fx) return; AMB.cv = cv;
+    const ctx = cv.getContext('2d'); let W = 0, H = 0;
+    const size = () => { const r = cv.getBoundingClientRect(); W = cv.width = Math.max(1, Math.round(r.width)); H = cv.height = Math.max(1, Math.round(r.height)); };
+    size();
+    const SM = puff('rgba(190,180,165,.20)', 1), ST = puff('rgba(235,240,235,.28)', 1), EM = puff('rgba(255,170,70,.95)'), rnd = (a, b) => a + Math.random() * (b - a);
+    const shafts = (fx.shafts || []).map(([x, y, r]) => [x / 100, y / 100, r / 100]);
+    const dust = Array.from({length: Math.min(70, fx.dust || 30)}, () => ({x: Math.random(), y: Math.random(), vx: rnd(-.004, .004), vy: rnd(-.006, .002), s: rnd(.6, 1.8), p: Math.random() * 6.28}));
+    const P = [], emit = (fx.emit || []).map(e => ({...e, acc: Math.random()}));
+    const spawn = e => { const x = (e.x + rnd(-e.w / 2, e.w / 2)) / 100, y = e.y / 100;
+      if (e.t === 'smoke' || e.t === 'steam') P.push({t: e.t, x, y, vx: rnd(-.004, .004), vy: e.t === 'steam' ? rnd(-.05, -.03) : rnd(-.03, -.018), s: rnd(.025, .045), g: e.t === 'steam' ? .05 : .035, l: 0, L: rnd(3, 5.5)});
+      else if (e.t === 'spark') { for (let i = 0; i < 6; i++) P.push({t: 'spark', x, y, vx: rnd(-.12, .12), vy: rnd(-.22, -.08), s: rnd(1, 2), l: 0, L: rnd(.4, .9), c: e.c || '#ffcf6a'}); }
+      else P.push({t: e.t, x, y, vx: rnd(-.01, .01), vy: e.t === 'mote' ? rnd(-.012, .004) : rnd(-.09, -.04), s: e.t === 'mote' ? rnd(1.4, 2.4) : rnd(1.6, 3), l: 0, L: e.t === 'mote' ? rnd(3, 6) : rnd(1.2, 2.6), p: Math.random() * 6.28, c: e.c || (e.t === 'ember' ? '' : '#ffd98a')}); };
+    let last = performance.now(), acc = 0;
+    const frame = now => {
+      if (!cv.isConnected) { AMB.raf = 0; return; }
+      AMB.raf = requestAnimationFrame(frame);
+      if (document.hidden) { last = now; return; }
+      acc += now - last; last = now; if (acc < 33) return; const dt = Math.min(.1, acc / 1000); acc = 0;
+      if (cv.width !== Math.round(cv.getBoundingClientRect().width)) size();
+      ctx.clearRect(0, 0, W, H);
+      /* poussières : flottent, brillent plus dans les rayons de lumière */
+      ctx.globalCompositeOperation = 'lighter';
+      for (const d of dust) { d.p += dt * .8; d.x += (d.vx + Math.sin(d.p) * .002) * dt; d.y += (d.vy + Math.cos(d.p * .7) * .002) * dt;
+        if (d.x < 0) d.x += 1; if (d.x > 1) d.x -= 1; if (d.y < 0) d.y += 1; if (d.y > 1) d.y -= 1;
+        let lit = .12; for (const [sx, sy, sr] of shafts) { const dx = (d.x - sx) * 1.78, dy = d.y - sy, q = (dx * dx + dy * dy) / (sr * sr); if (q < 1) lit = Math.max(lit, .55 * (1 - q) + .12); }
+        ctx.globalAlpha = lit * (.6 + .4 * Math.sin(d.p * 2.3)); ctx.fillStyle = '#ffe9c4'; ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.s, 0, 6.283); ctx.fill(); }
+      /* sources : fumée, vapeur, braises, étincelles, lucioles */
+      for (const e of emit) { e.acc += dt * (e.r || 1) * (e.t === 'spark' ? (Math.random() < .5 ? 1 : 0) : 1); while (e.acc >= 1 && P.length < 160) { e.acc -= 1; spawn(e); } if (e.acc >= 1) e.acc = 0; }
+      for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.l += dt; if (q.l > q.L) { P.splice(i, 1); continue; } const k = q.l / q.L;
+        q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.t === 'smoke' || q.t === 'steam') { q.vx += Math.sin((q.l + q.x * 40) * 1.3) * .004 * dt; q.s += q.g * dt; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.sin(k * 3.14) * (q.t === 'steam' ? .5 : .55); const r = q.s * W; ctx.drawImage(q.t === 'steam' ? ST : SM, q.x * W - r, q.y * H - r, r * 2, r * 2); }
+        else { ctx.globalCompositeOperation = 'lighter'; if (q.t === 'spark') q.vy += .35 * dt; else { q.p += dt * 3; q.x += Math.sin(q.p) * .003 * dt; }
+          ctx.globalAlpha = (q.t === 'mote' ? Math.sin(k * 3.14) * (.55 + .45 * Math.sin(q.p * 2)) : 1 - k); const r = q.s * (q.t === 'spark' ? 1.6 : 3);
+          if (q.t === 'ember' && !q.c) ctx.drawImage(EM, q.x * W - r, q.y * H - r, r * 2, r * 2); else { ctx.fillStyle = q.c; ctx.shadowColor = q.c; ctx.shadowBlur = q.t === 'spark' ? 4 : 8; ctx.beginPath(); ctx.arc(q.x * W, q.y * H, q.s, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0; } } }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    };
+    AMB.raf = requestAnimationFrame(frame);
+  }
+  /* Toucher un lieu : un halo s'allume sur l'objet, dans le décor */
+  function halo(z) { const pan = z.closest('.inpan'); if (!pan) return; const h = document.createElement('i'); h.className = 'inhalo'; h.style.cssText = `left:${parseFloat(z.style.left) + parseFloat(z.style.width) / 2}%;top:${parseFloat(z.style.top) + parseFloat(z.style.height) / 2}%;width:${Math.max(parseFloat(z.style.width), parseFloat(z.style.height) * .5625) * 1.1}%`; pan.appendChild(h); setTimeout(() => h.remove(), 900); }
+  if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => { const z = e.target && e.target.closest && e.target.closest('.inzone, .inpan .inpin'); if (!z) return; const k = z.dataset.k, zone = z.classList.contains('inzone') ? z : z.closest('.inpan').querySelector(`.inzone[data-k="${k}"]`); if (zone) halo(zone); }, {passive: true});
   /* Pastille sur un poste (nouveaux messages du chat de guilde) */
   const BADGE = {monument: {board: () => { try { return S.guild && typeof gcUnread === 'function' ? gcUnread() : 0; } catch (e) { return 0; } }}};
   /* Lueurs d'état sur la scène : '' (rien), 'on' (braise), 'brk' (boss brisé) */
-  const GLOW = {monument: {altar: () => { try { if (typeof raid11On !== 'function' || !raid11On()) return ''; const st = r11State(wkKey(new Date())); if (RaidDice.done(st)) return ''; return RaidDice.broken(st, Date.now()) ? 'brk' : 'on'; } catch (e) { return ''; } }}};
+  const GLOW = {
+    /* autel : brisé > énergie disponible (vif) > boss debout (braise) */
+    monument: {altar: () => { try { if (typeof raid11On !== 'function' || !raid11On()) return ''; const wk = wkKey(new Date()), st = r11State(wk); if (RaidDice.done(st)) return ''; return RaidDice.broken(st, Date.now()) ? 'brk' : r11Energy(wk).stock > 0 ? 'on rdy' : 'on'; } catch (e) { return ''; } }},
+    /* rune d'éveil : vive quand un familier peut faire son rituel */
+    refuge: {rune: () => { try { const own = Object.keys((compSt() || {}).own || {}); return own.some(k => { const E = V2.evolveCheck(S, k); return E && E.ready; }) ? 'on rdy' : 'on'; } catch (e) { return 'on'; } }}
+  };
   const badge = (id, k) => { const f = (BADGE[id] || {})[k], n = f ? f() : 0; return n ? `<em class="inbdg">${n > 9 ? '9+' : n}</em>` : ''; };
   /* Illustrations intérieures : remplies par assets/village/interiors/manifest.json s'il existe (rien ne casse tant qu'il manque) */
   try { fetch('assets/village/interiors/manifest.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(m => { if (m && typeof m === 'object') { Object.assign(ART, m); if (cur().v === 'vint') render(); } }).catch(() => {}); } catch (e) {}
@@ -87,10 +141,10 @@ const Interiors = (() => {
     if (wide) {
       const zones = P.map(p => { const z = (A.zone || {})[p.k]; return z ? `<button class="inzone${lock(p) ? ' off' : ''}" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}"></button>` : ''; }).join('');
       const pins = P.map(p => { const xy = (A.pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" tabindex="-1" aria-hidden="true">${ic(p.icon, 13)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('');
-      const glows = Object.entries(A.glow || {}).map(([k, g]) => { const c = (GLOW[id] || {})[k], st = c ? c() : 'on'; /* sans règle : lueur d'ambiance (feu, braises) */ return st ? `<i class="inglow ${st}" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}%"></i>` : ''; }).join('');
+      const glows = Object.entries(A.glow || {}).map(([k, g]) => { const c = (GLOW[id] || {})[k], st = c ? c() : 'on'; /* sans règle : lueur d'ambiance (feu, braises) */ const h = (g[0] * 7 + g[1] * 13) % 10; return st ? `<i class="inglow ${st}" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}%;--d1:${(2.3 + h * .37).toFixed(2)}s;--d2:${(1.1 + h * .21).toFixed(2)}s;--dl:-${h * .4}s"></i>` : ''; }).join('');
       let up2 = ''; if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up2 = `<button class="btn sm inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 14)} ${L ? T(`Niveau ${c.next}`, `Level ${c.next}`) : T('Construire', 'Build')}</button>`; }
-      requestAnimationFrame(() => { const sc = document.querySelector('#app .inscene'); if (sc && !sc.dataset.set) { sc.dataset.set = 1; sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * (A.start == null ? .5 : A.start); } });
-      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${zones}${pins}</div></div><div class="inbar"><p class="inhint">${ic('hand', 13)} ${T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}</p>${S.settings.lab ? `<button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}${up2}</div></div>`;
+      requestAnimationFrame(() => { ambStart(A.fx); const sc = document.querySelector('#app .inscene'); if (sc && !sc.dataset.set) { sc.dataset.set = 1; sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * (A.start == null ? .5 : A.start); } });
+      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${A.fx && fxOk() ? '<canvas class="infx" aria-hidden="true"></canvas>' : ''}${zones}${pins}</div></div><div class="inbar"><p class="inhint">${ic('hand', 13)} ${T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}</p>${S.settings.lab ? `<button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}${up2}</div></div>`;
     }
     const head = art
       ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('')}</div>`
@@ -136,10 +190,17 @@ html:has(.intw.wide) body,#app:has(.intw.wide){padding-bottom:0!important;margin
 .inscene.dbg .inzone{outline:2px dashed #4ade80;background:#4ade8018}.inscene.dbg .inzone::after{content:attr(data-k);position:absolute;left:4px;top:2px;font:700 10px system-ui;color:#4ade80}
 .inzone:active{background:radial-gradient(closest-side,#f5b04233,transparent)}
 .inpan .inpin{z-index:3;font-size:11px;padding:3px 8px;border-color:#c9a86a99;background:#16110bd9;letter-spacing:.2px}
-.inglow{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(closest-side,#ffa04a99,#ff5a1f33 55%,transparent);animation:inEmb 2.6s ease-in-out infinite}
+.infx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.inglow{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(closest-side,#ffa04a88,#ff5a1f2e 55%,transparent);animation:inEmb var(--d1,2.6s) ease-in-out var(--dl,0s) infinite}
+.inglow::after{content:'';position:absolute;inset:18%;border-radius:50%;background:radial-gradient(closest-side,#ffd38a66,transparent);animation:inFlk var(--d2,1.3s) steps(1,end) var(--dl,0s) infinite}
+.inglow.rdy{background:radial-gradient(closest-side,#ffb35cbb,#ff6a1f44 55%,transparent)}.inglow.rdy::after{background:radial-gradient(closest-side,#fff1c4aa,transparent)}
+@keyframes inFlk{0%{opacity:.55}17%{opacity:.9}31%{opacity:.4}48%{opacity:1}63%{opacity:.6}79%{opacity:.85}100%{opacity:.5}}
+.inhalo{position:absolute;z-index:2;aspect-ratio:1;transform:translate(-50%,-50%) scale(.6);border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(closest-side,#ffe2a6aa,#ffb24a44 45%,transparent);animation:inHalo .9s ease-out forwards}
+@keyframes inHalo{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+@media (hover:hover){.inzone:hover{background:radial-gradient(closest-side,#ffd38a22,transparent)}}
 .inglow.brk{background:radial-gradient(closest-side,#ff3b2f99,#ff6a1f33 55%,transparent);animation-duration:1.4s}
 @keyframes inEmb{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.96)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
-@media (prefers-reduced-motion:reduce){.inglow{animation:none}}
+@media (prefers-reduced-motion:reduce){.inglow,.inglow::after,.inhalo{animation:none}.inhalo{display:none}}
 .inbar{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;display:flex;align-items:center;gap:8px;pointer-events:none}
 .inbar > *{pointer-events:auto}
 .inhint{margin:0;flex:1;min-width:0;font-size:11.5px;color:#e8dcc4;display:flex;gap:5px;align-items:center;text-shadow:0 1px 3px #000;animation:inHint 6s ease forwards}

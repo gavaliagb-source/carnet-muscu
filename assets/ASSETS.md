@@ -14,7 +14,7 @@ Toutes les images sont en WebP, fond transparent sauf les scènes. Ajouter une i
 | Habitant (pas encore affiché) | `npc/alchemy.webp` | 768 × 1152 | à brancher sur la carte |
 
 ## Intérieurs des bâtiments (scènes avec postes cliquables)
-Format : scène plein cadre **3:4** (1080 × 1440), ou **paysage 16:9** (1920 × 1080, panoramique qui défile ; ajouter `"ar": [16, 9]`, `"start"` = position de départ 0 à 1, `"zone"` = zones cliquables `[x, y, largeur, hauteur]` en %, `"glow"` = lueurs `[x, y, largeur]`), 4 états possibles (0 ruines, 1 niveaux 1-2, 2 niveaux 3-4, 3 niveau 5 ; la même image peut servir aux 4).
+Format : scène plein cadre **3:4** (1080 × 1440), ou **paysage 16:9** (1920 × 1080, panoramique qui défile ; ajouter `"ar": [16, 9]`, `"start"` = position de départ 0 à 1, `"zone"` = zones cliquables `[x, y, largeur, hauteur]` en %, `"glow"` = lueurs `[x, y, largeur]`, `"fx"` = ambiance : `dust`, `shafts` `[x, y, rayon]`, `emit` `[{t: smoke|steam|ember|spark|mote, x, y, w, r, c}]`), 4 états possibles (0 ruines, 1 niveaux 1-2, 2 niveaux 3-4, 3 niveau 5 ; la même image peut servir aux 4).
 Chemin conseillé : `assets/village/interiors/<bâtiment>_s<0-3>.webp`.
 Activation : `assets/village/interiors/manifest.json` (lu au démarrage par `interiors.js`, rien ne casse tant qu'il manque) :
 ```json
