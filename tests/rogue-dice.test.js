@@ -7,7 +7,7 @@ const Engine = require('../rogue-engine.js');
 const player = (over = {}) => ({...Engine.playerStats({level: 10, endurance: 10, critChance: 0, classKey: 'ms', weapon: 'n'}), baseDmg: 20, parry: 20, ...over});
 /* 12.74.0 : easy = règles des 3 premières runs (2 Relances, ennemis de base) ; les règles d'après (TUNE.vet, vetDmg, vetRoll) ont leur propre test */
 /* 12.78.0 : ces tests jouent les règles des dés sur 5 dés fixes (run d'avant le sac) : le dé n° k de la run est le dé n° k en jeu. Le sac a ses propres tests. */
-const five = r => ({...r, dice: r.dice.slice(0, 5), mats: (r.mats || []).slice(0, 5), ...(r.fmats ? {fmats: r.fmats.slice(0, 5)} : {})});
+const five = r => { const {kinds, ...rest} = r; return {...rest, dice: r.dice.slice(0, 5), mats: (r.mats || []).slice(0, 5), ...(r.fmats ? {fmats: r.fmats.slice(0, 5)} : {})}; };
 const run = (over = {}) => ({...five(Engine.newRun({seed: 7, player: over.player || player(), gold: over.gold || 0, deck: over.deck})), easy: 1, ...over});
 const bar = (...ids) => [0, 1, 2, 3].map(i => ids[i] ? (typeof ids[i] === 'string' ? {id: ids[i]} : ids[i]) : null);
 /* Combat « à plat », arme pas encore prête : chaque Épée est une Attaque de base simple */
@@ -1902,4 +1902,65 @@ test('12.78.0 une run d’avant le sac (5 dés) se joue comme avant : pas de pig
   const out = Engine.act({...c0, hand: ['epee', 'epee', 'or', 'or', 'bouclier'].map(f => ({f, lock: false}))}, {type: 'volley'});
   assert.ok(!out.events.some(e => e.t === 'draw' || e.t === 'reshuffle'));
   assert.equal(out.state.dice.length, 5);
+});
+
+test('12.78.0 dés à thème : 6 types, ajout (12 au plus) et retrait (5 au moins) avec Matériaux et Sceaux, butin d’Élite et Boutique', () => {
+  assert.deepEqual(Dice.TYPE_IDS, ['lame', 'rempart', 'eclair', 'fortune', 'venin', 'maudit']);
+  for (const id of Dice.TYPE_IDS) { assert.equal(Dice.TYPES[id].faces.length, 6); assert.ok(Dice.TYPES[id].faces.every(f => Dice.FACES[f] && !Dice.FACES[f].curse), id); }
+  assert.deepEqual(Dice.TYPES.lame.faces.filter(f => f === 'epee').length, 4);
+  let r = {...Engine.newRun({seed: 7, player: player(), gold: 500}), easy: 1};
+  assert.deepEqual([Engine.bagRun(r), Engine.kindsOf(r)], [true, Array(8).fill('classique')]);
+  r = Engine.setFaceMat(r, 2, 1, 'acier'); r = Engine.setFaceSeal(r, 7, 3, 'rouge');
+  const more = Engine.addDie(r, 'lame');
+  assert.deepEqual([more.dice.length, more.kinds[8], more.dice[8], more.fmats.length, more.fseals.length, more.mats.length], [9, 'lame', Dice.TYPES.lame.faces, 9, 9, 9]);
+  assert.equal(Engine.addDie(r, 'classique'), null, 'le dé classique ne s’ajoute pas'); assert.equal(Engine.addDie(r, 'nope'), null);
+  let full = more; for (const id of ['rempart', 'venin', 'maudit']) full = Engine.addDie(full, id);
+  assert.equal(full.dice.length, 12); assert.equal(Engine.addDie(full, 'lame'), null, '12 dés au plus');
+  /* retrait : les grilles suivent */
+  const less = Engine.removeDie(more, 2);
+  assert.deepEqual([less.dice.length, less.kinds.length, less.kinds[7], less.fmats.flat().filter(Boolean).length, less.fseals[6][3]], [8, 8, 'lame', 0, 'rouge'], 'le Matériau du dé retiré part avec lui, le Sceau du dé 8 glisse en 7');
+  let small = r; for (let k = 0; k < 3; k++) small = Engine.removeDie(small, 0);
+  assert.equal(small.dice.length, 5); assert.equal(Engine.removeDie(small, 0), null, 'jamais moins de 5 dés');
+  assert.equal(Engine.removeDie(r, 9), null); assert.equal(Engine.removeDie(run(), 0), null, 'une run d’avant le sac ne change pas ses dés');
+  /* un dé à thème se joue : en main, il montre ses faces et son type */
+  const c = Engine.startCombat(Engine.addDie(Engine.addDie(Engine.addDie(Engine.addDie(r, 'lame'), 'lame'), 'lame'), 'lame'), 'golem', 1, {flat: true});
+  assert.equal(c.bkinds.filter(k => k === 'lame').length, 4);
+  c.slots.forEach((i, k) => assert.deepEqual(c.dice[k], c.bag[i]));
+  /* butin d'Élite : 3 types différents ; pas pour un combat normal, ni pour une run d'avant */
+  const elite = Engine.rollReward(r, 'elite').reward, guard = Engine.rollReward(r, 'guardian').reward;
+  assert.equal(elite.dice.length, 3); assert.equal(new Set(elite.dice).size, 3); assert.ok(elite.dice.every(id => Dice.TYPE_IDS.includes(id))); assert.equal(guard.dice.length, 3);
+  assert.equal(Engine.rollReward(r, 'combat').reward.dice, undefined); assert.equal(Engine.rollReward(run(), 'elite').reward.dice, undefined); assert.equal(Engine.rollReward(full, 'elite').reward.dice, undefined, 'sac plein : pas de dé offert');
+  /* Boutique : achat d'un dé */
+  const shop = {die: {id: 'venin', price: 45, sold: false}, spent: 0};
+  const buy = Engine.shopBuyDie(r, shop);
+  assert.deepEqual([buy.run.dice.length, buy.run.kinds[8], buy.run.gold, buy.shop.die.sold], [9, 'venin', 455, true]);
+  assert.equal(Engine.shopBuyDie(buy.run, buy.shop).error, 'sold'); assert.equal(Engine.shopBuyDie({...r, gold: 10}, shop).error, 'gold'); assert.equal(Engine.shopBuyDie(full, shop).error, 'full');
+  assert.deepEqual([Engine.SHOP.die, Engine.SHOP.dieStall], [45, .34]);
+});
+
+test('12.78.0 Runes du sac : Ascète, Arsenal, Panoplie, Mosaïque, Légion, Meute, Renouveau', () => {
+  const Runes = require('../rogue-runes.js');
+  const tot = (runes, ctx) => Runes.evaluate(runes.map(id => ({id})), {kind: 'damage', action: 'basic', base: 100, ...ctx}).total;
+  assert.equal(tot(['ascete'], {bag: 8}), 100); assert.equal(Math.round(tot(['ascete'], {bag: 5})), 136); assert.equal(tot(['ascete'], {bag: 0}), 100, 'run sans sac : rien');
+  assert.equal(tot(['arsenal'], {bag: 8}), 116); assert.equal(tot(['arsenal'], {bag: 12}), 124);
+  assert.equal(tot(['panoplie'], {bag: 9, themed: 3}), 115); assert.equal(tot(['panoplie'], {bag: 9, themed: 0}), 100);
+  assert.equal(Math.round(tot(['mosaique'], {bag: 9, types: 3})), 130);
+  assert.equal(tot(['legion'], {bag: 9, sameType: 4}), 180); assert.equal(tot(['legion'], {bag: 9, sameType: 3}), 100);
+  /* elles ne sortent que dans une run à sac */
+  const pool = r => { const seen = new Set(); for (let s = 1; s <= 60; s++) { const sh = Engine.openShop({...r, rng: s * 7919, gold: 999}).shop; sh.items.forEach(it => seen.add(it.id)); } return [...seen].filter(id => Runes.get(id).arch === 'sac'); };
+  assert.equal(pool(run()).length, 0, 'run d’avant le sac : aucune Rune du sac en Boutique');
+  assert.ok(pool({...Engine.newRun({seed: 7, player: player()}), easy: 1}).length > 0, 'run à sac : elles sortent');
+  /* en combat : bagInfo suit la main pigée */
+  let r = {...Engine.newRun({seed: 7, player: player()}), easy: 1};
+  for (let k = 0; k < 3; k++) r = Engine.removeDie(r, 0);
+  for (let k = 0; k < 4; k++) r = Engine.addDie(r, 'lame');
+  const c = Engine.startCombat({...r, runes: [{id: 'meute'}, {id: 'renouveau'}, null, null, null]}, 'golem', 1, {flat: true}); c.enemy.hp = c.enemy.maxHp = 1e6;
+  assert.deepEqual([c.bagInfo.bag, c.bagInfo.types], [9, 2]);
+  assert.equal(c.bagInfo.themed, c.slots.filter(i => c.bkinds[i] === 'lame').length); assert.equal(c.bagInfo.sameType, c.bagInfo.themed);
+  /* Meute : +1 Relance le tour où 3 Lames ou plus sont pigées ; Renouveau : +0,5 charge à chaque remélange */
+  let cur = c, packs = 0, shuffles = 0, expectPacks = c.bagInfo.sameType >= 3 ? 1 : 0;
+  for (let t = 0; t < 6; t++) { const before = cur.charge || 0; const out = Engine.act({...cur, hand: cur.hand.map(h => ({...h, f: 'or'}))}, {type: 'volley'});
+    const sh = out.events.filter(e => e.t === 'reshuffle').length; shuffles += sh; packs += out.events.filter(e => e.t === 'pack').length; if (out.state.bagInfo.sameType >= 3) expectPacks++;
+    assert.equal(out.events.filter(e => e.t === 'charge' && e.why === 'renouveau').length, sh); cur = out.state; cur.player.hp = cur.player.maxHp; }
+  assert.ok(shuffles >= 2); assert.equal(packs + (c.bagInfo.sameType >= 3 ? 1 : 0), expectPacks);
 });

@@ -364,3 +364,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-13 | 12.76.1 | Claude | `quipTalk` (écriture lettre par lettre) et son `talk` dans `rogue-sfx.js` (une syllabe toutes les 3 lettres, hauteur par personnage, sans baisse de la musique). Demande du propriétaire. |
 | 2026-12-13 | 12.76.2 | Claude | Face Surcharge expliquée (aide, plan du Lancer, rappel de Compétence). Aucun chiffre changé. Question du propriétaire. |
 | 2026-12-13 | 12.77.0 | Claude | Face Surcharge → face Éclair : jauge de Compétence `c.charge` (`skillAt` 3, `hurtAt`), action `cast`, bouton `.dnjskill` ; plus de +25 % de dégâts. Dévoreur de Runes 400 → 380 PV. Demande du propriétaire. |
+| 2026-12-13 | 12.78.0 | Claude | Sac de dés : 8 dés, pige de 5 (`bagDraw`), 6 types de dés à thème (butin d'Élite, Boutique, retrait au Feu de camp), 7 Runes du sac (103 Runes). Demande du propriétaire. |

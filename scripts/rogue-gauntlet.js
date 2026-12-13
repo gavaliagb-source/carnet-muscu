@@ -7,6 +7,9 @@ const hero = {...base, maxHp: 330, hp: 330, baseDmg: 24, parry: 40};
 const N = +(process.argv[2] || 300), path = process.argv[3] === 'mobs' ? [['mob', 1], ['mob', 2], ['mob', 3], ['mob', 4], ['mob', 5], ['mob', 6]] : [['mob', 1], ['mob', 2], ['mob', 3], ['mob', 4], ['elite', 5], ['mob', 6]]; /* « mobs » : le chemin sans Élite */
 for (const skill of ['casual', 'expert', 'pro']) { Sim.setSkill(skill); const died = {}, turns = {}, lost = {}; let alive = 0;
   for (let s = 1; s <= N; s++) { let run = {...E.newRun({seed: s * 37, player: hero}), vet: 1}; let dead = 0;
+    /* 12.78.0 : BAG=lame,lame ajoute des dés au sac ; CUT=3 retire 3 dés classiques d'abord (pour mesurer un sac mince) */
+    for (let k = 0; k < +(process.env.CUT || 0); k++) run = E.removeDie(run, 0) || run;
+    for (const id of (process.env.BAG || '').split(',').filter(Boolean)) run = E.addDie(run, id) || run;
     for (const [kind, f] of path) { const pool = kind === 'elite' ? M.ELITES : M.MOBS, enemy = pool[(s + f) % pool.length];
       const hp0 = run.player.hp; const {c} = Sim.fight(run, enemy, f, false);
       turns[f] = (turns[f] || 0) + c.turn; lost[f] = (lost[f] || 0) + (hp0 - Math.max(0, c.player.hp)); turns['n' + f] = (turns['n' + f] || 0) + 1;

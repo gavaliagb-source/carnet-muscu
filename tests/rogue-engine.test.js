@@ -21,13 +21,14 @@ const idle = c => ({...c, hand: ['or', 'or', 'or', 'or', 'or'].map(f => ({f, loc
 const dmg = (slots, ctx) => Runes.evaluate(slots, {kind: 'damage', action: 'basic', base: 20, ...ctx}).total;
 
 /* ---------- Catalogue ---------- */
-test('le Grimoire contient 96 Runes (v12.15) : 72 de départ, 18 verrouillées, 5 Légendaires, Cavendish à part, aux prix du cahier des charges', () => {
-  assert.equal(Runes.CATALOG.length, 96);
-  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 96);
+test('le Grimoire contient 103 Runes (96 en v12.15 + 7 Runes du sac en 12.78.0) : 79 de départ, 18 verrouillées, 5 Légendaires, Cavendish à part, aux prix du cahier des charges', () => {
+  assert.equal(Runes.CATALOG.length, 103);
+  assert.equal(new Set(Runes.CATALOG.map(r => r.id)).size, 103);
+  assert.deepEqual(Runes.CATALOG.filter(r => r.arch === 'sac').map(r => r.id), ['ascete', 'arsenal', 'panoplie', 'mosaique', 'legion', 'meute', 'renouveau'], '12.78.0 : les Runes du sac, en fin de catalogue');
   assert.deepEqual(Runes.CATALOG.filter(r => r.token).map(r => r.id), ['cavendish']);
   assert.deepEqual(Runes.CATALOG.filter(r => r.rarity === 'legendary').map(r => r.id), ['souverain', 'ames', 'sablier_eternel', 'architecte', 'briseur']);
   assert.ok(Runes.CATALOG.filter(r => r.rarity === 'legendary').every(r => !r.locked && !Runes.starters().includes(r.id) && r.arch === 'legend'), 'les Légendaires ne sont ni de départ ni à débloquer');
-  assert.equal(Runes.starters().length, 72);
+  assert.equal(Runes.starters().length, 79);
   const locked = Runes.CATALOG.filter(r => r.locked);
   assert.deepEqual(locked.map(r => r.id).sort(), ['ampli', 'ardent', 'cambrioleur', 'catalyseur', 'citadelle', 'contre', 'couronne', 'destin', 'dette', 'faucheuse', 'forgeron', 'horloge', 'phenix', 'resonance', 'souvenir', 'tempete', 'titan', 'vampire']);
   const tally = k => Runes.CATALOG.slice(24, 48).filter(r => r.rarity === k).length;
@@ -821,7 +822,7 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const files = fs.readdirSync(path.join(__dirname, '..', 'assets', 'dungeon')).sort();
   assert.deepEqual(files, listed.map(n => n + '.webp'));
   /* v12.15.5 : les 34 Runes des Vagues 1 et 2 et les faces Miroir et Sanglante ont leur illustration : plus rien en attente */
-  const WAVE1 = [];
+  const WAVE1 = ['ascete', 'arsenal', 'panoplie', 'mosaique', 'legion', 'meute', 'renouveau']; /* 12.78.0 : Runes du sac, illustrations à fournir (pictogramme en attendant) */
   const PENDING_FACES = [];
   const expected = [...Runes.CATALOG.filter(r => !WAVE1.includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).filter(([id]) => !PENDING_ART.includes(id)).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
     /* v11.1 : une illustration par face de dé */

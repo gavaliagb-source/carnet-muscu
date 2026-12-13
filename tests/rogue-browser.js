@@ -229,8 +229,8 @@ async function main() {
     await page.evaluate(() => { S.rogue.unlocked = ['titan']; RogueUI.draw(); });
     await page.click('#rogue [data-rg="grimoire"]');
     assert.equal(await phase(), 'grimoire');
-    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 96, 'v12.15 : 96 Runes, dont 5 Légendaires');
-    assert.equal(await page.locator('#rogue .dnjh').count(), 8, '7 familles de Runes et les Légendaires');
+    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 103, '12.78.0 : 103 Runes (96 + 7 Runes du sac), dont 5 Légendaires');
+    assert.equal(await page.locator('#rogue .dnjh').count(), 9, '8 familles de Runes (dont le Sac de dés, 12.78.0) et les Légendaires');
     assert.equal(await page.locator('#rogue .dnjoffer.grim .dnjrune.rar-legendary').count(), 5, 'les 5 Légendaires ont leur liseré');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjoffer.grim img')].filter(x => !x.getAttribute('src').includes('rune_')).length), 0);
     assert.equal(await page.locator('#rogue .dnjoffer.grim.locked').count(), 17, 'Titan est débloquée, 17 restent verrouillées');
@@ -242,7 +242,7 @@ async function main() {
     await page.click('#rogue [data-rg="gfilt"][data-f="rar"][data-k="legendary"]');
     assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 5, 'filtre : les 5 Légendaires');
     await page.click('#rogue [data-rg="gfilt"][data-f="rar"][data-k="all"]');
-    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 96);
+    assert.equal(await page.locator('#rogue .dnjoffer.grim').count(), 103);
     await page.click('#rogue [data-rg="ungrimoire"]');
     assert.equal(await phase(), 'lobby');
 

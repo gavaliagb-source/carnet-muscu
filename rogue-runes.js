@@ -261,7 +261,22 @@ const RogueRunes = (() => {
     R('architecte', 'L’Architecte', 'The Architect', 'legendary', 180, 'legend', {v: 1, p: 2},
       'En quittant la Boutique : copie Négative d’un de tes Arcanes (# fois), sans prendre de place. Sans Arcane : copie une Potion.', 'On leaving the Shop: a Negative copy of one of your Arcana (# time(s)), taking no slot. No Arcanum: copies a Potion.'),
     R('briseur', 'Briseur de Sceaux', 'Sealbreaker', 'legendary', 180, 'legend', {v: 1, p: 2},
-      'Élites, Gardiens et Boss perdent leur pouvoir et ne sabotent plus. Contre eux : +# Relances par tour.', 'Elites, Guardians and Bosses lose their power and stop sabotaging. Against them: +# Rerolls per turn.')
+      'Élites, Gardiens et Boss perdent leur pouvoir et ne sabotent plus. Contre eux : +# Relances par tour.', 'Elites, Guardians and Bosses lose their power and stop sabotaging. Against them: +# Rerolls per turn.'),
+    /* 12.78.0 : Runes du sac de dés (famille « sac »). Elles ne sortent que dans une run à sac (tokenOk du moteur). ctx.bag : nombre de dés du sac, ctx.themed : dés à thème en main, ctx.sameType : le plus de dés à thème d'un même type en main, ctx.types : types de dés différents dans le sac. */
+    R('ascete', 'Rune Ascète', 'Ascetic Rune', 'rare', 90, 'sac', {v: .12, p: .18},
+      '+#% de dégâts par dé en dessous de 8 dans ton sac.', '+#% damage for each die below 8 in your bag.'),
+    R('arsenal', 'Rune Arsenal', 'Arsenal Rune', 'common', 55, 'sac', {v: 2, p: 3},
+      '+# dégâts par dé dans ton sac.', '+# damage for each die in your bag.'),
+    R('panoplie', 'Rune Panoplie', 'Panoply Rune', 'common', 50, 'sac', {v: 5, p: 8},
+      '+# dégâts par dé à thème dans ta main.', '+# damage for each themed die in your hand.'),
+    R('mosaique', 'Rune Mosaïque', 'Mosaic Rune', 'rare', 95, 'sac', {v: .1, p: .15},
+      '+#% de dégâts par type de dé différent dans ton sac.', '+#% damage for each different die type in your bag.'),
+    R('legion', 'Rune Légion', 'Legion Rune', 'epic', 140, 'sac', mul(1.8),
+      '×# dégâts si 4 dés de ta main ou plus sont des dés à thème du même type.', '×# damage if 4 or more dice in your hand are themed dice of the same type.'),
+    R('meute', 'Rune Meute', 'Pack Rune', 'rare', 85, 'sac', {v: 1, p: 2},
+      'Si tu piges 3 dés à thème du même type ou plus : +# Relance(s) ce tour.', 'If you draw 3 or more themed dice of the same type: +# Reroll(s) this turn.'),
+    R('renouveau', 'Rune Renouveau', 'Renewal Rune', 'epic', 130, 'sac', {v: .5, p: .75},
+      'Chaque fois que ton sac se remélange : +# charge de Compétence.', 'Each time your bag is reshuffled: +# Skill charge.')
   ];
   /* Runes qui grandissent : ce que vaut leur compteur en ce moment (pour la pop-up et le Grimoire). null si la Rune n'a pas de compteur. */
   const STACKS = ['scalpel', 'frenesie', 'client', 'couronne', 'marteau', 'horloge', 'phenix', 'dette', 'ames', 'sablier_eternel', 'grimoire', 'sculpteur', 'sangfroid', 'chatnoir', 'bucher', 'folie', 'dague', 'oeuf', 'petillant'];
@@ -385,6 +400,12 @@ const RogueRunes = (() => {
         case 'embuscade': if (ctx.ambush) times(r, v); break;
         case 'martyr': if (ctx.wounds) times(r, 1 + v * ctx.wounds); break;
         case 'arcenciel': if (ctx.variety >= 3) times(r, v); break;
+        /* 12.78.0 : Runes du sac */
+        case 'ascete': if (ctx.bag && ctx.bag < 8) times(r, 1 + v * (8 - ctx.bag)); break;
+        case 'arsenal': if (ctx.bag) plus(r, v * ctx.bag); break;
+        case 'panoplie': if (ctx.themed) plus(r, v * ctx.themed); break;
+        case 'mosaique': if (ctx.bag && ctx.types) times(r, 1 + v * ctx.types); break;
+        case 'legion': if (ctx.sameType >= 4) times(r, v); break;
         case 'reserve': if (ctx.rollsLeft > 0) times(r, 1 + v * ctx.rollsLeft); break;
         case 'rempart_vivant': if (ctx.walls) times(r, 1 + v * ctx.walls); break;
         case 'avarice': times(r, Math.min(GOLD_CAP.avarice, Math.pow(v, Math.floor(Math.max(0, ctx.gold || 0) / 25)))); break;

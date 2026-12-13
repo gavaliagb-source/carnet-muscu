@@ -9,7 +9,7 @@ const Dice = Engine.Dice;
 const hero = () => ({...Engine.playerStats({level: 10, endurance: 10, critChance: 0, classKey: 'ms', weapon: 'n'}), baseDmg: 20, parry: 26});
 const bar = (...list) => Runes.fit(list.map(x => x == null ? null : typeof x === 'string' ? {id: x} : x), 0);
 /* 12.78.0 : ces tests jouent les règles des dés sur 5 dés fixes (run d'avant le sac) : le dé n° k de la run est le dé n° k en jeu. Le sac a ses propres tests. */
-const five = r => ({...r, dice: r.dice.slice(0, 5), mats: (r.mats || []).slice(0, 5), ...(r.fmats ? {fmats: r.fmats.slice(0, 5)} : {})});
+const five = r => { const {kinds, ...rest} = r; return {...rest, dice: r.dice.slice(0, 5), mats: (r.mats || []).slice(0, 5), ...(r.fmats ? {fmats: r.fmats.slice(0, 5)} : {})}; };
 const mk = (runes = [], over = {}) => ({...five(Engine.newRun({seed: 7, player: hero(), gold: 0, deck: 'marchand'})), gold: 0, runes: bar(...runes), ...over});
 /* combat de règles : pas de critique, arme jamais prête, ennemi increvable */
 function duel(run, opts = {}) {

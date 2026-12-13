@@ -75,6 +75,17 @@ const RogueDice = (() => {
     occultiste: ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or'],
     parieur: ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or']
   };
+  /* 12.78.0 : types de dés du sac. classique = les 6 faces du Deck de la run. Les autres s'ajoutent au sac (butin d'Élite, Boutique). risk : dé qui blesse son porteur. */
+  const TYPES = {
+    classique: {color: '#c9cfd9', name: ['Dé classique', 'Classic die'], desc: ['Les 6 faces de ton Deck : un peu de tout.', 'Your Deck’s 6 faces: a bit of everything.']},
+    lame: {color: '#ef6b6b', faces: ['epee', 'epee', 'epee', 'epee', 'bouclier', 'surcharge'], name: ['Dé Lame', 'Blade die'], desc: ['4 Épées, 1 Bouclier, 1 Éclair. Attaque fiable.', '4 Swords, 1 Shield, 1 Bolt. Reliable attack.']},
+    rempart: {color: '#7dd3fc', faces: ['bouclier', 'bouclier', 'bouclier', 'bouclier', 'epee', 'surcharge'], name: ['Dé Rempart', 'Rampart die'], desc: ['4 Boucliers, 1 Épée, 1 Éclair. Défense fiable.', '4 Shields, 1 Sword, 1 Bolt. Reliable defence.']},
+    eclair: {color: '#f5b942', faces: ['surcharge', 'surcharge', 'surcharge', 'epee', 'epee', 'bouclier'], name: ['Dé Éclair', 'Bolt die'], desc: ['3 Éclairs, 2 Épées, 1 Bouclier. Charge ta Compétence.', '3 Bolts, 2 Swords, 1 Shield. Charges your Skill.']},
+    fortune: {color: '#ffc857', faces: ['or', 'or', 'or', 'epee', 'epee', 'bouclier'], name: ['Dé Fortune', 'Fortune die'], desc: ['3 Or, 2 Épées, 1 Bouclier. Enrichit la run, faible en combat.', '3 Gold, 2 Swords, 1 Shield. Feeds the run, weak in a fight.']},
+    venin: {color: '#8fd05a', faces: ['poison', 'poison', 'poison', 'epee', 'epee', 'bouclier'], name: ['Dé Venin', 'Venom die'], desc: ['3 Poisons, 2 Épées, 1 Bouclier. Dégâts dans la durée.', '3 Poisons, 2 Swords, 1 Shield. Damage over time.']},
+    maudit: {color: '#c084fc', risk: true, faces: ['berserk', 'berserk', 'berserk', 'sanglante', 'epee', 'epee'], name: ['Dé Maudit', 'Cursed die'], desc: ['3 Berserk (×2,5), 1 Sanglante (×3), 2 Épées. Très fort, mais 4 faces te coûtent 5 % de tes PV max.', '3 Berserk (×2.5), 1 Bloody (×3), 2 Swords. Very strong, but 4 faces cost you 5% of your max HP.']}
+  };
+  const TYPE_IDS = Object.keys(TYPES).filter(id => TYPES[id].faces);
   const forDeck = (deck, n = DICE) => Array.from({length: n}, () => (DECK_FACES[deck] || DECK_FACES.aventurier).slice());
   /* ROGUE_BAG : crochet des tests navigateur (5 = dés fixes d'avant le sac) */
   const bagFor = deck => forDeck(deck, Math.min(BAG_MAX, Math.max(DICE, (typeof globalThis !== 'undefined' && +globalThis.ROGUE_BAG) || BAG)));
@@ -153,7 +164,7 @@ const RogueDice = (() => {
     next[die][side] = face;
     return next;
   }
-  return {DICE, BAG, BAG_MIN, BAG_MAX, bagFor, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, origin, source, KINDS, SPECIAL, COMMON, RARE, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, cubeSides, SEALS, grid, valid, levelOf, multOf, levelUp, combo, setFace};
+  return {DICE, BAG, BAG_MIN, BAG_MAX, bagFor, TYPES, TYPE_IDS, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, origin, source, KINDS, SPECIAL, COMMON, RARE, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, cubeSides, SEALS, grid, valid, levelOf, multOf, levelUp, combo, setFace};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueDice;

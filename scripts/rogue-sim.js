@@ -228,6 +228,8 @@ function oneRun(hero, seed, biome, stat) {
     if (w.relic) run = Engine.addRelic(run, w.relic) || run;
     if (w.scroll) { const up = Engine.addScroll(run, w.scroll); if (up) run = up; }
     if (w.combos && w.combos.length) { const up = Engine.addCombo(run, w.combos[0]); if (up) run = {...run, combos: up.combos}; }
+    /* 12.78.0 : dé d'Élite. Le joueur simulé prend le dé le plus offensif proposé, tant que son sac reste sous 10 dés. */
+    if (w.dice && w.dice.length && run.dice.length < 10) { const pick = ['lame', 'maudit', 'venin', 'eclair', 'rempart'].find(id => w.dice.includes(id)), up = pick && Engine.addDie(run, pick); if (up) run = up; }
     if (w.bossRelics && w.bossRelics.length) { const id = ['coeurtitan', 'sceau', 'roi'].find(x => w.bossRelics.includes(x)) || w.bossRelics[0]; run = Engine.addRelic(run, id) || run; }
     { const keep = run.simCombos; run = shopRun(run, kind, stat); if (keep) run.simCombos = keep; if (SMART) run = arrange(run); }
     if (node.floor === 3) { stat.f3runes.push(run.runes.filter(Boolean).length); stat.f3dice.push(((run.mats || []).some(Boolean) || run.dice.some(d => d.some(f => Dice.FACES[f].special))) ? 1 : 0); }

@@ -297,7 +297,7 @@ function r11Go() {
   r11DeckOpen();
 }
 /* 12.59.0 : Runes du deck classées par famille, comme le Grimoire du Donjon */
-const R11_FAM = [['legend', ['Légendaires', 'Legendary']], ['echo', ['Tempo, Écho et Surcharge', 'Tempo, Echo and Overload']], ['crit', ['Critique et Précision', 'Critical and Precision']], ['fort', ['Garde et Contre', 'Guard and Counter']], ['bleed', ['Saignement', 'Bleed']], ['sang', ['Sacrifice et Sang', 'Sacrifice and Blood']], ['alch', ['Alchimie et Reliques', 'Alchemy and Relics']], ['gold', ['Or et universelles', 'Gold and universal']]];
+const R11_FAM = [['legend', ['Légendaires', 'Legendary']], ['echo', ['Tempo, Écho et Surcharge', 'Tempo, Echo and Overload']], ['crit', ['Critique et Précision', 'Critical and Precision']], ['fort', ['Garde et Contre', 'Guard and Counter']], ['bleed', ['Saignement', 'Bleed']], ['sang', ['Sacrifice et Sang', 'Sacrifice and Blood']], ['alch', ['Alchimie et Reliques', 'Alchemy and Relics']], ['sac', ['Sac de dés', 'Dice bag']], ['gold', ['Or et universelles', 'Gold and universal']]];
 function r11DeckOpen() {
   const wk = wkKey(new Date()), P = r11Pool(), D = r11Deck(), w = r11Weak(wk), bi = raBossIdx(wk);
   const chip = id => `<button class="btn sm${D.includes(id) ? ' primary' : ''}" style="margin:3px" data-act="r11-rune" data-k="${esc(id)}">${esc(r11RName(id))}</button>`;
