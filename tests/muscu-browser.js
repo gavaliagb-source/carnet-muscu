@@ -65,7 +65,7 @@ async function main() {
       assert.equal(home.title, 'Cycle'); assert.ok(home.sched && !home.oldLink, '⚙ Horaire en haut, plus de lien en bas');
       assert.match(home.done, /Séance faite · \S+ : (Push|Pull|Jambes) A/);
       assert.equal(home.cells, 7); assert.equal(home.cut, 0, 'aucun jour tronqué'); assert.equal(home.rowTop, 1);
-      assert.ok(home.labels.includes('Jam.') || home.labels.includes('Pull'), home.labels.join(','));
+      assert.ok(home.labels.some(x => /^(Jam\.|Pull|Push)/.test(x)), home.labels.join(',')); /* le dimanche, seul le jour même reste dans la semaine (Push A) */
       assert.ok(home.qa, 'Séance IA et Séance vide côte à côte'); assert.ok(home.newBtn && home.more); assert.equal(home.oldBtns, 0);
       assert.ok(home.guild);
       assert.deepEqual(home.rc.map(r => r.n), ['6 exos', '5 exos', '6 exos']);
