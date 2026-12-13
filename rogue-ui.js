@@ -1628,8 +1628,24 @@ const RogueUI = (() => {
       const key = won ? 'won' : !lost ? 'quit' : (L.floor || 1) <= 1 ? 'first' : !(L.runes || []).length ? 'bare' : L.killer && L.killer.pct <= 15 ? 'close' : kd && kd.tier !== 'mob' ? 'big' : 'lost';
       const pool = who ? QUIP[key] : QUIP.barn[won ? 'won' : lost ? 'lost' : 'quit'], line = pool[h % pool.length];
       if (!who) who = {img: 'shop/barnabe.webp', name: 'Barnabé', col: '#c9a86a'};
-      return `<div class="dnjquip" style="--cc:${who.col || '#c9a86a'}"><img src="${who.img}" alt="" width="72" height="72"><span><b>${esc(who.name)}</b>${esc(t(line[0], line[1]))}</span></div>`;
+      const pitch = .8 + ([...who.name].reduce((x, ch) => x + ch.charCodeAt(0), 0) % 9) * .09; /* une voix par personnage : de grave à aigu */
+      return `<div class="dnjquip" data-qk="${h}" data-pitch="${pitch.toFixed(2)}" style="--cc:${who.col || '#c9a86a'}"><img src="${who.img}" alt="" width="72" height="72"><span><b>${esc(who.name)}</b><i class="dnjqt">${esc(t(line[0], line[1]))}</i></span></div>`;
     } catch (e) { return ''; }
+  }
+  /* 12.76.1 : la phrase s'écrit lettre par lettre, avec une petite syllabe sonore toutes les 2 ou 3 lettres (comme un personnage qui parle).
+     Une seule fois par fin de run (quipKey) ; sans animation si le téléphone demande moins de mouvement. */
+  let quipKey = '', quipT = 0;
+  function quipTalk() {
+    const q = el && el.querySelector('.dnjquip'), box = q && q.querySelector('.dnjqt'); if (!box) return;
+    if (quipKey === q.dataset.qk) return; quipKey = q.dataset.qk; clearInterval(quipT);
+    let still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {} if (still) return;
+    const full = box.textContent, pitch = +q.dataset.pitch || 1; let n = 0; box.textContent = ''; box.setAttribute('aria-label', full);
+    quipT = setInterval(() => {
+      if (!box.isConnected) { clearInterval(quipT); return; }
+      n++; box.textContent = full.slice(0, n);
+      const ch = full[n - 1]; if (n % 3 === 1 && ch && /[\p{L}\p{N}]/u.test(ch)) RogueSfx.play('talk', pitch * (.92 + Math.random() * .22));
+      if (n >= full.length) clearInterval(quipT);
+    }, 34);
   }
   function summaryView() {
     const G = st(), L = G.last, b = E.BIOMES[L.biome] || E.BIOMES.catacombes, won = L.boss, lost = L.reason === 'lose';
@@ -1741,6 +1757,7 @@ const RogueUI = (() => {
        pas de clignotement ni d'image sautée quand l'écran se redessine à la fin d'un lancer. */
     const cubeKey = c => [...c.children].map(x => x.dataset.f).join(), keep = [...el.querySelectorAll('.dnjdice .dnjdie')].map(d => { const c = d.querySelector('.dnjcube'); return c && !d.classList.contains('roll') ? c : null; });
     el.innerHTML = html + pop; el.dataset.phase = screen || (r ? r.phase : 'lobby');
+    if (!r && screen === 'summary') setTimeout(quipTalk, 600); else quipKey = '';
     /* Boutique : le bas de l'étal s'estompe tant qu'il reste des articles à faire défiler */
     { const stall = el.querySelector('.dnjstall'); if (stall) { const mark = () => stall.classList.toggle('end', stall.scrollHeight - stall.scrollTop - stall.clientHeight < 6); mark(); stall.addEventListener('scroll', mark, {passive: true}); } }
     if (keep.length) el.querySelectorAll('.dnjdice .dnjdie').forEach((d, k) => { const fresh = d.querySelector('.dnjcube'), old = keep[k]; if (fresh && old && cubeKey(fresh) === cubeKey(old)) { old.classList.remove('rev'); old.style.animationDelay = ''; fresh.replaceWith(old); } });
@@ -2075,7 +2092,7 @@ const RogueUI = (() => {
 .dnj .dnjact.frozen{opacity:1;border-color:#7dd3fc;background:linear-gradient(160deg,#17324a,#132030);box-shadow:inset 0 0 18px #7dd3fc33}.dnjact.frozen b,.dnjact.frozen strong,.dnjact.frozen em{opacity:.45}.dnjact.frozen small{color:#9bdcff;font-weight:700}
 .dnjquip{display:flex;align-items:center;gap:10px;margin:2px 0 4px;animation:dnjquipIn .5s .25s both}.dnjquip img{width:72px;height:72px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 8px #000a)}
 .dnjquip span{position:relative;flex:1;min-width:0;background:#f4ead2;color:#2a1c0e;border-radius:14px;padding:9px 12px;font-size:14px;line-height:1.35;box-shadow:0 4px 12px #0008}.dnjquip span::before{content:'';position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:#f4ead2}
-.dnjquip b{display:block;font-size:11.5px;letter-spacing:.3px;text-transform:uppercase;color:color-mix(in srgb,var(--cc) 55%,#2a1c0e);margin-bottom:1px}
+.dnjqt{font-style:normal;display:block;min-height:1.35em}.dnjquip b{display:block;font-size:11.5px;letter-spacing:.3px;text-transform:uppercase;color:color-mix(in srgb,var(--cc) 55%,#2a1c0e);margin-bottom:1px}
 @keyframes dnjquipIn{from{opacity:0;transform:translateY(8px) scale(.96)}}@media (prefers-reduced-motion:reduce){.dnjquip{animation:none}}
 .dnjinterest,.dnjclean{display:flex;align-items:center;gap:10px;background:#ffc85714;border:1px solid #ffc85755;border-radius:14px;padding:9px 12px;color:#ffc857}.dnjinterest span,.dnjclean span{display:flex;flex-direction:column;gap:1px}.dnjinterest small,.dnjclean small{color:#c9b98f;font-size:11.5px}.dnjclean{background:#5eead414;border-color:#5eead455;color:#5eead4}.dnjclean small{color:#a5c9c2}
 .dnjacts{position:relative}.dnjap{flex:none;white-space:nowrap}.dnjme .dnjchips{flex:1;justify-content:flex-end;flex-wrap:nowrap;overflow:hidden;min-width:0}.dnjme .dnjchip{white-space:nowrap}

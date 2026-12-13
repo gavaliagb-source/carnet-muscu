@@ -128,4 +128,5 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 ## Le mot de fin (12.76.0)
 - Écran de fin de run (`summaryView`) : `quip(L, won, lost)` affiche le familier actif (image, nom, couleur lus par `compOf()` si `compOn()`), sinon Barnabé (`shop/barnabe.webp`), avec une phrase selon la situation : `first` (mort à l'étage 1), `bare` (aucune Rune), `close` (ennemi à 15 % de PV ou moins), `big` (Élite, Gardien ou Boss), `lost`, `won`, `quit`. Textes dans `QUIP` (fr et en). La phrase est choisie d'après la seed, l'étage et les combats gagnés : elle ne change pas au redessin.
 - Idée du propriétaire (la carte qui parle à la fin d'une partie de Balatro) ; textes et personnages propres à Runelift.
+- 12.76.1 : la phrase s'écrit lettre par lettre (`quipTalk`, 34 ms par lettre, une fois par fin de run) avec une syllabe sonore toutes les 3 lettres (`RogueSfx.play('talk', hauteur)`), sans baisser la musique. Chaque personnage a sa hauteur de voix (`data-pitch`, tirée de son nom). Rien d'animé si le téléphone demande moins de mouvement ; muet si « Sons du jeu » est coupé.
 

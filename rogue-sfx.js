@@ -46,12 +46,14 @@ const RogueSfx = (() => {
     /* Boss ou Gardien abattu : coup sourd, grondement, puis l'accord de victoire une octave plus bas */
     doom(t) { osc('sine', 110, 28, t, .95, 1, .004); osc('triangle', 170, 40, t, .5, .5, .003); nz(t + .02, .7, 'lowpass', 420, 70, 1, .55, .01); [262, 330, 392, 523].forEach((f, k) => { partial('triangle', f, t + .42 + k * .1, .7, .2); partial('sine', f / 2, t + .42 + k * .1, .6, .12); }); },
     win(t) { [523, 659, 784, 1047].forEach((f, k) => { partial('triangle', f, t + k * .09, .5, .2); partial('sine', f * 2, t + k * .09, .3, .06); }); },
-    lose(t) { [392, 330, 262, 196].forEach((f, k) => partial('triangle', f, t + k * .14, .5, .2)); osc('sine', 98, 49, t + .5, .7, .5, .01); }
+    lose(t) { [392, 330, 262, 196].forEach((f, k) => partial('triangle', f, t + k * .14, .5, .2)); osc('sine', 98, 49, t + .5, .7, .5, .01); },
+    /* 12.76.1 : la voix du familier à la fin d'une run : une syllabe très courte, p = hauteur (chaque personnage a la sienne, et elle bouge un peu à chaque syllabe) */
+    talk(t, p = 1) { osc('triangle', 430 * p, 390 * p, t, .055, .26, .003); osc('sine', 860 * p, 760 * p, t, .04, .07, .002); }
   };
   function play(name, arg, arg2) {
     try { if (!sfxOn() || !S_[name]) return; const c = ac(); S_[name](c.currentTime + .012, arg, arg2);
       /* v12.7 : la musique s'efface un court instant sous chaque effet, pour qu'il ressorte nettement */
-      try { RogueMusic.duck(name === 'land' ? arg2 : 0); } catch (e) {} } catch (e) {}
+      if (name !== 'talk') try { RogueMusic.duck(name === 'land' ? arg2 : 0); } catch (e) {} } catch (e) {}
   }
   return {play, names: Object.keys(S_)};
 })();
