@@ -154,3 +154,10 @@ Demande du propriétaire (« un sac de dés, genre c'est ton deck », puis « on
 - **Mesures** (bots) : sac de 8 dés classiques = même difficulté qu'avant (banc sans Rune, expert : 7/24/43/25 %). Sans Rune, 2 dés Lame ou Maudit en plus aident un peu (mort à l'étage 4 : 33 à 35 % au lieu de 23 %), jamais assez pour passer l'étage 5. Runs complètes : 0 à 6 %.
 - **Reste à faire** : Runes et Reliques qui citent une position de dé (Pivot, Écho des Extrêmes, Aimant) parlent du dé en jeu, pas du sac : à relire avec de vraies runs ; illustrations des 7 Runes et des types de dés.
 
+## 12.79.0 : suites du sac de dés
+- **Dé de classe** : dans un sac, le 8e dé est celui du Deck (`DECKS[..].die`) : Aventurier Lame, Chasseur Éclair, Alchimiste Venin, Marchand Fortune, Forgeron Rempart, Occultiste Éclair, Parieur Maudit. Le hall l'annonce sous la description du Deck.
+- **Ordre du sac** : `moveDie(run, from, to)` ; flèches dans l'onglet Sac, hors combat seulement (`diemove`). Les dés pigés sont rangés dans l'ordre du sac : le dé n° 1 du sac est toujours le plus à gauche quand il sort. C'est la réponse aux Runes de position (Aimant, Écho des Extrêmes ; Pivot vise toujours le dé du milieu de la main, qui varie).
+- **Sablier Fêlé et Palier 9** : −1 Relance peut maintenant tomber à 0 (il reste la Relance forcée, `FORCE`). L'ancien plancher de 1 annulait l'effet depuis la règle « 1 Relance par tour » (12.74.0).
+- Mesure : banc sans Rune, expert, avec le dé Lame de l’Aventurier : mort à l’étage 1/2/3/4 : 5/17/45/30 % (7/24/43/25 avant) ; pas de retouche des ennemis.
+- Ancien raid : pas retiré dans cette version (voir la fiche raid).
+

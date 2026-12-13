@@ -1617,7 +1617,8 @@ test('v12.11 Malédictions : Cécité, Silence Runique, Miroir Brisé éteignent
   assert.deepEqual([free.sealBreak, free.curse, free.affix, free.runes.filter(r => r && r.off).length], [true, null, null, 0], 'Briseur de Sceaux : ni Malédiction ni Affixe');
 });
 test('v12.11 Malédictions : Sablier Fêlé, Poids Mort, Faim d’Acier, Chaos de Barre', () => {
-  assert.equal(cursed('sablier').rolls, E12.ROLLS - 1); assert.equal(cursed('sablier', {relics: ['coeurtitan']}).rolls, 1, 'jamais sous 1 Relance');
+  assert.equal(cursed('sablier').rolls, E12.ROLLS - 1); assert.equal(cursed('sablier', {relics: ['coeurtitan']}).rolls, 0, '12.79.0 : peut tomber à 0, il reste la Relance forcée');
+  { const c0 = cursed('sablier', {relics: ['coeurtitan']}); assert.equal(Engine.available(c0).reroll, false); assert.equal(Engine.available(c0).force, true, 'la Relance forcée reste possible'); }
   assert.equal(cursed(null).rolls, E12.ROLLS);
   const heavy = cursed('poids'); hand11(heavy, ['or', 'or', 'or', 'or', 'or']);
   assert.equal(E12.act(heavy, {type: 'lock', k: 0}).error, 'frozen');
@@ -1909,7 +1910,11 @@ test('12.78.0 dés à thème : 6 types, ajout (12 au plus) et retrait (5 au moin
   for (const id of Dice.TYPE_IDS) { assert.equal(Dice.TYPES[id].faces.length, 6); assert.ok(Dice.TYPES[id].faces.every(f => Dice.FACES[f] && !Dice.FACES[f].curse), id); }
   assert.deepEqual(Dice.TYPES.lame.faces.filter(f => f === 'epee').length, 4);
   let r = {...Engine.newRun({seed: 7, player: player(), gold: 500}), easy: 1};
-  assert.deepEqual([Engine.bagRun(r), Engine.kindsOf(r)], [true, Array(8).fill('classique')]);
+  assert.deepEqual([Engine.bagRun(r), Engine.kindsOf(r)], [true, [...Array(7).fill('classique'), 'lame']], '12.79.0 : le 8e dé est le dé de la classe (Aventurier : Lame)');
+  assert.deepEqual(Object.fromEntries(Object.entries(Engine.DECKS).map(([id, d]) => [id, d.die])), {aventurier: 'lame', chasseur: 'eclair', alchimiste: 'venin', marchand: 'fortune', forgeron: 'rempart', occultiste: 'eclair', parieur: 'maudit'});
+  { const m = Engine.newRun({seed: 7, player: player(), deck: 'marchand'}); assert.deepEqual([m.kinds[7], m.dice[7], m.dice[6]], ['fortune', Dice.TYPES.fortune.faces, Dice.DECK_FACES.marchand]); }
+  /* ordre du sac */
+  { const mv = Engine.moveDie(Engine.setFaceMat(r, 7, 0, 'verre'), 7, 0); assert.deepEqual([mv.kinds[0], mv.kinds[7], mv.fmats[0][0], mv.fmats[7][0], mv.dice.length], ['lame', 'classique', 'verre', null, 8]); assert.equal(Engine.moveDie(r, 0, 0), null); assert.equal(Engine.moveDie(r, 0, 8), null); assert.equal(Engine.moveDie(run(), 0, 1), null, 'pas de sac : rien à ranger'); }
   r = Engine.setFaceMat(r, 2, 1, 'acier'); r = Engine.setFaceSeal(r, 7, 3, 'rouge');
   const more = Engine.addDie(r, 'lame');
   assert.deepEqual([more.dice.length, more.kinds[8], more.dice[8], more.fmats.length, more.fseals.length, more.mats.length], [9, 'lame', Dice.TYPES.lame.faces, 9, 9, 9]);
@@ -1924,7 +1929,7 @@ test('12.78.0 dés à thème : 6 types, ajout (12 au plus) et retrait (5 au moin
   assert.equal(Engine.removeDie(r, 9), null); assert.equal(Engine.removeDie(run(), 0), null, 'une run d’avant le sac ne change pas ses dés');
   /* un dé à thème se joue : en main, il montre ses faces et son type */
   const c = Engine.startCombat(Engine.addDie(Engine.addDie(Engine.addDie(Engine.addDie(r, 'lame'), 'lame'), 'lame'), 'lame'), 'golem', 1, {flat: true});
-  assert.equal(c.bkinds.filter(k => k === 'lame').length, 4);
+  assert.equal(c.bkinds.filter(k => k === 'lame').length, 5);
   c.slots.forEach((i, k) => assert.deepEqual(c.dice[k], c.bag[i]));
   /* butin d'Élite : 3 types différents ; pas pour un combat normal, ni pour une run d'avant */
   const elite = Engine.rollReward(r, 'elite').reward, guard = Engine.rollReward(r, 'guardian').reward;

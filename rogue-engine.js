@@ -133,7 +133,7 @@ const RogueEngine = (() => {
     {heal: -.4, text: ['Soins hors combat réduits de 40 %', 'Out-of-fight healing cut by 40%']},
     {fury: 2, text: ['Fureur des Élites et des Boss 2 tours plus tôt', 'Elite and Boss Fury starts 2 turns earlier']},
     {eternal: .25, text: ['Runes Éternelles : 1 Rune de Boutique sur 4 est Éternelle (impossible de la vendre ou de la remplacer)', 'Eternal Runes: 1 Shop Rune in 4 is Eternal (it cannot be sold or replaced)']},
-    {price: .15, bossRoll: 1, text: ['Prix en Boutique : +15 % ; 1 Relance de moins par tour contre le Boss final', 'Shop prices: +15%; 1 fewer Reroll per turn against the final Boss']},
+    {price: .15, bossRoll: 1, text: ['Prix en Boutique : +15 % ; 1 Relance de moins par tour contre le Boss final (0 possible : Relance forcée)', 'Shop prices: +15%; 1 fewer Reroll per turn against the final Boss (0 possible: Forced reroll)']},
     {big: .15, curse2: 1, text: ['Le Boss final porte 2 Malédictions ; Élites, Gardien et Boss : +15 % de PV', 'The final Boss carries 2 Curses; Elites, Guardian and Bosses: +15% HP']}];
   function tierMods(tier) {
     const t = Math.max(1, Math.min(TIER_MAX, tier | 0 || 1)), m = {tier: t, hp: 1, dmg: 1, heal: 1, reroll: 1, price: 1, fury: 0, big: 1, eternal: 0, bossRoll: 0, curse2: 0, gold: 1 + TIER_GOLD * (t - 1)};
@@ -218,7 +218,7 @@ const RogueEngine = (() => {
      et posée sur le nœud (node.curse) : le joueur la lit sur la carte et s'y prépare en Boutique. Briseur de Sceaux l'annule. */
   const CURSES = {
     cecite: {name: ['Cécité', 'Blindness'], desc: ['À chaque tour, une de tes Runes au hasard est éteinte.', 'Each turn, one of your Runes at random is switched off.']},
-    sablier: {name: ['Sablier Fêlé', 'Cracked Hourglass'], desc: ['Tu as 1 Relance de moins par tour (1 au minimum).', 'You have 1 fewer Reroll per turn (1 at least).']},
+    sablier: {name: ['Sablier Fêlé', 'Cracked Hourglass'], desc: ['Tu as 1 Relance de moins par tour. À 0, il te reste la Relance forcée, payée en PV.', 'You have 1 fewer Reroll per turn. At 0, you still have the Forced reroll, paid in HP.']},
     verre: {name: ['Verre Fragile', 'Brittle Glass'], desc: ['Tes faces en Verre ont 2 fois plus de chances de se briser.', 'Your Glass faces are twice as likely to shatter.']},
     taxe: {name: ['Taxe de Sang', 'Blood Tax'], desc: ['Tes faces Or ne rapportent rien et te coûtent chacune 5 % de tes PV max.', 'Your Gold faces earn nothing and each costs you 5% of your max HP.'], cost: .05},
     fer: {name: ['Loi du Fer', 'Iron Law'], desc: ['Tes coups non critiques font −25 % de dégâts.', 'Your non-critical hits deal −25% damage.'], mult: .75},
@@ -249,20 +249,20 @@ const RogueEngine = (() => {
      Simulation (expert optimisé, Palier 1) : avec les valeurs demandées (+5 % par Potion, Poison +20 %), l'Alchimiste gagnait 27 % de ses runs, et le Parieur 44 % sans Or de départ :
      d'où +10 % par Potion, Poison ×2,5 et +75 Or. Le Forgeron montait à 73 % : −10 % de PV max. */
   const DECKS = {
-    aventurier: {name: ['Aventurier', 'Adventurer'], tag: ['Polyvalent', 'Versatile'], picks: 1,
+    aventurier: {die: 'lame', name: ['Aventurier', 'Adventurer'], tag: ['Polyvalent', 'Versatile'], picks: 1,
       desc: ['Le butin de Rune d’une Élite ou d’un Gardien te laisse choisir entre 2 Runes, et chaque Booster de Faces a 1 choix de plus. Aucune Rune au départ, une Potion de soin. Dés classiques : 2 Épées, 2 Boucliers, 1 Éclair, 1 Or.', 'The Rune reward of an Elite or a Guardian lets you pick between 2 Runes, and every Face Booster has 1 more choice. No Rune at the start, one Healing potion. Classic dice: 2 Swords, 2 Shields, 1 Bolt, 1 Gold.']},
     /* v12.14.1 : +25 Or au départ (Chasseur) et 110 Or au lieu de 75 (Parieur), pour compenser la fin des Runes après les combats normaux (450 runs chacun : 54 → 60 % et 51 → 58 %) */
-    chasseur: {name: ['Chasseur', 'Hunter'], tag: ['Critiques', 'Crits'], rune: 'oeil', crit: .05, critRoll: 1, gold: 25,
+    chasseur: {die: 'eclair', name: ['Chasseur', 'Hunter'], tag: ['Critiques', 'Crits'], rune: 'oeil', crit: .05, critRoll: 1, gold: 25,
       desc: ['Rune Œil de Faucon, +25 Or au départ et +5 % de chance de critique. À ton 1er coup critique de chaque combat : +1 Relance (au tour suivant si ton tour est fini). Ses dés ont 2 Éclairs, mais un seul Bouclier.', 'Hawkeye Rune, +25 Gold at the start and +5% critical chance. On your 1st critical hit of each fight: +1 Reroll (next turn if your turn is over). Its dice have 2 Bolts but a single Shield.']},
-    alchimiste: {name: ['Alchimiste', 'Alchemist'], tag: ['Poison', 'Poison'], potions: ['soin', 'soin'], brew: .1, poison: 2.5,
+    alchimiste: {die: 'venin', name: ['Alchimiste', 'Alchemist'], tag: ['Poison', 'Poison'], potions: ['soin', 'soin'], brew: .1, poison: 2.5,
       desc: ['Chaque Potion bue donne +10 % de dégâts pour toute la run, et ton Poison fait ×2,5 dégâts. 2 Potions de soin au départ. Ses dés ont 2 faces Poison à la place d’une Épée et de l’Or.', 'Every Potion you drink gives +10% damage for the whole run, and your Poison deals ×2.5 damage. 2 Healing potions at the start. Its dice have 2 Poison faces instead of one Sword and the Gold.']},
-    marchand: {name: ['Marchand', 'Merchant'], tag: ['Économie', 'Economy'], gold: 50, reroll: 1, hp: -.1,
+    marchand: {die: 'fortune', name: ['Marchand', 'Merchant'], tag: ['Économie', 'Economy'], gold: 50, reroll: 1, hp: -.1,
       desc: ['+50 Or au départ et une première relance gratuite dans chaque Boutique. Ses dés ont 2 faces Or, sans Éclair. −10 % de PV max.', '+50 Gold at the start and a free first reroll in every Shop. Its dice have 2 Gold faces and no Bolt. −10% max HP.']},
-    forgeron: {name: ['Forgeron', 'Blacksmith'], tag: ['Dés trempés', 'Tempered dice'], unlock: 2, forged: ['acier', 'acier', 'verre', 'verre', null, null], craft: .7, hp: -.1,
+    forgeron: {die: 'rempart', name: ['Forgeron', 'Blacksmith'], tag: ['Dés trempés', 'Tempered dice'], unlock: 2, forged: ['acier', 'acier', 'verre', 'verre', null, null], craft: .7, hp: -.1,
       desc: ['Ton 1er dé est déjà trempé : 2 faces en Acier, 2 faces en Verre. Les Trempes de Dé et les Sceaux de face coûtent 30 % moins cher en Boutique. −10 % de PV max.', 'Your 1st die is already tempered: 2 Steel faces, 2 Glass faces. Die Tempering and Face Seals cost 30% less in the Shop. −10% max HP.']},
-    occultiste: {name: ['Occultiste', 'Occultist'], tag: ['Arcanes', 'Arcana'], unlock: 3, arcSlots: 1, arcStart: 1, arcMore: 2,
+    occultiste: {die: 'eclair', name: ['Occultiste', 'Occultist'], tag: ['Arcanes', 'Arcana'], unlock: 3, arcSlots: 1, arcStart: 1, arcMore: 2,
       desc: ['1 Arcane au hasard en réserve dès le départ et 3 emplacements d’Arcanes. Chaque étal propose 1 Arcane de plus, et les Runes Négatives sortent 2 fois plus souvent.', '1 random Arcanum in reserve from the start and 3 Arcanum slots. Every stall offers 1 more Arcanum, and Negative Runes show up twice as often.']},
-    parieur: {name: ['Parieur', 'Gambler'], tag: ['6 Runes', '6 Runes'], unlock: 4, slots: 1, rolls: -1, gold: 110,
+    parieur: {die: 'maudit', name: ['Parieur', 'Gambler'], tag: ['6 Runes', '6 Runes'], unlock: 4, slots: 1, rolls: -1, gold: 110,
       desc: ['6 emplacements de Runes dès le départ et +110 Or pour commencer à les remplir, mais 1 Relance de moins par tour.', '6 Rune slots from the start and +110 Gold to begin filling them, but 1 fewer Reroll per turn.']}
   };
   /* Une classe est ouverte si le joueur a ouvert son Palier dans au moins un Biome (best = plus haut Palier ouvert) */
@@ -417,7 +417,8 @@ const RogueEngine = (() => {
       ...(d.forged ? {fmats: Array.from({length: Dice.bagFor(kit).length}, (_, k) => k === 0 ? d.forged.slice() : Array(Dice.SIDES).fill(null))} : {}),
       ...(d.arcStart ? {arcana: [ARCANA_COMMON[Math.min(ARCANA_COMMON.length - 1, Math.floor(MapGen.rng((seed | 0) ^ 0x1b873593).next() * ARCANA_COMMON.length))]]} : {}), brew: 0,
       rerolled: false, bonuses: {pr: !!bonuses.pr, cardio: !!bonuses.cardio, heavy: !!bonuses.heavy}, potions: belt(d.potions || ['soin']), relics: [],
-      dice: Dice.bagFor(kit), ...(Dice.bagFor(kit).length > Dice.DICE ? {kinds: Dice.bagFor(kit).map(() => 'classique')} : {}), combos: {}, mats: Array(Dice.bagFor(kit).length).fill(null),
+      /* 12.79.0 : dans un sac, le dernier dé est le dé de la classe (DECKS[..].die) */
+      ...(() => { const dice = Dice.bagFor(kit), bag = dice.length > Dice.DICE, sig = bag && Dice.TYPES[d.die] && Dice.TYPES[d.die].faces ? d.die : null, last = dice.length - 1; if (sig) dice[last] = Dice.TYPES[sig].faces.slice(); return {dice, ...(bag ? {kinds: dice.map((_, k) => sig && k === last ? sig : 'classique')} : {})}; })(), combos: {}, mats: Array(Dice.bagFor(kit).length).fill(null),
       mastery: {}, stats: {perfectParries: 0, maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, wins: 0}, earned: [], over: null};
   }
 
@@ -582,8 +583,8 @@ const RogueEngine = (() => {
     c.spikes = 0; c.vol = null; c.frozen = null; c.burnt = null; c.cursed = null; c.forced = 0; c.pinned = null; c.turnDmg = 0; c.ignisTurn = false; c.spark = 0;
     /* v12.11 : Malédictions de Boss qui agissent au début du tour */
     if (c.vet) { c.rolls = Math.max(Math.min(1, c.rolls), c.rolls - TUNE.vetRoll); c.rollsMax = Math.max(Dice.ROLLS - TUNE.vetRoll, c.rolls); } /* 12.74.0 : 1 Relance par tour après l'apprentissage (jamais moins de 1 à cause de cette règle) */
-    if (hexed(c, 'sablier')) c.rolls = Math.max(Math.min(1, c.rolls), c.rolls - 1);
-    if (c.bossRoll) c.rolls = Math.max(Math.min(1, c.rolls), c.rolls - c.bossRoll);
+    if (hexed(c, 'sablier')) c.rolls = Math.max(0, c.rolls - 1); /* 12.79.0 : peut tomber à 0 (il reste la Relance forcée, payée en PV) : avec 1 Relance par tour, l'ancien plancher de 1 annulait la Malédiction */
+    if (c.bossRoll) c.rolls = Math.max(0, c.rolls - c.bossRoll); /* 12.79.0 : idem, Palier 9 */
     if (hexed(c, 'poids')) c.pinned = [0];
     if (hexed(c, 'silence')) c.runes.forEach(r => { if (r && (Runes.get(r.id) || {}).rarity === 'common') { r.off = true; r.hex = true; } });
     if (hexed(c, 'miroir')) c.runes.forEach(r => { if (r && ['miroir', 'souvenir'].includes(r.id)) { r.off = true; r.hex = true; } });
@@ -1701,6 +1702,13 @@ const RogueEngine = (() => {
     const cut = a => a.filter((_, k) => k !== die);
     return {...run, dice: cut(p.dice), kinds: cut(p.kinds), mats: cut(p.mats), fmats: cut(p.fmats), fseals: cut(p.fseals)};
   }
+  /* 12.79.0 : changer l'ordre du sac (hors combat). En combat les dés pigés sont rangés dans cet ordre : le dé n° 1 du sac est toujours le plus à gauche quand il sort (Aimant, Écho des Extrêmes). */
+  function moveDie(run, from, to) {
+    if (!bagRun(run)) return null;
+    const p = bagParts(run), n = p.dice.length; if ((from | 0) !== from || (to | 0) !== to || from < 0 || to < 0 || from >= n || to >= n || from === to) return null;
+    const mv = a => { const out = a.slice(), [x] = out.splice(from, 1); out.splice(to, 0, x); return out; };
+    return {...run, dice: mv(p.dice), kinds: mv(p.kinds), mats: mv(p.mats), fmats: mv(p.fmats), fseals: mv(p.fseals)};
+  }
   /* Dé vendu en Boutique */
   function shopBuyDie(run, shop) {
     const item = shop.die;
@@ -2098,7 +2106,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.max(0, Math.min(run.gold, run.shopDebt || 0)); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {addDie, removeDie, shopBuyDie, kindsOf, bagRun, LOAD, BIG_HIT, VENOM, epicW, shopWeights, CLEAN, REWARD, giftFace, credit, poor, eased, deckOpen, arcSlots, restock, CURSES, AFFIXES, CURSE_GUARDIAN_TIER, AFFIX_TIER, dressNodes, moveRune, packRunes, endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {addDie, removeDie, moveDie, shopBuyDie, kindsOf, bagRun, LOAD, BIG_HIT, VENOM, epicW, shopWeights, CLEAN, REWARD, giftFace, credit, poor, eased, deckOpen, arcSlots, restock, CURSES, AFFIXES, CURSE_GUARDIAN_TIER, AFFIX_TIER, dressNodes, moveRune, packRunes, endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 
