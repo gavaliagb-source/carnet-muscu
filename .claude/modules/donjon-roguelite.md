@@ -179,3 +179,8 @@ Demande du propriétaire (« repenser l'interface de combat, je veux qu'on voie 
 - Ennemis : encore des images carrées dans un cadre. Le propriétaire les refait détourées (fond transparent, en pied, tournées vers la gauche) ; à leur arrivée, retirer le cadre de `.dnjport` pour ces ennemis.
 - Suite prévue (ordre validé) : 1) cette scène ; 2) run en 2 actes de 6 étages (Catacombes puis un biome au choix, Paliers communs) ; 3) combats à plusieurs ennemis (`.dnjduel` accueillera plusieurs `.dnjport`).
 
+## 12.82.0 : nouveaux décors (images du propriétaire, faites avec Gemini)
+- 4 arènes et 4 cartes en 720 × 1280 dans `assets/dungeon/` : `arena_dungeon_bg2` (Catacombes), `biome_<givre|forge|neant>_arena2`, `biome_<givre|forge|neant>_map2`, et `biome_catacombes_map` (les Catacombes n'avaient pas de carte). Noms changés exprès : le service worker garde les images en cache pour toujours. Anciennes images retirées.
+- `rogue-ui.js` : `--arena` et `--mapbg` par biome ; toute carte a maintenant un fond (`.dnj .dnjmap`), assombri à 45 % pour que les salles se lisent ; en combat, sur un écran en hauteur, l'arène est agrandie (128 %) et remontée pour que le sol arrive sous les pieds des combattants.
+- Budget d'images du Donjon : 4,7 Mo (4 495 Ko utilisés). Les 27 ennemis détourés à venir le dépasseront : à revoir à ce moment-là.
+

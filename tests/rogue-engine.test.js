@@ -824,7 +824,7 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   /* v12.15.5 : les 34 Runes des Vagues 1 et 2 et les faces Miroir et Sanglante ont leur illustration : plus rien en attente */
   const WAVE1 = ['ascete', 'arsenal', 'panoplie', 'mosaique', 'legion', 'meute', 'renouveau']; /* 12.78.0 : Runes du sac, illustrations à fournir (pictogramme en attendant) */
   const PENDING_FACES = ['soin', 'ordre', 'morsure', 'garde']; /* 12.80.0 : faces du familier et Soin, illustrations à fournir */
-  const expected = [...Runes.CATALOG.filter(r => !WAVE1.includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).filter(([id]) => !PENDING_ART.includes(id)).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena`, `biome_${b}_map`]), 'arena_dungeon_bg', 'campfire_bg', 'shop_bg',
+  const expected = [...Runes.CATALOG.filter(r => !WAVE1.includes(r.id)).map(r => 'rune_' + r.id), ...Object.entries(Engine.ENEMIES).filter(([id]) => !PENDING_ART.includes(id)).map(([id, e]) => e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena2`, `biome_${b}_map2`]), 'biome_catacombes_map', 'arena_dungeon_bg2', 'campfire_bg', 'shop_bg',
     /* v11.1 : une illustration par face de dé */
     ...Object.keys(Engine.Dice.FACES).filter(f => !PENDING_FACES.includes(f)).map(f => 'face_' + f),
     /* v11.2 : illustrations de la Boutique */
@@ -841,7 +841,8 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   assert.ok(!/c6f135/i.test(ui), 'plus de vert fluo dans le Donjon');
   /* v12.12 : 7 illustrations de plus (6 portraits, Arcane du Reflet) */
   /* v12.15.5 : +36 illustrations (34 Runes, 2 faces, environ 17 Ko chacune) */
-  assert.ok(weight < 4.6e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
+  /* 12.82.0 : nouveaux décors (4 arènes, 4 cartes dont celle des Catacombes, nouvelle : +76 Ko) */
+  assert.ok(weight < 4.7e6, `poids total des images du Donjon : ${Math.round(weight / 1024)} Ko`);
 });
 
 /* ---------- 10.5.34 : Parchemins, Éditions, intérêts, passifs d'ennemis ---------- */
