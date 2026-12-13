@@ -42,3 +42,9 @@
 ## Expédition de raid (12.55.0)
 - Règles pures dans `raid-dice.js` : `DECK_MAX`, `WAVES`, `waveFoe`, `weakOf`, `WEAK`, `waveStart`, `bossStart` ; `damage` = 0 pour une vague, faiblesse appliquée au boss.
 - Client `guild.js` : `r11Go` → `r11DeckOpen` → `r11Start` → `r11Next` / `r11After` / `r11Reward` / `r11Pick` ; état entre deux vagues `S.r11.ex` (run sans carte) ; deck `S.r11.deck`. Guildes seulement (`raid11Card` sans guilde = message). `RaidDice.start` (ancien assaut de 3 tours) reste pour les tests.
+
+## Retrait de l'ancien raid : étude du 2026-12-13 (pas fait)
+- `raid-beta.js`, `raid-engine.js`, `raid-tactics.js` (1 203 lignes) déclarent 46 noms globaux, dont 20 servent encore ailleurs : environ 40 appels dans `index.html` (lignes 15168 à 15866 : `raNotif`, écoute `raidBetaWatch`, `raidUiCard`, aperçus d'attaque) et `guild.js` (`raidContext`, `raidState`, `raAvail`, `raDmgOld`, carte du raid de la semaine).
+- Ce n'est pas un retrait mécanique : du code vivant passe par ces fonctions, dont la protection de la série de séances (`raidStrikeProtection`, `index.html` vers 15202) et `raidWorkouts` (`guild.js` 138). Il faut d'abord réécrire ces appels, puis retirer les fichiers, leurs tests (`raid-beta-browser`, `raid-engine.test`, `raid-tactics.test`), les entrées de `sw.js`, `scripts/check_syntax.py`, `.github/workflows/verif.yml` et les règles `firestore.rules` v10.
+- À faire dans une version à part, avec les suites navigateur complètes.
+
