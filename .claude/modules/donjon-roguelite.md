@@ -119,3 +119,9 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Effets de bord connus : avec 1 Relance de base, Sablier Fêlé (Malédiction) et la Relance en moins du Palier 9 n'enlèvent plus rien (plancher à 1) ; Cambrioleur garde 1 Relance.
 - Boutons de réglage : `TUNE.vetRoll`, `TUNE.vet`, `TUNE.vetDmg`.
 
+## Sans Rune, on ne passe plus l'étage 4 (12.75.0)
+- Journal du propriétaire en 12.74.0 (Forge, Palier 1, aucune Rune, chemin sans Élite) : 5 combats gagnés, 696 dégâts subis, fin à 18 PV. Son retour : « dans Balatro tu meurs vite sans Joker ». Le banc d'essai sur le même chemin (`node scripts/rogue-gauntlet.js 300 mobs`) donnait bien 64 % de joueurs encore en vie après l'étage 4.
+- Cause : `vetLate` coupait le bonus de moitié dès l'étage 4, ce qui créait un palier facile aux étages 4 et 5. Remplacé par `TUNE.vetCurve` = [1 ; 1,3 ; 1,8 ; 2 ; 1,25 ; 0,5] (part du bonus `vet` et `vetDmg` par étage, la dernière valeur vaut pour les étages 6 et plus). Monstre normal : PV et coups ×1,5 à l'étage 1, ×1,65 au 2, ×1,9 au 3, ×2 au 4, ×1,6 au 5, ×1,25 ensuite.
+- Banc d'essai sans Rune après : bon joueur mort à l'étage 1 : 4 %, 2 : 20 %, 3 : 43 %, 4 : 29 %, 5 : 3 % (96 % morts avant l'étage 5). Runs complètes simulées au Palier 1 : 2 à 7 % ; avec un build offert dès le départ : 5 à 18 %.
+- Les Paliers sont comptés par biome (`G.tiers[biome]`) : le propriétaire a 4 Paliers ouverts aux Catacombes mais 1 seul à la Forge et au Néant, d'où « Palier 1 » dans ses journaux. Lui proposer de les rendre communs à tous les biomes s'il préfère.
+

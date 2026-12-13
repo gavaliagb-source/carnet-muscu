@@ -4,7 +4,7 @@
 const E = require('../rogue-engine.js'), Sim = require('./rogue-sim.js'), M = require('../rogue-map.js');
 const base = E.playerStats({level: 24, endurance: 20, power: 14, classKey: 'g', weapon: 'f', critChance: .12, load: 'l'});
 const hero = {...base, maxHp: 330, hp: 330, baseDmg: 24, parry: 40};
-const N = +(process.argv[2] || 300), path = [['mob', 1], ['mob', 2], ['mob', 3], ['mob', 4], ['elite', 5], ['mob', 6]];
+const N = +(process.argv[2] || 300), path = process.argv[3] === 'mobs' ? [['mob', 1], ['mob', 2], ['mob', 3], ['mob', 4], ['mob', 5], ['mob', 6]] : [['mob', 1], ['mob', 2], ['mob', 3], ['mob', 4], ['elite', 5], ['mob', 6]]; /* « mobs » : le chemin sans Élite */
 for (const skill of ['casual', 'expert', 'pro']) { Sim.setSkill(skill); const died = {}, turns = {}, lost = {}; let alive = 0;
   for (let s = 1; s <= N; s++) { let run = {...E.newRun({seed: s * 37, player: hero}), vet: 1}; let dead = 0;
     for (const [kind, f] of path) { const pool = kind === 'elite' ? M.ELITES : M.MOBS, enemy = pool[(s + f) % pool.length];

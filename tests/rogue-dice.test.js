@@ -1825,8 +1825,12 @@ test('12.74.0 après les 3 premières runs : 1 Relance par tour, monstres plus s
   assert.ok(Math.abs(hard.enemy.maxHp / soft.enemy.maxHp - 1.5) < .01, 'PV du monstre ×1,5');
   assert.ok(Math.abs(Engine.intentView(hard).dmg / Engine.intentView(soft).dmg - 1.5) < .15, 'coups du monstre ×1,5 (aux arrondis près)');
   const el = easy => Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), ...(easy ? {} : {vet: 1})}, 'chevalier', 5);
-  assert.ok(Math.abs(el(false).enemy.maxHp / el(true).enemy.maxHp - 1.1) < .02, 'Élite de l’étage 5 : moitié du bonus (vetLate), soit ×1,1');
-  assert.equal(Engine.TUNE.vetLate, .5);
+  assert.ok(Math.abs(el(false).enemy.maxHp / el(true).enemy.maxHp - 1.25) < .02, 'Élite de l’étage 5 : bonus ×1,25 de la courbe, soit PV ×1,25');
+  /* 12.75.0 : la part du bonus monte vite aux étages 2 à 4, puis retombe (la courbe late prend le relais) */
+  assert.deepEqual(Engine.TUNE.vetCurve, [1, 1.3, 1.8, 2, 1.25, .5]);
+  const at = (f, v) => Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), ...(v ? {vet: 1} : {})}, 'loup', f).enemy.maxHp;
+  assert.ok(Math.abs(at(3, 1) / at(3, 0) - 1.9) < .02, 'monstre de l’étage 3 : PV ×1,9');
+  assert.ok(Math.abs(at(9, 1) / at(9, 0) - 1.25) < .02, 'monstre de l’étage 9 : PV ×1,25');
   /* les combats « flat » (anciens tests, raid) ne changent pas */
   assert.equal(Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), vet: 1}, 'loup', 1, {flat: true}).rolls, soft.rolls);
 });
