@@ -78,3 +78,8 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Essai rejeté : monter la base des monstres normaux (×4,1 PV, ×2,25 dégâts) rendait le premier combat ingagnable sans Rune.
 - Mesure Palier 1 (300 runs, toutes les Runes) : bon joueur ≈ 32 % (avant 44 %), joueur distrait ≈ 10 % (avant 24 %). Palier 2 ≈ 22 %, Palier 4 ≈ 13 %. Runes de départ seulement : ≈ 13 % et 6 %.
 
+## Équipement et familiers revalorisés (12.69.0)
+- `TUNE.gearK` 0,8 → 0,5 : la difficulté vient maintenant de la courbe des étages et des Paliers (12.66 à 12.68), l'équipement redevient une vraie récompense.
+- `FAMILIARS` : dégâts 1,8 → 2,5, soin 0,028 → 0,04, brise-Garde 0,9 → 1,25.
+- Mesure Palier 1, bon joueur, 300 runs : voir REPRISE (sans équipement ≈ 28 %, Légendaire +10 avec familier adulte ≈ 57 % ou plus ; familier seul : +5 à +8 points).
+

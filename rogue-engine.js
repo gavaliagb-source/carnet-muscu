@@ -25,7 +25,7 @@ const RogueEngine = (() => {
   /* v12.15.1 : Venin Pur, +50 % de Poison posé par les faces Poison */
   const VENOM = .5;
   /* v12.15.1 : reso = valeur d'un redéclenchement de Résonance (Épées seulement) ; surgeMax = Lancers bonus de Déferlante par combat */
-  const TUNE = {gearK: .8, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.2, boss: 6.4}, dmg: {mob: 1.9, elite: 2.2, boss: 1.3}, lateDmg: {mob: .12, elite: .06, boss: 0}, /* 12.66.0 : Élites et Boss plus durs (avant : Élite 2,0 et 1,95, Boss 5,8 et 1,15). 12.68.0 : lateDmg = à partir de l'étage 4, les coups des monstres normaux (+12 % par étage) et des Élites (+6 %) montent en plus de la courbe : chaque combat doit pouvoir se perdre, comme chaque manche de Balatro. Étages 1 à 3 inchangés (jouables sans Rune) */ guard: 1.6,
+  const TUNE = {gearK: .5, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.2, boss: 6.4}, dmg: {mob: 1.9, elite: 2.2, boss: 1.3}, lateDmg: {mob: .12, elite: .06, boss: 0}, /* 12.66.0 : Élites et Boss plus durs (avant : Élite 2,0 et 1,95, Boss 5,8 et 1,15). 12.68.0 : lateDmg = à partir de l'étage 4, les coups des monstres normaux (+12 % par étage) et des Élites (+6 %) montent en plus de la courbe : chaque combat doit pouvoir se perdre, comme chaque manche de Balatro. Étages 1 à 3 inchangés (jouables sans Rune) */ guard: 1.6,
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 15 % plus fort à chaque tour après le 5e (combats plus courts), et 2 tours plus tard le Bouclier commence à céder. */
@@ -67,7 +67,7 @@ const RogueEngine = (() => {
     b: {name: ['Coup de bouclier', 'Shield bash'], mult: 1.8, shield: .6}
   };
   /* Phase 4 : rééquilibré (le soin dominait) : dégâts 1,8 × dégâts de base, soin 2,8 % des PV max, brise-garde = Garde retirée + 0,9 × dégâts de base ; × puissance du stade */
-  const FAMILIARS = {damage: 1.8, heal: .028, break: 1, breakDmg: .9};
+  const FAMILIARS = {damage: 2.5, heal: .04, break: 1, breakDmg: 1.25} /* 12.69.0 : familiers plus forts (avant 1,8 ; 0,028 ; 0,9) */;
   /* Potions : 3 emplacements, utilisables gratuitement pendant un combat (elles ne comptent pas comme une action).
      POTION_CASH : Or reçu quand on convertit une potion gagnée alors que la ceinture est pleine. */
   const POTION_SLOTS = 3, POTION_CASH = 10;
