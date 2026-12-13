@@ -1608,6 +1608,29 @@ const RogueUI = (() => {
       <button class="dnjbtn" data-rg="event" data-k="leave">${t('Passer mon chemin', 'Walk away')}</button></div>`;
   }
   /* Écran de fin de run : tout le récapitulatif, et Rejouer en un toucher */
+  /* 12.76.0 : à la fin d'une run, ton familier (ou Barnabé si tu n'en as pas) dit un mot selon ce qui s'est passé.
+     La phrase est choisie d'après la seed et l'étage : elle ne change pas quand l'écran se redessine. */
+  const QUIP = {
+    first: [['Le premier monstre. On va dire que c’était un échauffement.', 'The first monster. Let’s call that a warm-up.'], ['Déjà ? Je n’avais même pas fini de m’installer.', 'Already? I hadn’t even settled in.'], ['On ne le dira à personne.', 'We won’t tell anyone.']],
+    bare: [['Aucune Rune ? Même moi, je n’y serais pas allé les mains vides.', 'No Runes? Even I wouldn’t have gone in empty-handed.'], ['La boutique était ouverte, tu sais.', 'The shop was open, you know.'], ['Tu gardais ton Or pour quoi, au juste ?', 'What exactly were you saving your Gold for?']],
+    close: [['Il lui restait un souffle. Un seul.', 'It had one breath left. Just one.'], ['Si près. Je préfère ne pas y penser.', 'So close. I’d rather not think about it.']],
+    big: [['On y était presque. Enfin, toi. Moi, je regardais.', 'We almost had it. Well, you did. I was watching.'], ['Celui-là, il ne plaisantait pas.', 'That one wasn’t joking.'], ['Tu l’as fait transpirer. C’est déjà ça.', 'You made it sweat. That’s something.']],
+    lost: [['Bon. On dit que c’était la faute des dés ?', 'Right. Shall we blame the dice?'], ['La prochaine fois, garde un Bouclier pour moi.', 'Next time, save a Shield for me.'], ['Je n’ai rien vu. Je me cachais.', 'I saw nothing. I was hiding.'], ['Le Donjon gagne cette fois. Cette fois seulement.', 'The Dungeon wins this time. This time only.']],
+    won: [['Je n’ai jamais douté. Presque jamais.', 'I never doubted you. Almost never.'], ['Le Boss est tombé. Je réclame la moitié du butin.', 'The Boss is down. I claim half the loot.'], ['On rentre ? J’ai faim.', 'Shall we head home? I’m hungry.'], ['Raconte-le au Village. En exagérant un peu.', 'Tell the Village. Exaggerate a little.']],
+    quit: [['On s’en va ? Bon. Le Donjon ne bouge pas.', 'Leaving? Fine. The Dungeon isn’t going anywhere.'], ['Sage décision. Ou pas. Je ne juge pas.', 'Wise call. Or not. I don’t judge.']],
+    barn: {lost: [['Tu reviendras. Ils reviennent toujours.', 'You’ll be back. They always come back.'], ['J’ai des Runes en solde, si jamais.', 'I have Runes on sale, just saying.']], won: [['Belle run. Ça mérite de dépenser un peu chez moi.', 'Fine run. That deserves a little spending at my stall.']], quit: [['Prudent. J’aime les clients vivants.', 'Careful. I like my customers alive.']]}
+  };
+  function quip(L, won, lost) {
+    try {
+      const h = [...String(L.code || '') + ':' + (L.floor || 0) + ':' + (L.wins || 0)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+      let who = null; try { if (typeof compOn === 'function' && compOn()) { const k = compOf(); if (k && k.st >= 0 && k.img) who = {img: k.img, name: k.name, col: k.col}; } } catch (e) {}
+      const kd = L.killer && E.ENEMIES[L.killer.id];
+      const key = won ? 'won' : !lost ? 'quit' : (L.floor || 1) <= 1 ? 'first' : !(L.runes || []).length ? 'bare' : L.killer && L.killer.pct <= 15 ? 'close' : kd && kd.tier !== 'mob' ? 'big' : 'lost';
+      const pool = who ? QUIP[key] : QUIP.barn[won ? 'won' : lost ? 'lost' : 'quit'], line = pool[h % pool.length];
+      if (!who) who = {img: 'shop/barnabe.webp', name: 'Barnabé', col: '#c9a86a'};
+      return `<div class="dnjquip" style="--cc:${who.col || '#c9a86a'}"><img src="${who.img}" alt="" width="72" height="72"><span><b>${esc(who.name)}</b>${esc(t(line[0], line[1]))}</span></div>`;
+    } catch (e) { return ''; }
+  }
   function summaryView() {
     const G = st(), L = G.last, b = E.BIOMES[L.biome] || E.BIOMES.catacombes, won = L.boss, lost = L.reason === 'lose';
     const endl = !!(L.infinite && won), cyc = endl ? M.cycleOf((L.abyss || 0) + M.FLOORS) : 0;
@@ -1617,6 +1640,7 @@ const RogueUI = (() => {
     const lv = Object.entries(L.mastery || {}).filter(([, n]) => n > 0);
     return `${top(null, t('Fin de la run', 'End of run'))}<div class="dnjbody">
       <div class="dnjtitle dnjfin ${endl ? 'won endl' : lost ? 'lost' : won ? 'won' : ''}"><h2>${title}</h2><p>${sub}</p></div>
+      ${quip(L, won, lost)}
       ${endl ? `<div class="dnjcard tight dnjendl"><div class="dnjsum four">${stat('boss', t('Étage Infini', 'Endless floor'), L.abyss || 0)}${stat('repeat', t('Cycle', 'Cycle'), cyc || '—')}${stat('zap', t('Lancer max', 'Top launch'), R.fmt(L.maxLaunch || L.maxHit || 0))}${stat('star', t('Record', 'Record'), st().abyss || 0)}</div></div>` : ''}
       ${L.launchRecord ? `<div class="dnjinterest abyss">${i('zap', 16)}<span><b>${t(`Nouveau record : lancer de ${R.fmt(L.maxLaunch)}`, `New record: launch of ${R.fmt(L.maxLaunch)}`)}</b><small>${t('Ton meilleur lancer de dégâts, toutes runs confondues.', 'Your best damage launch, across all runs.')}</small></span></div>` : ''}
       <div class="dnjcard tight"><div class="dnjsum four">
@@ -2049,6 +2073,10 @@ const RogueUI = (() => {
 .dnjintent .ice{color:#9bdcff;border-color:#7dd3fc88}.dnjchip.gold{color:#ffd27a;background:#ffb02022}.dnjchip.green{color:#86efac;background:#22c55e22}
 .dnjact b i{font-style:normal;font-size:10.5px;font-weight:800;color:#8d95a3;margin-left:2px;white-space:nowrap}
 .dnj .dnjact.frozen{opacity:1;border-color:#7dd3fc;background:linear-gradient(160deg,#17324a,#132030);box-shadow:inset 0 0 18px #7dd3fc33}.dnjact.frozen b,.dnjact.frozen strong,.dnjact.frozen em{opacity:.45}.dnjact.frozen small{color:#9bdcff;font-weight:700}
+.dnjquip{display:flex;align-items:center;gap:10px;margin:2px 0 4px;animation:dnjquipIn .5s .25s both}.dnjquip img{width:72px;height:72px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 8px #000a)}
+.dnjquip span{position:relative;flex:1;min-width:0;background:#f4ead2;color:#2a1c0e;border-radius:14px;padding:9px 12px;font-size:14px;line-height:1.35;box-shadow:0 4px 12px #0008}.dnjquip span::before{content:'';position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:#f4ead2}
+.dnjquip b{display:block;font-size:11.5px;letter-spacing:.3px;text-transform:uppercase;color:color-mix(in srgb,var(--cc) 55%,#2a1c0e);margin-bottom:1px}
+@keyframes dnjquipIn{from{opacity:0;transform:translateY(8px) scale(.96)}}@media (prefers-reduced-motion:reduce){.dnjquip{animation:none}}
 .dnjinterest,.dnjclean{display:flex;align-items:center;gap:10px;background:#ffc85714;border:1px solid #ffc85755;border-radius:14px;padding:9px 12px;color:#ffc857}.dnjinterest span,.dnjclean span{display:flex;flex-direction:column;gap:1px}.dnjinterest small,.dnjclean small{color:#c9b98f;font-size:11.5px}.dnjclean{background:#5eead414;border-color:#5eead455;color:#5eead4}.dnjclean small{color:#a5c9c2}
 .dnjacts{position:relative}.dnjap{flex:none;white-space:nowrap}.dnjme .dnjchips{flex:1;justify-content:flex-end;flex-wrap:nowrap;overflow:hidden;min-width:0}.dnjme .dnjchip{white-space:nowrap}
 @media (max-height:680px){.dnjact{min-height:0;padding:6px 9px}.dnjact small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.dnjend{padding:10px}.dnjbelt{min-height:30px;padding-bottom:3px}.dnjpot,.dnjrel{width:28px;height:28px}.dnjslots .dnjrune,.dnjslots.n5 .dnjrune{width:48px;height:48px}.dnjslots.n6 .dnjrune{width:44px;height:44px}.dnjme{gap:4px;padding-top:4px}}

@@ -35,3 +35,7 @@
 
 ## Couvoir (12.54.0)
 - Les nouveaux familiers s'achètent au Refuge, poste Enclos (`village.js` : `hatchery`, `eggCost`, `EGG_MYST`, actions `vl-egg`, `vl-eggm`, `vl-dupsell`, `vl-dupfeed`). Doublon en attente : `S.famDup`. Plus d'œuf à la forme dorée.
+
+## 12.76.0
+- Le familier actif parle aussi à la fin d'une run du Donjon (`quip` dans `rogue-ui.js`, qui lit `compOn()` et `compOf()`) ; Barnabé le remplace si le joueur n'a pas de familier.
+

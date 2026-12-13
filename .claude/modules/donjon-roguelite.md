@@ -125,3 +125,7 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Banc d'essai sans Rune après : bon joueur mort à l'étage 1 : 4 %, 2 : 20 %, 3 : 43 %, 4 : 29 %, 5 : 3 % (96 % morts avant l'étage 5). Runs complètes simulées au Palier 1 : 2 à 7 % ; avec un build offert dès le départ : 5 à 18 %.
 - Les Paliers sont comptés par biome (`G.tiers[biome]`) : le propriétaire a 4 Paliers ouverts aux Catacombes mais 1 seul à la Forge et au Néant, d'où « Palier 1 » dans ses journaux. Lui proposer de les rendre communs à tous les biomes s'il préfère.
 
+## Le mot de fin (12.76.0)
+- Écran de fin de run (`summaryView`) : `quip(L, won, lost)` affiche le familier actif (image, nom, couleur lus par `compOf()` si `compOn()`), sinon Barnabé (`shop/barnabe.webp`), avec une phrase selon la situation : `first` (mort à l'étage 1), `bare` (aucune Rune), `close` (ennemi à 15 % de PV ou moins), `big` (Élite, Gardien ou Boss), `lost`, `won`, `quit`. Textes dans `QUIP` (fr et en). La phrase est choisie d'après la seed, l'étage et les combats gagnés : elle ne change pas au redessin.
+- Idée du propriétaire (la carte qui parle à la fin d'une partie de Balatro) ; textes et personnages propres à Runelift.
+
