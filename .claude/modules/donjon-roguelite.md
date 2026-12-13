@@ -93,3 +93,13 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Essai rejeté : monter les PV seuls faisait tomber un bon joueur à 12-15 % de victoires et cassait les garde-fous (monstre battable sans Rune en parant, Boss battable avec un vrai combo).
 - Pour aller plus loin, il faut le journal de run du propriétaire (bouton « Exporter le log » en fin de run) : la simulation ne dit pas quels ennemis il tue trop vite, ni avec quel build.
 
+## Journal de run du propriétaire (12.72.0)
+- Run réelle (12.71.0, Palier 1, Aventurier, héros 330 PV, 24 dégâts, Parade 40) : 9 combats gagnés, 59 dégâts subis en tout, 2,7 tours par combat, 9 Parades parfaites. Dégâts : Citadelle 36 %, Marteau-Bouclier 32 % (14 cumuls).
+- Leçon : un joueur attentif lit l'intention, garde 2 Boucliers et bloque tout ; les joueurs simulés (`expert`, et le nouveau `pro` de `scripts/rogue-sim.js` qui garde juste assez de Boucliers) sont bien plus faibles que lui (≈ 25 % de victoires). Les taux de victoire simulés ne valent que pour un joueur moyen : pour le propriétaire, se fier à ses journaux.
+- Corrigé : Citadelle seuil 20 → 36 (3 Parades au lieu de 2 dés), Marteau-Bouclier +6 → +3 par blocage ; `tierSel` oublié une fois (`G.tsr`) pour que le Palier le plus haut ouvert soit proposé.
+- Essai rejeté : monter PV et dégâts de tous les ennemis au Palier 1 (×1,25 à ×1,35) cassait les garde-fous des joueurs moyens (premier monstre sans Rune, Boss avec un vrai combo). La difficulté pour un bon joueur doit venir des Paliers.
+- Piste suivante si le Palier 4 reste trop facile pour lui : rendre le blocage complet plus cher aux Paliers hauts (coups qui demandent 3 Boucliers), pas au Palier 1.
+- Second journal (sans Rune utile) et mesure directe : au tour 1, une volée de 5 Épées sans Rune faisait 100 % des PV d'un monstre de l'étage 1, 4 Épées 80 à 86 %, 3 Épées 35 %. Cause : les PV des ennemis (`TUNE.hp`) et les garde-fous des tests sont calibrés sur des joueurs simulés qui frappent 2 à 3 fois moins fort qu'un humain (anciennes actions de base, ou une seule sorte de dé gardée).
+- `TUNE.vet` = {mob 1,5 ; elite 1,35 ; boss 1,2} : PV en plus hors des 3 premières runs (`run.easy`) et hors combats `flat`. Après : 5 Épées ≈ 70 %, 4 Épées ≈ 55 %, 3 Épées ≈ 25 % d'un monstre de l'étage 1. Les garde-fous des tests tournent maintenant en `easy: 1` (ils protègent les débutants). Joueur simulé `expert` au Palier 1 : ≈ 7 à 10 % (il n'est pas la référence).
+- Bouton de réglage si c'est trop ou pas assez pour le propriétaire : `TUNE.vet`.
+

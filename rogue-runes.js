@@ -62,7 +62,7 @@ const RogueRunes = (() => {
       'Terminer un combat avec 60 de Bouclier ou plus', 'Finish a fight with 60 or more Shield'),
     /* v12.12 : seuil de Bouclier 20 au lieu de 50, ×2 au lieu de ×1,8 (avec 50, la Rune faisait perdre des runs : 50 % de victoire contre 63 % sans elle) */
     R('citadelle', 'Rune Citadelle', 'Citadel Rune', 'epic', 135, 'fort', mul(2),
-      'Si ton Bouclier dépasse 20, toutes tes attaques font ×# dégâts.', 'If your Shield is above 20, all your attacks deal ×# damage.',
+      'Si ton Bouclier dépasse 36, toutes tes attaques font ×# dégâts.', 'If your Shield is above 36, all your attacks deal ×# damage.',
       'Réussir 3 Parades parfaites en une run', 'Land 3 Perfect Parries in one run'),
     R('lame', 'Rune Lame crantée', 'Serrated Blade Rune', 'common', 50, 'bleed', add(14),
       'Tes Attaques de base appliquent # de Saignement.', 'Your Basic attacks apply # Bleed.'),
@@ -146,7 +146,7 @@ const RogueRunes = (() => {
       'Tes Ripostes de Parade parfaite infligent ×# dégâts et font saigner l’ennemi.', 'Your Perfect-Parry Ripostes deal ×# damage and make the enemy bleed.'),
     R('armure', 'Rune Armure Vivante', 'Living Armour Rune', 'common', 50, 'fort', {v: .5, p: .75},
       'Au début de ton tour, tu conserves #% du Bouclier qu’il te restait.', 'At the start of your turn, you keep #% of the Shield you had left.'),
-    R('marteau', 'Rune Marteau-Bouclier', 'Shield-Hammer Rune', 'rare', 90, 'fort', add(6),
+    R('marteau', 'Rune Marteau-Bouclier', 'Shield-Hammer Rune', 'rare', 90, 'fort', add(3), /* 12.72.0 : +3 par blocage (avant +6 : 32 % des dégâts d'une run du propriétaire) */
       'Chaque attaque ennemie entièrement bloquée ajoute +# dégâts à cette Rune pour toute la run.', 'Each enemy attack you fully block adds +# damage to this Rune for the whole run.'),
     R('forgeron', 'Rune Cœur de Forge', 'Forge Heart Rune', 'epic', 140, 'fort', {v: 1.5, p: 1.75, m: 1.25, mp: 1.375},
       '×# dégâts si tu as du Bouclier au moment d’attaquer, et tes Parades donnent +25 % de Bouclier.', '×# damage if you have Shield when you attack, and your Parries give +25% Shield.',
@@ -321,7 +321,7 @@ const RogueRunes = (() => {
      {kind: 'damage'|'shield', action: 'basic'|'skill'|'weapon'|'riposte'|'parry', base, hitsThisTurn, tempo (bool),
       retriggers, shield, enemyBleed, gold, famCharge (bool), rerolled (bool), critChance, scale: {d, s}}
      Retour : {total, critChance, critMult, steps[], used: {famCharge}} — steps sert aux animations (une entrée par Rune qui a agi). */
-  const CITADEL = 20, COLLECT_CAP = 6, COLLECT_NEXT = .5, TITAN_COST = .06;
+  const CITADEL = 36, /* 12.72.0 : 3 Parades (avant 20 = 2 dés, trop facile à tenir à chaque tour) */ COLLECT_CAP = 6, COLLECT_NEXT = .5, TITAN_COST = .06;
   function evaluate(slots, ctx, disabledSlot = -1) {
     const eff = effective(slots, disabledSlot);
     let total = ctx.base, critChance = ctx.critChance || 0, critMult = 2, critAdd = 0, usedFam = false, forceCrit = false, nextCrit = 0;

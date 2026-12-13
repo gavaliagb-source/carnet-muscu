@@ -28,7 +28,7 @@ const RogueUI = (() => {
     if (G.run && !E.Dice.valid(G.run.dice)) { const test = !!G.run.test; if (G.run.daily && G.daily && G.daily.on) G.daily = null; G.run = null; G.combat = null; G.keys = Math.min(KEY_MAX, (G.keys || 0) + 1); if (test) G.testKeys = (G.testKeys || 0) + 1; G.v11reset = true; }
     if (G.combat && !(G.combat.hand && G.combat.hand.length === E.Dice.DICE)) G.combat = null;
     if (G.run) RogueLog.ensure(G.run);
-    G.tiers = G.tiers || {}; G.tierSel = G.tierSel || {}; G.seals = G.seals || {};
+    G.tiers = G.tiers || {}; G.tierSel = G.tierSel || {}; if (!G.tsr) { G.tierSel = {}; G.tsr = 1; } /* 12.72.0 : une fois, on oublie le Palier choisi avant, pour que le plus haut ouvert soit proposé */ G.seals = G.seals || {};
     if (G.combat) { G.combat.potions = pots(G.combat.potions || (G.run && G.run.potions)); G.combat.relics = G.combat.relics || []; G.combat.rage = !!G.combat.rage; G.combat.mastery = G.combat.mastery || {}; G.combat.biome = G.combat.biome || (G.run && G.run.biome) || 'catacombes'; G.combat.frozen = G.combat.frozen == null ? null : G.combat.frozen; try { E.ensureDice(G.combat); } catch (e) {} }
     return G;
   }

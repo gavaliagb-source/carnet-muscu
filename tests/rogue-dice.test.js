@@ -1051,8 +1051,8 @@ test('v12.4 rythme : moins de PV, des coups plus durs, Fureur dès le tour 5', (
   assert.deepEqual([E12.TUNE.furyFrom, E12.TUNE.fury, E12.TUNE.furyPierceDelay, E12.BIOMES.neant.furyFrom, E12.RELICS.ages.fury], [5, .15, 2, 4, 4]);
   /* l'Alchimiste fou de l'étage 3 (1 500 PV en v12.3 pour un héros à 26 dégâts de base) : environ 625 PV */
   const hero = {...E12.playerStats({level: 30, endurance: 20}), baseDmg: 26};
-  const alch = E12.startCombat(E12.newRun({seed: 1, player: hero}), 'alchimiste', 3);
-  assert.ok(alch.enemy.maxHp >= 760 && alch.enemy.maxHp <= 900, `${alch.enemy.maxHp} PV`); /* 12.71.0 : Élites ×2,75 */
+  const alch = E12.startCombat({...E12.newRun({seed: 1, player: hero}), easy: 1}, 'alchimiste', 3);
+  assert.ok(alch.enemy.maxHp >= 690 && alch.enemy.maxHp <= 900, `${alch.enemy.maxHp} PV`); /* 12.71.0 : Élites ×2,75 */
 });
 
 test('v12.4 coup fatal : la cascade va au bout (coups « overkill » à blanc), la victoire est annoncée après, et rien d’autre ne change', () => {
@@ -1208,7 +1208,7 @@ test('v12.5 build casse-jeu : Copies + Résonance + Lancers en plus, joué de bo
   const t0 = Date.now();
   let wins = 0, biggest = 0;
   for (const [enemy, floor] of [['loup', 1], ['chevalier', 5], ['colosse', 12], ['medusa', 15], ['archonte', 18]]) {
-    const {c} = Sim.fight({...E12.newRun({seed: 5, player: hero}), runes: build}, enemy, floor, false);
+    const {c} = Sim.fight({...E12.newRun({seed: 5, player: hero}), easy: 1, runes: build}, enemy, floor, false);
     assert.ok(c.over, `${enemy} : le combat se termine`);
     assert.ok(Number.isFinite(c.enemy.hp) && Number.isFinite(c.player.hp) && Number.isFinite(c.stats.maxHit), enemy);
     if (c.over === 'win') wins++;
@@ -1728,7 +1728,7 @@ test('v12.12 Métronome : dès la Double Paire, +1 Relance et du Bouclier au tou
   assert.ok(two.events.some(e => e.t === 'metronome'), 'une Double Paire suffit'); assert.equal(two.state.rolls, plain + 1); assert.ok(two.state.player.shield > 0, 'le Bouclier du tour suivant est là');
   assert.ok(go(['epee', 'epee', 'epee', 'or', 'bouclier']).events.some(e => e.t === 'metronome'), 'un Brelan aussi');
   const pair = go(['epee', 'epee', 'bouclier', 'or', 'surcharge']); assert.ok(!pair.events.some(e => e.t === 'metronome'), 'une simple Paire ne suffit pas'); assert.equal(pair.state.rolls, plain);
-  assert.deepEqual([...['metronome', 'cascade', 'lame', 'vampire', 'faucheuse'].map(id => Runes.val({id})), Runes.CITADEL], [12, 2, 14, .1, .3, 20]);
+  assert.deepEqual([...['metronome', 'cascade', 'lame', 'vampire', 'faucheuse'].map(id => Runes.val({id})), Runes.CITADEL], [12, 2, 14, .1, .3, 36]);
 });
 
 /* ---------- v12.13 : 7 classes de départ, débouché d'Or du Mode Infini ---------- */

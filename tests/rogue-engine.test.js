@@ -82,8 +82,8 @@ test('chaque Rune de dégâts respecte sa condition', () => {
   assert.equal(dmg(bar('belier'), {shield: 70}), 20);
   assert.equal(dmg(bar('belier'), {shield: 70, action: 'weapon'}), 90);
   /* v12.12 : seuil de Bouclier à 20 (50 avant), ×2 (×1,8 avant) */
-  assert.equal(dmg(bar('citadelle'), {shield: 20}), 20);
-  assert.equal(dmg(bar('citadelle'), {shield: 21}), 40);
+  assert.equal(dmg(bar('citadelle'), {shield: 36}), 20);
+  assert.equal(dmg(bar('citadelle'), {shield: 37}), 40); /* 12.72.0 : seuil 36 */
   assert.equal(dmg(bar('lingot'), {gold: 199}), 20 + 5 * 9);
   assert.equal(dmg(bar('dette'), {rerolled: true}), 20, 'v12.5 : Dette d’Or ne vaut rien sans relance de Boutique comptée');
   assert.equal(dmg(bar({id: 'dette', n: 4})), 20 * 1.6, '4 relances de Boutique : ×1,6');
@@ -487,7 +487,7 @@ function bot(state, smart) {
   return state;
 }
 /* v12.2 : ces tests mesurent la difficulté moyenne. L'ennemi y joue donc son intention exacte ; ses vrais lancers ont la même moyenne (vérifié dans rogue-dice.test.js). */
-const duel = (hero, enemy, floor, runes, smart, seed = 3) => bot(Engine.startCombat({...Engine.newRun({seed, player: hero}), runes: bar(...(runes || []))}, enemy, floor, {duel: false}), smart);
+const duel = (hero, enemy, floor, runes, smart, seed = 3) => bot(Engine.startCombat({...Engine.newRun({seed, player: hero}), easy: 1, runes: bar(...(runes || []))}, enemy, floor, {duel: false}), smart); /* 12.72.0 : garde-fous des 3 premières runs (easy) ; ensuite TUNE.vet ajoute des PV */
 const FLOOR = {loup: 1, golem: 1, araignee: 2, sentinelle: 2, spectre: 3, chevalier: 3, hydre: 4, alchimiste: 5};
 
 test('sans Rune et sans parer, un monstre normal tient 3 à 6 tours et coûte cher en PV, à tout niveau', () => {
@@ -526,7 +526,7 @@ test('avec un vrai combo de Runes, chaque Élite et chaque Boss peut être battu
   const builds = [[rune('lame', true), 'plaie', rune('sanguinaire', true), 'hemorragie'], [rune('echo', true), rune('surcharge', true), 'tempo', 'critique'], ['lame', 'plaie', 'sanguinaire', 'titan']];
   for (const skill of ['casual', 'expert']) { Sim.setSkill(skill);
     for (const [who, hero] of Object.entries(HEROES)) for (const enemy of [...MapGen.ELITES, ...MapGen.BOSSES]) {
-      const wins = builds.filter(build => [1, 2, 3, 4, 5].filter(seed => Sim.fight({...Engine.newRun({seed: seed * 101, player: hero}), runes: bar(...build)}, enemy, FLOOR[enemy] || 6, false).c.over === 'win').length >= 3).length;
+      const wins = builds.filter(build => [1, 2, 3, 4, 5].filter(seed => Sim.fight({...Engine.newRun({seed: seed * 101, player: hero}), easy: 1, runes: bar(...build)}, enemy, FLOOR[enemy] || 6, false).c.over === 'win').length >= 3).length;
       /* v12.10.2 : Boss et Gardien renforcés. Un joueur moyen doit garder au moins un combo gagnant sur trois, un expert deux. */
       assert.ok(wins >= (skill === 'casual' ? 1 : 2), `${skill}, ${who} contre ${enemy} : ${wins} combos gagnants sur 3`);
     } }
@@ -553,13 +553,15 @@ test('les bonus fixes des Runes grandissent avec le héros : +12 pour 20 dégât
 
 test('une seule Parade ne bloque plus un coup normal de monstre, et les monstres frappent à 13 % des PV ou plus', () => {
   for (const [who, hero] of Object.entries(HEROES)) for (const enemy of MapGen.MOBS) {
-    let c = Engine.startCombat(Engine.newRun({seed: 1, player: hero}), enemy, 1), biggest = 0, smallest = Infinity;
+    let c = Engine.startCombat({...Engine.newRun({seed: 1, player: hero}), easy: 1}, enemy, 1), biggest = 0, smallest = Infinity;
     for (let turn = 1; turn <= 4; turn++) { const v = Engine.intentView({...c, turn, enemy: {...c.enemy, intent: Engine.ENEMIES[enemy].intent(turn)}}); if (v.dmg) { biggest = Math.max(biggest, v.dmg * v.hits); smallest = Math.min(smallest, v.dmg * v.hits); } }
     assert.ok(biggest > hero.parry, `${who} contre ${enemy} : gros coup ${biggest}, Parade ${hero.parry}`);
     assert.ok(biggest >= hero.maxHp * .13, `${who} contre ${enemy} : ${biggest} sur ${hero.maxHp} PV`);
   }
   const mine = Engine.playerStats({level: 50});
-  const wolf = Engine.startCombat(Engine.newRun({seed: 1, player: {...mine, baseDmg: 35}}), 'loup', 1);
+  const wolf = Engine.startCombat({...Engine.newRun({seed: 1, player: {...mine, baseDmg: 35}}), easy: 1}, 'loup', 1);
+  /* 12.72.0 : hors des 3 premières runs, TUNE.vet ajoute 65 % de PV aux monstres normaux */
+  assert.ok(Math.abs(Engine.startCombat(Engine.newRun({seed: 1, player: {...mine, baseDmg: 35}}), 'loup', 1).enemy.maxHp / wolf.enemy.maxHp - Engine.TUNE.vet.mob) < .01);
   /* v12.4 : fini les sacs à PV, un monstre normal a environ 1,5 fois moins de PV qu'en v12.3 (520 à 610) */
   /* v12.10.2 : ×3,0 au lieu de ×2,3 pour que le combat dure plus d'un tour et demi */
   /* v12.14 : +20 % de PV et +15 % de dégâts pour les ennemis normaux des étages 1 à 3 */
@@ -1166,7 +1168,7 @@ test('Pack 2 · garde : Riposte Vive, Armure Vivante, Marteau-Bouclier, Cœur de
   const ham = play(fight({runes: one('marteau')}, 'loup'), 'parry', 'endTurn');
   assert.equal(ham.state.runes[0].n, 2, 'deux morsures entièrement bloquées');
   assert.equal(ham.state.stats.fullBlocks, 2);
-  assert.equal(hits(play(ham.state, 'basic').events).pop().dmg, 22 + 12, 'v12.15.1 : +6 par coup bloqué');
+  assert.equal(hits(play(ham.state, 'basic').events).pop().dmg, 22 + 6, '12.72.0 : +3 par coup bloqué (avant +6)');
   assert.equal(play(fight({runes: one('marteau')}, 'loup'), 'endTurn').state.runes[0].n || 0, 0);
   const forge = fight({runes: one('forgeron')}, 'chevalier');
   assert.equal(lastHit(play(forge, 'basic')).dmg, 22, 'sans Bouclier : rien');

@@ -99,8 +99,12 @@ function playTurn(c) {
     used++;
     const target = pickTarget(c), faces = Dice.resolve(c.hand.map(h => h.f));
     let changed = false;
+    /* 12.72.0 joueur « pro » : lit l'intention, garde juste assez de Boucliers pour tout bloquer et met le reste en Épées (ce que fait un humain attentif) */
+    const iv = SKILL === 'pro' ? Engine.intentView(c) : null, need = iv ? Math.max(0, Math.ceil(((iv.total || 0) - c.player.shield) / Math.max(1, c.player.parry))) : 0;
+    let kept = 0;
     c.hand.forEach((h, k) => {
-      const want = KIND(faces[k]) === target || KIND(faces[k]) === 'J';
+      const kd = KIND(faces[k]);
+      const want = SKILL === 'pro' ? (kd === 'J' || (kd === 'B' ? kept++ < need : kd === 'E' || (kd === 'S' && need === 0))) : kd === target || kd === 'J';
       if (h.lock !== want) { const out = Engine.act(c, {type: 'lock', k}); if (!out.error) { c = out.state; changed = true; } }
     });
     if (c.hand.every(h => h.lock || h.dead)) break;

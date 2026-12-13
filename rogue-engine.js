@@ -25,7 +25,7 @@ const RogueEngine = (() => {
   /* v12.15.1 : Venin Pur, +50 % de Poison posé par les faces Poison */
   const VENOM = .5;
   /* v12.15.1 : reso = valeur d'un redéclenchement de Résonance (Épées seulement) ; surgeMax = Lancers bonus de Déferlante par combat */
-  const TUNE = {gearK: .5, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.9, elite: 2.75, boss: 7.6}, dmg: {mob: 1.65, elite: 1.9, boss: 1.15}, lateDmg: {mob: .12, elite: .06, boss: 0}, /* 12.66.0 : Élites et Boss plus durs (avant : Élite 2,0 et 1,95, Boss 5,8 et 1,15). 12.68.0 : lateDmg = à partir de l'étage 4, les coups des monstres normaux (+12 % par étage) et des Élites (+6 %) montent en plus de la courbe : chaque combat doit pouvoir se perdre, comme chaque manche de Balatro. Étages 1 à 3 inchangés (jouables sans Rune) */ guard: 1.6,
+  const TUNE = {vet: {mob: 1.5, elite: 1.35, boss: 1.2}, gearK: .5, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.9, elite: 2.75, boss: 7.6}, dmg: {mob: 1.65, elite: 1.9, boss: 1.15}, lateDmg: {mob: .12, elite: .06, boss: 0}, /* 12.66.0 : Élites et Boss plus durs (avant : Élite 2,0 et 1,95, Boss 5,8 et 1,15). 12.68.0 : lateDmg = à partir de l'étage 4, les coups des monstres normaux (+12 % par étage) et des Élites (+6 %) montent en plus de la courbe : chaque combat doit pouvoir se perdre, comme chaque manche de Balatro. Étages 1 à 3 inchangés (jouables sans Rune) */ guard: 1.6,
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 15 % plus fort à chaque tour après le 5e (combats plus courts), et 2 tours plus tard le Bouclier commence à céder. */
@@ -437,7 +437,7 @@ const RogueEngine = (() => {
     if (!def) throw new Error('unknown-enemy');
     const floorScale = MapGen.scale(floor), dmgScale = MapGen.scaleDmg(floor), tm = opts.flat ? tierMods(1) : mods(run), hard = (opts.hard || 1);
     const early = !opts.flat && def.tier === 'mob' && !opts.guardian && floor <= TUNE.early.to ? TUNE.early : {hp: 1, dmg: 1};
-    const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? TUNE.guardianHp : 1) * early.hp * (run.easy && def.tier === 'elite' ? .85 : 1); /* 12.58.0 : premières runs plus douces */
+    const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? TUNE.guardianHp : 1) * early.hp * (run.easy && def.tier === 'elite' ? .85 : 1) * (run.easy || opts.flat ? 1 : TUNE.vet[def.tier] || 1); /* 12.58.0 : premières runs plus douces. 12.72.0 : TUNE.vet = PV en plus hors des 3 premières runs (journaux du propriétaire : une volée de 4 ou 5 Épées sans Rune tuait un monstre de l'étage 1 en un tour) */
     /* 12.65.0 : les ennemis suivent aussi une part (TUNE.gearK) des bonus de dégâts et de PV de l'équipement, des talents et du familier.
        Avant, ils ne suivaient que le héros nu : un héros équipé gagnait presque toujours (simulation : 85 à 97 % de victoires). */
     const P0 = run.player, gk = opts.flat ? 0 : TUNE.gearK, gD = 1 + Math.max(0, (P0.runeDmg || 1) - 1) * gk, gH = 1 + Math.max(0, (P0.gearHp || 1) - 1) * gk; /* gearHp : PV de l'équipement seulement (pas les Reliques ni les Decks de la run) */
