@@ -38,4 +38,5 @@
 
 ## 12.76.0
 - Le familier actif parle aussi à la fin d'une run du Donjon (`quip` dans `rogue-ui.js`, qui lit `compOn()` et `compOf()`) ; Barnabé le remplace si le joueur n'a pas de familier.
+- 12.80.0 : au Donjon, le familier actif se bat : il a des PV (25 % de ceux du héros × stade), prend une part des coups selon sa posture, tombe K.-O. sans jamais mourir, et apporte son dé dans le sac (dégâts, Garde brisée ou soin selon `RuneliftV2.famCombat`). Détail : fiche du Donjon, section 12.80.0. Le raid garde l'ancien familier.
 

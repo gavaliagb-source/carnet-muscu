@@ -28,6 +28,12 @@ const RogueDice = (() => {
        mirror : copie la face, le Matériau et le Sceau du dé juste à sa gauche (en position 1, celui du dé n° 2). */
     miroir: {kind: 'X', x: 1, copy: true, mirror: true, special: true, rare: true, name: ['Face Miroir', 'Mirror face'], desc: ['Copie la face, le Matériau et le Sceau du dé juste à sa gauche. Sur le dé n° 1, elle copie le dé n° 2.', 'Copies the face, Material and Seal of the die just to its left. On die no. 1, it copies die no. 2.']},
     sanglante: {kind: 'E', x: 3, recoil: .05, special: true, rare: true, name: ['Face Sanglante', 'Bloody face'], desc: ['Une Attaque de base qui fait ×3 dégâts, mais tu perds 5 % de tes PV max quand elle est jouée (jamais en dessous de 1 PV).', 'One Basic attack dealing ×3 damage, but you lose 5% of your max HP when it is played (never below 1 HP).']},
+    /* 12.80.0 : Soin (famille H) : rend des PV à toi ou à ton familier, au choix. Faces du familier (famille F, seulement sur le dé du familier) :
+       Ordre (il fait son action tout de suite), Morsure (il frappe, plus fort s'il a beaucoup de PV), Garde (il encaisse à ta place tout le prochain tour ennemi). Sans familier debout, une face F ne fait rien. */
+    soin: {kind: 'H', x: 1, special: true, name: ['Soin', 'Heal'], desc: ['Rend 6 % de tes PV max, à toi ou à ton familier : touche le bouton Soin pour choisir.', 'Restores 6% of your max HP, to you or your familiar: tap the Heal button to choose.']},
+    ordre: {kind: 'F', x: 1, fam: 'order', name: ['Ordre', 'Command'], desc: ['Ton familier fait son action tout de suite, sans attendre.', 'Your familiar acts right away, without waiting.']},
+    morsure: {kind: 'F', x: 1, fam: 'bite', name: ['Morsure', 'Bite'], desc: ['Ton familier frappe. Plus il a de PV, plus il frappe fort.', 'Your familiar strikes. The more HP it has, the harder it hits.']},
+    garde: {kind: 'F', x: 1, fam: 'guard', name: ['Garde du familier', 'Familiar guard'], desc: ['Ton familier encaisse à ta place tout ce qui passe ton Bouclier au prochain tour ennemi.', 'Your familiar takes for you everything that gets past your Shield on the next enemy turn.']},
     /* Face Vide (v12) : posée par une Malédiction ennemie pour un tour. Elle ne fait rien et ne compte dans aucune combinaison. */
     vide: {kind: 'V', x: 0, curse: true, name: ['Face Vide', 'Void face'], desc: ['Maudite pour ce tour : elle ne fait rien et ne compte dans aucune combinaison.', 'Cursed for this turn: it does nothing and counts in no combination.']}
   };
@@ -60,7 +66,7 @@ const RogueDice = (() => {
   function resolve(hand) {
     return (hand || []).map((f, i) => { const j = origin(hand, i); return j < 0 ? 'vide' : hand[j]; });
   }
-  const KINDS = {E: 'epee', B: 'bouclier', S: 'surcharge', O: 'or', P: 'poison'};
+  const KINDS = {E: 'epee', B: 'bouclier', S: 'surcharge', O: 'or', P: 'poison', H: 'soin', F: 'morsure'};
   const SPECIAL = Object.keys(FACES).filter(id => FACES[id].special);
   /* v12.15 : faces courantes (butins, Arcane de la Mue) et faces rares (Boosters de la Boutique seulement) */
   const COMMON = SPECIAL.filter(id => !FACES[id].rare), RARE = SPECIAL.filter(id => FACES[id].rare);
@@ -85,7 +91,14 @@ const RogueDice = (() => {
     venin: {color: '#8fd05a', faces: ['poison', 'poison', 'poison', 'epee', 'epee', 'bouclier'], name: ['Dé Venin', 'Venom die'], desc: ['3 Poisons, 2 Épées, 1 Bouclier. Dégâts dans la durée.', '3 Poisons, 2 Swords, 1 Shield. Damage over time.']},
     maudit: {color: '#c084fc', risk: true, faces: ['berserk', 'berserk', 'berserk', 'sanglante', 'epee', 'epee'], name: ['Dé Maudit', 'Cursed die'], desc: ['3 Berserk (×2,5), 1 Sanglante (×3), 2 Épées. Très fort, mais 4 faces te coûtent 5 % de tes PV max.', '3 Berserk (×2.5), 1 Bloody (×3), 2 Swords. Very strong, but 4 faces cost you 5% of your max HP.']}
   };
-  const TYPE_IDS = Object.keys(TYPES).filter(id => TYPES[id].faces);
+  /* 12.80.0 : le dé du familier, un par sorte de familier (FAM_DIE). Il entre dans le sac au départ de la run et ne se gagne ni ne s'achète. */
+  Object.assign(TYPES, {
+    croc: {color: '#f0a060', fam: 'damage', faces: ['morsure', 'morsure', 'ordre', 'epee', 'epee', 'bouclier'], name: ['Dé du familier', 'Familiar die'], desc: ['2 Morsures, 1 Ordre, 2 Épées, 1 Bouclier.', '2 Bites, 1 Command, 2 Swords, 1 Shield.']},
+    carapace: {color: '#f0a060', fam: 'break', faces: ['garde', 'garde', 'ordre', 'epee', 'bouclier', 'bouclier'], name: ['Dé du familier', 'Familiar die'], desc: ['2 Gardes du familier, 1 Ordre, 1 Épée, 2 Boucliers.', '2 Familiar guards, 1 Command, 1 Sword, 2 Shields.']},
+    baume: {color: '#f0a060', fam: 'heal', faces: ['soin', 'soin', 'ordre', 'epee', 'bouclier', 'surcharge'], name: ['Dé du familier', 'Familiar die'], desc: ['2 Soins, 1 Ordre, 1 Épée, 1 Bouclier, 1 Éclair.', '2 Heals, 1 Command, 1 Sword, 1 Shield, 1 Bolt.']}
+  });
+  const FAM_DIE = {damage: 'croc', break: 'carapace', heal: 'baume'};
+  const TYPE_IDS = Object.keys(TYPES).filter(id => TYPES[id].faces && !TYPES[id].fam);
   const forDeck = (deck, n = DICE) => Array.from({length: n}, () => (DECK_FACES[deck] || DECK_FACES.aventurier).slice());
   /* ROGUE_BAG : crochet des tests navigateur (5 = dés fixes d'avant le sac) */
   const bagFor = deck => forDeck(deck, Math.min(BAG_MAX, Math.max(DICE, (typeof globalThis !== 'undefined' && +globalThis.ROGUE_BAG) || BAG)));
@@ -145,7 +158,7 @@ const RogueDice = (() => {
     for (const k of kinds) if (k !== 'J' && k !== 'V') count[k] = (count[k] || 0) + 1;
     const jokers = kinds.filter(k => k === 'J').length;
     /* À égalité de taille, l'ordre des familles départage toujours de la même façon */
-    const groups = Object.entries(count).sort((a, b) => b[1] - a[1] || 'EBSPO'.indexOf(a[0]) - 'EBSPO'.indexOf(b[0]));
+    const groups = Object.entries(count).sort((a, b) => b[1] - a[1] || 'EBSPOHF'.indexOf(a[0]) - 'EBSPOHF'.indexOf(b[0]));
     const top = groups.length ? groups[0][0] : 'E';
     if (!groups.length) groups.push([top, 0]);
     groups[0][1] += jokers;
@@ -164,7 +177,7 @@ const RogueDice = (() => {
     next[die][side] = face;
     return next;
   }
-  return {DICE, BAG, BAG_MIN, BAG_MAX, bagFor, TYPES, TYPE_IDS, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, origin, source, KINDS, SPECIAL, COMMON, RARE, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, cubeSides, SEALS, grid, valid, levelOf, multOf, levelUp, combo, setFace};
+  return {DICE, BAG, BAG_MIN, BAG_MAX, bagFor, TYPES, TYPE_IDS, FAM_DIE, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, origin, source, KINDS, SPECIAL, COMMON, RARE, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, cubeSides, SEALS, grid, valid, levelOf, multOf, levelUp, combo, setFace};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueDice;

@@ -77,8 +77,9 @@ function pickTarget(c) {
   const danger = incoming - p.shield > Math.max(p.hp * .3, p.maxHp * .18);
   const faces = Dice.resolve(c.hand.map(h => h.f)), count = {};
   faces.forEach((f, k) => { const kd = KIND(f); if (!c.hand[k].dead && kd !== 'V') count[kd] = (count[kd] || 0) + 1; });
-  const score = k => (count[k] || 0) + (k === 'E' ? .6 : k === 'S' ? .3 : k === 'P' ? .4 : k === 'B' && danger ? 1.4 : k === 'B' ? -.4 : -1);
-  return ['E', 'B', 'S', 'P', 'O'].sort((a, b) => score(b) - score(a))[0];
+  /* 12.80.0 : les faces du familier valent une attaque tant qu'il est debout, un Soin compte quand on est blessé */
+  const score = k => (count[k] || 0) + (k === 'E' ? .6 : k === 'S' ? .3 : k === 'P' ? .4 : k === 'B' && danger ? 1.4 : k === 'B' ? -.4 : k === 'F' ? (c.famHp > 0 ? .5 : -1) : k === 'H' ? (p.hp < p.maxHp * .6 ? .5 : -1) : -1);
+  return ['E', 'B', 'S', 'P', 'O', 'F', 'H'].sort((a, b) => score(b) - score(a))[0];
 }
 function playTurn(c) {
   for (let guard = 0; guard < 12 && !c.over; guard++) {
@@ -107,7 +108,7 @@ function playTurn(c) {
     let kept = 0;
     c.hand.forEach((h, k) => {
       const kd = KIND(faces[k]);
-      const want = SKILL === 'pro' ? (kd === 'J' || (kd === 'B' ? kept++ < need : kd === 'E' || (kd === 'S' && need === 0))) : kd === target || kd === 'J';
+      const want = SKILL === 'pro' ? (kd === 'J' || (kd === 'B' ? kept++ < need : kd === 'E' || (kd === 'F' && c.famHp > 0) || (kd === 'H' && c.player.hp < c.player.maxHp * .7) || (kd === 'S' && need === 0))) : kd === target || kd === 'J';
       if (h.lock !== want) { const out = Engine.act(c, {type: 'lock', k}); if (!out.error) { c = out.state; changed = true; } }
     });
     if (c.hand.every(h => h.lock || h.dead)) break;

@@ -68,6 +68,10 @@ const RogueEngine = (() => {
     b: {name: ['Coup de bouclier', 'Shield bash'], mult: 1.8, shield: .6}
   };
   /* Phase 4 : rééquilibré (le soin dominait) : dégâts 1,8 × dégâts de base, soin 2,8 % des PV max, brise-garde = Garde retirée + 0,9 × dégâts de base ; × puissance du stade */
+  /* 12.80.0 : le familier se bat (run.fam). hp : ses PV max = PV max du héros × hp × stade (famPow). guard : part de ce qui passe ton Bouclier qu'il prend à ta place, selon sa posture
+     (front devant : il encaisse plus mais n'agit pas ; side à tes côtés ; back derrière : il n'encaisse rien et charge son action 2 fois plus vite).
+     ko : PV avec lesquels il revient au combat suivant après un K.-O. might : son action vaut lo à lo + span selon ses PV. bite : Morsure (× dégâts de base). heal : face Soin (part des PV max du héros). */
+  const FAM = {hp: .25, guard: {front: .5, side: .2, back: 0}, back: 2, ko: .5, might: {lo: .5, span: .5}, bite: .5, heal: .06, POS: ['side', 'front', 'back']};
   const FAMILIARS = {damage: 2.5, heal: .04, break: 1, breakDmg: 1.25} /* 12.69.0 : familiers plus forts (avant 1,8 ; 0,028 ; 0,9) */;
   /* Potions : 3 emplacements, utilisables gratuitement pendant un combat (elles ne comptent pas comme une action).
      POTION_CASH : Or reçu quand on convertit une potion gagnée alors que la ceinture est pleine. */
@@ -398,7 +402,7 @@ const RogueEngine = (() => {
   }
 
   /* biome : 'catacombes', 'givre', 'forge', 'neant', ou 'random' (un des quatre au hasard, +25 Or de départ) */
-  function newRun({seed, player, gold = 0, bonuses = {}, biome: wanted = 'catacombes', tier = 1, deck = 'aventurier'} = {}) {
+  function newRun({seed, player, gold = 0, bonuses = {}, biome: wanted = 'catacombes', tier = 1, deck = 'aventurier', fam = false} = {}) {
     const kit = DECKS[deck] ? deck : 'aventurier', d = DECKS[kit];
     /* Malus de PV du Deck : les ennemis gardent leur force (scaleHp reste celui du héros) */
     if (d.hp) player = {...player, scaleHp: player.scaleHp || player.maxHp, maxHp: Math.max(1, Math.round(player.maxHp * (1 + d.hp)))};
@@ -418,7 +422,10 @@ const RogueEngine = (() => {
       ...(d.arcStart ? {arcana: [ARCANA_COMMON[Math.min(ARCANA_COMMON.length - 1, Math.floor(MapGen.rng((seed | 0) ^ 0x1b873593).next() * ARCANA_COMMON.length))]]} : {}), brew: 0,
       rerolled: false, bonuses: {pr: !!bonuses.pr, cardio: !!bonuses.cardio, heavy: !!bonuses.heavy}, potions: belt(d.potions || ['soin']), relics: [],
       /* 12.79.0 : dans un sac, le dernier dé est le dé de la classe (DECKS[..].die) */
-      ...(() => { const dice = Dice.bagFor(kit), bag = dice.length > Dice.DICE, sig = bag && Dice.TYPES[d.die] && Dice.TYPES[d.die].faces ? d.die : null, last = dice.length - 1; if (sig) dice[last] = Dice.TYPES[sig].faces.slice(); return {dice, ...(bag ? {kinds: dice.map((_, k) => sig && k === last ? sig : 'classique')} : {})}; })(), combos: {}, mats: Array(Dice.bagFor(kit).length).fill(null),
+      ...(() => { const dice = Dice.bagFor(kit), bag = dice.length > Dice.DICE, sig = bag && Dice.TYPES[d.die] && Dice.TYPES[d.die].faces ? d.die : null, last = dice.length - 1; if (sig) dice[last] = Dice.TYPES[sig].faces.slice();
+        /* 12.80.0 : fam = le familier se bat (PV, postures) et son dé remplace l'avant-dernier dé du sac */
+        const fd = fam && bag && player.familiar && Dice.FAM_DIE[player.familiar]; if (fd) dice[last - 1] = Dice.TYPES[fd].faces.slice();
+        return {dice, ...(fam && player.familiar ? {fam: 1} : {}), ...(bag ? {kinds: dice.map((_, k) => sig && k === last ? sig : fd && k === last - 1 ? fd : 'classique')} : {})}; })(), combos: {}, mats: Array(Dice.bagFor(kit).length).fill(null),
       mastery: {}, stats: {perfectParries: 0, maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, wins: 0}, earned: [], over: null};
   }
 
@@ -469,6 +476,9 @@ const RogueEngine = (() => {
     combat.dice = Dice.valid(run.dice) ? clone(run.dice) : Dice.forDeck(run.deck); combat.combos = {...(run.combos || {})};
     /* 12.78.0 : plus de 5 dés = un sac. combat.bag garde tous les dés ; combat.dice (et mats, fmats, fseals, broken, grow) ne portent que les 5 dés pigés ce tour (bagDraw). */
     const bagAll = combat.dice.length > Dice.DICE ? combat.dice : null;
+    /* 12.80.0 : PV du familier. run.famHp les garde d'un combat à l'autre (0 = K.-O. : il revient à FAM.ko de ses PV max). */
+    if (run.fam && combat.player.familiar) { const max = Math.max(1, Math.round(combat.player.maxHp * FAM.hp * (combat.player.famPow || 1)));
+      combat.famMax = max; combat.famHp = run.famHp == null ? max : run.famHp <= 0 ? Math.round(max * FAM.ko) : Math.min(max, run.famHp); combat.famPos = 'side'; combat.famAll = false; combat.healTo = null; }
     combat.bkinds = combat.dice.map((_, k) => Dice.TYPES[(run.kinds || [])[k]] ? run.kinds[k] : 'classique');
     /* Les dés ont leur propre suite de hasard, tirée de la graine : ils ne décalent pas les critiques ni le reste du combat */
     /* Matériaux des dés, Verre brisé et compteur des Faces Croissance : remis à neuf à chaque combat */
@@ -580,7 +590,7 @@ const RogueEngine = (() => {
     c.hand = c.dice.map((_, k) => freshDie(c, k));
     /* Rune Meute : 3 dés à thème du même type pigés, des Relances en plus ce tour */
     if (c.bagInfo && c.bagInfo.sameType >= 3) { const more = Runes.sum(eff(c), 'meute'); if (more) { c.rolls += more; ev.push({t: 'pack', amount: more}); } }
-    c.spikes = 0; c.vol = null; c.frozen = null; c.burnt = null; c.cursed = null; c.forced = 0; c.pinned = null; c.turnDmg = 0; c.ignisTurn = false; c.spark = 0;
+    c.spikes = 0; c.vol = null; c.frozen = null; c.burnt = null; c.cursed = null; c.forced = 0; c.pinned = null; c.turnDmg = 0; c.ignisTurn = false; c.spark = 0; c.famAll = false;
     /* v12.11 : Malédictions de Boss qui agissent au début du tour */
     if (c.vet) { c.rolls = Math.max(Math.min(1, c.rolls), c.rolls - TUNE.vetRoll); c.rollsMax = Math.max(Dice.ROLLS - TUNE.vetRoll, c.rolls); } /* 12.74.0 : 1 Relance par tour après l'apprentissage (jamais moins de 1 à cause de cette règle) */
     if (hexed(c, 'sablier')) c.rolls = Math.max(0, c.rolls - 1); /* 12.79.0 : peut tomber à 0 (il reste la Relance forcée, payée en PV) : avec 1 Relance par tour, l'ancien plancher de 1 annulait la Malédiction */
@@ -833,7 +843,11 @@ const RogueEngine = (() => {
   /* pierce : part du Bouclier que le coup ignore (Gardien Astral) */
   /* through : part des dégâts qui traverse le Bouclier quoi qu'il arrive (Fureur) */
   function hurtPlayer(c, ev, amount, source, pierce = 0, through = 0) {
-    const p = c.player, direct = Math.round(amount * through), absorbed = source === 'bleed' || source === 'burn' ? 0 : Math.min(amount - direct, Math.floor(p.shield * (1 - pierce))), loss = amount - absorbed;
+    const p = c.player, direct = Math.round(amount * through), absorbed = source === 'bleed' || source === 'burn' ? 0 : Math.min(amount - direct, Math.floor(p.shield * (1 - pierce)));
+    let loss = amount - absorbed;
+    /* 12.80.0 : le familier prend sa part de ce qui passe le Bouclier (un coup ennemi seulement) */
+    if (source === 'attack' && loss > 0 && c.famHp > 0) { const took = Math.min(c.famHp, Math.round(loss * (c.famAll ? 1 : FAM.guard[c.famPos] || 0)));
+      if (took > 0) { c.famHp -= took; loss -= took; ev.push({t: 'famHurt', dmg: took, hp: c.famHp, max: c.famMax}); if (c.famHp <= 0) { c.famHp = 0; ev.push({t: 'famKo'}); } } }
     p.shield -= absorbed; p.hp = Math.max(0, p.hp - loss);
     ev.push({t: 'hurt', source, dmg: amount, absorbed, loss});
     if (loss > 0) wound(c, ev);
@@ -923,6 +937,7 @@ const RogueEngine = (() => {
     return {basic: open && c.ap >= cost(c, 'basic') && free('basic'), parry: open && c.ap >= cost(c, 'parry') && free('parry'), skill: open && c.ap >= cost(c, 'skill') && free('skill'), weapon: open && c.ap >= cost(c, 'weapon') && c.turn >= c.weaponReadyTurn && free('weapon'),
       weaponIn: Math.max(0, c.weaponReadyTurn - c.turn), frozen: c.frozen == null ? null : c.frozen, endTurn: open, reorder: open && !c.locked, locked: !!c.locked,
       rolls: c.rolls || 0, rollsMax: Math.max(Dice.ROLLS - (c.vet ? TUNE.vetRoll : 0), c.rollsMax || 0), reroll: open && (c.rolls || 0) > 0 && (c.hand || []).some((h, k) => rollable(c, k)), volley: open && (c.hand || []).length === Dice.DICE,
+      fam: c.famMax ? {hp: c.famHp, max: c.famMax, pos: c.famPos, ko: c.famHp <= 0, all: !!c.famAll, healTo: c.healTo || null} : null,
       charge: c.charge || 0, chargeNeed: TUNE.dice.skillAt, cast: open && (c.hand || []).length === Dice.DICE && (c.charge || 0) >= TUNE.dice.skillAt,
       burnt: c.burnt == null ? null : c.burnt, cursed: c.cursed == null ? null : c.cursed, burn: c.burnt == null ? 0 : burnDmg(c),
       force: open && !(c.rolls > 0) && (c.forced || 0) < FORCE.max && c.player.hp > forceCost(c) && (c.hand || []).some((h, k) => rollable(c, k)), forceCost: forceCost(c), forceLeft: Math.max(0, FORCE.max - (c.forced || 0))};
@@ -1074,6 +1089,18 @@ const RogueEngine = (() => {
       for (let r = 0; r < (live(d.i) ? dusk : 0); r++) playParry(c, ev, T.shield * d.x * mk(d) * TUNE.dusk); }
     /* 12.77.0 : les éclairs (et ceux gardés par la Rune Étincelle) remplissent la jauge ; la Compétence ne part plus toute seule (action « cast ») */
     if (over > 0) charge(c, ev, over);
+    /* 12.80.0 : faces Soin (toi ou ton familier, c.healTo ; sans choix : celui qui a perdu la plus grande part de ses PV) et faces du familier */
+    { const H = of('H'), F = of('F'), p = c.player, alive = c.famHp > 0;
+      for (const d of H) { const amount = Math.max(1, Math.round(p.maxHp * FAM.heal * d.x * (1 + red(d.i)) * m('H')));
+        const to = !alive ? 'me' : c.healTo === 'me' || c.healTo === 'fam' ? c.healTo : c.famHp / c.famMax < p.hp / p.maxHp ? 'fam' : 'me';
+        if (to === 'fam') { const before = c.famHp; c.famHp = Math.min(c.famMax, c.famHp + amount); ev.push({t: 'famHeal', amount: c.famHp - before, hp: c.famHp, max: c.famMax, die: d.i}); }
+        else { const before = p.hp; p.hp = Math.min(p.maxHp, p.hp + amount); ev.push({t: 'heal', amount: p.hp - before, die: d.i}); } }
+      for (const d of F) { if (c.over) break; const what = Dice.FACES[d.f].fam;
+        if (!alive || !c.famMax) { ev.push({t: 'famIdle', die: d.i}); continue; }
+        for (let r = 0; r <= red(d.i) && !c.over; r++) {
+          if (what === 'order') famAct(c, ev);
+          else if (what === 'bite') { ev.push({t: 'bite', die: d.i}); hurtEnemy(c, ev, Math.max(1, Math.round(p.baseDmg * FAM.bite * famMight(c) * d.x * m('F'))), {source: 'familiar'}); }
+          else if (what === 'guard') { c.famAll = true; ev.push({t: 'famGuard', die: d.i}); } } } }
     /* v12.4 : quand un coup tue l'ennemi, les Épées qui restent sont quand même jouées « à blanc » (overkill) pour finir la cascade à l'écran.
        Elles tournent sur une copie : rien ne change dans l'état du combat, leurs coups portent overkill: true et la victoire est annoncée après. */
     const ghost = [];
@@ -1128,11 +1155,19 @@ const RogueEngine = (() => {
   }
   function familiarTurn(c, ev) {
     const kind = c.player.familiar;
-    c.fam.turns++;
+    /* 12.80.0 : K.-O. ou posté devant, il n'agit pas ; derrière, il charge 2 fois plus vite */
+    if (c.famMax && (c.famHp <= 0 || c.famPos === 'front')) return;
+    c.fam.turns += c.famMax && c.famPos === 'back' ? FAM.back : 1;
     if (!kind || c.over || (c.fam.charges < FAMILIAR_CHARGES && c.fam.turns < FAMILIAR_TURNS)) return;
     c.fam = {charges: 0, turns: 0};
+    famAct(c, ev);
+  }
+  /* Force du familier : son stade, et ses PV du moment quand il se bat (12.80.0) */
+  const famMight = c => (c.player.famPow || 1) * (c.famMax ? FAM.might.lo + FAM.might.span * c.famHp / c.famMax : 1);
+  function famAct(c, ev) {
+    const kind = c.player.familiar; if (!kind || c.over) return;
     ev.push({t: 'familiar', kind});
-    const fp = c.player.famPow || 1; /* Phase 4 : stade du familier */
+    const fp = famMight(c);
     if (kind === 'damage') hurtEnemy(c, ev, Math.round(c.player.baseDmg * FAMILIARS.damage * fp), {source: 'familiar'});
     else if (kind === 'heal') c.player.hp = Math.min(c.player.maxHp, c.player.hp + Math.round(c.player.maxHp * FAMILIARS.heal * fp));
     else if (kind === 'break') { const had = c.enemy.guard > 0; c.enemy.guard = 0; if (had) breakGuard(c, ev); if (!c.over) hurtEnemy(c, ev, Math.round(c.player.baseDmg * FAMILIARS.breakDmg * fp), {source: 'familiar'}); }
@@ -1353,6 +1388,9 @@ const RogueEngine = (() => {
       if (!c.over && !extraThrow(c, ev)) endTurn(c, ev);
       return {state: c, events: ev};
     }
+    /* 12.80.0 : posture du familier et cible des Soins, changées quand on veut pendant son tour */
+    if (type === 'famPos') { if (!c.famMax || c.famHp <= 0 || !FAM.POS.includes(action.pos)) return refuse('fam'); c.famPos = action.pos; return {state: c, events: [{t: 'famPos', pos: c.famPos}]}; }
+    if (type === 'healTo') { if (!c.famMax || !['me', 'fam'].includes(action.to)) return refuse('fam'); c.healTo = action.to; return {state: c, events: [{t: 'healTo', to: c.healTo}]}; }
     /* 12.77.0 : lancer la Compétence, quand on veut pendant son tour, jauge pleine (elle ne coûte ni dé ni Relance) */
     if (type === 'cast') {
       if (!can.cast) return refuse('charge');
@@ -1397,6 +1435,8 @@ const RogueEngine = (() => {
     const next = clone(run), s = combat.stats;
     next.rng = combat.rng; next.runes = combat.runes.map(r => r ? {id: r.id, ...(r.plus ? {plus: true} : {}), ...(r.ed ? {ed: r.ed} : {}), ...(r.n ? {n: r.n} : {}), ...(r.on ? {on: true} : {}), ...(r.b ? {b: r.b} : {}), ...(r.et ? {et: true} : {})} : null);
     next.nextAp = 0;
+    /* 12.80.0 : les PV du familier suivent la run ; debout après une victoire, il récupère comme le héros (HEAL_AFTER_WIN) */
+    if (combat.famMax) next.famHp = combat.famHp > 0 ? Math.min(combat.famMax, combat.famHp + (combat.over === 'win' ? Math.round(combat.famMax * HEAL_AFTER_WIN) : 0)) : 0;
     next.gold = run.gold + combat.goldEarned; next.rerolled = false; if (combat.brew != null) next.brew = combat.brew; next.potions = belt(combat.potions || run.potions);
     /* Les Matériaux reviennent du combat : un Dé en Verre brisé a perdu le sien pour de bon */
     if (Array.isArray(combat.mats)) next.mats = combat.mats.map(m => Dice.MATS[m] ? m : null);
@@ -1569,7 +1609,7 @@ const RogueEngine = (() => {
       skill: {dmg: Math.round(b0 * m * (s.opener && c.actionsThisTurn === 0 ? s.opener : s.mult)), hits: s.hits || 1, pierce: !!s.pierce, mark: s.mark || 0, heal: s.heal ? Math.round(p.maxHp * s.heal * m) : 0,
         shield: s.shield ? flat(c, s.shield * m, 's') : 0, bleed: s.bleed ? flat(c, s.bleed * m) : 0, ap: s.ap || 0, crit: s.crit || 0, opener: !!s.opener, lv: lvl(c, 'skill') + 1},
       weapon: {dmg: Math.round(b0 * ML(c, 'weapon') * (w.mult || WEAPON_MULT)), hits: w.hits || 1, crit: !!w.crit, pierce: !!w.pierce, bleed: w.bleed ? flat(c, w.bleed) : 0, ap: w.ap || 0, cooldown: cooldown(c), lv: lvl(c, 'weapon') + 1},
-      familiar: p.familiar ? {kind: p.familiar, dmg: Math.round(p.baseDmg * FAMILIARS.damage * (p.famPow || 1)), heal: Math.round(p.maxHp * FAMILIARS.heal * (p.famPow || 1)), charges: c.fam.charges, need: FAMILIAR_CHARGES, every: FAMILIAR_TURNS} : null
+      familiar: p.familiar ? {kind: p.familiar, dmg: Math.round(p.baseDmg * FAMILIARS.damage * famMight(c)), heal: Math.round(p.maxHp * FAMILIARS.heal * famMight(c)), bite: Math.round(p.baseDmg * FAM.bite * famMight(c)), faceHeal: Math.max(1, Math.round(p.maxHp * FAM.heal)), charges: c.fam.charges, need: FAMILIAR_CHARGES, every: FAMILIAR_TURNS} : null
     };
   }
 
@@ -2106,7 +2146,7 @@ const RogueEngine = (() => {
   /* Entrée en boutique : la malédiction du Marchand d'Ombres prélève son dû */
   function shopToll(run) { const toll = Math.max(0, Math.min(run.gold, run.shopDebt || 0)); return {run: {...run, gold: run.gold - toll, shopDebt: 0}, toll}; }
 
-  return {addDie, removeDie, moveDie, shopBuyDie, kindsOf, bagRun, LOAD, BIG_HIT, VENOM, epicW, shopWeights, CLEAN, REWARD, giftFace, credit, poor, eased, deckOpen, arcSlots, restock, CURSES, AFFIXES, CURSE_GUARDIAN_TIER, AFFIX_TIER, dressNodes, moveRune, packRunes, endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
+  return {FAM, addDie, removeDie, moveDie, shopBuyDie, kindsOf, bagRun, LOAD, BIG_HIT, VENOM, epicW, shopWeights, CLEAN, REWARD, giftFace, credit, poor, eased, deckOpen, arcSlots, restock, CURSES, AFFIXES, CURSE_GUARDIAN_TIER, AFFIX_TIER, dressNodes, moveRune, packRunes, endless, REFLET, lateHp, THROWS, extraThrow, PRICES, runeCost, potionCost, relicCost, scrollCost, AP, ROLLS: Dice.ROLLS, Dice, STALL, FOE, foeCombo, POTION_CASH, swapPotion, cashPotion, setMat, shopBuyTemper, ED_WEIGHTS, CHARTERS, ARCANA, ARCANA_SLOTS, arcanaOf, takeArcana, applyArcana, useArcana, setFaceMat, setFaceSeal, shopBuyFaceSeal, legendPool, matAt, chartered, shopBuyCharter, shopBuyArcana, EDICE, SABOTAGE, FORCE, enemyDice, ensureDice, shopBuyBooster, shopBuyCombo, addCombo, TUNE, OMENS, omenFor, dodge, DECKS, BIOME_FOES, shopBuySeal, shopSellRelic, relicValue, purge, BOSS_RELICS, SHOP_RELICS, TIER_MAX, TIER_STEPS, TIER_GOLD, tierMods, pickBiome, fitRunes, campHeal, forgeHeal, healOut, shopToll, GUARDIAN_HP, BIOMES, RANDOM_BIOME_GOLD, leaveShop, CROWN_SPEND, POTION_BOOST, MASTERY, INTEREST, ACTIONS, addScroll, scrollPrice, shopBuyScroll, SHOP, EVENT, SKILLS, WEAPONS, ENEMIES, FAMILIARS, POTIONS, RELICS, POTION_SLOTS, addPotion, addRelic, preview, shopBuyPotion, shopBuyRelic, playerStats, newRun, startCombat, act, available, intentView, finishCombat, unlocksFrom, rollReward, addRune,
     openShop, shopReroll, shopBuy, shopSell, sellValue, rerollCost, rollEvent, eventOptions, eventChoose};
 })();
 

@@ -31,7 +31,7 @@ test('dés : 5 dés de 6 faces, et chaque Deck a ses faces', () => {
   for (const deck of Object.keys(Engine.DECKS)) { const d = Dice.forDeck(deck); assert.ok(Dice.valid(d)); assert.deepEqual(d[0], Dice.DECK_FACES[deck]); assert.notEqual(d[0], d[1], 'chaque dé est indépendant'); }
   assert.ok(Dice.valid(Dice.forDeck('inconnu')));
   assert.equal(Dice.valid([['epee']]), false);
-  assert.deepEqual(Dice.SPECIAL.sort(), ['berserk', 'croissance', 'echo', 'epee2', 'epineux', 'joker', 'lingot', 'miroir', 'poison2', 'sanglante', 'surcharge2']);
+  assert.deepEqual(Dice.SPECIAL.sort(), ['berserk', 'croissance', 'echo', 'epee2', 'epineux', 'joker', 'lingot', 'miroir', 'poison2', 'sanglante', 'soin', 'surcharge2']);
   /* v12.15 : Caméléon (ancien Joker), Miroir et Sanglante sont rares : Boosters de la Boutique seulement */
   assert.deepEqual(Dice.RARE.slice().sort(), ['joker', 'miroir', 'sanglante']);
   for (const f of Object.values(Dice.FACES)) assert.ok(f.name[0] && f.name[1] && f.desc[0] && f.desc[1]);
@@ -1968,4 +1968,73 @@ test('12.78.0 Runes du sac : Ascète, Arsenal, Panoplie, Mosaïque, Légion, Meu
     const sh = out.events.filter(e => e.t === 'reshuffle').length; shuffles += sh; packs += out.events.filter(e => e.t === 'pack').length; if (out.state.bagInfo.sameType >= 3) expectPacks++;
     assert.equal(out.events.filter(e => e.t === 'charge' && e.why === 'renouveau').length, sh); cur = out.state; cur.player.hp = cur.player.maxHp; }
   assert.ok(shuffles >= 2); assert.equal(packs + (c.bagInfo.sameType >= 3 ? 1 : 0), expectPacks);
+});
+
+/* ---------- 12.80.0 : le familier se bat ---------- */
+const famHero = (kind = 'damage', pow = 1.5) => ({...Engine.playerStats({level: 10, endurance: 10, critChance: 0, classKey: 'ms', weapon: 'n', familiar: kind, famPow: pow}), baseDmg: 20, parry: 20});
+const famRun = (kind, over = {}) => ({...Engine.newRun({seed: 7, player: famHero(kind), fam: true}), easy: 1, ...over});
+test('12.80.0 familier : son dé entre dans le sac, ses PV viennent du héros et de son stade, et suivent la run', () => {
+  const F = Engine.FAM;
+  assert.deepEqual([F.hp, F.guard, F.back, F.ko, F.bite, F.heal, F.might], [.25, {front: .5, side: .2, back: 0}, 2, .5, .5, .06, {lo: .5, span: .5}]);
+  assert.deepEqual(Dice.FAM_DIE, {damage: 'croc', break: 'carapace', heal: 'baume'});
+  assert.ok(!Dice.TYPE_IDS.some(id => Dice.TYPES[id].fam), 'le dé du familier ne se gagne ni ne s’achète');
+  const r = famRun('damage');
+  assert.deepEqual([r.fam, r.kinds], [1, ['classique', 'classique', 'classique', 'classique', 'classique', 'classique', 'croc', 'lame']]);
+  assert.deepEqual(r.dice[6], Dice.TYPES.croc.faces);
+  assert.equal(famRun('heal').kinds[6], 'baume'); assert.equal(famRun('break').kinds[6], 'carapace');
+  /* sans demande (raid, anciennes runs, héros sans familier) : rien */
+  const plain = Engine.newRun({seed: 7, player: famHero('damage')}); assert.equal(plain.fam, undefined); assert.equal(plain.kinds[6], 'classique');
+  assert.equal(Engine.newRun({seed: 7, player: player(), fam: true}).fam, undefined, 'pas de familier : pas de dé ni de PV');
+  assert.equal(Engine.startCombat(plain, 'golem', 1, {flat: true}).famMax, undefined);
+  const c = Engine.startCombat(r, 'golem', 1, {flat: true}), max = Math.round(c.player.maxHp * .25 * 1.5);
+  assert.deepEqual([c.famMax, c.famHp, c.famPos, Engine.available(c).fam], [max, max, 'side', {hp: max, max, pos: 'side', ko: false, all: false, healTo: null}]);
+  /* fin de combat : debout il récupère 15 %, K.-O. il revient à la moitié */
+  const won = {...c, over: 'win', famHp: 10}; assert.equal(Engine.finishCombat(r, won).famHp, 10 + Math.round(max * .15));
+  const ko = Engine.finishCombat(r, {...c, over: 'win', famHp: 0}); assert.equal(ko.famHp, 0);
+  assert.equal(Engine.startCombat(ko, 'golem', 1, {flat: true}).famHp, Math.round(max * .5));
+});
+
+test('12.80.0 familier : il prend sa part des coups selon sa posture, tombe K.-O., et n’agit ni devant ni K.-O.', () => {
+  const hurt = (pos, hp) => { const c = Engine.startCombat(famRun('damage'), 'loup', 1, {flat: true}); c.enemy.hp = c.enemy.maxHp = 1e6; c.player.shield = 0; if (hp != null) c.famHp = hp;
+    const set = pos === 'side' ? c : Engine.act(c, {type: 'famPos', pos}).state; const hp0 = set.player.hp, f0 = set.famHp;
+    const out = Engine.act({...set, hand: ['or', 'or', 'or', 'or', 'or'].map(f => ({f, lock: false}))}, {type: 'volley'});
+    return {me: hp0 - out.state.player.hp, fam: f0 - out.state.famHp, ev: out.events, s: out.state}; };
+  const side = hurt('side'), front = hurt('front'), back = hurt('back'), total = back.me;
+  assert.ok(total > 0); assert.equal(back.fam, 0, 'derrière : il n’encaisse rien');
+  assert.equal(side.me + side.fam, total); assert.ok(Math.abs(side.fam - total * .2) <= 1, 'à tes côtés : 20 % (arrondi coup par coup)');
+  assert.equal(front.me + front.fam, total); assert.ok(Math.abs(front.fam - total * .5) <= 1, 'devant : 50 %');
+  assert.ok(side.ev.some(e => e.t === 'famHurt'));
+  const down = hurt('front', 1); assert.equal(down.s.famHp, 0); assert.ok(down.ev.some(e => e.t === 'famKo')); assert.equal(down.me, total - 1, 'il ne prend que ce qu’il lui reste de PV');
+  assert.equal(Engine.act(down.s, {type: 'famPos', pos: 'back'}).error, 'fam', 'K.-O. : plus de posture');
+  assert.equal(Engine.act(side.s, {type: 'famPos', pos: 'nope'}).error, 'fam');
+  /* action : derrière il charge 2 fois plus vite, devant et K.-O. jamais */
+  const acts = (pos, hp) => { let c = Engine.startCombat(famRun('damage'), 'golem', 1, {flat: true}); c.enemy.hp = c.enemy.maxHp = 1e6; if (hp != null) c.famHp = hp; if (pos !== 'side') c = Engine.act(c, {type: 'famPos', pos}).state; let n = 0;
+    for (let t = 0; t < 4; t++) { c.player.hp = c.player.maxHp; const out = Engine.act({...c, hand: ['or', 'or', 'or', 'or', 'or'].map(f => ({f, lock: false}))}, {type: 'volley'}); n += out.events.filter(e => e.t === 'familiar').length; c = out.state; if (c.famMax && pos !== 'ko') c.famHp = c.famMax; } return n; };
+  assert.equal(acts('side'), 2); assert.equal(acts('back'), 4); assert.equal(acts('front'), 0); assert.equal(acts('ko', 0), 0);
+});
+
+test('12.80.0 faces Soin, Ordre, Morsure et Garde du familier', () => {
+  const start = (kind, hand) => { const c = Engine.startCombat(famRun(kind), 'loup', 1, {flat: true}); c.enemy.hp = c.enemy.maxHp = 1e6; c.player.shield = 0; return {...c, hand: hand.map(f => ({f, lock: false}))}; };
+  /* Soin : par défaut vers celui qui a perdu la plus grande part de ses PV, sinon vers la cible choisie */
+  let c = start('damage', ['soin', 'or', 'or', 'bouclier', 'poison']); c.player.hp = c.player.maxHp - 50; const amount = Math.round(c.player.maxHp * .06);
+  let out = Engine.act(c, {type: 'volley'}); assert.deepEqual(out.events.filter(e => e.t === 'heal').map(e => e.amount), [amount], 'le héros est le plus blessé');
+  c = start('damage', ['soin', 'or', 'or', 'bouclier', 'poison']); c.famHp = 5;
+  out = Engine.act(c, {type: 'volley'}); assert.deepEqual(out.events.filter(e => e.t === 'famHeal').map(e => e.amount), [amount], 'le familier est le plus blessé');
+  c = start('damage', ['soin', 'or', 'or', 'bouclier', 'poison']); c.famHp = 5; c.player.hp -= 30; c = Engine.act(c, {type: 'healTo', to: 'me'}).state;
+  out = Engine.act(c, {type: 'volley'}); assert.equal(out.events.filter(e => e.t === 'famHeal').length, 0); assert.equal(out.events.filter(e => e.t === 'heal')[0].amount, amount);
+  assert.equal(Engine.act(c, {type: 'healTo', to: 'x'}).error, 'fam');
+  /* une face Soin sans familier soigne le héros */
+  const solo = Engine.startCombat(run(), 'golem', 1, {flat: true}); solo.player.hp -= 40;
+  assert.equal(Engine.act({...solo, hand: ['soin', 'or', 'or', 'or', 'or'].map(f => ({f, lock: false}))}, {type: 'volley'}).events.filter(e => e.t === 'heal')[0].amount, Math.round(solo.player.maxHp * .06));
+  /* Morsure : plus forte à pleins PV qu'à 1 PV ; Ordre : action immédiate ; Garde : il encaisse tout */
+  const bite = hp => { const b = start('damage', ['morsure', 'or', 'or', 'or', 'or']); if (hp) b.famHp = hp; const o = Engine.act(b, {type: 'volley'}); return 1e6 - o.state.enemy.hp; };
+  assert.equal(bite(), Math.round(20 * .5 * 1.5 * 1), 'à pleins PV : sa force normale'); assert.ok(bite(1) < bite());
+  out = Engine.act(start('damage', ['ordre', 'or', 'or', 'or', 'or']), {type: 'volley'}); assert.ok(out.events.filter(e => e.t === 'familiar').length >= 1);
+  const guard = Engine.act(start('break', ['garde', 'or', 'or', 'or', 'or']), {type: 'volley'}), plainHit = Engine.act(start('break', ['or', 'or', 'or', 'or', 'or']), {type: 'volley'});
+  assert.ok(guard.events.some(e => e.t === 'famGuard'));
+  const lostMe = o => o.events.filter(e => e.t === 'hurt').reduce((a, e) => a + e.loss, 0);
+  assert.equal(lostMe(guard), 0, 'il a tout pris'); assert.ok(lostMe(plainHit) > 0); assert.equal(guard.state.famAll, false, 'la Garde ne dure qu’un tour ennemi');
+  /* K.-O. : les faces du familier ne font rien */
+  c = start('damage', ['morsure', 'ordre', 'or', 'or', 'or']); c.famHp = 0; out = Engine.act(c, {type: 'volley'});
+  assert.equal(out.events.filter(e => e.t === 'famIdle').length, 2); assert.equal(1e6 - out.state.enemy.hp, 0);
 });

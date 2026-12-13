@@ -1959,6 +1959,17 @@ async function main() {
         window.ROGUE_BAG = 5; S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); return res; });
       assert.deepEqual([bag.n, bag.dice, bag.chip, bag.rows, bag.inPlay, bag.tab, bag.kept], [8, 5, '3', 8, 5, 'Sac', 8], 'sac de 8 dés, 5 en jeu');
       assert.notEqual(bag.first, bag.second, 'la main change au tour suivant'); }
+    /* 12.80.0 : le familier se bat : PV affichés, bouton de posture qui tourne, bouton Soin qui change de cible */
+    { const fam = await page.evaluate(async () => { window.ROGUE_BAG = 0; const E = RogueEngine; S.rogue.combat = null;
+        S.rogue.run = {...E.newRun({seed: 131, player: E.playerStats({level: 20, familiar: 'damage', famPow: 1.5}), fam: true}), id: 'v131', phase: 'combat', floor: 1, nodeId: null, path: [], top: 12};
+        const c = E.startCombat(S.rogue.run, 'loup', 1); c.enemy.hp = c.enemy.maxHp = 99999; c.hand = ['soin', 'morsure', 'ordre', 'epee', 'garde'].map(f => ({f, s: 0, lock: false})); c.famHp = 20; S.rogue.combat = c; RogueUI.draw();
+        const q = x => document.querySelector('#rogue ' + x), hp = q('.dnjfhp').textContent.trim(), pos0 = q('.dnjfpos').textContent.trim(), heal0 = q('.dnjhealto').textContent.trim();
+        q('.dnjfpos').click(); await new Promise(r => setTimeout(r, 400)); const pos1 = q('.dnjfpos').textContent.trim(), st1 = S.rogue.combat.famPos;
+        q('.dnjhealto').click(); await new Promise(r => setTimeout(r, 400)); const heal1 = q('.dnjhealto').textContent.trim(), to1 = S.rogue.combat.healTo;
+        const res = {kinds: S.rogue.run.kinds.join(), hp, pos0, pos1, st1, heal0, heal1, to1, wide: document.documentElement.scrollWidth > innerWidth};
+        window.ROGUE_BAG = 5; S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); return res; });
+      assert.deepEqual([fam.kinds.split(',')[6], fam.hp, fam.pos0, fam.pos1, fam.st1, fam.to1, fam.wide], ['croc', '20/' + Math.round(await page.evaluate(() => RogueEngine.playerStats({level: 20, familiar: 'damage', famPow: 1.5}).maxHp) * .25 * 1.5), 'À côté', 'Devant', 'front', 'me', false], 'familier : dé, PV, posture');
+      assert.ok(/familier/.test(fam.heal0) && /toi/.test(fam.heal1), 'le Soin va d’abord au plus blessé, puis à la cible choisie : ' + fam.heal0 + ' / ' + fam.heal1); }
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
     assert.equal(await page.locator('#rogue').count(), 0);

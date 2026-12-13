@@ -6,7 +6,9 @@ const base = E.playerStats({level: 24, endurance: 20, power: 14, classKey: 'g', 
 const hero = {...base, maxHp: 330, hp: 330, baseDmg: 24, parry: 40};
 const N = +(process.argv[2] || 300), path = process.argv[3] === 'mobs' ? [['mob', 1], ['mob', 2], ['mob', 3], ['mob', 4], ['mob', 5], ['mob', 6]] : [['mob', 1], ['mob', 2], ['mob', 3], ['mob', 4], ['elite', 5], ['mob', 6]]; /* « mobs » : le chemin sans Élite */
 for (const skill of ['casual', 'expert', 'pro']) { Sim.setSkill(skill); const died = {}, turns = {}, lost = {}; let alive = 0;
-  for (let s = 1; s <= N; s++) { let run = {...E.newRun({seed: s * 37, player: hero}), vet: 1}; let dead = 0;
+  for (let s = 1; s <= N; s++) { /* 12.80.0 : FAM=damage|heal|break donne un familier éveillé (stade 2) qui se bat (PV, garde, dé du familier) ; FAMOLD=1 : familier d'avant (sans PV) pour comparer */
+    const fk = process.env.FAM, pl = fk ? {...hero, familiar: fk, famPow: 1.5} : hero;
+    let run = {...E.newRun({seed: s * 37, player: pl, fam: !!fk && !process.env.FAMOLD}), vet: 1}; let dead = 0;
     /* 12.78.0 : BAG=lame,lame ajoute des dés au sac ; CUT=3 retire 3 dés classiques d'abord (pour mesurer un sac mince) */
     for (let k = 0; k < +(process.env.CUT || 0); k++) run = E.removeDie(run, 0) || run;
     for (const id of (process.env.BAG || '').split(',').filter(Boolean)) run = E.addDie(run, id) || run;
