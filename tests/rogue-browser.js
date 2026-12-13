@@ -423,7 +423,7 @@ async function main() {
     assert.equal(await page.locator('#rogue .dnjtier:not([disabled])').count(), 3, 'Paliers 1 à 3 ouverts pour ce Biome');
     await page.click('#rogue .dnjtier[data-k="3"]');
     await page.click('#rogue .dnjtierq');
-    assert.ok(/\+12 % de PV/.test(await page.locator('#rogue .dnjpop .dnjtierinfo').innerText()) && /\+10 % de dégâts/.test(await page.locator('#rogue .dnjpop .dnjtierinfo').innerText()), 'les règles du Palier sont listées');
+    assert.ok(/\+20 % de PV/.test(await page.locator('#rogue .dnjpop .dnjtierinfo').innerText()) && /\+15 % de dégâts/.test(await page.locator('#rogue .dnjpop .dnjtierinfo').innerText()), 'les règles du Palier sont listées');
     await page.evaluate(() => document.querySelector('#rogue .dnjpop').click());
     await page.click('#rogue .dnjbiome[data-id="givre"]');
     assert.equal(await page.locator('#rogue .dnjtier:not([disabled])').count(), 1, 'chaque Biome a ses propres Paliers');

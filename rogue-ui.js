@@ -331,7 +331,7 @@ const RogueUI = (() => {
   /* v12.13 : une classe à débloquer s'ouvre quand son Palier est ouvert dans au moins un Biome */
   const bestTier = () => Math.max(1, ...Object.values(st().tiers || {}).map(n => n | 0));
   const deckPick = () => { const d = st().deck; return E.deckOpen(d, bestTier()) ? d : 'aventurier'; };
-  const tierPick = b => Math.max(1, Math.min(tierOpen(b), st().tierSel[b] || 1));
+  const tierPick = b => Math.max(1, Math.min(tierOpen(b), st().tierSel[b] || tierOpen(b))); /* 12.67.0 : sans choix du joueur, le Palier le plus haut ouvert (avant : toujours le 1) */
   /* Seed : un code court que deux joueurs peuvent partager. Le code donne la graine de la run ; chaque salle en tire son propre hasard,
      donc la carte, les ennemis, les boutiques et les récompenses sont les mêmes quels que soient le chemin et le déroulé des combats.
      Une run lancée avec un code tapé (shared) tire ses Runes dans tout le Grimoire, pour que les deux joueurs voient les mêmes offres. */

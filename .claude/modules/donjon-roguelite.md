@@ -65,3 +65,10 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Mesure avec les vraies fiches d'équipement (`RuneliftV2.gearFx` : Commun +2 à Légendaire +10), 300 runs : bon joueur 57-72 % → 42-66 % ; joueur distrait 28-56 % → 24-41 %.
 - Si le propriétaire trouve encore trop facile : demander son Palier et sa sauvegarde avant de remonter (la simulation ne voit pas son héros).
 
+## Paliers (12.67.0)
+- Constat : le propriétaire jouait au Palier 1 avec les Paliers 2 à 4 ouverts et le Grimoire complet (95/96). Le lobby choisissait toujours le Palier 1 par défaut, et les Paliers 2 à 4 ne changeaient presque rien (simulation : 44 % → 42 %).
+- `tierPick` : sans choix du joueur (`tierSel`), le Palier le plus haut ouvert.
+- `TIER_STEPS` : Palier 2 PV +20 % (avant +12 %), Palier 3 dégâts +15 % (avant +10 %), Palier 4 Malédiction du Gardien et encore +10 % PV, +5 % dégâts.
+- Mesure (200 runs, bon joueur, toutes les Runes) : Palier 1 ≈ 44 %, 2 ≈ 37 %, 3 ≈ 28 %, 4 ≈ 23 %, 10 ≈ 20 % ou moins.
+- Le mode test ne change pas la difficulté des combats (seulement les Clés de test et les gains).
+

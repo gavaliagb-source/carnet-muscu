@@ -125,9 +125,9 @@ const RogueEngine = (() => {
   const TIER_MAX = 10, TIER_GOLD = .07;
   /* v12.11 : Paliers refondus. Fini les doublons « encore +PV / encore +dégâts » : chaque Palier ajoute une vraie règle, Malédictions et Affixes compris. */
   const TIER_STEPS = [null, null,
-    {hp: .12, text: ['Ennemis : +12 % de PV', 'Enemies: +12% HP']},
-    {dmg: .1, text: ['Ennemis : +10 % de dégâts', 'Enemies: +10% damage']},
-    {text: ['Le Gardien de l’étage 6 reçoit aussi une Malédiction de Boss', 'The floor 6 Guardian also gets a Boss Curse']},
+    {hp: .2, text: ['Ennemis : +20 % de PV', 'Enemies: +20% HP']}, /* 12.67.0 : Paliers 2 à 4 plus marqués (avant +12 % PV, +10 % dégâts, rien de plus au 4) */
+    {dmg: .15, text: ['Ennemis : +15 % de dégâts', 'Enemies: +15% damage']},
+    {hp: .1, dmg: .05, text: ['Le Gardien de l’étage 6 reçoit aussi une Malédiction de Boss ; ennemis : encore +10 % de PV et +5 % de dégâts', 'The floor 6 Guardian also gets a Boss Curse; enemies: another +10% HP and +5% damage']},
     {reroll: .25, text: ['Chaque Élite porte un Affixe ; relances de Boutique 25 % plus chères', 'Every Elite carries an Affix; Shop rerolls cost 25% more']},
     {heal: -.4, text: ['Soins hors combat réduits de 40 %', 'Out-of-fight healing cut by 40%']},
     {fury: 2, text: ['Fureur des Élites et des Boss 2 tours plus tôt', 'Elite and Boss Fury starts 2 turns earlier']},

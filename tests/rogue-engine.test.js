@@ -1382,7 +1382,7 @@ test('Reliques de Boss : Sablier des Âges et Lame Brisée du Roi', () => {
 test('Paliers (refonte v12.11) : chaque Palier ajoute une vraie règle, l’Or de combat monte de 7 % par Palier (v12.15.2 ; 5 % depuis la v12.12)', () => {
   assert.deepEqual(Engine.tierMods(1), {tier: 1, hp: 1, dmg: 1, heal: 1, reroll: 1, price: 1, fury: 0, big: 1, eternal: 0, bossRoll: 0, curse2: 0, gold: 1});
   const m = Engine.tierMods(10);
-  assert.deepEqual([m.hp, m.dmg, m.heal, m.reroll, m.price, m.fury, m.big, m.eternal, m.bossRoll, m.curse2].map(x => Math.round(x * 100) / 100), [1.12, 1.1, .6, 1.25, 1.15, 2, 1.15, .25, 1, 1]);
+  assert.deepEqual([m.hp, m.dmg, m.heal, m.reroll, m.price, m.fury, m.big, m.eternal, m.bossRoll, m.curse2].map(x => Math.round(x * 100) / 100), [1.3, 1.2, .6, 1.25, 1.15, 2, 1.15, .25, 1, 1]); /* 12.67.0 : Paliers 2 à 4 plus marqués (PV +20 % puis +10 %, dégâts +15 % puis +5 %) */
   assert.ok(Math.abs(m.gold - 1.63) < 1e-9, 'v12.15.2 : ×1,63 au Palier 10');
   assert.equal(Engine.tierMods(99).tier, 10);
   assert.equal(Engine.tierMods(undefined).tier, 1);
@@ -1390,11 +1390,11 @@ test('Paliers (refonte v12.11) : chaque Palier ajoute une vraie règle, l’Or d
   const at = tier => Engine.newRun({seed: 5, player: HEROES.confirme, tier});
   assert.equal(at(4).tier, 4);
   const hp = (tier, enemy) => Engine.startCombat(at(tier), enemy, 3).enemy.maxHp, hit = tier => Engine.intentView(Engine.startCombat(at(tier), 'loup', 3, {duel: false})).dmg;
-  assert.ok(Math.abs(hp(2, 'loup') / hp(1, 'loup') - 1.12) < .01);
-  assert.ok(Math.abs(hp(10, 'loup') / hp(1, 'loup') - 1.12) < .01, 'plus de 2e bonus de PV : le Palier 6 n’en donne plus');
-  assert.ok(Math.abs(hp(10, 'chevalier') / hp(1, 'chevalier') - 1.12 * 1.15) < .01, 'Palier 10 : Élites, Gardien et Boss à +15 %');
+  assert.ok(Math.abs(hp(2, 'loup') / hp(1, 'loup') - 1.2) < .01);
+  assert.ok(Math.abs(hp(10, 'loup') / hp(1, 'loup') - 1.3) < .01, 'PV : +20 % au Palier 2, +10 % au Palier 4, rien après');
+  assert.ok(Math.abs(hp(10, 'chevalier') / hp(1, 'chevalier') - 1.3 * 1.15) < .01, 'Palier 10 : Élites, Gardien et Boss à +15 %');
   assert.equal(hit(2), hit(1));
-  assert.ok(Math.abs(hit(3) / hit(1) - 1.1) < .03 && Math.abs(hit(10) / hit(1) - 1.1) < .03);
+  assert.ok(Math.abs(hit(3) / hit(1) - 1.15) < .03 && Math.abs(hit(10) / hit(1) - 1.2) < .03);
   assert.equal(Engine.campHeal(at(5)), Math.round(at(5).player.maxHp * .5)); assert.equal(Engine.campHeal(at(6)), Math.round(at(6).player.maxHp * .5 * .6));
   const won = tier => { const r = {...at(tier), hp: 10}; return Engine.finishCombat(r, {...Engine.startCombat(r, 'loup'), over: 'win'}).hp; };
   assert.equal(won(6), 10 + Math.round(at(6).player.maxHp * .15 * .6));
