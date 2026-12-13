@@ -72,3 +72,9 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Mesure (200 runs, bon joueur, toutes les Runes) : Palier 1 ≈ 44 %, 2 ≈ 37 %, 3 ≈ 28 %, 4 ≈ 23 %, 10 ≈ 20 % ou moins.
 - Le mode test ne change pas la difficulté des combats (seulement les Clés de test et les gains).
 
+## Chaque combat peut se perdre (12.68.0, demande « comme Balatro »)
+- Principe repris de Balatro : chaque manche a une cible qui monte vite et un nombre de mains limité. Ici : `TUNE.lateDmg` (à partir de l'étage 4, coups des monstres normaux +12 % par étage, Élites +6 %, en plus de la courbe) et Fureur aussi pour les monstres normaux, 3 tours plus tard (`TUNE.furyMob`, dès le tour 8 ; `furyAt`).
+- Étages 1 à 3 inchangés : un débutant sans Rune bat encore chaque monstre en parant (garde-fou des tests). Les 3 premières runs (`run.easy`) n'ont pas `lateDmg`.
+- Essai rejeté : monter la base des monstres normaux (×4,1 PV, ×2,25 dégâts) rendait le premier combat ingagnable sans Rune.
+- Mesure Palier 1 (300 runs, toutes les Runes) : bon joueur ≈ 32 % (avant 44 %), joueur distrait ≈ 10 % (avant 24 %). Palier 2 ≈ 22 %, Palier 4 ≈ 13 %. Runes de départ seulement : ≈ 13 % et 6 %.
+

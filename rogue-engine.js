@@ -25,11 +25,11 @@ const RogueEngine = (() => {
   /* v12.15.1 : Venin Pur, +50 % de Poison posé par les faces Poison */
   const VENOM = .5;
   /* v12.15.1 : reso = valeur d'un redéclenchement de Résonance (Épées seulement) ; surgeMax = Lancers bonus de Déferlante par combat */
-  const TUNE = {gearK: .8, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.2, boss: 6.4}, dmg: {mob: 1.9, elite: 2.2, boss: 1.3}, /* 12.66.0 : Élites et Boss plus durs (retour du propriétaire : « encore trop facile ») ; avant : Élite 2,0 et 1,95, Boss 5,8 et 1,15. Monstres normaux inchangés */ guard: 1.6,
+  const TUNE = {gearK: .8, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.2, boss: 6.4}, dmg: {mob: 1.9, elite: 2.2, boss: 1.3}, lateDmg: {mob: .12, elite: .06, boss: 0}, /* 12.66.0 : Élites et Boss plus durs (avant : Élite 2,0 et 1,95, Boss 5,8 et 1,15). 12.68.0 : lateDmg = à partir de l'étage 4, les coups des monstres normaux (+12 % par étage) et des Élites (+6 %) montent en plus de la courbe : chaque combat doit pouvoir se perdre, comme chaque manche de Balatro. Étages 1 à 3 inchangés (jouables sans Rune) */ guard: 1.6,
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 15 % plus fort à chaque tour après le 5e (combats plus courts), et 2 tours plus tard le Bouclier commence à céder. */
-    fury: .15, furyFrom: 5, furyPierce: .05, furyPierceMax: .5, furyPierceDelay: 2, bastionCap: 1,
+    fury: .15, furyFrom: 5, furyMob: 3, furyPierce: .05, furyPierceMax: .5, furyPierceDelay: 2, bastionCap: 1,
     /* Dés Runiques (v11). sword, shield : ce que vaut une face par rapport à une Attaque de base ou une Parade entière.
        over, overCrit : bonus d'une Surcharge pour le tour. poison : part des dégâts de base posée en Poison, poisonKeep : ce qu'il en reste après chaque fin de tour (1 : il ne baisse pas).
        gold : Or d'une face Or. spikes : dégâts renvoyés par un Bouclier Épineux. skillAt : nombre de Surcharges qui déclenche la Compétence de classe. */
@@ -444,7 +444,8 @@ const RogueEngine = (() => {
     const byDmg0 = opts.flat ? 1 : run.player.baseDmg / TUNE.refDmg, byDmg = byDmg0 * gD, byHp = opts.flat ? 1 : (run.player.scaleHp || run.player.maxHp) / TUNE.refHp * gH;
     const lateK = opts.flat ? 1 : lateHp(floor, def.tier);
     const hp = Math.round(def.hp * floorScale * hard * tough * lateK * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]));
-    const scale = dmgScale * hard * tm.dmg * early.dmg * (opts.flat ? 1 : byHp * TUNE.dmg[def.tier]), gscale = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.guard);
+    const lateD = opts.flat || run.easy ? 1 : 1 + (TUNE.lateDmg[def.tier] || 0) * Math.max(0, Math.min(MapGen.FLOORS, floor || 1) - TUNE.late.from);
+    const scale = dmgScale * hard * tm.dmg * early.dmg * lateD * (opts.flat ? 1 : byHp * TUNE.dmg[def.tier]), gscale = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.guard);
     const hpUnit = floorScale * hard * tough * lateK * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]);
     /* kd, ks : échelle des bonus fixes des Runes (dégâts et Bouclier) pour ce héros */
     const kd = opts.flat ? 1 : byDmg0, ks = opts.flat ? 1 : run.player.parry / (TUNE.refHp * TUNE.parry);
@@ -597,9 +598,11 @@ const RogueEngine = (() => {
   const power = c => (1 + (foeDef(c).ramp || 0) * (c.turn - 1)) * (c.enemy.power || 1);
   const enraged = c => { const def = foeDef(c); return def.enrage && c.enemy.hp <= c.enemy.maxHp / 2 ? def.enrage : 1; };
   const scaled = (c, value) => Math.round(value * c.enemy.scale);
-  const fury = c => c.flat || c.enemy.tier === 'mob' ? 1 : 1 + TUNE.fury * Math.max(0, c.turn - furyStart(c));
+  /* 12.68.0 : la Fureur touche aussi les monstres normaux (comme les mains limitées de Balatro : chaque combat est une course, on ne gagne plus en parant sans fin) */
+  const furyAt = c => furyStart(c) + (c.enemy.tier === 'mob' ? TUNE.furyMob : 0); /* monstres normaux : Fureur plus tard */
+  const fury = c => c.flat ? 1 : 1 + TUNE.fury * Math.max(0, c.turn - furyAt(c));
   /* Après 4 tours de Fureur, à chaque tour de plus, 5 % des dégâts traversent le Bouclier (50 % au plus) : un combat qui traîne finit par devenir dangereux */
-  const furyPierce = c => c.flat || c.enemy.tier === 'mob' ? 0 : Math.min(TUNE.furyPierceMax, TUNE.furyPierce * Math.max(0, c.turn - furyStart(c) - TUNE.furyPierceDelay));
+  const furyPierce = c => c.flat ? 0 : Math.min(TUNE.furyPierceMax, TUNE.furyPierce * Math.max(0, c.turn - furyAt(c) - TUNE.furyPierceDelay));
   /* Froid Mordant : −10 % tant qu'aucune Parade n'a été jouée. Chaleur de l'Enclume : +15 % pour tout le monde. */
   const climate = c => ((biome(c).cold && !c.parriedOnce) || c.player.chill ? CHILL : 1) * (biome(c).heat || 1) * (has(c, 'roi') ? RELICS.roi.dmg : 1);
 

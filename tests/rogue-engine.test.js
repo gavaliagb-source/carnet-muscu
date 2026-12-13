@@ -539,7 +539,8 @@ test('Fureur (v12.4) : après le 5e tour, une Élite ou un Boss frappe 15 % plus
   assert.equal(at('colosse', 5).fury, 0);
   assert.equal(at('colosse', 9).fury, 60);
   assert.ok(at('colosse', 9).dmg > at('colosse', 5).dmg * 1.55);
-  assert.equal(at('loup', 20).fury, 0);
+  /* 12.68.0 : les monstres normaux aussi, 3 tours plus tard (dès le tour 8) */
+  assert.equal(Engine.TUNE.furyMob, 3); assert.equal(at('loup', 8).fury, 0); assert.equal(at('loup', 10).fury, 30);
 });
 
 test('les bonus fixes des Runes grandissent avec le héros : +12 pour 20 dégâts de base devient +21 pour 35', () => {
@@ -1799,8 +1800,8 @@ test('10.5.46 / v12.4 : en Fureur, 5 % des dégâts des Élites et Boss traverse
   assert.equal(Engine.intentView(real(7)).through, 0, 'ni pendant ses 2 premiers tours');
   assert.ok(Math.abs(Engine.intentView(real(9)).through - .1) < 1e-9);
   assert.equal(Engine.intentView(real(40)).through, .5);
-  const mob = Engine.startCombat(run(), 'golem', 1); mob.turn = 30; mob.enemy.intent = {dmg: 10};
-  assert.equal(Engine.intentView(mob).through, 0, 'jamais pour un ennemi normal');
+  const mob = Engine.startCombat(run(), 'golem', 1); mob.turn = 10; mob.enemy.intent = {dmg: 10};
+  assert.equal(Engine.intentView(mob).through, 0, '12.68.0 : 3 tours plus tard pour un ennemi normal'); mob.turn = 12; assert.ok(Math.abs(Engine.intentView(mob).through - .1) < 1e-9);
   /* le coup passe vraiment au travers */
   const c = real(22); c.player.shield = 100000; const hp = c.player.hp;
   const out = Engine.act(c, {type: 'endTurn'});
