@@ -190,7 +190,8 @@ function shopRun(run, kind, stat) {
 
 /* ---------- Run entière ---------- */
 function oneRun(hero, seed, biome, stat) {
-  let run = {...Engine.newRun({seed, player: hero, biome, tier: TIER, deck: DECK}), top: MapGen.FLOORS};
+  /* 12.74.0 : règles complètes (run.vet) par défaut, comme un joueur après ses 3 premières runs ; SIM_EASY=1 pour les règles d'apprentissage */
+  let run = {...Engine.newRun({seed, player: hero, biome, tier: TIER, deck: DECK}), top: MapGen.FLOORS, ...(process.env.SIM_EASY ? {easy: 1} : {vet: 1})};
   /* audit d'une Rune : on la donne dès le départ (GIFT) et le joueur la garde toute la run */
   for (const id of GIFT) { const add = Engine.addRune(run, id, false); if (add) run = {...add, runes: add.runes.map(r => r && r.id === id ? {...r, keep: true} : r)}; }
   let won = false;

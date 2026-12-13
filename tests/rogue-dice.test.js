@@ -5,7 +5,8 @@ const Runes = require('../rogue-runes.js');
 const Engine = require('../rogue-engine.js');
 
 const player = (over = {}) => ({...Engine.playerStats({level: 10, endurance: 10, critChance: 0, classKey: 'ms', weapon: 'n'}), baseDmg: 20, parry: 20, ...over});
-const run = (over = {}) => ({...Engine.newRun({seed: 7, player: over.player || player(), gold: over.gold || 0, deck: over.deck}), ...over});
+/* 12.74.0 : easy = règles des 3 premières runs (2 Relances, ennemis de base) ; les règles d'après (TUNE.vet, vetDmg, vetRoll) ont leur propre test */
+const run = (over = {}) => ({...Engine.newRun({seed: 7, player: over.player || player(), gold: over.gold || 0, deck: over.deck}), easy: 1, ...over});
 const bar = (...ids) => [0, 1, 2, 3].map(i => ids[i] ? (typeof ids[i] === 'string' ? {id: ids[i]} : ids[i]) : null);
 /* Combat « à plat », arme pas encore prête : chaque Épée est une Attaque de base simple */
 const fight = (over = {}, enemy = 'golem', hand) => { const c = Engine.startCombat(run(over), enemy, 1, {flat: true}); c.weaponReadyTurn = 99; c.enemy.hp = c.enemy.maxHp = 100000; if (hand) c.hand = hand.map(f => ({f, lock: false})); return c; };
@@ -1698,7 +1699,7 @@ test('v12.11 Affixes d’Élites : Blindé, Vampirique, Épineux, Hâtif, Pilleu
 });
 
 test('v12.11 Paliers 8, 9, 10 : Runes Éternelles, Relance en moins contre le Boss final, double Malédiction', () => {
-  const hero = run().player, at = (tier, seed = 5) => E12.newRun({seed, player: hero, tier});
+  const hero = run().player, at = (tier, seed = 5) => ({...E12.newRun({seed, player: hero, tier}), easy: 1});
   /* Palier 8 : environ 1 Rune de Boutique sur 4 est Éternelle, aucune avant */
   let et = 0, all = 0, low = 0;
   for (let k = 1; k <= 400; k++) { for (const it of E12.openShop({...at(8), rng: k * 7919, floor: k % 11}).shop.items) { all++; if (it.et) et++; } low += E12.openShop({...at(7), rng: k * 7919}).shop.items.filter(it => it.et).length; }
@@ -1814,3 +1815,19 @@ test('v12.13 Mode Infini : Trempe, Sceau de face et Arcane toujours à l’étal
   assert.equal(once.shop.temper.sold, true); assert.equal(E12.shopBuyTemper(once.run, once.shop, 0, [face(1, 0)]).error, 'sold');
   assert.equal(E12.shopBuyTemper({...r, gold: 0}, shop, 0, [face(0, 0)]).error, 'gold');
 });
+
+test('12.74.0 après les 3 premières runs : 1 Relance par tour, monstres plus solides et qui frappent plus fort', () => {
+  const hero = run().player, mk = easy => Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), ...(easy ? {} : {vet: 1})}, 'loup', 1);
+  const soft = mk(true), hard = mk(false);
+  assert.deepEqual([Engine.TUNE.vet, Engine.TUNE.vetDmg, Engine.TUNE.vetRoll], [{mob: 1.5, elite: 1.2, boss: 1.1}, {mob: 1.5, elite: 1, boss: 1}, 1]);
+  assert.equal(soft.rolls - hard.rolls, 1, 'une Relance de moins');
+  assert.ok(hard.rolls >= 1, 'jamais moins de 1 Relance à cause de cette règle');
+  assert.ok(Math.abs(hard.enemy.maxHp / soft.enemy.maxHp - 1.5) < .01, 'PV du monstre ×1,5');
+  assert.ok(Math.abs(Engine.intentView(hard).dmg / Engine.intentView(soft).dmg - 1.5) < .15, 'coups du monstre ×1,5 (aux arrondis près)');
+  const el = easy => Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), ...(easy ? {} : {vet: 1})}, 'chevalier', 5);
+  assert.ok(Math.abs(el(false).enemy.maxHp / el(true).enemy.maxHp - 1.1) < .02, 'Élite de l’étage 5 : moitié du bonus (vetLate), soit ×1,1');
+  assert.equal(Engine.TUNE.vetLate, .5);
+  /* les combats « flat » (anciens tests, raid) ne changent pas */
+  assert.equal(Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), vet: 1}, 'loup', 1, {flat: true}).rolls, soft.rolls);
+});
+

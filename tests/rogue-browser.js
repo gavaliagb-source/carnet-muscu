@@ -20,6 +20,8 @@ async function main() {
     const url = process.argv[2] || 'http://localhost:8770/';
     await page.goto(url);
     await page.waitForFunction(() => typeof RogueUI === 'object' && typeof render === 'function');
+    /* 12.74.0 : ces tests décrivent les règles de base (2 Relances) ; les règles complètes (run.vet) ont leur test unitaire */
+    await page.evaluate(() => { RogueUI.status(); S.rogue.soft = true; save(); });
     /* au repos = plus d'animation, et un combat terminé a bien été refermé (la transition prend 0,7 s) */
     const idle = () => page.waitForFunction(() => !document.querySelector('#rogue.busy') && !(S.rogue.combat && S.rogue.combat.over));
     const phase = () => page.evaluate(() => document.getElementById('rogue')?.dataset.phase);

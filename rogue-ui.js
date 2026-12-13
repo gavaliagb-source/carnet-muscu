@@ -369,9 +369,11 @@ const RogueUI = (() => {
     const typed = dj ? '' : codeOf(G.seedInput), code = dj ? dj.code : typed || 'RL-' + String(1000 + Math.floor(Math.random() * 9000)), seed = seedOf(code);
     if (!dj) G.seedInput = '';
     if (dj) G.daily = {d: dj.day, f: 0, h: 0, w: 0, on: 1};
-    G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: dj ? dj.biome : G.biome || 'catacombes', tier: dj ? dj.tier : tierPick(G.biome || 'catacombes'), deck: dj ? dj.deck : deckPick()}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, code, ...(typed || dj ? {shared: true} : {}), ...(dj ? {daily: dj.day} : {}), ...(test ? {test: true} : {}), ...(!dj && !typed && G.runs <= 3 ? {easy: 1} : {})}; /* 12.58.0 : 3 premières runs, Élites à −15 % de PV */
+    G.run = {...E.newRun({seed, player: sheet(), gold: 0, bonuses: todayBonuses(), biome: dj ? dj.biome : G.biome || 'catacombes', tier: dj ? dj.tier : tierPick(G.biome || 'catacombes'), deck: dj ? dj.deck : deckPick()}), id: uid(), phase: 'map', pending: null, bossDown: false, infWins: 0, top: M.FLOORS, code, ...(typed || dj ? {shared: true} : {}), ...(dj ? {daily: dj.day} : {}), ...(test ? {test: true} : {}), ...(G.soft ? {} : !dj && !typed && G.runs <= 3 ? {easy: 1} : {vet: 1})}; /* G.soft : règles de base sans vet ni easy, pour les tests navigateur */ /* 12.74.0 : vet = règles complètes (1 Relance par tour, ennemis plus solides, monstres qui frappent plus fort) */ /* 12.58.0 : 3 premières runs, Élites à −15 % de PV */
     try { const pay = RuneliftV2.gearFx(S).pay; if (pay > 0 && !test) G.run.payMul = pay; } catch (e) {} /* anneau ou Bénédiction de Fortune : fixé au départ de la run */
     try { if (!test && +(S.inv || {}).dsoin > 0) { const more = E.addPotion(G.run, 'soin'); if (more) { G.run = more; S.inv.dsoin = +S.inv.dsoin - 1; } } } catch (e) {} /* Potion de soin de l'Alchimiste */
+    /* 12.74.0 : première run en règles complètes : on le dit une fois */
+    if (G.run.vet && !G.vetSeen) { G.vetSeen = 1; try { toast(t('Fin de l’apprentissage : 1 Relance par tour, et des ennemis plus solides qui frappent plus fort. Chaque combat peut te tuer.', 'Training is over: 1 Reroll per turn, and tougher enemies that hit harder. Any fight can kill you.'), false, false); } catch (e) {} }
     RogueLog.ensure(G.run).start = G.run.runes.filter(Boolean).map(x => x.id);
     RogueLog.spend(G.run.log, 'depart', G.run.gold);
     persist(); draw();
@@ -859,7 +861,7 @@ const RogueUI = (() => {
       else if (ev.t === 'burn') { RogueSfx.play('hurt'); float('.dnjdicebox', t('Brûlure !', 'Burn!'), 'note'); const d = el && el.querySelectorAll('.dnjdie')[ev.die]; if (d) d.classList.remove('burnt'); await wait(160); }
       else if (ev.t === 'quench') { float('.dnjdicebox', t('Brûlure éteinte', 'Burn put out'), 'note'); }
       else if (ev.t === 'force') { RogueSfx.play('bleed'); RogueSfx.play('hurt'); view.php -= ev.cost; float('.dnjme', '−' + ev.cost + ' ' + t('PV', 'HP'), 'hurt'); bump('.dnjme', 'shake'); if (el) { el.classList.remove('sacrifice'); void el.offsetWidth; el.classList.add('sacrifice'); setTimeout(() => el && el.classList.remove('sacrifice'), 480); } try { haptic([20, 30, 20]); } catch (e) {} bars(); await wait(200); }
-      else if (ev.t === 'roll' && ev.first) { if (ev.rolls > E.ROLLS) pendingAp = ev.rolls - E.ROLLS; }
+      else if (ev.t === 'roll' && ev.first) { { const cb = st().combat, base = E.ROLLS - (cb && cb.vet ? E.TUNE.vetRoll : 0); if (ev.rolls > base) pendingAp = ev.rolls - base; } }
       else if (ev.t === 'roll') {
         /* Roulement : chaque dé relancé décolle l'un après l'autre, et sa nouvelle face apparaît pendant qu'il tourne */
         RogueSfx.play('reroll', ev.rolled.filter(Boolean).length);
@@ -1045,7 +1047,7 @@ const RogueUI = (() => {
       let body = '';
       if (tab === 'tour') body = `<div class="dnjsteps">
           <span><em>1</em><b>${t('Lancer', 'Roll')}</b><small>${t('5 dés', '5 dice')}</small></span>
-          <span><em>2</em><b>${t('Garder', 'Keep')}</b><small>${t('touche un dé', 'tap a die')} · ${K(t(`${live ? E.available(c).rollsMax : D.ROLLS} Relances`, `${live ? E.available(c).rollsMax : D.ROLLS} Rerolls`))}</small></span>
+          <span><em>2</em><b>${t('Garder', 'Keep')}</b><small>${t('touche un dé', 'tap a die')} · ${(n => K(t(`${n} Relance${n > 1 ? 's' : ''}`, `${n} Reroll${n === 1 ? '' : 's'}`)))(live ? E.available(c).rollsMax : D.ROLLS - (r && r.vet ? E.TUNE.vetRoll : 0))}</small></span>
           <span><em>3</em><b>${t('Lancer la barre', 'Launch the bar')}</b><small>${t('tout s’applique', 'it all resolves')}</small></span></div>
         <div class="dnjorder" aria-label="${t('Ordre des faces', 'Face order')}">${ORDER_K.map(([k, label]) => `<span style="--fc:${KIND_I[k][1]}">${i(KIND_I[k][0], 14)}<small>${label}</small></span>`).join(`<i>${i('right', 12)}</i>`)}</div>
         ${row(t('Épée', 'Sword'), KIND_I.E[1], t('Une Attaque de base : tes Runes jouent de gauche à droite.', 'One Basic attack: your Runes fire left to right.'))}

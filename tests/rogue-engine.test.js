@@ -560,8 +560,8 @@ test('une seule Parade ne bloque plus un coup normal de monstre, et les monstres
   }
   const mine = Engine.playerStats({level: 50});
   const wolf = Engine.startCombat({...Engine.newRun({seed: 1, player: {...mine, baseDmg: 35}}), easy: 1}, 'loup', 1);
-  /* 12.72.0 : hors des 3 premières runs, TUNE.vet ajoute 65 % de PV aux monstres normaux */
-  assert.ok(Math.abs(Engine.startCombat(Engine.newRun({seed: 1, player: {...mine, baseDmg: 35}}), 'loup', 1).enemy.maxHp / wolf.enemy.maxHp - Engine.TUNE.vet.mob) < .01);
+  /* 12.74.0 : en règles complètes (run.vet), TUNE.vet ajoute des PV aux monstres normaux */
+  assert.ok(Math.abs(Engine.startCombat({...Engine.newRun({seed: 1, player: {...mine, baseDmg: 35}}), vet: 1}, 'loup', 1).enemy.maxHp / wolf.enemy.maxHp - Engine.TUNE.vet.mob) < .01);
   /* v12.4 : fini les sacs à PV, un monstre normal a environ 1,5 fois moins de PV qu'en v12.3 (520 à 610) */
   /* v12.10.2 : ×3,0 au lieu de ×2,3 pour que le combat dure plus d'un tour et demi */
   /* v12.14 : +20 % de PV et +15 % de dégâts pour les ennemis normaux des étages 1 à 3 */

@@ -25,7 +25,7 @@ const RogueEngine = (() => {
   /* v12.15.1 : Venin Pur, +50 % de Poison posé par les faces Poison */
   const VENOM = .5;
   /* v12.15.1 : reso = valeur d'un redéclenchement de Résonance (Épées seulement) ; surgeMax = Lancers bonus de Déferlante par combat */
-  const TUNE = {vet: {mob: 2.2, elite: 1.35, boss: 1.2}, gearK: .5, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.9, elite: 2.75, boss: 7.6}, dmg: {mob: 1.65, elite: 1.9, boss: 1.15}, lateDmg: {mob: .12, elite: .06, boss: 0}, /* 12.66.0 : Élites et Boss plus durs (avant : Élite 2,0 et 1,95, Boss 5,8 et 1,15). 12.68.0 : lateDmg = à partir de l'étage 4, les coups des monstres normaux (+12 % par étage) et des Élites (+6 %) montent en plus de la courbe : chaque combat doit pouvoir se perdre, comme chaque manche de Balatro. Étages 1 à 3 inchangés (jouables sans Rune) */ guard: 1.6,
+  const TUNE = {vet: {mob: 1.5, elite: 1.2, boss: 1.1}, vetDmg: {mob: 1.5, elite: 1, boss: 1}, vetRoll: 1, vetLate: .5, /* 12.74.0 : après les 3 premières runs : 1 Relance de moins par tour, monstres normaux qui frappent 50 % plus fort (on peut mourir dès l'étage 1), PV des monstres ×1,5 (avant ×2,2 : combats trop longs) */ gearK: .5, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.9, elite: 2.75, boss: 7.6}, dmg: {mob: 1.65, elite: 1.9, boss: 1.15}, lateDmg: {mob: .06, elite: .03, boss: 0}, /* 12.66.0 : Élites et Boss plus durs (avant : Élite 2,0 et 1,95, Boss 5,8 et 1,15). 12.68.0 : lateDmg = à partir de l'étage 4, les coups des monstres normaux (+12 % par étage) et des Élites (+6 %) montent en plus de la courbe : chaque combat doit pouvoir se perdre, comme chaque manche de Balatro. Étages 1 à 3 inchangés (jouables sans Rune) */ guard: 1.6,
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 15 % plus fort à chaque tour après le 5e (combats plus courts), et 2 tours plus tard le Bouclier commence à céder. */
@@ -437,7 +437,8 @@ const RogueEngine = (() => {
     if (!def) throw new Error('unknown-enemy');
     const floorScale = MapGen.scale(floor), dmgScale = MapGen.scaleDmg(floor), tm = opts.flat ? tierMods(1) : mods(run), hard = (opts.hard || 1);
     const early = !opts.flat && def.tier === 'mob' && !opts.guardian && floor <= TUNE.early.to ? TUNE.early : {hp: 1, dmg: 1};
-    const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? TUNE.guardianHp : 1) * early.hp * (run.easy && def.tier === 'elite' ? .85 : 1) * (run.easy || opts.flat ? 1 : TUNE.vet[def.tier] || 1); /* 12.58.0 : premières runs plus douces. 12.72.0 : TUNE.vet = PV en plus hors des 3 premières runs (journaux du propriétaire : une volée de 4 ou 5 Épées sans Rune tuait un monstre de l'étage 1 en un tour) */
+    const vetK = (floor || 1) <= TUNE.late.from ? 1 : TUNE.vetLate; /* 12.74.0 : bonus des règles complètes entier aux étages 1 à 3, réduit ensuite (la courbe late prend le relais) */
+    const tough = tm.hp * (def.tier === 'mob' ? 1 : tm.big) * (opts.guardian ? TUNE.guardianHp : 1) * early.hp * (run.easy && def.tier === 'elite' ? .85 : 1) * (run.vet && !opts.flat ? 1 + ((TUNE.vet[def.tier] || 1) - 1) * vetK : 1); /* 12.58.0 : premières runs plus douces. 12.72.0 : TUNE.vet = PV en plus hors des 3 premières runs (journaux du propriétaire : une volée de 4 ou 5 Épées sans Rune tuait un monstre de l'étage 1 en un tour) */
     /* 12.65.0 : les ennemis suivent aussi une part (TUNE.gearK) des bonus de dégâts et de PV de l'équipement, des talents et du familier.
        Avant, ils ne suivaient que le héros nu : un héros équipé gagnait presque toujours (simulation : 85 à 97 % de victoires). */
     const P0 = run.player, gk = opts.flat ? 0 : TUNE.gearK, gD = 1 + Math.max(0, (P0.runeDmg || 1) - 1) * gk, gH = 1 + Math.max(0, (P0.gearHp || 1) - 1) * gk; /* gearHp : PV de l'équipement seulement (pas les Reliques ni les Decks de la run) */
@@ -445,13 +446,13 @@ const RogueEngine = (() => {
     const lateK = opts.flat ? 1 : lateHp(floor, def.tier);
     const hp = Math.round(def.hp * floorScale * hard * tough * lateK * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]));
     const lateD = opts.flat || run.easy ? 1 : 1 + (TUNE.lateDmg[def.tier] || 0) * Math.max(0, Math.min(MapGen.FLOORS, floor || 1) - TUNE.late.from);
-    const scale = dmgScale * hard * tm.dmg * early.dmg * lateD * (opts.flat ? 1 : byHp * TUNE.dmg[def.tier]), gscale = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.guard);
+    const scale = dmgScale * hard * tm.dmg * early.dmg * lateD * (run.vet && !opts.flat ? 1 + ((TUNE.vetDmg[def.tier] || 1) - 1) * vetK : 1) * (opts.flat ? 1 : byHp * TUNE.dmg[def.tier]), gscale = floorScale * hard * (opts.flat ? 1 : byDmg * TUNE.guard);
     const hpUnit = floorScale * hard * tough * lateK * (opts.flat ? 1 : byDmg * TUNE.hp[def.tier]);
     /* kd, ks : échelle des bonus fixes des Runes (dégâts et Bouclier) pour ce héros */
     const kd = opts.flat ? 1 : byDmg0, ks = opts.flat ? 1 : run.player.parry / (TUNE.refHp * TUNE.parry);
     const combat = {
       turn: 1, apPlus: (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), tier: run.tier || 1, guardian: !!opts.guardian,
-      ap: AP + (run.bonuses.cardio ? 1 : 0) + (has(run, 'sablier') ? 1 : 0) + (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), apBonusNext: 0, shieldNext: 0, over: null, floor, rng: run.rng, kd, ks, flat: !!opts.flat,
+      ap: AP + (run.bonuses.cardio ? 1 : 0) + (has(run, 'sablier') ? 1 : 0) + (has(run, 'calice') ? 1 : 0) + (run.nextAp || 0), apBonusNext: 0, shieldNext: 0, over: null, floor, rng: run.rng, kd, ks, flat: !!opts.flat, vet: !!run.vet && !opts.flat, /* run.vet : posé par le Donjon après les 3 premières runs (pas le raid, pas les combats flat) */
       player: {...run.player, critChance: Math.min(1, run.player.critChance + (deckOf(run).crit || 0)), hp: run.hp, shield: has(run, 'roi') ? 0 : (has(run, 'egide') ? run.player.parry : 0) + Math.round(run.player.maxHp * ((biome(run).shield || 0) + (run.player.shield0 || 0))), bleed: 0, weak: 0, poison: false},
       biome: run.biome || 'catacombes', parriedOnce: false,
       mastery: {...(run.mastery || {})}, frozen: null,
@@ -539,12 +540,13 @@ const RogueEngine = (() => {
     /* v12.5 : Torrent (+2 Relances par tour). v12.10.1 : Cambrioleur, 2 Lancers de barre par tour contre 1 Relance de moins (aucune en version +) ;
        les autres bonus de Relances (Torrent, Sablier, séance cardio...) comptent toujours. Avant : 0 Relance, quoi qu'on possède. */
     const list = eff(c), burglar = Runes.count(list, 'cambrioleur') > 0;
-    c.rolls = Math.max(0, Dice.ROLLS - (burglar ? Runes.sum(list, 'cambrioleur') : 0) + extra + Runes.sum(list, 'torrent') + (c.turn === 1 ? Runes.sum(list, 'cadence') + (c.player.roll1 || 0) + ((LOAD[c.player.load] || {}).r1 || 0) : 0) + ((LOAD[c.player.load] || {}).r || 0) + (c.sealBreak ? Runes.sum(list, 'briseur') : 0) - (has(c, 'coeurtitan') ? 1 : 0) - gust + (deckOf(c).rolls || 0)); c.rollsMax = Math.max(Dice.ROLLS, c.rolls);
+    c.rolls = Math.max(0, Dice.ROLLS - (burglar ? Runes.sum(list, 'cambrioleur') : 0) + extra + Runes.sum(list, 'torrent') + (c.turn === 1 ? Runes.sum(list, 'cadence') + (c.player.roll1 || 0) + ((LOAD[c.player.load] || {}).r1 || 0) : 0) + ((LOAD[c.player.load] || {}).r || 0) + (c.sealBreak ? Runes.sum(list, 'briseur') : 0) - (has(c, 'coeurtitan') ? 1 : 0) - gust + (deckOf(c).rolls || 0)); c.rollsMax = Math.max(Dice.ROLLS - (c.vet ? TUNE.vetRoll : 0), c.rolls);
     c.throws = 1 + (burglar ? THROWS.burglar : 0); c.surge = 0;
     /* Dé Lourd : verrouillé d'office sur son premier jet. Dé en Verre brisé : une Face Vide jusqu'à la fin du combat. */
     c.hand = c.dice.map((_, k) => freshDie(c, k));
     c.spikes = 0; c.vol = null; c.frozen = null; c.burnt = null; c.cursed = null; c.forced = 0; c.pinned = null; c.turnDmg = 0; c.ignisTurn = false; c.spark = 0;
     /* v12.11 : Malédictions de Boss qui agissent au début du tour */
+    if (c.vet) { c.rolls = Math.max(Math.min(1, c.rolls), c.rolls - TUNE.vetRoll); c.rollsMax = Math.max(Dice.ROLLS - TUNE.vetRoll, c.rolls); } /* 12.74.0 : 1 Relance par tour après l'apprentissage (jamais moins de 1 à cause de cette règle) */
     if (hexed(c, 'sablier')) c.rolls = Math.max(Math.min(1, c.rolls), c.rolls - 1);
     if (c.bossRoll) c.rolls = Math.max(Math.min(1, c.rolls), c.rolls - c.bossRoll);
     if (hexed(c, 'poids')) c.pinned = [0];
@@ -884,7 +886,7 @@ const RogueEngine = (() => {
     const free = k => c.frozen !== k;
     return {basic: open && c.ap >= cost(c, 'basic') && free('basic'), parry: open && c.ap >= cost(c, 'parry') && free('parry'), skill: open && c.ap >= cost(c, 'skill') && free('skill'), weapon: open && c.ap >= cost(c, 'weapon') && c.turn >= c.weaponReadyTurn && free('weapon'),
       weaponIn: Math.max(0, c.weaponReadyTurn - c.turn), frozen: c.frozen == null ? null : c.frozen, endTurn: open, reorder: open && !c.locked, locked: !!c.locked,
-      rolls: c.rolls || 0, rollsMax: Math.max(Dice.ROLLS, c.rollsMax || 0), reroll: open && (c.rolls || 0) > 0 && (c.hand || []).some((h, k) => rollable(c, k)), volley: open && (c.hand || []).length === Dice.DICE,
+      rolls: c.rolls || 0, rollsMax: Math.max(Dice.ROLLS - (c.vet ? TUNE.vetRoll : 0), c.rollsMax || 0), reroll: open && (c.rolls || 0) > 0 && (c.hand || []).some((h, k) => rollable(c, k)), volley: open && (c.hand || []).length === Dice.DICE,
       burnt: c.burnt == null ? null : c.burnt, cursed: c.cursed == null ? null : c.cursed, burn: c.burnt == null ? 0 : burnDmg(c),
       force: open && !(c.rolls > 0) && (c.forced || 0) < FORCE.max && c.player.hp > forceCost(c) && (c.hand || []).some((h, k) => rollable(c, k)), forceCost: forceCost(c), forceLeft: Math.max(0, FORCE.max - (c.forced || 0))};
   }
