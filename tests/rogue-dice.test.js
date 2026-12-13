@@ -1044,15 +1044,15 @@ test('v12.4 Boutique : base 25 à 45 Or, avancé 55 à 80 Or, un article de dés
 });
 
 test('v12.4 rythme : moins de PV, des coups plus durs, Fureur dès le tour 5', () => {
-  assert.deepEqual(E12.TUNE.hp, {mob: 3.0, elite: 2.0, boss: 5.8}, 'v12.11 : Boss à ×5,8, les Malédictions font le reste');
-  assert.deepEqual(E12.TUNE.dmg, {mob: 1.9, elite: 1.95, boss: 1.15}, 'v12.5 : coups recalés avec la courbe de fin de run');
+  assert.deepEqual(E12.TUNE.hp, {mob: 3.0, elite: 2.2, boss: 6.4}, '12.66.0 : Élites ×2,2 et Boss ×6,4 (avant 2,0 et 5,8)');
+  assert.deepEqual(E12.TUNE.dmg, {mob: 1.9, elite: 2.2, boss: 1.3}, '12.66.0 : coups des Élites et des Boss plus durs (avant 1,95 et 1,15)');
   /* v12.3 : {mob: 3.4, elite: 4.8, boss: 6}. Les Élites et le Gardien ont 2,4 fois moins de PV. */
   assert.ok(4.8 / E12.TUNE.hp.elite >= 2 && 4.8 / E12.TUNE.hp.elite <= 2.5);
   assert.deepEqual([E12.TUNE.furyFrom, E12.TUNE.fury, E12.TUNE.furyPierceDelay, E12.BIOMES.neant.furyFrom, E12.RELICS.ages.fury], [5, .15, 2, 4, 4]);
   /* l'Alchimiste fou de l'étage 3 (1 500 PV en v12.3 pour un héros à 26 dégâts de base) : environ 625 PV */
   const hero = {...E12.playerStats({level: 30, endurance: 20}), baseDmg: 26};
   const alch = E12.startCombat(E12.newRun({seed: 1, player: hero}), 'alchimiste', 3);
-  assert.ok(alch.enemy.maxHp >= 550 && alch.enemy.maxHp <= 650, `${alch.enemy.maxHp} PV`);
+  assert.ok(alch.enemy.maxHp >= 600 && alch.enemy.maxHp <= 720, `${alch.enemy.maxHp} PV`); /* 12.66.0 : Élites ×2,2 */
 });
 
 test('v12.4 coup fatal : la cascade va au bout (coups « overkill » à blanc), la victoire est annoncée après, et rien d’autre ne change', () => {

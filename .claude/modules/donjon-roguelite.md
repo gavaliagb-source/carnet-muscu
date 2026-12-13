@@ -60,3 +60,8 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Mesure (300 runs, `--smart`, profils avec équipement de +12 % à +45 %) : avant 76 à 97 % de victoires pour un bon joueur, après 62 à 72 % ; joueur distrait 39 à 48 %. Sans équipement : inchangé (environ 56 % et 29 %).
 - `scripts/rogue-sim.js` ne modélise pas l'équipement : pour le mesurer, ajouter `gear: {…}` aux profils.
 
+## Cran de difficulté (12.66.0)
+- `TUNE.hp` Élite 2,0 → 2,2, Boss 5,8 → 6,4 ; `TUNE.dmg` Élite 1,95 → 2,2, Boss 1,15 → 1,3. Monstres normaux inchangés (garde-fou : un débutant sans Rune bat chaque monstre en parant). Limite haute trouvée par les tests : à 2,3 / 6,6 / 2,3 / 1,36 un joueur moyen avec un vrai combo ne bat plus chaque Boss.
+- Mesure avec les vraies fiches d'équipement (`RuneliftV2.gearFx` : Commun +2 à Légendaire +10), 300 runs : bon joueur 57-72 % → 42-66 % ; joueur distrait 28-56 % → 24-41 %.
+- Si le propriétaire trouve encore trop facile : demander son Palier et sa sauvegarde avant de remonter (la simulation ne voit pas son héros).
+

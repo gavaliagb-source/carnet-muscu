@@ -25,7 +25,7 @@ const RogueEngine = (() => {
   /* v12.15.1 : Venin Pur, +50 % de Poison posé par les faces Poison */
   const VENOM = .5;
   /* v12.15.1 : reso = valeur d'un redéclenchement de Résonance (Épées seulement) ; surgeMax = Lancers bonus de Déferlante par combat */
-  const TUNE = {gearK: .8, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.0, boss: 5.8}, dmg: {mob: 1.9, elite: 1.95, boss: 1.15}, guard: 1.6,
+  const TUNE = {gearK: .8, dusk: 1, duskOnce: true, reso: .4, surgeMax: 3, early: {to: 3, hp: 1.2, dmg: 1.15}, guardianHp: 1.5, refDmg: 20, refHp: 110, hp: {mob: 3.0, elite: 2.2, boss: 6.4}, dmg: {mob: 1.9, elite: 2.2, boss: 1.3}, /* 12.66.0 : Élites et Boss plus durs (retour du propriétaire : « encore trop facile ») ; avant : Élite 2,0 et 1,95, Boss 5,8 et 1,15. Monstres normaux inchangés */ guard: 1.6,
     /* Parade : 13 % des PV max. Une seule Parade ne bloque plus un coup normal en entier. */
     parry: .13,
     /* Fureur : une Élite ou un Boss frappe 15 % plus fort à chaque tour après le 5e (combats plus courts), et 2 tours plus tard le Bouclier commence à céder. */
