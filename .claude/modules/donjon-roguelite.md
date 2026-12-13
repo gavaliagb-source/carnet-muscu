@@ -83,3 +83,8 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - `FAMILIARS` : dégâts 1,8 → 2,5, soin 0,028 → 0,04, brise-Garde 0,9 → 1,25.
 - Mesure Palier 1, bon joueur, 300 runs : voir REPRISE (sans équipement ≈ 28 %, Légendaire +10 avec familier adulte ≈ 57 % ou plus ; familier seul : +5 à +8 points).
 
+## Focus (12.70.0, inspiré de No Rest for the Wicked)
+- Une Parade parfaite (tour ennemi entièrement bloqué après une Parade, `perfectParries`) recharge l'Attaque d'arme pour le tour suivant (`weaponReadyTurn = turn + 1`, évènement `perfectParry` avec `focus`). S'ajoute à la Riposte et à la Relance en plus. La recharge par tours (`cooldown`, `cdm`, charge `quick`, Parchemin d'Arme, Sablier noir) reste telle quelle.
+- Simulation Palier 1 : taux de victoire inchangé (≈ 30 % bon joueur, ≈ 11 % joueur distrait) : c'est un levier d'adresse, pas un bonus gratuit.
+- Comparaison aux trois jeux de référence du propriétaire (Balatro, Slay the Spire, No Rest for the Wicked) : pression sur chaque combat (12.68), Paliers (12.67), intentions, carte et feux de camp (déjà là), charge, objets maudits et Légendaires (déjà là), Focus (12.70). Reste : images d'objets (propriétaire).
+

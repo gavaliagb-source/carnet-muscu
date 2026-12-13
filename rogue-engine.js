@@ -1150,7 +1150,9 @@ const RogueEngine = (() => {
     if (attacked > 0 && lost === 0) { c.walls = (c.walls || 0) + 1; if (Runes.count(eff(c), 'rempart_vivant')) ev.push({t: 'rampart', n: c.walls}); }
     if (c.parried && attacked > 0 && lost === 0 && !has(c, 'roi')) {
       c.stats.perfectParries++; c.apBonusNext++;
-      ev.push({t: 'perfectParry'});
+      /* 12.70.0 Focus (No Rest for the Wicked : une parade réussie nourrit l'attaque d'arme) : une Parade parfaite recharge l'Attaque d'arme tout de suite */
+      const focus = c.weaponReadyTurn > c.turn + 1; if (focus) c.weaponReadyTurn = c.turn + 1;
+      ev.push({t: 'perfectParry', ...(focus ? {focus: true} : {})});
       hit(c, ev, {action: 'riposte'});
       const quick = eff(c).filter(r => r.id === 'riposte').reduce((a, r) => a + Runes.val(r, 'b'), 0);
       if (quick) applyBleed(c, ev, flat(c, quick));

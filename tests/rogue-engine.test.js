@@ -1900,3 +1900,16 @@ test('v12.15.3 : relancer la Boutique ne ramène pas les mêmes Runes en boucle'
   assert.equal(repeats, 0, 'jamais une Rune de l’étal précédent');
   assert.ok(seenAgain / total < .05, 'presque jamais une Rune déjà vue dans cette Boutique : ' + seenAgain + '/' + total);
 });
+
+test('12.70.0 Focus : une Parade parfaite recharge l’Attaque d’arme pour le tour suivant', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'rogue-engine.js'), 'utf8');
+  assert.match(src, /const focus = c\.weaponReadyTurn > c\.turn \+ 1; if \(focus\) c\.weaponReadyTurn = c\.turn \+ 1;/);
+  /* joué pour vrai : l'arme vient de servir (recharge en cours), puis un tour ennemi entièrement bloqué après une Parade */
+  const c = Engine.startCombat(Engine.newRun({seed: 3, player: HEROES.confirme}), 'loup', 1);
+  c.weaponReadyTurn = c.turn + 3; c.parried = true; c.player.shield = 100000; c.enemy.intent = {dmg: 10};
+  const out = Engine.act(c, {type: 'endTurn'});
+  const pp = out.events.find(e => e.t === 'perfectParry');
+  assert.ok(pp && pp.focus, 'la Parade parfaite annonce le Focus');
+  assert.ok(out.state.turn >= out.state.weaponReadyTurn, 'Attaque d’arme prête au tour suivant');
+});
+
