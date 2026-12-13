@@ -47,6 +47,7 @@ const RogueUI = (() => {
     heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/>',
     drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
     zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+    bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
     repeat: '<path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/>',
     coin: '<circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1M12 6v2m0 8v2"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', flask: '<path d="M9 3h6M10 3v6.5L5.2 18a2 2 0 0 0 1.8 3h10a2 2 0 0 0 1.8-3L14 9.5V3M7.5 14h9"/>',
@@ -87,7 +88,17 @@ const RogueUI = (() => {
   const MAT_UI = {verre: ['#bfe9ff', 'Verre', 'Glass'], acier: ['#b8c4d0', 'Acier', 'Steel'], lourd: ['#e0b458', 'Lourd', 'Heavy']};
   const matName = m => t(MAT_UI[m][1], MAT_UI[m][2]);
   /* v12.9 : le Matériau et le Sceau d'une face, en combat ou hors combat */
-  const faceCtx = () => { const c = combat(), r = run(); return c && c.dice ? c : {fmats: E.Dice.grid(r && r.fmats, E.Dice.MATS), fseals: E.Dice.grid(r && r.fseals, E.Dice.SEALS), mats: (r && r.mats) || []}; };
+  const faceCtx = () => { const c = combat(), r = run(); return c && c.dice ? c : {fmats: E.Dice.grid(r && r.fmats, E.Dice.MATS, r && r.dice ? r.dice.length : 0), fseals: E.Dice.grid(r && r.fseals, E.Dice.SEALS, r && r.dice ? r.dice.length : 0), mats: (r && r.mats) || []}; };
+  /* 12.78.0 : tout le sac de dés (en combat : les 5 dés en jeu remis à leur place dans le sac). where[k] : 'hand' (en jeu), 'pile' (pioche), 'disc' (défausse), ou null hors combat. */
+  function bagView() {
+    const c = combat(), r = run(), D = E.Dice;
+    if (c && c.bag) { const dice = c.bag.map(d => d.slice()), fmats = c.bfmats.map(d => d.slice()), fseals = c.bfseals.map(d => d.slice()), mats = c.bmats.slice();
+      (c.slots || []).forEach((i, k) => { dice[i] = c.dice[k]; fmats[i] = c.fmats[k]; fseals[i] = c.fseals[k]; mats[i] = (c.mats || [])[k] || null; });
+      return {dice, fmats, fseals, mats, bag: true, pile: c.pile.length, disc: c.disc.length, where: dice.map((_, k) => (c.slots || []).includes(k) ? 'hand' : c.pile.includes(k) ? 'pile' : 'disc')}; }
+    if (c && c.dice) return {dice: c.dice, fmats: c.fmats, fseals: c.fseals, mats: c.mats || [], bag: false, where: c.dice.map(() => null)};
+    const dice = r && D.valid(r.dice) ? r.dice : r ? D.forDeck(r.deck) : [];
+    return {dice, fmats: D.grid(r && r.fmats, D.MATS, dice.length), fseals: D.grid(r && r.fseals, D.SEALS, dice.length), mats: (r && r.mats) || [], bag: dice.length > D.DICE, where: dice.map(() => null)};
+  }
   const faceMat = (k, side) => E.matAt(faceCtx(), k, side);
   const faceSeal = (k, side) => { const x = faceCtx().fseals; return (x && x[k] && x[k][side]) || null; };
   const MAT_FACE = {
@@ -772,6 +783,7 @@ const RogueUI = (() => {
         if (breakAfterHit) { breakAfterHit = false; await showBreak(); }
       } else if (ev.t === 'retrigger') { RogueSfx.play('retrigger', chain); const tag = ev.resonance ? popRune('resonance', 'RÉSONANCE !', 'retrig') : popRune('echo', 'RETRIGGER !', 'retrig'); if (!tag) float('.dnjrunes', ev.resonance ? t('RÉSONANCE !', 'RESONANCE!') : 'RETRIGGER !', 'note'); popRune('tempete', '+', 'add'); chain++; await wait(340 * pace()); }
       else if (ev.t === 'surge') { const n = ev.amount || 1; RogueSfx.play('ap'); popRune('deferlante', '+' + n, 'add'); float('.dnjdicebox', t(`Déferlante : +${n} Lancer${n > 1 ? 's' : ''} de barre`, `Onslaught: +${n} bar Launch${n > 1 ? 'es' : ''}`), 'note wide'); await wait(260); }
+      else if (ev.t === 'reshuffle') { RogueSfx.play('reroll', 3); float('.dnjdicebox', t('Sac remélangé', 'Bag reshuffled'), 'note'); await wait(260); }
       else if (ev.t === 'throw') { RogueSfx.play('reroll'); popRune('cambrioleur', t('Encore !', 'Again!'), 'add'); float('.dnjdicebox', t(`Lancer de barre bonus · encore ${ev.left}`, `Bonus bar Launch · ${ev.left} left`), 'note wide'); await wait(300); }
       else if (ev.t === 'bleed') { view.bleed = ev.total; if (lastAction === 'basic') popRune('lame', '+' + R.fmt(ev.amount), 'add'); if (lastAction === 'weapon') popRune('hemorragie', '×', 'mul'); bars(); }
       else if (ev.t === 'bleedTick') { RogueSfx.play('bleed'); view.ehp -= ev.dmg; view.bleed = ev.left; float('.dnjenemy', R.fmt(ev.dmg), 'bleed'); if (ev.left > ev.dmg) popRune('faucheuse', '+25 %', 'mul'); if (ev.heal) { popRune('vampire', '+' + ev.heal, 'add'); view.php = Math.min(view.pmax, view.php + ev.heal); float('.dnjme', '+' + ev.heal, 'heal'); } bars(); await wait(260); }
@@ -980,7 +992,7 @@ const RogueUI = (() => {
   /* v12.9 : les 6 faces du cube, chacune avec SA face de dé, SON Matériau et SON Sceau. f = la face montrée devant (elle peut différer de la
      face du dé : Malédiction, Huile de Miroir), s = le numéro de la face tirée. Hors combat, on lit la run. */
   function cubeFaces(k, f, s) {
-    const c = combat(), r = run(), ctx = c && c.dice ? c : {dice: r && E.Dice.valid(r.dice) ? r.dice : r ? E.Dice.forDeck(r.deck) : [], fmats: E.Dice.grid(r && r.fmats, E.Dice.MATS), fseals: E.Dice.grid(r && r.fseals, E.Dice.SEALS), mats: (r && r.mats) || []};
+    const c = combat(), r = run(), ctx = c && c.dice ? c : {dice: r && E.Dice.valid(r.dice) ? r.dice : r ? E.Dice.forDeck(r.deck) : [], fmats: E.Dice.grid(r && r.fmats, E.Dice.MATS, r && r.dice ? r.dice.length : 0), fseals: E.Dice.grid(r && r.fseals, E.Dice.SEALS, r && r.dice ? r.dice.length : 0), mats: (r && r.mats) || []};
     const list = (ctx.dice && ctx.dice[k]) || [], at = s != null && s >= 0 && s < list.length ? s : Math.max(0, list.indexOf(f)), sides = E.Dice.cubeSides(list, at);
     return sides.map((side, m) => { const face = m === 0 ? f : list[side] || f, mat = E.matAt(ctx, k, side), seal = (ctx.fseals && ctx.fseals[k] && ctx.fseals[k][side]) || null; return {f: face, mat, seal, key: face + '|' + (mat || '') + '|' + (seal || '')}; });
   }
@@ -1041,15 +1053,19 @@ const RogueUI = (() => {
     if (tip === 'bio') { const b = E.BIOMES[r.biome] || E.BIOMES.catacombes;
       return box(esc(name(b.name)), BIO[r.biome][2], `<em>${t('Règle', 'Rule')} : ${esc(name(b.rule))}</em><small>${esc(name(b.desc))}</small>${b.lootText ? `<small>${esc(name(b.lootText))}</small>` : ''}<small>${t('Boss', 'Boss')} : <b>${esc(name(E.ENEMIES[r.map.boss].name))}</b> · ${t('Deck', 'Deck')} : <b>${esc(name((E.DECKS[r.deck] || E.DECKS.aventurier).name))}</b></small>${tierList(r.tier || 1)}`,
         (r.code ? `<button class="dnjbtn" data-rg="copyseed" data-code="${esc(r.code)}">Seed ${esc(r.code)} · ${t('Copier', 'Copy')}</button>` : '') + logBtns()); }
-    if (tip === 'dice') { const D = E.Dice, dice = live ? c.dice : D.valid(r.dice) ? r.dice : D.forDeck(r.deck), levels = live ? c.combos : r.combos || {};
+    if (tip === 'dice') { const D = E.Dice, BV = bagView(), dice = BV.dice, levels = live ? c.combos : r.combos || {};
+      const faceMat = (k, side) => E.matAt(BV, k, side), faceSeal = (k, side) => (BV.fseals[k] && BV.fseals[k][side]) || null;
+      const WHERE = {hand: [t('en jeu', 'in play'), '#f5b942'], pile: [t('pioche', 'draw pile'), '#7dd3fc'], disc: [t('défausse', 'discard'), '#8d95a3']};
       /* v12.15.3 : aide en 3 onglets courts (Tour, Combos et dés, Règles) : des étiquettes et des chiffres clés plutôt qu'un bloc de texte */
-      const tabs = [['tour', t('Ton tour', 'Your turn')], ['combos', t('Combos', 'Combos')], ['regles', t('Règles', 'Rules')]], tab = tabs.some(x => x[0] === dtab) ? dtab : 'tour';
+      const tabs = [['tour', t('Ton tour', 'Your turn')], ...(BV.bag ? [['sac', t('Sac', 'Bag')]] : []), ['combos', t('Combos', 'Combos')], ['regles', t('Règles', 'Rules')]], tab = tabs.some(x => x[0] === dtab) ? dtab : 'tour';
       const K = (txt, color) => `<i class="dnjk"${color ? ` style="--kc:${color}"` : ''}>${txt}</i>`;
       const row = (label, color, body) => `<div class="dnjkv"><b style="color:${color}">${label}</b><span>${body}</span></div>`;
       const ORDER_K = [['B', t('Bouclier', 'Shield')], ['S', t('Éclair', 'Bolt')], ['E', t('Épée', 'Sword')], ['P', t('Poison', 'Poison')], ['O', t('Or', 'Gold')]];
+      const diceList = `<div class="dnjdlist">${dice.map((d, n) => `<span class="${BV.where[n] ? 'w-' + BV.where[n] : ''}"><b>${n + 1}</b>${d.map((f, side) => { const mat = faceMat(n, side), seal = faceSeal(n, side); return `<i class="${mat ? 'm-' + mat : ''}" title="${esc(name(D.FACES[f].name))}${mat ? ', ' + matName(mat) : ''}${seal ? ', ' + esc(name(D.SEALS[seal].name)) : ''}">${faceHtml(f, 17)}${sealDot(seal)}</i>`; }).join('')}${BV.where[n] ? `<em style="color:${WHERE[BV.where[n]][1]}">${WHERE[BV.where[n]][0]}</em>` : ''}</span>`).join('')}</div>`;
       let body = '';
-      if (tab === 'tour') body = `<div class="dnjsteps">
-          <span><em>1</em><b>${t('Lancer', 'Roll')}</b><small>${t('5 dés', '5 dice')}</small></span>
+      if (tab === 'sac') body = `${row(t('Ton sac', 'Your bag'), '#e0b458', `${K(t(`${dice.length} dés`, `${dice.length} dice`), '#e0b458')} ${t(`À chaque tour tu en piges ${D.DICE}. Les dés joués vont à la défausse. Pioche vide : la défausse est remélangée.`, `Each turn you draw ${D.DICE}. Played dice go to the discard. Empty draw pile: the discard is shuffled back.`)}${live && c.bag ? `<span class="dnjks">${K(t('Pioche', 'Draw pile'), '#7dd3fc')}${BV.pile}</span><span class="dnjks">${K(t('Défausse', 'Discard'), '#8d95a3')}${BV.disc}</span>` : ''}`)}${diceList}`;
+      else if (tab === 'tour') body = `<div class="dnjsteps">
+          <span><em>1</em><b>${t('Lancer', 'Roll')}</b><small>${BV.bag ? t(`5 dés pigés sur ${dice.length}`, `5 dice drawn of ${dice.length}`) : t('5 dés', '5 dice')}</small></span>
           <span><em>2</em><b>${t('Garder', 'Keep')}</b><small>${t('touche un dé', 'tap a die')} · ${(n => K(t(`${n} Relance${n > 1 ? 's' : ''}`, `${n} Reroll${n === 1 ? '' : 's'}`)))(live ? E.available(c).rollsMax : D.ROLLS - (r && r.vet ? E.TUNE.vetRoll : 0))}</small></span>
           <span><em>3</em><b>${t('Lancer la barre', 'Launch the bar')}</b><small>${t('tout s’applique', 'it all resolves')}</small></span></div>
         <div class="dnjorder" aria-label="${t('Ordre des faces', 'Face order')}">${ORDER_K.map(([k, label]) => `<span style="--fc:${KIND_I[k][1]}">${i(KIND_I[k][0], 14)}<small>${label}</small></span>`).join(`<i>${i('right', 12)}</i>`)}</div>
@@ -1060,7 +1076,7 @@ const RogueUI = (() => {
         ${row(t('Potions', 'Potions'), '#ffc857', t(`Ta ceinture porte ${E.POTION_SLOTS} potions. Pleine : remplace-en une, ou prends +${E.POTION_CASH} Or.`, `Your belt holds ${E.POTION_SLOTS} potions. When full: replace one, or take +${E.POTION_CASH} Gold.`))}
         <small class="dnjwhy">${t(`Arme (${name(E.WEAPONS[r.player.weapon].name)}) : prête, ta 1re Épée devient l’Attaque d’arme. Bloque tout un tour ennemi après une Parade (Parade parfaite) et elle se recharge tout de suite. Compétence (${name(E.SKILLS[r.player.classKey].name)}) : ${E.TUNE.dice.skillAt} Éclairs dans la jauge, puis le bouton étoile.`, `Weapon (${name(E.WEAPONS[r.player.weapon].name)}): when ready, your 1st Sword becomes the Weapon attack. Block a whole enemy turn after a Parry (Perfect Parry) and it recharges at once. Skill (${name(E.SKILLS[r.player.classKey].name)}): ${E.TUNE.dice.skillAt} Bolts in the gauge, then the star button.`)}</small>`;
       else if (tab === 'combos') body = `<div class="dnjcombos">${D.ORDER.map(id => `<span><b>${esc(name(D.COMBOS[id].name))} <i>${t('Niv.', 'Lv.')} ${D.levelOf(levels, id)}</i></b><em>×${num(D.multOf(levels, id))}</em><small>${esc(comboText(id, levels))}</small></span>`).join('')}</div>
-        <div class="dnjdlist">${dice.map((d, n) => `<span><b>${n + 1}</b>${d.map((f, side) => { const mat = faceMat(n, side), seal = faceSeal(n, side); return `<i class="${mat ? 'm-' + mat : ''}" title="${esc(name(D.FACES[f].name))}${mat ? ', ' + matName(mat) : ''}${seal ? ', ' + esc(name(D.SEALS[seal].name)) : ''}">${faceHtml(f, 17)}${sealDot(seal)}</i>`; }).join('')}</span>`).join('')}</div>
+        ${BV.bag ? '' : diceList}
         ${[...new Set(dice.flatMap((d, n) => d.map((_, side) => faceMat(n, side))).filter(Boolean))].map(mat => row(esc(matName(mat)), MAT_UI[mat][0], esc(name(MAT_FACE[mat])))).join('')}
         ${[...new Set(dice.flatMap((d, n) => d.map((_, side) => faceSeal(n, side))).filter(Boolean))].map(seal => row(esc(name(D.SEALS[seal].name)), D.SEALS[seal].color, esc(name(D.SEALS[seal].desc)))).join('')}
         ${[...new Set(dice.flat())].filter(f => !['epee', 'bouclier', 'surcharge', 'or', 'poison'].includes(f)).map(f => row(esc(name(D.FACES[f].name)), KIND_I[D.FACES[f].kind][1], esc(name(D.FACES[f].desc)))).join('')}`;
@@ -1418,7 +1434,7 @@ const RogueUI = (() => {
         ${aimBar || `<button class="dnjcombo${k.id ? ' on' : ''}" data-rg="tip" data-k="dice" data-tab="combos" aria-label="${t('Combinaisons et dés', 'Combinations and dice')}">${banner}</button>`}
         <div class="dnjdice">${dice}</div>
         <div class="dnjplan">${plan || `<span>${t('Cette volée ne fait rien', 'This volley does nothing')}</span>`}</div>
-        <small class="dnjwline">${esc(weaponLine)}</small>
+        <div class="dnjwline">${c.bag ? `<button class="dnjbag" data-rg="tip" data-k="dice" data-tab="sac" aria-label="${t(`Sac de dés : ${c.pile.length} dans la pioche, ${c.disc.length} dans la défausse`, `Dice bag: ${c.pile.length} in the draw pile, ${c.disc.length} in the discard`)}">${i('bag', 12)}<b>${c.pile.length}</b></button>` : ''}<small>${esc(weaponLine)}</small></div>
         <div class="dnjdbtns">${rollBtn}${skillBtn}<button class="dnjbtn primary" data-rg="volley">${i('zap', 16)} ${t('Lancer la barre', 'Launch the bar')}</button></div>
       </div>`;
   }
@@ -1800,7 +1816,7 @@ const RogueUI = (() => {
      le dé tourne, flashe, tremble, puis montre sa nouvelle face. On compare les dés de la run avant et après le geste. */
   function diceSnap(r) {
     if (!r || !E.Dice.valid(r.dice)) return null;
-    const fm = E.Dice.grid(r.fmats, E.Dice.MATS), fs = E.Dice.grid(r.fseals, E.Dice.SEALS), ctx = {fmats: fm, mats: r.mats || []};
+    const fm = E.Dice.grid(r.fmats, E.Dice.MATS, r.dice.length), fs = E.Dice.grid(r.fseals, E.Dice.SEALS, r.dice.length), ctx = {fmats: fm, mats: r.mats || []};
     return {run: r, faces: r.dice.map(d => d.slice()), mats: r.dice.map((d, k) => d.map((_, side) => E.matAt(ctx, k, side) || null)), seals: fs};
   }
   function diceDiff(a, b) {
@@ -2201,7 +2217,7 @@ const RogueUI = (() => {
 .dnjface{position:relative;display:inline-flex;color:var(--fc);line-height:0}.dnjface u{position:absolute;right:-9px;bottom:-4px;text-decoration:none;font-size:9.5px;font-weight:900;line-height:1;padding:2px 3px;border-radius:6px;background:#0d0f13;color:var(--fc);border:1px solid var(--fc);display:inline-flex}
 .dnjdice{padding:8px 3px 6px}.dnjfacet{overflow:hidden;padding:0}.dnjdlist i,.dnjdeckf i,.dnj .dnjdpick button{overflow:hidden;padding:0;position:relative;box-shadow:0 2px 0 #06070a,inset 0 1px 0 #ffffff22}
 .dnjplan{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;min-height:22px}.dnjplan span,.dnjplan b{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:800;padding:2px 7px;border-radius:999px;background:#ffffff0d;color:var(--fc,#c9cfd9)}.dnjplan b{color:#ffe2a3;background:#f5b9421f}
-.dnjwline{text-align:center;color:#8d95a3;font-size:11px;line-height:1.2}.dnjdbtns{display:grid;grid-template-columns:1fr auto 1.2fr;gap:6px}.dnjdbtns .dnjbtn{padding:12px 5px;font-size:14px;white-space:nowrap;gap:5px}.dnjdbtns .dnjbtn[aria-disabled="true"]{opacity:.45}.dnj .dnjdbtns .dnjskill{display:flex;align-items:center;gap:4px;padding-left:9px;padding-right:9px;color:#b9a8d6;white-space:nowrap;min-width:58px;justify-content:center}.dnjskill b{font-variant-numeric:tabular-nums;font-size:13.5px}.dnj .dnjdbtns .dnjskill.ready{color:#fff3d6;border-color:#c084fc;background:linear-gradient(#7c3aed 0%,#5b21b6 55%,#3b1578 100%);box-shadow:0 0 14px -2px #c084fc,inset 0 1px 0 #e9d5ff55;animation:dnjSkill 1.4s ease-in-out infinite}.dnjskill.gain{animation:dnjGain .5s ease-out}@keyframes dnjSkill{50%{box-shadow:0 0 22px 0 #c084fc,inset 0 1px 0 #e9d5ff55}}@media (prefers-reduced-motion:reduce){.dnj .dnjdbtns .dnjskill.ready{animation:none}}.dnjdbtns.gain{animation:dnjGain .5s ease-out}
+.dnjwline{display:flex;align-items:center;justify-content:center;gap:8px;color:#8d95a3;font-size:11px;line-height:1.2}.dnjwline small{font-size:11px;text-align:center}.dnj .dnjbag{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;border:1px solid #e0b45866;background:#e0b4581a;color:#f0d9a0;font-size:12px;font-weight:800}.dnjdlist span.w-disc i{opacity:.45}.dnjdlist span.w-hand b{color:#f5b942}.dnjdbtns{display:grid;grid-template-columns:1fr auto 1.2fr;gap:6px}.dnjdbtns .dnjbtn{padding:12px 5px;font-size:14px;white-space:nowrap;gap:5px}.dnjdbtns .dnjbtn[aria-disabled="true"]{opacity:.45}.dnj .dnjdbtns .dnjskill{display:flex;align-items:center;gap:4px;padding-left:9px;padding-right:9px;color:#b9a8d6;white-space:nowrap;min-width:58px;justify-content:center}.dnjskill b{font-variant-numeric:tabular-nums;font-size:13.5px}.dnj .dnjdbtns .dnjskill.ready{color:#fff3d6;border-color:#c084fc;background:linear-gradient(#7c3aed 0%,#5b21b6 55%,#3b1578 100%);box-shadow:0 0 14px -2px #c084fc,inset 0 1px 0 #e9d5ff55;animation:dnjSkill 1.4s ease-in-out infinite}.dnjskill.gain{animation:dnjGain .5s ease-out}@keyframes dnjSkill{50%{box-shadow:0 0 22px 0 #c084fc,inset 0 1px 0 #e9d5ff55}}@media (prefers-reduced-motion:reduce){.dnj .dnjdbtns .dnjskill.ready{animation:none}}.dnjdbtns.gain{animation:dnjGain .5s ease-out}
 .dnj.busy .dnjdicebox{pointer-events:none}.dnj.busy .dnjdbtns,.dnj.busy .dnjplan,.dnj.busy .dnjwline{opacity:.6}.dnj .dnjdicebtn{color:#c9cfd9}
 .dnjcombos{display:grid;gap:5px;margin:8px 0}.dnjcombos span{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:6px 9px;border-radius:10px;background:#ffffff0a}.dnjcombos b{font-size:13px}.dnjcombos b i{font-style:normal;font-size:11px;color:#8d95a3}.dnjcombos em{font-style:normal;font-weight:900;color:#f5b942}.dnjcombos small{grid-column:1/-1;color:#aeb6c2}
 .dnjdeckf{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px}.dnjdeckf em{flex:1 1 100%;font-style:normal;font-size:11.5px;color:#8d95a3}.dnjdeckf i{font-style:normal;width:32px;height:32px;border-radius:9px;background:#ffffff0d;display:inline-flex;align-items:center;justify-content:center}

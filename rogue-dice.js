@@ -3,6 +3,8 @@
    Une Épée joue une Attaque de base, un Bouclier joue une Parade : les Runes de la barre gardent donc tout leur sens. */
 const RogueDice = (() => {
   const DICE = 5, SIDES = 6, ROLLS = 2, LEVEL_MAX = 9;
+  /* 12.78.0 : sac de dés. Une run possède BAG dés au départ (entre BAG_MIN et BAG_MAX ensuite) ; à chaque tour on en pige DICE. Une run d'avant (5 dés) joue comme avant. */
+  const BAG = 8, BAG_MIN = 5, BAG_MAX = 12;
   /* kind : la famille de la face, celle qui compte pour les combinaisons. x : sa force par rapport à la face simple. */
   const FACES = {
     epee: {kind: 'E', x: 1, name: ['Épée', 'Sword'], desc: ['Une Attaque de base.', 'One Basic attack.']},
@@ -45,7 +47,7 @@ const RogueDice = (() => {
     violet: {color: '#c084fc', arcana: 1, name: ['Sceau Violet', 'Purple Seal'], desc: ['La 1re fois du combat où cette face est jouée ou relancée, tu gagnes un Arcane au hasard (s’il te reste une place).', 'The 1st time in a fight this face is played or rerolled, you gain a random Arcanum (if you have a free slot).']}
   };
   /* Grille 5 dés × 6 faces (Matériaux ou Sceaux par face), nettoyée : toute valeur inconnue devient null */
-  const grid = (g, table) => Array.from({length: DICE}, (_, k) => Array.from({length: SIDES}, (_, s) => { const v = Array.isArray(g) && Array.isArray(g[k]) ? g[k][s] : null; return table[v] ? v : null; }));
+  const grid = (g, table, n) => Array.from({length: Math.min(BAG_MAX, Math.max(DICE, n || 0, Array.isArray(g) ? g.length : 0))}, (_, k) => Array.from({length: SIDES}, (_, s) => { const v = Array.isArray(g) && Array.isArray(g[k]) ? g[k][s] : null; return table[v] ? v : null; }));
   /* Les faces réellement jouées : une Face Écho prend la face du dé à sa gauche (en chaîne s'il le faut). Cinq Échos ne copient rien.
      v12.15 : une Face Miroir regarde aussi à sa gauche, sauf en position 1 où elle regarde le dé n° 2. source(hand, i) : le dé copié. */
   const source = (hand, i) => { const n = hand.length; return FACES[hand[i]] && FACES[hand[i]].mirror ? (i === 0 ? Math.min(1, n - 1) : i - 1) : (i - 1 + n) % n; };
@@ -73,7 +75,9 @@ const RogueDice = (() => {
     occultiste: ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or'],
     parieur: ['epee', 'epee', 'bouclier', 'bouclier', 'surcharge', 'or']
   };
-  const forDeck = deck => Array.from({length: DICE}, () => (DECK_FACES[deck] || DECK_FACES.aventurier).slice());
+  const forDeck = (deck, n = DICE) => Array.from({length: n}, () => (DECK_FACES[deck] || DECK_FACES.aventurier).slice());
+  /* ROGUE_BAG : crochet des tests navigateur (5 = dés fixes d'avant le sac) */
+  const bagFor = deck => forDeck(deck, Math.min(BAG_MAX, Math.max(DICE, (typeof globalThis !== 'undefined' && +globalThis.ROGUE_BAG) || BAG)));
   /* v12.7.6 : répartition des 6 faces d'un dé sur un cube, la face `front` devant. Renvoie [devant, dos, droite, gauche, dessus, dessous].
      On essaie les 120 rangements des 5 autres faces et on garde le meilleur. Par ordre d'importance :
      1) les trois faces visibles à l'arrêt (devant, dessus, flanc droit) montrent trois icônes différentes, autant que le dé le permet ;
@@ -103,7 +107,7 @@ const RogueDice = (() => {
     const faces = (list || []).slice(0, SIDES), at = front >= 0 && front < faces.length ? front : 0, ids = cubeLayout(faces, faces[at]), left = faces.map((_, k) => k).filter(k => k !== at);
     return [at, ...ids.slice(1).map(id => { const k = left.findIndex(s => faces[s] === id), s = k >= 0 ? left.splice(k, 1)[0] : left.length ? left.shift() : at; return s; })];
   }
-  const valid = dice => Array.isArray(dice) && dice.length === DICE && dice.every(d => Array.isArray(d) && d.length === SIDES && d.every(f => FACES[f] && !FACES[f].curse));
+  const valid = dice => Array.isArray(dice) && dice.length >= DICE && dice.length <= BAG_MAX && dice.every(d => Array.isArray(d) && d.length === SIDES && d.every(f => FACES[f] && !FACES[f].curse));
 
   /* Combinaisons, de la plus forte à la plus faible. base : multiplicateur au Niv. 1. step : gain par niveau de Sceau. */
   const COMBOS = {
@@ -144,12 +148,12 @@ const RogueDice = (() => {
 
   /* Remplace une face d'un dé (Booster de Faces). null si la demande n'a pas de sens. */
   function setFace(dice, die, side, face) {
-    if (!valid(dice) || !FACES[face] || FACES[face].curse || !(die >= 0 && die < DICE) || !(side >= 0 && side < SIDES)) return null;
+    if (!valid(dice) || !FACES[face] || FACES[face].curse || !(die >= 0 && die < dice.length) || !(side >= 0 && side < SIDES)) return null;
     const next = dice.map(d => d.slice());
     next[die][side] = face;
     return next;
   }
-  return {DICE, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, origin, source, KINDS, SPECIAL, COMMON, RARE, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, cubeSides, SEALS, grid, valid, levelOf, multOf, levelUp, combo, setFace};
+  return {DICE, BAG, BAG_MIN, BAG_MAX, bagFor, SIDES, ROLLS, LEVEL_MAX, FACES, MATS, matX, resolve, origin, source, KINDS, SPECIAL, COMMON, RARE, DECK_FACES, COMBOS, ORDER, forDeck, cubeLayout, cubeSides, SEALS, grid, valid, levelOf, multOf, levelUp, combo, setFace};
 })();
 
 if (typeof module !== 'undefined') module.exports = RogueDice;

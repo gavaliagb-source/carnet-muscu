@@ -414,10 +414,10 @@ const RogueEngine = (() => {
     { const top = map.floors[map.floors.length - 1].find(n => n.type === 'boss'); if (top && top.enemy) map.boss = top.enemy; }
     if (random) gold += RANDOM_BIOME_GOLD;
     return {seed: seed | 0, biome: id, tier: tierMods(tier).tier, deck: kit, rng: map.rng, map, floor: 0, nodeId: null, player, hp: player.maxHp, runes: Runes.fit([d.rune ? {id: d.rune} : null], d.slots || 0), gold: Math.max(0, Math.floor(gold)),
-      ...(d.forged ? {fmats: Array.from({length: Dice.DICE}, (_, k) => k === 0 ? d.forged.slice() : Array(Dice.SIDES).fill(null))} : {}),
+      ...(d.forged ? {fmats: Array.from({length: Dice.bagFor(kit).length}, (_, k) => k === 0 ? d.forged.slice() : Array(Dice.SIDES).fill(null))} : {}),
       ...(d.arcStart ? {arcana: [ARCANA_COMMON[Math.min(ARCANA_COMMON.length - 1, Math.floor(MapGen.rng((seed | 0) ^ 0x1b873593).next() * ARCANA_COMMON.length))]]} : {}), brew: 0,
       rerolled: false, bonuses: {pr: !!bonuses.pr, cardio: !!bonuses.cardio, heavy: !!bonuses.heavy}, potions: belt(d.potions || ['soin']), relics: [],
-      dice: Dice.forDeck(kit), combos: {}, mats: Array(Dice.DICE).fill(null),
+      dice: Dice.bagFor(kit), combos: {}, mats: Array(Dice.bagFor(kit).length).fill(null),
       mastery: {}, stats: {perfectParries: 0, maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, wins: 0}, earned: [], over: null};
   }
 
@@ -466,11 +466,16 @@ const RogueEngine = (() => {
       stats: {maxHit: 0, maxBleed: 0, maxActionsTurn: 0, maxAttacksTurn: 0, perfectParries: 0, bleedDmg: 0, otherDmg: 0, endShield: 0, maxCritsTurn: 0, potions: 0, fullBlocks: 0}
     };
     combat.dice = Dice.valid(run.dice) ? clone(run.dice) : Dice.forDeck(run.deck); combat.combos = {...(run.combos || {})};
+    /* 12.78.0 : plus de 5 dés = un sac. combat.bag garde tous les dés ; combat.dice (et mats, fmats, fseals, broken, grow) ne portent que les 5 dés pigés ce tour (bagDraw). */
+    const bagAll = combat.dice.length > Dice.DICE ? combat.dice : null;
     /* Les dés ont leur propre suite de hasard, tirée de la graine : ils ne décalent pas les critiques ni le reste du combat */
     /* Matériaux des dés, Verre brisé et compteur des Faces Croissance : remis à neuf à chaque combat */
     combat.mats = combat.dice.map((_, k) => Dice.MATS[(run.mats || [])[k]] ? run.mats[k] : null); combat.broken = combat.dice.map(() => false); combat.grow = combat.dice.map(() => 0);
     /* v12.9 : Matériaux et Sceaux par face (5 dés × 6 faces). run.mats (un Matériau pour le dé entier) reste lu pour les runs commencées avant. */
-    combat.fmats = Dice.grid(run.fmats, Dice.MATS); combat.fseals = Dice.grid(run.fseals, Dice.SEALS); combat.newArcana = []; combat.violet = {};
+    combat.fmats = Dice.grid(run.fmats, Dice.MATS, combat.dice.length); combat.fseals = Dice.grid(run.fseals, Dice.SEALS, combat.dice.length); combat.newArcana = []; combat.violet = {};
+    if (bagAll) { const cut = a => a.slice(0, Dice.DICE);
+      Object.assign(combat, {bag: bagAll, bmats: combat.mats, bfmats: combat.fmats, bfseals: combat.fseals, bbroken: combat.broken, bgrow: combat.grow, pile: bagAll.map((_, k) => k), disc: [], slots: null});
+      Object.assign(combat, {dice: cut(bagAll), mats: cut(combat.mats), fmats: cut(combat.fmats), fseals: cut(combat.fseals), broken: cut(combat.broken), grow: cut(combat.grow)}); }
     /* Briseur de Sceaux : face à une Élite, un Gardien ou un Boss, plus de pouvoir spécial ni de sabotage */
     combat.sealBreak = (def.tier !== 'mob' || !!opts.guardian) && combat.runes.some(r => r && r.id === 'briseur' && !r.off);
     if (combat.sealBreak) combat.enemy.guard = 0;
@@ -524,10 +529,30 @@ const RogueEngine = (() => {
   const rollSide = (c, k) => { const d = c.dice[k]; return Math.min(d.length - 1, Math.floor(drand(c) * d.length)); };
   const rollDie = (c, k) => c.dice[k][rollSide(c, k)];
   const freshDie = (c, k) => { const s = rollSide(c, k), f = c.dice[k][s]; return (c.broken || [])[k] ? {f: 'vide', lock: false, dead: true} : {f, s, lock: matAt(c, k, s) === 'lourd'}; };
+  /* 12.78.0 Sac de dés. bagSave : ce qui a changé sur les 5 dés en jeu retourne dans le sac. bagDraw : ils vont à la défausse, on en pige 5 ;
+     pioche vide : la défausse est remélangée (événement reshuffle). Les dés pigés sont rangés dans l'ordre du sac. */
+  function bagSave(c) {
+    if (!c.bag || !c.slots) return;
+    c.slots.forEach((i, k) => { c.bag[i] = c.dice[k]; c.bmats[i] = (c.mats || [])[k] || null; c.bfmats[i] = c.fmats[k]; c.bfseals[i] = c.fseals[k]; c.bbroken[i] = !!(c.broken || [])[k]; c.bgrow[i] = (c.grow || [])[k] || 0; });
+  }
+  function bagDraw(c, ev) {
+    if (!c.bag) return;
+    bagSave(c);
+    if (c.slots) c.disc.push(...c.slots);
+    const out = [];
+    while (out.length < Dice.DICE) {
+      if (!c.pile.length) { c.pile = c.disc; c.disc = []; if (ev) ev.push({t: 'reshuffle', n: c.pile.length}); if (!c.pile.length) break; }
+      out.push(c.pile.splice(Math.min(c.pile.length - 1, Math.floor(drand(c) * c.pile.length)), 1)[0]);
+    }
+    out.sort((a, b) => a - b); c.slots = out;
+    c.dice = out.map(i => c.bag[i].slice()); c.mats = out.map(i => c.bmats[i] || null); c.fmats = out.map(i => c.bfmats[i].slice()); c.fseals = out.map(i => c.bfseals[i].slice());
+    c.broken = out.map(i => !!c.bbroken[i]); c.grow = out.map(i => c.bgrow[i] || 0);
+    if (ev) ev.push({t: 'draw', slots: out.slice(), pile: c.pile.length, disc: c.disc.length});
+  }
   /* Sceau Violet : la 1re fois du combat où la face est jouée ou relancée, un Arcane au hasard est mis de côté pour la fin du combat */
   function violet(c, ev, k, s) {
     if (s == null || !c.fseals || !c.fseals[k] || c.fseals[k][s] !== 'violet') return;
-    c.violet = c.violet || {}; if (c.violet[k + ':' + s]) return; c.violet[k + ':' + s] = true;
+    const vk = (c.slots ? c.slots[k] : k) + ':' + s; c.violet = c.violet || {}; if (c.violet[vk]) return; c.violet[vk] = true;
     const ids = ARCANA_COMMON, id = ids[Math.min(ids.length - 1, Math.floor(drand(c) * ids.length))];
     c.newArcana = [...(c.newArcana || []), id]; ev.push({t: 'arcane', id, die: k});
   }
@@ -544,6 +569,7 @@ const RogueEngine = (() => {
     c.rolls = Math.max(0, Dice.ROLLS - (burglar ? Runes.sum(list, 'cambrioleur') : 0) + extra + Runes.sum(list, 'torrent') + (c.turn === 1 ? Runes.sum(list, 'cadence') + (c.player.roll1 || 0) + ((LOAD[c.player.load] || {}).r1 || 0) : 0) + ((LOAD[c.player.load] || {}).r || 0) + (c.sealBreak ? Runes.sum(list, 'briseur') : 0) - (has(c, 'coeurtitan') ? 1 : 0) - gust + (deckOf(c).rolls || 0)); c.rollsMax = Math.max(Dice.ROLLS - (c.vet ? TUNE.vetRoll : 0), c.rolls);
     c.throws = 1 + (burglar ? THROWS.burglar : 0); c.surge = 0;
     /* Dé Lourd : verrouillé d'office sur son premier jet. Dé en Verre brisé : une Face Vide jusqu'à la fin du combat. */
+    bagDraw(c, ev);
     c.hand = c.dice.map((_, k) => freshDie(c, k));
     c.spikes = 0; c.vol = null; c.frozen = null; c.burnt = null; c.cursed = null; c.forced = 0; c.pinned = null; c.turnDmg = 0; c.ignisTurn = false; c.spark = 0;
     /* v12.11 : Malédictions de Boss qui agissent au début du tour */
@@ -1086,6 +1112,7 @@ const RogueEngine = (() => {
     if (c.thrown >= Math.min(THROWS.max, c.throws || 1)) { c.thrown = 0; return false; }
     c.stats.maxActionsTurn = Math.max(c.stats.maxActionsTurn, c.actionsThisTurn);
     c.vol = null; c.frozen = null; c.burnt = null; c.cursed = null;
+    bagDraw(c, ev);
     c.hand = c.dice.map((_, k) => freshDie(c, k));
     ev.push({t: 'throw', hand: c.hand.map(h => h.f), left: Math.min(THROWS.max, c.throws) - c.thrown, rolls: c.rolls});
     return true;
@@ -1357,6 +1384,7 @@ const RogueEngine = (() => {
   /* Referme un combat dans la run. Défaite : seule la run s'arrête. Victoire : +30 % des PV max. */
   function finishCombat(run, combat) {
     if (!combat.over) throw new Error('combat-running');
+    if (combat.bag) { combat = clone(combat); bagSave(combat); Object.assign(combat, {mats: combat.bmats, fmats: combat.bfmats, fseals: combat.bfseals}); }
     const next = clone(run), s = combat.stats;
     next.rng = combat.rng; next.runes = combat.runes.map(r => r ? {id: r.id, ...(r.plus ? {plus: true} : {}), ...(r.ed ? {ed: r.ed} : {}), ...(r.n ? {n: r.n} : {}), ...(r.on ? {on: true} : {}), ...(r.b ? {b: r.b} : {}), ...(r.et ? {et: true} : {})} : null);
     next.nextAp = 0;
@@ -1643,20 +1671,20 @@ const RogueEngine = (() => {
     return {run: debtCheck({...run, charters: [...(run.charters || []), item.id], gold: run.gold - item.price}, next), shop: next};
   }
   /* v12.9 : faces. Une face = {die, side}. */
-  const isFace = t => !!t && (t.die | 0) === t.die && t.die >= 0 && t.die < Dice.DICE && (t.side | 0) === t.side && t.side >= 0 && t.side < Dice.SIDES;
   const diceOf = run => Dice.valid(run.dice) ? run.dice : Dice.forDeck(run.deck);
+  const isFace = (t, run) => !!t && (t.die | 0) === t.die && t.die >= 0 && t.die < (run ? diceOf(run).length : Dice.DICE) && (t.side | 0) === t.side && t.side >= 0 && t.side < Dice.SIDES;
   /* Pose un Matériau (ou null pour l'enlever) sur une face */
   function setFaceMat(run, die, side, mat) {
-    if (!isFace({die, side}) || (mat != null && !Dice.MATS[mat])) return null;
-    const fmats = Dice.grid(run.fmats, Dice.MATS);
+    if (!isFace({die, side}, run) || (mat != null && !Dice.MATS[mat])) return null;
+    const fmats = Dice.grid(run.fmats, Dice.MATS, diceOf(run).length);
     if (fmats[die][side] === (mat || null)) return null;
     fmats[die][side] = mat || null;
     return mat ? bump({...run, fmats}, 'sculpteur') : {...run, fmats};
   }
   /* Pose un Sceau sur une face. Il remplace celui qu'elle avait. */
   function setFaceSeal(run, die, side, seal) {
-    if (!isFace({die, side}) || !Dice.SEALS[seal]) return null;
-    const fseals = Dice.grid(run.fseals, Dice.SEALS);
+    if (!isFace({die, side}, run) || !Dice.SEALS[seal]) return null;
+    const fseals = Dice.grid(run.fseals, Dice.SEALS, diceOf(run).length);
     if (fseals[die][side] === seal) return null;
     fseals[die][side] = seal;
     return bump({...run, fseals}, 'sculpteur');
@@ -1669,16 +1697,16 @@ const RogueEngine = (() => {
   function applyArcana(run, id, target) {
     const def = ARCANA[id];
     if (!def) return {error: 'sold'};
-    if (def.face && !isFace(target)) return {error: 'slot'};
+    if (def.face && !isFace(target, run)) return {error: 'slot'};
     const r = MapGen.rng(run.rng);
     let next = run, what = null;
-    if (id === 'forge') { const now = Dice.grid(run.fmats, Dice.MATS)[target.die][target.side], mat = r.pick(Object.keys(Dice.MATS).filter(m => m !== now)), up = setFaceMat(next, target.die, target.side, mat); if (!up) return {error: 'slot'}; next = up; what = {mat, die: target.die, side: target.side}; }
+    if (id === 'forge') { const now = Dice.grid(run.fmats, Dice.MATS, diceOf(run).length)[target.die][target.side], mat = r.pick(Object.keys(Dice.MATS).filter(m => m !== now)), up = setFaceMat(next, target.die, target.side, mat); if (!up) return {error: 'slot'}; next = up; what = {mat, die: target.die, side: target.side}; }
     else if (id === 'mue') {
       const dice = diceOf(run), from = dice[target.die][target.side], face = r.pick(Dice.COMMON.filter(f => f !== from)), changed = Dice.setFace(dice, target.die, target.side, face);
       if (!changed) return {error: 'slot'};
       next = forged({...next, dice: changed}); what = {die: target.die, side: target.side, from, face};
     }
-    else if (id === 'cachet') { const now = Dice.grid(run.fseals, Dice.SEALS)[target.die][target.side], seal = r.pick(Object.keys(Dice.SEALS).filter(x => x !== now)), up = setFaceSeal(next, target.die, target.side, seal); if (!up) return {error: 'slot'}; next = up; what = {seal, die: target.die, side: target.side}; }
+    else if (id === 'cachet') { const now = Dice.grid(run.fseals, Dice.SEALS, diceOf(run).length)[target.die][target.side], seal = r.pick(Object.keys(Dice.SEALS).filter(x => x !== now)), up = setFaceSeal(next, target.die, target.side, seal); if (!up) return {error: 'slot'}; next = up; what = {seal, die: target.die, side: target.side}; }
     else if (id === 'etoile') { const open = Dice.ORDER.filter(x => Dice.levelOf(run.combos, x) < Dice.LEVEL_MAX); if (!open.length) return {error: 'max'}; const combo = r.pick(open), up = addCombo(next, combo); if (!up) return {error: 'max'}; next = up; what = {combo, level: Dice.levelOf(up.combos, combo)}; }
     else if (id === 'fortune') { const gain = Math.max(0, Math.min(def.cap, next.gold)); next = {...next, gold: next.gold + gain}; what = {gold: gain}; }
     else if (id === 'reflet') {
@@ -1718,7 +1746,7 @@ const RogueEngine = (() => {
     const item = shop.fseal;
     if (!item || item.sold || !Dice.SEALS[item.id]) return {error: 'sold'};
     if (poor(run, item.price)) return {error: 'gold'};
-    if (!isFace(target)) return {error: 'slot'};
+    if (!isFace(target, run)) return {error: 'slot'};
     const up = setFaceSeal(run, target.die, target.side, item.id);
     if (!up) return {error: 'slot'};
     const sealIds = Object.keys(Dice.SEALS), after = {...shop, fseal: restock(run, item, sealIds[(sealIds.indexOf(item.id) + 1) % sealIds.length]), spent: shop.spent + item.price};
@@ -1850,7 +1878,7 @@ const RogueEngine = (() => {
     /* v12.9 : die = liste de faces [{die, side}, …] (2 au plus, SHOP.temperFaces). Un simple numéro de dé reste accepté : le dé entier, comme avant. */
     let next = null;
     if (Array.isArray(die)) {
-      const faces = die.filter(isFace), keys = new Set(faces.map(t => t.die + ':' + t.side));
+      const faces = die.filter(t => isFace(t, run)), keys = new Set(faces.map(t => t.die + ':' + t.side));
       if (!faces.length || faces.length !== die.length || keys.size !== faces.length || faces.length > SHOP.temperFaces) return {error: 'slot'};
       next = run; for (const t of faces) { const up = setFaceMat(next, t.die, t.side, mat); if (!up) return {error: 'slot'}; next = up; }
     } else next = setMat(run, die, mat);

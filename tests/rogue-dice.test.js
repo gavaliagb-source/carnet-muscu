@@ -6,7 +6,9 @@ const Engine = require('../rogue-engine.js');
 
 const player = (over = {}) => ({...Engine.playerStats({level: 10, endurance: 10, critChance: 0, classKey: 'ms', weapon: 'n'}), baseDmg: 20, parry: 20, ...over});
 /* 12.74.0 : easy = règles des 3 premières runs (2 Relances, ennemis de base) ; les règles d'après (TUNE.vet, vetDmg, vetRoll) ont leur propre test */
-const run = (over = {}) => ({...Engine.newRun({seed: 7, player: over.player || player(), gold: over.gold || 0, deck: over.deck}), easy: 1, ...over});
+/* 12.78.0 : ces tests jouent les règles des dés sur 5 dés fixes (run d'avant le sac) : le dé n° k de la run est le dé n° k en jeu. Le sac a ses propres tests. */
+const five = r => ({...r, dice: r.dice.slice(0, 5), mats: (r.mats || []).slice(0, 5), ...(r.fmats ? {fmats: r.fmats.slice(0, 5)} : {})});
+const run = (over = {}) => ({...five(Engine.newRun({seed: 7, player: over.player || player(), gold: over.gold || 0, deck: over.deck})), easy: 1, ...over});
 const bar = (...ids) => [0, 1, 2, 3].map(i => ids[i] ? (typeof ids[i] === 'string' ? {id: ids[i]} : ids[i]) : null);
 /* Combat « à plat », arme pas encore prête : chaque Épée est une Attaque de base simple */
 const fight = (over = {}, enemy = 'golem', hand) => { const c = Engine.startCombat(run(over), enemy, 1, {flat: true}); c.weaponReadyTurn = 99; c.enemy.hp = c.enemy.maxHp = 100000; if (hand) c.hand = hand.map(f => ({f, lock: false})); return c; };
@@ -1851,3 +1853,53 @@ test('12.74.0 après les 3 premières runs : 1 Relance par tour, monstres plus s
   assert.equal(Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), vet: 1}, 'loup', 1, {flat: true}).rolls, soft.rolls);
 });
 
+
+/* ---------- 12.78.0 : sac de dés ---------- */
+test('12.78.0 sac de dés : une run neuve a 8 dés, on en pige 5 par tour, les dés joués vont à la défausse et la pioche vide se remélange', () => {
+  assert.deepEqual([Dice.DICE, Dice.BAG, Dice.BAG_MIN, Dice.BAG_MAX], [5, 8, 5, 12]);
+  const r = {...Engine.newRun({seed: 7, player: player()}), easy: 1};
+  assert.deepEqual([r.dice.length, r.mats.length, Dice.valid(r.dice)], [8, 8, true]);
+  let c = Engine.startCombat(r, 'golem', 1, {flat: true}); c.enemy.hp = c.enemy.maxHp = 1e6;
+  assert.deepEqual([c.bag.length, c.pile.length, c.disc.length, c.slots.length], [8, 3, 0, 5], 'la 1re main est pigée dès le début du combat');
+  const seen = [];
+  for (let turn = 0; turn < 8; turn++) {
+    assert.equal(c.hand.length, 5); assert.equal(c.dice.length, 5); assert.equal(c.slots.length, 5);
+    assert.equal(new Set(c.slots).size, 5, 'jamais deux fois le même dé dans une main');
+    assert.deepEqual(c.slots, [...c.slots].sort((a, b) => a - b), 'rangés dans l’ordre du sac');
+    assert.equal(c.pile.length + c.disc.length + c.slots.length, 8, 'aucun dé perdu ni doublé');
+    seen.push(c.slots.join(''));
+    const out = Engine.act(c, {type: 'volley'}); assert.ok(out.events.some(e => e.t === 'draw'), 'la pige est annoncée'); c = out.state;
+  }
+  /* 8 dés, 5 par tour : au 2e tour il en reste 3, la défausse revient */
+  const first = seen[0].split('').map(Number), second = seen[1].split('').map(Number), rest = [0, 1, 2, 3, 4, 5, 6, 7].filter(k => !first.includes(k));
+  assert.ok(rest.every(k => second.includes(k)), 'les 3 dés pas encore vus sortent au 2e tour');
+  assert.ok(new Set(seen).size > 2, 'les mains changent d’un tour à l’autre');
+});
+
+test('12.78.0 sac de dés : Matériaux et Sceaux suivent leur dé, et ce qui change en combat revient dans la run', () => {
+  let r = {...Engine.newRun({seed: 7, player: player()}), easy: 1};
+  r = Engine.setFaceMat(r, 6, 2, 'acier'); r = Engine.setFaceSeal(r, 7, 0, 'or');
+  assert.equal(Engine.setFaceMat(r, 8, 0, 'acier'), null, 'pas de 9e dé');
+  r = {...r, dice: Dice.setFace(r.dice, 6, 2, 'epee2')};
+  let c = Engine.startCombat(r, 'golem', 1, {flat: true}); c.enemy.hp = c.enemy.maxHp = 1e6;
+  for (let turn = 0, found = 0; turn < 6 && found < 2; turn++) {
+    const k6 = c.slots.indexOf(6), k7 = c.slots.indexOf(7);
+    if (k6 >= 0) { assert.equal(c.fmats[k6][2], 'acier'); assert.equal(c.dice[k6][2], 'epee2'); found++; }
+    if (k7 >= 0) assert.equal(c.fseals[k7][0], 'or');
+    c.slots.forEach((i, k) => { if (i !== 6) assert.ok(!c.fmats[k].some(Boolean), 'les autres dés n’ont rien'); });
+    c = Engine.act(c, {type: 'volley'}).state;
+  }
+  /* un Matériau posé en combat sur un dé en jeu est gardé à la fin, sur le bon dé du sac */
+  const k = 0, bagIdx = c.slots[k]; c.fmats[k][4] = 'verre'; c.over = 'win';
+  const after = Engine.finishCombat(r, c);
+  assert.equal(after.fmats.length, 8); assert.equal(after.fmats[bagIdx][4], 'verre'); assert.equal(after.fmats[6][2], 'acier'); assert.equal(after.fseals[7][0], 'or');
+  assert.equal(after.dice.length, 8);
+});
+
+test('12.78.0 une run d’avant le sac (5 dés) se joue comme avant : pas de pige, les 5 dés à chaque tour', () => {
+  const c0 = Engine.startCombat(run(), 'golem', 1, {flat: true});
+  assert.equal(c0.bag, undefined); assert.equal(c0.dice.length, 5);
+  const out = Engine.act({...c0, hand: ['epee', 'epee', 'or', 'or', 'bouclier'].map(f => ({f, lock: false}))}, {type: 'volley'});
+  assert.ok(!out.events.some(e => e.t === 'draw' || e.t === 'reshuffle'));
+  assert.equal(out.state.dice.length, 5);
+});

@@ -68,7 +68,7 @@ async function main() {
     await page.waitForFunction(() => S.rogue.combat && S.rogue.combat.raid11 && S.rogue.combat.raid11.boss, null, {timeout: 10000});
     assert.match(await page.locator('#rogue .dnjtop').innerText(), /Boss de raid · Tour 1\/3/);
     for (let k = 0; k < 40 && await page.evaluate(() => !!(S.rogue.combat && S.rogue.combat.raid11)); k++) {
-      await page.evaluate(() => { const c = S.rogue.combat; if (!c || !c.raid11) return; if (c.over || c.turn > 3) return; RogueUI._act({type: c.hand && c.hand.length ? 'volley' : 'endTurn'}); });
+      await page.evaluate(() => { const c = S.rogue.combat; if (!c || !c.raid11) return; if (c.over || c.turn > 3) return; c.enemy.guard = 0; /* 12.78.0 : la Garde du boss ne doit pas décider du test (mains tirées au hasard) */ RogueUI._act({type: c.hand && c.hand.length ? 'volley' : 'endTurn'}); });
       await page.waitForTimeout(250);
       await page.evaluate(() => { const c = S.rogue.combat; if (c && c.raid11 && !c.over && c.turn <= 3 && !document.querySelector('#rogue.busy')) RogueUI._act({type: 'endTurn'}); });
       await page.waitForTimeout(250);

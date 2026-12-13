@@ -140,8 +140,8 @@ function fight(run, enemy, floor, guardian, stat, bucketOf) {
 const free = run => run.runes.some(x => !x);
 /* v12.9 : faces visées par le joueur simulé. Épées d'abord. */
 const allFaces = r => r.dice.flatMap((d, die) => d.map((f, side) => ({die, side, f})));
-const freeFaces = (r, n) => { const g = Dice.grid(r.fmats, Dice.MATS), free = allFaces(r).filter(x => !g[x.die][x.side] && !(r.mats || [])[x.die]); return [...free.filter(x => Dice.FACES[x.f].kind === 'E'), ...free.filter(x => Dice.FACES[x.f].kind !== 'E')].slice(0, n).map(({die, side}) => ({die, side})); };
-const sealFree = r => { const g = Dice.grid(r.fseals, Dice.SEALS), x = allFaces(r).find(x => !g[x.die][x.side] && Dice.FACES[x.f].kind === 'E'); return x ? {die: x.die, side: x.side} : null; };
+const freeFaces = (r, n) => { const g = Dice.grid(r.fmats, Dice.MATS, r.dice.length), free = allFaces(r).filter(x => !g[x.die][x.side] && !(r.mats || [])[x.die]); return [...free.filter(x => Dice.FACES[x.f].kind === 'E'), ...free.filter(x => Dice.FACES[x.f].kind !== 'E')].slice(0, n).map(({die, side}) => ({die, side})); };
+const sealFree = r => { const g = Dice.grid(r.fseals, Dice.SEALS, r.dice.length), x = allFaces(r).find(x => !g[x.die][x.side] && Dice.FACES[x.f].kind === 'E'); return x ? {die: x.die, side: x.side} : null; };
 const faceOf = (r, test) => { const x = allFaces(r).find(x => test(x.f)); return x ? {die: x.die, side: x.side} : null; };
 function shopRun(run, kind, stat) {
   let {run: r, shop} = Engine.openShop(run, POOL, kind);
@@ -169,7 +169,7 @@ function shopRun(run, kind, stat) {
     if (shop.booster && !shop.booster.sold && shop.booster.price <= r.gold) {
       const pick = ['sanglante', 'epee2', 'joker', 'berserk', 'surcharge2', 'croissance'].map(f => shop.booster.faces.indexOf(f)).find(i => i >= 0);
       const k = pick >= 0 ? pick : 0; let die = -1, side = -1;
-      for (let d = 0; d < Dice.DICE && die < 0; d++) { const s = r.dice[d].findIndex(f => f === 'or' || f === 'bouclier'); if (s >= 0) { die = d; side = s; } }
+      for (let d = 0; d < r.dice.length && die < 0; d++) { const s = r.dice[d].findIndex(f => f === 'or' || f === 'bouclier'); if (s >= 0) { die = d; side = s; } }
       if (die >= 0 && tryBuy(() => Engine.shopBuyBooster(r, shop, k, die, side))) { did = true; stat.diceBuys++; continue; }
     }
     /* 4. Relique */
