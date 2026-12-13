@@ -92,6 +92,9 @@ function playTurn(c) {
     break;
   }
   if (c.over) return c;
+  /* 12.77.0 : jauge pleine, le joueur lance sa Compétence au début du tour (avant ses dés) */
+  while (!c.over && Engine.available(c).cast) { const out = Engine.act(c, {type: 'cast'}); if (out.error) break; c = out.state; }
+  if (c.over) return c;
   let used = 0;
   /* Pyromancien de Cendre : chaque Relance coûte des PV, le joueur n'en fait qu'une, et aucune s'il est bas */
   const scorch = !c.sealBreak && (Engine.ENEMIES[c.enemy.id] || {}).scorch;

@@ -131,3 +131,13 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - 12.76.1 : la phrase s'écrit lettre par lettre (`quipTalk`, 34 ms par lettre, une fois par fin de run) avec une syllabe sonore toutes les 3 lettres (`RogueSfx.play('talk', hauteur)`), sans baisser la musique. Chaque personnage a sa hauteur de voix (`data-pitch`, tirée de son nom). Rien d'animé si le téléphone demande moins de mouvement ; muet si « Sons du jeu » est coupé.
 - 12.76.2 : la face Surcharge (éclair) est enfin expliquée : ligne dans l'aide « Tour », étiquette « Dégâts +N % » dans le plan du Lancer (un rappel « encore 1 : Compétence » a été essayé puis retiré : il ajoutait une ligne et écrasait le portrait de l'ennemi sur 390 × 844), et icône d'épée sous le dé. Aucun chiffre changé (`TUNE.dice.over` .25, `overCrit` .1, `skillAt` 2).
 
+## 12.77.0 : la face Surcharge devient la face Éclair (jauge de Compétence)
+Demande du propriétaire (« on sait pas c'est quoi, et c'est vraiment utile ? », puis « regarde les jeux de dés roguelike »). Modèle : le mana de Slice & Dice (se garde), le Limit Break de Dicey Dungeons (se charge en encaissant, lancé au bon moment).
+- Clés internes inchangées (`surcharge`, `surcharge2`, kind `S`) ; nom affiché : Éclair / Bolt (« Charge » est déjà pris par la charge d'équipement).
+- Un Éclair joué ne donne plus +25 % de dégâts ni +10 % de critique : il ajoute `x × combinaison` à `c.charge` (`charge()` dans `rogue-engine.js`, événement `charge`). La Rune Étincelle garde ses Éclairs sortis en Relance (`c.spark`) pour la jauge. La faille d'Ignis (`molten`) reste : `vol.dmg` ne porte plus qu'elle.
+- La jauge vit dans le combat (pas d'une salle à l'autre), plafond `TUNE.dice.chargeMax` 6. Perdre `hurtAt` 10 % de ses PV max ou plus en un tour ennemi donne `hurtCharge` 1.
+- La Compétence ne part plus toute seule : action `cast` (`available().cast`, `charge`, `chargeNeed`), jauge à `skillAt` 3, avant le Lancer, sans coûter ni dé ni Relance. Interface : bouton étoile `.dnjskill` entre Relancer et Lancer la barre (`skillSync` pendant l'animation).
+- Mesures (bots, qui lancent la Compétence dès qu'elle est prête) : banc sans Rune, expert, mort à l'étage 1/2/3/4 : 8/26/42/22 % (avant : 4/20/43/29). Garde-fou « Élites et Boss battables » : 568/630 combats gagnés à 3 (579 avant ; 581 à 2). Le Dévoreur de Runes, qui éteint les Runes, perdait trop : 400 → 380 PV. Runs complètes simulées : 0 à 3,5 % (2 à 7 % avant).
+- Écarté : garder un bonus de dégâts immédiat (le propriétaire a choisi la version sans rien de caché) ; jauge à 2 (aussi facile qu'avant pour un bot, donc plus facile pour un humain qui choisit son moment).
+- Le raid (3 tours) utilise la même règle : une Compétence y demande 3 Éclairs ou des coups encaissés.
+

@@ -53,8 +53,9 @@ test('Étincelle : une face Or ou Surcharge sortie pendant une Relance donne son
   over = Engine.act(over, {type: 'reroll'}).state;
   assert.deepEqual(over.hand.map(h => h.f), ['epee', 'epee', 'epee', 'bouclier', 'bouclier']);
   const a = launch(over), b = launch(deal(duel(mk(['etincelle'])), ['epee', 'epee', 'epee', 'bouclier', 'bouclier']));
-  assert.ok(a.events.some(e => e.t === 'over' && e.spark && e.dmg === 50));
-  assert.equal(Math.round(hits(a)[0].base / hits(b)[0].base * 100) / 100, 1.5, '2 Surcharges : +50 % de dégâts');
+  assert.ok(a.events.some(e => e.t === 'charge' && e.amount === 2 && e.total === 2));
+  assert.equal(hits(a)[0].base, hits(b)[0].base, '12.77.0 : plus de dégâts en plus, les 2 éclairs remplissent la jauge');
+  assert.equal(a.state.charge, 2); assert.equal(b.state.charge || 0, 0);
   assert.equal(a.state.spark, 0, 'consommée par le Lancer');
   /* version + : ×1,5 */
   const plus = deal(duel(mk([{id: 'etincelle', plus: true}])), ['epee', 'epee', 'epee', 'bouclier', 'bouclier']); plus.dice[4] = Array(6).fill('or'); plus.rolls = 1; for (const k of [0, 1, 2, 3]) plus.hand[k].lock = true;

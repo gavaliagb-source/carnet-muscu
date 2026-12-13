@@ -258,10 +258,14 @@ async function main() {
     const pv = await page.evaluate(() => RogueEngine.preview(S.rogue.combat));
     await setHand(['epee', 'bouclier', 'or', 'poison', 'surcharge']);
     const planTxt = await page.locator('#rogue .dnjplan').innerText();
-    assert.ok(planTxt.includes('1 × ' + Math.round(pv.dice.sword * (1 + pv.dice.over / 100))), 'la volée annonce les dégâts de ses Épées : ' + planTxt);
+    assert.ok(planTxt.includes('1 × ' + pv.dice.sword) && /Compétence \+1/.test(planTxt), 'la volée annonce les dégâts de ses Épées : ' + planTxt);
     assert.ok(planTxt.includes('+' + pv.dice.shield), 'et le Bouclier de ses Boucliers');
     await setHand(['surcharge', 'surcharge', 'or', 'poison', 'bouclier']);
-    assert.ok(/Éveil/.test(await page.locator('#rogue .dnjplan').innerText()), '2 Surcharges : la Compétence de classe est annoncée');
+    assert.ok(/Compétence \+2,5/.test(await page.locator('#rogue .dnjplan').innerText()), '12.77.0 : une Paire d’Éclairs remplit la jauge de 2,5');
+    assert.deepEqual(await page.evaluate(() => { const b = document.querySelector('#rogue .dnjskill'); return [b.innerText.trim(), b.classList.contains('ready')]; }), ['0/3', false], 'la jauge de Compétence est entre Relancer et Lancer la barre');
+    await page.evaluate(() => { S.rogue.combat.charge = 3; RogueUI.draw(); });
+    assert.deepEqual(await page.evaluate(() => { const b = document.querySelector('#rogue .dnjskill'); return [b.innerText.trim(), b.classList.contains('ready')]; }), ['3/3', true], 'jauge pleine : le bouton s’allume');
+    await page.evaluate(() => { S.rogue.combat.charge = 0; RogueUI.draw(); });
     assert.ok(/Entaille/.test(await page.locator('#rogue .dnjwline').innerText()), 'l’état de l’arme est affiché sous les dés');
     const barsAt = () => page.evaluate(() => ['[data-rg-ehp]', '[data-rg-php]', '.dnjintent', '.dnjdicebox'].map(q => { const b = document.querySelector('#rogue ' + q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; }));
     const barsBefore = await barsAt();
@@ -1069,12 +1073,12 @@ async function main() {
     await setHand(['epee', 'epee', 'bouclier', 'surcharge', 'or']);
     assert.equal(await page.locator('#rogue .dnjdval').count(), 0, 'pas de badge tant que rien n’est verrouillé');
     for (const k of [0, 2, 3, 4]) await page.locator('#rogue .dnjdie').nth(k).click();
-    const vals = await page.evaluate(() => { const pv = RogueEngine.preview(S.rogue.combat).dice, T = RogueEngine.TUNE.dice; return {got: [...document.querySelectorAll('#rogue .dnjdie')].map(n => (n.querySelector('.dnjdval') || {textContent: ''}).textContent.trim()), sword: String(Math.round(pv.sword * 1.25 * (1 + T.over))), shield: '+' + pv.shield, over: '+' + Math.round(T.over * 100) + ' %', gold: '+' + T.gold}; });
+    const vals = await page.evaluate(() => { const pv = RogueEngine.preview(S.rogue.combat).dice, T = RogueEngine.TUNE.dice; return {got: [...document.querySelectorAll('#rogue .dnjdie')].map(n => (n.querySelector('.dnjdval') || {textContent: ''}).textContent.trim()), sword: String(Math.round(pv.sword * 1.25)), shield: '+' + pv.shield, over: '+1', gold: '+' + T.gold}; });
     assert.deepEqual(vals.got, [vals.sword, '', vals.shield, vals.over, vals.gold], 'chaque dé verrouillé affiche sa valeur, avec la Paire d’Épées et la Surcharge');
     assert.ok(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdval')].every(n => { const r = n.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.height <= 24; })), 'badges discrets et dans l’écran : ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#rogue .dnjdval')].map(n => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.height)]; }))));
     /* la valeur suit la combinaison en direct : en verrouillant la 2e Épée, rien ne change ; en changeant la main, la Paire disparaît */
     await page.evaluate(() => { S.rogue.combat.hand[1].f = 'poison'; RogueUI.draw(); });
-    assert.equal(await page.evaluate(() => document.querySelector('#rogue .dnjdie .dnjdval').textContent.trim()), await page.evaluate(() => String(Math.round(RogueEngine.preview(S.rogue.combat).dice.sword * (1 + RogueEngine.TUNE.dice.over)))), 'sans la Paire, l’Épée verrouillée revient à sa valeur simple');
+    assert.equal(await page.evaluate(() => document.querySelector('#rogue .dnjdie .dnjdval').textContent.trim()), await page.evaluate(() => String(Math.round(RogueEngine.preview(S.rogue.combat).dice.sword))), 'sans la Paire, l’Épée verrouillée revient à sa valeur simple');
     /* Reliques en médaillons ronds, Runes en tablettes carrées */
     const shapes = await page.evaluate(() => { const rel = getComputedStyle(document.querySelector('#rogue .dnjbelt .dnjrel')), rune = getComputedStyle(document.querySelector('#rogue .dnjslots .dnjrune')); return [rel.borderTopLeftRadius, parseFloat(rune.borderTopLeftRadius) < 20]; });
     assert.deepEqual(shapes, ['50%', true]);
@@ -1195,13 +1199,13 @@ async function main() {
     assert.equal(new Set(frames.slice(0, 3).map(f => f[1])).size, 3, 'trois cadres différents');
     assert.equal(frames[4][1], '', 'un dé sans Matériau n’a pas de cadre');
     /* Dé Lourd : verrouillé d'office, il affiche sa valeur tout de suite et ne se déverrouille pas */
-    assert.deepEqual(await page.evaluate(() => { const d = document.querySelectorAll('#rogue .dnjdie')[2], c = S.rogue.combat, v = RogueEngine.preview(c).dice; return [d.classList.contains('lock'), +d.querySelector('.dnjdval').textContent.replace(/\D/g, '') === Math.round(v.sword * 1.5 * 1.25 * 1.25)]; }), [true, true], 'Lourd : +50 % dans le badge (Paire d’Épées et Surcharge comprises)');
+    assert.deepEqual(await page.evaluate(() => { const d = document.querySelectorAll('#rogue .dnjdie')[2], c = S.rogue.combat, v = RogueEngine.preview(c).dice; return [d.classList.contains('lock'), +d.querySelector('.dnjdval').textContent.replace(/\D/g, '') === Math.round(v.sword * 1.5 * 1.25)]; }), [true, true], 'Lourd : +50 % dans le badge (Paire d’Épées comprise)');
     await page.click('#rogue [data-rg="die"][data-k="2"]');
     assert.equal(await page.evaluate(() => S.rogue.combat.hand[2].lock), true);
     /* Verre et Acier : le badge du dé verrouillé change tout de suite */
     await page.click('#rogue [data-rg="die"][data-k="0"]'); await page.click('#rogue [data-rg="die"][data-k="1"]'); await page.click('#rogue [data-rg="die"][data-k="3"]');
     assert.deepEqual(await page.evaluate(() => { const c = S.rogue.combat, v = RogueEngine.preview(c).dice, val = k => document.querySelectorAll('#rogue .dnjdie')[k].querySelector('.dnjdval').textContent.replace(/\s/g, '');
-      return [val(0) === String(Math.round(v.sword * 2 * 1.25 * 1.25)), val(1) === '+' + (v.shield + v.steel), val(3) === '+3+' + v.steel, document.querySelector('#rogue .dnjplan').textContent.includes('+' + (v.shield + 2 * v.steel))]; }), [true, true, true, true], 'Verre ×2, Acier +15 Bouclier sur chaque dé verrouillé, et le total suit');
+      return [val(0) === String(Math.round(v.sword * 2 * 1.25)), val(1) === '+' + (v.shield + v.steel), val(3) === '+3+' + v.steel, document.querySelector('#rogue .dnjplan').textContent.includes('+' + (v.shield + 2 * v.steel))]; }), [true, true, true, true], 'Verre ×2, Acier +15 Bouclier sur chaque dé verrouillé, et le total suit');
     /* lisibles avec un sabotage, sur les deux tailles d'écran : rien ne se chevauche sur le dé, rien ne déborde */
     for (const [w, h] of [[390, 844], [360, 640]]) {
       await page.setViewportSize({width: w, height: h});

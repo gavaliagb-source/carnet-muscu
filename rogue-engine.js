@@ -31,12 +31,13 @@ const RogueEngine = (() => {
     /* Fureur : une Élite ou un Boss frappe 15 % plus fort à chaque tour après le 5e (combats plus courts), et 2 tours plus tard le Bouclier commence à céder. */
     fury: .15, furyFrom: 5, furyMob: 3, furyPierce: .05, furyPierceMax: .5, furyPierceDelay: 2, bastionCap: 1,
     /* Dés Runiques (v11). sword, shield : ce que vaut une face par rapport à une Attaque de base ou une Parade entière.
-       over, overCrit : bonus d'une Surcharge pour le tour. poison : part des dégâts de base posée en Poison, poisonKeep : ce qu'il en reste après chaque fin de tour (1 : il ne baisse pas).
-       gold : Or d'une face Or. spikes : dégâts renvoyés par un Bouclier Épineux. skillAt : nombre de Surcharges qui déclenche la Compétence de classe. */
+       12.77.0 : la face Surcharge (éclair) est devenue la face Charge : chaque éclair joué remplit la jauge de Compétence (c.charge), qui reste d'un tour à l'autre pendant le combat ;
+       skillAt : charges pour une Compétence, chargeMax : plafond de la jauge, hurtAt : part des PV max perdue en un tour ennemi qui donne hurtCharge charge(s). poison : part des dégâts de base posée en Poison, poisonKeep : ce qu'il en reste après chaque fin de tour (1 : il ne baisse pas).
+       gold : Or d'une face Or. spikes : dégâts renvoyés par un Bouclier Épineux. */
     /* v12.5 : courbe de fin de run (5 emplacements de Runes et synergies). Étages 1 à 3 : PV de la v12.4. Ensuite, les PV montent plus vite :
        ×(1 + k × (étage − 3)^pow) selon le rang [k, pow] : bien plus raide pour les Élites et le Gardien. Au-delà du Boss (l'Abîme), c'est la croissance de RogueMap.scale qui prend le relais. */
     late: {from: 3, mob: [.55, 1.3], elite: [.35, 1], boss: [.08, 1.3]},
-    dice: {sword: .5, shield: .45, over: .25, overCrit: .1, poison: .5, poisonKeep: 1, gold: 3, spikes: .5, skillAt: 2,
+    dice: {sword: .5, shield: .45, poison: .5, poisonKeep: 1, gold: 3, spikes: .5, skillAt: 3, chargeMax: 6, hurtAt: .1, hurtCharge: 1,
       /* v12.8 : Emballement. Dans un même Lancer de barre, chaque coup après le premier frappe 12 % plus fort que le précédent, et ça se cumule
          (×1,12, ×1,25, ×1,40…). Trois Épées y gagnent peu ; une cascade de redéclenchements s'envole. */
       chain: .12}};
@@ -249,14 +250,14 @@ const RogueEngine = (() => {
      d'où +10 % par Potion, Poison ×2,5 et +75 Or. Le Forgeron montait à 73 % : −10 % de PV max. */
   const DECKS = {
     aventurier: {name: ['Aventurier', 'Adventurer'], tag: ['Polyvalent', 'Versatile'], picks: 1,
-      desc: ['Le butin de Rune d’une Élite ou d’un Gardien te laisse choisir entre 2 Runes, et chaque Booster de Faces a 1 choix de plus. Aucune Rune au départ, une Potion de soin. Dés classiques : 2 Épées, 2 Boucliers, 1 Surcharge, 1 Or.', 'The Rune reward of an Elite or a Guardian lets you pick between 2 Runes, and every Face Booster has 1 more choice. No Rune at the start, one Healing potion. Classic dice: 2 Swords, 2 Shields, 1 Overload, 1 Gold.']},
+      desc: ['Le butin de Rune d’une Élite ou d’un Gardien te laisse choisir entre 2 Runes, et chaque Booster de Faces a 1 choix de plus. Aucune Rune au départ, une Potion de soin. Dés classiques : 2 Épées, 2 Boucliers, 1 Éclair, 1 Or.', 'The Rune reward of an Elite or a Guardian lets you pick between 2 Runes, and every Face Booster has 1 more choice. No Rune at the start, one Healing potion. Classic dice: 2 Swords, 2 Shields, 1 Bolt, 1 Gold.']},
     /* v12.14.1 : +25 Or au départ (Chasseur) et 110 Or au lieu de 75 (Parieur), pour compenser la fin des Runes après les combats normaux (450 runs chacun : 54 → 60 % et 51 → 58 %) */
     chasseur: {name: ['Chasseur', 'Hunter'], tag: ['Critiques', 'Crits'], rune: 'oeil', crit: .05, critRoll: 1, gold: 25,
-      desc: ['Rune Œil de Faucon, +25 Or au départ et +5 % de chance de critique. À ton 1er coup critique de chaque combat : +1 Relance (au tour suivant si ton tour est fini). Ses dés ont 2 Surcharges, mais un seul Bouclier.', 'Hawkeye Rune, +25 Gold at the start and +5% critical chance. On your 1st critical hit of each fight: +1 Reroll (next turn if your turn is over). Its dice have 2 Overloads but a single Shield.']},
+      desc: ['Rune Œil de Faucon, +25 Or au départ et +5 % de chance de critique. À ton 1er coup critique de chaque combat : +1 Relance (au tour suivant si ton tour est fini). Ses dés ont 2 Éclairs, mais un seul Bouclier.', 'Hawkeye Rune, +25 Gold at the start and +5% critical chance. On your 1st critical hit of each fight: +1 Reroll (next turn if your turn is over). Its dice have 2 Bolts but a single Shield.']},
     alchimiste: {name: ['Alchimiste', 'Alchemist'], tag: ['Poison', 'Poison'], potions: ['soin', 'soin'], brew: .1, poison: 2.5,
       desc: ['Chaque Potion bue donne +10 % de dégâts pour toute la run, et ton Poison fait ×2,5 dégâts. 2 Potions de soin au départ. Ses dés ont 2 faces Poison à la place d’une Épée et de l’Or.', 'Every Potion you drink gives +10% damage for the whole run, and your Poison deals ×2.5 damage. 2 Healing potions at the start. Its dice have 2 Poison faces instead of one Sword and the Gold.']},
     marchand: {name: ['Marchand', 'Merchant'], tag: ['Économie', 'Economy'], gold: 50, reroll: 1, hp: -.1,
-      desc: ['+50 Or au départ et une première relance gratuite dans chaque Boutique. Ses dés ont 2 faces Or, sans Surcharge. −10 % de PV max.', '+50 Gold at the start and a free first reroll in every Shop. Its dice have 2 Gold faces and no Overload. −10% max HP.']},
+      desc: ['+50 Or au départ et une première relance gratuite dans chaque Boutique. Ses dés ont 2 faces Or, sans Éclair. −10 % de PV max.', '+50 Gold at the start and a free first reroll in every Shop. Its dice have 2 Gold faces and no Bolt. −10% max HP.']},
     forgeron: {name: ['Forgeron', 'Blacksmith'], tag: ['Dés trempés', 'Tempered dice'], unlock: 2, forged: ['acier', 'acier', 'verre', 'verre', null, null], craft: .7, hp: -.1,
       desc: ['Ton 1er dé est déjà trempé : 2 faces en Acier, 2 faces en Verre. Les Trempes de Dé et les Sceaux de face coûtent 30 % moins cher en Boutique. −10 % de PV max.', 'Your 1st die is already tempered: 2 Steel faces, 2 Glass faces. Die Tempering and Face Seals cost 30% less in the Shop. −10% max HP.']},
     occultiste: {name: ['Occultiste', 'Occultist'], tag: ['Arcanes', 'Arcana'], unlock: 3, arcSlots: 1, arcStart: 1, arcMore: 2,
@@ -302,7 +303,7 @@ const RogueEngine = (() => {
       passive: {name: ['Fioles', 'Vials'], desc: ['Il t’affaiblit (−25 % de dégâts pendant 2 tours), puis se soigne de 12 % de ses PV un tour sur trois.', 'It weakens you (−25% damage for 2 turns), then heals 12% of its HP every third turn.']}},
     givrefer: {name: ['Seigneur Givre-Fer', 'Lord Frost-Iron'], tier: 'boss', hp: 300, enrage: 1.3, freeze: 2, intent: t => cycle(t, [{dmg: 16}, {guard: 25, dmg: 8}, {dmg: 12, hits: 2}]),
       passive: {name: ['Gel', 'Frost'], desc: ['Tous les 2 tours, il gèle au hasard un de tes 5 dés pendant 1 tour : impossible de le relancer. Sous 50 % de PV, il frappe 30 % plus fort.', 'Every 2 turns, it freezes one of your 5 dice at random for 1 turn: it cannot be rerolled. Under 50% HP, it hits 30% harder.']}},
-    devoreur: {name: ['Dévoreur de Runes', 'Rune devourer'], tier: 'boss', hp: 400, intent: t => cycle(t, [{dmg: 14}, {dmg: 8, bleed: 4}, {devour: true, dmg: 11}]),
+    devoreur: {name: ['Dévoreur de Runes', 'Rune devourer'], tier: 'boss', hp: 380, intent: t => cycle(t, [{dmg: 14}, {dmg: 8, bleed: 4}, {devour: true, dmg: 11}]),
       passive: {name: ['Dévoration', 'Devouring'], desc: ['Tous les 3 tours, il éteint ta Rune la plus à gauche pendant 1 tour. Il l’annonce un tour avant : glisse une Rune moins utile à gauche.', 'Every 3 turns, it switches off your leftmost Rune for 1 turn. It warns you a turn ahead: drag a less useful Rune to the left.']}},
     colosse: {name: ['Colosse de la Forge', 'Forge colossus'], tier: 'boss', hp: 380, keepGuard: true, breakStun: true, startGuard: 22, intent: t => cycle(t, [{guard: 16, dmg: 13}, {guard: 16, dmg: 13}, {guard: 16, dmg: 13}, {guard: 16, dmg: 26}]),
       passive: {name: ['Armure de forge', 'Forge armour'], desc: ['Il gagne de la Garde à chaque tour et la garde. Si tu brises toute sa Garde, il est étourdi : il subit ×2 dégâts jusqu’à la fin de ton tour et saute son attaque.', 'It gains Guard every turn and keeps it. If you break all its Guard, it is stunned: it takes ×2 damage until the end of your turn and skips its attack.']}},
@@ -325,7 +326,7 @@ const RogueEngine = (() => {
     pyromancien: {name: ['Pyromancien de Cendre', 'Ash pyromancer'], tier: 'mob', hp: 80, art: 'enemy_forge_pyromancien', biome: 'forge', scorch: .05, intent: t => cycle(t, [{dmg: 8}, {dmg: 10}, {guard: 8, dmg: 8}]),
       passive: {name: ['Brûlure', 'Scorch'], desc: ['Chaque Relance que tu utilises te coûte 5 % de tes PV max. Garde ce que tu as, ou tue-le vite.', 'Every Reroll you use costs you 5% of your max HP. Keep what you have, or kill it fast.']}},
     ignis: {name: ['Maître-Fondeur Ignis', 'Master Smelter Ignis'], tier: 'boss', hp: 300, art: 'boss_forge_ignis', biome: 'forge', forgeCrit: .15, forgeCap: .45, molten: 1.2, intent: t => cycle(t, [{dmg: 14}, {dmg: 9, hits: 2}, {guard: 18, dmg: 9}, {dmg: 20}]),
-      passive: {name: ['Métal en fusion', 'Molten metal'], desc: ['Chaque tour où tu fais un critique, il gagne +15 % de dégâts pour le reste du combat (+45 % au plus), mais ton prochain Lancer avec une Surcharge lui fait +20 % de dégâts.', 'Each turn you land a crit, it gains +15% damage for the rest of the fight (+45% at most), but your next Launch with an Overload deals +20% damage to it.']}},
+      passive: {name: ['Métal en fusion', 'Molten metal'], desc: ['Chaque tour où tu fais un critique, il gagne +15 % de dégâts pour le reste du combat (+45 % au plus), mais ton prochain Lancer avec un Éclair lui fait +20 % de dégâts.', 'Each turn you land a crit, it gains +15% damage for the rest of the fight (+45% at most), but your next Launch with a Bolt deals +20% damage to it.']}},
     golem_laitier: {name: ['Golem de Laitier', 'Slag golem'], tier: 'mob', hp: 102, art: 'enemy_forge_golem', biome: 'forge', ramp: .15, intent: t => cycle(t, [{dmg: 9}, {dmg: 9}, {guard: 12, dmg: 7}]),
       passive: {name: ['Coulée', 'Molten flow'], desc: ['Il chauffe : ses coups font +15 % de dégâts à chaque tour qui passe. Ne fais pas durer le combat.', 'It heats up: its hits deal +15% damage with every passing turn. Do not let the fight drag on.']}},
     forgeron: {name: ['Forgeron des Cendres', 'Ash smith'], tier: 'elite', hp: 210, art: 'enemy_forge_forgeron', biome: 'forge', intent: t => cycle(t, [{temper: .25, guard: 22}, {dmg: 15}, {dmg: 15}]),
@@ -887,6 +888,7 @@ const RogueEngine = (() => {
     return {basic: open && c.ap >= cost(c, 'basic') && free('basic'), parry: open && c.ap >= cost(c, 'parry') && free('parry'), skill: open && c.ap >= cost(c, 'skill') && free('skill'), weapon: open && c.ap >= cost(c, 'weapon') && c.turn >= c.weaponReadyTurn && free('weapon'),
       weaponIn: Math.max(0, c.weaponReadyTurn - c.turn), frozen: c.frozen == null ? null : c.frozen, endTurn: open, reorder: open && !c.locked, locked: !!c.locked,
       rolls: c.rolls || 0, rollsMax: Math.max(Dice.ROLLS - (c.vet ? TUNE.vetRoll : 0), c.rollsMax || 0), reroll: open && (c.rolls || 0) > 0 && (c.hand || []).some((h, k) => rollable(c, k)), volley: open && (c.hand || []).length === Dice.DICE,
+      charge: c.charge || 0, chargeNeed: TUNE.dice.skillAt, cast: open && (c.hand || []).length === Dice.DICE && (c.charge || 0) >= TUNE.dice.skillAt,
       burnt: c.burnt == null ? null : c.burnt, cursed: c.cursed == null ? null : c.cursed, burn: c.burnt == null ? 0 : burnDmg(c),
       force: open && !(c.rolls > 0) && (c.forced || 0) < FORCE.max && c.player.hp > forceCost(c) && (c.hand || []).some((h, k) => rollable(c, k)), forceCost: forceCost(c), forceLeft: Math.max(0, FORCE.max - (c.forced || 0))};
   }
@@ -911,6 +913,11 @@ const RogueEngine = (() => {
     c.parriedOnce = true; c.player.chill = false;
     if (c.player.poison) { c.player.poison = false; ev.push({t: 'cure'}); }
     ev.push({t: 'shield', amount: gain, total: c.player.shield, steps: res.steps});
+  }
+  /* 12.77.0 : jauge de Compétence. Elle se garde d'un tour à l'autre et se vide de skillAt à chaque Compétence lancée. */
+  function charge(c, ev, n, why) {
+    const T = TUNE.dice, before = c.charge || 0; c.charge = Math.min(T.chargeMax, Math.round((before + n) * 100) / 100);
+    if (c.charge > before) ev.push({t: 'charge', amount: Math.round((c.charge - before) * 100) / 100, total: c.charge, need: T.skillAt, ...(why ? {why} : {})});
   }
   function playSkill(c, ev) {
     const s = SKILLS[c.player.classKey], p = c.player;
@@ -1008,9 +1015,8 @@ const RogueEngine = (() => {
     const molten = S.length && c.enemy.molten && foeDef(c).molten ? foeDef(c).molten : 1; if (molten > 1) { c.enemy.molten = false; ev.push({t: 'molten', mult: molten}); }
     /* v12.15 : Étincelle (Surcharges sorties pendant les Relances), Prisme (types de faces joués), Réserve (Relances gardées), Embuscade (armée au tour d'avant) */
     const over = total(S) * m('S') + (c.spark || 0), variety = new Set(c.hand.map((h, i) => live(i) ? k.as[i] : null).filter(x => x && 'EBSPO'.includes(x))).size;
-    c.vol = {dmg: (1 + T.over * over) * molten, crit: k.crit, critPlus: T.overCrit * over, again: k.again, swords: E.length, combo: k.id, matFaces, same: !!k.id && k.id === c.prevCombo,
+    c.vol = {dmg: molten, crit: k.crit, critPlus: 0, again: k.again, swords: E.length, combo: k.id, matFaces, same: !!k.id && k.id === c.prevCombo,
       variety, left: Math.max(0, c.rolls || 0), ambush: !!c.ambush};
-    if (c.spark) ev.push({t: 'over', dmg: Math.round(T.over * c.spark * 100), crit: Math.round(T.overCrit * c.spark * 100), spark: true});
     c.spark = 0; c.ambush = false;
     if (dusk) { c.duskDone = true; ev.push({t: 'dusk', amount: dusk}); }
     if (k.eased) { const gain = Runes.sum(eff(c), 'boussole'); if (gain) { c.goldEarned += gain; ev.push({t: 'gold', amount: gain, compass: true}); } }
@@ -1031,8 +1037,8 @@ const RogueEngine = (() => {
     const twice = d => 1 + red(d.i);
     for (const d of B) { for (let r = 0; r < twice(d); r++) { playParry(c, ev, T.shield * d.x * mk(d)); if (d.thorns) c.spikes += Math.max(1, Math.round(c.player.baseDmg * T.spikes * m('B'))); }
       for (let r = 0; r < (live(d.i) ? dusk : 0); r++) playParry(c, ev, T.shield * d.x * mk(d) * TUNE.dusk); }
-    if (S.length) ev.push({t: 'over', dmg: Math.round((c.vol.dmg - 1) * 100), crit: Math.round(c.vol.critPlus * 100)});
-    if (S.length >= T.skillAt && !c.over) { ev.push({t: 'skill'}); playSkill(c, ev); }
+    /* 12.77.0 : les éclairs (et ceux gardés par la Rune Étincelle) remplissent la jauge ; la Compétence ne part plus toute seule (action « cast ») */
+    if (over > 0) charge(c, ev, over);
     /* v12.4 : quand un coup tue l'ennemi, les Épées qui restent sont quand même jouées « à blanc » (overkill) pour finir la cascade à l'écran.
        Elles tournent sur une copie : rien ne change dans l'état du combat, leurs coups portent overkill: true et la victoire est annoncée après. */
     const ghost = [];
@@ -1129,6 +1135,8 @@ const RogueEngine = (() => {
     }
     /* Éclat Mnémonique : dès le tour 2, une part du dernier Lancer du joueur lui revient */
     if (!c.over && def.mnemo && c.turn >= 2 && c.lastLaunch > 0) { const back = Math.max(1, Math.min(Math.round(c.lastLaunch * def.mnemo), Math.round(p.maxHp * def.mnemoCap))); ev.push({t: 'mnemo', dmg: back}); lost += hurtPlayer(c, ev, back, 'attack'); attacked += back; }
+    /* 12.77.0 : encaisser un gros tour ennemi remplit la jauge de Compétence */
+    if (!c.over && lost >= p.maxHp * TUNE.dice.hurtAt) charge(c, ev, TUNE.dice.hurtCharge, 'hurt');
     /* Pilleur : une fois par tour, si un coup a touché */
     if (!c.over && c.affix === 'pilleur' && lost > 0) { const take = Math.min(AFFIXES.pilleur.gold, Math.max(0, c.gold + c.goldEarned)); if (take > 0) { c.goldEarned -= take; c.stolen = (c.stolen || 0) + take; ev.push({t: 'loot', amount: take, total: c.stolen}); } }
     if (c.over) return;
@@ -1288,7 +1296,7 @@ const RogueEngine = (() => {
       { const spark = Runes.sum(eff(c), 'etincelle');
         if (spark) c.hand.forEach((h, k) => { const d = open[k] && Dice.FACES[h.f]; if (!d || (d.kind !== 'O' && d.kind !== 'S')) return; const x = d.x * Dice.matX(matOf(c, k)) * spark;
           if (d.kind === 'O') { const amount = Math.max(1, Math.round(TUNE.dice.gold * x)); c.goldEarned += amount; ev.push({t: 'gold', amount, spark: true, die: k}); }
-          else { c.spark = (c.spark || 0) + x; ev.push({t: 'spark', die: k, over: Math.round(TUNE.dice.over * x * 100)}); } }); }
+          else { c.spark = (c.spark || 0) + x; ev.push({t: 'spark', die: k, charge: x}); } }); }
       c.rolledTurn = true;
       /* Rune Épuration : la 1re Relance d'exactement 1 dé du combat rapporte de l'Or */
       if (!c.triDone && open.filter(Boolean).length === 1) { const gain = Runes.sum(eff(c), 'tri'); if (gain) { c.triDone = true; c.goldEarned += gain; ev.push({t: 'gold', amount: gain, refine: true}); } }
@@ -1307,6 +1315,13 @@ const RogueEngine = (() => {
       if (!can.volley) return refuse('hand');
       playVolley(c, ev);
       if (!c.over && !extraThrow(c, ev)) endTurn(c, ev);
+      return {state: c, events: ev};
+    }
+    /* 12.77.0 : lancer la Compétence, quand on veut pendant son tour, jauge pleine (elle ne coûte ni dé ni Relance) */
+    if (type === 'cast') {
+      if (!can.cast) return refuse('charge');
+      c.charge = Math.round((c.charge - TUNE.dice.skillAt) * 100) / 100; c.vol = null;
+      ev.push({t: 'skill', cast: true}); playSkill(c, ev);
       return {state: c, events: ev};
     }
     if (type === 'endTurn') { endTurn(c, ev); return {state: c, events: ev}; }
@@ -1508,7 +1523,7 @@ const RogueEngine = (() => {
     const b0 = p.baseDmg * (p.weak > 0 ? WEAK : 1) * (p.poison ? POISON : 1) * (has(c, 'pierre') ? RELICS.pierre.dmg : 1) * (p.runeDmg || 1) * climate(c), m = ML(c, 'skill');
     const shield = Math.round(Runes.evaluate(c.runes, {kind: 'shield', action: 'parry', base: p.parry * ML(c, 'parry') * (has(c, 'coeurtitan') ? RELICS.coeurtitan.parry : 1), scale: sc(c)}, disabledSlot(c)).total);
     return {
-      dice: {sword: Math.round(b0 * ML(c, 'basic') * TUNE.dice.sword), shield: Math.round(shield * TUNE.dice.shield), poison: Math.max(1, Math.round(p.baseDmg * TUNE.dice.poison)), gold: TUNE.dice.gold, spikes: Math.max(1, Math.round(p.baseDmg * TUNE.dice.spikes)), steel: steelGain(c), grow: flat(c, Dice.FACES.croissance.grow), recoil: Math.max(1, Math.round(p.maxHp * Dice.FACES.berserk.recoil)), over: Math.round(TUNE.dice.over * 100), overCrit: Math.round(TUNE.dice.overCrit * 100), skillAt: TUNE.dice.skillAt, weaponReady: c.turn >= c.weaponReadyTurn, weaponIn: Math.max(0, c.weaponReadyTurn - c.turn)},
+      dice: {sword: Math.round(b0 * ML(c, 'basic') * TUNE.dice.sword), shield: Math.round(shield * TUNE.dice.shield), poison: Math.max(1, Math.round(p.baseDmg * TUNE.dice.poison)), gold: TUNE.dice.gold, spikes: Math.max(1, Math.round(p.baseDmg * TUNE.dice.spikes)), steel: steelGain(c), grow: flat(c, Dice.FACES.croissance.grow), recoil: Math.max(1, Math.round(p.maxHp * Dice.FACES.berserk.recoil)), skillAt: TUNE.dice.skillAt, charge: c.charge || 0, weaponReady: c.turn >= c.weaponReadyTurn, weaponIn: Math.max(0, c.weaponReadyTurn - c.turn)},
       basic: {dmg: Math.round(b0 * ML(c, 'basic')), familiar: !!p.familiar, lv: lvl(c, 'basic') + 1},
       cost: {basic: cost(c, 'basic'), parry: cost(c, 'parry'), skill: cost(c, 'skill'), weapon: cost(c, 'weapon')}, noPerfect: has(c, 'roi'),
       parry: {shield, lv: lvl(c, 'parry') + 1, cure: !!p.poison, thaw: (!!biome(c).cold && !c.parriedOnce) || !!p.chill},

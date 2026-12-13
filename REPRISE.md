@@ -363,3 +363,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-13 | 12.76.0 | Claude | `quip` dans `summaryView` : bulle du familier actif (`compOf`) ou de Barnabé, 7 situations, phrases fr et en dans `QUIP`, choix stable par seed. Idée du propriétaire. |
 | 2026-12-13 | 12.76.1 | Claude | `quipTalk` (écriture lettre par lettre) et son `talk` dans `rogue-sfx.js` (une syllabe toutes les 3 lettres, hauteur par personnage, sans baisse de la musique). Demande du propriétaire. |
 | 2026-12-13 | 12.76.2 | Claude | Face Surcharge expliquée (aide, plan du Lancer, rappel de Compétence). Aucun chiffre changé. Question du propriétaire. |
+| 2026-12-13 | 12.77.0 | Claude | Face Surcharge → face Éclair : jauge de Compétence `c.charge` (`skillAt` 3, `hurtAt`), action `cast`, bouton `.dnjskill` ; plus de +25 % de dégâts. Dévoreur de Runes 400 → 380 PV. Demande du propriétaire. |

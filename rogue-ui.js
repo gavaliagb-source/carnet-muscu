@@ -687,6 +687,8 @@ const RogueUI = (() => {
     el.classList.remove('quake', 'quake2'); void el.offsetWidth; el.classList.add(strong ? 'quake2' : 'quake');
     setTimeout(() => { if (el) el.classList.remove('quake', 'quake2'); }, 420);
   }
+  /* 12.77.0 : jauge de Compétence mise à jour pendant l'animation, sans redessiner */
+  const skillSync = (total, need) => { const b = el && el.querySelector('.dnjskill'); if (!b) return; b.classList.toggle('ready', total >= need); const n = b.querySelector('[data-rg-sk]'); if (n) n.textContent = `${num(total)}/${need}`; };
   const bump = (target, cls) => { const n = el && el.querySelector(target); if (!n) return; n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); };
   function bars() {
     if (!el || !view) return;
@@ -838,7 +840,8 @@ const RogueUI = (() => {
         if (ev.combo) { const d = E.Dice.COMBOS[ev.combo]; RogueSfx.play('retrigger'); bump('.dnjcombo', 'gain'); float('.dnjdicebox', `${name(d.name).toUpperCase()} ×${num(ev.mult)}`, 'note wide'); await wait(520); }
         else await wait(140);
       }
-      else if (ev.t === 'over') { RogueSfx.play('ap'); float('.dnjme', t(`Surcharge : +${ev.dmg} % dégâts, +${ev.crit} % critique`, `Overload: +${ev.dmg}% damage, +${ev.crit}% crit`), 'note wide'); await wait(380); }
+      else if (ev.t === 'charge') { const full = ev.total >= ev.need; RogueSfx.play(full ? 'pop' : 'ap', 6); skillSync(ev.total, ev.need); bump('.dnjskill', 'gain');
+        float('.dnjme', full ? t('Compétence prête !', 'Skill ready!') : (ev.why === 'hurt' ? t('Coup encaissé : ', 'Hit taken: ') : '') + t(`Compétence ${num(ev.total)}/${ev.need}`, `Skill ${num(ev.total)}/${ev.need}`), 'note'); await wait(full ? 380 : 240); }
       else if (ev.t === 'skill') { float('.dnjme', esc(name(E.SKILLS[combat().player.classKey].name)) + ' !', 'note'); RogueSfx.play('pop', 8); await wait(300); }
       else if (ev.t === 'weapon') { float('.dnjme', esc(name(E.WEAPONS[combat().player.weapon].name)) + ' !', 'note'); RogueSfx.play('clang', .7); await wait(260); }
       else if (ev.t === 'poisoned') { if (ev.venom) popRune('venin', '+' + R.fmt(ev.amount), 'add'); RogueSfx.play('bleed'); float('.dnjenemy', '+' + R.fmt(ev.amount) + ' ' + t('Poison', 'Poison'), 'bleed'); await wait(280); }
@@ -851,7 +854,7 @@ const RogueUI = (() => {
       /* v12.15 : Runes de la Vague 2 */
       else if (ev.t === 'martyr') { popRune('martyr', '+' + num(R.val(combat().runes.find(x => x && x.id === 'martyr') || {id: 'martyr'})) + '×', 'mul'); }
       else if (ev.t === 'magnet') { RogueSfx.play('pop', 5); popRune('aimant', t('Aimant', 'Magnet'), 'add'); float('.dnjdicebox', t(`Aimant : le dé ${ev.dice.map(k => k + 1).join(' et ')} prend la face du dé 1`, `Magnet: die ${ev.dice.map(k => k + 1).join(' and ')} takes the face of die 1`), 'note wide'); }
-      else if (ev.t === 'spark') { RogueSfx.play('ap'); popRune('etincelle', '+' + ev.over + ' %', 'add'); }
+      else if (ev.t === 'spark') { RogueSfx.play('ap'); popRune('etincelle', '+' + num(ev.charge), 'add'); }
       else if (ev.t === 'ambush') { popRune('embuscade', t('Prête', 'Ready'), 'mul'); float('.dnjrunes', t('Embuscade : ton prochain Lancer frappe plus fort', 'Ambush: your next Launch hits harder'), 'note'); }
       else if (ev.t === 'rampart') { RogueSfx.play('clang', .8); popRune('rempart_vivant', '+' + num(R.val(combat().runes.find(x => x && x.id === 'rempart_vivant') || {id: 'rempart_vivant'})) + '×', 'mul'); }
       else if (ev.t === 'overflow') { RogueSfx.play('slam'); popRune('debordement', R.fmt(ev.dmg), 'add'); view.sh = 0; view.ehp -= ev.loss; float('.dnjenemy', R.fmt(ev.dmg), 'rip'); float('.dnjme', t('Débordement', 'Overflow'), 'note'); bars(); await wait(320); }
@@ -1043,7 +1046,7 @@ const RogueUI = (() => {
       const tabs = [['tour', t('Ton tour', 'Your turn')], ['combos', t('Combos', 'Combos')], ['regles', t('Règles', 'Rules')]], tab = tabs.some(x => x[0] === dtab) ? dtab : 'tour';
       const K = (txt, color) => `<i class="dnjk"${color ? ` style="--kc:${color}"` : ''}>${txt}</i>`;
       const row = (label, color, body) => `<div class="dnjkv"><b style="color:${color}">${label}</b><span>${body}</span></div>`;
-      const ORDER_K = [['B', t('Bouclier', 'Shield')], ['S', t('Surcharge', 'Overload')], ['E', t('Épée', 'Sword')], ['P', t('Poison', 'Poison')], ['O', t('Or', 'Gold')]];
+      const ORDER_K = [['B', t('Bouclier', 'Shield')], ['S', t('Éclair', 'Bolt')], ['E', t('Épée', 'Sword')], ['P', t('Poison', 'Poison')], ['O', t('Or', 'Gold')]];
       let body = '';
       if (tab === 'tour') body = `<div class="dnjsteps">
           <span><em>1</em><b>${t('Lancer', 'Roll')}</b><small>${t('5 dés', '5 dice')}</small></span>
@@ -1052,10 +1055,10 @@ const RogueUI = (() => {
         <div class="dnjorder" aria-label="${t('Ordre des faces', 'Face order')}">${ORDER_K.map(([k, label]) => `<span style="--fc:${KIND_I[k][1]}">${i(KIND_I[k][0], 14)}<small>${label}</small></span>`).join(`<i>${i('right', 12)}</i>`)}</div>
         ${row(t('Épée', 'Sword'), KIND_I.E[1], t('Une Attaque de base : tes Runes jouent de gauche à droite.', 'One Basic attack: your Runes fire left to right.'))}
         ${row(t('Bouclier', 'Shield'), KIND_I.B[1], t('Une Parade.', 'One Parry.'))}
-        ${row(t('Surcharge (éclair)', 'Overload (bolt)'), KIND_I.S[1], t(`Ne frappe pas : chaque éclair gardé donne +${Math.round(E.TUNE.dice.over * 100)} % de dégâts et +${Math.round(E.TUNE.dice.overCrit * 100)} % de critique à tous les coups de ce Lancer. ${E.TUNE.dice.skillAt} éclairs : ta Compétence part en plus. Un seul éclair sans Épée ne sert à rien.`, `Does not hit: each bolt you keep gives +${Math.round(E.TUNE.dice.over * 100)}% damage and +${Math.round(E.TUNE.dice.overCrit * 100)}% crit to every hit of this Launch. ${E.TUNE.dice.skillAt} bolts: your Skill fires as well. A single bolt with no Sword does nothing.`))}
+        ${row(t('Éclair', 'Bolt'), KIND_I.S[1], t(`Ne frappe pas : chaque Éclair joué remplit ta jauge de Compétence, et la jauge se garde d’un tour à l’autre. Encaisser un gros coup la remplit aussi. À ${E.TUNE.dice.skillAt}, le bouton étoile s’allume : lance ta Compétence quand tu veux, avant tes dés.`, `Does not hit: each Bolt you play fills your Skill gauge, and the gauge carries over from turn to turn. Taking a big hit fills it too. At ${E.TUNE.dice.skillAt}, the star button lights up: fire your Skill whenever you like, before your dice.`))}
         ${row(t('Relance forcée', 'Forced reroll'), '#fca5a5', `${t('À 0 Relance', 'At 0 Rerolls')} : ${K(`−${Math.round(E.FORCE.cost * 100)} % ${t('PV max', 'max HP')}`, '#fca5a5')} ${K(t(`${E.FORCE.max} fois par tour`, `${E.FORCE.max} per turn`))} ${t('jamais en dessous de 1 PV', 'never below 1 HP')}`)}
         ${row(t('Potions', 'Potions'), '#ffc857', t(`Ta ceinture porte ${E.POTION_SLOTS} potions. Pleine : remplace-en une, ou prends +${E.POTION_CASH} Or.`, `Your belt holds ${E.POTION_SLOTS} potions. When full: replace one, or take +${E.POTION_CASH} Gold.`))}
-        <small class="dnjwhy">${t(`Arme (${name(E.WEAPONS[r.player.weapon].name)}) : prête, ta 1re Épée devient l’Attaque d’arme. Bloque tout un tour ennemi après une Parade (Parade parfaite) et elle se recharge tout de suite. Compétence (${name(E.SKILLS[r.player.classKey].name)}) : 2 Surcharges ou plus.`, `Weapon (${name(E.WEAPONS[r.player.weapon].name)}): when ready, your 1st Sword becomes the Weapon attack. Block a whole enemy turn after a Parry (Perfect Parry) and it recharges at once. Skill (${name(E.SKILLS[r.player.classKey].name)}): 2 Overloads or more.`)}</small>`;
+        <small class="dnjwhy">${t(`Arme (${name(E.WEAPONS[r.player.weapon].name)}) : prête, ta 1re Épée devient l’Attaque d’arme. Bloque tout un tour ennemi après une Parade (Parade parfaite) et elle se recharge tout de suite. Compétence (${name(E.SKILLS[r.player.classKey].name)}) : ${E.TUNE.dice.skillAt} Éclairs dans la jauge, puis le bouton étoile.`, `Weapon (${name(E.WEAPONS[r.player.weapon].name)}): when ready, your 1st Sword becomes the Weapon attack. Block a whole enemy turn after a Parry (Perfect Parry) and it recharges at once. Skill (${name(E.SKILLS[r.player.classKey].name)}): ${E.TUNE.dice.skillAt} Bolts in the gauge, then the star button.`)}</small>`;
       else if (tab === 'combos') body = `<div class="dnjcombos">${D.ORDER.map(id => `<span><b>${esc(name(D.COMBOS[id].name))} <i>${t('Niv.', 'Lv.')} ${D.levelOf(levels, id)}</i></b><em>×${num(D.multOf(levels, id))}</em><small>${esc(comboText(id, levels))}</small></span>`).join('')}</div>
         <div class="dnjdlist">${dice.map((d, n) => `<span><b>${n + 1}</b>${d.map((f, side) => { const mat = faceMat(n, side), seal = faceSeal(n, side); return `<i class="${mat ? 'm-' + mat : ''}" title="${esc(name(D.FACES[f].name))}${mat ? ', ' + matName(mat) : ''}${seal ? ', ' + esc(name(D.SEALS[seal].name)) : ''}">${faceHtml(f, 17)}${sealDot(seal)}</i>`; }).join('')}</span>`).join('')}</div>
         ${[...new Set(dice.flatMap((d, n) => d.map((_, side) => faceMat(n, side))).filter(Boolean))].map(mat => row(esc(matName(mat)), MAT_UI[mat][0], esc(name(MAT_FACE[mat])))).join('')}
@@ -1374,22 +1377,22 @@ const RogueUI = (() => {
     /* Léviathan du Vide : le tour inversé, une Épée compte comme un Bouclier et l'inverse, dans l'aperçu aussi */
     const asK = n => c.inverted && k.as[n] === 'E' ? 'B' : c.inverted && k.as[n] === 'B' ? 'E' : k.as[n];
     const of = kind => hand.map((f, n) => ({n, x: fx(n)})).filter(d => asK(d.n) === kind), sumx = list => list.reduce((a, d) => a + d.x, 0);
-    const SW = of('E'), SH = of('B'), OV = of('S'), PO = of('P'), GO = of('O'), over = 1 + T.over * sumx(OV) * m('S');
+    const SW = of('E'), SH = of('B'), OV = of('S'), PO = of('P'), GO = of('O'), over = 1, chargeUp = Math.round(sumx(OV) * m('S') * 100) / 100;
     /* Une Épée : sa face, son Matériau, la combinaison, la Surcharge, et le compteur d'une Face Croissance */
     const swordOf = n => Math.round((v.dice.sword * fx(n) * m('E') + grown(n) * v.basic.dmg / p.baseDmg) * over), swords = SW.map(d => swordOf(d.n)), steel = c.hand.filter((h, n) => steelOn(n)).length * v.dice.steel;
     const plan = [
       SW.length && `<span style="--fc:${KIND_I.E[1]}">${i('combat', 13)} ${swords.every(x => x === swords[0]) ? `${SW.length} × ${R.fmt(swords[0])}` : swords.map(x => R.fmt(x)).join(' + ')}</span>`,
       (SH.length || steel) && `<span style="--fc:${KIND_I.B[1]}">${i('shield', 13)} +${R.fmt(Math.round(v.dice.shield * sumx(SH) * m('B')) + steel)}</span>`,
-      OV.length && `<span style="--fc:${KIND_I.S[1]}">${i('zap', 13)} ${t(`Dégâts +${Math.round((over - 1) * 100)} %`, `Damage +${Math.round((over - 1) * 100)}%`)}</span>`,
+      OV.length && `<span style="--fc:${KIND_I.S[1]}">${i('zap', 13)} ${t(`Compétence +${num(chargeUp)}`, `Skill +${num(chargeUp)}`)}</span>`,
       PO.length && `<span style="--fc:${KIND_I.P[1]}">${i('drop', 13)} +${R.fmt(Math.max(1, Math.round(p.baseDmg * T.poison * sumx(PO) * m('P'))))}</span>`,
       GO.length && `<span style="--fc:${KIND_I.O[1]}">${i('coin', 13)} +${Math.round(T.gold * sumx(GO) * m('O'))}</span>`,
-      SW.length && v.dice.weaponReady && `<b>${esc(name(w.name))}</b>`, OV.length >= T.skillAt && `<b>${esc(name(s.name))}</b>`,
+      SW.length && v.dice.weaponReady && `<b>${esc(name(w.name))}</b>`,
       k.crit && `<b>${t('Critique garanti', 'Guaranteed crit')}</b>`, k.again && `<b>${t('1re Rune ×2', '1st Rune ×2')}</b>`].filter(Boolean).join('');
     const banner = k.id ? `<b>${esc(name(D.COMBOS[k.id].name))} <i>${t('Niv.', 'Lv.')} ${k.level}</i></b><strong>×${num(k.mult)}</strong><small>${k.kinds.map(kindName).join(' + ')}</small>`
       : `<b>${t('Aucune combinaison', 'No combination')}</b><strong>×1</strong><small>${t('Touche pour voir les combinaisons', 'Tap to see the combinations')}</small>`;
     /* Ce que vaut un dé verrouillé en ce moment, avec la combinaison en cours (avant les Runes) */
     const dieValue = n => { const kind = asK(n), x = fx(n), plus = steelOn(n) ? v.dice.steel : 0, also = plus && kind !== 'B' ? ` ${i('shield', 9)}+${R.fmt(plus)}` : '';
-      return (kind === 'E' ? `${i('combat', 9)}${R.fmt(swordOf(n))}` : kind === 'B' ? `${i('shield', 9)}+${R.fmt(Math.round(v.dice.shield * x * m('B')) + plus)}` : kind === 'S' ? `${i('combat', 9)}+${Math.round(T.over * x * m('S') * 100)} %`
+      return (kind === 'E' ? `${i('combat', 9)}${R.fmt(swordOf(n))}` : kind === 'B' ? `${i('shield', 9)}+${R.fmt(Math.round(v.dice.shield * x * m('B')) + plus)}` : kind === 'S' ? `${i('zap', 9)}+${num(Math.round(x * m('S') * 100) / 100)}`
         : kind === 'P' ? `${i('drop', 9)}+${R.fmt(Math.max(1, Math.round(p.baseDmg * T.poison * x * m('P'))))}` : kind === 'V' ? '—' : `${i('coin', 9)}+${Math.round(T.gold * x * m('O'))}`) + also; };
     const mirroring = aim && aim.id === 'miroir';
     const dice = c.hand.map((h, n) => { const d = D.FACES[h.f], mat = mats[n], real = D.FACES[hand[n]], ice = can.frozen === n || (c.pinned || []).includes(n), fire = can.burnt === n, hex = can.cursed === n, hot = k.id && k.kinds.includes(k.as[n]);
@@ -1400,6 +1403,8 @@ const RogueUI = (() => {
     const rollBtn = can.rolls > 0 || !can.force ? `<button class="dnjbtn" data-rg="roll" ${can.reroll ? '' : 'aria-disabled="true"'}>${i('repeat', 16)} ${t('Relancer', 'Reroll')} (${can.rolls}/${can.rollsMax})</button>`
       : `<button class="dnjbtn force" data-rg="force" aria-label="${t(`Forcer une relance pour ${can.forceCost} PV`, `Force a reroll for ${can.forceCost} HP`)}">${t(`Forcer (−${Math.round(E.FORCE.cost * 100)} % PV)`, `Force (−${Math.round(E.FORCE.cost * 100)}% HP)`)}</button>`;
     const weaponLine = v.dice.weaponReady ? t(`${name(w.name)} prête : ta 1re Épée devient l’Attaque d’arme`, `${name(w.name)} ready: your 1st Sword becomes the Weapon attack`) : t(`${name(w.name)} : prête dans ${v.dice.weaponIn} tour${v.dice.weaponIn > 1 ? 's' : ''}, ou tout de suite après une Parade parfaite`, `${name(w.name)}: ready in ${v.dice.weaponIn} turn${v.dice.weaponIn > 1 ? 's' : ''}, or right after a Perfect Parry`);
+    /* 12.77.0 : jauge de Compétence, entre Relancer et Lancer la barre. Pleine, le bouton s'allume et lance la Compétence. */
+    const skillBtn = `<button class="dnjbtn dnjskill${can.cast ? ' ready' : ''}" data-rg="cast" aria-label="${esc(name(s.name))} : ${can.cast ? t('prête, touche pour la lancer', 'ready, tap to fire') : t(`jauge ${num(can.charge)} sur ${can.chargeNeed}`, `gauge ${num(can.charge)} of ${can.chargeNeed}`)}">${i('star', 15)}<b data-rg-sk>${num(can.charge)}/${can.chargeNeed}</b></button>`;
     const raid = c.raid11 ? raidMeta || {} : null, raidDmg = raid ? RaidDice.damage(c) : 0;
     return `${top(r, raid ? (c.raid11.wave ? t(`Expédition · Vague ${c.raid11.wave}/${RaidDice.WAVES.length}`, `Expedition · Wave ${c.raid11.wave}/${RaidDice.WAVES.length}`) : t(`Boss de raid · Tour ${Math.min(c.turn, RaidDice.TURNS)}/${RaidDice.TURNS}`, `Raid boss · Turn ${Math.min(c.turn, RaidDice.TURNS)}/${RaidDice.TURNS}`)) : t(`Étage ${c.floor}`, `Floor ${c.floor}`) + ' · ' + t(`Tour ${c.turn}`, `Turn ${c.turn}`))}
       ${belt(r)}${runeBar(c.runes, true)}
@@ -1414,7 +1419,7 @@ const RogueUI = (() => {
         <div class="dnjdice">${dice}</div>
         <div class="dnjplan">${plan || `<span>${t('Cette volée ne fait rien', 'This volley does nothing')}</span>`}</div>
         <small class="dnjwline">${esc(weaponLine)}</small>
-        <div class="dnjdbtns">${rollBtn}<button class="dnjbtn primary" data-rg="volley">${i('zap', 16)} ${t('Lancer la barre', 'Launch the bar')}</button></div>
+        <div class="dnjdbtns">${rollBtn}${skillBtn}<button class="dnjbtn primary" data-rg="volley">${i('zap', 16)} ${t('Lancer la barre', 'Launch the bar')}</button></div>
       </div>`;
   }
 
@@ -1909,6 +1914,7 @@ const RogueUI = (() => {
     else if (a === 'die') doAct({type: 'lock', k: +b.dataset.k});
     else if (a === 'roll') doAct({type: 'reroll'});
     else if (a === 'volley') doAct({type: 'volley'});
+    else if (a === 'cast') { const cc = combat(), av = cc && E.available(cc); if (av && av.cast) doAct({type: 'cast'}); else if (av) { RogueSfx.play('tick'); float('.dnjdicebox', t(`Compétence : ${num(av.charge)}/${av.chargeNeed}. Garde des Éclairs pour la remplir.`, `Skill: ${num(av.charge)}/${av.chargeNeed}. Keep Bolts to fill it.`), 'note wide'); } }
     else if (a === 'take') takeRune(b.dataset.id);
     else if (a === 'nobossrelic') { RogueLog.pick(RogueLog.ensure(r), {etage: r.floor, type: 'reliqueBoss', offre: (r.pending.bossRelics || []).slice(), choix: 'passe'}); r.pending.bossRelics = null; persist(); draw(); }
     else if (a === 'replace') takeRune(r.pending.choose, +b.dataset.k);
@@ -2195,7 +2201,7 @@ const RogueUI = (() => {
 .dnjface{position:relative;display:inline-flex;color:var(--fc);line-height:0}.dnjface u{position:absolute;right:-9px;bottom:-4px;text-decoration:none;font-size:9.5px;font-weight:900;line-height:1;padding:2px 3px;border-radius:6px;background:#0d0f13;color:var(--fc);border:1px solid var(--fc);display:inline-flex}
 .dnjdice{padding:8px 3px 6px}.dnjfacet{overflow:hidden;padding:0}.dnjdlist i,.dnjdeckf i,.dnj .dnjdpick button{overflow:hidden;padding:0;position:relative;box-shadow:0 2px 0 #06070a,inset 0 1px 0 #ffffff22}
 .dnjplan{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;min-height:22px}.dnjplan span,.dnjplan b{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:800;padding:2px 7px;border-radius:999px;background:#ffffff0d;color:var(--fc,#c9cfd9)}.dnjplan b{color:#ffe2a3;background:#f5b9421f}
-.dnjwline{text-align:center;color:#8d95a3;font-size:11px;line-height:1.2}.dnjdbtns{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}.dnjdbtns .dnjbtn{padding:12px 8px;font-size:14.5px}.dnjdbtns .dnjbtn[aria-disabled="true"]{opacity:.45}.dnjdbtns.gain{animation:dnjGain .5s ease-out}
+.dnjwline{text-align:center;color:#8d95a3;font-size:11px;line-height:1.2}.dnjdbtns{display:grid;grid-template-columns:1fr auto 1.2fr;gap:6px}.dnjdbtns .dnjbtn{padding:12px 5px;font-size:14px;white-space:nowrap;gap:5px}.dnjdbtns .dnjbtn[aria-disabled="true"]{opacity:.45}.dnj .dnjdbtns .dnjskill{display:flex;align-items:center;gap:4px;padding-left:9px;padding-right:9px;color:#b9a8d6;white-space:nowrap;min-width:58px;justify-content:center}.dnjskill b{font-variant-numeric:tabular-nums;font-size:13.5px}.dnj .dnjdbtns .dnjskill.ready{color:#fff3d6;border-color:#c084fc;background:linear-gradient(#7c3aed 0%,#5b21b6 55%,#3b1578 100%);box-shadow:0 0 14px -2px #c084fc,inset 0 1px 0 #e9d5ff55;animation:dnjSkill 1.4s ease-in-out infinite}.dnjskill.gain{animation:dnjGain .5s ease-out}@keyframes dnjSkill{50%{box-shadow:0 0 22px 0 #c084fc,inset 0 1px 0 #e9d5ff55}}@media (prefers-reduced-motion:reduce){.dnj .dnjdbtns .dnjskill.ready{animation:none}}.dnjdbtns.gain{animation:dnjGain .5s ease-out}
 .dnj.busy .dnjdicebox{pointer-events:none}.dnj.busy .dnjdbtns,.dnj.busy .dnjplan,.dnj.busy .dnjwline{opacity:.6}.dnj .dnjdicebtn{color:#c9cfd9}
 .dnjcombos{display:grid;gap:5px;margin:8px 0}.dnjcombos span{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:6px 9px;border-radius:10px;background:#ffffff0a}.dnjcombos b{font-size:13px}.dnjcombos b i{font-style:normal;font-size:11px;color:#8d95a3}.dnjcombos em{font-style:normal;font-weight:900;color:#f5b942}.dnjcombos small{grid-column:1/-1;color:#aeb6c2}
 .dnjdeckf{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px}.dnjdeckf em{flex:1 1 100%;font-style:normal;font-size:11.5px;color:#8d95a3}.dnjdeckf i{font-style:normal;width:32px;height:32px;border-radius:9px;background:#ffffff0d;display:inline-flex;align-items:center;justify-content:center}

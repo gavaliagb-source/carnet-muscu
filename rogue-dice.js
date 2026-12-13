@@ -7,13 +7,13 @@ const RogueDice = (() => {
   const FACES = {
     epee: {kind: 'E', x: 1, name: ['Épée', 'Sword'], desc: ['Une Attaque de base.', 'One Basic attack.']},
     bouclier: {kind: 'B', x: 1, name: ['Bouclier', 'Shield'], desc: ['Une Parade : du Bouclier pour ce tour.', 'One Parry: Shield for this turn.']},
-    surcharge: {kind: 'S', x: 1, name: ['Surcharge', 'Overload'], desc: ['+25 % de dégâts et +10 % de chance de critique ce tour. 2 Surcharges ou plus : ta Compétence de classe part.', '+25% damage and +10% critical chance this turn. 2 Overloads or more: your Class skill fires.']},
+    surcharge: {kind: 'S', x: 1, name: ['Éclair', 'Bolt'], desc: ['Ne frappe pas : remplit ta jauge de Compétence de 1. La jauge se garde d’un tour à l’autre. Pleine, tu lances ta Compétence de classe quand tu veux.', 'Does not hit: fills your Skill gauge by 1. The gauge carries over from turn to turn. When full, you fire your Class skill whenever you like.']},
     or: {kind: 'O', x: 1, name: ['Or', 'Gold'], desc: ['+3 Or de run.', '+3 run Gold.']},
     poison: {kind: 'P', x: 1, name: ['Poison', 'Poison'], desc: ['Empoisonne l’ennemi : il perd des PV à chaque fin de tour, sans tenir compte de sa Garde. Le Poison se cumule et ne baisse pas.', 'Poisons the enemy: it loses HP at every end of turn, ignoring its Guard. Poison stacks and does not wear off.']},
     /* Faces spéciales : seulement par un Booster de Faces */
     epee2: {kind: 'E', x: 2, special: true, name: ['Double Épée', 'Twin Sword'], desc: ['Une Attaque de base qui fait ×2 dégâts.', 'One Basic attack dealing ×2 damage.']},
     epineux: {kind: 'B', x: 1, thorns: true, special: true, name: ['Bouclier Épineux', 'Spiked Shield'], desc: ['Une Parade, et chaque coup ennemi de ce tour lui renvoie des dégâts.', 'One Parry, and every enemy hit this turn deals damage back to it.']},
-    surcharge2: {kind: 'S', x: 2, special: true, name: ['Surcharge ×2', 'Overload ×2'], desc: ['+50 % de dégâts et +20 % de chance de critique ce tour.', '+50% damage and +20% critical chance this turn.']},
+    surcharge2: {kind: 'S', x: 2, special: true, name: ['Éclair ×2', 'Bolt ×2'], desc: ['Remplit ta jauge de Compétence de 2.', 'Fills your Skill gauge by 2.']},
     poison2: {kind: 'P', x: 2, special: true, name: ['Poison+', 'Poison+'], desc: ['Deux fois plus de Poison.', 'Twice as much Poison.']},
     lingot: {kind: 'O', x: 3, special: true, name: ['Lingot d’Or', 'Gold Ingot'], desc: ['+9 Or de run.', '+9 run Gold.']},
     /* v12.15 : le Joker devient le Caméléon (même identifiant, pour les runs en cours), face rare */

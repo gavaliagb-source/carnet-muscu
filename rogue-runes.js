@@ -222,7 +222,7 @@ const RogueRunes = (() => {
       'Combinaisons plus faciles : 2 faces pareilles = Brelan, 3 = Carré. +# Or par combinaison facilitée.', 'Easier combinations: 2 matching faces = Three of a kind, 3 = Four of a kind. +# Gold per eased combo.'),
     /* ---- v12.15 « Vague 2 » : 13 Runes de dés (position, Relances, Bouclier, Poison, Potions). Élan et Alambic sont réécrites plus haut. ---- */
     R('etincelle', 'Rune Étincelle', 'Spark Rune', 'common', 50, 'echo', {v: 1, p: 1.5},
-      'Une face Or ou Surcharge sortie en Relance paie tout de suite (×#), même relancée ensuite.', 'A Gold or Overload face rolled on a Reroll pays out right away (×#), even if rerolled after.'),
+      'Une face Or ou Éclair sortie en Relance paie tout de suite (×#), même relancée ensuite.', 'A Gold or Bolt face rolled on a Reroll pays out right away (×#), even if rerolled after.'),
     R('contagion', 'Rune Contagion', 'Contagion Rune', 'rare', 90, 'alch', {v: 1, p: 1.25},
       'Deux dés voisins sur la même face : celui de droite prend le Matériau et le Sceau de gauche ce tour.', 'Two neighbouring dice on the same face: the right one takes the left one’s Material and Seal this turn.'),
     R('embuscade', 'Rune Embuscade', 'Ambush Rune', 'rare', 90, 'crit', mul(2.8),

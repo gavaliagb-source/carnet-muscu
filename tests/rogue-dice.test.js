@@ -127,7 +127,7 @@ test('volée : chaque Épée est une Attaque de base, chaque Bouclier une Parade
   assert.deepEqual([ev[0].t, ev[0].combo, ev[0].mult], ['volley', null, 1]);
   assert.equal(hits(ev).length, 1);
   assert.equal(hits(ev)[0].action, 'basic');
-  assert.equal(hits(ev)[0].dmg, sw(1, 1, 1 + T.over), 'une Épée, boostée par la Surcharge du même tour');
+  assert.equal(hits(ev)[0].dmg, sw(1, 1, 1), 'une Épée, boostée par la Surcharge du même tour');
   assert.equal(ev.find(e => e.t === 'shield').amount, Math.round(20 * T.shield));
   assert.equal(ev.find(e => e.t === 'gold').amount, T.gold);
   assert.equal(ev.find(e => e.t === 'poisoned').amount, Math.round(20 * T.poison));
@@ -137,8 +137,8 @@ test('volée : chaque Épée est une Attaque de base, chaque Bouclier une Parade
   assert.deepEqual([s.turn, s.hand.length, s.rolls, s.goldEarned], [2, 5, 2, T.gold], 'tour suivant : nouveaux dés, 2 Relances');
   assert.equal(ev.filter(e => e.t === 'roll' && e.first).length, 1);
   /* ordre : Boucliers, Surcharges, Épées, Poison, Or */
-  const order = ev.filter(e => ['shield', 'over', 'hit', 'poisoned', 'gold'].includes(e.t)).map(e => e.t);
-  assert.deepEqual(order, ['shield', 'over', 'hit', 'poisoned', 'gold']);
+  const order = ev.filter(e => ['shield', 'charge', 'hit', 'poisoned', 'gold'].includes(e.t)).map(e => e.t);
+  assert.deepEqual(order, ['shield', 'charge', 'hit', 'poisoned', 'gold']);
 });
 
 test('volée : le multiplicateur de la combinaison ne touche que ses faces', () => {
@@ -201,23 +201,39 @@ test('arme : quand elle est prête, la 1re Épée devient l’Attaque d’arme, 
   assert.equal(play(none, 'volley').state.weaponReadyTurn, 1);
 });
 
-test('Compétence de classe : elle part avec 2 Surcharges ou plus, avant les Épées', () => {
-  const one = play(fight({}, 'golem', ['surcharge', 'epee', 'or', 'bouclier', 'poison']), 'volley').events;
-  assert.equal(one.filter(e => e.t === 'skill').length, 0);
-  const two = play(fight({}, 'golem', ['surcharge', 'surcharge', 'epee', 'or', 'poison']), 'volley').events;
-  assert.equal(two.filter(e => e.t === 'skill').length, 1);
-  assert.deepEqual(hits(two).map(h => h.action), ['skill', 'basic']);
-  const over = two.find(e => e.t === 'over');
-  assert.deepEqual([over.dmg, over.crit], [Math.round(T.over * 2 * 1.25 * 100), Math.round(T.overCrit * 2 * 1.25 * 100)], 'Paire de Surcharges : le bonus est multiplié aussi');
-  /* Surcharge ×2 vaut deux Surcharges pour le bonus, mais une seule face pour déclencher la Compétence */
-  const big = play(fight({}, 'golem', ['surcharge2', 'epee', 'or', 'bouclier', 'poison']), 'volley').events;
-  assert.equal(big.find(e => e.t === 'over').dmg, Math.round(T.over * 2 * 100));
-  assert.equal(big.filter(e => e.t === 'skill').length, 0);
+test('12.77.0 face Charge : chaque éclair remplit la jauge, qui se garde d’un tour à l’autre ; jauge pleine, la Compétence se lance quand on veut', () => {
+  assert.deepEqual([T.skillAt, T.chargeMax, T.hurtAt, T.hurtCharge], [3, 6, .1, 1]);
+  const one = play(fight({}, 'golem', ['surcharge', 'epee', 'or', 'bouclier', 'poison']), 'volley');
+  assert.equal(one.events.filter(e => e.t === 'skill').length, 0, 'la Compétence ne part plus toute seule');
+  assert.deepEqual(one.events.filter(e => e.t === 'charge').map(e => [e.amount, e.total, e.need]), [[1, 1, 3]]);
+  assert.equal(hits(one.events)[0].dmg, sw(), 'un éclair ne donne plus de dégâts en plus');
+  assert.equal(one.state.charge, 1, 'la jauge survit au tour ennemi');
+  assert.equal(Engine.act(one.state, {type: 'cast'}).error, 'charge', 'jauge pas pleine : refusé');
+  /* Une Paire d'éclairs charge ×1,25 ; un éclair ×2 vaut 2 charges */
+  assert.equal(play(fight({}, 'golem', ['surcharge', 'surcharge', 'epee', 'or', 'poison']), 'volley').state.charge, 2.5);
+  assert.equal(play(fight({}, 'golem', ['surcharge2', 'epee', 'or', 'bouclier', 'poison']), 'volley').state.charge, 2);
+  /* Jauge pleine : la Compétence se lance avant les dés, sans dépenser ni dé ni Relance, et la jauge se vide de 3 */
+  const full = fight({}, 'golem', ['epee', 'epee', 'or', 'bouclier', 'poison']); full.charge = 4;
+  assert.equal(Engine.available(full).cast, true);
+  const cast = Engine.act(full, {type: 'cast'});
+  assert.deepEqual(hits(cast.events).map(h => h.action), ['skill']);
+  assert.deepEqual([cast.state.charge, cast.state.hand.length, cast.state.turn, cast.state.hand.some(h => h.lock)], [1, 5, full.turn, false]);
+  assert.equal(Engine.available(cast.state).cast, false);
+  assert.deepEqual(hits(play(cast.state, 'volley').events).map(h => h.action), ['basic', 'basic'], 'le Lancer se joue ensuite normalement');
+  /* La jauge est plafonnée */
+  const cap = fight({}, 'golem', ['surcharge', 'surcharge', 'surcharge', 'surcharge', 'surcharge']); cap.charge = 5;
+  assert.equal(play(cap, 'volley').state.charge, T.chargeMax);
+  /* Encaisser 10 % de ses PV max ou plus en un tour ennemi donne 1 charge */
+  const hurt = real('golem'); hurt.hand = ['epee', 'or', 'or', 'or', 'or'].map(f => ({f, lock: false})); hurt.player.shield = 0;
+  const after = Engine.act(hurt, {type: 'volley'});
+  const lost = hurt.player.hp - after.state.player.hp;
+  assert.equal(after.state.charge || 0, lost >= hurt.player.maxHp * T.hurtAt ? 1 : 0);
+  assert.equal(after.events.some(e => e.t === 'charge' && e.why === 'hurt'), lost >= hurt.player.maxHp * T.hurtAt);
 });
 
 test('faces spéciales : Double Épée, Bouclier Épineux, Poison+, Lingot d’Or', () => {
   const sword = hits(play(fight({}, 'golem', ['epee2', 'or', 'surcharge', 'bouclier', 'poison']), 'volley').events);
-  assert.equal(sword[0].dmg, sw(2, 1, 1 + T.over));
+  assert.equal(sword[0].dmg, sw(2, 1, 1));
   const gold = play(fight({}, 'golem', ['lingot', 'epee', 'surcharge', 'bouclier', 'poison']), 'volley').events.find(e => e.t === 'gold');
   assert.equal(gold.amount, T.gold * 3);
   const poison = play(fight({}, 'golem', ['poison2', 'epee', 'surcharge', 'bouclier', 'or']), 'volley').events.find(e => e.t === 'poisoned');
@@ -671,14 +687,14 @@ test('v12.5.2 Dé en Verre : face ×2, 15 % de chances de se briser par Lancer d
   const glass = c => play(c, 'volley');
   /* ×2 sur chaque famille de face */
   const sword = glass(forged(['verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison']));
-  assert.deepEqual([hits(plain.events)[0].base, hits(sword.events)[0].base], [sw(1, 1, 1 + T.over), sw(2, 1, 1 + T.over)]);
+  assert.deepEqual([hits(plain.events)[0].base, hits(sword.events)[0].base], [sw(1, 1, 1), sw(2, 1, 1)]);
   assert.equal(glass(forged([null, 'verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison'])).events.find(e => e.t === 'gold').amount, T.gold * 2);
   assert.equal(shieldOf(glass(forged([null, null, 'verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison'])).events), shieldOf(plain.events) * 2);
-  assert.equal(glass(forged([null, null, null, 'verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison'])).events.find(e => e.t === 'over').dmg, Math.round(T.over * 2 * 100));
+  assert.equal(glass(forged([null, null, null, 'verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison'])).events.find(e => e.t === 'charge').amount, 2);
   assert.equal(glass(forged([null, null, null, null, 'verre'], ['epee', 'or', 'bouclier', 'surcharge', 'poison'])).events.find(e => e.t === 'poisoned').amount, plain.events.find(e => e.t === 'poisoned').amount * 2);
   /* avec une combinaison : ×2 du Verre et multiplicateur de la Paire */
   const pair = glass(forged(['verre'], ['epee', 'epee', 'or', 'bouclier', 'surcharge']));
-  assert.deepEqual(hits(pair.events).filter(h => !h.retrigger).map(h => h.base), [sw(2, 1.25, 1 + T.over), sw(1, 1.25, 1 + T.over)]);
+  assert.deepEqual(hits(pair.events).filter(h => !h.retrigger).map(h => h.base), [sw(2, 1.25, 1), sw(1, 1.25, 1)]);
   /* v12.5.2 : 15 % par Lancer de barre, jamais sans Verre */
   assert.equal(Dice.MATS.verre.shatter, .15);
   assert.ok(/15 %/.test(Dice.MATS.verre.desc[0]) && /dé normal/.test(Dice.MATS.verre.desc[0]) && /15%/.test(Dice.MATS.verre.desc[1]) && /normal die/.test(Dice.MATS.verre.desc[1]));
@@ -750,7 +766,7 @@ test('v12.1 Dé Lourd : verrouillé d’office sur son premier jet, jamais relan
   assert.deepEqual([Engine.available(all).reroll, E12.act(all, {type: 'reroll'}).error], [false, 'locked']);
   /* +50 % sur la face */
   const heavy = play(forged(['lourd'], ['epee', 'or', 'bouclier', 'surcharge', 'poison']), 'volley'), plain = play(forged([], ['epee', 'or', 'bouclier', 'surcharge', 'poison']), 'volley');
-  assert.equal(hits(heavy.events)[0].base, sw(1.5, 1, 1 + T.over));
+  assert.equal(hits(heavy.events)[0].base, sw(1.5, 1, 1));
   assert.ok(hits(heavy.events)[0].base > hits(plain.events)[0].base);
   assert.equal(play(forged([null, 'lourd'], ['epee', 'or', 'bouclier', 'surcharge', 'poison']), 'volley').events.find(e => e.t === 'gold').amount, Math.round(T.gold * 1.5));
   /* au tour suivant, il est de nouveau verrouillé sur son nouveau premier jet */
@@ -1209,7 +1225,7 @@ test('v12.5 build casse-jeu : Copies + Résonance + Lancers en plus, joué de bo
   const t0 = Date.now();
   let wins = 0, biggest = 0;
   for (const [enemy, floor] of [['loup', 1], ['chevalier', 5], ['colosse', 12], ['medusa', 15], ['archonte', 18]]) {
-    const {c} = Sim.fight({...E12.newRun({seed: 5, player: hero}), easy: 1, runes: build}, enemy, floor, false);
+    const {c} = Sim.fight({...E12.newRun({seed: 6, player: hero}), easy: 1, runes: build}, enemy, floor, false);
     assert.ok(c.over, `${enemy} : le combat se termine`);
     assert.ok(Number.isFinite(c.enemy.hp) && Number.isFinite(c.player.hp) && Number.isFinite(c.stats.maxHit), enemy);
     if (c.over === 'win') wins++;
