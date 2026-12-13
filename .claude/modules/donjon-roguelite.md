@@ -103,3 +103,8 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - `TUNE.vet` = {mob 1,5 ; elite 1,35 ; boss 1,2} : PV en plus hors des 3 premières runs (`run.easy`) et hors combats `flat`. Après : 5 Épées ≈ 70 %, 4 Épées ≈ 55 %, 3 Épées ≈ 25 % d'un monstre de l'étage 1. Les garde-fous des tests tournent maintenant en `easy: 1` (ils protègent les débutants). Joueur simulé `expert` au Palier 1 : ≈ 7 à 10 % (il n'est pas la référence).
 - Bouton de réglage si c'est trop ou pas assez pour le propriétaire : `TUNE.vet`.
 
+## Troisième journal (12.73.0)
+- Run 12.72.0 sans aucune Rune, Palier 1 : monstres des étages 1 et 2 morts en 2 tours, Carré 8 tours sur 12, 196 dégâts subis en 4 combats (dont 149 contre l'Élite, en 5 tours : l'Élite est au bon niveau).
+- `TUNE.vet.mob` 1,5 → 2,2 (Élite 1,35 et Boss 1,2 inchangés). Mesure sans Rune : volée de 5 / 4 / 3 Épées = 46-49 % / 37-39 % / 16-18 % d'un monstre de l'étage 1, 32 % / 25 % / 11 % à l'étage 4.
+- Cause de fond non traitée : 2 Relances par tour (`Dice.ROLLS`) donnent 4 Épées ou plus environ 1 tour sur 2 (avec les Relances en plus : 2 sur 3 dans ses journaux). Passer à 1 Relance (≈ 1 tour sur 4) est le levier le plus proche de Balatro (défausses limitées), mais il casse 14 tests et oblige à revoir tout ce qui retire une Relance (Cambrioleur, Sablier Fêlé, Cœur de Titan, Palier 9, Deck Parieur). À faire seulement avec l'accord du propriétaire.
+
