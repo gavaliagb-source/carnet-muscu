@@ -88,3 +88,8 @@ Jeu à part dans l'appli : carte de 12 étages, combats aux 5 dés, barre de Run
 - Simulation Palier 1 : taux de victoire inchangé (≈ 30 % bon joueur, ≈ 11 % joueur distrait) : c'est un levier d'adresse, pas un bonus gratuit.
 - Comparaison aux trois jeux de référence du propriétaire (Balatro, Slay the Spire, No Rest for the Wicked) : pression sur chaque combat (12.68), Paliers (12.67), intentions, carte et feux de camp (déjà là), charge, objets maudits et Légendaires (déjà là), Focus (12.70). Reste : images d'objets (propriétaire).
 
+## Ennemis plus longs à tuer (12.71.0)
+- Retour du propriétaire : « les ennemis sont trop faciles à tuer ». `TUNE.hp` monstre 3,0 → 3,9, Élite 2,2 → 2,75, Boss 6,4 → 7,6 (≈ +25 à +30 % de PV) ; en échange `TUNE.dmg` 1,9 → 1,65, 2,2 → 1,9, 1,3 → 1,15 pour ne pas rendre les runs ingagnables.
+- Essai rejeté : monter les PV seuls faisait tomber un bon joueur à 12-15 % de victoires et cassait les garde-fous (monstre battable sans Rune en parant, Boss battable avec un vrai combo).
+- Pour aller plus loin, il faut le journal de run du propriétaire (bouton « Exporter le log » en fin de run) : la simulation ne dit pas quels ennemis il tue trop vite, ni avec quel build.
+

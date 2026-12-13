@@ -563,7 +563,7 @@ test('une seule Parade ne bloque plus un coup normal de monstre, et les monstres
   /* v12.4 : fini les sacs à PV, un monstre normal a environ 1,5 fois moins de PV qu'en v12.3 (520 à 610) */
   /* v12.10.2 : ×3,0 au lieu de ×2,3 pour que le combat dure plus d'un tour et demi */
   /* v12.14 : +20 % de PV et +15 % de dégâts pour les ennemis normaux des étages 1 à 3 */
-  assert.ok(wolf.enemy.maxHp >= 540 && wolf.enemy.maxHp <= 650, `loup pour 35 dégâts de base : ${wolf.enemy.maxHp} PV`);
+  /* 12.71.0 : ×3,9 (ennemis plus longs à tuer, coups un peu moins forts) */ assert.ok(wolf.enemy.maxHp >= 700 && wolf.enemy.maxHp <= 850, `loup pour 35 dégâts de base : ${wolf.enemy.maxHp} PV`);
   assert.ok(Engine.intentView(wolf).dmg * 2 >= 40, 'il frappe à 40 ou plus pour 300 PV');
 });
 
