@@ -172,3 +172,10 @@ Demande du propriétaire (« que ton familier ait des points de vie, un peu comm
 - **Mesures** (banc sans Rune, expert, familier éveillé ; nouveau / ancien familier) : dégâts 1/4/25/46/20/3 % contre 1/9/33/43/12/2 % ; soin 0/12/40/38/11 contre 3/15/42/35/5 ; Garde brisée 2/9/33/46/10 contre 3/11/39/37/11. Sans familier : 5/17/45/30/3. Premiers réglages écartés : PV 0,3, garde 30/60 %, Morsure 1,4 et force jusqu'à 130 % (38 % des runs passaient l'étage 4 au lieu de 14 %).
 - **Pas encore fait** : Runes du familier (Vengeance, Second souffle, Lien de sang…), dé qui grandit avec le stade, friandise de Boutique, potions de soin au choix, phrase de fin selon K.-O., et les faces Amplificateur, Perce-garde, Drain, Bombe, Éclaireur. Images des 4 nouvelles faces à fournir (`PENDING_FACES`).
 
+## 12.81.0 : la scène de combat (héros et familier visibles)
+Demande du propriétaire (« repenser l'interface de combat, je veux qu'on voie le familier », avec plus tard des combats à plusieurs ennemis). Maquette validée (« Parfait ») : deux camps face à face.
+- `rogue-ui.js` : dans la colonne de l'ennemi, le portrait est enveloppé dans `.dnjduel` (qui reprend sa place et sa hauteur) : à gauche `.dnjallies` (héros en pied `.dnjahero`, image `hero/<pclArt(classe)>.webp` ; familier `.dnjafam`, image `compOf().img`, mini barre de PV `.dnjafhp`), à droite `.dnjport` inchangé. Classes `p-side`, `p-front`, `p-back` sur `.dnjallies` : le familier passe devant, à côté ou derrière le héros ; `.ko` le couche. Toucher le familier = changer de posture (`fampos`).
+- Rien d'autre ne bouge : barres de PV, ligne du familier (points, PV, bouton de posture), dés, boutons, tous les `float()` (`.dnjenemy`, `.dnjme`). Pas de scène dans le raid (`c.raid11`).
+- Ennemis : encore des images carrées dans un cadre. Le propriétaire les refait détourées (fond transparent, en pied, tournées vers la gauche) ; à leur arrivée, retirer le cadre de `.dnjport` pour ces ennemis.
+- Suite prévue (ordre validé) : 1) cette scène ; 2) run en 2 actes de 6 étages (Catacombes puis un biome au choix, Paliers communs) ; 3) combats à plusieurs ennemis (`.dnjduel` accueillera plusieurs `.dnjport`).
+

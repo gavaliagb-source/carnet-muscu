@@ -367,3 +367,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-13 | 12.78.0 | Claude | Sac de dés : 8 dés, pige de 5 (`bagDraw`), 6 types de dés à thème (butin d'Élite, Boutique, retrait au Feu de camp), 7 Runes du sac (103 Runes). Demande du propriétaire. |
 | 2026-12-13 | 12.79.0 | Claude | Dé de classe dans le sac (`DECKS[..].die`), ordre du sac (`moveDie`), Sablier Fêlé et Palier 9 jusqu'à 0 Relance. Demande du propriétaire. |
 | 2026-12-13 | 12.80.0 | Claude | Le familier se bat au Donjon : PV, postures, part des coups, dé du familier, face Soin au choix (`FAM`, `run.fam`). Demande du propriétaire. |
+| 2026-12-13 | 12.81.0 | Claude | Scène de combat : héros en pied et familier à gauche de l'ennemi (`.dnjduel`, `.dnjallies`). Demande du propriétaire, maquette validée. |

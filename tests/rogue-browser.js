@@ -912,7 +912,8 @@ async function main() {
     assert.deepEqual([vWares[0], vWares[1].length, vWares[2], vWares[3].length], [32, nFaces, 28, 3]);
     await page.click('#rogue [data-rg="boost"]');
     assert.equal(await page.locator('#rogue [data-rg="boostpick"]').count(), nFaces);
-    assert.equal(await page.locator('#rogue [data-rg="boostpick"] img').count(), nFaces, 'le Booster montre les illustrations de ses faces');
+    /* 12.81.0 : la face Soin n'a pas encore d'illustration (pictogramme) : on ne compte que les faces illustrées */
+    assert.equal(await page.locator('#rogue [data-rg="boostpick"] img').count(), await page.evaluate(() => S.rogue.run.pending.shop.booster.faces.filter(f => f !== 'soin').length), 'le Booster montre les illustrations de ses faces');
     await page.locator('#rogue [data-rg="boostpick"]').nth(1).click();
     assert.equal(await page.locator('#rogue [data-rg="boostface"]').count(), 30, 'les 30 faces de tes dés');
     assert.equal(await page.locator('#rogue [data-rg="boostface"] img').count(), 30, 'la grille 5 × 6 montre les illustrations');
@@ -1966,9 +1967,11 @@ async function main() {
         const q = x => document.querySelector('#rogue ' + x), hp = q('.dnjfhp').textContent.trim(), pos0 = q('.dnjfpos').textContent.trim(), heal0 = q('.dnjhealto').textContent.trim();
         q('.dnjfpos').click(); await new Promise(r => setTimeout(r, 400)); const pos1 = q('.dnjfpos').textContent.trim(), st1 = S.rogue.combat.famPos;
         q('.dnjhealto').click(); await new Promise(r => setTimeout(r, 400)); const heal1 = q('.dnjhealto').textContent.trim(), to1 = S.rogue.combat.healTo;
-        const res = {kinds: S.rogue.run.kinds.join(), hp, pos0, pos1, st1, heal0, heal1, to1, wide: document.documentElement.scrollWidth > innerWidth};
+        const port = q('.dnjport').getBoundingClientRect(), hero = q('.dnjallies .dnjahero img'), hr = hero && hero.getBoundingClientRect();
+        const res = {kinds: S.rogue.run.kinds.join(), hp, pos0, pos1, st1, heal0, heal1, to1, wide: document.documentElement.scrollWidth > innerWidth, scene: !!hero && hr.right <= port.left + 2 && hr.left >= -8 && port.right <= innerWidth && q('.dnjallies').classList.contains('p-front')};
         window.ROGUE_BAG = 5; S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); return res; });
       assert.deepEqual([fam.kinds.split(',')[6], fam.hp, fam.pos0, fam.pos1, fam.st1, fam.to1, fam.wide], ['croc', '20/' + Math.round(await page.evaluate(() => RogueEngine.playerStats({level: 20, familiar: 'damage', famPow: 1.5}).maxHp) * .25 * 1.5), 'À côté', 'Devant', 'front', 'me', false], 'familier : dé, PV, posture');
+      assert.equal(fam.scene, true, '12.81.0 : le héros est à gauche de l’ennemi dans la scène, sans déborder, et le camp suit la posture du familier');
       assert.ok(/familier/.test(fam.heal0) && /toi/.test(fam.heal1), 'le Soin va d’abord au plus blessé, puis à la cible choisie : ' + fam.heal0 + ' / ' + fam.heal1); }
     /* Fermeture propre */
     await page.evaluate(() => { while (modals.length && modals[modals.length - 1].id !== 'rogue') closeModal(); document.querySelector('#rogue [data-rg="close"]').click(); });
