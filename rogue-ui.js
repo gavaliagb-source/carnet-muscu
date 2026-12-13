@@ -1052,6 +1052,7 @@ const RogueUI = (() => {
         <div class="dnjorder" aria-label="${t('Ordre des faces', 'Face order')}">${ORDER_K.map(([k, label]) => `<span style="--fc:${KIND_I[k][1]}">${i(KIND_I[k][0], 14)}<small>${label}</small></span>`).join(`<i>${i('right', 12)}</i>`)}</div>
         ${row(t('Épée', 'Sword'), KIND_I.E[1], t('Une Attaque de base : tes Runes jouent de gauche à droite.', 'One Basic attack: your Runes fire left to right.'))}
         ${row(t('Bouclier', 'Shield'), KIND_I.B[1], t('Une Parade.', 'One Parry.'))}
+        ${row(t('Surcharge (éclair)', 'Overload (bolt)'), KIND_I.S[1], t(`Ne frappe pas : chaque éclair gardé donne +${Math.round(E.TUNE.dice.over * 100)} % de dégâts et +${Math.round(E.TUNE.dice.overCrit * 100)} % de critique à tous les coups de ce Lancer. ${E.TUNE.dice.skillAt} éclairs : ta Compétence part en plus. Un seul éclair sans Épée ne sert à rien.`, `Does not hit: each bolt you keep gives +${Math.round(E.TUNE.dice.over * 100)}% damage and +${Math.round(E.TUNE.dice.overCrit * 100)}% crit to every hit of this Launch. ${E.TUNE.dice.skillAt} bolts: your Skill fires as well. A single bolt with no Sword does nothing.`))}
         ${row(t('Relance forcée', 'Forced reroll'), '#fca5a5', `${t('À 0 Relance', 'At 0 Rerolls')} : ${K(`−${Math.round(E.FORCE.cost * 100)} % ${t('PV max', 'max HP')}`, '#fca5a5')} ${K(t(`${E.FORCE.max} fois par tour`, `${E.FORCE.max} per turn`))} ${t('jamais en dessous de 1 PV', 'never below 1 HP')}`)}
         ${row(t('Potions', 'Potions'), '#ffc857', t(`Ta ceinture porte ${E.POTION_SLOTS} potions. Pleine : remplace-en une, ou prends +${E.POTION_CASH} Or.`, `Your belt holds ${E.POTION_SLOTS} potions. When full: replace one, or take +${E.POTION_CASH} Gold.`))}
         <small class="dnjwhy">${t(`Arme (${name(E.WEAPONS[r.player.weapon].name)}) : prête, ta 1re Épée devient l’Attaque d’arme. Bloque tout un tour ennemi après une Parade (Parade parfaite) et elle se recharge tout de suite. Compétence (${name(E.SKILLS[r.player.classKey].name)}) : 2 Surcharges ou plus.`, `Weapon (${name(E.WEAPONS[r.player.weapon].name)}): when ready, your 1st Sword becomes the Weapon attack. Block a whole enemy turn after a Parry (Perfect Parry) and it recharges at once. Skill (${name(E.SKILLS[r.player.classKey].name)}): 2 Overloads or more.`)}</small>`;
@@ -1379,7 +1380,7 @@ const RogueUI = (() => {
     const plan = [
       SW.length && `<span style="--fc:${KIND_I.E[1]}">${i('combat', 13)} ${swords.every(x => x === swords[0]) ? `${SW.length} × ${R.fmt(swords[0])}` : swords.map(x => R.fmt(x)).join(' + ')}</span>`,
       (SH.length || steel) && `<span style="--fc:${KIND_I.B[1]}">${i('shield', 13)} +${R.fmt(Math.round(v.dice.shield * sumx(SH) * m('B')) + steel)}</span>`,
-      OV.length && `<span style="--fc:${KIND_I.S[1]}">${i('zap', 13)} +${Math.round((over - 1) * 100)} %</span>`,
+      OV.length && `<span style="--fc:${KIND_I.S[1]}">${i('zap', 13)} ${t(`Dégâts +${Math.round((over - 1) * 100)} %`, `Damage +${Math.round((over - 1) * 100)}%`)}</span>`,
       PO.length && `<span style="--fc:${KIND_I.P[1]}">${i('drop', 13)} +${R.fmt(Math.max(1, Math.round(p.baseDmg * T.poison * sumx(PO) * m('P'))))}</span>`,
       GO.length && `<span style="--fc:${KIND_I.O[1]}">${i('coin', 13)} +${Math.round(T.gold * sumx(GO) * m('O'))}</span>`,
       SW.length && v.dice.weaponReady && `<b>${esc(name(w.name))}</b>`, OV.length >= T.skillAt && `<b>${esc(name(s.name))}</b>`,
@@ -1388,7 +1389,7 @@ const RogueUI = (() => {
       : `<b>${t('Aucune combinaison', 'No combination')}</b><strong>×1</strong><small>${t('Touche pour voir les combinaisons', 'Tap to see the combinations')}</small>`;
     /* Ce que vaut un dé verrouillé en ce moment, avec la combinaison en cours (avant les Runes) */
     const dieValue = n => { const kind = asK(n), x = fx(n), plus = steelOn(n) ? v.dice.steel : 0, also = plus && kind !== 'B' ? ` ${i('shield', 9)}+${R.fmt(plus)}` : '';
-      return (kind === 'E' ? `${i('combat', 9)}${R.fmt(swordOf(n))}` : kind === 'B' ? `${i('shield', 9)}+${R.fmt(Math.round(v.dice.shield * x * m('B')) + plus)}` : kind === 'S' ? `+${Math.round(T.over * x * m('S') * 100)} %`
+      return (kind === 'E' ? `${i('combat', 9)}${R.fmt(swordOf(n))}` : kind === 'B' ? `${i('shield', 9)}+${R.fmt(Math.round(v.dice.shield * x * m('B')) + plus)}` : kind === 'S' ? `${i('combat', 9)}+${Math.round(T.over * x * m('S') * 100)} %`
         : kind === 'P' ? `${i('drop', 9)}+${R.fmt(Math.max(1, Math.round(p.baseDmg * T.poison * x * m('P'))))}` : kind === 'V' ? '—' : `${i('coin', 9)}+${Math.round(T.gold * x * m('O'))}`) + also; };
     const mirroring = aim && aim.id === 'miroir';
     const dice = c.hand.map((h, n) => { const d = D.FACES[h.f], mat = mats[n], real = D.FACES[hand[n]], ice = can.frozen === n || (c.pinned || []).includes(n), fire = can.burnt === n, hex = can.cursed === n, hot = k.id && k.kinds.includes(k.as[n]);
