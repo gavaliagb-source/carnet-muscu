@@ -196,3 +196,11 @@ Demande du propriétaire (« repenser l'interface de combat, je veux qu'on voie 
 - La scène (`allies` : héros et familier) s'affiche aussi dans le raid (le familier n'y a toujours ni PV ni posture).
 - Boss de raid : `boss/rc0..5.webp` (512 px, détourés) ; boss du mois : `boss/bc0..11.webp` (384 px, 01 = janvier). Les anciens `r*.webp` et `b*.webp` sont retirés.
 
+## 12.85.0 : écran de combat refait (demande du propriétaire : unités trop petites, sac illisible)
+- Scène : `.dnjduel` prend la hauteur libre (plafond 224 px ou 57 % de la largeur : en portrait c'est la largeur qui limite). Sous la scène, `.dnjunder` : à gauche `.dnjume` (Bouclier, barre de vie du joueur), à droite `.dnjufoe` (`.dnjnamerow` = nom seul, barre de l'ennemi). Dans le DOM `.dnjufoe` vient en premier (`row-reverse`) pour que `.dnjenemy .dnjbar` reste la barre de l'ennemi. Passif, affixe et états de l'ennemi : `.dnjfoechips`. `.dnjme` ne garde que la rangée du familier et les états du joueur.
+- Dés de l'ennemi : repliés par défaut. `foeDiceHtml` ne rend que `.dnjesum.shut` (combinaison, attaque, garde, effets) ; le toucher (action `foetog`, état `foeShow`) déplie les dés ; la potion d'Entrave les déplie d'office. Les tests navigateur posent `window.ROGUE_FOEDICE = 1` pour garder les dés dépliés.
+- Runes : aucune Rune en combat = `.dnjrunes.bare` (cases de 18 px).
+- Sac : `.dnjpiles` encadre le bandeau de combinaison : `.dnjbag` (Pioche, `data-rg-pile`) à gauche, `.dnjdisc` (Défausse, `data-rg-disc`) à droite ; les deux ouvrent l'onglet Sac ; elles rebondissent quand leur nombre change (`pileSeen` dans `draw()`). Chaque dé non classique en main porte son nom (`.dnjtype`, `typeShort`).
+- Onglet Sac en combat : `.dnjdlist.grp`, trois groupes `.dnjdgrp` (En main, Pioche, Défausse), chaque rangée commence par le nom du dé (`.dnjdkind`). Hors combat : liste simple avec les flèches.
+- Pas encore fait : dés qui volent de la pioche vers la main et vers la défausse ; écrans de 640 px de haut encore serrés.
+

@@ -14,7 +14,7 @@ async function main() {
     /* Phase 3.3 : l'esquive (tirée au hasard) est coupée ici, ces tests attendent des coups qui touchent (elle a ses tests unitaires) */
     await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { try { for (const k in RogueEngine.LOAD) delete RogueEngine.LOAD[k].dodge; } catch (e) {} }));
     /* 12.78.0 : ces tests jouent sur 5 dés fixes (le dé n° k de la run est le dé n° k en jeu) ; le sac de 8 dés est vérifié à la fin, crochet retiré */
-    await page.addInitScript(() => { window.ROGUE_BAG = 5; });
+    await page.addInitScript(() => { window.ROGUE_BAG = 5; window.ROGUE_FOEDICE = 1; });
     await page.addInitScript(version => {
       if (localStorage.getItem('carnet-muscu-v1')) return;
       localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: true, lang: 'fr', seenVer: version, obAsk: true, tour: {main: 1, wo: 1, guild: 1}, name: 'Test'}}));
@@ -1951,14 +1951,21 @@ async function main() {
 
     await page.evaluate(() => { S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); });
     /* 12.78.0 sac de dés : une vraie run (sans le crochet soft) a 8 dés, 5 en jeu, la pastille du sac ouvre l'onglet Sac avec ses 8 lignes */
-    { const bag = await page.evaluate(async () => { window.ROGUE_BAG = 0; const E = RogueEngine; S.rogue.combat = null; S.rogue.run = {...E.newRun({seed: 130, player: E.playerStats({level: 20})}), id: 'v130', phase: 'map', floor: 1, nodeId: null, path: [], top: 12};
+    { const bag = await page.evaluate(async () => { window.ROGUE_BAG = 0; window.ROGUE_FOEDICE = 0; const E = RogueEngine; S.rogue.combat = null; S.rogue.run = {...E.newRun({seed: 130, player: E.playerStats({level: 20})}), id: 'v130', phase: 'map', floor: 1, nodeId: null, path: [], top: 12};
         const r = S.rogue.run, n = r.dice.length; r.phase = 'combat'; const c = RogueEngine.startCombat(r, 'golem', 1); c.enemy.hp = c.enemy.maxHp = 99999; S.rogue.combat = c; RogueUI.draw();
-        const chip = document.querySelector('#rogue .dnjbag'), dice = document.querySelectorAll('#rogue .dnjdie').length, first = c.slots.join(); chip.click();
+        const q = x => document.querySelector('#rogue ' + x), all = x => document.querySelectorAll('#rogue ' + x), box = x => q(x).getBoundingClientRect();
+        /* 12.85.0 : dés de l'ennemi repliés, barres sous les unités, pioche et défausse autour du bandeau */
+        const shut = [all('.dnjedie').length, !!q('.dnjesum.shut')]; q('.dnjesum').click(); const opened = all('.dnjedie').length; q('.dnjesum').click();
+        const lay = {shut, opened, piles: [q('.dnjbag b').textContent, q('.dnjdisc b').textContent], side: box('.dnjbag').right <= box('.dnjcombo').left + 1 && box('.dnjcombo').right <= box('.dnjdisc').left + 1,
+          under: box('.dnjume').right <= box('.dnjufoe').left + 1 && Math.abs(box('[data-rg-php]').top - box('[data-rg-ehp]').top) < 3, fit: box('.dnjume .dnjbar').right <= box('.dnjume').right + 1 && box('.dnjduel').height >= 180, bare: !!q('.dnjrunes.bare') === !S.rogue.combat.runes.some(Boolean)};
+        const chip = q('.dnjbag'), dice = all('.dnjdie').length, first = c.slots.join(); chip.click();
+        lay.groups = [...all('.dnjdlist .dnjdgrp strong')].map(n => n.textContent).join('|'); lay.kinds = all('.dnjdlist > span .dnjdkind').length;
         const rows = document.querySelectorAll('#rogue .dnjdlist > span').length, inPlay = document.querySelectorAll('#rogue .dnjdlist > span.w-hand').length, tab = (document.querySelector('#rogue .dnjdtabs .on') || {}).textContent;
         const out = RogueEngine.act(S.rogue.combat, {type: 'volley'}).state;
-        const res = {n, dice, chip: chip.textContent.trim(), rows, inPlay, tab, first, second: out.slots.join(), kept: out.pile.length + out.disc.length + out.slots.length};
-        window.ROGUE_BAG = 5; S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); return res; });
+        const res = {n, dice, lay, chip: chip.querySelector('b').textContent.trim(), rows, inPlay, tab, first, second: out.slots.join(), kept: out.pile.length + out.disc.length + out.slots.length};
+        window.ROGUE_BAG = 5; window.ROGUE_FOEDICE = 1; S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); return res; });
       assert.deepEqual([bag.n, bag.dice, bag.chip, bag.rows, bag.inPlay, bag.tab, bag.kept], [8, 5, '3', 8, 5, 'Sac', 8], 'sac de 8 dés, 5 en jeu');
+      assert.deepEqual(bag.lay, {shut: [0, true], opened: 5, piles: ['3', '0'], side: true, under: true, fit: true, bare: true, groups: 'En main|Pioche|Défausse', kinds: 8}, 'scène 12.85.0 : dés ennemis repliés, piles, barres sous les unités, sac en 3 groupes');
       assert.notEqual(bag.first, bag.second, 'la main change au tour suivant'); }
     /* 12.80.0 : le familier se bat : PV affichés, bouton de posture qui tourne, bouton Soin qui change de cible */
     { const fam = await page.evaluate(async () => { window.ROGUE_BAG = 0; const E = RogueEngine; S.rogue.combat = null;
