@@ -1956,16 +1956,17 @@ async function main() {
         const q = x => document.querySelector('#rogue ' + x), all = x => document.querySelectorAll('#rogue ' + x), box = x => q(x).getBoundingClientRect();
         /* 12.85.0 : dés de l'ennemi repliés, barres sous les unités, pioche et défausse autour du bandeau */
         const shut = [all('.dnjedie').length, !!q('.dnjesum.shut')]; q('.dnjesum').click(); const opened = all('.dnjedie').length; q('.dnjesum').click();
-        const lay = {shut, opened, piles: [q('.dnjbag b').textContent, q('.dnjdisc b').textContent], side: box('.dnjbag').right <= box('.dnjcombo').left + 1 && box('.dnjcombo').right <= box('.dnjdisc').left + 1,
+        const lay = {shut, opened, piles: [q('.dnjbag b').textContent, !!q('.dnjdisc')], side: box('.dnjbag').right <= box('.dnjcombo').left + 1,
           under: box('.dnjume').right <= box('.dnjufoe').left + 1 && Math.abs(box('[data-rg-php]').top - box('[data-rg-ehp]').top) < 3, fit: box('.dnjume .dnjbar').right <= box('.dnjume').right + 1 && box('.dnjduel').height >= 180, bare: !!q('.dnjrunes.bare') === !S.rogue.combat.runes.some(Boolean)};
         const chip = q('.dnjbag'), dice = all('.dnjdie').length, first = c.slots.join(); chip.click();
-        lay.groups = [...all('.dnjdlist .dnjdgrp strong')].map(n => n.textContent).join('|'); lay.kinds = all('.dnjdlist > span .dnjdkind').length;
+        lay.groups = [...all('.dnjdlist .dnjdgrp strong')].map(n => n.textContent).join('|'); lay.kinds = all('.dnjdlist > span .dnjdkind').length; lay.faces0 = all('.dnjdlist .dnjddet i').length; all('.dnjdlist > span.dnjdcube')[7].click(); lay.faces = all('.dnjdlist .dnjddet i').length; lay.det = (q('.dnjddet strong') || {}).textContent;
         const rows = document.querySelectorAll('#rogue .dnjdlist > span').length, inPlay = document.querySelectorAll('#rogue .dnjdlist > span.w-hand').length, tab = (document.querySelector('#rogue .dnjdtabs .on') || {}).textContent;
         const out = RogueEngine.act(S.rogue.combat, {type: 'volley'}).state;
         const res = {n, dice, lay, chip: chip.querySelector('b').textContent.trim(), rows, inPlay, tab, first, second: out.slots.join(), kept: out.pile.length + out.disc.length + out.slots.length};
         window.ROGUE_BAG = 5; window.ROGUE_FOEDICE = 1; S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); return res; });
       assert.deepEqual([bag.n, bag.dice, bag.chip, bag.rows, bag.inPlay, bag.tab, bag.kept], [8, 5, '3', 8, 5, 'Sac', 8], 'sac de 8 dés, 5 en jeu');
-      assert.deepEqual(bag.lay, {shut: [0, true], opened: 5, piles: ['3', '0'], side: true, under: true, fit: true, bare: true, groups: 'En main|Pioche|Défausse', kinds: 8}, 'scène 12.85.0 : dés ennemis repliés, piles, barres sous les unités, sac en 3 groupes');
+      assert.deepEqual(bag.lay, {shut: [0, true], opened: 5, piles: ['3', false], side: true, under: true, fit: true, bare: true, groups: 'En main|Pioche', kinds: 8, faces0: 0, faces: 6, det: bag.lay.det}, 'scène 12.85.0 et sac 12.86.0 : dés ennemis repliés, pioche, barres sous les unités, sac en cubes');
+      assert.match(bag.lay.det, /^Dé \d · /);
       assert.notEqual(bag.first, bag.second, 'la main change au tour suivant'); }
     /* 12.80.0 : le familier se bat : PV affichés, bouton de posture qui tourne, bouton Soin qui change de cible */
     { const fam = await page.evaluate(async () => { window.ROGUE_BAG = 0; const E = RogueEngine; S.rogue.combat = null;

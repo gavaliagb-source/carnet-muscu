@@ -204,3 +204,8 @@ Demande du propriétaire (« repenser l'interface de combat, je veux qu'on voie 
 - Onglet Sac en combat : `.dnjdlist.grp`, trois groupes `.dnjdgrp` (En main, Pioche, Défausse), chaque rangée commence par le nom du dé (`.dnjdkind`). Hors combat : liste simple avec les flèches.
 - Pas encore fait : dés qui volent de la pioche vers la main et vers la défausse ; écrans de 640 px de haut encore serrés.
 
+## 12.86.0 : sac en cubes
+- Onglet Sac d'une run à sac : `.dnjdlist.cubes`, un `.dnjdcube` par dé (face du moment s'il est en main, sinon sa face la plus fréquente ; bord à la couleur du type). Le toucher (action `bagdie`, état `bagSel`) ouvre `.dnjddet` : ses 6 faces (`dieRow`), et hors combat les flèches d'ordre. Les runs sans sac gardent la liste en rangées.
+- Défausse : avec 8 ou 9 dés elle est toujours vide après la pioche (les 5 dés joués sont remélangés pour compléter la main). Le bouton `.dnjdisc` et le groupe Défausse ne s'affichent donc qu'avec 10 dés ou plus, ou si la défausse n'est pas vide.
+- Le propriétaire dit ne plus comprendre le jeu en combat. Proposé, pas encore fait : bilan du tour toujours visible (dégâts infligés, dégâts subis après blocage), chiffre sur chaque dé, étapes guidées, arrivée progressive des systèmes dans les premières runs.
+
