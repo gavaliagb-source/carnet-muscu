@@ -118,6 +118,9 @@ function playTurn(c) {
     if (!changed && Dice.combo(c.hand.map(h => h.f), c.combos).size >= 4) break;
   }
   { const kk = Dice.combo(c.hand.map(h => h.f), c.combos); LAST = kk.kinds.includes('E') ? kk.id : null; }
+  /* 12.88.0 : sbires. PACKBOT=main ne vise jamais les sbires ; par défaut le bot vise un sbire quand ses Épées de la volée suffisent presque à le tuer. */
+  if (c.adds && process.env.PACKBOT !== 'main') { const k = c.adds.findIndex(a => a.hp > 0), sw = c.hand.filter(h => KIND(h.f) === 'E').length;
+    const o = k >= 0 && (process.env.PACKBOT === 'adds' || sw >= 2) ? Engine.act(c, {type: 'aim', k}) : Engine.act(c, {type: 'aim', k: -1}); if (!o.error) c = o.state; }
   const out = Engine.act(c, {type: 'volley'});
   return out.error ? Engine.act(c, {type: 'endTurn'}).state : out.state;
 }

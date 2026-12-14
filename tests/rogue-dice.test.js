@@ -1847,7 +1847,7 @@ test('12.74.0 après les 3 premières runs : 1 Relance par tour, monstres plus s
   assert.ok(Math.abs(el(false).enemy.maxHp / el(true).enemy.maxHp - 1.25) < .02, 'Élite de l’étage 5 : bonus ×1,25 de la courbe, soit PV ×1,25');
   /* 12.75.0 : la part du bonus monte vite aux étages 2 à 4, puis retombe (la courbe late prend le relais) */
   assert.deepEqual(Engine.TUNE.vetCurve, [1, 1.3, 1.8, 2, 1.25, .5]);
-  const at = (f, v) => Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), ...(v ? {vet: 1} : {})}, 'loup', f).enemy.maxHp;
+  const at = (f, v) => Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), ...(v ? {vet: 1} : {})}, 'golem', f).enemy.maxHp;
   assert.ok(Math.abs(at(3, 1) / at(3, 0) - 1.9) < .02, 'monstre de l’étage 3 : PV ×1,9');
   assert.ok(Math.abs(at(9, 1) / at(9, 0) - 1.25) < .02, 'monstre de l’étage 9 : PV ×1,25');
   /* les combats « flat » (anciens tests, raid) ne changent pas */
@@ -2038,3 +2038,32 @@ test('12.80.0 faces Soin, Ordre, Morsure et Garde du familier', () => {
   c = start('damage', ['morsure', 'ordre', 'or', 'or', 'or']); c.famHp = 0; out = Engine.act(c, {type: 'volley'});
   assert.equal(out.events.filter(e => e.t === 'famIdle').length, 2); assert.equal(1e6 - out.state.enemy.hp, 0);
 });
+
+test('12.88.0 sbires : le chef vient avec ses sbires, on choisit sa cible, ils frappent en fin de tour', () => {
+  const hero = run().player, mk = (id, f, extra = {}) => Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), vet: 1, ...extra}, id, f);
+  assert.deepEqual(Engine.PACK, {from: 2, hp: .15, dmg: .25, cut: .2});
+  assert.equal(mk('loup', 1).adds, undefined, 'pas de sbire à l’étage 1');
+  assert.equal(mk('golem', 3).adds, undefined, 'seulement les ennemis à meute');
+  assert.equal(Engine.startCombat({...Engine.newRun({seed: 7, player: hero})}, 'loup', 3).adds, undefined, 'pas dans les premières runs');
+  assert.equal(Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), vet: 1}, 'loup', 3, {flat: true}).adds, undefined, 'pas dans un combat flat (raid)');
+  const solo = Engine.startCombat({...Engine.newRun({seed: 7, player: hero}), vet: 1}, 'loup', 3, {guardian: true});
+  let c = mk('loup', 3);
+  assert.equal(c.adds.length, 2); assert.equal(c.aim, null);
+  assert.ok(c.adds.every(a => a.hp === a.maxHp && a.hp > 0 && a.dmg >= 1));
+  assert.ok(c.enemy.maxHp < solo.enemy.maxHp, 'le chef a moins de PV');
+  /* viser un sbire : le coup s'arrête sur lui */
+  assert.equal(Engine.act(c, {type: 'aim', k: 5}).error, 'aim');
+  c = Engine.act(c, {type: 'aim', k: 1}).state; assert.equal(c.aim, 1);
+  c.hand = c.hand.map(h => ({...h, f: 'epee', lock: true})); c.player.baseDmg = 9999; c.player.shield = 1e6; c.enemy.hp = c.enemy.maxHp = 1e12;
+  const hp0 = c.enemy.hp; let out = Engine.act(c, {type: 'volley'});
+  assert.ok(out.events.some(e => e.t === 'addHurt' && e.k === 1) && out.events.some(e => e.t === 'addDie' && e.k === 1), 'le sbire visé meurt');
+  assert.equal(out.state.adds[1].hp, 0); assert.equal(out.state.aim, null, 'la cible revient au chef');
+  assert.equal(out.state.adds[0].hp, out.state.adds[0].maxHp, 'l’autre sbire n’est pas touché');
+  assert.equal(out.events.filter(e => e.t === 'addHit').length, 1, 'seul le sbire debout frappe');
+  assert.equal(out.events.filter(e => e.t === 'addHit')[0].k, 0);
+  /* chef mort : victoire, les sbires fuient */
+  c = out.state; c.hand = c.hand.map(h => ({...h, f: 'epee', lock: true})); c.enemy.hp = 1; out = Engine.act(c, {type: 'volley'});
+  assert.equal(out.state.over, 'win'); assert.ok(out.events.some(e => e.t === 'addFlee')); assert.ok(out.state.adds.every(a => a.hp === 0));
+  assert.ok(hp0 > 0);
+});
+

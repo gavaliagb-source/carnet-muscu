@@ -1969,6 +1969,15 @@ async function main() {
       assert.deepEqual(bag.lay, {shut: [0, true], opened: 5, piles: ['3', false], side: true, under: true, fit: true, bare: true, groups: 'En main|Pioche', kinds: 8, faces0: 0, same: true, faces: 6, det: bag.lay.det, fore: true, ghost: true}, 'scène 12.85.0 et sac 12.86.0 : dés ennemis repliés, pioche, barres sous les unités, sac en cubes');
       assert.match(bag.lay.det, /^Dé \d · /);
       assert.notEqual(bag.first, bag.second, 'la main change au tour suivant'); }
+    /* 12.88.0 : sbires. Deux sbires devant le chef, on touche un ennemi pour le viser, le bilan suit la cible. */
+    { await page.evaluate(() => { const E = RogueEngine; S.rogue.combat = null; S.rogue.run = {...E.newRun({seed: 131, player: E.playerStats({level: 20})}), id: 'v131', phase: 'combat', floor: 3, nodeId: null, path: [], top: 12, vet: 1}; S.rogue.combat = E.startCombat(S.rogue.run, 'loup', 3); RogueUI.draw(); });
+      const q = sel => page.evaluate(x => { const c = S.rogue.combat, all = y => document.querySelectorAll('#rogue ' + y); return {adds: all('.dnjadd:not(.gone)').length, aim: c.aim, marked: all('.dnjadd.aimed').length, chief: all('.dnjport.pick.aimed').length, fore: document.querySelector('#rogue .dnjfore').textContent.replace(/\s+/g, ' '), tip: (document.querySelector('#rogue .dnjaimtip') || {}).textContent || '', inside: [...all('.dnjadd')].every(n => { const b = n.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.width >= 40; })}; }, sel);
+      const a0 = await q(); assert.deepEqual([a0.adds, a0.aim, a0.marked, a0.chief, a0.inside], [2, null, 0, 1, true], 'deux sbires, le chef est visé au départ'); assert.match(a0.tip, /Cible : le chef/); assert.match(a0.fore, /à l’ennemi/);
+      await page.click('#rogue .dnjadd[data-k="1"]'); await idle();
+      const a1 = await q(); assert.deepEqual([a1.aim, a1.marked, a1.chief], [1, 1, 0], 'le sbire touché devient la cible'); assert.match(a1.tip, /sbire 2/); assert.match(a1.fore, /sbire/);
+      await page.evaluate(() => document.querySelector('#rogue .dnjport.pick').click()); await idle();
+      const a2 = await q(); assert.deepEqual([a2.aim, a2.chief], [null, 1], 'toucher le chef le vise de nouveau');
+      await page.evaluate(() => { S.rogue.keys = Math.max(1, S.rogue.keys || 0); RogueUI._endRun('quit'); }); }
     /* 12.80.0 : le familier se bat : PV affichés, bouton de posture qui tourne, bouton Soin qui change de cible */
     { const fam = await page.evaluate(async () => { window.ROGUE_BAG = 0; const E = RogueEngine; S.rogue.combat = null;
         S.rogue.run = {...E.newRun({seed: 131, player: E.playerStats({level: 20, familiar: 'damage', famPow: 1.5}), fam: true}), id: 'v131', phase: 'combat', floor: 1, nodeId: null, path: [], top: 12};
