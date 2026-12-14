@@ -1082,8 +1082,8 @@ const RogueUI = (() => {
       const cubeFace = (d, n) => { if (live && c.bag) { const k = (c.slots || []).indexOf(n); if (k >= 0 && c.hand && c.hand[k]) return c.hand[k].f; } const cnt = {}; let best = d[0]; d.forEach(f => { cnt[f] = (cnt[f] || 0) + 1; if (cnt[f] > cnt[best]) best = f; }); return best; };
       const kindOf = n => (BV.kinds && BV.kinds[n]) || 'classique';
       const dieCube = (d, n) => `<span class="dnjdcube${BV.where[n] ? ' w-' + BV.where[n] : ''}${bagSel === n ? ' on' : ''}" data-rg="bagdie" data-k="${n}" role="button" tabindex="0" aria-expanded="${bagSel === n}" style="--tc:${D.TYPES[kindOf(n)].color}" aria-label="${t('Dé', 'Die')} ${n + 1}, ${esc(typeShort(kindOf(n)))} : ${t('touche pour voir ses 6 faces', 'tap to see its 6 faces')}"><b>${n + 1}</b><u>${faceHtml(cubeFace(d, n), 34)}</u><em class="dnjdkind">${esc(typeShort(kindOf(n)))}</em></span>`;
-      const dieDetail = n => `<div class="dnjddet" style="--tc:${D.TYPES[kindOf(n)].color}"><strong>${t('Dé', 'Die')} ${n + 1} · ${esc(typeShort(kindOf(n)))}</strong><small>${t('Ses 6 faces : une seule sort à chaque lancer.', 'Its 6 faces: only one comes up on each roll.')}</small>${dieRow(dice[n], n)}</div>`;
-      const cubes = list => list.map(n => dieCube(dice[n], n)).join('') + (list.includes(bagSel) ? dieDetail(bagSel) : '');
+      const dieDetail = n => `<div class="dnjddet" data-det="${n}"${bagSel === n ? '' : ' hidden'} style="--tc:${D.TYPES[kindOf(n)].color}"><strong>${t('Dé', 'Die')} ${n + 1} · ${esc(typeShort(kindOf(n)))}</strong><small>${t('Ses 6 faces : une seule sort à chaque lancer.', 'Its 6 faces: only one comes up on each roll.')}</small>${dieRow(dice[n], n)}</div>`;
+      const cubes = list => list.map(n => dieCube(dice[n], n)).join('') + list.map(dieDetail).join('');
       const showDisc = grouped && (dice.length >= 10 || BV.disc > 0);
       const diceList = !BV.bag ? `<div class="dnjdlist">${dice.map(dieRow).join('')}</div>`
         : `<div class="dnjdlist cubes">${grouped ? GRP.filter(g => g[0] !== 'disc' || showDisc).map(([w, label, color, sub]) => { const list = dice.map((_, n) => n).filter(n => BV.where[n] === w); return `<div class="dnjdgrp" style="--gc:${color}"><strong>${label}</strong><u>${list.length}</u><small>${sub}</small></div>${cubes(list) || `<small class="dnjdnone">${t('Aucun dé', 'No dice')}</small>`}`; }).join('') : cubes(dice.map((_, n) => n))}</div>`;
@@ -1935,7 +1935,8 @@ const RogueUI = (() => {
     else if (a === 'testkeys' && BETA_KEYS) { const G = st(), add = KEY_MAX - G.keys; if (add > 0) { G.keys = KEY_MAX; G.testKeys = (G.testKeys || 0) + add; persist(); RogueSfx.play('gold'); draw(); } }
     else if (a === 'rune') { const k = +b.dataset.k, list = combat() && r.phase === 'combat' ? combat().runes : r.runes; if (!list[k]) return; sel = k; tip = 'n' + k; RogueSfx.play('tick'); draw(); }
     else if (a === 'untip') { tip = null; sel = -1; bagSel = null; draw(); }
-    else if (a === 'bagdie') { const k = +b.dataset.k; bagSel = bagSel === k ? null : k; RogueSfx.play('tick'); draw(); }
+    /* Sans redessiner l'écran : le détail de chaque dé est déjà dans la page, on l'affiche ou on le cache */
+    else if (a === 'bagdie') { const k = +b.dataset.k; bagSel = bagSel === k ? null : k; RogueSfx.play('tick'); el.querySelectorAll('.dnjdcube').forEach(n => { const on = +n.dataset.k === bagSel; n.classList.toggle('on', on); n.setAttribute('aria-expanded', on); }); el.querySelectorAll('.dnjddet').forEach(n => { n.hidden = +n.dataset.det !== bagSel; }); }
     else if (a === 'buyscroll') shopDo('scroll', +b.dataset.k);
     else if (a === 'boost' && r && r.phase === 'shop') { if (E.poor(r, r.pending.shop.booster.price)) { toast(t('Pas assez d’Or de run.', 'Not enough run Gold.'), false, false); RogueSfx.play('tick'); } else { r.pending.boost = {pick: null}; tip = null; draw(); } }
     else if (a === 'boostpick') { r.pending.boost = {pick: +b.dataset.k}; draw(); }
@@ -2876,6 +2877,7 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
 .dnjdlist .dnjdcube .dnjdkind{width:auto;max-width:100%;color:var(--tc);font-size:10px}.dnjdlist .dnjdcube.w-disc>u{opacity:.6}
 .dnjdlist .dnjddet{display:flex;flex-direction:column;gap:4px;padding:8px 9px;border-radius:12px;border:1.5px solid var(--tc);background:#0d0c0acc}.dnjdlist .dnjddet strong{color:var(--tc);font-size:13px}.dnjdlist .dnjddet small{font-size:11px;color:#9aa1ab}
 .dnjdlist .dnjddet>span>b,.dnjdlist .dnjddet>span>.dnjdkind{display:none}.dnjdlist .dnjddet>span{flex-wrap:wrap}
+.dnjdlist .dnjddet[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
