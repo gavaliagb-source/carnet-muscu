@@ -172,10 +172,8 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     assert.equal(await page.locator('#app .vlpin[data-id="runes"].up .vlup').count(), 1);
     assert.equal(await page.locator('#app .vlpin[data-id="sanctuary"].up').count(), 0, 'niveau 5 : rien à améliorer');
     await page.locator('#app .vlpin[data-id="runes"]').click();
-    /* 3.0b : niveau 0 = intérieur en ruines (postes à construire), bouton de construction */
-    await page.locator('#app .intw[data-b="runes"][data-s="0"]').waitFor();
-    assert.equal(await page.locator('#app :is(.intile,.inzone).off').count(), 4, 'tous les postes attendent la construction');
-    await page.locator('#app .inup[data-act="vl-up"]').click();
+    /* 12.104.0 : un bâtiment au niveau 0 ne se visite plus, la fenêtre de construction s'ouvre tout de suite */
+    assert.equal(await page.locator('#app .intw').count(), 0, 'pas d’intérieur avant la construction');
     const sheet = page.locator('#vlb');
     await sheet.waitFor();
     assert.match(await sheet.textContent(), /Construire : Atelier des Gemmes.*Niveau 1.*100 \/ 100/s);

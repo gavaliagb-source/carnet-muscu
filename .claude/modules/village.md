@@ -122,3 +122,5 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Sorties (12.63.1) : Barnabé et le Monument ont aussi le poste `door` dans l'image (ouverture de la tente ; arche à la fenêtre, à droite du Feu de camp), zones et repères dans le manifeste. Pas de bouton Sortir dans la barre du bas (refusé par le propriétaire).
 - Toutes les fenêtres ouvertes depuis un écran du jeu prennent la peau bois et braise (`body.gmskin .modal .sheet`, étal de Barnabé `#shopm` compris).
 
+## 12.104.0
+- Un bâtiment au niveau 0 ne se visite plus : `Village.open(id)` ouvre `buildSheet(id)` (demande du propriétaire). Le mode test (`S.settings.lab`) entre quand même. L'état `s = 0` des intérieurs (ruines) ne s'affiche donc plus qu'en mode test.

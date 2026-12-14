@@ -360,6 +360,8 @@ const Village = (() => {
   const station = (id, k) => { const f = BUILD_FN[id]; if (!f) return ''; const o = f(); return o[k] || ''; };
   function open(id) {
     if (busy.id || (!V2.VB[id] && id !== 'barnabe')) return;
+    /* 12.104.0 : un bâtiment pas encore construit ne se visite pas : on propose de le construire (le mode test garde l'entrée libre) */
+    if (V2.VB[id] && !lv(id) && !S.settings.lab) { if (cur().v === 'vint') { setRoot('village'); render(); } buildSheet(id); return; }
     if (cur().v === 'vint' && cur().k === id) { render(); return; }
     go('vint', {k: id});
   }
