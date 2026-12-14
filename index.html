@@ -1033,7 +1033,7 @@ body.stimm{overflow:hidden}body.stimm #app{will-change:auto!important;transform:
 .stlofi button{width:34px;height:34px;flex:none;border:0;border-radius:50%;background:none;color:var(--text);display:grid;place-items:center;cursor:pointer;padding:0}.stlofi button .ico{fill:currentColor}
 .stp.art-txt .stleft{justify-content:center}.sthow{flex:0 1 auto;min-height:0;width:100%;max-height:40dvh;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:20px;background:var(--card);border:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
 .sthow.clip .sthowt{-webkit-mask-image:linear-gradient(to bottom,black 70%,transparent);mask-image:linear-gradient(to bottom,black 70%,transparent)}.sthmore{flex:none;align-self:flex-start;margin-top:-4px;padding:2px 0;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.sthowt{flex:1 1 auto;min-height:0;overflow:auto;font-size:15px;line-height:1.5;color:var(--text)}.sthowt ol{margin:0;padding-left:20px}.sthowt li{margin:3px 0}.sthowt .stcons{margin:0 0 8px;padding:0;background:none;border-radius:0}.sthow .stvid{flex:none;margin:0}.cliv{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 2px;padding:10px 14px;border-radius:14px;background:var(--card2)}.cliv b{font-size:18px}.cliv span{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}.cliv small{color:var(--muted)}.cliv.ph-w{background:color-mix(in srgb,var(--danger,#e5534b) 28%,var(--card2))}.cliv.ph-r{background:color-mix(in srgb,var(--accent) 22%,var(--card2))}.dyrow .dyn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;line-height:1.3}.dyrow.off{opacity:.5}.stgif.yt{position:relative}.styt{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;background:#000b;color:#fff;font-size:13px;font-weight:700;text-decoration:none;z-index:2}
+.sthowt{flex:1 1 auto;min-height:0;overflow:auto;font-size:15px;line-height:1.5;color:var(--text)}.sthowt ol{margin:0;padding-left:20px}.sthowt li{margin:3px 0}.sthowt .stcons{margin:0 0 8px;padding:0;background:none;border-radius:0}.sthow .stvid{flex:none;margin:0}.cliv{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 2px;padding:10px 14px;border-radius:14px;background:var(--card2)}.cliv b{font-size:18px}.cliv span{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}.cliv small{color:var(--muted)}.cliv{flex-wrap:wrap}.cliv small{flex-basis:100%;text-align:center}.cliv.ph-run{background:color-mix(in srgb,var(--danger,#e5534b) 28%,var(--card2))}.cliv.ph-rest{background:color-mix(in srgb,var(--accent) 22%,var(--card2))}.cdpst{display:grid;grid-template-columns:1.25fr 1fr 1fr auto;gap:6px;align-items:center;margin:6px 0}.cdpst select,.cdpst input{margin:0;min-width:0;padding-left:8px;padding-right:6px}.cdpu{display:flex;align-items:center;gap:4px;min-width:0}.cdpu i{font-style:normal;color:var(--muted);font-size:13px}.cdpblk{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:8px 0;background:color-mix(in srgb,var(--card2) 50%,transparent)}.cdpx{width:52px!important;display:inline-block;margin:0 4px!important;text-align:center}.cliv.ph-w{background:color-mix(in srgb,var(--danger,#e5534b) 28%,var(--card2))}.cliv.ph-r{background:color-mix(in srgb,var(--accent) 22%,var(--card2))}.dyrow .dyn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;line-height:1.3}.dyrow.off{opacity:.5}.stgif.yt{position:relative}.styt{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;background:#000b;color:#fff;font-size:13px;font-weight:700;text-decoration:none;z-index:2}
 .stp.art-none .stleft{flex:0 0 auto}.stp.art-none .stmain{justify-content:center}.stp.art-none .string2{width:min(52vw,34dvh,250px)}
 .stfinw{margin:auto;width:min(92vw,420px);padding:20px}
 .sthelp .stcard{max-height:30dvh;min-height:160px;margin-bottom:12px}.sthelp ol{padding-left:20px;line-height:1.5}
@@ -12356,7 +12356,6 @@ function plAct(a, b) {
 let mdD = null, medOv = null;
 const MD_KINDS = [['free', ['Libre', 'Free']], ...BR_ORDER.map(b => [b, BREATH[b].n])];
 const mdAuto = () => mdD ? `${T(...MD_KINDS.find(x => x[0] === mdD.kind)[1])} ${mdD.dur ? mdD.dur + ' min' : '∞'}` : '';
-const cpAuto = () => cpD ? `${T(...(CV_KINDS.find(x => x[0] === cpD.k) || CV_KINDS[1])[2])} ${cpD.min} min` : '';
 function openMedEdit(id) {
   const m = (S.meds || []).find(x => x.id === id), p = medPref0();
   mdD = m ? {...m} : {id: 'md' + uid(), n: '', kind: 'free', dur: 10, snd: p.snd, bell: p.bell !== 'none', voice: p.voice, isNew: true};
@@ -12387,53 +12386,140 @@ function medMine() {
     ${L.length ? `<div class="sh-rail md-rail">${L.map(m => `<div class="card sh-card md-br" data-act="md-go" data-id="${m.id}" role="button" tabindex="0"><div class="md-bt"><span class="md-bi">${ic(m.kind === 'free' ? 'person' : BREATH[m.kind].ic, 30)}</span><span class="md-min">${m.dur ? m.dur + ' min' : '∞'}</span></div><b>${esc(m.n)}</b><span class="sh-sub">${esc(T(...MD_KINDS.find(x => x[0] === m.kind)[1]))} · ${esc(T(...(MED_TRACKS.find(t => t.id === m.snd) || MED_TRACKS[0]).n))}</span><span class="row" style="justify-content:space-between;align-items:center"><span class="md-go">${ic('play', 14)} ${T('Démarrer', 'Start')}</span><button class="btn sm" data-act="md-edit" data-id="${m.id}" aria-label="${T('Modifier', 'Edit')}">${ic('more', 16)}</button></span></div>`).join('')}</div>`
       : `<p class="muted small" style="margin:0 0 8px">${T('Crée tes propres méditations : type, durée, ambiance, cloche et voix, prêtes en un toucher.', 'Create your own meditations: type, length, ambience, bell and voice, ready in one tap.')}</p>`}`;
 }
-/* ----- Mes plans cardio ----- */
-let cpD = null;
-function openCpEdit(id) {
+/* ----- Mes plans cardio (12.95.0 : vrai constructeur de séance, comme une montre de course) -----
+   Plan = {id, n, k, gps, note, steps}. steps = liste d'étapes {t: warm|run|rest|cool, by: time|dist|open, v (secondes ou km)}
+   et de blocs {x: nombre de répétitions, s: [étapes]}. En direct : S.active.cl.ws = {f (étapes à plat), i, at (ms), km}.
+   Préfixe cdp : cpDraw, cpS… appartiennent au sélecteur de couleur des thèmes. */
+let cdpD = null;
+const CDP_T = {warm: ['Échauffement', 'Warm-up'], run: ['Effort', 'Work'], rest: ['Récupération', 'Recovery'], cool: ['Retour au calme', 'Cool-down']};
+const CDP_BY = {time: ['Temps', 'Time'], dist: ['Distance', 'Distance'], open: ['Libre', 'Open']};
+const CDP_TS = {warm: ['Échauff.', 'Warm-up'], run: ['Effort', 'Work'], rest: ['Récup', 'Recover'], cool: ['Calme', 'Cool-down']}, CDP_BYS = {time: ['Temps', 'Time'], dist: ['Dist.', 'Dist.'], open: ['Libre', 'Open']};
+const cdpStep = (t, by, v) => ({t, by, v});
+const CDP_TPL = {
+  easy: () => [cdpStep('run', 'time', 1800)],
+  dist: () => [cdpStep('run', 'dist', 5)],
+  frac: () => [cdpStep('warm', 'time', 600), {x: 6, s: [cdpStep('run', 'dist', .4), cdpStep('rest', 'time', 90)]}, cdpStep('cool', 'time', 600)],
+  hiit: () => [cdpStep('warm', 'time', 300), {x: 8, s: [cdpStep('run', 'time', 30), cdpStep('rest', 'time', 90)]}, cdpStep('cool', 'time', 300)]
+};
+const CDP_TPLN = {easy: ['Footing 30 min', 'Easy 30 min'], dist: ['5 km', '5 km'], frac: ['Fractionné 6 × 400 m', 'Intervals 6 × 400 m'], hiit: ['HIIT 8 × 30 s', 'HIIT 8 × 30 s']};
+/* Anciens plans (12.92 : min ; 12.93 : iv) → étapes */
+function cdpSteps(c) {
+  if (Array.isArray(c.steps) && c.steps.length) return c.steps;
+  if (c.iv) return [...(c.iv.u ? [cdpStep('warm', 'time', c.iv.u)] : []), {x: c.iv.n, s: [cdpStep('run', 'time', c.iv.w), cdpStep('rest', 'time', c.iv.r)]}];
+  return [cdpStep('run', 'time', (+c.min || 30) * 60)];
+}
+const cdpFlat = steps => { const f = []; steps.forEach(x => { if (x.s) for (let r = 1; r <= x.x; r++) x.s.forEach(y => f.push({...y, r, n: x.x})); else f.push({...x}); }); return f; };
+const cdpKmTxt = km => kmU() === 'mi' ? DN(Math.round(km / 1.609 * 100) / 100) + ' mi' : km < 1 ? Math.round(km * 1000) + ' m' : DN(Math.round(km * 100) / 100) + ' km';
+const cdpVal = st => st.by === 'time' ? vidMmss(st.v).replace(/^0(\d):/, '$1:') : st.by === 'dist' ? cdpKmTxt(st.v) : T('libre', 'open');
+function cdpSum(steps) {
+  const one = st => cdpVal(st);
+  return steps.map(x => x.s ? `${x.x} × (${x.s.map(one).join(' / ')})` : one(x)).join(' + ');
+}
+function cdpTot(steps) { let sec = 0, km = 0, open = false; cdpFlat(steps).forEach(st => { if (st.by === 'time') sec += st.v; else if (st.by === 'dist') km += st.v; else open = true; }); return {sec, km, open}; }
+const cdpTotTxt = steps => { const t = cdpTot(steps); return [t.sec ? Math.round(t.sec / 60) + ' min' : '', t.km ? cdpKmTxt(t.km) : '', t.open ? T('+ libre', '+ open') : ''].filter(Boolean).join(' + '); };
+const cdpAuto = () => { if (!cdpD) return ''; const a = T(...(CV_KINDS.find(x => x[0] === cdpD.k) || CV_KINDS[1])[2]), b = cdpD.steps.find(x => x.s); return b ? `${a} · ${b.x} × ${cdpVal(b.s[0])}` : `${a} · ${cdpTotTxt(cdpD.steps)}`; };
+function openCdpEdit(id) {
   const c = (S.cplans || []).find(x => x.id === id);
-  cpD = c ? {...c} : {id: 'cp' + uid(), n: '', k: 'run', min: 30, gps: false, note: '', isNew: true};
-  modal(`${shHead(c ? T('Modifier le plan cardio', 'Edit cardio plan') : T('Nouveau plan cardio', 'New cardio plan'))}<div id="cpbox" class="sbd"></div><div class="sft"><button class="btn primary block" data-act="cp-save">${T('Enregistrer', 'Save')}</button></div>`, {fs: true, id: 'cpsheet'});
-  cpDraw();
+  cdpD = c ? {...JSON.parse(JSON.stringify(c)), steps: JSON.parse(JSON.stringify(cdpSteps(c)))} : {id: 'cp' + uid(), n: '', k: 'run', gps: false, note: '', steps: CDP_TPL.easy(), isNew: true};
+  delete cdpD.min; delete cdpD.iv;
+  modal(`${shHead(c ? T('Modifier le plan cardio', 'Edit cardio plan') : T('Nouveau plan cardio', 'New cardio plan'))}<div id="cdpbox" class="sbd"></div><div class="sft"><button class="btn primary block" data-act="cdp-save">${T('Enregistrer', 'Save')}</button></div>`, {fs: true, id: 'cdpsheet'});
+  cdpDraw();
 }
-function cpDraw() {
-  const b = $('#cpbox'); if (!b || !cpD) return;
+function cdpRow(st, i, j) {
+  const p = `data-i="${i}" data-j="${j}"`, u = kmU() === 'mi' ? 'mi' : 'km';
+  const val = st.by === 'time' ? `<input class="cdpv" ${p} data-cdpf="v" inputmode="numeric" value="${vidMmss(st.v)}" aria-label="${T('Durée mm:ss', 'Time mm:ss')}">`
+    : st.by === 'dist' ? `<span class="cdpu"><input class="cdpv" ${p} data-cdpf="v" inputmode="decimal" value="${DN(Math.round((u === 'mi' ? st.v / 1.609 : st.v) * 1000) / 1000)}" aria-label="${T('Distance', 'Distance')}"><i>${u}</i></span>` : `<span class="cdpv muted small" style="display:inline-flex;align-items:center">${T('jusqu’à « Suivante »', 'until “Next”')}</span>`;
+  return `<div class="cdpst t-${st.t}"><select ${p} data-cdpf="t">${Object.entries(CDP_TS).map(([k, n]) => `<option value="${k}" ${st.t === k ? 'selected' : ''}>${T(...n)}</option>`).join('')}</select>
+    <select ${p} data-cdpf="by">${Object.entries(CDP_BYS).map(([k, n]) => `<option value="${k}" ${st.by === k ? 'selected' : ''}>${T(...n)}</option>`).join('')}</select>${val}
+    <button class="reodel" data-act="cdp-rm" ${p} aria-label="${T('Retirer', 'Remove')}">−</button></div>`;
+}
+function cdpDraw() {
+  const b = $('#cdpbox'); if (!b || !cdpD) return;
   const ch = (act, v, on, lab) => `<button class="chip${on ? ' on' : ''}" data-act="${act}" data-v="${v}">${lab}</button>`;
-  b.innerHTML = `<label>${T('Nom', 'Name')}</label><input id="cpname" maxlength="40" value="${esc(cpD.n)}" placeholder="${esc(cpAuto())}">
-    <label>${T('Activité', 'Activity')}</label><div class="chips">${CV_KINDS.map(([k, , n]) => ch('cp-k', k, cpD.k === k, esc(T(...n)))).join('')}</div>
-    <label>${T('Objectif', 'Goal')}</label><div class="chips">${[10, 15, 20, 30, 45, 60, 90].map(v => ch('cp-min', v, cpD.min === v, v + ' min')).join('')}</div>
-    ${CL_GPSK.includes(cpD.k) ? `<div class="sgrp" style="margin-top:12px"><label class="srow">${sLab(T('Dehors avec le GPS', 'Outdoors with GPS'), T('Sinon : sur machine', 'Otherwise: on a machine'))}<input type="checkbox" class="tgl" id="cpgps" ${cpD.gps ? 'checked' : ''}></label></div>` : ''}
-    <div class="sgrp" style="margin-top:12px"><label class="srow">${sLab(T('Minuterie d’intervalles', 'Interval timer'), T('Alterne vite et lent, avec un bip à chaque changement', 'Alternates fast and easy, with a beep at each change'))}<input type="checkbox" class="tgl" id="cpiv" ${cpD.iv ? 'checked' : ''}></label></div>
-    ${cpD.iv ? `<label>${T('Vite', 'Fast')}</label><div class="chips">${[15, 20, 30, 45, 60, 90, 120, 180].map(v => ch('cp-ivw', v, cpD.iv.w === v, cpSec(v))).join('')}</div>
-      <label>${T('Lent', 'Easy')}</label><div class="chips">${[15, 30, 45, 60, 90, 120, 180, 240].map(v => ch('cp-ivr', v, cpD.iv.r === v, cpSec(v))).join('')}</div>
-      <label>${T('Tours', 'Rounds')}</label><div class="chips">${[4, 6, 8, 10, 12, 15, 20].map(v => ch('cp-ivn', v, cpD.iv.n === v, String(v))).join('')}</div>
-      <label>${T('Échauffement', 'Warm-up')}</label><div class="chips">${[0, 60, 120, 180, 300].map(v => ch('cp-ivu', v, (cpD.iv.u || 0) === v, v ? cpSec(v) : T('Aucun', 'None'))).join('')}</div>
-      <p class="small muted" style="margin:6px 0 0">${T(`Total : ${Math.round(((cpD.iv.u || 0) + cpD.iv.n * (cpD.iv.w + cpD.iv.r)) / 60)} min`, `Total: ${Math.round(((cpD.iv.u || 0) + cpD.iv.n * (cpD.iv.w + cpD.iv.r)) / 60)} min`)}</p>` : ''}
-    <label>${T('Note (optionnelle)', 'Note (optional)')}</label><textarea id="cpnote" rows="2" maxlength="200" placeholder="${T('Ex. zone 2, intervalles 1 min vite / 2 min lent…', 'E.g. zone 2, intervals 1 min fast / 2 min easy…')}">${esc(cpD.note || '')}</textarea>
-    ${cpD.isNew ? '' : `<button class="btn block ghost" data-act="cp-del" style="margin-top:14px;color:var(--danger,#e5534b)">${T('Supprimer', 'Delete')}</button>`}`;
-  const nm = $('#cpname'); if (nm) nm.addEventListener('input', () => { cpD.n = nm.value; });
-  const nt = $('#cpnote'); if (nt) nt.addEventListener('input', () => { cpD.note = nt.value; });
-  const g = $('#cpgps'); if (g) g.addEventListener('change', () => { cpD.gps = g.checked; });
-  const iv = $('#cpiv'); if (iv) iv.addEventListener('change', () => { cpD.iv = iv.checked ? {w: 60, r: 120, n: 8, u: 120} : null; cpDraw(); });
+  const steps = cdpD.steps.map((x, i) => x.s ? `<div class="cdpblk"><div class="row between" style="align-items:center"><b>${T('Répéter', 'Repeat')} <input class="cdpx" data-i="${i}" data-j="-1" data-cdpf="x" inputmode="numeric" value="${x.x}"> ${T('fois', 'times')}</b><button class="reodel" data-act="cdp-rm" data-i="${i}" data-j="-1" aria-label="${T('Retirer le bloc', 'Remove the block')}">−</button></div>
+      ${x.s.map((y, j) => cdpRow(y, i, j)).join('')}<button class="btn sm ghost" data-act="cdp-add" data-i="${i}">＋ ${T('Étape dans le bloc', 'Step in the block')}</button></div>` : cdpRow(x, i, -1)).join('');
+  b.innerHTML = `<label>${T('Nom', 'Name')}</label><input id="cdpname" maxlength="40" value="${esc(cdpD.n)}" placeholder="${esc(cdpAuto())}">
+    <label>${T('Activité', 'Activity')}</label><div class="chips">${CV_KINDS.map(([k, , n]) => ch('cdp-k', k, cdpD.k === k, esc(T(...n)))).join('')}</div>
+    ${CL_GPSK.includes(cdpD.k) ? `<div class="sgrp" style="margin-top:12px"><label class="srow">${sLab(T('Dehors avec le GPS', 'Outdoors with GPS'), T('Les étapes en distance avancent seules. Sur machine : touche « Suivante »', 'Distance steps move on by themselves. On a machine: tap “Next”'))}<input type="checkbox" class="tgl" id="cdpgps" ${cdpD.gps ? 'checked' : ''}></label></div>` : ''}
+    <label>${T('Partir d’un modèle', 'Start from a template')}</label><div class="chips">${Object.keys(CDP_TPL).map(k => ch('cdp-tpl', k, false, esc(T(...CDP_TPLN[k])))).join('')}</div>
+    <div class="row between" style="align-items:flex-end"><label>${T('Étapes', 'Steps')}</label><span class="small muted">${T('Total', 'Total')} : ${esc(cdpTotTxt(cdpD.steps)) || '—'}</span></div>
+    <div class="cdpsteps">${steps || `<p class="muted small">${T('Aucune étape.', 'No steps.')}</p>`}</div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn" style="flex:1" data-act="cdp-add" data-i="-1">＋ ${T('Étape', 'Step')}</button><button class="btn" style="flex:1" data-act="cdp-addblk">＋ ${T('Répétition', 'Repeat')}</button></div>
+    <p class="small muted" style="margin:6px 0 0">${T('Temps en mm:ss (ex. 1:30), distance en ', 'Time as mm:ss (e.g. 1:30), distance in ')}${kmU() === 'mi' ? 'mi' : 'km'} ${T('(ex. 0,4 = 400 m)', '(e.g. 0.4 = 400 m)')}. ${T('« Libre » : tu passes à la suite toi-même.', '“Open”: you move on yourself.')}</p>
+    <label>${T('Note (optionnelle)', 'Note (optional)')}</label><textarea id="cdpnote" rows="2" maxlength="200" placeholder="${T('Ex. zone 2, allure 5:30/km…', 'E.g. zone 2, 5:30/km pace…')}">${esc(cdpD.note || '')}</textarea>
+    ${cdpD.isNew ? '' : `<button class="btn block ghost" data-act="cdp-del" style="margin-top:14px;color:var(--danger,#e5534b)">${T('Supprimer', 'Delete')}</button>`}`;
+  const nm = $('#cdpname'); if (nm) nm.addEventListener('input', () => { cdpD.n = nm.value; });
+  const nt = $('#cdpnote'); if (nt) nt.addEventListener('input', () => { cdpD.note = nt.value; });
+  const g = $('#cdpgps'); if (g) g.addEventListener('change', () => { cdpD.gps = g.checked; });
+  try { iconize(b); } catch (e) {}
 }
-const cpSec = v => v < 60 ? v + ' s' : v % 60 ? Math.floor(v / 60) + ' min ' + (v % 60) + ' s' : v / 60 + ' min';
-/* 12.93.0 : phase de la minuterie d'intervalles à t secondes : échauffement, puis n × (vite, lent) ; après : fini (on continue libre) */
-function ivPhase(iv, t) {
-  if (!iv) return null; const u = iv.u || 0, cyc = iv.w + iv.r;
-  if (t < u) return {k: 'u', left: u - t, i: 0};
-  const x = t - u, i = Math.floor(x / cyc); if (i >= iv.n) return {k: 'end', left: 0, i: iv.n};
-  const y = x % cyc; return y < iv.w ? {k: 'w', left: iv.w - y, i: i + 1} : {k: 'r', left: cyc - y, i: i + 1};
+const cdpAt = (i, j) => { const x = cdpD.steps[i]; return j >= 0 ? x.s[j] : x; };
+document.addEventListener('change', e => {
+  const t = e.target; if (!t || !t.dataset || !t.dataset.cdpf || !cdpD || !$('#cdpbox') || !$('#cdpbox').contains(t)) return;
+  const i = +t.dataset.i, j = +t.dataset.j, f = t.dataset.cdpf, x = cdpAt(i, j); if (!x) return;
+  if (f === 'x') x.x = Math.max(1, Math.min(50, Math.round(+t.value) || 1));
+  else if (f === 't') x.t = t.value;
+  else if (f === 'by') { x.by = t.value; x.v = x.by === 'time' ? 60 : x.by === 'dist' ? 1 : 0; }
+  else if (f === 'v') {
+    if (x.by === 'time') { const v = vidSec(t.value); x.v = Math.max(5, Math.min(36000, v > 0 ? v : x.v)); }
+    else { const v = parseFloat(String(t.value).replace(',', '.')); if (v > 0) x.v = Math.min(200, Math.round((kmU() === 'mi' ? v * 1.609 : v) * 1000) / 1000); }
+  }
+  cdpDraw();
+});
+function cdpAct(a, b) {
+  const i = +b.dataset.i, j = +b.dataset.j;
+  if (a === 'cdp-k') cdpD.k = b.dataset.v;
+  else if (a === 'cdp-tpl') { cdpD.steps = CDP_TPL[b.dataset.v](); if (b.dataset.v !== 'easy' && b.dataset.v !== 'dist' && !cdpD.n) cdpD.n = ''; }
+  else if (a === 'cdp-add') { const st = cdpStep(i >= 0 ? 'rest' : 'run', 'time', i >= 0 ? 60 : 300); if (i >= 0) cdpD.steps[i].s.push(st); else cdpD.steps.push(st); }
+  else if (a === 'cdp-addblk') cdpD.steps.push({x: 4, s: [cdpStep('run', 'time', 60), cdpStep('rest', 'time', 60)]});
+  else if (a === 'cdp-rm') { if (j >= 0) { cdpD.steps[i].s.splice(j, 1); if (!cdpD.steps[i].s.length) cdpD.steps.splice(i, 1); } else cdpD.steps.splice(i, 1); }
+  else if (a === 'cdp-save') {
+    if (!cdpD.steps.length) { toast(T('Ajoute au moins une étape', 'Add at least one step')); return; }
+    const c = {...cdpD, n: String(cdpD.n || '').trim().slice(0, 40) || cdpAuto()}; delete c.isNew;
+    S.cplans = S.cplans || []; const k = S.cplans.findIndex(x => x.id === c.id); if (k >= 0) S.cplans[k] = c; else S.cplans.push(c);
+    save(); closeAll(); render(); toast(T('Plan cardio enregistré', 'Cardio plan saved')); return;
+  }
+  else if (a === 'cdp-del') { S.cplans = (S.cplans || []).filter(x => x.id !== cdpD.id); save(); closeAll(); render(); return; }
+  cdpDraw();
 }
-function cpGo(id) {
+function cdpGo(id) {
   const c = (S.cplans || []).find(x => x.id === id); if (!c) return;
   clStart(c.k, !!c.gps && CL_GPSK.includes(c.k));
-  if (S.active && S.active.cl) { S.active.cl.goal = c.iv ? Math.round(((c.iv.u || 0) + c.iv.n * (c.iv.w + c.iv.r)) / 60) : c.min; S.active.cl.pn = c.n; S.active.cl.note = c.note || ''; if (c.iv) S.active.cl.iv = {...c.iv}; save(); render(); }
+  if (S.active && S.active.cl) { const cl = S.active.cl; cl.pn = c.n; cl.note = c.note || ''; cl.ws = {f: cdpFlat(cdpSteps(c)), i: 0, at: 0, km: 0}; save(); render(); }
   plDone('cd', c.id);
 }
-function cpMine() {
+/* En direct : étape en cours, ce qui reste, passage automatique (temps, distance si GPS ou podomètre), bip et vibration */
+let cdpBeep = '';
+function cdpTick(c, ms, km) {
+  const w = c.ws; if (!w || !w.f) return null;
+  const distOk = !!(c.gps || clStepsOn(c));
+  let st = w.f[w.i];
+  if (st && !c.pat) {
+    const done = st.by === 'time' ? (ms - w.at) / 1000 >= st.v : st.by === 'dist' && distOk ? km - w.km >= st.v : false;
+    if (done) { cdpNext(c, ms, km); st = w.f[w.i]; }
+  }
+  if (!st) return {end: true};
+  const left = st.by === 'time' ? Math.max(0, Math.ceil(st.v - (ms - w.at) / 1000)) : st.by === 'dist' ? Math.max(0, st.v - (km - w.km)) : null;
+  if (st.by === 'time' && left <= 3 && left >= 1 && !c.pat && cdpBeep !== w.i + ':' + left) { cdpBeep = w.i + ':' + left; try { beep(false); } catch (e) {} }
+  return {st, left, distOk, nx: w.f[w.i + 1]};
+}
+function cdpNext(c, ms, km) {
+  const w = c.ws; if (!w || w.i >= w.f.length) return;
+  w.i++; w.at = ms; w.km = km; try { beep(true); haptic([200, 100, 200]); } catch (e) {} saveLocal();
+}
+function cdpHtml(r) {
+  if (!r) return '';
+  if (r.end) return `<b>${T('Plan terminé', 'Plan done')}</b><small>${T('continue libre ou termine', 'keep going or finish')}</small>`;
+  const st = r.st, lab = T(...CDP_T[st.t]) + (st.r ? ` ${st.r}/${st.n}` : ''), mm = x => Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0');
+  const big = st.by === 'time' ? mm(r.left) : st.by === 'dist' ? (r.distOk ? cdpKmTxt(Math.round(r.left * 1000) / 1000) : cdpKmTxt(st.v)) : T('Libre', 'Open');
+  const sub = st.by === 'dist' && !r.distOk ? T('touche « Suivante » à la fin', 'tap “Next” at the end') : r.nx ? T('Ensuite', 'Next') + ' : ' + T(...CDP_T[r.nx.t]) + ' ' + cdpVal(r.nx) : T('dernière étape', 'last step');
+  return `<b>${esc(lab)}</b><span>${esc(big)}</span><small>${esc(sub)}</small>`;
+}
+function cdpMine() {
   const L = S.cplans || [];
-  return `<div class="sh-h"><h3>${T('Mes plans cardio', 'My cardio plans')}</h3><span class="row" style="gap:6px"><button class="btn sm" data-act="pl-open" data-k="cd" aria-label="${T('Planning', 'Schedule')}">${ic('calendar', 16)}</button><button class="btn sm" data-act="cp-new">＋ ${T('Créer', 'Create')}</button></span></div>
-    ${L.length ? L.map(c => `<div class="card sh-card"><div class="row between" style="gap:10px"><div style="min-width:0"><b>${esc(c.n)}</b><div class="sh-sub">${esc(T(...(CV_KINDS.find(x => x[0] === c.k) || CV_KINDS[1])[2]))} · ${c.min} min${c.iv ? ' · ' + T(`${c.iv.n} × ${cpSec(c.iv.w)} / ${cpSec(c.iv.r)}`, `${c.iv.n} × ${cpSec(c.iv.w)} / ${cpSec(c.iv.r)}`) : ''}${c.gps && CL_GPSK.includes(c.k) ? ' · GPS' : ''}${c.note ? ' · ' + esc(c.note) : ''}</div></div><span class="row" style="gap:6px;flex:none"><button class="btn sm" data-act="cp-edit" data-id="${c.id}" aria-label="${T('Modifier', 'Edit')}">${ic('more', 16)}</button><button class="btn primary sm" data-act="cp-go" data-id="${c.id}">${ic('play', 14)} ${T('Démarrer', 'Start')}</button></span></div></div>`).join('')
-      : `<p class="muted small" style="margin:0 0 8px">${T('Crée tes séances de cardio (activité, durée, consignes) pour les lancer en un toucher et les mettre à ton planning.', 'Create your cardio sessions (activity, length, notes) to start them in one tap and put them on your schedule.')}</p>`}`;
+  return `<div class="sh-h"><h3>${T('Mes plans cardio', 'My cardio plans')}</h3><span class="row" style="gap:6px"><button class="btn sm" data-act="pl-open" data-k="cd" aria-label="${T('Planning', 'Schedule')}">${ic('calendar', 16)}</button><button class="btn sm" data-act="cdp-new">＋ ${T('Créer', 'Create')}</button></span></div>
+    ${L.length ? L.map(c => `<div class="card sh-card"><div class="row between" style="gap:10px"><div style="min-width:0"><b>${esc(c.n)}</b><div class="sh-sub">${esc(T(...(CV_KINDS.find(x => x[0] === c.k) || CV_KINDS[1])[2]))} · ${esc(cdpSum(cdpSteps(c)))}${c.gps && CL_GPSK.includes(c.k) ? ' · GPS' : ''}</div>${c.note ? `<div class="sh-sub">${esc(c.note)}</div>` : ''}</div><span class="row" style="gap:6px;flex:none"><button class="btn sm" data-act="cdp-edit" data-id="${c.id}" aria-label="${T('Modifier', 'Edit')}">${ic('more', 16)}</button><button class="btn primary sm" data-act="cdp-go" data-id="${c.id}">${ic('play', 14)} ${T('Démarrer', 'Start')}</button></span></div></div>`).join('')
+      : `<p class="muted small" style="margin:0 0 8px">${T('Crée tes séances de cardio : footing, distance, fractionné (ex. 6 × 400 m avec 1:30 de récup), en temps ou en distance, pour les lancer en un toucher.', 'Create your cardio sessions: easy run, distance, intervals (e.g. 6 × 400 m with 1:30 recovery), by time or distance, to start them in one tap.')}</p>`}`;
 }
 /* ----- Vue Aujourd'hui : ce que ton planning prévoit pour chaque activité ----- */
 function vDay() {
@@ -12452,7 +12538,7 @@ function vDay() {
   const goBtn = (act, attr) => `<button class="btn primary block" data-act="${act}" ${attr}>${ic('play', 16)} ${T('Démarrer', 'Start')}</button>`;
   const muWhat = mr ? esc(mr.name) : wp[di] && wp[di].rest ? T('Repos', 'Rest') : muSet ? T('Rien de prévu', 'Nothing planned') : T('Pas encore planifié', 'Not scheduled yet');
   const rows = [row('mu', 'dumbbell', T('Musculation', 'Lifting'), muWhat, done.mu, mr ? goBtn('start', `data-rid="${mr.id}"`) : '', pl('sched-edit'))];
-  [['st', 'yoga', 'st-go'], ['cd', 'heartp', 'cp-go'], ['med', 'moon', 'md-day']].forEach(([k, icn, act]) => {
+  [['st', 'yoga', 'st-go'], ['cd', 'heartp', 'cdp-go'], ['med', 'moon', 'md-day']].forEach(([k, icn, act]) => {
     const id = plToday(k), what = id ? esc(plName(k, id)) : plSet(k) ? T('Rien de prévu', 'Nothing planned') : T('Pas encore planifié', 'Not scheduled yet');
     rows.push(row(k, icn, T(...PL_NAME[k]), what, done[k] && (!!id || !plSet(k) || (S.plan[k].dd === tk)), id ? goBtn(act, `data-id="${esc(id)}"`) : '', pl('pl-open', k)));
   });
@@ -12655,7 +12741,6 @@ function clStart(k, gps) {
   S.active = {routineId: null, routineName: 'Cardio', start: new Date().toISOString(), exercises: [{name, sets: [{w: '', r: '', done: false}]}], cl: {k, t0: Date.now(), pms: 0, pat: 0, m: 0, gps: gps && CL_GPSK.includes(k) ? 1 : 0}};
   save(); clLast = null; setRoot('cardio'); go('clive'); clGps();
 }
-let clIvLast = '', clIvBeep = '';
 function clTick() {
   if (cur().v !== 'clive' || !document.getElementById('cl-t')) { clearInterval(clTi); clTi = null; return; }
   const a = S.active, c = a && a.cl; if (!c) return;
@@ -12668,11 +12753,7 @@ function clTick() {
   if (c.gps) { set('cl-km', km.toFixed(2)); set('cl-p', km > .05 ? (a.cl.k === 'bike' ? (km / (min / 60)).toFixed(1) : (() => { const pm = min / km; return Math.floor(pm) + ':' + String(Math.round((pm % 1) * 60) % 60).padStart(2, '0'); })()) : '–'); }
   if (clStepsOn(c)) { set('cl-st', c.steps ? c.steps.toLocaleString(LOC()) : '–'); set('cl-km', c.steps ? DN(Math.round(km * 100) / 100) : '–'); set('cl-p', km > .05 && min > .5 ? DN(Math.round(km / (min / 60) * 10) / 10) : '–'); }
   const cc = cardioCalc(CARDIO_KIND(a.exercises[0].name), Math.max(1, Math.round(min)), c.gps || (clStepsOn(c) && c.steps > 30) ? Math.round(km * 100) / 100 : '', '', bodyKg()); set('cl-c', cc ? cc.kcal + '' : '–');
-  if (c.iv) { const ph = ivPhase(c.iv, Math.floor(ms / 1000)), ivb = document.getElementById('cl-iv');
-    if (ph) { const lab = {u: T('Échauffement', 'Warm-up'), w: T('Vite', 'Fast'), r: T('Lent', 'Easy'), end: T('Intervalles finis', 'Intervals done')}[ph.k], mm = x => Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0');
-      if (ivb) { ivb.className = 'cliv ph-' + ph.k; set('cl-iv', `<b>${lab}</b>${ph.k === 'end' ? '' : `<span>${mm(ph.left)}</span><small>${ph.k === 'u' ? '' : T(`Tour ${ph.i} / ${c.iv.n}`, `Round ${ph.i} / ${c.iv.n}`)}</small>`}`); }
-      const key = ph.k + ph.i; if (!c.pat) { if (clIvLast && clIvLast !== key) { try { beep(true); haptic([200, 100, 200]); } catch (e) {} } else if (ph.k !== 'end' && ph.left <= 3 && ph.left >= 1 && clIvBeep !== ph.left + key) { clIvBeep = ph.left + key; try { beep(false); } catch (e) {} } }
-      clIvLast = key; } }
+  if (c.ws) { const r = cdpTick(c, ms, km), e = document.getElementById('cl-iv'); if (e) { e.className = 'cliv' + (r && r.st ? ' ph-' + r.st.t : ''); set('cl-iv', cdpHtml(r)); } }
   const pb = document.getElementById('cl-pause'); if (pb) { const t = c.pat ? T('Reprendre', 'Resume') : T('Pause', 'Pause'); if (pb.textContent !== t) pb.textContent = t; }
   if (!(Math.floor(ms / 1000) % 10)) saveLocal();
   if (!(Math.floor(ms / 1000) % 5)) wearPush();
@@ -12681,7 +12762,7 @@ function vCLive() {
   const a = S.active, c = a && a.cl; if (!c) { setTimeout(() => { if (stack.length > 1) back(); else render(); }, 0); return ''; }
   clGps(); clearInterval(clTi); clTi = setInterval(clTick, 1000); setTimeout(clTick, 30);
   const st = (id, lab, unit) => `<div class="clst"><span class="muted small">${lab}</span><b id="${id}">–</b><i>${unit}</i></div>`;
-  return `<div class="card clcard"><div class="muted small" style="text-align:center">${c.pn ? esc(c.pn) + ' · ' : ''}${esc(a.exercises[0].name)}${c.goal ? ' · ' + T(`objectif ${c.goal} min`, `goal ${c.goal} min`) : ''}</div>${c.note ? `<div class="small" style="text-align:center;margin-top:2px">${esc(c.note)}</div>` : ''}${c.iv ? '<div id="cl-iv" class="cliv"></div>' : ''}
+  return `<div class="card clcard"><div class="muted small" style="text-align:center">${c.pn ? esc(c.pn) + ' · ' : ''}${esc(a.exercises[0].name)}${c.goal ? ' · ' + T(`objectif ${c.goal} min`, `goal ${c.goal} min`) : ''}</div>${c.ws ? `<div id="cl-iv" class="cliv">${cdpHtml(cdpTick(c, clMs(), clKm()))}</div><button class="btn sm block" data-act="cl-next" style="margin-top:6px">${ic('skipf', 14)} ${T('Étape suivante', 'Next step')}</button>` : ''}${c.note ? `<div class="small" style="text-align:center;margin-top:2px">${esc(c.note)}</div>` : ''}
     <div id="cl-t" class="clbig">0:00</div>
     <div class="clhr"><span class="clheart">${IC('heart', '♥', 30)}</span><b id="cl-b" class="clbpm">–</b><span class="muted">bpm</span></div>
     <div id="cl-z" class="small" style="text-align:center;margin:2px 0 8px"></div><div class="clzb" id="cl-zb"><i></i></div>
@@ -12738,7 +12819,7 @@ const cdSeg = v => trSeg(v); // ancien sélecteur Cardio/Intervalles : remplacé
 const trSeg = v => `<div class="seg cdseg trseg">${[['day', T('Jour', 'Today')], ['train', T('Muscu', 'Lifting')], ['stretch', T('Étirements', 'Stretch')], ['cardio', 'Cardio'], ['timers', T('Intervalles', 'Intervals')], ['med', T('Méditation', 'Meditation')]].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="cd-sub" data-v="${k}">${l}</button>`).join('')}</div>`;
 function vCardio() {
   const _m = ME(); setTimeout(() => hcxFetch(false), 0);
-  return `${cdSeg('cardio')}<div class="sthome cdhome">${cvWeek()}${cardioLiveCard()}${cpMine()}
+  return `${cdSeg('cardio')}<div class="sthome cdhome">${cvWeek()}${cardioLiveCard()}${cdpMine()}
     <div class="card sh-card cd-conv"><div class="cd-h"><b>${T('Convertisseur & Saisie', 'Converter & Log')}</b><span class="sh-sub">${T('Ajoute une séance ou convertis tes pas de machine', 'Add a session or convert your machine steps')} · <b class="cd-kn">${T(...CV_KINDS.find(x => x[0] === cv.k)[2])}</b></span></div>
       <div id="cvin">${cvInputs()}</div>
       <div id="cvres">${cvResult()}</div>
@@ -18376,14 +18457,11 @@ function onClickAct0(e) {
     case 'md-snd': mdD.snd = b.dataset.v; mdDraw(); break;
     case 'md-save': { const m = {...mdD, n: String(mdD.n || '').trim().slice(0, 40) || mdAuto()}; delete m.isNew; S.meds = S.meds || []; const i = S.meds.findIndex(x => x.id === m.id); if (i >= 0) S.meds[i] = m; else S.meds.push(m); save(); closeAll(); render(); toast(T('Méditation enregistrée', 'Meditation saved')); break; }
     case 'md-del': S.meds = (S.meds || []).filter(x => x.id !== mdD.id); save(); closeAll(); render(); break;
-    case 'cp-new': openCpEdit(); break;
-    case 'cp-edit': openCpEdit(b.dataset.id); break;
-    case 'cp-go': cpGo(b.dataset.id); break;
-    case 'cp-k': cpD.k = b.dataset.v; cpDraw(); break;
-    case 'cp-min': cpD.min = +b.dataset.v; cpDraw(); break;
-    case 'cp-ivw': case 'cp-ivr': case 'cp-ivn': case 'cp-ivu': cpD.iv[act.slice(-1)] = +b.dataset.v; cpDraw(); break;
-    case 'cp-save': { const c = {...cpD, n: String(cpD.n || '').trim().slice(0, 40) || cpAuto()}; delete c.isNew; S.cplans = S.cplans || []; const i = S.cplans.findIndex(x => x.id === c.id); if (i >= 0) S.cplans[i] = c; else S.cplans.push(c); save(); closeAll(); render(); toast(T('Plan cardio enregistré', 'Cardio plan saved')); break; }
-    case 'cp-del': S.cplans = (S.cplans || []).filter(x => x.id !== cpD.id); save(); closeAll(); render(); break;
+    case 'cdp-new': openCdpEdit(); break;
+    case 'cdp-edit': openCdpEdit(b.dataset.id); break;
+    case 'cdp-go': cdpGo(b.dataset.id); break;
+    case 'cdp-k': case 'cdp-tpl': case 'cdp-add': case 'cdp-addblk': case 'cdp-rm': case 'cdp-save': case 'cdp-del': cdpAct(act, b); break;
+    case 'cl-next': { const c = S.active && S.active.cl; if (c && c.ws) { cdpNext(c, clMs(), clKm()); save(); clTick(); } break; }
     case 'pl-open': openPlan(b.dataset.k); break;
     case 'day-edit': dayEdit = !dayEdit; render(); break;
     case 'day-tog': { const h = S.settings.dayHide = (S.settings.dayHide || []).slice(), k = b.dataset.k, i = h.indexOf(k); if (i >= 0) h.splice(i, 1); else h.push(k); save(); render(); break; }
