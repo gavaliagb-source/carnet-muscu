@@ -40,3 +40,9 @@
 - Le familier actif parle aussi à la fin d'une run du Donjon (`quip` dans `rogue-ui.js`, qui lit `compOn()` et `compOf()`) ; Barnabé le remplace si le joueur n'a pas de familier.
 - 12.80.0 : au Donjon, le familier actif se bat : il a des PV (25 % de ceux du héros × stade), prend une part des coups selon sa posture, tombe K.-O. sans jamais mourir, et apporte son dé dans le sac (dégâts, Garde brisée ou soin selon `RuneliftV2.famCombat`). Détail : fiche du Donjon, section 12.80.0. Le raid garde l'ancien familier.
 
+## Remise à zéro et œuf mystère (12.106.0, décision du propriétaire du 2026-12-14)
+- `compSt()` fait une seule fois (`S.comp.rz`) : retire de `S.comp.own` et de `S.familiars.list` tous les familiers normaux ; les secrets (`COMP[k].egg` : fantome, parasite) restent avec leur niveau. `S.comp.carry = {xp, ev, h}` garde le meilleur niveau, son éveil et le plus grand nombre de cœurs ; `compPick` les pose sur le prochain familier obtenu (œuf mystère ou œuf acheté au Refuge), puis efface `carry`. Les noms ne sont pas repris. `S.famDup` est vidé.
+- Œuf : sans familier, c'est le « premier œuf » (`compReady` vrai dès qu'il y a un `carry`, sinon au niveau `HATCH_LV`) ; avec un familier secret, `S.comp.eggs = 1`.
+- Fenêtre `compChoose` : le joueur coche ses préférés (`chFav`, `chNeed()` = 4 ou moins s'il en reste moins à avoir), `comp-hatch` → `compHatch()` tire un des préférés et appelle `compPick`. Même fenêtre pour un nouveau joueur. Les œufs du Refuge (choisi ou mystère payant) ne changent pas.
+- Piège : la fusion entre appareils peut ramener un familier retiré si un autre appareil n'a pas encore la 12.106.0 ; il resterait alors (le drapeau `rz` est déjà posé).
+- Test : `tests/familiers-browser.js`.

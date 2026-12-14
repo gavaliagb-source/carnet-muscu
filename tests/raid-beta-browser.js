@@ -223,7 +223,7 @@ async function checkRaidPresentation(browser) {
     S.history = [80, 100].map((w, i) => ({id: 'row-' + i, date: new Date(Date.now() - (2 - i) * 60000).toISOString(),
       exercises: [{name, sets: [{w, r: 10}]}]}));
     invSt().weapons.tw = {t: 'heavy', s: 2, r: 2, il: 10, lv: 0, at: 1}; invSt().equipped.weapon = 'tw'; /* Phase 3.0 : une Hache de butin (Entaille au raid) */
-    S.comp = {act: 'ours', own: {ours: {h: 170, n: 'kiwi'}}};
+    S.comp = {rz: 1, act: 'ours', own: {ours: {h: 170, n: 'kiwi'}}};
     PC = {};
     const context = raidBetaContext(wkKey(new Date()));
     const state = RaidEngine.createRaid(context.week, 5, raidBetaEmpty(context).endsAt);
@@ -494,7 +494,7 @@ async function main() {
     assert.match(await alice.locator('[data-raid-combo]').textContent(), /Embrasement \+200 dégâts/);
 
     await Promise.all([alice, bob].map(page => page.evaluate(() => {
-      S.comp = {act: 'parasite', own: {parasite: {h: 250}}};
+      S.comp = {rz: 1, act: 'parasite', own: {parasite: {h: 250}}};
       invSt().horn = 2;
       S.history.push({id: 'today', date: new Date().toISOString(), exercises: [{name: 'Treadmill', sets: [{u: 'c', r: 20}]}]});
       PC = {};
@@ -566,7 +566,7 @@ async function main() {
         S.ctalV = 2;
         S.ctal = {s: [null, null, null, 1]};
         S.history = [{id: 'today', date: new Date().toISOString(), exercises: []}];
-        S.comp = {act: familiar, own: {[familiar]: {h: hearts}}};
+        S.comp = {rz: 1, act: familiar, own: {[familiar]: {h: hearts}}};
         DV++;
         const state = raidBetaEmpty(context);
         state.activeElementalMark = {element: 'foudre', appliedByPlayerId: 'ally', expiresAt: Date.now() + 3600000};

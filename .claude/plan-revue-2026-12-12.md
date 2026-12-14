@@ -55,3 +55,4 @@ Rapport complet : doc « Runelift : audit complet et plan de match » (Claude Do
 7. Fiabilité et poids (ancien raid, code mort, `index.html` de 2,6 Mo, `cls/`, `comp/`, prix selon l'audit de l'économie).
 8. Sortie Play Store, puis guerre de guilde.
 - 12.59.0 (2026-12-12) : plan d'audit, étapes 1 (objectif guidé, première run simplifiée, notifications après le bilan), 2 (deck par famille, énergie dans le butin), 3 (Compétence de classe montrée), 6 (légende des Boss, Sombreval) et une partie de 4 (onglets à 360 px). Restent : couleur de la marque (propriétaire), images, poids et code mort, Play Store.
+- 12.106.0 (2026-12-14) : décisions du propriétaire : le Donjon est l'Arène et le raid s'y joue (12.102.0) ; un bâtiment pas construit ne se visite pas (12.104.0) ; familiers remis à zéro pour tous sauf les secrets, œuf mystère à 4 préférés pour tous, niveau repris du meilleur (remplace le choix libre du premier familier ; les points 14 à 16 sur le Refuge restent).

@@ -22,7 +22,7 @@ async function main() {
     await page.evaluate(() => {
       obClose(); closeAll();
       S.history = [{id: 'last', date: new Date().toISOString(), routineName: 'Jambes', duration: 30, exercises: []}];
-      S.comp = {act: 'ours', own: {ours: {n: 'kiwi', h: 75, pd: 3}},
+      S.comp = {rz: 1, act: 'ours', own: {ours: {n: 'kiwi', h: 75, pd: 3}},
         hd: {d: dkey(new Date()), n: 3, g: {wo: 1}}};
       fakeAct('comp-info');
     });

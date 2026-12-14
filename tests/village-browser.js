@@ -12,7 +12,7 @@ const account = (now, village) => ({
     exercises: [{name: 'Squat (Barre)', sets: sets(8, 220 - i * 3)}, {name: 'Développé couché (Barre)', sets: sets(6, 160 - i * 2)}]})),
   gold: 6000, eco2: {t: '2026-01-01T00:00:00.000Z', med: []}, goldVet: 1, ecoMsg: 0,
   attr: {p: {}, cls: 'g', v2: 1, v3: 1, v4: 1, v5: 1, pm: 'man'},
-  comp: {act: 'ours', own: {ours: {h: 140, n: 'Kiwi'}, panda: {h: 20}}},
+  comp: {rz: 1, act: 'ours', own: {ours: {h: 140, n: 'Kiwi'}, panda: {h: 20}}},
   mats: {ore: 900, wood: 400, herb: 400, soulStone: 1, raidCore: 2}, village, v2: {t: '2026-12-10T00:00:00.000Z', n: 1, v0: 1, p30: {seen: 1}}
 });
 
