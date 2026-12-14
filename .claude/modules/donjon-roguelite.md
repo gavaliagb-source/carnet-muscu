@@ -209,3 +209,8 @@ Demande du propriétaire (« repenser l'interface de combat, je veux qu'on voie 
 - Défausse : avec 8 ou 9 dés elle est toujours vide après la pioche (les 5 dés joués sont remélangés pour compléter la main). Le bouton `.dnjdisc` et le groupe Défausse ne s'affichent donc qu'avec 10 dés ou plus, ou si la défausse n'est pas vide.
 - Le propriétaire dit ne plus comprendre le jeu en combat. Proposé, pas encore fait : bilan du tour toujours visible (dégâts infligés, dégâts subis après blocage), chiffre sur chaque dé, étapes guidées, arrivée progressive des systèmes dans les premières runs.
 
+## 12.87.0 : bilan du tour
+- `combatView` joue la volée à blanc (`E.act(c, {type: 'volley'})`, le moteur ne modifie pas l'état) et affiche `.dnjfore` au-dessus des boutons : dégâts à l'ennemi (au raid : dégâts au boss en plus), puis ce que le joueur perd après la riposte, « Tu meurs », « L'ennemi meurt » ou « puis tu rejoues » (Lancer bonus). Le résultat est exact, coups critiques compris : le tirage est fixé par l'état.
+- `.dnjghost` : part de vie qui va partir, sur la barre de l'ennemi et celle du joueur. `.dnjwline` (arme) n'apparaît que quand l'arme est prête.
+- Direction retenue avec le propriétaire (« trop de choses et pas assez en même temps ») : garder dés + combinaisons + Runes au centre, rendre le tour lisible, puis ajouter des choix (plusieurs ennemis avec cible, actes). Pas encore fait : chiffre sur chaque dé non gardé, arrivée progressive des systèmes.
+
