@@ -184,3 +184,9 @@ Demande du propriétaire (« repenser l'interface de combat, je veux qu'on voie 
 - `rogue-ui.js` : `--arena` et `--mapbg` par biome ; toute carte a maintenant un fond (`.dnj .dnjmap`), assombri à 45 % pour que les salles se lisent ; en combat, sur un écran en hauteur, l'arène est agrandie (128 %) et remontée pour que le sol arrive sous les pieds des combattants.
 - Budget d'images du Donjon : 4,7 Mo (4 495 Ko utilisés). Les 27 ennemis détourés à venir le dépasseront : à revoir à ce moment-là.
 
+## 12.83.0 : ennemis détourés (11 monstres et 6 Élites, images du propriétaire)
+- Images en 512 × 512 avec transparence, pieds en bas, tournées vers la gauche : `assets/dungeon/<nom>_c.webp` (« c » = détouré ; nouveau nom à cause du cache du service worker). Les anciennes images carrées de ces 17 ennemis sont retirées. Le moteur ne change pas (`ENEMIES[..].art` garde le nom de base).
+- `rogue-ui.js` : `portrait(id)` rend `<nom>_c` quand l'image existe (`ART`), `isCut(id)` le dit ; en combat `.dnjport.cut` retire cadre, fond et coins ronds, l'image est posée en bas (`object-position:center bottom`) avec une ombre portée (lueur mauve pour une Élite).
+- Les 10 Boss gardent leur image carrée dans un cadre doré en attendant la leur : même traitement à leur arrivée (ajouter `_c` à `ART`, retirer l'ancienne, mettre à jour le test d'images qui attend `_c` pour tout ennemi qui n'est pas un Boss).
+- Budget d'images : 4,9 Mo (4 631 Ko). Prévoir environ 500 Ko pour les Boss.
+
