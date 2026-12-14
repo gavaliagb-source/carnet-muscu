@@ -42,7 +42,7 @@ async function main() {
         return {lines: Math.round(h3.getBoundingClientRect().height / lh), sub: k.querySelector('.wxs').textContent.trim(), menu: !!k.querySelector('.wxh [data-act="ex-menu"]'), side: (k.querySelector('.wxside') || {}).textContent || '',
           sug: !!k.querySelector('.sug2 .sugr [data-act="apply-sug"]') && !!k.querySelector('.sug2 .sugr [data-act="inc-menu"]'), oldSide: !!k.querySelector('.sidenote'), cols: [...k.querySelectorAll('.colhead span')].map(x => x.textContent)}; });
       assert.equal(c.lines, 1, 'nom sur une ligne'); assert.match(c.sub.replace(/\s+/g, ' '), /^3×8-10 · 3 min$/); assert.ok(c.menu);
-      assert.match(c.side, /Par côté \(= total 220 lb\)/); assert.ok(c.sug && !c.oldSide); assert.deepEqual(c.cols.slice(0, 4), ['#', 'Précédent', 'lb/côté', 'Reps']);
+      assert.match(c.side, /Charge par côté/); assert.doesNotMatch(c.side, /total/, '12.101.0 : pas de total pendant la séance'); assert.ok(c.sug && !c.oldSide); assert.deepEqual(c.cols.slice(0, 4), ['#', 'Précédent', 'lb/côté', 'Reps']);
       assert.deepEqual(await offscreen(page, '#wex0 .wxh *'), []);
       /* Bas de liste */
       const foot = await page.$$eval('#app .wofoot .btn', b => b.map(x => x.dataset.act));

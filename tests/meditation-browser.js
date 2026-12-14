@@ -33,9 +33,11 @@ async function main() {
       const bar = async () => page.evaluate(() => { const sg = document.querySelector('.trseg'), r = sg.getBoundingClientRect(), on = sg.querySelector('button.on').getBoundingClientRect();
         return {n: sg.querySelectorAll('button').length, cut: [...sg.querySelectorAll('button')].filter(b => b.scrollWidth > b.clientWidth + 1).length, vis: on.left >= r.left - 1 && on.right <= r.right + 1, page: document.documentElement.scrollWidth <= innerWidth}; });
       let b = await bar();
-      assert.equal(b.n, 6, 'six sous-onglets (Jour ajouté en 12.92)'); assert.equal(b.cut, 0, 'aucun libellé coupé'); assert.ok(b.vis && b.page);
-      await page.click('.trseg button[data-v="med"]');
+      assert.equal(b.n, 4, '12.101.0 : 4 onglets (Jour, Muscu, Cardio, Récup)'); assert.equal(b.cut, 0, 'aucun libellé coupé'); assert.ok(b.vis && b.page);
+      await page.click('.trseg button[data-v="stretch"]'); /* Récup s'ouvre sur Étirements, puis le petit choix mène à Méditation */
+      await page.click('.trsub button[data-v="med"]');
       await page.waitForSelector('.medhome');
+      assert.equal(await page.locator('.trseg button.on').textContent(), 'Récup');
       await page.waitForTimeout(500);
       b = await bar(); assert.ok(b.vis, `onglet Méditation visible à ${w}px`); assert.ok(b.page);
       assert.equal(await page.evaluate(() => lastTab()), 'med', 'onglet retenu');
@@ -136,7 +138,7 @@ async function main() {
       await page.evaluate(() => { S.settings.lang = 'en'; applyLang(); setRoot('med'); render(); });
       const t = await page.evaluate(() => document.querySelector('.medhome').innerText);
       for (const s of ['This week', 'Free meditation', 'Mindfulness timer', 'Start meditating', 'Guided breathing', 'Coherent breathing', 'Box breathing', '4-7-8 relaxation']) assert.ok(t.includes(s), s);
-      assert.ok(await page.evaluate(() => document.querySelector('.trseg').innerText.includes('Meditation')));
+      assert.ok(await page.evaluate(() => document.querySelector('.trsub').innerText.includes('Meditation')));
       assert.deepEqual(errors, []);
       await ctx.close(); }
     console.log('Méditation OK');
