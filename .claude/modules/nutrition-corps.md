@@ -29,3 +29,14 @@
 - Écrans : carte `foodDayCard` dans `vDay` ; vue `food` (`vFood`, `stack` porte `d`) ; vue `foodh` (`vFoodHist`) ; section de Profil `food` (`foodProfileCard`). Ajout `fdAdd` → `fdPortion` → `fdSave` ; scan `fdScan` (BarcodeDetector, sinon code tapé ; l'APK Android doit avoir la permission caméra).
 - `fdSync(jour)` : total → `S.body` (`e.n.kcal`, `e.n.prot`, `e.n.j = 1` ; retiré si la journée est vidée) ; jeu `giveXp`/`giveGold` ('food', jour) à 3 aliments, aujourd'hui seulement.
 - Classes CSS du journal : préfixe `fj…` (`fd…` est pris par le panneau Focus).
+
+## Journal alimentaire 2 (12.111.0)
+- Écran du jour : `fdDash` (anneau « Reste », repas autour, barres macros reste/dépassé, `fjmic` fibres/sucres/sodium si connus) ; calendrier `input[data-fdd]` (écouteur `change` global) ; menus `fdDayMenu`, `fdMealMenu`.
+- `per` peut avoir `fi`, `su` (g) et `na` (mg) pour 100 g (`offMic`, champs facultatifs de `fdManual`). `fdSum` compte aussi combien d'aliments les donnent (`fin`, `sun`, `nan`).
+- Eau : `S.food.w[jour]` = verres de 250 ml ; objectif `fdWGoal` (eau du plan × 4).
+- Copier : `fdCopyTo(entrées, de)` → repas cible + plusieurs jours (passés ou futurs). Sélection : `c.sel` dans la pile de la vue `food`, barre `fdSelBar`. Retirer garde `fdUndo` (bouton Annuler de la vue).
+- Repas enregistrés : `S.food.meals = [{id, n, it, last}]` (100 max), section « Mes repas » de `fdDraw`, `fdMealOpen`.
+- Ajout rapide : entrée `ref: 'q'`, `qa: 1`, `q: 1`, `ug: 100`.
+- Jour futur : `fdSync` n'écrit pas `S.body` ; `fdCatch` (dans `vFood` et `foodDayCard`) le fait le jour venu, sans XP ni Or.
+- Synchro : `cbListKey` fusionne `food.log.<jour>`, `food.mine`, `food.meals` par `id` ; `food.w.*` dans `CB_HIGHEST`.
+- Test : `tests/food-browser.js`.

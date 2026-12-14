@@ -19,7 +19,7 @@ function block(prefix) {
 
 function load(globals = {}) {
   const code = [
-    'const dataObject', 'function sameData(', 'const CB_LIST_KEYS', 'const CB_BALANCES', 'const CB_HIGHEST', 'function mergeSnapshotValue(',
+    'const dataObject', 'function sameData(', 'const CB_LIST_KEYS', 'const CB_BALANCES', 'const CB_HIGHEST', 'function cbListKey(', 'function mergeSnapshotValue(',
     'const CB_AUTO', 'function conflictPaths(', 'function accountConflicts(', 'function reconcileAccount(',
     'function exercisePreference(', 'function exYtSet(', 'const exYt '
   ].map(block).join('\n');
@@ -126,4 +126,19 @@ test('Vidéo d’exercice : rangée sous l’identité de l’exercice, retrouv�
   assert.deepEqual({...S.exYt}, {});
   exYtSet('Mon exo perso', 'https://youtu.be/perso');
   assert.equal(exYt('mon exo perso'), 'https://youtu.be/perso');
+});
+
+test('Journal alimentaire : deux appareils ajoutent au même jour, rien ne se perd', () => {
+  const {accountConflicts, reconcileAccount} = load();
+  const e = (id, n) => ({id, m: 0, n, per: {k: 100, p: 1, c: 1, f: 1}, q: 1, ug: 100, ul: 'g'});
+  const base = account({food: {log: {'2026-12-14': [e('a', 'Pomme')]}, mine: [], meals: [], w: {'2026-12-14': 2}}});
+  const here = structuredClone(base), there = structuredClone(base);
+  here.food.log['2026-12-14'].push(e('b', 'Riz')); here.food.w['2026-12-14'] = 4;
+  there.food.log['2026-12-14'].push(e('c', 'Poulet')); there.food.w['2026-12-14'] = 3;
+  there.food.meals.push({id: 'r1', n: 'Déjeuner', it: []});
+  assert.deepEqual(accountConflicts(base, here, there), []);
+  const m = reconcileAccount(base, here, there);
+  assert.deepEqual(m.food.log['2026-12-14'].map(x => x.id).sort(), ['a', 'b', 'c']);
+  assert.equal(m.food.w['2026-12-14'], 4);
+  assert.equal(m.food.meals.length, 1);
 });
