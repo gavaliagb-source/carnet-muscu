@@ -46,8 +46,8 @@ test('v12.14 Combat propre : +6 Or pour une victoire sans perdre de PV ; le Bouc
   { let c = start(); c.player.shield = 0; c = Engine.act(c, {type: 'endTurn'}).state; assert.ok(c.player.hp < c.player.maxHp); assert.equal(c.bled, true); const b = kill(c); assert.equal(b.state.over, 'win'); assert.ok(!b.state.clean); assert.ok(!b.events.some(e => e.clean)); }
   /* tout est absorbé par le Bouclier : la prime reste */
   { let c = start(); c.player.shield = 1e6; const hp = c.player.hp; c = Engine.act(c, {type: 'endTurn'}).state; assert.equal(c.player.hp, hp); assert.ok(!c.bled); assert.equal(kill(c).state.clean, true); }
-  /* une Relance forcée se paie en PV : pas de prime */
-  { let c = start(); c.rolls = 0; c = Engine.act(c, {type: 'force'}).state; assert.equal(c.bled, true); assert.ok(!kill(c).state.clean); }
+  /* 12.89.0 : la Relance forcée est retirée */
+  { const c = start(); c.rolls = 0; assert.equal(Engine.act(c, {type: 'force'}).error, 'force'); }
   /* la prime entre dans l'Or du combat */
   { const run = mk(), c = kill(Engine.startCombat(run, MapGen.MOBS[0], 1, {duel: false, sabotage: false})).state; assert.equal(Engine.finishCombat(run, c).gold, c.goldEarned); assert.ok(c.goldEarned >= 6); }
 });

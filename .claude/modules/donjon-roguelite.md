@@ -222,3 +222,7 @@ Demande du propriétaire (« repenser l'interface de combat, je veux qu'on voie 
 - Équilibrage (banc sans Rune, 300 graines, expert, morts par étage 1 à 5) : avant 5/19/46/26/3 %, après 5/24/45/23/2 %. Viser toujours les sbires ou jamais donne à peu près le même résultat : aucun des deux choix ne domine. Runs complètes simulées : 0 à 4 % de victoires (comme avant).
 - Pas encore fait : sbires pour les Élites et les Boss, images propres aux sbires, attaques de zone, sbires avec leur propre effet.
 
+## 12.89.0 : relance forcée retirée
+- `FORCE.max = 0` : `available(c).force` est toujours faux, l'action `force` est refusée, le bouton « Forcer » et la ligne d'aide ne s'affichent plus. Le code reste (aucune sauvegarde à migrer). Le Pyromancien garde sa Brûlure (chaque Relance coûte 5 % des PV max) : c'est le passif d'un ennemi, pas la règle générale.
+- Comparaison avec Slice & Dice demandée par le propriétaire (plus de relances, faces vides). Mesure au banc sans Rune, expert, morts aux étages 1 à 5 : 1 Relance (actuel, `TUNE.vetRoll` 1) 5/24/45/23/2 % ; 2 Relances 1/8/41/43/6 % ; 3 Relances 0/5/40/43/9 %. Le nombre de Relances n'a pas été changé : décision du propriétaire attendue.
+

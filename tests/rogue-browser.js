@@ -887,7 +887,7 @@ async function main() {
     assert.ok(/\(1\/2\)/.test(await page.locator('#rogue [data-rg="roll"]').innerText()));
     await page.click('#rogue [data-rg="roll"]'); await idle();
     /* v12 : à 0 Relance, le bouton devient « Forcer » tant qu'on peut payer */
-    assert.deepEqual([await page.locator('#rogue [data-rg="roll"]').count(), /Forcer \(−10 % PV\)/.test(await page.locator('#rogue [data-rg="force"]').innerText())], [0, true], 'plus de Relance après 2 : Forcer');
+    assert.deepEqual([await page.locator('#rogue [data-rg="roll"]').getAttribute('aria-disabled'), await page.locator('#rogue [data-rg="force"]').count()], ['true', 0], '12.89.0 : plus de Relance après 2, le bouton s’éteint (plus de Forcer)');
     assert.equal(await page.evaluate(() => S.rogue.combat.rolls), 0);
     /* Lancer la barre : Brelan d'Épées, 3 Attaques de base qui passent par la Rune, puis l'ennemi joue et de nouveaux dés arrivent */
     await setHand(['epee', 'or', 'epee', 'bouclier', 'epee']);
@@ -1143,18 +1143,9 @@ async function main() {
     await page.evaluate(() => { S.rogue.combat.enemy.intent = {guard: 5}; S.rogue.combat.esig = JSON.stringify({guard: 5}); S.rogue.combat.edice = [{k: 'guard', f: 'G1'}, {k: 'guard', f: 'G1'}, {k: 'guard', f: 'G1'}, {k: 'guard', f: 'G1'}, {k: 'brulure', die: 3}]; S.rogue.combat.eexp = {atk: 0, guard: 6}; RogueUI.draw(); });
     await page.click('#rogue [data-rg="volley"]'); await idle();
     assert.equal(await page.evaluate(() => S.rogue.combat.player.hp), hpBurn - burnCost);
-    /* Relance forcée : rouge sang, −10 % PV, 2 fois par tour, puis le bouton s'éteint */
+    /* 12.89.0 : la relance forcée (payée en PV) est retirée : à 0 Relance le bouton reste « Relancer », éteint */
     await duel('golem', c => { c.rolls = 0; });
-    const hp0 = await page.evaluate(() => S.rogue.combat.player.hp), cost = await page.evaluate(() => RogueEngine.available(S.rogue.combat).forceCost);
-    assert.deepEqual(await page.evaluate(() => { const b = document.querySelector('#rogue [data-rg="force"]'), cs = getComputedStyle(b), r = b.getBoundingClientRect(), v = document.querySelector('#rogue [data-rg="volley"]').getBoundingClientRect(); return [b.innerText.trim(), cs.color, b.scrollWidth <= b.clientWidth + 1, Math.abs(r.height - v.height) < 2]; }), ['Forcer (−10 % PV)', 'rgb(254, 202, 202)', true, true]);
-    await page.click('#rogue [data-rg="force"]');
-    assert.equal(await page.evaluate(() => document.getElementById('rogue').classList.contains('sacrifice') || !!document.querySelector('#rogue .dnjfloat.hurt')), true, 'retour visuel du sacrifice');
-    await idle();
-    assert.deepEqual(await page.evaluate(() => [S.rogue.combat.player.hp, S.rogue.combat.forced, S.rogue.combat.rolls]), [hp0 - cost, 1, 0]);
-    await page.click('#rogue [data-rg="force"]'); await idle();
-    assert.deepEqual(await page.evaluate(() => [S.rogue.combat.player.hp, S.rogue.combat.forced, document.querySelectorAll('#rogue [data-rg="force"]').length, document.querySelector('#rogue [data-rg="roll"]').getAttribute('aria-disabled')]), [hp0 - 2 * cost, 2, 0, 'true']);
-    await duel('golem', c => { c.rolls = 0; c.player.hp = RogueEngine.available(c).forceCost; });
-    assert.equal(await page.locator('#rogue [data-rg="force"]').count(), 0, 'pas assez de PV : pas de Forcer');
+    assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#rogue [data-rg="force"]').length, document.querySelector('#rogue [data-rg="roll"]').getAttribute('aria-disabled'), RogueEngine.available(S.rogue.combat).force]), [0, 'true', false]);
     /* Huile de Miroir : on touche le dé à copier, puis celui qui prend sa face ; la combinaison suit */
     await duel('golem', () => {});
     await page.click('#rogue [data-rg="tip"][data-k="p0"]');
@@ -1185,7 +1176,7 @@ async function main() {
     for (const word of ['Dés de l’ennemi', 'Sabotages', 'Gel', 'Brûlure', 'Malédiction']) assert.ok(rules.includes(word), 'aide : ' + word);
     await page.click('#rogue [data-rg="dtab"][data-k="tour"]');
     const turn = await page.locator('#rogue .dnjpopin').innerText();
-    for (const word of ['Relance forcée', 'jamais en dessous de 1 PV']) assert.ok(turn.includes(word), 'aide : ' + word);
+    for (const word of ['Relance forcée', 'jamais en dessous de 1 PV']) assert.ok(!turn.includes(word), '12.89.0, plus dans l’aide : ' + word);
     await page.click('#rogue .dnjpopf [data-rg="untip"]');
     /* Boutique : les nouvelles potions s'affichent et s'expliquent */
     await page.evaluate(() => { const r = S.rogue.run; S.rogue.combat = null; r.gold = 300; r.potions = [null, null]; r.phase = 'shop'; r.nodeType = 'shop'; const o = RogueEngine.openShop(r); o.shop.potions = ['miroir', 'entrave'].map(id => ({id, price: RogueEngine.POTIONS[id].price, sold: false})); Object.assign(r, {rng: o.run.rng, pending: {shop: o.shop}}); RogueUI.draw(); });

@@ -103,7 +103,7 @@ const RogueEngine = (() => {
   };
   const SABOTAGE = {chance: {elite: .4, boss: .5}, from: 2, burn: 5, cost: .15, kinds: ['gel', 'brulure', 'malediction'], home: {givre: 'gel', forge: 'brulure', neant: 'malediction'}, homeWeight: 2};
   /* Relance forcée : à 0 Relance, on peut en payer une en PV, 2 fois par tour au plus, jamais en dessous de 1 PV */
-  const FORCE = {cost: .1, max: 2};
+  const FORCE = {cost: .1, max: 0}; /* 12.89.0 : la relance forcée (payée en PV) est retirée à la demande du propriétaire : max 0 la coupe, le code reste pour les sauvegardes en cours */
   const EFFECTS = ['charge', 'weak', 'bleed', 'poison', 'chill', 'heal', 'temper', 'drain', 'sap', 'gust', 'petrify', 'distort', 'devour'];
   /* Reliques : un passif pour toute la run, sans prendre de place dans la barre de Runes */
   const RELICS = {

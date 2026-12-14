@@ -547,35 +547,13 @@ test('v12 Malédiction : une Face Vide pour ce tour, hors combinaison, ni relanc
   assert.ok(out.state.hand.every(h => h.f !== 'vide' && h.was === undefined));
 });
 
-test('v12 relance forcée : à 0 Relance, −10 % des PV max, 2 fois par tour, jamais sous 1 PV', () => {
-  assert.deepEqual(E12.FORCE, {cost: .1, max: 2});
-  const base = fight({}, 'golem', ['epee', 'or', 'or', 'bouclier', 'surcharge']), cost = Math.round(base.player.maxHp * .1);
-  assert.equal(E12.available(base).force, false, 'pas tant qu’il reste des Relances');
-  assert.equal(E12.act(base, {type: 'force'}).error, 'force');
-  const dry = {...base, rolls: 0};
-  assert.deepEqual([E12.available(dry).force, E12.available(dry).forceCost, E12.available(dry).forceLeft, E12.available(dry).reroll], [true, cost, 2, false]);
+test('12.89.0 relance forcée retirée : à 0 Relance, plus de relance payée en PV', () => {
+  assert.deepEqual(E12.FORCE, {cost: .1, max: 0});
+  const base = fight({}, 'golem', ['epee', 'or', 'or', 'bouclier', 'surcharge']), dry = {...base, rolls: 0};
+  assert.equal(E12.available(base).force, false);
+  assert.deepEqual([E12.available(dry).force, E12.available(dry).forceLeft, E12.available(dry).reroll], [false, 0, false]);
+  assert.equal(E12.act(dry, {type: 'force'}).error, 'force');
   assert.equal(E12.act(dry, {type: 'reroll'}).error, 'rolls');
-  const one = play({...dry, hand: dry.hand.map((h, k) => ({...h, lock: k < 2}))}, 'force');
-  assert.equal(one.state.player.hp, dry.player.hp - cost);
-  assert.deepEqual([one.state.rolls, one.state.forced], [0, 1]);
-  assert.deepEqual(one.events.find(e => e.t === 'force'), {t: 'force', cost, left: 1});
-  assert.deepEqual(one.events.find(e => e.t === 'roll').rolled, [false, false, true, true, true], 'les dés verrouillés ne bougent pas');
-  const two = play(one.state, 'force');
-  assert.equal(two.state.player.hp, dry.player.hp - 2 * cost);
-  assert.deepEqual([E12.available(two.state).force, E12.available(two.state).forceLeft], [false, 0]);
-  assert.equal(E12.act(two.state, {type: 'force'}).error, 'force', '2 fois par tour au plus');
-  /* le compteur repart au tour suivant */
-  assert.equal(play(two.state, 'volley').state.forced, 0);
-  /* pas assez de PV pour survivre au coût : bouton éteint */
-  const weak = {...dry, player: {...dry.player, hp: cost}};
-  assert.equal(E12.available(weak).force, false);
-  assert.equal(E12.act(weak, {type: 'force'}).error, 'force');
-  assert.equal(play({...dry, player: {...dry.player, hp: cost + 1}}, 'force').state.player.hp, 1);
-  /* tout est verrouillé : rien à relancer, rien à payer */
-  assert.equal(E12.available({...dry, hand: dry.hand.map(h => ({...h, lock: true}))}).force, false);
-  /* le sacrifice nourrit la Rune Frénésie, comme toute perte de PV */
-  const fr = play({...dry, runes: bar('frenesie')}, 'force');
-  assert.ok(fr.events.some(e => e.t === 'stack' && e.id === 'frenesie'));
 });
 
 test('v12 potions : Fiole de Relance, Huile de Miroir et Sceau d’Entrave', () => {
@@ -762,7 +740,7 @@ test('v12.1 Dé Lourd : verrouillé d’office sur son premier jet, jamais relan
   assert.equal(E12.act(c, {type: 'lock', k: 1}).error, 'heavy');
   let s = c; const first = c.hand[1].f;
   for (let k = 0; k < 2; k++) { const out = play(s, 'reroll'); assert.equal(out.events[0].rolled[1], false); s = out.state; assert.equal(s.hand[1].f, first); }
-  assert.equal(play({...s, rolls: 0}, 'force').state.hand[1].f, first, 'même une relance forcée ne le bouge pas');
+  assert.equal(E12.act({...s, rolls: 0}, {type: 'force'}).error, 'force', '12.89.0 : plus de relance forcée');
   /* tous les dés Lourds : plus rien à relancer */
   const all = Engine.startCombat({...run(), mats: Array(5).fill('lourd')}, 'golem', 1, {flat: true});
   assert.deepEqual([Engine.available(all).reroll, E12.act(all, {type: 'reroll'}).error], [false, 'locked']);
@@ -1618,7 +1596,7 @@ test('v12.11 Malédictions : Cécité, Silence Runique, Miroir Brisé éteignent
 });
 test('v12.11 Malédictions : Sablier Fêlé, Poids Mort, Faim d’Acier, Chaos de Barre', () => {
   assert.equal(cursed('sablier').rolls, E12.ROLLS - 1); assert.equal(cursed('sablier', {relics: ['coeurtitan']}).rolls, 0, '12.79.0 : peut tomber à 0, il reste la Relance forcée');
-  { const c0 = cursed('sablier', {relics: ['coeurtitan']}); assert.equal(Engine.available(c0).reroll, false); assert.equal(Engine.available(c0).force, true, 'la Relance forcée reste possible'); }
+  { const c0 = cursed('sablier', {relics: ['coeurtitan']}); assert.equal(Engine.available(c0).reroll, false); assert.equal(Engine.available(c0).force, false, '12.89.0 : plus de Relance forcée'); }
   assert.equal(cursed(null).rolls, E12.ROLLS);
   const heavy = cursed('poids'); hand11(heavy, ['or', 'or', 'or', 'or', 'or']);
   assert.equal(E12.act(heavy, {type: 'lock', k: 0}).error, 'frozen');
