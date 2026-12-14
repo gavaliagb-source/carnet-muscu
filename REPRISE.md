@@ -386,3 +386,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-14 | 12.97.0 | Claude | Arène : 10 classes (TRAITS, dés cls_<clé>), équipement (gearFx : arme → face, Gemmes → Runes de départ, armure, anneau, maîtrise), faces prc et dbl, Runes Sang-froid, Duel, Moisson à la place de Muraille, Meute, Contre. Carte blanche du propriétaire. |
 | 2026-12-14 | 12.98.0 | Claude | Arène : biomes par actes de 5 (BIOMES, biomeAt, run.biomes), 7 ennemis de plus (6 Boss, 1 Élite), décor et musique selon l'écran. |
 | 2026-12-14 | 12.99.0 | Claude | Arène : guide du premier combat (`coach` dans `combatHtml`), journal des 10 dernières runs (`meta.log`, `run.rid`) |
+| 2026-12-14 | 12.100.0 | Claude | Arène : images du propriétaire dans `assets/arena/` (71 fichiers : Runes, faces, dés, Styles, Paliers, médaille, 2 fonds), branchées dans `arena-ui.js` (`pic`, `dieArt`) |

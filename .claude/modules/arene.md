@@ -64,13 +64,10 @@ Décidé avec le propriétaire le 2026-12-14 : « la Gemme devrait être juste u
 - Écran : le décor suit le biome (`arena_dungeon_bg2`, `biome_<b>_arena2`), son nom est affiché sous le titre ; la musique du Donjon joue selon l'écran (`RogueMusic.play` : fight, elite, boss, camp aux récompenses, victory, calm).
 - Joueur simulé, Palier 0, héros nu : 27 à 39 % de runs gagnées selon la classe.
 
-## Images à faire à la fin (le propriétaire les fera avec Gemini, sur mes prompts)
-- 30 Runes : une icône carrée par Rune (aujourd'hui une icône Lucide de couleur).
-- 4 faces de dé : Soin, Fauchage, Estoc, Double frappe (les autres existent : `face_epee`, `face_bouclier`, `face_poison`, `face_vide`).
-- 17 dés : un habillage par type de dé (lame, garde, hache, pavois, venin, pari, aventure, 10 dés de classe, familier) pour les reconnaître d'un coup d'œil, et des dés en 3D.
-- 5 emblèmes de Style, 11 insignes de Palier, 1 médaille d'Exploit.
-- Écran titre de l'Arène et fond de l'écran de victoire ; un décor d'arène par boucle du Mode infini (les 4 décors de biome existent déjà).
-- Effets : entaille d'Épée, éclat de Bouclier, nuage de Poison, halo de Soin.
+## Images (12.100.0, faites par le propriétaire avec Gemini)
+- Dossier `assets/arena/` : `rune_<id>.webp` (30, 192 px), `face_soin|fauchage|estoc|double.webp` (centre de l'image posé dans le cadre de `face_epee`), `die_<id>.webp` (18, détourés : 7 dés de base, 10 `cls_<classe>`, `fam`), `style_<k>.webp` (5), `tier_<0..10>.webp`, `feat.webp`, `bg_title.webp`, `bg_win.webp`.
+- Branchées par `pic(f, cls)` et `dieArt(d)` dans `arena-ui.js` ; les faces passent par `KI` (chemin `../arena/…` depuis `DIR`). Une image remplacée doit changer de nom (cache du service worker).
+- Restent en code, sans image : les effets de coup (chiffres qui s'envolent, secousse). Pas encore faits : dés en 3D, un décor par boucle du Mode infini.
 
 ## Écran
 - En haut : échelle des 10 combats (losanges = Boss) et les Runes de la run (toucher = détail). Ennemis en rangée : annonce au-dessus (dégâts × coups → cible, Garde, pouvoirs ; la toucher ouvre le détail en phrases), image détourée, vie, Poison. Alliés en cartes (vie, Bouclier, poison, prévision « −34 », « Protégé », « Tu meurs »), 5 dés, 2 boutons.

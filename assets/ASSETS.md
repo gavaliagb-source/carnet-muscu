@@ -49,3 +49,6 @@ Laisser de la place libre autour de chaque poste (le repère, une étiquette, s'
 
 ## Ambiances sonores (12.60.0)
 Dossier `assets/amb/` : une liste de lecture pour tout le Village (12.60.3), une piste par morceau, nommée d'après son titre (`cradled-by-stone.mp3`, `beside-the-dying-embers.mp3`, `breath-of-the-hearth.mp3`, `seven-drops-of-nightshade.mp3`, `where-the-creatures-sleep.mp3`, `gilded-hall-of-stillness.mp3`, `beneath-the-high-banner.mp3`, `the-traders-exchange.mp3`, `altar-of-the-waning-sun.mp3`). Recette : morceau complet, silences de début et de fin retirés, −14 LUFS, stéréo 96 kb/s (≈ 2 Mo pour 3 min). Ajouter une piste : déposer le fichier et ajouter son nom à `LIST` dans `Amb` (`index.html`).
+
+## Arène (`assets/arena/`, 12.100.0)
+Runes `rune_<id>.webp`, faces `face_soin|fauchage|estoc|double.webp`, dés `die_<id>.webp`, Styles `style_<k>.webp`, Paliers `tier_<n>.webp`, médaille `feat.webp`, fonds `bg_title.webp` et `bg_win.webp`. Détail : `.claude/modules/arene.md`.
