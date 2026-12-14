@@ -28,11 +28,21 @@ const ArenaUI = (() => {
     crown: '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>'
   };
   const i = (k, sz = 16) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[k] || ''}</svg>`;
-  const KI = {atk: ['sword', '#ff6b6b', 'face_epee'], all: ['swords', '#ff9f43', ''], psn: ['drop', '#8fd05a', 'face_poison'], def: ['shield', '#7dd3fc', 'face_bouclier'], heal: ['heart', '#86efac', ''], blank: ['x', '#6b7280', 'face_vide']};
+  const KI = {prc: ['sword', '#e5e7eb', ''], dbl: ['swords', '#fca5a5', ''], atk: ['sword', '#ff6b6b', 'face_epee'], all: ['swords', '#ff9f43', ''], psn: ['drop', '#8fd05a', 'face_poison'], def: ['shield', '#7dd3fc', 'face_bouclier'], heal: ['heart', '#86efac', ''], blank: ['x', '#6b7280', 'face_vide']};
   const DIR = 'assets/dungeon/', KEY = 'runelift-arena';
-  let el = null, run = null, c = null, sel = -1, undo = [], busy = false, screen = 'intro', confirmEnd = false, forgePick = -1, pop = null, pickTier = null, pickStyle = 'equilibre', news = [];
+  let el = null, run = null, c = null, sel = -1, undo = [], busy = false, screen = 'intro', confirmEnd = false, forgePick = -1, pop = null, pickTier = null, pickStyle = 'equilibre', news = [], sage = false;
 
   const stats = () => { try { return RogueEngine.playerStats(RogueUI._sheet()); } catch (e) { return {maxHp: 200, baseDmg: 16, parry: 26, familiar: null, classKey: 'g'}; } };
+  /* Équipement porté et maîtrise de la classe, lus dans S (jamais écrits) : arme (type, rareté, Gemmes serties), armure (poids, rareté), anneau (rareté) */
+  function gearOf() {
+    try { const V = RuneliftV2, I = S.inv || {}, E = I.equipped || {}, g = {};
+      const w = I.weapons && E.weapon ? I.weapons[E.weapon] : null, ar = I.armors && E.armor ? I.armors[E.armor] : null, rg = I.rings && E.ring ? I.rings[E.ring] : null;
+      if (w && w.t) g.weapon = {t: w.t, r: w.r | 0, gems: (Array.isArray(w.runes) ? w.runes.slice(0, V.gemSlots(S, w)) : []).map(V.gemParse).filter(Boolean)};
+      if (ar && V.GEAR[ar.k]) g.armor = {wt: V.GEAR[ar.k].wt || 'm', r: ar.r | 0};
+      if (rg && V.GEAR[rg.k]) g.ring = {r: rg.r | 0};
+      return g; } catch (e) { return {}; }
+  }
+  const mastOf = () => { try { return pclMast((S.attr || {}).cls || 'g').lv | 0; } catch (e) { return 0; } };
   const heroSrc = () => { try { const a = pclArt((S.attr || {}).cls || 'g'); return a ? `hero/${a}.webp` : ''; } catch (e) { return ''; } };
   const famSrc = () => { try { if (typeof compOn !== 'function' || !compOn()) return ''; const k = compOf(); return k && k.img ? k.img : ''; } catch (e) { return ''; } };
   const famName = () => { try { const k = compOf(); return (k && k.name) || t('Familier', 'Familiar'); } catch (e) { return t('Familier', 'Familiar'); } };
@@ -110,15 +120,16 @@ const ArenaUI = (() => {
       ? `<button class="ar-btn" data-ar="roll" ${c.rolls > 0 && c.dice.some(d => !d.lock && !d.out && !d.stone) ? '' : 'disabled'}>${i('roll', 16)} ${t('Relancer', 'Reroll')} (${c.rolls}/${c.rollsMax})</button><button class="ar-btn primary" data-ar="done">${i('check', 16)} ${t('Jouer mes dés', 'Play my dice')}</button>`
       : `<button class="ar-btn" data-ar="undo" ${undo.length ? '' : 'disabled'}>${i('undo', 16)} ${t('Annuler', 'Undo')}</button><button class="ar-btn primary${confirmEnd ? ' warn' : ''}" data-ar="end">${confirmEnd ? t(`Confirmer (${left} dé${left > 1 ? 's' : ''} non joué${left > 1 ? 's' : ''})`, `Confirm (${left} unplayed ${left > 1 ? 'dice' : 'die'})`) : t('Fin du tour', 'End turn')}</button>`;
     return `${top(`${t(`Combat ${c.stage + 1}`, `Fight ${c.stage + 1}`)}${c.boss ? ' · ' + t('Boss', 'Boss') : ''} · ${t(`Tour ${c.turn}`, `Turn ${c.turn}`)}`)}
-      <div class="ar-sub">${ladder(c.stage)}${run.daily ? `<em class="ar-loop day">${t('Défi du jour', 'Daily')}</em>` : run.tier ? `<em class="ar-loop tier">${name(A.TIERS[run.tier].name)}</em>` : ''}<span class="ar-runes">${c.runes.length ? c.runes.map(runeTile).join('') : `<small>${t('Aucune Rune', 'No Runes')}</small>`}</span></div>
+      <div class="ar-sub">${ladder(c.stage)}${run.daily ? `<em class="ar-loop day">${t('Défi du jour', 'Daily')}</em>` : run.tier ? `<em class="ar-loop tier">${name(A.TIERS[run.tier].name)}</em>` : ''}<span class="ar-runes"><button class="ar-rune trait" data-ar="trait" style="--rc:#f3cf7a" aria-label="${t('Ton trait de classe', 'Your class trait')}">${i('user', 15)}</button>${c.runes.filter(id => A.RUNES[id]).map(runeTile).join('')}</span></div>
       <div class="ar-foes n${c.foes.length}">${c.foes.map(f => foeCard(f, can.includes('f' + f.n))).join('')}</div>
       <div class="ar-allies">${c.allies.map(a => allyCard(a, inc, can.includes(a.id))).join('')}</div>
-      <div class="ar-hint" role="status">${hint}</div>
+      <div class="ar-hint" role="status">${sage ? t('Sage : touche le dé dont tu veux choisir la face.', 'Sage: tap the die whose face you want to choose.') : hint}</div>
+      ${c.cls === 'ms' && c.phase === 'roll' && !c.first.set ? `<button class="ar-btn ar-sage${sage ? ' on' : ''}" data-ar="sage">${i('star', 15)} ${sage ? t('Annuler', 'Cancel') : t('Sage : choisir la face d’un dé', 'Sage: choose a die’s face')}</button>` : ''}
       <div class="ar-dice">${c.dice.map(dieTile).join('')}</div>
       <div class="ar-btns">${btns}</div>`;
   }
   function introHtml() {
-    const st = stats(), keep = stored(), m = meta(), cls = 'cls_' + String(st.classKey || 'g')[0], die = A.DICE[cls] || A.DICE.cls_g, styles = A.unlockedStyles(m);
+    const st = stats(), keep = stored(), m = meta(), styles = A.unlockedStyles(m);
     if (pickTier == null || pickTier > m.tier) pickTier = m.tier; if (!styles.includes(pickStyle)) pickStyle = 'equilibre';
     const T0 = A.TIERS[pickTier], done = A.EXPLOITS.filter(x => m.done[x.id]).length, day = today(), dBest = m.daily.day === day ? m.daily.best || 0 : 0;
     return `${top(t('Arène', 'Arena'))}
@@ -129,17 +140,31 @@ const ArenaUI = (() => {
         ${m.tier < A.TIERS.length - 1 ? `<small class="ar-dim">${pickTier === m.tier ? t('Gagne une run à ce Palier pour ouvrir le suivant.', 'Win a run at this tier to unlock the next one.') : t(`Paliers ouverts : 0 à ${m.tier}.`, `Tiers unlocked: 0 to ${m.tier}.`)}</small>` : ''}</div>
       <div class="ar-card"><h3>${t('Style de dés', 'Dice style')}</h3>
         <div class="ar-styles">${Object.keys(A.STYLES).map(k => { const S0 = A.STYLES[k], open = styles.includes(k), x = A.EXPLOITS.find(e => e.style === k); return `<button class="ar-style${pickStyle === k ? ' on' : ''}${open ? '' : ' locked'}" data-ar="style" data-k="${k}" ${open ? '' : 'disabled'}><b>${open ? '' : i('lock', 12)}${name(S0.name)}</b><small>${open ? name(S0.desc) : t('À débloquer : ', 'To unlock: ') + (x ? name(x.desc) : '')}</small></button>`; }).join('')}</div>
-        <small class="ar-dim">${t(`Ton 4e dé : ${name(die.name).toLowerCase()}${st.familiar ? ' ; le 5e est celui de ton familier' : ''}. ${st.maxHp} PV.`, `Your 4th die: ${name(die.name).toLowerCase()}${st.familiar ? '; the 5th is your familiar’s' : ''}. ${st.maxHp} HP.`)}</small></div>
+        </div>
+      <div class="ar-card"><h3>${t('Ton héros', 'Your hero')}</h3>${heroLines(st)}</div>
       <div class="ar-row2"><button class="ar-btn" data-ar="daily">${i('star', 16)} ${t('Défi du jour', 'Daily challenge')}${dBest ? ` · ${t('combat', 'fight')} ${dBest}` : ''}</button><button class="ar-btn" data-ar="feats">${i('crown', 16)} ${t('Exploits', 'Feats')}</button></div>
       <p class="ar-dim">${t('Mode test : ton Donjon actuel ne bouge pas et rien n’est payé.', 'Test mode: your current Dungeon is untouched and nothing is paid out.')}</p></div>
       <div class="ar-btns">${keep ? `<button class="ar-btn" data-ar="start">${t('Nouvelle run', 'New run')}</button><button class="ar-btn primary" data-ar="resume">${keep.run.over ? t('Reprendre (run gagnée)', 'Resume (run won)') : t(`Reprendre (combat ${keep.run.stage + 1})`, `Resume (fight ${keep.run.stage + 1})`)}</button>` : `<button class="ar-btn primary" data-ar="start">${t('Commencer', 'Start')}</button>`}</div>`;
+  }
+  /* Ce que le héros apporte dans l'Arène : classe (dé et trait), arme, Gemmes, armure, anneau, maîtrise */
+  function heroLines(st) {
+    const k = A.TRAITS[st.classKey] ? st.classKey : 'g', T0 = A.TRAITS[k], g = gearOf(), gx = A.gearFx(g, mastOf()), u = {unit: A.newRun({stats: st, seed: 1}).unit, runes: [], allies: []};
+    const row = (ico, title, txt) => `<li>${i(ico, 15)}<span><b>${title}</b> ${txt}</span></li>`;
+    const fTxt = f => `${name(A.KINDS[f.k].name)} ${A.amount(u, f)}`;
+    return `<ul class="ar-hero">${row('user', name(T0.name) + ' :', name(T0.desc) + ' ' + t(`Ton 4e dé est le ${name(A.DICE['cls_' + k].name).toLowerCase()}.`, `Your 4th die is the ${name(A.DICE['cls_' + k].name).toLowerCase()}.`))}
+      ${gx.face ? row('sword', t('Arme :', 'Weapon:'), t(`une face ${fTxt(gx.face)} remplace une face vide de ton premier dé.`, `a ${fTxt(gx.face)} face replaces a blank face on your first die.`)) : row('sword', t('Arme :', 'Weapon:'), t('aucune arme portée.', 'no weapon equipped.'))}
+      ${gx.runes.length ? row('star', t('Gemmes :', 'Gems:'), t(`tu commences avec ${gx.runes.map(id => name(A.RUNES[id].name)).join(', ')}. Chacune prend la place d’une Rune à gagner.`, `you start with ${gx.runes.map(id => name(A.RUNES[id].name)).join(', ')}. Each one takes the place of a Rune you would win.`)) : row('star', t('Gemmes :', 'Gems:'), t('aucune Gemme sertie. Une Gemme sertie sur ton arme devient une Rune de départ.', 'no Gem socketed. A Gem socketed in your weapon becomes a starting Rune.'))}
+      ${gx.shield ? row('shield', t('Armure :', 'Armour:'), t(`Bouclier de ${gx.shield * u.unit.def} au premier tour de chaque combat.`, `${gx.shield * u.unit.def} Shield on the first turn of each fight.`)) : gx.rolls1 ? row('shield', t('Armure légère :', 'Light armour:'), t(`${gx.rolls1} Relance de plus au premier tour de chaque combat.`, `${gx.rolls1} more Reroll on the first turn of each fight.`)) : row('shield', t('Armure :', 'Armour:'), t('aucune armure portée.', 'no armour equipped.'))}
+      ${gx.hp ? row('heart', t('Anneau :', 'Ring:'), t(`+${Math.round(gx.hp * 100)} % de vie max.`, `+${Math.round(gx.hp * 100)}% max health.`)) : ''}
+      ${gx.mast >= 2 ? row('crown', t('Maîtrise :', 'Mastery:'), t(`ton dé de classe a gagné ${gx.mast >= 4 ? 2 : 1} point.`, `your class die has gained ${gx.mast >= 4 ? 2 : 1} point.`)) : row('crown', t('Maîtrise :', 'Mastery:'), t('au rang Aguerri, puis Maître, ton dé de classe gagne 1 point.', 'at Seasoned rank, then Master, your class die gains 1 point.'))}</ul>
+      <small class="ar-dim">${t(`${st.maxHp} PV${st.familiar ? ', avec ton familier' : ', sans familier'}. Le Défi du jour se joue sans équipement.`, `${st.maxHp} HP${st.familiar ? ', with your familiar' : ', no familiar'}. The Daily challenge is played without gear.`)}</small>`;
   }
   function rulesHtml() {
     const row = (k, txt) => `<li><span class="ar-face k-${k}" style="--fc:${KI[k][1]}">${KI[k][2] ? `<img src="${DIR}${KI[k][2]}.webp" alt="">` : `<i>${i(KI[k][0], 18)}</i>`}</span><span><b>${name(A.KINDS[k].name)}</b> ${txt}</span></li>`;
     return `<ol class="ar-steps"><li><b>1</b> ${t('Tes 5 dés sont lancés. Tu gardes ceux que tu veux et tu relances les autres, jusqu’à 3 fois.', 'Your 5 dice are rolled. Keep the ones you want and reroll the rest, up to 3 times.')}</li>
       <li><b>2</b> ${t('Tu joues tes dés un par un : touche un dé, puis sa cible.', 'Play your dice one at a time: tap a die, then its target.')}</li>
       <li><b>3</b> ${t('Chaque ennemi affiche ce qu’il va faire et qui il vise. Il frappe quand tu finis le tour. Touche son annonce pour le détail.', 'Each enemy shows what it will do and who it targets. It strikes when you end the turn. Tap its banner for details.')}</li></ol>
-      <ul class="ar-kinds">${['atk', 'all', 'psn', 'def', 'heal', 'blank'].map(k => row(k, name(A.KINDS[k].desc))).join('')}</ul>
+      <ul class="ar-kinds">${['atk', 'prc', 'dbl', 'all', 'psn', 'def', 'heal', 'blank'].map(k => row(k, name(A.KINDS[k].desc))).join('')}</ul>
       <p class="ar-dim">${t('Si ton familier tombe, son dé ne roule plus. Si tu tombes, la run est finie.', 'If your familiar falls, its die stops rolling. If you fall, the run is over.')}</p>`;
   }
   /* Exploits gagnés depuis le dernier écran : annoncés une fois, avec ce qu'ils débloquent */
@@ -183,6 +208,8 @@ const ArenaUI = (() => {
     if (pop.t === 'help') body = `<h2>${t('Règles', 'Rules')}</h2>${rulesHtml()}`;
     else if (pop.t === 'feats') { const m = meta(); body = `<h2>${t('Exploits', 'Feats')}</h2><p>${t('Chaque Exploit débloque une Rune ou un Style pour tes prochaines runs.', 'Each Feat unlocks a Rune or a Style for your next runs.')}</p><ul class="ar-feats">${A.EXPLOITS.map(x => { const ok = !!m.done[x.id], got = [x.rune ? name(A.RUNES[x.rune].name) : '', x.style ? t('Style', 'Style') + ' ' + name(A.STYLES[x.style].name) : ''].filter(Boolean).join(' · ');
       return `<li class="${ok ? 'ok' : ''}"><span class="ar-fi">${i(ok ? 'check' : 'lock', 14)}</span><span><b>${name(x.name)}</b><small>${name(x.desc)}</small><em>${got}${ok && x.rune ? ' : ' + name(A.RUNES[x.rune].desc) : ''}</em></span></li>`; }).join('')}</ul>`; }
+    else if (pop.t === 'trait') { const k = (c && c.cls) || (run && run.cls) || 'g', T0 = A.TRAITS[k] || A.TRAITS.g; body = `<h2 style="color:#f3cf7a">${name(T0.name)}</h2><p>${name(T0.desc)}</p>`; }
+    else if (pop.t === 'sage' && c) { const d = c.dice[pop.k]; body = `<h2>${t('Choisis la face', 'Choose the face')}</h2><p>${t('Ce dé montrera cette face ce tour-ci, et il sera gardé.', 'This die will show that face this turn, and it will be kept.')}</p><div class="ar-frow sagef">${d.faces.map((f, s2) => `<button data-ar="setface" data-k="${pop.k}" data-s="${s2}" aria-label="${name(A.KINDS[f.k].name)}">${faceHtml(f, amt(f, d))}</button>`).join('')}</div>`; }
     else if (pop.t === 'rune') { const r = A.RUNES[pop.id]; body = `<h2 style="color:${r.color}">${name(r.name)}</h2><p>${name(r.desc)}</p>`; }
     else if (pop.t === 'foe' && c) { const f = c.foes[pop.n], it = f.intent || {}, d = foeDef(f.id), times = it.hits > 1 ? t(`, ${it.hits} fois`, `, ${it.hits} times`) : '';
       const strike = it.target === 'both' ? t(`il vous frappe tous les deux, toi et ton familier, pour ${it.dmg} chacun${times}.`, `it hits both you and your familiar for ${it.dmg} each${times}.`) : it.target === 'fam' ? t(`il frappe ton familier pour ${it.dmg}${times}.`, `it hits your familiar for ${it.dmg}${times}.`) : t(`il te frappe pour ${it.dmg}${times}.`, `it hits you for ${it.dmg}${times}.`);
@@ -216,6 +243,7 @@ const ArenaUI = (() => {
       else if (e.t === 'foeHeal') { sfx('heal'); float(foeQ(e.n), '+' + e.got, 'safe'); await wait(220); }
       else if (e.t === 'foeBuff') { sfx('ap'); float(foeQ(e.n), t('Plus fort', 'Stronger'), 'dmg'); await wait(220); }
       else if (e.t === 'phenix') { sfx('heal'); float(allyQ('hero'), t('Phénix !', 'Phoenix!'), 'shd'); await wait(400); }
+      else if (e.t === 'revive') { sfx('heal'); float(allyQ('fam'), t('Il se relève !', 'Back up!'), 'safe'); await wait(350); }
       else if (e.t === 'ange') { sfx('heal'); float(allyQ('fam'), t('Ange gardien', 'Guardian Angel'), 'shd'); await wait(300); }
       else if (e.t === 'maitre') { float('.ar-dice', t('Maître d’armes', 'Weapon Master'), 'shd'); }
       else if (e.t === 'echo') { float('.ar-dice', t('Écho', 'Echo'), 'shd'); }
@@ -236,8 +264,8 @@ const ArenaUI = (() => {
     else store();
   }
   function begin(daily) { const m = meta(); news = [];
-    run = daily ? A.newRun({stats: stats(), seed: A.dailySeed(daily), daily}) : A.newRun({stats: stats(), seed: (Date.now() % 1e9) | 0, tier: Math.min(pickTier == null ? m.tier : pickTier, m.tier), style: A.unlockedStyles(m).includes(pickStyle) ? pickStyle : 'equilibre', unlocked: A.unlockedRunes(m)}); c = A.startFight(run); sel = -1; undo = []; confirmEnd = false; screen = 'combat'; store(); draw(); }
-  function resume() { const x = stored(); if (!x) return begin(); run = x.run; if (run.over) { c = null; screen = 'end'; sel = -1; undo = []; draw(); return; } c = x.c && !x.c.over ? x.c : null; screen = x.screen === 'combat' && c ? 'combat' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; if (screen === 'combat' && !c) c = A.startFight(run); sel = -1; undo = []; forgePick = -1; autoSel(); draw(); }
+    run = daily ? A.newRun({stats: stats(), seed: A.dailySeed(daily), daily}) : A.newRun({stats: stats(), seed: (Date.now() % 1e9) | 0, tier: Math.min(pickTier == null ? m.tier : pickTier, m.tier), style: A.unlockedStyles(m).includes(pickStyle) ? pickStyle : 'equilibre', unlocked: A.unlockedRunes(m), gear: gearOf(), mastery: mastOf()}); sage = false; c = A.startFight(run); sel = -1; undo = []; confirmEnd = false; screen = 'combat'; store(); draw(); }
+  function resume() { const x = stored(); if (!x) return begin(); run = x.run; run.runes = (run.runes || []).filter(id => A.RUNES[id]); if (x.c) x.c.runes = (x.c.runes || []).filter(id => A.RUNES[id]); if (run.over) { c = null; screen = 'end'; sel = -1; undo = []; draw(); return; } c = x.c && !x.c.over ? x.c : null; screen = x.screen === 'combat' && c ? 'combat' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; if (screen === 'combat' && !c) c = A.startFight(run); sel = -1; undo = []; forgePick = -1; autoSel(); draw(); }
   function use(k, to) { const out = A.act(c, {type: 'use', k, to}); if (out.error) return; undo.push(c); after(out); }
   function onClick(ev) {
     const b = ev.target.closest('[data-ar]'); if (!b || !el) return;
@@ -248,6 +276,9 @@ const ArenaUI = (() => {
     if (a === 'tier') { const m = meta(); pickTier = Math.max(0, Math.min(m.tier, (pickTier == null ? m.tier : pickTier) + (+b.dataset.d))); sfx('tick'); draw(); return; }
     if (a === 'style') { pickStyle = b.dataset.k; sfx('tick'); draw(); return; }
     if (a === 'rinfo') { pop = {t: 'rune', id: b.dataset.id}; draw(); return; }
+    if (a === 'trait') { pop = {t: 'trait'}; draw(); return; }
+    if (a === 'sage') { sage = !sage; sfx('tick'); draw(); return; }
+    if (a === 'setface' && c && !busy) { const out = A.act(c, {type: 'set', k: +b.dataset.k, side: +b.dataset.s}); pop = null; sage = false; if (!out.error) { sfx('lock'); after(out); } else draw(); return; }
     if (a === 'finfo') { pop = {t: 'foe', n: +b.dataset.n}; draw(); return; }
     if (a === 'close') { close(); return; }
     if (busy) return;
@@ -265,7 +296,8 @@ const ArenaUI = (() => {
     else if (a === 'undo') { if (undo.length) { c = undo.pop(); confirmEnd = false; autoSel(); sfx('tick'); store(); draw(); } }
     else if (a === 'end') { if (playableLeft() && !confirmEnd && c.phase === 'use') { confirmEnd = true; draw(); } else { undo = []; after(A.act(c, {type: 'end'}), true); } }
     else if (a === 'die') { const k = +b.dataset.k;
-      if (c.phase === 'roll') { sfx('tick'); after(A.act(c, {type: 'lock', k})); }
+      if (c.phase === 'roll' && sage) { if (!c.dice[k].out && !c.dice[k].stone) { pop = {t: 'sage', k}; draw(); } }
+      else if (c.phase === 'roll') { sfx('tick'); after(A.act(c, {type: 'lock', k})); }
       else { const can = A.targets(c, k); if (!can.length) return; confirmEnd = false;
         if (can[0] === '*' || can.length === 1) use(k, can[0]); else { sel = sel === k ? -1 : k; sfx('tick'); draw(); } } }
     else if (a === 'foe' && sel >= 0) use(sel, 'f' + b.dataset.n);
@@ -344,6 +376,8 @@ const ArenaUI = (() => {
 .ar-next{display:flex;align-items:flex-start;gap:6px;text-align:left;padding:9px 11px;border-radius:12px;background:#facc1514;border:1px solid #facc1555;color:#fde68a!important;font-size:13px!important}.ar-next svg{flex:none;margin-top:2px}
 .ar-feats{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}.ar-feats li{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:11px;background:#0f0d0acc;border:1px solid #3d372b;opacity:.75}.ar-feats li.ok{opacity:1;border-color:#86efac66}
 .ar-fi{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#2a2e37;color:#8d95a3}.ar-feats li.ok .ar-fi{background:#14532d;color:#86efac}.ar-feats li>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.ar-feats b{font-size:13.5px}.ar-feats small{font-size:12px;line-height:1.3;color:#d6dbe2}.ar-feats em{font-style:normal;font-size:11.5px;line-height:1.3;color:#f3cf7a}
+.ar-hero{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}.ar-hero li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.35;color:#d6dbe2}.ar-hero svg{flex:none;margin-top:2px;color:#f3cf7a}.ar-hero b{color:#fff}
+.ar-sage{flex:none;max-width:560px;width:100%;margin:0 auto;padding:9px 8px;font-size:13.5px;border-color:#c084fc88;color:#e9d5ff}.ar-sage.on{background:#2a1a3a}.ar-frow.sagef{grid-template-columns:repeat(6,1fr)}.ar-rune.trait{border-style:dashed}
 .ar-end{justify-content:center;text-align:center;align-items:center}.ar-endico{color:#9aa1ab}.ar-endico.win{color:#ffd66b;filter:drop-shadow(0 0 14px #ffd66b88)}
 .ar-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.ar-stats span{display:flex;flex-direction:column;gap:2px;padding:10px 4px;border-radius:12px;background:#14120ee6;border:1px solid #3d372b;font-size:11.5px;color:#b9ae98}.ar-stats b{font-size:22px;color:#fff}
 .ar-pop{position:absolute;inset:0;z-index:9;background:#000b;display:grid;place-items:center;padding:14px}.ar-popin{width:100%;max-width:420px;max-height:88%;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid #5a4d33;background:#16130e}.ar-popin h2{margin:0;font-size:18px}.ar-popin p{margin:0;font-size:14px;line-height:1.4;color:#d6dbe2}.ar-pw{display:flex;gap:6px;align-items:flex-start;color:#e9d5ff!important}.ar-pw svg{flex:none;margin-top:3px}

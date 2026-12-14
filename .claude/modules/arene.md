@@ -12,7 +12,7 @@ Le Donjon actuel reste en place et jouable tant que l'Arène n'est pas validée 
 - `arena-engine.js` : règles pures (`ArenaEngine`, aussi `require` en Node). Rien ne lit `S`.
 - `arena-ui.js` : écran (`ArenaUI.open()`, `close()`, `_state()` pour les tests). État en mémoire seulement : rien n'est sauvegardé, aucune récompense.
 - Entrée : bouton `data-rg="arena"` du hall du Donjon (`rogue-ui.js`, `lobby()`), visible si `S.settings.lab`.
-- Tests : `tests/arena.test.js` (16 tests), bloc « Arène » à la fin de `tests/rogue-browser.js`.
+- Tests : `tests/arena.test.js` (19 tests), bloc « Arène » à la fin de `tests/rogue-browser.js`.
 
 ## Règles (12.91.0)
 - Combattants : le héros (PV de la fiche) et, s'il en a un, le familier (40 % des PV du héros × `famPow`).
@@ -43,10 +43,25 @@ Mandat du propriétaire (2026-12-14) : « le jeu parfait, rejouabilité infinie,
 - **Mode infini** : les faces proposées gagnent 1 point par boucle (`FORGE_LATE` + `loopOf`), pour que les dés suivent les ennemis.
 - Hall : record, runs gagnées, Exploits ; choix du Palier et du Style ; Défi du jour ; liste des Exploits. Les règles s'ouvrent toutes seules à la première visite.
 
+## Classes et équipement (12.97.0)
+Décidé avec le propriétaire le 2026-12-14 : « la Gemme devrait être juste une Rune, l'armure de l'armure » ; les 10 classes sont des classes à part entière (plus de classes doubles : Templier, Paladin, Lame du Col, Ombre, Druide et Sage ont chacune leur identité) ; puis carte blanche.
+- **10 classes** (`TRAITS`, `run.cls`, dé `cls_<clé>`) : chacune a son dé (4e dé du héros) et un trait toujours actif. Guerrier : 1re Épée du tour +1 point. Rôdeur : la moitié du Bouclier restant est gardée. Moine : +1 Relance. Soigneur : dé du familier +1 point (sans familier : Soins +1). Templier : un coup bloqué en entier renvoie une Épée de 2 points. Paladin : un Bouclier posé protège aussi l'autre allié à moitié (sans familier : Bouclier de 1 point à chaque tour). Lame du Col : une face de 1 point vaut 2. Ombre : le Poison posé agit une fois tout de suite. Druide : le familier se relève une fois par combat (sans familier : Soins +1). Sage : une fois par tour il choisit la face d'un dé (action `set`, bouton `.ar-sage`).
+- Trois Runes dont l'effet est devenu un trait ont été remplacées : Muraille, Meute, Contre → **Sang-froid**, **Duel**, **Moisson** (toujours 30 Runes ; une run gardée d'avant perd ses Runes disparues à la reprise).
+- **2 nouvelles faces** : `prc` Estoc (ignore la Garde), `dbl` Double frappe (deux coups). Avec `atk`, ce sont les « Épées » (`KINDS[k].sword`) pour toutes les Runes d'Épée.
+- **Équipement** (`gearFx(gear, maîtrise)`, lu par `gearOf()` et `mastOf()` de `arena-ui.js` dans `S.inv` et `pclMast`, jamais écrit) :
+  - Arme : une face (`WFACE` : lourde Fauchage 1, dagues Double frappe 1, lance Estoc 2, arc Épée 2, bâton Poison 2, épée et bouclier Bouclier 2 ; +1 point si Légendaire) à la place d'une face vide du 1er dé.
+  - Gemmes serties (dans la limite des emplacements, donc de l'Atelier) : chacune est une Rune de départ (`GEM_RUNE` : critique → Premier sang, saignement → Fiole noire, brûlure → Tranchant, vampirisme → Vampire). Elle prend la place d'une Rune à gagner : les premières récompenses de Rune deviennent des faces.
+  - Armure : moyenne Bouclier de 1 point, lourde 2 points, au premier tour de chaque combat ; légère +1 Relance au premier tour ; +1 si Légendaire.
+  - Anneau : +1 à +5 % de vie max selon la rareté (les ennemis restent réglés sur la vie de base, `run.baseHp`).
+  - Maîtrise de la classe : rangs Aguerri (2) et Maître (4) = +1 point chacun à la face la plus faible du dé de classe.
+  - Le Défi du jour se joue sans équipement ni maîtrise.
+- Équilibrage (joueur simulé, Palier 0, héros nu) : 21 à 35 % de runs gagnées selon la classe (`TUNE.dmg` 2,6). Équipement : arme ±2 points, anneau +1 à 3, armure +5 à 14, maîtrise +8 à 11, une Gemme Tranchant ou Premier sang +15 à 20 ; équipement moyen 48 à 67 %, équipement maximal 83 à 93 % au Palier 0, 52 % au Palier 5, 17 % au Palier 8, 1 % au Palier 10. Un héros bien équipé est donc fait pour les Paliers hauts ; c'est voulu, mais à surveiller avec les retours du propriétaire.
+- À la bascule : faire des Gemmes de vraies Runes (une Gemme par Rune, fabriquée à l'Atelier), ce qui touche `runelift-v2.js` (`RUNES`, `RUNE_FX`) et l'économie ; pas fait en mode test.
+
 ## Images à faire à la fin (le propriétaire les fera avec Gemini, sur mes prompts)
 - 30 Runes : une icône carrée par Rune (aujourd'hui une icône Lucide de couleur).
-- 2 faces de dé : Soin et Fauchage (les autres existent : `face_epee`, `face_bouclier`, `face_poison`, `face_vide`).
-- 11 dés : un habillage par type de dé (lame, garde, hache, pavois, venin, pari, aventure, 4 dés de classe, familier) pour les reconnaître d'un coup d'œil, et des dés en 3D.
+- 4 faces de dé : Soin, Fauchage, Estoc, Double frappe (les autres existent : `face_epee`, `face_bouclier`, `face_poison`, `face_vide`).
+- 17 dés : un habillage par type de dé (lame, garde, hache, pavois, venin, pari, aventure, 10 dés de classe, familier) pour les reconnaître d'un coup d'œil, et des dés en 3D.
 - 5 emblèmes de Style, 11 insignes de Palier, 1 médaille d'Exploit.
 - Écran titre de l'Arène et fond de l'écran de victoire ; un décor d'arène par boucle du Mode infini (les 4 décors de biome existent déjà).
 - Effets : entaille d'Épée, éclat de Bouclier, nuage de Poison, halo de Soin.

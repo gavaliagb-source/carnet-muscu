@@ -2,7 +2,8 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const A = require('../arena-engine.js');
 const stats = {maxHp: 330, baseDmg: 24, parry: 40, classKey: 'g', familiar: 'damage', famPow: 1.5};
-const fresh = (s = stats, seed = 5, runes = []) => { const run = A.newRun({stats: s, seed}); run.runes = runes.slice(); return {run, c: A.startFight(run)}; };
+/* Par défaut le combat est joué sans trait de classe (cls « - ») : les traits ont leur propre test */
+const fresh = (s = stats, seed = 5, runes = [], cls = '-') => { const run = A.newRun({stats: s, seed}); run.runes = runes.slice(); run.cls = cls; return {run, c: A.startFight(run)}; };
 const setFaces = (c, list) => { c.dice.forEach((d, k) => { d.faces = d.faces.map(() => ({k: list[k][0], v: list[k][1] || 0})); }); return c; };
 const calm = c => { c.foes.forEach(f => { f.intent = {dmg: 0, hits: 1, guard: 0, target: 'hero'}; f.guard = 0; f.hp = f.maxHp = 100000; }); return c; };
 const use = c => A.act(c, {type: 'done'}).state;
@@ -10,12 +11,13 @@ const use = c => A.act(c, {type: 'done'}).state;
 test('Arène : dés fixes, faces vides, dé de classe, le familier a son dé', () => {
   const {run, c} = fresh();
   assert.deepEqual(run.dice.map(d => d.id), ['lame', 'lame', 'garde', 'cls_g', 'fam_damage']); assert.deepEqual(run.dice.map(d => d.owner), ['hero', 'hero', 'hero', 'hero', 'fam']);
-  assert.ok(run.dice.every(d => d.faces.length === 6 && d.faces.some(f => f.k === 'blank')), 'chaque dé a au moins une face vide');
+  assert.ok(run.dice.every(d => d.faces.length === 6 && d.faces.some(f => f.k === 'blank')), 'chaque dé du guerrier a au moins une face vide');
   assert.ok(Object.values(A.DICE).every(d => d.faces.length === 6 && d.faces.every(f => A.KINDS[f.k])), 'pas d’Or ni d’Éclair sur les dés');
   assert.deepEqual(run.unit, {atk: 12, def: 20, heal: 17});
   assert.equal(run.allies[1].maxHp, Math.round(330 * .4 * 1.5));
   const solo = A.newRun({stats: {maxHp: 200, baseDmg: 16, parry: 26, classKey: 'rs'}, seed: 1});
-  assert.equal(solo.allies.length, 1); assert.deepEqual(solo.dice.map(d => d.id), ['lame', 'lame', 'garde', 'cls_r', 'solo'], 'classe double : le dé de la première lettre ; sans familier, un 5e dé au héros');
+  assert.equal(solo.allies.length, 1); assert.deepEqual(solo.dice.map(d => d.id), ['lame', 'lame', 'garde', 'cls_rs', 'solo'], 'le Druide a son propre dé ; sans familier, un 5e dé au héros');
+  assert.equal(A.newRun({stats: {maxHp: 200, baseDmg: 16, parry: 26, classKey: 'zz'}, seed: 1}).cls, 'g', 'classe inconnue : Guerrier');
   assert.deepEqual([c.phase, c.rolls, c.turn, c.foes.length], ['roll', 3, 1, 3]);
   assert.ok(c.foes.every(f => f.hp === f.maxHp && f.intent && ['hero', 'fam', 'both'].includes(f.intent.target)), 'chaque ennemi annonce sa cible');
 });
@@ -91,7 +93,8 @@ test('Arène : Runes, les bonus de points', () => {
   assert.equal(A.amount(ctx([]), f('atk', 2)), 24); assert.equal(A.amount(ctx(['tranchant']), f('atk', 2)), 36);
   assert.equal(A.amount(ctx(['rempart']), f('def', 1)), 40); assert.equal(A.amount(ctx(['herboriste']), f('heal', 1)), 34);
   assert.equal(A.amount(ctx(['faux']), f('all', 1)), 24); assert.equal(A.amount(ctx(['fiole']), f('psn', 1)), 24);
-  assert.equal(A.amount(ctx(['meute']), f('atk', 1), {owner: 'fam'}), 24); assert.equal(A.amount(ctx(['meute']), f('atk', 1), {owner: 'hero'}), 12);
+  assert.equal(A.amount({...ctx(['duel']), foes: [{hp: 5}, {hp: 0}]}, f('atk', 1)), 24, 'Duel : un seul ennemi debout'); assert.equal(A.amount({...ctx(['duel']), foes: [{hp: 5}, {hp: 3}]}, f('atk', 1)), 12);
+  assert.equal(A.amount(ctx(['tranchant']), f('prc', 1)), 24, 'Estoc et Double frappe comptent comme des Épées'); assert.equal(A.amount(ctx(['tranchant']), f('dbl', 1)), 24);
   assert.equal(A.amount(ctx(['colere'], 100), f('atk', 1)), 24); assert.equal(A.amount(ctx(['colere'], 300), f('atk', 1)), 12);
   assert.equal(A.amount(ctx(['tranchant', 'rempart']), f('blank', 0)), 0);
   assert.equal(Object.keys(A.RUNES).length, 30); assert.ok(Object.values(A.RUNES).every(r => r.name.length === 2 && r.desc.length === 2 && r.icon && r.color));
@@ -113,8 +116,11 @@ test('Arène : Runes, les effets en combat', () => {
   c = use(start(['medic'], [['heal', 2], ...B])); c.allies[0].hp = 200; c = A.act(c, {type: 'use', k: 0, to: 'hero'}).state; assert.deepEqual([c.allies[0].hp, c.allies[0].shield], [234, 17]);
   /* Vide fertile : chaque face vide = Bouclier 1 point quand on finit de relancer ; Garde haute ; Muraille */
   c = start(['fertile'], [['blank'], ['blank'], ['atk', 1], ['blank'], ['blank']]); assert.equal(use(c).allies[0].shield, 4 * 20);
-  c = start(['garde', 'muraille'], [['def', 2], ...B]); assert.equal(c.allies[0].shield, 20); c = use(c); c = A.act(c, {type: 'use', k: 0, to: 'hero'}).state; assert.equal(c.allies[0].shield, 60);
-  c = A.act(c, {type: 'end'}).state; assert.equal(c.allies[0].shield, 30 + 20, 'la moitié est gardée, plus la Garde haute');
+  c = start(['garde'], [['def', 2], ...B]); assert.equal(c.allies[0].shield, 20); c = use(c); c = A.act(c, {type: 'use', k: 0, to: 'hero'}).state; assert.equal(c.allies[0].shield, 60);
+  c = A.act(c, {type: 'end'}).state; assert.equal(c.allies[0].shield, 20, 'le Bouclier ne dure qu’un tour, la Garde haute revient');
+  /* Sang-froid : chaque Relance restante = Bouclier 1 point ; Moisson : 1 Relance de plus par ennemi tué */
+  c = start(['sangfroid'], [...B, ['blank']]); assert.equal(use(c).allies[0].shield, 3 * 20);
+  c = use(start(['moisson'], [['all', 1], ...B])); c.foes[0].hp = 1; c.foes[1].hp = 1; c = A.act(c, {type: 'use', k: 0}).state; assert.equal(A.act(c, {type: 'end'}).state.rolls, 5);
   /* Sablier, Élan */
   c = start(['sablier', 'elan'], [...B, ['blank']]); assert.equal(c.rolls, 6); assert.equal(A.act(c, {type: 'end'}).state.rolls, 4);
   /* Épines, Vampire, Phénix */
@@ -149,7 +155,7 @@ test('Arène : la run, 10 combats, Boss au 5e et au 10e, Rune ou face après cha
 
 test('Arène : même graine, même partie ; le joueur simulé gagne parfois, pas souvent', () => {
   assert.deepEqual(A.botRun(stats, 42), A.botRun(stats, 42));
-  assert.deepEqual(A.TUNE, {hp: .55, dmg: 2.4, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025, loopHp: .3, loopDmg: .15});
+  assert.deepEqual(A.TUNE, {hp: .55, dmg: 2.6, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025, loopHp: .3, loopDmg: .15});
   let win = 0; const N = 150; for (let s = 1; s <= N; s++) if (A.botRun(stats, s * 97).win) win++;
   assert.ok(win / N > .1 && win / N < .55, `victoires du joueur simulé : ${Math.round(100 * win / N)} %`);
 });
@@ -192,7 +198,7 @@ test('Arène : Styles, dés de départ différents', () => {
   assert.ok(Object.values(A.STYLES).every(st => st.dice.length === 3 && st.dice.every(id => A.DICE[id]) && st.name.length === 2 && st.desc.length === 2));
 });
 
-test('Arène : nouvelles Runes (Berserk, Jumeaux, Dé de secours, Maître d’armes, Contre, Usure, Festin, Ange gardien)', () => {
+test('Arène : nouvelles Runes (Berserk, Jumeaux, Dé de secours, Maître d’armes, Usure, Festin, Ange gardien)', () => {
   const start = (runes, faces) => { let {c} = fresh(stats, 5, runes); setFaces(c, faces); calm(c); return c; };
   const ctx = runes => ({unit: {atk: 12, def: 20, heal: 17}, runes, allies: [{id: 'hero', hp: 330, maxHp: 330}]});
   assert.equal(A.amount(ctx(['berserk']), {k: 'atk', v: 1}), 36); assert.equal(A.amount(ctx(['berserk']), {k: 'def', v: 1}), 0);
@@ -202,7 +208,6 @@ test('Arène : nouvelles Runes (Berserk, Jumeaux, Dé de secours, Maître d’ar
   c = use(start(['maitre'], [['atk', 1], ['atk', 1], ['atk', 1], ['blank'], ['blank']]));
   for (const k of [0, 1]) c = A.act(c, {type: 'use', k, to: 'f0'}).state; assert.deepEqual(c.foes.map(f => 100000 - f.hp), [24, 0, 0]);
   c = A.act(c, {type: 'use', k: 2, to: 'f0'}).state; assert.deepEqual(c.foes.map(f => 100000 - f.hp), [36, 12, 12], 'la 3e Épée touche tout le monde');
-  c = start(['contre'], [['blank'], ['blank'], ['blank'], ['blank'], ['blank']]); c.allies[0].shield = 999; c.foes[0].intent = {dmg: 5, hits: 1, guard: 0, target: 'hero'}; assert.equal(A.act(c, {type: 'end'}).state.foes[0].hp, 100000 - 24);
   c = start(['usure'], [['blank'], ['blank'], ['blank'], ['blank'], ['blank']]); assert.equal(A.act(c, {type: 'end'}).state.foes[0].hp, 100000 - 4000);
   c = use(start(['festin'], [['def', 1], ['def', 1], ['def', 1], ['def', 1], ['def', 1]])); c.allies[0].hp = 100;
   for (const k of [0, 1, 2, 3, 4]) c = A.act(c, {type: 'use', k, to: 'hero'}).state; assert.equal(c.allies[0].hp, 117); assert.equal(c.st.allDice, 1);
@@ -234,5 +239,65 @@ test('Arène : Exploits, déblocages et Paliers d’une run à l’autre', () =>
   assert.equal(A.dailySeed('2026-12-14'), A.dailySeed('2026-12-14')); assert.notEqual(A.dailySeed('2026-12-14'), A.dailySeed('2026-12-15'));
   let d = {...r10, daily: '2026-12-14'}; out = A.metaAfter(A.newMeta(), d, c); assert.deepEqual([out.meta.tier, out.meta.best, out.meta.daily], [0, 0, {day: '2026-12-14', best: 10}]);
   assert.deepEqual(A.cleanMeta(null), A.newMeta()); assert.deepEqual(A.cleanMeta({runs: 3}).tot, {kills: 0, psnKills: 0});
+});
+
+test('Arène : 10 classes, chacune son dé et son trait', () => {
+  assert.deepEqual(Object.keys(A.TRAITS), ['g', 'r', 'm', 's', 'gm', 'gs', 'gr', 'mr', 'rs', 'ms']);
+  assert.ok(Object.keys(A.TRAITS).every(k => A.DICE['cls_' + k] && A.DICE['cls_' + k].faces.length === 6 && A.TRAITS[k].name.length === 2 && A.TRAITS[k].desc.length === 2));
+  for (const k of Object.keys(A.TRAITS)) assert.equal(A.newRun({stats: {...stats, classKey: k}, seed: 1}).dice[3].id, 'cls_' + k);
+  const start = (cls, faces, st = stats) => { let {c} = fresh(st, 5, [], cls); if (faces) setFaces(c, faces); calm(c); return c; };
+  const B = [['blank'], ['blank'], ['blank'], ['blank']], solo = {maxHp: 330, baseDmg: 24, parry: 40};
+  /* Guerrier : 1re Épée du tour +1 point */
+  let c = use(start('g', [['atk', 1], ['atk', 1], ...B.slice(0, 3)])); c = A.act(c, {type: 'use', k: 0, to: 'f0'}).state; assert.equal(c.foes[0].hp, 100000 - 24); c = A.act(c, {type: 'use', k: 1, to: 'f0'}).state; assert.equal(c.foes[0].hp, 100000 - 36);
+  /* Rôdeur : la moitié du Bouclier restant est gardée */
+  c = use(start('r', [['def', 2], ...B])); c = A.act(c, {type: 'use', k: 0, to: 'hero'}).state; assert.equal(A.act(c, {type: 'end'}).state.allies[0].shield, 20);
+  /* Moine : 1 Relance de plus */
+  assert.equal(start('m').rolls, 4); assert.equal(A.act(start('m'), {type: 'end'}).state.rolls, 4);
+  /* Soigneur : dé du familier +1 point ; sans familier, Soins +1 point */
+  c = start('s', [...B, ['atk', 1]]); assert.equal(A.amount(c, A.face(c.dice[4]), c.dice[4]), 24); assert.equal(A.amount(c, {k: 'atk', v: 1}, c.dice[0]), 12);
+  c = start('s', null, solo); assert.equal(A.amount(c, {k: 'heal', v: 1}, c.dice[0]), 34);
+  /* Templier : un coup bloqué en entier renvoie une Épée de 2 points */
+  c = start('gm', [...B, ['blank']]); c.allies[0].shield = 999; c.foes[0].intent = {dmg: 5, hits: 1, guard: 0, target: 'hero'}; assert.equal(A.act(c, {type: 'end'}).state.foes[0].hp, 100000 - 24);
+  /* Paladin : le Bouclier posé protège aussi l'autre allié, à moitié ; sans familier, Bouclier de 1 point à chaque tour */
+  c = use(start('gs', [['def', 2], ...B])); c = A.act(c, {type: 'use', k: 0, to: 'fam'}).state; assert.deepEqual(c.allies.map(a => a.shield), [20, 40]);
+  assert.equal(start('gs', null, solo).allies[0].shield, 20);
+  /* Lame du Col : une face de 1 point vaut 2 (pas sur le dé du familier) */
+  c = start('gr', [['atk', 1], ['def', 1], ['atk', 2], ['blank'], ['atk', 1]]); assert.deepEqual([0, 1, 2, 4].map(k => A.amount(c, A.face(c.dice[k]), c.dice[k])), [24, 40, 24, 12]);
+  /* Ombre : le Poison agit une fois tout de suite */
+  c = use(start('mr', [['psn', 2], ...B])); c = A.act(c, {type: 'use', k: 0, to: 'f0'}).state; assert.deepEqual([c.foes[0].psn, c.foes[0].hp], [24, 100000 - 24]);
+  /* Druide : le familier se relève une fois par combat */
+  c = start('rs', [...B, ['blank']]); c.allies[1].hp = 3; c.foes[0].intent = {dmg: 50, hits: 1, guard: 0, target: 'fam'}; let o = A.act(c, {type: 'end'});
+  assert.equal(o.state.allies[1].hp, Math.round(c.allies[1].maxHp / 2)); assert.ok(o.events.some(e => e.t === 'revive')); assert.equal(o.state.dice[4].out, false);
+  c = o.state; c.allies[1].hp = 3; c.foes[0].intent = {dmg: 500, hits: 1, guard: 0, target: 'fam'}; assert.equal(A.act(c, {type: 'end'}).state.allies[1].hp, 0, 'une seule fois');
+  /* Sage : une fois par tour, il choisit la face d'un dé */
+  c = start('ms', [['atk', 1], ...B]); c.dice[0].faces[4] = {k: 'atk', v: 3}; o = A.act(c, {type: 'set', k: 0, side: 4});
+  assert.deepEqual([o.state.dice[0].side, o.state.dice[0].lock, o.state.first.set], [4, true, true]); assert.equal(A.act(o.state, {type: 'set', k: 1, side: 0}).error, 'set');
+  assert.equal(A.act(start('g'), {type: 'set', k: 0, side: 4}).error, 'set', 'réservé au Sage'); assert.equal(A.act(A.act(o.state, {type: 'end'}).state, {type: 'set', k: 1, side: 0}).error, undefined, 'de nouveau au tour suivant');
+});
+
+test('Arène : nouvelles faces, Estoc (ignore la Garde) et Double frappe', () => {
+  let {c} = fresh(); setFaces(c, [['prc', 2], ['dbl', 1], ['blank'], ['blank'], ['blank']]); calm(c); c.foes[0].guard = 500; c.foes[1].guard = 15; c = use(c);
+  c = A.act(c, {type: 'use', k: 0, to: 'f0'}).state; assert.deepEqual([c.foes[0].hp, c.foes[0].guard], [100000 - 24, 500]);
+  c = A.act(c, {type: 'use', k: 1, to: 'f1'}).state; assert.deepEqual([c.foes[1].hp, c.foes[1].guard], [100000 - 9, 0], 'deux coups de 12 : la Garde de 15 en absorbe un et un quart');
+});
+
+test('Arène : équipement, arme, Gemmes, armure, anneau, maîtrise', () => {
+  assert.deepEqual(A.gearFx(null, 0), {face: null, runes: [], shield: 0, rolls1: 0, hp: 0, mast: 0});
+  assert.deepEqual(Object.keys(A.WFACE), ['heavy', 'daggers', 'spear', 'bow', 'staff', 'shield']); assert.ok(Object.values(A.GEM_RUNE).every(id => A.RUNES[id]));
+  const gear = {weapon: {t: 'spear', r: 4, gems: [{k: 'burn', r: 0}, {k: 'crit', r: 3}, {k: 'burn', r: 2}, {k: 'nope'}]}, armor: {wt: 'h', r: 4}, ring: {r: 4}};
+  const gx = A.gearFx(gear, 9); assert.deepEqual(gx, {face: {k: 'prc', v: 3}, runes: ['tranchant', 'premier'], shield: 3, rolls1: 0, hp: .05, mast: 5});
+  assert.deepEqual(A.gearFx({armor: {wt: 'l', r: 0}}, 0).rolls1, 1); assert.equal(A.gearFx({armor: {wt: 'm', r: 0}}, 0).shield, 1); assert.equal(A.gearFx({ring: {r: 0}}, 0).hp, .01);
+  const run = A.newRun({stats, seed: 5, gear, mastery: 4});
+  assert.deepEqual(run.dice[0].faces.filter(f => f.w).map(f => [f.k, f.v]), [['prc', 3]], 'la face de l’arme prend une face vide du premier dé'); assert.equal(run.dice[0].faces.filter(f => f.k === 'blank').length, 1);
+  assert.deepEqual(run.runes, ['tranchant', 'premier']); assert.equal(run.allies[0].maxHp, Math.round(330 * 1.05)); assert.equal(run.baseHp, 330);
+  assert.deepEqual(run.dice[3].faces.map(f => f.v), [3, 2, 2, 2, 2, 0], 'maîtrise 4 : deux fois +1 point à la face la plus faible du dé de classe');
+  const c = A.startFight(run); assert.equal(c.allies[0].shield, 3 * 20, 'armure lourde : Bouclier au premier tour'); assert.equal(c.heroMax, 330, 'les ennemis se règlent sur la vie de base, pas sur l’anneau');
+  assert.equal(A.act(c, {type: 'end'}).state.allies[0].shield, 0, 'seulement au premier tour du combat');
+  assert.equal(A.startFight(A.newRun({stats, seed: 5, gear: {armor: {wt: 'l', r: 4}}})).rolls, 5, 'armure légère : Relances au premier tour');
+  /* chaque Rune de départ prend la place d'une Rune à gagner */
+  let r = run, k = A.startFight(r); k.over = 'win'; r = A.finish(r, k); assert.equal(r.pending.type, 'face', '1re récompense : une face au lieu d’une Rune');
+  r = A.forge(r, -1); r = {...r, stage: 4, pending: null}; k = A.startFight(r); k.over = 'win'; assert.equal(A.finish(r, k).pending.type, 'rune', 'après 2 Runes de départ, la 3e récompense de Rune revient');
+  /* Défi du jour : sans équipement ni maîtrise */
+  const d = A.newRun({stats, seed: 5, gear, mastery: 4, daily: '2026-12-14'}); assert.deepEqual([d.runes, d.allies[0].maxHp, d.dice[0].faces.some(f => f.w)], [[], 330, false]);
 });
 
