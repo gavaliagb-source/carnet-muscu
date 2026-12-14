@@ -1301,7 +1301,7 @@ const RogueUI = (() => {
           <small>${t('12 étages : un Gardien à mi-parcours, un Boss au sommet, puis le Mode Infini. À chaque tour, lance tes 5 Dés Runiques, garde les bonnes faces, puis lance la barre.', '12 floors: a Guardian halfway, a Boss at the top, then Endless Mode. Each turn, roll your 5 Runic Dice, keep the right faces, then launch the bar.')}</small>
           <small>${t('Perdre une run ne coûte que la Clé : jamais d’XP ni de progression. L’Or trouvé dans le Donjon reste dans la run ; à la fin, tu reçois un peu d’Or réel selon ton parcours.', 'Losing a run only costs the Key: never XP or progress. Gold found in the Dungeon stays in the run; at the end you receive some real Gold based on how far you got.')}</small></div>`;
     }
-    return `${top(null, t('Donjon', 'Dungeon'))}${tabBar}<div class="dnjbody dnjhallb" role="tabpanel">${body}
+    return `${top(null, t('Donjon', 'Dungeon'))}${tabBar}<div class="dnjbody dnjhallb" role="tabpanel">${S.settings.lab && typeof ArenaUI === 'object' ? `<button class="dnjbtn dnjarena" data-rg="arena">${i('combat', 16)} ${t('Arène : essayer le nouveau combat (mode test)', 'Arena: try the new combat (test mode)')}</button>` : ''}${body}
     </div><div class="dnjfoot dnjhallf">${lvl < UNLOCK_LV ? `<button class="dnjbtn" data-rg="grimoire">${i('star', 16)} ${t('Grimoire', 'Grimoire')}</button><button class="dnjbtn" disabled>${i('lock', 16)} ${t(`Se débloque au niveau ${UNLOCK_LV}`, `Unlocks at level ${UNLOCK_LV}`)}</button>`
       : `<button class="dnjbtn" data-rg="grimoire" aria-label="${t('Grimoire des Runes', 'Rune Grimoire')}">${i('star', 16)} ${t('Grimoire', 'Grimoire')} ${readable()}/${R.CATALOG.length}</button><button class="dnjbtn primary" data-rg="start" ${G.keys < 1 ? 'disabled' : ''}>${i('key', 16)} ${G.keys < 1 ? t('Fais une séance pour une Clé', 'Do a workout for a Key') : t('Entrer (1 Clé)', 'Enter (1 Key)')}</button>`}</div>`;
   }
@@ -1988,6 +1988,7 @@ const RogueUI = (() => {
     else if (a === 'force') doAct({type: 'force'});
     else if (a === 'buypotion') shopDo('potion', +b.dataset.k);
     else if (a === 'buyrelic') shopDo('relic');
+    else if (a === 'arena') { try { ArenaUI.open(); } catch (e) {} }
     else if (a === 'grimoire') { screen = 'grimoire'; draw(); const bd = el.querySelector('.dnjbody'); if (bd) bd.scrollTop = 0; }
     else if (a === 'gfilt') { grim[b.dataset.f] = b.dataset.k; RogueSfx.play('tick'); const bd = el.querySelector('.dnjbody'), bar = el.querySelector('.dnjgfilt'), y = bd && bar ? Math.min(bd.scrollTop, bar.offsetTop) : 0; draw(); const nb = el.querySelector('.dnjbody'); if (nb) nb.scrollTop = y; }
     else if (a === 'ungrimoire') { screen = null; draw(); }
@@ -2913,6 +2914,7 @@ html.dnj-on #toast{top:calc(var(--sat,0px) + 10px);max-width:86vw;padding:8px 14
 .dnjadd.aimed::before,.dnjport.pick.aimed::before{content:"";position:absolute;inset:-2px;border-radius:14px;pointer-events:none;background:linear-gradient(#ffd66b,#ffd66b) top left / 14px 3px no-repeat,linear-gradient(#ffd66b,#ffd66b) top left / 3px 14px no-repeat,linear-gradient(#ffd66b,#ffd66b) top right / 14px 3px no-repeat,linear-gradient(#ffd66b,#ffd66b) top right / 3px 14px no-repeat,linear-gradient(#ffd66b,#ffd66b) bottom left / 14px 3px no-repeat,linear-gradient(#ffd66b,#ffd66b) bottom left / 3px 14px no-repeat,linear-gradient(#ffd66b,#ffd66b) bottom right / 14px 3px no-repeat,linear-gradient(#ffd66b,#ffd66b) bottom right / 3px 14px no-repeat;animation:dnjaimk 1.1s ease-in-out infinite;z-index:3}
 @keyframes dnjaimk{50%{inset:-6px;opacity:.6}}.dnjport.pick{position:relative;cursor:pointer}.dnjport.pick.aimed::before{inset:6%}.dnj .dnjduel:has(.dnjadds) {margin-bottom:22px}
 .dnjadd.lunge{animation:dnjaddlunge .3s ease}@keyframes dnjaddlunge{40%{transform:translateX(-26px) scale(1.1)}}
+.dnj .dnjarena{width:100%;margin-bottom:8px;border-color:#facc1588;color:#fde68a;justify-content:center}
 @media (prefers-reduced-motion:reduce){.dnj,.dnj *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
