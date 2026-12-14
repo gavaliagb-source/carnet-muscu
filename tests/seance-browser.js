@@ -62,7 +62,7 @@ async function main() {
       await page.evaluate(() => { fakeAct('focus-tog', {}); });
       const f = await page.evaluate(() => { const n = document.querySelector('#app .focus .fname'); return {cut: n.scrollWidth > n.clientWidth + 1, name: n.textContent, tot: (document.querySelector('#app .focus .ftot') || {}).textContent, set: document.querySelector('#app .fset').textContent, last: document.querySelector('#app .focus .small.muted[style*="center"]').textContent, strip: document.querySelectorAll('#app .fstrip button').length, exit: !!document.querySelector('#app .focus .fexit')}; });
       assert.ok(!f.cut); assert.equal(f.name, 'Hack squat (Machine)'); assert.match(f.tot || '', /= 220 lb au total/); assert.equal(f.set, 'Série 2 / 3');
-      assert.match(f.last, /Dernière fois : 220×10/); assert.equal(f.strip, 3); assert.ok(f.exit);
+      assert.match(f.last, /Dernière fois : 110×10/); assert.equal(f.strip, 3); assert.ok(f.exit);
       await page.click('#app .fstrip [data-e="2"]');
       assert.match(await page.textContent('#app .focus .fname'), /Extension|Leg/);
       await page.evaluate(() => { fakeAct('focus-tog', {}); });

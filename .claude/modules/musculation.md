@@ -48,3 +48,4 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 - « Trouver ma charge » (ligne « Première fois », hors poids du corps) : `openFirstLoad`, `flCalc` (Epley avec reps en réserve `FL_RIR`, vise le haut de la plage avec 2 en réserve, arrondi haltère ou `incFor`), actions `fl-open`, `fl-rir`, `fl-apply`.
 - 12.93.0 : `todayCard()` n'est plus affiché dans `vTrain` ; calendrier (`sched-edit`) dans l'en-tête Routines. Jour : `dayEdit`, `S.settings.dayHide`.
 - 12.101.0 : charge par côté (`sideOf`) : dans la séance, note « Charge par côté » sans total ; `suggestFor` applique le saut (`incFor`, `dbStep`) à chaque côté et écrit `from` par côté ; bannière : « Essaie X lb par côté ». Le total stocké (`s.w`) reste pour le volume, les records et les stats.
+- 12.103.0 : `fmtSet(s, short, n)` écrit la charge par côté (« /côté ») quand `sideOf(n)` ; passé par l'historique, la fiche d'exercice, le Focus et les exports texte.
