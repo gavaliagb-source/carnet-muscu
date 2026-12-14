@@ -232,6 +232,8 @@ test('Arène : Exploits, déblocages et Paliers d’une run à l’autre', () =>
   /* run gagnée au Palier 0 : Champion, Palier 1 ouvert */
   let r10 = {...run, stage: 9, pending: null}; c = A.startFight(r10); c.over = 'win'; r10 = A.finish(r10, c); out = A.metaAfter(meta, r10, c);
   assert.ok(['combat4', 'boss1', 'combat8', 'run', 'ange'].every(id => out.earned.includes(id))); assert.deepEqual([out.meta.wins, out.meta.runs, out.meta.tier, out.meta.best], [1, 1, 1, 10]);
+  assert.deepEqual([out.meta.log.length, out.meta.log[0].w, out.meta.log[0].n, out.meta.log[0].e], [1, 1, 10, 0], 'la run gagnée est au journal');
+  { let re = A.goEndless(r10); re = {...re, stage: 12, pending: null}; const ce = A.startFight(re); ce.over = 'lose'; re = A.finish(re, ce); const o2 = A.metaAfter(out.meta, re, ce); assert.deepEqual([o2.meta.log.length, o2.meta.log[0].e, o2.meta.log[0].n, o2.meta.runs], [1, 1, 13, 1], 'le Mode infini met à jour la même ligne'); }
   assert.ok(A.unlockedStyles(out.meta).includes('gardien'));
   /* run perdue : comptée, record = combat atteint */
   let lost = {...run, stage: 2, pending: null}; c = A.startFight(lost); c.over = 'lose'; lost = A.finish(lost, c); assert.deepEqual((x => [x.runs, x.wins])(A.metaAfter(A.newMeta(), lost, c).meta), [1, 0]);

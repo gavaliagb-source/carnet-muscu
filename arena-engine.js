@@ -208,7 +208,7 @@
     /* Maîtrise de classe : Aguerri (2) puis Maître (4) donnent chacun 1 point à la face la plus faible du dé de classe */
     for (const lv of [2, 4]) if (gx.mast >= lv) { const fs = dice[3].faces.filter(f => f.k !== 'blank'); if (fs.length) fs.reduce((a, f) => f.v < a.v ? f : a).v++; }
     const base = {seed: seed | 0}, biomes = draw(base, ['givre', 'forge', 'neant'], 3);
-    return {seed: base.seed, biomes, stage: 0, tier: Math.max(0, Math.min(TIERS.length - 1, tier | 0)), style: st, unlocked: unlocked ? unlocked.slice() : null, ...(daily ? {daily} : {}), cls: clsKey, baseHp: stats.maxHp, gx: {shield: gx.shield, rolls1: gx.rolls1, start: gx.runes.slice()}, unit, allies, dice, runes: gx.runes.filter(id => RUNES[id]), over: null, pending: null,
+    return {seed: base.seed, rid: base.seed, biomes, stage: 0, tier: Math.max(0, Math.min(TIERS.length - 1, tier | 0)), style: st, unlocked: unlocked ? unlocked.slice() : null, ...(daily ? {daily} : {}), cls: clsKey, baseHp: stats.maxHp, gx: {shield: gx.shield, rolls1: gx.rolls1, start: gx.runes.slice()}, unit, allies, dice, runes: gx.runes.filter(id => RUNES[id]), over: null, pending: null,
       stats: {turns: 0, kills: 0, heals: 0, psnKills: 0, fullBlocks: 0, famKo: 0, maxPts: 0, maxKillsTurn: 0, allDice: 0, cleanFights: 0, eliteKills: 0, lowWins: 0, clutch: 0}};
   }
   const has = (c, id) => (c.runes || []).includes(id);
@@ -464,8 +464,8 @@
     {id: 'venin10', style: 'venin', name: ['Apothicaire', 'Apothecary'], desc: ['Tue 10 ennemis avec le Poison, toutes runs confondues.', 'Kill 10 enemies with Poison, across all runs.'], test: m => m.tot.psnKills >= 10},
     {id: 'cent', style: 'berserker', name: ['Massacre', 'Slaughter'], desc: ['Vaincs 100 ennemis, toutes runs confondues.', 'Defeat 100 enemies, across all runs.'], test: m => m.tot.kills >= 100}
   ];
-  const newMeta = () => ({runs: 0, wins: 0, best: 0, tier: 0, done: {}, tot: {kills: 0, psnKills: 0}, daily: {}});
-  const cleanMeta = m => { const b = newMeta(); return m && typeof m === 'object' ? {...b, ...m, done: {...(m.done || {})}, tot: {...b.tot, ...(m.tot || {})}, daily: {...(m.daily || {})}} : b; };
+  const newMeta = () => ({runs: 0, wins: 0, best: 0, tier: 0, done: {}, tot: {kills: 0, psnKills: 0}, daily: {}, log: []});
+  const cleanMeta = m => { const b = newMeta(); return m && typeof m === 'object' ? {...b, ...m, done: {...(m.done || {})}, tot: {...b.tot, ...(m.tot || {})}, daily: {...(m.daily || {})}, log: Array.isArray(m.log) ? m.log.slice(0, 10) : []} : b; };
   /* Après chaque combat fini : compteurs, Exploits gagnés, Palier ouvert, record. r = la run rendue par finish. */
   function metaAfter(meta0, r, c) {
     const m = cleanMeta(meta0), earned = [];
@@ -474,6 +474,8 @@
     if (r.over === 'lose' || (r.over === 'win' && !r.endless)) { if (!r.endless) m.runs++; if (r.over === 'win') { m.wins++; if (!r.daily) m.tier = Math.min(TIERS.length - 1, Math.max(m.tier, (r.tier || 0) + 1)); } }
     if (!r.daily) m.best = Math.max(m.best, reached);
     else if (r.over) m.daily = {day: r.daily, best: Math.max(m.daily.day === r.daily ? m.daily.best || 0 : 0, reached)};
+    /* Journal des 10 dernières runs : une ligne par run, mise à jour si elle continue en Mode infini */
+    if (r.over) { const rid = r.rid == null ? r.seed : r.rid, line = {s: rid, c: r.cls || 'g', t: r.tier || 0, y: r.style || 'equilibre', n: reached, w: r.over === 'win' || r.endless ? 1 : 0, e: r.endless ? 1 : 0, d: r.daily ? 1 : 0}; if (m.log[0] && m.log[0].s === rid && r.endless && m.log[0].w) m.log[0] = line; else m.log.unshift(line); m.log = m.log.slice(0, 10); }
     EXPLOITS.forEach(x => { if (!m.done[x.id]) { let ok = false; try { ok = !!x.test(m, r, c); } catch (e) {} if (ok) { m.done[x.id] = 1; earned.push(x.id); } } });
     return {meta: m, earned};
   }

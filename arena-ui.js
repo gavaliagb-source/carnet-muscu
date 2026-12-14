@@ -120,6 +120,15 @@ const ArenaUI = (() => {
       : selF ? `${selF.k === 'blank' ? t('Dé de secours : Bouclier', 'Spare Die: Shield') + ' ' + c.unit.def : esc(name(A.KINDS[selF.k].name)) + ' ' + amt(selF, c.dice[sel])} : ${A.KINDS[selF.k].target === 'foe' ? t('touche un ennemi', 'tap an enemy') : t('touche toi ou ton familier', 'tap yourself or your familiar')}`
       : playableLeft() ? t('Touche un dé, puis sa cible.', 'Tap a die, then its target.') : t('Tous tes dés sont joués. Finis le tour.', 'All your dice are played. End the turn.');
     const left = playableLeft();
+    /* Première run, premier combat : le guide remplace l'indication et fait briller le bon bouton */
+    let coach = '', pz = '';
+    if (!sage && meta().runs === 0 && !run.daily && !run.endless && c.stage === 0 && c.turn <= 2) {
+      if (c.phase === 'roll' && c.rolls > 0 && !c.dice.some(d => d.lock)) { pz = 'dice'; coach = t('Voici tes 5 dés. Touche ceux que tu veux garder : une Épée frappe, un Bouclier te protège.', 'These are your 5 dice. Tap the ones you want to keep: a Sword hits, a Shield protects you.'); }
+      else if (c.phase === 'roll' && c.rolls > 0) { pz = 'roll'; coach = t(`Relance les autres dés (${c.rolls} Relance${c.rolls > 1 ? 's' : ''}). Quand le tirage te plaît, touche « Jouer mes dés ».`, `Reroll the other dice (${c.rolls} Reroll${c.rolls > 1 ? 's' : ''} left). When you like the roll, tap "Play my dice".`); }
+      else if (c.phase === 'roll') { pz = 'done'; coach = t('Plus de Relance. Touche « Jouer mes dés ».', 'No Rerolls left. Tap "Play my dice".'); }
+      else if (!selF && left) { pz = 'dice'; coach = t('Touche un dé, puis sa cible. Au-dessus de chaque ennemi : le coup qu’il prépare et qui il vise.', 'Tap a die, then its target. Above each enemy: the hit it is preparing and who it targets.'); }
+      else if (!selF) { pz = 'end'; coach = t('Finis le tour : les ennemis frappent. Le chiffre rouge sous ta vie est ce que tu vas perdre.', 'End the turn: the enemies strike. The red number under your health is what you will lose.'); }
+    }
     const btns = c.phase === 'roll'
       ? `<button class="ar-btn" data-ar="roll" ${c.rolls > 0 && c.dice.some(d => !d.lock && !d.out && !d.stone) ? '' : 'disabled'}>${i('roll', 16)} ${t('Relancer', 'Reroll')} (${c.rolls}/${c.rollsMax})</button><button class="ar-btn primary" data-ar="done">${i('check', 16)} ${t('Jouer mes dés', 'Play my dice')}</button>`
       : `<button class="ar-btn" data-ar="undo" ${undo.length ? '' : 'disabled'}>${i('undo', 16)} ${t('Annuler', 'Undo')}</button><button class="ar-btn primary${confirmEnd ? ' warn' : ''}" data-ar="end">${confirmEnd ? t(`Confirmer (${left} dé${left > 1 ? 's' : ''} non joué${left > 1 ? 's' : ''})`, `Confirm (${left} unplayed ${left > 1 ? 'dice' : 'die'})`) : t('Fin du tour', 'End turn')}</button>`;
@@ -127,10 +136,10 @@ const ArenaUI = (() => {
       <div class="ar-sub">${ladder(c.stage)}${run.daily ? `<em class="ar-loop day">${t('Défi du jour', 'Daily')}</em>` : run.tier ? `<em class="ar-loop tier">${name(A.TIERS[run.tier].name)}</em>` : ''}<em class="ar-biome">${esc(biomeName(c.biome))}</em><span class="ar-runes"><button class="ar-rune trait" data-ar="trait" style="--rc:#f3cf7a" aria-label="${t('Ton trait de classe', 'Your class trait')}">${i('user', 15)}</button>${c.runes.filter(id => A.RUNES[id]).map(runeTile).join('')}</span></div>
       <div class="ar-foes n${c.foes.length}">${c.foes.map(f => foeCard(f, can.includes('f' + f.n))).join('')}</div>
       <div class="ar-allies">${c.allies.map(a => allyCard(a, inc, can.includes(a.id))).join('')}</div>
-      <div class="ar-hint" role="status">${sage ? t('Sage : touche le dé dont tu veux choisir la face.', 'Sage: tap the die whose face you want to choose.') : hint}</div>
+      <div class="ar-hint${coach ? ' coach' : ''}" role="status">${coach ? `<span>${i('help', 15)} ${coach}</span>` : sage ? t('Sage : touche le dé dont tu veux choisir la face.', 'Sage: tap the die whose face you want to choose.') : hint}</div>
       ${c.cls === 'ms' && c.phase === 'roll' && !c.first.set ? `<button class="ar-btn ar-sage${sage ? ' on' : ''}" data-ar="sage">${i('star', 15)} ${sage ? t('Annuler', 'Cancel') : t('Sage : choisir la face d’un dé', 'Sage: choose a die’s face')}</button>` : ''}
-      <div class="ar-dice">${c.dice.map(dieTile).join('')}</div>
-      <div class="ar-btns">${btns}</div>`;
+      <div class="ar-dice${pz === 'dice' ? ' pz' : ''}">${c.dice.map(dieTile).join('')}</div>
+      <div class="ar-btns${pz && pz !== 'dice' ? ' pz-' + pz : ''}">${btns}</div>`;
   }
   function introHtml() {
     const st = stats(), keep = stored(), m = meta(), styles = A.unlockedStyles(m);
@@ -138,7 +147,7 @@ const ArenaUI = (() => {
     const T0 = A.TIERS[pickTier], done = A.EXPLOITS.filter(x => m.done[x.id]).length, day = today(), dBest = m.daily.day === day ? m.daily.best || 0 : 0;
     return `${top(t('Arène', 'Arena'))}
       <div class="ar-body">
-      <div class="ar-hub"><span><b>${m.best || 0}</b>${t('record (combat)', 'best (fight)')}</span><span><b>${m.wins}</b>${t('runs gagnées', 'runs won')}</span><span><b>${done}/${A.EXPLOITS.length}</b>${t('Exploits', 'Feats')}</span></div>
+      <button class="ar-hub" data-ar="log" aria-label="${t('Tes dernières runs', 'Your last runs')}"><span><b>${m.best || 0}</b>${t('record (combat)', 'best (fight)')}</span><span><b>${m.wins}</b>${t('runs gagnées', 'runs won')}</span><span><b>${done}/${A.EXPLOITS.length}</b>${t('Exploits', 'Feats')}</span></button>
       <div class="ar-card"><h3>${t('Palier', 'Tier')}</h3>
         <div class="ar-tier"><button class="ar-x" data-ar="tier" data-d="-1" ${pickTier > 0 ? '' : 'disabled'} aria-label="${t('Palier plus bas', 'Lower tier')}">${i('undo', 16)}</button><span><b>${name(T0.name)}</b><small>${pickTier ? t('En plus des Paliers d’avant : ', 'On top of earlier tiers: ') : ''}${name(T0.rule)}</small></span><button class="ar-x" data-ar="tier" data-d="1" ${pickTier < m.tier ? '' : 'disabled'} aria-label="${t('Palier plus haut', 'Higher tier')}">${i('right', 16)}</button></div>
         ${m.tier < A.TIERS.length - 1 ? `<small class="ar-dim">${pickTier === m.tier ? t('Gagne une run à ce Palier pour ouvrir le suivant.', 'Win a run at this tier to unlock the next one.') : t(`Paliers ouverts : 0 à ${m.tier}.`, `Tiers unlocked: 0 to ${m.tier}.`)}</small>` : ''}</div>
@@ -212,6 +221,7 @@ const ArenaUI = (() => {
     if (pop.t === 'help') body = `<h2>${t('Règles', 'Rules')}</h2>${rulesHtml()}`;
     else if (pop.t === 'feats') { const m = meta(); body = `<h2>${t('Exploits', 'Feats')}</h2><p>${t('Chaque Exploit débloque une Rune ou un Style pour tes prochaines runs.', 'Each Feat unlocks a Rune or a Style for your next runs.')}</p><ul class="ar-feats">${A.EXPLOITS.map(x => { const ok = !!m.done[x.id], got = [x.rune ? name(A.RUNES[x.rune].name) : '', x.style ? t('Style', 'Style') + ' ' + name(A.STYLES[x.style].name) : ''].filter(Boolean).join(' · ');
       return `<li class="${ok ? 'ok' : ''}"><span class="ar-fi">${i(ok ? 'check' : 'lock', 14)}</span><span><b>${name(x.name)}</b><small>${name(x.desc)}</small><em>${got}${ok && x.rune ? ' : ' + name(A.RUNES[x.rune].desc) : ''}</em></span></li>`; }).join('')}</ul>`; }
+    else if (pop.t === 'log') { const m = meta(); body = `<h2>${t('Tes dernières runs', 'Your last runs')}</h2>${m.log.length ? `<ul class="ar-feats ar-log">${m.log.map(x => `<li class="${x.w ? 'ok' : ''}"><span class="ar-fi">${i(x.w ? 'crown' : 'skull', 14)}</span><span><b>${name((A.TRAITS[x.c] || A.TRAITS.g).name)} · ${x.d ? t('Défi du jour', 'Daily') : name(A.TIERS[x.t] ? A.TIERS[x.t].name : A.TIERS[0].name)}</b><small>${x.e ? t(`Mode infini : tombé au combat ${x.n}`, `Endless Mode: fell at fight ${x.n}`) : x.w ? t(`Run gagnée, ${A.STAGES} combats`, `Run won, ${A.STAGES} fights`) : t(`Tombé au combat ${x.n} sur ${A.STAGES}`, `Fell at fight ${x.n} of ${A.STAGES}`)}</small><em>${t('Style', 'Style')} ${name((A.STYLES[x.y] || A.STYLES.equilibre).name)}</em></span></li>`).join('')}</ul>` : `<p>${t('Aucune run finie pour l’instant. Elles s’afficheront ici.', 'No finished run yet. They will show up here.')}</p>`}`; }
     else if (pop.t === 'trait') { const k = (c && c.cls) || (run && run.cls) || 'g', T0 = A.TRAITS[k] || A.TRAITS.g; body = `<h2 style="color:#f3cf7a">${name(T0.name)}</h2><p>${name(T0.desc)}</p>`; }
     else if (pop.t === 'sage' && c) { const d = c.dice[pop.k]; body = `<h2>${t('Choisis la face', 'Choose the face')}</h2><p>${t('Ce dé montrera cette face ce tour-ci, et il sera gardé.', 'This die will show that face this turn, and it will be kept.')}</p><div class="ar-frow sagef">${d.faces.map((f, s2) => `<button data-ar="setface" data-k="${pop.k}" data-s="${s2}" aria-label="${name(A.KINDS[f.k].name)}">${faceHtml(f, amt(f, d))}</button>`).join('')}</div>`; }
     else if (pop.t === 'rune') { const r = A.RUNES[pop.id]; body = `<h2 style="color:${r.color}">${name(r.name)}</h2><p>${name(r.desc)}</p>`; }
@@ -279,6 +289,7 @@ const ArenaUI = (() => {
     const a = b.dataset.ar;
     if (a === 'unpop') { if (ev.target.closest('.ar-popin') && !ev.target.closest('button')) return; pop = null; draw(); return; }
     if (a === 'help') { pop = {t: 'help'}; draw(); return; }
+    if (a === 'log') { pop = {t: 'log'}; draw(); return; }
     if (a === 'feats') { pop = {t: 'feats'}; draw(); return; }
     if (a === 'tier') { const m = meta(); pickTier = Math.max(0, Math.min(m.tier, (pickTier == null ? m.tier : pickTier) + (+b.dataset.d))); sfx('tick'); draw(); return; }
     if (a === 'style') { pickStyle = b.dataset.k; sfx('tick'); draw(); return; }
@@ -373,7 +384,7 @@ const ArenaUI = (() => {
 .ar-forge{display:flex;flex-direction:column;gap:6px}.ar-frow{display:grid;grid-template-columns:18px repeat(6,1fr);gap:5px;align-items:center}.ar-frow .ar-own{position:static}.ar-frow.o-fam .ar-own{color:#f0a060}
 .ar-frow button{aspect-ratio:1;padding:0;border-radius:10px;border:1.5px solid #4a4038;background:linear-gradient(150deg,#3a3630,#15130f);display:grid;place-items:center}.ar-frow .ar-face b{font-size:10.5px;min-width:17px;padding:0 3px;right:-4px;bottom:-4px}
 .ar-rlist{display:flex;flex-direction:column;gap:9px}.ar-rcard{display:flex;align-items:center;gap:12px;padding:12px;border-radius:15px;border:1.5px solid color-mix(in srgb,var(--rc) 55%,#3d372b);background:#14120ee6;text-align:left}.ar-rcard>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}.ar-rcard b{font-size:15px;color:var(--rc)}.ar-rcard small{font-size:13px;line-height:1.35;color:#d6dbe2}
-.ar-hub{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ar-hub span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border-radius:12px;background:#14120ee6;border:1px solid #3d372b;font-size:11px;color:#b9ae98;text-align:center}.ar-hub b{font-size:21px;color:#fff}
+.ar-hub{font:inherit;color:inherit;background:none;border:0;padding:0;width:100%;cursor:pointer;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ar-hub span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border-radius:12px;background:#14120ee6;border:1px solid #3d372b;font-size:11px;color:#b9ae98;text-align:center}.ar-hub b{font-size:21px;color:#fff}
 .ar-card{display:flex;flex-direction:column;gap:8px;padding:11px;border-radius:14px;background:#14120ee6;border:1px solid #3d372b}.ar-card h3{margin:0;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#f3cf7a}
 .ar-tier{display:flex;align-items:center;gap:8px}.ar-tier>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:center}.ar-tier b{font-size:17px}.ar-tier small{font-size:12.5px;line-height:1.3;color:#d6dbe2}.ar-x:disabled{opacity:.3}
 .ar-styles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ar-style{display:flex;flex-direction:column;gap:3px;padding:8px 9px;border-radius:11px;border:1.5px solid #3d372b;background:#0f0d0acc;text-align:left}.ar-style b{display:inline-flex;align-items:center;gap:5px;font-size:13.5px}.ar-style small{font-size:11px;line-height:1.3;color:#b9ae98}
@@ -388,6 +399,8 @@ const ArenaUI = (() => {
 .ar-end{justify-content:center;text-align:center;align-items:center}.ar-endico{color:#9aa1ab}.ar-endico.win{color:#ffd66b;filter:drop-shadow(0 0 14px #ffd66b88)}
 .ar-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.ar-stats span{display:flex;flex-direction:column;gap:2px;padding:10px 4px;border-radius:12px;background:#14120ee6;border:1px solid #3d372b;font-size:11.5px;color:#b9ae98}.ar-stats b{font-size:22px;color:#fff}
 .ar-pop{position:absolute;inset:0;z-index:9;background:#000b;display:grid;place-items:center;padding:14px}.ar-popin{width:100%;max-width:420px;max-height:88%;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid #5a4d33;background:#16130e}.ar-popin h2{margin:0;font-size:18px}.ar-popin p{margin:0;font-size:14px;line-height:1.4;color:#d6dbe2}.ar-pw{display:flex;gap:6px;align-items:flex-start;color:#e9d5ff!important}.ar-pw svg{flex:none;margin-top:3px}
+.ar-hint.coach span{display:flex;gap:7px;align-items:flex-start;text-align:left;padding:8px 11px;border-radius:12px;border:1.5px solid #ffd66b;background:#2b2209f2;color:#fff;font-size:13px;line-height:1.3}.ar-hint.coach svg{flex:none;color:#ffd66b;margin-top:1px}
+.ar-dice.pz .ar-die:not(.lock):not(.used):not(:disabled),.ar-btns.pz-roll [data-ar="roll"],.ar-btns.pz-done [data-ar="done"],.ar-btns.pz-end [data-ar="end"]{animation:arPz 1.1s ease-in-out infinite}@keyframes arPz{50%{box-shadow:0 0 0 3px #ffd66b,0 0 16px #ffd66b99}}
 @media (max-height:680px){.ar{gap:4px}.ar-fcol,.ar-fcol.boss{max-height:150px}.ar-apic{height:44px}.ar-btn{padding:10px 8px}.ar-hint{min-height:26px;font-size:12px}.ar-sub{min-height:24px}}
 @media (prefers-reduced-motion:reduce){.ar,.ar *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);

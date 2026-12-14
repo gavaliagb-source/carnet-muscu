@@ -82,3 +82,7 @@ Décidé avec le propriétaire le 2026-12-14 : « la Gemme devrait être juste u
 1. Retours du propriétaire sur les Paliers, les Styles et les Exploits.
 2. Les images de la liste ci-dessus, les dés en 3D et les coups animés.
 3. Plus d'ennemis et de Boss, équipement du héros dans la run, Défi du jour partagé avec la guilde ; puis bascule : l'Arène remplace le combat du Donjon (Clés, Or, matériaux, progression rangée dans `S` pour la synchro), et le raid suit.
+
+## Guide et journal (12.99.0)
+- Guide du premier combat : tant que `meta.runs === 0`, au combat 1 et aux tours 1 et 2 (hors Défi du jour), `combatHtml` remplace l'indication par une bulle (`.ar-hint.coach`) et fait briller les dés (`.ar-dice.pz`) ou le bon bouton (`.ar-btns.pz-roll|done|end`).
+- Journal : `meta.log` garde les 10 dernières runs finies (`s` = `run.rid`, `c` classe, `t` Palier, `y` Style, `n` combat atteint, `w` gagnée, `e` Mode infini, `d` Défi du jour) ; une run qui continue en Mode infini met à jour sa ligne. Ouvert en touchant les records du hall (action `log`).
