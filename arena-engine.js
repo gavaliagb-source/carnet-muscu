@@ -60,8 +60,10 @@
   /* Les 10 combats. m ennemi normal, e Élite, B Boss du milieu, Z Boss final. small : meute de 4, chacun moins solide. */
   const PLAN = [{w: 'mmm'}, {w: 'mmm'}, {w: 'em'}, {w: 'mmmm', small: 1}, {w: 'Bmm', boss: 1}, {w: 'mmm'}, {w: 'emm'}, {w: 'ee'}, {w: 'mmmm', small: 1}, {w: 'Zem', boss: 1}];
   /* Réglage d'ensemble (étalonné au joueur simulé) : PV et dégâts de tous les ennemis, et leur montée d'un combat au suivant */
-  const TUNE = {hp: .55, dmg: 2.4, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025};
-  const scaleAt = k => ({hp: 1 + TUNE.upHp * k, dmg: 1 + TUNE.upDmg * k});
+  const TUNE = {hp: .55, dmg: 2.4, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025, loopHp: .3, loopDmg: .15};
+  /* Mode infini (12.94.0) : après le 10e combat, les 10 combats recommencent en boucle ; chaque boucle rend les ennemis plus solides et plus violents (loopHp, loopDmg). */
+  const loopOf = k => Math.floor(k / STAGES);
+  const scaleAt = k => ({hp: (1 + TUNE.upHp * k) * (1 + TUNE.loopHp * loopOf(k)), dmg: (1 + TUNE.upDmg * k) * (1 + TUNE.loopDmg * loopOf(k))});
   /* Faces à gagner (une sur trois proposées, à poser sur un dé) */
   const FORGE = [F('atk', 3), F('def', 3), F('heal', 2), F('all', 2), F('psn', 2), F('atk', 2), F('def', 2), F('all', 1), F('heal', 1), F('psn', 1)];
   const FORGE_LATE = [F('atk', 4), F('def', 4), F('heal', 3), F('all', 3), F('psn', 3)];
@@ -128,7 +130,7 @@
   const amount = (c, f, d) => points(c, f, d) * (f.k === 'def' ? c.unit.def : f.k === 'heal' ? c.unit.heal : c.unit.atk);
 
   function waveFor(run) {
-    const plan = PLAN[Math.min(PLAN.length - 1, run.stage)], used = [];
+    const plan = PLAN[run.stage % PLAN.length], used = [];
     const one = pool => { const left = pool.filter(id => !used.includes(id)), from = left.length ? left : pool, id = from[pick(run, from.length)]; used.push(id); return id; };
     return plan.w.split('').map(ch => ch === 'm' ? POOL.mob[pick(run, POOL.mob.length)] : ch === 'e' ? one(POOL.elite) : ch === 'B' ? one(POOL.mid) : one(POOL.end));
   }
@@ -153,7 +155,7 @@
     c.stoneNext = 0;
   }
   function startFight(run) {
-    const r = {seed: run.seed, stage: run.stage}, ids = waveFor(r), plan = PLAN[Math.min(PLAN.length - 1, run.stage)], sc = scaleAt(run.stage);
+    const r = {seed: run.seed, stage: run.stage}, ids = waveFor(r), plan = PLAN[run.stage % PLAN.length], sc = scaleAt(run.stage);
     const c = {seed: r.seed, stage: run.stage, boss: !!plan.boss, turn: 1, unit: run.unit, heroMax: run.allies[0].maxHp, over: null, runes: run.runes.slice(), kills: 0, phenix: false, chill: 0, stoneNext: 0,
       allies: run.allies.map(a => ({...a, shield: 0, psn: 0, psnT: 0})), dice: clone(run.dice),
       foes: ids.map((id, n) => ({id, tier: FOES[id].tier, n, off: n, hp: Math.max(1, Math.round(FOES[id].hp * run.unit.atk * sc.hp * TUNE.hp * (plan.small ? TUNE.small : 1))), guard: 0, psn: 0, pow: 1}))};
@@ -273,12 +275,22 @@
     next.stats.turns += c.turn; next.stats.kills += c.kills || 0;
     if (c.over !== 'win') { next.over = 'lose'; return next; }
     next.stage = run.stage + 1;
-    if (next.stage >= STAGES) { next.over = 'win'; return next; }
-    const k = c.boss ? REST.boss : REST.heal;
+    /* 10e combat gagné : la run est gagnée. Le joueur peut continuer en Mode infini (endless). */
+    if (next.stage === STAGES && !run.endless) { next.over = 'win'; return next; }
+    return reward(next, run.stage, c.boss);
+  }
+  function reward(next, stage, boss) {
+    const k = boss ? REST.boss : REST.heal;
     next.allies.forEach(a => { if (a.hp <= 0) a.hp = Math.max(1, Math.round(a.maxHp * Math.max(REST.fam, k))); else a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * k)); });
-    if (run.stage % 2 === 0) { const offer = draw(next, runePool(next), 3); next.pending = offer.length ? {type: 'rune', offer} : {type: 'face', offer: draw(next, FORGE, 3)}; }
-    else next.pending = {type: 'face', offer: draw(next, run.stage >= 5 ? FORGE.concat(FORGE_LATE) : FORGE, 3)};
+    if (stage % 2 === 0) { const offer = draw(next, runePool(next), 3); next.pending = offer.length ? {type: 'rune', offer} : {type: 'face', offer: draw(next, FORGE, 3)}; }
+    else next.pending = {type: 'face', offer: draw(next, stage >= STAGES ? FORGE_LATE : stage >= 5 ? FORGE.concat(FORGE_LATE) : FORGE, 3)};
     return next;
+  }
+  /* Run gagnée : on continue en Mode infini. Toute la vie revient et la récompense du Boss final est donnée. */
+  function goEndless(run) {
+    if (run.over !== 'win' || run.endless) return run;
+    const next = clone(run); next.over = null; next.endless = true;
+    return reward(next, STAGES - 1, true);
   }
   /* Prend la Rune proposée (ou passe : k < 0) */
   function takeRune(run, k) {
@@ -329,7 +341,7 @@
     }
     return {win: run.over === 'win', stage: run.stage, turns, hp: run.allies[0].hp, runes: run.runes};
   }
-  const api = {TUNE, ROLLS, STAGES, KINDS, DICE, FOES, POOL, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, botTurn, botRun, alive, has};
+  const api = {TUNE, ROLLS, STAGES, KINDS, DICE, FOES, POOL, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ArenaEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

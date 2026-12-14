@@ -12,7 +12,7 @@ Le Donjon actuel reste en place et jouable tant que l'Arène n'est pas validée 
 - `arena-engine.js` : règles pures (`ArenaEngine`, aussi `require` en Node). Rien ne lit `S`.
 - `arena-ui.js` : écran (`ArenaUI.open()`, `close()`, `_state()` pour les tests). État en mémoire seulement : rien n'est sauvegardé, aucune récompense.
 - Entrée : bouton `data-rg="arena"` du hall du Donjon (`rogue-ui.js`, `lobby()`), visible si `S.settings.lab`.
-- Tests : `tests/arena.test.js` (11 tests), bloc « Arène » à la fin de `tests/rogue-browser.js`.
+- Tests : `tests/arena.test.js` (12 tests), bloc « Arène » à la fin de `tests/rogue-browser.js`.
 
 ## Règles (12.91.0)
 - Combattants : le héros (PV de la fiche) et, s'il en a un, le familier (40 % des PV du héros × `famPow`).
@@ -25,6 +25,13 @@ Le Donjon actuel reste en place et jouable tant que l'Arène n'est pas validée 
 - Runes (`RUNES`, 22, sans limite de nombre) : bonus de points (Tranchant, Rempart, Herboriste, Grande faux, Fiole noire, Meute, Colère), Relances (Sablier, Élan), Bouclier (Garde haute, Muraille, Vide fertile, Médecin de guerre), dégâts (Premier sang, Bourreau, Toxine, Tueur de géants, Perce-garde, Écho, Épines), survie (Vampire, Cendre du phénix).
 - Réglage : `TUNE = {hp: .55, dmg: 2.4, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025}`. Joueur simulé (`botRun`, 250 runs, Runes prises au hasard) : 22 à 32 % de runs gagnées ; il ne meurt presque jamais avant le 4e combat, 8 à 20 % tombent au premier Boss, 40 à 55 % au Boss final ; combats de 2 à 6 tours.
 
+## Mode infini (12.94.0)
+- Demande du propriétaire : pas de carte, de boutique ni d'événements (« c'est mieux sans »), mais le jeu ne doit pas s'arrêter une fois tout battu.
+- Le 10e combat gagné, `finish` rend `over: 'win'` ; l'écran de fin propose « Mode infini » : `goEndless(run)` remet `over` à `null`, pose `run.endless`, rend toute la vie et donne la récompense du Boss final.
+- Ensuite le plan des 10 combats recommence en boucle (`PLAN[stage % 10]`), sans fin : `scaleAt` multiplie les PV par `1 + TUNE.loopHp` (0,3) et les dégâts par `1 + TUNE.loopDmg` (0,15) à chaque boucle (`loopOf(stage)`), en plus de la montée par combat. Récompenses : pareil ; quand toutes les Runes sont prises, des faces ; à partir du 11e combat seulement les grosses faces (`FORGE_LATE`).
+- Le record (`runelift-arena-best`) est le numéro du dernier combat atteint, sans plafond. Une run gagnée reste gardée (`keepable`) tant que le joueur n'a pas choisi.
+- Joueur simulé lancé directement en infini (60 runs) : médiane combat 9, maximum combat 28.
+
 ## Écran
 - En haut : échelle des 10 combats (losanges = Boss) et les Runes de la run (toucher = détail). Ennemis en rangée : annonce au-dessus (dégâts × coups → cible, Garde, pouvoirs ; la toucher ouvre le détail en phrases), image détourée, vie, Poison. Alliés en cartes (vie, Bouclier, poison, prévision « −34 », « Protégé », « Tu meurs »), 5 dés, 2 boutons.
 - Phase `roll` : toucher un dé le garde. Phase `use` : toucher un dé le choisit, les cibles permises sont encadrées ; une seule cible possible = joué tout de suite. « Annuler » revient d'un dé en arrière. « Fin du tour » demande confirmation s'il reste des dés jouables.
@@ -34,4 +41,4 @@ Le Donjon actuel reste en place et jouable tant que l'Arène n'est pas validée 
 ## Suite prévue
 1. Retours du propriétaire sur la run de 10 combats.
 2. Images des Runes et des faces Soin et Fauchage, dés en 3D, animations de coups.
-3. Carte à embranchements, boutique, événements, équipement dans la run, plus de Boss ; puis bascule : l'Arène remplace le combat du Donjon (récompenses, Clés), et le raid suit.
+3. Équipement dans la run, plus de Boss et d'ennemis, Runes plus rares et plus fortes pour le Mode infini (pas de carte, de boutique ni d'événements : le propriétaire n'en veut pas) ; puis bascule : l'Arène remplace le combat du Donjon (récompenses, Clés), et le raid suit.

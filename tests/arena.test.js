@@ -149,7 +149,24 @@ test('Arène : la run, 10 combats, Boss au 5e et au 10e, Rune ou face après cha
 
 test('Arène : même graine, même partie ; le joueur simulé gagne parfois, pas souvent', () => {
   assert.deepEqual(A.botRun(stats, 42), A.botRun(stats, 42));
-  assert.deepEqual(A.TUNE, {hp: .55, dmg: 2.4, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025});
+  assert.deepEqual(A.TUNE, {hp: .55, dmg: 2.4, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025, loopHp: .3, loopDmg: .15});
   let win = 0; const N = 150; for (let s = 1; s <= N; s++) if (A.botRun(stats, s * 97).win) win++;
   assert.ok(win / N > .1 && win / N < .55, `victoires du joueur simulé : ${Math.round(100 * win / N)} %`);
 });
+
+test('Arène : Mode infini, la run gagnée continue en boucle, de plus en plus dure', () => {
+  let {run} = fresh(); run = {...run, stage: 9}; let c = A.startFight(run); c.over = 'win'; c.allies[0].hp = 10; run = A.finish(run, c);
+  assert.deepEqual([run.over, run.stage], ['win', 10]);
+  assert.equal(A.goEndless({...run, over: 'lose'}).over, 'lose', 'seulement après une run gagnée');
+  run = A.goEndless(run);
+  assert.deepEqual([run.over, run.endless, run.stage, run.allies[0].hp], [null, true, 10, 330], 'toute la vie revient');
+  assert.ok(run.pending && ['rune', 'face'].includes(run.pending.type), 'la récompense du Boss final est donnée');
+  run = run.pending.type === 'rune' ? A.takeRune(run, 0) : A.forge(run, -1);
+  c = A.startFight(run); assert.equal(c.stage, 10); assert.deepEqual(c.foes.map(f => f.tier), ['mob', 'mob', 'mob'], 'le 11e combat reprend le plan du 1er');
+  assert.deepEqual([A.loopOf(9), A.loopOf(10), A.loopOf(25)], [0, 1, 2]);
+  assert.ok(A.scaleAt(10).hp > A.scaleAt(9).hp * 1.2 && A.scaleAt(10).dmg > A.scaleAt(9).dmg * 1.1, 'chaque boucle est un cran plus dure');
+  c.over = 'win'; run = A.finish(run, c); assert.deepEqual([run.over, run.stage], [null, 11], 'plus de fin : on continue tant qu’on gagne');
+  let far = {...run, stage: 19, pending: null}; c = A.startFight(far); assert.equal(c.boss, true); c.over = 'win'; assert.equal(A.finish(far, c).over, null, 'le Boss de la 2e boucle ne termine pas la run');
+  c = A.startFight(run); c.over = 'lose'; assert.equal(A.finish(run, c).over, 'lose');
+});
+

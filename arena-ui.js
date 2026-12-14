@@ -40,8 +40,10 @@ const ArenaUI = (() => {
   const foeArt = id => { const d = foeDef(id); return DIR + (d.art || (d.tier === 'mob' ? 'mob_' : d.tier + '_') + id) + '_c.webp'; };
   const sfx = k => { try { RogueSfx.play(k); } catch (e) {} };
   /* Run en cours, gardée hors de S */
-  const store = () => { try { if (run && !run.over) localStorage.setItem(KEY, JSON.stringify({run, c, screen})); else if (run) localStorage.removeItem(KEY); } catch (e) {} };
-  const stored = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); return x && x.run && !x.run.over && Array.isArray(x.run.dice) && typeof x.run.stage === 'number' ? x : null; } catch (e) { return null; } };
+  /* Une run gagnée reste gardée tant que le joueur n'a pas choisi : s'arrêter ou passer en Mode infini */
+  const keepable = r => !!r && (!r.over || (r.over === 'win' && !r.endless));
+  const store = () => { try { if (keepable(run)) localStorage.setItem(KEY, JSON.stringify({run, c: run.over ? null : c, screen})); else if (run) localStorage.removeItem(KEY); } catch (e) {} };
+  const stored = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); return x && keepable(x.run) && Array.isArray(x.run.dice) && typeof x.run.stage === 'number' ? x : null; } catch (e) { return null; } };
   const best = () => { try { return +localStorage.getItem(KEY + '-best') || 0; } catch (e) { return 0; } };
   const setBest = n => { try { if (n > best()) localStorage.setItem(KEY + '-best', String(n)); } catch (e) {} };
 
@@ -89,7 +91,8 @@ const ArenaUI = (() => {
       <span class="ar-own">${i(d.owner === 'fam' ? 'paw' : 'user', 10)}</span>${d.out ? `<span class="ar-face k-blank"><i>${i('skull', 20)}</i></span>` : d.stone ? `<span class="ar-face k-blank"><i>${i('lock', 20)}</i></span>` : faceHtml(f, n)}${d.lock ? `<span class="ar-lk">${i('lock', 11)}</span>` : ''}${d.used ? `<span class="ar-lk ok">${i('check', 11)}</span>` : ''}</button>`;
   }
   const playableLeft = () => c.dice.filter((d, k) => A.targets({...c, phase: 'use'}, k).length).length;
-  const ladder = stage => `<span class="ar-lad" aria-label="${t(`Combat ${stage + 1} sur ${A.STAGES}`, `Fight ${stage + 1} of ${A.STAGES}`)}">${A.PLAN.map((p, k) => `<i class="${k < stage ? 'done' : k === stage ? 'now' : ''}${p.boss ? ' boss' : ''}"></i>`).join('')}</span>`;
+  /* Échelle des 10 combats ; en Mode infini elle repart à chaque boucle, avec le numéro de la boucle */
+  const ladder = stage => { const at = stage % A.STAGES, loop = A.loopOf(stage); return `<span class="ar-lad" aria-label="${t(`Combat ${stage + 1}`, `Fight ${stage + 1}`)}">${A.PLAN.map((p, k) => `<i class="${k < at ? 'done' : k === at ? 'now' : ''}${p.boss ? ' boss' : ''}"></i>`).join('')}${loop ? `<em class="ar-loop">${t('Infini', 'Endless')} ${loop + 1}</em>` : ''}</span>`; };
   const runeTile = (id, k) => { const r = A.RUNES[id]; return `<button class="ar-rune" data-ar="rinfo" data-id="${id}" style="--rc:${r.color}" aria-label="${esc(name(r.name))}">${i(r.icon, 15)}</button>`; };
   const top = title => `<div class="ar-top"><button class="ar-x" data-ar="close" aria-label="${t('Quitter', 'Leave')}">${i('x', 18)}</button><b>${title}</b><span class="ar-tag">${t('Mode test', 'Test mode')}</span><button class="ar-x" data-ar="help" aria-label="${t('Règles', 'Rules')}">${i('help', 18)}</button></div>`;
 
@@ -102,7 +105,7 @@ const ArenaUI = (() => {
     const btns = c.phase === 'roll'
       ? `<button class="ar-btn" data-ar="roll" ${c.rolls > 0 && c.dice.some(d => !d.lock && !d.out && !d.stone) ? '' : 'disabled'}>${i('roll', 16)} ${t('Relancer', 'Reroll')} (${c.rolls}/${c.rollsMax})</button><button class="ar-btn primary" data-ar="done">${i('check', 16)} ${t('Jouer mes dés', 'Play my dice')}</button>`
       : `<button class="ar-btn" data-ar="undo" ${undo.length ? '' : 'disabled'}>${i('undo', 16)} ${t('Annuler', 'Undo')}</button><button class="ar-btn primary${confirmEnd ? ' warn' : ''}" data-ar="end">${confirmEnd ? t(`Confirmer (${left} dé${left > 1 ? 's' : ''} non joué${left > 1 ? 's' : ''})`, `Confirm (${left} unplayed ${left > 1 ? 'dice' : 'die'})`) : t('Fin du tour', 'End turn')}</button>`;
-    return `${top(`${c.boss ? t('Boss', 'Boss') : t(`Combat ${c.stage + 1}`, `Fight ${c.stage + 1}`)} · ${t(`Tour ${c.turn}`, `Turn ${c.turn}`)}`)}
+    return `${top(`${t(`Combat ${c.stage + 1}`, `Fight ${c.stage + 1}`)}${c.boss ? ' · ' + t('Boss', 'Boss') : ''} · ${t(`Tour ${c.turn}`, `Turn ${c.turn}`)}`)}
       <div class="ar-sub">${ladder(c.stage)}<span class="ar-runes">${c.runes.length ? c.runes.map(runeTile).join('') : `<small>${t('Aucune Rune', 'No Runes')}</small>`}</span></div>
       <div class="ar-foes n${c.foes.length}">${c.foes.map(f => foeCard(f, can.includes('f' + f.n))).join('')}</div>
       <div class="ar-allies">${c.allies.map(a => allyCard(a, inc, can.includes(a.id))).join('')}</div>
@@ -114,10 +117,10 @@ const ArenaUI = (() => {
     const s = stats(), keep = stored(), b = best(), cls = 'cls_' + String(s.classKey || 'g')[0], die = A.DICE[cls] || A.DICE.cls_g;
     return `${top(t('Arène', 'Arena'))}
       <div class="ar-body"><h2>${t('Le nouveau combat', 'The new combat')}</h2>
-      <p>${t(`Une run de ${A.STAGES} combats, avec un Boss au 5e et au dernier. Après chaque victoire tu gagnes une Rune ou une face de dé. Ton Donjon actuel ne bouge pas et rien n’est payé.`, `A run of ${A.STAGES} fights, with a Boss at the 5th and the last. After each win you gain a Rune or a die face. Your current Dungeon is untouched and nothing is paid out.`)}</p>
+      <p>${t(`Une run de ${A.STAGES} combats, avec un Boss au 5e et au dernier. Après chaque victoire tu gagnes une Rune ou une face de dé. La run gagnée, tu peux continuer en Mode infini. Ton Donjon actuel ne bouge pas et rien n’est payé.`, `A run of ${A.STAGES} fights, with a Boss at the 5th and the last. After each win you gain a Rune or a die face. Win the run and you can go on in Endless Mode. Your current Dungeon is untouched and nothing is paid out.`)}</p>
       ${rulesHtml()}
-      <p class="ar-dim">${t(`Ton héros : ${s.maxHp} PV, ${name(die.name).toLowerCase()}${s.familiar ? ', avec ton familier' : ', sans familier'}.`, `Your hero: ${s.maxHp} HP, ${name(die.name).toLowerCase()}${s.familiar ? ', with your familiar' : ', no familiar'}.`)}${b ? ' ' + t(`Ton record : combat ${b} sur ${A.STAGES}.`, `Your best: fight ${b} of ${A.STAGES}.`) : ''}</p></div>
-      <div class="ar-btns">${keep ? `<button class="ar-btn" data-ar="start">${t('Nouvelle run', 'New run')}</button><button class="ar-btn primary" data-ar="resume">${t(`Reprendre (combat ${keep.run.stage + 1})`, `Resume (fight ${keep.run.stage + 1})`)}</button>` : `<button class="ar-btn primary" data-ar="start">${t('Commencer', 'Start')}</button>`}</div>`;
+      <p class="ar-dim">${t(`Ton héros : ${s.maxHp} PV, ${name(die.name).toLowerCase()}${s.familiar ? ', avec ton familier' : ', sans familier'}.`, `Your hero: ${s.maxHp} HP, ${name(die.name).toLowerCase()}${s.familiar ? ', with your familiar' : ', no familiar'}.`)}${b ? ' ' + t(`Ton record : combat ${b}.`, `Your best: fight ${b}.`) : ''}</p></div>
+      <div class="ar-btns">${keep ? `<button class="ar-btn" data-ar="start">${t('Nouvelle run', 'New run')}</button><button class="ar-btn primary" data-ar="resume">${keep.run.over ? t('Reprendre (run gagnée)', 'Resume (run won)') : t(`Reprendre (combat ${keep.run.stage + 1})`, `Resume (fight ${keep.run.stage + 1})`)}</button>` : `<button class="ar-btn primary" data-ar="start">${t('Commencer', 'Start')}</button>`}</div>`;
   }
   function rulesHtml() {
     const row = (k, txt) => `<li><span class="ar-face k-${k}" style="--fc:${KI[k][1]}">${KI[k][2] ? `<img src="${DIR}${KI[k][2]}.webp" alt="">` : `<i>${i(KI[k][0], 18)}</i>`}</span><span><b>${name(A.KINDS[k].name)}</b> ${txt}</span></li>`;
@@ -145,13 +148,13 @@ const ArenaUI = (() => {
       <div class="ar-btns"><button class="ar-btn" data-ar="skip">${t('Ne rien prendre', 'Take nothing')}</button></div>`;
   }
   function endHtml() {
-    const win = run.over === 'win', reached = Math.min(A.STAGES, run.stage + (win ? 0 : 1));
+    const win = run.over === 'win', reached = run.stage + (win ? 0 : 1), far = run.endless;
     return `${top(t('Arène', 'Arena'))}
       <div class="ar-body ar-end"><span class="ar-endico ${win ? 'win' : ''}">${i(win ? 'crown' : 'skull', 44)}</span><h2>${win ? t('Run gagnée', 'Run won') : t('Tu es tombé', 'You fell')}</h2>
-      <p>${win ? t(`Les ${A.STAGES} combats sont gagnés.`, `All ${A.STAGES} fights won.`) : t(`Tu es arrivé au combat ${reached} sur ${A.STAGES}.`, `You reached fight ${reached} of ${A.STAGES}.`)}</p>
+      <p>${win ? t(`Les ${A.STAGES} combats sont gagnés. Tu peux t’arrêter là, ou continuer en Mode infini : les combats recommencent, de plus en plus durs, jusqu’à ta chute.`, `All ${A.STAGES} fights won. You can stop here, or go on in Endless Mode: the fights start over, harder and harder, until you fall.`) : far ? t(`Mode infini : tu es tombé au combat ${reached}.`, `Endless Mode: you fell at fight ${reached}.`) : t(`Tu es arrivé au combat ${reached} sur ${A.STAGES}.`, `You reached fight ${reached} of ${A.STAGES}.`)}</p>
       <div class="ar-stats"><span><b>${run.stats.kills}</b>${t('ennemis vaincus', 'enemies defeated')}</span><span><b>${run.stats.turns}</b>${t('tours joués', 'turns played')}</span><span><b>${run.runes.length}</b>${t('Runes', 'Runes')}</span></div>
       ${run.runes.length ? `<div class="ar-runes end">${run.runes.map(runeTile).join('')}</div>` : ''}</div>
-      <div class="ar-btns"><button class="ar-btn" data-ar="close">${t('Quitter', 'Leave')}</button><button class="ar-btn primary" data-ar="start">${t('Rejouer', 'Play again')}</button></div>`;
+      <div class="ar-btns">${win ? `<button class="ar-btn" data-ar="start">${t('Nouvelle run', 'New run')}</button><button class="ar-btn primary" data-ar="endless">${t('Mode infini', 'Endless Mode')}</button>` : `<button class="ar-btn" data-ar="close">${t('Quitter', 'Leave')}</button><button class="ar-btn primary" data-ar="start">${t('Rejouer', 'Play again')}</button>`}</div>`;
   }
   function popHtml() {
     if (!pop) return '';
@@ -197,7 +200,7 @@ const ArenaUI = (() => {
     }
   }
   function autoSel() { sel = c && c.phase === 'use' && !c.over ? c.dice.findIndex((d, k) => A.targets(c, k).length > 1) : -1; }
-  function nextScreen() { screen = run.over ? 'end' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; forgePick = -1; sel = -1; undo = []; if (screen === 'combat') c = A.startFight(run); else c = null; if (run.over) setBest(Math.min(A.STAGES, run.stage + (run.over === 'win' ? 0 : 1))); store(); draw(); }
+  function nextScreen() { screen = run.over ? 'end' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; forgePick = -1; sel = -1; undo = []; if (screen === 'combat') c = A.startFight(run); else c = null; if (run.over) setBest(run.stage + (run.over === 'win' ? 0 : 1)); store(); draw(); }
   async function after(out, slow) {
     if (out.error) return;
     c = out.state; confirmEnd = false; autoSel(); draw();
@@ -208,7 +211,7 @@ const ArenaUI = (() => {
     else store();
   }
   function begin() { run = A.newRun({stats: stats(), seed: (Date.now() % 1e9) | 0}); c = A.startFight(run); sel = -1; undo = []; confirmEnd = false; screen = 'combat'; store(); draw(); }
-  function resume() { const x = stored(); if (!x) return begin(); run = x.run; c = x.c && !x.c.over ? x.c : null; screen = x.screen === 'combat' && c ? 'combat' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; if (screen === 'combat' && !c) c = A.startFight(run); sel = -1; undo = []; forgePick = -1; autoSel(); draw(); }
+  function resume() { const x = stored(); if (!x) return begin(); run = x.run; if (run.over) { c = null; screen = 'end'; sel = -1; undo = []; draw(); return; } c = x.c && !x.c.over ? x.c : null; screen = x.screen === 'combat' && c ? 'combat' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; if (screen === 'combat' && !c) c = A.startFight(run); sel = -1; undo = []; forgePick = -1; autoSel(); draw(); }
   function use(k, to) { const out = A.act(c, {type: 'use', k, to}); if (out.error) return; undo.push(c); after(out); }
   function onClick(ev) {
     const b = ev.target.closest('[data-ar]'); if (!b || !el) return;
@@ -221,6 +224,7 @@ const ArenaUI = (() => {
     if (busy) return;
     if (a === 'start') { sfx('tick'); begin(); }
     else if (a === 'resume') { sfx('tick'); resume(); }
+    else if (a === 'endless' && run && run.over === 'win') { run = A.goEndless(run); sfx('buy'); nextScreen(); }
     else if (a === 'rune') { run = A.takeRune(run, +b.dataset.k); sfx('buy'); nextScreen(); }
     else if (a === 'pick') { forgePick = +b.dataset.k; sfx('tick'); draw(); }
     else if (a === 'put' && forgePick >= 0) { run = A.forge(run, forgePick, +b.dataset.k, +b.dataset.s); sfx('buy'); nextScreen(); }
@@ -248,7 +252,7 @@ const ArenaUI = (() => {
 .ar-top{display:flex;align-items:center;gap:8px;flex:none}.ar-top b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ar-x{flex:none;width:36px;height:36px;border-radius:10px;border:1px solid #3a3f4a;background:#171a20cc;display:grid;place-items:center}
 .ar-tag{flex:none;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:#facc1522;border:1px solid #facc1566;color:#fde68a}
 .ar-sub{flex:none;display:flex;align-items:center;gap:10px;max-width:560px;width:100%;margin:0 auto;min-height:30px}
-.ar-lad{display:inline-flex;align-items:center;gap:4px}.ar-lad i{width:10px;height:10px;border-radius:50%;background:#2a2e37;border:1.5px solid #4a4f5a}.ar-lad i.boss{width:13px;height:13px;border-radius:3px;transform:rotate(45deg);margin:0 2px}.ar-lad i.done{background:#86efac;border-color:#86efac}.ar-lad i.now{background:#ffd66b;border-color:#fff;box-shadow:0 0 0 3px #ffd66b44}
+.ar-lad{display:inline-flex;align-items:center;gap:4px}.ar-lad i{width:10px;height:10px;border-radius:50%;background:#2a2e37;border:1.5px solid #4a4f5a}.ar-lad i.boss{width:13px;height:13px;border-radius:3px;transform:rotate(45deg);margin:0 2px}.ar-lad i.done{background:#86efac;border-color:#86efac}.ar-loop{font-style:normal;margin-left:6px;padding:2px 7px;border-radius:99px;background:#c084fc22;border:1px solid #c084fc88;color:#e9d5ff;font-size:10.5px;font-weight:800;white-space:nowrap}.ar-lad i.now{background:#ffd66b;border-color:#fff;box-shadow:0 0 0 3px #ffd66b44}
 .ar-runes{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;justify-content:flex-end}.ar-runes small{font-size:11px;color:#8d95a3}.ar-runes.end{margin:0 auto;justify-content:center}
 .ar-rune{width:28px;height:28px;padding:0;border-radius:8px;border:1.5px solid var(--rc);background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--rc) 30%,#15130f),#100e0b);color:var(--rc);display:grid;place-items:center;box-shadow:inset 0 1px 0 #ffffff26,0 2px 4px #000a}.ar-rune.big{flex:none;width:48px;height:48px;border-radius:13px;border-width:2px}
 .ar-foes{flex:1 1 0;min-height:0;display:flex;align-items:flex-end;justify-content:center;gap:5px;max-width:560px;width:100%;margin:0 auto}
