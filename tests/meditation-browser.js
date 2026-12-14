@@ -33,7 +33,7 @@ async function main() {
       const bar = async () => page.evaluate(() => { const sg = document.querySelector('.trseg'), r = sg.getBoundingClientRect(), on = sg.querySelector('button.on').getBoundingClientRect();
         return {n: sg.querySelectorAll('button').length, cut: [...sg.querySelectorAll('button')].filter(b => b.scrollWidth > b.clientWidth + 1).length, vis: on.left >= r.left - 1 && on.right <= r.right + 1, page: document.documentElement.scrollWidth <= innerWidth}; });
       let b = await bar();
-      assert.equal(b.n, 5, 'cinq sous-onglets'); assert.equal(b.cut, 0, 'aucun libellé coupé'); assert.ok(b.vis && b.page);
+      assert.equal(b.n, 6, 'six sous-onglets (Jour ajouté en 12.92)'); assert.equal(b.cut, 0, 'aucun libellé coupé'); assert.ok(b.vis && b.page);
       await page.click('.trseg button[data-v="med"]');
       await page.waitForSelector('.medhome');
       await page.waitForTimeout(500);

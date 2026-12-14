@@ -36,3 +36,11 @@
 - `tests/meditation-browser.js` (barre à 5 onglets, accueil, réglages, séance libre, respiration, sortie, paysage, anglais).
 - `tests/intervals-browser.js` (accueil, minuteur, chronomètre, éditeur ; 360/390 px et paysage), `tests/stretch-player-browser.js` (lecteur plein écran : 360/390 px, paysage 844 et 740, boutons, Lo-Fi), `tests/workout-polish-browser.js` (minuteur), `tests/data-integrity.js` (reprise sur un autre appareil), `tests/en-scan.js`.
 - `tests/video-import.test.js` (moments, liens `&t=`, parsing du bloc Gemini, conversions, synchro, minuteur libre), `tests/stretch-video-browser.js` (étirement libre, import étirements et musculation, 320 px, fr et en ; `RUNELIFT_LOCAL_FILES=1` pour le lancer sans serveur).
+
+## 12.92.0
+- Planning : `S.plan.st` / `S.plan.med` (`openPlan`, `plDraw`, `plAct`, `plToday`, `plDone`), affiché par la vue Jour (`vDay`). Bouton calendrier à côté de « Nouvelle » (Étirements) et de « Créer » (Méditation).
+- Mes méditations : `S.meds` (`openMedEdit`, `mdDraw`, `medMine`, `medMy`) ; `medStart(kind, {dur, n, pid})` ; `medOv` (réglages de la méditation perso pendant la séance, effacé par `medStop` et un départ normal ; `medPref0` = réglages gardés).
+- Pause entre les côtés = `stPrep()` (avant : 3 s fixes).
+- IA : `stParseAIAll` (une routine par séance), `vidFix`/`ytCheck`/`ytSearch` après l'ajout ; `ytThumb` = image d'un exercice inconnu (`stItImg`, `stImg` → `.stgif.yt` + bouton `.styt`).
+- Éditeur : cartes `.reo.stedc` (ne plus utiliser `.stcard`, réservé à la grande image du lecteur).
+- Musique Lo-Fi et ambiances : `mkAudio` (Web Audio, ne coupe plus la musique du téléphone), volume `S.settings.lofiVol`, panneau `soundPanel`.

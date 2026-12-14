@@ -23,3 +23,6 @@
 
 ## Tests
 - `tests/cardio-browser.js` (onglet : ordre, activité partagée, GPS, modes, estimation, ajout, départ en direct ; 360 et 390 px, fr et en), `tests/ux-browser.js` (parcours), `tests/en-scan.js`. Le GPS et Health Connect se testent sur un vrai téléphone.
+
+## 12.92.0
+- Mes plans cardio : `S.cplans` = `{id, n, k, min, gps, note}` (`openCpEdit`, `cpDraw`, `cpMine` sous Cardio en direct, `cpGo` → `clStart` puis `S.active.cl.goal`, `pn`, `note`, affichés en haut de `vCLive`). Planning `S.plan.cd` (vue Jour).

@@ -143,7 +143,7 @@ async function main() {
     {
       const {ctx: c2, page: p2, errors: e2} = await open(browser, 390, 844);
       await p2.evaluate(() => { stopStretch(); startStretchObj({id: 'st_n', n: ['Sans image', 'No image'], items: [
-        {n: ['Mon étirement maison', 'My home stretch'], k: 'hold', sec: 30, sets: 1, note: 'Respire lentement, épaules basses.', yt: 'https://youtu.be/dQw4w9WgXcQ', ts: 12},
+        {n: ['Mon étirement maison', 'My home stretch'], k: 'hold', sec: 30, sets: 1, note: 'Respire lentement, épaules basses.', yt: 'https://www.tiktok.com/@runelift/video/7300000000000000000', ts: 12}, /* 12.92 : un lien YouTube montre sa miniature (voir plus bas) ; un autre site garde la carte de consignes */
         {n: ['Étirement libre', 'Free stretch'], k: 'hold', sec: 30, sets: 1}]}); });
       assert.equal(await p2.locator('#stpw.art-txt .sthow').count(), 1);
       assert.equal(await p2.locator('.stcard').count(), 0, 'pas de carte blanche');
@@ -162,6 +162,10 @@ async function main() {
       await p2.evaluate(() => closeAll());
       await p2.evaluate(() => { stp.rt.items[0].note = 'Respire lentement, épaules basses.'; stDraw(true); });
       assert.equal(await p2.locator('.sthow.clip, .sthmore').count(), 0, 'texte court : rien à couper');
+      await p2.evaluate(() => { stp.rt.items[0].yt = 'https://youtu.be/dQw4w9WgXcQ'; stDraw(true); });
+      assert.equal(await p2.locator('#stpw.art-img .stgif.yt img[src*="i.ytimg.com/vi/dQw4w9WgXcQ/"]').count(), 1, '12.92 : exercice inconnu avec vidéo YouTube = miniature de la vidéo');
+      assert.match(await p2.locator('.styt').getAttribute('href'), /watch\?v=dQw4w9WgXcQ&t=12/, 'bouton Vidéo au bon moment');
+      await p2.evaluate(() => { stp.rt.items[0].yt = 'https://www.tiktok.com/@runelift/video/7300000000000000000'; stDraw(true); });
       await p2.evaluate(() => stGoto(1));
       assert.equal(await p2.locator('#stpw.art-none').count(), 1);
       assert.equal(await p2.locator('.stcard, .sthow').count(), 0, 'ni image ni consignes : pas de carte');

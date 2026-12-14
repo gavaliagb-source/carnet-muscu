@@ -42,3 +42,7 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 ## Terminer la séance (12.29.1)
 - Série « remplie » = cochée ou répétitions saisies (`s.r` > 0) ; `s.ph` (nombre grisé) n'est qu'une suggestion. Une seule question : aucune série remplie → abandonner ; sinon, s'il reste des séries non cochées → terminer (remplies gardées, vides ignorées).
 - `ask()` (confirmation maison) relance l'action après « Confirmer » ; plusieurs `ask()` dans une même action sont possibles (réponses gardées dans `askPass.msgs`).
+
+## 12.92.0
+- Vue Jour `vDay` (vue `day`, 1er sous-onglet de `TR_SUB`) : l'appli et l'onglet Entraînement s'ouvrent dessus (plus de retour au dernier sous-onglet). Muscu lue dans `weekPlan()`.
+- « Trouver ma charge » (ligne « Première fois », hors poids du corps) : `openFirstLoad`, `flCalc` (Epley avec reps en réserve `FL_RIR`, vise le haut de la plage avec 2 en réserve, arrondi haltère ou `incFor`), actions `fl-open`, `fl-rir`, `fl-apply`.

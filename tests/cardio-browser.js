@@ -35,7 +35,7 @@ async function main() {
     for (const [w, h] of [[360, 760], [390, 844]]) {
       const {ctx, page, errors} = await open(browser, w, h);
       /* 1. Ordre et carte des 7 derniers jours */
-      const order = await page.evaluate(() => [...document.querySelector('.cdhome').children].slice(0, 3).map(e => ['cd-week', 'cd-live', 'cd-conv'].find(c => e.classList.contains(c))));
+      const order = await page.evaluate(() => [...document.querySelector('.cdhome').children].filter(e => ['cd-week', 'cd-live', 'cd-conv'].some(c => e.classList.contains(c))).slice(0, 3).map(e => ['cd-week', 'cd-live', 'cd-conv'].find(c => e.classList.contains(c))));
       assert.deepEqual(order, ['cd-week', 'cd-live', 'cd-conv'], `${w} px : ordre des blocs`);
       assert.deepEqual(await page.locator('.cd-stats b').evaluateAll(g => g.map(b => b.textContent.replace(/\s/g, ''))), ['90', '700', '7300']);
       assert.equal(await page.locator('.cd-bars span').count(), 7);

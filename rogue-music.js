@@ -157,10 +157,10 @@ const RogueMusic = (() => {
     try { const now = ctx.currentTime; duckEnd = Math.max(duckEnd, now + Math.max(0, Math.min(2, later || 0)) + .2); bus.gain.cancelScheduledValues(now); bus.gain.setTargetAtTime(DUCK, now, .012); bus.gain.setTargetAtTime(1, duckEnd, .2); ducks++; } catch (e) {}
   }
   function player(name) {
-    const a = new Audio(DIR + name + '.mp3');
+    const a = typeof mkAudio === 'function' ? mkAudio(DIR + name + '.mp3') : new Audio(DIR + name + '.mp3'); /* 12.92 : ne coupe plus la musique du téléphone */
     a.preload = 'auto'; a.loop = false;
     const p = {a, g: null, level: 0, goal: 0, on: false};
-    try { if (ready()) { const src = ctx.createMediaElementSource(a); p.g = ctx.createGain(); p.g.gain.value = 0; src.connect(p.g); p.g.connect(bus || ctx.destination); } } catch (e) { p.g = null; }
+    try { if (ready()) { const src = typeof mediaNode === 'function' ? mediaNode(ctx, a) : ctx.createMediaElementSource(a); p.g = ctx.createGain(); p.g.gain.value = 0; src.connect(p.g); p.g.connect(bus || ctx.destination); } } catch (e) { p.g = null; }
     if (!p.g) a.volume = 0;
     a.addEventListener('error', () => fail(name));
     return p;
