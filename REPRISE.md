@@ -370,3 +370,4 @@ Astuce : `index.html` est trop gros pour être collé en entier. Sur GitHub, ouv
 | 2026-12-13 | 12.81.0 | Claude | Scène de combat : héros en pied et familier à gauche de l'ennemi (`.dnjduel`, `.dnjallies`). Demande du propriétaire, maquette validée. |
 | 2026-12-13 | 12.82.0 | Claude | Nouveaux décors du Donjon (4 arènes, 4 cartes, images du propriétaire) ; sol de l'arène placé sous les combattants. |
 | 2026-12-13 | 12.83.0 | Claude | 17 ennemis détourés (`_c`), posés sans cadre dans la scène de combat. Images du propriétaire. |
+| 2026-12-13 | 12.84.0 | Claude | Images de boss du propriétaire : 10 Boss du Donjon (assets/dungeon/boss_*_c.webp, 512 px), 6 boss de raid (boss/rc0..5.webp, 512 px), 12 boss du mois (boss/bc0..11.webp, 384 px) ; anciens fichiers retirés, nouveaux noms à cause du cache d'images. Scène de combat activée dans le raid, boss sans cadre avec lueur dorée. |

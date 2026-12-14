@@ -190,3 +190,9 @@ Demande du propriétaire (« repenser l'interface de combat, je veux qu'on voie 
 - Les 10 Boss gardent leur image carrée dans un cadre doré en attendant la leur : même traitement à leur arrivée (ajouter `_c` à `ART`, retirer l'ancienne, mettre à jour le test d'images qui attend `_c` pour tout ennemi qui n'est pas un Boss).
 - Budget d'images : 4,9 Mo (4 631 Ko). Prévoir environ 500 Ko pour les Boss.
 
+## 12.84.0 : Boss détourés, scène dans le raid
+- Les 10 Boss ont leur `boss_<nom>_c.webp` (512 px) ; tous les ennemis sont donc en `_c` (le test d'images l'exige). Dossier : 4 708 Ko.
+- En combat : `.dnjport.cut.boss img` = 114 % et lueur dorée. Une image de raid (`raidMeta.art`) est aussi posée en `cut`, avec `boss` hors vagues.
+- La scène (`allies` : héros et familier) s'affiche aussi dans le raid (le familier n'y a toujours ni PV ni posture).
+- Boss de raid : `boss/rc0..5.webp` (512 px, détourés) ; boss du mois : `boss/bc0..11.webp` (384 px, 01 = janvier). Les anciens `r*.webp` et `b*.webp` sont retirés.
+

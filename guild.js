@@ -323,7 +323,7 @@ function r11Next() {
   const me = S.guild && S.guild.id ? S.guild.me : 'me', bi = raBossIdx(X.wk);
   let combat, name = '', art = '';
   if (X.i < RaidDice.WAVES.length) combat = RaidDice.waveStart(RogueEngine, X.run, {week: X.wk, uid: me, n: X.n, i: X.i});
-  else { const st = r11State(X.wk), now = Date.now(); combat = RaidDice.bossStart(RogueEngine, X.run, {week: X.wk, n: X.n, boss: bi, relays: RaidDice.relays(st, now), broken: RaidDice.broken(st, now)}); name = T(...RAID_BOSS[bi]); art = `boss/r${bi}.webp`; }
+  else { const st = r11State(X.wk), now = Date.now(); combat = RaidDice.bossStart(RogueEngine, X.run, {week: X.wk, n: X.n, boss: bi, relays: RaidDice.relays(st, now), broken: RaidDice.broken(st, now)}); name = T(...RAID_BOSS[bi]); art = `boss/rc${bi}.webp`; }
   const ok = RogueUI.raidStart({run: X.run, combat, name, art, onDone: (dmg, c) => r11After(dmg, c)});
   if (!ok) toast(T('L’expédition n’a pas pu reprendre.', 'The expedition could not resume.'));
 }
@@ -384,7 +384,7 @@ function raid11Card() {
   const relays = RaidDice.relays(st, now).map(k => { const r = st.rl[k], who = st.p[r.u] ? st.p[r.u].n : '?'; return `<span class="r11rl" style="--c:${RL[k][1]}"><b>${RL[k][0]}</b> ${T('de', 'from')} ${esc(who)} · ${hh(+r.t + RaidDice.RELAY_MS - now)}</span>`; }).join('');
   const posture = done ? '' : `<div class="r11po${brk ? ' brk' : ''}"><div class="r11pol"><span>${brk ? T('Boss brisé : dégâts × 1,5', 'Boss broken: damage × 1.5') : T('Posture du boss', 'Boss posture')}</span><b>${brk ? hh(RaidDice.brokenLeft(st, now)) : po + ' / 100'}</b></div><div class="r11pob"><i style="width:${brk ? 100 : po}%"></i></div></div>
     ${relays ? `<div class="r11rls">${relays}</div>` : ''}`;
-  return `<div class="r11"><div class="r11boss"><img src="boss/r${bi}.webp" alt=""><div><small>${S.guild && S.guild.id ? T('Raid de guilde', 'Guild raid') : T('Raid seul', 'Solo raid')} · ${T('jusqu’à dimanche soir', 'until Sunday night')}</small><b>${esc(T(...RAID_BOSS[bi]))}</b></div></div>
+  return `<div class="r11"><div class="r11boss"><img src="boss/rc${bi}.webp" alt=""><div><small>${S.guild && S.guild.id ? T('Raid de guilde', 'Guild raid') : T('Raid seul', 'Solo raid')} · ${T('jusqu’à dimanche soir', 'until Sunday night')}</small><b>${esc(T(...RAID_BOSS[bi]))}</b></div></div>
     <div class="r11hp"><i style="width:${pct}%"></i><span>${gFmt(hp)} / ${gFmt(mx)} ${T('PV', 'HP')}</span></div>
     ${posture}${done ? `<p class="r11done">${T('Boss vaincu ! Le butin est donné à chaque participant. Nouveau boss lundi.', 'Boss defeated! Every participant gets the loot. New boss on Monday.')}</p>` : `
     <div class="r11en"><span>${T('Énergie', 'Energy')}</span><span class="r11dots">${dots}</span><b>${en.stock}/${en.cap}</b></div>
@@ -1068,13 +1068,13 @@ function gQuestSum() {
 function gRaidSum() {
   if (raid11On()) { /* 5.2 : résumé du raid aux dés */
     const wk = wkKey(new Date()), bi = raBossIdx(wk), st = r11State(wk), mx = st ? st.mx : RaidDice.hpFor(r11Members()), hp = st ? st.hp : mx, en = r11Energy(wk), brk = RaidDice.broken(st);
-    return `<div class="card sysw gwin gsum2 graidsum" data-act="go" data-v="graid" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('RAID DE LA SEMAINE', 'RAID OF THE WEEK')} ]</span><span class="chev">${CHEV}</span></div><div class="gbrow"><span class="gboss"><img src="boss/r${bi}.webp" alt=""></span><span class="gsx"><b class="gbn">${esc(T(...RAID_BOSS[bi]))}</b>${gBar(hp / mx * 100, 'linear-gradient(90deg,#ff5a5f,#ff9f1c)')}<small>${RaidDice.done(st) ? T('Vaincu', 'Defeated') : `${gFmt(hp)} ${T('PV', 'HP')} · ${T('énergie', 'energy')} ${en.stock}/${en.cap}${brk ? ' · ' + T('brisé', 'broken') : ''}`}</small></span></div></div>`;
+    return `<div class="card sysw gwin gsum2 graidsum" data-act="go" data-v="graid" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('RAID DE LA SEMAINE', 'RAID OF THE WEEK')} ]</span><span class="chev">${CHEV}</span></div><div class="gbrow"><span class="gboss"><img src="boss/rc${bi}.webp" alt=""></span><span class="gsx"><b class="gbn">${esc(T(...RAID_BOSS[bi]))}</b>${gBar(hp / mx * 100, 'linear-gradient(90deg,#ff5a5f,#ff9f1c)')}<small>${RaidDice.done(st) ? T('Vaincu', 'Defeated') : `${gFmt(hp)} ${T('PV', 'HP')} · ${T('énergie', 'energy')} ${en.stock}/${en.cap}${brk ? ' · ' + T('brisé', 'broken') : ''}`}</small></span></div></div>`;
   }
   if (!raidClientReady()) return '';
   const wk = wkKey(new Date()), context = raidContext(wk);
   if (!context) return '';
   const {state, goal} = raidBetaSnapshot(context);
-  return `<div class="card sysw gwin gsum2 graidsum" data-act="go" data-v="graid" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('RAID DE LA SEMAINE', 'RAID OF THE WEEK')} ]</span><span class="chev">${CHEV}</span></div><div class="gbrow"><span class="gboss"><img src="boss/r${state.bossId}.webp" alt=""></span><span class="gsx"><b class="gbn">${esc(T(...RAID_BOSS[state.bossId]))}</b>${gBar(state.hp / goal * 100, 'linear-gradient(90deg,#ff5a5f,#ff9f1c)')}<small>${raidBetaTier(state.tier)} · ${gFmt(state.hp)} / ${gFmt(goal)} ${T('PV', 'HP')}</small></span></div></div>`;
+  return `<div class="card sysw gwin gsum2 graidsum" data-act="go" data-v="graid" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('RAID DE LA SEMAINE', 'RAID OF THE WEEK')} ]</span><span class="chev">${CHEV}</span></div><div class="gbrow"><span class="gboss"><img src="boss/rc${state.bossId}.webp" alt=""></span><span class="gsx"><b class="gbn">${esc(T(...RAID_BOSS[state.bossId]))}</b>${gBar(state.hp / goal * 100, 'linear-gradient(90deg,#ff5a5f,#ff9f1c)')}<small>${raidBetaTier(state.tier)} · ${gFmt(state.hp)} / ${gFmt(goal)} ${T('PV', 'HP')}</small></span></div></div>`;
 }
 /* 12.41.0 : la Guilde et le raid vivent dans le Monument du Village ; sous la carte, une seule carte pour y entrer */
 function gMonSum() {

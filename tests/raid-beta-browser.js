@@ -236,7 +236,7 @@ async function checkRaidPresentation(browser) {
 
   const boss = page.locator('.raid-presentation .rdhero');
   assert.match(await boss.locator('.rdname').textContent(), /Tordorage/);
-  assert.equal(await boss.locator('.rdart img').getAttribute('src'), 'boss/r5.webp');
+  assert.equal(await boss.locator('.rdart img').getAttribute('src'), 'boss/rc5.webp');
   assert.equal(await boss.locator('.rdchip').textContent(), 'Palier 1');
   const health = boss.getByRole('progressbar', {name: 'Vie du boss'});
   assert.equal(await health.getAttribute('aria-valuenow'), '3000');

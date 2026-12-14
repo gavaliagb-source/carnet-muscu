@@ -656,7 +656,7 @@ function raidBetaCard(st) {
   const rewards = Array.from({length: Math.min(4, state.tier - 1)}, (_, i) => T(CHR[[1, 2, 3, 1][i]][0], CHR[[1, 2, 3, 1][i]][1]));
   return `<div class="rdhero ${enraged ? 'enr' : ''}" style="--ec:${weak[2]}">
     <div class="rdtop"><span>${st.guild ? esc(st.guild.name || '') : context.participants?.length > 1 ? T('Avec tes amis', 'With your friends') : T('Raid solo', 'Solo raid')}</span><span class="rdchip">${raidBetaTier(state.tier)}</span></div>
-    <div class="rdstage"><span class="bart rdart tr${bi}${raState(bi, {...st, done: false})}"><span class="rdaura"></span><img src="boss/r${bi}.webp" alt=""></span></div>
+    <div class="rdstage"><span class="bart rdart tr${bi}${raState(bi, {...st, done: false})}"><span class="rdaura"></span><img src="boss/rc${bi}.webp" alt=""></span></div>
     <div class="rdname"><b>${esc(T(...boss))}</b>${enraged ? `<span class="rdph">${T('ENRAGÉ', 'ENRAGED')}</span>` : ''}</div>
     ${raSayHtml(bi, state.hp / st.goal, false)}
     <div class="rdhpbar"><i style="width:${100 * state.hp / st.goal}%"></i><span>${fmt(state.hp)} / ${fmt(st.goal)} ${T('PV', 'HP')}</span></div>

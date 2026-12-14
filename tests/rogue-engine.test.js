@@ -825,7 +825,7 @@ test('chaque image annoncée par l’interface existe en WebP dans assets/dungeo
   const WAVE1 = ['ascete', 'arsenal', 'panoplie', 'mosaique', 'legion', 'meute', 'renouveau']; /* 12.78.0 : Runes du sac, illustrations à fournir (pictogramme en attendant) */
   const PENDING_FACES = ['soin', 'ordre', 'morsure', 'garde']; /* 12.80.0 : faces du familier et Soin, illustrations à fournir */
   const expected = [...Runes.CATALOG.filter(r => !WAVE1.includes(r.id)).map(r => 'rune_' + r.id), /* 12.83.0 : monstres et Élites détourés (« _c ») ; les Boss gardent leur image carrée en attendant la leur */
-    ...Object.entries(Engine.ENEMIES).filter(([id]) => !PENDING_ART.includes(id)).map(([id, e]) => (e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id) + (e.tier === 'boss' ? '' : '_c')), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena2`, `biome_${b}_map2`]), 'biome_catacombes_map', 'arena_dungeon_bg2', 'campfire_bg', 'shop_bg',
+    ...Object.entries(Engine.ENEMIES).filter(([id]) => !PENDING_ART.includes(id)).map(([id, e]) => (e.art || (e.tier === 'mob' ? 'mob_' : e.tier + '_') + id) + '_c'), ...Object.keys(Engine.POTIONS).map(id => 'potion_' + id), ...Object.keys(Engine.RELICS).map(id => 'relic_' + id), ...['givre', 'forge', 'neant'].flatMap(b => [`biome_${b}_arena2`, `biome_${b}_map2`]), 'biome_catacombes_map', 'arena_dungeon_bg2', 'campfire_bg', 'shop_bg',
     /* v11.1 : une illustration par face de dé */
     ...Object.keys(Engine.Dice.FACES).filter(f => !PENDING_FACES.includes(f)).map(f => 'face_' + f),
     /* v11.2 : illustrations de la Boutique */
