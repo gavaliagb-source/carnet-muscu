@@ -30,7 +30,7 @@
     /* Dé de classe (4e dé du héros) : un par classe, 10 classes à part entière */
     cls_g: {name: ['Dé du guerrier', 'Warrior die'], faces: [F('atk', 3), F('atk', 2), F('atk', 2), F('all', 1), F('def', 1), F('blank')]},
     cls_r: {name: ['Dé du rôdeur', 'Ranger die'], faces: [F('def', 3), F('def', 2), F('def', 2), F('atk', 2), F('atk', 1), F('blank')]},
-    cls_m: {name: ['Dé du moine', 'Monk die'], faces: [F('dbl', 1), F('dbl', 1), F('atk', 2), F('atk', 2), F('def', 1), F('def', 1)]},
+    cls_m: {name: ['Dé du moine', 'Monk die'], faces: [F('dbl', 1), F('dbl', 1), F('atk', 2), F('atk', 2), F('def', 2), F('def', 1)]},
     cls_s: {name: ['Dé du soigneur', 'Healer die'], faces: [F('heal', 2), F('heal', 2), F('def', 2), F('def', 1), F('atk', 2), F('blank')]},
     cls_gm: {name: ['Dé du templier', 'Templar die'], faces: [F('atk', 3), F('atk', 2), F('def', 3), F('def', 2), F('def', 1), F('blank')]},
     cls_gs: {name: ['Dé du paladin', 'Paladin die'], faces: [F('def', 2), F('def', 2), F('heal', 2), F('atk', 3), F('atk', 1), F('blank')]},
@@ -65,10 +65,26 @@
     forgeron: {tier: 'elite', hp: 14, pat: [{d: .1}, {d: .1}, {buff: .25}]},
     medusa: {tier: 'boss', hp: 30, pat: [{d: .12}, {d: .08, stone: 1}, {d: .07, h: 2}, {g: 6, d: .05}]},
     givrefer: {tier: 'boss', hp: 30, pat: [{d: .13}, {g: 6, d: .06, chill: 1}, {d: .08, h: 2}]},
-    devoreur: {tier: 'boss', hp: 36, pat: [{d: .12, steal: 1}, {d: .07, h: 2}, {d: .09, both: true, stone: 1}, {g: 6, d: .06, buff: .15}]},
-    colosse: {tier: 'boss', hp: 38, pat: [{g: 5, d: .08}, {d: .1, both: true}, {wait: true, g: 5}, {d: .3}]}
+    devoreur: {tier: 'boss', hp: 32, pat: [{d: .12, steal: 1}, {d: .07, h: 2}, {d: .09, both: true, stone: 1}, {g: 6, d: .06, buff: .15}]},
+    colosse: {tier: 'boss', hp: 33, pat: [{g: 5, d: .08}, {d: .1, both: true}, {wait: true, g: 5}, {d: .3}]},
+    gardien_astral: {tier: 'elite', hp: 15, pat: [{g: 4, d: .06}, {d: .1, stone: 1}, {d: .14}]},
+    blizzard: {tier: 'boss', hp: 32, pat: [{d: .1, chill: 1}, {d: .08, both: true}, {g: 6, d: .06}, {d: .14}]},
+    reine_givre: {tier: 'boss', hp: 33, pat: [{d: .08, h: 2}, {d: .1, stone: 1}, {heal: .1, g: 5}, {d: .16}]},
+    ignis: {tier: 'boss', hp: 32, pat: [{d: .09, both: true}, {d: .11, psn: .03}, {buff: .2, g: 4}, {d: .08, h: 2}]},
+    titan_enclume: {tier: 'boss', hp: 36, pat: [{g: 7}, {wait: true, g: 4}, {d: .3}, {d: .09, both: true}]},
+    leviathan: {tier: 'boss', hp: 34, pat: [{d: .11, steal: 1}, {d: .08, both: true, chill: 1}, {d: .06, h: 3}, {g: 6, heal: .08}]},
+    archonte: {tier: 'boss', hp: 33, pat: [{d: .1, stone: 1}, {d: .12}, {d: .08, both: true}, {g: 7, buff: .2}]}
   };
-  const POOL = {mob: ['loup', 'araignee', 'spectre', 'golem', 'sentinelle', 'revenant', 'stalker', 'pyromancien', 'golem_laitier', 'eclat', 'acolyte'], elite: ['chevalier', 'hydre', 'alchimiste', 'sentinelle_glace', 'forgeron'], mid: ['medusa', 'givrefer'], end: ['devoreur', 'colosse']};
+  /* Biomes (12.98.0) : les combats vont par actes de 5. Acte 1 : les Catacombes. Ensuite un autre biome à chaque acte (ordre tiré avec la graine, run.biomes),
+     avec ses ennemis, ses Élites, son Boss et son décor. Un biome a peu d'ennemis à lui : on y croise aussi ceux des Catacombes. */
+  const BIOMES = {
+    catacombes: {mob: ['loup', 'araignee', 'spectre', 'golem', 'sentinelle'], elite: ['chevalier', 'hydre', 'alchimiste'], boss: ['medusa', 'givrefer', 'devoreur', 'colosse']},
+    givre: {mob: ['revenant', 'stalker'], elite: ['sentinelle_glace'], boss: ['blizzard', 'reine_givre']},
+    forge: {mob: ['pyromancien', 'golem_laitier'], elite: ['forgeron'], boss: ['ignis', 'titan_enclume']},
+    neant: {mob: ['eclat', 'acolyte'], elite: ['gardien_astral'], boss: ['leviathan', 'archonte']}
+  };
+  const ACT = 5;
+  const biomeAt = (run, stage) => { const a = Math.floor(stage / ACT), seq = ['catacombes', ...(run.biomes || ['givre', 'forge', 'neant'])]; return seq[a % seq.length]; };
   /* Les 10 combats. m ennemi normal, e Élite, B Boss du milieu, Z Boss final. small : meute de 4, chacun moins solide. */
   const PLAN = [{w: 'mmm'}, {w: 'mmm'}, {w: 'em'}, {w: 'mmmm', small: 1}, {w: 'Bmm', boss: 1}, {w: 'mmm'}, {w: 'emm'}, {w: 'ee'}, {w: 'mmmm', small: 1}, {w: 'Zem', boss: 1}];
   /* Réglage d'ensemble (étalonné au joueur simulé) : PV et dégâts de tous les ennemis, et leur montée d'un combat au suivant */
@@ -191,7 +207,8 @@
     if (gx.face) { const k = dice[0].faces.findIndex(f => f.k === 'blank'); dice[0].faces[k < 0 ? 5 : k] = {...gx.face, w: 1}; }
     /* Maîtrise de classe : Aguerri (2) puis Maître (4) donnent chacun 1 point à la face la plus faible du dé de classe */
     for (const lv of [2, 4]) if (gx.mast >= lv) { const fs = dice[3].faces.filter(f => f.k !== 'blank'); if (fs.length) fs.reduce((a, f) => f.v < a.v ? f : a).v++; }
-    return {seed: seed | 0, stage: 0, tier: Math.max(0, Math.min(TIERS.length - 1, tier | 0)), style: st, unlocked: unlocked ? unlocked.slice() : null, ...(daily ? {daily} : {}), cls: clsKey, baseHp: stats.maxHp, gx: {shield: gx.shield, rolls1: gx.rolls1, start: gx.runes.slice()}, unit, allies, dice, runes: gx.runes.filter(id => RUNES[id]), over: null, pending: null,
+    const base = {seed: seed | 0}, biomes = draw(base, ['givre', 'forge', 'neant'], 3);
+    return {seed: base.seed, biomes, stage: 0, tier: Math.max(0, Math.min(TIERS.length - 1, tier | 0)), style: st, unlocked: unlocked ? unlocked.slice() : null, ...(daily ? {daily} : {}), cls: clsKey, baseHp: stats.maxHp, gx: {shield: gx.shield, rolls1: gx.rolls1, start: gx.runes.slice()}, unit, allies, dice, runes: gx.runes.filter(id => RUNES[id]), over: null, pending: null,
       stats: {turns: 0, kills: 0, heals: 0, psnKills: 0, fullBlocks: 0, famKo: 0, maxPts: 0, maxKillsTurn: 0, allDice: 0, cleanFights: 0, eliteKills: 0, lowWins: 0, clutch: 0}};
   }
   const has = (c, id) => (c.runes || []).includes(id);
@@ -220,10 +237,12 @@
   const amount = (c, f, d) => points(c, f, d) * (f.k === 'def' ? c.unit.def : f.k === 'heal' ? c.unit.heal : c.unit.atk);
 
   function waveFor(run) {
-    const plan = PLAN[run.stage % PLAN.length], used = [];
+    const plan = PLAN[run.stage % PLAN.length], used = [], B = BIOMES[biomeAt(run, run.stage)], home = B === BIOMES.catacombes;
+    /* hors des Catacombes : 2 ennemis sur 3 sont du biome, 1 sur 3 vient des Catacombes ; les Élites du biome d'abord */
+    const mobs = home ? B.mob : [...B.mob, ...B.mob, ...BIOMES.catacombes.mob.slice(0, 2)], elites = home ? B.elite : [...B.elite, ...BIOMES.catacombes.elite];
     const one = pool => { const left = pool.filter(id => !used.includes(id)), from = left.length ? left : pool, id = from[pick(run, from.length)]; used.push(id); return id; };
     const w = plan.w === 'Zem' && tierMods(run.tier).finalPack ? 'Zee' : plan.w;
-    return w.split('').map(ch => ch === 'm' ? POOL.mob[pick(run, POOL.mob.length)] : ch === 'e' ? one(POOL.elite) : ch === 'B' ? one(POOL.mid) : one(POOL.end));
+    return w.split('').map(ch => ch === 'm' ? mobs[pick(run, mobs.length)] : ch === 'e' ? (home ? one(elites) : used.includes(B.elite[0]) ? one(elites) : (used.push(B.elite[0]), B.elite[0])) : one(B.boss));
   }
   function intentFor(c, foe) {
     const def = FOES[foe.id], p = def.pat[(c.turn - 1 + foe.off) % def.pat.length], fam = ally(c, 'fam');
@@ -246,8 +265,8 @@
     c.stoneNext = 0;
   }
   function startFight(run) {
-    const r = {seed: run.seed, stage: run.stage, tier: run.tier}, ids = waveFor(r), plan = PLAN[run.stage % PLAN.length], sc = scaleAt(run.stage), tm = tierMods(run.tier);
-    const c = {seed: r.seed, stage: run.stage, tier: run.tier || 0, cls: run.cls || 'g', gx: run.gx || {}, druid: false, harvest: 0, boss: !!plan.boss, st: {hp0: run.allies[0].hp, lost: 0, heals: 0, psnKills: 0, fullBlocks: 0, famKo: 0, maxPts: 0, maxKillsTurn: 0, allDice: 0, eliteKills: 0, low: false}, ange: false, turn: 1, unit: run.unit, heroMax: run.baseHp || run.allies[0].maxHp, over: null, runes: run.runes.slice(), kills: 0, phenix: false, chill: 0, stoneNext: 0,
+    const r = {seed: run.seed, stage: run.stage, tier: run.tier, biomes: run.biomes}, ids = waveFor(r), plan = PLAN[run.stage % PLAN.length], sc = scaleAt(run.stage), tm = tierMods(run.tier);
+    const c = {seed: r.seed, stage: run.stage, biome: biomeAt(run, run.stage), tier: run.tier || 0, cls: run.cls || 'g', gx: run.gx || {}, druid: false, harvest: 0, boss: !!plan.boss, st: {hp0: run.allies[0].hp, lost: 0, heals: 0, psnKills: 0, fullBlocks: 0, famKo: 0, maxPts: 0, maxKillsTurn: 0, allDice: 0, eliteKills: 0, low: false}, ange: false, turn: 1, unit: run.unit, heroMax: run.baseHp || run.allies[0].maxHp, over: null, runes: run.runes.slice(), kills: 0, phenix: false, chill: 0, stoneNext: 0,
       allies: run.allies.map(a => ({...a, shield: 0, psn: 0, psnT: 0})), dice: clone(run.dice),
       foes: ids.map((id, n) => ({id, tier: FOES[id].tier, n, off: n, hp: Math.max(1, Math.round(FOES[id].hp * run.unit.atk * sc.hp * TUNE.hp * tm.hp * (FOES[id].tier === 'boss' ? tm.bossHp : 1) * (plan.small ? TUNE.small : 1))), guard: 0, psn: 0, pow: 1}))};
     c.foes.forEach(f => { f.maxHp = f.hp; });
@@ -499,7 +518,7 @@
     }
     return {win: run.over === 'win', stage: run.stage, turns, hp: run.allies[0].hp, runes: run.runes};
   }
-  const api = {TRAITS, WFACE, GEM_RUNE, gearFx, EXPLOITS, newMeta, cleanMeta, metaAfter, unlockedRunes, unlockedStyles, dailySeed, BASE_RUNES, STYLES, TIERS, tierMods, TUNE, ROLLS, STAGES, KINDS, DICE, FOES, POOL, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
+  const api = {BIOMES, ACT, biomeAt, TRAITS, WFACE, GEM_RUNE, gearFx, EXPLOITS, newMeta, cleanMeta, metaAfter, unlockedRunes, unlockedStyles, dailySeed, BASE_RUNES, STYLES, TIERS, tierMods, TUNE, ROLLS, STAGES, KINDS, DICE, FOES, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ArenaEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

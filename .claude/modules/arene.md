@@ -12,14 +12,14 @@ Le Donjon actuel reste en place et jouable tant que l'Arène n'est pas validée 
 - `arena-engine.js` : règles pures (`ArenaEngine`, aussi `require` en Node). Rien ne lit `S`.
 - `arena-ui.js` : écran (`ArenaUI.open()`, `close()`, `_state()` pour les tests). État en mémoire seulement : rien n'est sauvegardé, aucune récompense.
 - Entrée : bouton `data-rg="arena"` du hall du Donjon (`rogue-ui.js`, `lobby()`), visible si `S.settings.lab`.
-- Tests : `tests/arena.test.js` (19 tests), bloc « Arène » à la fin de `tests/rogue-browser.js`.
+- Tests : `tests/arena.test.js` (20 tests), bloc « Arène » à la fin de `tests/rogue-browser.js`.
 
 ## Règles (12.91.0)
 - Combattants : le héros (PV de la fiche) et, s'il en a un, le familier (40 % des PV du héros × `famPow`).
 - 5 dés fixes, chacun à un combattant : `lame, lame, garde`, le dé de classe `cls_<g|r|m|s>` (première lettre de `classKey`), puis `fam_<sorte>` ou, sans familier, `solo`. Chaque dé a des faces vides. Un combattant K.-O. ne lance plus son dé.
 - Faces (`KINDS`) : `atk` Épée (un ennemi), `all` Fauchage (tous), `psn` Poison (dégâts à chaque fin de tour, jusqu'à la fin du combat), `def` Bouclier (un allié, jusqu'à la fin du tour ennemi), `heal` Soin (un allié), `blank` Vide. Valeur = points × unité (`run.unit` : Épée = dégâts de base / 2, Bouclier = Parade / 2, Soin = 5 % des PV max) ; `points(c, f, d)` ajoute les bonus des Runes, `amount` rend la valeur.
 - Tour : phase `roll` (`lock`, `roll` jusqu'à `c.rollsMax`, `done`) puis phase `use` (`use {k, to}` ; `targets(c, k)` dit ce qui est permis), puis `end` : Poison des ennemis, poison des alliés, puis chaque ennemi agit sur sa cible annoncée.
-- Ennemis (`FOES`, 20) : PV en « Épées 1 » du héros, dégâts en part de ses PV max, motif `pat` (`d`, `h` coups, `g` Garde, `both`, `wait`) et pouvoirs : `psn` (poison sur sa cible, 3 tours, passe le Bouclier), `steal` (se soigne de ce qu'il inflige), `heal` (soigne le plus blessé), `buff` (frappe plus fort jusqu'à la fin), `stone` (pétrifie n dés au tour suivant : ni relancés ni joués), `chill` (−n Relance au tour suivant). `incoming(c)` : ce que chaque allié va perdre.
+- Ennemis (`FOES`, 27 depuis 12.98.0) : PV en « Épées 1 » du héros, dégâts en part de ses PV max, motif `pat` (`d`, `h` coups, `g` Garde, `both`, `wait`) et pouvoirs : `psn` (poison sur sa cible, 3 tours, passe le Bouclier), `steal` (se soigne de ce qu'il inflige), `heal` (soigne le plus blessé), `buff` (frappe plus fort jusqu'à la fin), `stone` (pétrifie n dés au tour suivant : ni relancés ni joués), `chill` (−n Relance au tour suivant). `incoming(c)` : ce que chaque allié va perdre.
 - Run : `STAGES` = 10 combats (`PLAN`) : 3 normaux, 3 normaux, Élite + 1, meute de 4, **Boss** + 2, 3 normaux, Élite + 2, 2 Élites, meute de 4, **Boss final** + Élite + 1. Ennemis tirés dans `POOL` avec la graine de la run. Montée par combat : `scaleAt` (`TUNE.upHp`, `TUNE.upDmg`).
 - Après une victoire (`finish`) : +25 % de vie (toute la vie après un Boss), familier relevé ; combats 1, 3, 5, 7, 9 : une Rune parmi 3 (`takeRune`) ; combats 2, 4, 6, 8 : une face parmi 3 à poser sur un dé (`forge` ; `FORGE_LATE` s'ajoute à partir du 6e).
 - Runes (`RUNES`, 22, sans limite de nombre) : bonus de points (Tranchant, Rempart, Herboriste, Grande faux, Fiole noire, Meute, Colère), Relances (Sablier, Élan), Bouclier (Garde haute, Muraille, Vide fertile, Médecin de guerre), dégâts (Premier sang, Bourreau, Toxine, Tueur de géants, Perce-garde, Écho, Épines), survie (Vampire, Cendre du phénix).
@@ -57,6 +57,12 @@ Décidé avec le propriétaire le 2026-12-14 : « la Gemme devrait être juste u
   - Le Défi du jour se joue sans équipement ni maîtrise.
 - Équilibrage (joueur simulé, Palier 0, héros nu) : 21 à 35 % de runs gagnées selon la classe (`TUNE.dmg` 2,6). Équipement : arme ±2 points, anneau +1 à 3, armure +5 à 14, maîtrise +8 à 11, une Gemme Tranchant ou Premier sang +15 à 20 ; équipement moyen 48 à 67 %, équipement maximal 83 à 93 % au Palier 0, 52 % au Palier 5, 17 % au Palier 8, 1 % au Palier 10. Un héros bien équipé est donc fait pour les Paliers hauts ; c'est voulu, mais à surveiller avec les retours du propriétaire.
 - À la bascule : faire des Gemmes de vraies Runes (une Gemme par Rune, fabriquée à l'Atelier), ce qui touche `runelift-v2.js` (`RUNES`, `RUNE_FX`) et l'économie ; pas fait en mode test.
+
+## Biomes et musique (12.98.0)
+- Les combats vont par actes de 5 (`ACT`). Acte 1 : les Catacombes. Chaque acte suivant change de biome (`run.biomes` = Givre, Forge, Néant dans un ordre tiré avec la graine ; `biomeAt(run, stage)` ; en Mode infini la suite continue : Catacombes, b1, b2, b3, Catacombes…).
+- `BIOMES[b] = {mob, elite, boss}` : 27 ennemis en tout (`FOES`), dont 10 Boss (4 aux Catacombes, 2 par autre biome) et 6 Élites. Hors des Catacombes, 2 ennemis normaux sur 3 sont du biome et l'Élite du biome vient d'abord ; le Boss d'un acte est toujours celui de son biome.
+- Écran : le décor suit le biome (`arena_dungeon_bg2`, `biome_<b>_arena2`), son nom est affiché sous le titre ; la musique du Donjon joue selon l'écran (`RogueMusic.play` : fight, elite, boss, camp aux récompenses, victory, calm).
+- Joueur simulé, Palier 0, héros nu : 27 à 39 % de runs gagnées selon la classe.
 
 ## Images à faire à la fin (le propriétaire les fera avec Gemini, sur mes prompts)
 - 30 Runes : une icône carrée par Rune (aujourd'hui une icône Lucide de couleur).

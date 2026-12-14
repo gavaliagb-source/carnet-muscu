@@ -49,6 +49,10 @@ const ArenaUI = (() => {
   const foeDef = id => (RogueEngine.ENEMIES[id] || {name: [id, id]});
   const foeArt = id => { const d = foeDef(id); return DIR + (d.art || (d.tier === 'mob' ? 'mob_' : d.tier + '_') + id) + '_c.webp'; };
   const sfx = k => { try { RogueSfx.play(k); } catch (e) {} };
+  /* Décor et nom du biome de l'acte en cours ; musique du Donjon selon l'écran */
+  const BG = {catacombes: 'arena_dungeon_bg2', givre: 'biome_givre_arena2', forge: 'biome_forge_arena2', neant: 'biome_neant_arena2'};
+  const biomeName = b => { try { return name(RogueEngine.BIOMES[b].name); } catch (e) { return ''; } };
+  function mood() { try { RogueMusic.play(screen === 'combat' && c ? (c.boss ? 'boss' : c.foes.some(f => f.tier === 'elite' && f.hp > 0) ? 'elite' : 'fight') : screen === 'end' && run && run.over === 'win' ? 'victory' : screen === 'rune' || screen === 'forge' ? 'camp' : 'calm'); } catch (e) {} }
   /* Run en cours, gardée hors de S */
   /* Une run gagnée reste gardée tant que le joueur n'a pas choisi : s'arrêter ou passer en Mode infini */
   const keepable = r => !!r && (!r.over || (r.over === 'win' && !r.endless));
@@ -120,7 +124,7 @@ const ArenaUI = (() => {
       ? `<button class="ar-btn" data-ar="roll" ${c.rolls > 0 && c.dice.some(d => !d.lock && !d.out && !d.stone) ? '' : 'disabled'}>${i('roll', 16)} ${t('Relancer', 'Reroll')} (${c.rolls}/${c.rollsMax})</button><button class="ar-btn primary" data-ar="done">${i('check', 16)} ${t('Jouer mes dés', 'Play my dice')}</button>`
       : `<button class="ar-btn" data-ar="undo" ${undo.length ? '' : 'disabled'}>${i('undo', 16)} ${t('Annuler', 'Undo')}</button><button class="ar-btn primary${confirmEnd ? ' warn' : ''}" data-ar="end">${confirmEnd ? t(`Confirmer (${left} dé${left > 1 ? 's' : ''} non joué${left > 1 ? 's' : ''})`, `Confirm (${left} unplayed ${left > 1 ? 'dice' : 'die'})`) : t('Fin du tour', 'End turn')}</button>`;
     return `${top(`${t(`Combat ${c.stage + 1}`, `Fight ${c.stage + 1}`)}${c.boss ? ' · ' + t('Boss', 'Boss') : ''} · ${t(`Tour ${c.turn}`, `Turn ${c.turn}`)}`)}
-      <div class="ar-sub">${ladder(c.stage)}${run.daily ? `<em class="ar-loop day">${t('Défi du jour', 'Daily')}</em>` : run.tier ? `<em class="ar-loop tier">${name(A.TIERS[run.tier].name)}</em>` : ''}<span class="ar-runes"><button class="ar-rune trait" data-ar="trait" style="--rc:#f3cf7a" aria-label="${t('Ton trait de classe', 'Your class trait')}">${i('user', 15)}</button>${c.runes.filter(id => A.RUNES[id]).map(runeTile).join('')}</span></div>
+      <div class="ar-sub">${ladder(c.stage)}${run.daily ? `<em class="ar-loop day">${t('Défi du jour', 'Daily')}</em>` : run.tier ? `<em class="ar-loop tier">${name(A.TIERS[run.tier].name)}</em>` : ''}<em class="ar-biome">${esc(biomeName(c.biome))}</em><span class="ar-runes"><button class="ar-rune trait" data-ar="trait" style="--rc:#f3cf7a" aria-label="${t('Ton trait de classe', 'Your class trait')}">${i('user', 15)}</button>${c.runes.filter(id => A.RUNES[id]).map(runeTile).join('')}</span></div>
       <div class="ar-foes n${c.foes.length}">${c.foes.map(f => foeCard(f, can.includes('f' + f.n))).join('')}</div>
       <div class="ar-allies">${c.allies.map(a => allyCard(a, inc, can.includes(a.id))).join('')}</div>
       <div class="ar-hint" role="status">${sage ? t('Sage : touche le dé dont tu veux choisir la face.', 'Sage: tap the die whose face you want to choose.') : hint}</div>
@@ -220,6 +224,9 @@ const ArenaUI = (() => {
   }
   function draw() {
     if (!el) return;
+    const bg = BG[screen === 'combat' && c ? c.biome : run && !run.over ? A.biomeAt(run, run.stage) : 'catacombes'] || BG.catacombes;
+    if (el.dataset.bg !== bg) { el.dataset.bg = bg; el.style.backgroundImage = `url(${DIR}${bg}.webp)`; }
+    mood();
     el.innerHTML = (screen === 'combat' && c ? combatHtml() : screen === 'rune' ? runeHtml() : screen === 'forge' ? forgeHtml() : screen === 'end' ? endHtml() : introHtml()) + popHtml();
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -371,7 +378,7 @@ const ArenaUI = (() => {
 .ar-tier{display:flex;align-items:center;gap:8px}.ar-tier>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:center}.ar-tier b{font-size:17px}.ar-tier small{font-size:12.5px;line-height:1.3;color:#d6dbe2}.ar-x:disabled{opacity:.3}
 .ar-styles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ar-style{display:flex;flex-direction:column;gap:3px;padding:8px 9px;border-radius:11px;border:1.5px solid #3d372b;background:#0f0d0acc;text-align:left}.ar-style b{display:inline-flex;align-items:center;gap:5px;font-size:13.5px}.ar-style small{font-size:11px;line-height:1.3;color:#b9ae98}
 .ar-style.on{border-color:#ffd66b;background:#2a2412}.ar-style.locked{opacity:.55}.ar-row2{display:flex;gap:8px}.ar-row2 .ar-btn{padding:11px 6px;font-size:13.5px}
-.ar-loop.tier{background:#facc1522;border-color:#facc1588;color:#fde68a}.ar-loop.day{background:#7dd3fc22;border-color:#7dd3fc88;color:#bfe6fb}
+.ar-biome{font-style:normal;font-size:10.5px;font-weight:700;color:#b9ae98;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ar-sub{gap:6px}.ar-loop.tier{background:#facc1522;border-color:#facc1588;color:#fde68a}.ar-loop.day{background:#7dd3fc22;border-color:#7dd3fc88;color:#bfe6fb}
 .ar-news{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:13px;border:1.5px solid #ffd66b;background:linear-gradient(#3a2f10,#1f190a);color:#ffd66b;text-align:left;animation:arNews .5s ease both}.ar-news span{display:flex;flex-direction:column;gap:2px;min-width:0}.ar-news b{font-size:14px;color:#fff}.ar-news small{font-size:12.5px;color:#fde68a}@keyframes arNews{from{opacity:0;transform:scale(.92)}}
 .ar-next{display:flex;align-items:flex-start;gap:6px;text-align:left;padding:9px 11px;border-radius:12px;background:#facc1514;border:1px solid #facc1555;color:#fde68a!important;font-size:13px!important}.ar-next svg{flex:none;margin-top:2px}
 .ar-feats{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}.ar-feats li{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:11px;background:#0f0d0acc;border:1px solid #3d372b;opacity:.75}.ar-feats li.ok{opacity:1;border-color:#86efac66}
@@ -392,6 +399,6 @@ const ArenaUI = (() => {
     /* Première visite : les règles s'ouvrent toutes seules */
     pop = meta().runs === 0 && !stored() ? {t: 'help'} : null; draw();
   }
-  function close() { if (el) { store(); el.remove(); el = null; } run = null; c = null; }
+  function close() { if (el) { store(); el.remove(); el = null; } run = null; c = null; screen = 'intro'; try { RogueMusic.play('calm'); } catch (e) {} }
   return {open, close, isOpen: () => !!el, _state: () => ({run, c, screen, sel, meta: meta()}), _begin: begin, _set: (r, cc) => { run = r; c = cc || A.startFight(r); screen = 'combat'; sel = -1; undo = []; draw(); }};
 })();

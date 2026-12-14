@@ -31,7 +31,7 @@ test('Arène : 3 Relances, les dés gardés ne bougent pas', () => {
 });
 
 test('Arène : un dé à la fois, sur la cible choisie', () => {
-  let {c} = fresh(); setFaces(c, [['atk', 2], ['def', 2], ['heal', 1], ['all', 1], ['blank']]); c = use(c);
+  let {c} = fresh(); setFaces(c, [['atk', 2], ['def', 2], ['heal', 1], ['all', 1], ['blank']]); c.foes.forEach(f => { f.guard = 0; f.hp = f.maxHp = 60; }); c = use(c);
   assert.deepEqual(A.targets(c, 0), ['f0', 'f1', 'f2']); assert.deepEqual(A.targets(c, 1), ['hero', 'fam']); assert.deepEqual(A.targets(c, 3), ['*']); assert.deepEqual(A.targets(c, 4), [], 'une face vide ne se joue pas');
   const hp1 = c.foes[1].hp; let o = A.act(c, {type: 'use', k: 0, to: 'f1'});
   assert.equal(o.state.foes[1].hp, Math.max(0, hp1 - 24)); assert.equal(o.state.foes[0].hp, c.foes[0].hp, 'les autres ennemis ne sont pas touchés');
@@ -299,5 +299,16 @@ test('Arène : équipement, arme, Gemmes, armure, anneau, maîtrise', () => {
   r = A.forge(r, -1); r = {...r, stage: 4, pending: null}; k = A.startFight(r); k.over = 'win'; assert.equal(A.finish(r, k).pending.type, 'rune', 'après 2 Runes de départ, la 3e récompense de Rune revient');
   /* Défi du jour : sans équipement ni maîtrise */
   const d = A.newRun({stats, seed: 5, gear, mastery: 4, daily: '2026-12-14'}); assert.deepEqual([d.runes, d.allies[0].maxHp, d.dice[0].faces.some(f => f.w)], [[], 330, false]);
+});
+
+test('Arène : biomes, un acte de 5 combats par biome, chacun ses ennemis et son Boss', () => {
+  assert.deepEqual(Object.keys(A.BIOMES), ['catacombes', 'givre', 'forge', 'neant']); assert.equal(A.ACT, 5);
+  assert.ok(Object.values(A.BIOMES).every(b => [...b.mob, ...b.elite, ...b.boss].every(id => A.FOES[id]) && b.boss.every(id => A.FOES[id].tier === 'boss') && b.elite.every(id => A.FOES[id].tier === 'elite')));
+  const all = new Set(Object.values(A.BIOMES).flatMap(b => [...b.mob, ...b.elite, ...b.boss])); assert.deepEqual([...all].sort(), Object.keys(A.FOES).sort(), 'chaque ennemi appartient à un biome'); assert.equal(all.size, 27);
+  const run = A.newRun({stats, seed: 11}); assert.deepEqual(run.biomes.slice().sort(), ['forge', 'givre', 'neant']);
+  assert.deepEqual([0, 4, 5, 9, 10, 15, 20].map(s => A.biomeAt(run, s)), ['catacombes', 'catacombes', run.biomes[0], run.biomes[0], run.biomes[1], run.biomes[2], 'catacombes']);
+  for (const s of [4, 9, 14, 19]) { const c = A.startFight({...run, stage: s}), b = A.biomeAt(run, s); assert.equal(c.biome, b); assert.ok(A.BIOMES[b].boss.includes(c.foes[0].id), `le Boss du combat ${s + 1} est celui du biome`); }
+  const c7 = A.startFight({...run, stage: 6}); assert.ok(A.BIOMES[c7.biome].elite.includes(c7.foes[0].id), 'hors des Catacombes, l’Élite du biome vient d’abord');
+  assert.notDeepEqual(A.newRun({stats, seed: 11}).biomes.join() + A.newRun({stats, seed: 12}).biomes.join() + A.newRun({stats, seed: 13}).biomes.join() + A.newRun({stats, seed: 14}).biomes.join(), run.biomes.join().repeat(4), 'l’ordre des biomes change d’une run à l’autre');
 });
 
