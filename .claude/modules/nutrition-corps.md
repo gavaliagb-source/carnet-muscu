@@ -22,3 +22,9 @@
 ## Pièges
 - Unités lb/kg : toujours passer par les conversions de « Séance ».
 - Ce n'est pas un conseil médical : garder les textes prudents.
+
+## Journal alimentaire (12.110.0)
+- Données : `S.food.log['AAAA-MM-JJ']` = entrées `{id, m (0 déjeuner, 1 dîner, 2 souper, 3 collations), n, b, ref, per {k,p,c,f} pour 100 g, q, ul, ug}` ; `S.food.mine` = Mes aliments (récents, 200 max, `man: 1` = entré à la main, en portions seulement).
+- Sources : `FD_GEN` (≈100 aliments de base, valeurs moyennes pour 100 g), Open Food Facts (`offSearch` : cgi/search.pl, `offCode` : api/v2/product, sans clé), à la main (`fdManual`).
+- Écrans : carte `foodDayCard` dans `vDay` ; vue `food` (`vFood`, `stack` porte `d`) ; vue `foodh` (`vFoodHist`) ; section de Profil `food` (`foodProfileCard`). Ajout `fdAdd` → `fdPortion` → `fdSave` ; scan `fdScan` (BarcodeDetector, sinon code tapé ; l'APK Android doit avoir la permission caméra).
+- `fdSync(jour)` : total → `S.body` (`e.n.kcal`, `e.n.prot`, `e.n.j = 1` ; retiré si la journée est vidée) ; jeu `giveXp`/`giveGold` ('food', jour) à 3 aliments, aujourd'hui seulement.
