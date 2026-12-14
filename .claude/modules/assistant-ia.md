@@ -24,3 +24,4 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 
 ## Pièges
 - Texte collé = donnée d'un tiers : passer par « Sécurité : données écrites par d'autres personnes ».
+- 12.105.0 : `aiMediaTxt()` (ajouté à `aiExtra()`) : l'IA met `IMG:` (GIF de préférence) et `VID:` (YouTube) sur les exercices peu connus ; `parseText` les lit, `incsFrom` → `exMediaFrom` les range (`S.exImgUrl`, `exYtSet`) sans écraser une photo ou un lien perso.

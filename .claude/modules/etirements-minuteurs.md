@@ -45,3 +45,4 @@
 - Éditeur : cartes `.reo.stedc` (ne plus utiliser `.stcard`, réservé à la grande image du lecteur).
 - Musique Lo-Fi et ambiances : `mkAudio` (Web Audio, ne coupe plus la musique du téléphone), volume `S.settings.lofiVol`, panneau `soundPanel`.
 - 12.103.0 : `it.img` (image ou GIF d'un exercice) : lu par `stParseAI` (champ « Image : » ou 1re adresse .jpg/.png/.gif), modifiable dans l'éditeur (`data-stimg`), prioritaire dans `stItImg`, `stItBig`, `stImg`. L'invite IA demande une vraie image et une vraie vidéo explicative. `openStDetail` vérifie les vidéos une fois par routine (`rt.vchk`, `vidFix`).
+- 12.105.0 : « Compléter avec l'IA » (menu d'une routine perso, action `st-aifill`) : `stFillPrompt` (liste numérotée), `stFillApply` (réponse lue par `stParseAI`, associée par numéro sinon par nom ; ne change que `img` et `yt`). L'invite demande un GIF animé en priorité.
