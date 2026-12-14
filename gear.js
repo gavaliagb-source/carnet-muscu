@@ -20,7 +20,11 @@ const Gear = (() => {
   const fullName = it => `${name(it)}${+it.lv ? ` +${it.lv}` : ''}`;
   const icon = it => it && it.t ? (V2.WTYPE[it.t] || {}).ic || 'sword' : V2.slotOf(it) === 'armor' ? ARM_IC : RING_IC;
   /* Case de l'objet : couleur de la rareté, icône du type, niveau d'amélioration */
-  const art = (it, sz = 40) => { css(); return `<span class="grart r${rarOf(it)}" style="--rc:${rarCol(rarOf(it))};width:${sz}px;height:${sz}px">${ic(icon(it), Math.round(sz * .52))}${+it.lv ? `<b>+${it.lv}</b>` : ''}</span>`; };
+  /* 12.108.0 : image de l'objet (assets/gear/) : w_<modèle> pour une arme, g_<clé> pour une armure ou un anneau, gem_<sorte> pour une Gemme ; sans image connue, l'icône du type */
+  const GDIR = 'assets/gear/';
+  const artFile = it => { try { if (it && it.t) { const M = V2.modelOf(it), k = M ? Object.keys(V2.MODELS).find(x => V2.MODELS[x] === M) : ''; return k ? 'w_' + k : ''; } return it && V2.GEAR[it.k] ? 'g_' + it.k : ''; } catch (e) { return ''; } };
+  const art = (it, sz = 40) => { css(); const f = artFile(it); return `<span class="grart r${rarOf(it)}${f ? ' pic' : ''}" style="--rc:${rarCol(rarOf(it))};width:${sz}px;height:${sz}px">${f ? `<img src="${GDIR}${f}.webp" alt="" draggable="false" decoding="async">` : ic(icon(it), Math.round(sz * .52))}${+it.lv ? `<b>+${it.lv}</b>` : ''}</span>`; };
+  const gemArt = (k, sz = 36, r) => { css(); const ok = !!V2.RUNES[k]; return `<span class="grart pic${r != null ? ' r' + (+r || 0) : ''}" style="--rc:${r != null ? rarCol(+r || 0) : '#6b7280'};width:${sz}px;height:${sz}px">${ok ? `<img src="${GDIR}gem_${k}.webp" alt="" draggable="false" decoding="async">` : ic('gem', Math.round(sz * .52))}</span>`; };
   const tag = it => { css(); return `<span class="grtag" style="--rc:${rarCol(rarOf(it))}">${esc(rarName(rarOf(it)))}</span>${V2.curseOf(it) ? ` <span class="grtag grcut">${T('Maudit', 'Cursed')}</span>` : ''}`; };
   /* Signe d'un effet (un enchantement Maudit donne des valeurs négatives) */
   const sg = v => v < 0 ? '−' : '+', pa = v => pc(Math.abs(v));
@@ -229,6 +233,7 @@ const Gear = (() => {
 .grrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff10}.grrow:last-child{border-bottom:0}
 .grrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.grrt b{font-size:14px;line-height:1.25}.grrt small{font-size:12px;color:var(--muted);line-height:1.3}
 .grart{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--rc) 30%,#1b1f27),#12151b);border:1.5px solid var(--rc);color:var(--rc);box-shadow:0 0 0 1px #0006 inset}
+.grart.pic img{width:86%;height:86%;object-fit:contain;filter:drop-shadow(0 2px 3px #000a)}
 .grart.r4{box-shadow:0 0 10px color-mix(in srgb,var(--rc) 55%,transparent)}.grart.r3{box-shadow:0 0 6px color-mix(in srgb,var(--rc) 40%,transparent)}
 .grart.gremp{--rc:#4b5563;border-style:dashed;color:#6b7280;background:#12151b}
 .grart b{position:absolute;right:-4px;bottom:-4px;font-size:10px;padding:0 4px;border-radius:6px;background:#0b0d11;color:#f5f5f4;border:1px solid var(--rc)}
@@ -239,5 +244,5 @@ const Gear = (() => {
 .grbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}.grbtns .btn{justify-content:center}`;
     document.head.appendChild(st);
   }
-  return {SLOTS, gemName, gemTag, giveGem, load, loadName, LOAD_FX, refresh, name, fullName, art, tag, rarName, rarCol, rarOf, fxLines, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css};
+  return {SLOTS, gemName, gemTag, giveGem, load, loadName, LOAD_FX, refresh, name, fullName, art, gemArt, tag, rarName, rarCol, rarOf, fxLines, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css};
 })();

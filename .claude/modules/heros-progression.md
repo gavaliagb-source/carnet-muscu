@@ -66,3 +66,6 @@
 - Niveau par classe : `pclXpSync` (appelé par `render`) ajoute à `S.attr.cx[classe active]` l'XP gagnée depuis `cxL` ; `pclLvl(k)`, `attrLvl()` (= niveau de la classe active, sert aux points et aux talents). `attrPts()` = niveau − 1 + `A.tx[k]` (transfert de points libres avec 1 Pierre d'âme : `at-tx`, `at-txgo`). Le niveau du joueur (`hunter`) reste celui affiché aux autres.
 - Maîtrise : `A.mw[k]` via `pclWin(n)` (Donjon : victoires × 2 + 20 au Boss ; raid : 5 par assaut). Points d'avant gardés une fois.
 - Plus de Prestige (`hunter0` : `p` = paliers 100, 150, 200… pour les cosmétiques), plus de Pouvoir de la semaine (`powOk` faux), plus de placement automatique (`A.v7`), plus aucun lien classe ↔ séances (`clsBonus` 0, quêtes sans préférence, `ctXp` sans condition).
+
+## Images d'équipement (12.108.0)
+- `assets/gear/` (192 px, détourées) : `w_<modèle>.webp` (36 armes, clé de `RuneliftV2.MODELS`), `g_<clé>.webp` (9 armures et 8 anneaux, clé de `GEAR`), `gem_<crit|bleed|burn|vamp>.webp`. `Gear.art(it, sz)` met l'image dans la case de rareté (icône Lucide si le modèle est inconnu) ; `Gear.gemArt(k, sz, r)` pour les Gemmes (Atelier, emplacements d'arme dans `village.js`).

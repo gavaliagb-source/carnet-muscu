@@ -102,3 +102,5 @@ Décidé avec le propriétaire le 2026-12-14 : « la Gemme devrait être juste u
 - Équilibrage avec les bonus chiffrés (`gx.mul`) : pas encore mesuré avec de vrais équipements ; les Paliers sont là pour absorber.
 - Tests : `tests/arena.test.js`, `tests/donjon-browser.js`, `tests/raid-dice.test.js`, `tests/raid-dice-browser.js`.
 
+## 12.108.0 : 43 ennemis
+- 16 ennemis ajoutés à la demande du propriétaire (images faites par lui) : Catacombes `rat`, `garde_os`, `nuee`, Élite `fossoyeur` (Poison, vol de vie) ; Givre `harpie`, `esprit_glace`, `yeti`, Élite `sorciere` (glace, dés pétrifiés) ; Forge `diablotin`, `molosse`, `automate`, Élite `chaines` (gros coups préparés, Garde) ; Néant `oeil`, `ombre`, `creux`, Élite `oracle` (frappe les deux alliés, se soigne). Même vie et mêmes dégâts que les ennemis de leur rang. Un nouvel ennemi = une entrée dans `FOES`, `FOE_INFO` (nom, image `<art>.webp` détourée, 512 px, dans `assets/dungeon/`) et `BIOMES`.

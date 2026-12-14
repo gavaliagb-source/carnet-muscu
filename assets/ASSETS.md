@@ -52,3 +52,6 @@ Dossier `assets/amb/` : une liste de lecture pour tout le Village (12.60.3), une
 
 ## Arène (`assets/arena/`, 12.100.0)
 Runes `rune_<id>.webp`, faces `face_soin|fauchage|estoc|double.webp`, dés `die_<id>.webp`, Styles `style_<k>.webp`, Paliers `tier_<n>.webp`, médaille `feat.webp`, fonds `bg_title.webp` et `bg_win.webp`. Détail : `.claude/modules/arene.md`.
+
+## Équipement (`assets/gear/`, 12.108.0)
+Armes `w_<modèle>.webp`, armures et anneaux `g_<clé>.webp`, Gemmes `gem_<sorte>.webp`. Détail : `.claude/modules/heros-progression.md`.

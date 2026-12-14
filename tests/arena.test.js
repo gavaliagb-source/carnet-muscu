@@ -306,7 +306,7 @@ test('Arène : équipement, arme, Gemmes, armure, anneau, maîtrise', () => {
 test('Arène : biomes, un acte de 5 combats par biome, chacun ses ennemis et son Boss', () => {
   assert.deepEqual(Object.keys(A.BIOMES), ['catacombes', 'givre', 'forge', 'neant']); assert.equal(A.ACT, 5);
   assert.ok(Object.values(A.BIOMES).every(b => [...b.mob, ...b.elite, ...b.boss].every(id => A.FOES[id]) && b.boss.every(id => A.FOES[id].tier === 'boss') && b.elite.every(id => A.FOES[id].tier === 'elite')));
-  const all = new Set(Object.values(A.BIOMES).flatMap(b => [...b.mob, ...b.elite, ...b.boss])); assert.deepEqual([...all].sort(), Object.keys(A.FOES).sort(), 'chaque ennemi appartient à un biome'); assert.equal(all.size, 27);
+  const all = new Set(Object.values(A.BIOMES).flatMap(b => [...b.mob, ...b.elite, ...b.boss])); assert.deepEqual([...all].sort(), Object.keys(A.FOES).sort(), 'chaque ennemi appartient à un biome'); assert.equal(all.size, 43); assert.ok(Object.keys(A.FOES).every(id => A.FOE_INFO[id] && A.FOE_INFO[id].art), 'chaque ennemi a un nom et une image');
   const run = A.newRun({stats, seed: 11}); assert.deepEqual(run.biomes.slice().sort(), ['forge', 'givre', 'neant']);
   assert.deepEqual([0, 4, 5, 9, 10, 15, 20].map(s => A.biomeAt(run, s)), ['catacombes', 'catacombes', run.biomes[0], run.biomes[0], run.biomes[1], run.biomes[2], 'catacombes']);
   for (const s of [4, 9, 14, 19]) { const c = A.startFight({...run, stage: s}), b = A.biomeAt(run, s); assert.equal(c.biome, b); assert.ok(A.BIOMES[b].boss.includes(c.foes[0].id), `le Boss du combat ${s + 1} est celui du biome`); }
