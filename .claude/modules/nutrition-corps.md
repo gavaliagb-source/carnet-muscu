@@ -28,3 +28,4 @@
 - Sources : `FD_GEN` (≈100 aliments de base, valeurs moyennes pour 100 g), Open Food Facts (`offSearch` : cgi/search.pl, `offCode` : api/v2/product, sans clé), à la main (`fdManual`).
 - Écrans : carte `foodDayCard` dans `vDay` ; vue `food` (`vFood`, `stack` porte `d`) ; vue `foodh` (`vFoodHist`) ; section de Profil `food` (`foodProfileCard`). Ajout `fdAdd` → `fdPortion` → `fdSave` ; scan `fdScan` (BarcodeDetector, sinon code tapé ; l'APK Android doit avoir la permission caméra).
 - `fdSync(jour)` : total → `S.body` (`e.n.kcal`, `e.n.prot`, `e.n.j = 1` ; retiré si la journée est vidée) ; jeu `giveXp`/`giveGold` ('food', jour) à 3 aliments, aujourd'hui seulement.
+- Classes CSS du journal : préfixe `fj…` (`fd…` est pris par le panneau Focus).
