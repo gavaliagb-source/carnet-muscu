@@ -225,7 +225,6 @@ async function main() {
     {
       await page.locator('#attr [data-act="ct2"][data-id="fu1"]').click();
       assert.deepEqual(await page.evaluate(() => [S.attr.ct.fu1, ctLeft()]), [1, pts - 1]);
-      assert.ok(await page.evaluate(() => RogueUI._sheet().runeDmg > 1), 'Coups lourds : +4 % de dégâts au Donjon');
       await page.locator('#attr [data-act="ct2"][data-id="fu1"]').click();
       assert.equal(await page.evaluate(() => !!S.attr.ct.fu1), false, 'rendu gratuitement');
     }

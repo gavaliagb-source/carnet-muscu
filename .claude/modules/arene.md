@@ -83,3 +83,22 @@ Décidé avec le propriétaire le 2026-12-14 : « la Gemme devrait être juste u
 ## Guide et journal (12.99.0)
 - Guide du premier combat : tant que `meta.runs === 0`, au combat 1 et aux tours 1 et 2 (hors Défi du jour), `combatHtml` remplace l'indication par une bulle (`.ar-hint.coach`) et fait briller les dés (`.ar-dice.pz`) ou le bon bouton (`.ar-btns.pz-roll|done|end`).
 - Journal : `meta.log` garde les 10 dernières runs finies (`s` = `run.rid`, `c` classe, `t` Palier, `y` Style, `n` combat atteint, `w` gagnée, `e` Mode infini, `d` Défi du jour) ; une run qui continue en Mode infini met à jour sa ligne. Ouvert en touchant les records du hall (action `log`).
+
+## L'Arène est le Donjon (12.102.0)
+- Entrée : `RogueUI.open()` (bouton du Village, carte Donjon d'Aventure) → `ArenaUI.open()`. La fenêtre est dans la pile `modals` (bouton Retour) et pose `html.dnj-on` (musique du Village en pause).
+- Clés : `S.rogue.keys` (5 au plus, 1 par séance de 3 séries, 1 par activité récompensée). `begin()` en prend 1, sauf Défi du jour et run d'essai (`S.settings.lab`, `run.free`).
+- Récompenses : `payRun()` quand `run.over` est posé, une seule fois (`run.paid`), puis la part du Mode infini à la chute (`run.paid.inf`). Barème `PAY` repris de l'ancien Donjon : 5 Or par combat gagné (30 au plus), +50 si la run est gagnée, +10 par combat du Mode infini, 150 au plus, +5 % par Palier, × `1 + gx.pay`. Matériaux 1 à 5, Essence de boss si gagnée, `Gear.dungeon`, `gqTick`, `pclWin`.
+- Progression dans `S.arena` (reprise une fois de `localStorage` `runelift-arena-meta`). Run en cours : `localStorage` `runelift-arena` (pas synchronisée : une run commencée sur un appareil ne se reprend pas sur un autre).
+- Bonus chiffrés : `gearOf().fx` → `gearFx` → `run.gx.mul` (`atk`, `def`, `heal`, `psn`), `gx.hp`, `gx.rolls1`, `gx.pay` ; appliqués dans `amount()`. Les ennemis ne les suivent pas.
+- Noms et images des ennemis : `FOE_INFO`, noms des biomes : `BIOME_NAMES` ; fiche : `playerStats`.
+
+## Expédition de raid (12.102.0)
+- `newRun({raid: {boss, relays, broken, weak}, deck})` : `run.raid`, Palier 0, 5 combats (`RAID.stages`). Combats 1 à 4 = les 4 premiers du plan, avec récompense. Combat 5 : le boss de raid seul (`f.raid`, 1e7 PV), `c.raid = {turns, hit, psn, …}` ; `hurtFoe` compte coups et Poison à part ; fin au bout de `RAID.turns` tours (`c.over = 'time'`) ou à la chute du héros.
+- `finish` : `run.over = 'raid'` + `run.raidOut = {hit, psn, weak, broken, left}` ; chute avant le boss : `over = 'lose'`, `raidOut` à zéro.
+- Écran : `ArenaUI.raidOpen(o)`, `raidOn`, `raidKept`, `raidDrop` ; le boss affiche « Dégâts : N » au lieu de sa vie ; fin = `raidDone()` appelle `o.onDone(out, reached)` (guild.js `r11After`) une seule fois (`run.raidSent`). Ni Exploits, ni journal, ni récompense de run.
+- Mesure (bot, 400 expéditions) : niveau 1 sans deck ≈ 340 dégâts, niveau 20 avec deck ≈ 1 060, niveau 50 avec relais ≈ 1 950 (plafond 4 000).
+
+## À surveiller
+- Équilibrage avec les bonus chiffrés (`gx.mul`) : pas encore mesuré avec de vrais équipements ; les Paliers sont là pour absorber.
+- Tests : `tests/arena.test.js`, `tests/donjon-browser.js`, `tests/raid-dice.test.js`, `tests/raid-dice-browser.js`.
+

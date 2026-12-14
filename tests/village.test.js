@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const V2 = require('../runelift-v2.js');
-const E = require('../rogue-engine.js');
 
 const base = (extra = {}) => V2.migrateToV2({settings: {}, history: [], gold: 0, mats: {}, ...extra}, {oreLeft: 0, heroLevel: 1});
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -97,11 +96,6 @@ test('équipement, Runes et bénédiction : bonus au Donjon', () => {
   assert.equal(V2.gearFx(s, now).bleed, 0, 'arme Commune : 1 seul emplacement');
   s.inv.weapons.w1.gs = 2;
   assert.equal(V2.gearFx(s, now + 2000).hp, +(0.1 * 1.4).toFixed(3), 'bénédiction finie');
-  /* le moteur du Donjon applique ces bonus sans renforcer les ennemis */
-  const p = E.playerStats({level: 10, gear: {hp: .14, crit: .06, dmg: .08, bleed: 8, heal: .1}}), plain = E.playerStats({level: 10});
-  assert.equal(p.scaleHp, plain.maxHp); assert.equal(p.maxHp, Math.round(plain.maxHp * 1.14));
-  assert.equal(+p.critChance.toFixed(2), .16); assert.equal(p.runeDmg, 1.08); assert.equal(p.runeBleed, 8); assert.equal(p.runeHeal, .1);
-  assert.deepEqual(E.playerStats({level: 10, gear: null}), plain);
 });
 
 test('boutique de la Forge, coûts d’amélioration et recyclage', () => {

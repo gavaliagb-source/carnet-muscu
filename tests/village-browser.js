@@ -312,8 +312,8 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     assert.match(await page.locator('#gear').textContent(), /Porté.*Sac \(\d+\/60\)/s);
     assert.match(await page.locator('#gear .grload').textContent(), /Charge : (Léger|Équilibré|Lourd|Surchargé)\d+ \/ \d+ \(\d+ %\)/);
     /* Fiche du Donjon : l'arme de butin équipée donne sa compétence et ses effets ; butin de fin de run */
-    const dj = await page.evaluate(() => { const id = Object.keys(S.inv.weapons).find(k => S.inv.weapons[k].t); S.inv.weapons[id] = {...S.inv.weapons[id], t: 'staff', s: 0, r: 3, il: 20, lv: 0}; S.inv.equipped.weapon = id; const p = RogueUI._sheet(); return [p.weapon, p.wpPoison > 0, p.baseDmg > 20]; });
-    assert.deepEqual(dj, ['a', true, true]);
+    const dj = await page.evaluate(() => { const id = Object.keys(S.inv.weapons).find(k => S.inv.weapons[k].t); S.inv.weapons[id] = {...S.inv.weapons[id], t: 'staff', s: 0, r: 3, il: 20, lv: 0}; S.inv.equipped.weapon = id; const p = RogueUI._sheet(), g = ArenaEngine.gearFx({weapon: {t: 'staff', r: 3, gems: []}}, 0); return [g.face && g.face.k, p.baseDmg >= 20]; }); /* 12.102.0 : au Donjon (Arène), le Bâton donne une face Poison */
+    assert.deepEqual(dj, ['psn', true]);
     const loot = await page.evaluate(() => { const n0 = RuneliftV2.itemsOf(S).length; const a = Gear.dungeon({bossDown: true, tier: 3, stats: {wins: 9}}); const t = Gear.dungeon({bossDown: true, test: true, stats: {wins: 9}}); return [a.length >= 1, t.length, RuneliftV2.itemsOf(S).length - n0 === a.filter(x => x.id).length]; });
     assert.deepEqual(loot, [true, 0, true]);
     await page.evaluate(() => closeAll());

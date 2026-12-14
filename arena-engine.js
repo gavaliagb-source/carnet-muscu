@@ -155,6 +155,12 @@
     if (g.weapon && WFACE[g.weapon.t]) { const f = WFACE[g.weapon.t]; out.face = F(f.k, f.v + rb(g.weapon.r | 0)); (g.weapon.gems || []).forEach(x => { const id = GEM_RUNE[x && x.k]; if (id && !out.runes.includes(id)) out.runes.push(id); }); }
     if (g.armor) { const r = rb(g.armor.r | 0); if (g.armor.wt === 'h') out.shield = 2 + r; else if (g.armor.wt === 'm') out.shield = 1 + r; else out.rolls1 = 1 + r; }
     if (g.ring) out.hp = .01 * (Math.max(0, Math.min(4, g.ring.r | 0)) + 1);
+    /* 12.102.0 : bonus chiffrés de l'équipement, des enchantements, des talents de combat, du titre, du familier et de la bénédiction (RuneliftV2.gearFx + addFx), bornés.
+       Les ennemis ne les suivent pas : c'est de la vraie puissance en plus. dmg, crit, brk, first → Épées et Fauchages ; parry, shield0 → Boucliers ; heal → Soins ; poison, bleed → Poison ; pay → Or de fin de run. */
+    if (g.fx && typeof g.fx === 'object') { const x = g.fx, n = k => +x[k] || 0, cl = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) * 1000) / 1000;
+      out.hp = cl(n('hp'), -.3, .5); out.rolls1 = Math.max(-1, Math.min(3, out.rolls1 + Math.round(n('roll1'))));
+      out.mul = {atk: 1 + cl(n('dmg') + n('crit') * .5 + n('brk') * .1 + (x.first ? .03 : 0), -.3, .5), def: 1 + cl(n('parry') + n('shield0'), -.3, .6), heal: 1 + cl(n('heal'), -.3, .5), psn: 1 + cl((n('poison') + n('bleed')) / 100, 0, .5)};
+      out.pay = cl(n('pay'), 0, .5); }
     return out;
   }
   /* Runes disponibles dès la première run ; les autres se débloquent par les Exploits */
@@ -192,11 +198,23 @@
   const clone = x => JSON.parse(JSON.stringify(x));
   /* Tirage reproductible : l'état porte sa graine. */
   const rnd = s => { s.seed = (s.seed + 0x6D2B79F5) | 0; let t = s.seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  /* Nom et image de chaque ennemi (repris de l'ancien Donjon, 12.102.0) et nom des biomes */
+  const FOE_INFO = {loup: {name: ['Loup des cendres', 'Ash wolf'], art: 'mob_loup_c'}, araignee: {name: ['Araignée runique', 'Runic spider'], art: 'mob_araignee_c'}, spectre: {name: ['Spectre affamé', 'Starving specter'], art: 'mob_spectre_c'}, golem: {name: ['Golem de givre', 'Frost golem'], art: 'mob_golem_c'}, sentinelle: {name: ['Sentinelle de fer', 'Iron sentinel'], art: 'mob_sentinelle_c'}, revenant: {name: ['Revenant du Givre', 'Frost revenant'], art: 'enemy_givre_revenant_c'}, stalker: {name: ['Stalker Boréal', 'Boreal stalker'], art: 'enemy_givre_stalker_c'}, pyromancien: {name: ['Pyromancien de Cendre', 'Ash pyromancer'], art: 'enemy_forge_pyromancien_c'}, golem_laitier: {name: ['Golem de Laitier', 'Slag golem'], art: 'enemy_forge_golem_c'}, eclat: {name: ['Éclat Mnémonique', 'Mnemonic shard'], art: 'enemy_neant_eclat_c'}, acolyte: {name: ['Acolyte du Vide', 'Void acolyte'], art: 'enemy_neant_acolyte_c'}, chevalier: {name: ['Chevalier d’obsidienne', 'Obsidian knight'], art: 'elite_chevalier_c'}, hydre: {name: ['Hydre des brumes', 'Mist hydra'], art: 'elite_hydre_c'}, alchimiste: {name: ['Alchimiste fou', 'Mad alchemist'], art: 'elite_alchimiste_c'}, sentinelle_glace: {name: ['Sentinelle de Glace', 'Ice sentinel'], art: 'enemy_givre_sentinelle_c'}, forgeron: {name: ['Forgeron des Cendres', 'Ash smith'], art: 'enemy_forge_forgeron_c'}, medusa: {name: ['Méduse Pétrifiante', 'Petrifying Medusa'], art: 'boss_medusa_c'}, givrefer: {name: ['Seigneur Givre-Fer', 'Lord Frost-Iron'], art: 'boss_givrefer_c'}, devoreur: {name: ['Dévoreur de Runes', 'Rune devourer'], art: 'boss_devoreur_c'}, colosse: {name: ['Colosse de la Forge', 'Forge colossus'], art: 'boss_colosse_c'}, gardien_astral: {name: ['Gardien Astral', 'Astral guardian'], art: 'enemy_neant_gardien_c'}, blizzard: {name: ['Seigneur du Blizzard', 'Lord of the Blizzard'], art: 'boss_givre_blizzard_c'}, reine_givre: {name: ['Reine du Givre Éternel', 'Queen of Eternal Frost'], art: 'boss_givre_reine_c'}, ignis: {name: ['Maître-Fondeur Ignis', 'Master Smelter Ignis'], art: 'boss_forge_ignis_c'}, titan_enclume: {name: ['Titan de l’Enclume', 'Anvil titan'], art: 'boss_forge_titan_c'}, leviathan: {name: ['Léviathan du Vide', 'Void leviathan'], art: 'boss_neant_leviathan_c'}, archonte: {name: ['Archonte du Néant', 'Void archon'], art: 'boss_neant_archonte_c'}};
+  const BIOME_NAMES = {catacombes: ['Les Catacombes Runiques', 'The Runic Catacombs'], givre: ['La Crypte de Givre', 'The Frost Crypt'], forge: ['La Forge Abyssale', 'The Abyssal Forge'], neant: ['Le Sanctuaire du Néant', 'The Void Sanctuary']};
+  /* Fiche du héros (12.102.0, reprise de l'ancien Donjon) : PV selon le niveau et l'Endurance, dégâts de base selon l'arme et son attribut, Parade en part des PV */
+  function playerStats({level = 1, endurance = 0, weaponBonus = 0, power = 0, classKey = 'g', familiar = null, famPow = 1} = {}) {
+    const base = 100 + Math.max(1, +level || 1) * 4 + Math.max(0, +endurance || 0) * 2;
+    return {maxHp: base, baseDmg: 20 + Math.max(0, Math.min(15, Math.round((+weaponBonus || 0) * 40 + (+power || 0) * .2))), parry: Math.round(base * .13), classKey: TRAITS[classKey] ? classKey : 'g',
+      familiar: ['damage', 'heal', 'break'].includes(familiar) ? familiar : familiar === 'breakDmg' ? 'break' : null, famPow: Math.max(1, Math.min(2, +famPow || 1))};
+  }
+  /* Expédition de raid (12.102.0) : une run courte, 4 combats du Donjon puis le boss de raid seul. Le boss ne meurt pas : on compte les dégâts faits en RAID.turns tours. */
+  const RAID = {stages: 5, turns: 5, mark: .2};
+  const stagesOf = run => run && run.raid ? RAID.stages : STAGES;
   const pick = (s, n) => Math.min(n - 1, Math.floor(rnd(s) * n));
   const draw = (s, list, n) => { const pool = list.slice(), out = []; while (out.length < n && pool.length) out.push(pool.splice(pick(s, pool.length), 1)[0]); return out; };
 
   /* stats : {maxHp, baseDmg, parry, classKey, familiar: 'damage'|'heal'|'break'|null, famPow} tirés de la fiche du héros */
-  function newRun({stats, seed = 1, tier = 0, style = 'equilibre', unlocked = null, daily = null, gear = null, mastery = 0}) {
+  function newRun({stats, seed = 1, tier = 0, style = 'equilibre', unlocked = null, daily = null, gear = null, mastery = 0, raid = null, deck = null}) {
     const fam = stats.familiar && DICE['fam_' + stats.familiar] ? stats.familiar : null, clsKey = TRAITS[stats.classKey] ? stats.classKey : 'g', clsDie = 'cls_' + clsKey, gx = gearFx(daily ? null : gear, daily ? 0 : mastery);
     const unit = {atk: Math.max(1, Math.round(stats.baseDmg / 2)), def: Math.max(1, Math.round(stats.parry / 2)), heal: Math.max(1, Math.round(stats.maxHp * .05))};
     const hp = Math.round(stats.maxHp * (1 + gx.hp)), allies = [{id: 'hero', hp, maxHp: hp}];
@@ -208,7 +226,8 @@
     /* Maîtrise de classe : Aguerri (2) puis Maître (4) donnent chacun 1 point à la face la plus faible du dé de classe */
     for (const lv of [2, 4]) if (gx.mast >= lv) { const fs = dice[3].faces.filter(f => f.k !== 'blank'); if (fs.length) fs.reduce((a, f) => f.v < a.v ? f : a).v++; }
     const base = {seed: seed | 0}, biomes = draw(base, ['givre', 'forge', 'neant'], 3);
-    return {seed: base.seed, rid: base.seed, biomes, stage: 0, tier: Math.max(0, Math.min(TIERS.length - 1, tier | 0)), style: st, unlocked: unlocked ? unlocked.slice() : null, ...(daily ? {daily} : {}), cls: clsKey, baseHp: stats.maxHp, gx: {shield: gx.shield, rolls1: gx.rolls1, start: gx.runes.slice()}, unit, allies, dice, runes: gx.runes.filter(id => RUNES[id]), over: null, pending: null,
+    return {seed: base.seed, rid: base.seed, biomes, stage: 0, tier: raid ? 0 : Math.max(0, Math.min(TIERS.length - 1, tier | 0)), style: st, unlocked: unlocked ? unlocked.slice() : null, ...(daily ? {daily} : {}), cls: clsKey, baseHp: stats.maxHp, gx: {shield: gx.shield, rolls1: gx.rolls1, start: gx.runes.slice(), ...(gx.mul ? {mul: gx.mul} : {}), ...(gx.pay ? {pay: gx.pay} : {})}, unit, allies, dice, runes: [...new Set([...gx.runes, ...(raid && Array.isArray(deck) ? deck : [])])].filter(id => RUNES[id]), over: null, pending: null,
+      ...(raid ? {raid: {boss: FOES[raid.boss] ? raid.boss : 'colosse', relays: (raid.relays || []).filter(k => k === 'poi' || k === 'mar'), broken: !!raid.broken, weak: raid.weak === 'psn' ? 'psn' : 'hit'}} : {}),
       stats: {turns: 0, kills: 0, heals: 0, psnKills: 0, fullBlocks: 0, famKo: 0, maxPts: 0, maxKillsTurn: 0, allDice: 0, cleanFights: 0, eliteKills: 0, lowWins: 0, clutch: 0}};
   }
   const has = (c, id) => (c.runes || []).includes(id);
@@ -234,9 +253,10 @@
     if ((sword || f.k === 'all') && has(c, 'colere') && c.allies) { const h = ally(c, 'hero'); if (h && h.hp < h.maxHp / 2) v++; }
     return v;
   }
-  const amount = (c, f, d) => points(c, f, d) * (f.k === 'def' ? c.unit.def : f.k === 'heal' ? c.unit.heal : c.unit.atk);
+  const amount = (c, f, d) => { const k = f.k === 'def' ? 'def' : f.k === 'heal' ? 'heal' : 'atk', m = c.gx && c.gx.mul ? c.gx.mul[f.k === 'psn' ? 'psn' : k] || 1 : 1; return Math.round(points(c, f, d) * c.unit[k] * m); };
 
   function waveFor(run) {
+    if (run.raid && run.stage >= RAID.stages - 1) return [run.raid.boss];
     const plan = PLAN[run.stage % PLAN.length], used = [], B = BIOMES[biomeAt(run, run.stage)], home = B === BIOMES.catacombes;
     /* hors des Catacombes : 2 ennemis sur 3 sont du biome, 1 sur 3 vient des Catacombes ; les Élites du biome d'abord */
     const mobs = home ? B.mob : [...B.mob, ...B.mob, ...BIOMES.catacombes.mob.slice(0, 2)], elites = home ? B.elite : [...B.elite, ...BIOMES.catacombes.elite];
@@ -265,11 +285,13 @@
     c.stoneNext = 0;
   }
   function startFight(run) {
-    const r = {seed: run.seed, stage: run.stage, tier: run.tier, biomes: run.biomes}, ids = waveFor(r), plan = PLAN[run.stage % PLAN.length], sc = scaleAt(run.stage), tm = tierMods(run.tier);
+    const r = {seed: run.seed, stage: run.stage, tier: run.tier, biomes: run.biomes, raid: run.raid}, ids = waveFor(r), plan = PLAN[run.stage % PLAN.length], sc = scaleAt(run.stage), tm = tierMods(run.tier);
     const c = {seed: r.seed, stage: run.stage, biome: biomeAt(run, run.stage), tier: run.tier || 0, cls: run.cls || 'g', gx: run.gx || {}, druid: false, harvest: 0, boss: !!plan.boss, st: {hp0: run.allies[0].hp, lost: 0, heals: 0, psnKills: 0, fullBlocks: 0, famKo: 0, maxPts: 0, maxKillsTurn: 0, allDice: 0, eliteKills: 0, low: false}, ange: false, turn: 1, unit: run.unit, heroMax: run.baseHp || run.allies[0].maxHp, over: null, runes: run.runes.slice(), kills: 0, phenix: false, chill: 0, stoneNext: 0,
       allies: run.allies.map(a => ({...a, shield: 0, psn: 0, psnT: 0})), dice: clone(run.dice),
       foes: ids.map((id, n) => ({id, tier: FOES[id].tier, n, off: n, hp: Math.max(1, Math.round(FOES[id].hp * run.unit.atk * sc.hp * TUNE.hp * tm.hp * (FOES[id].tier === 'boss' ? tm.bossHp : 1) * (plan.small ? TUNE.small : 1))), guard: 0, psn: 0, pow: 1}))};
     c.foes.forEach(f => { f.maxHp = f.hp; });
+    /* Boss de raid : vie « infinie », dégâts comptés (hit = coups, psn = Poison) ; relais laissés par la guilde : Poison au départ, Marque = +20 % au premier tour */
+    if (run.raid && run.stage >= RAID.stages - 1) { const f = c.foes[0]; f.hp = f.maxHp = 1e7; f.raid = 1; c.boss = true; c.raid = {turns: RAID.turns, hit: 0, psn: 0, weak: run.raid.weak, broken: run.raid.broken, relays: run.raid.relays.slice(), mark: run.raid.relays.includes('mar')}; if (run.raid.relays.includes('poi')) f.psn = 2 * run.unit.atk; }
     startTurn(c, null);
     return c;
   }
@@ -283,7 +305,9 @@
   }
   function hurtFoe(c, ev, f, dmg, why, pierce) {
     if (f.hp <= 0) return;
+    if (f.raid && c.raid && c.raid.mark && c.turn === 1) dmg = Math.round(dmg * (1 + RAID.mark));
     const blocked = pierce ? 0 : Math.min(f.guard || 0, dmg), loss = Math.min(f.hp, dmg - blocked);
+    if (f.raid && c.raid) c.raid[why === 'psn' ? 'psn' : 'hit'] += loss;
     f.guard = (f.guard || 0) - blocked; f.hp -= loss;
     ev.push({t: 'foeHurt', n: f.n, loss, blocked, why, hp: f.hp});
     if (why === 'atk' || why === 'all') c.st.maxPts = Math.max(c.st.maxPts, Math.floor(dmg / c.unit.atk));
@@ -317,7 +341,7 @@
   }
   function enemyTurn(c, ev) {
     alive(c.foes).forEach(f => { if (f.psn > 0 && !c.over) hurtFoe(c, ev, f, f.psn, 'psn', true); });
-    if (has(c, 'usure')) alive(c.foes).forEach(f => hurtFoe(c, ev, f, Math.max(1, Math.round(f.maxHp * .04)), 'usure', true));
+    if (has(c, 'usure')) alive(c.foes).forEach(f => hurtFoe(c, ev, f, f.raid ? 2 * c.unit.atk : Math.max(1, Math.round(f.maxHp * .04)), 'usure', true));
     checkEnd(c, ev);
     if (!c.over) alive(c.allies).forEach(a => { if (a.psnT > 0 && a.psn > 0) { hurtAlly(c, ev, a, a.psn, -1, true); a.psnT--; if (a.psnT <= 0) a.psn = 0; } });
     checkEnd(c, ev);
@@ -386,6 +410,7 @@
     if (type === 'end') {
       if (c.phase === 'roll') toUse(c, ev);
       ev.push({t: 'end'}); enemyTurn(c, ev);
+      if (!c.over && c.raid && c.turn >= c.raid.turns) { c.over = 'time'; ev.push({t: 'time'}); }
       if (!c.over) { c.turn++; startTurn(c, ev); ev.push({t: 'turn', turn: c.turn}); }
       return {state: c, events: ev};
     }
@@ -400,7 +425,9 @@
     next.stats.turns += c.turn; next.stats.kills += c.kills || 0;
     { const S0 = next.stats, t0 = c.st || {}; ['heals', 'psnKills', 'fullBlocks', 'famKo', 'allDice', 'eliteKills'].forEach(k => { S0[k] = (S0[k] || 0) + (t0[k] || 0); }); S0.maxPts = Math.max(S0.maxPts || 0, t0.maxPts || 0); S0.maxKillsTurn = Math.max(S0.maxKillsTurn || 0, t0.maxKillsTurn || 0);
       if (c.over === 'win') { if (!t0.lost) S0.cleanFights = (S0.cleanFights || 0) + 1; if (t0.low) S0.lowWins = (S0.lowWins || 0) + 1; const h = c.allies[0]; if (h.hp <= h.maxHp * .1) S0.clutch = (S0.clutch || 0) + 1; } }
-    if (c.over !== 'win') { next.over = 'lose'; return next; }
+    /* Raid : le combat du boss finit toujours l'expédition (temps écoulé ou héros tombé) et ses dégâts comptent ; tomber avant le boss ne rapporte rien */
+    if (run.raid && c.raid) { next.over = 'raid'; next.raidOut = {hit: c.raid.hit, psn: c.raid.psn, weak: c.raid.weak, broken: c.raid.broken, left: [...(c.foes[0].psn > 0 ? ['poi'] : []), ...(c.over === 'time' ? ['mar'] : [])]}; return next; }
+    if (c.over !== 'win') { next.over = 'lose'; if (run.raid) next.raidOut = {hit: 0, psn: 0, weak: run.raid.weak, broken: run.raid.broken, left: []}; return next; }
     next.stage = run.stage + 1;
     /* 10e combat gagné : la run est gagnée. Le joueur peut continuer en Mode infini (endless). */
     if (next.stage === STAGES && !run.endless) { next.over = 'win'; return next; }
@@ -505,22 +532,22 @@
     if (!c.over) go({type: 'end'});
     return c;
   }
-  function botRun(stats, seed) {
-    let run = newRun({stats, seed}); const turns = [];
+  function botRun(stats, seed, opts) {
+    let run = newRun({stats, seed, ...(opts || {})}); const turns = [];
     while (!run.over) {
       let c = startFight(run), guard = 0;
       while (!c.over && guard++ < 80) c = botTurn(c);
       if (!c.over) c.over = 'lose';
-      turns.push(c.turn); run = finish(run, c);
+      turns.push(c.turn); run = finish(run, c); if (run.over === 'raid') break;
       if (run.pending && run.pending.type === 'rune') run = takeRune(run, pick(run, run.pending.offer.length));
       else if (run.pending) { /* une face : à la place d'une face vide, sinon de la plus faible du même genre */
         const f = run.pending.offer[0]; let best = null;
         run.dice.forEach((d, k) => d.faces.forEach((x, s) => { const score = x.k === 'blank' ? 100 + d.faces.filter(y => y.k === 'blank').length : x.k === f.k && x.v < f.v ? 10 - x.v : -1; if (score >= 0 && (!best || score > best.score)) best = {k, s, score}; }));
         run = best ? forge(run, 0, best.k, best.s) : forge(run, -1); }
     }
-    return {win: run.over === 'win', stage: run.stage, turns, hp: run.allies[0].hp, runes: run.runes};
+    return {win: run.over === 'win', stage: run.stage, turns, hp: run.allies[0].hp, runes: run.runes, raidOut: run.raidOut || null};
   }
-  const api = {BIOMES, ACT, biomeAt, TRAITS, WFACE, GEM_RUNE, gearFx, EXPLOITS, newMeta, cleanMeta, metaAfter, unlockedRunes, unlockedStyles, dailySeed, BASE_RUNES, STYLES, TIERS, tierMods, TUNE, ROLLS, STAGES, KINDS, DICE, FOES, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
+  const api = {FOE_INFO, BIOME_NAMES, playerStats, RAID, stagesOf, BIOMES, ACT, biomeAt, TRAITS, WFACE, GEM_RUNE, gearFx, EXPLOITS, newMeta, cleanMeta, metaAfter, unlockedRunes, unlockedStyles, dailySeed, BASE_RUNES, STYLES, TIERS, tierMods, TUNE, ROLLS, STAGES, KINDS, DICE, FOES, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ArenaEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

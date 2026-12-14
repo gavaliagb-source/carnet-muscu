@@ -1,5 +1,5 @@
 /* Runelift, Phases 5.1 et 5.2 : raid aux 5 dés (version 11 du raid). Règles pures, sans écran : testées dans tests/raid-dice.test.js.
-   Un assaut = 1 énergie = 3 tours du moteur du Donjon (RogueEngine) contre le boss de la semaine, avec la fiche du héros.
+   Une expédition = 1 énergie = 4 combats du Donjon puis le boss de la semaine, jouée dans l'Arène (arena-engine.js, 12.102.0).
    Le combat se joue sur le téléphone avec un hasard fixé (semaine + joueur + numéro d'assaut) ; seul le total des dégâts est envoyé,
    en une transaction sur guilds/{gid}/raid11/{semaine} (règles Firestore : raid11Write). Sans guilde : le même raid, gardé sur le téléphone. */
 (function (root, factory) {
@@ -7,7 +7,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.RaidDice = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-  const V = 11, DOC = 'raid11', TURNS = 3, FLOOR = 6;
+  const V = 11, DOC = 'raid11';
   /* Plafond de dégâts d'un assaut (le même dans firestore.rules) : au-delà du maximum observé en simulation (≈ 2 400 au niveau 50, Légendaire) */
   const ASSAULT_CAP = 4000;
   /* PV du boss : 5 000 par membre (un membre actif fait ≈ 8 assauts de ≈ 850 par semaine) */
@@ -53,7 +53,6 @@
   /* Posture gagnée par un assaut (0 si le boss est déjà brisé) ; mul = bonus du Monument de guilde (+15 % au palier 4) */
   const postureGain = (dmg, left, mul = 0) => Math.min(PO_CAP, Math.round(Math.min(PO_BASE, 10 + int(dmg) / 80 + 6 * int(left)) * (1 + Math.max(0, +mul || 0))));
   /* Statuts encore sur le boss à la fin d'un assaut */
-  const leftOf = c => c && c.enemy ? RELAYS.filter(k => k === 'poi' ? c.enemy.poison > 0 : k === 'ble' ? c.enemy.bleed > 0 : c.enemy.marked > 0) : [];
   const isState = st => obj(st) && st.v === V && typeof st.wk === 'string' && obj(st.p) && st.mx > 0;
   /* Applique un assaut : seul l'auteur change, a + 1, d + dégâts (bornés), PV du boss diminués d'autant */
   /* x = {gain : Posture, left : statuts laissés} ; bt et rl[k].t = now (l'heure du serveur dans Firestore) */
@@ -87,41 +86,16 @@
   /* Classement des participants */
   const rows = st => isState(st) ? Object.entries(st.p).map(([uid, x]) => ({uid, n: x.n, d: int(x.d), a: int(x.a)})).sort((a, b) => b.d - a.d) : [];
   const share = (st, uid) => { const L = rows(st), tot = L.reduce((a, x) => a + x.d, 0), me = L.find(x => x.uid === uid); return me && tot ? me.d / tot : 0; };
-  /* Combat d'un assaut : une run d'un seul combat, sans Runes ni reliques, avec la fiche du héros ; le boss a des PV « infinis » */
-  /* Relais au départ : Poison, Saignement (selon la force du héros) ou Marque (+20 % au premier tour) */
-  function start(E, player, {week, uid, n, boss, relays: rl = [], broken: brk = false}) {
-    const run = E.newRun({seed: seed(week, uid, n), player, biome: 'catacombes'});
-    const c = E.startCombat(run, ENEMY[int(boss) % ENEMY.length], FLOOR, {});
-    c.enemy.hp = c.enemy.maxHp = 1e7; c.raid11 = {week, n, turns: TURNS, broken: !!brk, relays: rl.filter(k => RELAYS.includes(k))};
-    const base = Math.max(4, +(c.player && c.player.baseDmg) || 10);
-    if (rl.includes('poi')) c.enemy.poison = (c.enemy.poison || 0) + Math.round(base * .4);
-    if (rl.includes('ble')) c.enemy.bleed = (c.enemy.bleed || 0) + Math.round(base * .5);
-    if (rl.includes('mar')) c.enemy.marked = Math.max(c.enemy.marked || 0, .2);
-    return {run, combat: c};
-  }
-  const over = c => !!c && (!!c.over || c.turn > ((c.raid11 && c.raid11.turns) || TURNS));
-  /* Expédition de raid (12.55.0) : deck de Runes choisi (4 au plus), 4 vagues de plus en plus fortes avec une récompense entre chacune, puis le boss (3 tours).
-     Seuls les dégâts faits au boss partent dans le document du raid (mêmes règles Firestore). Les faiblesses du boss changent chaque semaine. */
-  const DECK_MAX = 4, WAVES = [{f: 2, t: 'mob'}, {f: 4, t: 'mob'}, {f: 6, t: 'mob'}, {f: 8, t: 'elite'}];
-  const MOBS = ['loup', 'golem', 'araignee', 'sentinelle', 'spectre', 'revenant', 'stalker', 'pyromancien', 'golem_laitier'], ELITES = ['chevalier', 'hydre', 'alchimiste', 'sentinelle_glace'];
-  const waveFoe = (week, uid, n, i) => { const w = WAVES[i], L = w.t === 'elite' ? ELITES : MOBS; return L[seed(week, uid + '|w' + i, n) % L.length]; };
-  /* Faiblesse de la semaine : Saignement (dégâts de saignement × 1,6, coups directs × 0,8) ou Coups (coups directs × 1,25, saignement × 0,7) */
+  /* Expédition de raid (12.102.0) : elle se joue dans l'Arène (arena-engine.js, run.raid) : 4 combats du Donjon puis le boss de raid.
+     Ici seulement ce qui touche le document partagé : deck de départ, faiblesse de la semaine, dégâts comptés. */
+  const DECK_MAX = 4;
+  /* Faiblesse de la semaine : Poison ('ble', nom gardé de l'ancien Saignement : dégâts de Poison × 1,6, coups × 0,8) ou Coups ('hit' : coups × 1,25, Poison × 0,7) */
   const WEAK = {ble: {ble: 1.6, hit: .8}, hit: {ble: .7, hit: 1.25}};
   const weakOf = week => seed(week, 'boss', 0) % 2 ? 'ble' : 'hit';
-  function waveStart(E, run, {week, uid, n, i}) {
-    const w = WAVES[i], c = E.startCombat(run, waveFoe(week, uid, n, i), w.f, {});
-    c.raid11 = {week, n, wave: i + 1, turns: 99}; return c;
+  /* Dégâts d'une expédition, d'après ce que l'Arène rend (hit = coups, psn = Poison, weak = 'psn' ou 'hit', broken) : faiblesse, plafond, × 1,5 si le boss était brisé au départ */
+  function total(out) {
+    if (!obj(out)) return 0; const W = WEAK[out.weak === 'psn' ? 'ble' : 'hit'], raw = Math.min(ASSAULT_CAP, Math.max(0, Math.round(int(out.hit) * W.hit + int(out.psn) * W.ble)));
+    return out.broken ? Math.min(BROKEN_CAP, Math.round(raw * BREAK_MUL)) : raw;
   }
-  function bossStart(E, run, {week, n, boss, relays: rl = [], broken: brk = false}) {
-    const c = E.startCombat(run, ENEMY[int(boss) % ENEMY.length], FLOOR, {});
-    c.enemy.hp = c.enemy.maxHp = 1e7; c.raid11 = {week, n, boss: 1, turns: TURNS, broken: !!brk, relays: rl.filter(k => RELAYS.includes(k)), weak: weakOf(week)};
-    const base = Math.max(4, +(c.player && c.player.baseDmg) || 10);
-    if (rl.includes('poi')) c.enemy.poison = (c.enemy.poison || 0) + Math.round(base * .4);
-    if (rl.includes('ble')) c.enemy.bleed = (c.enemy.bleed || 0) + Math.round(base * .5);
-    if (rl.includes('mar')) c.enemy.marked = Math.max(c.enemy.marked || 0, .2);
-    return c;
-  }
-  /* Dégâts d'un assaut : × 1,5 si le boss était brisé au départ, puis plafond */
-  const damage = c => { if (!c || (c.raid11 && c.raid11.wave)) return 0; let raw0 = Math.max(0, c.enemy.maxHp - Math.max(0, c.enemy.hp)); const W = c.raid11 && WEAK[c.raid11.weak], st = c.stats || {}; if (W) raw0 += (+st.bleedDmg || 0) * (W.ble - 1) + Math.max(0, raw0 - (+st.bleedDmg || 0)) * (W.hit - 1); const raw = Math.min(ASSAULT_CAP, Math.max(0, Math.round(raw0))); return c.raid11 && c.raid11.broken ? Math.min(BROKEN_CAP, Math.round(raw * BREAK_MUL)) : raw; };
-  return {DECK_MAX, WAVES, waveFoe, WEAK, weakOf, waveStart, bossStart, CARDIO_MIN, PO_MAX, PO_CAP, BREAK_MS, BREAK_MUL, BROKEN_CAP, RELAY_MS, RELAYS, broken, brokenLeft, relays, capFor, postureGain, leftOf, V, DOC, TURNS, FLOOR, ASSAULT_CAP, HP_PER, HP_MIN, HP_MAX, ENEMY, STOCK, ASSAULTS_MAX, energyOf, energy, seed, hpFor, empty, isState, apply, validStep, done, rows, share, start, over, damage};
+  return {DECK_MAX, WEAK, weakOf, total, CARDIO_MIN, PO_MAX, PO_CAP, BREAK_MS, BREAK_MUL, BROKEN_CAP, RELAY_MS, RELAYS, broken, brokenLeft, relays, capFor, postureGain, V, DOC, ASSAULT_CAP, HP_PER, HP_MIN, HP_MAX, ENEMY, STOCK, ASSAULTS_MAX, energyOf, energy, seed, hpFor, empty, isState, apply, validStep, done, rows, share};
 });

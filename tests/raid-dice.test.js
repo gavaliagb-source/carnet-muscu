@@ -4,7 +4,6 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const RD = require('../raid-dice.js');
-const E = require('../rogue-engine.js');
 
 test('énergie par séance : 0, 1, 2 ou 3', () => {
   assert.strictEqual(RD.energyOf({sets: 2, min: 60}), 0);
@@ -41,23 +40,6 @@ test('apply : dégâts plafonnés, PV jamais négatifs, un seul membre change', 
   assert.ok(RD.done(b));
   assert.deepStrictEqual(RD.rows(b).map(x => x.uid), ['u1', 'u2']);
   assert.ok(Math.abs(RD.share(b, 'u1') - .8) < 1e-9);
-});
-
-test('assaut : 3 tours joués avec le moteur du Donjon, dégâts mesurés', () => {
-  const player = {...E.playerStats({level: 10, endurance: 10, critChance: 0, classKey: 'ms', weapon: 'n'}), baseDmg: 22, parry: 26};
-  let {combat: c} = RD.start(E, player, {week: '2026-12-07', uid: 'u1', n: 1, boss: 0});
-  const Sim = require('../scripts/rogue-sim.js');
-  assert.ok(c.raid11);
-  assert.strictEqual(c.enemy.maxHp, c.enemy.hp);
-  let guard = 0;
-  while (!RD.over(c) && guard++ < 200) {
-    const t = c.turn; c = Sim.playTurn(c);
-    if (c.turn === t && !c.over) c = E.act(c, {type: 'endTurn'}).state;
-  }
-  assert.ok(RD.over(c));
-  const d = RD.damage(c);
-  assert.ok(d > 0 && d <= RD.ASSAULT_CAP, String(d));
-  assert.ok(c.raid11 && c.raid11.week === '2026-12-07');
 });
 
 test('même semaine, même joueur, même numéro : même hasard', () => {
@@ -119,17 +101,6 @@ test('Relais : un par sorte, 6 h, seul l’auteur pose le sien', () => {
   assert.ok(!RD.validStep(st, gone, 'u2'), 'un relais ne disparaît pas');
 });
 
-test('assaut avec relais et boss brisé : statuts au départ, dégâts × 1,5', () => {
-  const player = {...E.playerStats({level: 10, endurance: 10, critChance: 0, classKey: 'ms', weapon: 'n'}), baseDmg: 22, parry: 26};
-  const {combat: c} = RD.start(E, player, {week: '2026-12-07', uid: 'u1', n: 1, boss: 2, relays: ['poi', 'ble', 'mar'], broken: true});
-  assert.ok(c.enemy.poison > 0 && c.enemy.bleed > 0 && c.enemy.marked > 0);
-  assert.deepStrictEqual(RD.leftOf(c), ['poi', 'ble', 'mar']);
-  c.enemy.hp = c.enemy.maxHp - 1000;
-  assert.strictEqual(RD.damage(c), 1500);
-  c.enemy.hp = c.enemy.maxHp - 5000;
-  assert.strictEqual(RD.damage(c), 6000);
-});
-
 test('firestore.rules : Posture et relais contrôlés', () => {
   const r = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
   assert.match(r, /n\.po >= 0 && n\.po < 100/);
@@ -148,14 +119,23 @@ test('12.37.1 : le cardio seul donne de l’énergie (1 dès 20 min, 2 dès 45 m
 });
 
 /* 12.55.0 : Expédition de raid */
-test('expédition : vagues, faiblesse de la semaine, dégâts du boss seulement', () => {
-  assert.equal(RD.WAVES.length, 4);
-  assert.equal(RD.waveFoe('2026-W50', 'u', 1, 0), RD.waveFoe('2026-W50', 'u', 1, 0), 'même ennemi pour le même assaut');
+const A = require('../arena-engine.js');
+test('12.102.0 : expédition dans l’Arène, 4 combats puis le boss de raid, dégâts comptés', () => {
   assert.ok(['ble', 'hit'].includes(RD.weakOf('2026-W50')));
-  const wave = {enemy: {maxHp: 100, hp: 0}, raid11: {wave: 2}, stats: {}};
-  assert.equal(RD.damage(wave), 0, 'une vague ne compte pas pour la guilde');
-  const boss = w => ({enemy: {maxHp: 1e7, hp: 1e7 - 1000}, raid11: {boss: 1, weak: w}, stats: {bleedDmg: 400}});
-  assert.equal(RD.damage(boss('ble')), Math.round(1000 + 400 * .6 - 600 * .2), 'faible au Saignement');
-  assert.equal(RD.damage(boss('hit')), Math.round(1000 - 400 * .3 + 600 * .25), 'faible aux coups');
-  assert.ok(RD.over({turn: 5, raid11: {wave: 1, turns: 99}}) === false && RD.over({turn: 4, raid11: {boss: 1, turns: 3}}));
+  assert.equal(RD.total({hit: 600, psn: 400, weak: 'psn'}), Math.round(600 * .8 + 400 * 1.6), 'faible au Poison');
+  assert.equal(RD.total({hit: 600, psn: 400, weak: 'hit'}), Math.round(600 * 1.25 + 400 * .7), 'faible aux coups');
+  assert.equal(RD.total({hit: 99999, psn: 0, weak: 'hit'}), RD.ASSAULT_CAP); assert.equal(RD.total({hit: 99999, psn: 0, weak: 'hit', broken: true}), RD.BROKEN_CAP);
+  assert.equal(RD.total({hit: 1000, psn: 0, weak: 'hit', broken: true}), Math.round(1250 * RD.BREAK_MUL)); assert.equal(RD.total(null), 0);
+  const st = A.playerStats({level: 20, endurance: 10, weaponBonus: .2, power: 30, familiar: 'damage', famPow: 1.3});
+  let run = A.newRun({stats: st, seed: 77, raid: {boss: 'colosse', relays: ['poi', 'mar', 'ble'], broken: true, weak: 'psn'}, deck: ['tranchant', 'garde', 'nimporte'], tier: 7});
+  assert.deepEqual([run.tier, run.raid.relays, run.runes, A.stagesOf(run)], [0, ['poi', 'mar'], ['tranchant', 'garde'], 5]);
+  /* tomber avant le boss : rien */
+  { const c = A.startFight(run); c.over = 'lose'; const end = A.finish(run, c); assert.deepEqual([end.over, end.raidOut.hit + end.raidOut.psn], ['lose', 0]); }
+  /* les 4 combats se gagnent comme au Donjon, avec une récompense après chacun */
+  for (let k = 0; k < 4; k++) { const c = A.startFight(run); assert.ok(!c.raid && c.foes.length >= 2); c.over = 'win'; run = A.finish(run, c); assert.ok(run.pending && !run.over); run = run.pending.type === 'rune' ? A.takeRune(run, 0) : A.forge(run, -1); }
+  let c = A.startFight(run); assert.deepEqual([c.foes.length, c.foes[0].id, c.raid.turns, c.foes[0].psn > 0, c.raid.mark], [1, 'colosse', A.RAID.turns, true, true]);
+  for (let n = 0; n < A.RAID.turns && !c.over; n++) c = A.botTurn(c);
+  assert.ok(c.over === 'time' || c.over === 'lose'); assert.ok(c.raid.hit > 0 && c.raid.psn > 0, 'coups et Poison comptés à part');
+  const end = A.finish(run, c); assert.equal(end.over, 'raid'); assert.deepEqual([end.raidOut.hit, end.raidOut.psn, end.raidOut.broken, end.raidOut.weak], [c.raid.hit, c.raid.psn, true, 'psn']);
+  assert.ok(end.raidOut.left.every(k => RD.RELAYS.includes(k)) && RD.total(end.raidOut) > 0 && RD.total(end.raidOut) <= RD.BROKEN_CAP);
 });

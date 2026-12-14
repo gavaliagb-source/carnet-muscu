@@ -2,8 +2,9 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
 
-/* Phase 5.1 : raid aux 5 dés. Énergie tirée des séances, assaut de 3 tours dans l'écran du Donjon,
-   run du Donjon rendue intacte, dégâts envoyés (seul : sur le téléphone ; guilde : transaction Firestore simulée). */
+/* Raid de guilde. Énergie tirée des séances ; depuis 12.102.0 l'expédition se joue dans l'Arène (4 combats du Donjon puis le boss de raid),
+   sans toucher à la run du Donjon en cours ; dégâts envoyés par une transaction Firestore simulée. */
+const RD_BOSS = (() => { const RD = require('../raid-dice.js'); return RD.ENEMY; })();
 async function main() {
   const browser = await chromium.launch({headless: true});
   try {
@@ -18,7 +19,7 @@ async function main() {
       localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, game: true, lang: 'fr', seenVer: version, obAsk: true, tour: {main: 1, wo: 1, guild: 1}, name: 'Test'}}));
     }, APP_VERSION);
     await page.goto(process.argv[2] || 'http://localhost:8770/');
-    await page.waitForFunction(() => typeof RogueUI === 'object' && typeof raid11Card === 'function');
+    await page.waitForFunction(() => typeof RogueUI === 'object' && typeof ArenaUI === 'object' && typeof raid11Card === 'function');
     await page.evaluate(() => {
       try { obClose(); } catch (e) {} closeAll();
       const day = 864e5, sets = n => Array.from({length: n}, () => ({w: 60, r: 8, done: true}));
@@ -27,7 +28,8 @@ async function main() {
       S.history.push({id: 'a', routineName: 'A', date: new Date(Date.now() - 2 * day).toISOString(), duration: 20, exercises: [{name: 'Squat', sets: sets(4)}]});
       S.history.push({id: 'b', routineName: 'B', date: new Date(Date.now() - 1 * day).toISOString(), duration: 20, exercises: [{name: 'Squat', sets: sets(4)}, {name: 'Leg Press', sets: sets(10)}]});
       prcMemo = null;
-      S.rogue = S.rogue || {}; S.rogue.run = {...RogueEngine.newRun({seed: 5, player: RogueUI._sheet()}), marker: 'donjon'}; S.rogue.combat = null;
+      /* une run du Donjon en cours sur cet appareil : l'expédition ne doit pas y toucher */
+      localStorage.setItem('runelift-arena', JSON.stringify({run: {...ArenaEngine.newRun({stats: RogueUI._sheet(), seed: 5}), marker: 'donjon'}, c: null, screen: 'combat'}));
       /* 12.55.0 : le raid se joue en guilde ; Firestore simulé */
       const store = window.raidStore = {};
       const ref = p => ({path: p, collection: n => ({doc: d => ref(p + '/' + n + '/' + d)}), get: async () => ({exists: !!store[p], data: () => store[p]}), onSnapshot: () => () => {}});
@@ -45,42 +47,45 @@ async function main() {
     assert.equal(await page.locator('#app .r11dots i.on').count(), en0);
     assert.match(await page.locator('#app .r11hp').innerText(), /10\s?000/, 'guilde de 2 : 10 000 PV');
 
-    /* Expédition : deck de Runes, puis 4 vagues et le boss */
+    /* Expédition : deck de Runes, puis 4 combats et le boss */
     await page.click('#app [data-act="r11-go"]');
     await page.waitForSelector('.modal .r11dk');
     await page.locator('.modal [data-act="r11-rune"]').first().click();
     assert.equal(await page.evaluate(() => S.r11.deck.length), 1, '1 Rune dans le deck');
     await page.click('.modal [data-act="r11-start"]');
-    await page.waitForSelector('#rogue .dnjtop');
+    await page.waitForSelector('#arena .ar-top');
+    const bossId = RD_BOSS[await page.evaluate(() => raBossIdx(wkKey(new Date()))) % RD_BOSS.length];
     assert.equal(await page.evaluate(() => r11Energy().stock), en0 - 1, '1 énergie dépensée');
-    assert.match(await page.locator('#rogue .dnjtop').innerText(), /Expédition · Vague 1\/4/);
-    assert.equal(await page.evaluate(() => S.rogue.raidStash.run.marker), 'donjon', 'la run du Donjon est mise de côté');
-    for (let w = 1; w <= 4; w++) {
-      /* vague gagnée vite : l'ennemi n'a plus qu'1 PV */
-      for (let k = 0; k < 30 && await page.evaluate(w => { const c = S.rogue.combat; return !!(c && c.raid11 && c.raid11.wave === w); }, w); k++) {
-        await page.evaluate(() => { const c = S.rogue.combat; if (!c || !c.raid11 || c.over) return; c.enemy.hp = 1; c.enemy.guard = 0; RogueUI._act({type: c.hand && c.hand.length ? 'volley' : 'endTurn'}); });
-        await page.waitForTimeout(300);
-      }
-      await page.waitForSelector('.modal .r11rw', {timeout: 15000});
-      await page.click('.modal [data-act="r11-pick"][data-k="heal"]');
-      await page.waitForTimeout(500);
+    assert.match(await page.locator('#arena .ar-top').innerText(), /Vague 1\/4/);
+    assert.deepEqual(await page.evaluate(() => { const s = ArenaUI._state(); return [ArenaUI.raidOn(), RogueUI.raidOn(), s.run.runes.length, s.run.raid.boss, document.querySelectorAll('#arena .ar-lad i').length, ArenaUI.raidKept() === S.r11.ex.wk + '|' + S.r11.ex.n]; }), [true, true, 1, bossId, 5, true]);
+    /* fermée en route : l'expédition attend, la carte du raid propose de la reprendre */
+    await page.evaluate(() => { ArenaUI.close(); RC = {}; render(); });
+    assert.deepEqual(await page.evaluate(() => [!!S.r11.ex, !!(S.r11.pend && S.r11.pend.live), /Reprendre l’expédition/.test(document.querySelector('#app [data-act="r11-go"]').textContent)]), [true, true, true]);
+    await page.click('#app [data-act="r11-go"]'); await page.waitForSelector('#arena .ar-top');
+    /* les 4 combats gagnés (par les règles), puis le boss joué à l'écran */
+    await page.evaluate(() => { const A = ArenaEngine; let run = ArenaUI._state().run; for (let k = 0; k < 4; k++) { const c = A.startFight(run); c.over = 'win'; run = A.finish(run, c); run = run.pending.type === 'rune' ? A.takeRune(run, 0) : A.forge(run, -1); } ArenaUI._set(run); });
+    assert.match(await page.locator('#arena .ar-top').innerText(), /Boss de raid · Tour 1\/5/);
+    assert.deepEqual(await page.evaluate(() => { const f = document.querySelector('#arena .ar-foe'); return [document.querySelectorAll('#arena .ar-foe').length, /boss\/rc\d\.webp/.test(f.querySelector('img').getAttribute('src')), /Dégâts : 0/.test(f.textContent)]; }), [1, true, true]);
+    for (let k = 0; k < 40 && await page.evaluate(() => ArenaUI._state().screen === 'combat'); k++) {
+      await page.evaluate(async () => { const A = ArenaEngine, wait = ms => new Promise(r => setTimeout(r, ms)); if (document.querySelector('#arena.busy')) return; const s = ArenaUI._state(), c = s.c; if (!c || c.over) return;
+        if (c.phase === 'roll') { document.querySelector('#arena [data-ar="done"]').click(); return; }
+        const k = c.dice.findIndex((d, n) => A.targets(c, n).length); if (k < 0) { const b = document.querySelector('#arena [data-ar="end"]'); b.click(); await wait(60); const b2 = document.querySelector('#arena [data-ar="end"]'); if (b2 && /Confirm/.test(b2.textContent)) b2.click(); return; }
+        if (ArenaUI._state().sel !== k) document.querySelectorAll('#arena .ar-die')[k].click(); await wait(40); const t = document.querySelector('#arena .can'); if (t) t.click(); });
+      await page.waitForTimeout(350);
     }
-    await page.waitForFunction(() => S.rogue.combat && S.rogue.combat.raid11 && S.rogue.combat.raid11.boss, null, {timeout: 10000});
-    assert.match(await page.locator('#rogue .dnjtop').innerText(), /Boss de raid · Tour 1\/3/);
-    for (let k = 0; k < 40 && await page.evaluate(() => !!(S.rogue.combat && S.rogue.combat.raid11)); k++) {
-      await page.evaluate(() => { const c = S.rogue.combat; if (!c || !c.raid11) return; if (c.over || c.turn > 3) return; c.enemy.guard = 0; /* 12.78.0 : la Garde du boss ne doit pas décider du test (mains tirées au hasard) */ RogueUI._act({type: c.hand && c.hand.length ? 'volley' : 'endTurn'}); });
-      await page.waitForTimeout(250);
-      await page.evaluate(() => { const c = S.rogue.combat; if (c && c.raid11 && !c.over && c.turn <= 3 && !document.querySelector('#rogue.busy')) RogueUI._act({type: 'endTurn'}); });
-      await page.waitForTimeout(250);
-    }
-    await page.waitForFunction(() => !(S.rogue.combat && S.rogue.combat.raid11), null, {timeout: 15000});
+    await page.waitForFunction(() => ArenaUI._state().screen === 'end', null, {timeout: 15000});
     await page.waitForFunction(() => !S.r11.pend, null, {timeout: 10000});
-    assert.equal(await page.evaluate(() => S.rogue.run && S.rogue.run.marker), 'donjon', 'la run du Donjon est rendue');
-    assert.equal(await page.evaluate(() => !!S.rogue.raidStash), false);
+    const fin = await page.evaluate(() => { const r = ArenaUI._state().run; return {over: r.over, dmg: r.raidDmg, sent: r.raidSent, txt: document.querySelector('#arena .ar-end').textContent, kept: ArenaUI.raidKept(), don: JSON.parse(localStorage.getItem('runelift-arena')).run.marker, meta: (S.arena && S.arena.runs) || 0}; });
+    assert.deepEqual([fin.over, fin.sent, fin.kept, fin.don, fin.meta], ['raid', 1, '', 'donjon', 0], 'expédition finie, run du Donjon intacte, pas comptée comme une run');
+    assert.ok(fin.dmg > 0 && fin.txt.includes(String(fin.dmg)), 'dégâts affichés : ' + fin.dmg);
+    await page.click('#arena [data-ar="close"]');
     assert.equal(await page.evaluate(() => !!S.r11.ex), false, 'expédition finie');
     const g1 = await page.evaluate(() => window.raidStore['guilds/G1/raid11/' + wkKey(new Date())]);
     assert.ok(g1 && g1.p.uid1 && g1.p.uid1.a === 1, 'expédition enregistrée');
-    assert.ok(g1.p.uid1.d > 0 && g1.hp === g1.mx - g1.p.uid1.d, 'dégâts retirés des PV : ' + g1.p.uid1.d);
+    assert.ok(g1.p.uid1.d === fin.dmg && g1.hp === g1.mx - g1.p.uid1.d, 'dégâts retirés des PV : ' + g1.p.uid1.d);
+    /* une expédition perdue sur un autre appareil : close sans dégâts à la prochaine ouverture du raid */
+    const lost = await page.evaluate(async () => { const wk = wkKey(new Date()); S.r11.ex = {wk, n: 7, t: Date.now() - 60000}; S.r11.pend = {wk, dmg: 0, t: Date.now(), live: 1}; r11Resume(); await new Promise(r => setTimeout(r, 200)); return [!!S.r11.ex, !!S.r11.pend, window.raidStore['guilds/G1/raid11/' + wk].p.uid1.a]; });
+    assert.deepEqual(lost, [false, false, 2]);
 
     /* Boss vaincu : butin une seule fois */
     const before = await page.evaluate(() => ({core: S.mats.raidCore || 0, soul: S.mats.soulStone || 0, gold: S.gold}));
@@ -137,9 +142,10 @@ async function main() {
     await page.waitForSelector('#app .r11po.brk');
     assert.match(await page.locator('#app .r11po').innerText(), /brisé/);
     assert.equal(await page.locator('#app .r11rl').count(), 2, '2 relais affichés');
-    /* l'assaut suivant part brisé, avec les relais */
-    const c2 = await page.evaluate(() => { const st = r11State(wkKey(new Date())); const {combat} = RaidDice.start(RogueEngine, RogueUI._sheet(), {week: st.wk, uid: 'uid1', n: 9, boss: st.b, relays: RaidDice.relays(st), broken: RaidDice.broken(st)}); return {brk: combat.raid11.broken, poi: combat.enemy.poison, ble: combat.enemy.bleed}; });
-    assert.ok(c2.brk && c2.poi > 0 && c2.ble > 0);
+    /* l'expédition suivante part brisée, avec les relais connus de l'Arène (Poison, Marque ; l'ancien Saignement est ignoré) */
+    const c2 = await page.evaluate(() => { let got = null; const orig = ArenaUI.raidOpen; ArenaUI.raidOpen = o => { got = o; }; S.r11.ex = {wk: wkKey(new Date()), n: 9, t: Date.now()}; r11Next(); ArenaUI.raidOpen = orig; delete S.r11.ex;
+      const run = ArenaEngine.newRun({stats: RogueUI._sheet(), seed: got.seed, raid: got, deck: got.deck}); return {brk: got.broken, rl: got.relays.slice().sort(), run: run.raid}; });
+    assert.deepEqual([c2.brk, c2.rl, c2.run.broken, c2.run.relays], [true, ['ble', 'poi'], true, ['poi']]);
 
     /* 5.2 : consommables de l'ancien raid remboursés, retirés du sac et du marchand */
     const tac = await page.evaluate(() => { S.inv.oil = 2; S.inv.horn = 1; const g0 = S.gold; S.r11.tac = 0; raidTacRefund(); raidTacRefund();
@@ -156,7 +162,7 @@ async function main() {
     assert.equal(cardio.n, 1);
     assert.equal(cardio.e, 1);
     assert.deepEqual(errors, []);
-    console.log('Raid · énergie, expédition (deck, 4 vagues, boss), run du Donjon rendue, dégâts, butin unique, transaction de guilde, Posture brisée, relais, consommables retirés');
+    console.log('Raid · énergie, expédition dans l’Arène (deck, 4 combats, boss), run du Donjon intacte, dégâts, butin unique, transaction de guilde, Posture brisée, relais, consommables retirés');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

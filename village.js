@@ -127,7 +127,7 @@ const Village = (() => {
     try {
       if (demoOn() || typeof RogueUI !== 'object' || !RogueUI.status) return '';
       const d = RogueUI.status(), go = !d.lock && (d.run || d.keys > 0);
-      const sub = d.lock ? T(`Niveau ${d.lock}`, `Level ${d.lock}`) : d.run ? T(`Reprendre · étage ${d.run}`, `Resume · floor ${d.run}`) : d.keys ? T(`${d.keys} Clé${d.keys > 1 ? 's' : ''}`, `${d.keys} Key${d.keys === 1 ? '' : 's'}`) : T('1 Clé par séance', '1 Key per workout');
+      const sub = d.lock ? T(`Niveau ${d.lock}`, `Level ${d.lock}`) : d.run ? T(`Reprendre · combat ${d.run}`, `Resume · fight ${d.run}`) : d.keys ? T(`${d.keys} Clé${d.keys > 1 ? 's' : ''}`, `${d.keys} Key${d.keys === 1 ? '' : 's'}`) : T('1 Clé par séance', '1 Key per workout');
       return `<button class="vlplay${go ? ' go' : ''}" data-act="rogue" aria-label="${T('Donjon', 'Dungeon')}, ${sub}">${ic(d.lock ? 'lock' : 'swords', 22)}<span><b>${T('Donjon', 'Dungeon')}</b><small>${sub}</small></span></button>`;
     } catch (e) { return ''; }
   }

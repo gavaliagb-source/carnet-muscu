@@ -1,4 +1,4 @@
-/* Arène (mode test) : écran du nouveau combat. Règles dans arena-engine.js.
+/* Arène : le Donjon de Runelift depuis 12.102.0 (ancien mode test) : écran du nouveau combat. Règles dans arena-engine.js.
    12.91.0 : run de 10 combats, Runes, récompenses, pouvoirs des ennemis, reprise d'une run en cours.
    Ouverte depuis le hall du Donjon quand le mode test est actif. Rien n'entre dans S : la run en cours est gardée à part
    (localStorage, clé runelift-arena), elle ne part pas dans la sauvegarde et ne paie rien. */
@@ -21,6 +21,7 @@ const ArenaUI = (() => {
     check: '<path d="M20 6 9 17l-5-5"/>',
     lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     right: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
     help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
     star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
     up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
@@ -34,7 +35,7 @@ const ArenaUI = (() => {
   const DIR = 'assets/dungeon/', KEY = 'runelift-arena';
   let el = null, run = null, c = null, sel = -1, undo = [], busy = false, screen = 'intro', confirmEnd = false, forgePick = -1, pop = null, pickTier = null, pickStyle = 'equilibre', news = [], sage = false;
 
-  const stats = () => { try { return RogueEngine.playerStats(RogueUI._sheet()); } catch (e) { return {maxHp: 200, baseDmg: 16, parry: 26, familiar: null, classKey: 'g'}; } };
+  const stats = () => { try { return RogueUI._sheet(); } catch (e) { return A.playerStats({}); } };
   /* Équipement porté et maîtrise de la classe, lus dans S (jamais écrits) : arme (type, rareté, Gemmes serties), armure (poids, rareté), anneau (rareté) */
   function gearOf() {
     try { const V = RuneliftV2, I = S.inv || {}, E = I.equipped || {}, g = {};
@@ -42,33 +43,68 @@ const ArenaUI = (() => {
       if (w && w.t) g.weapon = {t: w.t, r: w.r | 0, gems: (Array.isArray(w.runes) ? w.runes.slice(0, V.gemSlots(S, w)) : []).map(V.gemParse).filter(Boolean)};
       if (ar && V.GEAR[ar.k]) g.armor = {wt: V.GEAR[ar.k].wt || 'm', r: ar.r | 0};
       if (rg && V.GEAR[rg.k]) g.ring = {r: rg.r | 0};
+      /* bonus chiffrés : équipement et enchantements, bénédiction, talents de combat, titre de combat, passif du familier */
+      try { let fx = V.gearFx(S), ti = null, fam = null; try { ti = combatTitle(); } catch (e) {} try { if (compOn() && compSt().act) fam = (V.famCombat(S) || {}).fx || null; } catch (e) {} g.fx = V.addFx(fx, V.ctFx(attrSt().ct, hunter().lvl), ti ? ti.fx : null, fam); } catch (e) {}
       return g; } catch (e) { return {}; }
   }
   const mastOf = () => { try { return pclMast((S.attr || {}).cls || 'g').lv | 0; } catch (e) { return 0; } };
   const heroSrc = () => { try { const a = pclArt((S.attr || {}).cls || 'g'); return a ? `hero/${a}.webp` : ''; } catch (e) { return ''; } };
   const famSrc = () => { try { if (typeof compOn !== 'function' || !compOn()) return ''; const k = compOf(); return k && k.img ? k.img : ''; } catch (e) { return ''; } };
   const famName = () => { try { const k = compOf(); return (k && k.name) || t('Familier', 'Familiar'); } catch (e) { return t('Familier', 'Familiar'); } };
-  const foeDef = id => (RogueEngine.ENEMIES[id] || {name: [id, id]});
-  const foeArt = id => { const d = foeDef(id); return DIR + (d.art || (d.tier === 'mob' ? 'mob_' : d.tier + '_') + id) + '_c.webp'; };
+  const foeDef = id => (A.FOE_INFO[id] || {name: [id, id], art: ''});
+  const foeArt = id => DIR + foeDef(id).art + '.webp';
   const sfx = k => { try { RogueSfx.play(k); } catch (e) {} };
   /* Décor et nom du biome de l'acte en cours ; musique du Donjon selon l'écran */
   const BG = {catacombes: 'arena_dungeon_bg2', givre: 'biome_givre_arena2', forge: 'biome_forge_arena2', neant: 'biome_neant_arena2'};
-  const biomeName = b => { try { return name(RogueEngine.BIOMES[b].name); } catch (e) { return ''; } };
+  const biomeName = b => A.BIOME_NAMES[b] ? name(A.BIOME_NAMES[b]) : '';
   function mood() { try { RogueMusic.play(screen === 'combat' && c ? (c.boss ? 'boss' : c.foes.some(f => f.tier === 'elite' && f.hp > 0) ? 'elite' : 'fight') : screen === 'end' && run && run.over === 'win' ? 'victory' : screen === 'rune' || screen === 'forge' ? 'camp' : 'calm'); } catch (e) {} }
   /* Run en cours, gardée hors de S */
   /* Une run gagnée reste gardée tant que le joueur n'a pas choisi : s'arrêter ou passer en Mode infini */
   const keepable = r => !!r && (!r.over || (r.over === 'win' && !r.endless));
-  const store = () => { try { if (keepable(run)) localStorage.setItem(KEY, JSON.stringify({run, c: run.over ? null : c, screen})); else if (run) localStorage.removeItem(KEY); } catch (e) {} };
+  /* 12.102.0 : l'expédition de raid a sa propre place (RKEY), pour ne pas écraser une run du Donjon en cours */
+  const RKEY = KEY + '-raid', SK = () => run && run.raid ? RKEY : KEY;
+  const store = () => { try { if (keepable(run)) localStorage.setItem(SK(), JSON.stringify({run, c: run.over ? null : c, screen})); else if (run) localStorage.removeItem(SK()); } catch (e) {} };
+  const storedRaid = () => { try { const x = JSON.parse(localStorage.getItem(RKEY) || 'null'); return x && x.run && x.run.raid && !x.run.over && Array.isArray(x.run.dice) ? x : null; } catch (e) { return null; } };
   const stored = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); return x && keepable(x.run) && Array.isArray(x.run.dice) && typeof x.run.stage === 'number' ? x : null; } catch (e) { return null; } };
   /* Progression gardée d'une run à l'autre (Exploits, Palier ouvert, record), hors de S elle aussi */
-  const meta = () => { try { const m = A.cleanMeta(JSON.parse(localStorage.getItem(KEY + '-meta') || 'null')); const old = +localStorage.getItem(KEY + '-best') || 0; if (old > m.best) m.best = old; return m; } catch (e) { return A.newMeta(); } };
-  const saveMeta = m => { try { localStorage.setItem(KEY + '-meta', JSON.stringify(m)); } catch (e) {} };
+  /* 12.102.0 : la progression vit dans S.arena (sauvegardée et synchronisée) ; celle du mode test (localStorage) est reprise une fois */
+  const meta = () => { try { if (!S.arena) { let old = null; try { old = JSON.parse(localStorage.getItem(KEY + '-meta') || 'null'); } catch (e) {} S.arena = A.cleanMeta(old); try { localStorage.removeItem(KEY + '-meta'); } catch (e) {} } return A.cleanMeta(S.arena); } catch (e) { return A.newMeta(); } };
+  const saveMeta = m => { try { S.arena = m; save(); } catch (e) {} };
+  /* Clés du Donjon (S.rogue, tenues par RogueUI) */
+  const G = () => { try { return RogueUI._state(); } catch (e) { return {keys: 0}; } };
+  const labOn = () => { try { return !!S.settings.lab; } catch (e) { return false; } };
+  /* Récompenses d'une run (12.102.0, mêmes règles que l'ancien Donjon) : payées une fois quand la run finit (run.paid), puis une fois pour la partie Mode infini (run.paid.inf).
+     Jamais pour le Défi du jour, une run d'essai ou une expédition de raid. */
+  const PAY = {win: 5, winCap: 30, boss: 50, infinite: 10, cap: 150, tier: .05};
+  function payRun() {
+    if (!run || !run.over || run.free || run.daily || run.raid) return;
+    const k = 1 + PAY.tier * (run.tier || 0), full = run.over === 'win' || !!run.endless, safe = f => { try { return f(); } catch (e) { return null; } };
+    if (!run.paid) {
+      const wins = Math.min(run.stage, A.STAGES), gold = Math.round((Math.min(PAY.winCap, wins * PAY.win) + (full ? PAY.boss : 0)) * k * (1 + ((run.gx && run.gx.pay) || 0))), mats = Math.min(5, 1 + Math.floor(wins / 2.5));
+      run.paid = {gold, mats, ess: full ? 1 : 0, loot: [], wins};
+      safe(() => ['ore', 'wood', 'herb'].forEach(m => matAdd(m, mats))); if (full) safe(() => matAdd('bossEss', 1));
+      safe(() => { run.paid.loot = Gear.dungeon({tier: (run.tier || 0) + 1, bossDown: full, stats: {wins}, infWins: 0}).map(x => ({it: x.it, sold: x.sold || 0})); });
+      safe(() => { gqTick('run', 1); gqTick('win', wins); gqTick('floor', Math.min(A.STAGES, wins + (full ? 0 : 1))); }); safe(() => pclWin(wins * 2 + (full ? 20 : 0)));
+      safe(() => { if (gold) giveGold('rogue', 'ar' + run.rid, gold); else save(); });
+    }
+    if (run.endless && run.over === 'lose' && !run.paid.inf) {
+      const inf = Math.max(0, run.stage - A.STAGES), gold = Math.max(0, Math.min(Math.round(PAY.cap * k) - run.paid.gold, Math.round(inf * PAY.infinite * k)));
+      run.paid.inf = {n: inf, gold, loot: []};
+      safe(() => { run.paid.inf.loot = Gear.dungeon({tier: (run.tier || 0) + 1, bossDown: false, stats: {wins: 0}, infWins: inf}).map(x => ({it: x.it, sold: x.sold || 0})); });
+      safe(() => { gqTick('win', inf); gqTick('floor', run.stage); }); safe(() => pclWin(inf * 2));
+      safe(() => { if (gold) giveGold('rogue', 'ar' + run.rid + 'i', gold); else save(); });
+    }
+  }
+  /* Défi du jour : résultat publié à la guilde (champ dj de la fiche, lu par RogueUI.dailyPub) */
+  function dailyDone() { try { if (!run || !run.daily || !run.over) return; const reached = run.stage + (run.over === 'lose' ? 1 : 0), st = G(); st.daily = {d: run.daily, f: Math.min(200, reached), h: run.stats.maxPts || 0, w: run.over === 'win' || run.endless ? 1 : 0}; save(); setTimeout(() => { try { gldSync(true); } catch (e) {} }, 400); } catch (e) {} }
+  /* Expédition de raid en cours : nom et image du boss, et la fonction qui reçoit le résultat (guild.js) */
+  let raidCtx = null;
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   /* Après un combat fini : met la progression à jour et retient les Exploits gagnés pour les annoncer */
-  function progress(done) { const out = A.metaAfter(meta(), run, done); saveMeta(out.meta); out.earned.forEach(id => news.push(id)); return out; }
+  function progress(done) { if (run.raid) return null; const out = A.metaAfter(meta(), run, done); saveMeta(out.meta); out.earned.forEach(id => news.push(id)); return out; }
 
   /* Contexte pour chiffrer une face : le combat s'il y en a un, sinon la run (hors combat) */
-  const ctx = () => c || {unit: run.unit, runes: run.runes, allies: run.allies};
+  const ctx = () => c || {unit: run.unit, runes: run.runes, allies: run.allies, gx: run.gx};
   const amt = (f, d) => A.amount(ctx(), f, d);
   function faceHtml(f, n, big) {
     const [ico, col, art] = KI[f.k];
@@ -86,14 +122,14 @@ const ArenaUI = (() => {
     return out;
   }
   function foeCard(f, can) {
-    const dead = f.hp <= 0, it = f.intent || {}, d = foeDef(f.id), who = it.target === 'both' ? `${i('user', 11)}${i('paw', 11)}` : it.target === 'fam' ? i('paw', 12) : i('user', 12), pw = dead ? [] : powers(it);
+    const dead = f.hp <= 0, it = f.intent || {}, d = f.raid && raidCtx ? {name: [raidCtx.name, raidCtx.name], art: ''} : foeDef(f.id), img = f.raid && raidCtx && raidCtx.art ? raidCtx.art : foeArt(f.id), dealt = f.raid && c.raid ? c.raid.hit + c.raid.psn : 0, who = it.target === 'both' ? `${i('user', 11)}${i('paw', 11)}` : it.target === 'fam' ? i('paw', 12) : i('user', 12), pw = dead ? [] : powers(it);
     const intent = dead ? '' : it.dmg ? `<span class="ar-int atk">${i('sword', 12)}<b>${it.dmg}${it.hits > 1 ? '×' + it.hits : ''}</b>${i('right', 10)}${who}</span>` : it.wait ? `<span class="ar-int wait">${t('Se prépare', 'Winds up')}</span>` : pw.length ? '' : `<span class="ar-int idle">${t('Ne frappe pas', 'No attack')}</span>`;
     return `<div class="ar-fcol ${f.tier}${dead ? ' dead' : ''}">
       <button class="ar-ints" data-ar="finfo" data-n="${f.n}" ${dead ? 'disabled' : ''} aria-label="${t('Ce que fait cet ennemi', 'What this enemy does')}">${intent}${!dead && f.guard > 0 ? `<span class="ar-int grd">${i('shield', 12)}<b>${f.guard}</b></span>` : ''}${pw.map(p => `<span class="ar-int pw">${i(p[0], 11)}${p[1]}</span>`).join('')}</button>
-      <button class="ar-foe ${f.tier}${dead ? ' dead' : ''}${can ? ' can' : ''}" data-ar="foe" data-n="${f.n}" ${dead ? 'disabled' : ''} aria-label="${esc(name(d.name))}, ${f.hp} ${t('PV', 'HP')}${it.dmg ? ', ' + t(`va frapper ${it.dmg * it.hits}`, `will hit for ${it.dmg * it.hits}`) : ''}">
-      <span class="ar-pic"><img src="${foeArt(f.id)}" alt="" draggable="false"></span>
+      <button class="ar-foe ${f.tier}${dead ? ' dead' : ''}${can ? ' can' : ''}" data-ar="foe" data-n="${f.n}" ${dead ? 'disabled' : ''} aria-label="${esc(name(d.name))}${f.raid ? '' : `, ${f.hp} ${t('PV', 'HP')}`}${it.dmg ? ', ' + t(`va frapper ${it.dmg * it.hits}`, `will hit for ${it.dmg * it.hits}`) : ''}">
+      <span class="ar-pic"><img src="${esc(img)}" alt="" draggable="false"></span>
       <span class="ar-nm">${f.tier === 'boss' ? i('crown', 11) : ''}${esc(name(d.name))}</span>
-      <span class="ar-bar foe"><u style="width:${Math.max(0, 100 * f.hp / f.maxHp)}%"></u><b>${Math.max(0, f.hp)}</b></span>
+      ${f.raid ? `<span class="ar-bar foe raid"><u style="width:100%"></u><b>${t('Dégâts', 'Damage')} : ${dealt}</b></span>` : `<span class="ar-bar foe"><u style="width:${Math.max(0, 100 * f.hp / f.maxHp)}%"></u><b>${Math.max(0, f.hp)}</b></span>`}
       ${!dead && f.psn > 0 ? `<span class="ar-psn">${i('drop', 11)}${f.psn}</span>` : ''}${!dead && f.pow > 1 ? `<span class="ar-psn pow">${i('up', 11)}${Math.round((f.pow - 1) * 100)} %</span>` : ''}</button></div>`;
   }
   function allyCard(a, inc, can) {
@@ -112,9 +148,9 @@ const ArenaUI = (() => {
   }
   const playableLeft = () => c.dice.filter((d, k) => A.targets({...c, phase: 'use'}, k).length).length;
   /* Échelle des 10 combats ; en Mode infini elle repart à chaque boucle, avec le numéro de la boucle */
-  const ladder = stage => { const at = stage % A.STAGES, loop = A.loopOf(stage); return `<span class="ar-lad" aria-label="${t(`Combat ${stage + 1}`, `Fight ${stage + 1}`)}">${A.PLAN.map((p, k) => `<i class="${k < at ? 'done' : k === at ? 'now' : ''}${p.boss ? ' boss' : ''}"></i>`).join('')}${loop ? `<em class="ar-loop">${t('Infini', 'Endless')} ${loop + 1}</em>` : ''}</span>`; };
+  const ladder = stage => { const R = !!(run && run.raid), N = R ? A.RAID.stages : A.STAGES, at = R ? stage : stage % N, loop = R ? 0 : A.loopOf(stage); return `<span class="ar-lad" aria-label="${t(`Combat ${stage + 1}`, `Fight ${stage + 1}`)}">${(R ? A.PLAN.slice(0, N).map((p, k) => ({boss: k === N - 1})) : A.PLAN).map((p, k) => `<i class="${k < at ? 'done' : k === at ? 'now' : ''}${p.boss ? ' boss' : ''}"></i>`).join('')}${loop ? `<em class="ar-loop">${t('Infini', 'Endless')} ${loop + 1}</em>` : ''}</span>`; };
   const runeTile = (id, k) => { const r = A.RUNES[id]; return `<button class="ar-rune" data-ar="rinfo" data-id="${id}" style="--rc:${r.color}" aria-label="${esc(name(r.name))}">${pic('rune_' + id)}</button>`; };
-  const top = title => `<div class="ar-top"><button class="ar-x" data-ar="close" aria-label="${t('Quitter', 'Leave')}">${i('x', 18)}</button><b>${title}</b><span class="ar-tag">${t('Mode test', 'Test mode')}</span><button class="ar-x" data-ar="help" aria-label="${t('Règles', 'Rules')}">${i('help', 18)}</button></div>`;
+  const top = title => `<div class="ar-top"><button class="ar-x" data-ar="close" aria-label="${t('Quitter', 'Leave')}">${i('x', 18)}</button><b>${title}</b>${run && run.free ? `<span class="ar-tag">${t('Essai', 'Trial')}</span>` : run && run.raid ? `<span class="ar-tag">${t('Raid', 'Raid')}</span>` : ''}<button class="ar-x" data-ar="help" aria-label="${t('Règles', 'Rules')}">${i('help', 18)}</button></div>`;
 
   function combatHtml() {
     const inc = A.incoming(c), can = sel >= 0 ? A.targets(c, sel) : [], selF = sel >= 0 ? A.face(c.dice[sel]) : null;
@@ -124,7 +160,7 @@ const ArenaUI = (() => {
     const left = playableLeft();
     /* Première run, premier combat : le guide remplace l'indication et fait briller le bon bouton */
     let coach = '', pz = '';
-    if (!sage && meta().runs === 0 && !run.daily && !run.endless && c.stage === 0 && c.turn <= 2) {
+    if (!sage && !run.raid && meta().runs === 0 && !run.daily && !run.endless && c.stage === 0 && c.turn <= 2) {
       if (c.phase === 'roll' && c.rolls > 0 && !c.dice.some(d => d.lock)) { pz = 'dice'; coach = t('Voici tes 5 dés. Touche ceux que tu veux garder : une Épée frappe, un Bouclier te protège.', 'These are your 5 dice. Tap the ones you want to keep: a Sword hits, a Shield protects you.'); }
       else if (c.phase === 'roll' && c.rolls > 0) { pz = 'roll'; coach = t(`Relance les autres dés (${c.rolls} Relance${c.rolls > 1 ? 's' : ''}). Quand le tirage te plaît, touche « Jouer mes dés ».`, `Reroll the other dice (${c.rolls} Reroll${c.rolls > 1 ? 's' : ''} left). When you like the roll, tap "Play my dice".`); }
       else if (c.phase === 'roll') { pz = 'done'; coach = t('Plus de Relance. Touche « Jouer mes dés ».', 'No Rerolls left. Tap "Play my dice".'); }
@@ -134,7 +170,7 @@ const ArenaUI = (() => {
     const btns = c.phase === 'roll'
       ? `<button class="ar-btn" data-ar="roll" ${c.rolls > 0 && c.dice.some(d => !d.lock && !d.out && !d.stone) ? '' : 'disabled'}>${i('roll', 16)} ${t('Relancer', 'Reroll')} (${c.rolls}/${c.rollsMax})</button><button class="ar-btn primary" data-ar="done">${i('check', 16)} ${t('Jouer mes dés', 'Play my dice')}</button>`
       : `<button class="ar-btn" data-ar="undo" ${undo.length ? '' : 'disabled'}>${i('undo', 16)} ${t('Annuler', 'Undo')}</button><button class="ar-btn primary${confirmEnd ? ' warn' : ''}" data-ar="end">${confirmEnd ? t(`Confirmer (${left} dé${left > 1 ? 's' : ''} non joué${left > 1 ? 's' : ''})`, `Confirm (${left} unplayed ${left > 1 ? 'dice' : 'die'})`) : t('Fin du tour', 'End turn')}</button>`;
-    return `${top(`${t(`Combat ${c.stage + 1}`, `Fight ${c.stage + 1}`)}${c.boss ? ' · ' + t('Boss', 'Boss') : ''} · ${t(`Tour ${c.turn}`, `Turn ${c.turn}`)}`)}
+    return `${top(c.raid ? `${t('Boss de raid', 'Raid boss')} · ${t(`Tour ${c.turn}/${c.raid.turns}`, `Turn ${c.turn}/${c.raid.turns}`)}` : run.raid ? `${t(`Vague ${c.stage + 1}/${A.RAID.stages - 1}`, `Wave ${c.stage + 1}/${A.RAID.stages - 1}`)} · ${t(`Tour ${c.turn}`, `Turn ${c.turn}`)}` : `${t(`Combat ${c.stage + 1}`, `Fight ${c.stage + 1}`)}${c.boss ? ' · ' + t('Boss', 'Boss') : ''} · ${t(`Tour ${c.turn}`, `Turn ${c.turn}`)}`)}
       <div class="ar-sub">${ladder(c.stage)}${run.daily ? `<em class="ar-loop day">${t('Défi du jour', 'Daily')}</em>` : run.tier ? `<em class="ar-loop tier">${name(A.TIERS[run.tier].name)}</em>` : ''}<em class="ar-biome">${esc(biomeName(c.biome))}</em><span class="ar-runes"><button class="ar-rune trait" data-ar="trait" style="--rc:#f3cf7a" aria-label="${t('Ton trait de classe', 'Your class trait')}">${pic('die_cls_' + (A.TRAITS[c.cls] ? c.cls : 'g'))}</button>${c.runes.filter(id => A.RUNES[id]).map(runeTile).join('')}</span></div>
       <div class="ar-foes n${c.foes.length}">${c.foes.map(f => foeCard(f, can.includes('f' + f.n))).join('')}</div>
       <div class="ar-allies">${c.allies.map(a => allyCard(a, inc, can.includes(a.id))).join('')}</div>
@@ -144,7 +180,7 @@ const ArenaUI = (() => {
       <div class="ar-btns${pz && pz !== 'dice' ? ' pz-' + pz : ''}">${btns}</div>`;
   }
   function introHtml() {
-    const st = stats(), keep = stored(), m = meta(), styles = A.unlockedStyles(m);
+    const st = stats(), keep = stored(), m = meta(), styles = A.unlockedStyles(m), keys = +G().keys || 0, KMAX = (typeof RogueUI === 'object' && RogueUI.KEY_MAX) || 5;
     if (pickTier == null || pickTier > m.tier) pickTier = m.tier; if (!styles.includes(pickStyle)) pickStyle = 'equilibre';
     const T0 = A.TIERS[pickTier], done = A.EXPLOITS.filter(x => m.done[x.id]).length, day = today(), dBest = m.daily.day === day ? m.daily.best || 0 : 0;
     return `${top(t('Arène', 'Arena'))}
@@ -159,8 +195,9 @@ const ArenaUI = (() => {
         </div>
       <div class="ar-card"><h3>${t('Ton héros', 'Your hero')}</h3>${heroLines(st)}</div>
       <div class="ar-row2"><button class="ar-btn" data-ar="daily">${i('star', 16)} ${t('Défi du jour', 'Daily challenge')}${dBest ? ` · ${t('combat', 'fight')} ${dBest}` : ''}</button><button class="ar-btn" data-ar="feats">${i('crown', 16)} ${t('Exploits', 'Feats')}</button></div>
-      <p class="ar-dim">${t('Mode test : ton Donjon actuel ne bouge pas et rien n’est payé.', 'Test mode: your current Dungeon is untouched and nothing is paid out.')}</p></div>
-      <div class="ar-btns">${keep ? `<button class="ar-btn" data-ar="start">${t('Nouvelle run', 'New run')}</button><button class="ar-btn primary" data-ar="resume">${keep.run.over ? t('Reprendre (run gagnée)', 'Resume (run won)') : t(`Reprendre (combat ${keep.run.stage + 1})`, `Resume (fight ${keep.run.stage + 1})`)}</button>` : `<button class="ar-btn primary" data-ar="start">${t('Commencer', 'Start')}</button>`}</div>`;
+      <p class="ar-dim">${i('key', 13)} ${t(`Clés : ${keys}/${KMAX}. Une run coûte 1 Clé ; chaque séance en donne une. Le Défi du jour est gratuit et ne paie pas.`, `Keys: ${keys}/${KMAX}. A run costs 1 Key; each workout gives one. The Daily challenge is free and pays nothing.`)}</p>
+      ${labOn() ? `<button class="ar-btn" data-ar="free">${t('Run d’essai (mode test : sans Clé, sans récompense)', 'Trial run (test mode: no Key, no rewards)')}</button>` : ''}</div>
+      <div class="ar-btns">${keep ? `<button class="ar-btn" data-ar="start" ${keys > 0 ? '' : 'disabled'}>${t('Nouvelle run · 1 Clé', 'New run · 1 Key')}</button><button class="ar-btn primary" data-ar="resume">${keep.run.over ? t('Reprendre (run gagnée)', 'Resume (run won)') : t(`Reprendre (combat ${keep.run.stage + 1})`, `Resume (fight ${keep.run.stage + 1})`)}</button>` : `<button class="ar-btn primary" data-ar="start" ${keys > 0 ? '' : 'disabled'}>${keys > 0 ? t('Commencer · 1 Clé', 'Start · 1 Key') : t('Pas de Clé : fais une séance', 'No Key: do a workout')}</button>`}</div>`;
   }
   /* Ce que le héros apporte dans l'Arène : classe (dé et trait), arme, Gemmes, armure, anneau, maîtrise */
   function heroLines(st) {
@@ -170,6 +207,8 @@ const ArenaUI = (() => {
     return `<ul class="ar-hero">${row('user', name(T0.name) + ' :', name(T0.desc) + ' ' + t(`Ton 4e dé est le ${name(A.DICE['cls_' + k].name).toLowerCase()}.`, `Your 4th die is the ${name(A.DICE['cls_' + k].name).toLowerCase()}.`))}
       ${gx.face ? row('sword', t('Arme :', 'Weapon:'), t(`une face ${fTxt(gx.face)} remplace une face vide de ton premier dé.`, `a ${fTxt(gx.face)} face replaces a blank face on your first die.`)) : row('sword', t('Arme :', 'Weapon:'), t('aucune arme portée.', 'no weapon equipped.'))}
       ${gx.runes.length ? row('star', t('Gemmes :', 'Gems:'), t(`tu commences avec ${gx.runes.map(id => name(A.RUNES[id].name)).join(', ')}. Chacune prend la place d’une Rune à gagner.`, `you start with ${gx.runes.map(id => name(A.RUNES[id].name)).join(', ')}. Each one takes the place of a Rune you would win.`)) : row('star', t('Gemmes :', 'Gems:'), t('aucune Gemme sertie. Une Gemme sertie sur ton arme devient une Rune de départ.', 'no Gem socketed. A Gem socketed in your weapon becomes a starting Rune.'))}
+      ${(() => { const m = gx.mul; if (!m && !gx.pay) return ''; const pc = v => (v >= 1 ? '+' : '−') + Math.abs(Math.round((v - 1) * 100)) + ' %', L = []; if (m) { if (m.atk !== 1) L.push(t('Épées', 'Swords') + ' ' + pc(m.atk)); if (m.def !== 1) L.push(t('Boucliers', 'Shields') + ' ' + pc(m.def)); if (m.heal !== 1) L.push(t('Soins', 'Heals') + ' ' + pc(m.heal)); if (m.psn !== 1) L.push(t('Poison', 'Poison') + ' ' + pc(m.psn)); } if (gx.pay) L.push(t('Or', 'Gold') + ' ' + pc(1 + gx.pay)); return L.length ? row('up', t('Bonus :', 'Bonuses:'), t(`${L.join(', ')} (équipement, enchantements, talents de combat, titre, bénédiction).`, `${L.join(', ')} (gear, enchantments, combat talents, title, blessing).`)) : ''; })()}
+      ${(() => { try { return (+S.inv.dsoin || 0) > 0 ? row('heart', t('Potion :', 'Potion:'), t('1 Potion de soin du Donjon sera prise au départ.', '1 Dungeon healing potion will be taken along.')) : ''; } catch (e) { return ''; } })()}
       ${gx.shield ? row('shield', t('Armure :', 'Armour:'), t(`Bouclier de ${gx.shield * u.unit.def} au premier tour de chaque combat.`, `${gx.shield * u.unit.def} Shield on the first turn of each fight.`)) : gx.rolls1 ? row('shield', t('Armure légère :', 'Light armour:'), t(`${gx.rolls1} Relance de plus au premier tour de chaque combat.`, `${gx.rolls1} more Reroll on the first turn of each fight.`)) : row('shield', t('Armure :', 'Armour:'), t('aucune armure portée.', 'no armour equipped.'))}
       ${gx.hp ? row('heart', t('Anneau :', 'Ring:'), t(`+${Math.round(gx.hp * 100)} % de vie max.`, `+${Math.round(gx.hp * 100)}% max health.`)) : ''}
       ${gx.mast >= 2 ? row('crown', t('Maîtrise :', 'Mastery:'), t(`ton dé de classe a gagné ${gx.mast >= 4 ? 2 : 1} point.`, `your class die has gained ${gx.mast >= 4 ? 2 : 1} point.`)) : row('crown', t('Maîtrise :', 'Mastery:'), t('au rang Aguerri, puis Maître, ton dé de classe gagne 1 point.', 'at Seasoned rank, then Master, your class die gains 1 point.'))}</ul>
@@ -207,7 +246,22 @@ const ArenaUI = (() => {
       ${forgePick < 0 ? '' : `<div class="ar-forge">${run.dice.map((d, k) => `<div class="ar-frow o-${d.owner}"><span class="ar-own">${dieArt(d)}</span>${d.faces.map((f, s) => `<button data-ar="put" data-k="${k}" data-s="${s}" aria-label="${t('Dé', 'Die')} ${k + 1}, ${name(A.KINDS[f.k].name)}">${faceHtml(f, amt(f, d))}</button>`).join('')}</div>`).join('')}</div>`}</div>
       <div class="ar-btns"><button class="ar-btn" data-ar="skip">${t('Ne rien prendre', 'Take nothing')}</button></div>`;
   }
+  const lootLine = L => (L || []).map(x => { try { return esc(Gear.name(x.it)) + (x.sold ? ` (${t('sac plein : vendu', 'bag full: sold')} ${x.sold})` : ''); } catch (e) { return ''; } }).filter(Boolean);
+  function paidHtml() {
+    const P = run.paid; if (!P) return run.free ? `<p class="ar-dim">${t('Run d’essai : aucune récompense.', 'Trial run: no rewards.')}</p>` : run.daily ? `<p class="ar-dim">${t('Défi du jour : pas de récompense, ton résultat est montré à ta guilde.', 'Daily challenge: no rewards, your result is shown to your guild.')}</p>` : '';
+    const gold = P.gold + (P.inf ? P.inf.gold : 0), loot = lootLine(P.loot).concat(lootLine(P.inf && P.inf.loot));
+    return `<div class="ar-paid"><h3>${t('Récompenses', 'Rewards')}</h3><ul><li>${i('star', 14)} <b>+${gold}</b> ${t('Or', 'Gold')}</li><li>${i('up', 14)} <b>+${P.mats}</b> ${t('de chaque matériau', 'of each material')}</li>${P.ess ? `<li>${i('crown', 14)} <b>+1</b> ${t('Essence de boss', 'Boss Essence')}</li>` : ''}${loot.map(x => `<li>${i('sword', 14)} ${x}</li>`).join('')}</ul></div>`;
+  }
+  function raidEndHtml() {
+    const o = run.raidOut || {hit: 0, psn: 0}, dmg = run.raidDmg | 0, reached = run.over === 'raid';
+    return `${top(t('Expédition de raid', 'Raid expedition'))}
+      <div class="ar-body ar-end"><span class="ar-endico ${reached ? 'win' : ''}">${i(reached ? 'crown' : 'skull', 44)}</span><h2>${reached ? t('Expédition terminée', 'Expedition complete') : t('Tu es tombé avant le boss', 'You fell before the boss')}</h2>
+      <p>${reached ? t(`${dmg} dégâts retirés de la vie du boss de ta guilde.`, `${dmg} damage taken off your guild’s boss.`) : t('Aucun dégât au boss cette fois. L’énergie est dépensée.', 'No boss damage this time. The energy is spent.')}</p>
+      ${reached ? `<div class="ar-stats"><span><b>${o.hit}</b>${t('par tes coups', 'from your hits')}</span><span><b>${o.psn}</b>${t('par le Poison', 'from Poison')}</span><span><b>${run.runes.length}</b>${t('Runes', 'Runes')}</span></div>` : ''}</div>
+      <div class="ar-btns"><button class="ar-btn primary" data-ar="close">${t('Retour au raid', 'Back to the raid')}</button></div>`;
+  }
   function endHtml() {
+    if (run.raid) return raidEndHtml();
     const win = run.over === 'win', reached = run.stage + (win ? 0 : 1), far = run.endless;
     return `${top(t('Arène', 'Arena'))}
       <div class="ar-body ar-end">${win ? pic(run.daily ? 'feat' : 'tier_' + (run.tier || 0), 'ar-endpic') : `<span class="ar-endico">${i('skull', 44)}</span>`}<h2>${win ? t('Run gagnée', 'Run won') : t('Tu es tombé', 'You fell')}</h2>
@@ -215,8 +269,8 @@ const ArenaUI = (() => {
       <p>${win ? t(`Les ${A.STAGES} combats sont gagnés. Tu peux t’arrêter là, ou continuer en Mode infini : les combats recommencent, de plus en plus durs, jusqu’à ta chute.`, `All ${A.STAGES} fights won. You can stop here, or go on in Endless Mode: the fights start over, harder and harder, until you fall.`) : far ? t(`Mode infini : tu es tombé au combat ${reached}.`, `Endless Mode: you fell at fight ${reached}.`) : t(`Tu es arrivé au combat ${reached} sur ${A.STAGES}.`, `You reached fight ${reached} of ${A.STAGES}.`)}</p>
       <div class="ar-stats"><span><b>${run.stats.kills}</b>${t('ennemis vaincus', 'enemies defeated')}</span><span><b>${run.stats.turns}</b>${t('tours joués', 'turns played')}</span><span><b>${run.runes.length}</b>${t('Runes', 'Runes')}</span></div>
       ${run.runes.length ? `<div class="ar-runes end">${run.runes.map(runeTile).join('')}</div>` : ''}
-      ${win && !run.daily && (run.tier || 0) < A.TIERS.length - 1 ? `<p class="ar-next">${i('up', 14)} ${t(`${name(A.TIERS[run.tier + 1].name)} ouvert`, `${name(A.TIERS[run.tier + 1].name)} unlocked`)} : ${name(A.TIERS[run.tier + 1].rule)}</p>` : ''}${newsHtml()}</div>
-      <div class="ar-btns">${win ? `<button class="ar-btn" data-ar="start">${t('Nouvelle run', 'New run')}</button><button class="ar-btn primary" data-ar="endless">${t('Mode infini', 'Endless Mode')}</button>` : `<button class="ar-btn" data-ar="close">${t('Quitter', 'Leave')}</button><button class="ar-btn primary" data-ar="start">${t('Rejouer', 'Play again')}</button>`}</div>`;
+      ${win && !run.daily && (run.tier || 0) < A.TIERS.length - 1 ? `<p class="ar-next">${i('up', 14)} ${t(`${name(A.TIERS[run.tier + 1].name)} ouvert`, `${name(A.TIERS[run.tier + 1].name)} unlocked`)} : ${name(A.TIERS[run.tier + 1].rule)}</p>` : ''}${paidHtml()}${newsHtml()}</div>
+      <div class="ar-btns">${win ? `<button class="ar-btn" data-ar="home">${t('Terminer', 'Finish')}</button><button class="ar-btn primary" data-ar="endless">${t('Mode infini', 'Endless Mode')}</button>` : `<button class="ar-btn" data-ar="close">${t('Quitter', 'Leave')}</button><button class="ar-btn primary" data-ar="home">${t('Rejouer', 'Play again')}</button>`}</div>`;
   }
   function popHtml() {
     if (!pop) return '';
@@ -280,11 +334,14 @@ const ArenaUI = (() => {
     busy = true; el.classList.add('busy');
     await playback(out.events, slow);
     busy = false; if (!el) return; el.classList.remove('busy');
-    if (c.over) { await wait(450); if (!el) return; const won = c.over === 'win', done = c; run = A.finish(run, c); progress(done); sfx(won ? 'gold' : 'drop'); nextScreen(); }
+    if (c.over) { await wait(450); if (!el) return; const won = c.over === 'win', done = c; run = A.finish(run, c); progress(done); if (run.over) { payRun(); dailyDone(); raidDone(); } else if (run.potion) { const h = run.allies[0]; if (h.hp > 0 && h.hp < h.maxHp / 2) { h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * .35)); run.potion = 0; try { toast(t('Potion de soin du Donjon bue : +35 % de vie.', 'Dungeon healing potion drunk: +35% health.')); } catch (e) {} } } sfx(won || run.over === 'raid' ? 'gold' : 'drop'); nextScreen(); }
     else store();
   }
-  function begin(daily) { const m = meta(); news = [];
-    run = daily ? A.newRun({stats: stats(), seed: A.dailySeed(daily), daily}) : A.newRun({stats: stats(), seed: (Date.now() % 1e9) | 0, tier: Math.min(pickTier == null ? m.tier : pickTier, m.tier), style: A.unlockedStyles(m).includes(pickStyle) ? pickStyle : 'equilibre', unlocked: A.unlockedRunes(m), gear: gearOf(), mastery: mastOf()}); sage = false; c = A.startFight(run); sel = -1; undo = []; confirmEnd = false; screen = 'combat'; store(); draw(); }
+  /* Fin d'une expédition de raid : le résultat part une seule fois à guild.js, qui rend les dégâts comptés */
+  function raidDone() { if (!run || !run.raid || !run.over || run.raidSent) return; run.raidSent = 1; let dmg = 0; try { if (raidCtx && raidCtx.onDone) dmg = raidCtx.onDone(run.raidOut || {hit: 0, psn: 0, left: []}, run.over === 'raid') | 0; } catch (e) { console.warn('raid', e); } run.raidDmg = dmg; try { localStorage.removeItem(RKEY); } catch (e) {} }
+  function begin(daily, free) { const m = meta(); news = [];
+    if (!daily && !free) { const st = G(); if (!(st.keys > 0)) return; st.keys--; st.runs = (st.runs || 0) + 1; try { save(); } catch (e) {} }
+    run = daily ? A.newRun({stats: stats(), seed: A.dailySeed(daily), daily}) : A.newRun({stats: stats(), seed: (Date.now() % 1e9) | 0, tier: Math.min(pickTier == null ? m.tier : pickTier, m.tier), style: A.unlockedStyles(m).includes(pickStyle) ? pickStyle : 'equilibre', unlocked: A.unlockedRunes(m), gear: gearOf(), mastery: mastOf()}); if (free) run.free = 1; if (!daily && !free) { try { if ((+S.inv.dsoin || 0) > 0) { S.inv.dsoin--; run.potion = 1; save(); } } catch (e) {} } sage = false; c = A.startFight(run); sel = -1; undo = []; confirmEnd = false; screen = 'combat'; store(); draw(); }
   function resume() { const x = stored(); if (!x) return begin(); run = x.run; run.runes = (run.runes || []).filter(id => A.RUNES[id]); if (x.c) x.c.runes = (x.c.runes || []).filter(id => A.RUNES[id]); if (run.over) { c = null; screen = 'end'; sel = -1; undo = []; draw(); return; } c = x.c && !x.c.over ? x.c : null; screen = x.screen === 'combat' && c ? 'combat' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; if (screen === 'combat' && !c) c = A.startFight(run); sel = -1; undo = []; forgePick = -1; autoSel(); draw(); }
   function use(k, to) { const out = A.act(c, {type: 'use', k, to}); if (out.error) return; undo.push(c); after(out); }
   function onClick(ev) {
@@ -304,6 +361,8 @@ const ArenaUI = (() => {
     if (a === 'close') { close(); return; }
     if (busy) return;
     if (a === 'start') { sfx('tick'); begin(); }
+    else if (a === 'free' && labOn()) { sfx('tick'); begin(null, true); }
+    else if (a === 'home') { run = null; c = null; screen = 'intro'; news = []; try { localStorage.removeItem(KEY); } catch (e) {} draw(); }
     else if (a === 'daily') { sfx('tick'); begin(today()); }
     else if (a === 'resume') { sfx('tick'); resume(); }
     else if (a === 'endless' && run && run.over === 'win') { run = A.goEndless(run); sfx('buy'); nextScreen(); }
@@ -410,17 +469,34 @@ const ArenaUI = (() => {
 .ar-news>img{flex:none;width:34px;height:34px;object-fit:contain}.ar-endpic{width:120px;height:120px;object-fit:contain;filter:drop-shadow(0 0 18px #ffd66b88)}.ar-endpic.sm{width:64px;height:64px;margin:0 auto;display:block}
 .ar-title{flex:none;height:132px;border-radius:16px;border:1px solid #3d372b;background:linear-gradient(#0000 35%,#0b0c10e6),url(${AD}bg_title.webp) center 30% / cover;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 14px;text-shadow:0 2px 6px #000}.ar-title b{font-size:24px;letter-spacing:.5px;color:#ffe9b0}.ar-title small{font-size:12.5px;color:#e8dcc0}
 .ar-sub{flex-wrap:wrap;row-gap:5px}.ar-sub>.ar-runes{flex:1 0 100%;margin:0;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px}.ar-sub>.ar-runes .ar-rune{flex:none;width:30px;height:30px}
+.ar-paid{width:100%;max-width:420px;padding:10px 12px;border-radius:13px;border:1px solid #3d372b;background:#14120ee6;text-align:left}.ar-paid h3{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#f3cf7a}.ar-paid ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13.5px}.ar-paid li{display:flex;gap:7px;align-items:center}.ar-paid svg{flex:none;color:#f3cf7a}.ar-bar.foe.raid u{background:linear-gradient(#7c3aed,#4c1d95)}.ar-btn:disabled{opacity:.45}
 @media (max-height:680px){.ar{gap:4px}.ar-sub>.ar-runes .ar-rune{width:25px;height:25px}.ar-fcol,.ar-fcol.boss{max-height:150px}.ar-apic{height:44px}.ar-btn{padding:10px 8px}.ar-hint{min-height:26px;font-size:12px}.ar-sub{min-height:24px}}
 @media (prefers-reduced-motion:reduce){.ar,.ar *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
+  function mount() {
+    css(); el = document.createElement('div'); el.className = 'ar'; el.id = 'arena'; el.addEventListener('click', onClick);
+    try { document.documentElement.classList.add('dnj-on'); } catch (e) {}
+    /* Fermée par l'appli (bouton Retour, closeAll) ou par close() : la run reste gardée, l'écran derrière se redessine */
+    el._onclose = () => { try { store(); } catch (e) {} el = null; run = null; c = null; raidCtx = null; screen = 'intro'; busy = false; try { document.documentElement.classList.remove('dnj-on'); } catch (e) {} try { RogueMusic.stop(); } catch (e) {} try { render(); } catch (e) {} };
+    document.body.appendChild(el); try { modals.push(el); } catch (e) {}
+    busy = false; news = []; sel = -1; undo = []; confirmEnd = false; pop = null;
+  }
   function open() {
-    if (el) return; css();
-    el = document.createElement('div'); el.className = 'ar'; el.id = 'arena'; el.addEventListener('click', onClick);
-    document.body.appendChild(el); screen = 'intro'; run = null; c = null; busy = false; news = [];
+    if (el) return; mount(); screen = 'intro'; run = null; c = null; raidCtx = null;
     /* Première visite : les règles s'ouvrent toutes seules */
     pop = meta().runs === 0 && !stored() ? {t: 'help'} : null; draw();
   }
-  function close() { if (el) { store(); el.remove(); el = null; } run = null; c = null; screen = 'intro'; try { RogueMusic.play('calm'); } catch (e) {} }
-  return {open, close, isOpen: () => !!el, _state: () => ({run, c, screen, sel, meta: meta()}), _begin: begin, _set: (r, cc) => { run = r; c = cc || A.startFight(r); screen = 'combat'; sel = -1; undo = []; draw(); }};
+  function close() { if (!el) return; try { if (modals[modals.length - 1] === el) { closeModal(); return; } const k = modals.indexOf(el); if (k >= 0) modals.splice(k, 1); } catch (e) {} const f = el._onclose; el.remove(); f(); }
+  /* Expédition de raid (guild.js) : o = {wk, n, seed, boss, name, art, relays, broken, weak, deck, onDone}. Reprend l'expédition gardée si c'est la même (wk, n). */
+  function raidOpen(o) {
+    if (el) close();
+    const x = storedRaid(), same = x && x.run.raidId === o.wk + '|' + o.n; mount(); raidCtx = {name: o.name || '', art: o.art || '', onDone: o.onDone || null};
+    if (same) { run = x.run; c = x.c && !x.c.over ? x.c : null; }
+    else { run = A.newRun({stats: stats(), seed: o.seed | 0, unlocked: A.unlockedRunes(meta()), gear: gearOf(), mastery: mastOf(), raid: {boss: o.boss, relays: o.relays, broken: o.broken, weak: o.weak}, deck: o.deck}); run.raidId = o.wk + '|' + o.n; c = null; }
+    screen = !c && run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; if (screen === 'combat' && !c) c = A.startFight(run);
+    forgePick = -1; autoSel(); store(); draw(); return true;
+  }
+  const raidOn = () => !!(el && run && run.raid && !run.over), raidKept = () => { const x = storedRaid(); return x ? x.run.raidId : ''; };
+  return {open, close, raidOpen, raidOn, raidKept, raidDrop: () => { try { localStorage.removeItem(RKEY); } catch (e) {} }, isOpen: () => !!el, _state: () => ({run, c, screen, sel, meta: meta()}), _begin: begin, _set: (r, cc) => { run = r; c = cc || A.startFight(r); screen = 'combat'; sel = -1; undo = []; draw(); }};
 })();

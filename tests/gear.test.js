@@ -2,7 +2,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const V2 = require('../runelift-v2.js');
-const Engine = require('../rogue-engine.js');
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const seq = (...xs) => { let i = 0; return () => xs[i++ % xs.length]; };
@@ -13,7 +12,6 @@ test('5 raretés et 6 types d’arme, chacun avec une compétence de Donjon conn
   for (const t of V2.WTYPES) {
     const W = V2.WTYPE[t];
     assert.equal(W.atk.length, W.n.length, t);
-    for (const k of W.atk) assert.ok(Engine.WEAPONS[k], `${t} : compétence ${k}`);
     assert.ok(W.d[0] && W.d[1] && W.g[0] && W.g[1], t);
   }
   assert.deepEqual(Object.keys(V2.EL_TYPE).sort(), ['', 'feu', 'fou', 'gla', 'ter', 'ven']);
@@ -155,28 +153,12 @@ test('Phase 3.0 : les records deviennent des trophées (remboursement, Gemmes re
   assert.deepEqual([u.inv.weapons.starter.t, u.inv.equipped.weapon, !!u.v2.p30], ['shield', 'starter', true]);
 });
 
-test('Donjon : Garde ignorée, 1er coup critique, Poison du Bâton, Bouclier du coup de bouclier', () => {
-  const p = Engine.playerStats({level: 10, endurance: 10, critChance: 0, weapon: 'a', gear: {brk: .5, first: 1, poison: 7, parry: .5}});
-  assert.equal(p.brk, .5); assert.equal(p.firstCrit, true); assert.equal(p.wpPoison, 7);
-  assert.ok(Math.abs(p.parry - Engine.playerStats({level: 10, endurance: 10}).parry * 1.5) <= 1);
-  assert.equal(Engine.playerStats({gear: {brk: 3}}).brk, .8, 'borné');
-  const none = Engine.playerStats({level: 10, endurance: 10});
-  assert.ok(!('brk' in none) && !('firstCrit' in none) && !('wpPoison' in none), 'sans équipement : fiche inchangée');
-  const fight = player => Engine.startCombat(Engine.newRun({seed: 7, player}), 'chevalier', 1, {flat: true});
-  const go = (c, ...types) => types.reduce((acc, type) => { const o = Engine.act(acc.state, {type}); assert.equal(o.error, undefined, type); return {state: o.state, events: acc.events.concat(o.events)}; }, {state: c, events: []});
-  const staff = go(fight({...p, baseDmg: 22}), 'weapon');
-  assert.ok(staff.events.some(e => e.t === 'poisoned' && e.amount === 13), 'Trait arcanique : 6 + 7 de Poison');
-  assert.ok(staff.events.filter(e => e.t === 'hit')[0].crit, '1er coup critique');
-  const sh = go(fight({...Engine.playerStats({level: 10, endurance: 10, critChance: 0, weapon: 'b'}), baseDmg: 22}), 'weapon');
-  assert.ok(sh.events.some(e => e.t === 'shield' && e.amount > 0), 'Coup de bouclier : du Bouclier');
-});
-
 test('Phase 3.1 : catalogue de 36 armes (6 par type), 9 armures (3 par poids), 8 anneaux ; effets propres connus du moteur', () => {
   const FX = new Set(['wb', 'dmg', 'crit', 'hp', 'parry', 'brk', 'bleed', 'poison', 'heal', 'pay', 'first', 'roll1', 'cdm', 'shield0']);
   assert.equal(Object.keys(V2.MODELS).length, 36);
   for (const t of V2.WTYPES) assert.equal(V2.MODELS_OF(t).length, 6, t);
   for (const [k, M] of Object.entries(V2.MODELS)) {
-    assert.ok(Engine.WEAPONS[M.atk], k); assert.ok(M.w > 0 && M.n[0] && M.n[1], k);
+    assert.ok(M.w > 0 && M.n[0] && M.n[1], k);
     assert.ok(Object.keys(M.imp).length && Object.keys(M.imp).every(x => FX.has(x)), k);
   }
   assert.equal(new Set(Object.values(V2.MODELS).map(M => M.n[0])).size, 36, 'noms uniques');
@@ -219,20 +201,6 @@ test('Phase 3.1 : les objets d’avant le catalogue reçoivent un modèle, des e
   assert.equal(u.inv.weapons.starter.m, 'glaive'); assert.equal(u.inv.weapons.starter.gs, 1);
 });
 
-test('Phase 3.1 : Donjon, Relance en plus au 1er tour, Attaque d’arme plus tôt, Bouclier de départ', () => {
-  const base = Engine.playerStats({level: 10, endurance: 10, critChance: 0, weapon: 'f'});
-  const p = Engine.playerStats({level: 10, endurance: 10, critChance: 0, weapon: 'f', gear: {roll1: 1, cdm: 1, shield0: .1}});
-  assert.deepEqual([p.roll1, p.cdm, p.shield0], [1, 1, .1]);
-  assert.ok(!('roll1' in base) && !('shield0' in base), 'sans équipement : fiche inchangée');
-  assert.deepEqual([Engine.playerStats({gear: {roll1: 9, shield0: 2}}).roll1, Engine.playerStats({gear: {roll1: 9, shield0: 2}}).shield0], [2, .3], 'bornés');
-  const start = pl => Engine.startCombat(Engine.newRun({seed: 7, player: pl}), 'golem', 1, {flat: true});
-  const c0 = start(base), c1 = start(p);
-  assert.equal(c1.player.shield, c0.player.shield + Math.round(p.maxHp * .1));
-  assert.equal(c1.rolls, c0.rolls + 1);
-  const v0 = Engine.preview(c0), v1 = Engine.preview(c1);
-  assert.equal(v1.weapon.cooldown, v0.weapon.cooldown - 1);
-});
-
 test('Phase 3.2 : enchantements Maudits, bonus contre malus, seulement sur le butin', () => {
   for (const [k, c] of Object.entries(V2.CURSE)) {
     assert.ok(c.n[0] && c.n[1], k);
@@ -257,9 +225,6 @@ test('Phase 3.2 : enchantements Maudits, bonus contre malus, seulement sur le bu
   const S = {inv: {weapons: {w: {...it, cu: ['chaines', 1]}}, armors: {}, rings: {}, equipped: {weapon: 'w'}}, village: {}};
   const g = V2.gearFx(S);
   assert.equal(g.roll1, -1);
-  const p = Engine.playerStats({level: 10, gear: {hp: -.1, crit: -.2, parry: -.3, roll1: -1, heal: -.5}});
-  const p0 = Engine.playerStats({level: 10});
-  assert.ok(p.maxHp < p0.maxHp && p.critChance === 0 && p.parry < p0.parry && p.roll1 === -1 && p.runeHeal === -.15);
 });
 
 test('Phase 3.3 : charge, capacité par Force et Endurance, 4 paliers et leurs effets au Donjon', () => {
@@ -273,20 +238,6 @@ test('Phase 3.3 : charge, capacité par Force et Endurance, 4 paliers et leurs e
   assert.equal(V2.loadOf(S, 6, 6, {armor: {k: 'cuir', r: 0, il: 1}}).w, 18);
   assert.equal(V2.loadOf(S, 40, 40).tier, 'b');
   /* Moteur : esquive, Parade, Relances du 1er tour, Attaque d'arme plus tôt */
-  const P = load => Engine.playerStats({level: 10, load});
-  assert.equal(P('l').dodge, .1); assert.equal(P('b').dodge, .04); assert.equal(P('h').dodge, undefined); assert.equal(P('o').dodge, undefined);
-  assert.ok(P('h').parry > P('b').parry && P('l').parry < P('b').parry && P('o').parry < P('b').parry);
-  assert.equal(P('').load, undefined);
-});
-
-test('Phase 3.3 : au combat, Léger relance plus et frappe plus tôt, Surchargé relance moins', () => {
-  const P = load => Engine.playerStats({level: 10, endurance: 10, critChance: 0, weapon: 'f', load});
-  const start = pl => Engine.startCombat(Engine.newRun({seed: 7, player: pl}), 'golem', 1, {flat: true});
-  const b = start(P('b')), l = start(P('l')), o = start(P('o')), h = start(P('h'));
-  assert.equal(l.rolls, b.rolls + 1);
-  assert.equal(o.rolls, b.rolls - 1);
-  assert.equal(h.rolls, b.rolls);
-  assert.equal(Engine.preview(l).weapon.cooldown, Engine.preview(b).weapon.cooldown - 1);
 });
 
 test('Phase 3.6 : chaque arme frappe avec son attribut, l’Agilité donne de l’esquive si la charge le permet', () => {
@@ -295,9 +246,6 @@ test('Phase 3.6 : chaque arme frappe avec son attribut, l’Agilité donne de l�
   assert.equal(V2.powerOf('spear', ev), 7); assert.equal(V2.powerOf('shield', ev), 15);
   assert.equal(V2.powerOf('', ev), 20, 'sans arme : le meilleur attribut');
   assert.ok(V2.WTYPES.every(t => V2.WSCALE[t]));
-  const P = (load, agility) => Engine.playerStats({level: 10, load, agility});
-  assert.equal(P('l', 20).dodge, .14); assert.equal(P('b', 20).dodge, .08); assert.equal(P('b', 100).dodge, .12, 'bonus plafonné à 8 %');
-  assert.equal(P('h', 40).dodge, undefined); assert.equal(P('o', 40).dodge, undefined); assert.equal(P('', 40).dodge, undefined);
 });
 
 test('Phase 3.7 : arbre de talents de combat (1 point tous les 5 niveaux) et 24 titres de combat', () => {
@@ -321,13 +269,4 @@ test('Phase 3.7 : arbre de talents de combat (1 point tous les 5 niveaux) et 24 
   assert.deepEqual(V2.titleOf({f: 30}, 'spear').fx, {dmg: .06, parry: .1});
   /* Somme bornée et branchement au moteur (esquive des talents seulement avec une charge qui permet d'esquiver) */
   assert.deepEqual(V2.addFx({roll1: 2, first: 1}, {roll1: 1, first: 1, dodge: .5}), {roll1: 2, first: 1, dodge: .2});
-  assert.equal(Engine.playerStats({level: 10, load: 'b', gear: {dodge: .07}}).dodge, .11);
-  assert.equal(Engine.playerStats({level: 10, load: 'h', gear: {dodge: .07}}).dodge, undefined);
-});
-
-test('Phase 4 : la puissance du familier (stade) renforce son action au Donjon', () => {
-  const p1 = Engine.playerStats({level: 10, familiar: 'damage'}), p2 = Engine.playerStats({level: 10, familiar: 'damage', famPow: 1.5});
-  assert.equal(p1.famPow, undefined); assert.equal(p2.famPow, 1.5);
-  const start = pl => Engine.startCombat(Engine.newRun({seed: 7, player: pl}), 'golem', 1, {flat: true});
-  assert.ok(Engine.preview(start(p2)).familiar.dmg > Engine.preview(start(p1)).familiar.dmg);
 });
