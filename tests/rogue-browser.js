@@ -1972,7 +1972,10 @@ async function main() {
     /* 12.90.0 : Arène (mode test). Le bouton n'existe qu'en mode test ; un tour complet se joue (garder, relancer, jouer un dé sur une cible, finir). */
     { const lab0 = await page.evaluate(() => { const was = !!S.settings.lab; RogueUI.close(); RogueUI.open(); S.settings.lab = false; RogueUI.draw(); const off = !!document.querySelector('#rogue [data-rg="arena"]'); S.settings.lab = true; RogueUI.draw(); return {was, off, on: !!document.querySelector('#rogue [data-rg="arena"]')}; });
       assert.deepEqual([lab0.off, lab0.on], [false, true], 'bouton Arène seulement en mode test');
-      await page.evaluate(() => document.querySelector('#rogue [data-rg="arena"]').click()); await page.click('#arena [data-ar="start"]');
+      await page.evaluate(() => document.querySelector('#rogue [data-rg="arena"]').click());
+      assert.equal(await page.locator('#arena .ar-pop').count(), 1, 'première visite : les règles s’ouvrent'); await page.click('#arena .ar-popin [data-ar="unpop"]');
+      assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#arena .ar-style').length, document.querySelectorAll('#arena .ar-style:not(.locked)').length, document.querySelector('#arena .ar-tier b').textContent]), [5, 1, 'Palier 0'], 'hall : 5 Styles dont 1 ouvert, Palier 0');
+      await page.click('#arena [data-ar="start"]');
       const a0 = await page.evaluate(() => { const s = ArenaUI._state(), q = x => document.querySelectorAll('#arena ' + x); return {dice: q('.ar-die').length, foes: q('.ar-foe').length, ints: q('.ar-fcol .ar-int').length, phase: s.c.phase, rolls: s.c.rolls, fit: [...q('.ar-die, .ar-foe, .ar-btn')].every(n => { const b = n.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1; }), saved: 'arena' in S || 'arena' in (S.rogue || {})}; });
       assert.deepEqual(a0, {dice: 5, foes: 3, ints: a0.ints, phase: 'roll', rolls: 3, fit: true, saved: false}); assert.ok(a0.ints >= 3, 'chaque ennemi affiche ce qu’il va faire');
       await page.click('#arena .ar-die >> nth=0'); await page.click('#arena [data-ar="roll"]'); await page.waitForFunction(() => !document.querySelector('#arena.busy'));

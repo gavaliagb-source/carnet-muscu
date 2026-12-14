@@ -94,7 +94,7 @@ test('Arène : Runes, les bonus de points', () => {
   assert.equal(A.amount(ctx(['meute']), f('atk', 1), {owner: 'fam'}), 24); assert.equal(A.amount(ctx(['meute']), f('atk', 1), {owner: 'hero'}), 12);
   assert.equal(A.amount(ctx(['colere'], 100), f('atk', 1)), 24); assert.equal(A.amount(ctx(['colere'], 300), f('atk', 1)), 12);
   assert.equal(A.amount(ctx(['tranchant', 'rempart']), f('blank', 0)), 0);
-  assert.equal(Object.keys(A.RUNES).length, 22); assert.ok(Object.values(A.RUNES).every(r => r.name.length === 2 && r.desc.length === 2 && r.icon && r.color));
+  assert.equal(Object.keys(A.RUNES).length, 30); assert.ok(Object.values(A.RUNES).every(r => r.name.length === 2 && r.desc.length === 2 && r.icon && r.color));
 });
 
 test('Arène : Runes, les effets en combat', () => {
@@ -131,7 +131,7 @@ test('Arène : la run, 10 combats, Boss au 5e et au 10e, Rune ou face après cha
   run = A.finish(run, c);
   assert.equal(run.stage, 1); assert.equal(run.over, null); assert.deepEqual([run.pending.type, run.pending.offer.length], ['rune', 3]); assert.ok(run.pending.offer.every(id => A.RUNES[id]));
   assert.equal(run.allies[0].hp, 100 + Math.round(330 * A.REST.heal)); assert.equal(run.allies[1].hp, Math.round(run.allies[1].maxHp * A.REST.fam), 'le familier K.-O. revient');
-  assert.deepEqual(run.stats, {turns: 1, kills: 3});
+  assert.deepEqual([run.stats.turns, run.stats.kills, run.stats.cleanFights], [1, 3, 1]);
   const id = run.pending.offer[2]; run = A.takeRune(run, 2); assert.deepEqual(run.runes, [id]); assert.equal(run.pending, null);
   assert.ok(!A.runePool(run).includes(id), 'une Rune prise n’est plus proposée');
   assert.ok(!A.runePool(A.newRun({stats: {maxHp: 200, baseDmg: 16, parry: 26}, seed: 1})).includes('meute'), 'pas de Meute sans familier');
@@ -168,5 +168,71 @@ test('Arène : Mode infini, la run gagnée continue en boucle, de plus en plus d
   c.over = 'win'; run = A.finish(run, c); assert.deepEqual([run.over, run.stage], [null, 11], 'plus de fin : on continue tant qu’on gagne');
   let far = {...run, stage: 19, pending: null}; c = A.startFight(far); assert.equal(c.boss, true); c.over = 'win'; assert.equal(A.finish(far, c).over, null, 'le Boss de la 2e boucle ne termine pas la run');
   c = A.startFight(run); c.over = 'lose'; assert.equal(A.finish(run, c).over, 'lose');
+});
+
+test('Arène : Paliers, chaque Palier garde les règles des précédents', () => {
+  assert.equal(A.TIERS.length, 11); assert.ok(A.TIERS.every(T => T.name.length === 2 && T.rule.length === 2));
+  assert.deepEqual(A.tierMods(0), {hp: 1, dmg: 1, rest: null, bossHp: 1, famAim: null, firstRolls: 0, offer: 3, rage: 0, finalPack: 0});
+  const m10 = A.tierMods(10); assert.ok(Math.abs(m10.hp - 1.12 * 1.15) < 1e-9 && Math.abs(m10.dmg - 1.21) < 1e-9);
+  assert.deepEqual([m10.rest, m10.bossHp, m10.famAim, m10.firstRolls, m10.offer, m10.rage, m10.finalPack], [.15, 1.3, .5, -1, 2, .15, 1]);
+  const mk = (tier, stage = 0) => { const r = A.newRun({stats, seed: 5, tier}); r.stage = stage; return {r, c: A.startFight(r)}; };
+  assert.ok(mk(1).c.foes[0].maxHp > mk(0).c.foes[0].maxHp, 'Palier 1 : plus de vie');
+  assert.equal(mk(6).c.rolls, 2, 'Palier 6 : 2 Relances au premier tour'); assert.equal(A.act(mk(6).c, {type: 'end'}).state.rolls, 3);
+  assert.deepEqual(mk(10, 9).c.foes.map(f => f.tier), ['boss', 'elite', 'elite'], 'Palier 10 : le Boss final vient avec deux Élites');
+  let {r, c} = mk(7); c.over = 'win'; assert.equal(A.finish(r, c).pending.offer.length, 2, 'Palier 7 : 2 choix');
+  ({r, c} = mk(3)); c.over = 'win'; c.allies[0].hp = 100; assert.equal(A.finish(r, c).allies[0].hp, 100 + Math.round(330 * .15), 'Palier 3 : moins de repos');
+  assert.equal(A.newRun({stats, seed: 1, tier: 99}).tier, 10);
+});
+
+test('Arène : Styles, dés de départ différents', () => {
+  assert.deepEqual(Object.keys(A.STYLES), ['equilibre', 'gardien', 'berserker', 'venin', 'parieur']);
+  assert.deepEqual(A.newRun({stats, seed: 1, style: 'berserker'}).dice.map(d => d.id), ['lame', 'lame', 'hache', 'cls_g', 'fam_damage']);
+  assert.deepEqual(A.newRun({stats, seed: 1, style: 'parieur'}).dice.map(d => d.id), ['pari', 'pari', 'garde', 'cls_g', 'fam_damage']);
+  assert.equal(A.newRun({stats, seed: 1, style: 'inconnu'}).style, 'equilibre');
+  assert.ok(Object.values(A.STYLES).every(st => st.dice.length === 3 && st.dice.every(id => A.DICE[id]) && st.name.length === 2 && st.desc.length === 2));
+});
+
+test('Arène : nouvelles Runes (Berserk, Jumeaux, Dé de secours, Maître d’armes, Contre, Usure, Festin, Ange gardien)', () => {
+  const start = (runes, faces) => { let {c} = fresh(stats, 5, runes); setFaces(c, faces); calm(c); return c; };
+  const ctx = runes => ({unit: {atk: 12, def: 20, heal: 17}, runes, allies: [{id: 'hero', hp: 330, maxHp: 330}]});
+  assert.equal(A.amount(ctx(['berserk']), {k: 'atk', v: 1}), 36); assert.equal(A.amount(ctx(['berserk']), {k: 'def', v: 1}), 0);
+  let c = start(['jumeaux'], [['atk', 2], ['atk', 2], ['def', 1], ['blank'], ['blank']]);
+  assert.equal(A.amount(c, A.face(c.dice[0]), c.dice[0]), 36, 'deux Épées 2 identiques : +1 point chacune'); assert.equal(A.amount(c, A.face(c.dice[2]), c.dice[2]), 20);
+  c = use(start(['secours'], [['blank'], ['blank'], ['blank'], ['blank'], ['blank']])); assert.deepEqual(A.targets(c, 0), ['hero', 'fam']); assert.equal(A.act(c, {type: 'use', k: 0, to: 'fam'}).state.allies[1].shield, 20);
+  c = use(start(['maitre'], [['atk', 1], ['atk', 1], ['atk', 1], ['blank'], ['blank']]));
+  for (const k of [0, 1]) c = A.act(c, {type: 'use', k, to: 'f0'}).state; assert.deepEqual(c.foes.map(f => 100000 - f.hp), [24, 0, 0]);
+  c = A.act(c, {type: 'use', k: 2, to: 'f0'}).state; assert.deepEqual(c.foes.map(f => 100000 - f.hp), [36, 12, 12], 'la 3e Épée touche tout le monde');
+  c = start(['contre'], [['blank'], ['blank'], ['blank'], ['blank'], ['blank']]); c.allies[0].shield = 999; c.foes[0].intent = {dmg: 5, hits: 1, guard: 0, target: 'hero'}; assert.equal(A.act(c, {type: 'end'}).state.foes[0].hp, 100000 - 24);
+  c = start(['usure'], [['blank'], ['blank'], ['blank'], ['blank'], ['blank']]); assert.equal(A.act(c, {type: 'end'}).state.foes[0].hp, 100000 - 4000);
+  c = use(start(['festin'], [['def', 1], ['def', 1], ['def', 1], ['def', 1], ['def', 1]])); c.allies[0].hp = 100;
+  for (const k of [0, 1, 2, 3, 4]) c = A.act(c, {type: 'use', k, to: 'hero'}).state; assert.equal(c.allies[0].hp, 117); assert.equal(c.st.allDice, 1);
+  c = start(['ange'], [['blank'], ['blank'], ['blank'], ['blank'], ['blank']]); c.allies[1].hp = 3; c.foes[0].intent = {dmg: 50, hits: 1, guard: 0, target: 'fam'};
+  let o = A.act(c, {type: 'end'}); assert.equal(o.state.allies[1].hp, 1); assert.equal(o.state.st.famKo, 0);
+});
+
+test('Arène : Exploits, déblocages et Paliers d’une run à l’autre', () => {
+  assert.equal(A.EXPLOITS.length, 21); assert.equal(new Set(A.EXPLOITS.map(x => x.id)).size, 21);
+  const runes = A.EXPLOITS.filter(x => x.rune).map(x => x.rune);
+  assert.deepEqual([...A.BASE_RUNES, ...runes].sort(), Object.keys(A.RUNES).sort(), 'chaque Rune est soit de base, soit débloquée par un seul Exploit');
+  assert.deepEqual(A.EXPLOITS.filter(x => x.style).map(x => x.style).sort(), ['berserker', 'gardien', 'parieur', 'venin']);
+  let meta = A.newMeta(); assert.deepEqual(A.unlockedRunes(meta), A.BASE_RUNES); assert.deepEqual(A.unlockedStyles(meta), ['equilibre']);
+  /* une run neuve ne propose que les Runes débloquées */
+  let run = A.newRun({stats, seed: 5, unlocked: A.unlockedRunes(meta)}); assert.ok(A.runePool(run).every(id => A.BASE_RUNES.includes(id))); assert.equal(A.runePool(run).length, 12);
+  /* combat propre gagné, avec un ennemi tué au Poison */
+  let c = A.startFight(run); c.over = 'win'; c.kills = 3; c.st.psnKills = 1; run = A.finish(run, c);
+  let out = A.metaAfter(meta, run, c); assert.deepEqual(out.earned.sort(), ['poison', 'propre']); meta = out.meta;
+  assert.deepEqual([meta.tot.kills, meta.tot.psnKills, meta.best, meta.runs], [3, 1, 1, 0]);
+  assert.ok(A.unlockedRunes(meta).includes('toxine') && A.unlockedRunes(meta).includes('fertile'));
+  assert.deepEqual(A.metaAfter(meta, run, c).earned, [], 'un Exploit ne se gagne qu’une fois');
+  /* run gagnée au Palier 0 : Champion, Palier 1 ouvert */
+  let r10 = {...run, stage: 9, pending: null}; c = A.startFight(r10); c.over = 'win'; r10 = A.finish(r10, c); out = A.metaAfter(meta, r10, c);
+  assert.ok(['combat4', 'boss1', 'combat8', 'run', 'ange'].every(id => out.earned.includes(id))); assert.deepEqual([out.meta.wins, out.meta.runs, out.meta.tier, out.meta.best], [1, 1, 1, 10]);
+  assert.ok(A.unlockedStyles(out.meta).includes('gardien'));
+  /* run perdue : comptée, record = combat atteint */
+  let lost = {...run, stage: 2, pending: null}; c = A.startFight(lost); c.over = 'lose'; lost = A.finish(lost, c); assert.deepEqual((x => [x.runs, x.wins])(A.metaAfter(A.newMeta(), lost, c).meta), [1, 0]);
+  /* Défi du jour : graine fixe, ne compte ni pour le Palier ni pour le record */
+  assert.equal(A.dailySeed('2026-12-14'), A.dailySeed('2026-12-14')); assert.notEqual(A.dailySeed('2026-12-14'), A.dailySeed('2026-12-15'));
+  let d = {...r10, daily: '2026-12-14'}; out = A.metaAfter(A.newMeta(), d, c); assert.deepEqual([out.meta.tier, out.meta.best, out.meta.daily], [0, 0, {day: '2026-12-14', best: 10}]);
+  assert.deepEqual(A.cleanMeta(null), A.newMeta()); assert.deepEqual(A.cleanMeta({runs: 3}).tot, {kills: 0, psnKills: 0});
 });
 

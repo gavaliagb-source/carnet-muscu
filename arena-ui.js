@@ -30,7 +30,7 @@ const ArenaUI = (() => {
   const i = (k, sz = 16) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[k] || ''}</svg>`;
   const KI = {atk: ['sword', '#ff6b6b', 'face_epee'], all: ['swords', '#ff9f43', ''], psn: ['drop', '#8fd05a', 'face_poison'], def: ['shield', '#7dd3fc', 'face_bouclier'], heal: ['heart', '#86efac', ''], blank: ['x', '#6b7280', 'face_vide']};
   const DIR = 'assets/dungeon/', KEY = 'runelift-arena';
-  let el = null, run = null, c = null, sel = -1, undo = [], busy = false, screen = 'intro', confirmEnd = false, forgePick = -1, pop = null;
+  let el = null, run = null, c = null, sel = -1, undo = [], busy = false, screen = 'intro', confirmEnd = false, forgePick = -1, pop = null, pickTier = null, pickStyle = 'equilibre', news = [];
 
   const stats = () => { try { return RogueEngine.playerStats(RogueUI._sheet()); } catch (e) { return {maxHp: 200, baseDmg: 16, parry: 26, familiar: null, classKey: 'g'}; } };
   const heroSrc = () => { try { const a = pclArt((S.attr || {}).cls || 'g'); return a ? `hero/${a}.webp` : ''; } catch (e) { return ''; } };
@@ -44,8 +44,12 @@ const ArenaUI = (() => {
   const keepable = r => !!r && (!r.over || (r.over === 'win' && !r.endless));
   const store = () => { try { if (keepable(run)) localStorage.setItem(KEY, JSON.stringify({run, c: run.over ? null : c, screen})); else if (run) localStorage.removeItem(KEY); } catch (e) {} };
   const stored = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); return x && keepable(x.run) && Array.isArray(x.run.dice) && typeof x.run.stage === 'number' ? x : null; } catch (e) { return null; } };
-  const best = () => { try { return +localStorage.getItem(KEY + '-best') || 0; } catch (e) { return 0; } };
-  const setBest = n => { try { if (n > best()) localStorage.setItem(KEY + '-best', String(n)); } catch (e) {} };
+  /* Progression gardée d'une run à l'autre (Exploits, Palier ouvert, record), hors de S elle aussi */
+  const meta = () => { try { const m = A.cleanMeta(JSON.parse(localStorage.getItem(KEY + '-meta') || 'null')); const old = +localStorage.getItem(KEY + '-best') || 0; if (old > m.best) m.best = old; return m; } catch (e) { return A.newMeta(); } };
+  const saveMeta = m => { try { localStorage.setItem(KEY + '-meta', JSON.stringify(m)); } catch (e) {} };
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  /* Après un combat fini : met la progression à jour et retient les Exploits gagnés pour les annoncer */
+  function progress(done) { const out = A.metaAfter(meta(), run, done); saveMeta(out.meta); out.earned.forEach(id => news.push(id)); return out; }
 
   /* Contexte pour chiffrer une face : le combat s'il y en a un, sinon la run (hors combat) */
   const ctx = () => c || {unit: run.unit, runes: run.runes, allies: run.allies};
@@ -86,7 +90,7 @@ const ArenaUI = (() => {
         ${fore}</span></button>`;
   }
   function dieTile(d, k) {
-    const f = A.face(d), playable = c.phase === 'use' && !d.used && !d.out && !d.stone && A.KINDS[f.k].target !== null, n = amt(f, d);
+    const f = A.face(d), playable = c.phase === 'use' && A.targets(c, k).length > 0, n = amt(f, d);
     return `<button class="ar-die o-${d.owner}${d.lock ? ' lock' : ''}${d.used ? ' used' : ''}${d.out ? ' out' : ''}${d.stone ? ' stone' : ''}${sel === k ? ' sel' : ''}${c.phase === 'use' && !playable && !d.used && !d.out ? ' dud' : ''}" data-ar="die" data-k="${k}" ${d.out || d.used || d.stone ? 'disabled' : ''} aria-pressed="${c.phase === 'roll' ? !!d.lock : sel === k}" aria-label="${t('Dé', 'Die')} ${k + 1} : ${d.stone ? t('pétrifié', 'petrified') : esc(name(A.KINDS[f.k].name)) + (f.k === 'blank' ? '' : ' ' + n)}${d.lock ? ', ' + t('gardé', 'kept') : ''}">
       <span class="ar-own">${i(d.owner === 'fam' ? 'paw' : 'user', 10)}</span>${d.out ? `<span class="ar-face k-blank"><i>${i('skull', 20)}</i></span>` : d.stone ? `<span class="ar-face k-blank"><i>${i('lock', 20)}</i></span>` : faceHtml(f, n)}${d.lock ? `<span class="ar-lk">${i('lock', 11)}</span>` : ''}${d.used ? `<span class="ar-lk ok">${i('check', 11)}</span>` : ''}</button>`;
   }
@@ -99,14 +103,14 @@ const ArenaUI = (() => {
   function combatHtml() {
     const inc = A.incoming(c), can = sel >= 0 ? A.targets(c, sel) : [], selF = sel >= 0 ? A.face(c.dice[sel]) : null;
     const hint = c.phase === 'roll' ? (c.rolls > 0 ? t('Touche les dés que tu veux garder, puis relance les autres.', 'Tap the dice you want to keep, then reroll the others.') : t('Plus de Relance : joue tes dés.', 'No Rerolls left: play your dice.'))
-      : selF ? `${esc(name(A.KINDS[selF.k].name))} ${amt(selF, c.dice[sel])} : ${A.KINDS[selF.k].target === 'foe' ? t('touche un ennemi', 'tap an enemy') : t('touche toi ou ton familier', 'tap yourself or your familiar')}`
+      : selF ? `${selF.k === 'blank' ? t('Dé de secours : Bouclier', 'Spare Die: Shield') + ' ' + c.unit.def : esc(name(A.KINDS[selF.k].name)) + ' ' + amt(selF, c.dice[sel])} : ${A.KINDS[selF.k].target === 'foe' ? t('touche un ennemi', 'tap an enemy') : t('touche toi ou ton familier', 'tap yourself or your familiar')}`
       : playableLeft() ? t('Touche un dé, puis sa cible.', 'Tap a die, then its target.') : t('Tous tes dés sont joués. Finis le tour.', 'All your dice are played. End the turn.');
     const left = playableLeft();
     const btns = c.phase === 'roll'
       ? `<button class="ar-btn" data-ar="roll" ${c.rolls > 0 && c.dice.some(d => !d.lock && !d.out && !d.stone) ? '' : 'disabled'}>${i('roll', 16)} ${t('Relancer', 'Reroll')} (${c.rolls}/${c.rollsMax})</button><button class="ar-btn primary" data-ar="done">${i('check', 16)} ${t('Jouer mes dés', 'Play my dice')}</button>`
       : `<button class="ar-btn" data-ar="undo" ${undo.length ? '' : 'disabled'}>${i('undo', 16)} ${t('Annuler', 'Undo')}</button><button class="ar-btn primary${confirmEnd ? ' warn' : ''}" data-ar="end">${confirmEnd ? t(`Confirmer (${left} dé${left > 1 ? 's' : ''} non joué${left > 1 ? 's' : ''})`, `Confirm (${left} unplayed ${left > 1 ? 'dice' : 'die'})`) : t('Fin du tour', 'End turn')}</button>`;
     return `${top(`${t(`Combat ${c.stage + 1}`, `Fight ${c.stage + 1}`)}${c.boss ? ' · ' + t('Boss', 'Boss') : ''} · ${t(`Tour ${c.turn}`, `Turn ${c.turn}`)}`)}
-      <div class="ar-sub">${ladder(c.stage)}<span class="ar-runes">${c.runes.length ? c.runes.map(runeTile).join('') : `<small>${t('Aucune Rune', 'No Runes')}</small>`}</span></div>
+      <div class="ar-sub">${ladder(c.stage)}${run.daily ? `<em class="ar-loop day">${t('Défi du jour', 'Daily')}</em>` : run.tier ? `<em class="ar-loop tier">${name(A.TIERS[run.tier].name)}</em>` : ''}<span class="ar-runes">${c.runes.length ? c.runes.map(runeTile).join('') : `<small>${t('Aucune Rune', 'No Runes')}</small>`}</span></div>
       <div class="ar-foes n${c.foes.length}">${c.foes.map(f => foeCard(f, can.includes('f' + f.n))).join('')}</div>
       <div class="ar-allies">${c.allies.map(a => allyCard(a, inc, can.includes(a.id))).join('')}</div>
       <div class="ar-hint" role="status">${hint}</div>
@@ -114,12 +118,20 @@ const ArenaUI = (() => {
       <div class="ar-btns">${btns}</div>`;
   }
   function introHtml() {
-    const s = stats(), keep = stored(), b = best(), cls = 'cls_' + String(s.classKey || 'g')[0], die = A.DICE[cls] || A.DICE.cls_g;
+    const st = stats(), keep = stored(), m = meta(), cls = 'cls_' + String(st.classKey || 'g')[0], die = A.DICE[cls] || A.DICE.cls_g, styles = A.unlockedStyles(m);
+    if (pickTier == null || pickTier > m.tier) pickTier = m.tier; if (!styles.includes(pickStyle)) pickStyle = 'equilibre';
+    const T0 = A.TIERS[pickTier], done = A.EXPLOITS.filter(x => m.done[x.id]).length, day = today(), dBest = m.daily.day === day ? m.daily.best || 0 : 0;
     return `${top(t('Arène', 'Arena'))}
-      <div class="ar-body"><h2>${t('Le nouveau combat', 'The new combat')}</h2>
-      <p>${t(`Une run de ${A.STAGES} combats, avec un Boss au 5e et au dernier. Après chaque victoire tu gagnes une Rune ou une face de dé. La run gagnée, tu peux continuer en Mode infini. Ton Donjon actuel ne bouge pas et rien n’est payé.`, `A run of ${A.STAGES} fights, with a Boss at the 5th and the last. After each win you gain a Rune or a die face. Win the run and you can go on in Endless Mode. Your current Dungeon is untouched and nothing is paid out.`)}</p>
-      ${rulesHtml()}
-      <p class="ar-dim">${t(`Ton héros : ${s.maxHp} PV, ${name(die.name).toLowerCase()}${s.familiar ? ', avec ton familier' : ', sans familier'}.`, `Your hero: ${s.maxHp} HP, ${name(die.name).toLowerCase()}${s.familiar ? ', with your familiar' : ', no familiar'}.`)}${b ? ' ' + t(`Ton record : combat ${b}.`, `Your best: fight ${b}.`) : ''}</p></div>
+      <div class="ar-body">
+      <div class="ar-hub"><span><b>${m.best || 0}</b>${t('record (combat)', 'best (fight)')}</span><span><b>${m.wins}</b>${t('runs gagnées', 'runs won')}</span><span><b>${done}/${A.EXPLOITS.length}</b>${t('Exploits', 'Feats')}</span></div>
+      <div class="ar-card"><h3>${t('Palier', 'Tier')}</h3>
+        <div class="ar-tier"><button class="ar-x" data-ar="tier" data-d="-1" ${pickTier > 0 ? '' : 'disabled'} aria-label="${t('Palier plus bas', 'Lower tier')}">${i('undo', 16)}</button><span><b>${name(T0.name)}</b><small>${pickTier ? t('En plus des Paliers d’avant : ', 'On top of earlier tiers: ') : ''}${name(T0.rule)}</small></span><button class="ar-x" data-ar="tier" data-d="1" ${pickTier < m.tier ? '' : 'disabled'} aria-label="${t('Palier plus haut', 'Higher tier')}">${i('right', 16)}</button></div>
+        ${m.tier < A.TIERS.length - 1 ? `<small class="ar-dim">${pickTier === m.tier ? t('Gagne une run à ce Palier pour ouvrir le suivant.', 'Win a run at this tier to unlock the next one.') : t(`Paliers ouverts : 0 à ${m.tier}.`, `Tiers unlocked: 0 to ${m.tier}.`)}</small>` : ''}</div>
+      <div class="ar-card"><h3>${t('Style de dés', 'Dice style')}</h3>
+        <div class="ar-styles">${Object.keys(A.STYLES).map(k => { const S0 = A.STYLES[k], open = styles.includes(k), x = A.EXPLOITS.find(e => e.style === k); return `<button class="ar-style${pickStyle === k ? ' on' : ''}${open ? '' : ' locked'}" data-ar="style" data-k="${k}" ${open ? '' : 'disabled'}><b>${open ? '' : i('lock', 12)}${name(S0.name)}</b><small>${open ? name(S0.desc) : t('À débloquer : ', 'To unlock: ') + (x ? name(x.desc) : '')}</small></button>`; }).join('')}</div>
+        <small class="ar-dim">${t(`Ton 4e dé : ${name(die.name).toLowerCase()}${st.familiar ? ' ; le 5e est celui de ton familier' : ''}. ${st.maxHp} PV.`, `Your 4th die: ${name(die.name).toLowerCase()}${st.familiar ? '; the 5th is your familiar’s' : ''}. ${st.maxHp} HP.`)}</small></div>
+      <div class="ar-row2"><button class="ar-btn" data-ar="daily">${i('star', 16)} ${t('Défi du jour', 'Daily challenge')}${dBest ? ` · ${t('combat', 'fight')} ${dBest}` : ''}</button><button class="ar-btn" data-ar="feats">${i('crown', 16)} ${t('Exploits', 'Feats')}</button></div>
+      <p class="ar-dim">${t('Mode test : ton Donjon actuel ne bouge pas et rien n’est payé.', 'Test mode: your current Dungeon is untouched and nothing is paid out.')}</p></div>
       <div class="ar-btns">${keep ? `<button class="ar-btn" data-ar="start">${t('Nouvelle run', 'New run')}</button><button class="ar-btn primary" data-ar="resume">${keep.run.over ? t('Reprendre (run gagnée)', 'Resume (run won)') : t(`Reprendre (combat ${keep.run.stage + 1})`, `Resume (fight ${keep.run.stage + 1})`)}</button>` : `<button class="ar-btn primary" data-ar="start">${t('Commencer', 'Start')}</button>`}</div>`;
   }
   function rulesHtml() {
@@ -130,18 +142,25 @@ const ArenaUI = (() => {
       <ul class="ar-kinds">${['atk', 'all', 'psn', 'def', 'heal', 'blank'].map(k => row(k, name(A.KINDS[k].desc))).join('')}</ul>
       <p class="ar-dim">${t('Si ton familier tombe, son dé ne roule plus. Si tu tombes, la run est finie.', 'If your familiar falls, its die stops rolling. If you fall, the run is over.')}</p>`;
   }
+  /* Exploits gagnés depuis le dernier écran : annoncés une fois, avec ce qu'ils débloquent */
+  function newsHtml() {
+    if (!news.length) return '';
+    const out = news.map(id => { const x = A.EXPLOITS.find(e => e.id === id); if (!x) return ''; const got = [x.rune ? t('Rune', 'Rune') + ' ' + name(A.RUNES[x.rune].name) : '', x.style ? t('Style', 'Style') + ' ' + name(A.STYLES[x.style].name) : ''].filter(Boolean).join(' · ');
+      return `<div class="ar-news">${i('star', 18)}<span><b>${t('Exploit', 'Feat')} : ${name(x.name)}</b><small>${t('Débloqué', 'Unlocked')} : ${got}</small></span></div>`; }).join('');
+    news = []; return out;
+  }
   const restLine = () => t('Tu as récupéré de la vie.', 'You recovered some health.');
   function runeHtml() {
     const p = run.pending;
     return `${top(t('Victoire', 'Victory'))}<div class="ar-sub">${ladder(run.stage)}</div>
-      <div class="ar-body"><h2>${t('Choisis une Rune', 'Pick a Rune')}</h2><p>${t('Son effet est actif pour tout le reste de la run.', 'Its effect stays active for the rest of the run.')} ${restLine()}</p>
+      <div class="ar-body">${newsHtml()}<h2>${t('Choisis une Rune', 'Pick a Rune')}</h2><p>${t('Son effet est actif pour tout le reste de la run.', 'Its effect stays active for the rest of the run.')} ${restLine()}</p>
       <div class="ar-rlist">${p.offer.map((id, k) => { const r = A.RUNES[id]; return `<button class="ar-rcard" data-ar="rune" data-k="${k}" style="--rc:${r.color}"><span class="ar-rune big">${i(r.icon, 24)}</span><span><b>${name(r.name)}</b><small>${name(r.desc)}</small></span></button>`; }).join('')}</div></div>
       <div class="ar-btns"><button class="ar-btn" data-ar="skip">${t('Ne rien prendre', 'Take nothing')}</button></div>`;
   }
   function forgeHtml() {
     const p = run.pending;
     return `${top(t('Victoire', 'Victory'))}<div class="ar-sub">${ladder(run.stage)}</div>
-      <div class="ar-body"><h2>${forgePick < 0 ? t('Choisis une face', 'Pick a face') : t('Sur quelle face la poser ?', 'Which face does it replace?')}</h2>
+      <div class="ar-body">${forgePick < 0 ? newsHtml() : ''}<h2>${forgePick < 0 ? t('Choisis une face', 'Pick a face') : t('Sur quelle face la poser ?', 'Which face does it replace?')}</h2>
       <p>${forgePick < 0 ? t('Elle remplacera une face d’un de tes dés, pour le reste de la run.', 'It will replace a face on one of your dice, for the rest of the run.') + ' ' + restLine() : t('Touche la face à remplacer. Une face vide est un bon choix.', 'Tap the face to replace. A blank face is a good choice.')}</p>
       <div class="ar-offer">${p.offer.map((f, k) => `<button class="ar-pick${forgePick === k ? ' on' : ''}" data-ar="pick" data-k="${k}">${faceHtml(f, amt(f), true)}<span>${name(A.KINDS[f.k].name)} ${amt(f)}</span></button>`).join('')}</div>
       ${forgePick < 0 ? '' : `<div class="ar-forge">${run.dice.map((d, k) => `<div class="ar-frow o-${d.owner}"><span class="ar-own">${i(d.owner === 'fam' ? 'paw' : 'user', 12)}</span>${d.faces.map((f, s) => `<button data-ar="put" data-k="${k}" data-s="${s}" aria-label="${t('Dé', 'Die')} ${k + 1}, ${name(A.KINDS[f.k].name)}">${faceHtml(f, amt(f, d))}</button>`).join('')}</div>`).join('')}</div>`}</div>
@@ -151,15 +170,19 @@ const ArenaUI = (() => {
     const win = run.over === 'win', reached = run.stage + (win ? 0 : 1), far = run.endless;
     return `${top(t('Arène', 'Arena'))}
       <div class="ar-body ar-end"><span class="ar-endico ${win ? 'win' : ''}">${i(win ? 'crown' : 'skull', 44)}</span><h2>${win ? t('Run gagnée', 'Run won') : t('Tu es tombé', 'You fell')}</h2>
+      ${run.daily ? `<em class="ar-loop day">${t('Défi du jour', 'Daily')}</em>` : `<em class="ar-loop tier">${name(A.TIERS[run.tier || 0].name)}</em>`}
       <p>${win ? t(`Les ${A.STAGES} combats sont gagnés. Tu peux t’arrêter là, ou continuer en Mode infini : les combats recommencent, de plus en plus durs, jusqu’à ta chute.`, `All ${A.STAGES} fights won. You can stop here, or go on in Endless Mode: the fights start over, harder and harder, until you fall.`) : far ? t(`Mode infini : tu es tombé au combat ${reached}.`, `Endless Mode: you fell at fight ${reached}.`) : t(`Tu es arrivé au combat ${reached} sur ${A.STAGES}.`, `You reached fight ${reached} of ${A.STAGES}.`)}</p>
       <div class="ar-stats"><span><b>${run.stats.kills}</b>${t('ennemis vaincus', 'enemies defeated')}</span><span><b>${run.stats.turns}</b>${t('tours joués', 'turns played')}</span><span><b>${run.runes.length}</b>${t('Runes', 'Runes')}</span></div>
-      ${run.runes.length ? `<div class="ar-runes end">${run.runes.map(runeTile).join('')}</div>` : ''}</div>
+      ${run.runes.length ? `<div class="ar-runes end">${run.runes.map(runeTile).join('')}</div>` : ''}
+      ${win && !run.daily && (run.tier || 0) < A.TIERS.length - 1 ? `<p class="ar-next">${i('up', 14)} ${t(`${name(A.TIERS[run.tier + 1].name)} ouvert`, `${name(A.TIERS[run.tier + 1].name)} unlocked`)} : ${name(A.TIERS[run.tier + 1].rule)}</p>` : ''}${newsHtml()}</div>
       <div class="ar-btns">${win ? `<button class="ar-btn" data-ar="start">${t('Nouvelle run', 'New run')}</button><button class="ar-btn primary" data-ar="endless">${t('Mode infini', 'Endless Mode')}</button>` : `<button class="ar-btn" data-ar="close">${t('Quitter', 'Leave')}</button><button class="ar-btn primary" data-ar="start">${t('Rejouer', 'Play again')}</button>`}</div>`;
   }
   function popHtml() {
     if (!pop) return '';
     let body = '';
     if (pop.t === 'help') body = `<h2>${t('Règles', 'Rules')}</h2>${rulesHtml()}`;
+    else if (pop.t === 'feats') { const m = meta(); body = `<h2>${t('Exploits', 'Feats')}</h2><p>${t('Chaque Exploit débloque une Rune ou un Style pour tes prochaines runs.', 'Each Feat unlocks a Rune or a Style for your next runs.')}</p><ul class="ar-feats">${A.EXPLOITS.map(x => { const ok = !!m.done[x.id], got = [x.rune ? name(A.RUNES[x.rune].name) : '', x.style ? t('Style', 'Style') + ' ' + name(A.STYLES[x.style].name) : ''].filter(Boolean).join(' · ');
+      return `<li class="${ok ? 'ok' : ''}"><span class="ar-fi">${i(ok ? 'check' : 'lock', 14)}</span><span><b>${name(x.name)}</b><small>${name(x.desc)}</small><em>${got}${ok && x.rune ? ' : ' + name(A.RUNES[x.rune].desc) : ''}</em></span></li>`; }).join('')}</ul>`; }
     else if (pop.t === 'rune') { const r = A.RUNES[pop.id]; body = `<h2 style="color:${r.color}">${name(r.name)}</h2><p>${name(r.desc)}</p>`; }
     else if (pop.t === 'foe' && c) { const f = c.foes[pop.n], it = f.intent || {}, d = foeDef(f.id), times = it.hits > 1 ? t(`, ${it.hits} fois`, `, ${it.hits} times`) : '';
       const strike = it.target === 'both' ? t(`il vous frappe tous les deux, toi et ton familier, pour ${it.dmg} chacun${times}.`, `it hits both you and your familiar for ${it.dmg} each${times}.`) : it.target === 'fam' ? t(`il frappe ton familier pour ${it.dmg}${times}.`, `it hits your familiar for ${it.dmg}${times}.`) : t(`il te frappe pour ${it.dmg}${times}.`, `it hits you for ${it.dmg}${times}.`);
@@ -193,6 +216,8 @@ const ArenaUI = (() => {
       else if (e.t === 'foeHeal') { sfx('heal'); float(foeQ(e.n), '+' + e.got, 'safe'); await wait(220); }
       else if (e.t === 'foeBuff') { sfx('ap'); float(foeQ(e.n), t('Plus fort', 'Stronger'), 'dmg'); await wait(220); }
       else if (e.t === 'phenix') { sfx('heal'); float(allyQ('hero'), t('Phénix !', 'Phoenix!'), 'shd'); await wait(400); }
+      else if (e.t === 'ange') { sfx('heal'); float(allyQ('fam'), t('Ange gardien', 'Guardian Angel'), 'shd'); await wait(300); }
+      else if (e.t === 'maitre') { float('.ar-dice', t('Maître d’armes', 'Weapon Master'), 'shd'); }
       else if (e.t === 'echo') { float('.ar-dice', t('Écho', 'Echo'), 'shd'); }
       else if (e.t === 'stone') { sfx('drop'); float('.ar-dice', t('Pétrifié', 'Petrified'), 'dmg'); }
       else if (e.t === 'foeDie') { sfx('drop'); }
@@ -200,17 +225,18 @@ const ArenaUI = (() => {
     }
   }
   function autoSel() { sel = c && c.phase === 'use' && !c.over ? c.dice.findIndex((d, k) => A.targets(c, k).length > 1) : -1; }
-  function nextScreen() { screen = run.over ? 'end' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; forgePick = -1; sel = -1; undo = []; if (screen === 'combat') c = A.startFight(run); else c = null; if (run.over) setBest(run.stage + (run.over === 'win' ? 0 : 1)); store(); draw(); }
+  function nextScreen() { screen = run.over ? 'end' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; forgePick = -1; sel = -1; undo = []; if (screen === 'combat') c = A.startFight(run); else c = null; store(); draw(); }
   async function after(out, slow) {
     if (out.error) return;
     c = out.state; confirmEnd = false; autoSel(); draw();
     busy = true; el.classList.add('busy');
     await playback(out.events, slow);
     busy = false; if (!el) return; el.classList.remove('busy');
-    if (c.over) { await wait(450); if (!el) return; const won = c.over === 'win'; run = A.finish(run, c); sfx(won ? 'gold' : 'drop'); nextScreen(); }
+    if (c.over) { await wait(450); if (!el) return; const won = c.over === 'win', done = c; run = A.finish(run, c); progress(done); sfx(won ? 'gold' : 'drop'); nextScreen(); }
     else store();
   }
-  function begin() { run = A.newRun({stats: stats(), seed: (Date.now() % 1e9) | 0}); c = A.startFight(run); sel = -1; undo = []; confirmEnd = false; screen = 'combat'; store(); draw(); }
+  function begin(daily) { const m = meta(); news = [];
+    run = daily ? A.newRun({stats: stats(), seed: A.dailySeed(daily), daily}) : A.newRun({stats: stats(), seed: (Date.now() % 1e9) | 0, tier: Math.min(pickTier == null ? m.tier : pickTier, m.tier), style: A.unlockedStyles(m).includes(pickStyle) ? pickStyle : 'equilibre', unlocked: A.unlockedRunes(m)}); c = A.startFight(run); sel = -1; undo = []; confirmEnd = false; screen = 'combat'; store(); draw(); }
   function resume() { const x = stored(); if (!x) return begin(); run = x.run; if (run.over) { c = null; screen = 'end'; sel = -1; undo = []; draw(); return; } c = x.c && !x.c.over ? x.c : null; screen = x.screen === 'combat' && c ? 'combat' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; if (screen === 'combat' && !c) c = A.startFight(run); sel = -1; undo = []; forgePick = -1; autoSel(); draw(); }
   function use(k, to) { const out = A.act(c, {type: 'use', k, to}); if (out.error) return; undo.push(c); after(out); }
   function onClick(ev) {
@@ -218,11 +244,15 @@ const ArenaUI = (() => {
     const a = b.dataset.ar;
     if (a === 'unpop') { if (ev.target.closest('.ar-popin') && !ev.target.closest('button')) return; pop = null; draw(); return; }
     if (a === 'help') { pop = {t: 'help'}; draw(); return; }
+    if (a === 'feats') { pop = {t: 'feats'}; draw(); return; }
+    if (a === 'tier') { const m = meta(); pickTier = Math.max(0, Math.min(m.tier, (pickTier == null ? m.tier : pickTier) + (+b.dataset.d))); sfx('tick'); draw(); return; }
+    if (a === 'style') { pickStyle = b.dataset.k; sfx('tick'); draw(); return; }
     if (a === 'rinfo') { pop = {t: 'rune', id: b.dataset.id}; draw(); return; }
     if (a === 'finfo') { pop = {t: 'foe', n: +b.dataset.n}; draw(); return; }
     if (a === 'close') { close(); return; }
     if (busy) return;
     if (a === 'start') { sfx('tick'); begin(); }
+    else if (a === 'daily') { sfx('tick'); begin(today()); }
     else if (a === 'resume') { sfx('tick'); resume(); }
     else if (a === 'endless' && run && run.over === 'win') { run = A.goEndless(run); sfx('buy'); nextScreen(); }
     else if (a === 'rune') { run = A.takeRune(run, +b.dataset.k); sfx('buy'); nextScreen(); }
@@ -304,6 +334,16 @@ const ArenaUI = (() => {
 .ar-forge{display:flex;flex-direction:column;gap:6px}.ar-frow{display:grid;grid-template-columns:18px repeat(6,1fr);gap:5px;align-items:center}.ar-frow .ar-own{position:static}.ar-frow.o-fam .ar-own{color:#f0a060}
 .ar-frow button{aspect-ratio:1;padding:0;border-radius:10px;border:1.5px solid #4a4038;background:linear-gradient(150deg,#3a3630,#15130f);display:grid;place-items:center}.ar-frow .ar-face b{font-size:10.5px;min-width:17px;padding:0 3px;right:-4px;bottom:-4px}
 .ar-rlist{display:flex;flex-direction:column;gap:9px}.ar-rcard{display:flex;align-items:center;gap:12px;padding:12px;border-radius:15px;border:1.5px solid color-mix(in srgb,var(--rc) 55%,#3d372b);background:#14120ee6;text-align:left}.ar-rcard>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}.ar-rcard b{font-size:15px;color:var(--rc)}.ar-rcard small{font-size:13px;line-height:1.35;color:#d6dbe2}
+.ar-hub{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ar-hub span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border-radius:12px;background:#14120ee6;border:1px solid #3d372b;font-size:11px;color:#b9ae98;text-align:center}.ar-hub b{font-size:21px;color:#fff}
+.ar-card{display:flex;flex-direction:column;gap:8px;padding:11px;border-radius:14px;background:#14120ee6;border:1px solid #3d372b}.ar-card h3{margin:0;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#f3cf7a}
+.ar-tier{display:flex;align-items:center;gap:8px}.ar-tier>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:center}.ar-tier b{font-size:17px}.ar-tier small{font-size:12.5px;line-height:1.3;color:#d6dbe2}.ar-x:disabled{opacity:.3}
+.ar-styles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ar-style{display:flex;flex-direction:column;gap:3px;padding:8px 9px;border-radius:11px;border:1.5px solid #3d372b;background:#0f0d0acc;text-align:left}.ar-style b{display:inline-flex;align-items:center;gap:5px;font-size:13.5px}.ar-style small{font-size:11px;line-height:1.3;color:#b9ae98}
+.ar-style.on{border-color:#ffd66b;background:#2a2412}.ar-style.locked{opacity:.55}.ar-row2{display:flex;gap:8px}.ar-row2 .ar-btn{padding:11px 6px;font-size:13.5px}
+.ar-loop.tier{background:#facc1522;border-color:#facc1588;color:#fde68a}.ar-loop.day{background:#7dd3fc22;border-color:#7dd3fc88;color:#bfe6fb}
+.ar-news{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:13px;border:1.5px solid #ffd66b;background:linear-gradient(#3a2f10,#1f190a);color:#ffd66b;text-align:left;animation:arNews .5s ease both}.ar-news span{display:flex;flex-direction:column;gap:2px;min-width:0}.ar-news b{font-size:14px;color:#fff}.ar-news small{font-size:12.5px;color:#fde68a}@keyframes arNews{from{opacity:0;transform:scale(.92)}}
+.ar-next{display:flex;align-items:flex-start;gap:6px;text-align:left;padding:9px 11px;border-radius:12px;background:#facc1514;border:1px solid #facc1555;color:#fde68a!important;font-size:13px!important}.ar-next svg{flex:none;margin-top:2px}
+.ar-feats{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}.ar-feats li{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:11px;background:#0f0d0acc;border:1px solid #3d372b;opacity:.75}.ar-feats li.ok{opacity:1;border-color:#86efac66}
+.ar-fi{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#2a2e37;color:#8d95a3}.ar-feats li.ok .ar-fi{background:#14532d;color:#86efac}.ar-feats li>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.ar-feats b{font-size:13.5px}.ar-feats small{font-size:12px;line-height:1.3;color:#d6dbe2}.ar-feats em{font-style:normal;font-size:11.5px;line-height:1.3;color:#f3cf7a}
 .ar-end{justify-content:center;text-align:center;align-items:center}.ar-endico{color:#9aa1ab}.ar-endico.win{color:#ffd66b;filter:drop-shadow(0 0 14px #ffd66b88)}
 .ar-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.ar-stats span{display:flex;flex-direction:column;gap:2px;padding:10px 4px;border-radius:12px;background:#14120ee6;border:1px solid #3d372b;font-size:11.5px;color:#b9ae98}.ar-stats b{font-size:22px;color:#fff}
 .ar-pop{position:absolute;inset:0;z-index:9;background:#000b;display:grid;place-items:center;padding:14px}.ar-popin{width:100%;max-width:420px;max-height:88%;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid #5a4d33;background:#16130e}.ar-popin h2{margin:0;font-size:18px}.ar-popin p{margin:0;font-size:14px;line-height:1.4;color:#d6dbe2}.ar-pw{display:flex;gap:6px;align-items:flex-start;color:#e9d5ff!important}.ar-pw svg{flex:none;margin-top:3px}
@@ -314,8 +354,10 @@ const ArenaUI = (() => {
   function open() {
     if (el) return; css();
     el = document.createElement('div'); el.className = 'ar'; el.id = 'arena'; el.addEventListener('click', onClick);
-    document.body.appendChild(el); screen = 'intro'; run = null; c = null; pop = null; busy = false; draw();
+    document.body.appendChild(el); screen = 'intro'; run = null; c = null; busy = false; news = [];
+    /* Première visite : les règles s'ouvrent toutes seules */
+    pop = meta().runs === 0 && !stored() ? {t: 'help'} : null; draw();
   }
   function close() { if (el) { store(); el.remove(); el = null; } run = null; c = null; }
-  return {open, close, isOpen: () => !!el, _state: () => ({run, c, screen, sel}), _begin: begin, _set: (r, cc) => { run = r; c = cc || A.startFight(r); screen = 'combat'; sel = -1; undo = []; draw(); }};
+  return {open, close, isOpen: () => !!el, _state: () => ({run, c, screen, sel, meta: meta()}), _begin: begin, _set: (r, cc) => { run = r; c = cc || A.startFight(r); screen = 'combat'; sel = -1; undo = []; draw(); }};
 })();

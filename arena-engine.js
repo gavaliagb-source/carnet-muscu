@@ -20,6 +20,10 @@
   const DICE = {
     lame: {name: ['Dé de lame', 'Blade die'], faces: [F('atk', 2), F('atk', 2), F('atk', 1), F('atk', 1), F('blank'), F('blank')]},
     garde: {name: ['Dé de garde', 'Guard die'], faces: [F('def', 2), F('def', 2), F('def', 1), F('def', 1), F('blank'), F('blank')]},
+    hache: {name: ['Dé de hache', 'Axe die'], faces: [F('atk', 3), F('atk', 2), F('all', 1), F('all', 1), F('blank'), F('blank')]},
+    pavois: {name: ['Dé de pavois', 'Pavise die'], faces: [F('def', 2), F('def', 2), F('heal', 1), F('def', 1), F('blank'), F('blank')]},
+    venin: {name: ['Dé de venin', 'Venom die'], faces: [F('psn', 2), F('psn', 1), F('psn', 1), F('atk', 1), F('blank'), F('blank')]},
+    pari: {name: ['Dé du parieur', 'Gambler die'], faces: [F('atk', 4), F('def', 3), F('all', 1), F('blank'), F('blank'), F('blank')]},
     solo: {name: ['Dé d’aventure', 'Venture die'], faces: [F('atk', 2), F('def', 2), F('atk', 1), F('def', 1), F('heal', 1), F('blank')]},
     /* Dé de classe (4e dé du héros), selon la première lettre de la classe */
     cls_g: {name: ['Dé du guerrier', 'Warrior die'], faces: [F('atk', 3), F('atk', 2), F('def', 2), F('def', 1), F('all', 1), F('blank')]},
@@ -92,6 +96,46 @@
     echo: {icon: 'roll', color: '#c4b5fd', name: ['Écho', 'Echo'], desc: ['Le premier dé que tu joues à chaque tour est joué deux fois.', 'The first die you play each turn is played twice.']},
     chasseur: {icon: 'skull', color: '#fde68a', name: ['Tueur de géants', 'Giant Slayer'], desc: ['Tes Épées gagnent 1 point contre les Élites et les Boss.', 'Your Swords gain 1 point against Elites and Bosses.']}
   };
+  Object.assign(RUNES, {
+    jumeaux: {icon: 'star', color: '#fde68a', name: ['Jumeaux', 'Twins'], desc: ['Quand deux de tes dés montrent exactement la même face, chacun gagne 1 point.', 'When two of your dice show exactly the same face, each gains 1 point.']},
+    secours: {icon: 'shield', color: '#c084fc', name: ['Dé de secours', 'Spare Die'], desc: ['Une face Vide peut se jouer comme un Bouclier de 1 point.', 'A Blank face can be played as a 1-point Shield.']},
+    berserk: {icon: 'swords', color: '#ef4444', name: ['Berserk', 'Berserk'], desc: ['Tes Épées gagnent 2 points, mais tes Boucliers en perdent 1.', 'Your Swords gain 2 points, but your Shields lose 1.']},
+    ange: {icon: 'paw', color: '#a7f3d0', need: 'fam', name: ['Ange gardien', 'Guardian Angel'], desc: ['Une fois par combat, ton familier survit avec 1 de vie au lieu de tomber.', 'Once per fight, your familiar survives at 1 health instead of falling.']},
+    maitre: {icon: 'swords', color: '#ffd66b', name: ['Maître d’armes', 'Weapon Master'], desc: ['La troisième Épée que tu joues dans un tour frappe tous les ennemis.', 'The third Sword you play in a turn hits every enemy.']},
+    contre: {icon: 'shield', color: '#fb923c', name: ['Contre', 'Counter'], desc: ['Quand un coup est bloqué en entier, l’attaquant perd la valeur d’une Épée de 2 points.', 'When a hit is fully blocked, the attacker loses the value of a 2-point Sword.']},
+    usure: {icon: 'drop', color: '#94a3b8', name: ['Usure', 'Attrition'], desc: ['À la fin de chaque tour, chaque ennemi perd 4 % de sa vie max.', 'At the end of every turn, each enemy loses 4% of its max health.']},
+    festin: {icon: 'heart', color: '#fbbf24', name: ['Festin', 'Feast'], desc: ['Si tu joues tes 5 dés dans le même tour, tu récupères la valeur d’un Soin de 1 point.', 'If you play all 5 of your dice in the same turn, you recover the value of a 1-point Heal.']}
+  });
+  /* Runes disponibles dès la première run ; les autres se débloquent par les Exploits */
+  const BASE_RUNES = ['tranchant', 'rempart', 'herboriste', 'faux', 'fiole', 'sablier', 'elan', 'garde', 'epines', 'vampire', 'premier', 'meute'];
+  /* Styles : les 3 premiers dés du héros (le 4e est le dé de classe, le 5e celui du familier) */
+  const STYLES = {
+    equilibre: {dice: ['lame', 'lame', 'garde'], name: ['Équilibré', 'Balanced'], desc: ['Deux dés de lame, un dé de garde. Le style de départ.', 'Two blade dice, one guard die. The starting style.']},
+    gardien: {dice: ['lame', 'garde', 'pavois'], name: ['Gardien', 'Guardian'], desc: ['Un seul dé de lame, deux dés de défense avec du Soin. Lent mais solide.', 'A single blade die, two defence dice with Healing. Slow but sturdy.']},
+    berserker: {dice: ['lame', 'lame', 'hache'], name: ['Berserker', 'Berserker'], desc: ['Aucun dé de garde : trois dés d’attaque, dont une hache qui fauche.', 'No guard die: three attack dice, including an axe that cleaves.']},
+    venin: {dice: ['lame', 'venin', 'garde'], name: ['Empoisonneur', 'Poisoner'], desc: ['Un dé de venin à la place d’une lame : le Poison s’empile tour après tour.', 'A venom die instead of a blade: Poison stacks up turn after turn.']},
+    parieur: {dice: ['pari', 'pari', 'garde'], name: ['Parieur', 'Gambler'], desc: ['Deux dés à 3 faces vides et 3 faces énormes. Tout ou rien.', 'Two dice with 3 blank faces and 3 huge faces. All or nothing.']}
+  };
+  /* Paliers de difficulté : chaque Palier garde les règles des précédents et en ajoute une. Gagner une run à un Palier ouvre le suivant. */
+  const TIERS = [
+    {name: ['Palier 0', 'Tier 0'], rule: ['Les règles de base.', 'The base rules.']},
+    {name: ['Palier 1', 'Tier 1'], rule: ['Les ennemis ont 12 % de vie en plus.', 'Enemies have 12% more health.'], hp: 1.12},
+    {name: ['Palier 2', 'Tier 2'], rule: ['Les ennemis frappent 10 % plus fort.', 'Enemies hit 10% harder.'], dmg: 1.1},
+    {name: ['Palier 3', 'Tier 3'], rule: ['Tu récupères moins de vie entre deux combats (15 % au lieu de 25 %).', 'You recover less health between fights (15% instead of 25%).'], rest: .15},
+    {name: ['Palier 4', 'Tier 4'], rule: ['Les Boss ont 30 % de vie en plus.', 'Bosses have 30% more health.'], bossHp: 1.3},
+    {name: ['Palier 5', 'Tier 5'], rule: ['Les ennemis visent ton familier une fois sur deux.', 'Enemies aim at your familiar half the time.'], famAim: .5},
+    {name: ['Palier 6', 'Tier 6'], rule: ['Tu n’as que 2 Relances au premier tour de chaque combat.', 'You only get 2 Rerolls on the first turn of each fight.'], firstRolls: -1},
+    {name: ['Palier 7', 'Tier 7'], rule: ['Les récompenses proposent 2 choix au lieu de 3.', 'Rewards offer 2 choices instead of 3.'], offer: 2},
+    {name: ['Palier 8', 'Tier 8'], rule: ['Les ennemis ont encore 15 % de vie et 10 % de dégâts en plus.', 'Enemies get another 15% health and 10% damage.'], hp: 1.15, dmg: 1.1},
+    {name: ['Palier 9', 'Tier 9'], rule: ['Les Élites et les Boss gagnent 15 % de force à chaque tour qui passe.', 'Elites and Bosses gain 15% power every turn that passes.'], rage: .15},
+    {name: ['Palier 10', 'Tier 10'], rule: ['Cauchemar : le Boss final vient avec deux Élites.', 'Nightmare: the final Boss comes with two Elites.'], finalPack: 1}
+  ];
+  /* Règles cumulées d'un Palier */
+  function tierMods(tier) {
+    const m = {hp: 1, dmg: 1, rest: null, bossHp: 1, famAim: null, firstRolls: 0, offer: 3, rage: 0, finalPack: 0};
+    for (let k = 0; k <= Math.min(TIERS.length - 1, tier || 0); k++) { const T = TIERS[k]; if (T.hp) m.hp *= T.hp; if (T.dmg) m.dmg *= T.dmg; if (T.rest != null) m.rest = T.rest; if (T.bossHp) m.bossHp *= T.bossHp; if (T.famAim != null) m.famAim = T.famAim; if (T.firstRolls) m.firstRolls += T.firstRolls; if (T.offer) m.offer = T.offer; if (T.rage) m.rage += T.rage; if (T.finalPack) m.finalPack = 1; }
+    return m;
+  }
   const REST = {heal: .25, fam: .5, boss: 1};
 
   const clone = x => JSON.parse(JSON.stringify(x));
@@ -101,14 +145,15 @@
   const draw = (s, list, n) => { const pool = list.slice(), out = []; while (out.length < n && pool.length) out.push(pool.splice(pick(s, pool.length), 1)[0]); return out; };
 
   /* stats : {maxHp, baseDmg, parry, classKey, familiar: 'damage'|'heal'|'break'|null, famPow} tirés de la fiche du héros */
-  function newRun({stats, seed = 1}) {
+  function newRun({stats, seed = 1, tier = 0, style = 'equilibre', unlocked = null, daily = null}) {
     const fam = stats.familiar && DICE['fam_' + stats.familiar] ? stats.familiar : null, cls = 'cls_' + (String(stats.classKey || 'g')[0]), clsDie = DICE[cls] ? cls : 'cls_g';
     const unit = {atk: Math.max(1, Math.round(stats.baseDmg / 2)), def: Math.max(1, Math.round(stats.parry / 2)), heal: Math.max(1, Math.round(stats.maxHp * .05))};
     const allies = [{id: 'hero', hp: stats.maxHp, maxHp: stats.maxHp}];
     if (fam) { const m = Math.max(1, Math.round(stats.maxHp * .4 * (stats.famPow || 1))); allies.push({id: 'fam', hp: m, maxHp: m, kind: fam}); }
-    const ids = fam ? ['lame', 'lame', 'garde', clsDie, 'fam_' + fam] : ['lame', 'lame', 'garde', clsDie, 'solo'];
+    const st = STYLES[style] ? style : 'equilibre', ids = [...STYLES[st].dice, clsDie, fam ? 'fam_' + fam : 'solo'];
     const dice = ids.map(id => ({id, owner: id.startsWith('fam_') ? 'fam' : 'hero', faces: clone(DICE[id].faces)}));
-    return {seed: seed | 0, stage: 0, unit, allies, dice, runes: [], over: null, pending: null, stats: {turns: 0, kills: 0}};
+    return {seed: seed | 0, stage: 0, tier: Math.max(0, Math.min(TIERS.length - 1, tier | 0)), style: st, unlocked: unlocked ? unlocked.slice() : null, ...(daily ? {daily} : {}), unit, allies, dice, runes: [], over: null, pending: null,
+      stats: {turns: 0, kills: 0, heals: 0, psnKills: 0, fullBlocks: 0, famKo: 0, maxPts: 0, maxKillsTurn: 0, allDice: 0, cleanFights: 0, eliteKills: 0, lowWins: 0, clutch: 0}};
   }
   const has = (c, id) => (c.runes || []).includes(id);
   const ally = (c, id) => c.allies.find(a => a.id === id);
@@ -119,6 +164,9 @@
     if (f.k === 'blank') return 0;
     let v = f.v;
     if (f.k === 'atk' && has(c, 'tranchant')) v++;
+    if (f.k === 'atk' && has(c, 'berserk')) v += 2;
+    if (f.k === 'def' && has(c, 'berserk')) v = Math.max(0, v - 1);
+    if (d && has(c, 'jumeaux') && c.dice && c.dice.some(x => x !== d && !x.out && !x.stone && x.side != null && d.side != null && x.faces[x.side].k === f.k && x.faces[x.side].v === f.v && d.faces[d.side] === f)) v++;
     if (f.k === 'def' && has(c, 'rempart')) v++;
     if (f.k === 'heal' && has(c, 'herboriste')) v++;
     if (f.k === 'all' && has(c, 'faux')) v++;
@@ -132,12 +180,13 @@
   function waveFor(run) {
     const plan = PLAN[run.stage % PLAN.length], used = [];
     const one = pool => { const left = pool.filter(id => !used.includes(id)), from = left.length ? left : pool, id = from[pick(run, from.length)]; used.push(id); return id; };
-    return plan.w.split('').map(ch => ch === 'm' ? POOL.mob[pick(run, POOL.mob.length)] : ch === 'e' ? one(POOL.elite) : ch === 'B' ? one(POOL.mid) : one(POOL.end));
+    const w = plan.w === 'Zem' && tierMods(run.tier).finalPack ? 'Zee' : plan.w;
+    return w.split('').map(ch => ch === 'm' ? POOL.mob[pick(run, POOL.mob.length)] : ch === 'e' ? one(POOL.elite) : ch === 'B' ? one(POOL.mid) : one(POOL.end));
   }
   function intentFor(c, foe) {
     const def = FOES[foe.id], p = def.pat[(c.turn - 1 + foe.off) % def.pat.length], fam = ally(c, 'fam');
-    const up = scaleAt(c.stage).dmg, sc = up * TUNE.dmg * (foe.pow || 1);
-    const target = p.both ? 'both' : fam && fam.hp > 0 && rnd(c) < TUNE.famAim ? 'fam' : 'hero';
+    const tm = tierMods(c.tier), rage = tm.rage && foe.tier !== 'mob' ? 1 + tm.rage * (c.turn - 1) : 1, up = scaleAt(c.stage).dmg * tm.dmg, sc = up * TUNE.dmg * (foe.pow || 1) * rage;
+    const target = p.both ? 'both' : fam && fam.hp > 0 && rnd(c) < (tm.famAim != null ? tm.famAim : TUNE.famAim) ? 'fam' : 'hero';
     return {dmg: p.d ? Math.max(1, Math.round(p.d * c.heroMax * sc)) : 0, hits: p.h || 1, guard: p.g ? p.g * c.unit.atk : 0, wait: !!p.wait, target,
       psn: p.psn ? Math.max(1, Math.round(p.psn * c.heroMax * up)) : 0, steal: !!p.steal, heal: p.heal || 0, buff: p.buff || 0, stone: p.stone || 0, chill: p.chill || 0};
   }
@@ -147,18 +196,18 @@
     c.allies.forEach(a => { a.shield = 0; });
     hero.shield = keep + (has(c, 'garde') ? c.unit.def : 0);
     alive(c.foes).forEach(f => { f.intent = intentFor(c, f); f.guard = f.intent.guard; });
-    c.phase = 'roll'; c.first = {atk: false, use: false};
-    c.rolls = Math.max(0, ROLLS + (has(c, 'sablier') ? 1 : 0) + (c.turn === 1 && has(c, 'elan') ? 2 : 0) - (c.chill || 0)); c.rollsMax = c.rolls; c.chill = 0;
+    c.phase = 'roll'; c.first = {atk: false, use: false, swords: 0, kills: 0};
+    c.rolls = Math.max(0, ROLLS + (has(c, 'sablier') ? 1 : 0) + (c.turn === 1 && has(c, 'elan') ? 2 : 0) + (c.turn === 1 ? tierMods(c.tier).firstRolls : 0) - (c.chill || 0)); c.rollsMax = c.rolls; c.chill = 0;
     rollAll(c);
     /* Pétrification annoncée au tour d'avant : n dés au hasard ne peuvent être ni relancés ni joués */
     if (c.stoneNext > 0) { const live = c.dice.map((d, k) => d.out ? -1 : k).filter(k => k >= 0); draw(c, live, c.stoneNext).forEach(k => { c.dice[k].stone = true; }); if (ev) ev.push({t: 'stone', n: c.stoneNext}); }
     c.stoneNext = 0;
   }
   function startFight(run) {
-    const r = {seed: run.seed, stage: run.stage}, ids = waveFor(r), plan = PLAN[run.stage % PLAN.length], sc = scaleAt(run.stage);
-    const c = {seed: r.seed, stage: run.stage, boss: !!plan.boss, turn: 1, unit: run.unit, heroMax: run.allies[0].maxHp, over: null, runes: run.runes.slice(), kills: 0, phenix: false, chill: 0, stoneNext: 0,
+    const r = {seed: run.seed, stage: run.stage, tier: run.tier}, ids = waveFor(r), plan = PLAN[run.stage % PLAN.length], sc = scaleAt(run.stage), tm = tierMods(run.tier);
+    const c = {seed: r.seed, stage: run.stage, tier: run.tier || 0, boss: !!plan.boss, st: {hp0: run.allies[0].hp, lost: 0, heals: 0, psnKills: 0, fullBlocks: 0, famKo: 0, maxPts: 0, maxKillsTurn: 0, allDice: 0, eliteKills: 0, low: false}, ange: false, turn: 1, unit: run.unit, heroMax: run.allies[0].maxHp, over: null, runes: run.runes.slice(), kills: 0, phenix: false, chill: 0, stoneNext: 0,
       allies: run.allies.map(a => ({...a, shield: 0, psn: 0, psnT: 0})), dice: clone(run.dice),
-      foes: ids.map((id, n) => ({id, tier: FOES[id].tier, n, off: n, hp: Math.max(1, Math.round(FOES[id].hp * run.unit.atk * sc.hp * TUNE.hp * (plan.small ? TUNE.small : 1))), guard: 0, psn: 0, pow: 1}))};
+      foes: ids.map((id, n) => ({id, tier: FOES[id].tier, n, off: n, hp: Math.max(1, Math.round(FOES[id].hp * run.unit.atk * sc.hp * TUNE.hp * tm.hp * (FOES[id].tier === 'boss' ? tm.bossHp : 1) * (plan.small ? TUNE.small : 1))), guard: 0, psn: 0, pow: 1}))};
     c.foes.forEach(f => { f.maxHp = f.hp; });
     startTurn(c, null);
     return c;
@@ -166,7 +215,7 @@
   /* Ce qu'un dé peut viser en ce moment : liste de cibles ('f0', 'f1'… ou 'hero', 'fam'), [] s'il ne se joue pas, ['*'] s'il se joue sans cible */
   function targets(c, k) {
     const d = c.dice[k]; if (!d || d.used || d.out || d.stone || c.over || c.phase !== 'use') return [];
-    const t = KINDS[face(d).k].target;
+    const t = face(d).k === 'blank' && has(c, 'secours') ? 'ally' : KINDS[face(d).k].target;
     if (t === 'foe') return alive(c.foes).map(f => 'f' + f.n);
     if (t === 'ally') return alive(c.allies).map(a => a.id);
     return t === 'none' ? ['*'] : [];
@@ -176,15 +225,19 @@
     const blocked = pierce ? 0 : Math.min(f.guard || 0, dmg), loss = Math.min(f.hp, dmg - blocked);
     f.guard = (f.guard || 0) - blocked; f.hp -= loss;
     ev.push({t: 'foeHurt', n: f.n, loss, blocked, why, hp: f.hp});
-    if (f.hp <= 0) { c.kills++; ev.push({t: 'foeDie', n: f.n});
+    if (why === 'atk' || why === 'all') c.st.maxPts = Math.max(c.st.maxPts, Math.floor(dmg / c.unit.atk));
+    if (f.hp <= 0) { c.kills++; if (why === 'psn') c.st.psnKills++; if (f.tier !== 'mob') c.st.eliteKills++; if (c.first) { c.first.kills++; c.st.maxKillsTurn = Math.max(c.st.maxKillsTurn, c.first.kills); } ev.push({t: 'foeDie', n: f.n});
       if (has(c, 'vampire')) { const h = ally(c, 'hero'), got = Math.min(h.maxHp - h.hp, 2 * c.unit.heal); if (h.hp > 0 && got > 0) { h.hp += got; ev.push({t: 'heal', id: 'hero', got, hp: h.hp, rune: 'vampire'}); } } }
   }
   function hurtAlly(c, ev, a, dmg, from, raw) {
     const blocked = raw ? 0 : Math.min(a.shield || 0, dmg), loss = Math.min(a.hp, dmg - blocked);
     a.shield = (a.shield || 0) - blocked; a.hp -= loss;
     ev.push({t: 'allyHurt', id: a.id, loss, blocked, from, hp: a.hp, psn: !!raw});
+    if (a.id === 'hero') { c.st.lost += loss; if (a.hp > 0 && a.hp < a.maxHp / 2) c.st.low = true; }
+    if (!raw && loss === 0 && blocked > 0) c.st.fullBlocks++;
+    if (a.hp <= 0 && a.id === 'fam' && has(c, 'ange') && !c.ange) { c.ange = true; a.hp = 1; ev.push({t: 'ange'}); }
     if (a.hp <= 0 && a.id === 'hero' && has(c, 'phenix') && !c.phenix) { c.phenix = true; a.hp = Math.max(1, Math.round(a.maxHp * .25)); ev.push({t: 'phenix', hp: a.hp}); }
-    if (a.hp <= 0) ev.push({t: a.id === 'hero' ? 'heroDie' : 'famKo'});
+    if (a.hp <= 0) { if (a.id === 'fam') c.st.famKo++; ev.push({t: a.id === 'hero' ? 'heroDie' : 'famKo'}); }
     return loss;
   }
   function checkEnd(c, ev) {
@@ -202,13 +255,14 @@
   }
   function enemyTurn(c, ev) {
     alive(c.foes).forEach(f => { if (f.psn > 0 && !c.over) hurtFoe(c, ev, f, f.psn, 'psn', true); });
+    if (has(c, 'usure')) alive(c.foes).forEach(f => hurtFoe(c, ev, f, Math.max(1, Math.round(f.maxHp * .04)), 'usure', true));
     checkEnd(c, ev);
     if (!c.over) alive(c.allies).forEach(a => { if (a.psnT > 0 && a.psn > 0) { hurtAlly(c, ev, a, a.psn, -1, true); a.psnT--; if (a.psnT <= 0) a.psn = 0; } });
     checkEnd(c, ev);
     for (const f of c.foes) { if (c.over) break; if (f.hp <= 0) continue; const it = f.intent; if (!it) continue;
       let dealt = 0;
       if (it.dmg) { const who = aims(c, it); ev.push({t: 'foeAct', n: f.n, target: it.target});
-        for (let h = 0; h < it.hits && !c.over && f.hp > 0; h++) { who.forEach(id => { const a = ally(c, id); if (a && a.hp > 0) { dealt += hurtAlly(c, ev, a, it.dmg, f.n); if (has(c, 'epines')) hurtFoe(c, ev, f, c.unit.atk, 'thorn', true); } }); checkEnd(c, ev); }
+        for (let h = 0; h < it.hits && !c.over && f.hp > 0; h++) { who.forEach(id => { const a = ally(c, id); if (a && a.hp > 0) { const sh = a.shield || 0, got = hurtAlly(c, ev, a, it.dmg, f.n); dealt += got; if (has(c, 'epines')) hurtFoe(c, ev, f, c.unit.atk, 'thorn', true); if (has(c, 'contre') && got === 0 && sh >= it.dmg) hurtFoe(c, ev, f, 2 * c.unit.atk, 'thorn', true); } }); checkEnd(c, ev); }
         if (it.psn && !c.over) who.forEach(id => { const a = ally(c, id); if (a && a.hp > 0) { a.psn = Math.max(a.psn || 0, it.psn); a.psnT = TUNE.psnTurns; ev.push({t: 'allyPsn', id, n: a.psn}); } }); }
       if (c.over || f.hp <= 0) continue;
       if (it.steal && dealt > 0) { const got = Math.min(f.maxHp - f.hp, dealt); if (got > 0) { f.hp += got; ev.push({t: 'foeHeal', n: f.n, got, hp: f.hp}); } }
@@ -229,11 +283,14 @@
       if (has(c, 'premier') && !c.first.atk) dmg *= 2;
       if (has(c, 'bourreau') && x.hp < x.maxHp / 2) dmg = Math.round(dmg * 1.5);
       if (has(c, 'toxine') && x.psn > 0) dmg = Math.round(dmg * 1.3);
-      c.first.atk = true; hurtFoe(c, ev, x, dmg, 'atk', has(c, 'perce')); }
+      c.first.atk = true; c.first.swords++;
+      if (has(c, 'maitre') && c.first.swords === 3) { ev.push({t: 'maitre'}); alive(c.foes).forEach(y => hurtFoe(c, ev, y, dmg, 'atk', has(c, 'perce'))); }
+      else hurtFoe(c, ev, x, dmg, 'atk', has(c, 'perce')); }
+    else if (f.k === 'blank') { const a = ally(c, to); a.shield = (a.shield || 0) + c.unit.def; ev.push({t: 'shield', id: to, total: a.shield, rune: 'secours'}); }
     else if (f.k === 'all') alive(c.foes).forEach(x => hurtFoe(c, ev, x, n, 'all'));
     else if (f.k === 'psn') { const x = c.foes[+to.slice(1)]; if (!x || x.hp <= 0) return; x.psn += n; ev.push({t: 'psn', n: x.n, total: x.psn}); }
     else if (f.k === 'def') { const a = ally(c, to); a.shield = (a.shield || 0) + n; ev.push({t: 'shield', id: to, total: a.shield}); }
-    else if (f.k === 'heal') { const a = ally(c, to), got = Math.min(a.maxHp - a.hp, n); a.hp += got; ev.push({t: 'heal', id: to, got, hp: a.hp}); if (has(c, 'medic')) { a.shield = (a.shield || 0) + Math.round(n / 2); ev.push({t: 'shield', id: to, total: a.shield, rune: 'medic'}); } }
+    else if (f.k === 'heal') { const a = ally(c, to), got = Math.min(a.maxHp - a.hp, n); a.hp += got; c.st.heals++; ev.push({t: 'heal', id: to, got, hp: a.hp}); if (has(c, 'medic')) { a.shield = (a.shield || 0) + Math.round(n / 2); ev.push({t: 'shield', id: to, total: a.shield, rune: 'medic'}); } }
   }
   function act(state, action) {
     const refuse = why => ({state, events: [], error: why});
@@ -255,6 +312,7 @@
       const twice = has(c, 'echo') && !c.first.use; c.first.use = true;
       apply(c, ev, d, f, to, n);
       if (twice && alive(c.foes).length) { ev.push({t: 'echo', k}); apply(c, ev, d, f, to, n); }
+      if (!c.over && c.dice.every(x => x.used)) { c.st.allDice++; if (has(c, 'festin')) { const h = ally(c, 'hero'), got = Math.min(h.maxHp - h.hp, c.unit.heal); if (got > 0) { h.hp += got; ev.push({t: 'heal', id: 'hero', got, hp: h.hp, rune: 'festin'}); } } }
       checkEnd(c, ev);
       return {state: c, events: ev};
     }
@@ -267,12 +325,14 @@
     return refuse('type');
   }
   /* Runes proposables : pas celles qu'on a, pas celles qui demandent un familier absent */
-  const runePool = run => Object.keys(RUNES).filter(id => !run.runes.includes(id) && !(RUNES[id].need === 'fam' && !run.allies.some(a => a.id === 'fam')));
+  const runePool = run => Object.keys(RUNES).filter(id => (!run.unlocked || run.unlocked.includes(id)) && !run.runes.includes(id) && !(RUNES[id].need === 'fam' && !run.allies.some(a => a.id === 'fam')));
   /* Fin d'un combat : vie reportée, repos, puis récompense. Combats 1, 3, 5… : une Rune ; 2, 4, 6… : une face. */
   function finish(run, c) {
     const next = clone(run); next.seed = c.seed;
     next.allies = c.allies.map(a => ({id: a.id, hp: a.hp, maxHp: a.maxHp, ...(a.kind ? {kind: a.kind} : {})}));
     next.stats.turns += c.turn; next.stats.kills += c.kills || 0;
+    { const S0 = next.stats, t0 = c.st || {}; ['heals', 'psnKills', 'fullBlocks', 'famKo', 'allDice', 'eliteKills'].forEach(k => { S0[k] = (S0[k] || 0) + (t0[k] || 0); }); S0.maxPts = Math.max(S0.maxPts || 0, t0.maxPts || 0); S0.maxKillsTurn = Math.max(S0.maxKillsTurn || 0, t0.maxKillsTurn || 0);
+      if (c.over === 'win') { if (!t0.lost) S0.cleanFights = (S0.cleanFights || 0) + 1; if (t0.low) S0.lowWins = (S0.lowWins || 0) + 1; const h = c.allies[0]; if (h.hp <= h.maxHp * .1) S0.clutch = (S0.clutch || 0) + 1; } }
     if (c.over !== 'win') { next.over = 'lose'; return next; }
     next.stage = run.stage + 1;
     /* 10e combat gagné : la run est gagnée. Le joueur peut continuer en Mode infini (endless). */
@@ -280,10 +340,12 @@
     return reward(next, run.stage, c.boss);
   }
   function reward(next, stage, boss) {
-    const k = boss ? REST.boss : REST.heal;
+    const tm = tierMods(next.tier), k = boss ? REST.boss : tm.rest != null ? tm.rest : REST.heal, n = tm.offer;
     next.allies.forEach(a => { if (a.hp <= 0) a.hp = Math.max(1, Math.round(a.maxHp * Math.max(REST.fam, k))); else a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * k)); });
-    if (stage % 2 === 0) { const offer = draw(next, runePool(next), 3); next.pending = offer.length ? {type: 'rune', offer} : {type: 'face', offer: draw(next, FORGE, 3)}; }
-    else next.pending = {type: 'face', offer: draw(next, stage >= STAGES ? FORGE_LATE : stage >= 5 ? FORGE.concat(FORGE_LATE) : FORGE, 3)};
+    /* En Mode infini, les faces proposées grossissent d'un point par boucle : les dés suivent les ennemis */
+    const late = stage >= STAGES ? FORGE_LATE.map(f => F(f.k, f.v + loopOf(stage))) : stage >= 5 ? FORGE.concat(FORGE_LATE) : FORGE;
+    if (stage % 2 === 0) { const offer = draw(next, runePool(next), n); next.pending = offer.length ? {type: 'rune', offer} : {type: 'face', offer: draw(next, late, n)}; }
+    else next.pending = {type: 'face', offer: draw(next, late, n)};
     return next;
   }
   /* Run gagnée : on continue en Mode infini. Toute la vie revient et la récompense du Boss final est donnée. */
@@ -306,6 +368,51 @@
     next.pending = null;
     return next;
   }
+  /* ---------- Progression d'une run à l'autre (12.96.0) ----------
+     meta : ce que le joueur garde entre les runs. L'écran le range ; ici, seulement les règles.
+     Exploits : un but à atteindre en jouant ; chacun débloque une Rune (rune) ou un Style (style). m : meta à jour, r : run après le combat, c : combat fini. */
+  const win = c => c.over === 'win';
+  const EXPLOITS = [
+    {id: 'combat4', rune: 'bourreau', name: ['Premiers pas', 'First Steps'], desc: ['Atteins le combat 4.', 'Reach fight 4.'], test: (m, r) => r.stage >= 3},
+    {id: 'boss1', rune: 'muraille', style: 'gardien', name: ['Tueur de Boss', 'Boss Slayer'], desc: ['Bats le premier Boss.', 'Beat the first Boss.'], test: (m, r) => r.stage >= 5},
+    {id: 'combat8', rune: 'usure', name: ['Endurant', 'Enduring'], desc: ['Atteins le combat 8.', 'Reach fight 8.'], test: (m, r) => r.stage >= 7},
+    {id: 'run', rune: 'echo', name: ['Champion', 'Champion'], desc: ['Gagne une run.', 'Win a run.'], test: (m, r) => r.stage >= STAGES},
+    {id: 'propre', rune: 'fertile', name: ['Intouchable', 'Untouchable'], desc: ['Gagne un combat sans perdre de vie.', 'Win a fight without losing health.'], test: (m, r, c) => win(c) && !c.st.lost},
+    {id: 'poison', rune: 'toxine', name: ['Mort lente', 'Slow Death'], desc: ['Tue un ennemi avec le Poison.', 'Kill an enemy with Poison.'], test: (m, r, c) => c.st.psnKills > 0},
+    {id: 'gros', rune: 'perce', name: ['Coup de maître', 'Master Stroke'], desc: ['Porte un coup de 6 points ou plus.', 'Land a hit worth 6 points or more.'], test: (m, r, c) => c.st.maxPts >= 6},
+    {id: 'fil', rune: 'phenix', name: ['Sur le fil', 'By a Thread'], desc: ['Gagne un combat avec 10 % de vie ou moins.', 'Win a fight with 10% health or less.'], test: (m, r, c) => win(c) && c.allies[0].hp <= c.allies[0].maxHp * .1},
+    {id: 'retour', rune: 'colere', name: ['Retour de flamme', 'Comeback'], desc: ['Gagne un combat après être passé sous la moitié de ta vie.', 'Win a fight after dropping below half health.'], test: (m, r, c) => win(c) && c.st.low},
+    {id: 'soins', rune: 'medic', name: ['Infirmier', 'Field Nurse'], desc: ['Joue 10 Soins dans la même run.', 'Play 10 Heals in the same run.'], test: (m, r) => r.stats.heals >= 10},
+    {id: 'elite', rune: 'chasseur', name: ['Chasseur d’Élites', 'Elite Hunter'], desc: ['Vaincs une Élite.', 'Defeat an Elite.'], test: (m, r, c) => c.st.eliteKills > 0},
+    {id: 'double', rune: 'maitre', name: ['Coup double', 'Double Kill'], desc: ['Tue 2 ennemis dans le même tour.', 'Kill 2 enemies in the same turn.'], test: (m, r, c) => c.st.maxKillsTurn >= 2},
+    {id: 'mur', rune: 'contre', name: ['Mur de fer', 'Iron Wall'], desc: ['Bloque en entier 5 coups dans le même combat.', 'Fully block 5 hits in the same fight.'], test: (m, r, c) => c.st.fullBlocks >= 5},
+    {id: 'cinq', rune: 'festin', name: ['Main pleine', 'Full Hand'], desc: ['Joue tes 5 dés dans le même tour, 10 fois dans une run.', 'Play all 5 of your dice in the same turn, 10 times in a run.'], test: (m, r) => r.stats.allDice >= 10},
+    {id: 'ange', rune: 'ange', name: ['Inséparables', 'Inseparable'], desc: ['Gagne une run sans que ton familier tombe.', 'Win a run without your familiar falling.'], test: (m, r) => r.stage >= STAGES && r.allies.length > 1 && !r.stats.famKo},
+    {id: 'palier1', rune: 'jumeaux', name: ['Palier 1', 'Tier 1'], desc: ['Gagne une run au Palier 1.', 'Win a run at Tier 1.'], test: (m, r) => r.stage >= STAGES && r.tier >= 1},
+    {id: 'palier2', style: 'parieur', name: ['Palier 2', 'Tier 2'], desc: ['Gagne une run au Palier 2.', 'Win a run at Tier 2.'], test: (m, r) => r.stage >= STAGES && r.tier >= 2},
+    {id: 'palier3', rune: 'berserk', name: ['Palier 3', 'Tier 3'], desc: ['Gagne une run au Palier 3.', 'Win a run at Tier 3.'], test: (m, r) => r.stage >= STAGES && r.tier >= 3},
+    {id: 'infini', rune: 'secours', name: ['Sans fin', 'Endless'], desc: ['Atteins le combat 15 en Mode infini.', 'Reach fight 15 in Endless Mode.'], test: (m, r) => r.stage >= 14},
+    {id: 'venin10', style: 'venin', name: ['Apothicaire', 'Apothecary'], desc: ['Tue 10 ennemis avec le Poison, toutes runs confondues.', 'Kill 10 enemies with Poison, across all runs.'], test: m => m.tot.psnKills >= 10},
+    {id: 'cent', style: 'berserker', name: ['Massacre', 'Slaughter'], desc: ['Vaincs 100 ennemis, toutes runs confondues.', 'Defeat 100 enemies, across all runs.'], test: m => m.tot.kills >= 100}
+  ];
+  const newMeta = () => ({runs: 0, wins: 0, best: 0, tier: 0, done: {}, tot: {kills: 0, psnKills: 0}, daily: {}});
+  const cleanMeta = m => { const b = newMeta(); return m && typeof m === 'object' ? {...b, ...m, done: {...(m.done || {})}, tot: {...b.tot, ...(m.tot || {})}, daily: {...(m.daily || {})}} : b; };
+  /* Après chaque combat fini : compteurs, Exploits gagnés, Palier ouvert, record. r = la run rendue par finish. */
+  function metaAfter(meta0, r, c) {
+    const m = cleanMeta(meta0), earned = [];
+    m.tot.kills += c.kills || 0; m.tot.psnKills += (c.st && c.st.psnKills) || 0;
+    const reached = r.stage + (r.over === 'lose' ? 1 : 0);
+    if (r.over === 'lose' || (r.over === 'win' && !r.endless)) { if (!r.endless) m.runs++; if (r.over === 'win') { m.wins++; if (!r.daily) m.tier = Math.min(TIERS.length - 1, Math.max(m.tier, (r.tier || 0) + 1)); } }
+    if (!r.daily) m.best = Math.max(m.best, reached);
+    else if (r.over) m.daily = {day: r.daily, best: Math.max(m.daily.day === r.daily ? m.daily.best || 0 : 0, reached)};
+    EXPLOITS.forEach(x => { if (!m.done[x.id]) { let ok = false; try { ok = !!x.test(m, r, c); } catch (e) {} if (ok) { m.done[x.id] = 1; earned.push(x.id); } } });
+    return {meta: m, earned};
+  }
+  const unlockedRunes = m => BASE_RUNES.concat(EXPLOITS.filter(x => x.rune && cleanMeta(m).done[x.id]).map(x => x.rune));
+  const unlockedStyles = m => ['equilibre'].concat(EXPLOITS.filter(x => x.style && cleanMeta(m).done[x.id]).map(x => x.style));
+  /* Défi du jour : même graine pour tout le monde ce jour-là, style Équilibré, Palier 0, toutes les Runes */
+  const dailySeed = day => { let h = 2166136261; for (const ch of String(day)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h | 0; };
+
   /* Joueur simulé (équilibrage) : garde ce qui n'est pas vide, protège qui va mourir ou perdre le plus, achève ce qui peut l'être. */
   function botTurn(c0) {
     let c = c0; const go = a => { const o = act(c, a); if (!o.error) c = o.state; return o; };
@@ -341,7 +448,7 @@
     }
     return {win: run.over === 'win', stage: run.stage, turns, hp: run.allies[0].hp, runes: run.runes};
   }
-  const api = {TUNE, ROLLS, STAGES, KINDS, DICE, FOES, POOL, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
+  const api = {EXPLOITS, newMeta, cleanMeta, metaAfter, unlockedRunes, unlockedStyles, dailySeed, BASE_RUNES, STYLES, TIERS, tierMods, TUNE, ROLLS, STAGES, KINDS, DICE, FOES, POOL, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ArenaEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

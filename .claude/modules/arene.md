@@ -12,7 +12,7 @@ Le Donjon actuel reste en place et jouable tant que l'Arène n'est pas validée 
 - `arena-engine.js` : règles pures (`ArenaEngine`, aussi `require` en Node). Rien ne lit `S`.
 - `arena-ui.js` : écran (`ArenaUI.open()`, `close()`, `_state()` pour les tests). État en mémoire seulement : rien n'est sauvegardé, aucune récompense.
 - Entrée : bouton `data-rg="arena"` du hall du Donjon (`rogue-ui.js`, `lobby()`), visible si `S.settings.lab`.
-- Tests : `tests/arena.test.js` (12 tests), bloc « Arène » à la fin de `tests/rogue-browser.js`.
+- Tests : `tests/arena.test.js` (16 tests), bloc « Arène » à la fin de `tests/rogue-browser.js`.
 
 ## Règles (12.91.0)
 - Combattants : le héros (PV de la fiche) et, s'il en a un, le familier (40 % des PV du héros × `famPow`).
@@ -32,6 +32,25 @@ Le Donjon actuel reste en place et jouable tant que l'Arène n'est pas validée 
 - Le record (`runelift-arena-best`) est le numéro du dernier combat atteint, sans plafond. Une run gagnée reste gardée (`keepable`) tant que le joueur n'a pas choisi.
 - Joueur simulé lancé directement en infini (60 runs) : médiane combat 9, maximum combat 28.
 
+## Rejouabilité (12.96.0)
+Mandat du propriétaire (2026-12-14) : « le jeu parfait, rejouabilité infinie, comme un jeu du Play Store ou de Steam, sans restriction ; les images dont tu as besoin, note-les et on les fera à la fin ».
+- **Paliers** (`TIERS`, 0 à 10, `tierMods(tier)` cumule les règles) : +12 % PV ; +10 % dégâts ; repos 15 % ; Boss +30 % PV ; familier visé 1 fois sur 2 ; 2 Relances au 1er tour ; 2 choix de récompense ; +15 % PV et +10 % dégâts ; Élites et Boss +15 % de force par tour ; Boss final avec deux Élites. Gagner une run à un Palier ouvre le suivant (`meta.tier`). Joueur simulé, toutes Runes : 27 % de victoires au Palier 0, 12 % au 1, 7 % au 2, 5 % au 3, puis 0 à 3 %.
+- **Styles** (`STYLES`) : les 3 premiers dés du héros. Équilibré (lame, lame, garde), Gardien (lame, garde, pavois), Berserker (lame, lame, hache), Empoisonneur (lame, venin, garde), Parieur (pari, pari, garde). Joueur simulé au Palier 0 : 23 à 36 % selon le Style.
+- **30 Runes** : 12 de base (`BASE_RUNES`) ; les 18 autres se débloquent par les Exploits. 8 nouvelles : Jumeaux, Dé de secours, Berserk, Ange gardien, Maître d'armes, Contre, Usure, Festin. Une run ne propose que `run.unlocked`.
+- **21 Exploits** (`EXPLOITS` : `test(meta, run, combat)`) : chacun donne une Rune ou un Style. Le combat compte ce qu'il faut dans `c.st` (vie perdue, Soins, tués au Poison, coups bloqués, plus gros coup, tués dans le même tour, 5 dés joués, Élites) ; `finish` les additionne dans `run.stats`.
+- **Progression** (`metaAfter(meta, run, combat)` après chaque combat fini) : compteurs cumulés (`tot`), Exploits gagnés, Palier ouvert, record, runs et victoires. L'écran la garde dans `localStorage` (`runelift-arena-meta`), hors de `S`.
+- **Défi du jour** : `dailySeed(date)` donne la même run à tout le monde ce jour-là (Style Équilibré, Palier 0, toutes les Runes) ; il ne compte ni pour le Palier ni pour le record, son meilleur combat du jour est gardé dans `meta.daily`.
+- **Mode infini** : les faces proposées gagnent 1 point par boucle (`FORGE_LATE` + `loopOf`), pour que les dés suivent les ennemis.
+- Hall : record, runs gagnées, Exploits ; choix du Palier et du Style ; Défi du jour ; liste des Exploits. Les règles s'ouvrent toutes seules à la première visite.
+
+## Images à faire à la fin (le propriétaire les fera avec Gemini, sur mes prompts)
+- 30 Runes : une icône carrée par Rune (aujourd'hui une icône Lucide de couleur).
+- 2 faces de dé : Soin et Fauchage (les autres existent : `face_epee`, `face_bouclier`, `face_poison`, `face_vide`).
+- 11 dés : un habillage par type de dé (lame, garde, hache, pavois, venin, pari, aventure, 4 dés de classe, familier) pour les reconnaître d'un coup d'œil, et des dés en 3D.
+- 5 emblèmes de Style, 11 insignes de Palier, 1 médaille d'Exploit.
+- Écran titre de l'Arène et fond de l'écran de victoire ; un décor d'arène par boucle du Mode infini (les 4 décors de biome existent déjà).
+- Effets : entaille d'Épée, éclat de Bouclier, nuage de Poison, halo de Soin.
+
 ## Écran
 - En haut : échelle des 10 combats (losanges = Boss) et les Runes de la run (toucher = détail). Ennemis en rangée : annonce au-dessus (dégâts × coups → cible, Garde, pouvoirs ; la toucher ouvre le détail en phrases), image détourée, vie, Poison. Alliés en cartes (vie, Bouclier, poison, prévision « −34 », « Protégé », « Tu meurs »), 5 dés, 2 boutons.
 - Phase `roll` : toucher un dé le garde. Phase `use` : toucher un dé le choisit, les cibles permises sont encadrées ; une seule cible possible = joué tout de suite. « Annuler » revient d'un dé en arrière. « Fin du tour » demande confirmation s'il reste des dés jouables.
@@ -39,6 +58,6 @@ Le Donjon actuel reste en place et jouable tant que l'Arène n'est pas validée 
 - Tests : `ArenaUI._set(run, c)` pose un état ; `_state()` le lit.
 
 ## Suite prévue
-1. Retours du propriétaire sur la run de 10 combats.
-2. Images des Runes et des faces Soin et Fauchage, dés en 3D, animations de coups.
-3. Équipement dans la run, plus de Boss et d'ennemis, Runes plus rares et plus fortes pour le Mode infini (pas de carte, de boutique ni d'événements : le propriétaire n'en veut pas) ; puis bascule : l'Arène remplace le combat du Donjon (récompenses, Clés), et le raid suit.
+1. Retours du propriétaire sur les Paliers, les Styles et les Exploits.
+2. Les images de la liste ci-dessus, les dés en 3D et les coups animés.
+3. Plus d'ennemis et de Boss, équipement du héros dans la run, Défi du jour partagé avec la guilde ; puis bascule : l'Arène remplace le combat du Donjon (Clés, Or, matériaux, progression rangée dans `S` pour la synchro), et le raid suit.
