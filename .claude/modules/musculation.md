@@ -46,3 +46,4 @@ Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 ## 12.92.0
 - Vue Jour `vDay` (vue `day`, 1er sous-onglet de `TR_SUB`) : l'appli et l'onglet Entraînement s'ouvrent dessus (plus de retour au dernier sous-onglet). Muscu lue dans `weekPlan()`.
 - « Trouver ma charge » (ligne « Première fois », hors poids du corps) : `openFirstLoad`, `flCalc` (Epley avec reps en réserve `FL_RIR`, vise le haut de la plage avec 2 en réserve, arrondi haltère ou `incFor`), actions `fl-open`, `fl-rir`, `fl-apply`.
+- 12.93.0 : `todayCard()` n'est plus affiché dans `vTrain` ; calendrier (`sched-edit`) dans l'en-tête Routines. Jour : `dayEdit`, `S.settings.dayHide`.

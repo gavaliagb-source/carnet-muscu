@@ -52,7 +52,7 @@ async function main() {
         const q = s => document.querySelector('#app ' + s), cells = [...document.querySelectorAll('#app .tdc .wday')];
         const qa = [...document.querySelectorAll('#app .qact .btn')].map(b => b.getBoundingClientRect());
         return {fline: !!q('.fline[data-act="go"][data-v="recov"]') && /Forme du jour.*Récupération en cours/.test(q('.fline').textContent), oneLine: q('.fline').getBoundingClientRect().height < 60,
-          title: q('.tdc .td-t b').textContent, sched: !!q('.tdc [data-act="sched-edit"]'), oldLink: !!q('.tdc .linkbtn'), done: (q('.td-done') || {}).textContent || '',
+          noCycle: !q('.tdc'), sched: !!q('.rt-h [data-act="sched-edit"]'),
           cells: cells.length, cut: cells.filter(c => c.querySelector('span').scrollWidth > c.querySelector('span').clientWidth + 1).length, labels: cells.map(c => c.querySelector('span').textContent),
           rowTop: new Set(cells.map(c => Math.round(c.getBoundingClientRect().top))).size,
           qa: qa.length === 2 && Math.abs(qa[0].top - qa[1].top) < 2, newBtn: !!q('.rt-h [data-act="tr-new"]'), more: !!q('.rt-h [data-act="train-more"]'),
@@ -62,10 +62,9 @@ async function main() {
           h1: getComputedStyle(document.querySelector('header h1')).fontFamily};
       });
       assert.ok(home.fline && home.oneLine, 'forme du jour sur une ligne');
-      assert.equal(home.title, 'Cycle'); assert.ok(home.sched && !home.oldLink, '⚙ Horaire en haut, plus de lien en bas');
-      assert.match(home.done, /Séance faite · \S+ : (Push|Pull|Jambes) A/);
-      assert.equal(home.cells, 7); assert.equal(home.cut, 0, 'aucun jour tronqué'); assert.equal(home.rowTop, 1);
-      assert.ok(home.labels.some(x => /^(Jam\.|Pull|Push)/.test(x)), home.labels.join(',')); /* le dimanche, seul le jour même reste dans la semaine (Push A) */
+      assert.ok(home.noCycle && home.sched, '12.93.0 : plus de grosse carte Cycle, petit calendrier dans l’en-tête Routines');
+      { const dy = await page.evaluate(() => { setRoot('day'); render(); const r = document.querySelector('#app .dyrow'); const t = r ? r.textContent : ''; setRoot('train'); render(); return t; });
+        assert.match(dy, /Musculation\s*(Push|Pull|Jambes) A[\s\S]*Fait/, 'la séance du jour est dans Jour'); }
       assert.ok(home.qa, 'Séance IA et Séance vide côte à côte'); assert.ok(home.newBtn && home.more); assert.equal(home.oldBtns, 0);
       assert.ok(home.guild);
       assert.deepEqual(home.rc.map(r => r.n), ['6 exos', '5 exos', '6 exos']);
@@ -137,7 +136,7 @@ async function main() {
     }
     /* Avant la séance : carte de récupération complète et bouton Démarrer */
     { const {ctx, page, errors} = await open(browser, 360, 760, false);
-      const pre = await page.evaluate(() => ({full: !!document.querySelector('#app .recc .recring'), fline: !!document.querySelector('#app .fline'), go: !!document.querySelector('#app .tdc .td-go[data-act="start"]')}));
+      const pre = await page.evaluate(() => ({full: !!document.querySelector('#app .recc .recring'), fline: !!document.querySelector('#app .fline'), go: (() => { setRoot('day'); render(); const g = !!document.querySelector('#app .dyrow [data-act="start"]'); setRoot('train'); render(); return g; })()})); /* 12.93.0 : Démarrer est dans Jour */
       assert.ok(pre.full && !pre.fline, 'carte complète avant la séance'); assert.ok(pre.go);
       assert.deepEqual(errors, []); await ctx.close(); }
     console.log('Muscu : accueil, cartes, Mon horaire, Assistant IA, menus, Coller, séance générée et éditeur vérifiés (360 et 390 px).');
