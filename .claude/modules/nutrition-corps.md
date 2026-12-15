@@ -61,3 +61,8 @@
 - Base commune : Firestore `foods/{code}` ; ordre au scan : Mes aliments → Open Food Facts → `fdShGet` (1 lecture, jamais de liste) → fiche à la main. Aliment venu de la base : `id` `s:<code>`, drapeau `sh` (bouton Signaler dans `fdPortion`).
 - Partage seulement si code-barres + poids + case cochée + option `share`. Jamais de recherche par nom dans Firestore (plan Spark).
 - Coach : bloc `<<<ALIMENT` (même ligne que `fdLabPrompt`) → `fdManual(true, '', o)`.
+
+## Import par captures d'une autre appli (12.118.0)
+- `fdImpOpen(d)` → captures (`fdIm.imgs`, 6 max) → `fdImpGo` (Gemini) → `fdImpParse` → `fdImpMatch` → aperçu (`fdImpDraw`) → `fdImpOk(log)`.
+- Les calories de la capture ne sont jamais recalculées. Ordre des macros : Mes aliments (même nom + marque, pas `est`) → Open Food Facts (marque + g/ml, 8 recherches au plus : la recherche OFF est limitée en débit) → estimation de l'IA (`est: 1`).
+- Quantité en g/ml : aliment pour 100 g ; sinon aliment `man` à la portion (« 1 egg »).
