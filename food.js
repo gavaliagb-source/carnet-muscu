@@ -1145,10 +1145,12 @@ async function fdAiGo() {
   if (A.k === 'label' && !A.img) { say(T('Ajoute d’abord la photo de l’étiquette.', 'Add the label photo first.')); return; }
   if (A.k !== 'label' && !A.img && !A.txt.trim()) { say(T('Ajoute une photo ou écris quelque chose.', 'Add a photo or write something.')); return; }
   A.busy = true; fdAiDraw();
-  try { const t = await gemAsk(fdAiPrompt(), {imgs: A.img ? [A.img] : [], web: A.k === 'rec' && /https?:\/\//.test(A.txt)}); if (fdAI !== A) return; A.busy = false;
+  /* 12.132.0 : une recette donnée par un lien doit vraiment être lue (sinon l'IA l'inventerait) */
+  const lnk = A.k === 'rec' && /https?:\/\//.test(A.txt) && !A.img;
+  try { const t = await gemAsk(fdAiPrompt(), {imgs: A.img ? [A.img] : [], web: lnk, needWeb: lnk, url: lnk}); if (fdAI !== A) return; A.busy = false;
     if (!fdAiParse(t, A.k).rows.length) { fdAiDraw(); say(T('Gemini n’a pas reconnu d’aliment. Essaie une photo plus nette ou ajoute une description.', 'Gemini didn’t recognize any food. Try a sharper photo or add a description.')); return; }
     fdAiOk(t); }
-  catch (e) { if (fdAI !== A) return; A.busy = false; fdAiDraw(); say(gemMsg(e) + ' ' + T('Tu peux aussi utiliser une autre IA, plus bas.', 'You can also use another AI, below.')); if (e.code === 'badkey') gemSetup(() => fdAiDraw()); }
+  catch (e) { if (fdAI !== A) return; A.busy = false; fdAiDraw(); if (lnk && e && e.code === 'noweb') { say(gemMsg({code: 'nolink'}) + ' ' + T('Ou ouvre « Utiliser une autre IA » plus bas : l’application Gemini, elle, sait ouvrir les liens.', 'Or open “Use another AI” below: the Gemini app can open links.')); const d = $('#fdaialt'); if (d) d.open = true; return; } say(gemMsg(e) + ' ' + T('Tu peux aussi utiliser une autre IA, plus bas.', 'You can also use another AI, below.')); if (e.code === 'badkey') gemSetup(() => fdAiDraw()); }
 }
 /* Lit les lignes « a | b | c… » (tolère les tableaux markdown, les puces et les titres) */
 function fdAiParse(txt, kind) {
@@ -1171,6 +1173,7 @@ function fdAiOk(txt) {
   const mk = x => ({id: 'm:' + uid(), man: 1, n: x.n, per: fdAiPer(x), srv: [{l: x.qty || T('1 portion', '1 serving'), g: 100}]}), d = fdAI.d, m = fdAI.m;
   if (fdAI.k === 'label') { const x = R[0], f = x.g > 0 ? {id: 'm:' + uid(), n: x.n, per: fdAiPer(x, 100 / x.g), srv: [{l: `${x.qty || T('1 portion', '1 serving')} (${DN(x.g)} g)`, g: x.g}]} : mk(x); fdRemember(f); save(); fdCtx = {d, m}; fdAI = null; closeAll(); fdPortion(fdMine(f.id) || f); return; }
   if (fdAI.k === 'rec') { const it = R.map(x => { const f = mk(x); return fdEntry(f, 1, f.srv[0], 0); }); fdAI = null; closeAll(); const rec = {id: 'c' + uid(), n: r.name || T('Ma recette', 'My recipe'), srv: r.srv, it: it.map(({id, m: _m, ...y}) => y), keep: 1, last: Date.now()}; fdRecs().unshift(rec); save(); fdRecOpen(rec.id); toast(T(`Recette créée : ${rec.it.length} ingrédient(s)`, `Recipe created: ${rec.it.length} ingredient(s)`)); return; }
-  const es = R.map(x => { const f = mk(x); fdRemember(f, m, {q: 1, ul: f.srv[0].l, ug: 100}); return fdEntry(f, 1, f.srv[0], m); });
+  /* 12.132.0 : un aliment estimé par l'IA est marqué comme tel, et le même (nom et portion) reprend sa fiche au lieu d'en créer une copie de plus */
+  const es = R.map(x => { const f = {...mk(x), est: 1}, old = FD().mine.find(y => y.man && y.est && norm(y.n) === norm(f.n) && norm((y.srv[0] || {}).l || '') === norm(f.srv[0].l)); if (old) f.id = old.id; fdRemember(f, m, {q: 1, ul: f.srv[0].l, ug: 100}); return fdEntry(f, 1, f.srv[0], m); });
   fdCtx = {d, m}; fdAI = null; fdPush(es); fdDone(T(`${es.length} aliment(s) ajouté(s)`, `${es.length} food(s) added`));
 }

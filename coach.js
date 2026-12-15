@@ -24,40 +24,58 @@ async function gemModels(key) {
    Le SDK modulaire (firebase-app, app-check, ai) est chargé seulement à la première demande, dans une appli Firebase à part (« rl-ai »),
    donc aucune vérification reCAPTCHA tant que personne n'utilise l'IA (palier gratuit : 10 000 par mois ; jeton gardé 7 jours).
    Ordre (choix du propriétaire) : clé personnelle d'abord, sinon l'IA partagée, GEM_SH_MAX demandes par jour et par appareil (localStorage « rl-gemsh »). */
-const GEM_SH_SITE = '6LfY90cuAAAAAJebLpHN7MpB1Mf_4B4PFheofrFr', GEM_SH_V = '13.5.1', GEM_SH_MAX = 15, GEM_SH_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
-const gemShSt = () => { try { const o = JSON.parse(localStorage.getItem('rl-gemsh') || '{}') || {}; return o.d === dkey(new Date()) ? o : {d: dkey(new Date()), n: 0}; } catch (e) { return {d: dkey(new Date()), n: 0}; } };
-const gemShPut = o => { try { localStorage.setItem('rl-gemsh', JSON.stringify(o)); } catch (e) {} };
+const GEM_SH_SITE = '6LfY90cuAAAAAJebLpHN7MpB1Mf_4B4PFheofrFr', GEM_SH_V = '13.5.1', GEM_SH_MAX = 15;
+/* 12.132.0 : liste de secours plus large (alias « -latest » de Google en dernier recours) ; un modèle introuvable est mis de côté 7 jours,
+   celui qui a marché passe en premier (localStorage « rl-gemshm » : {ok, dead: {modèle: date}}) */
+const GEM_SH_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+const gemShM = () => { try { return JSON.parse(localStorage.getItem('rl-gemshm') || '{}') || {}; } catch (e) { return {}; } };
+const gemShMPut = o => { try { localStorage.setItem('rl-gemshm', JSON.stringify(o)); } catch (e) {} };
+function gemShList() { const M = gemShM(), dead = M.dead || {}, now = Date.now(), L = GEM_SH_MODELS.filter(m => !(dead[m] > now - 7 * 864e5)); const out = M.ok && L.includes(M.ok) ? [M.ok, ...L.filter(m => m !== M.ok)] : L; return out.length ? out : GEM_SH_MODELS.slice(); }
+/* Compteur du jour : sur l'appareil, et recopié dans S.aiq (sauvegarde du compte) pour qu'effacer les données de l'appli ne le remette pas à zéro */
+const gemShSt = () => { const d = dkey(new Date()); let o = {d, n: 0}; try { const x = JSON.parse(localStorage.getItem('rl-gemsh') || '{}') || {}; if (x.d === d) o = x; } catch (e) {} try { const a = typeof S === 'object' && S && S.aiq; if (a && a.d === d && (+a.n || 0) > (o.n || 0)) o = {...o, n: +a.n}; } catch (e) {} return o; };
+const gemShPut = o => { try { localStorage.setItem('rl-gemsh', JSON.stringify(o)); } catch (e) {} try { if (typeof S === 'object' && S) { const a = S.aiq; if (!a || a.d !== o.d || (+a.n || 0) < (o.n || 0)) { S.aiq = {d: o.d, n: o.n || 0}; save(); } } } catch (e) {} };
 const gemShLeft = () => { const o = gemShSt(); return o.full ? 0 : Math.max(0, GEM_SH_MAX - (o.n || 0)); };
 let gemShP = null, gemLast = null; /* gemLast (12.121.3) : dernière demande, pour savoir si la recherche web a vraiment servi {t, via, model, web: demandé, used: sources trouvées, why} */
+/* Sources vraiment utilisées : recherche Google (groundingMetadata) ou page lue (urlContextMetadata) */
+const gemUsed = c => { try { c = c || {}; const g = c.groundingMetadata || c.grounding_metadata, u = c.urlContextMetadata || c.url_context_metadata; return (g ? (g.groundingChunks || []).length || (g.webSearchQueries || []).length : 0) + (u ? (u.urlMetadata || u.url_metadata || []).filter(x => /SUCCESS/i.test(x.urlRetrievalStatus || x.url_retrieval_status || '')).length : 0); } catch (e) { return 0; } };
 function gemShInit() {
   if (gemShP) return gemShP;
   gemShP = (async () => { const b = `https://www.gstatic.com/firebasejs/${GEM_SH_V}/`, [A, C, I] = await Promise.all([import(b + 'firebase-app.js'), import(b + 'firebase-app-check.js'), import(b + 'firebase-ai.js')]);
     const app = A.initializeApp(FB_CFG, 'rl-ai'); C.initializeAppCheck(app, {provider: new C.ReCaptchaEnterpriseProvider(GEM_SH_SITE), isTokenAutoRefreshEnabled: false});
     const ai = I.getAI(app, {backend: new I.GoogleAIBackend()});
-    return {gen: async (model, cfg, contents) => { const r = (await I.getGenerativeModel(ai, {model, ...cfg}).generateContent({contents})).response; try { const g = ((r.candidates || [])[0] || {}).groundingMetadata; if (gemLast) gemLast.used = g ? (g.groundingChunks || []).length || (g.webSearchQueries || []).length : 0; } catch (e) {} return r.text(); }}; })();
+    return {gen: async (model, cfg, contents) => { const r = (await I.getGenerativeModel(ai, {model, ...cfg}).generateContent({contents})).response; if (gemLast) gemLast.used = gemUsed((r.candidates || [])[0]); return r.text(); }}; })();
   gemShP.catch(() => { gemShP = null; });
   return gemShP;
 }
+/* Outils web essayés : la page du lien (url_context) quand il y a un lien, puis la recherche Google */
+const gemWebSets = (o, rest) => [...(o.url ? [rest ? {url_context: {}} : {urlContext: {}}] : []), rest ? {google_search: {}} : {googleSearch: {}}];
 async function gemShared(prompt, o = {}) {
   if (gemShLeft() <= 0) throw gemErr(gemShSt().full ? 'shfull' : 'shq');
+  if ((gemShSt().bz || 0) > Date.now()) throw gemErr('shbusy');
   let S0; try { S0 = await gemShInit(); } catch (e) { throw gemErr('net'); }
   const parts = [...(o.imgs || []).map(u => { const m = String(u).match(/^data:([^;]+);base64,(.+)$/); return m ? {inlineData: {mimeType: m[1], data: m[2]}} : null; }).filter(Boolean), ...(o.yt ? [{fileData: {mimeType: 'video/mp4', fileUri: o.yt}}] : []), {text: prompt}];
-  const contents = [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}], cfg = web => ({generationConfig: {temperature: .4}, ...(o.sys ? {systemInstruction: {role: 'system', parts: [{text: o.sys}]}} : {}), ...(web ? {tools: [{googleSearch: {}}]} : {})});
-  const kind = e => { const t = String((e && e.message) || e) + ' ' + JSON.stringify((e && e.customErrorData) || {}); return /429|RESOURCE_EXHAUSTED|quota/i.test(t) ? 'shfull' : /40[13]|PERMISSION|app.?check|recaptcha|unauthenticated/i.test(t) ? 'sherr' : /404|NOT_FOUND/i.test(t) ? 'nomodel' : /400|INVALID_ARGUMENT/i.test(t) ? 'bad' : /fetch|network|offline/i.test(t) ? 'net' : 'sherr'; };
-  let last = 'sherr'; const done = out => { const st = gemShSt(); gemShPut({...st, n: (st.n || 0) + 1}); return out; };
-  /* 12.121.5 : la recherche web est essayée sur chaque modèle avant d'y renoncer (le palier gratuit la refuse sur certains) */
+  const contents = [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}], cfg = tool => ({generationConfig: {temperature: .4}, ...(o.sys ? {systemInstruction: {role: 'system', parts: [{text: o.sys}]}} : {}), ...(tool ? {tools: [tool]} : {})});
+  /* 12.132.0 : un 429 « par minute » (trop de monde en même temps) n'est plus pris pour la limite du jour */
+  const kind = e => { const t = String((e && e.message) || e) + ' ' + JSON.stringify((e && e.customErrorData) || {}); return /429|RESOURCE_EXHAUSTED|quota/i.test(t) ? (/per.?day|PerDay|daily|_day\b/i.test(t) ? 'shfull' : 'shbusy') : /40[13]|PERMISSION|app.?check|recaptcha|unauthenticated/i.test(t) ? 'sherr' : /404|NOT_FOUND|not (found|supported)/i.test(t) ? 'nomodel' : /400|INVALID_ARGUMENT/i.test(t) ? 'bad' : /fetch|network|offline/i.test(t) ? 'net' : 'sherr'; };
+  const models = gemShList(), M = gemShM(), kill = m => { const x = gemShM(); gemShMPut({...x, dead: {...(x.dead || {}), [m]: Date.now()}}); };
+  const done = (out, model) => { const st = gemShSt(); gemShPut({...st, n: (st.n || 0) + 1, bz: 0}); if (M.ok !== model) gemShMPut({...gemShM(), ok: model}); return out; };
+  /* 12.121.5 : la recherche web est essayée sur les deux premiers modèles avant d'y renoncer (le palier gratuit la refuse sur certains) ;
+     12.132.0 : avec needWeb, une réponse sans source vraiment lue est refusée (elle serait inventée) */
   if (o.web) { let why = '';
-    for (const model of GEM_SH_MODELS) { gemLast = {t: Date.now(), via: 'sh', model, web: true, used: 0, why: ''};
-      try { const out = String(await S0.gen(model, cfg(true), contents) || '').trim(); if (out) return done(out); } catch (e) { const k = kind(e); why = why || k; if (k === 'sherr' || k === 'net') { last = k; break; } } }
+    for (const tool of gemWebSets(o, false)) for (const model of models.slice(0, 2)) { gemLast = {t: Date.now(), via: 'sh', model, web: true, used: 0, why: ''};
+      try { const out = String(await S0.gen(model, cfg(tool), contents) || '').trim(); if (out && (!o.needWeb || gemLast.used > 0)) return done(out, model); why = why || (out ? 'sans source' : 'vide'); }
+      catch (e) { const k = kind(e); why = why || k; if (k === 'nomodel') kill(model); if (k === 'sherr' || k === 'net') throw gemErr(k); } }
     gemLast = {...(gemLast || {}), t: Date.now(), web: true, used: -1, why: why || 'vide'};
-    if (o.needWeb) throw gemErr(last === 'sherr' && why === 'sherr' ? 'sherr' : 'noweb'); }
-  for (const model of GEM_SH_MODELS) {
+    if (o.needWeb) throw gemErr('noweb'); }
+  let last = 'sherr', bads = 0, busy = 0, full = 0;
+  for (const model of models) {
     let out = null, k = ''; if (!o.web) gemLast = {t: Date.now(), via: 'sh', model, web: false, used: 0, why: ''}; else gemLast.model = model;
-    try { out = await S0.gen(model, cfg(false), contents); } catch (e) { k = kind(e); }
-    if (k) { last = k; if (k === 'shfull' || k === 'nomodel' || k === 'bad') continue; break; }
-    out = String(out || '').trim(); if (out) return done(out); last = 'empty';
+    try { out = await S0.gen(model, cfg(null), contents); } catch (e) { k = kind(e); }
+    if (k) { last = k; if (k === 'nomodel') { kill(model); continue; } if (k === 'shbusy') { busy++; continue; } if (k === 'shfull') { full++; continue; } if (k === 'bad' && ++bads < 2) continue; break; }
+    out = String(out || '').trim(); if (out) return done(out, model); last = 'empty';
   }
-  if (last === 'shfull') gemShPut({...gemShSt(), full: 1});
+  if (busy) { gemShPut({...gemShSt(), bz: Date.now() + 60000}); throw gemErr('shbusy'); }
+  if (full) { gemShPut({...gemShSt(), full: 1}); throw gemErr('shfull'); }
   throw gemErr(last);
 }
 async function gemAsk(prompt, o = {}) {
@@ -70,21 +88,22 @@ async function gemOwn(prompt, o = {}) {
   let models = c.m && c.mt > Date.now() - 7 * 864e5 ? c.m : null;
   if (!models) { models = await gemModels(c.k); gemPut({...c, m: models, mt: Date.now()}); }
   const parts = [...(o.imgs || []).map(u => { const m = String(u).match(/^data:([^;]+);base64,(.+)$/); return m ? {inline_data: {mime_type: m[1], data: m[2]}} : null; }).filter(Boolean), ...(o.yt ? [{file_data: {file_uri: o.yt}}] : []), {text: prompt}];
-  const call = async (model, web) => { const body = {contents: [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}], generationConfig: {temperature: .4}}; if (o.sys) body.systemInstruction = {parts: [{text: o.sys}]}; if (web) body.tools = [{google_search: {}}];
+  const call = async (model, tool) => { const body = {contents: [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}], generationConfig: {temperature: .4}}; if (o.sys) body.systemInstruction = {parts: [{text: o.sys}]}; if (tool) body.tools = [tool];
     return fetch(`${GEM_API}/models/${model}:generateContent`, {method: 'POST', headers: {'x-goog-api-key': c.k, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}); };
   let last = 'net';
-  const read = async r => { const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts; try { const g = ((j.candidates || [])[0] || {}).groundingMetadata; if (gemLast && gemLast.used >= 0) gemLast.used = g ? (g.groundingChunks || []).length || (g.webSearchQueries || []).length : 0; } catch (e) {} return (txt || []).map(p => p.text || '').join('').trim(); };
-  /* 12.121.5 : la recherche web est essayée sur chaque modèle avant d'y renoncer (le palier gratuit la refuse sur certains : 429) */
+  const read = async r => { const j = await r.json(), cand = (j.candidates || [])[0] || {}, txt = (cand.content || {}).parts; if (gemLast && gemLast.used >= 0) gemLast.used = gemUsed(cand); return (txt || []).map(p => p.text || '').join('').trim(); };
+  /* 12.121.5 : la recherche web est essayée avant d'y renoncer (le palier gratuit la refuse sur certains : 429) ; 12.132.0 : page du lien d'abord,
+     deux premiers modèles seulement, et avec needWeb une réponse sans source vraiment lue est refusée */
   if (o.web) { let why = '';
-    for (const model of models) { gemLast = {t: Date.now(), via: 'own', model, web: true, used: 0, why: ''};
-      let r; try { r = await call(model, true); } catch (e) { throw gemErr('net'); }
+    for (const tool of gemWebSets(o, true)) for (const model of models.slice(0, 2)) { gemLast = {t: Date.now(), via: 'own', model, web: true, used: 0, why: ''};
+      let r; try { r = await call(model, tool); } catch (e) { throw gemErr('net'); }
       if (r.status === 401 || r.status === 403) throw gemErr('badkey');
-      if (r.ok) { const out = await read(r); if (out) return out; why = why || 'vide'; } else why = why || String(r.status); }
+      if (r.ok) { const out = await read(r); if (out && (!o.needWeb || gemLast.used > 0)) return out; why = why || (out ? 'sans source' : 'vide'); } else why = why || String(r.status); }
     gemLast = {...(gemLast || {}), t: Date.now(), web: true, used: -1, why};
     if (o.needWeb) throw gemErr('noweb'); }
   for (const model of models) {
     if (!o.web) gemLast = {t: Date.now(), via: 'own', model, web: false, used: 0, why: ''}; else gemLast.model = model;
-    let r; try { r = await call(model, false); } catch (e) { throw gemErr('net'); }
+    let r; try { r = await call(model, null); } catch (e) { throw gemErr('net'); }
     if (r.status === 401 || r.status === 403) throw gemErr('badkey');
     if (r.status === 429) { last = 'quota'; continue; }
     if (r.status === 404) { last = 'nomodel'; gemPut({...gemCfg(), m: null}); continue; }
@@ -94,7 +113,7 @@ async function gemOwn(prompt, o = {}) {
   throw gemErr(last);
 }
 const gemWebNote = () => { const L = gemLast; if (!L) return T(' [Recherche web : aucune demande à l’IA intégrée]', ' [Web search: no built-in AI request]'); if (!L.web || Date.now() - L.t > 900000) return T(' [Recherche web : pas de demande récente]', ' [Web search: no recent request]'); const who = (L.via === 'sh' ? T('IA partagée', 'shared AI') : T('clé perso', 'own key')) + ', ' + L.model; return L.used > 0 ? T(` [Recherche web : oui, ${L.used} source(s) · ${who}]`, ` [Web search: yes, ${L.used} source(s) · ${who}]`) : L.used < 0 ? T(` [Recherche web : refusée (${L.why}) · ${who}]`, ` [Web search: refused (${L.why}) · ${who}]`) : T(` [Recherche web : non utilisée par l’IA · ${who}]`, ` [Web search: not used by the AI · ${who}]`); };
-const gemMsg = e => ({noweb: T('L’IA intégrée n’a pas pu chercher sur le web (recherche refusée par le palier gratuit en ce moment). Sans recherche, elle inventerait les images et les vidéos. Utilise l’application Gemini avec le bouton « Utiliser une autre IA (copier-coller) » juste en dessous : elle, elle cherche vraiment.', 'The built-in AI couldn’t search the web (search refused by the free tier right now). Without search it would make up the pictures and videos. Use the Gemini app with the “Use another AI (copy-paste)” button just below: it really searches.'), shq: T(`Tu as utilisé tes ${GEM_SH_MAX} demandes gratuites d’aujourd’hui avec l’IA de Runelift. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.`, `You’ve used your ${GEM_SH_MAX} free requests for today with Runelift’s AI. Add your own Gemini key (free) to keep going, or come back tomorrow.`), shfull: T('L’IA partagée de Runelift a atteint sa limite pour aujourd’hui. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.', 'Runelift’s shared AI has reached its limit for today. Add your own Gemini key (free) to keep going, or come back tomorrow.'), sherr: T('L’IA partagée de Runelift ne répond pas pour l’instant. Réessaie dans un moment, ou ajoute ta propre clé Gemini (gratuite).', 'Runelift’s shared AI isn’t answering right now. Try again in a moment, or add your own Gemini key (free).'), nokey: T('Active d’abord l’IA avec ta clé Gemini.', 'Turn on AI with your Gemini key first.'), badkey: T('Ta clé Gemini est refusée. Vérifie-la ou crées-en une nouvelle.', 'Your Gemini key was rejected. Check it or create a new one.'), quota: T('Limite gratuite de Gemini atteinte pour l’instant. Réessaie dans une minute, ou demain si c’est la limite du jour.', 'Gemini’s free limit is reached for now. Try again in a minute, or tomorrow if it’s the daily limit.'), nomodel: T('Aucun modèle Gemini disponible avec cette clé.', 'No Gemini model available with this key.'), bad: T('Gemini n’a pas pu traiter cette demande (vidéo ou photo illisible ?). Essaie l’autre méthode plus bas.', 'Gemini couldn’t process this request (unreadable video or photo?). Try the other method below.'), empty: T('Gemini n’a rien répondu. Réessaie ou reformule.', 'Gemini returned nothing. Try again or rephrase.'), net: T('Connexion à Gemini impossible. Vérifie ta connexion.', 'Can’t reach Gemini. Check your connection.')})[e && e.code] || T('Erreur avec Gemini. Réessaie.', 'Gemini error. Try again.');
+const gemMsg = e => ({noweb: T('L’IA intégrée n’a pas pu chercher sur le web (recherche refusée par le palier gratuit en ce moment). Sans recherche, elle inventerait les images et les vidéos. Utilise l’application Gemini avec le bouton « Utiliser une autre IA (copier-coller) » juste en dessous : elle, elle cherche vraiment.', 'The built-in AI couldn’t search the web (search refused by the free tier right now). Without search it would make up the pictures and videos. Use the Gemini app with the “Use another AI (copy-paste)” button just below: it really searches.'), shbusy: T('Beaucoup de monde utilise l’IA de Runelift en ce moment. Réessaie dans une minute, ou ajoute ta propre clé Gemini (gratuite) pour ne plus attendre.', 'Lots of people are using Runelift’s AI right now. Try again in a minute, or add your own free Gemini key so you never wait.'), nolink: T('L’IA n’a pas pu ouvrir ce lien (le palier gratuit ne la laisse pas lire les pages web en ce moment). Sans la page, elle inventerait la recette. Colle plutôt le texte de la recette, ou fais une capture de la liste des ingrédients.', 'The AI couldn’t open this link (the free tier won’t let it read web pages right now). Without the page it would make the recipe up. Paste the recipe’s text instead, or take a screenshot of the ingredient list.'), reimg: T('La photo de ce message n’est plus là (l’appli a été fermée entre-temps). Joins-la de nouveau, puis renvoie.', 'This message’s photo is gone (the app was closed in between). Attach it again, then send.'), shq: T(`Tu as utilisé tes ${GEM_SH_MAX} demandes gratuites d’aujourd’hui avec l’IA de Runelift. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.`, `You’ve used your ${GEM_SH_MAX} free requests for today with Runelift’s AI. Add your own Gemini key (free) to keep going, or come back tomorrow.`), shfull: T('L’IA partagée de Runelift a atteint sa limite pour aujourd’hui. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.', 'Runelift’s shared AI has reached its limit for today. Add your own Gemini key (free) to keep going, or come back tomorrow.'), sherr: T('L’IA partagée de Runelift ne répond pas pour l’instant. Réessaie dans un moment, ou ajoute ta propre clé Gemini (gratuite).', 'Runelift’s shared AI isn’t answering right now. Try again in a moment, or add your own Gemini key (free).'), nokey: T('Active d’abord l’IA avec ta clé Gemini.', 'Turn on AI with your Gemini key first.'), badkey: T('Ta clé Gemini est refusée. Vérifie-la ou crées-en une nouvelle.', 'Your Gemini key was rejected. Check it or create a new one.'), quota: T('Limite gratuite de Gemini atteinte pour l’instant. Réessaie dans une minute, ou demain si c’est la limite du jour.', 'Gemini’s free limit is reached for now. Try again in a minute, or tomorrow if it’s the daily limit.'), nomodel: T('Aucun modèle Gemini disponible avec cette clé.', 'No Gemini model available with this key.'), bad: T('Gemini n’a pas pu traiter cette demande (vidéo ou photo illisible ?). Essaie l’autre méthode plus bas.', 'Gemini couldn’t process this request (unreadable video or photo?). Try the other method below.'), empty: T('Gemini n’a rien répondu. Réessaie ou reformule.', 'Gemini returned nothing. Try again or rephrase.'), net: T('Connexion à Gemini impossible. Vérifie ta connexion.', 'Can’t reach Gemini. Check your connection.')})[e && e.code] || T('Erreur avec Gemini. Réessaie.', 'Gemini error. Try again.');
 /* Clé personnelle : création guidée (Google AI Studio), test, puis retour à ce qu'on faisait */
 let gemAfter = null;
 function gemSetup(after) {
@@ -134,7 +153,7 @@ function gemDlgDraw() {
         <button class="btn primary block" data-act="gem-ext-paste">${ic('check', 16)} ${T('Coller la réponse', 'Paste the answer')}</button>
         <details id="gemextd" style="margin-top:8px"${ot ? ' open' : ''}><summary class="small muted">${T('Le bouton ne colle rien ? Colle ici à la main', 'Button pastes nothing? Paste here by hand')}</summary><textarea id="gemextta" rows="5" style="margin-top:6px" placeholder="${T('Appuie longtemps ici, puis « Coller »', 'Long-press here, then “Paste”')}">${esc(ot)}</textarea><button class="btn block" data-act="gem-ext-ok" style="margin-top:6px">${T('Valider', 'Confirm')}</button></details></div></div>
       <p id="gemdst" class="small" style="margin:4px 0 0;min-height:18px"></p>
-      <button class="btn sm block ghost" data-act="${has ? 'gem-go' : 'gem-on'}" ${o.busy ? 'disabled' : ''}>${o.busy ? T('L’IA intégrée réfléchit…', 'The built-in AI is thinking…') : T('Essayer plutôt avec l’IA intégrée (souvent sans recherche web)', 'Try the built-in AI instead (often without web search)')}</button>`;
+      ${o.noInt ? '' : `<button class="btn sm block ghost" data-act="${has ? 'gem-go' : 'gem-on'}" ${o.busy ? 'disabled' : ''}>${o.busy ? T('L’IA intégrée réfléchit…', 'The built-in AI is thinking…') : T('Essayer plutôt avec l’IA intégrée (souvent sans recherche web)', 'Try the built-in AI instead (often without web search)')}</button>`}`;
     try { iconize(b); } catch (e) {} return; }
   b.innerHTML = `${o.q ? `<div class="gemq"><span class="small muted">${T('La question posée à l’IA', 'The question sent to the AI')}</span><b>${esc(o.q)}</b></div>` : ''}${o.hint ? `<p class="small muted" style="margin:0 0 8px">${o.hint}</p>` : ''}
     ${o.yt ? `<label>${T('Lien de la vidéo YouTube', 'YouTube video link')}</label><input id="gemyt" inputmode="url" placeholder="https://youtu.be/…" value="${esc(oy || '')}">` : ''}
@@ -192,9 +211,11 @@ document.addEventListener('change', async e => { if (typeof cur !== 'function') 
    le reste garde l'estimation de l'IA et le drapeau « est » (montré dans l'aperçu, la fiche et Mes aliments). */
 let fdIm = null;
 const FD_IMP_MAX = 6, FD_IMP_OFF = 8;
+/* 12.132.0 : les types de repas ajoutés par le joueur (5, 6…) sont proposés à l'IA */
+const fdImpMx = fr => FDM().slice(4).map((x, i) => `, ${i + 5} = ${x[0]}`).join('');
 const fdImpPrompt = () => T(`Ces captures d'écran viennent du journal d'une autre application de nutrition. Recopie CHAQUE aliment visible, une ligne par aliment, dans ce format exact :
 repas | nom | marque | quantité (nombre seul) | unité | calories | protéines g | glucides g | lipides g | V ou E
-- repas : 1 = déjeuner (matin), 2 = dîner (midi), 3 = souper (soir), 4 = collation ou autre. Sers-toi des titres visibles (Breakfast, Lunch, Dinner, Snacks) ; un aliment sans titre visible appartient au repas de la capture précédente, sinon 4.
+- repas : 1 = déjeuner (matin), 2 = dîner (midi), 3 = souper (soir), 4 = collation ou autre${fdImpMx(true)}. Sers-toi des titres visibles (Breakfast, Lunch, Dinner, Snacks) ; un aliment sans titre visible appartient au repas de la capture précédente, sinon 4.
 - nom et marque : recopie le texte sans le traduire. « Nutella by Ferrero » donne nom « Nutella », marque « Ferrero ». Pas de marque : laisse vide.
 - quantité et unité : « 15g » donne 15 | g ; « 30 ml » donne 30 | ml ; « 3 eggs » donne 3 | egg ; « 1 serving » donne 1 | serving.
 - calories : exactement le nombre écrit à côté de l'aliment, ne le recalcule jamais.
@@ -203,7 +224,7 @@ repas | nom | marque | quantité (nombre seul) | unité | calories | protéines 
 Écris seulement ces lignes, en texte brut.`,
   `These screenshots come from the diary of another nutrition app. Copy EVERY visible food, one line per food, in this exact format:
 meal | name | brand | amount (number only) | unit | calories | protein g | carbs g | fat g | V or E
-- meal: 1 = breakfast, 2 = lunch, 3 = dinner, 4 = snack or other. Use the visible headings; a food with no visible heading belongs to the meal of the previous screenshot, otherwise 4.
+- meal: 1 = breakfast, 2 = lunch, 3 = dinner, 4 = snack or other${fdImpMx(false)}. Use the visible headings; a food with no visible heading belongs to the meal of the previous screenshot, otherwise 4.
 - name and brand: copy the text without translating. “Nutella by Ferrero” gives name “Nutella”, brand “Ferrero”. No brand: leave empty.
 - amount and unit: “15g” gives 15 | g; “30 ml” gives 30 | ml; “3 eggs” gives 3 | egg; “1 serving” gives 1 | serving.
 - calories: exactly the number written next to the food, never recompute it.
@@ -216,7 +237,7 @@ function fdImpParse(txt) {
     const l = line.trim().replace(/^[-*•]\s+/, '').replace(/\*\*/g, '').replace(/^\|/, '').replace(/\|$/, ''); if (!l.includes('|') || /^[\s|:-]+$/.test(l)) return;
     const c = l.split('|').map(x => x.trim()); if (c.length < 6) return; const m = num(c[0]), k = num(c[5]), n = c[1].slice(0, 60); if (!n || k == null || !(m >= 1) || /^(nom|name)$/i.test(n)) return;
     const u = (c[4] || '').toLowerCase().replace(/[^a-zà-ÿ ]/g, '').trim().slice(0, 20), q = num(c[3]);
-    out.push({m: Math.min(4, Math.round(m)) - 1, n, b: /^[?\-–—]*$/.test(c[2]) ? '' : c[2].slice(0, 30), q: q > 0 ? q : 1, u: q > 0 ? u : '', k, p: num(c[6]) || 0, c: num(c[7]) || 0, f: num(c[8]) || 0, est: !/^v/i.test(c[9] || ''), on: true, src: 'ai'});
+    out.push({m: Math.min(FDM().length, Math.round(m)) - 1, n, b: /^[?\-–—]*$/.test(c[2]) ? '' : c[2].slice(0, 30), q: q > 0 ? q : 1, u: q > 0 ? u : '', k, p: num(c[6]) || 0, c: num(c[7]) || 0, f: num(c[8]) || 0, est: !/^v/i.test(c[9] || ''), on: true, src: 'ai'});
   });
   return out;
 }
@@ -237,7 +258,8 @@ async function fdImpMatch(rows) {
     else if (w && r.b && r.est && off < FD_IMP_OFF) { off++; let c = null;
       try { c = (await offSearch(`${r.n} ${r.b}`)).find(x => x.per.k > 0 && Math.abs(x.per.k * r.q / 100 - r.k) <= Math.max(8, r.k * .12)); } catch (e) {}
       if (c) { r.food = {...c, n: r.n, b: r.b || c.b, per: {...c.per, k: Math.round(r.k * 10000 / r.q) / 100}}; r.unit = {l: r.u, g: 1}; r.src = 'off'; r.est = false; } }
-    if (!r.food) fdImpFood(r);
+    if (!r.food) { fdImpFood(r); /* 12.132.0 : un aliment estimé déjà importé garde sa fiche (valeurs mises à jour) au lieu d'en créer une copie */
+      const em = FD().mine.find(x => x.est && norm(x.n) === norm(r.n) && norm(x.b || '') === norm(r.b) && (w ? !x.man && (x.u === 'ml') === (r.u === 'ml') : x.man && x.srv && x.srv[0] && norm(x.srv[0].l) === norm(r.food.srv[0].l))); if (em) r.food.id = em.id; }
     if (r.src !== 'ai') { const t = fdTot({per: r.food.per, q: r.q, ug: r.unit.g}); r.p = t.p; r.c = t.c; r.f = t.f; }
     seen[key] = r;
   }
@@ -284,7 +306,7 @@ async function fdImpGo() {
 function fdImpOk(log) {
   const I = fdIm; if (!I || !I.rows) return; const R = I.rows.filter(r => r.on), d = I.d; if (!R.length) return;
   const L = log ? (FD().log[d] = FD().log[d] || []) : null;
-  R.forEach(r => { fdRemember(r.food, log ? r.m : null, {q: r1(r.q), ul: r.unit.l, ug: r.unit.g}); if (L) L.push(fdEntry(r.food, r.q, r.unit, r.m)); });
+  R.forEach(r => { fdRemember(r.food, log ? r.m : null, {q: r1(r.q), ul: r.unit.l, ug: r.unit.g}); if (!r.food.est) { const x = fdMine(r.food.id); if (x) delete x.est; } if (L) L.push(fdEntry(r.food, r.q, r.unit, r.m)); });
   if (L) fdSync(d); save(); closeAll(); render();
   if (log) fdImpOpen(fdShift(d, -1), T(`${fdLbl(d, true)} : ${R.length} aliment(s) importé(s). Tu peux continuer avec la journée d’avant, ou fermer.`, `${fdLbl(d, true)}: ${R.length} food(s) imported. You can go on with the day before, or close.`));
   else toast(T(`${R.length} aliment(s) gardé(s) dans Mes aliments`, `${R.length} food(s) kept in My foods`));
@@ -300,27 +322,27 @@ let coachS = coachLoad();
 const COACH_MEALS = [/d[ée]jeuner|breakfast|matin/i, /d[iî]ner|lunch|midi/i, /souper|dinner|soir/i, /collation|snack/i];
 /* Ce que le coach sait à chaque message : règles, formats des blocs, et les données de l'utilisateur */
 function coachSys() {
-  const cut = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '\n…' : s; }; let me = '', hist = '', food = '', rout = '', st = '', sched = '';
-  try { me = aiMe(); } catch (e) {} try { hist = historyPrompt() || ''; } catch (e) {} try { food = coachFoodP(); } catch (e) {} try { rout = S.routines.length ? aiPrompt(S.routines) : freshPrompt(); } catch (e) {} try { st = stAiPrompt(); } catch (e) {}
+  const cut = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '\n…' : s; }; let me = '', hist = '', food = '', rout = '', st = '', sched = '', act = '';
+  try { me = aiMe(); } catch (e) {} try { hist = historyPrompt() || ''; } catch (e) {} try { food = coachFoodP(); } catch (e) {} try { rout = S.routines.length ? aiPrompt(S.routines) : freshPrompt(); } catch (e) {} try { st = stAiPrompt(); } catch (e) {} try { act = coachActP(); } catch (e) {}
   try { sched = days().map((d, i) => `${d}: ${S.schedule[i] === 'rest' ? T('repos', 'rest') : schedR(i) ? schedR(i).name : '—'}`).join(', '); } catch (e) {}
-  return T(`Tu es le coach intégré à Runelift, une appli de musculation, cardio, étirements et alimentation. Réponds en français, en phrases simples et courtes, 130 mots au plus hors blocs. Pas de tableau. Des puces courtes si ça aide. Ne donne pas d'avis médical. Termine par UNE question courte qui propose la suite.
+  return T(`Tu es le coach intégré à Runelift, une appli de musculation, cardio, étirements et alimentation. Réponds en français, en phrases simples et courtes, 130 mots au plus hors blocs. Pas de tableau. Des puces courtes si ça aide. Ne donne pas d'avis médical. Tu ne peux pas chercher sur le web : n'écris jamais d'adresse web, de lien de vidéo ou d'image de mémoire, ils seraient faux. Termine par UNE question courte qui propose la suite.
 
 Tu peux créer ou changer des choses dans l'appli. Pour ça, écris un bloc qui commence par une ligne « <<<TYPE » et finit par une ligne « >>> ». L'utilisateur voit alors une carte avec un bouton pour confirmer : rien ne change sans son accord, donc ne dis jamais que c'est déjà fait. Écris une ou deux phrases d'explication AVANT le bloc, rien dans le bloc à part le format. N'écris un bloc que si l'utilisateur demande de créer, modifier, noter ou planifier quelque chose. S'il te manque une information importante, pose d'abord la question. Les types :
 
 <<<ROUTINE : routines de musculation (nouvelles ou modifiées, toujours complètes), dans le format ROUTINE décrit plus bas.
-<<<ETIREMENT : séance d'étirement ou de mobilité, dans le format ETIREMENT décrit plus bas, avec une vraie vidéo YouTube et une image par exercice si tu peux chercher sur le web.
-<<<REPAS : ce que l'utilisateur dit avoir mangé (texte ou photo). Première ligne « REPAS: déjeuner » (ou dîner, souper, collation), puis une ligne par aliment : ${FD_AI_FMT()}
+<<<ETIREMENT : séance d'étirement ou de mobilité, dans le format ETIREMENT décrit plus bas, sans lien de vidéo ni d'image (l'appli les cherche ensuite).
+<<<REPAS : ce que l'utilisateur dit avoir mangé (texte ou photo). Première ligne « REPAS: déjeuner » (ou ${coachMealList(true)}) ; si c'était un autre jour qu'aujourd'hui (hier, lundi…), ajoute la date : « REPAS: souper | AAAA-MM-JJ ». Puis une ligne par aliment : ${FD_AI_FMT()}
 <<<RECETTE : première ligne « RECETTE: nom | nombre de portions », puis une ligne par ingrédient (quantité pour toute la recette), même format que REPAS.
 <<<ALIMENT : un produit à créer dans « Mes aliments » à partir d'une photo de son étiquette nutritionnelle (pas un repas mangé). Une seule ligne : Nom du produit | marque | portion (ex. 2 biscuits) | poids ou volume de la portion (nombre) | g ou ml | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg | gras saturés g | cholestérol mg | potassium mg | calcium mg | fer mg. Valeurs d'UNE portion, telles qu'écrites ; ? si absent, n'invente rien.
 <<<CARDIO : un plan cardio. Première ligne « CARDIO: nom | activité » (activité : walk, run, bike, ell, stair, row ou rope). Puis une ligne par étape : « - type | mesure | valeur » avec type = warm, run, rest ou cool ; mesure = time (valeur en secondes) ou dist (valeur en km). Pour répéter : une ligne « - x6 » suivie des étapes répétées, chacune commençant par « -- ».
 <<<HORAIRE : la semaine d'entraînement. Sept lignes « lundi | nom exact d'une routine » ou « lundi | repos », de lundi à dimanche.`,
-    `You are the coach built into Runelift, an app for lifting, cardio, stretching and nutrition. Answer in English, in short simple sentences, 130 words at most outside blocks. No tables. Short bullets if helpful. Give no medical advice. End with ONE short question offering the next step.
+    `You are the coach built into Runelift, an app for lifting, cardio, stretching and nutrition. Answer in English, in short simple sentences, 130 words at most outside blocks. No tables. Short bullets if helpful. Give no medical advice. You can’t search the web: never write a web address, video or picture link from memory, it would be wrong. End with ONE short question offering the next step.
 
 You can create or change things in the app. To do so, write a block that starts with a line “<<<TYPE” and ends with a line “>>>”. The user then sees a card with a button to confirm: nothing changes without their OK, so never say it is already done. Write one or two sentences of explanation BEFORE the block, nothing in the block but the format. Only write a block when the user asks to create, change, log or plan something. If important information is missing, ask first. The types:
 
 <<<ROUTINE: lifting routines (new or changed, always complete), in the ROUTINE format described below.
-<<<ETIREMENT: a stretching or mobility session, in the ETIREMENT format described below, with a real YouTube video and a picture per exercise if you can search the web.
-<<<REPAS: what the user says they ate (text or photo). First line “REPAS: breakfast” (or lunch, dinner, snack), then one line per food: ${FD_AI_FMT()}
+<<<ETIREMENT: a stretching or mobility session, in the ETIREMENT format described below, with no video or picture link (the app finds them afterwards).
+<<<REPAS: what the user says they ate (text or photo). First line “REPAS: breakfast” (or ${coachMealList(false)}); if it was another day than today (yesterday, Monday…), add the date: “REPAS: dinner | YYYY-MM-DD”. Then one line per food: ${FD_AI_FMT()}
 <<<RECETTE: first line “RECETTE: name | number of servings”, then one line per ingredient (amount for the whole recipe), same format as REPAS.
 <<<ALIMENT: a product to create in “My foods” from a photo of its nutrition label (not a meal eaten). One single line: Product name | brand | serving (e.g. 2 cookies) | serving weight or volume (number) | g or ml | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg | saturated fat g | cholesterol mg | potassium mg | calcium mg | iron mg. Values for ONE serving, as written; ? if missing, invent nothing.
 <<<CARDIO: a cardio plan. First line “CARDIO: name | activity” (activity: walk, run, bike, ell, stair, row or rope). Then one line per step: “- type | measure | value” with type = warm, run, rest or cool; measure = time (value in seconds) or dist (value in km). To repeat: a line “- x6” followed by the repeated steps, each starting with “--”.
@@ -329,8 +351,17 @@ You can create or change things in the app. To do so, write a block that starts 
     `\n\n=== FORMAT ROUTINE ${T('et routines actuelles', 'and current routines')} ===\n${cut(rout, 7000)}` +
     `\n\n=== FORMAT ETIREMENT ===\n${cut(st, 2500)}` +
     (hist ? `\n\n=== ${T('SÉANCES DES 30 DERNIERS JOURS', 'WORKOUTS OF THE LAST 30 DAYS')} ===\n${cut(hist, 6000)}` : '') +
-    (food ? `\n\n=== ${T('ALIMENTATION RÉCENTE', 'RECENT EATING')} ===\n${cut(food, 2500)}` : '');
+    (food ? `\n\n=== ${T('ALIMENTATION RÉCENTE', 'RECENT EATING')} ===\n${cut(food, 2500)}` : '') +
+    (act ? `\n\n=== ${T('ÉTIREMENTS, MÉDITATION ET POIDS', 'STRETCHING, MEDITATION AND WEIGHT')} ===\n${cut(act, 1500)}` : '');
 }
+/* 12.132.0 : le coach voit aussi les étirements, la méditation (30 jours) et le poids (le cardio est déjà dans les séances) */
+function coachActP() {
+  const since = Date.now() - 30 * 864e5, ln = (L, lbl) => L.filter(x => x && new Date(x.date) >= since).slice(-15).map(x => `${dkey(new Date(x.date))} : ${lbl} · ${x.name || ''} (${Math.max(1, Math.round((+x.sec || 0) / 60))} min)`);
+  const st = ln(S.stretchLog || [], T('étirement', 'stretching')), md = ln(S.medLog || [], T('méditation', 'meditation'));
+  const w = (S.body || []).filter(x => x && x.w).sort((a, b) => String(a.d).localeCompare(String(b.d))).slice(-8).map(x => `${x.d} : ${x.w} ${U()}`);
+  return [...st, ...md, ...(w.length ? [T('Poids :', 'Weight:'), ...w] : [])].join('\n');
+}
+const coachMealList = fr => FDM().slice(1).map(x => (fr ? x[0] : x[1]).toLowerCase()).join(', ');
 function coachFoodP() {
   const days7 = fdDays(14).filter(d => fdDay(d).length).slice(0, 7); if (!days7.length) return ''; const n = fdTarget();
   return (n ? T(`Objectif : ${n.kcal} kcal, ${n.prot} g de protéines, ${n.carb} g de glucides, ${n.fat} g de lipides.\n`, `Goal: ${n.kcal} kcal, ${n.prot} g protein, ${n.carb} g carbs, ${n.fat} g fat.\n`) : '') +
@@ -376,7 +407,7 @@ function coachCard(b, i, j, done) {
   try {
     if (b.type === 'ROUTINE') { const n = (b.body.match(/^ROUTINE\s*:\s*(.+)$/gim) || []).map(x => x.replace(/^ROUTINE\s*:\s*/i, '').trim()); return card(n.length > 1 ? T(`${n.length} routines de musculation`, `${n.length} lifting routines`) : T('Routine de musculation', 'Lifting routine'), esc(n.slice(0, 6).join(' · ')), T('Voir et appliquer', 'Review and apply')); }
     if (b.type === 'ETIREMENT') { const rs = stParseAIAll(b.body); return rs.length ? card(T('Séance d’étirement', 'Stretching session'), rs.map(r => `${esc(r.n[0])} (${r.items.length} ${T('exercices', 'exercises')})`).join(' · '), T('Voir et ajouter', 'Review and add')) : ''; }
-    if (b.type === 'REPAS') { const r = fdAiParse(b.body, 'meal').rows; if (!r.length) return ''; const m = coachMealOf(b.body); return card(T(`Repas à noter : ${fdMN(m).toLowerCase()}`, `Meal to log: ${fdMN(m).toLowerCase()}`), `${Math.round(r.reduce((a, x) => a + x.k, 0))} kcal`, T('Ajouter à mon journal', 'Add to my diary'), `<span class="small">${r.slice(0, 8).map(x => `${esc(x.n)}${x.qty ? ' (' + esc(x.qty) + ')' : ''} · ${Math.round(x.k)} kcal`).join('<br>')}</span>`); }
+    if (b.type === 'REPAS') { const r = fdAiParse(b.body, 'meal').rows; if (!r.length) return ''; const m = coachMealOf(b.body), dd = coachDayOf(b.body), dl = dd === fdToday() ? '' : ' · ' + fdLbl(dd, true).toLowerCase(); return card(T(`Repas à noter : ${fdMN(m).toLowerCase()}${dl}`, `Meal to log: ${fdMN(m).toLowerCase()}${dl}`), `${Math.round(r.reduce((a, x) => a + x.k, 0))} kcal`, T('Ajouter à mon journal', 'Add to my diary'), `<span class="small">${r.slice(0, 8).map(x => `${esc(x.n)}${x.qty ? ' (' + esc(x.qty) + ')' : ''} · ${Math.round(x.k)} kcal`).join('<br>')}</span>`); }
     if (b.type === 'RECETTE') { const r = fdAiParse(b.body, 'rec'); return r.rows.length ? card(T('Recette', 'Recipe'), `${esc(r.name || T('Ma recette', 'My recipe'))} · ${r.rows.length} ${T('ingrédient(s)', 'ingredient(s)')} · ${DN(r.srv)} ${T('portion(s)', 'serving(s)')}`, T('Voir et enregistrer', 'Review and save')) : ''; }
     if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); return o ? card(T('Aliment à créer', 'Food to create'), `${esc(o.n || T('Sans nom', 'No name'))}${o.b ? ' · ' + esc(o.b) : ''}`, T('Vérifier et créer', 'Check and create'), `<span class="small">${esc(o.l || T('1 portion', '1 serving'))}${o.w ? ` (${DN(o.w)} ${o.u})` : ''} · ${Math.round(o.k)} kcal · P ${DN(o.p || 0)} · ${T('G', 'C')} ${DN(o.c || 0)} · ${T('L', 'F')} ${DN(o.f || 0)}</span>`) : ''; }
     if (b.type === 'CARDIO') { const p = coachCardio(b.body); if (!p) return ''; const f = cdpFlat(p.steps), tm = f.reduce((a, x) => a + (x.by === 'time' ? x.v : 0), 0), km = f.reduce((a, x) => a + (x.by === 'dist' ? x.v : 0), 0); return card(T('Plan cardio', 'Cardio plan'), `${esc(p.n)} · ${f.length} ${T('étape(s)', 'step(s)')}${tm ? ' · ' + Math.round(tm / 60) + ' min' : ''}${km ? ' · ' + cdpKmTxt(km) : ''}`, T('Ajouter à mes plans cardio', 'Add to my cardio plans')); }
@@ -385,12 +416,14 @@ function coachCard(b, i, j, done) {
   } catch (e) {}
   return '';
 }
-const coachMealOf = body => { const h = (body.match(/^REPAS\s*:\s*(.+)$/im) || [])[1] || ''; const i = COACH_MEALS.findIndex(r => r.test(h)); return i >= 0 ? i : fdMealNow(); };
+const coachMealOf = body => { const h = ((body.match(/^REPAS\s*:\s*(.+)$/im) || [])[1] || '').split('|')[0].trim(); const c = FDM().findIndex((x, i) => i >= 4 && (norm(x[0]) === norm(h) || norm(x[1]) === norm(h))); if (c >= 0) return c; const i = COACH_MEALS.findIndex(r => r.test(h)); return i >= 0 ? i : fdMealNow(); };
+/* 12.132.0 : jour du repas écrit par le coach (« REPAS: souper | 2026-12-14 »), 30 jours au plus en arrière, jamais dans le futur */
+const coachDayOf = body => { const m = ((body.match(/^REPAS\s*:\s*(.+)$/im) || [])[1] || '').match(/(\d{4}-\d{2}-\d{2})/), t = fdToday(); return m && m[1] <= t && m[1] >= fdShift(t, -30) ? m[1] : t; };
 function coachDo(i, j) {
   const m = coachS.msgs[i]; if (!m) return; const b = coachParse(m.t, m.vid).blocks[j]; if (!b) return; const mark = () => { m.done = {...(m.done || {}), [j]: 1}; coachKeep(); };
   if (b.type === 'ROUTINE') gemRoutines(b.body);
   else if (b.type === 'ETIREMENT') { openStAiOld(); const a = $('#staita'); if (a) { a.value = b.body; stAiPv(); } }
-  else if (b.type === 'REPAS') { fdAI = {k: 'meal', d: fdToday(), m: coachMealOf(b.body), txt: '', img: ''}; mark(); fdAiOk(b.body); }
+  else if (b.type === 'REPAS') { fdAI = {k: 'meal', d: coachDayOf(b.body), m: coachMealOf(b.body), txt: '', img: ''}; mark(); fdAiOk(b.body); }
   else if (b.type === 'RECETTE') { fdAI = {k: 'rec', d: fdToday(), m: fdMealNow(), txt: '', img: ''}; mark(); fdAiOk(b.body); }
   else if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); if (o) fdMakeStart(true, o); }
   else if (b.type === 'CARDIO') { const p = coachCardio(b.body); if (!p) return; S.cplans = S.cplans || []; S.cplans.push(p); mark(); save(); render(); toast(T(`Plan ajouté : ${p.n}`, `Plan added: ${p.n}`)); }
@@ -403,14 +436,15 @@ function vCoach() {
     const sp = coachParse(m.t, m.vid), cards = sp.blocks.map((b, j) => coachCard(b, i, j, m.done && m.done[j])).join('');
     return `<div class="cba"><span class="cbi">${ic('bot', 16)}</span><div>${sp.prose ? `<div class="cbt">${coachFmt(sp.prose)}</div>` : ''}${cards}${!sp.prose && !cards ? `<div class="cbt muted">${T('Le coach n’a rien pu proposer. Reformule ta demande.', 'The coach couldn’t suggest anything. Rephrase your request.')}</div>` : ''}</div></div>`; };
   const lastBlocks = last && last.r === 'a' ? coachParse(last.t, last.vid).blocks.length : 0;
-  const chips = !C.busy && !C.err && !C.pend && last && last.r === 'a' && !last.loc ? [...(S.routines.length && !lastBlocks ? [['mod', T('Oui, modifie mes séances', 'Yes, change my workouts')]] : []), ['simple', T('Explique plus simplement', 'Explain more simply')], ['ex', T('Donne-moi un exemple concret', 'Give me a concrete example')]] : [];
+  const lastU = [...C.msgs].reverse().find(x => x.r === 'u'), lift = lastU && /s[ée]ance|routine|programme|entra[iî]n|muscu|exercice|s[ée]rie|bilan|workout|program|training|lift|exercise|review/i.test((lastU.p || '') + ' ' + lastU.t) && !/repas|aliment|manger|mang[ée]|calorie|prot[ée]ine|nutrition|meal|food|eat|recipe|recette/i.test(lastU.t);
+  const chips = !C.busy && !C.err && !C.pend && last && last.r === 'a' && !last.loc ? [...(S.routines.length && !lastBlocks && lift ? [['mod', T('Oui, modifie mes séances', 'Yes, change my workouts')]] : []), ['simple', T('Explique plus simplement', 'Explain more simply')], ['ex', T('Donne-moi un exemple concret', 'Give me a concrete example')]] : [];
   const keyBtn = `<button class="btn sm ghost" data-act="gem-key" style="flex:none;white-space:nowrap">${gemKeyHas() ? T('Ma clé Gemini', 'My Gemini key') : T(`IA : ${gemShLeft()}/${GEM_SH_MAX} aujourd’hui`, `AI: ${gemShLeft()}/${GEM_SH_MAX} today`)}</button>`;
   return `<div class="coachpg" id="coachpg"><div class="coachsc" id="coachsc">${C.msgs.length ? `<div class="row between" style="margin-bottom:8px;gap:6px">${keyBtn || `<span class="small muted">${T('Réponses de Gemini', 'Answers from Gemini')}</span>`}<button class="btn sm ghost" data-act="coach-new">${ic('refresh', 14)} ${T('Nouvelle discussion', 'New chat')}</button></div>` : `<div class="card"><div class="row between" style="gap:6px"><b>${T('Demande ce que tu veux au coach', 'Ask the coach anything')}</b>${keyBtn}</div><p class="small muted" style="margin:4px 0 6px">${T('Il connaît tes séances, tes routines et ton alimentation, et peut créer ou régler des choses : tu confirmes toujours avant. Écris en bas, ou touche une question.', 'It knows your workouts, routines and eating, and can create or set things: you always confirm first. Write below, or tap a question.')}</p>
       ${COACH_TOPICS().map(t => `<button class="fjrow" data-act="coach-topic" data-k="${t.k}"><span class="cbi">${ic(t.icn, 16)}</span><span class="fjn"><b style="white-space:normal">${t.q}</b></span>${ic('chevr', 16)}</button>`).join('')}</div>`}
     <div class="cbox">${C.msgs.map(bub).join('')}${C.busy ? `<div class="cba"><span class="cbi">${ic('bot', 16)}</span><div class="cbt muted">${T('Le coach réfléchit…', 'The coach is thinking…')}</div></div>` : ''}</div>
     ${C.err ? `<div class="card"><p class="small" style="margin:0 0 8px">${C.err === 'nokey' ? T('Pour que le coach réponde ici, active l’IA une seule fois. C’est gratuit.', 'For the coach to answer here, turn on AI once. It’s free.') : esc(gemMsg({code: C.err}))}</p>
-      <button class="btn primary block" data-act="${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? 'coach-on' : 'coach-retry'}">${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? T('Ajouter ma clé Gemini (gratuit)', 'Add my Gemini key (free)') : T('Réessayer', 'Try again')}</button>
-      <button class="btn block ghost" data-act="coach-alt">${T('Utiliser une autre IA (copier-coller)', 'Use another AI (copy-paste)')}</button></div>` : ''}
+      ${C.err === 'reimg' ? '' : `<button class="btn primary block" data-act="${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? 'coach-on' : 'coach-retry'}">${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? T('Ajouter ma clé Gemini (gratuit)', 'Add my Gemini key (free)') : T('Réessayer', 'Try again')}</button>
+      <button class="btn block ghost" data-act="coach-alt">`}${C.err === 'reimg' ? '' : `${T('Utiliser une autre IA (copier-coller)', 'Use another AI (copy-paste)')}</button>`}</div>` : ''}
     ${chips.length ? `<div class="chips" data-noswipe="1" style="margin:8px 0">${chips.map(([k, l]) => `<button class="chip" data-act="coach-chip" data-k="${k}">${l}</button>`).join('')}</div>` : ''}
     </div>
     <div class="coachin"><label class="btn" aria-label="${T('Prendre une photo', 'Take a photo')}">${ic('camera', 18)}<input type="file" accept="image/*" capture="environment" data-coachimg="1" hidden></label><label class="btn" aria-label="${T('Joindre une photo déjà prise', 'Attach an existing photo')}">${ic('image', 18)}${C.imgs.length ? `<i class="cbn">${C.imgs.length}</i>` : ''}<input type="file" accept="image/*" multiple data-coachimg="1" hidden></label><textarea id="coachtx" rows="1" maxlength="2000" placeholder="${C.pend ? T('Ta réponse…', 'Your answer…') : C.msgs.length ? T('Réponds au coach…', 'Reply to the coach…') : T('Écris ta question…', 'Write your question…')}">${esc(C.draft)}</textarea><button class="btn primary" data-act="coach-send" ${C.busy ? 'disabled' : ''} aria-label="${T('Envoyer', 'Send')}">${ic('send', 18)}</button></div></div>`;
@@ -427,10 +461,11 @@ const COACH_YT = /(https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/\S+)/i;
 async function coachRun() {
   const C = coachS, i = C.msgs.length - 1, m = C.msgs[i]; if (!m || m.r !== 'u' || C.busy) return;
   if (!gemHas()) { C.err = gemShSt().full ? 'shfull' : 'shq'; render(); return; }
+  if (m.im && !m._imgs) { C.msgs.pop(); if (m.t && m.t !== T('(photo)', '(photo)')) C.draft = m.t; C.err = 'reimg'; coachKeep(); render(); return; } /* 12.132.0 : photo perdue à la fermeture de l'appli */
   C.busy = true; C.err = ''; render();
   try { const hist = C.msgs.slice(Math.max(0, i - 12), i).filter(x => !x.vid).map(x => ({role: x.r === 'u' ? 'user' : 'model', text: x.p || x.t})); while (hist.length && hist[0].role !== 'user') hist.shift();
     const yt = (m.t.match(COACH_YT) || [])[1] || null, vk = yt ? (/[ée]tir|stretch|mobilit|yoga/i.test(m.t) ? 'stretch' : 'workout') : null;
-    const t = yt ? await gemAsk(vidPrompt(vk) + '\n' + yt, {yt}) : await gemAsk(m.p || m.t, {hist, sys: coachSys(), imgs: m._imgs || [], web: !!m.web || /[ée]tir|stretch|vid[ée]o|youtube|image|lien|link/i.test(m.t)});
+    const t = yt ? await gemAsk(vidPrompt(vk) + '\n' + yt, {yt}) : await gemAsk(m.p || m.t, {hist, sys: coachSys(), imgs: m._imgs || [], web: !!m.web});
     if (coachS !== C) return; C.msgs.push({r: 'a', t, ...(vk ? {vid: vk} : {})}); delete m._imgs; }
   catch (e) { if (coachS !== C) return; C.err = e.code || 'net'; }
   C.busy = false; coachKeep(); if (cur().v === 'coach') render();
@@ -450,6 +485,14 @@ function coachSendTxt() {
   if (C.pend) { const t = COACH_TOPICS().find(y => y.k === C.pend); C.pend = null; coachPush(x, t ? t.p(x) : x, {web: t && t.web}); return; }
   coachPush(x);
 }
+/* 12.132.0 : « Utiliser une autre IA » du coach : la demande part dans l'application Gemini, sa réponse revient dans la discussion (cartes comprises) */
+function coachAlt() {
+  const C = coachS, m = [...C.msgs].reverse().find(x => x.r === 'u'); if (!m) return;
+  gemDlg({ext: true, noInt: true, title: T('Demander à une autre IA', 'Ask another AI'), extra: null,
+    hint: T('L’application Gemini (ou une autre IA) reçoit la même demande que le coach, avec tes données. Sa réponse revient ici, dans la discussion.', 'The Gemini app (or another AI) gets the same request as the coach, with your data. Its answer comes back here, in the chat.') + (m.im ? ' ' + T('Ton message avait une photo : joins-la aussi dans Gemini.', 'Your message had a photo: attach it in Gemini too.') : ''),
+    prompt: () => coachSys() + '\n\n=== ' + T('MA DEMANDE', 'MY REQUEST') + ' ===\n' + (m.p || m.t),
+    done: t => { if (coachS !== C) return; C.msgs.push({r: 'a', t}); C.err = ''; C.busy = false; coachKeep(); coachShow(); render(); }});
+}
 function coachAct(a, b) {
   switch (a) {
     case 'coach': coachShow(); break;
@@ -458,7 +501,7 @@ function coachAct(a, b) {
     case 'coach-new': coachS = coachNew(); coachKeep(); render(); break;
     case 'coach-retry': coachRun(); break;
     case 'coach-on': gemSetup(() => { coachS.err = ''; render(); coachRun(); }); break;
-    case 'coach-alt': { const m = coachS.msgs.filter(x => x.r === 'u').pop(); if (m) copy(coachSys() + '\n\n' + (m.p || m.t)); openPaste('', null); break; }
+    case 'coach-alt': coachAlt(); break;
     case 'coach-do': coachDo(+b.dataset.i, +b.dataset.j); break;
     case 'coach-chip': { const k = b.dataset.k;
       if (k === 'mod') coachPush(T('Oui, modifie mes séances', 'Yes, change my workouts'), T('Oui, modifie mes routines selon tes recommandations. Explique les changements en 2 ou 3 phrases, puis donne les routines modifiées au complet dans un bloc ROUTINE.', 'Yes, change my routines following your recommendations. Explain the changes in 2 or 3 sentences, then give the changed routines in full in a ROUTINE block.'));

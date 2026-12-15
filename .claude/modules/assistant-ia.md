@@ -1,5 +1,11 @@
 # Assistant IA et programmes
 
+## 12.132.0 : audit de l'IA
+- IA partagée : un 429 « par jour » (`per day`, `PerDay`) = `shfull` jusqu'à minuit ; tout autre 429 = `shbusy` (pause d'une minute, `bz` dans `rl-gemsh`, rien de décompté). Modèles : `GEM_SH_MODELS` (alias `-latest` en secours), modèle introuvable mis de côté 7 jours et modèle qui marche en premier (`rl-gemshm`, `gemShList`). Compteur aussi dans `S.aiq` {d, n} (fusion : le plus haut, `CB_AUTO`). Vrai plafond par compte impossible sans serveur (Spark).
+- `needWeb` : une réponse sans source vraiment lue (`gemUsed` : `groundingMetadata` ou `urlContextMetadata`) est refusée → `noweb`. Option `url` : `url_context` essayé avant `google_search` (2 premiers modèles seulement). Recette par lien (`fdAiGo`) : `needWeb` + `url`, sinon message `nolink` et chemin par l'application Gemini.
+- Coach : plus de recherche web devinée au texte (seulement `m.web`) ; la consigne interdit les liens de mémoire ; `REPAS: souper | AAAA-MM-JJ` (`coachDayOf`, 30 jours) ; types de repas perso (`coachMealList`) ; photo perdue au rechargement = `reimg` (message retiré, texte remis dans la saisie) ; puce « modifie mes séances » seulement après une question d'entraînement ; contexte `coachActP` (étirements, méditation, poids) ; « Utiliser une autre IA » = `coachAlt` (`gemDlg({ext, noInt})`, réponse ajoutée à la discussion).
+- Doublons : import (`fdImpMatch`) et repas IA (`fdAiOk`, maintenant `est`) reprennent la fiche estimée existante (même nom, marque et portion). Import : repas 5+ = types perso (`fdImpMx`).
+
 ## 12.127.0 : audit du 15 décembre
 - Gemini (clé perso, IA partagée), import par captures et Coach IA sortis de `index.html` dans `coach.js` (chargé avant le grand script ; `coachS = coachLoad()` s'exécute au chargement, sans rien de `index.html`).
 
