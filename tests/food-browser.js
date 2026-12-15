@@ -211,8 +211,9 @@ async function main() {
         FD().log = {[y]: [e(2300)]}; r.push(fdGoalFor(t).kcal);
         FD().log = {[y]: [e(3800)]}; r.push(fdGoalFor(t).kcal);
         FD().log = {}; r.push(fdGoalFor(t).kcal);
+        const y2 = fdShift(t, -2); FD().log = {[y2]: [e(1700)], [y]: [e(2300)]}; r.push(fdGoalFor(t).kcal);
         FD().log = keep; S.settings.fdOpt = {}; return r; });
-      assert.deepEqual(nd, [2300, 300, 1700, 1500, 2000]);
+      assert.deepEqual(nd, [2300, 300, 1700, 1500, 2000, 2000], '1700 puis 2300 (objectif reporté atteint) : retour à 2000');
       await page.evaluate(() => { S.settings.fdOpt = {wk: 1}; fdOptOpen(); }); await tap(page, '[data-act="fd-opt"][data-k="nd"]');
       assert.deepEqual(await page.evaluate(() => [fdO('nd'), fdO('wk')]), [true, false], 'un seul report à la fois');
       await page.evaluate(() => { S.settings.fdOpt = {}; closeAll(); });
