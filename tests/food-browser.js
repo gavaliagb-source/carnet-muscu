@@ -14,11 +14,16 @@ async function open(browser, w, h, lang) {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route(/^https:\/\//, route => route.abort());
   /* Gemini imité : liste de modèles, puis la réponse rangée dans gem.reply (gem.calls garde les demandes) */
-  const gem = {reply: '', calls: [], status: 200};
+  const gem = {reply: '', calls: [], status: 200, queue: []};
   await page.route(/generativelanguage\.googleapis\.com/, route => { const u = route.request().url();
     if (/\/models\?/.test(u)) return route.fulfill({json: {models: [{name: 'models/gemini-3.5-flash', supportedGenerationMethods: ['generateContent']}, {name: 'models/gemini-3.1-flash-lite', supportedGenerationMethods: ['generateContent']}, {name: 'models/gemini-embed', supportedGenerationMethods: ['embedContent']}]}});
     gem.calls.push({u, body: JSON.parse(route.request().postData() || '{}'), key: route.request().headers()['x-goog-api-key']});
-    return gem.status === 200 ? route.fulfill({json: {candidates: [{content: {parts: [{text: gem.reply}]}}]}}) : route.fulfill({status: gem.status, json: {error: {}}}); });
+    if (gem.status !== 200) return route.fulfill({status: gem.status, json: {error: {}}});
+    /* 12.135 : gem.queue = réponses à donner d'abord (appels d'outils) ; en flux (alt=sse) le texte arrive en deux morceaux */
+    const parts = gem.queue.length ? gem.queue.shift() : [{text: gem.reply}];
+    if (!/alt=sse/.test(u)) return route.fulfill({json: {candidates: [{content: {role: 'model', parts}}]}});
+    const ch = []; parts.forEach(p => { if (typeof p.text === 'string' && p.text.length > 4) { const h = Math.floor(p.text.length / 2); ch.push([{text: p.text.slice(0, h)}], [{text: p.text.slice(h)}]); } else ch.push([p]); });
+    return route.fulfill({status: 200, headers: {'content-type': 'text/event-stream'}, body: ch.map(c => 'data: ' + JSON.stringify({candidates: [{content: {role: 'model', parts: c}}]}) + '\r\n\r\n').join('')}); });
   /* IA partagée : comptée comme épuisée pour la journée, pour garder les parcours « clé perso » jusqu'à la section 24 */
   await page.addInitScript(() => { if (!sessionStorage.getItem('sh0')) { sessionStorage.setItem('sh0', '1'); const d = new Date(), p = n => String(n).padStart(2, '0'); localStorage.setItem('rl-gemsh', JSON.stringify({d: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()), n: 15})); } });
   await page.addInitScript(([v, lang]) => localStorage.setItem('carnet-muscu-v1', JSON.stringify({
@@ -372,7 +377,9 @@ async function main() {
       gem.reply = 'Voici ta séance.\n<<<ETIREMENT\n# Bas du dos\n### 1. Posture de l’enfant\n* **Volume :** 2 séries de 30 sec\n* **Consignes :** Assieds-toi sur tes talons et allonge les bras.\n* **Nom anglais :** Child Pose\n>>>';
       await page.fill('#coachtx', 'étirement du bas du dos'); await tap(page, '[data-act="coach-send"]');
       await page.waitForSelector('.cbr [data-act="coach-do"]');
-      assert.equal(gem.calls.slice(-1)[0].body.tools, undefined, '12.132 : pas de recherche web inutile (refusée par le palier gratuit)');
+      assert.deepEqual(gem.calls.slice(-1)[0].body.tools.map(t => Object.keys(t)[0]), ['functionDeclarations'], '12.132 : pas de recherche web inutile ; 12.135 : outils de l’appli');
+      assert.match(gem.calls.slice(-1)[0].u, /streamGenerateContent\?alt=sse/, '12.135 : réponse en flux');
+      assert.equal(gem.calls.slice(-1)[0].body.tools[0].functionDeclarations[1].parameters.type, 'OBJECT', 'schéma en majuscules pour l’API REST');
       assert.match(gem.calls.slice(-1)[0].body.systemInstruction.parts[0].text, /ne peux pas chercher sur le web/, 'le coach sait qu’il n’a pas le web');
       await tap(page, '[data-act="coach-do"]'); await page.waitForSelector('#staita');
       assert.match(await page.locator('#staipv').textContent(), /Bas du dos/);
@@ -393,6 +400,59 @@ async function main() {
       assert.equal(gem.calls.length, 0, 'rien envoyé sans la photo');
       assert.match(await page.evaluate(() => { S.stretchLog = [...(S.stretchLog || []), {id: 'stc', date: new Date().toISOString(), name: 'Hanches', sec: 600}]; S.body = [...(S.body || []), {id: 'bc', d: fdToday(), w: 180, m: {}}]; return coachSys(); }), /Hanches \(10 min\)[\s\S]*180/);
       await page.evaluate(() => { S.stretchLog = S.stretchLog.filter(x => x.id !== 'stc'); S.body = S.body.filter(x => x.id !== 'bc'); coachS = coachNew(); render(); });
+      /* 12.135 : le coach appelle un outil de l'appli (vrai produit), la signature de Gemini repart telle quelle, la carte dit « valeurs du produit » */
+      await page.evaluate(() => { window.__offQ = []; offSearch = async q => { __offQ.push(q); return /nutella/i.test(q) ? [{id: 'o:3017620422003', code: '3017620422003', n: 'Nutella', b: 'Ferrero', per: {k: 539, p: 6.3, c: 57.5, f: 30.9}, srv: [{l: '1 c. à soupe', g: 15}]}] : []; }; });
+      gem.calls.length = 0; gem.queue = [[{functionCall: {name: 'chercher_aliment', args: {nom: 'Nutella', marque: 'Ferrero'}}, thoughtSignature: 'sig1'}]];
+      gem.reply = 'Noté.\n<<<REPAS\nREPAS: collation\nNutella | 15 g | 81 | 0.9 | 8.6 | 4.6 | ? | ? | ? | P\n>>>\nCHOIX: Merci | Autre chose';
+      const f1 = await page.evaluate(() => fdDay(fdToday()).length);
+      await page.fill('#coachtx', 'j’ai mangé 15 g de Nutella'); await tap(page, '[data-act="coach-send"]');
+      await page.waitForSelector('.cbr [data-act="coach-do"]');
+      assert.equal(gem.calls.length, 2, 'appel d’outil puis réponse');
+      const c2 = gem.calls[1].body.contents, fr = c2.slice(-1)[0].parts[0].functionResponse;
+      assert.deepEqual([c2.slice(-2)[0].role, c2.slice(-2)[0].parts[0].thoughtSignature, fr.name, fr.response.result.resultats[0].source, fr.response.result.resultats[0].pour_100g.kcal], ['model', 'sig1', 'chercher_aliment', 'Open Food Facts', 539]);
+      assert.match(await page.locator('.cbr').last().textContent(), /valeurs du produit/);
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('[data-act="coach-chip"]')].map(b => b.textContent.trim())), ['Merci', 'Autre chose'], 'CHOIX en boutons');
+      assert.doesNotMatch(await page.locator('.cba .cbt').last().textContent(), /CHOIX/);
+      await page.locator('.cbr [data-act="coach-do"]').last().click();
+      await page.waitForFunction(n => fdDay(fdToday()).length === n + 1, f1);
+      assert.equal(await page.evaluate(() => { const e = fdDay(fdToday()).slice(-1)[0]; return !!(fdMine(e.ref) || {}).est; }), false, 'vrai produit : pas marqué estimé');
+      await page.evaluate(() => { closeAll(); setRoot('coach'); render(); });
+      gem.reply = 'D’accord.'; await tap(page, '[data-act="coach-chip"][data-k="pick1"]');
+      await page.waitForFunction(() => !coachS.busy && coachS.msgs.slice(-2)[0].t === 'Autre chose');
+      /* historique sur une longue période */
+      assert.match(await page.evaluate(() => { S.body.push({id: 'bh', d: fdShift(fdToday(), -200), w: 182.5, m: {}}); const r = JSON.stringify(cTool.historique({type: 'poids', jours: 365})); S.body = S.body.filter(x => x.id !== 'bh'); return r; }), /182\.5/);
+      /* mémoire : proposée par le coach, confirmée, lue ensuite ; retirée = plus lue, et le retrait gagne à la synchro */
+      gem.reply = 'C’est noté.\n<<<MEMOIRE\n- Genou droit fragile, pas de sauts\n>>>';
+      await page.fill('#coachtx', 'j’ai mal au genou droit quand je saute'); await tap(page, '[data-act="coach-send"]');
+      await page.waitForSelector('.cbr [data-act="coach-do"]'); assert.match(await page.locator('.cbr').last().textContent(), /Retenir/);
+      await page.locator('.cbr [data-act="coach-do"]').last().click();
+      assert.deepEqual(await page.evaluate(() => [coachMem().map(m => m.t), /Genou droit fragile/.test(coachSys())]), [['Genou droit fragile, pas de sauts'], true]);
+      await page.evaluate(() => closeAll()); await tap(page, '[data-act="coach-mem"]'); await page.waitForSelector('#cmem');
+      await page.fill('#cmemt', 'Entraîne-toi à la maison'); await tap(page, '[data-act="coach-mem-add"]'); await page.waitForSelector('#cmem [data-act="coach-mem-rm"]');
+      assert.equal(await page.locator('#cmem [data-act="coach-mem-rm"]').count(), 2);
+      const memOld = await page.evaluate(() => JSON.parse(JSON.stringify(S.coachMem)));
+      await page.locator('#cmem [data-act="coach-mem-rm"]').first().click(); await page.waitForFunction(() => coachMem().length === 1);
+      assert.deepEqual(await page.evaluate(m => { const B = {coachMem: JSON.parse(JSON.stringify(S.coachMem))}; mergeData(B, {coachMem: m}); return [B.coachMem.filter(x => !x.x).length, /Genou/.test(coachSys())]; }, memOld), [1, false]);
+      await page.evaluate(() => { closeAll(); coachS = coachNew(); render(); });
+      /* 12.135 : « Noter avec l'IA » en format strict ; question de portion sur une photo */
+      await page.evaluate(() => { closeAll(); fdAiOpen('meal', fdToday(), 2); fdAI.img = 'data:image/png;base64,AAAA'; fdAiDraw(); });
+      gem.calls.length = 0; gem.reply = JSON.stringify({aliments: [{nom: 'Riz blanc', quantite: '1 tasse', kcal: 205, proteines: 4, glucides: 45, lipides: 0.4}, {nom: 'Poulet', quantite: '120 g', kcal: 200, proteines: 37, glucides: 0, lipides: 5}], question: {texte: 'Le riz : 1 tasse ou 2 ?', aliment: 0, choix: [{libelle: '1 tasse', facteur: 1}, {libelle: '2 tasses', facteur: 2}]}});
+      const f2 = await page.evaluate(() => fdDay(fdToday()).length);
+      await tap(page, '[data-act="fd-ai-go"]'); await page.waitForSelector('[data-act="fd-ai-q"]');
+      assert.equal(gem.calls[0].body.generationConfig.responseMimeType, 'application/json'); assert.equal(gem.calls[0].body.generationConfig.responseSchema.type, 'OBJECT');
+      assert.match(await page.locator('#fdaib').textContent(), /1 tasse ou 2/);
+      await page.locator('[data-act="fd-ai-q"][data-i="1"]').click();
+      await page.waitForFunction(n => fdDay(fdToday()).length === n + 2, f2);
+      assert.deepEqual(await page.evaluate(n => fdDay(fdToday()).slice(n).map(e => [e.n, Math.round(fdTot(e).k)]), f2), [['Riz blanc', 410], ['Poulet', 200]]);
+      assert.equal(await page.evaluate(() => fdImpParse(fdImpJson(JSON.stringify({aliments: [{repas: 3, nom: 'Soupe', marque: '', quantite: 250, unite: 'ml', kcal: 90, proteines: 4, glucides: 12, lipides: 2, source: 'V'}]}))).map(r => [r.m, r.n, r.k, r.est]).join()), '2,Soupe,90,false');
+      /* 12.135 : bilan de la semaine dans l'écran Jour, l'IA ne travaille qu'au toucher */
+      await page.evaluate(() => { closeAll(); delete S.settings.wkBil; const d = new Date(weekStart(new Date()).getTime() - 3 * 864e5); S.history.push({id: 'wkb', routineName: 'Haut', date: d.toISOString(), duration: 50, exercises: [{name: 'Développé', sets: [{w: 100, r: 8}]}]}); setRoot('train'); go('day'); render(); });
+      gem.calls.length = 0; await page.waitForSelector('[data-act="coach-wk"]'); assert.equal(gem.calls.length, 0);
+      gem.reply = 'Belle semaine.'; await tap(page, '[data-act="coach-wk"]');
+      await page.waitForFunction(() => cur().v === 'coach' && !coachS.busy && coachS.msgs.length === 2);
+      assert.match(gem.calls[0].body.contents.slice(-1)[0].parts.slice(-1)[0].text, /1 séance\(s\) de muscu/);
+      assert.equal(await page.evaluate(() => { S.history = S.history.filter(h => h.id !== 'wkb'); return coachWkCard(); }), '', 'carte fermée pour la semaine');
+      await page.evaluate(() => { closeAll(); coachS = coachNew(); setRoot('coach'); render(); });
       /* 22. 12.117 : scan introuvable → photo de l'étiquette lue par l'IA → fiche pour 100 g, partagée par code-barres ; base commune lue au scan, signalement */
       await page.evaluate(() => { window.__fs = {docs: {}, gets: 0}; const FV = {serverTimestamp: () => 'TS', arrayUnion: u => ({__au: u})};
         const doc = id => ({get: async () => { __fs.gets++; return {exists: id in __fs.docs, data: () => __fs.docs[id]}; }, set: async v => { __fs.docs[id] = v; }, update: async v => { const d = __fs.docs[id]; if (!d || d.rp.includes(v.rp.__au)) throw new Error('refus'); d.rp.push(v.rp.__au); }});
@@ -496,7 +556,8 @@ async function main() {
       /* 24. 12.120 : IA partagée de Runelift. Sans clé perso elle répond toute seule, 15 demandes par jour, puis propose la clé perso ; clé perso d'abord quand elle existe */
       const myKey = await page.evaluate(() => localStorage.getItem('rl-gem'));
       await page.evaluate(() => { localStorage.removeItem('rl-gem'); localStorage.removeItem('rl-gemsh'); localStorage.removeItem('rl-gemshm'); delete S.aiq; window.__sh = {calls: [], fail: '', dead: []};
-        gemShP = Promise.resolve({gen: async (model, cfg, contents) => { __sh.calls.push({model, cfg, contents}); if (__sh.dead.includes(model)) throw new Error('404 NOT_FOUND models/' + model); if (__sh.fail) throw new Error(__sh.fail); return 'Réponse partagée'; }}); });
+        gemShP = Promise.resolve({gen: async (model, cfg, contents, onText) => { __sh.calls.push({model, cfg, contents}); if (__sh.dead.includes(model)) throw new Error('404 NOT_FOUND models/' + model); if (__sh.fail) throw new Error(__sh.fail);
+          const parts = (__sh.queue || []).length ? __sh.queue.shift() : [{text: 'Réponse partagée'}], text = gemTxt(parts); if (onText && text) onText(text); return {parts, cand: {}, text}; }}); });
       assert.deepEqual(await page.evaluate(() => [gemKeyHas(), gemHas(), gemShLeft()]), [false, true, 15]);
       assert.equal(await page.evaluate(() => gemAsk('Bonjour', {sys: 'S', hist: [{role: 'user', text: 'a'}, {role: 'model', text: 'b'}], imgs: ['data:image/png;base64,AAAA'], web: true})), 'Réponse partagée');
       assert.deepEqual(await page.evaluate(() => { const c = __sh.calls[0]; return [c.model, c.contents.length, c.contents[2].parts[0].inlineData.mimeType, c.contents[2].parts[1].text, c.cfg.systemInstruction.parts[0].text, !!c.cfg.tools, gemShLeft()]; }), ['gemini-3.5-flash-lite', 3, 'image/png', 'Bonjour', 'S', true, 14]);

@@ -1108,8 +1108,8 @@ setInterval(() => { if (typeof cur !== 'function') return; /* chargé avant inde
 /* ---------- Noter avec ton IA : repas (photo ou description), étiquette, recette ---------- */
 let fdAI = null;
 const FD_AI_FMT = () => T('Nom | quantité (ex. 150 g, 1 tasse) | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg', 'Name | amount (e.g. 150 g, 1 cup) | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg');
-function fdAiPrompt() {
-  const x = (fdAI.txt || '').trim(), end = T('Écris seulement ces lignes, en texte brut : pas de tableau, pas de phrase avant ou après. Mets ? quand tu ne sais pas.', 'Write only these lines, in plain text: no table, no sentence before or after. Put ? when you don’t know.');
+function fdAiPrompt(json) {
+  const x = (fdAI.txt || '').trim(), end = json ? T('Réponds dans le JSON demandé, avec ces mêmes informations (quantité en texte, valeurs en nombres, 0 si tu ne sais pas).', 'Answer in the requested JSON, with this same information (amount as text, values as numbers, 0 if you don’t know).') + (fdAI.k === 'meal' && fdAI.img ? ' ' + T('Si une portion est très incertaine sur la photo et change beaucoup les calories (plus de 150 kcal d’écart), ajoute « question » : une question courte, l’index de l’aliment (à partir de 0) et 2 à 4 choix ; « facteur » multiplie ton estimation de cet aliment (1 = ton estimation). Sinon, pas de question.', 'If a portion is very uncertain in the photo and changes the calories a lot (more than 150 kcal apart), add “question”: a short question, the food’s index (from 0) and 2 to 4 choices; “facteur” multiplies your estimate for that food (1 = your estimate). Otherwise, no question.') : '') : T('Écris seulement ces lignes, en texte brut : pas de tableau, pas de phrase avant ou après. Mets ? quand tu ne sais pas.', 'Write only these lines, in plain text: no table, no sentence before or after. Put ? when you don’t know.');
   if (fdAI.k === 'label') return T(`Lis le tableau de valeurs nutritives sur la photo que je joins. Réponds avec UNE seule ligne, dans ce format exact :\nNom du produit | portion (ex. 2 biscuits) | poids de la portion en g | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg | gras saturés g\nLes valeurs sont celles d'UNE portion. ${end}`, `Read the nutrition facts table in the photo I’m attaching. Answer with ONE single line, in this exact format:\nProduct name | serving (e.g. 2 cookies) | serving weight in g | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg | saturated fat g\nValues are for ONE serving. ${end}`);
   if (fdAI.k === 'rec') return T(`Voici une recette${x ? ' : ' + x : ' (je joins le lien, le texte ou la photo)'}.\nRéponds dans ce format exact. Première ligne :\nRECETTE: nom de la recette | nombre de portions\nPuis une ligne par ingrédient (quantité pour TOUTE la recette) :\n${FD_AI_FMT()}\n${end}`, `Here is a recipe${x ? ': ' + x : ' (I’m attaching the link, text or photo)'}.\nAnswer in this exact format. First line:\nRECIPE: recipe name | number of servings\nThen one line per ingredient (amount for the WHOLE recipe):\n${FD_AI_FMT()}\n${end}`);
   return T(`Voici ce que j'ai mangé${x ? ' : ' + x : ' (je joins la photo de mon assiette)'}.\nEstime chaque aliment séparément, avec la quantité que tu vois ou que je donne. Réponds avec une ligne par aliment, dans ce format exact :\n${FD_AI_FMT()}\n${end}`, `Here is what I ate${x ? ': ' + x : ' (I’m attaching a photo of my plate)'}.\nEstimate each food separately, with the amount you see or that I give. Answer with one line per food, in this exact format:\n${FD_AI_FMT()}\n${end}`);
@@ -1121,6 +1121,10 @@ function fdAiOpen(k, d, m) {
 }
 function fdAiDraw() {
   const b = $('#fdaib'); if (!b || !fdAI) return; const k = fdAI.k, has = gemHas(), open = !!(($('#fdaialt') || {}).open), an0 = ($('#fdaian') || {}).value || '';
+  if (fdAI.q) { const q = fdAI.q, a = fdAI.rows[q.i] || {};
+    b.innerHTML = `${fdAI.img ? `<img src="${fdAI.img}" alt="" class="fjaiim">` : ''}<div class="card" style="margin-top:10px"><b>${esc(q.t)}</b><p class="small muted" style="margin:4px 0 10px">${T(`Ça change beaucoup les calories de « ${esc(a.nom || '')} ».`, `This changes the calories of “${esc(a.nom || '')}” a lot.`)}</p>
+      ${q.ch.map((c, i) => `<button class="btn block" data-act="fd-ai-q" data-i="${i}" style="margin-top:6px">${esc(c.l)}</button>`).join('')}
+      <button class="btn block ghost" data-act="fd-ai-q" data-i="-1" style="margin-top:6px">${T('Garder l’estimation de l’IA', 'Keep the AI’s estimate')}</button></div>`; return; }
   b.innerHTML = `<div class="chips fjtabs">${[['meal', T('Repas', 'Meal')], ['label', T('Étiquette', 'Label')], ['rec', T('Recette', 'Recipe')]].map(([x, l]) => `<button class="chip${k === x ? ' on' : ''}" data-act="fd-ai-k" data-k="${x}">${l}</button>`).join('')}</div>
     <p class="small muted" style="margin:4px 0 8px">${k === 'label' ? T('Prends en photo le tableau de valeurs nutritives du produit.', 'Take a photo of the product’s nutrition facts table.') : k === 'rec' ? T('Colle le texte de la recette (le plus fiable), son lien, ou prends-la en photo.', 'Paste the recipe’s text (most reliable), its link, or take a photo of it.') : T('Prends ton assiette en photo, ou décris ce que tu as mangé. Les deux ensemble, c’est encore mieux.', 'Take a photo of your plate, or describe what you ate. Both together is even better.')}</p>
     ${k === 'label' ? '' : `<textarea id="fdaitx" rows="2" maxlength="1500" placeholder="${k === 'rec' ? T('La recette ou son lien', 'The recipe or its link') : T('ex. 2 œufs, 2 rôties au beurre et un café au lait', 'e.g. 2 eggs, 2 buttered toasts and a latte')}">${esc(fdAI.txt)}</textarea>`}
@@ -1140,6 +1144,28 @@ function fdAiDraw() {
   const tx = $('#fdaitx'); if (tx) tx.addEventListener('input', () => { fdAI.txt = tx.value; });
   const an = $('#fdaian'); if (an) an.addEventListener('input', () => { const pv = $('#fdaipv'), r = fdAiParse(an.value, fdAI.k); if (pv) pv.textContent = r.rows.length ? T(`${r.rows.length} ligne(s) lue(s) · ${Math.round(r.rows.reduce((a, x) => a + x.k, 0))} kcal`, `${r.rows.length} line(s) read · ${Math.round(r.rows.reduce((a, x) => a + x.k, 0))} kcal`) : an.value.trim() ? T('Aucune ligne lisible pour l’instant.', 'No readable line yet.') : ''; });
 }
+/* 12.135.0 : format strict (JSON imposé à Gemini), puis remis en lignes « a | b | c » pour les mêmes lecteurs que le copier-coller */
+const FD_N = {type: 'number'}, FD_S = {type: 'string'};
+const FD_AI_ROW = {type: 'object', properties: {nom: FD_S, quantite: FD_S, kcal: FD_N, proteines: FD_N, glucides: FD_N, lipides: FD_N, fibres: FD_N, sucres: FD_N, sodium_mg: FD_N}, required: ['nom', 'quantite', 'kcal', 'proteines', 'glucides', 'lipides']};
+const fdAiSchema = k => k === 'label' ? {type: 'object', properties: {nom: FD_S, portion: FD_S, poids_g: FD_N, kcal: FD_N, proteines: FD_N, glucides: FD_N, lipides: FD_N, fibres: FD_N, sucres: FD_N, sodium_mg: FD_N, gras_satures: FD_N}, required: ['nom', 'portion', 'kcal', 'proteines', 'glucides', 'lipides']}
+  : k === 'rec' ? {type: 'object', properties: {nom: FD_S, portions: FD_N, aliments: {type: 'array', items: FD_AI_ROW}}, required: ['nom', 'portions', 'aliments']}
+  : {type: 'object', properties: {aliments: {type: 'array', items: FD_AI_ROW}, question: {type: 'object', properties: {texte: FD_S, aliment: {type: 'integer'}, choix: {type: 'array', items: {type: 'object', properties: {libelle: FD_S, facteur: FD_N}, required: ['libelle', 'facteur']}}}, required: ['texte', 'aliment', 'choix']}}, required: ['aliments']};
+const fdJ = t => { try { const j = JSON.parse(String(t || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')); return j && typeof j === 'object' ? j : null; } catch (e) { return null; } };
+const fdJn = x => x == null || x === '' || isNaN(+x) ? '?' : Math.round(+x * 10) / 10, fdJs = x => String(x == null ? '' : x).replace(/[|\n]/g, ' ').trim();
+const fdAiRowL = a => [fdJs(a.nom), fdJs(a.quantite), fdJn(a.kcal), fdJn(a.proteines), fdJn(a.glucides), fdJn(a.lipides), fdJn(a.fibres), fdJn(a.sucres), fdJn(a.sodium_mg)].join(' | ');
+function fdAiJson(t, k) {
+  const j = fdJ(t); if (!j) return {lines: t};
+  if (k === 'label') { const a = j.aliment || j; return {lines: [fdJs(a.nom), fdJs(a.portion), fdJn(a.poids_g), fdJn(a.kcal), fdJn(a.proteines), fdJn(a.glucides), fdJn(a.lipides), fdJn(a.fibres), fdJn(a.sucres), fdJn(a.sodium_mg), fdJn(a.gras_satures)].join(' | ')}; }
+  const rows = Array.isArray(j.aliments) ? j.aliments.filter(a => a && a.nom) : [], q = j.question;
+  const okQ = k === 'meal' && q && q.texte && rows[q.aliment] && Array.isArray(q.choix) && q.choix.filter(c => c && c.libelle && +c.facteur > 0).length >= 2;
+  return {lines: (k === 'rec' ? `RECETTE: ${fdJs(j.nom)} | ${fdJn(j.portions) === '?' ? 1 : fdJn(j.portions)}\n` : '') + rows.map(fdAiRowL).join('\n'), rows, q: okQ ? {t: String(q.texte).slice(0, 160), i: q.aliment, ch: q.choix.filter(c => c && c.libelle && +c.facteur > 0).slice(0, 4).map(c => ({l: String(c.libelle).slice(0, 40), f: Math.max(.1, Math.min(5, +c.facteur))}))} : null};
+}
+/* Réponse à la question de portion : l'aliment visé est multiplié par le facteur choisi, sa quantité prend le libellé du choix */
+function fdAiPick(i) {
+  const A = fdAI; if (!A || !A.q) return; const c = A.q.ch[i], rows = A.rows.map(a => ({...a}));
+  if (c && c.f !== 1) { const a = rows[A.q.i]; ['kcal', 'proteines', 'glucides', 'lipides', 'fibres', 'sucres', 'sodium_mg'].forEach(x => { if (a[x] != null && !isNaN(+a[x])) a[x] = +a[x] * c.f; }); a.quantite = c.l; }
+  A.q = null; fdAiOk(rows.map(fdAiRowL).join('\n'));
+}
 async function fdAiGo() {
   const A = fdAI; if (!A || A.busy) return; const say = t => { const s = $('#fdaist'); if (s) s.textContent = t; };
   if (A.k === 'label' && !A.img) { say(T('Ajoute d’abord la photo de l’étiquette.', 'Add the label photo first.')); return; }
@@ -1147,7 +1173,9 @@ async function fdAiGo() {
   A.busy = true; fdAiDraw();
   /* 12.132.0 : une recette donnée par un lien doit vraiment être lue (sinon l'IA l'inventerait) */
   const lnk = A.k === 'rec' && /https?:\/\//.test(A.txt) && !A.img;
-  try { const t = await gemAsk(fdAiPrompt(), {imgs: A.img ? [A.img] : [], web: lnk, needWeb: lnk, url: lnk}); if (fdAI !== A) return; A.busy = false;
+  try { const raw = await gemAsk(fdAiPrompt(!lnk), {imgs: A.img ? [A.img] : [], web: lnk, needWeb: lnk, url: lnk, ...(lnk ? {} : {schema: fdAiSchema(A.k)})}); if (fdAI !== A) return; A.busy = false;
+    const J = fdAiJson(raw, A.k), t = J.lines;
+    if (J.q && fdAiParse(t, A.k).rows.length) { A.q = J.q; A.rows = J.rows; fdAiDraw(); return; }
     if (!fdAiParse(t, A.k).rows.length) { fdAiDraw(); say(T('Gemini n’a pas reconnu d’aliment. Essaie une photo plus nette ou ajoute une description.', 'Gemini didn’t recognize any food. Try a sharper photo or add a description.')); return; }
     fdAiOk(t); }
   catch (e) { if (fdAI !== A) return; A.busy = false; fdAiDraw(); if (lnk && e && e.code === 'noweb') { say(gemMsg({code: 'nolink'}) + ' ' + T('Ou ouvre « Utiliser une autre IA » plus bas : l’application Gemini, elle, sait ouvrir les liens.', 'Or open “Use another AI” below: the Gemini app can open links.')); const d = $('#fdaialt'); if (d) d.open = true; return; } say(gemMsg(e) + ' ' + T('Tu peux aussi utiliser une autre IA, plus bas.', 'You can also use another AI, below.')); if (e.code === 'badkey') gemSetup(() => fdAiDraw()); }
@@ -1163,6 +1191,7 @@ function fdAiParse(txt, kind) {
     const k = num(c[o]); if (k == null || !c[0] || /^(nom|name)\b/i.test(c[0])) return;
     const r = {n: c[0].slice(0, 60), qty: (c[1] || '').slice(0, 30), k, p: num(c[o + 1]) || 0, c: num(c[o + 2]) || 0, f: num(c[o + 3]) || 0, fi: num(c[o + 4]), su: num(c[o + 5]), na: num(c[o + 6])};
     if (kind === 'label') { r.g = num(c[2]); r.sat = num(c[10]); }
+    else if (/^[PE]$/i.test(c[o + 7] || '')) r.src = c[o + 7].toLowerCase(); /* 12.135.0 : P = valeurs d'un vrai produit (outil du coach), E = estimé */
     out.rows.push(r);
   });
   return out;
@@ -1174,6 +1203,6 @@ function fdAiOk(txt) {
   if (fdAI.k === 'label') { const x = R[0], f = x.g > 0 ? {id: 'm:' + uid(), n: x.n, per: fdAiPer(x, 100 / x.g), srv: [{l: `${x.qty || T('1 portion', '1 serving')} (${DN(x.g)} g)`, g: x.g}]} : mk(x); fdRemember(f); save(); fdCtx = {d, m}; fdAI = null; closeAll(); fdPortion(fdMine(f.id) || f); return; }
   if (fdAI.k === 'rec') { const it = R.map(x => { const f = mk(x); return fdEntry(f, 1, f.srv[0], 0); }); fdAI = null; closeAll(); const rec = {id: 'c' + uid(), n: r.name || T('Ma recette', 'My recipe'), srv: r.srv, it: it.map(({id, m: _m, ...y}) => y), keep: 1, last: Date.now()}; fdRecs().unshift(rec); save(); fdRecOpen(rec.id); toast(T(`Recette créée : ${rec.it.length} ingrédient(s)`, `Recipe created: ${rec.it.length} ingredient(s)`)); return; }
   /* 12.132.0 : un aliment estimé par l'IA est marqué comme tel, et le même (nom et portion) reprend sa fiche au lieu d'en créer une copie de plus */
-  const es = R.map(x => { const f = {...mk(x), est: 1}, old = FD().mine.find(y => y.man && y.est && norm(y.n) === norm(f.n) && norm((y.srv[0] || {}).l || '') === norm(f.srv[0].l)); if (old) f.id = old.id; fdRemember(f, m, {q: 1, ul: f.srv[0].l, ug: 100}); return fdEntry(f, 1, f.srv[0], m); });
+  const es = R.map(x => { const f = {...mk(x), ...(x.src === 'p' ? {} : {est: 1})}, old = x.src === 'p' ? null : FD().mine.find(y => y.man && y.est && norm(y.n) === norm(f.n) && norm((y.srv[0] || {}).l || '') === norm(f.srv[0].l)); if (old) f.id = old.id; fdRemember(f, m, {q: 1, ul: f.srv[0].l, ug: 100}); return fdEntry(f, 1, f.srv[0], m); });
   fdCtx = {d, m}; fdAI = null; fdPush(es); fdDone(T(`${es.length} aliment(s) ajouté(s)`, `${es.length} food(s) added`));
 }

@@ -1,5 +1,11 @@
 # Assistant IA et programmes
 
+## 12.135.0 : IA poussée plus loin
+- Moteur commun (`coach.js`) : une réponse = `{parts, cand, text}` (`gemTxt`) ; `o.onText` = flux (REST `streamGenerateContent?alt=sse` lu par `gemSse`, SDK `generateContentStream`) ; `o.tools` + `o.fns` = appels d'outils (`gemLoop`, 4 tours, parties du modèle renvoyées telles quelles pour les signatures de Gemini 3, réponses en `functionResponse` rôle `user`) ; `o.schema` = format strict (`gemSch` : majuscules pour REST, minuscules pour le SDK). Si un modèle refuse (400), nouvel essai sans schéma ni outils.
+- Coach : outils `COACH_TOOLS` / `cTool` (lecture seule) ; REPAS termine chaque ligne par `| P` (vrai produit) ou `| E` (`fdAiParse` → `r.src`, `est` seulement si E) ; bloc `MEMOIRE` → carte → `S.coachMem` (synchro : `CB_LIST_KEYS`, `CB_AUTO`, `mergeData`) ; ligne `CHOIX: a | b` → boutons (`coachParse().ch`, puces `pick0…`) ; texte en direct dans `#cblive`.
+- Noter avec l'IA : `fdAiSchema(k)` → `fdAiJson` remet en lignes ; question de portion (`question`, `fdAiPick`, action `fd-ai-q`). Import : `FD_IMP_SCH` + `fdImpJson`. Le copier-coller garde le format en lignes.
+- Bilan : `coachWkCard()` dans `vDay`, `coachWkGo()` envoie un résumé calculé (`coachWkSum`), `S.settings.wkBil` = semaine vue.
+
 ## 12.132.0 : audit de l'IA
 - IA partagée : un 429 « par jour » (`per day`, `PerDay`) = `shfull` jusqu'à minuit ; tout autre 429 = `shbusy` (pause d'une minute, `bz` dans `rl-gemsh`, rien de décompté). Modèles : `GEM_SH_MODELS` (alias `-latest` en secours), modèle introuvable mis de côté 7 jours et modèle qui marche en premier (`rl-gemshm`, `gemShList`). Compteur aussi dans `S.aiq` {d, n} (fusion : le plus haut, `CB_AUTO`). Vrai plafond par compte impossible sans serveur (Spark).
 - `needWeb` : une réponse sans source vraiment lue (`gemUsed` : `groundingMetadata` ou `urlContextMetadata`) est refusée → `noweb`. Option `url` : `url_context` essayé avant `google_search` (2 premiers modèles seulement). Recette par lien (`fdAiGo`) : `needWeb` + `url`, sinon message `nolink` et chemin par l'application Gemini.

@@ -38,12 +38,43 @@ const gemShLeft = () => { const o = gemShSt(); return o.full ? 0 : Math.max(0, G
 let gemShP = null, gemLast = null; /* gemLast (12.121.3) : dernière demande, pour savoir si la recherche web a vraiment servi {t, via, model, web: demandé, used: sources trouvées, why} */
 /* Sources vraiment utilisées : recherche Google (groundingMetadata) ou page lue (urlContextMetadata) */
 const gemUsed = c => { try { c = c || {}; const g = c.groundingMetadata || c.grounding_metadata, u = c.urlContextMetadata || c.url_context_metadata; return (g ? (g.groundingChunks || []).length || (g.webSearchQueries || []).length : 0) + (u ? (u.urlMetadata || u.url_metadata || []).filter(x => /SUCCESS/i.test(x.urlRetrievalStatus || x.url_retrieval_status || '')).length : 0); } catch (e) { return 0; } };
+/* 12.135.0 : réponses au fur et à mesure (o.onText), outils de l'appli que Gemini peut appeler (o.tools + o.fns) et format strict (o.schema).
+   Une réponse = {parts, cand, text} ; les parties sont gardées telles quelles (signatures de pensée de Gemini 3) pour renvoyer un appel d'outil. */
+const gemTxt = parts => (parts || []).filter(p => p && typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
+/* Schéma écrit en minuscules ({type: 'object', …}) ; l'API REST le veut en majuscules (OpenAPI) */
+const gemSch = (x, up) => { if (!x || typeof x !== 'object') return x; if (Array.isArray(x)) return x.map(y => gemSch(y, up)); const o = {}; for (const k of Object.keys(x)) o[k] = k === 'type' && typeof x[k] === 'string' ? (up ? x[k].toUpperCase() : x[k].toLowerCase()) : k === 'properties' ? Object.fromEntries(Object.entries(x[k]).map(([n, v]) => [n, gemSch(v, up)])) : k === 'items' ? gemSch(x[k], up) : x[k]; return o; };
+/* Rassemble les morceaux d'une réponse en flux en une seule liste de parties */
+function gemJoin(acc, parts) { (parts || []).forEach(p => { const last = acc[acc.length - 1]; if (typeof p.text === 'string' && last && typeof last.text === 'string' && !p.functionCall && !!last.thought === !!p.thought) { last.text += p.text; if (p.thoughtSignature) last.thoughtSignature = p.thoughtSignature; } else acc.push({...p}); }); return acc; }
+async function gemSse(r, onText) {
+  const parts = []; let cand = {}, buf = '';
+  const eat = chunk => { buf += chunk; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!l.startsWith('data:')) continue; let j; try { j = JSON.parse(l.slice(5)); } catch (e) { continue; } const c = (j.candidates || [])[0] || {}; cand = {...cand, ...c}; gemJoin(parts, (c.content || {}).parts); try { onText(gemTxt(parts)); } catch (e) {} } };
+  if (r.body && r.body.getReader) { const rd = r.body.getReader(), dec = new TextDecoder(); for (;;) { const {done, value} = await rd.read(); if (done) break; eat(dec.decode(value, {stream: true})); } eat('\n'); }
+  else eat((await r.text()) + '\n');
+  if (gemLast && gemLast.used >= 0) gemLast.used = gemUsed(cand);
+  return {parts, cand, text: gemTxt(parts)};
+}
+/* Boucle d'outils : Gemini demande une donnée, l'appli la cherche (o.fns[nom]), puis Gemini répond avec ; 4 tours au plus */
+async function gemLoop(gen, contents, o) {
+  let cts = contents, r = null;
+  for (let round = 0; round < 4; round++) {
+    r = await gen(cts, round < 3);
+    const calls = (r.parts || []).filter(p => p && p.functionCall);
+    if (!calls.length || !o.fns) return r;
+    try { if (o.onTool) o.onTool(calls.map(p => p.functionCall.name)); } catch (e) {}
+    const res = await Promise.all(calls.map(async p => { const fc = p.functionCall, f = o.fns[fc.name]; let out; try { out = f ? await f(fc.args || {}) : {erreur: 'outil inconnu'}; } catch (e) { out = {erreur: String((e && e.message) || e).slice(0, 200)}; } return {functionResponse: {name: fc.name, response: {result: out}}}; }));
+    cts = [...cts, {role: 'model', parts: r.parts}, {role: 'user', parts: res}];
+  }
+  return r;
+}
 function gemShInit() {
   if (gemShP) return gemShP;
   gemShP = (async () => { const b = `https://www.gstatic.com/firebasejs/${GEM_SH_V}/`, [A, C, I] = await Promise.all([import(b + 'firebase-app.js'), import(b + 'firebase-app-check.js'), import(b + 'firebase-ai.js')]);
     const app = A.initializeApp(FB_CFG, 'rl-ai'); C.initializeAppCheck(app, {provider: new C.ReCaptchaEnterpriseProvider(GEM_SH_SITE), isTokenAutoRefreshEnabled: false});
     const ai = I.getAI(app, {backend: new I.GoogleAIBackend()});
-    return {gen: async (model, cfg, contents) => { const r = (await I.getGenerativeModel(ai, {model, ...cfg}).generateContent({contents})).response; if (gemLast) gemLast.used = gemUsed((r.candidates || [])[0]); return r.text(); }}; })();
+    return {gen: async (model, cfg, contents, onText) => { const m = I.getGenerativeModel(ai, {model, ...cfg}); let resp;
+      if (onText) { const r = await m.generateContentStream({contents}); let acc = ''; for await (const ch of r.stream) { try { acc += ch.text(); onText(acc.trim()); } catch (e) {} } resp = await r.response; }
+      else resp = (await m.generateContent({contents})).response;
+      const cand = (resp.candidates || [])[0] || {}; if (gemLast) gemLast.used = gemUsed(cand); const parts = (cand.content || {}).parts || []; return {parts, cand, text: gemTxt(parts)}; }}; })();
   gemShP.catch(() => { gemShP = null; });
   return gemShP;
 }
@@ -54,7 +85,8 @@ async function gemShared(prompt, o = {}) {
   if ((gemShSt().bz || 0) > Date.now()) throw gemErr('shbusy');
   let S0; try { S0 = await gemShInit(); } catch (e) { throw gemErr('net'); }
   const parts = [...(o.imgs || []).map(u => { const m = String(u).match(/^data:([^;]+);base64,(.+)$/); return m ? {inlineData: {mimeType: m[1], data: m[2]}} : null; }).filter(Boolean), ...(o.yt ? [{fileData: {mimeType: 'video/mp4', fileUri: o.yt}}] : []), {text: prompt}];
-  const contents = [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}], cfg = tool => ({generationConfig: {temperature: .4}, ...(o.sys ? {systemInstruction: {role: 'system', parts: [{text: o.sys}]}} : {}), ...(tool ? {tools: [tool]} : {})});
+  const contents = [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}];
+  const cfg = (tool, plain, tl) => ({generationConfig: {temperature: .4, ...(!plain && o.schema ? {responseMimeType: 'application/json', responseSchema: gemSch(o.schema, false)} : {})}, ...(o.sys ? {systemInstruction: {role: 'system', parts: [{text: o.sys}]}} : {}), ...(tool ? {tools: [tool]} : !plain && tl && o.tools ? {tools: [{functionDeclarations: o.tools.map(f => ({...f, parameters: gemSch(f.parameters, false)}))}]} : {})});
   /* 12.132.0 : un 429 « par minute » (trop de monde en même temps) n'est plus pris pour la limite du jour */
   const kind = e => { const t = String((e && e.message) || e) + ' ' + JSON.stringify((e && e.customErrorData) || {}); return /429|RESOURCE_EXHAUSTED|quota/i.test(t) ? (/per.?day|PerDay|daily|_day\b/i.test(t) ? 'shfull' : 'shbusy') : /40[13]|PERMISSION|app.?check|recaptcha|unauthenticated/i.test(t) ? 'sherr' : /404|NOT_FOUND|not (found|supported)/i.test(t) ? 'nomodel' : /400|INVALID_ARGUMENT/i.test(t) ? 'bad' : /fetch|network|offline/i.test(t) ? 'net' : 'sherr'; };
   const models = gemShList(), M = gemShM(), kill = m => { const x = gemShM(); gemShMPut({...x, dead: {...(x.dead || {}), [m]: Date.now()}}); };
@@ -63,14 +95,17 @@ async function gemShared(prompt, o = {}) {
      12.132.0 : avec needWeb, une réponse sans source vraiment lue est refusée (elle serait inventée) */
   if (o.web) { let why = '';
     for (const tool of gemWebSets(o, false)) for (const model of models.slice(0, 2)) { gemLast = {t: Date.now(), via: 'sh', model, web: true, used: 0, why: ''};
-      try { const out = String(await S0.gen(model, cfg(tool), contents) || '').trim(); if (out && (!o.needWeb || gemLast.used > 0)) return done(out, model); why = why || (out ? 'sans source' : 'vide'); }
+      try { const out = (await S0.gen(model, cfg(tool), contents, o.onText)).text; if (out && (!o.needWeb || gemLast.used > 0)) return done(out, model); why = why || (out ? 'sans source' : 'vide'); }
       catch (e) { const k = kind(e); why = why || k; if (k === 'nomodel') kill(model); if (k === 'sherr' || k === 'net') throw gemErr(k); } }
     gemLast = {...(gemLast || {}), t: Date.now(), web: true, used: -1, why: why || 'vide'};
     if (o.needWeb) throw gemErr('noweb'); }
   let last = 'sherr', bads = 0, busy = 0, full = 0;
   for (const model of models) {
     let out = null, k = ''; if (!o.web) gemLast = {t: Date.now(), via: 'sh', model, web: false, used: 0, why: ''}; else gemLast.model = model;
-    try { out = await S0.gen(model, cfg(null), contents); } catch (e) { k = kind(e); }
+    const run = plain => gemLoop((cts, tl) => S0.gen(model, cfg(null, plain, tl), cts, o.onText), contents, o);
+    try { out = (await run(false)).text; } catch (e) { k = kind(e); }
+    /* 12.135.0 : format strict ou outils refusés par ce modèle : on réessaie sans */
+    if (k === 'bad' && (o.schema || o.tools)) { k = ''; try { out = (await run(true)).text; } catch (e) { k = kind(e); } }
     if (k) { last = k; if (k === 'nomodel') { kill(model); continue; } if (k === 'shbusy') { busy++; continue; } if (k === 'shfull') { full++; continue; } if (k === 'bad' && ++bads < 2) continue; break; }
     out = String(out || '').trim(); if (out) return done(out, model); last = 'empty';
   }
@@ -88,27 +123,32 @@ async function gemOwn(prompt, o = {}) {
   let models = c.m && c.mt > Date.now() - 7 * 864e5 ? c.m : null;
   if (!models) { models = await gemModels(c.k); gemPut({...c, m: models, mt: Date.now()}); }
   const parts = [...(o.imgs || []).map(u => { const m = String(u).match(/^data:([^;]+);base64,(.+)$/); return m ? {inline_data: {mime_type: m[1], data: m[2]}} : null; }).filter(Boolean), ...(o.yt ? [{file_data: {file_uri: o.yt}}] : []), {text: prompt}];
-  const call = async (model, tool) => { const body = {contents: [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}], generationConfig: {temperature: .4}}; if (o.sys) body.systemInstruction = {parts: [{text: o.sys}]}; if (tool) body.tools = [tool];
-    return fetch(`${GEM_API}/models/${model}:generateContent`, {method: 'POST', headers: {'x-goog-api-key': c.k, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}); };
+  const contents = [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}];
+  const body = (cts, tool, plain, tl) => { const b = {contents: cts, generationConfig: {temperature: .4, ...(!plain && o.schema ? {responseMimeType: 'application/json', responseSchema: gemSch(o.schema, true)} : {})}}; if (o.sys) b.systemInstruction = {parts: [{text: o.sys}]}; if (tool) b.tools = [tool]; else if (!plain && tl && o.tools) b.tools = [{functionDeclarations: o.tools.map(f => ({...f, parameters: gemSch(f.parameters, true)}))}]; return b; };
+  const gen = async (model, cts, tool, plain, tl) => { const st = !!o.onText; let r;
+    try { r = await fetch(`${GEM_API}/models/${model}:${st ? 'streamGenerateContent?alt=sse' : 'generateContent'}`, {method: 'POST', headers: {'x-goog-api-key': c.k, 'Content-Type': 'application/json'}, body: JSON.stringify(body(cts, tool, plain, tl))}); } catch (e) { const er = gemErr('net'); er.hard = 1; throw er; }
+    if (!r.ok) { const er = gemErr(r.status === 401 || r.status === 403 ? 'badkey' : r.status === 429 ? 'quota' : r.status === 404 ? 'nomodel' : r.status === 400 ? 'bad' : 'net', 'HTTP ' + r.status); er.st = r.status; throw er; }
+    if (st) return gemSse(r, o.onText);
+    const j = await r.json(), cand = (j.candidates || [])[0] || {}, ps = (cand.content || {}).parts || []; if (gemLast && gemLast.used >= 0) gemLast.used = gemUsed(cand); return {parts: ps, cand, text: gemTxt(ps)}; };
   let last = 'net';
-  const read = async r => { const j = await r.json(), cand = (j.candidates || [])[0] || {}, txt = (cand.content || {}).parts; if (gemLast && gemLast.used >= 0) gemLast.used = gemUsed(cand); return (txt || []).map(p => p.text || '').join('').trim(); };
   /* 12.121.5 : la recherche web est essayée avant d'y renoncer (le palier gratuit la refuse sur certains : 429) ; 12.132.0 : page du lien d'abord,
      deux premiers modèles seulement, et avec needWeb une réponse sans source vraiment lue est refusée */
   if (o.web) { let why = '';
     for (const tool of gemWebSets(o, true)) for (const model of models.slice(0, 2)) { gemLast = {t: Date.now(), via: 'own', model, web: true, used: 0, why: ''};
-      let r; try { r = await call(model, tool); } catch (e) { throw gemErr('net'); }
-      if (r.status === 401 || r.status === 403) throw gemErr('badkey');
-      if (r.ok) { const out = await read(r); if (out && (!o.needWeb || gemLast.used > 0)) return out; why = why || (out ? 'sans source' : 'vide'); } else why = why || String(r.status); }
+      try { const out = (await gen(model, contents, tool)).text; if (out && (!o.needWeb || gemLast.used > 0)) return out; why = why || (out ? 'sans source' : 'vide'); }
+      catch (e) { if (e.code === 'badkey' || e.hard) throw e; why = why || String(e.st || e.code); } }
     gemLast = {...(gemLast || {}), t: Date.now(), web: true, used: -1, why};
     if (o.needWeb) throw gemErr('noweb'); }
   for (const model of models) {
     if (!o.web) gemLast = {t: Date.now(), via: 'own', model, web: false, used: 0, why: ''}; else gemLast.model = model;
-    let r; try { r = await call(model, null); } catch (e) { throw gemErr('net'); }
-    if (r.status === 401 || r.status === 403) throw gemErr('badkey');
-    if (r.status === 429) { last = 'quota'; continue; }
-    if (r.status === 404) { last = 'nomodel'; gemPut({...gemCfg(), m: null}); continue; }
-    if (!r.ok) { last = r.status === 400 ? 'bad' : 'net'; continue; }
-    const out = await read(r); if (out) return out; last = 'empty';
+    const run = plain => gemLoop((cts, tl) => gen(model, cts, null, plain, tl), contents, o);
+    let out = '';
+    try { out = (await run(false)).text; }
+    catch (e) {
+      if (e.code === 'badkey' || e.hard) throw e;
+      if (e.code === 'bad' && (o.schema || o.tools)) { try { out = (await run(true)).text; } catch (e2) { if (e2.code === 'badkey' || e2.hard) throw e2; last = e2.code; continue; } }
+      else { last = e.code; if (e.code === 'nomodel') gemPut({...gemCfg(), m: null}); continue; } }
+    if (out) return out; last = 'empty';
   }
   throw gemErr(last);
 }
@@ -213,7 +253,7 @@ let fdIm = null;
 const FD_IMP_MAX = 6, FD_IMP_OFF = 8;
 /* 12.132.0 : les types de repas ajoutés par le joueur (5, 6…) sont proposés à l'IA */
 const fdImpMx = fr => FDM().slice(4).map((x, i) => `, ${i + 5} = ${x[0]}`).join('');
-const fdImpPrompt = () => T(`Ces captures d'écran viennent du journal d'une autre application de nutrition. Recopie CHAQUE aliment visible, une ligne par aliment, dans ce format exact :
+const fdImpPrompt = json => T(`Ces captures d'écran viennent du journal d'une autre application de nutrition. Recopie CHAQUE aliment visible, une ligne par aliment, dans ce format exact :
 repas | nom | marque | quantité (nombre seul) | unité | calories | protéines g | glucides g | lipides g | V ou E
 - repas : 1 = déjeuner (matin), 2 = dîner (midi), 3 = souper (soir), 4 = collation ou autre${fdImpMx(true)}. Sers-toi des titres visibles (Breakfast, Lunch, Dinner, Snacks) ; un aliment sans titre visible appartient au repas de la capture précédente, sinon 4.
 - nom et marque : recopie le texte sans le traduire. « Nutella by Ferrero » donne nom « Nutella », marque « Ferrero ». Pas de marque : laisse vide.
@@ -221,7 +261,7 @@ repas | nom | marque | quantité (nombre seul) | unité | calories | protéines 
 - calories : exactement le nombre écrit à côté de l'aliment, ne le recalcule jamais.
 - protéines, glucides, lipides : s'ils sont écrits sur la capture, recopie-les et termine par V. Sinon estime-les pour cette quantité, cohérents avec les calories écrites, et termine par E.
 - Si deux captures se chevauchent, n'écris chaque aliment qu'une seule fois. Ignore les totaux, les titres, les publicités et les boutons. Une ligne coupée ou illisible : ne l'écris pas.
-Écris seulement ces lignes, en texte brut.`,
+${json ? 'Réponds dans le JSON demandé avec ces mêmes informations (une entrée par aliment).' : 'Écris seulement ces lignes, en texte brut.'}`,
   `These screenshots come from the diary of another nutrition app. Copy EVERY visible food, one line per food, in this exact format:
 meal | name | brand | amount (number only) | unit | calories | protein g | carbs g | fat g | V or E
 - meal: 1 = breakfast, 2 = lunch, 3 = dinner, 4 = snack or other${fdImpMx(false)}. Use the visible headings; a food with no visible heading belongs to the meal of the previous screenshot, otherwise 4.
@@ -230,7 +270,10 @@ meal | name | brand | amount (number only) | unit | calories | protein g | carbs
 - calories: exactly the number written next to the food, never recompute it.
 - protein, carbs, fat: if written in the screenshot, copy them and end with V. Otherwise estimate them for this amount, consistent with the written calories, and end with E.
 - If two screenshots overlap, write each food only once. Ignore totals, headings, ads and buttons. A cut-off or unreadable line: don’t write it.
-Write only these lines, in plain text.`);
+${json ? 'Answer in the requested JSON with this same information (one entry per food).' : 'Write only these lines, in plain text.'}`);
+/* 12.135.0 : format strict pour l'import, remis en lignes pour fdImpParse */
+const FD_IMP_SCH = {type: 'object', properties: {aliments: {type: 'array', items: {type: 'object', properties: {repas: {type: 'integer'}, nom: {type: 'string'}, marque: {type: 'string'}, quantite: {type: 'number'}, unite: {type: 'string'}, kcal: {type: 'number'}, proteines: {type: 'number'}, glucides: {type: 'number'}, lipides: {type: 'number'}, source: {type: 'string', enum: ['V', 'E']}}, required: ['repas', 'nom', 'quantite', 'unite', 'kcal', 'proteines', 'glucides', 'lipides', 'source']}}}, required: ['aliments']};
+function fdImpJson(t) { const j = fdJ(t); if (!j || !Array.isArray(j.aliments)) return t; return j.aliments.filter(a => a && a.nom).map(a => [fdJn(a.repas), fdJs(a.nom), fdJs(a.marque), fdJn(a.quantite), fdJs(a.unite), fdJn(a.kcal), fdJn(a.proteines), fdJn(a.glucides), fdJn(a.lipides), fdJs(a.source) || 'E'].join(' | ')).join('\n'); }
 function fdImpParse(txt) {
   const num = s => { const m = String(s == null ? '' : s).replace(/[\s  ]/g, '').replace(',', '.').match(/\d+(\.\d+)?/); return m ? +m[0] : null; }, out = [];
   String(txt || '').split(/\r?\n/).forEach(line => {
@@ -297,7 +340,7 @@ async function fdImpGo() {
   const I = fdIm; if (!I || I.busy || !I.imgs.length) return;
   if (!gemHas()) { gemSetup(() => { if (fdIm === I) { modal(`${shHead(T('Importer depuis une autre appli', 'Import from another app'))}<div class="sbd" id="fdimb"></div><div class="sft" id="fdimf"></div>`, {fs: true, id: 'fdimp'}); fdImpDraw(); } }); return; }
   I.busy = true; I.err = ''; fdImpDraw();
-  try { const rows = fdImpParse(await gemAsk(fdImpPrompt(), {imgs: I.imgs})); if (fdIm !== I) return;
+  try { const rows = fdImpParse(fdImpJson(await gemAsk(fdImpPrompt(true), {imgs: I.imgs, schema: FD_IMP_SCH}))); if (fdIm !== I) return;
     if (!rows.length) I.err = T('Aucun aliment lu sur ces captures. Reprends-les avec la liste des aliments bien visible.', 'No food read from these screenshots. Retake them with the food list clearly visible.');
     else { await fdImpMatch(rows); if (fdIm !== I) return; I.rows = rows; } }
   catch (e) { if (fdIm !== I) return; I.err = e && e.code ? gemMsg(e) : T('Lecture impossible pour l’instant. Réessaie.', 'Couldn’t read right now. Try again.'); }
@@ -331,22 +374,33 @@ Tu peux créer ou changer des choses dans l'appli. Pour ça, écris un bloc qui 
 
 <<<ROUTINE : routines de musculation (nouvelles ou modifiées, toujours complètes), dans le format ROUTINE décrit plus bas.
 <<<ETIREMENT : séance d'étirement ou de mobilité, dans le format ETIREMENT décrit plus bas, sans lien de vidéo ni d'image (l'appli les cherche ensuite).
-<<<REPAS : ce que l'utilisateur dit avoir mangé (texte ou photo). Première ligne « REPAS: déjeuner » (ou ${coachMealList(true)}) ; si c'était un autre jour qu'aujourd'hui (hier, lundi…), ajoute la date : « REPAS: souper | AAAA-MM-JJ ». Puis une ligne par aliment : ${FD_AI_FMT()}
+<<<REPAS : ce que l'utilisateur dit avoir mangé (texte ou photo). Première ligne « REPAS: déjeuner » (ou ${coachMealList(true)}) ; si c'était un autre jour qu'aujourd'hui (hier, lundi…), ajoute la date : « REPAS: souper | AAAA-MM-JJ ». Puis une ligne par aliment : ${FD_AI_FMT()} | P ou E
 <<<RECETTE : première ligne « RECETTE: nom | nombre de portions », puis une ligne par ingrédient (quantité pour toute la recette), même format que REPAS.
 <<<ALIMENT : un produit à créer dans « Mes aliments » à partir d'une photo de son étiquette nutritionnelle (pas un repas mangé). Une seule ligne : Nom du produit | marque | portion (ex. 2 biscuits) | poids ou volume de la portion (nombre) | g ou ml | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg | gras saturés g | cholestérol mg | potassium mg | calcium mg | fer mg. Valeurs d'UNE portion, telles qu'écrites ; ? si absent, n'invente rien.
 <<<CARDIO : un plan cardio. Première ligne « CARDIO: nom | activité » (activité : walk, run, bike, ell, stair, row ou rope). Puis une ligne par étape : « - type | mesure | valeur » avec type = warm, run, rest ou cool ; mesure = time (valeur en secondes) ou dist (valeur en km). Pour répéter : une ligne « - x6 » suivie des étapes répétées, chacune commençant par « -- ».
-<<<HORAIRE : la semaine d'entraînement. Sept lignes « lundi | nom exact d'une routine » ou « lundi | repos », de lundi à dimanche.`,
+<<<HORAIRE : la semaine d'entraînement. Sept lignes « lundi | nom exact d'une routine » ou « lundi | repos », de lundi à dimanche.
+<<<MEMOIRE : une info durable que l'utilisateur vient de te donner sur lui (objectif, blessure ou douleur, matériel, horaire, préférences, aliments évités). Une ligne par info, courte, à la 3e personne. L'utilisateur confirme avant que tu la retiennes. Ne propose pas une info déjà dans « Ce que tu sais de lui ».
+
+Outils : tu peux appeler « chercher_aliment » et « historique ». Pour un repas avec un produit de marque ou un aliment précis, cherche-le d'abord : si un résultat correspond, calcule ses valeurs pour la quantité mangée et termine la ligne du REPAS par « | P » ; sinon estime et termine par « | E ». Pour une question sur une longue période ou un exercice précis, appelle « historique » au lieu de deviner.
+Repas en photo : si une portion est très incertaine et change beaucoup les calories (plus de 150 kcal d'écart), pose d'abord UNE question courte, sans bloc, et termine ta réponse par une ligne « CHOIX: réponse 1 | réponse 2 | réponse 3 » (2 à 4 réponses courtes). Sinon, écris directement le bloc.
+Quand tu proposes la suite, tu peux aussi finir par une ligne « CHOIX: … » avec 2 ou 3 réponses courtes que l'utilisateur pourrait toucher.`,
     `You are the coach built into Runelift, an app for lifting, cardio, stretching and nutrition. Answer in English, in short simple sentences, 130 words at most outside blocks. No tables. Short bullets if helpful. Give no medical advice. You can’t search the web: never write a web address, video or picture link from memory, it would be wrong. End with ONE short question offering the next step.
 
 You can create or change things in the app. To do so, write a block that starts with a line “<<<TYPE” and ends with a line “>>>”. The user then sees a card with a button to confirm: nothing changes without their OK, so never say it is already done. Write one or two sentences of explanation BEFORE the block, nothing in the block but the format. Only write a block when the user asks to create, change, log or plan something. If important information is missing, ask first. The types:
 
 <<<ROUTINE: lifting routines (new or changed, always complete), in the ROUTINE format described below.
 <<<ETIREMENT: a stretching or mobility session, in the ETIREMENT format described below, with no video or picture link (the app finds them afterwards).
-<<<REPAS: what the user says they ate (text or photo). First line “REPAS: breakfast” (or ${coachMealList(false)}); if it was another day than today (yesterday, Monday…), add the date: “REPAS: dinner | YYYY-MM-DD”. Then one line per food: ${FD_AI_FMT()}
+<<<REPAS: what the user says they ate (text or photo). First line “REPAS: breakfast” (or ${coachMealList(false)}); if it was another day than today (yesterday, Monday…), add the date: “REPAS: dinner | YYYY-MM-DD”. Then one line per food: ${FD_AI_FMT()} | P or E
 <<<RECETTE: first line “RECETTE: name | number of servings”, then one line per ingredient (amount for the whole recipe), same format as REPAS.
 <<<ALIMENT: a product to create in “My foods” from a photo of its nutrition label (not a meal eaten). One single line: Product name | brand | serving (e.g. 2 cookies) | serving weight or volume (number) | g or ml | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg | saturated fat g | cholesterol mg | potassium mg | calcium mg | iron mg. Values for ONE serving, as written; ? if missing, invent nothing.
 <<<CARDIO: a cardio plan. First line “CARDIO: name | activity” (activity: walk, run, bike, ell, stair, row or rope). Then one line per step: “- type | measure | value” with type = warm, run, rest or cool; measure = time (value in seconds) or dist (value in km). To repeat: a line “- x6” followed by the repeated steps, each starting with “--”.
-<<<HORAIRE: the training week. Seven lines “monday | exact routine name” or “monday | rest”, Monday to Sunday.`) +
+<<<HORAIRE: the training week. Seven lines “monday | exact routine name” or “monday | rest”, Monday to Sunday.
+<<<MEMOIRE: a lasting fact the user just told you about themselves (goal, injury or pain, equipment, schedule, preferences, foods avoided). One short line per fact, in the 3rd person. The user confirms before you remember it. Don’t suggest a fact already in “What you know about them”.
+
+Tools: you can call “chercher_aliment” and “historique”. For a meal with a branded product or a specific food, look it up first: if a result matches, compute its values for the amount eaten and end the REPAS line with “| P”; otherwise estimate and end with “| E”. For a question about a long period or one exercise, call “historique” instead of guessing.
+Meal photo: if a portion is very uncertain and changes the calories a lot (more than 150 kcal apart), first ask ONE short question, with no block, and end your answer with a line “CHOIX: answer 1 | answer 2 | answer 3” (2 to 4 short answers). Otherwise write the block right away.
+When you offer the next step, you can also end with a line “CHOIX: …” with 2 or 3 short answers the user could tap.`) +
+    (coachMem().length ? `\n\n=== ${T('CE QUE TU SAIS DE LUI (retenu avec son accord)', 'WHAT YOU KNOW ABOUT THEM (kept with their OK)')} ===\n${coachMem().map(m => '- ' + m.t).join('\n')}` : '') +
     `\n\n=== ${T('L’UTILISATEUR', 'THE USER')} ===\n${cut(me, 1500)}\n${T('Date', 'Date')} : ${fdToday()}${sched ? `\n${T('Horaire actuel', 'Current schedule')} : ${sched}` : ''}` +
     `\n\n=== FORMAT ROUTINE ${T('et routines actuelles', 'and current routines')} ===\n${cut(rout, 7000)}` +
     `\n\n=== FORMAT ETIREMENT ===\n${cut(st, 2500)}` +
@@ -360,6 +414,65 @@ function coachActP() {
   const st = ln(S.stretchLog || [], T('étirement', 'stretching')), md = ln(S.medLog || [], T('méditation', 'meditation'));
   const w = (S.body || []).filter(x => x && x.w).sort((a, b) => String(a.d).localeCompare(String(b.d))).slice(-8).map(x => `${x.d} : ${x.w} ${U()}`);
   return [...st, ...md, ...(w.length ? [T('Poids :', 'Weight:'), ...w] : [])].join('\n');
+}
+/* ===================== 12.135.0 : outils du coach, mémoire, bilan de la semaine =====================
+   Outils : Gemini demande à l'appli une donnée (aliment réel, historique sur une longue période) au lieu de deviner. Lecture seule : rien ne change sans carte confirmée. */
+const COACH_TOOLS = () => [
+  {name: 'chercher_aliment', description: T('Cherche un aliment réel : d’abord dans les aliments de l’utilisateur et les aliments de base, puis dans Open Food Facts (produits de marque). Rend les valeurs pour 100 g et la portion habituelle.', 'Looks up a real food: first in the user’s foods and basic foods, then in Open Food Facts (branded products). Returns values per 100 g and the usual serving.'),
+    parameters: {type: 'object', properties: {nom: {type: 'string', description: T('Nom de l’aliment ou du produit', 'Food or product name')}, marque: {type: 'string', description: T('Marque, si connue', 'Brand, if known')}}, required: ['nom']}},
+  {name: 'historique', description: T('Donne l’historique de l’utilisateur sur une période (jusqu’à 365 jours) : muscu (séances, ou un exercice précis avec toutes ses séries), cardio, étirements, méditation, poids ou alimentation (totaux par jour).', 'Gives the user’s history over a period (up to 365 days): lifting (workouts, or one exercise with all its sets), cardio, stretching, meditation, weight or food (daily totals).'),
+    parameters: {type: 'object', properties: {type: {type: 'string', enum: ['muscu', 'cardio', 'etirement', 'meditation', 'poids', 'alimentation']}, jours: {type: 'integer', description: T('Nombre de jours en arrière (1 à 365)', 'Number of days back (1 to 365)')}, exercice: {type: 'string', description: T('Pour la muscu : nom d’un exercice précis (facultatif)', 'For lifting: one exercise name (optional)')}}, required: ['type', 'jours']}}];
+const cTool = {
+  async chercher_aliment(a) {
+    const q = String(a.nom || '').trim().slice(0, 60), b = String(a.marque || '').trim().slice(0, 30); if (!q) return {resultats: []};
+    const w = norm(q).split(/\s+/).filter(x => x.length > 1), hit = t => w.every(x => norm(t).includes(x)), out = [];
+    const put = (f, src) => { if (out.length >= 6 || out.some(x => x.id === f.id)) return; const sv = (f.srv || [])[0]; out.push({id: f.id, nom: f.n, marque: f.b || '', source: src, pour_100g: f.man ? null : {kcal: r1(f.per.k), proteines: r1(f.per.p), glucides: r1(f.per.c), lipides: r1(f.per.f)}, ...(f.man ? {par_portion: {portion: sv ? sv.l : '', kcal: r1(f.per.k), proteines: r1(f.per.p), glucides: r1(f.per.c), lipides: r1(f.per.f)}} : {}), ...(sv && !f.man ? {portion: `${sv.l} = ${DN(sv.g)} ${f.u === 'ml' ? 'ml' : 'g'}`} : {}), ...(f.est ? {estime: true} : {})}); };
+    FD().mine.filter(f => !f.rec && hit(f.n + ' ' + (f.b || ''))).slice(0, 4).forEach(f => put(f, T('mes aliments', 'my foods')));
+    if (!b) FD_GEN.filter(x => hit(x[1] + ' ' + x[2] + ' ' + x[0])).slice(0, 3).map(fdGen).forEach(f => put(f, T('aliments de base', 'basic foods')));
+    try { (await Promise.race([offSearch(b ? q + ' ' + b : q), new Promise((_, r) => setTimeout(() => r(new Error('délai')), 8000))])).filter(f => f.per && f.per.k > 0).slice(0, 4).forEach(f => put(f, 'Open Food Facts')); } catch (e) { if (!out.length) return {resultats: [], note: T('Recherche de produits impossible pour l’instant : estime.', 'Product search unavailable right now: estimate.')}; }
+    return {resultats: out.map(({id, ...x}) => x)};
+  },
+  historique(a) {
+    const j = Math.max(1, Math.min(365, Math.round(+a.jours || 30))), since = Date.now() - j * 864e5, ty = String(a.type || ''), ex = norm(a.exercice || ''), cap = L => L.length > 80 ? [...L.slice(-80), T('(plus ancien coupé)', '(older cut)')] : L;
+    const day = d => dkey(new Date(d));
+    if (ty === 'muscu' || ty === 'cardio') { const H = S.history.filter(h => new Date(h.date) >= since && ((h.routineName === 'Cardio') === (ty === 'cardio')));
+      if (ex) { const L = []; H.forEach(h => h.exercises.forEach(e => { if (norm(e.name).includes(ex) || ex.includes(norm(e.name))) L.push(`${day(h.date)} : ${e.sets.map(x => fmtSet(x, false, e.name)).join(', ')}`); })); return {unite: U(), lignes: cap(L)}; }
+      return {unite: U(), lignes: cap(H.map(h => `${day(h.date)} : ${h.routineName} (${hm(h.duration)})${ty === 'cardio' ? ' · ' + h.exercises.map(e => e.name + ' ' + e.sets.map(x => fmtSet(x, false, e.name)).join(', ')).join(' ; ') : ' · ' + h.exercises.map(e => `${e.name} ${e.sets.length}×`).join(', ')}`))}; }
+    if (ty === 'etirement' || ty === 'meditation') return {lignes: cap(((ty === 'etirement' ? S.stretchLog : S.medLog) || []).filter(x => x && new Date(x.date) >= since).map(x => `${day(x.date)} : ${x.name || ''} (${Math.max(1, Math.round((+x.sec || 0) / 60))} min)`))};
+    if (ty === 'poids') return {unite: U(), lignes: cap((S.body || []).filter(x => x && x.w && new Date(x.d) >= since).sort((x, y) => String(x.d).localeCompare(String(y.d))).map(x => `${x.d} : ${x.w}`))};
+    if (ty === 'alimentation') { const n = fdTarget(); return {objectif: n ? {kcal: n.kcal, proteines: n.prot} : null, lignes: cap(fdDays(j).filter(d => fdDay(d).length).reverse().map(d => { const t = fdSum(fdDay(d)); return `${d} : ${Math.round(t.k)} kcal, P ${Math.round(t.p)} g, G ${Math.round(t.c)} g, L ${Math.round(t.f)} g`; }))}; }
+    return {erreur: 'type inconnu'};
+  }};
+/* Mémoire du coach : S.coachMem [{id, t, d, x}] (x = retiré, gardé pour la synchro) ; le coach propose (bloc MEMOIRE), le joueur confirme */
+const coachMem = () => (S.coachMem || []).filter(m => m && !m.x);
+function coachMemAdd(lines) { S.coachMem = S.coachMem || []; let n = 0; lines.forEach(t => { t = String(t).replace(/^[-*•\s]+/, '').trim().slice(0, 200); if (!t || coachMem().some(m => norm(m.t) === norm(t))) return; S.coachMem.push({id: 'cm' + uid(), t, d: fdToday()}); n++; }); const L = coachMem(); if (L.length > 40) L.slice(0, L.length - 40).forEach(m => { m.x = 1; }); return n; }
+function coachMemOpen() {
+  const L = coachMem();
+  modal(`${shHead(T('Ce que le coach sait de toi', 'What the coach knows about you'))}<div class="sbd">
+    <p class="small muted" style="margin:0 0 10px">${T('Le coach lit cette fiche à chaque discussion. Il te propose d’y ajouter une info (objectif, blessure, matériel…) et rien n’y entre sans ton accord. Tu peux aussi écrire toi-même.', 'The coach reads this sheet in every chat. It suggests adding a piece of info (goal, injury, equipment…) and nothing goes in without your OK. You can also write it yourself.')}</p>
+    ${L.length ? L.map(m => `<div class="row" style="gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span style="flex:1;min-width:0">${esc(m.t)}</span><button class="btn sm ghost" data-act="coach-mem-rm" data-id="${m.id}" aria-label="${T('Retirer', 'Remove')}">${ic('trash', 15)}</button></div>`).join('') : `<p class="small muted">${T('Rien pour l’instant.', 'Nothing yet.')}</p>`}
+    <label style="margin-top:12px">${T('Ajouter', 'Add')}</label><textarea id="cmemt" rows="2" maxlength="200" placeholder="${T('ex. Genou droit fragile, pas de sauts', 'e.g. Weak right knee, no jumping')}"></textarea>
+    <button class="btn block" data-act="coach-mem-add" style="margin-top:6px">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button></div>`, {fs: true, id: 'cmem'});
+}
+/* Bilan de la semaine (écran Jour) : la carte est montrée toute la semaine jusqu'à ce qu'on l'ouvre ou la ferme ; l'IA ne travaille qu'au toucher */
+const coachWkKey = () => dkey(weekStart(new Date()));
+function coachWkSum() {
+  const a = new Date(weekStart(new Date()).getTime() - 7 * 864e5), b = weekStart(new Date()), inW = d => { const t = new Date(d); return t >= a && t < b; };
+  const mu = S.history.filter(h => inW(h.date) && h.routineName !== 'Cardio'), cd = S.history.filter(h => inW(h.date) && h.routineName === 'Cardio'), st = (S.stretchLog || []).filter(x => inW(x.date)), md = (S.medLog || []).filter(x => inW(x.date));
+  const fd = []; for (let i = 0; i < 7; i++) { const d = dkey(new Date(a.getTime() + i * 864e5 + 3600e3)); if (fdDay(d).length) fd.push(fdSum(fdDay(d))); }
+  const w = (S.body || []).filter(x => x && x.w).sort((x, y) => String(x.d).localeCompare(String(y.d))), wb = w.filter(x => new Date(x.d) < b), w0 = wb.filter(x => new Date(x.d) < a).slice(-1)[0], w1 = wb.slice(-1)[0];
+  return {a: dkey(a), b: dkey(new Date(b.getTime() - 864e5)), mu: mu.length, cd: cd.length, cdm: cd.reduce((s, h) => s + (+h.duration || 0), 0), st: st.length, md: md.length, fd: fd.length, k: fd.length ? Math.round(fd.reduce((s, x) => s + x.k, 0) / fd.length) : 0, p: fd.length ? Math.round(fd.reduce((s, x) => s + x.p, 0) / fd.length) : 0, w0: w0 && w0 !== w1 ? w0.w : null, w1: w1 ? w1.w : null};
+}
+function coachWkCard() {
+  if (S.settings.wkBil === coachWkKey()) return ''; const m = coachWkSum(); if (!(m.mu + m.cd + m.st + m.md + m.fd)) return '';
+  return `<div class="card sh-card"><div class="row" style="gap:12px;align-items:center"><span class="sh-round">${ic('chart', 20)}</span><div style="flex:1;min-width:0"><span class="sh-sub">${T('Semaine dernière', 'Last week')}</span><b class="dyn">${T('Ton bilan de la semaine', 'Your weekly review')}</b></div><button class="btn sm ghost" data-act="coach-wk-x" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
+    <p class="small muted" style="margin:8px 0 10px">${T(`${m.mu} séance(s) de muscu, ${m.cd} de cardio${m.fd ? `, ${m.fd} jour(s) d’alimentation notés` : ''}. Le coach en tire 2 ou 3 conseils pour cette semaine.`, `${m.mu} lifting workout(s), ${m.cd} cardio${m.fd ? `, ${m.fd} day(s) of food logged` : ''}. The coach turns it into 2 or 3 tips for this week.`)}</p>
+    <button class="btn primary block" data-act="coach-wk">${ic('bot', 16)} ${T('Voir mon bilan', 'See my review')}</button></div>`;
+}
+function coachWkGo() {
+  const m = coachWkSum(), n = fdTarget(); S.settings.wkBil = coachWkKey(); save();
+  coachAsk(T('Mon bilan de la semaine dernière', 'My review of last week'), T(`Fais le bilan de ma semaine du ${m.a} au ${m.b}. Résumé calculé par l'appli : ${m.mu} séance(s) de muscu, ${m.cd} de cardio (${m.cdm} min), ${m.st} étirement(s), ${m.md} méditation(s)${m.fd ? `, alimentation notée ${m.fd} jour(s) : moyenne ${m.k} kcal et ${m.p} g de protéines par jour${n ? ` (objectif ${n.kcal} kcal, ${n.prot} g)` : ''}` : ', alimentation non notée'}${m.w1 ? `, poids ${m.w0 != null ? `${m.w0} → ` : ''}${m.w1} ${U()}` : ''}. Utilise l'outil historique si tu as besoin du détail. Donne 3 constats courts (ce qui va bien, ce qui manque), puis 2 ou 3 conseils concrets pour cette semaine.`,
+    `Review my week from ${m.a} to ${m.b}. Summary computed by the app: ${m.mu} lifting workout(s), ${m.cd} cardio (${m.cdm} min), ${m.st} stretching, ${m.md} meditation${m.fd ? `, food logged ${m.fd} day(s): average ${m.k} kcal and ${m.p} g protein a day${n ? ` (goal ${n.kcal} kcal, ${n.prot} g)` : ''}` : ', food not logged'}${m.w1 ? `, weight ${m.w0 != null ? `${m.w0} → ` : ''}${m.w1} ${U()}` : ''}. Use the history tool if you need details. Give 3 short findings (what’s going well, what’s missing), then 2 or 3 concrete tips for this week.`));
 }
 const coachMealList = fr => FDM().slice(1).map(x => (fr ? x[0] : x[1]).toLowerCase()).join(', ');
 function coachFoodP() {
@@ -377,13 +490,15 @@ const COACH_TOPICS = () => [
   {k: 'food', icn: 'apple', q: T('Analyse mon alimentation de la semaine', 'Analyze my eating this week'), p: () => coachFoodP() ? T('Analyse mon alimentation récente : ce qui va bien, ce qui manque, et 2 ou 3 changements simples.', 'Analyze my recent eating: what’s good, what’s missing, and 2 or 3 simple changes.') : '', no: T('Note d’abord quelques repas dans ton journal alimentaire.', 'Log a few meals in your food diary first.')}];
 /* Sépare le texte des blocs « <<<TYPE … >>> » (et, par sécurité, des lignes ROUTINE écrites sans bloc) */
 function coachParse(t, vid) {
-  if (vid) return {prose: '', blocks: [{type: 'VIDEO', body: String(t || ''), kind: vid}]};
+  if (vid) return {prose: '', blocks: [{type: 'VIDEO', body: String(t || ''), kind: vid}], ch: []};
   const blocks = []; let s = String(t || '').replace(/```[a-z]*\n?/gi, '');
   s = s.replace(/<<<\s*([A-Za-zÉé]+)[^\n]*\n([\s\S]*?)(?:\n\s*>>>|$)/g, (m, ty, body) => { blocks.push({type: ty.toUpperCase().replace('É', 'E'), body: body.trim()}); return '\n'; });
   if (!blocks.length) { const pr = [], rt = []; let inR = false;
     s.split(/\r?\n/).forEach(l => { const x = l.trim().replace(/^\*\*(.+)\*\*$/, '$1'); if (/^(DOSSIER|FOLDER|ROUTINE)\s*:/i.test(x)) { inR = true; rt.push(x); } else if (inR && /^[-•*]\s*.+\|/.test(x)) rt.push(x.replace(/^[•*]/, '-')); else if (inR && !x) rt.push(''); else { inR = false; pr.push(l); } });
     if (rt.join('').trim()) { blocks.push({type: 'ROUTINE', body: rt.join('\n').trim()}); s = pr.join('\n'); } }
-  return {prose: s.replace(/>>>/g, '').replace(/\n{3,}/g, '\n\n').trim(), blocks};
+  /* 12.135.0 : « CHOIX: a | b | c » = réponses en boutons */
+  let ch = []; s = s.replace(/^\s*\**\s*(?:CHOIX|CHOICES?)\s*:\s*(.+)$/gim, (m, x) => { ch = x.split('|').map(y => y.replace(/\*\*/g, '').trim()).filter(Boolean).slice(0, 4).map(y => y.slice(0, 60)); return ''; });
+  return {prose: s.replace(/>>>/g, '').replace(/\n{3,}/g, '\n\n').trim(), blocks, ch};
 }
 function coachCardio(body) {
   const L = body.split(/\r?\n/).map(x => x.trim()).filter(Boolean), hd = (L.find(x => /^CARDIO\s*:/i.test(x)) || '').replace(/^CARDIO\s*:/i, '').split('|').map(x => x.trim());
@@ -407,7 +522,8 @@ function coachCard(b, i, j, done) {
   try {
     if (b.type === 'ROUTINE') { const n = (b.body.match(/^ROUTINE\s*:\s*(.+)$/gim) || []).map(x => x.replace(/^ROUTINE\s*:\s*/i, '').trim()); return card(n.length > 1 ? T(`${n.length} routines de musculation`, `${n.length} lifting routines`) : T('Routine de musculation', 'Lifting routine'), esc(n.slice(0, 6).join(' · ')), T('Voir et appliquer', 'Review and apply')); }
     if (b.type === 'ETIREMENT') { const rs = stParseAIAll(b.body); return rs.length ? card(T('Séance d’étirement', 'Stretching session'), rs.map(r => `${esc(r.n[0])} (${r.items.length} ${T('exercices', 'exercises')})`).join(' · '), T('Voir et ajouter', 'Review and add')) : ''; }
-    if (b.type === 'REPAS') { const r = fdAiParse(b.body, 'meal').rows; if (!r.length) return ''; const m = coachMealOf(b.body), dd = coachDayOf(b.body), dl = dd === fdToday() ? '' : ' · ' + fdLbl(dd, true).toLowerCase(); return card(T(`Repas à noter : ${fdMN(m).toLowerCase()}${dl}`, `Meal to log: ${fdMN(m).toLowerCase()}${dl}`), `${Math.round(r.reduce((a, x) => a + x.k, 0))} kcal`, T('Ajouter à mon journal', 'Add to my diary'), `<span class="small">${r.slice(0, 8).map(x => `${esc(x.n)}${x.qty ? ' (' + esc(x.qty) + ')' : ''} · ${Math.round(x.k)} kcal`).join('<br>')}</span>`); }
+    if (b.type === 'REPAS') { const r = fdAiParse(b.body, 'meal').rows; if (!r.length) return ''; const m = coachMealOf(b.body), dd = coachDayOf(b.body), dl = dd === fdToday() ? '' : ' · ' + fdLbl(dd, true).toLowerCase(); return card(T(`Repas à noter : ${fdMN(m).toLowerCase()}${dl}`, `Meal to log: ${fdMN(m).toLowerCase()}${dl}`), `${Math.round(r.reduce((a, x) => a + x.k, 0))} kcal`, T('Ajouter à mon journal', 'Add to my diary'), `<span class="small">${r.slice(0, 8).map(x => `${esc(x.n)}${x.qty ? ' (' + esc(x.qty) + ')' : ''} · ${Math.round(x.k)} kcal${x.src ? ` · <span style="color:${x.src === 'p' ? '#22c55e' : '#f97316'}">${x.src === 'p' ? T('valeurs du produit', 'product values') : T('estimé', 'estimated')}</span>` : ''}`).join('<br>')}</span>`); }
+    if (b.type === 'MEMOIRE') { const L = b.body.split(/\r?\n/).map(x => x.replace(/^[-*•\s]+/, '').trim()).filter(Boolean).slice(0, 5); return L.length ? card(T('Retenir pour la suite ?', 'Remember for later?'), '', T('Oui, retiens-le', 'Yes, remember it'), `<span class="small">${L.map(esc).join('<br>')}</span>`) : ''; }
     if (b.type === 'RECETTE') { const r = fdAiParse(b.body, 'rec'); return r.rows.length ? card(T('Recette', 'Recipe'), `${esc(r.name || T('Ma recette', 'My recipe'))} · ${r.rows.length} ${T('ingrédient(s)', 'ingredient(s)')} · ${DN(r.srv)} ${T('portion(s)', 'serving(s)')}`, T('Voir et enregistrer', 'Review and save')) : ''; }
     if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); return o ? card(T('Aliment à créer', 'Food to create'), `${esc(o.n || T('Sans nom', 'No name'))}${o.b ? ' · ' + esc(o.b) : ''}`, T('Vérifier et créer', 'Check and create'), `<span class="small">${esc(o.l || T('1 portion', '1 serving'))}${o.w ? ` (${DN(o.w)} ${o.u})` : ''} · ${Math.round(o.k)} kcal · P ${DN(o.p || 0)} · ${T('G', 'C')} ${DN(o.c || 0)} · ${T('L', 'F')} ${DN(o.f || 0)}</span>`) : ''; }
     if (b.type === 'CARDIO') { const p = coachCardio(b.body); if (!p) return ''; const f = cdpFlat(p.steps), tm = f.reduce((a, x) => a + (x.by === 'time' ? x.v : 0), 0), km = f.reduce((a, x) => a + (x.by === 'dist' ? x.v : 0), 0); return card(T('Plan cardio', 'Cardio plan'), `${esc(p.n)} · ${f.length} ${T('étape(s)', 'step(s)')}${tm ? ' · ' + Math.round(tm / 60) + ' min' : ''}${km ? ' · ' + cdpKmTxt(km) : ''}`, T('Ajouter à mes plans cardio', 'Add to my cardio plans')); }
@@ -429,6 +545,7 @@ function coachDo(i, j) {
   else if (b.type === 'CARDIO') { const p = coachCardio(b.body); if (!p) return; S.cplans = S.cplans || []; S.cplans.push(p); mark(); save(); render(); toast(T(`Plan ajouté : ${p.n}`, `Plan added: ${p.n}`)); }
   else if (b.type === 'HORAIRE') { const s = coachSched(b.body); if (!s || cycleOn()) return; s.forEach((x, k) => { if (x && !x.miss) S.schedule[k] = x.id; }); mark(); save(); render(); toast(T('Horaire appliqué', 'Schedule applied')); }
   else if (b.type === 'VIDEO') openVidImportOld(b.kind, b.body);
+  else if (b.type === 'MEMOIRE') { const n = coachMemAdd(b.body.split(/\r?\n/).slice(0, 5)); mark(); save(); render(); toast(n ? T('Le coach s’en souviendra', 'The coach will remember') : T('Déjà retenu', 'Already remembered')); }
 }
 function vCoach() {
   const C = coachS, has = gemHas(), last = C.msgs[C.msgs.length - 1];
@@ -437,11 +554,12 @@ function vCoach() {
     return `<div class="cba"><span class="cbi">${ic('bot', 16)}</span><div>${sp.prose ? `<div class="cbt">${coachFmt(sp.prose)}</div>` : ''}${cards}${!sp.prose && !cards ? `<div class="cbt muted">${T('Le coach n’a rien pu proposer. Reformule ta demande.', 'The coach couldn’t suggest anything. Rephrase your request.')}</div>` : ''}</div></div>`; };
   const lastBlocks = last && last.r === 'a' ? coachParse(last.t, last.vid).blocks.length : 0;
   const lastU = [...C.msgs].reverse().find(x => x.r === 'u'), lift = lastU && /s[ée]ance|routine|programme|entra[iî]n|muscu|exercice|s[ée]rie|bilan|workout|program|training|lift|exercise|review/i.test((lastU.p || '') + ' ' + lastU.t) && !/repas|aliment|manger|mang[ée]|calorie|prot[ée]ine|nutrition|meal|food|eat|recipe|recette/i.test(lastU.t);
-  const chips = !C.busy && !C.err && !C.pend && last && last.r === 'a' && !last.loc ? [...(S.routines.length && !lastBlocks && lift ? [['mod', T('Oui, modifie mes séances', 'Yes, change my workouts')]] : []), ['simple', T('Explique plus simplement', 'Explain more simply')], ['ex', T('Donne-moi un exemple concret', 'Give me a concrete example')]] : [];
-  const keyBtn = `<button class="btn sm ghost" data-act="gem-key" style="flex:none;white-space:nowrap">${gemKeyHas() ? T('Ma clé Gemini', 'My Gemini key') : T(`IA : ${gemShLeft()}/${GEM_SH_MAX} aujourd’hui`, `AI: ${gemShLeft()}/${GEM_SH_MAX} today`)}</button>`;
+  const lch = last && last.r === 'a' && !last.loc ? coachParse(last.t, last.vid).ch || [] : [];
+  const chips = !C.busy && !C.err && !C.pend && last && last.r === 'a' && !last.loc ? lch.length ? lch.map((x, k) => ['pick' + k, x]) : [...(S.routines.length && !lastBlocks && lift ? [['mod', T('Oui, modifie mes séances', 'Yes, change my workouts')]] : []), ['simple', T('Explique plus simplement', 'Explain more simply')], ['ex', T('Donne-moi un exemple concret', 'Give me a concrete example')]] : [];
+  const keyBtn = `<span class="row" style="gap:4px;flex:none"><button class="btn sm ghost" data-act="coach-mem" aria-label="${T('Ce que le coach sait de toi', 'What the coach knows about you')}">${ic('bookmark', 15)}${coachMem().length ? ` ${coachMem().length}` : ''}</button><button class="btn sm ghost" data-act="gem-key" style="flex:none;white-space:nowrap">${gemKeyHas() ? T('Ma clé Gemini', 'My Gemini key') : T(`IA : ${gemShLeft()}/${GEM_SH_MAX} aujourd’hui`, `AI: ${gemShLeft()}/${GEM_SH_MAX} today`)}</button></span>`;
   return `<div class="coachpg" id="coachpg"><div class="coachsc" id="coachsc">${C.msgs.length ? `<div class="row between" style="margin-bottom:8px;gap:6px">${keyBtn || `<span class="small muted">${T('Réponses de Gemini', 'Answers from Gemini')}</span>`}<button class="btn sm ghost" data-act="coach-new">${ic('refresh', 14)} ${T('Nouvelle discussion', 'New chat')}</button></div>` : `<div class="card"><div class="row between" style="gap:6px"><b>${T('Demande ce que tu veux au coach', 'Ask the coach anything')}</b>${keyBtn}</div><p class="small muted" style="margin:4px 0 6px">${T('Il connaît tes séances, tes routines et ton alimentation, et peut créer ou régler des choses : tu confirmes toujours avant. Écris en bas, ou touche une question.', 'It knows your workouts, routines and eating, and can create or set things: you always confirm first. Write below, or tap a question.')}</p>
       ${COACH_TOPICS().map(t => `<button class="fjrow" data-act="coach-topic" data-k="${t.k}"><span class="cbi">${ic(t.icn, 16)}</span><span class="fjn"><b style="white-space:normal">${t.q}</b></span>${ic('chevr', 16)}</button>`).join('')}</div>`}
-    <div class="cbox">${C.msgs.map(bub).join('')}${C.busy ? `<div class="cba"><span class="cbi">${ic('bot', 16)}</span><div class="cbt muted">${T('Le coach réfléchit…', 'The coach is thinking…')}</div></div>` : ''}</div>
+    <div class="cbox">${C.msgs.map(bub).join('')}${C.busy ? `<div class="cba"><span class="cbi">${ic('bot', 16)}</span><div class="cbt" id="cblive">${C.live ? coachFmt(coachParse(C.live).prose) : `<span class="muted">${T('Le coach réfléchit…', 'The coach is thinking…')}</span>`}</div></div>` : ''}</div>
     ${C.err ? `<div class="card"><p class="small" style="margin:0 0 8px">${C.err === 'nokey' ? T('Pour que le coach réponde ici, active l’IA une seule fois. C’est gratuit.', 'For the coach to answer here, turn on AI once. It’s free.') : esc(gemMsg({code: C.err}))}</p>
       ${C.err === 'reimg' ? '' : `<button class="btn primary block" data-act="${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? 'coach-on' : 'coach-retry'}">${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? T('Ajouter ma clé Gemini (gratuit)', 'Add my Gemini key (free)') : T('Réessayer', 'Try again')}</button>
       <button class="btn block ghost" data-act="coach-alt">`}${C.err === 'reimg' ? '' : `${T('Utiliser une autre IA (copier-coller)', 'Use another AI (copy-paste)')}</button>`}</div>` : ''}
@@ -465,10 +583,13 @@ async function coachRun() {
   C.busy = true; C.err = ''; render();
   try { const hist = C.msgs.slice(Math.max(0, i - 12), i).filter(x => !x.vid).map(x => ({role: x.r === 'u' ? 'user' : 'model', text: x.p || x.t})); while (hist.length && hist[0].role !== 'user') hist.shift();
     const yt = (m.t.match(COACH_YT) || [])[1] || null, vk = yt ? (/[ée]tir|stretch|mobilit|yoga/i.test(m.t) ? 'stretch' : 'workout') : null;
-    const t = yt ? await gemAsk(vidPrompt(vk) + '\n' + yt, {yt}) : await gemAsk(m.p || m.t, {hist, sys: coachSys(), imgs: m._imgs || [], web: !!m.web});
+    /* 12.135.0 : la réponse s'écrit au fur et à mesure ; le coach peut appeler les outils de l'appli (aliments réels, historique) */
+    const live = t => { if (coachS !== C) return; C.live = t; const el = document.getElementById('cblive'); if (!el) return; const sp = coachParse(t); el.innerHTML = sp.prose ? coachFmt(sp.prose) : `<span class="muted">${T('Le coach écrit…', 'The coach is writing…')}</span>`; const sc = $('#coachsc'); if (sc) sc.scrollTop = sc.scrollHeight; };
+    const tool = n => { const el = document.getElementById('cblive'); if (el && coachS === C) el.innerHTML = `<span class="muted">${n.includes('chercher_aliment') ? T('Le coach cherche le vrai produit…', 'The coach is looking up the real product…') : T('Le coach regarde ton historique…', 'The coach is checking your history…')}</span>`; };
+    const t = yt ? await gemAsk(vidPrompt(vk) + '\n' + yt, {yt}) : await gemAsk(m.p || m.t, {hist, sys: coachSys(), imgs: m._imgs || [], web: !!m.web, onText: live, onTool: tool, ...(m.web ? {} : {tools: COACH_TOOLS(), fns: cTool})});
     if (coachS !== C) return; C.msgs.push({r: 'a', t, ...(vk ? {vid: vk} : {})}); delete m._imgs; }
   catch (e) { if (coachS !== C) return; C.err = e.code || 'net'; }
-  C.busy = false; coachKeep(); if (cur().v === 'coach') render();
+  C.busy = false; C.live = ''; coachKeep(); if (cur().v === 'coach') render();
 }
 function coachPush(t, p, o = {}) { const im = coachS.imgs.length; coachS.msgs.push({r: 'u', t: t || T('(photo)', '(photo)'), ...(p ? {p} : {}), ...(o.web ? {web: 1} : {}), ...(im ? {im, _imgs: coachS.imgs.slice()} : {})}); coachS.imgs = []; coachS.draft = ''; coachS.err = ''; coachRun(); }
 const coachShow = () => { closeAll(); if (stack[0].v !== 'coach' || stack.length > 1) { setRoot('coach'); render(); } };
@@ -503,8 +624,14 @@ function coachAct(a, b) {
     case 'coach-on': gemSetup(() => { coachS.err = ''; render(); coachRun(); }); break;
     case 'coach-alt': coachAlt(); break;
     case 'coach-do': coachDo(+b.dataset.i, +b.dataset.j); break;
+    case 'coach-mem': coachMemOpen(); break;
+    case 'coach-mem-rm': { const m = (S.coachMem || []).find(x => x.id === b.dataset.id); if (m) { m.x = 1; save(); closeModal(); coachMemOpen(); } break; }
+    case 'coach-mem-add': { const t = (($('#cmemt') || {}).value || '').trim(); if (!t) { toast(T('Écris d’abord l’info', 'Write the info first')); break; } coachMemAdd([t]); save(); closeModal(); coachMemOpen(); break; }
+    case 'coach-wk': coachWkGo(); break;
+    case 'coach-wk-x': S.settings.wkBil = coachWkKey(); save(); render(); break;
     case 'coach-chip': { const k = b.dataset.k;
       if (k === 'mod') coachPush(T('Oui, modifie mes séances', 'Yes, change my workouts'), T('Oui, modifie mes routines selon tes recommandations. Explique les changements en 2 ou 3 phrases, puis donne les routines modifiées au complet dans un bloc ROUTINE.', 'Yes, change my routines following your recommendations. Explain the changes in 2 or 3 sentences, then give the changed routines in full in a ROUTINE block.'));
+      else if (/^pick\d$/.test(k)) { const L = coachS.msgs[coachS.msgs.length - 1], ch = L ? coachParse(L.t, L.vid).ch || [] : [], x = ch[+k.slice(4)]; if (x) coachPush(x); }
       else if (k === 'simple') coachPush(T('Explique plus simplement', 'Explain more simply')); else coachPush(T('Donne-moi un exemple concret', 'Give me a concrete example')); break; }
     default: return false;
   }
@@ -527,6 +654,7 @@ function fdAct(a, b) {
     case 'fd-man-ok': fdManOk(); break;
     case 'fd-code': fdByCode(($('#fdcode') || {}).value); break;
     case 'fd-tab': fdTab = D.t; fdDraw(); break;
+    case 'fd-ai-q': if (fdAI && fdAI.q) { if (+D.i < 0) { const rows = fdAI.rows; fdAI.q = null; fdAiOk(rows.map(fdAiRowL).join('\n')); } else fdAiPick(+D.i); } break;
     case 'fd-pick': { const f = fdRes[+D.i]; if (f) { closeAll(); fdPortion(f); } break; }
     case 'fd-bk': { const f = fdRes[+D.i]; if (!f) break; if (fdBk.has(f.id)) fdBk.delete(f.id); else fdBk.set(f.id, f); fdDraw(); break; }
     case 'fd-bk-go': fdBkGo(); break;
