@@ -135,7 +135,7 @@ class RLLivePlugin : Plugin() {
         fun schedule(ctx: Context) {
             val wm = WorkManager.getInstance(ctx)
             val p = prefs(ctx)
-            val rem = try { val r = JSONObject(p.getString("remind", "{}") ?: "{}"); r.optBoolean("on", false) || (r.optJSONObject("fd")?.optBoolean("on", false) ?: false) } catch (e: Exception) { false }
+            val rem = try { val r = JSONObject(p.getString("remind", "{}") ?: "{}"); r.optBoolean("on", false) || (r.optJSONObject("fd")?.optBoolean("on", false) ?: false) || (r.optJSONArray("co")?.length() ?: 0) > 0 } catch (e: Exception) { false }
             if (!p.contains("bg") && !rem) { wm.cancelUniqueWork("rl_bg"); wm.cancelUniqueWork("rl_bg2"); wm.cancelUniqueWork("rl_bg3"); return }
             val req = PeriodicWorkRequestBuilder<RLBgWorker>(2, TimeUnit.HOURS).build() // quota Firebase : toutes les 2 h (avant : 15 min)
             wm.enqueueUniquePeriodicWork("rl_bg3", ExistingPeriodicWorkPolicy.KEEP, req)

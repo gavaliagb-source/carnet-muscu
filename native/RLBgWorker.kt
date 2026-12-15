@@ -56,6 +56,26 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
             p.edit().putString("fdMs", shown.joinToString(",")).apply()
         }
 
+        /* Avis du coach (12.139.0) : suivis, bilan du lundi, programme ; liste « co » écrite par la page ({id, d, t, b}),
+           chacun une seule fois, entre 9 h et 21 h, le jour prévu ou après */
+        fun coachCheck(ctx: Context) {
+            val p = RLLivePlugin.prefs(ctx)
+            val arr = try { JSONObject(p.getString("remind", "{}") ?: "{}").optJSONArray("co") } catch (e: Exception) { null } ?: return
+            if (arr.length() == 0 || RLLivePlugin.fg) return
+            val now = java.util.Calendar.getInstance(); val dk = ymd(now); val h = now.get(java.util.Calendar.HOUR_OF_DAY)
+            if (h < 9 || h >= 21) return
+            val shown = (p.getString("coShown", "") ?: "").split(',').filter { it.isNotEmpty() }.toMutableList()
+            var n = 0
+            for (i in 0 until arr.length()) {
+                val x = arr.optJSONObject(i) ?: continue
+                val id = x.optString("id", ""); val d = x.optString("d", "")
+                if (id.isEmpty() || d > dk || shown.contains(id)) continue
+                remindPost(ctx, x.optString("t", "Runelift"), x.optString("b", ""), NID_BASE + 10 + (n % 5))
+                shown.add(id); n++
+            }
+            if (n > 0) p.edit().putString("coShown", shown.takeLast(60).joinToString(",")).apply()
+        }
+
         /* Rappel d'entraînement : au plus un par jour, après l'heure choisie, jamais si tu t'es entraîné aujourd'hui */
         fun remindCheck(ctx: Context) {
             val p = RLLivePlugin.prefs(ctx)
@@ -98,6 +118,7 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
         val p = RLLivePlugin.prefs(ctx)
         try { remindCheck(ctx) } catch (e: Exception) {}
         try { foodCheck(ctx) } catch (e: Exception) {}
+        try { coachCheck(ctx) } catch (e: Exception) {}
         val c = cfg(ctx) ?: return Result.success()
         try {
             // Économie de lectures Firestore : rien la nuit (minuit à 7 h), les fiches des amis au plus une fois par heure
