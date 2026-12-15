@@ -51,6 +51,8 @@ test('même semaine, même joueur, même numéro : même hasard', () => {
 test('firestore.rules : raid11 lisible par les membres, écriture bornée', () => {
   const r = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
   assert.match(r, /match \/raid11\/\{week\}/);
+  /* 12.122.0 : math.max et math.min n'existent pas dans les règles Firestore : tout assaut était refusé */
+  assert.doesNotMatch(r, /math\.(max|min)\(/);
   assert.match(r, /after\.d - before\.d <= \(brk \? 6000 : 4000\)/);
   assert.match(r, /n\.p\.diff\(o\.p\)\.affectedKeys\(\)\.hasOnly\(\[me\]\)/);
   assert.match(r, /duration\.value\(20, 's'\)/);

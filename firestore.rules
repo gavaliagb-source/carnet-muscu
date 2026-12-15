@@ -371,7 +371,7 @@ service cloud.firestore {
         && (brk ? (n.po == op && n.get('bt', null) == ob)
                 : ((n.po >= op && n.po - op <= 46 && n.get('bt', null) == ob) || (n.po == 0 && op >= 54 && n.bt == request.time)))
         && raid11Relay(o.get('rl', {}), n.get('rl', {}), me)
-        && n.hp is int && n.hp == math.max(0, o.hp - (after.d - before.d))
+        && n.hp is int && n.hp >= 0 && n.hp == o.hp - (after.d - before.d)
         && after.t == request.time
         && (!('t' in before) || request.time > before.t + duration.value(20, 's'));
     }

@@ -430,6 +430,22 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     }
     assert.deepEqual(en.errors, []);
     console.log('Village : carte 9:16, niveaux 0 à 5, construction animée, prérequis, 7 intérieurs (achat, amélioration, recyclage, builds, Runes, potions, bénédiction, familier, guilde), plafond de la Forge, anglais');
+    /* 12.122.0 : téléphone pliant ouvert : carte sur toute la largeur, départ en bas, défilement jusqu'au Monument, position gardée après un rendu ; replié : carte fixe */
+    {
+      const f = await page0(browser, {house: 1, forge: 1}); const P = f.page;
+      const m = () => P.evaluate(() => { const z = document.querySelector('#app .vlscr'); return {w: z.clientWidth, bas: Math.round(z.scrollHeight - z.clientHeight - z.scrollTop), haut: Math.round(z.scrollTop), mon: document.querySelector('#app .vlpin[data-id="monument"]').getBoundingClientRect().top - z.getBoundingClientRect().top}; });
+      await P.evaluate(() => { setRoot('village'); render(); }); await P.waitForTimeout(300);
+      assert.equal((await m()).haut, 0);
+      await P.setViewportSize({width: 752, height: 835}); await P.waitForTimeout(400);
+      let z = await m(); assert.equal(z.w, 752, 'toute la largeur'); assert.ok(z.bas <= 1 && z.haut > 300 && z.mon < 0, 'départ en bas');
+      await P.evaluate(() => { const t = document.getElementById('tour'); if (t) t.remove(); closeAll(); }); await P.mouse.move(370, 500); await P.mouse.wheel(0, -3000); await P.waitForTimeout(400);
+      z = await m(); assert.equal(z.haut, 0); assert.ok(z.mon > 0, 'le Monument est accessible');
+      await P.evaluate(() => render()); await P.waitForTimeout(300); assert.ok((await m()).haut <= 1, 'position gardée après un rendu');
+      await P.screenshot({path: process.env.SHOT || undefined});
+      await P.locator('#app .vlhit[data-id="sanctuary"]').click(); await P.waitForSelector('.modal');
+      await P.evaluate(() => closeAll()); await P.setViewportSize({width: 390, height: 844}); await P.waitForTimeout(400); assert.equal((await m()).haut, 0, 'replié : carte fixe');
+      assert.deepEqual(f.errors, []); await P.close();
+    }
   } finally {
     await browser.close();
   }

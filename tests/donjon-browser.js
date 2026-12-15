@@ -53,6 +53,7 @@ async function main() {
     const end = await page.evaluate(async () => { const A = ArenaEngine, wait = ms => new Promise(r => setTimeout(r, ms)); let run = ArenaUI._state().run;
       for (let k = 0; k < 4; k++) { const c = A.startFight(run); c.over = 'win'; run = A.finish(run, c); run = run.pending.type === 'rune' ? A.takeRune(run, 0) : A.forge(run, -1); }
       const c2 = A.startFight(run); c2.allies[0].hp = 1; c2.allies.forEach(a => { a.shield = 0; }); c2.foes.forEach(f => { f.intent = {dmg: 999, hits: 1, target: 'hero', guard: 0}; }); c2.rolls = 0; ArenaUI._set(run, c2);
+      S.gq = {k: dkey(new Date()), id: 'raid', n: 0}; /* quête de jeu du jour fixée : sinon « Termine une run » paie aussi, un jour sur trois */
       const gold0 = S.gold || 0, ore0 = (S.mats || {}).ore || 0; document.querySelector('#arena [data-ar="done"]').click(); await wait(200);
       for (let n = 0; n < 3 && ArenaUI._state().screen !== 'end'; n++) { const b = document.querySelector('#arena [data-ar="end"]'); if (b) b.click(); await wait(1500); }
       const z = ArenaUI._state(); return {scr: z.screen, over: z.run.over, stage: z.run.stage, paid: z.run.paid, gold: (S.gold || 0) - gold0, ore: S.mats.ore - ore0, log: S.arena.log.length, runs: S.arena.runs, best: S.arena.best, txt: document.querySelector('#arena .ar-paid').textContent, ls: localStorage.getItem('runelift-arena')}; });

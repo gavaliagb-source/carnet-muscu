@@ -138,6 +138,16 @@ const Village = (() => {
   }
   /* 12.62.0 : point rouge sur un lieu où quelque chose attend (nouveau stock, rituel prêt, message de guilde) */
   const todoDot = id => { try { return !demoOn() && typeof Interiors === 'object' && Interiors.todo(id) ? '<span class="vldot"></span>' : ''; } catch (e) { return ''; } };
+  /* 12.122.0 : écran large (téléphone pliant ouvert) : la carte prend toute la largeur et défile de haut en bas. Distance au bas gardée d'un rendu à l'autre ; au départ, le bas (Maison, Donjon) */
+  let scrB = 0, scrO = null;
+  function scrStart() {
+    const z = document.querySelector('#app .vlscr'); if (!z) return;
+    const put = () => { z.scrollTop = z.scrollHeight - z.clientHeight - scrB * z.clientWidth; };
+    let w = z.clientWidth, h = z.clientHeight; put();
+    z.addEventListener('scroll', () => { if (z.clientWidth === w && z.clientHeight === h) scrB = Math.max(0, z.scrollHeight - z.clientHeight - z.scrollTop) / (w || 1); }, {passive: true});
+    if (scrO) scrO.disconnect(); if (typeof ResizeObserver !== 'function') return;
+    scrO = new ResizeObserver(() => { if (z.clientWidth === w && z.clientHeight === h) return; w = z.clientWidth; h = z.clientHeight; put(); }); scrO.observe(z);
+  }
   const barnPin = () => `<button class="vlpin barn" data-act="vl-open" data-id="barnabe" style="left:50%;top:84%" aria-label="${T('Étal de Barnabé', 'Barnabé’s stall')}"><b>Barnabé</b><i>${ic('store', 10)} ${T('Étal', 'Stall')}</i>${todoDot('barnabe')}</button>`;
   function view() {
     css();
@@ -146,8 +156,8 @@ const Village = (() => {
     if (S.village && !(S.village.house >= 1)) { S.village.house = 1; saveLocal(); } /* 12.57.0 : tout aventurier commence avec sa Maison (Miroir, équipement, coffre) */
     const ready = ORDER.filter(id => { const c = check(id); return c && c.ok; }).length;
     if (!S.settings.lab) Object.assign(preview, {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null});
-    const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
-    return `<div class="vlw"><div class="vltop">${resBar()}${goalBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div>${playBtn()}
+    const th = theme(); watch(); requestAnimationFrame(fxStart); requestAnimationFrame(scrStart); requestAnimationFrame(() => { if (cur().v === 'village' && window.scrollY) window.scrollTo(0, 0); }); /* 12.46.0 : carte verrouillée */
+    return `<div class="vlw"><div class="vltop">${resBar()}${goalBar()}${S.settings.lab ? devBar() : ''}</div><div class="vlbox"><div class="vlscr"><div class="vlmap" data-theme="${th}"><img class="vlbg" src="${THEMES[th].base}" alt="" draggable="false" decoding="async">${ORDER.map(id => lyr(id, shownLv(id), th)).join('')}${fxOn() ? '<canvas class="vlfx" aria-hidden="true"></canvas>' : ''}${ORDER.map(hit).join('')}${ORDER.map(pin).join('')}${barnPin()}</div></div>${playBtn()}
       </div></div>`;
   }
   /* Mode test (Réglages, 7 touches sur la version) : tous les bâtiments à un niveau, ou un mélange, et rejouer le chantier, sans toucher au compte */
@@ -784,7 +794,8 @@ const Village = (() => {
     st.textContent = `
 .vlw{margin:-16px -16px 0;position:relative;display:flex;flex-direction:column;overflow:hidden;height:calc(100vh - var(--hdh,56px) - var(--navh,72px));height:calc(100dvh - var(--hdh,56px) - var(--navh,72px));min-height:420px;overscroll-behavior:none;touch-action:manipulation}
 .vlw > .vltop{flex:none;position:relative;top:auto}
-.vlbox{flex:1;position:relative;overflow:hidden;background:#0b0d12}.vlbox > .vlmap{position:absolute;left:0;right:0;bottom:0}
+.vlbox{flex:1;position:relative;overflow:hidden;background:#0b0d12}.vlscr{position:absolute;inset:0;overflow:hidden}.vlscr > .vlmap{position:absolute;left:0;right:0;bottom:0}
+@media (min-aspect-ratio:27/50){.vlscr{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.vlscr::-webkit-scrollbar{display:none}.vlscr > .vlmap{position:relative}}
 html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!important}
 .vltok{position:absolute;z-index:16;transform:translate(-50%,-100%);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vltok::before{content:'';position:absolute;left:12%;right:12%;bottom:-3%;height:9%;border-radius:50%;background:radial-gradient(closest-side,#000a,#0000)}

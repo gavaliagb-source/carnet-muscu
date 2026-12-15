@@ -31,6 +31,9 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Repères `.vlpin` (z 20) : nom court (`SHORT`) + niveau ou « Construire », point doré `.vlup` si l'amélioration est possible.
 - Les illustrations seules `{id}_niv{N}.webp` servent aux fiches (construction, intérieur, récapitulatif).
 
+## Écran large (12.122.0)
+- `.vlbox > .vlscr > .vlmap` : carte verrouillée en bas sur un téléphone haut ; dès `min-aspect-ratio: 27/50`, `.vlscr` défile (`scrStart` : départ en bas, position gardée entre les rendus et au pliage). `.vlplay` reste hors de `.vlscr` (toujours visible).
+
 ## Ambiance animée (12.22.0)
 - `<canvas class="vlfx">` dans `.vlmap` (z 10 : au-dessus des calques 1-4, sous les zones 11-14 et repères 20, `pointer-events: none`), absent si `fxOn()` est faux (mode test `Anim: OFF`, ou « réduire les animations » du système). `fxStart()` après chaque rendu : `ResizeObserver` (dpr ≤ 2), `fxSeed()` au changement de thème, boucle `fxTick` qui s'arrête seule si le canvas disparaît, hors Village ou écran caché.
 - Positions en fraction de la carte : `FALLS` (cascade centrale, chute sous le pont, petite chute à gauche ; filets vers le bas), `POOLS` (bassins et rivière : reflets qui suivent le courant). L'eau est dessinée dans un canvas à part puis découpée (`destination-in`) par `assets/village/layers/water_mask_r{N}.webp`, N = niveau affiché du Refuge (son toit couvre la rivière). Masque = pixels d'eau (teinte 85-115 HSV ou écume claire) présents sur les scènes de jour été/printemps/automne de tous les niveaux, nettoyé puis flouté (bords fondus). Si les scènes changent de cadrage, refaire les masques et remesurer.

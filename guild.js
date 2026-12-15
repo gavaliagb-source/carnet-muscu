@@ -275,7 +275,7 @@ async function r11Submit(wk, dmg, x = {}) {
   } catch (e) {
     /* Les règles ou le réseau refusent : l'assaut reste à envoyer (il sera renvoyé à l'ouverture du raid) */
     const why = String((e && (e.code || e.message)) || ''); R.pend = {wk, dmg, x, t: Date.now(), err: why.slice(0, 60)}; save();
-    if (/permission/i.test(why)) toast(T('Assaut gardé : le serveur refuse l’envoi. Les règles Firebase du raid doivent être publiées dans la console Firebase.', 'Assault kept: the server refuses it. The raid Firebase rules must be published in the Firebase console.'));
+    if (/permission/i.test(why)) toast(T('Assaut gardé : le serveur a refusé l’envoi. Réessaie dans une minute. Si ça continue, signale-le dans les Réglages.', 'Assault kept: the server refused it. Try again in a minute. If it keeps happening, report it in Settings.'));
     else toast(T('Assaut gardé : il sera envoyé à ta guilde dès que possible.', 'Assault kept: it will be sent to your guild as soon as possible.')); return false;
   }
 }
