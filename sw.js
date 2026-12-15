@@ -68,6 +68,10 @@ self.addEventListener('notificationclick', e => {
     e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => { const c = cs.find(x => 'focus' in x); if (c) { c.postMessage({type: 'open-food'}); return c.focus(); } return self.clients.openWindow('./?go=food'); }));
     return;
   }
+  if (String(e.notification.tag || '').startsWith('carnet-coach')) {
+    e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => { const c = cs.find(x => 'focus' in x); return c ? c.focus() : self.clients.openWindow('./?go=day'); }));
+    return;
+  }
   if (e.notification.tag === 'carnet-remind') {
     e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => { const c = cs.find(x => 'focus' in x); return c ? c.focus() : self.clients.openWindow('./?go=quest'); }));
     return;
@@ -114,6 +118,7 @@ async function remindCheck() {
   const p = await r.json(); const now = new Date(), dk = ymd(now);
   await raidRemind(c, p, now);
   await foodRemind(c, p, now);
+  await coachRemind(c, p, now);
   if (!p.on) return;
   const sr = await c.match('./__remind-shown'); if (sr && (await sr.text()) === dk) return;
   if (now.getHours() < p.hour || now.getHours() >= 23) return;
@@ -136,6 +141,14 @@ async function foodRemind(c, p, now) {
   for (const m of (F.ms || [])) { const key = dk + ':' + m.m; if (h < m.h || h >= m.h + 4 || (F.day === dk && m.done) || shown.includes(key)) continue;
     await self.registration.showNotification(m.t, {body: F.mb || F.b, tag: 'carnet-food', icon: 'icon-192.png', badge: 'icon-192.png', data: {go: 'food'}}); shown.push(key); }
   await c.put('./__food-ms', new Response(shown.join(',')));
+}
+// Avis du coach (12.139.0) : suivis, bilan du lundi, programme ; chacun une seule fois, entre 9 h et 21 h, le jour prévu ou après
+async function coachRemind(c, p, now) {
+  const L = p.co || [], dk = ymd(now), h = now.getHours(); if (!L.length || h < 9 || h >= 21) return;
+  const sm = await c.match('./__coach-shown'); const shown = sm ? (await sm.text()).split(',').filter(Boolean) : [];
+  for (const x of L) { if (!x || !x.id || x.d > dk || shown.includes(x.id)) continue;
+    await self.registration.showNotification(x.t, {body: x.b, tag: 'carnet-coach-' + x.id, icon: 'icon-192.png', badge: 'icon-192.png', data: {go: 'day'}}); shown.push(x.id); }
+  await c.put('./__coach-shown', new Response(shown.slice(-60).join(',')));
 }
 // Rappel de fin de raid : il reste 2 jours, puis 1 jour, et tu as encore de quoi attaquer
 async function raidRemind(c, p, now) {

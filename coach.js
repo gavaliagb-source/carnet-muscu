@@ -394,6 +394,7 @@ Tu peux créer ou changer des choses dans l'appli. Pour ça, écris un bloc qui 
 - pause | date de début | date de fin (horaire temporaire : ajoute un bloc HORAIRE dans le même message pour les jours d'entraînement, sinon tout est repos ; tu peux aussi ajouter des routines maison avec un bloc ROUTINE)
 - profil | gym, maison ou voyage (profil de matériel)
 - evenement | date AAAA-MM-JJ | nom (il sera relancé 3 jours avant)
+- programme | nom | nombre de semaines (2 à 16) | semaines légères (ex. 4, 8) : un bloc de plusieurs semaines ; mets les routines du programme dans un bloc ROUTINE du même message. Chaque semaine légère sera proposée le moment venu.
 Zones : cou, épaule, coude, poignet, haut du dos, bas du dos, hanche, genou, cheville. Les autres blocs du même message (ETIREMENT pour une routine de mobilité, ROUTINE, HORAIRE, CARDIO, MEMOIRE) s'ajoutent à la même carte. Pour une douleur, un plan typique : douleur + remplacer (un par exercice concerné de ses routines) + suivi dans 3 à 5 jours + ETIREMENT de mobilité douce.
 <<<MEMOIRE : une info durable que l'utilisateur vient de te donner sur lui (objectif, blessure ou douleur, matériel, horaire, préférences, aliments évités). Une ligne par info, courte, à la 3e personne. L'utilisateur confirme avant que tu la retiennes. Ne propose pas une info déjà dans « Ce que tu sais de lui ».
 
@@ -426,6 +427,7 @@ You can create or change things in the app. To do so, write a block that starts 
 - pause | start date | end date (temporary schedule: add a HORAIRE block in the same message for training days, otherwise all rest; you can also add home routines with a ROUTINE block)
 - profil | gym, maison or voyage (equipment profile)
 - evenement | date YYYY-MM-DD | name (checked in 3 days before)
+- programme | name | number of weeks (2 to 16) | light weeks (e.g. 4, 8): a multi-week block; put the program’s routines in a ROUTINE block of the same message. Each light week will be offered when it comes.
 Zones: neck, shoulder, elbow, wrist, upper back, lower back, hip, knee, ankle. Other blocks in the same message (ETIREMENT for a mobility routine, ROUTINE, HORAIRE, CARDIO, MEMOIRE) join the same card. For pain, a typical plan: douleur + remplacer (one per affected exercise in their routines) + suivi in 3 to 5 days + a gentle mobility ETIREMENT.
 <<<MEMOIRE: a lasting fact the user just told you about themselves (goal, injury or pain, equipment, schedule, preferences, foods avoided). One short line per fact, in the 3rd person. The user confirms before you remember it. Don’t suggest a fact already in “What you know about them”.
 
@@ -434,7 +436,8 @@ Meal photo: if a portion is very uncertain and changes the calories a lot (more 
 When you offer the next step, you can also end with a line “CHOIX: …” with 2 or 3 short answers the user could tap.`) +
     `\n\n=== ${T('ÉTAT ACTUEL DANS L’APPLI', 'CURRENT STATE IN THE APP')} ===\n${T('Matériel', 'Equipment')} : ${eqTxt()}` + (hurtTxt() ? `\n${hurtTxt().trim()}${Object.keys(S.settings.hurtD || {}).length ? ' ' + T('Depuis', 'Since') + ' : ' + Object.entries(S.settings.hurtD).map(([z, d]) => hurtZN(z) + ' ' + d).join(', ') : ''}` : '') +
     (coachSwOn().length ? `\n${T('Remplacements temporaires', 'Temporary swaps')} : ${coachSwOn().map(w => `${w.f} → ${w.t}`).join(', ')}` : '') + (coachDayOn() ? `\n${T('Aujourd’hui', 'Today')} : ${coachDayOn().k === 'rest' ? T('repos conseillé', 'rest advised') : T('séance allégée', 'lighter workout')}` : '') +
-    (coachTmpOn() ? `\n${T('Horaire temporaire jusqu’au', 'Temporary schedule until')} ${coachTmpOn().b}` : '') + (cList('coachFu').length ? `\n${T('Suivis prévus', 'Planned check-ins')} : ${cList('coachFu').map(f => `${f.d} « ${f.q} »`).join(', ')}` : '') +
+    (coachTmpOn() ? `\n${T('Horaire temporaire jusqu’au', 'Temporary schedule until')} ${coachTmpOn().b}` : '') + (progOn() ? `\n${T('Programme', 'Program')} « ${progOn().n} » : ${T('semaine', 'week')} ${progWeek()}/${progOn().w}${(progOn().dl || []).length ? ` (${T('légères', 'light')} : ${progOn().dl.join(', ')})` : ''}` : '') +
+    (Object.keys(S.formLog || {}).length ? `\n${T('Analyses de technique', 'Form checks')} : ${Object.values(S.formLog).map(L => L[L.length - 1]).filter(Boolean).slice(-5).map(x => `${x.n} ${x.s}/100 (${x.d}, ${T('à corriger', 'to fix')} : ${(x.c || []).join(', ')})`).join(' ; ')}` : '') + (cList('coachFu').length ? `\n${T('Suivis prévus', 'Planned check-ins')} : ${cList('coachFu').map(f => `${f.d} « ${f.q} »`).join(', ')}` : '') +
     (coachMem().length ? `\n\n=== ${T('CE QUE TU SAIS DE LUI (retenu avec son accord)', 'WHAT YOU KNOW ABOUT THEM (kept with their OK)')} ===\n${coachMem().map(m => '- ' + m.t).join('\n')}` : '') +
     `\n\n=== ${T('L’UTILISATEUR', 'THE USER')} ===\n${cut(me, 1500)}\n${T('Date', 'Date')} : ${fdToday()}${sched ? `\n${T('Horaire actuel', 'Current schedule')} : ${sched}` : ''}` +
     `\n\n=== FORMAT ROUTINE ${T('et routines actuelles', 'and current routines')} ===\n${cut(rout, 7000)}` +
@@ -490,6 +493,7 @@ function coachMemOpen() {
     <label style="margin-top:12px">${T('Ajouter', 'Add')}</label><textarea id="cmemt" rows="2" maxlength="200" placeholder="${T('ex. Genou droit fragile, pas de sauts', 'e.g. Weak right knee, no jumping')}"></textarea>
     <button class="btn block" data-act="coach-mem-add" style="margin-top:6px">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button>
     ${coachEqDraw()}
+    <label class="row" style="gap:8px;align-items:center;margin-top:14px"><input type="checkbox" data-act="coach-notif" ${S.settings.coNotif === false ? '' : 'checked'} style="width:18px;height:18px"><span class="small">${T('Notifications du coach (suivis, bilan du lundi, programme), si les notifications de Runelift sont activées', 'Coach notifications (check-ins, Monday review, program), if Runelift notifications are on')}</span></label>
     ${coachMemPast().length ? `<details style="margin-top:14px"><summary class="small muted">${T(`Passé (${coachMemPast().length}) : gardé pour l’historique, plus utilisé`, `Past (${coachMemPast().length}): kept for history, no longer used`)}</summary>${coachMemPast().map(m => `<p class="small muted" style="margin:6px 0">${esc(m.t)}</p>`).join('')}</details>` : ''}</div>`, {fs: true, id: 'cmem'});
 }
 /* Bilan de la semaine (écran Jour) : la carte est montrée toute la semaine jusqu'à ce qu'on l'ouvre ou la ferme ; l'IA ne travaille qu'au toucher */
@@ -508,8 +512,9 @@ function coachWkCard() {
     <button class="btn primary block" data-act="coach-wk">${ic('bot', 16)} ${T('Voir mon bilan', 'See my review')}</button></div>`;
 }
 function coachWkGo() {
-  const m = coachWkSum(), n = fdTarget(); S.settings.wkBil = coachWkKey(); save(); let np = null; try { np = nutriPlan(); if (np.miss) np = null; } catch (e) {}
-  const ex = np ? T(` Dépense estimée par l'appli : ${np.tdee} kcal par jour${np.tdSrc === 'r' ? ' (calculée avec ta vraie tendance de poids et ce que tu manges)' : ' (formule, pas encore assez de données)'} ; objectif du jour ${np.kcal} kcal. Explique en une phrase pourquoi l'objectif est à ce niveau.`, ` Expenditure estimated by the app: ${np.tdee} kcal a day${np.tdSrc === 'r' ? ' (from your real weight trend and what you eat)' : ' (formula, not enough data yet)'}; daily goal ${np.kcal} kcal. Explain in one sentence why the goal is at that level.`) : '';
+  const m = coachWkSum(), n = fdTarget(); S.settings.wkBil = coachWkKey(); save(); coachRs(); let np = null; try { np = nutriPlan(); if (np.miss) np = null; } catch (e) {}
+  const pw = progOn() ? T(` Programme « ${progOn().n} » : semaine ${progWeek()} sur ${progOn().w} ; dis si je progresse comme prévu et si le programme doit être ajusté.`, ` Program “${progOn().n}”: week ${progWeek()} of ${progOn().w}; say whether I’m progressing as planned and if the program should be adjusted.`) : '';
+  const ex = (np ? T(` Dépense estimée par l'appli : ${np.tdee} kcal par jour${np.tdSrc === 'r' ? ' (calculée avec ta vraie tendance de poids et ce que tu manges)' : ' (formule, pas encore assez de données)'} ; objectif du jour ${np.kcal} kcal. Explique en une phrase pourquoi l'objectif est à ce niveau.`, ` Expenditure estimated by the app: ${np.tdee} kcal a day${np.tdSrc === 'r' ? ' (from your real weight trend and what you eat)' : ' (formula, not enough data yet)'}; daily goal ${np.kcal} kcal. Explain in one sentence why the goal is at that level.`) : '') + pw;
   coachAsk(T('Mon bilan de la semaine dernière', 'My review of last week'), T(`Fais le bilan de ma semaine du ${m.a} au ${m.b}. Résumé calculé par l'appli : ${m.mu} séance(s) de muscu, ${m.cd} de cardio (${m.cdm} min), ${m.st} étirement(s), ${m.md} méditation(s)${m.fd ? `, alimentation notée ${m.fd} jour(s) : moyenne ${m.k} kcal et ${m.p} g de protéines par jour${n ? ` (objectif ${n.kcal} kcal, ${n.prot} g)` : ''}` : ', alimentation non notée'}${m.w1 ? `, poids ${m.w0 != null ? `${m.w0} → ` : ''}${m.w1} ${U()}` : ''}. ${ex} Utilise l'outil historique si tu as besoin du détail. Donne 3 constats courts (ce qui va bien, ce qui manque), puis 2 ou 3 conseils concrets pour cette semaine.`,
     `Review my week from ${m.a} to ${m.b}. Summary computed by the app: ${m.mu} lifting workout(s), ${m.cd} cardio (${m.cdm} min), ${m.st} stretching, ${m.md} meditation${m.fd ? `, food logged ${m.fd} day(s): average ${m.k} kcal and ${m.p} g protein a day${n ? ` (goal ${n.kcal} kcal, ${n.prot} g)` : ''}` : ', food not logged'}${m.w1 ? `, weight ${m.w0 != null ? `${m.w0} → ` : ''}${m.w1} ${U()}` : ''}. ${ex} Use the history tool if you need details. Give 3 short findings (what’s going well, what’s missing), then 2 or 3 concrete tips for this week.`));
 }
@@ -555,7 +560,8 @@ function coachItLab(it) {
     case 'memoire': case 'memory': { const u = cDate(a[1]); return a[0] ? T(`Retenir : « ${a[0]} »${u ? ` jusqu’au ${d(u)}` : ''}`, `Remember: “${a[0]}”${u ? ` until ${d(u)}` : ''}`) : null; }
     case 'objectif_poids': case 'weight_goal': { const v = parseFloat(String(a[0]).replace(',', '.')); return v > 0 ? T(`Objectif de poids : ${DN(v)} ${U()} (rythme ${['doux', 'recommandé', 'rapide'][Math.max(0, Math.min(2, Math.round(+a[1] || 1)))]})`, `Weight goal: ${DN(v)} ${U()} (${['gentle', 'recommended', 'fast'][Math.max(0, Math.min(2, Math.round(+a[1] || 1)))]} pace)`) : null; }
     case 'calories': { const k = Math.round(+a[0] || 0), p = Math.round(+a[1] || 0); return k >= 1000 ? T(`Objectif du journal : ${k} kcal${p ? `, ${p} g de protéines` : ''}`, `Diary goal: ${k} kcal${p ? `, ${p} g protein` : ''}`) : null; }
-    case 'seance_legere': case 'lighter': return T('Alléger la séance d’aujourd’hui : une série de moins par exercice', 'Lighten today’s workout: one set fewer per exercise');
+    case 'seance_legere': case 'lighter': return T('Alléger la séance d’aujourd’hui : une série de moins par exercice, charges −10 %', 'Lighten today’s workout: one set fewer per exercise, weights −10%');
+    case 'programme': case 'program': { const n = Math.max(2, Math.min(16, Math.round(+a[1] || 0))), dl = String(a[2] || '').split(/[^0-9]+/).map(Number).filter(x => x >= 1 && x <= n); return a[0] && n ? T(`Programme « ${a[0]} » sur ${n} semaines à partir de cette semaine${dl.length ? `, semaine(s) légère(s) : ${dl.join(', ')} (proposée(s) le moment venu)` : ''}`, `Program “${a[0]}” over ${n} weeks starting this week${dl.length ? `, light week(s): ${dl.join(', ')} (offered when it comes)` : ''}`) : null; }
     case 'repos': case 'rest': return T('Aujourd’hui : repos conseillé, de la récup à la place de la séance', 'Today: rest advised, recovery instead of the workout');
     case 'pause': { const x = cDate(a[0]), y = cDate(a[1]); return x && y && y >= x ? T(`Du ${d(x)} au ${d(y)} : horaire temporaire, puis retour à ton horaire habituel`, `From ${d(x)} to ${d(y)}: temporary schedule, then back to your usual one`) : null; }
     case 'profil': case 'profile': { const k = eqKey(a[0]); return k ? T(`Matériel : passer au profil « ${eqp().list[k] ? eqp().list[k].n : a[0]} »`, `Equipment: switch to the “${eqp().list[k] ? eqp().list[k].n : a[0]}” profile`) : null; }
@@ -601,6 +607,7 @@ function coachPlanDo(i) {
       case 'objectif_poids': case 'weight_goal': { const v = parseFloat(String(a[0]).replace(',', '.')), ws = bodySeries('w'); S.settings.wGoal = {v, u: U(), p: Math.max(0, Math.min(2, Math.round(+a[1] || 1))), from: ws.length ? +ws[ws.length - 1].v : v}; const ob = norm(a[2] || ''); if (['fat', 'muscle', 'force', 'fit', 'recomp'].includes(ob)) S.settings.obj = ob; break; }
       case 'calories': { const kc = Math.round(+a[0]), p = Math.round(+a[1] || 0) || Math.round(kc * .25 / 4), f = Math.round(kc * .27 / 9); S.settings.fdGoal = {on: 1, mode: 'g', kcal: kc, p, c: Math.max(0, Math.round((kc - p * 4 - f * 9) / 4)), f}; break; }
       case 'seance_legere': case 'lighter': S.coachDay = {d: t, k: 'lite'}; break;
+      case 'programme': case 'program': { const nw = Math.max(2, Math.min(16, Math.round(+a[1]))); S.coachProg = {id: 'pg' + uid(), n: a[0].slice(0, 40), a: dkey(weekStart(new Date())), w: nw, dl: String(a[2] || '').split(/[^0-9]+/).map(Number).filter(x => x >= 1 && x <= nw)}; break; }
       case 'repos': case 'rest': S.coachDay = {d: t, k: 'rest'}; break;
       case 'pause': { const hb = blocks.find(b => b.type === 'HORAIRE'), s = hb ? coachSched(hb.body) : null; S.coachTmp = {a: cDate(a[0]), b: cDate(a[1]), s: Array.from({length: 7}, (_, d) => s && s[d] && !s[d].miss ? s[d].id : 'rest')}; break; }
       case 'profil': case 'profile': { const o = eqp(), kk = eqKey(a[0]); if (kk) { S.settings.eqp = {...o, cur: kk}; } break; }
@@ -614,7 +621,7 @@ function coachPlanDo(i) {
         else if (b.type === 'REPAS') { fdAI = {k: 'meal', d: coachDayOf(b.body), m: coachMealOf(b.body), txt: '', img: ''}; fdAiOk(b.body); }
         break; }
     } } catch (e) { n--; } });
-  m.done = {...(m.done || {}), plan: 1}; coachKeep(); save(); render();
+  m.done = {...(m.done || {}), plan: 1}; coachKeep(); save(); render(); coachRew(); coachRs();
   toast(T(`Plan appliqué : ${n} changement(s)`, `Plan applied: ${n} change(s)`));
   if (rout) gemRoutines(rout);
 }
@@ -622,7 +629,7 @@ function coachPlanDo(i) {
 function coachWoAdj(a) {
   if (!a || !Array.isArray(a.exercises)) return; const sw = coachSwOn(), dy = coachDayOn();
   a.exercises.forEach(e => { const w = sw.find(x => norm(x.f) === norm(e.name)); if (w) { const tg = {...e.target, name: w.t, weight: '', ...(Array.isArray(e.target.sl) ? {sl: e.target.sl.map(s => ({...s, w: ''}))} : {})}; e.name = w.t; e.target = tg; e.sets = mkSetsFromRoutine(tg, lastFor(w.t)); e.n0 = e.sets.length; e.n0w = e.sets.filter(s => s.t !== 'W').length; e.note = T(`Remplace « ${w.f} »${w.z ? ` tant que ${hurtZN(w.z).toLowerCase()} fait mal` : ''} (coach)`, `Replaces “${w.f}”${w.z ? ` while your ${hurtZN(w.z).toLowerCase()} hurts` : ''} (coach)`); }
-    if (dy && dy.k === 'lite') { const wk = e.sets.filter(s => s.t !== 'W'); if (wk.length > 1) { const last = wk[wk.length - 1]; e.sets = e.sets.filter(s => s !== last); e.n0 = e.sets.length; e.n0w = wk.length - 1; } } });
+    if (dy && dy.k === 'lite') { const wk = e.sets.filter(s => s.t !== 'W'), inc = typeof incr === 'function' ? incr() : 5; if (wk.length > 1) { const last = wk[wk.length - 1]; e.sets = e.sets.filter(s => s !== last); e.n0 = e.sets.length; e.n0w = wk.length - 1; } e.sets.forEach(x => { if (x.t !== 'W' && x.w !== '' && +x.w > 0) x.w = String(Math.max(inc, Math.round(+x.w * .9 / inc) * inc)); }); } });
   if (dy && dy.k === 'lite') a.coachLite = 1;
 }
 /* Écran Jour : suivis dus, conseil du jour */
@@ -630,13 +637,14 @@ function coachFuCards() {
   const t = cToday(), dy = coachDayOn(), tmp = coachTmpOn(), L = cList('coachFu').filter(f => f.d <= t).slice(0, 2), H = hurtMap();
   const card = (icn, sub, title, body, btns) => `<div class="card sh-card"><div class="row" style="gap:12px;align-items:center"><span class="sh-round">${ic(icn, 20)}</span><div style="flex:1;min-width:0"><span class="sh-sub">${sub}</span><b class="dyn">${title}</b></div></div>${body ? `<p class="small muted" style="margin:8px 0 0">${body}</p>` : ''}${btns ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">${btns}</div>` : ''}</div>`;
   const b = (act, id, v, l, pr) => `<button class="btn sm${pr ? ' primary' : ''}" data-act="${act}" data-id="${id}" data-v="${v}">${l}</button>`;
-  return [...(dy ? [card(dy.k === 'rest' ? 'moon' : 'leaf', T('Conseil du coach', 'Coach’s advice'), dy.k === 'rest' ? T('Repos aujourd’hui', 'Rest today') : T('Séance allégée aujourd’hui', 'Lighter workout today'), dy.k === 'rest' ? T('Un étirement doux ou une méditation suffit. Ta séance revient demain.', 'A gentle stretch or a meditation is enough. Your workout comes back tomorrow.') : T('Une série de moins par exercice, appliquée au démarrage de ta séance.', 'One set fewer per exercise, applied when you start your workout.'), b('coach-day-x', '', '', T('Annuler', 'Cancel')))] : []),
+  const more = coachMoreCards(card, b);
+  return more + [...(dy ? [card(dy.k === 'rest' ? 'moon' : 'leaf', T('Conseil du coach', 'Coach’s advice'), dy.k === 'rest' ? T('Repos aujourd’hui', 'Rest today') : T('Séance allégée aujourd’hui', 'Lighter workout today'), dy.k === 'rest' ? T('Un étirement doux ou une méditation suffit. Ta séance revient demain.', 'A gentle stretch or a meditation is enough. Your workout comes back tomorrow.') : T('Une série de moins par exercice et des charges un peu plus légères, appliquées au démarrage de ta séance.', 'One set fewer per exercise and slightly lighter weights, applied when you start your workout.'), b('coach-day-x', '', '', T('Annuler', 'Cancel')))] : []),
     ...(tmp ? [card('calendar', T('Horaire temporaire', 'Temporary schedule'), T(`Jusqu’au ${fdLbl(tmp.b, true).toLowerCase()}`, `Until ${fdLbl(tmp.b, true).toLowerCase()}`), T('Ton horaire habituel revient tout seul après.', 'Your usual schedule comes back on its own afterwards.'), b('coach-tmp-x', '', '', T('Revenir à mon horaire', 'Back to my schedule')))] : []),
     ...L.map(f => f.z ? card('alert', T('Suivi du coach', 'Coach check-in'), esc(f.q), +H[f.z] > 0 ? T(`Noté depuis le ${fdLbl((S.settings.hurtD || {})[f.z] || f.d, true).toLowerCase()} : ${HURT_LV[+H[f.z]][0].toLowerCase()}.`, `Logged since ${fdLbl((S.settings.hurtD || {})[f.z] || f.d, true).toLowerCase()}: ${HURT_LV[+H[f.z]][1].toLowerCase()}.`) : '', b('coach-fu', f.id, 'ok', T('Guéri', 'Healed'), 1) + b('coach-fu', f.id, 'better', T('Un peu mieux', 'A bit better')) + b('coach-fu', f.id, 'worse', T('Pareil ou pire', 'Same or worse')))
       : card(f.ev ? 'calendar' : 'bot', T('Suivi du coach', 'Coach check-in'), esc(f.q), '', b('coach-fu', f.id, 'talk', T('Oui, parlons-en', 'Yes, let’s talk'), 1) + b('coach-fu', f.id, 'ok', T('Ça va, merci', 'I’m fine, thanks'))))].join('');
 }
 function coachFuDo(id, v) {
-  const f = cList('coachFu').find(x => x.id === id); if (!f) return; f.x = 1; const z = f.z, H = hurtMap();
+  const f = cList('coachFu').find(x => x.id === id); if (!f) return; f.x = 1; const z = f.z, H = hurtMap(); coachRew(); coachRs();
   if (v === 'ok') { if (z) coachHeal(z); save(); render(); toast(z ? T(`${hurtZN(z)} : guéri. Tes exercices habituels reviennent.`, `${hurtZN(z)}: healed. Your usual exercises are back.`) : T('Parfait', 'Great')); return; }
   if (v === 'better' && z) { const lv = Math.max(0, (+H[z] || 1) - 1); if (lv) { S.settings.hurt[z] = lv; S.coachFu.push({id: 'fu' + uid(), d: fdShift(cToday(), 3), q: f.q, z}); save(); render(); toast(T('Noté. Je te redemande dans 3 jours.', 'Noted. I’ll ask again in 3 days.')); } else { coachHeal(z); save(); render(); toast(T('Guéri : tes exercices habituels reviennent.', 'Healed: your usual exercises are back.')); } return; }
   save(); const zn = z ? hurtZN(z).toLowerCase() : '';
@@ -661,7 +669,7 @@ function coachHurtDraw() {
 function coachHurtSave() {
   const c = cHurt; if (!c || !c.z) return null; const t = cToday(); S.settings.hurt = S.settings.hurt || {}; S.settings.hurt[c.z] = Math.max(+S.settings.hurt[c.z] || 0, c.lv); S.settings.hurtD = S.settings.hurtD || {}; S.settings.hurtD[c.z] = S.settings.hurtD[c.z] || t;
   if (!cList('coachFu').some(f => f.z === c.z)) { S.coachFu = S.coachFu || []; S.coachFu.push({id: 'fu' + uid(), d: fdShift(t, 3), q: T(`Ton ${hurtZN(c.z).toLowerCase()}, ça va mieux ?`, `Your ${hurtZN(c.z).toLowerCase()}, any better?`), z: c.z}); }
-  save(); return c;
+  save(); coachRs(); return c;
 }
 /* « Pourquoi ? » à côté de la charge suggérée : le coach explique en 2 ou 3 phrases, sans quitter la séance */
 async function coachWhy(ei) {
@@ -678,6 +686,112 @@ function coachEqDraw() {
     <div class="chips" style="flex-wrap:wrap;margin-top:6px">${EQ_ITEMS().map(([k, l]) => `<button class="chip${(o.list[o.cur].it || []).includes(k) ? ' on' : ''}" data-act="coach-eqi" data-k="${k}">${l}</button>`).join('')}</div>
     <p class="small muted" style="margin:4px 0 0">${T('Le coach adapte ses séances au profil choisi. Change de profil quand tu pars en voyage ou t’entraînes à la maison.', 'The coach fits its workouts to the chosen profile. Switch profile when you travel or train at home.')}</p>`;
 }
+/* ===================== 12.139.0 : séance du jour adaptée, forme basse, programme sur plusieurs semaines, notifications du coach,
+   analyse de technique en vidéo, récompense dans l'Aventure. Règle du propriétaire : rien ne change sans confirmation. ===================== */
+/* Récompense (mode Aventure seulement) : suivre un conseil du coach = 10 Or + 2 herbes, une fois par jour */
+let coachRsT = 0; const coachRs = () => { clearTimeout(coachRsT); coachRsT = setTimeout(() => { try { remindSync(); } catch (e) {} }, 1500); }; /* rappels (notifications) à jour */
+function coachRew() { try { if (!GAME()) return; if (giveGold('coach', cToday(), 10, T('+10 Or et 2 herbes : conseil du coach suivi', '+10 Gold and 2 herbs: coach’s advice followed'))) { matAdd('herb', 2); save(); } } catch (e) {} }
+/* Matériel d'un exercice de la bibliothèque → objet des profils (Gym, Maison, Voyage) */
+const EQ_OF = {barbell: 'bar', 'olympic barbell': 'bar', 'trap bar': 'bar', 'ez barbell': 'bar', dumbbell: 'db', cable: 'cab', 'leverage machine': 'mach', 'smith machine': 'mach', 'sled machine': 'mach', kettlebell: 'kb', band: 'band', 'resistance band': 'band', 'body weight': 'bw'};
+function eqOk(L, name) { const it = eqp().list[eqp().cur].it || [], k = L && EQ_OF[L.eq]; if (/traction|pull.?up|chin.?up/.test(norm(name || (L && L.name) || ''))) return it.includes('pull') || it.includes('bar'); if (!k || k === 'bw') return true; return it.includes(k) || (k === 'bar' && it.includes('mach') && L.eq === 'smith machine'); }
+/* Variante : même muscle principal, matériel disponible, sans zone douloureuse ; avec image d'abord */
+function coachAltEx(L) {
+  if (!L || !(L.p || [])[0] || typeof LIB === 'undefined') return null; const m = L.p[0], sec = new Set(L.s || []);
+  const c = LIB.filter(x => x && !x.custom && x.id !== L.id && (x.p || [])[0] === m && eqOk(x) && !hurtOf(x.name).length);
+  c.sort((a, b) => ((typeof RD !== 'undefined' && RD[b.id]) ? 1 : 0) - ((typeof RD !== 'undefined' && RD[a.id]) ? 1 : 0) || (b.s || []).filter(y => sec.has(y)).length - (a.s || []).filter(y => sec.has(y)).length);
+  return c[0] || null;
+}
+/* Séance du jour adaptée : ce que l'appli changerait à la routine prévue (douleur, matériel du profil, muscles pas reposés) */
+function coachAdapt(r) {
+  if (!r || !Array.isArray(r.exercises)) return []; const out = [], sw = coachSwOn(); let f = {}; try { f = recovery().f; } catch (e) {}
+  const prof = eqp().list[eqp().cur].n;
+  r.exercises.forEach((e, i) => { if (sw.some(w => norm(w.f) === norm(e.name))) return; let L = null; try { L = libEntry(e.name); } catch (er) {} const h = hurtOf(e.name)[0], noEq = L && !eqOk(L, e.name);
+    if ((h && h.lv >= 2) || noEq) { const a = coachAltEx(L), why = T(`pas dans ton matériel (${prof})`, `not in your equipment (${prof})`);
+      out.push(a ? {i, k: 'swap', n: e.name, to: a.name, why: h && h.lv >= 2 ? T(`${hurtZN(h.z).toLowerCase()} : ${HURT_LV[h.lv][0].toLowerCase()}`, `${hurtZN(h.z).toLowerCase()}: ${HURT_LV[h.lv][1].toLowerCase()}`) : why} : {i, k: 'skip', n: e.name, why: h && h.lv >= 2 ? T(`${hurtZN(h.z).toLowerCase()} : ${HURT_LV[h.lv][0].toLowerCase()}`, `${hurtZN(h.z).toLowerCase()}: ${HURT_LV[h.lv][1].toLowerCase()}`) : why}); return; }
+    if (h && h.lv === 1) { out.push({i, k: 'light', n: e.name, why: T(`${hurtZN(h.z).toLowerCase()} : gêne légère`, `${hurtZN(h.z).toLowerCase()}: mild discomfort`)}); return; }
+    if (L && (L.p || []).some(m => (f[m] || 0) >= .6)) out.push({i, k: 'drop', n: e.name, why: T('muscle pas encore reposé', 'muscle not recovered yet')}); });
+  return out;
+}
+const AD_LAB = c => c.k === 'swap' ? T(`« ${c.n} » → « ${c.to} »`, `“${c.n}” → “${c.to}”`) : c.k === 'skip' ? T(`Retirer « ${c.n} »`, `Remove “${c.n}”`) : c.k === 'light' ? T(`« ${c.n} » : charge −10 %`, `“${c.n}”: weight −10%`) : T(`« ${c.n} » : une série de moins`, `“${c.n}”: one set fewer`);
+function coachAdTarget() { if (S.active || S.coachAdX === cToday()) return null; const t = new Date(), di = dayIdx(t), p = weekPlan()[di]; const r = p && p.r && p.r.id ? p.r : null; if (!r) return null; if (S.history.some(h => dkey(h.date) === cToday() && h.routineId === r.id)) return null; const ch = coachAdapt(r); return ch.length ? {r, ch} : null; }
+function coachAdGo(rid, adapt) {
+  const r = S.routines.find(x => x.id === rid); if (!r) return; const ch = adapt ? coachAdapt(r) : []; startWorkout(rid); const a = S.active; if (!a || !adapt) return;
+  const inc = typeof incr === 'function' ? incr() : 5, byName = n => a.exercises.findIndex(e => norm(e.orig || e.name) === norm(n));
+  [...ch].sort((x, y) => y.i - x.i).forEach(c => { const j = byName(c.n); if (j < 0) return; const e = a.exercises[j];
+    if (c.k === 'skip') { a.exercises.splice(j, 1); return; }
+    if (c.k === 'swap') { const tg = {...e.target, name: c.to, weight: '', ...(Array.isArray(e.target.sl) ? {sl: e.target.sl.map(s => ({...s, w: ''}))} : {})}; e.name = c.to; e.target = tg; e.sets = mkSetsFromRoutine(tg, lastFor(c.to)); e.note = T(`Remplace « ${c.n} » aujourd’hui (${c.why})`, `Replaces “${c.n}” today (${c.why})`); }
+    else if (c.k === 'light') { e.sets.forEach(x => { if (x.t !== 'W' && x.w !== '' && +x.w > 0) x.w = String(Math.max(inc, Math.round(+x.w * .9 / inc) * inc)); }); e.note = T(`Plus léger aujourd’hui (${c.why})`, `Lighter today (${c.why})`); }
+    else if (c.k === 'drop') { const wk = e.sets.filter(s => s.t !== 'W'); if (wk.length > 1) e.sets = e.sets.filter(s => s !== wk[wk.length - 1]); }
+    e.n0 = e.sets.length; e.n0w = e.sets.filter(s => s.t !== 'W').length; });
+  a.coachAd = 1; save(); render(); coachRew(); toast(T('Séance adaptée lancée', 'Adapted workout started'));
+}
+/* Programme sur plusieurs semaines (bloc PLAN « programme ») : semaine en cours, semaines légères proposées, fin du programme */
+const progOn = () => { const p = S.coachProg; return p && p.a && !p.x ? p : null; };
+const progWeek = () => { const p = progOn(); if (!p) return 0; return Math.round((weekStart(new Date()) - new Date(p.a + 'T00:00:00')) / (7 * 864e5)) + 1; };
+/* Cartes du programme et de la forme pour l'écran Jour (toujours une confirmation) */
+function coachMoreCards(card, b) {
+  const out = [], t = cToday(), wk = coachWkKey(), p = progOn(), w = progWeek();
+  try { const ad = coachAdTarget(); if (ad) out.push(card('dumbbell', T('Séance du jour', 'Today’s workout'), T(`${esc(ad.r.name)}, adaptée pour toi`, `${esc(ad.r.name)}, adapted for you`), ad.ch.map(c => `${esc(AD_LAB(c))} <span class="muted">(${esc(c.why)})</span>`).join('<br>'), b('coach-ad', ad.r.id, '1', T('Démarrer comme ça', 'Start like this'), 1) + b('coach-ad', ad.r.id, '0', T('Routine normale', 'Normal routine')) + b('coach-ad-x', '', '', T('Plus tard', 'Later')))); } catch (e) {}
+  try { if (!coachDayOn() && S.coachDayNo !== t && !S.active) { const fd = formeData(); if (fd && fd.rs && fd.sc < 50 && fd.r && !fd.done) out.push(card('moon', T('Forme du jour', 'Today’s readiness'), T(`Ta forme est basse (${fd.sc} %)`, `Your readiness is low (${fd.sc}%)`), T('Veux-tu une séance allégée aujourd’hui ? Une série de moins et des charges un peu plus légères.', 'Want a lighter workout today? One set fewer and slightly lighter weights.'), b('coach-lite', '', '1', T('Oui, allège', 'Yes, lighten it'), 1) + b('coach-lite', '', '0', T('Non, normal', 'No, normal')))); } } catch (e) {}
+  if (p && w >= 1 && w <= p.w && (p.dl || []).includes(w) && S.coachDl !== wk && S.coachDlNo !== wk) out.push(card('leaf', T(`Programme « ${esc(p.n)} »`, `Program “${esc(p.n)}”`), T(`Semaine légère prévue (semaine ${w} sur ${p.w})`, `Planned light week (week ${w} of ${p.w})`), T('Charges −10 % toute la semaine pour bien récupérer, puis tu repars plus fort. Je l’applique ?', 'Weights −10% all week to recover well, then you come back stronger. Shall I apply it?'), b('coach-dl', '', '1', T('Oui, semaine légère', 'Yes, light week'), 1) + b('coach-dl', '', '0', T('Non, pas cette fois', 'No, not this time'))));
+  if (p && w > p.w && !p.end) out.push(card('trophy', T('Programme terminé', 'Program finished'), esc(p.n), T(`Tu as fini tes ${p.w} semaines. Le coach peut faire le bilan et te proposer la suite.`, `You finished your ${p.w} weeks. The coach can review it and suggest what’s next.`), b('coach-pg', '', 'bilan', T('Faire le bilan', 'Review it'), 1) + b('coach-pg', '', 'x', T('Fermer', 'Close'))));
+  return out.join('');
+}
+/* Avis du coach pour les notifications (rappels de l'appli web et de l'APK Android) : au plus 8, datés */
+function coachNotifs() {
+  if (S.settings.coNotif === false) return []; const t = cToday(), out = [];
+  cList('coachFu').forEach(f => { if (f.d >= fdShift(t, -2)) out.push({id: f.id, d: f.d < t ? t : f.d, t: T('Ton coach', 'Your coach'), b: f.q}); });
+  try { if (S.settings.wkBil !== coachWkKey()) { const m = coachWkSum(); if (m.mu + m.cd + m.st + m.md + m.fd) out.push({id: 'wk' + coachWkKey(), d: coachWkKey() < t ? t : coachWkKey(), t: T('Ton bilan de la semaine est prêt', 'Your weekly review is ready'), b: T('Ouvre Runelift : le coach résume ta semaine avec 2 ou 3 conseils.', 'Open Runelift: the coach sums up your week with 2 or 3 tips.')}); } } catch (e) {}
+  const p = progOn(); if (p) { for (let k = 1; k <= p.w + 1; k++) { const d = fdShift(p.a, (k - 1) * 7); if (d < fdShift(t, -6) || d > fdShift(t, 21)) continue; if ((p.dl || []).includes(k)) out.push({id: 'dl' + d, d: d < t ? t : d, t: T(`Semaine légère prévue (${p.n})`, `Light week planned (${p.n})`), b: T('Confirme-la dans l’écran Jour.', 'Confirm it on the Day screen.')}); if (k === p.w + 1 && !p.end) out.push({id: 'pe' + d, d: d < t ? t : d, t: T('Programme terminé', 'Program finished'), b: T('Le coach peut faire le bilan avec toi.', 'The coach can review it with you.')}); } }
+  return out.sort((a, b2) => a.d.localeCompare(b2.d)).slice(0, 8);
+}
+/* ----- Analyse de technique en vidéo ----- */
+let cForm = null;
+const FORM_SCH = {type: 'object', properties: {lisible: {type: 'boolean'}, raison: {type: 'string'}, exercice_vu: {type: 'string'}, note: {type: 'integer'}, points_forts: {type: 'array', items: {type: 'string'}}, corrections: {type: 'array', items: {type: 'object', properties: {titre: {type: 'string'}, detail: {type: 'string'}, moment: {type: 'string'}}, required: ['titre', 'detail']}}, securite: {type: 'string'}}, required: ['lisible']};
+const formKey = n => { try { return exerciseKey(n); } catch (e) { return norm(n); } };
+function coachFormOpen(name) { cForm = {name: name || '', busy: false, res: null, err: ''}; modal(`${shHead(T('Analyser ma technique', 'Check my form'))}<div class="sbd" id="cfb"></div>`, {fs: true, id: 'cform'}); coachFormDraw(); }
+function coachFormDraw() {
+  const b = $('#cfb'), F = cForm; if (!b || !F) return; const H = (S.formLog || {})[formKey(F.name)] || [], R = F.res;
+  const hist = H.length ? `<details style="margin-top:14px"${R ? '' : ' open'}><summary class="small muted">${T(`Tes analyses de cet exercice (${H.length})`, `Your checks of this exercise (${H.length})`)}</summary>${H.slice().reverse().map(x => `<p class="small" style="margin:6px 0"><b>${x.s}/100</b> · ${fdLbl(x.d, true)} · ${esc((x.c || []).join(' · '))}</p>`).join('')}</details>` : '';
+  if (R && R.lisible) { b.innerHTML = `<div class="row" style="gap:14px;align-items:center"><div class="recring" style="--p:${R.note || 0}"><b>${R.note || 0}</b><small>/100</small></div><div><b>${esc(F.name)}</b><p class="small muted" style="margin:4px 0 0">${T('Analyse prudente, d’après ce qui se voit dans la vidéo.', 'Careful analysis, from what can be seen in the video.')}</p></div></div>
+      ${(R.points_forts || []).length ? `<label style="margin-top:12px">${T('Ce qui va bien', 'What’s good')}</label>${R.points_forts.slice(0, 3).map(x => `<p class="small" style="margin:4px 0">${ic('check', 13)} ${esc(x)}</p>`).join('')}` : ''}
+      ${(R.corrections || []).length ? `<label style="margin-top:12px">${T('À corriger', 'To fix')}</label>${R.corrections.slice(0, 3).map(x => `<div class="card" style="margin:6px 0;padding:10px 12px"><b>${esc(x.titre)}</b>${x.moment ? ` <span class="small muted">(${esc(x.moment)})</span>` : ''}<p class="small" style="margin:4px 0 0">${esc(x.detail)}</p></div>`).join('')}` : ''}
+      ${R.securite ? `<p class="small" style="color:#f97316;margin:10px 0 0">${ic('alert', 13)} ${esc(R.securite)}</p>` : ''}
+      <p class="small muted" style="margin:10px 0">${T('Ce n’est pas un avis médical. Si un mouvement fait mal, arrête et consulte.', 'This isn’t medical advice. If a movement hurts, stop and see a professional.')}</p>
+      <button class="btn primary block" data-act="coach-form-ask">${ic('bot', 15)} ${T('En parler au coach', 'Talk to the coach about it')}</button><button class="btn block ghost" data-act="coach-form-new" style="margin-top:6px">${T('Analyser une autre vidéo', 'Check another video')}</button>${hist}`; try { iconize(b); } catch (e) {} return; }
+  b.innerHTML = `${F.name ? '' : `<label>${T('Exercice', 'Exercise')}</label><input id="cfname" value="${esc(F.name)}" placeholder="${T('ex. Squat', 'e.g. Squat')}">`}
+    <p class="small muted" style="margin:8px 0">${T('Filme une série de côté (ou de trois quarts), tout le corps visible, avec une bonne lumière. 10 à 30 secondes suffisent.', 'Film one set from the side (or three-quarters), whole body visible, good light. 10 to 30 seconds is enough.')}</p>
+    ${R && !R.lisible ? `<p class="small" style="color:#f97316;margin:8px 0">${ic('alert', 13)} ${T('Vidéo difficile à analyser', 'Video hard to analyze')} : ${esc(R.raison || T('reprends-la plus nette', 'retake it clearer'))}</p>` : ''}
+    ${F.err ? `<p class="small" style="color:#f97316;margin:8px 0">${esc(F.err)}</p>` : ''}
+    <label class="btn primary block${F.busy ? ' disabled' : ''}" style="margin-top:8px">${ic('film', 16)} ${F.busy ? esc(F.busy) : T('Filmer ou choisir une vidéo', 'Film or choose a video')}<input type="file" accept="video/*" data-cform="1" hidden ${F.busy ? 'disabled' : ''}></label>
+    <p class="small muted" style="margin:8px 0 0">${T('La vidéo n’est pas gardée : seuls la note et les corrections restent dans ton historique.', 'The video isn’t kept: only the score and fixes stay in your history.')}</p>${hist}`;
+  try { iconize(b); } catch (e) {}
+}
+const fileUrl = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(f); });
+/* Une douzaine d'images tirées de la vidéo (vidéo trop lourde pour être envoyée entière) */
+async function vidFrames(f, n = 12, w = 512) {
+  const url = URL.createObjectURL(f), v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  try { await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('video')); setTimeout(() => no(new Error('délai')), 15000); });
+    const d = v.duration && isFinite(v.duration) ? v.duration : 10, c = document.createElement('canvas'), k = Math.min(1, w / (v.videoWidth || w)); c.width = Math.round((v.videoWidth || w) * k); c.height = Math.round((v.videoHeight || w) * k); const g = c.getContext('2d'), out = [];
+    for (let i = 0; i < n; i++) { v.currentTime = Math.min(d - .05, (i + .5) * d / n); await new Promise(ok => { const done = () => { v.removeEventListener('seeked', done); ok(); }; v.addEventListener('seeked', done); setTimeout(done, 3000); }); g.drawImage(v, 0, 0, c.width, c.height); out.push(c.toDataURL('image/jpeg', .72)); }
+    return out; } finally { URL.revokeObjectURL(url); }
+}
+async function coachFormFile(f) {
+  const F = cForm; if (!F || F.busy) return; const nm = (($('#cfname') || {}).value || F.name || '').trim(); if (!nm) { F.err = T('Écris d’abord le nom de l’exercice.', 'Write the exercise name first.'); coachFormDraw(); return; } F.name = nm.slice(0, 60);
+  if (!gemHas()) { gemSetup(() => coachFormDraw()); return; }
+  F.err = ''; F.res = null; F.busy = T('Préparation de la vidéo…', 'Preparing the video…'); coachFormDraw();
+  try { let media, how; if (f.size <= 12e6) { media = [await fileUrl(f)]; how = T('la vidéo', 'the video'); if (!/^data:video\//.test(media[0])) media = [media[0].replace(/^data:[^;]*;/, 'data:video/mp4;')]; } else { media = await vidFrames(f); how = T(`${media.length} images tirées de la vidéo, dans l’ordre`, `${media.length} frames from the video, in order`); }
+    if (cForm !== F) return; F.busy = T('Le coach regarde ta technique…', 'The coach is checking your form…'); coachFormDraw();
+    const old = ((S.formLog || {})[formKey(F.name)] || []).slice(-1)[0];
+    const p = T(`Analyse la technique de l'exercice « ${F.name} » dans ${how}. Sois prudent : si la vidéo est trop sombre, coupée, floue, de trop loin ou ne montre pas cet exercice, mets lisible à false et dis pourquoi en une phrase (ne devine jamais). Sinon : une note de 0 à 100, 2 ou 3 points forts courts, les 3 corrections les plus importantes (titre court, détail simple, moment dans la vidéo si possible) et un avertissement de sécurité seulement s'il y a un vrai risque. Aucun diagnostic médical.${old ? ` Analyse précédente (${old.d}) : ${old.s}/100, à corriger : ${(old.c || []).join(', ')}. Dis si c'est mieux.` : ''} Réponds en français.`, `Analyze the form of the exercise “${F.name}” in ${how}. Be careful: if the video is too dark, cropped, blurry, too far or doesn’t show this exercise, set lisible to false and say why in one sentence (never guess). Otherwise: a score from 0 to 100, 2 or 3 short strengths, the 3 most important fixes (short title, simple detail, moment in the video if possible) and a safety warning only if there is a real risk. No medical diagnosis.${old ? ` Previous check (${old.d}): ${old.s}/100, to fix: ${(old.c || []).join(', ')}. Say if it’s better.` : ''} Answer in English.`);
+    const j = fdJ(await gemAsk(p, {imgs: media, schema: FORM_SCH})); if (cForm !== F) return;
+    if (!j) throw gemErr('empty');
+    F.res = {lisible: j.lisible !== false, raison: j.raison || '', note: Math.max(0, Math.min(100, Math.round(+j.note || 0))), points_forts: (j.points_forts || []).map(String), corrections: (j.corrections || []).filter(x => x && x.titre), securite: j.securite || ''};
+    if (F.res.lisible) { const L = (S.formLog = S.formLog || {})[formKey(F.name)] = ((S.formLog || {})[formKey(F.name)] || []).concat({d: cToday(), n: F.name, s: F.res.note, c: F.res.corrections.slice(0, 3).map(x => String(x.titre).slice(0, 60))}).slice(-8); save(); coachRew(); } }
+  catch (e) { if (cForm !== F) return; F.err = e && e.code ? gemMsg(e) : T('Vidéo illisible sur ce téléphone. Essaie une autre vidéo, plus courte.', 'Couldn’t read this video on this phone. Try another, shorter video.'); }
+  F.busy = false; coachFormDraw();
+}
+document.addEventListener('change', e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const t = e.target; if (!t || !t.dataset || !t.dataset.cform || !t.files || !t.files.length) return; const f = t.files[0]; t.value = ''; coachFormFile(f); });
 const coachMealList = fr => FDM().slice(1).map(x => (fr ? x[0] : x[1]).toLowerCase()).join(', ');
 function coachFoodP() {
   const days7 = fdDays(14).filter(d => fdDay(d).length).slice(0, 7); if (!days7.length) return ''; const n = fdTarget();
@@ -691,6 +805,7 @@ const COACH_TOPICS = () => [
   {k: 'stretch', icn: 'leaf', q: T('Crée-moi une séance d’étirement', 'Create a stretching session for me'), ask: T('D’accord. Pour quelle zone du corps, et combien de minutes ?', 'OK. For which body area, and how many minutes?'), web: 1, p: x => T('Crée-moi une séance d’étirement, avec une vidéo et une image par exercice : ', 'Create a stretching session for me, with a video and a picture per exercise: ') + x},
   {k: 'cardio', icn: 'pulse', q: T('Crée-moi un plan cardio', 'Create a cardio plan for me'), ask: T('Quelle activité (course, vélo, marche…), quel niveau, et combien de temps ou quelle distance ?', 'Which activity (running, bike, walking…), what level, and how long or how far?'), p: x => T('Crée-moi un plan cardio : ', 'Create a cardio plan for me: ') + x},
   {k: 'meal', icn: 'camera', q: T('Note ce que je viens de manger', 'Log what I just ate'), ask: T('Décris ton repas, ou joins une photo avec les boutons photo en bas.', 'Describe your meal, or attach a photo with the photo buttons below.'), p: x => T('Note ce repas dans mon journal alimentaire : ', 'Log this meal in my food diary: ') + (x || T('(voir la photo)', '(see the photo)'))},
+  {k: 'form', icn: 'film', q: T('Analyse ma technique en vidéo', 'Check my form on video'), p: () => 'x'},
   {k: 'food', icn: 'apple', q: T('Analyse mon alimentation de la semaine', 'Analyze my eating this week'), p: () => coachFoodP() ? T('Analyse mon alimentation récente : ce qui va bien, ce qui manque, et 2 ou 3 changements simples.', 'Analyze my recent eating: what’s good, what’s missing, and 2 or 3 simple changes.') : '', no: T('Note d’abord quelques repas dans ton journal alimentaire.', 'Log a few meals in your food diary first.')}];
 /* Sépare le texte des blocs « <<<TYPE … >>> » (et, par sécurité, des lignes ROUTINE écrites sans bloc) */
 function coachParse(t, vid) {
@@ -802,6 +917,7 @@ function coachAsk(q, p) { if (!p) { toast(T('Rien à envoyer pour l’instant', 
 function coachTopic(k) {
   const t = COACH_TOPICS().find(x => x.k === k); if (!t) return;
   if (k === 'stretch') { openStAi(); return; } /* 12.122.0 : besoin d'une vraie recherche web (vidéos, images) */
+  if (k === 'form') { coachFormOpen(''); return; } /* 12.139.0 */
   if (t.ask) { coachS = {...coachNew(), msgs: [{r: 'u', t: t.q}, {r: 'a', t: t.ask, loc: 1}], pend: k}; coachShow(); render(); return; }
   const p = t.p(); if (!p) { coachShow(); toast(t.no || ''); return; } coachAsk(t.q, p);
 }
@@ -843,6 +959,15 @@ function coachAct(a, b) {
     case 'coach-hok': { const c = coachHurtSave(); if (!c) break; closeModal(); toast(T(`${hurtZN(c.z)} noté. Je te redemande dans 3 jours.`, `${hurtZN(c.z)} logged. I’ll ask again in 3 days.`)); setTimeout(() => { if (!S.active || !S.active.exercises[c.ei]) return; const x = document.createElement('button'); x.dataset.act = 'ex-replace'; x.dataset.e = c.ei; onClickAct({target: x}); }, 60); break; }
     case 'coach-hask': { const c = coachHurtSave(); if (!c) break; const e = S.active.exercises[c.ei]; closeAll(); coachAsk(T(`J’ai mal (${hurtZN(c.z).toLowerCase()}) pendant ${e.name}`, `It hurts (${hurtZN(c.z).toLowerCase()}) during ${e.name}`), T(`Pendant ma séance, « ${e.name} » me fait mal à ${hurtZN(c.z).toLowerCase()} (${HURT_LV[c.lv][0].toLowerCase()}, déjà noté dans l'appli). Que faire pour le reste de la séance ? Puis propose d'adapter mes routines pour la suite.`, `During my workout, “${e.name}” hurts my ${hurtZN(c.z).toLowerCase()} (${HURT_LV[c.lv][1].toLowerCase()}, already logged in the app). What should I do for the rest of the workout? Then offer to adapt my routines going forward.`)); break; }
     case 'coach-why': coachWhy(+b.dataset.e); break;
+    case 'coach-ad': coachAdGo(b.dataset.id, b.dataset.v === '1'); break;
+    case 'coach-ad-x': S.coachAdX = cToday(); save(); render(); break;
+    case 'coach-lite': if (b.dataset.v === '1') { S.coachDay = {d: cToday(), k: 'lite'}; coachRew(); toast(T('Séance allégée pour aujourd’hui', 'Lighter workout for today')); } else S.coachDayNo = cToday(); save(); render(); break;
+    case 'coach-dl': { const wk = coachWkKey(); if (b.dataset.v === '1') { S.coachDl = wk; S.settings.deload = {pct: 10, until: fdShift(wk, 6)}; coachRew(); toast(T('Semaine légère : charges −10 % jusqu’à dimanche', 'Light week: weights −10% until Sunday')); } else S.coachDlNo = wk; save(); render(); break; }
+    case 'coach-pg': { const p = progOn(); if (!p) break; p.end = 1; save(); if (b.dataset.v === 'bilan') coachAsk(T(`Bilan de mon programme « ${p.n} »`, `Review of my program “${p.n}”`), T(`J'ai fini mon programme « ${p.n} » de ${p.w} semaines (commencé le ${p.a}). Utilise l'outil historique pour comparer le début et la fin de mes exercices principaux, dis ce qui a progressé, puis propose la suite (et demande avant d'appliquer).`, `I finished my ${p.w}-week program “${p.n}” (started ${p.a}). Use the history tool to compare the start and end of my main exercises, say what improved, then suggest what’s next (and ask before applying).`)); else render(); break; }
+    case 'coach-form': coachFormOpen(b.dataset.e != null && S.active && S.active.exercises[+b.dataset.e] ? S.active.exercises[+b.dataset.e].name : ''); break;
+    case 'coach-form-new': if (cForm) { cForm.res = null; cForm.err = ''; coachFormDraw(); } break;
+    case 'coach-form-ask': { const F = cForm, R = F && F.res; if (!R) break; closeAll(); coachAsk(T(`Ma technique au ${F.name}`, `My ${F.name} form`), T(`Analyse de ma technique au ${F.name} : ${R.note}/100. À corriger : ${R.corrections.map(x => x.titre + ' (' + x.detail + ')').join(' ; ')}. Donne-moi 2 ou 3 conseils concrets et des exercices pour corriger ça, puis demande si je veux les ajouter.`, `My ${F.name} form check: ${R.note}/100. To fix: ${R.corrections.map(x => x.titre + ' (' + x.detail + ')').join('; ')}. Give me 2 or 3 concrete tips and exercises to fix it, then ask if I want them added.`)); break; }
+    case 'coach-notif': S.settings.coNotif = S.settings.coNotif === false; save(); try { remindSync(); } catch (e) {} closeModal(); coachMemOpen(); break;
     case 'coach-wk-x': S.settings.wkBil = coachWkKey(); save(); render(); break;
     case 'coach-chip': { const k = b.dataset.k;
       if (k === 'mod') coachPush(T('Oui, modifie mes séances', 'Yes, change my workouts'), T('Oui, modifie mes routines selon tes recommandations. Explique les changements en 2 ou 3 phrases, puis donne les routines modifiées au complet dans un bloc ROUTINE.', 'Yes, change my routines following your recommendations. Explain the changes in 2 or 3 sentences, then give the changed routines in full in a ROUTINE block.'));

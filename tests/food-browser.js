@@ -314,7 +314,7 @@ async function main() {
       await page.evaluate(() => { closeAll(); localStorage.removeItem('rl-coach'); coachS = coachNew(); });
       await tap(page, 'nav [data-tab="coach"]');
       assert.equal(await page.evaluate(() => stack.length === 1 && stack[0].v), 'coach', 'onglet Coach en bas');
-      assert.equal(await page.locator('[data-act="coach-topic"]').count(), 7, 'questions proposées en clair');
+      assert.equal(await page.locator('[data-act="coach-topic"]').count(), 8, 'questions proposées en clair');
       await tap(page, '[data-act="coach-topic"][data-k="fresh"]');
       assert.match(await page.locator('.cbu').first().textContent(), /programme|program/i);
       assert.equal(gem.calls.length, 0, 'la question de précision est posée sans appel');
@@ -506,6 +506,49 @@ async function main() {
       /* synchro : un remplacement fini ne revient pas d'un autre appareil */
       assert.equal(await page.evaluate(() => { const B = {coachSw: [{id: 'w1', f: 'a', t: 'b', x: 1}]}; mergeData(B, {coachSw: [{id: 'w1', f: 'a', t: 'b'}]}); return B.coachSw[0].x; }), 1);
       await page.evaluate(() => { delete S.coachDay; delete S.coachTmp; S.coachFu = []; S.coachMem = []; S.settings.hurt = {}; delete S.settings.eqp; delete S.settings.wGoal; delete S.settings.fdGoal; S.settings.obj = 'muscle'; });
+      /* 12.139 : séance du jour adaptée (sur confirmation), forme basse, programme et semaine légère, notifications, analyse de technique, récompense */
+      await page.evaluate(() => { delete S.coachDay; delete S.coachTmp; S.coachFu = []; S.coachSw = []; S.settings.hurt = {shoulder: 2}; S.settings.eqp = {cur: 'home', list: {gym: {n: 'Gym', it: ['bar', 'db', 'mach', 'cab', 'bench', 'pull']}, home: {n: 'Maison', it: ['db', 'bw']}}};
+        S.routines = [{id: 'rA', name: 'Push A', exercises: [{name: 'Barbell Bench Press', sets: 3, reps: '8-10', weight: 185}, {name: 'Dumbbell Lateral Raise', sets: 3, reps: '12-15', weight: 20}, {name: 'Push-Up', sets: 3, reps: '10-15', weight: ''}]}];
+        S.schedule = Array(7).fill('rA'); if (S.cycle) S.cycle.on = false; delete S.coachAdX; S.history = S.history.filter(h => !(dkey(h.date) === fdToday() && h.routineId === 'rA')); delete S.active; });
+      const adp = await page.evaluate(() => coachAdapt(S.routines[0]).map(c => [c.n, c.k, !!c.to]));
+      assert.deepEqual(adp.map(x => x[0]), ['Barbell Bench Press', 'Dumbbell Lateral Raise', 'Push-Up'], 'barre absente + épaule : chaque exercice concerné');
+      assert.equal(adp[0][1], 'swap', 'une variante avec haltères ou au poids du corps');
+      await page.evaluate(() => { setRoot('train'); go('day'); render(); });
+      await page.waitForSelector('[data-act="coach-ad"][data-v="1"]'); assert.match(await page.locator('#app').textContent(), /adaptée pour toi/);
+      const altName = await page.evaluate(() => coachAdapt(S.routines[0])[0].to);
+      await page.evaluate(() => document.querySelector('[data-act="coach-ad"][data-v="1"]').click());
+      assert.deepEqual(await page.evaluate(() => [S.active.exercises[0].name !== 'Barbell Bench Press', /Remplace « Barbell Bench Press »/.test(S.active.exercises[0].note), S.routines[0].exercises[0].name]), [true, true, 'Barbell Bench Press'], 'routine intacte');
+      assert.equal(await page.evaluate(() => S.active.exercises[0].name), altName);
+      await page.evaluate(() => { delete S.active; S.settings.hurt = {}; delete S.settings.eqp; stack = [{v: 'train'}, {v: 'day'}]; render(); });
+      /* programme : semaine légère proposée, jamais appliquée sans confirmation */
+      await page.evaluate(() => { S.coachProg = {id: 'pg1', n: 'Force 8 sem.', a: fdShift(dkey(weekStart(new Date())), -21), w: 8, dl: [4]}; delete S.coachDl; delete S.coachDlNo; delete S.settings.deload; render(); });
+      assert.deepEqual(await page.evaluate(() => [progWeek(), !!S.settings.deload]), [4, false]);
+      await page.waitForSelector('[data-act="coach-dl"][data-v="1"]'); await page.evaluate(() => document.querySelector('[data-act="coach-dl"][data-v="1"]').click());
+      assert.deepEqual(await page.evaluate(() => [S.settings.deload.pct, deloadOn(), S.coachDl === coachWkKey()]), [10, true, true]);
+      assert.match(await page.evaluate(() => coachSys()), /Force 8 sem\.[^\n]*semaine 4\/8/);
+      await page.evaluate(() => { S.coachProg.a = fdShift(dkey(weekStart(new Date())), -56); render(); });
+      await page.waitForSelector('[data-act="coach-pg"][data-v="x"]'); await page.evaluate(() => document.querySelector('[data-act="coach-pg"][data-v="x"]').click());
+      assert.equal(await page.evaluate(() => S.coachProg.end), 1);
+      /* PLAN « programme » */
+      assert.equal(await page.evaluate(() => { const P = coachPlanItems([{type: 'PLAN', body: 'TITRE: Bloc\n- programme | Hypertrophie | 6 | 3, 6'}]); return P.it.length + '|' + /6 semaines[\s\S]*3, 6/.test(P.it[0].lab); }), '1|true');
+      /* notifications : liste datée envoyée au service worker et à l'APK */
+      assert.deepEqual(await page.evaluate(() => { S.coachFu = [{id: 'fN', d: fdShift(fdToday(), 2), q: 'Ton genou ?', z: 'knee'}]; S.settings.wkBil = coachWkKey(); delete S.coachProg; const L = coachNotifs(); S.settings.coNotif = false; const off = coachNotifs().length; delete S.settings.coNotif; return [L.map(x => [x.id, x.b]), off]; }), [[['fN', 'Ton genou ?']], 0]);
+      /* analyse de technique : vidéo courte envoyée entière, réponse en format strict, note gardée (pas la vidéo) */
+      gem.calls.length = 0; gem.reply = JSON.stringify({lisible: true, note: 72, points_forts: ['Bon gainage'], corrections: [{titre: 'Descends plus bas', detail: 'Hanches sous les genoux', moment: '0:04'}], securite: ''});
+      await page.evaluate(() => { closeAll(); coachFormOpen('Squat'); });
+      await page.waitForSelector('#cform input[data-cform]', {state: 'attached'});
+      await page.setInputFiles('#cform input[data-cform]', {name: 's.mp4', mimeType: 'video/mp4', buffer: Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28y', 'base64')});
+      await page.waitForFunction(() => cForm && cForm.res && !cForm.busy);
+      const fc = gem.calls[0].body; assert.equal(fc.generationConfig.responseMimeType, 'application/json');
+      assert.equal(fc.contents.slice(-1)[0].parts.find(p => p.inline_data).inline_data.mime_type, 'video/mp4', 'vidéo envoyée');
+      assert.match(await page.locator('#cfb').textContent(), /72[\s\S]*Descends plus bas/);
+      assert.deepEqual(await page.evaluate(() => { const L = S.formLog[formKey('Squat')]; return [L.length, L[0].s, L[0].c[0], JSON.stringify(S.formLog).length < 300]; }), [1, 72, 'Descends plus bas', true]);
+      gem.reply = JSON.stringify({lisible: false, raison: 'Trop sombre'}); await page.evaluate(() => { cForm.res = null; coachFormDraw(); });
+      await page.setInputFiles('#cform input[data-cform]', {name: 's.mp4', mimeType: 'video/mp4', buffer: Buffer.from('AAAAIGZ0eXBpc29t', 'base64')});
+      await page.waitForFunction(() => cForm && cForm.res && !cForm.busy); assert.match(await page.locator('#cfb').textContent(), /Trop sombre/); assert.equal(await page.evaluate(() => S.formLog[formKey('Squat')].length), 1, 'vidéo illisible : rien gardé');
+      /* récompense : mode Aventure seulement, une fois par jour */
+      assert.deepEqual(await page.evaluate(() => { const g0 = S.settings.game; S.settings.game = true; S.xpb = (S.xpb || []).filter(x => x.k !== 'coach'); const o = goldN(); coachRew(); coachRew(); const a = goldN() - o; S.settings.game = g0; return a; }), 10);
+      await page.evaluate(() => { closeAll(); S.coachFu = []; delete S.settings.deload; delete S.coachDl; });
       await page.evaluate(() => { closeAll(); coachS = coachNew(); setRoot('coach'); render(); });
       /* 22. 12.117 : scan introuvable → photo de l'étiquette lue par l'IA → fiche pour 100 g, partagée par code-barres ; base commune lue au scan, signalement */
       await page.evaluate(() => { window.__fs = {docs: {}, gets: 0}; const FV = {serverTimestamp: () => 'TS', arrayUnion: u => ({__au: u})};

@@ -1,5 +1,12 @@
 # Assistant IA et programmes
 
+## 12.139.0 : séance adaptée, programme, notifications, technique
+- Toujours une confirmation (règle du propriétaire). Écran Jour (`coachMoreCards` dans `coachFuCards`) : séance du jour adaptée (`coachAdTarget`, `coachAdapt` : `swap` vers `coachAltEx`, `skip`, `light` −10 %, `drop` une série ; `coachAdGo`), forme basse (`formeData().sc < 50` avec données de forme), semaine légère du programme (`coach-dl` → `S.settings.deload`), fin du programme (`coach-pg`).
+- PLAN `programme | nom | semaines | semaines légères` → `S.coachProg {n, a (lundi), w, dl}` ; `progWeek()` ; contexte et bilan du lundi le citent.
+- Notifications : `coachNotifs()` (suivis, bilan, semaine légère, fin) → `remindSync` (`co`) → `sw.js` `coachRemind` (tag `carnet-coach-…`, ouvre `?go=day`) et APK `RLBgWorker.coachCheck` ; réglage `S.settings.coNotif`.
+- Technique : `coachFormOpen(nom)` (menu d'exercice `coach-form`, sujet `form` du Coach) ; vidéo ≤ 12 Mo envoyée entière, sinon 12 images (`vidFrames`) ; `FORM_SCH`, `lisible: false` = refilmer ; `S.formLog[exerciseKey] = [{d, n, s, c}]` (8 au plus).
+- `coachRew()` : mode Aventure, 10 Or + 2 herbes, une fois par jour (`giveGold('coach', jour)`).
+
 ## 12.136.0 : coach qui relie l'appli
 - Le coach demande d'abord (`CHOIX: Oui, applique | Non merci`), puis écrit `<<<PLAN` : `TITRE:` + une action par ligne (`douleur`, `gueri`, `remplacer`, `suivi`, `memoire`, `objectif_poids`, `calories`, `seance_legere`, `repos`, `pause`, `profil`, `evenement`). Les autres blocs du message (ETIREMENT, ROUTINE, HORAIRE, CARDIO, MEMOIRE, REPAS) deviennent des cases de la même carte (`coachPlanItems`) ; HORAIRE avec `pause` = horaire temporaire. Ligne illisible = ignorée.
 - `coachPlanDo` écrit dans : `S.settings.hurt`/`hurtD`/`hurtNote`, `S.coachSw`, `S.coachFu`, `S.coachMem` (`u` = date de fin), `S.settings.wGoal`/`obj`, `S.settings.fdGoal`, `S.coachDay`, `S.coachTmp`, `S.settings.eqp`, `S.stretches`, `S.cplans`, `S.schedule` ; ROUTINE ouvre l'aperçu à la fin.
