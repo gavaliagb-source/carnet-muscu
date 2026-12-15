@@ -121,6 +121,7 @@ async function main() {
     await page.evaluate(() => { setRoot('stretch'); render(); });
     await page.locator('#app .sh-new[data-act="st-newmenu"]').click();
     await page.locator('.modal [data-act="stn-pick"][data-a="vid-import"]').click();
+    await page.locator('[data-act="gem-alt"]').click(); /* 12.114 : Gemini en direct d'abord, le copier-coller est le secours */
     await page.locator('#vidimp [data-act="vid-copy"]').click();
     const prompt = await page.evaluate(() => window.__clip);
     for (const k of ['"debut"', '"duree_s"', '"cotes"', 'mm:ss', 'Lien de la vidéo']) assert.ok(prompt.includes(k), k);
@@ -153,6 +154,7 @@ async function main() {
     await page.locator('#trnew [data-act="ai-menu"]').click();
     await page.locator('#aimenu [data-act="ai-sub"][data-k="imp"]').click();
     await page.locator('[data-act="vid-import"][data-k="workout"]').click();
+    await page.locator('[data-act="gem-alt"]').click(); /* 12.114 : Gemini en direct d'abord, le copier-coller est le secours */
     await page.locator('#vidimp [data-act="vid-clip"]').click();
     await page.locator('#vidpv .vidrow').first().waitFor();
     assert.equal(await page.locator('#vidpv [data-act="vid-type"].on').getAttribute('data-v'), 'workout');
@@ -177,6 +179,7 @@ async function main() {
     assert.match(await page.locator('#app #stfree').textContent(), /Free stretch.*Hold.*Transition.*Rounds/s);
     await page.locator('#app .sh-new[data-act="st-newmenu"]').click();
     await page.locator('.modal [data-act="stn-pick"][data-a="vid-import"]').click();
+    await page.locator('[data-act="gem-alt"]').click(); /* 12.114 : Gemini en direct d'abord, le copier-coller est le secours */
     assert.match(await page.locator('#vidimp h2').textContent(), /Import from a video/);
     await page.locator('#vidimp [data-act="vid-copy"]').click();
     assert.match(await page.evaluate(() => window.__clip), /"exercises"[\s\S]*Video link: $/);

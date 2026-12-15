@@ -13,6 +13,12 @@ async function open(browser, w, h, lang) {
   const page = await ctx.newPage(); page.setDefaultTimeout(7000);
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route(/^https:\/\//, route => route.abort());
+  /* Gemini imité : liste de modèles, puis la réponse rangée dans gem.reply (gem.calls garde les demandes) */
+  const gem = {reply: '', calls: [], status: 200};
+  await page.route(/generativelanguage\.googleapis\.com/, route => { const u = route.request().url();
+    if (/\/models\?/.test(u)) return route.fulfill({json: {models: [{name: 'models/gemini-3.5-flash', supportedGenerationMethods: ['generateContent']}, {name: 'models/gemini-3.1-flash-lite', supportedGenerationMethods: ['generateContent']}, {name: 'models/gemini-embed', supportedGenerationMethods: ['embedContent']}]}});
+    gem.calls.push({u, body: JSON.parse(route.request().postData() || '{}'), key: route.request().headers()['x-goog-api-key']});
+    return gem.status === 200 ? route.fulfill({json: {candidates: [{content: {parts: [{text: gem.reply}]}}]}}) : route.fulfill({status: gem.status, json: {error: {}}}); });
   await page.addInitScript(([v, lang]) => localStorage.setItem('carnet-muscu-v1', JSON.stringify({
     settings: {onboarded: true, game: false, lang, unit: 'lb', theme: 'oled', seenVer: v, newsDay: '2026-12-08', obAsk: true, tour: {main: 1, wo: 1}, me: {h: 178, age: 30, sex: 'm'}},
     body: [{id: 'b', d: '2026-12-01', w: 180, m: {}}]})), [APP_VERSION, lang]);
@@ -22,7 +28,7 @@ async function open(browser, w, h, lang) {
     const d = dkey(new Date()), y = fdShift(d, -1), e = (id, m, n, k) => ({id, m, n, ref: 'x' + id, per: {k, p: 10, c: 20, f: 5, fi: 3}, q: 1, ul: '100 g', ug: 100});
     S.food = {log: {[d]: [e('a', 0, 'Gruau', 300), e('b', 1, 'Riz', 200)], [y]: [e('c', 2, 'Poulet', 250)]}, mine: [], meals: []}; fdSync(d, true);
     go('food', {d}); });
-  return {ctx, page, errors};
+  return {ctx, page, errors, gem};
 }
 const tap = (page, sel) => page.locator(sel).first().click();
 
@@ -30,7 +36,7 @@ async function main() {
   const browser = await chromium.launch({headless: true});
   try {
     for (const [w, h, lang] of [[360, 760, 'fr'], [390, 844, 'en']]) {
-      const {ctx, page, errors} = await open(browser, w, h, lang);
+      const {ctx, page, errors, gem} = await open(browser, w, h, lang);
       /* 1. Écran du jour : anneau, 4 repas autour, 3 macros, fibres */
       assert.equal(await page.locator('.fjdash .fjring').count(), 1);
       assert.equal(await page.locator('.fjside.r > button').count(), 4);
@@ -175,17 +181,19 @@ async function main() {
       await page.evaluate(() => { closeAll(); stack.length = 1; go('food', {d: fdToday()}); });
       const n0 = await page.evaluate(() => fdDay(fdToday()).length);
       await page.evaluate(() => fdAiOpen('meal', fdToday(), 1));
+      assert.equal(await page.locator('[data-act="fd-ai-on"]').count(), 1, 'sans clé : bouton Activer');
+      await page.evaluate(() => { document.querySelector('#fdaialt').open = true; });
       await page.fill('#fdaitx', '2 oeufs et une rôtie');
       assert.match(await page.evaluate(() => fdAiPrompt()), /2 oeufs et une rôtie/);
       await page.fill('#fdaian', '| Nom | quantité | calories |\n|---|---|---|\n| Oeufs brouillés | 2 gros | 180 | 12 | 2 | 14 | 0 | 1 | 140 |\n- **Rôtie** | 1 tranche | 80,5 | 3 | 15 | 1 | 2 | ? | 150');
       assert.match(await page.locator('#fdaipv').textContent(), /2 /);
       await tap(page, '[data-act="fd-ai-ok"]');
       assert.deepEqual(await page.evaluate(n => fdDay(fdToday()).slice(n).map(e => [e.n, e.m, Math.round(fdTot(e).k), e.per.na, e.per.su ?? null]), n0), [['Oeufs brouillés', 1, 180, 140, 1], ['Rôtie', 1, 81, 150, null]]);
-      await page.evaluate(() => fdAiOpen('label', fdToday(), 3));
+      await page.evaluate(() => { fdAiOpen('label', fdToday(), 3); document.querySelector('#fdaialt').open = true; });
       await page.fill('#fdaian', 'Biscuits avoine | 2 biscuits | 30 | 140 | 2 | 20 | 6 | 1 | 9 | 95 | 2,5');
       await tap(page, '[data-act="fd-ai-ok"]'); await page.waitForSelector('#fdport');
       assert.deepEqual(await page.evaluate(() => [Math.round(fdP.f.per.k), fdP.f.per.sat, fdP.f.srv[0].g]), [467, 8.3, 30]);
-      await page.evaluate(() => { closeAll(); fdAiOpen('rec', fdToday(), 2); });
+      await page.evaluate(() => { closeAll(); fdAiOpen('rec', fdToday(), 2); document.querySelector('#fdaialt').open = true; });
       await page.fill('#fdaian', 'RECETTE: Chili maison | 4\nBoeuf haché | 450 g | 1100 | 90 | 0 | 80 | 0 | 0 | 300\nHaricots rouges | 1 boîte | 400 | 25 | 70 | 2 | 20 | 2 | 600');
       await tap(page, '[data-act="fd-ai-ok"]'); await page.waitForSelector('#fdrec');
       assert.deepEqual(await page.evaluate(() => { const r = fdRecs()[0]; return [r.n, r.srv, r.it.length, fdRecFood(r).per.k]; }), ['Chili maison', 4, 2, 375]);
@@ -222,6 +230,30 @@ async function main() {
       assert.equal(await page.evaluate(() => FD().fast.log.length), 1);
       assert.equal(await page.evaluate(() => { const t = fdToday(); FD().log[fdShift(t, -1)] = FD().log[fdShift(t, -1)] || [{id: 's1', m: 0, n: 'a', ref: 'q', per: {k: 1, p: 0, c: 0, f: 0}, q: 1, ul: 'p', ug: 100}]; FD().log[fdShift(t, -2)] = [{id: 's2', m: 0, n: 'a', ref: 'q', per: {k: 1, p: 0, c: 0, f: 0}, q: 1, ul: 'p', ug: 100}]; return fdStreak() >= 3; }), true);
       assert.deepEqual(await page.evaluate(() => { S.settings.fdRem = {on: 0, h: 20, mh: {1: 12}}; const p = fdRemPlan(true); return [p.on, p.h, p.ms.length, p.ms[0].m, p.ms[0].h]; }), [true, 99, 1, 1, 12]);
+      /* 19. 12.114 : Gemini dans l'appli (clé personnelle) : activation, repas, routine, quota, secours */
+      await page.evaluate(() => { closeAll(); stack.length = 1; go('food', {d: fdToday()}); fdAiOpen('meal', fdToday(), 2); });
+      await tap(page, '[data-act="fd-ai-on"]'); await page.fill('#gemk', 'AIzaTEST-cle-de-test-1234567890'); await tap(page, '[data-act="gem-save"]');
+      await page.waitForSelector('[data-act="fd-ai-go"]');
+      assert.deepEqual(await page.evaluate(() => { const c = gemCfg(); return [c.k, c.m[0], !('gem' in S), !JSON.stringify(S).includes('AIzaTEST')]; }), ['AIzaTEST-cle-de-test-1234567890', 'gemini-3.1-flash-lite', true, true], 'clé hors de S, Flash-Lite en premier');
+      const n1 = await page.evaluate(() => fdDay(fdToday()).length);
+      gem.reply = 'Saumon grillé | 150 g | 310 | 34 | 0 | 19 | 0 | 0 | 90\nRiz | 1 tasse | 205 | 4 | 45 | 0 | 1 | 0 | 2'; gem.calls.length = 0;
+      await page.fill('#fdaitx', 'saumon et riz'); await tap(page, '[data-act="fd-ai-go"]');
+      await page.waitForFunction(n => fdDay(fdToday()).length === n + 2, n1);
+      assert.equal(gem.calls[0].key, 'AIzaTEST-cle-de-test-1234567890');
+      assert.match(gem.calls[0].u, /gemini-3\.1-flash-lite:generateContent/);
+      assert.match(gem.calls[0].body.contents[0].parts.slice(-1)[0].text, /saumon et riz/);
+      assert.deepEqual(await page.evaluate(n => fdDay(fdToday()).slice(n).map(e => [e.n, e.m, Math.round(fdTot(e).k)]), n1), [['Saumon grillé', 2, 310], ['Riz', 2, 205]]);
+      gem.reply = 'DOSSIER: Test\nROUTINE: Haut du corps\n- Développé couché | 3 x 8-10 | 135 lb'; gem.calls.length = 0;
+      await page.evaluate(() => { closeAll(); aiGuide('fresh', null); });
+      await page.fill('#gemx', '3 jours par semaine'); await tap(page, '[data-act="gem-go"]');
+      await page.waitForSelector('#pasteTa');
+      assert.match(await page.locator('#pasteTa').inputValue(), /Haut du corps/);
+      assert.match(gem.calls[0].body.contents[0].parts[0].text, /3 jours par semaine/);
+      gem.status = 429; await page.evaluate(() => { closeAll(); aiGuide('fresh', null); }); await tap(page, '[data-act="gem-go"]');
+      await page.waitForFunction(() => /limit/i.test((document.querySelector('#gemdst') || {}).textContent || ''));
+      await tap(page, '[data-act="gem-alt"]');
+      assert.equal(await page.locator('#aiguide').count(), 1, 'secours : ancien guide copier-coller');
+      gem.status = 200; await page.evaluate(() => closeAll());
       assert.deepEqual(errors, [], 'aucune erreur JS');
       await ctx.close();
       console.log(`OK ${w} px ${lang}`);

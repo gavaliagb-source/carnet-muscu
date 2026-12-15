@@ -26,3 +26,12 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - Texte collé = donnée d'un tiers : passer par « Sécurité : données écrites par d'autres personnes ».
 - 12.105.0 : `aiMediaTxt()` (ajouté à `aiExtra()`) : l'IA met `IMG:` (GIF de préférence) et `VID:` (YouTube) sur les exercices peu connus ; `parseText` les lit, `incsFrom` → `exMediaFrom` les range (`S.exImgUrl`, `exYtSet`) sans écraser une photo ou un lien perso.
 - 12.109.0 : `EN:` (nom anglais) → `libFind` → `S.links` ; sinon image wger (`S.exImgUrl`, auteur `S.exImgBy` affiché dans la fiche d'exercice).
+
+
+## Gemini dans l'appli (12.114.0)
+- Clé personnelle : `localStorage` `rl-gem` (`k` clé, `m` modèles, `mt` date) ; jamais dans `S`, la sauvegarde ni le dépôt. `gemHas()`, `gemSetup(après)`, `gemSaveKey`.
+- `gemAsk(texte, {imgs: [dataURL], yt: lien, web: bool})` → texte ; erreurs `e.code` : `nokey`, `badkey`, `quota`, `nomodel`, `bad`, `empty`, `net` (texte par `gemMsg`).
+- `gemDlg({title, hint, prompt(extra, x), extra, img, yt, web, done(texte), fallback()})` : toute nouvelle fonction IA passe par là ; `fallback` ouvre l'ancien copier-coller. `aiSend(demande)` pour les menus de routines, `gemRoutines` (→ `openPaste` rempli) ou `gemShow`.
+- Les réponses passent par les lecteurs du collage : rien d'autre à maintenir. Actions `gem-…` → `gemAct`.
+- Tests : `tests/food-browser.js` (Gemini imité par une route), `tests/stretch-video-browser.js` (secours).
+- Pas encore fait : quota partagé par Firebase AI Logic (demande App Check dans la console).
