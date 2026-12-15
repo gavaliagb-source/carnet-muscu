@@ -93,7 +93,7 @@ async function main() {
       /* Assistant IA */
       await page.evaluate(() => openAiMenu());
       const ai = await page.evaluate(() => ({cards: [...document.querySelectorAll('#aimenu .aic')].map(b => b.dataset.k || b.dataset.act), foot: !!document.querySelector('#aimenu .sft [data-act="paste"]'), steps: document.querySelector('#aimenu .fssub').textContent, old: document.querySelectorAll('#aimenu .aisteps').length}));
-      assert.deepEqual(ai.cards, ['imp', 'prog', 'analyse']); assert.ok(ai.foot); assert.match(ai.steps, /1\. Copie · 2\. Colle dans l'IA · 3\. Colle la réponse ici/); assert.equal(ai.old, 0);
+      assert.deepEqual(ai.cards, ['coach', 'imp', 'prog', 'analyse']); assert.ok(ai.foot); assert.match(ai.steps, /L’IA répond directement dans Runelift/); assert.equal(ai.old, 0);
       await page.click('#aimenu [data-act="ai-sub"][data-k="prog"]');
       assert.deepEqual(await page.$$eval('#aisub .mitem', b => b.map(x => x.dataset.k)), ['fresh', 'improve']);
       await page.evaluate(() => closeAll());

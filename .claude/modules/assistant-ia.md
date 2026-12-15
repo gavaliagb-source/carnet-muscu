@@ -35,3 +35,10 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - Les réponses passent par les lecteurs du collage : rien d'autre à maintenir. Actions `gem-…` → `gemAct`.
 - Tests : `tests/food-browser.js` (Gemini imité par une route), `tests/stretch-video-browser.js` (secours).
 - Pas encore fait : quota partagé par Firebase AI Logic (demande App Check dans la console).
+
+## Coach IA (12.115.0)
+- Vue `coach` (`vCoach`), actions `coach` et `coach-…` → `coachAct`. État `coachS` en mémoire seulement (pas gardé, pas synchronisé).
+- Un message utilisateur a `t` (ce qu'on voit) et `p` (ce qui part : question + données). Toujours montrer la question en clair.
+- `coachAsk(q, p)` ouvre une discussion sur une question ; `coachTopic(k)` pour les sujets de `COACH_TOPICS` ; `aiSend(demande, {q})` pour les menus.
+- Réponse avec routines : `coachSplit` cache le format brut et montre une carte ; l'application passe par `openPaste` (aperçu, Appliquer).
+- `gemAsk` accepte `hist` (`[{role, text}]`) et `sys`.
