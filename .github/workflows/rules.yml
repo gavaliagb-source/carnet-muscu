@@ -1,0 +1,35 @@
+name: Publier les règles Firestore
+# Publie firestore.rules dans Firebase à chaque changement du fichier sur main (et à la demande : Actions → Run workflow).
+# Clé : secret GitHub FIREBASE_SA (compte de service JSON). Jamais dans le dépôt. Sans le secret, rien n'est publié.
+on:
+  push:
+    branches: [main]
+    paths: [firestore.rules, firebase.json, .github/workflows/rules.yml]
+  workflow_dispatch:
+concurrency:
+  group: firestore-rules
+  cancel-in-progress: false
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clé présente ?
+        id: cle
+        env:
+          SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          if [ -n "$SA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::warning::Secret FIREBASE_SA absent : règles non publiées (à publier à la main dans la console)."; fi
+      - uses: actions/setup-node@v4
+        if: steps.cle.outputs.ok == '1'
+        with:
+          node-version: '22'
+      - name: Publier
+        if: steps.cle.outputs.ok == '1'
+        env:
+          SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx -y firebase-tools@15 deploy --only firestore:rules --project carnet-muscu-d4a6a --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
