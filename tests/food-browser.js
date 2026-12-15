@@ -216,6 +216,17 @@ async function main() {
       assert.deepEqual(nd, [2300, 300, 1700, 1500, 2000, 2000], '1700 puis 2300 (objectif reporté atteint) : retour à 2000');
       await page.evaluate(() => { S.settings.fdOpt = {wk: 1}; fdOptOpen(); }); await tap(page, '[data-act="fd-opt"][data-k="nd"]');
       assert.deepEqual(await page.evaluate(() => [fdO('nd'), fdO('wk')]), [true, false], 'un seul report à la fois');
+      /* 12.125.3 : Repartir à zéro, avec confirmation, la chaîne repart de ce jour, Annuler */
+      const rz = await page.evaluate(() => { const t = fdToday(), y = fdShift(t, -1), e = k => ({id: 'z' + uid(), m: 0, n: 'x', ref: 'q', per: {k, p: 0, c: 0, f: 0}, q: 1, ul: 'p', ug: 100}), keep = FD().log, r = [];
+        S.settings.fdOpt = {nd: 1, cyc: 0}; FD().log = {[fdShift(t, -2)]: [e(1700)], [y]: [e(1800)]}; r.push(fdGoalFor(t).kcal); FD().rz = {[y]: 1}; r.push(fdGoalFor(y).kcal, fdGoalFor(t).kcal); delete FD().rz; FD().log = keep; S.settings.fdOpt = {}; return r; });
+      assert.deepEqual(rz, [2500, 2000, 2200], 'hier remis à zéro : aujourd’hui compare à 2000');
+      await page.evaluate(() => { const y = fdShift(fdToday(), -1); S.settings.fdOpt = {nd: 1, cyc: 0}; FD().log[y] = [{id: 'zz1', m: 0, n: 'x', ref: 'q', per: {k: 1700, p: 0, c: 0, f: 0}, q: 1, ul: 'p', ug: 100}]; closeAll(); setRoot('food'); render(); });
+      await tap(page, '[data-act="fd-rz"]'); await page.waitForSelector('[data-askc="0"]'); await tap(page, '[data-askc="0"]');
+      assert.equal(await page.evaluate(() => !!(FD().rz || {})[fdToday()]), false, 'Annuler dans la confirmation : rien ne change');
+      await tap(page, '[data-act="fd-rz"]'); await tap(page, '[data-askc="1"]');
+      await page.waitForSelector('[data-act="fd-rz-off"]'); assert.equal(await page.evaluate(() => fdGoalFor(fdToday()).kcal), 2000);
+      await tap(page, '[data-act="fd-rz-off"]'); await page.waitForSelector('[data-act="fd-rz"]');
+      await page.evaluate(() => { delete FD().log[fdShift(fdToday(), -1)]; delete FD().rz; });
       await page.evaluate(() => { S.settings.fdOpt = {}; closeAll(); });
       await page.evaluate(() => fdOptOpen()); await tap(page, '[data-act="fd-opt"][data-k="mgoal"]');
       assert.equal(await page.evaluate(() => fdO('mgoal')), true);
