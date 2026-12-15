@@ -13060,7 +13060,9 @@ function hcBody() {
     : `<button class="btn primary block" data-act="hc-on">${T('Activer Health Connect', 'Turn on Health Connect')}</button>`}`;
 }
 /* ===================== Amis via Firebase (pas de fenêtre Google à chaque séance, code court permanent) ===================== */
-const FB_CFG = {apiKey: 'AIzaSyBHzpyNNMHcGFwMlkfNFYos60YNOXx7PXo', authDomain: 'carnet-muscu-d4a6a.firebaseapp.com', projectId: 'carnet-muscu-d4a6a', storageBucket: 'carnet-muscu-d4a6a.firebasestorage.app', messagingSenderId: '504976972486', appId: '1:504976972486:web:91436db62e3271f80855c7'};
+/* Essai de la nouvelle adresse de connexion (12.133.1) : seulement avec ?adr=runelift, qui ouvre aussi directement la fenêtre Firebase */
+const FB_NEW = /[?&]adr=runelift\b/.test(location.search);
+const FB_CFG = {apiKey: 'AIzaSyBHzpyNNMHcGFwMlkfNFYos60YNOXx7PXo', authDomain: FB_NEW ? 'runelift.web.app' : 'carnet-muscu-d4a6a.firebaseapp.com', projectId: 'carnet-muscu-d4a6a', storageBucket: 'carnet-muscu-d4a6a.firebasestorage.app', messagingSenderId: '504976972486', appId: '1:504976972486:web:91436db62e3271f80855c7'};
 const FB_V = '10.12.2';
 let fbLastErr = null, fbP = null, fbReadyP = null, fbSubs = {}, fbInbox = null, fbRT = null;
 const fbIs = c => typeof c === 'string' && c.startsWith('fb:');
@@ -13097,6 +13099,7 @@ async function natSilent(force) { // Android : récupère la connexion Google d�
 async function fbSignIn(touch, popup) {
   await fbReady(); const a = firebase.auth(); if (a.currentUser) return a.currentUser;
   if (!touch) return natSilent();
+  if (FB_NEW && !isNative()) popup = true;
   if (!popup || isNative()) try { if (isNative()) { let tk = null; try { tk = await natGoogleId(); } catch (e) { if (/annul|cancel/i.test(String(e.message || e))) throw e; fbLastErr = e; } if (!tk) { await gdAuthNative(); tk = natIdTok; } if (tk) await a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tk, null)); else if (gdTok()) await a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, gdTok())); } else { if (!gdTok()) await gdAuth(false); if (gdTok()) await a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, gdTok())); } if (a.currentUser) return a.currentUser; } catch (e) { console.warn('fb cred', e); fbLastErr = e; }
   if (isNative()) throw new Error(T('Connexion Google impossible', 'Google sign-in failed') + (fbLastErr ? ' : ' + String(fbLastErr.message || fbLastErr).slice(0, 160) : ''));
   if (!popup) throw new Error('needpopup'); // la fenêtre Firebase doit s'ouvrir directement depuis un toucher
