@@ -55,3 +55,4 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - `gemShared` : Firebase AI Logic par le SDK modulaire (`GEM_SH_V`), App Check Fraud Defense (`GEM_SH_SITE`, clé publique). Chargé seulement à la première demande : ne jamais l'initialiser au démarrage (10 000 vérifications gratuites par mois).
 - Limite : `GEM_SH_MAX` par jour et par appareil (`rl-gemsh`). Modèles : `GEM_SH_MODELS` (à mettre à jour quand Google en retire un).
 - Tests : remplacer `gemShP` par `Promise.resolve({gen})` ; `tests/food-browser.js` marque l'IA partagée épuisée au départ pour garder les parcours « clé perso ».
+- Recherche web (12.121.5) : `web: true` = essayée sur chaque modèle, puis réponse sans recherche ; `needWeb: true` = erreur `noweb` si aucun modèle ne la sert (pour les demandes d'adresses, que le modèle invente sans recherche). `gemLast` / `gemWebNote()` disent ce qui s'est passé.

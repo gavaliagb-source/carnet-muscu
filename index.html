@@ -8034,13 +8034,18 @@ async function gemShared(prompt, o = {}) {
   const parts = [...(o.imgs || []).map(u => { const m = String(u).match(/^data:([^;]+);base64,(.+)$/); return m ? {inlineData: {mimeType: m[1], data: m[2]}} : null; }).filter(Boolean), ...(o.yt ? [{fileData: {mimeType: 'video/mp4', fileUri: o.yt}}] : []), {text: prompt}];
   const contents = [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}], cfg = web => ({generationConfig: {temperature: .4}, ...(o.sys ? {systemInstruction: {role: 'system', parts: [{text: o.sys}]}} : {}), ...(web ? {tools: [{googleSearch: {}}]} : {})});
   const kind = e => { const t = String((e && e.message) || e) + ' ' + JSON.stringify((e && e.customErrorData) || {}); return /429|RESOURCE_EXHAUSTED|quota/i.test(t) ? 'shfull' : /40[13]|PERMISSION|app.?check|recaptcha|unauthenticated/i.test(t) ? 'sherr' : /404|NOT_FOUND/i.test(t) ? 'nomodel' : /400|INVALID_ARGUMENT/i.test(t) ? 'bad' : /fetch|network|offline/i.test(t) ? 'net' : 'sherr'; };
-  let last = 'sherr';
+  let last = 'sherr'; const done = out => { const st = gemShSt(); gemShPut({...st, n: (st.n || 0) + 1}); return out; };
+  /* 12.121.5 : la recherche web est essayée sur chaque modèle avant d'y renoncer (le palier gratuit la refuse sur certains) */
+  if (o.web) { let why = '';
+    for (const model of GEM_SH_MODELS) { gemLast = {t: Date.now(), via: 'sh', model, web: true, used: 0, why: ''};
+      try { const out = String(await S0.gen(model, cfg(true), contents) || '').trim(); if (out) return done(out); } catch (e) { const k = kind(e); why = why || k; if (k === 'sherr' || k === 'net') { last = k; break; } } }
+    gemLast = {...(gemLast || {}), t: Date.now(), web: true, used: -1, why: why || 'vide'};
+    if (o.needWeb) throw gemErr(last === 'sherr' && why === 'sherr' ? 'sherr' : 'noweb'); }
   for (const model of GEM_SH_MODELS) {
-    let out = null, k = '';
-    gemLast = {t: Date.now(), via: 'sh', model, web: !!o.web, used: 0, why: ''};
-    try { out = await S0.gen(model, cfg(!!o.web), contents); } catch (e) { k = kind(e); if (o.web && (k === 'bad' || k === 'shfull')) { gemLast.why = k; gemLast.used = -1; try { out = await S0.gen(model, cfg(false), contents); k = ''; } catch (e2) { k = kind(e2); } } }
+    let out = null, k = ''; if (!o.web) gemLast = {t: Date.now(), via: 'sh', model, web: false, used: 0, why: ''}; else gemLast.model = model;
+    try { out = await S0.gen(model, cfg(false), contents); } catch (e) { k = kind(e); }
     if (k) { last = k; if (k === 'shfull' || k === 'nomodel' || k === 'bad') continue; break; }
-    out = String(out || '').trim(); if (out) { const st = gemShSt(); gemShPut({...st, n: (st.n || 0) + 1}); return out; } last = 'empty';
+    out = String(out || '').trim(); if (out) return done(out); last = 'empty';
   }
   if (last === 'shfull') gemShPut({...gemShSt(), full: 1});
   throw gemErr(last);
@@ -8048,7 +8053,7 @@ async function gemShared(prompt, o = {}) {
 async function gemAsk(prompt, o = {}) {
   if (!navigator.onLine) throw gemErr('net');
   if (!gemKeyHas()) return gemShared(prompt, o);
-  try { return await gemOwn(prompt, o); } catch (e) { if (e && e.code === 'quota' && gemShLeft() > 0) return gemShared(prompt, o); throw e; }
+  try { return await gemOwn(prompt, o); } catch (e) { if (e && (e.code === 'quota' || e.code === 'noweb') && gemShLeft() > 0) { try { return await gemShared(prompt, o); } catch (e2) { throw e2 && e2.code === 'noweb' ? e2 : e; } } throw e; }
 }
 async function gemOwn(prompt, o = {}) {
   const c = gemCfg(); if (!c.k) throw gemErr('nokey');
@@ -8058,21 +8063,28 @@ async function gemOwn(prompt, o = {}) {
   const call = async (model, web) => { const body = {contents: [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}], generationConfig: {temperature: .4}}; if (o.sys) body.systemInstruction = {parts: [{text: o.sys}]}; if (web) body.tools = [{google_search: {}}];
     return fetch(`${GEM_API}/models/${model}:generateContent`, {method: 'POST', headers: {'x-goog-api-key': c.k, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}); };
   let last = 'net';
+  const read = async r => { const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts; try { const g = ((j.candidates || [])[0] || {}).groundingMetadata; if (gemLast && gemLast.used >= 0) gemLast.used = g ? (g.groundingChunks || []).length || (g.webSearchQueries || []).length : 0; } catch (e) {} return (txt || []).map(p => p.text || '').join('').trim(); };
+  /* 12.121.5 : la recherche web est essayée sur chaque modèle avant d'y renoncer (le palier gratuit la refuse sur certains : 429) */
+  if (o.web) { let why = '';
+    for (const model of models) { gemLast = {t: Date.now(), via: 'own', model, web: true, used: 0, why: ''};
+      let r; try { r = await call(model, true); } catch (e) { throw gemErr('net'); }
+      if (r.status === 401 || r.status === 403) throw gemErr('badkey');
+      if (r.ok) { const out = await read(r); if (out) return out; why = why || 'vide'; } else why = why || String(r.status); }
+    gemLast = {...(gemLast || {}), t: Date.now(), web: true, used: -1, why};
+    if (o.needWeb) throw gemErr('noweb'); }
   for (const model of models) {
-    gemLast = {t: Date.now(), via: 'own', model, web: !!o.web, used: 0, why: ''};
-    let r; try { r = await call(model, !!o.web); if (o.web && (r.status === 400 || r.status === 429)) { gemLast.why = String(r.status); gemLast.used = -1; r = await call(model, false); } } catch (e) { throw gemErr('net'); }
+    if (!o.web) gemLast = {t: Date.now(), via: 'own', model, web: false, used: 0, why: ''}; else gemLast.model = model;
+    let r; try { r = await call(model, false); } catch (e) { throw gemErr('net'); }
     if (r.status === 401 || r.status === 403) throw gemErr('badkey');
     if (r.status === 429) { last = 'quota'; continue; }
     if (r.status === 404) { last = 'nomodel'; gemPut({...gemCfg(), m: null}); continue; }
     if (!r.ok) { last = r.status === 400 ? 'bad' : 'net'; continue; }
-    const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts; const out = (txt || []).map(p => p.text || '').join('').trim();
-    try { const g = ((j.candidates || [])[0] || {}).groundingMetadata; if (gemLast.used >= 0) gemLast.used = g ? (g.groundingChunks || []).length || (g.webSearchQueries || []).length : 0; } catch (e) {}
-    if (out) return out; last = 'empty';
+    const out = await read(r); if (out) return out; last = 'empty';
   }
   throw gemErr(last);
 }
 const gemWebNote = () => { const L = gemLast; if (!L) return T(' [Recherche web : aucune demande à l’IA intégrée]', ' [Web search: no built-in AI request]'); if (!L.web || Date.now() - L.t > 900000) return T(' [Recherche web : pas de demande récente]', ' [Web search: no recent request]'); const who = (L.via === 'sh' ? T('IA partagée', 'shared AI') : T('clé perso', 'own key')) + ', ' + L.model; return L.used > 0 ? T(` [Recherche web : oui, ${L.used} source(s) · ${who}]`, ` [Web search: yes, ${L.used} source(s) · ${who}]`) : L.used < 0 ? T(` [Recherche web : refusée (${L.why}) · ${who}]`, ` [Web search: refused (${L.why}) · ${who}]`) : T(` [Recherche web : non utilisée par l’IA · ${who}]`, ` [Web search: not used by the AI · ${who}]`); };
-const gemMsg = e => ({shq: T(`Tu as utilisé tes ${GEM_SH_MAX} demandes gratuites d’aujourd’hui avec l’IA de Runelift. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.`, `You’ve used your ${GEM_SH_MAX} free requests for today with Runelift’s AI. Add your own Gemini key (free) to keep going, or come back tomorrow.`), shfull: T('L’IA partagée de Runelift a atteint sa limite pour aujourd’hui. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.', 'Runelift’s shared AI has reached its limit for today. Add your own Gemini key (free) to keep going, or come back tomorrow.'), sherr: T('L’IA partagée de Runelift ne répond pas pour l’instant. Réessaie dans un moment, ou ajoute ta propre clé Gemini (gratuite).', 'Runelift’s shared AI isn’t answering right now. Try again in a moment, or add your own Gemini key (free).'), nokey: T('Active d’abord l’IA avec ta clé Gemini.', 'Turn on AI with your Gemini key first.'), badkey: T('Ta clé Gemini est refusée. Vérifie-la ou crées-en une nouvelle.', 'Your Gemini key was rejected. Check it or create a new one.'), quota: T('Limite gratuite de Gemini atteinte pour l’instant. Réessaie dans une minute, ou demain si c’est la limite du jour.', 'Gemini’s free limit is reached for now. Try again in a minute, or tomorrow if it’s the daily limit.'), nomodel: T('Aucun modèle Gemini disponible avec cette clé.', 'No Gemini model available with this key.'), bad: T('Gemini n’a pas pu traiter cette demande (vidéo ou photo illisible ?). Essaie l’autre méthode plus bas.', 'Gemini couldn’t process this request (unreadable video or photo?). Try the other method below.'), empty: T('Gemini n’a rien répondu. Réessaie ou reformule.', 'Gemini returned nothing. Try again or rephrase.'), net: T('Connexion à Gemini impossible. Vérifie ta connexion.', 'Can’t reach Gemini. Check your connection.')})[e && e.code] || T('Erreur avec Gemini. Réessaie.', 'Gemini error. Try again.');
+const gemMsg = e => ({noweb: T('L’IA intégrée n’a pas pu chercher sur le web (recherche refusée par le palier gratuit en ce moment). Sans recherche, elle inventerait les images et les vidéos. Utilise l’application Gemini avec le bouton « Utiliser une autre IA (copier-coller) » juste en dessous : elle, elle cherche vraiment.', 'The built-in AI couldn’t search the web (search refused by the free tier right now). Without search it would make up the pictures and videos. Use the Gemini app with the “Use another AI (copy-paste)” button just below: it really searches.'), shq: T(`Tu as utilisé tes ${GEM_SH_MAX} demandes gratuites d’aujourd’hui avec l’IA de Runelift. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.`, `You’ve used your ${GEM_SH_MAX} free requests for today with Runelift’s AI. Add your own Gemini key (free) to keep going, or come back tomorrow.`), shfull: T('L’IA partagée de Runelift a atteint sa limite pour aujourd’hui. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.', 'Runelift’s shared AI has reached its limit for today. Add your own Gemini key (free) to keep going, or come back tomorrow.'), sherr: T('L’IA partagée de Runelift ne répond pas pour l’instant. Réessaie dans un moment, ou ajoute ta propre clé Gemini (gratuite).', 'Runelift’s shared AI isn’t answering right now. Try again in a moment, or add your own Gemini key (free).'), nokey: T('Active d’abord l’IA avec ta clé Gemini.', 'Turn on AI with your Gemini key first.'), badkey: T('Ta clé Gemini est refusée. Vérifie-la ou crées-en une nouvelle.', 'Your Gemini key was rejected. Check it or create a new one.'), quota: T('Limite gratuite de Gemini atteinte pour l’instant. Réessaie dans une minute, ou demain si c’est la limite du jour.', 'Gemini’s free limit is reached for now. Try again in a minute, or tomorrow if it’s the daily limit.'), nomodel: T('Aucun modèle Gemini disponible avec cette clé.', 'No Gemini model available with this key.'), bad: T('Gemini n’a pas pu traiter cette demande (vidéo ou photo illisible ?). Essaie l’autre méthode plus bas.', 'Gemini couldn’t process this request (unreadable video or photo?). Try the other method below.'), empty: T('Gemini n’a rien répondu. Réessaie ou reformule.', 'Gemini returned nothing. Try again or rephrase.'), net: T('Connexion à Gemini impossible. Vérifie ta connexion.', 'Can’t reach Gemini. Check your connection.')})[e && e.code] || T('Erreur avec Gemini. Réessaie.', 'Gemini error. Try again.');
 /* Clé personnelle : création guidée (Google AI Studio), test, puis retour à ce qu'on faisait */
 let gemAfter = null;
 function gemSetup(after) {
@@ -8117,7 +8129,7 @@ async function gemDlgGo() {
   if (o.yt && !/^https?:\/\/\S+/.test(yt)) { toast(T('Colle le lien de la vidéo', 'Paste the video link')); return; }
   const p = o.prompt(o.yt ? yt : x, x); if (!p) { toast(T('Rien à envoyer', 'Nothing to send')); return; }
   o.busy = true; gemDlgDraw();
-  try { const t = await gemAsk(p, {imgs: o.imgs, yt: o.yt ? yt : null, web: o.web}); if (gemD !== o) return; o.keep = 1; closeAll(); gemD = null; o.done(t); }
+  try { const t = await gemAsk(p, {imgs: o.imgs, yt: o.yt ? yt : null, web: o.web, needWeb: o.needWeb}); if (gemD !== o) return; o.keep = 1; closeAll(); gemD = null; o.done(t); }
   catch (e) { if (gemD !== o) return; o.busy = false; gemDlgDraw(); const s = $('#gemdst'); if (s) s.textContent = gemMsg(e) + (e.code === 'quota' || e.code === 'net' ? ' ' + T('Tu peux aussi utiliser une autre IA, ci-dessous.', 'You can also use another AI, below.') : ''); if (e.code === 'badkey') gemSetup(() => gemDlgDraw()); }
 }
 function gemShow(txt) { modal(`${shHead(T('Réponse de Gemini', 'Gemini’s answer'))}<div class="sbd"><div class="gemans">${esc(txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#+\s*(.+)$/gm, '<b>$1</b>')}</div><button class="btn block" data-act="gem-cp" style="margin-top:10px">${ic('copy', 15)} ${T('Copier', 'Copy')}</button></div>`, {fs: true, id: 'gemans'}); window._gemTxt = txt; }
@@ -11675,7 +11687,7 @@ function stFillPrompt(rt) {
 }
 function stFillOpen(id) {
   const rt = (S.stretches || []).find(x => x.id === id); if (!rt) return;
-  gemDlg({title: T('Compléter avec l’IA', 'Complete with AI'), hint: T('Gemini cherche une image et une vidéo pour chaque exercice. Tes exercices gardent leur nom, leur durée et leurs consignes.', 'Gemini looks for a picture and a video for each exercise. Your exercises keep their name, duration and instructions.'), web: true, prompt: () => stFillPrompt(rt),
+  gemDlg({title: T('Compléter avec l’IA', 'Complete with AI'), hint: T('Gemini cherche une image et une vidéo pour chaque exercice. Tes exercices gardent leur nom, leur durée et leurs consignes.', 'Gemini looks for a picture and a video for each exercise. Your exercises keep their name, duration and instructions.'), web: true, needWeb: true, prompt: () => stFillPrompt(rt),
     done: t => { stFillOpenOld(id); const a = $('#stfillta'); if (a) { a.value = t; stFillApply(); } }, fallback: () => stFillOpenOld(id)});
 }
 function stFillOpenOld(id) {
