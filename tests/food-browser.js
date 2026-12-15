@@ -699,6 +699,20 @@ async function main() {
       await tap(page, '[data-act="coach-topic"][data-k="stretch"]'); await page.waitForSelector('#gemdlg [data-act="gem-ext-paste"]');
       await page.evaluate(() => { closeAll(); setRoot('food'); render(); });
       gem.status = 200; await page.evaluate(() => closeAll());
+      /* 12.142 : matériel pour les étirements (tapis seulement) : choisi dans la demande, respecté partout ; « Adapter à mon matériel » sur confirmation */
+      await page.evaluate(() => { closeAll(); delete S.settings.stEq; openStAi(); });
+      await page.waitForSelector('#gemdlg [data-act="st-eq-k"][data-k="mat"]'); await tap(page, '#gemdlg [data-act="st-eq-k"][data-k="mat"]');
+      assert.equal(await page.evaluate(() => S.settings.stEq), 'mat');
+      assert.match(await page.evaluate(() => gemExtPrompt()), /TOUT sur un tapis, sans aucun équipement/);
+      assert.match(await page.evaluate(() => coachSys()), /Étirements :.*tapis/);
+      await page.evaluate(() => { closeAll(); S.stretches = (S.stretches || []).filter(r => r.id !== 'sEQ'); S.stretches.push({id: 'sEQ', n: ['Hanches', 'Hanches'], items: [{n: ['Fente basse', 'Fente basse'], sec: 30, sets: 2, sides: 1}, {n: ['Étirement ischios sur banc', 'Étirement ischios sur banc'], sec: 30, sets: 2, yt: 'https://youtu.be/x', img: 'https://a/b.gif'}]});
+        window.__ga = gemAsk; gemAsk = async (p, o) => { window.__eqP = [p, !!o.schema]; return JSON.stringify({changements: [{numero: 2, nouveau_nom: 'Étirement ischios allongé au sol', consignes: 'Sur le dos, jambe tendue vers le plafond.', nom_anglais: 'Supine Hamstring Stretch'}]}); }; stEqOpen('sEQ'); });
+      await page.waitForSelector('[data-act="st-eq-go"]'); await tap(page, '[data-act="st-eq-go"]'); await page.waitForSelector('[data-act="st-eq-ok"]');
+      assert.match(await page.evaluate(() => __eqP[0]), /2\. Étirement ischios sur banc[\s\S]*TOUT sur un tapis/); assert.equal(await page.evaluate(() => __eqP[1]), true);
+      assert.equal(await page.evaluate(() => S.stretches.find(r => r.id === 'sEQ').items[1].n[0]), 'Étirement ischios sur banc', 'rien sans confirmation');
+      await tap(page, '[data-act="st-eq-ok"]');
+      assert.deepEqual(await page.evaluate(() => { gemAsk = __ga; const it = S.stretches.find(r => r.id === 'sEQ').items; return [it[0].n[0], it[1].n[0], it[1].sec, it[1].sets, it[1].img === 'https://a/b.gif', it[1].en]; }), ['Fente basse', 'Étirement ischios allongé au sol', 30, 2, false, 'Supine Hamstring Stretch']);
+      await page.evaluate(() => { S.stretches = S.stretches.filter(r => r.id !== 'sEQ'); delete S.settings.stEq; closeAll(); });
       assert.deepEqual(errors, [], 'aucune erreur JS');
       await ctx.close();
       console.log(`OK ${w} px ${lang}`);

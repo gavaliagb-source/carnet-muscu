@@ -65,3 +65,7 @@
 ## 12.141.0 : musique Aléatoire
 - `mixOrder(liste, dernière)` : ordre mélangé, jamais deux fois la même de suite. Lo-Fi : `sh` dans `rl-lofi` (vrai si rien n'a jamais été choisi), événement `ended` → piste suivante, décodée 15 s avant la fin.
 - Méditation : `snd: 'mix'` (aussi dans « Mes méditations ») ; `MedAmb` garde un seul lecteur, charge la suivante 25 s avant la fin, fondu `MED_XLOOP` ; suivante introuvable = la piste en cours reprend. Par défaut : inchangé.
+
+## 12.142.0 : matériel des étirements
+- `S.settings.stEq` : `mat` (tapis seulement), `home` (tapis + mur, chaise, serviette), `band` (tapis + élastique), vide = tout. `stEqTxt()` est ajouté à `stAiPrompt` (création par l'IA) et au contexte du coach.
+- Menu d'une routine perso : « Adapter à mon matériel » (`stEqOpen`) : Gemini liste seulement les exercices à changer (`ST_EQ_SCH`), aperçu à cocher, `stEqOk` garde séries et durées, efface image et vidéo de l'exercice changé puis les cherche de nouveau.
