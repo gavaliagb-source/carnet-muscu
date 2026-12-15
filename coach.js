@@ -182,7 +182,7 @@ function gemAct(a, b) {
   }
   return true;
 }
-document.addEventListener('change', async e => { const t = e.target; if (!t || !t.dataset || !t.files || !t.files.length) return;
+document.addEventListener('change', async e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const t = e.target; if (!t || !t.dataset || !t.files || !t.files.length) return;
   if (t.dataset.gemimg && gemD) { const fs = [...t.files].slice(0, 6); t.value = ''; for (const f of fs) { try { gemD.imgs.push(await shrinkImg(f, 1280, .8)); } catch (er) {} } gemD.imgs = gemD.imgs.slice(-6); gemDlgDraw(); }
   else if (t.dataset.fdaiimg && fdAI) { const f = t.files[0]; t.value = ''; try { fdAI.img = await shrinkImg(f, 1280, .8); } catch (er) { toast(er && er.message ? er.message : T('Photo impossible', 'Photo failed')); } fdAiDraw(); } });
 /* ===================== 12.118.0 : Importer depuis une autre appli (captures d'écran du journal) =====================
@@ -421,7 +421,7 @@ function coachFit(c) {
   const fit = () => { const p = $('#coachpg'), nv = $('#nav'); if (!p || cur().v !== 'coach') return; window.scrollTo(0, 0); const top = p.getBoundingClientRect().top, nr = nv ? nv.getBoundingClientRect() : null, bot = nr && nr.height && nr.top > top ? nr.top : window.innerHeight; p.style.height = Math.max(220, Math.floor(bot - top - 6)) + 'px'; const sc = $('#coachsc'); if (sc && coachS.msgs.length) sc.scrollTop = sc.scrollHeight; };
   fit(); setTimeout(fit, 80); setTimeout(fit, 400);
 }
-try { if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (cur().v === 'coach') coachFit(cur()); }); } catch (e) {}
+try { if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (typeof cur === 'function' && cur().v === 'coach') coachFit(cur()); }); } catch (e) {}
 const COACH_YT = /(https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/\S+)/i;
 /* Envoie le dernier message de l'utilisateur avec la discussion (12 derniers échanges) et tout ce que le coach doit savoir */
 async function coachRun() {
@@ -467,8 +467,8 @@ function coachAct(a, b) {
   }
   return true;
 }
-document.addEventListener('input', e => { const t = e.target; if (t && t.id === 'coachtx') { coachS.draft = t.value; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; } });
-document.addEventListener('change', async e => { const t = e.target; if (!t || !t.dataset || !t.dataset.coachimg || !t.files || !t.files.length) return; const fs = [...t.files].slice(0, 4); t.value = ''; for (const f of fs) { try { coachS.imgs.push(await shrinkImg(f, 1280, .8)); } catch (er) {} } coachS.imgs = coachS.imgs.slice(-4); render(); });
+document.addEventListener('input', e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const t = e.target; if (t && t.id === 'coachtx') { coachS.draft = t.value; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; } });
+document.addEventListener('change', async e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const t = e.target; if (!t || !t.dataset || !t.dataset.coachimg || !t.files || !t.files.length) return; const fs = [...t.files].slice(0, 4); t.value = ''; for (const f of fs) { try { coachS.imgs.push(await shrinkImg(f, 1280, .8)); } catch (er) {} } coachS.imgs = coachS.imgs.slice(-4); render(); });
 function fdAct(a, b) {
   const D = b.dataset || {};
   switch (a) {

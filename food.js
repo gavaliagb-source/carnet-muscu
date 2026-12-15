@@ -870,12 +870,12 @@ async function fdCsv() {
 /* ---------- Glisser à gauche ou à droite pour changer de jour (journal et écran d'un repas) ---------- */
 (function () {
   let x0 = 0, y0 = 0, ok = false;
-  document.addEventListener('touchstart', e => { const v = cur().v; ok = (v === 'food' || v === 'foodm') && !modals.length && e.touches.length === 1 && !(e.target.closest && e.target.closest('input,textarea,select,[data-noswipe],.fjfab')); if (ok) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, {passive: true});
+  document.addEventListener('touchstart', e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const v = cur().v; ok = (v === 'food' || v === 'foodm') && !modals.length && e.touches.length === 1 && !(e.target.closest && e.target.closest('input,textarea,select,[data-noswipe],.fjfab')); if (ok) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, {passive: true});
   document.addEventListener('touchend', e => { if (!ok || !e.changedTouches.length) return; ok = false; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
     if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .6) return; const c = cur(); c.d = fdShift(c.d || fdToday(), dx < 0 ? 1 : -1); delete c.sel; render(); }, {passive: true});
 })();
 /* Champs du journal : note du jour, recette (nom, portions), photos, photo du code-barres */
-document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset) return;
+document.addEventListener('change', e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const t = e.target; if (!t || !t.dataset) return;
   if (t.dataset.fdnote) { const N = FD().note = FD().note || {}, v = t.value.trim().slice(0, 500); if (v) N[t.dataset.fdnote] = v; else delete N[t.dataset.fdnote]; save(); }
   else if (t.dataset.fdrn) { const r = fdRecs().find(x => x.id === t.dataset.fdrn); if (r && t.value.trim()) { r.n = t.value.trim().slice(0, 50); r.keep = 1; save(); } }
   else if (t.dataset.fdrs) { const r = fdRecs().find(x => x.id === t.dataset.fdrs), v = parseFloat(t.value.replace(',', '.')); if (r && v > 0) { r.srv = Math.min(100, r1(v)); r.keep = 1; save(); fdRecDraw(r.id); } }
@@ -1026,7 +1026,7 @@ function fdFastCard() {
   return `<div class="card"><div class="row between"><b>${T('Jeûne en cours', 'Fasting')}</b><span class="small muted">${T('fin à', 'ends at')} ${x.end}</span></div><div style="font-size:22px;font-weight:900;margin-top:6px" id="fdfastt">${x.txt}</div><div class="ntbar" style="margin-top:6px"><i id="fdfastb" style="width:${x.pc}%;background:${x.ok ? '#22c55e' : '#60a5fa'}"></i></div>
     <button class="btn block" data-act="fd-fast-end" style="margin-top:10px">${x.ok ? T('Terminer (objectif atteint)', 'End (goal reached)') : T('Terminer le jeûne', 'End the fast')}</button></div>`;
 }
-setInterval(() => { const el = document.getElementById('fdfastt'); if (!el || !S.food || !S.food.fast || !S.food.fast.t0) return; const x = fdFastTxt(); el.textContent = x.txt; const b = document.getElementById('fdfastb'); if (b) { b.style.width = x.pc + '%'; b.style.background = x.ok ? '#22c55e' : '#60a5fa'; } }, 30000);
+setInterval(() => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const el = document.getElementById('fdfastt'); if (!el || !S.food || !S.food.fast || !S.food.fast.t0) return; const x = fdFastTxt(); el.textContent = x.txt; const b = document.getElementById('fdfastb'); if (b) { b.style.width = x.pc + '%'; b.style.background = x.ok ? '#22c55e' : '#60a5fa'; } }, 30000);
 /* ---------- Noter avec ton IA : repas (photo ou description), étiquette, recette ---------- */
 let fdAI = null;
 const FD_AI_FMT = () => T('Nom | quantité (ex. 150 g, 1 tasse) | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg', 'Name | amount (e.g. 150 g, 1 cup) | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg');
