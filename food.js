@@ -221,6 +221,7 @@ function fdPDraw() {
   const u = fdP.units[fdP.ui], f = fdP.f, e = {per: f.per, q: +fdP.q || 0, ug: u.g}, t = fdTot(e), fav = (fdMine(f.id) || {}).fav, canFav = f.id !== 'q' && !f.rec;
   b.innerHTML = `<div class="row between" style="margin:0 0 8px;gap:8px"><span class="small muted">${f.b ? esc(f.b) : ''}</span>${canFav ? `<button class="btn sm${fav ? ' primary' : ''}" data-act="fd-fav">${ic('star', 14)} ${fav ? T('Favori', 'Favorite') : T('Ajouter aux favoris', 'Add to favorites')}</button>` : ''}</div>
     <div class="fjmac"><div><b>${Math.round(t.k)}</b><span>kcal</span></div><div><b>${r1(t.p)}</b><span>${T('Prot. (g)', 'Prot. (g)')}</span></div><div><b>${r1(t.c)}</b><span>${T('Gluc. (g)', 'Carbs (g)')}</span></div><div><b>${r1(t.f)}</b><span>${T('Lip. (g)', 'Fat (g)')}</span></div></div>
+    ${canFav ? `<div class="row" style="gap:8px;margin:8px 0 0"><button class="btn sm" style="flex:1" data-act="fd-fix">${ic('pencil', 14)} ${T('Modifier les valeurs', 'Edit the values')}</button>${f.est ? `<button class="btn sm" style="flex:1" data-act="fd-fix-scan">${ic('scan', 14)} ${T('Scanner le produit', 'Scan the product')}</button>` : ''}</div>` : ''}
     <label>${T('Quantité', 'Amount')}</label><div class="row" style="gap:8px"><input id="fdpq" inputmode="decimal" value="${DN(fdP.q)}" style="width:110px;margin:0"><select id="fdpu" style="flex:1;margin:0">${fdP.units.map((x, i) => `<option value="${i}" ${i === fdP.ui ? 'selected' : ''}>${esc(x.l)}</option>`).join('')}</select></div>
     ${fdCtx.rec && !fdP.ed ? '' : `<label>${T('Repas', 'Meal')}</label><div class="chips">${FDM().map((n, i) => `<button class="chip${fdP.m === i ? ' on' : ''}" data-act="fd-pm" data-i="${i}">${T(...n)}</button>`).join('')}</div>`}
     <p class="small muted" style="margin-top:10px">${f.man ? T('Pour 1 portion', 'Per serving') : T('Pour 100 g', 'Per 100 g')} : ${Math.round(f.per.k)} kcal · P ${r1(f.per.p)} · G ${r1(f.per.c)} · L ${r1(f.per.f)}${f.per.fi != null ? ` · ${T('Fibres', 'Fiber')} ${r1(f.per.fi)}` : ''}${f.per.su != null ? ` · ${T('Sucres', 'Sugars')} ${r1(f.per.su)}` : ''}${f.per.na != null ? ` · Na ${f.per.na} mg` : ''}${f.est ? ` · <span style="color:#f97316">${T('macros estimées par l’IA', 'macros estimated by AI')}</span>` : ''}${f.sh ? ` · <span class="muted">${T('fiche créée par un joueur', 'sheet created by a player')}</span>` : /^o:/.test(f.id) ? ` · <span class="muted">Open Food Facts</span>` : ''}</p>
@@ -270,9 +271,38 @@ function fdLabParse(txt) {
   }
   return null;
 }
-function fdManual(make, code, pre) {
-  fdMk = !!make; code = String(code || '').replace(/\D/g, '').slice(0, 14); fdMan = {code, x: {}};
-  modal(`${shHead(make ? T('Créer un aliment', 'Create a food') : T('Aliment à la main', 'Manual food'))}<div class="sbd">
+/* 12.129.0 : corriger les valeurs d'un aliment (scanné, importé ou noté) avec la fiche de « Créer un aliment ». La correction vaut partout pour le joueur :
+   sa copie dans « Mes aliments » et toutes les fois où il l'a noté (journal, repas enregistrés, recettes). Fiche de la base commune : copie corrigée + signalement. */
+const fdSrvLab = l => String(l || '').replace(/\s*\(\s*[\d.,]+\s*(g|ml)\s*\)\s*$/i, '').trim();
+function fdFixPre(f) {
+  const per = f.per || {}, s0 = (f.srv || []).find(x => x.g > 1), sc = f.man ? 1 : s0 ? s0.g / 100 : 1, r = x => x == null ? null : Math.round(x * sc * 10) / 10, x = {};
+  FD_LAB_X.forEach(k => { if (per[k] != null) x[k] = r(per[k]); });
+  return {n: f.n, b: f.b || '', l: f.man ? fdSrvLab((f.srv || [])[0] && f.srv[0].l) : s0 ? fdSrvLab(s0.l) : '100 g', w: f.man ? null : s0 ? s0.g : 100, u: f.u === 'ml' ? 'ml' : 'g',
+    k: per.k == null ? null : Math.round(per.k * sc), p: r(per.p), c: r(per.c), f: r(per.f), fi: r(per.fi), su: r(per.su), na: per.na == null ? null : Math.round(per.na * sc), x};
+}
+function fdFixOpen(f) {
+  if (!f || !f.id || f.id === 'q' || f.rec) return; if (!fdMine(f.id)) { fdRemember(f); save(); }
+  const m = fdMine(f.id); fdManual(false, m.code || '', fdFixPre(m), m.id);
+}
+async function fdFixScan(f) { if (!f || !f.id) return; if (!fdMine(f.id)) { fdRemember(f); save(); } fdScanMk = {fix: f.id}; fdScan(); }
+/* applique la fiche corrigée (nf) à l'aliment id, partout */
+function fdFixApply(id, nf, lab, shr) {
+  const old = fdMine(id); if (!old) return 0; const wasSh = !!old.sh || /^s:/.test(id), wasOff = /^o:/.test(id), conv = old.man && !nf.man ? nf.srv[0] : null;
+  old.n = nf.n; if (nf.b) old.b = nf.b; else delete old.b; old.per = nf.per; old.srv = nf.srv; if (nf.man) old.man = 1; else delete old.man; if (nf.u) old.u = nf.u; else delete old.u; if (nf.code) old.code = nf.code;
+  delete old.est; delete old.sh; delete old.alt;
+  const fix = e => { if (!e || e.ref !== id) return 0; e.n = old.n; if (old.b) e.b = old.b; else delete e.b; e.per = old.per; if (conv && e.ug === 100) { e.ug = conv.g; e.ul = conv.l; } return 1; };
+  let n = 0; const days = [];
+  Object.keys(FD().log).forEach(d => { let c = 0; (FD().log[d] || []).forEach(e => { c += fix(e); }); if (c) { n += c; days.push(d); } });
+  fdMeals().forEach(ml => (ml.it || []).forEach(e => { n += fix(e); })); fdRecs().forEach(r => (r.it || []).forEach(e => { n += fix(e); }));
+  days.forEach(d => { try { fdSync(d, true); } catch (e) {} });
+  if (wasSh && old.code) fdShFlag(old.code); else if (shr && !wasOff && old.code && !old.man) fdShPut(old, lab);
+  return n;
+}
+async function fdShFlag(code) { try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return; await fbDb().collection('foods').doc(code).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); delete fdShC[code]; } catch (e) {} }
+function fdManual(make, code, pre, ed) {
+  fdMk = !!make && !ed; code = String(code || '').replace(/\D/g, '').slice(0, 14); fdMan = {code, x: {}, ed: ed || null}; const edF = ed && fdMine(ed), edSh = edF && (edF.sh || /^s:/.test(ed)), edOff = edF && /^o:/.test(ed);
+  modal(`${shHead(ed ? T('Corriger les valeurs', 'Fix the values') : make ? T('Créer un aliment', 'Create a food') : T('Aliment à la main', 'Manual food'))}<div class="sbd">
+    ${ed ? `<p class="small" style="margin:0 0 8px">${T('Corrige les chiffres, ou prends l’étiquette en photo. La correction s’applique partout : dans Mes aliments et toutes les fois où tu l’as noté.', 'Fix the numbers, or take a photo of the label. The fix applies everywhere: in My foods and every time you logged it.')}${edSh ? ' ' + T('La fiche partagée sera signalée pour les autres joueurs.', 'The shared sheet will be reported for other players.') : ''}</p>` : ''}
     ${code && !pre ? `<p class="small" style="margin:0 0 8px"><b>${T('Produit introuvable.', 'Product not found.')}</b> ${T('Prends son étiquette en photo : la fiche se remplit toute seule.', 'Take a photo of its label: the sheet fills itself in.')}</p>` : ''}
     <label style="margin-top:0">${T('Étiquette de valeur nutritive', 'Nutrition facts label')}</label><div class="row" style="gap:8px"><label class="btn${code && !pre ? ' primary' : ''}" style="flex:1;margin:0">${ic('camera', 16)} ${T('Appareil photo', 'Camera')}<input type="file" accept="image/*" capture="environment" data-fdlab="1" hidden></label><label class="btn" style="flex:1;margin:0">${ic('image', 16)} ${T('Photo déjà prise', 'Existing photo')}<input type="file" accept="image/*" data-fdlab="1" hidden></label></div>
     <p class="small muted" id="fdlabs" style="margin:6px 0 4px">${T('L’IA lit le tableau et remplit la fiche. Vérifie avant d’enregistrer.', 'AI reads the table and fills the sheet. Check before saving.')}</p>
@@ -282,9 +312,9 @@ function fdManual(make, code, pre) {
     <label>${T('Poids de la portion (facultatif)', 'Serving weight (optional)')}</label><div class="row" style="gap:8px"><input id="fdmw" inputmode="decimal" placeholder="${T('ex. 30', 'e.g. 30')}" style="flex:1;margin:0"><select id="fdmu" style="width:90px;margin:0"><option value="g">g</option><option value="ml">ml</option></select></div>
     <div class="grid2" style="margin-top:8px"><div><label>${T('Calories', 'Calories')}</label><input id="fdmk" inputmode="decimal"></div><div><label>${T('Protéines (g)', 'Protein (g)')}</label><input id="fdmp" inputmode="decimal"></div><div><label>${T('Glucides (g)', 'Carbs (g)')}</label><input id="fdmc" inputmode="decimal"></div><div><label>${T('Lipides (g)', 'Fat (g)')}</label><input id="fdmf" inputmode="decimal"></div><div><label>${T('Fibres (g)', 'Fiber (g)')}</label><input id="fdmfi" inputmode="decimal"></div><div><label>${T('Sucres (g)', 'Sugars (g)')}</label><input id="fdmsu" inputmode="decimal"></div><div><label>Sodium (mg)</label><input id="fdmna" inputmode="decimal"></div></div>
     <label>${T('Code-barres', 'Barcode')}</label><div class="row" style="gap:8px"><input id="fdmcode" inputmode="numeric" maxlength="14" value="${code}" style="flex:1;margin:0"><button class="btn" data-act="fd-man-scan">${ic('scan', 16)} ${T('Scanner', 'Scan')}</button></div>
-    ${fdO('share') ? `<label class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><input type="checkbox" id="fdmsh" ${code ? 'checked' : ''} style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Il faut le code-barres et le poids de la portion. Le produit sera trouvé par ceux qui le scannent. Seule sa fiche est partagée.', 'Needs the barcode and the serving weight. The product will be found by those who scan it. Only its sheet is shared.')}</span></span></label>` : ''}
-    <p class="small muted">${T('Seuls le nom et les calories sont obligatoires. L’aliment est gardé dans « Mes aliments ».', 'Only the name and calories are required. The food is kept in “My foods”.')}</p></div>
-    <div class="sft"><button class="btn primary block" data-act="fd-man-ok">${make ? T('Créer', 'Create') : T('Continuer', 'Continue')}</button></div>`, {fs: true, id: 'fdman'});
+    ${fdO('share') && !edSh && !edOff ? `<label class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><input type="checkbox" id="fdmsh" ${code && !ed ? 'checked' : ''} style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Il faut le code-barres et le poids de la portion. Le produit sera trouvé par ceux qui le scannent. Seule sa fiche est partagée.', 'Needs the barcode and the serving weight. The product will be found by those who scan it. Only its sheet is shared.')}</span></span></label>` : ''}
+    <p class="small muted">${ed ? (edF && !edF.man ? T('Le poids de la portion est obligatoire : cet aliment se note aussi en grammes.', 'The serving weight is required: this food is also logged in grams.') : '') : T('Seuls le nom et les calories sont obligatoires. L’aliment est gardé dans « Mes aliments ».', 'Only the name and calories are required. The food is kept in “My foods”.')}</p></div>
+    <div class="sft"><button class="btn primary block" data-act="fd-man-ok">${ed ? T('Enregistrer partout', 'Save everywhere') : make ? T('Créer', 'Create') : T('Continuer', 'Continue')}</button></div>`, {fs: true, id: 'fdman'});
   if (pre) fdManFill(pre);
 }
 function fdManGet() { const g = id => (($('#' + id) || {}).value || '').trim(), n = id => { const x = parseFloat(g(id).replace(',', '.')); return g(id) && x >= 0 ? x : null; };
@@ -312,10 +342,12 @@ function fdManOk() {
   const shr = fdO('share') && !!($('#fdmsh') || {}).checked;
   if (shr && !code) { toast(T('Pour partager ce produit, scanne son code-barres. Sinon décoche « Partager ».', 'To share this product, scan its barcode. Otherwise untick “Share”.')); return; }
   if (shr && !(w > 0)) { toast(T('Pour partager ce produit, entre le poids de la portion (g ou ml). Sinon décoche « Partager ».', 'To share this product, enter the serving weight (g or ml). Otherwise untick “Share”.')); return; }
+  if (fdMan.ed) { const old = fdMine(fdMan.ed); if (old && !old.man && !(w > 0)) { toast(T('Entre le poids de la portion (g ou ml) : cet aliment se note aussi en grammes.', 'Enter the serving weight (g or ml): this food is also logged in grams.')); return; } }
   let f;
   if (w > 0) { const per = {}; Object.keys(per1).forEach(x => { per[x] = x === 'na' ? Math.round(per1[x] * 100 / w) : Math.round(per1[x] * 10000 / w) / 100; });
     f = {id: 'm:' + uid(), n, ...(b ? {b} : {}), ...(code ? {code} : {}), per, srv: [{l: `${lab} (${DN(w)} ${u})`, g: w}], ...(u === 'ml' ? {u} : {})}; }
   else f = {id: 'm:' + uid(), man: 1, n, ...(b ? {b} : {}), ...(code ? {code} : {}), per: per1, srv: [{l: lab, g: 100}]};
+  if (fdMan.ed) { const id = fdMan.ed, n2 = fdFixApply(id, f, lab, shr); fdMan.ed = null; save(); closeAll(); render(); const m = fdMine(id); if (fdP && fdP.ed && m) { const e = (FD().log[fdP.d] || []).find(x => x.id === fdP.ed.id); if (e) { fdCtx.d = fdP.d; fdPortion(m, e); } } toast(n2 > 1 ? T(`Valeurs corrigées partout (${n2} fois)`, `Values fixed everywhere (${n2} times)`) : T('Valeurs corrigées', 'Values fixed')); return; }
   if (shr) fdShPut(f, lab);
   if (fdMk) { fdRemember(f); fdMk = false; save(); closeAll(); render(); toast(T(`Créé : ${n}`, `Created: ${n}`)); return; }
   closeAll(); fdPortion(f);
@@ -395,10 +427,10 @@ let fdScanMk = null;
 function fdMakeStart(make, pre) { if (!fdO('share')) { fdManual(make, '', pre); return; } fdScanMk = {make: !!make, pre: pre || null}; fdScan(); }
 async function fdScan() {
   const cam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), mk = fdScanMk;
-  modal(`${shHead(mk ? T('Créer un aliment : son code-barres', 'Create a food: its barcode') : T('Scanner un code-barres', 'Scan a barcode'))}<div class="sbd">${mk ? `<p class="small" style="margin:0 0 8px">${T('Scanne d’abord le code-barres du produit. S’il existe déjà, tu l’auras tout de suite. Sinon tu le crées, et les autres joueurs le trouveront en le scannant.', 'First scan the product’s barcode. If it already exists, you get it right away. Otherwise you create it, and other players will find it by scanning.')}</p>` : ''}${cam ? `<div class="fjcam"><video id="fdvid" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAAAAACw="></video><i></i></div>` : ''}<p class="small muted" id="fdscs">${cam ? T('Vise le code-barres du produit.', 'Point at the product’s barcode.') : T('Prends une photo du code-barres ou tape ses chiffres.', 'Take a photo of the barcode or type its digits.')}</p>
+  modal(`${shHead(mk && (mk.fix || mk.ed) ? T('Scanne le produit', 'Scan the product') : mk ? T('Créer un aliment : son code-barres', 'Create a food: its barcode') : T('Scanner un code-barres', 'Scan a barcode'))}<div class="sbd">${mk && (mk.fix || mk.ed) ? `<p class="small" style="margin:0 0 8px">${T('Scanne le code-barres du produit : ses vraies valeurs remplacent les estimées.', 'Scan the product’s barcode: its real values replace the estimated ones.')}</p>` : mk ? `<p class="small" style="margin:0 0 8px">${T('Scanne d’abord le code-barres du produit. S’il existe déjà, tu l’auras tout de suite. Sinon tu le crées, et les autres joueurs le trouveront en le scannant.', 'First scan the product’s barcode. If it already exists, you get it right away. Otherwise you create it, and other players will find it by scanning.')}</p>` : ''}${cam ? `<div class="fjcam"><video id="fdvid" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAAAAACw="></video><i></i></div>` : ''}<p class="small muted" id="fdscs">${cam ? T('Vise le code-barres du produit.', 'Point at the product’s barcode.') : T('Prends une photo du code-barres ou tape ses chiffres.', 'Take a photo of the barcode or type its digits.')}</p>
     <label class="btn block" style="margin-top:4px">${ic('camera', 16)} ${T('Prendre une photo du code-barres', 'Take a photo of the barcode')}<input type="file" accept="image/*" capture="environment" data-fdcode="1" hidden></label>
     <label style="margin-top:12px">${T('Ou tape le code', 'Or type the code')}</label><div class="row" style="gap:8px"><input id="fdcode" inputmode="numeric" style="flex:1;margin:0"><button class="btn primary" data-act="fd-code">OK</button></div>
-    ${mk ? `<button class="btn block ghost" data-act="fd-scan-skip" style="margin-top:14px">${T('Pas de code-barres (ne sera pas partagé)', 'No barcode (won’t be shared)')}</button>` : ''}</div>`, {fs: true, id: 'fdscan', onclose: () => { fdScanStop(); setTimeout(() => { if (!$('#fdscan')) fdScanMk = null; }, 0); }});
+    ${mk ? `<button class="btn block ghost" data-act="fd-scan-skip" style="margin-top:14px">${mk.fix || mk.ed ? T('Revenir à la fiche', 'Back to the sheet') : T('Pas de code-barres (ne sera pas partagé)', 'No barcode (won’t be shared)')}</button>` : ''}</div>`, {fs: true, id: 'fdscan', onclose: () => { fdScanStop(); setTimeout(() => { if (!$('#fdscan')) fdScanMk = null; }, 0); }});
   if (!cam) return;
   const say = t => { const s = $('#fdscs'); if (s) s.textContent = t; };
   try {
@@ -434,6 +466,10 @@ async function fdCodePhoto(file) {
 async function fdByCode(code) {
   code = String(code || '').replace(/\D/g, ''); if (code.length < 6) { toast(T('Code trop court', 'Code too short')); return; }
   const mk = fdScanMk, had = t => { if (mk) toast(t); };
+  if (mk && mk.ed) { closeAll(); fdScanMk = null; fdManual(false, code, mk.pre, mk.ed); return; }
+  if (mk && mk.fix) { const s0 = $('#fdscs'); if (s0) s0.textContent = T('Recherche du produit…', 'Looking up the product…'); let r = FD().mine.find(x => x.code === code && x.id !== mk.fix && !x.est) || null; if (!r) { try { r = await offCode(code); } catch (e) {} } if (!r) r = await fdShGet(code);
+    closeAll(); fdScanMk = null; const old = fdMine(mk.fix); if (!old) return; const pre = r ? {...fdFixPre(r), n: old.n, b: r.b || old.b || ''} : fdFixPre(old);
+    fdManual(false, code, pre, mk.fix); const st = $('#fdlabs'); if (st) st.textContent = r ? T('Vraies valeurs du produit trouvées : vérifie le poids d’une portion, puis enregistre.', 'Real product values found: check the weight of one serving, then save.') : T('Produit introuvable : prends son étiquette en photo.', 'Product not found: take a photo of its label.'); return; }
   const mine = FD().mine.find(x => x.code === code); if (mine) { closeAll(); fdScanMk = null; had(T('Ce produit est déjà dans tes aliments', 'This product is already in your foods')); fdPortion(mine); return; }
   const s = $('#fdscs'); if (s) s.textContent = T('Recherche du produit…', 'Looking up the product…');
   let f = null; try { f = await offCode(code); } catch (e) {}

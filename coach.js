@@ -477,8 +477,10 @@ function fdAct(a, b) {
     case 'fd-scan': closeAll(); fdScan(); break;
     case 'fd-man': closeAll(); fdMakeStart(false, fdQ ? {n: fdQ} : null); break;
     case 'fd-make': closeAll(); fdMakeStart(true); break;
-    case 'fd-scan-skip': { const mk = fdScanMk || {}; closeAll(); fdScanMk = null; fdManual(mk.make, '', mk.pre); break; }
-    case 'fd-man-scan': { const pre = fdManGet(), make = fdMk; closeAll(); fdScanMk = {make, pre}; fdScan(); break; }
+    case 'fd-scan-skip': { const mk = fdScanMk || {}; closeAll(); fdScanMk = null; if (mk.fix) { const m = fdMine(mk.fix); if (m) fdManual(false, m.code || '', fdFixPre(m), m.id); } else fdManual(mk.make, '', mk.pre, mk.ed); break; }
+    case 'fd-man-scan': { const pre = fdManGet(), make = fdMk, ed = fdMan.ed; closeAll(); fdScanMk = {make, pre, ed}; fdScan(); break; }
+    case 'fd-fix': if (fdP) { const f = fdP.f; closeModal(); fdFixOpen(f); } break;
+    case 'fd-fix-scan': if (fdP) { const f = fdP.f; closeModal(); fdFixScan(f); } break;
     case 'fd-man-ok': fdManOk(); break;
     case 'fd-code': fdByCode(($('#fdcode') || {}).value); break;
     case 'fd-tab': fdTab = D.t; fdDraw(); break;

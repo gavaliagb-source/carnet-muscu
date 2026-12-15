@@ -415,6 +415,19 @@ async function main() {
       await page.waitForFunction(() => fdIm && !fdIm.rows && fdIm.note);
       assert.deepEqual(await page.evaluate(() => { const d = fdShift(fdToday(), -3), L = fdDay(d); return [L.length, Math.round(fdSum(L).k), L.map(e => e.m).join(''), fdIm.d === fdShift(d, -1), L[0].ul, L[1].ul]; }), [5, 743, '00003', true, '1 eggs', 'g']);
       assert.deepEqual(await page.evaluate(() => ['Organic quick oats', 'Nutella', 'Large gros eggs'].map(n => { const f = FD().mine.find(x => x.n === n); return [!!f.est, !!f.man, f.code || '']; })), [[true, false, ''], [false, false, '3017620422003'], [true, true, '']]);
+      /* 12.129 : corriger les valeurs d'un aliment depuis sa fiche : la correction vaut partout (Mes aliments + journal), l'estimation disparaît */
+      await page.evaluate(() => { const d = fdShift(fdToday(), -3), e = fdDay(d).find(x => x.n === 'Large gros eggs'); closeAll(); setRoot('food'); fdCtx = {d, m: 0}; fdPortion(fdMine(e.ref), e); });
+      await page.waitForSelector('#fdport [data-act="fd-fix-scan"]'); await tap(page, '[data-act="fd-fix"]'); await page.waitForSelector('#fdman');
+      assert.deepEqual(await page.evaluate(() => ['fdmn', 'fdmg', 'fdmw', 'fdmk'].map(i => document.getElementById(i).value)), ['Large gros eggs', '1 eggs', '', '80']);
+      await page.fill('#fdmw', '50'); await page.fill('#fdmk', '72'); await page.fill('#fdmp', '6.3'); await page.fill('#fdmc', '0.4'); await page.fill('#fdmf', '4.8');
+      await tap(page, '[data-act="fd-man-ok"]'); await page.waitForSelector('#fdport');
+      assert.deepEqual(await page.evaluate(() => { const d = fdShift(fdToday(), -3), e = fdDay(d).find(x => x.n === 'Large gros eggs'), f = fdMine(e.ref), t = fdTot(e); return [!!f.est, !!f.man, f.per.k, e.ug, e.q, Math.round(t.k), r1(t.p)]; }), [false, false, 144, 50, 3, 216, 18.9]);
+      assert.equal(await page.locator('#fdport [data-act="fd-fix-scan"]').count(), 0, 'plus estimé');
+      /* aliment pour 100 g : la fiche s'ouvre sur sa portion, le poids est obligatoire */
+      await page.evaluate(() => { closeAll(); const d = fdShift(fdToday(), -3), e = fdDay(d).find(x => x.n === 'Organic quick oats'); fdFixOpen(fdMine(e.ref)); });
+      await page.waitForSelector('#fdman'); assert.equal(await page.inputValue('#fdmw'), '100');
+      await page.fill('#fdmw', ''); await tap(page, '[data-act="fd-man-ok"]'); assert.equal(await page.locator('#fdman').count(), 1, 'poids obligatoire');
+      await page.evaluate(() => closeAll());
       await page.evaluate(() => closeAll());
       /* 24. 12.120 : IA partagée de Runelift. Sans clé perso elle répond toute seule, 15 demandes par jour, puis propose la clé perso ; clé perso d'abord quand elle existe */
       const myKey = await page.evaluate(() => localStorage.getItem('rl-gem'));
