@@ -8018,13 +8018,13 @@ const GEM_SH_SITE = '6LfY90cuAAAAAJebLpHN7MpB1Mf_4B4PFheofrFr', GEM_SH_V = '13.5
 const gemShSt = () => { try { const o = JSON.parse(localStorage.getItem('rl-gemsh') || '{}') || {}; return o.d === dkey(new Date()) ? o : {d: dkey(new Date()), n: 0}; } catch (e) { return {d: dkey(new Date()), n: 0}; } };
 const gemShPut = o => { try { localStorage.setItem('rl-gemsh', JSON.stringify(o)); } catch (e) {} };
 const gemShLeft = () => { const o = gemShSt(); return o.full ? 0 : Math.max(0, GEM_SH_MAX - (o.n || 0)); };
-let gemShP = null;
+let gemShP = null, gemLast = null; /* gemLast (12.121.3) : dernière demande, pour savoir si la recherche web a vraiment servi {t, via, model, web: demandé, used: sources trouvées, why} */
 function gemShInit() {
   if (gemShP) return gemShP;
   gemShP = (async () => { const b = `https://www.gstatic.com/firebasejs/${GEM_SH_V}/`, [A, C, I] = await Promise.all([import(b + 'firebase-app.js'), import(b + 'firebase-app-check.js'), import(b + 'firebase-ai.js')]);
     const app = A.initializeApp(FB_CFG, 'rl-ai'); C.initializeAppCheck(app, {provider: new C.ReCaptchaEnterpriseProvider(GEM_SH_SITE), isTokenAutoRefreshEnabled: false});
     const ai = I.getAI(app, {backend: new I.GoogleAIBackend()});
-    return {gen: async (model, cfg, contents) => (await I.getGenerativeModel(ai, {model, ...cfg}).generateContent({contents})).response.text()}; })();
+    return {gen: async (model, cfg, contents) => { const r = (await I.getGenerativeModel(ai, {model, ...cfg}).generateContent({contents})).response; try { const g = ((r.candidates || [])[0] || {}).groundingMetadata; if (gemLast) gemLast.used = g ? (g.groundingChunks || []).length || (g.webSearchQueries || []).length : 0; } catch (e) {} return r.text(); }}; })();
   gemShP.catch(() => { gemShP = null; });
   return gemShP;
 }
@@ -8037,7 +8037,8 @@ async function gemShared(prompt, o = {}) {
   let last = 'sherr';
   for (const model of GEM_SH_MODELS) {
     let out = null, k = '';
-    try { out = await S0.gen(model, cfg(!!o.web), contents); } catch (e) { k = kind(e); if (o.web && (k === 'bad' || k === 'shfull')) { try { out = await S0.gen(model, cfg(false), contents); k = ''; } catch (e2) { k = kind(e2); } } }
+    gemLast = {t: Date.now(), via: 'sh', model, web: !!o.web, used: 0, why: ''};
+    try { out = await S0.gen(model, cfg(!!o.web), contents); } catch (e) { k = kind(e); if (o.web && (k === 'bad' || k === 'shfull')) { gemLast.why = k; gemLast.used = -1; try { out = await S0.gen(model, cfg(false), contents); k = ''; } catch (e2) { k = kind(e2); } } }
     if (k) { last = k; if (k === 'shfull' || k === 'nomodel' || k === 'bad') continue; break; }
     out = String(out || '').trim(); if (out) { const st = gemShSt(); gemShPut({...st, n: (st.n || 0) + 1}); return out; } last = 'empty';
   }
@@ -8058,16 +8059,19 @@ async function gemOwn(prompt, o = {}) {
     return fetch(`${GEM_API}/models/${model}:generateContent`, {method: 'POST', headers: {'x-goog-api-key': c.k, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}); };
   let last = 'net';
   for (const model of models) {
-    let r; try { r = await call(model, !!o.web); if (o.web && (r.status === 400 || r.status === 429)) r = await call(model, false); } catch (e) { throw gemErr('net'); }
+    gemLast = {t: Date.now(), via: 'own', model, web: !!o.web, used: 0, why: ''};
+    let r; try { r = await call(model, !!o.web); if (o.web && (r.status === 400 || r.status === 429)) { gemLast.why = String(r.status); gemLast.used = -1; r = await call(model, false); } } catch (e) { throw gemErr('net'); }
     if (r.status === 401 || r.status === 403) throw gemErr('badkey');
     if (r.status === 429) { last = 'quota'; continue; }
     if (r.status === 404) { last = 'nomodel'; gemPut({...gemCfg(), m: null}); continue; }
     if (!r.ok) { last = r.status === 400 ? 'bad' : 'net'; continue; }
     const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts; const out = (txt || []).map(p => p.text || '').join('').trim();
+    try { const g = ((j.candidates || [])[0] || {}).groundingMetadata; if (gemLast.used >= 0) gemLast.used = g ? (g.groundingChunks || []).length || (g.webSearchQueries || []).length : 0; } catch (e) {}
     if (out) return out; last = 'empty';
   }
   throw gemErr(last);
 }
+const gemWebNote = () => { const L = gemLast; if (!L || !L.web || Date.now() - L.t > 120000) return ''; const who = (L.via === 'sh' ? T('IA partagée', 'shared AI') : T('clé perso', 'own key')) + ', ' + L.model; return L.used > 0 ? T(` [Recherche web : oui, ${L.used} source(s) · ${who}]`, ` [Web search: yes, ${L.used} source(s) · ${who}]`) : L.used < 0 ? T(` [Recherche web : refusée (${L.why}) · ${who}]`, ` [Web search: refused (${L.why}) · ${who}]`) : T(` [Recherche web : non utilisée par l’IA · ${who}]`, ` [Web search: not used by the AI · ${who}]`); };
 const gemMsg = e => ({shq: T(`Tu as utilisé tes ${GEM_SH_MAX} demandes gratuites d’aujourd’hui avec l’IA de Runelift. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.`, `You’ve used your ${GEM_SH_MAX} free requests for today with Runelift’s AI. Add your own Gemini key (free) to keep going, or come back tomorrow.`), shfull: T('L’IA partagée de Runelift a atteint sa limite pour aujourd’hui. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.', 'Runelift’s shared AI has reached its limit for today. Add your own Gemini key (free) to keep going, or come back tomorrow.'), sherr: T('L’IA partagée de Runelift ne répond pas pour l’instant. Réessaie dans un moment, ou ajoute ta propre clé Gemini (gratuite).', 'Runelift’s shared AI isn’t answering right now. Try again in a moment, or add your own Gemini key (free).'), nokey: T('Active d’abord l’IA avec ta clé Gemini.', 'Turn on AI with your Gemini key first.'), badkey: T('Ta clé Gemini est refusée. Vérifie-la ou crées-en une nouvelle.', 'Your Gemini key was rejected. Check it or create a new one.'), quota: T('Limite gratuite de Gemini atteinte pour l’instant. Réessaie dans une minute, ou demain si c’est la limite du jour.', 'Gemini’s free limit is reached for now. Try again in a minute, or tomorrow if it’s the daily limit.'), nomodel: T('Aucun modèle Gemini disponible avec cette clé.', 'No Gemini model available with this key.'), bad: T('Gemini n’a pas pu traiter cette demande (vidéo ou photo illisible ?). Essaie l’autre méthode plus bas.', 'Gemini couldn’t process this request (unreadable video or photo?). Try the other method below.'), empty: T('Gemini n’a rien répondu. Réessaie ou reformule.', 'Gemini returned nothing. Try again or rephrase.'), net: T('Connexion à Gemini impossible. Vérifie ta connexion.', 'Can’t reach Gemini. Check your connection.')})[e && e.code] || T('Erreur avec Gemini. Réessaie.', 'Gemini error. Try again.');
 /* Clé personnelle : création guidée (Google AI Studio), test, puis retour à ce qu'on faisait */
 let gemAfter = null;
@@ -11700,8 +11704,8 @@ function stFillApply() {
   (async () => { let bad = 0, ok = 0;
     if (navigator.onLine) await Promise.all(news.map(async ([it, u]) => { if (await imgCheck(u)) { it.img = u; ok++; } else bad++; })); else news.forEach(([it, u]) => { it.img = u; ok++; });
     await imgFix(rt.items); save(); await stWgFill(rt); const miss = rt.items.filter(it => !stItImg(it)).length; try { render(); } catch (e) {}
-    if (bad || miss) toast((bad ? T(`${bad} image${bad > 1 ? 's' : ''} sur ${news.length} n’existe${bad > 1 ? 'nt' : ''} pas (adresse${bad > 1 ? 's' : ''} inventée${bad > 1 ? 's' : ''} par l’IA) : les anciennes sont gardées. `, `${bad} of ${news.length} picture${bad > 1 ? 's' : ''} don’t exist (address${bad > 1 ? 'es' : ''} made up by the AI): the old ones are kept. `) : '') + (miss ? T(`${miss} exercice${miss > 1 ? 's' : ''} sans image. `, `${miss} exercise${miss > 1 ? 's' : ''} without a picture. `) : '') + T('Astuce : l’application Gemini trouve de vraies images. Refais « Compléter avec l’IA », puis « Utiliser une autre IA (copier-coller) ».', 'Tip: the Gemini app finds real pictures. Redo “Complete with AI”, then “Use another AI (copy-paste)”.'));
-    else if (ok) toast(T(`${ok} image${ok > 1 ? 's' : ''} vérifiée${ok > 1 ? 's' : ''} et ajoutée${ok > 1 ? 's' : ''}`, `${ok} picture${ok > 1 ? 's' : ''} checked and added`)); })();
+    if (bad || miss) toast((bad ? T(`${bad} image${bad > 1 ? 's' : ''} sur ${news.length} n’existe${bad > 1 ? 'nt' : ''} pas (adresse${bad > 1 ? 's' : ''} inventée${bad > 1 ? 's' : ''} par l’IA) : les anciennes sont gardées. `, `${bad} of ${news.length} picture${bad > 1 ? 's' : ''} don’t exist (address${bad > 1 ? 'es' : ''} made up by the AI): the old ones are kept. `) : '') + (miss ? T(`${miss} exercice${miss > 1 ? 's' : ''} sans image. `, `${miss} exercise${miss > 1 ? 's' : ''} without a picture. `) : '') + T('Astuce : l’application Gemini trouve de vraies images. Refais « Compléter avec l’IA », puis « Utiliser une autre IA (copier-coller) ».', 'Tip: the Gemini app finds real pictures. Redo “Complete with AI”, then “Use another AI (copy-paste)”.') + gemWebNote());
+    else if (ok) toast(T(`${ok} image${ok > 1 ? 's' : ''} vérifiée${ok > 1 ? 's' : ''} et ajoutée${ok > 1 ? 's' : ''}`, `${ok} picture${ok > 1 ? 's' : ''} checked and added`) + gemWebNote()); })();
   vidFix(rt.items, 'yt', it => stName(it) + T(' étirement', ' stretch')).then(n => { if (n) { save(); render(); } });
 }
 /* 12.92 : un plan de plusieurs jours (« # Séance A », « ## Jour 2 », « **Séance B** »…) devient une routine par séance au lieu d'une seule */
