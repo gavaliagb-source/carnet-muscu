@@ -202,3 +202,25 @@ test('Phase 3.5 : Forge = armes et armures, Atelier = anneaux et Gemmes, pièce 
   assert.ok(V2.CHEST_GEAR.every(w => w.length === 5));
   assert.ok(V2.CHEST_GEAR[3][4] > V2.CHEST_GEAR[0][4]);
 });
+
+test('12.138.0 : sous-sol de la Maison (4 coffres, Or + bois, niveau du coffre ≤ Maison, 170 cases au plus)', () => {
+  const s = base({gold: 0}); s.mats.wood = 9999; s.village.house = 1;
+  assert.equal(V2.cellarCheck(s, 0, {gold: 99999}).why, 'house', 'fermé sous la Maison niveau 2');
+  assert.equal(V2.cellarUp(s, 0, {gold: 99999}), null);
+  s.village.house = 2;
+  assert.deepEqual(V2.cellarCheck(s, 0, {gold: 100}).lack, {gold: 200}, 'il manque de l’Or');
+  let r = V2.cellarUp(s, 0, {gold: 1000});
+  assert.deepEqual([r.lv, r.slots, s.gold, s.mats.wood], [1, 10, 700, 9979], 'achat : 300 Or + 20 bois, 10 cases');
+  r = V2.cellarUp(s, 0, {gold: s.gold});
+  assert.deepEqual([r.lv, r.slots, s.gold, s.mats.wood], [2, 15, 450, 9964], 'niveau 2 : 250 Or + 15 bois, +5 cases');
+  const c = V2.cellarCheck(s, 0, {gold: 99999});
+  assert.deepEqual([c.ok, c.why, c.need], [false, 'cap', 3], 'pas plus haut que la Maison');
+  s.village.house = 5;
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) V2.cellarUp(s, i, {gold: 99999});
+  assert.deepEqual(V2.cellarOf(s), [5, 5, 5, 5]);
+  assert.equal(10 * 5 + V2.cellarSlots(s), 170, 'Maison 50 + sous-sol 120');
+  assert.equal(V2.cellarCheck(s, 3, {gold: 99999}).why, 'max');
+  const cost = V2.CELLAR.cost.slice(1).reduce((a, x) => ({gold: a.gold + x.gold, wood: a.wood + x.wood}), {gold: 0, wood: 0});
+  assert.deepEqual(cost, {gold: 3850, wood: 195}, 'un coffre au maximum');
+  assert.deepEqual(V2.cellarOf({cellar: {c: [9, -2, 'x']}}), [5, 0, 0, 0], 'données abîmées bornées');
+});

@@ -254,6 +254,33 @@
     return {id, lvl: c.next, cost: c.cost};
   }
   const lvOf = (s, id) => Math.min(BUILD_MAX, int(obj(s.village) ? s.village[id] : 0));
+  /* ----- Sous-sol de la Maison (12.138.0) : 4 coffres achetés avec de l'Or et du bois, dès la Maison niveau 2.
+     Un coffre acheté = niveau 1 = 10 cases, puis +5 cases par niveau ; son niveau ne dépasse jamais celui de la Maison (170 cases en tout au plus). ----- */
+  const CELLAR = {open: 2, n: 4, cost: [null, {gold: 300, wood: 20}, {gold: 250, wood: 15}, {gold: 500, wood: 30}, {gold: 1000, wood: 50}, {gold: 1800, wood: 80}]};
+  const cellarOf = s => { const c = obj(s) && obj(s.cellar) && Array.isArray(s.cellar.c) ? s.cellar.c : []; return Array.from({length: CELLAR.n}, (_, i) => Math.max(0, Math.min(BUILD_MAX, int(c[i])))); };
+  const cellarCase = lv => lv > 0 ? 10 + 5 * (Math.min(BUILD_MAX, lv) - 1) : 0;
+  const cellarSlots = s => cellarOf(s).reduce((a, l) => a + cellarCase(l), 0);
+  /* Prochain pas du coffre i : why = 'house' (sous-sol fermé), 'cap' (il faut monter la Maison), 'max' (niveau 5) ; lack = ce qui manque */
+  function cellarCheck(s, i, ctx = {}) {
+    if (!(i >= 0 && i < CELLAR.n) || !obj(s)) return null;
+    const H = lvOf(s, 'house'), lv = cellarOf(s)[i];
+    if (lv >= BUILD_MAX) return {i, lv, next: null, cost: null, lack: {}, ok: false, why: 'max'};
+    const next = lv + 1, cost = CELLAR.cost[next], lack = {};
+    if (H < CELLAR.open) return {i, lv, next, cost, lack, ok: false, why: 'house', need: CELLAR.open};
+    if (next > H) return {i, lv, next, cost, lack, ok: false, why: 'cap', need: next};
+    const gold = ctx.gold != null ? int(ctx.gold) : int(s.gold), wood = int(obj(s.mats) ? s.mats.wood : 0);
+    if (gold < cost.gold) lack.gold = cost.gold - gold;
+    if (wood < cost.wood) lack.wood = cost.wood - wood;
+    return {i, lv, next, cost, lack, ok: !Object.keys(lack).length, why: ''};
+  }
+  function cellarUp(s, i, ctx = {}) {
+    const c = cellarCheck(s, i, ctx);
+    if (!c || !c.ok) return null;
+    s.gold = Math.max(0, int(ctx.gold != null ? ctx.gold : s.gold) - c.cost.gold);
+    s.mats = obj(s.mats) ? s.mats : {}; s.mats.wood = int(s.mats.wood) - c.cost.wood;
+    const lv = cellarOf(s); lv[i] = c.next; s.cellar = {...(obj(s.cellar) ? s.cellar : {}), c: lv};
+    return {i, lv: c.next, cost: c.cost, slots: cellarCase(c.next)};
+  }
 
   /* ----- Effets des niveaux (ce que la fenêtre de construction annonce : chaque chiffre est appliqué quelque part) ----- */
   const FORGE_CAP = [0, 4, 6, 8, 10, 10];
@@ -274,7 +301,7 @@
   };
   /* Textes des bénéfices par niveau [fr, en] */
   const BEN = {
-    house: [null, ['Coffre de 10 cases, équipement et 1 emplacement de build', '10-slot Chest, gear and 1 build slot'], ['Coffre de 20 cases, 2 emplacements de build', '20-slot Chest, 2 build slots'], ['Coffre de 30 cases, 3 emplacements de build', '30-slot Chest, 3 build slots'], ['Coffre de 40 cases, 4 emplacements de build', '40-slot Chest, 4 build slots'], ['Coffre de 50 cases, 5 emplacements de build', '50-slot Chest, 5 build slots']], /* 12.134.0 : place du Coffre = 10 × niveau (gear.js) */
+    house: [null, ['Coffre de 10 cases, équipement et 1 emplacement de build', '10-slot Chest, gear and 1 build slot'], ['Coffre de 20 cases, 2 emplacements de build, le sous-sol s’ouvre', '20-slot Chest, 2 build slots, the cellar opens'], ['Coffre de 30 cases, 3 emplacements de build, coffres du sous-sol niv. 3', '30-slot Chest, 3 build slots, cellar chests lv. 3'], ['Coffre de 40 cases, 4 emplacements de build, coffres du sous-sol niv. 4', '40-slot Chest, 4 build slots, cellar chests lv. 4'], ['Coffre de 50 cases, 5 emplacements de build, coffres du sous-sol niv. 5', '50-slot Chest, 5 build slots, cellar chests lv. 5']], /* 12.134.0 : place du Coffre = 10 × niveau (gear.js) ; 12.138.0 : sous-sol (CELLAR) */
     forge: [null, ['Fabrication d’objets, améliorations jusqu’à +4, boutique de 2 objets', 'Item crafting, upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des matériaux), boutique de 3 objets, meilleures raretés', 'Upgrades up to +6, recycling (50% of materials), 3-item shop, better rarities'], ['Améliorations jusqu’à +8, meilleures raretés', 'Upgrades up to +8, better rarities'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets, meilleures raretés', 'Upgrades up to +10, 75% recycling, 4-item shop, better rarities'], ['Améliorations 20 % moins chères, meilleures raretés', 'Upgrades 20% cheaper, better rarities']],
     alchemy: [null, ['Potion de soin, Fiole de chance, 1re fusion', 'Healing potion, Luck vial, 1st fusion'], ['Encens de la forge, Huile de sertissage, fusion Grande potion de soin', 'Forge incense, Setting oil, Great healing potion fusion'], ['Fusion Élixir du gardien', 'Guardian elixir fusion'], ['Élixir de force, fusion Encens royal', 'Strength elixir, Royal incense fusion'], ['Potion d’écho, tout l’Alambic 20 % moins cher', 'Echo potion, 20% cheaper Alembic']],
     runes: [null, ['1 Gemme sertie sur ton arme, Gemmes de puissance I', '1 Gem set in your weapon, power I Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 2 Gemmes (selon les emplacements de ton arme), puissance II, Gemmes Rares, un retrait raté se relance', 'Up to 2 Gems (depending on your weapon’s slots), power II, Rare Gems, a failed removal is rerolled'], ['Gemmes moins chères à tailler, fusion de 3 Gemmes', 'Gems cheaper to cut, fusing 3 Gems'], ['Jusqu’à 3 Gemmes (selon les emplacements de ton arme), puissance III, retrait plus sûr', 'Up to 3 Gems (depending on your weapon’s slots), power III, safer removal']],
@@ -822,7 +849,7 @@
   ];
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0, c = {wood: Math.round(r.wood * (1 - d))}; return r.herb ? {herb: Math.round(r.herb * (1 - d)), ...c} : c; };
 
-  return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue,
+  return {VB, TIERS, buildCost, buildCheck, build, lvOf, CELLAR, cellarOf, cellarCase, cellarSlots, cellarCheck, cellarUp, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue,
     gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, POT_SELL, GEM_SELL, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, MIXES, recipeCost,

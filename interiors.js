@@ -22,7 +22,16 @@ const Interiors = (() => {
       ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],
       ['storage', 'store', ['Coffre', 'Chest'], ['Tout ce que tu as : équipement, potions, Gemmes, matériaux. Vendre et détruire', 'Everything you own: gear, potions, Gems, materials. Sell and destroy'], 1],
       ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Trophées, médailles, bestiaire et collection (cadres, auras…)', 'Trophies, medals, bestiary and collection (frames, auras…)'], 1, () => { closeAll(); go('trophies'); }],
-      ['attic', 'home', ['Grenier', 'Attic'], ['La pièce cachée sous le toit', 'The hidden room under the roof'], 0, () => { closeAll(); go('vint', {k: 'attic'}); }] /* 12.125.0 : seulement une fois la trappe trouvée (atticFound) */
+      ['attic', 'home', ['Grenier', 'Attic'], ['La pièce cachée sous le toit', 'The hidden room under the roof'], 0, () => { closeAll(); go('vint', {k: 'attic'}); }], /* 12.125.0 : seulement une fois la trappe trouvée (atticFound) */
+      ['cellar', 'down', ['Sous-sol', 'Cellar'], ['Des coffres pour agrandir ton Coffre', 'Chests to enlarge your Chest'], 2, () => { closeAll(); go('vint', {k: 'cellar'}); }] /* 12.138.0 */
+    ],
+    /* 12.138.0 : le sous-sol de la Maison : 4 coffres à acheter puis à monter (RuneliftV2.CELLAR), l'escalier pour remonter */
+    cellar: [
+      ['c1', 'package', ['Coffre 1', 'Chest 1'], ['+10 cases, puis +5 par niveau', '+10 slots, then +5 per level'], 0, () => celSheet(0)],
+      ['c2', 'package', ['Coffre 2', 'Chest 2'], ['+10 cases, puis +5 par niveau', '+10 slots, then +5 per level'], 0, () => celSheet(1)],
+      ['c3', 'package', ['Coffre 3', 'Chest 3'], ['+10 cases, puis +5 par niveau', '+10 slots, then +5 per level'], 0, () => celSheet(2)],
+      ['c4', 'package', ['Coffre 4', 'Chest 4'], ['+10 cases, puis +5 par niveau', '+10 slots, then +5 per level'], 0, () => celSheet(3)],
+      ['trap', 'up', ['Remonter', 'Go up'], ['Retour dans la Maison', 'Back to the house'], 0, () => { closeAll(); back(); }]
     ],
     /* 12.125.0 : le grenier secret (easter egg de la Maison) : le nid du Lutin des poussières, la trappe pour redescendre */
     attic: [
@@ -142,15 +151,15 @@ const Interiors = (() => {
   /* 12.63.1 : aussi chez Barnabé (l'ouverture de la tente) et au Monument (l'arche à la fenêtre, à droite) ; ajoutée en premier pour rester sous les autres zones */
   ['house', 'forge', 'alchemy', 'runes', 'sanctuary', 'refuge'].forEach(id => { if (POSTS[id] && !POSTS[id].some(p => p[0] === 'door')) POSTS[id].push(EXIT); });
   ['barnabe', 'monument'].forEach(id => { if (!POSTS[id].some(p => p[0] === 'door')) POSTS[id].unshift(EXIT); });
-  const isBarn = id => id === 'barnabe', isAttic = id => id === 'attic', fixed = id => isBarn(id) || isAttic(id); /* lieux sans niveau à construire */
+  const isBarn = id => id === 'barnabe', isAttic = id => id === 'attic', isCellar = id => id === 'cellar', fixed = id => isBarn(id) || isAttic(id) || isCellar(id); /* lieux sans niveau à construire */
   const lvOf = id => fixed(id) ? 1 : Village.lv(id);
-  const nameOf = id => isBarn(id) ? T('Barnabé', 'Barnabé') : isAttic(id) ? T('Le grenier', 'The attic') : Village.name(id);
-  const iconOf = id => isBarn(id) ? 'store' : isAttic(id) ? 'home' : Village.ICON[id];
+  const nameOf = id => isBarn(id) ? T('Barnabé', 'Barnabé') : isAttic(id) ? T('Le grenier', 'The attic') : isCellar(id) ? T('Le sous-sol', 'The cellar') : Village.name(id);
+  const iconOf = id => isBarn(id) ? 'store' : isAttic(id) ? 'home' : isCellar(id) ? 'down' : Village.ICON[id];
   /* ---------- Grenier secret (12.125.0) : S.attic = {found, egg (œuf pris), gift (dernier jour où le Lutin a rapporté un objet)} ---------- */
   const AT = () => (S.attic = S.attic && typeof S.attic === 'object' ? S.attic : {});
   const atticFound = () => !!AT().found;
   const lutinOwned = () => { try { return !!compSt().own.lutin; } catch (e) { return false; } };
-  const posts = id => (POSTS[id] || []).map(([k, icon, n, d, need, fn]) => ({k, icon, n, d, need, fn})).filter(p => !(id === 'house' && p.k === 'attic' && !atticFound()));
+  const posts = id => (POSTS[id] || []).map(([k, icon, n, d, need, fn]) => ({k, icon, n, d: id === 'cellar' && /^c\d$/.test(k) ? celDesc(+k[1] - 1) : d, need, fn})).filter(p => !(id === 'house' && p.k === 'attic' && !atticFound()));
   /* Trappe : 3 touches de suite (moins de 4 s entre deux) ; 1 : grincement, 2 : la lumière vacille, 3 : elle s'ouvre et on monte */
   let trapN = 0, trapT = 0;
   function trapTap(el) {
@@ -184,6 +193,32 @@ const Interiors = (() => {
     try { compEvolve({...from, st: -1, img: compEgg('lutin'), sp: '', mood: 'egg', name: T('Œuf du grenier', 'Attic egg'), ready: true}, compOfSp('lutin')); } catch (e) {}
     secretGet('attic', T('Titre secret : Gardien du grenier.', 'Secret title: Attic keeper.'));
   }
+  /* ---------- Sous-sol (12.138.0) : fiche d'un coffre (niveau, cases, prochain pas, coût), achat et amélioration ---------- */
+  const celName = i => T(`Coffre ${i + 1}`, `Chest ${i + 1}`);
+  const celDesc = i => { const lv = V2.cellarOf(S)[i], c = V2.CELLAR.cost[1]; return lv ? [`Niveau ${lv} · ${V2.cellarCase(lv)} cases`, `Level ${lv} · ${V2.cellarCase(lv)} slots`] : [`À acheter : ${c.gold} Or et ${c.wood} bois`, `To buy: ${c.gold} Gold and ${c.wood} wood`]; };
+  const celSub = () => { const n = V2.cellarOf(S).filter(Boolean).length; return T(`${n}/4 coffres · +${V2.cellarSlots(S)} cases dans ton Coffre`, `${n}/4 chests · +${V2.cellarSlots(S)} slots in your Chest`); };
+  function celSheet(i) {
+    const c = V2.cellarCheck(S, i, {gold: goldN()}); if (!c) return;
+    Village.css(); closeAll();
+    const sp = Gear.space(), H = V2.lvOf(S, 'house'), slots = V2.cellarCase(c.lv);
+    const state = c.lv ? T(`Niveau ${c.lv} · ${slots} cases`, `Level ${c.lv} · ${slots} slots`) : T('Pas encore acheté', 'Not bought yet');
+    const gain = c.next ? (c.next === 1 ? 10 : 5) : 0;
+    const why = c.why === 'max' ? T('Niveau maximal : ce coffre donne 30 cases.', 'Maximum level: this chest gives 30 slots.')
+      : c.why === 'house' ? T(`Le sous-sol s’ouvre au niveau ${c.need} de la Maison.`, `The cellar opens at House level ${c.need}.`)
+      : c.why === 'cap' ? T(`Un coffre ne dépasse pas le niveau de la Maison (niveau ${H}) : monte la Maison au niveau ${c.need} d’abord.`, `A chest never goes above the House level (level ${H}): upgrade the House to level ${c.need} first.`) : '';
+    const cost = c.cost && c.why !== 'max' ? `<h3 class="vlh3">${c.next === 1 ? T('Acheter ce coffre', 'Buy this chest') : T(`Niveau ${c.next}`, `Level ${c.next}`)} · ${T(`+${gain} cases`, `+${gain} slots`)}</h3>${Village.costRows({gold: c.cost.gold, mats: {wood: c.cost.wood}})}` : '';
+    const btn = c.why === 'max' ? '' : `<button class="btn block${c.ok ? ' primary' : ''}" style="margin-top:12px" data-act="in-cel" data-i="${i}" ${c.ok ? '' : 'disabled'}>${ic(c.lv ? 'upc' : 'coins', 16)} ${c.lv ? T(`Améliorer au niveau ${c.next}`, `Upgrade to level ${c.next}`) : T('Acheter', 'Buy')}</button>`;
+    modal(`<div class="instk"><div class="vlhd">${ic('package', 22)}<h2>${esc(celName(i))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>${Village.resBar()}</div>
+      <div class="inlock"><span class="inlki">${ic(c.lv ? 'package' : 'lock', 30)}</span><b>${state}</b><p class="muted">${T(`Ton Coffre : ${sp.used}/${sp.cap} cases (Maison ${10 * Math.max(1, H)}, sous-sol ${V2.cellarSlots(S)}).`, `Your Chest: ${sp.used}/${sp.cap} slots (House ${10 * Math.max(1, H)}, cellar ${V2.cellarSlots(S)}).`)}</p></div>
+      ${cost}${why ? `<p class="small muted" style="margin:10px 0 0">${why}</p>` : ''}${btn}`, {id: 'vlst'});
+  }
+  function celUp(i) {
+    const r = V2.cellarUp(S, i, {gold: goldN()});
+    if (!r) { toast(T('Il manque encore quelque chose.', 'Something is still missing.')); return; }
+    save(); try { sfx('bless'); } catch (e) {}
+    notice(r.lv === 1 ? T(`${celName(i)} acheté : +10 cases dans ton Coffre.`, `${celName(i)} bought: +10 slots in your Chest.`) : T(`${celName(i)} au niveau ${r.lv} : +5 cases dans ton Coffre.`, `${celName(i)} at level ${r.lv}: +5 slots in your Chest.`));
+    closeAll(); if (cur().v === 'vint') render(); celSheet(i);
+  }
   const open = (id, k) => { const L = lvOf(id), p = posts(id).find(x => x.k === k); return !!p && L >= p.need; };
   const title = () => { const id = cur().k; return POSTS[id] ? nameOf(id) : T('Village', 'Village'); };
 
@@ -193,7 +228,7 @@ const Interiors = (() => {
     const id = cur().k, P = posts(id);
     if (!P.length) return `<div class="card"><p>${T('Bâtiment inconnu.', 'Unknown building.')}</p></div>`;
     const L = lvOf(id), s = stateOf(L), art = ART[id] && ART[id].s && ART[id].s[s];
-    if (typeof firstTip === 'function' && !isAttic(id)) firstTip(isBarn(id) ? 'barnabe' : id); /* 12.56.0 : première visite */
+    if (typeof firstTip === 'function' && !isAttic(id)) firstTip(isBarn(id) ? 'barnabe' : id); /* 12.138.0 : 'cellar' a sa fiche dans TIPS */ /* 12.56.0 : première visite */
     const lock = p => L < p.need;
     /* Scène large (ar, ex. 16:9) : panoramique qui défile à l'horizontale, zones cliquables (zone) et repères (pos) en % de l'image, lueurs (glow) */
     const A = ART[id] || {}, wide = art && A.ar && A.ar[0] > A.ar[1];
@@ -210,7 +245,7 @@ const Interiors = (() => {
     }
     const head = art
       ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('')}</div>`
-      : `<div class="inban s${s}">${isBarn(id) ? `<span class="inbart">${ic('store', 44)}</span>` : Village.pic(id, Math.max(1, L), 'inbimg')}<div><b>${esc(nameOf(id))}</b><small>${isBarn(id) ? T('Marchand ambulant', 'Travelling merchant') : `${T(`Niveau ${L}`, `Level ${L}`)} · ${esc(T(...STATE_N[s]))}`}</small></div></div>`;
+      : `<div class="inban s${s}">${isBarn(id) || isCellar(id) ? `<span class="inbart">${ic(iconOf(id), 44)}</span>` : Village.pic(id, Math.max(1, L), 'inbimg')}<div><b>${esc(nameOf(id))}</b><small>${isBarn(id) ? T('Marchand ambulant', 'Travelling merchant') : isCellar(id) ? celSub() : `${T(`Niveau ${L}`, `Level ${L}`)} · ${esc(T(...STATE_N[s]))}`}</small></div></div>`;
     let up = '';
     if (!fixed(id)) { const c = Village.check(id); if (c && !c.maxed) up = `<button class="btn block inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`) : T('Construire ce bâtiment', 'Build this building')}</button>`; }
     const tiles = P.map(p => `<button class="intile${lock(p) ? ' off' : ''}" data-act="in-st" data-b="${id}" data-k="${p.k}">${ic(p.icon, 22)}<b>${esc(T(...p.n))}</b><small>${esc(T(...p.d))}</small>${badge(id, p.k)}${lock(p) ? `<i>${ic('lock', 11)} ${L ? T(`Niv. ${p.need}`, `Lv. ${p.need}`) : T('À construire', 'To build')}</i>` : ''}</button>`).join('');
@@ -237,6 +272,7 @@ const Interiors = (() => {
     if (a === 'in-st') station(b.dataset.b, b.dataset.k);
     if (a === 'in-trap') trapTap(b);
     if (a === 'in-egg') eggTake();
+    if (a === 'in-cel') celUp(+b.dataset.i);
     if (a === 'in-dbg') { S.settings.inZones = !S.settings.inZones; save(); const sc = document.querySelector('#app .inscene'); if (sc) sc.classList.toggle('dbg', !!S.settings.inZones); const bt = document.querySelector('#app [data-act="in-dbg"]'); if (bt) bt.classList.toggle('primary', !!S.settings.inZones); } /* mode test : contour des zones pour vérifier l'alignement */
   }
   let done = false;

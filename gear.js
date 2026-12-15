@@ -230,12 +230,12 @@ const Gear = (() => {
   const matTxt = m => Object.entries(m).map(([k, n]) => `${n} ${matName(k, n)}`).join(', ');
   /* ---------- 12.134.0 : Coffre à cases ----------
      Une case = un objet d'équipement non porté, ou une pile de 8 au plus (une sorte de potion ou d'élixir, une Gemme d'une sorte et d'une rareté).
-     Matériaux, Clés et Or ne prennent pas de place. Place = 10 × niveau de la Maison. Plus de maximum par potion ni par Gemme.
+     Matériaux, Clés et Or ne prennent pas de place. Place = 10 × niveau de la Maison + coffres du sous-sol (12.138.0). Plus de maximum par potion ni par Gemme.
      Coffre déjà trop plein : rien n'est enlevé, mais rien n'entre (sauf dans une pile déjà commencée).
      Butin qui ne rentre pas : fenêtre « Coffre plein » (vendre un objet pour le prendre, sinon il est perdu) ; achats, fabrication, Alambic, taille : bloqués avant de payer. */
   const STACK = 8;
   const piles = n => Math.ceil(Math.max(0, +n || 0) / STACK);
-  const capOf = () => 10 * Math.max(1, V2.lvOf(S, 'house') | 0);
+  const capOf = () => 10 * Math.max(1, V2.lvOf(S, 'house') | 0) + V2.cellarSlots(S); /* 12.138.0 : + les coffres du sous-sol */
   const gemHave = key => { const g = V2.gemParse(key); return g ? V2.gemCount(S, g.k, g.r) : 0; };
   const keyHave = key => key[0] === 'p' ? potHave(key.slice(2)) : key[0] === 'r' ? gemHave(key.slice(2)) : 0;
   function used() { let n = V2.itemsOf(S).filter(x => !isWorn(x.id)).length; potKeys().forEach(k => { n += piles(potHave(k)); }); gemList().forEach(x => { n += piles(x.n); }); return n; }
@@ -248,7 +248,7 @@ const Gear = (() => {
     const freed = out.reduce((t, [k, q]) => t + (k[0] === 'g' ? q : piles(keyHave(k)) - piles(keyHave(k) - q)), 0);
     return nd <= space().free + freed;
   }
-  const fullTxt = () => { const sp = space(); return T(`Ton Coffre est plein (${sp.used}/${sp.cap} cases) : vends ou recycle un objet, ou agrandis la Maison.`, `Your Chest is full (${sp.used}/${sp.cap} slots): sell or recycle an item, or upgrade the House.`); };
+  const fullTxt = () => { const sp = space(); return T(`Ton Coffre est plein (${sp.used}/${sp.cap} cases) : vends ou recycle un objet, agrandis la Maison ou ajoute un coffre au sous-sol.`, `Your Chest is full (${sp.used}/${sp.cap} slots): sell or recycle an item, upgrade the House or add a chest in the cellar.`); };
   /* Butin : rangé s'il y a la place, sinon proposé dans la fenêtre « Coffre plein ». o = {key, n, nm, pic, add} */
   const OFR = []; let ofT = 0;
   function take(o) { if (fits(o.key, o.n || 1)) { o.add(); return true; } OFR.push(o); ofKick(900); return false; }
@@ -287,7 +287,7 @@ const Gear = (() => {
     const n = V2.itemsOf(S).length, G = cfGroups(), P = CF.pick, F = V2.fx(S), R = P ? cfSum() : null;
     const tabs = CF_TABS.filter(([k]) => !(P && k === 'mat')).map(([k, i, t]) => `<button class="${CF.tab === k ? 'on' : ''}" role="tab" aria-selected="${CF.tab === k}" data-act="gr-cftab" data-k="${k}">${ic(i, 14)} ${T(...t)}</button>`).join('');
     const body = G.length ? G.map(([t, L]) => `<h3 class="cfh">${t}</h3><div class="cfg">${L.join('')}</div>`).join('') : `<p class="small muted grp0" style="padding:18px 0;text-align:center">${T('Rien ici pour l’instant. Le Donjon, le raid, les coffres et les bâtiments du Village remplissent ton Coffre.', 'Nothing here yet. The Dungeon, the raid, chests and the Village buildings fill your Chest.')}</p>`;
-    const sp = space(), top = `<div class="cftop"><span class="small${sp.free <= 0 ? ' cffull' : ' muted'}">${T(`Place : ${sp.used}/${sp.cap} cases`, `Space: ${sp.used}/${sp.cap} slots`)}${sp.free <= 0 ? T(' · plein', ' · full') : ''}<small class="cfhow">${T('1 case = 1 objet, ou une pile de 8 potions ou Gemmes · la Maison donne 10 cases par niveau', '1 slot = 1 item, or a stack of 8 potions or Gems · the House gives 10 slots per level')}</small></span><button class="btn sm${P ? '' : ' primary'}" data-act="gr-cfpick">${P ? T('Annuler', 'Cancel') : `${ic('check', 14)} ${T('Choisir', 'Select')}`}</button></div>`;
+    const sp = space(), top = `<div class="cftop"><span class="small${sp.free <= 0 ? ' cffull' : ' muted'}">${T(`Place : ${sp.used}/${sp.cap} cases`, `Space: ${sp.used}/${sp.cap} slots`)}${sp.free <= 0 ? T(' · plein', ' · full') : ''}<small class="cfhow">${T('1 case = 1 objet, ou une pile de 8 potions ou Gemmes · la Maison donne 10 cases par niveau, les coffres du sous-sol en ajoutent', '1 slot = 1 item, or a stack of 8 potions or Gems · the House gives 10 slots per level, cellar chests add more')}</small></span><button class="btn sm${P ? '' : ' primary'}" data-act="gr-cfpick">${P ? T('Annuler', 'Cancel') : `${ic('check', 14)} ${T('Choisir', 'Select')}`}</button></div>`;
     const foot = P ? `<div class="cfft"><div class="cfsum"><b>${R.n ? T(`${R.n} objet${R.n > 1 ? 's' : ''} choisi${R.n > 1 ? 's' : ''}`, `${R.n} item${R.n > 1 ? 's' : ''} selected`) : T('Touche les objets à vendre ou à détruire', 'Tap the items to sell or destroy')}</b><button class="btn sm" data-act="gr-cfcom">${T('+ Communs et Peu communs', '+ Common and Uncommon')}</button></div>
       ${(() => { const L = [...P].filter(([k]) => k[0] !== 'g' && stk(k).n > 1); return L.length ? `<div class="cfqs">${L.map(([k, q]) => `<div class="cfq"><span>${esc(stk(k).nm)}</span>${stepper(k, q, stk(k).n, 'gr-cfq')}</div>`).join('')}</div>` : ''; })()}
       <div class="cfbt"><button class="btn${R.n ? ' primary' : ''}" data-act="gr-cfsell" ${R.n ? '' : 'disabled'}>${ic('coins', 15)} ${T('Vendre', 'Sell')}${R.n ? ` · ${fmt(R.gold)} ${T('Or', 'Gold')}` : ''}</button><button class="btn" data-act="gr-cfrecy" ${R.gear.length && F.recycle ? '' : 'disabled'}>${ic(F.recycle ? 'recycle' : 'lock', 15)} ${T('Détruire', 'Destroy')}${R.gear.length && F.recycle ? ` (${R.gear.length})` : ''}</button></div>
