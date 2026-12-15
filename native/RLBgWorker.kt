@@ -37,9 +37,23 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
             if (!f.optBoolean("on", false) || RLLivePlugin.fg) return
             val now = java.util.Calendar.getInstance(); val dk = ymd(now)
             val h = now.get(java.util.Calendar.HOUR_OF_DAY)
-            if (h < f.optInt("h", 20) || h >= 23 || f.optString("last", "") == dk || p.getString("fdShown", "") == dk) return
-            remindPost(ctx, f.optString("t", "Runelift"), f.optString("b", ""), NID_BASE + 3)
-            p.edit().putString("fdShown", dk).apply()
+            if (h >= 23) return
+            if (h >= f.optInt("h", 20) && f.optString("last", "") != dk && p.getString("fdShown", "") != dk) {
+                remindPost(ctx, f.optString("t", "Runelift"), f.optString("b", ""), NID_BASE + 3)
+                p.edit().putString("fdShown", dk).apply()
+            }
+            /* Un rappel par repas encore vide (12.113.0) : dans les 4 heures après l'heure choisie */
+            val ms = f.optJSONArray("ms") ?: return
+            val sameDay = f.optString("day", "") == dk
+            val shown = (p.getString("fdMs", "") ?: "").split(',').filter { it.startsWith(dk) }.toMutableList()
+            for (i in 0 until ms.length()) {
+                val o = ms.optJSONObject(i) ?: continue
+                val mh = o.optInt("h", -1); val key = dk + ":" + o.optInt("m", i)
+                if (mh < 0 || h < mh || h >= mh + 4 || (sameDay && o.optBoolean("done", false)) || shown.contains(key)) continue
+                remindPost(ctx, o.optString("t", "Runelift"), f.optString("mb", f.optString("b", "")), NID_BASE + 4 + i)
+                shown.add(key)
+            }
+            p.edit().putString("fdMs", shown.joinToString(",")).apply()
         }
 
         /* Rappel d'entraînement : au plus un par jour, après l'heure choisie, jamais si tu t'es entraîné aujourd'hui */
