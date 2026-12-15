@@ -192,7 +192,7 @@ const Gear = (() => {
   const potKeys = () => [...POT_K, 'force', ...Object.keys(INV).filter(k => !RaidFamiliars.hasItem(k))];
   const potHave = k => k === 'force' ? Math.max(0, +S.forceN || 0) : POT[k] ? potN(k) : invN(k);
   const potNm = k => k === 'force' ? T('Élixir de force', 'Strength elixir') : POT[k] ? potName(k) : T(INV[k].n[0], INV[k].n[1]);
-  const potDs = k => k === 'force' ? T('+10 % de dégâts au raid pendant 24 h (+15 % pendant un raid).', '+10% raid damage for 24 hours (+15% during a raid).') : POT[k] ? T(...POT[k].d) : T(INV[k].d[0], INV[k].d[1]);
+  const potDs = k => k === 'force' ? T('+15 % de dégâts au raid de guilde pendant 24 h.', '+15% guild raid damage for 24 hours.') : POT[k] ? T(...POT[k].d) : T(INV[k].d[0], INV[k].d[1]);
   const potIm = (k, sz) => k === 'force' ? forceIc(sz) : POT[k] ? potSvg(k, sz) : invImg(k, sz);
   const potTake = (k, n) => { if (k === 'force') S.forceN = potHave(k) - n; else if (POT[k]) pots()[k] = potHave(k) - n; else S.inv[k] = potHave(k) - n; };
   const gemList = () => Object.keys(V2.RUNES).flatMap(k => V2.GEM_R.map(r => ({k, r, key: V2.gemKey(k, r), n: V2.gemCount(S, k, r)}))).filter(x => x.n > 0).sort((a, b) => b.r - a.r);
@@ -247,13 +247,12 @@ const Gear = (() => {
     const t = key[0], k = key.slice(2), g = t === 'r' ? V2.gemParse(k) : null, n = t === 'r' ? (g ? V2.gemCount(S, g.k, g.r) : 0) : potHave(k), p = t === 'r' ? V2.GEM_SELL[g && g.r] : V2.POT_SELL[k];
     if (!n) return '';
     const q = CF.q = Math.max(1, Math.min(n, CF.q | 0));
-    const on = t === 'p' && (k === 'force' ? forceOn() : INV[k] ? invOn(k) : false), use = t === 'p' && (k === 'force' || (INV[k] && !['dsoin', 'soil'].includes(k)));
+    const on = t === 'p' && (k === 'force' ? forceOn() : INV[k] ? invOn(k) : false), use = t === 'p' && (k === 'force' || (INV[k] && !['dsoin', 'gsoin', 'soil'].includes(k)));
     const fx = g ? fxText(V2.RUNE_FX[g.k](Math.max(1, V2.fx(S).runePow) * V2.GEM_M[g.r])).join(' · ') + T('. Se sertit sur ton arme à l’Atelier des Gemmes.', '. Set it on your weapon at the Gem Workshop.') : potDs(k);
     const auto = t === 'p' && POT[k] ? T('Elle se choisit au moment de lancer le dé d’un coffre de séance.', 'You pick it when rolling the die of a workout chest.') : '';
     return `<div class="grhd">${g ? gemArt(g.k, 48, g.r) : potIm(k, 48)}<h2>${esc(g ? T(...V2.RUNES[g.k].n) : potNm(k))} <small class="muted">×${n}</small></h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
-      ${g ? `<p class="grp0">${gemTag(g.r)}</p>` : ''}<p>${esc(fx)}</p>${auto ? `<p class="small muted grp0">${auto}</p>` : ''}
+      ${g ? `<p class="grp0">${gemTag(g.r)}</p>` : ''}<p>${esc(fx)}</p>${t === 'p' && V2.MIXES.some(m => m.from.includes(k)) ? `<p class="small muted grp0">${T('Se fusionne à l’Alambic de l’Alchimiste.', 'Can be fused at the Alchemist’s Alembic.')}</p>` : ''}${auto ? `<p class="small muted grp0">${auto}</p>` : ''}
       <div class="grbtns">${on ? `<button class="btn" disabled>${T('Déjà actif', 'Already active')}</button>` : use ? `<button class="btn primary" data-act="${k === 'force' ? 'force-drink' : 'inv-use'}" data-id="${k}">${T('Utiliser', 'Use')}</button>` : ''}
-        ${k === 'luck' && t === 'p' && potCanFuse() ? `<button class="btn" data-act="pot-fuse">${ic('sparkles', 14)} ${T(`Fusionner ${POT_FUSE} → 1 Grand élixir de chance`, `Combine ${POT_FUSE} → 1 Great luck elixir`)}</button>` : ''}
         ${p ? `${n > 1 ? `<div class="cfq"><span>${T('Combien en vendre ?', 'How many to sell?')}</span>${stepper(key, q, n, 'gr-cfsq')}</div>` : ''}<button class="btn" data-act="gr-cfs1" data-k="${esc(key)}" data-n="${q}">${ic('coins', 14)} ${T(`Vendre ${q} · ${q * p} Or`, `Sell ${q} · ${q * p} Gold`)}</button>` : ''}</div>`;
   }
   /* Après une utilisation ou une vente : fiche et Coffre à jour ; plus rien en stock, la fiche se ferme */

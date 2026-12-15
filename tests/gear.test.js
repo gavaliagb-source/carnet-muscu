@@ -272,14 +272,14 @@ test('Phase 3.7 : arbre de talents de combat (1 point tous les 5 niveaux) et 24 
 });
 
 test('Coffre (12.123.0) : revendre rapporte toujours moins que le plus bas prix d’achat, et le cadenas protège un objet', () => {
-  const brew = Object.fromEntries(V2.RECIPES.map(r => [r.id, V2.recipeCost(r, 5).gold]));
   /* prix de Barnabé (SHOP_P), au plus bas : −25 % (offre) puis −15 % (titre secret) */
   const shop = {force: 70, luck: 60, garde: 90, big: 150, incense: 90, echo: 110, sleeper: 140, scroll: 80};
   for (const [k, v] of Object.entries(V2.POT_SELL)) {
-    assert.ok(brew[k] || shop[k], k);
-    if (brew[k]) assert.ok(v < brew[k], k + ' Alchimiste');
+    assert.ok(v > 0 && v <= 45, k);
     if (shop[k]) assert.ok(v < shop[k] * .75 * .85 - 5, k + ' Barnabé');
   }
+  /* une fusion ne rapporte pas plus d'Or que ses ingrédients achetés chez Barnabé */
+  for (const m of V2.MIXES) { const p = m.from.map(k => shop[k] || 0); if (p.every(Boolean)) assert.ok(V2.POT_SELL[m.id] < p.reduce((a, b) => a + b, 0) * .75 * .85, m.id); }
   const cut = Math.min(...Object.keys(V2.RUNES).map(k => V2.runeCost(k, 5).gold));
   assert.ok(V2.GEM_SELL[0] < cut && V2.GEM_SELL[2] < cut * 3);
   for (const r of [0, 2, 3]) { assert.ok(V2.GEM_SELL[r] < V2.GEM_PRICE[r]); assert.ok(V2.GEM_SELL[V2.nextGem(r)] < V2.GEM_FUSE_N * V2.GEM_SELL[r] + V2.fuseCost(r).gold, 'fusion ' + r); }

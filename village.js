@@ -472,21 +472,56 @@ const Village = (() => {
       , recycle: sec(T('Recyclage', 'Recycling'), recy, 'recycle')};
   }
 
-  /* Alchimiste : recettes contre herbes et Or */
+  /* Alchimiste : recettes et fusions de l'Alambic */
   const recName = id => id === 'force' ? T('Élixir de force', 'Strength elixir') : POT[id] ? potName(id) : T(INV[id].n[0], INV[id].n[1]);
-  const recDesc = id => id === 'force' ? T('+10 % de dégâts au raid pendant 24 h (+15 % pendant un raid).', '+10% raid damage for 24 hours (+15% during a raid).') : POT[id] ? T(...POT[id].d) : T(INV[id].d[0], INV[id].d[1]);
+  const recDesc = id => id === 'force' ? T('+15 % de dégâts au raid de guilde pendant 24 h.', '+15% guild raid damage for 24 hours.') : POT[id] ? T(...POT[id].d) : T(INV[id].d[0], INV[id].d[1]);
   const recHave = id => id === 'force' ? +S.forceN || 0 : POT[id] ? potN(id) : invN(id);
   const recMax = id => id === 'force' ? 5 : potionMax(id);
-  const recArt = id => id === 'force' ? forceIc(40) : POT[id] ? potSvg(id, 40) : invImg(id, 40);
-  function alchemy() {
-    const L = lv('alchemy');
-    const rows = V2.RECIPES.map(r => {
-      const c = V2.recipeCost(r, L), p = {gold: c.gold, herb: c.herb}, open = L >= r.lv, full = recHave(r.id) >= recMax(r.id);
-      const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${r.lv}`, `Lv. ${r.lv}`)}</span>` : full ? `<span class="small muted">${T('Plein', 'Full')}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-brew" data-id="${r.id}" ${afford(p) ? '' : 'disabled'}>${costTxt({herb: c.herb, gold: c.gold})}</button>`;
-      return `<div class="vlrow${open ? '' : ' off'}">${recArt(r.id)}<div class="vlrt"><b>${esc(recName(r.id))} <small class="muted">×${recHave(r.id)}/${recMax(r.id)}</small></b><small>${esc(recDesc(r.id))}</small></div>${btn}</div>`;
-    }).join('');
-    return {recipes: sec(T('Recettes', 'Recipes'), `<p class="small muted vlp0">${T(`Tes herbes viennent des étirements et de la méditation. Tu as ${fmt(matN('herb'))} herbes.`, `Your herbs come from stretching and meditation. You have ${fmt(matN('herb'))} herbs.`)}</p>${rows}`, 'flask')};
+  const recArt = (id, sz = 40) => id === 'force' ? forceIc(sz) : POT[id] ? potSvg(id, sz) : invImg(id, sz);
+  /* ---------- Alambic (12.126.0) : images du propriétaire (assets/village/alambic/), mots écrits par l'appli. Brasser : herbes + bois ; Fusionner : 2 potions + bois ---------- */
+  const AL = {mode: 'brew', brew: '', mix: '', busy: 0};
+  /* Cases de l'image, en % : [x, y, largeur, hauteur] ; étiquettes : [x du centre, y du centre] */
+  const AL_P = {
+    brew: {a: [19.5, 28.8, 18, 17.8], w: [19.5, 63, 18, 17.6], r: [65, 45.8, 17.9, 17.8], la: [28.6, 22.2], lw: [28.6, 87.1], lr: [74, 38.5], f: [45.7, 78]},
+    mix: {a: [15.7, 36.6, 12.6, 12.5], b: [37.1, 36.6, 12.6, 12.5], w: [26.3, 70.5, 12.4, 12.1], r: [65, 45.8, 17.9, 17.8], la: [21.9, 31.5], lb: [43.5, 31.5], lw: [32.4, 87.2], lr: [74, 38.5], f: [44.4, 80.8]}
+  };
+  const alList = () => AL.mode === 'mix' ? V2.MIXES : V2.RECIPES;
+  const alCnt = m => { const o = {}; for (const k of m.from || []) o[k] = (o[k] || 0) + 1; return o; };
+  /* Une préparation : coût, ouverte, pleine, potions manquantes, possible */
+  function alState(m, L) {
+    const cost = V2.recipeCost(m, L), need = alCnt(m), miss = Object.entries(need).filter(([k, n]) => recHave(k) < n).map(([k, n]) => [k, n - recHave(k)]), open = L >= m.lv, full = recHave(m.id) >= recMax(m.id);
+    return {cost, miss, open, full, ok: open && !full && !miss.length && afford(cost)};
   }
+  function alPick() { const Q = alList(), L = lv('alchemy'); return Q.find(m => m.id === AL[AL.mode]) || Q.find(m => alState(m, L).ok) || Q[0]; }
+  function alembic() {
+    const L = lv('alchemy'), mix = AL.mode === 'mix', m = alPick(), s = alState(m, L), P = AL_P[AL.mode], c = s.cost;
+    const at = p => `left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%`, lab = (p, t) => `<span class="all" style="left:${p[0]}%;top:${p[1]}%">${t}</span>`;
+    const mat = (p, k) => `<span class="als mat ${k}${have(k) >= c[k] ? '' : ' no'}" style="${at(p)}"><i></i><em>${fmt(have(k))}/${c[k]}</em></span>`;
+    const pot = (p, k, n) => `<span class="als${recHave(k) >= n ? '' : ' no'}" style="${at(p)}">${recArt(k, 64)}<em>×${recHave(k)}</em></span>`;
+    const slots = mix ? pot(P.a, m.from[0], 1) + pot(P.b, m.from[1], m.from[0] === m.from[1] ? 2 : 1) + lab(P.la, T('Potion 1', 'Potion 1')) + lab(P.lb, T('Potion 2', 'Potion 2')) : mat(P.a, 'herb') + lab(P.la, T('Herbe', 'Herb'));
+    const box = `<div class="albox${s.ok ? ' ok' : ''}" data-m="${AL.mode}"><img class="alimg" src="assets/village/alambic/alambic${mix ? '_fusion' : ''}.webp" alt="" draggable="false" decoding="async">
+      ${isEN() ? '<span class="alt">ALEMBIC</span>' : '<img class="altf" src="assets/village/alambic/alambic_titre.webp" alt="Alambic" draggable="false">'}
+      ${slots}${mat(P.w, 'wood')}${lab(P.lw, T('Bois', 'Wood'))}${lab(P.lr, T('Résultat', 'Result'))}<span class="als res" style="${at(P.r)}">${recArt(m.id, 110)}</span><span class="alfire" style="left:${P.f[0]}%;top:${P.f[1]}%"></span></div>`;
+    const tab = (k, icn, t) => `<button class="altab${AL.mode === k ? ' on' : ''}" role="tab" aria-selected="${AL.mode === k}" data-act="vl-almode" data-m="${k}">${ic(icn, 16)} ${t}</button>`;
+    const why = !s.open ? T(`S’ouvre avec l’Alchimiste niveau ${m.lv}.`, `Opens with the Alchemist at level ${m.lv}.`) : s.full ? T('Tu en as déjà le maximum.', 'You already have the maximum.') : s.miss.length ? T('Il te manque ', 'You need ') + s.miss.map(([k, n]) => `${n} ${recName(k)}`).join(', ') + T('.', ' more.') : '';
+    const btn = `<button class="btn block${s.ok ? ' primary' : ''}" data-act="vl-brew" data-id="${m.id}" ${s.ok ? '' : 'disabled'}>${ic(s.open ? 'flame' : 'lock', 16)} ${mix ? T('Fusionner', 'Fuse') : T('Brasser', 'Brew')} · ${costTxt(c)}</button>`;
+    const tiles = alList().map(x => { const z = alState(x, L); return `<button class="alt2${x.id === m.id ? ' on' : ''}${z.open ? '' : ' off'}" data-act="vl-alsel" data-id="${x.id}" aria-pressed="${x.id === m.id}"><span>${recArt(x.id, 44)}${z.open ? `<em>×${recHave(x.id)}</em>` : `<em>${ic('lock', 10)} ${x.lv}</em>`}${z.ok ? '<i class="vlup"></i>' : ''}</span><small>${esc(recName(x.id))}</small></button>`; }).join('');
+    return `<div class="alw"><div class="altabs" role="tablist">${tab('brew', 'leaf', T('Distillation', 'Distilling'))}${tab('mix', 'flask', T('Fusion', 'Fusion'))}</div>${box}
+      <div class="alinf"><b>${esc(recName(m.id))} <small class="muted">×${recHave(m.id)}/${recMax(m.id)}</small></b><p class="small">${esc(recDesc(m.id))}</p>${why ? `<p class="small alwhy">${esc(why)}</p>` : ''}${btn}</div><h3 class="vlh3 alh">${mix ? T('Mélanges', 'Mixes') : T('Recettes', 'Recipes')}</h3><div class="alg">${tiles}</div></div>`;
+  }
+  /* Brasse ou fusionne : payé et enregistré tout de suite, puis le feu s'allume et la potion sort */
+  function alBrew(id) {
+    if (AL.busy) return; const L = lv('alchemy'), m = alList().find(x => x.id === id); if (!m || !alState(m, L).ok) return;
+    const cost = V2.recipeCost(m, L); let ok = false;
+    if (id === 'force') { S.forceN = (+S.forceN || 0) + 1; ok = true; } else if (POT[id]) ok = potAdd(id); else ok = invAdd(id);
+    if (!ok) return;
+    for (const k of m.from || []) { if (POT[k]) pots()[k] = Math.max(0, potN(k) - 1); else S.inv[k] = Math.max(0, invN(k) - 1); }
+    pay(cost); AL[AL.mode] = id; save(); RC = {};
+    const end = () => { AL.busy = 0; DV++; rePanel('alchemy'); const r = document.querySelector('.albox .res'); if (r) r.classList.add('pop'); try { sfx('heal'); } catch (e) {} toast(m.from ? T(`Fusion réussie : ${recName(id)}`, `Fused: ${recName(id)}`) : T(`${recName(id)} : c’est prêt`, `${recName(id)}: ready`)); };
+    const b = document.querySelector('.albox'); if (!b || compStill()) { end(); return; }
+    AL.busy = 1; b.classList.add('go'); setTimeout(end, 1100);
+  }
+  function alchemy() { return {recipes: alembic()}; }
 
   /* Atelier des Gemmes : tailler et sertir sur l'arme équipée */
   /* Effet au Donjon d'une Gemme (puissance de l'Atelier × rareté) */
@@ -699,14 +734,9 @@ const Village = (() => {
         const got = Gear.give({...o.it, at: Date.now()}, ['de Barnabé', 'from Barnabé']), sl = V2.slotOf(o.it); if (got && got.id && !I.equipped[sl]) I.equipped[sl] = got.id;
         try { sfx('orb'); } catch (e) {} RC = {}; refresh('barnabe'); confetti(60); break;
       }
-      case 'vl-brew': {
-        const r = V2.RECIPES.find(x => x.id === id), L = lv('alchemy'); if (!r || L < r.lv) break;
-        const c = V2.recipeCost(r, L), p = {gold: c.gold, herb: c.herb}; if (!afford(p) || recHave(id) >= recMax(id)) break;
-        let ok = false;
-        if (id === 'force') { S.forceN = (+S.forceN || 0) + 1; ok = true; } else if (POT[id]) ok = potAdd(id); else ok = invAdd(id);
-        if (!ok) break;
-        pay(p); try { sfx('heal'); } catch (e) {} refresh('alchemy'); toast(T(`${recName(id)} brassée`, `${recName(id)} brewed`)); break;
-      }
+      case 'vl-brew': alBrew(id); break;
+      case 'vl-almode': if (AL.busy) break; AL.mode = b.dataset.m === 'mix' ? 'mix' : 'brew'; refresh('alchemy'); break;
+      case 'vl-alsel': if (AL.busy || !alList().some(x => x.id === id)) break; AL[AL.mode] = id; refresh('alchemy'); break;
       case 'vl-rcut': {
         const g = V2.gemParse(k), L = lv('runes'); if (!g || (g.r && (g.r !== 2 || L < V2.GEM_RARE_LV))) break;
         const c0 = V2.runeCost(g.k, L), c = g.r ? {ore: c0.ore * 3, herb: c0.herb * 3, gold: c0.gold * 3} : c0, key = 'rune_' + k, n = +I[key] || 0; if (!afford(c) || n >= V2.GEM_MAX) break;
@@ -877,6 +907,17 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlscaf i{position:absolute;left:50%;top:40%;width:5px;height:5px;border-radius:50%;background:#ffd27a;box-shadow:0 0 6px 2px #ffb347;animation:vlspark 1s ease-out infinite}
 .vlscaf i:nth-child(2){animation-delay:.12s;--dx:-30px}.vlscaf i:nth-child(3){animation-delay:.25s;--dx:26px}.vlscaf i:nth-child(4){animation-delay:.37s;--dx:-14px}.vlscaf i:nth-child(5){animation-delay:.5s;--dx:34px}.vlscaf i:nth-child(6){animation-delay:.62s;--dx:-36px}.vlscaf i:nth-child(7){animation-delay:.75s;--dx:12px}.vlscaf i:nth-child(8){animation-delay:.87s;--dx:-6px}
 @keyframes vlspark{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx,20px),-42px);opacity:0}}
+.altabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 8px}.altab{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border-radius:10px;border:1px solid #8a6a3c;background:linear-gradient(180deg,#b79a68,#9a7c4c);color:#3a2614;font:700 15px Georgia,'Noto Serif',serif;opacity:.62;cursor:pointer}.altab.on{opacity:1;background:linear-gradient(180deg,#f3dfae,#dcb877);border-color:#ffd27a;box-shadow:0 0 14px #ffb34780}
+.albox{position:relative;width:min(100%,54vh);width:min(100%,54dvh);aspect-ratio:960/965;margin:0 auto;border-radius:10px;overflow:hidden;container-type:inline-size;box-shadow:0 6px 18px #0009}.albox .alimg{display:block;width:100%;height:100%}.altf{position:absolute;left:33.75%;top:3.1%;width:32.7%}.alt{position:absolute;left:30%;right:30%;top:4.6%;text-align:center;font:700 6.4cqw Georgia,'Noto Serif',serif;color:#4a2c17;letter-spacing:.04em}
+.all{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 4cqw Georgia,'Noto Serif',serif;color:#3a2315}
+.als{position:absolute;display:grid;place-items:center;border-radius:4px}.als:not(.mat){background:radial-gradient(circle,#5a4a3e,#33291f)}.als.res{background:radial-gradient(circle,#8a6a36,#2c2016)}.als img{width:86%!important;height:86%!important;object-fit:contain}.als.mat>i{position:absolute;inset:0;border-radius:4px;mix-blend-mode:color;background:#6f8f55;opacity:.85}.als.wood>i{background:#c07a35}.als.mat::after{content:'';position:absolute;inset:0;border-radius:4px;mix-blend-mode:overlay;background:#ffffff59}
+.als em{position:absolute;right:3%;bottom:3%;z-index:1;font:700 max(11px,3.3cqw) system-ui,sans-serif;padding:0 .4em;border-radius:6px;background:#140d08e0;color:#b7f09a}.als.no em{color:#ff9a86}.als.no>img,.als.no>i{opacity:.35}
+.albox:not(.ok) .res img{opacity:.55;filter:saturate(.5)!important}
+.alfire{position:absolute;width:16%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,#ffcf6a99,#ff8a1f44 45%,#0000 70%);opacity:.35}.albox.go .alfire{animation:alfi .28s ease-in-out infinite alternate}.albox.go::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,#0000 35%,#ffe3a055 50%,#0000 65%);background-size:260% 100%;animation:alsw 1.1s linear}.albox.go .res{animation:alre 1.1s ease-in}.als.res.pop{animation:alpop .55s ease-out}
+@keyframes alfi{from{opacity:.6;transform:translate(-50%,-50%) scale(1)}to{opacity:1;transform:translate(-50%,-56%) scale(1.5)}}@keyframes alsw{from{background-position:130% 0}to{background-position:-60% 0}}@keyframes alre{to{box-shadow:0 0 34px 8px #ffd27a}}@keyframes alpop{0%{transform:scale(.8);box-shadow:0 0 40px 14px #ffd27a}60%{transform:scale(1.1)}100%{transform:none}}
+.alinf{margin:10px 0 4px}.alinf>b{font-size:16px}.alinf p{margin:3px 0 8px;line-height:1.35}.alinf .alwhy{color:#ffb08f}.alh{margin-top:14px}.alg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px 8px}
+.alt2{min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}.alt2>span{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:10px;border:1.5px solid #8a7a5c;background:radial-gradient(circle at 50% 35%,#3a3026,#15110d)}.alt2.on>span{outline:2.5px solid var(--accent);outline-offset:1px}.alt2.off{opacity:.5}.alt2 em{position:absolute;right:4px;bottom:4px;font:700 11.5px system-ui,sans-serif;padding:1px 5px;border-radius:7px;background:#0b0d11d9;color:#f5f5f4;display:inline-flex;align-items:center;gap:2px}.alt2 .vlup{position:absolute;left:6px;top:6px}.alt2 small{font-size:11px;line-height:1.2;text-align:center}
+@media (prefers-reduced-motion:reduce){.albox.go *,.albox.go::after,.als.res.pop{animation:none!important}}
 .vlham{position:absolute;left:50%;top:6%;transform:translateX(-50%);color:#ffd27a;filter:drop-shadow(0 0 4px #000);animation:vlhit .52s ease-in-out infinite;transform-origin:80% 80%}
 @keyframes vlhit{0%,100%{transform:translateX(-50%) rotate(-25deg)}50%{transform:translateX(-50%) rotate(20deg)}}
 .vlbar{position:absolute;left:8%;right:8%;bottom:-14px;height:6px;border-radius:9px;background:#0009;overflow:hidden}.vlbar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#ffd27a);animation:vlfill 1.55s linear forwards}

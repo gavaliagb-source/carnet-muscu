@@ -36,7 +36,7 @@ const Interiors = (() => {
       ['recycle', 'recycle', ['Fonderie', 'Smelter'], ['Recycler un objet contre des matériaux', 'Recycle an item for materials'], 2]
     ],
     alchemy: [
-      ['recipes', 'flask', ['Alambic', 'Alembic'], ['Potions et élixirs contre des herbes', 'Potions and elixirs for herbs'], 1]
+      ['recipes', 'flask', ['Alambic', 'Alembic'], ['Brasser et fusionner des potions, avec des herbes et du bois', 'Brew and fuse potions, with herbs and wood'], 1]
     ],
     runes: [
       ['shop', 'store', ['Vitrine', 'Display case'], ['Anneaux et Gemmes de la semaine', 'This week’s rings and Gems'], 1],

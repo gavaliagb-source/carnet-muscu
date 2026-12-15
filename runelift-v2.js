@@ -276,7 +276,7 @@
   const BEN = {
     house: [null, ['Stockage, équipement et 1 emplacement de build', 'Storage, gear and 1 build slot'], ['2 emplacements de build', '2 build slots'], ['3 emplacements de build', '3 build slots'], ['4 emplacements de build', '4 build slots'], ['5 emplacements de build', '5 build slots']],
     forge: [null, ['Fabrication d’objets, améliorations jusqu’à +4, boutique de 2 objets', 'Item crafting, upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des matériaux), meilleures raretés', 'Upgrades up to +6, recycling (50% of materials), better rarities'], ['Améliorations jusqu’à +8, boutique de 3 objets, meilleures raretés', 'Upgrades up to +8, 3-item shop, better rarities'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets, meilleures raretés', 'Upgrades up to +10, 75% recycling, 4-item shop, better rarities'], ['Améliorations 20 % moins chères, meilleures raretés', 'Upgrades 20% cheaper, better rarities']],
-    alchemy: [null, ['Potion de soin du Donjon, Fiole de chance', 'Dungeon healing potion, Luck vial'], ['Encens de la forge, Huile élémentaire', 'Forge incense, Elemental oil'], ['Philtre de brèche, Grand élixir de chance', 'Breach philtre, Great luck elixir'], ['Cor de résonance, Élixir de force', 'Resonance horn, Strength elixir'], ['Potion d’écho, recettes 20 % moins chères', 'Echo potion, recipes 20% cheaper']],
+    alchemy: [null, ['Potion de soin, Fiole de chance, 1re fusion', 'Healing potion, Luck vial, 1st fusion'], ['Encens de la forge, Huile de sertissage, fusion Grande potion de soin', 'Forge incense, Setting oil, Great healing potion fusion'], ['Grand élixir de chance, fusion Élixir du gardien', 'Great luck elixir, Guardian elixir fusion'], ['Élixir de force, fusion Encens royal', 'Strength elixir, Royal incense fusion'], ['Potion d’écho, tout l’Alambic 20 % moins cher', 'Echo potion, 20% cheaper Alembic']],
     runes: [null, ['1 Gemme sertie sur ton arme, Gemmes de puissance I', '1 Gem set in your weapon, power I Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 2 Gemmes (selon les emplacements de ton arme), puissance II, Gemmes Rares, un retrait raté se relance', 'Up to 2 Gems (depending on your weapon’s slots), power II, Rare Gems, a failed removal is rerolled'], ['Gemmes moins chères à tailler, fusion de 3 Gemmes', 'Gems cheaper to cut, fusing 3 Gems'], ['Jusqu’à 3 Gemmes (selon les emplacements de ton arme), puissance III, retrait plus sûr', 'Up to 3 Gems (depending on your weapon’s slots), power III, safer removal']],
     sanctuary: [null, ['Pierres d’âme, Bénédiction de la Forge, purification des objets Maudits', 'Soul stones, Forge blessing, purifying Cursed items'], ['Bénédiction de la Sève, rituel des malédictions', 'Sap blessing, curse ritual'], ['Bénédiction du Lien', 'Bond blessing'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune', 'Fortune blessing']],
     refuge: [null, ['Tes familiers et leur progression', 'Your familiars and their progress'], ['+10 % d’XP de familier', '+10% familiar XP'], ['+20 % d’XP de familier', '+20% familiar XP'], ['+30 % d’XP de familier', '+30% familiar XP'], ['+40 % d’XP de familier', '+40% familiar XP']],
@@ -673,7 +673,7 @@
   /* Revente (Or) et recyclage (matériaux, selon le type ; + part des éclats d'amélioration) */
   const sellValue = it => Math.round(12 * RAR[Math.min(4, int(it.r))].m ** 2 * (1 + int(it.il) / 15) * (1 + .1 * int(it.lv)));
   /* 12.123.0 : revente au Coffre, toujours sous le plus bas prix d'achat (Alchimiste niv. 5, Barnabé en promo, taille, vitrine, fusion) : racheter pour revendre fait perdre de l'Or */
-  const POT_SELL = {dsoin: 8, luck: 10, garde: 20, force: 15, incense: 15, scroll: 18, soil: 25, echo: 25, big: 30, sleeper: 30}, GEM_SELL = {0: 25, 2: 60, 3: 130, 4: 260};
+  const POT_SELL = {dsoin: 8, luck: 10, garde: 20, force: 15, incense: 15, scroll: 18, soil: 25, echo: 25, big: 30, sleeper: 30, gsoin: 25, gardien: 40, rincense: 45}, GEM_SELL = {0: 25, 2: 60, 3: 130, 4: 260};
   function recycleMats(it, rate) {
     if (!rate) return {};
     const sl = slotOf(it), m = RAR[Math.min(4, int(it.r))].m, base = 8 * m * (1 + int(it.il) / 30);
@@ -814,19 +814,23 @@
   }
 
   /* ----- Recettes de l'Alchimiste : item = clé dans l'appli ----- */
+  /* 12.126.0 : l'Alambic ne coûte plus d'Or : des herbes, et du bois pour allumer le feu. Les 3 recettes de l'ancien raid (Huile, Philtre de brèche, Cor) sont retirées */
   const RECIPES = [
-    {id: 'dsoin', lv: 1, gold: 30, herb: 5}, {id: 'luck', lv: 1, gold: 40, herb: 6}, {id: 'soil', lv: 2, gold: 90, herb: 14},
-    {id: 'incense', lv: 2, gold: 60, herb: 10}, {id: 'oil', lv: 2, gold: 80, herb: 12},
-    {id: 'breach', lv: 3, gold: 100, herb: 16}, {id: 'big', lv: 3, gold: 120, herb: 18},
-    {id: 'horn', lv: 4, gold: 140, herb: 20}, {id: 'force', lv: 4, gold: 160, herb: 24},
-    {id: 'echo', lv: 5, gold: 180, herb: 26}
+    {id: 'dsoin', lv: 1, herb: 5, wood: 3}, {id: 'luck', lv: 1, herb: 6, wood: 4},
+    {id: 'incense', lv: 2, herb: 10, wood: 6}, {id: 'soil', lv: 2, herb: 14, wood: 9},
+    {id: 'big', lv: 3, herb: 18, wood: 12}, {id: 'force', lv: 4, herb: 24, wood: 16}, {id: 'echo', lv: 5, herb: 26, wood: 18}
   ];
-  const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0; return {gold: Math.round(r.gold * (1 - d)), herb: Math.round(r.herb * (1 - d))}; };
+  /* Fusions : 2 potions + du bois. Le résultat vaut environ le triple d'une seule potion (choix du propriétaire), donc plus que les deux bues séparément */
+  const MIXES = [
+    {id: 'big', lv: 1, wood: 5, from: ['luck', 'luck']}, {id: 'gsoin', lv: 2, wood: 6, from: ['dsoin', 'dsoin']},
+    {id: 'gardien', lv: 3, wood: 8, from: ['luck', 'garde']}, {id: 'rincense', lv: 4, wood: 10, from: ['incense', 'incense']}
+  ];
+  const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0, c = {wood: Math.round(r.wood * (1 - d))}; return r.herb ? {herb: Math.round(r.herb * (1 - d)), ...c} : c; };
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
     gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
-    sellValue, POT_SELL, GEM_SELL, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
+    sellValue, POT_SELL, GEM_SELL, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, MIXES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf, FAM_CAP, EVOLVE_COST, evolveCheck, famEvolve, FAM_POW, FAM_FXM, FAM_SKILL, famStageOf, famSkill, famCombat,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};
 });

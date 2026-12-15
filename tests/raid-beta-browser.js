@@ -413,7 +413,7 @@ async function main() {
     assert.deepEqual(rewards.chests, [[1,0],[2,0],[3,0],[1,0]].slice(0, final.tier - 1));
     assert.equal(rewards.force, 70);
     assert.match(rewards.shop, /\+2 raid energy/);
-    assert.match(rewards.guard, /inactivity counterattack/);
+    assert.match(rewards.guard, /keep your XP and chest rarity/);
     await solo.evaluate(() => {
       closeAll();
       S.pots = {luck: 4};

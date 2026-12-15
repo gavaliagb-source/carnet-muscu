@@ -310,7 +310,7 @@ function r11DeckOpen() {
 function r11Start() {
   const wk = wkKey(new Date()), en = r11Energy(wk), R = r11S(); if (!S.guild || !S.guild.id || en.stock < 1 || r11ExOn() || typeof ArenaUI !== 'object' || ArenaUI.raidOn()) return;
   const n = (R.sp[wk] || []).length + 1;
-  R.sp[wk] = [...(R.sp[wk] || []), Date.now()]; R.pend = {wk, dmg: 0, t: Date.now(), live: 1}; R.ex = {wk, n, t: Date.now()}; try { ArenaUI.raidDrop(); } catch (e) {} save(); closeAll();
+  R.sp[wk] = [...(R.sp[wk] || []), Date.now()]; R.pend = {wk, dmg: 0, t: Date.now(), live: 1}; R.ex = {wk, n, t: Date.now(), ...(forceOn() ? {f: 1} : {})}; try { ArenaUI.raidDrop(); } catch (e) {} save(); closeAll();
   r11Next();
 }
 /* Ouvre (ou reprend) l'expédition dans l'Arène. Posture brisée et relais sont lus au départ de l'expédition. */
@@ -324,10 +324,10 @@ function r11Next() {
 /* Fin de l'expédition (appelé par l'Arène) : rend les dégâts comptés, puis les envoie à la guilde */
 function r11After(out, reached) {
   const R = r11S(), X = R.ex; if (!X) return 0;
-  const mon = typeof gldMonFx === 'function' ? gldMonFx() : {posture: 0}, dmg = reached ? RaidDice.total(out) : 0, left = reached ? (out.left || []).filter(k => RaidDice.RELAYS.includes(k)) : [], x = {gain: reached ? RaidDice.postureGain(dmg, left.length, mon.posture) : 0, left};
+  const mon = typeof gldMonFx === 'function' ? gldMonFx() : {posture: 0}, fb = X.f || forceOn() ? FORCE_B : 0, dmg = reached ? Math.min(RaidDice.capFor(r11State(X.wk)), Math.round(RaidDice.total(out) * (1 + fb))) : 0, left = reached ? (out.left || []).filter(k => RaidDice.RELAYS.includes(k)) : [], x = {gain: reached ? RaidDice.postureGain(dmg, left.length, mon.posture) : 0, left};
   delete R.ex; R.pend = {wk: X.wk, dmg, x, t: Date.now()}; save();
   r11Submit(X.wk, dmg, x).then(() => { RC = {}; if (cur().v === 'graid') render(); });
-  notice(reached ? T(`Expédition terminée : ${gFmt(dmg)} dégâts au boss`, `Expedition complete: ${gFmt(dmg)} damage to the boss`) : T('Ton expédition s’arrête avant le boss. Aucun dégât cette fois.', 'Your expedition ends before the boss. No damage this time.'));
+  notice(reached ? T(`Expédition terminée : ${gFmt(dmg)} dégâts au boss${fb ? ' (Élixir de force : +15 %)' : ''}`, `Expedition complete: ${gFmt(dmg)} damage to the boss${fb ? ' (Strength elixir: +15%)' : ''}`) : T('Ton expédition s’arrête avant le boss. Aucun dégât cette fois.', 'Your expedition ends before the boss. No damage this time.'));
   return dmg;
 }
 /* Reprise : un assaut pas encore envoyé part ; une expédition en cours attend qu'on la reprenne. Si elle n'est plus sur cet appareil (autre téléphone, données effacées), elle est close sans dégâts. */

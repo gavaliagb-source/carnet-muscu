@@ -226,7 +226,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
 
     /* 4. Les 7 intérieurs */
     await page.evaluate(() => { Object.assign(S.village, {house: 2, forge: 4, alchemy: 3, runes: 3, sanctuary: 3, refuge: 3, monument: 3}); closeAll(); render(); });
-    const want = {house: /Équipement actif.*Builds.*Matériaux et objets spéciaux/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Recettes.*Potion de soin du Donjon/s,
+    const want = {house: /Équipement actif.*Builds.*Matériaux et objets spéciaux/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Distillation.*Fusion.*Recettes.*Potion de soin du Donjon/s,
       runes: /Gemmes.*Gemme de critique.*Gemme de saignement.*Gemme de brûlure.*Gemme de vampirisme/s, sanctuary: /Pierres d’âme.*Bénédictions.*Bénédiction de la Forge/s,
       refuge: /Tes familiers.*Kiwi.*Niveau \d+\/\d+ · (bébé|jeune|adulte|doré).*Autel d’éveil/s, monument: /Raid de la semaine.*(Partir en expédition|se joue en guilde)/s}; /* 12.55.0 : expédition, guildes seulement */
     for (const [id, re] of Object.entries(want)) {
@@ -357,9 +357,23 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.evaluate(() => closeAll());
     /* Alchimiste : brasser une potion de soin et un Élixir de force */
     await st(page, 'alchemy', 'recipes');
-    await page.locator('#vlst [data-act="vl-brew"][data-id="dsoin"]').click();
-    assert.equal(await page.evaluate(() => S.inv.dsoin), 1);
-    assert.equal(await page.locator('#vlst [data-act="vl-brew"][data-id="force"]').count(), 0, 'Élixir de force : niveau 4');
+    const al0 = await page.evaluate(() => { Object.assign(S.mats, {herb: 200, wood: 200}); S.pots = {luck: 1, garde: 1}; S.inv.dsoin = 0; S.inv.gsoin = 0; save(); Village.refresh(); return goldN(); });
+    const brew = async (id, get, want) => { await page.locator(`#vlst [data-act="vl-alsel"][data-id="${id}"]`).click(); await page.locator(`#vlst [data-act="vl-brew"][data-id="${id}"]`).click(); await page.waitForFunction(([g, k, w]) => (g === 'inv' ? invN(k) : potN(k)) === w && !document.querySelector('.albox.go'), [get, id, want]); };
+    await brew('dsoin', 'inv', 1); await brew('dsoin', 'inv', 2); await brew('luck', 'pot', 2);
+    assert.deepEqual(await page.evaluate(() => [S.mats.herb, S.mats.wood]), [184, 190], 'herbes et bois payés');
+    await page.locator('#vlst [data-act="vl-alsel"][data-id="force"]').click(); assert.equal(await page.locator('#vlst [data-act="vl-brew"]').isDisabled(), true, 'Élixir de force : niveau 4');
+    if (process.env.SHOT3) { await page.locator('#vlst [data-act="vl-alsel"][data-id="luck"]').click(); await page.waitForTimeout(500); await page.screenshot({path: process.env.SHOT3 + 'a.png'}); }
+    await page.locator('#vlst [data-act="vl-almode"][data-m="mix"]').click();
+    if (process.env.SHOT3) { await page.locator('#vlst [data-act="vl-alsel"][data-id="gardien"]').click(); await page.waitForTimeout(500); await page.screenshot({path: process.env.SHOT3 + 'b.png'}); await page.setViewportSize({width: 752, height: 835}); await page.waitForTimeout(400); await page.screenshot({path: process.env.SHOT3 + 'c.png'}); await page.setViewportSize({width: 390, height: 844}); }
+    await brew('gsoin', 'inv', 1); await brew('gardien', 'pot', 1);
+    assert.deepEqual(await page.evaluate(() => [invN('dsoin'), potN('luck'), potN('garde'), S.mats.wood, goldN()]), [0, 1, 0, 176, al0], 'ingrédients pris, Or intact');
+    await page.locator('#vlst [data-act="vl-alsel"][data-id="big"]').click(); assert.equal(await page.locator('#vlst [data-act="vl-brew"]').isDisabled(), true, 'il manque une fiole'); assert.match(await page.locator('.alwhy').textContent(), /Il te manque 1 Fiole de chance/);
+    /* Élixir de force : +15 % au raid ; Encens royal : le triple de l'Encens */
+    const raid = await page.evaluate(() => { const was = JSON.stringify(S.r11 || null), wk = wkKey(new Date()), out = {hit: 400, psn: 0, weak: 'hit', left: []}, go = u => { S.forceU = u; r11S().ex = {wk, n: 1, t: Date.now()}; return r11After(out, true); };
+      const a = go(0), b2 = go(Date.now() + 1e6); S.forceU = 0; S.r11 = JSON.parse(was) || undefined; if (!S.r11) delete S.r11; save(); return [a, b2]; });
+    assert.equal(raid[1], Math.round(raid[0] * 1.15)); assert.ok(raid[0] > 0);
+    /* Barnabé ne vend rien sans prix */
+    assert.ok(await page.evaluate(() => shopWeek().items.every(x => x.p > 0)));
     /* Sanctuaire : bénédiction de 24 h, Pierre d'âme */
     await st(page, 'sanctuary', 'blessings');
     await page.locator('#vlst [data-act="vl-bless"][data-id="forge"]').click();
@@ -435,7 +449,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
       const c = await page0(browser, {house: 1, forge: 2}); const P = c.page; await P.setViewportSize(size);
       await P.evaluate(() => { S.history.length = 3; const w = {}, a = {}, r = {}; ['heavy', 'daggers', 'spear', 'bow', 'staff', 'shield'].forEach((t, i) => { w['w' + i] = RuneliftV2.rollItem(Math.random, {slot: 'weapon', type: t, il: 10 + i, weights: [i < 2 ? 1 : 0, 0, i > 1 && i < 5 ? 1 : 0, 0, i === 5 ? 1 : 0]}); });
         ['cuir'].forEach((k, i) => { a['a' + i] = {k, r: i, il: 8, lv: 0}; a.a9 = {k, r: 1, il: 12, lv: 2}; }); r.r0 = RuneliftV2.rollItem(Math.random, {slot: 'ring', il: 9, weights: [1, 0, 0, 0, 0]}); r.r1 = RuneliftV2.rollItem(Math.random, {slot: 'ring', il: 9, weights: [0, 0, 1, 0, 0]});
-        const I = invSt(); I.weapons = w; I.armors = a; I.rings = r; I.equipped = {weapon: 'w0', armor: '', ring: ''}; I.presets = {p1: {w: '', a: 'a9', r: ''}}; I.rune_crit = 3; I.rune_burn_3 = 1; I.incense = 2; I.dsoin = 1; S.pots = {luck: 4, big: 1}; S.forceN = 1; save(); });
+        const I = invSt(); I.weapons = w; I.armors = a; I.rings = r; I.equipped = {weapon: 'w0', armor: '', ring: ''}; I.presets = {p1: {w: '', a: 'a9', r: ''}}; I.rune_crit = 3; I.rune_burn_3 = 1; I.incense = 2; I.dsoin = 1; S.pots = {luck: 4, big: 1}; S.forceN = 1; medGold(); /* médailles payées tout de suite, pas pendant le test */ save(); });
       await st(P, 'house', 'storage');
       const tiles = () => P.evaluate(() => [...document.querySelectorAll('#cfbox .cfi')].map(x => x.dataset.k));
       let L = await tiles();
