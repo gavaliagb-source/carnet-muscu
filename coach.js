@@ -1,0 +1,605 @@
+'use strict';
+/* Runelift : Gemini (clé perso, IA partagée), import par captures, Coach IA.
+   Sorti de index.html en 12.127.0 (audit du 15 déc.) : chargé avant le grand script ; rien ici ne doit appeler index.html au chargement,
+   seulement dans des fonctions (T, S, render… existent quand elles sont appelées). */
+/* ===================== 12.114.0 : Gemini directement dans l'appli (clé personnelle gratuite) =====================
+   La clé reste sur l'appareil (localStorage « rl-gem »), jamais dans S, la sauvegarde ni le dépôt.
+   gemAsk(demande, {imgs, yt, web}) → texte. Le modèle est choisi dans la liste que Google renvoie pour cette clé (Flash-Lite d'abord). */
+const GEM_API = 'https://generativelanguage.googleapis.com/v1beta', GEM_KEY_URL = 'https://aistudio.google.com/apikey';
+const gemCfg = () => { try { return JSON.parse(localStorage.getItem('rl-gem') || '{}') || {}; } catch (e) { return {}; } };
+const gemPut = o => { try { localStorage.setItem('rl-gem', JSON.stringify(o)); } catch (e) {} };
+const gemKeyHas = () => !!gemCfg().k, gemHas = () => gemKeyHas() || gemShLeft() > 0;
+function gemErr(code, msg) { const e = new Error(msg || code); e.code = code; return e; }
+async function gemModels(key) {
+  const r = await fetch(`${GEM_API}/models?pageSize=200`, {headers: {'x-goog-api-key': key}});
+  if (r.status === 400 || r.status === 401 || r.status === 403) throw gemErr('badkey'); if (!r.ok) throw gemErr('net', 'HTTP ' + r.status);
+  const L = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name || '').replace(/^models\//, ''))
+    .filter(n => /^gemini-/.test(n) && /flash/.test(n) && !/image|tts|audio|live|embed|native|robot|computer/.test(n));
+  const ver = n => { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? +m[1] : 0; }, sc = n => (/flash-lite/.test(n) ? 1000 : 0) + ver(n) * 10 - (/preview|exp/.test(n) ? 5 : 0) - (/latest/.test(n) ? 1 : 0);
+  const lite = L.filter(n => /flash-lite/.test(n)).sort((a, b) => sc(b) - sc(a)), full = L.filter(n => !/flash-lite/.test(n)).sort((a, b) => sc(b) - sc(a));
+  const out = [...lite.slice(0, 2), ...full.slice(0, 1)]; if (!out.length) throw gemErr('nomodel'); return out;
+}
+/* ===================== 12.121.0 : IA partagée de Runelift (sans clé personnelle) =====================
+   Firebase AI Logic (Gemini Developer API, plan Spark) protégé par App Check (Fraud Defense, clé de site publique GEM_SH_SITE).
+   Le SDK modulaire (firebase-app, app-check, ai) est chargé seulement à la première demande, dans une appli Firebase à part (« rl-ai »),
+   donc aucune vérification reCAPTCHA tant que personne n'utilise l'IA (palier gratuit : 10 000 par mois ; jeton gardé 7 jours).
+   Ordre (choix du propriétaire) : clé personnelle d'abord, sinon l'IA partagée, GEM_SH_MAX demandes par jour et par appareil (localStorage « rl-gemsh »). */
+const GEM_SH_SITE = '6LfY90cuAAAAAJebLpHN7MpB1Mf_4B4PFheofrFr', GEM_SH_V = '13.5.1', GEM_SH_MAX = 15, GEM_SH_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+const gemShSt = () => { try { const o = JSON.parse(localStorage.getItem('rl-gemsh') || '{}') || {}; return o.d === dkey(new Date()) ? o : {d: dkey(new Date()), n: 0}; } catch (e) { return {d: dkey(new Date()), n: 0}; } };
+const gemShPut = o => { try { localStorage.setItem('rl-gemsh', JSON.stringify(o)); } catch (e) {} };
+const gemShLeft = () => { const o = gemShSt(); return o.full ? 0 : Math.max(0, GEM_SH_MAX - (o.n || 0)); };
+let gemShP = null, gemLast = null; /* gemLast (12.121.3) : dernière demande, pour savoir si la recherche web a vraiment servi {t, via, model, web: demandé, used: sources trouvées, why} */
+function gemShInit() {
+  if (gemShP) return gemShP;
+  gemShP = (async () => { const b = `https://www.gstatic.com/firebasejs/${GEM_SH_V}/`, [A, C, I] = await Promise.all([import(b + 'firebase-app.js'), import(b + 'firebase-app-check.js'), import(b + 'firebase-ai.js')]);
+    const app = A.initializeApp(FB_CFG, 'rl-ai'); C.initializeAppCheck(app, {provider: new C.ReCaptchaEnterpriseProvider(GEM_SH_SITE), isTokenAutoRefreshEnabled: false});
+    const ai = I.getAI(app, {backend: new I.GoogleAIBackend()});
+    return {gen: async (model, cfg, contents) => { const r = (await I.getGenerativeModel(ai, {model, ...cfg}).generateContent({contents})).response; try { const g = ((r.candidates || [])[0] || {}).groundingMetadata; if (gemLast) gemLast.used = g ? (g.groundingChunks || []).length || (g.webSearchQueries || []).length : 0; } catch (e) {} return r.text(); }}; })();
+  gemShP.catch(() => { gemShP = null; });
+  return gemShP;
+}
+async function gemShared(prompt, o = {}) {
+  if (gemShLeft() <= 0) throw gemErr(gemShSt().full ? 'shfull' : 'shq');
+  let S0; try { S0 = await gemShInit(); } catch (e) { throw gemErr('net'); }
+  const parts = [...(o.imgs || []).map(u => { const m = String(u).match(/^data:([^;]+);base64,(.+)$/); return m ? {inlineData: {mimeType: m[1], data: m[2]}} : null; }).filter(Boolean), ...(o.yt ? [{fileData: {mimeType: 'video/mp4', fileUri: o.yt}}] : []), {text: prompt}];
+  const contents = [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}], cfg = web => ({generationConfig: {temperature: .4}, ...(o.sys ? {systemInstruction: {role: 'system', parts: [{text: o.sys}]}} : {}), ...(web ? {tools: [{googleSearch: {}}]} : {})});
+  const kind = e => { const t = String((e && e.message) || e) + ' ' + JSON.stringify((e && e.customErrorData) || {}); return /429|RESOURCE_EXHAUSTED|quota/i.test(t) ? 'shfull' : /40[13]|PERMISSION|app.?check|recaptcha|unauthenticated/i.test(t) ? 'sherr' : /404|NOT_FOUND/i.test(t) ? 'nomodel' : /400|INVALID_ARGUMENT/i.test(t) ? 'bad' : /fetch|network|offline/i.test(t) ? 'net' : 'sherr'; };
+  let last = 'sherr'; const done = out => { const st = gemShSt(); gemShPut({...st, n: (st.n || 0) + 1}); return out; };
+  /* 12.121.5 : la recherche web est essayée sur chaque modèle avant d'y renoncer (le palier gratuit la refuse sur certains) */
+  if (o.web) { let why = '';
+    for (const model of GEM_SH_MODELS) { gemLast = {t: Date.now(), via: 'sh', model, web: true, used: 0, why: ''};
+      try { const out = String(await S0.gen(model, cfg(true), contents) || '').trim(); if (out) return done(out); } catch (e) { const k = kind(e); why = why || k; if (k === 'sherr' || k === 'net') { last = k; break; } } }
+    gemLast = {...(gemLast || {}), t: Date.now(), web: true, used: -1, why: why || 'vide'};
+    if (o.needWeb) throw gemErr(last === 'sherr' && why === 'sherr' ? 'sherr' : 'noweb'); }
+  for (const model of GEM_SH_MODELS) {
+    let out = null, k = ''; if (!o.web) gemLast = {t: Date.now(), via: 'sh', model, web: false, used: 0, why: ''}; else gemLast.model = model;
+    try { out = await S0.gen(model, cfg(false), contents); } catch (e) { k = kind(e); }
+    if (k) { last = k; if (k === 'shfull' || k === 'nomodel' || k === 'bad') continue; break; }
+    out = String(out || '').trim(); if (out) return done(out); last = 'empty';
+  }
+  if (last === 'shfull') gemShPut({...gemShSt(), full: 1});
+  throw gemErr(last);
+}
+async function gemAsk(prompt, o = {}) {
+  if (!navigator.onLine) throw gemErr('net');
+  if (!gemKeyHas()) return gemShared(prompt, o);
+  try { return await gemOwn(prompt, o); } catch (e) { if (e && (e.code === 'quota' || e.code === 'noweb') && gemShLeft() > 0) { try { return await gemShared(prompt, o); } catch (e2) { throw e2 && e2.code === 'noweb' ? e2 : e; } } throw e; }
+}
+async function gemOwn(prompt, o = {}) {
+  const c = gemCfg(); if (!c.k) throw gemErr('nokey');
+  let models = c.m && c.mt > Date.now() - 7 * 864e5 ? c.m : null;
+  if (!models) { models = await gemModels(c.k); gemPut({...c, m: models, mt: Date.now()}); }
+  const parts = [...(o.imgs || []).map(u => { const m = String(u).match(/^data:([^;]+);base64,(.+)$/); return m ? {inline_data: {mime_type: m[1], data: m[2]}} : null; }).filter(Boolean), ...(o.yt ? [{file_data: {file_uri: o.yt}}] : []), {text: prompt}];
+  const call = async (model, web) => { const body = {contents: [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}], generationConfig: {temperature: .4}}; if (o.sys) body.systemInstruction = {parts: [{text: o.sys}]}; if (web) body.tools = [{google_search: {}}];
+    return fetch(`${GEM_API}/models/${model}:generateContent`, {method: 'POST', headers: {'x-goog-api-key': c.k, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}); };
+  let last = 'net';
+  const read = async r => { const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts; try { const g = ((j.candidates || [])[0] || {}).groundingMetadata; if (gemLast && gemLast.used >= 0) gemLast.used = g ? (g.groundingChunks || []).length || (g.webSearchQueries || []).length : 0; } catch (e) {} return (txt || []).map(p => p.text || '').join('').trim(); };
+  /* 12.121.5 : la recherche web est essayée sur chaque modèle avant d'y renoncer (le palier gratuit la refuse sur certains : 429) */
+  if (o.web) { let why = '';
+    for (const model of models) { gemLast = {t: Date.now(), via: 'own', model, web: true, used: 0, why: ''};
+      let r; try { r = await call(model, true); } catch (e) { throw gemErr('net'); }
+      if (r.status === 401 || r.status === 403) throw gemErr('badkey');
+      if (r.ok) { const out = await read(r); if (out) return out; why = why || 'vide'; } else why = why || String(r.status); }
+    gemLast = {...(gemLast || {}), t: Date.now(), web: true, used: -1, why};
+    if (o.needWeb) throw gemErr('noweb'); }
+  for (const model of models) {
+    if (!o.web) gemLast = {t: Date.now(), via: 'own', model, web: false, used: 0, why: ''}; else gemLast.model = model;
+    let r; try { r = await call(model, false); } catch (e) { throw gemErr('net'); }
+    if (r.status === 401 || r.status === 403) throw gemErr('badkey');
+    if (r.status === 429) { last = 'quota'; continue; }
+    if (r.status === 404) { last = 'nomodel'; gemPut({...gemCfg(), m: null}); continue; }
+    if (!r.ok) { last = r.status === 400 ? 'bad' : 'net'; continue; }
+    const out = await read(r); if (out) return out; last = 'empty';
+  }
+  throw gemErr(last);
+}
+const gemWebNote = () => { const L = gemLast; if (!L) return T(' [Recherche web : aucune demande à l’IA intégrée]', ' [Web search: no built-in AI request]'); if (!L.web || Date.now() - L.t > 900000) return T(' [Recherche web : pas de demande récente]', ' [Web search: no recent request]'); const who = (L.via === 'sh' ? T('IA partagée', 'shared AI') : T('clé perso', 'own key')) + ', ' + L.model; return L.used > 0 ? T(` [Recherche web : oui, ${L.used} source(s) · ${who}]`, ` [Web search: yes, ${L.used} source(s) · ${who}]`) : L.used < 0 ? T(` [Recherche web : refusée (${L.why}) · ${who}]`, ` [Web search: refused (${L.why}) · ${who}]`) : T(` [Recherche web : non utilisée par l’IA · ${who}]`, ` [Web search: not used by the AI · ${who}]`); };
+const gemMsg = e => ({noweb: T('L’IA intégrée n’a pas pu chercher sur le web (recherche refusée par le palier gratuit en ce moment). Sans recherche, elle inventerait les images et les vidéos. Utilise l’application Gemini avec le bouton « Utiliser une autre IA (copier-coller) » juste en dessous : elle, elle cherche vraiment.', 'The built-in AI couldn’t search the web (search refused by the free tier right now). Without search it would make up the pictures and videos. Use the Gemini app with the “Use another AI (copy-paste)” button just below: it really searches.'), shq: T(`Tu as utilisé tes ${GEM_SH_MAX} demandes gratuites d’aujourd’hui avec l’IA de Runelift. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.`, `You’ve used your ${GEM_SH_MAX} free requests for today with Runelift’s AI. Add your own Gemini key (free) to keep going, or come back tomorrow.`), shfull: T('L’IA partagée de Runelift a atteint sa limite pour aujourd’hui. Ajoute ta propre clé Gemini (gratuite) pour continuer, ou reviens demain.', 'Runelift’s shared AI has reached its limit for today. Add your own Gemini key (free) to keep going, or come back tomorrow.'), sherr: T('L’IA partagée de Runelift ne répond pas pour l’instant. Réessaie dans un moment, ou ajoute ta propre clé Gemini (gratuite).', 'Runelift’s shared AI isn’t answering right now. Try again in a moment, or add your own Gemini key (free).'), nokey: T('Active d’abord l’IA avec ta clé Gemini.', 'Turn on AI with your Gemini key first.'), badkey: T('Ta clé Gemini est refusée. Vérifie-la ou crées-en une nouvelle.', 'Your Gemini key was rejected. Check it or create a new one.'), quota: T('Limite gratuite de Gemini atteinte pour l’instant. Réessaie dans une minute, ou demain si c’est la limite du jour.', 'Gemini’s free limit is reached for now. Try again in a minute, or tomorrow if it’s the daily limit.'), nomodel: T('Aucun modèle Gemini disponible avec cette clé.', 'No Gemini model available with this key.'), bad: T('Gemini n’a pas pu traiter cette demande (vidéo ou photo illisible ?). Essaie l’autre méthode plus bas.', 'Gemini couldn’t process this request (unreadable video or photo?). Try the other method below.'), empty: T('Gemini n’a rien répondu. Réessaie ou reformule.', 'Gemini returned nothing. Try again or rephrase.'), net: T('Connexion à Gemini impossible. Vérifie ta connexion.', 'Can’t reach Gemini. Check your connection.')})[e && e.code] || T('Erreur avec Gemini. Réessaie.', 'Gemini error. Try again.');
+/* Clé personnelle : création guidée (Google AI Studio), test, puis retour à ce qu'on faisait */
+let gemAfter = null;
+function gemSetup(after) {
+  gemAfter = after || null; const c = gemCfg();
+  modal(`${shHead(T('L’IA dans Runelift', 'AI in Runelift'))}<div class="sbd">
+    <p class="small" style="margin:0 0 8px">${c.k ? T('Tu utilises ta propre clé Gemini : pas de limite de Runelift.', 'You’re using your own Gemini key: no Runelift limit.') : gemShLeft() > 0 ? T(`L’IA de Runelift marche déjà sans rien faire : il te reste ${gemShLeft()} demande(s) sur ${GEM_SH_MAX} aujourd’hui.`, `Runelift’s AI already works with nothing to do: you have ${gemShLeft()} of ${GEM_SH_MAX} request(s) left today.`) : gemMsg({code: gemShSt().full ? 'shfull' : 'shq'})}</p>
+    <p class="small muted" style="margin:0 0 10px">${T('Pour ne plus avoir de limite, ajoute ta propre clé Gemini gratuite. Ça se fait une seule fois, sans carte de crédit.', 'To have no limit, add your own free Gemini key. You do it once, no credit card.')}</p>
+    <div class="aistep"><div class="n">1</div><div class="c"><b>${T('Crée ta clé chez Google', 'Create your key at Google')}</b><p>${T('Connecte-toi avec ton compte Google, touche « Créer une clé API », puis copie-la.', 'Sign in with your Google account, tap “Create API key”, then copy it.')}</p><a class="btn block primary" href="${GEM_KEY_URL}" target="_blank" rel="noopener">${T('Ouvrir Google AI Studio', 'Open Google AI Studio')}</a></div></div>
+    <div class="aistep"><div class="n">2</div><div class="c"><b>${T('Colle-la ici', 'Paste it here')}</b><input id="gemk" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…" value="${esc(c.k || '')}" style="margin-top:6px"><p id="gemst" class="small muted" style="margin:6px 0 0"></p></div></div>
+    <p class="small muted">${T('La clé reste sur ce téléphone seulement. Avec le palier gratuit de Google, ce que tu envoies (texte, photos) peut servir à Google pour améliorer ses produits.', 'The key stays on this phone only. With Google’s free tier, what you send (text, photos) may be used by Google to improve its products.')}</p>
+    ${c.k ? `<button class="btn block ghost" data-act="gem-off" style="color:var(--danger,#e5534b)">${T('Retirer ma clé', 'Remove my key')}</button>` : ''}</div>
+    <div class="sft"><button class="btn primary block" data-act="gem-save">${T('Tester et enregistrer', 'Test and save')}</button></div>`, {fs: true, id: 'gemset'});
+}
+async function gemSaveKey() {
+  const k = (($('#gemk') || {}).value || '').trim().replace(/\s+/g, ''), st = $('#gemst'); if (k.length < 20) { toast(T('Colle ta clé au complet', 'Paste your whole key')); return; }
+  if (st) st.textContent = T('Vérification…', 'Checking…');
+  try { const m = await gemModels(k); gemPut({k, m, mt: Date.now()}); const cb = gemAfter; gemAfter = null; closeModal(); toast(T('IA activée', 'AI turned on')); if (cb) cb(); else render(); }
+  catch (e) { if (st) st.textContent = gemMsg(e); }
+}
+/* Fenêtre commune « Demander à Gemini » : texte libre, photos ou lien YouTube selon le cas ; « Utiliser une autre IA » = ancien copier-coller.
+   o = {title, hint, prompt: fn(extra) → texte, extra: exemple ou null, img: bool, yt: bool, web: bool, done: fn(texte), fallback: fn()} */
+let gemD = null;
+function gemDlg(o) {
+  gemD = {...o, imgs: [], busy: false};
+  modal(`${shHead(esc(o.title || T('Demander à l’IA', 'Ask the AI')))}<div class="sbd" id="gemdb"></div>`, {fs: true, id: 'gemdlg', onclose: () => { if (gemD && !gemD.keep) gemD = null; }});
+  gemDlgDraw();
+}
+function gemDlgDraw() {
+  const b = $('#gemdb'), o = gemD; if (!b || !o) return; const has = gemHas(), old = ($('#gemx') || {}).value, oy = ($('#gemyt') || {}).value;
+  /* 12.122.0 : demandes qui ont besoin d'une vraie recherche web (images, vidéos) : chemin par l'application Gemini, l'IA intégrée reste en secours */
+  if (o.ext) { const ot = ($('#gemextta') || {}).value || '';
+    b.innerHTML = `${o.hint ? `<p class="small muted" style="margin:0 0 10px">${o.hint}</p>` : ''}
+      ${o.extra != null ? `<label>${T('Précisions (facultatif)', 'Details (optional)')}</label><textarea id="gemx" rows="2" maxlength="2000" placeholder="${esc(o.extra)}">${esc(old || '')}</textarea>` : ''}
+      <div class="aistep" style="margin-top:12px"><div class="n">1</div><div class="c"><b>${T('Demande à Gemini', 'Ask Gemini')}</b><p>${T('La demande est copiée toute seule. Dans Gemini, colle-la et envoie.', 'The request is copied for you. In Gemini, paste it and send.')}</p>
+        <button class="btn primary block" data-act="gem-ext">${ic('spark', 16)} ${T('Copier et ouvrir Gemini', 'Copy and open Gemini')}</button><button class="btn sm block ghost" data-act="gem-ext-copy" style="margin-top:4px">${T('Copier seulement (autre IA)', 'Copy only (another AI)')}</button></div></div>
+      <div class="aistep"><div class="n">2</div><div class="c"><b>${T('Reviens avec sa réponse', 'Come back with its answer')}</b><p>${T('Sous la réponse de Gemini, touche « Copier », puis reviens ici.', 'Under Gemini’s answer, tap “Copy”, then come back here.')}</p>
+        <button class="btn primary block" data-act="gem-ext-paste">${ic('check', 16)} ${T('Coller la réponse', 'Paste the answer')}</button>
+        <details id="gemextd" style="margin-top:8px"${ot ? ' open' : ''}><summary class="small muted">${T('Le bouton ne colle rien ? Colle ici à la main', 'Button pastes nothing? Paste here by hand')}</summary><textarea id="gemextta" rows="5" style="margin-top:6px" placeholder="${T('Appuie longtemps ici, puis « Coller »', 'Long-press here, then “Paste”')}">${esc(ot)}</textarea><button class="btn block" data-act="gem-ext-ok" style="margin-top:6px">${T('Valider', 'Confirm')}</button></details></div></div>
+      <p id="gemdst" class="small" style="margin:4px 0 0;min-height:18px"></p>
+      <button class="btn sm block ghost" data-act="${has ? 'gem-go' : 'gem-on'}" ${o.busy ? 'disabled' : ''}>${o.busy ? T('L’IA intégrée réfléchit…', 'The built-in AI is thinking…') : T('Essayer plutôt avec l’IA intégrée (souvent sans recherche web)', 'Try the built-in AI instead (often without web search)')}</button>`;
+    try { iconize(b); } catch (e) {} return; }
+  b.innerHTML = `${o.q ? `<div class="gemq"><span class="small muted">${T('La question posée à l’IA', 'The question sent to the AI')}</span><b>${esc(o.q)}</b></div>` : ''}${o.hint ? `<p class="small muted" style="margin:0 0 8px">${o.hint}</p>` : ''}
+    ${o.yt ? `<label>${T('Lien de la vidéo YouTube', 'YouTube video link')}</label><input id="gemyt" inputmode="url" placeholder="https://youtu.be/…" value="${esc(oy || '')}">` : ''}
+    ${o.extra != null ? `<label>${T('Précisions (facultatif)', 'Details (optional)')}</label><textarea id="gemx" rows="3" maxlength="2000" placeholder="${esc(o.extra)}">${esc(old || '')}</textarea>` : ''}
+    ${o.img ? `<label class="btn block" style="margin-top:8px">${ic('camera', 16)} ${o.imgs.length ? T(`${o.imgs.length} photo(s) jointe(s) · en ajouter`, `${o.imgs.length} photo(s) attached · add more`) : T('Joindre des photos ou des captures', 'Attach photos or screenshots')}<input type="file" accept="image/*" multiple data-gemimg="1" hidden></label>` : ''}
+    <button class="btn primary block" data-act="${has ? 'gem-go' : 'gem-on'}" style="margin-top:12px" ${o.busy ? 'disabled' : ''}>${ic('spark', 16)} ${o.busy ? T('Gemini réfléchit…', 'Gemini is thinking…') : has ? T('Demander à Gemini', 'Ask Gemini') : T('Activer l’IA dans Runelift (gratuit)', 'Turn on AI in Runelift (free)')}</button>
+    <p id="gemdst" class="small" style="margin:8px 0 0;min-height:18px"></p>
+    <button class="btn block ghost" data-act="gem-alt">${T('Utiliser une autre IA (copier-coller)', 'Use another AI (copy-paste)')}</button>
+    ${has ? `<button class="btn sm block ghost" data-act="gem-key" style="margin-top:4px">${T('Ma clé Gemini', 'My Gemini key')}</button>` : ''}`;
+  try { iconize(b); } catch (e) {}
+}
+const GEM_APP_URL = 'https://gemini.google.com/app';
+function gemExtPrompt() { const o = gemD; if (!o) return ''; const x = (($('#gemx') || {}).value || '').trim(); return o.prompt(x, x) || ''; }
+function gemExtGo(open) { const p = gemExtPrompt(); if (!p) return; copy(p); if (open) { try { window.open(GEM_APP_URL, '_blank', 'noopener'); } catch (e) {} } const st = $('#gemdst'); if (st) st.textContent = T('Demande copiée. Colle-la dans Gemini, puis reviens avec la réponse.', 'Request copied. Paste it into Gemini, then come back with the answer.'); }
+function gemExtDone(t) { const o = gemD; t = String(t || '').trim(); if (!o) return; if (t.length < 20 || t === gemExtPrompt().trim()) { const d = $('#gemextd'); if (d) d.open = true; toast(t ? T('C’est la demande qui est copiée, pas la réponse. Copie la réponse de Gemini.', 'That’s the request, not the answer. Copy Gemini’s answer.') : T('Rien à coller : copie d’abord la réponse de Gemini.', 'Nothing to paste: copy Gemini’s answer first.')); return; } o.keep = 1; closeAll(); gemD = null; o.done(t); }
+async function gemExtPaste() { let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { const d = $('#gemextd'); if (d) d.open = true; toast(T('Le téléphone ne laisse pas lire le presse-papiers : colle la réponse à la main juste en dessous.', 'The phone won’t let the app read the clipboard: paste the answer by hand just below.')); return; } gemExtDone(t); }
+async function gemDlgGo() {
+  const o = gemD; if (!o || o.busy) return; const x = (($('#gemx') || {}).value || '').trim(), yt = (($('#gemyt') || {}).value || '').trim();
+  if (o.yt && !/^https?:\/\/\S+/.test(yt)) { toast(T('Colle le lien de la vidéo', 'Paste the video link')); return; }
+  const p = o.prompt(o.yt ? yt : x, x); if (!p) { toast(T('Rien à envoyer', 'Nothing to send')); return; }
+  o.busy = true; gemDlgDraw();
+  try { const t = await gemAsk(p, {imgs: o.imgs, yt: o.yt ? yt : null, web: o.web, needWeb: o.needWeb}); if (gemD !== o) return; o.keep = 1; closeAll(); gemD = null; o.done(t); }
+  catch (e) { if (gemD !== o) return; o.busy = false; gemDlgDraw(); const s = $('#gemdst'); if (s) s.textContent = gemMsg(e) + (e.code === 'quota' || e.code === 'net' ? ' ' + T('Tu peux aussi utiliser une autre IA, ci-dessous.', 'You can also use another AI, below.') : ''); if (e.code === 'badkey') gemSetup(() => gemDlgDraw()); }
+}
+function gemShow(txt) { modal(`${shHead(T('Réponse de Gemini', 'Gemini’s answer'))}<div class="sbd"><div class="gemans">${esc(txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#+\s*(.+)$/gm, '<b>$1</b>')}</div><button class="btn block" data-act="gem-cp" style="margin-top:10px">${ic('copy', 15)} ${T('Copier', 'Copy')}</button></div>`, {fs: true, id: 'gemans'}); window._gemTxt = txt; }
+/* Réponse qui contient des routines → fenêtre « Coller » remplie (aperçu, puis Appliquer) ; sinon on montre le texte */
+function gemRoutines(txt, folder) { if (!/(ROUTINE|DOSSIER|FOLDER)\s*:/i.test(txt)) { gemShow(txt); return; } openPaste('', folder || null); const ta = $('#pasteTa'); if (ta) { ta.value = txt; ta.dispatchEvent(new Event('input')); } }
+const gemX = (base, x) => base + (x ? '\n\n' + T('Ma demande : ', 'My request: ') + x : '');
+/* Remplace copy(demande) dans les menus de routines : Gemini en direct, copier-coller en secours */
+function aiSend(t, o = {}) { if (!t) { toast(T('Aucune séance dans les 30 derniers jours', 'No workouts in the last 30 days')); return; } coachAsk(o.q || T('Regarde mes routines et propose des améliorations', 'Look at my routines and suggest improvements'), t); }
+function gemAct(a, b) {
+  switch (a) {
+    case 'gem-on': gemSetup(() => gemDlgDraw()); break;
+    case 'gem-key': gemSetup(() => gemDlgDraw()); break;
+    case 'gem-save': gemSaveKey(); break;
+    case 'gem-off': try { localStorage.removeItem('rl-gem'); } catch (e) {} closeModal(); toast(T('Clé retirée', 'Key removed')); if (gemD) gemDlgDraw(); else render(); break;
+    case 'gem-go': gemDlgGo(); break;
+    case 'gem-ext': gemExtGo(true); break;
+    case 'gem-ext-copy': gemExtGo(false); break;
+    case 'gem-ext-paste': gemExtPaste(); break;
+    case 'gem-ext-ok': gemExtDone(($('#gemextta') || {}).value); break;
+    case 'gem-alt': { const o = gemD; if (!o) break; const x = (($('#gemx') || {}).value || '').trim(); o.keep = 1; closeAll(); gemD = null; if (o.fallback) o.fallback(x); break; }
+    case 'gem-cp': try { navigator.clipboard.writeText(window._gemTxt || '').then(() => toast(T('Copié', 'Copied')), () => {}); } catch (e) {} break;
+    default: return false;
+  }
+  return true;
+}
+document.addEventListener('change', async e => { const t = e.target; if (!t || !t.dataset || !t.files || !t.files.length) return;
+  if (t.dataset.gemimg && gemD) { const fs = [...t.files].slice(0, 6); t.value = ''; for (const f of fs) { try { gemD.imgs.push(await shrinkImg(f, 1280, .8)); } catch (er) {} } gemD.imgs = gemD.imgs.slice(-6); gemDlgDraw(); }
+  else if (t.dataset.fdaiimg && fdAI) { const f = t.files[0]; t.value = ''; try { fdAI.img = await shrinkImg(f, 1280, .8); } catch (er) { toast(er && er.message ? er.message : T('Photo impossible', 'Photo failed')); } fdAiDraw(); } });
+/* ===================== 12.118.0 : Importer depuis une autre appli (captures d'écran du journal) =====================
+   Gemini lit les captures : une ligne par aliment (repas, nom, marque, quantité, calories écrites ; macros écrites ou estimées).
+   Les calories affichées sont gardées telles quelles. Macros : un aliment déjà dans « Mes aliments » (même nom et marque) est repris ;
+   un produit de marque en g ou ml est cherché dans Open Food Facts (8 recherches au plus, accepté si ses calories collent à 12 % près) ;
+   le reste garde l'estimation de l'IA et le drapeau « est » (montré dans l'aperçu, la fiche et Mes aliments). */
+let fdIm = null;
+const FD_IMP_MAX = 6, FD_IMP_OFF = 8;
+const fdImpPrompt = () => T(`Ces captures d'écran viennent du journal d'une autre application de nutrition. Recopie CHAQUE aliment visible, une ligne par aliment, dans ce format exact :
+repas | nom | marque | quantité (nombre seul) | unité | calories | protéines g | glucides g | lipides g | V ou E
+- repas : 1 = déjeuner (matin), 2 = dîner (midi), 3 = souper (soir), 4 = collation ou autre. Sers-toi des titres visibles (Breakfast, Lunch, Dinner, Snacks) ; un aliment sans titre visible appartient au repas de la capture précédente, sinon 4.
+- nom et marque : recopie le texte sans le traduire. « Nutella by Ferrero » donne nom « Nutella », marque « Ferrero ». Pas de marque : laisse vide.
+- quantité et unité : « 15g » donne 15 | g ; « 30 ml » donne 30 | ml ; « 3 eggs » donne 3 | egg ; « 1 serving » donne 1 | serving.
+- calories : exactement le nombre écrit à côté de l'aliment, ne le recalcule jamais.
+- protéines, glucides, lipides : s'ils sont écrits sur la capture, recopie-les et termine par V. Sinon estime-les pour cette quantité, cohérents avec les calories écrites, et termine par E.
+- Si deux captures se chevauchent, n'écris chaque aliment qu'une seule fois. Ignore les totaux, les titres, les publicités et les boutons. Une ligne coupée ou illisible : ne l'écris pas.
+Écris seulement ces lignes, en texte brut.`,
+  `These screenshots come from the diary of another nutrition app. Copy EVERY visible food, one line per food, in this exact format:
+meal | name | brand | amount (number only) | unit | calories | protein g | carbs g | fat g | V or E
+- meal: 1 = breakfast, 2 = lunch, 3 = dinner, 4 = snack or other. Use the visible headings; a food with no visible heading belongs to the meal of the previous screenshot, otherwise 4.
+- name and brand: copy the text without translating. “Nutella by Ferrero” gives name “Nutella”, brand “Ferrero”. No brand: leave empty.
+- amount and unit: “15g” gives 15 | g; “30 ml” gives 30 | ml; “3 eggs” gives 3 | egg; “1 serving” gives 1 | serving.
+- calories: exactly the number written next to the food, never recompute it.
+- protein, carbs, fat: if written in the screenshot, copy them and end with V. Otherwise estimate them for this amount, consistent with the written calories, and end with E.
+- If two screenshots overlap, write each food only once. Ignore totals, headings, ads and buttons. A cut-off or unreadable line: don’t write it.
+Write only these lines, in plain text.`);
+function fdImpParse(txt) {
+  const num = s => { const m = String(s == null ? '' : s).replace(/[\s  ]/g, '').replace(',', '.').match(/\d+(\.\d+)?/); return m ? +m[0] : null; }, out = [];
+  String(txt || '').split(/\r?\n/).forEach(line => {
+    const l = line.trim().replace(/^[-*•]\s+/, '').replace(/\*\*/g, '').replace(/^\|/, '').replace(/\|$/, ''); if (!l.includes('|') || /^[\s|:-]+$/.test(l)) return;
+    const c = l.split('|').map(x => x.trim()); if (c.length < 6) return; const m = num(c[0]), k = num(c[5]), n = c[1].slice(0, 60); if (!n || k == null || !(m >= 1) || /^(nom|name)$/i.test(n)) return;
+    const u = (c[4] || '').toLowerCase().replace(/[^a-zà-ÿ ]/g, '').trim().slice(0, 20), q = num(c[3]);
+    out.push({m: Math.min(4, Math.round(m)) - 1, n, b: /^[?\-–—]*$/.test(c[2]) ? '' : c[2].slice(0, 30), q: q > 0 ? q : 1, u: q > 0 ? u : '', k, p: num(c[6]) || 0, c: num(c[7]) || 0, f: num(c[8]) || 0, est: !/^v/i.test(c[9] || ''), on: true, src: 'ai'});
+  });
+  return out;
+}
+const fdImpW = r => /^(g|ml)$/.test(r.u);
+/* Fabrique l'aliment et la portion d'une ligne (pour 100 g si la quantité est en g ou ml, sinon à la portion) */
+function fdImpFood(r) {
+  const r2 = x => Math.round(x * 100) / 100, w = fdImpW(r);
+  if (w) { const s = 100 / r.q; r.food = {id: 'm:' + uid(), n: r.n, ...(r.b ? {b: r.b} : {}), per: {k: r2(r.k * s), p: r2(r.p * s), c: r2(r.c * s), f: r2(r.f * s)}, srv: [], ...(r.u === 'ml' ? {u: 'ml'} : {}), ...(r.est ? {est: 1} : {})}; r.unit = {l: r.u, g: 1}; }
+  else { r.food = {id: 'm:' + uid(), man: 1, n: r.n, ...(r.b ? {b: r.b} : {}), per: {k: r2(r.k / r.q), p: r2(r.p / r.q), c: r2(r.c / r.q), f: r2(r.f / r.q)}, srv: [{l: `1 ${r.u || T('portion', 'serving')}`, g: 100}], ...(r.est ? {est: 1} : {})}; r.unit = r.food.srv[0]; }
+}
+async function fdImpMatch(rows) {
+  const seen = {}; let off = 0;
+  for (const r of rows) {
+    const w = fdImpW(r), key = norm(r.n) + '|' + norm(r.b) + '|' + (w ? r.u : 'p:' + r.u), old = seen[key];
+    if (old) { r.food = old.food; r.unit = old.unit; r.src = old.src; r.est = old.est; if (r.src !== 'ai') { const t = fdTot({per: r.food.per, q: r.q, ug: r.unit.g}); r.p = t.p; r.c = t.c; r.f = t.f; } continue; }
+    const mine = FD().mine.find(x => !x.est && norm(x.n) === norm(r.n) && norm(x.b || '') === norm(r.b) && (w ? !x.man && (x.u === 'ml') === (r.u === 'ml') : x.man && x.srv && x.srv[0]));
+    if (mine) { r.food = mine; r.unit = w ? {l: r.u, g: 1} : mine.srv[0]; r.src = 'mine'; r.est = false; }
+    else if (w && r.b && r.est && off < FD_IMP_OFF) { off++; let c = null;
+      try { c = (await offSearch(`${r.n} ${r.b}`)).find(x => x.per.k > 0 && Math.abs(x.per.k * r.q / 100 - r.k) <= Math.max(8, r.k * .12)); } catch (e) {}
+      if (c) { r.food = {...c, n: r.n, b: r.b || c.b, per: {...c.per, k: Math.round(r.k * 10000 / r.q) / 100}}; r.unit = {l: r.u, g: 1}; r.src = 'off'; r.est = false; } }
+    if (!r.food) fdImpFood(r);
+    if (r.src !== 'ai') { const t = fdTot({per: r.food.per, q: r.q, ug: r.unit.g}); r.p = t.p; r.c = t.c; r.f = t.f; }
+    seen[key] = r;
+  }
+  return rows;
+}
+function fdImpOpen(d, note) {
+  fdIm = {d: d && d <= fdToday() ? d : fdToday(), imgs: [], busy: false, err: '', rows: null, note: note || ''};
+  modal(`${shHead(T('Importer depuis une autre appli', 'Import from another app'))}<div class="sbd" id="fdimb"></div><div class="sft" id="fdimf"></div>`, {fs: true, id: 'fdimp'});
+  fdImpDraw();
+}
+function fdImpDraw() {
+  const b = $('#fdimb'), ft = $('#fdimf'), I = fdIm; if (!b || !ft || !I) return;
+  const day = `<label>${T('Journée de ces captures', 'Day of these screenshots')}</label><input type="date" id="fdimd" max="${fdToday()}" value="${I.d}">`;
+  if (!I.rows) {
+    b.innerHTML = `${I.note ? `<p class="small" style="margin:0 0 10px;color:#22c55e">${ic('check', 14)} ${esc(I.note)}</p>` : ''}
+      <p class="small muted" style="margin:0 0 10px">${T('Dans ton autre appli, ouvre une journée et fais des captures d’écran de tous ses repas. Runelift recopie chaque aliment avec ses calories. Si l’écran montre aussi les protéines, glucides et lipides, ils sont recopiés ; sinon ils sont cherchés ou estimés, et c’est indiqué.', 'In your other app, open a day and take screenshots of all its meals. Runelift copies each food with its calories. If the screen also shows protein, carbs and fat, they are copied; otherwise they are looked up or estimated, and it says so.')}</p>
+      ${day}
+      <label class="btn block" style="margin-top:12px">${ic('image', 16)} ${I.imgs.length ? T(`Ajouter des captures (${I.imgs.length}/${FD_IMP_MAX})`, `Add screenshots (${I.imgs.length}/${FD_IMP_MAX})`) : T('Choisir les captures d’écran', 'Choose the screenshots')}<input type="file" accept="image/*" multiple data-fdimp="1" hidden></label>
+      ${I.imgs.length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">${I.imgs.map((x, i) => `<button data-act="fd-imp-rm" data-i="${i}" aria-label="${T('Retirer la capture', 'Remove screenshot')}" style="padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:none"><img src="${x}" alt="" style="display:block;width:52px;height:92px;object-fit:cover"></button>`).join('')}</div><p class="small muted" style="margin:6px 0 0">${T('Touche une capture pour la retirer.', 'Tap a screenshot to remove it.')}</p>` : ''}
+      ${I.err ? `<p class="small" style="color:#f97316;margin:10px 0 0">${esc(I.err)}</p>` : ''}
+      ${gemHas() ? '' : `<p class="small muted" style="margin:10px 0 0">${esc(gemMsg({code: gemShSt().full ? 'shfull' : 'shq'}))}</p>`}`;
+    ft.innerHTML = `<button class="btn primary block" data-act="fd-imp-go" ${I.busy || !I.imgs.length ? 'disabled' : ''}>${I.busy ? T('Lecture des captures…', 'Reading the screenshots…') : T('Lire les captures', 'Read the screenshots')}</button>`;
+  } else {
+    const R = I.rows, on = R.filter(r => r.on), tot = on.reduce((a, r) => a + r.k, 0), nEst = on.filter(r => r.est).length, tag = r => r.src === 'mine' ? `<span style="color:#22c55e">${T('déjà dans tes aliments', 'already in your foods')}</span>` : r.src === 'off' ? `<span style="color:#22c55e">${T('macros du produit (Open Food Facts)', 'product macros (Open Food Facts)')}</span>` : r.est ? `<span style="color:#f97316">${T('macros estimées', 'estimated macros')}</span>` : `<span style="color:#22c55e">${T('recopié de la capture', 'copied from the screenshot')}</span>`;
+    b.innerHTML = `${day}
+      <div class="card" style="margin-top:10px"><b>${T(`${on.length} aliment(s) · ${Math.round(tot)} kcal`, `${on.length} food(s) · ${Math.round(tot)} kcal`)}</b><p class="small muted" style="margin:4px 0 0">${T('Compare ce total avec celui de ton autre appli. Touche un aliment pour le retirer de l’import.', 'Compare this total with your other app’s. Tap a food to leave it out of the import.')}${nEst ? ' ' + T(`${nEst} aliment(s) ont des macros estimées : les calories, elles, sont celles de la capture.`, `${nEst} food(s) have estimated macros: the calories are the ones from the screenshot.`) : ''}</p></div>
+      ${FDM().map((nm, m) => { const L = R.map((r, i) => [r, i]).filter(([r]) => r.m === m); if (!L.length) return ''; return `<div class="card" style="margin-top:10px"><div class="row between"><b>${T(...nm)}</b><span class="small muted">${Math.round(L.reduce((a, [r]) => a + (r.on ? r.k : 0), 0))} kcal</span></div>
+        ${L.map(([r, i]) => `<div class="fjrw"><button class="fjchk${r.on ? ' on' : ''}" data-act="fd-imp-tog" data-i="${i}" aria-label="${T('Garder', 'Keep')}">${ic('check', 13)}</button><button class="fjrow" data-act="fd-imp-tog" data-i="${i}" style="${r.on ? '' : 'opacity:.45'}"><span class="fjn"><b style="white-space:normal">${esc(r.n)}</b><span class="small muted" style="white-space:normal">${r.b ? esc(r.b) + ' · ' : ''}${DN(r.q)} ${esc(r.u || T('portion', 'serving'))} · P ${DN(r1(r.p))} · ${T('G', 'C')} ${DN(r1(r.c))} · ${T('L', 'F')} ${DN(r1(r.f))}<br>${tag(r)}</span></span><span class="fjk">${Math.round(r.k)}<small> kcal</small></span></button></div>`).join('')}</div>`; }).join('')}`;
+    ft.innerHTML = `<button class="btn primary block" data-act="fd-imp-ok" data-log="1" ${on.length ? '' : 'disabled'}>${T('Ajouter à cette journée', 'Add to this day')}</button><button class="btn block ghost" data-act="fd-imp-ok" ${on.length ? '' : 'disabled'}>${T('Garder seulement dans Mes aliments', 'Only keep in My foods')}</button>`;
+  }
+  try { iconize(b); } catch (e) {}
+}
+async function fdImpAdd(files) { const I = fdIm; if (!I) return; for (const f of [...files].slice(0, FD_IMP_MAX - I.imgs.length)) { try { I.imgs.push(await shrinkImg(f, 2000, .85)); } catch (e) {} } I.err = ''; if (fdIm === I) fdImpDraw(); }
+async function fdImpGo() {
+  const I = fdIm; if (!I || I.busy || !I.imgs.length) return;
+  if (!gemHas()) { gemSetup(() => { if (fdIm === I) { modal(`${shHead(T('Importer depuis une autre appli', 'Import from another app'))}<div class="sbd" id="fdimb"></div><div class="sft" id="fdimf"></div>`, {fs: true, id: 'fdimp'}); fdImpDraw(); } }); return; }
+  I.busy = true; I.err = ''; fdImpDraw();
+  try { const rows = fdImpParse(await gemAsk(fdImpPrompt(), {imgs: I.imgs})); if (fdIm !== I) return;
+    if (!rows.length) I.err = T('Aucun aliment lu sur ces captures. Reprends-les avec la liste des aliments bien visible.', 'No food read from these screenshots. Retake them with the food list clearly visible.');
+    else { await fdImpMatch(rows); if (fdIm !== I) return; I.rows = rows; } }
+  catch (e) { if (fdIm !== I) return; I.err = e && e.code ? gemMsg(e) : T('Lecture impossible pour l’instant. Réessaie.', 'Couldn’t read right now. Try again.'); }
+  I.busy = false; fdImpDraw();
+}
+function fdImpOk(log) {
+  const I = fdIm; if (!I || !I.rows) return; const R = I.rows.filter(r => r.on), d = I.d; if (!R.length) return;
+  const L = log ? (FD().log[d] = FD().log[d] || []) : null;
+  R.forEach(r => { fdRemember(r.food, log ? r.m : null, {q: r1(r.q), ul: r.unit.l, ug: r.unit.g}); if (L) L.push(fdEntry(r.food, r.q, r.unit, r.m)); });
+  if (L) fdSync(d); save(); closeAll(); render();
+  if (log) fdImpOpen(fdShift(d, -1), T(`${fdLbl(d, true)} : ${R.length} aliment(s) importé(s). Tu peux continuer avec la journée d’avant, ou fermer.`, `${fdLbl(d, true)}: ${R.length} food(s) imported. You can go on with the day before, or close.`));
+  else toast(T(`${R.length} aliment(s) gardé(s) dans Mes aliments`, `${R.length} food(s) kept in My foods`));
+}
+/* ===================== 12.116.0 : Coach IA, la centrale (onglet du bas) =====================
+   Une discussion qui peut tout faire : le coach répond en texte et, quand il crée ou change quelque chose, il écrit un bloc
+   « <<<TYPE … >>> » que l'appli montre en carte à confirmer (ROUTINE, ETIREMENT, REPAS, RECETTE, CARDIO, HORAIRE ; VIDEO pour un lien YouTube).
+   Message utilisateur : t = ce qu'on voit, p = ce qui part. La dernière discussion est gardée sur l'appareil (localStorage « rl-coach »), jamais dans S. */
+const coachNew = () => ({msgs: [], busy: false, err: '', draft: '', pend: null, imgs: []});
+function coachLoad() { try { const o = JSON.parse(localStorage.getItem('rl-coach') || 'null'); if (o && Array.isArray(o.msgs)) return {...coachNew(), msgs: o.msgs.filter(m => m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string')}; } catch (e) {} return coachNew(); }
+function coachKeep() { try { let L = coachS.msgs.slice(-40).map(m => ({r: m.r, t: m.t, ...(m.p && m.p.length < 3000 ? {p: m.p} : {}), ...(m.loc ? {loc: 1} : {}), ...(m.vid ? {vid: m.vid} : {}), ...(m.done ? {done: m.done} : {}), ...(m.im ? {im: m.im} : {})})); let s = JSON.stringify({msgs: L}); while (s.length > 90000 && L.length > 2) { L = L.slice(2); s = JSON.stringify({msgs: L}); } localStorage.setItem('rl-coach', s); } catch (e) {} }
+let coachS = coachLoad();
+const COACH_MEALS = [/d[ée]jeuner|breakfast|matin/i, /d[iî]ner|lunch|midi/i, /souper|dinner|soir/i, /collation|snack/i];
+/* Ce que le coach sait à chaque message : règles, formats des blocs, et les données de l'utilisateur */
+function coachSys() {
+  const cut = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '\n…' : s; }; let me = '', hist = '', food = '', rout = '', st = '', sched = '';
+  try { me = aiMe(); } catch (e) {} try { hist = historyPrompt() || ''; } catch (e) {} try { food = coachFoodP(); } catch (e) {} try { rout = S.routines.length ? aiPrompt(S.routines) : freshPrompt(); } catch (e) {} try { st = stAiPrompt(); } catch (e) {}
+  try { sched = days().map((d, i) => `${d}: ${S.schedule[i] === 'rest' ? T('repos', 'rest') : schedR(i) ? schedR(i).name : '—'}`).join(', '); } catch (e) {}
+  return T(`Tu es le coach intégré à Runelift, une appli de musculation, cardio, étirements et alimentation. Réponds en français, en phrases simples et courtes, 130 mots au plus hors blocs. Pas de tableau. Des puces courtes si ça aide. Ne donne pas d'avis médical. Termine par UNE question courte qui propose la suite.
+
+Tu peux créer ou changer des choses dans l'appli. Pour ça, écris un bloc qui commence par une ligne « <<<TYPE » et finit par une ligne « >>> ». L'utilisateur voit alors une carte avec un bouton pour confirmer : rien ne change sans son accord, donc ne dis jamais que c'est déjà fait. Écris une ou deux phrases d'explication AVANT le bloc, rien dans le bloc à part le format. N'écris un bloc que si l'utilisateur demande de créer, modifier, noter ou planifier quelque chose. S'il te manque une information importante, pose d'abord la question. Les types :
+
+<<<ROUTINE : routines de musculation (nouvelles ou modifiées, toujours complètes), dans le format ROUTINE décrit plus bas.
+<<<ETIREMENT : séance d'étirement ou de mobilité, dans le format ETIREMENT décrit plus bas, avec une vraie vidéo YouTube et une image par exercice si tu peux chercher sur le web.
+<<<REPAS : ce que l'utilisateur dit avoir mangé (texte ou photo). Première ligne « REPAS: déjeuner » (ou dîner, souper, collation), puis une ligne par aliment : ${FD_AI_FMT()}
+<<<RECETTE : première ligne « RECETTE: nom | nombre de portions », puis une ligne par ingrédient (quantité pour toute la recette), même format que REPAS.
+<<<ALIMENT : un produit à créer dans « Mes aliments » à partir d'une photo de son étiquette nutritionnelle (pas un repas mangé). Une seule ligne : Nom du produit | marque | portion (ex. 2 biscuits) | poids ou volume de la portion (nombre) | g ou ml | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg | gras saturés g | cholestérol mg | potassium mg | calcium mg | fer mg. Valeurs d'UNE portion, telles qu'écrites ; ? si absent, n'invente rien.
+<<<CARDIO : un plan cardio. Première ligne « CARDIO: nom | activité » (activité : walk, run, bike, ell, stair, row ou rope). Puis une ligne par étape : « - type | mesure | valeur » avec type = warm, run, rest ou cool ; mesure = time (valeur en secondes) ou dist (valeur en km). Pour répéter : une ligne « - x6 » suivie des étapes répétées, chacune commençant par « -- ».
+<<<HORAIRE : la semaine d'entraînement. Sept lignes « lundi | nom exact d'une routine » ou « lundi | repos », de lundi à dimanche.`,
+    `You are the coach built into Runelift, an app for lifting, cardio, stretching and nutrition. Answer in English, in short simple sentences, 130 words at most outside blocks. No tables. Short bullets if helpful. Give no medical advice. End with ONE short question offering the next step.
+
+You can create or change things in the app. To do so, write a block that starts with a line “<<<TYPE” and ends with a line “>>>”. The user then sees a card with a button to confirm: nothing changes without their OK, so never say it is already done. Write one or two sentences of explanation BEFORE the block, nothing in the block but the format. Only write a block when the user asks to create, change, log or plan something. If important information is missing, ask first. The types:
+
+<<<ROUTINE: lifting routines (new or changed, always complete), in the ROUTINE format described below.
+<<<ETIREMENT: a stretching or mobility session, in the ETIREMENT format described below, with a real YouTube video and a picture per exercise if you can search the web.
+<<<REPAS: what the user says they ate (text or photo). First line “REPAS: breakfast” (or lunch, dinner, snack), then one line per food: ${FD_AI_FMT()}
+<<<RECETTE: first line “RECETTE: name | number of servings”, then one line per ingredient (amount for the whole recipe), same format as REPAS.
+<<<ALIMENT: a product to create in “My foods” from a photo of its nutrition label (not a meal eaten). One single line: Product name | brand | serving (e.g. 2 cookies) | serving weight or volume (number) | g or ml | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg | saturated fat g | cholesterol mg | potassium mg | calcium mg | iron mg. Values for ONE serving, as written; ? if missing, invent nothing.
+<<<CARDIO: a cardio plan. First line “CARDIO: name | activity” (activity: walk, run, bike, ell, stair, row or rope). Then one line per step: “- type | measure | value” with type = warm, run, rest or cool; measure = time (value in seconds) or dist (value in km). To repeat: a line “- x6” followed by the repeated steps, each starting with “--”.
+<<<HORAIRE: the training week. Seven lines “monday | exact routine name” or “monday | rest”, Monday to Sunday.`) +
+    `\n\n=== ${T('L’UTILISATEUR', 'THE USER')} ===\n${cut(me, 1500)}\n${T('Date', 'Date')} : ${fdToday()}${sched ? `\n${T('Horaire actuel', 'Current schedule')} : ${sched}` : ''}` +
+    `\n\n=== FORMAT ROUTINE ${T('et routines actuelles', 'and current routines')} ===\n${cut(rout, 7000)}` +
+    `\n\n=== FORMAT ETIREMENT ===\n${cut(st, 2500)}` +
+    (hist ? `\n\n=== ${T('SÉANCES DES 30 DERNIERS JOURS', 'WORKOUTS OF THE LAST 30 DAYS')} ===\n${cut(hist, 6000)}` : '') +
+    (food ? `\n\n=== ${T('ALIMENTATION RÉCENTE', 'RECENT EATING')} ===\n${cut(food, 2500)}` : '');
+}
+function coachFoodP() {
+  const days7 = fdDays(14).filter(d => fdDay(d).length).slice(0, 7); if (!days7.length) return ''; const n = fdTarget();
+  return (n ? T(`Objectif : ${n.kcal} kcal, ${n.prot} g de protéines, ${n.carb} g de glucides, ${n.fat} g de lipides.\n`, `Goal: ${n.kcal} kcal, ${n.prot} g protein, ${n.carb} g carbs, ${n.fat} g fat.\n`) : '') +
+    days7.map(d => { const L = fdDay(d), s = fdSum(L); return `${d} : ${Math.round(s.k)} kcal, P ${Math.round(s.p)} g, G ${Math.round(s.c)} g, L ${Math.round(s.f)} g${s.fin ? `, ${T('fibres', 'fiber')} ${Math.round(s.fi)} g` : ''}\n` + L.slice(0, 14).map(e => `  ${fdMN(e.m)} : ${e.n} (${Math.round(fdTot(e).k)} kcal)`).join('\n'); }).join('\n');
+}
+const COACH_TOPICS = () => [
+  {k: 'analyse', icn: 'chart', q: T('Fais le bilan de mes 30 derniers jours', 'Review my last 30 days'), p: () => S.history.length ? T('Fais le bilan de mes 30 derniers jours d’entraînement : ce qui va bien, ce qui manque et quoi changer.', 'Review my last 30 days of training: what’s going well, what’s missing and what to change.') : '', no: T('Fais d’abord une séance : le coach a besoin de ton historique.', 'Do a workout first: the coach needs your history.')},
+  {k: 'improve', icn: 'wrench', q: T('Améliore mon programme actuel', 'Improve my current program'), p: () => S.routines.length ? T('Améliore mon programme actuel. Explique les changements, puis donne les routines modifiées au complet.', 'Improve my current program. Explain the changes, then give the changed routines in full.') : '', no: T('Tu n’as pas encore de routine à améliorer.', 'You have no routine to improve yet.')},
+  {k: 'fresh', icn: 'spark', q: T('Crée-moi un nouveau programme', 'Create a new program for me'), ask: T('Avec plaisir. Dis-moi trois choses : combien de jours par semaine, ton objectif (muscle, force, perte de gras…) et la durée d’une séance.', 'Gladly. Tell me three things: how many days a week, your goal (muscle, strength, fat loss…) and how long a session lasts.'), p: x => T('Crée-moi un nouveau programme de musculation à partir de zéro : ', 'Create a new lifting program from scratch for me: ') + x},
+  {k: 'stretch', icn: 'leaf', q: T('Crée-moi une séance d’étirement', 'Create a stretching session for me'), ask: T('D’accord. Pour quelle zone du corps, et combien de minutes ?', 'OK. For which body area, and how many minutes?'), web: 1, p: x => T('Crée-moi une séance d’étirement, avec une vidéo et une image par exercice : ', 'Create a stretching session for me, with a video and a picture per exercise: ') + x},
+  {k: 'cardio', icn: 'pulse', q: T('Crée-moi un plan cardio', 'Create a cardio plan for me'), ask: T('Quelle activité (course, vélo, marche…), quel niveau, et combien de temps ou quelle distance ?', 'Which activity (running, bike, walking…), what level, and how long or how far?'), p: x => T('Crée-moi un plan cardio : ', 'Create a cardio plan for me: ') + x},
+  {k: 'meal', icn: 'camera', q: T('Note ce que je viens de manger', 'Log what I just ate'), ask: T('Décris ton repas, ou joins une photo avec les boutons photo en bas.', 'Describe your meal, or attach a photo with the photo buttons below.'), p: x => T('Note ce repas dans mon journal alimentaire : ', 'Log this meal in my food diary: ') + (x || T('(voir la photo)', '(see the photo)'))},
+  {k: 'food', icn: 'apple', q: T('Analyse mon alimentation de la semaine', 'Analyze my eating this week'), p: () => coachFoodP() ? T('Analyse mon alimentation récente : ce qui va bien, ce qui manque, et 2 ou 3 changements simples.', 'Analyze my recent eating: what’s good, what’s missing, and 2 or 3 simple changes.') : '', no: T('Note d’abord quelques repas dans ton journal alimentaire.', 'Log a few meals in your food diary first.')}];
+/* Sépare le texte des blocs « <<<TYPE … >>> » (et, par sécurité, des lignes ROUTINE écrites sans bloc) */
+function coachParse(t, vid) {
+  if (vid) return {prose: '', blocks: [{type: 'VIDEO', body: String(t || ''), kind: vid}]};
+  const blocks = []; let s = String(t || '').replace(/```[a-z]*\n?/gi, '');
+  s = s.replace(/<<<\s*([A-Za-zÉé]+)[^\n]*\n([\s\S]*?)(?:\n\s*>>>|$)/g, (m, ty, body) => { blocks.push({type: ty.toUpperCase().replace('É', 'E'), body: body.trim()}); return '\n'; });
+  if (!blocks.length) { const pr = [], rt = []; let inR = false;
+    s.split(/\r?\n/).forEach(l => { const x = l.trim().replace(/^\*\*(.+)\*\*$/, '$1'); if (/^(DOSSIER|FOLDER|ROUTINE)\s*:/i.test(x)) { inR = true; rt.push(x); } else if (inR && /^[-•*]\s*.+\|/.test(x)) rt.push(x.replace(/^[•*]/, '-')); else if (inR && !x) rt.push(''); else { inR = false; pr.push(l); } });
+    if (rt.join('').trim()) { blocks.push({type: 'ROUTINE', body: rt.join('\n').trim()}); s = pr.join('\n'); } }
+  return {prose: s.replace(/>>>/g, '').replace(/\n{3,}/g, '\n\n').trim(), blocks};
+}
+function coachCardio(body) {
+  const L = body.split(/\r?\n/).map(x => x.trim()).filter(Boolean), hd = (L.find(x => /^CARDIO\s*:/i.test(x)) || '').replace(/^CARDIO\s*:/i, '').split('|').map(x => x.trim());
+  const k = Object.keys(CL_NAMES).includes((hd[1] || '').toLowerCase()) ? hd[1].toLowerCase() : 'run', steps = []; let blk = null;
+  const mk = c => { const ty = (c[0] || '').toLowerCase().replace(/[^a-z]/g, ''), by = /dist/i.test(c[1] || '') ? 'dist' : 'time', v = parseFloat(String(c[2] || '').replace(',', '.')); return ['warm', 'run', 'rest', 'cool'].includes(ty) && v > 0 ? cdpStep(ty, by, by === 'dist' ? Math.min(100, v) : Math.min(4 * 3600, Math.round(v))) : null; };
+  L.forEach(l => { if (/^CARDIO\s*:/i.test(l)) return; const rp = l.match(/^-\s*x\s*(\d+)/i); if (rp) { blk = {x: Math.max(1, Math.min(50, +rp[1])), s: []}; steps.push(blk); return; }
+    if (/^--/.test(l)) { const st = mk(l.replace(/^--\s*/, '').split('|').map(x => x.trim())); if (st && blk) blk.s.push(st); return; }
+    if (/^-/.test(l)) { blk = null; const st = mk(l.replace(/^-\s*/, '').split('|').map(x => x.trim())); if (st) steps.push(st); } });
+  const ok = steps.filter(x => !x.s || x.s.length); return ok.length ? {id: 'cp' + uid(), n: (hd[0] || T('Plan du coach', 'Coach plan')).slice(0, 40), k, gps: false, note: '', steps: ok} : null;
+}
+function coachSched(body) {
+  const D = [/lun|mon/i, /mar|tue/i, /mer|wed/i, /jeu|thu/i, /ven|fri/i, /sam|sat/i, /dim|sun/i], out = Array(7).fill(null);
+  body.split(/\r?\n/).forEach(l => { const c = l.replace(/^[-*•\s]+/, '').split('|').map(x => x.trim()); if (c.length < 2) return; const i = D.findIndex(r => r.test(c[0])); if (i < 0) return;
+    if (/^(repos|rest|—|-)$/i.test(c[1])) { out[i] = {id: 'rest', n: T('Repos', 'Rest')}; return; } const r = S.routines.find(x => norm(x.name) === norm(c[1])) || S.routines.find(x => norm(x.name).includes(norm(c[1])) || norm(c[1]).includes(norm(x.name))); out[i] = r ? {id: r.id, n: r.name} : {id: '', n: c[1], miss: 1}; });
+  return out.some(Boolean) ? out : null;
+}
+const coachFmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#+\s*(.+)$/gm, '<b>$1</b>').replace(/^\s*[*-]\s+/gm, '• ');
+/* Carte d'un bloc : ce que le coach propose, en clair, avec le bouton pour confirmer */
+function coachCard(b, i, j, done) {
+  const card = (title, sub, btn, extra = '') => `<div class="cbr"><b>${title}</b>${sub ? `<span class="small muted">${sub}</span>` : ''}${extra}${done ? `<span class="small" style="color:#22c55e">${ic('check', 14)} ${T('Fait', 'Done')}</span>` : btn ? `<button class="btn primary sm block" data-act="coach-do" data-i="${i}" data-j="${j}">${btn}</button><span class="small muted">${T('Rien ne change tant que tu n’as pas confirmé.', 'Nothing changes until you confirm.')}</span>` : ''}</div>`;
+  try {
+    if (b.type === 'ROUTINE') { const n = (b.body.match(/^ROUTINE\s*:\s*(.+)$/gim) || []).map(x => x.replace(/^ROUTINE\s*:\s*/i, '').trim()); return card(n.length > 1 ? T(`${n.length} routines de musculation`, `${n.length} lifting routines`) : T('Routine de musculation', 'Lifting routine'), esc(n.slice(0, 6).join(' · ')), T('Voir et appliquer', 'Review and apply')); }
+    if (b.type === 'ETIREMENT') { const rs = stParseAIAll(b.body); return rs.length ? card(T('Séance d’étirement', 'Stretching session'), rs.map(r => `${esc(r.n[0])} (${r.items.length} ${T('exercices', 'exercises')})`).join(' · '), T('Voir et ajouter', 'Review and add')) : ''; }
+    if (b.type === 'REPAS') { const r = fdAiParse(b.body, 'meal').rows; if (!r.length) return ''; const m = coachMealOf(b.body); return card(T(`Repas à noter : ${fdMN(m).toLowerCase()}`, `Meal to log: ${fdMN(m).toLowerCase()}`), `${Math.round(r.reduce((a, x) => a + x.k, 0))} kcal`, T('Ajouter à mon journal', 'Add to my diary'), `<span class="small">${r.slice(0, 8).map(x => `${esc(x.n)}${x.qty ? ' (' + esc(x.qty) + ')' : ''} · ${Math.round(x.k)} kcal`).join('<br>')}</span>`); }
+    if (b.type === 'RECETTE') { const r = fdAiParse(b.body, 'rec'); return r.rows.length ? card(T('Recette', 'Recipe'), `${esc(r.name || T('Ma recette', 'My recipe'))} · ${r.rows.length} ${T('ingrédient(s)', 'ingredient(s)')} · ${DN(r.srv)} ${T('portion(s)', 'serving(s)')}`, T('Voir et enregistrer', 'Review and save')) : ''; }
+    if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); return o ? card(T('Aliment à créer', 'Food to create'), `${esc(o.n || T('Sans nom', 'No name'))}${o.b ? ' · ' + esc(o.b) : ''}`, T('Vérifier et créer', 'Check and create'), `<span class="small">${esc(o.l || T('1 portion', '1 serving'))}${o.w ? ` (${DN(o.w)} ${o.u})` : ''} · ${Math.round(o.k)} kcal · P ${DN(o.p || 0)} · ${T('G', 'C')} ${DN(o.c || 0)} · ${T('L', 'F')} ${DN(o.f || 0)}</span>`) : ''; }
+    if (b.type === 'CARDIO') { const p = coachCardio(b.body); if (!p) return ''; const f = cdpFlat(p.steps), tm = f.reduce((a, x) => a + (x.by === 'time' ? x.v : 0), 0), km = f.reduce((a, x) => a + (x.by === 'dist' ? x.v : 0), 0); return card(T('Plan cardio', 'Cardio plan'), `${esc(p.n)} · ${f.length} ${T('étape(s)', 'step(s)')}${tm ? ' · ' + Math.round(tm / 60) + ' min' : ''}${km ? ' · ' + cdpKmTxt(km) : ''}`, T('Ajouter à mes plans cardio', 'Add to my cardio plans')); }
+    if (b.type === 'HORAIRE') { const s = coachSched(b.body); if (!s) return ''; const dn = days(); return card(T('Horaire de la semaine', 'Weekly schedule'), '', s.some(x => x && x.miss) || cycleOn() ? '' : T('Appliquer cet horaire', 'Apply this schedule'), `<span class="small">${s.map((x, k) => x ? `${esc(dn[k])} : ${x.miss ? `<span style="color:#f97316">${esc(x.n)} ?</span>` : esc(x.n)}` : '').filter(Boolean).join('<br>')}</span>${cycleOn() ? `<span class="small muted">${T('Ton horaire est en mode cycle : règle-le dans Muscu › Mon horaire.', 'Your schedule is in cycle mode: set it in Lifting › My schedule.')}</span>` : s.some(x => x && x.miss) ? `<span class="small muted">${T('Une routine de cet horaire n’existe pas encore : crée-la d’abord.', 'A routine in this schedule doesn’t exist yet: create it first.')}</span>` : ''}`); }
+    if (b.type === 'VIDEO') { const vd = vidParse(b.body, b.kind); return vd && vd.items && vd.items.length ? card(T('Exercices trouvés dans la vidéo', 'Exercises found in the video'), `${vd.items.length} ${T('exercices', 'exercises')}`, T('Voir et importer', 'Review and import')) : `<div class="cbt">${coachFmt(b.body)}</div>`; }
+  } catch (e) {}
+  return '';
+}
+const coachMealOf = body => { const h = (body.match(/^REPAS\s*:\s*(.+)$/im) || [])[1] || ''; const i = COACH_MEALS.findIndex(r => r.test(h)); return i >= 0 ? i : fdMealNow(); };
+function coachDo(i, j) {
+  const m = coachS.msgs[i]; if (!m) return; const b = coachParse(m.t, m.vid).blocks[j]; if (!b) return; const mark = () => { m.done = {...(m.done || {}), [j]: 1}; coachKeep(); };
+  if (b.type === 'ROUTINE') gemRoutines(b.body);
+  else if (b.type === 'ETIREMENT') { openStAiOld(); const a = $('#staita'); if (a) { a.value = b.body; stAiPv(); } }
+  else if (b.type === 'REPAS') { fdAI = {k: 'meal', d: fdToday(), m: coachMealOf(b.body), txt: '', img: ''}; mark(); fdAiOk(b.body); }
+  else if (b.type === 'RECETTE') { fdAI = {k: 'rec', d: fdToday(), m: fdMealNow(), txt: '', img: ''}; mark(); fdAiOk(b.body); }
+  else if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); if (o) fdMakeStart(true, o); }
+  else if (b.type === 'CARDIO') { const p = coachCardio(b.body); if (!p) return; S.cplans = S.cplans || []; S.cplans.push(p); mark(); save(); render(); toast(T(`Plan ajouté : ${p.n}`, `Plan added: ${p.n}`)); }
+  else if (b.type === 'HORAIRE') { const s = coachSched(b.body); if (!s || cycleOn()) return; s.forEach((x, k) => { if (x && !x.miss) S.schedule[k] = x.id; }); mark(); save(); render(); toast(T('Horaire appliqué', 'Schedule applied')); }
+  else if (b.type === 'VIDEO') openVidImportOld(b.kind, b.body);
+}
+function vCoach() {
+  const C = coachS, has = gemHas(), last = C.msgs[C.msgs.length - 1];
+  const bub = (m, i) => { if (m.r === 'u') return `<div class="cbu"><div>${esc(m.t)}${m.im ? `<span class="cbim">${ic('camera', 13)} ${m.im}</span>` : ''}</div></div>`;
+    const sp = coachParse(m.t, m.vid), cards = sp.blocks.map((b, j) => coachCard(b, i, j, m.done && m.done[j])).join('');
+    return `<div class="cba"><span class="cbi">${ic('bot', 16)}</span><div>${sp.prose ? `<div class="cbt">${coachFmt(sp.prose)}</div>` : ''}${cards}${!sp.prose && !cards ? `<div class="cbt muted">${T('Le coach n’a rien pu proposer. Reformule ta demande.', 'The coach couldn’t suggest anything. Rephrase your request.')}</div>` : ''}</div></div>`; };
+  const lastBlocks = last && last.r === 'a' ? coachParse(last.t, last.vid).blocks.length : 0;
+  const chips = !C.busy && !C.err && !C.pend && last && last.r === 'a' && !last.loc ? [...(S.routines.length && !lastBlocks ? [['mod', T('Oui, modifie mes séances', 'Yes, change my workouts')]] : []), ['simple', T('Explique plus simplement', 'Explain more simply')], ['ex', T('Donne-moi un exemple concret', 'Give me a concrete example')]] : [];
+  const keyBtn = `<button class="btn sm ghost" data-act="gem-key" style="flex:none;white-space:nowrap">${gemKeyHas() ? T('Ma clé Gemini', 'My Gemini key') : T(`IA : ${gemShLeft()}/${GEM_SH_MAX} aujourd’hui`, `AI: ${gemShLeft()}/${GEM_SH_MAX} today`)}</button>`;
+  return `<div class="coachpg" id="coachpg"><div class="coachsc" id="coachsc">${C.msgs.length ? `<div class="row between" style="margin-bottom:8px;gap:6px">${keyBtn || `<span class="small muted">${T('Réponses de Gemini', 'Answers from Gemini')}</span>`}<button class="btn sm ghost" data-act="coach-new">${ic('refresh', 14)} ${T('Nouvelle discussion', 'New chat')}</button></div>` : `<div class="card"><div class="row between" style="gap:6px"><b>${T('Demande ce que tu veux au coach', 'Ask the coach anything')}</b>${keyBtn}</div><p class="small muted" style="margin:4px 0 6px">${T('Il connaît tes séances, tes routines et ton alimentation, et peut créer ou régler des choses : tu confirmes toujours avant. Écris en bas, ou touche une question.', 'It knows your workouts, routines and eating, and can create or set things: you always confirm first. Write below, or tap a question.')}</p>
+      ${COACH_TOPICS().map(t => `<button class="fjrow" data-act="coach-topic" data-k="${t.k}"><span class="cbi">${ic(t.icn, 16)}</span><span class="fjn"><b style="white-space:normal">${t.q}</b></span>${ic('chevr', 16)}</button>`).join('')}</div>`}
+    <div class="cbox">${C.msgs.map(bub).join('')}${C.busy ? `<div class="cba"><span class="cbi">${ic('bot', 16)}</span><div class="cbt muted">${T('Le coach réfléchit…', 'The coach is thinking…')}</div></div>` : ''}</div>
+    ${C.err ? `<div class="card"><p class="small" style="margin:0 0 8px">${C.err === 'nokey' ? T('Pour que le coach réponde ici, active l’IA une seule fois. C’est gratuit.', 'For the coach to answer here, turn on AI once. It’s free.') : esc(gemMsg({code: C.err}))}</p>
+      <button class="btn primary block" data-act="${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? 'coach-on' : 'coach-retry'}">${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? T('Ajouter ma clé Gemini (gratuit)', 'Add my Gemini key (free)') : T('Réessayer', 'Try again')}</button>
+      <button class="btn block ghost" data-act="coach-alt">${T('Utiliser une autre IA (copier-coller)', 'Use another AI (copy-paste)')}</button></div>` : ''}
+    ${chips.length ? `<div class="chips" data-noswipe="1" style="margin:8px 0">${chips.map(([k, l]) => `<button class="chip" data-act="coach-chip" data-k="${k}">${l}</button>`).join('')}</div>` : ''}
+    </div>
+    <div class="coachin"><label class="btn" aria-label="${T('Prendre une photo', 'Take a photo')}">${ic('camera', 18)}<input type="file" accept="image/*" capture="environment" data-coachimg="1" hidden></label><label class="btn" aria-label="${T('Joindre une photo déjà prise', 'Attach an existing photo')}">${ic('image', 18)}${C.imgs.length ? `<i class="cbn">${C.imgs.length}</i>` : ''}<input type="file" accept="image/*" multiple data-coachimg="1" hidden></label><textarea id="coachtx" rows="1" maxlength="2000" placeholder="${C.pend ? T('Ta réponse…', 'Your answer…') : C.msgs.length ? T('Réponds au coach…', 'Reply to the coach…') : T('Écris ta question…', 'Write your question…')}">${esc(C.draft)}</textarea><button class="btn primary" data-act="coach-send" ${C.busy ? 'disabled' : ''} aria-label="${T('Envoyer', 'Send')}">${ic('send', 18)}</button></div></div>`;
+}
+/* L'écran du coach ne défile pas : la zone de discussion prend la place entre l'en-tête et la barre du bas, la saisie reste collée en bas */
+function coachFit(c) {
+  const on = !!c && c.v === 'coach' && stack.length === 1; document.documentElement.classList.toggle('coach-on', on); if (!on) return;
+  const fit = () => { const p = $('#coachpg'), nv = $('#nav'); if (!p || cur().v !== 'coach') return; window.scrollTo(0, 0); const top = p.getBoundingClientRect().top, nr = nv ? nv.getBoundingClientRect() : null, bot = nr && nr.height && nr.top > top ? nr.top : window.innerHeight; p.style.height = Math.max(220, Math.floor(bot - top - 6)) + 'px'; const sc = $('#coachsc'); if (sc && coachS.msgs.length) sc.scrollTop = sc.scrollHeight; };
+  fit(); setTimeout(fit, 80); setTimeout(fit, 400);
+}
+try { if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (cur().v === 'coach') coachFit(cur()); }); } catch (e) {}
+const COACH_YT = /(https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/\S+)/i;
+/* Envoie le dernier message de l'utilisateur avec la discussion (12 derniers échanges) et tout ce que le coach doit savoir */
+async function coachRun() {
+  const C = coachS, i = C.msgs.length - 1, m = C.msgs[i]; if (!m || m.r !== 'u' || C.busy) return;
+  if (!gemHas()) { C.err = gemShSt().full ? 'shfull' : 'shq'; render(); return; }
+  C.busy = true; C.err = ''; render();
+  try { const hist = C.msgs.slice(Math.max(0, i - 12), i).filter(x => !x.vid).map(x => ({role: x.r === 'u' ? 'user' : 'model', text: x.p || x.t})); while (hist.length && hist[0].role !== 'user') hist.shift();
+    const yt = (m.t.match(COACH_YT) || [])[1] || null, vk = yt ? (/[ée]tir|stretch|mobilit|yoga/i.test(m.t) ? 'stretch' : 'workout') : null;
+    const t = yt ? await gemAsk(vidPrompt(vk) + '\n' + yt, {yt}) : await gemAsk(m.p || m.t, {hist, sys: coachSys(), imgs: m._imgs || [], web: !!m.web || /[ée]tir|stretch|vid[ée]o|youtube|image|lien|link/i.test(m.t)});
+    if (coachS !== C) return; C.msgs.push({r: 'a', t, ...(vk ? {vid: vk} : {})}); delete m._imgs; }
+  catch (e) { if (coachS !== C) return; C.err = e.code || 'net'; }
+  C.busy = false; coachKeep(); if (cur().v === 'coach') render();
+}
+function coachPush(t, p, o = {}) { const im = coachS.imgs.length; coachS.msgs.push({r: 'u', t: t || T('(photo)', '(photo)'), ...(p ? {p} : {}), ...(o.web ? {web: 1} : {}), ...(im ? {im, _imgs: coachS.imgs.slice()} : {})}); coachS.imgs = []; coachS.draft = ''; coachS.err = ''; coachRun(); }
+const coachShow = () => { closeAll(); if (stack[0].v !== 'coach' || stack.length > 1) { setRoot('coach'); render(); } };
+/* Ouvre le coach sur une question précise : q = ce que l'utilisateur voit, p = ce qui part vraiment */
+function coachAsk(q, p) { if (!p) { toast(T('Rien à envoyer pour l’instant', 'Nothing to send yet')); return; } coachS = coachNew(); coachShow(); coachPush(q, p); }
+function coachTopic(k) {
+  const t = COACH_TOPICS().find(x => x.k === k); if (!t) return;
+  if (k === 'stretch') { openStAi(); return; } /* 12.122.0 : besoin d'une vraie recherche web (vidéos, images) */
+  if (t.ask) { coachS = {...coachNew(), msgs: [{r: 'u', t: t.q}, {r: 'a', t: t.ask, loc: 1}], pend: k}; coachShow(); render(); return; }
+  const p = t.p(); if (!p) { coachShow(); toast(t.no || ''); return; } coachAsk(t.q, p);
+}
+function coachSendTxt() {
+  const C = coachS, x = (($('#coachtx') || {}).value || C.draft || '').trim(); if ((!x && !C.imgs.length) || C.busy) return;
+  if (C.pend) { const t = COACH_TOPICS().find(y => y.k === C.pend); C.pend = null; coachPush(x, t ? t.p(x) : x, {web: t && t.web}); return; }
+  coachPush(x);
+}
+function coachAct(a, b) {
+  switch (a) {
+    case 'coach': coachShow(); break;
+    case 'coach-topic': coachTopic(b.dataset.k); break;
+    case 'coach-send': coachSendTxt(); break;
+    case 'coach-new': coachS = coachNew(); coachKeep(); render(); break;
+    case 'coach-retry': coachRun(); break;
+    case 'coach-on': gemSetup(() => { coachS.err = ''; render(); coachRun(); }); break;
+    case 'coach-alt': { const m = coachS.msgs.filter(x => x.r === 'u').pop(); if (m) copy(coachSys() + '\n\n' + (m.p || m.t)); openPaste('', null); break; }
+    case 'coach-do': coachDo(+b.dataset.i, +b.dataset.j); break;
+    case 'coach-chip': { const k = b.dataset.k;
+      if (k === 'mod') coachPush(T('Oui, modifie mes séances', 'Yes, change my workouts'), T('Oui, modifie mes routines selon tes recommandations. Explique les changements en 2 ou 3 phrases, puis donne les routines modifiées au complet dans un bloc ROUTINE.', 'Yes, change my routines following your recommendations. Explain the changes in 2 or 3 sentences, then give the changed routines in full in a ROUTINE block.'));
+      else if (k === 'simple') coachPush(T('Explique plus simplement', 'Explain more simply')); else coachPush(T('Donne-moi un exemple concret', 'Give me a concrete example')); break; }
+    default: return false;
+  }
+  return true;
+}
+document.addEventListener('input', e => { const t = e.target; if (t && t.id === 'coachtx') { coachS.draft = t.value; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; } });
+document.addEventListener('change', async e => { const t = e.target; if (!t || !t.dataset || !t.dataset.coachimg || !t.files || !t.files.length) return; const fs = [...t.files].slice(0, 4); t.value = ''; for (const f of fs) { try { coachS.imgs.push(await shrinkImg(f, 1280, .8)); } catch (er) {} } coachS.imgs = coachS.imgs.slice(-4); render(); });
+function fdAct(a, b) {
+  const D = b.dataset || {};
+  switch (a) {
+    case 'fd-add': fdAdd(D.d, D.m); break;
+    case 'fd-scan0': fdCtx = {d: D.d || fdToday(), m: fdMealNow()}; fdQ = ''; fdScan(); break;
+    case 'fd-scan': closeAll(); fdScan(); break;
+    case 'fd-man': closeAll(); fdMakeStart(false, fdQ ? {n: fdQ} : null); break;
+    case 'fd-make': closeAll(); fdMakeStart(true); break;
+    case 'fd-scan-skip': { const mk = fdScanMk || {}; closeAll(); fdScanMk = null; fdManual(mk.make, '', mk.pre); break; }
+    case 'fd-man-scan': { const pre = fdManGet(), make = fdMk; closeAll(); fdScanMk = {make, pre}; fdScan(); break; }
+    case 'fd-man-ok': fdManOk(); break;
+    case 'fd-code': fdByCode(($('#fdcode') || {}).value); break;
+    case 'fd-tab': fdTab = D.t; fdDraw(); break;
+    case 'fd-pick': { const f = fdRes[+D.i]; if (f) { closeAll(); fdPortion(f); } break; }
+    case 'fd-bk': { const f = fdRes[+D.i]; if (!f) break; if (fdBk.has(f.id)) fdBk.delete(f.id); else fdBk.set(f.id, f); fdDraw(); break; }
+    case 'fd-bk-go': fdBkGo(); break;
+    case 'fd-imp': closeAll(); fdImpOpen(D.d || ((cur().v === 'food' || cur().v === 'foodm') && cur().d) || fdToday()); break;
+    case 'fd-imp-go': fdImpGo(); break;
+    case 'fd-imp-rm': if (fdIm && !fdIm.busy) { fdIm.imgs.splice(+D.i, 1); fdImpDraw(); } break;
+    case 'fd-imp-tog': if (fdIm && fdIm.rows && fdIm.rows[+D.i]) { fdIm.rows[+D.i].on = !fdIm.rows[+D.i].on; fdImpDraw(); } break;
+    case 'fd-imp-ok': fdImpOk(!!D.log); break;
+    case 'fd-rz': { const dd = D.d, g = fdGoalFor(dd), a = g && g.fx ? (g.fx.nd || g.fx.wk || 0) : 0;
+      askConfirm(T(`Repartir à zéro pour ${fdLbl(dd, true).toLowerCase()} ? L’objectif revient à ton objectif normal (${a > 0 ? '−' : '+'}${Math.abs(a)} kcal), et les jours suivants comparent à partir de lui. Tu pourras annuler.`, `Reset ${fdLbl(dd, true).toLowerCase()}? The goal goes back to your normal goal (${a > 0 ? '−' : '+'}${Math.abs(a)} kcal), and the next days compare from it. You can undo.`), T('Repartir à zéro', 'Reset')).then(ok => { if (!ok) return; const f = FD(), rz = f.rz = {...(f.rz || {})}, lim = fdShift(fdToday(), -60); Object.keys(rz).forEach(k => { if (k < lim) delete rz[k]; }); rz[dd] = 1; save(); render(); toast(T('Report remis à zéro', 'Carry-over reset')); }); break; }
+    case 'fd-rz-off': { const f = FD(); if (f.rz) { delete f.rz[D.d]; f.rz = {...f.rz}; } save(); render(); break; }
+    case 'fd-sh-rep': if (fdP && fdP.f.code) fdShReport(fdP.f.code); break;
+    case 'fd-fav': if (fdP) { fdFavTog(fdP.f); fdPDraw(); } break;
+    case 'fd-favi': { const f = fdMine(D.id); if (f) { fdFavTog(f); render(); } break; }
+    case 'fd-mfav': { const L = fdDay(D.d).filter(e => e.m === +D.m); L.forEach(e => { let f = fdMine(e.ref); if (!f && e.ref && e.ref !== 'q' && !e.ref.startsWith('c:')) { fdRemember({id: e.ref, n: e.n, b: e.b, per: e.per, srv: e.ug > 1 ? [{l: e.ul, g: e.ug}] : []}); f = fdMine(e.ref); } if (f) f.fav = 1; }); save(); closeAll(); toast(T('Ajoutés aux favoris', 'Added to favorites')); break; }
+    case 'fd-fe': fdFoodEdit(D.id); break;
+    case 'fd-fe-ok': fdFoodEditOk(); break;
+    case 'fd-fe-del': (async () => { const f = fdMine(fdFE); if (f && await askConfirm(T(`Retirer « ${f.n} » de Mes aliments ? Les journées déjà notées ne changent pas.`, `Remove “${f.n}” from My foods? Days already logged don’t change.`), T('Retirer', 'Remove'))) { FD().mine = FD().mine.filter(x => x !== f); save(); closeAll(); render(); } })(); break;
+    case 'fd-meal': { if (!modals.some(x => x.querySelector('#fdadd'))) fdCtx = {d: fdToday(), m: fdMealNow()}; closeAll(); fdMealOpen(D.id); break; }
+    case 'fd-meal-m': fdMO.m = +D.i; fdMealDraw(); break;
+    case 'fd-meal-add': fdMealAdd(); break;
+    case 'fd-meal-del': (async () => { const r = fdMeals().find(x => x.id === fdMO.id); if (r && await askConfirm(T(`Supprimer le repas « ${r.n} » ? Les journées déjà notées ne changent pas.`, `Delete the meal “${r.n}”? Days already logged don’t change.`), T('Supprimer', 'Delete'))) { FD().meals = fdMeals().filter(x => x.id !== r.id); save(); closeAll(); render(); toast(T('Repas supprimé', 'Meal deleted')); } })(); break;
+    case 'fd-meal-save': fdMealSaveOk(); break;
+    case 'fd-quick': { const c = cur(); if (!modals.some(x => x.querySelector('#fdadd'))) fdCtx = {d: D.d || ((c.v === 'food' || c.v === 'foodm') && c.d) || fdToday(), m: D.m != null ? +D.m : c.v === 'foodm' ? +c.m || 0 : fdMealNow()}; closeAll(); fdQuick(); break; }
+    case 'fd-q-m': fdCtx.m = +D.i; document.querySelectorAll('#fdqm .chip').forEach((x, i) => x.classList.toggle('on', i === fdCtx.m)); break;
+    case 'fd-q-ok': fdQuickOk(); break;
+    case 'fd-w': { const d = D.d, W = FD().wm = FD().wm || {}, v = Math.max(0, Math.min(10000, fdWml(d) + +D.v * fdWc().ml)); if (FD().w) delete FD().w[d]; if (v) W[d] = v; else delete W[d]; save(); render(); break; }
+    case 'fd-wset': closeAll(); fdWSet(); break;
+    case 'fd-wml': { const W = FD().wc = {...fdWc()}; W.ml = +D.v; document.querySelectorAll('#fdwset [data-act="fd-wml"]').forEach(x => x.classList.toggle('on', +x.dataset.v === W.ml)); break; }
+    case 'fd-w-ok': { const W = FD().wc = {...fdWc()}, v = parseFloat((($('#fdwg') || {}).value || '').replace(',', '.')); W.goal = v > 0 ? Math.round(Math.min(10, v) * 1000) : 0; save(); closeAll(); render(); break; }
+    case 'fd-goal': closeAll(); fdGoalOpen(); break;
+    case 'fd-g-on': fdG.on = +D.v; fdGoalDraw(); break;
+    case 'fd-g-mode': { if (fdG.mode === D.v) break; const k = +fdG.kcal || 2000; if (D.v === '%') { fdG.p = Math.round((+fdG.p || 0) * 4 / k * 100); fdG.c = Math.round((+fdG.c || 0) * 4 / k * 100); fdG.f = 100 - fdG.p - fdG.c; } else { fdG.p = Math.round(k * (+fdG.p || 0) / 100 / 4); fdG.c = Math.round(k * (+fdG.c || 0) / 100 / 4); fdG.f = Math.round(k * (+fdG.f || 0) / 100 / 9); } fdG.mode = D.v; fdGoalDraw(); break; }
+    case 'fd-g-ok': fdGoalOk(); break;
+    case 'fd-rem': closeAll(); fdRemOpen(); break;
+    case 'fd-rem-on': fdRemOn = +D.v; document.querySelectorAll('#fdrem [data-act="fd-rem-on"]').forEach(x => x.classList.toggle('on', +x.dataset.v === fdRemOn)); break;
+    case 'fd-rem-ok': fdRemOk(); break;
+    case 'fd-csv': closeAll(); fdCsv(); break;
+    case 'fd-dmenu': fdDayMenu(D.d); break;
+    case 'fd-mmenu': fdMealMenu(D.d, +D.m); break;
+    case 'fd-mopen': go('foodm', {d: D.d, m: +D.m}); break;
+    case 'fd-mtab': { const c = cur(); c.m = +D.m; render(); break; }
+    case 'fd-clr': fdClear(D.d, +D.m); break;
+    case 'fd-undo': fdUndoGo(); break;
+    case 'fd-cp-day': closeAll(); fdCopyTo(fdDay(D.d), D.d); break;
+    case 'fd-cp-meal': closeAll(); fdCopyTo(fdDay(D.d).filter(e => e.m === +D.m), D.d); break;
+    case 'fd-mv-meal': closeAll(); fdMoveAsk(fdDay(D.d).filter(e => e.m === +D.m).map(e => e.id), D.d); break;
+    case 'fd-cp-m': fdCp.m = +D.i; fdCpDraw(); break;
+    case 'fd-cp-d': { const i = fdCp.days.indexOf(D.d); if (i >= 0) fdCp.days.splice(i, 1); else fdCp.days.push(D.d); fdCpDraw(); break; }
+    case 'fd-cp-go': fdCpGo(); break;
+    case 'fd-sv-day': closeAll(); fdSaveMeal(fdDay(D.d), fdLbl(D.d, true)); break;
+    case 'fd-sv-meal': closeAll(); fdSaveMeal(fdDay(D.d).filter(e => e.m === +D.m), fdMN(+D.m)); break;
+    case 'fd-mrec': closeAll(); fdRecNew(fdDay(D.d).filter(e => e.m === +D.m), fdMN(+D.m)); break;
+    case 'fd-rec-new': closeAll(); fdRecNew([], ''); break;
+    case 'fd-rec-open': fdRecOpen(D.id); break;
+    case 'fd-rec-add': { const id = D.id; fdAdd(fdToday(), fdMealNow(), id); break; }
+    case 'fd-rec-rm': { const r = fdRecs().find(x => x.id === D.id); if (r) { r.it.splice(+D.i, 1); save(); fdRecDraw(r.id); } break; }
+    case 'fd-rec-del': (async () => { const r = fdRecs().find(x => x.id === D.id); if (r && await askConfirm(T(`Supprimer la recette « ${r.n} » ? Les journées déjà notées ne changent pas.`, `Delete the recipe “${r.n}”? Days already logged don’t change.`), T('Supprimer', 'Delete'))) { FD().rec = fdRecs().filter(x => x !== r); save(); closeAll(); render(); } })(); break;
+    case 'fd-rec-use': { const r = fdRecs().find(x => x.id === D.id); if (!r || !r.it.length) { toast(T('Ajoute d’abord des ingrédients', 'Add ingredients first')); break; } r.keep = 1; r.last = Date.now(); const c = cur(); fdCtx = {d: ((c.v === 'food' || c.v === 'foodm') && c.d) || fdToday(), m: c.v === 'foodm' ? +c.m || 0 : fdMealNow()}; save(); closeAll(); fdPortion(fdRecFood(r)); break; }
+    case 'fd-mine-t': { const c = cur(); c.t = D.t; render(); break; }
+    case 'fd-mt-add': fdAsk(T('Nouveau type de repas', 'New meal type'), '', n => { const M = FD().mt = FD().mt || []; if (M.length < 6) M.push(n); }); break;
+    case 'fd-mt-ren': { const i = +D.i; fdAsk(T('Renommer', 'Rename'), (FD().mt || [])[i], n => { FD().mt[i] = n; }); break; }
+    case 'fd-mt-del': fdMtDel(+D.i); break;
+    case 'fd-ask-ok': { const v = (($('#fdaskv') || {}).value || '').trim().slice(0, 30); if (!v) { toast(T('Écris un nom', 'Enter a name')); break; } const cb = fdAskCb; fdAskCb = null; if (cb) cb(v); save(); closeAll(); render(); break; }
+    case 'fd-phv': fdPhotoView(D.d, +D.m, D.id); break;
+    case 'fd-phdel': fdPhotoDel(D.d, +D.m, D.id); break;
+    case 'fd-sel-on': { closeAll(); const c = cur(); c.sel = []; render(); break; }
+    case 'fd-sel-end': fdSelEnd(); render(); break;
+    case 'fd-sel': { const c = fdSelOf(); if (!c) break; const i = c.sel.indexOf(D.id); if (i >= 0) c.sel.splice(i, 1); else c.sel.push(D.id); render(); break; }
+    case 'fd-sel-all': { const c = fdSelOf(); if (!c) break; const L = fdDay(c.d || fdToday()); c.sel = c.sel.length === L.length ? [] : L.map(e => e.id); render(); break; }
+    case 'fd-sel-cp': { const c = fdSelOf(); if (c) fdCopyTo(fdSelList(), c.d || fdToday()); break; }
+    case 'fd-sel-mv': { const c = fdSelOf(); if (c) fdMoveAsk(c.sel.slice(), c.d || fdToday()); break; }
+    case 'fd-mv': { const m = +D.i, d = fdCp.d; fdDay(d).forEach(e => { if (fdCp.mv.includes(e.id)) e.m = m; }); fdCp = null; fdSelEnd(); fdSync(d); save(); closeAll(); render(); toast(T('Déplacé', 'Moved')); break; }
+    case 'fd-sel-save': fdSaveMeal(fdSelList(), ''); break;
+    case 'fd-sel-del': (async () => { const c = fdSelOf(); if (!c) return; const d = c.d || fdToday(), L = fdDay(d), n = c.sel.length;
+      if (!(await askConfirm(T(`Retirer ${n} aliment${n > 1 ? 's' : ''} ?`, `Remove ${n} food${n > 1 ? 's' : ''}?`), T('Retirer', 'Remove')))) return;
+      fdUndo = {d, old: L.slice()}; FD().log[d] = L.filter(e => !c.sel.includes(e.id)); fdSelEnd(); fdSync(d); save(); render(); toast(T('Retiré. Touche « Annuler » pour revenir.', 'Removed. Tap “Undo” to go back.')); })(); break;
+    case 'fd-pm': fdP.m = +D.i; fdPDraw(); break;
+    case 'fd-ok': fdSave(); break;
+    case 'fd-del': { const d = fdP.d, L = FD().log[d] || []; fdUndo = {d, old: L.slice()}; FD().log[d] = L.filter(x => x.id !== fdP.ed.id); fdSync(d); save(); closeAll(); render(); fdP = null; break; }
+    case 'fd-ed': { if (fdSelOf()) break; fdEdOpen(cur().d || fdToday(), D.id); break; }
+    case 'fd-open': { const c = cur(), p = stack[stack.length - 2]; if (c.v === 'foodm' && p && p.v === 'food') { stack.pop(); p.d = D.d; render(); } else go('food', {d: D.d}); break; }
+    case 'fd-day': { const c = cur(); c.d = D.d; delete c.sel; render(); break; }
+    case 'fd-more': { const c = cur(); c.more = (c.more || 60) + 60; render(); break; }
+    case 'fd-copy': fdCopy(D.d, +D.m); break;
+    case 'fd-optm': closeAll(); fdOptOpen(); break;
+    case 'fd-opt': { const o = S.settings.fdOpt = {...(S.settings.fdOpt || {})}; o[D.k] = fdO(D.k) ? 0 : 1; if (o[D.k] && D.k === 'nd' && fdO('wk')) { o.wk = 0; toast(T('Budget de la semaine désactivé : un seul report à la fois', 'Weekly budget turned off: one carry-over at a time')); } if (o[D.k] && D.k === 'wk' && fdO('nd')) { o.nd = 0; toast(T('Report au lendemain désactivé : un seul report à la fois', 'Next-day carry-over turned off: one carry-over at a time')); } save(); fdOptDraw(); break; }
+    case 'fd-mg': fdMgOpen(); break;
+    case 'fd-mg-ok': { const g = {}; let tot = 0; document.querySelectorAll('[data-fdmg]').forEach(i => { const v = Math.max(0, Math.round(parseFloat(i.value.replace(',', '.')) || 0)); g[i.dataset.fdmg] = v; tot += v; }); if (tot !== 100) { toast(T(`Le total fait ${tot} %, il doit faire 100`, `The total is ${tot}%, it must be 100`)); break; } S.settings.fdMg = g; save(); closeModal(); render(); break; }
+    case 'fd-nut': fdNutOpen(D.d, D.m == null ? -1 : +D.m); break;
+    case 'fd-sug': fdSugOpen(D.d); break;
+    case 'fd-ai': { const c = cur(), inAdd = modals.some(x => x.querySelector('#fdadd')), d = inAdd ? fdCtx.d : D.d || ((c.v === 'food' || c.v === 'foodm') && c.d) || fdToday(), m = inAdd ? fdCtx.m : c.v === 'foodm' ? +c.m || 0 : fdMealNow(); closeAll(); fdAiOpen(D.k || 'meal', d, m); break; }
+    case 'fd-ai-k': fdAI.k = D.k; fdAiDraw(); break;
+    case 'fd-ai-copy': copy(fdAiPrompt()); break;
+    case 'fd-ai-ok': fdAiOk(); break;
+    case 'fd-ai-go': fdAiGo(); break;
+    case 'fd-ai-on': gemSetup(() => fdAiDraw()); break;
+    case 'fd-shop-add': { const i = $('#fdshn'), v = ((i || {}).value || '').trim().slice(0, 60); if (!v) break; fdShop().unshift({id: 's' + uid(), n: v}); save(); render(); break; }
+    case 'fd-shop-tog': { const x = fdShop().find(y => y.id === D.id); if (x) { if (x.done) delete x.done; else x.done = 1; save(); render(); } break; }
+    case 'fd-shop-gen': fdShopGen(); break;
+    case 'fd-shop-clr': FD().shop = fdShop().filter(x => !x.done); save(); render(); break;
+    case 'fd-fast-p': fdFast().p = +D.v; save(); render(); break;
+    case 'fd-fast-go': fdFast().t0 = Date.now(); save(); render(); toast(T('Jeûne commencé', 'Fast started')); break;
+    case 'fd-fast-end': { const F = fdFast(), e = Date.now(); F.log = [{s: F.t0, e}, ...(F.log || [])].slice(0, 60); const ms = e - F.t0; delete F.t0; save(); render(); toast(T(`Jeûne terminé : ${fdHm(ms)}`, `Fast ended: ${fdHm(ms)}`)); break; }
+    default: return false;
+  }
+  return true;
+}
+function nutriCard(full) {
+  const n = nutriPlan(), OBJ = {fat: T('perte de gras', 'fat loss'), muscle: T('prise de muscle', 'muscle gain'), force: T('force', 'strength'), fit: T('rester en forme', 'staying fit'), recomp: T('recomposition', 'recomposition')};
+  if (n.miss) return `<div class="card nutri"><b>${T('Mon plan nutrition', 'My nutrition plan')}</b><p class="small muted" style="margin:6px 0 10px">${T(`Il manque ${n.miss.join(', ')} pour calculer tes calories et tes macros.`, `Missing ${n.miss.join(', ')} to work out your calories and macros.`)}</p><button class="btn sm" data-act="${n.miss.length === 1 && /poids|weight/.test(n.miss[0]) ? 'go" data-v="measures' : 'ob-edit'}">${T('Compléter', 'Complete')}</button></div>`;
+  const bar = (v, c) => `<i style="flex:${v};background:${c}"></i>`, kp = n.prot * 4, kc = n.carb * 4, kf = n.fat * 9;
+  return `<div class="card nutri"><div class="row between"><b>${T('Mon plan nutrition', 'My nutrition plan')}</b><span class="small muted">${OBJ[n.obj] || ''}${n.gp ? ` · ${fmtPace(n.gp.kgWk * (U() === 'kg' ? 1 : 2.20462), n.gp.dir)}` : ''}</span></div>
+    ${n.chk && !S.settings.nckSeen ? `<div class="nchk"><b>${T('Bilan de la semaine', 'Weekly check-in')}</b><span class="small">${T(`Ton objectif passe de ${n.chk.from.toLocaleString(LOC())} à ${n.chk.to.toLocaleString(LOC())} kcal, d'après ton poids tendance${n.tdSrc === 'r' ? ' et ce que tu as mangé' : ''}.`, `Your target goes from ${n.chk.from.toLocaleString(LOC())} to ${n.chk.to.toLocaleString(LOC())} kcal, based on your trend weight${n.tdSrc === 'r' ? ' and what you ate' : ''}.`)}</span><button class="btn sm" data-act="nck-ok">OK</button></div>` : ''}
+    <div class="nkcal"><b>${n.kcal.toLocaleString(LOC())}</b> <span class="muted">kcal / ${T('jour', 'day')}</span></div>${S.settings.kAdj && S.settings.kAdj.v ? `<div class="small muted" style="margin:-4px 0 8px">${T(`Ajusté de ${S.settings.kAdj.v > 0 ? '+' : ''}${S.settings.kAdj.v} kcal d'après ton poids moyen des 2 dernières semaines.`, `Adjusted by ${S.settings.kAdj.v > 0 ? '+' : ''}${S.settings.kAdj.v} kcal from your average weight over the last 2 weeks.`)}</div>` : ''}
+    <div class="nbar">${bar(kp, '#60a5fa')}${bar(kc, '#facc15')}${bar(kf, '#fb7185')}</div>
+    <div class="nmac"><span><i style="background:#60a5fa"></i>${T('Protéines', 'Protein')}<b>${n.prot} g</b></span><span><i style="background:#facc15"></i>${T('Glucides', 'Carbs')}<b>${n.carb} g</b></span><span><i style="background:#fb7185"></i>${T('Lipides', 'Fat')}<b>${n.fat} g</b></span></div>
+    ${nToday(n)}
+    ${full ? `<p class="small muted" style="margin:10px 0 0">${T(`Ta dépense estimée : ${n.tdee.toLocaleString(LOC())} kcal par jour avec ${n.days} séance${n.days > 1 ? 's' : ''} par semaine. ${n.adj < 0 ? 'Un déficit d\'environ 20 % fait perdre du gras sans fondre le muscle, surtout avec assez de protéines.' : n.adj > 0 ? 'Un petit surplus suffit pour construire du muscle sans trop de gras.' : 'Tu manges ce que tu dépenses.'} Eau : environ ${dec1(n.water)} L par jour, plus pendant l'entraînement. Pèse-toi chaque semaine : si ton poids ne bouge pas comme prévu après 2 à 3 semaines, ajuste de 100 à 200 kcal.`, `Your estimated expenditure: ${n.tdee.toLocaleString(LOC())} kcal a day with ${n.days} workout${n.days > 1 ? 's' : ''} a week. ${n.adj < 0 ? 'A deficit of about 20% loses fat without losing muscle, especially with enough protein.' : n.adj > 0 ? 'A small surplus is enough to build muscle without much fat.' : 'You eat what you burn.'} Water: about ${dec1(n.water)} L a day, more when training. Weigh yourself weekly: if your weight doesn't move as planned after 2 to 3 weeks, adjust by 100 to 200 kcal.`)}</p>
+      <p class="small muted" style="margin:8px 0 0">${T('Des points de départ, pas un avis médical. Grossesse, maladie ou trouble alimentaire : parles-en à un professionnel.', 'Starting points, not medical advice. Pregnancy, illness or an eating disorder: talk to a professional.')}</p>` : `<button class="linkbtn small" data-act="nutri-info" style="margin-top:8px">${T('Comment c\'est calculé', 'How it\'s calculated')}</button>`}</div>`;
+}

@@ -1,5 +1,8 @@
 # Assistant IA et programmes
 
+## 12.127.0 : audit du 15 décembre
+- Gemini (clé perso, IA partagée), import par captures et Coach IA sortis de `index.html` dans `coach.js` (chargé avant le grand script ; `coachS = coachLoad()` s'exécute au chargement, sans rien de `index.html`).
+
 L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joueur, puis relit la réponse.
 
 ## Fichiers clés

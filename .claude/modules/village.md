@@ -1,5 +1,10 @@
 # Village (Runelift 2.0, phase 2)
 
+## 12.127.0 : audit du 15 décembre
+- Calques rognés à la zone de leur bâtiment (même nom de fichier, `?v=2` ajouté par `layer()`) ; `BOX` (px de la carte 1080 × 1920) et `boxCss(id)` placent chaque `.vlly` ; `pic()` recadre dans la zone. Le téléphone décode environ 85 % de pixels en moins.
+- Illustrations `assets/village/*_niv*.webp` retirées (`img` et le repli de `pic` aussi) ; `heroTok`/`famTok` retirés.
+- Maison : Miroir → vue `ghero` (statut, classe, bouton Apparence `hero-look` → `heroMirror`) ; Mur des trophées → vue `trophies` (onglets Trophées, Médailles, Bestiaire, Collection ; `S.settings.twTab`, action `tw-tab`). Monument : poste `quests` (badge si la quête du jour reste à faire), Table de guerre → `gox` vers `ranks`. Action `gox` = fermer le panneau puis `go(v, {k})`.
+
 Onglet « Village » (mode Aventure seulement) : carte verticale où l'on construit 7 bâtiments, niveaux 0 à 5, et leurs intérieurs.
 
 ## Fichiers clés

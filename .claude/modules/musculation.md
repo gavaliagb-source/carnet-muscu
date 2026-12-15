@@ -1,5 +1,8 @@
 # Musculation (séances et routines)
 
+## 12.127.0 : audit du 15 décembre
+- Onglet Muscu allégé : plus de carte Guilde (elle est dans Jour) ni de Lune de chance (dans l'Aventure). Jour : une seule carte « Planifie ta semaine » (`.dyplan`) tant que rien n'est planifié.
+
 Cœur de l'appli : carnet de séances façon Hevy. Tout est dans `index.html`.
 
 ## Fichiers clés

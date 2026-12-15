@@ -187,7 +187,7 @@ async function main() {
       /* Le raid partagé écoute son document dès qu'un compte est connecté : le faux Firestore répond « rien ». */
       const firestore = () => ({collection: () => ({doc: () => ({
         set: async () => {}, get: async () => ({exists: false, data: () => null}), onSnapshot: () => () => {},
-        collection: () => ({add: async data => window.outbox.push(data)})
+        collection: () => ({add: async data => window.outbox.push(data), doc: () => ({set: async data => window.outbox.push(data)})}) /* 12.127.0 : inboxAdd écrit avec un identifiant imposé */
       })})});
       firestore.FieldValue = {serverTimestamp: () => new Date()};
       window.firebase = {

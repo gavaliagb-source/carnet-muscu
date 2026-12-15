@@ -1,5 +1,9 @@
 # Héros et progression
 
+## 12.127.0 : audit du 15 décembre
+- L'Aventure (`vGuild`) ne garde que la Lune de chance, le Donjon (`rogueSum`) et les coffres à ouvrir (`gChestSum`). Le statut (ancien `gHeroSum`) est au Miroir de la Maison (vue `ghero`) ; Armurerie, Trophées, Médailles et Bestiaire sont au Mur des trophées (vue `trophies`). `gLinks`, `gHeroSum`, `doNow`, `unlNext` retirés.
+- « place tes 0 point(s) » : phrase accordée, cachée à 0 point.
+
 ## Fichiers clés
 - `index.html` « Système de chasseur (niveau, rang, XP) » : `hunter()`, `HRANKS`.
 - `index.html` « Classes (v9.93) », « Classe du joueur » : `clsCur()`, `pclMast()` ; portraits (Phase 6, 12.39.0) : `pclImg(k, sz, look, maîtrise, full)` lit `hero/b/<classe>-<m|f>[-v].webp` (buste 512²) ou, avec `full`, `hero/<…>.webp` (en pied 768 × 1152) ; `pclArt(k, look, teint)`, `PCL_ART` = numéro de l'image sans suffixe, teint `S.settings.skin` (0 = d'origine, 1 clair, 2 moyen, 3 foncé ; choix « Teint » dans `attrOpen`, action `at-skin`). Anciens portraits `cls/` plus utilisés, à retirer.

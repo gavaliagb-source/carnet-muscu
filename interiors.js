@@ -15,13 +15,13 @@ const Interiors = (() => {
   /* Postes : [clé, icône Lucide, nom, rôle, niveau requis, action] ; action absente = panneau du bas avec Village.station(bâtiment, clé) */
   const POSTS = {
     house: [
-      ['mirror', 'user', ['Miroir', 'Mirror'], ['Ton héros : classe, homme ou femme, teint', 'Your hero: class, look, skin tone'], 0, () => { closeAll(); heroMirror(); }],
+      ['mirror', 'user', ['Miroir', 'Mirror'], ['Ton niveau, ta classe et ton apparence', 'Your level, class and look'], 0, () => { closeAll(); go('ghero'); }] /* 12.127.0 : statut et classe (ancienne Aventure), apparence dedans */,
       ['skills', 'sparkles', ['Table des talents', 'Talent table'], ['Talents de classe et de combat', 'Class and combat talents'], 0, () => { closeAll(); Grimoire.open('class'); }], /* 12.60.4 : page des talents de classe (le lutrin ouvre les Attributs) */
       ['journal', 'book', ['Grimoire du héros', 'Hero grimoire'], ['Tes attributs et les points à placer', 'Your attributes and points to spend'], 0, () => { closeAll(); Grimoire.open('attr'); }],
       ['gear', 'user', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
       ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],
       ['storage', 'store', ['Coffre', 'Chest'], ['Tout ce que tu as : équipement, potions, Gemmes, matériaux. Vendre et détruire', 'Everything you own: gear, potions, Gems, materials. Sell and destroy'], 1],
-      ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Les trophées de tes records', 'Your record trophies'], 1, () => { closeAll(); go('shadows'); }],
+      ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Trophées, médailles, bestiaire et collection (cadres, auras…)', 'Trophies, medals, bestiary and collection (frames, auras…)'], 1, () => { closeAll(); go('trophies'); }],
       ['attic', 'home', ['Grenier', 'Attic'], ['La pièce cachée sous le toit', 'The hidden room under the roof'], 0, () => { closeAll(); go('vint', {k: 'attic'}); }] /* 12.125.0 : seulement une fois la trappe trouvée (atticFound) */
     ],
     /* 12.125.0 : le grenier secret (easter egg de la Maison) : le nid du Lutin des poussières, la trappe pour redescendre */
@@ -56,7 +56,8 @@ const Interiors = (() => {
     /* 12.41.0 : la Guilde dans le Monument (5 postes, ouverts même avant de le construire) ; positions de l'illustration dans assets/village/interiors/manifest.json */
     monument: [
       ['altar', 'flame', ['Brasier du Boss', 'Boss brazier'], ['Raid aux 5 dés, Posture et relais', '5-dice raid, Posture and relays'], 0],
-      ['war', 'users', ['Table de guerre', 'War table'], ['Membres, rôles et classement de la semaine', 'Members, roles and this week’s ranking'], 0],
+      ['quests', 'clip', ['Tableau des quêtes', 'Quest board'], ['Quêtes du jour, de la semaine et du mois', 'Daily, weekly and monthly quests'], 0, () => { closeAll(); go('gquests'); }], /* 12.127.0 */
+      ['war', 'users', ['Table de guerre', 'War table'], ['Membres, rôles et classements : ligue, saison, guildes', 'Members, roles and rankings: league, season, guilds'], 0],
       ['supply', 'package', ['Caisses et chariots', 'Crates and carts'], ['Ravitaillement et paliers du Monument', 'Supplies and Monument tiers'], 0],
       ['board', 'chat', ['Feu de camp', 'Campfire'], ['Le chat de la guilde', 'The guild chat'], 0, () => { closeAll(); if (S.guild && S.guild.id) go('gchat'); else { toast(T('Rejoins une guilde pour parler avec elle.', 'Join a guild to chat with it.')); station('monument', 'war'); } }],
       ['stele', 'book', ['Stèle gravée', 'Engraved stele'], ['Règles du raid, saison et gestion de la guilde', 'Raid rules, season and guild management'], 0]
@@ -119,7 +120,8 @@ const Interiors = (() => {
   /* 12.62.0 : pastille « nouveau stock » tant que l'étal de la semaine n'a pas été ouvert (S.seenWk[lieu.poste] = semaine vue), et rituel d'éveil prêt */
   const WEEKLY = ['forge.shop', 'runes.shop', 'barnabe.rare'];
   const fresh = key => { try { return (S.seenWk || {})[key] !== wkKey(new Date()) ? 1 : 0; } catch (e) { return 0; } };
-  const BADGE = {monument: {board: () => { try { return S.guild && typeof gcUnread === 'function' ? gcUnread() : 0; } catch (e) { return 0; } }},
+  const BADGE = {monument: {board: () => { try { return S.guild && typeof gcUnread === 'function' ? gcUnread() : 0; } catch (e) { return 0; } },
+      quests: () => { try { const q = dailyQuest(); return q && !q.rest && !q.done ? 1 : 0; } catch (e) { return 0; } }}, /* 12.127.0 : quête du jour à faire */
     forge: {shop: () => fresh('forge.shop')}, runes: {shop: () => fresh('runes.shop')},
     barnabe: {rare: () => fresh('barnabe.rare'), stall: () => { try { return S.shopSeen !== shopWeek().wk ? 1 : 0; } catch (e) { return 0; } }},
     refuge: {ritual: () => { try { return Object.keys((compSt() || {}).own || {}).some(k => { const E = V2.evolveCheck(S, k); return E && E.ready; }) ? 1 : 0; } catch (e) { return 0; } }}};

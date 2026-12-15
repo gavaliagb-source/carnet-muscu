@@ -1,5 +1,9 @@
 # Progrès et statistiques
 
+## 12.127.0 : audit du 15 décembre
+- Muscles en 4 onglets : Carte, Radar, Rangs, Récup. (`musT = 'recov'` → `vRecovery()`). Les vues `recov` et `murank` restent des adresses : elles ouvrent Muscles sur le bon onglet (`cur().v` devient `muscles`). `statsMore` retiré.
+- Historique Cardio (vue `ahist`) : état vide au lieu d'un graphique à zéro.
+
 ## Fichiers clés
 - `index.html` « Historique », « Calendrier façon Hevy » : séances passées.
 - `index.html` « Progrès », « Statistiques », « Graphique », « Comparer deux périodes », « Prédiction ».

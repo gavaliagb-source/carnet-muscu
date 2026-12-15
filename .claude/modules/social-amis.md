@@ -1,5 +1,9 @@
 # Social : amis, fil, défis, ligues
 
+## 12.127.0 : audit du 15 décembre
+- Boîte de réception : `inboxAdd(to, data)` remplace tous les `.add()` ; identifiant imposé `<expéditeur>_<minuit UTC en ms>_<0-9>` (10 messages par jour d'un joueur à un autre ; numéro pris = essai suivant ; `localStorage` `rl-inb`).
+- Fiche `users/{uid}` lisible par les amis seulement (liste `fr`), champs permis `userKeys()` ; photos partagées à emplacements fixes `s0-s7` et `p0-p7` (`fbPhOut`, `fr.phSlot`), la fiche garde `pi = "s3-<empreinte>"` et `frpGet` lit le document `s3`.
+
 ## Fichiers clés
 - `index.html` « Amis », « Amis via Firebase (… code court permanent) », « Passage obligatoire au nouveau système d'amis ».
 - `index.html` « @pseudo, demandes d'ami et notifications », « Parrainage ».

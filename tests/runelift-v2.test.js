@@ -148,8 +148,6 @@ test('attaque « Méditation » du raid : lit S.medLog, et une séance ou des é
   assert.equal(V2.activeToday({history: [{date: day}]}, day, dayOf), true);
   assert.equal(V2.activeToday({stretchLog: [{date: day}]}, day, dayOf), true);
   assert.equal(V2.activeToday({}, day, dayOf), false);
-  const beta = fs.readFileSync(path.join(__dirname, '../raid-beta.js'), 'utf8');
-  assert.match(beta, /effect === 'med' && \(p\?\.meditationDay === day \|\| !RuneliftV2\.activeToday\(S, day, dkey\)\)/);
 });
 
 test('ménage : plus de code mort ni d’émoji dans les blasons, les classes et les quêtes', () => {

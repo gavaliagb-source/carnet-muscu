@@ -1,5 +1,10 @@
 # Raid de guilde
 
+## 12.127.0 : audit du 15 décembre
+- Ancien raid retiré pour de bon : `raid-engine.js`, `raid-tactics.js`, `raid-beta.js` et leurs tests (`raid-engine`, `raid-tactics`, `raid-familiars`, `raid-firestore`, `raid-beta-browser`) supprimés ; `raNoticeObserve` vide ; `raidContext` renvoie toujours null (`raidClientReady` faux). `raid-familiars.js` et `raid-talents.js` restent (profils et talents encore lus par `gear.js`, `guild.js` et les talents de combat).
+- `firestore.rules` : blocs `raidWeeks`, `friendRaidWeeks`, `raidTacticalUsers`, `raidProbe` et leurs fonctions retirés ; seul `raid11` reste.
+- Le code d'interface de l'ancien raid dans `index.html` (`raidUiCard`, `raidBeta…` appelés derrière `raidContext`) est inatteignable ; à retirer à la prochaine passe.
+
 ## 12.102.0 : l'expédition se joue dans l'Arène
 - Lire d'abord « Raid dans l'Arène » dans `CLAUDE.md` et « Expédition de raid » dans `arene.md`. `raid-dice.js` ne garde que le document partagé (énergie, `apply`, `validStep`, Posture, relais, `weakOf`, `total`) ; `start`, `waveStart`, `bossStart`, `damage`, `leftOf`, `TURNS` et `WAVES` sont retirés. Faiblesse `ble` = Poison. Relais posés : `poi` (boss encore empoisonné à la fin) et `mar` (tenu jusqu'au dernier tour) ; `ble` n'est plus posé.
 - Les sections plus bas qui parlent de `RogueUI.raidStart`, des vagues `S.r11.ex.run` ou de l'assaut de 3 tours décrivent l'ancien système.

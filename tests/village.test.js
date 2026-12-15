@@ -151,11 +151,15 @@ test('images du Village : fond et calques plein cadre, illustrations des fiches'
   const layers = TH.flatMap(th => [man.themes[th].base, ...V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => man.themes[th].layerPattern.replace('{id}', id).replace('{lvl}', l)))]).map(f => f.replace('assets/village/', ''));
   for (let l = 0; l <= 5; l++) { const st = fs.statSync(path.join(dir, `layers/water_mask_r${l}.webp`)); assert.ok(st.size < 20e3, 'masque d’eau ' + l); }
   assert.ok(vsrc.includes('water_mask_r${l}.webp'), 'masque d’eau par niveau du Refuge');
-  const sheets = V2.BUILDINGS.flatMap(id => [1, 2, 3, 4, 5].map(l => `${id}_niv${l}.webp`));
+  const sheets = []; assert.equal(fs.readdirSync(dir).filter(f => /_niv\d\.webp$/.test(f)).length, 0, 'illustrations _niv retirées (12.127.0 : Village.pic recadre le calque)');
   const per = {};
   for (const f of [...layers, ...sheets]) { const st = fs.statSync(path.join(dir, f)); const k = layers.includes(f) ? f.split('/').slice(0, -1).join('/') : 'fiches'; per[k] = (per[k] || 0) + st.size; assert.ok(st.size < 520e3, f); }
   for (const [k, n] of Object.entries(per)) assert.ok(n < 4.5e6, `${k} : moins de 4,5 Mo (un seul thème chargé à la fois)`);
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8'), /layers\//, 'calques hors du cache d’installation');
+  /* 12.127.0 : calques rognés à leur bâtiment, placés par BOX (px de la carte) */
+  assert.match(vsrc, /const BOX = \{house: \[/); assert.match(vsrc, /boxCss\(id\)/); assert.match(vsrc, /\+ '\?v=2'/);
+  const webpW = f => { const b = fs.readFileSync(path.join(dir, f)); return b.toString('ascii', 12, 16) === 'VP8X' ? 1 + b.readUIntLE(24, 3) : 0; };
+  for (const f of layers.filter(f => /_lvl\d/.test(f)).slice(0, 7)) { const w = webpW(f); assert.ok(w > 0 && w < 1080, f + ' rogné (' + w + ' px)'); }
   for (const [id, b] of Object.entries(man.buildings)) { assert.ok(b.zIndex >= 1 && b.zIndex <= 4, id); assert.ok(b.pin.x > 0 && b.pin.x < 100 && b.pin.y > 0 && b.pin.y < 100, id); }
   assert.equal(fs.readdirSync(dir).filter(f => f.startsWith('village-terrain')).length, 0, 'anciennes cartes retirées');
   const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');

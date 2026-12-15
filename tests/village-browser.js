@@ -54,14 +54,14 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     const se0 = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][th[2]], t0 = th[1] >= 6 && th[1] < 20 ? 'day' : 'night';
     assert.equal(th[0], se0 === 'summer' ? t0 : `${se0}-${t0}`);
     assert.deepEqual(await page.evaluate(() => [0, 2, 5, 8, 11].map(m => Village.seasonOf(new Date(2026, m, 15)))), ['winter', 'spring', 'summer', 'autumn', 'winter']);
-    const TH = man.themes[th[0]], L = (id, l) => TH.layerPattern.replace('{id}', id).replace('{lvl}', l);
+    const TH = man.themes[th[0]], L = (id, l) => TH.layerPattern.replace('{id}', id).replace('{lvl}', l) + '?v=2'; /* 12.127.0 : calques rognés */
     assert.equal(sc.bg, TH.base);
     assert.deepEqual(await page.evaluate(() => Village.THEMES), man.themes, 'copie fidèle des thèmes du manifeste');
     assert.deepEqual(Object.keys(sc.layers).sort(), ['alchemy', 'forge', 'house', 'refuge', 'sanctuary'], 'calque dès le niveau 1, rien au niveau 0 (les ruines du fond)');
     for (const [id, [src, z, w, h]] of Object.entries(sc.layers)) {
       assert.equal(src, L(id, levels[id]));
       assert.equal(z, man.buildings[id].zIndex, id);
-      assert.deepEqual([Math.round(w), Math.round(h)], [390, 693], 'calque plein cadre');
+      { const B = await page.evaluate(i => Village.BOX && Village.BOX[i], id); if (B) assert.deepEqual([Math.round(w), Math.round(h)], [Math.round(B[2] / 1080 * 390), Math.round(B[3] / 1920 * 693)], 'calque à la taille de sa zone (12.127.0)'); }
     }
     for (const id of Object.keys(levels)) {
       assert.deepEqual(sc.hits[id], [levels[id], 'none'], id + ' : plus de voile gris');
@@ -75,7 +75,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     assert.deepEqual(res, ['gold', 'ore', 'wood', 'herb', 'soulStone', 'raidCore']);
     assert.equal(await page.locator('#app .vlres svg').count(), 6, 'les 6 ressources en icônes SVG du même style');
     assert.equal(await page.locator('#app .vldev').count(), 0, 'pas de barre d’aperçu hors mode test');
-    await page.waitForFunction(() => [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && i.naturalWidth === 1080));
+    await page.waitForFunction(() => [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && (i.classList.contains('vlly') ? i.naturalWidth === Village.BOX[i.dataset.ly][2] : i.naturalWidth === 1080))); /* 12.127.0 : calques rognés */
     const box = await page.evaluate(() => { const m = document.querySelector('#app .vlmap').getBoundingClientRect(); return [Math.round(m.width), Math.round(m.height)]; });
     assert.equal(box[0], 390); assert.ok(Math.abs(box[1] - 693) <= 2, 'carte en portrait 9:16');
     /* zone cliquable confortable autour de chaque bâtiment (au moins 120 × 120 px sur 390 px) */
@@ -95,8 +95,8 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
       assert.equal(await page.locator('#app .vlmap .vlfade').count(), 1, 'l’ancienne image s’efface en fondu');
       const t = man.themes[amb], got = await page.evaluate(() => [document.querySelector('#app .vlmap').dataset.theme, document.querySelector('#app .vlbg').getAttribute('src'), [...document.querySelectorAll('#app .vlmap > .vlly')].map(i => [i.dataset.ly, i.getAttribute('src')])]);
       assert.equal(got[0], amb); assert.equal(got[1], t.base);
-      for (const [id, src] of got[2]) assert.equal(src, t.layerPattern.replace('{id}', id).replace('{lvl}', levels[id]));
-      await page.waitForFunction(() => !document.querySelector('#app .vlfade') && [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && i.naturalWidth === 1080));
+      for (const [id, src] of got[2]) assert.equal(src, t.layerPattern.replace('{id}', id).replace('{lvl}', levels[id]) + '?v=2');
+      await page.waitForFunction(() => !document.querySelector('#app .vlfade') && [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && i.naturalWidth === (i.classList.contains('vlly') ? Village.BOX[i.dataset.ly][2] : 1080)));
     }
     /* Saisons forcées : chaque thème saisonnier, jour et nuit */
     for (const se of ['spring', 'autumn', 'winter']) for (const amb of ['day', 'night']) {
@@ -104,8 +104,8 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
       await page.locator(`#app .vldev [data-season="${se}"]`).click();
       const k = `${se}-${amb}`, t = man.themes[k], got = await page.evaluate(() => [document.querySelector('#app .vlmap').dataset.theme, document.querySelector('#app .vlbg').getAttribute('src'), [...document.querySelectorAll('#app .vlmap > .vlly')].map(i => [i.dataset.ly, i.getAttribute('src')])]);
       assert.equal(got[0], k); assert.equal(got[1], t.base);
-      for (const [id, src] of got[2]) assert.equal(src, t.layerPattern.replace('{id}', id).replace('{lvl}', levels[id]));
-      await page.waitForFunction(() => !document.querySelector('#app .vlfade') && [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && i.naturalWidth === 1080));
+      for (const [id, src] of got[2]) assert.equal(src, t.layerPattern.replace('{id}', id).replace('{lvl}', levels[id]) + '?v=2');
+      await page.waitForFunction(() => !document.querySelector('#app .vlfade') && [...document.querySelectorAll('#app .vlbg, #app .vlly')].every(i => i.complete && i.naturalWidth === (i.classList.contains('vlly') ? Village.BOX[i.dataset.ly][2] : 1080)));
     }
     await page.locator('#app .vldev [data-amb="auto"]').click();
     /* Ambiance animée : canvas entre les calques et les repères, à la taille de l'écran, boucle qui tourne, coupée par « Anim: OFF » et hors du Village */
@@ -141,7 +141,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
       await page.locator(`#app .vldev [data-l="${l}"]`).click();
       sc = await scene();
       assert.equal(Object.keys(sc.layers).length, l >= 1 ? 7 : 0, `niveau ${l}`);
-      for (const [src] of Object.values(sc.layers)) assert.match(src, new RegExp(`_lvl${l}\\.webp$`));
+      for (const [src] of Object.values(sc.layers)) assert.match(src, new RegExp(`_lvl${l}\\.webp(\\?v=2)?$`));
       assert.ok(Object.values(sc.pins).every(p => p[0].endsWith(l ? `Niv. ${l}` : 'Construire') && !p[4]));
     }
     const mixes = await page.evaluate(() => Village.MIXES);

@@ -1,5 +1,10 @@
 # Profil, paramètres, langue, accueil
 
+## 12.127.0 : audit du 15 décembre
+- Table de traduction `UI_EN` (avec `RX_EN`, `trCache`, `strip0`, `UI_EN0`) sortie dans `i18n-en.js` (chargé avant le grand script ; `T` et `tr` restent dans `index.html`).
+- Bannière de sauvegarde (`cloudNag`) sur une ligne, un seul jour par semaine (`S.settings.nagDay`), × = `nag-later` (7 jours).
+- Barre du bas : même police partout ; onglet actif à la couleur choisie (forme) ou or (jeu). Tablette en portrait (641-999 px, rapport ≤ 3/4) : écrans de forme à 640 px ; le pliant ouvert garde 920 px.
+
 ## Fichiers clés
 - `index.html` « Réglages » (`SETP`, `SET_GRP`) : toutes les pages de paramètres.
 - `index.html` « Profil », « Mode édition façon Samsung Santé » (sections déplaçables, `SECCFG`).

@@ -115,7 +115,7 @@ async function main() {
       assert.ok(yr, 'Copier en texte au-dessus de la barre du bas');
       /* Muscles */
       await page.evaluate(() => { window.scrollTo(0, 0); go('muscles'); });
-      assert.deepEqual(await page.$$eval('#app .pgseg:not(.pgsub) button', b => b.map(x => x.textContent)), ['Carte', 'Radar', 'Rangs']);
+      assert.deepEqual(await page.$$eval('#app .pgseg:not(.pgsub) button', b => b.map(x => x.textContent)), ['Carte', 'Radar', 'Rangs', 'Récup.']); /* 12.127.0 : Récupération dans Muscles */
       assert.deepEqual(await page.$$eval('#app .pgsub button', b => b.map(x => x.textContent)), ['7 jours', '30 jours', '3 mois']);
       assert.ok(await page.$('#app canvas[data-muscle-map]'));
       await page.click('#app .pgsub [data-v="30"]');

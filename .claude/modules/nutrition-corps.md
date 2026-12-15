@@ -1,5 +1,9 @@
 # Nutrition et corps
 
+## 12.127.0 : audit du 15 décembre
+- Code du journal alimentaire sorti de `index.html` dans `food.js` (chargé avant le grand script, `'use strict'` ; à son chargement il ne touche à rien de `index.html`).
+- Base commune `foods/{code}` par consensus : l'auteur seul réécrit ; un autre joueur propose `alt` ; la proposition remplace la fiche quand un 3e joueur entre les mêmes valeurs (k, p, c, f à 3 % près côté appli ; `g`, `u`, `per` identiques côté règles : l'appli recopie `alt`). Un signalement cache la fiche (`fdShMap`).
+
 ## Fichiers clés
 - `index.html` « Mon plan nutrition : calories et macros selon ton profil et ton objectif » (`NUTRI`, `GOAL_PACE`, `GAIN_PACE`).
 - `index.html` « Comme MacroFactor : poids tendance, dépense réelle, bilan de la semaine ».

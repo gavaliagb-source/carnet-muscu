@@ -22,6 +22,10 @@ const Village = (() => {
     monument: {z: 1, pin: {x: 55, y: 28}}, sanctuary: {z: 2, pin: {x: 22, y: 43}}, runes: {z: 2, pin: {x: 82, y: 44}},
     forge: {z: 3, pin: {x: 24, y: 63}}, alchemy: {z: 3, pin: {x: 79, y: 65}}, house: {z: 4, pin: {x: 23, y: 89}}, refuge: {z: 4, pin: {x: 80, y: 91}}
   };
+  /* 12.127.0 : calques rognés à la zone de leur bâtiment (x, y, largeur, hauteur en px de la carte 1080 × 1920), placés en CSS :
+     le téléphone décode ~85 % de pixels en moins qu'avec 7 calques pleine page */
+  const BOX = {house: [0, 1270, 530, 532], refuge: [582, 1328, 498, 550], monument: [290, 62, 610, 702], runes: [614, 292, 466, 684], forge: [0, 848, 574, 474], sanctuary: [0, 350, 540, 606], alchemy: [560, 868, 520, 492]};
+  const boxCss = id => { const [x, y, w, h] = BOX[id]; return `left:${(x / 10.8).toFixed(3)}%;top:${(y / 19.2).toFixed(3)}%;width:${(w / 10.8).toFixed(3)}%;height:${(h / 19.2).toFixed(3)}%`; };
   const HIT = {
     monument: [34, 8, 42, 26], sanctuary: [2, 24, 38, 21], runes: [63, 22, 34, 24], forge: [3, 48, 42, 18],
     alchemy: [58, 49, 39, 19], house: [3, 70, 38, 22], refuge: [60, 73, 37, 23]
@@ -34,7 +38,6 @@ const Village = (() => {
   const lv = id => V2.lvOf(S, id);
   const heroLv = () => { try { return hunter().lvl; } catch (e) { return 1; } };
   const check = id => V2.buildCheck(S, id, {heroLevel: heroLv(), gold: goldN()});
-  const img = (id, l) => `assets/village/${id}_niv${Math.max(1, Math.min(5, l))}.webp`; /* illustration seule, pour les fiches */
   /* Jour de 6 h à 19 h 59 (heure de l'appareil), nuit de 20 h à 5 h 59 ; le mode test peut forcer l'un ou l'autre */
   const nightOf = (d = new Date()) => d.getHours() < 6 || d.getHours() >= 20;
   /* Saisons (12.21.0) : printemps mars-mai, été juin-août, automne sept.-nov., hiver déc.-févr. ; l'été garde les calques day/night d'origine */
@@ -43,12 +46,12 @@ const Village = (() => {
     const t = preview.amb !== 'auto' ? preview.amb : nightOf(d) ? 'night' : 'day', se = preview.season !== 'auto' ? preview.season : seasonOf(d);
     return se === 'summer' ? t : `${se}-${t}`;
   };
-  const layer = (id, l, th = theme()) => THEMES[th].layerPattern.replace('{id}', id).replace('{lvl}', l);
+  const layer = (id, l, th = theme()) => THEMES[th].layerPattern.replace('{id}', id).replace('{lvl}', l) + '?v=2'; /* 12.127.0 : calques rognés (v=2) */
   /* 12.121.0 : image d'un bâtiment dans les fenêtres = son calque de la carte (même niveau, même jour ou nuit, même saison), recadré sur le bâtiment.
      CROP : x, y, largeur, hauteur du bâtiment, en % de l'image de la carte (1080 × 1920), mesurés sur les calques (identiques d'un thème à l'autre). */
   const CROP = {house: [0, 67.3, 46.9, 25.3], forge: [0, 45.4, 51.1, 22.3], alchemy: [54, 46.4, 46, 23.3], runes: [58.9, 16.4, 41.1, 33.3], sanctuary: [0, 19.4, 47.9, 29.3], refuge: [55.9, 70.4, 44.1, 26.3], monument: [28.9, 4.4, 52.3, 34.3]};
-  const pic = (id, l, cls = '') => { const c = CROP[id]; if (!c) return `<img src="${img(id, l)}" alt="" class="${cls}">`; const [x, y, w, h] = c, L = Math.max(1, Math.min(5, l | 0)), pos = (a, b) => (b >= 100 ? 0 : a / (100 - b) * 100).toFixed(2) + '%';
-    return `<span class="vlbimg ${cls}" role="img" aria-label="${esc(name(id))}" style="background-image:url('${layer(id, L)}');background-size:${(10000 / w).toFixed(2)}% auto;background-position:${pos(x, w)} ${pos(y, h)};aspect-ratio:${(w * 1080 / (h * 1920)).toFixed(3)}"></span>`; };
+  const pic = (id, l, cls = '') => { const c = CROP[id]; if (!c) return ''; /* 12.127.0 : anciennes illustrations _niv retirées, tous les bâtiments ont leur cadrage */ const [x0, y0, w0, h0] = c, b = BOX[id], ux = b[0] / 10.8, uy = b[1] / 19.2, uw = b[2] / 10.8, uh = b[3] / 19.2, x = (x0 - ux) / uw * 100, y = (y0 - uy) / uh * 100, w = w0 / uw * 100, h = h0 / uh * 100, L = Math.max(1, Math.min(5, l | 0)), pos = (a, b) => (b >= 100 ? 0 : a / (100 - b) * 100).toFixed(2) + '%';
+    return `<span class="vlbimg ${cls}" role="img" aria-label="${esc(name(id))}" style="background-image:url('${layer(id, L)}');background-size:${(10000 / w).toFixed(2)}% auto;background-position:${pos(x, w)} ${pos(y, h)};aspect-ratio:${(w0 * 1080 / (h0 * 1920)).toFixed(3)}"></span>`; };
   const resIc = (k, sz = 16) => ic((RES.find(r => r[0] === k) || [k, k === 'bossEss' ? 'flame' : 'gem'])[1], sz);
   /* Mode test : niveau affiché (un nombre pour tous, ou un mélange par bâtiment), jamais enregistré */
   const preview = {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null};
@@ -109,7 +112,7 @@ const Village = (() => {
     try { haptic && haptic(12); } catch (er) {}
   }
   try { document.addEventListener('click', missTap); } catch (e) {}
-  const lyr = (id, L, th = theme()) => L >= 1 ? `<img class="vlly" data-ly="${id}" data-lv="${L}" src="${layer(id, L, th)}" alt="" draggable="false" decoding="async" style="z-index:${MAN[id].z}">` : '';
+  const lyr = (id, L, th = theme()) => L >= 1 ? `<img class="vlly" data-ly="${id}" data-lv="${L}" src="${layer(id, L, th)}" alt="" draggable="false" decoding="async" style="z-index:${MAN[id].z};${boxCss(id)}">` : '';
   /* Zone cliquable autour du bâtiment (+ voile s'il est encore à construire) */
   function hit(id) {
     const L = shownLv(id), h = HIT[id];
@@ -121,11 +124,6 @@ const Village = (() => {
     return `<button class="vlpin${L ? '' : ' ruin'}${up ? ' up' : ''}" data-act="vl-open" data-id="${id}" data-tag="${id}" style="left:${p.x}%;top:${p.y}%" tabindex="-1" aria-hidden="true"><b>${esc(T(...SHORT[id]))}</b><i>${L ? T(`Niv. ${L}`, `Lv. ${L}`) : `${ic('hammer', 10)} ${T('Construire', 'Build')}`}</i>${up ? '<span class="vlup"></span>' : ''}${todoDot(id)}</button>`;
   }
   /* 3.0b : l'étal de Barnabé, sans bâtiment, sur le chemin entre la Maison et le Refuge */
-  /* 12.40.0 : tout le jeu se passe au Village. Ton héros et ton familier actif se tiennent sur le chemin central ; les toucher ouvre leur fiche */
-  const heroTok = () => { let k = 'g'; try { k = clsCur() || 'g'; } catch (e) {} const art = typeof pclArt === 'function' ? pclArt(k) : ''; if (!art) return '';
-    return `<button class="vltok hero" data-act="vl-open" data-id="house" style="left:46%;top:76%" aria-label="${T('Mon personnage', 'My character')}"><img src="hero/${art}.webp" alt="" draggable="false" decoding="async"></button>`; };
-  const famTok = () => { if (!S.history.length || (typeof compOn === 'function' && !compOn())) return ''; let k; try { k = compOf(); } catch (e) { return ''; }
-    return `<button class="vltok fam${k.st < 0 ? ' egg' : ''}" data-act="${k.ready ? 'comp-choose' : 'comp-info'}" style="left:57%;top:77%" aria-label="${esc(k.name)}"><img src="${k.img}" alt="" draggable="false" decoding="async"></button>`; };
   /* Tout ce qui était dans l'onglet Guilde (statut, Donjon, raid, guilde, quêtes, familier, classement, collection) s'affiche sous la carte */
   const hub = () => { if (typeof vGuild !== 'function') return ''; try { return `<div class="vlhub">${vGuild()}</div>`; } catch (e) { return ''; } };
   /* 12.63.0 : le bouton « jouer » des jeux mobiles, toujours sous le pouce : Donjon (Clés, run en cours) */
@@ -659,7 +657,8 @@ const Village = (() => {
     const altar = typeof raid11On === 'function' && raid11On() ? `<div class="raidbox">${raid11Card()}</div>` : (typeof gRaidSum === 'function' ? gRaidSum() : '') || `<p class="small muted vlp0">${T('Pas de raid cette semaine.', 'No raid this week.')}</p>`;
     const rules = `<button class="btn sm block" style="margin-top:8px" data-act="raid-rules">${ic('book', 14)} ${T('Règles du raid', 'Raid rules')}</button>`;
     return {altar: sec(T('Raid de la semaine', 'Raid of the week'), altar + rules, 'swords'),
-      war: has ? sec(T('Membres et rôles', 'Members and roles'), gldBody('war'), 'users') + (typeof glbBody === 'function' ? glbBody() : '') : sec(T('Ta guilde', 'Your guild'), noG, 'users'),
+      war: `<button class="btn primary block" style="margin-bottom:10px" data-act="gox" data-v="ranks">${ic('trophy', 16)} ${T('Classements : ligue, saison, guildes', 'Rankings: league, season, guilds')}</button>` /* 12.127.0 */
+        + (has ? sec(T('Membres et rôles', 'Members and roles'), gldBody('war'), 'users') : sec(T('Ta guilde', 'Your guild'), noG, 'users')),
       supply: sec(T('Ravitaillement', 'Supplies'), cores, 'diamond') + (has ? gldBody('supply') : `<p class="small muted vlp0">${T('Les paliers du Monument de guilde s’ouvrent avec une guilde.', 'The guild Monument tiers open once you have a guild.')}</p>`),
       stele: sec(T('Stèle gravée', 'Engraved stele'), rules + (has ? gldBody('stele') : ''), 'book')};
   }
@@ -855,7 +854,7 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.vlchips button{display:inline-flex;align-items:center;gap:4px;border:1px solid #ffffff22;background:none;color:inherit;border-radius:999px;padding:6px 10px;font-size:12.5px}.vlchips button.on{background:var(--accent);color:#111;font-weight:700;border-color:transparent}
 .vlfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
 .vlbg{display:block;width:100%;height:100%;pointer-events:none;user-select:none}
-.vlly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;opacity:1;transition:opacity .35s ease}
+.vlly{position:absolute;pointer-events:none;user-select:none;opacity:1;transition:opacity .35s ease}
 .vlly.vlin{opacity:0}
 .vlfade{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:1;transition:opacity .45s ease}.vlfade.out{opacity:0}.vlfade>img{position:absolute;inset:0;width:100%;height:100%}
 .vlly.vlflash{animation:vlflash .9s ease-out}
@@ -927,5 +926,5 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, css, resIc, resInfo, station, resBar, resSync, costRows, BUILD_FN, panel, img, pic, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, css, resIc, resInfo, station, resBar, resSync, costRows, BUILD_FN, panel, pic, BOX, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();

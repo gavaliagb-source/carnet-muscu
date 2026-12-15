@@ -1,5 +1,9 @@
 # Guilde
 
+## 12.127.0 : audit du 15 décembre
+- Les fiches de membre (`guilds/{gid}/m/{uid}`, chat `cm`/`cr` compris) ne sont lisibles que par les membres, le Chef et les Officiers. `gldJoin` ne peut plus lire la liste avant d'entrer : la place se vérifie après `gldSync(true)` (guilde pleine = fiche retirée, message).
+- Monument : nouveau poste `quests` (Tableau des quêtes, panneau de notes à droite de la scène) ; la Table de guerre ouvre aussi la vue `ranks` (Classements : Ligue, Saison, Guildes ; `S.settings.rkTab`). Zones du feu de camp et du tableau dans `assets/village/interiors/manifest.json`.
+
 ## Fichiers clés
 - `index.html` « Onglet Guilde (mode jeu) », « Guilde épurée » : cartes résumé, une page par sujet.
 - `index.html` « Vraies guildes entre amis (Firebase) » : création, membres, `gldSync()`.

@@ -489,15 +489,23 @@ async function gldJoin(code) {
   const u = await fbSignIn(true); if (!u) throw new Error(T('Connexion Google requise.', 'Google sign-in required.'));
   const ref = fbDb().collection('guilds').doc(code), gd = await ref.get(); if (!gd.exists) throw new Error(T('Aucune guilde avec ce code.', 'No guild with this code.'));
   const d = gd.data() || {}; if ((d.ban || []).includes(u.uid)) throw new Error(T('Tu ne peux pas rejoindre cette guilde.', 'You can\'t join this guild.'));
-  const ms = await ref.collection('m').limit(GLD_MAX + 1).get(); if (ms.docs.filter(x => x.id !== u.uid).length >= GLD_MAX) throw new Error(T(`Cette guilde est pleine (${GLD_MAX} membres).`, `This guild is full (${GLD_MAX} members).`));
+  /* 12.127.0 : les fiches des membres ne sont lisibles que par les membres ; avant d'entrer, la lecture est refusée (ms = null) */
+  let ms = null; try { ms = await ref.collection('m').limit(GLD_MAX + 1).get(); } catch (e) {}
+  if (ms && ms.docs.filter(x => x.id !== u.uid).length >= GLD_MAX) throw new Error(T(`Cette guilde est pleine (${GLD_MAX} membres).`, `This guild is full (${GLD_MAX} members).`));
   /* Phase 5.0 : guilde sur demande → on dépose une demande ; le Chef ou un Officier l'accepte, puis on rejoint au prochain essai */
-  if (d.op === false && !(d.acc || []).includes(u.uid) && !ms.docs.some(x => x.id === u.uid)) {
+  if (d.op === false && !(d.acc || []).includes(u.uid) && !(ms && ms.docs.some(x => x.id === u.uid))) {
     await ref.collection('req').doc(u.uid).set({n: myNm().slice(0, 24), t: fsNow()}); S.gReq = {id: code, n: String(d.name || '').slice(0, 30), t: Date.now()}; save();
     throw new Error(T('Cette guilde est sur demande : ta demande est envoyée. Tu la rejoindras dès qu’un Chef ou un Officier l’accepte (essaie de nouveau plus tard).', 'This guild is by request: your request was sent. You will join as soon as a Leader or an Officer accepts it (try again later).'));
   }
   if (S.gReq && S.gReq.id === code) delete S.gReq;
   S.guild = {id: code, name: d.name, emb: d.emb, bn: d.bn, owner: d.owner, me: u.uid, x0: hunter().raw, xp: 0, lvl: 1, mem: []}; save();
   await gldSync(true);
+  /* 12.127.0 : la place se vérifie une fois entré (on peut enfin lire la liste) ; guilde pleine = on ressort tout de suite */
+  if (!ms && S.guild && S.guild.id === code && (S.guild.mem || []).filter(m => m.uid !== u.uid).length >= GLD_MAX) {
+    try { await ref.collection('m').doc(u.uid).delete(); } catch (e) {}
+    S.guild = null; save();
+    throw new Error(T(`Cette guilde est pleine (${GLD_MAX} membres).`, `This guild is full (${GLD_MAX} members).`));
+  }
 }
 async function gldLeave() {
   const g = S.guild; if (!g) return; const u = await fbSignIn(false); const ref = fbDb().collection('guilds').doc(g.id);
@@ -995,52 +1003,6 @@ const BACK_DAYS = 7, BACK_XP = 250;
 const backGap = () => { const L = S.history; if (!L.length) return 0; return (Date.now() - +new Date(L[L.length - 1].date)) / 864e5; };
 function backFinish(h) { const L = S.history, i = L.indexOf(h); if (i < 1) return 0; const gap = (+new Date(h.date) - +new Date(L[i - 1].date)) / 864e5; if (gap < BACK_DAYS) return 0;
   if (!giveXp('back', h.id, BACK_XP, '')) return 0; setTimeout(() => notice(T(`Bon retour! +${BACK_XP} XP pour ta première séance après ${Math.floor(gap)} jours`, `Welcome back! +${BACK_XP} XP for your first workout after ${Math.floor(gap)} days`)), 3400); return BACK_XP; }
-function doNow(noQuest) { // noQuest : sans la quête du jour ni la porte du donjon (déjà affichées dans la carte Quêtes juste en dessous)
-  try {
-    const k = clsCur(), pend = chestsPending().length;
-    if (pend) return {act: 'chest-next', t: T(pend > 1 ? `${pend} coffres à ouvrir` : 'Un coffre à ouvrir', pend > 1 ? `${pend} chests to open` : 'A chest to open'), s: T('Ton butin de fin de séance t\'attend.', 'Your end-of-workout loot is waiting.'), b: T('Ouvrir', 'Open')};
-    if (!k && unl('cls')) return {act: 'pcl-pick', img: `<span style="flex:none">${pclImg('g', 46)}</span>`, t: T('Choisis ta classe', 'Choose your class'), s: T('Elle fixe tes attributs de départ et tes talents.', 'It sets your starting attributes and talents.'), b: T('Choisir', 'Choose')};
-    if (k && clsCanEvo()) return {act: 'at-evoopen', img: `<span style="flex:none">${pclImg(k, 46)}</span>`, t: T('Ta classe peut évoluer', 'Your class can evolve'), s: T(`Niveau ${EVO_LV} : choisis ta classe avancée.`, `Level ${EVO_LV}: pick your advanced class.`), b: T('Voir', 'See')};
-    if (k && ctHot()) return {act: 'tal-open', t: T('Un talent à choisir', 'A talent to pick'), s: T('Un nouveau palier de talents est ouvert.', 'A new talent tier is open.'), b: T('Choisir', 'Pick')};
-    if (k && attrSt().pm !== 'auto' && attrPts() - attrSpent() > 0) return {act: 'pcl-pick', t: (n => T(`${n} point${n > 1 ? 's' : ''} à placer`, `${n} point${n > 1 ? 's' : ''} to place`))(attrPts() - attrSpent()), s: T('Monte tes attributs.', 'Raise your attributes.'), b: T('Placer', 'Place')};
-    if (k && armHot()) return {act: 'eq-open', t: eqCur() ? T('Ton arme peut être forgée', 'Your weapon can be forged') : T('Équipe une arme', 'Equip a weapon'), s: eqCur() ? T('Tu as assez d\'éclats pour l\'améliorer.', 'You have enough shards to upgrade it.') : T('Tes records sont devenus des armes : choisis-en une pour le raid.', 'Your records became weapons: pick one for the raid.'), b: T('Voir', 'See')};
-    { const gx = gsSt(); if (gx && gx.ready) return {act: 'gs-claim', t: T(gx.ready > 1 ? `${gx.ready} coffres de ravitaillement` : 'Coffre de ravitaillement', gx.ready > 1 ? `${gx.ready} supply chests` : 'Supply chest'), s: T('Ta guilde a rempli un palier cette semaine.', 'Your guild filled a tier this week.'), b: T('Récupérer', 'Collect')}; }
-    if (compOn() && compOf().st >= 0 && bondPend()) { const ck = compOf(); return {act: 'comp-info', img: `<span style="flex:none"><img src="${ck.img}" alt="" style="width:46px;height:46px;object-fit:contain"></span>`, t: T(`${bondPend()} cœurs à donner à ${ck.name}`, `${bondPend()} hearts to give ${ck.name}`), s: T('Caresse-le pour lui donner les cœurs gagnés.', 'Pet it to give the hearts you earned.'), b: T('Caresser', 'Pet')}; }
-    const dg = weekDungeon(); if (!noQuest && dg && !dg.picked && !dg.done) return {act: 'go', v: 'gquests', t: T('Choisis ton défi de la semaine', 'Pick your weekly challenge'), s: T('Le défi de la semaine t\'attend.', 'This week\'s challenge is waiting.'), b: T('Choisir', 'Pick')};
-    const q = dailyQuest(); if (!noQuest && q && !q.rest && !q.done) return {act: 'go', v: 'gquests', t: T('Quête du jour', 'Daily quest'), s: `${esc(q.text)} · +${GOLD.q} ${T('Or', 'Gold')}`, b: T('Voir', 'See')};
-    { const gp = ggPending()[0]; if (gp) return {act: 'go', v: 'friends', t: T(`Gage à faire : ${esc(ggName(gp.g))}`, `Forfeit to do: ${esc(ggName(gp.g))}`), s: T(`Vaincu par ${esc(ggFriendName(gp.c))} · ${ggFmt(gp.g, gp.p)} · encore ${Math.max(1, Math.ceil((ggUntil(gp.c) - Date.now()) / 864e5))} j`, `Beaten by ${esc(ggFriendName(gp.c))} · ${ggFmt(gp.g, gp.p)} · ${Math.max(1, Math.ceil((ggUntil(gp.c) - Date.now()) / 864e5))} d left`), b: T('Voir', 'See')}; }
-    if (eggOn()) { const E = S.egg; return {act: 'egg-info', img: `<span style="flex:none">${eggImg(E.bi, 46)}</span>`, t: T(`Œuf parasite : ${E.n}/${EGG_N} séances`, `Parasite egg: ${E.n}/${EGG_N} workouts`), s: eggRates(), b: T('Voir', 'See')}; }
-    if (S.history.length && backGap() >= BACK_DAYS) return {act: 'go', v: 'train', t: T(`Bonus de retour : +${BACK_XP} XP`, `Welcome-back bonus: +${BACK_XP} XP`), s: T(`Ça fait ${Math.floor(backGap())} jours : ta prochaine séance rapporte ${BACK_XP} XP de plus.`, `It has been ${Math.floor(backGap())} days: your next workout gives ${BACK_XP} extra XP.`), b: T('S\'entraîner', 'Train')};
-    if (k && unl('raid')) { const p = powCur(); if (!p || powAgain()) return {act: 'pow-open', t: T('Ton pouvoir est prêt', 'Your power is ready'), s: T('Utilise ton pouvoir de la semaine.', 'Use your weekly power.'), b: T('Voir', 'See')}; }
-  } catch (e) {}
-  return null;
-}
-function gHeroSum() { // Statut + la prochaine chose à faire (une seule), collée dessous : pas de doublon avec la carte Quêtes
-  const me = medalsEarned(), hu = hunter(me), pct = Math.round(hu.cur / Math.max(1, hu.need) * 100), k = clsCur();
-  const nx = GAME() ? unlNext() : null, todo = GAME() ? doNow(true) : null;
-  const dnk = todo ? dkey(new Date()) + '|' + todo.act + '|' + String(todo.t).replace(/<[^>]+>/g, '').slice(0, 40) : '', dnSeen = todo && (S.dnSeen || {})[dnk];
-  const next = todo ? `<button class="ghnext clsnag${dnSeen ? ' seen' : ''}" data-act="${todo.act}" data-dn="${esc(dnk)}"${todo.v ? ` data-v="${todo.v}"` : ''}>${todo.img ? todo.img.replace(/46px|46\)/g, m => m.replace('46', '36')) : `<span class="ghnic">${ic('spark', 18)}</span>`}<span style="flex:1;min-width:0;text-align:left"><b>${todo.t}</b><small>${todo.s}</small></span><span class="btn sm primary" style="flex:none">${todo.b}</span></button>` : '';
-  return `<div class="ghwrap${next ? ' hasnext' : ''}" style="--rc:${hu.col}"><div class="card sysw gwin gsum2 ghero" data-act="go" data-v="ghero" role="button" style="--rc:${hu.col}">
-    <div class="ghinfo"><div class="sysh gsh">[ ${T('STATUT', 'STATUS')} ]</div>
-      <div class="ghlv">${rkBadgeH(hu.rk, 'rkbig ghrk')}<div><small>${T('Niveau', 'Level')}</small><b>${hu.lvl}</b></div></div>
-      <b class="ghname">${k ? esc(clsTitle(k)) : esc(hu.title)}</b>
-      ${gBar(pct, `linear-gradient(90deg,var(--accent),${hu.col})`)}<small class="ghxp">${gFmt(hu.cur)} / ${gFmt(hu.need)} XP${nx ? ` · ${T(`niv. ${nx[1]} : ${nx[0].map(k => UNL_NAME[k][0]).join(' et ')}`, `lv. ${nx[1]}: ${nx[0].map(k => UNL_NAME[k][1]).join(' and ')}`)}` : ''}</small></div>
-    <div class="ghart">${k ? pclImg(k, 225, undefined, undefined, true) : ''}</div><span class="gmore">${CHEV}</span></div>${next}</div>`;
-}
-function gQuestSum() {
-  const q = dailyQuest(), dg = weekDungeon(), bo = monthBoss(), pen = questPenalty(), pc = (a, b) => Math.round(a / Math.max(1, b) * 100);
-  const gq0 = typeof gameQuest === 'function' ? gameQuest() : null, nd = (q.rest || q.done ? 1 : 0) + (bo && bo.done ? 1 : 0) + (gq0 && gq0.done ? 1 : 0), tot = (bo ? 2 : 1) + (gq0 ? 1 : 0);
-  const row = (tile, t, sub, pct, done, cta) => `<span class="gqr${done ? ' ok' : ''}">${tile}<span class="gqt"><b>${t}</b><small>${sub}</small>${cta || ''}</span>${done ? `<span class="gqok">${ic('check', 16)}</span>` : `<span class="gqp">${gBar(pct)}</span>`}</span>`;
-  const qr = q.rest ? row(sTile('moon', '#a78bfa'), T('Jour de repos', 'Rest day'), T('Pas de quête aujourd\'hui', 'No quest today'), 100, true)
-    : row(sTile('target', '#c6f135'), esc(q.ts ? T(q.ts[0], q.ts[1]) : q.text), `${q.sub ? `<span class="gqsub">${esc(T(q.sub[0], q.sub[1]))}</span>` : ''}${gFmt(Math.min(q.cur, q.goal))} / ${gFmt(q.goal)} · +${GOLD.q} ${T('Or', 'Gold')}${q.note && !q.done ? ` · <span style="color:var(--warm)">${esc(T(q.note[0], q.note[1]))}</span>` : ''}`, pc(q.cur, q.goal), q.done);
-  const door = !dg.picked && !dg.done && GAME();
-  const dr = row(`<span class="stile gqrk" style="--h:#fb923c">${esc(dg.rk)}</span>`, `${T('Défi hebdo', 'Weekly challenge')} · ${esc(dg.text)}`, `${gFmt(Math.min(dg.cur, dg.goal))} / ${gFmt(dg.goal)} · ${T('cette semaine', 'this week')}`, pc(dg.cur, dg.goal), dg.done, door ? `<span class="gcta">${T('Choisir ma porte', 'Pick my door')}</span>` : '');
-  const br = bo ? row(sTile('skull', '#f87171'), esc(bo.name), bo.done ? T('Épreuve du mois réussie', 'Monthly trial won') : `${T('Épreuve du mois', 'Monthly trial')} · ${bo.left} ${T('j', 'd')}`, pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done) : '';
-  const miss = pen && !q.rest ? `<span class="gqmiss">${ic('alert', 14)} ${qfMsg()}</span>` : '';
-  const gq = typeof gameQuest === 'function' ? gameQuest() : null, gr = gq ? row(sTile(gq.ic, '#fb923c'), esc(gq.text), `${T('Quête de jeu', 'Game quest')} · ${gFmt(gq.cur)} / ${gFmt(gq.goal)} · +${GQ_GOLD} ${T('Or', 'Gold')}`, pc(gq.cur, gq.goal), gq.done) : ''; /* 12.54.0 */
-  const rows = [[qr, q.rest || q.done], [gr, gq && gq.done], [br, bo && bo.done]].filter(x => x[0]).sort((a, b) => (a[1] ? 1 : 0) - (b[1] ? 1 : 0)).map(x => x[0]).join(''); // ce qui reste à faire en haut, le fini en bas
-  return `<div class="card sysw gwin gsum2 gcol gquest" data-act="go" data-v="gquests" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('QUÊTES', 'QUESTS')} ]</span><small>${nd} / ${tot} ${T('accomplies', 'complete')}</small><span class="chev">${CHEV}</span></div>${rows}${miss}</div>`;
-}
 function gRaidSum() {
   if (raid11On()) { /* 5.2 : résumé du raid aux dés */
     const wk = wkKey(new Date()), bi = raBossIdx(wk), st = r11State(wk), mx = st ? st.mx : RaidDice.hpFor(r11Members()), hp = st ? st.hp : mx, en = r11Energy(wk), brk = RaidDice.broken(st);
@@ -1053,75 +1015,33 @@ function gRaidSum() {
   return `<div class="card sysw gwin gsum2 graidsum" data-act="go" data-v="graid" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('RAID DE LA SEMAINE', 'RAID OF THE WEEK')} ]</span><span class="chev">${CHEV}</span></div><div class="gbrow"><span class="gboss"><img src="boss/rc${state.bossId}.webp" alt=""></span><span class="gsx"><b class="gbn">${esc(T(...RAID_BOSS[state.bossId]))}</b>${gBar(state.hp / goal * 100, 'linear-gradient(90deg,#ff5a5f,#ff9f1c)')}<small>${raidBetaTier(state.tier)} · ${gFmt(state.hp)} / ${gFmt(goal)} ${T('PV', 'HP')}</small></span></div></div>`;
 }
 /* 12.41.0 : la Guilde et le raid vivent dans le Monument du Village ; sous la carte, une seule carte pour y entrer */
-function gMonSum() {
-  const g = S.guild, wk = wkKey(new Date()); let line = '';
-  try { if (raid11On()) { const st = r11State(wk), en = r11Energy(wk), mx = st ? st.mx : RaidDice.hpFor(r11Members()), hp = st ? st.hp : mx; line = RaidDice.done(st) ? T('Boss vaincu cette semaine', 'Boss defeated this week') : T(`Boss : ${Math.round(100 * hp / mx)} % · énergie ${en.stock}/${en.cap}`, `Boss: ${Math.round(100 * hp / mx)}% · energy ${en.stock}/${en.cap}`); } } catch (e) {}
-  const un = g && typeof gcUnread === 'function' ? gcUnread() : 0;
-  return `<div class="card sysw gwin gsum2 gmonsum" data-act="vl-open" data-id="monument" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('MONUMENT DE GUILDE', 'GUILD MONUMENT')} ]</span><span class="chev">${CHEV}</span></div><div class="row" style="gap:12px;align-items:center">${sTile('castle', '#c6f135', 22)}<div style="min-width:0;flex:1"><b>${g ? esc(g.name || T('Ta guilde', 'Your guild')) : T('Pas encore de guilde', 'No guild yet')}</b><br><small class="muted">${esc(line || T('Raid, membres, chat et gestion de la guilde', 'Raid, members, chat and guild management'))}${un ? ' · ' + T(`${un} nouveau(x) message(s)`, `${un} new message(s)`) : ''}</small></div></div></div>`;
-}
-function gGuildSum() {
-  const g = S.guild;
-  if (!g) return `<div class="card sysw gwin gsum2 gguildsum" data-act="go" data-v="gguild" role="button"><div class="sysh gsh">[ ${T('MA GUILDE', 'MY GUILD')} ]</div><div class="row" style="gap:12px;align-items:center">${sTile('users', '#c6f135', 22)}<small class="muted" style="flex:1">${T('Crée ou rejoins une guilde avec tes amis : toute l\'XP des membres la fait monter de niveau et débloque des récompenses pour tous.', 'Create or join a guild with your friends: all members\' XP levels it up and unlocks rewards for everyone.')}</small><span class="chev">${CHEV}</span></div></div>`;
-  const lv = g.lvl || 1, a = gldAt(lv), b = gldAt(lv + 1), mem = (g.mem || []).slice().sort((x, y) => y.wk - x.wk || y.c - x.c), i = mem.findIndex(m => m.uid === g.me), pct = ((g.xp || 0) - a) / Math.max(1, b - a) * 100;
-  return `<div class="card sysw gwin gsum2 gguildsum" data-act="go" data-v="gguild" role="button"><div class="gldhead${g.bn ? bannerCls(g.bn) : ''}"><span class="gldcrest">${embSvg(g.emb || 'swords')}</span><div style="min-width:0;flex:1"><b class="gldname">${esc(g.name || '')}</b><small>${T('Niveau', 'Level')} ${lv} · ${mem.length || 1} / ${GLD_MAX} ${T(mem.length > 1 ? 'membres' : 'membre', mem.length > 1 ? 'members' : 'member')}</small></div><span class="chev">${CHEV}</span></div>
-    ${gBar(pct)}<div class="row between small muted" style="margin-top:2px"><span>${T('XP de guilde', 'Guild XP')}</span>${i >= 0 && mem.length > 1 ? `<span>${T('Toi', 'You')} : <b class="gnum">${T(i + 1 + (i ? 'e' : 'er'), '#' + (i + 1))}</b> ${T('cette semaine', 'this week')}</span>` : ''}</div></div>`;
-}
-function gLeagueSum() {
-  if (!S.settings.lbOn) return `<div class="card sysw gwin gsum2 glgsum" data-act="go" data-v="gleague" role="button"><div class="sysh gsh">[ ${T('LIGUES DE LA SEMAINE', 'WEEKLY LEAGUES')} ]</div><div class="row" style="gap:12px;align-items:center">${sTile('trophy', '#fb923c', 22)}<small class="muted" style="flex:1">${T('Affronte chaque semaine des aventuriers de ton niveau, même sans amis inscrits.', 'Face adventurers at your level every week, even without friends signed up.')}</small><span class="chev">${CHEV}</span></div></div>`;
-  const L = lgS(); setTimeout(() => { lgRoll().then(() => lgJoin()).then(() => lgLoad(false)); }, 0);
-  const left = Math.max(0, Math.ceil((wkRange(calendarWeekKey(new Date()))[1] - Date.now()) / 864e5)), lc = LG[L.t][2];
-  let pos = '', sub = T('Chargement…', 'Loading…'), top = '';
-  if (lgData && lgData.err) sub = lgData.err === 'login' ? T('Connecte-toi avec Google pour voir ta ligue', 'Sign in with Google to see your league') : T('Ligue indisponible pour l’instant', 'League unavailable right now');
-  if (lgData && lgData.key === lgKey(calendarWeekKey(new Date()), L.t, lgG(L, calendarWeekKey(new Date()))) && !lgData.err) {
-    const R = lgData.rows, i = R.findIndex(r => r.me), act = R.filter(r => r.x > 0).length, up = L.t < LG.length - 1 ? lgUp(act) : 0, dn = L.t > 0 ? lgDn(act) : 0;
-    pos = i >= 0 ? T(i + 1 + (i ? 'e' : 'er'), '#' + (i + 1)) : '';
-    sub = (i >= 0 ? `${T('sur', 'of')} ${R.length}` : `${R.length} ${T('aventuriers', 'adventurers')}`) + (i < 0 ? '' : up && i < up && act ? ` · <span style="color:var(--ok)">${T('zone de montée', 'promotion zone')}</span>` : dn && i >= act - dn ? ` · <span style="color:var(--warm)">${T('zone de descente', 'demotion zone')}</span>` : '');
-    top = R.slice(0, 3).map((r, j) => `<span class="gtop${r.me ? ' me' : ''}"><i>${j + 1}</i>${esc(r.me ? T('Toi', 'You') : (r.n || '?'))}<em>${gFmt(r.x || 0)}</em></span>`).join('');
-  }
-  return `<div class="card gwin gsum2 glgsum" data-act="go" data-v="gleague" role="button" style="--lc:${lc};border:1.5px solid color-mix(in srgb,${lc} 60%,transparent);box-shadow:0 0 22px -10px ${lc}"><div class="ghd"><span class="sysh gsh" style="color:${lc}">[ ${T('LIGUES DE LA SEMAINE', 'WEEKLY LEAGUES')} ]</span><small>${left} ${T('j', 'd')}</small><span class="chev">${CHEV}</span></div>
-    <div class="row" style="gap:14px;align-items:center"><span class="glgic"><i></i></span><span class="gsx"><b class="gbn" style="color:${lc}">${esc(T('Ligue ' + LG[L.t][0], LG[L.t][1] + ' League'))}</b><small>${pos ? `<b class="gpos">${pos}</b> ` : ''}${sub}</small></span></div>${top ? `<div class="gtops">${top}</div>` : ''}</div>`;
-}
-function gSeasonSum() {
-  const m = monKey(new Date()), fr = FRS().list.length, left = Math.ceil((monEnd(m) - Date.now()) / 864e5);
-  let body = `<small class="muted">${T('Ajoute des amis pour te mesurer à eux chaque mois.', 'Add friends to compete with them every month.')}</small>`, top = '';
-  if (fr) { const rows = seasonRows(m).slice().sort((a, b) => b.xp - a.xp), i = rows.findIndex(r => r.me);
-    if (rows.length > 1) { body = `<small><b class="gpos">${T(i + 1 + (i ? 'e' : 'er'), '#' + (i + 1))}</b> ${T('sur', 'of')} ${rows.length} · ${gFmt(rows[i].xp)} XP</small>`;
-      top = rows.slice(0, 3).map((r, j) => `<span class="gtop${r.me ? ' me' : ''}"><i>${j + 1}</i>${esc(r.me ? T('Toi', 'You') : ((r.d && r.d.name) || '?'))}<em>${gFmt(r.xp)}</em></span>`).join(''); }
-    else body = `<small class="muted">${T('La saison commence dès qu\'un ami a l\'appli à jour.', 'The season starts as soon as a friend has the app up to date.')}</small>`; }
-  return `<div class="card sysw gwin gsum2 gseasum" data-act="go" data-v="gseason" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('SAISON DE', 'SEASON OF')} ${esc(monName(m).toUpperCase())} ]</span><small>${left} ${T('j', 'd')}</small><span class="chev">${CHEV}</span></div>
-    <div class="row" style="gap:14px;align-items:center">${sTile('crown', '#facc15', 24)}<span class="gsx"><b class="gbn">${T('Trophée de la saison', 'Season trophy')}</b>${body}</span></div>${top ? `<div class="gtops">${top}</div>` : ''}</div>`;
-}
-function gLinks(keys) {
-  const fr = FRS().list.length, [aOk, aTot] = armoryCount(), sh = shadowArmy().length, me = medalsEarned();
-  const bWon = new Set(Object.keys(S.bossLog || {}).map(mk => (+mk.slice(0, 4) * 12 + +mk.slice(5, 7) - 1) % BOSSES.length)).size;
-  const R = {
-    world: () => sBtn('go', T('Classement de la semaine', 'Weekly ranking'), {x: 'data-v="gleague"', ic: 'trophy', h: '#fb923c', sub: S.settings.lbOn ? T('Ta ligue cette semaine', 'Your league this week') : T('Affronte des gens de ton niveau', 'Face people at your level')}),
-    friends: () => sBtn('go', T('Amis et défis', 'Friends & challenges'), {x: 'data-v="friends"', ic: 'users', h: '#c6f135', sub: fr ? `${fr} ${T(fr > 1 ? 'amis' : 'ami', fr > 1 ? 'friends' : 'friend')}` : T('Ajoute tes chums', 'Add your buddies')}),
-    armory: () => sBtn('go', T('Armurerie', 'Armory'), {x: 'data-v="garmory"', ic: 'gem', h: '#a78bfa', sub: T('Titres, cadres, bannières, blasons, effets, thèmes', 'Titles, frames, banners, crests, effects, themes'), val: `${aOk} / ${aTot}`}),
-    medals: () => sBtn('go', T('Médailles', 'Medals'), {x: 'data-v="medals"', ic: 'medal', h: '#facc15', val: `${Object.keys(me.got).length} / ${me.defs.length}`}),
-    bestiary: () => sBtn('go', T('Bestiaire', 'Bestiary'), {x: 'data-v="bestiary"', ic: 'skull', h: '#f87171', val: `${bWon} / ${BOSSES.length}`}),
-    shadows: () => sBtn('go', T('Arsenal', 'Arsenal'), {x: 'data-v="shadows"', ic: 'swords', h: '#fb923c', val: `${sh}`}),
-    murank: () => sBtn('go', T('Rangs par muscle', 'Muscle ranks'), {x: 'data-v="murank"', ic: 'arm', h: '#4ade80', sub: T('Tes points forts et faibles', 'Your strong and weak points')})
-  };
-  return keys.map(k => R[k]()).join('');
-}
 function vGuild() {
   if (!GAME()) { setRoot('train'); return vTrain(); }
   if (!S.history.length) return `<div class="empty">${T('Ta première séance t\'inscrit à la Guilde : niveau, rang, quêtes et boss commencent ici.', 'Your first workout signs you up to the Guild: level, rank, quests and bosses start here.')}<br><button class="btn primary sm" data-tab="train" style="margin-top:12px">${T('Démarrer une séance', 'Start a workout')}</button></div>`;
   gPrep(); setTimeout(evAnnounce, 0); setTimeout(() => { gldSync(); revealCheck(); }, 500);
-  const gt = ['raid', 'rank', 'coll'].includes(S.settings.gTab) ? S.settings.gTab : 'raid'; // l'ancien onglet « Aujourd'hui » est fusionné dans Raid
-  const tabs = [['raid', T('Raid', 'Raid')], ['rank', T('Classement', 'Ranking')], ['coll', T('Collection', 'Collection')]];
-  const bar = `<div class="seg gseg">${tabs.map(([k, l]) => `<button class="${gt === k ? 'on' : ''}" data-act="gtab" data-k="${k}">${l}</button>`).join('')}</div>`;
-  const body = {
-    raid: () => `${moonBanner()}${gHeroSum()}${rogueSum()}${gQuestSum()}`, /* 12.50.0 : Barnabé (étal du Village), Monument de guilde et compagnon (Refuge) vivent dans leurs lieux */
-    rank: () => rkUnified(),
-    coll: () => `<div class="gherocard">${heroCard()}</div><div class="small muted" style="margin:12px 2px 6px;font-weight:700;letter-spacing:.5px">${T('ÉQUIPEMENT', 'GEAR')}</div><div class="sgrp gl gcoll">${gLinks(['armory', 'shadows'])}</div><div class="small muted" style="margin:12px 2px 6px;font-weight:700;letter-spacing:.5px">${T('TROPHÉES', 'TROPHIES')}</div><div class="sgrp gl gcoll">${gLinks(['medals', 'bestiary'])}</div>`
-  };
-  return bar + `<div class="gtabbody">${body[gt]()}</div>`;
+  /* 12.127.0 : l'Aventure ne garde que le Donjon (run en cours, Clés) et les coffres pas encore ouverts ; le reste vit dans les bâtiments :
+     Maison (Miroir = statut et classe, Mur des trophées = trophées, médailles, bestiaire, collection), Monument (quêtes, raid, guilde, classements) */
+  let moon = ''; try { moon = moonBanner(); } catch (e) {}
+  return `${moon}${rogueSum()}${gChestSum()}<p class="small muted gadvnote">${ic('home', 14)} ${T('Ton héros, tes trophées et ta collection sont à la Maison ; les quêtes, le raid, la guilde et les classements, au Monument.', 'Your hero, trophies and collection are in the House; quests, the raid, the guild and rankings are in the Monument.')}</p>`;
+}
+/* 12.127.0 : les coffres pas encore ouverts, dans l'Aventure */
+function gChestSum() {
+  const pend = chestsPending();
+  const body = pend.length ? `<div class="row" style="gap:12px;align-items:center">${chestSvg(CHR[pend[0].rar] ? pend[0].rar : 0, 40)}<span class="gsx" style="flex:1"><b class="gbn">${pend.length > 1 ? T(`${pend.length} coffres à ouvrir`, `${pend.length} chests to open`) : T('1 coffre à ouvrir', '1 chest to open')}</b><small class="muted">${T('Gagnés pendant tes séances', 'Earned during your workouts')}</small></span></div><button class="btn primary block chbtn" style="--cc:${CHR[pend[0].rar][2]};margin-top:10px" data-act="chest-open" data-id="${pend[0].id}">${ic('package', 16)} ${T('Ouvrir', 'Open')}</button>`
+    : `<p class="small muted" style="margin:0">${T('Aucun coffre à ouvrir. Tes séances en rapportent.', 'No chest to open. Your workouts earn them.')}</p>`;
+  return `<div class="card sysw gwin gsum2 gchests"><div class="ghd"><span class="sysh gsh">[ ${T('COFFRES', 'CHESTS')} ]</span></div>${body}</div>`;
 }
 /* Pages de détail : les sections complètes, une à la fois */
 function vGHero() { gPrep(); return statusCard(); }
-function vGQuests() { useMark('dg'); gPrep(); return `${chestPendBtn()}<div class="card sysw gwin">${dgLine(true)}</div>${eventCard()}<div class="card sysw gwin" data-gid="today">${questCard('inner')}</div>${(() => { const gq = typeof gameQuest === 'function' ? gameQuest() : null; if (!gq) return ''; return `<div class="card sysw gwin" data-gid="gq"><div class="sysh">[ ${T('QUÊTE DE JEU DU JOUR', 'DAILY GAME QUEST')} ]</div><p style="margin:8px 0 4px"><b>${esc(gq.text)}</b></p><div class="small muted">${gq.done ? T('Accomplie', 'Complete') : `${gq.cur} / ${gq.goal}`} · +${GQ_GOLD} ${T('Or', 'Gold')} · ${T('2 éclats, 2 bois, 2 herbes', '2 shards, 2 wood, 2 herbs')}</div>${gq.done ? '' : `<button class="btn sm" style="margin-top:8px" data-act="${gq.id === 'raid' ? 'go' : 'rogue'}"${gq.id === 'raid' ? ' data-v="graid"' : ''}>${gq.id === 'raid' ? T('Aller au raid', 'Go to the raid') : T('Ouvrir le Donjon', 'Open the Dungeon')}</button>`}</div>`; })()}`; }
+function vGQuests() { useMark('dg'); gPrep();
+  /* 12.127.0 : Tableau des quêtes du Monument, en 3 onglets : Jour (quête du jour, quête de jeu), Semaine (défi des salles, événement), Mois (épreuve) */
+  const qt = ['d', 'w', 'm'].includes(S.settings.qTab) ? S.settings.qTab : 'd';
+  const bar = `<div class="seg gseg">${[['d', T('Jour', 'Day')], ['w', T('Semaine', 'Week')], ['m', T('Mois', 'Month')]].map(([k, l]) => `<button class="${qt === k ? 'on' : ''}" data-act="q-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const gqH = () => { const gq = typeof gameQuest === 'function' ? gameQuest() : null; if (!gq) return ''; return `<div class="card sysw gwin" data-gid="gq"><div class="sysh">[ ${T('QUÊTE DE JEU DU JOUR', 'DAILY GAME QUEST')} ]</div><p style="margin:8px 0 4px"><b>${esc(gq.text)}</b></p><div class="small muted">${gq.done ? T('Accomplie', 'Complete') : `${gq.cur} / ${gq.goal}`} · +${GQ_GOLD} ${T('Or', 'Gold')} · ${T('2 éclats, 2 bois, 2 herbes', '2 shards, 2 wood, 2 herbs')}</div>${gq.done ? '' : `<button class="btn sm" style="margin-top:8px" data-act="${gq.id === 'raid' ? 'go' : 'rogue'}"${gq.id === 'raid' ? ' data-v="graid"' : ''}>${gq.id === 'raid' ? T('Aller au raid', 'Go to the raid') : T('Ouvrir le Donjon', 'Open the Dungeon')}</button>`}</div>`; };
+  const body = qt === 'w' ? `<div class="card sysw gwin">${dgLine(true)}</div>${eventCard()}`
+    : qt === 'm' ? `<div class="card sysw gwin" data-gid="boss">${bossRow() || `<p class="small muted" style="margin:0">${T('Pas d’épreuve ce mois-ci.', 'No trial this month.')}</p>`}</div><button class="btn block" data-act="gox" data-v="trophies" data-k="best">${ic('skull', 16)} ${T('Bestiaire (Mur des trophées)', 'Bestiary (Trophy wall)')}</button>`
+    : `<div class="card sysw gwin" data-gid="today">${questCard('day')}</div>${gqH()}`;
+  return bar + body; }
 function vGRaid() { useMark('raid');
   gPrep(); setTimeout(() => { gldSync(); }, 500);
   const r = raidCard();
@@ -1141,7 +1061,7 @@ function guildStrip() {
   const q = dailyQuest(), dg = weekDungeon(), bo = monthBoss(), ev = evNow(), hu = hunter();
   const pc = (a, b) => Math.min(100, Math.round(a / Math.max(1, b) * 100));
   const chip = (ic, label, pct, done, g) => `<span class="qchip ${done ? 'ok' : ''}" data-gsec="${g}"><span class="qci">${ic}</span><span>${label}</span><i><b style="width:${done ? 100 : pct}%"></b></i></span>`;
-  return `<div class="card sysw qcard qmin gstrip" data-tab="guild" role="button"><div class="gshead" data-gsec="status"><span class="sysh" style="margin:0">[ ${T('GUILDE', 'GUILD')} ]</span><span class="small muted gslv">${T('Niv.', 'Lv.')} ${hu.lvl} ›</span></div>
+  return `<div class="card sysw qcard qmin gstrip" data-act="go" data-v="gquests" role="button"><div class="gshead" data-gsec="status"><span class="sysh" style="margin:0">[ ${T('GUILDE', 'GUILD')} ]</span><span class="small muted gslv">${T('Niv.', 'Lv.')} ${hu.lvl} ›</span></div>
     <div class="qchips">${q.rest ? chip(qIc('moon'), T('Repos', 'Rest'), 100, true, 'q') : chip(q.ic, T('Quête', 'Quest'), pc(q.cur, q.goal), q.done, 'q')}${chip(chestSvg(2, 18), T(`Défi ${Math.min(dg.cur, dg.goal)}/${dg.goal}`, `Challenge ${Math.min(dg.cur, dg.goal)}/${dg.goal}`), pc(dg.cur, dg.goal), dg.done, 'd')}${bo ? chip(qIc('skull'), T('Épreuve', 'Trial'), pc(bo.cur - bo.from * .85, bo.target - bo.from * .85), bo.done, 'b') : ''}</div>
     ${ev ? `<div class="small" style="margin-top:8px;color:#f5c542">🎪 ${esc(T(ev.n[0], ev.n[1]))} ${T('en cours', 'live')}</div>` : questPenalty() && !q.rest ? `<div class="small" style="margin-top:8px;color:var(--warm)">⚠️ ${qfMsg()}</div>` : ''}</div>`;
 }

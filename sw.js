@@ -1,8 +1,9 @@
-const CACHE = 'carnet-muscu-v13';
-const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './exos.js', './runelift-config.js', './runelift-v2.js', './village.js', './gear.js', './interiors.js', './grimoire.js', './guild.js', './raid-talents.js', './raid-familiars.js', './raid-tactics.js', './raid-engine.js', './raid-beta.js', './raid-dice.js', './rogue-sfx.js', './rogue-music.js', './rogue-ui.js', './arena-engine.js', './arena-ui.js', './icon-192.png', './icon-512.png']; /* 10.5.26 : les consignes (une seule langue) et l'historique des nouveautés se chargent après l'ouverture, puis restent hors ligne */
+const CACHE = 'carnet-muscu-v14'; /* 12.127.0 : nouveau nom = anciennes images (renommées ou retirées) effacées une fois */
+const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './exos.js', './runelift-config.js', './runelift-v2.js', './village.js', './gear.js', './interiors.js', './grimoire.js', './guild.js', './i18n-en.js', './food.js', './coach.js', './raid-talents.js', './raid-familiars.js', './raid-dice.js', './rogue-sfx.js', './rogue-music.js', './rogue-ui.js', './arena-engine.js', './arena-ui.js', './icon-192.png', './icon-512.png']; /* 10.5.26 : les consignes (une seule langue) et l'historique des nouveautés se chargent après l'ouverture, puis restent hors ligne */
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(path => new Request(path, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'carnet-remind' && k !== 'carnet-img').map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'carnet-remind' && k !== 'carnet-img').map(k => caches.delete(k))))
+    .then(() => caches.open('carnet-img')).then(c => c.keys().then(rs => Promise.all(rs.map(rq => c.match(rq).then(r => { if (r && r.type === 'opaque') return c.delete(rq); }))))).catch(() => {})); /* 12.127.0 : anciennes réponses opaques retirées */
   self.clients.claim();
 });
 // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne
@@ -24,7 +25,8 @@ self.addEventListener('fetch', e => {
   if (u.origin === location.origin && /\.(mp3|ogg|m4a)$/i.test(u.pathname)) return;
   // Images des exercices : elles ne changent jamais, donc cache d'abord (plus rapide, pas de mauvaise image qui clignote)
   if (/raw\.githubusercontent\.com$/.test(u.hostname) && /\/images\//.test(u.pathname)) {
-    e.respondWith(caches.open('carnet-img').then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }))));
+    /* 12.127.0 : demandée en CORS (GitHub l'autorise) pour ne garder que de vraies réponses : une réponse opaque compte ~7 Mo dans le quota du téléphone */
+    e.respondWith(caches.open('carnet-img').then(c => c.match(e.request).then(hit => hit || fetch(new Request(e.request.url, {mode: 'cors', credentials: 'omit'})).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => fetch(e.request)))));
     return;
   }
   // Images de l'appli (coffres, boss, bannières, armes…) : la copie en cache s'affiche tout de suite, la nouvelle se télécharge en arrière-plan.

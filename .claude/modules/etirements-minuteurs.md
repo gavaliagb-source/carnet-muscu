@@ -1,5 +1,8 @@
 # Étirements, minuteurs d'intervalles, chronomètre
 
+## 12.127.0 : audit du 15 décembre
+- `actGain` ne renvoie plus rien : les récompenses de jeu des étirements et méditations ne s'affichent que dans le bilan (choix du propriétaire).
+
 ## Fichiers clés
 - `index.html` « Étirements et mobilité (minuteur guidé) » : routines d'étirement, éditeur, lecteur guidé.
 - `index.html` « Routine écrite par une IA (Markdown ou texte libre…) » : import d'une routine d'étirement collée.

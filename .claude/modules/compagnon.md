@@ -1,5 +1,8 @@
 # Compagnon / familier (buddy)
 
+## 12.127.0 : audit du 15 décembre
+- Dossier `comp/` (ancien art) supprimé ; `compPic` sans repli `comp/`, `compSrc` renvoie l'image fixe ; humeur triste = icône goutte.
+
 ## Fichiers clés
 - `index.html` « Compagnon : un œuf, puis la créature que TU choisis » : espèces `COMP`, état `compSt()`, `compOn()`.
 - `index.html` « Lien avec le compagnon (cœurs) » : 10 cœurs par jour au plus, jamais de baisse.

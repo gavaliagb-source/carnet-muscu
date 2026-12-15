@@ -1,5 +1,11 @@
 # Infra, tests, site vitrine
 
+## 12.127.0 : audit du 15 décembre
+- Publication automatique des règles : `.github/workflows/rules.yml` + `firebase.json` (secret `FIREBASE_SA`, compte de service : Administrateur Firebase Rules, Consommateur Service Usage, Lecteur Firebase). Sans secret : avertissement, rien de publié.
+- Nouveaux fichiers `i18n-en.js`, `food.js`, `coach.js` (dans `<script src>` avant le grand script, `FILES` de `sw.js`, `scripts/check_syntax.py`). Fichiers de l'ancien raid retirés.
+- Test statique `tests/firestore-rules.test.js` (pas d'émulateur Firestore ici : `storage.googleapis.com` est bloqué ; la publication GitHub compile les règles).
+- `sw.js` : cache `carnet-muscu-v14` (anciennes images effacées une fois), images d'exercice demandées en CORS, réponses opaques retirées de `carnet-img`.
+
 ## Fichiers clés
 - `runelift-config.js` : `APP_VERSION`, `APP_DISPLAY_VERSION`, vitesses du donjon, version des règles de raid.
 - `village.js` + `assets/village/` : écran du Village (`tests/village.test.js`, `tests/village-browser.js`).

@@ -1,5 +1,8 @@
 # Jeu hebdomadaire et lore (dans index.html)
 
+## 12.127.0 : audit du 15 décembre
+- Quêtes = Tableau des quêtes du Monument (vue `gquests`, onglets Jour / Semaine / Mois, `S.settings.qTab`, action `q-tab`) : Jour = `questCard('day')` + quête de jeu ; Semaine = `dgLine(true)` + `eventCard()` ; Mois = `bossRow()` + lien vers le Bestiaire. La carte Guilde (`guildStrip`) est dans l'onglet Jour d'Entraînement et ouvre ce tableau. `gQuestSum` retiré.
+
 À ne pas confondre avec le donjon roguelite (`donjon-roguelite.md`) : ici, tout se joue avec les vraies séances.
 
 ## Fichiers clés

@@ -66,7 +66,8 @@ async function main() {
       { const dy = await page.evaluate(() => { setRoot('day'); render(); const r = document.querySelector('#app .dyrow'); const t = r ? r.textContent : ''; setRoot('train'); render(); return t; });
         assert.match(dy, /Musculation\s*(Push|Pull|Jambes) A[\s\S]*Fait/, 'la séance du jour est dans Jour'); }
       assert.ok(home.qa, 'Séance IA et Séance vide côte à côte'); assert.ok(home.newBtn && home.more); assert.equal(home.oldBtns, 0);
-      assert.ok(home.guild);
+      assert.ok(!home.guild, '12.127.0 : la carte Guilde est dans l’onglet Jour, plus dans Muscu');
+      assert.ok(await page.evaluate(() => { setRoot('day'); render(); const ok = !!document.querySelector('#app .gstrip .qchips'); setRoot('train'); render(); return ok; }), 'carte Guilde dans Jour');
       assert.deepEqual(home.rc.map(r => r.n), ['6 exos', '5 exos', '6 exos']);
       for (const r of home.rc) { assert.ok(r.h <= r.lh * 2 + 2, 'aperçu sur 2 lignes au plus'); assert.ok(r.go && r.m); }
       assert.doesNotMatch(home.h1, SERIF);
