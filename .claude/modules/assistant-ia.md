@@ -42,3 +42,10 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - `coachAsk(q, p)` ouvre une discussion sur une question ; `coachTopic(k)` pour les sujets de `COACH_TOPICS` ; `aiSend(demande, {q})` pour les menus.
 - Réponse avec routines : `coachSplit` cache le format brut et montre une carte ; l'application passe par `openPaste` (aperçu, Appliquer).
 - `gemAsk` accepte `hist` (`[{role, text}]`) et `sys`.
+
+## Coach IA, la centrale (12.116.0)
+- Onglet du bas `coach` (racine, `coachShow()` = `setRoot('coach')`). Les autres entrées IA (journal, routines, étirements, vidéo) restent pour les questions précises.
+- Ajouter un pouvoir au coach = 1) décrire le bloc dans `coachSys()` (fr et en), 2) une carte dans `coachCard`, 3) l'application dans `coachDo`, toujours par un chemin existant et après confirmation.
+- Blocs : `<<<ROUTINE`, `<<<ETIREMENT`, `<<<REPAS` (ligne `REPAS: repas`), `<<<RECETTE`, `<<<CARDIO` (`- type | time|dist | valeur`, `- xN` puis `-- …`), `<<<HORAIRE` (7 lignes `jour | routine|repos`) ; `VIDEO` = réponse à un lien YouTube.
+- Mémoire : `localStorage` `rl-coach` (dernière discussion, 40 messages, sans les photos) ; `m.done[j]` = carte déjà appliquée.
+- Sujets à toucher : `COACH_TOPICS` (`ask` = question de précision locale, sans appel).
