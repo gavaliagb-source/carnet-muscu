@@ -69,7 +69,7 @@ async function main() {
       /* Menu d'un exercice */
       await page.evaluate(() => openExMenu(0));
       const m = await page.evaluate(() => ({sec: [...document.querySelectorAll('#exmenu .msect')].map(x => x.textContent), tiles: [...document.querySelectorAll('#exmenu .xmt')].map(x => x.dataset.act), x: !!document.querySelector('#exmenu .fsx'), foot: [...document.querySelectorAll('#exmenu .xmfoot .btn')].map(x => x.dataset.act), side: !!document.querySelector('#exmenu .xmset [data-act^="side"], #exmenu .xmset .seg')}));
-      assert.deepEqual(m.sec, ['Actions', 'Réglages']); assert.deepEqual(m.tiles, ['exo', 'ex-replace', 'wo-reorder', 'wo-ss-pick', 'warm-auto-m', 'plates', 'conv']);
+      assert.deepEqual(m.sec, ['Actions', 'Réglages']); assert.deepEqual(m.tiles, ['exo', 'ex-replace', 'ex-hurt', 'wo-reorder', 'wo-ss-pick', 'warm-auto-m', 'plates', 'conv']);
       assert.ok(m.x && m.side); assert.deepEqual(m.foot, ['ex-del', 'close']);
       assert.deepEqual(await offscreen(page, '#exmenu .xmt'), []);
       const rows = await page.evaluate(() => [...document.querySelectorAll('#exmenu .xmrow > summary')].map(x => [x.querySelector('.xml').textContent.trim(), x.querySelector('.xmv').textContent.trim()]));
