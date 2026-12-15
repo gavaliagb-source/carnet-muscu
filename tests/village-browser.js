@@ -226,7 +226,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
 
     /* 4. Les 7 intérieurs */
     await page.evaluate(() => { Object.assign(S.village, {house: 2, forge: 4, alchemy: 3, runes: 3, sanctuary: 3, refuge: 3, monument: 3}); closeAll(); render(); });
-    const want = {house: /Équipement actif.*Builds.*Stockage/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Recettes.*Potion de soin du Donjon/s,
+    const want = {house: /Équipement actif.*Builds.*Matériaux et objets spéciaux/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Recettes.*Potion de soin du Donjon/s,
       runes: /Gemmes.*Gemme de critique.*Gemme de saignement.*Gemme de brûlure.*Gemme de vampirisme/s, sanctuary: /Pierres d’âme.*Bénédictions.*Bénédiction de la Forge/s,
       refuge: /Tes familiers.*Kiwi.*Niveau \d+\/\d+ · (bébé|jeune|adulte|doré).*Autel d’éveil/s, monument: /Raid de la semaine.*(Partir en expédition|se joue en guilde)/s}; /* 12.55.0 : expédition, guildes seulement */
     for (const [id, re] of Object.entries(want)) {
@@ -430,6 +430,45 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     }
     assert.deepEqual(en.errors, []);
     console.log('Village : carte 9:16, niveaux 0 à 5, construction animée, prérequis, 7 intérieurs (achat, amélioration, recyclage, builds, Runes, potions, bénédiction, familier, guilde), plafond de la Forge, anglais');
+    /* 12.123.0 : Coffre de la Maison : tout l'inventaire, cadenas, vente en lot, destruction en lot, potions et Gemmes vendues */
+    for (const size of [{width: 390, height: 844}, {width: 752, height: 835}]) {
+      const c = await page0(browser, {house: 1, forge: 2}); const P = c.page; await P.setViewportSize(size);
+      await P.evaluate(() => { S.history.length = 3; const w = {}, a = {}, r = {}; ['heavy', 'daggers', 'spear', 'bow', 'staff', 'shield'].forEach((t, i) => { w['w' + i] = RuneliftV2.rollItem(Math.random, {slot: 'weapon', type: t, il: 10 + i, weights: [i < 2 ? 1 : 0, 0, i > 1 && i < 5 ? 1 : 0, 0, i === 5 ? 1 : 0]}); });
+        ['cuir'].forEach((k, i) => { a['a' + i] = {k, r: i, il: 8, lv: 0}; a.a9 = {k, r: 1, il: 12, lv: 2}; }); r.r0 = RuneliftV2.rollItem(Math.random, {slot: 'ring', il: 9, weights: [1, 0, 0, 0, 0]}); r.r1 = RuneliftV2.rollItem(Math.random, {slot: 'ring', il: 9, weights: [0, 0, 1, 0, 0]});
+        const I = invSt(); I.weapons = w; I.armors = a; I.rings = r; I.equipped = {weapon: 'w0', armor: '', ring: ''}; I.presets = {p1: {w: '', a: 'a9', r: ''}}; I.rune_crit = 3; I.rune_burn_3 = 1; I.incense = 2; I.dsoin = 1; S.pots = {luck: 4, big: 1}; S.forceN = 1; save(); });
+      await st(P, 'house', 'storage');
+      const tiles = () => P.evaluate(() => [...document.querySelectorAll('#cfbox .cfi')].map(x => x.dataset.k));
+      let L = await tiles();
+      for (const k of ['g:w0', 'g:w5', 'g:a0', 'g:r1', 'p:luck', 'p:force', 'p:incense', 'p:dsoin', 'r:crit', 'r:burn_3', 'm:ore', 'm:herb']) assert.ok(L.includes(k), k);
+      assert.ok(await P.evaluate(() => { const s = document.querySelector('#vlst'); return s.scrollWidth <= s.clientWidth; }), 'rien ne dépasse');
+      if (process.env.SHOT2) await P.screenshot({path: `${process.env.SHOT2}${size.width}-a.png`});
+      /* cadenas depuis la fiche */
+      await P.locator('#cfbox [data-k="g:w1"]').click(); await P.locator('#gearit [data-act="gr-lock"]').click();
+      assert.deepEqual(await P.evaluate(() => [S.inv.weapons.w1.lk, document.querySelectorAll('#gearit [data-act="gr-sell"], #gearit [data-act="gr-recy"]').length]), [1, 0]);
+      if (process.env.SHOT2) await P.screenshot({path: `${process.env.SHOT2}${size.width}-b.png`});
+      await P.locator('#gearit [data-act="close"]').click();
+      /* choisir : porté, verrouillé et build refusés */
+      await P.locator('[data-act="gr-cfpick"]').click();
+      for (const k of ['g:w0', 'g:w1', 'g:a9']) await P.locator(`#cfbox [data-k="${k}"]`).click();
+      assert.equal(await P.locator('#cfbox .cfi.on').count(), 0);
+      await P.locator('[data-act="gr-cfcom"]').click(); assert.deepEqual(await P.evaluate(() => [...document.querySelectorAll('#cfbox .cfi.on')].map(x => x.dataset.k).sort()), ['g:a0', 'g:r0']);
+      await P.locator('#cfbox [data-k="p:luck"]').click(); await P.locator('#cfbox [data-k="r:crit"]').click();
+      if (process.env.SHOT2) { await P.waitForTimeout(300); await P.screenshot({path: `${process.env.SHOT2}${size.width}-c.png`}); }
+      const want = await P.evaluate(() => goldN() + RuneliftV2.sellValue(S.inv.armors.a0) + RuneliftV2.sellValue(S.inv.rings.r0) + 4 * RuneliftV2.POT_SELL.luck + 3 * RuneliftV2.GEM_SELL[0]);
+      await P.locator('[data-act="gr-cfsell"]').click(); await P.locator('[data-askc="1"]').click(); await P.waitForFunction(g => goldN() === g, want);
+      assert.deepEqual(await P.evaluate(() => [S.inv.armors.a0, S.inv.rings.r0, potN('luck'), S.inv.rune_crit, !!S.inv.armors.a9, !!S.inv.weapons.w1, document.querySelectorAll('.cfft').length]), [undefined, undefined, 0, 0, true, true, 0]);
+      /* détruire en lot contre des matériaux */
+      const m0 = await P.evaluate(() => S.mats.ore + S.mats.wood + S.mats.herb);
+      await P.locator('[data-act="gr-cfpick"]').click(); await P.locator('#cfbox [data-k="g:w2"]').click(); await P.locator('#cfbox [data-k="g:r1"]').click();
+      await P.locator('[data-act="gr-cfrecy"]').click(); await P.locator('[data-askc="1"]').click(); await P.waitForFunction(() => !S.inv.weapons.w2 && !S.inv.rings.r1);
+      assert.ok(await P.evaluate(() => S.mats.ore + S.mats.wood + S.mats.herb) > m0);
+      /* potion : utiliser, vendre ; la fiche se ferme quand il n'y en a plus */
+      await P.locator('#cfbox [data-k="p:incense"]').click(); await P.locator('#gearcf [data-act="inv-use"]').click(); assert.equal(await P.evaluate(() => invN('incense')), 1);
+      await P.locator('#gearcf [data-act="gr-cfs1"]').click(); await P.locator('[data-askc="1"]').click(); await P.waitForFunction(() => invN('incense') === 0 && !document.getElementById('gearcf'));
+      assert.ok(!(await tiles()).includes('p:incense'));
+      await P.locator('#cfbox [data-k="m:ore"]').click(); await P.waitForFunction(() => document.querySelectorAll('.modal').length === 2);
+      assert.deepEqual(c.errors, []); await P.close();
+    }
     /* 12.122.0 : téléphone pliant ouvert : carte sur toute la largeur, départ en bas, défilement jusqu'au Monument, position gardée après un rendu ; replié : carte fixe */
     {
       const f = await page0(browser, {house: 1, forge: 1}); const P = f.page;

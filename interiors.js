@@ -20,7 +20,7 @@ const Interiors = (() => {
       ['journal', 'book', ['Grimoire du héros', 'Hero grimoire'], ['Tes attributs et les points à placer', 'Your attributes and points to spend'], 0, () => { closeAll(); Grimoire.open('attr'); }],
       ['gear', 'user', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
       ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],
-      ['storage', 'store', ['Coffre', 'Chest'], ['Matériaux, potions et objets du sac', 'Materials, potions and bag items'], 1],
+      ['storage', 'store', ['Coffre', 'Chest'], ['Tout ce que tu as : équipement, potions, Gemmes, matériaux. Vendre et détruire', 'Everything you own: gear, potions, Gems, materials. Sell and destroy'], 1],
       ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Les trophées de tes records', 'Your record trophies'], 1, () => { closeAll(); go('shadows'); }]
     ],
     forge: [

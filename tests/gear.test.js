@@ -270,3 +270,20 @@ test('Phase 3.7 : arbre de talents de combat (1 point tous les 5 niveaux) et 24 
   /* Somme bornée et branchement au moteur (esquive des talents seulement avec une charge qui permet d'esquiver) */
   assert.deepEqual(V2.addFx({roll1: 2, first: 1}, {roll1: 1, first: 1, dodge: .5}), {roll1: 2, first: 1, dodge: .2});
 });
+
+test('Coffre (12.123.0) : revendre rapporte toujours moins que le plus bas prix d’achat, et le cadenas protège un objet', () => {
+  const brew = Object.fromEntries(V2.RECIPES.map(r => [r.id, V2.recipeCost(r, 5).gold]));
+  /* prix de Barnabé (SHOP_P), au plus bas : −25 % (offre) puis −15 % (titre secret) */
+  const shop = {force: 70, luck: 60, garde: 90, big: 150, incense: 90, echo: 110, sleeper: 140, scroll: 80};
+  for (const [k, v] of Object.entries(V2.POT_SELL)) {
+    assert.ok(brew[k] || shop[k], k);
+    if (brew[k]) assert.ok(v < brew[k], k + ' Alchimiste');
+    if (shop[k]) assert.ok(v < shop[k] * .75 * .85 - 5, k + ' Barnabé');
+  }
+  const cut = Math.min(...Object.keys(V2.RUNES).map(k => V2.runeCost(k, 5).gold));
+  assert.ok(V2.GEM_SELL[0] < cut && V2.GEM_SELL[2] < cut * 3);
+  for (const r of [0, 2, 3]) { assert.ok(V2.GEM_SELL[r] < V2.GEM_PRICE[r]); assert.ok(V2.GEM_SELL[V2.nextGem(r)] < V2.GEM_FUSE_N * V2.GEM_SELL[r] + V2.fuseCost(r).gold, 'fusion ' + r); }
+  const s = {inv: {weapons: {}, armors: {a: {k: 'cuir', r: 1, il: 3, lv: 0, lk: 1}}, rings: {}, equipped: {}, presets: {}}};
+  assert.equal(V2.removeItem(s, 'a'), false); assert.ok(s.inv.armors.a);
+  delete s.inv.armors.a.lk; assert.equal(V2.removeItem(s, 'a'), true);
+});

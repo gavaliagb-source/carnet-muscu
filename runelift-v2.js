@@ -671,6 +671,8 @@
   const dropIl = (rng, heroLevel) => Math.max(1, Math.min(IL_MAX, int(heroLevel) + Math.floor(rng() * 5) - 2));
   /* Revente (Or) et recyclage (matériaux, selon le type ; + part des éclats d'amélioration) */
   const sellValue = it => Math.round(12 * RAR[Math.min(4, int(it.r))].m ** 2 * (1 + int(it.il) / 15) * (1 + .1 * int(it.lv)));
+  /* 12.123.0 : revente au Coffre, toujours sous le plus bas prix d'achat (Alchimiste niv. 5, Barnabé en promo, taille, vitrine, fusion) : racheter pour revendre fait perdre de l'Or */
+  const POT_SELL = {dsoin: 8, luck: 10, garde: 20, force: 15, incense: 15, scroll: 18, soil: 25, echo: 25, big: 30, sleeper: 30}, GEM_SELL = {0: 25, 2: 60, 3: 130, 4: 260};
   function recycleMats(it, rate) {
     if (!rate) return {};
     const sl = slotOf(it), m = RAR[Math.min(4, int(it.r))].m, base = 8 * m * (1 + int(it.il) / 30);
@@ -746,6 +748,7 @@
     const I = obj(s.inv) ? s.inv : {}, E = obj(I.equipped) ? I.equipped : {};
     if (Object.values(E).includes(id)) return false;
     for (const bag of ['weapons', 'armors', 'rings']) if (obj(I[bag]) && obj(I[bag][id]) && (bag !== 'weapons' || I[bag][id].t)) {
+      if (I[bag][id].lk) return false; /* 12.123.0 : objet verrouillé (cadenas du Coffre) */
       delete I[bag][id];
       for (const P of Object.values(obj(I.presets) ? I.presets : {})) if (obj(P)) for (const k of ['w', 'a', 'r']) if (P[k] === id) P[k] = '';
       return true;
@@ -822,7 +825,7 @@
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
     gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
-    sellValue, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
+    sellValue, POT_SELL, GEM_SELL, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf, FAM_CAP, EVOLVE_COST, evolveCheck, famEvolve, FAM_POW, FAM_FXM, FAM_SKILL, famStageOf, famSkill, famCombat,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};
 });

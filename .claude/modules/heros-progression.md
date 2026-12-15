@@ -25,6 +25,7 @@
 - Musculation, Cardio, Étirements, Méditation : `actGrant()` donne matériaux et XP du familier ; Étirements et Méditation donnent aussi 30 XP et 5 Or (2 par jour chacun, 2 min au moins).
 - Raid : classe, talents (`raid-talents.js`), arme et attributs fixent les dégâts.
 - Donjon roguelite : `sheet()` lit niveau, attributs, arme, classe.
+- Coffre de la Maison (12.123.0) : `Gear.chest` (grille `#cfbox`, actions `gr-cf…`), cadenas `it.lk`, revente `RuneliftV2.sellValue`, `POT_SELL`, `GEM_SELL` ; `Gear.stackRe` appelé par `potRe`.
 - Économie : achats et coffres donnent armes et cosmétiques.
 
 ## Tests

@@ -92,7 +92,8 @@ const Village = (() => {
     wood: ['Surtout le cardio ; un peu par les autres activités, les coffres et le Donjon. Pour construire.', 'Mostly cardio; a little from other activities, chests and the Dungeon. For building.'],
     herb: ['Surtout les étirements et la méditation ; un peu par les autres activités, les coffres et le Donjon. Pour les potions et les bénédictions.', 'Mostly stretching and meditation; a little from other activities, chests and the Dungeon. For potions and blessings.'],
     soulStone: ['Butin du raid de guilde. Pour replacer tes points au Sanctuaire et éveiller un familier.', 'Guild raid loot. To respec at the Sanctuary and awaken a familiar.'],
-    raidCore: ['Un par boss de raid vaincu. Pour les derniers niveaux du Monument et la fabrication Épique.', 'One per raid boss defeated. For the last Monument levels and Epic crafting.']
+    raidCore: ['Un par boss de raid vaincu. Pour les derniers niveaux du Monument et la fabrication Épique.', 'One per raid boss defeated. For the last Monument levels and Epic crafting.'],
+    bossEss: ['Gagnée en battant le Boss d’une run du Donjon. Pour forger un Légendaire garanti.', 'Earned by beating the Boss of a Dungeon run. To forge a guaranteed Legendary.']
   };
   function resInfo(k) {
     if (!RES_HOW[k]) return;
@@ -422,13 +423,11 @@ const Village = (() => {
       const sum = p ? [Gear.nameOfId(p.w), Gear.nameOfId(p.a), Gear.nameOfId(p.r), p.f && COMP[p.f] ? T(...COMP[p.f].n[0]) : ''].filter(Boolean).join(' · ') : '';
       return row(art('package', 36), T(`Build ${i + 1}`, `Build ${i + 1}`), sum ? esc(sum) : T('Vide', 'Empty'), `<span class="row" style="gap:6px"><button class="btn sm" data-act="vl-psave" data-i="${i + 1}">${T('Enregistrer', 'Save')}</button>${p ? `<button class="btn sm primary" data-act="vl-pload" data-i="${i + 1}">${T('Équiper', 'Equip')}</button>` : ''}</span>`);
     }).join('');
-    const mats = ['ore', 'wood', 'herb', 'soulStone', 'raidCore'].map(k => `<span class="vlr">${resIc(k, 15)}<b>${fmt(matN(k))}</b><small>${esc(resName(k))}</small></span>`).join('');
-    const bag = [...Object.keys(INV).filter(k => invN(k) > 0).map(k => `${T(INV[k].n[0], INV[k].n[1])} ×${invN(k)}`), ...POT_K.filter(k => potN(k) > 0).map(k => `${potName(k)} ×${potN(k)}`), ...(+S.forceN > 0 ? [`${T('Élixir de force', 'Strength elixir')} ×${S.forceN}`] : [])];
     const n = V2.itemsOf(S).length;
     return {gear: sec(T('Équipement actif', 'Active gear'), eqRow('weapon', T('Arme', 'Weapon'), 'sword') + eqRow('armor', T('Armure', 'Armour'), 'shield') + eqRow('ring', T('Anneau', 'Ring'), 'ring') + (fam ? row(art('paw'), T(`Familier : ${esc(fam)}`, `Familiar: ${esc(fam)}`), T('Il se choisit au Refuge.', 'Chosen at the Refuge.')) : '')
       + `<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T(`Tout l’équipement (${n}/${V2.BAG_MAX})`, `All gear (${n}/${V2.BAG_MAX})`)}</button>`, 'user')
       , builds: sec(T('Builds', 'Builds'), `<p class="small muted vlp0">${T('Un build garde ton arme, ton armure, ton anneau et ton familier pour les rééquiper d’un geste.', 'A build keeps your weapon, armour, ring and familiar so you can re-equip them in one tap.')}</p>${slots}`, 'package')
-      , storage: sec(T('Stockage', 'Storage'), `<div class="vlmats">${mats}</div><p class="small muted vlp0">${bag.length ? esc(bag.join(' · ')) : T('Ton sac est vide.', 'Your bag is empty.')}</p><button class="btn block" data-act="pot-bag">${ic('package', 16)} ${T('Ouvrir le sac', 'Open the bag')}</button>`, 'store')};
+      , storage: Gear.chest()}; /* 12.123.0 : tout l'inventaire en grille (gear.js) */
   }
   function runeLine() {
     const w = eqWeapon(), R = (w && w.runes) || [];
@@ -464,7 +463,7 @@ const Village = (() => {
       return row(gArt(it, 36), `${esc(Gear.name(it))} ${Gear.tag(it)}`, esc([Gear.typeLine(it), ...Gear.fxLines(it)].join(' · ')), sold ? `<span class="small muted">${T('Acheté', 'Bought')}</span>` : `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-buy" data-i="${i}" ${ok ? '' : 'disabled'}>${costTxt(price)}</button>`, true);
     }).join('');
     /* Recyclage */
-    const spare = Gear.items().filter(x => !Gear.isWorn(x.id));
+    const spare = Gear.items().filter(x => !Gear.isWorn(x.id) && !x.it.lk);
     const recy = F.recycle ? (spare.length ? spare.slice(0, 12).map(x => { const m = V2.recycleMats(x.it, F.recycle); return row(gArt(x.it, 36), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, T(`Rend ${costTxt(m)}`, `Gives back ${costTxt(m)}`), `<button class="btn sm" data-act="gr-recy" data-id="${esc(x.id)}">${T('Recycler', 'Recycle')}</button>`); }).join('') + (spare.length > 12 ? `<button class="btn block" style="margin-top:6px" data-act="gr-open">${T(`Voir les ${spare.length} objets`, `See all ${spare.length} items`)}</button>` : '')
       : `<p class="small muted vlp0">${T('Rien à recycler : l’équipement porté ne se recycle pas.', 'Nothing to recycle: worn gear can’t be recycled.')}</p>`) : `<p class="small muted vlp0">${T('Le recyclage s’ouvre au niveau 2 de la Forge.', 'Recycling opens at Forge level 2.')}</p>`;
     return {upgrade: sec(T('Améliorer', 'Upgrade'), `<p class="small muted vlp0">${T(`Chaque niveau coûte des éclats de forge et de l’Or. Ta Forge permet jusqu’à +${F.forgeCap}${F.forgeDisc ? ', 20 % moins cher' : ''}.`, `Each level costs forge shards and Gold. Your Forge allows up to +${F.forgeCap}${F.forgeDisc ? ', 20% cheaper' : ''}.`)}</p>${worn}<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T('Tout l’équipement', 'All gear')}</button>`, 'hammer')
@@ -887,5 +886,5 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, css, station, resBar, resSync, costRows, BUILD_FN, panel, img, pic, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, css, resIc, resInfo, station, resBar, resSync, costRows, BUILD_FN, panel, img, pic, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();
