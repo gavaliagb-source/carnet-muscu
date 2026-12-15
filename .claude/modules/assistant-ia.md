@@ -49,3 +49,9 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - Blocs : `<<<ROUTINE`, `<<<ETIREMENT`, `<<<REPAS` (ligne `REPAS: repas`), `<<<RECETTE`, `<<<CARDIO` (`- type | time|dist | valeur`, `- xN` puis `-- …`), `<<<HORAIRE` (7 lignes `jour | routine|repos`) ; `VIDEO` = réponse à un lien YouTube.
 - Mémoire : `localStorage` `rl-coach` (dernière discussion, 40 messages, sans les photos) ; `m.done[j]` = carte déjà appliquée.
 - Sujets à toucher : `COACH_TOPICS` (`ask` = question de précision locale, sans appel).
+
+## IA partagée (12.120.0)
+- `gemAsk(prompt, o)` : clé perso (`gemOwn`) si elle existe, sinon `gemShared` (aussi en relais quand la clé perso répond 429). `gemHas()` = clé perso ou demandes partagées restantes ; `gemKeyHas()` = clé perso seulement.
+- `gemShared` : Firebase AI Logic par le SDK modulaire (`GEM_SH_V`), App Check Fraud Defense (`GEM_SH_SITE`, clé publique). Chargé seulement à la première demande : ne jamais l'initialiser au démarrage (10 000 vérifications gratuites par mois).
+- Limite : `GEM_SH_MAX` par jour et par appareil (`rl-gemsh`). Modèles : `GEM_SH_MODELS` (à mettre à jour quand Google en retire un).
+- Tests : remplacer `gemShP` par `Promise.resolve({gen})` ; `tests/food-browser.js` marque l'IA partagée épuisée au départ pour garder les parcours « clé perso ».
