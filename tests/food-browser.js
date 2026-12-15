@@ -302,7 +302,7 @@ async function main() {
       gem.reply = 'Je lis ton étiquette.\n<<<ALIMENT\nBarre tendre | Val Nature | 1 barre | 35 | g | 140 | 3 | 22 | 5 | 2 | 8 | 95 | 1 | 0 | 80 | 20 | 1\n>>>';
       await page.fill('#coachtx', 'crée cet aliment'); await tap(page, '[data-act="coach-send"]');
       await page.waitForFunction(() => /Aliment à créer|Food to create/.test((document.querySelector('.cbox') || {}).textContent || ''));
-      await page.locator('.cbr [data-act="coach-do"]').last().click(); await page.waitForSelector('#fdman');
+      await page.locator('.cbr [data-act="coach-do"]').last().click(); await page.waitForSelector('#fdscan [data-act="fd-scan-skip"]'); await tap(page, '[data-act="fd-scan-skip"]'); await page.waitForSelector('#fdman');
       assert.deepEqual(await page.evaluate(() => ['fdmn', 'fdmb', 'fdmw', 'fdmk'].map(i => document.getElementById(i).value)), ['Barre tendre', 'Val Nature', '35', '140']);
       await page.evaluate(() => closeAll());
       assert.equal(await page.evaluate(() => coachLoad().msgs.length), 10, 'dernière discussion gardée sur l’appareil');
@@ -340,6 +340,26 @@ async function main() {
       await page.waitForSelector('#fdman');
       assert.equal(await page.evaluate(() => __fs.gets), 0); assert.equal(await page.locator('#fdmsh').count(), 0);
       await page.evaluate(() => { delete S.settings.fdOpt.share; closeAll(); });
+      /* 22b. 12.119 : créer un aliment commence par le code-barres ; existe déjà → ouvert ; sinon fiche avec le code ; partage = code + poids obligatoires */
+      await page.evaluate(() => { fbSignIn = async () => ({uid: 'u3'}); __fs.docs = {'0066600011122': {n: 'Yogourt grec', b: 'Laiterie', l: '1 pot', g: 100, u: 'g', per: {k: 60, p: 10, c: 4, f: 0}, by: 'u9', rp: []}}; Object.keys(fdShC).forEach(k => delete fdShC[k]); FD().mine = FD().mine.filter(x => x.code !== '0066600011122'); closeAll(); setRoot('food'); go('foodmine'); });
+      await tap(page, '[data-act="fd-make"]'); await page.waitForSelector('#fdscan [data-act="fd-scan-skip"]');
+      await page.fill('#fdcode', '0066600011122'); await tap(page, '[data-act="fd-code"]');
+      await page.waitForSelector('#fdport'); assert.match(await page.locator('#fdport').textContent(), /Yogourt grec/);
+      assert.equal(await page.evaluate(() => !!FD().mine.find(x => x.code === '0066600011122') && fdScanMk === null), true, 'produit existant gardé, rien à créer');
+      await page.evaluate(() => closeAll()); await tap(page, '[data-act="fd-make"]'); await page.waitForSelector('#fdscan');
+      await page.fill('#fdcode', '0066600099999'); await tap(page, '[data-act="fd-code"]'); await page.waitForSelector('#fdman');
+      assert.equal(await page.inputValue('#fdmcode'), '0066600099999'); assert.equal(await page.isChecked('#fdmsh'), true);
+      await page.fill('#fdmn', 'Barre maison'); await page.fill('#fdmk', '120'); await tap(page, '[data-act="fd-man-ok"]');
+      assert.equal(await page.locator('#fdman').count(), 1, 'partage coché sans poids : la fiche reste ouverte');
+      await page.fill('#fdmw', '40'); await tap(page, '[data-act="fd-man-ok"]');
+      await page.waitForFunction(() => __fs.docs['0066600099999'] && !document.getElementById('fdman'));
+      assert.equal(await page.evaluate(() => __fs.docs['0066600099999'].per.k), 300);
+      await tap(page, '[data-act="fd-make"]'); await page.waitForSelector('#fdscan'); await tap(page, '[data-act="fd-scan-skip"]'); await page.waitForSelector('#fdman');
+      assert.equal(await page.isChecked('#fdmsh'), false, 'sans code-barres : pas partagé');
+      await page.fill('#fdmn', 'Soupe de maman'); await page.fill('#fdmk', '200'); await tap(page, '[data-act="fd-man-ok"]');
+      await page.waitForFunction(() => !document.getElementById('fdman') && FD().mine.some(x => x.n === 'Soupe de maman'));
+      assert.equal(await page.evaluate(() => Object.keys(__fs.docs).length), 2);
+      await page.evaluate(() => { closeAll(); setRoot('food'); render(); });
       /* 23. 12.118 : import par captures d'une autre appli. Calories gardées, macros : Mes aliments → Open Food Facts → estimation marquée */
       await page.evaluate(() => { offSearch = async q => /nutella/i.test(q) ? [{id: 'o:3017620422003', code: '3017620422003', n: 'Nutella', b: 'Ferrero', per: {k: 539, p: 6.3, c: 57.5, f: 30.9}, srv: []}] : [];
         FD().mine = FD().mine.filter(x => !/Oranges raw|Nutella|Organic quick oats|Large gros eggs/.test(x.n)); FD().mine.unshift({id: 'm:or1', n: 'Oranges raw', b: '', code: '', per: {k: 47, p: 0.9, c: 11.8, f: 0.1}, srv: [], last: 1});

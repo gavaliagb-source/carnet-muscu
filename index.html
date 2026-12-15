@@ -7194,12 +7194,14 @@ function fdManual(make, code, pre) {
     <label>${T('Pour une portion de', 'For one serving of')}</label><input id="fdmg" maxlength="30" placeholder="${T('ex. 1 bol', 'e.g. 1 bowl')}">
     <label>${T('Poids de la portion (facultatif)', 'Serving weight (optional)')}</label><div class="row" style="gap:8px"><input id="fdmw" inputmode="decimal" placeholder="${T('ex. 30', 'e.g. 30')}" style="flex:1;margin:0"><select id="fdmu" style="width:90px;margin:0"><option value="g">g</option><option value="ml">ml</option></select></div>
     <div class="grid2" style="margin-top:8px"><div><label>${T('Calories', 'Calories')}</label><input id="fdmk" inputmode="decimal"></div><div><label>${T('Protéines (g)', 'Protein (g)')}</label><input id="fdmp" inputmode="decimal"></div><div><label>${T('Glucides (g)', 'Carbs (g)')}</label><input id="fdmc" inputmode="decimal"></div><div><label>${T('Lipides (g)', 'Fat (g)')}</label><input id="fdmf" inputmode="decimal"></div><div><label>${T('Fibres (g)', 'Fiber (g)')}</label><input id="fdmfi" inputmode="decimal"></div><div><label>${T('Sucres (g)', 'Sugars (g)')}</label><input id="fdmsu" inputmode="decimal"></div><div><label>Sodium (mg)</label><input id="fdmna" inputmode="decimal"></div></div>
-    <label>${T('Code-barres (facultatif)', 'Barcode (optional)')}</label><input id="fdmcode" inputmode="numeric" maxlength="14" value="${code}">
-    ${fdO('share') ? `<label class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><input type="checkbox" id="fdmsh" checked style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Avec un code-barres et le poids de la portion, ce produit sera trouvé par ceux qui le scannent. Seule la fiche du produit est partagée.', 'With a barcode and the serving weight, this product will be found by those who scan it. Only the product sheet is shared.')}</span></span></label>` : ''}
+    <label>${T('Code-barres', 'Barcode')}</label><div class="row" style="gap:8px"><input id="fdmcode" inputmode="numeric" maxlength="14" value="${code}" style="flex:1;margin:0"><button class="btn" data-act="fd-man-scan">${ic('scan', 16)} ${T('Scanner', 'Scan')}</button></div>
+    ${fdO('share') ? `<label class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><input type="checkbox" id="fdmsh" ${code ? 'checked' : ''} style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Il faut le code-barres et le poids de la portion. Le produit sera trouvé par ceux qui le scannent. Seule sa fiche est partagée.', 'Needs the barcode and the serving weight. The product will be found by those who scan it. Only its sheet is shared.')}</span></span></label>` : ''}
     <p class="small muted">${T('Seuls le nom et les calories sont obligatoires. L’aliment est gardé dans « Mes aliments ».', 'Only the name and calories are required. The food is kept in “My foods”.')}</p></div>
     <div class="sft"><button class="btn primary block" data-act="fd-man-ok">${make ? T('Créer', 'Create') : T('Continuer', 'Continue')}</button></div>`, {fs: true, id: 'fdman'});
   if (pre) fdManFill(pre);
 }
+function fdManGet() { const g = id => (($('#' + id) || {}).value || '').trim(), n = id => { const x = parseFloat(g(id).replace(',', '.')); return g(id) && x >= 0 ? x : null; };
+  return {n: g('fdmn'), b: g('fdmb'), l: g('fdmg'), w: n('fdmw'), u: g('fdmu') || 'g', k: n('fdmk'), p: n('fdmp'), c: n('fdmc'), f: n('fdmf'), fi: n('fdmfi'), su: n('fdmsu'), na: n('fdmna'), x: {...fdMan.x}}; }
 function fdManFill(o) {
   const set = (id, v) => { const e = $('#' + id); if (e && v != null && v !== '') e.value = typeof v === 'number' ? DN(v) : v; };
   set('fdmn', o.n); set('fdmb', o.b); set('fdmg', o.l); set('fdmw', o.w > 0 ? o.w : null); set('fdmu', o.u || 'g'); set('fdmk', o.k); set('fdmp', o.p); set('fdmc', o.c); set('fdmf', o.f); set('fdmfi', o.fi); set('fdmsu', o.su); set('fdmna', o.na);
@@ -7220,11 +7222,14 @@ function fdManOk() {
   if (!n || !(k > 0)) { toast(T('Écris au moins le nom et les calories', 'Enter at least the name and calories')); return; }
   const lab = g('fdmg').slice(0, 30) || T('1 portion', '1 serving'), b = g('fdmb').slice(0, 30), w = Math.min(2000, v('fdmw')), u = g('fdmu') === 'ml' ? 'ml' : 'g', cd = g('fdmcode').replace(/\D/g, ''), code = cd.length >= 6 && cd.length <= 14 ? cd : '';
   const per1 = {k, p: v('fdmp'), c: v('fdmc'), f: v('fdmf')}; [['fdmfi', 'fi'], ['fdmsu', 'su'], ['fdmna', 'na']].forEach(([id, k2]) => { if (g(id)) per1[k2] = v(id); }); FD_LAB_X.forEach(x => { if (fdMan.x[x] >= 0) per1[x] = fdMan.x[x]; });
+  const shr = fdO('share') && !!($('#fdmsh') || {}).checked;
+  if (shr && !code) { toast(T('Pour partager ce produit, scanne son code-barres. Sinon décoche « Partager ».', 'To share this product, scan its barcode. Otherwise untick “Share”.')); return; }
+  if (shr && !(w > 0)) { toast(T('Pour partager ce produit, entre le poids de la portion (g ou ml). Sinon décoche « Partager ».', 'To share this product, enter the serving weight (g or ml). Otherwise untick “Share”.')); return; }
   let f;
   if (w > 0) { const per = {}; Object.keys(per1).forEach(x => { per[x] = x === 'na' ? Math.round(per1[x] * 100 / w) : Math.round(per1[x] * 10000 / w) / 100; });
     f = {id: 'm:' + uid(), n, ...(b ? {b} : {}), ...(code ? {code} : {}), per, srv: [{l: `${lab} (${DN(w)} ${u})`, g: w}], ...(u === 'ml' ? {u} : {})}; }
   else f = {id: 'm:' + uid(), man: 1, n, ...(b ? {b} : {}), ...(code ? {code} : {}), per: per1, srv: [{l: lab, g: 100}]};
-  if (code && w > 0 && fdO('share') && ($('#fdmsh') || {}).checked) fdShPut(f, lab);
+  if (shr) fdShPut(f, lab);
   if (fdMk) { fdRemember(f); fdMk = false; save(); closeAll(); render(); toast(T(`Créé : ${n}`, `Created: ${n}`)); return; }
   closeAll(); fdPortion(f);
 }
@@ -7287,11 +7292,16 @@ async function fdDetector() {
   try { const F = await BarcodeDetector.getSupportedFormats(), want = ['ean_13', 'ean_8', 'upc_a', 'upc_e'].filter(x => F.includes(x)); return want.length ? new BarcodeDetector({formats: want}) : null; } catch (e) { return null; }
 }
 const fdNative = () => { try { return typeof isNative === 'function' && isNative(); } catch (e) { return false; } };
+/* 12.119.0 : créer un aliment commence par son code-barres (fdScanMk = {make, pre}) : s'il existe déjà on l'ouvre, sinon la fiche s'ouvre avec le code.
+   Sans code-barres, la fiche n'est pas partagée (décision du propriétaire). */
+let fdScanMk = null;
+function fdMakeStart(make, pre) { if (!fdO('share')) { fdManual(make, '', pre); return; } fdScanMk = {make: !!make, pre: pre || null}; fdScan(); }
 async function fdScan() {
-  const cam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-  modal(`${shHead(T('Scanner un code-barres', 'Scan a barcode'))}<div class="sbd">${cam ? `<div class="fjcam"><video id="fdvid" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAAAAACw="></video><i></i></div>` : ''}<p class="small muted" id="fdscs">${cam ? T('Vise le code-barres du produit.', 'Point at the product’s barcode.') : T('Prends une photo du code-barres ou tape ses chiffres.', 'Take a photo of the barcode or type its digits.')}</p>
+  const cam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), mk = fdScanMk;
+  modal(`${shHead(mk ? T('Créer un aliment : son code-barres', 'Create a food: its barcode') : T('Scanner un code-barres', 'Scan a barcode'))}<div class="sbd">${mk ? `<p class="small" style="margin:0 0 8px">${T('Scanne d’abord le code-barres du produit. S’il existe déjà, tu l’auras tout de suite. Sinon tu le crées, et les autres joueurs le trouveront en le scannant.', 'First scan the product’s barcode. If it already exists, you get it right away. Otherwise you create it, and other players will find it by scanning.')}</p>` : ''}${cam ? `<div class="fjcam"><video id="fdvid" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAAAAACw="></video><i></i></div>` : ''}<p class="small muted" id="fdscs">${cam ? T('Vise le code-barres du produit.', 'Point at the product’s barcode.') : T('Prends une photo du code-barres ou tape ses chiffres.', 'Take a photo of the barcode or type its digits.')}</p>
     <label class="btn block" style="margin-top:4px">${ic('camera', 16)} ${T('Prendre une photo du code-barres', 'Take a photo of the barcode')}<input type="file" accept="image/*" capture="environment" data-fdcode="1" hidden></label>
-    <label style="margin-top:12px">${T('Ou tape le code', 'Or type the code')}</label><div class="row" style="gap:8px"><input id="fdcode" inputmode="numeric" style="flex:1;margin:0"><button class="btn primary" data-act="fd-code">OK</button></div></div>`, {fs: true, id: 'fdscan', onclose: fdScanStop});
+    <label style="margin-top:12px">${T('Ou tape le code', 'Or type the code')}</label><div class="row" style="gap:8px"><input id="fdcode" inputmode="numeric" style="flex:1;margin:0"><button class="btn primary" data-act="fd-code">OK</button></div>
+    ${mk ? `<button class="btn block ghost" data-act="fd-scan-skip" style="margin-top:14px">${T('Pas de code-barres (ne sera pas partagé)', 'No barcode (won’t be shared)')}</button>` : ''}</div>`, {fs: true, id: 'fdscan', onclose: () => { fdScanStop(); setTimeout(() => { if (!$('#fdscan')) fdScanMk = null; }, 0); }});
   if (!cam) return;
   const say = t => { const s = $('#fdscs'); if (s) s.textContent = t; };
   try {
@@ -7326,12 +7336,15 @@ async function fdCodePhoto(file) {
 }
 async function fdByCode(code) {
   code = String(code || '').replace(/\D/g, ''); if (code.length < 6) { toast(T('Code trop court', 'Code too short')); return; }
-  const mine = FD().mine.find(x => x.code === code); if (mine) { closeAll(); fdPortion(mine); return; }
+  const mk = fdScanMk, had = t => { if (mk) toast(t); };
+  const mine = FD().mine.find(x => x.code === code); if (mine) { closeAll(); fdScanMk = null; had(T('Ce produit est déjà dans tes aliments', 'This product is already in your foods')); fdPortion(mine); return; }
   const s = $('#fdscs'); if (s) s.textContent = T('Recherche du produit…', 'Looking up the product…');
   let f = null; try { f = await offCode(code); } catch (e) {}
   if (!f) f = await fdShGet(code);
-  if (!f) { closeAll(); fdManual(false, code); return; }
-  closeAll(); fdPortion(f);
+  closeAll(); fdScanMk = null;
+  if (!f) { fdManual(mk ? mk.make : false, code, mk && mk.pre); return; }
+  if (mk) { fdRemember(f); save(); had(T('Ce produit existe déjà : pas besoin de le créer', 'This product already exists: no need to create it')); }
+  fdPortion(mine || fdMine(f.id) || f);
 }
 /* ---------- Objectifs : calcul du plan nutrition, ou à la main (calories + macros en g ou en %) ---------- */
 function fdTarget() {
@@ -8291,7 +8304,7 @@ function coachDo(i, j) {
   else if (b.type === 'ETIREMENT') { openStAiOld(); const a = $('#staita'); if (a) { a.value = b.body; stAiPv(); } }
   else if (b.type === 'REPAS') { fdAI = {k: 'meal', d: fdToday(), m: coachMealOf(b.body), txt: '', img: ''}; mark(); fdAiOk(b.body); }
   else if (b.type === 'RECETTE') { fdAI = {k: 'rec', d: fdToday(), m: fdMealNow(), txt: '', img: ''}; mark(); fdAiOk(b.body); }
-  else if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); if (o) fdManual(true, '', o); }
+  else if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); if (o) fdMakeStart(true, o); }
   else if (b.type === 'CARDIO') { const p = coachCardio(b.body); if (!p) return; S.cplans = S.cplans || []; S.cplans.push(p); mark(); save(); render(); toast(T(`Plan ajouté : ${p.n}`, `Plan added: ${p.n}`)); }
   else if (b.type === 'HORAIRE') { const s = coachSched(b.body); if (!s || cycleOn()) return; s.forEach((x, k) => { if (x && !x.miss) S.schedule[k] = x.id; }); mark(); save(); render(); toast(T('Horaire appliqué', 'Schedule applied')); }
   else if (b.type === 'VIDEO') openVidImportOld(b.kind, b.body);
@@ -8373,8 +8386,10 @@ function fdAct(a, b) {
     case 'fd-add': fdAdd(D.d, D.m); break;
     case 'fd-scan0': fdCtx = {d: D.d || fdToday(), m: fdMealNow()}; fdQ = ''; fdScan(); break;
     case 'fd-scan': closeAll(); fdScan(); break;
-    case 'fd-man': closeAll(); fdManual(); break;
-    case 'fd-make': closeAll(); fdManual(true); break;
+    case 'fd-man': closeAll(); fdMakeStart(false, fdQ ? {n: fdQ} : null); break;
+    case 'fd-make': closeAll(); fdMakeStart(true); break;
+    case 'fd-scan-skip': { const mk = fdScanMk || {}; closeAll(); fdScanMk = null; fdManual(mk.make, '', mk.pre); break; }
+    case 'fd-man-scan': { const pre = fdManGet(), make = fdMk; closeAll(); fdScanMk = {make, pre}; fdScan(); break; }
     case 'fd-man-ok': fdManOk(); break;
     case 'fd-code': fdByCode(($('#fdcode') || {}).value); break;
     case 'fd-tab': fdTab = D.t; fdDraw(); break;
@@ -12675,7 +12690,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-14', fr: ['Nouveau : importer depuis une autre appli de nutrition. Fais des captures d’écran d’une journée, Runelift recopie chaque aliment avec ses calories', 'Les protéines, glucides et lipides sont recopiés s’ils sont à l’écran, sinon repris de tes aliments ou du vrai produit, sinon estimés et marqués « macros estimées »', 'Tu vérifies la liste et le total avant d’ajouter, puis tu enchaînes avec la journée d’avant (menu ⋮ du journal, ou Mes aliments)', 'Coach : l’écran ne bouge plus. La discussion défile au milieu, la zone pour écrire reste collée en bas'], en: ['New: import from another nutrition app. Take screenshots of a day and Runelift copies each food with its calories', 'Protein, carbs and fat are copied if they are on screen, otherwise taken from your foods or the real product, otherwise estimated and marked “estimated macros”', 'You check the list and the total before adding, then carry on with the day before (diary ⋮ menu, or My foods)', 'Coach: the screen no longer moves. The chat scrolls in the middle, the writing box stays at the bottom']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-14', fr: ['Créer un aliment commence maintenant par son code-barres : s’il existe déjà (tes aliments, Open Food Facts ou la base Runelift), il s’ouvre tout de suite', 'S’il n’existe pas, le code est gardé : tu prends l’étiquette en photo, et le prochain joueur qui scanne ce produit le trouve', 'Pour partager un produit, il faut son code-barres et le poids de la portion. Sans code-barres, l’aliment reste seulement chez toi', 'Bouton « Scanner » à côté du code-barres dans la fiche'], en: ['Creating a food now starts with its barcode: if it already exists (your foods, Open Food Facts or the Runelift database), it opens right away', 'If it doesn’t exist, the code is kept: you take a photo of the label, and the next player who scans this product finds it', 'To share a product you need its barcode and the serving weight. Without a barcode, the food stays only with you', '“Scan” button next to the barcode in the sheet']},
+  {v: '12.118.0', display: 'v12.118-beta', d: '2026-12-14', fr: ['Nouveau : importer depuis une autre appli de nutrition. Fais des captures d’écran d’une journée, Runelift recopie chaque aliment avec ses calories', 'Les protéines, glucides et lipides sont recopiés s’ils sont à l’écran, sinon repris de tes aliments ou du vrai produit, sinon estimés et marqués « macros estimées »', 'Tu vérifies la liste et le total avant d’ajouter, puis tu enchaînes avec la journée d’avant (menu ⋮ du journal, ou Mes aliments)', 'Coach : l’écran ne bouge plus. La discussion défile au milieu, la zone pour écrire reste collée en bas'], en: ['New: import from another nutrition app. Take screenshots of a day and Runelift copies each food with its calories', 'Protein, carbs and fat are copied if they are on screen, otherwise taken from your foods or the real product, otherwise estimated and marked “estimated macros”', 'You check the list and the total before adding, then carry on with the day before (diary ⋮ menu, or My foods)', 'Coach: the screen no longer moves. The chat scrolls in the middle, the writing box stays at the bottom']},
   {v: '12.117.0', display: 'v12.117-beta', d: '2026-12-14', fr: ['Journal alimentaire : prends l’étiquette de valeur nutritive en photo et l’IA crée l’aliment pour toi (tu vérifies, puis tu enregistres)', 'Proposé tout de suite quand un code-barres scanné est introuvable, dans « Créer un aliment », et dans le Coach', 'Nouveau : base commune d’aliments. Un produit créé avec son code-barres et le poids de sa portion est trouvé par les autres joueurs qui le scannent', 'Tu choisis : case « Partager » sur chaque fiche, et option « Base commune d’aliments » pour tout couper', 'Une fiche avec une erreur se signale ; après 3 signalements elle n’est plus proposée', 'Poids de la portion (g ou ml) dans la fiche à la main : tu peux ensuite noter en grammes'], en: ['Food diary: take a photo of the nutrition label and AI creates the food for you (you check, then save)', 'Offered right away when a scanned barcode isn’t found, in “Create a food”, and in the Coach', 'New: shared food database. A product created with its barcode and serving weight is found by other players who scan it', 'Your choice: a “Share” box on each sheet, and a “Shared food database” option to turn it all off', 'A sheet with an error can be reported; after 3 reports it is no longer offered', 'Serving weight (g or ml) in the manual sheet: you can then log in grams']},
   {v: '12.116.0', display: 'v12.116-beta', d: '2026-12-14', fr: ['Le Coach IA devient la centrale : un nouvel onglet « Coach » en bas, où tu peux tout demander', 'Il connaît tes séances, tes routines, ton horaire et ton alimentation, et il peut créer pour vrai : routines de muscu, séance d’étirement avec vidéos et images, plan cardio (fractionné, distance), repas à noter, recette, horaire de la semaine', 'Chaque proposition arrive en carte à confirmer : rien ne change sans ton accord', 'Tu peux joindre des photos (assiette, capture d’une routine) et coller un lien YouTube pour en sortir les exercices', 'Ta dernière discussion reste sur ton téléphone : tu la retrouves en rouvrant l’onglet'], en: ['The AI coach becomes the hub: a new “Coach” tab at the bottom, where you can ask anything', 'It knows your workouts, routines, schedule and eating, and it can really create: lifting routines, a stretching session with videos and pictures, a cardio plan (intervals, distance), a meal to log, a recipe, the weekly schedule', 'Each suggestion comes as a card to confirm: nothing changes without your OK', 'You can attach photos (plate, screenshot of a routine) and paste a YouTube link to pull out the exercises', 'Your last chat stays on your phone: you find it again when you reopen the tab']},
   {v: '12.115.0', display: 'v12.115-beta', d: '2026-12-14', fr: ['Nouveau : Coach IA, une vraie discussion. Tu touches une question écrite en clair (bilan de tes 30 derniers jours, améliorer ton programme, nouveau programme, alimentation) ou tu écris la tienne, le coach répond, puis tu peux lui répondre', 'Quand il propose des routines, une carte « Voir et appliquer » apparaît : rien ne change sans ton accord', 'Des suites à toucher après chaque réponse (« Oui, modifie mes séances », « Explique plus simplement »)', 'Tu le trouves dans Profil › IA et partage, et dans l’Assistant IA de l’onglet Muscu'], en: ['New: AI coach, a real conversation. Tap a clearly written question (review of your last 30 days, improve your program, new program, eating) or write your own, the coach answers, then you can reply', 'When it suggests routines, a “Review and apply” card appears: nothing changes without your OK', 'Follow-ups to tap after each answer (“Yes, change my workouts”, “Explain more simply”)', 'You’ll find it in Profile › AI and sharing, and in the AI assistant of the Lifting tab']},
