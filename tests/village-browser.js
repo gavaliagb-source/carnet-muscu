@@ -171,12 +171,19 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     /* 2. Bâtiment au niveau 0 : la fenêtre de construction ; repère d'amélioration possible */
     assert.equal(await page.locator('#app .vlpin[data-id="runes"].up .vlup').count(), 1);
     assert.equal(await page.locator('#app .vlpin[data-id="sanctuary"].up').count(), 0, 'niveau 5 : rien à améliorer');
+    /* 12.121.0 : la fenêtre Construire montre le coût entier et ce qu'on a (pas « 7 / 7 »), l'image du bâtiment vient de la carte, le bouton désactivé est grisé */
+    const cs = await page.evaluate(() => { closeAll(); const keep = JSON.stringify([S.gold, S.mats, S.village]); S.gold = 2622; S.mats = {...S.mats, ore: 664, wood: 2, herb: 34}; S.village.monument = 0; save(); Village.open('monument');
+      const rows = [...document.querySelectorAll('.modal .vlci b')].map(b => b.textContent), im = document.querySelector('.modal .vlnext .vlbimg'), bt = document.querySelector('.modal [data-act="vl-build"]');
+      const out = {rows, bg: im && im.style.backgroundImage, dis: bt.disabled, op: getComputedStyle(bt).opacity}; closeAll(); [S.gold, S.mats, S.village] = JSON.parse(keep); save(); render(); return out; });
+    assert.ok(cs.rows.some(r => /^7tu as 664$/.test(r)) && cs.rows.some(r => /^4tu as 2$/.test(r)), JSON.stringify(cs.rows));
+    assert.ok(/layers\/(.*\/)?monument_lvl1\.webp/.test(cs.bg), cs.bg); assert.deepEqual([cs.dis, cs.op], [true, '0.45']);
+    await page.evaluate(() => closeAll());
     await page.locator('#app .vlpin[data-id="runes"]').click();
     /* 12.104.0 : un bâtiment au niveau 0 ne se visite plus, la fenêtre de construction s'ouvre tout de suite */
     assert.equal(await page.locator('#app .intw').count(), 0, 'pas d’intérieur avant la construction');
     const sheet = page.locator('#vlb');
     await sheet.waitFor();
-    assert.match(await sheet.textContent(), /Construire : Atelier des Gemmes.*Niveau 1.*100 \/ 100/s);
+    assert.match(await sheet.textContent(), /Construire : Atelier des Gemmes.*Niveau 1.*100tu as /s);
     const paid = await page.evaluate(() => { const b = [goldN(), S.mats.ore, S.mats.herb]; document.querySelector('#vlb [data-act="vl-build"]').click(); return [b, [goldN(), S.mats.ore, S.mats.herb]]; });
     await page.waitForSelector('#app .vlhit[data-id="runes"].vlwork .vlscaf');
     await page.waitForSelector('.vldone', {timeout: 6000});

@@ -44,6 +44,11 @@ const Village = (() => {
     return se === 'summer' ? t : `${se}-${t}`;
   };
   const layer = (id, l, th = theme()) => THEMES[th].layerPattern.replace('{id}', id).replace('{lvl}', l);
+  /* 12.121.0 : image d'un bâtiment dans les fenêtres = son calque de la carte (même niveau, même jour ou nuit, même saison), recadré sur le bâtiment.
+     CROP : x, y, largeur, hauteur du bâtiment, en % de l'image de la carte (1080 × 1920), mesurés sur les calques (identiques d'un thème à l'autre). */
+  const CROP = {house: [0, 67.3, 46.9, 25.3], forge: [0, 45.4, 51.1, 22.3], alchemy: [54, 46.4, 46, 23.3], runes: [58.9, 16.4, 41.1, 33.3], sanctuary: [0, 19.4, 47.9, 29.3], refuge: [55.9, 70.4, 44.1, 26.3], monument: [28.9, 4.4, 52.3, 34.3]};
+  const pic = (id, l, cls = '') => { const c = CROP[id]; if (!c) return `<img src="${img(id, l)}" alt="" class="${cls}">`; const [x, y, w, h] = c, L = Math.max(1, Math.min(5, l | 0)), pos = (a, b) => (b >= 100 ? 0 : a / (100 - b) * 100).toFixed(2) + '%';
+    return `<span class="vlbimg ${cls}" role="img" aria-label="${esc(name(id))}" style="background-image:url('${layer(id, L)}');background-size:${(10000 / w).toFixed(2)}% auto;background-position:${pos(x, w)} ${pos(y, h)};aspect-ratio:${(w * 1080 / (h * 1920)).toFixed(3)}"></span>`; };
   const resIc = (k, sz = 16) => ic((RES.find(r => r[0] === k) || [k, k === 'bossEss' ? 'flame' : 'gem'])[1], sz);
   /* Mode test : niveau affiché (un nombre pour tous, ou un mélange par bâtiment), jamais enregistré */
   const preview = {lv: null, mix: -1, amb: 'auto', season: 'auto', anim: null};
@@ -68,7 +73,7 @@ const Village = (() => {
     const id = GOALS.find(k => !(lv(k) >= 1)); if (!id) return '';
     const c = check(id); if (!c) return '';
     const parts = [['gold', c.cost.gold], ...Object.entries(c.cost.mats)].filter(([, n]) => n > 0)
-      .map(([k, n]) => { const h = Math.min(n, have(k)); return `<span class="${h >= n ? 'ok' : ''}">${resIc(k, 13)}${fmt(h)}/${fmt(n)}</span>`; }).join('');
+      .map(([k, n]) => { const h = have(k); return `<span>${resIc(k, 13)}${fmt(n)}<i class="${h >= n ? 'ok' : 'no'}">${fmt(h)}</i></span>`; }).join('');
     return `<button class="vlgoal${c.ok ? ' ready' : ''}" data-act="vl-open" data-id="${id}"><b>${c.ok ? T(`Tu peux bâtir : ${name(id)}`, `Ready to build: ${name(id)}`) : T(`Objectif : bâtir ${({forge: 'la Forge', refuge: 'le Refuge', alchemy: 'l’Alchimiste'})[id]}`, `Goal: build the ${name(id)}`)}</b><span class="vlgp">${parts}</span></button>`;
   }
   /* 12.61.0 : la bourse se met à jour partout (carte, intérieurs, panneaux) ; un chiffre qui change fait un petit rebond, rouge s'il baisse */
@@ -290,14 +295,14 @@ const Village = (() => {
   /* ---------- Construction ---------- */
   function costRows(cost) {
     const rows = [['gold', cost.gold], ...Object.entries(cost.mats), ...(cost.raidCore ? [['raidCore', cost.raidCore]] : [])];
-    return `<div class="vlcost">${rows.map(([k, n]) => { const ok = have(k) >= n; return `<div class="vlci${ok ? '' : ' no'}">${resIc(k, 18)}<span>${esc(cap(resName(k, n)))}</span><b>${fmt(Math.min(have(k), n))} / ${fmt(n)}</b></div>`; }).join('')}</div>`;
+    return `<div class="vlcost">${rows.map(([k, n]) => { const ok = have(k) >= n; return `<div class="vlci${ok ? '' : ' no'}">${resIc(k, 18)}<span>${esc(cap(resName(k, n)))}</span><b>${fmt(n)}<small class="${ok ? 'ok' : 'no'}">${T(`tu as ${fmt(have(k))}`, `you have ${fmt(have(k))}`)}</small></b></div>`; }).join('')}</div>`;
   }
   function buildSheet(id) {
     const c = check(id); if (!c) return;
     if (c.maxed) { modal(`<div class="vlhd">${ic(ICON[id], 22)}<h2>${esc(name(id))}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><p>${T('Niveau maximal atteint.', 'Maximum level reached.')}</p>`); return; }
     const ben = V2.BEN[id][c.next];
     modal(`<div class="vlhd">${ic(ICON[id], 22)}<h2>${c.lvl ? T(`Améliorer : ${esc(name(id))}`, `Upgrade: ${esc(name(id))}`) : T(`Construire : ${esc(name(id))}`, `Build: ${esc(name(id))}`)}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
-      <div class="vlnext"><img src="${img(id, c.next)}" alt="" class="vlnimg"><div><div class="small muted">${c.lvl ? T(`Niveau ${c.lvl} → ${c.next}`, `Level ${c.lvl} → ${c.next}`) : T('Niveau 1', 'Level 1')}</div><b>${esc(T(ben[0], ben[1]))}</b></div></div>
+      <div class="vlnext">${pic(id, c.next, 'vlnimg')}<div><div class="small muted">${c.lvl ? T(`Niveau ${c.lvl} → ${c.next}`, `Level ${c.lvl} → ${c.next}`) : T('Niveau 1', 'Level 1')}</div><b>${esc(T(ben[0], ben[1]))}</b></div></div>
       <h3 class="vlh3">${T('Coût', 'Cost')}</h3>${costRows(c.cost)}
       ${c.ok ? '' : `<p class="small muted" style="margin:10px 0 0">${missText(c)}</p>`}
       <button class="btn primary block" style="margin-top:12px" data-act="vl-build" data-id="${id}" ${c.ok ? '' : 'disabled'}>${ic('hammer', 16)} ${c.lvl ? T(`Améliorer au niveau ${c.next}`, `Upgrade to level ${c.next}`) : T('Construire', 'Build')}</button>`, {id: 'vlb'});
@@ -323,7 +328,7 @@ const Village = (() => {
       busy.id = '';
       const ben = V2.BEN[id][L];
       try { sfx('victory'); } catch (e) {} confetti(L >= 4 ? 160 : 90);
-      modal(`<div class="vldone"><img src="${img(id, L)}" alt=""><div class="sysh">[ ${L === 1 ? T('CONSTRUIT', 'BUILT') : T('AMÉLIORÉ', 'UPGRADED')} ]</div><h2>${esc(name(id))} · ${T(`niveau ${L}`, `level ${L}`)}</h2>
+      modal(`<div class="vldone">${pic(id, L, 'vldimg')}<div class="sysh">[ ${L === 1 ? T('CONSTRUIT', 'BUILT') : T('AMÉLIORÉ', 'UPGRADED')} ]</div><h2>${esc(name(id))} · ${T(`niveau ${L}`, `level ${L}`)}</h2>
         <p>${T('Débloqué', 'Unlocked')} : <b>${esc(T(...ben))}</b></p>${demo ? `<p class="small muted">${T('Aperçu du mode test : ton compte n’a pas changé.', 'Test mode preview: your account did not change.')}</p><button class="btn block" data-act="close">${T('Fermer', 'Close')}</button>` : `<div class="grid2"><button class="btn" data-act="close">${T('Fermer', 'Close')}</button><button class="btn primary" data-act="vl-open" data-id="${id}">${T('Entrer', 'Go inside')}</button></div>`}</div>`, {onclose: () => { if (cur().v === 'village') render(); }});
       if (!demo) notice(T(`${name(id)} : niveau ${L}`, `${name(id)}: level ${L}`));
     };
@@ -374,7 +379,7 @@ const Village = (() => {
   function panel(id) {
     const L = lv(id), c = check(id);
     const top = `<div class="vlhd">${ic(ICON[id], 22)}<h2>${esc(name(id))} <span class="vllv">${T(`Niv. ${L}`, `Lv. ${L}`)}</span></h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
-      <div class="vlpimg"><img src="${img(id, L)}" alt=""></div>
+      <div class="vlpimg">${pic(id, L)}</div>
       ${c.maxed ? '' : `<button class="btn block vlupb${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic('upc', 16)} ${T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`)}</button>`}`;
     return top + `<div class="vlin" data-vlin="${id}">${Object.values(BUILD_FN[id]()).join('')}</div>`;
   }
@@ -798,7 +803,8 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlgoal{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;width:100%;padding:6px 10px;border:0;border-bottom:1px solid #9a744455;background:linear-gradient(180deg,#2e2014ee,#1c130bee);color:#f0dfbf;font:600 12.5px Georgia,'Times New Roman',serif;text-align:left;cursor:pointer}
 .vlgoal b{font-weight:700;color:#f0d49c}.vlgoal.ready{background:linear-gradient(180deg,#8f4a17ee,#5a2a0eee);animation:vlgp 2s ease-in-out infinite}.vlgoal.ready b{color:#fff3d6}
 @keyframes vlgp{50%{box-shadow:inset 0 0 18px #e2833a88}}
-.vlgp{display:inline-flex;gap:8px;font:12px system-ui,sans-serif;color:#d9c7a3}.vlgp span{display:inline-flex;align-items:center;gap:3px}.vlgp .ok{color:#9be07a}
+.vlgp{display:inline-flex;gap:8px;font:12px system-ui,sans-serif;color:#d9c7a3}.vlgp span{display:inline-flex;align-items:center;gap:3px}.vlgp i{font-style:normal;font-size:10.5px;opacity:.95;margin-left:2px}.vlgp i::before{content:'· '}.vlgp .ok{color:#9be07a}.vlgp .no{color:#f08a7a}
+.vlbimg{display:block;flex:none;background-repeat:no-repeat;border-radius:12px;filter:drop-shadow(0 6px 10px #0008)}.vlcost b small{display:block;font-weight:500;font-size:11.5px;text-align:right}.vlcost b small.ok{color:#9be07a}.vlcost b small.no{color:#f08a7a}
 @media (prefers-reduced-motion:reduce){.vlgoal.ready{animation:none}}
 .vlr{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:13px;color:#f1ead8;transition:color .3s}button.vlr{background:none;border:0;padding:4px 2px;margin:-4px 0;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vlpr{white-space:nowrap}.vlno,.vlno .ico{color:#ff8f7a!important}.vlin button[disabled]{pointer-events:none}.vlr.up{animation:vlrUp .6s ease-out}.vlr.dn{animation:vlrDn .6s ease-out}
@@ -831,7 +837,7 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlhint{margin:10px 16px 0;font-size:13px;color:var(--muted);text-align:center}
 .vlhd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.vlhd h2{flex:1;margin:0;font-size:19px}.vlhd>.ico{color:var(--accent)}
 .vllv{font-size:13px;color:var(--muted);font-weight:600}
-.vlpimg{display:flex;justify-content:center;margin:-4px 0 6px}.vlpimg img{width:min(220px,62%);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px #0008)}
+.vlpimg{display:flex;justify-content:center;margin:-4px 0 6px}.vlpimg .vlbimg{width:min(260px,74%)}.vlpimg img{width:min(220px,62%);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px #0008)}
 .vlupb{margin:0 0 6px}
 .vlsec{margin-top:14px}.vlh3{display:flex;align-items:center;gap:6px;font-size:15px;margin:0 0 8px}.fevo{text-align:center}.fevost{position:relative;width:200px;height:200px;margin:4px auto 10px}.fevost img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .fevo0{animation:fevo0 1.5s ease-in forwards}.fevo1{opacity:0;animation:fevo1 .9s 1.4s ease-out forwards}.fevofl{position:absolute;inset:-30px;border-radius:50%;background:radial-gradient(circle,#fff 0,#fde68a88 35%,transparent 70%);opacity:0;animation:fevofl 1.1s .9s ease-out forwards}
@@ -852,9 +858,9 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlmats{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-bottom:8px}.vlmats .vlr{flex-direction:column;align-items:flex-start;padding:8px 10px;border-radius:12px;background:var(--card2,#ffffff0a);color:inherit}.vlmats .vlr small{font-size:11px;color:var(--muted)}
 .vlcost{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
 .vlci{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card2,#ffffff0a)}.vlci span{flex:1}.vlci b{font-variant-numeric:tabular-nums}.vlci.no b{color:#f87171}
-.vlnext{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,transparent);margin-bottom:12px}.vlnimg{width:84px;height:84px;object-fit:contain;flex:none}
+.vlnext{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,transparent);margin-bottom:12px}.vlnimg{width:96px;height:auto;max-height:96px;object-fit:contain;flex:none}.vlnimg.vlbimg{width:104px;max-height:none}
 .vlsock{display:flex;gap:8px;margin-bottom:8px}.vlsk{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;border:1.5px dashed #ffffff33;color:var(--muted);background:none;font-size:11px}.vlsk.on{--rc:var(--accent);border-style:solid;border-color:var(--rc);color:var(--rc);background:color-mix(in srgb,var(--rc) 10%,transparent)}.vlcut{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:6px}.vlgemres{margin-top:10px}.vlgemres.bad b{color:#fb7185}#vlgemz .d3stage{margin:8px auto}
-.vldone{text-align:center}.vldone img{width:min(220px,70%);aspect-ratio:1;object-fit:contain;animation:vlpop .7s cubic-bezier(.2,1.6,.4,1)}.vldone h2{margin:4px 0 8px}
+.vldone{text-align:center}.vldone .vldimg{width:min(260px,78%);margin:0 auto;animation:vlpop .7s cubic-bezier(.2,1.6,.4,1)}.vldone img{width:min(220px,70%);aspect-ratio:1;object-fit:contain;animation:vlpop .7s cubic-bezier(.2,1.6,.4,1)}.vldone h2{margin:4px 0 8px}
 @keyframes vlpop{from{transform:scale(.6);opacity:0}}
 @keyframes vlshake{25%{transform:translateX(-1.5px) rotate(-.4deg)}75%{transform:translateX(1.5px) rotate(.4deg)}}
 .vlscaf{position:absolute;inset:10% 14% 18%;pointer-events:none;border:2px solid #c69a5a;border-radius:4px;background:repeating-linear-gradient(90deg,#0000 0 22%,#c69a5a88 22% 24%),repeating-linear-gradient(0deg,#0000 0 30%,#c69a5a88 30% 33%)}
@@ -870,5 +876,5 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
     document.head.appendChild(st);
   }
 
-  return {view, header, act, open, css, station, resBar, resSync, costRows, BUILD_FN, panel, img, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
+  return {view, header, act, open, css, station, resBar, resSync, costRows, BUILD_FN, panel, img, pic, check, lv, name, ICON, refresh: () => { const el = document.querySelector('#vlst [data-vlin], #vlp [data-vlin]'); if (el) rePanel(el.dataset.vlin); else if (cur().v === 'vint') rePanel(cur().k); }, THEMES, theme, nightOf, seasonOf, SEASONS, MAN, _fx: () => ({run: !!FX.raf, th: FX.th, n: FX.p.length, amb: FX.p.filter(p => p.k === 'n' || p.k === 'f').length, water: !!(FX.mask && FX.mask.complete && FX.mask.naturalWidth), mask: FX.mask ? FX.mask.getAttribute('src') : '', FALLS, POOLS, frames: FX.frames, on: fxOn()}), BASE: THEMES.day.base, LEVELS, HIT, ORDER, MIXES, _check: check};
 })();

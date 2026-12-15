@@ -124,3 +124,7 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 
 ## 12.104.0
 - Un bâtiment au niveau 0 ne se visite plus : `Village.open(id)` ouvre `buildSheet(id)` (demande du propriétaire). Le mode test (`S.settings.lab`) entre quand même. L'état `s = 0` des intérieurs (ruines) ne s'affiche donc plus qu'en mode test.
+
+## 12.121.0
+- Image d'un bâtiment dans les fenêtres (Construire, fiche, « Construit ! », bannière d'intérieur) : `Village.pic(id, niveau, classe)` = le calque de la carte du thème du moment (`layer`), recadré par CSS sur `CROP[id]` (x, y, largeur, hauteur en % de 1080 × 1920, mesurés sur les calques, pareils pour tous les thèmes). Les anciennes illustrations `assets/village/<id>_niv<n>.webp` ne servent plus que de secours (`img`). Un nouveau bâtiment ou un calque déplacé = mettre `CROP` à jour.
+- Coût : `costRows` affiche le coût entier, puis « tu as N » en vert ou rouge ; `goalBar` : « coût · ce que tu as ».

@@ -162,7 +162,7 @@ const Interiors = (() => {
     }
     const head = art
       ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('')}</div>`
-      : `<div class="inban s${s}">${isBarn(id) ? `<span class="inbart">${ic('store', 44)}</span>` : `<img src="${Village.img(id, Math.max(1, L))}" alt="" decoding="async">`}<div><b>${esc(nameOf(id))}</b><small>${isBarn(id) ? T('Marchand ambulant', 'Travelling merchant') : `${T(`Niveau ${L}`, `Level ${L}`)} · ${esc(T(...STATE_N[s]))}`}</small></div></div>`;
+      : `<div class="inban s${s}">${isBarn(id) ? `<span class="inbart">${ic('store', 44)}</span>` : Village.pic(id, Math.max(1, L), 'inbimg')}<div><b>${esc(nameOf(id))}</b><small>${isBarn(id) ? T('Marchand ambulant', 'Travelling merchant') : `${T(`Niveau ${L}`, `Level ${L}`)} · ${esc(T(...STATE_N[s]))}`}</small></div></div>`;
     let up = '';
     if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up = `<button class="btn block inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`) : T('Construire ce bâtiment', 'Build this building')}</button>`; }
     const tiles = P.map(p => `<button class="intile${lock(p) ? ' off' : ''}" data-act="in-st" data-b="${id}" data-k="${p.k}">${ic(p.icon, 22)}<b>${esc(T(...p.n))}</b><small>${esc(T(...p.d))}</small>${badge(id, p.k)}${lock(p) ? `<i>${ic('lock', 11)} ${L ? T(`Niv. ${p.need}`, `Lv. ${p.need}`) : T('À construire', 'To build')}</i>` : ''}</button>`).join('');
@@ -195,7 +195,7 @@ const Interiors = (() => {
     const st = document.createElement('style');
     st.textContent = `.intw{display:flex;flex-direction:column;gap:12px;padding-bottom:12px}
 .inban{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:linear-gradient(160deg,#ffffff0d,#ffffff04);border:1px solid #ffffff14}
-.inban img{width:96px;height:96px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 10px #0008)}.inban.s0 img{filter:grayscale(.85) brightness(.7)}
+.inban img{width:96px;height:96px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 10px #0008)}.inban.s0 img{filter:grayscale(.85) brightness(.7)}.inban .inbimg{width:112px}.inban.s0 .inbimg{filter:grayscale(.85) brightness(.7)}
 .inban b{font-size:18px;display:block}.inban small{color:var(--muted);font-size:13px}
 .inbart{width:96px;height:96px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:18px;background:#c9a86a22;color:#e6c88f}
 .inart{position:relative;width:100%;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:#111}.inart img{width:100%;height:100%;object-fit:cover;display:block}
