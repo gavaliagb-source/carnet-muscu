@@ -116,10 +116,15 @@ async function remindCheck() {
 }
 // Rappel du journal alimentaire : une fois par jour après l'heure choisie, si rien n'est noté aujourd'hui
 async function foodRemind(c, p, now) {
-  const F = p.fd, dk = ymd(now); if (!F || !F.on || now.getHours() < F.h || now.getHours() >= 23 || F.last === dk) return;
-  const sr = await c.match('./__food-shown'); if (sr && (await sr.text()) === dk) return;
-  await self.registration.showNotification(F.t, {body: F.b, tag: 'carnet-food', icon: 'icon-192.png', badge: 'icon-192.png', data: {go: 'food'}});
-  await c.put('./__food-shown', new Response(dk));
+  const F = p.fd, dk = ymd(now), h = now.getHours(); if (!F || !F.on || h >= 23) return;
+  if (h >= F.h && F.last !== dk) { const sr = await c.match('./__food-shown'); if (!sr || (await sr.text()) !== dk) {
+    await self.registration.showNotification(F.t, {body: F.b, tag: 'carnet-food', icon: 'icon-192.png', badge: 'icon-192.png', data: {go: 'food'}});
+    await c.put('./__food-shown', new Response(dk)); } }
+  /* Un rappel par repas encore vide (12.113.0) : dans les 4 heures après l'heure choisie */
+  const sm = await c.match('./__food-ms'); let shown = sm ? (await sm.text()).split(',').filter(k => k.startsWith(dk)) : [];
+  for (const m of (F.ms || [])) { const key = dk + ':' + m.m; if (h < m.h || h >= m.h + 4 || (F.day === dk && m.done) || shown.includes(key)) continue;
+    await self.registration.showNotification(m.t, {body: F.mb || F.b, tag: 'carnet-food', icon: 'icon-192.png', badge: 'icon-192.png', data: {go: 'food'}}); shown.push(key); }
+  await c.put('./__food-ms', new Response(shown.join(',')));
 }
 // Rappel de fin de raid : il reste 2 jours, puis 1 jour, et tu as encore de quoi attaquer
 async function raidRemind(c, p, now) {

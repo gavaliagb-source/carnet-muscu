@@ -47,3 +47,11 @@
 - Données : `S.food.rec` (recettes `{id, n, srv, it, keep}`), `S.food.mt` (noms des types de repas après les 4 de base ; supprimer décale les `m`), `S.food.note`, `S.food.ph[jour][m]` (ids de photos, IndexedDB + sauvegarde des photos), `S.food.wm` (eau en ml ; l'ancien `w` = verres de 250 ml est encore lu), `S.food.wc` (`ml`, `goal`). Mes aliments : `fav`, `mc` (compte par repas), `lq` (dernière portion).
 - Réglages : `S.settings.fdGoal` (`on`, `kcal`, `mode` g ou %, `p`, `c`, `f`) lu par `fdTarget` (seulement le journal) ; `S.settings.fdRem` (`on`, `h`) → `remindSync` (`plan.fd`), `sw.js` `foodRemind`, `RLBgWorker.foodCheck`.
 - Test : `tests/food-browser.js` (écran d'un repas, favoris, multi-ajout, recette, types, objectifs, eau, note, glisser, scan d'une photo par ZXing, CSV).
+
+## Journal alimentaire 4 (12.113.0) : options au choix
+- `S.settings.fdOpt` (`FD_OPT` = défauts : `streak`, `ins`, `micro`, `score`, `src`, `sug` activés ; `wk`, `cyc`, `mgoal`, `fast` éteints) ; lire avec `fdO(k)` ; fenêtre `fdOptOpen`. Toute nouvelle fonction facultative passe par là.
+- Objectif : les écrans du jour lisent `fdGoalFor(d)` (cycle `fdCyc` puis budget de la semaine, détail dans `n.fx`) ; la semaine et l'historique gardent `fdTarget()`.
+- IA du joueur : `fdAiOpen(kind, d, m)`, `fdAiPrompt`, `fdAiParse(txt, kind)` (étiquette : 11 colonnes avec le poids de la portion), `fdAiOk`. Aucun appel réseau : copier, coller.
+- Nutriments : `FD_NUT` (clé, fr, en, unité, référence) ; `FD_LIM` = plafonds. Produit : `ns` (Nutri-Score), `nova` ; entrée : `ns`, `nv`.
+- `S.food.shop` (`{id, n, q, done, g}` ; `g` = généré), `S.food.fast` (`{p, t0, log}`), `S.settings.fdMg` (% par repas), `S.settings.fdRem.mh` (heure par repas 0 à 2).
+- Rappels : `fdRemPlan(can)` construit `plan.fd` (`h: 99` si le rappel général est éteint, `ms`, `day`, `mb`).
