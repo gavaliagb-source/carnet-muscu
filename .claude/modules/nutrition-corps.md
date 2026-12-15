@@ -40,3 +40,10 @@
 - Jour futur : `fdSync` n'écrit pas `S.body` ; `fdCatch` (dans `vFood` et `foodDayCard`) le fait le jour venu, sans XP ni Or.
 - Synchro : `cbListKey` fusionne `food.log.<jour>`, `food.mine`, `food.meals` par `id` ; `food.w.*` dans `CB_HIGHEST`.
 - Test : `tests/food-browser.js`.
+
+## Journal alimentaire 3 (12.112.0)
+- Scan : `BarcodeDetector` si offert, sinon ZXing chargé à la demande (`assets/lib/zxing.min.js`, `fdZx`, `fdZxRead`) ; photo du code `fdCodePhoto` ; l'APK a la permission `CAMERA` (branche `android`, `patch_android.py`).
+- Vues : `foodm` (`vFoodMeal`, `c.d` + `c.m`), `foodmine` (`vFoodMine`, onglets `c.t` a/m/c/t). Boutons fixes : `fdFab(c)` (ajoutés à `body` par `afterRender`).
+- Données : `S.food.rec` (recettes `{id, n, srv, it, keep}`), `S.food.mt` (noms des types de repas après les 4 de base ; supprimer décale les `m`), `S.food.note`, `S.food.ph[jour][m]` (ids de photos, IndexedDB + sauvegarde des photos), `S.food.wm` (eau en ml ; l'ancien `w` = verres de 250 ml est encore lu), `S.food.wc` (`ml`, `goal`). Mes aliments : `fav`, `mc` (compte par repas), `lq` (dernière portion).
+- Réglages : `S.settings.fdGoal` (`on`, `kcal`, `mode` g ou %, `p`, `c`, `f`) lu par `fdTarget` (seulement le journal) ; `S.settings.fdRem` (`on`, `h`) → `remindSync` (`plan.fd`), `sw.js` `foodRemind`, `RLBgWorker.foodCheck`.
+- Test : `tests/food-browser.js` (écran d'un repas, favoris, multi-ajout, recette, types, objectifs, eau, note, glisser, scan d'une photo par ZXing, CSV).

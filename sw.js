@@ -53,6 +53,10 @@ self.addEventListener('notificationclick', e => {
     e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => { const c = cs.find(x => 'focus' in x); return c ? c.focus() : self.clients.openWindow('./?go=guild'); }));
     return;
   }
+  if (e.notification.tag === 'carnet-food') {
+    e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => { const c = cs.find(x => 'focus' in x); if (c) { c.postMessage({type: 'open-food'}); return c.focus(); } return self.clients.openWindow('./?go=food'); }));
+    return;
+  }
   if (e.notification.tag === 'carnet-remind') {
     e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => { const c = cs.find(x => 'focus' in x); return c ? c.focus() : self.clients.openWindow('./?go=quest'); }));
     return;
@@ -98,6 +102,7 @@ async function remindCheck() {
   const c = await caches.open('carnet-remind'), r = await c.match('./__remind.json'); if (!r) return;
   const p = await r.json(); const now = new Date(), dk = ymd(now);
   await raidRemind(c, p, now);
+  await foodRemind(c, p, now);
   if (!p.on) return;
   const sr = await c.match('./__remind-shown'); if (sr && (await sr.text()) === dk) return;
   if (now.getHours() < p.hour || now.getHours() >= 23) return;
@@ -108,6 +113,13 @@ async function remindCheck() {
   if (!title) return;
   await self.registration.showNotification(title, {body: p.body, tag: 'carnet-remind', icon: 'icon-192.png', badge: 'icon-192.png', data: {go: 'quest'}});
   await c.put('./__remind-shown', new Response(dk));
+}
+// Rappel du journal alimentaire : une fois par jour après l'heure choisie, si rien n'est noté aujourd'hui
+async function foodRemind(c, p, now) {
+  const F = p.fd, dk = ymd(now); if (!F || !F.on || now.getHours() < F.h || now.getHours() >= 23 || F.last === dk) return;
+  const sr = await c.match('./__food-shown'); if (sr && (await sr.text()) === dk) return;
+  await self.registration.showNotification(F.t, {body: F.b, tag: 'carnet-food', icon: 'icon-192.png', badge: 'icon-192.png', data: {go: 'food'}});
+  await c.put('./__food-shown', new Response(dk));
 }
 // Rappel de fin de raid : il reste 2 jours, puis 1 jour, et tu as encore de quoi attaquer
 async function raidRemind(c, p, now) {

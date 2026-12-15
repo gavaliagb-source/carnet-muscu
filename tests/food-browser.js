@@ -33,7 +33,7 @@ async function main() {
       const {ctx, page, errors} = await open(browser, w, h, lang);
       /* 1. Écran du jour : anneau, 4 repas autour, 3 macros, fibres */
       assert.equal(await page.locator('.fjdash .fjring').count(), 1);
-      assert.equal(await page.locator('.fjside.r > div').count(), 4);
+      assert.equal(await page.locator('.fjside.r > button').count(), 4);
       assert.equal(await page.locator('.fjmacs .fjmb').count(), 3);
       assert.match(await page.locator('.fjmid b').textContent(), /500/);
       assert.match(await page.locator('.fjmic').textContent(), /6/);
@@ -41,7 +41,7 @@ async function main() {
       assert.ok(over, `${w} px : rien ne dépasse`);
       /* 2. Eau */
       await tap(page, '[data-act="fd-w"][data-v="1"]'); await tap(page, '[data-act="fd-w"][data-v="1"]');
-      assert.equal(await page.evaluate(() => fdW(fdToday())), 2);
+      assert.equal(await page.evaluate(() => fdWml(fdToday())), 500);
       /* 3. Ajout rapide depuis le menu du souper */
       await tap(page, '[data-act="fd-mmenu"][data-m="2"]'); await tap(page, '#fdmmenu [data-act="fd-quick"]');
       await page.fill('#fdqk', '450'); await page.fill('#fdqp', '30'); await tap(page, '[data-act="fd-q-ok"]');
@@ -67,6 +67,7 @@ async function main() {
       assert.equal(await page.evaluate(() => S.food.meals[0].it.length), 3);
       await page.evaluate(d => { stack[stack.length - 1].d = d; render(); }, t2);
       await tap(page, '[data-act="fd-add"][data-m="1"]');
+      await tap(page, '[data-act="fd-tab"][data-t="m"]');
       assert.equal(await page.locator('#fdlist [data-act="fd-meal"]').count(), 1);
       await tap(page, '#fdlist [data-act="fd-meal"]'); await tap(page, '[data-act="fd-meal-add"]');
       assert.equal(await page.evaluate(d => fdDay(d).length, t2), 5);
@@ -85,6 +86,87 @@ async function main() {
       await page.evaluate(() => go('foodh'));
       assert.ok(await page.locator('.fjmon').count() >= 2);
       assert.equal(await page.locator('[data-act="fd-open"]').count(), 4);
+      /* 9. 12.112 : écran d'un repas, Revenir à aujourd'hui, boutons du bas */
+      await page.evaluate(() => { closeAll(); stack.length = 1; go('food', {d: fdShift(fdToday(), -1)}); });
+      assert.equal(await page.locator('.fjtoday [data-act="fd-day"]').count(), 1, 'bouton Revenir à aujourd’hui');
+      await tap(page, '.fjtoday [data-act="fd-day"]');
+      assert.equal(await page.evaluate(() => stack[stack.length - 1].d === fdToday()), true);
+      assert.equal(await page.locator('.fjtoday').count(), 0);
+      assert.equal(await page.locator('.fjfab .fjfb').count(), 2, 'boutons + et scan en bas');
+      assert.equal(await page.locator('.fjdash .fjpie svg path, .fjdash .fjpie svg circle').count() >= 1, true, 'tarte des macros');
+      await tap(page, '[data-act="fd-mopen"][data-m="2"]');
+      assert.equal(await page.evaluate(() => cur().v), 'foodm');
+      assert.match(await page.locator('#app').textContent(), /Total/);
+      assert.equal(await page.locator('.fjtabs .chip.on').count(), 1);
+      await tap(page, '[data-act="fd-mtab"][data-m="3"]');
+      assert.equal(await page.evaluate(() => cur().m), 3);
+      await tap(page, '[data-act="fd-open"]');
+      assert.equal(await page.evaluate(() => cur().v), 'food');
+      /* 10. Favori, dernière portion, habitudes, plusieurs d'un coup */
+      await page.evaluate(() => { const g = FD_GEN.find(x => x[0] === 'banane'), f = fdGen(g); fdRemember(f, 0, {q: 2, ul: f.srv[0].l, ug: f.srv[0].g}); fdRemember(f, 0, {q: 2, ul: f.srv[0].l, ug: f.srv[0].g}); const p = fdGen(FD_GEN.find(x => x[0] === 'pomme')); fdRemember(p, 1); save(); });
+      await tap(page, '.fjfab .fjfb:not(.s)');
+      await page.evaluate(() => { fdCtx.m = 0; fdDraw(); });
+      assert.match(await page.locator('#fdlist .fjsec').first().textContent(), /Souvent|Often/);
+      assert.match(await page.locator('#fdlist .fjrow').first().textContent(), /2 ×/, 'dernière portion gardée');
+      await page.locator('#fdlist [data-act="fd-bk"]').nth(0).click(); await page.locator('#fdlist [data-act="fd-bk"]').nth(1).click();
+      assert.equal(await page.locator('#fdbkbar:not([hidden]) [data-act="fd-bk-go"]').count(), 1);
+      const before = await page.evaluate(() => fdDay(fdToday()).length);
+      await tap(page, '[data-act="fd-bk-go"]');
+      assert.equal(await page.evaluate(() => fdDay(fdToday()).length), before + 2);
+      await page.evaluate(() => { const f = fdMine('g:banane'); fdCtx = {d: fdToday(), m: 0}; fdPortion(f); });
+      await tap(page, '[data-act="fd-fav"]');
+      assert.equal(await page.evaluate(() => !!fdMine('g:banane').fav), true);
+      await page.evaluate(() => { closeAll(); fdAdd(fdToday(), 0); fdTab = 'f'; fdDraw(); });
+      assert.equal(await page.locator('#fdlist .fjstar').count(), 1);
+      /* 11. Recette : 2 ingrédients, 2 portions, puis au journal */
+      await page.evaluate(() => { closeAll(); fdRecNew([], 'Chili'); });
+      await tap(page, '[data-act="fd-rec-add"]');
+      await page.evaluate(() => { fdTab = 'r'; fdDraw(); });
+      await page.locator('#fdlist [data-act="fd-bk"]').nth(0).click(); await page.locator('#fdlist [data-act="fd-bk"]').nth(1).click(); await tap(page, '[data-act="fd-bk-go"]');
+      assert.equal(await page.evaluate(() => fdRecs()[0].it.length), 2);
+      await page.locator('[data-fdrs]').fill('2'); await page.locator('[data-fdrs]').dispatchEvent('change');
+      const half = await page.evaluate(() => [Math.round(fdSum(fdRecs()[0].it).k / 2), fdRecFood(fdRecs()[0]).per.k]);
+      assert.ok(Math.abs(half[0] - half[1]) <= 1, 'une portion = la moitié');
+      await tap(page, '[data-act="fd-rec-use"]'); await tap(page, '[data-act="fd-ok"]');
+      assert.equal(await page.evaluate(() => fdDay(fdToday()).some(e => e.ref && e.ref.startsWith('c:'))), true);
+      /* 12. Type de repas à soi, objectifs à la main, eau */
+      await page.evaluate(() => { closeAll(); go('foodmine', {t: 't'}); });
+      await tap(page, '[data-act="fd-mt-add"]'); await page.fill('#fdaskv', 'Pré-entraînement'); await tap(page, '[data-act="fd-ask-ok"]');
+      assert.equal(await page.evaluate(() => FDM().length), 5);
+      await page.evaluate(() => { stack.length = 1; go('food', {d: fdToday()}); });
+      assert.equal(await page.locator('.fjmeal').count(), 5);
+      await tap(page, '[data-act="fd-goal"]'); await tap(page, '[data-act="fd-g-on"][data-v="1"]');
+      await page.locator('[data-fdg="kcal"]').fill('2500'); await page.locator('[data-fdg="kcal"]').dispatchEvent('input');
+      await tap(page, '[data-act="fd-g-mode"][data-v="%"]');
+      await page.locator('[data-fdg="p"]').fill('30'); await page.locator('[data-fdg="p"]').dispatchEvent('input');
+      await page.locator('[data-fdg="c"]').fill('40'); await page.locator('[data-fdg="c"]').dispatchEvent('input');
+      await page.locator('[data-fdg="f"]').fill('30'); await page.locator('[data-fdg="f"]').dispatchEvent('input');
+      await tap(page, '[data-act="fd-g-ok"]');
+      assert.deepEqual(await page.evaluate(() => { const n = fdTarget(); return [n.kcal, n.prot, n.carb, n.fat]; }), [2500, 188, 250, 83]);
+      await tap(page, '[data-act="fd-wset"]'); await tap(page, '[data-act="fd-wml"][data-v="500"]'); await page.fill('#fdwg', '3'); await tap(page, '[data-act="fd-w-ok"]');
+      await tap(page, '[data-act="fd-w"][data-v="1"]');
+      assert.deepEqual(await page.evaluate(() => [fdWml(fdToday()), fdWGoalMl(fdTarget())]), [1000, 3000]);
+      /* 13. Note du jour, résumé de la semaine, glisser pour changer de jour */
+      await page.locator('[data-fdnote]').fill('Resto'); await page.locator('[data-fdnote]').dispatchEvent('change');
+      assert.equal(await page.evaluate(() => S.food.note[fdToday()]), 'Resto');
+      assert.equal(await page.locator('.fjwk .fjwb').count(), 7);
+      await page.evaluate(() => { const el = document.querySelector('.fjdash'), r = el.getBoundingClientRect(), mk = (type, x) => { const t = new Touch({identifier: 1, target: el, clientX: x, clientY: r.top + 20}); el.dispatchEvent(new TouchEvent(type, {touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true})); }; mk('touchstart', 300); mk('touchend', 120); });
+      assert.equal(await page.evaluate(() => cur().d), await page.evaluate(() => fdShift(fdToday(), 1)), 'glisser à gauche = lendemain');
+      /* 14. Scan : photo d'un code-barres lue par ZXing (iPhone, navigateurs sans détecteur) */
+      await page.evaluate(() => { FD().mine.push({id: 'o:5901234123457', code: '5901234123457', n: 'Barre test', per: {k: 400, p: 10, c: 60, f: 12}, srv: [{l: '1 barre', g: 40}], last: 1}); });
+      await page.evaluate(async () => { closeAll(); fdCtx = {d: fdToday(), m: 3}; await fdZx();
+        const L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'], R = L.map(x => [...x].map(b => b === '1' ? '0' : '1').join('')), G = R.map(x => [...x].reverse().join(''));
+        const P = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'], c = '5901234123457', pat = P[+c[0]];
+        let bits = '101'; for (let i = 1; i < 7; i++) bits += (pat[i - 1] === 'L' ? L : G)[+c[i]]; bits += '01010'; for (let i = 7; i < 13; i++) bits += R[+c[i]]; bits += '101';
+        const cv = document.createElement('canvas'), m = 4; cv.width = bits.length * m + 80; cv.height = 200; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
+        [...bits].forEach((b, i) => { if (b === '1') g.fillRect(40 + i * m, 20, m, 160); });
+        const blob = await new Promise(r => cv.toBlob(r, 'image/png')); window.BarcodeDetector = undefined; delete window.BarcodeDetector; fdScan(); await fdCodePhoto(new File([blob], 'code.png', {type: 'image/png'})); });
+      await page.waitForSelector('#fdport');
+      assert.match(await page.locator('#fdport').textContent(), /Barre test/);
+      /* 15. Export CSV */
+      await page.evaluate(() => { closeAll(); window.__csv = null; window.shareOut = async f => { window.__csv = await f.text(); return 'dl'; }; });
+      await page.evaluate(() => fdCsv());
+      assert.match(await page.evaluate(() => window.__csv), /Resto/);
       assert.deepEqual(errors, [], 'aucune erreur JS');
       await ctx.close();
       console.log(`OK ${w} px ${lang}`);
