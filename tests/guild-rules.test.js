@@ -35,7 +35,7 @@ test('Monument de guilde : moyenne des membres, paliers 1 à 5, effets cumulés'
   assert.equal(G.monTier(m()), 0); assert.equal(G.monTier(m(9, 9)), 5, 'borné à 5');
   assert.deepEqual(J(G.monFx(m(3, 3, 4))), {dmg: .05, nrg: 1, core: 1, posture: 0, gem: 0, tier: 3});
   assert.deepEqual(J(G.monFx(m(5, 5))), {dmg: .05, nrg: 1, core: 1, posture: .15, gem: 1, tier: 5});
-  assert.deepEqual(J(G.MON_TIERS.filter(x => !x.live).map(x => x.t)), [2, 4], 'énergie et Posture : avec le raid aux dés');
+  assert.ok(G.MON_TIERS.every(x => !('live' in x)), '12.131.0 : les 5 paliers agissent sur le raid aux dés, plus de mention « avec le nouveau raid »');
   assert.equal(G.pinOf('  a  b  '), 'a b'); assert.equal(G.pinOf('x'.repeat(300)).length, G.PIN_LEN);
 });
 test('règles Firestore : rôles, demandes, Monument et passation présents', () => {

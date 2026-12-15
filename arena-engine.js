@@ -174,11 +174,13 @@
     if (g.armor) { const r = rb(g.armor.r | 0); if (g.armor.wt === 'h') out.shield = 2 + r; else if (g.armor.wt === 'm') out.shield = 1 + r; else out.rolls1 = 1 + r; }
     if (g.ring) out.hp = .01 * (Math.max(0, Math.min(4, g.ring.r | 0)) + 1);
     /* 12.102.0 : bonus chiffrés de l'équipement, des enchantements, des talents de combat, du titre, du familier et de la bénédiction (RuneliftV2.gearFx + addFx), bornés.
-       Les ennemis ne les suivent pas : c'est de la vraie puissance en plus. dmg, crit, brk, first → Épées et Fauchages ; parry, shield0 → Boucliers ; heal → Soins ; poison, bleed → Poison ; pay → Or de fin de run. */
+       Les ennemis ne les suivent pas : c'est de la vraie puissance en plus. dmg, crit, brk, first → Épées et Fauchages ; parry, shield0 → Boucliers ; heal → Soins ; poison, bleed → Poison ; pay → Or de fin de run.
+       12.131.0 : dodge → Esquive (les coups ennemis font moins de dégâts au héros, dr) ; fam → dés et PV du familier ; cdm → la face de l'arme gagne 1 point. */
     if (g.fx && typeof g.fx === 'object') { const x = g.fx, n = k => +x[k] || 0, cl = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) * 1000) / 1000;
       out.hp = cl(n('hp'), -.3, .5); out.rolls1 = Math.max(-1, Math.min(3, out.rolls1 + Math.round(n('roll1'))));
       out.mul = {atk: 1 + cl(n('dmg') + n('crit') * .5 + n('brk') * .1 + (x.first ? .03 : 0), -.3, .5), def: 1 + cl(n('parry') + n('shield0'), -.3, .6), heal: 1 + cl(n('heal'), -.3, .5), psn: 1 + cl((n('poison') + n('bleed')) / 100, 0, .5)};
-      out.pay = cl(n('pay'), 0, .5); }
+      out.pay = cl(n('pay'), 0, .5); out.dr = cl(n('dodge'), 0, .15); out.mul.fam = 1 + cl(n('fam'), 0, .5);
+      if (out.face && n('cdm') > 0) out.face = F(out.face.k, out.face.v + 1); }
     return out;
   }
   /* Runes disponibles dès la première run ; les autres se débloquent par les Exploits */
@@ -236,7 +238,7 @@
     const fam = stats.familiar && DICE['fam_' + stats.familiar] ? stats.familiar : null, clsKey = TRAITS[stats.classKey] ? stats.classKey : 'g', clsDie = 'cls_' + clsKey, gx = gearFx(daily ? null : gear, daily ? 0 : mastery);
     const unit = {atk: Math.max(1, Math.round(stats.baseDmg / 2)), def: Math.max(1, Math.round(stats.parry / 2)), heal: Math.max(1, Math.round(stats.maxHp * .05))};
     const hp = Math.round(stats.maxHp * (1 + gx.hp)), allies = [{id: 'hero', hp, maxHp: hp}];
-    if (fam) { const m = Math.max(1, Math.round(stats.maxHp * .4 * (stats.famPow || 1))); allies.push({id: 'fam', hp: m, maxHp: m, kind: fam}); }
+    if (fam) { const m = Math.max(1, Math.round(stats.maxHp * .4 * (stats.famPow || 1) * ((gx.mul && gx.mul.fam) || 1))); allies.push({id: 'fam', hp: m, maxHp: m, kind: fam}); }
     const st = STYLES[style] ? style : 'equilibre', ids = [...STYLES[st].dice, clsDie, fam ? 'fam_' + fam : 'solo'];
     const dice = ids.map(id => ({id, owner: id.startsWith('fam_') ? 'fam' : 'hero', faces: clone(DICE[id].faces)}));
     /* Arme : sa face prend la place d'une face vide du premier dé */
@@ -244,7 +246,7 @@
     /* Maîtrise de classe : Aguerri (2) puis Maître (4) donnent chacun 1 point à la face la plus faible du dé de classe */
     for (const lv of [2, 4]) if (gx.mast >= lv) { const fs = dice[3].faces.filter(f => f.k !== 'blank'); if (fs.length) fs.reduce((a, f) => f.v < a.v ? f : a).v++; }
     const base = {seed: seed | 0}, biomes = draw(base, ['givre', 'forge', 'neant'], 3);
-    return {seed: base.seed, rid: base.seed, biomes, stage: 0, tier: raid ? 0 : Math.max(0, Math.min(TIERS.length - 1, tier | 0)), style: st, unlocked: unlocked ? unlocked.slice() : null, ...(daily ? {daily} : {}), cls: clsKey, baseHp: stats.maxHp, gx: {shield: gx.shield, rolls1: gx.rolls1, start: gx.runes.slice(), ...(gx.mul ? {mul: gx.mul} : {}), ...(gx.pay ? {pay: gx.pay} : {})}, unit, allies, dice, runes: [...new Set([...gx.runes, ...(raid && Array.isArray(deck) ? deck : [])])].filter(id => RUNES[id]), over: null, pending: null,
+    return {seed: base.seed, rid: base.seed, biomes, stage: 0, tier: raid ? 0 : Math.max(0, Math.min(TIERS.length - 1, tier | 0)), style: st, unlocked: unlocked ? unlocked.slice() : null, ...(daily ? {daily} : {}), cls: clsKey, baseHp: stats.maxHp, gx: {shield: gx.shield, rolls1: gx.rolls1, start: gx.runes.slice(), ...(gx.mul ? {mul: gx.mul} : {}), ...(gx.pay ? {pay: gx.pay} : {}), ...(gx.dr ? {dr: gx.dr} : {})}, unit, allies, dice, runes: [...new Set([...gx.runes, ...(raid && Array.isArray(deck) ? deck : [])])].filter(id => RUNES[id]), over: null, pending: null,
       ...(raid ? {raid: {boss: FOES[raid.boss] ? raid.boss : 'colosse', relays: (raid.relays || []).filter(k => k === 'poi' || k === 'mar'), broken: !!raid.broken, weak: raid.weak === 'psn' ? 'psn' : 'hit'}} : {}),
       stats: {turns: 0, kills: 0, heals: 0, psnKills: 0, fullBlocks: 0, famKo: 0, maxPts: 0, maxKillsTurn: 0, allDice: 0, cleanFights: 0, eliteKills: 0, lowWins: 0, clutch: 0}};
   }
@@ -271,7 +273,9 @@
     if ((sword || f.k === 'all') && has(c, 'colere') && c.allies) { const h = ally(c, 'hero'); if (h && h.hp < h.maxHp / 2) v++; }
     return v;
   }
-  const amount = (c, f, d) => { const k = f.k === 'def' ? 'def' : f.k === 'heal' ? 'heal' : 'atk', m = c.gx && c.gx.mul ? c.gx.mul[f.k === 'psn' ? 'psn' : k] || 1 : 1; return Math.round(points(c, f, d) * c.unit[k] * m); };
+  const amount = (c, f, d) => { const k = f.k === 'def' ? 'def' : f.k === 'heal' ? 'heal' : 'atk', G = c.gx && c.gx.mul, m = (G ? G[f.k === 'psn' ? 'psn' : k] || 1 : 1) * (G && d && d.owner === 'fam' ? G.fam || 1 : 1); return Math.round(points(c, f, d) * c.unit[k] * m); };
+  /* 12.131.0 : Esquive : un coup ennemi sur le héros perd la part c.gx.dr (au moins 1 dégât) */
+  const hitOn = (c, id, dmg) => id === 'hero' && c.gx && c.gx.dr > 0 && dmg > 0 ? Math.max(1, Math.round(dmg * (1 - c.gx.dr))) : dmg;
 
   function waveFor(run) {
     if (run.raid && run.stage >= RAID.stages - 1) return [run.raid.boss];
@@ -286,7 +290,8 @@
     const def = FOES[foe.id], p = def.pat[(c.turn - 1 + foe.off) % def.pat.length], fam = ally(c, 'fam');
     const tm = tierMods(c.tier), rage = tm.rage && foe.tier !== 'mob' ? 1 + tm.rage * (c.turn - 1) : 1, up = scaleAt(c.stage).dmg * tm.dmg, sc = up * TUNE.dmg * (foe.pow || 1) * rage;
     const target = p.both ? 'both' : fam && fam.hp > 0 && rnd(c) < (tm.famAim != null ? tm.famAim : TUNE.famAim) ? 'fam' : 'hero';
-    return {dmg: p.d ? Math.max(1, Math.round(p.d * c.heroMax * sc)) : 0, hits: p.h || 1, guard: p.g ? p.g * c.unit.atk : 0, wait: !!p.wait, target,
+    const raw = p.d ? Math.max(1, Math.round(p.d * c.heroMax * sc)) : 0;
+    return {dmg: target === 'hero' ? hitOn(c, 'hero', raw) : raw, hits: p.h || 1, guard: p.g ? p.g * c.unit.atk : 0, wait: !!p.wait, target,
       psn: p.psn ? Math.max(1, Math.round(p.psn * c.heroMax * up)) : 0, steal: !!p.steal, heal: p.heal || 0, buff: p.buff || 0, stone: p.stone || 0, chill: p.chill || 0};
   }
   function rollAll(c) { c.dice.forEach(d => { const o = ally(c, d.owner); d.used = false; d.lock = false; d.stone = false; d.out = !(o && o.hp > 0); d.side = pick(c, 6); }); }
@@ -353,7 +358,7 @@
   /* Prévision : ce que chaque allié va perdre à la fin du tour, Boucliers posés déduits (le poison passe à travers) */
   function incoming(c) {
     const out = {}; c.allies.forEach(a => { out[a.id] = {raw: 0, psn: a.hp > 0 && a.psnT > 0 ? a.psn : 0, loss: 0}; });
-    alive(c.foes).forEach(f => { const it = f.intent; if (!it || !it.dmg) return; aims(c, it).forEach(id => { out[id].raw += it.dmg * it.hits; }); });
+    alive(c.foes).forEach(f => { const it = f.intent; if (!it || !it.dmg) return; aims(c, it).forEach(id => { out[id].raw += (it.target === 'both' ? hitOn(c, id, it.dmg) : it.dmg) * it.hits; }); });
     c.allies.forEach(a => { const o = out[a.id]; o.loss = a.hp > 0 ? Math.min(a.hp, Math.max(0, o.raw - (a.shield || 0)) + o.psn) : 0; o.dead = a.hp > 0 && o.loss >= a.hp && !(a.id === 'hero' && has(c, 'phenix') && !c.phenix); });
     return out;
   }
@@ -366,7 +371,7 @@
     for (const f of c.foes) { if (c.over) break; if (f.hp <= 0) continue; const it = f.intent; if (!it) continue;
       let dealt = 0;
       if (it.dmg) { const who = aims(c, it); ev.push({t: 'foeAct', n: f.n, target: it.target});
-        for (let h = 0; h < it.hits && !c.over && f.hp > 0; h++) { who.forEach(id => { const a = ally(c, id); if (a && a.hp > 0) { const sh = a.shield || 0, got = hurtAlly(c, ev, a, it.dmg, f.n); dealt += got; if (has(c, 'epines')) hurtFoe(c, ev, f, c.unit.atk, 'thorn', true); if (c.cls === 'gm' && got === 0 && sh >= it.dmg) hurtFoe(c, ev, f, 2 * c.unit.atk, 'thorn', true); } }); checkEnd(c, ev); }
+        for (let h = 0; h < it.hits && !c.over && f.hp > 0; h++) { who.forEach(id => { const a = ally(c, id); if (a && a.hp > 0) { const sh = a.shield || 0, hit = it.target === 'both' ? hitOn(c, id, it.dmg) : it.dmg, got = hurtAlly(c, ev, a, hit, f.n); dealt += got; if (has(c, 'epines')) hurtFoe(c, ev, f, c.unit.atk, 'thorn', true); if (c.cls === 'gm' && got === 0 && sh >= hit) hurtFoe(c, ev, f, 2 * c.unit.atk, 'thorn', true); } }); checkEnd(c, ev); }
         if (it.psn && !c.over) who.forEach(id => { const a = ally(c, id); if (a && a.hp > 0) { a.psn = Math.max(a.psn || 0, it.psn); a.psnT = TUNE.psnTurns; ev.push({t: 'allyPsn', id, n: a.psn}); } }); }
       if (c.over || f.hp <= 0) continue;
       if (it.steal && dealt > 0) { const got = Math.min(f.maxHp - f.hp, dealt); if (got > 0) { f.hp += got; ev.push({t: 'foeHeal', n: f.n, got, hp: f.hp}); } }
@@ -565,7 +570,7 @@
     }
     return {win: run.over === 'win', stage: run.stage, turns, hp: run.allies[0].hp, runes: run.runes, raidOut: run.raidOut || null};
   }
-  const api = {FOE_INFO, BIOME_NAMES, playerStats, RAID, stagesOf, BIOMES, ACT, biomeAt, TRAITS, WFACE, GEM_RUNE, gearFx, EXPLOITS, newMeta, cleanMeta, metaAfter, unlockedRunes, unlockedStyles, dailySeed, BASE_RUNES, STYLES, TIERS, tierMods, TUNE, ROLLS, STAGES, KINDS, DICE, FOES, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
+  const api = {hitOn, FOE_INFO, BIOME_NAMES, playerStats, RAID, stagesOf, BIOMES, ACT, biomeAt, TRAITS, WFACE, GEM_RUNE, gearFx, EXPLOITS, newMeta, cleanMeta, metaAfter, unlockedRunes, unlockedStyles, dailySeed, BASE_RUNES, STYLES, TIERS, tierMods, TUNE, ROLLS, STAGES, KINDS, DICE, FOES, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ArenaEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -94,8 +94,8 @@ const Village = (() => {
     ore: ['Surtout la musculation ; un peu par les autres activités, les coffres et le Donjon. Pour la Forge.', 'Mostly strength training; a little from other activities, chests and the Dungeon. For the Forge.'],
     wood: ['Surtout le cardio ; un peu par les autres activités, les coffres et le Donjon. Pour construire.', 'Mostly cardio; a little from other activities, chests and the Dungeon. For building.'],
     herb: ['Surtout les étirements et la méditation ; un peu par les autres activités, les coffres et le Donjon. Pour les potions et les bénédictions.', 'Mostly stretching and meditation; a little from other activities, chests and the Dungeon. For potions and blessings.'],
-    soulStone: ['Butin du raid de guilde. Pour replacer tes points au Sanctuaire et éveiller un familier.', 'Guild raid loot. To respec at the Sanctuary and awaken a familiar.'],
-    raidCore: ['Un par boss de raid vaincu. Pour les derniers niveaux du Monument et la fabrication Épique.', 'One per raid boss defeated. For the last Monument levels and Epic crafting.'],
+    soulStone: ['Butin du raid de guilde. Pour replacer tes points au Sanctuaire, déplacer tes points vers une autre classe et maudire un objet au Cercle rituel.', 'Guild raid loot. To respec at the Sanctuary, move your points to another class and curse an item at the Ritual circle.'],
+    raidCore: ['Un par boss de raid vaincu. Pour les niveaux 4 et 5 du Monument, la fabrication Épique et l’éveil adulte d’un familier.', 'One per raid boss defeated. For Monument levels 4 and 5, Epic crafting and a familiar’s adult awakening.'],
     bossEss: ['Gagnée en battant le Boss d’une run du Donjon. Pour forger un Légendaire garanti.', 'Earned by beating the Boss of a Dungeon run. To forge a guaranteed Legendary.']
   };
   function resInfo(k) {
@@ -452,8 +452,8 @@ const Village = (() => {
       <p class="small vlp0">${T('Chances', 'Odds')} : ${odds(V2.craftWeights(S))}</p>
       ${full ? `<p class="small vlp0" style="color:var(--warm)">${T('Ton sac est plein (60) : vends ou recycle des objets.', 'Your bag is full (60): sell or recycle items.')}</p>` : ''}
       <button class="btn block${afford(c0) && !full ? ' primary' : ''}" data-act="vl-craft" ${afford(c0) && !full ? '' : 'disabled'}>${ic('hammer', 16)} ${T('Forger', 'Forge')} · ${costTxt(c0)}</button>
-      <button class="btn block" style="margin-top:6px" data-act="vl-craft" data-core="1" ${afford(c1) && !full ? '' : 'disabled'}>${ic('diamond', 16)} ${T('Épique ou Légendaire', 'Epic or Legendary')} · ${costTxt(c1)}</button>
-      ${(() => { const c2 = V2.legendCost(cs, ct, hl), ok = afford(c2) && !full; return `<button class="btn block" style="margin-top:6px" data-act="vl-craft" data-leg="1" ${ok ? '' : 'disabled'}>${ic('flame', 16)} ${T('Légendaire garanti', 'Guaranteed Legendary')} · ${costTxt(c2)}</button><p class="small muted vlp0" style="margin-top:4px">${T(`Les Essences de boss tombent quand tu bats le Boss d’une run du Donjon (tu en as ${matN('bossEss')}).`, `Boss essences drop when you beat a Dungeon run’s Boss (you have ${matN('bossEss')}).`)}</p>`; })()}`;
+      <button class="btn block" style="margin-top:6px" data-act="vl-craft" data-core="1" ${afford(c1) && !full ? '' : 'disabled'}>${ic('diamond', 16)} ${T('Épique ou Légendaire', 'Epic or Legendary')}<span class="vlcl">${costTxt(c1)}</span></button>
+      ${(() => { const c2 = V2.legendCost(cs, ct, hl), ok = afford(c2) && !full; return `<button class="btn block" style="margin-top:6px" data-act="vl-craft" data-leg="1" ${ok ? '' : 'disabled'}>${ic('flame', 16)} ${T('Légendaire garanti', 'Guaranteed Legendary')}<span class="vlcl">${costTxt(c2)}</span></button><p class="small muted vlp0" style="margin-top:4px">${T(`Les Essences de boss tombent quand tu bats le Boss d’une run du Donjon (tu en as ${matN('bossEss')}).`, `Boss essences drop when you beat a Dungeon run’s Boss (you have ${matN('bossEss')}).`)}</p>`; })()}`;
     /* Boutique de la semaine */
     const wk = wkKey(new Date()), got = S.fshop && S.fshop.w === wk && Array.isArray(S.fshop.b) ? S.fshop.b : [];
     const shopRows = V2.forgeItems(S, wk, hl).map(({i, it, price}) => {
@@ -578,12 +578,12 @@ const Village = (() => {
   function sanctuary() {
     const L = lv('sanctuary'), on = V2.blessOn(S), st = matN('soulStone'), spent = attrSpent();
     const stone = row(art('gem'), T(`Pierres d’âme : ${st}`, `Soul stones: ${st}`), T('Une Pierre replace tous tes points d’attributs. Ta classe ne change pas. Tu en gagnes une à chaque raid vaincu.', 'One Stone refunds all your attribute points. Your class stays. You earn one for each raid won.'),
-      `<button class="btn sm${st > 0 && spent ? ' primary' : ''}" data-act="at-stone" ${st > 0 && spent ? '' : 'disabled'}>${T('Utiliser', 'Use')}</button>`);
+      `<button class="btn sm${st > 0 && spent ? ' primary' : ''}" data-act="at-stone" ${st > 0 && spent ? '' : 'disabled'}>${T('Utiliser', 'Use')}</button>`) + (st > 0 && !spent ? `<p class="small muted vlp0">${T('Tu n’as encore placé aucun point : rien à replacer.', 'You haven’t placed any point yet: nothing to respec.')}</p>` : '');
     const rows = Object.entries(V2.BLESS).map(([k, b]) => {
       const open = L >= b.lv, p = {gold: b.gold, herb: b.herb}, act = on === k;
       const left = act ? Math.max(0, +S.bless.until - Date.now()) : 0, hl = Math.floor(left / 3600e3), ml = Math.ceil(left % 3600e3 / 60e3);
       const btn = !open ? `<span class="small muted">${ic('lock', 12)} ${T(`Niv. ${b.lv}`, `Lv. ${b.lv}`)}</span>` : act ? `<span class="vlon">${T(`Active · ${hl} h ${ml} min`, `Active · ${hl}h ${ml}m`)}</span>` : `<button class="btn sm${afford(p) ? ' primary' : ''}" data-act="vl-bless" data-id="${k}" ${afford(p) ? '' : 'disabled'}>${costTxt({herb: b.herb, gold: b.gold})}</button>`;
-      return `<div class="vlrow${open ? '' : ' off'}">${art('sparkles', 36)}<div class="vlrt"><b>${esc(T(...b.n))}</b><small>${esc(T(...b.d))} · 24 h</small></div>${btn}</div>`;
+      return `<div class="vlrow${open ? '' : ' off'}">${art('sparkles', 36)}<div class="vlrt"><b>${esc(T(...b.n))}</b><small>${esc(T(...b.d))} · 24&nbsp;h</small></div>${btn}</div>`;
     }).join('');
     /* Phase 3.2 : Cercle rituel. Purification (niv. 1) d'un objet Maudit ; rituel (niv. 2) : un enchantement Maudit au hasard */
     const own = V2.itemsOf(S).filter(x => x.it && (x.slot === 'weapon' ? x.it.t : true)), cur = own.filter(x => V2.curseOf(x.it)), can = own.filter(x => V2.cursable(x.it));
@@ -625,11 +625,11 @@ const Village = (() => {
     }).join('');
     const alt = own.map(k => {
       const o = compOfSp(k), E = V2.evolveCheck(S, k); if (!E) return ''; const f = E.f, cost = E.cost;
-      if (!cost) return row(`<img src="${o.img}" alt="" width="44" height="44">`, esc(o.name), f.golden ? T('Forme dorée : éveil complet', 'Golden form: fully awakened') : T(`Adulte : niveau ${f.lv}/30, puis la forme dorée`, `Adult: level ${f.lv}/30, then the golden form`));
+      if (!cost) return row(`<img src="${o.img}" alt="" width="92" height="92">`, esc(o.name), f.golden ? T('Forme dorée : éveil complet', 'Golden form: fully awakened') : T(`Adulte : niveau ${f.lv}/30, puis la forme dorée`, `Adult: level ${f.lv}/30, then the golden form`));
       const ok = E.ready && afford(cost), txt = costTxt(cost);
-      return row(`<img src="${o.img}" alt="" width="44" height="44">`, esc(o.name), E.ready ? T(`Prêt : devient ${STN[f.ev + 1][0]}`, `Ready: becomes ${STN[f.ev + 1][1]}`) : T(`Niveau ${f.lv}/${f.cap} : rituel possible au niveau ${f.cap}`, `Level ${f.lv}/${f.cap}: ritual at level ${f.cap}`),
+      return row(`<img src="${o.img}" alt="" width="92" height="92">`, esc(o.name), E.ready ? T(`Prêt : devient ${STN[f.ev + 1][0]}`, `Ready: becomes ${STN[f.ev + 1][1]}`) : T(`Niveau ${f.lv}/${f.cap} : rituel possible au niveau ${f.cap}`, `Level ${f.lv}/${f.cap}: ritual at level ${f.cap}`),
         `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-evo" data-k="${k}" ${ok ? '' : 'disabled'}>${txt}</button>`, true);
-    }).join('');
+    }).join('').split('class="vlrow wrap"').join('class="vlrow wrap vlfam"'); /* 12.131.0 : le familier en grand, son nom à côté */
     const cc = (() => { try { return typeof compCard === 'function' ? compCard() : ''; } catch (e) { return ''; } })(); /* 12.50.0 : la fiche du compagnon (cœurs, caresser) vit au Refuge */
     return {familiars: (cc ? `<div class="vlcomp">${cc}</div>` : '') + hatchery() + sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T(`Le familier actif t’accompagne au Donjon (sa compétence) et au Raid. Toutes tes activités lui donnent de l’XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)} % grâce au Refuge)` : ''}.`, `Your active familiar joins you in the Dungeon (its skill) and the Raid. All your activities give it XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)}% from the Refuge)` : ''}.`)}</p>${rows}<button class="btn block" data-act="comp-info" style="margin-top:8px">${ic('paw', 16)} ${T('Fiche du familier', 'Familiar sheet')}</button>`, 'paw'),
       ritual: sec(T('Autel d’éveil', 'Awakening altar'), `<p class="small muted vlp0">${T('Au niveau 10, ton familier s’arrête et attend son rituel : il devient jeune (herbes + Or). Au niveau 20, il devient adulte (herbes, 1 Cœur de raid + Or). Chaque éveil renforce sa compétence.', 'At level 10, your familiar stops and waits for its ritual: it becomes young (herbs + Gold). At level 20, it becomes an adult (herbs, 1 Raid core + Gold). Each awakening strengthens its skill.')}</p>${alt}`, 'sparkles')};
@@ -651,7 +651,7 @@ const Village = (() => {
     const guild = G && G.id ? row(art('castle'), esc(G.name || T('Ta guilde', 'Your guild')), `${(G.mem || []).length} ${T('membre(s)', 'member(s)')}${G.lvl ? ' · ' + T(`niveau ${G.lvl}`, `level ${G.lvl}`) : ''}${raid ? ' · ' + esc(raid) : ''}`)
       + `<div class="grid2" style="margin-top:8px"><button class="btn" data-act="vl-guild">${ic('users', 16)} ${T('Guilde', 'Guild')}</button><button class="btn primary" data-act="vl-raid">${ic('swords', 16)} ${T('Raid', 'Raid')}</button></div>`
       : `<p class="small muted vlp0">${T('Tu n’as pas encore de guilde. Rejoins-en une pour participer au raid de la semaine.', 'You don’t have a guild yet. Join one to take part in the weekly raid.')}</p><button class="btn primary block" data-act="vl-guild">${ic('users', 16)} ${T('Trouver une guilde', 'Find a guild')}</button>`;
-    const cores = row(art('diamond'), T(`Cœurs de raid : ${matN('raidCore')}`, `Raid cores: ${matN('raidCore')}`), T(`Chaque raid vaincu en rapporte ${1 + F.coreBonus}${F.coreBonus ? ` (dont +${F.coreBonus} du Monument)` : ''}. Ils servent aux niveaux 4 et 5 du Village.`, `Each raid won gives ${1 + F.coreBonus}${F.coreBonus ? ` (+${F.coreBonus} from the Monument)` : ''}. They are needed for Village levels 4 and 5.`));
+    const cores = row(art('diamond'), T(`Cœurs de raid : ${matN('raidCore')}`, `Raid cores: ${matN('raidCore')}`), T(`Chaque raid vaincu en rapporte ${1 + F.coreBonus}${F.coreBonus ? ` (dont +${F.coreBonus} du Monument)` : ''}. Ils servent aux niveaux 4 et 5 du Monument, à la fabrication Épique et à l’éveil adulte d’un familier.`, `Each raid won gives ${1 + F.coreBonus}${F.coreBonus ? ` (+${F.coreBonus} from the Monument)` : ''}. They are needed for Monument levels 4 and 5, Epic crafting and a familiar’s adult awakening.`));
     /* 12.41.0 : la Guilde vit dans le Monument, en 5 postes (le tiroir du bas garde l'illustration visible au-dessus) */
     const has = !!(G && G.id), noG = typeof gldBody === 'function' ? gldBody() : guild;
     const altar = typeof raid11On === 'function' && raid11On() ? `<div class="raidbox">${raid11Card()}</div>` : (typeof gRaidSum === 'function' ? gRaidSum() : '') || `<p class="small muted vlp0">${T('Pas de raid cette semaine.', 'No raid this week.')}</p>`;
@@ -887,7 +887,7 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlh4{margin:10px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .vlp0{margin:0 0 8px}
 .vlrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:var(--card2,#ffffff0a);margin-bottom:6px;width:100%;text-align:left;border:1px solid transparent;color:inherit}
-.vlrow.off{opacity:.55}.vlrow.wrap{flex-wrap:wrap}.vlrow.wrap>.vlrt{flex:1 1 calc(100% - 52px)}.vlrow.wrap.vlfam>.vlrt{flex:1 1 150px}.vlfam>img{width:92px;height:92px}.vlrow.wrap>.row{width:100%;justify-content:flex-end}.vlrow.sel{border-color:var(--accent)}
+.vlrow.off{opacity:.55}.vlcl{display:block;flex:0 0 100%;width:100%;font-size:.92em;margin-top:2px;text-align:center}.vlrow.wrap{flex-wrap:wrap}.vlrow.wrap>.vlrt{flex:1 1 calc(100% - 52px)}.vlrow.wrap.vlfam>.vlrt{flex:1 1 150px}.vlfam>img{width:92px;height:92px}.vlrow.wrap>.row{width:100%;justify-content:flex-end}.vlrow.sel{border-color:var(--accent)}
 .vlrow img{flex:none;border-radius:10px;object-fit:contain}
 .vlrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.vlrt b{font-size:14px}.vlrt small{font-size:12px;color:var(--muted);line-height:1.35}
 .vlrow .btn.sm{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}

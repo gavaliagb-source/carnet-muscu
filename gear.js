@@ -31,23 +31,21 @@ const Gear = (() => {
   const pc = v => { const n = Math.round(v * 1000) / 10; return (Number.isInteger(n) ? String(n) : n.toFixed(1)).replace('.', isEN() ? '.' : ','); };
   /* Effets lisibles d'un objet (mêmes chiffres que ceux appliqués au combat) */
   /* Effets lisibles (mêmes chiffres que ceux appliqués au combat) : d'un objet, ou d'une partie de ses effets */
+  /* 12.131.0 : une ligne par famille, avec ce que le Donjon applique vraiment (arena-engine.js gearFx) : critique (½), Garde ignorée (⅒) et
+     1er coup critique (3 %) comptent dans les Épées et Fauchages ; Bouclier de départ dans les Boucliers ; Saignement dans le Poison. */
   function fxText(f) {
-    const out = [];
-    if (f.wb) out.push(T(`+${pc(f.wb)} % de dégâts d’arme (Donjon et raid)`, `+${pc(f.wb)}% weapon damage (Dungeon and raid)`));
-    if (f.dmg) out.push(T(`${sg(f.dmg)}${pa(f.dmg)} % de dégâts au Donjon`, `${sg(f.dmg)}${pa(f.dmg)}% damage in the Dungeon`));
-    if (f.brk) out.push(T(`Tes coups ignorent ${pc(f.brk)} % de la Garde`, `Your hits ignore ${pc(f.brk)}% of Guard`));
-    if (f.crit) out.push(T(`${sg(f.crit)}${pa(f.crit)} % de critique`, `${sg(f.crit)}${pa(f.crit)}% crit`));
-    if (f.first) out.push(T('1er coup de chaque combat : critique', '1st hit of each fight: critical'));
-    if (f.bleed) out.push(T(`Saignement ${Math.round(f.bleed)} sur ton 1er coup de chaque combat`, `Bleed ${Math.round(f.bleed)} on your 1st hit of each fight`));
-    if (f.poison) out.push(T(`Poison +${Math.round(f.poison)} avec ta compétence d’arme`, `Poison +${Math.round(f.poison)} with your weapon skill`));
-    if (f.hp) out.push(T(`${sg(f.hp)}${pa(f.hp)} % de PV max au Donjon`, `${sg(f.hp)}${pa(f.hp)}% max HP in the Dungeon`));
-    if (f.parry) out.push(T(`${sg(f.parry)}${pa(f.parry)} % de Bouclier sur tes Parades`, `${sg(f.parry)}${pa(f.parry)}% Shield on your Parries`));
-    if (f.shield0) out.push(T(`Bouclier de ${pc(f.shield0)} % de tes PV au début de chaque combat`, `Shield worth ${pc(f.shield0)}% of your HP at the start of each fight`));
-    if (f.roll1) out.push(T(`${sg(f.roll1)}${Math.abs(Math.round(f.roll1))} Relance au 1er tour de chaque combat`, `${sg(f.roll1)}${Math.abs(Math.round(f.roll1))} Reroll on turn 1 of each fight`));
-    if (f.cdm) out.push(T('Attaque d’arme prête 1 tour plus tôt', 'Weapon attack ready 1 turn sooner'));
-    if (f.dodge) out.push(T(`+${pc(f.dodge)} % d’esquive (charge Légère ou Équilibrée)`, `+${pc(f.dodge)}% dodge (Light or Balanced load)`));
-    if (f.heal) out.push(T(`${sg(f.heal)}${pa(f.heal)} % de PV soignés après chaque victoire au Donjon`, `${sg(f.heal)}${pa(f.heal)}% HP healed after each Dungeon win`));
-    if (f.pay) out.push(T(`+${pc(f.pay)} % d’Or en fin de run du Donjon`, `+${pc(f.pay)}% Gold at the end of a Dungeon run`));
+    const out = [], v = k => +f[k] || 0, line = (fr, en, x) => out.push(T(`${fr} ${sg(x)}${pa(x)} %`, `${en} ${sg(x)}${pa(x)}%`));
+    if (v('wb')) out.push(T(`Dégâts d’arme +${pc(v('wb'))} %`, `Weapon damage +${pc(v('wb'))}%`));
+    const atk = v('dmg') + v('crit') * .5 + v('brk') * .1 + (f.first ? .03 : 0); if (Math.abs(atk) >= .0005) line('Épées et Fauchages', 'Swords and Cleaves', atk);
+    const def = v('parry') + v('shield0'); if (Math.abs(def) >= .0005) line('Boucliers', 'Shields', def);
+    if (v('heal')) line('Soins', 'Heals', v('heal'));
+    const psn = v('poison') + v('bleed'); if (psn) out.push(T(`Poison ${sg(psn)}${Math.abs(Math.round(psn))} %`, `Poison ${sg(psn)}${Math.abs(Math.round(psn))}%`));
+    if (v('hp')) line('PV max', 'Max HP', v('hp'));
+    if (v('dodge')) out.push(T(`Esquive ${pc(v('dodge'))} % (les coups ennemis te font moins mal)`, `Dodge ${pc(v('dodge'))}% (enemy hits hurt you less)`));
+    if (v('fam')) line('Familier', 'Familiar', v('fam'));
+    if (v('roll1')) out.push(T(`${sg(v('roll1'))}${Math.abs(Math.round(v('roll1')))} Relance au 1er tour de chaque combat`, `${sg(v('roll1'))}${Math.abs(Math.round(v('roll1')))} Reroll on turn 1 of each fight`));
+    if (f.cdm) out.push(T('La face de ton arme gagne 1 point', 'Your weapon face gains 1 point'));
+    if (v('pay')) out.push(T(`Or de fin de run du Donjon +${pc(v('pay'))} %`, `Gold at the end of a Dungeon run +${pc(v('pay'))}%`));
     return out;
   }
   const fxLines = it => fxText(V2.itemFx(it));
@@ -67,18 +65,20 @@ const Gear = (() => {
   const attr = k => { try { return attrV(k); } catch (e) { return 0; } };
   const load = swap => V2.loadOf(S, attr('f'), attr('e'), swap);
   const LOAD_C = {l: '#5eead4', b: '#a3e635', h: '#fbbf24', o: '#f87171'};
+  /* 12.131.0 : effets réels de chaque palier de Charge au Donjon et au raid (LOAD_NUM, ajouté par heroFx d'index.html) */
+  const LOAD_NUM = {l: {roll1: 1, parry: -.1}, b: {dmg: .03}, h: {parry: .12}, o: {roll1: -1, parry: -.1}};
   const LOAD_FX = {
-    l: ['+1 Relance au 1er tour · Esquive 10 % · Attaque d’arme 1 tour plus tôt · Parade −15 % · Gros coups subis +10 %', '+1 Reroll on turn 1 · 10% Dodge · Weapon attack 1 turn sooner · Parry −15% · Big hits taken +10%'],
-    b: ['Esquive 4 %', '4% Dodge'],
-    h: ['Parade +12 % · Faiblesse subie 1 tour plus courte · Saignement subi divisé par 2 · Pas d’esquive', 'Parry +12% · Weakness taken 1 turn shorter · Bleed taken halved · No dodge'],
-    o: ['−1 Relance au 1er tour · Parade −10 % · Pas d’esquive', '−1 Reroll on turn 1 · Parry −10% · No dodge']
+    l: ['+1 Relance au 1er tour · Boucliers −10 %', '+1 Reroll on turn 1 · Shields −10%'],
+    b: ['Épées et Fauchages +3 %', 'Swords and Cleaves +3%'],
+    h: ['Boucliers +12 %', 'Shields +12%'],
+    o: ['−1 Relance au 1er tour · Boucliers −10 %', '−1 Reroll on turn 1 · Shields −10%']
   };
   const loadName = L => T(...L.t.n);
   function loadBox() {
     const L = load();
     return `<div class="grload" style="--lc:${LOAD_C[L.tier]}"><div class="grlt"><b>${T('Charge', 'Load')} : ${esc(loadName(L))}</b><span>${L.w} / ${L.cap} (${L.pct} %)</span></div>
       <div class="grlbar"><i style="width:${Math.min(100, L.pct)}%"></i><s style="left:40%"></s><s style="left:70%"></s></div>
-      <small>${esc(T(...LOAD_FX[L.tier]))}</small><small class="grlhelp">${T('Capacité : Force et Endurance. Léger jusqu’à 40 %, Équilibré jusqu’à 70 %, Lourd jusqu’à 100 %, Surchargé au-delà. Compte au Donjon.', 'Capacity: Strength and Endurance. Light up to 40%, Balanced up to 70%, Heavy up to 100%, Overloaded beyond. Applies in the Dungeon.')}</small></div>`;
+      <small>${esc(T(...LOAD_FX[L.tier]))}</small><small class="grlhelp">${T('Capacité : Force et Endurance. Léger jusqu’à 40 %, Équilibré jusqu’à 70 %, Lourd jusqu’à 100 %, Surchargé au-delà. Compte au Donjon et au raid.', 'Capacity: Strength and Endurance. Light up to 40%, Balanced up to 70%, Heavy up to 100%, Overloaded beyond. Applies in the Dungeon and the raid.')}</small></div>`;
   }
   const WCLASS = {l: ['Légère', 'Light'], m: ['Moyenne', 'Medium'], h: ['Lourde', 'Heavy']};
   const typeLine = it => { const M = V2.modelOf(it), sl = V2.slotOf(it), kind = it.t ? T(...V2.WTYPE[it.t].g) : sl === 'armor' && M && WCLASS[M.wt] ? `${T(...SLOT_N.armor)} ${T(...WCLASS[M.wt]).toLowerCase()}` : T(...SLOT_N[sl]);
@@ -199,20 +199,21 @@ const Gear = (() => {
   const inBuild = id => Object.values(I().presets).some(p => p && ['w', 'a', 'r'].some(k => p[k] === id));
   /* Pourquoi un équipement ne part pas dans un lot ('' : il peut partir) */
   const cfHeld = x => isWorn(x.id) ? T('Porté : retire-le d’abord.', 'Worn: unequip it first.') : x.it.lk ? T('Verrouillé : ouvre sa fiche pour enlever le cadenas.', 'Locked: open its sheet to unlock it.') : inBuild(x.id) ? T('Il fait partie d’un build.', 'It is part of a build.') : '';
-  const cfTile = (key, pic, nm, {n, c = '#6b7280', marks = '', off = ''} = {}) => { const on = CF.pick && CF.pick.has(key);
-    return `<button class="cfi${on ? ' on' : ''}${CF.pick && off ? ' off' : ''}" style="--rc:${c}" data-act="gr-cf" data-k="${esc(key)}"${CF.pick ? ` aria-pressed="${!!on}"` : ''} aria-label="${esc(nm)}${n != null ? ` ×${n}` : ''}"><span class="cfp">${pic}${n != null ? `<em>${on ? `${CF.pick.get(key)}/${fmt(n)}` : `×${fmt(n)}`}</em>` : ''}${marks ? `<span class="cfm">${marks}</span>` : ''}${on ? `<span class="cfck">${ic('check', 14)}</span>` : ''}</span><small>${esc(nm)}</small></button>`; };
+  const cfTile = (key, pic, nm, {n, c = '#6b7280', marks = '', off = '', lab = ''} = {}) => { const on = CF.pick && CF.pick.has(key);
+    return `<button class="cfi${on ? ' on' : ''}${CF.pick && off ? ' off' : ''}" style="--rc:${c}" data-act="gr-cf" data-k="${esc(key)}"${CF.pick ? ` aria-pressed="${!!on}"` : ''} aria-label="${esc(nm)}${n != null ? ` ×${n}` : ''}"><span class="cfp">${pic}${n != null ? `<em>${on ? `${CF.pick.get(key)}/${fmt(n)}` : `×${fmt(n)}`}</em>` : ''}${marks ? `<span class="cfm">${marks}</span>` : ''}${on ? `<span class="cfck">${ic('check', 14)}</span>` : ''}</span><small>${esc(lab || nm)}</small></button>`; };
   const cfBox = (icon, sz = 26) => `<span class="grart" style="--rc:#8a7a5c">${ic(icon, sz)}</span>`;
   function cfGroups() {
     const G = [], all = CF.tab === 'all', want = k => all || CF.tab === k, add = (t, L) => { if (L.length) G.push([t, L]); };
     if (want('gear')) for (const [slot, t] of [['weapon', ['Armes', 'Weapons']], ['armor', ['Armures', 'Armour']], ['ring', ['Anneaux', 'Rings']]])
       add(T(...t), items(slot).map(x => cfTile('g:' + x.id, art(x.it, 60), name(x.it), {c: rarCol(rarOf(x.it)), off: cfHeld(x), marks: (isWorn(x.id) ? ic('user', 11) : '') + (inBuild(x.id) ? ic('package', 11) : '') + (x.it.lk ? ic('lock', 11) : '')})));
     if (want('pot')) add(T('Potions et élixirs', 'Potions and elixirs'), potKeys().filter(k => potHave(k) > 0).map(k => cfTile('p:' + k, `<span class="grart" style="--rc:#8a7a5c">${potIm(k, 42)}</span>`, potNm(k), {n: potHave(k)})));
-    if (want('gem')) add(T('Gemmes', 'Gems'), gemList().map(x => cfTile('r:' + x.key, gemArt(x.k, 60, x.r), gemName(x.k, x.r), {n: x.n, c: rarCol(x.r)})));
+    if (want('gem')) add(T('Gemmes', 'Gems'), gemList().map(x => cfTile('r:' + x.key, gemArt(x.k, 60, x.r), gemName(x.k, x.r), {n: x.n, c: rarCol(x.r), lab: gemShort(x.k, x.r)}))); /* 12.131.0 : sous « Gemmes », le nom court garde la rareté visible */
     if (want('mat') && !(CF.pick && all)) { const K = (() => { try { return RogueUI.status().keys | 0; } catch (e) { return 0; } })();
       add(T('Matériaux et objets spéciaux', 'Materials and special items'), CF_MATS.filter(k => matN(k) > 0).map(k => cfTile('m:' + k, `<span class="grart" style="--rc:#8a7a5c">${Village.resIc(k, 26)}</span>`, cap1(matName(k)), {n: matN(k)})).concat(K ? [cfTile('m:key', cfBox('key'), T('Clés du Donjon', 'Dungeon Keys'), {n: K})] : [])); }
     return G;
   }
   const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const gemShort = (k, r) => { const R = V2.RUNES[k], q = GEM_RN[+r || 0] || GEM_RN[0]; return R ? T(`${cap1(R.n[0].replace(/^Gemme d(e |’|')/, ''))} · ${q[0]}`, `${R.n[1].replace(/ Gem$/, '')} · ${q[1]}`) : '?'; };
   /* Pile (potion ou Gemme) : quantité en stock, prix à l'unité, nom */
   const stk = key => { const t = key[0], k = key.slice(2), g = t === 'r' ? V2.gemParse(k) : null; return t === 'r' ? {n: g ? V2.gemCount(S, g.k, g.r) : 0, p: g ? V2.GEM_SELL[g.r] : 0, nm: g ? gemName(g.k, g.r) : '?'} : t === 'p' ? {n: potHave(k), p: V2.POT_SELL[k] || 0, nm: potNm(k)} : {n: 0, p: 0, nm: ''}; };
   /* Compteur − n + et Tout (d = pas, 0 = tout) */
@@ -369,5 +370,5 @@ const Gear = (() => {
 .grbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}.grbtns .btn{justify-content:center}`;
     document.head.appendChild(st);
   }
-  return {SLOTS, gemName, gemTag, giveGem, load, loadName, LOAD_FX, refresh, name, fullName, art, gemArt, tag, rarName, rarCol, rarOf, fxLines, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css, chest, stackRe};
+  return {SLOTS, gemName, gemTag, giveGem, load, loadName, LOAD_FX, LOAD_NUM, refresh, name, fullName, art, gemArt, tag, rarName, rarCol, rarOf, fxLines, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css, chest, stackRe};
 })();

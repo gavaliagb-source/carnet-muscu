@@ -27,7 +27,7 @@
 
 ## Dépendances
 - Musculation, Cardio, Étirements, Méditation : `actGrant()` donne matériaux et XP du familier ; Étirements et Méditation donnent aussi 30 XP et 5 Or (2 par jour chacun, 2 min au moins).
-- Raid : classe, talents (`raid-talents.js`), arme et attributs fixent les dégâts.
+- Raid : l'expédition se joue dans l'Arène avec le même `gearOf()` que le Donjon ; en plus, `heroRaid()` (talents `raid`, `nrg`, `posture` et Endurance) est lu par `r11After` et `r11Energy` (`guild.js`).
 - Donjon roguelite : `sheet()` lit niveau, attributs, arme, classe.
 - Coffre de la Maison (12.123.0) : `Gear.chest` (grille `#cfbox`, actions `gr-cf…`), cadenas `it.lk`, revente `RuneliftV2.sellValue`, `POT_SELL`, `GEM_SELL` ; `Gear.stackRe` appelé par `potRe`.
 - Économie : achats et coffres donnent armes et cosmétiques.
@@ -53,13 +53,20 @@
 
 ## Attributs de combat (3.6, 12.31.0)
 - Clés gardées : `f` Force, `e` Endurance, `d` Agilité (ex-Discipline), `s` Esprit. Plus aucun bonus d'XP (`attrXp` = talents seulement) ni de coffre (Esprit retiré de `chestRoll`).
-- Donjon : puissance = `RuneliftV2.powerOf(type d'arme, attributs avec paliers)` (`WSCALE`), PV/Parade = Endurance, critique = Esprit, esquive = Agilité × 0,2 % (8 % au plus, charge Légère ou Équilibrée), capacité de charge = Force + Endurance. Raid : inchangé (Phase 5).
+- Donjon : puissance = `RuneliftV2.powerOf(type d'arme, attributs avec paliers)` (`WSCALE`), PV/Parade = Endurance, capacité de charge = Force + Endurance. Depuis 12.131.0 (`attrB`, `heroFx`) : Agilité → Esquive (0,2 % par point avec paliers, 8 % au plus), Esprit → familier (1 % par point, 25 % au plus), Endurance → +1 énergie de raid stockable à 20 et à 40 points (valeur brute).
 - `attrSt` v6 : `A.free = 1` (replacement offert) pour ceux qui avaient placé des points, avis unique `attrNotice()` (`A.v6n`).
 
 ## Talents et titre de combat (3.7, 12.32.0)
 - Arbre de talents de combat : `RuneliftV2.CTREE` (Fureur, Rempart, Ombre, Arcanes ; 5 talents chacun), `ctPoints(niveau)` = niveau / 5, prérequis = talent du dessus (`ctCanAdd`, `ctCanDel`, `ctValid`), stockage `S.attr.ct = {id: 1}`. Écran : `ctTree()` (section 2 de l'Arbre du héros), action `ct2` (prendre / rendre gratuitement).
 - Titre de combat : `combatTitle()` → `RuneliftV2.titleOf(attributs, type d'arme)` (24 `TITLES`, passif `TITLE_A` + `TITLE_W`). Affiché dans l'Arbre du héros et l'écran Équipement.
-- Donjon : `sheet()` fait `addFx(gearFx, ctFx, titre.fx)`. Raid : seulement les anciens talents de classe (`ctSelected`, section repliée « Talents de raid »), jusqu'en Phase 5.
+- Donjon et raid : `gearOf()` (`arena-ui.js`) fait `addFx(gearFx, ctFx, titre.fx, passif du familier, heroFx())`.
+
+## Effets réels (12.131.0, inspection du Village)
+- Règle : tout effet affiché agit au Donjon (arène) ou au raid. `arena-engine.js` `gearFx` ramène les clés d'effet à des multiplicateurs bornés : `dmg` + `crit`×½ + `brk`×⅒ + `first` (3 %) → Épées et Fauchages ; `parry` + `shield0` → Boucliers ; `heal` → Soins ; `poison` + `bleed` → Poison (en %) ; `hp`, `roll1`, `pay` ; `dodge` → Esquive (`run.gx.dr`, 15 % au plus : un coup ennemi sur le héros perd cette part, au moins 1 dégât, `ArenaEngine.hitOn`, intention et prévision comprises) ; `fam` → dés et PV du familier (`mul.fam`, 50 % au plus) ; `cdm` → la face de l'arme gagne 1 point.
+- `gear.js` `fxText` affiche ce résultat, une ligne par famille (« Épées et Fauchages +4,8 % »). `WTYPE.d` (Établi) dit la face de chaque type d'arme.
+- Charge : `Gear.LOAD_NUM` (Léger +1 Relance au 1er tour et Boucliers −10 % ; Équilibré Épées +3 % ; Lourd Boucliers +12 % ; Surchargé −1 Relance et Boucliers −10 %), ajoutée par `heroFx()`.
+- Talents de classe (`raid-talents.js`, 40 choix réécrits) : leviers `dmg`, `parry`, `heal`, `poison`, `hp`, `roll1`, `pay`, `fam` (Donjon et raid, par `heroFx`), `wp` (`eqCur`), `raid`, `nrg`, `posture` (raid, par `heroRaid`). Plus aucun bonus d'XP ni de matériaux (`ctXp`, `ctB('mat')` rendent 0). Colonnes du grimoire : `CT_COL`. Test : `tests/talents-effects.test.js`.
+- Grimoire : noms des nœuds sur une étiquette de parchemin (`.grl`), portrait de la classe dans le médaillon du haut de la page Classe (`.grport`, le Pouvoir n'existe plus).
 
 ## Grimoire (12.47.0)
 - `grimoire.js` : vue `grim` (3 pages : `attr`, `class`, `combat`), positions des nœuds `Grimoire.M` (en % des images `assets/grimoire/page_*.webp`), jetons `node_locked|open|on`, signets. Aucune règle : le tiroir `#grst` appelle `at-u`, `at-d`, `at-ok`, `at-man`, `at-pm`, `tree-reset`, `ct-pick`, `ct2` ; `attrRe()` → `Grimoire.refresh()` quand le grimoire est affiché.

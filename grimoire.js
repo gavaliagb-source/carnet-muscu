@@ -48,6 +48,7 @@ const Grimoire = (() => {
     });
     const Pw = typeof POW === 'object' ? POW[cl] : null;
     if (Pw && powOk()) h += node(M.class.ult[0], M.class.ult[1], 21, powOk() ? 'on' : 'locked', 'u', T(Pw[1], Pw[2]), '', ' ult');
+    else { const a = typeof pclArt === 'function' ? pclArt(cl) : ''; if (a) h += `<span class="grport" style="left:${M.class.ult[0]}%;top:${M.class.ult[1]}%" aria-hidden="true"><img src="hero/b/${a}.webp" alt="" draggable="false"></span>`; } /* 12.131.0 */
     return h;
   }
   function pageCombat() {
@@ -209,11 +210,12 @@ html:has(.grw) body,#app:has(.grw){padding-bottom:0!important;margin-bottom:0!im
 .grbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
 .grn{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
 .grn img{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px #0007)}
+.grport{position:absolute;transform:translate(-50%,-50%);width:15.5%;aspect-ratio:1;border-radius:50%;overflow:hidden;z-index:1;pointer-events:none}.grport img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block;filter:sepia(.25)}
 .grn.open img{filter:drop-shadow(0 0 6px #f5c86a) drop-shadow(0 2px 3px #0007);animation:grBreath 2.8s ease-in-out infinite}
 .grn.alt img{opacity:.55;filter:grayscale(.4) drop-shadow(0 2px 3px #0007)}
 .grn.locked img{opacity:.92}
 .grn:active img{transform:scale(.94)}
-.grl{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:1px;width:150%;text-align:center;font:600 9.5px/1.15 Georgia,'Times New Roman',serif;color:#3a2410;text-shadow:0 0 3px #f3e6c8,0 0 2px #f3e6c8;pointer-events:none}
+.grl{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;width:max-content;max-width:170%;text-align:center;font:600 9.5px/1.15 Georgia,'Times New Roman',serif;color:#3a2410;background:#f3e6c8f0;border:1px solid #8a6a3c66;border-radius:6px;padding:1px 4px;box-shadow:0 1px 2px #0003;pointer-events:none;z-index:3}
 .grn.locked .grl{color:#6b5a44}
 .grn.ult .grl{font-size:11px}
 .grv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 17px Georgia,serif;color:#fff3da;text-shadow:0 0 6px var(--c),0 1px 2px #000;pointer-events:none}.grv small{font-size:10px;margin-left:1px;color:#ffe08a}

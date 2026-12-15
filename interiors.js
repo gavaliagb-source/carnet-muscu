@@ -18,7 +18,7 @@ const Interiors = (() => {
       ['mirror', 'user', ['Miroir', 'Mirror'], ['Ton niveau, ta classe et ton apparence', 'Your level, class and look'], 0, () => { closeAll(); go('ghero'); }] /* 12.127.0 : statut et classe (ancienne Aventure), apparence dedans */,
       ['skills', 'sparkles', ['Table des talents', 'Talent table'], ['Talents de classe et de combat', 'Class and combat talents'], 0, () => { closeAll(); Grimoire.open('class'); }], /* 12.60.4 : page des talents de classe (le lutrin ouvre les Attributs) */
       ['journal', 'book', ['Grimoire du héros', 'Hero grimoire'], ['Tes attributs et les points à placer', 'Your attributes and points to spend'], 0, () => { closeAll(); Grimoire.open('attr'); }],
-      ['gear', 'user', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
+      ['gear', 'shield', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
       ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],
       ['storage', 'store', ['Coffre', 'Chest'], ['Tout ce que tu as : équipement, potions, Gemmes, matériaux. Vendre et détruire', 'Everything you own: gear, potions, Gems, materials. Sell and destroy'], 1],
       ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Trophées, médailles, bestiaire et collection (cadres, auras…)', 'Trophies, medals, bestiary and collection (frames, auras…)'], 1, () => { closeAll(); go('trophies'); }],

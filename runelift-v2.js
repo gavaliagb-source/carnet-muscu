@@ -408,22 +408,22 @@
   /* 6 types d'armes : nom par sous-type, icône, compétence d'arme au Donjon (atk) et élément de l'Arsenal (el), matériau principal */
   const WTYPE = {
     heavy: {g: ['Arme lourde', 'Heavy weapon'], n: [['Marteau', 'Hammer'], ['Épée lourde', 'Greatsword'], ['Hache', 'Axe']], ic: 'hammer', atk: ['f', 'f', 't'], el: 'feu', mat: 'ore',
-      d: ['Dégâts bruts : plus de dégâts, et tes coups ignorent une part de la Garde.', 'Raw damage: more damage, and your hits ignore part of the Guard.'],
+      d: ['Au Donjon : une face Fauchage (frappe tous les ennemis) sur ton premier dé, et des Épées et Fauchages plus forts.', 'In the Dungeon: a Cleave face (hits every enemy) on your first die, and stronger Swords and Cleaves.'],
       fx: P => ({dmg: .02 * P, brk: Math.min(.5, .06 * P)})},
     daggers: {g: ['Dagues', 'Daggers'], n: [['Dagues', 'Daggers']], ic: 'swords', atk: ['g'], el: 'gla', mat: 'ore',
-      d: ['Critiques et saignement : plus de coups critiques, et ton 1er coup de chaque combat fait saigner.', 'Crits and bleed: more critical hits, and your 1st hit of each fight bleeds.'],
+      d: ['Au Donjon : une face Double frappe (deux coups) sur ton premier dé, des Épées plus fortes et du Poison.', 'In the Dungeon: a Double Strike face (two hits) on your first die, stronger Swords and Poison.'],
       fx: P => ({crit: .012 * P, bleed: Math.round(1.5 * P)})},
     spear: {g: ['Lance', 'Spear'], n: [['Lance', 'Spear']], ic: 'spear', atk: ['l'], el: 'fou', mat: 'ore',
-      d: ['Allonge et perforation : tes coups traversent une grande part de la Garde.', 'Reach and pierce: your hits go through a large part of the Guard.'],
+      d: ['Au Donjon : une face Estoc de 2 points (ignore la Garde) sur ton premier dé, et des Épées plus fortes.', 'In the Dungeon: a 2-point Thrust face (ignores Guard) on your first die, and stronger Swords.'],
       fx: P => ({dmg: .01 * P, brk: Math.min(.7, .1 * P)})},
     bow: {g: ['Arc', 'Bow'], n: [['Arc', 'Bow']], ic: 'bow', atk: ['v'], el: 'ven', mat: 'wood',
-      d: ['Distance et précision : plus de critiques, et ton 1er coup de chaque combat est critique.', 'Range and precision: more crits, and your 1st hit of each fight is critical.'],
+      d: ['Au Donjon : une face Épée de 2 points sur ton premier dé, et des Épées plus fortes.', 'In the Dungeon: a 2-point Sword face on your first die, and stronger Swords.'],
       fx: P => ({crit: .015 * P, first: 1})},
     staff: {g: ['Bâton', 'Staff'], n: [['Bâton', 'Staff']], ic: 'wand', atk: ['a'], el: '', mat: 'wood',
-      d: ['Arcane : plus de dégâts, et ta compétence d’arme empoisonne l’ennemi.', 'Arcane: more damage, and your weapon skill poisons the enemy.'],
+      d: ['Au Donjon : une face Poison de 2 points sur ton premier dé, des Épées plus fortes et du Poison.', 'In the Dungeon: a 2-point Poison face on your first die, stronger Swords and Poison.'],
       fx: P => ({dmg: .03 * P, poison: Math.round(2 * P)})},
     shield: {g: ['Épée et bouclier', 'Sword and shield'], n: [['Épée et bouclier', 'Sword and shield']], ic: 'shield', atk: ['b'], el: '', mat: 'ore',
-      d: ['Défense et garde : plus de PV max et des Parades plus solides.', 'Defence and guard: more max HP and sturdier Parries.'],
+      d: ['Au Donjon : une face Bouclier de 2 points sur ton premier dé, plus de PV max et des Boucliers plus forts.', 'In the Dungeon: a 2-point Shield face on your first die, more max HP and stronger Shields.'],
       fx: P => ({hp: .025 * P, parry: .06 * P})}
   };
   const WTYPES = Object.keys(WTYPE);
@@ -432,7 +432,8 @@
   /* ----- Phase 3.1 : le catalogue. 6 modèles par type d'arme (36), 9 armures (3 légères, 3 moyennes, 3 lourdes), 8 anneaux.
      Chaque modèle : nom, compétence d'arme (atk), poids (w, servira aux paliers de charge en 3.3) et effet propre (imp), fixe.
      Clés d'effet : wb, dmg, crit, hp, parry, brk, bleed, poison, heal, pay, first (1er coup critique), roll1 (+Relance au 1er tour),
-     cdm (Attaque d'arme prête 1 tour plus tôt), shield0 (Bouclier de départ, part des PV max). */
+     cdm (12.131.0 : la face de l'arme gagne 1 point au Donjon), shield0 (Bouclier de départ, part des PV max), dodge (Esquive : dégâts subis réduits), fam (familier).
+     Au Donjon, arena-engine.js gearFx les ramène à des multiplicateurs (Épées, Boucliers, Soins, Poison, familier) ; gear.js fxText affiche ce résultat. */
   const MODELS = {
     forgeron: {t: 'heavy', atk: 'f', w: 8, n: ['Marteau de forgeron', 'Smith’s hammer'], imp: {brk: .1}},
     masse: {t: 'heavy', atk: 'f', w: 9, n: ['Masse cloutée', 'Spiked mace'], imp: {bleed: 3}},

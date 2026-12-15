@@ -25,11 +25,12 @@ const GuildRules = (() => {
   }
   /* Paliers du Monument de guilde (moyenne arrondie vers le bas). live : effet déjà actif ; sinon il arrive avec le raid aux dés (5.1, 5.2). */
   const MON_TIERS = [
-    {t: 1, fx: {dmg: .05}, live: 1, n: ['+5 % de dégâts au raid', '+5% raid damage']},
-    {t: 2, fx: {nrg: 1}, live: 0, n: ['+1 énergie de raid stockable', '+1 storable raid energy']},
-    {t: 3, fx: {core: 1}, live: 1, n: ['+1 Cœur de raid quand le boss tombe', '+1 Raid core when the boss falls']},
-    {t: 4, fx: {posture: .15}, live: 0, n: ['La Posture du boss se remplit 15 % plus vite', 'Boss Posture fills 15% faster']},
-    {t: 5, fx: {gem: 1}, live: 1, n: ['Une Gemme Rare quand le boss tombe', 'A Rare Gem when the boss falls']}
+    /* 12.131.0 : les 5 paliers agissent sur le raid aux dés (dmg dans r11After, nrg dans r11Energy, core et gem dans r11Loot, posture dans r11After) */
+    {t: 1, fx: {dmg: .05}, n: ['+5 % de dégâts envoyés au boss du raid', '+5% damage dealt to the raid boss']},
+    {t: 2, fx: {nrg: 1}, n: ['+1 énergie de raid stockable', '+1 storable raid energy']},
+    {t: 3, fx: {core: 1}, n: ['+1 Cœur de raid quand le boss tombe', '+1 Raid core when the boss falls']},
+    {t: 4, fx: {posture: .15}, n: ['La Posture du boss se remplit 15 % plus vite', 'Boss Posture fills 15% faster']},
+    {t: 5, fx: {gem: 1}, n: ['Une Gemme Rare quand le boss tombe', 'A Rare Gem when the boss falls']}
   ];
   const monLv = m => Math.max(0, Math.min(5, Math.floor(+(m && m.mo) || 0)));
   function monAvg(members) { const L = (members || []).filter(Boolean); return L.length ? Math.round(L.reduce((a, m) => a + monLv(m), 0) / L.length * 10) / 10 : 0; }
@@ -150,7 +151,7 @@ function r11Gains(wk) {
       cmin: h.exercises.length && h.exercises.every(isCardio) ? +h.duration || 0 : 0})})) /* 12.37.1 : cardio seul = minutes continues */.filter(x => x.e > 0)
     .concat((r11S().bon[wk] || []).map(x => ({t: +x.t, e: +x.e || 0}))); /* 5.2 : Parchemin de raid */
 }
-function r11Energy(wk = wkKey(new Date())) { const mon = typeof gldMonFx === 'function' ? gldMonFx() : {nrg: 0}; return RaidDice.energy(r11Gains(wk), r11S().sp[wk] || [], RaidDice.STOCK + (mon.nrg || 0)); }
+function r11Energy(wk = wkKey(new Date())) { const mon = typeof gldMonFx === 'function' ? gldMonFx() : {nrg: 0}, hr = typeof heroRaid === 'function' ? heroRaid() : {nrg: 0}; return RaidDice.energy(r11Gains(wk), r11S().sp[wk] || [], RaidDice.STOCK + (mon.nrg || 0) + (hr.nrg || 0)); } /* 12.131.0 : + talents de classe et Endurance */
 /* Parchemin de raid : +n énergie maintenant (refusé si le stock est plein) */
 function r11Bonus(n) { const wk = wkKey(new Date()), en = r11Energy(wk); if (en.stock >= en.cap) return false; const R = r11S(); R.bon[wk] = [...(R.bon[wk] || []), {t: Date.now(), e: n}]; return true; }
 const r11Doc = wk => fbDb().collection('guilds').doc(S.guild.id).collection(RaidDice.DOC).doc(wk);
@@ -242,10 +243,10 @@ function r11Next() {
 /* Fin de l'expédition (appelé par l'Arène) : rend les dégâts comptés, puis les envoie à la guilde */
 function r11After(out, reached) {
   const R = r11S(), X = R.ex; if (!X) return 0;
-  const mon = typeof gldMonFx === 'function' ? gldMonFx() : {posture: 0}, fb = X.f || forceOn() ? FORCE_B : 0, dmg = reached ? Math.min(RaidDice.capFor(r11State(X.wk)), Math.round(RaidDice.total(out) * (1 + fb))) : 0, left = reached ? (out.left || []).filter(k => RaidDice.RELAYS.includes(k)) : [], x = {gain: reached ? RaidDice.postureGain(dmg, left.length, mon.posture) : 0, left};
+  const mon = typeof gldMonFx === 'function' ? gldMonFx() : {posture: 0}, hr = typeof heroRaid === 'function' ? heroRaid() : {dmg: 0, posture: 0}, fb = X.f || forceOn() ? FORCE_B : 0, rb = Math.min(.3, (mon.dmg || 0) + (hr.dmg || 0)) /* 12.131.0 : Monument de guilde + talents de classe */, dmg = reached ? Math.min(RaidDice.capFor(r11State(X.wk)), Math.round(RaidDice.total(out) * (1 + fb + rb))) : 0, left = reached ? (out.left || []).filter(k => RaidDice.RELAYS.includes(k)) : [], x = {gain: reached ? RaidDice.postureGain(dmg, left.length, (mon.posture || 0) + (hr.posture || 0)) : 0, left};
   delete R.ex; R.pend = {wk: X.wk, dmg, x, t: Date.now()}; save();
   r11Submit(X.wk, dmg, x).then(() => { RC = {}; if (cur().v === 'graid') render(); });
-  notice(reached ? T(`Expédition terminée : ${gFmt(dmg)} dégâts au boss${fb ? ' (Élixir de force : +15 %)' : ''}`, `Expedition complete: ${gFmt(dmg)} damage to the boss${fb ? ' (Strength elixir: +15%)' : ''}`) : T('Ton expédition s’arrête avant le boss. Aucun dégât cette fois.', 'Your expedition ends before the boss. No damage this time.'));
+  notice(reached ? T(`Expédition terminée : ${gFmt(dmg)} dégâts au boss${fb || rb ? ` (bonus +${Math.round((fb + rb) * 100)} %)` : ''}`, `Expedition complete: ${gFmt(dmg)} damage to the boss${fb || rb ? ` (bonus +${Math.round((fb + rb) * 100)}%)` : ''}`) : T('Ton expédition s’arrête avant le boss. Aucun dégât cette fois.', 'Your expedition ends before the boss. No damage this time.'));
   return dmg;
 }
 /* Reprise : un assaut pas encore envoyé part ; une expédition en cours attend qu'on la reprenne. Si elle n'est plus sur cet appareil (autre téléphone, données effacées), elle est close sans dégâts. */
@@ -763,7 +764,7 @@ function gldBody(part) { /* part (Monument du Village, 12.41.0) : war = Table de
 /* ---------- Phase 5.0 : Monument de guilde, gestion (Chef et Officiers), actions gv-… ---------- */
 function gvMonCard(g) {
   const L = g.mem || [], avg = GuildRules.monAvg(L), t = GuildRules.monTier(L), num = v => String(v).replace('.', isEN() ? '.' : ',');
-  const tiers = GuildRules.MON_TIERS.map(x => `<li class="${x.t <= t ? 'on' : ''}"><b>${x.t}</b><span>${esc(T(...x.n))}${x.live ? '' : ` <small>${T('· avec le nouveau raid', '· with the new raid')}</small>`}</span></li>`).join('');
+  const tiers = GuildRules.MON_TIERS.map(x => `<li class="${x.t <= t ? 'on' : ''}"><b>${x.t}</b><span>${esc(T(...x.n))}</span></li>`).join('');
   return `<div class="card gvmon"><div class="row between"><b>${ic('castle', 16)} ${T('Monument de guilde', 'Guild Monument')}</b><span class="small">${T(`Moyenne ${num(avg)} · palier ${t}`, `Average ${num(avg)} · tier ${t}`)}</span></div>
     <p class="small muted" style="margin:6px 0">${T('La moyenne des Monuments du Village de tous les membres. Chaque niveau construit aide toute la guilde.', 'The average of every member’s Village Monument. Each level you build helps the whole guild.')}</p><ol class="gvtiers">${tiers}</ol></div>`;
 }

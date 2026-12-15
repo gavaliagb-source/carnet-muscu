@@ -49,7 +49,7 @@
 - L'écran du raid (`RA_TRAIT`, `RA_ATK`, `raidCard`, `raAttack`, `raShare`, `raidState`…) est dans `guild.js` (plus dans `index.html`). `calendarWeekKey`/`wkKey` restent dans `index.html`.
 
 ## Monument de guilde (5.0, 12.35.0)
-- `gldMonFx()` (guild.js) : `dmg` ajouté à `attrB.dmg` (+5 % au palier 1), `core` (+1 Cœur au palier 3) et `gem` (Gemme Rare au palier 5) dans `raLoot`. `nrg` (+1 énergie stockable) et `posture` (+15 %) attendent le raid aux dés (5.1, 5.2).
+- `gldMonFx()` (guild.js) : `dmg` (+5 % au palier 1) multiplie les dégâts envoyés au boss dans `r11After` (avec les talents `raid`, bonus total 30 % au plus, en plus de l'Élixir de force), `nrg` (+1 énergie stockable) dans `r11Energy`, `posture` (+15 %) dans `r11After` (`postureGain`), `core` (+1 Cœur au palier 3) et `gem` (Gemme Rare au palier 5) dans `r11Loot`. 12.131.0 : `heroRaid()` (index.html) ajoute les talents de classe (`raid`, `nrg`, `posture`) et l'Endurance (+1 énergie stockable à 20 et à 40 points).
 
 ## Expédition de raid (12.55.0)
 - Règles pures dans `raid-dice.js` : `DECK_MAX`, `WAVES`, `waveFoe`, `weakOf`, `WEAK`, `waveStart`, `bossStart` ; `damage` = 0 pour une vague, faiblesse appliquée au boss.
