@@ -185,8 +185,8 @@ const Gear = (() => {
       ${x.it.lk ? `<p class="small muted grp0">${T('Verrouillé : il ne peut être ni vendu ni détruit.', 'Locked: it can’t be sold or destroyed.')}</p>` : !on && !F.recycle ? `<p class="small muted grp0">${T('Détruire un objet rend des matériaux : s’ouvre avec la Forge du Village niveau 2.', 'Destroying an item gives back materials: opens with the Village Forge at level 2.')}</p>` : ''}`;
   }
   /* ---------- Coffre de la Maison (12.123.0) : tout l'inventaire en grille, une fiche par objet, vente et recyclage en lot ----------
-     Clé d'une case : « g:<id> » équipement, « p:<sorte> » potion ou objet à utiliser, « r:<gemme> » Gemme, « m:<matériau> ». CF.pick = cases cochées (null : pas en mode Choisir) */
-  const CF = {tab: 'all', pick: null}, fmt = n => Math.round(n).toLocaleString(LOC());
+     Clé d'une case : « g:<id> » équipement, « p:<sorte> » potion ou objet à utiliser, « r:<gemme> » Gemme, « m:<matériau> ». CF.pick = cases cochées et quantité à vendre (Map, null : pas en mode Choisir) ; CF.q = quantité choisie dans la fiche */
+  const CF = {tab: 'all', pick: null, q: 1}, fmt = n => Math.round(n).toLocaleString(LOC());
   const CF_TABS = [['all', 'package', ['Tout', 'All']], ['gear', 'sword', ['Équipement', 'Gear']], ['pot', 'flask', ['Potions', 'Potions']], ['gem', 'gem', ['Gemmes', 'Gems']], ['mat', 'pickaxe', ['Matériaux', 'Materials']]];
   const CF_MATS = ['ore', 'wood', 'herb', 'soulStone', 'raidCore', 'bossEss'];
   const potKeys = () => [...POT_K, 'force', ...Object.keys(INV).filter(k => !RaidFamiliars.hasItem(k))];
@@ -200,7 +200,7 @@ const Gear = (() => {
   /* Pourquoi un équipement ne part pas dans un lot ('' : il peut partir) */
   const cfHeld = x => isWorn(x.id) ? T('Porté : retire-le d’abord.', 'Worn: unequip it first.') : x.it.lk ? T('Verrouillé : ouvre sa fiche pour enlever le cadenas.', 'Locked: open its sheet to unlock it.') : inBuild(x.id) ? T('Il fait partie d’un build.', 'It is part of a build.') : '';
   const cfTile = (key, pic, nm, {n, c = '#6b7280', marks = '', off = ''} = {}) => { const on = CF.pick && CF.pick.has(key);
-    return `<button class="cfi${on ? ' on' : ''}${CF.pick && off ? ' off' : ''}" style="--rc:${c}" data-act="gr-cf" data-k="${esc(key)}"${CF.pick ? ` aria-pressed="${!!on}"` : ''} aria-label="${esc(nm)}${n != null ? ` ×${n}` : ''}"><span class="cfp">${pic}${n != null ? `<em>×${fmt(n)}</em>` : ''}${marks ? `<span class="cfm">${marks}</span>` : ''}${on ? `<span class="cfck">${ic('check', 14)}</span>` : ''}</span><small>${esc(nm)}</small></button>`; };
+    return `<button class="cfi${on ? ' on' : ''}${CF.pick && off ? ' off' : ''}" style="--rc:${c}" data-act="gr-cf" data-k="${esc(key)}"${CF.pick ? ` aria-pressed="${!!on}"` : ''} aria-label="${esc(nm)}${n != null ? ` ×${n}` : ''}"><span class="cfp">${pic}${n != null ? `<em>${on ? `${CF.pick.get(key)}/${fmt(n)}` : `×${fmt(n)}`}</em>` : ''}${marks ? `<span class="cfm">${marks}</span>` : ''}${on ? `<span class="cfck">${ic('check', 14)}</span>` : ''}</span><small>${esc(nm)}</small></button>`; };
   const cfBox = (icon, sz = 26) => `<span class="grart" style="--rc:#8a7a5c">${ic(icon, sz)}</span>`;
   function cfGroups() {
     const G = [], all = CF.tab === 'all', want = k => all || CF.tab === k, add = (t, L) => { if (L.length) G.push([t, L]); };
@@ -213,13 +213,18 @@ const Gear = (() => {
     return G;
   }
   const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+  /* Pile (potion ou Gemme) : quantité en stock, prix à l'unité, nom */
+  const stk = key => { const t = key[0], k = key.slice(2), g = t === 'r' ? V2.gemParse(k) : null; return t === 'r' ? {n: g ? V2.gemCount(S, g.k, g.r) : 0, p: g ? V2.GEM_SELL[g.r] : 0, nm: g ? gemName(g.k, g.r) : '?'} : t === 'p' ? {n: potHave(k), p: V2.POT_SELL[k] || 0, nm: potNm(k)} : {n: 0, p: 0, nm: ''}; };
+  /* Compteur − n + et Tout (d = pas, 0 = tout) */
+  const stepper = (key, q, n, act) => `<span class="cfst"><button class="btn sm" data-act="${act}" data-k="${esc(key)}" data-d="-1" aria-label="${T('Moins', 'Less')}" ${q <= 1 ? 'disabled' : ''}>−</button><b aria-live="polite">${q}<small>/${n}</small></b><button class="btn sm" data-act="${act}" data-k="${esc(key)}" data-d="1" aria-label="${T('Plus', 'More')}" ${q >= n ? 'disabled' : ''}>+</button><button class="btn sm" data-act="${act}" data-k="${esc(key)}" data-d="0" ${q >= n ? 'disabled' : ''}>${T('Tout', 'All')}</button></span>`;
+  const stepTo = (q, n, d) => d === 0 ? n : Math.max(1, Math.min(n, q + d));
   /* Total du lot coché : Or de la vente, matériaux du recyclage (équipement seulement), Gemmes serties perdues */
   function cfSum() {
     const R = {gear: [], pots: [], gems: [], gold: 0, mats: {}, n: 0, set: 0, rare: 0}, F = V2.fx(S);
-    for (const key of CF.pick || []) { const t = key[0], k = key.slice(2);
+    for (const [key, q] of CF.pick || []) { const t = key[0], k = key.slice(2);
       if (t === 'g') { const x = items().find(y => y.id === k); if (!x || cfHeld(x)) continue; R.gear.push(x); R.n++; R.gold += V2.sellValue(x.it); R.set += (x.it.runes || []).length; if (rarOf(x.it) >= 3) R.rare++; for (const [m, n] of Object.entries(V2.recycleMats(x.it, F.recycle))) R.mats[m] = (R.mats[m] || 0) + n; }
-      else if (t === 'p') { const n = potHave(k); if (n > 0 && V2.POT_SELL[k]) { R.pots.push([k, n]); R.n += n; R.gold += n * V2.POT_SELL[k]; } }
-      else if (t === 'r') { const g = V2.gemParse(k), n = g ? V2.gemCount(S, g.k, g.r) : 0; if (n > 0) { R.gems.push([k, n]); R.n += n; R.gold += n * V2.GEM_SELL[g.r]; } } }
+      else if (t === 'p') { const n = Math.min(q, potHave(k)); if (n > 0 && V2.POT_SELL[k]) { R.pots.push([k, n]); R.n += n; R.gold += n * V2.POT_SELL[k]; } }
+      else if (t === 'r') { const g = V2.gemParse(k), n = g ? Math.min(q, V2.gemCount(S, g.k, g.r)) : 0; if (n > 0) { R.gems.push([k, n]); R.n += n; R.gold += n * V2.GEM_SELL[g.r]; } } }
     return R;
   }
   const matTxt = m => Object.entries(m).map(([k, n]) => `${n} ${matName(k, n)}`).join(', ');
@@ -229,6 +234,7 @@ const Gear = (() => {
     const body = G.length ? G.map(([t, L]) => `<h3 class="cfh">${t}</h3><div class="cfg">${L.join('')}</div>`).join('') : `<p class="small muted grp0" style="padding:18px 0;text-align:center">${T('Rien ici pour l’instant. Le Donjon, le raid, les coffres et les bâtiments du Village remplissent ton Coffre.', 'Nothing here yet. The Dungeon, the raid, chests and the Village buildings fill your Chest.')}</p>`;
     const top = `<div class="cftop"><span class="small${n >= V2.BAG_MAX ? ' cffull' : ' muted'}">${T(`Équipement : ${n}/${V2.BAG_MAX}`, `Gear: ${n}/${V2.BAG_MAX}`)}${n >= V2.BAG_MAX ? T(' · plein, le prochain butin sera vendu', ' · full, the next loot will be sold') : ''}</span><button class="btn sm${P ? '' : ' primary'}" data-act="gr-cfpick">${P ? T('Annuler', 'Cancel') : `${ic('check', 14)} ${T('Choisir', 'Select')}`}</button></div>`;
     const foot = P ? `<div class="cfft"><div class="cfsum"><b>${R.n ? T(`${R.n} objet${R.n > 1 ? 's' : ''} choisi${R.n > 1 ? 's' : ''}`, `${R.n} item${R.n > 1 ? 's' : ''} selected`) : T('Touche les objets à vendre ou à détruire', 'Tap the items to sell or destroy')}</b><button class="btn sm" data-act="gr-cfcom">${T('+ Communs et Peu communs', '+ Common and Uncommon')}</button></div>
+      ${(() => { const L = [...P].filter(([k]) => k[0] !== 'g' && stk(k).n > 1); return L.length ? `<div class="cfqs">${L.map(([k, q]) => `<div class="cfq"><span>${esc(stk(k).nm)}</span>${stepper(k, q, stk(k).n, 'gr-cfq')}</div>`).join('')}</div>` : ''; })()}
       <div class="cfbt"><button class="btn${R.n ? ' primary' : ''}" data-act="gr-cfsell" ${R.n ? '' : 'disabled'}>${ic('coins', 15)} ${T('Vendre', 'Sell')}${R.n ? ` · ${fmt(R.gold)} ${T('Or', 'Gold')}` : ''}</button><button class="btn" data-act="gr-cfrecy" ${R.gear.length && F.recycle ? '' : 'disabled'}>${ic(F.recycle ? 'recycle' : 'lock', 15)} ${T('Détruire', 'Destroy')}${R.gear.length && F.recycle ? ` (${R.gear.length})` : ''}</button></div>
       <small class="muted">${!F.recycle ? T('Détruire rend des matériaux : s’ouvre avec la Forge niveau 2.', 'Destroying gives back materials: opens with the Forge at level 2.') : R.gear.length ? T(`Détruire rend ${matTxt(R.mats)}.`, `Destroying gives back ${matTxt(R.mats)}.`) + (R.pots.length || R.gems.length ? T(' Les potions et les Gemmes se vendent seulement.', ' Potions and Gems can only be sold.') : '') : T('Détruire marche seulement sur l’équipement, contre des matériaux.', 'Destroying only works on gear, for materials.')}</small></div>` : '';
     return `${top}<div class="grtabs cftabs" role="tablist">${tabs}</div>${body}${foot}`;
@@ -240,6 +246,7 @@ const Gear = (() => {
   function stackHtml(key) {
     const t = key[0], k = key.slice(2), g = t === 'r' ? V2.gemParse(k) : null, n = t === 'r' ? (g ? V2.gemCount(S, g.k, g.r) : 0) : potHave(k), p = t === 'r' ? V2.GEM_SELL[g && g.r] : V2.POT_SELL[k];
     if (!n) return '';
+    const q = CF.q = Math.max(1, Math.min(n, CF.q | 0));
     const on = t === 'p' && (k === 'force' ? forceOn() : INV[k] ? invOn(k) : false), use = t === 'p' && (k === 'force' || (INV[k] && !['dsoin', 'soil'].includes(k)));
     const fx = g ? fxText(V2.RUNE_FX[g.k](Math.max(1, V2.fx(S).runePow) * V2.GEM_M[g.r])).join(' · ') + T('. Se sertit sur ton arme à l’Atelier des Gemmes.', '. Set it on your weapon at the Gem Workshop.') : potDs(k);
     const auto = t === 'p' && POT[k] ? T('Elle se choisit au moment de lancer le dé d’un coffre de séance.', 'You pick it when rolling the die of a workout chest.') : '';
@@ -247,24 +254,24 @@ const Gear = (() => {
       ${g ? `<p class="grp0">${gemTag(g.r)}</p>` : ''}<p>${esc(fx)}</p>${auto ? `<p class="small muted grp0">${auto}</p>` : ''}
       <div class="grbtns">${on ? `<button class="btn" disabled>${T('Déjà actif', 'Already active')}</button>` : use ? `<button class="btn primary" data-act="${k === 'force' ? 'force-drink' : 'inv-use'}" data-id="${k}">${T('Utiliser', 'Use')}</button>` : ''}
         ${k === 'luck' && t === 'p' && potCanFuse() ? `<button class="btn" data-act="pot-fuse">${ic('sparkles', 14)} ${T(`Fusionner ${POT_FUSE} → 1 Grand élixir de chance`, `Combine ${POT_FUSE} → 1 Great luck elixir`)}</button>` : ''}
-        ${p ? `<button class="btn" data-act="gr-cfs1" data-k="${esc(key)}" data-n="1">${ic('coins', 14)} ${T(`Vendre 1 · ${p} Or`, `Sell 1 · ${p} Gold`)}</button>${n > 1 ? `<button class="btn" data-act="gr-cfs1" data-k="${esc(key)}" data-n="${n}">${ic('coins', 14)} ${T(`Tout vendre (${n}) · ${n * p} Or`, `Sell all (${n}) · ${n * p} Gold`)}</button>` : ''}` : ''}</div>`;
+        ${p ? `${n > 1 ? `<div class="cfq"><span>${T('Combien en vendre ?', 'How many to sell?')}</span>${stepper(key, q, n, 'gr-cfsq')}</div>` : ''}<button class="btn" data-act="gr-cfs1" data-k="${esc(key)}" data-n="${q}">${ic('coins', 14)} ${T(`Vendre ${q} · ${q * p} Or`, `Sell ${q} · ${q * p} Gold`)}</button>` : ''}</div>`;
   }
   /* Après une utilisation ou une vente : fiche et Coffre à jour ; plus rien en stock, la fiche se ferme */
-  function stackRe() {
+  function stackRe(only) {
     const el = document.getElementById('gearcf'); if (el) { const h = stackHtml(el.dataset.k || ''); if (h) { el.innerHTML = h; try { iconize(el); } catch (e) {} } else { const t = modals[modals.length - 1]; if (t && t.contains(el)) closeModal(); } }
-    if (document.getElementById('cfbox')) refresh();
+    if (!only && document.getElementById('cfbox')) refresh();
   }
   function cfTap(key) {
     const t = key[0], k = key.slice(2);
     if (CF.pick && t !== 'm') {
       if (t === 'g') { const x = items().find(y => y.id === k), why = x ? cfHeld(x) : ''; if (!x) return; if (why) { toast(why); return; } }
-      if (CF.pick.has(key)) CF.pick.delete(key); else CF.pick.add(key);
+      if (CF.pick.has(key)) CF.pick.delete(key); else CF.pick.set(key, 1);
       chestRe(); return;
     }
     if (t === 'g') { sheet(k); return; }
     if (t === 'm') { if (k !== 'key') { Village.resInfo(k); return; }
       modal(`<div class="grhd">${ic('key', 22)}<h2>${T('Clés du Donjon', 'Dungeon Keys')}</h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div><p>${T('Une Clé ouvre une run du Donjon. Tu en gagnes une par séance.', 'One Key opens a Dungeon run. You earn one per workout.')}</p>`); return; }
-    const h = stackHtml(key); if (h) { modal(h, {id: 'gearcf'}); document.getElementById('gearcf').dataset.k = key; }
+    CF.q = 1; const h = stackHtml(key); if (h) { modal(h, {id: 'gearcf'}); document.getElementById('gearcf').dataset.k = key; }
   }
   const cfWarn = R => (R.rare ? T(`\nAttention : ${R.rare} objet${R.rare > 1 ? 's' : ''} Épique${R.rare > 1 ? 's' : ''} ou mieux.`, `\nCareful: ${R.rare} Epic or better item${R.rare > 1 ? 's' : ''}.`) : '') + (R.set ? T('\nLes Gemmes serties dessus sont perdues.', '\nThe Gems set on them are lost.') : '');
 
@@ -303,17 +310,19 @@ const Gear = (() => {
       /* 12.123.0 : Coffre de la Maison */
       case 'gr-cf': cfTap(b.dataset.k || ''); break;
       case 'gr-cftab': CF.tab = CF_TABS.some(t => t[0] === b.dataset.k) ? b.dataset.k : 'all'; chestRe(); break;
-      case 'gr-cfpick': CF.pick = CF.pick ? null : new Set(); if (CF.pick && CF.tab === 'mat') CF.tab = 'all'; chestRe(); break;
-      case 'gr-cfcom': { const L = items().filter(x => rarOf(x.it) <= 1 && !cfHeld(x)); if (!CF.pick) break; if (!L.length) { toast(T('Aucun objet Commun ou Peu commun libre.', 'No free Common or Uncommon item.')); break; } L.forEach(x => CF.pick.add('g:' + x.id)); if (!['all', 'gear'].includes(CF.tab)) CF.tab = 'gear'; chestRe(); break; }
+      case 'gr-cfpick': CF.pick = CF.pick ? null : new Map(); if (CF.pick && CF.tab === 'mat') CF.tab = 'all'; chestRe(); break;
+      case 'gr-cfcom': { const L = items().filter(x => rarOf(x.it) <= 1 && !cfHeld(x)); if (!CF.pick) break; if (!L.length) { toast(T('Aucun objet Commun ou Peu commun libre.', 'No free Common or Uncommon item.')); break; } L.forEach(x => CF.pick.set('g:' + x.id, 1)); if (!['all', 'gear'].includes(CF.tab)) CF.tab = 'gear'; chestRe(); break; }
+      case 'gr-cfq': { const key = b.dataset.k || ''; if (!CF.pick || !CF.pick.has(key)) break; CF.pick.set(key, stepTo(CF.pick.get(key), stk(key).n, +b.dataset.d)); const y = (document.querySelector('.cfqs') || {}).scrollTop; chestRe(); const z = document.querySelector('.cfqs'); if (z) z.scrollTop = y; break; }
+      case 'gr-cfsq': CF.q = stepTo(CF.q, stk(b.dataset.k || '').n, +b.dataset.d); stackRe(1); break;
       case 'gr-cfs1': { const key = b.dataset.k || '', t = key[0], k = key.slice(2), g = t === 'r' ? V2.gemParse(k) : null, have = t === 'r' ? (g ? V2.gemCount(S, g.k, g.r) : 0) : potHave(k), n = Math.min(have, Math.max(1, +b.dataset.n || 1)), p = g ? V2.GEM_SELL[g.r] : t === 'p' ? V2.POT_SELL[k] : 0;
         if (!n || !p) break; const nm = g ? gemName(g.k, g.r) : potNm(k);
         if (!ask(T(`Vendre ${n} × ${nm} pour ${n * p} Or ?`, `Sell ${n} × ${nm} for ${n * p} Gold?`))) break;
         if (g) I()['rune_' + k] = have - n; else potTake(k, n);
-        goldAdd(null, n * p); save(); stackRe(); toast(T(`+${n * p} Or`, `+${n * p} Gold`)); break; }
+        goldAdd(null, n * p); save(); CF.q = 1; stackRe(); toast(T(`+${n * p} Or`, `+${n * p} Gold`)); break; }
       case 'gr-cfsell': { const R = cfSum(); if (!R.n) break;
         if (!ask(T(`Vendre ${R.n} objet${R.n > 1 ? 's' : ''} pour ${R.gold} Or ?`, `Sell ${R.n} item${R.n > 1 ? 's' : ''} for ${R.gold} Gold?`) + cfWarn(R))) break;
         let gold = 0; R.gear.forEach(x => { if (V2.removeItem(S, x.id)) gold += V2.sellValue(x.it); });
-        R.pots.forEach(([k, n]) => { potTake(k, n); gold += n * V2.POT_SELL[k]; }); R.gems.forEach(([k, n]) => { I()['rune_' + k] = 0; gold += n * V2.GEM_SELL[V2.gemParse(k).r]; });
+        R.pots.forEach(([k, n]) => { potTake(k, n); gold += n * V2.POT_SELL[k]; }); R.gems.forEach(([k, n]) => { I()['rune_' + k] = Math.max(0, (+I()['rune_' + k] || 0) - n); gold += n * V2.GEM_SELL[V2.gemParse(k).r]; });
         goldAdd(null, gold); save(); RC = {}; CF.pick = null; refresh(); toast(T(`+${gold} Or`, `+${gold} Gold`)); break; }
       case 'gr-cfrecy': { const R = cfSum(), F = V2.fx(S); if (!R.gear.length || !F.recycle) break;
         if (!ask(T(`Détruire ${R.gear.length} équipement${R.gear.length > 1 ? 's' : ''} contre ${matTxt(R.mats)} ?`, `Destroy ${R.gear.length} gear item${R.gear.length > 1 ? 's' : ''} for ${matTxt(R.mats)}?`) + cfWarn(R))) break;
@@ -354,6 +363,9 @@ const Gear = (() => {
 .cfp{position:relative;display:block;width:100%}.cfp .grart{width:100%!important;height:auto!important;aspect-ratio:1}.cfp .grart>b{right:3px;bottom:3px;font-size:11px}.cfp em{position:absolute;right:4px;bottom:4px;font:700 11.5px system-ui,sans-serif;padding:1px 5px;border-radius:7px;background:#0b0d11d9;color:#f5f5f4}
 .cfm{position:absolute;left:4px;top:4px;display:flex;gap:3px;padding:2px 4px;border-radius:7px;background:#0b0d11d9;color:#f1e2c2}.cfck{position:absolute;right:4px;top:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#111}
 .cfi.on .grart{outline:2.5px solid var(--accent);outline-offset:1px}.cfi.off{opacity:.38}.cfi:active .cfp{transform:scale(.96)}
+/* 12.123.2 : hauteur fixe, quel que soit l'onglet ; la barre de vente reste collée en bas */
+#vlst:has(#cfbox){height:92vh;height:92dvh;display:flex;flex-direction:column}#vlst:has(#cfbox)>*{flex:none}#vlst:has(#cfbox)>.vlin,#cfbox{flex:1 0 auto;display:flex;flex-direction:column}#cfbox>*{flex:none}#cfbox>.cfft{margin-top:auto}.cfg:last-of-type{margin-bottom:14px}
+.cfqs{display:flex;flex-direction:column;gap:6px;max-height:132px;overflow-y:auto}.cfq{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px}.cfq>span:first-child{min-width:0}.cfst{flex:none;display:inline-flex;align-items:center;gap:6px}.cfst .btn{min-width:40px;min-height:40px;padding:0 10px;justify-content:center;font-size:16px}.cfst .btn:last-child{font-size:13px}.cfst b{min-width:38px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}.cfst b small{font-size:12px;font-weight:500;color:var(--muted)}
 .cfft{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));z-index:3;margin:14px -16px calc(-16px - env(safe-area-inset-bottom));padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:#1d1610;border-top:1px solid #c9a86a55;display:flex;flex-direction:column;gap:8px}.cfft>small{font-size:12px;line-height:1.35}.cfsum{display:flex;align-items:center;justify-content:space-between;gap:8px}.cfsum b{font-size:13.5px}.cfsum .btn{flex:none}.cfbt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cfbt .btn{justify-content:center}
 .grbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}.grbtns .btn{justify-content:center}`;
     document.head.appendChild(st);

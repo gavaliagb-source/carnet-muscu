@@ -442,6 +442,13 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
       for (const k of ['g:w0', 'g:w5', 'g:a0', 'g:r1', 'p:luck', 'p:force', 'p:incense', 'p:dsoin', 'r:crit', 'r:burn_3', 'm:ore', 'm:herb']) assert.ok(L.includes(k), k);
       assert.ok(await P.evaluate(() => { const s = document.querySelector('#vlst'); return s.scrollWidth <= s.clientWidth; }), 'rien ne dépasse');
       if (process.env.SHOT2) await P.screenshot({path: `${process.env.SHOT2}${size.width}-a.png`});
+      /* 12.123.2 : même hauteur dans tous les onglets, en mode Choisir aussi */
+      const hs = []; const hgt = () => P.evaluate(() => Math.round(document.querySelector('#vlst').getBoundingClientRect().height));
+      for (const k of ['gear', 'pot', 'gem', 'mat', 'all']) { await P.locator(`[data-act="gr-cftab"][data-k="${k}"]`).click(); hs.push(await hgt()); }
+      await P.locator('[data-act="gr-cfpick"]').click(); await P.locator('[data-act="gr-cftab"][data-k="gem"]').click(); hs.push(await hgt());
+      assert.ok(await P.evaluate(() => Math.abs(document.querySelector('.cfft').getBoundingClientRect().bottom - document.querySelector('#vlst').getBoundingClientRect().bottom) <= 2), 'barre collée en bas');
+      if (process.env.SHOT2) await P.screenshot({path: `${process.env.SHOT2}${size.width}-d.png`});
+      await P.locator('[data-act="gr-cftab"][data-k="all"]').click(); await P.locator('[data-act="gr-cfpick"]').click(); assert.equal(new Set(hs).size, 1, 'hauteurs ' + hs);
       /* cadenas depuis la fiche */
       await P.locator('#cfbox [data-k="g:w1"]').click(); await P.locator('#gearit [data-act="gr-lock"]').click();
       assert.deepEqual(await P.evaluate(() => [S.inv.weapons.w1.lk, document.querySelectorAll('#gearit [data-act="gr-sell"], #gearit [data-act="gr-recy"]').length]), [1, 0]);
@@ -452,11 +459,16 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
       for (const k of ['g:w0', 'g:w1', 'g:a9']) await P.locator(`#cfbox [data-k="${k}"]`).click();
       assert.equal(await P.locator('#cfbox .cfi.on').count(), 0);
       await P.locator('[data-act="gr-cfcom"]').click(); assert.deepEqual(await P.evaluate(() => [...document.querySelectorAll('#cfbox .cfi.on')].map(x => x.dataset.k).sort()), ['g:a0', 'g:r0']);
-      await P.locator('#cfbox [data-k="p:luck"]').click(); await P.locator('#cfbox [data-k="r:crit"]').click();
+      await P.locator('#cfbox .cfi[data-k="p:luck"]').click(); await P.locator('#cfbox .cfi[data-k="r:crit"]').click();
+      await P.locator('.cfqs [data-k="p:luck"][data-d="1"]').click(); await P.locator('.cfqs [data-k="p:luck"][data-d="1"]').click(); await P.locator('.cfqs [data-k="p:luck"][data-d="-1"]').click(); await P.locator('.cfqs [data-k="r:crit"][data-d="0"]').click();
       if (process.env.SHOT2) { await P.waitForTimeout(300); await P.screenshot({path: `${process.env.SHOT2}${size.width}-c.png`}); }
-      const want = await P.evaluate(() => goldN() + RuneliftV2.sellValue(S.inv.armors.a0) + RuneliftV2.sellValue(S.inv.rings.r0) + 4 * RuneliftV2.POT_SELL.luck + 3 * RuneliftV2.GEM_SELL[0]);
+      const want = await P.evaluate(() => goldN() + RuneliftV2.sellValue(S.inv.armors.a0) + RuneliftV2.sellValue(S.inv.rings.r0) + 2 * RuneliftV2.POT_SELL.luck + 3 * RuneliftV2.GEM_SELL[0]);
       await P.locator('[data-act="gr-cfsell"]').click(); await P.locator('[data-askc="1"]').click(); await P.waitForFunction(g => goldN() === g, want);
-      assert.deepEqual(await P.evaluate(() => [S.inv.armors.a0, S.inv.rings.r0, potN('luck'), S.inv.rune_crit, !!S.inv.armors.a9, !!S.inv.weapons.w1, document.querySelectorAll('.cfft').length]), [undefined, undefined, 0, 0, true, true, 0]);
+      assert.deepEqual(await P.evaluate(() => [S.inv.armors.a0, S.inv.rings.r0, potN('luck'), S.inv.rune_crit, !!S.inv.armors.a9, !!S.inv.weapons.w1, document.querySelectorAll('.cfft').length]), [undefined, undefined, 2, 0, true, true, 0]);
+      /* fiche : choisir combien en vendre */
+      await P.locator('#cfbox [data-k="p:luck"]').click(); await P.locator('#gearcf [data-act="gr-cfsq"][data-d="1"]').click(); assert.match(await P.locator('#gearcf [data-act="gr-cfs1"]').textContent(), /Vendre 2/); await P.locator('#gearcf [data-d="-1"]').click();
+      if (process.env.SHOT2) await P.screenshot({path: `${process.env.SHOT2}${size.width}-e.png`});
+      await P.locator('#gearcf [data-act="gr-cfs1"]').click(); await P.locator('[data-askc="1"]').click(); await P.waitForFunction(() => potN('luck') === 1); await P.locator('#gearcf [data-act="close"]').click();
       /* détruire en lot contre des matériaux */
       const m0 = await P.evaluate(() => S.mats.ore + S.mats.wood + S.mats.herb);
       await P.locator('[data-act="gr-cfpick"]').click(); await P.locator('#cfbox [data-k="g:w2"]').click(); await P.locator('#cfbox [data-k="g:r1"]').click();
