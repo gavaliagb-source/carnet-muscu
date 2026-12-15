@@ -19,16 +19,28 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
         const val NID_BASE = 3100
         fun cfg(ctx: Context): JSONObject? = try { RLLivePlugin.prefs(ctx).getString("bg", null)?.let { JSONObject(it) } } catch (e: Exception) { null }
 
-        fun remindPost(ctx: Context, title: String, body: String) {
+        fun remindPost(ctx: Context, title: String, body: String, nid: Int = NID_BASE + 2) {
             RLLivePlugin.channels(ctx)
             val b = NotificationCompat.Builder(ctx, RLLivePlugin.CH_REMIND)
                 .setSmallIcon(R.drawable.ic_stat_rl).setContentTitle(title).setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setContentIntent(RLLivePlugin.openIntent(ctx, "open", 32)).setAutoCancel(true)
-            try { NotificationManagerCompat.from(ctx).notify(NID_BASE + 2, b.build()) } catch (e: SecurityException) {}
+            try { NotificationManagerCompat.from(ctx).notify(nid, b.build()) } catch (e: SecurityException) {}
         }
 
         private fun ymd(c: java.util.Calendar) = String.format("%04d-%02d-%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
+
+        /* Rappel du journal alimentaire (12.112.0) : une fois par jour après l'heure choisie, si rien n'est noté aujourd'hui */
+        fun foodCheck(ctx: Context) {
+            val p = RLLivePlugin.prefs(ctx)
+            val f = try { JSONObject(p.getString("remind", "{}") ?: "{}").optJSONObject("fd") } catch (e: Exception) { null } ?: return
+            if (!f.optBoolean("on", false) || RLLivePlugin.fg) return
+            val now = java.util.Calendar.getInstance(); val dk = ymd(now)
+            val h = now.get(java.util.Calendar.HOUR_OF_DAY)
+            if (h < f.optInt("h", 20) || h >= 23 || f.optString("last", "") == dk || p.getString("fdShown", "") == dk) return
+            remindPost(ctx, f.optString("t", "Runelift"), f.optString("b", ""), NID_BASE + 3)
+            p.edit().putString("fdShown", dk).apply()
+        }
 
         /* Rappel d'entraînement : au plus un par jour, après l'heure choisie, jamais si tu t'es entraîné aujourd'hui */
         fun remindCheck(ctx: Context) {
@@ -71,6 +83,7 @@ class RLBgWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         val p = RLLivePlugin.prefs(ctx)
         try { remindCheck(ctx) } catch (e: Exception) {}
+        try { foodCheck(ctx) } catch (e: Exception) {}
         val c = cfg(ctx) ?: return Result.success()
         try {
             // Économie de lectures Firestore : rien la nuit (minuit à 7 h), les fiches des amis au plus une fois par heure
