@@ -56,3 +56,8 @@
 - 12.109.0 : « Nom anglais : » (`it.en`) → `libFind` → `it.lib` ; sinon `stWgFill` (wger.de, `it.wg`, auteur `wgBy` sur l'image du lecteur et de la fiche).
 
 - Fiche d'un exercice (12.123.0) : `stExOpen(id, i)` depuis la liste de `openStDetail` ; `stExGo` (commencer ici), `stExEdit`, `stExPhoto` (`exmPut`), `stExUrl` (`it.img`, vérifiée par `imgCheck`).
+
+## 12.140.0 : vidéos dans l'appli
+- Écouteur de clic en capture (après `vidBtn`) : tout `<a>` vers une vidéo → `vidOpen` (fenêtre `#vidp`) ; `data-ext` = sortir vraiment de l'appli. `vidEmb(url)` : YouTube, TikTok (`/video/ID`), Instagram, Vimeo, mp4 ; les liens courts `vm.tiktok.com` ouvrent encore leur site.
+- `vidPause` : minuteur et Lo-Fi en pause ; la musique repart avec le minuteur (`vidLofi`, `vidLofiBack`).
+- Recherche YouTube (`ytQ`) : `vidFindOpen` → `vidKeep` → `vidSwap` remplace dans `S.stretches`, la séance en cours, `S.routines`, `S.active`, `S.exYt`.
