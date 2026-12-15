@@ -564,13 +564,14 @@ function vFood() {
   const note = (FD().note || {})[d] || '';
   return `${fdNav(d, `<button class="btn sm" data-act="fd-dmenu" data-d="${d}" aria-label="${T('Options de la journée', 'Day options')}">${ic('more', 18)}</button>`)}
     ${d > fdToday() ? `<p class="small muted" style="margin:-4px 0 8px;text-align:center">${T('Journée planifiée d’avance : elle comptera quand elle arrivera.', 'Day planned ahead: it will count when it comes.')}</p>` : ''}
-    ${fdUndo && fdUndo.d === d ? `<div class="fjundo"><span>${T('Aliments retirés', 'Foods removed')}</span><button class="btn sm" data-act="fd-undo">${T('Annuler', 'Undo')}</button></div>` : ''}
+    ${fdUndo && fdUndo.d === d ? `<div class="fjundo"><span>${fdUndo.t || T('Aliments retirés', 'Foods removed')}</span><button class="btn sm" data-act="fd-undo">${T('Annuler', 'Undo')}</button></div>` : ''}
+    ${sel ? fdSelBar(c) : ''}
     ${fdDash(d, t, n)}
     ${sel ? '' : fdFastCard()}
-    ${FDM().map((mn, m) => { const L = list.filter(e => e.m === m), s = fdSum(L), np = fdPh(d, m).length; return `<div class="card fjmeal"><div class="fjhd"><button class="fjmt" data-act="fd-mopen" data-d="${d}" data-m="${m}"><b>${esc(T(...mn))}</b>${np ? ic('camera', 14) : ''}<span class="small muted"${fdMealGoal(m, n) && s.k > fdMealGoal(m, n) * 1.1 ? ' style="color:#f97316"' : ''}>${Math.round(s.k)}${fdMealGoal(m, n) ? ' / ' + fdMealGoal(m, n) : ''} kcal</span>${ic('chevr', 14)}</button>${sel ? '' : `<button class="btn sm ghost" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 16)}</button>`}</div>
+    ${FDM().map((mn, m) => { const L = list.filter(e => e.m === m), s = fdSum(L), np = fdPh(d, m).length; return `<div class="card fjmeal" data-m="${m}"><div class="fjhd"><button class="fjmt" data-act="fd-mopen" data-d="${d}" data-m="${m}"><b>${esc(T(...mn))}</b>${np ? ic('camera', 14) : ''}<span class="small muted"${fdMealGoal(m, n) && s.k > fdMealGoal(m, n) * 1.1 ? ' style="color:#f97316"' : ''}>${Math.round(s.k)}${fdMealGoal(m, n) ? ' / ' + fdMealGoal(m, n) : ''} kcal</span>${ic('chevr', 14)}</button>${sel ? '' : `<button class="btn sm ghost" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 16)}</button>`}</div>
       ${L.map(row).join('')}
       ${sel ? '' : `<div class="row" style="gap:8px;margin-top:6px"><button class="btn sm" style="flex:1" data-act="fd-add" data-d="${d}" data-m="${m}">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button>${y.some(e => e.m === m) ? `<button class="btn sm" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 15)} ${T('Comme hier', 'Same as yesterday')}</button>` : ''}</div>`}</div>`; }).join('')}
-    ${sel ? fdSelBar(c) : `${!list.length && y.length ? `<button class="btn block" data-act="fd-copy" data-d="${d}" data-m="-1">${ic('copy', 16)} ${T('Recopier toute la journée d’hier', 'Copy all of yesterday')}</button>` : ''}
+    ${sel ? '<div style="height:72px"></div>' : `${!list.length && y.length ? `<button class="btn block" data-act="fd-copy" data-d="${d}" data-m="-1">${ic('copy', 16)} ${T('Recopier toute la journée d’hier', 'Copy all of yesterday')}</button>` : ''}
     ${fdO('sug') && n && d >= fdToday() && n.kcal - t.k >= 100 ? `<button class="btn block" data-act="fd-sug" data-d="${d}">${ic('bulb', 16)} ${T('Quoi manger pour finir la journée ?', 'What to eat to finish the day?')}</button>` : ''}
     <div class="card"><b>${T('Note du jour', 'Day note')}</b><textarea class="fjnote" data-fdnote="${d}" rows="2" maxlength="500" placeholder="${T('ex. resto, fête, malade…', 'e.g. restaurant, party, sick…')}">${esc(note)}</textarea></div>
     ${fdWeek(d, fdTarget())}
@@ -598,10 +599,10 @@ function fdWeek(d, n) {
 /* ---------- Écran d'un repas (aliments, total, tarte, nutriments, photos) ---------- */
 const fdPh = (d, m) => (((FD().ph || {})[d] || {})[m] || []);
 function vFoodMeal() {
-  const c = stack[stack.length - 1], d = c.d || fdToday(), m = Math.min(+c.m || 0, FDM().length - 1), L = fdDay(d).filter(e => e.m === m), t = fdSum(L), n = fdGoalFor(d), y = fdDay(fdShift(d, -1)).filter(e => e.m === m), mg = fdMealGoal(m, n);
-  return `${fdNav(d, `<button class="btn sm" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button>`)}
+  const c = stack[stack.length - 1], d = c.d || fdToday(), m = Math.min(+c.m || 0, FDM().length - 1), L = fdDay(d).filter(e => e.m === m), t = fdSum(L), n = fdGoalFor(d), y = fdDay(fdShift(d, -1)).filter(e => e.m === m), mg = fdMealGoal(m, n), sel = c.sel || null;
+  return `${sel ? fdSelBar(c) : ''}${fdNav(d, `<button class="btn sm" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button>`)}
     <div class="chips fjtabs" data-noswipe="1">${FDM().map((x, i) => `<button class="chip${i === m ? ' on' : ''}" data-act="fd-mtab" data-m="${i}">${esc(T(...x))}</button>`).join('')}<button class="chip" data-act="fd-open" data-d="${d}">${T('Tous les repas', 'All meals')}</button></div>
-    <div class="card fjmeal">${L.length ? L.map(e => `<button class="fjrow" data-act="fd-ed" data-id="${e.id}"><span class="fjn"><b>${esc(e.n)}</b><span class="small muted">${e.b ? esc(e.b) + ' · ' : ''}${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></button>`).join('') : `<p class="small muted" style="margin:4px 0">${T('Rien de noté pour ce repas.', 'Nothing logged for this meal.')}</p>`}
+    <div class="card fjmeal">${L.length ? L.map(e => `<button class="fjrow" data-act="${sel ? 'fd-sel' : 'fd-ed'}" data-id="${e.id}">${sel ? `<span class="fjchk${sel.includes(e.id) ? ' on' : ''}">${sel.includes(e.id) ? ic('check', 14) : ''}</span>` : ''}<span class="fjn"><b>${esc(e.n)}</b><span class="small muted">${e.b ? esc(e.b) + ' · ' : ''}${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></button>`).join('') : `<p class="small muted" style="margin:4px 0">${T('Rien de noté pour ce repas.', 'Nothing logged for this meal.')}</p>`}
       <div class="row between" style="margin-top:8px"><b>${T('Total', 'Total')}</b><b style="font-size:20px;color:${mg && t.k > mg * 1.1 ? '#f97316' : '#22c55e'}">${Math.round(t.k)}${mg ? ' / ' + mg : ''} <small style="font-size:13px">kcal</small></b></div>
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm primary" style="flex:1" data-act="fd-add" data-d="${d}" data-m="${m}">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button>${y.length ? `<button class="btn sm" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 15)} ${T('Comme hier', 'Same as yesterday')}</button>` : ''}</div></div>
     <div class="card"><b>${T(`Macros du ${fdMN(m).toLowerCase()}`, `${fdMN(m)} macros`)}</b>${fdPieBlock(t)}</div>
@@ -712,18 +713,28 @@ function fdCpGo() {
   toast(T(`Copié vers ${n} jour${n > 1 ? 's' : ''}`, `Copied to ${n} day${n > 1 ? 's' : ''}`));
 }
 /* ---------- Sélection multiple (copier, déplacer, enregistrer, supprimer) ---------- */
-const fdSelOf = () => { const c = stack[stack.length - 1]; return c && c.v === 'food' && c.sel ? c : null; };
-function fdSelEnd() { const c = stack[stack.length - 1]; if (c && c.v === 'food') delete c.sel; }
+const fdSelOf = () => { const c = stack[stack.length - 1]; return c && (c.v === 'food' || c.v === 'foodm') && c.sel ? c : null; };
+function fdSelEnd() { const c = stack[stack.length - 1]; if (c && (c.v === 'food' || c.v === 'foodm')) delete c.sel; }
+const fdSelScope = c => { const L = fdDay(c.d || fdToday()); return c.v === 'foodm' ? L.filter(e => e.m === Math.min(+c.m || 0, FDM().length - 1)) : L; };
 function fdSelList() { const c = fdSelOf(); if (!c) return []; const d = c.d || fdToday(); return fdDay(d).filter(e => c.sel.includes(e.id)); }
 function fdSelBar(c) {
-  const L = fdSelList(), s = fdSum(L);
-  return `<div class="fjselbar"><div class="row between"><b>${L.length} ${T('choisi(s)', 'selected')} · ${Math.round(s.k)} kcal</b><button class="btn sm ghost" data-act="fd-sel-end">${T('Fini', 'Done')}</button></div>
-    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" style="flex:1" data-act="fd-sel-all">${T('Tout', 'All')}</button><button class="btn sm" style="flex:1" data-act="fd-sel-cp" ${L.length ? '' : 'disabled'}>${ic('copy', 14)} ${T('Copier', 'Copy')}</button><button class="btn sm" style="flex:1" data-act="fd-sel-mv" ${L.length ? '' : 'disabled'}>${ic('move', 14)} ${T('Déplacer', 'Move')}</button></div>
-    <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" style="flex:1" data-act="fd-sel-save" ${L.length ? '' : 'disabled'}>${ic('bookmark', 14)} ${T('Enregistrer comme repas', 'Save as meal')}</button><button class="btn sm danger" data-act="fd-sel-del" ${L.length ? '' : 'disabled'} aria-label="${T('Supprimer', 'Delete')}">${ic('trash', 14)}</button></div></div>`;
+  const L = fdSelList(), s = fdSum(L), dis = L.length ? '' : 'disabled', B = (a, i, l, x = '') => `<button class="fjsb${x}" data-act="${a}" ${dis}>${ic(i, 18)}<span>${l}</span></button>`;
+  return `<div class="fjselbar"><div class="row" style="gap:6px;align-items:center"><button class="btn sm ghost" data-act="fd-sel-end" aria-label="${T('Fermer la sélection', 'Close selection')}">✕</button><b style="flex:1">${L.length} · ${Math.round(s.k)} kcal</b><button class="btn sm ghost" data-act="fd-sel-all">${T('Tout', 'All')}</button></div>
+    <div class="fjsbr">${B('fd-sel-mv', 'move', T('Déplacer', 'Move'))}${B('fd-sel-cp', 'copy', T('Copier', 'Copy'))}${B('fd-sel-save', 'bookmark', T('Repas', 'Meal'))}${B('fd-sel-del', 'trash', T('Supprimer', 'Delete'), ' dg')}</div>
+    ${L.length <= 1 ? `<p class="small muted" style="margin:4px 0 0">${T('Touche d’autres aliments pour les cocher.', 'Tap other foods to tick them.')}${c.v === 'food' ? ' ' + T('Garde le doigt dessus pour glisser vers un autre repas.', 'Hold one to drag it to another meal.') : ''}</p>` : ''}</div>`;
 }
-function fdMoveAsk(ids, d) {
-  modal(`${shHead(T('Déplacer vers', 'Move to'))}<div class="sbd"><div class="chips">${FDM().map((n, i) => `<button class="chip" data-act="fd-mv" data-i="${i}">${T(...n)}</button>`).join('')}</div></div>`, {id: 'fdmv'});
-  fdCp = {mv: ids, d};
+function fdMoveAsk(ids, d) { fdCp = {mv: ids, d, to: d, m: -1}; modal(`${shHead(T('Déplacer vers', 'Move to'))}<div class="sbd" id="fdmvb"></div><div class="sft"><button class="btn primary block" data-act="fd-mv-go">${T('Déplacer', 'Move')}</button></div>`, {id: 'fdmv'}); fdMvDraw(); }
+function fdMvDraw() {
+  const b = $('#fdmvb'); if (!b || !fdCp) return; const t0 = fdToday(), days = [...new Set([fdCp.d, fdShift(t0, -1), t0, fdShift(t0, 1), fdCp.to])].sort();
+  b.innerHTML = `<p class="small muted" style="margin:0 0 6px">${fdCp.mv.length} ${T('aliment(s)', 'food(s)')}</p><label>${T('Dans quel repas', 'Into which meal')}</label><div class="chips"><button class="chip${fdCp.m < 0 ? ' on' : ''}" data-act="fd-mv-m" data-i="-1">${T('Le même', 'Same meal')}</button>${FDM().map((n, i) => `<button class="chip${fdCp.m === i ? ' on' : ''}" data-act="fd-mv-m" data-i="${i}">${T(...n)}</button>`).join('')}</div>
+    <label style="margin-top:12px">${T('Quel jour', 'Which day')}</label><div class="chips">${days.map(x => `<button class="chip${fdCp.to === x ? ' on' : ''}" data-act="fd-mv-d" data-d="${x}">${esc(fdLbl(x))}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;margin-top:10px;align-items:center"><span class="small muted">${T('Autre date', 'Other date')}</span><input type="date" data-fdmvd="1" value="${fdCp.to}" style="flex:1;margin:0"></div>`;
+}
+function fdMvGo() {
+  const C = fdCp; if (!C || !C.mv) return; if (C.to === C.d && C.m < 0) { toast(T('Choisis un autre repas ou un autre jour', 'Pick another meal or another day')); return; }
+  const src = fdDay(C.d), mv = src.filter(e => C.mv.includes(e.id)); fdUndo = {d: C.d, old: src.map(e => ({...e})), t: T('Aliments déplacés', 'Foods moved'), d2: C.to !== C.d ? C.to : null, old2: C.to !== C.d ? fdDay(C.to).map(e => ({...e})) : null};
+  if (C.to === C.d) mv.forEach(e => { e.m = C.m; }); else { FD().log[C.d] = src.filter(e => !C.mv.includes(e.id)); const L = FD().log[C.to] = FD().log[C.to] || []; mv.forEach(e => L.push({...e, m: C.m < 0 ? e.m : C.m})); fdSync(C.to); }
+  fdSync(C.d); fdCp = null; fdSelEnd(); save(); closeAll(); render(); toast(C.to === C.d ? T(`Déplacé vers ${fdMN(C.m).toLowerCase()}`, `Moved to ${fdMN(C.m).toLowerCase()}`) : T(`Déplacé vers ${fdLbl(C.to).toLowerCase()}`, `Moved to ${fdLbl(C.to).toLowerCase()}`));
 }
 /* ---------- Repas enregistrés (un groupe d'aliments ajouté d'un toucher) ---------- */
 const fdMeals = () => { const f = FD(); f.meals = f.meals || []; return f.meals; };
@@ -806,7 +817,7 @@ async function fdClear(d, m) {
   fdUndo = {d, old}; toast(T('Retiré. Touche « Annuler » pour revenir.', 'Removed. Tap “Undo” to go back.'));
 }
 let fdUndo = null;
-function fdUndoGo() { if (!fdUndo) return; FD().log[fdUndo.d] = fdUndo.old; fdSync(fdUndo.d); fdUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
+function fdUndoGo() { if (!fdUndo) return; FD().log[fdUndo.d] = fdUndo.old; fdSync(fdUndo.d); if (fdUndo.d2) { FD().log[fdUndo.d2] = fdUndo.old2; fdSync(fdUndo.d2); } fdUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
 /* ---------- Recettes : ingrédients + nombre de portions ; au journal, une recette s'ajoute en portions ---------- */
 const fdRecs = () => { const f = FD(); f.rec = f.rec || []; return f.rec; };
 function fdRecFood(r) {
@@ -903,12 +914,43 @@ async function fdCsv() {
   const name = `runelift-journal-${fdToday()}.csv`, file = new File(['﻿' + rows.join('\r\n')], name, {type: 'text/csv'});
   const r = await shareOut(file, name); if (r === 'dl') toast(T(`${rows.length - 1} ligne(s) exportée(s)`, `${rows.length - 1} row(s) exported`));
 }
+/* ---------- 12.130.0 : appui long sur un aliment (journal et écran d'un repas) : la sélection s'ouvre avec lui déjà coché ;
+   en gardant le doigt, on le glisse (avec les autres choisis) sur un autre repas pour l'y déplacer ---------- */
+let fdLpT = 0, fdLp = null, fdLpSk = false;
+function fdLpFire() {
+  const L = fdLp; if (!L) return; L.on = true; L.tm = 0; const c = cur(); if (!c || (c.v !== 'food' && c.v !== 'foodm')) { fdLp = null; return; }
+  if (!c.sel) c.sel = []; if (!c.sel.includes(L.id)) c.sel.push(L.id); try { haptic(25); } catch (e) {} render();
+}
+function fdDragMove(t) {
+  const L = fdLp; if (!L || !L.on) return; const c = cur(); if (!c || c.v !== 'food') return;
+  if (!L.g) { const n = (c.sel || []).length || 1, e = fdDay(c.d || fdToday()).find(x => x.id === L.id); L.g = document.createElement('div'); L.g.className = 'fjghost';
+    L.g.innerHTML = `<b>${esc(e ? e.n : '')}</b>${n > 1 ? `<span>+${n - 1}</span>` : ''}`; document.body.appendChild(L.g); document.body.classList.add('fjdragging'); }
+  L.g.style.transform = `translate(${t.clientX - 40}px, ${t.clientY - 30}px)`;
+  const over = document.elementFromPoint(t.clientX, t.clientY), card = over && over.closest && over.closest('.fjmeal[data-m]');
+  document.querySelectorAll('.fjmeal.fjdrop').forEach(x => { if (x !== card) x.classList.remove('fjdrop'); }); if (card) card.classList.add('fjdrop'); L.to = card ? +card.dataset.m : null;
+  const y = t.clientY, h = window.innerHeight; if (y < 90) window.scrollBy(0, -12); else if (y > h - 110) window.scrollBy(0, 12);
+}
+function fdDragEnd() {
+  const L = fdLp; if (!L) return; if (L.g) L.g.remove(); document.body.classList.remove('fjdragging'); document.querySelectorAll('.fjmeal.fjdrop').forEach(x => x.classList.remove('fjdrop'));
+  const c = cur(); if (!L.g || L.to == null || !c || c.v !== 'food') return; const d = c.d || fdToday(), ids = (c.sel || []).slice(), all = fdDay(d), mv = all.filter(e => ids.includes(e.id) && e.m !== L.to); if (!mv.length) return;
+  fdUndo = {d, old: all.map(e => ({...e})), t: T('Aliments déplacés', 'Foods moved')}; mv.forEach(e => { e.m = L.to; }); delete c.sel; fdSync(d); save(); render();
+  toast(T(`Déplacé vers ${fdMN(L.to).toLowerCase()}`, `Moved to ${fdMN(L.to).toLowerCase()}`));
+}
+(function () {
+  const rowOf = e => { if (typeof cur !== 'function') return null; /* chargé avant index.html */ const c = cur(); if (!c || (c.v !== 'food' && c.v !== 'foodm') || modals.length) return null; const r = e.target.closest && e.target.closest('.fjrow[data-id]'); return r && (r.dataset.act === 'fd-ed' || r.dataset.act === 'fd-sel') ? r : null; };
+  document.addEventListener('touchstart', e => { const r = rowOf(e); if (!r || e.touches.length !== 1) { fdLp = null; return; } const t = e.touches[0]; fdLp = {id: r.dataset.id, x: t.clientX, y: t.clientY, on: false, tm: setTimeout(fdLpFire, 450)}; }, {passive: true});
+  document.addEventListener('touchmove', e => { const L = fdLp; if (!L) return; const t = e.touches[0]; if (!L.on) { if (Math.abs(t.clientX - L.x) > 10 || Math.abs(t.clientY - L.y) > 10) { clearTimeout(L.tm); fdLp = null; } return; } if (e.cancelable) e.preventDefault(); fdDragMove(t); }, {passive: false});
+  const end = () => { const L = fdLp; if (!L) return; clearTimeout(L.tm); if (L.on) { fdLpT = Date.now(); fdLpSk = true; fdDragEnd(); } fdLp = null; };
+  document.addEventListener('touchend', end, {passive: true}); document.addEventListener('touchcancel', end, {passive: true});
+  document.addEventListener('click', e => { const skip = fdLpSk && Date.now() - fdLpT < 700; fdLpSk = false; if (skip && e.target.closest && e.target.closest('.fjrow[data-id]')) { e.stopPropagation(); e.preventDefault(); } }, true); /* seulement le clic qui suit le relâchement de l'appui long */
+  document.addEventListener('contextmenu', e => { if (typeof cur !== 'function') return; const c = cur(); if (c && (c.v === 'food' || c.v === 'foodm') && e.target.closest && e.target.closest('.fjrow[data-id]')) e.preventDefault(); });
+})();
 /* ---------- Glisser à gauche ou à droite pour changer de jour (journal et écran d'un repas) ---------- */
 (function () {
   let x0 = 0, y0 = 0, ok = false;
   document.addEventListener('touchstart', e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const v = cur().v; ok = (v === 'food' || v === 'foodm') && !modals.length && e.touches.length === 1 && !(e.target.closest && e.target.closest('input,textarea,select,[data-noswipe],.fjfab')); if (ok) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, {passive: true});
   document.addEventListener('touchend', e => { if (!ok || !e.changedTouches.length) return; ok = false; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .6) return; const c = cur(); c.d = fdShift(c.d || fdToday(), dx < 0 ? 1 : -1); delete c.sel; render(); }, {passive: true});
+    if (Date.now() - fdLpT < 800 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .6) return; const c = cur(); c.d = fdShift(c.d || fdToday(), dx < 0 ? 1 : -1); delete c.sel; render(); }, {passive: true});
 })();
 /* Champs du journal : note du jour, recette (nom, portions), photos, photo du code-barres */
 document.addEventListener('change', e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const t = e.target; if (!t || !t.dataset) return;

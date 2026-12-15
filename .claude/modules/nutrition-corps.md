@@ -72,3 +72,5 @@
 - Quantité en g/ml : aliment pour 100 g ; sinon aliment `man` à la portion (« 1 egg »).
 - 12.119.0 : toute création passe par `fdMakeStart(make, pre)` : scanner d'abord si l'option `share` est active (`fdScanMk`), produit existant ouvert au lieu d'être recréé ; partage refusé par `fdManOk` sans code-barres ou sans poids.
 - Correction d'un aliment (12.129.0) : `fdFixOpen(f)` / `fdFixScan(f)` → `fdManual(…, ed)` → `fdFixApply(id, nf, lab, shr)` (Mes aliments, journal, `fdMeals`, `fdRecs`).
+
+- Sélection (12.130.0) : appui long `fdLpFire`, glisser `fdDragMove`/`fdDragEnd`, déplacer `fdMoveAsk`/`fdMvGo` (repas + jour), aussi dans `foodm`.

@@ -553,10 +553,12 @@ function fdAct(a, b) {
     case 'fd-sel-on': { closeAll(); const c = cur(); c.sel = []; render(); break; }
     case 'fd-sel-end': fdSelEnd(); render(); break;
     case 'fd-sel': { const c = fdSelOf(); if (!c) break; const i = c.sel.indexOf(D.id); if (i >= 0) c.sel.splice(i, 1); else c.sel.push(D.id); render(); break; }
-    case 'fd-sel-all': { const c = fdSelOf(); if (!c) break; const L = fdDay(c.d || fdToday()); c.sel = c.sel.length === L.length ? [] : L.map(e => e.id); render(); break; }
+    case 'fd-sel-all': { const c = fdSelOf(); if (!c) break; const L = fdSelScope(c); c.sel = c.sel.length === L.length ? [] : L.map(e => e.id); render(); break; }
     case 'fd-sel-cp': { const c = fdSelOf(); if (c) fdCopyTo(fdSelList(), c.d || fdToday()); break; }
     case 'fd-sel-mv': { const c = fdSelOf(); if (c) fdMoveAsk(c.sel.slice(), c.d || fdToday()); break; }
-    case 'fd-mv': { const m = +D.i, d = fdCp.d; fdDay(d).forEach(e => { if (fdCp.mv.includes(e.id)) e.m = m; }); fdCp = null; fdSelEnd(); fdSync(d); save(); closeAll(); render(); toast(T('Déplacé', 'Moved')); break; }
+    case 'fd-mv-m': if (fdCp) { fdCp.m = +D.i; fdMvDraw(); } break;
+    case 'fd-mv-d': if (fdCp) { fdCp.to = D.d; fdMvDraw(); } break;
+    case 'fd-mv-go': fdMvGo(); break;
     case 'fd-sel-save': fdSaveMeal(fdSelList(), ''); break;
     case 'fd-sel-del': (async () => { const c = fdSelOf(); if (!c) return; const d = c.d || fdToday(), L = fdDay(d), n = c.sel.length;
       if (!(await askConfirm(T(`Retirer ${n} aliment${n > 1 ? 's' : ''} ?`, `Remove ${n} food${n > 1 ? 's' : ''}?`), T('Retirer', 'Remove')))) return;

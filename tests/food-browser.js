@@ -60,9 +60,32 @@ async function main() {
       assert.equal(await page.locator('.fjselbar').count(), 1);
       await page.locator('.fjrow[data-id="a"]').click(); await page.locator('.fjrow[data-id="b"]').click();
       assert.equal(await page.locator('.fjchk.on').count(), 2);
-      await tap(page, '[data-act="fd-sel-mv"]'); await tap(page, '[data-act="fd-mv"][data-i="3"]');
+      await tap(page, '[data-act="fd-sel-mv"]'); await tap(page, '[data-act="fd-mv-go"]'); assert.equal(await page.locator('#fdmv').count(), 1, 'même repas et même jour : rien à déplacer');
+      await tap(page, '[data-act="fd-mv-m"][data-i="3"]'); await tap(page, '[data-act="fd-mv-go"]');
       assert.deepEqual(await page.evaluate(() => fdDay(fdToday()).filter(e => ['a', 'b'].includes(e.id)).map(e => e.m)), [3, 3]);
       assert.equal(await page.locator('.fjselbar').count(), 0, 'sélection finie après déplacement');
+      /* 12.130 : appui long = sélection avec l'aliment coché ; glisser sur un autre repas = déplacé (avec Annuler) */
+      const touch = (sel, type, dx = 0, dy = 0, to) => page.evaluate(([sel, type, dx, dy, to]) => { const el = document.querySelector(sel), r = (to ? document.querySelector(to) : el).getBoundingClientRect(), x = r.left + 30 + dx, y = r.top + 15 + dy;
+        const t = new Touch({identifier: 1, target: el || document.body, clientX: x, clientY: y}); (type === 'touchend' ? document.elementFromPoint(x, y) || document.body : el).dispatchEvent(new TouchEvent(type, {bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t]})); }, [sel, type, dx, dy, to]);
+      await touch('.fjrow[data-id="a"]', 'touchstart'); await page.waitForTimeout(600);
+      assert.deepEqual(await page.evaluate(() => cur().sel), ['a'], 'appui long : sélection ouverte, aliment coché');
+      await page.locator('.fjrow[data-id="b"]').click(); assert.equal(await page.locator('.fjchk.on').count(), 2);
+      await touch('.fjrow[data-id="b"]', 'touchend');
+      await page.evaluate(() => { delete cur().sel; render(); document.querySelector('.fjmeal[data-m="1"]').scrollIntoView({block: 'center'}); });
+      await touch('.fjrow[data-id="a"]', 'touchstart'); await page.waitForTimeout(600);
+      await touch('.fjrow[data-id="a"]', 'touchmove', 0, 10, '.fjmeal[data-m="1"]'); await touch('.fjrow[data-id="a"]', 'touchmove', 5, 15, '.fjmeal[data-m="1"]');
+      await page.evaluate(() => { const r = document.querySelector('.fjmeal[data-m="1"]').getBoundingClientRect(), x = r.left + 35, y = r.top + 30, t = new Touch({identifier: 1, target: document.body, clientX: x, clientY: y}); document.body.dispatchEvent(new TouchEvent('touchend', {bubbles: true, cancelable: true, touches: [], changedTouches: [t]})); });
+      assert.deepEqual(await page.evaluate(() => [fdDay(fdToday()).find(e => e.id === 'a').m, !!cur().sel, !!document.querySelector('.fjghost')]), [1, false, false], 'glissé sur le dîner');
+      await tap(page, '[data-act="fd-undo"]'); assert.equal(await page.evaluate(() => fdDay(fdToday()).find(e => e.id === 'a').m), 3, 'Annuler remet');
+      /* écran d'un repas : appui long aussi, Tout = ce repas seulement, déplacer vers un autre jour */
+      await page.evaluate(() => { go('foodm', {d: fdToday(), m: 3}); });
+      await touch('.fjrow[data-id="b"]', 'touchstart'); await page.waitForTimeout(600); await touch('.fjrow[data-id="b"]', 'touchend');
+      assert.equal(await page.locator('.fjselbar').count(), 1); await tap(page, '[data-act="fd-sel-all"]');
+      assert.deepEqual((await page.evaluate(() => cur().sel)).sort(), ['a', 'b']);
+      const tom = await page.evaluate(() => fdShift(fdToday(), 1)); await tap(page, '[data-act="fd-sel-mv"]'); await tap(page, `[data-act="fd-mv-d"][data-d="${tom}"]`); await tap(page, '[data-act="fd-mv-go"]');
+      assert.deepEqual(await page.evaluate(t => [fdDay(fdToday()).filter(e => ['a', 'b'].includes(e.id)).length, fdDay(t).filter(e => ['a', 'b'].includes(e.id)).map(e => e.m)], tom), [0, [3, 3]]);
+      await page.evaluate(() => fdUndoGo()); assert.deepEqual(await page.evaluate(t => [fdDay(fdToday()).filter(e => ['a', 'b'].includes(e.id)).length, fdDay(t).filter(e => ['a', 'b'].includes(e.id)).length], tom), [2, 0], 'Annuler, les deux jours');
+      await page.evaluate(() => { closeAll(); stack.length = 1; setRoot('food'); render(); });
       await tap(page, '[data-act="fd-mmenu"][data-m="3"]'); await tap(page, '#fdmmenu [data-act="fd-cp-meal"]');
       const t1 = await page.evaluate(() => fdShift(fdToday(), 1)), t2 = await page.evaluate(() => fdShift(fdToday(), 2));
       await tap(page, `[data-act="fd-cp-d"][data-d="${t1}"]`); await tap(page, `[data-act="fd-cp-d"][data-d="${t2}"]`);
@@ -77,7 +100,8 @@ async function main() {
       await tap(page, '[data-act="fd-add"][data-m="1"]');
       await tap(page, '[data-act="fd-tab"][data-t="m"]');
       assert.equal(await page.locator('#fdlist [data-act="fd-meal"]').count(), 1);
-      await tap(page, '#fdlist [data-act="fd-meal"]'); await tap(page, '[data-act="fd-meal-add"]');
+      await tap(page, '#fdlist [data-act="fd-meal"]');
+      await tap(page, '[data-act="fd-meal-add"]');
       assert.equal(await page.evaluate(d => fdDay(d).length, t2), 5);
       /* 6. Retirer avec la sélection, puis Annuler */
       await tap(page, '[data-act="fd-dmenu"]'); await tap(page, '#fddmenu [data-act="fd-sel-on"]');
