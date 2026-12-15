@@ -3,7 +3,6 @@ const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {test} = require('node:test');
 const vm = require('node:vm');
-const RaidFamiliars = require('../raid-familiars');
 
 const source = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
 const lines = source.split('\n');
@@ -53,8 +52,8 @@ test('Le lien affiche la progression, les cinq sources et leur état quotidien',
 });
 
 test('5.2 : la fiche du familier ne montre plus de pouvoirs de raid', () => {
-  const {compRaidDetails} = renderFunctions(['compRaidDetails', 'bondLv'], {RaidFamiliars});
-  assert.equal(compRaidDetails({st: 0, h: 250, sp: 'ours', mood: 'happy'}), '');
+  const src = readFileSync(join(__dirname, '../index.html'), 'utf8');
+  assert.doesNotMatch(src, /compRaidDetails|data-comp-raid/);
 });
 
 test('Le sélecteur RPE affiche les notes du carnet et présélectionne la valeur enregistrée', () => {

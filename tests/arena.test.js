@@ -155,7 +155,7 @@ test('Arène : la run, 10 combats, Boss au 5e et au 10e, Rune ou face après cha
 
 test('Arène : même graine, même partie ; le joueur simulé gagne parfois, pas souvent', () => {
   assert.deepEqual(A.botRun(stats, 42), A.botRun(stats, 42));
-  assert.deepEqual(A.TUNE, {hp: .55, dmg: 2.6, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025, loopHp: .3, loopDmg: .15});
+  assert.deepEqual(A.TUNE, {tierHp: .04, hp: .55, dmg: 2.6, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025, loopHp: .3, loopDmg: .15});
   let win = 0; const N = 150; for (let s = 1; s <= N; s++) if (A.botRun(stats, s * 97).win) win++;
   assert.ok(win / N > .1 && win / N < .55, `victoires du joueur simulé : ${Math.round(100 * win / N)} %`);
 });
@@ -179,7 +179,7 @@ test('Arène : Mode infini, la run gagnée continue en boucle, de plus en plus d
 test('Arène : Paliers, chaque Palier garde les règles des précédents', () => {
   assert.equal(A.TIERS.length, 11); assert.ok(A.TIERS.every(T => T.name.length === 2 && T.rule.length === 2));
   assert.deepEqual(A.tierMods(0), {hp: 1, dmg: 1, rest: null, bossHp: 1, famAim: null, firstRolls: 0, offer: 3, rage: 0, finalPack: 0});
-  const m10 = A.tierMods(10); assert.ok(Math.abs(m10.hp - 1.12 * 1.15) < 1e-9 && Math.abs(m10.dmg - 1.21) < 1e-9);
+  const m10 = A.tierMods(10); assert.ok(Math.abs(m10.hp - 1.12 * 1.15 * 1.04 ** 10) < 1e-9 && Math.abs(m10.dmg - 1.21) < 1e-9);
   assert.deepEqual([m10.rest, m10.bossHp, m10.famAim, m10.firstRolls, m10.offer, m10.rage, m10.finalPack], [.15, 1.3, .5, -1, 2, .15, 1]);
   const mk = (tier, stage = 0) => { const r = A.newRun({stats, seed: 5, tier}); r.stage = stage; return {r, c: A.startFight(r)}; };
   assert.ok(mk(1).c.foes[0].maxHp > mk(0).c.foes[0].maxHp, 'Palier 1 : plus de vie');

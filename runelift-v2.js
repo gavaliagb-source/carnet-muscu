@@ -58,7 +58,7 @@
   const famOf = (s, id) => { const F = famSync(s), me = F.list[id || F.active]; if (!me) return null; const lv = famLv(me.xp), cap = FAM_CAP[me.ev];
     return {id: id || F.active, xp: me.xp, lv, ev: me.ev, stage: me.ev + 1, cap, ready: lv >= cap && me.ev < 2, golden: me.ev === 2 && lv >= FAM_MAX, cur: me.xp - famXpAt(lv), need: lv >= cap ? 0 : famNeed(lv)}; };
   /* Rituel d'éveil (Refuge) : niveau 10 → jeune (herbes + Or) ; niveau 20 → adulte (herbes + Cœur de raid + Or) */
-  const EVOLVE_COST = [{herb: 40, gold: 200}, {herb: 80, raidCore: 1, gold: 500}];
+  const EVOLVE_COST = [{herb: 30, gold: 200}, {herb: 60, raidCore: 1, gold: 500}]; /* 12.137.0 : 30 et 60 herbes (40 et 80 avant) */
   const evolveCheck = (s, id) => { const f = famOf(s, id); if (!f) return null; return {f, cost: f.ev < 2 ? EVOLVE_COST[f.ev] : null, ready: f.ready}; };
   function famEvolve(s, id) { const F = famSync(s), me = F.list[id]; if (!me) return false; const f = famOf(s, id); if (!f.ready) return false; me.ev++; return true; }
   /* Phase 4 : compétence de combat propre à chaque familier (Donjon). kind = action du familier (dégâts, soin, brise-garde) ;
@@ -185,7 +185,7 @@
     let key1 = false;
     if (kind === 'lift') {
       mats.ore = Math.floor(Math.min(30, sets) * (1 + (+info.matBonus || 0)));
-      if (sets >= 3) { mats.wood = 1 + Math.floor(Math.min(30, sets) / 8); mats.herb = mats.wood; } /* 12.54.0 : un peu des 3 matériaux, personne n'est bloqué */
+      if (sets >= 3) { mats.wood = 2 + Math.floor(Math.min(30, sets) / 5); mats.herb = mats.wood; } /* 12.137.0 : 2 à 8 de bois et d'herbes (5 pour 15 séries) */ /* 12.54.0 : un peu des 3 matériaux, personne n'est bloqué */
       if (info.cardio) mats.wood += 2;
     } else if (kind === 'cardio') {
       mats.wood = Math.min(8, 2 + Math.floor(sec / 600)); mats.ore = Math.min(4, 1 + Math.floor(sec / 1200)); mats.herb = mats.ore; key1 = true;
@@ -220,7 +220,7 @@
   };
   /* Coût pour ATTEINDRE un niveau : Or, matériaux (répartis selon le bâtiment), Cœurs de raid, niveau de héros requis. */
   const TIERS = [null, {gold: 100, mats: 15, core: 0, hero: 1}, {gold: 350, mats: 50, core: 0, hero: 5},
-    {gold: 900, mats: 140, core: 0, hero: 15}, {gold: 2200, mats: 320, core: 3, hero: 30}, {gold: 5000, mats: 700, core: 10, hero: 45}];
+    {gold: 900, mats: 140, core: 0, hero: 15}, {gold: 2200, mats: 290, core: 3, hero: 30}, {gold: 5000, mats: 630, core: 10, hero: 45}]; /* 12.137.0 : niveaux 4 et 5 à −10 % de matériaux */
   function buildCost(id, lvl) {
     const B = VB[id], t = TIERS[lvl];
     if (!B || !t) return null;
@@ -316,11 +316,6 @@
   }
   /* Boutique de la Forge : rotation chaque semaine, déterministe */
   function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function forgeShop(s, week) {
-    const F = lvOf(s, 'forge'), n = SHOP_SIZE[F]; if (!n) return [];
-    const pool = Object.keys(GEAR).filter(k => GEAR[k].forge <= F).sort((a, b) => hash(week + a) - hash(week + b));
-    return pool.slice(0, n);
-  }
   /* ----- Gemmes d'arme (Atelier des Gemmes ; clés internes « runes » gardées pour les sauvegardes) ----- */
   const RUNES = {
     crit: {n: ['Gemme de critique', 'Crit Gem'], ore: 30, herb: 10, gold: 120},
@@ -827,7 +822,7 @@
   ];
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0, c = {wood: Math.round(r.wood * (1 - d))}; return r.herb ? {herb: Math.round(r.herb * (1 - d)), ...c} : c; };
 
-  return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue, forgeShop,
+  return {VB, TIERS, buildCost, buildCheck, build, lvOf, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue,
     gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
     MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, POT_SELL, GEM_SELL, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, MIXES, recipeCost,

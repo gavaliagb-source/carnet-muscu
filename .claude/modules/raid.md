@@ -46,7 +46,7 @@
 - Runelift 2.0 phase 1 (12.19) : l'ancien raid local (`S.raidW`, règles v10.0 et v10.1, raid anticipé) est supprimé ; un document resté sur une autre version n'est jamais modifié (« mise à jour requise »). `firestore.rules` cite encore v10_0/v10_1 : sans effet, à nettoyer à la prochaine publication manuelle.
 
 ## Fichier (12.34.0)
-- L'écran du raid (`RA_TRAIT`, `RA_ATK`, `raidCard`, `raAttack`, `raShare`, `raidState`…) est dans `guild.js` (plus dans `index.html`). `calendarWeekKey`/`wkKey` restent dans `index.html`.
+- L'écran du raid est dans `guild.js` (plus dans `index.html`). 12.137.0 : table des attaques de l'ancien raid (`RA_ATK`, `raName`, `raList`, `raSafe`) et son fil dans le chat retirés ; `raPub` publie toujours une fiche `ra` vide (efface les vieilles données, règle `memberDoc` inchangée). `calendarWeekKey`/`wkKey` restent dans `index.html`.
 
 ## Monument de guilde (5.0, 12.35.0)
 - `gldMonFx()` (guild.js) : `dmg` (+5 % au palier 1) multiplie les dégâts envoyés au boss dans `r11After` (avec les talents `raid`, bonus total 30 % au plus, en plus de l'Élixir de force), `nrg` (+1 énergie stockable) dans `r11Energy`, `posture` (+15 %) dans `r11After` (`postureGain`), `core` (+1 Cœur au palier 3) et `gem` (Gemme Rare au palier 5) dans `r11Loot`. 12.131.0 : `heroRaid()` (index.html) ajoute les talents de classe (`raid`, `nrg`, `posture`) et l'Endurance (+1 énergie stockable à 20 et à 40 points).

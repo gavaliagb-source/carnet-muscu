@@ -106,7 +106,7 @@
   /* Les 10 combats. m ennemi normal, e Élite, B Boss du milieu, Z Boss final. small : meute de 4, chacun moins solide. */
   const PLAN = [{w: 'mmm'}, {w: 'mmm'}, {w: 'em'}, {w: 'mmmm', small: 1}, {w: 'Bmm', boss: 1}, {w: 'mmm'}, {w: 'emm'}, {w: 'ee'}, {w: 'mmmm', small: 1}, {w: 'Zem', boss: 1}];
   /* Réglage d'ensemble (étalonné au joueur simulé) : PV et dégâts de tous les ennemis, et leur montée d'un combat au suivant */
-  const TUNE = {hp: .55, dmg: 2.6, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025, loopHp: .3, loopDmg: .15};
+  const TUNE = {tierHp: .04, hp: .55, dmg: 2.6, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025, loopHp: .3, loopDmg: .15};
   /* Mode infini (12.94.0) : après le 10e combat, les 10 combats recommencent en boucle ; chaque boucle rend les ennemis plus solides et plus violents (loopHp, loopDmg). */
   const loopOf = k => Math.floor(k / STAGES);
   const scaleAt = k => ({hp: (1 + TUNE.upHp * k) * (1 + TUNE.loopHp * loopOf(k)), dmg: (1 + TUNE.upDmg * k) * (1 + TUNE.loopDmg * loopOf(k))});
@@ -210,7 +210,7 @@
   /* Règles cumulées d'un Palier */
   function tierMods(tier) {
     const m = {hp: 1, dmg: 1, rest: null, bossHp: 1, famAim: null, firstRolls: 0, offer: 3, rage: 0, finalPack: 0};
-    for (let k = 0; k <= Math.min(TIERS.length - 1, tier || 0); k++) { const T = TIERS[k]; if (T.hp) m.hp *= T.hp; if (T.dmg) m.dmg *= T.dmg; if (T.rest != null) m.rest = T.rest; if (T.bossHp) m.bossHp *= T.bossHp; if (T.famAim != null) m.famAim = T.famAim; if (T.firstRolls) m.firstRolls += T.firstRolls; if (T.offer) m.offer = T.offer; if (T.rage) m.rage += T.rage; if (T.finalPack) m.finalPack = 1; }
+    for (let k = 0; k <= Math.min(TIERS.length - 1, tier || 0); k++) { const T = TIERS[k]; if (k) m.hp *= 1 + TUNE.tierHp; /* 12.137.0 : chaque Palier ajoute aussi un peu de vie aux ennemis */ if (T.hp) m.hp *= T.hp; if (T.dmg) m.dmg *= T.dmg; if (T.rest != null) m.rest = T.rest; if (T.bossHp) m.bossHp *= T.bossHp; if (T.famAim != null) m.famAim = T.famAim; if (T.firstRolls) m.firstRolls += T.firstRolls; if (T.offer) m.offer = T.offer; if (T.rage) m.rage += T.rage; if (T.finalPack) m.finalPack = 1; }
     return m;
   }
   const REST = {heal: .25, fam: .5, boss: 1};

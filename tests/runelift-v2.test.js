@@ -124,9 +124,9 @@ test('plafond du jour : 2 méditations et 2 étirements récompensés, trop cour
 test('spécialités : Muscu = minerai, Cardio = bois, et personne n’est bloqué sans un type de séance', () => {
   const day = '2026-12-09', s = V2.migrateToV2({settings: {}, history: []}, {oreLeft: 0, heroLevel: 1});
   const lift = V2.actReward(s, 'lift', {id: 'w1', day, sets: 12, matBonus: .25});
-  assert.deepEqual(lift.mats, {ore: 15, wood: 2, herb: 2});
+  assert.deepEqual(lift.mats, {ore: 15, wood: 4, herb: 4}); /* 12.137.0 : 2 + séries / 5 */
   assert.deepEqual([lift.xp, lift.gold, lift.key, lift.fam], [0, 0, false, null], 'XP, Or et Clé de la séance restent ceux de la séance ; pas de familier = pas d’erreur');
-  assert.deepEqual(V2.actReward(s, 'lift', {id: 'w2', day, sets: 50, cardio: true}).mats, {ore: 30, wood: 6, herb: 4});
+  assert.deepEqual(V2.actReward(s, 'lift', {id: 'w2', day, sets: 50, cardio: true}).mats, {ore: 30, wood: 10, herb: 8});
   assert.deepEqual(V2.actReward(s, 'lift', {id: 'w3', day, sets: 2}).mats, {ore: 2, wood: 0, herb: 0});
   assert.equal(V2.actReward(s, 'lift', {id: 'w4', day, sets: 10}), null, '3 séances récompensées par jour');
   assert.equal(V2.actReward(s, 'cardio', {id: 'c0', day, sec: 599}), null);
@@ -176,7 +176,7 @@ test('Phase 4 : S.familiars seule source, éveil par rituel (niveaux 10 et 20), 
   assert.equal(r.lv, 10); assert.equal(r.wait, true);
   let f = V2.famOf(t);
   assert.deepEqual([f.ev, f.cap, f.ready, f.need], [0, 10, true, 0]);
-  assert.deepEqual(V2.evolveCheck(t, 'ours').cost, {herb: 40, gold: 200});
+  assert.deepEqual(V2.evolveCheck(t, 'ours').cost, {herb: 30, gold: 200});
   assert.equal(V2.famEvolve(t, 'ours'), true);
   assert.equal(V2.famEvolve(t, 'ours'), false, 'pas prêt : niveau 10 sur 20');
   V2.famAdd(t, 100000); f = V2.famOf(t);

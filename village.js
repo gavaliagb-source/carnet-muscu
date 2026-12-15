@@ -659,7 +659,7 @@ const Village = (() => {
       war: `<button class="btn primary block" style="margin-bottom:10px" data-act="gox" data-v="ranks">${ic('trophy', 16)} ${T('Classements : ligue, saison, guildes', 'Rankings: league, season, guilds')}</button>` /* 12.127.0 */
         + (has ? sec(T('Membres et rôles', 'Members and roles'), gldBody('war'), 'users') : sec(T('Ta guilde', 'Your guild'), noG, 'users')),
       supply: sec(T('Ravitaillement', 'Supplies'), cores, 'diamond') + (has ? gldBody('supply') : `<p class="small muted vlp0">${T('Les paliers du Monument de guilde s’ouvrent avec une guilde.', 'The guild Monument tiers open once you have a guild.')}</p>`),
-      stele: sec(T('Stèle gravée', 'Engraved stele'), rules + (has ? gldBody('stele') : ''), 'book')};
+      stele: sec(has ? T('Règles, saison et gestion', 'Rules, season and management') : T('Règles', 'Rules'), rules + (has ? gldBody('stele') : ''), 'book')}; /* 12.137.0 : plus le titre de la Stèle en double */
   }
 
   /* ---------- Actions ---------- */

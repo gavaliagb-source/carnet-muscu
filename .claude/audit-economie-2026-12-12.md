@@ -33,3 +33,11 @@ Une semaine : 4 séances de muscu (15 séries), 1 cardio de 30 min, 2 étirement
 - A. Baisser le coût en herbes des éveils de familiers de 25 % (30 et 60 au lieu de 40 et 80), ou ajouter des herbes au Couvoir pour les doublons vendus.
 - B. Si le Village paraît trop long : baisser l'Or du niveau 5 de 5 000 à 4 000 (le total passe de ≈ 70 à ≈ 62 semaines).
 - C. Garder le reste tel quel jusqu'aux premiers vrais tests avec des joueurs, puis mesurer.
+
+## Mise à jour du 15 déc. (12.137.0)
+Nouvelle mesure avec le code de la 12.136.0 (Arène, coffres à matériaux, raid aux dés). Joueur à 4 séances de 15 séries par semaine, 4 runs du Donjon (1 sur 2 gagnée), quête de séance 3 fois sur 4, défi de la semaine et boss du mois faits, raid en guilde (boss vaincu 3 semaines sur 4, part 25 %), 70 % du butin vendu.
+- Or par semaine ≈ 1 200 (défi de la semaine 230, Donjon 210 + butin vendu 107, coffres de séance 194, raid 196, séances 80, quêtes 120, boss du mois 35, familier 25).
+- Matériaux par semaine : éclats ≈ 98, bois ≈ 40, herbes ≈ 40.
+- Village complet (59 850 Or ; 2 872 éclats, 2 606 bois, 3 097 herbes) : Or ≈ 50 semaines, éclats ≈ 29, bois ≈ 66, herbes ≈ 78 ; les familiers veulent ≈ 2 000 herbes de plus.
+
+Choix du propriétaire (« Plus de bois et d'herbes ») : séance de muscu = 2 + séries / 5 de bois et d'herbes (5 pour 15 séries au lieu de 2), niveaux 4 et 5 du Village à 290 et 630 matériaux (320 et 700), éveils à 30 et 60 herbes (40 et 80). Résultat : bois ≈ 52 et herbes ≈ 52 par semaine ; Village ≈ 50 semaines d'Or, ≈ 46 de bois, ≈ 55 d'herbes.

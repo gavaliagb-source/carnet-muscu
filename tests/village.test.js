@@ -8,7 +8,7 @@ const base = (extra = {}) => V2.migrateToV2({settings: {}, history: [], gold: 0,
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 
 test('courbe de coûts : Or, matériaux, Cœurs de raid et niveau de héros par palier', () => {
-  const want = [null, [100, 15, 0, 1], [350, 50, 0, 5], [900, 140, 0, 15], [2200, 320, 3, 30], [5000, 700, 10, 45]];
+  const want = [null, [100, 15, 0, 1], [350, 50, 0, 5], [900, 140, 0, 15], [2200, 290, 3, 30], [5000, 630, 10, 45]];
   for (const id of V2.BUILDINGS) {
     assert.ok(V2.VB[id], id);
     for (let l = 1; l <= 5; l++) {
@@ -29,7 +29,7 @@ test('prérequis : manque d’Or, de matériaux, de Cœurs de raid ou de niveau 
   s.village.forge = 3;
   let c = V2.buildCheck(s, 'forge', {heroLevel: 1, gold: 5000});
   assert.equal(c.next, 4); assert.equal(c.ok, false); assert.equal(c.heroOk, true, '12.56.1 : plus de niveau requis');
-  assert.deepEqual(c.lack, {ore: 224, wood: 96}, '12.56.1 : Cœurs de raid pour le Monument seulement');
+  assert.deepEqual(c.lack, {ore: 203, wood: 87}, '12.56.1 : Cœurs de raid pour le Monument seulement');
   assert.equal(V2.buildCost('monument', 4).raidCore, 3);
   Object.assign(s.mats, {ore: 300, wood: 100});
   c = V2.buildCheck(s, 'forge', {heroLevel: 30, gold: 2199});
@@ -98,14 +98,7 @@ test('équipement, Runes et bénédiction : bonus au Donjon', () => {
   assert.equal(V2.gearFx(s, now + 2000).hp, +(0.1 * 1.4).toFixed(3), 'bénédiction finie');
 });
 
-test('boutique de la Forge, coûts d’amélioration et recyclage', () => {
-  const s = base();
-  assert.deepEqual(V2.forgeShop(s, '2026-12-07'), []);
-  s.village.forge = 1;
-  const a = V2.forgeShop(s, '2026-12-07');
-  assert.equal(a.length, 2); assert.ok(a.every(k => V2.GEAR[k].forge <= 1));
-  assert.deepEqual(V2.forgeShop(s, '2026-12-07'), a, 'même semaine, même choix');
-  s.village.forge = 5; assert.equal(V2.forgeShop(s, '2026-12-14').length, 4);
+test('coûts d’amélioration et recyclage de la Forge', () => {
   assert.deepEqual(V2.upCost(0), {ore: 20, gold: 15}); assert.deepEqual(V2.upCost(4, .2), {ore: 80, gold: 60});
   assert.equal(V2.recycleValue({k: 'cuir', lv: 0}, .5), 10);
   assert.equal(V2.recycleValue({k: 'cuir', lv: 2}, .5), Math.floor((20 + 20 + 40) * .5));

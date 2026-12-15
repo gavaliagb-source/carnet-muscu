@@ -69,7 +69,7 @@ const old = now => ({
       finishWorkout(); closeAll();
       return [S.mats.ore - ore0, S.mats.wood - wood0, S.mats.herb - herb0, S.history.length];
     });
-    assert.deepEqual(lift, [6, 1, 1, 13]);
+    assert.deepEqual(lift, [6, 3, 3, 13]); /* 12.137.0 : 2 + séries / 5 de bois et d'herbes */
 
     /* Cardio ajouté à la main : bois, et jamais deux fois */
     const cardio = await page.evaluate(() => {

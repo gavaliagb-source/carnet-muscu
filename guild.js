@@ -45,47 +45,6 @@ const GuildRules = (() => {
 /* ---------- Raid de guilde : tes séances donnent de l'énergie, tu choisis tes attaques de classe ---------- */
 /* Particularité de chaque boss de raid (même ordre que RAID_BOSS) */
 const wkRange = wk => { const a = +new Date(wk + 'T00:00:00'); return [a, a + 7 * 864e5]; };
-/* Attaques : [nom fr, nom en, coût, multiplicateur, effet, valeur, description fr, description en] */
-const RA_ATK = {
-  g1: ['Frappe', 'Strike', 5, 1, '', 0, 'Attaque simple.', 'Simple attack.'],
-  g2: ['Coup puissant', 'Power blow', 15, 1.35, '', 0, 'Grosse attaque : 35 % plus forte.', 'Big attack: 35% stronger.'],
-  g3: ['Cri de guerre', 'War cry', 10, .5, 'team', .1, '+10 % de dégâts pour toute l\'équipe pendant 24 h.', '+10% damage for the whole team for 24 h.'],
-  r1: ['Flèche', 'Arrow', 3, 1, '', 0, 'Petite attaque rapide, seulement 3 points.', 'Quick little attack, only 3 points.'],
-  r2: ['Pluie de flèches', 'Arrow rain', 12, 1.1, 'cardio', .3, '+30 % si tu as fait 20 min de cardio cette semaine.', '+30% if you did 20 min of cardio this week.'],
-  r3: ['Piège', 'Trap', 10, .5, 'trap', .15, 'Le boss prend +15 % de dégâts de tout le monde pendant 24 h.', 'The boss takes +15% damage from everyone for 24 h.'],
-  m1: ['Paume de feu', 'Fire palm', 5, 1, '', 0, 'Attaque simple.', 'Simple attack.'],
-  m2: ['Combo', 'Combo', 12, 1, 'streak', .1, '+10 % par jour d\'entraînement d\'affilée (jusqu\'à +50 %).', '+10% per training day in a row (up to +50%).'],
-  m3: ['Méditation', 'Meditation', 0, 0, 'med', 2, 'Gratuit, une fois par jour où tu médites, t\'étires ou t\'entraînes : +2 points d\'énergie.', 'Free, once on a day you meditate, stretch or train: +2 energy points.'],
-  s1: ['Lumière', 'Light', 5, 1.15, '', 0, 'Attaque simple, un peu plus forte.', 'Simple attack, a bit stronger.'],
-  s2: ['Bénédiction', 'Blessing', 10, .3, 'gift', 10, 'Donne 10 points d\'énergie au membre qui a fait le moins de dégâts.', 'Gives 10 energy points to the member with the least damage.'],
-  s3: ['Purification', 'Purify', 10, .5, 'pure', 1, 'Le boss ne peut plus bloquer pendant 24 h, pour toute l\'équipe.', 'The boss cannot block for 24 h, for the whole team.'],
-  gm1: ['Coup de bouclier', 'Shield bash', 5, 1, '', 0, 'Attaque simple.', 'Simple attack.'],
-  gm3: ['Flamme sacrée', 'Sacred flame', 12, 1, 'streak', .1, '+10 % par jour d\'entraînement d\'affilée (jusqu\'à +50 %).', '+10% per training day in a row (up to +50%).'],
-  gs1: ['Lumière sacrée', 'Holy light', 5, 1.1, '', 0, 'Attaque simple, un peu plus forte.', 'Simple attack, a bit stronger.'],
-  gs3: ['Aura de protection', 'Protective aura', 10, .5, 'pure', 1, 'Le boss ne peut plus bloquer pendant 24 h, pour toute l\'équipe.', 'The boss cannot block for 24 h, for the whole team.'],
-  gr1: ['Coup de lance', 'Spear thrust', 5, 1, '', 0, 'Attaque simple.', 'Simple attack.'],
-  gr3: ['Phalange', 'Phalanx', 10, .5, 'team', .1, '+10 % de dégâts pour toute l\'équipe pendant 24 h.', '+10% damage for the whole team for 24 h.'],
-  mr1: ['Lame d\'ombre', 'Shadow blade', 3, 1, '', 0, 'Petite attaque rapide, seulement 3 points.', 'Quick little attack, only 3 points.'],
-  mr3: ['Marque de l\'ombre', 'Shadow mark', 10, .5, 'trap', .15, 'Le boss prend +15 % de dégâts de tout le monde pendant 24 h.', 'The boss takes +15% damage from everyone for 24 h.'],
-  rs1: ['Épines', 'Thorn shot', 5, 1, '', 0, 'Attaque simple.', 'Simple attack.'],
-  rs3: ['Régénération', 'Regrowth', 10, .3, 'gift', 10, 'Donne 10 points d\'énergie au membre qui a fait le moins de dégâts.', 'Gives 10 energy points to the member with the least damage.'],
-  ms1: ['Orbe de lumière', 'Light orb', 5, 1.1, '', 0, 'Attaque simple, un peu plus forte.', 'Simple attack, a bit stronger.'],
-  ms3: ['Méditation profonde', 'Deep meditation', 0, 0, 'med', 2, 'Gratuit, une fois par jour où tu médites, t\'étires ou t\'entraînes : +2 points d\'énergie.', 'Free, once on a day you meditate, stretch or train: +2 energy points.'],
-  gm: ['Poing de fer', 'Iron fist', 15, 1.25, 'unblk', 0, 'Grosse attaque qui ne peut pas être bloquée.', 'Big attack that cannot be blocked.'],
-  gs: ['Marteau sacré', 'Holy hammer', 15, 1.2, 'team', .05, 'Attaque, et +5 % de dégâts pour l\'équipe pendant 24 h.', 'Attack, and +5% team damage for 24 h.'],
-  gr: ['Charge', 'Charge', 15, 1.1, 'today', .3, '+30 % si tu t\'es entraîné aujourd\'hui.', '+30% if you trained today.'],
-  mr: ['Assassinat', 'Assassinate', 15, 1, 'crit', .5, '1 chance sur 2 de coup critique (double dégâts).', '1 in 2 chance of a critical hit (double damage).'],
-  rs: ['Ronces', 'Thorns', 15, 1.2, 'trap', .1, 'Attaque, et le boss prend +10 % de dégâts pendant 24 h.', 'Attack, and the boss takes +10% damage for 24 h.'],
-  ms: ['Éveil', 'Awakening', 15, 1, 'refund', 4, 'Attaque qui te redonne 4 points d\'énergie.', 'Attack that gives you back 4 energy points.'],
-  /* Attaque d'arme : une fois par jour, selon le type de l'arme équipée (son élément) */
-  rf: ['Renforcer l\'équipe', 'Rally the team', 10, 0, 'team', .05, 'Donne +5 % de dégâts à toute l\'équipe pendant 24 h (jusqu\'à 3 fois en même temps).', 'Gives the whole team +5% damage for 24 h (up to 3 at once).'],
-  wpf: ['Coup écrasant', 'Crushing blow', 15, 1, 'wcrit', 0, 'Marteau : toujours un coup critique (double dégâts). Une fois par jour.', 'Hammer: always a critical hit (double damage). Once a day.'],
-  wpl: ['Percée', 'Pierce', 12, 1.5, 'pierce', 0, 'Lance : ne peut pas être bloquée et ignore la particularité du boss qui réduit tes dégâts. Une fois par jour.', 'Spear: cannot be blocked and ignores the boss trait that reduces your damage. Once a day.'],
-  wpt: ['Entaille', 'Gash', 12, 1, 'bleed', 1, 'Hache : le boss saigne et reprend les mêmes dégâts 24 h plus tard. Une fois par jour.', 'Axe: the boss bleeds and takes the same damage again 24 h later. Once a day.'],
-  wpg: ['Double lame', 'Twin blades', 10, .9, 'dual', 0, 'Dagues : 2 coups d\'un coup, chacun peut être critique. Une fois par jour.', 'Daggers: 2 hits at once, each can be critical. Once a day.'],
-  wpv: ['Tir lointain', 'Long shot', 5, 2.5, '', 0, 'Arc : gros dégâts pour seulement 5 points d\'énergie. Une fois par jour.', 'Bow: big damage for only 5 energy points. Once a day.'],
-  wpn: ['Estoc', 'Thrust', 10, 1.6, '', 0, 'Épée : attaque 60 % plus forte. Une fois par jour.', 'Sword: attack 60% stronger. Once a day.']
-};
 const WP_TYPE = {feu: ['Marteau', 'Hammer', 'wpf'], fou: ['Lance', 'Spear', 'wpl'], ter: ['Hache', 'Axe', 'wpt'], gla: ['Dagues', 'Daggers', 'wpg'], ven: ['Arc', 'Bow', 'wpv'], '': ['Épée', 'Sword', 'wpn']};
 const wpType = w => { if (w && w.loot && w.item) { const W = RuneliftV2.WTYPE[w.item.t], k = RuneliftV2.atkOf(w.item); return [W.n[+w.item.s || 0][0], W.n[+w.item.s || 0][1], 'fltgvn'.includes(k) ? 'wp' + k : 'wpn']; } return WP_TYPE[(w && wpInfo(w).el) || ''] || WP_TYPE['']; }; /* Phase 3 : au raid, Bâton et Épée et bouclier frappent comme l'Épée */
 const wpTypeName = w => { const t = wpType(w), el = (w && wpInfo(w).el) || ''; return T(t[0], t[1]) + (el && EL[el] ? ' ' + T('de ' + EL[el][0], 'of ' + EL[el][1]) : ''); };
@@ -102,21 +61,8 @@ function exEl(e) {
   if (isCardio(e)) return 'ven'; const L = libEntry(e.name), m = L && L.p ? L.p[0] : '';
   return ['quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors'].includes(m) ? 'feu' : ['pectorals', 'delts', 'triceps', 'serratus anterior'].includes(m) ? 'fou' : ['lats', 'upper back', 'biceps', 'forearms', 'traps', 'levator scapulae', 'spine'].includes(m) ? 'ter' : ['abs', 'waist'].includes(m) ? 'gla' : '';
 }
-const raName = k => RA_ATK[k] ? T(RA_ATK[k][0], RA_ATK[k][1]) : '?';
-function raList(cl) { // 3 attaques propres à chaque classe
-  if (PCL_K.includes(cl)) return [cl + '1', cl + '2', cl + '3'];
-  if (PCL[cl] && cl.length === 2) return [cl + '1', cl, cl + '3'];
-  return ['g1', 'g2'];
-}
 const raDmg = wk => { if (!raid11On()) return 0; const st = r11State(wk), me = S.guild && S.guild.id ? S.guild.me : 'me'; return st && st.p[me] ? +st.p[me].d || 0 : 0; }; /* 12.128.0 : ancien raid retiré */
 function raPub(wk) { return {d: 0, b: [], g: {}, h: [], kl: 0, ds: []}; } /* 12.128.0 : l'ancien raid ne publie plus rien (le raid aux dés passe par raid11) */
-function raSafe(x) { // données de raid reçues d'un autre membre : on vérifie tout
-  x = safeIn(x); if (!x || typeof x !== 'object' || Array.isArray(x)) return null; const now = Date.now();
-  const b = (Array.isArray(x.b) ? x.b : []).slice(0, 8).map(y => ({k: ['team', 'trap', 'pure'].includes(y && y.k) ? y.k : '', v: Math.max(0, Math.min(.3, +y.v || 0)), u: Math.min(now + 25 * 3600e3, +y.u || 0)})).filter(y => y.k && y.u > now);
-  const g = {}; Object.entries(x.g && typeof x.g === 'object' ? x.g : {}).slice(0, 20).forEach(([k, v]) => { if (/^[\w-]{1,64}$/.test(k)) g[k] = Math.max(0, Math.min(200, Math.round(+v || 0))); });
-  const h = (Array.isArray(x.h) ? x.h : []).slice(-4).map(y => ({k: RA_ATK[y && y.k] ? y.k : '', d: Math.max(0, Math.min(5000, Math.round(+y.d || 0))), t: +y.t || 0, cr: y.cr ? 1 : 0, bl: y.bl ? 1 : 0})).filter(y => y.k);
-  return {b, g, h, kl: x.kl ? 1 : 0, d: Math.max(0, Math.round(+x.d || 0)), ds: (Array.isArray(x.ds) ? x.ds : []).slice(0, 7).filter(d => /^\d{4}-\d\d-\d\d$/.test(d))};
-}
 /* Résumé du raid pour les rappels hors de l'appli (téléphone : tâche Android ; web : service worker) */
 function raBrief() {
   try {
@@ -270,7 +216,7 @@ function r11Loot(wk) {
 }
 function raid11Card() {
   r11Resume(); setTimeout(() => r11Load(), 300);
-  if (!S.guild || !S.guild.id) return `<div class="r11"><p class="small" style="margin:0 0 10px">${T('Le raid se joue en guilde : rejoins une guilde ou crée la tienne pour partir en expédition contre le boss de la semaine.', 'The raid is played with a guild: join a guild or create your own to set out on expeditions against the weekly boss.')}</p><button class="btn sm primary" data-act="go" data-v="gguild">${T('Ma guilde', 'My guild')}</button></div>`;
+  if (!S.guild || !S.guild.id) return `<div class="r11"><p class="small" style="margin:0 0 10px">${T('Le raid se joue en guilde : rejoins une guilde ou crée la tienne pour partir en expédition contre le boss de la semaine.', 'The raid is played with a guild: join a guild or create your own to set out on expeditions against the weekly boss.')}</p><button class="btn sm primary" data-act="go" data-v="gguild">${T('Trouver une guilde', 'Find a guild')}</button></div>`; /* 12.137.0 : sans guilde */
   const wk = wkKey(new Date()), bi = raBossIdx(wk), st = r11State(wk), en = r11Energy(wk), mx = st ? st.mx : RaidDice.hpFor(r11Members()), hp = st ? st.hp : mx, pct = Math.round(100 * hp / mx), me = S.guild && S.guild.id ? S.guild.me : 'me', R = r11S();
   const rows = RaidDice.rows(st).map((x, k) => `<div class="r11row${x.uid === me ? ' me' : ''}"><span>${k + 1}</span><b>${esc(x.n)}</b><small>${x.a} ${T(x.a > 1 ? 'assauts' : 'assaut', x.a > 1 ? 'assaults' : 'assault')}</small><em>${gFmt(x.d)}</em></div>`).join('');
   const dots = Array.from({length: en.cap}, (_, k) => `<i class="${k < en.stock ? 'on' : ''}"></i>`).join('');
@@ -602,8 +548,6 @@ function gcMsgs() { // messages de tous les membres + les actions du raid de la 
     if (!me && mute[m.uid]) return;
     gcRecent(m.cm).filter(y => !gcRecordBody(y.x)).forEach(y => out.push({t: Date.parse(y.t), x: y.x, me, n: m.n, uid: m.uid, cl: m.cl, lk: m.lk, k: m.uid + '|' + y.t}));
   });
-  try { const wk = wkKey(new Date()); (g.mem || []).forEach(m => { const ra = m.ra && m.ra.wk === wk ? raSafe(m.ra) : null; if (m.uid === g.me) return; (ra ? ra.h : []).forEach(h => out.push({t: +h.t, sys: 1, x: `${m.n} : ${raName(h.k)} ${h.bl ? T('(bloqué)', '(blocked)') : h.cr ? T('critique!', 'critical!') : ''} −${Math.round(h.d).toLocaleString(LOC())}`})); });
-    raPub(wk).h.filter(h => h.k !== 'm3' && h.k !== 'ms3' && !(+h.t > Date.now())).slice(-6).forEach(h => out.push({t: +h.t, sys: 1, x: `${T('Toi', 'You')} : ${raName(h.k)} ${h.bl ? T('(bloqué)', '(blocked)') : h.cr ? T('critique!', 'critical!') : ''} −${Math.round(+h.d || 0).toLocaleString(LOC())}`})); } catch (e) {}
   return out.filter(y => y.t && Date.now() - y.t < GC_DAYS * 864e5).sort((a, b) => a.t - b.t).slice(-120);
 }
 const gcUnread = () => { if (!S.guild) return 0; const seen = +S.gcSeen || 0; return gcMsgs().filter(y => !y.me && !y.sys && y.t > seen).length; };

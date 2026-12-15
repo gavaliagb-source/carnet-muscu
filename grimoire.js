@@ -43,7 +43,7 @@ const Grimoire = (() => {
     CT_LV.forEach((L, i) => {
       const on = lv >= L, o = ctOpts(cl, i), pos = [null, null, null, null];
       o.forEach((t, j) => { let c = ATTR_K.indexOf(CT_COL[Object.keys(t[4])[0]] || 'f'); while (pos[c] != null) c = (c + 1) % 4; pos[c] = j; });
-      pos.forEach((j, c) => { if (j == null) return; const t = o[j], picked = P[i] === j, st = !on ? 'locked' : picked ? 'on' : P[i] != null ? 'alt' : 'open';
+      pos.forEach((j, c) => { if (j == null) { h += `<i class="grhide" style="left:${M.class.x[c]}%;top:${(c === 0 || c === 3 ? M.class.yOut : M.class.yIn)[i]}%" aria-hidden="true"></i>`; return; } /* 12.137.0 : anneau sans talent effacé (tache de parchemin) */ const t = o[j], picked = P[i] === j, st = !on ? 'locked' : picked ? 'on' : P[i] != null ? 'alt' : 'open';
         h += node(M.class.x[c], (c === 0 || c === 3 ? M.class.yOut : M.class.yIn)[i], 14.5, st, `c:${i}:${j}`, T(t[0], t[1]), '', ` lv${i}`); });
     });
     const Pw = typeof POW === 'object' ? POW[cl] : null;
@@ -210,6 +210,7 @@ html:has(.grw) body,#app:has(.grw){padding-bottom:0!important;margin-bottom:0!im
 .grbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
 .grn{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
 .grn img{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px #0007)}
+.grhide{position:absolute;transform:translate(-50%,-50%);width:17.5%;aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:1;background:radial-gradient(circle,#dfc79cc8 0 52%,#dfc79c99 62%,#dfc79c40 70%,transparent 76%);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);-webkit-mask:radial-gradient(circle,#000 62%,transparent 74%);mask:radial-gradient(circle,#000 62%,transparent 74%)}
 .grport{position:absolute;transform:translate(-50%,-50%);width:15.5%;aspect-ratio:1;border-radius:50%;overflow:hidden;z-index:1;pointer-events:none}.grport img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block;filter:sepia(.25)}
 .grn.open img{filter:drop-shadow(0 0 6px #f5c86a) drop-shadow(0 2px 3px #0007);animation:grBreath 2.8s ease-in-out infinite}
 .grn.alt img{opacity:.55;filter:grayscale(.4) drop-shadow(0 2px 3px #0007)}
