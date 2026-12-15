@@ -204,6 +204,18 @@ async function main() {
       assert.equal(await page.evaluate(() => fdGoalFor(fdToday()).kcal), 2000);
       const wk = await page.evaluate(() => { const w0 = dkey(weekStart(new Date())), d2 = fdShift(w0, 2), e = k => ({id: 'z' + uid(), m: 0, n: 'x', ref: 'q', per: {k, p: 0, c: 0, f: 0}, q: 1, ul: 'p', ug: 100}); const keep = FD().log; FD().log = {[fdShift(w0, 0)]: [e(1500)], [fdShift(w0, 1)]: [e(2100)]}; S.settings.fdOpt = {wk: 1, cyc: 0}; const g = fdGoalFor(d2); FD().log = keep; S.settings.fdOpt = {wk: 0}; return [g.kcal, g.fx.wk]; });
       assert.deepEqual(wk, [2080, 80], 'report : (500 - 100) / 5 jours restants');
+      /* 12.124 : report au lendemain, les deux sens, borné à 25 %, jour vide = rien, exclusif avec le budget de la semaine */
+      const nd = await page.evaluate(() => { const t = fdToday(), y = fdShift(t, -1), e = k => ({id: 'z' + uid(), m: 0, n: 'x', ref: 'q', per: {k, p: 0, c: 0, f: 0}, q: 1, ul: 'p', ug: 100}), keep = FD().log, r = [];
+        S.settings.fdOpt = {nd: 1, cyc: 0};
+        FD().log = {[y]: [e(1700)]}; r.push(fdGoalFor(t).kcal, fdGoalFor(t).fx.nd);
+        FD().log = {[y]: [e(2300)]}; r.push(fdGoalFor(t).kcal);
+        FD().log = {[y]: [e(3800)]}; r.push(fdGoalFor(t).kcal);
+        FD().log = {}; r.push(fdGoalFor(t).kcal);
+        FD().log = keep; S.settings.fdOpt = {}; return r; });
+      assert.deepEqual(nd, [2300, 300, 1700, 1500, 2000]);
+      await page.evaluate(() => { S.settings.fdOpt = {wk: 1}; fdOptOpen(); }); await tap(page, '[data-act="fd-opt"][data-k="nd"]');
+      assert.deepEqual(await page.evaluate(() => [fdO('nd'), fdO('wk')]), [true, false], 'un seul report à la fois');
+      await page.evaluate(() => { S.settings.fdOpt = {}; closeAll(); });
       await page.evaluate(() => fdOptOpen()); await tap(page, '[data-act="fd-opt"][data-k="mgoal"]');
       assert.equal(await page.evaluate(() => fdO('mgoal')), true);
       await tap(page, '[data-act="fd-mg"]'); await page.locator('[data-fdmg="0"]').fill('40'); await tap(page, '[data-act="fd-mg-ok"]');
