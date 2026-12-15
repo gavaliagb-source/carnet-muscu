@@ -46,3 +46,6 @@
 - Fenêtre `compChoose` : le joueur coche ses préférés (`chFav`, `chNeed()` = 4 ou moins s'il en reste moins à avoir), `comp-hatch` → `compHatch()` tire un des préférés et appelle `compPick`. Même fenêtre pour un nouveau joueur. Les œufs du Refuge (choisi ou mystère payant) ne changent pas.
 - Piège : la fusion entre appareils peut ramener un familier retiré si un autre appareil n'a pas encore la 12.106.0 ; il resterait alors (le drapeau `rz` est déjà posé).
 - Test : `tests/familiers-browser.js`.
+
+## Lutin des poussières (12.125.0)
+- 3e familier secret (`COMP.lutin`, `egg: 1`, `ok: 0`, images `fam/lutin-*.webp`, sans `pup` : pas de marionnette ni de clignement), trouvé au grenier de la Maison (voir `village.md`). Voix `COMP_VOICE.lutin`, pouvoir au Donjon `FAM_SKILL.lutin` (soin, +3 % de soins). Gardé par la remise à zéro comme les autres secrets.

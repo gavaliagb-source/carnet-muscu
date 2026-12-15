@@ -131,3 +131,9 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 ## 12.121.0
 - Image d'un bâtiment dans les fenêtres (Construire, fiche, « Construit ! », bannière d'intérieur) : `Village.pic(id, niveau, classe)` = le calque de la carte du thème du moment (`layer`), recadré par CSS sur `CROP[id]` (x, y, largeur, hauteur en % de 1080 × 1920, mesurés sur les calques, pareils pour tous les thèmes). Les anciennes illustrations `assets/village/<id>_niv<n>.webp` ne servent plus que de secours (`img`). Un nouveau bâtiment ou un calque déplacé = mettre `CROP` à jour.
 - Coût : `costRows` affiche le coût entier, puis « tu as N » en vert ou rouge ; `goalBar` : « coût · ce que tu as ».
+
+## Grenier secret (12.125.0, easter egg voulu par le propriétaire : ne pas le dévoiler dans le journal des versions)
+- Image de la Maison : `assets/village/interiors/house_trap.webp` (trappe au plafond) ; grenier : `attic.webp` (manifeste `attic` : zones `trap`, `nest`).
+- Dans la Maison, tant que `S.attic.found` est faux : pas de repère, seulement une zone invisible sur la trappe (`in-trap` → `trapTap` : 3 touches à moins de 4 s d'écart, grincement, lueur, puis fondu et `go('vint', {k: 'attic'})`). Ensuite le poste `attic` de la Maison s'affiche (filtré dans `posts()`).
+- Grenier = lieu « fixe » comme l'étal de Barnabé (`fixed(id)` : pas de niveau ni de bouton Construire). Postes : `nest` (`atticNest`) et `trap` (retour). Œuf dans le nid : `eggTake` → `S.comp.own.lutin`, devient le familier actif, éclosion `compEvolve`, titre secret `se_att` (`secretGet('attic')`). Ensuite le Lutin dort dans le nid (image `s`) et rapporte un objet perdu une fois par jour (`giveGold('lutin', jour, 10 à 25)`, `S.attic.gift`).
+- Test : `tests/grenier-browser.js`.

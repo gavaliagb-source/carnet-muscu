@@ -21,7 +21,13 @@ const Interiors = (() => {
       ['gear', 'user', ['Équipement', 'Gear'], ['Ce que tu portes, et tout ton sac', 'What you wear, and your whole bag'], 1],
       ['builds', 'package', ['Râtelier des builds', 'Build rack'], ['Enregistre et rééquipe un build d’un geste', 'Save and re-equip a build in one tap'], 1],
       ['storage', 'store', ['Coffre', 'Chest'], ['Tout ce que tu as : équipement, potions, Gemmes, matériaux. Vendre et détruire', 'Everything you own: gear, potions, Gems, materials. Sell and destroy'], 1],
-      ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Les trophées de tes records', 'Your record trophies'], 1, () => { closeAll(); go('shadows'); }]
+      ['trophies', 'trophy', ['Mur des trophées', 'Trophy wall'], ['Les trophées de tes records', 'Your record trophies'], 1, () => { closeAll(); go('shadows'); }],
+      ['attic', 'home', ['Grenier', 'Attic'], ['La pièce cachée sous le toit', 'The hidden room under the roof'], 0, () => { closeAll(); go('vint', {k: 'attic'}); }] /* 12.125.0 : seulement une fois la trappe trouvée (atticFound) */
+    ],
+    /* 12.125.0 : le grenier secret (easter egg de la Maison) : le nid du Lutin des poussières, la trappe pour redescendre */
+    attic: [
+      ['nest', 'egg', ['Le nid', 'The nest'], ['Un nid de vieilles couvertures sous la lune', 'A nest of old blankets under the moon'], 0, () => atticNest()],
+      ['trap', 'down', ['Redescendre', 'Go down'], ['Retour dans la Maison', 'Back to the house'], 0, () => { closeAll(); back(); }]
     ],
     forge: [
       ['upgrade', 'hammer', ['Enclume', 'Anvil'], ['Améliorer ton équipement de +1 à +10', 'Upgrade your gear from +1 to +10'], 1],
@@ -134,11 +140,48 @@ const Interiors = (() => {
   /* 12.63.1 : aussi chez Barnabé (l'ouverture de la tente) et au Monument (l'arche à la fenêtre, à droite) ; ajoutée en premier pour rester sous les autres zones */
   ['house', 'forge', 'alchemy', 'runes', 'sanctuary', 'refuge'].forEach(id => { if (POSTS[id] && !POSTS[id].some(p => p[0] === 'door')) POSTS[id].push(EXIT); });
   ['barnabe', 'monument'].forEach(id => { if (!POSTS[id].some(p => p[0] === 'door')) POSTS[id].unshift(EXIT); });
-  const isBarn = id => id === 'barnabe';
-  const lvOf = id => isBarn(id) ? 1 : Village.lv(id);
-  const nameOf = id => isBarn(id) ? T('Barnabé', 'Barnabé') : Village.name(id);
-  const iconOf = id => isBarn(id) ? 'store' : Village.ICON[id];
-  const posts = id => (POSTS[id] || []).map(([k, icon, n, d, need, fn]) => ({k, icon, n, d, need, fn}));
+  const isBarn = id => id === 'barnabe', isAttic = id => id === 'attic', fixed = id => isBarn(id) || isAttic(id); /* lieux sans niveau à construire */
+  const lvOf = id => fixed(id) ? 1 : Village.lv(id);
+  const nameOf = id => isBarn(id) ? T('Barnabé', 'Barnabé') : isAttic(id) ? T('Le grenier', 'The attic') : Village.name(id);
+  const iconOf = id => isBarn(id) ? 'store' : isAttic(id) ? 'home' : Village.ICON[id];
+  /* ---------- Grenier secret (12.125.0) : S.attic = {found, egg (œuf pris), gift (dernier jour où le Lutin a rapporté un objet)} ---------- */
+  const AT = () => (S.attic = S.attic && typeof S.attic === 'object' ? S.attic : {});
+  const atticFound = () => !!AT().found;
+  const lutinOwned = () => { try { return !!compSt().own.lutin; } catch (e) { return false; } };
+  const posts = id => (POSTS[id] || []).map(([k, icon, n, d, need, fn]) => ({k, icon, n, d, need, fn})).filter(p => !(id === 'house' && p.k === 'attic' && !atticFound()));
+  /* Trappe : 3 touches de suite (moins de 4 s entre deux) ; 1 : grincement, 2 : la lumière vacille, 3 : elle s'ouvre et on monte */
+  let trapN = 0, trapT = 0;
+  function trapTap(el) {
+    const now = Date.now(); trapN = now - trapT < 4000 ? trapN + 1 : 1; trapT = now;
+    const g = document.querySelector('#app .intrap'); if (g) { g.classList.remove('t1', 't2', 't3'); void g.offsetWidth; g.classList.add('t' + Math.min(3, trapN)); }
+    try { navigator.vibrate && navigator.vibrate(trapN >= 3 ? [30, 40, 60] : 15); } catch (e) {}
+    if (trapN === 1) { try { sfx('trap'); } catch (e) {} return; }
+    if (trapN === 2) { try { sfx('shadow'); } catch (e) {} return; }
+    trapN = 0; AT().found = 1; save(); try { sfx('bless'); } catch (e) {}
+    const sc = document.querySelector('#app .intw'); if (sc) sc.classList.add('infade');
+    setTimeout(() => go('vint', {k: 'attic'}), 650);
+  }
+  /* Le nid : l'œuf la première fois (il éclot dans tes mains), ensuite le Lutin qui dort et rapporte un objet perdu une fois par jour */
+  function atticNest() {
+    const A = AT();
+    if (!lutinOwned()) {
+      modal(`<div style="text-align:center"><img src="${compEgg('lutin')}" alt="" style="width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 0 18px #ffd98a88)"><h2 style="margin:8px 0 4px">${T('Un œuf couvert de poussière', 'A dust-covered egg')}</h2><p class="muted">${T('Quelqu’un l’a caché ici il y a longtemps. Il est encore tiède, et une lueur dorée bouge sous la coquille.', 'Someone hid it here long ago. It is still warm, and a golden glow moves under the shell.')}</p><button class="btn primary block" data-act="in-egg">${ic('egg', 16)} ${T('Le prendre', 'Take it')}</button><button class="btn block" style="margin-top:8px" data-act="close">${T('Le laisser', 'Leave it')}</button></div>`);
+      return;
+    }
+    const day = dkey(new Date()), got = A.gift !== day;
+    const L = [[T('un bouton de nacre', 'a pearl button'), 12], [T('une vieille pièce', 'an old coin'), 20], [T('une clé rouillée', 'a rusty key'), 15], [T('un dé à coudre', 'a thimble'), 10], [T('une bague sans pierre', 'a stoneless ring'), 25]], it = L[hashStr('lt' + day) % L.length];
+    let line = T('Le Lutin dort en boule dans le nid. Il a l’air de rêver à des trésors.', 'The Sprite sleeps curled up in the nest. It seems to dream of treasures.');
+    if (got) { A.gift = day; save(); giveGold('lutin', day, it[1]); line = T(`Le Lutin s’éveille et te tend ${it[0]} trouvé dans la poussière : +${it[1]} Or.`, `The Sprite wakes up and hands you ${it[0]} found in the dust: +${it[1]} Gold.`); }
+    let st = 0; try { st = compStage((compSt().own.lutin || {}).h || 0); } catch (e) {}
+    modal(`<div style="text-align:center"><img src="${compPic('lutin', st, got ? '' : 's')}" alt="" style="width:160px;height:160px;object-fit:contain;filter:drop-shadow(0 0 16px #ffd98a66)"><h2 style="margin:8px 0 4px">${T('Lutin des poussières', 'Dust sprite')}</h2><p class="muted">${line}</p>${got ? '' : `<p class="small muted">${T('Reviens demain : il ramène un objet perdu chaque jour.', 'Come back tomorrow: it brings back a lost thing every day.')}</p>`}<button class="btn primary block" data-act="close">${T('Fermer', 'Close')}</button></div>`);
+    if (got) try { confetti(60); sfx('orb'); } catch (e) {}
+  }
+  function eggTake() {
+    if (lutinOwned()) return; const c = compSt(), from = compOf(); AT().egg = 1;
+    c.own.lutin = {h: 0, at: new Date().toISOString()}; c.act = 'lutin'; save(); closeAll(); render();
+    try { compEvolve({...from, st: -1, img: compEgg('lutin'), sp: '', mood: 'egg', name: T('Œuf du grenier', 'Attic egg'), ready: true}, compOfSp('lutin')); } catch (e) {}
+    secretGet('attic', T('Titre secret : Gardien du grenier.', 'Secret title: Attic keeper.'));
+  }
   const open = (id, k) => { const L = lvOf(id), p = posts(id).find(x => x.k === k); return !!p && L >= p.need; };
   const title = () => { const id = cur().k; return POSTS[id] ? nameOf(id) : T('Village', 'Village'); };
 
@@ -148,7 +191,7 @@ const Interiors = (() => {
     const id = cur().k, P = posts(id);
     if (!P.length) return `<div class="card"><p>${T('Bâtiment inconnu.', 'Unknown building.')}</p></div>`;
     const L = lvOf(id), s = stateOf(L), art = ART[id] && ART[id].s && ART[id].s[s];
-    if (typeof firstTip === 'function') firstTip(isBarn(id) ? 'barnabe' : id); /* 12.56.0 : première visite */
+    if (typeof firstTip === 'function' && !isAttic(id)) firstTip(isBarn(id) ? 'barnabe' : id); /* 12.56.0 : première visite */
     const lock = p => L < p.need;
     /* Scène large (ar, ex. 16:9) : panoramique qui défile à l'horizontale, zones cliquables (zone) et repères (pos) en % de l'image, lueurs (glow) */
     const A = ART[id] || {}, wide = art && A.ar && A.ar[0] > A.ar[1];
@@ -156,15 +199,18 @@ const Interiors = (() => {
       const zones = P.map(p => { const z = (A.zone || {})[p.k]; return z ? `<button class="inzone${lock(p) ? ' off' : ''}" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}"></button>` : ''; }).join('');
       const pins = P.map(p => { const xy = (A.pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" tabindex="-1" aria-hidden="true">${ic(lock(p) ? 'lock' : p.icon, 13)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('');
       const glows = Object.entries(A.glow || {}).map(([k, g]) => { const c = (GLOW[id] || {})[k], st = c ? c() : 'on'; /* sans règle : lueur d'ambiance (feu, braises) */ const h = (g[0] * 7 + g[1] * 13) % 10; return st ? `<i class="inglow ${st}" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}%;--d1:${(2.3 + h * .37).toFixed(2)}s;--d2:${(1.1 + h * .21).toFixed(2)}s;--dl:-${h * .4}s"></i>` : ''; }).join('');
-      let up2 = ''; if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up2 = `<button class="btn sm inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 14)} ${L ? T(`Niveau ${c.next}`, `Level ${c.next}`) : T('Construire', 'Build')}</button>`; }
+      let up2 = ''; if (!fixed(id)) { const c = Village.check(id); if (c && !c.maxed) up2 = `<button class="btn sm inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 14)} ${L ? T(`Niveau ${c.next}`, `Level ${c.next}`) : T('Construire', 'Build')}</button>`; }
       requestAnimationFrame(() => { ambStart(A.fx); const sc = document.querySelector('#app .inscene'); if (sc && !sc.dataset.set) { sc.dataset.set = 1; sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * (A.start == null ? .5 : A.start); } });
-      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inwal">${Village.resBar()}</div><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${A.fx && fxOk() ? '<canvas class="infx" aria-hidden="true"></canvas>' : ''}${zones}${pins}</div></div><div class="inbar"><p class="inhint">${ic('hand', 13)} ${T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}</p>${S.settings.lab ? `<button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}${up2}</div></div>`;
+      let extra = '';
+      if (id === 'house' && !atticFound()) { const z = (A.zone || {}).attic; if (z) extra = `<i class="intrap" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"></i><button class="inzone" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%" data-act="in-trap" aria-label="${T('Plafond', 'Ceiling')}"></button>`; }
+      if (isAttic(id)) { const xy = lutinOwned() ? [62, 58] : [62, 65]; let st = 0; try { st = compStage((compSt().own.lutin || {}).h || 0); } catch (e) {} extra = lutinOwned() ? `<img class="innest slp" src="${compPic('lutin', st, 's')}" alt="" style="left:${xy[0]}%;top:${xy[1]}%">` : `<img class="innest egg" src="${compEgg('lutin')}" alt="" style="left:${xy[0]}%;top:${xy[1]}%">`; }
+      return `<div class="intw wide" data-b="${id}" data-s="${s}"><div class="inwal">${Village.resBar()}</div><div class="inscene${S.settings.lab && S.settings.inZones ? ' dbg' : ''}"><div class="inpan" style="aspect-ratio:${A.ar[0]}/${A.ar[1]}"><img src="${art}" alt="" decoding="async" draggable="false">${glows}${A.fx && fxOk() ? '<canvas class="infx" aria-hidden="true"></canvas>' : ''}${extra}${zones}${pins}</div></div><div class="inbar"><p class="inhint">${ic('hand', 13)} ${isAttic(id) ? T('Chut… quelque chose vit ici.', 'Shh… something lives here.') : T('Glisse pour explorer, touche un lieu.', 'Swipe to explore, tap a spot.')}</p>${S.settings.lab ? `<button class="btn sm${S.settings.inZones ? ' primary' : ''}" data-act="in-dbg">${T('Zones', 'Zones')}</button>` : ''}${up2}</div></div>`;
     }
     const head = art
       ? `<div class="inart"><img src="${art}" alt="" decoding="async">${P.map(p => { const xy = (ART[id].pos || {})[p.k]; return xy ? `<button class="inpin${lock(p) ? ' off' : ''}" style="left:${xy[0]}%;top:${xy[1]}%" data-act="in-st" data-b="${id}" data-k="${p.k}" aria-label="${esc(T(...p.n))}">${ic(p.icon, 14)}<b>${esc(T(...p.n))}</b>${badge(id, p.k)}</button>` : ''; }).join('')}</div>`
       : `<div class="inban s${s}">${isBarn(id) ? `<span class="inbart">${ic('store', 44)}</span>` : Village.pic(id, Math.max(1, L), 'inbimg')}<div><b>${esc(nameOf(id))}</b><small>${isBarn(id) ? T('Marchand ambulant', 'Travelling merchant') : `${T(`Niveau ${L}`, `Level ${L}`)} · ${esc(T(...STATE_N[s]))}`}</small></div></div>`;
     let up = '';
-    if (!isBarn(id)) { const c = Village.check(id); if (c && !c.maxed) up = `<button class="btn block inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`) : T('Construire ce bâtiment', 'Build this building')}</button>`; }
+    if (!fixed(id)) { const c = Village.check(id); if (c && !c.maxed) up = `<button class="btn block inup${c.ok ? ' primary' : ''}" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Niveau ${c.next} : ${V2.BEN[id][c.next][0]}`, `Level ${c.next}: ${V2.BEN[id][c.next][1]}`) : T('Construire ce bâtiment', 'Build this building')}</button>`; }
     const tiles = P.map(p => `<button class="intile${lock(p) ? ' off' : ''}" data-act="in-st" data-b="${id}" data-k="${p.k}">${ic(p.icon, 22)}<b>${esc(T(...p.n))}</b><small>${esc(T(...p.d))}</small>${badge(id, p.k)}${lock(p) ? `<i>${ic('lock', 11)} ${L ? T(`Niv. ${p.need}`, `Lv. ${p.need}`) : T('À construire', 'To build')}</i>` : ''}</button>`).join('');
     return `<div class="intw" data-b="${id}" data-s="${s}">${Village.resBar()}${head}${up}<div class="intiles">${tiles}</div></div>`;
   }
@@ -180,13 +226,15 @@ const Interiors = (() => {
     const sh = modal(hd + (shut ? lockBody(id, p) : `<div class="vlin" data-vlin="${id}" data-st="${k}">${body || `<p class="muted inempty">${T('Rien à faire ici pour l’instant.', 'Nothing to do here for now.')}</p>`}</div>`), {id: 'vlst'}); if (ART[id] && ART[id].ar && sh && sh.firstChild) sh.firstChild.classList.add('parch');
   }
   function lockBody(id, p) {
-    const L = lvOf(id), c = isBarn(id) ? null : Village.check(id), nm = esc(nameOf(id));
+    const L = lvOf(id), c = fixed(id) ? null : Village.check(id), nm = esc(nameOf(id));
     const why = L ? T(`Ce poste s’ouvre au niveau ${p.need} : ${nm} est au niveau ${L}.`, `This station opens at level ${p.need}: ${nm} is level ${L}.`) : T('Ce bâtiment n’est pas encore construit. Construis-le pour ouvrir ce poste.', 'This building is not built yet. Build it to open this station.');
     const cost = c && !c.maxed ? `<h3 class="vlh3">${L ? T(`Coût du niveau ${c.next}`, `Level ${c.next} cost`) : T('Coût de construction', 'Building cost')}</h3>${Village.costRows(c.cost)}<button class="btn block${c.ok ? ' primary' : ''}" style="margin-top:12px" data-act="vl-up" data-id="${id}">${ic(L ? 'upc' : 'hammer', 16)} ${L ? T(`Améliorer au niveau ${c.next}`, `Upgrade to level ${c.next}`) : T('Construire', 'Build')}</button>` : '';
     return `<div class="inlock"><span class="inlki">${ic(p.icon, 30)}</span><b>${esc(T(...p.d))}</b><p class="muted">${why}</p></div>${cost}`;
   }
   function act(a, b) {
     if (a === 'in-st') station(b.dataset.b, b.dataset.k);
+    if (a === 'in-trap') trapTap(b);
+    if (a === 'in-egg') eggTake();
     if (a === 'in-dbg') { S.settings.inZones = !S.settings.inZones; save(); const sc = document.querySelector('#app .inscene'); if (sc) sc.classList.toggle('dbg', !!S.settings.inZones); const bt = document.querySelector('#app [data-act="in-dbg"]'); if (bt) bt.classList.toggle('primary', !!S.settings.inZones); } /* mode test : contour des zones pour vérifier l'alignement */
   }
   let done = false;
@@ -238,8 +286,17 @@ html:has(.intw.wide) body,#app:has(.intw.wide){padding-bottom:0!important;margin
 #vlst.parch .vlsec{background:#ffffff06;border:1px solid #c9a86a22;border-radius:14px;padding:10px}
 #vlst.parch .vlhd h2{font-family:Georgia,'Times New Roman',serif;color:#f1e2c2;letter-spacing:.3px}
 .intile.off{opacity:.55}.intile.off svg{color:var(--muted)}.intile i{font-style:normal;font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;margin-top:auto}
-.vlpin.barn{background:#2a1f10e6;border-color:#e6c88f99}`;
+.vlpin.barn{background:#2a1f10e6;border-color:#e6c88f99}
+.intrap{position:absolute;pointer-events:none;border-radius:10px;z-index:2}.intrap.t1{animation:inTrap1 .5s ease}.intrap.t2{animation:inTrap2 .9s ease}.intrap.t3{animation:inTrap3 .7s ease forwards}
+@keyframes inTrap1{0%,100%{transform:none}25%{transform:translate(-2px,1px) rotate(-.6deg)}50%{transform:translate(2px,-1px) rotate(.6deg)}75%{transform:translate(-1px,1px)}}
+@keyframes inTrap2{0%,100%{box-shadow:none}30%{box-shadow:0 0 22px 6px #ffc96b88,inset 0 0 14px #ffd98a66}60%{box-shadow:0 0 6px 2px #ffc96b44}80%{box-shadow:0 0 26px 8px #ffc96baa}}
+@keyframes inTrap3{to{box-shadow:0 0 60px 30px #ffd98acc,inset 0 0 40px #fff3}}
+.intw.infade{animation:inFade .65s ease forwards}@keyframes inFade{to{opacity:0;filter:brightness(1.6) blur(2px)}}
+.inpan > img.innest{position:absolute;height:auto;transform:translate(-50%,-50%);width:9%;pointer-events:none;z-index:2;filter:drop-shadow(0 0 14px #ffe2a088)}.inpan > img.innest.egg{width:5.5%;animation:inEgg 2.8s ease-in-out infinite}.inpan > img.innest.slp{width:13%;animation:inSlp 4s ease-in-out infinite}
+@keyframes inEgg{0%,100%{transform:translate(-50%,-50%) rotate(0)}45%{transform:translate(-50%,-50%) rotate(0)}50%{transform:translate(-50%,-52%) rotate(-5deg)}55%{transform:translate(-50%,-50%) rotate(4deg)}60%{transform:translate(-50%,-50%) rotate(0)}}
+@keyframes inSlp{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.03,.98)}}
+@media (prefers-reduced-motion:reduce){.innest,.intrap,.intw.infade{animation:none!important}}`;
     document.head.appendChild(st);
   }
-  return {POSTS, ART, stateOf, view, title, station, act, open, posts, css, todo};
+  return {POSTS, ART, stateOf, view, title, station, act, open, posts, css, todo, atticFound};
 })();
