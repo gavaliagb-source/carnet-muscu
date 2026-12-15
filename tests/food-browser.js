@@ -414,6 +414,21 @@ async function main() {
       await page.evaluate(k => { localStorage.removeItem('rl-gemsh'); __sh.fail = ''; __sh.calls.length = 0; localStorage.setItem('rl-gem', k); }, myKey);
       gem.reply = 'Réponse perso'; gem.status = 200; assert.equal(await page.evaluate(() => gemAsk('y')), 'Réponse perso'); assert.equal(await page.evaluate(() => __sh.calls.length), 0, 'clé perso d’abord');
       gem.status = 429; assert.equal(await page.evaluate(() => gemAsk('z')), 'Réponse partagée', 'clé perso à sa limite : relais par l’IA partagée'); gem.status = 200;
+      /* 25. 12.122 : chemin par l'application Gemini pour les images et vidéos d'étirements (copier, puis coller la réponse) */
+      await page.evaluate(() => { S.stretches = [{id: 'sx1', n: ['Séance test', 'Séance test'], items: [{n: ['Chat vache', 'Cat cow'], d: 30}, {n: ['Enfant', 'Child'], d: 30}]}]; window.open = u => { window.__opened = u; return null; }; closeAll(); stFillOpen('sx1'); });
+      await page.waitForSelector('#gemdlg [data-act="gem-ext"]');
+      assert.equal(await page.locator('#gemdlg [data-act="gem-alt"]').count(), 0);
+      await tap(page, '[data-act="gem-ext"]');
+      assert.match(await page.evaluate(() => window.__opened), /gemini\.google\.com/);
+      await page.evaluate(() => { document.getElementById('gemextd').open = true; });
+      await tap(page, '[data-act="gem-ext-ok"]'); assert.equal(await page.locator('#gemdlg').count(), 1, 'rien à coller : la fenêtre reste');
+      await page.evaluate(() => { const d = document.getElementById('gemextd'); if (d) d.open = true; });
+      await page.fill('#gemextta', '### 1. Chat vache\n* **Nom anglais :** Cat Cow\n* **Image :** aucune\n* **Vidéo :** https://www.youtube.com/watch?v=abcdefghijk\n### 2. Enfant\n* **Nom anglais :** Child Pose\n* **Image :** aucune\n* **Vidéo :** https://www.youtube.com/watch?v=lmnopqrstuv');
+      await tap(page, '[data-act="gem-ext-ok"]');
+      await page.waitForFunction(() => !document.getElementById('gemdlg') && S.stretches[0].items[0].en === 'Cat Cow');
+      assert.deepEqual(await page.evaluate(() => S.stretches[0].items.map(it => it.en)), ['Cat Cow', 'Child Pose']);
+      await page.evaluate(() => { closeAll(); coachS = coachNew(); setRoot('coach'); render(); });
+      await tap(page, '[data-act="coach-topic"][data-k="stretch"]'); await page.waitForSelector('#gemdlg [data-act="gem-ext-paste"]');
       await page.evaluate(() => { closeAll(); setRoot('food'); render(); });
       gem.status = 200; await page.evaluate(() => closeAll());
       assert.deepEqual(errors, [], 'aucune erreur JS');
