@@ -93,6 +93,10 @@ async function main() {
       assert.equal(await page.evaluate(() => stack[stack.length - 1].d === fdToday()), true);
       assert.equal(await page.locator('.fjtoday').count(), 0);
       assert.equal(await page.locator('.fjfab .fjfb').count(), 2, 'boutons + et scan en bas');
+      await tap(page, '[data-act="fd-dmenu"]');
+      assert.equal(await page.locator('#fdfab').isVisible(), false, 'boutons cachés sous un menu');
+      await page.evaluate(() => closeAll());
+      assert.equal(await page.locator('#fdfab').isVisible(), true, 'boutons revenus après le menu');
       assert.equal(await page.locator('.fjdash .fjpie svg path, .fjdash .fjpie svg circle').count() >= 1, true, 'tarte des macros');
       await tap(page, '[data-act="fd-mopen"][data-m="2"]');
       assert.equal(await page.evaluate(() => cur().v), 'foodm');
