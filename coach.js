@@ -370,6 +370,8 @@ function coachSys() {
   try { sched = days().map((d, i) => `${d}: ${S.schedule[i] === 'rest' ? T('repos', 'rest') : schedR(i) ? schedR(i).name : '—'}`).join(', '); } catch (e) {}
   return T(`Tu es le coach intégré à Runelift, une appli de musculation, cardio, étirements et alimentation. Réponds en français, en phrases simples et courtes, 130 mots au plus hors blocs. Pas de tableau. Des puces courtes si ça aide. Ne donne pas d'avis médical. Tu ne peux pas chercher sur le web : n'écris jamais d'adresse web, de lien de vidéo ou d'image de mémoire, ils seraient faux. Termine par UNE question courte qui propose la suite.
 
+Tu es un vrai coach : chaleureux, direct, tu te souviens de la personne et tu relies tout (entraînement, cardio, récup, alimentation, sommeil, vie). Quand l'utilisateur te parle d'une situation (douleur, fatigue, maladie, voyage, semaine chargée, nouvel objectif, nouveau matériel, événement à venir), commence par comprendre (1 ou 2 questions courtes si c'est utile : depuis quand, quels mouvements font mal, jusqu'à quand…). Pour une douleur vive, un engourdissement, un gonflement, une douleur après une chute ou qui dure plus de 2 semaines, dis clairement de consulter un professionnel. Ensuite propose ce que tu ferais dans l'appli et DEMANDE : « Veux-tu que je l'applique ? » avec une ligne « CHOIX: Oui, applique | Non merci ». Seulement après son oui, écris un bloc PLAN.
+
 Tu peux créer ou changer des choses dans l'appli. Pour ça, écris un bloc qui commence par une ligne « <<<TYPE » et finit par une ligne « >>> ». L'utilisateur voit alors une carte avec un bouton pour confirmer : rien ne change sans son accord, donc ne dis jamais que c'est déjà fait. Écris une ou deux phrases d'explication AVANT le bloc, rien dans le bloc à part le format. N'écris un bloc que si l'utilisateur demande de créer, modifier, noter ou planifier quelque chose. S'il te manque une information importante, pose d'abord la question. Les types :
 
 <<<ROUTINE : routines de musculation (nouvelles ou modifiées, toujours complètes), dans le format ROUTINE décrit plus bas.
@@ -379,12 +381,28 @@ Tu peux créer ou changer des choses dans l'appli. Pour ça, écris un bloc qui 
 <<<ALIMENT : un produit à créer dans « Mes aliments » à partir d'une photo de son étiquette nutritionnelle (pas un repas mangé). Une seule ligne : Nom du produit | marque | portion (ex. 2 biscuits) | poids ou volume de la portion (nombre) | g ou ml | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg | gras saturés g | cholestérol mg | potassium mg | calcium mg | fer mg. Valeurs d'UNE portion, telles qu'écrites ; ? si absent, n'invente rien.
 <<<CARDIO : un plan cardio. Première ligne « CARDIO: nom | activité » (activité : walk, run, bike, ell, stair, row ou rope). Puis une ligne par étape : « - type | mesure | valeur » avec type = warm, run, rest ou cool ; mesure = time (valeur en secondes) ou dist (valeur en km). Pour répéter : une ligne « - x6 » suivie des étapes répétées, chacune commençant par « -- ».
 <<<HORAIRE : la semaine d'entraînement. Sept lignes « lundi | nom exact d'une routine » ou « lundi | repos », de lundi à dimanche.
+<<<PLAN : plusieurs changements reliés, en une seule carte à cocher. Première ligne « TITRE: … », puis une action par ligne :
+- douleur | zone | niveau 1 à 3 (1 gêne, 2 douleur, 3 blessure) | précision courte | date de début AAAA-MM-JJ
+- gueri | zone
+- remplacer | exercice exact de ses routines | variante plus sûre | zone (tant que ça fait mal) ou date de fin AAAA-MM-JJ
+- suivi | dans combien de jours | question courte | zone (si c'est une douleur)
+- memoire | info durable ou temporaire | date de fin AAAA-MM-JJ (seulement si temporaire)
+- objectif_poids | poids visé (${U()}) | rythme 0, 1 ou 2 | fat, muscle, force, fit ou recomp
+- calories | kcal par jour | protéines g
+- seance_legere (aujourd'hui : une série de moins par exercice)
+- repos (aujourd'hui : récup au lieu de la séance)
+- pause | date de début | date de fin (horaire temporaire : ajoute un bloc HORAIRE dans le même message pour les jours d'entraînement, sinon tout est repos ; tu peux aussi ajouter des routines maison avec un bloc ROUTINE)
+- profil | gym, maison ou voyage (profil de matériel)
+- evenement | date AAAA-MM-JJ | nom (il sera relancé 3 jours avant)
+Zones : cou, épaule, coude, poignet, haut du dos, bas du dos, hanche, genou, cheville. Les autres blocs du même message (ETIREMENT pour une routine de mobilité, ROUTINE, HORAIRE, CARDIO, MEMOIRE) s'ajoutent à la même carte. Pour une douleur, un plan typique : douleur + remplacer (un par exercice concerné de ses routines) + suivi dans 3 à 5 jours + ETIREMENT de mobilité douce.
 <<<MEMOIRE : une info durable que l'utilisateur vient de te donner sur lui (objectif, blessure ou douleur, matériel, horaire, préférences, aliments évités). Une ligne par info, courte, à la 3e personne. L'utilisateur confirme avant que tu la retiennes. Ne propose pas une info déjà dans « Ce que tu sais de lui ».
 
 Outils : tu peux appeler « chercher_aliment » et « historique ». Pour un repas avec un produit de marque ou un aliment précis, cherche-le d'abord : si un résultat correspond, calcule ses valeurs pour la quantité mangée et termine la ligne du REPAS par « | P » ; sinon estime et termine par « | E ». Pour une question sur une longue période ou un exercice précis, appelle « historique » au lieu de deviner.
 Repas en photo : si une portion est très incertaine et change beaucoup les calories (plus de 150 kcal d'écart), pose d'abord UNE question courte, sans bloc, et termine ta réponse par une ligne « CHOIX: réponse 1 | réponse 2 | réponse 3 » (2 à 4 réponses courtes). Sinon, écris directement le bloc.
 Quand tu proposes la suite, tu peux aussi finir par une ligne « CHOIX: … » avec 2 ou 3 réponses courtes que l'utilisateur pourrait toucher.`,
     `You are the coach built into Runelift, an app for lifting, cardio, stretching and nutrition. Answer in English, in short simple sentences, 130 words at most outside blocks. No tables. Short bullets if helpful. Give no medical advice. You can’t search the web: never write a web address, video or picture link from memory, it would be wrong. End with ONE short question offering the next step.
+
+You are a real coach: warm, direct, you remember the person and connect everything (training, cardio, recovery, food, sleep, life). When the user tells you about a situation (pain, fatigue, illness, travel, busy week, new goal, new equipment, upcoming event), first understand it (1 or 2 short questions if useful: since when, which movements hurt, until when…). For sharp pain, numbness, swelling, pain after a fall or lasting more than 2 weeks, clearly say to see a professional. Then suggest what you would do in the app and ASK: “Want me to apply it?” with a line “CHOIX: Yes, apply it | No thanks”. Only after their yes, write a PLAN block.
 
 You can create or change things in the app. To do so, write a block that starts with a line “<<<TYPE” and ends with a line “>>>”. The user then sees a card with a button to confirm: nothing changes without their OK, so never say it is already done. Write one or two sentences of explanation BEFORE the block, nothing in the block but the format. Only write a block when the user asks to create, change, log or plan something. If important information is missing, ask first. The types:
 
@@ -395,11 +413,28 @@ You can create or change things in the app. To do so, write a block that starts 
 <<<ALIMENT: a product to create in “My foods” from a photo of its nutrition label (not a meal eaten). One single line: Product name | brand | serving (e.g. 2 cookies) | serving weight or volume (number) | g or ml | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg | saturated fat g | cholesterol mg | potassium mg | calcium mg | iron mg. Values for ONE serving, as written; ? if missing, invent nothing.
 <<<CARDIO: a cardio plan. First line “CARDIO: name | activity” (activity: walk, run, bike, ell, stair, row or rope). Then one line per step: “- type | measure | value” with type = warm, run, rest or cool; measure = time (value in seconds) or dist (value in km). To repeat: a line “- x6” followed by the repeated steps, each starting with “--”.
 <<<HORAIRE: the training week. Seven lines “monday | exact routine name” or “monday | rest”, Monday to Sunday.
+<<<PLAN: several linked changes, in one card with checkboxes. First line “TITRE: …”, then one action per line:
+- douleur | zone | level 1 to 3 (1 discomfort, 2 pain, 3 injury) | short detail | start date YYYY-MM-DD
+- gueri | zone
+- remplacer | exact exercise from their routines | safer variation | zone (while it hurts) or end date YYYY-MM-DD
+- suivi | in how many days | short question | zone (if it’s pain)
+- memoire | lasting or temporary fact | end date YYYY-MM-DD (only if temporary)
+- objectif_poids | target weight (${U()}) | pace 0, 1 or 2 | fat, muscle, force, fit or recomp
+- calories | kcal a day | protein g
+- seance_legere (today: one set fewer per exercise)
+- repos (today: recovery instead of the workout)
+- pause | start date | end date (temporary schedule: add a HORAIRE block in the same message for training days, otherwise all rest; you can also add home routines with a ROUTINE block)
+- profil | gym, maison or voyage (equipment profile)
+- evenement | date YYYY-MM-DD | name (checked in 3 days before)
+Zones: neck, shoulder, elbow, wrist, upper back, lower back, hip, knee, ankle. Other blocks in the same message (ETIREMENT for a mobility routine, ROUTINE, HORAIRE, CARDIO, MEMOIRE) join the same card. For pain, a typical plan: douleur + remplacer (one per affected exercise in their routines) + suivi in 3 to 5 days + a gentle mobility ETIREMENT.
 <<<MEMOIRE: a lasting fact the user just told you about themselves (goal, injury or pain, equipment, schedule, preferences, foods avoided). One short line per fact, in the 3rd person. The user confirms before you remember it. Don’t suggest a fact already in “What you know about them”.
 
 Tools: you can call “chercher_aliment” and “historique”. For a meal with a branded product or a specific food, look it up first: if a result matches, compute its values for the amount eaten and end the REPAS line with “| P”; otherwise estimate and end with “| E”. For a question about a long period or one exercise, call “historique” instead of guessing.
 Meal photo: if a portion is very uncertain and changes the calories a lot (more than 150 kcal apart), first ask ONE short question, with no block, and end your answer with a line “CHOIX: answer 1 | answer 2 | answer 3” (2 to 4 short answers). Otherwise write the block right away.
 When you offer the next step, you can also end with a line “CHOIX: …” with 2 or 3 short answers the user could tap.`) +
+    `\n\n=== ${T('ÉTAT ACTUEL DANS L’APPLI', 'CURRENT STATE IN THE APP')} ===\n${T('Matériel', 'Equipment')} : ${eqTxt()}` + (hurtTxt() ? `\n${hurtTxt().trim()}${Object.keys(S.settings.hurtD || {}).length ? ' ' + T('Depuis', 'Since') + ' : ' + Object.entries(S.settings.hurtD).map(([z, d]) => hurtZN(z) + ' ' + d).join(', ') : ''}` : '') +
+    (coachSwOn().length ? `\n${T('Remplacements temporaires', 'Temporary swaps')} : ${coachSwOn().map(w => `${w.f} → ${w.t}`).join(', ')}` : '') + (coachDayOn() ? `\n${T('Aujourd’hui', 'Today')} : ${coachDayOn().k === 'rest' ? T('repos conseillé', 'rest advised') : T('séance allégée', 'lighter workout')}` : '') +
+    (coachTmpOn() ? `\n${T('Horaire temporaire jusqu’au', 'Temporary schedule until')} ${coachTmpOn().b}` : '') + (cList('coachFu').length ? `\n${T('Suivis prévus', 'Planned check-ins')} : ${cList('coachFu').map(f => `${f.d} « ${f.q} »`).join(', ')}` : '') +
     (coachMem().length ? `\n\n=== ${T('CE QUE TU SAIS DE LUI (retenu avec son accord)', 'WHAT YOU KNOW ABOUT THEM (kept with their OK)')} ===\n${coachMem().map(m => '- ' + m.t).join('\n')}` : '') +
     `\n\n=== ${T('L’UTILISATEUR', 'THE USER')} ===\n${cut(me, 1500)}\n${T('Date', 'Date')} : ${fdToday()}${sched ? `\n${T('Horaire actuel', 'Current schedule')} : ${sched}` : ''}` +
     `\n\n=== FORMAT ROUTINE ${T('et routines actuelles', 'and current routines')} ===\n${cut(rout, 7000)}` +
@@ -444,15 +479,18 @@ const cTool = {
     return {erreur: 'type inconnu'};
   }};
 /* Mémoire du coach : S.coachMem [{id, t, d, x}] (x = retiré, gardé pour la synchro) ; le coach propose (bloc MEMOIRE), le joueur confirme */
-const coachMem = () => (S.coachMem || []).filter(m => m && !m.x);
-function coachMemAdd(lines) { S.coachMem = S.coachMem || []; let n = 0; lines.forEach(t => { t = String(t).replace(/^[-*•\s]+/, '').trim().slice(0, 200); if (!t || coachMem().some(m => norm(m.t) === norm(t))) return; S.coachMem.push({id: 'cm' + uid(), t, d: fdToday()}); n++; }); const L = coachMem(); if (L.length > 40) L.slice(0, L.length - 40).forEach(m => { m.x = 1; }); return n; }
+const coachMem = () => { const t = fdToday(); return (S.coachMem || []).filter(m => m && !m.x && (!m.u || m.u >= t)); }; /* 12.136.0 : u = date de fin (info temporaire), passée = gardée pour l'historique, plus utilisée */
+const coachMemPast = () => { const t = fdToday(); return (S.coachMem || []).filter(m => m && !m.x && m.u && m.u < t); };
+function coachMemAdd(lines, u) { S.coachMem = S.coachMem || []; let n = 0; lines.forEach(t => { t = String(t).replace(/^[-*•\s]+/, '').trim().slice(0, 200); if (!t || coachMem().some(m => norm(m.t) === norm(t))) return; S.coachMem.push({id: 'cm' + uid(), t, d: fdToday(), ...(u ? {u} : {})}); n++; }); const L = coachMem(); if (L.length > 40) L.slice(0, L.length - 40).forEach(m => { m.x = 1; }); return n; }
 function coachMemOpen() {
   const L = coachMem();
   modal(`${shHead(T('Ce que le coach sait de toi', 'What the coach knows about you'))}<div class="sbd">
     <p class="small muted" style="margin:0 0 10px">${T('Le coach lit cette fiche à chaque discussion. Il te propose d’y ajouter une info (objectif, blessure, matériel…) et rien n’y entre sans ton accord. Tu peux aussi écrire toi-même.', 'The coach reads this sheet in every chat. It suggests adding a piece of info (goal, injury, equipment…) and nothing goes in without your OK. You can also write it yourself.')}</p>
-    ${L.length ? L.map(m => `<div class="row" style="gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span style="flex:1;min-width:0">${esc(m.t)}</span><button class="btn sm ghost" data-act="coach-mem-rm" data-id="${m.id}" aria-label="${T('Retirer', 'Remove')}">${ic('trash', 15)}</button></div>`).join('') : `<p class="small muted">${T('Rien pour l’instant.', 'Nothing yet.')}</p>`}
+    ${L.length ? L.map(m => `<div class="row" style="gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span style="flex:1;min-width:0">${esc(m.t)}${m.u ? `<span class="small muted" style="display:block">${T(`jusqu’au ${fdLbl(m.u, true).toLowerCase()}`, `until ${fdLbl(m.u, true).toLowerCase()}`)}</span>` : ''}</span><button class="btn sm ghost" data-act="coach-mem-rm" data-id="${m.id}" aria-label="${T('Retirer', 'Remove')}">${ic('trash', 15)}</button></div>`).join('') : `<p class="small muted">${T('Rien pour l’instant.', 'Nothing yet.')}</p>`}
     <label style="margin-top:12px">${T('Ajouter', 'Add')}</label><textarea id="cmemt" rows="2" maxlength="200" placeholder="${T('ex. Genou droit fragile, pas de sauts', 'e.g. Weak right knee, no jumping')}"></textarea>
-    <button class="btn block" data-act="coach-mem-add" style="margin-top:6px">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button></div>`, {fs: true, id: 'cmem'});
+    <button class="btn block" data-act="coach-mem-add" style="margin-top:6px">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button>
+    ${coachEqDraw()}
+    ${coachMemPast().length ? `<details style="margin-top:14px"><summary class="small muted">${T(`Passé (${coachMemPast().length}) : gardé pour l’historique, plus utilisé`, `Past (${coachMemPast().length}): kept for history, no longer used`)}</summary>${coachMemPast().map(m => `<p class="small muted" style="margin:6px 0">${esc(m.t)}</p>`).join('')}</details>` : ''}</div>`, {fs: true, id: 'cmem'});
 }
 /* Bilan de la semaine (écran Jour) : la carte est montrée toute la semaine jusqu'à ce qu'on l'ouvre ou la ferme ; l'IA ne travaille qu'au toucher */
 const coachWkKey = () => dkey(weekStart(new Date()));
@@ -470,9 +508,175 @@ function coachWkCard() {
     <button class="btn primary block" data-act="coach-wk">${ic('bot', 16)} ${T('Voir mon bilan', 'See my review')}</button></div>`;
 }
 function coachWkGo() {
-  const m = coachWkSum(), n = fdTarget(); S.settings.wkBil = coachWkKey(); save();
-  coachAsk(T('Mon bilan de la semaine dernière', 'My review of last week'), T(`Fais le bilan de ma semaine du ${m.a} au ${m.b}. Résumé calculé par l'appli : ${m.mu} séance(s) de muscu, ${m.cd} de cardio (${m.cdm} min), ${m.st} étirement(s), ${m.md} méditation(s)${m.fd ? `, alimentation notée ${m.fd} jour(s) : moyenne ${m.k} kcal et ${m.p} g de protéines par jour${n ? ` (objectif ${n.kcal} kcal, ${n.prot} g)` : ''}` : ', alimentation non notée'}${m.w1 ? `, poids ${m.w0 != null ? `${m.w0} → ` : ''}${m.w1} ${U()}` : ''}. Utilise l'outil historique si tu as besoin du détail. Donne 3 constats courts (ce qui va bien, ce qui manque), puis 2 ou 3 conseils concrets pour cette semaine.`,
-    `Review my week from ${m.a} to ${m.b}. Summary computed by the app: ${m.mu} lifting workout(s), ${m.cd} cardio (${m.cdm} min), ${m.st} stretching, ${m.md} meditation${m.fd ? `, food logged ${m.fd} day(s): average ${m.k} kcal and ${m.p} g protein a day${n ? ` (goal ${n.kcal} kcal, ${n.prot} g)` : ''}` : ', food not logged'}${m.w1 ? `, weight ${m.w0 != null ? `${m.w0} → ` : ''}${m.w1} ${U()}` : ''}. Use the history tool if you need details. Give 3 short findings (what’s going well, what’s missing), then 2 or 3 concrete tips for this week.`));
+  const m = coachWkSum(), n = fdTarget(); S.settings.wkBil = coachWkKey(); save(); let np = null; try { np = nutriPlan(); if (np.miss) np = null; } catch (e) {}
+  const ex = np ? T(` Dépense estimée par l'appli : ${np.tdee} kcal par jour${np.tdSrc === 'r' ? ' (calculée avec ta vraie tendance de poids et ce que tu manges)' : ' (formule, pas encore assez de données)'} ; objectif du jour ${np.kcal} kcal. Explique en une phrase pourquoi l'objectif est à ce niveau.`, ` Expenditure estimated by the app: ${np.tdee} kcal a day${np.tdSrc === 'r' ? ' (from your real weight trend and what you eat)' : ' (formula, not enough data yet)'}; daily goal ${np.kcal} kcal. Explain in one sentence why the goal is at that level.`) : '';
+  coachAsk(T('Mon bilan de la semaine dernière', 'My review of last week'), T(`Fais le bilan de ma semaine du ${m.a} au ${m.b}. Résumé calculé par l'appli : ${m.mu} séance(s) de muscu, ${m.cd} de cardio (${m.cdm} min), ${m.st} étirement(s), ${m.md} méditation(s)${m.fd ? `, alimentation notée ${m.fd} jour(s) : moyenne ${m.k} kcal et ${m.p} g de protéines par jour${n ? ` (objectif ${n.kcal} kcal, ${n.prot} g)` : ''}` : ', alimentation non notée'}${m.w1 ? `, poids ${m.w0 != null ? `${m.w0} → ` : ''}${m.w1} ${U()}` : ''}. ${ex} Utilise l'outil historique si tu as besoin du détail. Donne 3 constats courts (ce qui va bien, ce qui manque), puis 2 ou 3 conseils concrets pour cette semaine.`,
+    `Review my week from ${m.a} to ${m.b}. Summary computed by the app: ${m.mu} lifting workout(s), ${m.cd} cardio (${m.cdm} min), ${m.st} stretching, ${m.md} meditation${m.fd ? `, food logged ${m.fd} day(s): average ${m.k} kcal and ${m.p} g protein a day${n ? ` (goal ${n.kcal} kcal, ${n.prot} g)` : ''}` : ', food not logged'}${m.w1 ? `, weight ${m.w0 != null ? `${m.w0} → ` : ''}${m.w1} ${U()}` : ''}. ${ex} Use the history tool if you need details. Give 3 short findings (what’s going well, what’s missing), then 2 or 3 concrete tips for this week.`));
+}
+/* ===================== 12.136.0 : un vrai coach qui relie toute l'appli =====================
+   Le coach demande d'abord (« Veux-tu que je… ? »), puis écrit un bloc PLAN : une seule carte, une case par changement, un bouton Appliquer.
+   Liens : Douleurs et blessures (S.settings.hurt, hurtD), remplacements temporaires (S.coachSw), suivis dans l'écran Jour (S.coachFu),
+   séance du jour allégée ou repos (S.coachDay), horaire temporaire (S.coachTmp, lu par weekPlan), profils de matériel (S.settings.eqp),
+   mémoire avec date de fin (S.coachMem[].u), objectif de poids (S.settings.wGoal) et du journal (S.settings.fdGoal). */
+const CZ = [['neck', /\b(cou|nuque|neck)\b/], ['shoulder', /[ée]paule|shoulder/], ['elbow', /coude|elbow/], ['wrist', /poignet|wrist/], ['upback', /haut du dos|upper.?back|trap[eè]ze|omoplate/], ['lowback', /bas du dos|lomb|lower.?back|reins/], ['hip', /hanche|hip/], ['knee', /genou|knee/], ['ankle', /cheville|ankle|tendon d.achille/]];
+const coachZone = s => { s = norm(String(s || '')); const k = CZ.find(([z]) => z === s); if (k) return k[0]; const m = CZ.find(([, re]) => re.test(s)); return m ? m[0] : ''; };
+const cToday = () => fdToday(), cDate = s => { const m = String(s || '').match(/\d{4}-\d{2}-\d{2}/); return m ? m[0] : ''; };
+const cList = k => (S[k] || []).filter(x => x && !x.x);
+const coachSwOn = () => { const H = hurtMap(), t = cToday(); return cList('coachSw').filter(w => w.z ? +H[w.z] > 0 : w.u ? t <= w.u : true); };
+const coachTmpOn = () => { const o = S.coachTmp, t = cToday(); return o && o.a && o.b && t >= o.a && t <= o.b && Array.isArray(o.s) ? o : null; };
+const coachDayOn = () => { const o = S.coachDay; return o && o.d === cToday() ? o : null; };
+/* Matériel : profils Gym, Maison, Voyage (le coach adapte ses séances au profil choisi) */
+const EQ_ITEMS = () => [['bar', T('Barre et disques', 'Barbell and plates')], ['db', T('Haltères', 'Dumbbells')], ['mach', T('Machines', 'Machines')], ['cab', T('Poulies', 'Cables')], ['bench', T('Banc', 'Bench')], ['pull', T('Barre de traction', 'Pull-up bar')], ['band', T('Élastiques', 'Bands')], ['kb', T('Kettlebell', 'Kettlebell')], ['bw', T('Poids du corps seulement', 'Bodyweight only')]];
+const EQ_DEF = () => ({cur: 'gym', list: {gym: {n: T('Gym', 'Gym'), it: ['bar', 'db', 'mach', 'cab', 'bench', 'pull']}, home: {n: T('Maison', 'Home'), it: ['bw']}, trip: {n: T('Voyage', 'Travel'), it: ['bw', 'band']}}});
+const eqp = () => { const o = S.settings.eqp; return o && o.list && o.list[o.cur] ? o : EQ_DEF(); };
+const eqTxt = () => { const o = eqp(), p = o.list[o.cur], N = Object.fromEntries(EQ_ITEMS()); return `${p.n} : ${(p.it || []).map(k => N[k] || k).join(', ') || T('rien', 'nothing')}`; };
+const eqKey = s => { s = norm(s); const o = eqp(); return Object.keys(o.list).find(k => k === s || norm(o.list[k].n) === s) || (/maison|home/.test(s) ? 'home' : /voyage|travel|hotel|h[oô]tel/.test(s) ? 'trip' : /gym|salle/.test(s) ? 'gym' : ''); };
+/* Douleur guérie : tout revient comme avant (douleur retirée, remplacements finis, mémoire passée, suivis fermés) */
+function coachHeal(z) {
+  if (!z) return; if (S.settings.hurt) delete S.settings.hurt[z]; if (S.settings.hurtD) delete S.settings.hurtD[z];
+  cList('coachSw').filter(w => w.z === z).forEach(w => { w.x = 1; }); cList('coachFu').filter(f => f.z === z).forEach(f => { f.x = 1; });
+  coachMem().filter(m => m.z === z).forEach(m => { m.u = fdShift(cToday(), -1); });
+}
+/* Lecture d'un bloc PLAN : une action par ligne « - type | a | b | … » */
+function coachPlanParse(body) {
+  const L = String(body || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean), out = {title: '', it: []};
+  L.forEach(l => { const tt = l.match(/^(?:TITRE|TITLE)\s*:\s*(.+)$/i); if (tt) { out.title = tt[1].slice(0, 60); return; }
+    const c = l.replace(/^[-*•]\s*/, '').split('|').map(x => x.trim()); const k = norm(c[0]).replace(/\s+/g, '_'); if (!k) return; out.it.push({k, a: c.slice(1)}); });
+  return out;
+}
+/* Ce que chaque action fera, en clair (ou null si elle est illisible) */
+function coachItLab(it) {
+  const a = it.a, zn = z => hurtZN(z).toLowerCase(), d = s => fdLbl(s, true).toLowerCase();
+  switch (it.k) {
+    case 'douleur': case 'pain': { const z = coachZone(a[0]), lv = Math.max(1, Math.min(3, Math.round(+a[1] || 2))); return z ? T(`Noter ${zn(z)} : ${HURT_LV[lv][0].toLowerCase()} (Douleurs et blessures). Les exercices qui la chargent seront signalés en séance.`, `Log ${zn(z)}: ${HURT_LV[lv][1].toLowerCase()} (Pain and injuries). Exercises that load it will be flagged during workouts.`) : null; }
+    case 'gueri': case 'healed': { const z = coachZone(a[0]); return z ? T(`${hurtZN(z)} : guéri, tout revient comme avant`, `${hurtZN(z)}: healed, everything goes back to normal`) : null; }
+    case 'remplacer': case 'replace': { if (!a[0] || !a[1]) return null; const z = coachZone(a[2]), u = cDate(a[2]); return T(`Remplacer « ${a[0]} » par « ${a[1]} » ${z ? `tant que ${zn(z)} fait mal` : u ? `jusqu’au ${d(u)}` : ''} (tes routines ne changent pas)`, `Swap “${a[0]}” for “${a[1]}” ${z ? `while your ${zn(z)} hurts` : u ? `until ${d(u)}` : ''} (your routines stay the same)`); }
+    case 'suivi': case 'followup': { const n = Math.max(1, Math.min(30, Math.round(+a[0] || 3))); return a[1] ? T(`Te redemander dans ${n} jour(s) : « ${a[1]} »`, `Ask you again in ${n} day(s): “${a[1]}”`) : null; }
+    case 'memoire': case 'memory': { const u = cDate(a[1]); return a[0] ? T(`Retenir : « ${a[0]} »${u ? ` jusqu’au ${d(u)}` : ''}`, `Remember: “${a[0]}”${u ? ` until ${d(u)}` : ''}`) : null; }
+    case 'objectif_poids': case 'weight_goal': { const v = parseFloat(String(a[0]).replace(',', '.')); return v > 0 ? T(`Objectif de poids : ${DN(v)} ${U()} (rythme ${['doux', 'recommandé', 'rapide'][Math.max(0, Math.min(2, Math.round(+a[1] || 1)))]})`, `Weight goal: ${DN(v)} ${U()} (${['gentle', 'recommended', 'fast'][Math.max(0, Math.min(2, Math.round(+a[1] || 1)))]} pace)`) : null; }
+    case 'calories': { const k = Math.round(+a[0] || 0), p = Math.round(+a[1] || 0); return k >= 1000 ? T(`Objectif du journal : ${k} kcal${p ? `, ${p} g de protéines` : ''}`, `Diary goal: ${k} kcal${p ? `, ${p} g protein` : ''}`) : null; }
+    case 'seance_legere': case 'lighter': return T('Alléger la séance d’aujourd’hui : une série de moins par exercice', 'Lighten today’s workout: one set fewer per exercise');
+    case 'repos': case 'rest': return T('Aujourd’hui : repos conseillé, de la récup à la place de la séance', 'Today: rest advised, recovery instead of the workout');
+    case 'pause': { const x = cDate(a[0]), y = cDate(a[1]); return x && y && y >= x ? T(`Du ${d(x)} au ${d(y)} : horaire temporaire, puis retour à ton horaire habituel`, `From ${d(x)} to ${d(y)}: temporary schedule, then back to your usual one`) : null; }
+    case 'profil': case 'profile': { const k = eqKey(a[0]); return k ? T(`Matériel : passer au profil « ${eqp().list[k] ? eqp().list[k].n : a[0]} »`, `Equipment: switch to the “${eqp().list[k] ? eqp().list[k].n : a[0]}” profile`) : null; }
+    case 'evenement': case 'event': { const x = cDate(a[0]); return x && a[1] ? T(`Noter « ${a[1]} » le ${d(x)}, et te relancer 3 jours avant`, `Note “${a[1]}” on ${d(x)}, and check in 3 days before`) : null; }
+  }
+  return null;
+}
+/* Les autres blocs du même message deviennent des cases de la même carte */
+function coachPlanItems(blocks) {
+  const p = blocks.find(b => b.type === 'PLAN'), P = coachPlanParse(p ? p.body : ''), it = P.it.map(x => ({...x, lab: coachItLab(x)})).filter(x => x.lab);
+  const pause = P.it.some(x => x.k === 'pause');
+  blocks.forEach((b, j) => { if (b.type === 'PLAN') return; let lab = '';
+    try {
+      if (b.type === 'ETIREMENT') { const rs = stParseAIAll(b.body); if (rs.length) lab = T(`Ajouter la routine d’étirement ${rs.map(r => `« ${r.n[0]} » (${r.items.length} exercices)`).join(', ')}`, `Add the stretching routine ${rs.map(r => `“${r.n[0]}” (${r.items.length} exercises)`).join(', ')}`); }
+      else if (b.type === 'ROUTINE') { const n = (b.body.match(/^ROUTINE\s*:\s*(.+)$/gim) || []).map(x => x.replace(/^ROUTINE\s*:\s*/i, '').trim()); if (n.length) lab = T(`Routines : ${n.join(', ')} (aperçu avant d’appliquer)`, `Routines: ${n.join(', ')} (preview before applying)`); }
+      else if (b.type === 'HORAIRE') { const s = coachSched(b.body); if (s) lab = pause ? '' : T('Appliquer l’horaire de la semaine proposé', 'Apply the suggested weekly schedule'); }
+      else if (b.type === 'CARDIO') { const c = coachCardio(b.body); if (c) lab = T(`Ajouter le plan cardio « ${c.n} »`, `Add the cardio plan “${c.n}”`); }
+      else if (b.type === 'MEMOIRE') { const L = b.body.split(/\r?\n/).map(x => x.replace(/^[-*•\s]+/, '').trim()).filter(Boolean); if (L.length) lab = T(`Retenir : ${L.join(' · ')}`, `Remember: ${L.join(' · ')}`); }
+      else if (b.type === 'REPAS') { if (fdAiParse(b.body, 'meal').rows.length) lab = T('Noter le repas dans ton journal', 'Log the meal in your diary'); }
+      else if (b.type === 'CALENDRIER') lab = '';
+    } catch (e) {}
+    if (lab) it.push({k: 'blk', j, b, lab}); });
+  return {title: P.title, it};
+}
+function coachPlanCard(blocks, i, done) {
+  const P = coachPlanItems(blocks); if (!P.it.length) return '';
+  return `<div class="cbr"><b>${esc(P.title || T('Mon plan pour toi', 'My plan for you'))}</b>${done ? '' : `<span class="small muted">${T('Décoche ce que tu ne veux pas, puis applique.', 'Untick what you don’t want, then apply.')}</span>`}
+    ${P.it.map((x, k) => `<label class="row" style="gap:8px;align-items:flex-start;margin:6px 0;font-size:14px"><input type="checkbox" data-cpi="${i}" data-k="${k}" ${done ? 'disabled' : 'checked'} style="width:18px;height:18px;flex:none;margin-top:2px"><span>${esc(x.lab)}</span></label>`).join('')}
+    ${done ? `<span class="small" style="color:#22c55e">${ic('check', 14)} ${T('Appliqué', 'Applied')}</span>` : `<button class="btn primary sm block" data-act="coach-plan" data-i="${i}">${ic('check', 15)} ${T('Appliquer', 'Apply')}</button><span class="small muted">${T('Rien ne change tant que tu n’as pas appliqué.', 'Nothing changes until you apply.')}</span>`}</div>`;
+}
+function coachPlanDo(i) {
+  const m = coachS.msgs[i]; if (!m) return; const blocks = coachParse(m.t, m.vid).blocks, P = coachPlanItems(blocks);
+  const on = new Set([...document.querySelectorAll(`input[data-cpi="${i}"]`)].filter(x => x.checked).map(x => +x.dataset.k)); if (!on.size) { toast(T('Rien de coché', 'Nothing ticked')); return; }
+  const t = cToday(), push = (k, o) => { S[k] = S[k] || []; S[k].push({id: k.slice(5, 7) + uid(), ...o}); }; let rout = null, n = 0;
+  P.it.forEach((x, k) => { if (!on.has(k)) return; const a = x.a || []; n++;
+    try { switch (x.k) {
+      case 'douleur': case 'pain': { const z = coachZone(a[0]), lv = Math.max(1, Math.min(3, Math.round(+a[1] || 2))); S.settings.hurt = S.settings.hurt || {}; S.settings.hurt[z] = lv; S.settings.hurtD = S.settings.hurtD || {}; S.settings.hurtD[z] = cDate(a[3]) || S.settings.hurtD[z] || t;
+        if (a[2]) { const old = String(S.settings.hurtNote || ''); if (!old.includes(a[2])) S.settings.hurtNote = (old ? old + ' ; ' : '') + `${hurtZN(z)} : ${a[2]}`.slice(0, 300 - old.length - 3); } break; }
+      case 'gueri': case 'healed': coachHeal(coachZone(a[0])); break;
+      case 'remplacer': case 'replace': { const f = a[0].slice(0, 60), z = coachZone(a[2]), u = cDate(a[2]); cList('coachSw').filter(w => norm(w.f) === norm(f)).forEach(w => { w.x = 1; }); push('coachSw', {f, t: a[1].slice(0, 60), ...(z ? {z} : {}), ...(u ? {u} : {}), d: t}); break; }
+      case 'suivi': case 'followup': { const z = coachZone(a[2]); push('coachFu', {d: fdShift(t, Math.max(1, Math.min(30, Math.round(+a[0] || 3)))), q: a[1].slice(0, 120), ...(z ? {z} : {})}); break; }
+      case 'memoire': case 'memory': { const u = cDate(a[1]); coachMemAdd([a[0]], u); break; }
+      case 'objectif_poids': case 'weight_goal': { const v = parseFloat(String(a[0]).replace(',', '.')), ws = bodySeries('w'); S.settings.wGoal = {v, u: U(), p: Math.max(0, Math.min(2, Math.round(+a[1] || 1))), from: ws.length ? +ws[ws.length - 1].v : v}; const ob = norm(a[2] || ''); if (['fat', 'muscle', 'force', 'fit', 'recomp'].includes(ob)) S.settings.obj = ob; break; }
+      case 'calories': { const kc = Math.round(+a[0]), p = Math.round(+a[1] || 0) || Math.round(kc * .25 / 4), f = Math.round(kc * .27 / 9); S.settings.fdGoal = {on: 1, mode: 'g', kcal: kc, p, c: Math.max(0, Math.round((kc - p * 4 - f * 9) / 4)), f}; break; }
+      case 'seance_legere': case 'lighter': S.coachDay = {d: t, k: 'lite'}; break;
+      case 'repos': case 'rest': S.coachDay = {d: t, k: 'rest'}; break;
+      case 'pause': { const hb = blocks.find(b => b.type === 'HORAIRE'), s = hb ? coachSched(hb.body) : null; S.coachTmp = {a: cDate(a[0]), b: cDate(a[1]), s: Array.from({length: 7}, (_, d) => s && s[d] && !s[d].miss ? s[d].id : 'rest')}; break; }
+      case 'profil': case 'profile': { const o = eqp(), kk = eqKey(a[0]); if (kk) { S.settings.eqp = {...o, cur: kk}; } break; }
+      case 'evenement': case 'event': { const x2 = cDate(a[0]); coachMemAdd([T(`Événement : ${a[1]} le ${x2}`, `Event: ${a[1]} on ${x2}`)], x2); const due = fdShift(x2, -3); push('coachFu', {d: due < t ? t : due, q: T(`Ton événement « ${a[1]} » approche (${x2}). Veux-tu que j’adapte tes derniers jours ?`, `Your event “${a[1]}” is coming up (${x2}). Want me to adapt your last days?`), ev: 1}); break; }
+      case 'blk': { const b = x.b;
+        if (b.type === 'ETIREMENT') { const rs = stParseAIAll(b.body); S.stretches = S.stretches || []; rs.forEach(r => { r.n[1] = r.n[0]; S.stretches.push(r); r.wgk = 1; imgFix(r.items).then(bad => { if (bad) save(); return stWgFill(r); }).catch(() => {}); vidFix(r.items, 'yt', it2 => stName(it2) + T(' étirement', ' stretch')).then(k2 => { if (k2) save(); }).catch(() => {}); }); }
+        else if (b.type === 'ROUTINE') rout = b.body;
+        else if (b.type === 'HORAIRE') { const s = coachSched(b.body); if (s && !cycleOn()) s.forEach((y, d) => { if (y && !y.miss) S.schedule[d] = y.id; }); }
+        else if (b.type === 'CARDIO') { const c = coachCardio(b.body); if (c) { S.cplans = S.cplans || []; S.cplans.push(c); } }
+        else if (b.type === 'MEMOIRE') coachMemAdd(b.body.split(/\r?\n/).slice(0, 5));
+        else if (b.type === 'REPAS') { fdAI = {k: 'meal', d: coachDayOf(b.body), m: coachMealOf(b.body), txt: '', img: ''}; fdAiOk(b.body); }
+        break; }
+    } } catch (e) { n--; } });
+  m.done = {...(m.done || {}), plan: 1}; coachKeep(); save(); render();
+  toast(T(`Plan appliqué : ${n} changement(s)`, `Plan applied: ${n} change(s)`));
+  if (rout) gemRoutines(rout);
+}
+/* Séance du jour : remplacements temporaires et séance allégée (appelé par startWorkout) */
+function coachWoAdj(a) {
+  if (!a || !Array.isArray(a.exercises)) return; const sw = coachSwOn(), dy = coachDayOn();
+  a.exercises.forEach(e => { const w = sw.find(x => norm(x.f) === norm(e.name)); if (w) { const tg = {...e.target, name: w.t, weight: '', ...(Array.isArray(e.target.sl) ? {sl: e.target.sl.map(s => ({...s, w: ''}))} : {})}; e.name = w.t; e.target = tg; e.sets = mkSetsFromRoutine(tg, lastFor(w.t)); e.n0 = e.sets.length; e.n0w = e.sets.filter(s => s.t !== 'W').length; e.note = T(`Remplace « ${w.f} »${w.z ? ` tant que ${hurtZN(w.z).toLowerCase()} fait mal` : ''} (coach)`, `Replaces “${w.f}”${w.z ? ` while your ${hurtZN(w.z).toLowerCase()} hurts` : ''} (coach)`); }
+    if (dy && dy.k === 'lite') { const wk = e.sets.filter(s => s.t !== 'W'); if (wk.length > 1) { const last = wk[wk.length - 1]; e.sets = e.sets.filter(s => s !== last); e.n0 = e.sets.length; e.n0w = wk.length - 1; } } });
+  if (dy && dy.k === 'lite') a.coachLite = 1;
+}
+/* Écran Jour : suivis dus, conseil du jour */
+function coachFuCards() {
+  const t = cToday(), dy = coachDayOn(), tmp = coachTmpOn(), L = cList('coachFu').filter(f => f.d <= t).slice(0, 2), H = hurtMap();
+  const card = (icn, sub, title, body, btns) => `<div class="card sh-card"><div class="row" style="gap:12px;align-items:center"><span class="sh-round">${ic(icn, 20)}</span><div style="flex:1;min-width:0"><span class="sh-sub">${sub}</span><b class="dyn">${title}</b></div></div>${body ? `<p class="small muted" style="margin:8px 0 0">${body}</p>` : ''}${btns ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">${btns}</div>` : ''}</div>`;
+  const b = (act, id, v, l, pr) => `<button class="btn sm${pr ? ' primary' : ''}" data-act="${act}" data-id="${id}" data-v="${v}">${l}</button>`;
+  return [...(dy ? [card(dy.k === 'rest' ? 'moon' : 'leaf', T('Conseil du coach', 'Coach’s advice'), dy.k === 'rest' ? T('Repos aujourd’hui', 'Rest today') : T('Séance allégée aujourd’hui', 'Lighter workout today'), dy.k === 'rest' ? T('Un étirement doux ou une méditation suffit. Ta séance revient demain.', 'A gentle stretch or a meditation is enough. Your workout comes back tomorrow.') : T('Une série de moins par exercice, appliquée au démarrage de ta séance.', 'One set fewer per exercise, applied when you start your workout.'), b('coach-day-x', '', '', T('Annuler', 'Cancel')))] : []),
+    ...(tmp ? [card('calendar', T('Horaire temporaire', 'Temporary schedule'), T(`Jusqu’au ${fdLbl(tmp.b, true).toLowerCase()}`, `Until ${fdLbl(tmp.b, true).toLowerCase()}`), T('Ton horaire habituel revient tout seul après.', 'Your usual schedule comes back on its own afterwards.'), b('coach-tmp-x', '', '', T('Revenir à mon horaire', 'Back to my schedule')))] : []),
+    ...L.map(f => f.z ? card('alert', T('Suivi du coach', 'Coach check-in'), esc(f.q), +H[f.z] > 0 ? T(`Noté depuis le ${fdLbl((S.settings.hurtD || {})[f.z] || f.d, true).toLowerCase()} : ${HURT_LV[+H[f.z]][0].toLowerCase()}.`, `Logged since ${fdLbl((S.settings.hurtD || {})[f.z] || f.d, true).toLowerCase()}: ${HURT_LV[+H[f.z]][1].toLowerCase()}.`) : '', b('coach-fu', f.id, 'ok', T('Guéri', 'Healed'), 1) + b('coach-fu', f.id, 'better', T('Un peu mieux', 'A bit better')) + b('coach-fu', f.id, 'worse', T('Pareil ou pire', 'Same or worse')))
+      : card(f.ev ? 'calendar' : 'bot', T('Suivi du coach', 'Coach check-in'), esc(f.q), '', b('coach-fu', f.id, 'talk', T('Oui, parlons-en', 'Yes, let’s talk'), 1) + b('coach-fu', f.id, 'ok', T('Ça va, merci', 'I’m fine, thanks'))))].join('');
+}
+function coachFuDo(id, v) {
+  const f = cList('coachFu').find(x => x.id === id); if (!f) return; f.x = 1; const z = f.z, H = hurtMap();
+  if (v === 'ok') { if (z) coachHeal(z); save(); render(); toast(z ? T(`${hurtZN(z)} : guéri. Tes exercices habituels reviennent.`, `${hurtZN(z)}: healed. Your usual exercises are back.`) : T('Parfait', 'Great')); return; }
+  if (v === 'better' && z) { const lv = Math.max(0, (+H[z] || 1) - 1); if (lv) { S.settings.hurt[z] = lv; S.coachFu.push({id: 'fu' + uid(), d: fdShift(cToday(), 3), q: f.q, z}); save(); render(); toast(T('Noté. Je te redemande dans 3 jours.', 'Noted. I’ll ask again in 3 days.')); } else { coachHeal(z); save(); render(); toast(T('Guéri : tes exercices habituels reviennent.', 'Healed: your usual exercises are back.')); } return; }
+  save(); const zn = z ? hurtZN(z).toLowerCase() : '';
+  coachAsk(v === 'worse' ? T(`Mon ${zn} n’est pas mieux`, `My ${zn} isn’t better`) : esc(f.q), v === 'worse' ? T(`Suivi : ma douleur (${zn}), notée depuis le ${(S.settings.hurtD || {})[z] || '?'}, n’est pas mieux, voire pire. Pose-moi 1 ou 2 questions, dis-moi clairement si je dois consulter, puis propose d’adapter le plan.`, `Check-in: my pain (${zn}), logged since ${(S.settings.hurtD || {})[z] || '?'}, isn’t better, maybe worse. Ask me 1 or 2 questions, tell me clearly if I should see someone, then offer to adapt the plan.`) : f.q);
+}
+/* « Ça fait mal » pendant la séance, sur l'exercice : sans IA, tout de suite */
+let cHurt = null;
+function coachHurtOpen(ei) {
+  const e = S.active && S.active.exercises[ei]; if (!e) return; cHurt = {ei, z: (hurtOf(e.name)[0] || {}).z || '', lv: 2};
+  modal(`${shHead(T('Ça fait mal', 'It hurts'))}<div class="sbd" id="chb"></div>`, {id: 'chsheet'}); coachHurtDraw();
+}
+function coachHurtDraw() {
+  const b = $('#chb'), c = cHurt; if (!b || !c) return; const e = S.active.exercises[c.ei];
+  b.innerHTML = `<p class="small muted" style="margin:0 0 8px">${T(`Pendant « ${esc(e.name)} ». Où as-tu mal ?`, `During “${esc(e.name)}”. Where does it hurt?`)}</p>
+    <div class="chips" style="flex-wrap:wrap">${HURT_Z.map(([z, n]) => `<button class="chip${c.z === z ? ' on' : ''}" data-act="coach-hz" data-z="${z}">${T(n[0], n[1])}</button>`).join('')}</div>
+    <div class="seg" style="margin-top:10px">${[1, 2, 3].map(v => `<button class="${c.lv === v ? 'on' : ''}" data-act="coach-hlv" data-v="${v}">${T(HURT_LV[v][0], HURT_LV[v][1])}</button>`).join('')}</div>
+    <p class="small muted" style="margin:10px 0">${T('Arrête l’exercice si la douleur est vive. Si elle est forte, augmente ou dure, consulte un professionnel.', 'Stop the exercise if the pain is sharp. If it’s strong, getting worse or lasting, see a professional.')}</p>
+    <button class="btn primary block" data-act="coach-hok" ${c.z ? '' : 'disabled'}>${T('Noter et remplacer cet exercice', 'Log it and replace this exercise')}</button>
+    <button class="btn block ghost" data-act="coach-hask" ${c.z ? '' : 'disabled'}>${ic('bot', 15)} ${T('Noter et demander au coach', 'Log it and ask the coach')}</button>`;
+  try { iconize(b); } catch (er) {}
+}
+function coachHurtSave() {
+  const c = cHurt; if (!c || !c.z) return null; const t = cToday(); S.settings.hurt = S.settings.hurt || {}; S.settings.hurt[c.z] = Math.max(+S.settings.hurt[c.z] || 0, c.lv); S.settings.hurtD = S.settings.hurtD || {}; S.settings.hurtD[c.z] = S.settings.hurtD[c.z] || t;
+  if (!cList('coachFu').some(f => f.z === c.z)) { S.coachFu = S.coachFu || []; S.coachFu.push({id: 'fu' + uid(), d: fdShift(t, 3), q: T(`Ton ${hurtZN(c.z).toLowerCase()}, ça va mieux ?`, `Your ${hurtZN(c.z).toLowerCase()}, any better?`), z: c.z}); }
+  save(); return c;
+}
+/* « Pourquoi ? » à côté de la charge suggérée : le coach explique en 2 ou 3 phrases, sans quitter la séance */
+async function coachWhy(ei) {
+  const e = S.active && S.active.exercises[ei]; if (!e) return; if (!gemHas()) { gemSetup(() => coachWhy(ei)); return; }
+  let sg = null; try { sg = suggestFor(e); } catch (er) {}
+  modal(`${shHead(T('Pourquoi cette charge ?', 'Why this weight?'))}<div class="sbd"><div class="gemans" id="cwhy"><span class="muted">${T('Le coach regarde ton historique…', 'The coach is checking your history…')}</span></div></div>`, {id: 'cwhysheet'});
+  const h = cTool.historique({type: 'muscu', jours: 120, exercice: e.name}), tg = e.target || {};
+  const p = T(`Explique-moi en 2 ou 3 phrases simples pourquoi l'appli me suggère${sg ? ` ${sg.top} ${U()}` : ' cette charge'} pour « ${e.name} » aujourd'hui (fourchette visée : ${tg.reps || '?'} reps, augmentation prévue : ${tg.inc || '?'} ${U()}). Mes séances de cet exercice : ${h.lignes.slice(-8).join(' ; ') || 'aucune'}. Dis aussi quoi faire si c'est trop dur.`, `Explain in 2 or 3 simple sentences why the app suggests${sg ? ` ${sg.top} ${U()}` : ' this weight'} for “${e.name}” today (target range: ${tg.reps || '?'} reps, planned increase: ${tg.inc || '?'} ${U()}). My sessions of this exercise: ${h.lignes.slice(-8).join('; ') || 'none'}. Also say what to do if it’s too hard.`);
+  const out = t => { const el = $('#cwhy'); if (el) el.innerHTML = coachFmt(t); };
+  try { out(await gemAsk(p, {sys: coachSys(), onText: out})); } catch (er) { const el = $('#cwhy'); if (el) el.textContent = gemMsg(er); }
+}
+function coachEqDraw() {
+  const o = eqp(); return `<label style="margin-top:14px">${T('Mon matériel', 'My equipment')}</label><div class="chips">${Object.entries(o.list).map(([k, p]) => `<button class="chip${o.cur === k ? ' on' : ''}" data-act="coach-eq" data-k="${k}">${esc(p.n)}</button>`).join('')}</div>
+    <div class="chips" style="flex-wrap:wrap;margin-top:6px">${EQ_ITEMS().map(([k, l]) => `<button class="chip${(o.list[o.cur].it || []).includes(k) ? ' on' : ''}" data-act="coach-eqi" data-k="${k}">${l}</button>`).join('')}</div>
+    <p class="small muted" style="margin:4px 0 0">${T('Le coach adapte ses séances au profil choisi. Change de profil quand tu pars en voyage ou t’entraînes à la maison.', 'The coach fits its workouts to the chosen profile. Switch profile when you travel or train at home.')}</p>`;
 }
 const coachMealList = fr => FDM().slice(1).map(x => (fr ? x[0] : x[1]).toLowerCase()).join(', ');
 function coachFoodP() {
@@ -550,7 +754,7 @@ function coachDo(i, j) {
 function vCoach() {
   const C = coachS, has = gemHas(), last = C.msgs[C.msgs.length - 1];
   const bub = (m, i) => { if (m.r === 'u') return `<div class="cbu"><div>${esc(m.t)}${m.im ? `<span class="cbim">${ic('camera', 13)} ${m.im}</span>` : ''}</div></div>`;
-    const sp = coachParse(m.t, m.vid), cards = sp.blocks.map((b, j) => coachCard(b, i, j, m.done && m.done[j])).join('');
+    const sp = coachParse(m.t, m.vid), cards = sp.blocks.some(b => b.type === 'PLAN') ? coachPlanCard(sp.blocks, i, m.done && m.done.plan) : sp.blocks.map((b, j) => coachCard(b, i, j, m.done && m.done[j])).join('');
     return `<div class="cba"><span class="cbi">${ic('bot', 16)}</span><div>${sp.prose ? `<div class="cbt">${coachFmt(sp.prose)}</div>` : ''}${cards}${!sp.prose && !cards ? `<div class="cbt muted">${T('Le coach n’a rien pu proposer. Reformule ta demande.', 'The coach couldn’t suggest anything. Rephrase your request.')}</div>` : ''}</div></div>`; };
   const lastBlocks = last && last.r === 'a' ? coachParse(last.t, last.vid).blocks.length : 0;
   const lastU = [...C.msgs].reverse().find(x => x.r === 'u'), lift = lastU && /s[ée]ance|routine|programme|entra[iî]n|muscu|exercice|s[ée]rie|bilan|workout|program|training|lift|exercise|review/i.test((lastU.p || '') + ' ' + lastU.t) && !/repas|aliment|manger|mang[ée]|calorie|prot[ée]ine|nutrition|meal|food|eat|recipe|recette/i.test(lastU.t);
@@ -628,6 +832,17 @@ function coachAct(a, b) {
     case 'coach-mem-rm': { const m = (S.coachMem || []).find(x => x.id === b.dataset.id); if (m) { m.x = 1; save(); closeModal(); coachMemOpen(); } break; }
     case 'coach-mem-add': { const t = (($('#cmemt') || {}).value || '').trim(); if (!t) { toast(T('Écris d’abord l’info', 'Write the info first')); break; } coachMemAdd([t]); save(); closeModal(); coachMemOpen(); break; }
     case 'coach-wk': coachWkGo(); break;
+    case 'coach-plan': coachPlanDo(+b.dataset.i); break;
+    case 'coach-fu': coachFuDo(b.dataset.id, b.dataset.v); break;
+    case 'coach-day-x': delete S.coachDay; save(); render(); break;
+    case 'coach-tmp-x': delete S.coachTmp; save(); render(); toast(T('Ton horaire habituel est de retour', 'Your usual schedule is back')); break;
+    case 'coach-eq': { const o = eqp(); S.settings.eqp = {...o, cur: b.dataset.k}; save(); closeModal(); coachMemOpen(); break; }
+    case 'coach-eqi': { const o = JSON.parse(JSON.stringify(eqp())), it = o.list[o.cur].it = o.list[o.cur].it || [], k = b.dataset.k, i2 = it.indexOf(k); if (i2 >= 0) it.splice(i2, 1); else it.push(k); S.settings.eqp = o; save(); closeModal(); coachMemOpen(); break; }
+    case 'coach-hz': if (cHurt) { cHurt.z = b.dataset.z; coachHurtDraw(); } break;
+    case 'coach-hlv': if (cHurt) { cHurt.lv = +b.dataset.v; coachHurtDraw(); } break;
+    case 'coach-hok': { const c = coachHurtSave(); if (!c) break; closeModal(); toast(T(`${hurtZN(c.z)} noté. Je te redemande dans 3 jours.`, `${hurtZN(c.z)} logged. I’ll ask again in 3 days.`)); setTimeout(() => { if (!S.active || !S.active.exercises[c.ei]) return; const x = document.createElement('button'); x.dataset.act = 'ex-replace'; x.dataset.e = c.ei; onClickAct({target: x}); }, 60); break; }
+    case 'coach-hask': { const c = coachHurtSave(); if (!c) break; const e = S.active.exercises[c.ei]; closeAll(); coachAsk(T(`J’ai mal (${hurtZN(c.z).toLowerCase()}) pendant ${e.name}`, `It hurts (${hurtZN(c.z).toLowerCase()}) during ${e.name}`), T(`Pendant ma séance, « ${e.name} » me fait mal à ${hurtZN(c.z).toLowerCase()} (${HURT_LV[c.lv][0].toLowerCase()}, déjà noté dans l'appli). Que faire pour le reste de la séance ? Puis propose d'adapter mes routines pour la suite.`, `During my workout, “${e.name}” hurts my ${hurtZN(c.z).toLowerCase()} (${HURT_LV[c.lv][1].toLowerCase()}, already logged in the app). What should I do for the rest of the workout? Then offer to adapt my routines going forward.`)); break; }
+    case 'coach-why': coachWhy(+b.dataset.e); break;
     case 'coach-wk-x': S.settings.wkBil = coachWkKey(); save(); render(); break;
     case 'coach-chip': { const k = b.dataset.k;
       if (k === 'mod') coachPush(T('Oui, modifie mes séances', 'Yes, change my workouts'), T('Oui, modifie mes routines selon tes recommandations. Explique les changements en 2 ou 3 phrases, puis donne les routines modifiées au complet dans un bloc ROUTINE.', 'Yes, change my routines following your recommendations. Explain the changes in 2 or 3 sentences, then give the changed routines in full in a ROUTINE block.'));

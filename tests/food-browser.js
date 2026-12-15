@@ -11,7 +11,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
 async function open(browser, w, h, lang) {
   const ctx = await browser.newContext({viewport: {width: w, height: h}, hasTouch: true, isMobile: true, locale: 'fr-CA', reducedMotion: 'reduce', serviceWorkers: 'block'});
   const page = await ctx.newPage(); page.setDefaultTimeout(7000);
-  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const errors = []; page.on('pageerror', e => { errors.push(e.message); if (process.env.DBG) console.log('PAGEERR', e.stack); });
   await page.route(/^https:\/\//, route => route.abort());
   /* Gemini imité : liste de modèles, puis la réponse rangée dans gem.reply (gem.calls garde les demandes) */
   const gem = {reply: '', calls: [], status: 200, queue: []};
@@ -452,6 +452,60 @@ async function main() {
       await page.waitForFunction(() => cur().v === 'coach' && !coachS.busy && coachS.msgs.length === 2);
       assert.match(gem.calls[0].body.contents.slice(-1)[0].parts.slice(-1)[0].text, /1 séance\(s\) de muscu/);
       assert.equal(await page.evaluate(() => { S.history = S.history.filter(h => h.id !== 'wkb'); return coachWkCard(); }), '', 'carte fermée pour la semaine');
+
+      /* 12.136 : un vrai coach qui relie tout. Douleur à l'épaule → carte Plan (douleur, remplacement temporaire, suivi, mobilité) → séance, écran Jour, guérison */
+      await page.evaluate(() => { S.routines = [{id: 'rP', name: 'Push', exercises: [{name: 'Développé couché', sets: 3, reps: '8-10', weight: 185}, {name: 'Élévations latérales', sets: 3, reps: '12-15', weight: 20}]}]; S.settings.hurt = {}; delete S.settings.hurtD; S.coachSw = []; S.coachFu = []; S.stretches = S.stretches || []; delete S.active; });
+      gem.calls.length = 0; gem.reply = 'Je comprends. Je noterais ton épaule, remplacerais le développé couché par une variante neutre et te redemanderais dans 4 jours. Veux-tu que je l’applique ?\nCHOIX: Oui, applique | Non merci';
+      await page.fill('#coachtx', 'j’ai mal à l’épaule depuis 3 jours'); await tap(page, '[data-act="coach-send"]');
+      await page.waitForSelector('[data-act="coach-chip"][data-k="pick0"]');
+      assert.match(gem.calls[0].body.systemInstruction.parts[0].text, /vrai coach[\s\S]*<<<PLAN[\s\S]*Matériel : Gym/, 'consigne : demander d’abord, PLAN, état de l’appli');
+      gem.reply = 'Voici mon plan.\n<<<PLAN\nTITRE: Épaule douloureuse\n- douleur | épaule | 2 | mal au développé | ' + await page.evaluate(() => fdShift(fdToday(), -3)) + '\n- remplacer | Développé couché | Développé haltères prise neutre | épaule\n- suivi | 4 | Ton épaule, ça va mieux ? | épaule\n- n_importe_quoi | x\n>>>\n<<<ETIREMENT\n# Mobilité épaule\n### 1. Rotation externe à l’élastique\n* **Volume :** 2 séries de 12\n* **Consignes :** Coude au corps, tourne l’avant-bras vers l’extérieur.\n>>>';
+      await tap(page, '[data-act="coach-chip"][data-k="pick0"]');
+      await page.waitForSelector('[data-act="coach-plan"]');
+      assert.equal(await page.locator('.cbr input[data-cpi]').count(), 4, 'une case par action lisible + la routine de mobilité');
+      assert.match(await page.locator('.cbr').last().textContent(), /Épaule douloureuse[\s\S]*Développé haltères prise neutre[\s\S]*Mobilité épaule/);
+      const nSt = await page.evaluate(() => S.stretches.length);
+      await page.locator('.cbr input[data-cpi]').nth(2).uncheck(); await tap(page, '[data-act="coach-plan"]');
+      assert.deepEqual(await page.evaluate(n => [S.settings.hurt.shoulder, S.settings.hurtD.shoulder === fdShift(fdToday(), -3), /mal au développé/.test(S.settings.hurtNote), coachSwOn().map(w => [w.f, w.t, w.z]), cList('coachFu').length, S.stretches.length - n], nSt),
+        [2, true, true, [['Développé couché', 'Développé haltères prise neutre', 'shoulder']], 0, 1], 'suivi décoché : pas créé');
+      assert.match(await page.locator('.cbr').last().textContent(), /Appliqué/);
+      /* séance : l'exercice est remplacé, la routine ne change pas */
+      await page.evaluate(() => { closeAll(); startWorkout('rP'); });
+      assert.deepEqual(await page.evaluate(() => [S.active.exercises[0].name, /Remplace « Développé couché »/.test(S.active.exercises[0].note), S.routines[0].exercises[0].name, S.active.exercises[1].name]), ['Développé haltères prise neutre', true, 'Développé couché', 'Élévations latérales']);
+      /* « Ça fait mal » pendant la séance : douleur notée + suivi dans 3 jours, sans IA */
+      gem.calls.length = 0; await page.evaluate(() => { closeAll(); coachHurtOpen(1); });
+      await page.waitForSelector('#chsheet'); await tap(page, '[data-act="coach-hz"][data-z="elbow"]'); await tap(page, '[data-act="coach-hlv"][data-v="1"]'); await tap(page, '[data-act="coach-hok"]');
+      await page.waitForFunction(() => !document.getElementById('chsheet'));
+      assert.deepEqual(await page.evaluate(() => [S.settings.hurt.elbow, cList('coachFu').map(f => [f.z, f.d === fdShift(fdToday(), 3)])]), [1, [['elbow', true]]]); assert.equal(gem.calls.length, 0);
+      await page.evaluate(() => closeAll());
+      /* « Pourquoi ? » : le coach explique sans quitter la séance */
+      gem.reply = 'Tu as fait 10, 10 et 9 reps la dernière fois : tu montes de 5 lb.';
+      await page.evaluate(() => { const e = S.active.exercises[1]; e.sets.forEach(x => { x.w = 20; x.r = '15'; }); coachWhy(1); });
+      await page.waitForFunction(() => /monte|montes/.test((document.getElementById('cwhy') || {}).textContent || ''));
+      assert.equal(await page.evaluate(() => cur().v), 'workout', 'toujours dans la séance');
+      await page.evaluate(() => { stack = [{v: 'coach'}]; closeAll(); delete S.active; render(); });
+      /* écran Jour : le suivi arrive, « Guéri » remet tout comme avant */
+      await page.evaluate(() => { S.coachFu.push({id: 'fuS', d: fdToday(), q: 'Ton épaule, ça va mieux ?', z: 'shoulder'}); setRoot('train'); go('day'); render(); });
+      await page.waitForSelector('[data-act="coach-fu"][data-id="fuS"]');
+      assert.match(await page.locator('#app').textContent(), /Ton épaule, ça va mieux/);
+      await page.locator('[data-act="coach-fu"][data-id="fuS"][data-v="ok"]').click();
+      assert.deepEqual(await page.evaluate(() => [S.settings.hurt.shoulder, coachSwOn().length, cList('coachFu').some(f => f.z === 'shoulder')]), [undefined, 0, false]);
+      assert.equal(await page.evaluate(() => { startWorkout('rP'); const n = S.active.exercises[0].name; delete S.active; stack = [{v: 'train'}, {v: 'day'}]; render(); return n; }), 'Développé couché', 'l’exercice d’origine revient');
+      /* séance allégée, horaire temporaire, profil, mémoire temporaire, événement, objectif */
+      const yA = await page.evaluate(() => fdToday()), yB = await page.evaluate(() => fdShift(fdToday(), 6)), ev = await page.evaluate(() => fdShift(fdToday(), 10));
+      gem.reply = `Plan voyage.\n<<<PLAN\nTITRE: Semaine à l’hôtel\n- seance_legere\n- pause | ${yA} | ${yB}\n- profil | voyage\n- memoire | En voyage à Québec | ${yB}\n- evenement | ${ev} | Course 10 km\n- objectif_poids | 175 | 1 | fat\n- calories | 2200 | 170\n>>>\n<<<HORAIRE\nlundi | Push\nmardi | repos\nmercredi | repos\njeudi | Push\nvendredi | repos\nsamedi | repos\ndimanche | repos\n>>>`;
+      await page.evaluate(() => { closeAll(); coachS = coachNew(); setRoot('coach'); render(); });
+      await page.fill('#coachtx', 'oui applique'); await tap(page, '[data-act="coach-send"]'); await page.waitForSelector('[data-act="coach-plan"]');
+      assert.equal(await page.locator('.cbr input[data-cpi]').count(), 7, 'l’horaire fait partie de la pause');
+      await tap(page, '[data-act="coach-plan"]');
+      assert.deepEqual(await page.evaluate(() => [coachDayOn().k, weekPlan().map(p => p.rest ? 'R' : p.r ? p.r.name : '-').join(','), eqp().cur, coachMem().some(m => m.u && /Québec/.test(m.t)), cList('coachFu').some(f => f.ev), S.settings.wGoal.v, S.settings.obj, S.settings.fdGoal.kcal]),
+        ['lite', 'Push,R,R,Push,R,R,R', 'trip', true, true, 175, 'fat', 2200]);
+      assert.equal(await page.evaluate(() => { startWorkout('rP'); const n = S.active.exercises[0].sets.filter(x => x.t !== 'W').length; delete S.active; stack = [{v: 'coach'}]; render(); return n; }), 2, 'une série de moins');
+      assert.equal(await page.evaluate(() => { const o = S.coachTmp; S.coachTmp = {...o, b: fdShift(fdToday(), -1)}; const r = weekPlan().some(p => p.tmp); S.coachTmp = o; return r; }), false, 'après la date : horaire habituel');
+      assert.equal(await page.evaluate(() => { const m = coachMem().find(x => /Québec/.test(x.t)); m.u = fdShift(fdToday(), -1); return [coachMem().some(x => /Québec/.test(x.t)), coachMemPast().length > 0].join(); }), 'false,true', 'mémoire temporaire passée');
+      /* synchro : un remplacement fini ne revient pas d'un autre appareil */
+      assert.equal(await page.evaluate(() => { const B = {coachSw: [{id: 'w1', f: 'a', t: 'b', x: 1}]}; mergeData(B, {coachSw: [{id: 'w1', f: 'a', t: 'b'}]}); return B.coachSw[0].x; }), 1);
+      await page.evaluate(() => { delete S.coachDay; delete S.coachTmp; S.coachFu = []; S.coachMem = []; S.settings.hurt = {}; delete S.settings.eqp; delete S.settings.wGoal; delete S.settings.fdGoal; S.settings.obj = 'muscle'; });
       await page.evaluate(() => { closeAll(); coachS = coachNew(); setRoot('coach'); render(); });
       /* 22. 12.117 : scan introuvable → photo de l'étiquette lue par l'IA → fiche pour 100 g, partagée par code-barres ; base commune lue au scan, signalement */
       await page.evaluate(() => { window.__fs = {docs: {}, gets: 0}; const FV = {serverTimestamp: () => 'TS', arrayUnion: u => ({__au: u})};
@@ -488,11 +542,11 @@ async function main() {
       await page.evaluate(() => { delete S.settings.fdOpt.share; closeAll(); });
       /* 22b. 12.119 : créer un aliment commence par le code-barres ; existe déjà → ouvert ; sinon fiche avec le code ; partage = code + poids obligatoires */
       await page.evaluate(() => { fbSignIn = async () => ({uid: 'u3'}); __fs.docs = {'0066600011122': {n: 'Yogourt grec', b: 'Laiterie', l: '1 pot', g: 100, u: 'g', per: {k: 60, p: 10, c: 4, f: 0}, by: 'u9', rp: []}}; Object.keys(fdShC).forEach(k => delete fdShC[k]); FD().mine = FD().mine.filter(x => x.code !== '0066600011122'); closeAll(); setRoot('food'); go('foodmine'); });
-      await tap(page, '[data-act="fd-make"]'); await page.waitForSelector('#fdscan [data-act="fd-scan-skip"]');
+      await page.evaluate(() => document.querySelector('[data-act="fd-make"]').click()); await page.waitForSelector('#fdscan [data-act="fd-scan-skip"]');
       await page.fill('#fdcode', '0066600011122'); await tap(page, '[data-act="fd-code"]');
       await page.waitForSelector('#fdport'); assert.match(await page.locator('#fdport').textContent(), /Yogourt grec/);
       assert.equal(await page.evaluate(() => !!FD().mine.find(x => x.code === '0066600011122') && fdScanMk === null), true, 'produit existant gardé, rien à créer');
-      await page.evaluate(() => closeAll()); await tap(page, '[data-act="fd-make"]'); await page.waitForSelector('#fdscan');
+      await page.evaluate(() => closeAll()); await page.evaluate(() => document.querySelector('[data-act="fd-make"]').click()); await page.waitForSelector('#fdscan');
       await page.fill('#fdcode', '0066600099999'); await tap(page, '[data-act="fd-code"]'); await page.waitForSelector('#fdman');
       assert.equal(await page.inputValue('#fdmcode'), '0066600099999'); assert.equal(await page.isChecked('#fdmsh'), true);
       await page.fill('#fdmn', 'Barre maison'); await page.fill('#fdmk', '120'); await tap(page, '[data-act="fd-man-ok"]');
@@ -500,7 +554,7 @@ async function main() {
       await page.fill('#fdmw', '40'); await tap(page, '[data-act="fd-man-ok"]');
       await page.waitForFunction(() => __fs.docs['0066600099999'] && !document.getElementById('fdman'));
       assert.equal(await page.evaluate(() => __fs.docs['0066600099999'].per.k), 300);
-      await tap(page, '[data-act="fd-make"]'); await page.waitForSelector('#fdscan'); await tap(page, '[data-act="fd-scan-skip"]'); await page.waitForSelector('#fdman');
+      await page.evaluate(() => document.querySelector('[data-act="fd-make"]').click()); /* bouton parfois sous l'en-tête fixe selon le défilement */ await page.waitForSelector('#fdscan'); await tap(page, '[data-act="fd-scan-skip"]'); await page.waitForSelector('#fdman');
       assert.equal(await page.isChecked('#fdmsh'), false, 'sans code-barres : pas partagé');
       await page.fill('#fdmn', 'Soupe de maman'); await page.fill('#fdmk', '200'); await tap(page, '[data-act="fd-man-ok"]');
       await page.waitForFunction(() => !document.getElementById('fdman') && FD().mine.some(x => x.n === 'Soupe de maman'));

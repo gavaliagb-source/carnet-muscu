@@ -1,5 +1,12 @@
 # Assistant IA et programmes
 
+## 12.136.0 : coach qui relie l'appli
+- Le coach demande d'abord (`CHOIX: Oui, applique | Non merci`), puis écrit `<<<PLAN` : `TITRE:` + une action par ligne (`douleur`, `gueri`, `remplacer`, `suivi`, `memoire`, `objectif_poids`, `calories`, `seance_legere`, `repos`, `pause`, `profil`, `evenement`). Les autres blocs du message (ETIREMENT, ROUTINE, HORAIRE, CARDIO, MEMOIRE, REPAS) deviennent des cases de la même carte (`coachPlanItems`) ; HORAIRE avec `pause` = horaire temporaire. Ligne illisible = ignorée.
+- `coachPlanDo` écrit dans : `S.settings.hurt`/`hurtD`/`hurtNote`, `S.coachSw`, `S.coachFu`, `S.coachMem` (`u` = date de fin), `S.settings.wGoal`/`obj`, `S.settings.fdGoal`, `S.coachDay`, `S.coachTmp`, `S.settings.eqp`, `S.stretches`, `S.cplans`, `S.schedule` ; ROUTINE ouvre l'aperçu à la fin.
+- Effets : `coachWoAdj` (dans `startWorkout`) remplace les exercices tant que la zone a mal et retire une série si séance allégée ; `weekPlan` lit `coachTmpOn()` en premier ; `coachFuCards` dans `vDay` (Guéri → `coachHeal` : douleur retirée, remplacements et suivis finis, mémoire liée passée).
+- En séance : tuile « Ça fait mal » (`ex-hurt` → `coachHurtOpen`, actions `coach-hz/hlv/hok/hask`) et bouton « Pourquoi ? » dans `.sug2` (`coachWhy`, réponse en flux dans une fenêtre).
+- Toutes les actions du coach commencent par `coach-` (aiguillage d'`onClickAct`).
+
 ## 12.135.0 : IA poussée plus loin
 - Moteur commun (`coach.js`) : une réponse = `{parts, cand, text}` (`gemTxt`) ; `o.onText` = flux (REST `streamGenerateContent?alt=sse` lu par `gemSse`, SDK `generateContentStream`) ; `o.tools` + `o.fns` = appels d'outils (`gemLoop`, 4 tours, parties du modèle renvoyées telles quelles pour les signatures de Gemini 3, réponses en `functionResponse` rôle `user`) ; `o.schema` = format strict (`gemSch` : majuscules pour REST, minuscules pour le SDK). Si un modèle refuse (400), nouvel essai sans schéma ni outils.
 - Coach : outils `COACH_TOOLS` / `cTool` (lecture seule) ; REPAS termine chaque ligne par `| P` (vrai produit) ou `| E` (`fdAiParse` → `r.src`, `est` seulement si E) ; bloc `MEMOIRE` → carte → `S.coachMem` (synchro : `CB_LIST_KEYS`, `CB_AUTO`, `mergeData`) ; ligne `CHOIX: a | b` → boutons (`coachParse().ch`, puces `pick0…`) ; texte en direct dans `#cblive`.
