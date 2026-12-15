@@ -39,3 +39,8 @@
 - Coffres gagnés (séance, record, donjon de la semaine, fête) : à l'ouverture, `CHEST_MATS` = 1, 2, 3 ou 5 de chaque matériau (éclats, bois, herbes) selon la rareté finale ; marqué `c.mats` sur le coffre. Rien pour un coffre acheté (`c.shop`) ni un coffre vidé par le dé (`c.broke`).
 - Barnabé : nouvelle image `shop/barnabe.webp` (portrait, style des héros) ; `shop/marchand.webp` retiré.
 
+
+## Potions et Coffre (12.134.0)
+- Plus de maximum par potion : la place du Coffre décide (piles de 8, `Gear.fits`, voir `heros-progression.md`). Barnabé : achat bloqué si le Coffre est plein (`shopPotionFull` → « Coffre plein »). Parchemin de raid : demande une guilde (achat et utilisation).
+- Potion de coffre ou de salle quand le Coffre est plein : elle attend dans la fenêtre « Coffre plein » (`chest.potionWait`), plus d'Or à la place.
+- Aide du sac de potions : sources à jour (Alambic, Barnabé, salles du défi, coffres, familier).

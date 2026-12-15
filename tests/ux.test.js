@@ -47,41 +47,29 @@ test('Une séance terminée cible seulement la séance planifiée du lendemain',
   assert.equal(call.formeData().r.id, 'pull');
 });
 
-test('Les dix plafonds préservent le surplus existant et le coffre verse la moitié du prix', () => {
+test('12.134.0 : plus de maximum par potion, la place du Coffre décide ; potion de coffre en attente si le Coffre est plein', () => {
   const S = {inv: {scroll: 4, echo: 3}, pots: {luck: 7}};
-  const credits = new Map();
+  let room = false; const taken = [];
+  const Gear = {fits: () => room, take: o => { taken.push(o.key); if (room) { o.add(); return true; } return false; }, fullTxt: () => 'plein'};
   const {call} = load(['invAdd', 'potAdd', 'shopPotionFull', 'grantChestPotion'], {
-    S, POT_MAX: 5, POT: {luck: {}, big: {}, garde: {}},
-    INV: {scroll: {}, oil: {}, echo: {}}, SHOP_P: {scroll: 80, luck: 60, oil: 50},
-    invN: key => S.inv[key] || 0, potN: key => S.pots[key] || 0, pots: () => S.pots,
-    goldAdd: (key, amount) => {
-      if (credits.has(key)) return false;
-      credits.set(key, amount);
-      return true;
-    }
-  }, ['potionMax']);
-  assert.equal(call.shopPotionFull({id: 'scroll', k: 'mo'}), true);
+    S, Gear, POT: {luck: {n: ['Fiole', 'Vial']}, big: {}, garde: {}},
+    INV: {scroll: {n: ['Parchemin', 'Scroll']}, oil: {}, echo: {}}, SHOP_P: {scroll: 80, luck: 60, oil: 50},
+    invN: key => S.inv[key] || 0, potN: key => S.pots[key] || 0, pots: () => S.pots, potName: () => 'Fiole', potSvg: () => '', invImg: () => '', save: () => {}, T: (a) => a,
+    goldAdd: () => true
+  }, ['potionMax', 'potFits']);
+  assert.equal(call.shopPotionFull({id: 'scroll', k: 'mo'}), true, 'Coffre plein : achat bloqué');
   assert.equal(call.shopPotionFull({id: 'pack3', k: 'mo'}), true);
-  assert.equal(call.shopPotionFull({id: 'luck', pot: 'luck', k: 'pot'}), true);
-  const chest = {id: 'set'};
+  room = true;
+  assert.equal(call.shopPotionFull({id: 'luck', pot: 'luck', k: 'pot'}), false, 'de la place : achat permis');
+  for (let i = 0; i < 20; i++) assert.equal(call.potAdd('luck'), true, 'plus de maximum par sorte');
+  assert.equal(S.pots.luck, 27);
+  for (let i = 0; i < 10; i++) assert.equal(call.invAdd('echo'), true);
+  room = false; const chest = {id: 'set'};
   call.grantChestPotion(chest, 'scroll');
-  call.grantChestPotion(chest, 'scroll');
-  call.grantChestPotion(chest, 'luck');
-  assert.equal(credits.size, 2);
-  assert.equal(chest.potionGold.scroll, 40);
-  assert.equal(chest.potionGold.luck, 30);
+  assert.equal(chest.potionWait.scroll, 1, 'potion en attente');
   assert.equal(S.inv.scroll, 4);
-  assert.equal(S.pots.luck, 7);
-  for (const key of ['scroll', 'echo', 'sleeper', 'oil', 'breach', 'horn', 'incense', 'luck', 'big', 'garde']) {
-    const limited = ['scroll', 'echo', 'sleeper'].includes(key) ? 3 : 5;
-    delete S.inv[key];
-    for (let i = 0; i < limited; i++) assert.equal(call.invAdd(key), true);
-    assert.equal(call.invAdd(key), false, key);
-  }
-  for (const id of Object.keys(raidFamiliars.items).filter(id => raidFamiliars.items[id].recipe)) {
-    assert.equal(raidFamiliars.craft(id, 7, {[id]: 5}, 5), null);
-    assert.equal(raidFamiliars.craft(id, 7, {[id]: 4}, 5).vials, 5);
-  }
+  room = true; call.grantChestPotion(chest, 'luck');
+  assert.equal(S.pots.luck, 28); assert.deepEqual(taken, ['p:scroll', 'p:luck']);
 });
 
 test('Les entrées de la cloche routent vers l’objet précis et gardent trente lignes', () => {
@@ -177,7 +165,7 @@ test('La révision de mise à jour est indépendante du numéro affiché et des 
   const {scope} = load([], {}, ['verCmp']);
   assert.equal(release.v, APP_VERSION);
   assert.equal(release.display, APP_DISPLAY_VERSION);
-  assert.equal(APP_DISPLAY_VERSION, 'v12.133-beta');
+  assert.equal(APP_DISPLAY_VERSION, 'v12.134-beta');
   assert.equal(CURRENT_RAID_RULES_VERSION, 'v10_2_beta');
   assert.ok(vm.runInContext("verCmp('10.3.0', '10.2.0') > 0 && verCmp('10.5.0', '10.4.0') > 0", scope));
 });

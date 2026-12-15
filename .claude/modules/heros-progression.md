@@ -81,3 +81,9 @@
 
 ## Images d'équipement (12.108.0)
 - `assets/gear/` (192 px, détourées) : `w_<modèle>.webp` (36 armes, clé de `RuneliftV2.MODELS`), `g_<clé>.webp` (9 armures et 8 anneaux, clé de `GEAR`), `gem_<crit|bleed|burn|vamp>.webp`. `Gear.art(it, sz)` met l'image dans la case de rareté (icône Lucide si le modèle est inconnu) ; `Gear.gemArt(k, sz, r)` pour les Gemmes (Atelier, emplacements d'arme dans `village.js`).
+
+## Coffre à cases (12.134.0, choix du propriétaire)
+- `gear.js` : `STACK` = 8, `Gear.space()` → `{used, cap, free}` ; une case = un objet d'équipement non porté, ou une pile de 8 au plus (une sorte de potion ou d'élixir `p:<sorte>`, une Gemme d'une sorte et d'une rareté `r:<gemme>`). Matériaux, Clés et Or : hors Coffre. Place = 10 × niveau de la Maison (`BEN.house`). Plus de maximum par potion (`potionMax` = Infinity) ni par Gemme (`GEM_MAX` n'est plus lu) ; `V2.addItem` ne vend plus rien.
+- `Gear.fits(clé, n, sorties)` : vrai si l'ajout ne demande pas de nouvelle case, ou s'il reste la place (les unités retirées en même temps, fusion ou Alambic, libèrent leurs cases). Un Coffre déjà trop plein garde tout, mais rien n'y entre (sauf dans une pile commencée).
+- Achats, fabrication, Alambic, Meule, Creuset, Vitrine, Pièce rare, retirer une Gemme sertie ou un objet porté : vérifient `fits` avant de payer, sinon `Gear.fullTxt()`.
+- Butin (`Gear.give`, `Gear.giveGem`, potions des coffres `grantChestPotion`, salles du défi `potDgCheck`, familier `compPot`, Potion de soin rendue en fin de run) : `Gear.take(o)` range tout de suite, sinon l'objet attend (`OFR`, en mémoire) et la fenêtre « Coffre plein » (`#cfofr`, actions `gr-ofsell`, `gr-ofno`) s'ouvre dès qu'aucune autre fenêtre ni le Donjon n'est ouvert : vendre un objet (une pile : sa dernière case) le fait entrer, « Le laisser ici » le perd. `give` rend `{it, wait: 1}` dans ce cas (écran de fin du Donjon, coffre : « Coffre plein »).

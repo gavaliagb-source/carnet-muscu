@@ -366,7 +366,7 @@ const Village = (() => {
   /* ---------- Intérieurs (3.0b) : chaque bâtiment s'ouvre en vue plein écran (interiors.js) ; ses postes affichent les sections ci-dessous ---------- */
   /* Phase 3.5 : la pièce rare de Barnabé (1 objet Rare ou mieux par semaine) */
   function barnabe() {
-    const wk = wkKey(new Date()), o = V2.barnabeItem(wk, heroLv()), sold = S.bshop && S.bshop.w === wk && S.bshop.b, full = V2.itemsOf(S).length >= V2.BAG_MAX, ok = afford(o.price) && !full;
+    const wk = wkKey(new Date()), o = V2.barnabeItem(wk, heroLv()), sold = S.bshop && S.bshop.w === wk && S.bshop.b, full = !roomFor('g') && !!(S.inv && S.inv.equipped && S.inv.equipped[V2.slotOf(o.it)]), ok = afford(o.price) && !full;
     const it = row(gArt(o.it, 44), `${esc(Gear.name(o.it))} ${Gear.tag(o.it)}`, esc([Gear.typeLine(o.it), ...Gear.fxLines(o.it)].join(' · ')), sold ? `<span class="small muted">${T('Acheté', 'Bought')}</span>` : `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-bbuy" ${ok ? '' : 'disabled'}>${costTxt(o.price)}</button>`, true);
     return {rare: sec(T('Pièce rare de la semaine', 'This week’s rare find'), `<p class="small muted vlp0">${T('« Trouvé au bout du monde, garanti Rare ou mieux. Un seul exemplaire, et je repars lundi. »', '“Found at the end of the world, Rare or better guaranteed. Only one, and I leave on Monday.”')}</p>${it}`, 'sparkles')};
   }
@@ -423,7 +423,7 @@ const Village = (() => {
     }).join('');
     const n = V2.itemsOf(S).length;
     return {gear: sec(T('Équipement actif', 'Active gear'), eqRow('weapon', T('Arme', 'Weapon'), 'sword') + eqRow('armor', T('Armure', 'Armour'), 'shield') + eqRow('ring', T('Anneau', 'Ring'), 'ring') + (fam ? row(art('paw'), T(`Familier : ${esc(fam)}`, `Familiar: ${esc(fam)}`), T('Il se choisit au Refuge.', 'Chosen at the Refuge.')) : '')
-      + `<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T(`Tout l’équipement (${n}/${V2.BAG_MAX})`, `All gear (${n}/${V2.BAG_MAX})`)}</button>`, 'user')
+      + `<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${(() => { try { const sp = Gear.space(); return T(`Tout l’équipement · Coffre ${sp.used}/${sp.cap}`, `All gear · Chest ${sp.used}/${sp.cap}`); } catch (e) { return T('Tout l’équipement', 'All gear'); } })()}</button>`, 'user')
       , builds: sec(T('Builds', 'Builds'), `<p class="small muted vlp0">${T('Un build garde ton arme, ton armure, ton anneau et ton familier pour les rééquiper d’un geste.', 'A build keeps your weapon, armour, ring and familiar so you can re-equip them in one tap.')}</p>${slots}`, 'package')
       , storage: Gear.chest()}; /* 12.123.0 : tout l'inventaire en grille (gear.js) */
   }
@@ -445,12 +445,12 @@ const Village = (() => {
     /* Fabrication */
     const [cs, ct] = CRAFTS.find(([sl, t]) => (t || sl) === craftSel) || CRAFTS[0];
     const chips = CRAFTS.map(([sl, t]) => `<button class="${(t || sl) === craftSel ? 'on' : ''}" data-act="vl-csel" data-k="${t || sl}">${ic(craftIc(sl, t), 14)} ${esc(craftName(sl, t))}</button>`).join('');
-    const c0 = V2.craftCost(cs, ct, hl), c1 = V2.craftCost(cs, ct, hl, true), full = V2.itemsOf(S).length >= V2.BAG_MAX;
+    const c0 = V2.craftCost(cs, ct, hl), c1 = V2.craftCost(cs, ct, hl, true), full = !roomFor('g');
     const craft = `<p class="small muted vlp0">${T(`Choisis quoi forger. L’objet a ton niveau (${hl}) comme niveau d’objet ; sa rareté est tirée au hasard.`, `Pick what to forge. The item gets your level (${hl}) as item level; its rarity is random.`)}</p>
       <div class="vlchips">${chips}</div>
       ${cs === 'weapon' ? `<p class="small vlp0">${esc(T(...V2.WTYPE[ct].d))}</p>` : ''}
       <p class="small vlp0">${T('Chances', 'Odds')} : ${odds(V2.craftWeights(S))}</p>
-      ${full ? `<p class="small vlp0" style="color:var(--warm)">${T('Ton sac est plein (60) : vends ou recycle des objets.', 'Your bag is full (60): sell or recycle items.')}</p>` : ''}
+      ${full ? `<p class="small vlp0" style="color:var(--warm)">${esc(fullTxt())}</p>` : ''}
       <button class="btn block${afford(c0) && !full ? ' primary' : ''}" data-act="vl-craft" ${afford(c0) && !full ? '' : 'disabled'}>${ic('hammer', 16)} ${T('Forger', 'Forge')} · ${costTxt(c0)}</button>
       <button class="btn block" style="margin-top:6px" data-act="vl-craft" data-core="1" ${afford(c1) && !full ? '' : 'disabled'}>${ic('diamond', 16)} ${T('Épique ou Légendaire', 'Epic or Legendary')}<span class="vlcl">${costTxt(c1)}</span></button>
       ${(() => { const c2 = V2.legendCost(cs, ct, hl), ok = afford(c2) && !full; return `<button class="btn block" style="margin-top:6px" data-act="vl-craft" data-leg="1" ${ok ? '' : 'disabled'}>${ic('flame', 16)} ${T('Légendaire garanti', 'Guaranteed Legendary')}<span class="vlcl">${costTxt(c2)}</span></button><p class="small muted vlp0" style="margin-top:4px">${T(`Les Essences de boss tombent quand tu bats le Boss d’une run du Donjon (tu en as ${matN('bossEss')}).`, `Boss essences drop when you beat a Dungeon run’s Boss (you have ${matN('bossEss')}).`)}</p>`; })()}`;
@@ -474,7 +474,9 @@ const Village = (() => {
   const recName = id => id === 'force' ? T('Élixir de force', 'Strength elixir') : POT[id] ? potName(id) : T(INV[id].n[0], INV[id].n[1]);
   const recDesc = id => id === 'force' ? T('+15 % de dégâts au raid de guilde pendant 24 h.', '+15% guild raid damage for 24 hours.') : POT[id] ? T(...POT[id].d) : T(INV[id].d[0], INV[id].d[1]);
   const recHave = id => id === 'force' ? +S.forceN || 0 : POT[id] ? potN(id) : invN(id);
-  const recMax = id => id === 'force' ? 5 : potionMax(id);
+  /* 12.134.0 : place du Coffre (cases, piles de 8) au lieu d'un maximum par potion */
+  const roomFor = (key, q = 1, out = []) => { try { return Gear.fits(key, q, out); } catch (e) { return true; } };
+  const fullTxt = () => { try { return Gear.fullTxt(); } catch (e) { return T('Ton Coffre est plein.', 'Your Chest is full.'); } };
   const recArt = (id, sz = 40) => id === 'force' ? forceIc(sz) : POT[id] ? potSvg(id, sz) : invImg(id, sz);
   /* ---------- Alambic (12.126.0) : images du propriétaire (assets/village/alambic/), mots écrits par l'appli. Brasser : herbes + bois ; Fusionner : 2 potions + bois ---------- */
   const AL = {mode: 'brew', brew: '', mix: '', busy: 0};
@@ -487,7 +489,7 @@ const Village = (() => {
   const alCnt = m => { const o = {}; for (const k of m.from || []) o[k] = (o[k] || 0) + 1; return o; };
   /* Une préparation : coût, ouverte, pleine, potions manquantes, possible */
   function alState(m, L) {
-    const cost = V2.recipeCost(m, L), need = alCnt(m), miss = Object.entries(need).filter(([k, n]) => recHave(k) < n).map(([k, n]) => [k, n - recHave(k)]), open = L >= m.lv, full = recHave(m.id) >= recMax(m.id);
+    const cost = V2.recipeCost(m, L), need = alCnt(m), miss = Object.entries(need).filter(([k, n]) => recHave(k) < n).map(([k, n]) => [k, n - recHave(k)]), open = L >= m.lv, full = !roomFor('p:' + m.id, 1, Object.entries(need).map(([k, q]) => ['p:' + k, q]));
     return {cost, miss, open, full, ok: open && !full && !miss.length && afford(cost)};
   }
   function alPick() { const Q = alList(), L = lv('alchemy'); return Q.find(m => m.id === AL[AL.mode]) || Q.find(m => alState(m, L).ok) || Q[0]; }
@@ -501,11 +503,11 @@ const Village = (() => {
       ${isEN() ? '<span class="alt">ALEMBIC</span>' : '<img class="altf" src="assets/village/alambic/alambic_titre.webp" alt="Alambic" draggable="false">'}
       ${slots}${mat(P.w, 'wood')}${lab(P.lw, T('Bois', 'Wood'))}${lab(P.lr, T('Résultat', 'Result'))}<span class="als res" style="${at(P.r)}">${recArt(m.id, 110)}</span><span class="alfire" style="left:${P.f[0]}%;top:${P.f[1]}%"></span></div>`;
     const tab = (k, icn, t) => `<button class="altab${AL.mode === k ? ' on' : ''}" role="tab" aria-selected="${AL.mode === k}" data-act="vl-almode" data-m="${k}">${ic(icn, 16)} ${t}</button>`;
-    const why = !s.open ? T(`S’ouvre avec l’Alchimiste niveau ${m.lv}.`, `Opens with the Alchemist at level ${m.lv}.`) : s.full ? T('Tu en as déjà le maximum.', 'You already have the maximum.') : s.miss.length ? T('Il te manque ', 'You need ') + s.miss.map(([k, n]) => `${n} ${recName(k)}`).join(', ') + T('.', ' more.') : '';
+    const why = !s.open ? T(`S’ouvre avec l’Alchimiste niveau ${m.lv}.`, `Opens with the Alchemist at level ${m.lv}.`) : s.full ? fullTxt() : s.miss.length ? T('Il te manque ', 'You need ') + s.miss.map(([k, n]) => `${n} ${recName(k)}`).join(', ') + T('.', ' more.') : '';
     const btn = `<button class="btn block${s.ok ? ' primary' : ''}" data-act="vl-brew" data-id="${m.id}" ${s.ok ? '' : 'disabled'}>${ic(s.open ? 'flame' : 'lock', 16)} ${mix ? T('Fusionner', 'Fuse') : T('Brasser', 'Brew')} · ${costTxt(c)}</button>`;
     const tiles = alList().map(x => { const z = alState(x, L); return `<button class="alt2${x.id === m.id ? ' on' : ''}${z.open ? '' : ' off'}" data-act="vl-alsel" data-id="${x.id}" aria-pressed="${x.id === m.id}"><span>${recArt(x.id, 44)}${z.open ? `<em>×${recHave(x.id)}</em>` : `<em>${ic('lock', 10)} ${x.lv}</em>`}${z.ok ? '<i class="vlup"></i>' : ''}</span><small>${esc(recName(x.id))}</small></button>`; }).join('');
     return `<div class="alw"><div class="altabs" role="tablist">${tab('brew', 'leaf', T('Distillation', 'Distilling'))}${tab('mix', 'flask', T('Fusion', 'Fusion'))}</div>${box}
-      <div class="alinf"><b>${esc(recName(m.id))} <small class="muted">×${recHave(m.id)}/${recMax(m.id)}</small></b><p class="small">${esc(recDesc(m.id))}</p>${why ? `<p class="small alwhy">${esc(why)}</p>` : ''}${btn}</div><h3 class="vlh3 alh">${mix ? T('Mélanges', 'Mixes') : T('Recettes', 'Recipes')}</h3><div class="alg">${tiles}</div></div>`;
+      <div class="alinf"><b>${esc(recName(m.id))} <small class="muted">×${recHave(m.id)}</small></b><p class="small">${esc(recDesc(m.id))}</p>${why ? `<p class="small alwhy">${esc(why)}</p>` : ''}${btn}</div><h3 class="vlh3 alh">${mix ? T('Mélanges', 'Mixes') : T('Recettes', 'Recipes')}</h3><div class="alg">${tiles}</div></div>`;
   }
   /* Brasse ou fusionne : payé et enregistré tout de suite, puis le feu s'allume et la potion sort */
   function alBrew(id) {
@@ -522,14 +524,11 @@ const Village = (() => {
   function alchemy() { return {recipes: alembic()}; }
 
   /* Atelier des Gemmes : tailler et sertir sur l'arme équipée */
-  /* Effet au Donjon d'une Gemme (puissance de l'Atelier × rareté) */
-  const n1 = v => { const x = Math.round(v * 10) / 10; return (Number.isInteger(x) ? String(x) : x.toFixed(1)).replace('.', isEN() ? '.' : ','); };
-  const runeFxText = (k, p) => ({
-    crit: T(`+${n1(3 * p)} % de critique au Donjon`, `+${n1(3 * p)}% crit in the Dungeon`),
-    bleed: T(`Saignement ${Math.round(4 * p)} sur ton 1er coup de chaque combat du Donjon`, `Bleed ${Math.round(4 * p)} on your 1st hit of each Dungeon fight`),
-    burn: T(`+${n1(4 * p)} % de dégâts au Donjon`, `+${n1(4 * p)}% damage in the Dungeon`),
-    vamp: T(`+${n1(5 * p)} % de PV soignés après chaque victoire au Donjon`, `+${n1(5 * p)}% HP healed after each Dungeon win`)
-  })[k];
+  /* Effet d'une Gemme sertie (12.134.0 : ce que le Donjon applique vraiment) : sa Rune au départ de chaque run (ArenaEngine.GEM_RUNE),
+     plus un bonus chiffré (RUNE_FX × puissance de l'Atelier × rareté, lu par Gear.fxText) */
+  const runeOf = k => { try { const R = ArenaEngine.RUNES[ArenaEngine.GEM_RUNE[k]]; return R ? {n: T(...R.name), d: T(...R.desc)} : null; } catch (e) { return null; } };
+  const runeFxText = (k, p) => { const R = runeOf(k), nb = (() => { try { return Gear.fxText(V2.RUNE_FX[k](p)).join(', '); } catch (e) { return ''; } })();
+    return R ? T(`Rune ${R.n} au départ de chaque run (${R.d.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())})${nb ? ', et ' + nb : ''}.`, `${R.n} Rune at the start of each run (${R.d.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())})${nb ? ', and ' + nb : ''}.`) : nb; };
   /* Gemmes en stock : [{k, r, n}] (Commune d'abord) */
   const gemStock = () => Object.keys(V2.RUNES).flatMap(k => V2.GEM_R.map(r => ({k, r, n: V2.gemCount(S, k, r)}))).filter(x => x.n > 0);
   const gemShort = e => { const g = V2.gemParse(e); return g ? T(...V2.RUNES[g.k].n).replace(/^Gemme (de |d’)?| Gem$/g, '').trim() : '?'; };
@@ -537,22 +536,22 @@ const Village = (() => {
   function runes() {
     const L = lv('runes'), F = V2.fx(S), w = eqCur(), W = eqWeapon(), set = (W && W.runes) || [];
     const slots = W ? V2.gemSlots(S, W) : 0, free = !!w && set.length < slots;
-    const sockets = w ? `<div class="vlsock">${Array.from({length: slots}, (_, i) => { const g = V2.gemParse(set[i]); return g ? `<button class="vlsk on" style="--rc:${Gear.rarCol(g.r)}" data-act="vl-runset" data-i="${i}" aria-label="${T('Retirer', 'Remove')}"><img src="assets/gear/gem_${g.k}.webp" alt="" width="26" height="26" draggable="false"><small>${esc(gemShort(set[i]))}</small></button>` : `<span class="vlsk">${ic('plus', 18)}<small>${T('Libre', 'Empty')}</small></span>`; }).join('')}</div><p class="small muted vlp0">${T(`Puissance ${F.runePow} de l’Atelier. Touche une Gemme sertie pour la retirer : ça coûte de l’Or, et un dé décide si elle casse (sauf avec une Huile de sertissage).`, `Workshop power ${F.runePow}. Tap a set Gem to remove it: it costs Gold, and a die decides whether it breaks (unless you use Setting oil).`)}</p>` : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour y sertir des Gemmes.', 'Equip a weapon (House) to set Gems in it.')}</p>`;
+    const sockets = w ? `<div class="vlsock">${Array.from({length: slots}, (_, i) => { const g = V2.gemParse(set[i]); return g ? `<button class="vlsk on" style="--rc:${Gear.rarCol(g.r)}" data-act="vl-runset" data-i="${i}" aria-label="${T('Retirer', 'Remove')}"><img src="assets/gear/gem_${g.k}.webp" alt="" width="26" height="26" draggable="false"><small>${esc(gemShort(set[i]))}</small></button>` : `<span class="vlsk">${ic('plus', 18)}<small>${T('Libre', 'Empty')}</small></span>`; }).join('')}</div><p class="small muted vlp0">${T(`Puissance ${F.runePow} de l’Atelier. Chaque Gemme sertie donne sa Rune au départ d’une run, à la place d’une Rune à gagner ; deux Gemmes de la même sorte donnent une seule Rune. Touche une Gemme sertie pour la retirer : ça coûte de l’Or, et un dé décide si elle casse (sauf avec une Huile de sertissage).`, `Workshop power ${F.runePow}. Each set Gem gives its Rune at the start of a run, in place of a Rune you would win; two Gems of the same kind give a single Rune. Tap a set Gem to remove it: it costs Gold, and a die decides whether it breaks (unless you use Setting oil).`)}</p>` : `<p class="small muted vlp0">${T('Équipe une arme (Maison) pour y sertir des Gemmes.', 'Equip a weapon (House) to set Gems in it.')}</p>`;
     const stock = gemStock().map(x => row(Gear.gemArt(x.k, 36, x.r), `${esc(T(...V2.RUNES[x.k].n))} ${Gear.gemTag(x.r)} <small class="muted">×${x.n}</small>`, esc(runeFxText(x.k, F.runePow * V2.GEM_M[x.r])),
       free ? `<button class="btn sm primary" data-act="vl-rset" data-k="${V2.gemKey(x.k, x.r)}">${T('Sertir', 'Set')}</button>` : '')).join('') || `<p class="small muted vlp0">${T('Aucune Gemme en stock. Taille-en à la Meule, ou trouve-en au Donjon et au raid.', 'No Gem in stock. Cut some at the Grinding wheel, or find some in the Dungeon and the raid.')}</p>`;
     const cutRows = Object.keys(V2.RUNES).map(k => {
-      const c = V2.runeCost(k, L), c2 = {ore: c.ore * 3, herb: c.herb * 3, gold: c.gold * 3}, n = V2.gemCount(S, k, 0), n2 = V2.gemCount(S, k, 2), ok = afford(c) && n < V2.GEM_MAX, ok2 = L >= V2.GEM_RARE_LV && afford(c2) && n2 < V2.GEM_MAX;
+      const c = V2.runeCost(k, L), c2 = {ore: c.ore * 3, herb: c.herb * 3, gold: c.gold * 3}, n = V2.gemCount(S, k, 0), n2 = V2.gemCount(S, k, 2), ok = afford(c) && roomFor('r:' + k), ok2 = L >= V2.GEM_RARE_LV && afford(c2) && roomFor('r:' + V2.gemKey(k, 2));
       const btn = (key, cc, on, lbl) => `<button class="btn sm${on ? ' primary' : ''}" data-act="vl-rcut" data-k="${key}" ${on ? '' : 'disabled'}>${lbl} · ${costTxt({ore: cc.ore, herb: cc.herb, gold: cc.gold})}</button>`;
       return `<div class="vlrow wrap">${Gear.gemArt(k, 36)}<div class="vlrt"><b>${esc(T(...V2.RUNES[k].n))}</b><small>${esc(runeFxText(k, Math.max(1, F.runePow)))}</small></div><div class="vlcut">${btn(k, c, ok, T('Commune', 'Common'))}${L >= V2.GEM_RARE_LV ? btn(V2.gemKey(k, 2), c2, ok2, T('Rare', 'Rare')) : `<span class="small muted">${ic('lock', 12)} ${T(`Rare : niv. ${V2.GEM_RARE_LV}`, `Rare: lv. ${V2.GEM_RARE_LV}`)}</span>`}</div></div>`;
     }).join('');
     const fuse = L < V2.GEM_FUSE_LV ? `<p class="small muted vlp0">${ic('lock', 12)} ${T(`La fusion s’ouvre au niveau ${V2.GEM_FUSE_LV} de l’Atelier.`, `Fusion opens at Workshop level ${V2.GEM_FUSE_LV}.`)}</p>`
-      : (gemStock().filter(x => V2.nextGem(x.r) != null).map(x => { const c = V2.fuseCost(x.r), nx = V2.nextGem(x.r), on = x.n >= V2.GEM_FUSE_N && afford(c) && V2.gemCount(S, x.k, nx) < V2.GEM_MAX;
+      : (gemStock().filter(x => V2.nextGem(x.r) != null).map(x => { const c = V2.fuseCost(x.r), nx = V2.nextGem(x.r), on = x.n >= V2.GEM_FUSE_N && afford(c) && roomFor('r:' + V2.gemKey(x.k, nx), 1, [['r:' + V2.gemKey(x.k, x.r), V2.GEM_FUSE_N]]);
         return row(Gear.gemArt(x.k, 36, x.r), `${esc(T(...V2.RUNES[x.k].n))} ${Gear.gemTag(x.r)} <small class="muted">×${x.n}</small>`, T(`${V2.GEM_FUSE_N} → 1 ${Gear.gemName(x.k, nx)}`, `${V2.GEM_FUSE_N} → 1 ${Gear.gemName(x.k, nx)}`), `<button class="btn sm${on ? ' primary' : ''}" data-act="vl-fuse" data-k="${V2.gemKey(x.k, x.r)}" ${on ? '' : 'disabled'}>${costTxt({gold: c.gold})}</button>`); }).join('')
         || `<p class="small muted vlp0">${T(`Il faut ${V2.GEM_FUSE_N} Gemmes identiques (même sorte, même rareté).`, `You need ${V2.GEM_FUSE_N} identical Gems (same kind, same rarity).`)}</p>`);
     /* Phase 3.5 : vitrine de la semaine (anneaux + Gemmes) */
-    const wk = wkKey(new Date()), got = S.ashop && S.ashop.w === wk && Array.isArray(S.ashop.b) ? S.ashop.b : [], bagFull = V2.itemsOf(S).length >= V2.BAG_MAX;
+    const wk = wkKey(new Date()), got = S.ashop && S.ashop.w === wk && Array.isArray(S.ashop.b) ? S.ashop.b : [], bagFull = !roomFor('g') && !!(S.inv && S.inv.equipped && S.inv.equipped.ring);
     const shopRows = V2.atelierShop(S, wk, heroLv()).map(o => {
-      const sold = got.includes(o.i), ok = afford(o.price) && (o.kind === 'gem' ? V2.gemCount(S, o.g.k, o.g.r) < V2.GEM_MAX : !bagFull);
+      const sold = got.includes(o.i), ok = afford(o.price) && (o.kind === 'gem' ? roomFor('r:' + V2.gemKey(o.g.k, o.g.r)) : !bagFull);
       const btn = sold ? `<span class="small muted">${T('Acheté', 'Bought')}</span>` : `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-abuy" data-i="${o.i}" ${ok ? '' : 'disabled'}>${costTxt(o.price)}</button>`;
       return o.kind === 'ring' ? row(gArt(o.it, 36), `${esc(Gear.name(o.it))} ${Gear.tag(o.it)}`, esc([Gear.typeLine(o.it), ...Gear.fxLines(o.it)].join(' · ')), btn, true)
         : row(Gear.gemArt(o.g.k, 36, o.g.r), `${esc(T(...V2.RUNES[o.g.k].n))} ${Gear.gemTag(o.g.r)}`, esc(runeFxText(o.g.k, Math.max(1, F.runePow) * V2.GEM_M[o.g.r])), btn);
@@ -702,7 +701,7 @@ const Village = (() => {
       }
       case 'vl-csel': craftSel = k; rePanel('forge'); break;
       case 'vl-craft': {
-        if (!lv('forge') || V2.itemsOf(S).length >= V2.BAG_MAX) break;
+        if (!lv('forge')) break; if (!roomFor('g')) { toast(fullTxt()); break; }
         const [cs, ct] = CRAFTS.find(([sl, t]) => (t || sl) === craftSel) || CRAFTS[0], leg = !!b.dataset.leg, core = leg ? 'legend' : !!b.dataset.core, hl = heroLv(), c = leg ? V2.legendCost(cs, ct, hl) : V2.craftCost(cs, ct, hl, core);
         if (!afford(c)) break;
         pay(c); const it = V2.rollItem(Math.random, {slot: cs, type: ct, il: hl, weights: V2.craftWeights(S, core)}), got = Gear.give(it, ['de la Forge', 'from the Forge']);
@@ -711,7 +710,7 @@ const Village = (() => {
       }
       case 'vl-buy': {
         const wk = wkKey(new Date()), o = V2.forgeItems(S, wk, heroLv()).find(x => x.i === +b.dataset.i);
-        if (!o || V2.itemsOf(S).length >= V2.BAG_MAX) break;
+        if (!o) break; if (!roomFor('g') && I.equipped[V2.slotOf(o.it)]) { toast(fullTxt()); break; }
         if (!(S.fshop && S.fshop.w === wk && Array.isArray(S.fshop.b))) S.fshop = {w: wk, b: []};
         if (S.fshop.b.includes(o.i) || !afford(o.price)) break;
         pay(o.price); S.fshop.b.push(o.i); const got = Gear.give({...o.it, at: Date.now()}, ['de la Forge', 'from the Forge']);
@@ -722,13 +721,13 @@ const Village = (() => {
         const wk = wkKey(new Date()), o = V2.atelierShop(S, wk, heroLv()).find(x => x.i === +b.dataset.i); if (!o) break;
         if (!(S.ashop && S.ashop.w === wk && Array.isArray(S.ashop.b))) S.ashop = {w: wk, b: []};
         if (S.ashop.b.includes(o.i) || !afford(o.price)) break;
-        if (o.kind === 'gem') { const key = 'rune_' + V2.gemKey(o.g.k, o.g.r); if ((+I[key] || 0) >= V2.GEM_MAX) break; pay(o.price); I[key] = (+I[key] || 0) + 1; toast(T(`${Gear.gemName(o.g.k, o.g.r)} achetée`, `${Gear.gemName(o.g.k, o.g.r)} bought`)); }
-        else { if (V2.itemsOf(S).length >= V2.BAG_MAX) break; pay(o.price); const got = Gear.give({...o.it, at: Date.now()}, ['de l’Atelier', 'from the Workshop']); if (got && got.id && !I.equipped.ring) I.equipped.ring = got.id; }
+        if (o.kind === 'gem') { const key = 'rune_' + V2.gemKey(o.g.k, o.g.r); if (!roomFor('r:' + V2.gemKey(o.g.k, o.g.r))) { toast(fullTxt()); break; } pay(o.price); I[key] = (+I[key] || 0) + 1; toast(T(`${Gear.gemName(o.g.k, o.g.r)} achetée`, `${Gear.gemName(o.g.k, o.g.r)} bought`)); }
+        else { if (!roomFor('g') && I.equipped.ring) { toast(fullTxt()); break; } pay(o.price); const got = Gear.give({...o.it, at: Date.now()}, ['de l’Atelier', 'from the Workshop']); if (got && got.id && !I.equipped.ring) I.equipped.ring = got.id; }
         S.ashop.b.push(o.i); try { sfx('orb'); } catch (e) {} RC = {}; refresh('runes'); break;
       }
       case 'vl-bbuy': {
         const wk = wkKey(new Date()), o = V2.barnabeItem(wk, heroLv());
-        if ((S.bshop && S.bshop.w === wk && S.bshop.b) || !afford(o.price) || V2.itemsOf(S).length >= V2.BAG_MAX) break;
+        if ((S.bshop && S.bshop.w === wk && S.bshop.b) || !afford(o.price)) break; if (!roomFor('g') && I.equipped[V2.slotOf(o.it)]) { toast(fullTxt()); break; }
         pay(o.price); S.bshop = {w: wk, b: 1};
         const got = Gear.give({...o.it, at: Date.now()}, ['de Barnabé', 'from Barnabé']), sl = V2.slotOf(o.it); if (got && got.id && !I.equipped[sl]) I.equipped[sl] = got.id;
         try { sfx('orb'); } catch (e) {} RC = {}; refresh('barnabe'); confetti(60); break;
@@ -738,7 +737,7 @@ const Village = (() => {
       case 'vl-alsel': if (AL.busy || !alList().some(x => x.id === id)) break; AL[AL.mode] = id; refresh('alchemy'); break;
       case 'vl-rcut': {
         const g = V2.gemParse(k), L = lv('runes'); if (!g || (g.r && (g.r !== 2 || L < V2.GEM_RARE_LV))) break;
-        const c0 = V2.runeCost(g.k, L), c = g.r ? {ore: c0.ore * 3, herb: c0.herb * 3, gold: c0.gold * 3} : c0, key = 'rune_' + k, n = +I[key] || 0; if (!afford(c) || n >= V2.GEM_MAX) break;
+        const c0 = V2.runeCost(g.k, L), c = g.r ? {ore: c0.ore * 3, herb: c0.herb * 3, gold: c0.gold * 3} : c0, key = 'rune_' + k, n = +I[key] || 0; if (!afford(c)) break; if (!roomFor('r:' + k)) { toast(fullTxt()); break; }
         pay(c); I[key] = n + 1; try { sfx('orb'); } catch (e) {} refresh('runes'); toast(T(`${Gear.gemName(g.k, g.r)} taillée`, `${Gear.gemName(g.k, g.r)} cut`)); break;
       }
       case 'vl-rset': {
@@ -750,7 +749,7 @@ const Village = (() => {
       case 'vl-runset': gemOff(+b.dataset.i); break;
       case 'vl-gemoff': {
         const W = eqWeapon(), i = +b.dataset.i, g = W && Array.isArray(W.runes) ? V2.gemParse(W.runes[i]) : null; if (!g) break;
-        const L = lv('runes'), c = V2.gemRemoveCost(g.r), oil = b.dataset.m === 'oil'; if (goldN() < c.gold || (oil && !(+I.soil > 0))) break;
+        const L = lv('runes'), c = V2.gemRemoveCost(g.r), oil = b.dataset.m === 'oil'; if (goldN() < c.gold || (oil && !(+I.soil > 0))) break; if (!roomFor('r:' + W.runes[i], 1, oil ? [['p:soil', 1]] : [])) { toast(fullTxt()); break; }
         const key = 'rune_' + W.runes[i], back = () => { I[key] = (+I[key] || 0) + 1; };
         pay(c); W.runes.splice(i, 1);
         if (oil) { I.soil = +I.soil - 1; back(); try { sfx('bless'); } catch (e) {} refresh('runes'); closeAll(); toast(T(`${Gear.gemName(g.k, g.r)} retirée sans risque`, `${Gear.gemName(g.k, g.r)} removed safely`)); break; }
@@ -775,7 +774,7 @@ const Village = (() => {
       }
       case 'vl-fuse': {
         const g = V2.gemParse(k), L = lv('runes'), nx = g ? V2.nextGem(g.r) : null; if (!g || nx == null || L < V2.GEM_FUSE_LV) break;
-        const c = V2.fuseCost(g.r), key = 'rune_' + k, key2 = 'rune_' + V2.gemKey(g.k, nx); if (!afford(c) || (+I[key] || 0) < V2.GEM_FUSE_N || (+I[key2] || 0) >= V2.GEM_MAX) break;
+        const c = V2.fuseCost(g.r), key = 'rune_' + k, key2 = 'rune_' + V2.gemKey(g.k, nx); if (!afford(c) || (+I[key] || 0) < V2.GEM_FUSE_N) break; if (!roomFor('r:' + V2.gemKey(g.k, nx), 1, [['r:' + k, V2.GEM_FUSE_N]])) { toast(fullTxt()); break; }
         pay(c); I[key] = +I[key] - V2.GEM_FUSE_N; I[key2] = (+I[key2] || 0) + 1; try { sfx('orb'); } catch (e) {} confetti(40); refresh('runes'); toast(T(`Fusion : ${Gear.gemName(g.k, nx)}`, `Fusion: ${Gear.gemName(g.k, nx)}`)); break;
       }
       case 'vl-purify': {

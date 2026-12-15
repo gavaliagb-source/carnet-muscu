@@ -314,7 +314,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.locator('#gearit [data-act="gr-on"]').click();
     assert.equal(await page.evaluate(() => S.inv.equipped.weapon), other);
     assert.equal(await page.locator('#gearit').count(), 0, 'la fiche se ferme, l’écran Équipement reste');
-    assert.match(await page.locator('#gear').textContent(), /Porté.*Sac \(\d+\/60\)/s);
+    assert.match(await page.locator('#gear').textContent(), /Porté.*Coffre \(\d+\/\d+ cases\)/s);
     assert.match(await page.locator('#gear .grload').textContent(), /Charge : (Léger|Équilibré|Lourd|Surchargé)\d+ \/ \d+ \(\d+ %\)/);
     /* Fiche du Donjon : l'arme de butin équipée donne sa compétence et ses effets ; butin de fin de run */
     const dj = await page.evaluate(() => { const id = Object.keys(S.inv.weapons).find(k => S.inv.weapons[k].t); S.inv.weapons[id] = {...S.inv.weapons[id], t: 'staff', s: 0, r: 3, il: 20, lv: 0}; S.inv.equipped.weapon = id; const p = RogueUI._sheet(), g = ArenaEngine.gearFx({weapon: {t: 'staff', r: 3, gems: []}}, 0); return [g.face && g.face.k, p.baseDmg >= 20]; }); /* 12.102.0 : au Donjon (Arène), le Bâton donne une face Poison */

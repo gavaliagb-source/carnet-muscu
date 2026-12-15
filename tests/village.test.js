@@ -126,7 +126,8 @@ test('Refuge et bénédictions augmentent les récompenses d’activité', () =>
 });
 
 test('recettes et bénédictions débloquées par niveau', () => {
-  assert.deepEqual([...new Set(V2.RECIPES.map(r => r.lv))].sort(), [1, 2, 3, 4, 5]);
+  assert.deepEqual([...new Set([...V2.RECIPES, ...V2.MIXES].map(r => r.lv))].sort(), [1, 2, 3, 4, 5]);
+  assert.ok(!V2.RECIPES.some(r => r.id === 'big'), '12.134.0 : le Grand élixir se fait seulement par fusion de 2 Fioles');
   assert.deepEqual(V2.recipeCost(V2.RECIPES[0], 5), {herb: 4, wood: 2});
   /* 12.126.0 : plus d'Or à l'Alambic, recettes de l'ancien raid retirées, fusions à 2 potions */
   for (const r of [...V2.RECIPES, ...V2.MIXES]) { const c = V2.recipeCost(r, 1); assert.ok(!('gold' in c) && c.wood > 0, r.id); }

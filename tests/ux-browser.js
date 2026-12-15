@@ -62,9 +62,10 @@ async function main() {
     await page.locator('#chesto .chbox').click();
     assert.equal(await dismiss.isVisible(), false);
     assert.equal(await dismiss.isDisabled(), true);
-    await page.getByText('Stock max', {exact: false}).first().waitFor();
+    await page.getByText('Fiole de chance', {exact: false}).first().waitFor();
+    /* 12.134.0 : plus de maximum par potion : le Coffre a de la place (piles de 8), tout est rangé, rien n'est changé en Or */
     const overflow = await page.evaluate(() => ({gold: goldN(), scroll: invN('scroll'), luck: potN('luck')}));
-    assert.deepEqual(overflow, {gold: goldBefore + 70, scroll: 4, luck: 7});
+    assert.deepEqual(overflow, {gold: goldBefore, scroll: 5, luck: 8});
     await page.locator('#chesto [data-act="chest-close"]').click();
     await page.evaluate(() => chestOpen('second'));
     await page.locator('#chesto [data-dice]').click();
@@ -78,7 +79,7 @@ async function main() {
     const items0 = await page.evaluate(() => RuneliftV2.itemsOf(S).length);
     await page.evaluate(() => chestOpen('gear'));
     await page.locator('#chesto .chbox').click();
-    await page.getByText('Rangé dans ton équipement').waitFor();
+    await page.getByText('Rangé dans ton Coffre').waitFor();
     assert.equal(await page.evaluate(() => RuneliftV2.itemsOf(S).length), items0 + 1);
     assert.ok(await page.evaluate(() => !!S.chests.find(c => c.id === 'gear').gear));
 
@@ -87,8 +88,8 @@ async function main() {
       modal(potBag(true), {id: 'potm'});
     });
     const bag = page.locator('#potm');
-    assert.match(await bag.locator('.potrow').filter({hasText: 'Parchemin de raid'}).textContent(), /×4\/3/);
-    assert.match(await bag.locator('.potrow').filter({hasText: 'Fiole de chance'}).textContent(), /×7\/5/);
+    assert.match(await bag.locator('.potrow').filter({hasText: 'Parchemin de raid'}).textContent(), /×5(?!\d)/); /* 12.134.0 : plus de maximum affiché */
+    assert.match(await bag.locator('.potrow').filter({hasText: 'Fiole de chance'}).textContent(), /×8(?!\d)/);
     /* 5.2 : plus de consommables de raid (ni recette, ni sac, ni marchand) */
     assert.equal(await bag.locator('[data-act="pot-fuse"][data-id="oil"]').count(), 0);
     await page.evaluate(() => { closeAll(); shopOpen(); });
@@ -99,7 +100,7 @@ async function main() {
     assert.equal(await oil.locator('.shlore').evaluate(el => getComputedStyle(el).fontStyle), 'italic');
     assert.ok(await oil.locator('.sheffect').textContent());
     assert.equal(await oil.locator('[data-act="shop-ask"]').isDisabled(), true);
-    assert.match(await oil.locator('[data-act="shop-ask"]').textContent(), /Stock max/);
+    assert.match(await oil.locator('[data-act="shop-ask"]').textContent(), /Raid requis/, '12.134.0 : le Parchemin demande une guilde');
     const luck = shop.locator('.shit').filter({has: page.locator('[data-act="shop-ask"][data-id="luck"]')});
     assert.equal(await luck.locator('.ibtn').count(), 0);
     await page.evaluate(() => {

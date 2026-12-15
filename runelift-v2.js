@@ -274,13 +274,13 @@
   };
   /* Textes des bénéfices par niveau [fr, en] */
   const BEN = {
-    house: [null, ['Stockage, équipement et 1 emplacement de build', 'Storage, gear and 1 build slot'], ['2 emplacements de build', '2 build slots'], ['3 emplacements de build', '3 build slots'], ['4 emplacements de build', '4 build slots'], ['5 emplacements de build', '5 build slots']],
-    forge: [null, ['Fabrication d’objets, améliorations jusqu’à +4, boutique de 2 objets', 'Item crafting, upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des matériaux), meilleures raretés', 'Upgrades up to +6, recycling (50% of materials), better rarities'], ['Améliorations jusqu’à +8, boutique de 3 objets, meilleures raretés', 'Upgrades up to +8, 3-item shop, better rarities'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets, meilleures raretés', 'Upgrades up to +10, 75% recycling, 4-item shop, better rarities'], ['Améliorations 20 % moins chères, meilleures raretés', 'Upgrades 20% cheaper, better rarities']],
-    alchemy: [null, ['Potion de soin, Fiole de chance, 1re fusion', 'Healing potion, Luck vial, 1st fusion'], ['Encens de la forge, Huile de sertissage, fusion Grande potion de soin', 'Forge incense, Setting oil, Great healing potion fusion'], ['Grand élixir de chance, fusion Élixir du gardien', 'Great luck elixir, Guardian elixir fusion'], ['Élixir de force, fusion Encens royal', 'Strength elixir, Royal incense fusion'], ['Potion d’écho, tout l’Alambic 20 % moins cher', 'Echo potion, 20% cheaper Alembic']],
+    house: [null, ['Coffre de 10 cases, équipement et 1 emplacement de build', '10-slot Chest, gear and 1 build slot'], ['Coffre de 20 cases, 2 emplacements de build', '20-slot Chest, 2 build slots'], ['Coffre de 30 cases, 3 emplacements de build', '30-slot Chest, 3 build slots'], ['Coffre de 40 cases, 4 emplacements de build', '40-slot Chest, 4 build slots'], ['Coffre de 50 cases, 5 emplacements de build', '50-slot Chest, 5 build slots']], /* 12.134.0 : place du Coffre = 10 × niveau (gear.js) */
+    forge: [null, ['Fabrication d’objets, améliorations jusqu’à +4, boutique de 2 objets', 'Item crafting, upgrades up to +4, 2-item shop'], ['Améliorations jusqu’à +6, recyclage (50 % des matériaux), boutique de 3 objets, meilleures raretés', 'Upgrades up to +6, recycling (50% of materials), 3-item shop, better rarities'], ['Améliorations jusqu’à +8, meilleures raretés', 'Upgrades up to +8, better rarities'], ['Améliorations jusqu’à +10, recyclage à 75 %, boutique de 4 objets, meilleures raretés', 'Upgrades up to +10, 75% recycling, 4-item shop, better rarities'], ['Améliorations 20 % moins chères, meilleures raretés', 'Upgrades 20% cheaper, better rarities']],
+    alchemy: [null, ['Potion de soin, Fiole de chance, 1re fusion', 'Healing potion, Luck vial, 1st fusion'], ['Encens de la forge, Huile de sertissage, fusion Grande potion de soin', 'Forge incense, Setting oil, Great healing potion fusion'], ['Fusion Élixir du gardien', 'Guardian elixir fusion'], ['Élixir de force, fusion Encens royal', 'Strength elixir, Royal incense fusion'], ['Potion d’écho, tout l’Alambic 20 % moins cher', 'Echo potion, 20% cheaper Alembic']],
     runes: [null, ['1 Gemme sertie sur ton arme, Gemmes de puissance I', '1 Gem set in your weapon, power I Gems'], ['Gemmes moins chères à tailler', 'Gems cheaper to cut'], ['Jusqu’à 2 Gemmes (selon les emplacements de ton arme), puissance II, Gemmes Rares, un retrait raté se relance', 'Up to 2 Gems (depending on your weapon’s slots), power II, Rare Gems, a failed removal is rerolled'], ['Gemmes moins chères à tailler, fusion de 3 Gemmes', 'Gems cheaper to cut, fusing 3 Gems'], ['Jusqu’à 3 Gemmes (selon les emplacements de ton arme), puissance III, retrait plus sûr', 'Up to 3 Gems (depending on your weapon’s slots), power III, safer removal']],
     sanctuary: [null, ['Pierres d’âme, Bénédiction de la Forge, purification des objets Maudits', 'Soul stones, Forge blessing, purifying Cursed items'], ['Bénédiction de la Sève, rituel des malédictions', 'Sap blessing, curse ritual'], ['Bénédiction du Lien', 'Bond blessing'], ['Bénédiction de la Garde', 'Guard blessing'], ['Bénédiction de Fortune', 'Fortune blessing']],
     refuge: [null, ['Tes familiers et leur progression', 'Your familiars and their progress'], ['+10 % d’XP de familier', '+10% familiar XP'], ['+20 % d’XP de familier', '+20% familiar XP'], ['+30 % d’XP de familier', '+30% familiar XP'], ['+40 % d’XP de familier', '+40% familiar XP']],
-    monument: [null, ['Ta guilde et son raid', 'Your guild and its raid'], ['Statut de guilde détaillé', 'Detailed guild status'], ['+1 Cœur de raid par raid vaincu', '+1 Raid core per raid won'], ['Rappel du raid sur la carte', 'Raid reminder on the map'], ['+2 Cœurs de raid par raid vaincu', '+2 Raid cores per raid won']]
+    monument: [null, ['Ta guilde et son raid', 'Your guild and its raid'], ['+1 Cœur de raid par raid vaincu', '+1 Raid core per raid won'], ['Le Monument de ta guilde monte (moyenne des membres)', 'Your guild’s Monument rises (members’ average)'], ['+2 Cœurs de raid par raid vaincu', '+2 Raid cores per raid won'], ['Le Monument de ta guilde au plus haut', 'Your guild’s Monument at its highest']] /* 12.134.0 : textes alignés sur CORE_BONUS (niv. 2 et 4) */
   };
 
   /* ----- Équipement : armures (PV max au Donjon) et anneaux (critique ou Or de fin de run) ----- */
@@ -360,7 +360,7 @@
     forge: {lv: 1, n: ['Bénédiction de la Forge', 'Forge blessing'], d: ['+50 % d’éclats de forge gagnés par tes activités', '+50% forge shards from your activities'], gold: 60, herb: 8},
     seve: {lv: 2, n: ['Bénédiction de la Sève', 'Sap blessing'], d: ['+50 % de bois et d’herbes gagnés par tes activités', '+50% wood and herbs from your activities'], gold: 80, herb: 10},
     lien: {lv: 3, n: ['Bénédiction du Lien', 'Bond blessing'], d: ['+50 % d’XP de familier', '+50% familiar XP'], gold: 100, herb: 14},
-    garde: {lv: 4, n: ['Bénédiction de la Garde', 'Guard blessing'], d: ['+10 % de PV max au Donjon', '+10% max HP in the Dungeon'], gold: 150, herb: 20},
+    garde: {lv: 4, n: ['Bénédiction de la Garde', 'Guard blessing'], d: ['+10 % de PV max au Donjon et au raid', '+10% max HP in the Dungeon and the raid'], gold: 150, herb: 20},
     fortune: {lv: 5, n: ['Bénédiction de Fortune', 'Fortune blessing'], d: ['+25 % d’Or en fin de run du Donjon', '+25% Gold at the end of a Dungeon run'], gold: 200, herb: 30}
   };
   const BLESS_MS = 24 * 3600e3;
@@ -487,8 +487,8 @@
   const ENCH_K = Object.keys(ENCH);
   /* Effets uniques des Légendaires (un tiré au hasard) */
   const LEGEND = {
-    elan: {n: ['Élan', 'Momentum'], fx: {roll1: 1, dmg: .05}}, vivacite: {n: ['Vivacité', 'Quickness'], fx: {roll1: 1}},
-    rempart: {n: ['Rempart', 'Bulwark'], fx: {shield0: .1}}, execution: {n: ['Exécution', 'Execution'], fx: {first: 1, crit: .03}},
+    elan: {n: ['Fougue', 'Verve'], fx: {roll1: 1, dmg: .05}}, vivacite: {n: ['Vivacité', 'Quickness'], fx: {roll1: 1}},
+    rempart: {n: ['Égide', 'Aegis'], fx: {shield0: .1}}, execution: {n: ['Coup de grâce', 'Coup de grâce'], fx: {first: 1, crit: .03}},
     hate: {n: ['Hâte', 'Haste'], fx: {cdm: 1}}, saignee: {n: ['Saignée', 'Bloodletting'], fx: {bleed: 6}}
   };
   const LEGEND_K = Object.keys(LEGEND);
@@ -547,7 +547,7 @@
     fureur: {n: ['Fureur', 'Fury'], c: '#f87171', nodes: [
       ['fu1', ['Coups lourds', 'Heavy blows'], {dmg: .04}], ['fu2', ['Brèche', 'Breach'], {brk: .08}], ['fu3', ['Œil du boucher', 'Butcher’s eye'], {crit: .03}],
       ['fu4', ['Premier sang', 'First blood'], {first: 1}], ['fu5', ['Carnage', 'Carnage'], {dmg: .07}]]},
-    rempart: {n: ['Rempart', 'Bulwark'], c: '#4ade80', nodes: [
+    rempart: {n: ['Forteresse', 'Fortress'], c: '#4ade80', nodes: [
       ['re1', ['Peau dure', 'Tough skin'], {hp: .05}], ['re2', ['Parade ferme', 'Firm parry'], {parry: .15}], ['re3', ['Garde levée', 'Raised guard'], {shield0: .05}],
       ['re4', ['Second souffle', 'Second wind'], {heal: .04}], ['re5', ['Colosse', 'Colossus'], {hp: .08}]]},
     ombre: {n: ['Ombre', 'Shadow'], c: '#60a5fa', nodes: [
@@ -737,11 +737,10 @@
     return out;
   }
   const bagOf = slot => slot === 'weapon' ? 'weapons' : slot === 'armor' ? 'armors' : 'rings';
-  /* Ajoute un objet ; sac plein (60) : vendu tout de suite, rend {id} ou {sold} */
+  /* Ajoute un objet, rend {id}. 12.134.0 : la place est gérée par le Coffre (gear.js : cases, fenêtre « Coffre plein ») */
   function addItem(s, it, id) {
     const I = s.inv = obj(s.inv) ? s.inv : {}, sl = slotOf(it);
     if (!sl) return null;
-    if (itemsOf(s).length >= BAG_MAX) return {sold: sellValue(it)};
     const B = I[bagOf(sl)] = obj(I[bagOf(sl)]) ? I[bagOf(sl)] : {};
     B[id] = it; return {id};
   }
@@ -819,7 +818,7 @@
   const RECIPES = [
     {id: 'dsoin', lv: 1, herb: 5, wood: 3}, {id: 'luck', lv: 1, herb: 6, wood: 4},
     {id: 'incense', lv: 2, herb: 10, wood: 6}, {id: 'soil', lv: 2, herb: 14, wood: 9},
-    {id: 'big', lv: 3, herb: 18, wood: 12}, {id: 'force', lv: 4, herb: 24, wood: 16}, {id: 'echo', lv: 5, herb: 26, wood: 18}
+    {id: 'force', lv: 4, herb: 24, wood: 16}, {id: 'echo', lv: 5, herb: 26, wood: 18}
   ];
   /* Fusions : 2 potions + du bois. Le résultat vaut environ le triple d'une seule potion (choix du propriétaire), donc plus que les deux bues séparément */
   const MIXES = [

@@ -76,7 +76,7 @@ test('tirage d’un objet : emplacement, type imposé, niveau d’objet, rareté
   for (let i = 0; i < 50; i++) { const il = V2.dropIl(rng, 20); assert.ok(il >= 18 && il <= 22); }
 });
 
-test('sac : ajout, plein à 60 (vendu tout de suite), retrait interdit pour un objet porté, builds nettoyés', () => {
+test('sac : ajout sans limite (la place est au Coffre), retrait interdit pour un objet porté, builds nettoyés', () => {
   const s = {inv: {weapons: {squat: {lv: 2}}, armors: {}, rings: {}, equipped: {weapon: 'a', armor: '', ring: ''}, presets: {p1: {w: 'b', a: '', r: ''}}}};
   assert.deepEqual(V2.addItem(s, {t: 'bow', s: 0, r: 1, il: 5, lv: 0}, 'a'), {id: 'a'});
   assert.deepEqual(V2.addItem(s, {k: 'cuir', r: 0, il: 5, lv: 0}, 'b'), {id: 'b'});
@@ -86,9 +86,8 @@ test('sac : ajout, plein à 60 (vendu tout de suite), retrait interdit pour un o
   assert.equal(V2.removeItem(s, 'b'), true);
   assert.equal(s.inv.presets.p1.w, '', 'build nettoyé');
   for (let i = 0; i < 70; i++) V2.addItem(s, {k: 'cuir', r: 0, il: 1, lv: 0}, 'x' + i);
-  assert.equal(V2.itemsOf(s).length, V2.BAG_MAX);
-  const r = V2.addItem(s, {k: 'cuir', r: 4, il: 30, lv: 0}, 'z');
-  assert.ok(r.sold > 0 && !s.inv.armors.z);
+  assert.equal(V2.itemsOf(s).length, 71, '12.134.0 : addItem ne vend plus rien, la place est gérée par le Coffre (gear.js)');
+  assert.deepEqual(V2.addItem(s, {k: 'cuir', r: 4, il: 30, lv: 0}, 'z'), {id: 'z'});
 });
 
 test('revente, recyclage par type et fabrication', () => {

@@ -104,3 +104,6 @@ Décidé avec le propriétaire le 2026-12-14 : « la Gemme devrait être juste u
 
 ## 12.108.0 : 43 ennemis
 - 16 ennemis ajoutés à la demande du propriétaire (images faites par lui) : Catacombes `rat`, `garde_os`, `nuee`, Élite `fossoyeur` (Poison, vol de vie) ; Givre `harpie`, `esprit_glace`, `yeti`, Élite `sorciere` (glace, dés pétrifiés) ; Forge `diablotin`, `molosse`, `automate`, Élite `chaines` (gros coups préparés, Garde) ; Néant `oeil`, `ombre`, `creux`, Élite `oracle` (frappe les deux alliés, se soigne). Même vie et mêmes dégâts que les ennemis de leur rang. Un nouvel ennemi = une entrée dans `FOES`, `FOE_INFO` (nom, image `<art>.webp` détourée, 512 px, dans `assets/dungeon/`) et `BIOMES`.
+
+## Potion de soin rendue (12.134.0)
+- `payRun` : une Potion de soin (`run.potion` 1 ou 2) prise au départ et jamais bue revient dans le Coffre (`Gear.take`, `run.paid.back`, ligne dans les récompenses). Le hall dit « rendue si elle ne sert pas » et compte les Clés de toutes les activités.
