@@ -43,9 +43,9 @@ Activation : `assets/village/interiors/manifest.json` (lu au démarrage par `int
 
 Laisser de la place libre autour de chaque poste (le repère, une étiquette, s'y pose) et garder le bas de la scène calme : le tiroir du bas s'ouvre par-dessus.
 
-## Sous-sol de la Maison (12.138.0, images promises par le propriétaire)
-- Scène du sous-sol : `assets/village/interiors/cellar.webp` (1920 × 1080), entrée `cellar` du manifeste avec les zones `c1`, `c2`, `c3`, `c4` (les 4 coffres) et `trap` (l'escalier ou la trappe pour remonter). Sans image : bannière et tuiles.
-- Maison avec une trappe au sol : nouvelle image sous un autre nom (le cache garde l'ancienne), puis zone et repère `cellar` du manifeste `house` à recaler (aujourd'hui posés sur le plancher, en bas au centre-droit, `[57, 84, 16, 13]`).
+## Sous-sol de la Maison (12.138.0, images du propriétaire en place depuis 12.143.0)
+- Scène du sous-sol : `assets/village/interiors/cellar.webp` (1920 × 1080), entrée `cellar` du manifeste : zones `c1` à `c4` (les 4 coffres, de gauche à droite) et `trap` (l'escalier pour remonter, à gauche). Sans image : bannière et tuiles.
+- Maison : `assets/village/interiors/house_stairs.webp` (remplace `house_trap.webp`) : arche du sous-sol dans le mur du fond (zone `cellar`), le lutrin a disparu : le Grimoire du héros (`journal`) est le livre ouvert sur la table, la Table des talents (`skills`) le reste de la table. La trappe du grenier secret est toujours au plafond (zone `attic` inchangée).
 
 ## À venir sur la carte du Village
 - Habitants qu'on touche (forgeronne, alchimiste, Barnabé…) : `npc/<bâtiment>.webp`, 768 × 1152, en pied, transparent.

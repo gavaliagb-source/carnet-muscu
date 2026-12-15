@@ -159,7 +159,7 @@ const Interiors = (() => {
   const AT = () => (S.attic = S.attic && typeof S.attic === 'object' ? S.attic : {});
   const atticFound = () => !!AT().found;
   const lutinOwned = () => { try { return !!compSt().own.lutin; } catch (e) { return false; } };
-  const posts = id => (POSTS[id] || []).map(([k, icon, n, d, need, fn]) => ({k, icon, n, d: id === 'cellar' && /^c\d$/.test(k) ? celDesc(+k[1] - 1) : d, need, fn})).filter(p => !(id === 'house' && p.k === 'attic' && !atticFound()));
+  const posts = id => (POSTS[id] || []).map(([k, icon, n, d, need, fn]) => ({k, icon, n: id === 'cellar' && /^c\d$/.test(k) ? celLab(+k[1] - 1) : n, d: id === 'cellar' && /^c\d$/.test(k) ? celDesc(+k[1] - 1) : d, need, fn})).filter(p => !(id === 'house' && p.k === 'attic' && !atticFound()));
   /* Trappe : 3 touches de suite (moins de 4 s entre deux) ; 1 : grincement, 2 : la lumière vacille, 3 : elle s'ouvre et on monte */
   let trapN = 0, trapT = 0;
   function trapTap(el) {
@@ -195,6 +195,7 @@ const Interiors = (() => {
   }
   /* ---------- Sous-sol (12.138.0) : fiche d'un coffre (niveau, cases, prochain pas, coût), achat et amélioration ---------- */
   const celName = i => T(`Coffre ${i + 1}`, `Chest ${i + 1}`);
+  const celLab = i => { const lv = V2.cellarOf(S)[i]; return lv ? [`Coffre ${i + 1} · niv. ${lv}`, `Chest ${i + 1} · lv. ${lv}`] : [`Coffre ${i + 1} · à acheter`, `Chest ${i + 1} · to buy`]; }; /* 12.143.0 : l'état du coffre sur son repère */
   const celDesc = i => { const lv = V2.cellarOf(S)[i], c = V2.CELLAR.cost[1]; return lv ? [`Niveau ${lv} · ${V2.cellarCase(lv)} cases`, `Level ${lv} · ${V2.cellarCase(lv)} slots`] : [`À acheter : ${c.gold} Or et ${c.wood} bois`, `To buy: ${c.gold} Gold and ${c.wood} wood`]; };
   const celSub = () => { const n = V2.cellarOf(S).filter(Boolean).length; return T(`${n}/4 coffres · +${V2.cellarSlots(S)} cases dans ton Coffre`, `${n}/4 chests · +${V2.cellarSlots(S)} slots in your Chest`); };
   function celSheet(i) {

@@ -20,7 +20,7 @@ async function main() {
     await page.waitForFunction(() => typeof Interiors === 'object' && typeof Village === 'object' && typeof render === 'function');
     await page.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); S.comp = {rz: 1, own: {panda: {h: 30}}, act: 'panda'}; S.village = {...(S.village || {}), house: 1}; delete S.attic; save(); setRoot('village'); render(); Village.open('house'); });
     await page.waitForSelector('#app .intw[data-b="house"] .inpan img');
-    assert.match(await page.evaluate(() => document.querySelector('#app .intw[data-b="house"] .inpan > img').getAttribute('src')), /house_trap\.webp/);
+    assert.match(await page.evaluate(() => document.querySelector('#app .intw[data-b="house"] .inpan > img').getAttribute('src')), /house_stairs\.webp/); /* 12.143.0 : Maison avec l'escalier du sous-sol */
     /* caché : pas de repère, seulement une zone sur la trappe */
     assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#app .inpin[data-k="attic"]').length, document.querySelectorAll('#app [data-act="in-trap"]').length]), [0, 1]);
     const trap = () => page.evaluate(() => document.querySelector('#app [data-act="in-trap"]').click());
