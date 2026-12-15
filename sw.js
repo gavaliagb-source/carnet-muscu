@@ -1,8 +1,8 @@
 const CACHE = 'carnet-muscu-v14'; /* 12.127.0 : nouveau nom = anciennes images (renommées ou retirées) effacées une fois */
-const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './exos.js', './runelift-config.js', './runelift-v2.js', './village.js', './gear.js', './interiors.js', './grimoire.js', './guild.js', './i18n-en.js', './food.js', './coach.js', './raid-talents.js', './raid-familiars.js', './raid-dice.js', './rogue-sfx.js', './rogue-music.js', './rogue-ui.js', './arena-engine.js', './arena-ui.js', './icon-192.png', './icon-512.png']; /* 10.5.26 : les consignes (une seule langue) et l'historique des nouveautés se chargent après l'ouverture, puis restent hors ligne */
+const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './exos.js', './runelift-config.js', './runelift-v2.js', './village.js', './gear.js', './interiors.js', './grimoire.js', './guild.js', './i18n-en.js', './food.js', './coach.js', './stats.js', './raid-talents.js', './raid-familiars.js', './raid-dice.js', './rogue-sfx.js', './rogue-music.js', './rogue-ui.js', './arena-engine.js', './arena-ui.js', './icon-192.png', './icon-512.png']; /* 10.5.26 : les consignes (une seule langue) et l'historique des nouveautés se chargent après l'ouverture, puis restent hors ligne */
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(path => new Request(path, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'carnet-remind' && k !== 'carnet-img').map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'carnet-remind' && k !== 'carnet-img' && k !== 'carnet-med').map(k => caches.delete(k))))
     .then(() => caches.open('carnet-img')).then(c => c.keys().then(rs => Promise.all(rs.map(rq => c.match(rq).then(r => { if (r && r.type === 'opaque') return c.delete(rq); }))))).catch(() => {})); /* 12.127.0 : anciennes réponses opaques retirées */
   self.clients.claim();
 });
@@ -21,7 +21,20 @@ self.addEventListener('fetch', e => {
     e.waitUntil(net.catch(() => {}));
     return;
   }
-  /* Musique du Donjon : le navigateur la lit par morceaux (requêtes partielles), on ne s'en mêle pas et on ne la met pas dans le cache de l'appli */
+  /* 12.128.0 : méditation hors ligne. Réseau d'abord ; une réponse complète est gardée dans « carnet-med » : toutes les petites voix guidées,
+     et seulement la dernière ambiance écoutée (~4 Mo). Sans réseau : la copie gardée, même pour une lecture par morceaux. */
+  if (u.origin === location.origin && /\/assets\/meditation\/.+\.mp3$/i.test(u.pathname)) {
+    const amb = /\/ambiances\//.test(u.pathname), key = u.origin + u.pathname;
+    e.respondWith(fetch(e.request).then(r => {
+      if (r.status === 200 && !e.request.headers.has('range')) {
+        const copy = r.clone();
+        e.waitUntil(caches.open('carnet-med').then(c => c.put(key, copy).then(() => amb ? c.keys().then(ks => Promise.all(ks.filter(q => /\/ambiances\//.test(q.url) && q.url !== key).map(q => c.delete(q)))) : 0)).catch(() => {}));
+      }
+      return r;
+    }).catch(() => caches.open('carnet-med').then(c => c.match(key)).then(hit => hit || Response.error())));
+    return;
+  }
+  /* Musique du Donjon et du Village : le navigateur la lit par morceaux (requêtes partielles), on ne s'en mêle pas et on ne la met pas dans le cache de l'appli */
   if (u.origin === location.origin && /\.(mp3|ogg|m4a)$/i.test(u.pathname)) return;
   // Images des exercices : elles ne changent jamais, donc cache d'abord (plus rapide, pas de mauvaise image qui clignote)
   if (/raw\.githubusercontent\.com$/.test(u.hostname) && /\/images\//.test(u.pathname)) {
@@ -29,14 +42,10 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open('carnet-img').then(c => c.match(e.request).then(hit => hit || fetch(new Request(e.request.url, {mode: 'cors', credentials: 'omit'})).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => fetch(e.request)))));
     return;
   }
-  // Images de l'appli (coffres, boss, bannières, armes…) : la copie en cache s'affiche tout de suite, la nouvelle se télécharge en arrière-plan.
-  // Si le réseau coupe, on ne renvoie jamais la page à la place d'une image (sinon : image cassée).
+  // Images de l'appli (coffres, boss, bannières, armes…) : 12.128.0 : cache d'abord, sans revérifier (une image remplacée change toujours de nom
+  // ou d'adresse, ?v=N). Si le réseau coupe, on ne renvoie jamais la page à la place d'une image (sinon : image cassée).
   if (u.origin === location.origin && /\.(webp|png|jpe?g|gif|svg)$/i.test(u.pathname)) {
-    e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(hit => {
-      const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
-      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
-      return net.catch(() => Response.error());
-    })));
+    e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => Response.error()))));
     return;
   }
   /* 10.5.8 : les scripts de l'appli revalident toujours auprès du serveur (sinon le cache HTTP garde l'ancien script ~10 min) */

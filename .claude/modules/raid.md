@@ -1,5 +1,8 @@
 # Raid de guilde
 
+## 12.128.0 : fin de l'audit du 15 décembre
+- Code d'écran de l'ancien raid retiré d'`index.html` (`raidUiCard` et ses aides, `raidRulesOpen`, `raFx`, `raLoot`, `raNotif` vide, écouteurs de défilement) et de `guild.js` (`raidContext`, `raidClientReady`, `raidCheck`, `raidState`, `raAttack`, `raRefresh`, `raDmgOld`, interrupteur `window.raidOld`) ; `raidCard()` = `raid11Card()` en mode jeu. Données retirées des sauvegardes par `migrate` : `raidTacticalClaims`, `raidBetaSessions`, `raidNotice`. `raidLoot` et `raidChestLoot` restent (titres, bannières, éclats).
+
 ## 12.127.0 : audit du 15 décembre
 - Ancien raid retiré pour de bon : `raid-engine.js`, `raid-tactics.js`, `raid-beta.js` et leurs tests (`raid-engine`, `raid-tactics`, `raid-familiars`, `raid-firestore`, `raid-beta-browser`) supprimés ; `raNoticeObserve` vide ; `raidContext` renvoie toujours null (`raidClientReady` faux). `raid-familiars.js` et `raid-talents.js` restent (profils et talents encore lus par `gear.js`, `guild.js` et les talents de combat).
 - `firestore.rules` : blocs `raidWeeks`, `friendRaidWeeks`, `raidTacticalUsers`, `raidProbe` et leurs fonctions retirés ; seul `raid11` reste.

@@ -1,5 +1,10 @@
 # Infra, tests, site vitrine
 
+## 12.128.0 : fin de l'audit du 15 décembre
+- `stats.js` ajouté (`<script src>`, `FILES`, `check_syntax.py`). Code mort retiré d'`index.html` et `guild.js` (balayage : aucune mention ailleurs, tests compris).
+- `sw.js` : images de l'appli en cache d'abord sans revérification ; méditation hors ligne (cache `carnet-med` : voix guidées + dernière ambiance).
+- Nouveau test `tests/xp-history.test.js` (CI).
+
 ## 12.127.0 : audit du 15 décembre
 - Publication automatique des règles : `.github/workflows/rules.yml` + `firebase.json` (secret `FIREBASE_SA`, compte de service : Administrateur Firebase Rules, Consommateur Service Usage, Lecteur Firebase). Sans secret : avertissement, rien de publié.
 - Nouveaux fichiers `i18n-en.js`, `food.js`, `coach.js` (dans `<script src>` avant le grand script, `FILES` de `sw.js`, `scripts/check_syntax.py`). Fichiers de l'ancien raid retirés.

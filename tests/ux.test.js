@@ -177,14 +177,15 @@ test('La révision de mise à jour est indépendante du numéro affiché et des 
   const {scope} = load([], {}, ['verCmp']);
   assert.equal(release.v, APP_VERSION);
   assert.equal(release.display, APP_DISPLAY_VERSION);
-  assert.equal(APP_DISPLAY_VERSION, 'v12.127-beta');
+  assert.equal(APP_DISPLAY_VERSION, 'v12.128-beta');
   assert.equal(CURRENT_RAID_RULES_VERSION, 'v10_2_beta');
   assert.ok(vm.runInContext("verCmp('10.3.0', '10.2.0') > 0 && verCmp('10.5.0', '10.4.0') > 0", scope));
 });
 
 test('L’Œuf prend 25 % de l’Or de séance et rend la moitié au quatrième entraînement', () => {
   const S = {egg: {wk: '2026-11-30', t0: Date.now(), n: 0, x: 0}, xpb: [], gold: 100};
-  const {scope, call} = load(['eggFinish', 'eggReturn', 'eggTick', 'giveXp', 'goldAdd'], {
+  const {scope, call} = load(['eggFinish', 'eggReturn', 'eggTick', 'giveXp', 'goldAdd', 'xpHas', 'xpOldKeys'], {
+    xpOldSet: null, xpOldN: -1, /* 12.128.0 : giveXp passe par xpHas */
     S, T: fr => fr, gFmt: String, GAME: () => true, goldN: () => S.gold, prCounts: () => new Map(),
     work: sets => sets, save: () => {}, setTimeout: () => {}, parGrant: () => {}, notifAdd: () => {},
     eggOn: () => !S.egg.done, FRS: () => ({list: []}),
@@ -214,13 +215,5 @@ test('L’Œuf prend 25 % de l’Or de séance et rend la moitié au quatrième 
   assert.equal(S.egg.done, 'lost');
   assert.equal(S.gold, 157);
 
-  S.egg = {wk: '2026-12-14', t0: Date.now(), n: 2, x: 70};
-  S.guild = {};
-  scope.raidState = () => ({done: true});
-  scope.toast = () => {};
-  S.xpb.push({k: 'egg', id: 'cleared', eggWeek: S.egg.wk, goldAbsorbed: 5});
-  call.eggTick();
-  assert.equal(S.egg.done, 'lift');
-  assert.equal(S.gk['egg-return:2026-12-14'], 5);
-  assert.equal(S.xpb.find(entry => entry.k === 'eggb' && entry.id === S.egg.wk).xp, 70);
+  /* 12.128.0 : l'ancien raid est retiré, un Œuf ne peut plus être levé par une victoire de raid */
 });

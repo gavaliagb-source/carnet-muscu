@@ -1,5 +1,8 @@
 # Étirements, minuteurs d'intervalles, chronomètre
 
+## 12.128.0 : fin de l'audit du 15 décembre
+- Méditation hors ligne : `sw.js` garde les voix guidées et la dernière ambiance écoutée (`carnet-med`), servies sans réseau.
+
 ## 12.127.0 : audit du 15 décembre
 - `actGain` ne renvoie plus rien : les récompenses de jeu des étirements et méditations ne s'affichent que dans le bilan (choix du propriétaire).
 

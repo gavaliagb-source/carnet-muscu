@@ -51,7 +51,7 @@ test('Nettoyage unique : les anciennes entrées parasites partent, les vrais év
 });
 
 test('Le code garde les vrais événements en notice et les actions de séance en toast', () => {
-  for (const event of ['Séance terminée · +', 'Nouveau record!', 'Mise à jour ${display', 'ajouté à tes amis', 'Ta classe évolue', 'Raid finalement gagné', 'Conflit de synchronisation : choisis'])
+  for (const event of ['Séance terminée · +', 'Nouveau record!', 'Mise à jour ${display', 'ajouté à tes amis', 'Ta classe évolue', 'Conflit de synchronisation : choisis'])
     assert.match(source, new RegExp('notice\\(T\\(`?\'?[^)]{0,40}' + event.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), event);
   for (const action of ['Nouvelle charge appliquée', 'Échauffement retiré', 'Série retirée', 'Lien vidéo enregistré', 'Version de cet appareil gardée'])
     assert.doesNotMatch(source, new RegExp('notice\\([^;]{0,80}' + action), action);

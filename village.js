@@ -647,7 +647,7 @@ const Village = (() => {
   /* Monument : statut de la guilde, raid, bonus */
   function monument() {
     const F = V2.fx(S), G = S.guild;
-    let raid = ''; try { const st = raidState(wkKey(new Date())); if (st && st.state) raid = T(`Raid de la semaine : palier ${st.state.tier}`, `This week’s raid: tier ${st.state.tier}`); } catch (e) {}
+    const raid = ''; /* 12.128.0 : palier de l'ancien raid retiré */
     const guild = G && G.id ? row(art('castle'), esc(G.name || T('Ta guilde', 'Your guild')), `${(G.mem || []).length} ${T('membre(s)', 'member(s)')}${G.lvl ? ' · ' + T(`niveau ${G.lvl}`, `level ${G.lvl}`) : ''}${raid ? ' · ' + esc(raid) : ''}`)
       + `<div class="grid2" style="margin-top:8px"><button class="btn" data-act="vl-guild">${ic('users', 16)} ${T('Guilde', 'Guild')}</button><button class="btn primary" data-act="vl-raid">${ic('swords', 16)} ${T('Raid', 'Raid')}</button></div>`
       : `<p class="small muted vlp0">${T('Tu n’as pas encore de guilde. Rejoins-en une pour participer au raid de la semaine.', 'You don’t have a guild yet. Join one to take part in the weekly raid.')}</p><button class="btn primary block" data-act="vl-guild">${ic('users', 16)} ${T('Trouver une guilde', 'Find a guild')}</button>`;

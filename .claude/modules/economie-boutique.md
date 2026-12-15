@@ -1,5 +1,8 @@
 # Économie : Or, coffres, marchand
 
+## 12.128.0 : fin de l'audit du 15 décembre
+- `S.xpb` : entrées de plus d'un an regroupées par mois dans `S.xpbOld` (`xpCompact`, `xpHas`, `xpRaw`, `xpOldMerge`) ; `giveGold` et `giveXp` passent par `xpHas`. Test : `tests/xp-history.test.js`.
+
 ## Fichiers clés
 - `index.html` « L'Or et le marchand ambulant » : `goldAdd()`, `giveGold()`, Barnabé, `shopWeek()`, `shopHtml()`, `IT_LORE`.
 - `index.html` « Coffres de fin de séance » : `chestFill()`, `chestRoll()`, dé et « quitte ou double » ; images `chest/`.

@@ -1,5 +1,8 @@
 # Progrès et statistiques
 
+## 12.128.0 : fin de l'audit du 15 décembre
+- Les vues et leurs aides propres sont dans `stats.js` (32 déclarations de fonctions : `vStats`, `vHistAll`, `vHistList`, `vBilans`, `vMuscles`, `vRecTop`, `vRadar`, `vBodyMap`, `vTopEx`, `vMonth`, `vRecovery`, `vMuscleRanks`, `vCompare`, `vYear`, `vActHist`, `vCal2`, `vCalDay`, `vCalWeek`, `vCalYear`, `vRecords`, `vVolume`, `sysStatsCard`, `calRing`…). Les constantes et les aides partagées restent dans `index.html`.
+
 ## 12.127.0 : audit du 15 décembre
 - Muscles en 4 onglets : Carte, Radar, Rangs, Récup. (`musT = 'recov'` → `vRecovery()`). Les vues `recov` et `murank` restent des adresses : elles ouvrent Muscles sur le bon onglet (`cur().v` devient `muscles`). `statsMore` retiré.
 - Historique Cardio (vue `ahist`) : état vide au lieu d'un graphique à zéro.

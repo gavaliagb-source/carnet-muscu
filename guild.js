@@ -43,20 +43,6 @@ const GuildRules = (() => {
 
 /* ---------- Raid de guilde : tes séances donnent de l'énergie, tu choisis tes attaques de classe ---------- */
 /* Particularité de chaque boss de raid (même ordre que RAID_BOSS) */
-const RA_TRAIT = [
-  ['Armure de pierre', 'Stone armor', 'Bloque 2 fois plus souvent. Purification et Poing de fer passent à travers.', 'Blocks twice as often. Purify and Iron fist go through.'],
-  ['Lent et lourd', 'Slow and heavy', 'Les grosses attaques (15 points) font +20 %, les petites (5 points ou moins) font −20 %.', 'Big attacks (15 points) deal +20%, small ones (5 points or less) deal −20%.'],
-  ['Il s\'enfouit', 'It burrows', 'Un jour sur deux, il est sous terre et ne prend que la moitié des dégâts.', 'Every other day it is underground and takes only half damage.'],
-  ['Venin', 'Venom', 'Chaque attaque bloquée te fait perdre 1 point d\'énergie. Le Piège, les Ronces et les coups critiques font +25 %.', 'Each blocked attack costs you 1 energy point. Trap, Thorns and critical hits deal +25%.'],
-  ['Il se gèle', 'It freezes', 'Il se soigne après 1 seul jour sans combat. Les attaques de feu (Paume de feu, Combo, Poing de fer, Flamme sacrée) font +30 %.', 'It heals after just 1 day without fighting. Fire attacks (Fire palm, Combo, Iron fist) deal +30%.'],
-  ['Tempête', 'Storm', 'Les coups critiques sont 2 fois plus fréquents pour tout le monde, mais il est enragé dès 70 % de sa vie.', 'Critical hits are twice as frequent for everyone, but it is enraged from 70% of its health.']
-];
-const raUnder = () => Math.floor((Date.now() - wkRange(wkKey(new Date()))[0]) / 864e5) % 2 === 1; // Ver des sables : sous terre les jours 2, 4 et 6
-const RA_PT = 20, RAID_SOLO_CAP = 1800; /* dégâts par point d'énergie · dégâts directs à partir desquels on peut Renforcer l'équipe */
-const raCritMult = bi => bi === 5 ? 1.5 : 1;
-const raidClientReady = () => typeof raidBetaContext === 'function';
-const raidContext = week => raidClientReady() && !raid11On() ? raidBetaContext(week) : null; /* 5.2 : l'ancien raid n'a plus de contexte quand le raid aux dés est actif */
-const raidClientMissing = () => T('Le module de raid n’a pas chargé. Rouvre l’appli avec une connexion Internet.', 'The raid module couldn’t load. Reopen the app with an internet connection.');
 const wkRange = wk => { const a = +new Date(wk + 'T00:00:00'); return [a, a + 7 * 864e5]; };
 /* Attaques : [nom fr, nom en, coût, multiplicateur, effet, valeur, description fr, description en] */
 const RA_ATK = {
@@ -108,48 +94,21 @@ function wpArt(w, sz = 48) { // l'image de l'arme : la case prend la couleur du 
   const el = (w && wpInfo(w).el) || '', k = el || 'neu', l = w ? fgLv(w.name) : 0, g = l >= 10 ? 4 : l >= 7 ? 3 : l >= 4 ? 2 : l >= 1 ? 1 : 0, ec = el && EL[el] ? EL[el][2] : '#e5e7eb';
   return `<span class="wpico g${g}" style="--ec:${ec};--rc:${RKC[w && w.rk] || '#9aa3ad'};width:${sz}px;height:${sz}px">${WP_ART[k] ? `<img src="wp/${k}.webp" alt="" decoding="async" draggable="false">` : `<b class="wpnoimg">${esc((w && w.rk) || '')}</b>`}${g >= 3 ? '<i class="wpp"></i><i class="wpp b"></i>' : ''}<b class="wprk">${esc((w && w.rk) || '')}</b>${l ? `<b class="wplv">+${l}</b>` : ''}</span>`;
 }
-const wpAtkK = () => { const e = eqCur(); return e ? wpType(e)[2] : ''; };
 /* Éléments : chaque boss de raid a une faiblesse ; les séries des muscles de cet élément donnent +50 % d'énergie cette semaine */
 const EL = {feu: ['Feu', 'Fire', '#f97316', 'jambes', 'legs'], fou: ['Foudre', 'Lightning', '#facc15', 'poussée (pecs, épaules, triceps)', 'push (chest, shoulders, triceps)'], ter: ['Terre', 'Earth', '#a3e635', 'tirage (dos, biceps)', 'pull (back, biceps)'], gla: ['Glace', 'Ice', '#38bdf8', 'abdos', 'abs'], ven: ['Vent', 'Wind', '#2dd4bf', 'cardio', 'cardio'], lum: ['Lumière', 'Light', '#fde68a', 'étirements', 'stretching']};
-const RA_WEAK = ['fou', 'gla', 'ven', 'lum', 'feu', 'ter']; // même ordre que RAID_BOSS
 const COMP_EL = {panda: 'feu', sanglier: 'feu', rhino: 'ter', ours: 'ter', axolotl: 'gla', tortue: 'gla', renard: 'ven', panthere: 'ven', lion: 'fou', pegase: 'lum'};
 function exEl(e) {
   if (isCardio(e)) return 'ven'; const L = libEntry(e.name), m = L && L.p ? L.p[0] : '';
   return ['quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors'].includes(m) ? 'feu' : ['pectorals', 'delts', 'triceps', 'serratus anterior'].includes(m) ? 'fou' : ['lats', 'upper back', 'biceps', 'forearms', 'traps', 'levator scapulae', 'spine'].includes(m) ? 'ter' : ['abs', 'waist'].includes(m) ? 'gla' : '';
 }
-function raWeakBonus(wk, until = Infinity) { const w = RA_WEAK[raBossIdx(wk)], [a, end] = wkRange(wk), b = Math.min(end, until); let p = 0;
-  if (w === 'lum') (S.stretchLog || []).forEach(x => { const t = +new Date(x.date); if (t >= a && t < b) p += (+x.sec || 0) / 360; });
-  else S.history.forEach(h => { const t = +new Date(h.date); if (t < a || t >= b) return; h.exercises.forEach(e => { if (exEl(e) !== w) return; work(e.sets).forEach(s => { p += s.u === 'c' ? (+s.r || 0) / 6 : .5; }); }); });
-  return p; }
-function raElHtml(bi) { const w = RA_WEAK[bi], E = EL[w], ce = (() => { try { return compOn() ? COMP_EL[compSt().act] : ''; } catch (e) { return ''; } })();
-  return `<div class="rdel" style="--ec:${E[2]}"><b>${T('Faible à', 'Weak to')} ${esc(T(E[0], E[1]))}</b><span class="small">${T(`Tes séries de ${E[3]} donnent +50 % d'énergie cette semaine.`, `Your ${E[4]} sets give +50% energy this week.`)}${ce === w ? ` <b>${T('Ton compagnon est du même élément : +10 % de dégâts.', 'Your companion shares this element: +10% damage.')}</b>` : ''}</span></div>`; }
 const raName = k => RA_ATK[k] ? T(RA_ATK[k][0], RA_ATK[k][1]) : '?';
 function raList(cl) { // 3 attaques propres à chaque classe
   if (PCL_K.includes(cl)) return [cl + '1', cl + '2', cl + '3'];
   if (PCL[cl] && cl.length === 2) return [cl + '1', cl, cl + '3'];
   return ['g1', 'g2'];
 }
-function raEarn(wk, until = Infinity, bear = 0) { // énergie gagnée par les séances de la semaine : 1 point par série, 1 par 3 min de cardio, 1 par 3 min d'étirements
-  const [a, end] = wkRange(wk), b = Math.min(end, until); let p = 0;
-  S.history.forEach(h => { const t = +new Date(h.date); if (t < a || t >= b) return; h.exercises.forEach(e => work(e.sets).forEach(s => { p += s.u === 'c' ? (+s.r || 0) / 3 : 1; })); });
-  (S.stretchLog || []).forEach(x => { const t = +new Date(x.date); if (t >= a && t < b) p += (+x.sec || 0) / 180; });
-  const tn = Math.min(4, attrB.nrg()); if (tn) p += tn * S.history.filter(h => { const t = +new Date(h.date); return t >= a && t < b; }).length;
-  if (bear) {
-    const first = raidWorkouts(wk, b - 1, true).sort((x, y) => +new Date(x.date) - +new Date(y.date)).slice(0, bear);
-    p += first.filter(h => h.sec > 0 || tn < 4).length;
-  }
-  p += raWeakBonus(wk, until); // séries de l'élément qui fait mal au boss : +50 %
-  return Math.floor(p);
-}
-const raDmg = wk => { if (raid11On()) { const st = r11State(wk), me = S.guild && S.guild.id ? S.guild.me : 'me'; return st && st.p[me] ? +st.p[me].d || 0 : 0; }
-  return raDmgOld(wk); };
-const raDmgOld = wk => { const c = raidContext(wk); return c ? raidBetaStored(c)?.players[c.playerId]?.directDamage || 0 : 0; };
-const raMyId = () => S.guild && (S.guild.mem || []).length ? S.guild.me : FRS().file;
-function raPub(wk) { /* ce que je partage avec ma guilde / mes amis */
-  const c = raidContext(wk); if (!c) return {d: 0, b: [], g: {}, h: [], kl: 0, ds: []};
-  const state = raidBetaStored(c), p = state?.players[c.playerId];
-  return {d: p?.directDamage || 0, b: [], g: {}, h: (p?.hits || []).slice(-4), kl: state?.finisher?.attackerId === c.playerId ? 1 : 0, ds: raDays(wk, raBossIdx(wk) === 4)};
-}
+const raDmg = wk => { if (!raid11On()) return 0; const st = r11State(wk), me = S.guild && S.guild.id ? S.guild.me : 'me'; return st && st.p[me] ? +st.p[me].d || 0 : 0; }; /* 12.128.0 : ancien raid retiré */
+function raPub(wk) { return {d: 0, b: [], g: {}, h: [], kl: 0, ds: []}; } /* 12.128.0 : l'ancien raid ne publie plus rien (le raid aux dés passe par raid11) */
 function raSafe(x) { // données de raid reçues d'un autre membre : on vérifie tout
   x = safeIn(x); if (!x || typeof x !== 'object' || Array.isArray(x)) return null; const now = Date.now();
   const b = (Array.isArray(x.b) ? x.b : []).slice(0, 8).map(y => ({k: ['team', 'trap', 'pure'].includes(y && y.k) ? y.k : '', v: Math.max(0, Math.min(.3, +y.v || 0)), u: Math.min(now + 25 * 3600e3, +y.u || 0)})).filter(y => y.k && y.u > now);
@@ -157,38 +116,6 @@ function raSafe(x) { // données de raid reçues d'un autre membre : on vérifie
   const h = (Array.isArray(x.h) ? x.h : []).slice(-4).map(y => ({k: RA_ATK[y && y.k] ? y.k : '', d: Math.max(0, Math.min(5000, Math.round(+y.d || 0))), t: +y.t || 0, cr: y.cr ? 1 : 0, bl: y.bl ? 1 : 0})).filter(y => y.k);
   return {b, g, h, kl: x.kl ? 1 : 0, d: Math.max(0, Math.round(+x.d || 0)), ds: (Array.isArray(x.ds) ? x.ds : []).slice(0, 7).filter(d => /^\d{4}-\d\d-\d\d$/.test(d))};
 }
-const cardRa = (d, wk) => d && d.rd && d.rd.wk === wk && d.rd.a ? raSafe(d.rd.a) : null;
-/* État du raid de la semaine : toujours le raid partagé (guilde, amis) ou le raid local hors connexion */
-function raidState(wk) { const context = raidContext(wk); return context ? raidBetaSnapshot(context) : null; }
-function raAvail(wk, st = raidState(wk)) { return st ? raidBetaEnergy(st) : 0; }
-function raStreak(now = Date.now()) { const days = new Set(S.history.map(h => dkey(new Date(h.date)))); let n = 0; const d = new Date(now); if (!days.has(dkey(d))) d.setDate(d.getDate() - 1); while (days.has(dkey(d)) && n < 30) { n++; d.setDate(d.getDate() - 1); } return n; }
-function raCardioMin(wk) { const [a, b] = wkRange(wk); let m = 0; S.history.forEach(h => { const t = +new Date(h.date); if (t >= a && t < b) h.exercises.forEach(e => work(e.sets).forEach(s => { if (s.u === 'c') m += +s.r || 0; })); }); return m; }
-function raMult(k, now = Date.now()) { // multiplicateur réel de l'attaque, avec son bonus si la condition est remplie
-  const A = RA_ATK[k]; let m = A[3];
-  if (A[4] === 'cardio' && raCardioMin(wkKey(new Date(now))) >= 20) m += A[5];
-  if (A[4] === 'streak') m += Math.min(.5, raStreak(now) * A[5]);
-  if (A[4] === 'today' && S.history.some(h => dkey(new Date(h.date)) === dkey(now))) m += A[5];
-  return m;
-}
-function raAttack(k) {
-  if (!raidClientReady()) { toast(raidClientMissing()); return; }
-  raidUiAsk(k);
-}
-function raRefresh() {
-  raNotif();
-  const box = document.querySelector('#app .raidbox');
-  if (!box) { render(); return; }
-  const prior = box.querySelector('.raid-presentation');
-  const meterSelectors = ['.rdhero .rdhpbar i', '.raid-sticky .rdhpbar i', '[data-raid-resonance] .rdbar i'];
-  const widths = prior && meterSelectors.map(selector => prior.querySelector(selector).getBoundingClientRect().width);
-  box.innerHTML = raidCard();
-  raidUiRefresh(prior, box.querySelector('.raid-presentation'), meterSelectors, widths);
-  raidUiSticky();
-  focusRaidNotice();
-  try { snapLater(); } catch (e) {}
-  try { const hb = document.querySelector('.hbtn[data-v="gchat"]'); if (hb) hb.outerHTML = chatBtn(); } catch (e) {}
-} // seule la carte du raid est redessinée : pas de rechargement de la page
-let raShT = 0;
 /* Résumé du raid pour les rappels hors de l'appli (téléphone : tâche Android ; web : service worker) */
 function raBrief() {
   try {
@@ -197,9 +124,7 @@ function raBrief() {
       const wk = wkKey(new Date()), st = r11State(wk), en = r11Energy(wk).stock, nm = RAID_BOSS[raBossIdx(wk)], me = S.guild && S.guild.id ? S.guild.me : 'me';
       return {wk, end: wkRange(wk)[1], en, can: en > 0 && !RaidDice.done(st) ? 1 : 0, mt: st && st.p[me] ? +st.p[me].t || 0 : 0, bn: T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase())};
     }
-    const wk = wkKey(new Date()), st = raidState(wk); if (!st) return null;
-    const en = raAvail(wk, st), nm = RAID_BOSS[raBossIdx(wk)], bn = T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase());
-    return {wk, end: st.state.endsAt, en, can: raList(clsCur()).some(key => { const attack = raidBetaAction(st, key, Date.now()); return attack && attack.cost > 0 && en >= attack.cost; }) ? 1 : 0, mt: st.state.players[st.context.playerId]?.hits?.at(-1)?.t || 0, bn};
+    return null; /* 12.128.0 : ancien raid retiré */
   } catch (e) { return null; }
 }
 function raRm() { // les autres combattants du raid (guilde, sinon amis) : [uid, nom]
@@ -207,19 +132,12 @@ function raRm() { // les autres combattants du raid (guilde, sinon amis) : [uid,
   if (g) return (g.mem || []).filter(m => m.uid !== g.me).slice(0, 30).map(m => [sUid(m.uid), String(m.n || '')]).filter(x => x[0]);
   return (FRS().list || []).filter(f => fbIs(f.c)).slice(0, 30).map(f => [f.c.slice(3), String(f.n || '')]);
 }
-function raShare() { clearTimeout(raShT); raShT = setTimeout(() => { try { bgSync(); remindSync(); } catch (e) {} try { if (S.guild && typeof gldSync === 'function') { window.raSoft = 1; gldSync(true); } } catch (e) {} try { if (FRS().list.length && typeof frPublish === 'function') frPublish(true); } catch (e) {} try { if (cbOn()) cbPush(false); } catch (e) {} }, 1500); }
-function raidCheck() {
-  if (raid11On()) return; /* 5.1 : l'ancien raid ne lit plus Firestore */
-  if (!GAME() || !raidClientReady()) return;
-  const now = new Date(), wk = wkKey(now), pw = prevWk(wk);
-  [...new Set([pw, wk, ...Object.keys(S.raidBetaSessions || {})])].forEach(w => { if (raidContext(w)) raidBetaCheck(w); });
-}
 /* ---------- Phase 5.1 : raid aux 5 dés (règles pures : raid-dice.js) ----------
    Énergie : séances de la semaine (1 à 3 chacune), 6 en stock (+ Monument de guilde), assauts dépensés gardés dans S.r11.sp[semaine].
    Guilde : un document guilds/{gid}/raid11/{semaine}, lu à l'ouverture (60 s de cache) et écrit en une transaction par assaut.
    Sans guilde : le même raid, gardé sur le téléphone (S.r11.solo). */
 const RAID11 = true;
-const raid11On = () => RAID11 && !window.raidOld && typeof RaidDice === 'object' && GAME(); /* window.raidOld : ancien raid, gardé pour ses tests jusqu'au retrait de son code (passe fiabilité) */
+const raid11On = () => RAID11 && typeof RaidDice === 'object' && GAME(); /* 12.128.0 : ancien raid retiré (plus d'interrupteur raidOld) */
 const r11S = () => { const R = S.r11 = S.r11 && typeof S.r11 === 'object' ? S.r11 : {}; ['sp', 'solo', 'loot', 'seen', 'bon'].forEach(k => { if (!R[k] || typeof R[k] !== 'object') R[k] = {}; }); return R; };
 const r11Cache = new Map();
 const r11Key = wk => S.guild && S.guild.id ? S.guild.id + '/' + wk : 'solo/' + wk;
@@ -377,24 +295,9 @@ function raidTacRefund() {
   let gold = 0; for (const [id, item] of Object.entries(RaidFamiliars.items)) { const n = +((S.inv || {})[id]) || 0; if (n > 0) { gold += n * (+item.price || 50); S.inv[id] = 0; } }
   R.tac = 1; if (gold) { goldAdd('r52tac', gold); notice(T(`Les consommables de l’ancien raid sont retirés : +${gold} Or remboursés.`, `The old raid consumables are retired: +${gold} Gold refunded.`)); } save();
 }
-function raid11Rules() {
-  const R = [[T('Énergie', 'Energy'), T('Chaque séance de la semaine en donne : 1 dès 3 séries, 2 à 12 séries ou 30 min, 3 avec un record ; une séance de cardio : 1 dès 20 min, 2 dès 45 min. 6 au plus (+1 avec le Monument de guilde), remise à zéro le lundi. Le Parchemin de raid en ajoute 2.', 'Every workout this week gives some: 1 from 3 sets, 2 at 12 sets or 30 min, 3 with a record; a cardio session: 1 from 20 min, 2 from 45 min. 6 at most (+1 with the Guild Monument), reset on Monday. The Raid scroll adds 2.')],
-    [T('Expédition', 'Expedition'), T(`1 énergie = 1 expédition : choisis jusqu’à ${RaidDice.DECK_MAX} Runes de départ, gagne ${ArenaEngine.RAID.stages - 1} combats du Donjon (une Rune ou une face à gagner après chacun), puis frappe le boss pendant ${ArenaEngine.RAID.turns} tours. Ta classe, ton équipement et ton familier comptent. Le boss a une faiblesse et une résistance qui changent chaque semaine. 4 000 dégâts au plus par expédition ; tombé avant le boss, tu ne fais pas de dégâts.`, `1 energy = 1 expedition: pick up to ${RaidDice.DECK_MAX} starting Runes, win ${ArenaEngine.RAID.stages - 1} Dungeon fights (a Rune or a face to win after each), then hit the boss for ${ArenaEngine.RAID.turns} turns. Your class, gear and familiar count. The boss has a weakness and a resistance that change every week. 4,000 damage at most per expedition; fall before the boss and you deal no damage.`)],
-    [T('Posture', 'Posture'), T('Chaque assaut remplit la Posture du boss (plus avec de gros dégâts et des statuts laissés, +15 % avec le Monument). À 100, il est brisé 6 h pour toute la guilde : dégâts × 1,5, jusqu’à 6 000 par assaut.', 'Each assault fills the boss’s posture (more with big damage and statuses left, +15% with the Monument). At 100, it is broken for 6 h for the whole guild: damage × 1.5, up to 6,000 per assault.')],
-    [T('Relais', 'Relays'), T('Finir une expédition avec du Poison sur le boss laisse un relais Poison 6 h : les suivants commencent avec le boss empoisonné. Tenir jusqu’au dernier tour laisse une Marque 6 h : +20 % de dégâts au premier tour. Un relais par sorte.', 'Ending an expedition with Poison on the boss leaves a Poison relay for 6 h: the next ones start with the boss poisoned. Lasting until the final turn leaves a Mark for 6 h: +20% damage on the first turn. One relay per kind.')],
-    [T('Butin', 'Loot'), T('Quand le boss tombe, chaque participant reçoit de l’Or selon sa part, des Cœurs de raid, une Pierre d’âme, un objet et le titre du boss. Le meilleur de la semaine a un titre en plus.', 'When the boss falls, every participant gets Gold based on their share, Raid cores, a Soul stone, an item and the boss title. The week’s best gets an extra title.')]];
-  modal(`<div class="row between"><h2 style="margin:0">${T('Règles du raid', 'Raid rules')}</h2><button class="btn sm" data-act="close">${ic('x', 16)}</button></div>${R.map(([h, d]) => `<div class="ercard"><b>${h}</b><p class="small" style="margin:6px 0 0">${d}</p></div>`).join('')}`);
-}
 function r11Act(a, b) {
   if (a === 'r11-go') r11Go(); else if (a === 'r11-sync') r11Load(true); else if (a === 'r11-start') r11Start();
   else if (a === 'r11-rune') { const R = r11S(), k = b && b.dataset.k, D = r11Deck(); if (!k) return; R.deck = D.includes(k) ? D.filter(x => x !== k) : D.length < RaidDice.DECK_MAX ? [...D, k] : D; save(); r11DeckOpen(); }
-}
-function talOpen() {
-  const cl = clsCur(); if (!cl) { toast(T('Choisis d\'abord une classe.', 'Pick a class first.')); return; }
-  modal(`<div class="row between"><h2 style="margin:0">${T('Talents', 'Talents')} · ${esc(pclName(cl))}</h2><button class="btn sm" data-act="close">✕</button></div>
-    <p class="small muted" style="margin:6px 0 10px">${T('Un nouveau palier s\'ouvre aux niveaux 10, 20, 30, 40 et 50. Choisis 1 talent sur 2 à chaque palier. Tu peux changer quand tu veux, gratuitement.', 'A new tier opens at levels 10, 20, 30, 40 and 50. Pick 1 of 2 talents in each tier. You can change any time, for free.')}</p>
-    ${CT_LV.map((L, i) => { const P = ctPick(cl), on = attrLvl() >= L; return `<div style="margin:0 0 10px"><div class="small muted" style="margin-bottom:4px">${T('Niveau', 'Level')} ${L}${on ? '' : ` · ${T('verrouillé', 'locked')}`}</div><div class="ctrow">${ctOpts(cl, i).map((o, j) => `<button class="ctopt${P[i] === j ? ' on' : ''}" data-act="ct-pick" data-i="${i}" data-j="${j}" ${on ? '' : 'disabled'}>${P[i] === j && on ? `<span class="small" style="color:var(--accent);font-weight:800">${ic('check', 13)} ${T('Choisi', 'Picked')}</span>` : ''}<b>${esc(T(o[0], o[1]))}</b><span class="small">${esc(T(o[2], o[3]))}</span></button>`).join('')}</div></div>`; }).join('')}
-<button class="btn primary block" data-act="ct-done" style="margin-top:6px">${T('Confirmer', 'Confirm')}</button>`, {id: 'talsheet'});
 }
 
 
@@ -430,7 +333,7 @@ function gldWatch() {
       const g = S.guild; if (!g || g.id !== gldSubId) return;
       const wkk = dkey(weekStart(new Date())); g.mem = gldMemOf(qs.docs, g.ban || [], wkk);
       g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); g.t = Date.now();
-      saveLocal(); RC = {}; DV++; try { raidCheck(); } catch (e) {} if (cur().v === 'gchat') { gcRefresh(); return; } if (inGuild() && !modals.length) { if (document.querySelector('#app .raidbox')) raRefresh(); else if (['guild', 'village'].includes(cur().v)) render(); }
+      saveLocal(); RC = {}; DV++; if (cur().v === 'gchat') { gcRefresh(); return; } if (inGuild() && !modals.length) { if (document.querySelector('#app .raidbox')) raRefresh(); else if (['guild', 'village'].includes(cur().v)) render(); }
     }, () => { gldSub = null; gldSubId = ''; });
   } catch (e) {}
 }
@@ -470,7 +373,7 @@ async function gldSync(force) {
     /* Demandes pour rejoindre (guilde sur demande) : lues seulement par le Chef et les Officiers, à la synchro */
     try { if (GuildRules.isStaff(g, u.uid) && !g.op && !window.gldNoReq) { const rq = await ref.collection('req').limit(20).get(); g.req = rq.docs.map(x => ({uid: x.id, n: String((x.data() || {}).n || '?').slice(0, 24)})); } else g.req = []; } catch (e) { window.gldNoReq = 1; g.req = []; }
     g.xpRaw = g.mem.reduce((a, m) => a + m.c, 0); g.xp = Math.round(g.xpRaw * gldScale(g.mem.length)); g.lvl = gldLvl(g.xp); S.gpeak = Math.max(+S.gpeak || 0, g.lvl); g.t = Date.now(); g.err = '';
-    save(); RC = {}; DV++; try { raidCheck(); } catch (e) {} try { glbTick(); glbReward(); } catch (e) {} if (cur().v === 'gchat') gcRefresh(); else if (inGuild() && !modals.length) { if (window.raSoft && document.querySelector('#app .raidbox')) raRefresh(); else render(); } window.raSoft = 0; raNotif();
+    save(); RC = {}; DV++; try { glbTick(); glbReward(); } catch (e) {} if (cur().v === 'gchat') gcRefresh(); else if (inGuild() && !modals.length) { if (window.raSoft && document.querySelector('#app .raidbox')) raRefresh(); else render(); } window.raSoft = 0; raNotif();
   } catch (e) { if (S.guild) { S.guild.err = String(e && e.message || e).slice(0, 140); saveLocal(); } } finally { gldBusy = 0; }
 }
 async function gldCreate(name) {
@@ -524,7 +427,6 @@ async function gldKick(uid) {
   await ref.set({ban: (d.ban || []).concat(uid).slice(-60)}, {merge: true}); await ref.collection('m').doc(uid).delete();
   g.mem = (g.mem || []).filter(m => m.uid !== uid); save();
 }
-function gldNext() { const L = S.gpeak || 0, r = GLD_REW.find(x => x[2] > L); return r ? {k: r[0], id: r[1], l: r[2], name: rwName(r[0], r[1])} : null; }
 /* ---------- Chat de guilde : chaque membre garde ses 15 derniers messages dans sa propre fiche de membre (aucune lecture en plus) ---------- */
 const GC_KEEP = 15, GC_LEN = 200, GC_DAYS = 7; let gcDraft = '', gcLast = 0;
 /* Garder les six indices historiques utilisés par les réactions enregistrées. */
@@ -994,13 +896,11 @@ function gCustom() {
 const GVIEWS = ['guild', 'ghero', 'gquests', 'graid', 'gguild', 'gleague', 'gseason', 'garmory', 'gchat'];
 const inGuild = () => GVIEWS.includes(cur().v);
 const gFmt = v => Math.round(v).toLocaleString(LOC());
-const gCap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 const gBar = (pct, col) => `<span class="gbar"><i style="width:${Math.max(0, Math.min(100, pct))}%${col ? ';background:' + col : ''}"></i></span>`;
 function gPrep() { syncSystem(); clsSync(); evCheck(); try { attrAuto(); } catch (e) {} }
 /* La prochaine chose à faire dans le jeu : une seule, la plus utile */
 /* Bonus de retour : après 7 jours sans séance, la première séance rapporte de l'XP en plus (hors classements) */
 const BACK_DAYS = 7, BACK_XP = 250;
-const backGap = () => { const L = S.history; if (!L.length) return 0; return (Date.now() - +new Date(L[L.length - 1].date)) / 864e5; };
 function backFinish(h) { const L = S.history, i = L.indexOf(h); if (i < 1) return 0; const gap = (+new Date(h.date) - +new Date(L[i - 1].date)) / 864e5; if (gap < BACK_DAYS) return 0;
   if (!giveXp('back', h.id, BACK_XP, '')) return 0; setTimeout(() => notice(T(`Bon retour! +${BACK_XP} XP pour ta première séance après ${Math.floor(gap)} jours`, `Welcome back! +${BACK_XP} XP for your first workout after ${Math.floor(gap)} days`)), 3400); return BACK_XP; }
 function gRaidSum() {
@@ -1008,11 +908,7 @@ function gRaidSum() {
     const wk = wkKey(new Date()), bi = raBossIdx(wk), st = r11State(wk), mx = st ? st.mx : RaidDice.hpFor(r11Members()), hp = st ? st.hp : mx, en = r11Energy(wk), brk = RaidDice.broken(st);
     return `<div class="card sysw gwin gsum2 graidsum" data-act="go" data-v="graid" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('RAID DE LA SEMAINE', 'RAID OF THE WEEK')} ]</span><span class="chev">${CHEV}</span></div><div class="gbrow"><span class="gboss"><img src="boss/rc${bi}.webp" alt=""></span><span class="gsx"><b class="gbn">${esc(T(...RAID_BOSS[bi]))}</b>${gBar(hp / mx * 100, 'linear-gradient(90deg,#ff5a5f,#ff9f1c)')}<small>${RaidDice.done(st) ? T('Vaincu', 'Defeated') : `${gFmt(hp)} ${T('PV', 'HP')} · ${T('énergie', 'energy')} ${en.stock}/${en.cap}${brk ? ' · ' + T('brisé', 'broken') : ''}`}</small></span></div></div>`;
   }
-  if (!raidClientReady()) return '';
-  const wk = wkKey(new Date()), context = raidContext(wk);
-  if (!context) return '';
-  const {state, goal} = raidBetaSnapshot(context);
-  return `<div class="card sysw gwin gsum2 graidsum" data-act="go" data-v="graid" role="button"><div class="ghd"><span class="sysh gsh">[ ${T('RAID DE LA SEMAINE', 'RAID OF THE WEEK')} ]</span><span class="chev">${CHEV}</span></div><div class="gbrow"><span class="gboss"><img src="boss/rc${state.bossId}.webp" alt=""></span><span class="gsx"><b class="gbn">${esc(T(...RAID_BOSS[state.bossId]))}</b>${gBar(state.hp / goal * 100, 'linear-gradient(90deg,#ff5a5f,#ff9f1c)')}<small>${raidBetaTier(state.tier)} · ${gFmt(state.hp)} / ${gFmt(goal)} ${T('PV', 'HP')}</small></span></div></div>`;
+  return ''; /* 12.128.0 : ancien raid retiré */
 }
 /* 12.41.0 : la Guilde et le raid vivent dans le Monument du Village ; sous la carte, une seule carte pour y entrer */
 function vGuild() {
@@ -1105,11 +1001,6 @@ function vFriends() {
       <button class="btn block frstop" data-act="fr-stop">${T('Arrêter le partage', 'Stop sharing')}</button></details>` : ''}`;
 }
 function frNewN() { const fr = S.settings.fr || {}; if (!(fr.list || []).length) return 0; const seen = fr.seen || ''; return frFeed().filter(x => !x.f.me && x.s.d > seen).length; }
-function friendsCard() {
-  const fr = S.settings.fr || {}, n = (fr.list || []).length;
-  const feed = n ? frFeed().filter(x => !x.f.me) : [], seen = fr.seen || '', nNew = feed.filter(x => x.s.d > seen).length;
-  return `<button class="card frcard" data-act="go" data-v="friends"><span class="frav">👥</span><span style="flex:1;text-align:left"><b>${T('Amis', 'Friends')}</b><br><span class="muted small">${n ? (feed[0] ? `${esc(feed[0].d.name)} : ${esc(feed[0].s.n)} · ${frAgo(feed[0].s.d)}` : T(`${n} ami${n > 1 ? 's' : ''}`, `${n} friend${n > 1 ? 's' : ''}`)) : T('Suis les entraînements de tes amis', 'Follow your friends\' workouts')}</span></span>${nNew ? `<span class="frbadge">${nNew}</span>` : ''}<span class="muted" style="font-size:22px">›</span></button>`;
-}
 async function checkFriendLink() {
   const gm = location.hash.match(/#guilde=([A-Za-z0-9]{6})\b/);
   if (gm) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return gldLinkAsk(gm[1].toUpperCase()); }

@@ -1,5 +1,9 @@
 # Sauvegarde et synchronisation
 
+## 12.128.0 : fin de l'audit du 15 décembre
+- `mergeData` fusionne aussi `S.xpbOld` (le mois avec le plus de clés gagne) puis regroupe ; la fusion à 3 voies règle `xpbOld` toute seule (`CB_AUTO`).
+- Chargement : une sauvegarde sans `routines` (mais avec `history`) n'est plus ignorée ; `migrate` ne plante plus sans `routines`.
+
 ## Fichiers clés
 - `index.html` « État » : `seed()`, `migrate()`, objet `S`.
 - `index.html` : `saveLocal()` (stockage du navigateur, différé), `save()` (sauvegarde + caches de rendu).
