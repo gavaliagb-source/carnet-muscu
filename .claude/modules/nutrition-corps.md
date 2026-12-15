@@ -71,3 +71,4 @@
 - Les calories de la capture ne sont jamais recalculées. Ordre des macros : Mes aliments (même nom + marque, pas `est`) → Open Food Facts (marque + g/ml, 8 recherches au plus : la recherche OFF est limitée en débit) → estimation de l'IA (`est: 1`).
 - Quantité en g/ml : aliment pour 100 g ; sinon aliment `man` à la portion (« 1 egg »).
 - 12.119.0 : toute création passe par `fdMakeStart(make, pre)` : scanner d'abord si l'option `share` est active (`fdScanMk`), produit existant ouvert au lieu d'être recréé ; partage refusé par `fdManOk` sans code-barres ou sans poids.
+- Correction d'un aliment (12.129.0) : `fdFixOpen(f)` / `fdFixScan(f)` → `fdManual(…, ed)` → `fdFixApply(id, nf, lab, shr)` (Mes aliments, journal, `fdMeals`, `fdRecs`).
