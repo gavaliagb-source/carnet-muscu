@@ -7136,7 +7136,8 @@ function fdPDraw() {
     <div class="fjmac"><div><b>${Math.round(t.k)}</b><span>kcal</span></div><div><b>${r1(t.p)}</b><span>${T('Prot. (g)', 'Prot. (g)')}</span></div><div><b>${r1(t.c)}</b><span>${T('Gluc. (g)', 'Carbs (g)')}</span></div><div><b>${r1(t.f)}</b><span>${T('Lip. (g)', 'Fat (g)')}</span></div></div>
     <label>${T('Quantité', 'Amount')}</label><div class="row" style="gap:8px"><input id="fdpq" inputmode="decimal" value="${DN(fdP.q)}" style="width:110px;margin:0"><select id="fdpu" style="flex:1;margin:0">${fdP.units.map((x, i) => `<option value="${i}" ${i === fdP.ui ? 'selected' : ''}>${esc(x.l)}</option>`).join('')}</select></div>
     ${fdCtx.rec && !fdP.ed ? '' : `<label>${T('Repas', 'Meal')}</label><div class="chips">${FDM().map((n, i) => `<button class="chip${fdP.m === i ? ' on' : ''}" data-act="fd-pm" data-i="${i}">${T(...n)}</button>`).join('')}</div>`}
-    <p class="small muted" style="margin-top:10px">${f.man ? T('Pour 1 portion', 'Per serving') : T('Pour 100 g', 'Per 100 g')} : ${Math.round(f.per.k)} kcal · P ${r1(f.per.p)} · G ${r1(f.per.c)} · L ${r1(f.per.f)}${f.per.fi != null ? ` · ${T('Fibres', 'Fiber')} ${r1(f.per.fi)}` : ''}${f.per.su != null ? ` · ${T('Sucres', 'Sugars')} ${r1(f.per.su)}` : ''}${f.per.na != null ? ` · Na ${f.per.na} mg` : ''}${f.code ? ` · <span class="muted">Open Food Facts</span>` : ''}</p>
+    <p class="small muted" style="margin-top:10px">${f.man ? T('Pour 1 portion', 'Per serving') : T('Pour 100 g', 'Per 100 g')} : ${Math.round(f.per.k)} kcal · P ${r1(f.per.p)} · G ${r1(f.per.c)} · L ${r1(f.per.f)}${f.per.fi != null ? ` · ${T('Fibres', 'Fiber')} ${r1(f.per.fi)}` : ''}${f.per.su != null ? ` · ${T('Sucres', 'Sugars')} ${r1(f.per.su)}` : ''}${f.per.na != null ? ` · Na ${f.per.na} mg` : ''}${f.sh ? ` · <span class="muted">${T('fiche créée par un joueur', 'sheet created by a player')}</span>` : /^o:/.test(f.id) ? ` · <span class="muted">Open Food Facts</span>` : ''}</p>
+    ${f.sh && f.code && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-sh-rep">${T('Signaler une erreur sur cette fiche', 'Report an error on this sheet')}</button>` : ''}
     ${fdO('score') && (f.ns || f.nova) ? `<p class="small" style="margin:6px 0 0">${f.ns ? `Nutri-Score ${fdNsB(f.ns)} ` : ''}${f.nova ? `<span class="muted">${T('Transformation (NOVA)', 'Processing (NOVA)')} : <b>${f.nova}</b>/4</span>` : ''}</p>` : ''}
     ${fdP.ed ? `<button class="btn block ghost" data-act="fd-del" style="margin-top:8px;color:var(--danger,#e5534b)">${T('Retirer de la journée', 'Remove from the day')}</button>` : ''}`;
   try { iconize(b); } catch (er) {}
@@ -7149,7 +7150,7 @@ function fdRemember(f, m, lq) {
   if (!f || !f.id || f.id === 'q' || f.rec) return;
   const L = FD().mine, i = L.findIndex(x => x.id === f.id), old = i >= 0 ? L[i] : {}, mc = {...(old.mc || {})};
   if (m != null) mc[m] = (mc[m] || 0) + 1;
-  const o = {...old, id: f.id, n: f.n, b: f.b || '', code: f.code || '', ...(f.man ? {man: 1} : {}), ...(f.gen ? {gen: 1} : {}), ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nova: f.nova} : {}), per: f.per, srv: (f.srv || []).slice(0, 3), last: Date.now(), ...(m != null ? {mc} : {}), ...(lq ? {lq} : {})};
+  const o = {...old, id: f.id, n: f.n, b: f.b || '', code: f.code || '', ...(f.man ? {man: 1} : {}), ...(f.gen ? {gen: 1} : {}), ...(f.sh ? {sh: 1} : {}), ...(f.u ? {u: f.u} : {}), ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nova: f.nova} : {}), per: f.per, srv: (f.srv || []).slice(0, 3), last: Date.now(), ...(m != null ? {mc} : {}), ...(lq ? {lq} : {})};
   if (i >= 0) L[i] = o; else L.unshift(o);
   if (L.length > 300) { const keep = L.filter(x => x.fav), rest = L.filter(x => !x.fav).sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, Math.max(0, 300 - keep.length)); FD().mine = [...keep, ...rest]; }
 }
@@ -7161,26 +7162,93 @@ function fdSave() {
   if (fdP.ed) { const d = fdP.d, L = FD().log[d] || [], i = L.findIndex(x => x.id === fdP.ed.id); if (i >= 0) L[i] = e; fdSync(d); fdP = null; save(); closeAll(); render(); return; }
   fdCtx.m = fdP.m; fdP = null; fdPush([e]); fdDone(T(`Ajouté : ${f.n}`, `Added: ${f.n}`));
 }
-/* ---------- À la main (ajouter tout de suite, ou seulement créer pour « Mes aliments ») ---------- */
-let fdMk = false;
-function fdManual(make) {
-  fdMk = !!make;
+/* ---------- À la main (ajouter tout de suite, ou seulement créer pour « Mes aliments ») ----------
+   12.117.0 : photo de l'étiquette lue par l'IA (fdLabRead → fdManFill), poids de la portion (valeurs gardées pour 100 g),
+   code-barres, et partage dans la base commune Runelift (Firestore « foods/{code} », une lecture par scan introuvable). */
+let fdMk = false, fdMan = {code: '', x: {}};
+const FD_LAB_X = ['sat', 'chol', 'pot', 'calc', 'iron'];
+const fdLabPrompt = () => T(`Lis le tableau de valeurs nutritives sur la photo. Réponds avec UNE seule ligne, dans ce format exact :
+Nom du produit | marque | portion (ex. 2 biscuits) | poids ou volume de la portion (nombre) | g ou ml | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg | gras saturés g | cholestérol mg | potassium mg | calcium mg | fer mg
+Les valeurs sont celles d'UNE portion, telles qu'écrites sur l'étiquette. Écris seulement cette ligne, en texte brut. Mets ? pour ce qui n'est pas écrit sur la photo : n'invente rien.`,
+  `Read the nutrition facts table in the photo. Answer with ONE single line, in this exact format:
+Product name | brand | serving (e.g. 2 cookies) | serving weight or volume (number) | g or ml | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg | saturated fat g | cholesterol mg | potassium mg | calcium mg | iron mg
+Values are for ONE serving, as written on the label. Write only this line, in plain text. Put ? for anything not written in the photo: invent nothing.`);
+function fdLabParse(txt) {
+  const num = s => { const m = String(s == null ? '' : s).replace(/\s/g, '').replace(',', '.').match(/\d+(\.\d+)?/); return m ? +m[0] : null; }, tx = s => /^[?\-–—]*$/.test(s || '') ? '' : s;
+  for (const line of String(txt || '').split(/\r?\n/)) {
+    const l = line.trim().replace(/^[-*•]\s+/, '').replace(/\*\*/g, '').replace(/^\|/, '').replace(/\|$/, ''); if (!l.includes('|') || /^[\s|:-]+$/.test(l)) continue;
+    const c = l.split('|').map(x => x.trim()); if (c.length < 9 || /^(nom|name)\b/i.test(c[0])) continue; const k = num(c[5]); if (k == null) continue;
+    const o = {n: tx(c[0]).slice(0, 60), b: tx(c[1]).slice(0, 30), l: tx(c[2]).slice(0, 30), w: num(c[3]), u: /ml/i.test(c[4] || '') ? 'ml' : 'g', k, p: num(c[6]), c: num(c[7]), f: num(c[8]), fi: num(c[9]), su: num(c[10]), na: num(c[11]), x: {}};
+    FD_LAB_X.forEach((key, i) => { const v = num(c[12 + i]); if (v != null) o.x[key] = v; }); return o;
+  }
+  return null;
+}
+function fdManual(make, code, pre) {
+  fdMk = !!make; code = String(code || '').replace(/\D/g, '').slice(0, 14); fdMan = {code, x: {}};
   modal(`${shHead(make ? T('Créer un aliment', 'Create a food') : T('Aliment à la main', 'Manual food'))}<div class="sbd">
-    <label>${T('Nom', 'Name')}</label><input id="fdmn" maxlength="60" value="${esc(make ? '' : fdQ || '')}">
+    ${code && !pre ? `<p class="small" style="margin:0 0 8px"><b>${T('Produit introuvable.', 'Product not found.')}</b> ${T('Prends son étiquette en photo : la fiche se remplit toute seule.', 'Take a photo of its label: the sheet fills itself in.')}</p>` : ''}
+    <label class="btn block${code && !pre ? ' primary' : ''}">${ic('camera', 16)} ${T('Photo de l’étiquette (valeur nutritive)', 'Photo of the label (nutrition facts)')}<input type="file" accept="image/*" data-fdlab="1" hidden></label>
+    <p class="small muted" id="fdlabs" style="margin:6px 0 4px">${T('L’IA lit le tableau et remplit la fiche. Vérifie avant d’enregistrer.', 'AI reads the table and fills the sheet. Check before saving.')}</p>
+    <label>${T('Nom', 'Name')}</label><input id="fdmn" maxlength="60" value="${esc(make || code ? '' : fdQ || '')}">
     <label>${T('Marque (facultatif)', 'Brand (optional)')}</label><input id="fdmb" maxlength="30">
-    <label>${T('Pour une portion de', 'For one serving of')}</label><div class="row" style="gap:8px"><input id="fdmg" placeholder="${T('ex. 1 bol', 'e.g. 1 bowl')}" style="flex:1;margin:0"></div>
+    <label>${T('Pour une portion de', 'For one serving of')}</label><input id="fdmg" maxlength="30" placeholder="${T('ex. 1 bol', 'e.g. 1 bowl')}">
+    <label>${T('Poids de la portion (facultatif)', 'Serving weight (optional)')}</label><div class="row" style="gap:8px"><input id="fdmw" inputmode="decimal" placeholder="${T('ex. 30', 'e.g. 30')}" style="flex:1;margin:0"><select id="fdmu" style="width:90px;margin:0"><option value="g">g</option><option value="ml">ml</option></select></div>
     <div class="grid2" style="margin-top:8px"><div><label>${T('Calories', 'Calories')}</label><input id="fdmk" inputmode="decimal"></div><div><label>${T('Protéines (g)', 'Protein (g)')}</label><input id="fdmp" inputmode="decimal"></div><div><label>${T('Glucides (g)', 'Carbs (g)')}</label><input id="fdmc" inputmode="decimal"></div><div><label>${T('Lipides (g)', 'Fat (g)')}</label><input id="fdmf" inputmode="decimal"></div><div><label>${T('Fibres (g)', 'Fiber (g)')}</label><input id="fdmfi" inputmode="decimal"></div><div><label>${T('Sucres (g)', 'Sugars (g)')}</label><input id="fdmsu" inputmode="decimal"></div><div><label>Sodium (mg)</label><input id="fdmna" inputmode="decimal"></div></div>
+    <label>${T('Code-barres (facultatif)', 'Barcode (optional)')}</label><input id="fdmcode" inputmode="numeric" maxlength="14" value="${code}">
+    ${fdO('share') ? `<label class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><input type="checkbox" id="fdmsh" checked style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Avec un code-barres et le poids de la portion, ce produit sera trouvé par ceux qui le scannent. Seule la fiche du produit est partagée.', 'With a barcode and the serving weight, this product will be found by those who scan it. Only the product sheet is shared.')}</span></span></label>` : ''}
     <p class="small muted">${T('Seuls le nom et les calories sont obligatoires. L’aliment est gardé dans « Mes aliments ».', 'Only the name and calories are required. The food is kept in “My foods”.')}</p></div>
     <div class="sft"><button class="btn primary block" data-act="fd-man-ok">${make ? T('Créer', 'Create') : T('Continuer', 'Continue')}</button></div>`, {fs: true, id: 'fdman'});
+  if (pre) fdManFill(pre);
+}
+function fdManFill(o) {
+  const set = (id, v) => { const e = $('#' + id); if (e && v != null && v !== '') e.value = typeof v === 'number' ? DN(v) : v; };
+  set('fdmn', o.n); set('fdmb', o.b); set('fdmg', o.l); set('fdmw', o.w > 0 ? o.w : null); set('fdmu', o.u || 'g'); set('fdmk', o.k); set('fdmp', o.p); set('fdmc', o.c); set('fdmf', o.f); set('fdmfi', o.fi); set('fdmsu', o.su); set('fdmna', o.na);
+  fdMan.x = {...(o.x || {})};
+}
+async function fdLabRead(file) {
+  const say = t => { const s = $('#fdlabs'); if (s) s.textContent = t; };
+  if (!gemHas()) { const keep = {make: fdMk, code: fdMan.code}; gemSetup(() => { fdManual(keep.make, keep.code); toast(T('IA activée : reprends la photo de l’étiquette', 'AI is on: take the label photo again')); }); return; }
+  say(T('Lecture de l’étiquette…', 'Reading the label…'));
+  try { const img = await shrinkImg(file, 1600, .85), o = fdLabParse(await gemAsk(fdLabPrompt(), {imgs: [img]}));
+    if (!$('#fdman')) return;
+    if (!o) { say(T('Étiquette illisible. Reprends la photo bien droite, nette, avec tout le tableau.', 'Unreadable label. Retake the photo straight, sharp, with the whole table.')); return; }
+    fdManFill(o); say(T('Fiche remplie par l’IA. Vérifie les chiffres avec l’étiquette, puis enregistre.', 'Sheet filled by AI. Check the numbers against the label, then save.')); }
+  catch (e) { say(e && e.code ? gemMsg(e) : String((e && e.message) || T('Lecture impossible', 'Couldn’t read it')).slice(0, 160)); }
 }
 function fdManOk() {
-  const v = id => { const x = parseFloat((($('#' + id) || {}).value || '').replace(',', '.')); return x >= 0 ? x : 0; }, n = (($('#fdmn') || {}).value || '').trim().slice(0, 60), k = v('fdmk');
+  const g = id => (($('#' + id) || {}).value || '').trim(), v = id => { const x = parseFloat(g(id).replace(',', '.')); return x >= 0 ? x : 0; }, n = g('fdmn').slice(0, 60), k = v('fdmk');
   if (!n || !(k > 0)) { toast(T('Écris au moins le nom et les calories', 'Enter at least the name and calories')); return; }
-  const lab = (($('#fdmg') || {}).value || '').trim().slice(0, 30) || T('1 portion', '1 serving'), b = (($('#fdmb') || {}).value || '').trim().slice(0, 30);
-  const per = {k, p: v('fdmp'), c: v('fdmc'), f: v('fdmf')}; [['fdmfi', 'fi'], ['fdmsu', 'su'], ['fdmna', 'na']].forEach(([id, k2]) => { if ((($('#' + id) || {}).value || '').trim()) per[k2] = v(id); });
-  const f = {id: 'm:' + uid(), man: 1, n, ...(b ? {b} : {}), per, srv: [{l: lab, g: 100}]};
+  const lab = g('fdmg').slice(0, 30) || T('1 portion', '1 serving'), b = g('fdmb').slice(0, 30), w = Math.min(2000, v('fdmw')), u = g('fdmu') === 'ml' ? 'ml' : 'g', cd = g('fdmcode').replace(/\D/g, ''), code = cd.length >= 6 && cd.length <= 14 ? cd : '';
+  const per1 = {k, p: v('fdmp'), c: v('fdmc'), f: v('fdmf')}; [['fdmfi', 'fi'], ['fdmsu', 'su'], ['fdmna', 'na']].forEach(([id, k2]) => { if (g(id)) per1[k2] = v(id); }); FD_LAB_X.forEach(x => { if (fdMan.x[x] >= 0) per1[x] = fdMan.x[x]; });
+  let f;
+  if (w > 0) { const per = {}; Object.keys(per1).forEach(x => { per[x] = x === 'na' ? Math.round(per1[x] * 100 / w) : Math.round(per1[x] * 10000 / w) / 100; });
+    f = {id: 'm:' + uid(), n, ...(b ? {b} : {}), ...(code ? {code} : {}), per, srv: [{l: `${lab} (${DN(w)} ${u})`, g: w}], ...(u === 'ml' ? {u} : {})}; }
+  else f = {id: 'm:' + uid(), man: 1, n, ...(b ? {b} : {}), ...(code ? {code} : {}), per: per1, srv: [{l: lab, g: 100}]};
+  if (code && w > 0 && fdO('share') && ($('#fdmsh') || {}).checked) fdShPut(f, lab);
   if (fdMk) { fdRemember(f); fdMk = false; save(); closeAll(); render(); toast(T(`Créé : ${n}`, `Created: ${n}`)); return; }
   closeAll(); fdPortion(f);
+}
+/* ---------- Base commune d'aliments (12.117.0) : « foods/{code-barres} », valeurs pour 100 g. Lue seulement quand Open Food Facts ne connaît pas le code. ---------- */
+const FD_SHK = ['k', 'p', 'c', 'f', 'fi', 'su', 'na', 'sat', 'chol', 'pot', 'calc', 'iron'], fdShC = {};
+const fdShWait = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(() => ok(null), ms))]);
+function fdShMap(code, x) {
+  if (!x || !x.per || !(x.per.k >= 0) || !(x.g > 0) || !x.n || (x.rp || []).length >= 3) return null; const per = {}; FD_SHK.forEach(k => { if (typeof x.per[k] === 'number' && x.per[k] >= 0) per[k] = x.per[k]; }); ['p', 'c', 'f'].forEach(k => { if (per[k] == null) per[k] = 0; });
+  const u = x.u === 'ml' ? 'ml' : 'g'; return {id: 's:' + code, sh: 1, code, n: String(x.n).slice(0, 60), b: String(x.b || '').slice(0, 30), per, srv: [{l: `${String(x.l || T('1 portion', '1 serving')).slice(0, 30)} (${DN(x.g)} ${u})`, g: x.g}], ...(u === 'ml' ? {u} : {})};
+}
+async function fdShGet(code) {
+  if (!fdO('share') || !/^\d{6,14}$/.test(code)) return null; if (code in fdShC) return fdShC[code];
+  try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return null; const d = await fdShWait(fbDb().collection('foods').doc(code).get(), 6000); if (!d) return null; return (fdShC[code] = d.exists ? fdShMap(code, d.data()) : null); } catch (e) { return null; }
+}
+async function fdShPut(f, lab) {
+  try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return; const per = {}; FD_SHK.forEach(k => { if (typeof f.per[k] === 'number' && f.per[k] >= 0) per[k] = f.per[k]; }); if (per.k > 950) return;
+    await fbDb().collection('foods').doc(f.code).set({n: f.n, b: f.b || '', l: lab, g: f.srv[0].g, u: f.u || 'g', per, by: u.uid, rp: [], ts: firebase.firestore.FieldValue.serverTimestamp()});
+    delete fdShC[f.code]; toast(T('Produit partagé avec les autres joueurs', 'Product shared with other players')); } catch (e) {}
+}
+function fdShReport(code) {
+  askConfirm(T('Signaler une erreur sur cette fiche ? Après 3 signalements, elle n’est plus proposée aux autres. Tu peux aussi corriger ta copie dans « Mes aliments ».', 'Report an error on this sheet? After 3 reports it is no longer offered to others. You can also fix your copy in “My foods”.'), T('Signaler', 'Report')).then(async yes => { if (!yes) return;
+    try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) { toast(T('Connecte-toi pour signaler', 'Sign in to report')); return; }
+      await fbDb().collection('foods').doc(code).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)}); delete fdShC[code]; toast(T('Merci, fiche signalée', 'Thanks, sheet reported')); }
+    catch (e) { toast(T('Déjà signalée, ou signalement impossible pour l’instant', 'Already reported, or can’t report right now')); } });
 }
 /* Modifier un aliment de « Mes aliments » (les journées déjà notées ne changent pas) */
 let fdFE = null;
@@ -7261,7 +7329,8 @@ async function fdByCode(code) {
   const mine = FD().mine.find(x => x.code === code); if (mine) { closeAll(); fdPortion(mine); return; }
   const s = $('#fdscs'); if (s) s.textContent = T('Recherche du produit…', 'Looking up the product…');
   let f = null; try { f = await offCode(code); } catch (e) {}
-  if (!f) { toast(T('Produit introuvable : entre-le à la main', 'Product not found: enter it manually')); closeAll(); fdManual(); return; }
+  if (!f) f = await fdShGet(code);
+  if (!f) { closeAll(); fdManual(false, code); return; }
   closeAll(); fdPortion(f);
 }
 /* ---------- Objectifs : calcul du plan nutrition, ou à la main (calories + macros en g ou en %) ---------- */
@@ -7700,6 +7769,7 @@ document.addEventListener('change', e => { const t = e.target; if (!t || !t.data
   else if (t.dataset.fdrn) { const r = fdRecs().find(x => x.id === t.dataset.fdrn); if (r && t.value.trim()) { r.n = t.value.trim().slice(0, 50); r.keep = 1; save(); } }
   else if (t.dataset.fdrs) { const r = fdRecs().find(x => x.id === t.dataset.fdrs), v = parseFloat(t.value.replace(',', '.')); if (r && v > 0) { r.srv = Math.min(100, r1(v)); r.keep = 1; save(); fdRecDraw(r.id); } }
   else if (t.dataset.fdphoto && t.files && t.files[0]) { const f = t.files[0]; t.value = ''; closeAll(); fdPhotoAdd(f, t.dataset.d, +t.dataset.m); }
+  else if (t.dataset.fdlab && t.files && t.files[0]) { const f = t.files[0]; t.value = ''; fdLabRead(f); }
   else if (t.dataset.fdcode && t.files && t.files[0]) { const f = t.files[0]; t.value = ''; fdCodePhoto(f); } });
 function fdEdOpen(d, id) {
   const e = fdDay(d).find(x => x.id === id); if (!e) return; fdCtx = {d, m: e.m};
@@ -7709,7 +7779,7 @@ function fdEdOpen(d, id) {
 }
 /* ===================== 12.113.0 : journal alimentaire, options au choix =====================
    S.settings.fdOpt = {clé: 0|1} (défauts FD_OPT) : chacun active ce qu'il veut. */
-const FD_OPT = {streak: 1, ins: 1, micro: 1, score: 1, src: 1, sug: 1, wk: 0, cyc: 0, mgoal: 0, fast: 0};
+const FD_OPT = {streak: 1, ins: 1, micro: 1, score: 1, src: 1, sug: 1, share: 1, wk: 0, cyc: 0, mgoal: 0, fast: 0};
 const fdO = k => { const o = S.settings.fdOpt || {}; return k in o ? !!o[k] : !!FD_OPT[k]; };
 const FD_OPT_TXT = () => [
   ['streak', T('Série de jours notés', 'Logging streak'), T('Compteur de jours de suite, avec de l’Or à 7, 30 et 100 jours', 'Days-in-a-row counter, with Gold at 7, 30 and 100 days')],
@@ -7718,6 +7788,7 @@ const FD_OPT_TXT = () => [
   ['micro', T('Vitamines et minéraux', 'Vitamins and minerals'), T('Gras saturés, cholestérol, potassium, calcium, fer, vitamines, quand le produit les donne', 'Saturated fat, cholesterol, potassium, calcium, iron, vitamins, when the product gives them')],
   ['score', T('Nutri-Score et transformation', 'Nutri-Score and processing'), T('Note A à E et niveau NOVA des produits', 'A to E grade and NOVA level of products')],
   ['src', T('D’où ça vient', 'Where it comes from'), T('Les aliments qui apportent le plus de calories, protéines, sucres, sodium', 'The foods that bring the most calories, protein, sugars, sodium')],
+  ['share', T('Base commune d’aliments', 'Shared food database'), T('Trouver les produits créés par d’autres joueurs quand tu scannes, et partager les tiens', 'Find products created by other players when you scan, and share yours')],
   ['mgoal', T('Objectifs par repas', 'Per-meal goals'), T('Une part des calories pour chaque repas', 'A share of calories for each meal')],
   ['wk', T('Budget de la semaine', 'Weekly budget'), T('Ce que tu n’as pas mangé se reporte, un écart se rattrape sur les jours qui restent', 'What you didn’t eat carries over, an overage is spread over the remaining days')],
   ['cyc', T('Plus de calories les jours d’entraînement', 'More calories on training days'), T('Plus haut les jours de séance, plus bas au repos, même total sur la semaine', 'Higher on workout days, lower on rest days, same weekly total')],
@@ -8032,6 +8103,7 @@ Tu peux créer ou changer des choses dans l'appli. Pour ça, écris un bloc qui 
 <<<ETIREMENT : séance d'étirement ou de mobilité, dans le format ETIREMENT décrit plus bas, avec une vraie vidéo YouTube et une image par exercice si tu peux chercher sur le web.
 <<<REPAS : ce que l'utilisateur dit avoir mangé (texte ou photo). Première ligne « REPAS: déjeuner » (ou dîner, souper, collation), puis une ligne par aliment : ${FD_AI_FMT()}
 <<<RECETTE : première ligne « RECETTE: nom | nombre de portions », puis une ligne par ingrédient (quantité pour toute la recette), même format que REPAS.
+<<<ALIMENT : un produit à créer dans « Mes aliments » à partir d'une photo de son étiquette nutritionnelle (pas un repas mangé). Une seule ligne : Nom du produit | marque | portion (ex. 2 biscuits) | poids ou volume de la portion (nombre) | g ou ml | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg | gras saturés g | cholestérol mg | potassium mg | calcium mg | fer mg. Valeurs d'UNE portion, telles qu'écrites ; ? si absent, n'invente rien.
 <<<CARDIO : un plan cardio. Première ligne « CARDIO: nom | activité » (activité : walk, run, bike, ell, stair, row ou rope). Puis une ligne par étape : « - type | mesure | valeur » avec type = warm, run, rest ou cool ; mesure = time (valeur en secondes) ou dist (valeur en km). Pour répéter : une ligne « - x6 » suivie des étapes répétées, chacune commençant par « -- ».
 <<<HORAIRE : la semaine d'entraînement. Sept lignes « lundi | nom exact d'une routine » ou « lundi | repos », de lundi à dimanche.`,
     `You are the coach built into Runelift, an app for lifting, cardio, stretching and nutrition. Answer in English, in short simple sentences, 130 words at most outside blocks. No tables. Short bullets if helpful. Give no medical advice. End with ONE short question offering the next step.
@@ -8042,6 +8114,7 @@ You can create or change things in the app. To do so, write a block that starts 
 <<<ETIREMENT: a stretching or mobility session, in the ETIREMENT format described below, with a real YouTube video and a picture per exercise if you can search the web.
 <<<REPAS: what the user says they ate (text or photo). First line “REPAS: breakfast” (or lunch, dinner, snack), then one line per food: ${FD_AI_FMT()}
 <<<RECETTE: first line “RECETTE: name | number of servings”, then one line per ingredient (amount for the whole recipe), same format as REPAS.
+<<<ALIMENT: a product to create in “My foods” from a photo of its nutrition label (not a meal eaten). One single line: Product name | brand | serving (e.g. 2 cookies) | serving weight or volume (number) | g or ml | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg | saturated fat g | cholesterol mg | potassium mg | calcium mg | iron mg. Values for ONE serving, as written; ? if missing, invent nothing.
 <<<CARDIO: a cardio plan. First line “CARDIO: name | activity” (activity: walk, run, bike, ell, stair, row or rope). Then one line per step: “- type | measure | value” with type = warm, run, rest or cool; measure = time (value in seconds) or dist (value in km). To repeat: a line “- x6” followed by the repeated steps, each starting with “--”.
 <<<HORAIRE: the training week. Seven lines “monday | exact routine name” or “monday | rest”, Monday to Sunday.`) +
     `\n\n=== ${T('L’UTILISATEUR', 'THE USER')} ===\n${cut(me, 1500)}\n${T('Date', 'Date')} : ${fdToday()}${sched ? `\n${T('Horaire actuel', 'Current schedule')} : ${sched}` : ''}` +
@@ -8097,6 +8170,7 @@ function coachCard(b, i, j, done) {
     if (b.type === 'ETIREMENT') { const rs = stParseAIAll(b.body); return rs.length ? card(T('Séance d’étirement', 'Stretching session'), rs.map(r => `${esc(r.n[0])} (${r.items.length} ${T('exercices', 'exercises')})`).join(' · '), T('Voir et ajouter', 'Review and add')) : ''; }
     if (b.type === 'REPAS') { const r = fdAiParse(b.body, 'meal').rows; if (!r.length) return ''; const m = coachMealOf(b.body); return card(T(`Repas à noter : ${fdMN(m).toLowerCase()}`, `Meal to log: ${fdMN(m).toLowerCase()}`), `${Math.round(r.reduce((a, x) => a + x.k, 0))} kcal`, T('Ajouter à mon journal', 'Add to my diary'), `<span class="small">${r.slice(0, 8).map(x => `${esc(x.n)}${x.qty ? ' (' + esc(x.qty) + ')' : ''} · ${Math.round(x.k)} kcal`).join('<br>')}</span>`); }
     if (b.type === 'RECETTE') { const r = fdAiParse(b.body, 'rec'); return r.rows.length ? card(T('Recette', 'Recipe'), `${esc(r.name || T('Ma recette', 'My recipe'))} · ${r.rows.length} ${T('ingrédient(s)', 'ingredient(s)')} · ${DN(r.srv)} ${T('portion(s)', 'serving(s)')}`, T('Voir et enregistrer', 'Review and save')) : ''; }
+    if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); return o ? card(T('Aliment à créer', 'Food to create'), `${esc(o.n || T('Sans nom', 'No name'))}${o.b ? ' · ' + esc(o.b) : ''}`, T('Vérifier et créer', 'Check and create'), `<span class="small">${esc(o.l || T('1 portion', '1 serving'))}${o.w ? ` (${DN(o.w)} ${o.u})` : ''} · ${Math.round(o.k)} kcal · P ${DN(o.p || 0)} · ${T('G', 'C')} ${DN(o.c || 0)} · ${T('L', 'F')} ${DN(o.f || 0)}</span>`) : ''; }
     if (b.type === 'CARDIO') { const p = coachCardio(b.body); if (!p) return ''; const f = cdpFlat(p.steps), tm = f.reduce((a, x) => a + (x.by === 'time' ? x.v : 0), 0), km = f.reduce((a, x) => a + (x.by === 'dist' ? x.v : 0), 0); return card(T('Plan cardio', 'Cardio plan'), `${esc(p.n)} · ${f.length} ${T('étape(s)', 'step(s)')}${tm ? ' · ' + Math.round(tm / 60) + ' min' : ''}${km ? ' · ' + cdpKmTxt(km) : ''}`, T('Ajouter à mes plans cardio', 'Add to my cardio plans')); }
     if (b.type === 'HORAIRE') { const s = coachSched(b.body); if (!s) return ''; const dn = days(); return card(T('Horaire de la semaine', 'Weekly schedule'), '', s.some(x => x && x.miss) || cycleOn() ? '' : T('Appliquer cet horaire', 'Apply this schedule'), `<span class="small">${s.map((x, k) => x ? `${esc(dn[k])} : ${x.miss ? `<span style="color:#f97316">${esc(x.n)} ?</span>` : esc(x.n)}` : '').filter(Boolean).join('<br>')}</span>${cycleOn() ? `<span class="small muted">${T('Ton horaire est en mode cycle : règle-le dans Muscu › Mon horaire.', 'Your schedule is in cycle mode: set it in Lifting › My schedule.')}</span>` : s.some(x => x && x.miss) ? `<span class="small muted">${T('Une routine de cet horaire n’existe pas encore : crée-la d’abord.', 'A routine in this schedule doesn’t exist yet: create it first.')}</span>` : ''}`); }
     if (b.type === 'VIDEO') { const vd = vidParse(b.body, b.kind); return vd && vd.items && vd.items.length ? card(T('Exercices trouvés dans la vidéo', 'Exercises found in the video'), `${vd.items.length} ${T('exercices', 'exercises')}`, T('Voir et importer', 'Review and import')) : `<div class="cbt">${coachFmt(b.body)}</div>`; }
@@ -8110,6 +8184,7 @@ function coachDo(i, j) {
   else if (b.type === 'ETIREMENT') { openStAiOld(); const a = $('#staita'); if (a) { a.value = b.body; stAiPv(); } }
   else if (b.type === 'REPAS') { fdAI = {k: 'meal', d: fdToday(), m: coachMealOf(b.body), txt: '', img: ''}; mark(); fdAiOk(b.body); }
   else if (b.type === 'RECETTE') { fdAI = {k: 'rec', d: fdToday(), m: fdMealNow(), txt: '', img: ''}; mark(); fdAiOk(b.body); }
+  else if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); if (o) fdManual(true, '', o); }
   else if (b.type === 'CARDIO') { const p = coachCardio(b.body); if (!p) return; S.cplans = S.cplans || []; S.cplans.push(p); mark(); save(); render(); toast(T(`Plan ajouté : ${p.n}`, `Plan added: ${p.n}`)); }
   else if (b.type === 'HORAIRE') { const s = coachSched(b.body); if (!s || cycleOn()) return; s.forEach((x, k) => { if (x && !x.miss) S.schedule[k] = x.id; }); mark(); save(); render(); toast(T('Horaire appliqué', 'Schedule applied')); }
   else if (b.type === 'VIDEO') openVidImportOld(b.kind, b.body);
@@ -8191,6 +8266,7 @@ function fdAct(a, b) {
     case 'fd-pick': { const f = fdRes[+D.i]; if (f) { closeAll(); fdPortion(f); } break; }
     case 'fd-bk': { const f = fdRes[+D.i]; if (!f) break; if (fdBk.has(f.id)) fdBk.delete(f.id); else fdBk.set(f.id, f); fdDraw(); break; }
     case 'fd-bk-go': fdBkGo(); break;
+    case 'fd-sh-rep': if (fdP && fdP.f.code) fdShReport(fdP.f.code); break;
     case 'fd-fav': if (fdP) { fdFavTog(fdP.f); fdPDraw(); } break;
     case 'fd-favi': { const f = fdMine(D.id); if (f) { fdFavTog(f); render(); } break; }
     case 'fd-mfav': { const L = fdDay(D.d).filter(e => e.m === +D.m); L.forEach(e => { let f = fdMine(e.ref); if (!f && e.ref && e.ref !== 'q' && !e.ref.startsWith('c:')) { fdRemember({id: e.ref, n: e.n, b: e.b, per: e.per, srv: e.ug > 1 ? [{l: e.ul, g: e.ug}] : []}); f = fdMine(e.ref); } if (f) f.fav = 1; }); save(); closeAll(); toast(T('Ajoutés aux favoris', 'Added to favorites')); break; }
@@ -12479,7 +12555,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-14', fr: ['Le Coach IA devient la centrale : un nouvel onglet « Coach » en bas, où tu peux tout demander', 'Il connaît tes séances, tes routines, ton horaire et ton alimentation, et il peut créer pour vrai : routines de muscu, séance d’étirement avec vidéos et images, plan cardio (fractionné, distance), repas à noter, recette, horaire de la semaine', 'Chaque proposition arrive en carte à confirmer : rien ne change sans ton accord', 'Tu peux joindre des photos (assiette, capture d’une routine) et coller un lien YouTube pour en sortir les exercices', 'Ta dernière discussion reste sur ton téléphone : tu la retrouves en rouvrant l’onglet'], en: ['The AI coach becomes the hub: a new “Coach” tab at the bottom, where you can ask anything', 'It knows your workouts, routines, schedule and eating, and it can really create: lifting routines, a stretching session with videos and pictures, a cardio plan (intervals, distance), a meal to log, a recipe, the weekly schedule', 'Each suggestion comes as a card to confirm: nothing changes without your OK', 'You can attach photos (plate, screenshot of a routine) and paste a YouTube link to pull out the exercises', 'Your last chat stays on your phone: you find it again when you reopen the tab']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-14', fr: ['Journal alimentaire : prends l’étiquette de valeur nutritive en photo et l’IA crée l’aliment pour toi (tu vérifies, puis tu enregistres)', 'Proposé tout de suite quand un code-barres scanné est introuvable, dans « Créer un aliment », et dans le Coach', 'Nouveau : base commune d’aliments. Un produit créé avec son code-barres et le poids de sa portion est trouvé par les autres joueurs qui le scannent', 'Tu choisis : case « Partager » sur chaque fiche, et option « Base commune d’aliments » pour tout couper', 'Une fiche avec une erreur se signale ; après 3 signalements elle n’est plus proposée', 'Poids de la portion (g ou ml) dans la fiche à la main : tu peux ensuite noter en grammes'], en: ['Food diary: take a photo of the nutrition label and AI creates the food for you (you check, then save)', 'Offered right away when a scanned barcode isn’t found, in “Create a food”, and in the Coach', 'New: shared food database. A product created with its barcode and serving weight is found by other players who scan it', 'Your choice: a “Share” box on each sheet, and a “Shared food database” option to turn it all off', 'A sheet with an error can be reported; after 3 reports it is no longer offered', 'Serving weight (g or ml) in the manual sheet: you can then log in grams']},
+  {v: '12.116.0', display: 'v12.116-beta', d: '2026-12-14', fr: ['Le Coach IA devient la centrale : un nouvel onglet « Coach » en bas, où tu peux tout demander', 'Il connaît tes séances, tes routines, ton horaire et ton alimentation, et il peut créer pour vrai : routines de muscu, séance d’étirement avec vidéos et images, plan cardio (fractionné, distance), repas à noter, recette, horaire de la semaine', 'Chaque proposition arrive en carte à confirmer : rien ne change sans ton accord', 'Tu peux joindre des photos (assiette, capture d’une routine) et coller un lien YouTube pour en sortir les exercices', 'Ta dernière discussion reste sur ton téléphone : tu la retrouves en rouvrant l’onglet'], en: ['The AI coach becomes the hub: a new “Coach” tab at the bottom, where you can ask anything', 'It knows your workouts, routines, schedule and eating, and it can really create: lifting routines, a stretching session with videos and pictures, a cardio plan (intervals, distance), a meal to log, a recipe, the weekly schedule', 'Each suggestion comes as a card to confirm: nothing changes without your OK', 'You can attach photos (plate, screenshot of a routine) and paste a YouTube link to pull out the exercises', 'Your last chat stays on your phone: you find it again when you reopen the tab']},
   {v: '12.115.0', display: 'v12.115-beta', d: '2026-12-14', fr: ['Nouveau : Coach IA, une vraie discussion. Tu touches une question écrite en clair (bilan de tes 30 derniers jours, améliorer ton programme, nouveau programme, alimentation) ou tu écris la tienne, le coach répond, puis tu peux lui répondre', 'Quand il propose des routines, une carte « Voir et appliquer » apparaît : rien ne change sans ton accord', 'Des suites à toucher après chaque réponse (« Oui, modifie mes séances », « Explique plus simplement »)', 'Tu le trouves dans Profil › IA et partage, et dans l’Assistant IA de l’onglet Muscu'], en: ['New: AI coach, a real conversation. Tap a clearly written question (review of your last 30 days, improve your program, new program, eating) or write your own, the coach answers, then you can reply', 'When it suggests routines, a “Review and apply” card appears: nothing changes without your OK', 'Follow-ups to tap after each answer (“Yes, change my workouts”, “Explain more simply”)', 'You’ll find it in Profile › AI and sharing, and in the AI assistant of the Lifting tab']},
   {v: '12.114.0', display: 'v12.114-beta', d: '2026-12-14', fr: ['L’IA directement dans Runelift : avec ta clé Gemini gratuite (une minute à créer, une seule fois), plus besoin de changer d’appli ni de copier-coller', 'Journal alimentaire : prends ton assiette ou une étiquette en photo, ou décris ton repas, et les aliments s’ajoutent', 'Muscu, étirements et import de vidéo YouTube : écris ta demande, Gemini répond dans l’appli et tu vérifies avant d’appliquer', 'Le copier-coller vers une autre IA reste offert en secours (« Utiliser une autre IA »)', 'Ta clé reste sur ton téléphone, jamais dans la sauvegarde'], en: ['AI right inside Runelift: with your free Gemini key (a minute to create, once), no more switching apps or copy-pasting', 'Food diary: take a photo of your plate or a label, or describe your meal, and the foods are added', 'Lifting, stretching and YouTube video import: write your request, Gemini answers in the app and you check before applying', 'Copy-paste to another AI is still offered as a backup (“Use another AI”)', 'Your key stays on your phone, never in the backup']},
   {v: '12.113.0', display: 'v12.113-beta', d: '2026-12-14', fr: ['Noter avec ton IA : envoie la photo ou la description de ton repas à Gemini ou ChatGPT, colle sa réponse et les aliments s’ajoutent. Marche aussi pour une étiquette de valeurs nutritives et pour importer une recette', 'Options au choix (menu ⋯ › Personnaliser le journal) : chacun active ce qu’il veut', 'Budget de la semaine (report des calories), plus de calories les jours d’entraînement, objectifs par repas, jeûne intermittent', 'Série de jours notés (Or à 7, 30 et 100 jours), constats sur tes 4 dernières semaines, « Quoi manger pour finir la journée ? »', 'Vitamines et minéraux, Nutri-Score et niveau de transformation des produits, et les aliments qui apportent le plus', 'Liste d’épicerie remplie avec tes jours planifiés et tes recettes, rappels par repas', 'Corrigé : le point vert dans l’anneau quand rien n’est mangé'], en: ['Log with your AI: send the photo or description of your meal to Gemini or ChatGPT, paste its answer and the foods are added. Also works for a nutrition label and to import a recipe', 'Options of your choice (⋯ menu › Customize the diary): turn on what you want', 'Weekly budget (calorie carry-over), more calories on training days, per-meal goals, intermittent fasting', 'Logging streak (Gold at 7, 30 and 100 days), insights on your last 4 weeks, “What to eat to finish the day?”', 'Vitamins and minerals, Nutri-Score and processing level of products, and the foods that bring the most', 'Grocery list filled from your planned days and recipes, per-meal reminders', 'Fixed: the green dot in the ring when nothing is eaten']},
@@ -19132,7 +19209,7 @@ document.addEventListener('visibilitychange', raNoticeObserve);
 function afterRender(c) {
   raNoticeObserve();
   if (c.v === 'foodm') setTimeout(phFill, 0);
-  if (c.v === 'coach' && coachS.msgs.length) setTimeout(() => { if (cur().v === 'coach') window.scrollTo(0, document.documentElement.scrollHeight); }, 80);
+  if (c.v === 'coach' && coachS.msgs.length) setTimeout(() => { if (cur().v === 'coach' && coachS.msgs.length) window.scrollTo(0, document.documentElement.scrollHeight); }, 80);
   try { fdFab(c); } catch (e) {}
   if (c.v === 'graid') {
     const panel = document.querySelector('#app .raid-presentation');

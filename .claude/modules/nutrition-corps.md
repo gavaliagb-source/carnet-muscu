@@ -55,3 +55,9 @@
 - Nutriments : `FD_NUT` (clé, fr, en, unité, référence) ; `FD_LIM` = plafonds. Produit : `ns` (Nutri-Score), `nova` ; entrée : `ns`, `nv`.
 - `S.food.shop` (`{id, n, q, done, g}` ; `g` = généré), `S.food.fast` (`{p, t0, log}`), `S.settings.fdMg` (% par repas), `S.settings.fdRem.mh` (heure par repas 0 à 2).
 - Rappels : `fdRemPlan(can)` construit `plan.fd` (`h: 99` si le rappel général est éteint, `ms`, `day`, `mb`).
+
+## Étiquette en photo et base commune d'aliments (12.117.0)
+- `fdManual(make, code, pre)` : bouton photo (`data-fdlab` → `fdLabRead` → Gemini → `fdLabParse` → `fdManFill`). Avec un poids de portion, l'aliment est gardé pour 100 g (pas `man`) ; sans poids, ancien modèle `man` (valeurs par portion).
+- Base commune : Firestore `foods/{code}` ; ordre au scan : Mes aliments → Open Food Facts → `fdShGet` (1 lecture, jamais de liste) → fiche à la main. Aliment venu de la base : `id` `s:<code>`, drapeau `sh` (bouton Signaler dans `fdPortion`).
+- Partage seulement si code-barres + poids + case cochée + option `share`. Jamais de recherche par nom dans Firestore (plan Spark).
+- Coach : bloc `<<<ALIMENT` (même ligne que `fdLabPrompt`) → `fdManual(true, '', o)`.

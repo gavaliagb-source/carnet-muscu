@@ -299,8 +299,47 @@ async function main() {
       await tap(page, '[data-act="coach-do"]'); await page.waitForSelector('#staita');
       assert.match(await page.locator('#staipv').textContent(), /Bas du dos/);
       await page.evaluate(() => closeAll());
-      assert.equal(await page.evaluate(() => coachLoad().msgs.length), 8, 'dernière discussion gardée sur l’appareil');
+      gem.reply = 'Je lis ton étiquette.\n<<<ALIMENT\nBarre tendre | Val Nature | 1 barre | 35 | g | 140 | 3 | 22 | 5 | 2 | 8 | 95 | 1 | 0 | 80 | 20 | 1\n>>>';
+      await page.fill('#coachtx', 'crée cet aliment'); await tap(page, '[data-act="coach-send"]');
+      await page.waitForFunction(() => /Aliment à créer|Food to create/.test((document.querySelector('.cbox') || {}).textContent || ''));
+      await page.locator('.cbr [data-act="coach-do"]').last().click(); await page.waitForSelector('#fdman');
+      assert.deepEqual(await page.evaluate(() => ['fdmn', 'fdmb', 'fdmw', 'fdmk'].map(i => document.getElementById(i).value)), ['Barre tendre', 'Val Nature', '35', '140']);
+      await page.evaluate(() => closeAll());
+      assert.equal(await page.evaluate(() => coachLoad().msgs.length), 10, 'dernière discussion gardée sur l’appareil');
       assert.equal(await page.evaluate(() => JSON.stringify(S).includes('fractionné')), false, 'discussion hors de S');
+      /* 22. 12.117 : scan introuvable → photo de l'étiquette lue par l'IA → fiche pour 100 g, partagée par code-barres ; base commune lue au scan, signalement */
+      await page.evaluate(() => { window.__fs = {docs: {}, gets: 0}; const FV = {serverTimestamp: () => 'TS', arrayUnion: u => ({__au: u})};
+        const doc = id => ({get: async () => { __fs.gets++; return {exists: id in __fs.docs, data: () => __fs.docs[id]}; }, set: async v => { __fs.docs[id] = v; }, update: async v => { const d = __fs.docs[id]; if (!d || d.rp.includes(v.rp.__au)) throw new Error('refus'); d.rp.push(v.rp.__au); }});
+        window.firebase = {firestore: Object.assign(() => ({collection: () => ({doc})}), {FieldValue: FV})}; fbSignIn = async () => ({uid: 'u1'}); closeAll(); setRoot('food'); render(); });
+      await page.evaluate(() => { fdCtx = {d: fdToday(), m: 1}; fdByCode('0055577000113'); });
+      await page.waitForSelector('#fdman');
+      assert.equal(await page.inputValue('#fdmcode'), '0055577000113'); assert.equal(await page.evaluate(() => __fs.gets), 1, 'une seule lecture de la base commune');
+      assert.match(await page.locator('#fdman').textContent(), /Produit introuvable|Product not found/);
+      gem.reply = 'Voici :\nCraquelins au blé | Bon Grain | 6 craquelins | 20 | g | 90 | 2 | 14 | 3 | 1 | 0 | 150 | 0,5 | 0 | 40 | ? | 0,7'; gem.calls.length = 0;
+      await page.setInputFiles('[data-fdlab]', {name: 'etiquette.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')});
+      await page.waitForFunction(() => document.getElementById('fdmk') && document.getElementById('fdmk').value === '90');
+      assert.ok(gem.calls[0].body.contents.slice(-1)[0].parts.some(p => p.inline_data || p.inlineData), 'la photo part avec la demande');
+      assert.deepEqual(await page.evaluate(() => ['fdmn', 'fdmb', 'fdmg', 'fdmw', 'fdmu', 'fdmna'].map(i => document.getElementById(i).value)), ['Craquelins au blé', 'Bon Grain', '6 craquelins', '20', 'g', '150']);
+      assert.equal(await page.isChecked('#fdmsh'), true);
+      await tap(page, '[data-act="fd-man-ok"]'); await page.waitForSelector('#fdport');
+      await page.waitForFunction(() => __fs.docs['0055577000113']);
+      assert.deepEqual(await page.evaluate(() => { const x = __fs.docs['0055577000113']; return [x.n, x.g, x.u, x.per.k, x.per.na, x.per.sat, x.by, x.rp.length, 'calc' in x.per]; }), ['Craquelins au blé', 20, 'g', 450, 750, 2.5, 'u1', 0, false]);
+      assert.match(await page.locator('#fdpu option').first().textContent(), /6 craquelins \(20 g\)/);
+      await tap(page, '[data-act="fd-ok"]');
+      assert.equal(await page.evaluate(() => { const e = fdDay(fdToday()).slice(-1)[0]; return Math.round(fdTot(e).k); }), 90, 'une portion = les calories de l’étiquette');
+      /* un autre joueur scanne le même code : la fiche commune arrive, il peut la signaler ; 3 signalements = plus proposée */
+      await page.evaluate(() => { closeAll(); FD().mine = FD().mine.filter(x => x.code !== '0055577000113'); Object.keys(fdShC).forEach(k => delete fdShC[k]); fbSignIn = async () => ({uid: 'u2'}); fdByCode('0055577000113'); });
+      await page.waitForSelector('#fdport [data-act="fd-sh-rep"]');
+      assert.match(await page.locator('#fdport').textContent(), /Craquelins au blé/);
+      await tap(page, '[data-act="fd-sh-rep"]'); await tap(page, '[data-askc="1"]');
+      await page.waitForFunction(() => __fs.docs['0055577000113'].rp.length === 1);
+      await page.evaluate(() => { closeAll(); __fs.docs['0055577000113'].rp = ['a', 'b', 'c']; Object.keys(fdShC).forEach(k => delete fdShC[k]); fdByCode('0055577000113'); });
+      await page.waitForSelector('#fdman'); await page.evaluate(() => closeAll());
+      /* partage coupé dans les options : ni lecture ni envoi */
+      await page.evaluate(() => { S.settings.fdOpt = {...(S.settings.fdOpt || {}), share: false}; __fs.gets = 0; __fs.docs = {}; fdByCode('0055577000999'); });
+      await page.waitForSelector('#fdman');
+      assert.equal(await page.evaluate(() => __fs.gets), 0); assert.equal(await page.locator('#fdmsh').count(), 0);
+      await page.evaluate(() => { delete S.settings.fdOpt.share; closeAll(); });
       gem.status = 200; await page.evaluate(() => closeAll());
       assert.deepEqual(errors, [], 'aucune erreur JS');
       await ctx.close();

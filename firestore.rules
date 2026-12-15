@@ -460,6 +460,26 @@ service cloud.firestore {
       allow create: if signedIn() && d().keys().size() <= 12 && str(d().m, 300);
     }
 
+    // ---------- Base commune d'aliments (12.117.0) : un document par code-barres, valeurs pour 100 g ----------
+    // Lecture d'une fiche à la fois (jamais de liste). Création par un joueur connecté ; seul l'auteur la corrige.
+    // « rp » = joueurs qui l'ont signalée : chacun peut s'y ajouter une fois ; à 3, n'importe qui peut la remplacer.
+    match /foods/{code} {
+      function foodOk() {
+        return d().keys().hasOnly(['n','b','l','g','u','per','by','ts','rp'])
+          && str(d().n, 60) && d().n.size() > 0 && str(d().b, 30) && str(d().l, 30)
+          && num(d().g) && d().g > 0 && d().g <= 2000 && d().u in ['g','ml']
+          && d().per is map && d().per.keys().size() <= 12 && num(d().per.k) && d().per.k >= 0 && d().per.k <= 950
+          && d().by == request.auth.uid && d().ts == request.time && d().rp is list && d().rp.size() == 0;
+      }
+      allow get: if signedIn();
+      allow list, delete: if false;
+      allow create: if signedIn() && code.matches('^[0-9]{6,14}$') && foodOk();
+      allow update: if signedIn() && (
+        ((old().by == request.auth.uid || old().rp.size() >= 3) && foodOk())
+        || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1
+            && request.auth.uid in d().rp && !(request.auth.uid in old().rp)));
+    }
+
     // Tout le reste : refusé
     match /{path=**} { allow read, write: if false; }
   }
