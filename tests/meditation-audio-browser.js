@@ -36,7 +36,7 @@ const st = page => page.evaluate(() => { const s = MedAmb._state(); return {play
       assert.equal(await page.evaluate(() => medPref().snd), 'a1');
       await page.click('[data-act="med-snd"]');
       const menu = await page.evaluate(() => ({names: [...document.querySelectorAll('.mdtr span')].map(x => x.textContent), on: (() => { const b = document.querySelector('.mdtr.on'), c = getComputedStyle(b); return [c.color, c.backgroundColor, getComputedStyle(document.documentElement).getPropertyValue('--accent-ink').trim()]; })()}));
-      assert.deepEqual(menu.names, fr ? ['Silence', 'Détente profonde', 'Sanctuaire zen', 'Lumière douce'] : ['Silence', 'Deep Relaxation', 'Zen Sanctuary', 'Soft Light']);
+      assert.deepEqual(menu.names, fr ? ['Aléatoire : les ambiances s’enchaînent', 'Silence', 'Détente profonde', 'Sanctuaire zen', 'Lumière douce'] : ['Shuffle: plays one after another', 'Silence', 'Deep Relaxation', 'Zen Sanctuary', 'Soft Light']);
       assert.notEqual(menu.on[0], menu.on[1], 'texte du choix lisible sur la couleur d’accent');
       await page.click('#medaud, .sheet [data-act="close"]').catch(() => page.evaluate(() => closeModal()));
       /* Méditation libre : ambiance 1 en fondu, voix : accueil puis détente du corps */

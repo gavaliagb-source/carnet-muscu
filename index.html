@@ -10157,35 +10157,48 @@ function openStExit() {
     <button class="btn block" data-act="close">${T('Continuer la séance', 'Keep going')}</button></div>`);
 }
 /* Lecteur Lo-Fi : 3 pistes jouées à la suite en boucle ; le choix on/off et la piste sont gardés dans les réglages. */
+/* Ordre mélangé d'une liste ; la première n'est jamais « last » (la piste qui vient de jouer) */
+function mixOrder(L, last) { const o = L.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } if (o.length > 1 && o[0] === last) o.push(o.shift()); return o; }
 const LOFI = [['sunlight_through_curtains', 'Sunlight Through Curtains'], ['measured_reach', 'Measured Reach'], ['windowpane_warmth', 'Windowpane Warmth']];
 const Lofi = (() => {
   /* Choix gardé sur l'appareil (localStorage 'rl-lofi') : {i: dernière piste, off: true si « Aucune musique »}.
-     La piste choisie joue en boucle (loop) jusqu'à la fin de la séance ; Pause est seulement pour la séance en cours. */
+     sh = Aléatoire (par défaut si rien n'a jamais été choisi) : les pistes s'enchaînent dans le désordre, jamais deux fois la même de suite.
+     Sinon la piste choisie joue en boucle (loop) jusqu'à la fin de la séance ; Pause est seulement pour la séance en cours. */
   let a = null, src = '', hidPause = false, fadeT = null;
   const KEY = 'rl-lofi', lofiV = () => Math.max(0, Math.min(100, S.settings.lofiVol ?? 50)) / 100; /* 12.92 : volume réglable (50 % = le niveau d'avant) */
-  const pref = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return {i: o.i >= 0 && o.i < LOFI.length ? +o.i : 0, off: !!o.off}; } catch (e) { return {i: 0, off: false}; } };
+  const pref = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return {i: o.i >= 0 && o.i < LOFI.length ? +o.i : 0, off: !!o.off, sh: 'sh' in o ? !!o.sh : !('i' in o || 'off' in o)}; } catch (e) { return {i: 0, off: false, sh: true}; } };
   const setPref = o => { try { localStorage.setItem(KEY, JSON.stringify({...pref(), ...o})); } catch (e) {} };
   const playing = () => !!a && !a.paused;
+  let si = -1, bag = []; /* Aléatoire : piste en cours, puis les suivantes déjà tirées */
+  const fill = () => { if (!bag.length) bag = mixOrder(LOFI.map((x, i) => i), si); };
+  const adv = () => { fill(); si = bag.shift(); fill(); };
+  const idx = () => { const p = pref(); if (!p.sh) return p.i; if (si < 0) adv(); return si; };
+  const file = i => `assets/lofi/${LOFI[i][0]}.mp3`;
   const el = () => {
-    if (!a) { a = mkAudio(); a.preload = 'none'; a.loop = true; a.volume = lofiV(); a.addEventListener('play', upd); a.addEventListener('pause', upd); }
+    if (!a) { a = mkAudio(); a.preload = 'none'; a.loop = true; a.volume = lofiV(); a.addEventListener('play', upd); a.addEventListener('pause', upd);
+      a.addEventListener('ended', () => { if (src && pref().sh && !pref().off) { adv(); play(); } });
+      a.addEventListener('timeupdate', () => { if (a.isMix && !a.loop && bag.length && a.duration - a.currentTime < 15) mixBuf(actx, file(bag[0])).catch(() => {}); }); /* la suivante est prête : pas de trou */ }
     return a;
   };
-  function load() { const f = `assets/lofi/${LOFI[pref().i][0]}.mp3`; if (src !== f) { src = f; el().src = f; el().loop = true; } }
+  function load() { const f = file(idx()); if (src !== f) { src = f; el().src = f; } el().loop = !pref().sh; }
   function play() { clearInterval(fadeT); load(); el().volume = lofiV(); const p = el().play(); if (p && p.catch) p.catch(() => upd()); upd(); }
   function free() { clearInterval(fadeT); if (!a) return; a.pause(); a.removeAttribute('src'); try { a.load(); } catch (e) {} src = ''; }
-  const label = () => pref().off ? T('Aucune musique', 'No music') : LOFI[pref().i][1];
+  const label = () => pref().off ? T('Aucune musique', 'No music') : LOFI[idx()][1];
   function upd() {
     const b = document.getElementById('lofib'), t = document.getElementById('lofit');
     if (b) { b.innerHTML = playing() ? icf('pause', 16) : icf('play', 16); b.setAttribute('aria-label', playing() ? T('Mettre la musique en pause', 'Pause music') : T('Lancer la musique', 'Play music')); }
     if (t) t.textContent = label();
+    const k = document.getElementById('lofii'); if (k) k.innerHTML = pillIc();
   }
-  function pick(i) { if (i < 0) { setPref({off: true}); free(); upd(); return; } setPref({i, off: false}); play(); }
+  const pillIc = () => ic(pref().sh && !pref().off ? 'shuffle' : 'music', 18);
+  function pick(i) { if (i === -2) { const p = pref(); if (!p.sh || si < 0) { if (playing()) { si = p.i; bag = []; fill(); } else adv(); } setPref({sh: true, off: false}); play(); return; }
+    if (i < 0) { setPref({off: true}); free(); upd(); return; } setPref({i, sh: false, off: false}); play(); }
   return {
     playing, label, pick,
     setVol() { clearInterval(fadeT); if (a) a.volume = lofiV(); },
-    start() { if (!pref().off) play(); else upd(); },
+    start() { const p = pref(); if (!p.off) { if (p.sh && !src) adv(); play(); } else upd(); }, /* Aléatoire : chaque séance commence par une autre piste */
     toggle() { if (playing()) el().pause(); else { if (pref().off) setPref({off: false}); play(); } },
-    next() { const p = pref(); pick(p.off ? p.i : (p.i + 1) % LOFI.length); },
+    next() { const p = pref(); if (p.sh) { adv(); setPref({off: false}); play(); return; } pick(p.off ? p.i : (p.i + 1) % LOFI.length); },
     stop() {
       if (!a || a.paused) { free(); return; }
       const v0 = a.volume; let k = 0; clearInterval(fadeT);
@@ -10194,8 +10207,9 @@ const Lofi = (() => {
     hide() { if (playing()) { hidPause = true; a.pause(); } },
     show() { if (hidPause && stp && !stp.done && !pref().off) play(); hidPause = false; },
     menu() {
-      const p = pref(), on = i => (i < 0 ? p.off : !p.off && p.i === i);
+      const p = pref(), on = i => i === -2 ? !p.off && p.sh : i < 0 ? p.off : !p.off && !p.sh && p.i === i;
       modal(`<div class="stmenu"><h2 style="margin-top:0">${T('Musique', 'Music')}</h2>
+        <button class="btn block stlopt${on(-2) ? ' on' : ''}" data-act="lofi-pick" data-i="-2">${ic(on(-2) ? 'check' : 'shuffle', 18)} ${T('Aléatoire : les pistes s’enchaînent', 'Shuffle: plays one after another')}</button>
         ${LOFI.map(([, t], i) => `<button class="btn block stlopt${on(i) ? ' on' : ''}" data-act="lofi-pick" data-i="${i}">${ic(on(i) ? 'check' : 'music', 18)} ${esc(t)}</button>`).join('')}
         <button class="btn block stlopt${on(-1) ? ' on' : ''}" data-act="lofi-pick" data-i="-1">${ic(on(-1) ? 'check' : 'x', 18)} ${T('Aucune musique', 'No music')}</button>
         <div class="sgrp" style="margin-top:12px">${volRow('lofiVol', T('Volume de la musique', 'Music volume'), S.settings.lofiVol ?? 50)}</div>
@@ -10203,7 +10217,7 @@ const Lofi = (() => {
     },
     pill() {
       const on = playing();
-      return `<div class="stlofi">${ic('music', 18)}<button class="stlt" data-act="lofi-menu" aria-haspopup="dialog"><b>${T('Lo-Fi Étirements', 'Lo-Fi Stretching')}</b> · <span id="lofit">${esc(label())}</span></button>
+      return `<div class="stlofi"><span id="lofii" style="display:contents">${pillIc()}</span><button class="stlt" data-act="lofi-menu" aria-haspopup="dialog"><b>${T('Lo-Fi Étirements', 'Lo-Fi Stretching')}</b> · <span id="lofit">${esc(label())}</span></button>
         <button id="lofib" data-act="lofi-tog" aria-label="${on ? T('Mettre la musique en pause', 'Pause music') : T('Lancer la musique', 'Play music')}">${on ? icf('pause', 16) : icf('play', 16)}</button>
         <button data-act="lofi-next" aria-label="${T('Piste suivante', 'Next track')}">${icf('skipf', 16)}</button></div>`;
     }
@@ -10649,7 +10663,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-15', fr: ['Les vidéos d’exercice jouent maintenant dans l’appli (YouTube, TikTok, Instagram, Vimeo), partout : étirements, musculation, coach. Pendant une séance d’étirements, le minuteur et la musique se mettent en pause, et tu relances quand tu es prêt', 'Exercice avec une simple recherche YouTube : colle le lien de la vidéo que tu aimes une fois, elle jouera ensuite toujours dans l’appli'], en: ['Exercise videos now play inside the app (YouTube, TikTok, Instagram, Vimeo), everywhere: stretching, strength, coach. During a stretching session, the timer and music pause, and you resume when you’re ready', 'Exercises with only a YouTube search: paste the link of a video you like once, and it will always play in the app']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-15', fr: ['Musique : nouveau choix « Aléatoire » dans les étirements et la méditation. Les pistes s’enchaînent dans le désordre, jamais deux fois la même de suite. Choisir une piste précise la joue encore en boucle'], en: ['Music: new “Shuffle” option in stretching and meditation. Tracks play one after another in random order, never the same one twice in a row. Picking a specific track still loops it']},
+  {v: '12.140.0', display: 'v12.140-beta', d: '2026-12-15', fr: ['Les vidéos d’exercice jouent maintenant dans l’appli (YouTube, TikTok, Instagram, Vimeo), partout : étirements, musculation, coach. Pendant une séance d’étirements, le minuteur et la musique se mettent en pause, et tu relances quand tu es prêt', 'Exercice avec une simple recherche YouTube : colle le lien de la vidéo que tu aimes une fois, elle jouera ensuite toujours dans l’appli'], en: ['Exercise videos now play inside the app (YouTube, TikTok, Instagram, Vimeo), everywhere: stretching, strength, coach. During a stretching session, the timer and music pause, and you resume when you’re ready', 'Exercises with only a YouTube search: paste the link of a video you like once, and it will always play in the app']},
   {v: '12.139.0', display: 'v12.139-beta', d: '2026-12-15', fr: ['Écran Jour : « Séance du jour, adaptée pour toi ». L’appli regarde tes douleurs, le matériel de ton profil et tes muscles pas encore reposés, puis te montre ce qu’elle changerait. Tu choisis « Démarrer comme ça » ou « Routine normale » : tes routines ne changent pas.', 'Forme basse (mal dormi, fatigue) : le coach te propose une séance allégée, seulement si tu dis oui.', 'Programme sur plusieurs semaines : demande-le au coach. La semaine légère prévue t’est proposée le moment venu, le bilan du lundi dit si tu progresses, et une carte te propose le bilan à la fin.', 'Analyser ma technique : filme une série (menu de l’exercice en séance, ou dans le Coach). L’IA donne une note, ce qui va bien et 3 corrections. Vidéo trop sombre ou coupée : elle te demande de refilmer au lieu de deviner. La note et les corrections sont gardées, pas la vidéo.', 'Notifications du coach : suivi de douleur, bilan du lundi, semaine légère et fin du programme, si les notifications de Runelift sont activées (désactivables dans « Ce que le coach sait de toi »).', 'Mode Aventure : suivre un conseil du coach rapporte 10 Or et 2 herbes, une fois par jour.'], en: ['Day screen: “Today’s workout, adapted for you”. The app looks at your pain, your profile’s equipment and muscles not recovered yet, then shows what it would change. You pick “Start like this” or “Normal routine”: your routines stay the same.', 'Low readiness (bad sleep, tired): the coach offers a lighter workout, only if you say yes.', 'Multi-week program: ask the coach for one. The planned light week is offered when it comes, the Monday review says if you’re progressing, and a card offers a review at the end.', 'Check my form: film a set (exercise menu during a workout, or in the Coach). The AI gives a score, what’s good and 3 fixes. Video too dark or cropped: it asks you to film again instead of guessing. The score and fixes are kept, not the video.', 'Coach notifications: pain check-in, Monday review, light week and program end, if Runelift notifications are on (can be turned off in “What the coach knows about you”).', 'Adventure mode: following the coach’s advice gives 10 Gold and 2 herbs, once a day.']},
   {v: '12.138.0', display: 'v12.138-beta', d: '2026-12-15', fr: ['Maison : un sous-sol s’ouvre au niveau 2. Achète jusqu’à 4 coffres avec de l’Or et du bois : chacun ajoute 10 cases à ton Coffre, puis 5 de plus par niveau (jamais plus haut que la Maison, 170 cases en tout au plus).'], en: ['House: a cellar opens at level 2. Buy up to 4 chests with Gold and wood: each one adds 10 slots to your Chest, then 5 more per level (never above the House level, 170 slots in all at most).']},
   {v: '12.137.0', display: 'v12.137-beta', d: '2026-12-15', fr: ['Donjon : chaque Palier ajoute aussi 4 % de vie aux ennemis et paie 10 % d’Or de plus (5 % avant). Le Palier 0 ne change pas, et le hall montre le total du Palier choisi.', 'Économie : une séance donne plus de bois et d’herbes (5 de chaque pour 15 séries au lieu de 2), les niveaux 4 et 5 du Village demandent 10 % de matériaux en moins, et l’éveil d’un familier coûte 30 puis 60 herbes (40 et 80 avant).', 'Grimoire : les cercles vides de la page de classe sont cachés.', 'Raid : « Trouver une guilde » quand tu n’en as pas, la Stèle s’appelle « Règles » sans guilde, et le Défi du jour dit clairement qu’il se joue sans équipement ni bonus.', 'Restes de l’ancien raid retirés du code (rien ne change à l’écran).'], en: ['Dungeon: every Tier also gives enemies 4% more health and pays 10% more Gold (5% before). Tier 0 is unchanged, and the hall shows the total for the chosen Tier.', 'Economy: a workout gives more wood and herbs (5 of each for 15 sets instead of 2), Village levels 4 and 5 need 10% fewer materials, and awakening a familiar costs 30 then 60 herbs (40 and 80 before).', 'Grimoire: empty rings on the class page are hidden.', 'Raid: “Find a guild” when you have none, the Stele is called “Rules” without a guild, and the Daily challenge clearly says it is played without gear or bonuses.', 'Leftovers of the old raid removed from the code (nothing changes on screen).']},
@@ -11785,7 +11800,9 @@ const MED_BELLS = [['se', 'Début + fin', 'Start + end'], ['5', 'Toutes les 5 mi
 /* Ambiances : Silence puis les 3 morceaux de méditation ; ajouter une ambiance = une ligne ici (fichier dans assets/meditation/ambiances/) */
 const MED_AMB_DIR = 'assets/meditation/ambiances/';
 const MED_TRACKS = [{id: 'none', n: ['Silence', 'Silence']}, {id: 'a1', n: ['Détente profonde', 'Deep Relaxation'], src: MED_AMB_DIR + 'ambiance-1.mp3'},
-  {id: 'a2', n: ['Sanctuaire zen', 'Zen Sanctuary'], src: MED_AMB_DIR + 'ambiance-2.mp3'}, {id: 'a3', n: ['Lumière douce', 'Soft Light'], src: MED_AMB_DIR + 'ambiance-3.mp3'}];
+  {id: 'a2', n: ['Sanctuaire zen', 'Zen Sanctuary'], src: MED_AMB_DIR + 'ambiance-2.mp3'}, {id: 'a3', n: ['Lumière douce', 'Soft Light'], src: MED_AMB_DIR + 'ambiance-3.mp3'},
+  {id: 'mix', n: ['Aléatoire', 'Shuffle'], src: 'mix'}]; /* les 3 ambiances l'une après l'autre, dans le désordre */
+const MED_SHOW = [MED_TRACKS[4], ...MED_TRACKS.slice(0, 4)]; /* ordre à l'écran */
 const BREATH = {
   coh: {n: ['Cohérence cardiaque', 'Coherent breathing'], min: 5, ic: 'wind', ph: [['in', 5], ['out', 5]], d: ['5 s inspire · 5 s expire', '5 s in · 5 s out'], g: ['Équilibre & calme', 'Balance & calm']},
   box: {n: ['Respiration carrée', 'Box breathing'], min: 4, ic: 'repeat', ph: [['in', 4], ['hold', 4], ['out', 4], ['rest', 4]], d: ['4-4-4-4', '4-4-4-4'], g: ['Focus & gestion du stress', 'Focus & stress relief']},
@@ -11817,7 +11834,8 @@ function medBell(strike = 1) {
    en pause et à la fin. Volume par Web Audio (le volume d'un lecteur ne bouge pas sur iPhone) ; sans Web Audio, par le lecteur. Fichier manquant : silence. */
 const MED_FADE = 1.5, MED_XLOOP = 3;
 const MedAmb = (() => {
-  let decks = [], k = 0, playing = false, duck = 1, tk = 0, id = '';
+  let decks = [], k = 0, playing = false, duck = 1, tk = 0, id = '', bag = [], last = '';
+  const mixSrc = () => { if (!bag.length) bag = mixOrder(MED_TRACKS.filter(t => t.src && t.id !== 'mix').map(t => t.src), last); return (last = bag.shift()); };
   const tr = () => MED_TRACKS.find(t => t.id === medPref().snd) || MED_TRACKS[0];
   const lvl = () => medPref().av / 100 * .8 * duck;
   function ramp(p, to, sec) {
@@ -11832,12 +11850,21 @@ const MedAmb = (() => {
     if (!p.g) try { a.volume = 0; } catch (e) {}
     return p;
   }
-  function drop(L) { L.forEach(p => { ramp(p, 0, MED_FADE); setTimeout(() => { try { p.a.pause(); p.a.removeAttribute('src'); p.a.load(); } catch (e) {} try { if (p.g) p.g.disconnect(); } catch (e) {} }, MED_FADE * 1000 + 80); }); }
-  function load() { const t = tr(); if (id === t.id && decks.length) return; if (decks.length) drop(decks); decks = t.src ? [deck(t.src), deck(t.src)] : []; k = 0; id = t.id; }
+  function drop(L, sec = MED_FADE) { L.forEach(p => { ramp(p, 0, sec); setTimeout(() => { try { p.a.pause(); p.a.removeAttribute('src'); p.a.load(); } catch (e) {} try { if (p.g) p.g.disconnect(); } catch (e) {} }, sec * 1000 + 80); }); }
+  function load() { const t = tr(); if (id === t.id && decks.length) return; if (decks.length) drop(decks); decks = t.id === 'mix' ? [deck(mixSrc())] : t.src ? [deck(t.src), deck(t.src)] : []; k = 0; id = t.id; }
   function start(p, sec) { if (p.hold) { clearTimeout(p.hold); p.hold = 0; } const r = p.a.play(); if (r && r.catch) r.catch(() => {}); ramp(p, lvl(), sec); }
   /* Fondu de boucle : à 3 s de la fin, l'autre lecteur repart du début pendant que celui-ci s'éteint */
   function loop() {
     if (!playing || !decks.length) return;
+    if (id === 'mix') { /* Aléatoire : la suivante se charge 25 s avant la fin et prend le relais en fondu ; si elle ne charge pas, celle-ci reprend au début */
+      const p = decks[0], q = decks[1], left = p.a.duration - p.a.currentTime;
+      if (p.a.error && (p.n || 0) < 2) { drop([p], 0); decks = [deck(mixSrc())]; decks[0].n = (p.n || 0) + 1; start(decks[0], MED_FADE); return; } /* fichier introuvable au départ : on essaie une autre ambiance */
+      if (!(left < 25)) { p.no = 0; return; } if (p.no) return;
+      if (!q) { decks.push(deck(mixSrc())); return; }
+      if (q.a.error) { p.no = 1; drop([decks.pop()], 0); return; }
+      if (left < MED_XLOOP && q.a.duration > 0) { decks = [q]; start(q, MED_XLOOP); drop([p], MED_XLOOP); }
+      return;
+    }
     const p = decks[k], q = decks[1 - k], d = p.a.duration;
     if (d > MED_XLOOP * 3 && p.a.currentTime > d - MED_XLOOP) {
       try { q.a.currentTime = 0; } catch (e) {} start(q, MED_XLOOP); ramp(p, 0, MED_XLOOP);
@@ -11940,9 +11967,9 @@ function vMed() {
 }
 function medSndMenu() {
   const cur = medPref().snd;
-  modal(`<div class="sh-menu">${shHead(T('Ambiance', 'Ambience'))}<div class="mdtrs">${MED_TRACKS.map(t => medTrk(t, cur, 'med-sndpick')).join('')}</div></div>`);
+  modal(`<div class="sh-menu">${shHead(T('Ambiance', 'Ambience'))}<div class="mdtrs">${MED_SHOW.map(t => medTrk(t, cur, 'med-sndpick')).join('')}</div></div>`);
 }
-const medTrk = (t, cur, act) => `<button class="mdtr${t.id === cur ? ' on' : ''}" data-act="${act}" data-v="${t.id}" aria-pressed="${t.id === cur}">${ic(t.id === cur ? 'check' : t.src ? 'music' : 'x', 18)}<span>${esc(T(...t.n))}</span></button>`;
+const medTrk = (t, cur, act) => `<button class="mdtr${t.id === cur ? ' on' : ''}" data-act="${act}" data-v="${t.id}" aria-pressed="${t.id === cur}">${ic(t.id === cur ? 'check' : t.id === 'mix' ? 'shuffle' : t.src ? 'music' : 'x', 18)}<span>${esc(t.id === 'mix' ? T('Aléatoire : les ambiances s’enchaînent', 'Shuffle: plays one after another') : T(...t.n))}</span></button>`;
 /* Panneau Son en séance : voix guidée, ambiance, cloche (et vibreur en respiration). Tout change en direct. */
 function medAudHtml() {
   const p = medPref(), br = medp && BREATH[medp.kind];
@@ -11950,7 +11977,7 @@ function medAudHtml() {
   const rg = (k, v, off, lab) => `<div class="srow mdvol${off ? ' off' : ''}">${ic('vol', 18)}<input type="range" min="0" max="100" step="5" value="${v}" data-medvol="${k}" style="--p:${v}%;margin:0" aria-label="${lab}"><b data-medvl="${k}">${v} %</b></div>`;
   return `${shHead(T('Son de la séance', 'Session sound'))}
     <div class="shd">${T('Voix guidée', 'Voice guide')}</div><div class="sgrp">${tg('voice', p.voice, T('Voix guidée', 'Voice guide'), br ? T('« Inspire », « Retiens », « Expire » à chaque phase', '“Breathe in”, “Hold”, “Breathe out” at each phase') : T('Accueil, détente du corps, rappels doux et fin', 'Welcome, body scan, gentle reminders and ending'))}${rg('vv', p.vv, !p.voice, T('Volume de la voix', 'Voice volume'))}</div>
-    <div class="shd">${T('Ambiance', 'Ambience')}</div><div class="sgrp"><div class="mdtrs">${MED_TRACKS.map(t => medTrk(t, p.snd, 'med-trk')).join('')}</div>${rg('av', p.av, p.snd === 'none', T('Volume de l’ambiance', 'Ambience volume'))}</div>
+    <div class="shd">${T('Ambiance', 'Ambience')}</div><div class="sgrp"><div class="mdtrs">${MED_SHOW.map(t => medTrk(t, p.snd, 'med-trk')).join('')}</div>${rg('av', p.av, p.snd === 'none', T('Volume de l’ambiance', 'Ambience volume'))}</div>
     <div class="sgrp" style="margin-top:14px">${tg('bell', p.bell !== 'none', T('Cloche (bol) début et fin', 'Bell (bowl) at start and end'))}${br ? tg('vib', p.vib, T('Vibreur', 'Vibrate'), T('Une vibration à chaque phase', 'A buzz at each phase')) : ''}</div>
     <button class="btn primary block" data-act="close" style="margin-top:16px">OK</button>`;
 }
@@ -12047,7 +12074,7 @@ function mdDraw() {
     <label>${T('Type', 'Type')}</label><div class="chips">${MD_KINDS.map(([k, n]) => ch('md-kind', k, mdD.kind === k, esc(T(...n)))).join('')}</div>
     ${mdD.kind !== 'free' ? `<p class="small muted" style="margin:2px 0 0">${esc(T(...BREATH[mdD.kind].d))}</p>` : ''}
     <label>${T('Durée', 'Duration')}</label><div class="chips">${[3, 5, 10, 15, 20, 30, 45, 0].map(d => ch('md-dur', d, mdD.dur === d, d ? d + ' min' : '∞')).join('')}</div>
-    <label>${T('Ambiance', 'Ambience')}</label><div class="chips">${MED_TRACKS.map(t => ch('md-snd', t.id, mdD.snd === t.id, esc(T(...t.n)))).join('')}</div>
+    <label>${T('Ambiance', 'Ambience')}</label><div class="chips">${MED_SHOW.map(t => ch('md-snd', t.id, mdD.snd === t.id, esc(T(...t.n)))).join('')}</div>
     <div class="sgrp" style="margin-top:14px"><label class="srow">${sLab(T('Cloche début et fin', 'Bell at start and end'))}<input type="checkbox" class="tgl" id="mdbell" ${mdD.bell ? 'checked' : ''}></label><label class="srow">${sLab(T('Voix guidée', 'Voice guide'))}<input type="checkbox" class="tgl" id="mdvoice" ${mdD.voice ? 'checked' : ''}></label></div>
     ${mdD.isNew ? '' : `<button class="btn block ghost" data-act="md-del" style="margin-top:14px;color:var(--danger,#e5534b)">${T('Supprimer', 'Delete')}</button>`}`;
   const nm = $('#mdname'); if (nm) nm.addEventListener('input', () => { mdD.n = nm.value; });
@@ -16693,7 +16720,7 @@ const ICP = {
   pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
   skipb: '<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/>',
   skipf: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>',
-  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  shuffle: '<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/>', music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   arrowr: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',

@@ -61,3 +61,7 @@
 - Écouteur de clic en capture (après `vidBtn`) : tout `<a>` vers une vidéo → `vidOpen` (fenêtre `#vidp`) ; `data-ext` = sortir vraiment de l'appli. `vidEmb(url)` : YouTube, TikTok (`/video/ID`), Instagram, Vimeo, mp4 ; les liens courts `vm.tiktok.com` ouvrent encore leur site.
 - `vidPause` : minuteur et Lo-Fi en pause ; la musique repart avec le minuteur (`vidLofi`, `vidLofiBack`).
 - Recherche YouTube (`ytQ`) : `vidFindOpen` → `vidKeep` → `vidSwap` remplace dans `S.stretches`, la séance en cours, `S.routines`, `S.active`, `S.exYt`.
+
+## 12.141.0 : musique Aléatoire
+- `mixOrder(liste, dernière)` : ordre mélangé, jamais deux fois la même de suite. Lo-Fi : `sh` dans `rl-lofi` (vrai si rien n'a jamais été choisi), événement `ended` → piste suivante, décodée 15 s avant la fin.
+- Méditation : `snd: 'mix'` (aussi dans « Mes méditations ») ; `MedAmb` garde un seul lecteur, charge la suivante 25 s avant la fin, fondu `MED_XLOOP` ; suivante introuvable = la piste en cours reprend. Par défaut : inchangé.

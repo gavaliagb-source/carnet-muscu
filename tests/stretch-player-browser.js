@@ -102,15 +102,17 @@ async function main() {
     assert.equal(await page.locator('.modal').count(), 0);
 
     /* 7. Lecteur Lo-Fi : piste en boucle, choix de piste ou « Aucune musique », mémoire sur l'appareil */
+    assert.equal(await page.evaluate(() => localStorage.getItem('rl-lofi')), null, 'rien choisi : Aléatoire');
+    await page.evaluate(() => Lofi.pick(0));
     assert.match(await page.locator('#lofit').textContent(), /Sunlight Through Curtains/);
     assert.equal(await page.evaluate(() => { const x = new Audio(); return true; }), true);
     await page.locator('[data-act="lofi-next"]').click();
     assert.match(await page.locator('#lofit').textContent(), /Measured Reach/);
     await page.locator('[data-act="lofi-menu"]').click();
-    assert.equal(await page.locator('.modal [data-act="lofi-pick"]').count(), 4, '3 pistes + Aucune musique');
+    assert.equal(await page.locator('.modal [data-act="lofi-pick"]').count(), 5, 'Aléatoire + 3 pistes + Aucune musique');
     await page.locator('.modal [data-act="lofi-pick"][data-i="-1"]').click();
     assert.equal((await page.locator('#lofit').textContent()).trim(), 'Aucune musique');
-    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rl-lofi'))), {i: 1, off: true}, 'choix gardé dans localStorage');
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rl-lofi'))), {i: 1, off: true, sh: false}, 'choix gardé dans localStorage');
     await page.locator('[data-act="lofi-tog"]').click();
     assert.match(await page.locator('#lofit').textContent(), /Measured Reach/, 'Play relance la dernière piste');
     await page.locator('[data-act="lofi-menu"]').click();
