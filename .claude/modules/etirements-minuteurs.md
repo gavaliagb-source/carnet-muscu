@@ -48,3 +48,5 @@
 - 12.105.0 : « Compléter avec l'IA » (menu d'une routine perso, action `st-aifill`) : `stFillPrompt` (liste numérotée), `stFillApply` (réponse lue par `stParseAI`, associée par numéro sinon par nom ; ne change que `img` et `yt`). L'invite demande un GIF animé en priorité.
 - 12.107.0 : `imgOk` filtre toute image (`it.img`, champ de l'éditeur) ; `AI_LINK_FR`/`AI_LINK_EN` (adresses en texte brut, fichier image, sinon « aucune ») dans `stAiPrompt` et `stFillPrompt` ; la vidéo vient de la ligne « Vidéo » (`vidF`).
 - 12.109.0 : « Nom anglais : » (`it.en`) → `libFind` → `it.lib` ; sinon `stWgFill` (wger.de, `it.wg`, auteur `wgBy` sur l'image du lecteur et de la fiche).
+
+- Fiche d'un exercice (12.123.0) : `stExOpen(id, i)` depuis la liste de `openStDetail` ; `stExGo` (commencer ici), `stExEdit`, `stExPhoto` (`exmPut`), `stExUrl` (`it.img`, vérifiée par `imgCheck`).

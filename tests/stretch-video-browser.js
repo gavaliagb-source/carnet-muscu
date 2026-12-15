@@ -35,6 +35,7 @@ async function main() {
     page.on('pageerror', e => errors.push(e.message));
     page.on('dialog', d => d.accept());
     await page.route(/^https:\/\//, route => route.abort());
+    await page.route(/youtube-nocookie\.com\/embed\//, route => route.fulfill({contentType: 'text/html', body: '<!doctype html><title>video</title>'})); /* 12.123 : vidéo intégrée dans la fiche d'un exercice */
     if (process.env.RUNELIFT_LOCAL_FILES) await page.route(url => url.href.startsWith(BASE), route => {
       const rel = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^\/+/, '') || 'index.html', file = normalize(join(ROOT, rel));
       try { route.fulfill({status: 200, contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file)}); } catch (e) { route.fulfill({status: 404, body: ''}); }
@@ -137,8 +138,11 @@ async function main() {
     assert.equal(rt.n[0], 'Mobilité du matin');
     assert.deepEqual(rt.items.map(x => [x.n[0], x.sec, x.sets, x.sides, x.yt, x.ts]), [['Chat-vache', 30, 1, false, VIDEO, 17], ['Fente basse', 45, 2, true, VIDEO, 80]]);
     await page.evaluate(id => openStDetail(id), rt.id);
-    assert.deepEqual(await page.locator('#stdetail a.vidts').evaluateAll(g => g.map(a => [a.getAttribute('href'), a.textContent.trim(), a.target])),
-      [[`${WATCH}&t=17`, '00:17', '_blank'], [`${WATCH}&t=80`, '01:20', '_blank']]);
+    assert.deepEqual(await page.locator('#stdetail .vidts').evaluateAll(g => g.map(a => a.textContent.trim())), ['00:17', '01:20']);
+    /* 12.123 : la ligne ouvre la fiche de l'exercice, la vidéo y joue au bon moment */
+    await page.locator('#stdetail [data-act="st-ex"]').nth(1).click(); await page.waitForSelector('#stex iframe');
+    assert.match(await page.locator('#stex iframe').getAttribute('src'), /youtube-nocookie\.com\/embed\/[\w-]{11}\?.*start=80/);
+    await page.evaluate(() => { closeModal(); });
     await page.evaluate(() => saveLocalNow());
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('carnet-muscu-v1')).stretches.find(x => x.n[0] === 'Mobilité du matin').items.map(x => [x.yt, x.ts]));
     assert.deepEqual(stored, [[VIDEO, 17], [VIDEO, 80]], 'lien et moment gardés en local (et donc dans la sauvegarde cloud, qui envoie S)');
