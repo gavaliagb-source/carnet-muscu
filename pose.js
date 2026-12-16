@@ -28,7 +28,7 @@ const PoseRules = (() => {
   }
   const JN = {epaule: ['l’épaule', 'the shoulder'], coude: ['le coude', 'the elbow'], poignet: ['le poignet', 'the wrist'], hanche: ['la hanche', 'the hip'], genou: ['le genou', 'the knee'], cheville: ['la cheville', 'the ankle']};
   const JK = {epaule: 's', coude: 'e', poignet: 'w', hanche: 'h', genou: 'k', cheville: 'a'};
-  function analyze(F, kind) {
+  function analyze(F, kind, sub) {
     const G = F.filter(f => f && f.p && f.p.length >= 33); if (G.length < 8) return null;
     const mv = L => med(G.map(f => L.reduce((a, i) => a + f.p[i][2], 0) / L.length));
     const left = mv([11, 13, 23, 25]) > mv([12, 14, 24, 26]), o = left ? 0 : 1, I = {s: 11 + o, e: 13 + o, w: 15 + o, h: 23 + o, k: 25 + o, a: 27 + o, he: 29 + o, t: 31 + o};
@@ -95,11 +95,30 @@ const PoseRules = (() => {
       }
     }
     out.ser = ser; out.leanS = lean; out.eb = eb; out.flexT = at(out.flex); out.extT = at(out.ext);
+    /* 12.164.0 : hauteur de la hanche par rapport à la cheville ou au genou (assis = elle ne bouge presque pas) et zone des répétitions.
+       S'installer ou se relever à la fin n'est pas une répétition : hors zone, rien n'est mesuré ni montré à l'IA (le père se relevait à la fin : « décolle du siège »). */
+    const fx = vis(I.a) >= .6 ? 'a' : ok('k') ? 'k' : '', raw = fx ? P.map(q => (q[fx][1] - q.h[1]) / Lt) : null, hk = raw && raw.map((v, n) => med(raw.slice(Math.max(0, n - 2), n + 3))); /* cheville (sinon genou) : fixe quand on est assis ; médiane sur 5 images contre les repères qui sautent */ out.zone = [G[0].t, G[G.length - 1].t];
+    if (N >= 2 && out.flex.length) { const ev = out.flex.concat(out.ext).sort((a, b) => a - b), c0 = out.flex[0], c1 = out.flex[out.flex.length - 1], core = hk ? hk.slice(c0, c1 + 1) : [];
+      const lo = pct(core, .04) - .1, hi = pct(core, .96) + .1, keep = n => !hk || (hk[n] >= lo && hk[n] <= hi);
+      let z0 = c0, z1 = c1; while (z0 > 0 && G[z0 - 1].t >= G[ev[0]].t - .6 && keep(z0 - 1)) z0--; while (z1 < G.length - 1 && G[z1 + 1].t <= G[ev[ev.length - 1]].t + .6 && keep(z1 + 1)) z1++;
+      if (hk) out.hkS = Math.round((pct(core, .96) - pct(core, .04)) * 100) / 100;
+      if (!sub && (G[z0].t - G[0].t > .7 || G[G.length - 1].t - G[z1].t > .7) && z1 - z0 >= 7) { const B = analyze(G.slice(z0, z1 + 1), kind, 1); if (B && B.reps >= 2) { B.zone = [G[z0].t, G[z1].t]; B.cut = 1; B.full = [G[0].t, G[G.length - 1].t];
+        B.facts.splice(1, 0, TT(`Répétitions entre ${r1(B.zone[0])} s et ${r1(B.zone[1])} s ; le reste de la vidéo (s'installer, se relever) n'est pas jugé`, `Reps between ${r1(B.zone[0])} s and ${r1(B.zone[1])} s; the rest of the video (getting set, standing up) isn't judged`)); return B; } } }
+    out.seatOk = !!(hk && out.hkS != null && out.hkS < .22 && N >= 2 && ['row', 'pull', 'push', 'ohp', 'curl', 'tri'].includes(kind));
+    if (out.seatOk) out.facts.push(TT(`Hanche : reste à la même hauteur par rapport aux jambes pendant les répétitions (le bassin ne décolle pas)`, `Hip: stays at the same height relative to the legs during the reps (the hips don't lift)`));
     return out;
   }
   /* Image la plus proche d'un moment, parmi celles où le corps est trouvé */
+  /* 12.164.0 : une phrase de l'IA que les mesures contredisent (siège, élan, bras pas tendus). '' = rien à redire */
+  function contra(A, txt) {
+    if (!A || !A.reps || A.view === 'front') return ''; const s = String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (A.seatOk && /assis|siege|banc|decoll|fesse|bassin (monte|se leve|quitte)|seat|bench|lift(s|ing)? (off|up from)|butt|hips? (rise|lift|come up)/.test(s)) return 'seat';
+    if (A.swing < 15 && A.kind !== 'hinge' && /elan|balanc|bascul|momentum|swing|jerk|a-coup|to-and-fro/.test(s)) return 'swing';
+    const top = A.rng.el && A.rng.el[1]; if (top >= 155 && ['row', 'pull', 'push', 'ohp', 'tri'].includes(A.kind) && /(tend|allonge)\w* (plus|davantage|completement|bien|les bras)|bras (restent |reste )?plies|reach (further|fully|up)|straighten (more|fully|your arms)|extend (more|fully|your arms)|full extension|lock ?out/.test(s)) return 'ext';
+    return '';
+  }
   const near = (A, t) => A.G.reduce((a, f, n) => Math.abs(f.t - t) < Math.abs(A.G[a].t - t) ? n : a, 0);
-  return {analyze, kindOf, near, ang, JN, JK};
+  return {analyze, kindOf, near, ang, contra, JN, JK};
 })();
 const PoseDraw = (() => {
   const seg = [['s', 'e'], ['e', 'w'], ['s', 'h'], ['h', 'k'], ['k', 'a']];

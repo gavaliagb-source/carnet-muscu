@@ -39,3 +39,19 @@ test('squat : hanche qui reste au-dessus du genou', () => {
   assert.deepEqual(R.analyze(sq(60), 'squat').cands.map(c => [c.joint, c.dir]), [['hanche', 'bas']]);
   assert.deepEqual(R.analyze(sq(0), "squat").cands, []);
 });
+test('12.164.0 : tirage assis puis se relève à la fin : zone des répétitions, bassin stable, « décolle du siège » contredit', () => {
+  /* 54 images de tirage (genou au-dessus de la hanche, fixe), puis 14 images où la personne se relève (le genou passe sous la hanche) */
+  const F = clip(68, k => k < 54 ? {el: wave(k, 60, 160), arm: wave(k, 15, 140), kx: 140, ky: -90} : {el: 160, arm: 150, kx: 140 - (k - 53) * 6, ky: -90 + (k - 53) * 14});
+  const A = R.analyze(F, 'pull');
+  assert.equal(A.reps, 3); assert.equal(A.cut, 1); assert.ok(A.zone[1] < 54 / 6 + .7 && A.zone[1] > 8, A.zone); assert.ok(A.seatOk);
+  assert.ok(A.facts.some(x => /n'est pas jugé/.test(x)) && A.facts.some(x => /ne décolle pas/.test(x)));
+  assert.equal(R.contra(A, 'Rester assis sur le banc. Le bassin décolle entièrement du siège.'), 'seat');
+  assert.equal(R.contra(A, 'Hips lift off the seat'), 'seat');
+  assert.equal(R.contra(A, 'Trop d’élan avec le buste'), A.swing < 15 ? 'swing' : '');
+  assert.equal(R.contra(A, 'Tends plus les bras en haut'), 'ext');
+  assert.equal(R.contra(A, 'Tire la barre jusqu’au haut de la poitrine'), '');
+  /* squat : la hanche bouge, rien n'est contredit sur le siège */
+  assert.equal(R.contra({...A, kind: 'squat', seatOk: false}, 'Tes fesses décollent'), '');
+  /* vidéo sans installation ni relevé : pas de coupe */
+  assert.ok(!R.analyze(clip(54, k => ({el: wave(k, 60, 160), arm: wave(k, 15, 140), kx: 140, ky: -90})), 'pull').cut);
+});

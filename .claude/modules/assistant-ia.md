@@ -131,3 +131,12 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 
 ## 12.163.2
 - `PoseKit` en mode IMAGE : le mode VIDEO lissait d'une image à l'autre et le squelette traînait derrière un mouvement rapide (images espacées par `vidFrames`). Le lissage des angles reste dans `PoseRules.analyze`.
+
+## 12.164.0 : fiabilité de l'analyse de technique
+- Vraie IA, vidéo du père du propriétaire (tirage poitrine, corps fort qui cache le siège, se relève à la fin) : « Rester assis sur le banc, le bassin décolle du siège », faux.
+- `PoseRules.analyze` : hauteur de la hanche par rapport à la cheville (genou si la cheville est mal vue), médiane sur 5 images. Zone des répétitions = de la 1re à la dernière flexion, élargie tant que cette hauteur reste dans la plage des répétitions (± 0,1 buste, 0,6 s au plus après le dernier bout). Coupe de plus de 0,7 s : l'analyse est refaite sur la zone (`cut`, `zone`, `full`) et un fait le dit. `seatOk` (row, pull, push, ohp, curl, tri) = hanche stable (`hkS` < 0,22).
+- `vidFrames` : l'IA ne reçoit que les images de la zone (6 au moins, sinon tout).
+- `FORM_SCH` : `certain` et `vu_sur` obligatoires par correction. `formPose` retire les corrections pas sûres, vues sur moins de 2 répétitions, ou contredites (`PoseRules.contra(A, texte)` : `seat`, `swing` si le buste bouge de moins de 15°, `ext` si le coude va à 155° ou plus) ; liste dans `R.out` ; le point vérifié contredit redevient « bien » avec la mesure ; une alerte de sécurité contredite est retirée.
+- Prompt : un appui caché n'est pas absent ; s'installer ou se relever n'est pas une répétition.
+- Essais : repères de MediaPipe 0.10.18 (Python, même famille de modèle) injectés dans Chromium sur la vidéo du père (zone 0,1 à 5,9 s, 3 répétitions, siège retiré, Propre) et du propriétaire (constat du coude gardé) ; 5 vidéos publiques de `idvorkin-ai-tools/form-analyzer-samples` (fente bulgare 8 répétitions = la fiche de la vidéo, swings, pistols). Pas essayé : vraie IA (pas de clé ici).
+
