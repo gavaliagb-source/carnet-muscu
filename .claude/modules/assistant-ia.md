@@ -104,3 +104,7 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 
 ## 12.159.0
 - `coachFit(c, keep)` s'arrête au-dessus de `#wobar` et `#timer` (`wobFree`) ; `coachWatch` suit le minuteur ; les deux se cachent pendant la saisie. Test : `tests/wobar-browser.js`.
+
+## 12.160.0
+- `.coachtop` (voix, mémoire, compteur, Nouvelle) est hors de `#coachsc`, donc toujours visible. Départ : `COACH_TOPICS().s` (nom court) en grille `.coachgr` ; `coachFit` met `.tight` si ça déborde.
+- `coachNowP()` : `S.active` (nom, minutes, séries faites) ajouté à `coachSys` ; avant, le coach parlait de la séance prévue à l'horaire.

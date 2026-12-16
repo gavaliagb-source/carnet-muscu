@@ -728,9 +728,9 @@ async function main() {
       assert.equal(await page.evaluate(() => gemAsk('Bonjour', {sys: 'S', hist: [{role: 'user', text: 'a'}, {role: 'model', text: 'b'}], imgs: ['data:image/png;base64,AAAA'], web: true})), 'Réponse partagée');
       assert.deepEqual(await page.evaluate(() => { const c = __sh.calls[0]; return [c.model, c.contents.length, c.contents[2].parts[0].inlineData.mimeType, c.contents[2].parts[1].text, c.cfg.systemInstruction.parts[0].text, !!c.cfg.tools, gemShLeft()]; }), ['gemini-3.5-flash-lite', 3, 'image/png', 'Bonjour', 'S', true, 14]);
       gem.calls.length = 0; await page.evaluate(() => { coachS = coachNew(); setRoot('coach'); render(); });
-      assert.equal(await page.locator('#coachsc [data-act="gem-key"]').count(), 0, '12.144 : compteur caché tant qu’il reste plus de 5 demandes');
+      assert.equal(await page.locator('#coachpg [data-act="gem-key"]').count(), 0, '12.144 : compteur caché tant qu’il reste plus de 5 demandes');
       await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('rl-gemsh') || '{}'); o.n = GEM_SH_MAX - 3; localStorage.setItem('rl-gemsh', JSON.stringify(o)); render(); });
-      assert.match(await page.locator('#coachsc [data-act="gem-key"]').textContent(), /3 demandes/, '12.144 : compteur montré à 5 ou moins');
+      assert.match(await page.locator('#coachpg [data-act="gem-key"]').textContent(), /3 demandes/, '12.144 : compteur montré à 5 ou moins');
       await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('rl-gemsh') || '{}'); o.n = 1; localStorage.setItem('rl-gemsh', JSON.stringify(o)); render(); });
       await page.fill('#coachtx', 'Salut'); await tap(page, '[data-act="coach-send"]');
       await page.waitForFunction(() => coachS.msgs.length === 2 && coachS.msgs[1].t === 'Réponse partagée');

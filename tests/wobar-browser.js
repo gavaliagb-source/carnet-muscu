@@ -17,6 +17,11 @@ const {APP_VERSION} = require('../runelift-config');
       await p.evaluate(() => { document.querySelector('#timer').classList.add('show'); }); await p.waitForTimeout(500); m = await look(); if (m.tm) assert.ok(m.inp.b <= m.tm.t, 'saisie au-dessus du minuteur ' + JSON.stringify(m)); if (process.argv[3]) await p.screenshot({path: `${process.argv[3]}/wobt-${vp.width}-${vp.height}.png`});
       await p.evaluate(() => document.querySelector('#timer').classList.remove('show'));
       await p.focus('.coachin textarea'); assert.equal((await look()).bar, null, 'barre cachée pendant la saisie'); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(700); m = await look(); assert.ok(m.bar && m.inp.b <= m.bar.t);
+      /* 12.160.0 : boutons fixes en haut, le coach connaît la séance en cours, écran de départ sans défiler (sauf très petit écran avec minuteur) */
+      const top = await p.evaluate(() => { const r = document.querySelector('[data-act="coach-new"]').getBoundingClientRect(), s = document.querySelector('#coachsc').getBoundingClientRect(); return [r.bottom <= s.top + 1, r.top > 0, /SÉANCE EN COURS.*Pull A.*1\/2/.test(coachSys())]; }); assert.deepEqual(top, [true, true, true]);
+      await p.click('[data-act="coach-new"]'); await p.waitForTimeout(600); const st = () => p.evaluate(() => { const s = document.querySelector('#coachsc'); return [s.scrollHeight - s.clientHeight, document.querySelectorAll('.coachgr button').length]; });
+      let z = await st(); if (process.argv[3]) await p.screenshot({path: `${process.argv[3]}/st-${vp.width}-${vp.height}.png`}); assert.ok(z[0] <= 2 && z[1] === 9, 'départ sans défiler ' + z);
+      await p.evaluate(() => document.querySelector('#timer').classList.add('show')); await p.waitForTimeout(600); z = await st(); if (process.argv[3]) await p.screenshot({path: `${process.argv[3]}/stt-${vp.width}-${vp.height}.png`}); if (vp.height >= 800) assert.ok(z[0] <= 2, 'départ avec minuteur ' + z);
       assert.deepEqual(errs, []); await p.close();
     }
     console.log('Barre de séance et saisie du Coach : OK');
