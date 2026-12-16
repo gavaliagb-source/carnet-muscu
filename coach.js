@@ -1058,7 +1058,12 @@ function fdAct(a, b) {
     case 'fd-pick': { const f = fdRes[+D.i]; if (f) { closeAll(); fdPortion(f); } break; }
     case 'fd-bk': { const f = fdRes[+D.i]; if (!f) break; if (fdBk.has(f.id)) fdBk.delete(f.id); else fdBk.set(f.id, f); fdDraw(); break; }
     case 'fd-bk-go': fdBkGo(); break;
-    case 'fd-imp': closeAll(); fdImpOpen(D.d || ((cur().v === 'food' || cur().v === 'foodm') && cur().d) || fdToday()); break;
+    case 'fd-fi-ok': fdFiOk(); break;
+    case 'fd-fi-undo': fdFiUndo(); break;
+    case 'fd-fi-see': closeAll(); go('foodh'); break;
+    case 'fd-fi-set': fdFiSet(D.k, D.v); break;
+    case 'fd-imp-cap': { const d = (fdFi && fdFi.d) || fdToday(); fdFi = null; closeAll(); fdImpOpen(d); break; }
+    case 'fd-imp': closeAll(); fdFiOpen(D.d || ((cur().v === 'food' || cur().v === 'foodm') && cur().d) || fdToday()); break;
     case 'fd-imp-go': fdImpGo(); break;
     case 'fd-imp-rm': if (fdIm && !fdIm.busy) { fdIm.imgs.splice(+D.i, 1); fdImpDraw(); } break;
     case 'fd-imp-tog': if (fdIm && fdIm.rows && fdIm.rows[+D.i]) { fdIm.rows[+D.i].on = !fdIm.rows[+D.i].on; fdImpDraw(); } break;

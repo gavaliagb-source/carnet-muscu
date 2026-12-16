@@ -864,7 +864,7 @@ function fdDayMenu(d) {
       fdMenuBtn('fd-quick', 'zap', T('Seulement des calories', 'Just calories'), a, T('Sans chercher d’aliment', 'Without searching for a food')),
       fdMenuBtn('fd-ai', 'spark', T('Avec le coach', 'With the coach'), a, T('Photo, description ou étiquette', 'Photo, description or label')),
       y.length ? fdMenuBtn('fd-copy', 'copy', T('La journée d’hier', 'Yesterday’s day'), a + ' data-m="-1"') : '',
-      fdMenuBtn('fd-imp', 'image', T('Importer d’une autre appli', 'Import from another app'), a, T('Avec des captures d’écran', 'With screenshots'))])}
+      fdMenuBtn('fd-imp', 'image', T('Importer d’une autre appli', 'Import from another app'), a, T('Fichier ou captures d’écran', 'File or screenshots'))])}
     ${L.length ? fdGrp(T('Cette journée', 'This day'), [
       fdMenuBtn('coach-q', 'bot', T('L’avis du coach', 'The coach’s opinion'), a.replace('data-d', 'data-id') + ' data-k="fd"'),
       fdMenuBtn('fd-sel-on', 'check', T('Choisir des aliments', 'Select foods'), a, T('Pour les déplacer, copier ou retirer', 'To move, copy or remove them')),
@@ -989,6 +989,84 @@ async function fdCsv() {
   const name = `runelift-journal-${fdToday()}.csv`, file = new File(['﻿' + rows.join('\r\n')], name, {type: 'text/csv'});
   const r = await shareOut(file, name); if (r === 'dl') toast(T(`${rows.length - 1} ligne(s) exportée(s)`, `${rows.length - 1} row(s) exported`));
 }
+/* ---------- 12.148.0 : importer le journal d'une autre appli à partir de son fichier (lecture : food-import.js) ---------- */
+let fdFi = null, fdFiU = null;
+const FD_FI_MAX = 4.6e6; /* caractères : la mémoire du navigateur en accepte environ 5 millions */
+const FD_FI_APPS = () => [
+  ['MyFitnessPal', 'ZIP / CSV', T('Progrès ou Nutrition → Exporter (compte Premium ou essai). Le fichier arrive par courriel. Il donne un total par repas, pas chaque aliment.', 'Progress or Nutrition → Export (Premium or trial). The file comes by email. It gives one total per meal, not each food.')],
+  ['Cronometer', 'CSV', T('Sur cronometer.com → Compte → Exporter les données → « Servings ». Prends aussi « Biometrics » pour ton poids.', 'On cronometer.com → Account → Export Data → “Servings”. Also take “Biometrics” for your weight.')],
+  ['Lose It!', 'CSV', T('Sur loseit.com → Insights → Weekly Summary → Export to spreadsheet. Un fichier par semaine : choisis-les tous d’un coup.', 'On loseit.com → Insights → Weekly Summary → Export to spreadsheet. One file per week: pick them all at once.')],
+  ['MacroFactor', 'XLSX', T('Plus → Data Management → export qui contient le journal des aliments (Food Log).', 'More → Data Management → the export that includes the Food Log.')],
+  ['FatSecret', 'CSV', T('Journal → tout en bas → icône d’export → rapport détaillé en CSV.', 'Food Diary → all the way down → export icon → detailed CSV report.')],
+  ['KiloTrack', '.ktp', T('Réglages → Sauvegarde. Le contenu de ce fichier n’est pas public : essaie-le, Runelift te dit s’il arrive à le lire.', 'Settings → Backup. What’s inside this file isn’t public: try it, Runelift tells you if it can read it.')],
+  [T('Autre appli', 'Other app'), 'CSV, XLSX, JSON, ZIP', T('Cherche « Exporter mes données ». Il faut au moins la date, l’aliment et les calories.', 'Look for “Export my data”. It needs at least the date, the food and the calories.')]];
+function fdFiOpen(d) { fdFi = {d: d || fdToday(), files: null, busy: false, err: '', R: null, dup: 'keep', per: '', ord: 'dmy', w: true, wa: true, fo: true}; modal(`${shHead(T('Importer d’une autre appli', 'Import from another app'))}<div class="sbd" id="fdfib"></div><div class="sft" id="fdfif"></div>`, {fs: true, id: 'fdfi'}); fdFiDraw(); }
+const fdFiErr = (R, e) => { const c = e && e.code, b = R && R.bad || [];
+  if (c === 'enc' ) return T('Ce ZIP est protégé par un mot de passe. Ouvre-le d’abord, puis choisis les fichiers qu’il contient.', 'This ZIP is password protected. Open it first, then pick the files inside.');
+  if (c === 'big') return T('Ce fichier est trop gros. Exporte une période plus courte.', 'This file is too big. Export a shorter period.');
+  if (b.includes('sqlite') || b.includes('bin')) return T('Ce fichier est une sauvegarde fermée, faite seulement pour son appli : Runelift ne peut pas la lire. Cherche plutôt « Exporter » en CSV, Excel ou JSON, ou utilise des captures d’écran.', 'This file is a closed backup, made only for its own app: Runelift can’t read it. Look for an “Export” to CSV, Excel or JSON instead, or use screenshots.');
+  if (b.includes('xls')) return T('C’est un ancien fichier Excel (.xls). Enregistre-le en .xlsx ou en CSV, puis réessaie.', 'This is an old Excel file (.xls). Save it as .xlsx or CSV, then try again.');
+  return T('Aucun repas trouvé dans ce fichier. Il faut un export du journal alimentaire, avec la date, l’aliment et les calories.', 'No meals found in this file. It needs to be a food diary export, with the date, the food and the calories.'); };
+async function fdFiAdd(files) {
+  const I = fdFi; if (!I || I.busy || !files.length) return; I.busy = true; I.err = ''; fdFiDraw();
+  try { I.files = []; for (const x of files.slice(0, 120)) { if (x.size > 60e6) throw new FoodImport.ImpErr('big'); I.files.push({name: x.name, buf: await x.arrayBuffer()}); } await fdFiRead(I); }
+  catch (e) { I.err = fdFiErr(null, e); I.R = null; }
+  if (fdFi !== I) return; I.busy = false; fdFiDraw();
+}
+async function fdFiRead(I) {
+  const R = await FoodImport.read(I.files, {order: I.ord}), t = fdToday(); ['foods', 'weights', 'water'].forEach(k => { R[k] = R[k].filter(x => x.d <= t); });
+  if (!R.foods.length && !R.weights.length && !R.water.length) { I.R = null; I.err = fdFiErr(R); return; }
+  I.R = R; const lab = {portion: T('1 portion', '1 serving'), meal: T('Repas', 'Meal'), day: T('Journée complète', 'Whole day')};
+  I.E = R.foods.map(x => ({d: x.d, e: FoodImport.entry(x, lab)}));
+  /* place disponible : périodes trop grosses refusées d'avance */
+  const free = FD_FI_MAX - JSON.stringify(S).length, sz = from => I.E.reduce((a, x) => a + (x.d >= from ? 150 + x.e.n.length + x.e.b.length : 0), 0);
+  I.pers = [['3', T('3 derniers mois', 'Last 3 months'), fdShift(t, -92)], ['12', T('12 derniers mois', 'Last 12 months'), fdShift(t, -366)], ['all', T('Tout', 'Everything'), '0000']].map(([k, l, from]) => ({k, l, from, n: new Set(I.E.filter(x => x.d >= from).map(x => x.d)).size, ok: sz(from) < free, sz: sz(from)}));
+  const good = I.pers.filter(p => p.ok); I.per = (good.filter(p => p.sz < 9e5).pop() || good[0] || {k: ''}).k;
+}
+const fdFiFrom = I => (I.pers.find(p => p.k === I.per) || {from: '9999'}).from;
+function fdFiDraw() {
+  const b = $('#fdfib'), ft = $('#fdfif'), I = fdFi; if (!b || !ft || !I) return;
+  if (!I.R) {
+    b.innerHTML = `<p style="margin:0 0 14px;line-height:1.45">${T('Ramène tes repas, ton poids et ton eau d’une autre appli. Tu vois tout avant de confirmer, et rien n’est écrasé sans ton accord.', 'Bring your meals, weight and water from another app. You see everything before confirming, and nothing is overwritten without your say.')}</p>
+      <label class="btn primary block" style="margin:0;justify-content:center">${ic('down', 18)} ${I.busy ? T('Lecture du fichier…', 'Reading the file…') : T('Choisir le fichier', 'Choose the file')}<input type="file" multiple data-fdfile="1" hidden ${I.busy ? 'disabled' : ''}></label>
+      ${I.err ? `<p class="small" role="alert" style="color:#f97316;margin:10px 0 0;line-height:1.45">${esc(I.err)}</p>` : ''}
+      <div class="fjsec" style="margin-top:20px">${T('Pas de fichier ?', 'No file?')}</div><div class="fjml">${fdMenuBtn('fd-imp-cap', 'image', T('Avec des captures d’écran', 'With screenshots'), '', T('Une journée à la fois, lue par le coach', 'One day at a time, read by the coach'))}</div>
+      <div class="fjsec" style="margin-top:20px">${T('Où trouver le fichier', 'Where to find the file')}</div><div class="fjml">${FD_FI_APPS().map(([n, f, t]) => `<details class="fjapp"><summary><b>${esc(n)}</b><span>${esc(f)}</span></summary><p>${esc(t)}</p></details>`).join('')}</div>`;
+    ft.innerHTML = ''; ft.hidden = true; try { iconize(b); } catch (e) {} return;
+  }
+  const R = I.R, from = fdFiFrom(I), E = I.E.filter(x => x.d >= from), days = [...new Set(E.map(x => x.d))].sort(), dup = days.filter(d => fdDay(d).length), W = R.weights.filter(x => x.d >= from), A = R.water.filter(x => x.d >= from), lv = Math.min(...E.map(x => x.e.lvl), 9);
+  const nk = days.length ? Math.round(E.reduce((a, x) => a + fdTot(x.e).k, 0) / days.length) : 0, last = days[days.length - 1], L = E.filter(x => x.d === last), ft1 = d => new Date(d + 'T12:00:00').toLocaleDateString(LOC(), {day: 'numeric', month: 'short', year: 'numeric'}), chip = (k, v, l, on, off) => `<button class="chip${on ? ' on' : ''}" data-act="fd-fi-set" data-k="${k}" data-v="${v}" ${off ? 'disabled style="opacity:.4"' : ''}>${l}</button>`, sw = (k, i, c, t, s, n) => n ? `<label class="fjmi">${fdTl(i, c, 18)}<span class="fjn"><b>${t}</b><span class="small muted">${s}</span></span><input type="checkbox" class="tgl" data-fdfi="${k}" ${I[k] ? 'checked' : ''}></label>` : '';
+  const foods = new Set(E.filter(x => !x.e.lvl).map(x => norm(x.e.n + '|' + x.e.b))).size, un = W.some(x => !x.u);
+  b.innerHTML = `<div class="card fjfis"><b>${R.src ? T(`Fichier ${esc(R.src)} lu`, `${esc(R.src)} file read`) : T('Fichier lu', 'File read')}</b><div class="fjst" style="margin-top:12px"><div><b>${days.length}</b><span>${T(days.length > 1 ? 'journées' : 'journée', days.length === 1 ? 'day' : 'days')}</span></div><div><b>${E.length.toLocaleString(LOC())}</b><span>${lv ? T('repas', 'meals') : T('aliments', 'foods')}</span></div><div><b>${nk.toLocaleString(LOC())}</b><span>${T('kcal par jour', 'kcal per day')}</span></div></div>${days.length ? `<p class="small muted" style="margin:10px 0 0;text-align:center">${T(`Du ${ft1(days[0])} au ${ft1(last)}`, `${ft1(days[0])} to ${ft1(last)}`)}</p>` : ''}</div>
+    ${lv === 1 ? `<p class="small muted">${T('Ce fichier donne seulement le total de chaque repas, pas le détail des aliments.', 'This file only gives the total of each meal, not the individual foods.')}</p>` : lv === 2 ? `<p class="small muted">${T('Ce fichier donne seulement le total de chaque journée.', 'This file only gives the total of each day.')}</p>` : ''}
+    ${R.amb ? `<label>${T('Dans ce fichier, 05/06 veut dire', 'In this file, 05/06 means')}</label><div class="chips">${chip('ord', 'dmy', T('5 juin', 'June 5'), I.ord === 'dmy')}${chip('ord', 'mdy', T('6 mai', 'May 6'), I.ord === 'mdy')}</div>` : ''}
+    ${I.E.length && I.pers[0].n !== I.pers[2].n ? `<label>${T('Période à importer', 'Period to import')}</label><div class="chips">${I.pers.map(p => chip('per', p.k, `${p.l} (${p.n})`, I.per === p.k, !p.ok)).join('')}</div>${I.pers.some(p => !p.ok) ? `<p class="small muted" style="margin:6px 0 0">${T('« Tout » prendrait trop de place sur ce téléphone.', '“Everything” would take too much space on this phone.')}</p>` : ''}` : ''}
+    ${dup.length ? `<label>${T(`${dup.length} journée${dup.length > 1 ? 's ont' : ' a'} déjà des aliments dans Runelift`, `${dup.length} day${dup.length > 1 ? 's' : ''} already ${dup.length > 1 ? 'have' : 'has'} foods in Runelift`)}</label><div class="chips">${chip('dup', 'keep', T('Garder les miens', 'Keep mine'), I.dup === 'keep')}${chip('dup', 'rep', T('Remplacer', 'Replace'), I.dup === 'rep')}${chip('dup', 'add', T('Ajouter aux miens', 'Add to mine'), I.dup === 'add')}</div>` : ''}
+    <div class="fjml" style="margin-top:14px">${sw('w', 'target', '#f472b6', T('Mon poids', 'My weight'), `${fdNb(W.length, 'pesée', 'weigh-in')}${un ? ' · ' + T(`lues en ${U()}`, `read as ${U()}`) : ''}`, W.length)}${sw('wa', 'droplet', '#38bdf8', T('Mon eau', 'My water'), fdNb(A.length, 'journée', 'day'), A.length)}${sw('fo', 'book', '#60a5fa', T('Mes aliments', 'My foods'), T(`Garder les plus utilisés (${foods} différents)`, `Keep the most used (${foods} different)`), foods)}</div>
+    ${L.length ? `<div class="fjsec" style="margin-top:18px">${T('Vérifie avec ton autre appli', 'Check against your other app')}</div><div class="card"><div class="row between"><b>${ft1(last)}</b><b>${Math.round(L.reduce((a, x) => a + fdTot(x.e).k, 0)).toLocaleString(LOC())} kcal</b></div><div class="fjls">${L.slice().sort((a, c) => a.e.m - c.e.m).slice(0, 12).map(({e}) => `<div class="fjrow">${fdIco(e.n, e.per)}<span class="fjn"><b>${esc(e.n)}</b><span class="small muted">${esc(fdMN(e.m))} · ${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></div>`).join('')}</div>${L.length > 12 ? `<p class="small muted" style="margin:8px 0 0">${T(`et ${L.length - 12} de plus`, `and ${L.length - 12} more`)}</p>` : ''}</div>` : ''}`;
+  const nd = I.dup === 'keep' ? days.length - dup.length : days.length, any = nd || I.w && W.length || I.wa && A.length;
+  ft.hidden = false; ft.innerHTML = `<button class="btn primary block" data-act="fd-fi-ok" ${any && !I.busy ? '' : 'disabled'}>${nd ? T(`Importer ${nd} journée${nd > 1 ? 's' : ''}`, `Import ${nd} day${nd > 1 ? 's' : ''}`) : any ? T('Importer', 'Import') : T('Rien de nouveau à importer', 'Nothing new to import')}</button>`;
+  try { iconize(b); } catch (e) {}
+}
+async function fdFiSet(k, v) { const I = fdFi; if (!I || I.busy) return; I[k] = v; if (k === 'ord') { const p = I.per; I.busy = true; try { await fdFiRead(I); if (I.pers && I.pers.some(x => x.k === p && x.ok)) I.per = p; } catch (e) { I.err = fdFiErr(null, e); I.R = null; } I.busy = false; if (fdFi !== I) return; } fdFiDraw(); }
+function fdFiOk() {
+  const I = fdFi; if (!I || !I.R || I.busy) return; const from = fdFiFrom(I), F = FD(), by = {}; I.E.forEach(x => { if (x.d >= from) (by[x.d] = by[x.d] || []).push(x.e); });
+  const undo = {log: {}, wm: JSON.stringify(F.wm || {}), mine: JSON.stringify(F.mine), body: JSON.stringify(S.body)}, key = e => norm(e.n + '|' + e.b) + '|' + e.ul, known = new Map(F.mine.map(f => [norm(f.n + '|' + (f.b || '')), f.id])), M = new Map(); let nd = 0, nf = 0, nw = 0, na = 0, nm = 0;
+  const idOf = e => known.get(norm(e.n + '|' + e.b)) || 'i:' + [...key(e)].reduce((a, c) => (a * 33 ^ c.charCodeAt(0)) >>> 0, 5381).toString(36) + key(e).length;
+  Object.keys(by).sort().forEach(d => { const old = fdDay(d); if (old.length && I.dup === 'keep') return; undo.log[d] = old.slice(); const L = old.length && I.dup === 'add' ? old.slice() : [];
+    by[d].forEach(e => { const id = idOf(e), {man, lvl, b, ...r} = e; L.push({id: 'f' + uid(), ...r, ...(b ? {b} : {}), ref: lvl ? 'q' : id, ...(lvl ? {qa: 1} : {})}); nf++; if (!lvl) { const x = M.get(id) || {e, n: 0, mc: {}, d}; x.e = e; x.d = d; x.n++; x.mc[e.m] = (x.mc[e.m] || 0) + 1; M.set(id, x); } });
+    F.log[d] = L; nd++; });
+  if (I.fo) { const room = 300 - F.mine.length; [...M].filter(([id]) => !fdMine(id)).sort((a, b) => b[1].n - a[1].n).slice(0, Math.min(200, Math.max(0, room))).forEach(([id, {e, mc, d}]) => { const g = e.ug === 1; F.mine.push({id, n: e.n, b: e.b, code: '', ...(e.man ? {man: 1} : {}), ...(e.ul === 'ml' ? {u: 'ml'} : {}), per: e.per, srv: g ? [] : [{l: e.ul, g: e.ug}], last: Date.parse(d + 'T12:00:00'), mc, lq: {q: e.q, ul: e.ul, ug: e.ug}}); nm++; }); }
+  if (I.wa) { F.wm = F.wm || {}; I.R.water.forEach(x => { if (x.d >= from && !fdWml(x.d)) { F.wm[x.d] = x.ml; na++; } }); }
+  if (I.w) { const B = new Map(S.body.map(x => [x.d, x])); I.R.weights.forEach(x => { if (x.d < from) return; let e = B.get(x.d); if (e && e.w != null) return; if (!e) { e = {id: uid(), d: x.d, w: null, m: {}}; S.body.push(e); B.set(x.d, e); } e.w = r1(!x.u || x.u === U() ? x.v : x.u === 'kg' ? x.v * 2.20462 : x.v / 2.20462); nw++; }); S.body.sort((a, b) => a.d.localeCompare(b.d)); }
+  Object.keys(undo.log).forEach(d => fdSync(d, true)); try { bwMemo.clear(); } catch (e) {}
+  fdFiU = undo; fdFi = null; save(); closeAll(); render();
+  const li = [nd ? fdNb(nd, 'journée', 'day') + ' · ' + fdNb(nf, 'aliment', 'food') : '', nm ? T(`${nm} aliment${nm > 1 ? 's' : ''} dans Mes aliments`, `${nm} food${nm > 1 ? 's' : ''} in My foods`) : '', nw ? fdNb(nw, 'pesée', 'weigh-in') : '', na ? T(`${na} journée${na > 1 ? 's' : ''} d’eau`, `${na} day${na > 1 ? 's' : ''} of water`) : ''].filter(Boolean);
+  modal(`<div style="text-align:center;padding:6px 0"><span class="fjti" style="--c:#22c55e;width:60px;height:60px;border-radius:20px;margin:0 auto 12px">${ic('check', 30)}</span><h2 style="margin:0 0 8px">${T('C’est importé', 'All imported')}</h2>${li.map(x => `<p style="margin:3px 0">${x}</p>`).join('')}</div>
+    <button class="btn primary block" data-act="fd-fi-see" style="margin-top:14px">${T('Voir mes journées', 'See my days')}</button><button class="btn block ghost" data-act="fd-fi-undo">${T('Annuler cet import', 'Undo this import')}</button>`, {id: 'fdfir'});
+}
+function fdFiUndo() { const u = fdFiU; if (!u) return; const F = FD(); Object.keys(u.log).forEach(d => { if (u.log[d].length) F.log[d] = u.log[d]; else delete F.log[d]; }); F.wm = JSON.parse(u.wm); F.mine = JSON.parse(u.mine); S.body = JSON.parse(u.body); fdFiU = null; try { bwMemo.clear(); } catch (e) {} save(); closeAll(); render(); toast(T('Import annulé : tout est revenu comme avant', 'Import undone: everything is back as before')); }
+document.addEventListener('change', e => { if (typeof cur !== 'function') return; const t = e.target; if (!t || !t.dataset) return; if (t.dataset.fdfile && t.files && t.files.length) { const L = [...t.files]; t.value = ''; fdFiAdd(L); } else if (t.dataset.fdfi && fdFi) { fdFi[t.dataset.fdfi] = t.checked; fdFiDraw(); } });
 /* ---------- 12.130.0 : appui long sur un aliment (journal et écran d'un repas) : la sélection s'ouvre avec lui déjà coché ;
    en gardant le doigt, on le glisse (avec les autres choisis) sur un autre repas pour l'y déplacer ---------- */
 let fdLpT = 0, fdLp = null, fdLpSk = false;

@@ -81,3 +81,9 @@
 - Unités : `fdQl(q, l)` accorde seulement les unités de `FD_GEN` (`FD_UL`), sinon « 2 × … ». Nombres par `DN`, pluriels par `fdNb`.
 - Menus : `fdGrp(titre, [fdMenuBtn(...)])`.
 - Inscription : étape `toi` pour les nouveaux (unités comprises) ; `obKcal()` calcule l'objectif sur une copie de `S`, rien n'est enregistré avant `obApply`.
+
+## 12.148.0 : importer le fichier d'une autre appli
+- `food-import.js` (`FoodImport.read(fichiers, {order})`, `entry`) : règles pures, testées sous Node. CSV, TSV, JSON, XLSX, ZIP, GZIP, base64 reconnus au contenu. `COL` = noms de colonnes (fr, en, de, es ; l'ordre compte). Jour par jour, le niveau le plus précis gagne (aliments, sinon repas, sinon journée). SQLite et binaires : refusés avec un message.
+- Écran : `fd-imp` → `fdFiOpen` → `fdFiAdd` → aperçu `fdFiDraw` (doublons `dup` keep/rep/add, période `per`, ordre des dates `ord` si ambigu) → `fdFiOk` ; `fdFiUndo` remet tout (en mémoire, jusqu'à la fermeture de l'appli). Captures : `fd-imp-cap` → `fdImpOpen` (inchangé).
+- Place : `FD_FI_MAX` (la sauvegarde tient dans le stockage du navigateur, environ 5 millions de caractères) ; une période trop grosse est refusée, 12 mois proposés si « Tout » est lourd.
+- Aucune récompense de jeu (`fdSync(d, true)`). Aliment importé : `ref` `i:…`, ou l'aliment déjà connu de même nom et marque.
