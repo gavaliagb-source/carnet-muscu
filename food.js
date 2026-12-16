@@ -1309,6 +1309,12 @@ function fdAiOpen(k, d, m) {
 }
 function fdAiDraw() {
   const b = $('#fdaib'); if (!b || !fdAI) return; const k = fdAI.k, has = gemHas(), open = !!(($('#fdaialt') || {}).open), an0 = ($('#fdaian') || {}).value || '';
+  if (fdAI.chk) { const C = fdAI.chk, n = v => v == null ? '' : String(Math.round(v * 10) / 10);
+    b.innerHTML = `${C.site ? `<div class="fjvf ok">${ic('check', 16)} <span>${T(`Valeurs officielles lues sur <b>${esc(C.site)}</b>. Vérifie le format, puis ajoute.`, `Official values read on <b>${esc(C.site)}</b>. Check the size, then add.`)}</span></div>`
+      : `<div class="fjvf est">${ic('alert', 16)} <span>${T('Fiche officielle introuvable : ce sont des <b>estimations</b> du coach. Vérifie le format et les calories, ou colle le lien de la page nutrition du resto.', 'Official facts not found: these are the coach’s <b>estimates</b>. Check the size and calories, or paste the link of the restaurant’s nutrition page.')}</span><button class="btn sm block" data-act="fd-ai-lnk" style="margin-top:8px">${ic('link', 15)} ${T('Coller le lien de la page', 'Paste the page link')}</button></div>`}
+      ${C.rows.map((r, i) => `<div class="card fjchkr" data-i="${i}"><div class="row" style="gap:6px;align-items:center"><input class="fjchkn" value="${esc(r.n)}" aria-label="${T('Nom', 'Name')}" style="flex:1"><button class="btn sm ghost" data-act="fd-ai-rm" data-i="${i}" aria-label="${T('Retirer', 'Remove')}">${ic('x', 15)}</button></div>
+        <div class="fjchkg">${[['k', 'kcal'], ['p', T('Prot. g', 'Prot. g')], ['c', T('Gluc. g', 'Carbs g')], ['f', T('Lip. g', 'Fat g')]].map(([x, l]) => `<label><input type="number" inputmode="decimal" data-f="${x}" value="${n(r[x])}"><span>${l}</span></label>`).join('')}</div></div>`).join('')}
+      <div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-act="fd-ai-back">${T('Retour', 'Back')}</button><button class="btn primary" style="flex:1" data-act="fd-ai-chk"${C.rows.length ? '' : ' disabled'}>${ic('plus', 16)} ${T('Ajouter', 'Add')}</button></div>`; return; }
   if (fdAI.q) { const q = fdAI.q, a = fdAI.rows[q.i] || {};
     b.innerHTML = `${fdAI.img ? `<img src="${fdAI.img}" alt="" class="fjaiim">` : ''}<div class="card" style="margin-top:10px"><b>${esc(q.t)}</b><p class="small muted" style="margin:4px 0 10px">${T(`Ça change beaucoup les calories de « ${esc(a.nom || '')} ».`, `This changes the calories of “${esc(a.nom || '')}” a lot.`)}</p>
       ${q.ch.map((c, i) => `<button class="btn block" data-act="fd-ai-q" data-i="${i}" style="margin-top:6px">${esc(c.l)}</button>`).join('')}
@@ -1364,13 +1370,23 @@ async function fdAiGo() {
   A.busy = true; fdAiDraw();
   /* 12.132.0 : une recette donnée par un lien doit vraiment être lue (sinon l'IA l'inventerait) */
   const lnk = A.k === 'rec' && /https?:\/\//.test(A.txt) && !A.img;
-  if (A.k === 'meal' && !lnk && A.txt && FD_BRAND.test(A.txt) && !A.noWeb) {
+  /* 12.154.0 : resto, marque ou lien de page : un article = une ligne avec son format exact, recherche web, puis écran de vérification (fdAiChk) */
+  const mlnk = A.k === 'meal' && /https?:\/\//.test(A.txt);
+  if (A.k === 'meal' && A.txt && (mlnk || FD_BRAND.test(A.txt))) {
     say(T('Le coach cherche la fiche officielle…', 'The coach is looking up the official facts…'));
-    try { const raw = await gemAsk(fdAiPrompt(false) + '\n' + T('Ces aliments viennent d’un restaurant ou d’une marque : cherche sur le web leurs vraies valeurs nutritives, de préférence sur le site officiel canadien, pour le format ou la taille exacte que je donne (ex. classique, moyen, grand). Ajoute à la fin une ligne « SOURCE: » suivie de l’adresse du site où tu as trouvé les chiffres (ex. mcdonalds.com), ou « SOURCE: aucune » si tu as dû estimer.', 'These foods come from a restaurant or a brand: search the web for their real nutrition facts, ideally on the official Canadian site, for the exact format or size I give (e.g. classic, medium, large). Add a last line “SOURCE:” followed by the address of the site where you found the numbers (e.g. mcdonalds.com), or “SOURCE: none” if you had to estimate.'), {imgs: A.img ? [A.img] : [], web: true});
-      if (fdAI !== A) return; const used = gemLast && gemLast.used > 0, sm = String(raw || '').match(/^\s*\**SOURCE\**\s*:\s*(.+)$/im), site = used && sm ? fdSite(sm[1]) : '', t = String(raw || '').replace(/^\s*\**SOURCE\**\s*:.*$/gim, '');
-      if (fdAiParse(t, A.k).rows.length) { A.busy = false; fdAiOk(t, site); return; } }
+    const BR = '\n' + T('RÈGLE QUI PASSE AVANT TOUT : un article de menu ou un produit de marque = UNE seule ligne, tel qu’il est vendu (ex. « Poutine au poulet Buffalo épicé (Grand) »), jamais découpé en ingrédients. Mets le format ou la taille dans le nom entre parenthèses et respecte exactement celui que je donne (grand, moyen, classique, petit…) : les calories changent beaucoup d’un format à l’autre. Un trio = une ligne par article (plat, frites, boisson).', 'RULE ABOVE ALL: a menu item or a branded product = ONE line, as sold (e.g. “Spicy Buffalo Chicken Poutine (Large)”), never split into ingredients. Put the format or size in the name in brackets and follow exactly the one I give (large, medium, classic, small…): calories change a lot from one size to another. A combo = one line per item (main, fries, drink).');
+    const WEB = '\n' + T('Cherche sur le web les vraies valeurs nutritives, de préférence sur le site officiel canadien, pour ce format exact. Ajoute à la fin une ligne « SOURCE: » suivie de l’adresse du site où tu as lu les chiffres (ex. mcdonalds.com), ou « SOURCE: aucune » si tu as dû estimer.', 'Search the web for the real nutrition facts, ideally on the official Canadian site, for this exact size. Add a last line “SOURCE:” followed by the address of the site where you read the numbers (e.g. mcdonalds.com), or “SOURCE: none” if you had to estimate.');
+    const strip = raw => String(raw || '').replace(/^\s*\**SOURCE\**\s*:.*$/gim, '');
+    let rows = [], site = '';
+    try { const raw = await gemAsk(fdAiPrompt(false) + BR + WEB, {imgs: A.img ? [A.img] : [], web: true, url: mlnk, needWeb: mlnk});
+      if (fdAI !== A) return; const sm = String(raw || '').match(/^\s*\**SOURCE\**\s*:\s*(.+)$/im); site = gemLast && gemLast.used > 0 && sm ? fdSite(sm[1]) : ''; rows = fdAiParse(strip(raw), 'meal').rows; }
     catch (e) { if (fdAI !== A) return; }
-    say(T('Pas de fiche officielle trouvée : le coach estime.', 'No official facts found: the coach estimates.')); }
+    if (!rows.length) { say(T('Fiche officielle introuvable : le coach estime…', 'Official facts not found: the coach is estimating…')); site = '';
+      try { rows = fdAiParse(strip(await gemAsk(fdAiPrompt(false) + BR, {imgs: A.img ? [A.img] : []})), 'meal').rows; if (fdAI !== A) return; }
+      catch (e) { if (fdAI !== A) return; A.busy = false; A.fail = 1; fdAiDraw(); say(gemMsg(e)); return; } }
+    A.busy = false; if (!rows.length) { A.fail = 1; fdAiDraw(); say(T('Le coach n’a reconnu aucun aliment. Ajoute le nom exact et le format.', 'The coach didn’t recognize any food. Add the exact name and size.')); return; }
+    A.chk = {rows, site}; fdAiDraw(); return;
+  }
   try { const raw = await gemAsk(fdAiPrompt(!lnk), {imgs: A.img ? [A.img] : [], web: lnk, needWeb: lnk, url: lnk, ...(lnk ? {} : {schema: fdAiSchema(A.k)})}); if (fdAI !== A) return; A.busy = false;
     const J = fdAiJson(raw, A.k), t = J.lines;
     if (J.q && fdAiParse(t, A.k).rows.length) { A.q = J.q; A.rows = J.rows; fdAiDraw(); return; }
@@ -1389,18 +1405,25 @@ function fdAiParse(txt, kind) {
     const k = num(c[o]); if (k == null || !c[0] || /^(nom|name)\b/i.test(c[0])) return;
     const r = {n: c[0].slice(0, 60), qty: (c[1] || '').slice(0, 30), k, p: num(c[o + 1]) || 0, c: num(c[o + 2]) || 0, f: num(c[o + 3]) || 0, fi: num(c[o + 4]), su: num(c[o + 5]), na: num(c[o + 6])};
     if (kind === 'label') { r.g = num(c[2]); r.sat = num(c[10]); }
-    else if (/^[PE]$/i.test(c[o + 7] || '')) r.src = c[o + 7].toLowerCase(); /* 12.135.0 : P = valeurs d'un vrai produit (outil du coach), E = estimé */
+    else if (/^[PEU]$/i.test(c[o + 7] || '')) r.src = c[o + 7].toLowerCase(); /* 12.154.0 : U = corrigé à la main */ /* 12.135.0 : P = valeurs d'un vrai produit (outil du coach), E = estimé */
     out.rows.push(r);
   });
   return out;
 }
 const fdAiPer = (r, k = 1) => { const per = {k: r1(r.k * k), p: r1(r.p * k), c: r1(r.c * k), f: r1(r.f * k)}; ['fi', 'su', 'sat'].forEach(x => { if (r[x] != null) per[x] = r1(r[x] * k); }); if (r.na != null) per.na = Math.round(r.na * k); return per; };
+function fdAiChkOk() {
+  const C = fdAI && fdAI.chk; if (!C) return; const num = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : 0; };
+  const L = [...document.querySelectorAll('.fjchkr')].map(el => { const r = C.rows[+el.dataset.i], v = {}; el.querySelectorAll('[data-f]').forEach(x => { v[x.dataset.f] = num(x.value); }); const nm = (el.querySelector('.fjchkn').value || r.n).replace(/\|/g, '/').trim();
+    const ed = ['k', 'p', 'c', 'f'].some(x => Math.abs(v[x] - (r[x] || 0)) > .05); /* chiffres changés à la main : ni source ni estimation */
+    return [nm, r.qty || '', v.k, v.p, v.c, v.f, r.fi ?? '', r.su ?? '', r.na ?? '', ed ? 'U' : ''].join(' | '); });
+  fdAI.chk = null; fdAiOk(L.join('\n'), C.site);
+}
 function fdAiOk(txt, site) {
   const r = fdAiParse(txt != null ? txt : ($('#fdaian') || {}).value, fdAI.k), R = r.rows; if (!R.length) { toast(T('Je ne trouve aucune ligne à lire. Colle la réponse de ton IA telle quelle.', 'I can’t find any line to read. Paste your AI’s answer as is.')); return; }
   const mk = x => ({id: 'm:' + uid(), man: 1, n: x.n, per: fdAiPer(x), srv: [{l: x.qty || T('1 portion', '1 serving'), g: 100}]}), d = fdAI.d, m = fdAI.m;
   if (fdAI.k === 'label') { const x = R[0], f = x.g > 0 ? {id: 'm:' + uid(), n: x.n, per: fdAiPer(x, 100 / x.g), srv: [{l: `${x.qty || T('1 portion', '1 serving')} (${DN(x.g)} g)`, g: x.g}]} : mk(x); fdRemember(f); save(); fdCtx = {d, m}; fdAI = null; closeAll(); fdPortion(fdMine(f.id) || f); return; }
   if (fdAI.k === 'rec') { const it = R.map(x => { const f = mk(x); return fdEntry(f, 1, f.srv[0], 0); }); fdAI = null; closeAll(); const rec = {id: 'c' + uid(), n: r.name || T('Ma recette', 'My recipe'), srv: r.srv, it: it.map(({id, m: _m, ...y}) => y), keep: 1, last: Date.now()}; fdRecs().unshift(rec); save(); fdRecOpen(rec.id); toast(T(`Recette créée : ${rec.it.length} ingrédient(s)`, `Recipe created: ${rec.it.length} ingredient(s)`)); return; }
   /* 12.132.0 : un aliment estimé par l'IA est marqué comme tel, et le même (nom et portion) reprend sa fiche au lieu d'en créer une copie de plus */
-  const es = R.map(x => { const f = {...mk(x), ...(site ? {site} : x.src === 'p' ? {} : {est: 1})}, old = x.src === 'p' || site ? null : FD().mine.find(y => y.man && y.est && norm(y.n) === norm(f.n) && norm((y.srv[0] || {}).l || '') === norm(f.srv[0].l)); if (old) f.id = old.id; fdRemember(f, m, {q: 1, ul: f.srv[0].l, ug: 100}); return fdEntry(f, 1, f.srv[0], m); });
+  const es = R.map(x => { const f = {...mk(x), ...(x.src === 'u' || x.src === 'p' ? {} : site ? {site} : {est: 1})}, old = x.src === 'p' || x.src === 'u' || site ? null : FD().mine.find(y => y.man && y.est && norm(y.n) === norm(f.n) && norm((y.srv[0] || {}).l || '') === norm(f.srv[0].l)); if (old) f.id = old.id; fdRemember(f, m, {q: 1, ul: f.srv[0].l, ug: 100}); return fdEntry(f, 1, f.srv[0], m); });
   fdCtx = {d, m}; fdAI = null; fdPush(es); fdDone(T(`${es.length} aliment(s) ajouté(s)`, `${es.length} food(s) added`));
 }

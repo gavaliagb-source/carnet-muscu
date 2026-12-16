@@ -325,7 +325,11 @@ async function main() {
       /* 12.153 : restaurant nommé : recherche web d'abord, source montrée en vert ; sans source trouvée, estimation en orange */
       await page.evaluate(() => { closeAll(); fdAiOpen('meal', fdToday(), 2); }); await page.waitForSelector('#fdaitx');
       gem.calls.length = 0; gem.ground = 1; gem.reply = 'Poutine au poulet Buffalo (classique) | 1 portion | 1010 | 40 | 95 | 52\nSOURCE: https://www.mcdonalds.com/ca/fr-ca/product/poutine.html';
-      await page.fill('#fdaitx', 'Poutine Buffalo format classique du mc do'); await tap(page, '[data-act="fd-ai-go"]');
+      await page.fill('#fdaitx', 'Grande poutine Buffalo du mc do'); await tap(page, '[data-act="fd-ai-go"]');
+      await page.waitForSelector('[data-act="fd-ai-chk"]'); assert.match(await page.locator('.fjvf.ok').textContent(), /mcdonalds\.com/, '12.154 : écran de vérification avec la source');
+      assert.match(gem.calls[0].body.contents[0].parts.slice(-1)[0].text, /jamais découpé en ingrédients|never split into ingredients/, '12.154 : un article = une ligne');
+      assert.equal(await page.evaluate(() => fdDay(fdToday()).some(e => /Buffalo/.test(e.n))), false, 'rien ajouté avant Ajouter');
+      await tap(page, '[data-act="fd-ai-chk"]');
       await page.waitForFunction(() => fdDay(fdToday()).some(e => /Buffalo/.test(e.n)));
       assert.equal(Object.keys((gem.calls[0].body.tools || [{}])[0])[0], 'google_search', 'recherche web d’abord');
       assert.deepEqual(await page.evaluate(() => { const f = FD().mine.find(x => /Buffalo/.test(x.n)); return [Math.round(f.per.k), f.site, !!f.est]; }), [1010, 'mcdonalds.com', false]);
@@ -334,8 +338,16 @@ async function main() {
       await page.evaluate(() => { fdAiOpen('meal', fdToday(), 2); }); await page.waitForSelector('#fdaitx');
       gem.calls.length = 0; gem.ground = 0; gem.reply = 'Café glacé | 1 moyen | 180 | 3 | 30 | 6\nSOURCE: aucune';
       await page.fill('#fdaitx', 'café glacé moyen de chez Tim Hortons'); await tap(page, '[data-act="fd-ai-go"]');
+      await page.waitForSelector('.fjvf.est [data-act="fd-ai-lnk"]'); await tap(page, '[data-act="fd-ai-chk"]');
       await page.waitForFunction(() => FD().mine.some(x => /Café glacé/.test(x.n)));
       assert.deepEqual(await page.evaluate(() => { const f = FD().mine.find(x => /Café glacé/.test(x.n)); return [f.site || '', !!f.est]; }), ['', true], 'sans source : estimation');
+      /* 12.154 : chiffres corrigés à la main dans la vérification : ni source ni estimation */
+      await page.evaluate(() => { closeAll(); fdAiOpen('meal', fdToday(), 2); }); await page.waitForSelector('#fdaitx');
+      gem.ground = 1; gem.reply = 'Big Mac | 1 | 540 | 25 | 45 | 28\nSOURCE: mcdonalds.com';
+      await page.fill('#fdaitx', 'un Big Mac du McDo'); await tap(page, '[data-act="fd-ai-go"]'); await page.waitForSelector('[data-act="fd-ai-chk"]');
+      await page.fill('.fjchkr [data-f="k"]', '590'); await tap(page, '[data-act="fd-ai-chk"]');
+      await page.waitForFunction(() => FD().mine.some(x => x.n === 'Big Mac'));
+      assert.deepEqual(await page.evaluate(() => { const f = FD().mine.find(x => x.n === 'Big Mac'); return [Math.round(f.per.k), f.site || '', !!f.est]; }), [590, '', false]); gem.ground = 0;
       await page.evaluate(() => closeAll());
       /* 20. 12.115 : Coach IA (question en clair, discussion, routines en carte, suite proposée, secours) */
       gem.reply = 'Voici un programme simple sur 3 jours.\n\nDOSSIER: Test\nROUTINE: Haut du corps\n- Développé couché | 3 x 8-10 | 135 lb\n\nVeux-tu que j’ajoute du cardio ?'; gem.calls.length = 0;

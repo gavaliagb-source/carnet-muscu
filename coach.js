@@ -1056,6 +1056,10 @@ function fdAct(a, b) {
     case 'fd-man-ok': fdManOk(); break;
     case 'fd-code': fdByCode(($('#fdcode') || {}).value); break;
     case 'fd-tab': fdTab = D.t; fdDraw(); break;
+    case 'fd-ai-chk': fdAiChkOk(); break;
+    case 'fd-ai-back': if (fdAI) { fdAI.chk = null; fdAiDraw(); } break;
+    case 'fd-ai-rm': if (fdAI && fdAI.chk) { fdAI.chk.rows.splice(+D.i, 1); fdAiDraw(); } break;
+    case 'fd-ai-lnk': if (fdAI) { fdAI.chk = null; fdAiDraw(); const t = $('#fdaitx'); if (t) { t.placeholder = T('Colle ici le lien de la page nutrition du resto', 'Paste the restaurant nutrition page link here'); t.focus(); } } break;
     case 'fd-ai-q': if (fdAI && fdAI.q) { if (+D.i < 0) { const rows = fdAI.rows; fdAI.q = null; fdAiOk(rows.map(fdAiRowL).join('\n')); } else fdAiPick(+D.i); } break;
     case 'fd-pick': { const f = fdRes[+D.i]; if (f) { closeAll(); fdPortion(f); } break; }
     case 'fd-bk': { const f = fdRes[+D.i]; if (!f) break; if (fdBk.has(f.id)) fdBk.delete(f.id); else fdBk.set(f.id, f); fdDraw(); break; }
