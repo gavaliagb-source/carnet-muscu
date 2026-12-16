@@ -714,6 +714,19 @@ async function main() {
       assert.deepEqual(await page.evaluate(() => { const m = S.settings.mode; const g = GAME(); return [coachTitle(), /Tu es /.test(coachPerTxt()) === !!coachPer(), g || !coachPer()]; }).then(x => [typeof x[0], x[1], x[2]]), ['string', true, true]);
       await page.evaluate(() => { closeAll(); gemDlg({title: 'Test', prompt: 'x', onAnswer: () => {}}); });
       assert.equal(await page.locator('#gemdlg [data-act="gem-alt"]').count(), 0, 'autre IA cachée tant que le coach marche');
+      /* 12.145 : le familier écrit lettre par lettre avec sa voix ; coach neutre comme avant */
+      await page.evaluate(() => { closeAll(); window.__snd = []; window.__ps = RogueSfx.play; RogueSfx.play = (n, p) => window.__snd.push([n, p]); window.__cp = coachPer; coachPer = () => ({name: 'Braise', sp: 'lutin', img: 'fam/x.webp', base: 'x'});
+        coachS = coachNew(); coachS.msgs = [{r: 'u', t: 'Salut'}, {r: 'a', t: 'Bonjour mon ami, prêt pour une belle séance aujourd’hui ?\n<<<HORAIRE\nlundi | repos\n>>>'}]; setRoot('coach'); render(); coachTwStart(1); render(); });
+      await page.waitForSelector('#cbtw'); assert.equal(await page.locator('.cbr [data-act="coach-do"]').count(), 0, 'les cartes attendent la fin de l’écriture');
+      await page.waitForFunction(() => !document.getElementById('cbtw'), null, {timeout: 6000});
+      assert.ok(await page.evaluate(() => __snd.length >= 5 && __snd.every(x => x[0] === 'talk')), 'syllabes de la voix');
+      assert.equal(await page.locator('[data-act="coach-do"]').count(), 1, 'carte montrée après l’écriture');
+      await page.evaluate(() => { coachS.msgs.push({r: 'a', t: 'Encore une longue phrase pour tester le saut.'}); __snd.length = 0; S.settings.coachVoice = false; coachTwStart(2); render(); });
+      await page.waitForSelector('#cbtw'); await page.evaluate(() => document.getElementById('cbtw').click());
+      assert.equal(await page.locator('#cbtw').count(), 0, 'toucher la bulle affiche tout'); assert.equal(await page.evaluate(() => __snd.length), 0, 'voix coupée');
+      assert.equal(await page.locator('[data-act="coach-voice"]').count(), 1, 'bouton voix avec le familier');
+      await page.evaluate(() => { RogueSfx.play = __ps; coachPer = __cp; delete S.settings.coachVoice; coachS = coachNew(); render(); });
+      assert.equal(await page.locator('[data-act="coach-voice"]').count(), 0, 'coach neutre : pas de voix');
       await page.evaluate(() => { closeAll(); setRoot('food'); render(); });
       gem.status = 200; await page.evaluate(() => closeAll());
       /* 12.142 : matériel pour les étirements (tapis seulement) : choisi dans la demande, respecté partout ; « Adapter à mon matériel » sur confirmation */

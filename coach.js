@@ -357,7 +357,7 @@ function fdImpOk(log) {
    Une discussion qui peut tout faire : le coach répond en texte et, quand il crée ou change quelque chose, il écrit un bloc
    « <<<TYPE … >>> » que l'appli montre en carte à confirmer (ROUTINE, ETIREMENT, REPAS, RECETTE, CARDIO, HORAIRE ; VIDEO pour un lien YouTube).
    Message utilisateur : t = ce qu'on voit, p = ce qui part. La dernière discussion est gardée sur l'appareil (localStorage « rl-coach »), jamais dans S. */
-const coachNew = () => ({msgs: [], busy: false, err: '', draft: '', pend: null, imgs: []});
+const coachNew = () => { try { CTW = null; } catch (e) {} return {msgs: [], busy: false, err: '', draft: '', pend: null, imgs: []}; };
 function coachLoad() { try { const o = JSON.parse(localStorage.getItem('rl-coach') || 'null'); if (o && Array.isArray(o.msgs)) return {...coachNew(), msgs: o.msgs.filter(m => m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string')}; } catch (e) {} return coachNew(); }
 function coachKeep() { try { let L = coachS.msgs.slice(-40).map(m => ({r: m.r, t: m.t, ...(m.p && m.p.length < 3000 ? {p: m.p} : {}), ...(m.loc ? {loc: 1} : {}), ...(m.vid ? {vid: m.vid} : {}), ...(m.done ? {done: m.done} : {}), ...(m.im ? {im: m.im} : {})})); let s = JSON.stringify({msgs: L}); while (s.length > 90000 && L.length > 2) { L = L.slice(2); s = JSON.stringify({msgs: L}); } localStorage.setItem('rl-coach', s); } catch (e) {} }
 let coachS = coachLoad();
@@ -898,20 +898,43 @@ function coachDo(i, j) {
   else if (b.type === 'VIDEO') openVidImportOld(b.kind, b.body);
   else if (b.type === 'MEMOIRE') { const n = coachMemAdd(b.body.split(/\r?\n/).slice(0, 5)); mark(); save(); render(); toast(n ? T('Le coach s’en souviendra', 'The coach will remember') : T('Déjà retenu', 'Already remembered')); }
 }
+/* 12.145.0 : le familier écrit lettre par lettre avec sa petite voix (son « talk » du Donjon, une syllabe toutes les 3 lettres, hauteur tirée de son nom).
+   Seulement quand le coach est ton familier ; sans le jeu, comme avant. Toucher la bulle affiche tout. Voix coupable (S.settings.coachVoice) et muette si « Sons du jeu » est coupé. */
+let CTW = null;
+const coachVoiceOn = () => S.settings.coachVoice !== false;
+function coachPitch() { const p = coachPer(); if (!p) return 1; let h = 0; for (const c of String(p.name || '') + (p.sp || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return .82 + (h % 50) / 100; }
+function coachTwTarget() { if (!CTW) return ''; const C = coachS; if (CTW.i === 'live') return coachParse(C.live || '').prose || ''; const m = C.msgs[CTW.i]; return m ? coachParse(m.t, m.vid).prose || '' : ''; }
+function coachTwStep() {
+  if (!CTW) return; if (typeof cur !== 'function' || cur().v !== 'coach') { CTW = null; return; } const el = document.getElementById(CTW.i === 'live' ? 'cblive' : 'cbtw');
+  const full = coachTwTarget(), now = performance.now(), dt = Math.min(100, now - (CTW.t || now)); CTW.t = now;
+  if (el && full) {
+    const back = full.length - CTW.n, speed = 75 + Math.max(0, back - 60) * 1.2; /* rapide, et plus vite encore s'il a beaucoup de retard */
+    const n0 = Math.floor(CTW.n); CTW.n = Math.min(full.length, CTW.n + speed * dt / 1000); const n1 = Math.floor(CTW.n);
+    if (n1 > n0) { el.innerHTML = coachFmt(full.slice(0, n1)) + (n1 < full.length ? '<span class="cbcur"></span>' : '');
+      for (let k = n0; k < n1; k++) if (/[\p{L}\p{N}]/u.test(full[k]) && ++CTW.c % 3 === 0 && coachVoiceOn() && now - (CTW.v || 0) > 55) { CTW.v = now; try { RogueSfx.play('talk', CTW.p * (.96 + Math.random() * .08)); } catch (e) {} }
+      const sc = $('#coachsc'); if (sc) sc.scrollTop = sc.scrollHeight; }
+  }
+  if (CTW.i !== 'live' && full && CTW.n >= full.length) { CTW = null; if (cur().v === 'coach') render(); return; }
+  if (CTW.i !== 'live' && !full) { CTW = null; return; }
+  requestAnimationFrame(coachTwStep);
+}
+function coachTwStart(i) { const go = !CTW; if (!CTW) CTW = {n: 0, c: 0, p: coachPitch()}; CTW.i = i; CTW.t = performance.now(); if (go) requestAnimationFrame(coachTwStep); }
+function coachTwSkip() { if (!CTW) return; if (CTW.i === 'live') { CTW.n = coachTwTarget().length; return; } CTW = null; render(); }
 function vCoach() {
   const C = coachS, has = gemHas(), last = C.msgs[C.msgs.length - 1];
   const bub = (m, i) => { if (m.r === 'u') return `<div class="cbu"><div>${esc(m.t)}${m.im ? `<span class="cbim">${ic('camera', 13)} ${m.im}</span>` : ''}</div></div>`;
     const sp = coachParse(m.t, m.vid), cards = sp.blocks.some(b => b.type === 'PLAN') ? coachPlanCard(sp.blocks, i, m.done && m.done.plan) : sp.blocks.map((b, j) => coachCard(b, i, j, m.done && m.done[j])).join('');
+    if (CTW && CTW.i === i && sp.prose) return `<div class="cba">${coachAv()}<div><div class="cbt" id="cbtw" data-act="coach-tw">${coachFmt(sp.prose.slice(0, Math.floor(CTW.n)))}<span class="cbcur"></span></div></div></div>`; /* 12.145.0 : en train d'écrire : cartes et suite après */
     return `<div class="cba">${coachAv()}<div>${sp.prose ? `<div class="cbt">${coachFmt(sp.prose)}</div>` : ''}${cards}${!sp.prose && !cards ? `<div class="cbt muted">${T('Le coach n’a rien pu proposer. Reformule ta demande.', 'The coach couldn’t suggest anything. Rephrase your request.')}</div>` : ''}</div></div>`; };
   const lastBlocks = last && last.r === 'a' ? coachParse(last.t, last.vid).blocks.length : 0;
   const lastU = [...C.msgs].reverse().find(x => x.r === 'u'), lift = lastU && /s[ée]ance|routine|programme|entra[iî]n|muscu|exercice|s[ée]rie|bilan|workout|program|training|lift|exercise|review/i.test((lastU.p || '') + ' ' + lastU.t) && !/repas|aliment|manger|mang[ée]|calorie|prot[ée]ine|nutrition|meal|food|eat|recipe|recette/i.test(lastU.t);
   const lch = last && last.r === 'a' && !last.loc ? coachParse(last.t, last.vid).ch || [] : [];
-  const chips = !C.busy && !C.err && !C.pend && last && last.r === 'a' && !last.loc ? lch.length ? lch.map((x, k) => ['pick' + k, x]) : [...(S.routines.length && !lastBlocks && lift ? [['mod', T('Oui, modifie mes séances', 'Yes, change my workouts')]] : []), ['simple', T('Explique plus simplement', 'Explain more simply')], ['ex', T('Donne-moi un exemple concret', 'Give me a concrete example')]] : [];
+  const chips = !CTW && !C.busy && !C.err && !C.pend && last && last.r === 'a' && !last.loc ? lch.length ? lch.map((x, k) => ['pick' + k, x]) : [...(S.routines.length && !lastBlocks && lift ? [['mod', T('Oui, modifie mes séances', 'Yes, change my workouts')]] : []), ['simple', T('Explique plus simplement', 'Explain more simply')], ['ex', T('Donne-moi un exemple concret', 'Give me a concrete example')]] : [];
   /* 12.144.0 : en-tête clair : « Ce qu'il sait de toi » en toutes lettres ; le compteur seulement quand il reste 5 demandes ou moins */
-  const left = gemKeyHas() ? 99 : gemShLeft(), keyBtn = `<span class="row" style="gap:4px;flex:none;align-items:center"><button class="btn sm ghost" data-act="coach-mem" style="white-space:nowrap">${ic('bookmark', 15)} ${T('Ce qu’il sait de toi', 'What it knows')}</button>${left <= 5 ? `<button class="btn sm ghost" data-act="gem-key" style="white-space:nowrap;color:${left ? 'var(--muted)' : '#f97316'}">${T(`${left} demande${left > 1 ? 's' : ''} aujourd’hui`, `${left} left today`)}</button>` : ''}</span>`;
+  const left = gemKeyHas() ? 99 : gemShLeft(), keyBtn = `<span class="row" style="gap:4px;flex:none;align-items:center">${coachPer() ? `<button class="btn sm ghost" data-act="coach-voice" aria-label="${coachVoiceOn() ? T(`Couper la voix de ${coachNm()}`, `Mute ${coachNm()}’s voice`) : T(`Remettre la voix de ${coachNm()}`, `Turn ${coachNm()}’s voice back on`)}">${ic(coachVoiceOn() ? 'vol' : 'volx', 16)}</button>` : ''}<button class="btn sm ghost" data-act="coach-mem" style="white-space:nowrap">${ic('bookmark', 15)} ${T('Ce qu’il sait de toi', 'What it knows')}</button>${left <= 5 ? `<button class="btn sm ghost" data-act="gem-key" style="white-space:nowrap;color:${left ? 'var(--muted)' : '#f97316'}">${T(`${left} demande${left > 1 ? 's' : ''} aujourd’hui`, `${left} left today`)}</button>` : ''}</span>`;
   return `<div class="coachpg" id="coachpg"><div class="coachsc" id="coachsc">${C.msgs.length ? `<div class="row between" style="margin-bottom:8px;gap:6px">${keyBtn || `<span class="small muted">${T('Réponses du coach', 'The coach’s answers')}</span>`}<button class="btn sm ghost" data-act="coach-new" style="white-space:nowrap">${ic('refresh', 14)} ${T('Nouvelle', 'New')}</button></div>` : `<div class="card"><div class="row between" style="gap:6px"><b>${T('Demande ce que tu veux au coach', 'Ask the coach anything')}</b>${keyBtn}</div><p class="small muted" style="margin:4px 0 6px">${T('Il connaît tes séances, tes routines et ton alimentation, et peut créer ou régler des choses : tu confirmes toujours avant. Écris en bas, ou touche une question.', 'It knows your workouts, routines and eating, and can create or set things: you always confirm first. Write below, or tap a question.')}</p>
       ${COACH_TOPICS().map(t => `<button class="fjrow" data-act="coach-topic" data-k="${t.k}"><span class="cbi">${ic(t.icn, 16)}</span><span class="fjn"><b style="white-space:normal">${t.q}</b></span>${ic('chevr', 16)}</button>`).join('')}</div>`}
-    <div class="cbox">${C.msgs.map(bub).join('')}${C.busy ? `<div class="cba">${coachAv()}<div class="cbt" id="cblive">${C.live ? coachFmt(coachParse(C.live).prose) : `<span class="muted">${T(`${coachNm()} réfléchit…`, `${coachNm()} is thinking…`)}</span>`}</div></div>` : ''}</div>
+    <div class="cbox">${C.msgs.map(bub).join('')}${C.busy ? `<div class="cba">${coachAv()}<div class="cbt" id="cblive"${CTW ? ' data-act="coach-tw"' : ''}>${CTW && CTW.n >= 1 ? coachFmt(coachTwTarget().slice(0, Math.floor(CTW.n))) + '<span class="cbcur"></span>' : C.live && !CTW ? coachFmt(coachParse(C.live).prose) : `<span class="muted">${T(`${coachNm()} réfléchit…`, `${coachNm()} is thinking…`)}</span>`}</div></div>` : ''}</div>
     ${C.err ? `<div class="card"><p class="small" style="margin:0 0 8px">${C.err === 'nokey' ? T('Pour que le coach réponde ici, active-le une seule fois. C’est gratuit.', 'For the coach to answer here, turn on AI once. It’s free.') : esc(gemMsg({code: C.err}))}</p>
       ${C.err === 'reimg' ? '' : `<button class="btn primary block" data-act="${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? 'coach-on' : 'coach-retry'}">${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? T('Ajouter ma clé Gemini (gratuit)', 'Add my Gemini key (free)') : T('Réessayer', 'Try again')}</button>
       <button class="btn block ghost" data-act="coach-alt">`}${C.err === 'reimg' ? '' : `${T('Utiliser une autre IA (copier-coller)', 'Use another AI (copy-paste)')}</button>`}</div>` : ''}
@@ -936,11 +959,12 @@ async function coachRun() {
   try { const hist = C.msgs.slice(Math.max(0, i - 12), i).filter(x => !x.vid).map(x => ({role: x.r === 'u' ? 'user' : 'model', text: x.p || x.t})); while (hist.length && hist[0].role !== 'user') hist.shift();
     const yt = (m.t.match(COACH_YT) || [])[1] || null, vk = yt ? (/[ée]tir|stretch|mobilit|yoga/i.test(m.t) ? 'stretch' : 'workout') : null;
     /* 12.135.0 : la réponse s'écrit au fur et à mesure ; le coach peut appeler les outils de l'appli (aliments réels, historique) */
-    const live = t => { if (coachS !== C) return; C.live = t; const el = document.getElementById('cblive'); if (!el) return; const sp = coachParse(t); el.innerHTML = sp.prose ? coachFmt(sp.prose) : `<span class="muted">${T(`${coachNm()} écrit…`, `${coachNm()} is writing…`)}</span>`; const sc = $('#coachsc'); if (sc) sc.scrollTop = sc.scrollHeight; };
+    const live = t => { if (coachS !== C) return; C.live = t; if (coachPer() && !matchMedia('(prefers-reduced-motion: reduce)').matches) { if (coachParse(t).prose) coachTwStart('live'); return; } const el = document.getElementById('cblive'); if (!el) return; const sp = coachParse(t); el.innerHTML = sp.prose ? coachFmt(sp.prose) : `<span class="muted">${T(`${coachNm()} écrit…`, `${coachNm()} is writing…`)}</span>`; const sc = $('#coachsc'); if (sc) sc.scrollTop = sc.scrollHeight; };
     const tool = n => { const el = document.getElementById('cblive'); if (el && coachS === C) el.innerHTML = `<span class="muted">${n.includes('chercher_aliment') ? T('Le coach cherche le vrai produit…', 'The coach is looking up the real product…') : T('Le coach regarde ton historique…', 'The coach is checking your history…')}</span>`; };
     const t = yt ? await gemAsk(vidPrompt(vk) + '\n' + yt, {yt}) : await gemAsk(m.p || m.t, {hist, sys: coachSys(), imgs: m._imgs || [], web: !!m.web, onText: live, onTool: tool, ...(m.web ? {} : {tools: COACH_TOOLS(), fns: cTool})});
-    if (coachS !== C) return; C.msgs.push({r: 'a', t, ...(vk ? {vid: vk} : {})}); delete m._imgs; }
-  catch (e) { if (coachS !== C) return; C.err = e.code || 'net'; }
+    if (coachS !== C) return; C.msgs.push({r: 'a', t, ...(vk ? {vid: vk} : {})}); delete m._imgs;
+    if (coachPer() && !matchMedia('(prefers-reduced-motion: reduce)').matches && coachParse(t, vk).prose) coachTwStart(C.msgs.length - 1); else CTW = null; }
+  catch (e) { if (coachS !== C) return; C.err = e.code || 'net'; CTW = null; }
   C.busy = false; C.live = ''; coachKeep(); if (cur().v === 'coach') render();
 }
 function coachPush(t, p, o = {}) { const im = coachS.imgs.length; coachS.msgs.push({r: 'u', t: t || T('(photo)', '(photo)'), ...(p ? {p} : {}), ...(o.web ? {web: 1} : {}), ...(im ? {im, _imgs: coachS.imgs.slice()} : {})}); coachS.imgs = []; coachS.draft = ''; coachS.err = ''; coachRun(); }
@@ -978,6 +1002,8 @@ function coachAct(a, b) {
     case 'coach-alt': coachAlt(); break;
     case 'coach-do': coachDo(+b.dataset.i, +b.dataset.j); break;
     case 'coach-mem': coachMemOpen(); break;
+    case 'coach-tw': coachTwSkip(); break;
+    case 'coach-voice': S.settings.coachVoice = !coachVoiceOn(); save(); render(); toast(coachVoiceOn() ? T(`Voix de ${coachNm()} activée`, `${coachNm()}’s voice on`) : T(`${coachNm()} écrit en silence`, `${coachNm()} writes silently`)); break;
     case 'coach-q': { const q = COACH_Q[b.dataset.k] && COACH_Q[b.dataset.k](b.dataset.id); if (q) { closeAll(); coachAsk(q[0], q[1]); } break; }
     case 'coach-mem-rm': { const m = (S.coachMem || []).find(x => x.id === b.dataset.id); if (m) { m.x = 1; save(); closeModal(); coachMemOpen(); } break; }
     case 'coach-mem-add': { const t = (($('#cmemt') || {}).value || '').trim(); if (!t) { toast(T('Écris d’abord l’info', 'Write the info first')); break; } coachMemAdd([t]); save(); closeModal(); coachMemOpen(); break; }

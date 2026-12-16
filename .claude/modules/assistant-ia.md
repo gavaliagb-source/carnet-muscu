@@ -1,5 +1,8 @@
 # Assistant IA et programmes
 
+## 12.145.0 : voix du familier-coach
+- Seulement si `coachPer()` (et pas de « moins de mouvement ») : `CTW = {i: 'live' | index, n, c, p}` ; `coachTwStep` (requestAnimationFrame, ~75 lettres/s, plus vite s'il a du retard) écrit dans `#cblive` puis `#cbtw` ; syllabe `RogueSfx.play('talk', p)` toutes les 3 lettres (≥ 55 ms d'écart) si `S.settings.coachVoice !== false` (bouton `coach-voice`) ; toucher = `coach-tw` (tout afficher). Cartes et suites proposées après l'écriture ; `coachNew` remet `CTW` à zéro.
+
 ## 12.144.0 : une seule porte, le Coach
 - `ai-menu` → `setRoot('coach')` ; « Nouvelle » : `ai-sub` imp + `coach-topic` fresh ; sujet `import` → `aiGuide('transfer')`.
 - Raccourcis `coach-q` (`COACH_Q[k](id)` → `[question, demande]`, bouton `coachQBtn(k, id)`) : `st` (vStretch0), `cd` (vCardio), `rt` (vRoutineDetail), `fd` (menu du jour alimentaire), `stats` (vStats).
