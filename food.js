@@ -616,8 +616,8 @@ function fdMicro(t, n, all) {
 /* ---------- Écran d'une journée ---------- */
 function fdNav(d, menu) {
   const t0 = fdToday();
-  return `<div class="fjnav"><button class="btn sm" data-act="fd-day" data-d="${fdShift(d, -1)}" aria-label="${T('Jour d’avant', 'Previous day')}">${ic('chevl', 18)}</button><label class="fjdl">${ic('calendar', 16)}<span>${esc(fdLbl(d, true))}</span><input type="date" data-fdd="1" value="${d}" aria-label="${T('Choisir le jour', 'Pick the day')}"></label><button class="btn sm" data-act="fd-day" data-d="${fdShift(d, 1)}" aria-label="${T('Jour d’après', 'Next day')}">${ic('chevr', 18)}</button>${menu || ''}</div>
-    ${d !== t0 ? `<div class="fjtoday"><button class="btn sm" data-act="fd-day" data-d="${t0}">${ic('calendar', 14)} ${T('Revenir à aujourd’hui', 'Back to today')}</button></div>` : ''}`;
+  return `<div class="fjnav"><button class="btn sm" data-act="fd-day" data-d="${fdShift(d, -1)}" aria-label="${T('Jour d’avant', 'Previous day')}">${ic('chevl', 18)}</button><label class="fjdl">${ic('calendar', 16)}<span>${esc(fdLbl(d, true))}</span><input type="date" data-fdd="1" data-dots="food" value="${d}" aria-label="${T('Choisir le jour', 'Pick the day')}"></label><button class="btn sm" data-act="fd-day" data-d="${fdShift(d, 1)}" aria-label="${T('Jour d’après', 'Next day')}">${ic('chevr', 18)}</button>${menu || ''}</div>
+    `; /* 12.151.0 : « Aujourd'hui » est dans notre calendrier (dpOpen) */
 }
 function vFood() {
   fdCatch();
@@ -626,7 +626,7 @@ function vFood() {
   const note = (FD().note || {})[d] || '', w0 = dkey(weekStart(new Date(d + 'T12:00:00'))), wkHas = [0, 1, 2, 3, 4, 5, 6].some(i => fdDay(fdShift(w0, i)).length);
   return `${fdNav(d, `<button class="btn sm" data-act="fd-dmenu" data-d="${d}" aria-label="${T('Options de la journée', 'Day options')}">${ic('more', 18)}</button>`)}
     ${d > fdToday() ? `<p class="small muted" style="margin:-4px 0 8px;text-align:center">${T('Journée planifiée d’avance : elle comptera quand elle arrivera.', 'Day planned ahead: it will count when it comes.')}</p>` : ''}
-    ${fdUndo && fdUndo.d === d ? `<div class="fjundo"><span>${fdUndo.t || T('Aliments retirés', 'Foods removed')}</span><button class="btn sm" data-act="fd-undo">${T('Annuler', 'Undo')}</button></div>` : ''}
+    ${fdUndo && fdUndo.d === d ? `<div class="fjundo" data-noswipe="1" style="--ut:${fdUndoArm()}ms"><span>${fdUndo.t || T('Aliments retirés', 'Foods removed')}</span><button class="btn sm" data-act="fd-undo">${T('Annuler', 'Undo')}</button><i class="fjut"></i></div>` : ''}
     ${sel ? fdSelBar(c) : ''}
     ${fdDash(d, t, n)}
     ${sel ? '' : fdFastCard()}
@@ -771,7 +771,7 @@ function fdCpDraw() {
   b.innerHTML = `<p class="small muted" style="margin:0 0 6px">${fdCp.src.length} ${T('aliment(s)', 'food(s)')} · ${Math.round(s.k)} kcal · ${T('de', 'from')} ${esc(fdLbl(fdCp.from).toLowerCase())}</p>
     <label>${T('Dans quel repas', 'Into which meal')}</label><div class="chips"><button class="chip${fdCp.m < 0 ? ' on' : ''}" data-act="fd-cp-m" data-i="-1">${T('Le même', 'Same meal')}</button>${FDM().map((n, i) => `<button class="chip${fdCp.m === i ? ' on' : ''}" data-act="fd-cp-m" data-i="${i}">${T(...n)}</button>`).join('')}</div>
     <label style="margin-top:12px">${T('Quels jours (plusieurs possibles)', 'Which days (several allowed)')}</label><div class="chips">${all.map(d => `<button class="chip${fdCp.days.includes(d) ? ' on' : ''}" data-act="fd-cp-d" data-d="${d}">${esc(fdLbl(d))}${fdDay(d).length ? ' •' : ''}</button>`).join('')}</div>
-    <div class="row" style="gap:8px;margin-top:10px;align-items:center"><span class="small muted">${T('Autre date', 'Other date')}</span><input type="date" data-fdcd="1" style="flex:1;margin:0"></div>
+    <div class="row" style="gap:8px;margin-top:10px;align-items:center"><span class="small muted">${T('Autre date', 'Other date')}</span><input type="date" data-fdcd="1" data-dots="food" style="flex:1;margin:0"></div>
     <p class="small muted" style="margin-top:10px">${T('Un point (•) veut dire que ce jour a déjà des aliments : la copie s’ajoute, rien n’est effacé.', 'A dot (•) means that day already has foods: the copy is added, nothing is erased.')}</p>`;
   const g = $('#fdcpgo'); if (g) { g.disabled = !fdCp.days.length; g.textContent = fdCp.days.length ? T(`Copier vers ${fdCp.days.length} jour${fdCp.days.length > 1 ? 's' : ''}`, `Copy to ${fdCp.days.length} day${fdCp.days.length > 1 ? 's' : ''}`) : T('Choisis au moins un jour', 'Pick at least one day'); }
 }
@@ -797,7 +797,7 @@ function fdMvDraw() {
   const b = $('#fdmvb'); if (!b || !fdCp) return; const t0 = fdToday(), days = [...new Set([fdCp.d, fdShift(t0, -1), t0, fdShift(t0, 1), fdCp.to])].sort();
   b.innerHTML = `<p class="small muted" style="margin:0 0 6px">${fdCp.mv.length} ${T('aliment(s)', 'food(s)')}</p><label>${T('Dans quel repas', 'Into which meal')}</label><div class="chips"><button class="chip${fdCp.m < 0 ? ' on' : ''}" data-act="fd-mv-m" data-i="-1">${T('Le même', 'Same meal')}</button>${FDM().map((n, i) => `<button class="chip${fdCp.m === i ? ' on' : ''}" data-act="fd-mv-m" data-i="${i}">${T(...n)}</button>`).join('')}</div>
     <label style="margin-top:12px">${T('Quel jour', 'Which day')}</label><div class="chips">${days.map(x => `<button class="chip${fdCp.to === x ? ' on' : ''}" data-act="fd-mv-d" data-d="${x}">${esc(fdLbl(x))}</button>`).join('')}</div>
-    <div class="row" style="gap:8px;margin-top:10px;align-items:center"><span class="small muted">${T('Autre date', 'Other date')}</span><input type="date" data-fdmvd="1" value="${fdCp.to}" style="flex:1;margin:0"></div>`;
+    <div class="row" style="gap:8px;margin-top:10px;align-items:center"><span class="small muted">${T('Autre date', 'Other date')}</span><input type="date" data-fdmvd="1" data-dots="food" value="${fdCp.to}" style="flex:1;margin:0"></div>`;
 }
 function fdMvGo() {
   const C = fdCp; if (!C || !C.mv) return; if (C.to === C.d && C.m < 0) { toast(T('Choisis un autre repas ou un autre jour', 'Pick another meal or another day')); return; }
@@ -892,7 +892,17 @@ async function fdClear(d, m) {
   fdUndo = {d, old}; toast(T('Retiré. Touche « Annuler » pour revenir.', 'Removed. Tap “Undo” to go back.'));
 }
 let fdUndo = null;
-function fdUndoGo() { if (!fdUndo) return; FD().log[fdUndo.d] = fdUndo.old; fdSync(fdUndo.d); if (fdUndo.d2) { FD().log[fdUndo.d2] = fdUndo.old2; fdSync(fdUndo.d2); } fdUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
+/* 12.151.0 : la barre « Annuler » part seule après 5 s (petite barre qui se vide) ou en la glissant à gauche ou à droite */
+const FD_UNDO_MS = 5000;
+function fdUndoArm() { const u = fdUndo; if (!u) return 0; if (!u.at) { u.at = Date.now(); u.tm = setTimeout(() => fdUndoOut(u), FD_UNDO_MS); } return Math.max(0, FD_UNDO_MS - (Date.now() - u.at)); }
+function fdUndoOut(u, dir) { if (u && fdUndo !== u) return; fdUndo = null; const el = document.querySelector('.fjundo'); if (!el) return; el.style.transition = 'transform .22s ease, opacity .22s ease'; el.style.transform = `translateX(${(dir || 0) * 110}%)`; el.style.opacity = '0'; setTimeout(() => { if (el.isConnected) el.remove(); }, 230); }
+(() => { let st = null;
+  document.addEventListener('pointerdown', e => { if (typeof cur !== 'function') return; const el = e.target.closest && e.target.closest('.fjundo'); if (!el || e.target.closest('button')) return; st = {el, x: e.clientX, y: e.clientY, dx: 0}; el.style.transition = 'none'; });
+  document.addEventListener('pointermove', e => { if (!st) return; st.dx = e.clientX - st.x; if (Math.abs(e.clientY - st.y) > 30 && Math.abs(st.dx) < 20) { st.el.style.transform = ''; st = null; return; } st.el.style.transform = `translateX(${st.dx}px)`; st.el.style.opacity = String(Math.max(.2, 1 - Math.abs(st.dx) / 260)); });
+  const up = () => { if (!st) return; const o = st; st = null; if (Math.abs(o.dx) > 70) { if (fdUndo) clearTimeout(fdUndo.tm); fdUndoOut(fdUndo, Math.sign(o.dx)); } else { o.el.style.transition = 'transform .18s ease, opacity .18s ease'; o.el.style.transform = ''; o.el.style.opacity = ''; } };
+  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+})();
+function fdUndoGo() { if (!fdUndo) return; clearTimeout(fdUndo.tm); FD().log[fdUndo.d] = fdUndo.old; fdSync(fdUndo.d); if (fdUndo.d2) { FD().log[fdUndo.d2] = fdUndo.old2; fdSync(fdUndo.d2); } fdUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
 /* ---------- Recettes : ingrédients + nombre de portions ; au journal, une recette s'ajoute en portions ---------- */
 const fdRecs = () => { const f = FD(); f.rec = f.rec || []; return f.rec; };
 function fdRecFood(r) {

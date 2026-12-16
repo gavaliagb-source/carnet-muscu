@@ -125,10 +125,23 @@ async function main() {
       assert.equal(await page.locator('[data-act="fd-open"]').count(), 4);
       /* 9. 12.112 : écran d'un repas, Revenir à aujourd'hui, boutons du bas */
       await page.evaluate(() => { closeAll(); stack.length = 1; go('food', {d: fdShift(fdToday(), -1)}); });
-      assert.equal(await page.locator('.fjtoday [data-act="fd-day"]').count(), 1, 'bouton Revenir à aujourd’hui');
-      await tap(page, '.fjtoday [data-act="fd-day"]');
-      assert.equal(await page.evaluate(() => stack[stack.length - 1].d === fdToday()), true);
-      assert.equal(await page.locator('.fjtoday').count(), 0);
+      /* 12.151 : notre calendrier (Aujourd'hui dedans, point sous les jours notés, un jour touché = choisi) */
+      await page.evaluate(() => { FD().log[fdShift(fdToday(), -3)] = [{id: 'dpt', n: 'Riz', m: 1, q: 1, ug: 100, per: {k: 130, p: 3, c: 28, f: 0}}]; render(); });
+      await page.evaluate(() => document.querySelector('label.fjdl input').click()); await page.waitForSelector('#dpk .dpkd');
+      assert.ok(await page.locator('#dpk .dpkd i').count() >= 1, 'point sous un jour noté');
+      await page.evaluate(() => document.querySelector('#dpk .dpkf [data-dp="day"]').click());
+      assert.equal(await page.locator('#dpk').count(), 0, 'calendrier fermé');
+      assert.equal(await page.evaluate(() => stack[stack.length - 1].d === fdToday()), true, 'Aujourd’hui dans le calendrier');
+      await page.evaluate(() => document.querySelector('label.fjdl input').click()); await page.evaluate(() => document.querySelector(`#dpk [data-v="${fdShift(fdToday(), -3)}"]`).click());
+      assert.equal(await page.evaluate(() => stack[stack.length - 1].d === fdShift(fdToday(), -3)), true, 'jour choisi');
+      await page.evaluate(() => { delete FD().log[fdShift(fdToday(), -3)]; stack[stack.length - 1].d = fdToday(); render(); });
+      /* 12.151 : la barre Annuler part seule après 5 s, ou glissée */
+      await page.evaluate(() => { fdUndo = {d: fdToday(), old: fdDay(fdToday()).slice()}; render(); });
+      assert.equal(await page.locator('.fjundo').count(), 1);
+      await page.waitForFunction(() => !document.querySelector('.fjundo') && !fdUndo, null, {timeout: 7000});
+      await page.evaluate(() => { fdUndo = {d: fdToday(), old: fdDay(fdToday()).slice()}; render(); });
+      { const bx = await page.locator('.fjundo span').boundingBox(); await page.mouse.move(bx.x + 10, bx.y + 5); await page.mouse.down(); await page.mouse.move(bx.x + 80, bx.y + 5, {steps: 4}); await page.mouse.move(bx.x + 160, bx.y + 5, {steps: 4}); await page.mouse.up(); }
+      await page.waitForFunction(() => !document.querySelector('.fjundo') && !fdUndo, null, {timeout: 2000});
       assert.equal(await page.locator('.fjfab .fjfb').count(), 2, 'boutons + et scan en bas');
       await tap(page, '[data-act="fd-dmenu"]');
       assert.equal(await page.locator('#fdfab').isVisible(), false, 'boutons cachés sous un menu');

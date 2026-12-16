@@ -1781,7 +1781,7 @@ html.gcfull body,html.gcfull #app{padding-bottom:0!important}.gchat{display:flex
 .obs-ready .ob-h2,.obs-ready>.ob-sub{text-align:center}
 .ob-logo{width:100px;height:100px;border-radius:28px;margin:7vh auto 22px;overflow:hidden;box-shadow:0 0 60px color-mix(in srgb,var(--accent) 35%,transparent)}.ob-logo img{width:100%;height:100%;display:block}
 .ob-feats{margin:26px 4px 0;display:flex;flex-direction:column;gap:12px;font-size:14px}.ob-feats>div{display:flex;gap:12px;align-items:center}.ob-feats span{width:30px;height:30px;flex:none;border-radius:9px;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--accent)}
-.fjnav label.fjdl{margin:0;font-size:16px;color:var(--text);text-transform:none;letter-spacing:0}.fjnav label.fjdl .ico{color:var(--muted)}.fjnote{font-family:inherit}#fdgb:has(.fjneed)~.sft,.modal:has(.fjneed) .sft{display:none}
+.fjundo{position:relative;overflow:hidden;touch-action:pan-y}.fjut{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent);transform-origin:left;animation:fjut var(--ut,5000ms) linear forwards}@keyframes fjut{to{transform:scaleX(0)}}.dpk{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}.dpkb{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.5)}.dpkh{display:flex;align-items:center;gap:6px;margin-bottom:8px}.dpkh .dpkt{flex:1;text-align:center;font-weight:700;font-size:17px;background:none;border:0;color:var(--text);padding:8px;border-radius:10px}.dpkg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.dpkw{font-size:12px;color:var(--muted);padding:4px 0}.dpkd{position:relative;aspect-ratio:1;border:0;background:none;color:var(--text);font-size:15px;border-radius:50%;padding:0}.dpkd.o{opacity:.3}.dpkd.t{color:var(--accent);font-weight:800}.dpkd.s{background:var(--accent);color:var(--accent-ink,#000);font-weight:700}.dpkd:disabled{opacity:.18}.dpkd i{position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#22c55e}.dpkd.s i{background:var(--accent-ink,#000)}.dpky{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:280px;overflow:auto}.dpky button{border:0;background:var(--bg2,rgba(255,255,255,.05));color:var(--text);padding:10px 0;border-radius:10px;font-size:15px}.dpky button.s{background:var(--accent);color:var(--accent-ink,#000)}.dpkf{display:flex;gap:8px;margin-top:12px}.dpkf .btn{flex:1}.fjnav label.fjdl{margin:0;font-size:16px;color:var(--text);text-transform:none;letter-spacing:0}.fjnav label.fjdl .ico{color:var(--muted)}.fjnote{font-family:inherit}#fdgb:has(.fjneed)~.sft,.modal:has(.fjneed) .sft{display:none}
 .fjls .fjrow{padding:8px 0}.fjls{margin-bottom:-6px}.fjchk.on{color:var(--accent-ink)!important}
 .fjti{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c)}
 .fjmeal .fjhd .fjmt b,.fjwa .fjmt b{font-size:16.5px;flex:none}.fjmt .fjn>.small{margin-top:1px}.fjmk{color:var(--text);font-weight:700}.fjmeal,.fjwa{padding:12px 14px}.fjwa .fjhd{display:flex;align-items:center;gap:8px}
@@ -2968,7 +2968,7 @@ const onGV = () => ['guild', 'village'].includes(cur().v);
 /* Geste « retour » du téléphone : une seule entrée d'historique « sentinelle », armée seulement quand il y a quelque chose à fermer
    (fenêtre ouverte ou sous-page). Le geste fait alors exactement comme la flèche ←; sinon il quitte l'appli. */
 let hArmed = false, hIgnore = false;
-const hNeed = () => modals.length > 0 || stack.length > 1;
+const hNeed = () => modals.length > 0 || stack.length > 1 || !!document.getElementById('dpk');
 function hSync() {
   if (hIgnore) return;
   try {
@@ -2979,7 +2979,8 @@ function hSync() {
 window.addEventListener('popstate', () => {
   hArmed = false;
   if (hIgnore) { hIgnore = false; hSync(); return; }
-  if (modals.length) closeModal(); else if (stack.length > 1) back();
+  if (document.getElementById('dpk')) dpClose(); /* 12.151.0 : retour du téléphone = fermer notre calendrier seulement */
+  else if (modals.length) closeModal(); else if (stack.length > 1) back();
   hSync();
 });
 setInterval(hSync, 250);
@@ -10795,7 +10796,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-16', fr: ['Signaler un exercice ou un étirement demande maintenant la raison (nudité, violence, mauvais muscle…). Une raison grave cache la fiche tout de suite, et chaque signalement est vérifié', 'Contenu déplacé : avertissement, ou perte des fonctions en ligne dans les cas graves. Le carnet n’est jamais touché', 'Tu peux aussi signaler une erreur dans un exercice de la bibliothèque', 'Muscles corrigés sur 6 autres exercices'], en: ['Reporting an exercise or a stretch now asks for the reason (nudity, violence, wrong muscle…). A serious reason hides the page right away, and every report is reviewed', 'Inappropriate content: a warning, or loss of online features in serious cases. Your log is never touched', 'You can also report a mistake in a library exercise', 'Muscles fixed on 6 more exercises']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-16', fr: ['Notre propre calendrier partout dans l’appli, aux couleurs de Runelift : un jour touché est choisi tout de suite, le bouton « Aujourd’hui » est dedans, et toucher le mois permet de changer d’année.', 'Journal alimentaire : un point sous les jours où tu as noté quelque chose. Le bouton « Revenir à aujourd’hui » est maintenant dans le calendrier.', 'La barre « Annuler » après avoir retiré des aliments part toute seule après 5 secondes (une petite barre montre le temps qui reste), ou tout de suite si tu la glisses à gauche ou à droite.'], en: ['Our own calendar everywhere in the app, in Runelift’s colors: tapping a day picks it right away, the “Today” button is inside, and tapping the month lets you change the year.', 'Food diary: a dot under the days where you logged something. The “Back to today” button is now in the calendar.', 'The “Undo” bar after removing foods goes away by itself after 5 seconds (a small bar shows the time left), or right away if you swipe it left or right.']},
+  {v: '12.151.0', display: 'v12.151-beta', d: '2026-12-16', fr: ['Signaler un exercice ou un étirement demande maintenant la raison (nudité, violence, mauvais muscle…). Une raison grave cache la fiche tout de suite, et chaque signalement est vérifié', 'Contenu déplacé : avertissement, ou perte des fonctions en ligne dans les cas graves. Le carnet n’est jamais touché', 'Tu peux aussi signaler une erreur dans un exercice de la bibliothèque', 'Muscles corrigés sur 6 autres exercices'], en: ['Reporting an exercise or a stretch now asks for the reason (nudity, violence, wrong muscle…). A serious reason hides the page right away, and every report is reviewed', 'Inappropriate content: a warning, or loss of online features in serious cases. Your log is never touched', 'You can also report a mistake in a library exercise', 'Muscles fixed on 6 more exercises']},
   {v: '12.150.0', display: 'v12.150-beta', d: '2026-12-16', fr: ['Crée un exercice ou un étirement avec sa photo, ses muscles et ses consignes : l’IA remplit la fiche, tu corriges', 'Base commune : les exercices partagés par les joueurs apparaissent dans la recherche, avec image, muscles et consignes. L’IA vérifie chaque fiche avant, et tu peux en signaler une', 'Muscles de toute la bibliothèque revus : squat, rowing, développés, extensions, mollets… La récupération et les statistiques par muscle sont plus justes'], en: ['Create an exercise or a stretch with its photo, muscles and instructions: AI fills in the page, you correct it', 'Shared library: exercises shared by players show up in search, with picture, muscles and instructions. AI checks each page first, and you can report one', 'Muscles reviewed across the whole library: squats, rows, presses, extensions, calves… Recovery and muscle stats are more accurate']},
   {v: '12.149.1', display: 'v12.149-beta', d: '2026-12-16', fr: ['Épaules : l’appli distingue maintenant l’avant, le côté et l’arrière partout. Des élévations latérales hier ne font plus alléger ton oiseau aujourd’hui', 'La fiche d’un exercice dit quelle partie de l’épaule travaille, et la page Récupération montre les trois parties', 'Plus de noms d’exercices reconnus pour la récupération (pec deck inversé, tirage visage, squat gobelet, curl inversé…)'], en: ['Shoulders: the app now tells front, side and rear delts apart everywhere. Lateral raises yesterday no longer lighten your reverse fly today', 'An exercise page shows which part of the shoulder works, and the Recovery page shows all three parts', 'More exercise names recognized for recovery (reverse pec deck, face pull, goblet squat, reverse curl…)']},
   {v: '12.149.0', display: 'v12.149-beta', d: '2026-12-16', fr: ['Import d’une autre appli de nutrition : parcours toutes les journées avant de confirmer, et celles qui semblent bizarres sont signalées', 'Un import peut être annulé pendant 7 jours (menu ⋯ du journal), sans toucher à ce que tu as noté depuis'], en: ['Importing from another nutrition app: browse every day before confirming, and days that look off are flagged', 'An import can be undone for 7 days (diary ⋯ menu), without touching what you logged since']},
@@ -18611,6 +18613,41 @@ const OB_GOALS = () => [['muscle', '💪', T('Prendre de la masse', 'Gain mass')
 const defReps = () => ({force: '4-6', fat: '10-15'})[S.settings.obj] || '8-12';
 function dobAge(dob) { if (!/^\d{4}-\d{2}-\d{2}$/.test(dob || '')) return null; const [y, m, d] = dob.split('-').map(Number), n = new Date(); let a = n.getFullYear() - y; if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d)) a--; return a > 0 && a < 120 ? a : null; }
 function ageOf() { return dobAge(S.settings.dob) || (S.settings.by ? new Date().getFullYear() - S.settings.by : null); } // déclaration hissée : utilisable dès le premier affichage
+/* 12.151.0 : notre propre calendrier pour toutes les dates de l'appli : un champ <input type="date"> garde sa valeur et ses écouteurs, mais le toucher ouvre ce calendrier au lieu de celui du téléphone.
+   Un jour touché = choisi tout de suite ; « Aujourd'hui » dedans ; min/max respectés ; data-dots="food" = point sous les jours notés au journal alimentaire ; toucher le mois = choisir l'année. */
+const dpK = {};
+function dpOpen(inp) {
+  if (!inp || inp.disabled || inp.readOnly) return;
+  const v = /^\d{4}-\d\d-\d\d$/.test(inp.value) ? inp.value : '', base = v || (inp.max && dkey(new Date()) > inp.max ? inp.max : inp.min && dkey(new Date()) < inp.min ? inp.min : dkey(new Date()));
+  Object.assign(dpK, {inp, v, y: +base.slice(0, 4), m: +base.slice(5, 7) - 1, yr: false}); dpDraw();
+}
+function dpDraw() {
+  let o = document.getElementById('dpk'); if (!o) { o = document.createElement('div'); o.id = 'dpk'; o.className = 'dpk'; o.setAttribute('role', 'dialog'); document.body.appendChild(o);
+    o.addEventListener('click', e => { const b = e.target.closest('[data-dp]'); if (e.target === o) return dpClose(); if (!b) return; dpAct(b.dataset.dp, b.dataset.v); }); }
+  const {inp, v, y, m} = dpK, mn = inp.min || '', mx = inp.max || '', td = dkey(new Date()), ok = k => (!mn || k >= mn) && (!mx || k <= mx);
+  const MO = T('janvier février mars avril mai juin juillet août septembre octobre novembre décembre', 'January February March April May June July August September October November December').split(' ');
+  const dots = inp.dataset.dots === 'food' && typeof fdDay === 'function' ? k => { try { return fdDay(k).length > 0; } catch (e) { return false; } } : () => false;
+  let body;
+  if (dpK.yr) { const y0 = mn ? +mn.slice(0, 4) : y - 100, y1 = mx ? +mx.slice(0, 4) : y + 10, ys = []; for (let k = y1; k >= y0; k--) ys.push(k);
+    body = `<div class="dpky">${ys.map(k => `<button data-dp="year" data-v="${k}" class="${k === y ? 's' : ''}">${k}</button>`).join('')}</div>`; }
+  else { const f = new Date(y, m, 1), st = f.getDay(), cells = [];
+    for (let i = 0; i < 42; i++) { const dt = new Date(y, m, 1 - st + i), k = dkey(dt), om = dt.getMonth() !== m; if (i >= 35 && om && cells.length >= 35) break;
+      cells.push(`<button class="dpkd${om ? ' o' : ''}${k === td ? ' t' : ''}${k === v ? ' s' : ''}" data-dp="day" data-v="${k}"${ok(k) ? '' : ' disabled'} aria-label="${k}">${dt.getDate()}${dots(k) ? '<i></i>' : ''}</button>`); }
+    body = `<div class="dpkg">${T('D L M M J V S', 'S M T W T F S').split(' ').map(x => `<span class="dpkw">${x}</span>`).join('')}${cells.join('')}</div>`; }
+  o.innerHTML = `<div class="dpkb"><div class="dpkh"><button class="btn sm" data-dp="prev" aria-label="${T('Mois d’avant', 'Previous month')}"${dpK.yr ? ' style="visibility:hidden"' : ''}>${ic('chevl', 18)}</button><button class="dpkt" data-dp="yr">${dpK.yr ? y : MO[m].replace(/^./, c => c.toUpperCase()) + ' ' + y} <span style="display:inline-block;vertical-align:middle;transform:rotate(${dpK.yr ? -90 : 90}deg)">${ic('chevr', 14)}</span></button><button class="btn sm" data-dp="next" aria-label="${T('Mois d’après', 'Next month')}"${dpK.yr ? ' style="visibility:hidden"' : ''}>${ic('chevr', 18)}</button></div>${body}
+    <div class="dpkf"><button class="btn" data-dp="close">${T('Annuler', 'Cancel')}</button>${ok(td) ? `<button class="btn primary" data-dp="day" data-v="${td}">${ic('calendar', 15)} ${T('Aujourd’hui', 'Today')}</button>` : ''}</div></div>`;
+  try { iconize(o); } catch (e) {}
+}
+function dpAct(a, val) {
+  if (a === 'close') return dpClose();
+  if (a === 'prev' || a === 'next') { dpK.m += a === 'prev' ? -1 : 1; if (dpK.m < 0) { dpK.m = 11; dpK.y--; } if (dpK.m > 11) { dpK.m = 0; dpK.y++; } return dpDraw(); }
+  if (a === 'yr') { dpK.yr = !dpK.yr; return dpDraw(); }
+  if (a === 'year') { dpK.y = +val; dpK.yr = false; return dpDraw(); }
+  if (a === 'day') { const inp = dpK.inp; dpClose(); if (!inp || !inp.isConnected) return; inp.value = val; inp.dispatchEvent(new Event('input', {bubbles: true})); inp.dispatchEvent(new Event('change', {bubbles: true})); }
+}
+function dpClose() { const o = document.getElementById('dpk'); if (o) o.remove(); dpK.inp = null; }
+document.addEventListener('click', e => { const i = e.target && e.target.closest && e.target.closest('input[type="date"]'); if (!i) return; e.preventDefault(); dpOpen(i); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('dpk')) { e.stopPropagation(); dpClose(); } else if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('input[type="date"]')) { e.preventDefault(); dpOpen(e.target); } }, true);
 const dobInput = (id, v) => `<input id="${id}" type="date" value="${esc(v || '')}" min="1920-01-01" max="${dkey(new Date())}" style="color-scheme:dark">`;
 /* ===================== Supprimer mon compte (exigé par Google Play et l'App Store) ===================== */
 function openReset() {

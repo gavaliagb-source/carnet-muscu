@@ -38,3 +38,4 @@
 - `obSlides` : 4 affiches (`adv`, `boss`, `log`, `coach`), fond `obbg`, scène `.obx`, texte `.obtx` posé au-dessus des boutons (`--obb`, mesuré par `obCarInit`). Images : `assets/onboard/`, refaites par `scripts/onboard_art.py` (changer le nom ou ajouter `?v=`).
 - Étapes d'un nouveau : `home`, `toi` (12.147.0), `obj`, `lvl`, `style`, `ready`. `ready` sans étape `prog` = programme conseillé (`obProgs`) ; boutons `ob-end` → `obFinish('wo' | 'village' | undefined)`. La visite guidée part seulement avec « Plus tard ».
 - « Continuer avec Google » (`obGoogle`) : compte connu → étape `back`, sinon les mêmes étapes.
+- **Calendrier de l'appli (12.152.0)** : tout `<input type="date">` ouvre `dpOpen(input)` (index.html) au lieu du calendrier du téléphone ; rien à coder de plus pour un nouveau champ date. `data-dots="food"` = points du journal alimentaire.
