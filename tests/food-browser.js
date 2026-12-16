@@ -350,6 +350,13 @@ async function main() {
       await page.evaluate(() => fdAiCap('data:image/jpeg;base64,AAAA')); await page.waitForSelector('[data-act="fd-ai-chk"]');
       assert.deepEqual(await page.evaluate(() => fdAI.chk.rows.map(r => [r.n, r.k, r.site, r.ch])), [['Poutine (Classique)', 870, 'mcdonalds.com (capture)', 'mcd']]);
       await page.evaluate(() => closeAll());
+      /* 12.156 : capture avec plusieurs articles : quantité 1 par ligne ; carte REPAS du Coach : article connu = valeurs officielles */
+      await page.evaluate(() => { fdAiOpen('meal', fdToday(), 2); fdAI.txt = '2 big mac et une frite'; });
+      gem.reply = 'Big Mac | 1 | 570 | 24 | 46 | 32\nFrites (Moyen) | 1 | 350 | 4 | 44 | 17\nSOURCE: mcdonalds.com';
+      await page.evaluate(() => fdAiCap('data:image/jpeg;base64,AAAA')); await page.waitForSelector('[data-act="fd-ai-chk"]');
+      assert.deepEqual(await page.evaluate(() => fdAI.chk.rows.map(r => r.q)), [1, 1]);
+      await page.evaluate(() => { closeAll(); fdAI = {k: 'meal', d: fdToday(), m: 2, txt: '', img: ''}; fdAiOk("Poutine au poulet Buffalo épicé (Grand) (McDonald's) | 1 | 1500 | 40 | 150 | 70 | | | | E"); });
+      assert.deepEqual(await page.evaluate(() => { const e = fdDay(fdToday()).slice(-1)[0], f = FD().mine.find(x => x.id === e.ref); return [Math.round(f.per.k), f.site, !!f.est]; }), [2020, 'mcdonalds.com', false], 'carte du Coach corrigée par le menu officiel');
       /* 12.155 : la recherche d'aliments montre les restos */
       await page.evaluate(() => { fdAdd(fdToday(), 2); fdQ = 'big mac'; fdDraw(); });
       assert.match(await page.evaluate(() => document.querySelector('#fdlist') ? document.querySelector('#fdlist').textContent : ''), /Restaurants[\s\S]*Big Mac/);

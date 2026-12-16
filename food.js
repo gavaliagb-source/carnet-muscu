@@ -1387,7 +1387,7 @@ async function restoShFor(text) {
   if (!fdO('share') || typeof fbDb !== 'function') return []; const ws = restoWords(text).filter(w => w.length > 3).sort((a, b) => b.length - a.length).slice(0, 2); if (!ws.length) return [];
   const out = [];
   for (const w of ws) { if (!(w in restoShC)) { restoShC[w] = [];
-      try { const u = await fdShWait(fbSignIn(false), 4000); if (!u) break; const q = await fdShWait(fbDb().collection('resto').where('q', 'array-contains', w).limit(12).get(), 5000);
+      try { const u = await fdShWait(fbSignIn(false), 2000); if (!u) break; const q = await fdShWait(fbDb().collection('resto').where('q', 'array-contains', w).limit(12).get(), 3000);
         if (q) q.forEach(d => { const x = d.data(); if (!x || (x.rp || []).length || !x.per || !(x.per.k >= 0)) return; restoShC[w].push([x.ch, x.n, x.n, x.per.k, x.per.p || 0, x.per.c || 0, x.per.f || 0, x.s, d.id]); }); } catch (e) {} }
     out.push(...restoShC[w]); }
   return out;
@@ -1410,7 +1410,7 @@ async function fdAiCap(img) {
     const rows = fdAiParse(String(raw || '').replace(/^\s*\**SOURCE\**\s*:.*$/gim, ''), 'meal').rows.filter(r => r.k > 0);
     if (!rows.length || !src) { A.fail = 1; fdAiDraw(); say(T('Je ne lis pas de fiche nutrition sur cette image. Prends la capture quand les calories sont affichées, avec le bon format choisi.', 'I can’t read a nutrition page on this image. Take the screenshot when the calories are shown, with the right size picked.')); return; }
     const cch = ch || Object.keys(RESTO_CH).find(k => (src + ' ' + rows.map(r => r.n).join(' ')).toLowerCase().includes(RESTO_CH[k].s.split('.')[0])) || '';
-    A.chk = {rows: rows.map(r => ({...r, site: src + ' ' + T('(capture)', '(screenshot)'), ch: cch, q: restoQty(A.txt)})), site: '', ch: cch}; fdAiDraw(); }
+    A.chk = {rows: rows.map(r => ({...r, site: src + ' ' + T('(capture)', '(screenshot)'), ch: cch, q: rows.length === 1 ? restoQty(A.txt) : 1})), site: '', ch: cch}; /* plusieurs articles : la quantité se règle ligne par ligne */ fdAiDraw(); }
   catch (e) { if (fdAI !== A) return; A.busy = false; A.fail = 1; fdAiDraw(); say(gemMsg(e)); }
 }
 async function fdAiGo() {
@@ -1426,7 +1426,7 @@ async function fdAiGo() {
     /* 12.155.0 : d'abord nos menus (fichier de départ + base partagée) : un article reconnu en entier = valeurs officielles, sans IA */
     const ch = restoChain(A.txt), parts = A.txt.split(/\s*(?:,|\+|\bet\b|\band\b|\n)\s*/i).map(x => x.trim()).filter(Boolean);
     say(T('Le coach cherche dans les menus…', 'The coach is checking the menus…'));
-    const sh = await restoShFor(A.txt); if (fdAI !== A) return;
+    const sh = (await fdShWait(restoShFor(A.txt), 3000)) || []; if (fdAI !== A) return; /* 3 s au plus (hors ligne) */
     const loc = parts.map(pt => { const it = restoFind(pt + (ch && !restoChain(pt) ? ' ' + RESTO_CH[ch].n : ''), [...RESTO_IT, ...sh]); return it ? restoRow(it, pt) : null; });
     if (!mlnk && loc.length && loc.every(Boolean)) { A.busy = false; A.chk = {rows: loc, site: '', ch}; fdAiDraw(); return; }
     say(T('Le coach cherche la fiche officielle…', 'The coach is looking up the official facts…'));
@@ -1484,6 +1484,9 @@ function fdAiOk(txt, site, sites, qs, rid) {
   if (fdAI.k === 'rec') { const it = R.map(x => { const f = mk(x); return fdEntry(f, 1, f.srv[0], 0); }); fdAI = null; closeAll(); const rec = {id: 'c' + uid(), n: r.name || T('Ma recette', 'My recipe'), srv: r.srv, it: it.map(({id, m: _m, ...y}) => y), keep: 1, last: Date.now()}; fdRecs().unshift(rec); save(); fdRecOpen(rec.id); toast(T(`Recette créée : ${rec.it.length} ingrédient(s)`, `Recipe created: ${rec.it.length} ingredient(s)`)); return; }
   /* 12.132.0 : un aliment estimé par l'IA est marqué comme tel, et le même (nom et portion) reprend sa fiche au lieu d'en créer une copie de plus */
   /* 12.155.0 : source par ligne (sites[i]), quantité (qs[i]) et fiche de resto (rid[i] = {id, ch}) : même fiche réutilisée, et partagée si elle vient d'une source officielle */
+  /* 12.156.0 : une ligne qui nomme un article connu d'une chaîne (ex. « Big Mac (McDonald's) », venue du Coach) prend ses valeurs officielles */
+  if (fdAI.k === 'meal' && !site && !sites) R.forEach((x, i) => { if (x.src === 'u' || !restoChain(x.n + ' ' + (x.qty || ''))) return; const it = restoFind(x.n + ' ' + (x.qty || '')); if (!it) return; const row = restoRow(it, x.qty || '');
+    Object.assign(x, {n: row.n, k: row.k, p: row.p, c: row.c, f: row.f, fi: null, su: null, na: null, src: ''}); (sites = sites || [])[i] = row.site; (qs = qs || [])[i] = restoQty(x.qty) || 1; (rid = rid || [])[i] = {id: row.rid, ch: row.ch}; });
   const es = R.map((x, i) => { const st = (sites && sites[i]) || site, q = Math.max(.25, +(qs && qs[i]) || 1), rr = rid && rid[i];
     const f = {...mk(x), ...(x.src === 'u' || x.src === 'p' ? {} : st ? {site: st} : {est: 1}), ...(rr && rr.ch ? {b: RESTO_CH[rr.ch] ? RESTO_CH[rr.ch].n : rr.ch} : {})};
     if (rr && rr.id && x.src !== 'u') f.id = rr.id;

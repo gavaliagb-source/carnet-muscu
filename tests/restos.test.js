@@ -15,3 +15,7 @@ test('12.155 : article le plus précis', () => {
 test('12.155 : données complètes et cohérentes', () => {
   R.RESTO_IT.forEach(it => { assert.ok(R.RESTO_CH[it[0]], it[1]); assert.equal(it.length, 7, it[1]); const [k, p, c, f] = it.slice(3); assert.ok(k > 0 && p >= 0 && c >= 0 && f >= 0, it[1]); assert.ok(Math.abs(p * 4 + c * 4 + f * 9 - k) <= Math.max(40, k * .12), 'macros ≈ calories : ' + it[1]); });
 });
+test('12.156 : un mot qui change l’article empêche la reconnaissance', () => {
+  ['mcpoulet épicé mcdo', 'big mac sans sauce', 'big mac bacon mcdo', 'grand big mac', 'poutine buffalo grande sans fromage mcdo'].forEach(t => assert.equal(R.restoFind(t), null, t));
+  assert.equal(R.restoFind('junior chicken mcdonalds')[1], 'Poulet Junior');
+});

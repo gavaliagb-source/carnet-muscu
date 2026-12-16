@@ -42,14 +42,19 @@ const RESTO_SZ = [['grand', /\b(grande?s?|large|lg|xl|extra)\b/i], ['classique',
 const restoNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ').replace(/[^a-z0-9& ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const restoSize = s => { const x = String(s || ''); const m = RESTO_SZ.find(([, re]) => re.test(x)); return m ? m[0] : ''; };
 function restoChain(text) { const t = String(text || ''); return Object.keys(RESTO_CH).find(k => RESTO_CH[k].re.test(t)) || ''; }
+/* Mots qui changent l'article (« Big Mac bacon », « McPoulet épicé », « sans fromage ») : s'ils ne sont pas dans le nom, on ne reconnaît pas l'article */
+const RESTO_MOD = new Set(['sans', 'no', 'without', 'extra', 'double', 'triple', 'bacon', 'epice', 'epicee', 'epices', 'spicy', 'deluxe', 'bbq', 'mega', 'mighty', 'ranch', 'grille', 'grilled', 'croustillant', 'crispy', 'fromage', 'cheese', 'poulet', 'chicken', 'oeuf', 'egg', 'saucisse', 'sausage', 'mini', 'junior', 'jr', 'big', 'grand']);
 const RESTO_STOP = new Set(['le', 'la', 'les', 'de', 'du', 'des', 'au', 'aux', 'a', 'un', 'une', 'et', 'avec', 'with', 'the', 'of', 'and', 'chez', 'format', 'size', 'grand', 'grande', 'large', 'classique', 'regulier', 'reguliere', 'regular', 'moyen', 'moyenne', 'medium', 'petit', 'petite', 'small', 'mc', 'do', 'mcdo', 'mcdonald', 'mcdonalds', 'tim', 'hortons']);
 const restoWords = s => restoNorm(s).split(' ').filter(w => w.length > 1 && !RESTO_STOP.has(w));
 /* Article de départ le plus proche d'un texte (« grande poutine buffalo du mcdo ») : chaîne et format doivent concorder, et tous les mots du nom de l'article doivent être dans le texte (en français ou en anglais) */
 function restoFind(text, list) {
   const ch = restoChain(text), sz = restoSize(text), tw = new Set(restoWords(text)); if (!tw.size) return null;
   let best = null, bs = 0;
+  const mods = restoNorm(text).split(' ').filter(w => RESTO_MOD.has(w));
   (list || RESTO_IT).forEach(it => { if (ch && it[0] !== ch) return; const isz = restoSize(it[1] + ' ' + it[2]);
     if (isz && sz && isz !== sz) return; if (isz && !sz) return; /* format non dit : on ne devine pas */
+    const nmw = new Set(restoNorm(it[1] + ' ' + it[2]).split(' ')); if (!isz && sz && !(sz === 'grand' && nmw.has('grand'))) return; /* « Grand Big Mac » n'est pas le Big Mac */
+    if (mods.some(w => !nmw.has(w))) return;
     [it[1], it[2]].forEach(nm => { const ws = restoWords(nm.replace(/\([^)]*\)/g, '')); if (!ws.length) return; const hitN = ws.filter(w => tw.has(w)).length; const r = hitN / ws.length, sc = r + hitN * .01;
       if ((ws.length === 1 ? hitN === 1 : hitN >= 2 && r >= .5) && sc > bs) { bs = sc; best = it; } }); });
   return best;

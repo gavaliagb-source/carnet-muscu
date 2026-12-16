@@ -1,5 +1,9 @@
 # Assistant IA et programmes
 
+## 12.156.0 : tour de l'IA
+- `chercher_aliment` : menus officiels des restos d'abord (`restoFind` + `restoShFor`, 3 s), source « menu officiel X (site) » ; consigne : un article de resto = une ligne au format exact avec la chaîne entre parenthèses.
+- Noms : « le coach » pour l'IA de Runelift partout (garder « autre IA » / « Gemini » seulement pour l'application Gemini, la clé et le copier-coller).
+
 ## 12.145.0 : voix du familier-coach
 - Seulement si `coachPer()` (et pas de « moins de mouvement ») : `CTW = {i: 'live' | index, n, c, p}` ; `coachTwStep` (requestAnimationFrame, ~75 lettres/s, plus vite s'il a du retard) écrit dans `#cblive` puis `#cbtw` ; syllabe `RogueSfx.play('talk', p)` toutes les 3 lettres (≥ 55 ms d'écart) si `S.settings.coachVoice !== false` (bouton `coach-voice`) ; toucher = `coach-tw` (tout afficher). Cartes et suites proposées après l'écriture ; `coachNew` remet `CTW` à zéro.
 

@@ -103,7 +103,7 @@ function xsDraw() {
   const b = $('#xsb'), X = xsX; if (!b || !X) return; xsSync(); const f = document.activeElement && b.contains(document.activeElement) ? document.activeElement : null, fid = f && f.id, pos = f && f.selectionStart;
   const src = xsSrc(X.img), chip = (a, m, on, lab) => `<button class="chip ${on ? 'on' : ''}" data-act="${a}" data-v="${esc(m)}" aria-pressed="${!!on}">${esc(lab)}</button>`;
   b.innerHTML = `<label>${T('Nom', 'Name')}</label><input id="xsn" maxlength="60" value="${esc(X.name)}"${X.edit ? ' readonly' : ''}>
-    <button class="btn block" data-act="xs-ai" style="margin-top:8px"${X.busy ? ' disabled' : ''}>${ic('spark', 16)} ${X.busy ? T('L’IA remplit la fiche…', 'AI is filling in the page…') : T('Remplir avec l’IA', 'Fill in with AI')}</button>
+    <button class="btn block" data-act="xs-ai" style="margin-top:8px"${X.busy ? ' disabled' : ''}>${ic('spark', 16)} ${X.busy ? T('Le coach remplit la fiche…', 'The coach is filling in the page…') : T('Remplir avec le coach', 'Fill in with the coach')}</button>
     ${X.err ? `<p class="small" style="color:#f5c542;margin:6px 0 0" role="status">${esc(X.err)}</p>` : ''}
     ${X.dup ? `<div class="card" style="margin:10px 0 0"><b>${T('Cet exercice existe déjà', 'This exercise already exists')}</b><p class="small muted" style="margin:4px 0 8px">${esc(X.dup.lab)}</p><button class="btn block" data-act="xs-dup">${T('Utiliser celui-là', 'Use that one')}</button></div>` : ''}
     <label>${T('Image', 'Picture')}</label>${src ? `<div class="exoimg own"><img alt="" src="${esc(src)}" referrerpolicy="no-referrer"></div>${X.img.t === 'wg' ? `<p class="small muted" style="margin:4px 0 0">${esc(wgBy({a: X.img.a}))}</p>` : ''}` : `<p class="small muted" style="margin:0 0 6px">${T('Pas encore d’image.', 'No picture yet.')}</p>`}
@@ -112,14 +112,14 @@ function xsDraw() {
     <label>${X.st ? T('Muscle étiré', 'Stretched muscle') : T('Muscle principal', 'Main muscle')}</label><div class="chips">${MUS_LIST.map(m => chip('xs-p', m, X.p.includes(m), musN(m))).join('')}</div>
     <label>${X.st ? T('Aussi étirés', 'Also stretched') : T('Muscles secondaires', 'Secondary muscles')}</label><div class="chips">${MUS_LIST.filter(m => !X.p.includes(m)).map(m => chip('xs-s', m, X.s.includes(m), musN(m))).join('')}</div>
     <label for="xsde">${T('Comment le faire', 'How to do it')}</label><textarea id="xsde" rows="6" maxlength="900" placeholder="${T('Une étape par ligne', 'One step per line')}">${esc(T(X.df, X.de))}</textarea>
-    <label class="row" style="gap:10px;margin-top:12px;align-items:flex-start"><input type="checkbox" id="xssh" ${X.share ? 'checked' : ''} style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Le nom, les muscles, les consignes et l’image seront visibles par tous les joueurs, après une vérification par l’IA. Choisis une photo du mouvement, sans visage ni information personnelle.', 'The name, muscles, instructions and picture will be visible to all players, after an AI check. Pick a photo of the movement, with no face or personal information.')}</span></span></label>`;
+    <label class="row" style="gap:10px;margin-top:12px;align-items:flex-start"><input type="checkbox" id="xssh" ${X.share ? 'checked' : ''} style="width:auto;margin:3px 0 0"><span><b>${T('Partager avec les autres joueurs', 'Share with other players')}</b><br><span class="small muted">${T('Le nom, les muscles, les consignes et l’image seront visibles par tous les joueurs, après une vérification automatique. Choisis une photo du mouvement, sans visage ni information personnelle.', 'The name, muscles, instructions and picture will be visible to all players, after an automatic check. Pick a photo of the movement, with no face or personal information.')}</span></span></label>`;
   if (fid) { const e = $('#' + fid); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (er) {} } }
 }
 async function xsAi() {
   const X = xsX; if (!X || X.busy) return; xsSync(); if (X.name.length < 2) { toast(T('Écris d’abord le nom', 'Type the name first')); return; } if (!gemHas()) { gemSetup(() => xsDraw()); return; }
   X.busy = true; X.err = ''; X.dup = null; xsDraw();
   X.job = (async () => { try { const r = await xsFill(X.name, X.st); xsSync(); X.real = r.real;
-    if (!r.real) X.err = T('L’IA ne reconnaît pas cet exercice. Précise le nom, ou remplis la fiche toi-même.', 'AI doesn’t recognize this exercise. Make the name clearer, or fill it in yourself.');
+    if (!r.real) X.err = T('Le coach ne reconnaît pas cet exercice. Précise le nom, ou remplis la fiche toi-même.', 'The coach doesn’t recognize this exercise. Make the name clearer, or fill it in yourself.');
     else { X.fr = r.fr; X.en = r.en; if (!X.t.m && r.p.length) { X.p = r.p; X.s = r.s.filter(m => !r.p.includes(m)); } if (!X.t.eq && r.eq && !X.st) X.eq = r.eq; if (!X.t.d) { X.df = r.df; X.de = r.de; const d = $('#xsde'); if (d) d.value = T(X.df, X.de); }
       const L = LIBMAP[LIBBYNAME[norm(r.en)]]; if (L && !X.edit) X.dup = {lib: L.id, lab: exerciseLabel(L.name)}; else if (!X.edit) { const id = xsSlug(X.st ? 's' : 'm', r.en), f = (await xsSearch(X.st ? 's' : 'm', r.en).catch(() => [])).find(x => x.cid === id); if (f) X.dup = {f, lab: T(f.n, f.e)}; } }
   } catch (e) { X.err = gemMsg(e); } X.busy = false; if (xsX === X) { xsDraw(); if (!X.img && X.en) xsLook(); } })(); return X.job;
@@ -165,7 +165,7 @@ async function xsPublish(name, quiet) {
     if (mdrBan()) return stop(T('tes fonctions en ligne sont retirées.', 'your online features are removed.'));
     if (!own && !c.li && !c.wg) return stop(T('il manque une image. Ajoute ta photo dans la fiche de l’exercice.', 'a picture is missing. Add your photo on the exercise page.'));
     if (!c.p.length || !(c.df || c.de)) return stop(T('il manque le muscle principal ou les consignes.', 'the main muscle or the instructions are missing.'));
-    if (!navigator.onLine || !gemHas()) return stop(T('l’IA n’est pas disponible. Nouvel essai plus tard.', 'AI isn’t available. Trying again later.'), 1);
+    if (!navigator.onLine || !gemHas()) return stop(T('le coach n’est pas disponible. Nouvel essai plus tard.', 'The coach isn’t available. Trying again later.'), 1);
     const photo = own ? await xsSmall(own, 560, 110000) : ''; if (own && !photo) return stop(T('la photo est trop lourde.', 'the photo is too large.'));
     let j; try { j = await xsCheck(c, photo); } catch (e) { return stop(T('la vérification n’a pas marché. Nouvel essai plus tard.', 'the check didn’t work. Trying again later.'), 1); }
     if (j.ok !== true || j.photo_ok !== true || j.muscles_ok !== true) return stop(String(T(j.raison_fr, j.raison_en) || T('la fiche n’a pas passé la vérification.', 'the page didn’t pass the check.')).slice(0, 160));
