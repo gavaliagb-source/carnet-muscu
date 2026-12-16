@@ -1059,7 +1059,7 @@ function fdAct(a, b) {
     case 'fd-bk': { const f = fdRes[+D.i]; if (!f) break; if (fdBk.has(f.id)) fdBk.delete(f.id); else fdBk.set(f.id, f); fdDraw(); break; }
     case 'fd-bk-go': fdBkGo(); break;
     case 'fd-fi-ok': fdFiOk(); break;
-    case 'fd-fi-undo': fdFiUndo(); break;
+    case 'fd-fi-undo': fdFiUndo(!b.closest('#fdfir')); break;
     case 'fd-fi-see': closeAll(); go('foodh'); break;
     case 'fd-fi-set': fdFiSet(D.k, D.v); break;
     case 'fd-imp-cap': { const d = (fdFi && fdFi.d) || fdToday(); fdFi = null; closeAll(); fdImpOpen(d); break; }

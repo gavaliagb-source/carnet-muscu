@@ -31,6 +31,21 @@ const BASE = process.argv[2] || 'http://localhost:8770/', SHOTS = process.env.SH
     await pick(cro); await page.click('[data-k="dup"][data-v="add"]'); await page.click('[data-act="fd-fi-ok"]'); await page.waitForSelector('#fdfir'); assert.equal(await page.evaluate(d => fdDay(d).length, days[0]), 3);
     await page.click('[data-act="fd-fi-undo"]'); assert.deepEqual(await page.evaluate(D => [fdDay(D[0]).length, fdDay(D[1]).length, S.body.find(b => b.d === D[1]).w], days), [1, 2, 176.4], 'annulé = comme avant');
     await pick(cro); await page.click('[data-k="dup"][data-v="rep"]'); await page.click('[data-act="fd-fi-ok"]'); assert.deepEqual(await page.evaluate(d => fdDay(d).map(e => e.n), days[0]), ['Egg', 'Chicken Breast, Cooked']);
+    /* 12.149.0 : parcourir les journées, journée à vérifier, annulation après fermeture de l'appli sans toucher à ce qui a été noté depuis */
+    await page.evaluate(([a, b]) => { closeAll(); S.food = {log: {[a]: [{id: 'mien', m: 0, n: 'Gruau', ref: 'x', per: {k: 100, p: 1, c: 1, f: 1}, q: 1, ul: 'g', ug: 100}]}, mine: [{id: 'g:oeuf', n: 'Egg', per: {k: 143, p: 13, c: 1, f: 10}, srv: [], last: 1}]}; S.body = [{id: 'b1', d: b, w: null, m: {}, n: {kcal: 1800, prot: 90}}]; fdSync(a, true); save(); }, [days[0], days[1]]);
+    const before = await page.evaluate(() => JSON.stringify([S.food.log, S.food.mine, S.food.wm || {}, S.body]));
+    await pick(cro); assert.match(await page.textContent('.fjfik'), /3 \/ 3/); assert.match(await page.textContent('.fjfiv'), /(tienne est gardée|yours is kept)/);
+    await page.click('.fjfiv .fjnav button >> nth=0'); assert.match(await page.textContent('.fjfik'), /2 \/ 3/); assert.equal(await page.locator('.fjfiv .fjls .fjrow').count(), 2);
+    await page.click('.fjodd'); assert.match(await page.textContent('.fjfik'), /3 \/ 3/, 'journée suivante à vérifier'); await page.$eval('[data-fdfid]', (e, v) => { e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); }, days[2]); assert.match(await page.textContent('.fjfik'), /1 \/ 3/);
+    if (SHOTS) { await page.locator('.fjfiv').scrollIntoViewIfNeeded(); await page.screenshot({path: `${SHOTS}/i5${lang}.png`}); }
+    await page.click('[data-k="dup"][data-v="rep"]'); await page.click('[data-act="fd-fi-ok"]'); await page.waitForFunction(() => localStorage.getItem('rl-fdimp')); await page.waitForTimeout(600);
+    await page.evaluate(d => { FD().log[d].push({id: 'apres', m: 3, n: 'Pomme', ref: 'y', per: {k: 52, p: 0, c: 14, f: 0}, q: 1, ul: 'g', ug: 100}); fdSync(d, true); save(); }, days[2]); await page.waitForTimeout(600);
+    await page.reload(); await page.waitForFunction(() => typeof vFood === 'function'); await page.evaluate(() => { closeAll(); go('food', {d: fdToday()}); fdDayMenu(fdToday()); });
+    assert.match(await page.textContent('#fddmenu [data-act="fd-fi-undo"]'), /3 .*(7 jours|7 days)/); if (SHOTS) { await page.locator('#fddmenu [data-act="fd-fi-undo"]').scrollIntoViewIfNeeded(); await page.screenshot({path: `${SHOTS}/i6${lang}.png`}); }
+    await page.click('#fddmenu [data-act="fd-fi-undo"]'); await page.locator('.modal button', {hasText: /^(Annuler l’import|Undo import)$/}).click(); await page.waitForFunction(() => !localStorage.getItem('rl-fdimp'));
+    assert.deepEqual(await page.evaluate(d => fdDay(d).map(e => e.n), days[2]), ['Pomme'], 'ce qui a été ajouté depuis reste'); await page.evaluate(d => { FD().log[d] = []; fdSync(d, true); S.body = S.body.filter(b => b.d !== d); }, days[2]);
+    assert.equal(await page.evaluate(() => JSON.stringify([S.food.log, S.food.mine, S.food.wm || {}, S.body])), before, 'tout est revenu comme avant, calories notées à la main comprises');
+    await page.evaluate(() => { localStorage.setItem('rl-fdimp', JSON.stringify({t: Date.now() - 8 * 864e5, nd: 3})); }); assert.equal(await page.evaluate(() => fdFiUndoBtn()), '', 'après 7 jours : plus proposé');
     /* dates ambiguës */
     const y = new Date().getFullYear() - 1; await pick([['x.csv', `Date,Food,Calories\n05/06/${y},Toast,90\n`]]); await page.click('[data-k="ord"][data-v="mdy"]'); await page.waitForFunction(() => fdFi.ord === 'mdy' && !fdFi.busy); await page.click('[data-act="fd-fi-set"][data-v="all"]').catch(() => {}); await page.click('[data-act="fd-fi-ok"]'); assert.equal(await page.evaluate(d => fdDay(d).length, `${y}-05-06`), 1);
     /* illisible */
