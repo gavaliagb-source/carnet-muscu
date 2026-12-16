@@ -30,6 +30,8 @@ ONE = {  # cas particuliers : nom -> (principal, secondaires)
  'Isometric Chest Squeeze': ('pectorals', 'delts'), 'Dumbbell Iron Cross': ('delts', 'traps'), 'Dumbbell Standing Around World': ('delts', 'pectorals'), 'Weighted Round Arm': ('delts', ''),
  'Dumbbell Standing Alternate Raise': ('delts', 'traps'), 'Dumbbell Raise': ('delts', 'traps'), 'Dumbbell Incline Y-Raise': ('delts', 'traps,upper back'), 'Barbell Decline Close Grip To Skull Press': ('triceps', 'pectorals,delts'), 'Band Y-Raise': ('delts', 'traps,upper back'),
  'Scapular Pull-Up': ('traps', 'lats,upper back'), 'Scapula Dips': ('traps', 'pectorals'), 'Scapula Push-Up': ('serratus anterior', ''), 'Incline Scapula Push Up': ('serratus anterior', ''),
+ 'Barbell Clean-Grip Front Squat': ('quads', 'glutes,adductors,spine'), 'Smith Front Squat (Clean Grip)': ('quads', 'glutes,adductors'), 'Dumbbell Lying Rear Delt Row': ('delts', 'upper back,traps,biceps'),
+ 'Elevator': ('spine', 'glutes,hamstrings'), 'Kick Out Sit': ('quads', 'abs'), 'Kettlebell Bottoms Up Clean From The Hang Position': ('hamstrings', 'glutes,forearms,delts'),
  'Glute-Ham Raise': ('hamstrings', 'glutes,spine'), 'Curtsey Squat': ('quads', 'glutes,adductors'), 'Barbell Front Raise And Pullover': ('pectorals', 'delts,lats'),
 }
 def fix(n, p, s):

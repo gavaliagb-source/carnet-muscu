@@ -21,7 +21,7 @@ function xsTokens(k, names, mus) {
 function xsWord(q) { const w = xsN(q).split(' ').filter(x => x.length > 2), g = w.filter(x => !XS_STOP.has(x)); return (g.length ? g : w).sort((a, b) => b.length - a.length)[0] || ''; }
 /* Fiche lue dans la base → fiche sûre (tout est borné et contrôlé), null si signalée ou incomplète */
 function xsMap(id, x) {
-  if (!x || !x.n || !Array.isArray(x.p) || (x.rp || []).length) return null; const mus = L => [...new Set((L || []).filter(m => MUS_LIST.includes(m)))], p = mus(x.p); if (!p.length) return null;
+  if (!x || !x.n || !Array.isArray(x.p) || x.hd || (x.rp || []).length) return null; const mus = L => [...new Set((L || []).filter(m => MUS_LIST.includes(m)))], p = mus(x.p); if (!p.length) return null;
   const li = /^[a-z0-9_]{1,12}$/.test(x.l || '') && LIBMAP[x.l] && rdOf(LIBMAP[x.l]) ? x.l : '', wg = /^https:\/\/wger\.de\/[^\s"'<>]+$/.test(x.w || '') ? x.w : '';
   if (!li && !wg && !x.im) return null;
   return {cid: id, k: x.k === 's' ? 's' : 'm', n: String(x.n).slice(0, 60), e: String(x.e || x.n).slice(0, 60), p, s: mus(x.s).filter(m => !p.includes(m)), eq: XS_EQ.includes(x.eq) ? x.eq : '', df: String(x.df || '').slice(0, 900), de: String(x.de || '').slice(0, 900), li, wg, wa: String(x.wa || '').slice(0, 60), im: !!x.im, t: /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(x.t || '') ? x.t : ''};
@@ -48,7 +48,7 @@ function xsPicker(q, muscles) {
   xsT = setTimeout(async () => { const L = await xsSearch(k, q, muscles), box = $(inl ? '#rdres .xsbox' : '#pkres .xsbox'); if (!box || !L.length || run !== xsSeq) return;
     const no = box.parentNode.querySelector('.xsnone'); if (no) no.remove();
     box.innerHTML = `<div class="pkh">${T('Créés par les joueurs', 'Made by players')}</div>` + L.map(f => { const R = inl ? rdInl.res : pkResults; R.push({kind: 'sh', name: T(f.n, f.e), f});
-      return `<button class="pkrow" data-act="${inl ? 'rdk-pick' : 'pick'}" data-i="${R.length - 1}">${xsThumb(f)}<span>${esc(T(f.n, f.e))}<small>${esc([f.p.map(musN).join(', '), f.eq && f.eq !== 'stretch' ? eqN(f.eq) : ''].filter(Boolean).join(' · '))}</small></span></button>`; }).join(''); }, 450);
+      return `<div class="row" style="gap:6px"><button class="pkrow" style="flex:1;min-width:0" data-act="${inl ? 'rdk-pick' : 'pick'}" data-i="${R.length - 1}">${xsThumb(f)}<span>${esc(T(f.n, f.e))}<small>${esc([f.p.map(musN).join(', '), f.eq && f.eq !== 'stretch' ? eqN(f.eq) : ''].filter(Boolean).join(' · '))}</small></span></button><button class="btn sm ghost" data-act="xs-flag" data-n="${esc(T(f.n, f.e))}" data-v="${esc(f.cid)}" aria-label="${T('Signaler', 'Report')}">${ic('alert', 16)}</button></div>`; }).join(''); }, 450);
   return '<div class="xsbox"></div>';
 }
 /* ----- Image d'un exercice perso ou pris dans la base ----- */
@@ -162,6 +162,7 @@ async function xsPublish(name, quiet) {
   const stop = (why, pend) => { const k = xsFind(name); if (k) { k.no = why; if (pend) k.pend = 1; else delete k.pend; save(); } if (!quiet || !pend) toast(T('Pas partagé : ', 'Not shared: ') + why); };
   try {
     const oid = (S.exerciseMedia || {})[exerciseKey(name)], own = oid ? await phSrc(oid) : '';
+    if (mdrBan()) return stop(T('tes fonctions en ligne sont retirées.', 'your online features are removed.'));
     if (!own && !c.li && !c.wg) return stop(T('il manque une image. Ajoute ta photo dans la fiche de l’exercice.', 'a picture is missing. Add your photo on the exercise page.'));
     if (!c.p.length || !(c.df || c.de)) return stop(T('il manque le muscle principal ou les consignes.', 'the main muscle or the instructions are missing.'));
     if (!navigator.onLine || !gemHas()) return stop(T('l’IA n’est pas disponible. Nouvel essai plus tard.', 'AI isn’t available. Trying again later.'), 1);
@@ -173,13 +174,14 @@ async function xsPublish(name, quiet) {
     const u = await fdShWait(fbSignIn(false), 6000); if (!u) return stop(T('connecte-toi pour partager.', 'sign in to share.'), 1);
     const db = fbDb(); let id = xsSlug(k, e); if (id.length < 5) return stop(T('le nom est trop court.', 'the name is too short.'));
     const was = await fdShWait(db.collection('exos').doc(id).get(), 6000); if (!was) return stop(T('pas de réseau. Nouvel essai plus tard.', 'no network. Trying again later.'), 1);
+    if (was.exists && was.data().by === u.uid && was.data().hd) return stop(T('la fiche a été signalée, elle attend une vérification.', 'the page was reported and is waiting for review.'));
     if (was.exists && was.data().by !== u.uid) { if (xsMap(id, was.data())) { c.sh = 3; c.cid = id; delete c.no; delete c.pend; save(); toast(T('Cet exercice est déjà dans la base commune', 'This exercise is already in the shared library')); return; } id = id.slice(0, 72) + '-' + u.uid.slice(0, 6).toLowerCase().replace(/[^a-z0-9]/g, '0'); }
     const ts = firebase.firestore.FieldValue.serverTimestamp(), prev = was.exists && was.data().by === u.uid ? was.data().rp || [] : [];
     const doc = {k, n, e, p: c.p.slice(0, 3), s: (c.s || []).slice(0, 5), eq: c.eq || '', df, de, l: own ? '' : c.li || '', w: own || c.li ? '' : c.wg || '', wa: own || c.li ? '' : c.wa || '', im: !!own, t: own ? await xsSmall(own, 96, 7000) : '', q: xsTokens(k, [n, e, c.name], c.p), by: u.uid, ts, rp: prev};
     const b = db.batch(); b.set(db.collection('exos').doc(id), doc); if (own) b.set(db.collection('exoimg').doc(id), {d: photo, by: u.uid, ts}); await b.commit();
     const z = xsFind(name); if (z) { Object.assign(z, {en: e, df, de, cid: id, sh: 1}); if (!z.st) delete z.st; delete z.no; delete z.pend; xsPut(z); } Object.keys(xsC).forEach(x => delete xsC[x]);
     toast(c.st ? T('Étirement partagé avec les autres joueurs', 'Stretch shared with other players') : T('Exercice partagé avec les autres joueurs', 'Exercise shared with other players'));
-  } catch (e) { stop(T('le partage n’a pas marché. Nouvel essai plus tard.', 'sharing didn’t work. Trying again later.'), 1); } finally { xsPubBusy.delete(name); }
+  } catch (e) { if (/permission/.test(e.code || '')) mdrLoad(1); stop(T('le partage n’a pas marché. Nouvel essai plus tard.', 'sharing didn’t work. Trying again later.'), 1); } finally { xsPubBusy.delete(name); }
 }
 /* Partages restés en attente (hors ligne, limite de l'IA) : un seul essai par jour */
 function xsRetry() { try { const d = new Date().toISOString().slice(0, 10), c = (S.custom || []).find(x => x.pend && !x.sh); if (!c || S.settings.xsTry === d || !navigator.onLine || S.active) return; S.settings.xsTry = d; save(); xsPublish(c.name, 1); } catch (e) {} }
@@ -189,20 +191,15 @@ async function xsUnshare(name) {
 }
 /* Aussi appelé à la suppression du compte */
 async function xsWipe(L) { try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) return false; const db = fbDb(); for (const c of L) { /* refus = pas de photo, ou fiche signalée (elle reste cachée, elle ne peut pas être effacée puis recréée) */ for (const col of ['exoimg', 'exos']) try { await db.collection(col).doc(c.cid).delete(); } catch (e) { if (!/permission/.test(e.code || '')) throw e; } } Object.keys(xsC).forEach(x => delete xsC[x]); return true; } catch (e) { return false; } }
-async function xsReport(name) {
-  const c = xsFind(name); if (!c || !c.cid || c.sh !== 2) return; if (!await askConfirm(T('Signaler cette fiche (image déplacée, erreur, exercice dangereux) ? Elle sera cachée pour les autres joueurs.', 'Report this page (inappropriate picture, mistake, unsafe exercise)? It will be hidden for other players.'), T('Signaler', 'Report'))) return;
-  try { const u = await fdShWait(fbSignIn(false), 5000); if (!u) { toast(T('Connecte-toi pour signaler', 'Sign in to report')); return; } await fbDb().collection('exos').doc(c.cid).update({rp: firebase.firestore.FieldValue.arrayUnion(u.uid)});
-    Object.keys(xsC).forEach(x => delete xsC[x]); if (c.im) { const id = 'xs_' + c.cid; delete phCache[id]; phDel(id).catch(() => {}); delete c.im; } save(); closeAll(); render(); toast(T('Merci, fiche signalée', 'Thanks, page reported')); } catch (e) { toast(T('Déjà signalée, ou signalement impossible pour l’instant', 'Already reported, or can’t report right now')); }
-}
 /* Bas de la fiche d'un exercice perso : partage, état, signalement */
 function xsFoot(name) {
-  const c = xsFind(name); if (!c && exerciseGuideEntry(name)) return ''; const n = esc(name), st = !c ? '' : c.sh === 1 ? T('Partagé avec les autres joueurs', 'Shared with other players') : c.sh === 2 ? T('Fiche créée par un joueur', 'Page made by a player') : c.sh === 3 ? T('Déjà dans la base commune', 'Already in the shared library') : c.no ? T('Pas partagé : ', 'Not shared: ') + c.no : '';
+  const c = xsFind(name), n = esc(name); if (!c && exerciseGuideEntry(name)) return `<button class="btn sm ghost" data-act="xs-report" data-n="${n}" style="margin:4px 0 10px">${ic('alert', 16)} ${T('Signaler une erreur', 'Report a mistake')}</button>`; const st = !c ? '' : c.sh === 1 ? T('Partagé avec les autres joueurs', 'Shared with other players') : c.sh === 2 ? T('Fiche créée par un joueur', 'Page made by a player') : c.sh === 3 ? T('Déjà dans la base commune', 'Already in the shared library') : c.no ? T('Pas partagé : ', 'Not shared: ') + c.no : '';
   return `<div style="margin:10px 0">${st ? `<p class="small muted" style="margin:0 0 6px">${esc(st)}</p>` : ''}${c && c.wg ? `<p class="small muted" style="margin:0 0 6px">${esc(wgBy({a: c.wa}))}</p>` : ''}<div class="row wrap" style="gap:8px">${!c || !c.sh || c.sh === 3 ? `<button class="btn sm" data-act="xs-edit" data-n="${n}">${ic('pencil', 16)} ${c && c.df ? T('Modifier la fiche', 'Edit the page') : T('Compléter et partager', 'Complete and share')}</button>` : ''}${c && c.sh === 1 ? `<button class="btn sm" data-act="xs-unshare" data-n="${n}">${T('Ne plus partager', 'Stop sharing')}</button>` : ''}${c && c.sh === 2 ? `<button class="btn sm" data-act="xs-report" data-n="${n}">${ic('alert', 16)} ${T('Signaler', 'Report')}</button>` : ''}</div></div>`;
 }
 function xsAct(act, b) {
   const X = xsX, v = b.dataset.v, n = b.dataset.n;
   if (act === 'xs-ai') { if (X) { X.t.m = 0; X.t.d = 0; X.t.eq = 0; } xsAi(); return true; } if (act === 'xs-photo') { xsSync(); xsPhoto(); return true; } if (act === 'xs-find') { xsLook(); return true; } if (act === 'xs-save') { xsSave(); return true; }
-  if (act === 'xs-edit') { closeAll(); xsOpen({name: n, edit: 1}); return true; } if (act === 'xs-unshare') { xsUnshare(n); return true; } if (act === 'xs-report') { xsReport(n); return true; } if (!X) return true;
+  if (act === 'xs-edit') { closeAll(); xsOpen({name: n, edit: 1}); return true; } if (act === 'xs-unshare') { xsUnshare(n); return true; } if (act === 'xs-report') { const c = xsFind(n), L = c ? null : exerciseGuideEntry(n); if (c && c.cid) mdrReport(c.cid, n); else if (L && !L.custom) mdrReport('lib_' + L.id, n, 1); return true; } if (act === 'xs-flag') { mdrReport(v, n); return true; } if (!X) return true;
   if (act === 'xs-noimg') { X.img = null; xsDraw(); } else if (act === 'xs-eq') { X.eq = X.eq === v ? '' : v; X.t.eq = 1; xsDraw(); }
   else if (act === 'xs-p') { X.p = X.p.includes(v) ? X.p.filter(m => m !== v) : [...X.p, v].slice(-3); X.s = X.s.filter(m => !X.p.includes(m)); X.t.m = 1; xsDraw(); }
   else if (act === 'xs-s') { X.s = X.s.includes(v) ? X.s.filter(m => m !== v) : [...X.s, v].slice(-5); X.t.m = 1; xsDraw(); }

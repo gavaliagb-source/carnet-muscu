@@ -2183,6 +2183,7 @@ body.gmskin #toast{background:linear-gradient(180deg,#2e2014,#1c130b);border-col
 <script src="food.js"></script>
 <script src="coach.js"></script>
 <script src="exos-share.js"></script>
+<script src="moderation.js"></script>
 <script src="stats.js"></script>
 <script>
 'use strict';
@@ -4989,6 +4990,7 @@ function setData() {
   return sGrp(T('Confidentialité', 'Privacy'), sTog('bugOn', !S.settings.bugOff, T('Rapports d\'erreur automatiques', 'Automatic error reports'), T('Seulement le message d\'erreur, l\'écran, la version et le type de téléphone. Jamais tes séances.', 'Only the error message, the screen, the version and the phone type. Never your workouts.')) +
       sTog('useStats', S.settings.useStats !== false, T('Statistiques d\'usage anonymes', 'Anonymous usage statistics'), T('Une fois par jour : quelles fonctions sont ouvertes (boutique, dé, raid, défis, défi de la semaine), sans ton nom ni ton compte. Aide à savoir quoi améliorer.', 'Once a day: which features are opened (shop, dice, raid, challenges, weekly challenge), without your name or account. Helps decide what to improve.')) +
       sLink('privacy.html' + (isEN() ? '#en' : ''), T('Politique de confidentialité', 'Privacy policy'), {blank: true})) +
+    (mdrAdm() ? sGrp(T('Administration', 'Administration'), sBtn('mod-open', T('Modération', 'Moderation'), {ic: 'shield', sub: T('Signalements, avertissements et joueurs bannis', 'Reports, warnings and banned players')})) : '') +
     sGrp(T('Effacer', 'Erase'), sBtn('reset', T('Tout effacer sur ce téléphone', 'Erase everything on this phone'), {dng: true, sub: T('Séances, routines et mesures. Crée d\'abord une copie si tu veux les garder.', 'Workouts, routines and measurements. Make a copy first if you want to keep them.'), nochev: true}) +
       sBtn('acc-del', T('Supprimer mon compte', 'Delete my account'), {dng: true, sub: T('Ton compte et tes données, ici et en ligne', 'Your account and your data, here and online'), nochev: true}));
 }
@@ -10793,7 +10795,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-16', fr: ['Crée un exercice ou un étirement avec sa photo, ses muscles et ses consignes : l’IA remplit la fiche, tu corriges', 'Base commune : les exercices partagés par les joueurs apparaissent dans la recherche, avec image, muscles et consignes. L’IA vérifie chaque fiche avant, et tu peux en signaler une', 'Muscles de toute la bibliothèque revus : squat, rowing, développés, extensions, mollets… La récupération et les statistiques par muscle sont plus justes'], en: ['Create an exercise or a stretch with its photo, muscles and instructions: AI fills in the page, you correct it', 'Shared library: exercises shared by players show up in search, with picture, muscles and instructions. AI checks each page first, and you can report one', 'Muscles reviewed across the whole library: squats, rows, presses, extensions, calves… Recovery and muscle stats are more accurate']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-16', fr: ['Signaler un exercice ou un étirement demande maintenant la raison (nudité, violence, mauvais muscle…). Une raison grave cache la fiche tout de suite, et chaque signalement est vérifié', 'Contenu déplacé : avertissement, ou perte des fonctions en ligne dans les cas graves. Le carnet n’est jamais touché', 'Tu peux aussi signaler une erreur dans un exercice de la bibliothèque', 'Muscles corrigés sur 6 autres exercices'], en: ['Reporting an exercise or a stretch now asks for the reason (nudity, violence, wrong muscle…). A serious reason hides the page right away, and every report is reviewed', 'Inappropriate content: a warning, or loss of online features in serious cases. Your log is never touched', 'You can also report a mistake in a library exercise', 'Muscles fixed on 6 more exercises']},
+  {v: '12.150.0', display: 'v12.150-beta', d: '2026-12-16', fr: ['Crée un exercice ou un étirement avec sa photo, ses muscles et ses consignes : l’IA remplit la fiche, tu corriges', 'Base commune : les exercices partagés par les joueurs apparaissent dans la recherche, avec image, muscles et consignes. L’IA vérifie chaque fiche avant, et tu peux en signaler une', 'Muscles de toute la bibliothèque revus : squat, rowing, développés, extensions, mollets… La récupération et les statistiques par muscle sont plus justes'], en: ['Create an exercise or a stretch with its photo, muscles and instructions: AI fills in the page, you correct it', 'Shared library: exercises shared by players show up in search, with picture, muscles and instructions. AI checks each page first, and you can report one', 'Muscles reviewed across the whole library: squats, rows, presses, extensions, calves… Recovery and muscle stats are more accurate']},
   {v: '12.149.1', display: 'v12.149-beta', d: '2026-12-16', fr: ['Épaules : l’appli distingue maintenant l’avant, le côté et l’arrière partout. Des élévations latérales hier ne font plus alléger ton oiseau aujourd’hui', 'La fiche d’un exercice dit quelle partie de l’épaule travaille, et la page Récupération montre les trois parties', 'Plus de noms d’exercices reconnus pour la récupération (pec deck inversé, tirage visage, squat gobelet, curl inversé…)'], en: ['Shoulders: the app now tells front, side and rear delts apart everywhere. Lateral raises yesterday no longer lighten your reverse fly today', 'An exercise page shows which part of the shoulder works, and the Recovery page shows all three parts', 'More exercise names recognized for recovery (reverse pec deck, face pull, goblet squat, reverse curl…)']},
   {v: '12.149.0', display: 'v12.149-beta', d: '2026-12-16', fr: ['Import d’une autre appli de nutrition : parcours toutes les journées avant de confirmer, et celles qui semblent bizarres sont signalées', 'Un import peut être annulé pendant 7 jours (menu ⋯ du journal), sans toucher à ce que tu as noté depuis'], en: ['Importing from another nutrition app: browse every day before confirming, and days that look off are flagged', 'An import can be undone for 7 days (diary ⋯ menu), without touching what you logged since']},
   {v: '12.148.0', display: 'v12.148-beta', d: '2026-12-15', fr: ['Journal alimentaire : importe tes repas, ton poids et ton eau d’une autre appli avec son fichier (MyFitnessPal, Cronometer, Lose It!, MacroFactor, FatSecret, ou tout fichier CSV, Excel ou JSON). Menu ⋯ du journal → Importer d’une autre appli. Tu vérifies avant de confirmer, et tu peux annuler'], en: ['Food diary: import your meals, weight and water from another app with its file (MyFitnessPal, Cronometer, Lose It!, MacroFactor, FatSecret, or any CSV, Excel or JSON file). Diary ⋯ menu → Import from another app. You check before confirming, and you can undo']},
@@ -12390,7 +12393,7 @@ function vDay() {
   const any = muSet || PL_KINDS_SET();
   /* 12.127.0 : rien de planifié = une seule carte « Planifie ta semaine » au lieu de 4 cartes vides */
   if (!any && !edit) rows.splice(0, rows.length, `<div class="card sh-card dyplan"><b>${T('Planifie ta semaine', 'Plan your week')}</b><p class="muted small" style="margin:4px 0 10px">${T('Choisis quoi faire chaque jour : cette page te le rappellera.', 'Pick what to do each day: this page will remind you.')}</p><div class="dyplb"><button class="btn sm" data-act="sched-edit">${ic('dumbbell', 15)} ${T('Musculation', 'Lifting')}</button>${['st', 'cd', 'med'].map(k => `<button class="btn sm" data-act="pl-open" data-k="${k}">${ic({st: 'yoga', cd: 'heartp', med: 'moon'}[k], 15)} ${T(...PL_NAME[k])}</button>`).join('')}</div></div>`);
-  if (!edit) { try { const wk = coachWkCard(); if (wk) rows.unshift(wk); const fu = coachFuCards(); if (fu) rows.unshift(fu); } catch (e) {} } /* 12.136.0 : suivis et conseils du coach */ /* 12.135.0 : bilan de la semaine (coach.js) */
+  if (!edit) { try { const wk = coachWkCard(); if (wk) rows.unshift(wk); const fu = coachFuCards(); if (fu) rows.unshift(fu); const md = mdrDay(); if (md) rows.unshift(md); } catch (e) {} } /* 12.136.0 : suivis et conseils du coach */ /* 12.135.0 : bilan de la semaine (coach.js) */
   if (!hid.includes('food') || edit) rows.push(edit ? row('food', 'apple', T('Alimentation', 'Food'), T('Journal alimentaire', 'Food diary'), false, '', '') : foodDayCard());
   if (!edit && GAME()) try { rows.push(guildStrip()); } catch (e) {} /* 12.127.0 : carte Guilde (quête, défi, épreuve) venue de Muscu */
   return `${trSeg('day')}<div class="sthome dyhome"><div class="sh-h" style="margin-top:2px"><h3>${esc((d => d.charAt(0).toUpperCase() + d.slice(1))(now.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'})))}</h3><button class="btn sm${edit ? ' primary' : ''}" data-act="day-edit">${edit ? T('OK', 'Done') : T('Modifier', 'Edit')}</button></div>
@@ -12692,7 +12695,7 @@ function cvSave() {
 const GKEY = 'AIzaSyBulF_TmjnuNO2-fJTWI1u9ZuyJd2k_yUE'; // clé API Google (lecture seule, limitée au site et à l'API Drive)
 const FRFILE = 'carnet-muscu-ami.json', FRCACHE = 'carnet-muscu-amis', FRSCOPE = 'https://www.googleapis.com/auth/drive.file';
 const FRS = () => { const fr = S.settings.fr = S.settings.fr || {list: [], re: [], hide: []}; /* 12.17.7 : un même ami gardé une seule fois */ if (Array.isArray(fr.list) && fr.list.length > 1 && new Set(fr.list.map(f => f.c)).size !== fr.list.length) { const seen = new Set(); fr.list = fr.list.filter(f => !seen.has(f.c) && seen.add(f.c)); } return fr; };
-const frOn = () => !!(S.settings.fr && S.settings.fr.on && S.settings.fr.file);
+const frOn = () => !mdrBan() && !!(S.settings.fr && S.settings.fr.on && S.settings.fr.file);
 const frTokOk = () => { try { const t = JSON.parse(localStorage.getItem(GDKEY) || 'null'); return !!(t && t.exp > Date.now() + 60000 && (t.sc || '').includes(FRSCOPE)); } catch (e) { return false; } };
 let frData = (() => { try { const o = JSON.parse(localStorage.getItem(FRCACHE) || '{}'), out = {}; Object.keys(o).forEach(k => { const x = o[k] || {}, d = cardIn(x.d, x.d && x.d.h); if (d) out[k] = {...x, d, live: safeLive(x.live)}; }); return out; } catch (e) { return {}; } })(), frBusy = false, frPubT = null, frLastLoad = 0;
 const frMyCode = () => { const fr = FRS(); return fr.fb && fr.code ? fr.code : fr.file; };
@@ -14193,7 +14196,7 @@ async function fsSetTs(ref, o, merge = false) {
 async function lbPush() {
   if (Date.now() - lbLastOk < 65e3) { clearTimeout(lbRetryT); lbRetryT = setTimeout(lbPush, 66e3 - (Date.now() - lbLastOk)); return; } // les règles refusent plus d'une écriture par minute
   if (S.settings.lbOn == null && !S.settings.lbOff) S.settings.lbOn = true; // tout le monde participe de base; on peut quitter
-  if (!S.settings.lbOn || !GAME()) return; const u = typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser; if (!u) return;
+  if (!S.settings.lbOn || !GAME() || mdrBan()) return; const u = typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser; if (!u) return;
   const h = hunter(), wk = S.history.filter(x => Date.now() - new Date(x.date) < 7 * 864e5).length;
   const base = {n: (myNm().replace(/^@/, '') || T('Aventurier', 'Adventurer')).slice(0, 24), l: h.lvl, p: h.p || 0, rk: h.rk, xp: Math.round(h.raw || h.xp), w: wk, f: myFrame() || '', e: myCos('emblem') || '', t: new Date().toISOString(), ts: fsNow(), ...lgFields()}, gf = glbFields();
   try { await fsSetTs(fbDb().collection('lb').doc(u.uid), {...base, ...gf}); lbLastOk = Date.now(); } catch (e) { if (Object.keys(gf).length) { window.glbNo = 1; try { await fsSetTs(fbDb().collection('lb').doc(u.uid), base); lbLastOk = Date.now(); } catch (e2) {} } }
@@ -16754,7 +16757,7 @@ function render() {
   applyLang();
   renderChrome();
   if (!VIEWS[cur().v]) setRoot('train');
-  let html = VIEWS[cur().v][1](); setTimeout(() => { try { a11yFix(document.getElementById('app')); } catch (e) {} }, 0);
+  let html = mdrBan() && MDR_SOC.includes(cur().v) ? mdrCard() : VIEWS[cur().v][1](); /* 12.151.0 */ setTimeout(() => { try { a11yFix(document.getElementById('app')); } catch (e) {} }, 0);
   const c = cur();
   foldWas = foldActive(); document.body.classList.toggle('fold', foldWas);
   if (foldWas) html = `<div class="foldwrap"><div class="foldmain">${html}</div><aside class="foldside" id="foldside">${foldSide()}</aside></div>`;
@@ -17339,6 +17342,7 @@ function onClickAct0(e) {
   if (['ai-copy', 'ai-share', 'ai-all', 'ai-history', 'paste', 'edit', 'dup-routine'].includes(act) && b.closest('.sheet') && !b.closest('#pv')) closeModal();
   if (b.closest('#daypv') && ['start', 'st-go', 'cdp-go', 'md-day', 'open-routine'].includes(act)) closeAll(); /* 12.133.0 : aperçu de Jour */
   if (act && act.startsWith('fd-') && fdAct(act, b)) return;
+  if (act && act.startsWith('mod-') && mdrAct(act, b)) return; /* 12.151.0 : modération */
   if (act && act.startsWith('xs-') && xsAct(act, b)) return; /* 12.150.0 : exercices des joueurs */
   if (act && act.startsWith('gem-') && gemAct(act, b)) return;
   if (act && (act === 'coach' || act.startsWith('coach-')) && coachAct(act, b)) return;
@@ -19426,7 +19430,7 @@ setTimeout(() => { try { const fr = FRS(); if (frOn() && fr.fb && fr.pubName !==
     else if (q === 'quest') { setRoot(GAME() ? 'guild' : 'train'); render(); if (GAME()) go('gquests'); }
   } }
 if (cloudOn()) setTimeout(() => cloudPush(), 4000);
-setTimeout(remindSync, 3000); setTimeout(() => xsRetry(), 25000); try { exmLoad(); } catch (e) {}
+setTimeout(remindSync, 3000); setTimeout(() => xsRetry(), 25000); setTimeout(() => mdrLoad(), 8000); try { exmLoad(); } catch (e) {}
 setTimeout(finResume, 1200);
 try { (S.chests || []).forEach(c => { if (c && !c.open && c.gold == null) c.gold = GOLD_CH[Math.max(0, Math.min(3, c.rar | 0))]; }); } catch (e) {}
 try { parGrant(false); } catch (e) {}

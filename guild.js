@@ -324,6 +324,7 @@ async function gldSync(force) {
   } catch (e) { if (S.guild) { S.guild.err = String(e && e.message || e).slice(0, 140); saveLocal(); } } finally { gldBusy = 0; }
 }
 async function gldCreate(name) {
+  if (mdrBan()) { toast(T('Tes fonctions en ligne sont retirées', 'Your online features are removed')); return; }
   name = String(name || '').trim().slice(0, 30); if (name.length < 2) throw new Error(T('Donne un nom à ta guilde (2 lettres minimum).', 'Give your guild a name (at least 2 letters).'));
   const u = await fbSignIn(true); if (!u) throw new Error(T('Connexion Google requise.', 'Google sign-in required.'));
   for (let i = 0; i < 6; i++) {
@@ -335,6 +336,7 @@ async function gldCreate(name) {
   throw new Error(T('Réessaie dans un instant.', 'Try again in a moment.'));
 }
 async function gldJoin(code) {
+  if (mdrBan()) { toast(T('Tes fonctions en ligne sont retirées', 'Your online features are removed')); return; }
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) throw new Error(T('Le code a 6 caractères (ex. K7M2QX).', 'The code has 6 characters (e.g. K7M2QX).'));
   const u = await fbSignIn(true); if (!u) throw new Error(T('Connexion Google requise.', 'Google sign-in required.'));
   const ref = fbDb().collection('guilds').doc(code), gd = await ref.get(); if (!gd.exists) throw new Error(T('Aucune guilde avec ce code.', 'No guild with this code.'));

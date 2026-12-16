@@ -35,3 +35,9 @@
 - `vFriends` : barre `.frlist` bord à bord ; `chCard` = `.chcard` (titre, bouton `.chgo`, historique, règles) ; `frRanking` = `.frrank` (plus de ligne « Pas encore de niveau ») ; confidentialité en `.mgrp` de `.privrow` (`fr-hide`) et `.frstop`.
 - Feuilles : `chNew` et `frCmOpen` avec `shHead` (`#chnew`, `#cmsheet`, envoi = icône `send`), détail d'un ami (`fr-who`) avec `.frx`. Le × `.btn.sm[data-act="close"]` des en-têtes `.row.between` a partout le style rond de `.fsx`.
 - Test : `tests/amis-browser.js`.
+
+## Modération (12.151.0, `moderation.js`, actions `mod-…` → `mdrAct`)
+- `xrep/{fiche}_{uid}` (fiche = `exos` ou `lib_{id}`), `reports/{id}` (joueurs, `repSend`) ; `mod/{uid}` = `{ban, n, why, ts}`. Droits : `mod/{uid}.adm = true`, créé seulement à la main dans la console, jamais par l'appli.
+- `mdrLoad` (8 s après l'ouverture, une lecture par 12 h, `localStorage` `rl-mod`) → `mdrBan()` lu par `frOn`, `lbPush`, `gldCreate`, `gldJoin`, `xsPublish`, et les vues `MDR_SOC` (remplacées par `mdrCard`). Le vrai blocage est dans les règles : `free()` (une lecture de plus par écriture en ligne). Toute nouvelle écriture en ligne doit passer par `free()`.
+- Écran : `mdrOpen` / `mdrDraw` / `mdrDo` (ok, del, warn, ban) ; `mdrPurge` efface `exos`, `exoimg`, `lb`, `users`, jamais `private`. 3 avertissements = banni. Photo chargée et montrée seulement au toucher.
+- Limite connue : un banni peut revenir avec un autre compte Google.

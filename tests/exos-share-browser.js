@@ -4,7 +4,7 @@ const {chromium} = require('playwright');
 const url = process.argv[2] || 'http://localhost:8770/', shots = process.argv[3];
 (async () => {
   const b = await chromium.launch(), errs = [];
-  const DB = {exos: {}, exoimg: {}}; /* base partagée entre les deux joueurs */
+  const DB = {exos: {}, exoimg: {}, xrep: {}}; /* base partagée entre les deux joueurs */
   async function player(uid, locale) {
     const c = await b.newContext({viewport: {width: 412, height: 900}, serviceWorkers: 'block', locale}), p = await c.newPage(); p.on('pageerror', e => errs.push(uid + ' ' + e));
     await p.route(/^https:/, r => r.abort()); await p.exposeFunction('dbGet', (col, id) => DB[col][id] || null); await p.exposeFunction('dbSet', (col, id, v) => { if (v) DB[col][id] = v; else delete DB[col][id]; });
@@ -15,7 +15,7 @@ const url = process.argv[2] || 'http://localhost:8770/', shots = process.argv[3]
       window.reads = 0; window.ai = []; window.AI = {};
       window.firebase = {firestore: Object.assign(() => window.DBX, {FieldValue: {serverTimestamp: () => 'ts', arrayUnion: u => ({u})}}), auth: () => ({currentUser: {uid}})}; fbSignIn = async () => ({uid});
       const ref = (col, id) => ({col, id, get: async () => { window.reads++; const v = await dbGet(col, id); return {exists: !!v, data: () => v}; }, delete: async () => dbSet(col, id, null), update: async o => { const v = await dbGet(col, id); v.rp.push(o.rp.u); await dbSet(col, id, v); }});
-      window.DBX = ({collection: col => ({doc: id => ref(col, id), where: (f, op, t) => ({limit: n => ({get: async () => { const L = await dbFind(t, n); window.reads += Math.max(1, L.length); return {docs: L.map(([id, v]) => ({id, data: () => v}))}; }})})}), batch: () => { const W = []; return {set: (r, v) => W.push([r, v]), commit: async () => { for (const [r, v] of W) await dbSet(r.col, r.id, JSON.parse(JSON.stringify(v))); }}; }});
+      window.DBX = ({collection: col => ({doc: id => ref(col, id), where: (f, op, t) => ({limit: n => ({get: async () => { const L = await dbFind(t, n); window.reads += Math.max(1, L.length); return {docs: L.map(([id, v]) => ({id, data: () => v}))}; }})})}), batch: () => { const W = []; return {set: (r, v) => W.push([r, v]), update: (r, v) => W.push([r, v, 1]), commit: async () => { for (const [r, v, m] of W) await dbSet(r.col, r.id, {...(m ? await dbGet(r.col, r.id) : {}), ...JSON.parse(JSON.stringify(v))}); }}; }});
       localStorage.setItem('rl-gem', JSON.stringify({k: 'x'})); gemAsk = async (p, o) => { window.ai.push({p, imgs: (o.imgs || []).length}); await new Promise(r => setTimeout(r, 60)); if (window.AI.err) throw gemErr('quota'); return JSON.stringify(/modères/.test(p) ? window.AI.check : window.AI.fill); };
       wgFind = async () => null;
     }, uid); return p;
@@ -45,7 +45,7 @@ const url = process.argv[2] || 'http://localhost:8770/', shots = process.argv[3]
   const name = await B.evaluate(() => window.got.name); const s = await B.evaluate(n => { const c = xsFind(n), L = libEntry(n); openExo(n); return {sh: c.sh, p: L.p, steps: T(L.fr, L.en).length, up: phIds().some(x => /^xs_/.test(x))}; }, name);
   assert.deepEqual(s, {sh: 2, p: ['delts'], steps: 3, up: false}); if (shots) { await B.waitForTimeout(300); await B.screenshot({path: shots + '/fiche.png'}); }
   /* Signalement : caché pour les autres */
-  await B.evaluate(n => { closeAll(); askConfirm = async () => true; return xsReport(n); }, name); assert.deepEqual(DB.exos[id].rp, ['bob456']); assert.equal(await B.evaluate(n => exMediaImg(n), name), '');
+  await B.evaluate(([n, id]) => { closeAll(); mdrReport(id, n); mdrR.k = 'nude'; return mdrSend(); }, [name, id]); assert.equal(DB.exos[id].hd, true); assert.equal(DB.xrep[id + '_bob456'].why, 'nude'); assert.equal(await B.evaluate(n => exMediaImg(n), name), '');
   const C = await player('carl789', 'fr-CA'); assert.deepEqual(await C.evaluate(() => xsSearch('m', 'zercher', null)), []);
   /* Photo refusée, IA en panne : rien n'est publié */
   const n0 = Object.keys(DB.exos).length;

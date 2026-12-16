@@ -23,7 +23,7 @@
 - Fiche perso = `S.custom[]` `{name, p, s, eq, st, en, df, de, li | wg + wa, im, cid, sh, no, pend}` (`sh` : 1 partagé par moi, 2 pris dans la base, 3 existait déjà ; `pend` = nouvel essai, un par jour, `xsRetry`). Toujours écrire par `xsPut` (refait l'entrée de `LIBMAP`).
 - Création : `xsOpen({name, st, cb, edit})` → `xsFill` (IA) → `xsPics` (`libFind`, `wgFind`) → `xsSave` → `xsPublish` → `xsCheck` (IA, photo comprise). Tout doute ou panne = pas publié.
 - Base : `exos/{m|s}_{nom-anglais}` (miniature `t`, mots `q` préfixés `m:` / `s:` et `#muscle`), photo dans `exoimg/{même id}` lue seulement au choix, gardée en IndexedDB `xs_{id}` (jamais dans la sauvegarde). Recherche `xsSearch` : 12 fiches au plus, gardées en mémoire.
-- Signalée (`rp` non vide) = cachée par `xsMap`. Suppression du compte : `xsWipe`.
+- Signalement et modération : `moderation.js` (voir `social-amis.md`) ; `hd: true` = cachée par `xsMap`, `ok: true` = approuvée (retiré à la prochaine modification de l'auteur). Suppression du compte : `xsWipe`.
 - Muscles d'`exos.js` : modifier les règles de `scripts/fix_muscles.py`, puis `--ecrire`.
 - Tests : `tests/exos-share-browser.js` ; règles : `tests/rules-emulator.mjs` (`rules-test.yml`).
 
