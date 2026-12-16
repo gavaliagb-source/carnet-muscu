@@ -36,5 +36,5 @@
 
 ## 12.146.0 : accueil
 - `obSlides` : 4 affiches (`adv`, `boss`, `log`, `coach`), fond `obbg`, scène `.obx`, texte `.obtx` posé au-dessus des boutons (`--obb`, mesuré par `obCarInit`). Images : `assets/onboard/`, refaites par `scripts/onboard_art.py` (changer le nom ou ajouter `?v=`).
-- Étapes d'un nouveau : `home`, `obj`, `lvl`, `style`, `ready`. `ready` sans étape `prog` = programme conseillé (`obProgs`) ; boutons `ob-end` → `obFinish('wo' | 'village' | undefined)`. La visite guidée part seulement avec « Plus tard ».
+- Étapes d'un nouveau : `home`, `toi` (12.147.0), `obj`, `lvl`, `style`, `ready`. `ready` sans étape `prog` = programme conseillé (`obProgs`) ; boutons `ob-end` → `obFinish('wo' | 'village' | undefined)`. La visite guidée part seulement avec « Plus tard ».
 - « Continuer avec Google » (`obGoogle`) : compte connu → étape `back`, sinon les mêmes étapes.

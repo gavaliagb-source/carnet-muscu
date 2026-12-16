@@ -22,15 +22,23 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
   }
   for (const go of ['wo', 'village', '']) {
     const {ctx, page, errors} = await open(384, 832, 'fr-CA');
-    await page.click('[data-act="ob-try"]'); await page.click('[data-act="ob-next"]'); await page.click('[data-act="ob-seg"][data-k="days"][data-v="3"]'); await page.click('[data-act="ob-next"]');
+    await page.click('[data-act="ob-try"]'); await page.waitForSelector('.obs-toi');
+    assert.match(await page.textContent('.obs-toi .ob-sub'), /modifier plus tard/);
+    if (go) { /* 12.147.0 : infos du corps, en lb puis en kg : le poids suit */
+      await page.click('[data-k="sex"][data-v="m"]'); await page.evaluate(() => { obSt.d.dob = '1996-05-05'; obRender(); }); await page.fill('#ob_w', '180'); await page.click('[data-k="unit"][data-v="kg"]'); assert.equal(await page.inputValue('#ob_w'), '81.6'); await page.fill('#ob_cm', '178'); await page.click('[data-act="ob-next"]'); }
+    else await page.click('[data-act="ob-skip"]');
+    await page.click('[data-act="ob-next"]'); await page.click('[data-act="ob-seg"][data-k="days"][data-v="3"]'); await page.click('[data-act="ob-next"]');
     if (!go) await page.click('.ob-mode >> nth=1'); await page.click('[data-act="ob-next"]'); await page.waitForSelector('.obs-ready');
     assert.equal(await page.locator('.ob-wk .on').count(), 3); assert.equal(await page.locator('[data-go="village"]').count(), go ? 1 : 0, 'carnet seul : pas de Village');
+    const kc = go ? await page.textContent('.ob-kc b') : ''; assert.equal(await page.locator('.ob-kc').count(), go ? 1 : 0, 'objectif montré seulement avec les infos'); assert.equal(await page.evaluate(() => S.body.length + '|' + (S.settings.sex || '')), '0|', 'rien d’enregistré avant la fin');
+    if (process.env.SHOTS && go === 'wo') await page.screenshot({path: process.env.SHOTS + '/ob_ready.png'});
     /* revenir changer le nombre de séances refait le programme */
     await page.click('[data-act="ob-back"]'); await page.click('[data-act="ob-back"]'); await page.click('[data-act="ob-seg"][data-k="days"][data-v="4"]'); await page.click('[data-act="ob-next"]'); await page.click('[data-act="ob-next"]');
     assert.equal(await page.locator('.ob-wk .on').count(), 4);
     await page.click(go ? `[data-act="ob-end"][data-go="${go}"]` : '[data-act="ob-end"]:not([data-go])'); await page.waitForFunction(() => !document.getElementById('ob'));
     const r = await page.evaluate(() => ({on: S.settings.onboarded, act: !!S.active, v: cur().v, n: S.routines.length, game: GAME(), goal: S.settings.goal, sch: S.schedule.filter(x => x && x !== 'rest').length}));
     assert.ok(r.on && r.n >= 2 && r.goal === 4 && r.sch === 4, JSON.stringify(r)); assert.equal(r.act, go === 'wo'); if (go === 'village') assert.equal(r.v, 'village'); assert.equal(r.game, !!go);
+    if (go) { const g = await page.evaluate(() => { const n = fdTarget(); return [n.kcal.toLocaleString(LOC()) + ' kcal', U(), S.settings.sex, S.body[0].w]; }); assert.ok(g[0].length > 6 && g[1] === 'kg' && g[2] === 'm' && g[3] === 81.6, g.join()); assert.match(kc, /kcal · \d+ g/); }
     assert.deepEqual(errors, []); await ctx.close();
   }
   await browser.close(); console.log('Accueil OK');

@@ -46,9 +46,9 @@ async function main() {
       const {ctx, page, errors, gem} = await open(browser, w, h, lang);
       /* 1. Écran du jour : anneau, 4 repas autour, 3 macros, fibres */
       assert.equal(await page.locator('.fjdash .fjring').count(), 1);
-      assert.equal(await page.locator('.fjside.r > button').count(), 4);
+      assert.equal(await page.locator('.fjmeal .fjti').count() >= 6, true, 'icônes des repas et des aliments');
       assert.equal(await page.locator('.fjmacs .fjmb').count(), 3);
-      assert.match(await page.locator('.fjmid b').textContent(), /500/);
+      assert.match((await page.locator('.fjmid b').textContent()) + (await page.locator('.fjdash').textContent()), /500/);
       assert.match(await page.locator('.fjmic').textContent(), /6/);
       const over = await page.evaluate(() => { const r = document.querySelector('.fjdash').getBoundingClientRect(); return r.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; });
       assert.ok(over, `${w} px : rien ne dépasse`);
@@ -134,7 +134,7 @@ async function main() {
       assert.equal(await page.locator('#fdfab').isVisible(), false, 'boutons cachés sous un menu');
       await page.evaluate(() => closeAll());
       assert.equal(await page.locator('#fdfab').isVisible(), true, 'boutons revenus après le menu');
-      assert.equal(await page.locator('.fjdash .fjpie svg path, .fjdash .fjpie svg circle').count() >= 1, true, 'tarte des macros');
+      assert.equal(await page.locator('.fjpie svg path, .fjpie svg circle').count() >= 1, true, 'tarte des macros');
       await tap(page, '[data-act="fd-mopen"][data-m="2"]');
       assert.equal(await page.evaluate(() => cur().v), 'foodm');
       assert.match(await page.locator('#app').textContent(), /Total/);
@@ -148,7 +148,7 @@ async function main() {
       await tap(page, '.fjfab .fjfb:not(.s)');
       await page.evaluate(() => { fdCtx.m = 0; fdDraw(); });
       assert.match(await page.locator('#fdlist .fjsec').first().textContent(), /Souvent|Often/);
-      assert.match(await page.locator('#fdlist .fjrow').first().textContent(), /2 ×/, 'dernière portion gardée');
+      assert.match(await page.locator('#fdlist .fjrow').first().textContent(), /2 (bananes moyennes|medium bananas)/, 'dernière portion gardée');
       await page.locator('#fdlist [data-act="fd-bk"]').nth(0).click(); await page.locator('#fdlist [data-act="fd-bk"]').nth(1).click();
       assert.equal(await page.locator('#fdbkbar:not([hidden]) [data-act="fd-bk-go"]').count(), 1);
       const before = await page.evaluate(() => fdDay(fdToday()).length);
@@ -588,11 +588,11 @@ async function main() {
       await page.evaluate(() => { delete S.settings.fdOpt.share; closeAll(); });
       /* 22b. 12.119 : créer un aliment commence par le code-barres ; existe déjà → ouvert ; sinon fiche avec le code ; partage = code + poids obligatoires */
       await page.evaluate(() => { fbSignIn = async () => ({uid: 'u3'}); __fs.docs = {'0066600011122': {n: 'Yogourt grec', b: 'Laiterie', l: '1 pot', g: 100, u: 'g', per: {k: 60, p: 10, c: 4, f: 0}, by: 'u9', rp: []}}; Object.keys(fdShC).forEach(k => delete fdShC[k]); FD().mine = FD().mine.filter(x => x.code !== '0066600011122'); closeAll(); setRoot('food'); go('foodmine'); });
-      await page.evaluate(() => document.querySelector('[data-act="fd-make"]').click()); await page.waitForSelector('#fdscan [data-act="fd-scan-skip"]');
+      await page.evaluate(() => (go('foodmine', {t: 'a'}), document.querySelector('#app [data-act="fd-make"]').click())); await page.waitForSelector('#fdscan [data-act="fd-scan-skip"]');
       await page.fill('#fdcode', '0066600011122'); await tap(page, '[data-act="fd-code"]');
       await page.waitForSelector('#fdport'); assert.match(await page.locator('#fdport').textContent(), /Yogourt grec/);
       assert.equal(await page.evaluate(() => !!FD().mine.find(x => x.code === '0066600011122') && fdScanMk === null), true, 'produit existant gardé, rien à créer');
-      await page.evaluate(() => closeAll()); await page.evaluate(() => document.querySelector('[data-act="fd-make"]').click()); await page.waitForSelector('#fdscan');
+      await page.evaluate(() => closeAll()); await page.evaluate(() => (go('foodmine', {t: 'a'}), document.querySelector('#app [data-act="fd-make"]').click())); await page.waitForSelector('#fdscan');
       await page.fill('#fdcode', '0066600099999'); await tap(page, '[data-act="fd-code"]'); await page.waitForSelector('#fdman');
       assert.equal(await page.inputValue('#fdmcode'), '0066600099999'); assert.equal(await page.isChecked('#fdmsh'), true);
       await page.fill('#fdmn', 'Barre maison'); await page.fill('#fdmk', '120'); await tap(page, '[data-act="fd-man-ok"]');
@@ -600,7 +600,7 @@ async function main() {
       await page.fill('#fdmw', '40'); await tap(page, '[data-act="fd-man-ok"]');
       await page.waitForFunction(() => __fs.docs['0066600099999'] && !document.getElementById('fdman'));
       assert.equal(await page.evaluate(() => __fs.docs['0066600099999'].per.k), 300);
-      await page.evaluate(() => document.querySelector('[data-act="fd-make"]').click()); /* bouton parfois sous l'en-tête fixe selon le défilement */ await page.waitForSelector('#fdscan'); await tap(page, '[data-act="fd-scan-skip"]'); await page.waitForSelector('#fdman');
+      await page.evaluate(() => (go('foodmine', {t: 'a'}), document.querySelector('#app [data-act="fd-make"]').click())); /* bouton parfois sous l'en-tête fixe selon le défilement */ await page.waitForSelector('#fdscan'); await tap(page, '[data-act="fd-scan-skip"]'); await page.waitForSelector('#fdman');
       assert.equal(await page.isChecked('#fdmsh'), false, 'sans code-barres : pas partagé');
       await page.fill('#fdmn', 'Soupe de maman'); await page.fill('#fdmk', '200'); await tap(page, '[data-act="fd-man-ok"]');
       await page.waitForFunction(() => !document.getElementById('fdman') && FD().mine.some(x => x.n === 'Soupe de maman'));

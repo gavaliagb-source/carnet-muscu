@@ -74,3 +74,10 @@
 - Correction d'un aliment (12.129.0) : `fdFixOpen(f)` / `fdFixScan(f)` → `fdManual(…, ed)` → `fdFixApply(id, nf, lab, shr)` (Mes aliments, journal, `fdMeals`, `fdRecs`).
 
 - Sélection (12.130.0) : appui long `fdLpFire`, glisser `fdDragMove`/`fdDragEnd`, déplacer `fdMoveAsk`/`fdMvGo` (repas + jour), aussi dans `foodm`.
+
+## 12.147.0 : écrans refaits (remplace les descriptions d'écran plus haut)
+- Page du jour, dans l'ordre : `fdDash` (anneau « kcal restantes », 3 macros, ligne Mangées/Objectif/Exercice/Pas ; sans objectif : bouton « Calculer mon objectif »), repas (`.fjmeal`, ligne commune `fdEntRow`), idée (`fd-sug`), `fdWater`, « Ton bilan » (`fdWeek`, `fdNutCard`, constats), note, « Plus » (6 outils `.fjtls`). « Créer » est dans Mes aliments.
+- Icônes : `FD_IC` (expressions fr et en, l'ordre compte : la première qui correspond gagne) → `fdIcoOf(nom, per)`, `fdIco`, tuile `fdTl(icône, couleur)`. Ajouter un mot = l'ajouter dans la bonne ligne.
+- Unités : `fdQl(q, l)` accorde seulement les unités de `FD_GEN` (`FD_UL`), sinon « 2 × … ». Nombres par `DN`, pluriels par `fdNb`.
+- Menus : `fdGrp(titre, [fdMenuBtn(...)])`.
+- Inscription : étape `toi` pour les nouveaux (unités comprises) ; `obKcal()` calcule l'objectif sur une copie de `S`, rien n'est enregistré avant `obApply`.
