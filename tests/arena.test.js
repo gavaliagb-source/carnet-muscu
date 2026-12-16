@@ -314,3 +314,9 @@ test('Arène : biomes, un acte de 5 combats par biome, chacun ses ennemis et son
   assert.notDeepEqual(A.newRun({stats, seed: 11}).biomes.join() + A.newRun({stats, seed: 12}).biomes.join() + A.newRun({stats, seed: 13}).biomes.join() + A.newRun({stats, seed: 14}).biomes.join(), run.biomes.join().repeat(4), 'l’ordre des biomes change d’une run à l’autre');
 });
 
+
+test('12.157.0 : Défi du jour, même classe et même familier pour tous ; bonus d’arme borné au Donjon', () => {
+  const s = A.dailyStats('2026-12-16'); assert.deepEqual(s, A.dailyStats('2026-12-16')); assert.ok(A.TRAITS[s.classKey] && s.familiar);
+  const seen = new Set(), fam = new Set(); for (let d = 1; d <= 60; d++) { const x = A.dailyStats('2027-01-' + d); seen.add(x.classKey); fam.add(x.familiar); } assert.equal(seen.size, 10); assert.equal(fam.size, 3);
+  assert.equal(A.weaponMul(A.playerStats({})), 0); assert.equal(A.weaponMul(A.playerStats({weaponBonus: 5, power: 99})), .1); assert.equal(A.weaponMul(null), 0);
+});

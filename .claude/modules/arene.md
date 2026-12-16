@@ -107,3 +107,8 @@ Décidé avec le propriétaire le 2026-12-14 : « la Gemme devrait être juste u
 
 ## Potion de soin rendue (12.134.0)
 - `payRun` : une Potion de soin (`run.potion` 1 ou 2) prise au départ et jamais bue revient dans le Coffre (`Gear.take`, `run.paid.back`, ligne dans les récompenses). Le hall dit « rendue si elle ne sert pas » et compte les Clés de toutes les activités.
+
+## 12.157.0 : vérification du jeu
+- Défi du jour : place à part (`DKEY`), reprise le jour même, `dailyStats(jour)` (niveau 20, classe et familier tirés avec la date ; images `DAYF`), `dailyDone` garde le meilleur essai. Avant, il effaçait la run payée.
+- « Nouvelle run » avec une run gardée : fenêtre `newrun`, puis `cashKept()` (la run s'arrête et paie ses combats gagnés).
+- Les ennemis suivent `maxHp` et `baseDmg` de la fiche : l'Endurance et l'attribut de l'arme n'y changeaient rien. `attrB.hp` et `weaponMul` donnent un vrai bonus borné à 10 % chacun. Joueur simulé, Palier 0 (400 runs) : sans rien 32 %, les deux au maximum 51 % ; équipement moyen 65 % → 72 % ; Palier 4 inchangé (4 %).

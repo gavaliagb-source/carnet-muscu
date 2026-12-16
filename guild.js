@@ -109,6 +109,12 @@ function r11From(d) {
   return {v: d.v, wk: String(d.wk), b: +d.b || 0, hp: Math.max(0, +d.hp || 0), mx: Math.max(1, +d.mx || 1), p, la: d.la || '', at: ms(d.at), po: Math.max(0, Math.min(99, +d.po || 0)), ...(d.bt ? {bt: ms(d.bt)} : {}), rl};
 }
 let r11Busy = false;
+/* 12.157.0 : butin de la semaine passée. Le boss peut tomber après ta dernière visite du raid : le document d'avant est lu une seule fois la semaine suivante (gldSync), si tu étais parti en expédition */
+async function r11Prev() {
+  const R = r11S(), d = new Date(); d.setDate(d.getDate() - 7); const wk = wkKey(d), key = r11Key(wk);
+  if (!S.guild || !S.guild.id || R.pv === key || R.loot[wk] || !(R.sp[wk] || []).length || (R.pend && R.pend.wk === wk)) return;
+  const doc = await r11Doc(wk).get(), st = doc.exists ? r11From(doc.data()) : null; r11Cache.set(key, {st, at: Date.now()}); R.pv = key; r11Loot(wk); saveLocal();
+}
 async function r11Load(force) {
   const wk = wkKey(new Date()), key = r11Key(wk), c = r11Cache.get(key);
   if (!S.guild || !S.guild.id || r11Busy || (!force && c && Date.now() - c.at < 60000)) return;
@@ -215,7 +221,7 @@ function r11Loot(wk) {
   notice(T(`Boss de raid vaincu ! Ta part : ${part} %. +${gold} Or, +${cores} Cœur${cores > 1 ? 's' : ''} de raid, +1 Pierre d’âme${gear && gear.it ? ', ' + Gear.name(gear.it) : ''}.`, `Raid boss defeated! Your share: ${part}%. +${gold} Gold, +${cores} Raid core${cores > 1 ? 's' : ''}, +1 Soul stone${gear && gear.it ? ', ' + Gear.name(gear.it) : ''}.`) + (typeof titleOf === 'function' ? ' ' + T(`Titre débloqué : ${titleOf('rl' + bi)}`, `Title unlocked: ${titleOf('rl' + bi)}`) + (mvp ? ' · ' + titleOf('rmvp0') : '') : ''));
 }
 function raid11Card() {
-  r11Resume(); setTimeout(() => r11Load(), 300);
+  r11Resume(); setTimeout(() => { r11Load(); r11Prev().catch(() => {}); }, 300);
   if (!S.guild || !S.guild.id) return `<div class="r11"><p class="small" style="margin:0 0 10px">${T('Le raid se joue en guilde : rejoins une guilde ou crée la tienne pour partir en expédition contre le boss de la semaine.', 'The raid is played with a guild: join a guild or create your own to set out on expeditions against the weekly boss.')}</p><button class="btn sm primary" data-act="go" data-v="gguild">${T('Trouver une guilde', 'Find a guild')}</button></div>`; /* 12.137.0 : sans guilde */
   const wk = wkKey(new Date()), bi = raBossIdx(wk), st = r11State(wk), en = r11Energy(wk), mx = st ? st.mx : RaidDice.hpFor(r11Members()), hp = st ? st.hp : mx, pct = Math.round(100 * hp / mx), me = S.guild && S.guild.id ? S.guild.me : 'me', R = r11S();
   const rows = RaidDice.rows(st).map((x, k) => `<div class="r11row${x.uid === me ? ' me' : ''}"><span>${k + 1}</span><b>${esc(x.n)}</b><small>${x.a} ${T(x.a > 1 ? 'assauts' : 'assaut', x.a > 1 ? 'assaults' : 'assault')}</small><em>${gFmt(x.d)}</em></div>`).join('');
@@ -227,7 +233,7 @@ function raid11Card() {
     ${relays ? `<div class="r11rls">${relays}</div>` : ''}`;
   return `<div class="r11"><div class="r11boss"><img src="boss/rc${bi}.webp" alt=""><div><small>${S.guild && S.guild.id ? T('Raid de guilde', 'Guild raid') : T('Raid seul', 'Solo raid')} · ${T('jusqu’à dimanche soir', 'until Sunday night')}</small><b>${esc(T(...RAID_BOSS[bi]))}</b></div></div>
     <div class="r11hp"><i style="width:${pct}%"></i><span>${gFmt(hp)} / ${gFmt(mx)} ${T('PV', 'HP')}</span></div>
-    ${posture}${done ? `<p class="r11done">${T('Boss vaincu ! Le butin est donné à chaque participant. Nouveau boss lundi.', 'Boss defeated! Every participant gets the loot. New boss on Monday.')}</p>` : `
+    ${posture}${done && r11ExOn() ? `<button class="btn primary block" data-act="r11-go">${ic('swords', 16)} ${T('Finir l’expédition', 'Finish the expedition')}</button>` : ''}${done ? `<p class="r11done">${T('Boss vaincu ! Le butin est donné à chaque participant. Nouveau boss lundi.', 'Boss defeated! Every participant gets the loot. New boss on Monday.')}</p>` : `
     <div class="r11en"><span>${T('Énergie', 'Energy')}</span><span class="r11dots">${dots}</span><b>${en.stock}/${en.cap}</b></div>
     <button class="btn primary block" data-act="r11-go" ${en.stock > 0 || R.pend || r11ExOn() ? '' : 'disabled'}>${ic('swords', 16)} ${r11ExOn() ? T('Reprendre l’expédition', 'Resume the expedition') : R.pend && !R.pend.live ? T('Envoyer l’assaut en attente', 'Send the pending assault') : T('Partir en expédition · 1 énergie', 'Set out on an expedition · 1 energy')}</button>
     <p class="small muted" style="margin:6px 0 0">${(() => { const w = r11Weak(wk); return T(`Une expédition = ${ArenaEngine.RAID.stages - 1} combats du Donjon avec ton deck de Runes, une récompense après chacun, puis ${ArenaEngine.RAID.turns} tours contre le boss. Cette semaine, il est faible au ${w[0]} et résiste au ${w[1]}.`, `An expedition = ${ArenaEngine.RAID.stages - 1} Dungeon fights with your Rune deck, a reward after each one, then ${ArenaEngine.RAID.turns} turns against the boss. This week it is weak to ${w[0]} and resists ${w[1]}.`); })()} ${T('Énergie : 1 par séance de 3 séries, 2 à 12 séries ou 30 min, 3 avec un record ; en cardio 1 dès 20 min, 2 dès 45 min ; 6 au plus, remise à zéro le lundi.', 'Energy: 1 per workout of 3 sets, 2 at 12 sets or 30 min, 3 with a record; cardio 1 from 20 min, 2 from 45 min; 6 at most, reset on Monday.')}</p>
@@ -297,6 +303,7 @@ async function gldSync(force) {
     const now = new Date(), rk = wkKey(now), calendar = calendarWeekKey(now);
     const qk = rk === calendar ? prevWk(calendar) : calendar;
     const mdoc = {n: myNm().slice(0, 24), l: hu.lvl, r: hu.rk, f: myFrame(), x0: +g.x0 || 0, xp: hu.raw, wk: weekXp(), wkk, rp: raDmg(rk), rk, qp: raDmg(qk), qk, t: new Date().toISOString(), ts: fsNow()}, mref = ref.collection('m').doc(u.uid);
+    try { r11Prev().catch(() => {}); } catch (e) {}
     const mcl = clsCur() && !window.gldNoCl ? {cl: clsCur(), lk: pclLook(), cv: pclMast(clsCur()).lv} : {}, mra = raPub(rk);
     if (mra && !window.gldNoRa) { try { await fsSetTs(mref, {...mdoc, ...mcl, ra: {...mra, wk: rk}}, true); } catch (e) { window.gldNoRa = 1; } }
     if (!mra || window.gldNoRa) {

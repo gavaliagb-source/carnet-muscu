@@ -35,7 +35,7 @@ const Gear = (() => {
      1er coup critique (3 %) comptent dans les Épées et Fauchages ; Bouclier de départ dans les Boucliers ; Saignement dans le Poison. */
   function fxText(f) {
     const out = [], v = k => +f[k] || 0, line = (fr, en, x) => out.push(T(`${fr} ${sg(x)}${pa(x)} %`, `${en} ${sg(x)}${pa(x)}%`));
-    if (v('wb')) out.push(T(`Dégâts d’arme +${pc(v('wb'))} %`, `Weapon damage +${pc(v('wb'))}%`));
+    if (v('wb')) line('Dégâts d’arme', 'Weapon damage', v('wb'));
     const atk = v('dmg') + v('crit') * .5 + v('brk') * .1 + (f.first ? .03 : 0); if (Math.abs(atk) >= .0005) line('Épées et Fauchages', 'Swords and Cleaves', atk);
     const def = v('parry') + v('shield0'); if (Math.abs(def) >= .0005) line('Boucliers', 'Shields', def);
     if (v('heal')) line('Soins', 'Heals', v('heal'));

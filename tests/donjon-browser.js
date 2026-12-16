@@ -74,6 +74,23 @@ async function main() {
       for (let n = 0; n < 3 && ArenaUI._state().screen !== 'end'; n++) { const b = document.querySelector('#arena [data-ar="end"]'); if (b) b.click(); await wait(1500); }
       return {keys: S.rogue.keys, daily: !!run.daily, pub: RogueUI.dailyPub(), paid: ArenaUI._state().run.paid || null, gold: (S.gold || 0) - gold0}; });
     assert.deepEqual([day.keys, day.daily, day.pub && day.pub.f, day.pub && day.pub.w, day.paid, day.gold], [1, true, 1, 0, null, 0]);
+    /* 12.157.0 : le Défi du jour n'efface pas la run payée, le meilleur essai reste, une nouvelle run encaisse l'ancienne */
+    const keep = await page.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), q = x => document.querySelector('#arena ' + x); ArenaUI.close(); await wait(80);
+      S.rogue.keys = 3; S.inv.dsoin = 1; S.inv.gsoin = 0; RogueUI.open(); q('[data-ar="start"]').click(); await wait(80); const rid = ArenaUI._state().run.rid; ArenaUI.close(); await wait(80);
+      S.rogue.daily = {d: dkey(new Date()), f: 6, h: 9, w: 0}; RogueUI.open(); q('[data-ar="daily"]').click(); await wait(80); const d = ArenaUI._state().run, st = ArenaEngine.dailyStats(d.daily), same = d.cls === st.classKey && d.allies[1].kind === st.familiar;
+      const c2 = ArenaEngine.startFight(d); c2.allies[0].hp = 1; c2.foes.forEach(f => { f.intent = {dmg: 999, hits: 1, target: 'hero', guard: 0}; }); c2.rolls = 0; ArenaUI._set(d, c2); q('[data-ar="done"]').click(); await wait(200);
+      for (let n = 0; n < 3 && ArenaUI._state().screen !== 'end'; n++) { const b = q('[data-ar="end"]'); if (b) b.click(); await wait(1500); }
+      q('[data-ar="home"]').click(); await wait(80); const pub = RogueUI.dailyPub().f, kept = JSON.parse(localStorage.getItem('runelift-arena')).run.rid === rid, res = !!q('[data-ar="resume"]');
+      q('[data-ar="start"]').click(); const ask = !!q('[data-ar="startnew"]'), k0 = S.rogue.keys, ore0 = S.mats.ore; q('[data-ar="startnew"]').click(); await wait(80); const r2 = ArenaUI._state().run;
+      const out = {same, pub, kept, res, ask, keys: k0 - S.rogue.keys, ore: S.mats.ore > ore0, neuf: r2.rid !== rid, pot: r2.potion}; ArenaUI.close(); return out; });
+    assert.deepEqual(keep, {same: true, pub: 6, kept: true, res: true, ask: true, keys: 1, ore: true, neuf: true, pot: 1});
+    /* Quête de raid seulement si c'est possible ; butin de la semaine passée ; expédition à finir si le boss est mort */
+    const raid = await page.evaluate(async () => { const g0 = S.guild; S.guild = {id: 'g1', me: 'u1', mem: []}; const now = wkKey(new Date()), d = new Date(); d.setDate(d.getDate() - 7); const pw = wkKey(d), R = r11S(), dead = wk => ({...RaidDice.empty(wk, raBossIdx(wk), 1), hp: 0, p: {u1: {n: 'T', d: 900, a: 1, t: 1}}});
+      S.gq = {k: dkey(new Date()), id: 'raid', n: 0}; const q = gameQuest().id !== 'raid';
+      R.sp[pw] = [1]; let reads = 0; window.firebase = {apps: [], firestore: () => ({collection: () => ({doc: () => ({collection: () => ({doc: () => ({get: async () => { reads++; return {exists: true, data: () => dead(pw)}; }})})})})})}; const s0 = (S.mats.soulStone || 0);
+      await r11Prev(); await r11Prev(); const loot = [(S.mats.soulStone || 0) - s0, reads]; delete window.firebase;
+      r11Cache.set(r11Key(now), {st: dead(now), at: Date.now()}); R.ex = {wk: now, n: 1, t: Date.now()}; const btn = /r11-go/.test(raid11Card()); delete R.ex; S.guild = g0; return {q, loot, btn}; });
+    assert.deepEqual(raid, {q: true, loot: [1, 1], btn: true});
     assert.deepEqual(missing, [], 'aucune image manquante'); assert.deepEqual(errors, []);
     console.log('Donjon (Arène) : OK');
   } finally { await browser.close(); }

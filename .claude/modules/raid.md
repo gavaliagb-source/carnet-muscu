@@ -60,3 +60,6 @@
 - Ce n'est pas un retrait mécanique : du code vivant passe par ces fonctions, dont la protection de la série de séances (`raidStrikeProtection`, `index.html` vers 15202) et `raidWorkouts` (`guild.js` 138). Il faut d'abord réécrire ces appels, puis retirer les fichiers, leurs tests (`raid-beta-browser`, `raid-engine.test`, `raid-tactics.test`), les entrées de `sw.js`, `scripts/check_syntax.py`, `.github/workflows/verif.yml` et les règles `firestore.rules` v10.
 - À faire dans une version à part, avec les suites navigateur complètes.
 
+
+## 12.157.0
+- `r11Prev()` : lit une fois le document de la semaine passée si le joueur y est parti en expédition et n'a pas reçu de butin (`S.r11.pv` = déjà vérifié). Boss mort avec une expédition en cours : bouton « Finir l'expédition ».

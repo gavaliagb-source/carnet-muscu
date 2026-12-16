@@ -555,6 +555,11 @@
     if (!c.over) go({type: 'end'});
     return c;
   }
+  /* 12.157.0 : fiche du Défi du jour, la même pour tout le monde : classe et familier tirés avec la date, niveau et force fixes */
+  function dailyStats(day) { const h = dailySeed('cls|' + day) >>> 0, K = Object.keys(TRAITS), fams = ['damage', 'heal', 'break'];
+    return playerStats({level: 20, classKey: K[h % K.length], familiar: fams[Math.floor(h / 97) % 3]}); }
+  /* 12.157.0 : dégâts d'arme et attribut de l'arme au Donjon. Les ennemis suivent baseDmg, donc on rend une part en vrai bonus d'Épées (10 % au plus). Au raid, baseDmg compte déjà. */
+  const weaponMul = st => Math.round(Math.max(0, Math.min(15, ((st && st.baseDmg) || 20) - 20)) / 15 * 100) / 1000;
   function botRun(stats, seed, opts) {
     let run = newRun({stats, seed, ...(opts || {})}); const turns = [];
     while (!run.over) {
@@ -570,7 +575,7 @@
     }
     return {win: run.over === 'win', stage: run.stage, turns, hp: run.allies[0].hp, runes: run.runes, raidOut: run.raidOut || null};
   }
-  const api = {hitOn, FOE_INFO, BIOME_NAMES, playerStats, RAID, stagesOf, BIOMES, ACT, biomeAt, TRAITS, WFACE, GEM_RUNE, gearFx, EXPLOITS, newMeta, cleanMeta, metaAfter, unlockedRunes, unlockedStyles, dailySeed, BASE_RUNES, STYLES, TIERS, tierMods, TUNE, ROLLS, STAGES, KINDS, DICE, FOES, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
+  const api = {dailyStats, weaponMul, hitOn, FOE_INFO, BIOME_NAMES, playerStats, RAID, stagesOf, BIOMES, ACT, biomeAt, TRAITS, WFACE, GEM_RUNE, gearFx, EXPLOITS, newMeta, cleanMeta, metaAfter, unlockedRunes, unlockedStyles, dailySeed, BASE_RUNES, STYLES, TIERS, tierMods, TUNE, ROLLS, STAGES, KINDS, DICE, FOES, PLAN, RUNES, FORGE, FORGE_LATE, REST, scaleAt, newRun, startFight, waveFor, act, targets, incoming, points, amount, face, finish, forge, takeRune, runePool, goEndless, loopOf, botTurn, botRun, alive, has};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ArenaEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

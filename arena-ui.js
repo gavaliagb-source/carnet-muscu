@@ -1,7 +1,7 @@
 /* Arène : le Donjon de Runelift depuis 12.102.0 (ancien mode test) : écran du nouveau combat. Règles dans arena-engine.js.
    12.91.0 : run de 10 combats, Runes, récompenses, pouvoirs des ennemis, reprise d'une run en cours.
-   Ouverte depuis le hall du Donjon quand le mode test est actif. Rien n'entre dans S : la run en cours est gardée à part
-   (localStorage, clé runelift-arena), elle ne part pas dans la sauvegarde et ne paie rien. */
+   Ouverte par RogueUI.open(). Progression et récompenses dans S (S.arena, payRun) ; run en cours gardée sur l'appareil (localStorage :
+   runelift-arena = run payée, -day = Défi du jour, -free = essai, -raid = expédition de raid). */
 const ArenaUI = (() => {
   'use strict';
   const A = ArenaEngine, t = (fr, en) => T(fr, en), name = n => t(n[0], n[1]);
@@ -37,20 +37,21 @@ const ArenaUI = (() => {
 
   const stats = () => { try { return RogueUI._sheet(); } catch (e) { return A.playerStats({}); } };
   /* Équipement porté et maîtrise de la classe, lus dans S (jamais écrits) : arme (type, rareté, Gemmes serties), armure (poids, rareté), anneau (rareté) */
-  function gearOf() {
+  function gearOf(raid) {
     try { const V = RuneliftV2, I = S.inv || {}, E = I.equipped || {}, g = {};
       const w = I.weapons && E.weapon ? I.weapons[E.weapon] : null, ar = I.armors && E.armor ? I.armors[E.armor] : null, rg = I.rings && E.ring ? I.rings[E.ring] : null;
       if (w && w.t) g.weapon = {t: w.t, r: w.r | 0, gems: (Array.isArray(w.runes) ? w.runes.slice(0, V.gemSlots(S, w)) : []).map(V.gemParse).filter(Boolean)};
       if (ar && V.GEAR[ar.k]) g.armor = {wt: V.GEAR[ar.k].wt || 'm', r: ar.r | 0};
       if (rg && V.GEAR[rg.k]) g.ring = {r: rg.r | 0};
       /* bonus chiffrés : équipement et enchantements, bénédiction, talents de combat, titre de combat, passif du familier ; 12.131.0 : attributs, Charge et talents de classe (heroFx) */
-      try { let fx = V.gearFx(S), ti = null, fam = null; try { ti = combatTitle(); } catch (e) {} try { if (compOn() && compSt().act) fam = (V.famCombat(S) || {}).fx || null; } catch (e) {} let hf = null; try { hf = typeof heroFx === 'function' ? heroFx() : null; } catch (e) {} g.fx = V.addFx(fx, V.ctFx(attrSt().ct, hunter().lvl), ti ? ti.fx : null, fam, hf); } catch (e) {}
+      try { let fx = V.gearFx(S), ti = null, fam = null; try { ti = combatTitle(); } catch (e) {} try { if (compOn() && compSt().act) fam = (V.famCombat(S) || {}).fx || null; } catch (e) {} let hf = null; try { hf = typeof heroFx === 'function' ? heroFx() : null; } catch (e) {} g.fx = V.addFx(fx, V.ctFx(attrSt().ct, hunter().lvl), ti ? ti.fx : null, fam, hf, raid ? null : {dmg: A.weaponMul(stats())}); } catch (e) {}
       return g; } catch (e) { return {}; }
   }
   const mastOf = () => { try { return pclMast((S.attr || {}).cls || 'g').lv | 0; } catch (e) { return 0; } };
-  const heroSrc = () => { try { const a = pclArt((S.attr || {}).cls || 'g'); return a ? `hero/${a}.webp` : ''; } catch (e) { return ''; } };
-  const famSrc = () => { try { if (typeof compOn !== 'function' || !compOn()) return ''; const k = compOf(); return k && k.img ? k.img : ''; } catch (e) { return ''; } };
-  const famName = () => { try { const k = compOf(); return (k && k.name) || t('Familier', 'Familiar'); } catch (e) { return t('Familier', 'Familiar'); } };
+  const DAYF = {damage: 'panda', heal: 'axolotl', break: 'rhino'}, dayFam = () => { try { const a = run && run.daily && run.allies.find(x => x.id === 'fam'); return (a && COMP[DAYF[a.kind]] && DAYF[a.kind]) || ''; } catch (e) { return ''; } }; /* 12.157.0 : familier du Défi du jour, le même pour tous */
+  const heroSrc = () => { try { const a = pclArt((run && run.daily && run.cls) || (S.attr || {}).cls || 'g'); return a ? `hero/${a}.webp` : ''; } catch (e) { return ''; } };
+  const famSrc = () => { try { if (dayFam()) return compPic(dayFam(), 1); if (typeof compOn !== 'function' || !compOn()) return ''; const k = compOf(); return k && k.img ? k.img : ''; } catch (e) { return ''; } };
+  const famName = () => { try { if (dayFam()) return t(COMP[dayFam()].s[0], COMP[dayFam()].s[1]); const k = compOf(); return (k && k.name) || t('Familier', 'Familiar'); } catch (e) { return t('Familier', 'Familiar'); } };
   const foeDef = id => (A.FOE_INFO[id] || {name: [id, id], art: ''});
   const foeArt = id => DIR + foeDef(id).art + '.webp';
   const sfx = k => { try { RogueSfx.play(k); } catch (e) {} };
@@ -62,10 +63,11 @@ const ArenaUI = (() => {
   /* Une run gagnée reste gardée tant que le joueur n'a pas choisi : s'arrêter ou passer en Mode infini */
   const keepable = r => !!r && (!r.over || (r.over === 'win' && !r.endless));
   /* 12.102.0 : l'expédition de raid a sa propre place (RKEY), pour ne pas écraser une run du Donjon en cours */
-  const RKEY = KEY + '-raid', SK = () => run && run.raid ? RKEY : KEY;
+  const RKEY = KEY + '-raid', DKEY = KEY + '-day', FKEY = KEY + '-free', SK = () => !run ? KEY : run.raid ? RKEY : run.daily ? DKEY : run.free ? FKEY : KEY; /* 12.157.0 : Défi du jour et run d'essai ont aussi leur place : ils effaçaient la run payée avec une Clé */
   const store = () => { try { if (keepable(run)) localStorage.setItem(SK(), JSON.stringify({run, c: run.over ? null : c, screen})); else if (run) localStorage.removeItem(SK()); } catch (e) {} };
   const storedRaid = () => { try { const x = JSON.parse(localStorage.getItem(RKEY) || 'null'); return x && x.run && x.run.raid && !x.run.over && Array.isArray(x.run.dice) ? x : null; } catch (e) { return null; } };
-  const stored = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); return x && keepable(x.run) && Array.isArray(x.run.dice) && typeof x.run.stage === 'number' ? x : null; } catch (e) { return null; } };
+  const stored = key => { try { const x = JSON.parse(localStorage.getItem(key || KEY) || 'null'); return x && (key || (!x.run.daily && !x.run.free)) && keepable(x.run) && Array.isArray(x.run.dice) && typeof x.run.stage === 'number' ? x : null; } catch (e) { return null; } };
+  const storedDay = () => { const x = stored(DKEY); return x && x.run.daily === today() && !x.run.over ? x : null; };
   /* Progression gardée d'une run à l'autre (Exploits, Palier ouvert, record), hors de S elle aussi */
   /* 12.102.0 : la progression vit dans S.arena (sauvegardée et synchronisée) ; celle du mode test (localStorage) est reprise une fois */
   const meta = () => { try { if (!S.arena) { let old = null; try { old = JSON.parse(localStorage.getItem(KEY + '-meta') || 'null'); } catch (e) {} S.arena = A.cleanMeta(old); try { localStorage.removeItem(KEY + '-meta'); } catch (e) {} } return A.cleanMeta(S.arena); } catch (e) { return A.newMeta(); } };
@@ -98,7 +100,7 @@ const ArenaUI = (() => {
     }
   }
   /* Défi du jour : résultat publié à la guilde (champ dj de la fiche, lu par RogueUI.dailyPub) */
-  function dailyDone() { try { if (!run || !run.daily || !run.over) return; const reached = run.stage + (run.over === 'lose' ? 1 : 0), st = G(); st.daily = {d: run.daily, f: Math.min(200, reached), h: run.stats.maxPts || 0, w: run.over === 'win' || run.endless ? 1 : 0}; save(); setTimeout(() => { try { gldSync(true); } catch (e) {} }, 400); } catch (e) {} }
+  function dailyDone() { try { if (!run || !run.daily || !run.over) return; const reached = run.stage + (run.over === 'lose' ? 1 : 0), st = G(), o = st.daily, n = {d: run.daily, f: Math.min(200, reached), h: run.stats.maxPts || 0, w: run.over === 'win' || run.endless ? 1 : 0}; if (o && o.d === n.d && (o.f > n.f || (o.f === n.f && (+o.h || 0) >= n.h && (o.w || 0) >= n.w))) return; /* 12.157.0 : le meilleur essai du jour */ st.daily = n; save(); setTimeout(() => { try { gldSync(true); } catch (e) {} }, 400); } catch (e) {} }
   /* Expédition de raid en cours : nom et image du boss, et la fonction qui reçoit le résultat (guild.js) */
   let raidCtx = null;
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -196,12 +198,13 @@ const ArenaUI = (() => {
         <div class="ar-styles">${Object.keys(A.STYLES).map(k => { const S0 = A.STYLES[k], open = styles.includes(k), x = A.EXPLOITS.find(e => e.style === k); return `<button class="ar-style${pickStyle === k ? ' on' : ''}${open ? '' : ' locked'}" data-ar="style" data-k="${k}" ${open ? '' : 'disabled'}>${pic('style_' + k)}<span><b>${open ? '' : i('lock', 12)}${name(S0.name)}</b><small>${open ? name(S0.desc) : t('À débloquer : ', 'To unlock: ') + (x ? name(x.desc) : '')}</small></span></button>`; }).join('')}</div>
         </div>
       <div class="ar-card"><h3>${t('Ton héros', 'Your hero')}</h3>${heroLines(st)}</div>
-      <div class="ar-row2"><button class="ar-btn" data-ar="daily">${i('star', 16)} ${t('Défi du jour', 'Daily challenge')}${dBest ? ` · ${t('combat', 'fight')} ${dBest}` : ''}</button><button class="ar-btn" data-ar="feats">${i('crown', 16)} ${t('Exploits', 'Feats')}</button></div>
-      <p class="ar-dim">${i('key', 13)} ${t(`Clés : ${keys}/${KMAX}. Une run coûte 1 Clé ; tes séances, ton cardio, tes étirements et tes méditations en donnent. Le Défi du jour est gratuit et ne paie pas.`, `Keys: ${keys}/${KMAX}. A run costs 1 Key; your workouts, cardio, stretching and meditation give them. The Daily challenge is free and pays nothing.`)}</p>
+      <div class="ar-row2"><button class="ar-btn" data-ar="daily">${i('star', 16)} ${storedDay() ? t('Reprendre le Défi', 'Resume the challenge') : t('Défi du jour', 'Daily challenge')}${dBest ? ` · ${t('combat', 'fight')} ${dBest}` : ''}</button><button class="ar-btn" data-ar="feats">${i('crown', 16)} ${t('Exploits', 'Feats')}</button></div>
+      <p class="ar-dim">${i('key', 13)} ${t(`Clés : ${keys}/${KMAX}. Une run coûte 1 Clé ; tes séances, ton cardio, tes étirements et tes méditations en donnent. Le Défi du jour est gratuit et ne paie pas ; aujourd’hui : ${dayTxt()}. Ton meilleur essai est montré à ta guilde.`, `Keys: ${keys}/${KMAX}. A run costs 1 Key; your workouts, cardio, stretching and meditation give them. The Daily challenge is free and pays nothing; today: ${dayTxt()}. Your best attempt is shown to your guild.`)}</p>
       ${labOn() ? `<button class="ar-btn" data-ar="free">${t('Run d’essai (mode test : sans Clé, sans récompense)', 'Trial run (test mode: no Key, no rewards)')}</button>` : ''}</div>
       <div class="ar-btns">${keep ? `<button class="ar-btn" data-ar="start" ${keys > 0 ? '' : 'disabled'}>${t('Nouvelle run · 1 Clé', 'New run · 1 Key')}</button><button class="ar-btn primary" data-ar="resume">${keep.run.over ? t('Reprendre (run gagnée)', 'Resume (run won)') : t(`Reprendre (combat ${keep.run.stage + 1})`, `Resume (fight ${keep.run.stage + 1})`)}</button>` : `<button class="ar-btn primary" data-ar="start" ${keys > 0 ? '' : 'disabled'}>${keys > 0 ? t('Commencer · 1 Clé', 'Start · 1 Key') : t('Pas de Clé : fais une séance', 'No Key: do a workout')}</button>`}</div>`;
   }
   /* Ce que le héros apporte dans l'Arène : classe (dé et trait), arme, Gemmes, armure, anneau, maîtrise */
+  const dayTxt = () => { const s = A.dailyStats(today()), D = typeof COMP === 'object' ? COMP[DAYF[s.familiar]] : null; return name(A.TRAITS[s.classKey].name) + (D ? ' + ' + t(D.s[0], D.s[1]) : ''); };
   function heroLines(st) {
     const k = A.TRAITS[st.classKey] ? st.classKey : 'g', T0 = A.TRAITS[k], g = gearOf(), gx = A.gearFx(g, mastOf()), u = {unit: A.newRun({stats: st, seed: 1}).unit, runes: [], allies: []};
     const row = (ico, title, txt) => `<li>${i(ico, 15)}<span><b>${title}</b> ${txt}</span></li>`;
@@ -211,10 +214,11 @@ const ArenaUI = (() => {
       ${gx.runes.length ? row('star', t('Gemmes :', 'Gems:'), t(`tu commences avec ${gx.runes.map(id => name(A.RUNES[id].name)).join(', ')}. Chacune prend la place d’une Rune à gagner.`, `you start with ${gx.runes.map(id => name(A.RUNES[id].name)).join(', ')}. Each one takes the place of a Rune you would win.`)) : row('star', t('Gemmes :', 'Gems:'), t('aucune Gemme sertie. Une Gemme sertie sur ton arme devient une Rune de départ.', 'no Gem socketed. A Gem socketed in your weapon becomes a starting Rune.'))}
       ${(() => { const m = gx.mul; if (!m && !gx.pay && !gx.dr) return ''; const pc = v => (v >= 1 ? '+' : '−') + Math.abs(Math.round((v - 1) * 100)) + ' %', L = []; if (m) { if (m.atk !== 1) L.push(t('Épées', 'Swords') + ' ' + pc(m.atk)); if (m.def !== 1) L.push(t('Boucliers', 'Shields') + ' ' + pc(m.def)); if (m.heal !== 1) L.push(t('Soins', 'Heals') + ' ' + pc(m.heal)); if (m.psn !== 1) L.push(t('Poison', 'Poison') + ' ' + pc(m.psn)); if (m.fam && m.fam !== 1) L.push(t('Familier', 'Familiar') + ' ' + pc(m.fam)); } if (gx.dr) L.push(t('Esquive', 'Dodge') + ' ' + Math.round(gx.dr * 100) + ' %'); if (gx.pay) L.push(t('Or', 'Gold') + ' ' + pc(1 + gx.pay)); return L.length ? row('up', t('Bonus :', 'Bonuses:'), t(`${L.join(', ')} (équipement, attributs, Charge, talents, titre, bénédiction).`, `${L.join(', ')} (gear, attributes, Load, talents, title, blessing).`)) : ''; })()}
       ${(() => { try { return (+S.inv.gsoin || 0) > 0 ? row('heart', t('Potion :', 'Potion:'), t('1 Grande potion de soin sera prise au départ (rendue si elle ne sert pas).', '1 Great healing potion will be taken along (given back if unused).')) : (+S.inv.dsoin || 0) > 0 ? row('heart', t('Potion :', 'Potion:'), t('1 Potion de soin du Donjon sera prise au départ (rendue si elle ne sert pas).', '1 Dungeon healing potion will be taken along (given back if unused).')) : ''; } catch (e) { return ''; } })()}
-      ${gx.shield ? row('shield', t('Armure :', 'Armour:'), t(`Bouclier de ${gx.shield * u.unit.def} au premier tour de chaque combat.`, `${gx.shield * u.unit.def} Shield on the first turn of each fight.`)) : gx.rolls1 ? row('shield', t('Armure légère :', 'Light armour:'), t(`${gx.rolls1} Relance de plus au premier tour de chaque combat.`, `${gx.rolls1} more Reroll on the first turn of each fight.`)) : row('shield', t('Armure :', 'Armour:'), t('aucune armure portée.', 'no armour equipped.'))}
-      ${gx.hp ? row('heart', t('Anneau :', 'Ring:'), t(`+${Math.round(gx.hp * 100)} % de vie max.`, `+${Math.round(gx.hp * 100)}% max health.`)) : ''}
+      ${gx.shield ? row('shield', t('Armure :', 'Armour:'), t(`Bouclier de ${gx.shield * u.unit.def} au premier tour de chaque combat.`, `${gx.shield * u.unit.def} Shield on the first turn of each fight.`)) : g.armor ? row('shield', t('Armure légère :', 'Light armour:'), t('elle donne des Relances au premier tour.', 'it gives Rerolls on the first turn.')) : row('shield', t('Armure :', 'Armour:'), t('aucune armure portée.', 'no armour equipped.'))}
+      ${gx.rolls1 ? row('roll', t('Premier tour :', 'First turn:'), gx.rolls1 > 0 ? t(`${gx.rolls1} Relance${gx.rolls1 > 1 ? 's' : ''} de plus à chaque combat.`, `${gx.rolls1} more Reroll${gx.rolls1 > 1 ? 's' : ''} in each fight.`) : t('1 Relance de moins à chaque combat.', '1 less Reroll in each fight.')) : ''}
+      ${Math.round(gx.hp * 100) ? row('heart', t('Vie max :', 'Max health:'), t(`${gx.hp > 0 ? '+' : '−'}${Math.abs(Math.round(gx.hp * 100))} % (Endurance, équipement, talents, bénédiction).`, `${gx.hp > 0 ? '+' : '−'}${Math.abs(Math.round(gx.hp * 100))}% (Endurance, gear, talents, blessing).`)) : ''}
       ${gx.mast >= 2 ? row('crown', t('Maîtrise :', 'Mastery:'), t(`ton dé de classe a gagné ${gx.mast >= 4 ? 2 : 1} point.`, `your class die has gained ${gx.mast >= 4 ? 2 : 1} point.`)) : row('crown', t('Maîtrise :', 'Mastery:'), t('au rang Aguerri, puis Maître, ton dé de classe gagne 1 point.', 'at Seasoned rank, then Master, your class die gains 1 point.'))}</ul>
-      <small class="ar-dim">${t(`${st.maxHp} PV${st.familiar ? ', avec ton familier' : ', sans familier'}. Le Défi du jour se joue sans équipement ni bonus (talents, Charge, Esquive, familier), le même pour tout le monde.`, `${st.maxHp} HP${st.familiar ? ', with your familiar' : ', no familiar'}. The Daily challenge is played without gear or bonuses (talents, Load, Dodge, familiar), the same for everyone.`)}</small>`;
+      <small class="ar-dim">${t(`${st.maxHp} PV${st.familiar ? ', avec ton familier' : ', sans familier'}. Le Défi du jour est le même pour tout le monde : même classe, même familier, sans équipement ni bonus.`, `${st.maxHp} HP${st.familiar ? ', with your familiar' : ', no familiar'}. The Daily challenge is the same for everyone: same class, same familiar, no gear or bonuses.`)}</small>`;
   }
   function rulesHtml() {
     const row = (k, txt) => `<li><span class="ar-face k-${k}" style="--fc:${KI[k][1]}">${KI[k][2] ? `<img src="${DIR}${KI[k][2]}.webp" alt="">` : `<i>${i(KI[k][0], 18)}</i>`}</span><span><b>${name(A.KINDS[k].name)}</b> ${txt}</span></li>`;
@@ -250,7 +254,7 @@ const ArenaUI = (() => {
   }
   const lootLine = L => (L || []).map(x => { try { return esc(Gear.name(x.it)) + (x.wait ? ` (${t('Coffre plein : à prendre en vendant un objet', 'Chest full: take it by selling an item')})` : x.sold ? ` (${t('sac plein : vendu', 'bag full: sold')} ${x.sold})` : ''); } catch (e) { return ''; } }).filter(Boolean);
   function paidHtml() {
-    const P = run.paid; if (!P) return run.free ? `<p class="ar-dim">${t('Run d’essai : aucune récompense.', 'Trial run: no rewards.')}</p>` : run.daily ? `<p class="ar-dim">${t('Défi du jour : pas de récompense, ton résultat est montré à ta guilde.', 'Daily challenge: no rewards, your result is shown to your guild.')}</p>` : '';
+    const P = run.paid; if (!P) return run.free ? `<p class="ar-dim">${t('Run d’essai : aucune récompense.', 'Trial run: no rewards.')}</p>` : run.daily ? `<p class="ar-dim">${t('Défi du jour : pas de récompense, ton meilleur essai du jour est montré à ta guilde.', 'Daily challenge: no rewards, your best attempt of the day is shown to your guild.')}</p>` : '';
     const gold = P.gold + (P.inf ? P.inf.gold : 0), loot = lootLine(P.loot).concat(lootLine(P.inf && P.inf.loot));
     return `<div class="ar-paid"><h3>${t('Récompenses', 'Rewards')}</h3><ul><li>${i('star', 14)} <b>+${gold}</b> ${t('Or', 'Gold')}</li><li>${i('up', 14)} <b>+${P.mats}</b> ${t('de chaque matériau', 'of each material')}</li>${P.ess ? `<li>${i('crown', 14)} <b>+1</b> ${t('Essence de boss', 'Boss Essence')}</li>` : ''}${loot.map(x => `<li>${i('sword', 14)} ${x}</li>`).join('')}${P.back ? `<li>${i('heart', 14)} ${t(P.back === 'gsoin' ? 'Grande potion de soin pas bue : rendue à ton Coffre' : 'Potion de soin pas bue : rendue à ton Coffre', P.back === 'gsoin' ? 'Great healing potion not drunk: back in your Chest' : 'Healing potion not drunk: back in your Chest')}</li>` : ''}</ul></div>`;
   }
@@ -281,6 +285,7 @@ const ArenaUI = (() => {
     else if (pop.t === 'feats') { const m = meta(); body = `${pic('feat', 'ar-endpic sm')}<h2>${t('Exploits', 'Feats')}</h2><p>${t('Chaque Exploit débloque une Rune ou un Style pour tes prochaines runs.', 'Each Feat unlocks a Rune or a Style for your next runs.')}</p><ul class="ar-feats">${A.EXPLOITS.map(x => { const ok = !!m.done[x.id], got = [x.rune ? name(A.RUNES[x.rune].name) : '', x.style ? t('Style', 'Style') + ' ' + name(A.STYLES[x.style].name) : ''].filter(Boolean).join(' · ');
       return `<li class="${ok ? 'ok' : ''}"><span class="ar-fi">${i(ok ? 'check' : 'lock', 14)}</span><span><b>${name(x.name)}</b><small>${name(x.desc)}</small><em>${got}${ok && x.rune ? ' : ' + name(A.RUNES[x.rune].desc) : ''}</em></span></li>`; }).join('')}</ul>`; }
     else if (pop.t === 'log') { const m = meta(); body = `<h2>${t('Tes dernières runs', 'Your last runs')}</h2>${m.log.length ? `<ul class="ar-feats ar-log">${m.log.map(x => `<li class="${x.w ? 'ok' : ''}"><span class="ar-fi">${i(x.w ? 'crown' : 'skull', 14)}</span><span><b>${name((A.TRAITS[x.c] || A.TRAITS.g).name)} · ${x.d ? t('Défi du jour', 'Daily') : name(A.TIERS[x.t] ? A.TIERS[x.t].name : A.TIERS[0].name)}</b><small>${x.e ? t(`Mode infini : tombé au combat ${x.n}`, `Endless Mode: fell at fight ${x.n}`) : x.w ? t(`Run gagnée, ${A.STAGES} combats`, `Run won, ${A.STAGES} fights`) : t(`Tombé au combat ${x.n} sur ${A.STAGES}`, `Fell at fight ${x.n} of ${A.STAGES}`)}</small><em>${t('Style', 'Style')} ${name((A.STYLES[x.y] || A.STYLES.equilibre).name)}</em></span></li>`).join('')}</ul>` : `<p>${t('Aucune run finie pour l’instant. Elles s’afficheront ici.', 'No finished run yet. They will show up here.')}</p>`}`; }
+    else if (pop.t === 'newrun') { const x = stored(), n = x ? x.run.stage + 1 : 1; return `<div class="ar-pop" data-ar="unpop"><div class="ar-popin" role="dialog"><h2>${t('Commencer une nouvelle run ?', 'Start a new run?')}</h2><p>${t(`Ta run en cours s’arrête au combat ${n}. Tu reçois d’abord ses récompenses, puis la nouvelle run coûte 1 Clé.`, `Your current run stops at fight ${n}. You get its rewards first, then the new run costs 1 Key.`)}</p><button class="ar-btn primary" data-ar="startnew">${t('Encaisser et recommencer', 'Collect and start again')}</button><button class="ar-btn" data-ar="unpop">${t('Garder ma run', 'Keep my run')}</button></div></div>`; }
     else if (pop.t === 'trait') { const k = (c && c.cls) || (run && run.cls) || 'g', T0 = A.TRAITS[k] || A.TRAITS.g; body = `<h2 style="color:#f3cf7a">${name(T0.name)}</h2><p>${name(T0.desc)}</p>`; }
     else if (pop.t === 'sage' && c) { const d = c.dice[pop.k]; body = `<h2>${t('Choisis la face', 'Choose the face')}</h2><p>${t('Ce dé montrera cette face ce tour-ci, et il sera gardé.', 'This die will show that face this turn, and it will be kept.')}</p><div class="ar-frow sagef">${d.faces.map((f, s2) => `<button data-ar="setface" data-k="${pop.k}" data-s="${s2}" aria-label="${name(A.KINDS[f.k].name)}">${faceHtml(f, amt(f, d))}</button>`).join('')}</div>`; }
     else if (pop.t === 'rune') { const r = A.RUNES[pop.id]; body = `<span class="ar-rune huge" style="--rc:${r.color}">${pic('rune_' + pop.id)}</span><h2 style="color:${r.color}">${name(r.name)}</h2><p>${name(r.desc)}</p>`; }
@@ -343,8 +348,10 @@ const ArenaUI = (() => {
   function raidDone() { if (!run || !run.raid || !run.over || run.raidSent) return; run.raidSent = 1; let dmg = 0; try { if (raidCtx && raidCtx.onDone) dmg = raidCtx.onDone(run.raidOut || {hit: 0, psn: 0, left: []}, run.over === 'raid') | 0; } catch (e) { console.warn('raid', e); } run.raidDmg = dmg; try { localStorage.removeItem(RKEY); } catch (e) {} }
   function begin(daily, free) { const m = meta(); news = [];
     if (!daily && !free) { const st = G(); if (!(st.keys > 0)) return; st.keys--; st.runs = (st.runs || 0) + 1; try { save(); } catch (e) {} }
-    run = daily ? A.newRun({stats: stats(), seed: A.dailySeed(daily), daily}) : A.newRun({stats: stats(), seed: (Date.now() % 1e9) | 0, tier: Math.min(pickTier == null ? m.tier : pickTier, m.tier), style: A.unlockedStyles(m).includes(pickStyle) ? pickStyle : 'equilibre', unlocked: A.unlockedRunes(m), gear: gearOf(), mastery: mastOf()}); if (free) run.free = 1; if (!daily && !free) { try { const pk = (+S.inv.gsoin || 0) > 0 ? 'gsoin' : (+S.inv.dsoin || 0) > 0 ? 'dsoin' : ''; if (pk) { S.inv[pk]--; run.potion = pk === 'gsoin' ? 2 : 1; save(); } } catch (e) {} } sage = false; c = A.startFight(run); sel = -1; undo = []; confirmEnd = false; screen = 'combat'; store(); draw(); }
-  function resume() { const x = stored(); if (!x) return begin(); run = x.run; run.runes = (run.runes || []).filter(id => A.RUNES[id]); if (x.c) x.c.runes = (x.c.runes || []).filter(id => A.RUNES[id]); if (run.over) { c = null; screen = 'end'; sel = -1; undo = []; draw(); return; } c = x.c && !x.c.over ? x.c : null; screen = x.screen === 'combat' && c ? 'combat' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; if (screen === 'combat' && !c) c = A.startFight(run); sel = -1; undo = []; forgePick = -1; autoSel(); draw(); }
+    run = daily ? A.newRun({stats: A.dailyStats(daily), seed: A.dailySeed(daily), daily}) : A.newRun({stats: stats(), seed: (Date.now() % 1e9) | 0, tier: Math.min(pickTier == null ? m.tier : pickTier, m.tier), style: A.unlockedStyles(m).includes(pickStyle) ? pickStyle : 'equilibre', unlocked: A.unlockedRunes(m), gear: gearOf(), mastery: mastOf()}); if (free) run.free = 1; if (!daily && !free) { try { const pk = (+S.inv.gsoin || 0) > 0 ? 'gsoin' : (+S.inv.dsoin || 0) > 0 ? 'dsoin' : ''; if (pk) { S.inv[pk]--; run.potion = pk === 'gsoin' ? 2 : 1; save(); } } catch (e) {} } sage = false; c = A.startFight(run); sel = -1; undo = []; confirmEnd = false; screen = 'combat'; store(); draw(); }
+  /* 12.157.0 : nouvelle run alors qu'une autre est gardée : l'ancienne s'arrête là et paie ce qu'elle a gagné, rien n'est perdu */
+  function cashKept() { const x = stored(); if (!x || !(+G().keys > 0)) return; run = x.run; if (!run.over) { run.over = 'lose'; payRun(); const P = run.paid; if (P) try { notice(t(`Run arrêtée : +${P.gold + (P.inf ? P.inf.gold : 0)} Or et ses autres récompenses.`, `Run stopped: +${P.gold + (P.inf ? P.inf.gold : 0)} Gold and its other rewards.`)); } catch (e) {} } try { localStorage.removeItem(KEY); } catch (e) {} run = null; c = null; }
+  function resume(y) { const x = y || stored(); if (!x) return begin(); run = x.run; run.runes = (run.runes || []).filter(id => A.RUNES[id]); if (x.c) x.c.runes = (x.c.runes || []).filter(id => A.RUNES[id]); if (run.over) { c = null; screen = 'end'; sel = -1; undo = []; draw(); return; } c = x.c && !x.c.over ? x.c : null; screen = x.screen === 'combat' && c ? 'combat' : run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; if (screen === 'combat' && !c) c = A.startFight(run); sel = -1; undo = []; forgePick = -1; autoSel(); draw(); }
   function use(k, to) { const out = A.act(c, {type: 'use', k, to}); if (out.error) return; undo.push(c); after(out); }
   function onClick(ev) {
     const b = ev.target.closest('[data-ar]'); if (!b || !el) return;
@@ -362,10 +369,11 @@ const ArenaUI = (() => {
     if (a === 'finfo') { pop = {t: 'foe', n: +b.dataset.n}; draw(); return; }
     if (a === 'close') { close(); return; }
     if (busy) return;
-    if (a === 'start') { sfx('tick'); begin(); }
+    if (a === 'start') { sfx('tick'); const x = stored(); if (x && !x.run.over) { pop = {t: 'newrun'}; draw(); } else begin(); }
+    else if (a === 'startnew') { sfx('tick'); pop = null; cashKept(); begin(); }
     else if (a === 'free' && labOn()) { sfx('tick'); begin(null, true); }
-    else if (a === 'home') { run = null; c = null; screen = 'intro'; news = []; try { localStorage.removeItem(KEY); } catch (e) {} draw(); }
-    else if (a === 'daily') { sfx('tick'); begin(today()); }
+    else if (a === 'home') { try { localStorage.removeItem(SK()); } catch (e) {} run = null; c = null; screen = 'intro'; news = []; draw(); }
+    else if (a === 'daily') { sfx('tick'); if (storedDay()) resume(storedDay()); else begin(today()); }
     else if (a === 'resume') { sfx('tick'); resume(); }
     else if (a === 'endless' && run && run.over === 'win') { run = A.goEndless(run); sfx('buy'); nextScreen(); }
     else if (a === 'rune') { run = A.takeRune(run, +b.dataset.k); sfx('buy'); nextScreen(); }
@@ -495,7 +503,7 @@ const ArenaUI = (() => {
     if (el) close();
     const x = storedRaid(), same = x && x.run.raidId === o.wk + '|' + o.n; mount(); raidCtx = {name: o.name || '', art: o.art || '', onDone: o.onDone || null};
     if (same) { run = x.run; c = x.c && !x.c.over ? x.c : null; }
-    else { run = A.newRun({stats: stats(), seed: o.seed | 0, unlocked: A.unlockedRunes(meta()), gear: gearOf(), mastery: mastOf(), raid: {boss: o.boss, relays: o.relays, broken: o.broken, weak: o.weak}, deck: o.deck}); run.raidId = o.wk + '|' + o.n; c = null; }
+    else { run = A.newRun({stats: stats(), seed: o.seed | 0, unlocked: A.unlockedRunes(meta()), gear: gearOf(true), mastery: mastOf(), raid: {boss: o.boss, relays: o.relays, broken: o.broken, weak: o.weak}, deck: o.deck}); run.raidId = o.wk + '|' + o.n; c = null; }
     screen = !c && run.pending ? (run.pending.type === 'rune' ? 'rune' : 'forge') : 'combat'; if (screen === 'combat' && !c) c = A.startFight(run);
     forgePick = -1; autoSel(); store(); draw(); return true;
   }
