@@ -1,5 +1,13 @@
 # Assistant IA et programmes
 
+## 12.144.0 : une seule porte, le Coach
+- `ai-menu` → `setRoot('coach')` ; « Nouvelle » : `ai-sub` imp + `coach-topic` fresh ; sujet `import` → `aiGuide('transfer')`.
+- Raccourcis `coach-q` (`COACH_Q[k](id)` → `[question, demande]`, bouton `coachQBtn(k, id)`) : `st` (vStretch0), `cd` (vCardio), `rt` (vRoutineDetail), `fd` (menu du jour alimentaire), `stats` (vStats).
+- Persona : `coachPer()` = familier éclos si `GAME() && compOn()` ; `coachNm`, `coachAv` (image dans les bulles), `coachTitle` (titre de la vue), `coachPerTxt()` ajouté devant `coachSys`. Sans jeu : « Coach » neutre.
+- Séance adaptée : `coachAdBtns(r)` dans la ligne Musculation de `vDay` (plus de carte séparée).
+- ETIREMENT : `stAiAdd(body, 1)` (reste dans le Coach). Options techniques de `gemDlg` et du journal : seulement si `!has` ou `o.fail`/`A.fail`.
+- `coachAltEx` : même type de mouvement (`PAT`), puis secondaires, puis image. `coachHeal` retire la note de la zone (`hurtNote`).
+
 ## 12.139.0 : séance adaptée, programme, notifications, technique
 - Toujours une confirmation (règle du propriétaire). Écran Jour (`coachMoreCards` dans `coachFuCards`) : séance du jour adaptée (`coachAdTarget`, `coachAdapt` : `swap` vers `coachAltEx`, `skip`, `light` −10 %, `drop` une série ; `coachAdGo`), forme basse (`formeData().sc < 50` avec données de forme), semaine légère du programme (`coach-dl` → `S.settings.deload`), fin du programme (`coach-pg`).
 - PLAN `programme | nom | semaines | semaines légères` → `S.coachProg {n, a (lundi), w, dl}` ; `progWeek()` ; contexte et bilan du lundi le citent.

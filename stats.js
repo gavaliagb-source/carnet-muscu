@@ -59,7 +59,7 @@ function vStats() { /* 12.17.2 : 4 KPIs (Médailles ouvre la collection) et 4 bl
     ['muscles', 'person', T('Muscles', 'Muscles'), T('Carte thermique, radar et rangs S–E', 'Heat map, radar and S–E ranks')],
     ['compare', 'scale', T('Comparer deux périodes', 'Compare two periods'), T('Force et volume sur 1 à 12 mois', 'Strength and volume over 1 to 12 months')],
     ['rectop', 'trophy', T('Records & Top exercices', 'Records & top exercises'), T('Meilleures performances et favoris', 'Best performances and favorites')]];
-  return (S.history.length ? `<div class="stkpi">${sysStatsCard().replace('data-act="stat-info" data-k="med"', `data-act="go" data-v="medals" role="button" aria-label="${T('Médailles', 'Medals')}"`)}</div>` : '')
+  return (S.history.length >= 3 ? `<div style="margin:0 0 10px">${coachQBtn('stats')}</div>` : '') + (S.history.length ? `<div class="stkpi">${sysStatsCard().replace('data-act="stat-info" data-k="med"', `data-act="go" data-v="medals" role="button" aria-label="${T('Médailles', 'Medals')}"`)}</div>` : '')
     + B.map(([v, i, t, d]) => `<button class="mrow st4" data-act="go" data-v="${v}"><span class="mic">${ic(i, 22)}</span><span style="flex:1;min-width:0"><b>${t}</b><br><span class="muted small">${d}</span></span><span class="st4c">${ic('chevr', 18)}</span></button>`).join('');
 }
 

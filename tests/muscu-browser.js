@@ -56,14 +56,14 @@ async function main() {
           cells: cells.length, cut: cells.filter(c => c.querySelector('span').scrollWidth > c.querySelector('span').clientWidth + 1).length, labels: cells.map(c => c.querySelector('span').textContent),
           rowTop: new Set(cells.map(c => Math.round(c.getBoundingClientRect().top))).size,
           qa: qa.length === 2 && Math.abs(qa[0].top - qa[1].top) < 2, newBtn: !!q('.rt-h [data-act="tr-new"]'), more: !!q('.rt-h [data-act="train-more"]'),
-          oldBtns: ['new-folder', 'ai-menu', 'new-routine'].filter(a => document.querySelector(`#app .rt-h ~ * [data-act="${a}"], #app > [data-act="${a}"], #app .trow`)).length + document.querySelectorAll('#app .trow').length,
+          oldBtns: ['new-folder', 'ai-sub', 'coach-topic', 'new-routine'].filter(a => document.querySelector(`#app .rt-h ~ * [data-act="${a}"], #app > [data-act="${a}"], #app .trow`)).length + document.querySelectorAll('#app .trow').length,
           guild: !!q('.gstrip .qchips'),
           rc: [...document.querySelectorAll('#app .rc2')].map(c => ({n: c.querySelector('.rc2-n').textContent, h: c.querySelector('.rc2-x').getBoundingClientRect().height, lh: parseFloat(getComputedStyle(c.querySelector('.rc2-x')).lineHeight), go: !!c.querySelector('.rc2-go'), m: !!c.querySelector('[data-act="routine-menu"]')})),
           h1: getComputedStyle(document.querySelector('header h1')).fontFamily};
       });
       assert.ok(home.fline && home.oneLine, 'forme du jour sur une ligne');
       assert.ok(home.noCycle && home.sched, '12.93.0 : plus de grosse carte Cycle, petit calendrier dans l’en-tête Routines');
-      { const dy = await page.evaluate(() => { setRoot('day'); render(); const r = document.querySelector('#app .dyrow'); const t = r ? r.textContent : ''; setRoot('train'); render(); return t; });
+      { const dy = await page.evaluate(() => { setRoot('day'); render(); const r = [...document.querySelectorAll('#app .dyrow')].find(x => /Musculation/.test(x.textContent)); const t = r ? r.textContent : ''; setRoot('train'); render(); return t; });
         assert.match(dy, /Musculation\s*(Push|Pull|Jambes) A[\s\S]*Fait/, 'la séance du jour est dans Jour'); }
       assert.ok(home.qa, 'Séance IA et Séance vide côte à côte'); assert.ok(home.newBtn && home.more); assert.equal(home.oldBtns, 0);
       assert.ok(!home.guild, '12.127.0 : la carte Guilde est dans l’onglet Jour, plus dans Muscu');
@@ -74,7 +74,7 @@ async function main() {
       assert.ok(await noHScroll(page));
       /* + Nouvelle et ••• */
       await page.click('#app [data-act="tr-new"]');
-      assert.deepEqual(await page.$$eval('#trnew .mitem', b => b.map(x => x.dataset.act)), ['new-routine', 'new-folder', 'ai-menu']);
+      assert.deepEqual(await page.$$eval('#trnew .mitem', b => b.map(x => x.dataset.act)), ['new-routine', 'new-folder', 'ai-sub', 'coach-topic'], '12.144 : Importer + Créer avec le coach');
       await page.click('#trnew .fsx');
       await page.click('#app [data-act="train-more"]');
       assert.deepEqual(await page.$$eval('#trmore .mitem', b => b.map(x => x.dataset.act)), ['programs', 'deload-menu']);

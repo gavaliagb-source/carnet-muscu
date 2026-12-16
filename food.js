@@ -135,7 +135,7 @@ function fdAdd(d, m, rec) {
   modal(`${shHead(esc(title))}<div class="sbd">
     <div class="row" style="gap:8px"><input id="fdq" type="search" placeholder="${T('Chercher un aliment (ex. pomme, yogourt grec…)', 'Search a food (e.g. apple, greek yogurt…)')}" style="flex:1;margin:0" autocomplete="off"></div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1" data-act="fd-scan">${ic('scan', 15)} ${T('Scanner', 'Scan')}</button><button class="btn sm" style="flex:1" data-act="fd-man">${ic('pencil', 15)} ${T('À la main', 'Manual')}</button>${rec ? '' : `<button class="btn sm" style="flex:1" data-act="fd-quick">${ic('zap', 15)} ${T('Rapide', 'Quick')}</button>`}</div>
-    ${rec ? '' : `<button class="btn sm block" data-act="fd-ai" style="margin-top:8px">${ic('spark', 15)} ${T('Noter avec l’IA (photo, description, étiquette)', 'Log with AI (photo, description, label)')}</button>`}
+    ${rec ? '' : `<button class="btn sm block" data-act="fd-ai" style="margin-top:8px">${ic('spark', 15)} ${T('Noter avec le coach (photo, description, étiquette)', 'Log with the coach (photo, description, label)')}</button>`}
     <div id="fdlist" style="margin-top:10px"></div></div><div class="sft" id="fdbkbar" hidden></div>`, {fs: true, id: 'fdadd'});
   const q = $('#fdq'); if (q) q.addEventListener('input', () => { fdQ = q.value; clearTimeout(fdT); fdDraw(); if (norm(fdQ).length >= 3) fdT = setTimeout(fdOnline, 600); });
   fdDraw();
@@ -168,7 +168,7 @@ function fdDraw() {
     } else if (fdTab === 'm') {
       const ML = fdMeals().slice().sort((a, b) => (b.last || 0) - (a.last || 0)); h += ML.length ? ML.map(fdMealRow).join('') : `<p class="small muted">${T('Enregistre un repas depuis le menu ⋯ d’un repas ou avec la sélection : il s’ajoute ensuite d’un seul toucher.', 'Save a meal from a meal’s ⋯ menu or with selection: it then adds in one tap.')}</p>`;
     } else if (fdTab === 'c') {
-      h += rows(recs) + `<button class="btn block ghost" data-act="fd-rec-new" style="margin-top:8px">${ic('plus', 15)} ${T('Nouvelle recette', 'New recipe')}</button><button class="btn block ghost" data-act="fd-ai" data-k="rec">${ic('spark', 15)} ${T('Importer une recette avec l’IA', 'Import a recipe with AI')}</button>`;
+      h += rows(recs) + `<button class="btn block ghost" data-act="fd-rec-new" style="margin-top:8px">${ic('plus', 15)} ${T('Nouvelle recette', 'New recipe')}</button><button class="btn block ghost" data-act="fd-ai" data-k="rec">${ic('spark', 15)} ${T('Importer une recette avec le coach', 'Import a recipe with the coach')}</button>`;
     } else {
       const my = mine.filter(f => f.man && !f.rec); h += (my.length ? rows(my) : `<p class="small muted">${T('Les aliments que tu crées à la main sont ici.', 'Foods you create manually are here.')}</p>`) + `<button class="btn block ghost" data-act="fd-man" style="margin-top:8px">${ic('plus', 15)} ${T('Créer un aliment', 'Create a food')}</button>`;
     }
@@ -224,7 +224,7 @@ function fdPDraw() {
     ${canFav ? `<div class="row" style="gap:8px;margin:8px 0 0"><button class="btn sm" style="flex:1" data-act="fd-fix">${ic('pencil', 14)} ${T('Modifier les valeurs', 'Edit the values')}</button>${f.est ? `<button class="btn sm" style="flex:1" data-act="fd-fix-scan">${ic('scan', 14)} ${T('Scanner le produit', 'Scan the product')}</button>` : ''}</div>` : ''}
     <label>${T('Quantité', 'Amount')}</label><div class="row" style="gap:8px"><input id="fdpq" inputmode="decimal" value="${DN(fdP.q)}" style="width:110px;margin:0"><select id="fdpu" style="flex:1;margin:0">${fdP.units.map((x, i) => `<option value="${i}" ${i === fdP.ui ? 'selected' : ''}>${esc(x.l)}</option>`).join('')}</select></div>
     ${fdCtx.rec && !fdP.ed ? '' : `<label>${T('Repas', 'Meal')}</label><div class="chips">${FDM().map((n, i) => `<button class="chip${fdP.m === i ? ' on' : ''}" data-act="fd-pm" data-i="${i}">${T(...n)}</button>`).join('')}</div>`}
-    <p class="small muted" style="margin-top:10px">${f.man ? T('Pour 1 portion', 'Per serving') : T('Pour 100 g', 'Per 100 g')} : ${Math.round(f.per.k)} kcal · P ${r1(f.per.p)} · G ${r1(f.per.c)} · L ${r1(f.per.f)}${f.per.fi != null ? ` · ${T('Fibres', 'Fiber')} ${r1(f.per.fi)}` : ''}${f.per.su != null ? ` · ${T('Sucres', 'Sugars')} ${r1(f.per.su)}` : ''}${f.per.na != null ? ` · Na ${f.per.na} mg` : ''}${f.est ? ` · <span style="color:#f97316">${T('macros estimées par l’IA', 'macros estimated by AI')}</span>` : ''}${f.sh ? ` · <span class="muted">${T('fiche créée par un joueur', 'sheet created by a player')}</span>` : /^o:/.test(f.id) ? ` · <span class="muted">Open Food Facts</span>` : ''}</p>
+    <p class="small muted" style="margin-top:10px">${f.man ? T('Pour 1 portion', 'Per serving') : T('Pour 100 g', 'Per 100 g')} : ${Math.round(f.per.k)} kcal · P ${r1(f.per.p)} · G ${r1(f.per.c)} · L ${r1(f.per.f)}${f.per.fi != null ? ` · ${T('Fibres', 'Fiber')} ${r1(f.per.fi)}` : ''}${f.per.su != null ? ` · ${T('Sucres', 'Sugars')} ${r1(f.per.su)}` : ''}${f.per.na != null ? ` · Na ${f.per.na} mg` : ''}${f.est ? ` · <span style="color:#f97316">${T('macros estimées par le coach', 'macros estimated by the coach')}</span>` : ''}${f.sh ? ` · <span class="muted">${T('fiche créée par un joueur', 'sheet created by a player')}</span>` : /^o:/.test(f.id) ? ` · <span class="muted">Open Food Facts</span>` : ''}</p>
     ${f.sh && f.code && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-sh-rep">${T('Signaler une erreur sur cette fiche', 'Report an error on this sheet')}</button>` : ''}
     ${fdO('score') && (f.ns || f.nova) ? `<p class="small" style="margin:6px 0 0">${f.ns ? `Nutri-Score ${fdNsB(f.ns)} ` : ''}${f.nova ? `<span class="muted">${T('Transformation (NOVA)', 'Processing (NOVA)')} : <b>${f.nova}</b>/4</span>` : ''}</p>` : ''}
     ${fdP.ed ? `<button class="btn block ghost" data-act="fd-del" style="margin-top:8px;color:var(--danger,#e5534b)">${T('Retirer de la journée', 'Remove from the day')}</button>` : ''}`;
@@ -305,7 +305,7 @@ function fdManual(make, code, pre, ed) {
     ${ed ? `<p class="small" style="margin:0 0 8px">${T('Corrige les chiffres, ou prends l’étiquette en photo. La correction s’applique partout : dans Mes aliments et toutes les fois où tu l’as noté.', 'Fix the numbers, or take a photo of the label. The fix applies everywhere: in My foods and every time you logged it.')}${edSh ? ' ' + T('La fiche partagée sera signalée pour les autres joueurs.', 'The shared sheet will be reported for other players.') : ''}</p>` : ''}
     ${code && !pre ? `<p class="small" style="margin:0 0 8px"><b>${T('Produit introuvable.', 'Product not found.')}</b> ${T('Prends son étiquette en photo : la fiche se remplit toute seule.', 'Take a photo of its label: the sheet fills itself in.')}</p>` : ''}
     <label style="margin-top:0">${T('Étiquette de valeur nutritive', 'Nutrition facts label')}</label><div class="row" style="gap:8px"><label class="btn${code && !pre ? ' primary' : ''}" style="flex:1;margin:0">${ic('camera', 16)} ${T('Appareil photo', 'Camera')}<input type="file" accept="image/*" capture="environment" data-fdlab="1" hidden></label><label class="btn" style="flex:1;margin:0">${ic('image', 16)} ${T('Photo déjà prise', 'Existing photo')}<input type="file" accept="image/*" data-fdlab="1" hidden></label></div>
-    <p class="small muted" id="fdlabs" style="margin:6px 0 4px">${T('L’IA lit le tableau et remplit la fiche. Vérifie avant d’enregistrer.', 'AI reads the table and fills the sheet. Check before saving.')}</p>
+    <p class="small muted" id="fdlabs" style="margin:6px 0 4px">${T('Le coach lit le tableau et remplit la fiche. Vérifie avant d’enregistrer.', 'The coach reads the table and fills the sheet. Check before saving.')}</p>
     <label>${T('Nom', 'Name')}</label><input id="fdmn" maxlength="60" value="${esc(make || code ? '' : fdQ || '')}">
     <label>${T('Marque (facultatif)', 'Brand (optional)')}</label><input id="fdmb" maxlength="30">
     <label>${T('Pour une portion de', 'For one serving of')}</label><input id="fdmg" maxlength="30" placeholder="${T('ex. 1 bol', 'e.g. 1 bowl')}">
@@ -326,12 +326,12 @@ function fdManFill(o) {
 }
 async function fdLabRead(file) {
   const say = t => { const s = $('#fdlabs'); if (s) s.textContent = t; };
-  if (!gemHas()) { const keep = {make: fdMk, code: fdMan.code}; gemSetup(() => { fdManual(keep.make, keep.code); toast(T('IA activée : reprends la photo de l’étiquette', 'AI is on: take the label photo again')); }); return; }
+  if (!gemHas()) { const keep = {make: fdMk, code: fdMan.code}; gemSetup(() => { fdManual(keep.make, keep.code); toast(T('Coach activé : reprends la photo de l’étiquette', 'The coach is on: take the label photo again')); }); return; }
   say(T('Lecture de l’étiquette…', 'Reading the label…'));
   try { const img = await shrinkImg(file, 1600, .85), o = fdLabParse(await gemAsk(fdLabPrompt(), {imgs: [img]}));
     if (!$('#fdman')) return;
     if (!o) { say(T('Étiquette illisible. Reprends la photo bien droite, nette, avec tout le tableau.', 'Unreadable label. Retake the photo straight, sharp, with the whole table.')); return; }
-    fdManFill(o); say(T('Fiche remplie par l’IA. Vérifie les chiffres avec l’étiquette, puis enregistre.', 'Sheet filled by AI. Check the numbers against the label, then save.')); }
+    fdManFill(o); say(T('Fiche remplie par le coach. Vérifie les chiffres avec l’étiquette, puis enregistre.', 'Sheet filled by the coach. Check the numbers against the label, then save.')); }
   catch (e) { say(e && e.code ? gemMsg(e) : String((e && e.message) || T('Lecture impossible', 'Couldn’t read it')).slice(0, 160)); }
 }
 function fdManOk() {
@@ -577,7 +577,7 @@ function vFood() {
     ${fdWeek(d, fdTarget())}
     ${(() => { if (!fdO('ins')) return ''; const I = fdInsights(); return I.length ? `<div class="card"><b>${T('Constats', 'Insights')}</b><ul class="fjins">${I.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="small muted" style="margin:6px 0 0">${T('D’après tes journées notées des 4 dernières semaines.', 'From your logged days of the last 4 weeks.')}</p></div>` : ''; })()}
     <div class="row fjshort"><button class="btn sm" data-act="go" data-v="foodmine">${ic('book', 15)} ${T('Mes aliments', 'My foods')}</button><button class="btn sm" data-act="fd-make">${ic('pencil', 15)} ${T('Créer', 'Create')}</button><button class="btn sm" data-act="fd-quick" data-d="${d}">${ic('zap', 15)} ${T('Rapide', 'Quick')}</button></div>
-    <div class="row fjshort"><button class="btn sm" data-act="fd-ai" data-d="${d}">${ic('spark', 15)} ${T('Avec l’IA', 'With AI')}</button><button class="btn sm" data-act="go" data-v="foodshop">${ic('package', 15)} ${T('Épicerie', 'Groceries')}</button><button class="btn sm" data-act="fd-optm">${ic('gear', 15)} ${T('Options', 'Options')}</button></div>
+    <div class="row fjshort"><button class="btn sm" data-act="fd-ai" data-d="${d}">${ic('spark', 15)} ${T('Avec le coach', 'With the coach')}</button><button class="btn sm" data-act="go" data-v="foodshop">${ic('package', 15)} ${T('Épicerie', 'Groceries')}</button><button class="btn sm" data-act="fd-optm">${ic('gear', 15)} ${T('Options', 'Options')}</button></div>
     <button class="btn block ghost" data-act="go" data-v="foodh" style="margin-top:6px">${ic('calendar', 16)} ${T('Toutes mes journées', 'All my days')}</button>
     <div style="height:72px"></div>`}`;
 }
@@ -792,7 +792,8 @@ function fdDayMenu(d) {
     ${L.length ? fdMenuBtn('fd-sel-on', 'check', T('Sélectionner des aliments', 'Select foods'), a) + fdMenuBtn('fd-cp-day', 'copy', T('Copier cette journée vers… (planifier)', 'Copy this day to… (plan ahead)'), a) + fdMenuBtn('fd-sv-day', 'bookmark', T('Enregistrer la journée comme repas', 'Save the day as a meal'), a) : ''}
     ${y.length ? fdMenuBtn('fd-copy', 'copy', T('Ajouter la journée d’hier ici', 'Add yesterday’s day here'), a + ' data-m="-1"') : ''}
     ${fdMenuBtn('fd-quick', 'zap', T('Ajout rapide (calories et macros)', 'Quick add (calories and macros)'), a)}
-    ${fdMenuBtn('fd-ai', 'spark', T('Noter avec l’IA (photo, description, étiquette)', 'Log with AI (photo, description, label)'), a)}
+    ${fdMenuBtn('fd-ai', 'spark', T('Noter avec le coach (photo, description, étiquette)', 'Log with the coach (photo, description, label)'), a)}
+    ${L.length ? fdMenuBtn('coach-q', 'bot', T('Que penses-tu de ma journée ? (le coach)', 'What do you think of my day? (the coach)'), a.replace('data-d', 'data-id') + ' data-k="fd"') : ''}
     ${fdMenuBtn('fd-imp', 'image', T('Importer depuis une autre appli (captures)', 'Import from another app (screenshots)'), a)}
     ${fdMenuBtn('go', 'package', T('Liste d’épicerie', 'Grocery list'), 'data-v="foodshop"')}
     <div class="fjsec">${T('Réglages', 'Settings')}</div>
@@ -858,7 +859,7 @@ function vFoodMine() {
   } else if (t === 'm') {
     const L = fdMeals(); h += L.length ? `<div class="card">${L.map(fdMealRow).join('')}</div>` : `<p class="muted small">${T('Enregistre un repas depuis le menu ⋯ d’un repas, ou en sélectionnant des aliments.', 'Save a meal from a meal’s ⋯ menu, or by selecting foods.')}</p>`;
   } else if (t === 'c') {
-    const L = fdRecs(); h += `<button class="btn block primary" data-act="fd-rec-new">${ic('plus', 15)} ${T('Nouvelle recette', 'New recipe')}</button><button class="btn block" data-act="fd-ai" data-k="rec">${ic('spark', 15)} ${T('Importer une recette avec l’IA', 'Import a recipe with AI')}</button>${L.length ? `<div class="card" style="margin-top:10px">${L.map(r => `<button class="fjrow" data-act="fd-rec-open" data-id="${r.id}"><span class="fjn"><b>${esc(r.n)}</b><span class="small muted">${r.it.length} ${T('ingrédient(s)', 'ingredient(s)')} · ${DN(+r.srv || 1)} ${T('portion(s)', 'serving(s)')}</span></span><span class="fjk">${Math.round(fdRecFood(r).per.k)}<small> kcal</small></span></button>`).join('')}</div>` : ''}`;
+    const L = fdRecs(); h += `<button class="btn block primary" data-act="fd-rec-new">${ic('plus', 15)} ${T('Nouvelle recette', 'New recipe')}</button><button class="btn block" data-act="fd-ai" data-k="rec">${ic('spark', 15)} ${T('Importer une recette avec le coach', 'Import a recipe with the coach')}</button>${L.length ? `<div class="card" style="margin-top:10px">${L.map(r => `<button class="fjrow" data-act="fd-rec-open" data-id="${r.id}"><span class="fjn"><b>${esc(r.n)}</b><span class="small muted">${r.it.length} ${T('ingrédient(s)', 'ingredient(s)')} · ${DN(+r.srv || 1)} ${T('portion(s)', 'serving(s)')}</span></span><span class="fjk">${Math.round(fdRecFood(r).per.k)}<small> kcal</small></span></button>`).join('')}</div>` : ''}`;
   } else {
     const M = FDM(); h += `<div class="card">${M.map((x, i) => `<div class="row between" style="padding:8px 0;border-top:${i ? '1px solid var(--line)' : '0'};gap:8px"><b>${esc(T(...x))}</b>${i < 4 ? `<span class="small muted">${T('de base', 'default')}</span>` : `<span class="row" style="gap:6px"><button class="btn sm" data-act="fd-mt-ren" data-i="${i - 4}" aria-label="${T('Renommer', 'Rename')}">${ic('pencil', 14)}</button><button class="btn sm" data-act="fd-mt-del" data-i="${i - 4}" aria-label="${T('Supprimer', 'Delete')}">${ic('trash', 14)}</button></span>`}</div>`).join('')}</div>
       ${M.length < 10 ? `<button class="btn block" data-act="fd-mt-add">${ic('plus', 15)} ${T('Ajouter un type de repas', 'Add a meal type')}</button>` : ''}<p class="small muted">${T('Ex. pré-entraînement, après-entraînement, collation du soir.', 'E.g. pre-workout, post-workout, evening snack.')}</p>`;
@@ -1116,7 +1117,7 @@ function fdAiPrompt(json) {
 }
 function fdAiOpen(k, d, m) {
   fdAI = {k: k || 'meal', d: d || fdCtx.d || fdToday(), m: m == null ? (fdCtx.m ?? fdMealNow()) : m, txt: '', img: '', busy: false};
-  modal(`${shHead(T('Noter avec l’IA', 'Log with AI'))}<div class="sbd" id="fdaib"></div>`, {fs: true, id: 'fdai'});
+  modal(`${shHead(T('Noter avec le coach', 'Log with the coach'))}<div class="sbd" id="fdaib"></div>`, {fs: true, id: 'fdai'});
   fdAiDraw();
 }
 function fdAiDraw() {
@@ -1124,22 +1125,22 @@ function fdAiDraw() {
   if (fdAI.q) { const q = fdAI.q, a = fdAI.rows[q.i] || {};
     b.innerHTML = `${fdAI.img ? `<img src="${fdAI.img}" alt="" class="fjaiim">` : ''}<div class="card" style="margin-top:10px"><b>${esc(q.t)}</b><p class="small muted" style="margin:4px 0 10px">${T(`Ça change beaucoup les calories de « ${esc(a.nom || '')} ».`, `This changes the calories of “${esc(a.nom || '')}” a lot.`)}</p>
       ${q.ch.map((c, i) => `<button class="btn block" data-act="fd-ai-q" data-i="${i}" style="margin-top:6px">${esc(c.l)}</button>`).join('')}
-      <button class="btn block ghost" data-act="fd-ai-q" data-i="-1" style="margin-top:6px">${T('Garder l’estimation de l’IA', 'Keep the AI’s estimate')}</button></div>`; return; }
+      <button class="btn block ghost" data-act="fd-ai-q" data-i="-1" style="margin-top:6px">${T('Garder l’estimation du coach', 'Keep the coach’s estimate')}</button></div>`; return; }
   b.innerHTML = `<div class="chips fjtabs">${[['meal', T('Repas', 'Meal')], ['label', T('Étiquette', 'Label')], ['rec', T('Recette', 'Recipe')]].map(([x, l]) => `<button class="chip${k === x ? ' on' : ''}" data-act="fd-ai-k" data-k="${x}">${l}</button>`).join('')}</div>
     <p class="small muted" style="margin:4px 0 8px">${k === 'label' ? T('Prends en photo le tableau de valeurs nutritives du produit.', 'Take a photo of the product’s nutrition facts table.') : k === 'rec' ? T('Colle le texte de la recette (le plus fiable), son lien, ou prends-la en photo.', 'Paste the recipe’s text (most reliable), its link, or take a photo of it.') : T('Prends ton assiette en photo, ou décris ce que tu as mangé. Les deux ensemble, c’est encore mieux.', 'Take a photo of your plate, or describe what you ate. Both together is even better.')}</p>
     ${k === 'label' ? '' : `<textarea id="fdaitx" rows="2" maxlength="1500" placeholder="${k === 'rec' ? T('La recette ou son lien', 'The recipe or its link') : T('ex. 2 œufs, 2 rôties au beurre et un café au lait', 'e.g. 2 eggs, 2 buttered toasts and a latte')}">${esc(fdAI.txt)}</textarea>`}
     <label class="btn block">${ic('camera', 16)} ${fdAI.img ? T('Photo jointe · la changer', 'Photo attached · change it') : T('Prendre ou choisir une photo', 'Take or choose a photo')}<input type="file" accept="image/*" data-fdaiimg="1" hidden></label>
     ${fdAI.img ? `<img src="${fdAI.img}" alt="" class="fjaiim">` : ''}
-    <button class="btn primary block" data-act="${has ? 'fd-ai-go' : 'fd-ai-on'}" style="margin-top:10px" ${fdAI.busy ? 'disabled' : ''}>${ic('spark', 16)} ${fdAI.busy ? T('Gemini regarde…', 'Gemini is looking…') : has ? T('Analyser avec Gemini', 'Analyze with Gemini') : T('Activer l’IA dans Runelift (gratuit)', 'Turn on AI in Runelift (free)')}</button>
+    <button class="btn primary block" data-act="${has ? 'fd-ai-go' : 'fd-ai-on'}" style="margin-top:10px" ${fdAI.busy ? 'disabled' : ''}>${ic('spark', 16)} ${fdAI.busy ? T(`${coachNm()} regarde…`, `${coachNm()} is looking…`) : has ? T(`Demander ${coachPer() ? 'à ' + coachNm() : 'au coach'}`, `Ask ${coachPer() ? coachNm() : 'the coach'}`) : T('Activer le coach (gratuit)', 'Turn on the coach (free)')}</button>
     <p id="fdaist" class="small" style="margin:8px 0 0;min-height:18px"></p>
     <p class="small muted">${T('Ce sont des estimations : vérifie les chiffres qui te semblent bizarres.', 'These are estimates: check any number that looks off.')}</p>
-    <details id="fdaialt" class="fjalt"${open ? ' open' : ''}><summary>${T('Utiliser une autre IA (copier-coller)', 'Use another AI (copy-paste)')}</summary>
+    ${!has || open || an0 || fdAI.fail ? `<details id="fdaialt" class="fjalt"${open ? ' open' : ''}><summary>${T('Utiliser une autre IA (copier-coller)', 'Use another AI (copy-paste)')}</summary>
       <p class="small muted" style="margin:8px 0">${T('1. Copie la demande. 2. Colle-la dans ton IA, avec ta photo s’il y en a une. 3. Colle sa réponse ici.', '1. Copy the request. 2. Paste it into your AI, with your photo if any. 3. Paste its answer here.')}</p>
       <button class="btn block" data-act="fd-ai-copy">${ic('copy', 15)} ${T('Copier la demande', 'Copy the request')}</button>
       <label style="margin-top:10px">${T('Réponse de ton IA', 'Your AI’s answer')}</label><textarea id="fdaian" rows="5" placeholder="${T('Colle la réponse ici', 'Paste the answer here')}">${esc(an0)}</textarea>
       <div id="fdaipv" class="small muted"></div>
       <button class="btn primary block" data-act="fd-ai-ok" style="margin-top:8px">${T('Ajouter', 'Add')}</button></details>
-    ${has ? `<button class="btn sm block ghost" data-act="gem-key" style="margin-top:6px">${T('Ma clé Gemini', 'My Gemini key')}</button>` : ''}`;
+    ${has ? `<button class="btn sm block ghost" data-act="gem-key" style="margin-top:6px">${T('Ma clé Gemini', 'My Gemini key')}</button>` : ''}` : ''}`; /* 12.144.0 : options techniques seulement si le coach échoue */
   try { iconize(b); } catch (e) {}
   const tx = $('#fdaitx'); if (tx) tx.addEventListener('input', () => { fdAI.txt = tx.value; });
   const an = $('#fdaian'); if (an) an.addEventListener('input', () => { const pv = $('#fdaipv'), r = fdAiParse(an.value, fdAI.k); if (pv) pv.textContent = r.rows.length ? T(`${r.rows.length} ligne(s) lue(s) · ${Math.round(r.rows.reduce((a, x) => a + x.k, 0))} kcal`, `${r.rows.length} line(s) read · ${Math.round(r.rows.reduce((a, x) => a + x.k, 0))} kcal`) : an.value.trim() ? T('Aucune ligne lisible pour l’instant.', 'No readable line yet.') : ''; });
@@ -1176,9 +1177,9 @@ async function fdAiGo() {
   try { const raw = await gemAsk(fdAiPrompt(!lnk), {imgs: A.img ? [A.img] : [], web: lnk, needWeb: lnk, url: lnk, ...(lnk ? {} : {schema: fdAiSchema(A.k)})}); if (fdAI !== A) return; A.busy = false;
     const J = fdAiJson(raw, A.k), t = J.lines;
     if (J.q && fdAiParse(t, A.k).rows.length) { A.q = J.q; A.rows = J.rows; fdAiDraw(); return; }
-    if (!fdAiParse(t, A.k).rows.length) { fdAiDraw(); say(T('Gemini n’a pas reconnu d’aliment. Essaie une photo plus nette ou ajoute une description.', 'Gemini didn’t recognize any food. Try a sharper photo or add a description.')); return; }
+    if (!fdAiParse(t, A.k).rows.length) { A.fail = 1; fdAiDraw(); say(T('Le coach n’a reconnu aucun aliment. Essaie une photo plus nette ou ajoute une description.', 'The coach didn’t recognize any food. Try a sharper photo or add a description.')); return; }
     fdAiOk(t); }
-  catch (e) { if (fdAI !== A) return; A.busy = false; fdAiDraw(); if (lnk && e && e.code === 'noweb') { say(gemMsg({code: 'nolink'}) + ' ' + T('Ou ouvre « Utiliser une autre IA » plus bas : l’application Gemini, elle, sait ouvrir les liens.', 'Or open “Use another AI” below: the Gemini app can open links.')); const d = $('#fdaialt'); if (d) d.open = true; return; } say(gemMsg(e) + ' ' + T('Tu peux aussi utiliser une autre IA, plus bas.', 'You can also use another AI, below.')); if (e.code === 'badkey') gemSetup(() => fdAiDraw()); }
+  catch (e) { if (fdAI !== A) return; A.busy = false; A.fail = 1; fdAiDraw(); if (lnk && e && e.code === 'noweb') { say(gemMsg({code: 'nolink'}) + ' ' + T('Ou ouvre « Utiliser une autre IA » plus bas : l’application Gemini, elle, sait ouvrir les liens.', 'Or open “Use another AI” below: the Gemini app can open links.')); const d = $('#fdaialt'); if (d) d.open = true; return; } say(gemMsg(e) + ' ' + T('Tu peux aussi utiliser une autre IA, plus bas.', 'You can also use another AI, below.')); if (e.code === 'badkey') gemSetup(() => fdAiDraw()); }
 }
 /* Lit les lignes « a | b | c… » (tolère les tableaux markdown, les puces et les titres) */
 function fdAiParse(txt, kind) {

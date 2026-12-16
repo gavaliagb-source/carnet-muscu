@@ -122,6 +122,9 @@ async function main() {
     await page.evaluate(() => { setRoot('stretch'); render(); });
     await page.locator('#app .sh-new[data-act="st-newmenu"]').click();
     await page.locator('.modal [data-act="stn-pick"][data-a="vid-import"]').click();
+    await page.waitForSelector('#gemdlg #gemdb button');
+    assert.equal(await page.locator('[data-act="gem-alt"]').count(), 0, '12.144 : le secours est caché tant que le coach marche');
+    await page.evaluate(() => { gemD.fail = 1; gemDlgDraw(); }); /* après un échec, le copier-coller apparaît */
     await page.locator('[data-act="gem-alt"]').click(); /* 12.114 : Gemini en direct d'abord, le copier-coller est le secours */
     await page.locator('#vidimp [data-act="vid-copy"]').click();
     const prompt = await page.evaluate(() => window.__clip);
@@ -155,9 +158,9 @@ async function main() {
     /* 5. Import de musculation depuis l'Assistant IA, bouton Coller, lien dans la routine et pendant la séance. */
     await page.evaluate(w => { window.__clipIn = w; setRoot('train'); render(); }, WORKOUT);
     await page.locator('#app [data-act="tr-new"]').click();
-    await page.locator('#trnew [data-act="ai-menu"]').click();
-    await page.locator('#aimenu [data-act="ai-sub"][data-k="imp"]').click();
+    await page.locator('#trnew [data-act="ai-sub"][data-k="imp"]').click();
     await page.locator('[data-act="vid-import"][data-k="workout"]').click();
+    await page.waitForSelector('#gemdlg #gemdb button'); await page.evaluate(() => { gemD.fail = 1; gemDlgDraw(); });
     await page.locator('[data-act="gem-alt"]').click(); /* 12.114 : Gemini en direct d'abord, le copier-coller est le secours */
     await page.locator('#vidimp [data-act="vid-clip"]').click();
     await page.locator('#vidpv .vidrow').first().waitFor();
@@ -183,6 +186,7 @@ async function main() {
     assert.match(await page.locator('#app #stfree').textContent(), /Free stretch.*Hold.*Transition.*Rounds/s);
     await page.locator('#app .sh-new[data-act="st-newmenu"]').click();
     await page.locator('.modal [data-act="stn-pick"][data-a="vid-import"]').click();
+    await page.waitForSelector('#gemdlg #gemdb button'); await page.evaluate(() => { gemD.fail = 1; gemDlgDraw(); });
     await page.locator('[data-act="gem-alt"]').click(); /* 12.114 : Gemini en direct d'abord, le copier-coller est le secours */
     assert.match(await page.locator('#vidimp h2').textContent(), /Import from a video/);
     await page.locator('#vidimp [data-act="vid-copy"]').click();

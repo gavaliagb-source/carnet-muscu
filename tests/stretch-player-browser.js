@@ -200,8 +200,8 @@ async function main() {
         S.stretches = [{id: 's1', n: ['Routine Quotidienne — Rééducation Lombaires & Mobilité', 'x'], items: Array.from({length: 5}, (_, i) => ({n: ['É' + i, 'x'], k: 'hold', sec: 60, sets: 2}))}];
         setRoot('stretch'); render();
       });
-      const order = await p4.evaluate(() => [...document.querySelector('.sthome').children].map(e => e.id === 'stfree' ? 'libre' : e.classList.contains('sh-week') ? 'semaine' : e.classList.contains('sh-hero') ? 'vedette' : e.classList.contains('sh-list') ? 'liste' : e.classList.contains('sh-rail') ? 'carrousel' : e.classList.contains('sh-h') ? e.querySelector('h3').textContent : e.className));
-      assert.deepEqual(order.slice(0, 7), ['semaine', 'vedette', 'libre', 'Mes routines', 'liste', 'Routines prêtes', 'carrousel'], `${w} px : ordre`);
+      const order = await p4.evaluate(() => [...document.querySelector('.sthome').children].map(e => e.id === 'stfree' ? 'libre' : e.classList.contains('sh-week') ? 'semaine' : e.classList.contains('sh-hero') ? 'vedette' : e.classList.contains('sh-list') ? 'liste' : e.classList.contains('sh-rail') ? 'carrousel' : e.classList.contains('sh-h') ? e.querySelector('h3').textContent : e.querySelector('[data-act="coach-q"]') ? 'coach' : e.className));
+      assert.deepEqual(order.slice(0, 8).filter(x => x !== 'coach'), ['semaine', 'vedette', 'libre', 'Mes routines', 'liste', 'Routines prêtes', 'carrousel'], `${w} px : ordre`);
       const wk = await p4.evaluate(() => { const r = document.querySelector('.sh-wl .sh-sub'); return {txt: r.textContent, lines: Math.round(r.getBoundingClientRect().height / parseFloat(getComputedStyle(r).lineHeight))}; });
       assert.match(wk.txt, /1 séance · 40\u00a0min/); assert.equal(wk.lines, 1, '« min » jamais sur une 2e ligne');
       assert.equal(await p4.locator('.sh-days span').count(), 7);

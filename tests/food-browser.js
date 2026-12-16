@@ -314,7 +314,7 @@ async function main() {
       await page.evaluate(() => { closeAll(); localStorage.removeItem('rl-coach'); coachS = coachNew(); });
       await tap(page, 'nav [data-tab="coach"]');
       assert.equal(await page.evaluate(() => stack.length === 1 && stack[0].v), 'coach', 'onglet Coach en bas');
-      assert.equal(await page.locator('[data-act="coach-topic"]').count(), 8, 'questions proposées en clair');
+      assert.equal(await page.locator('[data-act="coach-topic"]').count(), 9, 'questions proposées en clair');
       await tap(page, '[data-act="coach-topic"][data-k="fresh"]');
       assert.match(await page.locator('.cbu').first().textContent(), /programme|program/i);
       assert.equal(gem.calls.length, 0, 'la question de précision est posée sans appel');
@@ -381,8 +381,9 @@ async function main() {
       assert.match(gem.calls.slice(-1)[0].u, /streamGenerateContent\?alt=sse/, '12.135 : réponse en flux');
       assert.equal(gem.calls.slice(-1)[0].body.tools[0].functionDeclarations[1].parameters.type, 'OBJECT', 'schéma en majuscules pour l’API REST');
       assert.match(gem.calls.slice(-1)[0].body.systemInstruction.parts[0].text, /ne peux pas chercher sur le web/, 'le coach sait qu’il n’a pas le web');
-      await tap(page, '[data-act="coach-do"]'); await page.waitForSelector('#staita');
-      assert.match(await page.locator('#staipv').textContent(), /Bas du dos/);
+      await tap(page, '[data-act="coach-do"]');
+      assert.ok(await page.evaluate(() => (S.stretches || []).some(r => r.n[0] === 'Bas du dos')), '12.144 : routine d’étirement ajoutée depuis le Coach');
+      assert.equal(await page.evaluate(() => cur().v), 'coach', '12.144 : on reste dans le Coach');
       await page.evaluate(() => closeAll());
       gem.reply = 'Je lis ton étiquette.\n<<<ALIMENT\nBarre tendre | Val Nature | 1 barre | 35 | g | 140 | 3 | 22 | 5 | 2 | 8 | 95 | 1 | 0 | 80 | 20 | 1\n>>>';
       await page.fill('#coachtx', 'crée cet aliment'); await tap(page, '[data-act="coach-send"]');
@@ -514,8 +515,10 @@ async function main() {
       assert.deepEqual(adp.map(x => x[0]), ['Barbell Bench Press', 'Dumbbell Lateral Raise', 'Push-Up'], 'barre absente + épaule : chaque exercice concerné');
       assert.equal(adp[0][1], 'swap', 'une variante avec haltères ou au poids du corps');
       await page.evaluate(() => { setRoot('train'); go('day'); render(); });
-      await page.waitForSelector('[data-act="coach-ad"][data-v="1"]'); assert.match(await page.locator('#app').textContent(), /adaptée pour toi/);
+      await page.waitForSelector('[data-act="coach-ad"][data-v="1"]'); assert.match(await page.locator('#app').textContent(), /Le coach suggère 3 changements/, '12.144 : dans la carte Musculation');
+      assert.equal(await page.locator('.dyrow [data-act="coach-ad"]').count(), 2, '12.144 : Démarrer adaptée + Normale dans la même carte');
       const altName = await page.evaluate(() => coachAdapt(S.routines[0])[0].to);
+      assert.match(altName, /press|push.?up/i, '12.144 : une poussée remplace une poussée (' + altName + ')');
       await page.evaluate(() => document.querySelector('[data-act="coach-ad"][data-v="1"]').click());
       assert.deepEqual(await page.evaluate(() => [S.active.exercises[0].name !== 'Barbell Bench Press', /Remplace « Barbell Bench Press »/.test(S.active.exercises[0].note), S.routines[0].exercises[0].name]), [true, true, 'Barbell Bench Press'], 'routine intacte');
       assert.equal(await page.evaluate(() => S.active.exercises[0].name), altName);
@@ -659,7 +662,10 @@ async function main() {
       assert.equal(await page.evaluate(() => gemAsk('Bonjour', {sys: 'S', hist: [{role: 'user', text: 'a'}, {role: 'model', text: 'b'}], imgs: ['data:image/png;base64,AAAA'], web: true})), 'Réponse partagée');
       assert.deepEqual(await page.evaluate(() => { const c = __sh.calls[0]; return [c.model, c.contents.length, c.contents[2].parts[0].inlineData.mimeType, c.contents[2].parts[1].text, c.cfg.systemInstruction.parts[0].text, !!c.cfg.tools, gemShLeft()]; }), ['gemini-3.5-flash-lite', 3, 'image/png', 'Bonjour', 'S', true, 14]);
       gem.calls.length = 0; await page.evaluate(() => { coachS = coachNew(); setRoot('coach'); render(); });
-      assert.match(await page.locator('#coachsc [data-act="gem-key"]').textContent(), /14\/15/);
+      assert.equal(await page.locator('#coachsc [data-act="gem-key"]').count(), 0, '12.144 : compteur caché tant qu’il reste plus de 5 demandes');
+      await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('rl-gemsh') || '{}'); o.n = GEM_SH_MAX - 3; localStorage.setItem('rl-gemsh', JSON.stringify(o)); render(); });
+      assert.match(await page.locator('#coachsc [data-act="gem-key"]').textContent(), /3 demandes/, '12.144 : compteur montré à 5 ou moins');
+      await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('rl-gemsh') || '{}'); o.n = 1; localStorage.setItem('rl-gemsh', JSON.stringify(o)); render(); });
       await page.fill('#coachtx', 'Salut'); await tap(page, '[data-act="coach-send"]');
       await page.waitForFunction(() => coachS.msgs.length === 2 && coachS.msgs[1].t === 'Réponse partagée');
       assert.equal(gem.calls.length, 0, 'aucun appel avec une clé perso');
@@ -696,7 +702,18 @@ async function main() {
       await page.waitForFunction(() => !document.getElementById('gemdlg') && S.stretches[0].items[0].en === 'Cat Cow');
       assert.deepEqual(await page.evaluate(() => S.stretches[0].items.map(it => it.en)), ['Cat Cow', 'Child Pose']);
       await page.evaluate(() => { closeAll(); coachS = coachNew(); setRoot('coach'); render(); });
-      await tap(page, '[data-act="coach-topic"][data-k="stretch"]'); await page.waitForSelector('#gemdlg [data-act="gem-ext-paste"]');
+      await tap(page, '[data-act="coach-topic"][data-k="stretch"]'); await page.waitForFunction(() => coachS.msgs.length >= 1);
+      assert.equal(await page.locator('#gemdlg').count(), 0, '12.144 : le sujet Étirements est répondu dans le Coach');
+      /* 12.144 : une seule porte, raccourcis, coach = familier, guéri efface la note, options techniques cachées */
+      await page.evaluate(() => { closeAll(); setRoot('train'); render(); const b = document.createElement('button'); b.dataset.act = 'ai-menu'; document.getElementById('app').appendChild(b); b.click(); });
+      assert.equal(await page.evaluate(() => cur().v), 'coach', 'Assistant IA → Coach');
+      await page.evaluate(() => { closeAll(); coachS = coachNew(); S.stretches = S.stretches.length ? S.stretches : [{id: 'sq', n: ['Dos', 'Back'], items: [{n: ['Chat', 'Cat']}]}]; setRoot('stretch'); render(); });
+      await tap(page, '[data-act="coach-q"][data-k="st"]'); await page.waitForFunction(() => coachS.msgs.length >= 1 && cur().v === 'coach');
+      assert.match(await page.evaluate(() => coachS.msgs[0].t), /étirements sont-ils bons/, 'raccourci : la question arrive dans le Coach');
+      assert.equal(await page.evaluate(() => { S.settings.hurt = {shoulder: 2}; S.settings.hurtNote = 'Épaules : mal au développé ; Genoux : craque'; coachHeal('shoulder'); return S.settings.hurtNote; }), 'Genoux : craque', 'guéri : la note de la zone part');
+      assert.deepEqual(await page.evaluate(() => { const m = S.settings.mode; const g = GAME(); return [coachTitle(), /Tu es /.test(coachPerTxt()) === !!coachPer(), g || !coachPer()]; }).then(x => [typeof x[0], x[1], x[2]]), ['string', true, true]);
+      await page.evaluate(() => { closeAll(); gemDlg({title: 'Test', prompt: 'x', onAnswer: () => {}}); });
+      assert.equal(await page.locator('#gemdlg [data-act="gem-alt"]').count(), 0, 'autre IA cachée tant que le coach marche');
       await page.evaluate(() => { closeAll(); setRoot('food'); render(); });
       gem.status = 200; await page.evaluate(() => closeAll());
       /* 12.142 : matériel pour les étirements (tapis seulement) : choisi dans la demande, respecté partout ; « Adapter à mon matériel » sur confirmation */
