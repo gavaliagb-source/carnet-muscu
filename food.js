@@ -278,7 +278,7 @@ function fdPDraw() {
     <label>${T('Quantité', 'Amount')}</label><div class="fjqt"><button data-fdstep="-1" aria-label="${T('Moins', 'Less')}">${ic('minus', 18)}</button><input id="fdpq" inputmode="decimal" value="${DN(fdP.q)}" aria-label="${T('Quantité', 'Amount')}"><button data-fdstep="1" aria-label="${T('Plus', 'More')}">${ic('plus', 18)}</button><select id="fdpu" aria-label="${T('Unité', 'Unit')}">${fdP.units.map((x, i) => `<option value="${i}" ${i === fdP.ui ? 'selected' : ''}>${esc(x.l)}</option>`).join('')}</select></div>
     <div class="chips fjqs">${qs.map(x => `<button class="chip${+fdP.q === x ? ' on' : ''}" data-fdqs="${x}">${x === .5 ? '½' : x === 1.5 ? '1 ½' : x}${u.g === 1 ? ' ' + esc(u.l) : ''}</button>`).join('')}</div>
     ${fdCtx.rec && !fdP.ed ? '' : `<label>${T('Repas', 'Meal')}</label><div class="chips">${FDM().map((n, i) => `<button class="chip${fdP.m === i ? ' on' : ''}" data-act="fd-pm" data-i="${i}">${T(...n)}</button>`).join('')}</div>`}
-    <p class="small muted" style="margin-top:10px">${f.man ? T('Pour 1 portion', 'Per serving') : T('Pour 100 g', 'Per 100 g')} : ${Math.round(f.per.k)} kcal · P ${DN(r1(f.per.p))} · ${T('G', 'C')} ${DN(r1(f.per.c))} · ${T('L', 'F')} ${DN(r1(f.per.f))}${f.per.fi != null ? ` · ${T('Fibres', 'Fiber')} ${DN(r1(f.per.fi))}` : ''}${f.per.su != null ? ` · ${T('Sucres', 'Sugars')} ${DN(r1(f.per.su))}` : ''}${f.per.na != null ? ` · Na ${f.per.na} mg` : ''}${f.est ? ` · <span style="color:#f97316">${T('macros estimées par le coach', 'macros estimated by the coach')}</span>` : ''}${f.sh ? ` · <span class="muted">${T('fiche créée par un joueur', 'sheet created by a player')}</span>` : /^o:/.test(f.id) ? ` · <span class="muted">Open Food Facts</span>` : ''}</p>
+    <p class="small muted" style="margin-top:10px">${f.man ? T('Pour 1 portion', 'Per serving') : T('Pour 100 g', 'Per 100 g')} : ${Math.round(f.per.k)} kcal · P ${DN(r1(f.per.p))} · ${T('G', 'C')} ${DN(r1(f.per.c))} · ${T('L', 'F')} ${DN(r1(f.per.f))}${f.per.fi != null ? ` · ${T('Fibres', 'Fiber')} ${DN(r1(f.per.fi))}` : ''}${f.per.su != null ? ` · ${T('Sucres', 'Sugars')} ${DN(r1(f.per.su))}` : ''}${f.per.na != null ? ` · Na ${f.per.na} mg` : ''}${f.est ? ` · <span style="color:#f97316">${T('macros estimées par le coach', 'macros estimated by the coach')}</span>` : f.site ? ` · <span style="color:#22c55e">${T(`selon ${esc(f.site)}`, `from ${esc(f.site)}`)}</span>` : ''}${f.sh ? ` · <span class="muted">${T('fiche créée par un joueur', 'sheet created by a player')}</span>` : /^o:/.test(f.id) ? ` · <span class="muted">Open Food Facts</span>` : ''}</p>
     ${canFav ? `<div class="row" style="gap:8px;margin:10px 0 0"><button class="btn sm" style="flex:1" data-act="fd-fix">${ic('pencil', 14)} ${T('Corriger les valeurs', 'Edit the values')}</button>${f.est ? `<button class="btn sm" style="flex:1" data-act="fd-fix-scan">${ic('scan', 14)} ${T('Scanner le produit', 'Scan the product')}</button>` : ''}</div>` : ''}
     ${f.sh && f.code && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-sh-rep">${T('Signaler une erreur sur cette fiche', 'Report an error on this sheet')}</button>` : ''}
     ${fdO('score') && (f.ns || f.nova) ? `<p class="small" style="margin:6px 0 0">${f.ns ? `Nutri-Score ${fdNsB(f.ns)} ` : ''}${f.nova ? `<span class="muted">${T('Transformation (NOVA)', 'Processing (NOVA)')} : <b>${f.nova}</b>/4</span>` : ''}</p>` : ''}
@@ -300,7 +300,8 @@ function fdRemember(f, m, lq) {
   if (!f || !f.id || f.id === 'q' || f.rec) return;
   const L = FD().mine, i = L.findIndex(x => x.id === f.id), old = i >= 0 ? L[i] : {}, mc = {...(old.mc || {})};
   if (m != null) mc[m] = (mc[m] || 0) + 1;
-  const o = {...old, id: f.id, n: f.n, b: f.b || '', code: f.code || '', ...(f.man ? {man: 1} : {}), ...(f.gen ? {gen: 1} : {}), ...(f.sh ? {sh: 1} : {}), ...(f.est ? {est: 1} : {}), ...(f.u ? {u: f.u} : {}), ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nova: f.nova} : {}), per: f.per, srv: (f.srv || []).slice(0, 3), last: Date.now(), ...(m != null ? {mc} : {}), ...(lq ? {lq} : {})};
+  const o = {...old, id: f.id, n: f.n, b: f.b || '', code: f.code || '', ...(f.man ? {man: 1} : {}), ...(f.gen ? {gen: 1} : {}), ...(f.sh ? {sh: 1} : {}), ...(f.est ? {est: 1} : {}), ...(f.site ? {site: f.site} : {}), ...(f.u ? {u: f.u} : {}), ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nova: f.nova} : {}), per: f.per, srv: (f.srv || []).slice(0, 3), last: Date.now(), ...(m != null ? {mc} : {}), ...(lq ? {lq} : {})};
+  if (f.site) delete o.est; else if (f.est) delete o.site; /* 12.153.0 : source officielle ou estimation, jamais les deux */
   if (i >= 0) L[i] = o; else L.unshift(o);
   if (L.length > 300) { const keep = L.filter(x => x.fav), rest = L.filter(x => !x.fav).sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, Math.max(0, 300 - keep.length)); FD().mine = [...keep, ...rest]; }
 }
@@ -351,7 +352,7 @@ async function fdFixScan(f) { if (!f || !f.id) return; if (!fdMine(f.id)) { fdRe
 function fdFixApply(id, nf, lab, shr) {
   const old = fdMine(id); if (!old) return 0; const wasSh = !!old.sh || /^s:/.test(id), wasOff = /^o:/.test(id), conv = old.man && !nf.man ? nf.srv[0] : null;
   old.n = nf.n; if (nf.b) old.b = nf.b; else delete old.b; old.per = nf.per; old.srv = nf.srv; if (nf.man) old.man = 1; else delete old.man; if (nf.u) old.u = nf.u; else delete old.u; if (nf.code) old.code = nf.code;
-  delete old.est; delete old.sh; delete old.alt;
+  delete old.est; delete old.site; delete old.sh; delete old.alt;
   const fix = e => { if (!e || e.ref !== id) return 0; e.n = old.n; if (old.b) e.b = old.b; else delete e.b; e.per = old.per; if (conv && e.ug === 100) { e.ug = conv.g; e.ul = conv.l; } return 1; };
   let n = 0; const days = [];
   Object.keys(FD().log).forEach(d => { let c = 0; (FD().log[d] || []).forEach(e => { c += fix(e); }); if (c) { n += c; days.push(d); } });
@@ -461,7 +462,7 @@ function fdFoodEdit(id) {
 function fdFoodEditOk() {
   const f = fdMine(fdFE); if (!f) return; const g = id => (($('#' + id) || {}).value || '').trim(), v = id => { const x = parseFloat(g(id).replace(',', '.')); return x >= 0 ? r1(x) : null; };
   const n = g('fden').slice(0, 60), k = v('fdek'); if (!n || k == null || !g('fdek')) { toast(T('Écris au moins le nom et les calories', 'Enter at least the name and calories')); return; }
-  f.n = n; f.b = g('fdeb').slice(0, 30); delete f.est; const per = {k, p: v('fdep') || 0, c: v('fdec') || 0, f: v('fdef') || 0}; [['fdefi', 'fi'], ['fdesu', 'su'], ['fdena', 'na']].forEach(([id, x]) => { const y = v(id); if (y != null && g(id)) per[x] = y; }); f.per = per;
+  f.n = n; f.b = g('fdeb').slice(0, 30); delete f.est; delete f.site; const per = {k, p: v('fdep') || 0, c: v('fdec') || 0, f: v('fdef') || 0}; [['fdefi', 'fi'], ['fdesu', 'su'], ['fdena', 'na']].forEach(([id, x]) => { const y = v(id); if (y != null && g(id)) per[x] = y; }); f.per = per;
   save(); closeAll(); render(); toast(T('Aliment modifié', 'Food updated'));
 }
 /* ---------- Scanner : caméra (BarcodeDetector, sinon ZXing pour iPhone et les navigateurs sans détecteur), photo du code, ou code tapé ---------- */
@@ -1353,6 +1354,9 @@ function fdAiPick(i) {
   if (c && c.f !== 1) { const a = rows[A.q.i]; ['kcal', 'proteines', 'glucides', 'lipides', 'fibres', 'sucres', 'sodium_mg'].forEach(x => { if (a[x] != null && !isNaN(+a[x])) a[x] = +a[x] * c.f; }); a.quantite = c.l; }
   A.q = null; fdAiOk(rows.map(fdAiRowL).join('\n'));
 }
+/* 12.153.0 : un restaurant ou une marque nommé : le coach cherche d'abord la fiche officielle sur le web (format précis), et dit d'où viennent les chiffres */
+const FD_BRAND = /\b(mc ?do|mcdonald|tim ?hortons?|\btim\b|a ?& ?w|a and w|subway|st-?hubert|burger king|\bbk\b|wendy|kfc|poulet frit kentucky|harvey|dairy queen|\bdq\b|starbucks|pizza ?pizza|pizza hut|domino|mikes?\b|cora\b|ben ?& ?florentine|valentine|lafleur|belle province|taco bell|popeyes|five guys|second cup|costco|pita pit|thai express|sushi shop|b[âa]ton rouge|scores|mary brown|chipotle|la cage|boston pizza|east side|quiznos|freshii|panera|chick-?fil|krispy|dunkin|coffee crisp|kraft|pc\b|le choix du pr[ée]sident|sans nom|no name|kirkland|danone|oikos|liberté|quest|kellogg|nestl[ée]|lay'?s|doritos|ruffles|coca|pepsi|red bull|monster|gatorade|marque)/i;
+const fdSite = s => { const m = String(s || '').toLowerCase().match(/([a-z0-9-]+\.)+[a-z]{2,}/); return m ? m[0].replace(/^www\./, '') : ''; };
 async function fdAiGo() {
   const A = fdAI; if (!A || A.busy) return; const say = t => { const s = $('#fdaist'); if (s) s.textContent = t; };
   if (A.k === 'label' && !A.img) { say(T('Ajoute d’abord la photo de l’étiquette.', 'Add the label photo first.')); return; }
@@ -1360,6 +1364,13 @@ async function fdAiGo() {
   A.busy = true; fdAiDraw();
   /* 12.132.0 : une recette donnée par un lien doit vraiment être lue (sinon l'IA l'inventerait) */
   const lnk = A.k === 'rec' && /https?:\/\//.test(A.txt) && !A.img;
+  if (A.k === 'meal' && !lnk && A.txt && FD_BRAND.test(A.txt) && !A.noWeb) {
+    say(T('Le coach cherche la fiche officielle…', 'The coach is looking up the official facts…'));
+    try { const raw = await gemAsk(fdAiPrompt(false) + '\n' + T('Ces aliments viennent d’un restaurant ou d’une marque : cherche sur le web leurs vraies valeurs nutritives, de préférence sur le site officiel canadien, pour le format ou la taille exacte que je donne (ex. classique, moyen, grand). Ajoute à la fin une ligne « SOURCE: » suivie de l’adresse du site où tu as trouvé les chiffres (ex. mcdonalds.com), ou « SOURCE: aucune » si tu as dû estimer.', 'These foods come from a restaurant or a brand: search the web for their real nutrition facts, ideally on the official Canadian site, for the exact format or size I give (e.g. classic, medium, large). Add a last line “SOURCE:” followed by the address of the site where you found the numbers (e.g. mcdonalds.com), or “SOURCE: none” if you had to estimate.'), {imgs: A.img ? [A.img] : [], web: true});
+      if (fdAI !== A) return; const used = gemLast && gemLast.used > 0, sm = String(raw || '').match(/^\s*\**SOURCE\**\s*:\s*(.+)$/im), site = used && sm ? fdSite(sm[1]) : '', t = String(raw || '').replace(/^\s*\**SOURCE\**\s*:.*$/gim, '');
+      if (fdAiParse(t, A.k).rows.length) { A.busy = false; fdAiOk(t, site); return; } }
+    catch (e) { if (fdAI !== A) return; }
+    say(T('Pas de fiche officielle trouvée : le coach estime.', 'No official facts found: the coach estimates.')); }
   try { const raw = await gemAsk(fdAiPrompt(!lnk), {imgs: A.img ? [A.img] : [], web: lnk, needWeb: lnk, url: lnk, ...(lnk ? {} : {schema: fdAiSchema(A.k)})}); if (fdAI !== A) return; A.busy = false;
     const J = fdAiJson(raw, A.k), t = J.lines;
     if (J.q && fdAiParse(t, A.k).rows.length) { A.q = J.q; A.rows = J.rows; fdAiDraw(); return; }
@@ -1384,12 +1395,12 @@ function fdAiParse(txt, kind) {
   return out;
 }
 const fdAiPer = (r, k = 1) => { const per = {k: r1(r.k * k), p: r1(r.p * k), c: r1(r.c * k), f: r1(r.f * k)}; ['fi', 'su', 'sat'].forEach(x => { if (r[x] != null) per[x] = r1(r[x] * k); }); if (r.na != null) per.na = Math.round(r.na * k); return per; };
-function fdAiOk(txt) {
+function fdAiOk(txt, site) {
   const r = fdAiParse(txt != null ? txt : ($('#fdaian') || {}).value, fdAI.k), R = r.rows; if (!R.length) { toast(T('Je ne trouve aucune ligne à lire. Colle la réponse de ton IA telle quelle.', 'I can’t find any line to read. Paste your AI’s answer as is.')); return; }
   const mk = x => ({id: 'm:' + uid(), man: 1, n: x.n, per: fdAiPer(x), srv: [{l: x.qty || T('1 portion', '1 serving'), g: 100}]}), d = fdAI.d, m = fdAI.m;
   if (fdAI.k === 'label') { const x = R[0], f = x.g > 0 ? {id: 'm:' + uid(), n: x.n, per: fdAiPer(x, 100 / x.g), srv: [{l: `${x.qty || T('1 portion', '1 serving')} (${DN(x.g)} g)`, g: x.g}]} : mk(x); fdRemember(f); save(); fdCtx = {d, m}; fdAI = null; closeAll(); fdPortion(fdMine(f.id) || f); return; }
   if (fdAI.k === 'rec') { const it = R.map(x => { const f = mk(x); return fdEntry(f, 1, f.srv[0], 0); }); fdAI = null; closeAll(); const rec = {id: 'c' + uid(), n: r.name || T('Ma recette', 'My recipe'), srv: r.srv, it: it.map(({id, m: _m, ...y}) => y), keep: 1, last: Date.now()}; fdRecs().unshift(rec); save(); fdRecOpen(rec.id); toast(T(`Recette créée : ${rec.it.length} ingrédient(s)`, `Recipe created: ${rec.it.length} ingredient(s)`)); return; }
   /* 12.132.0 : un aliment estimé par l'IA est marqué comme tel, et le même (nom et portion) reprend sa fiche au lieu d'en créer une copie de plus */
-  const es = R.map(x => { const f = {...mk(x), ...(x.src === 'p' ? {} : {est: 1})}, old = x.src === 'p' ? null : FD().mine.find(y => y.man && y.est && norm(y.n) === norm(f.n) && norm((y.srv[0] || {}).l || '') === norm(f.srv[0].l)); if (old) f.id = old.id; fdRemember(f, m, {q: 1, ul: f.srv[0].l, ug: 100}); return fdEntry(f, 1, f.srv[0], m); });
+  const es = R.map(x => { const f = {...mk(x), ...(site ? {site} : x.src === 'p' ? {} : {est: 1})}, old = x.src === 'p' || site ? null : FD().mine.find(y => y.man && y.est && norm(y.n) === norm(f.n) && norm((y.srv[0] || {}).l || '') === norm(f.srv[0].l)); if (old) f.id = old.id; fdRemember(f, m, {q: 1, ul: f.srv[0].l, ug: 100}); return fdEntry(f, 1, f.srv[0], m); });
   fdCtx = {d, m}; fdAI = null; fdPush(es); fdDone(T(`${es.length} aliment(s) ajouté(s)`, `${es.length} food(s) added`));
 }

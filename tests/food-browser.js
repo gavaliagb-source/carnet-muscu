@@ -21,7 +21,7 @@ async function open(browser, w, h, lang) {
     if (gem.status !== 200) return route.fulfill({status: gem.status, json: {error: {}}});
     /* 12.135 : gem.queue = réponses à donner d'abord (appels d'outils) ; en flux (alt=sse) le texte arrive en deux morceaux */
     const parts = gem.queue.length ? gem.queue.shift() : [{text: gem.reply}];
-    if (!/alt=sse/.test(u)) return route.fulfill({json: {candidates: [{content: {role: 'model', parts}}]}});
+    if (!/alt=sse/.test(u)) return route.fulfill({json: {candidates: [{content: {role: 'model', parts}, ...(gem.ground ? {groundingMetadata: {groundingChunks: [{web: {uri: 'https://x', title: 'mcdonalds.com'}}], webSearchQueries: ['q']}} : {})}]}});
     const ch = []; parts.forEach(p => { if (typeof p.text === 'string' && p.text.length > 4) { const h = Math.floor(p.text.length / 2); ch.push([{text: p.text.slice(0, h)}], [{text: p.text.slice(h)}]); } else ch.push([p]); });
     return route.fulfill({status: 200, headers: {'content-type': 'text/event-stream'}, body: ch.map(c => 'data: ' + JSON.stringify({candidates: [{content: {role: 'model', parts: c}}]}) + '\r\n\r\n').join('')}); });
   /* IA partagée : comptée comme épuisée pour la journée, pour garder les parcours « clé perso » jusqu'à la section 24 */
@@ -321,6 +321,21 @@ async function main() {
       assert.deepEqual(gem.calls.map(c => Object.keys((c.body.tools || [{}])[0])[0]).slice(0, 3), ['url_context', 'url_context', 'google_search'], 'page du lien, puis recherche');
       assert.equal(await page.evaluate(() => fdRecs().some(r => r.n === 'Lasagne')), false, 'rien d’inventé');
       assert.equal(await page.evaluate(() => document.querySelector('#fdaialt').open), true, 'chemin par l’application Gemini proposé');
+      await page.evaluate(() => closeAll());
+      /* 12.153 : restaurant nommé : recherche web d'abord, source montrée en vert ; sans source trouvée, estimation en orange */
+      await page.evaluate(() => { closeAll(); fdAiOpen('meal', fdToday(), 2); }); await page.waitForSelector('#fdaitx');
+      gem.calls.length = 0; gem.ground = 1; gem.reply = 'Poutine au poulet Buffalo (classique) | 1 portion | 1010 | 40 | 95 | 52\nSOURCE: https://www.mcdonalds.com/ca/fr-ca/product/poutine.html';
+      await page.fill('#fdaitx', 'Poutine Buffalo format classique du mc do'); await tap(page, '[data-act="fd-ai-go"]');
+      await page.waitForFunction(() => fdDay(fdToday()).some(e => /Buffalo/.test(e.n)));
+      assert.equal(Object.keys((gem.calls[0].body.tools || [{}])[0])[0], 'google_search', 'recherche web d’abord');
+      assert.deepEqual(await page.evaluate(() => { const f = FD().mine.find(x => /Buffalo/.test(x.n)); return [Math.round(f.per.k), f.site, !!f.est]; }), [1010, 'mcdonalds.com', false]);
+      await page.evaluate(() => fdPortion(FD().mine.find(x => /Buffalo/.test(x.n)))); assert.match(await page.locator('#app ~ * , body').first().textContent(), /selon mcdonalds\.com|from mcdonalds\.com/);
+      await page.evaluate(() => closeAll());
+      await page.evaluate(() => { fdAiOpen('meal', fdToday(), 2); }); await page.waitForSelector('#fdaitx');
+      gem.calls.length = 0; gem.ground = 0; gem.reply = 'Café glacé | 1 moyen | 180 | 3 | 30 | 6\nSOURCE: aucune';
+      await page.fill('#fdaitx', 'café glacé moyen de chez Tim Hortons'); await tap(page, '[data-act="fd-ai-go"]');
+      await page.waitForFunction(() => FD().mine.some(x => /Café glacé/.test(x.n)));
+      assert.deepEqual(await page.evaluate(() => { const f = FD().mine.find(x => /Café glacé/.test(x.n)); return [f.site || '', !!f.est]; }), ['', true], 'sans source : estimation');
       await page.evaluate(() => closeAll());
       /* 20. 12.115 : Coach IA (question en clair, discussion, routines en carte, suite proposée, secours) */
       gem.reply = 'Voici un programme simple sur 3 jours.\n\nDOSSIER: Test\nROUTINE: Haut du corps\n- Développé couché | 3 x 8-10 | 135 lb\n\nVeux-tu que j’ajoute du cardio ?'; gem.calls.length = 0;
