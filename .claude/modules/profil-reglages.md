@@ -33,3 +33,8 @@
 - `tests/reglages-browser.js` (12.17.9).
 - `tests/en-scan.js` (aucun texte non traduit), `tests/ux.test.js`, `tests/ux-browser.js`, `tests/workout-polish-browser.js`.
 - 12.49.0 : peau Dark Fantasy des écrans du jeu (`GM_SKIN`, `body.gmskin`, CSS en fin de `<style>`), indépendante du thème choisi.
+
+## 12.146.0 : accueil
+- `obSlides` : 4 affiches (`adv`, `boss`, `log`, `coach`), fond `obbg`, scène `.obx`, texte `.obtx` posé au-dessus des boutons (`--obb`, mesuré par `obCarInit`). Images : `assets/onboard/`, refaites par `scripts/onboard_art.py` (changer le nom ou ajouter `?v=`).
+- Étapes d'un nouveau : `home`, `obj`, `lvl`, `style`, `ready`. `ready` sans étape `prog` = programme conseillé (`obProgs`) ; boutons `ob-end` → `obFinish('wo' | 'village' | undefined)`. La visite guidée part seulement avec « Plus tard ».
+- « Continuer avec Google » (`obGoogle`) : compte connu → étape `back`, sinon les mêmes étapes.
