@@ -50,4 +50,13 @@ await t('modération : ses fiches', ok(getDocs(query(collection(C, 'exos'), wher
 await t('refus : modération sans accès aux sauvegardes', no(getDoc(doc(C, 'private', 'alice')))); await t('modération : joueurs bannis', ok(getDocs(query(collection(C, 'mod'), where('ban', '==', true), limit(40)))));
 await t('débannir', ok(setDoc(doc(C, 'mod', 'alice'), {ban: false, n: 0, why: '', ts: serverTimestamp()}))); await t('débanni : republie', ok(both(A, 'm_retour-ok', X('alice'), img('alice'))));
 await t('effacer sa photo', ok(deleteDoc(I(A, 'm_retour-ok')))); await t('refus : effacer la fiche d’un autre', no(deleteDoc(E(B, 'm_retour-ok')))); await t('effacer sa fiche', ok(deleteDoc(E(A, 'm_retour-ok'))));
+/* Menus des restos partagés (12.155.0) */
+const RS = (by, o = {}) => ({n: 'Poutine (Grand)', ch: 'mcd', s: 'mcdonalds.com', per: {k: 1730, p: 43, c: 225, f: 74}, q: ['poutine'], by, ts: serverTimestamp(), rp: [], ...o}), RD = (db, id) => doc(db, 'resto', id);
+await t('resto : partager une fiche', ok(setDoc(RD(B, 'mcd-poutine-grand'), RS('bob'))));
+await t('resto : chercher, 12 au plus', ok(getDocs(query(collection(D, 'resto'), where('q', 'array-contains', 'poutine'), limit(12)))));
+await t('refus resto : liste sans limite', no(getDocs(collection(D, 'resto')))); await t('refus resto : sans compte', no(getDoc(RD(Z, 'mcd-poutine-grand'))));
+await t('refus resto : écraser la fiche d’un autre', no(setDoc(RD(D, 'mcd-poutine-grand'), RS('dave', {per: {k: 10, p: 0, c: 0, f: 0}}))));
+await t('refus resto : sans source', no(setDoc(RD(D, 'mcd-sans-source'), RS('dave', {s: ''})))); await t('refus resto : calories folles', no(setDoc(RD(D, 'mcd-fou'), RS('dave', {per: {k: 99999, p: 0, c: 0, f: 0}}))));
+await t('refus resto : champ en trop', no(setDoc(RD(D, 'mcd-trop'), RS('dave', {z: 1})))); await t('resto : signaler', ok(updateDoc(RD(D, 'mcd-poutine-grand'), {rp: arrayUnion('dave')})));
+await t('refus resto : effacer', no(deleteDoc(RD(B, 'mcd-poutine-grand'))));
 console.log(n + ' vérifications réussies'); await env.cleanup(); process.exit();

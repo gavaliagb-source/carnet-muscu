@@ -242,6 +242,7 @@ function gemAct(a, b) {
 }
 document.addEventListener('change', async e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const t = e.target; if (!t || !t.dataset || !t.files || !t.files.length) return;
   if (t.dataset.gemimg && gemD) { const fs = [...t.files].slice(0, 6); t.value = ''; for (const f of fs) { try { gemD.imgs.push(await shrinkImg(f, 1280, .8)); } catch (er) {} } gemD.imgs = gemD.imgs.slice(-6); gemDlgDraw(); }
+  else if (t.dataset.fdaicap && fdAI) { const f = t.files[0]; t.value = ''; try { fdAiCap(await shrinkImg(f, 1600, .85)); } catch (er) { toast(er && er.message ? er.message : T('Photo impossible', 'Photo failed')); } }
   else if (t.dataset.fdaiimg && fdAI) { const f = t.files[0]; t.value = ''; try { fdAI.img = await shrinkImg(f, 1280, .8); } catch (er) { toast(er && er.message ? er.message : T('Photo impossible', 'Photo failed')); } fdAiDraw(); } });
 /* ===================== 12.118.0 : Importer depuis une autre appli (captures d'écran du journal) =====================
    Gemini lit les captures : une ligne par aliment (repas, nom, marque, quantité, calories écrites ; macros écrites ou estimées).
@@ -1077,6 +1078,7 @@ function fdAct(a, b) {
     case 'fd-rz': { const dd = D.d, g = fdGoalFor(dd), a = g && g.fx ? (g.fx.nd || g.fx.wk || 0) : 0;
       askConfirm(T(`Repartir à zéro pour ${fdLbl(dd, true).toLowerCase()} ? L’objectif revient à ton objectif normal (${a > 0 ? '−' : '+'}${Math.abs(a)} kcal), et les jours suivants comparent à partir de lui. Tu pourras annuler.`, `Reset ${fdLbl(dd, true).toLowerCase()}? The goal goes back to your normal goal (${a > 0 ? '−' : '+'}${Math.abs(a)} kcal), and the next days compare from it. You can undo.`), T('Repartir à zéro', 'Reset')).then(ok => { if (!ok) return; const f = FD(), rz = f.rz = {...(f.rz || {})}, lim = fdShift(fdToday(), -60); Object.keys(rz).forEach(k => { if (k < lim) delete rz[k]; }); rz[dd] = 1; save(); render(); toast(T('Report remis à zéro', 'Carry-over reset')); }); break; }
     case 'fd-rz-off': { const f = FD(); if (f.rz) { delete f.rz[D.d]; f.rz = {...f.rz}; } save(); render(); break; }
+    case 'fd-rs-rep': if (fdP && fdP.f.id) restoShReport(fdP.f.id.slice(2)); break;
     case 'fd-sh-rep': if (fdP && fdP.f.code) fdShReport(fdP.f.code); break;
     case 'fd-fav': if (fdP) { fdFavTog(fdP.f); fdPDraw(); } break;
     case 'fd-favi': { const f = fdMine(D.id); if (f) { fdFavTog(f); render(); } break; }

@@ -322,18 +322,37 @@ async function main() {
       assert.equal(await page.evaluate(() => fdRecs().some(r => r.n === 'Lasagne')), false, 'rien d’inventé');
       assert.equal(await page.evaluate(() => document.querySelector('#fdaialt').open), true, 'chemin par l’application Gemini proposé');
       await page.evaluate(() => closeAll());
-      /* 12.153 : restaurant nommé : recherche web d'abord, source montrée en vert ; sans source trouvée, estimation en orange */
+      /* 12.155 : article connu (menu de départ) : valeurs officielles sans IA, quantité lue, source verte */
       await page.evaluate(() => { closeAll(); fdAiOpen('meal', fdToday(), 2); }); await page.waitForSelector('#fdaitx');
-      gem.calls.length = 0; gem.ground = 1; gem.reply = 'Poutine au poulet Buffalo (classique) | 1 portion | 1010 | 40 | 95 | 52\nSOURCE: https://www.mcdonalds.com/ca/fr-ca/product/poutine.html';
-      await page.fill('#fdaitx', 'Grande poutine Buffalo du mc do'); await tap(page, '[data-act="fd-ai-go"]');
-      await page.waitForSelector('[data-act="fd-ai-chk"]'); assert.match(await page.locator('.fjvf.ok').textContent(), /mcdonalds\.com/, '12.154 : écran de vérification avec la source');
-      assert.match(gem.calls[0].body.contents[0].parts.slice(-1)[0].text, /jamais découpé en ingrédients|never split into ingredients/, '12.154 : un article = une ligne');
-      assert.equal(await page.evaluate(() => fdDay(fdToday()).some(e => /Buffalo/.test(e.n))), false, 'rien ajouté avant Ajouter');
+      gem.calls.length = 0;
+      await page.fill('#fdaitx', 'Grande poutine Buffalo du mc do et 2 Big Mac'); await tap(page, '[data-act="fd-ai-go"]');
+      await page.waitForSelector('[data-act="fd-ai-chk"]'); assert.equal(gem.calls.length, 0, 'aucune demande à l’IA');
+      assert.match(await page.locator('.fjvf.ok').textContent(), /officielles|Official/);
+      assert.deepEqual(await page.evaluate(() => fdAI.chk.rows.map(r => [r.n, r.k, r.q])), [['Poutine au poulet Buffalo épicé (Grand)', 2020, 1], ['Big Mac', 570, 2]]);
       await tap(page, '[data-act="fd-ai-chk"]');
       await page.waitForFunction(() => fdDay(fdToday()).some(e => /Buffalo/.test(e.n)));
+      assert.deepEqual(await page.evaluate(() => { const f = FD().mine.find(x => /Buffalo/.test(x.n)); const e = fdDay(fdToday()).find(x => x.n === 'Big Mac'); return [Math.round(f.per.k), f.site, !!f.est, f.b, e.q]; }), [2020, 'mcdonalds.com', false, "McDonald's", 2]);
+      await page.evaluate(() => fdPortion(FD().mine.find(x => /Buffalo/.test(x.n)))); assert.match(await page.locator('body').textContent(), /selon mcdonalds\.com|from mcdonalds\.com/);
+      await page.evaluate(() => closeAll());
+      /* 12.153 / 12.154 : article inconnu : recherche web, une ligne par article, vérification ; la source n'est gardée que si une page a été lue */
+      await page.evaluate(() => { fdAiOpen('meal', fdToday(), 2); }); await page.waitForSelector('#fdaitx');
+      gem.calls.length = 0; gem.ground = 1; gem.reply = 'McFlurry Oreo (Régulier) | 1 portion | 570 | 12 | 87 | 19\nSOURCE: https://www.mcdonalds.com/ca/fr-ca/product/mcflurry.html';
+      await page.fill('#fdaitx', 'un mcflurry oreo régulier du mcdo'); await tap(page, '[data-act="fd-ai-go"]');
+      await page.waitForSelector('[data-act="fd-ai-chk"]'); assert.match(await page.locator('.fjvf.ok').textContent(), /mcdonalds\.com/, '12.154 : écran de vérification avec la source');
+      assert.match(gem.calls[0].body.contents[0].parts.slice(-1)[0].text, /jamais découpé en ingrédients|never split into ingredients/, '12.154 : un article = une ligne');
       assert.equal(Object.keys((gem.calls[0].body.tools || [{}])[0])[0], 'google_search', 'recherche web d’abord');
-      assert.deepEqual(await page.evaluate(() => { const f = FD().mine.find(x => /Buffalo/.test(x.n)); return [Math.round(f.per.k), f.site, !!f.est]; }), [1010, 'mcdonalds.com', false]);
-      await page.evaluate(() => fdPortion(FD().mine.find(x => /Buffalo/.test(x.n)))); assert.match(await page.locator('#app ~ * , body').first().textContent(), /selon mcdonalds\.com|from mcdonalds\.com/);
+      await tap(page, '[data-act="fd-ai-chk"]'); await page.waitForFunction(() => FD().mine.some(x => /McFlurry/.test(x.n)));
+      assert.deepEqual(await page.evaluate(() => { const f = FD().mine.find(x => /McFlurry/.test(x.n)); return [f.site, !!f.est]; }), ['mcdonalds.com', false]);
+      await page.evaluate(() => closeAll());
+      /* 12.155 : capture de la fiche officielle lue par le coach */
+      await page.evaluate(() => { fdAiOpen('meal', fdToday(), 2); fdAI.txt = 'poutine classique mcdo'; });
+      gem.ground = 0; gem.reply = 'Poutine (Classique) | 1 portion | 870 | 25 | 95 | 43\nSOURCE: mcdonalds.com';
+      await page.evaluate(() => fdAiCap('data:image/jpeg;base64,AAAA')); await page.waitForSelector('[data-act="fd-ai-chk"]');
+      assert.deepEqual(await page.evaluate(() => fdAI.chk.rows.map(r => [r.n, r.k, r.site, r.ch])), [['Poutine (Classique)', 870, 'mcdonalds.com (capture)', 'mcd']]);
+      await page.evaluate(() => closeAll());
+      /* 12.155 : la recherche d'aliments montre les restos */
+      await page.evaluate(() => { fdAdd(fdToday(), 2); fdQ = 'big mac'; fdDraw(); });
+      assert.match(await page.evaluate(() => document.querySelector('#fdlist') ? document.querySelector('#fdlist').textContent : ''), /Restaurants[\s\S]*Big Mac/);
       await page.evaluate(() => closeAll());
       await page.evaluate(() => { fdAiOpen('meal', fdToday(), 2); }); await page.waitForSelector('#fdaitx');
       gem.calls.length = 0; gem.ground = 0; gem.reply = 'Café glacé | 1 moyen | 180 | 3 | 30 | 6\nSOURCE: aucune';

@@ -250,6 +250,28 @@ service cloud.firestore {
     // « rp » = joueurs qui l'ont signalée (chacun une fois) : signalée, la fiche est cachée par l'appli.
     // « alt » = correction proposée par un autre joueur ; elle remplace la fiche dès qu'un 3e joueur (ni l'auteur de la
     // proposition) entre les mêmes valeurs (g, u, per). Personne ne peut écraser seul la fiche d'un autre.
+    // ---------- Menus des restos (12.155.0) : une fiche par article et par format, partagée seulement si l'appli l'a lue sur une
+    // source officielle (site ou capture de la fiche). Personne n'écrase la fiche d'un autre ; un signalement (rp) la cache.
+    match /resto/{id} {
+      function restoOk() {
+        return d().keys().hasOnly(['n','ch','s','per','q','by','ts','rp'])
+          && id.matches('^[a-z0-9][a-z0-9-]{3,89}$')
+          && str(d().n, 70) && d().n.size() > 1 && str(d().ch, 12) && d().ch.size() > 1 && str(d().s, 40) && d().s.size() > 2
+          && d().per is map && d().per.keys().hasOnly(['k','p','c','f']) && num(d().per.k) && d().per.k > 0 && d().per.k <= 5000
+          && num(d().per.p) && num(d().per.c) && num(d().per.f)
+          && d().q is list && d().q.size() > 0 && d().q.size() <= 10
+          && d().by == request.auth.uid && d().ts == request.time && d().rp is list && d().rp.size() == 0;
+      }
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 12;
+      allow delete: if false;
+      allow create: if free() && restoOk();
+      allow update: if free() && (
+        (old().by == request.auth.uid && restoOk())
+        || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1
+            && request.auth.uid in d().rp && !(request.auth.uid in old().rp)));
+    }
+
     match /foods/{code} {
       function foodData(x) {
         return str(x.n, 60) && x.n.size() > 0 && str(x.b, 30) && str(x.l, 30)
