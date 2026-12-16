@@ -175,7 +175,8 @@ function muscleMapFigures() {
 }
 
 function vRecovery() {
-  const {f, last} = RC.recoveryMap = recovery();
+  const {f, last, heads} = RC.recoveryMap = recovery();
+  const dh = m => m !== 'delts' ? '' : ['front', 'side', 'rear'].map(h => `${T(...{front: ['Avant', 'Front'], side: ['Côté', 'Side'], rear: ['Arrière', 'Rear']}[h])} ${h in heads ? Math.round((1 - heads[h]) * 100) + '&nbsp;%' : T('reposé', 'rested')}`).join(' · ');
   const rows = Object.entries(f).filter(([m]) => !/^cardio/i.test(m)).sort((a, b) => b[1] - a[1]);
   const scoreOf = m => m in f ? Math.round((1 - f[m]) * 100) : null;
   const score = scoreOf(recoverySelection);
@@ -194,7 +195,7 @@ function vRecovery() {
     <section class="card recovery-muscles"><h3>${T('Muscles travaillés récemment', 'Recently trained muscles')}</h3>
       ${rows.length ? `<div class="recovery-list">${rows.map(([m]) => {
         const n = scoreOf(m), tone = RECOVERY_COLORS[recoveryBand(n)][1];
-        return `<button class="recovery-row" data-act="recovery-muscle" data-m="${esc(m)}" aria-pressed="${m === recoverySelection}" style="--tone:${tone}"><span><b>${esc(musN(m))}</b><small>${T(`il y a ${Math.round(last[m])} h`, `${Math.round(last[m])} h ago`)}</small></span><strong>${n}&nbsp;%</strong><span class="recovery-meter"><i style="width:${n}%"></i></span></button>`;
+        return `<button class="recovery-row" data-act="recovery-muscle" data-m="${esc(m)}" aria-pressed="${m === recoverySelection}" style="--tone:${tone}"><span><b>${esc(musN(m))}</b><small>${T(`il y a ${Math.round(last[m])} h`, `${Math.round(last[m])} h ago`)}</small>${dh(m) ? `<small>${dh(m)}</small>` : ''}</span><strong>${n}&nbsp;%</strong><span class="recovery-meter"><i style="width:${n}%"></i></span></button>`;
       }).join('')}</div>` : `<p class="small muted">${T('Aucune série de musculation enregistrée ces quatre derniers jours.', 'No strength sets logged in the last four days.')}</p>`}
     </section></div>`;
 }

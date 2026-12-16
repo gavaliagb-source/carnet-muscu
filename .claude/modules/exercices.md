@@ -12,6 +12,13 @@
 - Vues : `vExList`, `vExDetail`, `vExProgress`.
 - Traductions des noms : tables `MUS_FR`, `EQ_FR` et `T()`.
 
+## Quel muscle travaille (12.149.1)
+- Ne jamais comparer `recovery().f.delts` à un exercice : passer par `exTired(nom, L, recovery())` ou `musKeys` + `recOf` (clés `delts:front|side|rear`, libellé `musTN`). `f.delts` = la partie la plus fatiguée, seulement pour l'affichage du groupe.
+- `deltHeads(nom, L)` classe d'après le nom affiché et celui de la bibliothèque ; `[]` = l'épaule ne fait que tenir.
+- `MUS_MATCH` (dans `libId`) : nom inconnu → exercice aux mêmes muscles ; ne change jamais `exerciseKey`.
+- Variantes (`coachAltEx`, `altExercises`) : même partie d'épaule. Étiquettes des fiches : `musChips`.
+- Test : `tests/muscle-recovery-browser.js`.
+
 ## Dépendances
 - Musculation : chaque série référence un exercice par son nom ; les alias regroupent historique, charges et records sans réécrire les séances.
 - Sauvegarde : les médias personnels suivent la sauvegarde photo (`sauvegarde-sync.md`). Photo (`S.exerciseMedia`) et lien vidéo (`S.exYt`, `exYtSet`) sont rangés sous `exerciseKey`.

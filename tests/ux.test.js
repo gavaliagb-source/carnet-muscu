@@ -30,6 +30,7 @@ test('Une séance terminée cible seulement la séance planifiée du lendemain',
     {id: 'pull', name: 'Pull B', exercises: [{name: 'pull'}]}];
   const S = {history: [{date: new Date().toISOString(), routineId: 'push', routineName: 'Push B'}]};
   const {scope, call} = load(['formeData', 'formeCard', 'rtTired'], {
+    musKeys: (n, L) => L.p, recOf: (k, rc) => rc.f[k] || 0, exTired: (n, L, rc, lim) => L.p.filter(k => (rc.f[k] || 0) >= lim),
     S, T: fr => fr, dayIdx: () => 1, schedR: i => routines[i - 1],
     cycleOn: () => false, dkey: date => new Date(date).toISOString().slice(0, 10),
     recScore: () => null, recovery: () => ({f: {push: .9, pull: .7}}), libEntry: name => ({p: [name]}),
@@ -204,4 +205,19 @@ test('L’Œuf prend 25 % de l’Or de séance et rend la moitié au quatrième 
   assert.equal(S.gold, 157);
 
   /* 12.128.0 : l'ancien raid est retiré, un Œuf ne peut plus être levé par une victoire de raid */
+});
+
+test('12.149.1 : chaque partie de l’épaule est lue à part (côté, avant, arrière)', () => {
+  const {call} = load(['deltHeads'], {norm: x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')});
+  const D = (n, en, p = ['delts'], s = []) => [...call.deltHeads(n, {name: en, p, s})].join('+');
+  assert.equal(D('Élévation Latérale (Haltère)', 'Dumbbell Lateral Raise'), 'side');
+  assert.equal(D('Oiseau (Machine)', 'Lever Seated Reverse Fly'), 'rear');
+  assert.equal(D('Mon oiseau', 'Dumbbell Rear Lateral Raise'), 'rear');
+  assert.equal(D('Élévation Frontale (Haltère)', 'Dumbbell Front Raise'), 'front');
+  assert.equal(D('Développé Épaules (Machine)', 'Lever Shoulder Press'), 'front+side');
+  assert.equal(D('Tirage Menton', 'Barbell Upright Row'), 'side');
+  assert.equal(D('Tirage Vertical (Poulie)', 'Cable Bar Lateral Pulldown', ['lats'], ['delts']), 'rear');
+  assert.equal(D('Développé Incliné (Barre)', 'Barbell Incline Bench Press', ['pectorals'], ['delts']), 'front');
+  assert.equal(D('Extension triceps', 'Cable High Pulley Overhead Tricep Extension', ['triceps'], ['delts']), 'front');
+  assert.equal(D('Shrug (Haltère)', 'Dumbbell Shrug', ['traps'], ['delts']), '');
 });

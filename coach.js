@@ -702,20 +702,22 @@ function coachAltEx(L) {
   /* 12.144.0 : même type de mouvement d'abord (une poussée pour une poussée : press, row, curl…), puis muscles secondaires, puis avec image */
   const PAT = /\b(press|push.?up|dip|fly|row|pull.?up|chin.?up|pulldown|pull.?down|curl|extension|pushdown|squat|lunge|split squat|deadlift|hip thrust|bridge|raise|shrug|crunch|plank)\b/;
   const pat = n => ((String(n || '').toLowerCase().match(PAT) || [])[0] || '').replace(/[\s-]/g, ''), p0 = pat(L.name);
-  const c = LIB.filter(x => x && !x.custom && x.id !== L.id && (x.p || [])[0] === m && eqOk(x) && !hurtOf(x.name).length);
+  const hd = m === 'delts' ? deltHeads(L.name, L).join() : '';
+  const c = LIB.filter(x => x && !x.custom && x.id !== L.id && (x.p || [])[0] === m && (!hd || deltHeads(x.name, x).join() === hd) && eqOk(x) && !hurtOf(x.name).length);
   const sc = x => (p0 && pat(x.name) === p0 ? 100 : 0) + (x.s || []).filter(y => sec.has(y)).length * 5 + ((typeof RD !== 'undefined' && RD[x.id]) ? 2 : 0) - (/\b(cable|band|machine)\b/i.test(x.name) && !/cable|band|machine/i.test(L.name) ? 1 : 0);
   c.sort((a, b) => sc(b) - sc(a));
   return c[0] || null;
 }
 /* Séance du jour adaptée : ce que l'appli changerait à la routine prévue (douleur, matériel du profil, muscles pas reposés) */
 function coachAdapt(r) {
-  if (!r || !Array.isArray(r.exercises)) return []; const out = [], sw = coachSwOn(); let f = {}; try { f = recovery().f; } catch (e) {}
+  if (!r || !Array.isArray(r.exercises)) return []; const out = [], sw = coachSwOn(); let rc = {f: {}}; try { rc = recovery(); } catch (e) {}
   const prof = eqp().list[eqp().cur].n;
   r.exercises.forEach((e, i) => { if (sw.some(w => norm(w.f) === norm(e.name))) return; let L = null; try { L = libEntry(e.name); } catch (er) {} const h = hurtOf(e.name)[0], noEq = L && !eqOk(L, e.name);
     if ((h && h.lv >= 2) || noEq) { const a = coachAltEx(L), why = T(`pas dans ton matériel (${prof})`, `not in your equipment (${prof})`);
       out.push(a ? {i, k: 'swap', n: e.name, to: a.name, why: h && h.lv >= 2 ? T(`${hurtZN(h.z).toLowerCase()} : ${HURT_LV[h.lv][0].toLowerCase()}`, `${hurtZN(h.z).toLowerCase()}: ${HURT_LV[h.lv][1].toLowerCase()}`) : why} : {i, k: 'skip', n: e.name, why: h && h.lv >= 2 ? T(`${hurtZN(h.z).toLowerCase()} : ${HURT_LV[h.lv][0].toLowerCase()}`, `${hurtZN(h.z).toLowerCase()}: ${HURT_LV[h.lv][1].toLowerCase()}`) : why}); return; }
     if (h && h.lv === 1) { out.push({i, k: 'light', n: e.name, why: T(`${hurtZN(h.z).toLowerCase()} : gêne légère`, `${hurtZN(h.z).toLowerCase()}: mild discomfort`)}); return; }
-    if (L && (L.p || []).some(m => (f[m] || 0) >= .6)) out.push({i, k: 'drop', n: e.name, why: T('muscle pas encore reposé', 'muscle not recovered yet')}); });
+    const td = exTired(e.name, L, rc); /* 12.149.1 : par faisceau d'épaule, et la raison nomme le muscle */
+    if (td.length) out.push({i, k: 'drop', n: e.name, why: T(`pas encore reposé : ${td.map(musTN).join(', ').toLowerCase()}`, `not recovered yet: ${td.map(musTN).join(', ').toLowerCase()}`)}); });
   return out;
 }
 const AD_LAB = c => c.k === 'swap' ? T(`« ${c.n} » → « ${c.to} »`, `“${c.n}” → “${c.to}”`) : c.k === 'skip' ? T(`Retirer « ${c.n} »`, `Remove “${c.n}”`) : c.k === 'light' ? T(`« ${c.n} » : charge −10 %`, `“${c.n}”: weight −10%`) : T(`« ${c.n} » : une série de moins`, `“${c.n}”: one set fewer`);

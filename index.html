@@ -2686,12 +2686,50 @@ function autoMatch(name) {
   const r = searchLib(name, {limit: 1});
   return r.length ? r[0].id : null;
 }
+/* 12.149.1 : noms courants que la recherche ne trouve pas. Sert seulement à savoir quels muscles travaillent :
+   l'identité (historique, records, vidéo) reste celle d'exerciseKey. Le premier motif qui correspond gagne. */
+const MUS_MATCH = [
+  [/(butterfly|pec ?deck|papillon|ecartes?|fly)\b.*(inverse|reverse|arriere)|(reverse|rear|inverse).*(pec ?deck|butterfly|fly|delt)|deltoide arriere|arriere d.?epaule/, 'Lever Seated Reverse Fly'],
+  [/visage|face ?pull/, 'Cable Rear Delt Row (With Rope)'],
+  [/rotation externe|external rotation/, 'Cable Standing Shoulder External Rotation'],
+  [/elevations? laterale|lateral raise/, 'Dumbbell Lateral Raise'],
+  [/elevations? (frontale|avant)|front raise/, 'Dumbbell Front Raise'],
+  [/landmine press|developpe landmine|(developpe|presse).*epaule|shoulder press|militaire/, 'Dumbbell Seated Shoulder Press'],
+  [/(couche|bench).*(serre|close)|close.?grip bench/, 'Barbell Close-Grip Bench Press'],
+  [/(ecarte|crossover|cross over|fly).*(poulie|cable|vis a vis)|(poulie|cable).*(vis a vis|crossover|fly)/, 'Cable Standing Up Straight Crossovers'],
+  [/developpe.*incline|incline.*(press|bench)/, 'Barbell Incline Bench Press'],
+  [/developpe (couche|assis|poitrine|pectoraux)|chest press|bench press/, 'Lever Chest Press'],
+  [/bras tendus|straight ?arm/, 'Cable Straight Arm Pulldown'],
+  [/tirage (vertical|poitrine|nuque)|pull ?down/, 'Cable Bar Lateral Pulldown'],
+  [/tirage (horizontal|bucheron|assis)|rowing|\brow\b/, 'Cable Seated Row'],
+  [/traction|pull.?up|chin.?up/, 'Pull-Up'],
+  [/curl.*poignet|wrist curl|flexion.*poignet|farmer|marche du fermier/, 'Barbell Wrist Curl'],
+  [/(leg|jambes?|ischio|nordic).*curl|curl.*(jambes?|ischio)/, 'Lever Lying Leg Curl'],
+  [/curl.*inverse|reverse curl/, 'Barbell Reverse Curl'],
+  [/larry scott|pupitre|preacher/, 'Barbell Preacher Curl'],
+  [/\bcurl\b/, 'Dumbbell Biceps Curl'],
+  [/triceps|push ?down|barre au front|skull/, 'Cable Pushdown'],
+  [/mollet|calf|calves/, 'Lever Standing Calf Raise'],
+  [/go[bd]elet|goblet/, 'Dumbbell Goblet Squat'],
+  [/souleve.*roumain|romanian|\brdl\b/, 'Barbell Romanian Deadlift'],
+  [/souleve de terre|deadlift/, 'Barbell Deadlift'],
+  [/hip ?thrust|pont fessier|kickback fessier|glute/, 'Barbell Hip Thrust'],
+  [/abduct/, 'Lever Seated Hip Abduction'], [/adduct/, 'Lever Seated Hip Adduction'],
+  [/presse (a |des )?(cuisses|jambes)|leg press/, 'Sled 45° Leg Press (Side POV)'],
+  [/(leg|jambes?|quadriceps).*extension|extension.*(jambes?|quadriceps)/, 'Lever Leg Extension'],
+  [/squat|fentes?\b|lunge/, 'Barbell Full Squat'],
+  [/(releve|raise|montee).*(jambe|genou|leg|knee)/, 'Hanging Leg Raise'],
+  [/roulette|rouleau|ab ?wheel|roll ?out/, 'Wheel Rollerout'],
+  [/crunch|abdos?\b|sit.?up/, 'Crunch Floor'],
+  [/shrug|haussement/, 'Dumbbell Shrug']
+];
+const musMatch = k => { const n = k.replace(/[-’']/g, ' '), r = MUS_MATCH.find(x => x[0].test(n)); return r && LIBBYNAME[norm(r[1])] || null; };
 function libId(name) {
   const k = norm(name);
   (S.custom || []).forEach(customEntry);
   if (S.links && k in S.links) { const v = S.links[k]; if (v === 0) return null; if (v && LIBMAP[v]) return v; }
   const known = exerciseId(name); if (known) return known;
-  if (!autoMemo.has(k)) autoMemo.set(k, autoMatch(name));
+  if (!autoMemo.has(k)) autoMemo.set(k, autoMatch(name) || musMatch(k));
   return autoMemo.get(k);
 }
 const libEntry = name => { const id = libId(name); return id ? LIBMAP[id] : null; };
@@ -3469,8 +3507,8 @@ function rdCatHtml() {
 /* 3 exercices qui travaillent les mêmes muscles (pour remplacer quand la machine est prise) */
 function altExercises(name, n = 3) {
   const L0 = libEntry(name); if (!L0 || !L0.p || !L0.p.length) return [];
-  const mine = new Set(myNames().map(x => libId(x)).filter(Boolean)), p0 = L0.p[0];
-  return LIB.filter(L => canonicalExId(L.id) === L.id && L.id !== canonicalExId(L0.id) && !exHidden(L.id) && L.p && L.p[0] === p0).map(L => {
+  const mine = new Set(myNames().map(x => libId(x)).filter(Boolean)), p0 = L0.p[0], hd = p0 === 'delts' ? deltHeads(name, L0).join() : '';
+  return LIB.filter(L => (!hd || deltHeads(L.name, L).join() === hd) && canonicalExId(L.id) === L.id && L.id !== canonicalExId(L0.id) && !exHidden(L.id) && L.p && L.p[0] === p0).map(L => {
     let sc = 0; if (mine.has(L.id)) sc += 1.5; if (POP.has(L.id)) sc += 1;
     sc += 3 * L.p.filter(m => L0.p.includes(m)).length / Math.max(L.p.length, L0.p.length); if (/pov|side view/i.test(L.name)) sc -= 2; const s0 = L0.s || [], s1 = L.s || []; if (s0.length || s1.length) sc += 3 * s1.filter(m => s0.includes(m)).length / Math.max(s0.length, s1.length, 1);
     if (L.eq !== L0.eq) sc += .5; return [sc, L];
@@ -3506,7 +3544,7 @@ function openExo(name) {
   } else if (guide) {
     const animation = !own && gifUrl(L);
     body = `${animation ? `<div class="exoimg" data-exercise-animation><img alt="" referrerpolicy="no-referrer" src="${animation}"></div>` : own ? '' : `<p class="muted small" style="margin:0 0 6px">${noImage}</p>`}
-      <div class="chips">${L.p.map(m => `<span class="chip main">${esc(musN(m))}</span>`).join('')}${L.s.map(m => `<span class="chip">${esc(musN(m))}</span>`).join('')}</div>
+      <div class="chips">${musChips(name, L)}</div>
       <p class="muted small" style="margin:4px 0">${L.eq ? T('Équipement : ', 'Equipment: ') + esc(eqN(L.eq)) + ' · ' : ''}<b style="color:var(--accent)">${T('Muscle principal', 'Main muscle')}</b> / ${T('secondaires', 'secondary')}<br>${T('Bibliothèque : ', 'Library: ')}${esc(exerciseLabel(L.name))}</p>
       <div data-exercise-instructions>${instrHtml(L, lang) || `<p class="muted small" role="status">${TXT[lang] ? unavailable : loading}</p>`}</div>
       <p class="muted small" style="font-size:11px">${animation ? `Exercise data by <a href="https://repdb.co" target="_blank" rel="noopener" style="color:inherit">RepDB (repdb.co)</a> · ` : ''}${T('Base', 'Dataset')} <a href="https://github.com/${REPO}" target="_blank" rel="noopener" style="color:inherit">${REPO}</a> (MIT)</p>`;
@@ -4030,7 +4068,7 @@ function autoNext(ei) {
 var GEN_POOL = ['Développé couché', 'Développé incliné haltères', 'Développé militaire haltères', 'Dips', 'Élévations latérales', 'Extension triceps poulie', 'Tirage vertical', 'Rowing barre', 'Rowing poulie assis', 'Oiseau (deltoïde arrière)', 'Curl haltères', 'Curl marteau', 'Squat', 'Presse à cuisses', 'Soulevé de terre roumain', 'Fentes bulgares', 'Leg curl', 'Leg extension', 'Hip thrust', 'Mollets debout'];
 var genSt = {min: 45, seed: 0, list: []};
 function genBuild() {
-  const rec = recovery().f, now = Date.now(), sets7 = {}, known = {}, cnt = {};
+  const rcv = recovery(), now = Date.now(), sets7 = {}, known = {}, cnt = {};
   S.history.forEach(h => { const age = (now - new Date(h.date)) / 864e5; if (age > 90) return;
     h.exercises.forEach(e => { const L = libEntry(e.name), n = work(e.sets).length; if (!L || !n) return; cnt[e.name] = (cnt[e.name] || 0) + 1; known[e.name] = known[e.name] || null;
       if (age <= 7) { L.p.forEach(m => sets7[m] = (sets7[m] || 0) + n); L.s.forEach(m => sets7[m] = (sets7[m] || 0) + n * .5); } }); });
@@ -4038,7 +4076,8 @@ function genBuild() {
   let pool = Object.keys(known);
   if (pool.length < 10) { const X = n => { if (!isEN()) return n; const en = EXN_EN[n] || n, L = libEntry(n); if (L && en !== n) { S.links = S.links || {}; S.links[norm(en)] = L.id; } return en; };
     GEN_POOL.forEach(n => { const nm = X(n); if (libEntry(nm) && !pool.some(k => libId(k) === libId(nm))) { pool.push(nm); known[nm] = null; } }); }
-  const score = m => { const f = rec[m] || 0; return f > .35 ? -1 : (1 - f) * (1 - f) * (.6 + 1 / (1 + (sets7[m] || 0) / 5)); };
+  const tiredOf = (m, name, L) => m === 'delts' ? Math.max(0, ...musKeys(name, L, [m]).map(k => recOf(k, rcv))) : recOf(m, rcv);
+  const score = (m, name, L) => { const f = tiredOf(m, name, L); return f > .35 ? -1 : (1 - f) * (1 - f) * (.6 + 1 / (1 + (sets7[m] || 0) / 5)); };
   let rsc = null; try { const q = recScore(); rsc = q ? q.sc : null; } catch (e) {}
   genSt.light = !!genSt.lightAsk || (rsc != null && rsc < 50);
   const n = Math.max(3, (genSt.min <= 30 ? 4 : genSt.min <= 45 ? 5 : genSt.min <= 60 ? 6 : 8) - (genSt.light ? 1 : 0)), lv = expLv(), nSets = Math.max(2, (lv === 'beg' ? 2 : 3) - (genSt.light ? 1 : 0)), cov = {}, picks = [];
@@ -4048,9 +4087,9 @@ function genBuild() {
     let best = null, bv = 0;
     pool.forEach((name, k) => { if (picks.some(x => x.name === name || libId(x.name) === libId(name))) return; const L = libEntry(name); if (!L || !L.p.length) return;
       if (isCardio(known[name] || {name}) || L.p.some(m => /^cardio/i.test(m)) || /^cardio/i.test(L.cat || L.c || '')) return; /* 12.17.1 : pas de marche ni de vélo en 3 × 10-15 */
-      if (L.p.some(m => score(m) < 0) || L.s.some(m => (rec[m] || 0) > .5)) return;
+      if (L.p.some(m => score(m, name, L) < 0) || L.s.some(m => tiredOf(m, name, L) > .5)) return;
       if (hurtOf(name).some(h => h.lv >= 2)) return; // zone en douleur ou blessée
-      let v = L.p.reduce((a, m) => a + score(m) * Math.pow(.3, cov[m] || 0), 0) / Math.sqrt(L.p.length) + L.s.reduce((a, m) => a + Math.max(0, score(m)) * .2 * Math.pow(.3, cov[m] || 0), 0);
+      let v = L.p.reduce((a, m) => a + score(m, name, L) * Math.pow(.3, cov[m] || 0), 0) / Math.sqrt(L.p.length) + L.s.reduce((a, m) => a + Math.max(0, score(m, name, L)) * .2 * Math.pow(.3, cov[m] || 0), 0);
       const comp = L.p.length + L.s.length >= 3; if (comp && i < 3) v *= 1.25;
       v *= 1 + Math.min(.25, (cnt[name] || 0) * .03) + (genSt.seed ? rnd(k) * 1.3 : 0);
       if (v > bv) { bv = v; best = {name, L, comp}; } });
@@ -4061,7 +4100,7 @@ function genBuild() {
   genSt.list = picks.map((x, i) => { const src = known[x.name]; const e = src ? {...src, ss: undefined} : ex(x.name, x.comp && lv === 'adv' ? 4 : nSets, x.comp ? (i === 0 ? R[0] : R[1]) : R[2]);
     if (genSt.light) { e.sets = Math.max(2, (+e.sets || 3) - 1); e.reps = x.comp ? R[1] : R[2]; delete e.sl; delete e.fplan; e.note = T('Séance légère : garde 3 reps en réserve', 'Light session: keep 3 reps in reserve'); }
     return {e, mus: x.L.p}; });
-  genSt.tired = Object.keys(rec).filter(m => rec[m] > .35);
+  genSt.tired = [...Object.keys(rcv.f).filter(m => m !== 'delts'), ...Object.keys(rcv.heads).map(h => 'delts:' + h)].filter(k => recOf(k, rcv) > .35);
 }
 function openGen(keep) {
   if (!keep) genSt.seed = 0; genBuild(); closeAll();
@@ -4071,7 +4110,7 @@ function openGen(keep) {
     <div class="seg" style="margin-bottom:10px">${seg}</div>
     ${L.length ? L.map(x => `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px"><span style="min-width:0"><b>${esc(x.e.name)}</b><br><span class="muted small">${x.mus.map(musN).join(', ')}</span></span><span class="muted small" style="white-space:nowrap">${x.e.sets} × ${esc(String(x.e.reps || ''))}</span></div>`).join('') : `<p class="center muted" style="margin:18px 0">${T('Tous tes muscles sont encore fatigués. Une journée de repos ou des étirements seraient mieux aujourd\'hui.', 'All your muscles are still tired. A rest day or some stretching would be better today.')}</p>`}
     ${hurtOn() ? `<p class="muted small" style="margin:10px 0 0">${ic('alert', 13)} ${T('Adaptée à tes douleurs', 'Adapted to your pain')}${CLN()} ${esc(HURT_Z.filter(([z]) => +hurtMap()[z] >= 2).map(([z]) => hurtZN(z)).join(', ') || T('gênes légères seulement', 'mild discomfort only'))}</p>` : ''}
-    ${genSt.tired.length && L.length ? `<p class="muted small" style="margin:10px 0 0">${T('Laissés au repos', 'Left to rest')}${CLN()} ${genSt.tired.map(musN).join(', ')}</p>` : ''}
+    ${genSt.tired.length && L.length ? `<p class="muted small" style="margin:10px 0 0">${T('Laissés au repos', 'Left to rest')}${CLN()} ${genSt.tired.map(musTN).join(', ')}</p>` : ''}
     ${L.length ? `<button class="btn primary block" data-act="gen-go" style="margin-top:12px">${T('Démarrer cette séance', 'Start this workout')}</button><button class="btn block" data-act="gen-other" style="margin-top:8px">${T('Autre proposition', 'Another suggestion')}</button>` : ''}`, {id: 'gensheet'});
 }
 function genStart() {
@@ -6910,7 +6949,7 @@ function vExDetail() {
   const wgb = (() => { const k = exercisePreference(S.exImgBy, name); return k ? wgBy(wgOf(k)) : ''; })(); /* 12.109.0 : auteur d'une image wger */
   return `<div class="card" style="text-align:center">${exMediaImg(name) ? `<img class="gifbig own" src="${exMediaImg(name)}" alt="" referrerpolicy="no-referrer">${wgb ? `<div class="small muted" style="margin-top:4px">${esc(wgb)}</div>` : ''}` : rdOf(L) ? `<img class="gifbig" src="${gifUrl(L)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : thumb(name, 96)}
       <h2 style="margin-top:8px">${esc(exerciseLabel(name))}</h2>
-      ${L ? `<div class="chips" style="justify-content:center">${L.p.map(m => `<span class="chip main">${esc(musN(m))}</span>`).join('')}${L.s.map(m => `<span class="chip">${esc(musN(m))}</span>`).join('')}</div>` : ''}
+      ${L ? `<div class="chips" style="justify-content:center">${musChips(name, L)}</div>` : ''}
       <button class="btn sm" data-act="exo" data-n="${esc(name)}">📖 ${T('Instructions, photo et vidéo', 'Instructions, photo and video')}</button>${exYt(name) ? ` <a class="btn sm" href="${esc(exYt(name))}" target="_blank" rel="noopener">${ic('play', 16)} ${T('Vidéo', 'Video')}</a>` : ''}</div>
     ${rec ? `<div class="row" style="align-items:stretch;margin-bottom:12px">${rec.best ? `<div class="stat"><span class="muted small">Top série</span><b class="pr">${DN(rec.best.w)}×${rec.best.r}</b></div><div class="stat"><span class="muted small">1RM estimé</span><b>${Math.round(rec.best.v)}</b></div><div class="stat"><span class="muted small">Charge max</span><b>${rec.heavy ? DN(rec.heavy.w) : '—'}</b></div>` : `<div class="stat"><span class="muted small">Réps max</span><b class="pr">${rec.reps.r}</b></div><div class="stat"><span class="muted small">Séances</span><b>${rec.count}</b></div>`}</div>` : ''}
     ${stagBtn(name)}
@@ -7073,20 +7112,32 @@ function recovery() {
     });
   });
   Object.keys(f).forEach(m => f[m] = Math.min(1, f[m])); Object.keys(heads).forEach(m => heads[m] = Math.min(1, heads[m]));
+  if ('delts' in f && Object.keys(heads).length) f.delts = Math.max(...Object.values(heads)); /* 12.149.1 : le groupe = sa partie la plus fatiguée */
   return {f, last, heads};
 }
 /* 10.5.27 : l'épaule a trois faisceaux. Des élévations latérales hier ne fatiguent pas l'arrière d'épaule d'aujourd'hui. */
+/* 12.149.1 : lit aussi le nom de la bibliothèque (avant, seulement le nom affiché) ; [] = l'épaule ne fait que tenir (shrug, gainage, poignets). */
 function deltHeads(name, L) {
-  const n = norm(String(name || '') + ' ' + String(L && L.n || ''));
-  if (/rear|arriere|reverse fl|reverse pec|face ?pull|oiseau|bent.?over.*(raise|fly)|y.?raise|\bt.?raise/.test(n)) return ['rear'];
-  if (/lateral|lateraux|laterale|side raise|upright|rowing menton/.test(n)) return ['side'];
-  if (/front raise|elevation.*avant|frontale/.test(n)) return ['front'];
-  const all = (L && L.p || []).concat(L && L.s || []);
-  if (/overhead|shoulder press|arnold|military|militaire|ohp|developpe (militaire|epaule|assis|halteres)/.test(n)) return ['front', 'side'];
-  if (/press|developpe|bench|push|pompe|dip|fly|ecarte/.test(n) || all.includes('pectorals') || all.includes('triceps')) return ['front'];
-  if (/row|rowing|pull|tirage|traction|chin/.test(n) || all.includes('lats') || all.includes('upper back')) return ['rear'];
+  const n = norm(String(name || '') + ' ' + String(L && L.name || '')).replace(/[-_]/g, ' '), P = L && L.p || [], main = P.includes('delts');
+  if (/external (shoulder )?rotation|rotation externe/.test(n)) return ['rear'];
+  if (/internal rotation|rotation interne/.test(n)) return ['front'];
+  if (/\by raise|elevations? en y\b/.test(n)) return ['side', 'rear'];
+  if (/rear (delt|lateral|fly|raise)|deltoid rear|arriere|reverse? (fly|pec|butterfly)|face ?pull|visage|oiseau|(butterfly|deck|papillon|ecartes?) inverse|bent over.*(raise|fly)|\bt raise/.test(n)) return ['rear'];
+  if (/upright row|(rowing|tirage) (au )?menton|\bhigh pull\b/.test(n)) return ['side'];
+  if (!main && (P.includes('lats') || P.includes('upper back'))) return ['rear'];
+  if (/side lying/.test(n) && main) return ['side', 'rear'];
+  if (/lateral|lateraux|side raise|iron cross|full can/.test(n) && !P.includes('pectorals')) return /\bfront\b/.test(n) ? ['front', 'side'] : ['side'];
+  if (/front.*raise|forward raise|incline raise|elevations?.*(avant|frontale)|frontale|skier|hook/.test(n)) return ['front'];
+  if (main ? /press|jerk|developpe|militaire|arnold|overhead|ohp|around world|round arm|thruster/.test(n) : /(shoulder|overhead|military) press/.test(n)) return ['front', 'side'];
+  if (!main) return P.some(m => ['pectorals', 'triceps', 'biceps', 'serratus anterior'].includes(m)) || /press|push|pompe|dips?\b|fly|ecarte/.test(n) ? ['front'] : [];
   return ['front', 'side', 'rear'];
 }
+/* 12.149.1 : une seule règle pour « ce muscle est-il reposé ? », partout (coach, forme du jour, séance du jour) : l'épaule se lit par faisceau, jamais en bloc. */
+const musKeys = (name, L, list) => (list || L && L.p || []).flatMap(m => m === 'delts' ? deltHeads(name, L).map(h => 'delts:' + h) : [m]);
+const recOf = (k, rc) => (/^delts:/.test(k) ? (rc.heads || {})[k.slice(6)] : (rc.f || {})[k]) || 0;
+const exTired = (name, L, rc, lim = .6) => L ? musKeys(name, L).filter(k => recOf(k, rc) >= lim) : [];
+/* Étiquettes de muscles d'un exercice : « Côté d'épaule » au lieu de « Épaules » */
+const musChips = (name, L) => [[L.p, 'chip main'], [L.s, 'chip']].map(([l, c]) => l.flatMap(m => { const k = m === 'delts' ? musKeys(name, L, [m]) : []; return k.length && k.length < 3 ? k : [m]; }).map(m => `<span class="${c}">${esc(musTN(m))}</span>`).join('')).join('');
 const DELT_N = {front: ['Avant d’épaule', 'Front delts'], side: ['Côté d’épaule', 'Side delts'], rear: ['Arrière d’épaule', 'Rear delts']};
 const musTN = m => /^delts:/.test(m) ? T(...DELT_N[m.slice(6)]) : musN(m);
 /* Les contours de gauche sont réfléchis à droite. Les faisceaux gardent le score du groupe musculaire de la bibliothèque. */
@@ -7156,7 +7207,7 @@ function paintMuscleMap(colors, selection, pick) {
       const path = new Path2D(), half = new Path2D(shape);
       path.addPath(half);
       path.addPath(half, new DOMMatrix([-1, 0, 0, 1, 160, 0]));
-      const [base, edge] = colors(muscle);
+      const [base, edge] = colors(muscle, side);
       const tint = ctx.createLinearGradient(22, 0, 138, 0);
       tint.addColorStop(0, edge);
       tint.addColorStop(.5, base);
@@ -7180,11 +7231,8 @@ function paintMuscleMap(colors, selection, pick) {
 /* Forme du jour (9.195) : la forme du matin (montre) et les muscles de la séance prévue, en une carte qui agit */
 const LIGHT_PCT = 10;
 function rtTired(r, lim = .6) { // muscles principaux de la routine encore fatigués
-  if (!r || !S.history.length) return []; let f, hd; try { const rc = recovery(); f = rc.f; hd = rc.heads || {}; } catch (e) { return []; } const out = new Set();
-  (r.exercises || []).forEach(e => { const L = libEntry(e.name); if (L) L.p.forEach(m => {
-    if (m !== 'delts') { if ((f[m] || 0) >= lim) out.add(m); return; }
-    deltHeads(e.name, L).forEach(h => { if ((hd[h] || 0) >= lim) out.add('delts:' + h); });
-  }); }); return [...out];
+  if (!r || !S.history.length) return []; let rc; try { rc = recovery(); } catch (e) { return []; } const out = new Set();
+  (r.exercises || []).forEach(e => exTired(e.name, libEntry(e.name), rc, lim).forEach(k => out.add(k))); return [...out];
 }
 function formeData() {
   let rs = null; try { rs = recScore(); } catch (e) {}
@@ -7192,9 +7240,9 @@ function formeData() {
   const done = !!planned && S.history.some(h => dkey(h.date) === dkey(today) &&
     (h.routineId ? h.routineId === planned.id : norm(h.routineName || '') === norm(planned.name)));
   const r = done ? (cycleOn() ? cycSeq(2)[1]?.r : schedR((index + 1) % 7)) : planned;
-  let f = {}; try { f = recovery().f; } catch (e) {}
-  const ms = new Set(); if (r) (r.exercises || []).forEach(e => { const L = libEntry(e.name); if (L) L.p.forEach(m => ms.add(m)); });
-  const list = ms.size ? [...ms] : Object.keys(f), mu = list.length ? Math.round(100 * (1 - list.reduce((t, m) => t + (f[m] || 0), 0) / list.length)) : 100;
+  let rc = {f: {}}; try { rc = recovery(); } catch (e) {} const f = rc.f;
+  const ms = new Set(); if (r) (r.exercises || []).forEach(e => { const L = libEntry(e.name); if (L) musKeys(e.name, L).forEach(m => ms.add(m)); });
+  const list = ms.size ? [...ms] : Object.keys(f), mu = list.length ? Math.round(100 * (1 - list.reduce((t, m) => t + recOf(m, rc), 0) / list.length)) : 100;
   const sc = rs ? Math.round(rs.sc * .6 + mu * .4) : mu; return {sc, rs, mu, r, done, usesRoutine: ms.size > 0, tired: r ? rtTired(r) : [], f};
 }
 function formeCard() {
@@ -10749,7 +10797,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-16', fr: ['Import d’une autre appli de nutrition : parcours toutes les journées avant de confirmer, et celles qui semblent bizarres sont signalées', 'Un import peut être annulé pendant 7 jours (menu ⋯ du journal), sans toucher à ce que tu as noté depuis'], en: ['Importing from another nutrition app: browse every day before confirming, and days that look off are flagged', 'An import can be undone for 7 days (diary ⋯ menu), without touching what you logged since']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-16', fr: ['Épaules : l’appli distingue maintenant l’avant, le côté et l’arrière partout. Des élévations latérales hier ne font plus alléger ton oiseau aujourd’hui', 'La fiche d’un exercice dit quelle partie de l’épaule travaille, et la page Récupération montre les trois parties', 'Plus de noms d’exercices reconnus pour la récupération (pec deck inversé, tirage visage, squat gobelet, curl inversé…)'], en: ['Shoulders: the app now tells front, side and rear delts apart everywhere. Lateral raises yesterday no longer lighten your reverse fly today', 'An exercise page shows which part of the shoulder works, and the Recovery page shows all three parts', 'More exercise names recognized for recovery (reverse pec deck, face pull, goblet squat, reverse curl…)']},
+  {v: '12.149.0', display: 'v12.149-beta', d: '2026-12-16', fr: ['Import d’une autre appli de nutrition : parcours toutes les journées avant de confirmer, et celles qui semblent bizarres sont signalées', 'Un import peut être annulé pendant 7 jours (menu ⋯ du journal), sans toucher à ce que tu as noté depuis'], en: ['Importing from another nutrition app: browse every day before confirming, and days that look off are flagged', 'An import can be undone for 7 days (diary ⋯ menu), without touching what you logged since']},
   {v: '12.148.0', display: 'v12.148-beta', d: '2026-12-15', fr: ['Journal alimentaire : importe tes repas, ton poids et ton eau d’une autre appli avec son fichier (MyFitnessPal, Cronometer, Lose It!, MacroFactor, FatSecret, ou tout fichier CSV, Excel ou JSON). Menu ⋯ du journal → Importer d’une autre appli. Tu vérifies avant de confirmer, et tu peux annuler'], en: ['Food diary: import your meals, weight and water from another app with its file (MyFitnessPal, Cronometer, Lose It!, MacroFactor, FatSecret, or any CSV, Excel or JSON file). Diary ⋯ menu → Import from another app. You check before confirming, and you can undo']},
   {v: '12.147.0', display: 'v12.147-beta', d: '2026-12-15', fr: ['Journal alimentaire refait : calories restantes en grand, macros en couleur, une icône pour chaque aliment, l’eau en verres, et ton bilan rangé plus bas', 'Ajouter un aliment : le scan est dans la recherche, et le + à droite permet d’en choisir plusieurs. Portion : boutons − et +, et choix rapides (½, 1, 2…)', 'Menus du journal rangés par groupes, et un bouton « Calculer mon objectif » si tu n’en as pas', 'Inscription : sexe, âge, taille et poids sont demandés au début pour calculer ton objectif de calories. Tout se modifie plus tard dans ton profil'], en: ['Food diary redesigned: calories left in large type, colored macros, an icon for every food, water in glasses, and your summary further down', 'Add a food: the scanner sits in the search bar, and the + on the right lets you pick several. Serving: − and + buttons, plus quick choices (½, 1, 2…)', 'Diary menus sorted into groups, and a “Work out my goal” button if you don’t have one', 'Sign-up: sex, age, height and weight are asked at the start to work out your calorie goal. You can change it all later in your profile']},
   {v: '12.146.0', display: 'v12.146-beta', d: '2026-12-15', fr: ['Nouvel accueil : quatre affiches plein écran avec les décors du jeu (héros et Village, boss, carnet, coach IA), et « Continuer avec Google » pour les nouveaux comme pour les anciens', 'Fin de l’inscription : un écran « Tout est prêt » montre ton programme et ta semaine, puis tu fais ta première séance ou tu visites le Village'], en: ['New welcome: four full-screen posters with the game’s artwork (heroes and Village, bosses, log, AI coach), and “Continue with Google” for new and returning players', 'End of sign-up: an “All set” screen shows your program and your week, then you start your first workout or visit the Village']},
@@ -16761,8 +16810,10 @@ function afterRender(c) {
     }, bmSelection, m => { bmSelection = m; render(); });
   }
   if (c.v === 'recov' || (c.v === 'muscles' && musT === 'recov')) {
-    const {f} = RC.recoveryMap || recovery();
-    paintMuscleMap(m => RECOVERY_COLORS[recoveryBand(m in f ? Math.round((1 - f[m]) * 100) : null)], recoverySelection,
+    const {f, heads} = RC.recoveryMap || recovery();
+    /* 12.149.1 : vue de dos = arrière d'épaule, vue de face = avant et côté */
+    const fv = (m, side) => m !== 'delts' ? f[m] : side === 'back' ? heads.rear : heads.front == null && heads.side == null ? undefined : Math.max(heads.front || 0, heads.side || 0);
+    paintMuscleMap((m, side) => { const v = fv(m, side); return RECOVERY_COLORS[recoveryBand(v == null ? null : Math.round((1 - v) * 100))]; }, recoverySelection,
       m => { recoverySelection = m; render(); });
   }
   if (c.v === 'murank' || (c.v === 'muscles' && musT === 'rank')) {
