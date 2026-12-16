@@ -128,3 +128,6 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - L'IA donne `repere` et `direction` par correction ; `formPose` ajoute les constats mesurés manquants (« mesuré ») ; `formShots` dessine la flèche depuis le vrai repère ; `formPlay` rejoue les images avec le squelette.
 - Essayé ici dans Chromium avec la vraie vidéo du propriétaire (3 répétitions, coude 84° à 168°). Pas essayé : vrai téléphone, téléchargement du modèle depuis Google (bloqué dans cet environnement), vraie IA avec les mesures.
 - Tests : `tests/pose.test.js`, `tests/form-browser.js` (faux outil de mesure).
+
+## 12.163.2
+- `PoseKit` en mode IMAGE : le mode VIDEO lissait d'une image à l'autre et le squelette traînait derrière un mouvement rapide (images espacées par `vidFrames`). Le lissage des angles reste dans `PoseRules.analyze`.

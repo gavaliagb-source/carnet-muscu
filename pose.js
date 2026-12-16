@@ -128,9 +128,9 @@ const PoseKit = (() => {
   function load(ms = 45000) {
     if (bad > Date.now()) return Promise.resolve(null);
     if (!P) P = (async () => { const V = await import(new URL(DIR + 'vision_bundle.mjs', location.href).href), fs = {wasmLoaderPath: DIR + 'vision_wasm_internal.js', wasmBinaryPath: DIR + 'vision_wasm_internal.wasm'};
-      const mk = d => V.PoseLandmarker.createFromOptions(fs, {baseOptions: {modelAssetPath: (typeof window !== 'undefined' && window.POSE_MODEL) || MODEL, delegate: d}, runningMode: 'VIDEO', numPoses: 1});
+      const mk = d => V.PoseLandmarker.createFromOptions(fs, {baseOptions: {modelAssetPath: (typeof window !== 'undefined' && window.POSE_MODEL) || MODEL, delegate: d}, runningMode: 'IMAGE', numPoses: 1}); /* 12.163.2 : chaque image analysée seule : en mode VIDEO, le lissage d'une image à l'autre mettait le squelette en retard sur un mouvement rapide */
       let L; try { L = await mk('GPU'); } catch (e) { L = await mk('CPU'); }
-      let last = -1; return {detect(cv, t) { const ts = Math.max(last + 1, Math.round(t)); last = ts; const r = L.detectForVideo(cv, ts), m = r && r.landmarks && r.landmarks[0]; return m && m.length >= 33 ? m.map(l => [l.x * cv.width, l.y * cv.height, l.visibility == null ? 1 : l.visibility]) : null; }, close() {}}; })();
+      return {detect(cv) { const r = L.detect(cv), m = r && r.landmarks && r.landmarks[0]; return m && m.length >= 33 ? m.map(l => [l.x * cv.width, l.y * cv.height, l.visibility == null ? 1 : l.visibility]) : null; }, close() {}}; })();
     return Promise.race([P, new Promise((_, no) => setTimeout(() => no(new Error('délai')), ms))]).catch(() => { P = null; bad = Date.now() + 10 * 60000; return null; });
   }
   return {load, MODEL, DIR};
