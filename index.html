@@ -2182,6 +2182,7 @@ body.gmskin #toast{background:linear-gradient(180deg,#2e2014,#1c130b);border-col
 <script src="food-import.js"></script>
 <script src="food.js"></script>
 <script src="coach.js"></script>
+<script src="exos-share.js"></script>
 <script src="stats.js"></script>
 <script>
 'use strict';
@@ -2320,7 +2321,7 @@ const EXTRA = [
   ['x_cv', 'Rameur', 'cardiovascular system', 'lats,quads', 'body weight', 'Push To Run', 'cardio rameur rowing machine ergometre aviron',
     ['Assieds-toi sur le rameur, attache les pieds et tiens la poignée, bras tendus.', 'Pousse avec les jambes, bascule légèrement le torse vers l’arrière, puis tire la poignée vers le bas des côtes.', 'Tends les bras, incline légèrement le torse vers l’avant, puis plie les genoux pour revenir.'],
     ['Sit on the rower, strap in your feet and hold the handle with your arms straight.', 'Push with your legs, lean back slightly, then pull the handle to your lower ribs.', 'Straighten your arms, lean forward slightly, then bend your knees to return.']],
-  ['x_ezsk', 'EZ Bar Skull Crusher', 'triceps', 'delts', 'ez barbell', 'Barbell Lying Triceps Extension Skull Crusher', 'barre au front skull crusher',
+  ['x_ezsk', 'EZ Bar Skull Crusher', 'triceps', '', 'ez barbell', 'Barbell Lying Triceps Extension Skull Crusher', 'barre au front skull crusher',
     ['Allonge-toi sur un banc et tiens la barre EZ au-dessus de toi.', 'Plie les coudes pour abaisser la barre vers le front, puis tends les bras.'],
     ['Lie on a bench and hold the EZ bar above you.', 'Bend your elbows to lower the bar toward your forehead, then straighten your arms.']],
   ['x_ht', 'Barbell Hip Thrust', 'glutes', 'hamstrings,quads', 'barbell', 'Barbell Glute Bridge', 'hip thrust pont fessier fessiers barre',
@@ -2341,16 +2342,16 @@ const EXTRA = [
   ['x_bss', 'Dumbbell Bulgarian Split Squat', 'quads', 'glutes,hamstrings', 'dumbbell', 'Dumbbell Single Leg Split Squat', 'squat bulgare fentes bulgares bulgarian split',
     ['Dos à un banc, pose le dessus du pied arrière sur le banc, un haltère dans chaque main.', 'Descends en pliant le genou avant jusqu\'à ce que la cuisse soit presque parallèle au sol.', 'Pousse dans le pied avant pour remonter. Fais toutes les reps, puis change de jambe.'],
     ['Stand in front of a bench, rest the top of your back foot on it, a dumbbell in each hand.', 'Lower by bending the front knee until the thigh is nearly parallel to the floor.', 'Push through the front foot to stand back up. Do all reps, then switch legs.']],
-  ['x_pend', 'Pendulum Squat', 'quads', 'glutes', 'sled machine', 'Sled Hack Squat', 'squat pendule pendulum machine',
+  ['x_pend', 'Pendulum Squat', 'quads', 'glutes,adductors', 'sled machine', 'Sled Hack Squat', 'squat pendule pendulum machine',
     ['Place-toi dans la machine, épaules sous les coussins, pieds au milieu de la plateforme.', 'Descends lentement dans une amplitude confortable, le dos contre le dossier.', 'Pousse dans les pieds pour remonter sans verrouiller les genoux.'],
     ['Get into the machine with your shoulders under the pads and feet in the middle of the platform.', 'Lower slowly through a comfortable range with your back against the pad.', 'Push through your feet to come back up without locking your knees.']],
-  ['x_belt', 'Belt Squat', 'quads', 'glutes,hamstrings', 'leverage machine', 'Sled Hack Squat', 'squat ceinture belt machine',
+  ['x_belt', 'Belt Squat', 'quads', 'glutes,adductors', 'leverage machine', 'Sled Hack Squat', 'squat ceinture belt machine',
     ['Attache la ceinture à la machine et place-toi debout, pieds à la largeur des épaules.', 'Descends en squat en gardant le torse droit.', 'Remonte en poussant dans les talons.'],
     ['Attach the belt to the machine and stand with feet shoulder-width apart.', 'Squat down while keeping your torso upright.', 'Stand back up by driving through your heels.']],
-  ['x_nord', 'Nordic Hamstring Curl', 'hamstrings', 'glutes,calves', 'body weight', 'Inverse Leg Curl (Bench Support)', 'nordic curl ischios ischio-jambiers nordique',
+  ['x_nord', 'Nordic Hamstring Curl', 'hamstrings', '', 'body weight', 'Inverse Leg Curl (Bench Support)', 'nordic curl ischios ischio-jambiers nordique',
     ['À genoux, chevilles bloquées sous un support ou tenues par un partenaire.', 'Penche-toi lentement vers l\'avant en gardant le corps droit des genoux à la tête, en freinant avec les ischios.', 'Rattrape-toi avec les mains et repousse pour revenir en haut.'],
     ['Kneel with your ankles anchored under a support or held by a partner.', 'Slowly lean forward keeping your body straight from knees to head, braking with your hamstrings.', 'Catch yourself with your hands and push back up to the start.']],
-  ['x_seal', 'Barbell Seal Row', 'upper back', 'lats,biceps', 'barbell', 'Barbell Incline Row', 'seal row rowing phoque banc poitrine appuyee',
+  ['x_seal', 'Barbell Seal Row', 'upper back', 'lats,biceps,delts', 'barbell', 'Barbell Incline Row', 'seal row rowing phoque banc poitrine appuyee',
     ['Allonge-toi sur le ventre sur un banc surélevé, la barre sous toi.', 'Tire la barre vers le bas du torse en serrant les omoplates.', 'Redescends lentement, bras tendus.'],
     ['Lie face down on an elevated bench with the bar below you.', 'Pull the bar to your lower chest, squeezing your shoulder blades.', 'Lower slowly to full arm extension.']],
   ['x_csr', 'Chest Supported Dumbbell Row', 'upper back', 'lats,biceps,delts', 'dumbbell', 'Dumbbell Incline Row', 'rowing poitrine appuyee banc incline halteres chest supported',
@@ -2365,7 +2366,7 @@ const EXTRA = [
   ['x_bay', 'Cable Bayesian Curl', 'biceps', 'forearms', 'cable', 'Cable One Arm Curl', 'curl bayesien bayesian poulie',
     ['Dos à la poulie basse, la poignée dans une main, le bras tiré vers l\'arrière.', 'Fléchis le coude pour monter la poignée sans avancer le coude.', 'Redescends lentement jusqu\'à l\'étirement complet.'],
     ['Stand facing away from the low pulley, handle in one hand, arm pulled back.', 'Curl the handle up without moving your elbow forward.', 'Lower slowly to a full stretch.']],
-  ['x_plank', 'Front Plank', 'waist', 'delts,glutes', 'body weight', 'Weighted Front Plank', 'gainage planche plank abdos statique',
+  ['x_plank', 'Front Plank', 'abs', 'glutes', 'body weight', 'Weighted Front Plank', 'gainage planche plank abdos statique',
     ['Mets-toi en appui sur les avant-bras et la pointe des pieds, coudes sous les épaules.', 'Garde le corps bien droit des épaules aux talons, en serrant les abdos et les fessiers.', 'Tiens la position sans laisser tomber les hanches.'],
     ['Get on your forearms and toes with your elbows under your shoulders.', 'Keep your body in a straight line from shoulders to heels, bracing your abs and glutes.', 'Hold the position without letting your hips sag.']],
   ['x_yr', 'Cable Y Raise', 'delts', 'upper back,traps', 'cable', 'Cable Lateral Raise', 'elevation en y raise poulie epaules',
@@ -2381,7 +2382,7 @@ EXTRA.forEach(([id, name, p, s, eq, src, fw, fr, en]) => {
 /* Exercices perso avec muscle choisi */
 function customEntry(c) {
   const id = 'c_' + norm(c.name).replace(/[^a-z0-9]+/g, '-');
-  if (!LIBMAP[id]) { const nw = words(c.name); LIBMAP[id] = {id, name: c.name, p: c.p || [], s: c.s || [], eq: c.eq || '', media: null, custom: true, fr: [], en: [], nameWords: nw, hay: nw, key: norm(c.name)}; }
+  if (!LIBMAP[id]) { const nw = words(c.name); LIBMAP[id] = {id, name: c.name, p: c.p || [], s: c.s || [], eq: c.eq || '', media: null, custom: true, fr: xsLines(c.df), en: xsLines(c.de || c.df), nameWords: nw, hay: nw, key: norm(c.name)}; }
   return id;
 }
 const REPO = 'hasaneyldrm/exercises-dataset';
@@ -3447,7 +3448,7 @@ function myNames() {
   return [...seen.values()];
 }
 function openPicker(o) {
-  pk = {cb: o.cb, libOnly: !!o.libOnly, chip: -1, alt: o.alt || '', more: false};
+  pk = {cb: o.cb, libOnly: !!o.libOnly, chip: -1, alt: o.alt || '', more: false, st: !!o.st, sh: !!o.sh};
   modal(`
     ${shHead(esc(o.title || T('Choisir un exercice', 'Choose an exercise')))}
     <div class="pksearch">${ic('search', 18)}<input id="pkq" placeholder="${T('Chercher (français ou anglais)…', 'Search (English or French)…')}" autocomplete="off"></div>
@@ -3465,7 +3466,7 @@ function renderPicker() {
   const add = (kind, name, sub, id) => { pkResults.push({kind, name, id}); shown.add(exerciseKey(name)); return `<button class="pkrow" data-act="${inl ? 'rdk-pick' : 'pick'}" data-i="${pkResults.length - 1}">${kind === 'new' ? '<span class="th noimg" style="--s:36px"></span>' : kind === 'lib' ? thumbL(LIBMAP[id], 36) : thumb(name, 36)}<span>${esc(exerciseLabel(name))}${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`; };
   if (pk.alt && !q && !muscles) { const al = altExercises(pk.alt); if (al.length) html += `<div class="pkh">🔄 ${T('Suggestions : mêmes muscles', 'Suggestions: same muscles')}</div>` + al.map(L => add('lib', L.name, [L.p.map(m => musN(m)).join(', '), eqN(L.eq)].filter(Boolean).join(' · '), L.id)).join(''); }
   if (!pk.libOnly && !muscles) {
-    const mine = myNames().filter(n => exerciseSearchMatches(n, q)).slice(0, q ? 8 : 40);
+    const mine = [...new Set([...myNames(), ...(S.custom || []).filter(c => !c.st && c.df).map(c => c.name)])].filter(n => exerciseSearchMatches(n, q)).slice(0, q ? 8 : 40);
     if (mine.length) html += `<div class="pkh">${T('Mes exercices', 'My exercises')}</div>` + mine.map(n => add('mine', n, '')).join('');
   }
   if (q || muscles) {
@@ -3477,10 +3478,13 @@ function renderPicker() {
       if (pk.more) html += `<div class="pkh">${T('Sans illustration', 'No illustration')}</div>` + rest.slice(0, 40).map(L => add('lib', L.name, [L.p.map(m => musN(m)).join(', '), eqN(L.eq)].filter(Boolean).join(' · '), L.id)).join('');
       else html += `<button class="btn block sm" data-act="${inl ? 'rdk-more' : 'pk-more'}" style="margin:8px 0">${T(`Voir ${rest.length > 399 ? '400+' : rest.length} autres exercices (sans illustration)`, `Show ${rest.length > 399 ? '400+' : rest.length} more exercises (no illustration)`)}</button>`;
     }
-    if (!res.length && !rest.length) html += `<p class="muted small">${T('Aucun exercice trouvé.', 'No exercise found.')}</p>`;
+    html += xsPicker(q, muscles);
+    if (!res.length && !rest.length) html += `<p class="muted small xsnone">${T('Aucun exercice trouvé.', 'No exercise found.')}</p>`;
   } else if (!pk.libOnly) html += `<p class="muted small">${T('Tape un nom ou choisis un muscle pour chercher dans la bibliothèque.', 'Type a name or pick a muscle to search the library.')}</p>`;
   else html += `<p class="muted small">${T('Tape un nom ou choisis un muscle.', 'Type a name or pick a muscle.')}</p>`;
-  if (q && !pk.libOnly && !exerciseId(q) && !shown.has(exerciseKey(q))) html += `<div class="pkh">${T('Autre', 'Other')}</div>` + add('new', q, T('Créer un exercice perso avec ce nom', 'Create a custom exercise with this name'));
+  if (pk.st) { const own = (S.custom || []).filter(c => c.st && (/^(stretch|etirement)s?$/.test(norm(q)) || !q || exerciseSearchMatches(c.name, q))).slice(0, 20); if (own.length) html = `<div class="pkh">${T('Mes étirements', 'My stretches')}</div>` + own.map(c => add('mine', c.name, (c.p || []).map(musN).join(', '))).join('') + html; }
+  if (pk.st && !/^(stretch|etirement)s?$/.test(norm(q))) html += `<div class="pkh">${T('Autre', 'Other')}</div>` + add('new', q, T('Créer un étirement, avec photo et consignes', 'Create a stretch, with a photo and instructions'));
+  if (q && !pk.libOnly && !exerciseId(q) && !shown.has(exerciseKey(q))) html += `<div class="pkh">${T('Autre', 'Other')}</div>` + add('new', q, T('Créer cet exercice, avec photo et consignes', 'Create this exercise, with a photo and instructions'));
   const out = $(inl ? '#rdres' : '#pkres'); if (out) out.innerHTML = html;
 }
 /* Vue ordinateur : catalogue d'exercices à gauche de l'éditeur de routine (écrans de 1000 px et plus) */
@@ -3515,19 +3519,11 @@ function altExercises(name, n = 3) {
   }).sort((a, b) => b[0] - a[0]).filter((x, i, arr) => arr.findIndex(y => norm(y[1].name) === norm(x[1].name)) === i).slice(0, n).map(x => x[1]);
 }
 const MUS_LIST = ['pectorals', 'delts', 'lats', 'upper back', 'traps', 'biceps', 'triceps', 'forearms', 'abs', 'quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors', 'spine'];
-let newCb = null, newEq = '';
-const NEW_EQ = [['leverage machine', 'Machine', 'Machine'], ['body weight', 'Poids du corps', 'Bodyweight'], ['dumbbell', 'Haltères', 'Dumbbells'], ['barbell', 'Barre', 'Barbell'], ['cable', 'Poulie', 'Cable'], ['band', 'Élastique', 'Band'], ['kettlebell', 'Kettlebell', 'Kettlebell'], ['stretch', 'Étirement', 'Stretch']];
 function doPick(i) {
   const it = pkResults[i]; if (!it || !pk) return;
-  const cb = pk.cb; closeModal();
-  if (it.kind === 'new' && !S.custom?.some(c => norm(c.name) === norm(it.name))) {
-    newCb = () => cb({name: it.name, lib: null}); newEq = '';
-    modal(`<h2>＋ ${esc(it.name)}</h2><label>${T('Type', 'Type')}</label><div class="chips" id="neweq">${NEW_EQ.map(([k, fr, en]) => `<button class="chip" data-act="new-eq" data-v="${k}">${T(fr, en)}</button>`).join('')}</div>
-      <p class="muted small">${T('Quel muscle travaille surtout cet exercice? Il comptera dans tes statistiques et la récupération. Tu pourras ajouter ta photo ou un lien vidéo dans sa fiche.', 'Which muscle does this exercise mainly work? It will count in your stats and recovery. You can add your photo or a video link in its info page.')}</p>
-      <div class="chips">${MUS_LIST.map(m => `<button class="chip" data-act="new-mus" data-m="${m}" data-n="${esc(it.name)}">${esc(musN(m))}</button>`).join('')}</div>
-      <button class="btn block" data-act="new-mus" data-m="" data-n="${esc(it.name)}" style="margin-top:8px">${T('Passer', 'Skip')}</button>`);
-    return;
-  }
+  const cb = pk.cb, st = !!pk.st; closeModal();
+  if (it.kind === 'sh') { const c = xsAdopt(it.f); cb({name: c.name, lib: null, c}); return; } /* 12.150.0 : fiche d'un joueur */
+  if (it.kind === 'new' && !xsFind(it.name)) { xsOpen({name: it.name, st, cb}); return; }
   cb({name: it.name, lib: it.kind === 'lib' ? it.id : null});
 }
 
@@ -3540,7 +3536,7 @@ function openExo(name) {
   const guide = L && !L.custom;
   let body = '';
   if (L && L.custom) {
-    body = `<div class="chips">${L.p.map(m => `<span class="chip main">${esc(musN(m))}</span>`).join('')}</div><p class="muted small">${T('Cet exercice personnel compte dans tes statistiques et ta récupération.', 'This custom exercise counts toward your stats and recovery.')}</p>`;
+    body = `<div class="chips">${musChips(name, L)}</div>${instrHtml(L, lang)}<p class="muted small">${T('Cet exercice personnel compte dans tes statistiques et ta récupération.', 'This custom exercise counts toward your stats and recovery.')}</p>`;
   } else if (guide) {
     const animation = !own && gifUrl(L);
     body = `${animation ? `<div class="exoimg" data-exercise-animation><img alt="" referrerpolicy="no-referrer" src="${animation}"></div>` : own ? '' : `<p class="muted small" style="margin:0 0 6px">${noImage}</p>`}
@@ -3554,7 +3550,7 @@ function openExo(name) {
   if (own) body = `<div class="exoimg own"><img alt="" src="${own}"></div>` + body;
   const m = modal(`
     <div class="row between"><h2>${esc(exerciseLabel(name))}</h2><button class="btn sm" data-act="close">✕</button></div>
-    ${body}${exmBox(name)}
+    ${body}${xsFoot(name)}${exmBox(name)}
     <div class="row wrap"><button class="btn sm" data-act="exo-link" data-n="${esc(name)}">${T(L ? 'Changer l’exercice lié' : 'Choisir l’exercice lié', L ? 'Change linked exercise' : 'Choose linked exercise')}</button>
     ${L ? `<button class="btn sm" data-act="exo-unlink" data-n="${esc(name)}">${T('Retirer le lien', 'Remove link')}</button>` : ''}</div>`);
   if (guide && !TXT[lang] && !L[lang].length) {
@@ -4090,7 +4086,7 @@ function genBuild() {
       if (L.p.some(m => score(m, name, L) < 0) || L.s.some(m => tiredOf(m, name, L) > .5)) return;
       if (hurtOf(name).some(h => h.lv >= 2)) return; // zone en douleur ou blessée
       let v = L.p.reduce((a, m) => a + score(m, name, L) * Math.pow(.3, cov[m] || 0), 0) / Math.sqrt(L.p.length) + L.s.reduce((a, m) => a + Math.max(0, score(m, name, L)) * .2 * Math.pow(.3, cov[m] || 0), 0);
-      const comp = L.p.length + L.s.length >= 3; if (comp && i < 3) v *= 1.25;
+      const comp = L.p.length + L.s.length >= 3 || (L.p.includes('delts') && L.s.includes('triceps')); if (comp && i < 3) v *= 1.25;
       v *= 1 + Math.min(.25, (cnt[name] || 0) * .03) + (genSt.seed ? rnd(k) * 1.3 : 0);
       if (v > bv) { bv = v; best = {name, L, comp}; } });
     if (!best) break;
@@ -7126,7 +7122,7 @@ function deltHeads(name, L) {
   if (/upright row|(rowing|tirage) (au )?menton|\bhigh pull\b/.test(n)) return ['side'];
   if (!main && (P.includes('lats') || P.includes('upper back'))) return ['rear'];
   if (/side lying/.test(n) && main) return ['side', 'rear'];
-  if (/lateral|lateraux|side raise|iron cross|full can/.test(n) && !P.includes('pectorals')) return /\bfront\b/.test(n) ? ['front', 'side'] : ['side'];
+  if (/lateral|lateraux|side raise|iron cross|full can|dumbbell raise$/.test(n) && !P.includes('pectorals')) return /\bfront\b/.test(n) ? ['front', 'side'] : ['side'];
   if (/front.*raise|forward raise|incline raise|elevations?.*(avant|frontale)|frontale|skier|hook/.test(n)) return ['front'];
   if (main ? /press|jerk|developpe|militaire|arnold|overhead|ohp|around world|round arm|thruster/.test(n) : /(shoulder|overhead|military) press/.test(n)) return ['front', 'side'];
   if (!main) return P.some(m => ['pectorals', 'triceps', 'biceps', 'serratus anterior'].includes(m)) || /press|push|pompe|dips?\b|fly|ecarte/.test(n) ? ['front'] : [];
@@ -9259,7 +9255,7 @@ async function exmPut(k, v) {
 }
 const exMediaImg = name => {
   const key = exerciseKey(name || ''), map = S.exerciseMedia || {};
-  return Object.hasOwn(map, key) ? phCache[map[key]] || '' : EXM.img[norm(name || '')] || imgOk(exercisePreference(S.exImgUrl, name || '')) || ''; /* 12.105.0 : image donnée par l'IA */
+  return Object.hasOwn(map, key) ? phCache[map[key]] || '' : EXM.img[norm(name || '')] || imgOk(exercisePreference(S.exImgUrl, name || '')) || xsImg(name); /* 12.150.0 : exercice d'un joueur ; 12.105.0 : image donnée par l'IA */
 };
 /* Lien vidéo perso : rangé sous l'identité de l'exercice (lib:id), comme la photo perso. Avant, la clé était le nom affiché :
    le lien « disparaissait » en changeant de langue ou avec un autre nom du même exercice. Les anciennes clés restent lisibles. */
@@ -10797,7 +10793,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-16', fr: ['Épaules : l’appli distingue maintenant l’avant, le côté et l’arrière partout. Des élévations latérales hier ne font plus alléger ton oiseau aujourd’hui', 'La fiche d’un exercice dit quelle partie de l’épaule travaille, et la page Récupération montre les trois parties', 'Plus de noms d’exercices reconnus pour la récupération (pec deck inversé, tirage visage, squat gobelet, curl inversé…)'], en: ['Shoulders: the app now tells front, side and rear delts apart everywhere. Lateral raises yesterday no longer lighten your reverse fly today', 'An exercise page shows which part of the shoulder works, and the Recovery page shows all three parts', 'More exercise names recognized for recovery (reverse pec deck, face pull, goblet squat, reverse curl…)']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-16', fr: ['Crée un exercice ou un étirement avec sa photo, ses muscles et ses consignes : l’IA remplit la fiche, tu corriges', 'Base commune : les exercices partagés par les joueurs apparaissent dans la recherche, avec image, muscles et consignes. L’IA vérifie chaque fiche avant, et tu peux en signaler une', 'Muscles de toute la bibliothèque revus : squat, rowing, développés, extensions, mollets… La récupération et les statistiques par muscle sont plus justes'], en: ['Create an exercise or a stretch with its photo, muscles and instructions: AI fills in the page, you correct it', 'Shared library: exercises shared by players show up in search, with picture, muscles and instructions. AI checks each page first, and you can report one', 'Muscles reviewed across the whole library: squats, rows, presses, extensions, calves… Recovery and muscle stats are more accurate']},
+  {v: '12.149.1', display: 'v12.149-beta', d: '2026-12-16', fr: ['Épaules : l’appli distingue maintenant l’avant, le côté et l’arrière partout. Des élévations latérales hier ne font plus alléger ton oiseau aujourd’hui', 'La fiche d’un exercice dit quelle partie de l’épaule travaille, et la page Récupération montre les trois parties', 'Plus de noms d’exercices reconnus pour la récupération (pec deck inversé, tirage visage, squat gobelet, curl inversé…)'], en: ['Shoulders: the app now tells front, side and rear delts apart everywhere. Lateral raises yesterday no longer lighten your reverse fly today', 'An exercise page shows which part of the shoulder works, and the Recovery page shows all three parts', 'More exercise names recognized for recovery (reverse pec deck, face pull, goblet squat, reverse curl…)']},
   {v: '12.149.0', display: 'v12.149-beta', d: '2026-12-16', fr: ['Import d’une autre appli de nutrition : parcours toutes les journées avant de confirmer, et celles qui semblent bizarres sont signalées', 'Un import peut être annulé pendant 7 jours (menu ⋯ du journal), sans toucher à ce que tu as noté depuis'], en: ['Importing from another nutrition app: browse every day before confirming, and days that look off are flagged', 'An import can be undone for 7 days (diary ⋯ menu), without touching what you logged since']},
   {v: '12.148.0', display: 'v12.148-beta', d: '2026-12-15', fr: ['Journal alimentaire : importe tes repas, ton poids et ton eau d’une autre appli avec son fichier (MyFitnessPal, Cronometer, Lose It!, MacroFactor, FatSecret, ou tout fichier CSV, Excel ou JSON). Menu ⋯ du journal → Importer d’une autre appli. Tu vérifies avant de confirmer, et tu peux annuler'], en: ['Food diary: import your meals, weight and water from another app with its file (MyFitnessPal, Cronometer, Lose It!, MacroFactor, FatSecret, or any CSV, Excel or JSON file). Diary ⋯ menu → Import from another app. You check before confirming, and you can undo']},
   {v: '12.147.0', display: 'v12.147-beta', d: '2026-12-15', fr: ['Journal alimentaire refait : calories restantes en grand, macros en couleur, une icône pour chaque aliment, l’eau en verres, et ton bilan rangé plus bas', 'Ajouter un aliment : le scan est dans la recherche, et le + à droite permet d’en choisir plusieurs. Portion : boutons − et +, et choix rapides (½, 1, 2…)', 'Menus du journal rangés par groupes, et un bouton « Calculer mon objectif » si tu n’en as pas', 'Inscription : sexe, âge, taille et poids sont demandés au début pour calculer ton objectif de calories. Tout se modifie plus tard dans ton profil'], en: ['Food diary redesigned: calories left in large type, colored macros, an icon for every food, water in glasses, and your summary further down', 'Add a food: the scanner sits in the search bar, and the + on the right lets you pick several. Serving: − and + buttons, plus quick choices (½, 1, 2…)', 'Diary menus sorted into groups, and a “Work out my goal” button if you don’t have one', 'Sign-up: sex, age, height and weight are asked at the start to work out your calorie goal. You can change it all later in your profile']},
@@ -17342,6 +17339,7 @@ function onClickAct0(e) {
   if (['ai-copy', 'ai-share', 'ai-all', 'ai-history', 'paste', 'edit', 'dup-routine'].includes(act) && b.closest('.sheet') && !b.closest('#pv')) closeModal();
   if (b.closest('#daypv') && ['start', 'st-go', 'cdp-go', 'md-day', 'open-routine'].includes(act)) closeAll(); /* 12.133.0 : aperçu de Jour */
   if (act && act.startsWith('fd-') && fdAct(act, b)) return;
+  if (act && act.startsWith('xs-') && xsAct(act, b)) return; /* 12.150.0 : exercices des joueurs */
   if (act && act.startsWith('gem-') && gemAct(act, b)) return;
   if (act && (act === 'coach' || act.startsWith('coach-')) && coachAct(act, b)) return;
   switch (act) {
@@ -18020,7 +18018,7 @@ break; }
       else if (f === 'reps') it.reps = String(Math.max(1, Math.min(50, stRepsN(it) + d)));
       else if (f === 'hold') it.hold = Math.max(0, Math.min(60, (+it.hold || 0) + d));
       renderStEdit(); break; }
-    case 'st-custom': { const nm = (prompt(T('Nom de l\'exercice', 'Exercise name')) || '').trim().slice(0, 60); if (!nm) break; stDraft.items.push({n: [nm, nm], k: 'hold', sec: 30, sides: false}); stOpen = stDraft.items.length - 1; renderStEdit(); break; }
+    case 'st-custom': xsOpen({name: '', st: 1, cb: p => { stDraft.items.push({n: [p.name, p.name], k: 'hold', sec: 30, sides: false}); stOpen = stDraft.items.length - 1; renderStEdit(); }}); break;
     case 'st-ai': openStAi(); break;
     case 'st-ai-copy': copy(stAiPrompt()); break;
     case 'st-aifill': closeAll(); stFillOpen(b.dataset.id); break;
@@ -18033,7 +18031,7 @@ break; }
     case 'st-ai-clip': navigator.clipboard.readText().then(t => { $('#staita').value = t; stAiPv(); }).catch(() => toast(T('Appuie longuement dans la zone et fais « Coller »', 'Long-press the box and choose “Paste”'))); break;
     case 'st-ai-ok': stAiAdd(($('#staita') || {}).value); break;
     case 'st-rm': stDraft.items.splice(+b.dataset.i, 1); stOpen = -1; renderStEdit(); break;
-    case 'st-add': openPicker({title: T('Ajouter un étirement', 'Add a stretch'), libOnly: true, cb: pkd => { const L = LIBMAP[pkd.lib] || libEntry(pkd.name); stDraft.items.push(SI(pkd.name, pkd.name, L ? L.name : pkd.name, 30, false)); renderStEdit(); }});
+    case 'st-add': openPicker({title: T('Ajouter un étirement', 'Add a stretch'), libOnly: true, st: 1, cb: pkd => { const L = LIBMAP[pkd.lib] || libEntry(pkd.name); stDraft.items.push(SI(pkd.name, pkd.name, L ? L.name : pkd.name, 30, false)); renderStEdit(); }});
       setTimeout(() => { const q = $('#pkq'); if (q) { q.value = 'stretch'; renderPicker(); } }, 60); break;
     case 'st-save': { if (!stDraft.items.length) { toast(T('Ajoute au moins un étirement', 'Add at least one stretch')); break; } S.stretches = S.stretches || []; const i = S.stretches.findIndex(x => x.id === stDraft.id); if (i >= 0) S.stretches[i] = stDraft; else S.stretches.push(stDraft); save(); stDraft = null; closeAll(); render(); toast(T('🧘 Routine enregistrée', '🧘 Routine saved')); break; }
     case 'st-pause': if (stp) { if (stp.paused) { stp.end = Date.now() + stp.paused; stp.paused = null; vidLofiBack(); } else stp.paused = Math.max(0, stp.end - Date.now()); stDraw(true); } break;
@@ -18112,7 +18110,7 @@ break; }
     case 'cal-ym': { const y = +b.dataset.y, m = +b.dataset.m, n = new Date(); calMode = 'month'; calMonths = Math.max(calMonths, (n.getFullYear() - y) * 12 + n.getMonth() - m + 1, 1); cur().scrolled = true; render(); const t = document.getElementById(`m-${y}-${m + 1}`); if (t) t.scrollIntoView(); else window.scrollTo(0, document.body.scrollHeight); break; }
     case 'cal2-day': { const d = actByDay()[b.dataset.d], its = calItems(d); modal(`${shHead(new Date(b.dataset.d + 'T12:00').toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}))}${d ? `<div class="calsps" style="margin:0 0 12px">${calSplit([d])}</div>` : ''}${its.map(it => it.o.h ? histCard(it.o.h, true) : histItem(it.o)).join('')}`, {id: 'calday'}); break; }
     case 'pk-more': if (pk) { pk.more = true; renderPicker(); } break;
-    case 'lib-browse': openPicker({title: 'Bibliothèque', libOnly: true, cb: p => go('exdetail', {n: p.name})}); break;
+    case 'lib-browse': openPicker({title: T('Bibliothèque', 'Library'), libOnly: true, sh: 1, cb: p => go('exdetail', {n: p.name})}); break;
     case 'rd-set-type': { const s = rdraft.exercises[ei].sl[si]; s.t = !s.t ? 'W' : s.t === 'W' ? 'F' : s.t === 'F' ? 'D' : undefined; if (!s.t) delete s.t; rdraft.exercises[ei].fplan = true; rdirty = true; render(); break; }
     case 'smart-all': { if (!ask(T('Ajouter les échauffements et les séries à l\'échec à toutes tes routines? Tes séries, reps et charges ne changent pas. Tu pourras annuler.', 'Add warm-ups and failure sets to all your routines? Your sets, reps and weights don\'t change. You can undo.'))) break;
       snap(); S.routines.forEach(r => smartPlan(r.exercises)); save(); undoToast(T(`⚡ Plan appliqué à ${S.routines.length} routines`, `⚡ Plan applied to ${S.routines.length} routines`)); break; }
@@ -18357,15 +18355,9 @@ break; }
     case 'guide-off': S.settings.guideOff = 1; save(); render(); break;
     case 'guide-hurt': S.settings.hurtSeen = 1; save(); setRoot('profile'); go('setp', {k: 'hurt'}); break;
     case 'cd-sub': { const v = b.dataset.v; if (stack[0].v !== v) { setRoot(v); if (v === 'cardio' || v === 'timers') S.settings.cdSub = v; if (v === 'stretch' || v === 'med') S.settings.recSub = v; S.settings.trSub = v; render(); window.scrollTo(0, 0); } break; }
-    case 'new-eq': { newEq = newEq === b.dataset.v ? '' : b.dataset.v; document.querySelectorAll('#neweq .chip').forEach(x => x.classList.toggle('on', x.dataset.v === newEq)); break; }
     case 'exm-pick': exmPick(b.dataset.n, () => { if ($('.exmbox')) { closeModal(); openExo(b.dataset.n); } }); break;
     case 'exm-rm': exmPut(norm(b.dataset.n), null).then(() => { closeModal(); openExo(b.dataset.n); render(); }); break;
     case 'exm-yt': { const v = (($('#exmyt') || {}).value || '').trim(); if (v && !ytOk(v)) { toast(T('Colle un lien web complet (qui commence par https://)', 'Paste a full web link (starting with https://)')); break; } exYtSet(b.dataset.n, v); save(); closeModal(); openExo(b.dataset.n); render(); toast(v ? T('Lien vidéo enregistré', 'Video link saved') : T('Lien retiré', 'Link removed')); break; }
-    case 'new-mus': {
-      const n = b.dataset.n, m = b.dataset.m;
-      { const c = {name: n, p: m ? [m] : [], ...(newEq ? {eq: newEq} : {})}; S.custom = (S.custom || []).filter(c => norm(c.name) !== norm(n)); S.custom.push(c); S.links[norm(n)] = customEntry(c); autoMemo.delete(norm(n)); save(); }
-      closeModal(); const f = newCb; newCb = null; if (f) f(); break;
-    }
     case 'stag': openStag(b.dataset.n, b.dataset.e != null ? +b.dataset.e : null); break;
     case 'stag-ign': { S.settings.stagIgn = S.settings.stagIgn || {}; S.settings.stagIgn[norm(b.dataset.n)] = Date.now() + 28 * 864e5; save(); closeModal(); render(); toast(T('🔕 Alerte masquée 4 semaines', '🔕 Alert hidden for 4 weeks')); break; }
     case 'stag-ai': { const t = stagPrompt(b.dataset.n); closeModal(); aiSend(t, {q: T(`Pourquoi je stagne sur ${b.dataset.n} ?`, `Why am I plateauing on ${b.dataset.n}?`)}); break; }
@@ -18651,6 +18643,7 @@ async function delAccount(btn) {
     try { const q = await db.collection('private').doc(id).collection('b').get(); await Promise.all(q.docs.map(d => del(d.ref))); } catch (e) {} // tout le reste de la sauvegarde, dont les copies des photos de progrès (ph-…)
     try { const me = await db.collection('users').doc(id).get(), cd = (me.exists && me.data().code) || FRS().code; if (cd) await del(db.collection('codes').doc(String(cd))); } catch (e) {} // code ami
     try { const q = await db.collection('users').doc(id).collection('ph').get(); await Promise.all(q.docs.map(d => del(d.ref))); } catch (e) {} // photos partagées
+    try { const ex = (S.custom || []).filter(c => c.sh === 1 && c.cid); if (ex.length) await xsWipe(ex); } catch (e) {} // exercices partagés et leurs photos (12.150.0)
     await del(db.collection('users').doc(id).collection('x').doc('soc')); // fiche sociale
     await del(db.collection('private').doc(id)); await del(db.collection('lb').doc(id)); await del(db.collection('users').doc(id));
     try { await u.delete(); } catch (e) { try { await firebase.auth().signOut(); } catch (e2) {} } // si Google demande une reconnexion récente : on se déconnecte quand même
@@ -19433,7 +19426,7 @@ setTimeout(() => { try { const fr = FRS(); if (frOn() && fr.fb && fr.pubName !==
     else if (q === 'quest') { setRoot(GAME() ? 'guild' : 'train'); render(); if (GAME()) go('gquests'); }
   } }
 if (cloudOn()) setTimeout(() => cloudPush(), 4000);
-setTimeout(remindSync, 3000); try { exmLoad(); } catch (e) {}
+setTimeout(remindSync, 3000); setTimeout(() => xsRetry(), 25000); try { exmLoad(); } catch (e) {}
 setTimeout(finResume, 1200);
 try { (S.chests || []).forEach(c => { if (c && !c.open && c.gold == null) c.gold = GOLD_CH[Math.max(0, Math.min(3, c.rar | 0))]; }); } catch (e) {}
 try { parGrant(false); } catch (e) {}
