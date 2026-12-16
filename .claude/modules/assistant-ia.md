@@ -108,3 +108,10 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 ## 12.160.0
 - `.coachtop` (voix, mémoire, compteur, Nouvelle) est hors de `#coachsc`, donc toujours visible. Départ : `COACH_TOPICS().s` (nom court) en grille `.coachgr` ; `coachFit` met `.tight` si ça déborde.
 - `coachNowP()` : `S.active` (nom, minutes, séries faites) ajouté à `coachSys` ; avant, le coach parlait de la séance prévue à l'horaire.
+
+## 12.161.0 : analyse de technique refaite
+- Pourquoi : une vidéo de 41 Mo du propriétaire donnait 12 photos, « 3 corrections les plus importantes » forçait l'IA à en inventer, et elle avait raté un pied au sol.
+- `vidFrames` : jusqu'à 40 images (4 par seconde, `formTimes`), heure écrite dans une bande ; la vidéo entière ne part que si le téléphone ne sait pas la lire (12 Mo au plus), car Gemini ne lit qu'environ 1 image par seconde.
+- `formPrompt` : 6 points un par un, 0 à 3 corrections visibles, interdits (conseils génériques, contradictions, bras tendus) ; température 0,1 (`o.temp` de `gemAsk`). `formRes` nettoie ; `formLv` calcule le niveau.
+- `formModel` : dessin de l'exercice, sinon même mouvement avec un autre matériel (`near`, dit à l'écran). Les 2 dessins sont envoyés à l'IA, qui choisit A, B ou aucun. Nouveau dessin animé dans `rd/` = extraire ses deux positions dans `rd/pos/` et ajouter son nom à `RD_POS`.
+- Test : `tests/form-browser.js` (3e et 4e arguments : dossier de captures, vraie vidéo webm).

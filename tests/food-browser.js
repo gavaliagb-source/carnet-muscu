@@ -603,15 +603,15 @@ async function main() {
       /* notifications : liste datée envoyée au service worker et à l'APK */
       assert.deepEqual(await page.evaluate(() => { S.coachFu = [{id: 'fN', d: fdShift(fdToday(), 2), q: 'Ton genou ?', z: 'knee'}]; S.settings.wkBil = coachWkKey(); delete S.coachProg; const L = coachNotifs(); S.settings.coNotif = false; const off = coachNotifs().length; delete S.settings.coNotif; return [L.map(x => [x.id, x.b]), off]; }), [[['fN', 'Ton genou ?']], 0]);
       /* analyse de technique : vidéo courte envoyée entière, réponse en format strict, note gardée (pas la vidéo) */
-      gem.calls.length = 0; gem.reply = JSON.stringify({lisible: true, note: 72, points_forts: ['Bon gainage'], corrections: [{titre: 'Descends plus bas', detail: 'Hanches sous les genoux', moment: '0:04'}], securite: ''});
+      gem.calls.length = 0; gem.reply = JSON.stringify({lisible: true, repetitions: 3, verifications: [{point: 'dos', etat: 'bien', constat: 'Dos droit'}], corrections: [{titre: 'Descends plus bas', constat: 'Hanches au-dessus des genoux', conseil: 'Descends les hanches', seconde: 4, genre: 'corriger'}], securite: 'aucun'});
       await page.evaluate(() => { closeAll(); coachFormOpen('Squat'); });
       await page.waitForSelector('#cform input[data-cform]', {state: 'attached'});
       await page.setInputFiles('#cform input[data-cform]', {name: 's.mp4', mimeType: 'video/mp4', buffer: Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28y', 'base64')});
       await page.waitForFunction(() => cForm && cForm.res && !cForm.busy);
       const fc = gem.calls[0].body; assert.equal(fc.generationConfig.responseMimeType, 'application/json');
       assert.equal(fc.contents.slice(-1)[0].parts.find(p => p.inline_data).inline_data.mime_type, 'video/mp4', 'vidéo envoyée');
-      assert.match(await page.locator('#cfb').textContent(), /72[\s\S]*Descends plus bas/);
-      assert.deepEqual(await page.evaluate(() => { const L = S.formLog[formKey('Squat')]; return [L.length, L[0].s, L[0].c[0], JSON.stringify(S.formLog).length < 300]; }), [1, 72, 'Descends plus bas', true]);
+      assert.match(await page.locator('#cfb').textContent(), /À peaufiner[\s\S]*Descends plus bas[\s\S]*Dos droit|Could be sharper[\s\S]*Descends plus bas/);
+      assert.deepEqual(await page.evaluate(() => { const L = S.formLog[formKey('Squat')]; return [L.length, L[0].l, L[0].c[0], JSON.stringify(S.formLog).length < 300]; }), [1, 1, 'Descends plus bas', true]);
       gem.reply = JSON.stringify({lisible: false, raison: 'Trop sombre'}); await page.evaluate(() => { cForm.res = null; coachFormDraw(); });
       await page.setInputFiles('#cform input[data-cform]', {name: 's.mp4', mimeType: 'video/mp4', buffer: Buffer.from('AAAAIGZ0eXBpc29t', 'base64')});
       await page.waitForFunction(() => cForm && cForm.res && !cForm.busy); assert.match(await page.locator('#cfb').textContent(), /Trop sombre/); assert.equal(await page.evaluate(() => S.formLog[formKey('Squat')].length), 1, 'vidéo illisible : rien gardé');

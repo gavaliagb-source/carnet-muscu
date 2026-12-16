@@ -1,0 +1,29 @@
+/* 12.161.0 : analyse de technique. Images datées tirées d'une vraie vidéo, dessins du modèle joints, niveau calculé par l'appli, « Toi » à côté du « Modèle », rien de la vidéo gardé */
+const assert = require('node:assert/strict'), fs = require('node:fs');
+const {chromium} = require('playwright');
+const url = process.argv[2] || 'http://localhost:8770/', shots = process.argv[3], real = process.argv[4];
+(async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({viewport: {width: 360, height: 800}, locale: 'fr-CA', serviceWorkers: 'block'}), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route(/^https:\/\//, r => r.abort()); p.setDefaultTimeout(90000);
+    await p.addInitScript(() => { if (!localStorage.getItem('carnet-muscu-v1')) localStorage.setItem('carnet-muscu-v1', JSON.stringify({settings: {onboarded: true, lang: 'fr', obAsk: true, name: 'T'}})); });
+    await p.goto(url); await p.waitForFunction(() => typeof coachFormOpen === 'function' && typeof render === 'function');
+    /* moments choisis */
+    assert.deepEqual(await p.evaluate(() => { const a = formTimes(9.6), l = formTimes(30), s = formTimes(1); return [a.length, l.length, s.length, l[0] < 3 && l[39] > 27, l.filter(x => x >= 11 && x < 19).length, Math.max(...a) < 9.6]; }), [38, 40, 6, true, 32, true]);
+    assert.deepEqual(await p.evaluate(() => [formModel('Rowing Assis (Machine)'), formModel('Squat').near || 0, formModel('zzz')]), [{s: 'seated-cable-row', n: 'Cable Seated Row', near: 1}, 0, null]);
+    await p.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); localStorage.setItem('rl-gem', JSON.stringify({k: 'faux'})); window.calls = []; gemAsk = async (q, o) => { calls.push({q, n: o.imgs.length, sch: !!o.schema, t: o.temp, o}); return JSON.stringify(window.rep); };
+      window.rep = {lisible: true, repetitions: 3, securite: 'Aucun', verifications: [{point: 'pieds', etat: 'mauvais', constat: 'Un pied sur l’appui, l’autre au sol'}, {point: 'dos', etat: 'bien', constat: 'Dos droit du début à la fin'}, {point: 'buste', etat: 'bien', constat: 'Bouge très peu'}, {point: 'epaules', etat: 'bien', constat: 'Restent basses'}, {point: 'amplitude', etat: 'moyen', constat: 'Coudes arrêtés à la hauteur du buste'}, {point: 'vitesse', etat: 'bien', constat: 'Contrôlée, sans élan'}],
+        corrections: [{titre: 'Tire un peu plus loin', constat: 'Tes coudes s’arrêtent à la hauteur du buste.', conseil: 'Amène les coudes un peu derrière toi, sans monter les épaules.', seconde: 1.1, genre: 'plus', modele: 'B', retourner: false}, {titre: 'Pose tes deux pieds', constat: 'Un seul pied est sur l’appui.', conseil: 'Mets les deux pieds sur l’appui.', seconde: 6, genre: 'corriger', modele: 'A'}]}; coachFormOpen('Rowing Assis (Machine)'); });
+    await p.fill('#cfgoal', 'sentir mon dos'); if (shots) await p.screenshot({path: shots + '/form0.png'});
+    if (real) await p.setInputFiles('#cform input[data-cform]', {name: 'v.webm', mimeType: 'video/webm', buffer: fs.readFileSync(real)});
+    else await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 180; c.height = 320; const g = c.getContext('2d'), r = new MediaRecorder(c.captureStream(20), {mimeType: 'video/webm'}), L = []; r.ondataavailable = e => L.push(e.data); r.start(); for (let i = 0; i < 40; i++) { g.fillStyle = `hsl(${i * 9} 80% 50%)`; g.fillRect(0, 0, 180, 320); await new Promise(k => setTimeout(k, 50)); } await new Promise(k => { r.onstop = k; r.stop(); }); coachFormFile(new File(L, 'v.webm', {type: 'video/webm'})); });
+    await p.waitForFunction(() => cForm && cForm.res && !cForm.busy); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => { const c = calls[0], F = cForm; return {n: c.n - F.frames.length, sch: c.sch, t: c.t, goal: c.q.includes('sentir mon dos'), mod: /MODÈLE A/.test(c.q), steps: /Consignes/.test(c.q), diff: new Set(F.frames.map(x => x.u)).size > 3, kinds: [...new Set(c.o.imgs.map(x => x.slice(0, 15)))], lv: formLv(F.res), sec: F.res.securite, order: F.res.corrections.map(x => x.genre), txt: document.querySelector('#cfb').innerText, figs: [...document.querySelectorAll('.cfv img')].map(i => i.naturalWidth > 0), log: S.formLog[formKey(F.name)], big: JSON.stringify(S).includes('data:image/jpeg')}; });
+    assert.deepEqual([r.n, r.sch, r.t, r.goal, r.mod, r.steps, r.diff, r.lv, r.sec, r.order, r.figs, r.big], [2, true, .1, true, true, true, true, 1, '', ['corriger', 'plus'], [true, true, true, true], false]);
+    assert.match(r.txt, /À peaufiner[\s\S]*3 répétitions[\s\S]*Pose tes deux pieds[\s\S]*Modèle[\s\S]*Ce que j’ai vérifié[\s\S]*exercice proche : Cable Seated Row[\s\S]*RepDB/); assert.deepEqual([r.log[0].l, r.log[0].c.length, r.log[0].s], [1, 2, undefined]);
+    if (shots) { await p.screenshot({path: shots + '/form1.png'}); await p.evaluate(() => { const e = document.querySelector('#cform'); document.querySelectorAll('.cfc')[1].scrollIntoView(); }); await p.waitForTimeout(200); await p.screenshot({path: shots + '/form2.png'}); await p.evaluate(() => document.querySelector('.cfp').scrollIntoView()); await p.waitForTimeout(200); await p.screenshot({path: shots + '/form3.png'}); }
+    /* technique propre ; ancienne note sur 100 encore lisible */
+    assert.deepEqual(await p.evaluate(() => { cForm.res = formRes({lisible: true, corrections: [], verifications: []}, 9, true); coachFormDraw(); return [/Propre[\s\S]*Rien à corriger/.test(document.querySelector('#cfb').innerText), formLogTx({s: 75}), formLv(formRes({corrections: [{titre: 'a', conseil: 'b', genre: 'plus'}]}, 9)), formRes({corrections: [1, 2, 3, 4, 5].map(i => ({titre: 't' + i, conseil: 'c', genre: 'corriger', seconde: 99}))}, 9).corrections.map(x => x.seconde)]; }), [true, '75/100', 0, [9, 9, 9]]);
+    assert.deepEqual(errs, []); console.log('Analyse de technique : OK');
+  } finally { await b.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
