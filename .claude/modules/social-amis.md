@@ -41,3 +41,6 @@
 - `mdrLoad` (8 s après l'ouverture, une lecture par 12 h, `localStorage` `rl-mod`) → `mdrBan()` lu par `frOn`, `lbPush`, `gldCreate`, `gldJoin`, `xsPublish`, et les vues `MDR_SOC` (remplacées par `mdrCard`). Le vrai blocage est dans les règles : `free()` (une lecture de plus par écriture en ligne). Toute nouvelle écriture en ligne doit passer par `free()`.
 - Écran : `mdrOpen` / `mdrDraw` / `mdrDo` (ok, del, warn, ban) ; `mdrPurge` efface `exos`, `exoimg`, `lb`, `users`, jamais `private`. 3 avertissements = banni. Photo chargée et montrée seulement au toucher.
 - Limite connue : un banni peut revenir avec un autre compte Google.
+
+## 12.159.0
+- `mdrFresh()` : avertissements et droits relus à l'ouverture de « Confidentialité et compte » (une lecture par minute au plus), en plus des 12 h.

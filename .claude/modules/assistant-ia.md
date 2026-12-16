@@ -101,3 +101,6 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - Tests : remplacer `gemShP` par `Promise.resolve({gen})` ; `tests/food-browser.js` marque l'IA partagée épuisée au départ pour garder les parcours « clé perso ».
 - Recherche web (12.121.5) : `web: true` = essayée sur chaque modèle, puis réponse sans recherche ; `needWeb: true` = erreur `noweb` si aucun modèle ne la sert (pour les demandes d'adresses, que le modèle invente sans recherche). `gemLast` / `gemWebNote()` disent ce qui s'est passé.
 - Chemin par l'application Gemini (12.122.0) : `gemDlg({ext: true, …})` pour toute demande d'adresses d'images ou de vidéos ; la réponse collée passe par le même `done(t)` que l'IA intégrée.
+
+## 12.159.0
+- `coachFit(c, keep)` s'arrête au-dessus de `#wobar` et `#timer` (`wobFree`) ; `coachWatch` suit le minuteur ; les deux se cachent pendant la saisie. Test : `tests/wobar-browser.js`.

@@ -25,6 +25,9 @@ async function mdrLoad(force) {
     if (o.adm) mdrCount();
   } catch (e) {}
 }
+/* 12.159.0 : droits relus à l'ouverture de « Confidentialité et compte » (une lecture par minute au plus) */
+let mdrT = 0;
+function mdrFresh() { if (Date.now() - mdrT < 60e3 || !mdrMe() || !navigator.onLine) return; mdrT = Date.now(); const was = mdrAdm(); mdrLoad(1).then(() => { if (mdrAdm() !== was && /^set/.test(cur().v)) render(); }); }
 function mdrSay(o) {
   modal(`<h2 style="margin:0 0 6px">${o.ban ? T('Fonctions en ligne retirées', 'Online features removed') : T(`Avertissement ${o.n} sur ${MDR_MAX}`, `Warning ${o.n} of ${MDR_MAX}`)}</h2><p class="small">${T('Raison : ', 'Reason: ')}<b>${esc(mdrWhy(o.why))}</b></p>
     <p class="small muted">${o.ban ? T('Tu ne peux plus partager, écrire dans le chat, être dans une guilde, les amis ou les classements. Ton carnet, tes séances et ta sauvegarde ne changent pas.', 'You can no longer share, chat, or be in a guild, friends or rankings. Your log, workouts and backup don’t change.') : T(`Ce que tu as partagé a été retiré. Au ${MDR_MAX}e avertissement, tu perds les fonctions en ligne.`, `What you shared was removed. At warning ${MDR_MAX}, you lose online features.`)}</p>

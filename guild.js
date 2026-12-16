@@ -613,7 +613,7 @@ function gcFit() { // la page du chat tient dans l'écran : seule la liste des m
   const l = document.getElementById('gclist'); if (!l || cur().v !== 'gchat') return; const se = document.scrollingElement || document.documentElement;
   document.documentElement.classList.add('gcfull'); se.scrollTop = 0; l.style.maxHeight = 'none'; l.style.minHeight = '0';
   const c = l.closest('.gchat'), nv = document.getElementById('nav'), nr = nv && getComputedStyle(nv).display !== 'none' ? nv.getBoundingClientRect() : null, bot = nr && nr.height && nr.top > 100 ? Math.min(innerHeight, nr.top) : innerHeight;
-  l.style.height = Math.max(150, l.offsetHeight + (bot - 10 - c.getBoundingClientRect().bottom)) + 'px'; gcScroll(); }
+  l.style.height = Math.max(150, l.offsetHeight + (wobFree(bot) - 10 - c.getBoundingClientRect().bottom)) + 'px'; gcScroll(); }
 addEventListener('resize', () => { try { gcFit(); } catch (e) {} }, {passive: true});
 function gcScroll() { const l = document.getElementById('gclist'); if (l) l.scrollTop = l.scrollHeight; }
 function gcRefresh() { const l = document.getElementById('gclist'); if (!l) return; const near = l.scrollHeight - l.scrollTop - l.clientHeight < 80; l.innerHTML = gcList(); if (near) gcScroll(); S.gcSeen = Date.now(); saveLocal(); }

@@ -948,12 +948,18 @@ function vCoach() {
     <div class="coachin"><label class="btn" aria-label="${T('Prendre une photo', 'Take a photo')}">${ic('camera', 18)}<input type="file" accept="image/*" capture="environment" data-coachimg="1" hidden></label><label class="btn" aria-label="${T('Joindre une photo déjà prise', 'Attach an existing photo')}">${ic('image', 18)}${C.imgs.length ? `<i class="cbn">${C.imgs.length}</i>` : ''}<input type="file" accept="image/*" multiple data-coachimg="1" data-nopick="1" hidden></label><textarea id="coachtx" rows="1" maxlength="2000" placeholder="${C.pend ? T('Ta réponse…', 'Your answer…') : C.msgs.length ? T(`Réponds ${coachPer() ? 'à ' + coachNm() : 'au coach'}…`, `Reply to ${coachPer() ? coachNm() : 'the coach'}…`) : T('Écris ta question…', 'Write your question…')}">${esc(C.draft)}</textarea><button class="btn primary" data-act="coach-send" ${C.busy ? 'disabled' : ''} aria-label="${T('Envoyer', 'Send')}">${ic('send', 18)}</button></div></div>`;
 }
 /* L'écran du coach ne défile pas : la zone de discussion prend la place entre l'en-tête et la barre du bas, la saisie reste collée en bas */
-function coachFit(c) {
+function coachFit(c, keep) {
   const on = !!c && c.v === 'coach' && stack.length === 1; document.documentElement.classList.toggle('coach-on', on); if (!on) return;
-  const fit = () => { const p = $('#coachpg'), nv = $('#nav'); if (!p || cur().v !== 'coach') return; window.scrollTo(0, 0); const top = p.getBoundingClientRect().top, nr = nv ? nv.getBoundingClientRect() : null, bot = nr && nr.height && nr.top > top ? nr.top : window.innerHeight; p.style.height = Math.max(220, Math.floor(bot - top - 6)) + 'px'; const sc = $('#coachsc'); if (sc && coachS.msgs.length) sc.scrollTop = sc.scrollHeight; };
+  const s0 = $('#coachsc'), low = !s0 || s0.scrollHeight - s0.scrollTop - s0.clientHeight < 80; coachWatch();
+  const fit = () => { const p = $('#coachpg'), nv = $('#nav'); if (!p || cur().v !== 'coach') return; window.scrollTo(0, 0); const top = p.getBoundingClientRect().top, nr = nv ? nv.getBoundingClientRect() : null, bot = nr && nr.height && nr.top > top ? nr.top : window.innerHeight; p.style.height = Math.max(220, Math.floor(wobFree(bot) - top - 6)) + 'px'; const sc = $('#coachsc'); if (sc && coachS.msgs.length && !(keep && !low)) sc.scrollTop = sc.scrollHeight; };
   fit(); setTimeout(fit, 80); setTimeout(fit, 400);
 }
 try { if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (typeof cur === 'function' && cur().v === 'coach') coachFit(cur()); }); } catch (e) {}
+/* Le minuteur de repos apparaît ou finit : la saisie remonte ou redescend, sans bouger la lecture */
+let coachOb = null;
+function coachWatch() { const t = $('#timer'); if (coachOb || !t || typeof MutationObserver !== 'function') return; let on = t.classList.contains('show'); coachOb = new MutationObserver(() => { const n = t.classList.contains('show'); if (n !== on) { on = n; if (cur().v === 'coach') coachFit(cur(), 1); } }); coachOb.observe(t, {attributes: true, attributeFilter: ['class']}); }
+/* 12.159.0 : la barre de séance se cache pendant qu'on écrit ; la zone reprend sa place après */
+addEventListener('focusout', e => { if (typeof cur !== 'function' || !e.target || !e.target.closest) return; if (e.target.closest('.coachin')) setTimeout(() => coachFit(cur(), 1), 120); else if (e.target.closest('.gchat')) setTimeout(gcFit, 120); });
 const COACH_YT = /(https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/\S+)/i;
 /* Envoie le dernier message de l'utilisateur avec la discussion (12 derniers échanges) et tout ce que le coach doit savoir */
 async function coachRun() {
