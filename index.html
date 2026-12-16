@@ -2980,7 +2980,7 @@ function hSync() {
 window.addEventListener('popstate', () => {
   hArmed = false;
   if (hIgnore) { hIgnore = false; hSync(); return; }
-  if (document.getElementById('pick')) document.getElementById('pick').remove(); /* 12.157.0 : menu Photo */
+  if (document.getElementById('pick')) document.getElementById('pick').remove(); /* 12.158.0 : menu Photo */
   else if (document.getElementById('dpk')) dpClose(); /* 12.151.0 : retour du téléphone = fermer notre calendrier seulement */
   else if (modals.length) closeModal(); else if (stack.length > 1) back();
   hSync();
@@ -18623,7 +18623,7 @@ const OB_GOALS = () => [['muscle', '💪', T('Prendre de la masse', 'Gain mass')
 const defReps = () => ({force: '4-6', fat: '10-15'})[S.settings.obj] || '8-12';
 function dobAge(dob) { if (!/^\d{4}-\d{2}-\d{2}$/.test(dob || '')) return null; const [y, m, d] = dob.split('-').map(Number), n = new Date(); let a = n.getFullYear() - y; if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d)) a--; return a > 0 && a < 120 ? a : null; }
 function ageOf() { return dobAge(S.settings.dob) || (S.settings.by ? new Date().getFullYear() - S.settings.by : null); } // déclaration hissée : utilisable dès le premier affichage
-/* 12.157.0 : toute demande de photo ou de vidéo propose « Prendre une photo » (ou « Filmer ») et « Choisir dans le téléphone » (Android récent n'offre plus la caméra dans son sélecteur de photos).
+/* 12.158.0 : toute demande de photo ou de vidéo propose « Prendre une photo » (ou « Filmer ») et « Choisir dans le téléphone » (Android récent n'offre plus la caméra dans son sélecteur de photos).
    Sur un écran tactile, un <input type="file"> d'image ou de vidéo sans « capture » ouvre ce petit menu ; le choix rouvre le même champ (caméra = capture="environment"), donc ses écouteurs ne changent pas.
    data-nopick = déjà un bouton « Photo déjà prise » à côté d'un bouton caméra. Les champs créés dans le code (createElement + click) passent aussi par ici. */
 const picFileClick = HTMLInputElement.prototype.click;

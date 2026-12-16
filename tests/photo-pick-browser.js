@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
-/* 12.157.0 : toute demande de photo ou de vidéo propose « Prendre une photo » et « Choisir dans le téléphone ».
+/* 12.158.0 : toute demande de photo ou de vidéo propose « Prendre une photo » et « Choisir dans le téléphone ».
    Usage : node tests/photo-pick-browser.js http://localhost:8770/ */
 const BASE = process.argv[2] || 'http://localhost:8770/';
 (async () => {
