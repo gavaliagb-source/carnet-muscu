@@ -39,3 +39,4 @@
 - Étapes d'un nouveau : `home`, `toi` (12.147.0), `obj`, `lvl`, `style`, `ready`. `ready` sans étape `prog` = programme conseillé (`obProgs`) ; boutons `ob-end` → `obFinish('wo' | 'village' | undefined)`. La visite guidée part seulement avec « Plus tard ».
 - « Continuer avec Google » (`obGoogle`) : compte connu → étape `back`, sinon les mêmes étapes.
 - **Calendrier de l'appli (12.152.0)** : tout `<input type="date">` ouvre `dpOpen(input)` (index.html) au lieu du calendrier du téléphone ; rien à coder de plus pour un nouveau champ date. `data-dots="food"` = points du journal alimentaire.
+- **Menu Photo (12.158.0)** : `picOpen(input)` / `picNeed` dans index.html ; `capture="environment"` posé seulement pour « Prendre une photo » (`data-pkcap`), retiré sinon ; `data-nopick` pour un champ qui ne doit pas ouvrir le menu.
