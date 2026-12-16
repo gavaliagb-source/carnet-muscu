@@ -120,3 +120,11 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - Vraie IA, vidéo du propriétaire : « Propre, pieds bien calés » alors qu'un pied était au sol. Causes : images de 720 px, modèle Flash-Lite, constats vagues acceptés.
 - `formEnds` trouve les deux bouts du mouvement (écart 1,8 s au plus, décalage de caméra retiré) ; 4 agrandissements ZOOM de 1 024 px. `observations` (faits) demandées avant les jugements ; `formFeet` signale lui-même deux pieds différents.
 - `gemAsk(…, {best: 1})` : Flash complet avant Flash-Lite, sans changer le modèle retenu pour le reste. L'analyse précédente n'est envoyée que si elle avait une correction.
+
+## 12.163.0 : mesure du corps (pose.js)
+- Carte blanche du propriétaire après comparaison avec FormLens, 4Form AI, SportsReflector (ils mesurent sur l'appareil, puis l'IA explique).
+- `PoseKit.load()` : MediaPipe Pose Landmarker (GPU, sinon CPU) ; rend null si ça ne charge pas en 45 s, et l'analyse 12.162 continue seule. `window.POSE_MODEL` remplace l'adresse du modèle (essais).
+- `vidFrames(f, onN, pose, kind)` : `poseTimes` (6 images par seconde, 72 au plus, moins si le téléphone est lent), repères dans `frame.p`, 36 images au plus pour l'IA. `PoseRules.analyze` → côté, vue (`side`, `q`, `front`), répétitions, angles, `facts` (texte donné à l'IA et montré), `cands` (constats mesurés par famille : `row`, `squat`, `hinge`, `push`, `ohp`, `pull`, `curl`, `tri`).
+- L'IA donne `repere` et `direction` par correction ; `formPose` ajoute les constats mesurés manquants (« mesuré ») ; `formShots` dessine la flèche depuis le vrai repère ; `formPlay` rejoue les images avec le squelette.
+- Essayé ici dans Chromium avec la vraie vidéo du propriétaire (3 répétitions, coude 84° à 168°). Pas essayé : vrai téléphone, téléchargement du modèle depuis Google (bloqué dans cet environnement), vraie IA avec les mesures.
+- Tests : `tests/pose.test.js`, `tests/form-browser.js` (faux outil de mesure).

@@ -1,0 +1,4 @@
+MediaPipe Tasks Vision 0.10.18 (paquet npm officiel @mediapipe/tasks-vision), (c) Google LLC, licence Apache 2.0 : https://www.apache.org/licenses/LICENSE-2.0
+Fichiers copiés tels quels : vision_bundle.mjs, vision_wasm_internal.js, vision_wasm_internal.wasm.
+Le modèle pose_landmarker_full.task (Apache 2.0) n'est pas ici : pose.js le prend chez Google (storage.googleapis.com/mediapipe-models) et le service worker le garde.
+Nouvelle version = nouveau dossier pose<N> (le cache « carnet-lib » ne revérifie jamais).

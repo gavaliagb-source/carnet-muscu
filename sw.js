@@ -1,14 +1,20 @@
 const CACHE = 'carnet-muscu-v14'; /* 12.127.0 : nouveau nom = anciennes images (renommées ou retirées) effacées une fois */
-const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './exos.js', './runelift-config.js', './runelift-v2.js', './village.js', './gear.js', './interiors.js', './grimoire.js', './guild.js', './i18n-en.js', './food-import.js', './restos.js', './food.js', './coach.js', './exos-share.js', './moderation.js', './stats.js', './raid-talents.js', './raid-familiars.js', './raid-dice.js', './rogue-sfx.js', './rogue-music.js', './rogue-ui.js', './arena-engine.js', './arena-ui.js', './icon-192.png', './icon-512.png']; /* 10.5.26 : les consignes (une seule langue) et l'historique des nouveautés se chargent après l'ouverture, puis restent hors ligne */
+const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './exos.js', './runelift-config.js', './runelift-v2.js', './village.js', './gear.js', './interiors.js', './grimoire.js', './guild.js', './i18n-en.js', './food-import.js', './restos.js', './food.js', './pose.js', './coach.js', './exos-share.js', './moderation.js', './stats.js', './raid-talents.js', './raid-familiars.js', './raid-dice.js', './rogue-sfx.js', './rogue-music.js', './rogue-ui.js', './arena-engine.js', './arena-ui.js', './icon-192.png', './icon-512.png']; /* 10.5.26 : les consignes (une seule langue) et l'historique des nouveautés se chargent après l'ouverture, puis restent hors ligne */
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(path => new Request(path, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'carnet-remind' && k !== 'carnet-img' && k !== 'carnet-med').map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'carnet-remind' && k !== 'carnet-img' && k !== 'carnet-med' && k !== 'carnet-lib').map(k => caches.delete(k))))
     .then(() => caches.open('carnet-img')).then(c => c.keys().then(rs => Promise.all(rs.map(rq => c.match(rq).then(r => { if (r && r.type === 'opaque') return c.delete(rq); }))))).catch(() => {})); /* 12.127.0 : anciennes réponses opaques retirées */
   self.clients.claim();
 });
 // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  /* 12.163.0 : outil de mesure du corps (pose.js), environ 19 Mo : gardé une fois pour toutes dans « carnet-lib » (un nouveau dossier pose<N> = une nouvelle version) */
+  const pu = new URL(e.request.url);
+  if ((pu.origin === location.origin && /\/assets\/lib\/pose\d+\//.test(pu.pathname)) || (pu.hostname === 'storage.googleapis.com' && /\/mediapipe-models\//.test(pu.pathname))) {
+    e.respondWith(caches.open('carnet-lib').then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
+    return;
+  }
   // Google (connexion et sauvegarde Drive) : jamais en cache, ce sont des données personnelles
   if (/(^|\.)google(apis)?\.com$/.test(new URL(e.request.url).hostname)) return;
   // La page elle-même : toujours vérifier auprès du serveur (sinon le cache du navigateur peut garder l'ancienne version ~10 min)
