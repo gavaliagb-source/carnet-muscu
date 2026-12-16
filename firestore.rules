@@ -275,6 +275,39 @@ service cloud.firestore {
             && request.auth.uid in d().rp && !(request.auth.uid in old().rp)));
     }
 
+    // ---------- Exercices et étirements créés par les joueurs (12.150.0) : fiche (exos) + photo à part (exoimg) ----------
+    // Une fiche n'appartient qu'à son auteur. « rp » = signalements : une fiche signalée est cachée par l'appli, et son auteur
+    // ne peut ni vider cette liste ni effacer la fiche pour la recréer. Photo : JPEG réduit par l'appli, toujours liée à une fiche du même auteur.
+    match /exos/{id} {
+      function exoOk() {
+        return d().keys().hasOnly(['k','n','e','p','s','eq','df','de','l','w','wa','im','t','q','by','ts','rp'])
+          && d().k in ['m','s'] && id.matches('^' + d().k + '_[a-z0-9-]{3,78}$')
+          && str(d().n, 60) && d().n.size() > 1 && str(d().e, 60) && d().e.size() > 1
+          && d().p is list && d().p.size() > 0 && d().p.size() <= 3 && d().s is list && d().s.size() <= 5
+          && str(d().eq, 20) && str(d().df, 900) && str(d().de, 900) && d().df.size() + d().de.size() > 10
+          && str(d().l, 12) && str(d().w, 300) && (d().w == '' || d().w.matches('https:[/][/]wger[.]de[/].*')) && str(d().wa, 60)
+          && d().im is bool && (d().im || d().l != '' || d().w != '') && str(d().t, 7000)
+          && d().q is list && d().q.size() > 0 && d().q.size() <= 80
+          && d().by == request.auth.uid && d().ts == request.time && d().rp is list;
+      }
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 12;
+      allow create: if signedIn() && exoOk() && d().rp.size() == 0;
+      allow update: if signedIn() && (
+        (old().by == request.auth.uid && exoOk() && d().rp == old().rp)
+        || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1 && old().rp.size() < 20
+            && request.auth.uid in d().rp && !(request.auth.uid in old().rp)));
+      allow delete: if signedIn() && old().by == request.auth.uid && old().rp.size() == 0;
+    }
+    match /exoimg/{id} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn() && d().keys().hasOnly(['d','by','ts']) && str(d().d, 120000) && d().d[0:23] == 'data:image/jpeg;base64,'
+        && d().by == request.auth.uid && d().ts == request.time
+        && getAfter(/databases/$(database)/documents/exos/$(id)).data.by == request.auth.uid;
+      allow delete: if signedIn() && old().by == request.auth.uid;
+    }
+
     // Tout le reste : refusé
     match /{path=**} { allow read, write: if false; }
   }

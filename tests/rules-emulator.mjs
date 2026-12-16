@@ -1,0 +1,26 @@
+/* 12.150.0 : règles des exercices partagés, jouées dans l'émulateur Firestore (GitHub Actions seulement : .github/workflows/rules-test.yml) */
+import {initializeTestEnvironment, assertSucceeds as ok, assertFails as no} from '@firebase/rules-unit-testing';
+import {readFileSync} from 'node:fs';
+import {doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, arrayUnion, collection, query, where, limit, getDocs} from 'firebase/firestore';
+const env = await initializeTestEnvironment({projectId: 'demo-runelift', firestore: {rules: readFileSync('firestore.rules', 'utf8')}});
+const A = env.authenticatedContext('alice').firestore(), B = env.authenticatedContext('bob').firestore(), Z = env.unauthenticatedContext().firestore();
+const X = (by, o = {}) => ({k: 'm', n: 'Développé test', e: 'Test Press', p: ['delts'], s: ['triceps'], eq: 'barbell', df: 'Cale la barre.', de: 'Set the bar.', l: '', w: '', wa: '', im: true, t: 'data:image/jpeg;base64,AAAA', q: ['m:tes', 'm:press'], by, ts: serverTimestamp(), rp: [], ...o});
+const img = (by, d = 'data:image/jpeg;base64,' + 'A'.repeat(109000)) => ({d, by, ts: serverTimestamp()}), E = (db, id) => doc(db, 'exos', id), I = (db, id) => doc(db, 'exoimg', id);
+const both = (db, id, x, i) => { const b = writeBatch(db); b.set(E(db, id), x); if (i) b.set(I(db, id), i); return b.commit(); };
+let n = 0; const t = async (name, p) => { try { await p; n++; console.log('ok   ' + name); } catch (e) { console.error('ECHEC ' + name, e.message || e); process.exitCode = 1; } };
+await t('créer fiche + photo', ok(both(A, 'm_test-press', X('alice'), img('alice'))));
+await t('créer avec image wger', ok(both(A, 'm_wger-one', X('alice', {im: false, t: '', w: 'https://wger.de/media/x.png', wa: 'Moi'}))));
+await t('créer étirement avec image de la bibliothèque', ok(both(A, 's_slow-hold', X('alice', {k: 's', im: false, t: '', l: '0025'}))));
+await t('chercher, 12 au plus', ok(getDocs(query(collection(B, 'exos'), where('q', 'array-contains', 'm:tes'), limit(12)))));
+await t('lire la photo', ok(getDoc(I(B, 'm_test-press'))));
+await t('refus : liste sans limite', no(getDocs(collection(B, 'exos')))); await t('refus : liste des photos', no(getDocs(query(collection(B, 'exoimg'), limit(5)))));
+await t('refus : sans compte', no(getDoc(E(Z, 'm_test-press')))); await t('refus : au nom d’un autre', no(both(B, 'm_faux-nom', X('alice'))));
+await t('refus : sans image', no(both(A, 'm_sans-image', X('alice', {im: false, t: ''})))); await t('refus : autre site', no(both(A, 'm_autre-site', X('alice', {im: false, w: 'https://mal.example/wger.de/x.png'}))));
+await t('refus : champ en trop', no(both(A, 'm_trop-champ', X('alice', {z: 1})))); await t('refus : type et identifiant différents', no(both(A, 's_pas-pareil', X('alice'))));
+await t('refus : photo sans fiche', no(setDoc(I(B, 'm_orpheline'), img('bob')))); await t('refus : photo sur la fiche d’un autre', no(setDoc(I(B, 'm_test-press'), img('bob'))));
+await t('refus : photo trop lourde', no(both(A, 'm_trop-lourd', X('alice'), img('alice', 'data:image/jpeg;base64,' + 'A'.repeat(125000))))); await t('refus : pas une photo', no(both(A, 'm_pas-photo', X('alice'), img('alice', 'data:text/html;base64,AAAA'))));
+await t('refus : écraser la fiche d’un autre', no(setDoc(E(B, 'm_test-press'), X('bob')))); await t('l’auteur corrige', ok(both(A, 'm_test-press', X('alice', {df: 'Mieux écrit.'}), img('alice'))));
+await t('signaler', ok(updateDoc(E(B, 'm_test-press'), {rp: arrayUnion('bob')}))); await t('refus : signaler deux fois', no(updateDoc(E(B, 'm_test-press'), {rp: ['bob', 'bob']}))); await t('refus : signaler au nom d’un autre', no(updateDoc(E(A, 'm_test-press'), {rp: ['bob', 'carl']})));
+await t('refus : vider les signalements', no(setDoc(E(A, 'm_test-press'), X('alice')))); await t('refus : effacer une fiche signalée', no(deleteDoc(E(A, 'm_test-press'))));
+await t('effacer sa photo', ok(deleteDoc(I(A, 'm_test-press')))); await t('refus : effacer la fiche d’un autre', no(deleteDoc(E(B, 'm_wger-one')))); await t('effacer sa fiche', ok(deleteDoc(E(A, 'm_wger-one'))));
+console.log(n + ' vérifications réussies'); await env.cleanup(); process.exit();
