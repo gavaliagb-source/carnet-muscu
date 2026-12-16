@@ -902,7 +902,9 @@ function formPose(R, A, hasM) {
 async function formShots(F) {
   const A = F.frames && F.frames.ana; if (!A || !F.res) return;
   for (const x of F.res.corrections) try { const n = PoseRules.near(A, x.seconde), im = new Image(); im.src = A.G[n].u; await im.decode(); const cv = document.createElement('canvas'); cv.width = F.frames.w; cv.height = F.frames.h;
-    x.arrow = PoseDraw.frame(cv, im, A, n, {joint: x.repere, dir: x.direction}); x.img = cv.toDataURL('image/jpeg', .82); x.at = A.G[n].t; } catch (e) {}
+    /* 12.163.1 : le pied à corriger est souvent le pied caché ; la flèche irait sur le bon pied : on n'en met pas */
+    const o = F.res.obs, hid = x.repere === 'cheville' && (/pied|foot|feet/i.test(x.titre + ' ' + x.constat) || x.repere === 'cheville') && o && o.pied_proche === 'appui_machine' && o.pied_loin !== 'appui_machine';
+    x.arrow = PoseDraw.frame(cv, im, A, n, hid ? {} : {joint: x.repere, dir: x.direction}); x.img = cv.toDataURL('image/jpeg', .82); x.at = A.G[n].t; } catch (e) {}
 }
 /* Le mouvement rejoué au ralenti avec le squelette et le compte des répétitions (images gardées en mémoire le temps de l'écran seulement) */
 let formPlayT = 0;
@@ -916,7 +918,7 @@ function formPlay() {
 }
 function formRes(j, dur, hasM, t0) {
   const K = FORM_PTS().map(p => p[0]), tx = (v, n) => String(v || '').trim().slice(0, n), V = Array.isArray(j.verifications) ? j.verifications : [];
-  return formFeet({lisible: j.lisible !== false, raison: tx(j.raison, 200), reps: Math.max(0, Math.min(60, Math.round(+j.repetitions || 0))), securite: j.danger_visible === true ? (tx(j.securite, 400).match(/^.*?[.!?](?=\s|$)/) || [tx(j.securite, 200)])[0].slice(0, 200) : '' /* 12.161.1 : l'IA remplissait ce champ de conseils généraux */, evolution: tx(j.evolution, 240),
+  return formFeet({obs: j.observations && typeof j.observations === 'object' ? j.observations : null, lisible: j.lisible !== false, raison: tx(j.raison, 200), reps: Math.max(0, Math.min(60, Math.round(+j.repetitions || 0))), securite: j.danger_visible === true ? (tx(j.securite, 400).match(/^.*?[.!?](?=\s|$)/) || [tx(j.securite, 200)])[0].slice(0, 200) : '' /* 12.161.1 : l'IA remplissait ce champ de conseils généraux */, evolution: tx(j.evolution, 240),
     verifs: K.map(k => V.find(x => x && x.point === k)).filter(x => x && ['bien', 'moyen', 'mauvais', 'pas_visible'].includes(x.etat)).map(x => ({point: x.point, etat: x.etat, constat: tx(x.constat, 160)})),
     corrections: (Array.isArray(j.corrections) ? j.corrections : []).filter(x => x && x.titre && (x.conseil || x.constat)).slice(0, 3).map(x => ({titre: tx(x.titre, 70), constat: tx(x.constat, 240), conseil: tx(x.conseil, 260), seconde: Math.max(0, Math.min(dur || 600, +x.seconde || 0)), genre: x.genre === 'corriger' ? 'corriger' : 'plus', modele: hasM && ['A', 'B'].includes(x.modele) ? x.modele : '', retourner: x.retourner === true, repere: PoseRules.JK[x.repere] ? x.repere : '', direction: ['avant', 'arriere', 'haut', 'bas'].includes(x.direction) ? x.direction : ''})).sort((a, b) => (a.genre === 'corriger' ? 0 : 1) - (b.genre === 'corriger' ? 0 : 1))}, j.observations, t0, hasM);
 }
