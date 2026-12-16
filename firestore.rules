@@ -8,6 +8,11 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // 12.151.0 : modération. mod/{uid} = {ban, n, why, ts} ; adm = true seulement créé à la main dans la console.
+    // Banni : toute écriture en ligne est refusée (free), sauf sa sauvegarde privée et l'effacement de ses données.
+    function modOf(uid) { return /databases/$(database)/documents/mod/$(uid); }
+    function free() { return signedIn() && (!exists(modOf(request.auth.uid)) || get(modOf(request.auth.uid)).data.get('ban', false) != true); }
+    function admin() { return signedIn() && exists(modOf(request.auth.uid)) && get(modOf(request.auth.uid)).data.get('adm', false) == true; }
     function d() { return request.resource.data; }
     function old() { return resource.data; }
     function num(x) { return x is int || x is float; }
@@ -35,19 +40,19 @@ service cloud.firestore {
     match /users/{uid} {
       // 12.127.0 : lisible par les amis seulement (liste fr) ; seuls les champs connus peuvent changer
       allow read: if isMe(uid) || (signedIn() && ('fr' in resource.data) && request.auth.uid in resource.data.fr);
-      allow create, update: if isMe(uid) && (!('fr' in d()) || (d().fr is list && d().fr.size() <= 500))
+      allow create, update: if isMe(uid) && free() && (!('fr' in d()) || (d().fr is list && d().fr.size() <= 500))
         && (resource == null ? d().keys().hasOnly(userKeys()) : d().diff(old()).affectedKeys().hasOnly(userKeys()))
         && (!('name' in d()) || str(d().name, 100)) && (!('h' in d()) || str(d().h, 20))
         && (!('rh' in d()) || (d().rh is map && d().rh.keys().hasOnly(['wk', 't']) && d().rh.wk is string && d().rh.wk.size() == 10 && d().rh.t is number));
-      allow delete: if isMe(uid);
+      allow delete: if isMe(uid) || admin();
       match /ph/{pid} {           // photos partagées avec les amis : 8 de séance (s0-s7) et 8 de progrès (p0-p7) au plus (12.127.0)
         allow read: if isMe(uid) || friendOf(uid);
-        allow create, update: if isMe(uid) && pid.matches('^[sp][0-7]$') && d().keys().hasOnly(['img','d']) && d().img is string && d().img.size() < 300000 && str(d().d, 40);
+        allow create, update: if isMe(uid) && free() && pid.matches('^[sp][0-7]$') && d().keys().hasOnly(['img','d']) && d().img is string && d().img.size() < 300000 && str(d().d, 40);
         allow delete: if isMe(uid);
       }
       match /x/{doc} {            // fiche sociale (défis, réactions) : un seul document, « soc »
         allow read: if isMe(uid) || friendOf(uid);
-        allow create, update: if isMe(uid) && doc == 'soc' && d().keys().hasOnly(['j','up']) && d().j is string && d().j.size() < 400000;
+        allow create, update: if isMe(uid) && free() && doc == 'soc' && d().keys().hasOnly(['j','up']) && d().j is string && d().j.size() < 400000;
         allow delete: if isMe(uid);
       }
     }
@@ -55,7 +60,7 @@ service cloud.firestore {
     // ---------- Boîte de réception : n'importe quel joueur connecté peut m'écrire, en son propre nom ----------
     // 12.127.0 : 10 messages par jour au plus d'un joueur à un autre (identifiant imposé : <expéditeur>_<minuit UTC en ms>_<0 à 9>)
     match /inbox/{uid}/m/{mid} {
-      allow create: if signedIn() && d().from == request.auth.uid && d().keys().size() <= 16
+      allow create: if free() && d().from == request.auth.uid && d().keys().size() <= 16
         && mid.matches(request.auth.uid + '_' + string(request.time.date().toMillis()) + '_[0-9]')
         && str(d().type, 10) && (!('name' in d()) || str(d().name, 60))
         && (!('ref' in d()) || (d().ref == 1 && d().type == 'req'));
@@ -72,33 +77,33 @@ service cloud.firestore {
     // ---------- Codes ami et pseudos ----------
     match /codes/{code} {
       allow get: if signedIn();
-      allow create: if signedIn() && d().keys().hasOnly(['uid']) && d().uid == request.auth.uid;
+      allow create: if free() && d().keys().hasOnly(['uid']) && d().uid == request.auth.uid;
       allow update: if false;
       allow delete: if signedIn() && old().uid == request.auth.uid; // suppression du compte (Google Play)
     }
     match /handles/{h} {
       allow read: if signedIn();
-      allow create: if signedIn() && d().uid == request.auth.uid && h.matches('^[a-z0-9._]{3,20}$');
-      allow update: if signedIn() && old().uid == request.auth.uid && d().uid == request.auth.uid;
+      allow create: if free() && d().uid == request.auth.uid && h.matches('^[a-z0-9._]{3,20}$');
+      allow update: if free() && old().uid == request.auth.uid && d().uid == request.auth.uid;
       allow delete: if signedIn() && old().uid == request.auth.uid;
     }
 
     // ---------- Classement mondial, ligues et classement des guildes ----------
     match /lb/{uid} {
       allow read: if signedIn();
-      allow create, update: if isMe(uid)
+      allow create, update: if isMe(uid) && free()
         && d().keys().hasOnly(['n','l','p','rk','xp','w','f','e','t','ts','lk','lx','lt','pk','px','gid','gn','ge','gl','gc','gs'])
         && str(d().n, 24) && capMax('l', 2000) && capMax('p', 999) && capMax('w', 99)
         && capMax('xp', 5000000) && capRise('xp', 30000)          // XP totale : +30 000 au plus par écriture
         && capMax('lx', 12000) && capMax('px', 12000)             // XP de ligue de la semaine
         && (!('gs' in d()) || (d().gs is int && d().gs % 100000000 <= 20000000)) // score de guilde du mois
         && freshTs(60);                                           // une écriture par minute au plus
-      allow delete: if isMe(uid);
+      allow delete: if isMe(uid) || admin();
     }
     match /lg/{id} {           // compteur pour répartir les joueurs en groupes de ligue
       allow read: if signedIn();
-      allow create: if signedIn() && d().keys().hasOnly(['n']) && d().n == 1;
-      allow update: if signedIn() && d().keys().hasOnly(['n']) && d().n == old().n + 1;
+      allow create: if free() && d().keys().hasOnly(['n']) && d().n == 1;
+      allow update: if free() && d().keys().hasOnly(['n']) && d().n == old().n + 1;
     }
 
     // ---------- Guildes ----------
@@ -135,14 +140,14 @@ service cloud.firestore {
     }
     match /guilds/{gid} {
       allow read: if signedIn();
-      allow create: if signedIn() && d().owner == request.auth.uid && guildShape(d()) && d().get('of', []).size() == 0;
-      allow update: if signedIn() && guildShape(d()) && !(d().owner in d().get('of', []))
-        && (old().owner == request.auth.uid || officerEdit() || heirEdit(gid));
+      allow create: if free() && d().owner == request.auth.uid && guildShape(d()) && d().get('of', []).size() == 0;
+      allow update: if signedIn() && (d().owner != request.auth.uid || free()) && guildShape(d()) && !(d().owner in d().get('of', []))
+        && (old().owner == request.auth.uid || (free() && (officerEdit() || heirEdit(gid))));
       allow delete: if signedIn() && old().owner == request.auth.uid;
 
       // Demande pour rejoindre une guilde sur demande : écrite par le joueur, lue et effacée par le Chef ou un Officier
       match /req/{uid} {
-        allow create: if isMe(uid) && d().keys().hasOnly(['n', 't']) && str(d().n, 24) && d().t == request.time;
+        allow create: if isMe(uid) && free() && d().keys().hasOnly(['n', 't']) && str(d().n, 24) && d().t == request.time;
         allow read, delete: if isMe(uid) || (signedIn() && (guild(gid).owner == request.auth.uid || request.auth.uid in guild(gid).get('of', [])));
       }
 
@@ -150,7 +155,7 @@ service cloud.firestore {
       // la Posture partagée (po, rupture bt de 6 h) et ses relais de statuts (rl : poi, ble, mar)
       match /raid11/{week} {
         allow get: if isGuildMember(gid);
-        allow create, update: if isGuildMember(gid) && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && raid11Ok(week);
+        allow create, update: if isGuildMember(gid) && free() && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && raid11Ok(week);
       }
 
       match /m/{uid} {          // fiche d'un membre : seulement la sienne
@@ -198,7 +203,7 @@ service cloud.firestore {
       return !(k in b) ? !(k in a) : ((k in a && b[k] == a[k]) || (b[k] is map && b[k].keys().hasOnly(['u', 't']) && b[k].u == me && b[k].t == request.time));
     }
     function memberDoc(gid, uid) {
-      return isMe(uid) && !(request.auth.uid in guild(gid).get('ban', []))
+      return isMe(uid) && free() && !(request.auth.uid in guild(gid).get('ban', []))
           && d().keys().hasOnly(['n','l','r','f','x0','xp','wk','wkk','rp','rk','qp','qk','t','ts','cm','cr','cl','lk','cv','ra','dj','mo'])
           && (!('mo' in d()) || (d().mo is int && d().mo >= 0 && d().mo <= 5))
           // Défi du jour du Donjon : date, étage, plus gros coup, Boss vaincu
@@ -229,13 +234,14 @@ service cloud.firestore {
     }
 
     // ---------- Signalements et rapports de bug : écriture seule ----------
-    // Lecture réservée à l'administrateur : à ajouter seulement dans la console (adresse privée, jamais dans le dépôt public) :
-    //   allow read, delete: if signedIn() && request.auth.token.email == "<ton adresse>";
+    // Lecture et effacement réservés à l'administrateur (mod/{uid}.adm, 12.151.0).
     match /reports/{id} {
-      allow create: if signedIn() && d().by == request.auth.uid
+      allow read, delete: if admin();
+      allow create: if free() && d().by == request.auth.uid
         && d().keys().hasOnly(['by','who','why','ctx','txt','n','t','v']) && str(d().who, 140) && str(d().txt, 300);
     }
     match /bugs/{id} {
+      allow read, delete: if admin();
       allow create: if signedIn() && d().keys().size() <= 12 && str(d().m, 300);
     }
 
@@ -267,8 +273,8 @@ service cloud.firestore {
       }
       allow get: if signedIn();
       allow list, delete: if false;
-      allow create: if signedIn() && code.matches('^[0-9]{6,14}$') && foodOk();
-      allow update: if signedIn() && (
+      allow create: if free() && code.matches('^[0-9]{6,14}$') && foodOk();
+      allow update: if free() && (
         (old().by == request.auth.uid && foodOk())
         || altOk() || agreeOk()
         || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1
@@ -276,8 +282,8 @@ service cloud.firestore {
     }
 
     // ---------- Exercices et étirements créés par les joueurs (12.150.0) : fiche (exos) + photo à part (exoimg) ----------
-    // Une fiche n'appartient qu'à son auteur. « rp » = signalements : une fiche signalée est cachée par l'appli, et son auteur
-    // ne peut ni vider cette liste ni effacer la fiche pour la recréer. Photo : JPEG réduit par l'appli, toujours liée à une fiche du même auteur.
+    // Une fiche n'appartient qu'à son auteur. « hd » = cachée après un signalement grave (xrep) : l'auteur ne peut alors ni la
+    // changer ni l'effacer avant la décision. « ok » = approuvée par la modération, jusqu'à la prochaine modification de l'auteur. Photo : JPEG réduit par l'appli, toujours liée à une fiche du même auteur.
     match /exos/{id} {
       function exoOk() {
         return d().keys().hasOnly(['k','n','e','p','s','eq','df','de','l','w','wa','im','t','q','by','ts','rp'])
@@ -291,21 +297,40 @@ service cloud.firestore {
           && d().by == request.auth.uid && d().ts == request.time && d().rp is list;
       }
       allow get: if signedIn();
-      allow list: if signedIn() && request.query.limit <= 12;
-      allow create: if signedIn() && exoOk() && d().rp.size() == 0;
-      allow update: if signedIn() && (
-        (old().by == request.auth.uid && exoOk() && d().rp == old().rp)
-        || (d().diff(old()).affectedKeys().hasOnly(['rp']) && d().rp.size() == old().rp.size() + 1 && old().rp.size() < 20
-            && request.auth.uid in d().rp && !(request.auth.uid in old().rp)));
-      allow delete: if signedIn() && old().by == request.auth.uid && old().rp.size() == 0;
+      allow list: if signedIn() && (request.query.limit <= 12 || admin());
+      allow create: if free() && exoOk() && d().rp.size() == 0;
+      allow update: if (free() && old().by == request.auth.uid && exoOk() && d().rp == old().rp && old().get('hd', false) != true)
+        || (admin() && d().diff(old()).affectedKeys().hasOnly(['hd', 'ok']))
+        || (free() && d().diff(old()).affectedKeys().hasOnly(['hd']) && d().hd == true && old().get('ok', false) != true
+            && getAfter(/databases/$(database)/documents/xrep/$(id + '_' + request.auth.uid)).data.why in ['nude', 'enfant', 'viol', 'haine', 'prive']);
+      allow delete: if admin() || (signedIn() && old().by == request.auth.uid && old().rp.size() == 0 && old().get('hd', false) != true);
     }
+    function exoAfter(id) { return getAfter(/databases/$(database)/documents/exos/$(id)).data; }
     match /exoimg/{id} {
-      allow get: if signedIn();
+      allow get: if admin() || (signedIn() && (old().by == request.auth.uid || get(/databases/$(database)/documents/exos/$(id)).data.get('hd', false) != true));
       allow list: if false;
-      allow create, update: if signedIn() && d().keys().hasOnly(['d','by','ts']) && str(d().d, 120000) && d().d[0:23] == 'data:image/jpeg;base64,'
+      allow create, update: if free() && d().keys().hasOnly(['d','by','ts']) && str(d().d, 120000) && d().d[0:23] == 'data:image/jpeg;base64,'
         && d().by == request.auth.uid && d().ts == request.time
-        && getAfter(/databases/$(database)/documents/exos/$(id)).data.by == request.auth.uid;
-      allow delete: if signedIn() && old().by == request.auth.uid;
+        && exoAfter(id).by == request.auth.uid && exoAfter(id).ts == request.time && exoAfter(id).get('hd', false) != true;
+      allow delete: if admin() || (signedIn() && old().by == request.auth.uid
+        && (!exists(/databases/$(database)/documents/exos/$(id)) || get(/databases/$(database)/documents/exos/$(id)).data.get('hd', false) != true));
+    }
+    // Signalements d'exercices (12.151.0) : un par joueur et par fiche, lus par l'administrateur seulement
+    match /xrep/{rid} {
+      allow create: if free() && d().keys().hasOnly(['id','uid','n','why','txt','ts','v']) && d().uid == request.auth.uid
+        && str(d().id, 80) && d().id.matches('^(lib_[a-z0-9_]{1,14}|[ms]_[a-z0-9-]{3,78})$') && rid == d().id + '_' + request.auth.uid
+        && str(d().n, 60) && str(d().txt, 200) && str(d().v, 20) && d().ts == request.time
+        && d().why in ['nude', 'enfant', 'viol', 'haine', 'prive', 'image', 'mus', 'danger', 'autre'];
+      allow read, delete: if admin();
+      allow update: if false;
+    }
+    // Sanctions : chacun lit la sienne ; seul l'administrateur écrit, jamais sur un compte administrateur, et jamais « adm »
+    match /mod/{uid} {
+      allow get: if isMe(uid) || admin();
+      allow list: if admin();
+      allow create, update: if admin() && uid != request.auth.uid && (resource == null || !('adm' in old()))
+        && d().keys().hasOnly(['ban','n','why','ts']) && d().ban is bool && d().n is int && d().n >= 0 && d().n <= 99 && str(d().why, 20) && d().ts == request.time;
+      allow delete: if false;
     }
 
     // Tout le reste : refusé
