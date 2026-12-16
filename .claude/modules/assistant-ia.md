@@ -115,3 +115,8 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - `formPrompt` : 6 points un par un, 0 à 3 corrections visibles, interdits (conseils génériques, contradictions, bras tendus) ; température 0,1 (`o.temp` de `gemAsk`). `formRes` nettoie ; `formLv` calcule le niveau.
 - `formModel` : dessin de l'exercice, sinon même mouvement avec un autre matériel (`near`, dit à l'écran). Les 2 dessins sont envoyés à l'IA, qui choisit A, B ou aucun. Nouveau dessin animé dans `rd/` = extraire ses deux positions dans `rd/pos/` et ajouter son nom à `RD_POS`.
 - Test : `tests/form-browser.js` (3e et 4e arguments : dossier de captures, vraie vidéo webm).
+
+## 12.162.0 : analyse trop gentille corrigée
+- Vraie IA, vidéo du propriétaire : « Propre, pieds bien calés » alors qu'un pied était au sol. Causes : images de 720 px, modèle Flash-Lite, constats vagues acceptés.
+- `formEnds` trouve les deux bouts du mouvement (écart 1,8 s au plus, décalage de caméra retiré) ; 4 agrandissements ZOOM de 1 024 px. `observations` (faits) demandées avant les jugements ; `formFeet` signale lui-même deux pieds différents.
+- `gemAsk(…, {best: 1})` : Flash complet avant Flash-Lite, sans changer le modèle retenu pour le reste. L'analyse précédente n'est envoyée que si elle avait une correction.
