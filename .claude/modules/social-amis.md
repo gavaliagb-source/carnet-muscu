@@ -49,3 +49,8 @@
 - `ugcGate()` (index.html) : règles de la communauté (`UGC_RULES`) acceptées une fois (`S.settings.ugcOk`) avant `gcSend` (guild.js), `fr-cm-send`, `h-save`, `xsPublish` (exos-share.js, la publication silencieuse attend l'acceptation), `fbStart` ; refus sans fenêtre si `S.settings.dob` donne moins de 16 ans. Revoir : Réglages → Confidentialité → Règles de la communauté (`ugc-rules`).
 - Chat de guilde : `gc-who` propose « Signaler ses messages » (`usr-rep`, `data-x="chat"`, `gcLastOf(uid)` = 3 derniers messages) et « Masquer ses messages ».
 - Réponse de l'IA signalée : `reports` avec `who: 'ia'`, `why` = `ia_dang|ia_faux|ia_choc|ia_autre` (`AI_REP_WHY`, lu par `mdrWhy`) ; l'écran Modération n'offre que « Réglé ».
+
+## Gage devant la caméra (12.203.0, `gage-cam.js`)
+- `ggc-open` → `ggCamOpen(id)` → `ggCamGo` (caméra, `PoseKit.live`) → `ggCamLoop` ; `GageCount.make(genre).push(ms, p, w)` (pur, `tests/gage-cam.test.js`) compte avec les repères 3D. Genres : `GageCount.KIND`, un par gage de `GG` (tout nouveau gage doit y être).
+- Répétition = haut, bas, haut. De côté, seul le bras le mieux vu compte. Téléphone lent (moins de 6 images par seconde) : `slow`, une seule image suffit.
+- Compte gardé à la fermeture (`ggCamKeep` → `S.gageAdd`). Aucune image gardée ni envoyée. Mode test : `ggc-lab` → `ggCamOpen('', g)`, rien d'enregistré (`free`).

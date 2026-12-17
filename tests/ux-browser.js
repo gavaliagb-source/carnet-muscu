@@ -199,16 +199,15 @@ async function main() {
       notifAdd({id: 'old-challenge', type: 'gg', key: 'ch-end:old-push', txt: 'Défi terminé'});
       setRoot('friends'); render();
     });
-    assert.equal(await page.locator('[data-challenge-id="old-push"] [data-act="gg-done"]').count(), 1);
+    assert.equal(await page.locator('[data-challenge-id="old-push"] [data-act="ggc-open"]').count(), 1); /* 12.203.0 : caméra */
     await page.evaluate(() => go('notifs'));
     await page.locator('[data-act="ntf-open"][data-id="old-challenge"]').click();
     const old = page.locator('[data-challenge-id="old-push"]');
-    assert.equal(await old.locator('[data-act="gg-done"]').count(), 1);
+    assert.equal(await old.locator('[data-act="ggc-open"]').count(), 1);
     assert.match(await old.textContent(), /pompes/);
     assert.match(await old.getAttribute('class'), /ntf-focus/);
     const beforeForfeit = await page.evaluate(() => goldN());
-    await old.locator('[data-act="gg-done"]').click();
-    await page.locator('[data-askc="1"]').click();
+    await page.locator('.ggman summary').first().click(); await page.locator('#gga-old-push').fill('10'); await page.locator('[data-act="gg-add"][data-id="old-push"]').click();
     await page.waitForFunction(() => window.outbox.some(m => m.type === 'gage'));
     const gage = await page.evaluate(() => ({status: S.gage['old-push'], gold: goldN(), msg: window.outbox.find(m => m.type === 'gage')}));
     assert.equal(gage.gold, beforeForfeit);

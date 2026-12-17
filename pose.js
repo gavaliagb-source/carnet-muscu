@@ -196,6 +196,14 @@ const PoseKit = (() => {
       return {detect(cv) { const r = L.detect(cv), m = r && r.landmarks && r.landmarks[0]; return m && m.length >= 33 ? m.map(l => [l.x * cv.width, l.y * cv.height, l.visibility == null ? 1 : l.visibility]) : null; }, close() {}}; })();
     return Promise.race([P, new Promise((_, no) => setTimeout(() => no(new Error('délai')), ms))]).catch(() => { P = null; bad = Date.now() + 10 * 60000; return null; });
   }
-  return {load, MODEL, DIR};
+  /* 12.203.0 : en direct devant la caméra (gage-cam.js) : mode VIDEO, qui suit le corps d'une image à l'autre. Rend {detect(canvas, ms) → {p: repères en pixels, w: repères 3D en mètres} ou null, close()} */
+  async function live(ms = 60000) {
+    const go = (async () => { const V = await import(new URL(DIR + 'vision_bundle.mjs', location.href).href), fs = {wasmLoaderPath: DIR + 'vision_wasm_internal.js', wasmBinaryPath: DIR + 'vision_wasm_internal.wasm'};
+      const mk = d => V.PoseLandmarker.createFromOptions(fs, {baseOptions: {modelAssetPath: window.POSE_MODEL || MODEL, delegate: d}, runningMode: 'VIDEO', numPoses: 1});
+      let L, last = 0; try { L = await mk('GPU'); } catch (e) { L = await mk('CPU'); }
+      return {detect(cv, t) { last = Math.max(last + 1, Math.round(t)); const r = L.detectForVideo(cv, last), m = r && r.landmarks && r.landmarks[0], w = r && r.worldLandmarks && r.worldLandmarks[0]; return m && w && m.length >= 33 && w.length >= 33 ? {p: m.map(l => [l.x * cv.width, l.y * cv.height, l.visibility == null ? 1 : l.visibility]), w: w.map(l => [l.x, l.y, l.z])} : null; }, close() { try { L.close(); } catch (e) {} }}; })();
+    let to = 0; try { return await Promise.race([go, new Promise((_, no) => { to = setTimeout(() => { go.then(x => x.close(), () => {}); no(new Error('délai')); }, ms); })]); } finally { clearTimeout(to); }
+  }
+  return {load, live, MODEL, DIR};
 })();
 if (typeof module === 'object' && module.exports) module.exports = {PoseRules, PoseDraw};
