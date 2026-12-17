@@ -25,9 +25,11 @@ const BASE = process.argv[2] || 'http://localhost:8770/', SHOTS = process.argv[3
     await page.locator('#arena [data-ar="rune"]').first().click();
     assert.equal(await scr(), 'door');
     assert.deepEqual(await page.locator('#arena .ar-door b').allInnerTexts(), ['Combat', 'Élite', 'Feu de camp']);
+    assert.deepEqual(await page.locator('#arena .ar-doors .ar-dz b').allInnerTexts(), ['Combat', 'Élite', 'Feu de camp'], '12.195.0 : image des trois portes');
+    assert.ok(await page.locator('#arena .ar-doors img').evaluate(n => n.complete && n.naturalWidth > 0), 'image chargée');
     await shot('door');
-    /* 2. Élite : un ennemi normal devient une Élite */
-    await page.locator('#arena [data-ar="door"][data-k="1"]').click();
+    /* 2. Élite (porte du milieu de l'image) : un ennemi normal devient une Élite */
+    await page.locator('#arena .ar-doors .ar-dz').nth(1).click();
     assert.equal(await scr(), 'combat');
     assert.deepEqual(await page.evaluate(() => [ArenaUI._state().run.route, ArenaUI._state().c.foes.map(f => f.tier).join()]), ['elite', 'elite,mob,mob']);
     /* 3. Victoire sur l'Élite : Rune rare ; après un Boss : une Légendaire avec sa pastille */
@@ -41,12 +43,12 @@ const BASE = process.argv[2] || 'http://localhost:8770/', SHOTS = process.argv[3
     await shot('legendary');
     /* 4. Feu de camp : repos, puis affûter une face */
     await page.evaluate(() => { const A = ArenaEngine; let run = A.newRun({stats: A.playerStats({level: 20}), seed: 13}); run.free = 1; run.stage = 3; run.allies[0].hp = 40; run.pending = {type: 'door', offer: ['fight', 'elite', 'camp']}; ArenaUI._set(run); });
-    await page.locator('#arena [data-ar="door"][data-k="2"]').click();
+    await page.locator('#arena .ar-door[data-k="2"]').click();
     assert.equal(await scr(), 'camp'); await shot('camp');
     await page.locator('#arena [data-ar="rest"]').click();
     assert.deepEqual(await page.evaluate(() => { const r = ArenaUI._state().run; return [r.stage, r.allies[0].hp - Math.round(r.allies[0].maxHp * .4), ArenaUI._state().screen]; }), [4, 40, 'combat'], 'repos : +40 % de vie, le combat suivant commence');
     await page.evaluate(() => { const A = ArenaEngine; let run = A.newRun({stats: A.playerStats({level: 20}), seed: 13}); run.free = 1; run.stage = 3; run.pending = {type: 'door', offer: ['fight', 'elite', 'camp']}; ArenaUI._set(run); });
-    await page.locator('#arena [data-ar="door"][data-k="2"]').click(); await page.locator('#arena [data-ar="sharpen"]').click();
+    await page.locator('#arena .ar-door[data-k="2"]').click(); await page.locator('#arena [data-ar="sharpen"]').click();
     assert.equal(await page.locator('#arena [data-ar="sharp"]:disabled').count() > 0, true, 'les faces vides ne s’affûtent pas');
     const v0 = await page.evaluate(() => ArenaUI._state().run.dice[0].faces[0].v);
     await page.locator('#arena [data-ar="sharp"][data-k="0"][data-s="0"]').click();

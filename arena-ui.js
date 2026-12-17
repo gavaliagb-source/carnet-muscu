@@ -266,6 +266,7 @@ const ArenaUI = (() => {
       camp: ['flame', '#fbbf24', t('Feu de camp', 'Campfire'), t('Pas de combat : +40 % de vie, ou +1 point à une face de ton choix.', 'No fight: +40% health, or +1 point on a face of your choice.')]};
     return `${top(t('Choisis ta route', 'Choose your path'))}<div class="ar-sub">${ladder(run.stage)}</div>
       <div class="ar-body">${newsHtml()}<h2>${t(`Avant le combat ${run.stage + 1}`, `Before fight ${run.stage + 1}`)}</h2><p>${t('Ta vie', 'Your health')} : ${h.hp} / ${h.maxHp}</p>
+      ${/* 12.195.0 : image des trois portes (gauche Combat, milieu Élite, droite Feu de camp), chaque tiers se touche */ ''}<div class="ar-doors">${pic('doors')}${['fight', 'elite', 'camp'].map((k, z) => { const n = run.pending.offer.indexOf(k), x = o[k]; return n < 0 ? '' : `<button class="ar-dz" data-ar="door" data-k="${n}" style="--rc:${x[1]};left:${z * 33.34}%" aria-label="${x[2]}"><b>${x[2]}</b></button>`; }).join('')}</div>
       <div class="ar-rlist">${run.pending.offer.map((k, n) => { const x = o[k]; return `<button class="ar-rcard ar-door" data-ar="door" data-k="${n}" style="--rc:${x[1]}"><span class="ar-rune big ar-dico">${i(x[0], 26)}</span><span><b>${x[2]}</b><small>${x[3]}</small></span></button>`; }).join('')}</div></div>`;
   }
   function campHtml() {
@@ -499,6 +500,9 @@ const ArenaUI = (() => {
 .ar-lad i.done.el{background:#f87171;border-color:#f87171}.ar-lad i.done.camp{background:#fbbf24;border-color:#fbbf24}
 .ar-forge button:disabled{opacity:.35}
 .ar-psp{display:block;font-size:11px;line-height:1.25;color:#d6dbe2;max-width:110px;margin-top:2px}
+.ar-doors{position:relative;aspect-ratio:3/2;border-radius:14px;overflow:hidden;border:1.5px solid #3d372b;margin:2px 0 12px;box-shadow:0 6px 18px #000a}.ar-doors>img{width:100%;height:100%;object-fit:cover;display:block}
+.ar-dz{position:absolute;top:0;bottom:0;width:33.33%;padding:0 0 8px;border:0;background:transparent;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;transition:background .15s}.ar-dz:active,.ar-dz:focus-visible{background:color-mix(in srgb,var(--rc) 22%,transparent);outline:none}
+.ar-dz b{font-size:13px;font-weight:800;color:var(--rc);background:#100e0bd9;border:1px solid var(--rc);border-radius:999px;padding:3px 10px;white-space:nowrap}
 .ar-foe.hit .ar-pic{animation:arHit .3s ease}.ar-ally.hit{animation:arHitA .3s ease}@keyframes arHit{20%{transform:translateX(6px);filter:brightness(2.2)}60%{transform:translateX(-4px)}}@keyframes arHitA{30%{transform:translateX(5px)}60%{transform:translateX(-4px)}}
 .ar-foe.lunge .ar-pic{animation:arLunge .3s ease}@keyframes arLunge{45%{transform:translateY(24px) scale(1.1)}}
 .ar-body{flex:1;min-height:0;overflow:auto;max-width:560px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px}.ar-body h2{margin:0;font-size:20px}.ar-body p{margin:0;font-size:14px;line-height:1.4;color:#d6dbe2}.ar-dim{color:#9aa1ab!important;font-size:12.5px!important}
