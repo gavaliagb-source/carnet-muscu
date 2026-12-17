@@ -33,8 +33,8 @@ const ArenaUI = (() => {
   const KI = {prc: ['sword', '#e5e7eb', '../arena/face_estoc'], dbl: ['swords', '#fca5a5', '../arena/face_double'], atk: ['sword', '#ff6b6b', 'face_epee'], all: ['swords', '#ff9f43', '../arena/face_fauchage'], psn: ['drop', '#8fd05a', 'face_poison'], def: ['shield', '#7dd3fc', 'face_bouclier'], heal: ['heart', '#86efac', '../arena/face_soin'], blank: ['x', '#6b7280', 'face_vide'],
     /* 12.194.0 : faces spéciales, image de leur sorte de base + pastille du 2e effet (images à faire : assets/ASSETS.md) */
     vpn: ['sword', '#a3e635', 'face_epee', 'drop'], vmp: ['sword', '#fb7185', 'face_epee', 'heart'], hsh: ['heart', '#86efac', '../arena/face_soin', 'shield'], fpn: ['swords', '#a3e635', '../arena/face_fauchage', 'drop']};
-  /* Runes légendaires (12.194.0) : pas encore d'image, une icône à la place */
-  const runePic = id => { const r = A.RUNES[id]; return r && r.t === 'l' ? `<i class="ar-rico">${i(r.icon, 22)}</i>` : pic('rune_' + id); };
+  /* 12.196.0 : les 11 Runes légendaires ont leur image (faite par le propriétaire) */
+  const runePic = id => pic('rune_' + id);
   /* Images propres à l'Arène (12.100.0) : Runes, dés, emblèmes de Style, insignes de Palier, fonds */
   const AD = 'assets/arena/', pic = (f, cls) => `<img class="${cls || ''}" src="${AD}${f}.webp" alt="" draggable="false">`, dieArt = d => pic('die_' + (d.id.startsWith('fam_') ? 'fam' : d.id), 'ar-dart');
   const DIR = 'assets/dungeon/', KEY = 'runelift-arena';
@@ -246,6 +246,8 @@ const ArenaUI = (() => {
     const p = run.pending;
     return `${top(t('Victoire', 'Victory'))}<div class="ar-sub">${ladder(run.stage)}</div>
       <div class="ar-body">${newsHtml()}<h2>${p.rare ? t('Choisis une Rune rare', 'Pick a rare Rune') : t('Choisis une Rune', 'Pick a Rune')}</h2><p>${t('Son effet est actif pour tout le reste de la run.', 'Its effect stays active for the rest of the run.')} ${restLine()}</p>
+      ${/* 12.196.0 : Autel des Runes, chaque Rune posée sur un socle (3 socles ; 2 choix = socles de gauche et de droite) */ ''}<div class="ar-scene">${pic('altar')}${p.offer.map((id, k) => { const r = A.RUNES[id], z = p.offer.length === 3 ? k : p.offer.length === 2 ? k * 2 : 1;
+        return `<button class="ar-dz alt${r.t === 'l' ? ' leg' : ''}" data-ar="rune" data-k="${k}" style="--rc:${r.color};left:${z * 33.34}%" aria-label="${esc(name(r.name))}"><span class="ar-arune">${runePic(id)}</span><b>${esc(name(r.name))}</b></button>`; }).join('')}</div>
       <div class="ar-rlist">${p.offer.map((id, k) => { const r = A.RUNES[id], cb = r.t === 'c' ? [] : A.combosOf(run, id), tag = r.t === 'l' ? `<em class="ar-rtag leg">${i('crown', 12)} ${t('Légendaire', 'Legendary')}</em>` : r.t === 'k' ? `<em class="ar-rtag">${i('star', 12)} ${t('Combo', 'Combo')}</em>` : '';
         return `<button class="ar-rcard${r.t === 'l' ? ' leg' : ''}" data-ar="rune" data-k="${k}" style="--rc:${r.color}"><span class="ar-rune big">${runePic(id)}</span><span><b>${name(r.name)}</b>${tag}<small>${name(r.desc)}</small>${cb.length ? `<small class="ar-cb">${i('star', 11)} ${t('Combo avec', 'Combos with')} : ${esc(cb.map(name).join(', '))}</small>` : ''}</span></button>`; }).join('')}</div></div>
       <div class="ar-btns"><button class="ar-btn" data-ar="skip">${t('Ne rien prendre', 'Take nothing')}</button></div>`;
@@ -266,7 +268,7 @@ const ArenaUI = (() => {
       camp: ['flame', '#fbbf24', t('Feu de camp', 'Campfire'), t('Pas de combat : +40 % de vie, ou +1 point à une face de ton choix.', 'No fight: +40% health, or +1 point on a face of your choice.')]};
     return `${top(t('Choisis ta route', 'Choose your path'))}<div class="ar-sub">${ladder(run.stage)}</div>
       <div class="ar-body">${newsHtml()}<h2>${t(`Avant le combat ${run.stage + 1}`, `Before fight ${run.stage + 1}`)}</h2><p>${t('Ta vie', 'Your health')} : ${h.hp} / ${h.maxHp}</p>
-      ${/* 12.195.0 : image des trois portes (gauche Combat, milieu Élite, droite Feu de camp), chaque tiers se touche */ ''}<div class="ar-doors">${pic('doors')}${['fight', 'elite', 'camp'].map((k, z) => { const n = run.pending.offer.indexOf(k), x = o[k]; return n < 0 ? '' : `<button class="ar-dz" data-ar="door" data-k="${n}" style="--rc:${x[1]};left:${z * 33.34}%" aria-label="${x[2]}"><b>${x[2]}</b></button>`; }).join('')}</div>
+      ${/* 12.195.0 : image des trois portes (gauche Combat, milieu Élite, droite Feu de camp), chaque tiers se touche */ ''}<div class="ar-scene">${pic('doors')}${['fight', 'elite', 'camp'].map((k, z) => { const n = run.pending.offer.indexOf(k), x = o[k]; return n < 0 ? '' : `<button class="ar-dz" data-ar="door" data-k="${n}" style="--rc:${x[1]};left:${z * 33.34}%" aria-label="${x[2]}"><b>${x[2]}</b></button>`; }).join('')}</div>
       <div class="ar-rlist">${run.pending.offer.map((k, n) => { const x = o[k]; return `<button class="ar-rcard ar-door" data-ar="door" data-k="${n}" style="--rc:${x[1]}"><span class="ar-rune big ar-dico">${i(x[0], 26)}</span><span><b>${x[2]}</b><small>${x[3]}</small></span></button>`; }).join('')}</div></div>`;
   }
   function campHtml() {
@@ -275,7 +277,7 @@ const ArenaUI = (() => {
       <div class="ar-body"><h2>${campSharp ? t('Quelle face affûter ?', 'Which face do you sharpen?') : t('Repos ou forge ?', 'Rest or forge?')}</h2>
       <p>${campSharp ? t('Touche une face : elle gagne 1 point pour le reste de la run.', 'Tap a face: it gains 1 point for the rest of the run.') : `${t('Ta vie', 'Your health')} : ${h.hp} / ${h.maxHp}`}</p>
       ${campSharp ? `<div class="ar-forge">${run.dice.map((d, k) => `<div class="ar-frow o-${d.owner}"><span class="ar-own">${dieArt(d)}</span>${d.faces.map((f, s) => `<button data-ar="sharp" data-k="${k}" data-s="${s}" ${f.k === 'blank' ? 'disabled' : ''} aria-label="${t('Dé', 'Die')} ${k + 1}, ${name(A.KINDS[f.k].name)}">${faceHtml(f, amt(f, d))}</button>`).join('')}</div>`).join('')}</div>`
-        : `<div class="ar-rlist">${card('rest', 'heart', '#86efac', t('Repos', 'Rest'), t('+40 % de vie, pour toi et ton familier.', '+40% health, for you and your familiar.'))}${card('sharpen', 'up', '#fbbf24', t('Affûter', 'Sharpen'), t('+1 point à une face de ton choix, pour le reste de la run.', '+1 point on a face of your choice, for the rest of the run.'))}</div>`}</div>
+        : `<div class="ar-scene">${pic('camp')}<button class="ar-dz half" data-ar="rest" style="--rc:#86efac;left:0" aria-label="${t('Repos', 'Rest')}"><b>${t('Repos', 'Rest')}</b></button><button class="ar-dz half" data-ar="sharpen" style="--rc:#fbbf24;left:50%" aria-label="${t('Affûter', 'Sharpen')}"><b>${t('Affûter', 'Sharpen')}</b></button></div><div class="ar-rlist">${card('rest', 'heart', '#86efac', t('Repos', 'Rest'), t('+40 % de vie, pour toi et ton familier.', '+40% health, for you and your familiar.'))}${card('sharpen', 'up', '#fbbf24', t('Affûter', 'Sharpen'), t('+1 point à une face de ton choix, pour le reste de la run.', '+1 point on a face of your choice, for the rest of the run.'))}</div>`}</div>
       ${campSharp ? `<div class="ar-btns"><button class="ar-btn" data-ar="unsharp">${i('undo', 16)} ${t('Retour', 'Back')}</button></div>` : ''}`;
   }
   const lootLine = L => (L || []).map(x => { try { return `<span>${esc(Gear.name(x.it))}` + (x.wait ? ` (${t('Coffre plein : à prendre en vendant un objet', 'Chest full: take it by selling an item')})` : x.sold ? ` (${t('sac plein : vendu', 'bag full: sold')} ${x.sold})` : '') + `<small>${esc([Gear.rarName(Gear.rarOf(x.it)), ...Gear.fxLines(x.it)].join(' · '))}</small></span>`; } catch (e) { return ''; } }).filter(Boolean);
@@ -324,7 +326,7 @@ const ArenaUI = (() => {
   }
   function draw() {
     if (!el) return;
-    const bg = screen === 'intro' ? '../arena/bg_title' : screen === 'end' && run && run.over === 'win' ? '../arena/bg_win' : BG[screen === 'combat' && c ? c.biome : run && !run.over ? A.biomeAt(run, run.stage) : 'catacombes'] || BG.catacombes;
+    const bg = screen === 'intro' ? '../arena/bg_title' : screen === 'end' && run && run.over === 'win' ? '../arena/bg_win' : screen === 'end' && run && run.over === 'lose' && !run.raid ? '../arena/bg_lose' : BG[screen === 'combat' && c ? c.biome : run && !run.over ? A.biomeAt(run, run.stage) : 'catacombes'] || BG.catacombes;
     if (el.dataset.bg !== bg) { el.dataset.bg = bg; el.style.backgroundImage = `url(${DIR}${bg}.webp)`; }
     mood();
     el.innerHTML = (screen === 'combat' && c ? combatHtml() : screen === 'rune' ? runeHtml() : screen === 'forge' ? forgeHtml() : screen === 'door' ? doorHtml() : screen === 'camp' ? campHtml() : screen === 'end' ? endHtml() : introHtml()) + popHtml();
@@ -492,7 +494,6 @@ const ArenaUI = (() => {
 .ar-foes{position:relative}
 .ar-fbadge{position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:#100e0be6;border:1px solid var(--fc);color:var(--fc);display:grid;place-items:center;z-index:1}
 .ar-face.big .ar-fbadge{width:22px;height:22px}
-.ar-rico{display:grid;place-items:center;width:100%;height:100%}.ar-rico svg{width:58%;height:58%}
 .ar-rcard.leg{border-color:#fbbf24;box-shadow:0 0 0 1px #fbbf2455,0 0 18px #fbbf2433;background:linear-gradient(135deg,#2a210ee6,#14120ee6)}
 .ar-rtag{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#c4b5fd}.ar-rtag.leg{color:#fbbf24}
 .ar-rcard small.ar-cb{color:#ffd66b;display:flex;gap:4px;align-items:flex-start}
@@ -500,9 +501,14 @@ const ArenaUI = (() => {
 .ar-lad i.done.el{background:#f87171;border-color:#f87171}.ar-lad i.done.camp{background:#fbbf24;border-color:#fbbf24}
 .ar-forge button:disabled{opacity:.35}
 .ar-psp{display:block;font-size:11px;line-height:1.25;color:#d6dbe2;max-width:110px;margin-top:2px}
-.ar-doors{position:relative;aspect-ratio:3/2;border-radius:14px;overflow:hidden;border:1.5px solid #3d372b;margin:2px 0 12px;box-shadow:0 6px 18px #000a}.ar-doors>img{width:100%;height:100%;object-fit:cover;display:block}
+.ar-scene{position:relative;aspect-ratio:3/2;border-radius:14px;overflow:hidden;border:1.5px solid #3d372b;margin:2px 0 12px;box-shadow:0 6px 18px #000a}.ar-scene>img{width:100%;height:100%;object-fit:cover;display:block}
 .ar-dz{position:absolute;top:0;bottom:0;width:33.33%;padding:0 0 8px;border:0;background:transparent;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;transition:background .15s}.ar-dz:active,.ar-dz:focus-visible{background:color-mix(in srgb,var(--rc) 22%,transparent);outline:none}
 .ar-dz b{font-size:13px;font-weight:800;color:var(--rc);background:#100e0bd9;border:1px solid var(--rc);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.ar-dz.half{width:50%}.ar-dz.alt b{max-width:94%;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:3px 8px}
+.ar-arune{position:absolute;left:50%;top:21%;width:45%;aspect-ratio:1;transform:translateX(-50%);border-radius:12px;overflow:hidden;border:2px solid var(--rc);box-shadow:0 0 18px color-mix(in srgb,var(--rc) 55%,transparent),0 4px 10px #000c;animation:arBob 3s ease-in-out infinite}.ar-arune img{width:100%;height:100%;object-fit:cover;display:block}
+.ar-dz.alt.leg .ar-arune{border-color:#fbbf24;box-shadow:0 0 22px #fbbf24aa,0 4px 10px #000c}
+@keyframes arBob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
+@media (prefers-reduced-motion:reduce){.ar-arune{animation:none}}
 .ar-foe.hit .ar-pic{animation:arHit .3s ease}.ar-ally.hit{animation:arHitA .3s ease}@keyframes arHit{20%{transform:translateX(6px);filter:brightness(2.2)}60%{transform:translateX(-4px)}}@keyframes arHitA{30%{transform:translateX(5px)}60%{transform:translateX(-4px)}}
 .ar-foe.lunge .ar-pic{animation:arLunge .3s ease}@keyframes arLunge{45%{transform:translateY(24px) scale(1.1)}}
 .ar-body{flex:1;min-height:0;overflow:auto;max-width:560px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px}.ar-body h2{margin:0;font-size:20px}.ar-body p{margin:0;font-size:14px;line-height:1.4;color:#d6dbe2}.ar-dim{color:#9aa1ab!important;font-size:12.5px!important}
@@ -567,5 +573,5 @@ const ArenaUI = (() => {
     forgePick = -1; autoSel(); store(); draw(); return true;
   }
   const raidOn = () => !!(el && run && run.raid && !run.over), raidKept = () => { const x = storedRaid(); return x ? x.run.raidId : ''; };
-  return {open, close, raidOpen, raidOn, raidKept, raidDrop: () => { try { localStorage.removeItem(RKEY); } catch (e) {} }, isOpen: () => !!el, _state: () => ({run, c, screen, sel, meta: meta()}), _begin: begin, _set: (r, cc) => { run = r; screen = r.pending && !cc ? pendScreen(r.pending) : 'combat'; c = screen === 'combat' ? cc || A.startFight(r) : null; forgePick = -1; campSharp = false; sel = -1; undo = []; draw(); }};
+  return {open, close, raidOpen, raidOn, raidKept, raidDrop: () => { try { localStorage.removeItem(RKEY); } catch (e) {} }, isOpen: () => !!el, _state: () => ({run, c, screen, sel, meta: meta()}), _begin: begin, _set: (r, cc) => { run = r; if (r.over) { c = null; screen = 'end'; draw(); return; } screen = r.pending && !cc ? pendScreen(r.pending) : 'combat'; c = screen === 'combat' ? cc || A.startFight(r) : null; forgePick = -1; campSharp = false; sel = -1; undo = []; draw(); }};
 })();
