@@ -910,7 +910,7 @@ function fdUndoOut(u, dir) { if (u && fdUndo !== u) return; fdUndo = null; const
 (() => { let st = null;
   document.addEventListener('pointerdown', e => { if (typeof cur !== 'function') return; const el = e.target.closest && e.target.closest('.fjundo'); if (!el || e.target.closest('button')) return; st = {el, x: e.clientX, y: e.clientY, dx: 0}; el.style.transition = 'none'; });
   document.addEventListener('pointermove', e => { if (!st) return; st.dx = e.clientX - st.x; if (Math.abs(e.clientY - st.y) > 30 && Math.abs(st.dx) < 20) { st.el.style.transform = ''; st = null; return; } st.el.style.transform = `translateX(${st.dx}px)`; st.el.style.opacity = String(Math.max(.2, 1 - Math.abs(st.dx) / 260)); });
-  const up = () => { if (!st) return; const o = st; st = null; if (Math.abs(o.dx) > 70) { if (fdUndo) clearTimeout(fdUndo.tm); fdUndoOut(fdUndo, Math.sign(o.dx)); } else { o.el.style.transition = 'transform .18s ease, opacity .18s ease'; o.el.style.transform = ''; o.el.style.opacity = ''; } };
+  const up = () => { if (!st) return; const o = st; st = null; if (Math.abs(o.dx) > 70 && o.el.dataset.sh) { if (fdShUndo) clearTimeout(fdShUndo.tm); fdShUndo = null; o.el.style.transition = 'transform .22s ease, opacity .22s ease'; o.el.style.transform = `translateX(${Math.sign(o.dx) * 110}%)`; o.el.style.opacity = '0'; setTimeout(() => o.el.isConnected && o.el.remove(), 230); } else if (Math.abs(o.dx) > 70) { if (fdUndo) clearTimeout(fdUndo.tm); fdUndoOut(fdUndo, Math.sign(o.dx)); } else { o.el.style.transition = 'transform .18s ease, opacity .18s ease'; o.el.style.transform = ''; o.el.style.opacity = ''; } };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 })();
 function fdUndoGo() { if (!fdUndo) return; clearTimeout(fdUndo.tm); FD().log[fdUndo.d] = fdUndo.old; fdSync(fdUndo.d); if (fdUndo.d2) { FD().log[fdUndo.d2] = fdUndo.old2; fdSync(fdUndo.d2); } fdUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
@@ -1275,20 +1275,76 @@ function fdSugOpen(d) {
 }
 /* ---------- Liste d'épicerie (S.food.shop = [{id, n, q, done, g}]) ---------- */
 const fdShop = () => { const f = FD(); f.shop = f.shop || []; return f.shop; };
+/* 12.166.0 : liste d'épicerie complète : rayons, modifier, supprimer (glisser à gauche ou dans la fiche, Annuler 5 s), tout vider, copier ou envoyer.
+   Un article : {id, n, q?, g? (généré), done?, r? (rayon choisi à la main)} */
+const FD_AISLE = [['fv', ['Fruits et légumes', 'Produce'], 'carrot banana cherry grape citrus apple salad'], ['vp', ['Viandes et poissons', 'Meat and fish'], 'fish drumstick ham beef'],
+  ['lo', ['Produits laitiers et œufs', 'Dairy and eggs'], 'milk eggfried'], ['bo', ['Boulangerie', 'Bakery'], 'croissant cakeslice'], ['ep', ['Épicerie', 'Pantry'], 'wheat bean nut soup candy droplet utensils'],
+  ['co', ['Collations et surgelés', 'Snacks and frozen'], 'cookie icecreamcone pizza sandwich'], ['bs', ['Boissons', 'Drinks'], 'coffee beer wine cupsoda'], ['su', ['Suppléments', 'Supplements'], 'dumbbell']];
+const fdAisN = a => T(a[1][0], a[1][1]);
+const fdAisle = x => { if (x.r && FD_AISLE.some(a => a[0] === x.r)) return x.r; const ico = fdIcoOf(x.n)[0]; if (ico === 'droplet' && /\b(eau|water)\b/i.test(norm(x.n))) return 'bs'; const a = FD_AISLE.find(a => a[2].split(' ').includes(ico)); return a ? a[0] : 'ep'; };
+let fdShUndo = null;
+function fdShDel(ids, msg) {
+  const old = fdShop().slice(); FD().shop = fdShop().filter(x => !ids.includes(x.id)); if (FD().shop.length === old.length) return;
+  if (fdShUndo) clearTimeout(fdShUndo.tm); fdShUndo = {old, t: msg}; fdShUndo.tm = setTimeout(() => { const u = fdShUndo; fdShUndo = null; const el = document.querySelector('.fjundo[data-sh]'); if (u && el) { el.style.transition = 'opacity .22s'; el.style.opacity = '0'; setTimeout(() => el.isConnected && el.remove(), 230); } }, FD_UNDO_MS);
+  save(); render();
+}
+function fdShUndoGo() { if (!fdShUndo) return; clearTimeout(fdShUndo.tm); FD().shop = fdShUndo.old; fdShUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
 function fdShopGen() {
   const t0 = fdToday(), agg = new Map(), add = (e, k = 1) => { const key = norm(e.n) + '|' + e.ul + '|' + e.ug, a = agg.get(key) || {n: e.n, ul: e.ul, ug: e.ug, q: 0}; a.q += e.q * k; agg.set(key, a); };
   for (let i = 0; i <= 7; i++) fdDay(fdShift(t0, i)).forEach(e => { const r = e.ref && e.ref.startsWith('c:') && fdRecs().find(x => 'c:' + x.id === e.ref); if (r) r.it.forEach(x => add(x, e.q / Math.max(1, +r.srv || 1))); else if (e.ref !== 'q') add(e); });
-  const keep = fdShop().filter(x => !x.g || x.done), gen = [...agg.values()].map(a => ({id: 's' + uid(), n: a.n, q: a.ug === 1 ? `${Math.round(a.q)} ${a.ul}` : `${DN(r1(a.q))} × ${a.ul}`, g: 1})).filter(x => !keep.some(y => y.g && norm(y.n) === norm(x.n)));
-  FD().shop = [...gen, ...keep].slice(0, 200); save(); render(); toast(gen.length ? T(`${gen.length} article${gen.length > 1 ? 's' : ''} ajouté${gen.length > 1 ? 's' : ''}`, `${gen.length} item${gen.length > 1 ? 's' : ''} added`) : T('Aucun aliment planifié dans les 7 prochains jours', 'No food planned in the next 7 days'));
+  /* les lignes générées avant (pas encore cochées) sont refaites ; une ligne à toi du même nom reçoit la quantité en plus */
+  const keep = fdShop().filter(x => !x.g || x.done); let n = 0, merged = 0;
+  const gen = [...agg.values()].map(a => ({id: 's' + uid(), n: a.n, q: a.ug === 1 ? `${Math.round(a.q)} ${a.ul}` : `${DN(r1(a.q))} × ${a.ul}`, g: 1})).filter(x => {
+    const mine = keep.find(y => !y.g && !y.done && norm(y.n) === norm(x.n)); if (mine) { mine.q = mine.q ? mine.q.replace(/\s*\+\s*\(.*\)$/, '') + ' + (' + x.q + ')' : x.q; merged++; return false; }
+    if (keep.some(y => y.g && y.done && norm(y.n) === norm(x.n))) return false; n++; return true; });
+  FD().shop = [...gen, ...keep].slice(0, 300); save(); render();
+  toast(n + merged ? T(`${n} article${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''}${merged ? `, ${merged} additionné${merged > 1 ? 's' : ''} à ta liste` : ''}`, `${n} item${n > 1 ? 's' : ''} added${merged ? `, ${merged} added to your lines` : ''}`) : T('Aucun aliment planifié dans les 7 prochains jours', 'No food planned in the next 7 days'));
+}
+function fdShTxt() {
+  const L = fdShop().filter(x => !x.done); return T('Liste d’épicerie', 'Grocery list') + '\n' + FD_AISLE.map(a => { const it = L.filter(x => fdAisle(x) === a[0]); return it.length ? `\n${fdAisN(a)}\n` + it.map(x => `- ${x.n}${x.q ? ' (' + x.q + ')' : ''}`).join('\n') : ''; }).join('');
+}
+function fdShMenu() {
+  const L = fdShop(); modal(`${shHead(T('Liste d’épicerie', 'Grocery list'))}<div class="sbd">
+    ${fdMenuBtn('fd-shop-send', 'share', T('Envoyer la liste (texto, Messenger…)', 'Send the list (text, Messenger…)'), '')}
+    ${fdMenuBtn('fd-shop-copy', 'copy', T('Copier la liste', 'Copy the list'), '')}
+    ${L.some(x => x.done) ? fdMenuBtn('fd-shop-clr', 'check', T('Retirer les articles cochés', 'Remove ticked items'), '') : ''}
+    ${L.length ? fdMenuBtn('fd-shop-all', 'trash', T('Tout vider', 'Clear everything'), '') : ''}</div>`);
+}
+function fdShEd(id) {
+  const x = fdShop().find(y => y.id === id); if (!x) return; const cur = fdAisle(x);
+  modal(`${shHead(T('Article', 'Item'))}<div class="sbd" id="fdshed" data-id="${x.id}">
+    <label class="small muted">${T('Nom', 'Name')}</label><input id="fdshen" maxlength="60" value="${esc(x.n)}">
+    <label class="small muted" style="margin-top:10px;display:block">${T('Quantité (facultatif)', 'Amount (optional)')}</label><input id="fdsheq" maxlength="40" value="${esc(x.q || '')}" placeholder="${T('ex. 2 sacs, 1 kg', 'e.g. 2 bags, 1 kg')}">
+    <label class="small muted" style="margin-top:10px;display:block">${T('Rayon', 'Aisle')}</label>
+    <div class="fjchips" style="flex-wrap:wrap">${FD_AISLE.map(a => `<button class="chip${a[0] === cur ? ' on' : ''}" data-act="fd-shop-r" data-k="${a[0]}">${fdAisN(a)}</button>`).join('')}</div>
+    <button class="btn primary block" data-act="fd-shop-ok" style="margin-top:14px">${T('Enregistrer', 'Save')}</button>
+    <button class="btn block ghost" data-act="fd-shop-del" style="margin-top:6px;color:#f87171">${ic('trash', 15)} ${T('Supprimer l’article', 'Delete the item')}</button></div>`);
+}
+function fdShEdOk() {
+  const w = $('#fdshed'), x = w && fdShop().find(y => y.id === w.dataset.id); if (!x) return closeModal(); const n = ($('#fdshen').value || '').trim().slice(0, 60); if (!n) { toast(T('Donne un nom', 'Give a name')); return; }
+  x.n = n; const q = ($('#fdsheq').value || '').trim().slice(0, 40); if (q) x.q = q; else delete x.q; const r = (w.querySelector('.chip.on') || {}).dataset; if (r && r.k) x.r = r.k; delete x.g; save(); closeModal(); render();
 }
 function vFoodShop() {
-  const L = fdShop(), todo = L.filter(x => !x.done), done = L.filter(x => x.done), row = x => `<button class="fjrow" data-act="fd-shop-tog" data-id="${x.id}"><span class="fjchk${x.done ? ' on' : ''}">${x.done ? ic('check', 14) : ''}</span>${fdIco(x.n)}<span class="fjn"><b style="${x.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(x.n)}</b>${x.q ? `<span class="small muted">${esc(x.q)}</span>` : ''}</span></button>`;
-  return `<div class="row" style="gap:8px"><input id="fdshn" maxlength="60" placeholder="${T('Ajouter un article', 'Add an item')}" style="flex:1;margin:0"><button class="btn primary" data-act="fd-shop-add" aria-label="${T('Ajouter', 'Add')}">${ic('plus', 16)}</button></div>
+  const L = fdShop(), todo = L.filter(x => !x.done), done = L.filter(x => x.done);
+  const row = x => `<div class="fjshr" data-id="${x.id}" data-noswipe="1"><button class="fjshc" data-act="fd-shop-tog" data-id="${x.id}" aria-label="${x.done ? T('Décocher', 'Untick') : T('Cocher', 'Tick')}"><span class="fjchk${x.done ? ' on' : ''}">${x.done ? ic('check', 14) : ''}</span></button><button class="fjrow" data-act="fd-shop-ed" data-id="${x.id}">${fdIco(x.n)}<span class="fjn"><b style="${x.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(x.n)}</b>${x.q ? `<span class="small muted">${esc(x.q)}</span>` : ''}</span></button></div>`;
+  return `<div class="row" style="gap:8px"><input id="fdshn" maxlength="60" placeholder="${T('Ajouter un article', 'Add an item')}" style="flex:1;margin:0" enterkeyhint="done"><button class="btn primary" data-act="fd-shop-add" aria-label="${T('Ajouter', 'Add')}">${ic('plus', 16)}</button><button class="btn" data-act="fd-shop-menu" aria-label="${T('Plus d’options', 'More options')}">${ic('more', 18)}</button></div>
     <button class="btn block" data-act="fd-shop-gen" style="margin-top:10px">${ic('calendar', 15)} ${T('Remplir avec mes 7 prochains jours', 'Fill from my next 7 days')}</button>
-    <p class="small muted">${T('Prend les aliments des jours planifiés (aujourd’hui compris) et les ingrédients des recettes.', 'Takes the foods of planned days (today included) and recipe ingredients.')}</p>
-    ${todo.length ? `<div class="card">${todo.map(row).join('')}</div>` : `<p class="muted small">${T('La liste est vide.', 'The list is empty.')}</p>`}
-    ${done.length ? `<div class="fjmon">${T('Dans le panier', 'In the cart')}</div><div class="card">${done.map(row).join('')}</div><button class="btn block ghost" data-act="fd-shop-clr">${ic('trash', 15)} ${T('Retirer les articles cochés', 'Remove ticked items')}</button>` : ''}`;
+    <p class="small muted">${T('Touche la case pour cocher, le nom pour modifier. Glisse un article vers la gauche pour le supprimer.', 'Tap the box to tick, the name to edit. Swipe an item left to delete it.')}</p>
+    ${fdShUndo ? `<div class="fjundo" data-sh="1" data-noswipe="1"><span>${esc(fdShUndo.t || T('Article supprimé', 'Item deleted'))}</span><button class="btn sm" data-act="fd-shop-undo">${T('Annuler', 'Undo')}</button><i class="fjut"></i></div>` : ''}
+    ${todo.length ? FD_AISLE.map(a => { const it = todo.filter(x => fdAisle(x) === a[0]); return it.length ? `<div class="fjmon">${fdAisN(a)} <span class="muted">· ${it.length}</span></div><div class="card">${it.map(row).join('')}</div>` : ''; }).join('') : `<p class="muted small">${T('La liste est vide.', 'The list is empty.')}</p>`}
+    ${done.length ? `<div class="fjmon">${T('Dans le panier', 'In the cart')} <span class="muted">· ${done.length}</span></div><div class="card">${done.map(row).join('')}</div><button class="btn block ghost" data-act="fd-shop-clr">${ic('trash', 15)} ${T('Retirer les articles cochés', 'Remove ticked items')}</button>` : ''}`;
 }
+document.addEventListener('keydown', e => { if (typeof cur !== 'function') return; if (e.key === 'Enter' && e.target && e.target.id === 'fdshn') { e.preventDefault(); const b = document.querySelector('[data-act="fd-shop-add"]'); if (b) b.click(); } });
+/* glisser un article vers la gauche = supprimer (Annuler pendant 5 s) */
+(() => { let st = null;
+  document.addEventListener('pointerdown', e => { if (typeof cur !== 'function') return; const el = e.target.closest && e.target.closest('.fjshr'); if (!el) return; st = {el, x: e.clientX, y: e.clientY, dx: 0, on: false}; });
+  document.addEventListener('pointermove', e => { if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y; if (!st.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { st = null; return; } if (dx < -12) { st.on = true; st.el.style.transition = 'none'; } else return; } st.dx = Math.min(0, dx); st.el.style.transform = `translateX(${st.dx}px)`; st.el.style.opacity = String(Math.max(.25, 1 + st.dx / 260)); });
+  const up = e => { if (!st) return; const o = st; st = null; if (!o.on) return; e.preventDefault && e.preventDefault(); o.el.dataset.sw = '1'; setTimeout(() => { delete o.el.dataset.sw; }, 350);
+    if (o.dx < -80) { o.el.style.transition = 'transform .18s ease, opacity .18s ease'; o.el.style.transform = 'translateX(-110%)'; o.el.style.opacity = '0'; const x = fdShop().find(y => y.id === o.el.dataset.id); setTimeout(() => fdShDel([o.el.dataset.id], x ? T(`« ${x.n} » supprimé`, `“${x.n}” deleted`) : ''), 180); }
+    else { o.el.style.transition = 'transform .18s ease, opacity .18s ease'; o.el.style.transform = ''; o.el.style.opacity = ''; } };
+  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('.fjshr[data-sw]'); if (r) { e.stopPropagation(); e.preventDefault(); } }, true); /* pas de clic à la fin d'un glissement */
+})();
 /* ---------- Jeûne intermittent (S.food.fast = {p: heures, t0, log: [{s, e}]}) ---------- */
 const fdFast = () => { const f = FD(); f.fast = f.fast || {p: 16}; return f.fast; };
 const fdHm = ms => { const m = Math.max(0, Math.floor(ms / 60000)); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };

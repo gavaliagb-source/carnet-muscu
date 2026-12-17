@@ -1321,10 +1321,19 @@ function fdAct(a, b) {
     case 'fd-ai-ok': fdAiOk(); break;
     case 'fd-ai-go': fdAiGo(); break;
     case 'fd-ai-on': gemSetup(() => fdAiDraw()); break;
-    case 'fd-shop-add': { const i = $('#fdshn'), v = ((i || {}).value || '').trim().slice(0, 60); if (!v) break; fdShop().unshift({id: 's' + uid(), n: v}); save(); render(); break; }
+    case 'fd-shop-add': { const i = $('#fdshn'), v = ((i || {}).value || '').trim().slice(0, 60); if (!v) break; fdShop().unshift({id: 's' + uid(), n: v}); save(); render(); const j = $('#fdshn'); if (j) j.focus(); break; } /* 12.166.0 : on peut enchaîner les articles */
     case 'fd-shop-tog': { const x = fdShop().find(y => y.id === D.id); if (x) { if (x.done) delete x.done; else x.done = 1; save(); render(); } break; }
     case 'fd-shop-gen': fdShopGen(); break;
-    case 'fd-shop-clr': FD().shop = fdShop().filter(x => !x.done); save(); render(); break;
+    case 'fd-shop-clr': closeAll(); fdShDel(fdShop().filter(x => x.done).map(x => x.id), T('Articles cochés retirés', 'Ticked items removed')); break;
+    case 'fd-shop-all': closeAll(); fdShDel(fdShop().map(x => x.id), T('Liste vidée', 'List cleared')); break;
+    case 'fd-shop-undo': fdShUndoGo(); break;
+    case 'fd-shop-menu': fdShMenu(); break;
+    case 'fd-shop-ed': fdShEd(D.id); break;
+    case 'fd-shop-r': { const w = $('#fdshed'); if (w) w.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); break; }
+    case 'fd-shop-ok': fdShEdOk(); break;
+    case 'fd-shop-del': { const w = $('#fdshed'), x = w && fdShop().find(y => y.id === w.dataset.id); closeModal(); if (x) fdShDel([x.id], T(`« ${x.n} » supprimé`, `“${x.n}” deleted`)); break; }
+    case 'fd-shop-copy': closeAll(); try { navigator.clipboard.writeText(fdShTxt()).then(() => toast(T('Liste copiée', 'List copied')), () => toast(T('Copie impossible', 'Can’t copy'))); } catch (e) { toast(T('Copie impossible', 'Can’t copy')); } break;
+    case 'fd-shop-send': closeAll(); { const t = fdShTxt(); if (navigator.share) navigator.share({text: t}).catch(() => {}); else try { navigator.clipboard.writeText(t).then(() => toast(T('Liste copiée : colle-la dans ton message', 'List copied: paste it in your message'))); } catch (e) {} } break;
     case 'fd-fast-p': fdFast().p = +D.v; save(); render(); break;
     case 'fd-fast-go': fdFast().t0 = Date.now(); save(); render(); toast(T('Jeûne commencé', 'Fast started')); break;
     case 'fd-fast-end': { const F = fdFast(), e = Date.now(); F.log = [{s: F.t0, e}, ...(F.log || [])].slice(0, 60); const ms = e - F.t0; delete F.t0; save(); render(); toast(T(`Jeûne terminé : ${fdHm(ms)}`, `Fast ended: ${fdHm(ms)}`)); break; }

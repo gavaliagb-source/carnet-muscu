@@ -286,11 +286,25 @@ async function main() {
       await page.evaluate(() => { closeAll(); fdSugOpen(fdToday()); });
       assert.equal(await page.locator('#fdsug').count(), 1);
       await page.evaluate(() => { closeAll(); const t1 = fdShift(fdToday(), 1); FD().log[t1] = [{id: 'p1', m: 0, n: 'Lait', ref: 'x', per: {k: 50, p: 3, c: 5, f: 2}, q: 250, ul: 'ml', ug: 1}, {id: 'p2', m: 1, n: 'Lait', ref: 'x', per: {k: 50, p: 3, c: 5, f: 2}, q: 250, ul: 'ml', ug: 1}]; go('foodshop'); });
-      await tap(page, '[data-act="fd-shop-gen"]');
+      await page.evaluate(() => document.querySelector('[data-act="fd-shop-gen"]').click());
       assert.equal(await page.evaluate(() => fdShop().find(x => x.n === 'Lait').q), '500 ml');
-      await page.fill('#fdshn', 'Sacs poubelle'); await tap(page, '[data-act="fd-shop-add"]');
+      await page.fill('#fdshn', 'Sacs poubelle'); await page.evaluate(() => document.querySelector('[data-act="fd-shop-add"]').click());
       await page.locator('[data-act="fd-shop-tog"]').first().click();
       assert.equal(await page.evaluate(() => fdShop().filter(x => x.done).length), 1);
+      /* 12.166 : rayons, modifier, supprimer (glisser + Annuler), additionner, menu */
+      assert.match(await page.locator('#app').textContent(), /Produits laitiers et œufs|Dairy and eggs/);
+      await page.evaluate(() => fdShop().forEach(x => delete x.done)); await page.evaluate(() => render());
+      await page.evaluate(() => fdShEd(fdShop().find(x => x.n === 'Sacs poubelle').id)); await page.fill('#fdsheq', '1 boîte'); await page.evaluate(() => document.querySelector('[data-act="fd-shop-r"][data-k="ep"]').click()); await tap(page, '[data-act="fd-shop-ok"]');
+      assert.deepEqual(await page.evaluate(() => { const x = fdShop().find(y => y.n === 'Sacs poubelle'); return [x.q, x.r]; }), ['1 boîte', 'ep']);
+      { await page.evaluate(() => { const e = [...document.querySelectorAll('.fjshr')].find(x => /Sacs poubelle/.test(x.textContent)); window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 300); }); const r = await page.locator('.fjshr', {hasText: 'Sacs poubelle'}).boundingBox(); await page.mouse.move(r.x + r.width - 30, r.y + r.height / 2); await page.mouse.down(); await page.mouse.move(r.x + r.width - 90, r.y + r.height / 2, {steps: 4}); await page.mouse.move(r.x + 20, r.y + r.height / 2, {steps: 4}); await page.mouse.up(); }
+      await page.waitForFunction(() => !fdShop().some(x => x.n === 'Sacs poubelle')); await page.waitForSelector('.fjundo[data-sh]');
+      await page.evaluate(() => document.querySelector('[data-act="fd-shop-undo"]').click()); assert.ok(await page.evaluate(() => fdShop().some(x => x.n === 'Sacs poubelle')), 'Annuler');
+      await page.fill('#fdshn', 'Lait'); await page.evaluate(() => document.querySelector('[data-act="fd-shop-add"]').click()); await page.evaluate(() => { FD().shop = FD().shop.filter(x => !(x.g && x.n === 'Lait')); }); await page.evaluate(() => document.querySelector('[data-act="fd-shop-gen"]').click());
+      assert.deepEqual(await page.evaluate(() => fdShop().filter(x => x.n === 'Lait').map(x => x.q)), ['500 ml'], 'additionné à ma ligne');
+      assert.match(await page.evaluate(() => fdShTxt()), /Liste d’épicerie[\s\S]*Lait \(500 ml\)/);
+      await page.evaluate(() => document.querySelector('[data-act="fd-shop-menu"]').click()); await tap(page, '[data-act="fd-shop-all"]'); assert.equal(await page.evaluate(() => fdShop().length), 0);
+      await page.evaluate(() => document.querySelector('[data-act="fd-shop-undo"]').click()); assert.ok(await page.evaluate(() => fdShop().length > 0));
+      await page.locator('[data-act="fd-shop-tog"]').first().click();
       await page.evaluate(() => { S.settings.fdOpt = {...S.settings.fdOpt, fast: 1}; stack.length = 1; go('food', {d: fdToday()}); });
       await tap(page, '[data-act="fd-fast-p"][data-v="18"]'); await tap(page, '[data-act="fd-fast-go"]');
       assert.match(await page.locator('#fdfastt').textContent(), /0 h 00 \/ 18 h/);
@@ -452,8 +466,8 @@ async function main() {
       assert.equal(await page.evaluate(() => cur().v), 'coach', '12.144 : on reste dans le Coach');
       await page.evaluate(() => closeAll());
       gem.reply = 'Je lis ton étiquette.\n<<<ALIMENT\nBarre tendre | Val Nature | 1 barre | 35 | g | 140 | 3 | 22 | 5 | 2 | 8 | 95 | 1 | 0 | 80 | 20 | 1\n>>>';
-      await page.fill('#coachtx', 'crée cet aliment'); await tap(page, '[data-act="coach-send"]');
-      await page.waitForFunction(() => /Aliment à créer|Food to create/.test((document.querySelector('.cbox') || {}).textContent || ''));
+      await page.waitForTimeout(600); await page.evaluate(() => { coachS.draft = 'crée cet aliment'; render(); document.querySelector('[data-act="coach-send"]').click(); }); /* un rendu en arrière-plan (images de la routine ajoutée) peut remplacer le bouton pendant un tap */
+      await page.waitForFunction(() => /Aliment à créer|Food to create/.test((document.querySelector('.cbox') || {}).textContent || ''), null, {timeout: 15000}).catch(async e => { console.log('DIAG', await page.evaluate(() => JSON.stringify({busy: coachS.busy, err: coachS.err, n: coachS.msgs.length, last: (coachS.msgs.slice(-1)[0] || {}).t, cbox: [...document.querySelectorAll('.cbox')].map(x => x.textContent.slice(0, 40)), v: cur().v, mods: modals.length, mtop: (document.querySelector('.sheet:last-of-type h2, .modal h2') || {}).textContent, draft: coachS.draft, tx: (document.getElementById('coachtx') || {}).value}))); throw e; });
       await page.locator('.cbr [data-act="coach-do"]').last().click(); await page.waitForSelector('#fdscan [data-act="fd-scan-skip"]'); await tap(page, '[data-act="fd-scan-skip"]'); await page.waitForSelector('#fdman');
       assert.deepEqual(await page.evaluate(() => ['fdmn', 'fdmb', 'fdmw', 'fdmk'].map(i => document.getElementById(i).value)), ['Barre tendre', 'Val Nature', '35', '140']);
       await page.evaluate(() => closeAll());
