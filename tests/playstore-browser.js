@@ -93,5 +93,11 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
   /* 8. 12.182.0 : trois points animés pendant que le coach réfléchit */
   assert.equal(await page.evaluate(() => { coachS = {...coachNew(), msgs: [{r: 'u', t: 'a'}], busy: true}; setRoot('coach'); render(); const r = document.querySelectorAll('.cdots i').length; coachS.busy = false; render(); return r; }), 3);
 
-  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée');
+  /* 9. 12.183.0 : routine coupée (pas de « >>> ») = avertissement + Refaire avec Flash ; suite d'une conversation « big » reste en Flash */
+  const cut = await page.evaluate(async () => { coachS = {...coachNew(), msgs: [{r: 'u', t: 'Améliore', p: 'x', big: 1}, {r: 'a', t: 'ok'}, {r: 'u', t: 'moins d’exos'}, {r: 'a', t: 'Voici :\n<<<ROUTINE\nROUTINE: Jambes A\n- Hack Squat (Machine) | 3 x 8-10 | 85 lb | R:180 | F:0 | W:'}]}; setRoot('coach'); render();
+    const warn = !!document.querySelector('[data-act="coach-redo"]'); const g0 = gemAsk; let o = null; gemAsk = async (p, x) => { o = x; return 'Voici :\n<<<ROUTINE\nROUTINE: Jambes A\n- Hack Squat (Machine) | 3 x 8-10 | 85 lb | R:180\n>>>'; };
+    document.querySelector('[data-act="coach-redo"]').click(); await new Promise(r => setTimeout(r, 500)); gemAsk = g0; render(); return {warn, best: !!(o || {}).best, after: !!document.querySelector('[data-act="coach-redo"]'), n: coachS.msgs.length}; });
+  assert.deepEqual(cut, {warn: true, best: true, after: false, n: 4});
+
+  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée, réponse coupée');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -388,7 +388,7 @@ function fdImpOk(log) {
    Message utilisateur : t = ce qu'on voit, p = ce qui part. La dernière discussion est gardée sur l'appareil (localStorage « rl-coach »), jamais dans S. */
 const coachNew = () => { try { CTW = null; } catch (e) {} return {msgs: [], busy: false, err: '', draft: '', pend: null, imgs: []}; };
 function coachLoad() { try { const o = JSON.parse(localStorage.getItem('rl-coach') || 'null'); if (o && Array.isArray(o.msgs)) return {...coachNew(), msgs: o.msgs.filter(m => m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string')}; } catch (e) {} return coachNew(); }
-function coachKeep() { try { let L = coachS.msgs.slice(-40).map(m => ({r: m.r, t: m.t, ...(m.p && m.p.length < 3000 ? {p: m.p} : {}), ...(m.loc ? {loc: 1} : {}), ...(m.vid ? {vid: m.vid} : {}), ...(m.done ? {done: m.done} : {}), ...(m.im ? {im: m.im} : {}), ...(m.rep ? {rep: 1} : {})})); let s = JSON.stringify({msgs: L}); while (s.length > 90000 && L.length > 2) { L = L.slice(2); s = JSON.stringify({msgs: L}); } localStorage.setItem('rl-coach', s); } catch (e) {} }
+function coachKeep() { try { let L = coachS.msgs.slice(-40).map(m => ({r: m.r, t: m.t, ...(m.p && m.p.length < 3000 ? {p: m.p} : {}), ...(m.loc ? {loc: 1} : {}), ...(m.vid ? {vid: m.vid} : {}), ...(m.done ? {done: m.done} : {}), ...(m.im ? {im: m.im} : {}), ...(m.rep ? {rep: 1} : {}), ...(m.big ? {big: 1} : {})})); let s = JSON.stringify({msgs: L}); while (s.length > 90000 && L.length > 2) { L = L.slice(2); s = JSON.stringify({msgs: L}); } localStorage.setItem('rl-coach', s); } catch (e) {} }
 let coachS = coachLoad();
 const COACH_MEALS = [/d[ée]jeuner|breakfast|matin/i, /d[iî]ner|lunch|midi/i, /souper|dinner|soir/i, /collation|snack/i];
 /* Ce que le coach sait à chaque message : règles, formats des blocs, et les données de l'utilisateur */
@@ -1036,7 +1036,7 @@ Take into account sets per muscle, consistency (workouts per week, duration) and
 function coachParse(t, vid) {
   if (vid) return {prose: '', blocks: [{type: 'VIDEO', body: String(t || ''), kind: vid}], ch: []};
   const blocks = []; let s = String(t || '').replace(/```[a-z]*\n?/gi, '');
-  s = s.replace(/<<<\s*([A-Za-zÉé]+)[^\n]*\n([\s\S]*?)(?:\n\s*>>>|$)/g, (m, ty, body) => { blocks.push({type: ty.toUpperCase().replace('É', 'E'), body: body.trim()}); return '\n'; });
+  s = s.replace(/<<<\s*([A-Za-zÉé]+)[^\n]*\n([\s\S]*?)(?:\n\s*>>>|$)/g, (m, ty, body) => { blocks.push({type: ty.toUpperCase().replace('É', 'E'), body: body.trim(), ...(/>>>\s*$/.test(m) ? {} : {cut: 1})}); return '\n'; }); /* 12.183.0 : bloc sans « >>> » = réponse coupée */
   if (!blocks.length) { const pr = [], rt = []; let inR = false;
     s.split(/\r?\n/).forEach(l => { const x = l.trim().replace(/^\*\*(.+)\*\*$/, '$1'); if (/^(DOSSIER|FOLDER|ROUTINE)\s*:/i.test(x)) { inR = true; rt.push(x); } else if (inR && /^[-•*]\s*.+\|/.test(x)) rt.push(x.replace(/^[•*]/, '-')); else if (inR && !x) rt.push(''); else { inR = false; pr.push(l); } });
     if (rt.join('').trim()) { blocks.push({type: 'ROUTINE', body: rt.join('\n').trim()}); s = pr.join('\n'); } }
@@ -1116,9 +1116,9 @@ function coachTwSkip() { if (!CTW) return; if (CTW.i === 'live') { CTW.n = coach
 function vCoach() {
   const C = coachS, has = gemHas(), last = C.msgs[C.msgs.length - 1];
   const bub = (m, i) => { if (m.r === 'u') return `<div class="cbu"><div>${esc(m.t)}${m.im ? `<span class="cbim">${ic('camera', 13)} ${m.im}</span>` : ''}</div></div>`;
-    const sp = coachParse(m.t, m.vid), cards = sp.blocks.some(b => b.type === 'PLAN') ? coachPlanCard(sp.blocks, i, m.done && m.done.plan) : sp.blocks.map((b, j) => coachCard(b, i, j, m.done && m.done[j])).join('');
+    const sp = coachParse(m.t, m.vid), cut = !CTW && i === C.msgs.length - 1 && !C.busy && sp.blocks.some(b => b.cut), cards = sp.blocks.some(b => b.type === 'PLAN') ? coachPlanCard(sp.blocks, i, m.done && m.done.plan) : sp.blocks.map((b, j) => coachCard(b, i, j, m.done && m.done[j])).join('');
     if (CTW && CTW.i === i && sp.prose) return `<div class="cba">${coachAv()}<div><div class="cbt" id="cbtw" data-act="coach-tw">${coachFmt(sp.prose.slice(0, Math.floor(CTW.n)))}<span class="cbcur"></span></div></div></div>`; /* 12.145.0 : en train d'écrire : cartes et suite après */
-    return `<div class="cba">${coachAv()}<div>${sp.prose ? `<div class="cbt">${coachFmt(sp.prose)}</div>` : ''}${cards}${!sp.prose && !cards ? `<div class="cbt muted">${T('Le coach n’a rien pu proposer. Reformule ta demande.', 'The coach couldn’t suggest anything. Rephrase your request.')}</div>` : ''}${m.loc ? '' : `<button class="cbrep" data-act="coach-rep" data-i="${i}"${m.rep ? ' disabled' : ''}>${ic('alert', 12)} ${m.rep ? T('Signalé', 'Reported') : T('Signaler', 'Report')}</button>`}</div></div>`; };
+    return `<div class="cba">${coachAv()}<div>${sp.prose ? `<div class="cbt">${coachFmt(sp.prose)}</div>` : ''}${cards}${!sp.prose && !cards ? `<div class="cbt muted">${T('Le coach n’a rien pu proposer. Reformule ta demande.', 'The coach couldn’t suggest anything. Rephrase your request.')}</div>` : ''}${cut ? `<div class="cbr"><span class="small">${T('La réponse a été coupée avant la fin : la routine est incomplète.', 'The answer was cut off before the end: the routine is incomplete.')}</span><button class="btn sm primary" data-act="coach-redo">${ic('refresh', 14)} ${T('Refaire la réponse', 'Redo the answer')}</button></div>` : ''}${m.loc ? '' : `<button class="cbrep" data-act="coach-rep" data-i="${i}"${m.rep ? ' disabled' : ''}>${ic('alert', 12)} ${m.rep ? T('Signalé', 'Reported') : T('Signaler', 'Report')}</button>`}</div></div>`; };
   const lastBlocks = last && last.r === 'a' ? coachParse(last.t, last.vid).blocks.length : 0;
   const lastU = [...C.msgs].reverse().find(x => x.r === 'u'), lift = lastU && /s[ée]ance|routine|programme|entra[iî]n|muscu|exercice|s[ée]rie|bilan|workout|program|training|lift|exercise|review/i.test((lastU.p || '') + ' ' + lastU.t) && !/repas|aliment|manger|mang[ée]|calorie|prot[ée]ine|nutrition|meal|food|eat|recipe|recette/i.test(lastU.t);
   const lch = last && last.r === 'a' && !last.loc ? coachParse(last.t, last.vid).ch || [] : [];
@@ -1162,7 +1162,7 @@ async function coachRun() {
     /* 12.135.0 : la réponse s'écrit au fur et à mesure ; le coach peut appeler les outils de l'appli (aliments réels, historique) */
     const live = t => { if (coachS !== C) return; C.live = t; if (coachPer() && !matchMedia('(prefers-reduced-motion: reduce)').matches) { if (coachParse(t).prose) coachTwStart('live'); return; } const el = document.getElementById('cblive'); if (!el) return; const sp = coachParse(t); el.innerHTML = sp.prose ? coachFmt(sp.prose) : `<span class="muted">${T(`${coachNm()} écrit…`, `${coachNm()} is writing…`)}</span>`; const sc = $('#coachsc'); if (sc) sc.scrollTop = sc.scrollHeight; };
     const tool = n => { const el = document.getElementById('cblive'); if (el && coachS === C) el.innerHTML = `<span class="muted">${n.includes('chercher_aliment') ? T('Le coach cherche le vrai produit…', 'The coach is looking up the real product…') : T('Le coach regarde ton historique…', 'The coach is checking your history…')}</span>`; };
-    const t = yt ? await gemAsk(vidPrompt(vk) + '\n' + yt, {yt}) : await gemAsk(m.p || m.t, {hist, sys: coachSys(), imgs: m._imgs || [], web: !!m.web, ...(m.big ? {best: 1} : {}), onText: live, onTool: tool, ...(m.web ? {} : {tools: COACH_TOOLS(), fns: cTool})});
+    const t = yt ? await gemAsk(vidPrompt(vk) + '\n' + yt, {yt}) : await gemAsk(m.p || m.t, {hist, sys: coachSys(), imgs: m._imgs || [], web: !!m.web, ...(m.big || coachS.msgs.some(x => x.r === 'u' && x.big) ? {best: 1} : {}), onText: live, onTool: tool, ...(m.web ? {} : {tools: COACH_TOOLS(), fns: cTool})});
     if (coachS !== C) return; C.msgs.push({r: 'a', t, ...(vk ? {vid: vk} : {})}); delete m._imgs;
     if (coachPer() && !matchMedia('(prefers-reduced-motion: reduce)').matches && coachParse(t, vk).prose) coachTwStart(C.msgs.length - 1); else CTW = null; }
   catch (e) { if (coachS !== C) return; C.err = e.code || 'net'; CTW = null; }
@@ -1199,6 +1199,7 @@ function coachAct(a, b) {
     case 'coach-send': coachSendTxt(); break;
     case 'coach-new': coachS = coachNew(); coachKeep(); render(); break;
     case 'coach-retry': coachRun(); break;
+    case 'coach-redo': { const C = coachS, L = C.msgs[C.msgs.length - 1]; if (!L || L.r !== 'a') break; C.msgs.pop(); const u = [...C.msgs].reverse().find(x => x.r === 'u'); if (u) u.big = 1; coachKeep(); coachRun(); break; } /* 12.183.0 : refaire avec Flash */
     case 'coach-on': gemSetup(() => { coachS.err = ''; render(); coachRun(); }); break;
     case 'coach-alt': coachAlt(); break;
     case 'coach-do': coachDo(+b.dataset.i, +b.dataset.j); break;
