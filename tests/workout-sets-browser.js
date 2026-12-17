@@ -27,7 +27,7 @@ async function main() {
         exercises: [{name: bench, sets: [{w: 85, r: 10}, {w: 85, r: 10}]}]}];
       startWorkout('push'); closeAll();
       const e = S.active.exercises[0];
-      e.sets = [{w: 30, r: '10', done: true, t: 'W'}, {w: 45, r: '', ph: '8', done: false, t: 'W'}, {w: 65, r: '', ph: '4', done: false, t: 'W'},
+      e.sets = [{w: 30, r: '10', done: true, t: 'W'}, {w: 48, r: '', ph: '8', done: false, t: 'W'}, {w: 68, r: '', ph: '4', done: false, t: 'W'},
         {w: 85, r: '', done: false}, {w: 85, r: '', done: false}];
       save(); render();
     }, bench);
@@ -54,8 +54,13 @@ async function main() {
     /* 12.200.0 : « + Échauffement » à côté de « + Série », charges arrondies au 5 lb */
     await page.evaluate(() => { S.active.exercises[0].sets = [{w: 55, r: '', done: false}]; save(); render(); });
     await page.locator('#app .setctl [data-act="warm-auto"]').click();
-    assert.match(await page.locator('#warmsheet').textContent(), /30.*40.*45/s, 'échauffement complet : 30, 40, 45 lb');
+    assert.match(await page.locator('#warmsheet').textContent(), /25 lb × 8.*35 lb × 5.*45 lb × 2/s, 'échauffement complet vers le bas : 25, 35, 45 lb (12.201.0)');
     await page.evaluate(() => closeAll());
+    /* 12.201.0 : poids du corps : moins de reps ; lesté : sans lest, puis la moitié du lest */
+    const bwt = await page.evaluate(() => { const A = S.active, keep = A.exercises.slice(); A.exercises = [{name: 'Tractions', target: {sets: 1, reps: '8'}, sets: [{w: '', r: '', ph: '8', done: false}]}, {name: 'Dips', target: {sets: 1, reps: '10'}, sets: [{w: 15, r: '', ph: '10', done: false}]}]; save(); render();
+      openWarmAuto(0); const a = document.querySelector('#warmsheet').textContent; document.querySelector('#warmsheet [data-act="warm-apply"][data-k="1"]').click(); const s0 = A.exercises[0].sets.map(x => [x.t || 'N', x.w, x.ph]);
+      openWarmAuto(1); const b = document.querySelector('#warmsheet').textContent; closeAll(); A.exercises = keep; save(); render(); return {a: /PDC × 4.*PDC × 2/s.test(a), s0, b: /PDC × 5.*\+5 lb × 3/s.test(b)}; });
+    assert.deepEqual(bwt, {a: true, s0: [['W', '', '4'], ['W', '', '2'], ['N', '', '8']], b: true}, 'échauffement au poids du corps');
     await page.evaluate(() => { S.active.exercises[0].sets = [{w: 90, r: '', done: false}]; save(); render(); });
     await page.locator('#app [data-act="sw-del"][data-e="0"][data-s="0"]').evaluate(el => el.click());
     assert.equal((await weights()).length, 1, 'au moins une série');

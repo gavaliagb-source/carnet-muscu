@@ -22,18 +22,18 @@ function load(globals = {}) {
 const W = (w, done = false) => ({t: 'W', w, done});
 const N = (w, done = false) => ({w, done});
 
-test('85 → 90 lb : les échauffements gardent leur pourcentage, arrondis au palier', () => {
+test('85 → 90 lb : les échauffements gardent leur pourcentage, arrondis vers le bas au palier', () => {
   const {warmRescale} = load();
   const e = {sets: [W(30, true), W(45), W(65), W(''), N(90), N(90)]};
-  assert.equal(warmRescale(e, 85, 90), 2);
-  assert.deepEqual(e.sets.map(s => s.w), [30, 50, 70, '', 90, 90], 'cochée et vide inchangées');
+  assert.equal(warmRescale(e, 85, 90), 0);
+  assert.deepEqual(e.sets.map(s => s.w), [30, 45, 65, '', 90, 90], 'cochée et vide inchangées ; arrondi vers le bas (12.201.0)');
 });
 
 test('Un échauffement reste toujours sous la charge de travail', () => {
   const {warmRescale} = load();
   const e = {sets: [W(80), N(100)]};
   warmRescale(e, 85, 100);
-  assert.equal(e.sets[0].w, 95);
+  assert.equal(e.sets[0].w, 90);
   const light = {sets: [W(5), N(10)]};
   warmRescale(light, 10, 7);
   assert.equal(light.sets[0].w, 5, 'jamais sous un palier');
