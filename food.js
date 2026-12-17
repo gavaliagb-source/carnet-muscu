@@ -91,6 +91,17 @@ function caSearch(q, max = 40) {
 }
 const FD = () => { const f = S.food = S.food && typeof S.food === 'object' ? S.food : {}; f.log = f.log || {}; f.mine = f.mine || []; return f; };
 const fdDay = d => FD().log[d] || [];
+/* 12.193.0 : plan de repas : aliments « prévus » (S.food.plan[jour]), jamais comptés tant qu'ils ne sont pas cochés */
+const fdNbPl = n => `${n} ${T(n > 1 ? 'aliments prévus' : 'aliment prévu', n > 1 ? 'planned foods' : 'planned food')}`;
+const fdPlan = d => ((FD().plan || {})[d]) || [];
+function fdPlanSet(d, L) { const P = FD().plan = FD().plan || {}; if (L.length) P[d] = L; else delete P[d]; }
+function fdPlEat(d, ids) {
+  const P = fdPlan(d), E = P.filter(e => ids.includes(e.id)); if (!E.length) return 0;
+  const L = FD().log[d] = FD().log[d] || []; E.forEach(e => L.push({...e})); fdPlanSet(d, P.filter(e => !ids.includes(e.id))); fdSync(d); save(); render();
+  toast(E.length > 1 ? T(`${E.length} aliments cochés`, `${E.length} foods checked off`) : T(`Coché : ${E[0].n}`, `Checked off: ${E[0].n}`)); return E.length;
+}
+const fdPlRow = e => `<div class="fjrw fjplr"><button class="fjchk fjplc" data-act="fd-plchk" data-id="${e.id}" aria-label="${T(`Cocher : ${esc(e.n)} mangé`, `Check off: ${esc(e.n)} eaten`)}"></button><button class="fjrow" data-act="fd-pled" data-id="${e.id}">${e.ref === 'q' ? fdTl('zap', '#facc15') : fdIco(e.n, e.per)}<span class="fjn"><b>${esc(e.n)}</b><span class="small muted">${T('Prévu', 'Planned')} · ${e.b ? esc(e.b) + ' · ' : ''}${fdQty(e)}</span></span><span class="fjk">${Math.round(fdTot(e).k)}<small> kcal</small></span></button></div>`;
+const fdPlBlock = (d, m) => { const P = fdPlan(d).filter(e => e.m === m); return P.length ? `<div class="fjpls"><div class="fjplh"><span>${T('Prévu', 'Planned')} · ${Math.round(fdSum(P).k)} kcal</span>${P.length > 1 ? `<button class="btn sm" data-act="fd-plall" data-d="${d}" data-m="${m}">${ic('check', 14)} ${T('Tout cocher', 'Check off all')}</button>` : ''}</div>${P.map(fdPlRow).join('')}</div>` : ''; };
 const r1 = x => Math.round(x * 10) / 10;
 /* Nutriments suivis : [clé dans per, français, anglais, unité, valeur de référence par jour] */
 const FD_NUT = [['fi', 'Fibres', 'Fiber', 'g', 30], ['su', 'Sucres', 'Sugars', 'g', 50], ['na', 'Sodium', 'Sodium', 'mg', 2300], ['sat', 'Gras saturés', 'Saturated fat', 'g', 20], ['chol', 'Cholestérol', 'Cholesterol', 'mg', 300], ['pot', 'Potassium', 'Potassium', 'mg', 3400], ['calc', 'Calcium', 'Calcium', 'mg', 1300], ['iron', 'Fer', 'Iron', 'mg', 18], ['mag', 'Magnésium', 'Magnesium', 'mg', 420], ['vita', 'Vitamine A', 'Vitamin A', 'µg', 900], ['vitc', 'Vitamine C', 'Vitamin C', 'mg', 90], ['vitd', 'Vitamine D', 'Vitamin D', 'µg', 20], ['b12', 'Vitamine B12', 'Vitamin B12', 'µg', 2.4]];
@@ -217,9 +228,9 @@ function fdDefQ(f) {
   if (i >= 0) return {ui: i, q: lq.q, units: u};
   return {ui: 0, q: u[0].g === 1 ? 100 : 1, units: u};
 }
-function fdAdd(d, m, rec) {
-  fdCtx = {d: d || fdToday(), m: m == null || m === '' ? fdMealNow() : +m, ...(rec ? {rec} : {})}; fdQ = ''; fdRes = []; fdOffSt = ''; fdBk = new Map(); fdTab = 'r'; caLoad().then(() => { if (fdQ.trim()) fdDraw(); });
-  const title = rec ? T('Ajouter un ingrédient', 'Add an ingredient') : fdCtx.m < 3 ? T(`Ajouter au ${fdMN(fdCtx.m).toLowerCase()}`, `Add to ${fdMN(fdCtx.m).toLowerCase()}`) : fdCtx.m === 3 ? T('Ajouter une collation', 'Add a snack') : T('Ajouter : ', 'Add to: ') + fdMN(fdCtx.m);
+function fdAdd(d, m, rec, pl) {
+  fdCtx = {d: d || fdToday(), m: m == null || m === '' ? fdMealNow() : +m, ...(rec ? {rec} : {})}; if (!rec && (pl || fdCtx.d > fdToday())) fdCtx.pl = 1; /* 12.193.0 : un jour à venir se planifie */ fdQ = ''; fdRes = []; fdOffSt = ''; fdBk = new Map(); fdTab = 'r'; caLoad().then(() => { if (fdQ.trim()) fdDraw(); });
+  const title = fdCtx.pl ? T(`Prévoir : ${fdMN(fdCtx.m).toLowerCase()}`, `Plan: ${fdMN(fdCtx.m).toLowerCase()}`) : rec ? T('Ajouter un ingrédient', 'Add an ingredient') : fdCtx.m < 3 ? T(`Ajouter au ${fdMN(fdCtx.m).toLowerCase()}`, `Add to ${fdMN(fdCtx.m).toLowerCase()}`) : fdCtx.m === 3 ? T('Ajouter une collation', 'Add a snack') : T('Ajouter : ', 'Add to: ') + fdMN(fdCtx.m);
   modal(`${shHead(esc(title))}<div class="sbd">
     <div class="fjsq">${ic('search', 18)}<input id="fdq" type="search" placeholder="${T('Chercher un aliment', 'Search a food')}" autocomplete="off"><button data-act="fd-scan" aria-label="${T('Scanner un code-barres', 'Scan a barcode')}">${ic('scan', 20)}</button></div>
     <div class="fjways">${rec ? '' : `<button data-act="fd-ai">${fdTl('camera', '#a78bfa')}<span>${T('Photo ou texte', 'Photo or text')}</span></button>`}<button data-act="fd-man">${fdTl('pencil', '#60a5fa')}<span>${T('À la main', 'Manual')}</span></button>${rec ? '' : `<button data-act="fd-quick">${fdTl('zap', '#facc15')}<span>${T('Calories', 'Calories')}</span></button>`}</div>
@@ -301,9 +312,10 @@ async function fdOnline() {
 const fdEntry = (f, q, u, m) => ({id: 'f' + uid(), m, n: f.n, ...(f.b ? {b: f.b} : {}), ref: f.id, per: f.per, q: r1(q), ul: u.l, ug: u.g, ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nv: f.nova} : {})});
 function fdPush(list) {
   if (fdCtx.rec) { const r = fdRecs().find(x => x.id === fdCtx.rec); if (r) list.forEach(({id, m, ...x}) => r.it.push(x)); return; }
-  const d = fdCtx.d || fdToday(), L = FD().log[d] = FD().log[d] || []; list.forEach(e => L.push(e)); fdSync(d);
+  const d = fdCtx.d || fdToday(); if (fdCtx.pl) { fdPlanSet(d, [...fdPlan(d), ...list]); return; }
+  const L = FD().log[d] = FD().log[d] || []; list.forEach(e => L.push(e)); fdSync(d);
 }
-function fdDone(msg) { const rec = fdCtx.rec; save(); closeAll(); if (rec) fdRecOpen(rec); else render(); if (msg) toast(msg); }
+function fdDone(msg) { const rec = fdCtx.rec; if (msg && fdCtx.pl) msg = T('Ajouté au plan : coche-le quand tu l’auras mangé', 'Added to the plan: check it off once eaten'); save(); closeAll(); if (rec) fdRecOpen(rec); else render(); if (msg) toast(msg); }
 function fdBkGo() {
   const L = [...fdBk.values()]; if (!L.length) return;
   const es = L.map(f => { const dq = fdDefQ(f), u = dq.units[dq.ui]; if (!fdCtx.rec) fdRemember(f, fdCtx.m, {q: dq.q, ul: u.l, ug: u.g}); return fdEntry(f, dq.q, u, fdCtx.m); });
@@ -313,10 +325,10 @@ function fdBkGo() {
 let fdP = null;
 function fdPortion(f, ed) {
   const units = fdUnits(f);
-  if (ed) fdP = {f, ed, units: units.some(u => u.l === ed.ul) ? units : [{l: ed.ul, g: ed.ug}, ...units], ui: 0, q: ed.q, m: ed.m, d: fdCtx.d};
+  if (ed) fdP = {f, ed, units: units.some(u => u.l === ed.ul) ? units : [{l: ed.ul, g: ed.ug}, ...units], ui: 0, q: ed.q, m: ed.m, d: fdCtx.d, ...(fdCtx.pl ? {pl: 1} : {})};
   else { const dq = fdDefQ(f); fdP = {f, units: dq.units, ui: dq.ui, q: dq.q, m: fdCtx.m, d: fdCtx.d}; }
   if (ed) fdP.ui = Math.max(0, fdP.units.findIndex(u => u.l === ed.ul));
-  modal(`${shHead(esc(f.n))}<div class="sbd" id="fdpbox"></div><div class="sft"><button class="btn primary block" data-act="fd-ok">${ed ? T('Enregistrer', 'Save') : fdCtx.rec ? T('Ajouter à la recette', 'Add to recipe') : T('Ajouter', 'Add')}</button></div>`, {fs: true, id: 'fdport'});
+  modal(`${shHead(esc(f.n))}<div class="sbd" id="fdpbox"></div><div class="sft">${ed && fdCtx.pl ? `<div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="fd-ok">${T('Enregistrer', 'Save')}</button><button class="btn primary" style="flex:1.4" data-act="fd-pl-eat">${ic('check', 16)} ${T('Mangé', 'Eaten')}</button></div>` : `<button class="btn primary block" data-act="fd-ok">${ed ? T('Enregistrer', 'Save') : fdCtx.rec ? T('Ajouter à la recette', 'Add to recipe') : fdCtx.pl ? T('Ajouter au plan', 'Add to the plan') : T('Ajouter', 'Add')}</button>`}</div>`, {fs: true, id: 'fdport'});
   fdPDraw();
 }
 function fdPDraw() {
@@ -333,7 +345,7 @@ function fdPDraw() {
     ${f.site && /^r:/.test(f.id) && !RESTO_IT.some(it => 'r:' + restoKey(it[0], it[1]) === f.id) && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-rs-rep">${T('Signaler une erreur sur cette fiche', 'Report an error on this sheet')}</button>` : ''}
     ${f.sh && f.code && !fdP.ed ? `<button class="btn sm block ghost" data-act="fd-sh-rep">${T('Signaler une erreur sur cette fiche', 'Report an error on this sheet')}</button>` : ''}
     ${fdO('score') && (f.ns || f.nova) ? `<p class="small" style="margin:6px 0 0">${f.ns ? `Nutri-Score ${fdNsB(f.ns)} ` : ''}${f.nova ? `<span class="muted">${T('Transformation (NOVA)', 'Processing (NOVA)')} : <b>${f.nova}</b>/4</span>` : ''}</p>` : ''}
-    ${fdP.ed ? `<button class="btn block ghost" data-act="fd-del" style="margin-top:8px;color:var(--danger,#e5534b)">${T('Retirer de la journée', 'Remove from the day')}</button>` : ''}`;
+    ${fdP.ed ? `<button class="btn block ghost" data-act="fd-del" style="margin-top:8px;color:var(--danger,#e5534b)">${fdP.pl ? T('Retirer du plan', 'Remove from the plan') : T('Retirer de la journée', 'Remove from the day')}</button>` : ''}`;
   try { iconize(b); } catch (er) {}
   const q = $('#fdpq'); if (q) q.addEventListener('input', () => { const v = parseFloat(q.value.replace(',', '.')); fdP.q = v > 0 ? v : 0; fdPLive(); });
   const setQ = v => { fdP.q = v; if (q) q.value = DN(v); fdPLive(); };
@@ -361,6 +373,7 @@ function fdSave() {
   if (!fdP || !(fdP.q > 0)) { toast(T('Entre une quantité', 'Enter an amount')); return; }
   const u = fdP.units[fdP.ui], f = fdP.f, e = {...fdEntry(f, fdP.q, u, fdP.m), ...(fdP.ed ? {id: fdP.ed.id} : {}), ...(f.id === 'q' ? {qa: 1} : {})};
   fdRemember(f, fdCtx.rec && !fdP.ed ? null : fdP.m, {q: e.q, ul: u.l, ug: u.g});
+  if (fdP.ed && fdP.pl) { const d = fdP.d, L = fdPlan(d).slice(), i = L.findIndex(x => x.id === fdP.ed.id), eat = fdP.eat; if (i >= 0) L[i] = e; fdPlanSet(d, L); fdP = null; closeAll(); if (eat) fdPlEat(d, [e.id]); else { save(); render(); } return; }
   if (fdP.ed) { const d = fdP.d, L = FD().log[d] || [], i = L.findIndex(x => x.id === fdP.ed.id); if (i >= 0) L[i] = e; fdSync(d); fdP = null; save(); closeAll(); render(); return; }
   fdCtx.m = fdP.m; fdP = null; fdPush([e]); fdDone(T(`Ajouté : ${f.n}`, `Added: ${f.n}`));
 }
@@ -684,14 +697,16 @@ function vFood() {
   const row = e => fdEntRow(e, sel);
   const note = (FD().note || {})[d] || '', w0 = dkey(weekStart(new Date(d + 'T12:00:00'))), wkHas = [0, 1, 2, 3, 4, 5, 6].some(i => fdDay(fdShift(w0, i)).length);
   return `${fdNav(d, `<button class="btn sm" data-act="fd-dmenu" data-d="${d}" aria-label="${T('Options de la journée', 'Day options')}">${ic('more', 18)}</button>`)}
-    ${d > fdToday() ? `<p class="small muted" style="margin:-4px 0 8px;text-align:center">${T('Journée planifiée d’avance : elle comptera quand elle arrivera.', 'Day planned ahead: it will count when it comes.')}</p>` : ''}
+    ${d > fdToday() ? `<p class="small muted" style="margin:-4px 0 8px;text-align:center">${T('Jour à venir : ce que tu ajoutes est prévu. Coche-le quand tu l’auras mangé.', 'Upcoming day: what you add is planned. Check it off once eaten.')}</p>` : ''}
     ${fdUndo && fdUndo.d === d ? `<div class="fjundo" data-noswipe="1" style="--ut:${fdUndoArm()}ms"><span>${fdUndo.t || T('Aliments retirés', 'Foods removed')}</span><button class="btn sm" data-act="fd-undo">${T('Annuler', 'Undo')}</button><i class="fjut"></i></div>` : ''}
     ${sel ? fdSelBar(c) : ''}
     ${fdDash(d, t, n)}
+    ${sel ? '' : fdPlLine(d, t, n)}
     ${sel ? '' : fdFastCard()}
-    ${FDM().map((mn, m) => { const L = list.filter(e => e.m === m), s = fdSum(L), np = fdPh(d, m).length, mi = fdMI(m), g = fdMealGoal(m, n), hy = !sel && !L.length && y.some(e => e.m === m);
-      return `<div class="card fjmeal${L.length ? '' : ' mt'}" data-m="${m}"><div class="fjhd"><button class="fjmt" data-act="fd-mopen" data-d="${d}" data-m="${m}">${fdTl(mi[0], mi[1], 22)}<span class="fjn"><b>${esc(T(...mn))}${np ? ' ' + ic('camera', 13) : ''}</b><span class="small muted">${L.length ? `<span class="fjmk"${g && s.k > g * 1.1 ? ' style="color:#f97316"' : ''}>${Math.round(s.k).toLocaleString(LOC())}${g ? ' / ' + g : ''} kcal</span> · ${Math.round(s.p)} g ${T('prot.', 'protein')}` : g ? T(`Rien de noté · ${g} kcal visées`, `Nothing logged · ${g} kcal target`) : T('Rien de noté', 'Nothing logged')}</span></span></button>${sel ? '' : `<button class="fjdots" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button><button class="fjplus" data-act="fd-add" data-d="${d}" data-m="${m}" aria-label="${T(`Ajouter : ${mn[0]}`, `Add to ${mn[1]}`)}">${ic('plus', 20)}</button>`}</div>
+    ${FDM().map((mn, m) => { const L = list.filter(e => e.m === m), s = fdSum(L), np = fdPh(d, m).length, mi = fdMI(m), g = fdMealGoal(m, n), np2 = sel ? 0 : fdPlan(d).filter(e => e.m === m).length, hy = !sel && !L.length && !np2 && y.some(e => e.m === m);
+      return `<div class="card fjmeal${L.length || np2 ? '' : ' mt'}" data-m="${m}"><div class="fjhd"><button class="fjmt" data-act="fd-mopen" data-d="${d}" data-m="${m}">${fdTl(mi[0], mi[1], 22)}<span class="fjn"><b>${esc(T(...mn))}${np ? ' ' + ic('camera', 13) : ''}</b><span class="small muted">${L.length ? `<span class="fjmk"${g && s.k > g * 1.1 ? ' style="color:#f97316"' : ''}>${Math.round(s.k).toLocaleString(LOC())}${g ? ' / ' + g : ''} kcal</span> · ${Math.round(s.p)} g ${T('prot.', 'protein')}` : np2 ? T('Rien de coché pour l’instant', 'Nothing checked off yet') : g ? T(`Rien de noté · ${g} kcal visées`, `Nothing logged · ${g} kcal target`) : T('Rien de noté', 'Nothing logged')}</span></span></button>${sel ? '' : `<button class="fjdots" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button><button class="fjplus" data-act="fd-add" data-d="${d}" data-m="${m}" aria-label="${T(`Ajouter : ${mn[0]}`, `Add to ${mn[1]}`)}">${ic('plus', 20)}</button>`}</div>
       ${L.length ? `<div class="fjls">${L.map(row).join('')}</div>` : ''}
+      ${sel ? '' : fdPlBlock(d, m)}
       ${hy ? `<button class="fjhy" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 14)} ${T('Comme hier', 'Same as yesterday')} · ${Math.round(fdSum(y.filter(e => e.m === m)).k)} kcal</button>` : ''}</div>`; }).join('')}
     ${sel ? '<div style="height:72px"></div>' : `${!list.length && y.length ? `<button class="btn block" data-act="fd-copy" data-d="${d}" data-m="-1">${ic('copy', 16)} ${T('Recopier toute la journée d’hier', 'Copy all of yesterday')}</button>` : ''}
     ${fdO('sug') && n && d >= fdToday() && n.kcal - t.k >= 100 ? `<button class="card fjsug" data-act="fd-sug" data-d="${d}">${fdTl('bulb', '#facc15')}<span class="fjn"><b>${T('Quoi manger ensuite ?', 'What to eat next?')}</b><span class="small muted">${T(`Des repas complets pour tes ${Math.round(n.kcal - t.k)} kcal restantes`, `Complete meals for your ${Math.round(n.kcal - t.k)} kcal left`)}</span></span>${ic('chevr', 18)}</button>` : ''}
@@ -729,9 +744,9 @@ function vFoodMeal() {
   const c = stack[stack.length - 1], d = c.d || fdToday(), m = Math.min(+c.m || 0, FDM().length - 1), L = fdDay(d).filter(e => e.m === m), t = fdSum(L), n = fdGoalFor(d), y = fdDay(fdShift(d, -1)).filter(e => e.m === m), mg = fdMealGoal(m, n), sel = c.sel || null;
   return `${sel ? fdSelBar(c) : ''}${fdNav(d, `<button class="btn sm" data-act="fd-mmenu" data-d="${d}" data-m="${m}" aria-label="${T('Options du repas', 'Meal options')}">${ic('more', 18)}</button>`)}
     <div class="chips fjtabs" data-noswipe="1">${FDM().map((x, i) => `<button class="chip${i === m ? ' on' : ''}" data-act="fd-mtab" data-m="${i}">${esc(T(...x))}</button>`).join('')}<button class="chip" data-act="fd-open" data-d="${d}">${T('Tous les repas', 'All meals')}</button></div>
-    <div class="card fjmeal">${L.length ? L.map(e => fdEntRow(e, sel)).join('') : `<p class="small muted" style="margin:4px 0">${T('Rien de noté pour ce repas.', 'Nothing logged for this meal.')}</p>`}
+    <div class="card fjmeal">${L.length ? L.map(e => fdEntRow(e, sel)).join('') : `<p class="small muted" style="margin:4px 0">${T('Rien de noté pour ce repas.', 'Nothing logged for this meal.')}</p>`}${sel ? '' : fdPlBlock(d, m)}
       <div class="row between" style="margin-top:8px"><b>${T('Total', 'Total')}</b><b style="font-size:20px;color:${mg && t.k > mg * 1.1 ? '#f97316' : '#22c55e'}">${Math.round(t.k)}${mg ? ' / ' + mg : ''} <small style="font-size:13px">kcal</small></b></div>
-      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm primary" style="flex:1" data-act="fd-add" data-d="${d}" data-m="${m}">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button>${y.length ? `<button class="btn sm" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 15)} ${T('Comme hier', 'Same as yesterday')}</button>` : ''}</div></div>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm primary" style="flex:1" data-act="fd-add" data-d="${d}" data-m="${m}">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button>${d > fdToday() ? '' : `<button class="btn sm" data-act="fd-add" data-d="${d}" data-m="${m}" data-pl="1">${ic('calendar', 15)} ${T('Prévoir', 'Plan')}</button>`}${y.length ? `<button class="btn sm" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 15)} ${T('Comme hier', 'Same as yesterday')}</button>` : ''}</div></div>
     <div class="card"><b>${T(`Macros du ${fdMN(m).toLowerCase()}`, `${fdMN(m)} macros`)}</b>${fdPieBlock(t)}</div>
     <div class="card"><div class="row between"><b>${T('Nutriments', 'Nutrients')}</b>${L.length ? `<button class="btn sm" data-act="fd-nut" data-d="${d}" data-m="${m}">${T('Détails', 'Details')}</button>` : ''}</div>${fdNutRows(t, n, L.length)}</div>
     <div class="card"><div class="row between"><b>${T('Photos', 'Photos')}</b><label class="btn sm">${ic('camera', 14)} ${T('Ajouter une photo', 'Add a photo')}<input type="file" accept="image/*" data-fdphoto="1" data-d="${d}" data-m="${m}" hidden></label></div>
@@ -773,10 +788,10 @@ function fdTrend(np) {
 }
 function vFoodHist() {
   const c = stack[stack.length - 1], n = fdTarget(), t0 = fdToday(), lim = c.more || 60;
-  const all = Object.keys(FD().log).filter(d => fdDay(d).length).sort().reverse(), fut = all.filter(d => d > t0).reverse(), past = all.filter(d => d <= t0);
+  const all = Object.keys(FD().log).filter(d => fdDay(d).length).sort().reverse(), fut = [...new Set([...all.filter(d => d > t0), ...Object.keys(FD().plan || {}).filter(d => d > t0 && fdPlan(d).length)])].sort(), past = all.filter(d => d <= t0); /* 12.193.0 : jours à venir avec un plan */
   const wk = fdDays(7).filter(d => fdDay(d).length), avg = wk.length ? wk.reduce((a, d) => a + fdSum(fdDay(d)).k, 0) / wk.length : 0;
-  const row = d => { const t = fdSum(fdDay(d)), lbl = new Date(d + 'T12:00:00').toLocaleDateString(LOC(), {weekday: 'short', day: 'numeric', month: 'short'});
-    return `<button class="card fjhrow" data-act="fd-open" data-d="${d}"><span class="fjn"><b>${esc(lbl)}</b><span class="small muted">${fdNb(fdDay(d).length, 'aliment', 'food')}${fdWml(d) ? ` · ${fdL(fdWml(d))} ${T('d’eau', 'water')}` : ''}</span></span><span class="fjhk"><b>${Math.round(t.k).toLocaleString(LOC())}</b> kcal${n ? `<span class="fjbar" style="--c:${t.k > n.kcal * 1.1 ? '#f97316' : '#22c55e'}"><i style="width:${Math.min(100, t.k / n.kcal * 100)}%"></i></span>` : ''}</span>${ic('chevr', 16)}</button>`; };
+  const row = d => { const t = fdSum(d > t0 ? [...fdDay(d), ...fdPlan(d)] : fdDay(d)), lbl = new Date(d + 'T12:00:00').toLocaleDateString(LOC(), {weekday: 'short', day: 'numeric', month: 'short'});
+    return `<button class="card fjhrow" data-act="fd-open" data-d="${d}"><span class="fjn"><b>${esc(lbl)}</b><span class="small muted">${d > t0 && fdPlan(d).length ? fdNbPl(fdDay(d).length + fdPlan(d).length) : fdNb(fdDay(d).length, 'aliment', 'food')}${fdWml(d) ? ` · ${fdL(fdWml(d))} ${T('d’eau', 'water')}` : ''}</span></span><span class="fjhk"><b>${Math.round(t.k).toLocaleString(LOC())}</b> kcal${n ? `<span class="fjbar" style="--c:${t.k > n.kcal * 1.1 ? '#f97316' : '#22c55e'}"><i style="width:${Math.min(100, t.k / n.kcal * 100)}%"></i></span>` : ''}</span>${ic('chevr', 16)}</button>`; };
   let mo = '', body = '';
   past.slice(0, lim).forEach(d => { const m = d.slice(0, 7); if (m !== mo) { mo = m; const s = new Date(d + 'T12:00:00').toLocaleDateString(LOC(), {month: 'long', year: 'numeric'}); body += `<div class="fjmon">${esc(s)}</div>`; } body += row(d); });
   return `${fdTrend(c.tp || 7)}<p class="small muted" style="margin:6px 2px 10px">${T(`${past.length} journée${past.length > 1 ? 's' : ''} notée${past.length > 1 ? 's' : ''} en tout, toutes gardées dans ta sauvegarde.`, `${past.length} day${past.length > 1 ? 's' : ''} logged in all, all kept in your backup.`)}</p>
@@ -811,6 +826,11 @@ function fdCatch() {
   if (!e || !e.n || !e.n.j || e.n.kcal !== k) { fdSync(d, true); setTimeout(save, 0); }
 }
 /* 12.147.0 : anneau « calories restantes » + 3 macros, puis une ligne de chiffres. L'eau (fdWater) et les nutriments (fdNutCard) ont leur propre carte. */
+/* 12.193.0 : ce que donnera la journée si le plan est suivi */
+function fdPlLine(d, t, n) {
+  const P = fdPlan(d); if (!P.length) return ''; const p = fdSum(P), k = Math.round(t.k + p.k), g = n ? n.kcal : 0, over = g && k > g * 1.1;
+  return `<p class="fjplt">${ic('calendar', 14)} ${T(`Avec ton plan : <b${over ? ' style="color:#f97316"' : ''}>${k.toLocaleString(LOC())}${g ? ' / ' + g.toLocaleString(LOC()) : ''} kcal</b> · ${Math.round(t.p + p.p)} g de protéines`, `With your plan: <b${over ? ' style="color:#f97316"' : ''}>${k.toLocaleString(LOC())}${g ? ' / ' + g.toLocaleString(LOC()) : ''} kcal</b> · ${Math.round(t.p + p.p)} g protein`)}</p>`;
+}
 function fdDash(d, t, n) {
   const goal = n ? n.kcal : 0, left = goal ? Math.round(goal - t.k) : null, over = left != null && left < 0, N = v => Math.round(v).toLocaleString(LOC());
   const R = 54, C = 2 * Math.PI * R, pct = goal ? Math.min(1, t.k / goal) : 0, col = over ? '#f97316' : '#22c55e';
@@ -856,7 +876,7 @@ function fdCpDraw() {
 }
 function fdCpGo() {
   if (!fdCp || !fdCp.days.length) return; const log = FD().log;
-  fdCp.days.forEach(d => { const L = log[d] = log[d] || []; fdCp.src.forEach(e => L.push({...e, id: 'f' + uid(), m: fdCp.m < 0 ? e.m : fdCp.m})); fdSync(d); });
+  fdCp.days.forEach(d => { const es = fdCp.src.map(e => ({...e, id: 'f' + uid(), m: fdCp.m < 0 ? e.m : fdCp.m})); if (d > fdToday()) { fdPlanSet(d, [...fdPlan(d), ...es]); return; } /* 12.193.0 : copié vers un jour à venir = prévu */ const L = log[d] = log[d] || []; es.forEach(e => L.push(e)); fdSync(d); });
   const n = fdCp.days.length; fdCp = null; fdSelEnd(); save(); closeAll(); render();
   toast(T(`Copié vers ${n} jour${n > 1 ? 's' : ''}`, `Copied to ${n} day${n > 1 ? 's' : ''}`));
 }
@@ -901,7 +921,7 @@ function fdMealSaveOk() {
 }
 let fdMO = null;
 function fdMealOpen(id) {
-  const r = fdMeals().find(x => x.id === id); if (!r) return; fdMO = {id, m: fdCtx.m, d: fdCtx.d};
+  const r = fdMeals().find(x => x.id === id); if (!r) return; fdMO = {id, m: fdCtx.m, d: fdCtx.d, ...(fdCtx.pl ? {pl: 1} : {})};
   modal(`${shHead(esc(r.n))}<div class="sbd" id="fdmob"></div><div class="sft"><button class="btn primary block" data-act="fd-meal-add">${T('Ajouter ce repas', 'Add this meal')}</button></div>`, {fs: true, id: 'fdmeal'});
   fdMealDraw();
 }
@@ -913,9 +933,9 @@ function fdMealDraw() {
     <button class="btn block ghost" data-act="fd-meal-del" style="margin-top:12px;color:var(--danger,#e5534b)">${T('Supprimer ce repas enregistré', 'Delete this saved meal')}</button>`;
 }
 function fdMealAdd() {
-  const r = fdMO && fdMeals().find(x => x.id === fdMO.id); if (!r) return; const d = fdMO.d, L = FD().log[d] = FD().log[d] || [];
-  r.it.forEach(e => L.push({...e, id: 'f' + uid(), m: fdMO.m})); r.last = Date.now(); fdSync(d); save(); closeAll(); render();
-  toast(T(`Ajouté : ${r.n}`, `Added: ${r.n}`)); fdMO = null;
+  const r = fdMO && fdMeals().find(x => x.id === fdMO.id); if (!r) return; const d = fdMO.d, es = r.it.map(e => ({...e, id: 'f' + uid(), m: fdMO.m}));
+  if (fdMO.pl) fdPlanSet(d, [...fdPlan(d), ...es]); else { const L = FD().log[d] = FD().log[d] || []; es.forEach(e => L.push(e)); fdSync(d); } r.last = Date.now(); save(); closeAll(); render();
+  toast(fdMO.pl ? T(`Ajouté au plan : ${r.n}`, `Added to the plan: ${r.n}`) : T(`Ajouté : ${r.n}`, `Added: ${r.n}`)); fdMO = null;
 }
 /* ---------- Ajout rapide (juste des chiffres) ---------- */
 function fdQuick() {
@@ -928,12 +948,11 @@ function fdQuick() {
 function fdQuickOk() {
   const v = id => { const x = parseFloat((($('#' + id) || {}).value || '').replace(',', '.')); return x >= 0 ? r1(x) : 0; }, k = v('fdqk');
   if (!(k > 0)) { toast(T('Entre les calories', 'Enter the calories')); return; }
-  const n = (($('#fdqn') || {}).value || '').trim().slice(0, 50) || T('Ajout rapide', 'Quick add'), d = fdCtx.d || fdToday(), L = FD().log[d] = FD().log[d] || [];
-  L.push({id: 'f' + uid(), m: fdCtx.m, n, ref: 'q', qa: 1, per: {k, p: v('fdqp'), c: v('fdqc'), f: v('fdqf')}, q: 1, ul: T('1 portion', '1 serving'), ug: 100});
-  fdSync(d); save(); closeAll(); render(); toast(T(`Ajouté : ${Math.round(k)} kcal`, `Added: ${Math.round(k)} kcal`));
+  const n = (($('#fdqn') || {}).value || '').trim().slice(0, 50) || T('Ajout rapide', 'Quick add'), d = fdCtx.d || fdToday(), e = {id: 'f' + uid(), m: fdCtx.m, n, ref: 'q', qa: 1, per: {k, p: v('fdqp'), c: v('fdqc'), f: v('fdqf')}, q: 1, ul: T('1 portion', '1 serving'), ug: 100};
+  if (fdCtx.pl) fdPlanSet(d, [...fdPlan(d), e]); else { const L = FD().log[d] = FD().log[d] || []; L.push(e); fdSync(d); } save(); closeAll(); render(); toast(fdCtx.pl ? T(`Ajouté au plan : ${Math.round(k)} kcal`, `Added to the plan: ${Math.round(k)} kcal`) : T(`Ajouté : ${Math.round(k)} kcal`, `Added: ${Math.round(k)} kcal`));
 }
 /* ---------- Menus (journée, repas) ---------- */
-const FD_MCOL = {check: '#60a5fa', copy: '#34d399', bookmark: '#f472b6', zap: '#facc15', camera: '#a78bfa', spark: '#a78bfa', bot: '#a78bfa', image: '#38bdf8', gear: '#94a3b8', target: '#f472b6', droplet: '#38bdf8', bell: '#fb923c', share: '#34d399', undo: '#f97316', trash: '#ef4444', move: '#fb923c', book: '#60a5fa', star: '#facc15'};
+const FD_MCOL = {calendar: '#38bdf8', check: '#60a5fa', copy: '#34d399', bookmark: '#f472b6', zap: '#facc15', camera: '#a78bfa', spark: '#a78bfa', bot: '#a78bfa', image: '#38bdf8', gear: '#94a3b8', target: '#f472b6', droplet: '#38bdf8', bell: '#fb923c', share: '#34d399', undo: '#f97316', trash: '#ef4444', move: '#fb923c', book: '#60a5fa', star: '#facc15'};
 function fdMenuBtn(act, icn, lab, attrs = '', sub = '') { return `<button class="fjmi${icn === 'trash' ? ' dg' : ''}" data-act="${act}" ${attrs}>${fdTl(icn, FD_MCOL[icn] || '#94a3b8', 18)}<span class="fjn"><b>${lab}</b>${sub ? `<span class="small muted">${sub}</span>` : ''}</span></button>`; }
 const fdGrp = (t, L) => { const x = L.filter(Boolean).join(''); return x ? `${t ? `<div class="fjsec">${t}</div>` : ''}<div class="fjml">${x}</div>` : ''; };
 function fdDayMenu(d) {
@@ -941,9 +960,12 @@ function fdDayMenu(d) {
   modal(`${shHead(esc(fdLbl(d, true)))}<div class="sbd">
     ${fdGrp(T('Ajouter', 'Add'), [
       fdMenuBtn('fd-quick', 'zap', T('Seulement des calories', 'Just calories'), a, T('Sans chercher d’aliment', 'Without searching for a food')),
+      d > fdToday() ? '' : fdMenuBtn('fd-add', 'calendar', T('Prévoir un aliment', 'Plan a food'), a + ' data-pl="1"', T('À cocher quand tu l’auras mangé', 'To check off once eaten')),
+      d < fdToday() ? '' : fdMenuBtn('coach-q', 'bot', T('Plan de repas avec le coach', 'Meal plan with the coach'), `data-id="${d}" data-k="fdpl"`, T('Il propose, tu confirmes', 'It suggests, you confirm')),
       fdMenuBtn('fd-ai', 'spark', T('Avec le coach', 'With the coach'), a, T('Photo, description ou étiquette', 'Photo, description or label')),
       y.length ? fdMenuBtn('fd-copy', 'copy', T('La journée d’hier', 'Yesterday’s day'), a + ' data-m="-1"') : '',
       fdMenuBtn('fd-imp', 'image', T('Importer d’une autre appli', 'Import from another app'), a, T('Fichier ou captures d’écran', 'File or screenshots')), fdFiUndoBtn()])}
+    ${fdPlan(d).length ? fdGrp(T('Plan de la journée', 'Day plan'), [fdMenuBtn('fd-plall', 'check', T('Tout cocher', 'Check off all'), a + ' data-m="-1"', fdNbPl(fdPlan(d).length)), fdMenuBtn('fd-plclr', 'trash', T('Retirer le plan', 'Remove the plan'), a + ' data-m="-1"')]) : ''}
     ${L.length ? fdGrp(T('Cette journée', 'This day'), [
       fdMenuBtn('coach-q', 'bot', T('L’avis du coach', 'The coach’s opinion'), a.replace('data-d', 'data-id') + ' data-k="fd"'),
       fdMenuBtn('fd-sel-on', 'check', T('Choisir des aliments', 'Select foods'), a, T('Pour les déplacer, copier ou retirer', 'To move, copy or remove them')),
@@ -960,7 +982,9 @@ function fdMealMenu(d, m) {
     ${fdGrp(T('Ajouter', 'Add'), [
       y.length ? fdMenuBtn('fd-copy', 'copy', T('Comme hier', 'Same as yesterday'), a, `${fdNb(y.length, 'aliment', 'food')} · ${Math.round(fdSum(y).k)} kcal`) : '',
       fdMenuBtn('fd-quick', 'zap', T('Seulement des calories', 'Just calories'), a),
+      d > fdToday() ? '' : fdMenuBtn('fd-add', 'calendar', T('Prévoir un aliment', 'Plan a food'), a + ' data-pl="1"', T('À cocher quand tu l’auras mangé', 'To check off once eaten')),
       `<label class="fjmi">${fdTl('camera', '#a78bfa', 18)}<span class="fjn"><b>${T('Une photo de mon assiette', 'A photo of my plate')}</b></span><input type="file" accept="image/*" data-fdphoto="1" data-d="${d}" data-m="${m}" hidden></label>`])}
+    ${fdPlan(d).some(e => e.m === m) ? fdGrp(T('Prévu', 'Planned'), [fdMenuBtn('fd-plall', 'check', T('Tout cocher', 'Check off all'), a), fdMenuBtn('fd-plclr', 'trash', T('Retirer ce qui est prévu', 'Remove what’s planned'), a)]) : ''}
     ${L.length ? fdGrp(T('Ce repas', 'This meal'), [fdMenuBtn('fd-sv-meal', 'bookmark', T('Enregistrer comme repas', 'Save as meal'), a, T('Pour l’ajouter d’un seul toucher', 'To add it in one tap')), fdMenuBtn('fd-cp-meal', 'copy', T('Copier vers…', 'Copy to…'), a), fdMenuBtn('fd-mv-meal', 'move', T('Déplacer vers un autre repas', 'Move to another meal'), a),
       fdMenuBtn('fd-mrec', 'book', T('En faire une recette', 'Turn into a recipe'), a), fdMenuBtn('fd-mfav', 'star', T('Ajouter aux favoris', 'Add to favorites'), a), fdMenuBtn('fd-clr', 'trash', T('Vider ce repas', 'Clear this meal'), a)]) : ''}</div>`, {id: 'fdmmenu'});
 }
@@ -1588,7 +1612,7 @@ function fdAiPrompt(json) {
   return T(`Voici ce que j'ai mangé${x ? ' : ' + x : ' (je joins la photo de mon assiette)'}.\nEstime chaque aliment séparément, avec la quantité que tu vois ou que je donne. Réponds avec une ligne par aliment, dans ce format exact :\n${FD_AI_FMT()}\n${end}`, `Here is what I ate${x ? ': ' + x : ' (I’m attaching a photo of my plate)'}.\nEstimate each food separately, with the amount you see or that I give. Answer with one line per food, in this exact format:\n${FD_AI_FMT()}\n${end}`);
 }
 function fdAiOpen(k, d, m) {
-  fdAI = {k: k || 'meal', d: d || fdCtx.d || fdToday(), m: m == null ? (fdCtx.m ?? fdMealNow()) : m, txt: '', img: '', busy: false};
+  fdAI = {k: k || 'meal', d: d || fdCtx.d || fdToday(), m: m == null ? (fdCtx.m ?? fdMealNow()) : m, txt: '', img: '', busy: false}; if ((k || 'meal') === 'meal' && fdCtx.pl && fdCtx.d === fdAI.d) fdAI.pl = 1;
   modal(`${shHead(T('Noter avec le coach', 'Log with the coach'))}<div class="sbd" id="fdaib"></div>`, {fs: true, id: 'fdai'});
   fdAiDraw();
 }
@@ -1767,5 +1791,5 @@ function fdAiOk(txt, site, sites, qs, rid) {
     if (rr && rr.id && x.src !== 'u') f.id = rr.id;
     const old = x.src === 'p' || x.src === 'u' || st ? null : FD().mine.find(y => y.man && y.est && norm(y.n) === norm(f.n) && norm((y.srv[0] || {}).l || '') === norm(f.srv[0].l)); if (old) f.id = old.id;
     fdRemember(f, m, {q, ul: f.srv[0].l, ug: 100}); if (st && x.src !== 'u' && rr && rr.share) restoShPut(f, rr.ch, st); return fdEntry(f, q, f.srv[0], m); });
-  fdCtx = {d, m}; fdAI = null; fdPush(es); fdDone(T(`${es.length} aliment(s) ajouté(s)`, `${es.length} food(s) added`));
+  fdCtx = {d, m, ...(fdAI.pl ? {pl: 1} : {})}; fdAI = null; fdPush(es); fdDone(T(`${es.length} aliment(s) ajouté(s)`, `${es.length} food(s) added`));
 }

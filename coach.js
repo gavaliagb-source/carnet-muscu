@@ -413,6 +413,7 @@ Tu peux créer ou changer des choses dans l'appli. Pour ça, écris un bloc qui 
 <<<ETIREMENT : séance d'étirement ou de mobilité, dans le format ETIREMENT décrit plus bas, sans lien de vidéo ni d'image (l'appli les cherche ensuite).
 <<<REPAS : ce que l'utilisateur dit avoir mangé (texte ou photo). Première ligne « REPAS: déjeuner » (ou ${coachMealList(true)}) ; si c'était un autre jour qu'aujourd'hui (hier, lundi…), ajoute la date : « REPAS: souper | AAAA-MM-JJ ». Puis une ligne par aliment : ${FD_AI_FMT()} | P ou E
 <<<RECETTE : première ligne « RECETTE: nom | nombre de portions », puis une ligne par ingrédient (quantité pour toute la recette), même format que REPAS.
+<<<PREVU : un repas qu'il compte manger (plan de repas, s'il en demande un) : même format que REPAS, première ligne « PREVU: souper | AAAA-MM-JJ » (aujourd'hui ou un jour à venir, 14 jours au plus). Un bloc par repas. Il le cochera quand il l'aura mangé.
 <<<ALIMENT : un produit à créer dans « Mes aliments » à partir d'une photo de son étiquette nutritionnelle (pas un repas mangé). Une seule ligne : Nom du produit | marque | portion (ex. 2 biscuits) | poids ou volume de la portion (nombre) | g ou ml | calories | protéines g | glucides g | lipides g | fibres g | sucres g | sodium mg | gras saturés g | cholestérol mg | potassium mg | calcium mg | fer mg. Valeurs d'UNE portion, telles qu'écrites ; ? si absent, n'invente rien.
 <<<CARDIO : un plan cardio. Première ligne « CARDIO: nom | activité » (activité : walk, run, bike, ell, stair, row ou rope). Puis une ligne par étape : « - type | mesure | valeur » avec type = warm, run, rest ou cool ; mesure = time (valeur en secondes) ou dist (valeur en km). Pour répéter : une ligne « - x6 » suivie des étapes répétées, chacune commençant par « -- ».
 <<<HORAIRE : la semaine d'entraînement. Sept lignes « lundi | nom exact d'une routine » ou « lundi | repos », de lundi à dimanche.
@@ -448,6 +449,7 @@ You can create or change things in the app. To do so, write a block that starts 
 <<<ETIREMENT: a stretching or mobility session, in the ETIREMENT format described below, with no video or picture link (the app finds them afterwards).
 <<<REPAS: what the user says they ate (text or photo). First line “REPAS: breakfast” (or ${coachMealList(false)}); if it was another day than today (yesterday, Monday…), add the date: “REPAS: dinner | YYYY-MM-DD”. Then one line per food: ${FD_AI_FMT()} | P or E
 <<<RECETTE: first line “RECETTE: name | number of servings”, then one line per ingredient (amount for the whole recipe), same format as REPAS.
+<<<PREVU: a meal they plan to eat (meal plan, if they ask for one): same format as REPAS, first line “PREVU: dinner | YYYY-MM-DD” (today or an upcoming day, 14 days at most). One block per meal. They will check it off once eaten.
 <<<ALIMENT: a product to create in “My foods” from a photo of its nutrition label (not a meal eaten). One single line: Product name | brand | serving (e.g. 2 cookies) | serving weight or volume (number) | g or ml | calories | protein g | carbs g | fat g | fiber g | sugars g | sodium mg | saturated fat g | cholesterol mg | potassium mg | calcium mg | iron mg. Values for ONE serving, as written; ? if missing, invent nothing.
 <<<CARDIO: a cardio plan. First line “CARDIO: name | activity” (activity: walk, run, bike, ell, stair, row or rope). Then one line per step: “- type | measure | value” with type = warm, run, rest or cool; measure = time (value in seconds) or dist (value in km). To repeat: a line “- x6” followed by the repeated steps, each starting with “--”.
 <<<HORAIRE: the training week. Seven lines “monday | exact routine name” or “monday | rest”, Monday to Sunday.
@@ -671,6 +673,7 @@ function coachPlanItems(blocks) {
       else if (b.type === 'CARDIO') { const c = coachCardio(b.body); if (c) lab = T(`Ajouter le plan cardio « ${c.n} »`, `Add the cardio plan “${c.n}”`); }
       else if (b.type === 'MEMOIRE') { const L = b.body.split(/\r?\n/).map(x => x.replace(/^[-*•\s]+/, '').trim()).filter(Boolean); if (L.length) lab = T(`Retenir : ${L.join(' · ')}`, `Remember: ${L.join(' · ')}`); }
       else if (b.type === 'REPAS') { if (fdAiParse(b.body, 'meal').rows.length) lab = T('Noter le repas dans ton journal', 'Log the meal in your diary'); }
+      else if (b.type === 'PREVU') { if (fdAiParse(b.body.replace(/^PREVU\s*:/im, 'REPAS:'), 'meal').rows.length) lab = T('Ajouter le repas prévu à ton plan', 'Add the planned meal to your plan'); }
       else if (b.type === 'CALENDRIER') lab = '';
     } catch (e) {}
     if (lab) it.push({k: 'blk', j, b, lab}); });
@@ -709,6 +712,7 @@ function coachPlanDo(i) {
         else if (b.type === 'CARDIO') { const c = coachCardio(b.body); if (c) { S.cplans = S.cplans || []; S.cplans.push(c); } }
         else if (b.type === 'MEMOIRE') coachMemAdd(b.body.split(/\r?\n/).slice(0, 5));
         else if (b.type === 'REPAS') { fdAI = {k: 'meal', d: coachDayOf(b.body), m: coachMealOf(b.body), txt: '', img: ''}; fdAiOk(b.body); }
+        else if (b.type === 'PREVU') { fdAI = {k: 'meal', d: coachPlDayOf(b.body), m: coachMealOf(b.body), txt: '', img: '', pl: 1}; fdAiOk(b.body.replace(/^PREVU\s*:/im, 'REPAS:')); }
         break; }
     } } catch (e) { n--; } });
   m.done = {...(m.done || {}), plan: 1}; coachKeep(); save(); render(); coachRew(); coachRs();
@@ -1032,9 +1036,11 @@ async function coachFormFile(f) {
 document.addEventListener('change', e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const t = e.target; if (!t || !t.dataset || !t.dataset.cform || !t.files || !t.files.length) return; const f = t.files[0]; t.value = ''; coachFormFile(f); });
 const coachMealList = fr => FDM().slice(1).map(x => (fr ? x[0] : x[1]).toLowerCase()).join(', ');
 function coachFoodP() {
-  const days7 = fdDays(14).filter(d => fdDay(d).length).slice(0, 7); if (!days7.length) return ''; const n = fdTarget();
+  /* 12.193.0 : aliments prévus (pas encore mangés) d'aujourd'hui et des 7 jours suivants */
+  const pl = [0, 1, 2, 3, 4, 5, 6, 7].map(i => fdShift(fdToday(), i)).filter(d => fdPlan(d).length).map(d => `${d} (${T('prévu, pas encore mangé', 'planned, not eaten yet')}) : ${Math.round(fdSum(fdPlan(d)).k)} kcal\n` + fdPlan(d).slice(0, 14).map(e => `  ${fdMN(e.m)} : ${e.n} (${Math.round(fdTot(e).k)} kcal)`).join('\n')).join('\n');
+  const days7 = fdDays(14).filter(d => fdDay(d).length).slice(0, 7); if (!days7.length) return pl; const n = fdTarget();
   return (n ? T(`Objectif : ${n.kcal} kcal, ${n.prot} g de protéines, ${n.carb} g de glucides, ${n.fat} g de lipides.\n`, `Goal: ${n.kcal} kcal, ${n.prot} g protein, ${n.carb} g carbs, ${n.fat} g fat.\n`) : '') +
-    days7.map(d => { const L = fdDay(d), s = fdSum(L); return `${d} : ${Math.round(s.k)} kcal, P ${Math.round(s.p)} g, G ${Math.round(s.c)} g, L ${Math.round(s.f)} g${s.fin ? `, ${T('fibres', 'fiber')} ${Math.round(s.fi)} g` : ''}\n` + L.slice(0, 14).map(e => `  ${fdMN(e.m)} : ${e.n} (${Math.round(fdTot(e).k)} kcal)`).join('\n'); }).join('\n');
+    days7.map(d => { const L = fdDay(d), s = fdSum(L); return `${d} : ${Math.round(s.k)} kcal, P ${Math.round(s.p)} g, G ${Math.round(s.c)} g, L ${Math.round(s.f)} g${s.fin ? `, ${T('fibres', 'fiber')} ${Math.round(s.fi)} g` : ''}\n` + L.slice(0, 14).map(e => `  ${fdMN(e.m)} : ${e.n} (${Math.round(fdTot(e).k)} kcal)`).join('\n'); }).join('\n') + (pl ? '\n' + pl : '');
 }
 /* 12.144.0 : le coach est ton familier (mode Aventure, familier éclos) : son nom, son image, sa façon de parler (COMP_VOICE) ; sinon un coach neutre */
 function coachPer() { try { if (!GAME() || !compOn()) return null; const k = compOf(); return k && k.st >= 0 ? k : null; } catch (e) { return null; } }
@@ -1052,6 +1058,8 @@ const COACH_Q = {
   st: () => [T('Mes étirements sont-ils bons ?', 'Are my stretches good?'), T(`Regarde mes routines d'étirement (${(S.stretches || []).map(r => r.n[0] + ' : ' + r.items.map(i => i.n[0]).join(', ')).join(' ; ') || 'aucune'}) et ce que j'ai fait ces 30 derniers jours (outil historique, type etirement). Dis-moi ce qui est bien, ce qui manque pour mes douleurs et mon entraînement, puis propose une amélioration (et demande avant de l'appliquer).`, `Look at my stretching routines (${(S.stretches || []).map(r => (r.n[1] || r.n[0]) + ': ' + r.items.map(i => i.n[1] || i.n[0]).join(', ')).join('; ') || 'none'}) and what I did in the last 30 days (history tool, type etirement). Tell me what's good, what's missing for my pain and my training, then suggest an improvement (and ask before applying it).`)],
   cd: () => [T('Mon cardio est-il bon ?', 'Is my cardio good?'), T("Regarde mon cardio des 60 derniers jours (outil historique, type cardio) et mes plans cardio. Est-ce assez pour mon objectif et ma santé ? Dis ce qui va bien et propose 1 ou 2 ajustements (demande avant de les appliquer).", 'Look at my cardio over the last 60 days (history tool, type cardio) and my cardio plans. Is it enough for my goal and my health? Say what’s good and suggest 1 or 2 changes (ask before applying them).')],
   rt: id => { const r = S.routines.find(x => x.id === id); return r ? [T(`Que penses-tu de « ${r.name} » ?`, `What do you think of “${r.name}”?`), T(`Regarde ma routine « ${r.name} » : ${r.exercises.map(e => `${e.name} ${e.sets || (e.sl || []).length}×${e.reps || ''}`).join(', ')}. Tiens compte des jours où elle est planifiée et des séances voisines (bloc PROGRAMME PLANIFIÉ), de mon historique de ces exercices (outil historique) et de mes douleurs. Dis ce qui est bien, ce que tu changerais, chiffré, puis demande si je veux que tu l'appliques.`, `Look at my routine “${r.name}”: ${r.exercises.map(e => `${e.name} ${e.sets || (e.sl || []).length}×${e.reps || ''}`).join(', ')}. Take into account the days it's planned and the workouts around it (PLANNED PROGRAM block), my history of these exercises (history tool) and my pain. Say what's good, what you'd change, with numbers, then ask if I want you to apply it.`)] : null; },
+  /* 12.193.0 : plan de repas d'une journée, en blocs PREVU à confirmer */
+  fdpl: d => { const n = fdGoalFor(d) || fdTarget(), g = n ? T(`${n.kcal} kcal et ${n.prot} g de protéines`, `${n.kcal} kcal and ${n.prot} g of protein`) : T('mon objectif', 'my goal'), lb = fdLbl(d, true).toLowerCase(); return [T(`Prépare mon plan de repas pour ${lb}`, `Plan my meals for ${lb}`), T(`Prépare un plan de repas pour le ${d} : ${g} au total, avec ce qui est déjà noté ou prévu ce jour-là. Utilise surtout des aliments que je mange déjà (outil historique, type alimentation, et Mes aliments). Un bloc PREVU par repas (déjeuner, dîner, souper, collation), daté du ${d}, avec des quantités réalistes. Avant les blocs, 2 phrases au plus : le total du plan et pourquoi il convient.`, `Make a meal plan for ${d}: ${g} in total, counting what's already logged or planned that day. Mostly use foods I already eat (history tool, type alimentation, and My foods). One PREVU block per meal (breakfast, lunch, dinner, snack), dated ${d}, with realistic amounts. Before the blocks, 2 sentences at most: the plan's total and why it fits.`)]; },
   fd: d => [T('Que penses-tu de ma journée ?', 'What do you think of my day?'), T(`Regarde ce que j'ai mangé le ${d} (outil historique, type alimentation) par rapport à mon objectif. Dis en 3 phrases ce qui va bien et ce que je pourrais ajouter ou changer pour le reste de la journée ou demain.`, `Look at what I ate on ${d} (history tool, type alimentation) against my goal. Say in 3 sentences what's good and what I could add or change for the rest of the day or tomorrow.`)],
   stats: () => [T('Explique mes progrès', 'Explain my progress'), T("Regarde mes 90 derniers jours (outil historique : muscu, poids) et explique simplement mes progrès : ce qui monte, ce qui stagne et pourquoi, puis 2 conseils.", 'Look at my last 90 days (history tool: muscu, weight) and simply explain my progress: what goes up, what stalls and why, then 2 tips.')]};
 const coachQBtn = (k, id, cls = '') => { const q = COACH_Q[k] && COACH_Q[k](id); return q ? `<button class="btn sm ghost coachq ${cls}" data-act="coach-q" data-k="${k}"${id ? ` data-id="${esc(id)}"` : ''}>${coachAv(14)}<span>${esc(q[0])}</span></button>` : ''; };
@@ -1152,6 +1160,7 @@ function coachCard(b, i, j, done) {
       return card(D.length > 1 ? T(`${D.length} routines de musculation`, `${D.length} lifting routines`) : esc(D[0].n), D.length > 1 ? esc(D.map(x => x.n).join(' · ')) : '', T('Voir et appliquer', 'Review and apply'), `<span class="small">${D.map(x => `${D.length > 1 ? `<b>${esc(x.n)}</b><br>` : ''}${x.L.map(esc).join('<br>')}`).join('<br>')}</span>`); }
     if (b.type === 'ETIREMENT') { const rs = stParseAIAll(b.body); return rs.length ? card(T('Séance d’étirement', 'Stretching session'), rs.map(r => `${esc(r.n[0])} (${r.items.length} ${T('exercices', 'exercises')})`).join(' · '), T('Voir et ajouter', 'Review and add')) : ''; }
     if (b.type === 'REPAS') { const r = fdAiParse(b.body, 'meal').rows; if (!r.length) return ''; const m = coachMealOf(b.body), dd = coachDayOf(b.body), dl = dd === fdToday() ? '' : ' · ' + fdLbl(dd, true).toLowerCase(); return card(T(`Repas à noter : ${fdMN(m).toLowerCase()}${dl}`, `Meal to log: ${fdMN(m).toLowerCase()}${dl}`), `${Math.round(r.reduce((a, x) => a + x.k, 0))} kcal`, T('Ajouter à mon journal', 'Add to my diary'), `<span class="small">${r.slice(0, 8).map(x => `${esc(x.n)}${x.qty ? ' (' + esc(x.qty) + ')' : ''} · ${Math.round(x.k)} kcal${x.src ? ` · <span style="color:${x.src === 'p' ? '#22c55e' : '#f97316'}">${x.src === 'p' ? T('valeurs du produit', 'product values') : T('estimé', 'estimated')}</span>` : ''}`).join('<br>')}</span>`); }
+    if (b.type === 'PREVU') { const r = fdAiParse(b.body.replace(/^PREVU\s*:/im, 'REPAS:'), 'meal').rows; if (!r.length) return ''; const m = coachMealOf(b.body), dd = coachPlDayOf(b.body); return card(T(`Repas prévu : ${fdMN(m).toLowerCase()} · ${fdLbl(dd, true).toLowerCase()}`, `Planned meal: ${fdMN(m).toLowerCase()} · ${fdLbl(dd, true).toLowerCase()}`), `${Math.round(r.reduce((a, x) => a + x.k, 0))} kcal`, T('Ajouter à mon plan', 'Add to my plan'), `<span class="small">${r.slice(0, 8).map(x => esc(x.n) + (x.qty ? ' · ' + esc(x.qty) : '')).join('<br>')}</span>`); }
     if (b.type === 'MEMOIRE') { const L = b.body.split(/\r?\n/).map(x => x.replace(/^[-*•\s]+/, '').trim()).filter(Boolean).slice(0, 5); return L.length ? card(T('Retenir pour la suite ?', 'Remember for later?'), '', T('Oui, retiens-le', 'Yes, remember it'), `<span class="small">${L.map(esc).join('<br>')}</span>`) : ''; }
     if (b.type === 'RECETTE') { const r = fdAiParse(b.body, 'rec'); return r.rows.length ? card(T('Recette', 'Recipe'), `${esc(r.name || T('Ma recette', 'My recipe'))} · ${r.rows.length} ${T('ingrédient(s)', 'ingredient(s)')} · ${DN(r.srv)} ${T('portion(s)', 'serving(s)')}`, T('Voir et enregistrer', 'Review and save')) : ''; }
     if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); return o ? card(T('Aliment à créer', 'Food to create'), `${esc(o.n || T('Sans nom', 'No name'))}${o.b ? ' · ' + esc(o.b) : ''}`, T('Vérifier et créer', 'Check and create'), `<span class="small">${esc(o.l || T('1 portion', '1 serving'))}${o.w ? ` (${DN(o.w)} ${o.u})` : ''} · ${Math.round(o.k)} kcal · P ${DN(o.p || 0)} · ${T('G', 'C')} ${DN(o.c || 0)} · ${T('L', 'F')} ${DN(o.f || 0)}</span>`) : ''; }
@@ -1161,8 +1170,10 @@ function coachCard(b, i, j, done) {
   } catch (e) {}
   return '';
 }
-const coachMealOf = body => { const h = ((body.match(/^REPAS\s*:\s*(.+)$/im) || [])[1] || '').split('|')[0].trim(); const c = FDM().findIndex((x, i) => i >= 4 && (norm(x[0]) === norm(h) || norm(x[1]) === norm(h))); if (c >= 0) return c; const i = COACH_MEALS.findIndex(r => r.test(h)); return i >= 0 ? i : fdMealNow(); };
+const coachMealOf = body => { const h = ((body.match(/^(?:REPAS|PREVU)\s*:\s*(.+)$/im) || [])[1] || '').split('|')[0].trim(); const c = FDM().findIndex((x, i) => i >= 4 && (norm(x[0]) === norm(h) || norm(x[1]) === norm(h))); if (c >= 0) return c; const i = COACH_MEALS.findIndex(r => r.test(h)); return i >= 0 ? i : fdMealNow(); };
 /* 12.132.0 : jour du repas écrit par le coach (« REPAS: souper | 2026-12-14 »), 30 jours au plus en arrière, jamais dans le futur */
+/* 12.193.0 : jour d'un repas prévu : aujourd'hui à 14 jours */
+const coachPlDayOf = body => { const m = ((body.match(/^PREVU\s*:\s*(.+)$/im) || [])[1] || '').match(/(\d{4}-\d{2}-\d{2})/), t = fdToday(); return m && m[1] >= t && m[1] <= fdShift(t, 14) ? m[1] : t; };
 const coachDayOf = body => { const m = ((body.match(/^REPAS\s*:\s*(.+)$/im) || [])[1] || '').match(/(\d{4}-\d{2}-\d{2})/), t = fdToday(); return m && m[1] <= t && m[1] >= fdShift(t, -30) ? m[1] : t; };
 function coachDo(i, j) {
   const m = coachS.msgs[i]; if (!m) return; const b = coachParse(m.t, m.vid).blocks[j]; if (!b) return; const mark = () => { m.done = {...(m.done || {}), [j]: 1}; coachKeep(); };
@@ -1170,6 +1181,7 @@ function coachDo(i, j) {
   else if (b.type === 'ETIREMENT') { mark(); if (!stAiAdd(b.body, 1)) { openStAiOld(); const a = $('#staita'); if (a) { a.value = b.body; stAiPv(); } } } /* 12.144.0 : ajoutée tout de suite, images et vidéos trouvées par l'appli */
   else if (b.type === 'REPAS') { fdAI = {k: 'meal', d: coachDayOf(b.body), m: coachMealOf(b.body), txt: '', img: ''}; mark(); fdAiOk(b.body); }
   else if (b.type === 'RECETTE') { fdAI = {k: 'rec', d: fdToday(), m: fdMealNow(), txt: '', img: ''}; mark(); fdAiOk(b.body); }
+  else if (b.type === 'PREVU') { fdAI = {k: 'meal', d: coachPlDayOf(b.body), m: coachMealOf(b.body), txt: '', img: '', pl: 1}; mark(); fdAiOk(b.body.replace(/^PREVU\s*:/im, 'REPAS:')); }
   else if (b.type === 'ALIMENT') { const o = fdLabParse(b.body); if (o) fdMakeStart(true, o); }
   else if (b.type === 'CARDIO') { const p = coachCardio(b.body); if (!p) return; S.cplans = S.cplans || []; S.cplans.push(p); mark(); save(); render(); toast(T(`Plan ajouté : ${p.n}`, `Plan added: ${p.n}`)); }
   else if (b.type === 'HORAIRE') { const s = coachSched(b.body); if (!s || cycleOn()) return; s.forEach((x, k) => { if (x && !x.miss) S.schedule[k] = x.id; }); mark(); save(); render(); toast(T('Horaire appliqué', 'Schedule applied')); }
@@ -1332,7 +1344,13 @@ document.addEventListener('change', async e => { if (typeof cur !== 'function') 
 function fdAct(a, b) {
   const D = b.dataset || {};
   switch (a) {
-    case 'fd-add': fdAdd(D.d, D.m); break;
+    case 'fd-add': closeAll(); fdAdd(D.d, D.m, null, D.pl ? 1 : 0); break;
+    /* 12.193.0 : plan de repas (aliments prévus, cochés quand mangés) */
+    case 'fd-plchk': { const c = cur(); fdPlEat(c.d || fdToday(), [D.id]); break; }
+    case 'fd-plall': { const d = D.d || cur().d || fdToday(), m = D.m == null ? -1 : +D.m; fdPlEat(d, fdPlan(d).filter(e => m < 0 || e.m === m).map(e => e.id)); closeAll(); break; }
+    case 'fd-plclr': (async () => { const d = D.d, m = +D.m, P = fdPlan(d), keep = P.filter(e => m >= 0 && e.m !== m); if (keep.length === P.length) return; if (!(await askConfirm(T('Retirer ces aliments prévus ? Ce que tu as déjà coché reste dans ton journal.', 'Remove these planned foods? What you already checked off stays in your diary.'), T('Retirer', 'Remove')))) return; fdPlanSet(d, keep); save(); closeAll(); render(); })(); break;
+    case 'fd-pled': { const d = cur().d || fdToday(), e = fdPlan(d).find(x => x.id === D.id); if (!e) break; fdCtx = {d, m: e.m, pl: 1}; const f = e.ref === 'q' ? {id: 'q', man: 1, n: e.n, per: e.per, srv: [{l: e.ul, g: e.ug}]} : fdMine(e.ref) || caById(e.ref) || {id: e.ref, n: e.n, b: e.b, per: e.per, srv: []}; fdPortion(f, e); break; }
+    case 'fd-pl-eat': if (fdP) { fdP.eat = 1; fdSave(); } break;
     case 'fd-scan0': fdCtx = {d: D.d || fdToday(), m: fdMealNow()}; fdQ = ''; fdScan(); break;
     case 'fd-scan': closeAll(); fdScan(); break;
     case 'fd-man': closeAll(); fdMakeStart(false, fdQ ? {n: fdQ} : null); break;
@@ -1380,7 +1398,7 @@ function fdAct(a, b) {
     case 'fd-meal-add': fdMealAdd(); break;
     case 'fd-meal-del': (async () => { const r = fdMeals().find(x => x.id === fdMO.id); if (r && await askConfirm(T(`Supprimer le repas « ${r.n} » ? Les journées déjà notées ne changent pas.`, `Delete the meal “${r.n}”? Days already logged don’t change.`), T('Supprimer', 'Delete'))) { FD().meals = fdMeals().filter(x => x.id !== r.id); save(); closeAll(); render(); toast(T('Repas supprimé', 'Meal deleted')); } })(); break;
     case 'fd-meal-save': fdMealSaveOk(); break;
-    case 'fd-quick': { const c = cur(); if (!modals.some(x => x.querySelector('#fdadd'))) fdCtx = {d: D.d || ((c.v === 'food' || c.v === 'foodm') && c.d) || fdToday(), m: D.m != null ? +D.m : c.v === 'foodm' ? +c.m || 0 : fdMealNow()}; closeAll(); fdQuick(); break; }
+    case 'fd-quick': { const c = cur(); if (!modals.some(x => x.querySelector('#fdadd'))) { fdCtx = {d: D.d || ((c.v === 'food' || c.v === 'foodm') && c.d) || fdToday(), m: D.m != null ? +D.m : c.v === 'foodm' ? +c.m || 0 : fdMealNow()}; if (fdCtx.d > fdToday()) fdCtx.pl = 1; } closeAll(); fdQuick(); break; }
     case 'fd-q-m': fdCtx.m = +D.i; document.querySelectorAll('#fdqm .chip').forEach((x, i) => x.classList.toggle('on', i === fdCtx.m)); break;
     case 'fd-q-ok': fdQuickOk(); break;
     case 'fd-w': { const d = D.d, W = FD().wm = FD().wm || {}, v = Math.max(0, Math.min(10000, fdWml(d) + +D.v * fdWc().ml)); if (FD().w) delete FD().w[d]; if (v) W[d] = v; else delete W[d]; save(); render(); break; }
@@ -1438,7 +1456,7 @@ function fdAct(a, b) {
       fdUndo = {d, old: L.slice()}; FD().log[d] = L.filter(e => !c.sel.includes(e.id)); fdSelEnd(); fdSync(d); save(); render(); toast(T('Retiré. Touche « Annuler » pour revenir.', 'Removed. Tap “Undo” to go back.')); })(); break;
     case 'fd-pm': fdP.m = +D.i; fdPDraw(); break;
     case 'fd-ok': fdSave(); break;
-    case 'fd-del': { const d = fdP.d, L = FD().log[d] || []; fdUndo = {d, old: L.slice()}; FD().log[d] = L.filter(x => x.id !== fdP.ed.id); fdSync(d); save(); closeAll(); render(); fdP = null; break; }
+    case 'fd-del': if (fdP && fdP.pl) { const d = fdP.d; fdPlanSet(d, fdPlan(d).filter(x => x.id !== fdP.ed.id)); fdP = null; save(); closeAll(); render(); break; } { const d = fdP.d, L = FD().log[d] || []; fdUndo = {d, old: L.slice()}; FD().log[d] = L.filter(x => x.id !== fdP.ed.id); fdSync(d); save(); closeAll(); render(); fdP = null; break; }
     case 'fd-ed': { if (fdSelOf()) break; fdEdOpen(cur().d || fdToday(), D.id); break; }
     case 'fd-open': { const c = cur(), p = stack[stack.length - 2]; if (c.v === 'foodm' && p && p.v === 'food') { stack.pop(); p.d = D.d; render(); } else go('food', {d: D.d}); break; }
     case 'fd-day': { const c = cur(); c.d = D.d; delete c.sel; render(); break; }

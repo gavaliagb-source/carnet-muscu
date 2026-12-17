@@ -137,5 +137,19 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
 
   assert.deepEqual(await page.evaluate(async () => { const g0 = gemAsk; gemAsk = async () => 'ok'; coachAsk('Analyse mon alimentation', 'x', {big: 1, k: 'food'}); await new Promise(r => setTimeout(r, 300)); gemAsk = g0; const t = coachWaitTxt(coachS.msgs[0].k); return [coachS.msgs[0].k, /alimentation/.test(t), /secondes|séances/.test(t)]; }), ['food', true, false], 'attente : le bon sujet, sans durée');
 
-  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée, réponse coupée, IA rapide, programme planifié, cycle complet et épaules séparées, avant / après');
+  /* 14. 12.193.0 : plan de repas : aliments prévus, cochés un par un ou d'un coup, jour à venir, carte PREVU du coach, synchro */
+  const mp = await page.evaluate(async () => { const t = fdToday(), tm = fdShift(t, 1), f = {id: 'm:pt', man: 1, n: 'Poulet test', per: {k: 150, p: 30, c: 0, f: 3}, srv: [{l: '1 portion', g: 100}]};
+    FD().log[t] = []; FD().plan = {}; fdCtx = {d: t, m: 1, pl: 1}; fdPush([fdEntry(f, 1, f.srv[0], 1), fdEntry(f, 2, f.srv[0], 1), fdEntry(f, 1, f.srv[0], 2)]);
+    const r = {plan0: fdPlan(t).length, log0: fdDay(t).length}; go('food', {d: t}); await new Promise(z => setTimeout(z, 200));
+    r.rows = document.querySelectorAll('.fjplr').length; r.line = /Avec ton plan/.test((document.querySelector('.fjplt') || {}).textContent || '');
+    document.querySelector('.fjplc').click(); await new Promise(z => setTimeout(z, 200)); r.after1 = [fdPlan(t).length, fdDay(t).length];
+    document.querySelector('[data-act="fd-plall"]') ? document.querySelector('[data-act="fd-plall"]').click() : null; await new Promise(z => setTimeout(z, 200));
+    fdPlEat(t, fdPlan(t).map(e => e.id)); r.after2 = [fdPlan(t).length, fdDay(t).length];
+    fdAdd(tm, 0); r.futPl = fdCtx.pl === 1; closeAll();
+    const body = 'PREVU: souper | ' + tm + '\n- Riz blanc | 1 tasse | 205 | 4 | 45 | 0'; const cd = coachCard({type: 'PREVU', body}, 0, 0, false); r.card = /Repas prévu/.test(cd) && /Ajouter à mon plan/.test(cd);
+    coachS = {...coachNew(), msgs: [{r: 'a', t: '<<<PREVU\n' + body + '\n>>>'}]}; coachDo(0, 0); await new Promise(z => setTimeout(z, 200)); r.coach = [fdPlan(tm).length, fdDay(tm).length, (fdPlan(tm)[0] || {}).m];
+    r.sync = typeof cbListKey('food.plan.' + tm) === 'function'; FD().plan = {}; FD().log[t] = []; FD().log[tm] = []; save(); closeAll(); return r; });
+  assert.deepEqual(mp, {plan0: 3, log0: 0, rows: 3, line: true, after1: [2, 1], after2: [0, 3], futPl: true, card: true, coach: [1, 0, 2], sync: true});
+
+  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée, réponse coupée, IA rapide, programme planifié, cycle complet et épaules séparées, avant / après, plan de repas');
 })().catch(e => { console.error(e); process.exit(1); });

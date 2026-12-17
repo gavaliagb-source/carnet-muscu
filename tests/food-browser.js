@@ -95,7 +95,8 @@ async function main() {
       const t1 = await page.evaluate(() => fdShift(fdToday(), 1)), t2 = await page.evaluate(() => fdShift(fdToday(), 2));
       await tap(page, `[data-act="fd-cp-d"][data-d="${t1}"]`); await tap(page, `[data-act="fd-cp-d"][data-d="${t2}"]`);
       await tap(page, '[data-act="fd-cp-m"][data-i="0"]'); await tap(page, '[data-act="fd-cp-go"]');
-      assert.deepEqual(await page.evaluate(([a, b]) => [fdDay(a).map(e => e.m), fdDay(b).length], [t1, t2]), [[0, 0], 2]);
+      assert.deepEqual(await page.evaluate(([a, b]) => [fdPlan(a).map(e => e.m), fdPlan(b).length, fdDay(a).length], [t1, t2]), [[0, 0], 2, 0], 'copié vers un jour à venir = prévu (12.193.0)');
+      await page.evaluate(b => fdPlanSet(b, []), t2);
       assert.equal(await page.evaluate(a => S.body.some(b => b.d === a), t1), false, 'jour planifié : rien dans S.body');
       /* 5. Enregistrer le déjeuner d'hier... ici : la journée comme repas, puis l'ajouter depuis la recherche */
       await tap(page, '[data-act="fd-dmenu"]'); await tap(page, '#fddmenu [data-act="fd-sv-day"]');
@@ -107,13 +108,15 @@ async function main() {
       assert.equal(await page.locator('#fdlist [data-act="fd-meal"]').count(), 1);
       await tap(page, '#fdlist [data-act="fd-meal"]');
       await tap(page, '[data-act="fd-meal-add"]');
-      assert.equal(await page.evaluate(d => fdDay(d).length, t2), 5);
+      assert.equal(await page.evaluate(d => fdPlan(d).length, t2), 3, 'repas enregistré ajouté à un jour à venir = prévu');
+      await page.evaluate(d => { FD().log[d] = (FD().log[d] || []).concat(fdPlan(d).map(e => ({...e}))); fdPlanSet(d, []); fdSync(d); save(); render(); }, t2);
+      assert.equal(await page.evaluate(d => fdDay(d).length, t2), 3);
       /* 6. Retirer avec la sélection, puis Annuler */
       await tap(page, '[data-act="fd-dmenu"]'); await tap(page, '#fddmenu [data-act="fd-sel-on"]');
       await tap(page, '[data-act="fd-sel-all"]'); await tap(page, '[data-act="fd-sel-del"]'); await tap(page, '[data-askc="1"]');
       await page.waitForFunction(d => !fdDay(d).length, t2);
       await tap(page, '[data-act="fd-undo"]');
-      assert.equal(await page.evaluate(d => fdDay(d).length, t2), 5);
+      assert.equal(await page.evaluate(d => fdDay(d).length, t2), 3);
       /* 7. Calendrier : choisir hier */
       const y = await page.evaluate(() => fdShift(fdToday(), -1));
       await page.locator('input[data-fdd]').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change', {bubbles: true})); }, y);
