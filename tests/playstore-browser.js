@@ -84,5 +84,11 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
   assert.deepEqual(cs, {bras: true, vol: true, faible: false, honest: true});
   assert.deepEqual(await page.evaluate(() => gemBest(['gemini-3.5-flash-lite', 'gemini-3.8-flash'], {best: 1})), ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
 
-  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste');
+  /* 7. 12.179.0 : Bilan complet : demande structurée, message marqué big, modèle Pro d'abord (clé perso) */
+  assert.deepEqual(await page.evaluate(() => gemBest(['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-pro'], {best: 1, pro: 1})), ['gemini-3.5-pro', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+  const big = await page.evaluate(async () => { localStorage.setItem('rl-gem', JSON.stringify({k: 'AIzaX', m: ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-pro'], mt: Date.now(), pv: 1})); window.__o = null; const g0 = gemAsk; gemAsk = async (p, o) => { window.__o = o; window.__p = p; return 'ok'; };
+    coachTopic('analyse'); await new Promise(r => setTimeout(r, 400)); gemAsk = g0; const m = coachS.msgs[0]; return {big: m.big, pro: !!(window.__o || {}).pro, head: /1\. Ce qui progresse[\s\S]*2\. Ce qui stagne[\s\S]*3\. Trois changements/.test(m.p), q: m.t}; });
+  assert.deepEqual(big, {big: 1, pro: true, head: true, q: 'Fais le bilan complet de mes 30 derniers jours'});
+
+  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet');
 })().catch(e => { console.error(e); process.exit(1); });

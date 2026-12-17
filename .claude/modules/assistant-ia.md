@@ -161,3 +161,7 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - `coachSys` : routines (`aiPrompt`) coupées à 18 000 caractères, séances (`historyPrompt`) à 16 000 ; bloc `coachVolP()` (séries par muscle calculées par `volumeBy` : moyenne sur 4 semaines complètes + semaine en cours). Règles d'exactitude en tête des consignes ; 250 mots pour un bilan.
 - `aiMe` (index.html) : « muscles les moins développés (à prioriser, pas une douleur) » au lieu de « points faibles » (le coach en déduisait des lombaires fragiles).
 - Coach et `coachWhy` appellent `gemAsk` avec `best: 1` (`gemBest` : modèles sans « lite » d'abord).
+
+## Bilan complet (12.179.0)
+- Sujet `analyse` de `COACH_TOPICS` (`big: 1`) : demande en 3 sections chiffrées, jusqu'à 700 mots ; `coachAsk(q, p, {big})` → `m.big` → `gemAsk(..., {best: 1, pro: 1})`.
+- `gemModels` (clé perso) : 2 Flash-Lite, 1 Flash, 1 Pro (`pv: 1`) ; `gemBest(L, {pro})` met Pro d'abord. L'IA partagée n'a pas de Pro (`GEM_SH_MODELS`).

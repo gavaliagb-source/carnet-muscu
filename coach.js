@@ -14,10 +14,10 @@ async function gemModels(key) {
   const r = await fetch(`${GEM_API}/models?pageSize=200`, {headers: {'x-goog-api-key': key}});
   if (r.status === 400 || r.status === 401 || r.status === 403) throw gemErr('badkey'); if (!r.ok) throw gemErr('net', 'HTTP ' + r.status);
   const L = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name || '').replace(/^models\//, ''))
-    .filter(n => /^gemini-/.test(n) && /flash/.test(n) && !/image|tts|audio|live|embed|native|robot|computer/.test(n));
+    .filter(n => /^gemini-/.test(n) && /flash|pro/.test(n) && !/image|tts|audio|live|embed|native|robot|computer|deep|think/.test(n));
   const ver = n => { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? +m[1] : 0; }, sc = n => (/flash-lite/.test(n) ? 1000 : 0) + ver(n) * 10 - (/preview|exp/.test(n) ? 5 : 0) - (/latest/.test(n) ? 1 : 0);
-  const lite = L.filter(n => /flash-lite/.test(n)).sort((a, b) => sc(b) - sc(a)), full = L.filter(n => !/flash-lite/.test(n)).sort((a, b) => sc(b) - sc(a));
-  const out = [...lite.slice(0, 2), ...full.slice(0, 1)]; if (!out.length) throw gemErr('nomodel'); return out;
+  const lite = L.filter(n => /flash-lite/.test(n)).sort((a, b) => sc(b) - sc(a)), full = L.filter(n => /flash/.test(n) && !/flash-lite/.test(n)).sort((a, b) => sc(b) - sc(a)), pro = L.filter(n => /pro/.test(n) && !/flash/.test(n)).sort((a, b) => sc(b) - sc(a));
+  const out = [...lite.slice(0, 2), ...full.slice(0, 1), ...pro.slice(0, 1)]; /* 12.179.0 : un modèle Pro en dernier, choisi seulement pour le Bilan complet (o.pro) */ if (!out.length) throw gemErr('nomodel'); return out;
 }
 /* ===================== 12.121.0 : IA partagée de Runelift (sans clé personnelle) =====================
    Firebase AI Logic (Gemini Developer API, plan Spark) protégé par App Check (Fraud Defense, clé de site publique GEM_SH_SITE).
@@ -81,7 +81,7 @@ function gemShInit() {
 /* Outils web essayés : la page du lien (url_context) quand il y a un lien, puis la recherche Google */
 const gemWebSets = (o, rest) => [...(o.url ? [rest ? {url_context: {}} : {urlContext: {}}] : []), rest ? {google_search: {}} : {googleSearch: {}}];
 /* 12.162.0 : o.best = Flash complet avant Flash-Lite (regarder des images finement) ; si sa limite est atteinte, Lite prend la suite */
-const gemBest = (L, o) => o.best ? [...L.filter(m => !/lite/.test(m)), ...L.filter(m => /lite/.test(m))] : L;
+const gemBest = (L, o) => { if (!o.best && !o.pro) return L; const nl = L.filter(m => !/lite/.test(m)), li = L.filter(m => /lite/.test(m)); return o.pro ? [...nl.filter(m => /pro/.test(m)), ...nl.filter(m => !/pro/.test(m)), ...li] : [...nl, ...li]; }; /* 12.179.0 : pro = Bilan complet (clé perso seulement) */
 async function gemShared(prompt, o = {}) {
   if (gemShLeft() <= 0) throw gemErr(gemShSt().full ? 'shfull' : 'shq');
   if ((gemShSt().bz || 0) > Date.now()) throw gemErr('shbusy');
@@ -122,8 +122,8 @@ async function gemAsk(prompt, o = {}) {
 }
 async function gemOwn(prompt, o = {}) {
   const c = gemCfg(); if (!c.k) throw gemErr('nokey');
-  let models = c.m && c.mt > Date.now() - 7 * 864e5 ? c.m : null;
-  if (!models) { models = await gemModels(c.k); gemPut({...c, m: models, mt: Date.now()}); }
+  let models = c.m && c.mt > Date.now() - 7 * 864e5 && (c.pv || !o.pro) ? c.m : null; /* 12.179.0 : liste sans Pro (avant pv) relue seulement pour un Bilan complet */
+  if (!models) { models = await gemModels(c.k); gemPut({...c, m: models, mt: Date.now(), pv: 1}); }
   models = gemBest(models, o);
   const parts = [...(o.imgs || []).map(u => { const m = String(u).match(/^data:([^;]+);base64,(.+)$/); return m ? {inline_data: {mime_type: m[1], data: m[2]}} : null; }).filter(Boolean), ...(o.yt ? [{file_data: {file_uri: o.yt}}] : []), {text: prompt}];
   const contents = [...(o.hist || []).map(h => ({role: h.role, parts: [{text: h.text}]})), {role: 'user', parts}];
@@ -179,7 +179,7 @@ function gemSetup(after) {
 async function gemSaveKey(k0) {
   if (gemBusy) return; const k = String(k0 || ($('#gemk') || {}).value || '').trim().replace(/\s+/g, ''), st = $('#gemst'); if (k.length < 20) { toast(T('Colle ta clé au complet', 'Paste your whole key')); return; }
   if (st) st.textContent = T('Vérification…', 'Checking…'); gemBusy = true;
-  try { const m = await gemModels(k); gemPut({k, m, mt: Date.now()}); gemWait = 0; const cb = gemAfter; gemAfter = null; if ($('#gemset')) closeModal(); toast(T('IA activée : plus de limite', 'AI turned on: no more limit')); if (cb) cb(); else render(); }
+  try { const m = await gemModels(k); gemPut({k, m, mt: Date.now(), pv: 1}); gemWait = 0; const cb = gemAfter; gemAfter = null; if ($('#gemset')) closeModal(); toast(T('IA activée : plus de limite', 'AI turned on: no more limit')); if (cb) cb(); else render(); }
   catch (e) { if (st) st.textContent = gemMsg(e); }
   finally { gemBusy = false; }
 }
@@ -396,7 +396,7 @@ function coachSys() {
   const cut = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '\n…' : s; }; let me = '', hist = '', food = '', rout = '', st = '', sched = '', act = '';
   try { me = aiMe(); } catch (e) {} try { hist = historyPrompt() || ''; } catch (e) {} try { food = coachFoodP(); } catch (e) {} try { rout = S.routines.length ? aiPrompt(S.routines) : freshPrompt(); } catch (e) {} try { st = stAiPrompt(); } catch (e) {} try { act = coachActP(); } catch (e) {}
   try { sched = days().map((d, i) => `${d}: ${S.schedule[i] === 'rest' ? T('repos', 'rest') : schedR(i) ? schedR(i).name : '—'}`).join(', '); } catch (e) {}
-  return coachPerTxt() + T(`Tu es le coach intégré à Runelift, une appli de musculation, cardio, étirements et alimentation. Réponds en français, en phrases simples et courtes, 130 mots au plus hors blocs (jusqu’à 250 mots pour un bilan, une analyse ou une évaluation de programme). Pas de tableau. Des puces courtes si ça aide. Ne donne pas d'avis médical. Tu ne peux pas chercher sur le web : n'écris jamais d'adresse web, de lien de vidéo ou d'image de mémoire, ils seraient faux. Termine par UNE question courte qui propose la suite.
+  return coachPerTxt() + T(`Tu es le coach intégré à Runelift, une appli de musculation, cardio, étirements et alimentation. Réponds en français, en phrases simples et courtes, 130 mots au plus hors blocs (jusqu’à 250 mots pour un bilan, une analyse ou une évaluation de programme ; davantage si la demande le précise). Pas de tableau. Des puces courtes si ça aide. Ne donne pas d'avis médical. Tu ne peux pas chercher sur le web : n'écris jamais d'adresse web, de lien de vidéo ou d'image de mémoire, ils seraient faux. Termine par UNE question courte qui propose la suite.
 
 Exactitude (le plus important) : appuie chaque constat sur ses vraies données ci-dessous (nombre de séances, séries par muscle et par semaine, charges et reps, dates) et cite les chiffres. N’invente rien : si une donnée manque, dis-le. Ne suppose jamais une douleur, une blessure ou une zone fragile qui n’est pas dans « Douleurs », « Ce que tu sais de lui » ou ce qu’il vient de dire. Un exercice travaille les muscles qu’il travaille vraiment (ex. le soulevé de terre roumain = ischios et fessiers, c’est une charnière de hanche, pas un tirage du dos). Quand il demande ton avis (« c’est bien ? »), donne un vrai avis honnête : au moins un point fort et un point à améliorer, chiffrés ; ne te contente pas d’approuver.
 
@@ -431,7 +431,7 @@ Zones : cou, épaule, coude, poignet, haut du dos, bas du dos, hanche, genou, ch
 Outils : tu peux appeler « chercher_aliment » et « historique ». Pour un repas avec un produit de marque, un article de restaurant ou un aliment précis, cherche-le d'abord (en donnant le format : grand, classique…) : si un résultat correspond, calcule ses valeurs pour la quantité mangée et termine la ligne du REPAS par « | P » ; sinon estime et termine par « | E ». Un article de restaurant = UNE ligne au format exact, jamais découpé en ingrédients, avec la chaîne entre parenthèses (ex. « Poutine au poulet Buffalo épicé (Grand) (McDonald's) »). Pour une question sur une longue période ou un exercice précis, appelle « historique » au lieu de deviner.
 Repas en photo : si une portion est très incertaine et change beaucoup les calories (plus de 150 kcal d'écart), pose d'abord UNE question courte, sans bloc, et termine ta réponse par une ligne « CHOIX: réponse 1 | réponse 2 | réponse 3 » (2 à 4 réponses courtes). Sinon, écris directement le bloc.
 Quand tu proposes la suite, tu peux aussi finir par une ligne « CHOIX: … » avec 2 ou 3 réponses courtes que l'utilisateur pourrait toucher.`,
-    `You are the coach built into Runelift, an app for lifting, cardio, stretching and nutrition. Answer in English, in short simple sentences, 130 words at most outside blocks (up to 250 words for a review, an analysis or a program evaluation). No tables. Short bullets if helpful. Give no medical advice. You can’t search the web: never write a web address, video or picture link from memory, it would be wrong. End with ONE short question offering the next step.
+    `You are the coach built into Runelift, an app for lifting, cardio, stretching and nutrition. Answer in English, in short simple sentences, 130 words at most outside blocks (up to 250 words for a review, an analysis or a program evaluation; more if the request says so). No tables. Short bullets if helpful. Give no medical advice. You can’t search the web: never write a web address, video or picture link from memory, it would be wrong. End with ONE short question offering the next step.
 
 Accuracy (most important): base every observation on their real data below (number of workouts, sets per muscle per week, weights and reps, dates) and quote the numbers. Invent nothing: if data is missing, say so. Never assume pain, an injury or a fragile area that isn’t in “Pain”, “What you know about them” or what they just said. An exercise works the muscles it really works (e.g. the Romanian deadlift = hamstrings and glutes, a hip hinge, not a back pull). When they ask your opinion (“is it good?”), give a real, honest opinion: at least one strength and one thing to improve, with numbers; don’t just agree.
 
@@ -1015,7 +1015,15 @@ const COACH_Q = {
   stats: () => [T('Explique mes progrès', 'Explain my progress'), T("Regarde mes 90 derniers jours (outil historique : muscu, poids) et explique simplement mes progrès : ce qui monte, ce qui stagne et pourquoi, puis 2 conseils.", 'Look at my last 90 days (history tool: muscu, weight) and simply explain my progress: what goes up, what stalls and why, then 2 tips.')]};
 const coachQBtn = (k, id, cls = '') => { const q = COACH_Q[k] && COACH_Q[k](id); return q ? `<button class="btn sm ghost coachq ${cls}" data-act="coach-q" data-k="${k}"${id ? ` data-id="${esc(id)}"` : ''}>${coachAv(14)}<span>${esc(q[0])}</span></button>` : ''; };
 const COACH_TOPICS = () => [
-  {k: 'analyse', icn: 'chart', q: T('Fais le bilan de mes 30 derniers jours', 'Review my last 30 days'), s: T('Bilan des 30 derniers jours', 'Review of my last 30 days'), p: () => S.history.length ? T('Fais le bilan de mes 30 derniers jours d’entraînement : ce qui va bien, ce qui manque et quoi changer.', 'Review my last 30 days of training: what’s going well, what’s missing and what to change.') : '', no: T('Fais d’abord une séance : le coach a besoin de ton historique.', 'Do a workout first: the coach needs your history.')},
+  {k: 'analyse', icn: 'chart', big: 1, q: T('Fais le bilan complet de mes 30 derniers jours', 'Full review of my last 30 days'), s: T('Bilan complet (30 jours)', 'Full review (30 days)'), p: () => S.history.length ? T(`BILAN COMPLET des 30 derniers jours d’entraînement. Réponds avec ces titres exacts :
+1. Ce qui progresse : exercice par exercice, avec les vraies séries datées tirées des séances (ex. « 80×9, 10, 10 (26 oct.) → 95×10, 10, 10 (23 nov.) »).
+2. Ce qui stagne (et pourquoi) : mêmes preuves chiffrées, avec la cause la plus probable (ordre dans la séance, plage de reps, fatigue, régularité…).
+3. Trois changements concrets : précis et chiffrés (charge, séries, reps, exercice à ajouter ou à déplacer).
+Tiens compte des séries par muscle, de la régularité (séances par semaine, durée) et de mon objectif. Si un changement touche une routine, mets les routines modifiées au complet dans un bloc ROUTINE à la fin. Pour ce bilan, tu peux écrire jusqu’à 700 mots, sans phrase d’introduction de personnage.`, `FULL REVIEW of the last 30 days of training. Answer with these exact headings:
+1. What’s progressing: exercise by exercise, with the real dated sets from the workouts (e.g. “80×9, 10, 10 (Oct 26) → 95×10, 10, 10 (Nov 23)”).
+2. What’s stalling (and why): same numbered evidence, with the most likely cause (order in the workout, rep range, fatigue, consistency…).
+3. Three concrete changes: precise and with numbers (weight, sets, reps, exercise to add or move).
+Take into account sets per muscle, consistency (workouts per week, duration) and my goal. If a change affects a routine, put the full changed routines in a ROUTINE block at the end. For this review you may write up to 700 words, with no character intro sentence.`) : '', no: T('Fais d’abord une séance : le coach a besoin de ton historique.', 'Do a workout first: the coach needs your history.')},
   {k: 'improve', icn: 'wrench', q: T('Améliore mon programme actuel', 'Improve my current program'), s: T('Améliorer mon programme', 'Improve my program'), p: () => S.routines.length ? T('Améliore mon programme actuel. Explique les changements, puis donne les routines modifiées au complet.', 'Improve my current program. Explain the changes, then give the changed routines in full.') : '', no: T('Tu n’as pas encore de routine à améliorer.', 'You have no routine to improve yet.')},
   {k: 'fresh', icn: 'spark', q: T('Crée-moi un nouveau programme', 'Create a new program for me'), s: T('Nouveau programme', 'New program'), ask: T('Avec plaisir. Dis-moi trois choses : combien de jours par semaine, ton objectif (muscle, force, perte de gras…) et la durée d’une séance.', 'Gladly. Tell me three things: how many days a week, your goal (muscle, strength, fat loss…) and how long a session lasts.'), p: x => T('Crée-moi un nouveau programme de musculation à partir de zéro : ', 'Create a new lifting program from scratch for me: ') + x},
   {k: 'stretch', icn: 'leaf', q: T('Crée-moi une séance d’étirement', 'Create a stretching session for me'), s: T('Séance d’étirement', 'Stretching session'), ask: T('D’accord. Pour quelle zone du corps, et combien de minutes ?', 'OK. For which body area, and how many minutes?'), web: 1, p: x => T('Crée-moi une séance d’étirement, avec une vidéo et une image par exercice : ', 'Create a stretching session for me, with a video and a picture per exercise: ') + x},
@@ -1154,22 +1162,22 @@ async function coachRun() {
     /* 12.135.0 : la réponse s'écrit au fur et à mesure ; le coach peut appeler les outils de l'appli (aliments réels, historique) */
     const live = t => { if (coachS !== C) return; C.live = t; if (coachPer() && !matchMedia('(prefers-reduced-motion: reduce)').matches) { if (coachParse(t).prose) coachTwStart('live'); return; } const el = document.getElementById('cblive'); if (!el) return; const sp = coachParse(t); el.innerHTML = sp.prose ? coachFmt(sp.prose) : `<span class="muted">${T(`${coachNm()} écrit…`, `${coachNm()} is writing…`)}</span>`; const sc = $('#coachsc'); if (sc) sc.scrollTop = sc.scrollHeight; };
     const tool = n => { const el = document.getElementById('cblive'); if (el && coachS === C) el.innerHTML = `<span class="muted">${n.includes('chercher_aliment') ? T('Le coach cherche le vrai produit…', 'The coach is looking up the real product…') : T('Le coach regarde ton historique…', 'The coach is checking your history…')}</span>`; };
-    const t = yt ? await gemAsk(vidPrompt(vk) + '\n' + yt, {yt}) : await gemAsk(m.p || m.t, {hist, sys: coachSys(), imgs: m._imgs || [], web: !!m.web, best: 1, onText: live, onTool: tool, ...(m.web ? {} : {tools: COACH_TOOLS(), fns: cTool})});
+    const t = yt ? await gemAsk(vidPrompt(vk) + '\n' + yt, {yt}) : await gemAsk(m.p || m.t, {hist, sys: coachSys(), imgs: m._imgs || [], web: !!m.web, best: 1, ...(m.big ? {pro: 1} : {}), onText: live, onTool: tool, ...(m.web ? {} : {tools: COACH_TOOLS(), fns: cTool})});
     if (coachS !== C) return; C.msgs.push({r: 'a', t, ...(vk ? {vid: vk} : {})}); delete m._imgs;
     if (coachPer() && !matchMedia('(prefers-reduced-motion: reduce)').matches && coachParse(t, vk).prose) coachTwStart(C.msgs.length - 1); else CTW = null; }
   catch (e) { if (coachS !== C) return; C.err = e.code || 'net'; CTW = null; }
   C.busy = false; C.live = ''; coachKeep(); if (cur().v === 'coach') render();
 }
-function coachPush(t, p, o = {}) { const im = coachS.imgs.length; coachS.msgs.push({r: 'u', t: t || T('(photo)', '(photo)'), ...(p ? {p} : {}), ...(o.web ? {web: 1} : {}), ...(im ? {im, _imgs: coachS.imgs.slice()} : {})}); coachS.imgs = []; coachS.draft = ''; coachS.err = ''; coachRun(); }
+function coachPush(t, p, o = {}) { const im = coachS.imgs.length; coachS.msgs.push({r: 'u', t: t || T('(photo)', '(photo)'), ...(p ? {p} : {}), ...(o.web ? {web: 1} : {}), ...(o.big ? {big: 1} : {}), ...(im ? {im, _imgs: coachS.imgs.slice()} : {})}); coachS.imgs = []; coachS.draft = ''; coachS.err = ''; coachRun(); }
 const coachShow = () => { closeAll(); if (stack[0].v !== 'coach' || stack.length > 1) { setRoot('coach'); render(); } };
 /* Ouvre le coach sur une question précise : q = ce que l'utilisateur voit, p = ce qui part vraiment */
-function coachAsk(q, p) { if (!p) { toast(T('Rien à envoyer pour l’instant', 'Nothing to send yet')); return; } coachS = coachNew(); coachShow(); coachPush(q, p); }
+function coachAsk(q, p, o = {}) { if (!p) { toast(T('Rien à envoyer pour l’instant', 'Nothing to send yet')); return; } coachS = coachNew(); coachShow(); coachPush(q, p, o); }
 function coachTopic(k) {
   const t = COACH_TOPICS().find(x => x.k === k); if (!t) return;
   if (k === 'import') { aiGuide('transfer'); return; } /* 12.144.0 : l'appli trouve elle-même images et vidéos des étirements : le coach répond dans la discussion */
   if (k === 'form') { coachFormOpen(''); return; } /* 12.139.0 */
   if (t.ask) { coachS = {...coachNew(), msgs: [{r: 'u', t: t.q}, {r: 'a', t: t.ask, loc: 1}], pend: k}; coachShow(); render(); return; }
-  const p = t.p(); if (!p) { coachShow(); toast(t.no || ''); return; } coachAsk(t.q, p);
+  const p = t.p(); if (!p) { coachShow(); toast(t.no || ''); return; } coachAsk(t.q, p, t.big ? {big: 1} : {});
 }
 function coachSendTxt() {
   const C = coachS, x = (($('#coachtx') || {}).value || C.draft || '').trim(); if ((!x && !C.imgs.length) || C.busy) return;
