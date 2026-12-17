@@ -14,6 +14,9 @@ import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.NutritionRecord
+import androidx.health.connect.client.records.MealType
+import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
@@ -53,7 +56,8 @@ class RLHealthPlugin : Plugin() {
     private val pExR = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
     private val pDist = HealthPermission.getReadPermission(DistanceRecord::class)
     private val pAcalR = HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class)
-    private val perms = setOf(pWorkout, pKcal, pWeight, pHr, pHrW, pTcal, pSteps, pSleep, pRhr, pHrv, pExR, pDist, pAcalR)
+    private val pNut = HealthPermission.getWritePermission(NutritionRecord::class) // 12.169.0 : repas du journal alimentaire
+    private val perms = setOf(pWorkout, pKcal, pWeight, pHr, pHrW, pTcal, pSteps, pSleep, pRhr, pHrv, pExR, pDist, pAcalR, pNut)
 
     private fun sdk() = HealthConnectClient.getSdkStatus(context)
     private fun client() = HealthConnectClient.getOrCreate(context)
@@ -79,6 +83,7 @@ class RLHealthPlugin : Plugin() {
         if (pHrv in g) a.put("hrv")
         if (pExR in g) a.put("exr")
         if (pDist in g) a.put("dist")
+        if (pNut in g) a.put("nut")
         return a
     }
 
@@ -87,7 +92,7 @@ class RLHealthPlugin : Plugin() {
         val s = sdk()
         val r = JSObject()
         r.put("available", s == HealthConnectClient.SDK_AVAILABLE)
-        r.put("ver", 6) // 6 = + séances des autres applis (Samsung Health, Garmin…), distance et calories actives // 3 = + pouls et calories totales, 4 = + pas, 5 = + sommeil, pouls au repos, VFC
+        r.put("ver", 7) // 7 = + repas (alimentation) ; // 6 = + séances des autres applis (Samsung Health, Garmin…), distance et calories actives // 3 = + pouls et calories totales, 4 = + pas, 5 = + sommeil, pouls au repos, VFC
         r.put("reason", when (s) {
             HealthConnectClient.SDK_AVAILABLE -> "ok"
             HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> "update"
@@ -161,6 +166,42 @@ class RLHealthPlugin : Plugin() {
             if (recs.isEmpty()) { reject("no_permission"); return@safe }
             c.insertRecords(recs)
             resolve(JSObject().put("ok", true).put("count", recs.size))
+        }
+    }
+
+    /* 12.169.0 : repas du journal alimentaire → Health Connect. Un enregistrement par repas et par jour (clientRecordId « rl-n-<jour>-<repas> »,
+       version = horodatage : un repas changé remplace l'ancien). del = repas vidés à effacer. */
+    @PluginMethod
+    fun saveNutrition(call: PluginCall) {
+        if (sdk() != HealthConnectClient.SDK_AVAILABLE) { call.reject("unavailable"); return }
+        val meals = call.getArray("meals") ?: com.getcapacitor.JSArray()
+        val del = call.getArray("del") ?: com.getcapacitor.JSArray()
+        val ver = call.getLong("v") ?: System.currentTimeMillis()
+        call.safe {
+            val c = client()
+            if (pNut !in c.permissionController.getGrantedPermissions()) { reject("no_permission"); return@safe }
+            val rules = ZoneId.systemDefault().rules
+            val recs = mutableListOf<Record>()
+            for (i in 0 until meals.length()) {
+                try {
+                    val m = meals.getJSONObject(i)
+                    val start = Instant.parse(m.getString("start")); var end = Instant.parse(m.getString("end"))
+                    if (!end.isAfter(start)) end = start.plusSeconds(60)
+                    fun g(k: String): Double? = if (m.has(k) && !m.isNull(k)) m.getDouble(k).takeIf { it >= 0 } else null
+                    recs.add(NutritionRecord(
+                        startTime = start, startZoneOffset = rules.getOffset(start), endTime = end, endZoneOffset = rules.getOffset(end),
+                        energy = g("kcal")?.let { Energy.kilocalories(it) },
+                        protein = g("p")?.let { Mass.grams(it) }, totalCarbohydrate = g("c")?.let { Mass.grams(it) }, totalFat = g("f")?.let { Mass.grams(it) },
+                        dietaryFiber = g("fi")?.let { Mass.grams(it) }, sugar = g("su")?.let { Mass.grams(it) }, sodium = g("na")?.let { Mass.grams(it / 1000.0) },
+                        name = m.optString("name").take(100).ifEmpty { null },
+                        mealType = when (m.optInt("mt", 0)) { 1 -> MealType.MEAL_TYPE_BREAKFAST; 2 -> MealType.MEAL_TYPE_LUNCH; 3 -> MealType.MEAL_TYPE_DINNER; 4 -> MealType.MEAL_TYPE_SNACK; else -> MealType.MEAL_TYPE_UNKNOWN },
+                        metadata = Metadata.manualEntry(clientRecordId = "rl-n-" + m.getString("key"), clientRecordVersion = ver)))
+                } catch (x: Exception) {}
+            }
+            val ids = mutableListOf<String>(); for (i in 0 until del.length()) { try { ids.add("rl-n-" + del.getString(i)) } catch (x: Exception) {} }
+            if (ids.isNotEmpty()) try { c.deleteRecords(NutritionRecord::class, emptyList(), ids) } catch (x: Exception) {}
+            if (recs.isNotEmpty()) c.insertRecords(recs)
+            resolve(JSObject().put("ok", true).put("count", recs.size).put("del", ids.size))
         }
     }
 
