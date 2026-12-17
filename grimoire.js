@@ -30,11 +30,11 @@ const Grimoire = (() => {
   /* ---------- Pages ---------- */
   function pageAttr() {
     return withPreview(A => {
-      const left = attrPts() - attrSpent() - atDT(), auto = A.pm === 'auto';
+      const left = attrPts() - attrSpent(), auto = A.pm === 'auto';
       const nodes = ATTR_K.map(k => { const v = attrV(k), x = M.attr.x[k], c = TR_C[k];
         const st = !A.cls ? 'locked' : (!auto && left > 0) ? 'open' : 'on';
         return `<i class="grnotch${v >= 20 ? ' lit' : ''}" style="left:${x}%;top:${M.attr.n20}%;--c:${c}"></i><i class="grnotch${v >= 40 ? ' lit' : ''}" style="left:${x}%;top:${M.attr.n40}%;--c:${c}"></i>`
-          + node(x, M.attr.tip, 13, st, 'a:' + k, T(ATTR[k][0], ATTR[k][1]), `<b class="grv" style="--c:${c}">${v}${atD[k] ? `<small>+${atD[k]}</small>` : ''}</b>`); }).join('');
+          + node(x, M.attr.tip, 13, st, 'a:' + k, T(ATTR[k][0], ATTR[k][1]), `<b class="grv${atD[k] ? ' pend' : ''}" style="--c:${c}">${v}</b>`); }).join('');
       return nodes;
     });
   }
@@ -78,17 +78,39 @@ const Grimoire = (() => {
   const header = () => ''; /* 12.49.0 : plus de bouton vers la vue en liste */
   const title = () => `${T('Grimoire', 'Grimoire')} · ${T(...NAME[curPg()])}`;
 
+  /* 12.192.0 : ce que donne un attribut, en vrais chiffres, avant → après les points en attente. Appelé dans withPreview ; mêmes calculs que le Donjon. */
+  const AW = {f: ['armes lourdes, épée et bouclier', 'heavy weapons, sword and shield'], e: ['lance, épée et bouclier', 'spear, sword and shield'], d: ['dagues, arc et lance', 'daggers, bow and spear'], s: ['bâton', 'staff']};
+  function fxVals(a) {
+    const V = RuneliftV2, e = eqCur(), wt = e && e.item ? e.item.t : '', ld = Gear.load();
+    return {dodge: attrB.dodge() * 100, fam: attrB.fam() * 100, hp: attrB.hp() * 100, nrg: attrB.nrg(), cap: ld.cap, w: ld.w, tier: Gear.loadName(ld), arm: ArenaEngine.weaponMul(RogueUI._sheet()) * 100, mine: (V.WSCALE[wt] || []).includes(a), name: e ? e.name : ''};
+  }
+  function fxAt(a, d) { const A = attrSt(), p = +A.p[a] || 0; A.p[a] = p + d; RC = {}; try { return fxVals(a); } finally { A.p[a] = p; RC = {}; } }
+  function fxLines(a) {
+    const d = atD[a] || 0, n = fxAt(a, 0), o = d ? fxAt(a, -d) : n, pc = (v, s) => (v > 0 ? s : '') + dec1(v) + (isEN() ? '%' : ' %'), L = [];
+    const add = (name, b, c, sub) => L.push([name, b, c, sub || '']);
+    if (a === 'd') add(T('Dégâts que tu reçois', 'Damage you take'), pc(o.dodge, '−'), pc(n.dodge, '−'), T('Au Donjon et au raid', 'In the Dungeon and the raid'));
+    if (a === 's') add(T('Force de ton familier', 'Your familiar’s strength'), pc(o.fam, '+'), pc(n.fam, '+'), T('Ses dés et ses points de vie', 'Its dice and health'));
+    if (a === 'e') add(T('Ta vie', 'Your health'), pc(o.hp, '+'), pc(n.hp, '+'), T('Au Donjon et au raid', 'In the Dungeon and the raid'));
+    if (a === 'e' || a === 'f') add(T('Poids que tu peux porter', 'Weight you can carry'), String(o.cap), String(n.cap), T(`Ton équipement pèse ${n.w} : ${n.tier}`, `Your gear weighs ${n.w}: ${n.tier}`));
+    if (n.mine) { let k = 0; for (let i = 1; i <= 30 && !k; i++) if (fxAt(a, i).arm > n.arm + .01) k = i;
+      add(T('Dégâts de ton arme', 'Your weapon’s damage'), pc(o.arm, '+'), pc(n.arm, '+'), n.name + (k > 1 ? T(` · monte encore dans ${k} points`, ` · goes up again in ${k} points`) : k ? T(' · monte au prochain point', ' · goes up with the next point') : T(' · au maximum', ' · at the maximum'))); }
+    else add(T('Dégâts de ton arme', 'Your weapon’s damage'), '', T('Aucun effet', 'No effect'), T(`Cet attribut aide seulement : ${AW[a][0]}`, `This attribute only helps: ${AW[a][1]}`));
+    if (a === 'e') add(T('Énergie de raid en réserve', 'Stored raid energy'), '+' + o.nrg, '+' + n.nrg, n.nrg >= 2 ? T('Au maximum', 'At the maximum') : n.nrg ? T('+2 à 40 points', '+2 at 40 points') : T('+1 à 20 points, +2 à 40 points', '+1 at 20 points, +2 at 40 points'));
+    return L;
+  }
+  const fxHtml = a => `<div class="grfx">${fxLines(a).map(([n, b, c, sub]) => `<div class="${!b ? 'off' : b !== c ? 'up' : ''}"><span>${esc(n)}<small>${esc(sub)}</small></span><b>${b && b !== c ? `<i>${esc(b)}</i> → ` : ''}${esc(c)}</b></div>`).join('')}</div>`;
+
   /* ---------- Tiroir d'un nœud ---------- */
   function drawerHtml(k) {
     const [t, a, b] = k.split(':'), cl = clsCur(), lv = attrLvl();
     const top = (name, sub) => `<div class="grdh"><div><h2>${esc(name)}</h2>${sub ? `<small>${sub}</small>` : ''}</div><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>`;
     if (t === 'a') return withPreview(A => {
-      const v = attrV(a), at = ATTR[a], left = attrPts() - attrSpent() - atDT(), cap = v >= 40 ? T('Palier 40 : les bonus suivants comptent pour un quart.', 'Tier 40: further bonuses count for a quarter.') : v >= 20 ? T('Palier 20 : les bonus suivants comptent pour moitié.', 'Tier 20: further bonuses count for half.') : T('Paliers à 20 et 40 points.', 'Tiers at 20 and 40 points.');
+      const v = attrV(a), at = ATTR[a], left = attrPts() - attrSpent(), /* 12.192.0 : l'aperçu contient déjà les points en attente */ cap = v >= 40 ? T('Palier 40 atteint : chaque point de plus donne 4 fois moins.', 'Tier 40 reached: each extra point gives 4 times less.') : v >= 20 ? T('Palier 20 atteint : chaque point donne moitié moins. À 40 points, encore moitié moins.', 'Tier 20 reached: each point gives half as much. At 40 points, half again.') : T('Prochain palier : 20 points. Après, chaque point donne moitié moins.', 'Next tier: 20 points. After that, each point gives half as much.');
       const ctl = !A.pm ? `<p class="small">${T('Comment veux-tu placer tes points ?', 'How do you want to place your points?')}</p><div class="row" style="gap:8px"><button class="btn sm primary" style="flex:1" data-act="at-pm" data-v="man">${T('Moi-même', 'Myself')}</button><button class="btn sm" style="flex:1" data-act="at-pm" data-v="auto">${T('Automatique', 'Automatic')}</button></div>`
         : A.pm === 'auto' ? `<p class="small">${T('Tes points se placent tout seuls selon ta classe.', 'Your points are placed for you based on your class.')}</p><button class="btn sm block" data-act="at-man">${T('Je les place moi-même', 'I’ll place them myself')}</button>`
-        : `<div class="grctl"><button class="btn" data-act="at-d" data-k="${a}" ${atD[a] > 0 ? '' : 'disabled'} aria-label="${T('Retirer un point', 'Remove a point')}">${ic('minus', 18)}</button><b>${v}${atD[a] ? ` <small>(+${atD[a]})</small>` : ''}</b><button class="btn" data-act="at-u" data-k="${a}" ${left > 0 ? '' : 'disabled'} aria-label="${T('Ajouter un point', 'Add a point')}">${ic('plus', 18)}</button></div>
+        : `<div class="grctl"><button class="btn" data-act="at-d" data-k="${a}" ${atD[a] > 0 ? '' : 'disabled'} aria-label="${T('Retirer un point', 'Remove a point')}">${ic('minus', 18)}</button><b>${atD[a] ? `<i>${v - atD[a]}</i> → ${v}` : v}</b><button class="btn" data-act="at-u" data-k="${a}" ${left > 0 ? '' : 'disabled'} aria-label="${T('Ajouter un point', 'Add a point')}">${ic('plus', 18)}</button></div>
           <p class="small muted" style="text-align:center;margin:4px 0 0">${T(`Points à placer : ${Math.max(0, left)}`, `Points to place: ${Math.max(0, left)}`)}</p>${atDT() ? `<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1" data-act="grm-cancel">${T('Annuler', 'Cancel')}</button><button class="btn sm primary" style="flex:1" data-act="at-ok">${T('Graver', 'Engrave')} (+${atDT()})</button></div>` : ''}`;
-      return top(T(at[0], at[1]), esc(cap)) + `<p>${esc(T(at[3], at[4]))}</p>${ctl}${attrSpent() && A.pm !== 'auto' && !atDT() ? `<button class="btn sm ghost block" style="margin-top:10px" data-act="tree-reset">${esc(treeResetTxt(A))}</button>` : ''}`;
+      return top(T(at[0], at[1]), '') + `${ctl}${fxHtml(a)}<p class="small muted grcap">${esc(cap)}</p>${attrSpent() && A.pm !== 'auto' && !atDT() ? `<button class="btn sm ghost block" style="margin-top:10px" data-act="tree-reset">${esc(treeResetTxt(A))}</button>` : ''}`;
     });
     if (t === 'c') { const i = +a, j = +b, o = ctOpts(cl, i)[j], P = ctPick(cl), on = lv >= CT_LV[i]; if (!o) return '';
       return top(T(o[0], o[1]), T(`Talent du niveau ${CT_LV[i]}`, `Level ${CT_LV[i]} talent`)) + `<p>${esc(T(o[2], o[3]))}</p>`
@@ -231,7 +253,8 @@ html:has(.grw) body,#app:has(.grw){padding-bottom:0!important;margin-bottom:0!im
 .grsheet{background:linear-gradient(180deg,#2a2118,#17120d)!important;border-top:1px solid #c9a86a55;color:#f1e2c2}
 .grsheet .grdh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.grsheet h2{margin:0;font-family:Georgia,'Times New Roman',serif;color:#f1e2c2}.grsheet .grdh small{color:#c9b28a}
 .grsheet p{color:#e6d6b8}
-.grctl{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px}.grctl b{font:700 28px Georgia,serif;min-width:70px;text-align:center}.grctl small{font-size:14px;color:#ffe08a}
+.grctl{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px}.grctl b{font:700 28px Georgia,serif;min-width:70px;text-align:center}.grctl i{font-style:normal;opacity:.55}.grv.pend{color:#ffe08a!important}
+.grfx{margin-top:12px;border:1px solid #c9a86a40;border-radius:12px;overflow:hidden}.grfx>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px}.grfx>div+div{border-top:1px solid #c9a86a26}.grfx span{min-width:0;color:#f1e2c2;font-size:15px;line-height:1.3}.grfx small{display:block;color:#c9b28a;font-size:12.5px}.grfx b{flex:none;max-width:48%;text-align:right;font-size:16px;color:#f1e2c2;white-space:nowrap}.grfx b i{font-style:normal;font-weight:500;opacity:.6}.grfx .up b{color:#9be28a}.grfx .off b{color:#c9b28a;font-weight:500;font-size:14px}.grsheet .grcap{margin:10px 0 0}
 @keyframes grBreath{0%,100%{filter:drop-shadow(0 0 3px #f5c86a) drop-shadow(0 2px 3px #0007)}50%{filter:drop-shadow(0 0 9px #f5c86a) drop-shadow(0 2px 3px #0007)}}
 @media (prefers-reduced-motion:reduce){.grn.open img{animation:none}.grrib{transition:none}}`;
     document.head.appendChild(st);
