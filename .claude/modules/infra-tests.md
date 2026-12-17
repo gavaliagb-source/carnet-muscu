@@ -54,3 +54,4 @@
 
 
 - `tests/playstore-browser.js` (12.171.0) : Signaler du Coach (courriel sans compte), règles de la communauté (refus, acceptation, moins de 16 ans), signalement depuis le chat de guilde, avertissement santé une fois (`window.hlthTest`).
+- Fiche Play Store : `scripts/store-shots.js <url> <dossier> fr|en` (données d'exemple, captures 1080 × 1920) puis `scripts/store-compose.js <captures> <sortie>` (titres, image de présentation 1024 × 500).
