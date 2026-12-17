@@ -1345,6 +1345,7 @@ function fdAct(a, b) {
     case 'fd-mg-ok': { const g = {}; let tot = 0; document.querySelectorAll('[data-fdmg]').forEach(i => { const v = Math.max(0, Math.round(parseFloat(i.value.replace(',', '.')) || 0)); g[i.dataset.fdmg] = v; tot += v; }); if (tot !== 100) { toast(T(`Le total fait ${tot} %, il doit faire 100`, `The total is ${tot}%, it must be 100`)); break; } S.settings.fdMg = g; save(); closeModal(); render(); break; }
     case 'fd-nut': fdNutOpen(D.d, D.m == null ? -1 : +D.m); break;
     case 'fd-sug': fdSugOpen(D.d); break;
+    case 'fd-sg-m': case 'fd-sg-f': case 'fd-sg-xo': case 'fd-sg-x': case 'fd-sg-more': case 'fd-sg-add': fdSugAct(a, D); break;
     case 'fd-ai': { const c = cur(), inAdd = modals.some(x => x.querySelector('#fdadd')), d = inAdd ? fdCtx.d : D.d || ((c.v === 'food' || c.v === 'foodm') && c.d) || fdToday(), m = inAdd ? fdCtx.m : c.v === 'foodm' ? +c.m || 0 : fdMealNow(); closeAll(); fdAiOpen(D.k || 'meal', d, m); break; }
     case 'fd-ai-k': fdAI.k = D.k; fdAiDraw(); break;
     case 'fd-ai-copy': copy(fdAiPrompt()); break;

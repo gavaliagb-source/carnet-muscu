@@ -694,7 +694,7 @@ function vFood() {
       ${L.length ? `<div class="fjls">${L.map(row).join('')}</div>` : ''}
       ${hy ? `<button class="fjhy" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 14)} ${T('Comme hier', 'Same as yesterday')} · ${Math.round(fdSum(y.filter(e => e.m === m)).k)} kcal</button>` : ''}</div>`; }).join('')}
     ${sel ? '<div style="height:72px"></div>' : `${!list.length && y.length ? `<button class="btn block" data-act="fd-copy" data-d="${d}" data-m="-1">${ic('copy', 16)} ${T('Recopier toute la journée d’hier', 'Copy all of yesterday')}</button>` : ''}
-    ${fdO('sug') && n && d >= fdToday() && n.kcal - t.k >= 100 ? `<button class="card fjsug" data-act="fd-sug" data-d="${d}">${fdTl('bulb', '#facc15')}<span class="fjn"><b>${T('Quoi manger ensuite ?', 'What to eat next?')}</b><span class="small muted">${T(`Des idées pour tes ${Math.round(n.kcal - t.k)} kcal restantes`, `Ideas for your ${Math.round(n.kcal - t.k)} kcal left`)}</span></span>${ic('chevr', 18)}</button>` : ''}
+    ${fdO('sug') && n && d >= fdToday() && n.kcal - t.k >= 100 ? `<button class="card fjsug" data-act="fd-sug" data-d="${d}">${fdTl('bulb', '#facc15')}<span class="fjn"><b>${T('Quoi manger ensuite ?', 'What to eat next?')}</b><span class="small muted">${T(`Des repas complets pour tes ${Math.round(n.kcal - t.k)} kcal restantes`, `Complete meals for your ${Math.round(n.kcal - t.k)} kcal left`)}</span></span>${ic('chevr', 18)}</button>` : ''}
     ${fdWater(d, n)}
     ${wkHas || list.length ? `<h3 class="fjh">${T('Ton bilan', 'Your summary')}</h3>` : ''}
     ${!wkHas && !list.length ? '' : fdWeek(d, fdTarget())}
@@ -1242,7 +1242,7 @@ const fdO = k => { const o = S.settings.fdOpt || {}; return k in o ? !!o[k] : !!
 const FD_OPT_TXT = () => [
   ['streak', T('Série de jours notés', 'Logging streak'), T('Compteur de jours de suite, avec de l’Or à 7, 30 et 100 jours', 'Days-in-a-row counter, with Gold at 7, 30 and 100 days')],
   ['ins', T('Constats', 'Insights'), T('Ce que tes journées montrent (fin de semaine, protéines, repas)', 'What your days show (weekends, protein, meals)')],
-  ['sug', T('Quoi manger pour finir la journée', 'What to eat to finish the day'), T('Tes aliments et repas qui comblent ce qui reste', 'Your foods and meals that fill what’s left')],
+  ['sug', T('Quoi manger pour finir la journée', 'What to eat to finish the day'), T('Des repas complets selon ce qui te reste, l’heure et tes goûts', 'Complete meals based on what’s left, the time and your tastes')],
   ['micro', T('Vitamines et minéraux', 'Vitamins and minerals'), T('Gras saturés, cholestérol, potassium, calcium, fer, vitamines, quand le produit les donne', 'Saturated fat, cholesterol, potassium, calcium, iron, vitamins, when the product gives them')],
   ['score', T('Nutri-Score et transformation', 'Nutri-Score and processing'), T('Note A à E et niveau NOVA des produits', 'A to E grade and NOVA level of products')],
   ['src', T('D’où ça vient', 'Where it comes from'), T('Les aliments qui apportent le plus de calories, protéines, sucres, sodium', 'The foods that bring the most calories, protein, sugars, sodium')],
@@ -1328,18 +1328,169 @@ function fdInsights() {
   const fib = S0.filter(x => x.s.fin >= fdDay(x.d).length * .6).map(x => x.s.fi); if (fib.length >= 5 && avg(fib) < fdDV('fi', n) * .6) out.push(T(`Tes fibres sont basses : ${Math.round(avg(fib))} g par jour en moyenne.`, `Your fiber is low: ${Math.round(avg(fib))} g a day on average.`));
   return out.slice(0, 4);
 }
-/* ---------- Quoi manger pour finir la journée ---------- */
+/* ---------- Quoi manger ensuite (12.175.0) : des repas complets, comme les grandes applis ----------
+   FD_IDEA = [français, anglais, repas possibles (0 déjeuner, 1 dîner, 2 souper, 3 collation), étiquettes (q = 10 minutes ou moins, s = sucré), 'clé FD_GEN:portions' ; « * » = portion ajustable (x1,5 ou x2 selon ce qui reste)].
+   Tout est calculé ici, sans IA ni réseau. Exclusions gardées dans S.settings.fdEx. */
+const FD_IDEA = [
+  ['Yogourt grec, banane et amandes', 'Greek yogurt, banana and almonds', '03', 'qs', 'yogourt-grec:1*,banane:1,amandes:1'],
+  ['Gruau aux bleuets et beurre d’arachide', 'Oatmeal with blueberries and peanut butter', '0', 'qs', 'gruau:1*,bleuets:0.5,beurre-arachide:0.5'],
+  ['Œufs et toasts de blé entier', 'Eggs and whole wheat toast', '0', 'q', 'oeuf:2,pain-ble:2,fraises:1'],
+  ['Omelette jambon-fromage', 'Ham and cheese omelet', '012', 'q', 'oeuf:3,jambon:2,cheddar:1,epinards:1'],
+  ['Omelette aux légumes', 'Veggie omelet', '012', 'q', 'oeuf:3,poivron:0.5,champignons:1,mozzarella:1'],
+  ['Bagel au beurre d’arachide et banane', 'Peanut butter banana bagel', '0', 'qs', 'bagel:1,beurre-arachide:0.5,banane:1'],
+  ['Gruau protéiné aux fraises', 'Protein oatmeal with strawberries', '0', 'qs', 'avoine:1*,whey:1,lait2:1,fraises:1'],
+  ['Smoothie banane et protéines', 'Banana protein smoothie', '03', 'qs', 'whey:1,lait2:1,banane:1'],
+  ['Smoothie aux petits fruits et yogourt', 'Berry yogurt smoothie', '03', 'qs', 'yogourt-grec:1,bleuets:1,fraises:0.5,lait2:0.5'],
+  ['Yogourt, granola et petits fruits', 'Yogurt, granola and berries', '03', 'qs', 'yogourt-grec:1*,granola:0.5,bleuets:0.5'],
+  ['Toast à l’avocat et œuf', 'Avocado toast with egg', '01', 'q', 'pain-ble:2,avocat:0.5,oeuf:2'],
+  ['Toast au beurre d’arachide et pomme', 'Peanut butter toast and apple', '03', 'qs', 'pain-ble:1,beurre-arachide:0.5,pomme:1'],
+  ['Céréales, lait et banane', 'Cereal, milk and banana', '0', 'qs', 'cereales:1*,lait2:1,banane:1'],
+  ['Poulet, riz et brocoli', 'Chicken, rice and broccoli', '12', '', 'poulet:1*,riz-blanc:1*,brocoli:1'],
+  ['Poulet, patate douce et haricots verts', 'Chicken, sweet potato and green beans', '12', '', 'poulet:1*,patate-douce:1*,haricots-verts:1'],
+  ['Wrap au poulet', 'Chicken wrap', '12', 'q', 'tortilla:1,poulet:1,laitue:0.5,tomate:0.5,mayonnaise:0.5'],
+  ['Pâtes au poulet et tomates', 'Chicken and tomato pasta', '12', '', 'pates:1.5*,poulet:1,tomate:1,mozzarella:1'],
+  ['Salade de poulet et avocat', 'Chicken avocado salad', '12', 'q', 'poulet:1*,laitue:2,avocat:0.5,tomate:1,huile:0.5'],
+  ['Sauté de poulet aux légumes', 'Chicken veggie stir-fry', '12', '', 'poulet:1*,riz-brun:0.5*,poivron:1,brocoli:1,huile:0.5'],
+  ['Cuisse de poulet, pomme de terre et carottes', 'Chicken thigh, potato and carrots', '2', '', 'poulet-cuisse:1*,patate:1,carotte:2'],
+  ['Spaghetti à la viande', 'Spaghetti with meat', '12', '', 'pates:1.5*,boeuf-maigre:1,tomate:1,champignons:1'],
+  ['Bol burrito au bœuf', 'Beef burrito bowl', '12', '', 'boeuf-maigre:1*,riz-blanc:0.5*,haricots-noirs:0.5,mais:0.5,tomate:0.5'],
+  ['Tacos au bœuf maison', 'Homemade beef tacos', '2', '', 'tortilla:2,boeuf-maigre:1,laitue:0.5,tomate:0.5,cheddar:0.5'],
+  ['Steak, pomme de terre et légumes', 'Steak, potato and veggies', '2', '', 'steak:1,patate:1,haricots-verts:1'],
+  ['Côtelette de porc, patates et pois', 'Pork chop, potato and peas', '2', '', 'porc:1,patate:1,pois:0.5'],
+  ['Dinde hachée, riz et poivron', 'Ground turkey, rice and bell pepper', '12', '', 'dinde:1*,riz-brun:0.5*,poivron:1'],
+  ['Chili à la dinde', 'Turkey chili', '12', '', 'dinde:1*,haricots-noirs:0.5*,tomate:1,poivron:0.5,mais:0.5'],
+  ['Saumon, riz et brocoli', 'Salmon, rice and broccoli', '12', '', 'saumon:1,riz-brun:0.5*,brocoli:1'],
+  ['Saumon et salade de quinoa', 'Salmon and quinoa salad', '12', '', 'saumon:1,quinoa:0.5*,concombre:1,epinards:1'],
+  ['Poisson blanc, patate et légumes', 'White fish, potato and veggies', '12', '', 'tilapia:1*,patate:1,haricots-verts:1'],
+  ['Crevettes, riz et légumes', 'Shrimp, rice and veggies', '12', 'q', 'crevettes:1*,riz-blanc:1*,poivron:1'],
+  ['Sandwich au thon', 'Tuna sandwich', '1', 'q', 'pain-ble:2,thon:1,mayonnaise:0.5,laitue:0.5'],
+  ['Salade de thon et pois chiches', 'Tuna chickpea salad', '12', 'q', 'thon:1,pois-chiches:0.5*,concombre:1,tomate:1,huile:0.5'],
+  ['Sandwich jambon-fromage', 'Ham and cheese sandwich', '1', 'q', 'pain-ble:2,jambon:3,cheddar:1,laitue:0.5'],
+  ['Grilled cheese et soupe aux légumes', 'Grilled cheese and vegetable soup', '12', 'q', 'pain-ble:2,cheddar:1.5,beurre:0.5,soupe:1'],
+  ['Riz sauté aux œufs', 'Egg fried rice', '12', 'q', 'riz-blanc:1*,oeuf:2,pois:0.5,carotte:0.5,huile:0.5'],
+  ['Tofu sauté, riz et brocoli', 'Tofu stir-fry with rice and broccoli', '12', '', 'tofu:1.5*,riz-brun:0.5*,brocoli:1,huile:0.5'],
+  ['Lentilles, riz et épinards', 'Lentils, rice and spinach', '12', '', 'lentilles:1*,riz-blanc:0.5*,epinards:2,huile:0.5'],
+  ['Salade de quinoa et pois chiches', 'Quinoa chickpea salad', '12', '', 'quinoa:1*,pois-chiches:0.5*,concombre:1,tomate:1,huile:0.5'],
+  ['Bol haricots noirs, riz et avocat', 'Black bean, rice and avocado bowl', '12', '', 'haricots-noirs:1*,riz-brun:0.5*,avocat:0.5,mais:0.5,tomate:0.5'],
+  ['Pomme de terre au four et cottage', 'Baked potato with cottage cheese', '12', '', 'patate:1.5*,cottage:1.5,brocoli:1'],
+  ['Soupe aux légumes et sandwich à la dinde', 'Vegetable soup and turkey sandwich', '1', 'q', 'soupe:1,pain-ble:2,dinde:1,laitue:0.5'],
+  ['Cottage et ananas', 'Cottage cheese and pineapple', '3', 'qs', 'cottage:1.5*,ananas:0.5'],
+  ['Yogourt grec et fraises', 'Greek yogurt and strawberries', '3', 'qs', 'yogourt-grec:1*,fraises:0.5'],
+  ['Yogourt grec, miel et noix', 'Greek yogurt, honey and walnuts', '3', 'qs', 'yogourt-grec:1,miel:0.5,noix:0.5'],
+  ['Pomme et beurre d’arachide', 'Apple and peanut butter', '3', 'qs', 'pomme:1,beurre-arachide:0.5*'],
+  ['Pomme et cheddar', 'Apple and cheddar', '3', 'q', 'pomme:1,cheddar:1*'],
+  ['Œufs durs et carottes', 'Hard-boiled eggs and carrots', '3', 'q', 'oeuf:2,carotte:1'],
+  ['Houmous, carottes et concombre', 'Hummus, carrots and cucumber', '3', 'q', 'hummus:1.5*,carotte:1,concombre:1'],
+  ['Houmous et tortilla', 'Hummus and tortilla', '3', 'q', 'hummus:1.5*,tortilla:1'],
+  ['Shake protéiné au lait', 'Protein shake with milk', '3', 'q', 'whey:1,lait2:1'],
+  ['Barre protéinée et fruit', 'Protein bar and fruit', '3', 'qs', 'barre-prot:1,orange:1'],
+  ['Maïs soufflé nature', 'Plain popcorn', '3', 'q', 'popcorn:1*'],
+  ['Bleuets et amandes', 'Blueberries and almonds', '3', 'qs', 'bleuets:1,amandes:1'],
+  ['Chocolat noir et fraises', 'Dark chocolate and strawberries', '3', 'qs', 'chocolat-noir:1,fraises:1'],
+  ['Thon sur concombre', 'Tuna on cucumber', '3', 'q', 'thon:1,concombre:1'],
+  ['Roulés jambon-fromage', 'Ham and cheese roll-ups', '3', 'q', 'jambon:3,mozzarella:1'],
+  ['Toast au cottage et tomate', 'Cottage cheese and tomato toast', '3', 'q', 'pain-ble:1,cottage:1,tomate:0.5'],
+  ['Kiwis et yogourt', 'Kiwis and yogurt', '3', 'qs', 'kiwi:2,yogourt-grec:0.5'],
+  ['Cubes de tofu grillés', 'Crispy tofu bites', '3', 'q', 'tofu:1']
+];
+/* Exclusions : [clé, français, anglais, clés FD_GEN, icônes de « Mes aliments »] */
+const FD_EXC = [
+  ['viande', 'Viande', 'Meat', 'poulet poulet-cuisse dinde boeuf-hache boeuf-maigre steak porc bacon jambon saucisse', 'drumstick ham beef'],
+  ['porc', 'Porc', 'Pork', 'porc bacon jambon saucisse', 'ham'],
+  ['poisson', 'Poisson et fruits de mer', 'Fish and seafood', 'saumon thon tilapia crevettes sushi', 'fish'],
+  ['lait', 'Produits laitiers', 'Dairy', 'lait2 lait-ecreme lait-entier yogourt-grec yogourt cottage cheddar mozzarella beurre whey barre-prot creme-cafe chocolat-noir', 'milk pizza icecreamcone'],
+  ['oeuf', 'Œufs', 'Eggs', 'oeuf blanc-oeuf mayonnaise', 'eggfried cakeslice'],
+  ['noix', 'Noix et arachides', 'Nuts and peanuts', 'amandes noix arachides beurre-arachide granola barre-prot chocolat-noir', 'nut'],
+  ['gluten', 'Gluten', 'Gluten', 'pates pain-blanc pain-ble bagel tortilla avoine gruau cereales granola barre-prot soupe', 'croissant pizza sandwich cookie cakeslice']];
+const FD_TREAT = /poutine|burger|hot.?dog|\bfrites?\b|fries|chips|croustille|pizza|nugget|croquette|beigne|donut|doughnut|gateau|\bcake|brownie|biscuit|cookie|bonbon|candy|chocolat|creme glacee|ice cream|mcflurry|milkshake|liqueur|cola\b|coke|pepsi|soda|poulet frit|fried chicken|onion ring|rondelle/;
+let fdSg = null;
+const fdExc = () => Array.isArray(S.settings.fdEx) ? S.settings.fdEx : [];
+/* Ce qui est visé pour ce repas : jamais plus que ce qui reste */
+function fdSugTgt(m, n, R, h) {
+  const g = fdMealGoal(m, n); if (g) return Math.min(R, g);
+  return Math.min(R, m === 0 ? n.kcal * .25 : m === 1 ? n.kcal * .32 : m === 2 ? n.kcal * .38 : h >= 21 ? 220 : 280);
+}
+/* Idées classées : x = {m, R, P, tgt, h, f (filtre), ex, kn (mots connus du joueur), ate (clés déjà mangées aujourd'hui)} */
+function fdIdeas(x) {
+  const bad = new Set(); FD_EXC.forEach(e => { if (x.ex.includes(e[0]) || (x.f === 'v' && (e[0] === 'viande' || e[0] === 'poisson'))) e[3].split(' ').forEach(k => bad.add(k)); });
+  const ty = String(Math.min(3, x.m)), out = [];
+  FD_IDEA.forEach((I, id) => {
+    if (!I[2].includes(ty) || (x.f === 'q' && !I[3].includes('q')) || (x.f === 's' && !I[3].includes('s'))) return;
+    const base = I[4].split(',').map(s => { const [k, q] = s.split(':'); return {g: FD_GEN.find(y => y[0] === k), q: parseFloat(q), ad: s.endsWith('*')}; });
+    if (base.some(b => bad.has(b.g[0]))) return;
+    let best = null;
+    [1, 1.5, 2].forEach(mu => { const it = base.map(b => ({g: b.g, q: b.ad ? Math.round(b.q * mu * 2) / 2 : b.q})), t = it.reduce((a, i) => { const w = i.q * i.g[7] / 100; return {k: a.k + i.g[3] * w, p: a.p + i.g[4] * w}; }, {k: 0, p: 0});
+      const off = Math.abs(t.k - x.tgt) / Math.max(120, x.tgt); if (t.k <= x.R * 1.02 && (!best || off < best.off - .02)) best = {it, k: t.k, p: t.p, off}; });
+    if (!best) return; const pc = best.p * 4 / best.k;
+    if ((x.f === 'p' && (pc < .28 || best.p < 12)) || (x.f === 'l' && best.k > (x.m < 3 ? 400 : 200))) return;
+    const kn = best.it.filter(i => (caWords(i.g[1])[0] && x.kn.has(caWords(i.g[1])[0])) || x.kn.has(caWords(i.g[2])[0])).length / best.it.length;
+    const need = x.P > 10 ? Math.min(1, best.p / Math.min(x.P, 45)) : 0, ate = best.it.some(i => x.ate.has(i.g[0]) && i === best.it[0]);
+    out.push({id, n: T(I[0], I[1]), tg: I[3], ...best, pc, kn, sc: (1 - Math.min(1, best.off)) * 1.2 + need * 1.3 + kn * .6 - (ate ? .5 : 0)});
+  });
+  return out.sort((a, b) => b.sc - a.sc || a.id - b.id);
+}
+/* Portion lisible : « 1/2 tasse », « 3 c. à soupe », « 2 portions (240 g) » */
+function fdSugPor(y) {
+  const l = T(y.g[8], y.g[9]), g = Math.round(y.q * y.g[7]), r = /^(\d+) (.*)$/.exec(l); if (y.q === 1) return esc(l); if (!r) return g + ' g';
+  const fix = s => s.replace(/\(\d+ (g|ml)\)/, (z, u) => `(${g} ${u})`);
+  return +r[1] > 1 ? esc(`${DN(r1(+r[1] * y.q))} ${fix(r[2])}`) : y.q === .5 ? esc('1/2 ' + fix(r[2])) : fix(fdQl(y.q, l));
+}
+/* Une seule raison, la plus utile, toujours vraie d'après les chiffres */
+function fdSugWhy(i, x) {
+  if (x.P > 10 && i.p >= x.P * .9) return T('Complète tes protéines', 'Completes your protein');
+  if (x.P > 10 && i.pc >= .28 && i.p >= 15) return T('Riche en protéines', 'High in protein');
+  if (x.h >= 20 && x.m >= 3 && i.k <= 250) return T('Léger pour le soir', 'Light for the evening');
+  if (i.it.some(y => /^(lentilles|pois-chiches|haricots-noirs)$/.test(y.g[0]) && y.q >= .5)) return T('Riche en fibres', 'High in fiber');
+  if (i.kn >= .6) return T('Des aliments que tu manges déjà', 'Foods you already eat');
+  if (i.tg.includes('q')) return T('Prêt en 10 minutes', 'Ready in 10 minutes');
+  return T('Repas complet', 'Complete meal');
+}
+/* « Mes aliments », repas et recettes qui rentrent ; les gâteries sont à part, les entrées de calories seules et l'alcool n'y sont pas */
+function fdSugMine(x) {
+  const ico = new Set(); FD_EXC.forEach(e => { if (x.ex.includes(e[0]) || (x.f === 'v' && (e[0] === 'viande' || e[0] === 'poisson'))) e[4].split(' ').forEach(k => ico.add(k)); });
+  const C = FD().mine.filter(f => !f.rec && f.per && f.per.p + f.per.c + f.per.f > 0).map(f => { const dq = fdDefQ(f), u = dq.units[dq.ui], t = fdTot({per: f.per, q: dq.q, ug: u.g}); return {f, k: t.k, p: t.p, lab: u.g === 1 ? `${DN(dq.q)} ${esc(u.l)}` : fdQl(dq.q, u.l)}; })
+    .filter(c => { const i = fdIcoOf(c.f.n, c.f.per)[0]; return c.k >= 60 && c.k <= x.R * 1.02 && !ico.has(i) && i !== 'beer' && i !== 'wine'; });
+  C.forEach(c => { c.tr = FD_TREAT.test(norm(c.f.n)); c.sc = (x.P > 10 ? c.p * 4 / c.k * 1.5 : c.p * 4 / c.k * .5) + (c.f.fav ? .5 : 0) + Math.min(.8, ((c.f.mc || {})[x.m] || 0) * .2) + (1 - Math.min(1, Math.abs(c.k - x.tgt) / Math.max(120, x.tgt))) * .6; });
+  C.sort((a, b) => b.sc - a.sc); const ok = c => x.f === 'p' ? c.p * 4 / c.k >= .28 : x.f === 'l' ? c.k <= (x.m < 3 ? 400 : 200) : true;
+  return {mine: C.filter(c => !c.tr && ok(c)).slice(0, 4), treat: x.f ? [] : C.filter(c => c.tr).slice(0, 3)};
+}
 function fdSugOpen(d) {
-  const n = fdGoalFor(d), t = fdSum(fdDay(d)); if (!n) return; const R = n.kcal - t.k, P = Math.max(0, n.prot - t.p), need = R > 0 ? P * 4 / R : 0;
-  fdCtx = {d, m: fdMealNow()}; fdRes = [];
-  const C = [...FD().mine.filter(f => !f.rec).map(f => { const dq = fdDefQ(f), u = dq.units[dq.ui], x = fdTot({per: f.per, q: dq.q, ug: u.g}); return {f, k: x.k, p: x.p, lab: u.g === 1 ? `${DN(dq.q)} ${esc(u.l)}` : fdQl(dq.q, u.l)}; }),
-    ...fdRecs().filter(r => r.it.length).map(r => { const f = fdRecFood(r); return {f, k: f.per.k, p: f.per.p, lab: T('1 portion', '1 serving')}; })].filter(c => c.k >= 40 && c.k <= R * 1.05);
-  C.forEach(c => { c.sc = (need > .25 ? (c.p * 4 / c.k) * 2 : 0) + (c.f.fav ? .3 : 0) + Math.min(1, c.k / Math.max(1, Math.min(R, 700))) + Math.min(.5, ((c.f.mc || {})[fdCtx.m] || 0) * .1); });
-  C.sort((a, b) => b.sc - a.sc); const top = C.slice(0, 8), M = fdMeals().filter(r => { const k = fdMealKcal(r); return k >= 40 && k <= R * 1.05; }).slice(0, 4);
-  modal(`${shHead(T('Quoi manger', 'What to eat'))}<div class="sbd"><p class="small muted" style="margin:0 0 6px">${R > 0 ? T(`Il te reste ${Math.round(R)} kcal et ${Math.round(P)} g de protéines.`, `You have ${Math.round(R)} kcal and ${Math.round(P)} g of protein left.`) : T('Ton objectif est déjà atteint.', 'Your goal is already reached.')}${need > .25 ? ' ' + T('Les choix riches en protéines passent en premier.', 'Protein-rich picks come first.') : ''}</p>
-    ${top.length ? top.map(c => { fdRes.push(c.f); return `<button class="fjrow" data-act="fd-pick" data-i="${fdRes.length - 1}">${fdIco(c.f.n, c.f.per)}<span class="fjn"><b>${esc(c.f.n)}</b><span class="small muted">${c.lab} · ${Math.round(c.p)} g ${T('prot.', 'prot.')}</span></span><span class="fjk">${Math.round(c.k)}<small> kcal</small></span></button>`; }).join('') : ''}
-    ${M.length ? `<div class="fjsec">${T('Mes repas', 'My meals')}</div>${M.map(fdMealRow).join('')}` : ''}
-    ${!top.length && !M.length ? `<p class="small muted">${T('Rien dans tes aliments ne rentre dans ce qui reste. Plus tu notes, meilleures sont les idées.', 'Nothing in your foods fits what’s left. The more you log, the better the ideas.')}</p>` : ''}</div>`, {fs: true, id: 'fdsug'});
+  if (!fdGoalFor(d)) return; fdSg = {d, m: fdMealNow(), f: '', pg: 0, xo: false};
+  modal(`${shHead(T('Quoi manger', 'What to eat'))}<div class="sbd" id="fdsgb"></div>`, {fs: true, id: 'fdsug'}); fdSugDraw();
+}
+function fdSugDraw() {
+  const b = $('#fdsgb'); if (!b || !fdSg) return; const {d, m, f, pg} = fdSg, n = fdGoalFor(d), L = fdDay(d), t = fdSum(L), R = n.kcal - t.k, P = Math.max(0, n.prot - t.p), h = new Date().getHours();
+  fdCtx = {d, m}; fdRes = []; fdSg.sh = [];
+  const x = {m, f, R, P, h, ex: fdExc(), tgt: fdSugTgt(m, n, R, h), kn: new Set(FD().mine.slice().sort((a, c) => (c.last || 0) - (a.last || 0)).slice(0, 80).flatMap(y => caWords(y.n))), ate: new Set(L.map(e => String(e.ref || '').replace(/^g:/, '')))};
+  const A = R >= 60 ? fdIdeas(x) : [], mine = R >= 60 ? fdSugMine(x) : {mine: [], treat: []};
+  /* Pages de 4, sans répéter le même aliment principal sur une page */
+  let rest = A.slice(), pages = []; while (rest.length) { const p = [], mn = new Set(); rest.forEach(i => { if (p.length < 4 && !mn.has(i.it[0].g[0])) { p.push(i); mn.add(i.it[0].g[0]); } }); pages.push(p); rest = rest.filter(i => !p.includes(i)); }
+  const sh = pages.length ? pages[pg % pages.length] : []; fdSg.sh = sh;
+  const left = R < 60 ? T('Ton objectif de calories est atteint pour aujourd’hui. Si tu as encore faim, écoute-toi : une journée ne change rien.', 'You’ve reached your calorie goal for today. If you’re still hungry, listen to your body: one day changes nothing.')
+    : P < 5 ? T(`Tes protéines sont faites. Il te reste ${Math.round(R)} kcal, pas obligé de tout manger.`, `Your protein is done. You have ${Math.round(R)} kcal left, no need to eat it all.`)
+    : T(`Il te reste ${Math.round(R)} kcal et ${Math.round(P)} g de protéines.`, `You have ${Math.round(R)} kcal and ${Math.round(P)} g of protein left.`);
+  const ch = (on, at, l) => `<button class="chip${on ? ' on' : ''}" aria-pressed="${!!on}" ${at}>${l}</button>`, row = c => { fdRes.push(c.f); return `<button class="fjrow" data-act="fd-pick" data-i="${fdRes.length - 1}">${fdIco(c.f.n, c.f.per)}<span class="fjn fj2"><b>${esc(c.f.n)}</b><span class="small muted">${c.lab} · ${Math.round(c.p)} g ${T('prot.', 'protein')}</span></span><span class="fjk">${Math.round(c.k)}<small> kcal</small></span></button>`; };
+  const M = f ? [] : fdMeals().filter(r => { const k = fdMealKcal(r); return k >= 60 && k <= R * 1.02; }).slice(0, 3), RC = f ? [] : fdRecs().filter(r => r.it.length).map(fdRecFood).filter(r => r.per.k >= 60 && r.per.k <= R * 1.02).slice(0, 3).map(r => ({f: r, k: r.per.k, p: r.per.p, lab: T('1 portion', '1 serving')}));
+  b.innerHTML = `<p class="fjsgl">${left}</p>${R < 60 ? '' : `
+    <div class="chips fjsgc">${FDM().map((mn, i) => ch(m === i, `data-act="fd-sg-m" data-i="${i}"`, esc(T(...mn)))).join('')}</div>
+    <div class="chips fjsgc">${[['q', T('Rapide', 'Quick')], ['p', T('Protéiné', 'High protein')], ['l', T('Léger', 'Light')], ['s', T('Sucré', 'Sweet')], ['v', T('Végé', 'Veggie')]].map(([k, l]) => ch(f === k, `data-act="fd-sg-f" data-k="${k}"`, l)).join('')}${ch(x.ex.length, `data-act="fd-sg-xo" aria-expanded="${fdSg.xo}"`, T('Exclure', 'Exclude') + (x.ex.length ? ` (${x.ex.length})` : ''))}</div>
+    ${fdSg.xo ? `<div class="fjsgx"><div class="chips">${FD_EXC.map(e => ch(x.ex.includes(e[0]), `data-act="fd-sg-x" data-k="${e[0]}"`, T(e[1], e[2]))).join('')}</div><p class="small muted">${T('Gardé pour les prochaines fois. En cas d’allergie, vérifie toujours les étiquettes.', 'Saved for next time. If you have an allergy, always check labels.')}</p></div>` : ''}
+    ${sh.map((i, j) => `<div class="card fjidea"><div class="fjidh">${fdIco(T(i.it[0].g[1], i.it[0].g[2]), {k: i.it[0].g[3], p: i.it[0].g[4], c: i.it[0].g[5], f: i.it[0].g[6]})}<span class="fjn fj2"><b>${esc(i.n)}</b><span class="small fjwhy">${fdSugWhy(i, x)}</span></span><span class="fjk">${Math.round(i.k)}<small> kcal</small><small class="fjpr">${Math.round(i.p)} g ${T('prot.', 'protein')}</small></span></div>
+      <ul>${i.it.map(y => `<li><span>${esc(T(y.g[1], y.g[2]))}</span><span>${fdSugPor(y)}</span></li>`).join('')}</ul>
+      <button class="btn sm block" data-act="fd-sg-add" data-i="${j}">${ic('plus', 15)} ${T('Ajouter au journal', 'Add to log')}</button></div>`).join('')}
+    ${!sh.length ? `<p class="small muted">${T('Aucune idée ne rentre avec ces choix. Enlève un filtre ou change de repas.', 'No idea fits these choices. Remove a filter or switch meals.')}</p>` : pages.length > 1 ? `<button class="btn block ghost" data-act="fd-sg-more">${ic('refresh', 15)} ${T('D’autres idées', 'More ideas')}</button>` : ''}
+    ${M.length || RC.length || mine.mine.length ? `<div class="fjsec">${T('Dans tes aliments', 'From your foods')}</div>${M.map(fdMealRow).join('')}${[...RC, ...mine.mine].slice(0, 5).map(row).join('')}` : ''}
+    ${mine.treat.length ? `<div class="fjsec">${T('Pour te gâter', 'Treat yourself')}</div>${mine.treat.map(row).join('')}` : ''}`}`;
+  try { iconize(b); } catch (e) {}
+}
+function fdSugAct(a, D) {
+  if (!fdSg) return;
+  if (a === 'fd-sg-m') { fdSg.m = +D.i; fdSg.pg = 0; } else if (a === 'fd-sg-f') { fdSg.f = fdSg.f === D.k ? '' : D.k; fdSg.pg = 0; } else if (a === 'fd-sg-xo') fdSg.xo = !fdSg.xo;
+  else if (a === 'fd-sg-x') { const e = fdExc(); S.settings.fdEx = e.includes(D.k) ? e.filter(k => k !== D.k) : [...e, D.k]; fdSg.pg = 0; save(); }
+  else if (a === 'fd-sg-more') { fdSg.pg++; fdSugDraw(); const b = $('#fdsgb'); if (b) b.scrollTop = 0; return; }
+  else if (a === 'fd-sg-add') { const i = fdSg.sh[+D.i]; if (!i) return; fdCtx = {d: fdSg.d, m: fdSg.m};
+    fdPush(i.it.map(y => { const f = fdGen(y.g), u = f.srv[0]; fdRemember(f, fdSg.m, {q: y.q, ul: u.l, ug: u.g}); return fdEntry(f, y.q, u, fdSg.m); })); fdDone(T(`Ajouté : ${i.n}`, `Added: ${i.n}`)); return; }
+  fdSugDraw();
 }
 /* ---------- Liste d'épicerie (S.food.shop = [{id, n, q, done, g}]) ---------- */
 const fdShop = () => { const f = FD(); f.shop = f.shop || []; return f.shop; };
