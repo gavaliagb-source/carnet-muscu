@@ -90,5 +90,8 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     coachTopic('analyse'); await new Promise(r => setTimeout(r, 400)); gemAsk = g0; const m = coachS.msgs[0]; return {big: m.big, pro: !!(window.__o || {}).best && !(window.__o || {}).pro, head: /1\. Ce qui progresse[\s\S]*2\. Ce qui stagne[\s\S]*3\. Trois changements/.test(m.p), q: m.t}; });
   assert.deepEqual(big, {big: 1, pro: true, head: true, q: 'Fais le bilan complet de mes 30 derniers jours'});
 
-  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet');
+  /* 8. 12.182.0 : trois points animés pendant que le coach réfléchit */
+  assert.equal(await page.evaluate(() => { coachS = {...coachNew(), msgs: [{r: 'u', t: 'a'}], busy: true}; setRoot('coach'); render(); const r = document.querySelectorAll('.cdots i').length; coachS.busy = false; render(); return r; }), 3);
+
+  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée');
 })().catch(e => { console.error(e); process.exit(1); });
