@@ -20,6 +20,10 @@ async function main() {
       const cat = await page.evaluate(() => ({n: EXOS_PLUS.length, bad: EXOS_PLUS.filter(r => { const L = LIBMAP[r[0]]; return !L || rdOf(L) !== r[6] || L.fr.length !== 3 || L.en.length !== 3 || !MUS_FR[r[3]] || r[4].split(',').filter(Boolean).some(m => !MUS_FR[m]) || exerciseId(r[1]) !== r[0] || exerciseId(r[2]) !== r[0]; }).map(r => r[0]),
         map: Object.entries(RD_PLUS).filter(([id, k]) => !LIBMAP[id] || RD[id] !== k).map(x => x[0])}));
       assert.ok(cat.n > 100); assert.deepEqual(cat.bad, []); assert.deepEqual(cat.map, []);
+      /* 12.181.0 : tout le jeu gratuit de RepDB ; une position tenue se compte en secondes, une planche avec un mouvement en répétitions. */
+      assert.ok(cat.n > 380, String(cat.n));
+      assert.deepEqual(await page.evaluate(() => ['Glute Bridge Hold', 'Dips tenus au banc', 'Balance Dome Stand', 'Plank', 'Wall Sit', 'Plank Knee Tuck', 'Reverse Plank Dips', 'Pompes pseudo-planche', 'Relevé de genoux à la chaise romaine', 'Close-Stance Leg Press'].map(n => TIMED_RE.test(n) ? 1 : 0)), [1, 1, 1, 1, 1, 0, 0, 0, 0, 0]);
+      assert.deepEqual(await page.evaluate(() => ['0292', '1383', '3303'].map(id => rdOf(LIBMAP[id]))), ['single-arm-db-row', 'hack-squat-calf-raise', 'human-flag']);
       /* Un nom écrit à la main garde le même lien qu'avant ; jamais un étirement comme variante. */
       assert.deepEqual(await page.evaluate(() => ['Presse jambes', 'Squat gobelet', 'Rowing machine dos', 'Fentes', 'Gainage'].map(n => (LIBMAP[autoMatch(n)] || {}).plus || 0)), [0, 0, 0, 0, 0]);
       assert.equal(await page.evaluate(() => LIB.filter(L => !L.custom && L.plus && !L.st).some(L => altExercises(L.name).some(isStretch))), false);
