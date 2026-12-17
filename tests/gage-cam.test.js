@@ -44,3 +44,14 @@ test('planche : secondes tenues, couché ou debout ne compte pas', () => {
   assert.equal(run('plank', [...Array(31).fill({tilt: 80}), ...Array(40).fill({}), ...Array(21).fill({tilt: 80})]).n, 5);
 });
 test('tous les gages ont un compteur', () => assert.deepEqual(Object.keys(C.KIND).sort(), ['bu10', 'lu20', 'pl60', 'pu10', 'pu20', 'sq30']));
+
+test('pompes de face : bras tendus, le buste mesure 40° ; chaque pompe compte (vidéo du propriétaire)', () => {
+  assert.equal(run('push', [...Array(8).fill({tilt: 60, el: 160}), ...wave(6, k => ({tilt: 41 + k * 20, el: 158 - k * 55}))]).n, 6);
+});
+test('se replacer n’affiche pas « Descends plus bas »', () => {
+  const r = run('push', [...wave(2, k => ({tilt: 80, el: 165 - k * 80})), ...Array(20).fill({tilt: 5, el: 130}), ...Array(3).fill({tilt: 80, el: 130}), ...Array(6).fill({tilt: 80, el: 160})]); assert.equal(r.n, 2); assert.equal(r.hints.includes('low'), false);
+});
+test('gym plein : la personne la plus grande et au centre est suivie', () => {
+  const at = (cx, size) => Array.from({length: 33}, (_, i) => [cx + (i % 2 ? .15 : -.15) * size, 320 + (i / 32 - .5) * size, 1]), me = at(240, 500), her = at(415, 225);
+  const b = C.better(her, [her, me], 480, 640); assert.ok(b && Math.abs(b.cx - 240) < 5); assert.equal(C.better(me, [her, me], 480, 640), null); assert.ok(C.box(her, 480, 640).ext < .42);
+});

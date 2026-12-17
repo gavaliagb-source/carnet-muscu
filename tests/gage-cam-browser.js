@@ -37,8 +37,11 @@ const BASE = process.argv[2] || 'http://localhost:8770/', VID = process.env.VID,
       await p.locator('[data-act="ggc-open"]').first().click(); await p.locator('[data-act="ggc-go"]').click(); await p.waitForSelector('#ggcnum'); assert.equal(await num(), '3');
       for (let i = 4; i <= 10; i++) { await rep(1); if (i < 10) await p.waitForFunction(i => document.querySelector('#ggcnum').textContent === String(i), i); }
       await p.waitForSelector('.ggcok'); await shot('fin'); assert.ok(await fit());
-      assert.deepEqual(await p.evaluate(() => [S.gageAdd.perdu, S.gage.perdu, sent.filter(x => x[1] === 'gage').length, ggC.cam]), [10, 1, 1, null]);
+      assert.deepEqual(await p.evaluate(() => [S.gageCam.perdu, S.gage.perdu, sent.filter(x => x[1] === 'gage').length, ggC.cam]), [10, 1, 1, null]);
       await p.locator('#ggcb [data-act="close"]').click(); assert.equal(await p.evaluate(() => ggPending().length), 0);
+      /* L'ami voit que c'est filmé ; l'inverse aussi */
+      await p.evaluate(() => { const c = FRS().ch[0], d = frData['fb:ami'].d; c.id = 'gagne'; d.cp = {gagne: -5}; d.cpf = ['gagne']; d.gg = {gagne: 1}; d.gv = ['gagne']; render(); }); assert.match(await p.locator('.ggrow').innerText(), lang === 'fr' ? /Vérifié par la caméra/ : /Verified by camera/);
+      await p.evaluate(() => { frData['fb:ami'].d.gv = []; render(); }); assert.match(await p.locator('.ggrow').innerText(), lang === 'fr' ? /sans caméra/ : /without camera/);
       /* Mode test : essayer sans gage ; rien n'est gardé ni envoyé */
       await p.evaluate(() => { S.settings.lab = true; closeAll(); window.snt = sent.length; window.add = JSON.stringify(S.gageAdd); ggCamLab(); }); assert.equal(await p.locator('[data-act="ggc-try"]').count(), 6); await shot('essai'); await p.locator('[data-act="ggc-try"][data-g="pu10"]').click(); await p.locator('[data-act="ggc-go"]').click(); await p.waitForSelector('#ggcnum');
       for (let i = 1; i <= 10; i++) { await rep(1); if (i < 10) await p.waitForFunction(i => document.querySelector('#ggcnum').textContent === String(i), i); } await p.waitForSelector('.ggcok'); await p.locator('#ggcb [data-act="close"]').click(); assert.deepEqual(await p.evaluate(() => [sent.length === snt, JSON.stringify(S.gageAdd) === add]), [true, true]); assert.deepEqual(err, []); await ctx.close();

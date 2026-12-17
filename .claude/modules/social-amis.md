@@ -53,4 +53,5 @@
 ## Gage devant la caméra (12.203.0, `gage-cam.js`)
 - `ggc-open` → `ggCamOpen(id)` → `ggCamGo` (caméra, `PoseKit.live`) → `ggCamLoop` ; `GageCount.make(genre).push(ms, p, w)` (pur, `tests/gage-cam.test.js`) compte avec les repères 3D. Genres : `GageCount.KIND`, un par gage de `GG` (tout nouveau gage doit y être).
 - Répétition = haut, bas, haut. De côté, seul le bras le mieux vu compte. Téléphone lent (moins de 6 images par seconde) : `slow`, une seule image suffit.
+- 12.209.0 : `ggCamWho` garde le joueur (le plus grand, au centre : `GageCount.better`) ; jamais de vérification pendant une série. Moins de 42 % de l'image depuis 4 s = quelqu'un au fond, pas compté. `S.gageCam[id]` = fait devant la caméra → champ `gv` de la fiche sociale → `ggTheirs().cam`.
 - Compte gardé à la fermeture (`ggCamKeep` → `S.gageAdd`). Aucune image gardée ni envoyée. Mode test : `ggc-lab` → `ggCamOpen('', g)`, rien d'enregistré (`free`).

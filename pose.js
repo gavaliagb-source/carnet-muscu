@@ -206,9 +206,13 @@ const PoseKit = (() => {
   /* 12.203.0 : en direct devant la caméra (gage-cam.js) : mode VIDEO, qui suit le corps d'une image à l'autre. Rend {detect(canvas, ms) → {p: repères en pixels, w: repères 3D en mètres} ou null, close()} */
   async function live(ms = 60000) {
     const go = (async () => { const V = await import(new URL(DIR + 'vision_bundle.mjs', location.href).href), fs = {wasmLoaderPath: DIR + 'vision_wasm_internal.js', wasmBinaryPath: DIR + 'vision_wasm_internal.wasm'};
-      const mk = d => V.PoseLandmarker.createFromOptions(fs, {baseOptions: {modelAssetPath: window.POSE_MODEL || MODEL, delegate: d}, runningMode: 'VIDEO', numPoses: 1});
-      let L, last = 0; try { L = await mk('GPU'); } catch (e) { L = await mk('CPU'); }
-      return {detect(cv, t) { last = Math.max(last + 1, Math.round(t)); const r = L.detectForVideo(cv, last), m = r && r.landmarks && r.landmarks[0], w = r && r.worldLandmarks && r.worldLandmarks[0]; return m && w && m.length >= 33 && w.length >= 33 ? {p: m.map(l => [l.x * cv.width, l.y * cv.height, l.visibility == null ? 1 : l.visibility]), w: w.map(l => [l.x, l.y, l.z])} : null; }, close() { try { L.close(); } catch (e) {} }}; })();
+      const mk = (d, all) => V.PoseLandmarker.createFromOptions(fs, {baseOptions: {modelAssetPath: window.POSE_MODEL || MODEL, delegate: d}, runningMode: all ? 'IMAGE' : 'VIDEO', numPoses: all ? 4 : 1});
+      let L, A = null, last = 0; try { L = await mk('GPU'); } catch (e) { L = await mk('CPU'); }
+      try { A = await mk('GPU', 1); } catch (e) { try { A = await mk('CPU', 1); } catch (x) {} }
+      return {detect(cv, t) { last = Math.max(last + 1, Math.round(t)); const r = L.detectForVideo(cv, last), m = r && r.landmarks && r.landmarks[0], w = r && r.worldLandmarks && r.worldLandmarks[0]; return m && w && m.length >= 33 && w.length >= 33 ? {p: m.map(l => [l.x * cv.width, l.y * cv.height, l.visibility == null ? 1 : l.visibility]), w: w.map(l => [l.x, l.y, l.z])} : null; },
+        /* tout le monde dans l'image, regardée à neuf (le suivi, lui, reste accroché à la première personne vue) ; [] si impossible */
+        all(cv) { const r = A && A.detect(cv); return r ? r.landmarks.filter(m => m.length >= 33).map(m => m.map(l => [l.x * cv.width, l.y * cv.height, l.visibility == null ? 1 : l.visibility])) : []; },
+        close() { for (const x of [L, A]) try { if (x) x.close(); } catch (e) {} }}; })();
     let to = 0; try { return await Promise.race([go, new Promise((_, no) => { to = setTimeout(() => { go.then(x => x.close(), () => {}); no(new Error('délai')); }, ms); })]); } finally { clearTimeout(to); }
   }
   return {load, live, MODEL, DIR};
