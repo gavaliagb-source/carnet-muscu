@@ -418,7 +418,7 @@ async function main() {
       assert.match(await page.locator('#pasteTa').inputValue(), /ROUTINE: Haut du corps/);
       await page.evaluate(() => closeAll());
       gem.reply = 'Bien sûr : fais 20 minutes de marche après chaque séance. Veux-tu un plan ?';
-      await tap(page, '[data-act="coach-chip"][data-k="simple"]');
+      await tap(page, '[data-act="coach-chip"][data-k="nx0"]');
       await page.waitForFunction(() => coachS.msgs.length === 6 && !coachS.busy);
       assert.equal(await page.locator('.cbu').count(), 3);
       gem.status = 429; await page.fill('#coachtx', 'et les jambes ?'); await tap(page, '[data-act="coach-send"]');

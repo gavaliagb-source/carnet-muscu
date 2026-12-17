@@ -99,5 +99,17 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     document.querySelector('[data-act="coach-redo"]').click(); await new Promise(r => setTimeout(r, 500)); gemAsk = g0; render(); return {warn, best: !!(o || {}).best, after: !!document.querySelector('[data-act="coach-redo"]'), n: coachS.msgs.length}; });
   assert.deepEqual(cut, {warn: true, best: true, after: false, n: 4});
 
-  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée, réponse coupée');
+  /* 10. 12.184.0 : réflexion réglée (minimale, basse pour les analyses ; réessai sans si refusée), questions toutes faites structurées, suites selon le sujet */
+  assert.deepEqual(await page.evaluate(() => [gemThink('gemini-3.5-flash', {}), gemThink('gemini-3.8-flash', {think: 'low'}), gemThink('gemini-2.5-flash', {}), gemThink('gemini-2.5-pro', {}), gemThink('gemini-flash-latest', {})]),
+    [{thinkingLevel: 'MINIMAL'}, {thinkingLevel: 'LOW'}, {thinkingBudget: 0}, {thinkingBudget: 128}, {thinkingLevel: 'MINIMAL'}]);
+  const th = await page.evaluate(async () => { localStorage.setItem('rl-gem', JSON.stringify({k: 'AIzaX', m: ['gemini-3.5-flash-lite'], mt: Date.now(), pv: 1})); const f0 = window.fetch, B = [];
+    window.fetch = async (u, o) => { const b = JSON.parse(o.body); B.push(b.generationConfig.thinkingConfig || null); if (b.generationConfig.thinkingConfig && B.length === 1) return new Response('{}', {status: 400}); return new Response(JSON.stringify({candidates: [{content: {parts: [{text: 'ok'}]}}]}), {status: 200}); };
+    const r = await gemAsk('x', {}); window.fetch = f0; return {r, B}; });
+  assert.deepEqual(th, {r: 'ok', B: [{thinkingLevel: 'MINIMAL'}, null]}, 'refusé par le modèle : réessayé sans réglage');
+  const tp = await page.evaluate(async () => { const g0 = gemAsk; let o = null; gemAsk = async (p, x) => { o = x; return 'Voici.'; }; coachTopic('improve'); await new Promise(r => setTimeout(r, 400)); gemAsk = g0; render();
+    return {think: o.think, best: o.best, k: coachS.msgs[0].k, head: /1\. Diagnostic[\s\S]*3\. Routines/.test(coachS.msgs[0].p), chips: [...document.querySelectorAll('[data-act="coach-chip"]')].map(b => b.dataset.k)}; });
+  assert.deepEqual(tp, {think: 'low', best: 1, k: 'improve', head: true, chips: ['nx0', 'nx1']});
+  assert.equal(await page.evaluate(() => COACH_TOPICS().find(t => t.k === 'stretch').web), undefined, 'étirements sans recherche web (lente)');
+
+  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée, réponse coupée, IA rapide');
 })().catch(e => { console.error(e); process.exit(1); });

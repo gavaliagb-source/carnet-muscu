@@ -168,3 +168,7 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 
 ## Vitesse du Coach (12.180.0)
 - Questions courantes et `coachWhy` : ordre normal (Flash-Lite d'abord, rapide). Messages `big` (Bilan complet, Améliorer mon programme) : `best: 1` = Flash. Pro n'est plus demandé (plus d'une minute) ; il reste en dernier secours dans la liste de la clé perso.
+
+## Vitesse et compétence (12.184.0)
+- `gemThink(model, o)` : `thinkingConfig` sur toute demande Gemini (sinon Flash réfléchit jusqu'à une minute). Par défaut le minimum ; `o.think = 'low'` pour les analyses (Coach `big`, technique, fiches d'exercice). Refusé (400) → relancé sans.
+- Sujets du Coach en demandes structurées (titres, chiffres, blocs) ; sujet gardé dans `m.k` ; suites par sujet `COACH_NEXT()`.
