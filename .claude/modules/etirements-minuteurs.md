@@ -1,5 +1,12 @@
 # Étirements, minuteurs d'intervalles, chronomètre
 
+## 12.185.0 : barres des séances en cours
+- Flèche ← dans les 4 lecteurs (Étirements `st-back`, Intervalles, Méditation, Chronomètre : `close`) : retour à l'écran d'avant, la séance continue. Le geste retour du téléphone fait pareil. Terminer / Abandonner : menu ••• du lecteur (`openStMore`, `tm-x` → `tmExitAsk`, `med-x` → `medExitAsk`) ou × de la barre.
+- Barres `#runbars` (`runBars`, `updRunbars` toutes les 500 ms et à chaque `render`/`modal`/`closeModal`, `rbAct`, actions `rb-go`/`rb-pause`/`rb-x`) au-dessus de `#wobar` (`--wobh`, `--rbh` posés par `rbFit`) ; cachées dans le lecteur d'étirements (`stimm`) et pendant la saisie du Coach ; `wobFree` les compte.
+- Lecteurs en fenêtre : `tmModal`/`tmShow`, `medModal`/`medShow` ; fermer n'arrête plus (onclose : seulement si fini) ; `tm-quit` → `stopTimerRun`, `med-quit` → `medStop`. Fini pendant que le lecteur est fermé (`tmFinish`, `medFinish`) : il se rouvre sur le résumé. Lancer un 2e minuteur ou une 2e méditation demande d'arrêter le premier.
+- Pause et « Fait » partagés : `stPauseTog`, `stNextStep`, `tmPauseTog`, `tmDoneStep`, `medPauseTog`, `chrTog` ; chrono remis à zéro par `chr-zero`. `st-done` (fin) et `st-quit` depuis la barre gardent l'écran d'avant.
+- Test : `tests/runbar-browser.js`.
+
 ## 12.128.0 : fin de l'audit du 15 décembre
 - Méditation hors ligne : `sw.js` garde les voix guidées et la dernière ambiance écoutée (`carnet-med`), servies sans réseau.
 

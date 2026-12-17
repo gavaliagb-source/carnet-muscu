@@ -3,7 +3,7 @@ const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
 
 /* 12.16 : lecteur d'étirements immersif. Portrait 360 et 390 px, paysage 844×390 et 740×360 : rien ne défile, barre du bas masquée.
-   Bouton ? (consignes, chrono en pause puis repris), ••• (ajouter une série, abandonner), × (terminer et enregistrer),
+   Bouton ? (consignes, chrono en pause puis repris), ••• (ajouter une série, terminer et enregistrer, abandonner), ← (retour, la séance continue),
    -15 s / +15 s, couleur de phase (Prépare-toi / Tiens la position), lecteur Lo-Fi (3 pistes, pause, suivante).
    Usage : node tests/stretch-player-browser.js http://localhost:8770/ */
 const BASE = process.argv[2] || 'http://localhost:8770/';
@@ -94,9 +94,9 @@ async function main() {
     await page.locator('.modal .sthelp .btn.primary').click();
     assert.equal(await page.evaluate(() => stp.paused), null, 'chrono reparti');
 
-    /* 6. Bouton ••• : seulement les actions de séance (ajouter une série) */
+    /* 6. Bouton ••• : ajouter une série, et depuis 12.185.0 Terminer et Abandonner (la flèche ← a remplacé le ×) */
     await page.locator('[data-act="st-more"]').click();
-    assert.equal(await page.locator('.modal [data-act="st-quit"]').count(), 0, 'Abandonner n’est plus dans •••');
+    assert.equal(await page.locator('.modal [data-act="st-quit"]').count(), 1, 'Abandonner dans •••');
     await page.locator('.modal [data-act="st-addset"]').click();
     assert.equal(await page.evaluate(() => stp.rt.items[0].sets), 2, 'série ajoutée');
     assert.equal(await page.locator('.modal').count(), 0);
@@ -128,14 +128,15 @@ async function main() {
     assert.deepEqual(await page.locator('#stpw .stpill').evaluateAll(g => g.map(b => getComputedStyle(b).visibility)), ['hidden', 'hidden'], 'répétitions : -15s et +15s cachés');
     assert.equal((await page.locator('#sttxt').textContent()).trim(), '10');
 
-    /* 9. Bouton × : toutes les sorties au même endroit, puis terminer et enregistrer, écran de fin et retour */
-    await page.locator('[data-act="st-x"]').click();
-    assert.deepEqual(await page.locator('.modal .stmenu button').evaluateAll(g => g.map(b => b.dataset.act)), ['st-fin', 'st-quit', 'close']);
+    /* 9. Menu ••• : toutes les sorties au même endroit (12.185.0 : la flèche ← remplace le ×), puis terminer et enregistrer, écran de fin et retour */
+    await page.locator('#stpw [data-act="st-more"]').click();
+    assert.deepEqual(await page.locator('.modal .stmenu button').evaluateAll(g => g.map(b => b.dataset.act)), ['st-addset', 'st-fin', 'st-quit', 'close']);
     await page.locator('.modal [data-act="st-fin"]').click();
     assert.equal(await page.evaluate(() => S.stretchLog.length), 1, 'séance enregistrée');
     assert.match(await page.locator('#stpl').textContent(), /Bravo/);
+    const before = await page.evaluate(() => stack[stack.length - 2].v);
     await page.locator('#stpl [data-act="st-done"]').click();
-    assert.equal(await page.evaluate(() => cur().v), 'stretch');
+    assert.equal(await page.evaluate(() => cur().v), before, '12.185.0 : retour à l’écran d’avant');
     assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector('nav')).display), 'none', 'barre du bas de retour');
     assert.equal(await page.evaluate(() => document.body.classList.contains('stimm')), false);
     assert.deepEqual(errors, []);

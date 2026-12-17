@@ -101,9 +101,13 @@ const st = page => page.evaluate(() => { const s = MedAmb._state(); return {play
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#medaud .tgl')].map(t => t.dataset.medtg)), ['voice', 'bell', 'vib']);
       const panel = await page.evaluate(() => [...document.querySelectorAll('#medaud *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1; }).length);
       assert.equal(panel, 0, 'panneau sans débordement');
+      /* 12.185.0 : fermer le lecteur (←) laisse la séance et son ambiance tourner ; Abandonner (× de la barre) coupe tout */
       await page.evaluate(() => closeAll());
+      await page.waitForTimeout(400);
+      assert.ok((await st(page)).playing && await page.evaluate(() => !!medp && !!document.querySelector('#runbars .rb-md')), 'lecteur fermé : ambiance et barre');
+      await page.click('#runbars .rb-md [data-act="rb-x"]'); await page.click('.modal [data-act="med-quit"]');
       await page.waitForTimeout(1700);
-      assert.equal((await st(page)).n, 0, 'ambiance coupée en quittant');
+      assert.equal((await st(page)).n, 0, 'ambiance coupée en abandonnant');
       assert.deepEqual(errors, []);
       await ctx.close();
     }

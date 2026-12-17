@@ -80,7 +80,8 @@ async function main() {
     assert.equal(await bar.locator('.stdots i').count(), 3);
     assert.match(await page.locator('#strest').textContent(), /^\d\d:\d\d$/, 'temps restant MM:SS');
     assert.match(await next.textContent(), /Ensuite : Tiens la position · 00:45/);
-    assert.equal(await page.locator('#stpw [data-act="st-help"], #stpw [data-act="st-more"]').count(), 0);
+    assert.equal(await page.locator('#stpw [data-act="st-help"]').count(), 0);
+    assert.equal(await page.locator('#stpw [data-act="st-more"]').count(), 1, '12.185.0 : ••• pour Terminer ou Abandonner');
     await page.clock.runFor(5300);
     assert.equal((await phase.textContent()).trim(), 'Tiens la position');
     assert.match(await next.textContent(), /Ensuite : Transition · 5 s/);
@@ -102,7 +103,7 @@ async function main() {
     assert.deepEqual(log, [['st_free', 45, 3]], 'la séance libre compte dans la semaine');
     await page.locator('#stpl [data-act="st-done"]').click();
 
-    /* 3. Tours illimités : « Tour X » sans total ni points ni temps restant, un tour ajouté à chaque fin de tour ; × → Abandonner. */
+    /* 3. Tours illimités : « Tour X » sans total ni points ni temps restant, un tour ajouté à chaque fin de tour ; ••• → Abandonner. */
     await page.evaluate(() => { closeAll(); setRoot('stretch'); render(); });
     if (!await page.locator('#app #stfree .sh-fopts').count()) await page.locator('#app #stfree [data-act="stf-tog"]').click();
     await page.locator('#app #stfree [data-act="stf-set"][data-f="n"][data-v="0"]').click();
@@ -113,7 +114,7 @@ async function main() {
     await page.clock.runFor(45000 + 5300);
     assert.equal((await bar.textContent()).trim(), 'Tour 2', 'un tour de plus');
     assert.equal((await phase.textContent()).trim(), 'Tiens la position');
-    await page.locator('#stpw [data-act="st-x"]').click();
+    await page.locator('#stpw [data-act="st-more"]').click();
     await page.locator('.modal [data-act="st-quit"]').click();
     assert.equal(await page.evaluate(() => stp), null);
     assert.equal(await page.evaluate(() => S.stretchLog.length), 1, 'abandon : rien d’enregistré');
