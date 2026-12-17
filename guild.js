@@ -154,7 +154,8 @@ async function r11Submit(wk, dmg, x = {}) {
 /* 12.55.0 : Expédition de raid. Deck de Runes (RaidDice.DECK_MAX), 4 vagues avec une récompense entre chacune, puis le boss (3 tours).
    L'énergie est prise au départ ; l'état entre deux vagues est gardé dans r11S().ex (run du moteur, sans carte). Guildes seulement. */
 /* 12.102.0 : l'expédition se joue dans l'Arène (le nouveau Donjon) : 4 combats avec une Rune ou une face à gagner après chacun, puis le boss de raid. Runes du deck = Runes débloquées au Donjon. */
-const r11Pool = () => { try { return ArenaEngine.unlockedRunes(S.arena || null).filter(id => ArenaEngine.RUNES[id]); } catch (e) { return []; } };
+/* 12.194.0 : les Runes légendaires (t 'l') se gagnent pendant une run, jamais dans le deck du raid */
+const r11Pool = () => { try { return ArenaEngine.unlockedRunes(S.arena || null).filter(id => ArenaEngine.RUNES[id] && ArenaEngine.RUNES[id].t !== 'l'); } catch (e) { return []; } };
 const r11RName = id => { try { const d = ArenaEngine.RUNES[id]; return T(d.name[0], d.name[1]); } catch (e) { return id; } };
 function r11Deck() { const R = r11S(), P = r11Pool(); R.deck = (R.deck || []).filter(id => P.includes(id)).slice(0, RaidDice.DECK_MAX); return R.deck; }
 const r11ExOn = () => { const R = r11S(); return !!(R.ex && R.ex.wk === wkKey(new Date())); };

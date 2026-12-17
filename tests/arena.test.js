@@ -97,7 +97,8 @@ test('Arène : Runes, les bonus de points', () => {
   assert.equal(A.amount(ctx(['tranchant']), f('prc', 1)), 24, 'Estoc et Double frappe comptent comme des Épées'); assert.equal(A.amount(ctx(['tranchant']), f('dbl', 1)), 24);
   assert.equal(A.amount(ctx(['colere'], 100), f('atk', 1)), 24); assert.equal(A.amount(ctx(['colere'], 300), f('atk', 1)), 12);
   assert.equal(A.amount(ctx(['tranchant', 'rempart']), f('blank', 0)), 0);
-  assert.equal(Object.keys(A.RUNES).length, 30); assert.ok(Object.values(A.RUNES).every(r => r.name.length === 2 && r.desc.length === 2 && r.icon && r.color));
+  assert.equal(Object.keys(A.RUNES).length, 41); assert.ok(Object.values(A.RUNES).every(r => r.name.length === 2 && r.desc.length === 2 && r.icon && r.color && ['c', 'k', 'l'].includes(r.t)));
+  assert.deepEqual(Object.keys(A.RUNES).filter(id => A.RUNES[id].t === 'l').length, 11, '11 Runes légendaires (12.194.0)');
 });
 
 test('Arène : Runes, les effets en combat', () => {
@@ -138,7 +139,8 @@ test('Arène : la run, 10 combats, Boss au 5e et au 10e, Rune ou face après cha
   assert.equal(run.stage, 1); assert.equal(run.over, null); assert.deepEqual([run.pending.type, run.pending.offer.length], ['rune', 3]); assert.ok(run.pending.offer.every(id => A.RUNES[id]));
   assert.equal(run.allies[0].hp, 100 + Math.round(330 * A.REST.heal)); assert.equal(run.allies[1].hp, Math.round(run.allies[1].maxHp * A.REST.fam), 'le familier K.-O. revient');
   assert.deepEqual([run.stats.turns, run.stats.kills, run.stats.cleanFights], [1, 3, 1]);
-  const id = run.pending.offer[2]; run = A.takeRune(run, 2); assert.deepEqual(run.runes, [id]); assert.equal(run.pending, null);
+  const id = run.pending.offer[2]; run = A.takeRune(run, 2); assert.deepEqual(run.runes, [id]); assert.equal(run.pending.type, 'door', '12.194.0 : une porte avant le combat 2');
+  run = A.door(run, 0); assert.equal(run.pending, null);
   assert.ok(!A.runePool(run).includes(id), 'une Rune prise n’est plus proposée');
   assert.ok(!A.runePool(A.newRun({stats: {maxHp: 200, baseDmg: 16, parry: 26}, seed: 1})).includes('meute'), 'pas de Meute sans familier');
   c = A.startFight(run); assert.deepEqual(c.runes, [id]); c.over = 'win'; run = A.finish(run, c);
@@ -155,7 +157,7 @@ test('Arène : la run, 10 combats, Boss au 5e et au 10e, Rune ou face après cha
 
 test('Arène : même graine, même partie ; le joueur simulé gagne parfois, pas souvent', () => {
   assert.deepEqual(A.botRun(stats, 42), A.botRun(stats, 42));
-  assert.deepEqual(A.TUNE, {tierHp: .04, hp: .55, dmg: 2.6, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025, loopHp: .3, loopDmg: .15});
+  assert.deepEqual(A.TUNE, {legElite: .34, frenzy: 3, eliteHp: 1.2, eliteDmg: 1.1, tierHp: .12, hp: .62, dmg: 2.8, small: .75, famAim: .35, psnTurns: 3, upHp: .09, upDmg: .025, loopHp: .3, loopDmg: .15});
   let win = 0; const N = 150; for (let s = 1; s <= N; s++) if (A.botRun(stats, s * 97).win) win++;
   assert.ok(win / N > .1 && win / N < .55, `victoires du joueur simulé : ${Math.round(100 * win / N)} %`);
 });
@@ -179,7 +181,7 @@ test('Arène : Mode infini, la run gagnée continue en boucle, de plus en plus d
 test('Arène : Paliers, chaque Palier garde les règles des précédents', () => {
   assert.equal(A.TIERS.length, 11); assert.ok(A.TIERS.every(T => T.name.length === 2 && T.rule.length === 2));
   assert.deepEqual(A.tierMods(0), {hp: 1, dmg: 1, rest: null, bossHp: 1, famAim: null, firstRolls: 0, offer: 3, rage: 0, finalPack: 0});
-  const m10 = A.tierMods(10); assert.ok(Math.abs(m10.hp - 1.12 * 1.15 * 1.04 ** 10) < 1e-9 && Math.abs(m10.dmg - 1.21) < 1e-9);
+  const m10 = A.tierMods(10); assert.ok(Math.abs(m10.hp - 1.12 * 1.15 * (1 + A.TUNE.tierHp) ** 10) < 1e-9 && Math.abs(m10.dmg - 1.21) < 1e-9);
   assert.deepEqual([m10.rest, m10.bossHp, m10.famAim, m10.firstRolls, m10.offer, m10.rage, m10.finalPack], [.15, 1.3, .5, -1, 2, .15, 1]);
   const mk = (tier, stage = 0) => { const r = A.newRun({stats, seed: 5, tier}); r.stage = stage; return {r, c: A.startFight(r)}; };
   assert.ok(mk(1).c.foes[0].maxHp > mk(0).c.foes[0].maxHp, 'Palier 1 : plus de vie');
@@ -222,12 +224,13 @@ test('Arène : Exploits, déblocages et Paliers d’une run à l’autre', () =>
   assert.deepEqual(A.EXPLOITS.filter(x => x.style).map(x => x.style).sort(), ['berserker', 'gardien', 'parieur', 'venin']);
   let meta = A.newMeta(); assert.deepEqual(A.unlockedRunes(meta), A.BASE_RUNES); assert.deepEqual(A.unlockedStyles(meta), ['equilibre']);
   /* une run neuve ne propose que les Runes débloquées */
-  let run = A.newRun({stats, seed: 5, unlocked: A.unlockedRunes(meta)}); assert.ok(A.runePool(run).every(id => A.BASE_RUNES.includes(id))); assert.equal(A.runePool(run).length, 12);
+  let run = A.newRun({stats, seed: 5, unlocked: A.unlockedRunes(meta)}); assert.ok(A.runePool(run).every(id => A.BASE_RUNES.includes(id))); assert.equal(A.runePool(run).length, 23);
+  assert.ok(['echo', 'jumeaux', 'berserk', 'toxine', 'bourreau', 'maitre'].every(id => A.BASE_RUNES.includes(id)), '12.194.0 : 6 combos ouvertes dès le départ');
   /* combat propre gagné, avec un ennemi tué au Poison */
   let c = A.startFight(run); c.over = 'win'; c.kills = 3; c.st.psnKills = 1; run = A.finish(run, c);
   let out = A.metaAfter(meta, run, c); assert.deepEqual(out.earned.sort(), ['poison', 'propre']); meta = out.meta;
   assert.deepEqual([meta.tot.kills, meta.tot.psnKills, meta.best, meta.runs], [3, 1, 1, 0]);
-  assert.ok(A.unlockedRunes(meta).includes('toxine') && A.unlockedRunes(meta).includes('fertile'));
+  assert.ok(A.unlockedRunes(meta).includes('contagion') && A.unlockedRunes(meta).includes('fertile'), 'Mort lente ouvre maintenant la Contagion (légendaire)');
   assert.deepEqual(A.metaAfter(meta, run, c).earned, [], 'un Exploit ne se gagne qu’une fois');
   /* run gagnée au Palier 0 : Champion, Palier 1 ouvert */
   let r10 = {...run, stage: 9, pending: null}; c = A.startFight(r10); c.over = 'win'; r10 = A.finish(r10, c); out = A.metaAfter(meta, r10, c);
@@ -296,9 +299,8 @@ test('Arène : équipement, arme, Gemmes, armure, anneau, maîtrise', () => {
   const c = A.startFight(run); assert.equal(c.allies[0].shield, 3 * 20, 'armure lourde : Bouclier au premier tour'); assert.equal(c.heroMax, 330, 'les ennemis se règlent sur la vie de base, pas sur l’anneau');
   assert.equal(A.act(c, {type: 'end'}).state.allies[0].shield, 0, 'seulement au premier tour du combat');
   assert.equal(A.startFight(A.newRun({stats, seed: 5, gear: {armor: {wt: 'l', r: 4}}})).rolls, 5, 'armure légère : Relances au premier tour');
-  /* chaque Rune de départ prend la place d'une Rune à gagner */
-  let r = run, k = A.startFight(r); k.over = 'win'; r = A.finish(r, k); assert.equal(r.pending.type, 'face', '1re récompense : une face au lieu d’une Rune');
-  r = A.forge(r, -1); r = {...r, stage: 4, pending: null}; k = A.startFight(r); k.over = 'win'; assert.equal(A.finish(r, k).pending.type, 'rune', 'après 2 Runes de départ, la 3e récompense de Rune revient');
+  /* 12.194.0 : les Gemmes s'ajoutent, la 1re récompense reste une Rune */
+  let r = run, k = A.startFight(r); k.over = 'win'; r = A.finish(r, k); assert.equal(r.pending.type, 'rune', '1re récompense : une Rune, même avec 2 Gemmes');
   /* Défi du jour : sans équipement ni maîtrise */
   const d = A.newRun({stats, seed: 5, gear, mastery: 4, daily: '2026-12-14'}); assert.deepEqual([d.runes, d.allies[0].maxHp, d.dice[0].faces.some(f => f.w)], [[], 330, false]);
 });
@@ -319,4 +321,69 @@ test('12.157.0 : Défi du jour, même classe et même familier pour tous ; bonus
   const s = A.dailyStats('2026-12-16'); assert.deepEqual(s, A.dailyStats('2026-12-16')); assert.ok(A.TRAITS[s.classKey] && s.familiar);
   const seen = new Set(), fam = new Set(); for (let d = 1; d <= 60; d++) { const x = A.dailyStats('2027-01-' + d); seen.add(x.classKey); fam.add(x.familiar); } assert.equal(seen.size, 10); assert.equal(fam.size, 3);
   assert.equal(A.weaponMul(A.playerStats({})), 0); assert.equal(A.weaponMul(A.playerStats({weaponBonus: 5, power: 99})), .1); assert.equal(A.weaponMul(null), 0);
+});
+
+test('12.194.0 : choix de Rune, toujours une combo ; légendaires seulement après un Boss ou une Élite choisie', () => {
+  const pool = Object.keys(A.RUNES), S = {seed: 9};
+  for (let k = 0; k < 60; k++) { const o = A.runeOffer(S, pool, 3, 0); assert.equal(o.length, 3); assert.ok(o.some(id => A.RUNES[id].t === 'k'), 'une combo'); assert.ok(!o.some(id => A.RUNES[id].t === 'l'), 'pas de légendaire'); }
+  for (let k = 0; k < 60; k++) { const o = A.runeOffer(S, pool, 3, 2); assert.equal(o.filter(id => A.RUNES[id].t === 'l').length, 1, 'Boss : une légendaire sûre'); assert.ok(o.every(id => A.RUNES[id].t !== 'c')); }
+  let leg = 0; for (let k = 0; k < 300; k++) if (A.runeOffer(S, pool, 3, 1).some(id => A.RUNES[id].t === 'l')) leg++;
+  assert.ok(leg > 60 && leg < 150, `Élite : une légendaire environ une fois sur trois (${leg}/300)`);
+  /* après le Boss du combat 5 : Rune légendaire, même au Palier 7 (2 choix) */
+  const run = A.newRun({stats, seed: 3}); run.stage = 4; const c = A.startFight(run); c.over = 'win'; const r = A.finish(run, c);
+  assert.deepEqual([r.pending.type, r.pending.rare], ['rune', 1]); assert.ok(r.pending.offer.some(id => A.RUNES[id].t === 'l'));
+});
+
+test('12.194.0 : portes avant les combats 2, 4, 7 et 9 (Combat, Élite, Feu de camp), jamais au raid', () => {
+  assert.deepEqual(A.DOORS, [1, 3, 6, 8]);
+  let run = A.newRun({stats, seed: 4}), c = A.startFight(run); c.over = 'win'; run = A.finish(run, c); run = A.takeRune(run, 0);
+  assert.deepEqual(run.pending, {type: 'door', offer: ['fight', 'elite', 'camp']});
+  /* Élite : un ennemi normal devient une Élite, la vague est plus solide, la récompense est une Rune rare */
+  const normal = A.startFight(A.door(run, 0)), el = A.door(run, 1), ce = A.startFight(el);
+  assert.equal(el.route, 'elite'); assert.deepEqual(ce.foes.map(f => f.tier), ['elite', 'mob', 'mob']); assert.deepEqual(normal.foes.map(f => f.tier), ['mob', 'mob', 'mob']);
+  assert.ok(ce.foes[1].maxHp > normal.foes[1].maxHp * 1.15, 'Élite : +20 % de vie'); assert.equal(ce.foes[1].pow, A.TUNE.eliteDmg);
+  ce.over = 'win'; const after = A.finish(el, ce); assert.deepEqual([after.pending.type, after.pending.rare, after.route, after.path[1]], ['rune', 1, undefined, 'e'], 'au combat 2, une Rune au lieu d’une face');
+  /* Feu de camp : il tient la place du combat */
+  let cp = A.door(run, 2); assert.equal(cp.pending.type, 'camp'); cp.allies[0].hp = 100;
+  const rest = A.camp(cp, 'rest'); assert.deepEqual([rest.stage, rest.pending, rest.allies[0].hp], [2, null, 100 + Math.round(330 * A.CAMP.heal)]);
+  const sh = A.camp(cp, 'sharpen', 0, 0), v0 = cp.dice[0].faces[0].v; assert.deepEqual([sh.stage, sh.dice[0].faces[0].v], [2, v0 + 1]);
+  assert.equal(A.camp(cp, 'sharpen', 0, cp.dice[0].faces.findIndex(f => f.k === 'blank')), cp, 'pas sur une face vide');
+  /* raid : pas de porte */
+  let rr = A.newRun({stats, seed: 4, raid: {boss: 'colosse'}}); c = A.startFight(rr); c.over = 'win'; rr = A.finish(rr, c); rr = A.takeRune(rr, 0); assert.equal(rr.pending, null);
+  /* le joueur simulé passe les portes */
+  assert.ok(A.botRun(A.playerStats({level: 20}), 7).turns.length > 0);
+});
+
+test('12.194.0 : faces spéciales (Lame venimeuse, Lame vampire, Soin-bouclier, Fauchage toxique)', () => {
+  const start = (runes, faces) => { let {c} = fresh(stats, 5, runes); setFaces(c, faces); calm(c); return use(c); };
+  assert.ok(A.FORGE_SP.every(f => A.KINDS[f.k] && A.KINDS[f.k].base));
+  let c = start([], [['vpn', 2], ['vmp', 2], ['hsh', 2], ['fpn', 1], ['blank']]); c.allies[0].hp = 100;
+  c = A.act(c, {type: 'use', k: 0, to: 'f0'}).state; assert.deepEqual([100000 - c.foes[0].hp, c.foes[0].psn], [24, 12], 'Épée 2 + Poison de la moitié');
+  c = A.act(c, {type: 'use', k: 1, to: 'f1'}).state; assert.equal(c.allies[0].hp, 112, 'le héros récupère la moitié des dégâts');
+  c = A.act(c, {type: 'use', k: 2, to: 'hero'}).state; assert.deepEqual([c.allies[0].hp, c.allies[0].shield], [146, 20], 'Soin 2 + Bouclier de la moitié');
+  c = A.act(c, {type: 'use', k: 3}).state; assert.deepEqual(c.foes.map(f => f.psn), [24, 12, 12], 'Fauchage + Poison sur tous');
+  const ctx = runes => ({unit: {atk: 12, def: 20, heal: 17}, runes, allies: [{id: 'hero', hp: 330, maxHp: 330}]});
+  assert.equal(A.amount(ctx(['tranchant']), {k: 'vpn', v: 2}), 36, 'une Lame suit les Runes d’Épée'); assert.equal(A.amount(ctx(['herboriste']), {k: 'hsh', v: 1}), 34); assert.equal(A.amount(ctx(['faux']), {k: 'fpn', v: 1}), 24);
+});
+
+test('12.194.0 : Runes légendaires', () => {
+  const start = (runes, faces) => { let {c} = fresh(stats, 5, runes); setFaces(c, faces); calm(c); return c; };
+  const lost = c => c.foes.map(f => 100000 - f.hp);
+  let c = use(start(['tempete'], [['all', 1], ['blank'], ['blank'], ['blank'], ['blank']])); c = A.act(c, {type: 'use', k: 0}).state; assert.deepEqual(lost(c), [48, 48, 48], 'Tempête : +1 point, deux coups');
+  c = use(start(['hydre'], [['atk', 2], ['blank'], ['blank'], ['blank'], ['blank']])); c.foes[0].hp = 10; let o = A.act(c, {type: 'use', k: 0, to: 'f0'}); assert.ok(o.events.some(e => e.t === 'hydre')); assert.equal(o.state.dice[0].used, false, 'Hydre : le dé se rejoue');
+  o = A.act(o.state, {type: 'use', k: 0, to: 'f1'}); assert.equal(o.state.dice[0].used, true); assert.ok(!o.events.some(e => e.t === 'hydre'), 'une fois par tour');
+  c = start(['egide'], [['blank'], ['blank'], ['blank'], ['blank'], ['blank']]); c.allies[0].shield = 40; c.foes[2].hp = 500; assert.equal(A.act(c, {type: 'end'}).state.foes[2].hp, 480, 'Égide : la moitié du Bouclier sur le plus faible');
+  c = use(start(['contagion'], [['blank'], ['blank'], ['blank'], ['blank'], ['blank']])); c.foes[0].psn = 30; c.foes[0].hp = 5; c = A.act(c, {type: 'end'}).state; assert.deepEqual(c.foes.map(f => f.psn), [30, 30, 30], 'Contagion : le Poison passe sur les autres');
+  c = start(['vide'], [['blank'], ['blank'], ['atk', 1], ['atk', 1], ['atk', 1]]); c = A.act(c, {type: 'done'}).state; assert.deepEqual(lost(c), [48, 48, 48], 'Vide hurlant : 2 faces Vides, chacune une Épée 2 sur tous');
+  c = use(start(['pacte'], [['heal', 2], ['blank'], ['blank'], ['blank'], ['blank']])); c = A.act(c, {type: 'use', k: 0, to: 'hero'}).state; assert.deepEqual(lost(c), [24, 24, 24], 'Pacte : le Soin frappe tout le monde');
+  c = use(start(['lien'], [['blank'], ['blank'], ['blank'], ['blank'], ['atk', 1]])); c = A.act(c, {type: 'use', k: 4, to: 'f0'}).state; assert.equal(lost(c)[0], 24, 'Lien d’âme : le dé du familier joue deux fois');
+  c = start(['eternel'], [['atk', 1], ['atk', 1], ['atk', 1], ['atk', 1], ['atk', 1]]); assert.equal(c.rolls, 4, '+1 Relance'); c = A.act(c, {type: 'end'}).state; assert.equal(c.rolls, 4 + 4, 'les 4 Relances gardées');
+  c = use(start(['frenesie'], [['atk', 1], ['atk', 1], ['atk', 1], ['atk', 1], ['blank']]));
+  for (const k of [0, 1, 2, 3]) { o = A.act(c, {type: 'use', k, to: 'f0'}); c = o.state; } assert.equal(lost(c)[0], 12 + 18 + 27 + 36, 'Frénésie : ×1,5 à chaque Épée, ×3 au plus');
+  assert.deepEqual(o.events.find(e => e.t === 'calc').calc, [['×', 3, 'frenesie']], 'le calcul du coup est envoyé à l’écran');
+  c = use(start(['soif'], [['atk', 2], ['blank'], ['blank'], ['blank'], ['blank']])); c.allies[0].hp = 100; c = A.act(c, {type: 'use', k: 0, to: 'f0'}).state; assert.equal(c.allies[0].hp, 106, 'Soif de sang : 25 % des dégâts');
+  let run = A.newRun({stats, seed: 5}); run.runes = ['forgevive']; const sum = R => R.dice.map(d => d.faces.reduce((t, f) => t + f.v, 0));
+  const k = A.startFight(run); k.over = 'win'; const r = A.finish(run, k); assert.deepEqual(sum(r), sum(run).map(v => v + 1), 'Forge vivante : +1 point sur chaque dé (sa face la plus faible)');
+  /* Combo avec : ce qui va avec dans la run */
+  assert.deepEqual(A.combosOf(A.newRun({stats, seed: 5}), 'lien'), [['ton familier', 'your familiar']]);
 });
