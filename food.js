@@ -65,6 +65,30 @@ const FD_GEN = [
   ['biere', 'Bière', 'Beer', 43, .5, 3.6, 0, 355, '1 bouteille', '1 bottle'], ['vin', 'Vin rouge', 'Red wine', 85, .1, 2.6, 0, 150, '1 verre', '1 glass']
 ];
 const fdGen = g => ({id: 'g:' + g[0], n: T(g[1], g[2]), per: {k: g[3], p: g[4], c: g[5], f: g[6]}, srv: [{l: T(g[8], g[9]), g: g[7]}], gen: 1});
+/* ---------- Aliments de Santé Canada (12.172.0) ----------
+   foods-ca.json (Fichier canadien sur les éléments nutritifs, 2026, fait par scripts/build_cnf.py) : chargé à l'ouverture du journal, puis gardé hors ligne par le service worker.
+   it = [code, fr, en, autres mots, rang de base, valeurs pour 100 g dans l'ordre de nut, portions à plat (n° dans por, grammes)]. Aliment : id « k:<code> ». Les valeurs ne sont jamais modifiées (condition de Santé Canada). */
+let caD = null, caP = null, caQ = '', caN = 8;
+function caLoad() {
+  if (caD) return Promise.resolve(caD);
+  return caP = caP || fetch('foods-ca.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { d.by = new Map(d.it.map(x => ['k:' + x[0], x])); return caD = d; }).catch(() => { caP = null; return null; });
+}
+const caStem = w => w.length > 3 ? w.replace(/(?:s|x)$/, '') : w;
+const caWords = s => (norm(s).replace(/œ/g, 'oe').match(/[a-z0-9]+/g) || []).map(caStem);
+const CA_STOP = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'a', 'au', 'aux', 'en', 'et', 'd', 'l', 'avec', 'of', 'the', 'with', 'and', 'in']);
+const caFood = x => { const d = caD, per = {}; d.nut.forEach((k, i) => { if (x[5][i] != null) per[k] = x[5][i]; }); const srv = []; for (let i = 0; i < x[6].length; i += 2) srv.push({l: T(...d.por[x[6][i]]), g: x[6][i + 1]}); return {id: 'k:' + x[0], n: T(x[1], x[2]), per, srv}; };
+const caById = id => { const x = caD && caD.by.get(id); return x ? caFood(x) : null; };
+function caSearch(q, max = 40) {
+  const ws = [...new Set(caWords(q).filter(w => !CA_STOP.has(w)))]; if (!caD || !ws.length || ws.join('').length < 2) return [];
+  const pos = (L, w) => { let b = 0; for (let i = 0; i < L.length; i++) { const s = (L[i] === w ? 3 : w.length >= 2 && L[i].startsWith(w) ? 1.6 : 0) - Math.min(i, 8) * .22; if (s > b) b = s; } return b; };
+  const out = [];
+  for (const x of caD.it) {
+    const k = x.k || (x.k = [caWords(x[1]), caWords(x[2]), caWords(x[3])]); let best = 0;
+    for (let l = 0; l < 2; l++) { let s = 0; for (const w of ws) { const v = pos(k[l], w) || (k[2].includes(w) ? 2 : w.length > 3 && k[2].some(y => y.startsWith(w)) ? 1.2 : 0); if (!v) { s = 0; break; } s += v; } if (s) { if (ws.includes(k[l][0])) s += 2; if (s > best) best = s; } }
+    if (best) out.push([best + x[4], x]);
+  }
+  return out.sort((a, b) => b[0] - a[0]).slice(0, max).map(y => caFood(y[1]));
+}
 const FD = () => { const f = S.food = S.food && typeof S.food === 'object' ? S.food : {}; f.log = f.log || {}; f.mine = f.mine || []; return f; };
 const fdDay = d => FD().log[d] || [];
 const r1 = x => Math.round(x * 10) / 10;
@@ -187,7 +211,7 @@ function fdDefQ(f) {
   return {ui: 0, q: u[0].g === 1 ? 100 : 1, units: u};
 }
 function fdAdd(d, m, rec) {
-  fdCtx = {d: d || fdToday(), m: m == null || m === '' ? fdMealNow() : +m, ...(rec ? {rec} : {})}; fdQ = ''; fdRes = []; fdOffSt = ''; fdBk = new Map(); fdTab = 'r';
+  fdCtx = {d: d || fdToday(), m: m == null || m === '' ? fdMealNow() : +m, ...(rec ? {rec} : {})}; fdQ = ''; fdRes = []; fdOffSt = ''; fdBk = new Map(); fdTab = 'r'; caLoad().then(() => { if (fdQ.trim()) fdDraw(); });
   const title = rec ? T('Ajouter un ingrédient', 'Add an ingredient') : fdCtx.m < 3 ? T(`Ajouter au ${fdMN(fdCtx.m).toLowerCase()}`, `Add to ${fdMN(fdCtx.m).toLowerCase()}`) : fdCtx.m === 3 ? T('Ajouter une collation', 'Add a snack') : T('Ajouter : ', 'Add to: ') + fdMN(fdCtx.m);
   modal(`${shHead(esc(title))}<div class="sbd">
     <div class="fjsq">${ic('search', 18)}<input id="fdq" type="search" placeholder="${T('Chercher un aliment', 'Search a food')}" autocomplete="off"><button data-act="fd-scan" aria-label="${T('Scanner un code-barres', 'Scan a barcode')}">${ic('scan', 20)}</button></div>
@@ -199,7 +223,7 @@ function fdAdd(d, m, rec) {
 function fdRow(f, i) {
   const dq = fdDefQ(f), u = dq.units[dq.ui], k = fdTot({per: f.per, q: dq.q, ug: u.g}).k, on = fdBk.has(f.id);
   const lab = u.g === 1 ? `${DN(dq.q)} ${esc(u.l)}` : fdQl(dq.q, u.l);
-  return `<div class="fjrw"><button class="fjrow" data-act="fd-pick" data-i="${i}">${f.rec ? fdTl('book', '#a78bfa') : fdIco(f.n, f.per)}<span class="fjn"><b>${(fdMine(f.id) || f).fav ? `<span class="fjstar">${ic('star', 12)}</span>` : ''}${esc(f.n)}</b><span class="small muted">${f.b ? esc(f.b) + ' · ' : ''}${lab}</span></span><span class="fjk">${Math.round(k)}<small> kcal</small></span></button><button class="fjchk add${on ? ' on' : ''}" data-act="fd-bk" data-i="${i}" aria-pressed="${on}" aria-label="${T('Choisir pour ajouter plusieurs', 'Pick to add several')}">${ic(on ? 'check' : 'plus', 17)}</button></div>`;
+  return `<div class="fjrw${/^k:/.test(f.id) ? ' lg' : ''}"><button class="fjrow" data-act="fd-pick" data-i="${i}">${f.rec ? fdTl('book', '#a78bfa') : fdIco(f.n, f.per)}<span class="fjn"><b>${(fdMine(f.id) || f).fav ? `<span class="fjstar">${ic('star', 12)}</span>` : ''}${esc(f.n)}</b><span class="small muted">${f.b ? esc(f.b) + ' · ' : ''}${lab}</span></span><span class="fjk">${Math.round(k)}<small> kcal</small></span></button><button class="fjchk add${on ? ' on' : ''}" data-act="fd-bk" data-i="${i}" aria-pressed="${on}" aria-label="${T('Choisir pour ajouter plusieurs', 'Pick to add several')}">${ic(on ? 'check' : 'plus', 17)}</button></div>`;
 }
 const fdMealRow = r => `<button class="fjrow" data-act="fd-meal" data-id="${r.id}">${fdTl('utensils', '#34d399')}<span class="fjn"><b>${esc(r.n)}</b><span class="small muted">${T('Repas', 'Meal')} · ${fdNb(r.it.length, 'aliment', 'food')}</span></span><span class="fjk">${fdMealKcal(r)}<small> kcal</small></span></button>`;
 function fdDraw() {
@@ -232,10 +256,12 @@ function fdDraw() {
     const ML = rec ? [] : fdMeals().filter(r => hit(r.n)).slice(0, 5), C = recs.filter(f => hit(f.n)).slice(0, 5);
     const a = mine.filter(f => hit(f.n + ' ' + (f.b || ''))).slice(0, 12), ids = new Set(a.map(f => f.id));
     const g = FD_GEN.filter(x => hit(x[1] + ' ' + x[2] + ' ' + x[0])).map(fdGen).filter(f => !ids.has(f.id)).slice(0, 12);
+    if (caQ !== q) { caQ = q; caN = 8; }
+    const caA = caSearch(q).filter(f => !ids.has(f.id)), ca = caA.slice(0, caN); /* 12.172.0 : Santé Canada, hors ligne */
     const o = (offCache[q] || []).filter(x => !ids.has(x.id));
     const rsh = []; restoWords(q).forEach(w => (restoShC[w] || []).forEach(x => rsh.push(x)));
     const rr = [...RESTO_IT, ...rsh].filter(it => hit(it[1] + ' ' + it[2] + ' ' + RESTO_AL(it[0]))).map(restoFood).filter((f, i, L) => !ids.has(f.id) && L.findIndex(y => y.id === f.id) === i).slice(0, 10);
-    h = sec(T('Restaurants (valeurs officielles)', 'Restaurants (official values)'), rr) + (ML.length ? `<div class="fjsec">${T('Mes repas', 'My meals')}</div>${ML.map(fdMealRow).join('')}` : '') + sec(T('Recettes', 'Recipes'), C) + sec(T('Mes aliments', 'My foods'), a) + sec(T('Aliments de base', 'Basic foods'), g) +
+    h = sec(T('Restaurants (valeurs officielles)', 'Restaurants (official values)'), rr) + (ML.length ? `<div class="fjsec">${T('Mes repas', 'My meals')}</div>${ML.map(fdMealRow).join('')}` : '') + sec(T('Recettes', 'Recipes'), C) + sec(T('Mes aliments', 'My foods'), a) + sec(T('Aliments de base', 'Basic foods'), g) + (ca.length ? sec(T('Aliments (Santé Canada)', 'Foods (Health Canada)'), ca) + (caA.length > ca.length ? `<button class="btn sm block ghost" data-act="fd-ca-more" style="margin-top:6px">${T('Voir plus', 'Show more')}</button>` : '') + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Santé Canada, Fichier canadien sur les éléments nutritifs, 2026.', 'Data: Health Canada, Canadian Nutrient File, 2026.')}</p>` : '') +
       `<div class="fjsec">${T('Produits (Open Food Facts)', 'Products (Open Food Facts)')}</div>` +
       (o.length ? rows(o) + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Open Food Facts (openfoodfacts.org), licence ODbL.', 'Data: Open Food Facts (openfoodfacts.org), ODbL license.')}</p>` : `<p class="small muted">${fdOffSt === 'load' ? T('Recherche…', 'Searching…') : fdOffSt === 'err' ? T('Recherche impossible (pas de connexion ?)', 'Search failed (no connection?)') : fdOffSt === 'none' ? T('Aucun produit trouvé', 'No product found') : q.length < 3 ? T('Écris au moins 3 lettres', 'Type at least 3 letters') : ''}</p>`) +
       `<button class="btn block ghost" data-act="fd-man" style="margin-top:10px">${ic('pencil', 15)} ${T('Pas trouvé ? Entrer à la main', 'Not found? Enter manually')}</button>`;
@@ -635,7 +661,7 @@ function fdNav(d, menu) {
     `; /* 12.151.0 : « Aujourd'hui » est dans notre calendrier (dpOpen) */
 }
 function vFood() {
-  fdCatch();
+  fdCatch(); caLoad();
   const c = stack[stack.length - 1], d = c.d || fdToday(), list = fdDay(d), t = fdSum(list), n = fdGoalFor(d), sel = c.sel || null, y = fdDay(fdShift(d, -1));
   const row = e => fdEntRow(e, sel);
   const note = (FD().note || {})[d] || '', w0 = dkey(weekStart(new Date(d + 'T12:00:00'))), wkHas = [0, 1, 2, 3, 4, 5, 6].some(i => fdDay(fdShift(w0, i)).length);
@@ -1188,7 +1214,7 @@ document.addEventListener('change', e => { if (typeof cur !== 'function') return
 function fdEdOpen(d, id) {
   const e = fdDay(d).find(x => x.id === id); if (!e) return; fdCtx = {d, m: e.m};
   const r = e.ref && e.ref.startsWith('c:') && fdRecs().find(x => 'c:' + x.id === e.ref), g = e.ref && e.ref.startsWith('g:') && FD_GEN.find(x => 'g:' + x[0] === e.ref);
-  const f = e.ref === 'q' ? {id: 'q', man: 1, n: e.n, per: e.per, srv: [{l: e.ul, g: e.ug}]} : r ? fdRecFood(r) : fdMine(e.ref) || (g ? fdGen(g) : null) || {id: e.ref, n: e.n, b: e.b, per: e.per, srv: []};
+  const f = e.ref === 'q' ? {id: 'q', man: 1, n: e.n, per: e.per, srv: [{l: e.ul, g: e.ug}]} : r ? fdRecFood(r) : fdMine(e.ref) || (g ? fdGen(g) : null) || caById(e.ref) || {id: e.ref, n: e.n, b: e.b, per: e.per, srv: []};
   fdPortion(f, e);
 }
 /* ===================== 12.113.0 : journal alimentaire, options au choix =====================

@@ -465,7 +465,7 @@ function coachActP() {
 /* ===================== 12.135.0 : outils du coach, mémoire, bilan de la semaine =====================
    Outils : Gemini demande à l'appli une donnée (aliment réel, historique sur une longue période) au lieu de deviner. Lecture seule : rien ne change sans carte confirmée. */
 const COACH_TOOLS = () => [
-  {name: 'chercher_aliment', description: T('Cherche un aliment réel : d’abord dans les menus officiels des restos, puis les aliments de l’utilisateur et les aliments de base, puis Open Food Facts (produits de marque). Rend les valeurs pour 100 g, ou par portion pour un article de resto.', 'Looks up a real food: first in official restaurant menus, then the user’s foods and basic foods, then Open Food Facts (branded products). Returns values per 100 g, or per serving for a restaurant item.'),
+  {name: 'chercher_aliment', description: T('Cherche un aliment réel : d’abord dans les menus officiels des restos, puis les aliments de l’utilisateur et les aliments de base et ceux de Santé Canada, puis Open Food Facts (produits de marque). Rend les valeurs pour 100 g, ou par portion pour un article de resto.', 'Looks up a real food: first in official restaurant menus, then the user’s foods, basic foods and Health Canada foods, then Open Food Facts (branded products). Returns values per 100 g, or per serving for a restaurant item.'),
     parameters: {type: 'object', properties: {nom: {type: 'string', description: T('Nom de l’aliment ou du produit', 'Food or product name')}, marque: {type: 'string', description: T('Marque, si connue', 'Brand, if known')}}, required: ['nom']}},
   {name: 'historique', description: T('Donne l’historique de l’utilisateur sur une période (jusqu’à 365 jours) : muscu (séances, ou un exercice précis avec toutes ses séries), cardio, étirements, méditation, poids ou alimentation (totaux par jour).', 'Gives the user’s history over a period (up to 365 days): lifting (workouts, or one exercise with all its sets), cardio, stretching, meditation, weight or food (daily totals).'),
     parameters: {type: 'object', properties: {type: {type: 'string', enum: ['muscu', 'cardio', 'etirement', 'meditation', 'poids', 'alimentation']}, jours: {type: 'integer', description: T('Nombre de jours en arrière (1 à 365)', 'Number of days back (1 to 365)')}, exercice: {type: 'string', description: T('Pour la muscu : nom d’un exercice précis (facultatif)', 'For lifting: one exercise name (optional)')}}, required: ['type', 'jours']}}];
@@ -478,6 +478,7 @@ const cTool = {
     try { const tx = q + ' ' + b, sh = (await Promise.race([restoShFor(tx), new Promise(ok => setTimeout(() => ok([]), 3000))])) || []; const it = restoFind(tx, [...RESTO_IT, ...sh]); if (it) { const f = restoFood(it); put(f, T(`menu officiel ${f.b} (${f.site})`, `official ${f.b} menu (${f.site})`)); } } catch (e) {}
     FD().mine.filter(f => !f.rec && hit(f.n + ' ' + (f.b || ''))).slice(0, 4).forEach(f => put(f, T('mes aliments', 'my foods')));
     if (!b) FD_GEN.filter(x => hit(x[1] + ' ' + x[2] + ' ' + x[0])).slice(0, 3).map(fdGen).forEach(f => put(f, T('aliments de base', 'basic foods')));
+    if (!b) { try { await caLoad(); caSearch(q, 3).forEach(f => put(f, T('Santé Canada', 'Health Canada'))); } catch (e) {} } /* 12.172.0 */
     try { (await Promise.race([offSearch(b ? q + ' ' + b : q), new Promise((_, r) => setTimeout(() => r(new Error('délai')), 8000))])).filter(f => f.per && f.per.k > 0).slice(0, 4).forEach(f => put(f, 'Open Food Facts')); } catch (e) { if (!out.length) return {resultats: [], note: T('Recherche de produits impossible pour l’instant : estime.', 'Product search unavailable right now: estimate.')}; }
     return {resultats: out.map(({id, ...x}) => x)};
   },
@@ -1212,6 +1213,7 @@ function fdAct(a, b) {
     case 'fd-man-ok': fdManOk(); break;
     case 'fd-code': fdByCode(($('#fdcode') || {}).value); break;
     case 'fd-tab': fdTab = D.t; fdDraw(); break;
+    case 'fd-ca-more': caN += 20; fdDraw(); break;
     case 'fd-ai-chk': fdAiChkOk(); break;
     case 'fd-ai-back': if (fdAI) { fdAI.chk = null; fdAiDraw(); } break;
     case 'fd-ai-rm': if (fdAI && fdAI.chk) { fdAI.chk.rows.splice(+D.i, 1); fdAiDraw(); } break;
