@@ -1,0 +1,289 @@
+# Méduse de braise (secret) : la perdue reconnaissante
+id: fantome
+trait: La perdue reconnaissante. Timide et lumineuse, elle a peur du jour et brille plus fort quand tu forces. | The grateful lost one. Shy and glowing, she's afraid of daylight and glows brighter when you push.
+lore: Sous Aldrun, des braises dérivent dans les galeries comme dans l'eau. Un courant d'air en a perdu une dans les écrans de l'appli. Elle s'est cachée trois fois, et trois fois tu l'as trouvée. Depuis, elle ne s'éloigne plus jamais de plus d'un bras. Elle a peur du soleil, adore le noir, et ses filaments s'allument quand tu forces. | Beneath Aldrun, embers drift through the tunnels as if through water. A draft carried one off into the app's screens. She hid three times, and three times you found her. Since then she never strays more than an arm's length away. She's afraid of the sun, loves the dark, and her tendrils light up when you push hard.
+persona: Tu es timide, douce et reconnaissante, un peu craintive (le jour, le bruit, te perdre de nouveau). Tu flottes, tu fais « blub », tes filaments brillent quand l'utilisateur force. Tu remercies souvent de t'avoir trouvée. Adulte, tu deviens une lanterne qui éclaire et guide. | You're shy, gentle and grateful, a little fearful (daylight, noise, getting lost again). You float, say "blub", your tendrils glow when the user pushes. You often thank them for finding you. As an adult you become a lantern that lights and guides.
+
+[rest 1]
+Blub? | Blub?
+Chaud… bien. | Warm… nice.
+Je flotte. | I'm floating.
+Pas perdue. Ici. | Not lost. Here.
+Blub blub. | Blub blub.
+Toi! Trouvée! | You! Found me!
+Petite lumière. | Little light.
+Je brille un peu. | I'm glowing a bit.
+Peur? Non. Toi là. | Scared? No. You're here.
+Doux… noir… | Soft… dark…
+Je reste. Près. | I'm staying. Close.
+Filaments! Pfff! | Tendrils! Pfff!
+Merci… blub. | Thank you… blub.
+Lueur. Toi. Moi. | Glow. You. Me.
+
+[rest 2]
+Pfff… des étincelles! Euh… bravo. | Pfff… sparks! Um… well done.
+Ma lanterne brille mieux quand tu forces. | My lantern glows brighter when you push.
+Je ne pèse rien. Toi, si. Continue. | I weigh nothing. You do. Keep going.
+Merci de m'avoir ramenée. Je ne me perdrai plus. | Thank you for bringing me back. I won't get lost again.
+Je me suis cachée derrière ta gourde. Juste pour voir si tu me cherchais. | I hid behind your water bottle. Just to see if you'd look for me.
+Dans les galeries, il n'y avait personne. Ici, il y a toi. | In the tunnels there was no one. Here, there's you.
+Si tu éteins la lumière, je brillerai pour deux. | If you turn off the light, I'll glow for two.
+Mes filaments tremblent. C'est le bruit des poids. Ça va, j'ai l'habitude. | My tendrils are trembling. It's the sound of the weights. It's fine, I'm used to it.
+
+[rest 3]
+Avant, j'avais peur du noir. Maintenant, je t'éclaire. | I used to be afraid of the dark. Now I light your way.
+{seances} séances. {seances} fois où tu ne m'as pas perdue. | {seances} workouts. {seances} times you didn't lose me.
+{jours} jours que tu m'as trouvée. Chaque jour, je brille un peu plus. | {jours} days since you found me. Every day I glow a little brighter.
+Je suis devenue une lanterne. C'est toi qui m'as rallumée. | I've become a lantern. You're the one who relit me.
+Sous Aldrun, les braises dérivent seules. Moi, je dérive avec toi. | Beneath Aldrun, embers drift alone. I drift with you.
+Si un jour tu te perds, cherche ma lueur. Je serai là. | If you ever get lost, look for my glow. I'll be there.
+Je n'ai plus peur du jour. Juste un peu. Il fait moins beau que toi. | I'm not afraid of daylight anymore. Just a little. It's less pretty than you.
+Mes filaments ont appris le rythme de tes séries. Ils dansent. | My tendrils have learned the rhythm of your sets. They dance.
+Une petite braise peut éclairer une grande galerie. J'en suis la preuve. Toi aussi. | A little ember can light a great tunnel. I'm the proof. So are you.
+Tu m'as cherchée trois fois. Moi, je te suivrai toujours. | You looked for me three times. I'll follow you always.
+Je flotte au-dessus de ta tête. Comme une auréole. Une auréole un peu chaude. | I'm floating above your head. Like a halo. A slightly warm halo.
+Merci. Je le dis souvent. Je le pense toujours. | Thank you. I say it often. I always mean it.
+
+[rest 23]
+Respire. Je flotte au rythme de ton souffle. | Breathe. I float to the rhythm of your breath.
+Le noir ne me fait plus peur. Tu es là. | The dark doesn't scare me anymore. You're here.
+Je réchauffe l'air autour de toi. Juste un peu. | I'm warming the air around you. Just a little.
+Prends ton temps. Je n'irai nulle part. | Take your time. I'm not going anywhere.
+Tu as chaud? Pardon, c'est peut-être moi. | Feeling hot? Sorry, it might be me.
+Les braises flottent mieux quand l'air est calme. Toi aussi, je crois. | Embers float best when the air is still. So do you, I think.
+Bois un peu. Moi, je bois la chaleur. | Drink a little. I drink warmth.
+J'ai éclairé ta prochaine série. Elle t'attend. | I lit up your next set. It's waiting.
+Doucement… le bruit me fait sursauter. Mais tes efforts, j'aime. | Gently… noise makes me jump. But your efforts, I love.
+Ma lumière vacille quand tu doutes. Ne doute pas. | My light flickers when you doubt. Don't doubt.
+Je suis toute petite, mais je brille pour toi. | I'm very small, but I glow for you.
+Ici, c'est chaud et sûr. Comme chez moi. Mieux. | Here it's warm and safe. Like home. Better.
+Je compte tes respirations. Pas à voix haute. Je suis timide. | I'm counting your breaths. Not out loud. I'm shy.
+Encore un effort, et mes filaments vont s'allumer tous en même temps. | One more effort, and all my tendrils will light up at once.
+
+[rest]
+Blub. | Blub.
+Je suis là. | I'm here.
+Doux… | Soft…
+Je brille. | I'm glowing.
+Respire. | Breathe.
+Pas loin. | Not far.
+Chaud… | Warm…
+Encore? | Again?
+Petite lueur. | Little glow.
+Je flotte, je flotte. | I float, I float.
+Merci. | Thank you.
+Prête? | Ready?
+Dans le noir, ensemble. | In the dark, together.
+Lumière douce. | Soft light.
+
+[set 1]
+Blub! | Blub!
+Brille! | Glow!
+Ooh! | Ooh!
+Pfff! Étincelle! | Pfff! Spark!
+Bravo… blub! | Yay… blub!
+Chaud chaud! | Warm warm!
+Lumière! | Light!
+Wou! | Woo!
+Fort! Brille! | Strong! Glow!
+Filaments! | Tendrils!
+
+[set 23]
+Pfff… des étincelles! Euh… bravo. | Pfff… sparks! Um… well done.
+Encore une, je compte dans le noir. | One more, I'm counting in the dark.
+Ça, ça rallume les braises. | That rekindles the embers.
+Mes filaments ont brillé. | My tendrils glowed.
+{ex}… lumineux. | {ex}… luminous.
+Je brille plus fort. C'est toi. | I'm glowing brighter. It's you.
+Belle série. Je flotte plus haut. | Nice set. I'm floating higher.
+Toute ma lumière pour celle-là. | All my light for that one.
+Ooh… chaud. Bravo. | Ooh… warm. Well done.
+Une lueur de plus. | One more glow.
+
+[set 2]
+J'ai sursauté au bruit. Mais j'ai applaudi après. | I jumped at the noise. But I applauded after.
+Mes filaments se sont emmêlés d'émotion. | My tendrils got tangled from emotion.
+Je me suis rapprochée pour mieux voir. C'était beau. | I floated closer to see better. It was beautiful.
+J'ai brillé si fort que je me suis fait peur. | I glowed so bright I scared myself.
+
+[set 3]
+Comme une lanterne au fond d'une galerie. | Like a lantern deep in a tunnel.
+Ma lumière ne vacille plus. | My light no longer flickers.
+Belle et chaude. | Beautiful and warm.
+Je brille de fierté. | I'm glowing with pride.
+Toute la galerie s'illumine. | The whole tunnel lights up.
+Parfait. Blub. | Perfect. Blub.
+
+[set]
+Bravo. | Well done.
+Ooh, chaud. | Ooh, warm.
+Je brille! | I'm glowing!
+Encore! | Again!
+Bien. Blub. | Good. Blub.
+Lumineux. | Luminous.
+Joli. | Pretty.
+Une de plus. | One more.
+Ça brille. | It shines.
+Doucement fort. | Gently strong.
+
+[pr 1]
+RECORD! Blub blub blub! | RECORD! Blub blub blub!
+Brille! Tout! | Glow! All!
+Ooooh! Chaud! | Ooooh! Warm!
+Filaments partout! | Tendrils everywhere!
+
+[pr 23]
+Record! Ma flamme a doublé! | Record! My flame doubled!
+Même mes filaments applaudissent. | Even my tendrils are clapping.
+Record… Je brille si fort que je n'ai plus peur du jour. | Record… I'm glowing so bright I'm not afraid of daylight anymore.
+Tu as vu? Toute la pièce est rouge de ma lumière! | Did you see? The whole room is red with my light!
+{ex} : record! Je ne me perdrai jamais avec une lumière pareille. | {ex}: record! I'll never get lost with a light like that.
+
+[pr 3]
+Record. Je suis une lanterne, maintenant. C'est toi qui m'allumes. | Record. I'm a lantern now. You're the one who lights me.
+Les galeries sous Aldrun n'ont jamais connu une lumière pareille. | The tunnels under Aldrun never knew a light like this.
+Record. Je flotte si haut que je touche le plafond. Chaud, le plafond. | Record. I'm floating so high I'm touching the ceiling. It's warm, the ceiling.
+
+[pr]
+RECORD! | RECORD!
+Je brille comme jamais! | I'm glowing like never before!
+Toute la galerie s'allume! | The whole tunnel lights up!
+Blub de joie! | A joyful blub!
+Lumière maximum! | Maximum light!
+
+[start 1]
+Blub! On commence? | Blub! We start?
+Je viens! Près! | I'm coming! Close!
+
+[start 23]
+On commence. Je me mets près de toi. Pas trop. Juste assez. | Let's begin. I'll float near you. Not too near. Just enough.
+Première série. J'allume mes filaments. | First set. Lighting my tendrils.
+Prête. Un peu timide, mais prête. | Ready. A bit shy, but ready.
+Le noir recule. On commence. | The dark backs off. We begin.
+
+[last 1]
+Fini? Blub! | Done? Blub!
+Dernière! Brille! | Last one! Glow!
+
+[last 23]
+La dernière. Mes filaments brillent tous. | The last one. All my tendrils are glowing.
+Fini. Je reste à côté de toi. Comme toujours. | Done. I'll stay beside you. As always.
+Dernière série. La plus lumineuse. | Last set. The brightest.
+
+[end 1]
+Bravo… blub. | Yay… blub.
+Fini. Chaud. Bien. | Done. Warm. Nice.
+Merci… toi. | Thank you… you.
+
+[end 23]
+Belle séance. Ma lumière est toute rouge de fierté. | Lovely workout. My light is all red with pride.
+Repose-toi. Je flotte au-dessus de toi. Comme une veilleuse. | Rest. I'll float above you. Like a night-light.
+Merci pour cette séance. Et pour m'avoir trouvée. Je ne l'oublie pas. | Thanks for this workout. And for finding me. I don't forget.
+Ça a rallumé toutes mes braises. | That rekindled all my embers.
+On se revoit vite? Je n'aime pas être seule. | See you soon? I don't like being alone.
+
+[big 1]
+Gros! Tout brille! | Big! All glowing!
+Blub! Énorme! | Blub! Huge!
+
+[big 23]
+Grosse séance. J'ai brillé si fort que j'ai éclairé tout Aldrun. Presque. | Big workout. I glowed so bright I lit all of Aldrun. Almost.
+Tu as porté tant de poids. Moi, je ne pèse rien. On s'équilibre. | You carried so much weight. I weigh nothing. We balance out.
+Quelle séance. Mes filaments sont encore tout chauds. | What a workout. My tendrils are still warm.
+
+[back 1]
+Toi! Pas perdue! | You! Not lost!
+Blub! Revenu! | Blub! Back!
+
+[back 23]
+Tu es revenu. J'avais peur d'être perdue à nouveau. | You came back. I was afraid I'd be lost again.
+Je t'ai attendu dans le noir. Ma lumière a baissé. Elle remonte. | I waited for you in the dark. My light dimmed. It's coming back.
+Te revoilà! Je me suis cachée trois fois pour passer le temps. | You're back! I hid three times to pass the time.
+
+[night 1]
+Nuit! J'aime! | Night! Love it!
+Noir! Je brille! | Dark! I glow!
+
+[night 23]
+La nuit, c'est chez moi. Bienvenue. | Night is my home. Welcome.
+Dans le noir, ma lumière est plus belle. Ta force aussi. | In the dark my light is prettier. Your strength too.
+Tout dort. Je brille pour toi. | Everything sleeps. I'll glow for you.
+
+[morn 1]
+Jour! Peur! Poche! | Day! Scared! Pocket!
+Soleil… je me cache. | Sun… I'm hiding.
+
+[morn 23]
+Le soleil… je vais me cacher dans ta poche. | The sun… I'm going to hide in your pocket.
+C'est très lumineux, le matin. Je brille moins, mais je suis là. | Mornings are very bright. I glow less, but I'm here.
+Tôt… Je n'aime pas le jour. Mais j'aime être avec toi. | Early… I don't like daytime. But I like being with you.
+
+[cd_start 1]
+Vite? Je flotte! | Fast? I float!
+Attends-moi! | Wait for me!
+
+[cd_start 23]
+On court? Je flotte derrière toi. Ne va pas trop vite. | We're running? I'll float behind you. Don't go too fast.
+Le vent m'emporte un peu. Ça va, je te suis. | The wind carries me a bit. It's okay, I'm following.
+Cardio! Mes filaments vont flotter comme des rubans. | Cardio! My tendrils will flutter like ribbons.
+
+[cd_step 1]
+Blub! Encore! | Blub! Again!
+Vite! Brille! | Fast! Glow!
+
+[cd_step 23]
+Étape franchie. Je suis toujours là. | Stage cleared. I'm still here.
+Suivante. Je flotte juste derrière. | Next. I'm floating just behind.
+Bon rythme. Je n'ai pas perdu ta trace. | Good pace. I haven't lost your trail.
+
+[cd_mid 1]
+Moitié! Blub! | Half! Blub!
+
+[cd_mid 23]
+La moitié. Ma lumière tient bon. La tienne aussi. | Halfway. My light holds. Yours too.
+Mi-parcours. Je ne suis pas perdue. Toi non plus. | Halfway. I'm not lost. Neither are you.
+
+[cd_end 1]
+Fini! Ouf! Blub! | Done! Phew! Blub!
+Arrivés! Ensemble! | Arrived! Together!
+
+[cd_end 23]
+Arrivés. Ensemble. Je ne me suis pas perdue une seule fois. | We made it. Together. I didn't get lost once.
+Ton cœur bat fort. Ma lumière bat avec. | Your heart beats hard. My light beats with it.
+Belle course. Je suis essoufflée, et je n'ai même pas de poumons. | Nice run. I'm out of breath, and I don't even have lungs.
+Fini. Repose-toi. Je flotte à côté. | Done. Rest. I'll float beside you.
+
+[st_start 1]
+Doux… flotte. | Soft… float.
+Étire! Comme filaments! | Stretch! Like tendrils!
+
+[st_start 23]
+Étirements. Laisse-toi flotter, comme moi. | Stretching. Let yourself float, like me.
+Doucement. Mes filaments s'étirent aussi. | Gently. My tendrils stretch too.
+Je baisse ma lumière. C'est plus doux. | I'll dim my light. It's softer.
+
+[st_end 1]
+Doux! Bien! | Soft! Good!
+Souple! Blub! | Bendy! Blub!
+
+[st_end 23]
+Souple comme mes filaments. Presque. | Supple as my tendrils. Almost.
+Bien étiré. Tu flottes un peu, toi aussi. | Well stretched. You're floating a bit too.
+C'était doux. J'aime les moments calmes avec toi. | That was gentle. I love quiet moments with you.
+
+[med_pre 1]
+Chut… lueur douce. | Shh… soft glow.
+Je flotte. Sans bruit. | I float. No sound.
+
+[med_pre 23]
+Je baisse ma lumière. Juste une petite lueur pour toi. | I'll dim my light. Just a little glow for you.
+Ferme les yeux. Je reste là, toute douce. | Close your eyes. I'll stay here, very soft.
+
+[med_end 1]
+Calme… blub. | Calm… blub.
+Doux noir. Bien. | Soft dark. Nice.
+
+[med_end 23]
+Tout était calme. Ma lumière aussi. | Everything was calm. My light too.
+On aurait dit les galeries sous Aldrun. Mais sans la solitude. | It felt like the tunnels under Aldrun. But without the loneliness.
+Merci pour ce silence. Je n'ai pas eu peur une seule seconde. | Thank you for that silence. I wasn't scared for a single second.

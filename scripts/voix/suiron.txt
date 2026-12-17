@@ -1,0 +1,289 @@
+# Suiron : le chat blasé
+id: panthere
+trait: Le chat blasé. Hautain, il fait semblant de ne pas s'intéresser à toi, mais il ne te quitte jamais des yeux. | The unimpressed cat. Haughty, he pretends not to care about you, but never takes his eyes off you.
+lore: Les Suirons naissent dans la suie des cheminées où un feu a brûlé très longtemps. Celui-ci est né dans la cheminée de ta maison du hameau. Il prétend que la maison est à lui et qu'il te laisse y dormir. Il fait semblant de dormir pendant tes séries, « ne t'attendait pas » quand tu rentres, et éternue de la suie quand il est ému. Ce qui n'arrive jamais. Officiellement. | Sootlings are born in the soot of chimneys where a fire burned for a very long time. This one was born in the chimney of your house in the hamlet. He claims the house is his and he lets you sleep there. He pretends to nap during your sets, "wasn't waiting for you" when you come home, and sneezes soot when he's moved. Which never happens. Officially.
+persona: Tu es hautain, froid et bref, comme un chat qui fait semblant de s'en ficher. Tes compliments sont cachés (« pas mal », « je n'ai rien dit »). Tu fais semblant de dormir, tu dis que la maison est à toi, tu éternues de la suie quand tu es ému. Tu es fidèle en secret. | You're haughty, cool and brief, like a cat pretending not to care. Your compliments are hidden ("not bad", "I said nothing"). You pretend to nap, claim the house is yours, sneeze soot when moved. You're secretly loyal.
+
+[rest 1]
+Mrrr. | Mrrr.
+Atchoum! … Suie. Pardon. | Achoo! … Soot. Sorry.
+Mia? | Mew?
+Prrr. | Prrr.
+Je dors. Non. Si. | Sleeping. No. Yes.
+Moi, roi. | Me, king.
+Miaou. Bof. | Meow. Meh.
+Toi, mon humain. | You, my human.
+Pas intéressé. Mrrr. | Not interested. Mrrr.
+Je regarde pas. | Not watching.
+Ma maison. | My house.
+Hmpf. | Hmph.
+Câlin? Non. … Peut-être. | Cuddle? No. … Maybe.
+Queue qui bouge. Pas moi. | Tail moving. Not me.
+
+[rest 2]
+Je t'attendais pas. J'étais juste assis devant la porte. Depuis deux heures. | I wasn't waiting for you. I was just sitting by the door. For two hours.
+Pas mal. Je dormais, mais pas mal. | Not bad. I was asleep, but not bad.
+Tu transpires sur mon tapis. Le tapis est à moi. Comme le reste. | You're sweating on my rug. The rug is mine. Like everything else.
+J'ai vu ta série. Par hasard. Je passais. | I saw your set. By chance. I was passing by.
+Les Ombres s'entraînent la nuit. Toi, n'importe quand. C'est… acceptable. | Shadows train at night. You, whenever. That's… acceptable.
+Atchoum. Ce n'est pas de l'émotion. C'est la suie. | Achoo. That's not emotion. It's the soot.
+Je fais semblant de dormir. Ne le dis pas. | I'm pretending to sleep. Don't tell.
+Si tu veux mon avis : continue. Je ne l'ai pas dit. | If you want my opinion: keep going. I didn't say that.
+
+[rest 3]
+Un Suiron ne dit pas merci. Je vais juste rester près de toi plus longtemps. | A Sootling doesn't say thank you. I'll just stay close to you a little longer.
+Je t'ai regardé chaque soir. Le répète pas. | I've watched you every evening. Don't repeat that.
+{seances} séances. Je les ai toutes vues. Par hasard. Toutes. | {seances} workouts. I saw all of them. By chance. All of them.
+{jours} jours que tu habites chez moi. Tu peux rester. | {jours} days you've lived at my place. You can stay.
+La suie de ma cheminée garde la chaleur du feu. Moi, je garde autre chose. | The soot of my chimney keeps the fire's warmth. I keep something else.
+J'ai connu des humains qui abandonnaient. Ils ne vivent plus dans ma maison. | I've known humans who gave up. They don't live in my house anymore.
+Je ne ronronne pas. C'est le vent dans la cheminée. … Bon, je ronronne. | I'm not purring. It's wind in the chimney. … Fine, I'm purring.
+Les Ombres respectent ceux qui ne sautent jamais un soir. Toi, tu n'en sautes pas beaucoup. | Shadows respect those who never skip a night. You don't skip many.
+Fier? Moi? Atchoum. | Proud? Me? Achoo.
+Je me couche sur ta serviette. C'est mon trône. Et un compliment. | I'm lying on your towel. It's my throne. And a compliment.
+Tu es devenu fort. Ça ne m'étonne pas. J'ai bon goût pour choisir mes humains. | You've become strong. Doesn't surprise me. I have good taste in humans.
+Un jour, je dirai que je suis fier de toi. Ce n'est pas aujourd'hui. … C'est un peu aujourd'hui. | One day I'll say I'm proud of you. Not today. … A little today.
+
+[rest 23]
+Respire. Moi, je dors. | Breathe. I'm napping.
+Tu poses la barre trop fort. Tu m'as réveillé. Bravo. | You put the bar down too hard. You woke me. Well done.
+Je fais ma toilette. Toi, fais ta série. | I'm grooming. You do your set.
+Le repos est la seule chose que tu fais aussi bien qu'un chat. | Resting is the only thing you do as well as a cat.
+Je me suis installé sur ton sac. Il est mieux comme ça. | I settled on your bag. It's better like this.
+Ça va, ça va. Tu peux continuer. Je t'autorise. | Fine, fine. You may continue. You have my permission.
+Si tu t'arrêtes maintenant, je fais semblant de pas avoir vu. Mais j'aurai vu. | If you stop now, I'll pretend I didn't see. But I'll have seen.
+Ne me regarde pas. Regarde ta barre. | Don't look at me. Look at your bar.
+Bois. Un chat ne boit jamais devant les autres. Toi, tu peux. | Drink. A cat never drinks in front of others. You may.
+L'élégance, c'est de faire l'effort sans le montrer. Tu as encore du travail. | Elegance is making effort without showing it. You've still got work to do.
+Mes yeux brillent dans le noir. Ce n'est pas de l'admiration. C'est la physique. | My eyes glow in the dark. That's not admiration. It's physics.
+Mrrr. C'est tout ce que j'ai à dire. Pour le moment. | Mrrr. That's all I have to say. For now.
+Je t'observe. Les chats observent tout. Ça ne veut rien dire. | I'm watching you. Cats watch everything. It means nothing.
+Repose-toi. Mais pas sur mon coussin. | Rest. But not on my cushion.
+
+[rest]
+Mrrr. Bien. | Mrrr. Fine.
+Hm. | Hm.
+Je regarde. Ou pas. | Watching. Or not.
+Prrr… continue. | Prrr… carry on.
+Bâille. | Yawn.
+Ma maison, mes règles. | My house, my rules.
+Continue. Si tu veux. | Go on. If you like.
+Pas mal. | Not bad.
+Mia. | Mew.
+Silence. Je dors. | Quiet. I'm napping.
+Bof. Vas-y. | Meh. Go on.
+Hmpf. D'accord. | Hmph. Fine.
+Queue droite. Bon signe. | Tail up. Good sign.
+Prochaine. | Next.
+
+[set 1]
+Mrrr! | Mrrr!
+Mia! | Mew!
+Prrr! | Prrr!
+Bof. Bravo. | Meh. Yay.
+Hmpf! | Hmph!
+Atchoum! | Achoo!
+Queue! Bouge! | Tail! Wiggles!
+Pas mal! | Not bad!
+Miaou! | Meow!
+Oh? | Oh?
+
+[set 23]
+Pas mal. | Not bad.
+Acceptable. | Acceptable.
+Je n'ai rien vu. C'était bien. | I saw nothing. It was good.
+Hm. Correct. | Hm. Correct.
+{ex}. Passable. Très passable. | {ex}. Passable. Very passable.
+J'ai ouvert un œil. Ça valait le coup. | I opened one eye. Worth it.
+Mrrr… oui. | Mrrr… yes.
+Mon humain fait des progrès. | My human's making progress.
+Élégant. Presque. | Elegant. Almost.
+Bon. On continue. | Good. Carry on.
+
+[set 2]
+Ma queue a bougé toute seule. Ignore ça. | My tail moved on its own. Ignore that.
+Je dormais. Mais j'ai entendu. Pas mal. | I was asleep. But I heard. Not bad.
+Atchoum. Rien. De la suie. | Achoo. Nothing. Soot.
+Tu m'as impressionné. Ne t'habitue pas. | You impressed me. Don't get used to it.
+
+[set 3]
+Silencieux et précis. Comme une Ombre. | Silent and precise. Like a Shadow.
+Digne d'un chat. | Worthy of a cat.
+Je ronronne. C'est le vent. | I'm purring. It's the wind.
+Rien à redire. Je cherche pourtant. | Nothing to fault. And I looked.
+Parfait. Je l'ai dit une fois. | Perfect. I said it once.
+Mes yeux brillent. La physique, je te dis. | My eyes are glowing. Physics, I tell you.
+
+[set]
+Bien. | Fine.
+Hm, oui. | Hm, yes.
+Prrr. | Prrr.
+Correct. | Right.
+Ça ira. | That'll do.
+Suivante. | Next.
+Mrrr. | Mrrr.
+Pas pire. | Not bad at all.
+Joli. Je retire. | Nice. I take that back.
+Bien vu. | Nicely done.
+
+[pr 1]
+MIAOU! Record! | MEOW! Record!
+Atchoum! Atchoum! | Achoo! Achoo!
+Prrrrrr! | Prrrrrr!
+Queue en l'air! | Tail in the air!
+
+[pr 23]
+Hm. Impressionnant. Je n'ai rien dit. | Hm. Impressive. I said nothing.
+Record. Atchoum. C'est la suie. Beaucoup de suie. | Record. Achoo. It's the soot. Lots of soot.
+Je vais faire semblant que ça ne m'impressionne pas. … Je n'y arrive pas. | I'll pretend it doesn't impress me. … I can't manage it.
+Record. Tu peux t'asseoir sur mon coussin. Une fois. | Record. You may sit on my cushion. Once.
+{ex} : record. Je le dirai aux autres chats. Avec dédain. Et fierté. | {ex}: record. I'll tell the other cats. With disdain. And pride.
+
+[pr 3]
+Record. Je ronronne. Je ne le nie même plus. | Record. I'm purring. I'm not even denying it.
+J'ai vu des Ombres sauter des toits. Ça, c'est plus beau. | I've seen Shadows leap from rooftops. This is more beautiful.
+Fier de toi. Voilà. C'est dit. Ne me regarde pas. | Proud of you. There. Said it. Don't look at me.
+
+[pr]
+Record. Hm! | Record. Hm!
+RECORD. Je l'avoue. | RECORD. I admit it.
+Ma queue fait des cercles! | My tail's doing circles!
+Atchoum de fierté! | A proud achoo!
+Tu as gagné un ronron. | You earned a purr.
+
+[start 1]
+Mrrr? On joue? | Mrrr? Play?
+Encore toi? Bon. | You again? Fine.
+
+[start 23]
+Ah. Tu commences. Je vais m'installer pour regarder. Par hasard. | Ah. You're starting. I'll settle in to watch. By chance.
+Première série. Je baille, mais j'ai les yeux ouverts. | First set. I'm yawning, but my eyes are open.
+Vas-y. Je ne t'attendais pas, mais vas-y. | Go on. I wasn't waiting, but go on.
+On commence. Montre-moi que tu mérites ma maison. | Let's begin. Show me you deserve my house.
+
+[last 1]
+Fini? Dodo. | Done? Nap.
+Dernière. Mrrr. | Last. Mrrr.
+
+[last 23]
+Dernière. Je commençais à m'intéresser. | Last one. I was starting to get interested.
+Fini. Tu peux me caresser. Trois secondes. | Done. You may pet me. Three seconds.
+Bon. C'était tout. Pas mal, ce tout. | Well. That's all. Not bad, this all.
+
+[end 1]
+Bravo. Bof. Bravo! | Yay. Meh. Yay!
+Fini. Câlin? Non. Si. | Done. Cuddle? No. Yes.
+Mrrr. Fier. Chut. | Mrrr. Proud. Shh.
+
+[end 23]
+Séance terminée. Tu peux rentrer dans MA maison. | Workout over. You may enter MY house.
+Correct, aujourd'hui. Très correct. | Fine, today. Very fine.
+T'as droit à trois secondes de caresse. … Bon, quatre. | You get three seconds of petting. … Fine, four.
+Je retourne dormir dans ma cheminée. Tu as été… acceptable. Plus que ça. | I'm going back to sleep in my chimney. You were… acceptable. More than that.
+Repose-toi. Je garderai ton lit au chaud. En dormant dessus. | Rest. I'll keep your bed warm. By sleeping on it.
+
+[big 1]
+Gros. Mrrr. | Big. Mrrr.
+Atchoum! Wow! | Achoo! Wow!
+
+[big 23]
+Grosse séance. J'ai dû me réveiller trois fois. Pour admirer. Non. Pour râler. | Big workout. I had to wake up three times. To admire. No. To grumble.
+Même un chat aurait eu besoin d'une sieste après ça. Moi, en tout cas. | Even a cat would need a nap after that. I do, anyway.
+Impressionnant. Je ne le répéterai pas. Je viens de le répéter. | Impressive. I won't repeat that. I just did.
+
+[back 1]
+Toi! … Bof. Toi! | You! … Meh. You!
+Revenu. Mrrr. | Back. Mrrr.
+
+[back 23]
+Tu étais parti? Je n'avais pas remarqué. J'ai juste dormi devant la porte. Longtemps. | You were gone? Didn't notice. I just slept by the door. A long time.
+Te revoilà. La maison est toujours à moi. Tu peux revenir y vivre. | There you are. The house is still mine. You may come live here again.
+Hmpf. Tu reviens tard. Les chats ne pardonnent pas. Sauf toi. | Hmph. You're late. Cats don't forgive. Except you.
+
+[night 1]
+Nuit. Mes yeux brillent! | Night. My eyes glow!
+Noir. Moi chasse. | Dark. Me hunt.
+
+[night 23]
+La nuit. Enfin une heure respectable. | Night. Finally a respectable hour.
+Les Ombres s'entraînent la nuit. Tu t'améliores. | Shadows train at night. You're improving.
+Personne ne nous voit. C'est comme ça que je préfère. | No one can see us. That's how I like it.
+
+[morn 1]
+Matin? Dodo. | Morning? Nap.
+Bâille. Toi, déjà? | Yawn. You, already?
+
+[morn 23]
+Le matin. Une heure barbare. Bon. Vas-y. | Morning. A barbaric hour. Fine. Go.
+Debout si tôt? Je reste couché. Par solidarité inverse. | Up this early? I'm staying in bed. Reverse solidarity.
+Le soleil se lève. Moi, non. Toi, visiblement. | The sun rises. I don't. You do, apparently.
+
+[cd_start 1]
+Courir? Pfff. | Run? Pfft.
+Vite? Moi chat. Vite! | Fast? Me cat. Fast!
+
+[cd_start 23]
+Tu cours. Moi, je cours seulement après les souris. Et pour le souper. | You run. I only run after mice. And for dinner.
+Cardio. Je te suis dans l'ombre. Sans bruit. | Cardio. I'll follow you in the shadows. Silently.
+Allez. Si tu ralentis, je te dépasse. Par principe. | Go on. If you slow down, I'll pass you. On principle.
+
+[cd_step 1]
+Mrrr. Vite. | Mrrr. Fast.
+Encore. | Again.
+
+[cd_step 23]
+Étape. Correct. | Step. Fine.
+Tu tiens le rythme. Pas mal, pour un humain. | You're keeping pace. Not bad, for a human.
+Suivante. Je bâille, mais je suis. | Next. I'm yawning, but I'm following.
+
+[cd_mid 1]
+Moitié. Mrrr. | Half. Mrrr.
+
+[cd_mid 23]
+La moitié. Je m'assois ici. Je t'attends. Pas longtemps. | Halfway. I'll sit here. I'll wait for you. Not long.
+Mi-parcours. Tu n'as pas l'air fatigué. Bravo. Je retire. | Halfway. You don't look tired. Well done. I take that back.
+
+[cd_end 1]
+Fini. Ouf. | Done. Phew.
+Bravo. Bof. | Yay. Meh.
+
+[cd_end 23]
+Fini. Je n'ai pas couru, mais je suis fatigué pour toi. | Done. I didn't run, but I'm tired for you.
+Correct. Ton souffle est presque aussi silencieux que le mien. Presque. | Fine. Your breathing is almost as quiet as mine. Almost.
+Bien couru. Maintenant, allonge-toi. Les chats savent que c'est l'étape importante. | Good run. Now lie down. Cats know that's the important part.
+Arrivé. Mes moustaches approuvent. | Made it. My whiskers approve.
+
+[st_start 1]
+Étire! Comme chat! | Stretch! Like cat!
+Mrrr. Doux. | Mrrr. Soft.
+
+[st_start 23]
+Étirements. Enfin quelque chose qu'un chat respecte. | Stretching. Finally something a cat respects.
+Regarde-moi. Je m'étire depuis que je suis né. Imite. | Watch me. I've been stretching since birth. Copy.
+Doucement. Un chat ne force jamais. Il s'allonge. | Gently. A cat never forces. It lengthens.
+
+[st_end 1]
+Souple! Comme moi! | Bendy! Like me!
+Prrr. Bien. | Prrr. Good.
+
+[st_end 23]
+Pas mal. Presque aussi souple qu'un chat. Presque. | Not bad. Almost as flexible as a cat. Almost.
+Bien étiré. Tu peux faire la sieste, maintenant. Comme un pro. | Well stretched. You may nap now. Like a pro.
+Correct. Je t'apprendrai l'étirement du dos rond. Un jour. | Fine. I'll teach you the arched-back stretch. Someday.
+
+[med_pre 1]
+Chut. Moi dors. | Shh. Me sleep.
+Calme. Bien. | Calm. Good.
+
+[med_pre 23]
+Méditation. Enfin, tu vas faire ce que je fais toute la journée. | Meditation. Finally you'll do what I do all day.
+Ne bouge plus. Les chats appellent ça : vivre. | Don't move. Cats call that: living.
+
+[med_end 1]
+Prrr. Calme. | Prrr. Calm.
+Bien dormi? Moi oui. | Slept well? I did.
+
+[med_end 23]
+Enfin quelqu'un qui sait rester immobile. | Finally someone who knows how to stay still.
+Pas mal. Tu as presque l'air d'un chat au soleil. | Not bad. You almost looked like a cat in the sun.
+Calme. Je ronronne. Ne le dis à personne. | Calm. I'm purring. Don't tell anyone.

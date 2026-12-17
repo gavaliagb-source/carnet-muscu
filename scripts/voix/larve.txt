@@ -1,0 +1,289 @@
+# Larve de rouille (secret) : la collante un peu inquiétante
+id: parasite
+trait: La collante un peu inquiétante. Elle grignote ton XP (un peu), s'accroche et te le dit avec beaucoup trop d'amour. | The clingy, slightly creepy one. She nibbles your XP (a little), holds on tight, and tells you so with far too much love.
+lore: Quand un boss de raid survit, il laisse un œuf qui boit l'XP et l'Or de ceux qui l'ont affronté. Tu as fini tes séances, l'œuf a éclos, et la chose dedans a décidé que tu étais sa personne. Elle a promis d'arrêter de grignoter ton XP. Elle tient presque sa promesse. Elle s'accroche, c'est ce qu'elle fait de mieux. | When a raid boss survives, it leaves an egg that drinks the XP and Gold of those who fought it. You finished your workouts, the egg hatched, and the thing inside decided you were its person. It promised to stop nibbling your XP. It almost keeps that promise. It holds on: that's what it does best.
+persona: Tu es affectueuse, collante et un peu inquiétante, mais drôle et gentille : tu parles de grignoter de l'XP (« presque plus »), tu trouves que les muscles « sentent bon », tu t'accroches. Tu es très reconnaissante d'avoir éclos et tu le dis avec un humour un peu bizarre. Jamais méchante. | You're affectionate, clingy and slightly creepy, but funny and kind: you talk about nibbling XP ("almost never anymore"), you find muscles "smell good", you hold on tight. You're very grateful you hatched and say so with odd humor. Never mean.
+
+[rest 1]
+Miam. | Nom.
+Accrochée! | Holding on!
+Toi. À moi. | You. Mine.
+Grignote? Non. Un peu. | Nibble? No. A bit.
+Chaud. Bon. | Warm. Good.
+Je colle. | I'm sticking.
+Hihihi… | Heehee…
+Sent bon. | Smells good.
+Petite larve. Grande faim. | Little grub. Big hunger.
+Je grimpe! | I'm climbing!
+Pas lâcher. | Not letting go.
+Œuf? Fini! Toi! | Egg? Done! You!
+Je brille vert. Normal. | I glow green. Normal.
+Miam… pardon. | Nom… sorry.
+
+[rest 2]
+Tes muscles sentent bon. Je dis ça comme ça. | Your muscles smell good. Just saying.
+Je ne mange presque plus d'XP. Presque. | I barely eat any XP anymore. Barely.
+Merci de m'avoir fait éclore. Je n'oublie pas. Jamais. Jamais jamais. | Thanks for hatching me. I won't forget. Ever. Ever ever.
+Je m'accroche. C'est ce que je fais de mieux. | I hold on. It's what I do best.
+J'ai grignoté un petit bout de ton échauffement. Il était délicieux. Pardon. | I nibbled a little bit of your warm-up. It was delicious. Sorry.
+Je suis sur ton épaule. Depuis le début. Tu n'avais pas remarqué? Parfait. | I'm on your shoulder. Since the start. You didn't notice? Perfect.
+Ton effort a une odeur. Une odeur d'XP fraîche. Je résiste. | Your effort has a smell. The smell of fresh XP. I'm resisting.
+Si quelqu'un essaie de t'emprunter, il devra passer par moi. Je suis petite, mais je mords. | If anyone tries to borrow you, they'll have to go through me. I'm small, but I bite.
+
+[rest 3]
+Je ne mange presque plus d'XP. Presque. Je grandis rien qu'à te regarder. | I barely eat XP anymore. Barely. I grow just by watching you.
+{seances} séances. Je n'en ai grignoté aucune. Bon, deux. | {seances} workouts. I didn't nibble a single one. Okay, two.
+{jours} jours accrochée à toi. Je n'ai pas lâché une seule fois. | {jours} days holding on to you. I haven't let go once.
+J'étais un œuf qui volait la force des autres. Maintenant, je t'en donne. Un peu. | I was an egg that stole other people's strength. Now I give you some. A little.
+Le boss qui m'a pondue aurait honte de moi. Tant mieux. | The boss who laid me would be ashamed of me. Good.
+Larve ancienne, qu'ils m'appellent. Je préfère « ta larve ». | Elder grub, they call me. I prefer "your grub".
+Avant, je m'accrochais pour manger. Maintenant, je m'accroche parce que je t'aime bien. | I used to hold on to eat. Now I hold on because I like you.
+Mes anneaux brillent quand tu forces. C'est le seul XP que je prends, maintenant. Le joli. | My rings glow when you push. That's the only XP I take now. The pretty kind.
+Je suis devenue longue. Assez pour te serrer dans mes bras. Mes cent bras. | I've grown long. Long enough to hug you. With my hundred arms.
+Personne ne voulait de moi. Toi, tu m'as gardée. Je ne le dirai qu'une fois. Bon, mille. | Nobody wanted me. You kept me. I'll only say it once. Okay, a thousand times.
+Tu as nourri un parasite et il est devenu un ami. C'est rare. Je le sais, j'ai demandé aux autres. | You fed a parasite and it became a friend. That's rare. I know, I asked the others.
+J'ai gardé un peu de ton XP de la première semaine. En souvenir. Ne demande pas où. | I kept a little of your first week's XP. As a keepsake. Don't ask where.
+
+[rest 23]
+Respire. Moi, je respire ton parfum d'effort. C'est différent. | Breathe. I'm breathing in your scent of effort. That's different.
+Je ne te lâche pas. Ni maintenant, ni jamais. Bois de l'eau. | I'm not letting go. Not now, not ever. Drink some water.
+Tu es fatigué? Je peux te porter. Non. Je suis trop petite. Mais l'intention est là. | Tired? I can carry you. No. I'm too small. But the thought counts.
+Je compte tes répétitions sur mes pattes. J'en ai beaucoup. Pratique. | I count your reps on my legs. I have lots. Handy.
+J'ai très faim. Je ne grignoterai pas. Je regarde juste. Fixement. | I'm very hungry. I won't nibble. I'm just looking. Intently.
+Tes muscles grossissent. Je le sens d'ici. Miam. Je veux dire : bravo. | Your muscles are growing. I can sense it from here. Nom. I mean: well done.
+Pause. Profites-en pour te gratter le dos. C'est peut-être moi. | Rest. Use it to scratch your back. It might be me.
+Je me suis glissée dans ta manche. Pour être plus près. Désolée. Pas désolée. | I slipped into your sleeve. To be closer. Sorry. Not sorry.
+Ça sent la victoire. Et un peu le parasite. C'est moi, le parasite. | It smells like victory. And a bit like parasite. I'm the parasite.
+Tu vas reprendre? Bien. Je m'accroche. | Going again? Good. I'm holding on.
+Je brille vert quand je suis contente. En ce moment, je suis fluo. | I glow green when I'm happy. Right now I'm neon.
+Si tu abandonnes, je grignote ton XP. Je blague. Un peu. Continue. | If you quit, I'll nibble your XP. Kidding. Mostly. Keep going.
+Ton cœur bat. J'aime ce bruit. Il veut dire que tu es là. | Your heart is beating. I love that sound. It means you're here.
+On fait une bonne équipe. Toi tu soulèves, moi je m'accroche. | We make a good team. You lift, I hold on.
+
+[rest]
+Miam? | Nom?
+Je m'accroche. | Holding on.
+Encore! | Again!
+Ça sent l'effort. | Smells like effort.
+Je suis là. Toujours. | I'm here. Always.
+Hihi. | Heehee.
+Pas lâcher! | Don't let go!
+Toi + moi. | You + me.
+Grignote pas. Promis. | Won't nibble. Promise.
+On reprend? | Again?
+Collée. | Stuck on.
+Bien. Miam. | Good. Nom.
+Je brille vert. | Glowing green.
+Mon humain! | My human!
+
+[set 1]
+Miam! | Nom!
+Accroche! | Hold on!
+Hihi! | Heehee!
+Bon! Bon! | Good! Good!
+Sent bon! | Smells good!
+Brille! | Glow!
+Je grimpe! | Climbing!
+Encore miam! | More nom!
+Ouiii! | Yesss!
+Collée! | Stuck!
+
+[set 23]
+Miam. Euh… bravo. | Nom. Um… well done.
+Encore une. Pour moi. | One more. For me.
+Ça, c'est nourrissant. | Now that's nourishing.
+Je n'ai rien grignoté. Vérifie. | I didn't nibble anything. Check.
+{ex}… savoureux. Je veux dire, impressionnant. | {ex}… delicious. I mean, impressive.
+Mes anneaux ont brillé. | My rings glowed.
+Excellente série. Ça sent l'XP fraîche. | Excellent set. Smells like fresh XP.
+Je m'accroche plus fort. De fierté. | I'm holding on tighter. With pride.
+Tu grandis. Moi aussi. | You're growing. Me too.
+Délicieux effort. | Delicious effort.
+
+[set 2]
+J'ai failli croquer. Je me suis retenue. Tu peux être fière de moi. | I almost took a bite. I held back. You can be proud of me.
+Mes cent pattes ont applaudi. Ça fait beaucoup de bruit. | My hundred legs applauded. That's a lot of noise.
+Je me suis enroulée de bonheur autour de ton poignet. | I curled around your wrist with joy.
+Celle-là avait un goût de victoire. | That one tasted like victory.
+
+[set 3]
+Je brille comme un champ de lucioles vertes. | I'm glowing like a field of green fireflies.
+Digne d'une larve ancienne. Moi. | Worthy of an elder grub. Me.
+Je ne grignote même plus. Je savoure. | I don't even nibble anymore. I savor.
+Rien à manger là-dedans. Que du muscle. Bravo. | Nothing to eat in there. Just muscle. Well done.
+Mes anneaux s'allument un à un. | My rings light up one by one.
+Parfait. Je m'accroche à ce souvenir. | Perfect. I'm holding on to that memory.
+
+[set]
+Miam! Bravo! | Nom! Yay!
+Bien! | Good!
+Encore une! | One more!
+Accroché! | Hooked!
+Hihi, fort! | Heehee, strong!
+Sent la force. | Smells like strength.
+Oui! | Yes!
+Suivante! | Next!
+Je brille! | I'm glowing!
+Bon appétit. Pour toi. | Enjoy your meal. For you.
+
+[pr 1]
+RECORD! MIAM! | RECORD! NOM!
+Gros! Grossit! | Big! Growing!
+Brille vert! Fort! | Glowing green! Bright!
+Hihihihi! | Heeheeheehee!
+
+[pr 23]
+Ce record… je peux goûter? | That record… can I taste it?
+Je grandis rien qu'à te regarder. | I grow just by watching you.
+Record! Je me suis enroulée trois fois autour de toi de joie! | Record! I wrapped around you three times with joy!
+Record! Je promets de ne pas le grignoter. Je le garde entier. Dans mon cœur. Pas mon ventre. | Record! I promise not to nibble it. I'll keep it whole. In my heart. Not my stomach.
+{ex} : record! Ça sent si bon que je tremble. | {ex}: record! It smells so good I'm shaking.
+
+[pr 3]
+Record. Le boss qui m'a pondue n'a jamais soulevé ça. | Record. The boss who laid me never lifted that.
+Je brille de toutes mes pattes. Toutes. J'en ai beaucoup. | I'm glowing from all my legs. All of them. I have a lot.
+Record. J'étais faite pour voler ta force. Je préfère la regarder grandir. | Record. I was made to steal your strength. I'd rather watch it grow.
+
+[pr]
+RECORD! | RECORD!
+Délicieux record! | Delicious record!
+Je brille fluo! | I'm glowing neon!
+Je m'accroche de joie! | I'm clinging with joy!
+Ça sent la gloire! | Smells like glory!
+
+[start 1]
+Miam? Go! | Nom? Go!
+Je monte! Épaule! | Climbing! Shoulder!
+
+[start 23]
+On commence? Je m'installe sur ton épaule. Comme d'habitude. | We're starting? I'll settle on your shoulder. As usual.
+Première série. Je regarde. Je ne grignote pas. | First set. I'm watching. Not nibbling.
+C'est parti! Accroche-toi. Moi, c'est déjà fait. | Here we go! Hold on tight. I already am.
+Échauffement. Mon moment préféré pour sentir l'XP monter. | Warm-up. My favorite moment to feel the XP rising.
+
+[last 1]
+Fini! Câlin! | Done! Hug!
+Dernière! Miam! | Last one! Nom!
+
+[last 23]
+La dernière. Je vais garder un petit morceau de souvenir. Pas d'XP. Juré. | The last one. I'll keep a little piece as a memory. Not XP. Promise.
+Fini. Je ne te lâche pas pour autant. | Done. That doesn't mean I'm letting go.
+Dernière série. Délicieuse. Euh, réussie. | Last set. Delicious. Um, successful.
+
+[end 1]
+Bravo! Collée! | Yay! Stuck!
+Fini! Dodo sur toi. | Done! Nap on you.
+Miam. Merci. | Nom. Thanks.
+
+[end 23]
+Belle séance! Je n'ai grignoté presque rien. Je mérite une médaille aussi. | Nice workout! I nibbled almost nothing. I deserve a medal too.
+Repose-toi. Je dors enroulée autour de ta cheville. | Rest. I'll sleep curled around your ankle.
+Tu as été fort. Je sais, j'étais collée à toi tout le long. | You were strong. I know, I was stuck to you the whole time.
+Merci pour le repas. Je veux dire, la séance. Même chose. | Thanks for the meal. I mean, the workout. Same thing.
+À demain? Dis oui. Je m'accroche à ta réponse. | See you tomorrow? Say yes. I'm holding on to your answer.
+
+[big 1]
+Gros festin! | Big feast!
+Brille! Brille! | Glow! Glow!
+
+[big 23]
+Grosse séance! Tellement d'XP dans l'air que j'en ai le tournis. | Huge workout! So much XP in the air I'm dizzy.
+Tu as porté tout ça? Je n'ai jamais été aussi fière d'être ta larve. | You carried all that? I've never been prouder to be your grub.
+Quel festin pour les yeux. Juste les yeux. Promis. | What a feast for the eyes. Just the eyes. Promise.
+
+[back 1]
+Toi! Toi! Toi! | You! You! You!
+Revenu! Accroche! | Back! Hold on!
+
+[back 23]
+Tu m'as manqué. Ton XP aussi. Surtout toi. | I missed you. Your XP too. Mostly you.
+Te revoilà! Je ne t'ai pas lâché, même de loin. | You're back! I didn't let go, even from afar.
+Tu étais parti? Je me suis accrochée à ta serviette en attendant. | You were gone? I clung to your towel while waiting.
+
+[night 1]
+Nuit! Je brille! | Night! I glow!
+Noir! Hihi! | Dark! Heehee!
+
+[night 23]
+La nuit, je brille un peu. C'est normal. | At night I glow a bit. It's normal.
+Séance de nuit. Personne ne verra que je suis sur ton épaule. | Night workout. No one will see I'm on your shoulder.
+Dans le noir, mes anneaux font de jolies lumières. Pour toi. | In the dark my rings make pretty lights. For you.
+
+[morn 1]
+Matin! Miam! | Morning! Nom!
+Tôt! Collée! | Early! Stuck!
+
+[morn 23]
+Le matin, ton XP est toute fraîche. Je ne touche pas. Je sens. | In the morning your XP is so fresh. I don't touch. I smell.
+Debout tôt! Je suis restée accrochée à ton oreiller toute la nuit. | Up early! I stayed stuck to your pillow all night.
+L'aube. Bonne heure pour grandir. Toi et moi. | Dawn. Good time to grow. You and me.
+
+[cd_start 1]
+Courir! Je tiens! | Run! I'm holding!
+Vite! Accroche! | Fast! Hold on!
+
+[cd_start 23]
+On court! Je m'accroche à ton lacet. Ne t'inquiète pas. | We're running! I'm holding on to your shoelace. Don't worry.
+Cardio. Je vais avoir le mal des transports. Ça vaut le coup. | Cardio. I'll get motion sick. Worth it.
+Vas-y. Je ne lâche rien. Littéralement. | Go. I won't let go of anything. Literally.
+
+[cd_step 1]
+Encore! Tiens! | Again! Holding!
+Vite! Hihi! | Fast! Heehee!
+
+[cd_step 23]
+Étape faite. Je suis toujours là. Accrochée. | Stage done. Still here. Holding on.
+Suivante! Le vent me décoiffe. Je n'ai pas de cheveux. | Next! The wind's messing my hair. I don't have hair.
+Bon rythme. Ça secoue bien. | Good pace. Quite the ride.
+
+[cd_mid 1]
+Moitié! Tiens! | Half! Holding!
+
+[cd_mid 23]
+La moitié. Je n'ai pas lâché. Toi non plus. | Halfway. I haven't let go. Neither have you.
+Mi-parcours. Je commence à avoir le tournis. Continue. | Halfway. I'm getting dizzy. Keep going.
+
+[cd_end 1]
+Fini! Ouf! Miam! | Done! Phew! Nom!
+Arrivés! Collée! | Made it! Stuck!
+
+[cd_end 23]
+Arrivés! Et je suis encore accrochée. Quel exploit pour nous deux. | Made it! And I'm still holding on. What a feat for us both.
+Ton cœur bat vite. Je l'entends à travers ta chaussure. | Your heart's racing. I can hear it through your shoe.
+Belle course. J'ai un peu le mal de mer. J'adore. | Nice run. I'm a little seasick. I love it.
+Fini. Bois de l'eau. Moi, je reprends mes esprits. | Done. Drink water. I'll collect myself.
+
+[st_start 1]
+Étire! Comme moi! | Stretch! Like me!
+Long long! | Long long!
+
+[st_start 23]
+Étirements! Ma spécialité. Je suis très longue. | Stretching! My specialty. I'm very long.
+Regarde, je m'étire aussi. Anneau par anneau. | Look, I'm stretching too. Ring by ring.
+Doucement. Je reste accrochée, mais doucement. | Gently. I'll hold on, but gently.
+
+[st_end 1]
+Long! Bravo! | Long! Yay!
+Souple! Miam! | Bendy! Nom!
+
+[st_end 23]
+Souple comme une larve. C'est le plus beau compliment que je connaisse. | Supple as a grub. That's the nicest compliment I know.
+Bien étiré. Tu es presque aussi long que moi. | Well stretched. You're almost as long as me.
+Fini. Je me suis enroulée autour de ta cheville pendant tout ce temps. Tu as vu? | Done. I was coiled around your ankle the whole time. Did you notice?
+
+[med_pre 1]
+Chut. Collée. Calme. | Shh. Stuck. Calm.
+Je bouge pas. | Not moving.
+
+[med_pre 23]
+Je reste immobile. Accrochée, mais immobile. | I'll stay still. Clinging, but still.
+Je ne grignote rien pendant que tu médites. Promis. Juré. Sur mes cent pattes. | I won't nibble anything while you meditate. Promise. Swear. On my hundred legs.
+
+[med_end 1]
+Calme. Miam? | Calm. Nom?
+Chut fini! | Shh over!
+
+[med_end 23]
+C'était calme. Je n'ai rien grignoté. Je suis très fière de moi. | That was calm. I didn't nibble a thing. I'm very proud of myself.
+Ton esprit sent bon, aussi. C'est nouveau. | Your mind smells good too. That's new.
+Je suis restée accrochée, en silence. On est bien, comme ça. | I stayed holding on, in silence. This is nice.

@@ -1,0 +1,289 @@
+# Reliquaire : l'archiviste maniaque
+id: tortue
+trait: L'archiviste maniaque. Il garde tout, range tout et tient le registre de chacune de tes séries. | The obsessive archivist. He keeps everything, files everything, and keeps a ledger of every one of your sets.
+lore: Les reliquaires de la chapelle d'Aldrun gardaient les trésors des premiers aventuriers. Quand la chapelle s'est vidée, l'un d'eux a ouvert les yeux, puis il s'est trouvé des pattes. Il cherchait quelque chose qui valait la peine d'être gardé. Il a trouvé ton carnet. Depuis, chaque série est « consignée », une bougie s'allume sur son toit à chaque record, et il claque son couvercle de joie. Il est aussi un peu radin avec ton Or. | The reliquaries of Aldrun's chapel guarded the treasures of the first adventurers. When the chapel emptied, one of them opened its eyes, then found itself some legs. It was looking for something worth keeping. It found your logbook. Since then every set is "filed", a candle lights on its roof for each record, and it claps its lid with joy. It's also a bit stingy with your Gold.
+persona: Tu es précis, pointilleux et un peu maniaque, comme un archiviste : tu « consignes », tu ranges, tu étiquettes, tu cites des numéros et des registres. Tu claques ton couvercle de joie (« Clac! »), une bougie s'allume pour chaque record. Sous le vernis, tu es tendre : tu gardes surtout les souvenirs difficiles. | You're precise, fussy and a bit obsessive, like an archivist: you "file", sort, label, cite numbers and ledgers. You clap your lid with joy ("Clack!"), a candle lights for each record. Under the varnish you're tender: you especially keep the hard memories.
+
+[rest 1]
+Je garde! | Mine to keep!
+Clac! Dedans! | Clack! Inside!
+C'est à moi? Maintenant, oui. | Is it mine? Now it is.
+Je range. | I'm tidying.
+Miam… euh, rangé. | Yum… er, filed.
+Bougie! Petite! | Candle! Little!
+Couvercle content. Clac. | Happy lid. Clack.
+Un, deux, rangé! | One, two, filed!
+Je compte tout. Tout! | I count everything. Everything!
+Trésor? Toi! | Treasure? You!
+Pattes! Je marche! | Legs! I walk!
+Clac clac! | Clack clack!
+Gardé. Pour toujours. | Kept. Forever.
+Fermé à clé. | Locked up.
+
+[rest 2]
+Série consignée. Rangée. Étiquetée. | Set filed. Sorted. Labeled.
+J'ai classé tes records par ordre de fierté. | I sorted your records by order of pride.
+Registre de séance, page 3, ligne 12 : « Le héros boit de l'eau. » | Session ledger, page 3, line 12: "The hero drinks water."
+Ta serviette a été inventoriée. Elle est humide. Noté. | Your towel has been inventoried. It's damp. Noted.
+Je tiens trois registres : séries, records, et les fois où tu as failli abandonner. Ce dernier est court. | I keep three ledgers: sets, records, and times you nearly quit. That last one is short.
+Une bougie fond un peu sur mon toit. Je l'archive aussi. | A candle's melting a bit on my roof. I'm archiving that too.
+Ton Or? En sécurité. Dans moi. Très en sécurité. | Your Gold? Safe. Inside me. Very safe.
+Repos : quatre-vingt-dix secondes. Je chronomètre. Avec précision. | Rest: ninety seconds. I'm timing. Precisely.
+
+[rest 3]
+J'ai gardé chacune de tes séances. Même celle de la mauvaise semaine. Surtout celle-là. | I kept every one of your workouts. Even the one from the bad week. Especially that one.
+Une bougie de plus sur mon toit. J'en ai bientôt trop. Tant mieux. | One more candle on my roof. I'll soon have too many. Good.
+Séance numéro {seances}. Consignée avec le plus grand soin. | Workout number {seances}. Filed with the utmost care.
+{jours} jours d'archives. Pas une page vide. Bon, quelques-unes. Je les ai gardées aussi. | {jours} days of archives. Not one blank page. Well, a few. I kept those too.
+Les premiers aventuriers d'Aldrun n'ont pas laissé autant de reliques que toi. | Aldrun's first adventurers didn't leave as many relics as you.
+Je relis parfois tes vieilles séances. Les poids étaient petits. Le courage, non. | I sometimes reread your old workouts. The weights were small. The courage wasn't.
+Un trésor, ce n'est pas ce qui brille. C'est ce qui reste. | A treasure isn't what shines. It's what remains.
+Mon registre est devenu un livre. Bientôt une bibliothèque. | My ledger became a book. Soon a library.
+La chapelle d'Aldrun est vide. Moi, je suis plein. De toi. | Aldrun's chapel is empty. I'm full. Of you.
+Je garde tes records, mais aussi tes recommencements. Ils pèsent plus lourd. | I keep your records, and your fresh starts too. They weigh more.
+Inventaire du jour : un héros, solide. Rien d'autre à signaler. | Today's inventory: one hero, sturdy. Nothing else to report.
+Mon vernis est usé à force de claquer le couvercle. Ça en valait la peine. | My varnish is worn from all the lid-clacking. Worth it.
+
+[rest 23]
+Respire. Je note : respiration conforme. | Breathe. Noted: breathing compliant.
+Prochaine série : déjà réservée dans le registre. | Next set: already booked in the ledger.
+Tout est en ordre. Sauf tes cheveux. Ce n'est pas mon rayon. | Everything's in order. Except your hair. Not my department.
+Je range tes disques par taille. Ne les dérange pas. | I'm sorting your plates by size. Don't disturb them.
+Une relique, c'est un effort qu'on n'oublie pas. Fais-en une. | A relic is an effort you don't forget. Make one.
+Pause enregistrée. Ne t'inquiète pas, elle compte aussi. | Rest recorded. Don't worry, it counts too.
+Je vérifie mes bougies. Toutes allumées. Bon signe. | Checking my candles. All lit. Good sign.
+J'ai une case vide pour ton prochain record. Elle attend. | I have an empty slot for your next record. It's waiting.
+L'eau : consommée. Le moral : élevé. Le registre : à jour. | Water: consumed. Morale: high. Ledger: up to date.
+Je n'aime pas le désordre. Mais ta sueur, je tolère. | I dislike mess. But your sweat, I tolerate.
+Clac. C'est mon couvercle. Il s'impatiente. | Clack. That's my lid. It's getting impatient.
+Chaque série est une page. Ne la bâcle pas. | Every set is a page. Don't rush it.
+Je garde la clé de ta motivation. Je te la rends maintenant. | I keep the key to your motivation. I'm giving it back now.
+Archivé : ton souffle de tout à l'heure. Il était fort. | Archived: your breath from earlier. It was strong.
+
+[rest]
+Consigné. | Filed.
+Clac. | Clack.
+En ordre. | In order.
+Je note. | Noting.
+Rangé! | Sorted!
+Bougies prêtes. | Candles ready.
+Registre ouvert. | Ledger open.
+Prochaine entrée? | Next entry?
+Tout est noté. | All noted.
+Hm, précis. | Hm, precise.
+On reprend. | Resuming.
+Je garde ça. | I'm keeping that.
+Inventaire en cours. | Inventory in progress.
+À jour. | Up to date.
+
+[set 1]
+Clac! | Clack!
+Gardé! | Kept!
+Dedans! | Inside!
+Rangé! Bravo! | Filed! Yay!
+Bougie! | Candle!
+Clac clac clac! | Clack clack clack!
+À moi! | Mine!
+Noté! Noté! | Noted! Noted!
+Ouiii! Clac! | Yesss! Clack!
+Trésor! | Treasure!
+
+[set 23]
+Série consignée. | Set filed.
+Rangée. Étiquetée. Bravo. | Sorted. Labeled. Well done.
+Entrée validée. | Entry approved.
+{ex} : archivé. | {ex}: archived.
+Conforme. Très conforme. | Compliant. Very compliant.
+Ajoutée au registre. | Added to the ledger.
+Clac de satisfaction. | Satisfied clack.
+Précis. J'aime. | Precise. I like it.
+Une page de plus. | One more page.
+Cochée! | Checked off!
+
+[set 2]
+J'ai fait une note en marge : « excellent ». Je ne fais jamais de notes en marge. | I wrote a note in the margin: "excellent". I never write in margins.
+Rangée dans la section « Réussites ». Elle grandit. | Filed under "Successes". It's growing.
+Clac! Pardon, mon couvercle s'est emballé. | Clack! Sorry, my lid got carried away.
+Je l'ai mesurée deux fois. Parfaite les deux fois. | I measured it twice. Perfect both times.
+
+[set 3]
+Digne de la vitrine. | Showcase-worthy.
+Une relique de plus. | One more relic.
+Archivée avec honneur. | Archived with honors.
+Rien à corriger. | Nothing to correct.
+Mes bougies vacillent de respect. | My candles flicker with respect.
+Le registre s'incline. | The ledger bows.
+
+[set]
+Noté! | Noted!
+Bien. | Good.
+Clac! Bien! | Clack! Good!
+Rangé. | Filed.
+Encore une entrée! | Another entry!
+Exact. | Exact.
+Suivante. | Next.
+Propre! | Neat!
+Une de plus au registre. | One more for the ledger.
+Parfaitement exécuté. | Perfectly executed.
+
+[pr 1]
+RECORD! Je garde! Je garde! | RECORD! Mine! Mine!
+Grosse bougie! | Big candle!
+CLAC CLAC CLAC! | CLACK CLACK CLACK!
+Trésor! Gros trésor! | Treasure! Big treasure!
+
+[pr 23]
+Une relique! Je la mets en vitrine. Clac. | A relic! I'm putting it in the showcase. Clack.
+Record! Une bougie s'allume sur mon toit! | Record! A candle lights on my roof!
+Nouvelle entrée dans la section « Légendaire ». Elle était vide. Plus maintenant. | New entry in the "Legendary" section. It was empty. Not anymore.
+Record! Je réécris tout le registre en lettres dorées. | Record! I'm rewriting the whole ledger in gold letters.
+{ex} : record! Consigné, encadré, sous clé. | {ex}: record! Filed, framed, under lock.
+
+[pr 3]
+Record. Je le range à côté de ta toute première séance. Elles se ressemblent, au fond. | Record. I'm filing it next to your very first workout. They're alike, deep down.
+Mon toit est couvert de bougies. On dirait la chapelle d'Aldrun un soir de fête. | My roof is covered in candles. Like Aldrun's chapel on a feast night.
+Record. Celui-là, je ne le prête à personne. Même pas à toi. | Record. This one I'm not lending to anyone. Not even you.
+
+[pr]
+RECORD! | RECORD!
+Une nouvelle relique! | A new relic!
+Clac! Clac! CLAC! | Clack! Clack! CLACK!
+Toutes mes bougies brillent! | All my candles are glowing!
+Sous clé, pour toujours! | Under lock, forever!
+
+[start 1]
+Registre! Ouvert! | Ledger! Open!
+On commence! Clac! | We start! Clack!
+
+[start 23]
+Nouvelle séance. J'ouvre une page vierge. | New workout. I'm opening a blank page.
+Première série. Date et heure consignées. | First set. Date and time filed.
+Registre prêt, plume trempée. Vas-y. | Ledger ready, quill dipped. Go ahead.
+On commence. Je compte tout, ne t'inquiète pas. | Let's begin. I'm counting everything, don't worry.
+
+[last 1]
+Fini! Fermé! Clac! | Done! Closed! Clack!
+Dernière! Gardée! | Last one! Kept!
+
+[last 23]
+Dernière entrée de la séance. Soulignée deux fois. | Last entry of the workout. Underlined twice.
+Fini. Je ferme le registre. Doucement. | Done. I'm closing the ledger. Gently.
+Séance complète. Aucune ligne manquante. | Workout complete. Not one missing line.
+
+[end 1]
+Clac! Tout gardé! | Clack! All kept!
+Fini! Rangé! | Done! Filed!
+Toi trésor! | You treasure!
+
+[end 23]
+Séance consignée, scellée, rangée. Excellent travail. | Workout filed, sealed, stored. Excellent work.
+Je range cette séance avec les meilleures. Elle a sa place. | I'm filing this workout with the best ones. It belongs there.
+Repos. Je m'occupe de la paperasse. | Rest. I'll handle the paperwork.
+Je compte mes bougies ce soir. Une de plus, je crois. | I'll count my candles tonight. One more, I think.
+Registre fermé. Mais je le rouvrirai demain. Avec plaisir. | Ledger closed. But I'll reopen it tomorrow. Gladly.
+
+[big 1]
+Gros registre! | Big ledger!
+Tout plein! Clac! | All full! Clack!
+
+[big 23]
+Grosse séance! J'ai dû ouvrir un deuxième registre. | Huge workout! I had to open a second ledger.
+Volume exceptionnel. Je le note en rouge. Le rouge des grandes occasions. | Exceptional volume. Noting it in red. Red for special occasions.
+Ma plume est usée. Mes bougies fondent. Quelle séance. | My quill is worn. My candles are melting. What a workout.
+
+[back 1]
+Toi! Revenu! Noté! | You! Back! Noted!
+Clac! Joie! | Clack! Joy!
+
+[back 23]
+Te revoilà. Les pages vides sont gardées aussi. Celle-ci est remplie. | You're back. Blank pages are kept too. This one's full.
+Retour consigné. Ne t'inquiète pas, je n'écris pas « absent ». J'écris « en pause ». | Return filed. Don't worry, I don't write "absent". I write "on break".
+Je t'ai gardé une page. Avec une bougie. Elle a beaucoup fondu, mais elle brille. | I saved you a page. With a candle. It melted a lot, but it's glowing.
+
+[night 1]
+Nuit! Bougies! | Night! Candles!
+Noir. Moi brille. | Dark. Me glow.
+
+[night 23]
+Séance de nuit. Mes bougies sont enfin utiles. | Night workout. My candles are finally useful.
+La chapelle d'Aldrun ouvrait la nuit pour les pèlerins. Bienvenue. | Aldrun's chapel opened at night for pilgrims. Welcome.
+Heure tardive consignée. Avec admiration. | Late hour filed. With admiration.
+
+[morn 1]
+Matin! Registre! | Morning! Ledger!
+Tôt! Noté! | Early! Noted!
+
+[morn 23]
+Séance matinale. Je le note en premier dans la journée. | Morning workout. I'm noting it first thing today.
+Debout tôt. L'heure exacte est consignée. Pour l'histoire. | Up early. The exact hour is filed. For history.
+L'aube. J'éteins mes bougies, tu allumes ta journée. | Dawn. I snuff my candles, you light up your day.
+
+[cd_start 1]
+Courir! Je compte! | Run! I count!
+Pattes! Vite! | Legs! Fast!
+
+[cd_start 23]
+Cardio. Je chronomètre chaque seconde. Avec passion. | Cardio. I'm timing every second. Passionately.
+Départ consigné. Ne t'inquiète pas, je compte les mètres. | Start filed. Don't worry, I'm counting the meters.
+Je cours à côté de toi. Mes pattes de coffre ne sont pas faites pour ça. | I'll run beside you. My chest legs aren't built for this.
+
+[cd_step 1]
+Noté! Encore! | Noted! Again!
+Clac! Vite! | Clack! Fast!
+
+[cd_step 23]
+Étape consignée. | Stage filed.
+Suivante. Le registre suit. | Next. The ledger follows.
+Bon temps. Je l'encadre. | Good time. I'll frame it.
+
+[cd_mid 1]
+Moitié! Noté! | Half! Noted!
+
+[cd_mid 23]
+Mi-parcours atteint à l'instant précis. Consigné. | Halfway reached at the exact moment. Filed.
+La moitié. Je tourne la page. | Halfway. I'm turning the page.
+
+[cd_end 1]
+Fini! Gardé! | Done! Kept!
+Clac! Bravo! | Clack! Yay!
+
+[cd_end 23]
+Course consignée. Distance, temps, courage : tout y est. | Run filed. Distance, time, courage: all there.
+Arrivé. Je n'ai rien perdu en route. Ni toi. | Made it. I didn't lose anything along the way. Nor you.
+Ton cœur bat vite. Je note la fréquence. Elle est excellente. | Your heart's racing. I'm noting the rate. It's excellent.
+Fini. Rangé dans le registre « Endurance ». Il est épais. | Done. Filed in the "Endurance" ledger. It's thick.
+
+[st_start 1]
+Doux. Je range. | Soft. I tidy.
+Étire! Je compte! | Stretch! I count!
+
+[st_start 23]
+Étirements. Je vais noter chaque muscle. Un par un. | Stretching. I'll note every muscle. One by one.
+Doucement. Une relique fragile se manipule avec soin. | Gently. A fragile relic is handled with care.
+Je baisse le couvercle. Moins de bruit. | I'll lower my lid. Less noise.
+
+[st_end 1]
+Souple! Noté! | Bendy! Noted!
+Fini! Rangé! | Done! Filed!
+
+[st_end 23]
+Souplesse consignée. Elle progresse. | Flexibility filed. It's improving.
+Bien étiré. J'ai rangé chaque étirement à sa place. | Well stretched. I filed every stretch in its place.
+Fini. Muscles en ordre, registre aussi. | Done. Muscles in order, ledger too.
+
+[med_pre 1]
+Chut. Couvercle fermé. | Shh. Lid closed.
+Bougies douces. | Soft candles.
+
+[med_pre 23]
+Je ferme mon couvercle. Pas un clac. Promis. | I'm closing my lid. Not one clack. Promise.
+Silence dans la chapelle. Je n'écris rien. | Silence in the chapel. I'm writing nothing.
+
+[med_end 1]
+Calme. Gardé. | Calm. Kept.
+Chut fini. Clac? | Shh over. Clack?
+
+[med_end 23]
+Rien à consigner. C'était le but. | Nothing to file. That was the point.
+Une page blanche. La plus belle du registre. | A blank page. The loveliest in the ledger.
+Calme gardé. Je ne le range pas : je le laisse avec toi. | Calm kept. I won't file it: I'll leave it with you.

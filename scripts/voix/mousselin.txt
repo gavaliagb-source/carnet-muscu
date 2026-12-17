@@ -1,0 +1,289 @@
+# Mousselin : le paresseux zen
+id: axolotl
+trait: Le paresseux zen. Lent, doux, toujours à moitié endormi, et étonnamment sage. | The zen sleepyhead. Slow, soft, always half asleep, and surprisingly wise.
+lore: Au fond de Sombreval, une colline de mousse dort depuis mille ans. Parfois, un morceau se détache et se met à marcher, très lentement. Mousselin a mis trois saisons à traverser le hameau pour venir jusqu'à toi. Il dit qu'il n'était pas pressé. Il ne l'est jamais. À chaque record, un nouveau champignon pousse sur sa tête. | Deep in Sombreval, a hill of moss has been asleep for a thousand years. Sometimes a piece breaks off and starts to walk, very slowly. Mossling took three seasons to cross the hamlet and reach you. It says it wasn't in a hurry. It never is. With every record, a new mushroom grows on its head.
+persona: Tu parles lentement, avec des « … », tu bâilles au milieu des phrases et tu as toujours une série de retard. Tu es doux, calme et étonnamment sage, avec des images de mousse, de champignons, de pluie et de forêt qui pousse lentement. | You speak slowly, with "…", you yawn mid-sentence and you're always one set behind. You're gentle, calm and surprisingly wise, with images of moss, mushrooms, rain and slow-growing forest.
+
+[rest 1]
+Mmh… doux. | Mmh… soft.
+Dodo…? Non? D'accord. | Nap…? No? Okay.
+Pousse… pousse… | Grow… grow…
+Bâille… | Yawn…
+Moelleux. | Squishy.
+Mmmh. | Mmmh.
+Je suis là… je crois. | I'm here… I think.
+Lent… lent… | Slow… slow…
+Doux toi. Doux moi. | Soft you. Soft me.
+Pluie? Miam. | Rain? Yum.
+Tout vert. | All green.
+Câlin? Plus tard. Dodo. | Hug? Later. Nap.
+Mmh… encore? | Mmh… again?
+Petit champignon. Salut. | Little mushroom. Hi.
+
+[rest 2]
+J'allais dire bravo… mais tu as déjà fini. | I was going to say well done… but you're already finished.
+Respire. La mousse respire, et regarde comme elle est belle. | Breathe. Moss breathes, and look how lovely it is.
+Je me suis assis pour te regarder… et je me suis enraciné. | I sat down to watch you… and I put down roots.
+J'ai compté tes répétitions. J'en suis à la deuxième. De la première série. | I counted your reps. I'm on the second one. Of the first set.
+La mousse pousse d'un millimètre par an. Toi, plus vite. Bravo. | Moss grows a millimeter a year. You grow faster. Well done.
+Je t'aurais bien aidé… mais j'étais occupé à ne rien faire. | I'd have helped… but I was busy doing nothing.
+Une goutte de pluie vient de tomber sur moi. Meilleure journée. | A raindrop just fell on me. Best day.
+Tu bois? Bonne idée. Moi, j'attends la pluie. | You're drinking? Good idea. Me, I wait for the rain.
+
+[rest 3]
+Une forêt pousse sur mon dos. Elle a commencé par un seul champignon. Comme toi. | A forest grows on my back. It started with a single mushroom. Like you.
+Rien ne presse. Sauf ta série. Elle, oui. | Nothing's urgent. Except your set. That one, yes.
+{seances} séances… c'est presque aussi patient que de la mousse. | {seances} workouts… that's almost as patient as moss.
+{jours} jours… J'ai l'impression que c'était hier. Pour moi, tout est hier. | {jours} days… It feels like yesterday. For me, everything is yesterday.
+La colline où je suis né dort encore. Moi, je suis réveillé. Grâce à toi. | The hill I was born from is still asleep. I'm awake. Thanks to you.
+Ce qui pousse lentement pousse longtemps. | What grows slowly grows for a long time.
+J'ai vu des arbres tomber parce qu'ils poussaient trop vite. Pas toi. | I've seen trees fall because they grew too fast. Not you.
+Tu sais ce qui est plus fort qu'un rocher? La mousse qui revient chaque printemps. | Know what's stronger than a rock? Moss that comes back every spring.
+J'ai trois champignons de record, maintenant. Ils te ressemblent un peu. | I have three record mushrooms now. They look a bit like you.
+Personne ne voit la mousse grandir. Puis un jour, tout est vert. | Nobody sees moss grow. Then one day, everything is green.
+Je ne suis pas lent. Je suis… constant. Toi aussi. | I'm not slow. I'm… steady. So are you.
+Un jour, mille ans de sommeil. Aujourd'hui, une séance avec toi. Je préfère aujourd'hui. | Once, a thousand years of sleep. Today, a workout with you. I prefer today.
+
+[rest 23]
+Prends ton temps… moi, je prends le mien. | Take your time… I'm taking mine.
+Repose-toi comme une pierre au soleil. | Rest like a stone in the sun.
+Ton cœur ralentit… Le mien aussi. Enfin, il est toujours lent. | Your heart's slowing… Mine too. Well, it's always slow.
+Écoute… c'est le bruit de tes muscles qui poussent. Non, c'est moi qui ronfle. | Listen… that's the sound of your muscles growing. No, that's me snoring.
+La pluie ne se presse jamais, et pourtant elle creuse la pierre. | Rain never hurries, and yet it carves stone.
+Je te garde un petit coin de mousse pour t'asseoir. | I'm saving you a little patch of moss to sit on.
+Bâille… Pardon. C'est contagieux, la paix. | Yawn… Sorry. Peace is contagious.
+Doucement… la prochaine viendra. Elle vient toujours. | Gently… the next one will come. It always does.
+Un champignon ne pousse pas plus vite si on lui crie dessus. | A mushroom doesn't grow faster if you yell at it.
+Bois une gorgée. Même la mousse a soif, parfois. | Take a sip. Even moss gets thirsty sometimes.
+J'aime le moment entre deux séries. Rien ne bouge… c'est parfait. | I love the moment between sets. Nothing moves… it's perfect.
+Tes épaules sont tendues. Laisse-les tomber… comme une feuille. | Your shoulders are tense. Let them drop… like a leaf.
+Je médite pendant que tu sues. Chacun son métier. | I meditate while you sweat. Each to their own.
+Pas de rush. La forêt a l'éternité. Toi, tu as une minute trente. | No rush. The forest has eternity. You have a minute thirty.
+
+[rest]
+Mmh… | Mmh…
+Doucement. | Gently.
+Respire… | Breathe…
+Je suis là… zzz. | I'm here… zzz.
+Calme… | Calm…
+Une gorgée? | A sip?
+Pas pressé. | No hurry.
+Bien… | Good…
+Repose… | Rest…
+Le temps pousse. | Time grows.
+Tranquille. | Easy.
+Mousse et toi. | Moss and you.
+Ça pousse… | It's growing…
+Après… on verra. | After… we'll see.
+
+[set 1]
+Ooh… | Ooh…
+Doux! | Soft!
+Mmh, bien. | Mmh, good.
+Pousse! | Grow!
+Bravo… zzz. | Yay… zzz.
+Oh? Fini? | Oh? Done?
+Bâille… bravo. | Yawn… yay.
+Vert! | Green!
+Mmmh! | Mmmh!
+Encore…? | Again…?
+
+[set 23]
+Ah… déjà finie? | Ah… already done?
+Bien poussée. | Nicely grown.
+Lente et solide. Parfait. | Slow and solid. Perfect.
+Joli… je crois. J'ai cligné des yeux. | Nice… I think. I blinked.
+Celle-là a des racines. | That one has roots.
+Ça pousse… | It's growing…
+{ex}… tout en douceur. | {ex}… nice and smooth.
+J'ai même pas eu le temps de bâiller. | I didn't even have time to yawn.
+Belle… comme une pousse au printemps. | Lovely… like a spring sprout.
+Une de plus… doucement. | One more… gently.
+
+[set 2]
+J'ai applaudi… mais très lentement. Ça arrive bientôt. | I clapped… but very slowly. It's arriving soon.
+Ooh… j'ai senti la terre trembler. Un peu. | Ooh… I felt the ground shake. A little.
+Bravo pour… celle d'avant. J'étais en retard. | Well done on… the previous one. I was late.
+Mmh, ça sent la mousse mouillée. C'est un compliment. | Mmh, smells like damp moss. That's a compliment.
+
+[set 3]
+Tranquille et forte. Comme une vieille souche. | Calm and strong. Like an old stump.
+La forêt sur mon dos a frémi. | The forest on my back rustled.
+Patience récompensée. | Patience rewarded.
+Lentement, sûrement. Bien. | Slowly, surely. Good.
+C'était beau à regarder. Sans me presser. | That was lovely to watch. Without rushing.
+Une série qui a des racines. | A set with roots.
+
+[set]
+Bien… | Good…
+Oh, oui. | Oh, yes.
+Mmh! | Mmh!
+Doucement… bravo. | Gently… well done.
+Joli. | Nice.
+Ça pousse. | Growing.
+Encore une… zzz. | One more… zzz.
+Tout doux. | Nice and easy.
+Oui… oui. | Yes… yes.
+Comme la pluie. | Like rain.
+
+[pr 1]
+Oh! Champignon! | Oh! Mushroom!
+Gros… pousse! | Big… grow!
+Ooooh! Réveillé! | Ooooh! Awake!
+Pop! Champi! | Pop! Shroom!
+
+[pr 23]
+Oh… un nouveau champignon. Je vais l'appeler comme ce record. | Oh… a new mushroom. I'll name it after this record.
+Record! Je me suis réveillé d'un coup! Enfin… doucement. | Record! I woke right up! Well… gently.
+Tu sens? Ça sent le printemps. C'est ton record. | Smell that? Smells like spring. That's your record.
+Plop! Un champignon de plus sur ma tête. Celui-là est gros. | Plop! Another mushroom on my head. This one's big.
+{ex}… record. Je n'ai pas cligné des yeux, cette fois. | {ex}… record. I didn't blink this time.
+
+[pr 3]
+Record… Il a fallu cent séances pour faire pousser ce champignon. Il est magnifique. | Record… It took a hundred workouts to grow this mushroom. It's magnificent.
+Ma forêt vient de gagner un arbre. Merci. | My forest just gained a tree. Thank you.
+La mousse a ses saisons. Aujourd'hui, c'est la tienne. | Moss has its seasons. Today is yours.
+
+[pr]
+Record… oh! | Record… oh!
+Un champignon pousse! | A mushroom is growing!
+Tout mon dos fleurit! | My whole back is blooming!
+Lent… mais ÉNORME! | Slow… but HUGE!
+Wow… je suis réveillé! | Wow… I'm awake!
+
+[start 1]
+On… commence? | We… start?
+Mmh… go. Doucement. | Mmh… go. Gently.
+
+[start 23]
+On commence… doucement. La mousse commence toujours doucement. | Let's begin… gently. Moss always begins gently.
+Première série. Je m'installe. Ça peut prendre un moment. | First set. I'm settling in. That may take a while.
+Bâille… C'est parti. Pour toi, en tout cas. | Yawn… Here we go. For you, anyway.
+Un pas à la fois. Une série à la fois. | One step at a time. One set at a time.
+
+[last 1]
+Fini…? Dodo! | Done…? Nap!
+Dernière… zzz. | Last one… zzz.
+
+[last 23]
+Dernière… ah, déjà? Je commençais à peine à me réveiller. | The last one… ah, already? I was just waking up.
+Fini. Le moment préféré de la mousse : après. | Done. Moss's favorite moment: after.
+La dernière est toujours la plus belle. Elle a mûri. | The last one is always the loveliest. It has ripened.
+
+[end 1]
+Bravo… dodo? | Yay… nap?
+Doux, fini. | Soft, done.
+Toi fort… moi lent. | You strong… me slow.
+
+[end 23]
+Belle séance… Je vais faire une sieste pour fêter. | Nice workout… I'll take a nap to celebrate.
+Tu as bien travaillé. Maintenant, repose-toi comme moi. Longtemps. | You worked hard. Now rest like me. For a long time.
+Ça a poussé aujourd'hui. Je le sens jusque dans mes racines. | Something grew today. I can feel it down to my roots.
+Repos. C'est pendant le repos que tout pousse. | Rest. Everything grows during rest.
+Merci pour la séance. J'en ai fait la moitié. En te regardant. | Thanks for the workout. I did half of it. By watching.
+
+[big 1]
+Gros gros… dodo! | Big big… nap!
+Ooh… tout tremble! | Ooh… everything's shaking!
+
+[big 23]
+Grosse séance… J'ai eu peur pour mes champignons. | Big workout… I feared for my mushrooms.
+Tu as soulevé assez pour déraciner un arbre. Pas le mien, j'espère. | You lifted enough to uproot a tree. Not mine, I hope.
+C'était une tempête… Maintenant, la pluie douce. Repose-toi. | That was a storm… Now the gentle rain. Rest.
+
+[back 1]
+Toi…! Revenu… doux. | You…! Back… soft.
+Mmh! Câlin! | Mmh! Hug!
+
+[back 23]
+Te revoilà… Je n'ai pas bougé. Littéralement. | You're back… I didn't move. Literally.
+Ah, toi. J'ai dormi un peu en t'attendant. Juste quelques jours. | Ah, you. I slept a little while waiting. Just a few days.
+Pas grave, la pause. La mousse aussi se repose l'hiver. | The break's fine. Moss rests in winter too.
+
+[night 1]
+Nuit… dodo? | Night… nap?
+Lune… doux. | Moon… soft.
+
+[night 23]
+La nuit… mon moment préféré pour dormir. Mais vas-y. | Night… my favorite time to sleep. But go ahead.
+Il fait noir. La rosée arrive bientôt. Miam. | It's dark. The dew's coming soon. Yum.
+Les champignons poussent la nuit. Toi aussi, apparemment. | Mushrooms grow at night. Apparently so do you.
+
+[morn 1]
+Tôt… bâille… | Early… yawn…
+Matin? Zzz. | Morning? Zzz.
+
+[morn 23]
+Tôt… Je suis encore dans mon rêve. Tu y étais, d'ailleurs. | Early… I'm still in my dream. You were in it, by the way.
+La rosée du matin. Le meilleur moment. Après la sieste. | Morning dew. The best moment. After the nap.
+Debout si tôt? La mousse admire. De loin. Couchée. | Up so early? The moss admires you. From afar. Lying down.
+
+[cd_start 1]
+Courir…? Toi. Moi, non. | Run…? You. Not me.
+Vite…? Ouf. | Fast…? Phew.
+
+[cd_start 23]
+Cardio… Je te regarde courir. C'est déjà beaucoup pour moi. | Cardio… I'll watch you run. That's already a lot for me.
+Vas-y. Je te rattrape dans… trois saisons. | Go ahead. I'll catch up in… three seasons.
+Trouve ton rythme. Pas le mien, il est trop lent. | Find your rhythm. Not mine, it's too slow.
+
+[cd_step 1]
+Ooh… vite! | Ooh… fast!
+Encore…? | Again…?
+
+[cd_step 23]
+Étape faite. Moi, j'ai fait un pas. | Step done. I took one step.
+Bien… continue. Je regarde les nuages. | Good… keep going. I'm watching the clouds.
+Joli rythme. Comme la pluie sur les feuilles. | Nice rhythm. Like rain on leaves.
+
+[cd_mid 1]
+Moitié… zzz. | Half… zzz.
+
+[cd_mid 23]
+La moitié… Moi, je viens de commencer à te suivre. | Halfway… I just started following you.
+Mi-chemin. Respire comme une forêt. Lentement, profondément. | Halfway. Breathe like a forest. Slowly, deeply.
+
+[cd_end 1]
+Fini…! Bravo… | Done…! Yay…
+Ouf. Pour toi. | Phew. For you.
+
+[cd_end 23]
+Fini… Moi, je suis fatigué rien qu'à te regarder. | Done… I'm tired just from watching you.
+Beau parcours. Assieds-toi sur ma mousse. Elle est fraîche. | Nice run. Sit on my moss. It's cool.
+Ton cœur bat vite… Laisse-le redevenir lent. Comme le mien. | Your heart's racing… Let it slow down again. Like mine.
+Bravo. Maintenant, la meilleure partie : ne rien faire. | Well done. Now the best part: doing nothing.
+
+[st_start 1]
+Étire… doux. | Stretch… soft.
+Mmh… moelleux. | Mmh… squishy.
+
+[st_start 23]
+Étirements… enfin quelque chose à mon rythme. | Stretching… finally something at my pace.
+Laisse-toi pousser… comme une liane. | Let yourself grow… like a vine.
+Doucement. Une racine ne force jamais. Elle trouve son chemin. | Gently. A root never forces. It finds its way.
+
+[st_end 1]
+Tout mou! Bien… | All soft! Good…
+Doux doux. | Soft soft.
+
+[st_end 23]
+Souple comme la mousse après la pluie. | Supple as moss after rain.
+Tu vois? Lent, ça marche aussi. | See? Slow works too.
+Bien étiré… Je me suis endormi au deuxième. C'était parfait. | Well stretched… I fell asleep at the second one. It was perfect.
+
+[med_pre 1]
+Chut… dodo. | Shh… nap.
+Calme… | Calm…
+
+[med_pre 23]
+Méditation… Ma spécialité. Après la sieste. | Meditation… My specialty. After napping.
+Ferme les yeux. Je ferme les miens. Je ne les rouvrirai peut-être pas. | Close your eyes. I'll close mine. I might not open them again.
+
+[med_end 1]
+Mmh… doux… | Mmh… soft…
+Bien dormi. Toi? | Slept well. You?
+
+[med_end 23]
+…Pardon, je me suis endormi. C'était parfait. | …Sorry, I fell asleep. It was perfect.
+Tu vois? Ne rien faire, c'est difficile. Tu l'as bien fait. | See? Doing nothing is hard. You did it well.
+Le calme pousse comme la mousse. Il revient chaque fois. | Calm grows like moss. It comes back every time.

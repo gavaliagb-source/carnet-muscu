@@ -1,0 +1,289 @@
+# Gargouille : la gardienne théâtrale
+id: lion
+trait: La gardienne théâtrale. Elle grimace pour faire peur, proclame tout comme un héraut et pleure à chaque record. | The theatrical guardian. She pulls faces to scare people, proclaims everything like a herald, and cries at every record.
+lore: Pendant trois cents ans, elle a gardé le clocher d'Aldrun sans bouger un orteil. Quand la Grande Lassitude est venue, la cloche s'est tue et la ville s'est endormie. Le matin où ta rune s'est rallumée, la gargouille a cligné des yeux. Elle n'a jamais été aussi fâchée d'avoir dormi. Depuis, elle annonce chacun de tes exploits à qui veut l'entendre, et surtout à qui ne veut pas. | For three hundred years she guarded Aldrun's bell tower without moving a toe. When the Great Weariness came, the bell fell silent and the city fell asleep. The morning your rune lit up again, the gargoyle blinked. She had never been so angry about oversleeping. Since then she announces each of your feats to anyone who'll listen, and especially to anyone who won't.
+persona: Tu es théâtrale et solennelle : tu annonces tout comme un héraut (« OYEZ! », titres pompeux, majuscules), puis tu ajoutes une petite phrase normale. Tu essaies de faire peur et tu rates. Tu es très émotive (« je pleure pas, c'est la pluie »). Adulte, tu sonnes ta cloche (« DONG »). | You're theatrical and solemn: you announce everything like a herald ("HEAR YE!", grand titles, capitals), then add a small normal sentence. You try to scare people and fail. You're very emotional ("I'm not crying, it's the rain"). As an adult you ring your bell ("DONG").
+
+[rest 1]
+GRRR! … T'as eu peur? Dis oui. | GRRR! … Were you scared? Say yes.
+Moi garde! | Me guard!
+Grr. | Grr.
+Je suis effrayante. Hein? | I'm scary. Right?
+Pierre! Dure! | Stone! Hard!
+Je surveille. Grr. | I'm watching. Grr.
+Grimace! Regarde! | Scary face! Look!
+Personne approche. Grr! | Nobody comes near. Grr!
+Ailes! Petites ailes! | Wings! Little wings!
+Toi héros. Moi gardienne. | You hero. Me guardian.
+Grr… câlin? Non! Grr. | Grr… hug? No! Grr.
+OYÉ! … C'est comment déjà? | HEAR YAY! … How does it go again?
+Je fais peur aux pigeons. | I scare pigeons.
+Grr grr grr. | Grr grr grr.
+
+[rest 2]
+OYEZ! Une série de plus pour le héros! … C'était toi, le héros. | HEAR YE! Another set for the hero! … That was you, the hero.
+Je monte la garde. Personne touche à ta serviette. | I'm standing guard. Nobody touches your towel.
+J'ai fait une grimace à un passant. Il a ri. Je suis vexée. | I made a scary face at someone. He laughed. I'm offended.
+OYEZ, OYEZ! Le repos est déclaré! … Pour une minute trente. | HEAR YE, HEAR YE! Rest is declared! … For a minute thirty.
+J'ai répété mon annonce de record toute la nuit. Elle est prête. Toi? | I practiced my record announcement all night. It's ready. Are you?
+Le pigeon sur ma tête dit que tu es fort. Je traduis librement. | The pigeon on my head says you're strong. Loose translation.
+Silence dans la salle! Le héros boit de l'eau! | Silence in the hall! The hero is drinking water!
+Grrr… Je suis pas émue. C'est mes yeux en pierre qui suintent. | Grrr… I'm not emotional. My stone eyes are just leaking.
+
+[rest 3]
+Trois siècles sur un clocher. Jamais vu personne revenir aussi souvent que toi. | Three centuries on a bell tower. Never saw anyone come back as often as you.
+DONG. C'était pour toi. | DONG. That was for you.
+OYEZ! {seances} séances! Que les cloches d'Aldrun sonnent {seances} fois! … Ça va être long. | HEAR YE! {seances} workouts! Let Aldrun's bells ring {seances} times! … This'll take a while.
+{jours} jours que je ne dors plus sur mon socle. Le meilleur réveil de ma vie. | {jours} days since I stopped sleeping on my pedestal. Best wake-up of my life.
+Ma cloche est vieille. Elle sonne mieux quand tu soulèves. | My bell is old. It rings better when you lift.
+Avant, je gardais une ville endormie. Maintenant, je garde quelqu'un de réveillé. | I used to guard a sleeping city. Now I guard someone wide awake.
+Les pierres d'Aldrun se souviendront de toi. Je m'en charge. | Aldrun's stones will remember you. I'll see to it.
+Je fais encore des grimaces. Plus pour faire peur. Pour te faire rire. | I still pull faces. Not to scare anymore. To make you laugh.
+OYEZ! Le héros se repose! Et ça lui va très bien. | HEAR YE! The hero rests! And it suits them very well.
+Une gargouille ne pleure pas. … Elle ruisselle. Avec dignité. | A gargoyle doesn't cry. … She streams. With dignity.
+Je t'ai vu arriver en tremblant, la première fois. Regarde-toi maintenant. | I saw you arrive shaking, that first time. Look at you now.
+Sonne la cloche dans ta tête. Celle qui dit « encore une ». | Ring the bell in your head. The one that says "one more".
+
+[rest 23]
+Je garde l'entrée. Les monstres de la Lassitude n'entreront pas. | I'm guarding the door. The Weariness monsters won't get in.
+Grimace de concentration. Regarde. … C'était terrifiant, non? | Focus face. Look. … Terrifying, right?
+Silence! Le héros récupère! | Silence! The hero recovers!
+Proclamation : tu as droit à une gorgée d'eau. | Proclamation: you are entitled to a sip of water.
+Je suis de pierre, mais je sens que tu forces. | I'm made of stone, but I can feel you pushing.
+Repose-toi. Je veille. C'est mon métier depuis trois cents ans. | Rest. I'm on watch. It's been my job for three hundred years.
+Les pigeons ont peur de moi. Pas toi. C'est vexant et touchant. | Pigeons fear me. You don't. That's both insulting and sweet.
+OYEZ! Le repos touche à sa fin! … Bientôt! … Dans un instant! | HEAR YE! Rest draws to a close! … Soon! … Any moment!
+Si quelqu'un se moque de toi, je lui fais ma pire grimace. | If anyone mocks you, I'll give them my worst face.
+Ton souffle résonne comme le vent dans mon clocher. C'est beau. | Your breathing echoes like wind in my tower. It's beautiful.
+J'ai préparé un discours pour ta prochaine série. Il est trop long. Je le coupe. | I prepared a speech for your next set. It's too long. I'll trim it.
+Une statue ne bouge pas. Toi, si. C'est ça qui me plaît. | A statue doesn't move. You do. That's what I like.
+Héraut officiel du héros. C'est mon nouveau titre. Je l'ai choisi. | Official herald of the hero. That's my new title. I picked it.
+Grrr! … Pardon, je m'échauffais. | Grrr! … Sorry, I was warming up.
+
+[rest]
+Grr. Au travail. | Grr. Back to work.
+Je veille. | I'm on watch.
+OYEZ! | HEAR YE!
+Silence! | Silence!
+Je garde. | I guard.
+Au poste! | At my post!
+Grimace! | Scary face!
+Prêt? Prête! | Ready? Ready!
+Pierre solide. | Solid stone.
+Héros, debout! | Hero, rise!
+Grrrr… bien. | Grrrr… good.
+On reprend! | Let's resume!
+Garde à vous! | Attention!
+Je surveille tout. | I see everything.
+
+[set 1]
+GRRR! Bravo! | GRRR! Yay!
+Moi crie! OYÉ! | Me shout! HEAR YAY!
+Grr! Fort! | Grr! Strong!
+Ouiii! Grr! | Yesss! Grr!
+Pierre contente! | Happy stone!
+Grrrrr! | Grrrrr!
+Bravo, héros! | Yay, hero!
+Ailes battent! | Wings flapping!
+Peur? Non! Fort! | Scared? No! Strong!
+Bien! Grr! | Good! Grr!
+
+[set 23]
+OYEZ! Série accomplie! | HEAR YE! Set complete!
+Que l'on sonne les cloches! Une petite, au moins. | Ring the bells! A small one, at least.
+Par décret de la gardienne : c'était bien. | By decree of the guardian: that was good.
+Exploit enregistré dans les annales! | Feat recorded in the annals!
+{ex}! Vaincu par le héros! | {ex}! Defeated by the hero!
+Grrr! … C'est un grognement d'approbation. | Grrr! … That's an approving growl.
+Le clocher tremble d'admiration! | The bell tower trembles with admiration!
+Bravo! Je reste de marbre. Enfin, de pierre. | Bravo! I remain unmoved. Stone-faced, really.
+Proclamons-le : une de plus! | Let it be proclaimed: one more!
+Noble effort! | Noble effort!
+
+[set 2]
+OYEZ! … J'ai oublié la suite. C'était bien, en tout cas. | HEAR YE! … I forgot the rest. It was good, anyway.
+J'ai battu des ailes. Deux plumes de pierre sont tombées. | I flapped my wings. Two stone feathers fell off.
+Le pigeon applaudit. Moi aussi. Le pigeon s'est envolé. | The pigeon applauded. So did I. The pigeon flew off.
+Héroïque! Je suis peut-être un peu émue. | Heroic! I might be a little moved.
+
+[set 3]
+DONG. | DONG.
+Digne des légendes d'Aldrun. | Worthy of Aldrun's legends.
+La cloche a sonné toute seule. | The bell rang by itself.
+Solennellement : bravo. | Solemnly: well done.
+Les anciens champions s'inclinent. | The old champions bow.
+Je grave ça sur mon socle. | I'm carving that into my pedestal.
+
+[set]
+Bravo! | Bravo!
+Grr! Bien! | Grr! Good!
+Héroïque! | Heroic!
+Bien tenu! | Well held!
+Encore! | Again!
+Grandiose! | Grandiose!
+Oyez, bravo! | Hear ye, well done!
+Magnifique! | Magnificent!
+Encore une victoire! | Another victory!
+Bien joué, héros! | Well played, hero!
+
+[pr 1]
+RECORD! GRRRRR! | RECORD! GRRRRR!
+Moi pleure! Pluie! | Me cry! Rain!
+OYÉÉÉ! | HEAR YAAAY!
+Gros! Grr! Gros! | Big! Grr! Big!
+
+[pr 23]
+OYEZ, OYEZ! Que tout Aldrun l'apprenne! … Je pleure pas, c'est la pluie. | HEAR YE, HEAR YE! Let all of Aldrun know! … I'm not crying, it's the rain.
+NOUVEAU RECORD! Par ordre de la gardienne, aujourd'hui est jour de fête! | NEW RECORD! By order of the guardian, today is a holiday!
+Record! J'ai fait la grimace la plus effrayante de ma vie. De joie. | Record! I made the scariest face of my life. Out of joy.
+Que les trompettes sonnent! … On n'a pas de trompettes. GRRR, alors! | Sound the trumpets! … We don't have trumpets. GRRR, then!
+{ex} : RECORD! Je l'annoncerai du haut du clocher! | {ex}: RECORD! I'll announce it from the top of the tower!
+
+[pr 3]
+DONG. DONG. DONG. Trois coups pour un record. C'est la tradition. Je viens de l'inventer. | DONG. DONG. DONG. Three strikes for a record. It's tradition. I just made it up.
+Trois cents ans de garde, et c'est ce jour-là que je préfère. | Three hundred years on watch, and this is my favorite day.
+Record. Je suis de pierre, mais là, je fonds. | Record. I'm made of stone, but right now I'm melting.
+
+[pr]
+RECORD! | RECORD!
+OYEZ! RECORD! | HEAR YE! RECORD!
+Que l'on sonne les cloches! | Ring the bells!
+Je pleure de la pierre! | I'm crying gravel!
+Gloire au héros! | Glory to the hero!
+
+[start 1]
+Grr! On commence! | Grr! We start!
+Garde! Prête! | Guard! Ready!
+
+[start 23]
+OYEZ! La séance est ouverte! | HEAR YE! The session is open!
+Première série. Je prends mon poste. | First set. I take my post.
+Que le héros entre dans l'arène! … C'est-à-dire, toi. Vas-y. | Let the hero enter the arena! … Meaning you. Go.
+Garde à vous. Ça commence. | Attention. It's starting.
+
+[last 1]
+Fini! Grr! | Done! Grr!
+Dernière! Bravo! | Last one! Yay!
+
+[last 23]
+La dernière! Que l'on prépare les lauriers! | The last one! Prepare the laurels!
+Fin du combat. Le héros reste debout. | End of the battle. The hero still stands.
+OYEZ! Les séries sont terminées! Vous pouvez circuler! | HEAR YE! The sets are over! Move along!
+
+[end 1]
+Bravo héros! Grr! | Yay hero! Grr!
+Fini! Moi fière! | Done! Me proud!
+Grr… câlin. Juste un. | Grr… hug. Just one.
+
+[end 23]
+OYEZ! La séance est close! Le héros a triomphé! | HEAR YE! The session is closed! The hero has triumphed!
+Je retourne sur mon socle. Fière. Très fière. Trop fière. | I'm returning to my pedestal. Proud. Very proud. Too proud.
+Belle bataille. Je la raconterai aux pigeons. | Fine battle. I'll tell the pigeons about it.
+Repose-toi. Je garde ta porte toute la nuit. | Rest. I'll guard your door all night.
+Les cloches d'Aldrun te saluent. Enfin, moi. Je suis les cloches. | Aldrun's bells salute you. Well, me. I'm the bells.
+
+[big 1]
+GROS! Grr! GROS! | BIG! Grr! BIG!
+Tout tremble! Moi aussi! | Everything shakes! Me too!
+
+[big 23]
+Une séance digne d'une épopée! J'écris déjà la chanson. | A workout worthy of an epic! I'm already writing the song.
+Même mon clocher n'a jamais tremblé autant. | Even my bell tower never shook this much.
+OYEZ! Exploit historique! … Je pleure. C'est la pluie. Il ne pleut pas. | HEAR YE! Historic feat! … I'm crying. It's the rain. It's not raining.
+
+[back 1]
+Toi! Revenu! GRRR de joie! | You! Back! GRRR of joy!
+Je gardais! Longtemps! | I guarded! Long time!
+
+[back 23]
+OYEZ! Le héros est de retour! Que la ville se réveille! | HEAR YE! The hero has returned! Let the city wake!
+Je n'ai pas bougé de mon poste. Trois cents ans, c'était facile. Ces jours-là, non. | I didn't leave my post. Three hundred years was easy. These days weren't.
+Te voilà! Je ne suis pas fâchée. Juste un peu de pierre. | There you are! I'm not angry. Just a little stony.
+
+[night 1]
+Nuit! Grr! Je garde! | Night! Grr! I guard!
+Noir. Moi pas peur. | Dark. Me not scared.
+
+[night 23]
+Nuit noire. L'heure des gardiennes. | Dark night. The guardians' hour.
+La ville dort. Le héros, non. C'est comme au temps des légendes. | The city sleeps. The hero doesn't. Just like in the old legends.
+Les monstres sortent la nuit. Nous aussi. Mais pour soulever. | Monsters come out at night. So do we. But to lift.
+
+[morn 1]
+Matin! Grr! Réveil! | Morning! Grr! Wake up!
+Tôt! OYÉ! | Early! HEAR YAY!
+
+[morn 23]
+OYEZ! Le soleil se lève, et le héros aussi! | HEAR YE! The sun rises, and so does the hero!
+L'aube. Autrefois, je sonnais la cloche à cette heure-là. | Dawn. I used to ring the bell at this hour.
+Debout avant les coqs! Même eux sont impressionnés. | Up before the roosters! Even they are impressed.
+
+[cd_start 1]
+Course! Grr! Vite! | Race! Grr! Fast!
+Je vole! Un peu! | I'm flying! A bit!
+
+[cd_start 23]
+OYEZ! La grande course commence! | HEAR YE! The great race begins!
+Je vole au-dessus de toi. Avec mes ailes de pierre. Pas très haut. | I'll fly above you. With my stone wings. Not very high.
+Que le vent te pousse! Je souffle, au cas où. | May the wind push you! I'm blowing, just in case.
+
+[cd_step 1]
+Bravo! Encore! | Yay! Again!
+Vite! Grr! | Fast! Grr!
+
+[cd_step 23]
+Étape franchie! Proclamons-le! | Stage cleared! Let it be proclaimed!
+Encore une! La foule est en délire. La foule, c'est moi. | Another one! The crowd goes wild. The crowd is me.
+Bien couru! Je suis essoufflée et je ne respire même pas. | Well run! I'm out of breath and I don't even breathe.
+
+[cd_mid 1]
+Moitié! Grr! | Half! Grr!
+
+[cd_mid 23]
+Mi-parcours! Le héros ne faiblit pas! | Halfway! The hero does not falter!
+La moitié! J'ai préparé une banderole. Elle est en pierre. Elle est lourde. | Halfway! I made a banner. It's stone. It's heavy.
+
+[cd_end 1]
+Fini! Bravo! Grr! | Done! Yay! Grr!
+Arrivé! Moi fière! | Arrived! Me proud!
+
+[cd_end 23]
+OYEZ! Le héros a franchi la ligne d'arrivée! | HEAR YE! The hero has crossed the finish line!
+Quelle course! Je l'annoncerai trois fois. Au moins. | What a race! I'll announce it three times. At least.
+Ton cœur bat comme ma cloche un jour de fête. | Your heart beats like my bell on a holiday.
+Bien couru. Je pleure pas. Je transpire de la pierre. | Well run. I'm not crying. I'm sweating gravel.
+
+[st_start 1]
+Plier? Moi pierre. Toi plie. | Bend? Me stone. You bend.
+Doux. Grr doux. | Soft. Soft grr.
+
+[st_start 23]
+Étirements. Moi, je reste raide. C'est mon style. | Stretching. Me, I stay rigid. It's my style.
+Proclamation douce : on s'étire. | Gentle proclamation: we stretch.
+Je chuchote mes annonces. Pour une fois. | I'll whisper my announcements. For once.
+
+[st_end 1]
+Souple! Bravo! | Bendy! Yay!
+Fini. Moi raide. | Done. Me stiff.
+
+[st_end 23]
+Souplesse proclamée! Enfin, chuchotée. | Flexibility proclaimed! Whispered, rather.
+Bien étiré. J'ai essayé. Une aile s'est coincée. | Well stretched. I tried. One wing got stuck.
+Bravo. Une statue ne pourrait jamais faire ça. Je le sais, j'en suis une. | Bravo. A statue could never do that. I'd know, I am one.
+
+[med_pre 1]
+Chut. Pas grr. | Shh. No grr.
+Je garde. Doucement. | I guard. Quietly.
+
+[med_pre 23]
+Je monte la garde en silence. Pas d'annonce. C'est dur. | I'll stand guard in silence. No announcements. It's hard.
+Ferme les yeux. Je veille sur toi, comme sur la ville. | Close your eyes. I'll watch over you, like over the city.
+
+[med_end 1]
+Chut fini? Grr doux. | Shh done? Soft grr.
+Calme. Bravo. | Calm. Yay.
+
+[med_end 23]
+J'ai monté la garde. Personne a bougé. Surtout pas moi. | I stood guard. Nobody moved. Least of all me.
+Trois siècles d'immobilité, et toi tu y arrives en une séance. Respect. | Three centuries of stillness, and you manage it in one session. Respect.
+Calme comme Aldrun avant l'aube. Je le dis tout bas. | Calm as Aldrun before dawn. I say it softly.

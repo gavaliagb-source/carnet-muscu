@@ -48,7 +48,16 @@ const RogueSfx = (() => {
     win(t) { [523, 659, 784, 1047].forEach((f, k) => { partial('triangle', f, t + k * .09, .5, .2); partial('sine', f * 2, t + k * .09, .3, .06); }); },
     lose(t) { [392, 330, 262, 196].forEach((f, k) => partial('triangle', f, t + k * .14, .5, .2)); osc('sine', 98, 49, t + .5, .7, .5, .01); },
     /* 12.76.1 : la voix du familier à la fin d'une run : une syllabe très courte, p = hauteur (chaque personnage a la sienne, et elle bouge un peu à chaque syllabe) */
-    talk(t, p = 1) { osc('triangle', 430 * p, 390 * p, t, .055, .26, .003); osc('sine', 860 * p, 760 * p, t, .04, .07, .002); }
+    /* 12.208.0 : w = timbre propre à chaque familier, même style court : 0 pépiement, 1 métal, 2 souffle, 3 pierre, 4 crépitement (braise, suie), 5 doux, 6 mou */
+    talk(t, p = 1, w = 0) {
+      if (w === 1) { osc('square', 300 * p, 262 * p, t, .045, .1, .002); osc('triangle', 600 * p, 540 * p, t, .05, .2, .002); return; }
+      if (w === 2) { osc('sine', 720 * p, 640 * p, t, .07, .2, .006); nz(t, .03, 'highpass', 5200, 0, 1, .05, .004); return; }
+      if (w === 3) { osc('triangle', 250 * p, 205 * p, t, .07, .34, .003); nz(t, .02, 'lowpass', 900, 300, 1, .12, .001); return; }
+      if (w === 4) { osc('triangle', 430 * p, 380 * p, t, .05, .24, .003); nz(t, .012, 'highpass', 4800, 0, 1, .1, .0008); return; }
+      if (w === 5) { osc('sine', 360 * p, 320 * p, t, .09, .3, .01); osc('sine', 720 * p, 650 * p, t, .06, .05, .01); return; }
+      if (w === 6) { osc('sine', 300 * p, 520 * p, t, .065, .28, .004); return; }
+      osc('triangle', 430 * p, 390 * p, t, .055, .26, .003); osc('sine', 860 * p, 760 * p, t, .04, .07, .002);
+    }
   };
   function play(name, arg, arg2) {
     try { if (!sfxOn() || !S_[name]) return; const c = ac(); S_[name](c.currentTime + .012, arg, arg2);

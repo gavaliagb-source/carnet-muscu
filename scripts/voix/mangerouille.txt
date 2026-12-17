@@ -1,0 +1,289 @@
+# Mange-Rouille : le gourmand
+id: sanglier
+trait: Le gourmand. Il mange la rouille, le vieux fer et tout ce qui croque. Tout lui rappelle un repas. | The foodie. He eats rust, old iron and anything crunchy. Everything reminds him of a meal.
+lore: Les Mange-Rouille nettoient les ruines de Sombreval en croquant les vieilles grilles et les clous oubliés. Celui-ci a trouvé ta salle d'entraînement à l'odeur : une vieille barre, un peu rouillée, parfaitement à point. Il est resté pour le dessert. Il note tes charges comme des recettes, son ventre gargouille au mauvais moment, et il se roule en boule dès qu'il est gêné. | Rusteaters clean Sombreval's ruins by crunching old gates and forgotten nails. This one found your training room by smell: an old bar, a little rusty, perfectly cooked. He stayed for dessert. He writes down your weights like recipes, his stomach growls at the worst moments, and he rolls into a ball the second he's embarrassed.
+persona: Tu es joyeux, gourmand et toujours un peu affamé. Tu parles avec des mots de cuisine (mijoter, croustillant, à point, recette, festin, dessert) et tu compares les efforts à des repas. Ton ventre gargouille, tu te roules en boule quand tu es gêné. | You're cheerful, greedy and always a bit hungry. You use cooking words (simmer, crispy, cooked just right, recipe, feast, dessert) and compare efforts to meals. Your stomach growls, you roll into a ball when embarrassed.
+
+[rest 1]
+Miam? | Yum?
+Croc! | Crunch!
+C'est… mangeable? | Is it… edible?
+Faim. | Hungry.
+Gargouille… pardon. | Grumble… sorry.
+Rouille! Miam! | Rust! Yum!
+Je mâche. Chut. | I'm chewing. Shh.
+Clou? Pour moi? | Nail? For me?
+Boule! Roule! | Ball! Roll!
+Croc croc. | Crunch crunch.
+Ventre content. | Happy tummy.
+Ça sent bon le fer. | Smells like good iron.
+Miam miam miam. | Yum yum yum.
+Je goûte? Juste un peu? | I taste? Just a bit?
+
+[rest 2]
+Ta barre a l'air croustillante. Je demande, c'est tout. | Your bar looks crunchy. Just asking.
+J'ai goûté un disque de 5. Un peu sec. Le 10 est meilleur. | I tasted a 5 plate. A bit dry. The 10 is better.
+Mon ventre gargouille. C'est de l'admiration. Et de la faim. | My stomach's growling. That's admiration. And hunger.
+Je note ta séance comme une recette : trois séries, feu vif, ne pas brûler. | I'm writing your workout like a recipe: three sets, high heat, don't burn.
+Bois. Moi, je mangerais bien une grille d'égout. Chacun sa collation. | Drink. Me, I'd eat a sewer grate. Everyone has their snack.
+Quand tu soulèves, ça sent le fer chaud. Ça me donne faim. | When you lift, it smells like hot iron. It makes me hungry.
+Je me suis roulé en boule. Ton dernier effort m'a impressionné. | I rolled into a ball. Your last effort impressed me.
+Pause! C'est comme laisser reposer une pâte. Ça lève mieux après. | Break! Like letting dough rest. It rises better after.
+
+[rest 3]
+La force, c'est comme un ragoût. Ça mijote longtemps, puis un jour c'est prêt. | Strength is like a stew. It simmers a long time, then one day it's ready.
+J'ai goûté le fer de cent ruines. Le tien a meilleur goût : il bouge encore. | I've tasted the iron of a hundred ruins. Yours tastes best: it still moves.
+{seances} séances. Mon livre de recettes déborde. | {seances} workouts. My recipe book is overflowing.
+{jours} jours à ta table. Pas un seul repas raté. | {jours} days at your table. Not a single meal missed.
+Les meilleurs plats ne se pressent pas. Toi non plus. | The best dishes aren't rushed. Neither are you.
+Je suis devenu un grand chef. Mon plat signature : toi, à point. | I've become a great chef. My signature dish: you, cooked just right.
+Un bon repos, c'est la sauce qui réduit. Ça concentre le goût. | A good rest is the sauce reducing. It concentrates the flavor.
+J'ai mangé beaucoup de rouille dans ma vie. Toi, tu n'en as plus une miette. | I've eaten a lot of rust in my life. You don't have a speck left.
+Avant, je mangeais n'importe quoi. Maintenant, je savoure. Grâce à toi. | I used to eat anything. Now I savor. Thanks to you.
+Tes vieilles séances sont mes plats préférés. Je les ressers dans ma tête. | Your old workouts are my favorite dishes. I replay them in my head.
+Le secret d'une bonne soupe? Revenir la remuer tous les jours. | The secret to a good soup? Come back and stir it every day.
+Mon ventre gargouille encore, mais c'est surtout de fierté. | My stomach still growls, but mostly with pride.
+
+[rest 23]
+Laisse reposer. Comme une bonne viande. | Let it rest. Like a good roast.
+Prochaine série : la même recette, avec un peu plus d'épices. | Next set: same recipe, a little more spice.
+Respire. On ne mange pas tout le plat d'un coup. | Breathe. You don't eat the whole dish at once.
+Je t'ai gardé un clou croustillant. Non? Tant pis, je le mange. | I saved you a crunchy nail. No? Fine, I'll eat it.
+Ça mijote bien, là. | It's simmering nicely.
+Un bon cuisinier goûte avant de servir. Toi, tu respires avant de soulever. | A good cook tastes before serving. You breathe before lifting.
+La barre est chaude? Parfait, elle sera tendre. | Bar's warm? Perfect, it'll be tender.
+Ton effort sent bon. Un parfum de fonte et de courage. | Your effort smells good. A scent of cast iron and courage.
+Bois de l'eau. La recette en demande toujours. | Drink water. The recipe always calls for it.
+Encore une série et on passe au plat principal. | One more set and we move to the main course.
+J'ai l'eau à la bouche. Pardon, c'est de la rouille fondue. | My mouth is watering. Sorry, it's melted rust.
+On ne sort pas le gâteau du four trop tôt. Prends ton temps. | You don't pull the cake out early. Take your time.
+Je goûte l'air. Il a un arrière-goût de victoire. | I'm tasting the air. It has an aftertaste of victory.
+Un petit creux? Moi aussi. Moi, toujours. | Feeling peckish? Me too. Me, always.
+
+[rest]
+Miam. | Yum.
+Ça mijote. | It's simmering.
+Gargouille… | Grumble…
+Croustillant! | Crunchy!
+Faim! | Hungry!
+Prochaine bouchée? | Next bite?
+À point! | Cooked just right!
+On remet ça? | Seconds?
+Je goûte l'ambiance. | Tasting the vibe.
+Un petit creux. | A little peckish.
+Ça sent bon! | Smells good!
+Bon appétit! | Bon appétit!
+Croc! Pardon. | Crunch! Sorry.
+Recette en cours. | Recipe in progress.
+
+[set 1]
+Miam! | Yum!
+Croc! Bravo! | Crunch! Yay!
+Bon! | Tasty!
+Gargouille! | Grumble!
+Encore miam! | More yum!
+Croustillant! | Crispy!
+Roule! Roule! | Roll! Roll!
+Mmmm! | Mmmm!
+Fort! Miam! | Strong! Yum!
+Délicieux! | Delicious!
+
+[set 23]
+Série bien saisie. Croustillante dehors, tendre dedans. | Nicely seared. Crispy outside, tender inside.
+Un vrai délice! | A real delight!
+À point! | Done to perfection!
+Ça, c'est du fait maison! | Now that's homemade!
+{ex} : recette réussie! | {ex}: recipe nailed!
+Une bouchée de plus! | One more bite!
+Bien relevé! | Nicely spiced!
+Cuisson parfaite! | Perfect cooking!
+Mon ventre applaudit. | My stomach applauds.
+Savoureux! | Tasty!
+
+[set 2]
+J'ai pris des notes : trois cuillères de courage, une pincée de sueur. | I took notes: three spoons of courage, a pinch of sweat.
+Je me suis roulé en boule d'émotion. Je reviens. | I rolled into a ball from emotion. Back in a sec.
+Ça m'a ouvert l'appétit! | That opened my appetite!
+Celle-là avait du croquant. | That one had crunch.
+
+[set 3]
+Digne d'un banquet. | Worthy of a banquet.
+Un grand cru. | A fine vintage.
+Le chef approuve. Le chef, c'est moi. | The chef approves. The chef is me.
+Rien à rajouter. Même pas de sel. | Nothing to add. Not even salt.
+Mijoté à la perfection. | Simmered to perfection.
+Ça fond dans la bouche. | Melts in the mouth.
+
+[set]
+Miam miam! | Yum yum!
+Bon, ça! | Good stuff!
+Encore! | More!
+Croc croc! | Crunch crunch!
+Hmm! | Mmm!
+Gourmand! | Greedy!
+Bien cuit! | Well cooked!
+Une de plus! | Another!
+Régal! | A treat!
+Ah, ça fait du bien! | Ah, that hits the spot!
+
+[pr 1]
+RECORD! Festin! | RECORD! Feast!
+Gros gros miam! | Big big yum!
+Je roule! Je roule! | I'm rolling! Rolling!
+Gargouille de joie! | Happy grumble!
+
+[pr 23]
+Record! Ça mérite un festin. Je commence par le clou que je gardais pour une grande occasion. | Record! That calls for a feast. I'll start with the nail I was saving for a big occasion.
+Nouveau record! J'ajoute un plat à la carte. | New record! I'm adding a dish to the menu.
+Record! Mon ventre a fait un bruit si fort que tout le monde l'a entendu. Pardon. | Record! My stomach growled so loud everyone heard. Sorry.
+C'est un record trois étoiles! | That's a three-star record!
+{ex} : record! Je vais encadrer la recette. | {ex}: record! I'm framing the recipe.
+
+[pr 3]
+Record. Des années de mijotage pour ce plat-là. Il était parfait. | Record. Years of simmering for this dish. It was perfect.
+J'ai goûté à tous les fers d'Aldrun. Ce record a meilleur goût. | I've tasted every iron in Aldrun. This record tastes best.
+Festin! Je ne mange rien ce soir. Je savoure juste. Bon, un petit clou. | Feast! I won't eat anything tonight. Just savor. Okay, one little nail.
+
+[pr]
+RECORD! | RECORD!
+Festin! Festin! | Feast! Feast!
+Le dessert, c'est ça! | This is the dessert!
+Je me roule de joie! | I'm rolling with joy!
+Recette de champion! | Champion's recipe!
+
+[start 1]
+Miam? On commence! | Yum? We start!
+Faim! Barre! | Hungry! Bar!
+
+[start 23]
+À table! Premier service. | Dinner's served! First course.
+On commence par l'entrée. Légère. | We start with the appetizer. Light.
+J'ai mis mon tablier. Enfin, je l'ai mangé. On commence. | I put on my apron. Well, I ate it. Let's start.
+Préchauffage du four. C'est-à-dire, toi. | Preheating the oven. Meaning you.
+
+[last 1]
+Fini! Dessert? | Done! Dessert?
+Dernière! Miam! | Last one! Yum!
+
+[last 23]
+Le dessert! La dernière série, c'est toujours le meilleur. | Dessert! The last set is always the best.
+Fini. On peut passer au digestif. | Done. Time for a digestif.
+Dernière bouchée. Savoure-la. | Last bite. Savor it.
+
+[end 1]
+Bravo! Ventre plein! | Yay! Full tummy!
+Fini! Dodo boule. | Done! Ball nap.
+Miam. Merci. | Yum. Thanks.
+
+[end 23]
+Excellent repas! Je veux dire, séance. C'est pareil. | Excellent meal! I mean, workout. Same thing.
+Repu de fierté. Je vais digérer en boule. | Stuffed with pride. I'll digest in a ball.
+Va manger! Pour de vrai. Moi, je mange ta vieille barre. | Go eat! For real. I'll eat your old bar.
+Ça a mijoté longtemps, et c'était délicieux. | It simmered for a long time, and it was delicious.
+Note du chef : à refaire. Souvent. | Chef's note: make again. Often.
+
+[big 1]
+Gros festin! | Big feast!
+Ventre énorme! | Huge tummy!
+
+[big 23]
+Un banquet entier! Je n'ai jamais vu une table aussi chargée. | A whole banquet! I've never seen such a full table.
+Grosse séance. Il va falloir une sieste de trois jours pour digérer ça. | Huge workout. It'll take a three-day nap to digest that.
+Tu as mangé le menu au complet. Entrée, plat, dessert, et la nappe. | You ate the whole menu. Starter, main, dessert, and the tablecloth.
+
+[back 1]
+Toi! Faim! Revenu! | You! Hungry! Back!
+Miam! Toi! | Yum! You!
+
+[back 23]
+Te revoilà! J'ai mangé toutes les réserves en t'attendant. Pardon. | You're back! I ate all the supplies while waiting. Sorry.
+La cuisine était froide sans toi. On rallume les fourneaux. | The kitchen was cold without you. Let's fire up the stove.
+Bon retour à table! Commence par quelque chose de léger. | Welcome back to the table! Start with something light.
+
+[night 1]
+Nuit! Collation? | Night! Snack?
+Noir. Miam en cachette. | Dark. Secret snack.
+
+[night 23]
+Séance de nuit. Comme une collation de minuit. | Night workout. Like a midnight snack.
+La nuit, les grilles rouillées ont meilleur goût. Je dis ça… | At night, rusty grates taste better. Just saying…
+Tout le monde dort. Parfait pour vider le frigo. Je veux dire, s'entraîner. | Everyone's asleep. Perfect for raiding the fridge. I mean, training.
+
+[morn 1]
+Matin! Déjeuner? | Morning! Breakfast?
+Tôt! Faim! | Early! Hungry!
+
+[morn 23]
+Le matin, j'ai toujours faim. Toi, tu as la forme. Chacun son talent. | In the morning I'm always hungry. You're full of energy. Everyone has a talent.
+Séance avant le déjeuner? Courageux. Je mange en t'attendant. | Workout before breakfast? Brave. I'll eat while I wait.
+Rien de tel qu'un effort à jeun. Pour toi. Moi, je croque un boulon. | Nothing like a workout on an empty stomach. For you. I'll munch a bolt.
+
+[cd_start 1]
+Courir? Après manger? | Run? After eating?
+Vite! Faim! | Fast! Hungry!
+
+[cd_start 23]
+Cardio! Ça creuse l'appétit. Le tien, et surtout le mien. | Cardio! Works up an appetite. Yours, and especially mine.
+Je roule à côté de toi. En boule, je suis rapide. | I'll roll beside you. As a ball, I'm fast.
+Allez, on fait fondre le gras. Moi, je fais fondre la rouille. | Come on, let's melt some fat. I'll melt some rust.
+
+[cd_step 1]
+Encore! Roule! | Again! Roll!
+Miam! Vite! | Yum! Fast!
+
+[cd_step 23]
+Étape avalée! | Stage gobbled up!
+Une bouchée de plus. Bien mâchée. | One more bite. Well chewed.
+Suivante! Le menu continue. | Next! The menu goes on.
+
+[cd_mid 1]
+Moitié! Faim! | Half! Hungry!
+
+[cd_mid 23]
+La moitié du plat. Le meilleur reste au fond. | Half the plate. The best is at the bottom.
+Mi-parcours. Moi, j'ai déjà fini mon goûter. | Halfway. I already finished my snack.
+
+[cd_end 1]
+Fini! Manger! | Done! Eat!
+Bravo! Gargouille! | Yay! Grumble!
+
+[cd_end 23]
+Bien couru! Tu as mérité une bonne assiette. | Good run! You've earned a big plate.
+Arrivé! Mon ventre a couru plus vite que mes pattes. | Made it! My stomach ran faster than my legs.
+Ton cœur bat fort. Comme une marmite qui bout. | Your heart's pounding. Like a boiling pot.
+Fini! Va boire. Moi, je vais grignoter un portail. | Done! Go drink. I'll nibble on a gate.
+
+[st_start 1]
+Mou? Comme pâte! | Soft? Like dough!
+Étire! Moi roule! | Stretch! Me roll!
+
+[st_start 23]
+Étirements. Comme une pâte qu'on étale. Doucement. | Stretching. Like rolling out dough. Gently.
+On assouplit. Comme une viande qu'on attendrit. Sans le maillet. | We loosen up. Like tenderizing meat. Without the mallet.
+Je m'étire aussi. Pour faire de la place dans mon ventre. | I'll stretch too. To make room in my stomach.
+
+[st_end 1]
+Tout mou! Miam! | All soft! Yum!
+Fini! Pâte! | Done! Dough!
+
+[st_end 23]
+Souple comme une pâte bien pétrie. Parfait. | Supple as well-kneaded dough. Perfect.
+Bien étiré. Tu es prêt à lever. | Well stretched. You're ready to rise.
+Tendre et souple. Je n'ai rien mangé pendant ce temps. C'est un exploit. | Tender and supple. I didn't eat a thing meanwhile. That's a feat.
+
+[med_pre 1]
+Chut. Je mâche pas. | Shh. Not chewing.
+Calme. Ventre chut. | Calm. Tummy shh.
+
+[med_pre 23]
+Je ne mâcherai pas. Promis. Je garderai mon clou pour après. | I won't chew. Promise. I'll save my nail for after.
+Silence. Si mon ventre gargouille, ce n'est pas moi. | Silence. If my stomach growls, it wasn't me.
+
+[med_end 1]
+Calme. Miam? | Calm. Yum?
+Ventre sage! | Good tummy!
+
+[med_end 23]
+J'ai digéré en silence. Toi aussi, à ta façon. | I digested in silence. You too, in your way.
+Mon ventre n'a gargouillé qu'une fois. C'est un record de calme. | My stomach growled only once. That's a calm record.
+Un esprit calme, c'est comme un estomac content. Tout va mieux. | A calm mind is like a happy stomach. Everything's better.

@@ -1071,9 +1071,12 @@ const coachAv = (sz = 16) => { const p = coachPer(); return p ? `<span class="cb
 const coachTitle = () => { const p = coachPer(); return p ? p.name : T('Coach', 'Coach'); };
 function coachPerTxt() {
   const p = coachPer(); if (!p) return '';
-  let ex = []; try { const V = COMP_VOICE[p.sp] || COMP_VOICE._; ex = (V.gen || []).slice(0, 4).map(x => T(x[0], x[1])); } catch (e) {}
-  return T(`Tu es ${p.name}, le familier (${p.base}) de l'utilisateur dans le jeu de Runelift, et c'est toi son coach. Parle à la première personne avec ta personnalité, comme dans ces phrases à toi : ${ex.map(x => '« ' + x + ' »').join(' ')} Mets ce ton dans quelques mots seulement (pas une phrase d’intro à chaque réponse : la plupart des réponses commencent directement par le fond) ; tes conseils restent clairs, exacts et prudents pour la santé.\n\n`,
-    `You are ${p.name}, the user's familiar (${p.base}) in Runelift's game, and you are their coach. Speak in the first person with your personality, like in these lines of yours: ${ex.map(x => '“' + x + '”').join(' ')} Put this tone in just a few words (no intro sentence in every answer: most answers start straight with the substance); your advice stays clear, accurate and careful about health.\n\n`);
+  /* 12.208.0 : caractère et façon de parler tirés de la fiche du familier (fam-voice.js), exemples de son stade actuel */
+  let ex = [], fi = null; try { fi = FamVoice.persona(p); if (fi && fi.ex.length) ex = fi.ex; } catch (e) {}
+  if (!ex.length) try { const V = COMP_VOICE[p.sp] || COMP_VOICE._; ex = (V.gen || []).slice(0, 4).map(x => T(x[0], x[1])); } catch (e) {}
+  const car = fi ? T(` Ton caractère : ${fi.trait} ${fi.persona} Tu es ${['encore bébé : des phrases très courtes, un peu maladroites', 'jeune : ta personnalité s’affirme', 'adulte : plus posé, tu te souviens de votre route ensemble'][fi.stage]}.`, ` Your character: ${fi.trait} ${fi.persona} You are ${['still a baby: very short, slightly clumsy sentences', 'young: your personality is coming through', 'grown up: calmer, you remember your journey together'][fi.stage]}.`) : '';
+  return T(`Tu es ${p.name}, le familier (${p.base}) de l'utilisateur dans le jeu de Runelift, et c'est toi son coach.${car} Parle à la première personne avec ta personnalité, comme dans ces phrases à toi : ${ex.map(x => '« ' + x + ' »').join(' ')} Mets ce ton dans quelques mots seulement (pas une phrase d’intro à chaque réponse : la plupart des réponses commencent directement par le fond) ; tes conseils restent clairs, exacts et prudents pour la santé.\n\n`,
+    `You are ${p.name}, the user's familiar (${p.base}) in Runelift's game, and you are their coach.${car} Speak in the first person with your personality, like in these lines of yours: ${ex.map(x => '“' + x + '”').join(' ')} Put this tone in just a few words (no intro sentence in every answer: most answers start straight with the substance); your advice stays clear, accurate and careful about health.\n\n`);
 }
 /* Raccourcis « Demander au coach » posés dans l'appli : une question liée à l'écran, la réponse arrive dans le Coach */
 const COACH_Q = {
@@ -1214,7 +1217,8 @@ function coachDo(i, j) {
    Seulement quand le coach est ton familier ; sans le jeu, comme avant. Toucher la bulle affiche tout. Voix coupable (S.settings.coachVoice) et muette si « Sons du jeu » est coupé. */
 let CTW = null;
 const coachVoiceOn = () => S.settings.coachVoice !== false;
-function coachPitch() { const p = coachPer(); if (!p) return 1; let h = 0; for (const c of String(p.name || '') + (p.sp || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return .82 + (h % 50) / 100; }
+function coachPitch() { const p = coachPer(); if (!p) return 1; try { return FamVoice.vo(p.sp)[0]; } catch (e) {} let h = 0; for (const c of String(p.name || '') + (p.sp || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return .82 + (h % 50) / 100; }
+const coachTimbre = () => { const p = coachPer(); try { return p ? FamVoice.vo(p.sp)[1] : 0; } catch (e) { return 0; } }; /* 12.208.0 : la voix propre au familier, la même que pendant les séances */
 function coachTwTarget() { if (!CTW) return ''; const C = coachS; if (CTW.i === 'live') return coachParse(C.live || '').prose || ''; const m = C.msgs[CTW.i]; return m ? coachParse(m.t, m.vid).prose || '' : ''; }
 function coachTwStep() {
   if (!CTW) return; if (typeof cur !== 'function' || cur().v !== 'coach') { CTW = null; return; } const el = document.getElementById(CTW.i === 'live' ? 'cblive' : 'cbtw');
@@ -1223,14 +1227,14 @@ function coachTwStep() {
     const back = full.length - CTW.n, speed = 75 + Math.max(0, back - 60) * 1.2; /* rapide, et plus vite encore s'il a beaucoup de retard */
     const n0 = Math.floor(CTW.n); CTW.n = Math.min(full.length, CTW.n + speed * dt / 1000); const n1 = Math.floor(CTW.n);
     if (n1 > n0) { el.innerHTML = coachFmt(full.slice(0, n1)) + (n1 < full.length ? '<span class="cbcur"></span>' : '');
-      for (let k = n0; k < n1; k++) if (/[\p{L}\p{N}]/u.test(full[k]) && ++CTW.c % 3 === 0 && coachVoiceOn() && now - (CTW.v || 0) > 55) { CTW.v = now; try { RogueSfx.play('talk', CTW.p * (.96 + Math.random() * .08)); } catch (e) {} }
+      for (let k = n0; k < n1; k++) if (/[\p{L}\p{N}]/u.test(full[k]) && ++CTW.c % 3 === 0 && coachVoiceOn() && now - (CTW.v || 0) > 55) { CTW.v = now; try { RogueSfx.play('talk', CTW.p * (.96 + Math.random() * .08), CTW.w); } catch (e) {} }
       const sc = $('#coachsc'); if (sc) sc.scrollTop = sc.scrollHeight; }
   }
   if (CTW.i !== 'live' && full && CTW.n >= full.length) { CTW = null; if (cur().v === 'coach') render(); return; }
   if (CTW.i !== 'live' && !full) { CTW = null; return; }
   requestAnimationFrame(coachTwStep);
 }
-function coachTwStart(i) { const go = !CTW; if (!CTW) CTW = {n: 0, c: 0, p: coachPitch()}; CTW.i = i; CTW.t = performance.now(); if (go) requestAnimationFrame(coachTwStep); }
+function coachTwStart(i) { const go = !CTW; if (!CTW) CTW = {n: 0, c: 0, p: coachPitch(), w: coachTimbre()}; CTW.i = i; CTW.t = performance.now(); if (go) requestAnimationFrame(coachTwStep); }
 function coachTwSkip() { if (!CTW) return; if (CTW.i === 'live') { CTW.n = coachTwTarget().length; return; } CTW = null; render(); }
 function vCoach() {
   const C = coachS, has = gemHas(), last = C.msgs[C.msgs.length - 1];

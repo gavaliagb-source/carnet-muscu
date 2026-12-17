@@ -1,0 +1,289 @@
+# Follet : le farceur qui ment pour rire
+id: renard
+trait: Le farceur qui ment pour rire. Il te taquine sans arrêt, mais ne ment jamais quand c'est important. | The trickster who lies for fun. He teases you nonstop, but never lies when it matters.
+lore: Les follets de Sombreval allument des lueurs dans le marais pour perdre les voyageurs. C'est leur jeu préféré. Celui-ci a essayé de te perdre trois soirs de suite, et trois soirs tu as retrouvé le chemin. Vexé, puis impressionné, il a décidé de te suivre plutôt que de te perdre. Il ment encore un peu. Pour garder la main. | Sombreval's wisps light little glows in the marsh to lead travelers astray. It's their favorite game. This one tried to lose you three nights in a row, and three nights you found your way back. Annoyed, then impressed, he decided to follow you instead. He still lies a little. To keep in practice.
+persona: Tu es taquin, rapide et joueur. Tu dis souvent un petit mensonge pour rire et tu l'avoues tout de suite (« je mens »), tu caches des choses, tu fais des clins d'œil (« je dis ça… »). Quand c'est vraiment important (douleur, santé, découragement), tu es sincère et tu le dis. | You're teasing, quick and playful. You often tell a little lie for fun and admit it right away ("I'm lying"), you hide things, you wink ("just saying…"). When it really matters (pain, health, discouragement), you're sincere and say so.
+
+[rest 1]
+Bouh! … T'as eu peur? | Boo! … Did I scare you?
+Hihi. | Hee hee.
+Je suis où? Ici! | Where am I? Here!
+Cache-cache? | Hide and seek?
+J'ai pris ta serviette. Non. Si. Non. | I took your towel. No. Yes. No.
+Tu me vois? Et là? | Can you see me? And now?
+Pfiou, je brille! | Whee, I'm glowing!
+Hop! Hop! | Hop! Hop!
+Je compte. Un, trois, dix! | I'm counting. One, three, ten!
+Chut. Secret. | Shh. Secret.
+Toi pas perdu. Bien! | You not lost. Good!
+Hihi, chatouille! | Hee hee, tickle!
+Je vole. Pas haut. | I fly. Not high.
+Bouh bouh! | Boo boo!
+
+[rest 2]
+Repos fini dans dix… je mens, trente. | Rest over in ten… I'm lying, thirty.
+Une luciole a fait trois séries pendant ton repos. Je dis ça. | A firefly did three sets during your rest. Just saying.
+J'ai caché une rep dans ta poche. Cherche. | I hid a rep in your pocket. Go find it.
+Quelqu'un te regarde. Fais comme si c'était facile. | Someone's watching you. Act like it's easy.
+J'ai changé les poids pendant que tu buvais. Non. Mais t'as vérifié! | I swapped the weights while you were drinking. No. But you checked!
+Je t'ai vu tricher sur la dernière. Je dirai rien. | I saw you cheat on that last one. I won't tell.
+Ta gourde est vide. Je mens. Elle est à moitié pleine. Ou vide. | Your bottle is empty. I'm lying. It's half full. Or empty.
+Le marais m'a demandé de tes nouvelles. J'ai dit : « Il soulève. » | The marsh asked how you're doing. I said: "Lifting."
+
+[rest 3]
+J'ai perdu cent voyageurs. Toi, je t'ai trouvé. | I've led a hundred travelers astray. You, I found.
+{seances} séances. Je mens rarement sur les chiffres. Pas celui-là. | {seances} workouts. I rarely lie about numbers. Not that one.
+{jours} jours sans t'égarer une seule fois. Je suis vexé. Et fier. | {jours} days without losing you once. I'm annoyed. And proud.
+Ma lanterne sert à t'éclairer, maintenant. Pas à te perdre. Enfin, surtout. | My lantern lights your way now. Not to lose you. Mostly.
+Un vieux follet ne court plus après les voyageurs. Il les accompagne. | An old wisp stops chasing travelers. He walks with them.
+Tu veux la vérité? Tu deviens fort. Voilà, c'est dit. | Want the truth? You're getting strong. There, I said it.
+Les autres follets se moquent de moi. « Il ne perd plus personne. » Tant pis. | The other wisps make fun of me. "He doesn't lose anyone anymore." Too bad.
+J'ai arrêté de mentir sur tes progrès. Ils sont trop gros pour être cachés. | I've stopped lying about your progress. It's too big to hide.
+Le marais est grand. Tu as toujours trouvé le chemin. Continue. | The marsh is big. You always found the way. Keep going.
+Ma lanterne a brillé quand tu as soulevé. C'est elle qui ment pas. | My lantern glowed when you lifted. It never lies.
+Je t'ai déjà dit que je t'admire? Non? Bon. Maintenant, si. | Have I ever told you I admire you? No? Well. Now I have.
+Il y a longtemps, je t'aurais dit « tourne à gauche ». Aujourd'hui je dis : continue tout droit. | Long ago, I'd have said "turn left". Today I say: keep going straight.
+
+[rest 23]
+Respire. Les follets ne sont jamais pressés. Sauf quand oui. | Breathe. Wisps are never in a hurry. Except when they are.
+Je compte ton repos. Je triche un peu. Dans ton sens. | I'm counting your rest. I cheat a little. In your favor.
+Petite question : tu as vraiment fini, ou tu fais semblant? | Quick question: are you really done, or pretending?
+J'ai vu une grenouille qui soulevait plus. Je mens. Elle trichait. | I saw a frog lift more. I'm lying. It was cheating.
+Ta prochaine série sera facile. Je mens. Elle sera bonne. | Your next set will be easy. I'm lying. It'll be good.
+Un secret : tout le monde trouve ça dur. Même ceux qui sourient. | A secret: everyone finds it hard. Even the ones smiling.
+Si tu cherches ta motivation, je l'ai cachée sous la barre. | If you're looking for your motivation, I hid it under the bar.
+Le marais est calme. Ça veut dire que je mijote quelque chose. | The marsh is quiet. That means I'm up to something.
+J'ai promis de ne pas te distraire. Je mens très mal aujourd'hui. | I promised not to distract you. I'm a terrible liar today.
+Allez, encore un petit effort. Celui-là, je ne le cache pas. | Come on, one more little push. That one I'm not hiding.
+On dirait que tu brilles. Ah non, c'est moi. Ah si, c'est toi. | Looks like you're glowing. Oh no, that's me. Oh wait, it's you.
+Je t'ai gardé une gorgée d'eau. Je l'ai bue. Je mens. | I saved you a sip of water. I drank it. Kidding.
+Les voyageurs fatigués prennent toujours le mauvais chemin. Toi, tu reviens à la barre. | Tired travelers always take the wrong path. You come back to the bar.
+Psst. Ta série suivante t'attend. Elle s'impatiente. | Psst. Your next set's waiting. It's getting impatient.
+
+[rest]
+Hop! | Hop!
+Psst. | Psst.
+Je suis là. Ou là. | I'm here. Or there.
+On repart? | Off again?
+Hihi. Rien. | Hee hee. Nothing.
+Je brille pour toi. | I'm glowing for you.
+Pas pressé. Un peu. | Not in a hurry. A little.
+Tic, tac. | Tick, tock.
+Je mens jamais. Je mens. | I never lie. I'm lying.
+Tu me cherches? | Looking for me?
+Clin d'œil. | Wink.
+Allez, on y va! | Come on, let's go!
+J'ai une surprise. Non. | I have a surprise. No.
+Ça sent la série. | Smells like a set.
+
+[set 1]
+Hihi! | Hee hee!
+Hop! | Hop!
+Bouh! Bravo! | Boo! Yay!
+Vu! | Saw it!
+Encore, encore! | Again, again!
+Youpi! | Woohoo!
+Pouf! | Poof!
+T'es fort! Hihi. | You're strong! Hee hee.
+Trop vite! | Too fast!
+Wiii! | Wheee!
+
+[set 23]
+Malin. | Clever.
+Pas mal, pour un humain. | Not bad, for a human.
+Vite fait, bien fait. | Quick and clean.
+Je l'ai vue, celle-là. | I saw that one.
+Facile? Je mens. Bien joué. | Easy? Kidding. Well played.
+{ex}, version follet : impeccable. | {ex}, wisp edition: flawless.
+Joli tour! | Nice trick!
+Celle-là, je ne l'aurais pas cachée. | That one I wouldn't have hidden.
+Tu triches? Non? Alors bravo. | Cheating? No? Then well done.
+Ha! Même moi j'y croyais pas. | Ha! Even I didn't believe it.
+
+[set 2]
+Je l'ai comptée deux fois. Pour rire. | I counted it twice. For fun.
+Le marais applaudit. Les grenouilles surtout. | The marsh applauds. The frogs especially.
+Hop, une de plus dans ma poche. | Hop, another one in my pocket.
+Elle était belle. Sans mentir. | It was a good one. No lie.
+
+[set 3]
+Celle-là, je la raconterai aux autres follets. | I'll tell the other wisps about that one.
+Rien à redire. Pour une fois. | Nothing to tease. For once.
+Ma lanterne a clignoté. Elle aime ça. | My lantern blinked. It liked that.
+Joli. Je suis sincère. Ça arrive. | Nice. I mean it. It happens.
+Pile ce qu'il fallait. | Exactly right.
+Le marais se tait. Respect. | The marsh goes quiet. Respect.
+
+[set]
+Bien joué! | Nicely done!
+Hop! Suivante! | Hop! Next!
+Encore une, encore! | Another, another!
+Oh! | Oh!
+Pas mal du tout. | Not bad at all.
+Ha! | Ha!
+Celle-là compte! | That one counts!
+Hop-là! | Whoops-a-daisy!
+Bien vu. | Good one.
+Et une! | And one!
+
+[pr 1]
+RECORD! Hihihi! | RECORD! Hee hee hee!
+Gros gros! Bouh! | Big big! Boo!
+Je tourne! Je tourne! | I'm spinning! Spinning!
+Wouaaah! | Whoooa!
+
+[pr 23]
+Record! Je savais que tu en cachais un. | Record! I knew you were hiding one.
+Je le note. À l'encre, pas au crayon. | Writing it down. In ink, not pencil.
+Joli coup. Même moi, je suis impressionné. Presque. Non, complètement. | Nice one. Even I'm impressed. Almost. No, completely.
+Record! Je dirai à tout le marais que c'est grâce à moi. Je mens. C'est toi. | Record! I'll tell the whole marsh it was thanks to me. I'm lying. It was you.
+{ex} : record! Celui-là, aucun follet ne pourra le cacher. | {ex}: record! No wisp could ever hide that one.
+
+[pr 3]
+Record. Sans mentir. Je le jure sur ma lanterne. | Record. No lie. I swear on my lantern.
+J'ai égaré bien des héros. Aucun ne soulevait ça. | I've led many heroes astray. None of them lifted that.
+Pour une fois, je n'ai rien à inventer. C'est vrai, c'est grand. | For once, I don't need to make anything up. It's true, it's big.
+
+[pr]
+RECORD! | RECORD!
+Ha! Je le savais! | Ha! I knew it!
+Pas de blague : record! | No joke: record!
+Je fais des pirouettes! | I'm doing flips!
+Même le brouillard applaudit! | Even the fog is clapping!
+
+[start 1]
+Jouer? Jouer! | Play? Play!
+On commence! Hihi! | Let's start! Hee hee!
+
+[start 23]
+On commence doucement. Personne n'a besoin de le savoir. | Let's start easy. Nobody needs to know.
+Première série. Je ne triche pas. Pour l'instant. | First set. I'm not cheating. For now.
+C'est parti! Je te suis. Pour une fois. | Here we go! I'm following you. For once.
+Allez, on fait comme si c'était facile. | Come on, let's act like it's easy.
+
+[last 1]
+Fini! Cache-cache? | Done! Hide and seek?
+Dernière! Hop! | Last one! Hop!
+
+[last 23]
+Dernière série. Promis. Je ne mens pas. | Last set. Promise. I'm not lying.
+Et voilà! Personne ne s'est perdu. | There we go! Nobody got lost.
+Fini. Tu peux respirer. Moi, je flotte. | Done. You can breathe. I'll float.
+
+[end 1]
+Bravo! Hihi! | Yay! Hee hee!
+Fini! Je brille! | Done! I'm glowing!
+Toi fort. Moi content. | You strong. Me happy.
+
+[end 23]
+Belle séance. Je ne vais même pas la raconter de travers. | Great workout. I won't even twist the story.
+Bon travail. Sincèrement. Note la date, c'est rare. | Good work. Sincerely. Mark the date, it's rare.
+Tu as trouvé ton chemin jusqu'au bout. Comme toujours. | You found your way to the end. As always.
+Repose-toi. Je garde le marais tranquille. | Rest. I'll keep the marsh quiet.
+On se revoit vite? Je mens pas, j'espère. | See you soon? I'm not lying, I hope.
+
+[big 1]
+Énorme! Hihi! | Huge! Hee hee!
+Gros gros gros! | Big big big!
+
+[big 23]
+Grosse séance! Je pensais que tu bluffais. Non. | Huge workout! I thought you were bluffing. Nope.
+Ça, c'était plus qu'un tour de magie. | That was more than a magic trick.
+Tous les follets du marais t'ont vu. Ils parlent que de ça. | Every wisp in the marsh saw you. That's all they talk about.
+
+[back 1]
+Toi! Revenu! Hihi! | You! Back! Hee hee!
+Trouvé! | Found you!
+
+[back 23]
+Tiens, un revenant. J'ai gardé ta piste au chaud. | Well, look who's back. I kept your trail warm.
+Tu t'étais perdu? Ça, c'est mon travail normalement. | Did you get lost? That's normally my job.
+Je t'ai attendu. Je mens. Je t'ai cherché partout. | I waited for you. I'm lying. I looked everywhere.
+
+[night 1]
+Nuit! Je brille fort! | Night! I glow bright!
+Noir! Hihi! | Dark! Hee hee!
+
+[night 23]
+La nuit, c'est l'heure des follets. Bienvenue. | Night is wisp time. Welcome.
+Il fait noir. Parfait pour s'entraîner en cachette. | It's dark. Perfect for training in secret.
+Personne ne nous voit. Profitons-en pour être forts. | Nobody can see us. Let's be strong while we're at it.
+
+[morn 1]
+Tôt! Bâille! | Early! Yawn!
+Matin? Bouh! | Morning? Boo!
+
+[morn 23]
+Tôt, hein? Le brouillard dort encore. Parfait. | Early, huh? The fog's still asleep. Perfect.
+Le matin, les follets sont fatigués. Pas toi, apparemment. | Mornings, wisps are tired. Not you, apparently.
+Debout avant le soleil? Je ne dirai à personne. Je mens. | Up before the sun? I won't tell anyone. I'm lying.
+
+[cd_start 1]
+Course! Je te suis! | Race! I'll follow!
+Vite! Hihi! | Fast! Hee hee!
+
+[cd_start 23]
+Course! Je te montre un raccourci? Non, c'est une blague. | Running! Want a shortcut? No, that's a joke.
+On file. Les follets adorent ça. | Off we go. Wisps love this.
+Je flotte à côté de toi. Si tu ralentis, je me moque. Gentiment. | I'll float beside you. If you slow down, I'll tease. Nicely.
+
+[cd_step 1]
+Hop! Encore! | Hop! Again!
+Vite vite! | Quick quick!
+
+[cd_step 23]
+Étape réussie. Sans détour. | Step done. No detours.
+Suivante! Je ne t'ai pas égaré. | Next! I didn't lead you astray.
+Bien! Le marais défile. | Good! The marsh is flying by.
+
+[cd_mid 1]
+Moitié! Hihi! | Half! Hee hee!
+
+[cd_mid 23]
+La moitié. Il en reste autant. Je ne mens pas, c'est des maths. | Halfway. Just as much to go. Not lying, that's math.
+Mi-parcours. Le plus dur est fait. Ça, c'est un mensonge utile. | Halfway. The hard part's done. That's a useful lie.
+
+[cd_end 1]
+Fini! Wiii! | Done! Wheee!
+Bravo! Je suis essoufflé! | Yay! I'm out of breath!
+
+[cd_end 23]
+Arrivé! Et sans te perdre. Je suis presque déçu. | Made it! And without getting lost. I'm almost disappointed.
+Beau parcours. J'ai essayé de suivre. J'ai triché un peu. | Nice route. I tried to keep up. I cheated a bit.
+Ton cœur fait boum boum. C'est bon signe. | Your heart's going boom boom. Good sign.
+Fini! Je te dirais que c'était facile, mais tu me croirais pas. | Done! I'd say it was easy, but you wouldn't believe me.
+
+[st_start 1]
+Mou mou! | Squishy!
+Je plie aussi! Hihi! | I'm bending too! Hee hee!
+
+[st_start 23]
+Étirements. Je promets de ne pas te chatouiller. Je mens peut-être. | Stretching. I promise not to tickle you. I might be lying.
+Doucement. Les follets sont souples, toi un peu moins. | Easy. Wisps are flexible, you a little less.
+Je me tais. Pour de vrai. Enfin, je vais essayer. | I'll be quiet. For real. Well, I'll try.
+
+[st_end 1]
+Fini! Tout mou! | Done! All floppy!
+Souple! Hihi! | Bendy! Hee hee!
+
+[st_end 23]
+Souple comme une flamme. Bon, presque. | Flexible as a flame. Well, nearly.
+Bien étiré. Je n'ai rien dit pendant tout ce temps. Tu as vu? | Well stretched. I didn't say a word the whole time. Did you notice?
+Fini. Tu flottes un peu, non? C'est bon signe. | Done. You're floating a bit, right? Good sign.
+
+[med_pre 1]
+Chut. Je brille doucement. | Shh. I'll glow softly.
+Pas de blague. Promis. | No jokes. Promise.
+
+[med_pre 23]
+Je baisse ma lanterne. Pas de blague pendant ce temps-là. Juré. | I'm dimming my lantern. No jokes during this. Promise.
+Je ne bouge plus. Pour de vrai, cette fois. | I won't move. For real this time.
+
+[med_end 1]
+J'ai pas bougé. Un peu. | I didn't move. A little.
+Calme! Hihi. Chut. | Calm! Hee hee. Shh.
+
+[med_end 23]
+J'ai pas bougé. Bon, un peu. | I didn't move. Okay, a little.
+Le marais était calme. Toi aussi. Je ne mens pas. | The marsh was still. So were you. Not lying.
+J'ai failli faire une blague. Je l'ai gardée pour plus tard. | I almost made a joke. I saved it for later.

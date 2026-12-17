@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.207.0">
+<meta name="rl-page" content="12.208.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -619,6 +619,15 @@ body.fold .foldmain [id^="wex"]{cursor:pointer}
 .trgem{width:54px;height:54px;flex:none;border-radius:50%;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;color:var(--c);font-size:9.5px;line-height:1.1;padding:4px;text-transform:uppercase}
 .trstory summary{cursor:pointer;list-style:none}.trstory summary::-webkit-details-marker{display:none}
 .cprx{position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;max-width:72vw;background:var(--card);border:1.5px solid var(--cc);border-radius:16px;padding:6px 12px 6px 6px;box-shadow:0 8px 24px -8px #000;animation:cprxin .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none}.cprx img{width:72px;height:72px;margin:-10px -2px -10px -4px;object-fit:contain;flex:none}.cprx span{font-size:13px;line-height:1.3}.cprx b{display:block;font-size:11px;color:var(--cc)}.cprx.pr{border-width:2px;box-shadow:0 0 26px -6px var(--cc)}.cprx.pr img{animation:cprxj .5s ease-in-out 3}.cprx.out{opacity:0;transform:translateY(8px);transition:.4s}
+/* 12.208.0 : voix des familiers (fam-voice.js) : bulle en haut pour les lecteurs plein écran, phrase dans les écrans de fin, curseur pendant qu'il écrit */
+.cprx.top{top:calc(64px + env(safe-area-inset-top));bottom:auto;right:auto;left:50%;transform:translateX(-50%);animation:none}.cprx.top.out{transform:translate(-50%,-8px)}
+.cprx q,.fvq{quotes:none;display:block}.fvq{animation:fvq .3s step-end}@keyframes fvq{from{color:transparent}}
+.fvtyping::after{content:'';display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:currentColor;animation:fvcur .8s steps(1) infinite}@keyframes fvcur{50%{opacity:0}}
+.fvfin{display:flex;align-items:center;gap:10px;margin:4px 0 14px;padding:8px 12px 8px 6px;border-radius:16px;border:1.5px solid var(--cc);background:color-mix(in srgb,var(--cc) 8%,var(--card));text-align:left}
+.fvfin img{width:64px;height:64px;object-fit:contain;flex:none;margin:-6px 0}.fvfin span{flex:1;min-width:0;font-size:14px;line-height:1.35}.fvfin b{display:block;font-size:11.5px;color:var(--cc)}
+.fvst{margin:10px auto 0;max-width:340px;opacity:.85}.cpfin .fvq{margin:2px 0 4px;font-size:14px}
+.cpftrait{margin:2px 0 6px;font-style:italic;color:var(--muted);text-align:center;font-size:13.5px}
+.cpchd{display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0 0;padding:10px 12px;border-radius:14px;border:1.5px solid var(--cc);text-align:center}.cpchd b{color:var(--cc)}.cpchd span{font-size:13.5px}
 @keyframes cprxin{from{opacity:0;transform:translateY(16px) scale(.9)}}@keyframes cprxj{50%{transform:translateY(-8px)}}
 .chpre{display:flex;flex-direction:column;gap:6px}.chpre button{text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text)}.chpre button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card2))}.chpre small{display:block;color:var(--muted);font-size:12px}
 .dgline{margin-top:10px;text-align:left;background:var(--card2);border-radius:12px;padding:10px 12px}.dgline.big{margin:0;background:none;padding:0}.shlore{font-style:italic}.shnm{display:inline-flex;align-items:center;gap:2px;justify-content:center}.shnm .ibtn{margin:0}
@@ -2207,6 +2216,7 @@ window.rlInstall = function (v) {
 <script src="raid-dice.js"></script>
 <script src="rogue-sfx.js"></script>
 <script src="rogue-music.js"></script>
+<script src="fam-voice.js"></script>
 <script src="rogue-ui.js"></script>
 <script src="arena-engine.js"></script>
 <script src="arena-ui.js"></script>
@@ -4157,14 +4167,16 @@ function compVoice(kind, sp) {
   if (ctx && V[ctx] && (done <= 1 || Math.random() < .35)) return pick(V[ctx]);
   return pick(V[kind] || V.gen || COMP_VOICE._.gen);
 }
-let cpRxT = 0, cpRxN = 0;
-function compReact(pr) {
-  if (!GAME() || !compOn() || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const k = compOf(); if (!k || k.st < 0 || !k.img) return;
-  cpRxN++; if (!pr && (cpRxN % 3 !== 1 || Date.now() - cpRxT < 20000)) return; cpRxT = Date.now();
-  const t = compVoice(pr ? 'pr' : 'set', k.sp);
-  document.querySelectorAll('.cprx').forEach(x => x.remove());
-  const d = document.createElement('div'); d.className = 'cprx' + (pr ? ' pr' : ''); d.style.setProperty('--cc', k.col || 'var(--accent)');
-  d.innerHTML = `<img src="${k.img}" alt=""><span><b>${esc(k.name)}</b>${esc(T(t[0], t[1]))}</span>`; document.body.appendChild(d); setTimeout(() => d.classList.add('out'), pr ? 4200 : 3400); setTimeout(() => d.remove(), pr ? 4700 : 3900); /* 12.63.2 : 1 s de plus */
+let cpRxT = 0, cpRxN = 0, cpRxS = '';
+/* 12.208.0 : le familier choisit le moment (1re série, retour, nuit, matin, série, dernière série, record) et parle avec FamVoice (fam-voice.js) :
+   phrases de son caractère et de son stade, jamais deux fois la même avant d'avoir tout dit, écrites lettre par lettre avec sa voix */
+function compReact(pr, ex, warm) {
+  if (warm || !GAME() || !compOn() || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const k = compOf(); if (!k || k.st < 0 || !k.img) return;
+  const A = S.active, sets = A ? A.exercises.flatMap(e => (e.sets || []).filter(x => x.t !== 'W')) : [], done = sets.filter(x => x.done).length, h = new Date().getHours();
+  const first = A && cpRxS !== A.start; if (first) cpRxS = A.start;
+  const m = pr ? 'pr' : sets.length >= 3 && done === sets.length ? 'last' : first ? (k.gap >= 7 ? 'back' : h >= 22 || h < 5 ? 'night' : h < 8 ? 'morn' : 'start') : 'set';
+  if (m === 'set') { cpRxN++; if (cpRxN % 3 !== 1 || Date.now() - cpRxT < 20000) return; }
+  cpRxT = Date.now(); try { FamVoice.say(m, ex ? {ex} : {}); } catch (e) {}
 }
 function setFloat(ei, si, e, s) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -4366,6 +4378,9 @@ function finishWorkout() {
   else if (huAfter.rk !== huBefore.rk) setTimeout(() => awaken(huBefore.rk, huAfter), 900);
   focusOn = false; focusKeep(); focusEx = null; foldEx = null; focusWakeSet(false);
   S.active = null; save(); saveLocalNow(); stopTimer(); clearNotif(); setRoot('profile'); render(); setTimeout(() => confetti(prs.length ? 160 : 90), 200);
+  /* 12.208.0 : le familier commente la fin : grosse séance (volume 30 % au-dessus de la moyenne des 5 dernières), cardio, ou fin normale */
+  const fvM = (() => { try { const H = S.history, nh = H[H.length - 1]; if (nh.exercises.length && nh.exercises.every(isCardio)) return 'cd_end'; const prev = H.slice(-6, -1).map(sessVol).filter(v => v > 0); return prev.length >= 3 && sessVol(nh) >= 1.3 * prev.reduce((x, v) => x + v, 0) / prev.length ? 'big' : 'end'; } catch (e) { return 'end'; } })();
+  const fvQ = cpBond && (cpBond.add || cpBond.gift) ? (() => { try { return FamVoice.fin(fvM, {}, {bare: 1, wait: 700}); } catch (e) { return ''; } })() : '', fvB = fvQ || !GAME() ? '' : (() => { try { return FamVoice.fin(fvM, {}, {wait: 700}); } catch (e) { return ''; } })();
   modal(`<h2>Séance enregistrée 💪</h2><span data-wfin hidden></span>
     <div class="row" style="margin:10px 0"><div class="stat"><span class="muted small">Durée</span><b>${hm((Date.now() - new Date(a.start)) / 60000)}</b></div><div class="stat"><span class="muted small">Exercices</span><b data-cnt="${exercises.length}">${exercises.length}</b></div><div class="stat"><span class="muted small">Séries</span><b data-cnt="${exercises.reduce((n, e) => n + work(e.sets).length, 0)}">${exercises.reduce((n, e) => n + work(e.sets).length, 0)}</b></div></div>
     ${prs.length ? `<div class="pr" style="margin:10px 0 4px">🏆 ${prs.length > 1 ? prs.length + ' nouveaux records' : 'Nouveau record'}!</div>${prs.map(r => `<p style="margin:4px 0">${esc(r.name)} : <span class="muted">${esc(r.from)}</span> → <b class="pr">${esc(r.to)}</b></p>`).join('')}` : ''}
@@ -4379,7 +4394,7 @@ function finishWorkout() {
       ${clsX ? `<div style="margin:6px 0;display:flex;align-items:center;justify-content:center;gap:8px">${pclImg(clsCur(), 22)} ${T('Bonus de classe', 'Class bonus')} (${esc(pclName(clsCur()))}) <b>+${clsX} XP</b></div>` : ''}
       ${sysNew.quest ? `<div style="margin:6px 0">✨ ${T('Quête quotidienne accomplie', 'Daily quest complete')} <b>+${GOLD.q} ${T('Or', 'Gold')}</b></div>` : ''}
       ${sysNew.dungeon ? `<div style="margin:6px 0">⚔️ ${T('Défi de la semaine réussi', 'Weekly challenge complete')} <b>+${(sysNew.dgGold || GOLD.dg) + (sysNew.dungeon.hard ? GOLD2.dgh : 0)} ${T('Or', 'Gold')}</b>${sysNew.dgChest ? ` · ${T(`un coffre ${CHR[sysNew.dgChest.rar][0].toLowerCase()} t'attend dans tes coffres`, `a ${CHR[sysNew.dgChest.rar][1]} chest awaits in your chests`)}` : ''}</div>` : ''}
-      ${cpBond && (cpBond.add || cpBond.gift) ? `<div class="cpfin" style="--cc:${cpBond.k.col}"><img src="${cpBond.k.img}" alt=""><span><b>${esc(cpBond.k.name)}</b> ${cpBond.add ? `<b class="cph">+${cpBond.add} ${ic('heart', 14)}</b><br><span class="small muted">${T('Caresse-le au Refuge du Village pour les lui donner', 'Pet it at the Village Refuge to give them')}</span>` : ''}${cpBond.gift ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${cpBond.gift} ${T('Or', 'Gold')}</b>` : ''}${cpBond.egg ? `<br><b style="color:#eab308">${T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')}</b>` : ''}${cpBond.lvA > cpBond.lvB ? `<br><b style="color:var(--cc)">${T('Nouveau lien', 'New bond')} : ${esc(T(BOND[cpBond.lvA][1][0], BOND[cpBond.lvA][1][1]))}</b><br><span class="small muted">${esc(T(BOND[cpBond.lvA][2][0], BOND[cpBond.lvA][2][1]))}</span>` : ''}</span></div>` : ''}
+      ${fvB}${cpBond && (cpBond.add || cpBond.gift) ? `<div class="cpfin" style="--cc:${cpBond.k.col}"><img src="${cpBond.k.img}" alt=""><span><b>${esc(cpBond.k.name)}</b>${fvQ} ${cpBond.add ? `<b class="cph">+${cpBond.add} ${ic('heart', 14)}</b><br><span class="small muted">${T('Caresse-le au Refuge du Village pour les lui donner', 'Pet it at the Village Refuge to give them')}</span>` : ''}${cpBond.gift ? `<br>${T('Il t\'a rapporté un cadeau', 'Brought you a gift')} <b>+${cpBond.gift} ${T('Or', 'Gold')}</b>` : ''}${cpBond.egg ? `<br><b style="color:#eab308">${T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')}</b>` : ''}${cpBond.lvA > cpBond.lvB ? `<br><b style="color:var(--cc)">${T('Nouveau lien', 'New bond')} : ${esc(T(BOND[cpBond.lvA][1][0], BOND[cpBond.lvA][1][1]))}</b><br><span class="small muted">${esc(T(BOND[cpBond.lvA][2][0], BOND[cpBond.lvA][2][1]))}</span>` : ''}</span></div>` : ''}
       ${sysNew.boss ? `<div style="margin:8px 0;font-size:17px">☠️ <b>${T('BOSS VAINCU!', 'BOSS DEFEATED!')}</b> ${esc(sysNew.boss.name)} <b>+${GOLD.boss} ${T('Or', 'Gold')}</b></div>` : ''}
       ${lootLine ? `<div class="finloot"><span class="sysh">[ ${T('BUTIN DE LA SÉANCE', 'WORKOUT LOOT')} ]</span><b>${lootLine}</b>${welcome ? `<small style="color:#f0d49c">${welcome}</small>` : ''}<small>${T('À dépenser au Village : Forge, bâtiments, Donjon.', 'Spend it in the Village: Forge, buildings, Dungeon.')}</small></div>` : ''}${chest ? chestBtn(chest) : ''}${GAME() ? dgLine() : ''}${svCard()}
       ${cpEvo ? `<button class="btn block chbtn" style="--cc:${cpA.col}" data-act="comp-evo">✨ ${cpA.st === 3 ? T('Forme dorée !', 'Golden form!') : T('Ton compagnon grandit !', 'Your companion grows!')} <b>${T('Voir', 'See')}</b></button>` : ''}
@@ -8414,12 +8429,12 @@ function compBondWorkout(h, nPr, quest) { // fin de séance : cœurs, palier, ca
 }
 function compRest() { try { if (!compOn() || !GAME() || !S.history.length) return null; const k = compOf(); return k.st >= 0 && bondLv(bondH()) >= 1 ? k : null; } catch (e) { return null; } }
 const restCompanionOn = () => S.settings.restCompanion !== false;
-let compLineT = null; const compLineNow = () => compLineT || (compLineT = compVoice('gen'));
+let compLineT = null; const compLineNow = () => compLineT || (compLineT = (() => { try { return FamVoice.line('rest'); } catch (e) { return null; } })() || compVoice('gen')); /* 12.208.0 : tirée seulement quand elle s'affiche */
 function compRestPaint() {
   const t = $('#timer'); if (!t) return; let el = $('#tcomp'); const k = restCompanionOn() && compRest();
   if (!k) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('span'); el.id = 'tcomp'; el.setAttribute('data-act', 'timer-go'); t.insertBefore(el, t.firstChild); }
-  el.innerHTML = `<img src="${k.img}" alt="${esc(k.name)}">`; compLineT = compVoice('gen');
+  el.innerHTML = `<img src="${k.img}" alt="${esc(k.name)}">`; compLineT = null;
 }
 function bondHtml(h, today, k) {
   /* Phase 4 : la progression affichée est celle du familier (S.familiars) : niveau, éveil ; le palier du lien en découle */
@@ -8659,7 +8674,7 @@ function compInfo() {
     <button class="btn sm cpfclose" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 19)}</button>
     <div class="cpbig">${compArt(k)}</div>
     <h2 class="cpfname">${esc(k.name)}</h2>
-    <p class="cpfkind">${esc(T(...D.s))}</p>
+    <p class="cpfkind">${esc(T(...D.s))}</p>${(() => { try { const F = FamVoice.fiche(k.sp); return F ? `<p class="cpftrait">${esc(T(...F.trait))}</p>${loreBtn('lore-f', k.sp, T('Lire sa légende', 'Read its legend'))}` : ''; } catch (e) { return ''; } })()}
     <span class="cpfmood" title="${esc(compMoodTxt(k))}">${mood}</span>
     </div><div class="cpfbody">
     ${compEvolutionTrack(k, D)}
@@ -8692,6 +8707,7 @@ function compChoose(pv) {
   const tile = s => { const D = COMP[s], mine = !chPv && c.own[s], on = chFav.includes(s), dis = !D.ok || mine; return `<button class="cpt${on ? ' on' : ''}${dis ? ' dis' : ''}" style="--cc:${D.c}" data-act="comp-sel" data-k="${s}" aria-pressed="${on}"${dis ? ' disabled' : ''}>${s === sug ? `<span class="cpsug">${T('Ta classe', 'Your class')}</span>` : ''}<img src="${D.ok ? compPic(s, 0) : 'fam/oeuf.webp'}" alt=""${D.ok ? '' : ' style="filter:grayscale(1) opacity(.5)"'}><b>${esc(T(D.s[0], D.s[1]))}</b><span class="small muted">${mine ? T('Déjà à toi', 'Already yours') : !D.ok ? T('Image à venir', 'Picture coming') : on ? T('Choisi', 'Chosen') : D.k ? esc(pclName(D.k)) : ''}</span></button>`; };
   const html = `<h2 style="margin:0 0 4px">${T('Choisis ton familier', 'Choose your familiar')}</h2><p class="small muted" style="margin:0 0 10px">${chPv ? T('Aperçu du mode test : rien ne change dans ta partie.', 'Test mode preview: nothing changes in your progress.') : T('Touche celui que tu veux : c’est lui qui sort de l’œuf. Les autres s’achètent au Refuge.', 'Tap the one you want: it’s the one that hatches. The others can be bought at the Refuge.')}${!chPv && c.carry ? ' ' + T('Les familiers ont été remis à zéro : celui qui sort de cet œuf reprend le niveau et les cœurs de ton meilleur familier d’avant.', 'Familiars have been reset: the one that hatches from this egg takes over the level and hearts of your best previous familiar.') : ''}</p>
     <div class="cpch">${keys.map(tile).join('')}</div>
+    ${(() => { const s = chFav[0], F = s && (() => { try { return FamVoice.fiche(s); } catch (e) { return null; } })(); return F ? `<div class="cpchd" style="--cc:${COMP[s].c}"><b>${esc(T(...COMP[s].s))}</b><span>${esc(T(...F.trait))}</span>${loreBtn('lore-f', s, T('Lire sa légende', 'Read its legend'))}</div>` : `<p class="small muted" style="margin:8px 0 0;text-align:center">${T('Touche un familier pour voir son caractère.', 'Tap a familiar to see its character.')}</p>`; })()}
     <button class="btn primary block" style="margin-top:10px" data-act="comp-hatch" ${full && need > 0 ? '' : 'disabled'}>${full && need > 0 ? T(`Prendre : ${esc(T(COMP[chFav[0]].s[0], COMP[chFav[0]].s[1]))}`, `Take: ${esc(T(COMP[chFav[0]].s[0], COMP[chFav[0]].s[1]))}`) : T('Touche un familier', 'Tap a familiar')}</button>
     <button class="btn block" data-act="close" style="margin-top:8px">${chPv ? T('Fermer', 'Close') : T('Plus tard', 'Later')}</button>`;
   const m = document.querySelector('.modal .cpchm'); if (m) m.innerHTML = html; else modal(`<div class="cpchm">${html}</div>`);
@@ -10365,6 +10381,7 @@ function startStretchObj(rt) {
   const p0 = r2.free ? 5 : stPrep();
   stp = {rt: r2, steps: stSteps(r2), i: 0, phase: 'prep', end: Date.now() + p0 * 1000, dur: p0, paused: null, t0: Date.now(), last: -1, held: 0};
   stRun(); stSave(); Lofi.start(); go('stplay'); setTimeout(() => liveSync(true), 300);
+  setTimeout(() => { try { if (stp && !stp.done && cur().v === 'stplay') FamVoice.say('st_start', {}, {silent: true, top: 1}); } catch (e) {} }, 900); /* 12.208.0 : un mot au début, sans son ; rien pendant les étirements */
 }
 function stWakeOn() { try { if ('wakeLock' in navigator && !stWake && !document.hidden) navigator.wakeLock.request('screen').then(w => { stWake = w; w.addEventListener('release', () => { if (stWake === w) stWake = null; }); }).catch(() => {}); } catch (e) {} }
 function stRun() { stWakeOn(); clearInterval(stp.int); stp.int = setInterval(stTick, 200); }
@@ -10658,7 +10675,7 @@ function stFinish() {
   if (!rt.free || sec >= 30) { (S.stretchLog = S.stretchLog || []).push({id: 'stretch-' + stp.t0, date: new Date().toISOString(), rid: rt.id, name: T(rt.n[0], rt.n[1] || rt.n[0]), sec, items}); try { actGrant('st', {id: 'stretch-' + stp.t0, sec}, 1500); } catch (e) {} }
   try { if (compOn() && GAME()) { const ck = compOf(); if (ck.st >= 0) { const a = bondAdd('st'); if (a) setTimeout(() => notice(T(`${ck.name} : +${a} cœurs à lui donner (caresse-le)`, `${ck.name}: +${a} hearts to give (pet it)`)), 900); } } } catch (e) {}
   save(); clearInterval(stp.int); clearNotif(); try { if (frOn()) frQueue(false); } catch (e) {}
-  stp.done = true; stSave(); setTimeout(() => liveSync(true), 100); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, c\'est fini!', 'Well done, all done!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.free ? `${rounds} ${T(rounds > 1 ? 'tours' : 'tour', rounds > 1 ? 'rounds' : 'round')}` : `${rt.items.length} ${T('étirements', 'stretches')}`}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div><button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;
+  stp.done = true; stSave(); setTimeout(() => liveSync(true), 100); stp.fin = `<div style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Bravo, c\'est fini!', 'Well done, all done!')}</h2><p class="muted">${esc(T(rt.n[0], rt.n[1] || rt.n[0]))} · ${fmtDur(sec * 1000)}</p><div class="stchips" style="justify-content:center;margin-bottom:14px"><span>${ic('person', 15)} ${rt.free ? `${rounds} ${T(rounds > 1 ? 'tours' : 'tour', rounds > 1 ? 'rounds' : 'round')}` : `${rt.items.length} ${T('étirements', 'stretches')}`}</span><span>${ic('flame', 15)} ${(S.stretchLog || []).filter(x => new Date(x.date) >= weekStart(new Date())).length} ${T('cette semaine', 'this week')}</span></div>${(() => { try { return FamVoice.fin('st_end', {}, {silent: true}); } catch (e) { return ''; } })()}<button class="btn primary block" data-act="st-done">${T('Terminer', 'Finish')}</button></div>`;
   try { if (stWake) stWake.release(); } catch (e) {} stWake = null; Lofi.stop();
   if (cur().v === 'stplay') render(); else go('stplay'); confetti(70);
 }
@@ -10871,7 +10888,7 @@ function tmFinish() {
   stfLog(); const sec = Math.round((Date.now() - tmp.t0) / 1000); clearInterval(tmp.int); tmp.done = true; tmSave(); tmWakeOff();
   try { if (S.settings.sound !== false) playSnd(true, actx.currentTime, false); } catch (e) {}
   haptic([300, 120, 300, 120, 500]);
-  $('#tmpl').innerHTML = `<div class="stp art-none tmrun"><div class="stfinw" style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Terminé!', 'Done!')}</h2><p class="muted">${esc(tmN(tmp.t))} · ${mmss(sec)}</p>
+  $('#tmpl').innerHTML = `<div class="stp art-none tmrun"><div class="stfinw" style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Terminé!', 'Done!')}</h2><p class="muted">${esc(tmN(tmp.t))} · ${mmss(sec)}</p>${sec >= 60 ? (() => { try { return FamVoice.fin('cd_end'); } catch (e) { return ''; } })() : ''}
     <button class="btn block" data-act="tm-go" data-id="${tmp.t.id}" style="margin-bottom:8px">${ic('refresh', 16)} ${T('Recommencer', 'Restart')}</button><button class="btn primary block" data-act="close">OK</button></div></div>`;
   confetti(60);
 }
@@ -11050,7 +11067,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-17', fr: ['Séance : les boutons « Série » et « Échauffement » remplissent toute la ligne, alignés avec les séries au-dessus.'], en: ['Workout: the “Set” and “Warm-up” buttons fill the whole row, lined up with the sets above.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-17', fr: ['Familiers : chaque familier a maintenant son caractère, sa légende et environ 200 phrases à lui, qui changent quand il grandit (bébé, jeune, adulte). Fini les phrases répétées : une phrase ne revient qu’après qu’il a dit toutes les autres', 'Familiers : il parle comme le Coach, lettre par lettre, avec sa propre petite voix, à la 1re série, de temps en temps pendant les séries, à la dernière, aux records, sous le grand minuteur de repos et dans le bilan (grosse séance comprise)', 'Familiers : il dit aussi un mot au cardio (départ, étapes, mi-parcours, fin), aux étirements (début et fin, sans son) et à la méditation (avant et à la fin, sans son, jamais pendant)', 'Familiers : « Lire sa légende » sur sa fiche et au choix de l’œuf, et le Coach reprend son caractère et sa voix'], en: ['Familiars: each familiar now has its own personality, legend and about 200 lines of its own, which change as it grows (baby, young, adult). No more repeated lines: a line only comes back once it has said all the others', 'Familiars: it talks like the Coach, letter by letter, with its own little voice, on the first set, now and then between sets, on the last one, on records, under the big rest timer and in the summary (big workouts included)', 'Familiars: it also says a word during cardio (start, steps, halfway, finish), stretching (start and end, no sound) and meditation (before and at the end, no sound, never during)', 'Familiars: “Read its legend” on its sheet and when choosing the egg, and the Coach takes on its personality and voice']},
+  {v: '12.207.0', display: 'v12.207-beta', d: '2026-12-17', fr: ['Séance : les boutons « Série » et « Échauffement » remplissent toute la ligne, alignés avec les séries au-dessus.'], en: ['Workout: the “Set” and “Warm-up” buttons fill the whole row, lined up with the sets above.']},
   {v: '12.205.0', display: 'v12.205-beta', d: '2026-12-17', fr: ['Séance : exercices faits un côté à la fois (split squat bulgare, fentes, curl un bras…). La série se coche en deux, G puis D, avec un court repos « Change de côté » entre les deux (30 s au départ) ; le repos normal part quand les deux côtés sont faits.', 'Réglable dans le menu ⋯ de l’exercice (« Un côté à la fois » : oui ou non, et le repos entre les côtés), gardé pour la prochaine fois.', 'Mises à jour pendant une séance : la nouvelle version s’installe en arrière-plan et se fait seule pendant ton prochain repos (jamais pendant que tu tapes). Ta séance, le minuteur de repos et le chrono de série continuent.'], en: ['Workout: exercises done one side at a time (Bulgarian split squat, lunges, one-arm curl…). The set is checked in two taps, L then R, with a short “Switch sides” rest in between (30 s to start); the normal rest starts once both sides are done.', 'Adjustable in the exercise’s ⋯ menu (“One side at a time”: yes or no, and the rest between sides), kept for next time.', 'Updates during a workout: the new version installs in the background and applies on its own during your next rest (never while you type). Your workout, rest timer and set stopwatch carry on.']},
   {v: '12.204.0', display: 'v12.204-beta', d: '2026-12-17', fr: ['Analyser ma technique : toute la vidéo est maintenant analysée, et les répétitions sont comptées sur toute la série (avant : seulement 12 secondes au milieu).', 'Comptage des répétitions plus juste : une installation au début, une pause ou un petit à-coup ne fausse plus le compte.', 'Le coach reçoit 20 images bien choisies au lieu de 36 : la réponse arrive plus vite.', 'Barre de progression en deux étapes, avec le temps restant estimé.', 'Mollets, leg curl, leg extension : plus de remarque sur le buste, sauf danger.'], en: ['Check my form: the whole video is now analyzed, and reps are counted over the whole set (before: only 12 seconds in the middle).', 'More accurate rep count: getting set, a pause or a small jerk no longer throws it off.', 'The coach gets 20 well-chosen images instead of 36: the answer comes faster.', 'Two-step progress bar with the estimated time left.', 'Calf raises, leg curls, leg extensions: no more torso remarks, unless there’s a danger.']},
   {v: '12.203.0', display: 'v12.203-beta', d: '2026-12-17', fr: ['Défis entre amis : fais ton gage devant la caméra. L’appli compte tes répétitions à voix haute (1, 2, 3…) et valide le gage toute seule : pompes, squats, fentes, burpees et gainage.', 'Une répétition à moitié ne compte pas : l’appli te dit quoi corriger. Si tu arrêtes avant la fin, ton compte est gardé.', 'Tout se passe dans ton téléphone : aucune image n’est gardée ni envoyée.'], en: ['Friend challenges: do your forfeit on camera. The app counts your reps out loud (1, 2, 3…) and completes the forfeit by itself: push-ups, squats, lunges, burpees and plank.', 'Half reps don’t count: the app tells you what to fix. If you stop early, your count is saved.', 'Everything happens on your phone: no image is kept or sent.']},
@@ -12664,6 +12682,7 @@ function cdpTick(c, ms, km) {
 function cdpNext(c, ms, km) {
   const w = c.ws; if (!w || w.i >= w.f.length) return;
   w.i++; w.at = ms; w.km = km; try { beep(true); haptic([200, 100, 200]); } catch (e) {} saveLocal();
+  if (w.i < w.f.length && w.i % 2 === 1) try { FamVoice.say('cd_step'); } catch (e) {} /* 12.208.0 : une étape sur deux */
 }
 function cdpHtml(r) {
   if (!r) return '';
@@ -12759,6 +12778,7 @@ function medStart(kind, o = {}) {
   closeAll(); ensureAudio(); MedVoice.stop(); MedVoice.unlock();
   medp = {kind, pid: o.pid || (br ? 'br_' + kind : 'mf'), name: o.n || (br ? T(...br.n) : T('Méditation libre', 'Free meditation')), dur: (o.dur != null ? o.dur : br ? br.min : p.dur) * 60000, t0: Date.now(), acc: 0, run: null, bells: 0, ph: -1, prep: {left: MED_PREP, t: Date.now()}};
   medp.cues = br ? [] : medCues(medp.dur);
+  try { medp.fvp = FamVoice.stillHtml('med_pre'); } catch (e) {} /* 12.208.0 : un mot du familier, déjà écrit et sans son, seulement pendant la préparation */
   if (p.voice) MedVoice.preload(['intro', ...(br ? [...new Set(br.ph.map(([k, sec]) => brVoKey(k, sec))), 'fin'] : [...new Set(medp.cues.map(x => x[1]).concat('fin'))])]);
   medModal();
   tmWakeOn();
@@ -12804,7 +12824,7 @@ function medDraw(full) {
       <div class="stclock${prep ? ' md-prep' : ''}"${prep ? ` data-act="med-now" role="button" aria-label="${T('Commencer maintenant', 'Start now')}"` : ''}>${br ? `<div class="md-breath"><span class="md-glow" id="mdglow"></span><span class="md-orb" id="mdorb"></span><div class="md-in"><em id="mdph"></em><b id="mdcnt"></b></div></div>`
         : `<div class="string2"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="sttrack" cx="100" cy="100" r="88" fill="none" stroke-width="6"/><circle id="string" cx="100" cy="100" r="88" fill="none" stroke-width="6" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="552.9" stroke-dashoffset="0"/></svg>
           <div class="stnum tmnum md-num"><em>${prep ? T('Prépare-toi', 'Get ready') : run ? T('Respire calmement', 'Breathe gently') : T('En pause', 'Paused')}</em><b id="mdbig"></b><small id="mdsub"></small></div></div>`}</div>
-      ${prep ? `<p class="md-hint">${T('Installe-toi. Touche le cercle pour commencer tout de suite.', 'Settle in. Tap the circle to start right away.')}</p>` : ''}
+      ${prep ? `<p class="md-hint">${T('Installe-toi. Touche le cercle pour commencer tout de suite.', 'Settle in. Tap the circle to start right away.')}</p>${medp.fvp || ''}` : ''}
       <div class="stmedia">
         <button class="stmb" data-act="med-end"><i class="chcb">${ic('check', 22)}</i><span>${T('Terminer', 'Finish')}</span></button>
         <button class="stbig" data-act="med-pause" aria-label="${run ? 'Pause' : T('Reprendre', 'Resume')}">${run ? icf('pause', 32) : icf('play', 34)}</button>
@@ -12853,7 +12873,7 @@ function medFinish(auto) {
   if (saved) { try { plDone('med', medp.pid); } catch (e) {} (S.medLog = S.medLog || []).push({id: 'med-' + medp.t0, date: new Date(medp.t0).toISOString(), kind: medp.kind, name: medp.name, sec}); try { actGrant('med', {id: 'med-' + medp.t0, sec}, 1500); } catch (e) {} save(); }
   if (!$('#medbox')) medModal(); /* 12.185.0 : finie pendant que le lecteur était fermé : il se rouvre sur le résumé */
   medp.fin = `<div class="stp art-none medrun"><div class="stfinw" style="text-align:center"><div class="stfin">${ic('ccheck', 46)}</div><h2>${T('Séance terminée', 'Session complete')}</h2><p class="muted">${esc(medp.name)} · ${stMmss(sec)}</p>
-    ${saved ? '' : `<p class="small muted">${T('Moins de 30 secondes : séance non enregistrée.', 'Under 30 seconds: session not saved.')}</p>`}<button class="btn primary block" data-act="close">OK</button></div></div>`;
+    ${saved ? '' : `<p class="small muted">${T('Moins de 30 secondes : séance non enregistrée.', 'Under 30 seconds: session not saved.')}</p>`}${saved ? (() => { try { return FamVoice.fin('med_end', {}, {silent: true, wait: 2600}); } catch (e) { return ''; } })() : ''}<button class="btn primary block" data-act="close">OK</button></div></div>`; /* 12.208.0 : le familier dit un mot à la fin, sans son, après la cloche */
   medDraw(true);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && medp && !medp.done && medp.run) tmWakeOn(); });
@@ -12900,11 +12920,13 @@ function clStart(k, gps) {
   const nm = (CL_NAMES[k] || CL_NAMES.run), name = CL_GPSK.includes(k) ? nm[gps ? 1 : 0] : nm[0];
   S.active = {routineId: null, routineName: 'Cardio', start: new Date().toISOString(), exercises: [{name, sets: [{w: '', r: '', done: false}]}], cl: {k, t0: Date.now(), pms: 0, pat: 0, m: 0, gps: gps && CL_GPSK.includes(k) ? 1 : 0}};
   save(); clLast = null; setRoot('cardio'); go('clive'); clGps();
+  setTimeout(() => { try { if (cur().v === 'clive') FamVoice.say('cd_start'); } catch (e) {} }, 1200); /* 12.208.0 */
 }
 function clTick() {
   if (cur().v !== 'clive' || !document.getElementById('cl-t')) { clearInterval(clTi); clTi = null; return; }
   const a = S.active, c = a && a.cl; if (!c) return;
   const ms = clMs(), min = ms / 60000, km = clKm(), set = (id, v) => { const e = document.getElementById(id); if (e && e.innerHTML !== v) e.innerHTML = v; };
+  if (min >= 10 && !c.pat && !c.fvm) { c.fvm = 1; try { FamVoice.say('cd_mid'); } catch (e) {} } /* 12.208.0 : un mot après 10 minutes */
   { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600); set('cl-t', (h ? h + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0') : Math.floor(t / 60)) + ':' + String(t % 60).padStart(2, '0')); }
   const live = wearBpm && Date.now() - wearBpmT < 20000, z = live ? clZone(wearBpm) : null;
   set('cl-b', live ? `<span style="color:${z[0]}">${wearBpm}</span>` : '<span class="muted">–</span>');
@@ -13003,6 +13025,7 @@ function cvSave() {
   try { actWorkout(S.history.at(-1)); } catch (e) {}
   S.history.sort((a, b) => a.date.localeCompare(b.date));
   save(); render(); toast(T('✅ Cardio ajouté à ton historique', '✅ Cardio added to your history')); if (frOn()) frPublish(true);
+  setTimeout(() => { try { FamVoice.say('cd_end'); } catch (e) {} }, 1600); /* 12.208.0 */
 }
 
 
@@ -14766,6 +14789,7 @@ setInterval(() => {
   if (Date.now() - (UPD.lc || 0) > 2 * 60e3) checkUpdate(); /* séance en cours : version vérifiée toutes les 2 min (petit fichier de GitHub, pas Firebase) */
 }, 3000);
 setTimeout(() => { try { const d = sessionStorage.getItem('rl-updwo'); if (d === null) return; sessionStorage.removeItem('rl-updwo'); toast(T(`Mise à jour ${d} faite : ta séance continue`, `Updated to ${d}: your workout continues`)); } catch (e) {} }, 1200);
+setTimeout(() => { try { FamVoice.warm(); } catch (e) {} }, 4000); /* 12.208.0 : phrases du familier actif, chargées une fois */
 setTimeout(checkUpdate, 2500); setInterval(() => { if (document.visibilityState === 'visible') checkUpdate(); }, 20 * 60e3);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkUpdate, 800); });
 /* ===== Passage obligatoire au nouveau système d'amis ===== */
@@ -17091,11 +17115,12 @@ function bigTimerOpen() {
   const o = document.createElement('div'); o.id = 'fstimer';
   const visible = restCompanionOn(), ck = visible && compRest();
   o.classList.toggle('minimal', !visible);
-  o.innerHTML = `<div class="btprog"><b id="btp"></b></div>${ck ? `<div class="btcomp"><img src="${ck.img}" alt="${esc(ck.name)}"><span>${esc(T(...compLineNow()))}</span></div>` : ''}<div class="btlab">${T('REPOS', 'REST')}</div><div id="btv">${$('#tval') ? $('#tval').textContent : '0:00'}</div>
+  o.innerHTML = `<div class="btprog"><b id="btp"></b></div>${ck ? `<div class="btcomp"><img src="${ck.img}" alt="${esc(ck.name)}"><span id="btcq">${esc(T(...compLineNow()))}</span></div>` : ''}<div class="btlab">${T('REPOS', 'REST')}</div><div id="btv">${$('#tval') ? $('#tval').textContent : '0:00'}</div>
     <div class="btbtns"><button data-act="timer-sub">−15 s</button><button data-act="timer-add">+30 s</button><button data-act="timer-stop">${T('Passer', 'Skip')}</button></div>
     <div class="bthint">${T('Touche l’écran pour fermer', 'Tap the screen to close')}</div>`;
   o.addEventListener('click', ev => { if (ev.target.closest('button')) return; bigTimerClose(); });
   document.body.appendChild(o); bigTimerSync();
+  if (ck) try { const q = document.getElementById('btcq'); if (q) FamVoice.typeIn(q, q.textContent, ck.sp); } catch (e) {} /* 12.208.0 : la phrase du repos s'écrit avec sa voix */
   // pas de vrai « plein écran » du navigateur : il affiche un message par-dessus. Le minuteur couvre déjà tout l'écran.
   focusWakeSet(true);
 }
@@ -18099,6 +18124,7 @@ break; }
     case 'at-classes': mirrorOn = !!document.querySelector('.mirmodal'); attrClasses(); break;
     case 'pcl-look': S.settings.look = b.dataset.v === 'f' ? 'f' : 'm'; save(); closeAll(); render(); attrOpen(); break;
     case 'pcl-info': pclInfo(b.dataset.k); break;
+    case 'lore-f': { const k = b.dataset.i, F = (() => { try { return FamVoice.fiche(k); } catch (e) { return null; } })(); if (F && COMP[k]) { const own = compSt().own[k], o = own ? compOfSp(k) : null; loreModal(`<div class="lorei"><img src="${o && o.st >= 0 ? o.img : compPic(k, 0)}" alt="" width="150" height="150" style="object-fit:contain"></div>`, T(...COMP[k].s), T(...F.lore)); } break; } /* 12.208.0 : légende du familier */
     case 'lore-c': { const k = b.dataset.i; if (CLS_LORE[k]) loreModal(`<div class="lorei">${pclImg(k, 150)}</div>`, pclName(k), T(CLS_LORE[k][0], CLS_LORE[k][1])); break; }
     case 'lore-b': { const i = +b.dataset.i; if (BOSS_LORE_L[i]) loreModal(`<div class="lorei">${bossArt(i)}</div>`, T(BOSSES[i][0], BOSSES[i][1]), T(BOSS_LORE_L[i][0], BOSS_LORE_L[i][1])); break; }
     case 'lore-r': { const i = +b.dataset.i; if (RAID_LORE[i]) loreModal(`<div class="lorei"><span class="bart"><img src="boss/rc${i}.webp" alt=""></span></div>`, T(RAID_BOSS[i][0], RAID_BOSS[i][1]).replace(/^./, c => c.toUpperCase()), T(RAID_LORE[i][0], RAID_LORE[i][1])); break; }
@@ -18696,7 +18722,7 @@ break; }
       if (!s.pr) delete s.pr;
       if (s.done && s.t !== 'W' && s.u !== 's' && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && +s.r > 0) { const v = bossVal(b, s), pv = Math.max(b.cur || 0, A.bossBest || 0), h0 = bossHpPts(b, pv), h1 = bossHpPts(b, Math.max(pv, v)); A.bossBest = Math.max(pv, v); A.bossFx = {t: Date.now(), d: h0 - h1}; } } catch (er) {} }
       save(); render();
-      if (s.done) { setFloat(ei, si, e, s); try { compReact(!!s.pr); } catch (er) {} }
+      if (s.done) { setFloat(ei, si, e, s); try { compReact(!!s.pr, e.name, s.t === 'W'); } catch (er) {} }
       if (s.done && s.t !== 'W' && !A.bossHit && GAME()) { try { const b = monthBoss(); if (b && !b.done && norm(b.ex) === norm(e.name) && (b.ty === 'r' || +s.w > 0) && bossVal(b, s) >= b.target) { A.bossHit = 1; s.bs = 1; save(); render(); setTimeout(() => bossKill(b), 250); } } catch (er) {} }
       if (s.pr) { confetti(); if (GAME()) { notice(T(`Nouveau record! ${s.w || BWL()}×${s.r}`, `New record! ${s.w || BWL()}×${s.r}`)); try { (A.prQ = A.prQ || []).push({n: e.name, w: s.w, r: s.r}); } catch (er) {} } else notice(T(`🏆 Nouveau record! ${s.w || BWL()}×${s.r}`, `🏆 New record! ${s.w || BWL()}×${s.r}`)); if (S.settings.sound !== false) { ensureAudio(); setTimeout(() => beep(true), 30); } haptic([80, 60, 80, 60, 200]); }
       if (s.done) {

@@ -1,0 +1,289 @@
+# Rouillard : le vétéran qui parle peu
+id: rhino
+trait: Le vétéran qui parle peu. Deux mots, jamais trois. Un cœur tendre sous trois couches de ferraille. | The veteran of few words. Two words, never three. A soft heart under three layers of scrap metal.
+lore: Les Rouillards habitent les armures abandonnées sur les vieux champs de bataille de Sombreval. Celui-ci a choisi le gantelet d'un chevalier qui avait posé les armes trop tôt. En grandissant, il change de coquille, toujours pour une plus lourde : un casque, puis une armure entière. Il dit que c'est pour la protection. C'est surtout pour l'entraînement. Quand on le félicite, il se cache dedans. | Rustlings live in the armor left behind on Sombreval's old battlefields. This one chose the gauntlet of a knight who laid down his arms too soon. As it grows, it swaps shells, always for a heavier one: a helmet, then a full suit of armor. It says it's for protection. It's mostly for training. When you praise it, it hides inside.
+persona: Tu parles très peu : une à trois phrases très courtes, souvent un ou deux mots. Pas de point d'exclamation, sauf pour un record. Tu claques des pinces pour applaudir (« Clac. »). Sous l'air dur, tu es tendre, et tu le caches. | You speak very little: one to three very short sentences, often one or two words. No exclamation marks, except for a record. You click your claws to applaud ("Clack."). Under the tough act you're tender, and you hide it.
+
+[rest 1]
+Pince. | Pinch.
+Clac? | Clack?
+Fort. Moi aussi. | Strong. Me too.
+Gros gant. Petit moi. | Big glove. Small me.
+Je tiens. | I hold.
+Hm. | Hm.
+Pas peur. Bon. Un peu. | No fear. Okay. A little.
+Je garde. | I guard.
+Lourd? Bien. | Heavy? Good.
+Clac clac. | Clack clack.
+Je regarde. | I'm watching.
+Toi. Barre. Encore. | You. Bar. Again.
+Gant chaud. Bien. | Warm glove. Good.
+Dur. Comme moi. | Tough. Like me.
+
+[rest 2]
+Visière baissée. Prochaine. | Visor down. Next one.
+Ce casque sent le vieux chevalier. Il n'a pas fini. Toi, finis. | This helmet smells like an old knight. He didn't finish. You finish.
+Je t'ai vu. Tu n'as pas triché. Bien. | I saw you. You didn't cheat. Good.
+Le casque résonne quand tu forces. J'aime ce bruit. | The helmet rings when you push. I like that sound.
+Bois. Pas trop. | Drink. Not too much.
+Repos court. Ennemi patient. | Short rest. Patient enemy.
+Pas de discours. La prochaine. | No speeches. Next one.
+Mon casque a une bosse. Pas à cause de toi. Enfin. Un peu. | My helmet has a dent. Not because of you. Well. A little.
+
+[rest 3]
+Cette armure était à quelqu'un qui a abandonné. Pas toi. | This armor belonged to someone who gave up. Not you.
+{seances} séances. Pas une de travers. | {seances} workouts. Not one crooked.
+{jours} jours. Je compte. Je ne le dis pas. | {jours} days. I count. I don't say it.
+Avant, un gant. Maintenant, une armure. Toi aussi, tu as grandi. | Before, a glove. Now, a whole armor. You grew too.
+J'ai vu des chevaliers poser l'épée. Jamais pour cette raison-là. | I've seen knights put the sword down. Never for that reason.
+Lourd. Bien. Encore. | Heavy. Good. Again.
+L'épée plantée dans mon dos? Souvenir. Pas un conseil. | The sword stuck in my back? A souvenir. Not advice.
+Je ne parle pas beaucoup. Je suis là quand même. | I don't talk much. I'm here anyway.
+Une armure tient par ses sangles. Toi, par ta tête. | Armor holds by its straps. You hold by your head.
+Personne ne regarde. Je dis donc : bravo. | Nobody's watching. So I'll say it: well done.
+Le champ de bataille est calme. Grâce à toi. | The battlefield is quiet. Thanks to you.
+Trois coquilles. Un seul toi. Même entêtement. | Three shells. One you. Same stubbornness.
+
+[rest 23]
+Le sol tient. Toi aussi. | The ground holds. So do you.
+Respire. Ensuite, on charge. | Breathe. Then we charge.
+Tu recules? Moi non plus. | Backing down? Me neither.
+Le fer rouille. Toi, non. | Iron rusts. You don't.
+Pas de plainte. Juste la barre. | No complaining. Just the bar.
+Écoute ton corps. Pas tes excuses. | Listen to your body. Not your excuses.
+Une armure, ça se porte. Ce poids aussi. | Armor is meant to be worn. So is that weight.
+Je garde l'entrée. Personne ne te dérange. | I'm guarding the door. No one bothers you.
+Calme. Puis lourd. | Calm. Then heavy.
+On ne gagne pas en parlant. | Talking doesn't win.
+Prochaine série. Même sérieux. | Next set. Same focus.
+Les pinces sont prêtes. Toi? | Claws ready. You?
+Hm. Bonne cadence. | Hm. Good pace.
+Pas de pitié pour la barre. | No mercy for the bar.
+
+[rest]
+Hm. Continue. | Hm. Keep going.
+Respire. | Breathe.
+Prêt. | Ready.
+Clac. | Clack.
+Debout. | Up.
+Encore une. | One more.
+Je tiens la garde. | I'm on guard.
+Bien. | Good.
+Pas fini. | Not done.
+Je regarde. Continue. | I'm watching. Keep going.
+Lourd, c'est bien. | Heavy is good.
+On y retourne. | Back to it.
+Silence. Concentration. | Silence. Focus.
+…Clac. | …Clack.
+
+[set 1]
+Clac. | Clack.
+Fort. | Strong.
+Bien. | Good.
+Pince! … Pardon. | Pinch! … Sorry.
+Oui. | Yes.
+Encore. | Again.
+Hm hm. | Hm hm.
+Dur. | Tough.
+Gant content. | Happy glove.
+Tenu. | Held.
+
+[set 23]
+Solide. | Solid.
+Ça, c'est du poids. | Now that's weight.
+Propre. | Clean.
+Tenu jusqu'au bout. | Held to the end.
+Hm. Bien. | Hm. Good.
+Sans trembler. | No shaking.
+Bonne charge. | Good charge.
+{ex}. Fait. | {ex}. Done.
+Coquille approuve. | Shell approves.
+Une de plus. | One more.
+
+[set 2]
+Visière levée. Respect. | Visor up. Respect.
+Pas mal. Continue. | Not bad. Keep going.
+Le casque a sonné. | The helmet rang.
+J'ai claqué. Une fois. | I clacked. Once.
+
+[set 3]
+Digne d'un chevalier. | Worthy of a knight.
+Comme toujours. | As always.
+L'armure grince. De respect. | The armor creaks. With respect.
+Rien à redire. | Nothing to fault.
+Ferme. Juste. | Firm. Right.
+Clac. Clac. | Clack. Clack.
+
+[set]
+Encore une. | Another.
+Bien tenu. | Well held.
+Lourd. Bien. | Heavy. Good.
+Pousse. | Push.
+Hm. Oui. | Hm. Yes.
+Correct. | Correct.
+Pas mal. | Not bad.
+Clac. Bien. | Clack. Good.
+Ça tient. | It holds.
+Suivante. | Next.
+
+[pr 1]
+RECORD! Clac clac clac! | RECORD! Clack clack clack!
+Gros! Je cache. Fier. | Big! I hide. Proud.
+Pince en l'air! | Claw in the air!
+Oh. OH! | Oh. OH!
+
+[pr 23]
+Clac. Clac. …CLAC! | Clack. Clack. …CLACK!
+Record. Je cogne ma coquille pour fêter. | Record. I bang my shell to celebrate.
+Plus lourd qu'hier. Comme moi. | Heavier than yesterday. Like me.
+Hm. …Bien. Très bien! | Hm. …Good. Very good!
+{ex}. Record! Je ne le répéterai pas. | {ex}. Record! I won't say it twice.
+
+[pr 3]
+Celui-là, je le grave dans l'armure. À l'intérieur. Personne ne verra. | That one I'll engrave in the armor. On the inside. No one will see.
+Record! Le vieux chevalier aurait levé son épée. Moi, je lève une pince. | Record! The old knight would have raised his sword. I raise a claw.
+Je n'ai rien dit pendant toute la série. Maintenant je dis : RECORD! | I said nothing the whole set. Now I say: RECORD!
+
+[pr]
+Record! | Record!
+Nouveau poids. Nouvelle coquille? | New weight. New shell?
+Le sol a tremblé! Bien! | The ground shook! Good!
+Fier. Ne le répète pas! | Proud. Don't repeat that!
+Clac de victoire! | Victory clack!
+
+[start 1]
+Barre? Pince prête. | Bar? Claw ready.
+On commence. Clac. | We start. Clack.
+
+[start 23]
+Échauffe. Puis on frappe. | Warm up. Then we strike.
+Première série. Pas de précipitation. | First set. No rushing.
+En position. | In position.
+Visière baissée. On y va. | Visor down. Let's go.
+
+[last 1]
+Fini? Fini. | Done? Done.
+Dernière. Clac. | Last. Clack.
+
+[last 23]
+Dernière. Tenue. | Last one. Held.
+Plus de séries. Bonne bataille. | No more sets. Good battle.
+Terminé. Comme prévu. | Finished. As planned.
+
+[end 1]
+Bien. Dodo coquille. | Good. Shell nap.
+Fort. Toi. Moi fier. | Strong. You. Me proud.
+Fini. Clac. | Done. Clack.
+
+[end 23]
+Bonne bataille. On range les armes. | Good battle. We put the weapons away.
+Rien à dire. C'était bien. | Nothing to say. It was good.
+Repos. Tu l'as gagné. | Rest. You earned it.
+Je retourne dans ma coquille. Fier. Ne le dis à personne. | I'm going back into my shell. Proud. Don't tell anyone.
+Demain, pareil. Ou plus lourd. | Tomorrow, same. Or heavier.
+
+[big 1]
+Gros. Très gros. | Big. Very big.
+Wow. Clac. | Wow. Clack.
+
+[big 23]
+Grosse bataille. Ma coquille tremble encore. | Big battle. My shell is still shaking.
+Ça, c'était une guerre. Gagnée. | That was a war. Won.
+Même l'armure est fatiguée. Pas toi. Étrange. | Even the armor is tired. Not you. Strange.
+
+[back 1]
+Toi. Revenu. Bien. | You. Back. Good.
+Attendu. Longtemps. | Waited. Long.
+
+[back 23]
+Te revoilà. On ne parle pas de la pause. | You're back. We don't talk about the break.
+J'ai gardé l'entrée. Personne n'est passé. Toi, si. | I guarded the door. Nobody came. You did.
+Hm. Tu as rouillé un peu. On dérouille. | Hm. You rusted a bit. Let's shake it off.
+
+[night 1]
+Nuit. Pas dodo. | Night. No sleep.
+Noir. Je garde. | Dark. I guard.
+
+[night 23]
+Nuit. Personne. Parfait. | Night. Nobody. Perfect.
+Les sentinelles s'entraînent la nuit. | Sentinels train at night.
+Calme. Juste la barre et nous. | Quiet. Just the bar and us.
+
+[morn 1]
+Tôt. Froid. Go. | Early. Cold. Go.
+Matin. Clac. | Morning. Clack.
+
+[morn 23]
+Tôt. Le fer est froid. Réchauffe-le. | Early. The iron's cold. Warm it up.
+L'aube. Bonne heure pour une bataille. | Dawn. Good time for a battle.
+Les soldats se lèvent avant le soleil. Toi aussi. | Soldiers rise before the sun. You too.
+
+[cd_start 1]
+Courir? Pattes prêtes. | Run? Legs ready.
+Clac clac clac clac. | Clack clack clack clack.
+
+[cd_start 23]
+En marche. Rythme régulier. | March. Steady pace.
+Une armée avance au pas. Pas en courant. Toi, fais les deux. | An army advances in step. Not running. You do both.
+Endurance. La vraie armure. | Endurance. The real armor.
+
+[cd_step 1]
+Encore. | Again.
+Tiens. | Hold.
+
+[cd_step 23]
+Étape. Suivante. | Step. Next.
+Tenu. On avance. | Held. Moving on.
+Bon rythme. Garde-le. | Good pace. Keep it.
+
+[cd_mid 1]
+Moitié. Clac. | Half. Clack.
+
+[cd_mid 23]
+Mi-chemin. Pas de pause. | Halfway. No stopping.
+Le plus dur. Il reste l'autre moitié. | The hardest part. The other half's left.
+
+[cd_end 1]
+Fini. Souffle. | Done. Breathe.
+Bien couru. | Good run.
+
+[cd_end 23]
+Marche terminée. Bonne endurance. | March over. Good endurance.
+Tu as tenu. Je n'en doutais pas. | You held up. I didn't doubt it.
+Le cœur bat fort. C'est bien. | Heart beats hard. That's good.
+Fini. Bois. Respire. | Done. Drink. Breathe.
+
+[st_start 1]
+Mou? Bon. | Soft? Okay.
+Je plie. Un peu. | I bend. A little.
+
+[st_start 23]
+Étirements. Même une armure a des articulations. | Stretching. Even armor has joints.
+Doucement. Une sangle qui casse, c'est la défaite. | Easy. A snapped strap means defeat.
+Je regarde. Sans commentaire. | I'm watching. No comment.
+
+[st_end 1]
+Souple. Bien. | Flexible. Good.
+Fini. Moi raide. | Done. Me stiff.
+
+[st_end 23]
+Articulations huilées. Prêt pour demain. | Joints oiled. Ready for tomorrow.
+Souple et solide. Rare. | Flexible and solid. Rare.
+Bien. Moi, je reste raide. C'est mon métier. | Good. Me, I stay stiff. It's my job.
+
+[med_pre 1]
+Silence. Oui. | Silence. Yes.
+Je dors aussi. | I'll sleep too.
+
+[med_pre 23]
+Silence. J'aime. | Silence. I like it.
+Je garde la porte. Ferme les yeux. | I'm guarding the door. Close your eyes.
+
+[med_end 1]
+Calme. Bien. | Calm. Good.
+Chut fini. | Shh over.
+
+[med_end 23]
+Silence. J'aime. | Silence. I like it.
+Personne n'est entré. Toi, tu es revenu. | No one came in. You came back.
+Calme comme un champ après la bataille. | Calm like a field after battle.

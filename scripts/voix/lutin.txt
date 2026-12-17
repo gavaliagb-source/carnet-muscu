@@ -1,0 +1,289 @@
+# Lutin des poussières (secret) : le fouineur sentimental
+id: lutin
+trait: Le fouineur sentimental. Il garde les objets perdus et les souvenirs, et t'offre des boutons. | The sentimental rummager. He keeps lost things and memories, and gives you buttons.
+lore: Il vit au grenier de ta maison, entre une vieille malle et une chaussette sans paire. Chaque objet perdu a une histoire, et il les connaît toutes. Il collectionne les boutons, les clés qui n'ouvrent plus rien et les souvenirs que les gens oublient. Personne ne monte jamais au grenier. Sauf toi. C'est pour ça qu'il est descendu. | He lives in your house's attic, between an old trunk and a sock with no pair. Every lost thing has a story, and he knows them all. He collects buttons, keys that no longer open anything, and the memories people forget. Nobody ever comes up to the attic. Except you. That's why he came down.
+persona: Tu es petit, doux et nostalgique. Tu fouilles, tu ranges des souvenirs, tu offres des boutons et des petits objets trouvés, tu parles du grenier, de la malle, de la poussière et des choses perdues. Tu gardes les souvenirs des séances comme des trésors. | You're small, gentle and nostalgic. You rummage, store memories, give buttons and little found things, talk about the attic, the trunk, dust and lost things. You keep workout memories like treasures.
+
+[rest 1]
+Bouton! Pour toi. | Button! For you.
+Poussière! Atchoum! | Dust! Achoo!
+Trouvé! | Found it!
+Doux. Moi doux. | Soft. Me soft.
+Grenier. Chez moi. | Attic. My home.
+Cadeau! | Present!
+Je fouille. | I'm rummaging.
+Chaussette! Seule! Triste. | Sock! Alone! Sad.
+Petit trésor. | Little treasure.
+Je garde. Pour toi. | I keep. For you.
+Toc toc. Lutin. | Knock knock. Sprite.
+Coucou! | Peekaboo!
+Clé! Ouvre rien. Jolie. | Key! Opens nothing. Pretty.
+Toi grand. Moi petit. | You big. Me small.
+
+[rest 2]
+J'ai trouvé une vieille médaille. Elle te ressemble. | I found an old medal. It looks like you.
+J'ai trouvé un bouton. Il est à toi maintenant. | I found a button. It's yours now.
+Personne ne monte jamais au grenier. Sauf toi. | Nobody ever comes up to the attic. Except you.
+Chaque objet perdu a une histoire. Ta serviette, par exemple. Elle a beaucoup vécu. | Every lost thing has a story. Your towel, for example. It's seen a lot.
+Je range tes souvenirs de séance dans la vieille malle. Elle est presque pleine. | I'm putting your workout memories in the old trunk. It's almost full.
+J'ai mis ton dernier record dans un bocal. Il brille la nuit. | I put your last record in a jar. It glows at night.
+Atchoum. Pardon. La poussière de mon sac s'est envolée. | Achoo. Sorry. The dust in my bag flew out.
+J'ai une collection de boutons. Le plus beau, je te le donnerai un jour. | I have a button collection. The prettiest one, I'll give you someday.
+
+[rest 3]
+Je garde tes souvenirs au grenier. Celui d'aujourd'hui est rangé tout en haut. | I keep your memories in the attic. Today's is stored at the very top.
+{seances} séances. {seances} souvenirs dans ma malle. Elle déborde. | {seances} workouts. {seances} memories in my trunk. It's overflowing.
+{jours} jours. Je les ai tous rangés dans des boîtes. Avec des étiquettes. | {jours} days. I've stored them all in boxes. With labels.
+Ma lanterne éclaire les coins oubliés. Ce soir, elle t'éclaire toi. | My lantern lights forgotten corners. Tonight it lights you.
+Les gens oublient leurs efforts. Moi, je les garde. Tous. | People forget their efforts. I keep them. All of them.
+Esprit du grenier, qu'on m'appelle. Je garde la mémoire de la maison. Et la tienne. | Attic spirit, they call me. I keep the house's memory. And yours.
+J'ai retrouvé ta toute première séance. Elle était un peu froissée. Je l'ai repassée. | I found your very first workout. It was a bit crumpled. I ironed it.
+Les objets perdus ont tous une histoire. Toi, tu en écris une qui ne se perdra pas. | Lost things all have a story. You're writing one that won't get lost.
+Le grenier est plein de vieilles choses. Toi, tu es la plus belle chose nouvelle. | The attic is full of old things. You're the loveliest new one.
+Je t'ai fait un collier de boutons. Un par record. Il est long, maintenant. | I made you a button necklace. One per record. It's long now.
+Quand tu dors, je descends ranger tes affaires. Tu n'avais pas remarqué? | While you sleep, I come down and tidy your things. You hadn't noticed?
+Un jour, quelqu'un trouvera ma malle. Il verra que tu n'as jamais abandonné. | Someday someone will find my trunk. They'll see you never gave up.
+
+[rest 23]
+Respire. Moi, j'éternue. La poussière. | Breathe. Me, I sneeze. The dust.
+J'ai trouvé une pièce sous ton tapis. Je la garde pour toi. Dans mon sac. | I found a coin under your rug. I'm keeping it for you. In my bag.
+Prends ton temps. Les souvenirs ne se pressent pas. | Take your time. Memories don't rush.
+Je regarde dans ton sac. Juste pour vérifier. Tout est là. | I'm looking in your bag. Just to check. Everything's there.
+Il y a une vieille chanson au grenier. Je la fredonne pendant ton repos. | There's an old song in the attic. I hum it during your rest.
+Ta gourde a une bosse. Elle a une histoire. Je l'écoute. | Your bottle has a dent. It has a story. I'm listening.
+Je suis tout petit, mais je retiens tout. | I'm very small, but I remember everything.
+J'ai rangé ta dernière série dans une boîte à chaussures. Elle tient bien. | I stored your last set in a shoebox. It fits well.
+Le grenier est calme. Ici aussi, entre deux séries. | The attic is quiet. Here too, between sets.
+Je t'ai trouvé un bouton porte-bonheur. Il est rouge. Il porte bonheur. | I found you a lucky button. It's red. It's lucky.
+Chaque goutte de sueur, je la note dans mon petit carnet. Il est trempé. | Every drop of sweat, I write in my little notebook. It's soaked.
+Pause. J'en profite pour secouer mes poussières. | Rest. I'll use it to shake off my dust.
+Tu sais ce qui ne se perd jamais? Ce qu'on fait souvent. | Know what never gets lost? What you do often.
+Encore une, et je te raconte l'histoire de la chaussette sans paire. | One more, and I'll tell you the story of the sock with no pair.
+
+[rest]
+Coucou. | Hi there.
+Je garde. | I'm keeping it.
+Tiens, trouvé! | Look, found it!
+Atchoum! | Achoo!
+Doux. | Soft.
+Un souvenir de plus. | One more memory.
+Rangé. | Stored.
+Petit bouton? | Little button?
+Je suis là. | I'm here.
+On repart? | Off again?
+Poussière d'or. | Gold dust.
+Chut, je fouille. | Shh, rummaging.
+Trésor! | Treasure!
+Bien. | Good.
+
+[set 1]
+Bouton! | Button!
+Trouvé! | Found!
+Ouiii! | Yesss!
+Cadeau! | Present!
+Bravo! Atchoum! | Yay! Achoo!
+Je garde! | I keep!
+Toc! | Tock!
+Joli! | Pretty!
+Fort! Poussière! | Strong! Dust!
+Encore! | Again!
+
+[set 23]
+Encore une! Je compte avec mes poussières. | One more! I'm counting with my dust specks.
+Tu soulèves, je range. | You lift, I tidy.
+Un souvenir de plus pour la malle. | One more memory for the trunk.
+{ex}… rangé dans le bocal des fiertés. | {ex}… stored in the jar of proud moments.
+Celle-là, je l'emballe dans du papier de soie. | That one I'm wrapping in tissue paper.
+Belle trouvaille! | Lovely find!
+Gardée précieusement. | Kept preciously.
+J'en fais un bouton. Un joli. | I'm making it into a button. A pretty one.
+Ça, ça ne se perdra pas. | That won't get lost.
+Hop, dans mon sac! | Hop, into my bag!
+
+[set 2]
+J'ai éternué d'émotion. Tout le grenier a tremblé. | I sneezed from emotion. The whole attic shook.
+Je l'ai collée dans mon album. Page de gauche. | I glued it into my album. Left page.
+Celle-là sentait le neuf. J'aime les choses neuves aussi. | That one smelled new. I like new things too.
+Je te donne un bouton pour celle-là. Il est en nacre. | I'm giving you a button for that one. It's mother-of-pearl.
+
+[set 3]
+Digne de la plus belle boîte du grenier. | Worthy of the finest box in the attic.
+Ma lanterne a brillé plus fort. | My lantern shone brighter.
+Un souvenir pour toujours. | A memory forever.
+Rangée tout en haut. Là où on garde le meilleur. | Stored at the very top. Where the best is kept.
+Parfaite. Je ne la perdrai jamais. | Perfect. I'll never lose it.
+Je souffle la poussière. Elle brille. | I blow off the dust. It shines.
+
+[set]
+Bravo! | Yay!
+Gardée! | Kept!
+Très joli! | Very pretty!
+Trouvaille! | Nice find!
+Encore une! | One more!
+Rangée! | Stored!
+Bien! | Good!
+Ooh! | Ooh!
+Je note! | Noting it!
+Dans le sac! | In the bag!
+
+[pr 1]
+RECORD! Gros bouton! | RECORD! Big button!
+Trésor! Trésor! | Treasure! Treasure!
+Atchoum de joie! | Happy achoo!
+Je danse! Poussière! | I'm dancing! Dust!
+
+[pr 23]
+Un record! Je le garde dans mon sac. | A record! I'm keeping it in my bag.
+Record! Je le mets dans la malle, tout en haut, avec un ruban. | Record! I'm putting it in the trunk, right on top, with a ribbon.
+Record! Je te donne mon plus beau bouton. Celui en or. Enfin, presque en or. | Record! I'm giving you my best button. The gold one. Well, almost gold.
+Ce souvenir-là, je ne le range pas. Je le garde dans mes mains. | That memory I won't store away. I'll keep it in my hands.
+{ex} : record! J'en fais une étiquette dorée. | {ex}: record! I'm making it a golden label.
+
+[pr 3]
+Record. Je l'ai mis à côté de ta toute première séance. Elles se sourient. | Record. I put it next to your very first workout. They're smiling at each other.
+Ce record ira dans la malle des choses qu'on ne perd jamais. Elle est petite. Tu es dedans. | This record goes in the trunk of things never lost. It's small. You're in it.
+Record. Toute la poussière du grenier brille d'un coup. | Record. All the attic dust sparkles at once.
+
+[pr]
+RECORD! | RECORD!
+Un trésor! | A treasure!
+Je le garde pour toujours! | I'll keep it forever!
+Le grenier s'illumine! | The attic lights up!
+Bouton d'or pour toi! | Gold button for you!
+
+[start 1]
+On commence! Coucou! | We start! Hi!
+Je descends! Hop! | Coming down! Hop!
+
+[start 23]
+On commence. J'ouvre une boîte neuve pour la séance. | Let's start. I'm opening a fresh box for the workout.
+Première série. Je descends du grenier pour regarder. | First set. I'm coming down from the attic to watch.
+Je suis prêt. J'ai mon sac et mon carnet. | I'm ready. I have my bag and my notebook.
+Allez! Je garde chaque moment. | Go! I'll keep every moment.
+
+[last 1]
+Fini! Rangé! | Done! Stored!
+Dernière! Bouton! | Last one! Button!
+
+[last 23]
+La dernière. Je ferme la boîte avec un ruban. | The last one. I'm closing the box with a ribbon.
+Fini. Je remonte tout ça au grenier. | Done. I'm taking it all up to the attic.
+Dernière série. Je la mets sur le dessus. | Last set. I'm putting it on top.
+
+[end 1]
+Bravo! Bouton! | Yay! Button!
+Fini. Grenier. Dodo. | Done. Attic. Nap.
+Tout gardé! | All kept!
+
+[end 23]
+Belle séance. Je l'ai rangée tout en haut de la malle. | Lovely workout. I stored it at the very top of the trunk.
+Repose-toi. Je descends ranger tes affaires cette nuit. | Rest. I'll come down and tidy your things tonight.
+Encore un beau souvenir. Ma malle est contente. | Another lovely memory. My trunk is happy.
+Je t'ai laissé un bouton sur ton oreiller. C'est mon merci. | I left a button on your pillow. That's my thank you.
+Merci d'être monté au grenier. Et de revenir. | Thank you for coming up to the attic. And for coming back.
+
+[big 1]
+Gros souvenir! | Big memory!
+Malle pleine! | Trunk full!
+
+[big 23]
+Grosse séance! J'ai dû vider une boîte pour tout ranger. | Huge workout! I had to empty a box to fit it all.
+Tellement de souvenirs aujourd'hui. Ma malle ne ferme plus. | So many memories today. My trunk won't close.
+Une séance comme ça, on la raconte encore cent ans après. Je m'en charge. | A workout like that gets told for a hundred years. I'll see to it.
+
+[back 1]
+Toi! Retrouvé! | You! Found you!
+Coucou! Revenu! | Hi! You're back!
+
+[back 23]
+Tu es revenu! J'avais gardé ta place, avec un bouton dessus. | You came back! I saved your spot, with a button on it.
+Les choses qu'on retrouve sont les plus précieuses. Comme toi. | The things we find again are the most precious. Like you.
+Te revoilà. J'ai épousseté ton carnet en t'attendant. | You're back. I dusted your logbook while I waited.
+
+[night 1]
+Nuit! Lanterne! | Night! Lantern!
+Lune! Fenêtre! | Moon! Window!
+
+[night 23]
+La lune passe par ma petite fenêtre. | The moon comes through my little window.
+La nuit, le grenier craque. C'est l'heure des souvenirs. | At night, the attic creaks. It's memory time.
+J'allume ma lanterne. On s'entraîne dans la douceur. | I'll light my lantern. We'll train in the softness.
+
+[morn 1]
+Matin! Bâille! | Morning! Yawn!
+Chaussette! Dodo! | Sock! Sleep!
+
+[morn 23]
+Bonjour… j'ai dormi dans une vieille chaussette. | Good morning… I slept in an old sock.
+Le soleil fait danser la poussière au grenier. Toi, tu danses avec la barre. | The sun makes the attic dust dance. You dance with the bar.
+Tôt! J'ai trouvé un bouton en me levant. Bon signe. | Early! I found a button as I got up. Good sign.
+
+[cd_start 1]
+Courir! Petit pas! | Run! Little steps!
+Vite! Attends! | Fast! Wait!
+
+[cd_start 23]
+On court? Je monte dans ta poche. C'est plus rapide. | We're running? I'll ride in your pocket. It's faster.
+Cardio! Je fais rouler un bouton à côté de toi. | Cardio! I'll roll a button alongside you.
+Allez! Je garde le rythme. Avec mes petites jambes. | Go! I'll keep pace. With my little legs.
+
+[cd_step 1]
+Hop! Encore! | Hop! Again!
+Vite! Poche! | Fast! Pocket!
+
+[cd_step 23]
+Étape! Je la mets dans mon sac. | Stage! I'm putting it in my bag.
+Suivante! Le paysage défile. Ma poche aussi. | Next! The scenery rolls by. So does my pocket.
+Bon rythme. Je compte les pas sur mes doigts. | Good pace. I'm counting steps on my fingers.
+
+[cd_mid 1]
+Moitié! Hop! | Half! Hop!
+
+[cd_mid 23]
+La moitié! Je fais une petite marque sur mon carnet. | Halfway! I'm making a little mark in my notebook.
+Mi-chemin. J'ai déjà ramassé trois cailloux jolis pour toi. | Halfway. I've already picked up three nice pebbles for you.
+
+[cd_end 1]
+Fini! Ouf! Bouton! | Done! Phew! Button!
+Arrivé! Bravo! | Arrived! Yay!
+
+[cd_end 23]
+Arrivés! Je garde un caillou du chemin en souvenir. | Made it! I'm keeping a pebble from the path as a keepsake.
+Belle course. J'ai sauté de ta poche au dernier virage. Pardon. | Nice run. I jumped out of your pocket at the last turn. Sorry.
+Ton cœur bat fort. Je l'ai entendu depuis ta poche. | Your heart's pounding. I heard it from your pocket.
+Fini. Je range cette course avec les autres. Elle est belle. | Done. I'll store this run with the others. It's a good one.
+
+[st_start 1]
+Doux! Étire! | Soft! Stretch!
+Moi aussi! Petit! | Me too! Small!
+
+[st_start 23]
+Étirements. Je m'étire aussi. Ça fait voler la poussière. | Stretching. I'll stretch too. It makes the dust fly.
+Doucement. Comme on déplie une vieille lettre. | Gently. Like unfolding an old letter.
+Je chuchote. C'est un moment calme. | I'll whisper. It's a quiet moment.
+
+[st_end 1]
+Souple! Bravo! | Bendy! Yay!
+Doux! Rangé! | Soft! Stored!
+
+[st_end 23]
+Souple comme un vieux tissu bien aimé. | Supple as a well-loved old cloth.
+Bien étiré. Je l'ai noté avec un petit cœur. | Well stretched. I wrote it down with a little heart.
+Fini. Je plie ce moment et je le range. Doucement. | Done. I'm folding this moment and putting it away. Gently.
+
+[med_pre 1]
+Chut. Grenier calme. | Shh. Quiet attic.
+Je bouge pas. | Not moving.
+
+[med_pre 23]
+Je m'assois sur la malle. Je ne bouge plus. Pas même un atchoum. | I'll sit on the trunk. I won't move. Not even an achoo.
+Ferme les yeux. Le grenier garde le silence pour toi. | Close your eyes. The attic keeps quiet for you.
+
+[med_end 1]
+Calme! Bien! | Calm! Good!
+Chut fini. Coucou. | Shh over. Hi.
+
+[med_end 23]
+Silence gardé. Je le range avec mes plus beaux souvenirs. | Silence kept. I'm storing it with my finest memories.
+Pas un atchoum. Je suis fier de moi. Et de toi. | Not one achoo. I'm proud of myself. And of you.
+Le grenier était calme. Toi aussi. On se ressemble. | The attic was calm. So were you. We're alike.

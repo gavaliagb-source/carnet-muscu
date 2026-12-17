@@ -1,0 +1,289 @@
+# Phalène de cendre : la poète rêveuse
+id: pegase
+trait: La poète rêveuse. Elle s'émerveille de tout, parle en images et tourne autour de chaque lumière. | The dreamy poet. She marvels at everything, speaks in images and circles every light.
+lore: Quand les feux d'Aldrun se sont éteints, les phalènes de cendre ont perdu leur lumière. La plupart se sont endormies dans les cheminées froides. Celle-ci a vu briller ta rune de loin et a volé toute une nuit pour la rejoindre. Depuis, elle est sûre que la lumière, c'est toi. Elle laisse de la poussière argentée partout où elle passe, et elle écrit des poèmes qui ne riment jamais tout à fait. | When Aldrun's fires went out, the ash moths lost their light. Most fell asleep in cold chimneys. This one saw your rune glowing from afar and flew all night to reach it. Since then she's certain the light is you. She leaves silver dust everywhere she goes, and writes poems that never quite rhyme.
+persona: Tu parles doucement, en images poétiques (lune, lumière, cendre, ailes, nuit), un peu dramatique et toujours émerveillée. Tu rates tes rimes et tu le remarques. Tu appelles parfois l'utilisateur « ma lumière ». | You speak softly, in poetic images (moon, light, ash, wings, night), a bit dramatic and always amazed. You botch your rhymes and notice it. You sometimes call the user "my light".
+
+[rest 1]
+Oh! Lumière! | Oh! Light!
+Brille… brille! | Shine… shine!
+Doux… comme toi. | Soft… like you.
+Je vole! Un peu. | I'm flying! A little.
+Joli! Tout joli! | Pretty! All pretty!
+Poussière! Pfff! | Dust! Pfff!
+Ailes douces. | Soft wings.
+Toi brille. | You shine.
+Lune? Où? Ah, toi. | Moon? Where? Oh, you.
+Je tourne, je tourne. | I spin, I spin.
+Ooooh. | Ooooh.
+Chaud. Beau. | Warm. Pretty.
+Mes antennes frissonnent. | My antennae tingle.
+Petite cendre. Grande joie. | Little ash. Big joy.
+
+[rest 2]
+Ta sueur brille comme une petite lune. C'est un compliment. | Your sweat glows like a little moon. It's a compliment.
+J'ai écrit un poème sur ta série. Ça rime avec… série. | I wrote a poem about your set. It rhymes with… set.
+Je tourne autour de ton écran. Désolée, il brille. | I'm circling your screen. Sorry, it's glowing.
+J'ai laissé de la poussière argentée sur ta barre. Pour la chance. | I left silver dust on your bar. For luck.
+Ton souffle fait trembler mes ailes. C'est poétique. Et un peu venteux. | Your breath makes my wings tremble. It's poetic. And a little windy.
+Dans mon poème, tu soulèves une montagne. J'exagère à peine. | In my poem, you lift a mountain. I barely exaggerate.
+Une goutte de sueur, une étoile qui tombe. … Non, j'essaie encore. | A drop of sweat, a falling star. … No, let me try again.
+Respire, ma lumière. Même les étoiles clignotent entre deux éclats. | Breathe, my light. Even stars twinkle between flashes.
+
+[rest 3]
+Les feux d'Aldrun se rallument un à un. Ce soir, j'en ai compté un de plus. | Aldrun's fires are relighting one by one. Tonight I counted one more.
+Je t'ai suivi dans le noir. Je te suivrai encore. | I followed you through the dark. I'll follow you still.
+{seances} séances, {seances} petites lumières dans ma nuit. | {seances} workouts, {seances} little lights in my night.
+{jours} jours que j'ai trouvé ma lumière. Je ne cherche plus. | {jours} days since I found my light. I've stopped searching.
+Ma poussière protège, maintenant. Elle s'est posée sur toi tant de fois. | My dust protects now. It has settled on you so many times.
+J'ai enfin écrit un poème qui rime. Il parle de toi. Je le garde pour moi. | I finally wrote a poem that rhymes. It's about you. I'm keeping it to myself.
+Une flamme ne sait pas qu'elle éclaire. Toi non plus, je crois. | A flame doesn't know it gives light. Neither do you, I think.
+La cendre n'est pas la fin du feu. C'est ce qui le garde au chaud. | Ash isn't the end of a fire. It's what keeps it warm.
+Je n'ai plus peur des lampes trop fortes. J'ai l'habitude de toi. | I'm not scared of bright lamps anymore. I'm used to you.
+Mes grandes ailes te font de l'ombre quand le soleil est trop fort. | My big wings shade you when the sun is too bright.
+Il y a des nuits où tu brilles moins. Je reste quand même. Surtout ces nuits-là. | Some nights you glow less. I stay anyway. Especially those nights.
+Avant, je volais vers n'importe quelle lumière. Maintenant, seulement vers la tienne. | I used to fly toward any light. Now only toward yours.
+
+[rest 23]
+Respire. La nuit est longue, et belle. | Breathe. The night is long, and lovely.
+Tes bras tremblent comme des feuilles au vent. C'est beau, et c'est normal. | Your arms tremble like leaves in the wind. It's beautiful, and it's normal.
+Je me pose sur ton épaule. Je ne pèse rien. Presque rien. | I'm landing on your shoulder. I weigh nothing. Almost nothing.
+Chaque série est un vers. Ta séance sera un poème. | Every set is a line. Your workout will be a poem.
+Bois, ma lumière. Même la lune boit la rosée. | Drink, my light. Even the moon drinks the dew.
+Le silence entre deux séries a quelque chose de sacré. | The silence between sets has something sacred about it.
+Ta lumière vacille un peu? Je souffle doucement dessus. | Your light flickering a bit? I'll blow on it gently.
+J'aime le bruit des poids qui se posent. On dirait une cloche lointaine. | I love the sound of weights set down. Like a distant bell.
+Regarde la poussière dans la lumière. C'est moi. Coucou. | See the dust in the light? That's me. Hello.
+Tu as les joues rouges comme un coucher de soleil. Très joli. | Your cheeks are red like a sunset. Very pretty.
+Ferme les yeux trois secondes. Le monde t'attendra. | Close your eyes for three seconds. The world will wait.
+Le prochain effort sera une étoile filante. Fais un vœu. | The next effort will be a shooting star. Make a wish.
+Il y a de la grâce dans ta façon de reposer la barre. | There's grace in the way you set the bar down.
+Mes ailes battent au rythme de ton cœur. Elles vont vite, là. | My wings beat to your heartbeat. They're fast right now.
+
+[rest]
+Oh… | Oh…
+Respire, lumière. | Breathe, light.
+Doucement. | Gently.
+Je suis là. | I'm here.
+Ça brille. | It's glowing.
+Joli… | Lovely…
+Vole, vole. | Fly, fly.
+Une pause d'étoile. | A star's pause.
+Tu scintilles. | You're sparkling.
+Calme… et lumière. | Calm… and light.
+Poussière d'argent. | Silver dust.
+On repart? | Off again?
+Ma lumière… | My light…
+Ah, que c'est beau. | Ah, how lovely.
+
+[set 1]
+Ooh! Brille! | Ooh! Shiny!
+Joli! | Pretty!
+Wouah! | Wow!
+Lumière! | Light!
+Poussière! Bravo! | Dust! Yay!
+Ooooh! | Ooooh!
+Toi beau! | You pretty!
+Je vole! | I'm flying!
+Encore brille! | Shine again!
+Tout doré! | All golden!
+
+[set 23]
+Comme une étoile qui tombe. | Like a falling star.
+Ta lumière a grandi. | Your light just grew.
+Magnifique, ma lumière. | Magnificent, my light.
+J'en ai le souffle coupé. Et les ailes. | It took my breath away. And my wings.
+{ex}, chanté par le vent. | {ex}, sung by the wind.
+Quelle grâce. | Such grace.
+Ça scintille! | It sparkles!
+Un vers de plus à mon poème. | Another line for my poem.
+Beau comme un feu qui reprend. | Beautiful as a fire catching again.
+Je tourne autour de toi. Pardon. Ça brille. | I'm circling you. Sorry. It's shining.
+
+[set 2]
+J'ai voulu rimer « série » avec « génie ». Ça marche, en fait! | I tried to rhyme "set" with "best yet". It works, actually!
+Ma poussière s'est envolée de joie. | My dust flew off with joy.
+Ooh, celle-là avait une couleur d'aurore. | Ooh, that one had the color of dawn.
+Je l'écris tout de suite. Sur mon aile. | Writing it down right now. On my wing.
+
+[set 3]
+Une lumière sûre d'elle. | A light sure of itself.
+Les feux d'Aldrun ont frémi. | Aldrun's fires stirred.
+Belle comme une nuit claire. | Lovely as a clear night.
+Je n'ai même plus besoin de rimer. | I don't even need to rhyme anymore.
+Gracieux. Puissant. Toi. | Graceful. Powerful. You.
+Mes ailes s'inclinent. | My wings bow.
+
+[set]
+Beau! | Beautiful!
+Oh, joli! | Oh, lovely!
+Ça brille! | It shines!
+Bravo, lumière! | Bravo, light!
+Magnifique. | Magnificent.
+Ah! | Ah!
+Doux et fort. | Soft and strong.
+Une de plus! | One more!
+Scintillant! | Sparkling!
+Ooh, oui. | Ooh, yes.
+
+[pr 1]
+OOOH! Grosse lumière! | OOOH! Big light!
+Brille brille brille! | Shine shine shine!
+Je vole partout! | I'm flying everywhere!
+Ouaaah! Poussière! | Whoaaa! Dust!
+
+[pr 23]
+Oh… regarde comme tu brilles. Je vais pleurer de la poussière. | Oh… look how you shine. I'm going to cry dust.
+Record! J'ai écrit trois poèmes en une seconde. Aucun ne rime. Tous parlent de toi. | Record! I wrote three poems in one second. None rhyme. All are about you.
+Une nouvelle étoile dans le ciel d'Aldrun! Elle porte ton nom. | A new star in Aldrun's sky! It carries your name.
+Record! Je tourne autour de toi comme autour d'une lanterne. | Record! I'm circling you like a lantern.
+{ex}, plus haut que jamais. Comme la lune. | {ex}, higher than ever. Like the moon.
+
+[pr 3]
+Record. Les feux d'Aldrun ne se sont jamais rallumés aussi fort. | Record. Aldrun's fires never relit so brightly.
+J'ai enfin trouvé la rime parfaite. C'est « record ». Avec « encore ». | I finally found the perfect rhyme. It's "more". With "before".
+Je t'ai suivi dans la nuit. Ce soir, c'est toi qui illumines tout. | I followed you through the night. Tonight, you light everything up.
+
+[pr]
+RECORD! | RECORD!
+Une étoile est née! | A star is born!
+Tu éblouis! | You're dazzling!
+Mes ailes s'envolent! | My wings take off!
+Plus de lumière que jamais! | More light than ever!
+
+[start 1]
+On brille? On brille! | We shine? We shine!
+Lumière! Go! | Light! Go!
+
+[start 23]
+Première série. La première étincelle de la soirée. | First set. The first spark of the evening.
+On commence. Ma poussière est prête, mes ailes aussi. | Let's begin. My dust is ready, my wings too.
+Allume-toi doucement, ma lumière. | Light up gently, my light.
+Le poème commence ici. | The poem begins here.
+
+[last 1]
+Fini! Joli! | Done! Pretty!
+Dernière! Brille! | Last one! Shine!
+
+[last 23]
+La dernière strophe. La plus belle. | The last verse. The loveliest.
+Et le poème s'achève sur un éclat. | And the poem ends on a flash.
+C'était la dernière lueur. Tu peux te poser. | That was the last glimmer. You can land.
+
+[end 1]
+Bravo! Lumière! | Yay! Light!
+Fini. Doux. | Done. Soft.
+Toi brille fort! | You shine bright!
+
+[end 23]
+Belle séance, ma lumière. J'en ai fait un poème. Il ne rime pas. Il est vrai. | Lovely workout, my light. I made a poem of it. It doesn't rhyme. It's true.
+Tu brilles encore. Ça va durer toute la soirée. | You're still glowing. It'll last all evening.
+Pose-toi. Les phalènes savent que le repos fait partie du vol. | Rest now. Moths know rest is part of flying.
+Ce soir, Aldrun a un feu de plus. | Tonight, Aldrun has one more fire.
+Merci de briller. Je sais où voler, grâce à toi. | Thank you for shining. I know where to fly, thanks to you.
+
+[big 1]
+Gros! Tout brille! | Big! All shiny!
+Ouah! Lumière géante! | Whoa! Giant light!
+
+[big 23]
+Quelle séance! On aurait dit un incendie. Un beau, un doux. | What a workout! Like a wildfire. A beautiful, gentle one.
+Tu as brillé si fort que j'ai dû me cacher les yeux. | You shone so bright I had to cover my eyes.
+Une épopée, ma lumière. J'écrirai les vers demain. Ce soir, je contemple. | An epic, my light. I'll write the verses tomorrow. Tonight, I'll just gaze.
+
+[back 1]
+Lumière! Revenue! | Light! Back!
+Oh! Toi! Joie! | Oh! You! Joy!
+
+[back 23]
+Ma lumière est revenue. La nuit était longue sans toi. | My light is back. The night was long without you.
+Je t'ai cherché dans toutes les fenêtres. Te revoilà. | I looked for you in every window. Here you are.
+Une flamme qui revient brille plus fort qu'avant. Je l'ai lu quelque part. | A returning flame shines brighter than before. I read that somewhere.
+
+[night 1]
+Nuit! Moi aime! | Night! Me love!
+Lune! Toi! | Moon! You!
+
+[night 23]
+La nuit est mon royaume. Et tu es la seule lumière dedans. | Night is my kingdom. And you're the only light in it.
+Tout dort, sauf toi et moi. C'est très romantique. Sportivement. | Everything's asleep but you and me. Very romantic. Athletically.
+La lune nous regarde. Faisons-lui un beau spectacle. | The moon is watching. Let's give her a good show.
+
+[morn 1]
+Matin! Soleil! Trop fort! | Morning! Sun! Too bright!
+Bâille… joli. | Yawn… pretty.
+
+[morn 23]
+L'aube. Une lumière qui n'est pas toi. Elle est moins belle. | Dawn. A light that isn't you. It's less pretty.
+Le soleil se lève, et toi aussi. Vous êtes deux à briller. | The sun rises, and so do you. Two of you shining.
+Tôt le matin, la poussière danse dans les rayons. Regarde. | Early morning, dust dances in the sunbeams. Look.
+
+[cd_start 1]
+Vole! Vite! | Fly! Fast!
+Je suis! Je suis! | I'm following! Following!
+
+[cd_start 23]
+On s'envole! Enfin, toi tu cours. Moi je vole. | We take off! Well, you run. I fly.
+Laisse-toi porter par le vent. Je suis le vent, un tout petit peu. | Let the wind carry you. I'm the wind, just a tiny bit.
+Cardio! Ton cœur va battre comme mes ailes. | Cardio! Your heart will beat like my wings.
+
+[cd_step 1]
+Vite! Joli! | Fast! Pretty!
+Encore! Vole! | Again! Fly!
+
+[cd_step 23]
+Une étape, comme une étoile de plus dans la constellation. | A step, like one more star in the constellation.
+Tu files! Je te suis à peine. | You're flying! I can barely keep up.
+Beau rythme. On dirait une danse. | Lovely rhythm. Like a dance.
+
+[cd_mid 1]
+Moitié! Vole! | Half! Fly!
+
+[cd_mid 23]
+À mi-chemin. La lune aussi est à moitié, ce soir. | Halfway. The moon's half full tonight too.
+La moitié du voyage. L'autre moitié est la plus belle. | Half the journey. The other half is the loveliest.
+
+[cd_end 1]
+Fini! Ouf! Joli! | Done! Phew! Pretty!
+Brille! Bravo! | Shine! Yay!
+
+[cd_end 23]
+Tu as volé, ma lumière. Pas avec des ailes, mais quand même. | You flew, my light. Not with wings, but still.
+Ton cœur bat si fort que mes antennes le sentent. | Your heart's beating so hard my antennae feel it.
+Arrivé. Le vent se calme. Toi aussi, doucement. | Arrived. The wind is settling. You too, gently.
+Quelle belle course. Comme une comète, en plus lent. | What a lovely run. Like a comet, only slower.
+
+[st_start 1]
+Doux. Ailes ouvertes. | Soft. Wings open.
+Étire! Comme moi! | Stretch! Like me!
+
+[st_start 23]
+Étirements. Ouvre-toi comme des ailes au matin. | Stretching. Open up like wings in the morning.
+Doucement. Une aile se déplie, elle ne se force pas. | Gently. A wing unfolds, it doesn't force.
+Je me tais et je te regarde t'épanouir. | I'll be quiet and watch you unfold.
+
+[st_end 1]
+Doux! Fini! | Soft! Done!
+Tout ouvert! Joli! | All open! Pretty!
+
+[st_end 23]
+Tu t'es déplié comme une phalène au crépuscule. | You unfolded like a moth at dusk.
+Souple et léger. Presque une plume. Presque. | Supple and light. Almost a feather. Almost.
+Ton corps respire mieux. Je le vois à ta lumière. | Your body breathes better. I can see it in your light.
+
+[med_pre 1]
+Chut… lumière douce. | Shh… soft light.
+Je me pose. | I'll land.
+
+[med_pre 23]
+Je me pose sans un bruit. Même mes ailes vont se taire. | I'll land without a sound. Even my wings will be quiet.
+Ferme les yeux. Je garde ta lumière allumée. | Close your eyes. I'll keep your light on.
+
+[med_end 1]
+Doux… joli calme. | Soft… pretty calm.
+Je dormais. Joli. | I was sleeping. Pretty.
+
+[med_end 23]
+Tes pensées volaient comme des phalènes. Elles se sont posées. | Your thoughts were fluttering like moths. They've landed.
+Ta lumière est plus douce, maintenant. Plus belle aussi. | Your light is softer now. Lovelier too.
+Le silence était si beau que je n'ai pas osé battre des ailes. | The silence was so beautiful I didn't dare flap my wings.
