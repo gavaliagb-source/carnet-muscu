@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.205.0">
+<meta name="rl-page" content="12.206.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11050,7 +11050,7 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-17', fr: ['Séance : exercices faits un côté à la fois (split squat bulgare, fentes, curl un bras…). La série se coche en deux, G puis D, avec un court repos « Change de côté » entre les deux (30 s au départ) ; le repos normal part quand les deux côtés sont faits.', 'Réglable dans le menu ⋯ de l’exercice (« Un côté à la fois » : oui ou non, et le repos entre les côtés), gardé pour la prochaine fois.'], en: ['Workout: exercises done one side at a time (Bulgarian split squat, lunges, one-arm curl…). The set is checked in two taps, L then R, with a short “Switch sides” rest in between (30 s to start); the normal rest starts once both sides are done.', 'Adjustable in the exercise’s ⋯ menu (“One side at a time”: yes or no, and the rest between sides), kept for next time.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-17', fr: ['Séance : exercices faits un côté à la fois (split squat bulgare, fentes, curl un bras…). La série se coche en deux, G puis D, avec un court repos « Change de côté » entre les deux (30 s au départ) ; le repos normal part quand les deux côtés sont faits.', 'Réglable dans le menu ⋯ de l’exercice (« Un côté à la fois » : oui ou non, et le repos entre les côtés), gardé pour la prochaine fois.', 'Mises à jour pendant une séance : la nouvelle version s’installe en arrière-plan et se fait seule pendant ton prochain repos (jamais pendant que tu tapes). Ta séance, le minuteur de repos et le chrono de série continuent.'], en: ['Workout: exercises done one side at a time (Bulgarian split squat, lunges, one-arm curl…). The set is checked in two taps, L then R, with a short “Switch sides” rest in between (30 s to start); the normal rest starts once both sides are done.', 'Adjustable in the exercise’s ⋯ menu (“One side at a time”: yes or no, and the rest between sides), kept for next time.', 'Updates during a workout: the new version installs in the background and applies on its own during your next rest (never while you type). Your workout, rest timer and set stopwatch carry on.']},
   {v: '12.204.0', display: 'v12.204-beta', d: '2026-12-17', fr: ['Analyser ma technique : toute la vidéo est maintenant analysée, et les répétitions sont comptées sur toute la série (avant : seulement 12 secondes au milieu).', 'Comptage des répétitions plus juste : une installation au début, une pause ou un petit à-coup ne fausse plus le compte.', 'Le coach reçoit 20 images bien choisies au lieu de 36 : la réponse arrive plus vite.', 'Barre de progression en deux étapes, avec le temps restant estimé.', 'Mollets, leg curl, leg extension : plus de remarque sur le buste, sauf danger.'], en: ['Check my form: the whole video is now analyzed, and reps are counted over the whole set (before: only 12 seconds in the middle).', 'More accurate rep count: getting set, a pause or a small jerk no longer throws it off.', 'The coach gets 20 well-chosen images instead of 36: the answer comes faster.', 'Two-step progress bar with the estimated time left.', 'Calf raises, leg curls, leg extensions: no more torso remarks, unless there’s a danger.']},
   {v: '12.203.0', display: 'v12.203-beta', d: '2026-12-17', fr: ['Défis entre amis : fais ton gage devant la caméra. L’appli compte tes répétitions à voix haute (1, 2, 3…) et valide le gage toute seule : pompes, squats, fentes, burpees et gainage.', 'Une répétition à moitié ne compte pas : l’appli te dit quoi corriger. Si tu arrêtes avant la fin, ton compte est gardé.', 'Tout se passe dans ton téléphone : aucune image n’est gardée ni envoyée.'], en: ['Friend challenges: do your forfeit on camera. The app counts your reps out loud (1, 2, 3…) and completes the forfeit by itself: push-ups, squats, lunges, burpees and plank.', 'Half reps don’t count: the app tells you what to fix. If you stop early, your count is saved.', 'Everything happens on your phone: no image is kept or sent.']},
   {v: '12.202.0', display: 'v12.202-beta', d: '2026-12-17', fr: ['Analyser ma technique : trois points bougent pendant que le coach regarde ta vidéo.', 'L’exemple du champ « Ce que tu cherches » parle maintenant de ton exercice (mollets, squat, rowing…).'], en: ['Check my form: three dots move while the coach watches your video.', 'The example in “What you’re after” now matches your exercise (calves, squat, row…).']},
@@ -14720,12 +14720,13 @@ async function apkCheck(force) {
 async function checkUpdate(manual) {
   try {
     if (!navigator.onLine) { if (manual) toast(T('Pas de connexion.', 'No connection.')); return; }
-    const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
+    UPD.lc = Date.now(); const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
     const {v, display} = await r.json();
     if (v && verCmp(v, APP_VERSION) > 0) {
       const k = 'cm-upd-' + v, opening = Date.now() - UPD.t0 < 15000 && !S.active && !modals.length && !document.getElementById('chesto') && !sessionStorage.getItem(k);
       UPD.web = {v, display: display || v}; if (manual) delete UPD.hid.w;
       if (opening) { sessionStorage.setItem(k, '1'); updApply(() => notice(T(`Mise à jour ${display || v}…`, `Updating to ${display || v}…`))); return; }
+      if (S.active && !UPD.ready && UPD.rv !== v) updWoPrep(); /* 12.206.0 : séance en cours = préparée tout de suite, appliquée au prochain repos */
     } else UPD.web = null;
     await apkCheck(manual); if (manual) delete UPD.hid.a;
     updDraw(); if (manual && !UPD.web && !UPD.apk) toast(T(`Tu as la dernière version (${APP_DISPLAY_VERSION}).`, `You have the latest version (${APP_DISPLAY_VERSION}).`));
@@ -14735,9 +14736,35 @@ function updDraw() {
   let b = document.getElementById('updbar'); const w = UPD.web && !UPD.hid.w, a = !w && UPD.apk && !UPD.hid.a;
   if (!w && !a) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'updbar'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
-  b.innerHTML = w ? `${ic('refresh', 16)}<span><b>${T('Nouvelle version', 'New version')}</b><small>${esc(UPD.web.display)}</small></span><button class="btn sm primary" data-act="upd-go" ${UPD.busy ? 'disabled' : ''}>${UPD.busy ? T('Mise à jour…', 'Updating…') : T('Mettre à jour', 'Update')}</button><button class="btn sm ghost" data-act="upd-x" data-k="w" aria-label="${T('Plus tard', 'Later')}">${ic('x', 15)}</button>`
+  b.innerHTML = w ? `${ic('refresh', 16)}<span><b>${T('Nouvelle version', 'New version')}</b><small>${esc(UPD.web.display)}${UPD.ready ? ' · ' + T('se fera à ton prochain repos', 'applies at your next rest') : ''}</small></span><button class="btn sm primary" data-act="upd-go" ${UPD.busy ? 'disabled' : ''}>${UPD.busy ? T('Mise à jour…', 'Updating…') : UPD.ready ? T('Maintenant', 'Now') : T('Mettre à jour', 'Update')}</button><button class="btn sm ghost" data-act="upd-x" data-k="w" aria-label="${T('Plus tard', 'Later')}">${ic('x', 15)}</button>`
     : `${ic('download', 16)}<span><b>${T('Appli Android', 'Android app')}</b><small>${T('Nouvelle version à installer', 'New version to install')}</small></span><button class="btn sm primary" data-act="upd-apk">${T('Télécharger', 'Download')}</button><button class="btn sm ghost" data-act="upd-x" data-k="a" aria-label="${T('Plus tard', 'Later')}">${ic('x', 15)}</button>`;
 }
+/* 12.206.0 (choix du propriétaire) : pendant une séance, la mise à jour se fait seule au bon moment.
+   1) dès qu'une version est publiée, elle est téléchargée et installée en arrière-plan (rlInstall) sans toucher à l'écran ;
+   2) la page se recharge seulement pendant un repos (plus de 4 s au minuteur), sans champ en cours de saisie ni fenêtre ouverte,
+      et jamais pendant un cardio en direct, un minuteur d'intervalles ou des étirements. Séance, repos et chrono de série sont déjà gardés (restSave, runSave). */
+async function updWoPrep() {
+  if (UPD.busy || !UPD.web) return; const v = UPD.web.v; UPD.rv = v; UPD.busy = true; updDraw();
+  try { if ('serviceWorker' in navigator) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } } catch (e) {}
+  try { await window.rlInstall(v); UPD.ready = v; } catch (e) { UPD.rv = null; } /* échec : on réessaiera à la prochaine vérification */
+  UPD.busy = false; updDraw();
+}
+function updWoSafe() {
+  const A = S.active; if (!A || A.cl || (tmp && !tmp.done) || (stp && !stp.done)) return false;
+  if (!(timerEnd - Date.now() > 4000)) return false;
+  const el = document.activeElement; if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return false;
+  return !modals.length && !document.querySelector('.modal.show') && !document.getElementById('chesto') && !document.getElementById('ob') && !document.getElementById('tour');
+}
+function updWoGo() {
+  try { saveLocalNow(); runSave(); if (timerEnd > Date.now()) restSave(); sessionStorage.setItem('rl-updwo', (UPD.web && UPD.web.display) || ''); } catch (e) {}
+  location.reload();
+}
+setInterval(() => {
+  if (!S.active || document.visibilityState !== 'visible') return;
+  if (UPD.ready && UPD.web && UPD.ready === UPD.web.v && updWoSafe()) { updWoGo(); return; }
+  if (Date.now() - (UPD.lc || 0) > 2 * 60e3) checkUpdate(); /* séance en cours : version vérifiée toutes les 2 min (petit fichier de GitHub, pas Firebase) */
+}, 3000);
+setTimeout(() => { try { const d = sessionStorage.getItem('rl-updwo'); if (d === null) return; sessionStorage.removeItem('rl-updwo'); toast(T(`Mise à jour ${d} faite : ta séance continue`, `Updated to ${d}: your workout continues`)); } catch (e) {} }, 1200);
 setTimeout(checkUpdate, 2500); setInterval(() => { if (document.visibilityState === 'visible') checkUpdate(); }, 20 * 60e3);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkUpdate, 800); });
 /* ===== Passage obligatoire au nouveau système d'amis ===== */
@@ -18291,7 +18318,7 @@ break; }
       if (lv1 > lv0) setTimeout(() => { confetti(60); toast(T(`Nouveau lien : ${BOND[lv1][1][0]}`, `New bond: ${BOND[lv1][1][1]}`)); }, 1200);
       if ((compSt().eggs || 0) > e0) setTimeout(() => notice(T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')), 2400);
       break; }
-    case 'upd-go': updApply(); break;
+    case 'upd-go': if (UPD.ready) updWoGo(); else updApply(); break;
     case 'upd-x': UPD.hid[b.dataset.k] = 1; updDraw(); break;
     case 'upd-apk': { toast(T('Le téléchargement s’ouvre. Touche ensuite le fichier pour installer : tes données restent.', 'The download opens. Then tap the file to install: your data stays.')); const a = document.createElement('a'); a.href = APK_URL; a.target = '_blank'; a.rel = 'noopener'; a.dataset.ext = '1'; document.body.appendChild(a); a.click(); a.remove(); UPD.hid.a = 1; updDraw(); break; }
     case 'upd-check': checkUpdate(true); break;
