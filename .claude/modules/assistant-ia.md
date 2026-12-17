@@ -165,3 +165,6 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 ## Bilan complet (12.179.0)
 - Sujet `analyse` de `COACH_TOPICS` (`big: 1`) : demande en 3 sections chiffrées, jusqu'à 700 mots ; `coachAsk(q, p, {big})` → `m.big` → `gemAsk(..., {best: 1, pro: 1})`.
 - `gemModels` (clé perso) : 2 Flash-Lite, 1 Flash, 1 Pro (`pv: 1`) ; `gemBest(L, {pro})` met Pro d'abord. L'IA partagée n'a pas de Pro (`GEM_SH_MODELS`).
+
+## Vitesse du Coach (12.180.0)
+- Questions courantes et `coachWhy` : ordre normal (Flash-Lite d'abord, rapide). Messages `big` (Bilan complet, Améliorer mon programme) : `best: 1` = Flash. Pro n'est plus demandé (plus d'une minute) ; il reste en dernier secours dans la liste de la clé perso.
