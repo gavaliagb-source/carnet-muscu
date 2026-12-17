@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.199.0">
+<meta name="rl-page" content="12.200.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -244,7 +244,7 @@ details.slab>summary{list-style:none;cursor:pointer;display:flex;align-items:cen
 .sw2{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:6px;vertical-align:-3px;border:1px solid #fff4}
 .sug{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--card2);border:1px dashed var(--accent);font-size:13px;display:flex;gap:8px;align-items:center;justify-content:space-between}
 .setctl{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:10px}
-.setctl .addset{flex:1 1 100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card2);border-color:var(--line);font-weight:700}
+.setctl .addset{flex:1 1 0;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card2);border-color:var(--line);font-weight:700}
 .swrap{position:relative;margin-top:8px;border-radius:10px;overflow:hidden}
 .swrap>.setrow{margin-top:0;position:relative;transition:transform .2s ease}
 .swdel{position:absolute;top:0;bottom:0;right:0;width:0;overflow:hidden;padding:0;border:0;border-radius:10px;background:var(--danger);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:flex-end;white-space:nowrap;transition:width .2s ease}
@@ -3914,7 +3914,8 @@ function setToRemove(sets, warm) {
 /* 12.15.8 : façon Hevy, un seul bouton « Ajouter une série » ; on retire une série en la glissant vers la gauche,
    on change son type (échauffement, échec, dropset) en touchant son numéro ; l'échauffement auto est dans le menu ⋯. */
 function setCtl(e, ei) {
-  return `<div class="setctl"><button class="btn block addset" data-act="add-set" data-e="${ei}">${ic('plus', 16)} ${T('Ajouter une série', 'Add set')}</button></div>`;
+  /* 12.200.0 : « + Échauffement » à côté de « + Série » (l'échauffement auto était caché dans le menu ⋯) */
+  return `<div class="setctl"><button class="btn addset" data-act="add-set" data-e="${ei}">${ic('plus', 16)} ${T('Série', 'Set')}</button><button class="btn addset addwu" data-act="warm-auto" data-e="${ei}">${ic('flame', 16)} ${T('Échauffement', 'Warm-up')}</button></div>`;
 }
 /* Échauffement qui suit la charge de travail : série de référence = 1re série de travail non cochée avec une charge (sinon la 1re avec une charge). */
 function warmRef(e) {
@@ -3922,9 +3923,11 @@ function warmRef(e) {
   return work.find(s => !s.done) || work[0] || null;
 }
 /* Garde le même pourcentage de la charge de travail pour chaque échauffement non coché, arrondi au palier, toujours sous la charge de travail. */
+/* 12.200.0 : palier des échauffements : 5 lb ou 2,5 kg au moins (des disques simples à charger) */
+function wuInc() { const k = typeof U === 'function' && U() === 'kg'; return Math.max(typeof incr === 'function' ? +incr() || 0 : 0, k ? 2.5 : 5); }
 function warmRescale(e, from, to) {
   if (!(from > 0) || !(to > 0) || Math.abs(from - to) < 1e-9) return 0;
-  const inc = incr(), rnd = x => Math.max(inc, Math.round(x / inc) * inc);
+  const inc = wuInc(), rnd = x => Math.max(inc, Math.round(x / inc) * inc);
   let n = 0;
   for (const s of e.sets) {
     if (s.t !== 'W' || s.done || !(+s.w > 0)) continue;
@@ -3940,8 +3943,8 @@ let warmCtx = null;
 function openWarmAuto(ei) {
   const e = S.active.exercises[ei];
   const ws = e.sets.find(s => s.t !== 'W' && +s.w > 0);
-  if (!ws) { toast("Entre d'abord ta charge de travail"); return; }
-  const W = +ws.w, inc = incr();
+  if (!ws) { toast(T('Entre d’abord ta charge de travail', 'Enter your working weight first')); return; }
+  const W = +ws.w, inc = wuInc(); /* 12.200.0 : échauffement arrondi au 5 lb ou 2,5 kg (plus de 27,5) */
   const rnd = x => Math.max(inc, Math.round(x / inc) * inc);
   const plans = WARM.map(([n, steps]) => {
     const arr = [];
@@ -11022,7 +11025,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-17', fr: ['Journal alimentaire : le plan de repas devient une option (Personnaliser le journal), activée au départ. Coupée : plus de « Prévoir », et un aliment noté d’avance compte quand le jour arrive, comme avant. Tes aliments prévus restent gardés et reviennent si tu la réactives.'], en: ['Food diary: the meal plan is now an option (Customize the diary), on by default. Off: no more “Plan”, and food logged ahead counts when the day comes, as before. Your planned foods are kept and come back if you turn it on again.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-17', fr: ['Séance : bouton « Échauffement » à côté de « Série » sous chaque exercice (avant, l’échauffement auto était caché dans le menu ⋯).', 'Échauffement auto : charges arrondies au 5 lb (2,5 kg), faciles à charger : 30, 40, 45 au lieu de 27,5, 37,5, 47,5. Pareil quand tu changes ta charge de travail.'], en: ['Workout: a “Warm-up” button next to “Set” under each exercise (the auto warm-up used to be hidden in the ⋯ menu).', 'Auto warm-up: weights rounded to 5 lb (2.5 kg), easy to load: 30, 40, 45 instead of 27.5, 37.5, 47.5. Same when you change your working weight.']},
+  {v: '12.199.0', display: 'v12.199-beta', d: '2026-12-17', fr: ['Journal alimentaire : le plan de repas devient une option (Personnaliser le journal), activée au départ. Coupée : plus de « Prévoir », et un aliment noté d’avance compte quand le jour arrive, comme avant. Tes aliments prévus restent gardés et reviennent si tu la réactives.'], en: ['Food diary: the meal plan is now an option (Customize the diary), on by default. Off: no more “Plan”, and food logged ahead counts when the day comes, as before. Your planned foods are kept and come back if you turn it on again.']},
   {v: '12.198.0', display: 'v12.198-beta', d: '2026-12-17', fr: ['Plan de repas : tout ce qui est ajouté à un jour à venir est maintenant « prévu », peu importe comment (scan, « Comme hier », suggestions, déplacement, import). Les aliments déjà notés sur un jour à venir deviennent « prévus », à cocher quand tu les manges.'], en: ['Meal plan: everything added to an upcoming day is now “planned”, however it was added (scan, “Same as yesterday”, suggestions, move, import). Foods already logged on an upcoming day become “planned”, to check off once eaten.']},
   {v: '12.197.0', display: 'v12.197-beta', d: '2026-12-17', fr: ['Donjon : écrans de choix plus clairs. Touche une porte, une Rune ou le lit et l’enclume du Feu de camp : elle s’allume, son effet s’affiche dessous et un bouton confirme. Plus de cartes en double sous l’image, plus besoin de défiler', 'Donjon : l’image de l’Autel des Runes n’est plus écrasée, les Runes sont posées sur leurs socles et les longs noms ne sont plus coupés', 'Donjon : la face choisie montre son effet et tes dés sont déjà là : touche la face à remplacer. Cases de dés à la bonne taille sur un téléphone pliant', 'Donjon : sur la route Élite, plus de « ↑10 % » sur chaque ennemi (« Route Élite » est montrée en haut) ; noms d’ennemis sur deux lignes au lieu d’être coupés, Poison et force en haut de l’image'], en: ['Dungeon: clearer choice screens. Tap a door, a Rune, or the Campfire bed or anvil: it lights up, its effect shows below and a button confirms. No more duplicate cards under the picture, no more scrolling', 'Dungeon: the Rune Altar picture is no longer squashed, the Runes sit on their pedestals and long names are no longer cut', 'Dungeon: the chosen face shows its effect and your dice are already there: tap the face to replace. Dice tiles at the right size on a foldable phone', 'Dungeon: on the Elite path, no more “↑10%” on every enemy (“Elite path” shows at the top); enemy names on two lines instead of being cut, Poison and strength at the top of the picture']},
   {v: '12.196.0', display: 'v12.196-beta', d: '2026-12-17', fr: ['Donjon : les 11 Runes légendaires ont leur image. Les Runes proposées sont posées sur un autel, le Feu de camp a sa scène (le lit pour te reposer, l’enclume pour affûter) et la défaite a son propre décor.'], en: ['Dungeon: the 11 Legendary Runes have their pictures. Offered Runes now sit on an altar, the Campfire has its own scene (the bed to rest, the anvil to sharpen) and defeat has its own backdrop.']},
@@ -18878,6 +18882,7 @@ break; }
     }
     case 'warm-auto': openWarmAuto(ei); break;
     case 'warm-auto-m': closeModal(); openWarmAuto(ei); break;
+    case 'warm-auto': openWarmAuto(ei); break;
     case 'warm-apply': {
       const {ei: wi, plans} = warmCtx; const arr = plans[+b.dataset.k][1]; const e = A.exercises[wi];
       e.sets = e.sets.filter(s => !(s.t === 'W' && !s.done));

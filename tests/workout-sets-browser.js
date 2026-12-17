@@ -51,6 +51,11 @@ async function main() {
     await page.locator('#app [data-act="ex-menu"][data-e="0"]').click();
     assert.equal(await page.locator('.modal [data-act="warm-auto-m"]').count(), 1, 'échauffement auto dans le menu ⋯');
     await page.evaluate(() => closeAll());
+    /* 12.200.0 : « + Échauffement » à côté de « + Série », charges arrondies au 5 lb */
+    await page.evaluate(() => { S.active.exercises[0].sets = [{w: 55, r: '', done: false}]; save(); render(); });
+    await page.locator('#app .setctl [data-act="warm-auto"]').click();
+    assert.match(await page.locator('#warmsheet').textContent(), /30.*40.*45/s, 'échauffement complet : 30, 40, 45 lb');
+    await page.evaluate(() => closeAll());
     await page.evaluate(() => { S.active.exercises[0].sets = [{w: 90, r: '', done: false}]; save(); render(); });
     await page.locator('#app [data-act="sw-del"][data-e="0"][data-s="0"]').evaluate(el => el.click());
     assert.equal((await weights()).length, 1, 'au moins une série');
@@ -84,7 +89,8 @@ async function main() {
 
     /* Même écran en kg et en anglais. */
     await page.evaluate(() => { S.settings.lang = 'en'; convertWeightUnit('kg'); closeAll(); render(); });
-    assert.equal((await page.locator('#app .setctl .addset').textContent()).trim(), 'Add set');
+    assert.equal((await page.locator('#app .setctl .addset').first().textContent()).trim(), 'Set');
+    assert.equal((await page.locator('#app .setctl .addwu').textContent()).trim(), 'Warm-up');
     assert.equal(await page.locator('#app .swdel').first().textContent(), 'Delete');
     await page.locator('#app [data-act="ex-menu"][data-e="0"]').click();
     await page.locator('.modal [data-act="conv"]').click();

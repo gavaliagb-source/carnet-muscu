@@ -14,7 +14,7 @@ function block(prefix) {
   return lines.slice(start, lines.indexOf('}', start + 1) + 1).join('\n');
 }
 function load(globals = {}) {
-  const code = ['function warmRef(', 'function warmRescale(', 'function setToRemove(', 'const convRound', 'const convTo'].map(block).join('\n');
+  const code = ['function wuInc(', 'function warmRef(', 'function warmRescale(', 'function setToRemove(', 'const convRound', 'const convTo'].map(block).join('\n');
   return vm.runInNewContext(code + '\n({warmRef, warmRescale, setToRemove, convTo})', {
     KG: 2.20462, incr: () => 5, setLiveWeight: (s, w) => { s.w = w; delete s.weightEntry; }, ...globals
   });
