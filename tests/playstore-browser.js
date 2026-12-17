@@ -154,5 +154,10 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     FD().log[tm] = [fdEntry(f, 3, f.srv[0], 0)]; fdCatch(); const a = [fdDay(tm).length, fdPlan(tm).length];
     fdCtx = {d: tm, m: 1}; fdPush([fdEntry(f, 1, f.srv[0], 1)]); fdCopy(tm, -1); const b = [fdDay(tm).length, fdPlan(tm).length]; FD().plan = {}; delete FD().log[tm]; save(); closeAll(); return [a, b]; }), [[0, 1], [0, 2]], 'jour à venir : tout chemin donne « prévu » (12.198.0)');
 
+  /* 12.199.0 : le plan de repas se coupe dans les options du journal */
+  assert.deepEqual(await page.evaluate(() => { const tm = fdShift(fdToday(), 1), f = {id: 'm:pt', man: 1, n: 'Oeufs', per: {k: 70, p: 6, c: 0, f: 5}, srv: [{l: '1 oeuf', g: 50}]};
+    const on = [fdO('plan'), /<<<PREVU/.test(coachSys())]; S.settings.fdOpt = {...(S.settings.fdOpt || {}), plan: 0}; fdAdd(tm, 1); const pl = !!fdCtx.pl; closeAll(); fdCtx = {d: tm, m: 1}; fdPush([fdEntry(f, 1, f.srv[0], 1)]);
+    const r = [on, pl, fdDay(tm).length, fdPlan(tm).length, /<<<PREVU/.test(coachSys()), FD_OPT_TXT()[0][0]]; delete S.settings.fdOpt.plan; delete FD().log[tm]; FD().plan = {}; save(); return r; }), [[true, true], false, 1, 0, false, 'plan'], 'option Plan de repas');
+
   assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée, réponse coupée, IA rapide, programme planifié, cycle complet et épaules séparées, avant / après, plan de repas');
 })().catch(e => { console.error(e); process.exit(1); });

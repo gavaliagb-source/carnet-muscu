@@ -93,7 +93,9 @@ const FD = () => { const f = S.food = S.food && typeof S.food === 'object' ? S.f
 const fdDay = d => FD().log[d] || [];
 /* 12.193.0 : plan de repas : aliments « prévus » (S.food.plan[jour]), jamais comptés tant qu'ils ne sont pas cochés */
 const fdNbPl = n => `${n} ${T(n > 1 ? 'aliments prévus' : 'aliment prévu', n > 1 ? 'planned foods' : 'planned food')}`;
-const fdPlan = d => ((FD().plan || {})[d]) || [];
+/* 12.199.0 : le plan de repas est une option du journal (fdO('plan'), activée par défaut) ; coupée, les prévus restent gardés mais cachés */
+const fdPlOn = () => fdO('plan');
+const fdPlan = d => fdPlOn() ? ((FD().plan || {})[d]) || [] : [];
 function fdPlanSet(d, L) { const P = FD().plan = FD().plan || {}; if (L.length) P[d] = L; else delete P[d]; }
 function fdPlEat(d, ids) {
   const P = fdPlan(d), E = P.filter(e => ids.includes(e.id)); if (!E.length) return 0;
@@ -229,7 +231,7 @@ function fdDefQ(f) {
   return {ui: 0, q: u[0].g === 1 ? 100 : 1, units: u};
 }
 function fdAdd(d, m, rec, pl) {
-  fdCtx = {d: d || fdToday(), m: m == null || m === '' ? fdMealNow() : +m, ...(rec ? {rec} : {})}; if (!rec && (pl || fdCtx.d > fdToday())) fdCtx.pl = 1; /* 12.193.0 : un jour à venir se planifie */ fdQ = ''; fdRes = []; fdOffSt = ''; fdBk = new Map(); fdTab = 'r'; caLoad().then(() => { if (fdQ.trim()) fdDraw(); });
+  fdCtx = {d: d || fdToday(), m: m == null || m === '' ? fdMealNow() : +m, ...(rec ? {rec} : {})}; if (!rec && fdPlOn() && (pl || fdCtx.d > fdToday())) fdCtx.pl = 1; /* 12.193.0 : un jour à venir se planifie */ fdQ = ''; fdRes = []; fdOffSt = ''; fdBk = new Map(); fdTab = 'r'; caLoad().then(() => { if (fdQ.trim()) fdDraw(); });
   const title = fdCtx.pl ? T(`Prévoir : ${fdMN(fdCtx.m).toLowerCase()}`, `Plan: ${fdMN(fdCtx.m).toLowerCase()}`) : rec ? T('Ajouter un ingrédient', 'Add an ingredient') : fdCtx.m < 3 ? T(`Ajouter au ${fdMN(fdCtx.m).toLowerCase()}`, `Add to ${fdMN(fdCtx.m).toLowerCase()}`) : fdCtx.m === 3 ? T('Ajouter une collation', 'Add a snack') : T('Ajouter : ', 'Add to: ') + fdMN(fdCtx.m);
   modal(`${shHead(esc(title))}<div class="sbd">
     <div class="fjsq">${ic('search', 18)}<input id="fdq" type="search" placeholder="${T('Chercher un aliment', 'Search a food')}" autocomplete="off"><button data-act="fd-scan" aria-label="${T('Scanner un code-barres', 'Scan a barcode')}">${ic('scan', 20)}</button></div>
@@ -312,7 +314,7 @@ async function fdOnline() {
 const fdEntry = (f, q, u, m) => ({id: 'f' + uid(), m, n: f.n, ...(f.b ? {b: f.b} : {}), ref: f.id, per: f.per, q: r1(q), ul: u.l, ug: u.g, ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nv: f.nova} : {})});
 function fdPush(list) {
   if (fdCtx.rec) { const r = fdRecs().find(x => x.id === fdCtx.rec); if (r) list.forEach(({id, m, ...x}) => r.it.push(x)); return; }
-  const d = fdCtx.d || fdToday(); if (fdCtx.pl || d > fdToday()) { fdCtx.pl = 1; fdPlanSet(d, [...fdPlan(d), ...list]); return; } /* 12.198.0 : tout ajout à un jour à venir est prévu, quel que soit le chemin (scan, suggestions, recette…) */
+  const d = fdCtx.d || fdToday(); if (fdPlOn() && (fdCtx.pl || d > fdToday())) { fdCtx.pl = 1; fdPlanSet(d, [...fdPlan(d), ...list]); return; } /* 12.198.0 : tout ajout à un jour à venir est prévu, quel que soit le chemin (scan, suggestions, recette…) */
   const L = FD().log[d] = FD().log[d] || []; list.forEach(e => L.push(e)); fdSync(d);
 }
 function fdDone(msg) { const rec = fdCtx.rec; if (msg && fdCtx.pl) msg = T('Ajouté au plan : coche-le quand tu l’auras mangé', 'Added to the plan: check it off once eaten'); save(); closeAll(); if (rec) fdRecOpen(rec); else render(); if (msg) toast(msg); }
@@ -697,7 +699,7 @@ function vFood() {
   const row = e => fdEntRow(e, sel);
   const note = (FD().note || {})[d] || '', w0 = dkey(weekStart(new Date(d + 'T12:00:00'))), wkHas = [0, 1, 2, 3, 4, 5, 6].some(i => fdDay(fdShift(w0, i)).length);
   return `${fdNav(d, `<button class="btn sm" data-act="fd-dmenu" data-d="${d}" aria-label="${T('Options de la journée', 'Day options')}">${ic('more', 18)}</button>`)}
-    ${d > fdToday() ? `<p class="small muted" style="margin:-4px 0 8px;text-align:center">${T('Jour à venir : ce que tu ajoutes est prévu. Coche-le quand tu l’auras mangé.', 'Upcoming day: what you add is planned. Check it off once eaten.')}</p>` : ''}
+    ${d > fdToday() ? `<p class="small muted" style="margin:-4px 0 8px;text-align:center">${fdPlOn() ? T('Jour à venir : ce que tu ajoutes est prévu. Coche-le quand tu l’auras mangé.', 'Upcoming day: what you add is planned. Check it off once eaten.') : T('Journée planifiée d’avance : elle comptera quand elle arrivera.', 'Day planned ahead: it will count when it comes.')}</p>` : ''}
     ${fdUndo && fdUndo.d === d ? `<div class="fjundo" data-noswipe="1" style="--ut:${fdUndoArm()}ms"><span>${fdUndo.t || T('Aliments retirés', 'Foods removed')}</span><button class="btn sm" data-act="fd-undo">${T('Annuler', 'Undo')}</button><i class="fjut"></i></div>` : ''}
     ${sel ? fdSelBar(c) : ''}
     ${fdDash(d, t, n)}
@@ -746,7 +748,7 @@ function vFoodMeal() {
     <div class="chips fjtabs" data-noswipe="1">${FDM().map((x, i) => `<button class="chip${i === m ? ' on' : ''}" data-act="fd-mtab" data-m="${i}">${esc(T(...x))}</button>`).join('')}<button class="chip" data-act="fd-open" data-d="${d}">${T('Tous les repas', 'All meals')}</button></div>
     <div class="card fjmeal">${L.length ? L.map(e => fdEntRow(e, sel)).join('') : `<p class="small muted" style="margin:4px 0">${T('Rien de noté pour ce repas.', 'Nothing logged for this meal.')}</p>`}${sel ? '' : fdPlBlock(d, m)}
       <div class="row between" style="margin-top:8px"><b>${T('Total', 'Total')}</b><b style="font-size:20px;color:${mg && t.k > mg * 1.1 ? '#f97316' : '#22c55e'}">${Math.round(t.k)}${mg ? ' / ' + mg : ''} <small style="font-size:13px">kcal</small></b></div>
-      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm primary" style="flex:1" data-act="fd-add" data-d="${d}" data-m="${m}">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button>${d > fdToday() ? '' : `<button class="btn sm" data-act="fd-add" data-d="${d}" data-m="${m}" data-pl="1">${ic('calendar', 15)} ${T('Prévoir', 'Plan')}</button>`}${y.length ? `<button class="btn sm" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 15)} ${T('Comme hier', 'Same as yesterday')}</button>` : ''}</div></div>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm primary" style="flex:1" data-act="fd-add" data-d="${d}" data-m="${m}">${ic('plus', 15)} ${T('Ajouter', 'Add')}</button>${d > fdToday() || !fdPlOn() ? '' : `<button class="btn sm" data-act="fd-add" data-d="${d}" data-m="${m}" data-pl="1">${ic('calendar', 15)} ${T('Prévoir', 'Plan')}</button>`}${y.length ? `<button class="btn sm" data-act="fd-copy" data-d="${d}" data-m="${m}">${ic('copy', 15)} ${T('Comme hier', 'Same as yesterday')}</button>` : ''}</div></div>
     <div class="card"><b>${T(`Macros du ${fdMN(m).toLowerCase()}`, `${fdMN(m)} macros`)}</b>${fdPieBlock(t)}</div>
     <div class="card"><div class="row between"><b>${T('Nutriments', 'Nutrients')}</b>${L.length ? `<button class="btn sm" data-act="fd-nut" data-d="${d}" data-m="${m}">${T('Détails', 'Details')}</button>` : ''}</div>${fdNutRows(t, n, L.length)}</div>
     <div class="card"><div class="row between"><b>${T('Photos', 'Photos')}</b><label class="btn sm">${ic('camera', 14)} ${T('Ajouter une photo', 'Add a photo')}<input type="file" accept="image/*" data-fdphoto="1" data-d="${d}" data-m="${m}" hidden></label></div>
@@ -788,7 +790,7 @@ function fdTrend(np) {
 }
 function vFoodHist() {
   const c = stack[stack.length - 1], n = fdTarget(), t0 = fdToday(), lim = c.more || 60;
-  const all = Object.keys(FD().log).filter(d => fdDay(d).length).sort().reverse(), fut = [...new Set([...all.filter(d => d > t0), ...Object.keys(FD().plan || {}).filter(d => d > t0 && fdPlan(d).length)])].sort(), past = all.filter(d => d <= t0); /* 12.193.0 : jours à venir avec un plan */
+  const all = Object.keys(FD().log).filter(d => fdDay(d).length).sort().reverse(), fut = [...new Set([...all.filter(d => d > t0), ...(fdPlOn() ? Object.keys(FD().plan || {}) : []).filter(d => d > t0 && fdPlan(d).length)])].sort(), past = all.filter(d => d <= t0); /* 12.193.0 : jours à venir avec un plan */
   const wk = fdDays(7).filter(d => fdDay(d).length), avg = wk.length ? wk.reduce((a, d) => a + fdSum(fdDay(d)).k, 0) / wk.length : 0;
   const row = d => { const t = fdSum(d > t0 ? [...fdDay(d), ...fdPlan(d)] : fdDay(d)), lbl = new Date(d + 'T12:00:00').toLocaleDateString(LOC(), {weekday: 'short', day: 'numeric', month: 'short'});
     return `<button class="card fjhrow" data-act="fd-open" data-d="${d}"><span class="fjn"><b>${esc(lbl)}</b><span class="small muted">${d > t0 && fdPlan(d).length ? fdNbPl(fdDay(d).length + fdPlan(d).length) : fdNb(fdDay(d).length, 'aliment', 'food')}${fdWml(d) ? ` · ${fdL(fdWml(d))} ${T('d’eau', 'water')}` : ''}</span></span><span class="fjhk"><b>${Math.round(t.k).toLocaleString(LOC())}</b> kcal${n ? `<span class="fjbar" style="--c:${t.k > n.kcal * 1.1 ? '#f97316' : '#22c55e'}"><i style="width:${Math.min(100, t.k / n.kcal * 100)}%"></i></span>` : ''}</span>${ic('chevr', 16)}</button>`; };
@@ -812,7 +814,7 @@ function foodDayCard() {
 }
 function fdCopy(d, m) {
   const src = fdDay(fdShift(d, -1)).filter(e => m < 0 || e.m === m); if (!src.length) return;
-  const es = src.map(e => ({...e, id: 'f' + uid()})); if (d > fdToday()) fdPlanSet(d, [...fdPlan(d), ...es]); else { const L = FD().log[d] = FD().log[d] || []; es.forEach(e => L.push(e)); fdSync(d); } save(); closeAll(); render();
+  const es = src.map(e => ({...e, id: 'f' + uid()})); if (fdPlOn() && d > fdToday()) fdPlanSet(d, [...fdPlan(d), ...es]); else { const L = FD().log[d] = FD().log[d] || []; es.forEach(e => L.push(e)); fdSync(d); } save(); closeAll(); render();
   toast(T(`${src.length} aliment${src.length > 1 ? 's' : ''} recopié${src.length > 1 ? 's' : ''}`, `${src.length} food${src.length > 1 ? 's' : ''} copied`));
 }
 /* ---------- 12.111.0 : écran du jour façon MyNetDiary, copier, sélection, repas enregistrés, ajout rapide, eau ---------- */
@@ -822,7 +824,7 @@ const fdLbl = (d, long) => { const t = fdToday(); if (d === t) return T('Aujourd
 /* Un jour prévu d'avance devient aujourd'hui : son total part dans S.body sans récompense (elle se gagne en notant) */
 function fdCatch() {
   /* 12.198.0 : un aliment noté sur un jour à venir (avant le plan de repas, ou depuis un autre appareil) devient « prévu » : il n'a pas pu être mangé */
-  const t0 = fdToday(); let mv = 0; Object.keys(FD().log).forEach(d => { if (d > t0 && fdDay(d).length) { fdPlanSet(d, [...fdPlan(d), ...fdDay(d)]); delete FD().log[d]; fdSync(d); mv++; } }); if (mv) setTimeout(save, 0);
+  const t0 = fdToday(); let mv = 0; if (fdPlOn()) Object.keys(FD().log).forEach(d => { if (d > t0 && fdDay(d).length) { fdPlanSet(d, [...fdPlan(d), ...fdDay(d)]); delete FD().log[d]; fdSync(d); mv++; } }); if (mv) setTimeout(save, 0);
   const d = t0, L = fdDay(d); if (!L.length) return;
   const e = S.body.find(x => x.d === d), k = Math.round(fdSum(L).k);
   if (!e || !e.n || !e.n.j || e.n.kcal !== k) { fdSync(d, true); setTimeout(save, 0); }
@@ -878,7 +880,7 @@ function fdCpDraw() {
 }
 function fdCpGo() {
   if (!fdCp || !fdCp.days.length) return; const log = FD().log;
-  fdCp.days.forEach(d => { const es = fdCp.src.map(e => ({...e, id: 'f' + uid(), m: fdCp.m < 0 ? e.m : fdCp.m})); if (d > fdToday()) { fdPlanSet(d, [...fdPlan(d), ...es]); return; } /* 12.193.0 : copié vers un jour à venir = prévu */ const L = log[d] = log[d] || []; es.forEach(e => L.push(e)); fdSync(d); });
+  fdCp.days.forEach(d => { const es = fdCp.src.map(e => ({...e, id: 'f' + uid(), m: fdCp.m < 0 ? e.m : fdCp.m})); if (fdPlOn() && d > fdToday()) { fdPlanSet(d, [...fdPlan(d), ...es]); return; } /* 12.193.0 : copié vers un jour à venir = prévu */ const L = log[d] = log[d] || []; es.forEach(e => L.push(e)); fdSync(d); });
   const n = fdCp.days.length; fdCp = null; fdSelEnd(); save(); closeAll(); render();
   toast(T(`Copié vers ${n} jour${n > 1 ? 's' : ''}`, `Copied to ${n} day${n > 1 ? 's' : ''}`));
 }
@@ -903,7 +905,7 @@ function fdMvDraw() {
 function fdMvGo() {
   const C = fdCp; if (!C || !C.mv) return; if (C.to === C.d && C.m < 0) { toast(T('Choisis un autre repas ou un autre jour', 'Pick another meal or another day')); return; }
   const src = fdDay(C.d), mv = src.filter(e => C.mv.includes(e.id)); fdUndo = {d: C.d, old: src.map(e => ({...e})), t: T('Aliments déplacés', 'Foods moved'), d2: C.to !== C.d ? C.to : null, old2: C.to !== C.d ? fdDay(C.to).map(e => ({...e})) : null, pl2: C.to !== C.d ? fdPlan(C.to).map(e => ({...e})) : null};
-  if (C.to === C.d) mv.forEach(e => { e.m = C.m; }); else { FD().log[C.d] = src.filter(e => !C.mv.includes(e.id)); const es = mv.map(e => ({...e, m: C.m < 0 ? e.m : C.m})); if (C.to > fdToday()) fdPlanSet(C.to, [...fdPlan(C.to), ...es]); else { const L = FD().log[C.to] = FD().log[C.to] || []; es.forEach(e => L.push(e)); fdSync(C.to); } }
+  if (C.to === C.d) mv.forEach(e => { e.m = C.m; }); else { FD().log[C.d] = src.filter(e => !C.mv.includes(e.id)); const es = mv.map(e => ({...e, m: C.m < 0 ? e.m : C.m})); if (fdPlOn() && C.to > fdToday()) fdPlanSet(C.to, [...fdPlan(C.to), ...es]); else { const L = FD().log[C.to] = FD().log[C.to] || []; es.forEach(e => L.push(e)); fdSync(C.to); } }
   fdSync(C.d); fdCp = null; fdSelEnd(); save(); closeAll(); render(); toast(C.to === C.d ? T(`Déplacé vers ${fdMN(C.m).toLowerCase()}`, `Moved to ${fdMN(C.m).toLowerCase()}`) : T(`Déplacé vers ${fdLbl(C.to).toLowerCase()}`, `Moved to ${fdLbl(C.to).toLowerCase()}`));
 }
 /* ---------- Repas enregistrés (un groupe d'aliments ajouté d'un toucher) ---------- */
@@ -962,8 +964,8 @@ function fdDayMenu(d) {
   modal(`${shHead(esc(fdLbl(d, true)))}<div class="sbd">
     ${fdGrp(T('Ajouter', 'Add'), [
       fdMenuBtn('fd-quick', 'zap', T('Seulement des calories', 'Just calories'), a, T('Sans chercher d’aliment', 'Without searching for a food')),
-      d > fdToday() ? '' : fdMenuBtn('fd-add', 'calendar', T('Prévoir un aliment', 'Plan a food'), a + ' data-pl="1"', T('À cocher quand tu l’auras mangé', 'To check off once eaten')),
-      d < fdToday() ? '' : fdMenuBtn('coach-q', 'bot', T('Plan de repas avec le coach', 'Meal plan with the coach'), `data-id="${d}" data-k="fdpl"`, T('Il propose, tu confirmes', 'It suggests, you confirm')),
+      d > fdToday() || !fdPlOn() ? '' : fdMenuBtn('fd-add', 'calendar', T('Prévoir un aliment', 'Plan a food'), a + ' data-pl="1"', T('À cocher quand tu l’auras mangé', 'To check off once eaten')),
+      d < fdToday() || !fdPlOn() ? '' : fdMenuBtn('coach-q', 'bot', T('Plan de repas avec le coach', 'Meal plan with the coach'), `data-id="${d}" data-k="fdpl"`, T('Il propose, tu confirmes', 'It suggests, you confirm')),
       fdMenuBtn('fd-ai', 'spark', T('Avec le coach', 'With the coach'), a, T('Photo, description ou étiquette', 'Photo, description or label')),
       y.length ? fdMenuBtn('fd-copy', 'copy', T('La journée d’hier', 'Yesterday’s day'), a + ' data-m="-1"') : '',
       fdMenuBtn('fd-imp', 'image', T('Importer d’une autre appli', 'Import from another app'), a, T('Fichier ou captures d’écran', 'File or screenshots')), fdFiUndoBtn()])}
@@ -984,7 +986,7 @@ function fdMealMenu(d, m) {
     ${fdGrp(T('Ajouter', 'Add'), [
       y.length ? fdMenuBtn('fd-copy', 'copy', T('Comme hier', 'Same as yesterday'), a, `${fdNb(y.length, 'aliment', 'food')} · ${Math.round(fdSum(y).k)} kcal`) : '',
       fdMenuBtn('fd-quick', 'zap', T('Seulement des calories', 'Just calories'), a),
-      d > fdToday() ? '' : fdMenuBtn('fd-add', 'calendar', T('Prévoir un aliment', 'Plan a food'), a + ' data-pl="1"', T('À cocher quand tu l’auras mangé', 'To check off once eaten')),
+      d > fdToday() || !fdPlOn() ? '' : fdMenuBtn('fd-add', 'calendar', T('Prévoir un aliment', 'Plan a food'), a + ' data-pl="1"', T('À cocher quand tu l’auras mangé', 'To check off once eaten')),
       `<label class="fjmi">${fdTl('camera', '#a78bfa', 18)}<span class="fjn"><b>${T('Une photo de mon assiette', 'A photo of my plate')}</b></span><input type="file" accept="image/*" data-fdphoto="1" data-d="${d}" data-m="${m}" hidden></label>`])}
     ${fdPlan(d).some(e => e.m === m) ? fdGrp(T('Prévu', 'Planned'), [fdMenuBtn('fd-plall', 'check', T('Tout cocher', 'Check off all'), a), fdMenuBtn('fd-plclr', 'trash', T('Retirer ce qui est prévu', 'Remove what’s planned'), a)]) : ''}
     ${L.length ? fdGrp(T('Ce repas', 'This meal'), [fdMenuBtn('fd-sv-meal', 'bookmark', T('Enregistrer comme repas', 'Save as meal'), a, T('Pour l’ajouter d’un seul toucher', 'To add it in one tap')), fdMenuBtn('fd-cp-meal', 'copy', T('Copier vers…', 'Copy to…'), a), fdMenuBtn('fd-mv-meal', 'move', T('Déplacer vers un autre repas', 'Move to another meal'), a),
@@ -1263,9 +1265,10 @@ function fdEdOpen(d, id) {
 }
 /* ===================== 12.113.0 : journal alimentaire, options au choix =====================
    S.settings.fdOpt = {clé: 0|1} (défauts FD_OPT) : chacun active ce qu'il veut. */
-const FD_OPT = {streak: 1, ins: 1, micro: 1, score: 1, src: 1, sug: 1, share: 1, wk: 0, nd: 0, cyc: 0, mgoal: 0, fast: 0};
+const FD_OPT = {plan: 1, streak: 1, ins: 1, micro: 1, score: 1, src: 1, sug: 1, share: 1, wk: 0, nd: 0, cyc: 0, mgoal: 0, fast: 0};
 const fdO = k => { const o = S.settings.fdOpt || {}; return k in o ? !!o[k] : !!FD_OPT[k]; };
 const FD_OPT_TXT = () => [
+  ['plan', T('Plan de repas', 'Meal plan'), T('Prévoir ce que tu vas manger, puis le cocher quand c’est mangé. Un jour à venir se planifie. Coupé : un aliment noté d’avance compte quand le jour arrive', 'Plan what you’ll eat, then check it off once eaten. Upcoming days are planned. Off: food logged ahead counts when the day comes')],
   ['streak', T('Série de jours notés', 'Logging streak'), T('Compteur de jours de suite, avec de l’Or à 7, 30 et 100 jours', 'Days-in-a-row counter, with Gold at 7, 30 and 100 days')],
   ['ins', T('Constats', 'Insights'), T('Ce que tes journées montrent (fin de semaine, protéines, repas)', 'What your days show (weekends, protein, meals)')],
   ['sug', T('Quoi manger pour finir la journée', 'What to eat to finish the day'), T('Des repas complets selon ce qui te reste, l’heure et tes goûts', 'Complete meals based on what’s left, the time and your tastes')],
