@@ -10,7 +10,7 @@ const url = process.argv[2] || 'http://localhost:8770/', shots = process.argv[3]
     await p.goto(url); await p.waitForFunction(() => typeof mdrOpen === 'function' && typeof openPicker === 'function' && LIB.length > 1000);
     await p.evaluate(uid => {
       document.querySelectorAll('body > *').forEach(x => { if (getComputedStyle(x).position === 'fixed' && x.offsetHeight > 600) x.remove(); });
-      fbSignIn = async () => ({uid}); fbMe = () => ({uid}); askConfirm = async m => { (window.asked = window.asked || []).push(m); return true; };
+      fbSignIn = async () => ({uid}); fbMe = () => ({uid}); S.settings.ugcOk = '2026-12-16'; /* 12.171.0 : règles de la communauté déjà acceptées */ askConfirm = async m => { (window.asked = window.asked || []).push(m); return true; };
       const J = v => JSON.parse(JSON.stringify(v)), doc = (c, i) => ({c, i, get: async () => { const v = await dbGet(c, i); return {id: i, exists: !!v, data: () => v}; }, set: async v => dbPut(c, i, J(v)), update: async v => dbPut(c, i, {...await dbGet(c, i), ...J(v)}), delete: async () => dbDel(c, i)});
       const q = (c, f = []) => ({where: (k, op, v) => q(c, [...f, [k, op, v]]), orderBy: () => q(c, f), limit: () => q(c, f), doc: i => doc(c, i), get: async () => ({docs: (await dbAll(c)).filter(([, x]) => f.every(([k, op, v]) => op === '==' ? x[k] === v : (x[k] || []).includes(v))).map(([id, v]) => ({id, data: () => v}))})});
       const DBX = {collection: c => q(c), batch: () => { const W = []; return {set: (r, v) => W.push(() => r.set(v)), update: (r, v) => W.push(() => r.update(v)), delete: r => W.push(() => r.delete()), commit: async () => { for (const f of W) await f(); }}; }};
