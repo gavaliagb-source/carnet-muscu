@@ -45,9 +45,9 @@ const old = now => ({
     assert.equal(first.fam.id, 'ours'); assert.ok(first.fam.lv >= 10 && first.fam.lv < 20 && first.fam.stage === 2);
 
     /* Rechargement : la migration ne rejoue pas */
-    await page.evaluate(() => saveLocal(true));
+    await page.evaluate(() => { S.comp.rz = 1; saveLocal(true); }); /* la remise à zéro des familiers (12.106.0) a son propre test ; ici elle tombait parfois avant la lecture */
     await page.reload();
-    await page.waitForFunction(() => typeof V2_READY !== 'undefined' && V2_READY && S.v2);
+    await page.waitForFunction(() => typeof V2_READY !== 'undefined' && V2_READY && S.v2); await page.waitForTimeout(1500);
     assert.deepEqual(await page.evaluate(() => [{...S.mats}, goldN(), hunter().lvl, RuneliftV2.famOf(S).xp]), [first.mats, first.gold, first.lvl, first.fam.xp]);
 
     /* Méditation et étirements : XP du héros, Or, Clé, herbes, XP du familier, plafond de 2 par jour */
