@@ -172,3 +172,7 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 ## Vitesse et compétence (12.184.0)
 - `gemThink(model, o)` : `thinkingConfig` sur toute demande Gemini (sinon Flash réfléchit jusqu'à une minute). Par défaut le minimum ; `o.think = 'low'` pour les analyses (Coach `big`, technique, fiches d'exercice). Refusé (400) → relancé sans.
 - Sujets du Coach en demandes structurées (titres, chiffres, blocs) ; sujet gardé dans `m.k` ; suites par sujet `COACH_NEXT()`.
+
+## Programme planifié (12.186.0)
+- `coachPlanP()` (dans `coachSys`) : le programme que le joueur compte faire, jour par jour (horaire `S.schedule` ou cycle `weekPlan`), avec séries de travail, durée `estMin`, séries planifiées par muscle, muscles deux jours de suite. « Améliore mon programme » analyse ce bloc ; l'historique sert aux charges et aux progrès.
+- Réponse coupée : `gemLast.fin` (finishReason) → `coachCutOf(t)` → `m.cut` → avertissement et `coach-redo`.

@@ -111,5 +111,13 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
   assert.deepEqual(tp, {think: 'low', best: 1, k: 'improve', head: true, chips: ['nx0', 'nx1']});
   assert.equal(await page.evaluate(() => COACH_TOPICS().find(t => t.k === 'stretch').web), undefined, 'étirements sans recherche web (lente)');
 
-  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée, réponse coupée, IA rapide');
+  /* 11. 12.186.0 : le coach voit le programme PLANIFIÉ (jours, exercices, séries par muscle, durée) ; réponse coupée détectée même sans routine */
+  const pl = await page.evaluate(() => { S.cycle = {on: false}; S.routines = [{id: 'pa', name: 'Push A', exercises: [{name: 'Développé couché (Barre)', sets: 3, reps: '6-8', weight: 70, rest: 180}, {name: 'Élévation latérale (Haltères)', sets: 4, reps: '12-15', weight: 17.5, rest: 75}]}, {id: 'ja', name: 'Jambes A', exercises: [{name: 'Hack squat', sets: 3, reps: '8-10', weight: 85, rest: 180}]}];
+    S.schedule = ['pa', 'ja', 'rest', 'pa', '', 'ja', 'rest']; const s = coachPlanP(), imp = COACH_TOPICS().find(x => x.k === 'improve').p();
+    return {mon: /Lundi : Push A — 2 exercices, 7 séries, environ \d+ min/.test(s), ex: /- Développé couché \(Barre\) 3×6-8 · 70 lb · repos 180 s/.test(s), wed: /Mercredi : repos/.test(s), vol: /Séries planifiées par muscle et par semaine : .*Quadriceps 6/.test(s), sys: coachSys().includes('PROGRAMME PLANIFIÉ'), imp: /analyse le bloc « PROGRAMME PLANIFIÉ »/.test(imp)}; });
+  assert.deepEqual(pl, {mon: true, ex: true, wed: true, vol: true, sys: true, imp: true});
+  assert.deepEqual(await page.evaluate(() => { const r = []; gemLast = {fin: 'MAX_TOKENS'}; r.push(coachCutOf('Bonjour.')); gemLast = {fin: 'STOP'}; r.push(coachCutOf('Bonjour, des séances Push A et Pull A qui s')); gemLast = {fin: ''}; r.push(coachCutOf('x'.repeat(130) + ' des séances Push A et Pull A qui s'), coachCutOf('y'.repeat(130) + ' Veux-tu que je les applique ?')); return r; }), [true, false, true, false]);
+  assert.equal(await page.evaluate(() => { coachS = {...coachNew(), msgs: [{r: 'u', t: 'a'}, {r: 'a', t: 'Diagnostic : des séances qui s', cut: 1}]}; setRoot('coach'); render(); return !!document.querySelector('[data-act="coach-redo"]'); }), true);
+
+  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée, réponse coupée, IA rapide, programme planifié');
 })().catch(e => { console.error(e); process.exit(1); });
