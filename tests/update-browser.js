@@ -14,7 +14,7 @@ const UA = b => `Mozilla/5.0 (Linux; Android 14; SM-F946W) AppleWebKit/537.36 (K
       await p.route(/^https:\/\/(?!api\.github)/, r => r.abort());
       p.errs = errs; await p.goto(url); await p.waitForFunction(() => typeof render === 'function'); return p; };
     /* nouvelle version en ligne à l'ouverture : rechargement tout seul, une fois, puis le bandeau (la page servie reste la même ici) */
-    const p1 = await page({v: '99.0.0'}); await p1.waitForFunction(() => document.getElementById('updbar'), null, {timeout: 20000});
+    const p1 = await page({v: '99.0.0'}); await p1.waitForFunction(() => document.querySelector('#updbar [data-act="upd-go"]:not([disabled])'), null, {timeout: 20000});
     assert.equal(p1.navs, 2, 'rechargée une seule fois'); assert.match(await p1.textContent('#updbar'), /Nouvelle version[\s\S]*v99\.0-beta[\s\S]*Mettre à jour/);
     await p1.click('#updbar [data-act="upd-x"]'); assert.equal(await p1.$('#updbar'), null);
     await p1.evaluate(() => checkUpdate()); assert.equal(await p1.$('#updbar'), null, 'fermé = caché jusqu’à la prochaine ouverture');

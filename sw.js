@@ -1,16 +1,19 @@
 const CACHE = 'carnet-muscu-v14'; /* 12.127.0 : nouveau nom = anciennes images (renommées ou retirées) effacées une fois */
 const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', './exos.js', './exos-plus.js', './runelift-config.js', './runelift-v2.js', './village.js', './gear.js', './interiors.js', './grimoire.js', './guild.js', './i18n-en.js', './food-import.js', './restos.js', './food.js', './pose.js', './coach.js', './exos-share.js', './moderation.js', './stats.js', './raid-talents.js', './raid-familiars.js', './raid-dice.js', './rogue-sfx.js', './rogue-music.js', './rogue-ui.js', './arena-engine.js', './arena-ui.js', './icon-192.png', './icon-512.png']; /* 10.5.26 : les consignes (une seule langue) et l'historique des nouveautés se chargent après l'ouverture, puis restent hors ligne */
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(path => new Request(path, {cache: 'reload'}))))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(/* 12.178.0 : « ?u= » = pris à la source, pas une vieille copie de GitHub */ caches.open(CACHE).then(c => Promise.all(FILES.map(path => fetch(path + '?u=sw' + Date.now(), {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error(path); return c.put(path, r); }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'carnet-remind' && k !== 'carnet-img' && k !== 'carnet-med' && k !== 'carnet-lib').map(k => caches.delete(k))))
     .then(() => caches.open('carnet-img')).then(c => c.keys().then(rs => Promise.all(rs.map(rq => c.match(rq).then(r => { if (r && r.type === 'opaque') return c.delete(rq); }))))).catch(() => {})); /* 12.127.0 : anciennes réponses opaques retirées */
   self.clients.claim();
 });
+/* 12.178.0 : version complète installée par rlInstall (index.html) il y a moins de 15 minutes : ses fichiers sont servis du cache, car GitHub peut encore donner les vieux */
+const pinned = () => caches.open(CACHE).then(c => c.match('./__pin.json')).then(r => r ? r.json() : null).then(p => !!p && Date.now() - p.t >= 0 && Date.now() - p.t < 15 * 60e3).catch(() => false);
 // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   /* 12.163.0 : outil de mesure du corps (pose.js), environ 19 Mo : gardé une fois pour toutes dans « carnet-lib » (un nouveau dossier pose<N> = une nouvelle version) */
   const pu = new URL(e.request.url);
+  if (pu.origin === location.origin && pu.searchParams.has('u')) return; /* demande directe à la source (rlInstall) */
   if ((pu.origin === location.origin && /\/assets\/lib\/pose\d+\//.test(pu.pathname)) || (pu.hostname === 'storage.googleapis.com' && /\/mediapipe-models\//.test(pu.pathname))) {
     e.respondWith(caches.open('carnet-lib').then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
     return;
@@ -22,7 +25,7 @@ self.addEventListener('fetch', e => {
   if (page) {
     // 9.195 : la page s'ouvre tout de suite avec la copie en cache (même sans réseau, sans attendre).
     // La dernière version se télécharge en arrière-plan et sert à l'ouverture suivante. Pas de copie : on attend le réseau.
-    const net = fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin'}).then(r => { if (!r.ok) return r; const copy = r.clone(); return caches.open(CACHE).then(c => c.put('./index.html', copy)).then(() => r, () => r); }); /* 12.166.0 : l'écriture dans le cache est attendue (sur iPhone, le service worker s'arrêtait avant : la page restait vieille pour toujours) */
+    const net = pinned().then(p => p && caches.match('./index.html')).then(hit => hit || fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin'})).then(r => { if (!r.ok) return r; const copy = r.clone(); return caches.open(CACHE).then(c => c.put('./index.html', copy)).then(() => r, () => r); }); /* 12.166.0 : l'écriture dans le cache est attendue (sur iPhone, le service worker s'arrêtait avant : la page restait vieille pour toujours) */
     e.respondWith(caches.match('./index.html').then(r => r || caches.match(e.request, {ignoreSearch: true})).then(hit => hit || net).catch(() => net));
     e.waitUntil(net.catch(() => {}));
     return;
@@ -56,7 +59,7 @@ self.addEventListener('fetch', e => {
   }
   /* 10.5.8 : les scripts de l'appli revalident toujours auprès du serveur (sinon le cache HTTP garde l'ancien script ~10 min) */
   const fresh = u.origin === location.origin && e.request.destination === 'script';
-  e.respondWith((fresh ? fetch(e.request, {cache: 'no-cache'}) : fetch(e.request)).then(r => {
+  e.respondWith((fresh ? pinned().then(p => p && caches.match(e.request)).then(hit => hit || fetch(e.request, {cache: 'no-cache'})) : fetch(e.request)).then(r => {
     if (!r.ok && u.origin === location.origin && e.request.destination === 'script') {
       return caches.match(e.request).then(hit => hit || r);
     }

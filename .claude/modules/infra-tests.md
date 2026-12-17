@@ -48,10 +48,11 @@
 - Test : `tests/stale-page-browser.js` (dans `verif.yml`).
 
 ## 12.168.0 : mises à jour
-- Site : `checkUpdate(manual)` lit `version.json`. Dans les 15 s après l'ouverture, sans séance ni fenêtre : `updApply` (mise à jour du service worker, page fraîche par `window.rlPageFresh`, rechargement ; une fois par version et par session, `cm-upd-<v>`). Sinon : bandeau `#updbar` (« Mettre à jour » / ×). Vérifie au démarrage, toutes les 20 min et au retour dans l'appli.
+- Site : `checkUpdate(manual)` lit `version.json`. Dans les 15 s après l'ouverture, sans séance ni fenêtre : `updApply` (mise à jour du service worker, page fraîche par `window.rlInstall`, rechargement ; une fois par version et par session, `cm-upd-<v>`). Sinon : bandeau `#updbar` (« Mettre à jour » / ×). Vérifie au démarrage, toutes les 20 min et au retour dans l'appli.
 - APK : la branche `android` ajoute `RuneliftAPK/<run_number>` à l'agent utilisateur (`capacitor.config.json` `android.appendUserAgent`), met `versionCode` = numéro de build et nomme la Release « Runelift Android (test) · build N ». `apkCheck` lit ce titre (API GitHub, 6 h de cache `rl-apk`) ; APK plus vieux ou sans numéro → bandeau « Télécharger » (lien `runelift-test.apk`, ouvert hors de l'appli).
 - Test : `tests/update-browser.js`.
 
 
 - `tests/playstore-browser.js` (12.171.0) : Signaler du Coach (courriel sans compte), règles de la communauté (refus, acceptation, moins de 16 ans), signalement depuis le chat de guilde, avertissement santé une fois (`window.hlthTest`).
 - Fiche Play Store : `scripts/store-shots.js <url> <dossier> fr|en` (données d'exemple, captures 1080 × 1920) puis `scripts/store-compose.js <captures> <sortie>` (titres, image de présentation 1024 × 500).
+- **12.178.0 : vieux fichiers de GitHub Pages** : jusqu'à 10 minutes après un déploiement, une adresse sans « ? » peut rendre l'ancien fichier alors que `version.json?t=` annonce le nouveau. `rlInstall(v)` (tête d'`index.html`) prend tout avec `?u=`, vérifie le numéro de la page et de `runelift-config.js`, écrit les caches `carnet-muscu-*` et `__pin.json` ; `sw.js` (`pinned`) sert ces copies 15 minutes ; toute demande avec `?u=` passe sans cache. Les scripts doivent rester écrits `<script src="nom.js"` (lus par une expression régulière). Test : `update-stale-browser` (son propre serveur).
