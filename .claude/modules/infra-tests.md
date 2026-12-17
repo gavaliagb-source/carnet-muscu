@@ -47,3 +47,8 @@
 - iPhone (`html.ios`) : `maximum-scale=1` ajouté au viewport (pas de zoom en touchant un champ ; le pincement reste permis sur iOS).
 - Test : `tests/stale-page-browser.js` (dans `verif.yml`).
 
+## 12.168.0 : mises à jour
+- Site : `checkUpdate(manual)` lit `version.json`. Dans les 15 s après l'ouverture, sans séance ni fenêtre : `updApply` (mise à jour du service worker, page fraîche par `window.rlPageFresh`, rechargement ; une fois par version et par session, `cm-upd-<v>`). Sinon : bandeau `#updbar` (« Mettre à jour » / ×). Vérifie au démarrage, toutes les 20 min et au retour dans l'appli.
+- APK : la branche `android` ajoute `RuneliftAPK/<run_number>` à l'agent utilisateur (`capacitor.config.json` `android.appendUserAgent`), met `versionCode` = numéro de build et nomme la Release « Runelift Android (test) · build N ». `apkCheck` lit ce titre (API GitHub, 6 h de cache `rl-apk`) ; APK plus vieux ou sans numéro → bandeau « Télécharger » (lien `runelift-test.apk`, ouvert hors de l'appli).
+- Test : `tests/update-browser.js`.
+

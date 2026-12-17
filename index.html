@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.167.0">
+<meta name="rl-page" content="12.168.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -157,6 +157,7 @@ body.wob #timer{bottom:calc(140px + var(--nb))}body.wob main{padding-bottom:150p
 #timer.show{display:flex}#timer.fin{background:var(--ok);color:#06210f}
 #timer .t{font-size:24px;font-variant-numeric:tabular-nums}
 #timer button{background:#0002;border:0;color:inherit;border-radius:8px;padding:8px 10px;font-weight:700;font-size:14px}
+#updbar{position:fixed;left:10px;right:10px;top:calc(8px + var(--sat));z-index:60;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--accent);box-shadow:0 8px 24px #0008;font-weight:700;font-size:14px}#updbar>span{flex:1;min-width:0;line-height:1.2}#updbar>span>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#updbar small{font-weight:600;font-size:12px;color:var(--muted)}#updbar>svg{flex:none;color:var(--accent)}#updbar .btn{flex:none;margin:0}
 #toast .btn{padding:4px 10px}#toast{display:flex;align-items:center;justify-content:center;gap:4px;
   position:fixed;left:50%;top:calc(60px + var(--sat));transform:translateX(-50%) translateY(calc(-100% - 40px - var(--sat)));opacity:0;visibility:hidden;
   background:var(--card2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:50;
@@ -2167,10 +2168,11 @@ body.gmskin #toast{background:linear-gradient(180deg,#2e2014,#1c130b);border-col
 <script src="runelift-config.js"></script>
 <script>/* 12.166.0 : iPhone : pas de zoom automatique quand on touche un champ de moins de 16 px (le pincement pour zoomer reste permis sur iPhone) */
 (function () { try { var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), v = document.querySelector('meta[name="viewport"]'); if (ios && v && !/maximum-scale/.test(v.content)) v.content += ',maximum-scale=1'; document.documentElement.classList.toggle('ios', ios); } catch (e) {} })();</script>
+<script>/* 12.167.0 : copie fraîche de la page dans les caches de l'appli (servie à la prochaine ouverture) ; aussi utilisée par le bouton « Mettre à jour » */
+window.rlPageFresh = function () { if (!('caches' in window)) return Promise.resolve(); return fetch('./index.html', {cache: 'no-store'}).then(function (r) { if (!r.ok) throw 0; return caches.keys().then(function (ks) { return Promise.all(ks.filter(function (x) { return /^carnet-muscu-/.test(x); }).map(function (x) { var c2 = r.clone(); return caches.open(x).then(function (c) { return c.put('./index.html', c2); }); })); }); }); };</script>
 <script>/* 12.166.0 : page en cache plus vieille que les scripts (vu sur iPhone : nouveau coach.js, ancien style) : on remet la page à jour dans le cache, puis on recharge une fois */
 (function () { try { var m = document.querySelector('meta[name="rl-page"]'), p = m && m.content; if (!p || typeof APP_VERSION !== 'string' || p === APP_VERSION) return; var k = 'rl-pagefix-' + APP_VERSION; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); document.documentElement.style.visibility = 'hidden';
-  var go = function () { location.reload(); }; if (!('caches' in window)) { go(); return; }
-  fetch('./index.html', {cache: 'no-store'}).then(function (r) { if (!r.ok) throw 0; return caches.keys().then(function (ks) { return Promise.all(ks.filter(function (x) { return /^carnet-muscu-/.test(x); }).map(function (x) { var c2 = r.clone(); return caches.open(x).then(function (c) { return c.put('./index.html', c2); }); })); }); }).then(go, go);
+  var go = function () { location.reload(); }; window.rlPageFresh().then(go, go);
   setTimeout(function () { document.documentElement.style.visibility = ''; }, 6000); } catch (e) {} })();</script>
 <script src="runelift-v2.js"></script>
 <script src="raid-talents.js"></script>
@@ -4975,7 +4977,7 @@ function setLook() {
 const TOUR_IC = {main: 'dumbbell', wo: 'checksq', stretch: 'yoga', cardio: 'heart', timers: 'timer', profile: 'chart', body: 'camera', friends: 'users', guild: 'swords'};
 function setAide() {
   return sGrp(T('Visites guidées', 'Guided tours'), TOUR_LIST.map(([k, n]) => sBtn('tour', T(n[0], n[1]), {x: `data-k="${k}"`, ic: TOUR_IC[k] || 'bookopen', sub: (S.settings.tour || {})[k] ? '' : T('Pas encore vue', 'Not seen yet')})).join('')) +
-    sGrp('Runelift', sBtn('news', T('Nouveautés', 'What\'s new'), {ic: 'spark', val: `${APP_DISPLAY_VERSION}${newsPending() ? ' <i class="armdot"></i>' : ''}`}) +
+    sGrp('Runelift', sBtn('news', T('Nouveautés', 'What\'s new'), {ic: 'spark', val: `${APP_DISPLAY_VERSION}${newsPending() ? ' <i class="armdot"></i>' : ''}`}) + sBtn('upd-check', T('Rechercher une mise à jour', 'Check for updates'), {ic: 'refresh'}) +
       sLink('mailto:runelift.app@gmail.com', T('Nous écrire', 'Contact us'), {ic: 'mail', sub: 'runelift.app@gmail.com'}));
 }
 function setCloud() {
@@ -10809,7 +10811,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-16', fr: ['Liste d’épicerie complète : les articles sont classés par rayon (fruits et légumes, viandes, produits laitiers…). Touche le nom pour modifier le nom, la quantité ou le rayon, ou pour supprimer l’article.', 'Glisse un article vers la gauche pour le supprimer, avec Annuler pendant 5 secondes.', 'Menu ⋯ : envoyer la liste (texto, Messenger…), la copier, retirer les articles cochés ou tout vider (avec Annuler).', '« Remplir avec mes 7 prochains jours » additionne les quantités à une ligne que tu avais déjà écrite du même nom, au lieu de la doubler. Entrée ajoute un article et garde le clavier ouvert.'], en: ['Full grocery list: items are sorted by aisle (produce, meat, dairy…). Tap the name to change the name, amount or aisle, or to delete the item.', 'Swipe an item left to delete it, with Undo for 5 seconds.', '⋯ menu: send the list (text, Messenger…), copy it, remove ticked items or clear everything (with Undo).', '“Fill from my next 7 days” adds the amounts to a line you already wrote with the same name, instead of doubling it. Enter adds an item and keeps the keyboard open.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-16', fr: ['Mises à jour : quand tu ouvres l’appli, la nouvelle version se met en place toute seule (jamais pendant une séance). Si l’appli est déjà ouverte, un bandeau « Mettre à jour » apparaît en haut : tu choisis le moment, ou tu le fermes pour plus tard.', 'Appli Android : quand une nouvelle version de l’appli elle-même est publiée, un bandeau « Télécharger » apparaît. Touche-le, puis installe le fichier : tes données restent.', 'Réglages > Aide : « Rechercher une mise à jour ».'], en: ['Updates: when you open the app, the new version installs itself (never during a workout). If the app is already open, an “Update” banner appears at the top: you pick the moment, or close it for later.', 'Android app: when a new version of the app itself is published, a “Download” banner appears. Tap it, then install the file: your data stays.', 'Settings > Help: “Check for updates”.']},
+  {v: '12.167.0', display: 'v12.167-beta', d: '2026-12-16', fr: ['Liste d’épicerie complète : les articles sont classés par rayon (fruits et légumes, viandes, produits laitiers…). Touche le nom pour modifier le nom, la quantité ou le rayon, ou pour supprimer l’article.', 'Glisse un article vers la gauche pour le supprimer, avec Annuler pendant 5 secondes.', 'Menu ⋯ : envoyer la liste (texto, Messenger…), la copier, retirer les articles cochés ou tout vider (avec Annuler).', '« Remplir avec mes 7 prochains jours » additionne les quantités à une ligne que tu avais déjà écrite du même nom, au lieu de la doubler. Entrée ajoute un article et garde le clavier ouvert.'], en: ['Full grocery list: items are sorted by aisle (produce, meat, dairy…). Tap the name to change the name, amount or aisle, or to delete the item.', 'Swipe an item left to delete it, with Undo for 5 seconds.', '⋯ menu: send the list (text, Messenger…), copy it, remove ticked items or clear everything (with Undo).', '“Fill from my next 7 days” adds the amounts to a line you already wrote with the same name, instead of doubling it. Enter adds an item and keeps the keyboard open.']},
   {v: '12.166.0', display: 'v12.166-beta', d: '2026-12-16', fr: ['iPhone : l’appli pouvait garder une vieille version de sa page avec les nouveaux écrans, ce qui donnait un affichage cassé (Coach mal placé, image du familier géante). Elle se remet maintenant à jour toute seule.', 'iPhone : toucher un champ ne fait plus zoomer l’écran.'], en: ['iPhone: the app could keep an old copy of its page alongside the new screens, which broke the layout (misplaced Coach, giant familiar picture). It now updates itself.', 'iPhone: tapping a text field no longer zooms the screen.']},
   {v: '12.165.0', display: 'v12.165-beta', d: '2026-12-16', fr: ['Analyse de technique : l’appli mesure maintenant 16 familles d’exercices. Nouveau : fentes, presse à cuisses, hip thrust, élévations latérales et frontales, dips, mollets, leg curl et leg extension.', 'Les répétitions sont comptées sur la bonne articulation (les genoux pour un squat, même si les bras bougent aussi), et un départ ou un arrêt en bas n’ajoute plus une répétition.', 'Si tu descends déjà assez bas, le coach ne peut plus te dire de descendre plus bas.', 'Élévations latérales : filme-toi de face.'], en: ['Form check: the app now measures 16 exercise families. New: lunges, leg press, hip thrust, lateral and front raises, dips, calf raises, leg curls and leg extensions.', 'Reps are counted on the right joint (the knees for a squat, even when the arms move too), and starting or stopping at the bottom no longer adds a rep.', 'If you already go deep enough, the coach can no longer tell you to go lower.', 'Lateral raises: film yourself from the front.']},
   {v: '12.164.0', display: 'v12.164-beta', d: '2026-12-16', fr: ['Analyse de technique plus fiable : seules les répétitions sont jugées. S’installer avant la série ou se relever à la fin ne compte plus.', 'Le coach ne montre une correction que s’il la voit clairement, sur au moins 2 répétitions. Si les mesures de ton téléphone disent le contraire (par exemple « tu décolles du siège » alors que ta hanche ne bouge pas), la correction est retirée.', 'Un siège ou un banc caché par ton corps n’est plus pris pour un siège vide.'], en: ['More reliable form check: only the reps are judged. Getting set before the set or standing up at the end no longer counts.', 'The coach only shows a correction it sees clearly, on at least 2 reps. If your phone’s measurements say otherwise (for example “you lift off the seat” while your hip doesn’t move), the correction is removed.', 'A seat or bench hidden by your body is no longer mistaken for an empty seat.']},
@@ -14349,19 +14352,44 @@ function lgCard() {
   return `<div class="card sysw gwin" data-gid="league" style="margin-bottom:12px;border-color:color-mix(in srgb,${lc} 45%,var(--line))"><div class="gswh" style="margin-bottom:8px"><span class="sysh" style="margin:0">[ ${T('LIGUES DE LA SEMAINE', 'WEEKLY LEAGUES')} ]</span>${info}</div>${head}${body}</div>`;
 }
 
-/* ===== Mise à jour forcée : si une version plus récente est en ligne, l'appli se recharge toute seule (jamais pendant une séance) ===== */
-async function checkUpdate() {
+/* ===== Mises à jour (12.167.0, choix du propriétaire) : à l'ouverture, la nouvelle version se met en place seule (jamais pendant une séance) ;
+   appli déjà ouverte : bandeau « Mettre à jour » en haut, fermable ; APK Android plus vieux que la dernière version publiée : bandeau « Télécharger ».
+   Numéro de l'APK : « RuneliftAPK/<build> » ajouté à l'agent utilisateur par la branche android (vide = APK d'avant 12.167.0) ; dernier build : titre de la Release android-test. ===== */
+const UPD = {web: null, apk: null, hid: {}, t0: Date.now(), busy: false}, APK_URL = 'https://github.com/gavaliagb-source/carnet-muscu/releases/download/android-test/runelift-test.apk';
+const apkBuild = () => { const m = navigator.userAgent.match(/RuneliftAPK\/(\d+)/); return m ? +m[1] : 0; };
+async function updApply() {
+  if (UPD.busy) return; UPD.busy = true; updDraw();
+  try { if ('serviceWorker' in navigator) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } } catch (e) {}
+  try { await window.rlPageFresh(); } catch (e) {}
+  setTimeout(() => location.reload(), 300);
+}
+async function apkCheck(force) {
+  if (!isNative()) return; let L = null; try { L = JSON.parse(localStorage.getItem('rl-apk') || 'null'); } catch (e) {}
+  if (force || !L || Date.now() - L.t > 6 * 3600e3) { try { const r = await fetch('https://api.github.com/repos/gavaliagb-source/carnet-muscu/releases/tags/android-test', {cache: 'no-store'}); if (r.ok) { const j = await r.json(), m = String(j.name || '').match(/build (\d+)/); L = {t: Date.now(), b: m ? +m[1] : 0}; localStorage.setItem('rl-apk', JSON.stringify(L)); } } catch (e) {} }
+  const me = apkBuild(); UPD.apk = L && L.b && (!me || L.b > me) ? {b: L.b} : null; /* une seule vérification en ligne toutes les 6 h (GitHub : 60 par heure) */
+}
+async function checkUpdate(manual) {
   try {
-    if (S.active || !navigator.onLine || modals.length || document.getElementById('chesto')) return;
+    if (!navigator.onLine) { if (manual) toast(T('Pas de connexion.', 'No connection.')); return; }
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
-    const {v, display} = await r.json(); if (!v || verCmp(v, APP_VERSION) <= 0) return;
-    const k = 'cm-upd-' + v; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1');
-    notice(T(`Mise à jour ${display || v}…`, `Updating to ${display || v}…`));
-    if ('serviceWorker' in navigator) { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} }
-    setTimeout(() => location.reload(), 900);
+    const {v, display} = await r.json();
+    if (v && verCmp(v, APP_VERSION) > 0) {
+      const k = 'cm-upd-' + v, opening = Date.now() - UPD.t0 < 15000 && !S.active && !modals.length && !document.getElementById('chesto') && !sessionStorage.getItem(k);
+      if (opening) { sessionStorage.setItem(k, '1'); notice(T(`Mise à jour ${display || v}…`, `Updating to ${display || v}…`)); updApply(); return; }
+      UPD.web = {v, display: display || v}; if (manual) delete UPD.hid.w;
+    } else UPD.web = null;
+    await apkCheck(manual); if (manual) delete UPD.hid.a;
+    updDraw(); if (manual && !UPD.web && !UPD.apk) toast(T(`Tu as la dernière version (${APP_DISPLAY_VERSION}).`, `You have the latest version (${APP_DISPLAY_VERSION}).`));
   } catch (e) {}
 }
-setTimeout(checkUpdate, 2500);
+function updDraw() {
+  let b = document.getElementById('updbar'); const w = UPD.web && !UPD.hid.w, a = !w && UPD.apk && !UPD.hid.a;
+  if (!w && !a) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'updbar'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  b.innerHTML = w ? `${ic('refresh', 16)}<span><b>${T('Nouvelle version', 'New version')}</b><small>${esc(UPD.web.display)}</small></span><button class="btn sm primary" data-act="upd-go" ${UPD.busy ? 'disabled' : ''}>${UPD.busy ? T('Mise à jour…', 'Updating…') : T('Mettre à jour', 'Update')}</button><button class="btn sm ghost" data-act="upd-x" data-k="w" aria-label="${T('Plus tard', 'Later')}">${ic('x', 15)}</button>`
+    : `${ic('download', 16)}<span><b>${T('Appli Android', 'Android app')}</b><small>${T('Nouvelle version à installer', 'New version to install')}</small></span><button class="btn sm primary" data-act="upd-apk">${T('Télécharger', 'Download')}</button><button class="btn sm ghost" data-act="upd-x" data-k="a" aria-label="${T('Plus tard', 'Later')}">${ic('x', 15)}</button>`;
+}
+setTimeout(checkUpdate, 2500); setInterval(() => { if (document.visibilityState === 'visible') checkUpdate(); }, 20 * 60e3);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkUpdate, 800); });
 /* ===== Passage obligatoire au nouveau système d'amis ===== */
 async function fbForceMigrate() {
@@ -16975,7 +17003,7 @@ Object.assign(ICP, {
   pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
   folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
   share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
-  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>', refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   move: '<path d="m8 18 4 4 4-4"/><path d="m8 6 4-4 4 4"/><path d="M12 2v20"/>',
   calc: '<rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01M16 14v4"/>',
   scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
@@ -17854,6 +17882,10 @@ break; }
       if (lv1 > lv0) setTimeout(() => { confetti(60); toast(T(`Nouveau lien : ${BOND[lv1][1][0]}`, `New bond: ${BOND[lv1][1][1]}`)); }, 1200);
       if ((compSt().eggs || 0) > e0) setTimeout(() => notice(T('Meilleur ami : un nouvel œuf t\'attend !', 'Best friend: a new egg is waiting!')), 2400);
       break; }
+    case 'upd-go': updApply(); break;
+    case 'upd-x': UPD.hid[b.dataset.k] = 1; updDraw(); break;
+    case 'upd-apk': { toast(T('Le téléchargement s’ouvre. Touche ensuite le fichier pour installer : tes données restent.', 'The download opens. Then tap the file to install: your data stays.')); const a = document.createElement('a'); a.href = APK_URL; a.target = '_blank'; a.rel = 'noopener'; a.dataset.ext = '1'; document.body.appendChild(a); a.click(); a.remove(); UPD.hid.a = 1; updDraw(); break; }
+    case 'upd-check': checkUpdate(true); break;
     case 'ver-tap': { window._vt = (window._vt || 0) + 1; clearTimeout(window._vtT); window._vtT = setTimeout(() => window._vt = 0, 2500); if (window._vt >= 7) { window._vt = 0; S.settings.lab = true; save(); render(); labOpen(); } else if (window._vt >= 4) toast(T(`Encore ${7 - window._vt}…`, `${7 - window._vt} more…`)); break; }
     case 'lab': labOpen(); break;
     case 'lab-ghost': if (S.settings.lab && GHOST_ART) labGhost(); break;
