@@ -151,3 +151,8 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 ## Signaler une réponse (12.171.0, exigé par Google Play)
 - Bouton `.cbrep` sous chaque réponse non locale du Coach (action `coach-rep` dans `coachAct`) → `aiReport('coach', question + réponse, done)` (index.html) → `reports` (`who: 'ia'`) si connecté, sinon courriel prérempli à runelift.app@gmail.com ; `m.rep = 1` gardé par `coachKeep`.
 - Avertissement santé unique `hlthNote` (mentionne que le coach peut se tromper).
+
+## Clé personnelle simplifiée (12.174.0)
+- IA partagée : `GEM_SH_MAX = 5` par jour et par appareil (la limite Google du projet est commune à tous les joueurs ; une clé perso a son propre quota).
+- `gemSetup` : consignes AI Studio, bouton `gem-paste` (`gemPaste` lit `navigator.clipboard` via `gemClip`, motif `GEM_KEY_RE`), saisie de `#gemk` enregistrée toute seule (`gemSaveKey(k)`, verrou `gemBusy`) ; lien `gem-aistudio` pose `gemWait`, et au retour (`visibilitychange`, 15 min) une clé copiée est proposée.
+- Rappel `gemRemCard()` sous la dernière réponse du Coach quand il reste 1 à 3 demandes partagées et pas de clé ; « Plus tard » = `localStorage` `rl-gemrm` (jour).

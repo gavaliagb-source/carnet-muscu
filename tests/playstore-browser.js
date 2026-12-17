@@ -53,5 +53,28 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
   await page.evaluate(() => document.querySelector('[data-act="hlth-ok"]').click());
   assert.equal(await page.evaluate(() => S.settings.hlthOk), 1); await page.evaluate(() => hlthNote()); assert.equal(await page.locator('#hlth').count(), 0, 'pas deux fois');
 
-  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé');
+  /* 5. 12.174.0 : clé Gemini plus simple : 5 demandes partagées, rappel à 3, bouton Coller, enregistrement tout seul, clé trouvée au retour */
+  const KEY = 'AIzaSyTEST_' + 'x'.repeat(28);
+  await page.evaluate(k => { closeAll(); localStorage.removeItem('rl-gem'); localStorage.removeItem('rl-gemrm'); localStorage.removeItem('rl-gemsh'); delete S.aiq; window.__clip = ''; navigator.clipboard.readText = async () => window.__clip; gemModels = async key => { window.__tested = key; return ['gemini-flash-latest']; }; }, KEY);
+  assert.equal(await page.evaluate(() => [GEM_SH_MAX, gemShLeft()].join()), '5,5');
+  await page.evaluate(() => { coachS.msgs = [{r: 'u', t: 'a'}, {r: 'a', t: 'b'}]; setRoot('coach'); render(); });
+  assert.equal(await page.locator('.gemrm').count(), 0, 'pas de rappel à 5');
+  await page.evaluate(() => { gemShPut({...gemShSt(), n: 2}); render(); });
+  assert.match(await page.locator('.gemrm').textContent(), /Plus que 3 demande/);
+  await page.evaluate(() => document.querySelector('[data-act="gem-rm-x"]').click()); assert.equal(await page.locator('.gemrm').count(), 0, 'fermé pour la journée');
+  await page.evaluate(() => gemSetup()); await page.waitForSelector('#gemset'); assert.match(await page.locator('#gemset').textContent(), /18 ans[\s\S]*Create API key/);
+  await page.evaluate(() => document.querySelector('[data-act="gem-paste"]').click());
+  await page.waitForFunction(() => /Aucune clé/.test(document.getElementById('gemst').textContent));
+  await page.evaluate(k => { window.__clip = 'ma clé : ' + k; document.querySelector('[data-act="gem-paste"]').click(); }, KEY);
+  await page.waitForFunction(() => !!localStorage.getItem('rl-gem')); assert.equal(await page.evaluate(() => [window.__tested, JSON.parse(localStorage.getItem('rl-gem')).k, !!document.getElementById('gemset')].join()), `${KEY},${KEY},false`);
+  /* collée à la main : enregistrée sans toucher de bouton */
+  await page.evaluate(() => { localStorage.removeItem('rl-gem'); window.__tested = ''; gemSetup(); }); await page.waitForSelector('#gemk');
+  await page.fill('#gemk', KEY); await page.waitForFunction(() => !!localStorage.getItem('rl-gem'));
+  /* retour d'AI Studio avec la clé copiée */
+  await page.evaluate(k => { localStorage.removeItem('rl-gem'); gemSetup(); window.__clip = k; const a = document.querySelector('[data-act="gem-aistudio"]'); a.removeAttribute('href'); a.click(); document.dispatchEvent(new Event('visibilitychange')); }, KEY);
+  await page.waitForSelector('.modal:last-child .sheet >> text=Clé Gemini trouvée'); await page.evaluate(() => { const b = [...document.querySelectorAll('.modal:last-child button')].find(x => /Utiliser cette clé/.test(x.textContent)); b.click(); });
+  await page.waitForFunction(() => !!localStorage.getItem('rl-gem'));
+  await page.evaluate(() => { closeAll(); render(); }); assert.equal(await page.locator('.gemrm').count(), 0, 'pas de rappel avec une clé');
+
+  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple');
 })().catch(e => { console.error(e); process.exit(1); });
