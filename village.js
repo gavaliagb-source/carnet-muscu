@@ -112,6 +112,17 @@ const Village = (() => {
     try { haptic && haptic(12); } catch (er) {}
   }
   try { document.addEventListener('click', missTap); } catch (e) {}
+  /* 12.190.0 (demande du propriétaire) : garder le doigt sur un bâtiment de la carte = sa fiche d'amélioration ; un toucher court y entre comme avant */
+  try {
+    let lp = null, lpT = 0; const stop = () => { if (lp) { clearTimeout(lp.tm); lp = null; } };
+    const hit = e => e.target && e.target.closest ? e.target.closest('.vlhit[data-id], .vlpin[data-id]') : null;
+    document.addEventListener('pointerdown', e => { stop(); const b = hit(e); if (!b || !V2.VB[b.dataset.id] || (e.pointerType === 'mouse' && e.button)) return; const id = b.dataset.id;
+      lp = {x: e.clientX, y: e.clientY, tm: setTimeout(() => { lp = null; if (cur().v !== 'village' || modals.length || busy.id) return; lpT = Date.now(); try { if (navigator.vibrate) navigator.vibrate(25); } catch (x) {} buildSheet(id); }, 450)}; });
+    document.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) stop(); });
+    ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { stop(); if (lpT) lpT = Date.now(); }));
+    window.addEventListener('click', e => { if (lpT && Date.now() - lpT < 400) { e.preventDefault(); e.stopImmediatePropagation(); } lpT = 0; }, true); /* le relâchement ne doit ni entrer ni toucher la fiche */
+    document.addEventListener('contextmenu', e => { if (hit(e) || lpT) e.preventDefault(); });
+  } catch (e) {}
   const lyr = (id, L, th = theme()) => L >= 1 ? `<img class="vlly" data-ly="${id}" data-lv="${L}" src="${layer(id, L, th)}" alt="" draggable="false" decoding="async" style="z-index:${MAN[id].z};${boxCss(id)}">` : '';
   /* Zone cliquable autour du bâtiment (+ voile s'il est encore à construire) */
   function hit(id) {
@@ -440,7 +451,7 @@ const Village = (() => {
     const worn = ['weapon', 'armor', 'ring'].map(slot => {
       const x = Gear.worn(slot); if (!x) return '';
       const lvl = +x.it.lv || 0, c = V2.upCost(lvl, F.forgeDisc), max = lvl >= Math.min(10, F.forgeCap), ok = afford(c);
-      return row(gArt(x.it, 40), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc(Gear.typeLine(x.it)), max ? `<span class="small muted">${lvl >= 10 ? '+10' : T(`max +${F.forgeCap}`, `max +${F.forgeCap}`)}</span>` : `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-iup" data-id="${esc(x.id)}" ${ok ? '' : 'disabled'}>+${lvl + 1} · ${costTxt(c)}</button>`);
+      return row(gArt(x.it, 40), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, esc(Gear.typeLine(x.it)) + `<span class="vlgain">${max ? Gear.fxLines(x.it).map(l => `<span>${esc(l)}</span>`).join('') : `<b>${T(`Au niveau +${lvl + 1} :`, `At level +${lvl + 1}:`)}</b>${Gear.fxUp(x.it).map(l => `<span>${esc(l)}</span>`).join('')}`}</span>`, max ? `<span class="small muted">${lvl >= 10 ? '+10' : T(`max +${F.forgeCap}`, `max +${F.forgeCap}`)}</span>` : `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-iup" data-id="${esc(x.id)}" ${ok ? '' : 'disabled'}>${T('Améliorer', 'Upgrade')} · ${costTxt(c)}</button>`, true);
     }).join('') || `<p class="small muted vlp0">${T('Rien n’est équipé.', 'Nothing is equipped.')}</p>`;
     /* Fabrication */
     const [cs, ct] = CRAFTS.find(([sl, t]) => (t || sl) === craftSel) || CRAFTS[0];
@@ -464,7 +475,7 @@ const Village = (() => {
     const spare = Gear.items().filter(x => !Gear.isWorn(x.id) && !x.it.lk);
     const recy = F.recycle ? (spare.length ? spare.slice(0, 12).map(x => { const m = V2.recycleMats(x.it, F.recycle); return row(gArt(x.it, 36), `${esc(Gear.fullName(x.it))} ${Gear.tag(x.it)}`, T(`Rend ${costTxt(m)}`, `Gives back ${costTxt(m)}`), `<button class="btn sm" data-act="gr-recy" data-id="${esc(x.id)}">${T('Recycler', 'Recycle')}</button>`); }).join('') + (spare.length > 12 ? `<button class="btn block" style="margin-top:6px" data-act="gr-open">${T(`Voir les ${spare.length} objets`, `See all ${spare.length} items`)}</button>` : '')
       : `<p class="small muted vlp0">${T('Rien à recycler : l’équipement porté ne se recycle pas.', 'Nothing to recycle: worn gear can’t be recycled.')}</p>`) : `<p class="small muted vlp0">${T('Le recyclage s’ouvre au niveau 2 de la Forge.', 'Recycling opens at Forge level 2.')}</p>`;
-    return {upgrade: sec(T('Améliorer', 'Upgrade'), `<p class="small muted vlp0">${T(`Chaque niveau coûte des éclats de forge et de l’Or. Ta Forge permet jusqu’à +${F.forgeCap}${F.forgeDisc ? ', 20 % moins cher' : ''}.`, `Each level costs forge shards and Gold. Your Forge allows up to +${F.forgeCap}${F.forgeDisc ? ', 20% cheaper' : ''}.`)}</p>${worn}<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T('Tout l’équipement', 'All gear')}</button>`, 'hammer')
+    return {upgrade: sec(T('Améliorer', 'Upgrade'), `<p class="small muted vlp0">${T(`Chaque niveau rend les effets de l’objet plus forts, pour des éclats de forge et de l’Or. Ta Forge permet jusqu’à +${F.forgeCap}${F.forgeDisc ? ', 20 % moins cher' : ''}.`, `Each level makes the item’s effects stronger, for forge shards and Gold. Your Forge allows up to +${F.forgeCap}${F.forgeDisc ? ', 20% cheaper' : ''}.`)}</p>${worn}<button class="btn block" style="margin-top:8px" data-act="gr-open">${ic('package', 16)} ${T('Tout l’équipement', 'All gear')}</button>`, 'hammer')
       , craft: sec(T('Fabrication', 'Crafting'), craft, 'sparkles')
       , shop: sec(T('Boutique de la semaine', 'This week’s shop'), `<p class="small muted vlp0">${T('Armes et armures, nouveau choix chaque lundi. Chaque objet s’achète une fois. Les anneaux sont à l’Atelier des Gemmes.', 'Weapons and armour, new picks every Monday. Each item can be bought once. Rings are at the Gem Workshop.')}</p>${shopRows}`, 'store')
       , recycle: sec(T('Recyclage', 'Recycling'), recy, 'recycle')};
@@ -576,8 +587,8 @@ const Village = (() => {
   /* Sanctuaire : Pierres d'âme et bénédictions */
   function sanctuary() {
     const L = lv('sanctuary'), on = V2.blessOn(S), st = matN('soulStone'), spent = attrSpent();
-    const stone = row(art('gem'), T(`Pierres d’âme : ${st}`, `Soul stones: ${st}`), T('Une Pierre replace tous tes points d’attributs. Ta classe ne change pas. Tu en gagnes une à chaque raid vaincu.', 'One Stone refunds all your attribute points. Your class stays. You earn one for each raid won.'),
-      `<button class="btn sm${st > 0 && spent ? ' primary' : ''}" data-act="at-stone" ${st > 0 && spent ? '' : 'disabled'}>${T('Utiliser', 'Use')}</button>`) + (st > 0 && !spent ? `<p class="small muted vlp0">${T('Tu n’as encore placé aucun point : rien à replacer.', 'You haven’t placed any point yet: nothing to respec.')}</p>` : '');
+    const stone = row(art('gem'), T(`Pierres d’âme : ${st}`, `Soul stones: ${st}`), T('Une Pierre replace tous tes points d’attributs, ou en déplace d’une classe à une autre. Tu en gagnes une à chaque raid vaincu.', 'One Stone refunds all your attribute points, or moves some from one class to another. You earn one for each raid won.'),
+      `<button class="btn sm${st > 0 && spent ? ' primary' : ''}" data-act="at-stone" ${st > 0 && spent ? '' : 'disabled'}>${T('Replacer', 'Respec')}</button>`) + `<button class="btn block" data-act="at-tx" ${txCan() ? '' : 'disabled'}>${T('Transférer des points entre mes classes', 'Transfer points between my classes')}</button>` + (st > 0 && !spent ? `<p class="small muted vlp0">${T('Tu n’as encore placé aucun point : rien à replacer.', 'You haven’t placed any point yet: nothing to respec.')}</p>` : '');
     const rows = Object.entries(V2.BLESS).map(([k, b]) => {
       const open = L >= b.lv, p = {gold: b.gold, herb: b.herb}, act = on === k;
       const left = act ? Math.max(0, +S.bless.until - Date.now()) : 0, hl = Math.floor(left / 3600e3), ml = Math.ceil(left % 3600e3 / 60e3);
@@ -623,11 +634,11 @@ const Village = (() => {
       return `<div class="vlrow wrap vlfam${on ? ' sel' : ''}"><img src="${o.img}" alt="" width="92" height="92"><div class="vlrt"><b>${esc(o.name)}${on ? ` <span class="vlon">${T('actif', 'active')}</span>` : ''}</b><small>${T(`Niveau ${f.lv}/${f.cap} · ${STN[st][0]}`, `Level ${f.lv}/${f.cap} · ${STN[st][1]}`)}${f.ready ? ` · <b style="color:var(--accent)">${T('prêt pour l’éveil', 'ready to awaken')}</b>` : ''}</small><span class="vlxp"><b style="width:${pct}%"></b></span>${sk ? `<small>${esc(famSkTxt(sk))}</small>` : ''}</div>${on ? '' : `<button class="btn sm" data-act="vl-fam" data-k="${k}">${T('Choisir', 'Choose')}</button>`}</div>`;
     }).join('');
     const alt = own.map(k => {
-      const o = compOfSp(k), E = V2.evolveCheck(S, k); if (!E) return ''; const f = E.f, cost = E.cost;
-      if (!cost) return row(`<img src="${o.img}" alt="" width="92" height="92">`, esc(o.name), f.golden ? T('Forme dorée : éveil complet', 'Golden form: fully awakened') : T(`Adulte : niveau ${f.lv}/30, puis la forme dorée`, `Adult: level ${f.lv}/30, then the golden form`));
+      const ren = `<button class="btn sm vlren" data-act="comp-ren" data-k="${k}">${ic('pencil', 14)} ${T('Nom', 'Name')}</button>`, o = compOfSp(k), E = V2.evolveCheck(S, k); if (!E) return ''; const f = E.f, cost = E.cost;
+      if (!cost) return row(`<img src="${o.img}" alt="" width="92" height="92">`, esc(o.name), f.golden ? T('Forme dorée : éveil complet', 'Golden form: fully awakened') : T(`Adulte : niveau ${f.lv}/30, puis la forme dorée`, `Adult: level ${f.lv}/30, then the golden form`), ren, true);
       const ok = E.ready && afford(cost), txt = costTxt(cost);
       return row(`<img src="${o.img}" alt="" width="92" height="92">`, esc(o.name), E.ready ? T(`Prêt : devient ${STN[f.ev + 1][0]}`, `Ready: becomes ${STN[f.ev + 1][1]}`) : T(`Niveau ${f.lv}/${f.cap} : rituel possible au niveau ${f.cap}`, `Level ${f.lv}/${f.cap}: ritual at level ${f.cap}`),
-        `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-evo" data-k="${k}" ${ok ? '' : 'disabled'}>${txt}</button>`, true);
+        `<button class="btn sm${ok ? ' primary' : ''}" data-act="vl-evo" data-k="${k}" ${ok ? '' : 'disabled'}>${txt}</button>${ren}`, true);
     }).join('').split('class="vlrow wrap"').join('class="vlrow wrap vlfam"'); /* 12.131.0 : le familier en grand, son nom à côté */
     const cc = (() => { try { return typeof compCard === 'function' ? compCard() : ''; } catch (e) { return ''; } })(); /* 12.50.0 : la fiche du compagnon (cœurs, caresser) vit au Refuge */
     return {familiars: (cc ? `<div class="vlcomp">${cc}</div>` : '') + hatchery() + sec(T('Tes familiers', 'Your familiars'), `<p class="small muted vlp0">${T(`Le familier actif t’accompagne au Donjon (sa compétence) et au Raid. Toutes tes activités lui donnent de l’XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)} % grâce au Refuge)` : ''}.`, `Your active familiar joins you in the Dungeon (its skill) and the Raid. All your activities give it XP${F.famMul > 1 ? ` (+${Math.round((F.famMul - 1) * 100)}% from the Refuge)` : ''}.`)}</p>${rows}<button class="btn block" data-act="comp-info" style="margin-top:8px">${ic('paw', 16)} ${T('Fiche du familier', 'Familiar sheet')}</button>`, 'paw'),
@@ -852,6 +863,7 @@ html:has(.vlw) body,#app:has(.vlw){padding-bottom:0!important;margin-bottom:0!im
 .vlmap{aspect-ratio:9/16}
 .vlchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.vlchips button{display:inline-flex;align-items:center;gap:4px;border:1px solid #ffffff22;background:none;color:inherit;border-radius:999px;padding:6px 10px;font-size:12.5px}.vlchips button.on{background:var(--accent);color:#111;font-weight:700;border-color:transparent}
 .vlfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
+.vlhit,.vlpin{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .vlbg{display:block;width:100%;height:100%;pointer-events:none;user-select:none}
 .vlly{position:absolute;pointer-events:none;user-select:none;opacity:1;transition:opacity .35s ease}
 .vlly.vlin{opacity:0}

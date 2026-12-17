@@ -63,7 +63,7 @@ const Grimoire = (() => {
     const p = curPg();
     if (p === 'attr') { const A = attrSt(), left = attrPts() - attrSpent() - atDT(), n = atDT();
       if (n) return `<div class="grfoot"><span>${T(`${n} point${n > 1 ? 's' : ''} en attente`, `${n} point${n > 1 ? 's' : ''} pending`)}</span><button class="btn sm" data-act="grm-cancel">${T('Annuler', 'Cancel')}</button><button class="btn sm primary" data-act="at-ok">${T('Graver', 'Engrave')}</button></div>`;
-      return `<div class="grfoot"><span>${T(`Points à placer : ${Math.max(0, left)}`, `Points to place: ${Math.max(0, left)}`)}</span>${left > 0 && matN('soulStone') > 0 ? `<button class="btn sm" data-act="at-tx">${T('Transférer', 'Transfer')}</button>` : ''}</div>`; } /* 12.53.0 : points propres à la classe, transfert avec une Pierre d'âme */
+      return `<div class="grfoot"><span>${T(`Points à placer : ${Math.max(0, left)}`, `Points to place: ${Math.max(0, left)}`)}</span>${txCan() ? `<button class="btn sm" data-act="at-tx">${T('Transférer', 'Transfer')}</button>` : ''}</div>`; } /* 12.53.0 : points propres à la classe, transfert avec une Pierre d'âme */
     if (p === 'combat') return `<div class="grfoot"><span>${T(`Points de talent : ${ctLeft()}`, `Talent points: ${ctLeft()}`)}</span></div>`;
     return `<div class="grfoot"><span>${T(`Niveau ${attrLvl()} · un talent tous les 10 niveaux`, `Level ${attrLvl()} · a talent every 10 levels`)}</span></div>`;
   }

@@ -92,3 +92,5 @@
 
 ## 12.157.0
 - `attrB.hp` : Endurance → vie max au Donjon et au raid (0,3 % par point, paliers 20/40, 10 % au plus). Plus de bouton « Placement auto », de « classe évolue » ni de Prestige dans les textes.
+
+- **12.190.0 : Pierre d'âme** : `at-tx` → `txOpen` (grimoire, liste, Sanctuaire ; visible si `txCan()`), `txDo(from, to, n)` fait tout (vérifie, retire, paie), `pclPts(k)` = points d'une classe jouée ou non, `pclPlaced(k)` = points placés (`A.p` ou `A.B[k].p`).

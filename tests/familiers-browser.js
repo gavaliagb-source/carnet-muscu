@@ -3,7 +3,7 @@ const {chromium} = require('playwright');
 const {APP_VERSION} = require('../runelift-config');
 
 /* 12.106.0 : remise à zéro des familiers. Les familiers normaux sont retirés une fois, les secrets restent ;
-   un œuf mystère attend : 4 préférés, un au hasard parmi eux, qui reprend le niveau, l'éveil et les cœurs du meilleur d'avant. */
+   un œuf attend : le joueur choisit son familier (12.190.0), qui reprend le niveau, l'éveil et les cœurs du meilleur d'avant. */
 async function load(browser, comp, familiars) {
   const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', locale: 'fr-CA', serviceWorkers: 'block'});
   page.setDefaultTimeout(8000); const errors = []; page.on('pageerror', e => errors.push(e.message));
@@ -21,13 +21,13 @@ async function load(browser, comp, familiars) {
 async function hatch(page) {
   await page.evaluate(() => { closeAll(); compChoose(false); });
   await page.waitForSelector('.modal .cpchm');
-  const need = await page.evaluate(() => chNeed());
-  assert.equal(await page.locator('.modal [data-act="comp-hatch"]').isDisabled(), true, 'il faut choisir ses préférés');
+  const need = await page.evaluate(() => chNeed()); assert.equal(need, 1);
+  assert.equal(await page.locator('.modal [data-act="comp-hatch"]').isDisabled(), true, 'il faut choisir');
   const tiles = page.locator('.modal .cpt:not([disabled])');
   const picked = [];
   for (let k = 0; k < need; k++) { const t = page.locator('.modal .cpt:not([disabled]):not(.on)').first(); picked.push(await t.getAttribute('data-k')); await t.click(); }
   assert.equal(await page.locator('.modal .cpt.on').count(), need);
-  assert.equal(await page.locator('.modal .cpt:not(.on):not([disabled])').count(), 0, 'pas plus que le nombre demandé');
+  { const t = page.locator('.modal .cpt:not([disabled]):not(.on)').last(); picked[0] = await t.getAttribute('data-k'); await t.click(); assert.equal(await page.locator('.modal .cpt.on').count(), 1, 'un autre remplace le premier'); }
   await page.click('.modal [data-act="comp-hatch"]');
   await page.waitForFunction(n => Object.keys(compSt().own).length > n, await page.evaluate(() => Object.keys(compSt().own).length) - 1).catch(() => {});
   return {need, picked, tiles};
@@ -39,9 +39,9 @@ async function main() {
     { const {page, errors} = await load(browser, {own: {panda: {h: 70, n: 'Bob'}, renard: {h: 140, n: 'Zed'}}, act: 'panda', eggs: 0}, {list: {panda: {xp: 300, ev: 0}, renard: {xp: 2400, ev: 1}}});
       const a = await page.evaluate(() => { const c = compSt(); return {own: Object.keys(c.own), act: c.act, carry: c.carry, eggs: c.eggs || 0, list: Object.keys(S.familiars.list), ready: compReady(1), rz: c.rz}; });
       assert.deepEqual(a, {own: [], act: '', carry: {xp: 2400, ev: 1, h: 140}, eggs: 0, list: [], ready: true, rz: 1});
-      const h = await hatch(page); assert.equal(h.need, 4);
+      const h = await hatch(page); assert.equal(h.need, 1);
       const b = await page.evaluate(() => { const c = compSt(), f = RuneliftV2.famOf(S); return {own: Object.keys(c.own), act: c.act, carry: c.carry || null, xp: f.xp, ev: f.ev, h: c.own[c.act].h, ready: compReady(50), eggs: c.eggs || 0}; });
-      assert.equal(b.own.length, 1); assert.ok(h.picked.includes(b.act), 'un des 4 préférés');
+      assert.equal(b.own.length, 1); assert.equal(b.act, h.picked[0], 'celui que le joueur a choisi');
       assert.deepEqual([b.carry, b.xp, b.ev, b.h, b.ready, b.eggs], [null, 2400, 1, 140, false, 0], 'niveau, éveil et cœurs repris ; un seul œuf');
       /* la remise à zéro ne se refait pas */
       await page.evaluate(() => { saveLocal ? saveLocal() : save(); }); await page.waitForTimeout(600); await page.reload(); await page.waitForFunction(() => typeof compSt === 'function' && typeof render === 'function');
@@ -58,10 +58,10 @@ async function main() {
     /* nouveau joueur : rien à retirer, l'œuf mystère attend le niveau d'éclosion */
     { const {page, errors} = await load(browser, null, null);
       assert.deepEqual(await page.evaluate(() => { const c = compSt(); return [Object.keys(c.own).length, c.carry || null, compReady(1), compReady(HATCH_LV), c.rz]; }), [0, null, false, true, 1]);
-      const h = await hatch(page); assert.equal(h.need, 4);
+      const h = await hatch(page); assert.equal(h.need, 1);
       assert.equal(await page.evaluate(() => Object.keys(compSt().own).length), 1);
       assert.deepEqual(errors, []); await page.close(); }
-    console.log('Familiers : remise à zéro unique, secrets gardés, œuf mystère (4 préférés, 1 au hasard), niveau repris');
+    console.log('Familiers : remise à zéro unique, secrets gardés, familier choisi par le joueur, niveau repris');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exit(1); });

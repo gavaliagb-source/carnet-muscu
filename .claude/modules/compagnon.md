@@ -46,7 +46,8 @@
 ## Remise à zéro et œuf mystère (12.106.0, décision du propriétaire du 2026-12-14)
 - `compSt()` fait une seule fois (`S.comp.rz`) : retire de `S.comp.own` et de `S.familiars.list` tous les familiers normaux ; les secrets (`COMP[k].egg` : fantome, parasite) restent avec leur niveau. `S.comp.carry = {xp, ev, h}` garde le meilleur niveau, son éveil et le plus grand nombre de cœurs ; `compPick` les pose sur le prochain familier obtenu (œuf mystère ou œuf acheté au Refuge), puis efface `carry`. Les noms ne sont pas repris. `S.famDup` est vidé.
 - Œuf : sans familier, c'est le « premier œuf » (`compReady` vrai dès qu'il y a un `carry`, sinon au niveau `HATCH_LV`) ; avec un familier secret, `S.comp.eggs = 1`.
-- Fenêtre `compChoose` : le joueur coche ses préférés (`chFav`, `chNeed()` = 4 ou moins s'il en reste moins à avoir), `comp-hatch` → `compHatch()` tire un des préférés et appelle `compPick`. Même fenêtre pour un nouveau joueur. Les œufs du Refuge (choisi ou mystère payant) ne changent pas.
+- Fenêtre `compChoose` (12.190.0, choix du propriétaire) : le joueur touche un familier (`chFav`, un seul) et `comp-hatch` → `compHatch()` le lui donne par `compPick`. Plus de 4 préférés ni de hasard ; l'œuf mystère payant du Refuge reste au hasard.
+- Nom (12.190.0) : modifiable quand on veut, `comp-ren` → `famRename(k)` → `comp-renok` (Autel d'éveil, fiche) ; vide = nom d'origine.
 - Piège : la fusion entre appareils peut ramener un familier retiré si un autre appareil n'a pas encore la 12.106.0 ; il resterait alors (le drapeau `rz` est déjà posé).
 - Test : `tests/familiers-browser.js`.
 

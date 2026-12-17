@@ -3,7 +3,7 @@
 ## 12.127.0 : audit du 15 décembre
 - Calques rognés à la zone de leur bâtiment (même nom de fichier, `?v=2` ajouté par `layer()`) ; `BOX` (px de la carte 1080 × 1920) et `boxCss(id)` placent chaque `.vlly` ; `pic()` recadre dans la zone. Le téléphone décode environ 85 % de pixels en moins.
 - Illustrations `assets/village/*_niv*.webp` retirées (`img` et le repli de `pic` aussi) ; `heroTok`/`famTok` retirés.
-- Maison : Miroir → vue `ghero` (statut, classe, bouton Apparence `hero-look` → `heroMirror`) ; Mur des trophées → vue `trophies` (onglets Trophées, Médailles, Bestiaire, Collection ; `S.settings.twTab`, action `tw-tab`). Monument : poste `quests` (badge si la quête du jour reste à faire), Table de guerre → `gox` vers `ranks`. Action `gox` = fermer le panneau puis `go(v, {k})`.
+- Maison : Miroir → `heroMirror` (classe, apparence ; plaque du bas `mir-stat` → vue `ghero`, 12.190.0) ; Mur des trophées → vue `trophies` (onglets Trophées, Médailles, Bestiaire, Collection ; `S.settings.twTab`, action `tw-tab`). Monument : poste `quests` (badge si la quête du jour reste à faire), Table de guerre → `gox` vers `ranks`. Action `gox` = fermer le panneau puis `go(v, {k})`.
 
 Onglet « Village » (mode Aventure seulement) : carte verticale où l'on construit 7 bâtiments, niveaux 0 à 5, et leurs intérieurs.
 
@@ -113,7 +113,7 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 
 ## Ambiances sonores (12.60.0)
 - `Amb` dans `index.html` (liste de lecture depuis 12.60.3) : une seule musique pour la carte, tous les intérieurs et les écrans de `GM_SKIN` (grimoire, Aventure…), les 9 pistes de `assets/amb/` (`LIST`, noms des morceaux) en ordre mélangé, fondu croisé de 4 s (`XF`), suivante créée 30 s avant la fin (`PRE`), une seule piste chargée à la fois. Pause en fondu hors du jeu, en arrière-plan et au Donjon, reprise au même endroit. Volume `S.settings.musicVol` (partagé avec le Donjon) par un gain Web Audio (iPhone). Bouton `amb-tog` = panneau Son (`Amb.panel`, 12.60.4). Tests : `Amb._state()` (`live`, `track`, `vol`, `gain`, `skip()`).
-- Maison (12.60.4) : Table des talents → `Grimoire.open('class')` (talents), lutrin Grimoire du héros → `Grimoire.open('attr')` (attributs).
+- Maison (12.190.0) : un seul poste pour le livre, Grimoire du héros → `Grimoire.open('attr')` ; Classe et Combat par les signets (poste `skills` retiré).
 
 ## Bourse et postes fermés (12.61.0)
 - `Village.resBar()` (Or et matériaux, `data-vlres`) s'affiche aussi en haut de chaque intérieur (`.inwal`) et, collée en haut, dans chaque panneau de poste (`.instk`). `Village.resSync()` met tous les compteurs à jour (rebond vert ou rouge) ; appelé par `rePanel`.
@@ -151,3 +151,5 @@ Onglet « Village » (mode Aventure seulement) : carte verticale où l'on constr
 - Alchimiste : la recette directe du Grand élixir (plus chère que la fusion de 2 Fioles) est retirée ; le niveau 3 ouvre la fusion Élixir du gardien. Textes des niveaux (`BEN`) : Maison = taille du Coffre, Forge (boutique de 3 objets au niv. 2), Monument (Cœurs de raid aux niv. 2 et 4, comme `CORE_BONUS` ; plus de promesses sans effet).
 - Atelier des Gemmes : chaque Gemme dit sa Rune de départ (`ArenaEngine.GEM_RUNE`) et son bonus réel (`Gear.fxText(RUNE_FX)`) ; l'Établi de sertissage explique qu'elle prend la place d'une Rune à gagner et qu'il n'y a qu'une Rune par sorte.
 - Noms en double retirés : effets Légendaires Fougue (ex-Élan), Égide (ex-Rempart), Coup de grâce (ex-Exécution) ; branche de talents de combat Forteresse (ex-Rempart).
+- **12.190.0 : Enclume** : `Gear.fxUp(it)` = effets qui changent au niveau suivant (avant → après), aussi dans la fiche d'un objet.
+- **12.190.0 : appui long** sur un bâtiment de la carte (`.vlhit`, `.vlpin`, 450 ms, annulé si le doigt bouge de 10 px) → `buildSheet(id)` ; le clic du relâchement est avalé.

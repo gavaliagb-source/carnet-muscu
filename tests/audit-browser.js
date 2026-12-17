@@ -45,7 +45,7 @@ async function main() {
     await page.waitForFunction(() => cur().v === 'gquests');
     await page.evaluate(() => { closeAll(); setRoot('village'); render(); go('vint', {k: 'house'}); });
     await page.waitForSelector('#app .intw[data-b="house"]');
-    await page.evaluate(() => document.querySelector('#app [data-act="in-st"][data-k="mirror"]').click());
+    await page.evaluate(() => document.querySelector('#app [data-act="in-st"][data-k="mirror"]').click()); await page.waitForSelector('.mirmodal'); await page.evaluate(() => document.querySelector('[data-act="mir-stat"]').click());
     await page.waitForFunction(() => cur().v === 'ghero');
     assert.equal(await page.locator('#app [data-act="hero-look"]').count(), 1, 'Apparence dans le statut');
     /* Muscles : 4 onglets ; recov et murank ouvrent Muscles */

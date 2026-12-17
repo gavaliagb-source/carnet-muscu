@@ -49,6 +49,11 @@ const Gear = (() => {
     return out;
   }
   const fxLines = it => fxText(V2.itemFx(it));
+  /* 12.190.0 : ce que l'amélioration suivante change (« Dégâts d’arme +8,9 % → +9,6 % ») ; les effets qui ne bougent pas ne sont pas listés */
+  const fxUp = it => {
+    const cut = s => /^(.*?)([+−]?[\d.,]+ ?%)(.*)$/.exec(s), A = new Map(fxLines(it).map(s => [(cut(s) || [])[1] || s, s]));
+    return fxLines({...it, lv: (+it.lv || 0) + 1}).map(s => { const m = cut(s), a = A.get(m ? m[1] : s); if (a === s) return ''; const o = a && cut(a); return o && m ? `${m[1]}${o[2]} → ${m[2]}` : s; }).filter(Boolean);
+  };
   /* Phase 3.4 : nom d'une Gemme selon sa rareté (Commune, Rare, Épique, Légendaire) */
   const GEM_RN = {0: ['Commune', 'Common'], 2: ['Rare', 'Rare'], 3: ['Épique', 'Epic'], 4: ['Légendaire', 'Legendary']};
   const gemName = (k, r) => { const R = V2.RUNES[k]; if (!R) return '?'; const q = GEM_RN[+r || 0] || GEM_RN[0]; return T(`${R.n[0]} ${q[0].toLowerCase()}`, `${q[1]} ${R.n[1]}`); };
@@ -173,6 +178,7 @@ const Gear = (() => {
       ${(() => { const P = V2.itemParts(x.it), L = V2.LEGEND[x.it.u], part = (t, f) => { const l = fxText(f); return l.length ? `<div class="grpart"><small>${t}</small><span>${esc(l.join(' · '))}</span></div>` : ''; };
         return `<div class="grparts">${part(T('Propre au modèle', 'Model trait'), P.imp)}${P.en.length ? `<div class="grpart"><small>${T('Enchantements', 'Enchantments')}</small><span>${esc(P.en.map(([k, v]) => fxText({[k]: v})[0]).filter(Boolean).join(' · '))}</span></div>` : ''}${L ? part(T(`Légendaire : ${T(...L.n)}`, `Legendary: ${T(...L.n)}`), P.u) : ''}${P.cu ? `<div class="grpart grcu"><small>${T(`Maudit : ${T(...V2.CURSE[P.cu.k].n)}`, `Cursed: ${T(...V2.CURSE[P.cu.k].n)}`)}</small><span>${esc(fxText(P.cu.up).join(' · '))}</span><span class="grmal">${esc(fxText(P.cu.down).join(' · '))}</span><em>${T('Le Sanctuaire peut le purifier.', 'The Sanctuary can purify it.')}</em></div>` : ''}<div class="grpart"><small>${T('Emplacements de Gemme', 'Gem slots')}</small><span>${x.it.gs || 1}${(x.it.runes || []).length ? ' · ' + esc(x.it.runes.map(e => { const g = V2.gemParse(e); return g ? gemName(g.k, g.r) : ''; }).filter(Boolean).join(', ')) : ''}</span></div></div>`; })()}
       ${lchg}${cmp}
+      ${lv < Math.min(10, F.forgeCap || 0) ? `<div class="grpart grnext"><small>${T(`Si tu l’améliores à +${lv + 1}`, `If you upgrade it to +${lv + 1}`)}</small><span>${esc(fxUp(x.it).join(' · '))}</span></div>` : ''}
       <div class="grbtns">
         ${on ? `<button class="btn" data-act="gr-off" data-slot="${x.slot}">${T('Retirer', 'Unequip')}</button>` : `<button class="btn primary" data-act="gr-on" data-id="${esc(id)}" data-slot="${x.slot}">${T('Équiper', 'Equip')}</button>`}
         ${lv >= 10 ? '' : !F.forgeCap ? `<button class="btn" disabled>${ic('lock', 14)} ${T('Forge à construire', 'Build the Forge')}</button>` : lv >= cap ? `<button class="btn" disabled>${T(`Forge : max +${cap}`, `Forge: max +${cap}`)}</button>`
@@ -428,5 +434,5 @@ const Gear = (() => {
 .grbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}.grbtns .btn{justify-content:center}`;
     document.head.appendChild(st);
   }
-  return {STACK, space, fits, take, fullTxt, SLOTS, gemName, gemTag, giveGem, load, loadName, LOAD_FX, LOAD_NUM, refresh, name, fullName, art, gemArt, tag, rarName, rarCol, rarOf, fxLines, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css, chest, stackRe};
+  return {STACK, space, fits, take, fullTxt, SLOTS, gemName, gemTag, giveGem, load, loadName, LOAD_FX, LOAD_NUM, refresh, name, fullName, art, gemArt, tag, rarName, rarCol, rarOf, fxLines, fxUp, fxText, typeLine, eqLoot, worn, items, isWorn, nameOfId, exists, give, dungeon, raid, open, sheet, act, css, chest, stackRe};
 })();
