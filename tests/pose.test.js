@@ -11,7 +11,8 @@ function clip(n, f, o = {}) {
 }
 const wave = (k, lo, hi) => lo + (hi - lo) * (.5 + .5 * Math.cos(k / 18 * 2 * Math.PI));
 test('famille d’exercice d’après le nom', () => {
-  assert.deepEqual(['Lever Seated Row', 'Rowing Assis (Machine)', 'Barbell Squat', 'Soulevé de terre', 'Développé couché', 'Dumbbell Shoulder Press', 'Lat Pulldown', 'Triceps Pushdown', 'Barbell Curl', 'Leg Curl', 'Upright Row', 'Plank'].map(n => R.kindOf(n)), ['row', 'row', 'squat', 'hinge', 'push', 'ohp', 'pull', 'tri', 'curl', '', '', '']);
+  assert.deepEqual(['Lever Seated Row', 'Rowing Assis (Machine)', 'Barbell Squat', 'Soulevé de terre', 'Développé couché', 'Dumbbell Shoulder Press', 'Lat Pulldown', 'Triceps Pushdown', 'Barbell Curl', 'Leg Curl', 'Upright Row', 'Plank'].map(n => R.kindOf(n)), ['row', 'row', 'squat', 'hinge', 'push', 'ohp', 'pull', 'tri', 'curl', 'legcurl', '', '']);
+  assert.deepEqual(['Bulgarian Split Squat', 'Fentes', 'Leg Press', 'Presse à cuisses', 'Barbell Hip Thrust', 'Pont fessier', 'Dumbbell Lateral Raise', 'Élévations latérales', 'Front Raise', 'Dips', 'Bench Dip', 'Standing Calf Raise', 'Mollets assis', 'Leg Extension', 'Hack Squat'].map(n => R.kindOf(n)), ['lunge', 'lunge', 'legpress', 'legpress', 'thrust', 'thrust', 'lat', 'lat', 'fraise', 'dip', 'dip', 'calf', 'calf', 'legext', 'squat']);
 });
 test('rowing : 3 répétitions, côté droit, coude qui reste devant le dos = constat mesuré avec flèche vers l’arrière', () => {
   const A = R.analyze(clip(54, k => ({el: wave(k, 85, 172), arm: wave(k, 20, 80)})), 'row');
@@ -54,4 +55,44 @@ test('12.164.0 : tirage assis puis se relève à la fin : zone des répétitions
   assert.equal(R.contra({...A, kind: 'squat', seatOk: false}, 'Tes fesses décollent'), '');
   /* vidéo sans installation ni relevé : pas de coupe */
   assert.ok(!R.analyze(clip(54, k => ({el: wave(k, 60, 160), arm: wave(k, 15, 140), kx: 140, ky: -90})), 'pull').cut);
+});
+/* 12.165.0 : jambes. Vue de côté vers la droite ; f(k) → {kn: angle du genou, hp: angle hanche (épaule-hanche-genou), th: angle de la cuisse depuis la verticale, an: angle de la cheville, el: coude} */
+function legClip(n, f) {
+  const rot = (P, L, a) => [P[0] + Math.sin(a * Math.PI / 180) * L, P[1] + Math.cos(a * Math.PI / 180) * L];
+  return Array.from({length: n}, (_, k) => { const m = f(k), p = Array.from({length: 33}, () => [0, 0, .05]), set = (i, P, v = .97) => { p[i] = [P[0], P[1], v]; };
+    const H = [300, 400], th = m.th == null ? 90 : m.th, K = rot(H, 150, th), A = rot(K, 150, th - (180 - m.kn)), S = rot(H, 160, th + (m.hp == null ? 180 : m.hp)), E = rot(S, 100, 180 + 20), W = rot(E, 90, 180 + 20 + (180 - (m.el == null ? 170 : m.el)));
+    const Tt = rot(A, 60, th - (180 - m.kn) + (m.an == null ? 90 : m.an) + 180);
+    set(0, [S[0] + 30, S[1] - 40]); set(12, S); set(11, [S[0] + 15, S[1]], .3); set(14, E); set(16, W); set(24, H); set(23, [H[0] + 15, H[1]], .3); set(26, K); set(28, A); set(30, [A[0] - 15, A[1] + 10]); set(32, Tt);
+    return {t: k / 6, p}; });
+}
+test('12.165.0 : fente, presse, hip thrust, leg curl, leg extension, mollets : constat quand c’est mal fait, rien quand c’est bien fait', () => {
+  const cands = (k, f) => { const A = R.analyze(legClip(54, f), k); return [A.reps, A.cands.map(c => c.joint + ':' + c.titre.split(' ')[0])]; };
+  /* fente : cuisse qui part de la verticale, genou de 175° à x */
+  assert.deepEqual(cands('lunge', k => ({th: wave(k, 5, 60), kn: wave(k, 130, 175), hp: wave(k, 170, 175)})), [3, ['hanche:Descends']]);
+  assert.deepEqual(cands('lunge', k => ({th: wave(k, 5, 80), kn: wave(k, 85, 175), hp: wave(k, 170, 175)}))[1], []);
+  assert.equal(R.analyze(legClip(54, k => ({th: wave(k, 5, 80), kn: wave(k, 85, 175)})), 'lunge').deep, true);
+  /* presse : genou de 170° à x */
+  assert.deepEqual(cands('legpress', k => ({th: 90, kn: wave(k, 125, 170), hp: 100})), [3, ['genou:Descends']]);
+  assert.deepEqual(cands('legpress', k => ({th: 90, kn: wave(k, 85, 170), hp: 100}))[1], []);
+  /* hip thrust : hanche de 90° à x en haut */
+  assert.deepEqual(cands('thrust', k => ({th: 90, kn: 90, hp: wave(k, 140, 90)})), [3, ['hanche:Monte']]);
+  assert.deepEqual(cands('thrust', k => ({th: 90, kn: 90, hp: wave(k, 178, 90)}))[1], []);
+  /* leg curl et leg extension (assis) */
+  assert.deepEqual(cands('legcurl', k => ({th: 90, kn: wave(k, 170, 110), hp: 100})), [3, ['cheville:Plie']]);
+  assert.deepEqual(cands('legcurl', k => ({th: 90, kn: wave(k, 170, 60), hp: 100}))[1], []);
+  assert.deepEqual(cands('legext', k => ({th: 90, kn: wave(k, 150, 90), hp: 100})), [3, ['cheville:Tends']]);
+  assert.deepEqual(cands('legext', k => ({th: 90, kn: wave(k, 176, 90), hp: 100}))[1], []);
+  /* mollets : debout, la cheville bouge de 18° ou de 40° */
+  assert.deepEqual(cands('calf', k => ({th: 0, kn: 178, an: wave(k, 108, 90)})), [3, ['cheville:Fais']]);
+  assert.deepEqual(cands('calf', k => ({th: 0, kn: 178, an: wave(k, 130, 90)})), [3, []]);
+});
+test('12.165.0 : dips, élévations latérales (de face), profondeur qui contredit « descends plus bas »', () => {
+  assert.deepEqual(R.analyze(clip(54, k => ({el: wave(k, 170, 112), arm: wave(k, 10, 40)})), 'dip').cands.map(c => c.titre), ['Descends plus bas']);
+  const D = R.analyze(clip(54, k => ({el: wave(k, 170, 80), arm: wave(k, 10, 50)})), 'dip'); assert.deepEqual([D.cands, D.deep], [[], true]);
+  assert.equal(R.contra(D, 'Descends un peu plus bas pour plus d’amplitude'), 'depth'); assert.equal(R.contra(D, 'Descends plus lentement'), '');
+  /* élévations latérales filmées de face : bras qui monte à 50° ou à 88° du corps */
+  const L1 = R.analyze(clip(54, k => ({el: 165, arm: wave(k, 10, 50)}), {wide: 150}), 'lat'), L2 = R.analyze(clip(54, k => ({el: 165, arm: wave(k, 10, 88)}), {wide: 150}), 'lat');
+  assert.deepEqual([L1.view, L1.reps, L1.cands.map(c => c.titre), L2.cands], ['front', 3, ['Monte un peu plus haut'], []]); assert.ok(L1.facts[0].includes('bonne vue'));
+  /* vue de face pour un autre exercice : toujours aucun constat */
+  assert.deepEqual(R.analyze(clip(54, k => ({el: wave(k, 170, 112), arm: 10}), {wide: 150}), 'dip').cands, []);
 });

@@ -140,3 +140,10 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - Prompt : un appui caché n'est pas absent ; s'installer ou se relever n'est pas une répétition.
 - Essais : repères de MediaPipe 0.10.18 (Python, même famille de modèle) injectés dans Chromium sur la vidéo du père (zone 0,1 à 5,9 s, 3 répétitions, siège retiré, Propre) et du propriétaire (constat du coude gardé) ; 5 vidéos publiques de `idvorkin-ai-tools/form-analyzer-samples` (fente bulgare 8 répétitions = la fiche de la vidéo, swings, pistols). Pas essayé : vraie IA (pas de clé ici).
 
+## 12.165.0 : 16 familles mesurées
+- `kindOf` : `row`, `squat`, `hinge`, `push`, `ohp`, `pull`, `curl`, `tri` + `lunge` (fente, split squat, step-up), `legpress`, `thrust` (hip thrust, pont fessier), `lat` (élévations latérales debout ; pas oiseau, couché, incliné), `fraise` (frontales, pas au-dessus de la tête), `dip`, `calf` (pas inversé), `legcurl` (pas inversé/nordique), `legext` ; « press » seul : couché/incliné/marteau → `push`, assis/debout/push press → `ohp`. 742 exercices de la bibliothèque ont une famille.
+- `PREF` : articulation qui compte les répétitions selon la famille (genou, hanche, cheville `an`, épaule `sh`, coude). Répétitions = `min(flex, ext)`.
+- Constats : fente genou > 115° ou buste > 45° ; presse genou > 110° ; hip thrust hanche < 160° en haut ; élévations bras < 65° ou > 115° (latérales seulement de face) ; mollets amplitude < 25° ; leg curl genou > 95° / < 145° ; leg extension genou < 160° ; dips comme les développés.
+- `out.deep` (squat : hanche au niveau du genou ou genou ≤ 85° ; fente, presse : genou ≤ 100° ; push, dip : coude ≤ 95°) → `contra` 'depth'. Leg extension : jambe à 165° ou plus → 'ext'.
+- Conseil de tournage de face pour `lat` (`formKind`).
+
