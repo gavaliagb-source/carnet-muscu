@@ -291,6 +291,15 @@ async function main() {
       await page.fill('#fdshn', 'Sacs poubelle'); await page.evaluate(() => document.querySelector('[data-act="fd-shop-add"]').click());
       await page.locator('[data-act="fd-shop-tog"]').first().click();
       assert.equal(await page.evaluate(() => fdShop().filter(x => x.done).length), 1);
+      /* 12.169 : onces / livres, tendances, Health Connect (repas) */
+      assert.deepEqual(await page.evaluate(() => fdUnits({per: {k: 1, p: 0, c: 0, f: 0}, srv: []}).map(u => u.l)), ['g', 'oz', 'lb']);
+      assert.ok(await page.evaluate(() => fdUnits({u: 'ml', per: {k: 1, p: 0, c: 0, f: 0}, srv: []}).some(u => /oz liq|fl oz/.test(u.l))));
+      assert.match(await page.evaluate(() => fdTrend(30)), /Tendances|Trends/);
+      assert.deepEqual(await page.evaluate(async () => { const calls = []; window.HC = () => ({saveNutrition: o => { calls.push(o); return Promise.resolve({ok: true}); }, status: () => Promise.resolve({available: true, ver: 7, granted: ['nut']})});
+        S.settings.hc = 1; S.settings.hcNut = 1; hcSt = {available: true, ver: 7, granted: ['nut']}; const d = fdToday();
+        FD().log[d] = [{id: 'h1', m: 0, n: 'Gruau', ref: 'x', per: {k: 380, p: 13, c: 60, f: 7}, q: 50, ul: 'g', ug: 1}]; hcNutQ.add(d); await hcNutFlush();
+        FD().log[d] = [{id: 'h2', m: 2, n: 'Poulet', ref: 'x', per: {k: 165, p: 31, c: 0, f: 3.6}, q: 200, ul: 'g', ug: 1}]; hcNutQ.add(d); await hcNutFlush();
+        S.settings.hc = 0; S.settings.hcNut = 0; return [calls.length, calls[0].meals[0].mt, calls[0].meals[0].kcal, calls[1].meals[0].mt, calls[1].del[0] === d + '-0']; }), [2, 1, 190, 3, true]);
       /* 12.166 : rayons, modifier, supprimer (glisser + Annuler), additionner, menu */
       assert.match(await page.locator('#app').textContent(), /Produits laitiers et œufs|Dairy and eggs/);
       await page.evaluate(() => fdShop().forEach(x => delete x.done)); await page.evaluate(() => render());

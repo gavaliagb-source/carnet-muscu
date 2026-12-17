@@ -1327,6 +1327,7 @@ function fdAct(a, b) {
     case 'fd-shop-clr': closeAll(); fdShDel(fdShop().filter(x => x.done).map(x => x.id), T('Articles cochés retirés', 'Ticked items removed')); break;
     case 'fd-shop-all': closeAll(); fdShDel(fdShop().map(x => x.id), T('Liste vidée', 'List cleared')); break;
     case 'fd-shop-undo': fdShUndoGo(); break;
+    case 'fd-tp': { const c = stack[stack.length - 1]; if (c) { c.tp = +b.dataset.v; render(); } break; }
     case 'fd-shop-menu': fdShMenu(); break;
     case 'fd-shop-ed': fdShEd(D.id); break;
     case 'fd-shop-r': { const w = $('#fdshed'); if (w) w.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); break; }

@@ -27,3 +27,4 @@
 ## 12.92.0
 - Mes plans cardio : `S.cplans` = `{id, n, k, min, gps, note}` (`openCpEdit`, `cpDraw`, `cpMine` sous Cardio en direct, `cpGo` → `clStart` puis `S.active.cl.goal`, `pn`, `note`, affichés en haut de `vCLive`). Planning `S.plan.cd` (vue Jour).
 - 12.93.0 : minuterie d'intervalles d'un plan : `iv = {w, r, n, u}` (secondes vite, lent, tours, échauffement) ; `ivPhase(iv, t)` → `{k: u|w|r|end, left, i}` ; affichage `#cl-iv` (`.cliv.ph-…`) et bips (`beep`, `haptic`) dans `clTick` (seulement écran Cardio en direct ouvert).
+- **12.169.0 : repas → Health Connect** : `RLHealth.saveNutrition({meals, del, v})` (APK ver 7, `WRITE_NUTRITION`), appelé par `hcNutFlush` (index.html) ; option `S.settings.hcNut` dans Santé Android ; accès « nut ».
