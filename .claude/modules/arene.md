@@ -112,3 +112,4 @@ Décidé avec le propriétaire le 2026-12-14 : « la Gemme devrait être juste u
 - Défi du jour : place à part (`DKEY`), reprise le jour même, `dailyStats(jour)` (niveau 20, classe et familier tirés avec la date ; images `DAYF`), `dailyDone` garde le meilleur essai. Avant, il effaçait la run payée.
 - « Nouvelle run » avec une run gardée : fenêtre `newrun`, puis `cashKept()` (la run s'arrête et paie ses combats gagnés).
 - Les ennemis suivent `maxHp` et `baseDmg` de la fiche : l'Endurance et l'attribut de l'arme n'y changeaient rien. `attrB.hp` et `weaponMul` donnent un vrai bonus borné à 10 % chacun. Joueur simulé, Palier 0 (400 runs) : sans rien 32 %, les deux au maximum 51 % ; équipement moyen 65 % → 72 % ; Palier 4 inchangé (4 %).
+- **12.191.0 : écran de fin** : `.ar-end` ne doit jamais être centré avec `justify-content: center` (le haut devient inaccessible) ; marges automatiques sur le premier et le dernier enfant. `lootLine` = rareté et effets (`Gear.fxLines`).

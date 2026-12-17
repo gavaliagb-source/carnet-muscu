@@ -112,7 +112,7 @@ const Gear = (() => {
     const label = T(`${why ? 'Butin ' + why[0] : 'Butin'} : ${name(it)} (${rarName(rarOf(it))})`, `Loot${why ? ' ' + why[1] : ''}: ${name(it)} (${rarName(rarOf(it))})`);
     let got = null;
     const add = () => { const r = V2.addItem(S, it, uid()); got = r && r.id; save(); try { (typeof notice === 'function' ? notice : toast)(label); } catch (e) {} };
-    if (take({key: 'g', nm: name(it), pic: art(it, 52), add})) return {id: got, it};
+    if (take({key: 'g', it, nm: name(it), pic: art(it, 52), add})) return {id: got, it};
     try { notice(T(`Coffre plein : ${name(it)} t’attend. Vends un objet pour le prendre.`, `Chest full: ${name(it)} is waiting. Sell an item to take it.`)); } catch (e) {}
     return {it, wait: 1};
   }
@@ -260,22 +260,32 @@ const Gear = (() => {
   function take(o) { if (fits(o.key, o.n || 1)) { o.add(); return true; } OFR.push(o); ofKick(900); return false; }
   const ofKick = ms => { clearTimeout(ofT); ofT = setTimeout(ofShow, ms); };
   const ofBusy = () => document.documentElement.classList.contains('dnj-on') || !!document.getElementById('chesto') || modals.length > 0 || !GAME();
+  /* 12.191.0 : toucher un objet montre ce qu'il fait (OFS = clé choisie) ; il ne se vend qu'avec le bouton de sa fiche */
+  let OFS = '';
+  const ofFx = it => { const L = fxLines(it), sl = V2.slotOf(it), w = worn(sl); return `<small>${tag(it)} ${esc(typeLine(it))}</small><ul class="grfx cffx">${L.map(l => `<li>${esc(l)}</li>`).join('') || `<li>${T('Aucun effet', 'No effect')}</li>`}</ul>${w ? `<small class="cfworn">${T('Tu portes', 'You wear')} : <b>${esc(fullName(w.it))}</b> · ${esc(fxLines(w.it).join(' · ') || T('aucun effet', 'no effect'))}</small>` : `<small class="cfworn">${T('Tu ne portes rien à cette place.', 'You wear nothing in this slot.')}</small>`}`; };
+  function ofSelHtml(t) {
+    if (!t) return `<p class="small grp0 cfhint">${T('Touche un objet pour voir ce qu’il fait avant de le vendre.', 'Tap an item to see what it does before selling it.')}</p>`;
+    const x = t.k[0] === 'g' ? V2.itemsOf(S).find(y => y.id === t.k.slice(2)) : null, q = t.n ? t.n % STACK || STACK : 1;
+    return `<div class="cfnew cfsel"><span class="cfp">${t.pic}</span><div><b>${esc(t.nm)}${t.n ? ` ×${fmt(t.n)}` : ''}</b>${x ? ofFx(x.it) : `<small>${esc(stkFx(t.k))}</small>`}</div></div><button class="btn block primary" data-act="gr-ofsell" data-k="${esc(t.k)}">${ic('coins', 15)} ${t.n > 1 ? T(`Vendre ${q} · ${fmt(t.p)} Or`, `Sell ${q} · ${fmt(t.p)} Gold`) : T(`Le vendre · ${fmt(t.p)} Or`, `Sell it · ${fmt(t.p)} Gold`)}</button>`;
+  }
   function ofBody() {
     const o = OFR[0], sp = space();
     const gear = V2.itemsOf(S).filter(x => !isWorn(x.id) && !x.it.lk).map(x => ({k: 'g:' + x.id, pic: art(x.it, 52), nm: name(x.it), c: rarCol(rarOf(x.it)), p: V2.sellValue(x.it)}));
     const pot = potKeys().filter(k => potHave(k) > 0 && V2.POT_SELL[k]).map(k => ({k: 'p:' + k, pic: `<span class="grart" style="--rc:#8a7a5c">${potIm(k, 40)}</span>`, nm: potNm(k), n: potHave(k), p: V2.POT_SELL[k] * (potHave(k) % STACK || STACK)}));
     const gem = gemList().map(x => ({k: 'r:' + x.key, pic: gemArt(x.k, 52, x.r), nm: gemShort(x.k, x.r), c: rarCol(x.r), n: x.n, p: V2.GEM_SELL[x.r] * (x.n % STACK || STACK)}));
-    const tile = t => `<button class="cfi" style="--rc:${t.c || '#6b7280'}" data-act="gr-ofsell" data-k="${esc(t.k)}"><span class="cfp">${t.pic}${t.n ? `<em>×${fmt(t.n)}</em>` : ''}</span><small>${esc(t.nm)}</small><small class="cfofp">${T('Vendre', 'Sell')} · ${fmt(t.p)}</small></button>`;
+    const tile = t => `<button class="cfi${OFS === t.k ? ' on' : ''}" style="--rc:${t.c || '#6b7280'}" data-act="gr-ofpick" aria-pressed="${OFS === t.k}" data-k="${esc(t.k)}"><span class="cfp">${t.pic}${t.n ? `<em>×${fmt(t.n)}</em>` : ''}</span><small>${esc(t.nm)}</small><small class="cfofp">${fmt(t.p)} ${T('Or', 'Gold')}</small></button>`;
+    const all = [...gear, ...pot, ...gem];
     return `<div class="grhd">${ic('package', 22)}<h2>${T('Coffre plein', 'Chest full')}</h2></div>
-      <div class="cfnew"><span class="cfp">${o.pic}</span><div><b>${esc(o.nm)}</b><small>${T('Pour le prendre, vends un objet de ton Coffre (une pile : sa dernière case). Sinon il reste ici et il est perdu.', 'To take it, sell an item from your Chest (a stack: its last slot). Otherwise it stays here and is lost.')}</small></div></div>
+      <div class="cfnew"><span class="cfp">${o.pic}</span><div><b>${esc(o.nm)}</b>${o.it ? ofFx(o.it) : o.key !== 'g' ? `<small>${esc(stkFx(o.key))}</small>` : ''}<small class="cfwhy">${T('Pour le prendre, vends un objet de ton Coffre (une pile : sa dernière case). Sinon il reste ici et il est perdu.', 'To take it, sell an item from your Chest (a stack: its last slot). Otherwise it stays here and is lost.')}</small></div></div>
       <p class="small muted grp0">${T(`Place : ${sp.used}/${sp.cap} cases`, `Space: ${sp.used}/${sp.cap} slots`)}${OFR.length > 1 ? T(` · encore ${OFR.length - 1} objet${OFR.length > 2 ? 's' : ''} après celui-ci`, ` · ${OFR.length - 1} more item${OFR.length > 2 ? 's' : ''} after this one`) : ''}</p>
-      <div class="cfg cfofg">${[...gear, ...pot, ...gem].map(tile).join('') || `<p class="small muted">${T('Rien à vendre : tout est porté ou verrouillé.', 'Nothing to sell: everything is worn or locked.')}</p>`}</div>
+      <div id="cfofs">${all.length ? ofSelHtml(all.find(t => t.k === OFS)) : ''}</div>
+      <div class="cfg cfofg">${all.map(tile).join('') || `<p class="small muted">${T('Rien à vendre : tout est porté ou verrouillé.', 'Nothing to sell: everything is worn or locked.')}</p>`}</div>
       <button class="btn block" style="margin-top:10px" data-act="gr-ofno">${T('Le laisser ici', 'Leave it here')}</button>`;
   }
   function ofShow() {
     if (!OFR.length) return; if (ofBusy()) { ofKick(1500); return; }
     if (fits(OFR[0].key, OFR[0].n || 1)) { const o = OFR.shift(); o.add(); save(); ofKick(300); return; }
-    css(); const m = modal(ofBody(), {id: 'cfofr', onclose: () => ofKick(1500)}); m.addEventListener('click', e => { if (e.target === m) e.stopImmediatePropagation(); }, true);
+    OFS = ''; css(); const m = modal(ofBody(), {id: 'cfofr', onclose: () => ofKick(1500)}); m.addEventListener('click', e => { if (e.target === m) e.stopImmediatePropagation(); }, true);
   }
   const ofRe = () => { const sh = document.getElementById('cfofr'); if (sh) { sh.innerHTML = ofBody(); try { iconize(sh); } catch (e) {} } };
   function ofNext() { const sh = document.getElementById('cfofr'); if (sh) closeModal(); RC = {}; try { refresh(); } catch (e) {} if (OFR.length) ofKick(400); }
@@ -285,7 +295,7 @@ const Gear = (() => {
     if (t === 'g') { const x = V2.itemsOf(S).find(y => y.id === k); if (!x || isWorn(k) || x.it.lk) return; gold = V2.sellValue(x.it); if (!V2.removeItem(S, k)) return; }
     else { const n = keyHave(key), q = n % STACK || STACK; if (!n) return;
       if (t === 'p') { gold = q * (V2.POT_SELL[k] || 0); potTake(k, q); } else { const g = V2.gemParse(k); if (!g) return; gold = q * V2.GEM_SELL[g.r]; I()['rune_' + k] = n - q; } }
-    if (gold) goldAdd(null, gold); RC = {};
+    OFS = ''; if (gold) goldAdd(null, gold); RC = {};
     const o = OFR[0]; if (o && fits(o.key, o.n || 1)) { OFR.shift(); o.add(); save(); toast(T(`+${gold} Or · ${o.nm} rangé dans ton Coffre`, `+${gold} Gold · ${o.nm} stored in your Chest`)); ofNext(); return; }
     save(); toast(T(`+${gold} Or`, `+${gold} Gold`)); ofRe();
   }
@@ -303,14 +313,19 @@ const Gear = (() => {
   /* Contenu du poste Coffre (village.js) ; un Coffre qu'on vient d'ouvrir n'est jamais en mode Choisir */
   function chest() { css(); if (!document.getElementById('cfbox')) { CF.pick = null; CF.tab = 'all'; } return `<div id="cfbox">${chestBody()}</div>`; }
   function chestRe() { const b = document.getElementById('cfbox'); if (b) { b.innerHTML = chestBody(); try { iconize(b); } catch (e) {} } }
+  /* Ce que fait une potion ou une Gemme, en une phrase (fiche et fenêtre « Coffre plein ») */
+  function stkFx(key) {
+    const k = key.slice(2), g = key[0] === 'r' ? V2.gemParse(k) : null;
+    const ru = (() => { try { const R = ArenaEngine.RUNES[ArenaEngine.GEM_RUNE[g.k]]; return R ? T(`Rune ${T(...R.name)} au départ de chaque run (${T(...R.desc).replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}), et `, `${T(...R.name)} Rune at the start of each run (${T(...R.desc).replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}), and `) : ''; } catch (e) { return ''; } })();
+    return g ? ru + fxText(V2.RUNE_FX[g.k](Math.max(1, V2.fx(S).runePow) * V2.GEM_M[g.r])).join(' · ') + T('. Se sertit sur ton arme à l’Atelier des Gemmes.', '. Set it on your weapon at the Gem Workshop.') : potDs(k);
+  }
   /* Fiche d'une potion ou d'une Gemme : effet, utiliser, vendre */
   function stackHtml(key) {
     const t = key[0], k = key.slice(2), g = t === 'r' ? V2.gemParse(k) : null, n = t === 'r' ? (g ? V2.gemCount(S, g.k, g.r) : 0) : potHave(k), p = t === 'r' ? V2.GEM_SELL[g && g.r] : V2.POT_SELL[k];
     if (!n) return '';
     const q = CF.q = Math.max(1, Math.min(n, CF.q | 0));
     const on = t === 'p' && (k === 'force' ? forceOn() : INV[k] ? invOn(k) : false), use = t === 'p' && (k === 'force' || (INV[k] && !['dsoin', 'gsoin', 'soil'].includes(k)));
-    const ru = (() => { try { const R = ArenaEngine.RUNES[ArenaEngine.GEM_RUNE[g.k]]; return R ? T(`Rune ${T(...R.name)} au départ de chaque run (${T(...R.desc).replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}), et `, `${T(...R.name)} Rune at the start of each run (${T(...R.desc).replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}), and `) : ''; } catch (e) { return ''; } })();
-    const fx = g ? ru + fxText(V2.RUNE_FX[g.k](Math.max(1, V2.fx(S).runePow) * V2.GEM_M[g.r])).join(' · ') + T('. Se sertit sur ton arme à l’Atelier des Gemmes.', '. Set it on your weapon at the Gem Workshop.') : potDs(k);
+    const fx = stkFx(key);
     const auto = t === 'p' && POT[k] ? T('Elle se choisit au moment de lancer le dé d’un coffre de séance.', 'You pick it when rolling the die of a workout chest.') : '';
     return `<div class="grhd">${g ? gemArt(g.k, 48, g.r) : potIm(k, 48)}<h2>${esc(g ? T(...V2.RUNES[g.k].n) : potNm(k))} <small class="muted">×${n}</small></h2><button class="btn sm" data-act="close" aria-label="${T('Fermer', 'Close')}">${ic('x', 16)}</button></div>
       ${g ? `<p class="grp0">${gemTag(g.r)}</p>` : ''}<p>${esc(fx)}</p>${t === 'p' && V2.MIXES.some(m => m.from.includes(k)) ? `<p class="small muted grp0">${T('Se fusionne à l’Alambic de l’Alchimiste.', 'Can be fused at the Alchemist’s Alembic.')}</p>` : ''}${auto ? `<p class="small muted grp0">${auto}</p>` : ''}
@@ -348,6 +363,7 @@ const Gear = (() => {
         const slot = b.dataset.slot; if (!SLOTS.includes(slot) || !exists(id)) break;
         E[slot] = id; save(); RC = {}; closeSheet(); refresh(); toast(T('Équipé', 'Equipped')); break;
       }
+      case 'gr-ofpick': { const g = document.querySelector('#cfofr .cfofg'), y = g ? g.scrollTop : 0; OFS = OFS === b.dataset.k ? '' : b.dataset.k || ''; ofRe(); const n = document.querySelector('#cfofr .cfofg'), d = document.getElementById('cfofs'); if (n) n.scrollTop = y; if (d && OFS) d.scrollIntoView({block: 'nearest'}); break; }
       case 'gr-ofsell': ofSell(b.dataset.k || ''); break;
       case 'gr-ofno': { const o = OFR.shift(); if (o) toast(T(`${o.nm} laissé sur place`, `${o.nm} left behind`)); ofNext(); break; }
       case 'gr-off': { const slot = b.dataset.slot; if (!SLOTS.includes(slot)) break; if (E[slot] && !fits('g')) { toast(fullTxt()); break; } E[slot] = ''; save(); RC = {}; closeSheet(); refresh(); toast(T('Retiré', 'Removed')); break; }
@@ -421,7 +437,7 @@ const Gear = (() => {
 .grtabs{display:flex;gap:4px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}.grtabs button{border:1px solid #ffffff1f;background:none;color:inherit;border-radius:999px;padding:5px 11px;font-size:12.5px;white-space:nowrap}.grtabs button.on{background:var(--accent);color:#111;border-color:transparent;font-weight:700}
 .grp0{margin:4px 0}.grload{--lc:#a3e635;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#ffffff07;border:1px solid color-mix(in srgb,var(--lc) 35%,transparent);display:flex;flex-direction:column;gap:5px}.grlt{display:flex;justify-content:space-between;gap:8px;font-size:14px}.grlt b{color:var(--lc)}.grlt span{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}.grlbar{position:relative;height:6px;border-radius:99px;background:#ffffff14;overflow:hidden}.grlbar i{position:absolute;inset:0 auto 0 0;background:var(--lc);border-radius:99px}.grlbar s{position:absolute;top:0;bottom:0;width:2px;background:#0008}.grload small{font-size:12.5px;line-height:1.35}.grload .grlhelp{color:var(--muted);font-size:11.5px}.grlnext b{color:var(--lc)}.grcut{--rc:#f472b6}.grpart.grcu{background:#f472b612;border:1px solid #f472b640}.grcu .grmal{color:#fb7185}.grcu em{font-size:11.5px;font-style:normal;color:var(--muted)}.grparts{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.grpart{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:10px;background:#ffffff07}.grpart small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.grpart span{font-size:13px;line-height:1.35}.grfx{margin:8px 0;padding-left:18px;font-size:13.5px;line-height:1.45}.grcmp{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#ffffff08;margin:6px 0}
 .cftop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.cffull{color:var(--warm)}.cfhow{display:block;font-size:11px;opacity:.75;margin-top:2px}
-.cfnew{display:flex;align-items:center;gap:12px;padding:10px;margin:4px 0 8px;border:1.5px solid var(--accent);border-radius:14px;background:#ffffff08}.cfnew .cfp{width:60px;flex:none}.cfnew small{display:block;margin-top:3px;opacity:.85;font-size:12px;line-height:1.3}.cfofg{max-height:48vh;overflow:auto;padding:2px}.cfofp{color:var(--accent);font-weight:700}.cftabs button{display:inline-flex;align-items:center;gap:5px;min-height:36px}
+.cfnew{display:flex;align-items:center;gap:12px;padding:10px;margin:4px 0 8px;border:1.5px solid var(--accent);border-radius:14px;background:#ffffff08}.cfnew .cfp{width:60px;flex:none}.cfnew small{display:block;margin-top:3px;opacity:.85;font-size:12px;line-height:1.3}.cffx{margin:4px 0!important}.cfnew .cfworn,.cfnew .cfwhy{opacity:.7;margin-top:5px}.cfnew{align-items:flex-start}.cfnew>div{min-width:0;flex:1}.cfsel{border-color:var(--line);margin-bottom:6px}.cfhint{margin:0 0 8px!important;color:var(--accent)}#cfofs{margin-bottom:10px}.cfofg{max-height:48vh;overflow:auto;padding:2px}.cfofp{color:var(--accent);font-weight:700}.cftabs button{display:inline-flex;align-items:center;gap:5px;min-height:36px}
 .cfh{margin:12px 0 6px;font-size:13px;color:var(--muted)}.cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:10px 8px}
 .cfi{min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;-webkit-tap-highlight-color:transparent}.cfi small{font-size:11px;line-height:1.2;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cfp{position:relative;display:block;width:100%}.cfp .grart{width:100%!important;height:auto!important;aspect-ratio:1}.cfp .grart>b{right:3px;bottom:3px;font-size:11px}.cfp em{position:absolute;right:4px;bottom:4px;font:700 11.5px system-ui,sans-serif;padding:1px 5px;border-radius:7px;background:#0b0d11d9;color:#f5f5f4}

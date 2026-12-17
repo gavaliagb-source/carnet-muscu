@@ -94,3 +94,4 @@
 - `attrB.hp` : Endurance → vie max au Donjon et au raid (0,3 % par point, paliers 20/40, 10 % au plus). Plus de bouton « Placement auto », de « classe évolue » ni de Prestige dans les textes.
 
 - **12.190.0 : Pierre d'âme** : `at-tx` → `txOpen` (grimoire, liste, Sanctuaire ; visible si `txCan()`), `txDo(from, to, n)` fait tout (vérifie, retire, paie), `pclPts(k)` = points d'une classe jouée ou non, `pclPlaced(k)` = points placés (`A.p` ou `A.B[k].p`).
+- **12.191.0 : « Coffre plein »** (`#cfofr`) : `gr-ofpick` choisit un objet (`OFS`) sans le vendre, `ofSelHtml` montre ses effets (`ofFx` pour l'équipement, avec « Tu portes » ; `stkFx(clé)` pour potions et Gemmes), `gr-ofsell` vend. `take({key: 'g', it})` doit passer l'objet pour montrer ses effets.
