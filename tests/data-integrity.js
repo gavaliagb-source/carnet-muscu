@@ -329,7 +329,7 @@ async function syncBetweenDevices(browser) {
     await phone.evaluate(() => {
       stopStretch(); startTimerRun('', S.syncInterval);
       if (tmp.paused !== 19000) throw Error('Interval did not resume');
-      closeAll();
+      stopTimerRun(); closeAll(); /* 12.185.0 : fermer le lecteur laisse tourner le minuteur, on l'arrête */
     });
     assert.equal(await phone.evaluate(() => cbPush(true)), true);
     await pc.evaluate(() => { closeAll(); document.activeElement?.blur(); });
