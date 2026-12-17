@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.188.0">
+<meta name="rl-page" content="12.189.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -172,6 +172,7 @@ body.wob #timer{bottom:calc(140px + var(--nb))}body.wob main{padding-bottom:150p
 @media (min-width:641px) and (max-width:999px) and (max-aspect-ratio:3/4){body:not(.gmskin) main,body:not(.gmskin) .sheet{max-width:640px}} /* 12.127.0 : tablette en portrait (écran haut) : écrans de forme à 640 px au centre ; le pliant ouvert (presque carré) et le jeu gardent 920 px */
 .preview{background:var(--card);border-radius:10px;padding:10px;margin:10px 0;font-size:14px}
 .preview b{color:var(--accent)}
+.dfr{padding:6px 0;border-top:1px solid var(--line);line-height:1.45}.dfr:first-of-type{border-top:0}.dfr.same{color:var(--muted)}.dfr .dft{font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;margin-left:6px;vertical-align:1px}.dfr.add .dft{background:rgba(34,197,94,.16);color:#22c55e}.dfr.del{color:#ef4444}.dfr.del .dfnm{text-decoration:line-through}.dfr.del .dft{background:rgba(239,68,68,.16);color:#ef4444}.dfr.add .dfnm{color:#22c55e}.dfch{display:block;font-size:13px}.dfo{text-decoration:line-through;color:#ef4444;opacity:.85}.dfn{color:#22c55e;font-weight:600}.dfmv{font-size:12px;color:var(--muted)}.dfsum{font-size:13px;margin:2px 0 6px}
 canvas{width:100%;height:210px;display:block}
 .stat{flex:1;background:var(--card2);border-radius:10px;padding:10px;text-align:center}
 .stat b{display:block;font-size:20px}
@@ -3423,12 +3424,50 @@ function openPaste(rid, folder) {
   ta.addEventListener('input', () => { previewPaste(rid); m.querySelector('.pclr').classList.toggle('hid', !ta.value); });
   ta.focus(); setTimeout(() => { if (ta.isConnected && document.activeElement !== ta) ta.focus(); }, 80);
 }
+/* 12.189.0 : avant / après d'une routine remplacée (aperçu « Coller » et cartes du coach). Mêmes valeurs que applyPaste : charge « ? », repos absent et séries planifiées gardés de l'ancienne. */
+function rtDiff(old, nw) {
+  const O = (old && old.exercises) || [], N = (nw && nw.exercises) || [], k = e => exerciseKey(e.name), cnt = (sl, t) => Array.isArray(sl) ? sl.filter(x => x.t === t).length : 0;
+  const oi = N.map(e => O.findIndex(o => k(o) === k(e))), used = new Set(oi.filter(i => i >= 0));
+  /* plus longue suite dans le même ordre : les autres exercices communs sont « déplacés » */
+  const C = oi.map((v, i) => [v, i]).filter(x => x[0] >= 0), L = C.map(() => 1), P = C.map(() => -1);
+  C.forEach((c, i) => { for (let j = 0; j < i; j++) if (C[j][0] < c[0] && L[j] + 1 > L[i]) { L[i] = L[j] + 1; P[i] = j; } });
+  const keep = new Set(); let bi = L.length ? L.indexOf(Math.max(...L)) : -1; while (bi >= 0) { keep.add(C[bi][1]); bi = P[bi]; }
+  const rows = [], dels = O.map((o, i) => i).filter(i => !used.has(i)); let n = 0;
+  const flush = lim => { while (dels.length && dels[0] < lim) { const o = O[dels.shift()]; rows.push({t: 'del', name: o.name, e: o}); n++; } };
+  N.forEach((e, i) => { const j = oi[i]; if (j < 0) { rows.push({t: 'add', name: e.name, e}); n++; return; } flush(j); const o = O[j], ch = [];
+    const w = e.nw && (e.weight === '' || e.weight == null) && o.weight !== '' && o.weight != null ? o.weight : e.weight, rest = e.rest || o.rest;
+    const sl = o.sl && +o.sets === +e.sets && String(o.reps) === String(e.reps) && String(o.weight ?? '') === String(w ?? '') ? o.sl : e.sl || o.sl;
+    const add = (l, a, b) => { if (String(a ?? '') !== String(b ?? '')) ch.push({l, a, b}); };
+    add(T('séries', 'sets'), o.sets, e.sets); add(T('reps', 'reps'), o.reps, e.reps); if (!(e.nw && (w === '' || w == null))) add(T('charge', 'weight'), fmtW(o.weight), fmtW(w));
+    if (rest) add(T('repos', 'rest'), o.rest ? fmtRest(o.rest) : '—', fmtRest(rest));
+    if (e.sl || o.sl) { add(T('échauffement', 'warm-up'), cnt(o.sl, 'W'), cnt(sl, 'W')); add(T('à l’échec', 'to failure'), cnt(o.sl, 'F'), cnt(sl, 'F')); }
+    add('superset', o.ss || '—', e.ss || '—'); add(T('note', 'note'), o.note || '—', e.note || '—'); if (!!o.timed !== !!e.timed) add(T('durée', 'timed'), o.timed ? T('oui', 'yes') : T('non', 'no'), e.timed ? T('oui', 'yes') : T('non', 'no'));
+    if (+e.inc > 0) add(T('augmentation', 'increment'), +exercisePreference(S.incs, e.name) > 0 ? dec1(+exercisePreference(S.incs, e.name)) + ' ' + U() : '—', dec1(+e.inc) + ' ' + U());
+    const mv = keep.has(i) ? null : [j + 1, i + 1]; if (ch.length || mv) n++;
+    rows.push({t: ch.length || mv ? 'chg' : 'same', name: e.name, e: {...e, weight: w, rest, sl}, ch, mv}); });
+  flush(Infinity); return {rows, n};
+}
+function rtDiffHtml(D) {
+  const cut = v => { v = String(v); return v.length > 70 ? v.slice(0, 68) + '…' : v; };
+  const sum = e => `${e.sets}×${esc(e.reps)} · ${esc(fmtW(e.weight))}${e.rest ? ' · ' + fmtRest(e.rest) : ''}`;
+  return `<div class="dfsum ${D.n ? '' : 'muted'}">${D.n ? T(`${D.n} changement${D.n > 1 ? 's' : ''} : l’ancienne valeur est barrée, la nouvelle en vert.`, `${D.n} change${D.n > 1 ? 's' : ''}: the old value is crossed out, the new one in green.`) : T('Aucun changement.', 'No changes.')}</div>` + D.rows.map(r =>
+    r.t === 'add' ? `<div class="dfr add"><span class="dfnm">${esc(r.name)}</span><span class="dft">${T('Nouveau', 'New')}</span><span class="dfch">${sum(r.e)}</span></div>`
+    : r.t === 'del' ? `<div class="dfr del"><span class="dfnm">${esc(r.name)}</span><span class="dft">${T('Retiré', 'Removed')}</span><span class="dfch">${sum(r.e)}</span></div>`
+    : r.t === 'same' ? `<div class="dfr same">${esc(r.name)} — ${sum(r.e)}</div>`
+    : `<div class="dfr"><b>${esc(r.name)}</b>${r.mv ? ` <span class="dfmv">${T(`déplacé : ${r.mv[0]}e → ${r.mv[1]}e`, `moved: #${r.mv[0]} → #${r.mv[1]}`)}</span>` : ''}${r.ch.map(c => `<span class="dfch">${esc(c.l)} : <span class="dfo">${esc(cut(c.a))}</span> → <span class="dfn">${esc(cut(c.b))}</span></span>`).join('')}</div>`).join('');
+}
+/* résumé court pour une carte : « − Crunch », « Développé couché : charge 70 lb → 75 lb » */
+function rtDiffShort(D) {
+  return D.rows.filter(r => r.t !== 'same').map(r => r.t === 'add' ? '+ ' + r.name : r.t === 'del' ? '− ' + r.name : `${r.name} : ${[...r.ch.map(c => `${c.l} ${String(c.a).slice(0, 30)} → ${String(c.b).slice(0, 30)}`), ...(r.mv ? [T('déplacé', 'moved')] : [])].join(', ')}`);
+}
 function previewPaste(rid) {
   const r = S.routines.find(x => x.id === rid);
   const res = parseText($('#pasteTa').value, r && r.name);
   $('#pv').innerHTML = res.length ? res.map(x => {
     const fx = pasteFolder || x.folder || null;
     const exists = S.routines.some(y => (!fx || (y.folder || DEF_FOLDER) === fx) && norm(y.name) === norm(x.name)) || (r && res.length === 1);
+    const t = S.routines.find(y => (!fx || (y.folder || DEF_FOLDER) === fx) && norm(y.name) === norm(x.name)) || (r && res.length === 1 ? r : null);
+    if (t) return `<div class="preview"><b>${esc(x.name)}</b> <span class="tag">${T('avant → après', 'before → after')}</span>${fx ? ` <span class="tag">📁 ${esc(fx)}</span>` : ''}${rtDiffHtml(rtDiff(t, x))}</div>`;
     return `<div class="preview"><b>${esc(x.name)}</b> <span class="tag">${exists ? 'mise à jour' : 'nouvelle'}</span>${fx ? ` <span class="tag">📁 ${esc(fx)}</span>` : ''}<br>${x.exercises.map(e => `${e.ss ? '<span class="sspill sm" style="--ss:' + ssColor(e.ss) + '">SS</span> ' : ''}${esc(e.name)} — ${e.sets}×${esc(e.reps)} · ${esc(fmtW(e.weight))}${e.rest ? ' · ⏱' + fmtRest(e.rest) : ''}${e.sl ? (() => { const nw = e.sl.filter(s => s.t === 'W').length, nf = e.sl.filter(s => s.t === 'F').length; return (nw ? ` · <span style="color:var(--warm)">${nw} ${T('échauf.', 'warm-up')}</span>` : '') + (nf ? ` · <span style="color:#ff9f43">${nf} ${T('à l\'échec', 'to failure')}</span>` : ''); })() : ''}`).join('<br>')}</div>`;
   }).join('') : '<p class="muted small">Aucun exercice reconnu pour l\'instant.</p>';
 }
@@ -10938,7 +10977,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-17', fr: ['Coach : en mode cycle, il compte maintenant toutes tes routines du cycle, ramenées à une semaine (avant, une routine manquait toujours et il voyait un faux manque, par exemple au dos).', 'Coach : l’épaule est comptée en trois parties (avant, côté, arrière), et la fréquence de chaque muscle est calculée par l’appli.', 'Coach : il n’invente plus de « muscles prioritaires », il dit quand ton programme est déjà bon et ne renvoie que les routines qu’il change.', 'Coach : chaque carte de routine montre son nom et ce qui change (ajouts, retraits, séries) avant que tu l’ouvres.'], en: ['Coach: in cycle mode, it now counts every routine of your cycle, scaled to one week (before, one routine was always missing and it saw a false gap, for example in back work).', 'Coach: the shoulder is counted in three parts (front, side, rear), and each muscle’s frequency is computed by the app.', 'Coach: it no longer invents “priority muscles”, says when your program is already good and only sends the routines it changes.', 'Coach: each routine card shows its name and what changes (added, removed, sets) before you open it.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-17', fr: ['Routine changée par le coach ou collée : l’aperçu montre l’avant et l’après. Ancienne valeur barrée, nouvelle en vert, exercice ajouté marqué « Nouveau », exercice retiré barré en rouge, exercice déplacé indiqué (séries, reps, charge, repos, échauffement, échec, superset, notes).', 'Coach : la carte d’une routine résume tous les changements, une ligne par exercice.', 'Coach : le message d’attente dit ce qu’il fait vraiment (ton alimentation, ton programme, ta semaine…), sans durée.'], en: ['Routine changed by the coach or pasted: the preview shows before and after. Old value crossed out, new one in green, added exercise marked “New”, removed exercise struck in red, moved exercise flagged (sets, reps, weight, rest, warm-up, failure, superset, notes).', 'Coach: a routine card sums up every change, one line per exercise.', 'Coach: the waiting message says what it is really doing (your food, your program, your week…), with no time estimate.']},
+  {v: '12.188.0', display: 'v12.188-beta', d: '2026-12-17', fr: ['Coach : en mode cycle, il compte maintenant toutes tes routines du cycle, ramenées à une semaine (avant, une routine manquait toujours et il voyait un faux manque, par exemple au dos).', 'Coach : l’épaule est comptée en trois parties (avant, côté, arrière), et la fréquence de chaque muscle est calculée par l’appli.', 'Coach : il n’invente plus de « muscles prioritaires », il dit quand ton programme est déjà bon et ne renvoie que les routines qu’il change.', 'Coach : chaque carte de routine montre son nom et ce qui change (ajouts, retraits, séries) avant que tu l’ouvres.'], en: ['Coach: in cycle mode, it now counts every routine of your cycle, scaled to one week (before, one routine was always missing and it saw a false gap, for example in back work).', 'Coach: the shoulder is counted in three parts (front, side, rear), and each muscle’s frequency is computed by the app.', 'Coach: it no longer invents “priority muscles”, says when your program is already good and only sends the routines it changes.', 'Coach: each routine card shows its name and what changes (added, removed, sets) before you open it.']},
   {v: '12.187.0', display: 'v12.187-beta', d: '2026-12-17', fr: ['Journal alimentaire : quand tu coches des aliments, le haut de la barre (fermer, total et « Tout ») n’est plus caché sous le titre de la page.', 'Musculation : même correction pour la barre de progression en haut de la séance.'], en: ['Food log: when you tick foods, the top of the bar (close, total and “All”) is no longer hidden under the page title.', 'Workouts: same fix for the progress bar at the top of a session.']},
   {v: '12.186.0', display: 'v12.186-beta', d: '2026-12-17', fr: ['Coach : il voit maintenant ton programme planifié, jour par jour (routine, exercices, séries, durée prévue, séries par muscle). « Améliore mon programme » analyse ce plan au lieu de tes séances passées.', 'Coach : le Bilan complet dit aussi quelles séances prévues tu as faites ou manquées, et « Que penses-tu de cette routine ? » tient compte des jours où elle est planifiée.', 'Coach : il ne fait plus des lombaires ou des adducteurs une priorité juste parce qu’ils reçoivent peu de séries directes.', 'Coach : une réponse coupée avant la fin est maintenant détectée, avec le bouton « Refaire la réponse ».'], en: ['Coach: it now sees your planned program, day by day (routine, exercises, sets, planned length, sets per muscle). “Improve my program” analyzes this plan instead of your past workouts.', 'Coach: the Full review also says which planned workouts you did or missed, and “What do you think of this routine?” takes into account the days it’s planned.', 'Coach: it no longer makes the lower back or adductors a priority just because they get few direct sets.', 'Coach: an answer cut off before the end is now detected, with the “Redo the answer” button.']},
   {v: '12.185.0', display: 'v12.185-beta', d: '2026-12-17', fr: ['Étirements, Intervalles, Méditation et Chronomètre : la flèche ← ramène à l’écran d’avant et la séance continue. Une barre en bas (au-dessus de celle de la muscu) montre le temps, met en pause et rouvre le lecteur ; son × demande Terminer ou Abandonner.', 'Terminer et Abandonner sont aussi dans le menu ••• des lecteurs. Une séance finie pendant que tu es ailleurs rouvre son résumé, et « Terminer » te ramène à l’écran d’avant.'], en: ['Stretching, Intervals, Meditation and Stopwatch: the ← arrow takes you back to the previous screen and the session keeps going. A bar at the bottom (above the workout one) shows the time, pauses and reopens the player; its × asks Finish or Discard.', 'Finish and Discard are also in the players’ ••• menu. A session that ends while you are elsewhere reopens its summary, and “Finish” brings you back to the previous screen.']},

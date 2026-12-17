@@ -1103,6 +1103,13 @@ Rules: my past workouts are only used for starting weights and to spot what’s 
 /* 12.186.0 : réponse arrêtée avant la fin : raison de fin autre que STOP, ou aucune raison et un texte qui finit au milieu d'un mot */
 const coachCutOf = t => { const f = (gemLast || {}).fin; if (f) return !/STOP/i.test(f); const x = String(t || '').trim(); return x.length > 120 && /[A-Za-zÀ-ÿ0-9,]$/.test(x) && !/(CHOIX|CHOICES?)\s*:[^\n]*$/i.test(x); };
 /* Sépare le texte des blocs « <<<TYPE … >>> » (et, par sécurité, des lignes ROUTINE écrites sans bloc) */
+/* 12.189.0 : texte d'attente selon la question (avant : « analyse toutes tes séances… 20 à 40 secondes » partout, même pour l'alimentation) */
+function coachWaitTxt(k) {
+  const n = coachNm(), W = {food: ['analyse ton alimentation…', 'is going through your food…'], q_fd: ['analyse ton alimentation…', 'is going through your food…'], improve: ['regarde ton programme…', 'is looking at your program…'], q_rt: ['regarde ta routine…', 'is looking at your routine…'],
+    fresh: ['prépare ton programme…', 'is building your program…'], analyse: ['fait le bilan de tes 30 derniers jours…', 'is reviewing your last 30 days…'], week: ['fait le bilan de ta semaine…', 'is reviewing your week…'], q_stats: ['regarde tes progrès…', 'is looking at your progress…'],
+    stretch: ['prépare tes étirements…', 'is preparing your stretches…'], q_st: ['regarde tes étirements…', 'is looking at your stretching…'], cardio: ['prépare ton plan cardio…', 'is preparing your cardio plan…'], q_cd: ['regarde ton cardio…', 'is looking at your cardio…']}[k] || ['réfléchit…', 'is thinking…'];
+  return T(`${n} ${W[0]}`, `${n} ${W[1]}`);
+}
 function coachParse(t, vid) {
   if (vid) return {prose: '', blocks: [{type: 'VIDEO', body: String(t || ''), kind: vid}], ch: []};
   const blocks = []; let s = String(t || '').replace(/```[a-z]*\n?/gi, '');
@@ -1130,24 +1137,19 @@ function coachSched(body) {
   return out.some(Boolean) ? out : null;
 }
 const coachFmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#+\s*(.+)$/gm, '<b>$1</b>').replace(/^\s*[*-]\s+/gm, '• ');
-/* 12.188.0 : ce que change chaque routine proposée, lu avant d'ouvrir (nom, ajouts, retraits, séries) */
+/* 12.188.0 : ce que change chaque routine proposée, lu avant d'ouvrir ; 12.189.0 : tous les changements (rtDiff d'index.html : exercices, séries, reps, charge, repos, échauffement, échec, ordre, notes) */
 function coachRtDiff(body) {
   let R = []; try { R = parseText(String(body).replace(/^[\s#*]*(ROUTINE|DOSSIER|FOLDER)\s*:/gim, '$1:'), '') || []; } catch (e) {}
-  const nS = e => Array.isArray(e.sets) ? e.sets.filter(x => x.t !== 'W').length : +e.sets || 0;
-  return R.filter(r => r && r.name).map(r => { const o = S.routines.find(x => norm(x.name) === norm(r.name)), L = [];
+  return R.filter(r => r && r.name).map(r => { const o = S.routines.find(x => norm(x.name) === norm(r.name));
     if (!o) return {n: r.name, L: [T(`Nouvelle routine : ${r.exercises.length} exercice${r.exercises.length > 1 ? 's' : ''}`, `New routine: ${r.exercises.length} exercise${r.exercises.length > 1 ? 's' : ''}`)]};
-    const on = (o.exercises || []).map(e => norm(e.name)), nn = r.exercises.map(e => norm(e.name));
-    r.exercises.forEach(e => { if (!on.includes(norm(e.name))) L.push('+ ' + e.name); });
-    (o.exercises || []).forEach(e => { if (!nn.includes(norm(e.name))) L.push('− ' + e.name); });
-    r.exercises.forEach(e => { const x = (o.exercises || []).find(y => norm(y.name) === norm(e.name)); if (x && nS(x) && nS(e) && nS(x) !== nS(e)) L.push(T(`${e.name} : ${nS(x)} → ${nS(e)} séries`, `${e.name}: ${nS(x)} → ${nS(e)} sets`)); });
-    return {n: r.name, L: L.length ? L : [T('Aucun changement d’exercice (charges ou reps seulement)', 'No exercise change (weights or reps only)')]}; });
+    const L = rtDiffShort(rtDiff(o, r)); return {n: r.name, L: L.length ? L.slice(0, 8).concat(L.length > 8 ? [T(`et ${L.length - 8} autre(s)`, `and ${L.length - 8} more`)] : []) : [T('Aucun changement', 'No changes')]}; });
 }
 /* Carte d'un bloc : ce que le coach propose, en clair, avec le bouton pour confirmer */
 function coachCard(b, i, j, done) {
   const card = (title, sub, btn, extra = '') => `<div class="cbr"><b>${title}</b>${sub ? `<span class="small muted">${sub}</span>` : ''}${extra}${done ? `<span class="small" style="color:#22c55e">${ic('check', 14)} ${T('Fait', 'Done')}</span>` : btn ? `<button class="btn primary sm block" data-act="coach-do" data-i="${i}" data-j="${j}">${btn}</button><span class="small muted">${T('Rien ne change tant que tu n’as pas confirmé.', 'Nothing changes until you confirm.')}</span>` : ''}</div>`;
   try {
     if (b.type === 'ROUTINE') { const D = coachRtDiff(b.body); if (!D.length) return card(T('Routine de musculation', 'Lifting routine'), '', T('Voir et appliquer', 'Review and apply'));
-      return card(D.length > 1 ? T(`${D.length} routines de musculation`, `${D.length} lifting routines`) : esc(D[0].n), D.length > 1 ? esc(D.map(x => x.n).join(' · ')) : '', T('Voir et appliquer', 'Review and apply'), `<span class="small">${D.map(x => `${D.length > 1 ? `<b>${esc(x.n)}</b> : ` : ''}${x.L.map(esc).join(' ; ')}`).join('<br>')}</span>`); }
+      return card(D.length > 1 ? T(`${D.length} routines de musculation`, `${D.length} lifting routines`) : esc(D[0].n), D.length > 1 ? esc(D.map(x => x.n).join(' · ')) : '', T('Voir et appliquer', 'Review and apply'), `<span class="small">${D.map(x => `${D.length > 1 ? `<b>${esc(x.n)}</b><br>` : ''}${x.L.map(esc).join('<br>')}`).join('<br>')}</span>`); }
     if (b.type === 'ETIREMENT') { const rs = stParseAIAll(b.body); return rs.length ? card(T('Séance d’étirement', 'Stretching session'), rs.map(r => `${esc(r.n[0])} (${r.items.length} ${T('exercices', 'exercises')})`).join(' · '), T('Voir et ajouter', 'Review and add')) : ''; }
     if (b.type === 'REPAS') { const r = fdAiParse(b.body, 'meal').rows; if (!r.length) return ''; const m = coachMealOf(b.body), dd = coachDayOf(b.body), dl = dd === fdToday() ? '' : ' · ' + fdLbl(dd, true).toLowerCase(); return card(T(`Repas à noter : ${fdMN(m).toLowerCase()}${dl}`, `Meal to log: ${fdMN(m).toLowerCase()}${dl}`), `${Math.round(r.reduce((a, x) => a + x.k, 0))} kcal`, T('Ajouter à mon journal', 'Add to my diary'), `<span class="small">${r.slice(0, 8).map(x => `${esc(x.n)}${x.qty ? ' (' + esc(x.qty) + ')' : ''} · ${Math.round(x.k)} kcal${x.src ? ` · <span style="color:${x.src === 'p' ? '#22c55e' : '#f97316'}">${x.src === 'p' ? T('valeurs du produit', 'product values') : T('estimé', 'estimated')}</span>` : ''}`).join('<br>')}</span>`); }
     if (b.type === 'MEMOIRE') { const L = b.body.split(/\r?\n/).map(x => x.replace(/^[-*•\s]+/, '').trim()).filter(Boolean).slice(0, 5); return L.length ? card(T('Retenir pour la suite ?', 'Remember for later?'), '', T('Oui, retiens-le', 'Yes, remember it'), `<span class="small">${L.map(esc).join('<br>')}</span>`) : ''; }
@@ -1212,7 +1214,7 @@ function vCoach() {
   /* 12.160.0 : boutons fixes au-dessus de la discussion ; écran de départ en deux colonnes, sans défiler */
   return `<div class="coachpg" id="coachpg"><div class="coachtop">${keyBtn}${C.msgs.length ? `<button class="btn sm ghost" data-act="coach-new" style="white-space:nowrap;margin-left:auto" aria-label="${T('Nouvelle conversation', 'New conversation')}">${ic('refresh', 14)} ${T('Nouvelle', 'New')}</button>` : ''}</div><div class="coachsc" id="coachsc">${C.msgs.length ? '' : `<div class="coachst"><b>${T('Demande ce que tu veux au coach', 'Ask the coach anything')}</b><p class="small muted">${T('Écris en bas, ou touche une question. Tu confirmes toujours avant qu’il change quelque chose.', 'Write below, or tap a question. You always confirm before it changes anything.')}</p>
       <div class="coachgr">${COACH_TOPICS().map(t => `<button data-act="coach-topic" data-k="${t.k}"><span class="cbi">${ic(t.icn, 16)}</span><b>${t.s || t.q}</b></button>`).join('')}</div></div>`}
-    <div class="cbox">${C.msgs.map(bub).join('')}${C.busy ? `<div class="cba">${coachAv()}<div class="cbt" id="cblive"${CTW ? ' data-act="coach-tw"' : ''}>${CTW && CTW.n >= 1 ? coachFmt(coachTwTarget().slice(0, Math.floor(CTW.n))) + '<span class="cbcur"></span>' : C.live && !CTW ? coachFmt(coachParse(C.live).prose) : `<span class="cdots" role="status" aria-label="${T('Le coach réfléchit', 'The coach is thinking')}"><i></i><i></i><i></i></span><span class="muted">${(C.msgs[C.msgs.length - 1] || {}).big ? T(`${coachNm()} analyse toutes tes séances… (environ 20 à 40 secondes)`, `${coachNm()} is going through all your workouts… (about 20 to 40 seconds)`) : T(`${coachNm()} réfléchit…`, `${coachNm()} is thinking…`)}</span>`}</div></div>` : ''}</div>
+    <div class="cbox">${C.msgs.map(bub).join('')}${C.busy ? `<div class="cba">${coachAv()}<div class="cbt" id="cblive"${CTW ? ' data-act="coach-tw"' : ''}>${CTW && CTW.n >= 1 ? coachFmt(coachTwTarget().slice(0, Math.floor(CTW.n))) + '<span class="cbcur"></span>' : C.live && !CTW ? coachFmt(coachParse(C.live).prose) : `<span class="cdots" role="status" aria-label="${T('Le coach réfléchit', 'The coach is thinking')}"><i></i><i></i><i></i></span><span class="muted">${(C.msgs[C.msgs.length - 1] || {}).big ? coachWaitTxt((C.msgs[C.msgs.length - 1] || {}).k) : T(`${coachNm()} réfléchit…`, `${coachNm()} is thinking…`)}</span>`}</div></div>` : ''}</div>
     ${C.err ? `<div class="card"><p class="small" style="margin:0 0 8px">${C.err === 'nokey' ? T('Pour que le coach réponde ici, active-le une seule fois. C’est gratuit.', 'For the coach to answer here, turn on AI once. It’s free.') : esc(gemMsg({code: C.err}))}</p>
       ${C.err === 'reimg' ? '' : `<button class="btn primary block" data-act="${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? 'coach-on' : 'coach-retry'}">${['nokey', 'badkey', 'shq', 'shfull'].includes(C.err) ? T('Ajouter ma clé Gemini (gratuit)', 'Add my Gemini key (free)') : T('Réessayer', 'Try again')}</button>
       <button class="btn block ghost" data-act="coach-alt">`}${C.err === 'reimg' ? '' : `${T('Utiliser une autre IA (copier-coller)', 'Use another AI (copy-paste)')}</button>`}</div>` : ''}
@@ -1291,7 +1293,7 @@ function coachAct(a, b) {
     case 'coach-tw': coachTwSkip(); break;
     case 'coach-rep': { const C = coachS, i = +b.dataset.i, m = C.msgs[i]; if (!m || m.r !== 'a') break; const q = (C.msgs.slice(0, i).reverse().find(x => x.r === 'u') || {}).t || ''; aiReport('coach', `Q : ${q}\nR : ${coachParse(m.t, m.vid).prose || m.t}`, () => { m.rep = 1; coachKeep(); render(); }); break; }
     case 'coach-voice': S.settings.coachVoice = !coachVoiceOn(); save(); render(); toast(coachVoiceOn() ? T(`Voix de ${coachNm()} activée`, `${coachNm()}’s voice on`) : T(`${coachNm()} écrit en silence`, `${coachNm()} writes silently`)); break;
-    case 'coach-q': { const q = COACH_Q[b.dataset.k] && COACH_Q[b.dataset.k](b.dataset.id); if (q) { closeAll(); coachAsk(q[0], q[1], ['rt', 'stats', 'st', 'cd'].includes(b.dataset.k) ? {big: 1} : {}); } break; } /* 12.186.0 : analyses en Flash */
+    case 'coach-q': { const q = COACH_Q[b.dataset.k] && COACH_Q[b.dataset.k](b.dataset.id); if (q) { closeAll(); coachAsk(q[0], q[1], ['rt', 'stats', 'st', 'cd'].includes(b.dataset.k) ? {big: 1, k: 'q_' + b.dataset.k} : {}); } break; } /* 12.186.0 : analyses en Flash */
     case 'coach-mem-rm': { const m = (S.coachMem || []).find(x => x.id === b.dataset.id); if (m) { m.x = 1; save(); closeModal(); coachMemOpen(); } break; }
     case 'coach-mem-add': { const t = (($('#cmemt') || {}).value || '').trim(); if (!t) { toast(T('Écris d’abord l’info', 'Write the info first')); break; } coachMemAdd([t]); save(); closeModal(); coachMemOpen(); break; }
     case 'coach-wk': coachWkGo(); break;
