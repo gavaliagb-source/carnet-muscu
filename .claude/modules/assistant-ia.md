@@ -156,3 +156,8 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - IA partagée : `GEM_SH_MAX = 5` par jour et par appareil (la limite Google du projet est commune à tous les joueurs ; une clé perso a son propre quota).
 - `gemSetup` : consignes AI Studio, bouton `gem-paste` (`gemPaste` lit `navigator.clipboard` via `gemClip`, motif `GEM_KEY_RE`), saisie de `#gemk` enregistrée toute seule (`gemSaveKey(k)`, verrou `gemBusy`) ; lien `gem-aistudio` pose `gemWait`, et au retour (`visibilitychange`, 15 min) une clé copiée est proposée.
 - Rappel `gemRemCard()` sous la dernière réponse du Coach quand il reste 1 à 3 demandes partagées et pas de clé ; « Plus tard » = `localStorage` `rl-gemrm` (jour).
+
+## Coach plus juste (12.176.0)
+- `coachSys` : routines (`aiPrompt`) coupées à 18 000 caractères, séances (`historyPrompt`) à 16 000 ; bloc `coachVolP()` (séries par muscle calculées par `volumeBy` : moyenne sur 4 semaines complètes + semaine en cours). Règles d'exactitude en tête des consignes ; 250 mots pour un bilan.
+- `aiMe` (index.html) : « muscles les moins développés (à prioriser, pas une douleur) » au lieu de « points faibles » (le coach en déduisait des lombaires fragiles).
+- Coach et `coachWhy` appellent `gemAsk` avec `best: 1` (`gemBest` : modèles sans « lite » d'abord).

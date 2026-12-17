@@ -76,5 +76,13 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
   await page.waitForFunction(() => !!localStorage.getItem('rl-gem'));
   await page.evaluate(() => { closeAll(); render(); }); assert.equal(await page.locator('.gemrm').count(), 0, 'pas de rappel avec une clé');
 
-  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple');
+  /* 6. 12.176.0 : coach plus juste : muscles à prioriser (pas une douleur), toutes les routines, séries par muscle, modèle Flash */
+  const cs = await page.evaluate(() => { const ex = ['Développé couché incliné (Barre)', 'Butterfly', 'Élévation latérale (Haltères)', 'Extension triceps poulie', 'Crunch', 'Dips'];
+    S.routines = ['Push A', 'Pull A', 'Jambes A', 'Push B', 'Pull B', 'Jambes B', 'Upper', 'Épaule bras', 'Full body', 'Bras C'].map((n, i) => ({id: 'q' + i, name: n, exercises: ex.map(e => ({name: e, sets: 3, reps: '8-12', weight: 100, rest: 120, note: 'Contrôle la descente, 2 s en bas'}))}));
+    const day = n => new Date(Date.now() - n * 864e5).toISOString(); S.history = []; for (let n = 1; n < 30; n += 2) S.history.push({id: 'q' + n, routineName: 'Jambes A', date: day(n), duration: 60, exercises: [{name: 'Hack squat', sets: [1, 2, 3].map(() => ({w: 300, r: 8, done: true}))}]});
+    const s = coachSys(); return {bras: s.includes('ROUTINE: Bras C'), vol: /SÉRIES PAR MUSCLE[\s\S]*Quadriceps : \d/.test(s), faible: /points faibles/.test(s), honest: /vrai avis honnête/.test(s)}; });
+  assert.deepEqual(cs, {bras: true, vol: true, faible: false, honest: true});
+  assert.deepEqual(await page.evaluate(() => gemBest(['gemini-3.5-flash-lite', 'gemini-3.8-flash'], {best: 1})), ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+
+  assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste');
 })().catch(e => { console.error(e); process.exit(1); });
