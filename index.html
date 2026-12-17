@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.204.0">
+<meta name="rl-page" content="12.205.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -343,7 +343,7 @@ details.slab>summary{list-style:none;cursor:pointer;display:flex;align-items:cen
 .ssb{display:inline-block;background:var(--ss);color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:8px;margin-top:8px}
 .setrow.w5,.colhead.w5{grid-template-columns:34px 64px 1fr 1fr 46px;gap:6px}
 .prev{background:none;border:0;color:var(--muted);font-size:13px;padding:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
-.check.run{background:var(--warm);color:#1a1200;border-color:var(--warm);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.check.uni{font-size:16px;font-weight:800;color:var(--text)}.check.uni.half{background:linear-gradient(90deg,var(--ok) 50%,var(--card2) 50%);border-color:var(--ok)}.check.run{background:var(--warm);color:#1a1200;border-color:var(--warm);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 .rng{display:flex;align-items:center;gap:4px;min-width:0}
 .rng input{min-width:0;padding:10px 2px;text-align:center}
 .rng span{color:var(--muted);font-size:13px}
@@ -3729,6 +3729,7 @@ function openExMenu(ei) {
       ${row('side', T('Comment tu écris la charge', 'How you write the weight'), sideOf(e.name) ? T('Un seul côté', 'One side') : T('Le total', 'The total'), sideMenu(e.name))}
       ${row('inc', T('Augmentation suggérée', 'Suggested increase'), `+${dec1(incFor(e.name))} ${U()}`, `<div class="chips">${INC_OPTS().map(v => `<button class="chip ${incFor(e.name) === v ? 'on' : ''}" data-act="inc-set" data-n="${esc(e.name)}" data-v="${v}">+${dec1(v)} ${U()}</button>`).join('')}</div>`)}
       ${(() => { const pm = progOf(e.name), P = PROG_R(), c = P.find(x => x[0] === pm); return row('prog', T('Quand augmenter', 'When to increase'), c[1], `<div class="chips">${P.map(([k, l]) => `<button class="chip ${k === pm ? 'on' : ''}" data-act="prog-set" data-n="${esc(e.name)}" data-v="${k}">${l}</button>`).join('')}</div><p class="small muted progd" style="margin:8px 0 0">${c[2]}</p><button class="linkbtn small" style="margin-top:6px" data-act="prog-all" data-n="${esc(e.name)}">${T('Utiliser pour tous mes exercices', 'Use for all my exercises')}</button>`); })()}
+      ${row('uni', T('Un côté à la fois', 'One side at a time'), uniOn(e) ? (uniRest(e.name) ? T(`Oui · ${uniRest(e.name)} s entre les côtés`, `Yes · ${uniRest(e.name)} s between sides`) : T('Oui · sans pause', 'Yes · no pause')) : T('Non', 'No'), `<div class="chips"><button class="chip ${uniOn(e) ? 'on' : ''}" data-act="uni-set" data-n="${esc(e.name)}" data-k="on" data-v="1">${T('Oui', 'Yes')}</button><button class="chip ${uniOn(e) ? '' : 'on'}" data-act="uni-set" data-n="${esc(e.name)}" data-k="on" data-v="0">${T('Non', 'No')}</button></div><p class="small muted" style="margin:6px 0">${T('La série se coche en deux : G, puis D. Repos entre les côtés :', 'The set is checked in two taps: L, then R. Rest between sides:')}</p><div class="chips">${[0, 15, 30, 45, 60, 90].map(v => `<button class="chip ${uniRest(e.name) === v ? 'on' : ''}" data-act="uni-set" data-n="${esc(e.name)}" data-k="r" data-v="${v}">${v ? v + ' s' : T('Aucun', 'None')}</button>`).join('')}</div>`)}
       ${row('rest', T('Repos après chaque série', 'Rest after each set'), restV, `<select data-exrest="${ei}">${RS.map(([v, l]) => `<option value="${v}" ${String(e.rest || '') === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
       ${row('note', T('Note', 'Note'), exNote(e.name) ? esc(exNote(e.name)) : `<span class="muted">${T('Ajouter', 'Add')}</span>`, `<textarea class="short" data-exnote="${ei}" placeholder="${T('Ex. : réglage banc cran 3, prise large…', 'E.g.: bench notch 3, wide grip…')}">${esc(exNote(e.name))}</textarea><p class="small muted" style="margin:6px 0 0">${T('Gardée pour toutes tes séances, peu importe la routine.', 'Kept for all your workouts, whatever the routine.')}</p>`)}
     </div>
@@ -4590,22 +4591,32 @@ let timerFinT = null;
 let bigT = null, timerTot = 0;
 function timerBtns() {
   clearTimeout(timerFinT); $('#timer').classList.remove('fin');
-  $('#tlab').textContent = T('Repos', 'Rest');
+  $('#tlab').textContent = timerSide ? T('Change de côté', 'Switch sides') : T('Repos', 'Rest');
   $('#tbtns').innerHTML = `<button data-act="timer-add">+30 s</button><button data-act="timer-stop">${T('Passer', 'Skip')}</button>`;
 }
 function timerDone() {
   clearInterval(timerInt); sched = []; restForget(); setTimeout(() => lockSync(true), 0);
   const swc = navigator.serviceWorker && navigator.serviceWorker.controller;
-  if (swc && notifOn()) swc.postMessage({type: 'rest-fire', at: timerEnd, title: T('✅ Repos terminé', '✅ Rest over'), body: T('À toi : ', 'Your turn: ') + nextSetInfo()});
-  else notify(T('✅ Repos terminé', '✅ Rest over'), T('À toi : ', 'Your turn: ') + nextSetInfo());
+  const fT = timerSide ? T('Côté suivant', 'Other side') : T('✅ Repos terminé', '✅ Rest over'), fB = timerSide ? T('À ton autre côté', 'On to your other side') : T('À toi : ', 'Your turn: ') + nextSetInfo();
+  if (swc && notifOn()) swc.postMessage({type: 'rest-fire', at: timerEnd, title: fT, body: fB});
+  else notify(fT, fB);
   const el = $('#timer'); el.classList.add('show', 'fin'); setTimeout(bigTimerSync, 0);
-  $('#tlab').textContent = T('✅ Repos terminé', '✅ Rest over'); $('#tval').textContent = '';
+  $('#tlab').textContent = timerSide ? T('Côté suivant', 'Other side') : T('✅ Repos terminé', '✅ Rest over'); $('#tval').textContent = '';
   const onWo = cur().v === 'workout';
   $('#tbtns').innerHTML = (onWo ? '' : `<button data-act="timer-go">↩ ${T('Retour à la séance', 'Back to workout')}</button>`) + `<button data-act="timer-stop">OK</button>`;
   haptic([300, 150, 300]);
   clearTimeout(timerFinT); timerFinT = setTimeout(() => { el.classList.remove('show', 'fin'); bigTimerClose(); }, 20000);
 }
-function startTimer(sec) {
+/* 12.205.0 : exercice fait un côté à la fois (split squat, fentes, un bras…) : la série se coche en deux (G puis D), court repos entre les côtés.
+   S.uni[exerciseKey] = {on: 0|1, r: secondes} ; sans réglage, reconnu par le nom. */
+const UNI_RE = /bulgar|split.?squat|fente|lunge|un bras|une jambe|unilat|single.?(arm|leg)|one.?(arm|leg)|step.?up|pistol|concentration|cossack/i;
+function uniPref(name) { return exercisePreference(S.uni, name) || {}; }
+function uniOn(e) { if (!e || isTimed(e) || isCardio(e)) return false; const p = uniPref(e.name); if (p.on != null) return !!p.on; const L = libEntry(e.name); return UNI_RE.test(e.name + ' ' + ((L && L.name) || '')); }
+function uniRest(name) { const r = uniPref(name).r; return r == null ? 30 : +r; }
+function uniSet(name, k, v) { S.uni = S.uni || {}; const key = exerciseKey(name); S.uni[key] = {...(S.uni[key] || {}), [k]: v}; save(); }
+let timerSide = false;
+function startTimer(sec, side) {
+  timerSide = !!side;
   timerEnd = Date.now() + sec * 1000; timerTot = sec; restSave(); wearPush(); lockSync();
   timerBtns();
   if (notifOn() && S.settings.notifStart !== false) { const t = new Date(timerEnd); notify(T(`⏱ Repos ${fmtRest(Math.round(sec))} — fin à ${t.getHours()}:${pad2(t.getMinutes())}`, `⏱ Rest ${fmtRest(Math.round(sec))} — ends at ${t.getHours()}:${pad2(t.getMinutes())}`), T('Ensuite : ', 'Next: ') + nextSetInfo(), {silent: true, ts: timerEnd}); }
@@ -4666,7 +4677,7 @@ function vWorkout() {
   const prog = `<div class="wprog"><div class="row between small"><span>${ce >= 0 ? T(`Exercice ${ce + 1}/${a.exercises.length}`, `Exercise ${ce + 1}/${a.exercises.length}`) : T('✅ Tout est fait!', '✅ All done!')}</span><span class="row" style="gap:10px"><span id="hrlive">${hrLiveTxt()}</span><span class="muted">${dS}/${nS} ${T('séries', 'sets')}</span><button class="wfoc" data-act="focus-tog" aria-label="${focusOn ? T('Voir toute la séance', 'Show the whole workout') : T('Mode focus', 'Focus mode')}">${focusOn ? '☰' : '⛶'}</button></span></div><div class="pbar"><div style="width:${nS ? Math.round(dS / nS * 100) : 0}%"></div></div>${woQuest(a)}</div>`;
   if (focusOn) return prog + vFocus();
   return prog + ftog + (deloadOn() ? `<div class="card" style="border-color:var(--warm);padding:10px 14px"><span class="small">🪶 Semaine de récupération : charges −${S.settings.deload.pct} %</span></div>` : '') + a.exercises.map((e, ei) => {
-    const last = lastFor(e.name), prev = prevFor(e.name), tm = isTimed(e);
+    const last = lastFor(e.name), prev = prevFor(e.name), tm = isTimed(e), uni = uniOn(e);
     const mates = ssMates(a.exercises, e);
     if (isCardio(e)) return cardioCard(e, ei, last, mates);
     let wi = 0, wu = 0;
@@ -4685,14 +4696,14 @@ function vWorkout() {
       ${e.sets.map((s, si) => {
         const k = s.t === 'W' ? wu++ : wi++;
         const running = sw && sw.ei === ei && sw.si === si;
-        const chk = tm && !s.done && (s.r === '' || s.r == null) ? (running ? `<span id="swv">${fmtSec((Date.now() - sw.t0) / 1000)}</span>` : '▶') : '✓';
+        const chk = tm && !s.done && (s.r === '' || s.r == null) ? (running ? `<span id="swv">${fmtSec((Date.now() - sw.t0) / 1000)}</span>` : '▶') : !s.done && uni ? (s.h ? T('D', 'R') : T('G', 'L')) : '✓';
         return `<div class="swrap" data-noswipe><button class="swdel" data-act="sw-del" data-e="${ei}" data-s="${si}" tabindex="-1"><span>${T('Supprimer', 'Delete')}</span></button><div class="setrow w5${S.settings.rpeCol ? ' rpe' : ''} ${s.done ? 'done' : ''}" data-se="${ei}-${si}">
           <button class="nb t-${s.t || 'N'} ${s.n || (s.rir != null && s.rir !== '') ? 'hasn' : ''}" data-act="set-menu" data-e="${ei}" data-s="${si}" aria-label="Type, RIR et note de la série">${s.t === 'W' ? 'É' : s.t === 'D' ? 'D' : wi}</button>
           <button class="prev" data-act="use-prev" data-e="${ei}" data-s="${si}" aria-label="Reprendre la performance précédente">${prevCell(prev, s, k, e.name)}</button>
           <input inputmode="decimal" value="${esc(wShow(e.name, s.w))}" placeholder="${isBWEx(e.name) ? BWL() : '—'}" data-in="w" data-e="${ei}" data-s="${si}">
           <input inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(s.ph)}" data-in="r" data-e="${ei}" data-s="${si}">
           ${S.settings.rpeCol ? `<button class="rpeb${s.rpe ? ' on' : ''}" data-act="rpe-open" data-e="${ei}" data-s="${si}" aria-haspopup="dialog" aria-label="${s.rpe ? T(`RPE ${dec1(+s.rpe)} · Modifier`, `RPE ${dec1(+s.rpe)} · Edit`) : T('Choisir le RPE', 'Choose RPE')}">${s.rpe ? dec1(+s.rpe) : '—'}</button>` : ''}
-          <button class="check ${running ? 'run' : ''} ${s.done && s.pr ? 'pr' : ''} ${justChk === ei + '-' + si ? 'pop' : ''}" data-act="done" data-e="${ei}" data-s="${si}" aria-label="${tm ? 'Chrono / valider' : 'Valider la série'}">${s.done && s.pr ? '🏆' : chk}</button>
+          <button class="check ${running ? 'run' : ''} ${s.done && s.pr ? 'pr' : ''} ${!s.done && uni ? 'uni' + (s.h ? ' half' : '') : ''} ${justChk === ei + '-' + si ? 'pop' : ''}" data-act="done" data-e="${ei}" data-s="${si}" aria-label="${tm ? T('Chrono / valider', 'Timer / log') : !s.done && uni ? (s.h ? T('Deuxième côté fait', 'Second side done') : T('Premier côté fait', 'First side done')) : T('Valider la série', 'Log the set')}">${s.done && s.pr ? '🏆' : chk}</button>
         </div></div>${s.n || (s.rir != null && s.rir !== '') ? `<div class="last">${s.rir != null && s.rir !== '' ? 'RIR ' + esc(s.rir) + ' ' : ''}${s.n ? '📝 ' + esc(s.n) : ''}</div>` : ''}`;
       }).join('')}
       ${setCtl(e, ei)}
@@ -9344,7 +9355,7 @@ function vFocus() {
     ${allDone ? '' : `<div class="fgrid">
       <div class="fbox"><span class="small muted">${isBWEx(e.name) ? `${T('Charge ajoutée', 'Added weight')} (${U()}) · ${T('vide = poids du corps', 'empty = bodyweight')}` : sideOf(e.name) ? U() + T(' par côté', ' per side') : U()}</span><div class="fstep"><button class="btn" data-act="f-step" data-k="w" data-d="-1" data-e="${ei}" data-s="${si}">−</button><input inputmode="decimal" value="${esc(wShow(e.name, s.w))}" placeholder="${isBWEx(e.name) ? BWL() : '—'}" data-in="w" data-e="${ei}" data-s="${si}"><button class="btn" data-act="f-step" data-k="w" data-d="1" data-e="${ei}" data-s="${si}">+</button></div>${sideOf(e.name) && +s.w > 0 ? `<span class="ftot">= ${DN(+s.w)} ${U()} ${T('au total', 'total')}</span>` : ''}</div>
       <div class="fbox"><span class="small muted">${tm ? T('Secondes', 'Seconds') : 'Reps'}</span><div class="fstep"><button class="btn" data-act="f-step" data-k="r" data-d="-1" data-e="${ei}" data-s="${si}">−</button><input inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(s.ph)}" data-in="r" data-e="${ei}" data-s="${si}"><button class="btn" data-act="f-step" data-k="r" data-d="1" data-e="${ei}" data-s="${si}">+</button></div></div></div>
-    <button class="btn primary block fdone" data-act="done" data-e="${ei}" data-s="${si}">${ic('check', 18)} ${T('Valider la série', 'Log the set')}</button>`}
+    <button class="btn primary block fdone" data-act="done" data-e="${ei}" data-s="${si}">${ic('check', 18)} ${uniOn(e) && !s.done ? (s.h ? T('Deuxième côté fait', 'Second side done') : T('Premier côté fait', 'First side done')) : T('Valider la série', 'Log the set')}</button>`}
     ${exit}</div>` + strip;
 }
 /* ----- Comparer deux périodes ----- */
@@ -11039,7 +11050,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-17', fr: ['Analyser ma technique : toute la vidéo est maintenant analysée, et les répétitions sont comptées sur toute la série (avant : seulement 12 secondes au milieu).', 'Comptage des répétitions plus juste : une installation au début, une pause ou un petit à-coup ne fausse plus le compte.', 'Le coach reçoit 20 images bien choisies au lieu de 36 : la réponse arrive plus vite.', 'Barre de progression en deux étapes, avec le temps restant estimé.', 'Mollets, leg curl, leg extension : plus de remarque sur le buste, sauf danger.'], en: ['Check my form: the whole video is now analyzed, and reps are counted over the whole set (before: only 12 seconds in the middle).', 'More accurate rep count: getting set, a pause or a small jerk no longer throws it off.', 'The coach gets 20 well-chosen images instead of 36: the answer comes faster.', 'Two-step progress bar with the estimated time left.', 'Calf raises, leg curls, leg extensions: no more torso remarks, unless there’s a danger.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-17', fr: ['Séance : exercices faits un côté à la fois (split squat bulgare, fentes, curl un bras…). La série se coche en deux, G puis D, avec un court repos « Change de côté » entre les deux (30 s au départ) ; le repos normal part quand les deux côtés sont faits.', 'Réglable dans le menu ⋯ de l’exercice (« Un côté à la fois » : oui ou non, et le repos entre les côtés), gardé pour la prochaine fois.'], en: ['Workout: exercises done one side at a time (Bulgarian split squat, lunges, one-arm curl…). The set is checked in two taps, L then R, with a short “Switch sides” rest in between (30 s to start); the normal rest starts once both sides are done.', 'Adjustable in the exercise’s ⋯ menu (“One side at a time”: yes or no, and the rest between sides), kept for next time.']},
+  {v: '12.204.0', display: 'v12.204-beta', d: '2026-12-17', fr: ['Analyser ma technique : toute la vidéo est maintenant analysée, et les répétitions sont comptées sur toute la série (avant : seulement 12 secondes au milieu).', 'Comptage des répétitions plus juste : une installation au début, une pause ou un petit à-coup ne fausse plus le compte.', 'Le coach reçoit 20 images bien choisies au lieu de 36 : la réponse arrive plus vite.', 'Barre de progression en deux étapes, avec le temps restant estimé.', 'Mollets, leg curl, leg extension : plus de remarque sur le buste, sauf danger.'], en: ['Check my form: the whole video is now analyzed, and reps are counted over the whole set (before: only 12 seconds in the middle).', 'More accurate rep count: getting set, a pause or a small jerk no longer throws it off.', 'The coach gets 20 well-chosen images instead of 36: the answer comes faster.', 'Two-step progress bar with the estimated time left.', 'Calf raises, leg curls, leg extensions: no more torso remarks, unless there’s a danger.']},
   {v: '12.203.0', display: 'v12.203-beta', d: '2026-12-17', fr: ['Défis entre amis : fais ton gage devant la caméra. L’appli compte tes répétitions à voix haute (1, 2, 3…) et valide le gage toute seule : pompes, squats, fentes, burpees et gainage.', 'Une répétition à moitié ne compte pas : l’appli te dit quoi corriger. Si tu arrêtes avant la fin, ton compte est gardé.', 'Tout se passe dans ton téléphone : aucune image n’est gardée ni envoyée.'], en: ['Friend challenges: do your forfeit on camera. The app counts your reps out loud (1, 2, 3…) and completes the forfeit by itself: push-ups, squats, lunges, burpees and plank.', 'Half reps don’t count: the app tells you what to fix. If you stop early, your count is saved.', 'Everything happens on your phone: no image is kept or sent.']},
   {v: '12.202.0', display: 'v12.202-beta', d: '2026-12-17', fr: ['Analyser ma technique : trois points bougent pendant que le coach regarde ta vidéo.', 'L’exemple du champ « Ce que tu cherches » parle maintenant de ton exercice (mollets, squat, rowing…).'], en: ['Check my form: three dots move while the coach watches your video.', 'The example in “What you’re after” now matches your exercise (calves, squat, row…).']},
   {v: '12.201.0', display: 'v12.201-beta', d: '2026-12-17', fr: ['Échauffement auto : charges arrondies vers le bas (un échauffement prépare sans fatiguer) : 25, 35, 45 lb pour 55 lb de travail.', 'Échauffement au poids du corps : tractions, pompes et dips ont maintenant leur échauffement, avec moins de reps (4 puis 2 pour une série de 8). Lesté : d’abord sans lest, puis la moitié du lest.'], en: ['Auto warm-up: weights rounded down (a warm-up prepares without tiring you): 25, 35, 45 lb for 55 lb working weight.', 'Bodyweight warm-up: pull-ups, push-ups and dips now get a warm-up, with fewer reps (4 then 2 for a set of 8). Weighted: first without the added weight, then half of it.']},
@@ -17095,7 +17107,7 @@ function foldAct(e, ei, nx, si, k, works) {
       <div class="fdots">${e.sets.map((x, i) => `<i class="${x.done ? 'on' : ''} ${i === si ? 'cur' : ''} ${x.t === 'W' ? 'w' : ''}"></i>`).join('')}</div></div>
     <div class="fdstep"><div class="fdbox"><span class="small muted">${isBWEx(e.name) ? '+' + U() : side ? U() + T(' par côté', ' per side') : U()}</span><div class="fdrow"><button class="btn" data-act="f-step" data-k="w" data-d="-1" data-e="${ei}" data-s="${si}" aria-label="${T('Moins', 'Less')}">${ic('minus', 16)}</button><input inputmode="decimal" value="${esc(wShow(e.name, nx.w))}" placeholder="${isBWEx(e.name) ? BWL() : '—'}" data-in="w" data-e="${ei}" data-s="${si}"><button class="btn" data-act="f-step" data-k="w" data-d="1" data-e="${ei}" data-s="${si}" aria-label="${T('Plus', 'More')}">${ic('plus', 16)}</button></div>${side && +nx.w > 0 ? `<span class="ftot">= ${DN(+nx.w)} ${U()} ${T('au total', 'total')}</span>` : ''}</div>
       <div class="fdbox"><span class="small muted">${tm ? T('Secondes', 'Seconds') : 'Reps'}</span><div class="fdrow"><button class="btn" data-act="f-step" data-k="r" data-d="-1" data-e="${ei}" data-s="${si}" aria-label="${T('Moins', 'Less')}">${ic('minus', 16)}</button><input inputmode="numeric" value="${esc(nx.r)}" placeholder="${esc(nx.ph)}" data-in="r" data-e="${ei}" data-s="${si}"><button class="btn" data-act="f-step" data-k="r" data-d="1" data-e="${ei}" data-s="${si}" aria-label="${T('Plus', 'More')}">${ic('plus', 16)}</button></div></div></div>
-    <button class="btn primary block fdgo" data-act="done" data-e="${ei}" data-s="${si}">${ic('check', 17)} ${T('Valider la série', 'Log the set')}</button></div>`;
+    <button class="btn primary block fdgo" data-act="done" data-e="${ei}" data-s="${si}">${ic('check', 17)} ${uniOn(e) && !s.done ? (s.h ? T('Deuxième côté fait', 'Second side done') : T('Premier côté fait', 'First side done')) : T('Valider la série', 'Log the set')}</button></div>`;
 }
 function foldSide() {
   const A = S.active; if (!A) return '';
@@ -18646,6 +18658,8 @@ break; }
         if (sw && sw.ei === ei && sw.si === si) { s.r = String(Math.max(1, Math.round((Date.now() - sw.t0) / 1000))); sw = null; delete A.setStopwatch; }
         else { sw = A.setStopwatch = {ei, si, t0: Date.now()}; save(); ensureAudio(); render(); break; }
       }
+      if (!s.done && !s.h && uniOn(e)) { /* 12.205.0 : premier côté : court repos, la série reste ouverte */ s.h = 1; justChk = ei + '-' + si; if (S.settings.haptic !== false) haptic([30]); save(); render(); const r = uniRest(e.name); if (r > 0) startTimer(r, 1); else if (timerEnd) fakeAct('timer-stop'); break; }
+      delete s.h;
       s.done = !s.done;
       if (s.done && s.r === '') s.r = s.ph;
       s.pr = s.done && livePR(ei, si);
@@ -18789,6 +18803,7 @@ break; }
     case 'hurt-lv': { S.settings.hurt = S.settings.hurt || {}; const v = +b.dataset.v; if (v > 0) S.settings.hurt[b.dataset.z] = v; else delete S.settings.hurt[b.dataset.z]; save(); render(); break; }
     case 'prog-set': { const v = b.dataset.v, c = PROG_R().find(x => x[0] === v); if (!c) break; S.prog = S.prog || {}; S.prog[exerciseKey(b.dataset.n)] = v; if (v === 'rir') S.settings.rpeCol = true; save(); const d = b.closest('details'); d.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); d.querySelector('.xmv').textContent = c[1]; d.querySelector('.progd').textContent = c[2]; break; }
     case 'prog-all': { const v = progOf(b.dataset.n); S.settings.prog = v; S.prog = {}; if (v === 'rir') S.settings.rpeCol = true; save(); toast(T('Règle utilisée pour tous tes exercices', 'Rule used for all your exercises')); break; }
+    case 'uni-set': { uniSet(b.dataset.n, b.dataset.k, +b.dataset.v); const ex = A.exercises.findIndex(x => x.name === b.dataset.n); if (b.dataset.k === 'on' && +b.dataset.v === 0 && ex >= 0) A.exercises[ex].sets.forEach(x => delete x.h); closeModal(); openExMenu(ex >= 0 ? ex : 0); render(); break; }
     case 'inc-set': { S.incs = S.incs || {}; S.incs[exerciseKey(b.dataset.n)] = +b.dataset.v; save(); b.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); { const v = b.closest('details') && b.closest('details').querySelector('.xmv'); if (v) v.textContent = b.textContent; } if (!b.closest('.sheet .chips[data-ret]')) {} break; }
     case 'inc-menu': { const e = A.exercises[ei]; modal(`<h2>${T('Augmentation suggérée', 'Suggested increase')}</h2><p class="muted small">${esc(e.name)} · ${T("Quand tu atteins le haut de ta plage de reps, l'appli propose d'ajouter ce poids.", 'When you reach the top of your rep range, the app suggests adding this weight.')}</p>
       <div class="chips">${INC_OPTS().map(v => `<button class="chip ${incFor(e.name) === v ? 'on' : ''}" data-act="inc-set" data-n="${esc(e.name)}" data-v="${v}">+${dec1(v)} ${U()}</button>`).join('')}</div>

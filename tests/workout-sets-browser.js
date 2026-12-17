@@ -61,6 +61,16 @@ async function main() {
       openWarmAuto(0); const a = document.querySelector('#warmsheet').textContent; document.querySelector('#warmsheet [data-act="warm-apply"][data-k="1"]').click(); const s0 = A.exercises[0].sets.map(x => [x.t || 'N', x.w, x.ph]);
       openWarmAuto(1); const b = document.querySelector('#warmsheet').textContent; closeAll(); A.exercises = keep; save(); render(); return {a: /PDC × 4.*PDC × 2/s.test(a), s0, b: /PDC × 5.*\+5 lb × 3/s.test(b)}; });
     assert.deepEqual(bwt, {a: true, s0: [['W', '', '4'], ['W', '', '2'], ['N', '', '8']], b: true}, 'échauffement au poids du corps');
+    /* 12.205.0 : un côté à la fois : G puis D, court repos entre les côtés, repos normal ensuite */
+    const uni = await page.evaluate(async () => { const A = S.active, keep = A.exercises.slice(); A.exercises = [{name: 'Split Squat Bulgare (Haltère)', target: {sets: 2, reps: '8-12'}, rest: 120, sets: [{w: 40, r: '', ph: '10', done: false}, {w: 40, r: '', ph: '10', done: false}]}, {name: 'Hack Squat (Machine)', target: {sets: 1, reps: '8'}, sets: [{w: 90, r: '', ph: '8', done: false}]}]; save(); render();
+      const r = {on: [uniOn(A.exercises[0]), uniOn(A.exercises[1])], lab0: document.querySelector('[data-act="done"][data-e="0"][data-s="0"]').textContent.trim()};
+      document.querySelector('[data-act="done"][data-e="0"][data-s="0"]').click(); await new Promise(z => setTimeout(z, 100));
+      const s0 = A.exercises[0].sets[0]; r.half = [!!s0.h, !!s0.done, document.querySelector('#tlab').textContent, Math.round(timerTot), document.querySelector('[data-act="done"][data-e="0"][data-s="0"]').textContent.trim()];
+      document.querySelector('[data-act="done"][data-e="0"][data-s="0"]').click(); await new Promise(z => setTimeout(z, 100));
+      r.full = [!!s0.h, !!s0.done, document.querySelector('#tlab').textContent, Math.round(timerTot)];
+      uniSet(A.exercises[0].name, 'on', 0); render(); document.querySelector('[data-act="done"][data-e="0"][data-s="1"]').click(); await new Promise(z => setTimeout(z, 100)); r.off = !!A.exercises[0].sets[1].done;
+      delete S.uni; fakeAct('timer-stop'); A.exercises = keep; save(); render(); return r; });
+    assert.deepEqual(uni, {on: [true, false], lab0: 'G', half: [true, false, 'Change de côté', 30, 'D'], full: [false, true, 'Repos', 120], off: true}, 'un côté à la fois');
     await page.evaluate(() => { S.active.exercises[0].sets = [{w: 90, r: '', done: false}]; save(); render(); });
     await page.locator('#app [data-act="sw-del"][data-e="0"][data-s="0"]').evaluate(el => el.click());
     assert.equal((await weights()).length, 1, 'au moins une série');
