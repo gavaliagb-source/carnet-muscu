@@ -147,3 +147,7 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - `out.deep` (squat : hanche au niveau du genou ou genou ≤ 85° ; fente, presse : genou ≤ 100° ; push, dip : coude ≤ 95°) → `contra` 'depth'. Leg extension : jambe à 165° ou plus → 'ext'.
 - Conseil de tournage de face pour `lat` (`formKind`).
 
+
+## Signaler une réponse (12.171.0, exigé par Google Play)
+- Bouton `.cbrep` sous chaque réponse non locale du Coach (action `coach-rep` dans `coachAct`) → `aiReport('coach', question + réponse, done)` (index.html) → `reports` (`who: 'ia'`) si connecté, sinon courriel prérempli à runelift.app@gmail.com ; `m.rep = 1` gardé par `coachKeep`.
+- Avertissement santé unique `hlthNote` (mentionne que le coach peut se tromper).

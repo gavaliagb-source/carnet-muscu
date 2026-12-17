@@ -363,7 +363,7 @@ function fdImpOk(log) {
    Message utilisateur : t = ce qu'on voit, p = ce qui part. La dernière discussion est gardée sur l'appareil (localStorage « rl-coach »), jamais dans S. */
 const coachNew = () => { try { CTW = null; } catch (e) {} return {msgs: [], busy: false, err: '', draft: '', pend: null, imgs: []}; };
 function coachLoad() { try { const o = JSON.parse(localStorage.getItem('rl-coach') || 'null'); if (o && Array.isArray(o.msgs)) return {...coachNew(), msgs: o.msgs.filter(m => m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string')}; } catch (e) {} return coachNew(); }
-function coachKeep() { try { let L = coachS.msgs.slice(-40).map(m => ({r: m.r, t: m.t, ...(m.p && m.p.length < 3000 ? {p: m.p} : {}), ...(m.loc ? {loc: 1} : {}), ...(m.vid ? {vid: m.vid} : {}), ...(m.done ? {done: m.done} : {}), ...(m.im ? {im: m.im} : {})})); let s = JSON.stringify({msgs: L}); while (s.length > 90000 && L.length > 2) { L = L.slice(2); s = JSON.stringify({msgs: L}); } localStorage.setItem('rl-coach', s); } catch (e) {} }
+function coachKeep() { try { let L = coachS.msgs.slice(-40).map(m => ({r: m.r, t: m.t, ...(m.p && m.p.length < 3000 ? {p: m.p} : {}), ...(m.loc ? {loc: 1} : {}), ...(m.vid ? {vid: m.vid} : {}), ...(m.done ? {done: m.done} : {}), ...(m.im ? {im: m.im} : {}), ...(m.rep ? {rep: 1} : {})})); let s = JSON.stringify({msgs: L}); while (s.length > 90000 && L.length > 2) { L = L.slice(2); s = JSON.stringify({msgs: L}); } localStorage.setItem('rl-coach', s); } catch (e) {} }
 let coachS = coachLoad();
 const COACH_MEALS = [/d[ée]jeuner|breakfast|matin/i, /d[iî]ner|lunch|midi/i, /souper|dinner|soir/i, /collation|snack/i];
 /* Ce que le coach sait à chaque message : règles, formats des blocs, et les données de l'utilisateur */
@@ -1075,7 +1075,7 @@ function vCoach() {
   const bub = (m, i) => { if (m.r === 'u') return `<div class="cbu"><div>${esc(m.t)}${m.im ? `<span class="cbim">${ic('camera', 13)} ${m.im}</span>` : ''}</div></div>`;
     const sp = coachParse(m.t, m.vid), cards = sp.blocks.some(b => b.type === 'PLAN') ? coachPlanCard(sp.blocks, i, m.done && m.done.plan) : sp.blocks.map((b, j) => coachCard(b, i, j, m.done && m.done[j])).join('');
     if (CTW && CTW.i === i && sp.prose) return `<div class="cba">${coachAv()}<div><div class="cbt" id="cbtw" data-act="coach-tw">${coachFmt(sp.prose.slice(0, Math.floor(CTW.n)))}<span class="cbcur"></span></div></div></div>`; /* 12.145.0 : en train d'écrire : cartes et suite après */
-    return `<div class="cba">${coachAv()}<div>${sp.prose ? `<div class="cbt">${coachFmt(sp.prose)}</div>` : ''}${cards}${!sp.prose && !cards ? `<div class="cbt muted">${T('Le coach n’a rien pu proposer. Reformule ta demande.', 'The coach couldn’t suggest anything. Rephrase your request.')}</div>` : ''}</div></div>`; };
+    return `<div class="cba">${coachAv()}<div>${sp.prose ? `<div class="cbt">${coachFmt(sp.prose)}</div>` : ''}${cards}${!sp.prose && !cards ? `<div class="cbt muted">${T('Le coach n’a rien pu proposer. Reformule ta demande.', 'The coach couldn’t suggest anything. Rephrase your request.')}</div>` : ''}${m.loc ? '' : `<button class="cbrep" data-act="coach-rep" data-i="${i}"${m.rep ? ' disabled' : ''}>${ic('alert', 12)} ${m.rep ? T('Signalé', 'Reported') : T('Signaler', 'Report')}</button>`}</div></div>`; };
   const lastBlocks = last && last.r === 'a' ? coachParse(last.t, last.vid).blocks.length : 0;
   const lastU = [...C.msgs].reverse().find(x => x.r === 'u'), lift = lastU && /s[ée]ance|routine|programme|entra[iî]n|muscu|exercice|s[ée]rie|bilan|workout|program|training|lift|exercise|review/i.test((lastU.p || '') + ' ' + lastU.t) && !/repas|aliment|manger|mang[ée]|calorie|prot[ée]ine|nutrition|meal|food|eat|recipe|recette/i.test(lastU.t);
   const lch = last && last.r === 'a' && !last.loc ? coachParse(last.t, last.vid).ch || [] : [];
@@ -1160,6 +1160,7 @@ function coachAct(a, b) {
     case 'coach-do': coachDo(+b.dataset.i, +b.dataset.j); break;
     case 'coach-mem': coachMemOpen(); break;
     case 'coach-tw': coachTwSkip(); break;
+    case 'coach-rep': { const C = coachS, i = +b.dataset.i, m = C.msgs[i]; if (!m || m.r !== 'a') break; const q = (C.msgs.slice(0, i).reverse().find(x => x.r === 'u') || {}).t || ''; aiReport('coach', `Q : ${q}\nR : ${coachParse(m.t, m.vid).prose || m.t}`, () => { m.rep = 1; coachKeep(); render(); }); break; }
     case 'coach-voice': S.settings.coachVoice = !coachVoiceOn(); save(); render(); toast(coachVoiceOn() ? T(`Voix de ${coachNm()} activée`, `${coachNm()}’s voice on`) : T(`${coachNm()} écrit en silence`, `${coachNm()} writes silently`)); break;
     case 'coach-q': { const q = COACH_Q[b.dataset.k] && COACH_Q[b.dataset.k](b.dataset.id); if (q) { closeAll(); coachAsk(q[0], q[1]); } break; }
     case 'coach-mem-rm': { const m = (S.coachMem || []).find(x => x.id === b.dataset.id); if (m) { m.x = 1; save(); closeModal(); coachMemOpen(); } break; }

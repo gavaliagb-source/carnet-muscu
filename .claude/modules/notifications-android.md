@@ -29,3 +29,6 @@
 - Ne jamais repasser `keep = true` par défaut dans `toast()` : le centre se remplirait de bruit. Un nouvel événement important appelle `notice()`.
 - Clé de signature Android et compte de service : jamais dans le dépôt.
 - Ne toucher à la branche `android` que sur demande ; l'APK n'est à réinstaller que si elle change.
+
+## Version Play Store (12.171.0)
+- `.github/workflows/android.yml` (branche `android`) : si `ANDROID_KEYSTORE_B64` est là, ajoute `signingConfigs.release` + `buildTypes.release` (pas de débogage, lint non bloquant) et lance `:app:bundleRelease :wear:bundleRelease` → `runelift-play.aab`, `runelift-montre-play.aab`, publiés avec l'APK dans la Release `android-test`. `versionCode` = numéro du build. Dans la Play Console, la clé actuelle sert de clé d'importation (Play App Signing).

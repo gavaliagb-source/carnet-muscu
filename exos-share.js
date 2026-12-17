@@ -158,7 +158,7 @@ Rends aussi le nom et les consignes (3 à 5 étapes courtes, sans numéro) bien 
 }
 const xsPubBusy = new Set();
 async function xsPublish(name, quiet) {
-  const c = xsFind(name); if (!c || c.sh || xsPubBusy.has(name)) return; xsPubBusy.add(name);
+  const c = xsFind(name); if (!c || c.sh || xsPubBusy.has(name)) return; if (!S.settings.ugcOk && (quiet || !await ugcGate())) return; xsPubBusy.add(name);
   const stop = (why, pend) => { const k = xsFind(name); if (k) { k.no = why; if (pend) k.pend = 1; else delete k.pend; save(); } if (!quiet || !pend) toast(T('Pas partagé : ', 'Not shared: ') + why); };
   try {
     const oid = (S.exerciseMedia || {})[exerciseKey(name)], own = oid ? await phSrc(oid) : '';

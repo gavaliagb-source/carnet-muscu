@@ -550,6 +550,8 @@ function gcPick(message) {
     if (message) { e.preventDefault(); stop(); gcPick(message); }
   });
 })();
+/* 12.171.0 : les 3 derniers messages d'un membre, joints au signalement */
+function gcLastOf(uid) { try { const m = ((S.guild && S.guild.mem) || []).find(x => x.uid === uid); return m ? gcRecent(m.cm).filter(y => !gcRecordBody(y.x)).slice(-3).map(y => y.x).join(' / ').slice(0, 300) : ''; } catch (e) { return ''; } }
 function gcMsgs() { // messages de tous les membres + les actions du raid de la semaine, triés par heure
   const g = S.guild; if (!g) return []; const mute = S.gmute || {}, out = [];
   (g.mem || []).forEach(m => {
@@ -621,6 +623,7 @@ async function gcSend() {
   const i = document.getElementById('gcinp'), x = String((i && i.value) || '').replace(/\s+/g, ' ').trim().slice(0, GC_LEN); if (!x || !S.guild) return;
   if (Date.now() - gcLast < 2000) { toast(T('Doucement : un message toutes les 2 secondes.', 'Slow down: one message every 2 seconds.')); return; } gcLast = Date.now();
   const u = fbMe(); if (!u) { toast(T('Connecte-toi avec Google pour écrire.', 'Sign in with Google to write.')); return; }
+  if (!await ugcGate()) return;
   try {
     await gcPost(S.guild.id, u.uid, x);
     if (i && i.value.trim().replace(/\s+/g, ' ').slice(0, GC_LEN) === x) { gcDraft = ''; i.value = ''; }

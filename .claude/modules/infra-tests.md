@@ -52,3 +52,5 @@
 - APK : la branche `android` ajoute `RuneliftAPK/<run_number>` à l'agent utilisateur (`capacitor.config.json` `android.appendUserAgent`), met `versionCode` = numéro de build et nomme la Release « Runelift Android (test) · build N ». `apkCheck` lit ce titre (API GitHub, 6 h de cache `rl-apk`) ; APK plus vieux ou sans numéro → bandeau « Télécharger » (lien `runelift-test.apk`, ouvert hors de l'appli).
 - Test : `tests/update-browser.js`.
 
+
+- `tests/playstore-browser.js` (12.171.0) : Signaler du Coach (courriel sans compte), règles de la communauté (refus, acceptation, moins de 16 ans), signalement depuis le chat de guilde, avertissement santé une fois (`window.hlthTest`).
