@@ -341,7 +341,7 @@ test('12.194.0 : portes avant les combats 2, 4, 7 et 9 (Combat, Élite, Feu de c
   /* Élite : un ennemi normal devient une Élite, la vague est plus solide, la récompense est une Rune rare */
   const normal = A.startFight(A.door(run, 0)), el = A.door(run, 1), ce = A.startFight(el);
   assert.equal(el.route, 'elite'); assert.deepEqual(ce.foes.map(f => f.tier), ['elite', 'mob', 'mob']); assert.deepEqual(normal.foes.map(f => f.tier), ['mob', 'mob', 'mob']);
-  assert.ok(ce.foes[1].maxHp > normal.foes[1].maxHp * 1.15, 'Élite : +20 % de vie'); assert.equal(ce.foes[1].pow, A.TUNE.eliteDmg);
+  assert.ok(ce.foes[1].maxHp > normal.foes[1].maxHp * 1.15, 'Élite : +20 % de vie'); assert.deepEqual([ce.foes[1].pow, ce.foes[1].ed], [1, A.TUNE.eliteDmg], 'force à part, sans badge');
   ce.over = 'win'; const after = A.finish(el, ce); assert.deepEqual([after.pending.type, after.pending.rare, after.route, after.path[1]], ['rune', 1, undefined, 'e'], 'au combat 2, une Rune au lieu d’une face');
   /* Feu de camp : il tient la place du combat */
   let cp = A.door(run, 2); assert.equal(cp.pending.type, 'camp'); cp.allies[0].hp = 100;

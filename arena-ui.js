@@ -38,7 +38,7 @@ const ArenaUI = (() => {
   /* Images propres à l'Arène (12.100.0) : Runes, dés, emblèmes de Style, insignes de Palier, fonds */
   const AD = 'assets/arena/', pic = (f, cls) => `<img class="${cls || ''}" src="${AD}${f}.webp" alt="" draggable="false">`, dieArt = d => pic('die_' + (d.id.startsWith('fam_') ? 'fam' : d.id), 'ar-dart');
   const DIR = 'assets/dungeon/', KEY = 'runelift-arena';
-  let el = null, run = null, c = null, sel = -1, undo = [], busy = false, screen = 'intro', confirmEnd = false, forgePick = -1, campSharp = false, pop = null, pickTier = null, pickStyle = 'equilibre', news = [], sage = false;
+  let el = null, run = null, c = null, sel = -1, undo = [], busy = false, screen = 'intro', confirmEnd = false, forgePick = -1, campSharp = false, pop = null, pickTier = null, pickStyle = 'equilibre', news = [], sage = false, choice = 0, choiceKey = '', newsKeep = '', newsKey = '';
 
   const stats = () => { try { return RogueUI._sheet(); } catch (e) { return A.playerStats({}); } };
   /* Équipement porté et maîtrise de la classe, lus dans S (jamais écrits) : arme (type, rareté, Gemmes serties), armure (poids, rareté), anneau (rareté) */
@@ -180,7 +180,7 @@ const ArenaUI = (() => {
       ? `<button class="ar-btn" data-ar="roll" ${c.rolls > 0 && c.dice.some(d => !d.lock && !d.out && !d.stone) ? '' : 'disabled'}>${i('roll', 16)} ${t('Relancer', 'Reroll')} (${c.rolls}/${c.rollsMax})</button><button class="ar-btn primary" data-ar="done">${i('check', 16)} ${t('Jouer mes dés', 'Play my dice')}</button>`
       : `<button class="ar-btn" data-ar="undo" ${undo.length ? '' : 'disabled'}>${i('undo', 16)} ${t('Annuler', 'Undo')}</button><button class="ar-btn primary${confirmEnd ? ' warn' : ''}" data-ar="end">${confirmEnd ? t(`Confirmer (${left} dé${left > 1 ? 's' : ''} non joué${left > 1 ? 's' : ''})`, `Confirm (${left} unplayed ${left > 1 ? 'dice' : 'die'})`) : t('Fin du tour', 'End turn')}</button>`;
     return `${top(c.raid ? `${t('Boss de raid', 'Raid boss')} · ${t(`Tour ${c.turn}/${c.raid.turns}`, `Turn ${c.turn}/${c.raid.turns}`)}` : run.raid ? `${t(`Vague ${c.stage + 1}/${A.RAID.stages - 1}`, `Wave ${c.stage + 1}/${A.RAID.stages - 1}`)} · ${t(`Tour ${c.turn}`, `Turn ${c.turn}`)}` : `${t(`Combat ${c.stage + 1}`, `Fight ${c.stage + 1}`)}${c.boss ? ' · ' + t('Boss', 'Boss') : ''} · ${t(`Tour ${c.turn}`, `Turn ${c.turn}`)}`)}
-      <div class="ar-sub">${ladder(c.stage)}${run.daily ? `<em class="ar-loop day">${t('Défi du jour', 'Daily')}</em>` : run.tier ? `<em class="ar-loop tier">${name(A.TIERS[run.tier].name)}</em>` : ''}<em class="ar-biome">${esc(biomeName(c.biome))}</em><span class="ar-runes"><button class="ar-rune trait" data-ar="trait" style="--rc:#f3cf7a" aria-label="${t('Ton trait de classe', 'Your class trait')}">${pic('die_cls_' + (A.TRAITS[c.cls] ? c.cls : 'g'))}</button>${c.runes.filter(id => A.RUNES[id]).map(runeTile).join('')}</span></div>
+      <div class="ar-sub">${ladder(c.stage)}${run.daily ? `<em class="ar-loop day">${t('Défi du jour', 'Daily')}</em>` : run.tier ? `<em class="ar-loop tier">${name(A.TIERS[run.tier].name)}</em>` : ''}${run.route === 'elite' && !run.raid ? `<em class="ar-loop elite">${t('Route Élite', 'Elite path')}</em>` : ''}<em class="ar-biome">${esc(biomeName(c.biome))}</em><span class="ar-runes"><button class="ar-rune trait" data-ar="trait" style="--rc:#f3cf7a" aria-label="${t('Ton trait de classe', 'Your class trait')}">${pic('die_cls_' + (A.TRAITS[c.cls] ? c.cls : 'g'))}</button>${c.runes.filter(id => A.RUNES[id]).map(runeTile).join('')}</span></div>
       <div class="ar-foes n${c.foes.length}">${c.foes.map(f => foeCard(f, can.includes('f' + f.n))).join('')}</div>
       <div class="ar-allies">${c.allies.map(a => allyCard(a, inc, can.includes(a.id))).join('')}</div>
       <div class="ar-hint${coach ? ' coach' : ''}" role="status">${coach ? `<span>${i('help', 15)} ${coach}</span>` : sage ? t('Sage : touche le dé dont tu veux choisir la face.', 'Sage: tap the die whose face you want to choose.') : hint}</div>
@@ -236,49 +236,65 @@ const ArenaUI = (() => {
   }
   /* Exploits gagnés depuis le dernier écran : annoncés une fois, avec ce qu'ils débloquent */
   function newsHtml() {
-    if (!news.length) return '';
+    const key = screen + '|' + (run ? run.stage : '');
+    if (!news.length) return newsKey === key ? newsKeep : '';
     const out = news.map(id => { const x = A.EXPLOITS.find(e => e.id === id); if (!x) return ''; const got = [x.rune ? t('Rune', 'Rune') + ' ' + name(A.RUNES[x.rune].name) : '', x.style ? t('Style', 'Style') + ' ' + name(A.STYLES[x.style].name) : ''].filter(Boolean).join(' · ');
       return `<div class="ar-news">${pic('feat')}<span><b>${t('Exploit', 'Feat')} : ${name(x.name)}</b><small>${t('Débloqué', 'Unlocked')} : ${got}</small></span></div>`; }).join('');
-    news = []; return out;
+    news = []; newsKeep = out; newsKey = key; return out;
   }
+  /* 12.197.0 : choix dans une image, « toucher puis confirmer » : la zone touchée s'allume, son détail s'affiche dessous, un bouton confirme.
+     Le choix revient au premier à chaque nouvel écran. */
+  function chosen(n) { const k = screen + '|' + run.stage + '|' + (run.pending ? run.pending.type : ''); if (k !== choiceKey) { choiceKey = k; choice = 0; } return Math.max(0, Math.min(choice, n - 1)); }
+  const zone = (on, k, cls, st, label, inner) => `<button class="ar-dz${cls}${on ? ' on' : ''}" data-ar="see" data-k="${k}" style="${st}" aria-pressed="${on}" aria-label="${esc(label)}">${inner || ''}<b>${label}</b></button>`;
+  const detail = (col, ico, b, tag, txt, more, leg) => `<div class="ar-rcard ar-det${leg ? ' leg' : ''}" style="--rc:${col}" aria-live="polite"><span class="ar-rune big${ico.startsWith('<svg') ? ' ar-dico' : ''}">${ico}</span><span><b>${b}</b>${tag || ''}<small>${txt}</small>${more || ''}</span></div>`;
+  const AX = [64.5, 50, 32.5]; /* centre des socles de l'Autel (21,5 %, 50 %, 77,5 % de l'image), dans chaque tiers */
   const restLine = () => t('Tu as récupéré de la vie.', 'You recovered some health.');
   function runeHtml() {
-    const p = run.pending;
+    const p = run.pending, n = chosen(p.offer.length), id = p.offer[n], r = A.RUNES[id], cb = r.t === 'c' ? [] : A.combosOf(run, id);
+    const tag = r.t === 'l' ? `<em class="ar-rtag leg">${i('crown', 12)} ${t('Légendaire', 'Legendary')}</em>` : r.t === 'k' ? `<em class="ar-rtag">${i('star', 12)} ${t('Combo', 'Combo')}</em>` : '';
     return `${top(t('Victoire', 'Victory'))}<div class="ar-sub">${ladder(run.stage)}</div>
-      <div class="ar-body">${newsHtml()}<h2>${p.rare ? t('Choisis une Rune rare', 'Pick a rare Rune') : t('Choisis une Rune', 'Pick a Rune')}</h2><p>${t('Son effet est actif pour tout le reste de la run.', 'Its effect stays active for the rest of the run.')} ${restLine()}</p>
-      ${/* 12.196.0 : Autel des Runes, chaque Rune posée sur un socle (3 socles ; 2 choix = socles de gauche et de droite) */ ''}<div class="ar-scene">${pic('altar')}${p.offer.map((id, k) => { const r = A.RUNES[id], z = p.offer.length === 3 ? k : p.offer.length === 2 ? k * 2 : 1;
-        return `<button class="ar-dz alt${r.t === 'l' ? ' leg' : ''}" data-ar="rune" data-k="${k}" style="--rc:${r.color};left:${z * 33.34}%" aria-label="${esc(name(r.name))}"><span class="ar-arune">${runePic(id)}</span><b>${esc(name(r.name))}</b></button>`; }).join('')}</div>
-      <div class="ar-rlist">${p.offer.map((id, k) => { const r = A.RUNES[id], cb = r.t === 'c' ? [] : A.combosOf(run, id), tag = r.t === 'l' ? `<em class="ar-rtag leg">${i('crown', 12)} ${t('Légendaire', 'Legendary')}</em>` : r.t === 'k' ? `<em class="ar-rtag">${i('star', 12)} ${t('Combo', 'Combo')}</em>` : '';
-        return `<button class="ar-rcard${r.t === 'l' ? ' leg' : ''}" data-ar="rune" data-k="${k}" style="--rc:${r.color}"><span class="ar-rune big">${runePic(id)}</span><span><b>${name(r.name)}</b>${tag}<small>${name(r.desc)}</small>${cb.length ? `<small class="ar-cb">${i('star', 11)} ${t('Combo avec', 'Combos with')} : ${esc(cb.map(name).join(', '))}</small>` : ''}</span></button>`; }).join('')}</div></div>
-      <div class="ar-btns"><button class="ar-btn" data-ar="skip">${t('Ne rien prendre', 'Take nothing')}</button></div>`;
+      <div class="ar-body">${newsHtml()}<h2>${p.rare ? t('Choisis une Rune rare', 'Pick a rare Rune') : t('Choisis une Rune', 'Pick a Rune')}</h2><p>${t('Touche une Rune pour voir son effet. Il reste actif pour tout le reste de la run.', 'Tap a Rune to see its effect. It stays active for the rest of the run.')} ${restLine()}</p>
+      ${/* 12.196.0 : Autel des Runes, chaque Rune posée sur un socle (3 socles ; 2 choix = socles de gauche et de droite) */ ''}<div class="ar-scene">${pic('altar')}${p.offer.map((id, k) => { const x = A.RUNES[id], z = p.offer.length === 3 ? k : p.offer.length === 2 ? k * 2 : 1;
+        return zone(k === n, k, ' alt' + (x.t === 'l' ? ' leg' : ''), `--rc:${x.color};left:${z * 33.34}%;--ax:${AX[z]}%;--gx:${AX[z]}%;--gy:36%`, esc(name(x.name)), `<span class="ar-arune">${runePic(id)}</span>`); }).join('')}</div>
+      ${detail(r.color, runePic(id), name(r.name), tag, name(r.desc), cb.length ? `<small class="ar-cb">${i('star', 11)} ${t('Combo avec', 'Combos with')} : ${esc(cb.map(name).join(', '))}</small>` : '', r.t === 'l')}</div>
+      <div class="ar-btns"><button class="ar-btn" data-ar="skip">${t('Ne rien prendre', 'Take nothing')}</button><button class="ar-btn primary" data-ar="rune" data-k="${n}">${i('check', 16)} ${t('Prendre cette Rune', 'Take this Rune')}</button></div>`;
   }
   function forgeHtml() {
-    const p = run.pending;
+    const p = run.pending, fp = Math.max(0, Math.min(forgePick, p.offer.length - 1)), f = p.offer[fp];
     return `${top(t('Victoire', 'Victory'))}<div class="ar-sub">${ladder(run.stage)}</div>
-      <div class="ar-body">${forgePick < 0 ? newsHtml() : ''}<h2>${forgePick < 0 ? t('Choisis une face', 'Pick a face') : t('Sur quelle face la poser ?', 'Which face does it replace?')}</h2>
-      <p>${forgePick < 0 ? t('Elle remplacera une face d’un de tes dés, pour le reste de la run.', 'It will replace a face on one of your dice, for the rest of the run.') + ' ' + restLine() : t('Touche la face à remplacer. Une face vide est un bon choix.', 'Tap the face to replace. A blank face is a good choice.')}</p>
-      <div class="ar-offer">${p.offer.map((f, k) => `<button class="ar-pick${forgePick === k ? ' on' : ''}" data-ar="pick" data-k="${k}">${faceHtml(f, amt(f), true)}<span>${name(A.KINDS[f.k].name)} ${amt(f)}</span>${A.KINDS[f.k].base ? `<small class="ar-psp">${name(A.KINDS[f.k].desc)}</small>` : ''}</button>`).join('')}</div>
-      ${forgePick < 0 ? '' : `<div class="ar-forge">${run.dice.map((d, k) => `<div class="ar-frow o-${d.owner}"><span class="ar-own">${dieArt(d)}</span>${d.faces.map((f, s) => `<button data-ar="put" data-k="${k}" data-s="${s}" aria-label="${t('Dé', 'Die')} ${k + 1}, ${name(A.KINDS[f.k].name)}">${faceHtml(f, amt(f, d))}</button>`).join('')}</div>`).join('')}</div>`}</div>
+      <div class="ar-body">${newsHtml()}<h2>${t('Choisis une face', 'Pick a face')}</h2>
+      <p>${t('Touche une face, puis celle qu’elle remplace sur tes dés, pour le reste de la run. Une face vide est un bon choix.', 'Tap a face, then the one it replaces on your dice, for the rest of the run. A blank face is a good choice.')} ${restLine()}</p>
+      <div class="ar-offer">${p.offer.map((g, k) => `<button class="ar-pick${fp === k ? ' on' : ''}" data-ar="pick" data-k="${k}" aria-pressed="${fp === k}">${faceHtml(g, amt(g), true)}<span>${name(A.KINDS[g.k].name)} ${amt(g)}</span></button>`).join('')}</div>
+      <div class="ar-fdet${A.KINDS[f.k].base ? ' sp' : ''}" aria-live="polite"><b>${name(A.KINDS[f.k].name)} ${amt(f)}</b> : ${name(A.KINDS[f.k].desc)}</div>
+      <div class="ar-forge">${run.dice.map((d, k) => `<div class="ar-frow o-${d.owner}"><span class="ar-own">${dieArt(d)}</span>${d.faces.map((g, s) => `<button data-ar="put" data-k="${k}" data-s="${s}" aria-label="${t('Dé', 'Die')} ${k + 1}, ${name(A.KINDS[g.k].name)}">${faceHtml(g, amt(g, d))}</button>`).join('')}</div>`).join('')}</div></div>
       <div class="ar-btns"><button class="ar-btn" data-ar="skip">${t('Ne rien prendre', 'Take nothing')}</button></div>`;
   }
   /* 12.194.0 : trois portes avant les combats 2, 4, 7 et 9 */
   function doorHtml() {
-    const h = run.allies[0], o = {fight: ['swords', '#ff9f43', t('Combat', 'Fight'), t('Le combat prévu, avec sa récompense habituelle.', 'The planned fight, with its usual reward.')],
-      elite: ['skull', '#f87171', t('Élite', 'Elite'), t('Une Élite de plus, et des ennemis plus solides (+20 % de vie, +10 % de dégâts). Récompense : une Rune rare, parfois légendaire.', 'One more Elite, and tougher enemies (+20% health, +10% damage). Reward: a rare Rune, sometimes legendary.')],
-      camp: ['flame', '#fbbf24', t('Feu de camp', 'Campfire'), t('Pas de combat : +40 % de vie, ou +1 point à une face de ton choix.', 'No fight: +40% health, or +1 point on a face of your choice.')]};
+    const h = run.allies[0], o = {fight: ['swords', '#ff9f43', t('Combat', 'Fight'), t('Le combat prévu, avec sa récompense habituelle.', 'The planned fight, with its usual reward.'), t('Combattre', 'Fight'), 62],
+      elite: ['skull', '#f87171', t('Élite', 'Elite'), t('Une Élite de plus, et des ennemis plus solides (+20 % de vie, +10 % de dégâts). Récompense : une Rune rare, parfois légendaire.', 'One more Elite, and tougher enemies (+20% health, +10% damage). Reward: a rare Rune, sometimes legendary.'), t('Affronter l’Élite', 'Face the Elite'), 53],
+      camp: ['flame', '#fbbf24', t('Feu de camp', 'Campfire'), t('Pas de combat : +40 % de vie, ou +1 point à une face de ton choix.', 'No fight: +40% health, or +1 point on a face of your choice.'), t('Aller au feu de camp', 'Go to the campfire'), 43]};
+    const off = run.pending.offer, n = chosen(off.length), x = o[off[n]];
     return `${top(t('Choisis ta route', 'Choose your path'))}<div class="ar-sub">${ladder(run.stage)}</div>
-      <div class="ar-body">${newsHtml()}<h2>${t(`Avant le combat ${run.stage + 1}`, `Before fight ${run.stage + 1}`)}</h2><p>${t('Ta vie', 'Your health')} : ${h.hp} / ${h.maxHp}</p>
-      ${/* 12.195.0 : image des trois portes (gauche Combat, milieu Élite, droite Feu de camp), chaque tiers se touche */ ''}<div class="ar-scene">${pic('doors')}${['fight', 'elite', 'camp'].map((k, z) => { const n = run.pending.offer.indexOf(k), x = o[k]; return n < 0 ? '' : `<button class="ar-dz" data-ar="door" data-k="${n}" style="--rc:${x[1]};left:${z * 33.34}%" aria-label="${x[2]}"><b>${x[2]}</b></button>`; }).join('')}</div>
-      <div class="ar-rlist">${run.pending.offer.map((k, n) => { const x = o[k]; return `<button class="ar-rcard ar-door" data-ar="door" data-k="${n}" style="--rc:${x[1]}"><span class="ar-rune big ar-dico">${i(x[0], 26)}</span><span><b>${x[2]}</b><small>${x[3]}</small></span></button>`; }).join('')}</div></div>`;
+      <div class="ar-body">${newsHtml()}<h2>${t(`Avant le combat ${run.stage + 1}`, `Before fight ${run.stage + 1}`)}</h2><p>${t('Touche une porte pour voir où elle mène.', 'Tap a door to see where it leads.')} ${t('Ta vie', 'Your health')} : ${h.hp} / ${h.maxHp}</p>
+      ${/* 12.195.0 : image des trois portes (gauche Combat, milieu Élite, droite Feu de camp), chaque tiers se touche */ ''}<div class="ar-scene">${pic('doors')}${['fight', 'elite', 'camp'].map((k, z) => { const m = off.indexOf(k), y = o[k]; return m < 0 ? '' : zone(m === n, m, '', `--rc:${y[1]};left:${z * 33.34}%;--gx:${y[5]}%;--gy:52%`, y[2]); }).join('')}</div>
+      ${detail(x[1], i(x[0], 26), x[2], '', x[3])}</div>
+      <div class="ar-btns"><button class="ar-btn primary" data-ar="door" data-k="${n}">${x[4]}</button></div>`;
   }
   function campHtml() {
-    const h = run.allies[0], card = (a, ico, col, b, txt) => `<button class="ar-rcard" data-ar="${a}" style="--rc:${col}"><span class="ar-rune big ar-dico">${i(ico, 26)}</span><span><b>${b}</b><small>${txt}</small></span></button>`;
+    const h = run.allies[0], hp = Math.min(h.maxHp, Math.max(0, h.hp) + Math.round(h.maxHp * A.CAMP.heal));
+    const O = [['rest', 'heart', '#86efac', t('Repos', 'Rest'), h.hp >= h.maxHp ? t('+40 % de vie, pour toi et ton familier. Ta vie est déjà pleine.', '+40% health, for you and your familiar. Your health is already full.') : t(`+40 % de vie, pour toi et ton familier. Ta vie : ${h.hp} → ${hp} / ${h.maxHp}.`, `+40% health, for you and your familiar. Your health: ${h.hp} → ${hp} / ${h.maxHp}.`), t('Se reposer', 'Rest'), 40],
+      ['sharpen', 'up', '#fbbf24', t('Affûter', 'Sharpen'), t('+1 point à une face de ton choix, pour le reste de la run.', '+1 point on a face of your choice, for the rest of the run.'), t('Choisir la face', 'Pick the face'), 56]];
+    if (campSharp) return `${top(t('Feu de camp', 'Campfire'))}<div class="ar-sub">${ladder(run.stage)}</div>
+      <div class="ar-body"><h2>${t('Quelle face affûter ?', 'Which face do you sharpen?')}</h2><p>${t('Touche une face : elle gagne 1 point pour le reste de la run.', 'Tap a face: it gains 1 point for the rest of the run.')}</p>
+      <div class="ar-forge">${run.dice.map((d, k) => `<div class="ar-frow o-${d.owner}"><span class="ar-own">${dieArt(d)}</span>${d.faces.map((f, s) => `<button data-ar="sharp" data-k="${k}" data-s="${s}" ${f.k === 'blank' ? 'disabled' : ''} aria-label="${t('Dé', 'Die')} ${k + 1}, ${name(A.KINDS[f.k].name)}">${faceHtml(f, amt(f, d))}</button>`).join('')}</div>`).join('')}</div></div>
+      <div class="ar-btns"><button class="ar-btn" data-ar="unsharp">${i('undo', 16)} ${t('Retour', 'Back')}</button></div>`;
+    const n = chosen(2), x = O[n];
     return `${top(t('Feu de camp', 'Campfire'))}<div class="ar-sub">${ladder(run.stage)}</div>
-      <div class="ar-body"><h2>${campSharp ? t('Quelle face affûter ?', 'Which face do you sharpen?') : t('Repos ou forge ?', 'Rest or forge?')}</h2>
-      <p>${campSharp ? t('Touche une face : elle gagne 1 point pour le reste de la run.', 'Tap a face: it gains 1 point for the rest of the run.') : `${t('Ta vie', 'Your health')} : ${h.hp} / ${h.maxHp}`}</p>
-      ${campSharp ? `<div class="ar-forge">${run.dice.map((d, k) => `<div class="ar-frow o-${d.owner}"><span class="ar-own">${dieArt(d)}</span>${d.faces.map((f, s) => `<button data-ar="sharp" data-k="${k}" data-s="${s}" ${f.k === 'blank' ? 'disabled' : ''} aria-label="${t('Dé', 'Die')} ${k + 1}, ${name(A.KINDS[f.k].name)}">${faceHtml(f, amt(f, d))}</button>`).join('')}</div>`).join('')}</div>`
-        : `<div class="ar-scene">${pic('camp')}<button class="ar-dz half" data-ar="rest" style="--rc:#86efac;left:0" aria-label="${t('Repos', 'Rest')}"><b>${t('Repos', 'Rest')}</b></button><button class="ar-dz half" data-ar="sharpen" style="--rc:#fbbf24;left:50%" aria-label="${t('Affûter', 'Sharpen')}"><b>${t('Affûter', 'Sharpen')}</b></button></div><div class="ar-rlist">${card('rest', 'heart', '#86efac', t('Repos', 'Rest'), t('+40 % de vie, pour toi et ton familier.', '+40% health, for you and your familiar.'))}${card('sharpen', 'up', '#fbbf24', t('Affûter', 'Sharpen'), t('+1 point à une face de ton choix, pour le reste de la run.', '+1 point on a face of your choice, for the rest of the run.'))}</div>`}</div>
-      ${campSharp ? `<div class="ar-btns"><button class="ar-btn" data-ar="unsharp">${i('undo', 16)} ${t('Retour', 'Back')}</button></div>` : ''}`;
+      <div class="ar-body"><h2>${t('Repos ou forge ?', 'Rest or forge?')}</h2><p>${t('Touche le lit ou l’enclume.', 'Tap the bed or the anvil.')} ${t('Ta vie', 'Your health')} : ${h.hp} / ${h.maxHp}</p>
+      <div class="ar-scene">${pic('camp')}${O.map((y, k) => zone(k === n, k, ' half', `--rc:${y[2]};left:${k * 50}%;--gx:${y[6]}%;--gy:62%`, y[3])).join('')}</div>
+      ${detail(x[2], i(x[1], 26), x[3], '', x[4])}</div>
+      <div class="ar-btns"><button class="ar-btn primary" data-ar="${x[0]}">${x[5]}</button></div>`;
   }
   const lootLine = L => (L || []).map(x => { try { return `<span>${esc(Gear.name(x.it))}` + (x.wait ? ` (${t('Coffre plein : à prendre en vendant un objet', 'Chest full: take it by selling an item')})` : x.sold ? ` (${t('sac plein : vendu', 'bag full: sold')} ${x.sold})` : '') + `<small>${esc([Gear.rarName(Gear.rarOf(x.it)), ...Gear.fxLines(x.it)].join(' · '))}</small></span>`; } catch (e) { return ''; } }).filter(Boolean);
   function paidHtml() {
@@ -417,7 +433,8 @@ const ArenaUI = (() => {
     else if (a === 'endless' && run && run.over === 'win') { run = A.goEndless(run); sfx('buy'); nextScreen(); }
     else if (a === 'rune') { run = A.takeRune(run, +b.dataset.k); sfx('buy'); nextScreen(); }
     else if (a === 'pick') { forgePick = +b.dataset.k; sfx('tick'); draw(); }
-    else if (a === 'put' && forgePick >= 0) { run = A.forge(run, forgePick, +b.dataset.k, +b.dataset.s); sfx('buy'); nextScreen(); }
+    else if (a === 'put' && run.pending && run.pending.type === 'face') { run = A.forge(run, Math.max(0, Math.min(forgePick, run.pending.offer.length - 1)), +b.dataset.k, +b.dataset.s); sfx('buy'); nextScreen(); }
+    else if (a === 'see') { choice = +b.dataset.k; sfx('tick'); draw(); }
     else if (a === 'skip') { run = run.pending && run.pending.type === 'rune' ? A.takeRune(run, -1) : A.forge(run, -1); nextScreen(); }
     else if (a === 'door') { run = A.door(run, +b.dataset.k); sfx('tick'); nextScreen(); }
     else if (a === 'rest') { run = A.camp(run, 'rest'); sfx('heal'); nextScreen(); }
@@ -545,6 +562,29 @@ const ArenaUI = (() => {
 .ar-title{flex:none;height:132px;border-radius:16px;border:1px solid #3d372b;background:linear-gradient(#0000 35%,#0b0c10e6),url(${AD}bg_title.webp) center 30% / cover;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 14px;text-shadow:0 2px 6px #000}.ar-title b{font-size:24px;letter-spacing:.5px;color:#ffe9b0}.ar-title small{font-size:12.5px;color:#e8dcc0}
 .ar-sub{flex-wrap:wrap;row-gap:5px}.ar-sub>.ar-runes{flex:1 0 100%;margin:0;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px}.ar-sub>.ar-runes .ar-rune{flex:none;width:30px;height:30px}
 .ar-paid{width:100%;max-width:420px;padding:10px 12px;border-radius:13px;border:1px solid #3d372b;background:#14120ee6;text-align:left}.ar-paid h3{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#f3cf7a}.ar-paid ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13.5px}.ar-paid li{display:flex;gap:7px;align-items:center}.ar-paid svg{flex:none;color:#f3cf7a}.ar-bar.foe.raid u{background:linear-gradient(#7c3aed,#4c1d95)}.ar-btn:disabled{opacity:.45}
+/* 12.197.0 : écrans de choix « toucher puis confirmer ». L'image garde sa forme (flex:none : plus écrasée quand l'écran est long), la zone touchée s'allume, les autres s'assombrissent */
+.ar-scene,.ar-det,.ar-offer,.ar-fdet,.ar-forge,.ar-rlist,.ar-news{flex:none}
+.ar-scene{width:clamp(240px,calc((100dvh - 340px) * 1.5),100%);align-self:center;margin:2px 0 0}
+.ar-dz{transition:background .2s}.ar-dz:not(.on){background:#0000004d}.ar-dz.on{background:radial-gradient(ellipse 75% 48% at var(--gx,50%) var(--gy,55%),color-mix(in srgb,var(--rc) 30%,transparent),transparent 72%)}
+.ar-dz:active,.ar-dz:focus-visible{background:radial-gradient(ellipse 75% 48% at var(--gx,50%) var(--gy,55%),color-mix(in srgb,var(--rc) 38%,transparent),transparent 72%)}
+.ar-dz b,.ar-dz.alt b{display:inline-flex;align-items:center;justify-content:center;gap:3px;max-width:92%;padding:4px 9px;border-radius:11px;font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:0;text-transform:none;line-height:1.15;white-space:normal;text-align:center;overflow:hidden}
+.ar-dz:not(.on) b{opacity:.85}.ar-dz.on b{background:var(--rc);color:#17120a;box-shadow:0 0 0 2px #100e0b,0 0 14px color-mix(in srgb,var(--rc) 75%,transparent)}
+.ar-arune{left:var(--ax,50%);top:auto;bottom:53%;width:46%;transition:transform .2s,filter .2s}.ar-dz.alt:not(.on) .ar-arune{filter:brightness(.6) saturate(.8)}
+.ar-dz.alt.on .ar-arune{animation:none;transform:translateX(-50%) scale(1.12);box-shadow:0 0 26px color-mix(in srgb,var(--rc) 80%,transparent),0 4px 10px #000c}
+.ar-dz.alt.leg.on .ar-arune{box-shadow:0 0 30px #fbbf24cc,0 4px 10px #000c}
+.ar-det{padding:10px 12px;gap:11px;cursor:default}.ar-det .ar-rune.big{width:52px;height:52px}
+.ar-btns .ar-btn.primary{flex:1.6}
+.ar-offer{width:100%;max-width:430px;margin:0 auto}.ar-pick{gap:6px;padding:10px 4px;line-height:1.2;text-align:center}
+.ar-fdet{width:100%;max-width:430px;margin:0 auto;box-sizing:border-box;padding:8px 11px;border-radius:12px;border:1px solid #3d372b;background:#14120ee6;font-size:13px;line-height:1.35;color:#d6dbe2}.ar-fdet b{color:#ffd66b}.ar-fdet.sp{border-color:#c084fc88}
+.ar-frow{grid-template-columns:28px repeat(6,minmax(0,52px));justify-content:center}
+.ar-loop.elite{background:#ef444422;border-color:#ef444488;color:#fecaca}
+/* 12.197.0 : nom d'ennemi sur 2 lignes au lieu d'être coupé ; Poison et « plus fort » en haut de l'image, plus sur le nom */
+.ar-nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;line-height:1.1;hyphens:auto;flex:none}.ar-nm svg{vertical-align:-1px;margin-right:2px}
+.ar-psn{top:2px;bottom:auto}
+/* 12.197.0 : avec 3 ou 4 ennemis, les colonnes étroites gardaient toute leur hauteur : l'annonce flottait loin au-dessus de l'image. Hauteur selon la largeur (cqw) */
+.ar-foes{container-type:size}.ar-foes.n4 .ar-fcol{max-height:min(260px,calc(29cqw + 74px))}.ar-foes.n3 .ar-fcol{max-height:min(260px,calc(38cqw + 74px))}
+/* l'image et son détail au milieu de la place libre (marges automatiques : rien n'est coupé si l'écran est trop court) */
+.ar-body>.ar-scene,.ar-body>.ar-offer{margin-top:auto}.ar-body>.ar-det:last-child,.ar-body>.ar-forge:last-child{margin-bottom:auto}
 @media (max-height:680px){.ar{gap:4px}.ar-sub>.ar-runes .ar-rune{width:25px;height:25px}.ar-fcol,.ar-fcol.boss{max-height:150px}.ar-apic{height:44px}.ar-btn{padding:10px 8px}.ar-hint{min-height:26px;font-size:12px}.ar-sub{min-height:24px}}
 @media (prefers-reduced-motion:reduce){.ar,.ar *{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);

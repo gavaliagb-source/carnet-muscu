@@ -327,7 +327,7 @@
   }
   function intentFor(c, foe) {
     const def = FOES[foe.id], p = def.pat[(c.turn - 1 + foe.off) % def.pat.length], fam = ally(c, 'fam');
-    const tm = tierMods(c.tier), rage = tm.rage && foe.tier !== 'mob' ? 1 + tm.rage * (c.turn - 1) : 1, up = scaleAt(c.stage).dmg * tm.dmg, sc = up * TUNE.dmg * (foe.pow || 1) * rage;
+    const tm = tierMods(c.tier), rage = tm.rage && foe.tier !== 'mob' ? 1 + tm.rage * (c.turn - 1) : 1, up = scaleAt(c.stage).dmg * tm.dmg, sc = up * TUNE.dmg * (foe.pow || 1) * (foe.ed || 1) * rage;
     const target = p.both ? 'both' : fam && fam.hp > 0 && rnd(c) < (tm.famAim != null ? tm.famAim : TUNE.famAim) ? 'fam' : 'hero';
     const raw = p.d ? Math.max(1, Math.round(p.d * c.heroMax * sc)) : 0;
     return {dmg: target === 'hero' ? hitOn(c, 'hero', raw) : raw, hits: p.h || 1, guard: p.g ? p.g * c.unit.atk : 0, wait: !!p.wait, target,
@@ -350,7 +350,7 @@
     const r = {seed: run.seed, stage: run.stage, tier: run.tier, biomes: run.biomes, raid: run.raid, route: run.route}, ids = waveFor(r), plan = PLAN[run.stage % PLAN.length], sc = scaleAt(run.stage), tm = tierMods(run.tier);
     const c = {seed: r.seed, stage: run.stage, biome: biomeAt(run, run.stage), tier: run.tier || 0, cls: run.cls || 'g', gx: run.gx || {}, druid: false, harvest: 0, boss: !!plan.boss, st: {hp0: run.allies[0].hp, lost: 0, heals: 0, psnKills: 0, fullBlocks: 0, famKo: 0, maxPts: 0, maxKillsTurn: 0, allDice: 0, eliteKills: 0, low: false}, ange: false, turn: 1, unit: run.unit, heroMax: run.baseHp || run.allies[0].maxHp, over: null, runes: run.runes.slice(), kills: 0, phenix: false, chill: 0, stoneNext: 0,
       allies: run.allies.map(a => ({...a, shield: 0, psn: 0, psnT: 0})), dice: clone(run.dice),
-      foes: ids.map((id, n) => ({id, tier: FOES[id].tier, n, off: n, hp: Math.max(1, Math.round(FOES[id].hp * run.unit.atk * sc.hp * TUNE.hp * tm.hp * (FOES[id].tier === 'boss' ? tm.bossHp : 1) * (plan.small ? TUNE.small : 1) * (run.route === 'elite' ? TUNE.eliteHp : 1))), guard: 0, psn: 0, pow: run.route === 'elite' ? TUNE.eliteDmg : 1}))};
+      foes: ids.map((id, n) => ({id, tier: FOES[id].tier, n, off: n, hp: Math.max(1, Math.round(FOES[id].hp * run.unit.atk * sc.hp * TUNE.hp * tm.hp * (FOES[id].tier === 'boss' ? tm.bossHp : 1) * (plan.small ? TUNE.small : 1) * (run.route === 'elite' ? TUNE.eliteHp : 1))), guard: 0, psn: 0, pow: 1, ...(run.route === 'elite' ? {ed: TUNE.eliteDmg} : {})}))}; /* 12.197.0 : force de la porte Élite à part (ed), sans le badge « plus fort » */
     c.foes.forEach(f => { f.maxHp = f.hp; });
     /* Boss de raid : vie « infinie », dégâts comptés (hit = coups, psn = Poison) ; relais laissés par la guilde : Poison au départ, Marque = +20 % au premier tour */
     if (run.raid && run.stage >= RAID.stages - 1) { const f = c.foes[0]; f.hp = f.maxHp = 1e7; f.raid = 1; c.boss = true; c.raid = {turns: RAID.turns, hit: 0, psn: 0, weak: run.raid.weak, broken: run.raid.broken, relays: run.raid.relays.slice(), mark: run.raid.relays.includes('mar')}; if (run.raid.relays.includes('poi')) f.psn = 2 * run.unit.atk; }
