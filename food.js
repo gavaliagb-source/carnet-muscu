@@ -312,7 +312,7 @@ async function fdOnline() {
 const fdEntry = (f, q, u, m) => ({id: 'f' + uid(), m, n: f.n, ...(f.b ? {b: f.b} : {}), ref: f.id, per: f.per, q: r1(q), ul: u.l, ug: u.g, ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nv: f.nova} : {})});
 function fdPush(list) {
   if (fdCtx.rec) { const r = fdRecs().find(x => x.id === fdCtx.rec); if (r) list.forEach(({id, m, ...x}) => r.it.push(x)); return; }
-  const d = fdCtx.d || fdToday(); if (fdCtx.pl) { fdPlanSet(d, [...fdPlan(d), ...list]); return; }
+  const d = fdCtx.d || fdToday(); if (fdCtx.pl || d > fdToday()) { fdCtx.pl = 1; fdPlanSet(d, [...fdPlan(d), ...list]); return; } /* 12.198.0 : tout ajout à un jour à venir est prévu, quel que soit le chemin (scan, suggestions, recette…) */
   const L = FD().log[d] = FD().log[d] || []; list.forEach(e => L.push(e)); fdSync(d);
 }
 function fdDone(msg) { const rec = fdCtx.rec; if (msg && fdCtx.pl) msg = T('Ajouté au plan : coche-le quand tu l’auras mangé', 'Added to the plan: check it off once eaten'); save(); closeAll(); if (rec) fdRecOpen(rec); else render(); if (msg) toast(msg); }
@@ -812,7 +812,7 @@ function foodDayCard() {
 }
 function fdCopy(d, m) {
   const src = fdDay(fdShift(d, -1)).filter(e => m < 0 || e.m === m); if (!src.length) return;
-  const L = FD().log[d] = FD().log[d] || []; src.forEach(e => L.push({...e, id: 'f' + uid()})); fdSync(d); save(); closeAll(); render();
+  const es = src.map(e => ({...e, id: 'f' + uid()})); if (d > fdToday()) fdPlanSet(d, [...fdPlan(d), ...es]); else { const L = FD().log[d] = FD().log[d] || []; es.forEach(e => L.push(e)); fdSync(d); } save(); closeAll(); render();
   toast(T(`${src.length} aliment${src.length > 1 ? 's' : ''} recopié${src.length > 1 ? 's' : ''}`, `${src.length} food${src.length > 1 ? 's' : ''} copied`));
 }
 /* ---------- 12.111.0 : écran du jour façon MyNetDiary, copier, sélection, repas enregistrés, ajout rapide, eau ---------- */
@@ -821,7 +821,9 @@ const fdLbl = (d, long) => { const t = fdToday(); if (d === t) return T('Aujourd
   const s = new Date(d + 'T12:00:00').toLocaleDateString(LOC(), long ? {weekday: 'long', day: 'numeric', month: 'long'} : {weekday: 'short', day: 'numeric'}); return s.charAt(0).toUpperCase() + s.slice(1); };
 /* Un jour prévu d'avance devient aujourd'hui : son total part dans S.body sans récompense (elle se gagne en notant) */
 function fdCatch() {
-  const d = fdToday(), L = fdDay(d); if (!L.length) return;
+  /* 12.198.0 : un aliment noté sur un jour à venir (avant le plan de repas, ou depuis un autre appareil) devient « prévu » : il n'a pas pu être mangé */
+  const t0 = fdToday(); let mv = 0; Object.keys(FD().log).forEach(d => { if (d > t0 && fdDay(d).length) { fdPlanSet(d, [...fdPlan(d), ...fdDay(d)]); delete FD().log[d]; fdSync(d); mv++; } }); if (mv) setTimeout(save, 0);
+  const d = t0, L = fdDay(d); if (!L.length) return;
   const e = S.body.find(x => x.d === d), k = Math.round(fdSum(L).k);
   if (!e || !e.n || !e.n.j || e.n.kcal !== k) { fdSync(d, true); setTimeout(save, 0); }
 }
@@ -900,8 +902,8 @@ function fdMvDraw() {
 }
 function fdMvGo() {
   const C = fdCp; if (!C || !C.mv) return; if (C.to === C.d && C.m < 0) { toast(T('Choisis un autre repas ou un autre jour', 'Pick another meal or another day')); return; }
-  const src = fdDay(C.d), mv = src.filter(e => C.mv.includes(e.id)); fdUndo = {d: C.d, old: src.map(e => ({...e})), t: T('Aliments déplacés', 'Foods moved'), d2: C.to !== C.d ? C.to : null, old2: C.to !== C.d ? fdDay(C.to).map(e => ({...e})) : null};
-  if (C.to === C.d) mv.forEach(e => { e.m = C.m; }); else { FD().log[C.d] = src.filter(e => !C.mv.includes(e.id)); const L = FD().log[C.to] = FD().log[C.to] || []; mv.forEach(e => L.push({...e, m: C.m < 0 ? e.m : C.m})); fdSync(C.to); }
+  const src = fdDay(C.d), mv = src.filter(e => C.mv.includes(e.id)); fdUndo = {d: C.d, old: src.map(e => ({...e})), t: T('Aliments déplacés', 'Foods moved'), d2: C.to !== C.d ? C.to : null, old2: C.to !== C.d ? fdDay(C.to).map(e => ({...e})) : null, pl2: C.to !== C.d ? fdPlan(C.to).map(e => ({...e})) : null};
+  if (C.to === C.d) mv.forEach(e => { e.m = C.m; }); else { FD().log[C.d] = src.filter(e => !C.mv.includes(e.id)); const es = mv.map(e => ({...e, m: C.m < 0 ? e.m : C.m})); if (C.to > fdToday()) fdPlanSet(C.to, [...fdPlan(C.to), ...es]); else { const L = FD().log[C.to] = FD().log[C.to] || []; es.forEach(e => L.push(e)); fdSync(C.to); } }
   fdSync(C.d); fdCp = null; fdSelEnd(); save(); closeAll(); render(); toast(C.to === C.d ? T(`Déplacé vers ${fdMN(C.m).toLowerCase()}`, `Moved to ${fdMN(C.m).toLowerCase()}`) : T(`Déplacé vers ${fdLbl(C.to).toLowerCase()}`, `Moved to ${fdLbl(C.to).toLowerCase()}`));
 }
 /* ---------- Repas enregistrés (un groupe d'aliments ajouté d'un toucher) ---------- */
@@ -1005,7 +1007,7 @@ function fdUndoOut(u, dir) { if (u && fdUndo !== u) return; fdUndo = null; const
   const up = () => { if (!st) return; const o = st; st = null; if (Math.abs(o.dx) > 70 && o.el.dataset.sh) { if (fdShUndo) clearTimeout(fdShUndo.tm); fdShUndo = null; o.el.style.transition = 'transform .22s ease, opacity .22s ease'; o.el.style.transform = `translateX(${Math.sign(o.dx) * 110}%)`; o.el.style.opacity = '0'; setTimeout(() => o.el.isConnected && o.el.remove(), 230); } else if (Math.abs(o.dx) > 70) { if (fdUndo) clearTimeout(fdUndo.tm); fdUndoOut(fdUndo, Math.sign(o.dx)); } else { o.el.style.transition = 'transform .18s ease, opacity .18s ease'; o.el.style.transform = ''; o.el.style.opacity = ''; } };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 })();
-function fdUndoGo() { if (!fdUndo) return; clearTimeout(fdUndo.tm); FD().log[fdUndo.d] = fdUndo.old; fdSync(fdUndo.d); if (fdUndo.d2) { FD().log[fdUndo.d2] = fdUndo.old2; fdSync(fdUndo.d2); } fdUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
+function fdUndoGo() { if (!fdUndo) return; clearTimeout(fdUndo.tm); FD().log[fdUndo.d] = fdUndo.old; fdSync(fdUndo.d); if (fdUndo.d2) { FD().log[fdUndo.d2] = fdUndo.old2; fdSync(fdUndo.d2); if (fdUndo.pl2) fdPlanSet(fdUndo.d2, fdUndo.pl2); } fdUndo = null; save(); render(); toast(T('Remis', 'Restored')); }
 /* ---------- Recettes : ingrédients + nombre de portions ; au journal, une recette s'ajoute en portions ---------- */
 const fdRecs = () => { const f = FD(); f.rec = f.rec || []; return f.rec; };
 function fdRecFood(r) {

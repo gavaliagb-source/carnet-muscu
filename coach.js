@@ -381,9 +381,9 @@ async function fdImpGo() {
 }
 function fdImpOk(log) {
   const I = fdIm; if (!I || !I.rows) return; const R = I.rows.filter(r => r.on), d = I.d; if (!R.length) return;
-  const L = log ? (FD().log[d] = FD().log[d] || []) : null;
+  const fut = log && d > fdToday(), es = [], L = log && !fut ? (FD().log[d] = FD().log[d] || []) : fut ? es : null; /* 12.198.0 : jour à venir = prévu */
   R.forEach(r => { fdRemember(r.food, log ? r.m : null, {q: r1(r.q), ul: r.unit.l, ug: r.unit.g}); if (!r.food.est) { const x = fdMine(r.food.id); if (x) delete x.est; } if (L) L.push(fdEntry(r.food, r.q, r.unit, r.m)); });
-  if (L) fdSync(d); save(); closeAll(); render();
+  if (fut) fdPlanSet(d, [...fdPlan(d), ...es]); else if (L) fdSync(d); save(); closeAll(); render();
   if (log) fdImpOpen(fdShift(d, -1), T(`${fdLbl(d, true)} : ${R.length} aliment(s) importé(s). Tu peux continuer avec la journée d’avant, ou fermer.`, `${fdLbl(d, true)}: ${R.length} food(s) imported. You can go on with the day before, or close.`));
   else toast(T(`${R.length} aliment(s) gardé(s) dans Mes aliments`, `${R.length} food(s) kept in My foods`));
 }

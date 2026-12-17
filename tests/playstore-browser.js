@@ -150,6 +150,9 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
     coachS = {...coachNew(), msgs: [{r: 'a', t: '<<<PREVU\n' + body + '\n>>>'}]}; coachDo(0, 0); await new Promise(z => setTimeout(z, 200)); r.coach = [fdPlan(tm).length, fdDay(tm).length, (fdPlan(tm)[0] || {}).m];
     r.sync = typeof cbListKey('food.plan.' + tm) === 'function'; FD().plan = {}; FD().log[t] = []; FD().log[tm] = []; save(); closeAll(); return r; });
   assert.deepEqual(mp, {plan0: 3, log0: 0, rows: 3, line: true, after1: [2, 1], after2: [0, 3], futPl: true, card: true, coach: [1, 0, 2], sync: true});
+  assert.deepEqual(await page.evaluate(() => { const tm = fdShift(fdToday(), 1), f = {id: 'm:pt', man: 1, n: 'Oeufs', per: {k: 70, p: 6, c: 0, f: 5}, srv: [{l: '1 oeuf', g: 50}]};
+    FD().log[tm] = [fdEntry(f, 3, f.srv[0], 0)]; fdCatch(); const a = [fdDay(tm).length, fdPlan(tm).length];
+    fdCtx = {d: tm, m: 1}; fdPush([fdEntry(f, 1, f.srv[0], 1)]); fdCopy(tm, -1); const b = [fdDay(tm).length, fdPlan(tm).length]; FD().plan = {}; delete FD().log[tm]; save(); closeAll(); return [a, b]; }), [[0, 1], [0, 2]], 'jour à venir : tout chemin donne « prévu » (12.198.0)');
 
   assert.deepEqual(errors, []); await browser.close(); console.log('OK Play Store : signaler l’IA, signaler le chat, règles de la communauté, avertissement santé, clé Gemini simple, coach plus juste, bilan complet, attente animée, réponse coupée, IA rapide, programme planifié, cycle complet et épaules séparées, avant / après, plan de repas');
 })().catch(e => { console.error(e); process.exit(1); });
