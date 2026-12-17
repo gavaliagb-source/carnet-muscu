@@ -184,11 +184,18 @@ function offMic(nu) { const o = {}, g = k => nu[k] == null || nu[k] === '' || is
   /* Open Food Facts donne tout en grammes pour 100 g : on convertit en mg ou en µg */
   [['sat', 'saturated-fat_100g', 1, 10], ['chol', 'cholesterol_100g', 1000, 1], ['pot', 'potassium_100g', 1000, 1], ['calc', 'calcium_100g', 1000, 1], ['iron', 'iron_100g', 1000, 100], ['mag', 'magnesium_100g', 1000, 1], ['vita', 'vitamin-a_100g', 1e6, 1], ['vitc', 'vitamin-c_100g', 1000, 10], ['vitd', 'vitamin-d_100g', 1e6, 100], ['b12', 'vitamin-b12_100g', 1e6, 100]].forEach(([k, f, mul, pr]) => { const v = g(f); if (v != null && v >= 0) o[k] = Math.round(v * mul * pr) / pr; });
   return o; }
-async function offSearch(q) {
+/* 12.173.0 : le site refuse souvent (503, limite de 10 recherches par minute et par adresse) : tries = essais au total, pause entre deux ; jamais de recherche pendant la frappe */
+let offWait = [1500, 3000];
+async function offSearch(q, tries = 1) {
   const key = norm(q); if (offCache[key]) return offCache[key];
-  const r = await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&sort_by=unique_scans_n&fields=${OFF_F}`);
-  if (!r.ok) throw new Error('OFF ' + r.status);
-  const j = await r.json(); return (offCache[key] = (j.products || []).map(offMap).filter(Boolean).slice(0, 20));
+  let r = null;
+  for (let i = 0; i < tries && !(r && r.ok); i++) {
+    if (i) await new Promise(ok => setTimeout(ok, offWait[i - 1] || 3000));
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 12000);
+    try { r = await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&sort_by=unique_scans_n&fields=${OFF_F}`, {signal: ac.signal}); if (r.ok) { const j = await r.json(); return (offCache[key] = (j.products || []).map(offMap).filter(Boolean).slice(0, 20)); } }
+    catch (e) { r = null; if (navigator.onLine === false) break; } finally { clearTimeout(to); }
+  }
+  throw new Error('OFF ' + (r ? r.status : 0));
 }
 async function offCode(code) {
   const r = await fetch(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_F}`);
@@ -217,7 +224,8 @@ function fdAdd(d, m, rec) {
     <div class="fjsq">${ic('search', 18)}<input id="fdq" type="search" placeholder="${T('Chercher un aliment', 'Search a food')}" autocomplete="off"><button data-act="fd-scan" aria-label="${T('Scanner un code-barres', 'Scan a barcode')}">${ic('scan', 20)}</button></div>
     <div class="fjways">${rec ? '' : `<button data-act="fd-ai">${fdTl('camera', '#a78bfa')}<span>${T('Photo ou texte', 'Photo or text')}</span></button>`}<button data-act="fd-man">${fdTl('pencil', '#60a5fa')}<span>${T('À la main', 'Manual')}</span></button>${rec ? '' : `<button data-act="fd-quick">${fdTl('zap', '#facc15')}<span>${T('Calories', 'Calories')}</span></button>`}</div>
     <div id="fdlist" style="margin-top:10px"></div></div><div class="sft" id="fdbkbar" hidden></div>`, {fs: true, id: 'fdadd'});
-  const q = $('#fdq'); if (q) q.addEventListener('input', () => { fdQ = q.value; clearTimeout(fdT); fdDraw(); if (norm(fdQ).length >= 3) fdT = setTimeout(fdOnline, 600); });
+  const q = $('#fdq'); if (q) q.addEventListener('input', () => { fdQ = q.value; fdOffSt = ''; clearTimeout(fdT); fdDraw(); if (norm(fdQ).length >= 3) fdT = setTimeout(fdResto, 600); });
+  if (q) q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); q.blur(); fdOnline(); } });
   fdDraw();
 }
 function fdRow(f, i) {
@@ -262,8 +270,8 @@ function fdDraw() {
     const rsh = []; restoWords(q).forEach(w => (restoShC[w] || []).forEach(x => rsh.push(x)));
     const rr = [...RESTO_IT, ...rsh].filter(it => hit(it[1] + ' ' + it[2] + ' ' + RESTO_AL(it[0]))).map(restoFood).filter((f, i, L) => !ids.has(f.id) && L.findIndex(y => y.id === f.id) === i).slice(0, 10);
     h = sec(T('Restaurants (valeurs officielles)', 'Restaurants (official values)'), rr) + (ML.length ? `<div class="fjsec">${T('Mes repas', 'My meals')}</div>${ML.map(fdMealRow).join('')}` : '') + sec(T('Recettes', 'Recipes'), C) + sec(T('Mes aliments', 'My foods'), a) + sec(T('Aliments de base', 'Basic foods'), g) + (ca.length ? sec(T('Aliments (Santé Canada)', 'Foods (Health Canada)'), ca) + (caA.length > ca.length ? `<button class="btn sm block ghost" data-act="fd-ca-more" style="margin-top:6px">${T('Voir plus', 'Show more')}</button>` : '') + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Santé Canada, Fichier canadien sur les éléments nutritifs, 2026.', 'Data: Health Canada, Canadian Nutrient File, 2026.')}</p>` : '') +
-      `<div class="fjsec">${T('Produits (Open Food Facts)', 'Products (Open Food Facts)')}</div>` +
-      (o.length ? rows(o) + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Open Food Facts (openfoodfacts.org), licence ODbL.', 'Data: Open Food Facts (openfoodfacts.org), ODbL license.')}</p>` : `<p class="small muted">${fdOffSt === 'load' ? T('Recherche…', 'Searching…') : fdOffSt === 'err' ? T('Recherche impossible (pas de connexion ?)', 'Search failed (no connection?)') : fdOffSt === 'none' ? T('Aucun produit trouvé', 'No product found') : q.length < 3 ? T('Écris au moins 3 lettres', 'Type at least 3 letters') : ''}</p>`) +
+      `<div class="fjsec">${T('Produits de marque (Open Food Facts)', 'Brand products (Open Food Facts)')}</div>` +
+      (o.length ? rows(o) + `<p class="small muted" style="margin:6px 2px 0">${T('Données : Open Food Facts (openfoodfacts.org), licence ODbL.', 'Data: Open Food Facts (openfoodfacts.org), ODbL license.')}</p>` : fdOffHtml(q)) +
       `<button class="btn block ghost" data-act="fd-man" style="margin-top:10px">${ic('pencil', 15)} ${T('Pas trouvé ? Entrer à la main', 'Not found? Enter manually')}</button>`;
   }
   box.innerHTML = h; try { iconize(box); } catch (e) {}
@@ -274,10 +282,20 @@ function fdBkBar() {
   const k = [...fdBk.values()].reduce((a, f) => { const dq = fdDefQ(f); return a + fdTot({per: f.per, q: dq.q, ug: dq.units[dq.ui].g}).k; }, 0);
   b.innerHTML = `<button class="btn primary block" data-act="fd-bk-go">${T(`Ajouter ${n} aliment${n > 1 ? 's' : ''} · ${Math.round(k)} kcal`, `Add ${n} food${n > 1 ? 's' : ''} · ${Math.round(k)} kcal`)}</button>`;
 }
+/* 12.173.0 : produits de marque cherchés seulement sur demande (bouton ou touche Entrée) */
+function fdOffHtml(q) {
+  const p = x => `<p class="small muted">${x}</p>`, b = (l, i) => `<button class="btn block" data-act="fd-off" style="margin-top:6px">${ic(i, 15)} ${l}</button>`;
+  if (q.length < 3) return p(T('Écris au moins 3 lettres', 'Type at least 3 letters'));
+  if (fdOffSt === 'load') return p(T('Recherche des produits… (ça peut prendre quelques secondes)', 'Searching products… (this can take a few seconds)'));
+  if (fdOffSt === 'off') return p(T('Pas de connexion internet : les produits de marque ont besoin du réseau.', 'No internet connection: brand products need the network.')) + b(T('Réessayer', 'Try again'), 'search');
+  if (fdOffSt === 'err') return p(T('Open Food Facts est surchargé en ce moment. Réessaie dans une minute, ou scanne le code-barres du produit.', 'Open Food Facts is overloaded right now. Try again in a minute, or scan the product’s barcode.')) + b(T('Réessayer', 'Try again'), 'search');
+  if (fdOffSt === 'none' || offCache[q]) return p(T('Aucun produit trouvé', 'No product found'));
+  return b(T('Chercher les produits de marque', 'Search brand products'), 'search');
+}
+function fdResto() { const q = fdQ.trim(); if (norm(q).length < 3) return; restoShFor(q).then(() => { if (q === fdQ.trim()) fdDraw(); }); }
 async function fdOnline() {
-  const q = fdQ.trim(); if (norm(q).length < 3) return; fdOffSt = 'load'; fdDraw();
-  restoShFor(q).then(() => { if (q === fdQ.trim()) fdDraw(); });
-  try { const r = await offSearch(q); if (q === fdQ.trim()) { fdOffSt = r.length ? '' : 'none'; fdDraw(); } } catch (e) { if (q === fdQ.trim()) { fdOffSt = 'err'; fdDraw(); } }
+  const q = fdQ.trim(); if (norm(q).length < 3 || fdOffSt === 'load') return; fdOffSt = 'load'; fdDraw();
+  try { const r = await offSearch(q, 3); if (q === fdQ.trim()) { fdOffSt = r.length ? '' : 'none'; fdDraw(); } } catch (e) { if (q === fdQ.trim()) { fdOffSt = navigator.onLine === false ? 'off' : 'err'; fdDraw(); } }
 }
 /* Ajoute des entrées à la journée (ou à la recette en cours), puis referme */
 const fdEntry = (f, q, u, m) => ({id: 'f' + uid(), m, n: f.n, ...(f.b ? {b: f.b} : {}), ref: f.id, per: f.per, q: r1(q), ul: u.l, ug: u.g, ...(f.ns ? {ns: f.ns} : {}), ...(f.nova ? {nv: f.nova} : {})});

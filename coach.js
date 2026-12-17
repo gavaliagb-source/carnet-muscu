@@ -479,7 +479,7 @@ const cTool = {
     FD().mine.filter(f => !f.rec && hit(f.n + ' ' + (f.b || ''))).slice(0, 4).forEach(f => put(f, T('mes aliments', 'my foods')));
     if (!b) FD_GEN.filter(x => hit(x[1] + ' ' + x[2] + ' ' + x[0])).slice(0, 3).map(fdGen).forEach(f => put(f, T('aliments de base', 'basic foods')));
     if (!b) { try { await caLoad(); caSearch(q, 3).forEach(f => put(f, T('Santé Canada', 'Health Canada'))); } catch (e) {} } /* 12.172.0 */
-    try { (await Promise.race([offSearch(b ? q + ' ' + b : q), new Promise((_, r) => setTimeout(() => r(new Error('délai')), 8000))])).filter(f => f.per && f.per.k > 0).slice(0, 4).forEach(f => put(f, 'Open Food Facts')); } catch (e) { if (!out.length) return {resultats: [], note: T('Recherche de produits impossible pour l’instant : estime.', 'Product search unavailable right now: estimate.')}; }
+    try { (await Promise.race([offSearch(b ? q + ' ' + b : q, 2), new Promise((_, r) => setTimeout(() => r(new Error('délai')), 8000))])).filter(f => f.per && f.per.k > 0).slice(0, 4).forEach(f => put(f, 'Open Food Facts')); } catch (e) { if (!out.length) return {resultats: [], note: T('Recherche de produits impossible pour l’instant : estime.', 'Product search unavailable right now: estimate.')}; }
     return {resultats: out.map(({id, ...x}) => x)};
   },
   historique(a) {
@@ -1213,6 +1213,7 @@ function fdAct(a, b) {
     case 'fd-man-ok': fdManOk(); break;
     case 'fd-code': fdByCode(($('#fdcode') || {}).value); break;
     case 'fd-tab': fdTab = D.t; fdDraw(); break;
+    case 'fd-off': fdOnline(); break;
     case 'fd-ca-more': caN += 20; fdDraw(); break;
     case 'fd-ai-chk': fdAiChkOk(); break;
     case 'fd-ai-back': if (fdAI) { fdAI.chk = null; fdAiDraw(); } break;
