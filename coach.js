@@ -691,7 +691,7 @@ async function coachWhy(ei) {
   let sg = null; try { sg = suggestFor(e); } catch (er) {}
   modal(`${shHead(T('Pourquoi cette charge ?', 'Why this weight?'))}<div class="sbd"><div class="gemans" id="cwhy"><span class="muted">${T('Le coach regarde ton historique…', 'The coach is checking your history…')}</span></div></div>`, {id: 'cwhysheet'});
   const h = cTool.historique({type: 'muscu', jours: 120, exercice: e.name}), tg = e.target || {};
-  const p = T(`Explique-moi en 2 ou 3 phrases simples pourquoi l'appli me suggère${sg ? ` ${sg.top} ${U()}` : ' cette charge'} pour « ${e.name} » aujourd'hui (fourchette visée : ${tg.reps || '?'} reps, augmentation prévue : ${tg.inc || '?'} ${U()}). Mes séances de cet exercice : ${h.lignes.slice(-8).join(' ; ') || 'aucune'}. Dis aussi quoi faire si c'est trop dur.`, `Explain in 2 or 3 simple sentences why the app suggests${sg ? ` ${sg.top} ${U()}` : ' this weight'} for “${e.name}” today (target range: ${tg.reps || '?'} reps, planned increase: ${tg.inc || '?'} ${U()}). My sessions of this exercise: ${h.lignes.slice(-8).join('; ') || 'none'}. Also say what to do if it’s too hard.`);
+  const p = T(`Explique-moi en 2 ou 3 phrases simples pourquoi l'appli me suggère${sg ? ` ${sg.top} ${U()}` : ' cette charge'} pour « ${e.name} » aujourd'hui (fourchette visée : ${tg.reps || '?'} reps, augmentation prévue : ${incFor(e.name)} ${U()}, règle choisie : ${(PROG_R().find(x => x[0] === progOf(e.name)) || [])[2]}${sg && sg.down ? ' La charge baisse parce que tu es sous ta plage depuis 2 séances.' : ''}). Mes séances de cet exercice : ${h.lignes.slice(-8).join(' ; ') || 'aucune'}. Dis aussi quoi faire si c'est trop dur.`, `Explain in 2 or 3 simple sentences why the app suggests${sg ? ` ${sg.top} ${U()}` : ' this weight'} for “${e.name}” today (target range: ${tg.reps || '?'} reps, planned increase: ${incFor(e.name)} ${U()}, chosen rule: ${(PROG_R().find(x => x[0] === progOf(e.name)) || [])[2]}${sg && sg.down ? ' The weight goes down because you were below your range for 2 workouts.' : ''}). My sessions of this exercise: ${h.lignes.slice(-8).join('; ') || 'none'}. Also say what to do if it’s too hard.`);
   const out = t => { const el = $('#cwhy'); if (el) el.innerHTML = coachFmt(t); };
   try { out(await gemAsk(p, {sys: coachSys(), onText: out})); } catch (er) { const el = $('#cwhy'); if (el) el.textContent = gemMsg(er); }
 }
@@ -715,7 +715,7 @@ function coachAltEx(L) {
   const PAT = /\b(press|push.?up|dip|fly|row|pull.?up|chin.?up|pulldown|pull.?down|curl|extension|pushdown|squat|lunge|split squat|deadlift|hip thrust|bridge|raise|shrug|crunch|plank)\b/;
   const pat = n => ((String(n || '').toLowerCase().match(PAT) || [])[0] || '').replace(/[\s-]/g, ''), p0 = pat(L.name);
   const hd = m === 'delts' ? deltHeads(L.name, L).join() : '';
-  const c = LIB.filter(x => x && !x.custom && x.id !== L.id && (x.p || [])[0] === m && (!hd || deltHeads(x.name, x).join() === hd) && eqOk(x) && !hurtOf(x.name).length);
+  const c = LIB.filter(x => x && !x.custom && !isStretch(x) && x.id !== L.id && (x.p || [])[0] === m && (!hd || deltHeads(x.name, x).join() === hd) && eqOk(x) && !hurtOf(x.name).length);
   const sc = x => (p0 && pat(x.name) === p0 ? 100 : 0) + (x.s || []).filter(y => sec.has(y)).length * 5 + ((typeof RD !== 'undefined' && RD[x.id]) ? 2 : 0) - (/\b(cable|band|machine)\b/i.test(x.name) && !/cable|band|machine/i.test(L.name) ? 1 : 0);
   c.sort((a, b) => sc(b) - sc(a));
   return c[0] || null;

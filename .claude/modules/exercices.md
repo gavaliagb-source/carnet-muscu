@@ -8,6 +8,8 @@
 - `index.html` « Sélecteur d'exercice (bibliothèque) », « Fiche exercice (animation) », « Exercices ».
 - `index.html` « Mes photos et vidéos d'exercices » : médias personnels.
 
+- `exos-plus.js` (12.170.0) : `EXOS_PLUS` (exercices `r_<dessin>`, noms et consignes fr et en, drapeau étirement / un côté) et `RD_PLUS` (dessin donné à un exercice d'`exos.js`, même mouvement vérifié à l'œil). `L.plus` : exclu d'`autoMatch` (option `old` de `searchLib`), donc les noms écrits à la main gardent leur lien. `isStretch(L)` : jamais proposé comme variante (`altExercises`, `coachAltEx`). Images RepDB : mention obligatoire (déjà dans Réglages et la fiche), jamais données à une IA pour les refaire.
+
 ## Points d'entrée
 - Vues : `vExList`, `vExDetail`, `vExProgress`.
 - Traductions des noms : tables `MUS_FR`, `EQ_FR` et `T()`.

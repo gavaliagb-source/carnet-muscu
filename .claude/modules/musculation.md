@@ -1,5 +1,8 @@
 # Musculation (séances et routines)
 
+## 12.170.0 : règle de progression
+- `suggestFor` : `progReady(nom, séries, haut)` selon `progOf(nom)` (`all`, `first`, `rir`, `off` ; `S.prog[exerciseKey]`, sinon `S.settings.prog`) ; sinon `suggestDown` (1re série sous le bas de la plage 2 séances de suite, même charge, sans progrès → environ −10 %, `sg.down`). Actions `prog-set`, `prog-all`. Test : `tests/exos-plus-browser.js`.
+
 ## 12.127.0 : audit du 15 décembre
 - Onglet Muscu allégé : plus de carte Guilde (elle est dans Jour) ni de Lune de chance (dans l'Aventure). Jour : une seule carte « Planifie ta semaine » (`.dyplan`) tant que rien n'est planifié.
 

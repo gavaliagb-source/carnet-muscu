@@ -73,8 +73,8 @@ async function main() {
       assert.ok(m.x && m.side); assert.deepEqual(m.foot, ['ex-del', 'close']);
       assert.deepEqual(await offscreen(page, '#exmenu .xmt'), []);
       const rows = await page.evaluate(() => [...document.querySelectorAll('#exmenu .xmrow > summary')].map(x => [x.querySelector('.xml').textContent.trim(), x.querySelector('.xmv').textContent.trim()]));
-      assert.deepEqual(rows.map(r => r[0]), ['Comment tu écris la charge :', 'Augmentation suggérée :', 'Repos après chaque série :', 'Note :']);
-      assert.equal(rows[0][1], 'Un seul côté'); assert.equal(rows[1][1], '+5 lb'); assert.equal(rows[2][1], '180 s');
+      assert.deepEqual(rows.map(r => r[0]), ['Comment tu écris la charge :', 'Augmentation suggérée :', 'Quand augmenter :', 'Repos après chaque série :', 'Note :']);
+      assert.equal(rows[0][1], 'Un seul côté'); assert.equal(rows[1][1], '+5 lb'); assert.equal(rows[2][1], 'Toutes les séries'); assert.equal(rows[3][1], '180 s');
       await page.click('#exmenu .xmrow[data-xm="rest"] > summary');
       await page.selectOption('#exmenu select[data-exrest]', '90');
       assert.equal(await page.textContent('#exmenu .xmrow[data-xm="rest"] .xmv'), '90 s', 'valeur du résumé mise à jour');
