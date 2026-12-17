@@ -28,7 +28,15 @@ jobs:
           else
             echo "Pas de secret GOOGLE_SERVICES_B64 : APK sans notifications push (comme avant)"
           fi
+      - name: Numéro de build lu par l'appli (12.167.0 : bouton de mise à jour de l'APK)
+        run: |
+          python3 -c "import json;p='capacitor.config.json';d=json.load(open(p));d.setdefault('android',{})['appendUserAgent']='RuneliftAPK/${{ github.run_number }}';json.dump(d,open(p,'w'),indent=2)"
+          grep -n appendUserAgent capacitor.config.json
       - run: npx cap add android
+      - name: Version de l'APK = numéro de build
+        run: |
+          sed -i -E 's/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName "[^"]*"/versionName "1.${{ github.run_number }}"/' android/app/build.gradle
+          grep -nE 'versionCode|versionName' android/app/build.gradle
       - name: Fichier Firebase Android (google-services.json)
         if: env.FCM == '1'
         env:
@@ -72,4 +80,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete android-test --yes --cleanup-tag || true
-          gh release create android-test runelift-test.apk runelift-montre.apk --target android --prerelease --title "Runelift Android (test)" --notes "Version de test : runelift-test.apk pour le téléphone, runelift-montre.apk pour la montre (Wear OS)."
+          gh release create android-test runelift-test.apk runelift-montre.apk --target android --prerelease --title "Runelift Android (test) · build ${{ github.run_number }}" --notes "Version de test : runelift-test.apk pour le téléphone, runelift-montre.apk pour la montre (Wear OS)."
