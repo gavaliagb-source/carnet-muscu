@@ -28,7 +28,7 @@ jobs:
           else
             echo "Pas de secret GOOGLE_SERVICES_B64 : APK sans notifications push (comme avant)"
           fi
-      - name: Numéro de build lu par l'appli (12.167.0 : bouton de mise à jour de l'APK)
+      - name: Numéro de build lu par l'appli (bouton de mise à jour de l'APK, 12.168.0)
         run: |
           python3 -c "import json;p='capacitor.config.json';d=json.load(open(p));d.setdefault('android',{})['appendUserAgent']='RuneliftAPK/${{ github.run_number }}';json.dump(d,open(p,'w'),indent=2)"
           grep -n appendUserAgent capacitor.config.json
