@@ -175,4 +175,5 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 
 ## Programme planifié (12.186.0)
 - `coachPlanP()` (dans `coachSys`) : le programme que le joueur compte faire, jour par jour (horaire `S.schedule` ou cycle `weekPlan`), avec séries de travail, durée `estMin`, séries planifiées par muscle, muscles deux jours de suite. « Améliore mon programme » analyse ce bloc ; l'historique sert aux charges et aux progrès.
+- 12.188.0 : en mode cycle, `coachPlanP` liste toutes les routines de `cycRs()` et compte un tour complet ramené à la semaine (× jours d'entraînement / nombre de routines), fréquence par muscle, enchaînements lus sur `cycSeq(14)` (lien avec l'horaire de Musculation). Muscles par `coachMus(nom)` (`libEntry`, épaule → `delts_f|s|r`, noms `cmN`), aussi dans `coachVolP`. `aiMe` (index.html) ne présente plus de muscles « à prioriser » (lombaires, adducteurs, avant-bras, abdos exclus). Carte ROUTINE : `coachRtDiff(body)` = nom, ajouts, retraits, séries changées.
 - Réponse coupée : `gemLast.fin` (finishReason) → `coachCutOf(t)` → `m.cut` → avertissement et `coach-redo`.
