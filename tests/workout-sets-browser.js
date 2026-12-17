@@ -106,6 +106,7 @@ async function main() {
     await page.evaluate(() => { S.settings.lang = 'en'; convertWeightUnit('kg'); closeAll(); render(); });
     assert.equal((await page.locator('#app .setctl .addset').first().textContent()).trim(), 'Set');
     assert.equal((await page.locator('#app .setctl .addwu').textContent()).trim(), 'Warm-up');
+    assert.ok(await page.evaluate(() => { const c = document.querySelector('#app .setctl'), b = [...c.querySelectorAll('.addset')].map(x => x.getBoundingClientRect()), r = c.getBoundingClientRect(); return Math.abs(b[0].left - r.left) < 2 && Math.abs(b[1].right - r.right) < 2; }), 'Série et Échauffement remplissent la ligne (12.207.0)');
     assert.equal(await page.locator('#app .swdel').first().textContent(), 'Delete');
     await page.locator('#app [data-act="ex-menu"][data-e="0"]').click();
     await page.locator('.modal [data-act="conv"]').click();
