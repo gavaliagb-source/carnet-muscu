@@ -963,7 +963,7 @@ function coachFoodP() {
 /* 12.144.0 : le coach est ton familier (mode Aventure, familier éclos) : son nom, son image, sa façon de parler (COMP_VOICE) ; sinon un coach neutre */
 function coachPer() { try { if (!GAME() || !compOn()) return null; const k = compOf(); return k && k.st >= 0 ? k : null; } catch (e) { return null; } }
 const coachNm = () => { const p = coachPer(); return p ? p.name : T('Le coach', 'The coach'); };
-const coachAv = (sz = 16) => { const p = coachPer(); return p ? `<span class="cbi cbav"><img src="${p.img}" alt="${esc(p.name)}"></span>` : `<span class="cbi">${ic('bot', sz)}</span>`; };
+const coachAv = (sz = 16) => { const p = coachPer(); return p ? `<span class="cbi cbav"><img src="${p.img}" alt="${esc(p.name)}" width="28" height="28"></span>` : `<span class="cbi">${ic('bot', sz)}</span>`; };
 const coachTitle = () => { const p = coachPer(); return p ? p.name : T('Coach', 'Coach'); };
 function coachPerTxt() {
   const p = coachPer(); if (!p) return '';

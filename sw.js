@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
   if (page) {
     // 9.195 : la page s'ouvre tout de suite avec la copie en cache (même sans réseau, sans attendre).
     // La dernière version se télécharge en arrière-plan et sert à l'ouverture suivante. Pas de copie : on attend le réseau.
-    const net = fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin'}).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); } return r; });
+    const net = fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin'}).then(r => { if (!r.ok) return r; const copy = r.clone(); return caches.open(CACHE).then(c => c.put('./index.html', copy)).then(() => r, () => r); }); /* 12.166.0 : l'écriture dans le cache est attendue (sur iPhone, le service worker s'arrêtait avant : la page restait vieille pour toujours) */
     e.respondWith(caches.match('./index.html').then(r => r || caches.match(e.request, {ignoreSearch: true})).then(hit => hit || net).catch(() => net));
     e.waitUntil(net.catch(() => {}));
     return;

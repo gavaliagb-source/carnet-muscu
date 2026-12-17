@@ -40,3 +40,10 @@
 - Poids des images : WebP compressé (limite testée pour `assets/dungeon/`).
 - Piège des tests de synchro (`data-integrity.js`) : ne jamais déduire la fin d'un envoi de `!S.cb.conflict && S.cb.hash === S.cb.rh` (état intermédiaire trompeur pendant `cbSyncBackup`). Attendre `!cbBusy` et une révision nouvelle (helper `keep`), puis vérifier le cloud simulé. Pour reproduire une course de la CI : `Emulation.setCPUThrottlingRate` (×4 à ×8) sur les pages et lancer le scénario en boucle.
 - `.github/workflows/generate-meditation-voices.yml` (12.18.1) : lancement manuel, génère les voix de méditation (edge-tts) et les pousse dans `assets/meditation/`.
+
+## 12.166.0 : page en cache plus vieille que les scripts (iPhone)
+- Le service worker sert la page depuis le cache et les scripts frais. Avant, la copie de la page n'était pas attendue (iOS coupait avant l'écriture) et rien ne voyait l'écart : nouveaux écrans avec l'ancien style.
+- `<meta name="rl-page" content="<APP_VERSION>">` dans `index.html`, à changer à chaque version (vérifié par `tests/ux.test.js`). Script en ligne après `runelift-config.js` : si la page ≠ `APP_VERSION`, page fraîche (`no-store`) remise dans les caches `carnet-muscu-*`, puis un seul rechargement par session (`sessionStorage` `rl-pagefix-<version>`).
+- iPhone (`html.ios`) : `maximum-scale=1` ajouté au viewport (pas de zoom en touchant un champ ; le pincement reste permis sur iOS).
+- Test : `tests/stale-page-browser.js` (dans `verif.yml`).
+
