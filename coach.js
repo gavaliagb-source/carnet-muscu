@@ -863,6 +863,16 @@ const FORM_SCH = {type: 'object', properties: {lisible: {type: 'boolean'}, raiso
 /* 12.202.0 : exemple du champ « Ce que tu cherches » adapté à l'exercice */
 const FORM_EX = {row: ['sentir plus mon dos que mes bras', 'feel my back more than my arms'], pull: ['sentir plus mon dos que mes bras', 'feel my back more than my arms'], squat: ['mes genoux rentrent vers l’intérieur', 'my knees cave in'], lunge: ['je perds l’équilibre en descendant', 'I lose my balance going down'], legpress: ['mon bas du dos décolle en bas', 'my lower back lifts at the bottom'], hinge: ['sentir mes ischios, pas mon bas du dos', 'feel my hamstrings, not my lower back'], thrust: ['sentir mes fessiers plus que mes cuisses', 'feel my glutes more than my thighs'], push: ['mes épaules font mal en bas', 'my shoulders hurt at the bottom'], dip: ['mes épaules font mal en bas', 'my shoulders hurt at the bottom'], ohp: ['mon dos se cambre en poussant', 'my back arches when I press'], lat: ['mes trapèzes travaillent trop', 'my traps take over'], fraise: ['mes trapèzes travaillent trop', 'my traps take over'], curl: ['je balance le corps à la fin', 'I swing my body at the end'], tri: ['mes coudes bougent', 'my elbows move'], calf: ['je ne sens pas assez mes mollets', 'I don’t feel my calves enough'], legcurl: ['mes hanches se soulèvent', 'my hips lift'], legext: ['j’ai mal au genou en haut', 'my knee hurts at the top']};
 const formEx = n => { let k = ''; try { k = PoseRules.kindOf(formKind(n)); } catch (e) {} const x = FORM_EX[k] || ['ce que tu veux améliorer', 'what you want to improve']; return esc(T('ex. ' + x[0], 'e.g. ' + x[1])); };
+/* 12.203.0 : barre de progression de l'analyse (étape 1 : mesure sur le téléphone ; étape 2 : le coach, durée estimée d'après les dernières analyses) */
+const formEst = () => { const v = +localStorage.getItem('rl-formt'); return v > 5 && v < 300 ? v : 40; };
+function formProg() {
+  const F = cForm, P = F && F.prog, b = $('#cfpb'), t = $('#cfpt'); if (!P || !b || !t) return;
+  let pct = 2, tx = '';
+  if (P.ph === 0) tx = T('Préparation de l’outil de mesure (plus long la première fois)…', 'Getting the measuring tool ready (longer the first time)…');
+  else if (P.ph === 1) { pct = 3 + 42 * (P.n ? P.i / P.n : 0); tx = P.pose ? T(`Étape 1 sur 2 · Mesure de ton mouvement ${P.i}/${P.n}`, `Step 1 of 2 · Measuring your movement ${P.i}/${P.n}`) : T(`Étape 1 sur 2 · Lecture de la vidéo ${P.i}/${P.n}`, `Step 1 of 2 · Reading the video ${P.i}/${P.n}`); }
+  else { const el = (Date.now() - P.t2) / 1000, est = formEst(), left = Math.max(0, Math.round(est - el)); pct = 45 + 53 * Math.min(1, el / est); tx = T(`Étape 2 sur 2 · Le coach regarde ta technique · ${left > 3 ? `environ ${left} s` : 'presque fini'}`, `Step 2 of 2 · The coach is checking your form · ${left > 3 ? `about ${left} s` : 'almost done'}`); }
+  b.style.width = Math.round(pct) + '%'; t.textContent = tx;
+}
 const formKind = n => { try { const L = exerciseGuideEntry(n); return [L && !L.custom ? L.name : '', n].join(' '); } catch (e) { return n || ''; } };
 const formKey = n => { try { return exerciseKey(n); } catch (e) { return norm(n); } };
 const FORM_LV = () => [T('Propre', 'Clean'), T('À peaufiner', 'Could be sharper'), T('À corriger', 'Needs fixing')], FORM_LC = ['#22c55e', '#eab308', '#f97316'];
@@ -896,10 +906,11 @@ function coachFormDraw() {
       <button class="btn primary block" data-act="coach-form-ask">${ic('bot', 15)} ${T('En parler au coach', 'Talk to the coach about it')}</button><button class="btn block ghost" data-act="coach-form-new" style="margin-top:6px">${T('Analyser une autre vidéo', 'Check another video')}</button>${hist}`; try { iconize(b); } catch (e) {} formPlay(); return; }
   b.innerHTML = `${F.ask ? `<label>${T('Exercice', 'Exercise')}</label><input id="cfname" value="${esc(F.name)}" placeholder="${T('ex. Squat', 'e.g. Squat')}">` : `<b>${esc(F.name)}</b>`}
     <label style="margin-top:10px">${T('Ce que tu cherches ou ce qui te gêne (facultatif)', 'What you’re after or what bothers you (optional)')}</label><input id="cfgoal" maxlength="140" value="${esc(F.goal)}" placeholder="${formEx(F.name)}" ${F.busy ? 'disabled' : ''}>
-    <p class="small muted" style="margin:10px 0">${PoseRules.kindOf(formKind(F.name)) === 'lat' ? T('Filme 2 à 4 répétitions de face, téléphone à hauteur du torse, tout le corps visible.', 'Film 2 to 4 reps from the front, phone at chest height, your whole body visible.') : T('Filme 2 à 4 répétitions de côté, téléphone à hauteur du torse, les deux pieds et tout le corps visibles.', 'Film 2 to 4 reps from the side, phone at chest height, both feet and your whole body visible.')}</p>
+    <p class="small muted" style="margin:10px 0">${PoseRules.kindOf(formKind(F.name)) === 'lat' ? T('Filme ta série de face, téléphone à hauteur du torse, tout le corps visible.', 'Film your set from the front, phone at chest height, your whole body visible.') : T('Filme ta série de côté, téléphone à hauteur du torse, les deux pieds et tout le corps visibles.', 'Film your set from the side, phone at chest height, both feet and your whole body visible.')}</p>
     ${R && !R.lisible ? `<p class="small" style="color:#f97316;margin:8px 0">${ic('alert', 13)} ${T('Vidéo difficile à analyser', 'Video hard to analyze')} : ${esc(R.raison || T('reprends-la plus nette', 'retake it clearer'))}</p>` : ''}
     ${F.err ? `<p class="small" style="color:#f97316;margin:8px 0">${esc(F.err)}</p>` : ''}
-    <label class="btn primary block${F.busy ? ' disabled' : ''}" style="margin-top:8px">${F.busy ? '<span class="cdots" aria-hidden="true"><i></i><i></i><i></i></span>' : ic('film', 16) + ' '}<span id="cfbusy" role="status">${F.busy ? esc(F.busy) : T('Filmer ou choisir une vidéo', 'Film or choose a video')}</span><input type="file" accept="video/*" data-cform="1" hidden ${F.busy ? 'disabled' : ''}></label>
+    <label class="btn primary block${F.busy ? ' disabled' : ''}" style="margin-top:8px">${F.busy ? '<span class="cdots" aria-hidden="true"><i></i><i></i><i></i></span>' : ic('film', 16) + ' '}<span id="cfbusy" role="status">${F.busy ? T('Analyse en cours', 'Analyzing') : T('Filmer ou choisir une vidéo', 'Film or choose a video')}</span><input type="file" accept="video/*" data-cform="1" hidden ${F.busy ? 'disabled' : ''}></label>
+    ${F.busy ? `<div class="cfprog" aria-hidden="true"><i id="cfpb"></i></div><p class="small muted" id="cfpt" style="margin:6px 0 0"></p>` : ''}
     <p class="small muted" style="margin:8px 0 0">${T('La vidéo n’est pas gardée : seuls le résultat et les corrections restent dans ton historique.', 'The video isn’t kept: only the result and fixes stay in your history.')}</p>${hist}`;
   try { iconize(b); } catch (e) {}
 }
@@ -909,8 +920,8 @@ function formTimes(d) {
   const N = 40, HZ = 4; if (d <= N / HZ) { const n = Math.max(6, Math.round(d * HZ)); return Array.from({length: n}, (_, i) => (i + .5) * d / n); }
   const a = (d - 8) / 2, L = Array.from({length: 32}, (_, i) => a + i / HZ); for (let i = 0; i < 4; i++) L.push((i + .5) * a / 4, d - (i + .5) * a / 4); return L.sort((x, y) => x - y);
 }
-/* 12.163.0 : avec la mesure du corps, 6 images par seconde (72 au plus : toute la vidéo, ou 12 s au milieu) */
-function poseTimes(d) { const w = Math.min(d, 12), a = (d - w) / 2, n = Math.max(12, Math.min(72, Math.round(w * 6))); return Array.from({length: n}, (_, i) => a + (i + .5) * w / n); }
+/* 12.163.0 : avec la mesure du corps, 6 images par seconde ; 12.203.0 : toujours toute la vidéo (90 images au plus, réparties) : le compte des répétitions couvre toute la série */
+function poseTimes(d) { const n = Math.max(12, Math.min(90, Math.round(d * 6))); return Array.from({length: n}, (_, i) => (i + .5) * d / n); }
 function formEnds(L) {
   let best = -1, r = [0, 0]; for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length && L[b].t - L[a].t <= 1.8; b++) { let d = Infinity; for (let dy = -3; dy < 4; dy++) for (let dx = -3; dx < 4; dx++) { let e = 0; for (let y = 4; y < 28; y++) for (let x = 4; x < 28; x++) e += Math.abs(L[a].g[y * 32 + x] - L[b].g[(y + dy) * 32 + x + dx]); if (e < d) d = e; } /* décalage de la caméra retiré */ if (d > best) { best = d; r = [a, b]; } } return r;
 }
@@ -920,7 +931,7 @@ async function vidFrames(f, onN, pose, kind) {
   try { await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('video')); setTimeout(() => no(new Error('délai')), 15000); });
     if (!isFinite(v.duration)) await new Promise(ok => { const to = setTimeout(ok, 3000); v.ondurationchange = () => { if (isFinite(v.duration)) { clearTimeout(to); ok(); } }; v.currentTime = 1e7; }); /* vidéo sans durée écrite */
     const d = v.duration && isFinite(v.duration) ? v.duration : 10, W = v.videoWidth, Hh = v.videoHeight; if (!W || !Hh) throw new Error('video'); const k = Math.min(1, 720 / Math.max(W, Hh)), w = Math.round(W * k), h = Math.round(Hh * k), bar = 34;
-    const c = document.createElement('canvas'), c2 = document.createElement('canvas'); c.width = c2.width = w; c.height = h; c2.height = h + bar; const g = c.getContext('2d'), g2 = c2.getContext('2d'), T0 = pose ? poseTimes(d) : formTimes(d), out = [], aiStep = pose ? Math.ceil(T0.length / 36) : 1, t00 = Date.now(), cs = document.createElement('canvas'); cs.width = cs.height = 32; const gs = cs.getContext('2d', {willReadFrequently: true});
+    const c = document.createElement('canvas'), c2 = document.createElement('canvas'); c.width = c2.width = w; c.height = h; c2.height = h + bar; const g = c.getContext('2d'), g2 = c2.getContext('2d'), T0 = pose ? poseTimes(d) : formTimes(d), out = [], aiStep = pose ? Math.ceil(T0.length / 45) : 1, t00 = Date.now(), cs = document.createElement('canvas'); cs.width = cs.height = 32; const gs = cs.getContext('2d', {willReadFrequently: true});
     const seek = t => new Promise(ok => { const done = () => { v.removeEventListener('seeked', done); clearTimeout(to); ok(); }, to = setTimeout(done, 3000); v.addEventListener('seeked', done); v.currentTime = t; });
     let skip = 1;
     for (let i = 0; i < T0.length; i++) { if (i > 8 && i % skip) continue; const t = Math.min(d - .05, T0[i]); await seek(t);
@@ -938,6 +949,11 @@ async function vidFrames(f, onN, pose, kind) {
       g2.fillStyle = '#000'; g2.fillRect(0, 0, c2.width, bar); g2.fillStyle = '#fff'; g2.font = 'bold 24px sans-serif'; g2.fillText(`ZOOM ${out[q].t.toFixed(2)} s`, 8, 26); g2.drawImage(v, sx, sy, sw, sh, 0, bar, c2.width, c2.height - bar); zm.push(c2.toDataURL('image/jpeg', .8)); } }
     /* 12.164.0 : l'IA ne voit que la zone des répétitions (pas l'installation ni le relevé de la fin) */
     if (A && A.cut) { const q = out.filter(x => x.s && x.t >= A.zone[0] - .05 && x.t <= A.zone[1] + .05); if (q.length >= 6) out.forEach(x => { if (x.s && !q.includes(x)) delete x.s; }); }
+    /* 12.203.0 : 20 images au plus pour le coach (réponse plus rapide) : d'abord les deux bouts des répétitions, puis réparties dans le temps */
+    { const C = out.filter(x => x.s); if (pose && C.length > 20) { const keep = new Set(), near = tt => C.reduce((p, x) => Math.abs(x.t - tt) < Math.abs(p.t - tt) ? x : p);
+      if (A && A.reps) { const E = (A.flexT || []).concat(A.extT || []).filter(tt => tt >= C[0].t - .3 && tt <= C[C.length - 1].t + .3).sort((x, y) => x - y); const m = Math.min(12, E.length); for (let j = 0; j < m; j++) keep.add(near(E[Math.floor((j + .5) * E.length / m)])); }
+      for (let j = 0; j < 20 && keep.size < 20; j++) keep.add(C[Math.floor((j + .5) * C.length / 20)]); for (const x of C) if (keep.size < 20) keep.add(x);
+      for (const x of C) if (!keep.has(x)) delete x.s; } }
     out.forEach(x => { delete x.g; }); out.zooms = zm; out.ends = [out[i1].t, out[i2].t]; out.ana = A;
     return out; } finally { URL.revokeObjectURL(url); }
 }
@@ -974,8 +990,11 @@ function formFeet(R, o, t, hasM) {
   return R;
 }
 /* 12.163.0 : ce que l'appli a mesuré passe avant l'impression de l'IA : nombre de répétitions, et constats mesurés ajoutés s'ils manquent (3 corrections au plus) */
-function formPose(R, A, hasM) {
+/* 12.203.0 : exercices où le buste ne travaille pas (mollets, leg curl, leg extension) : pas de remarque sur le buste, sauf danger */
+const FORM_NOTORSO = ['calf', 'legcurl', 'legext'], FORM_TORSO = /\b(buste|dos|nuque|t[eê]te|posture|poitrine|torso|back|neck|head|chest)\b/i;
+function formPose(R, A, hasM, kd) {
   if (!R.lisible) return R;
+  if (FORM_NOTORSO.includes(kd || (A && A.kind))) { R.corrections = R.corrections.filter(x => x.mes || !FORM_TORSO.test(x.titre + ' ' + x.constat)); R.verifs = R.verifs.filter(v => !/^(dos|buste|tete|nuque)$/.test(v.point) || v.etat === 'mauvais'); }
   /* 12.164.0 : on ne montre que ce que l'IA a vu clairement, sur au moins 2 répétitions (1 si la vidéo n'en a qu'une), et que les mesures ne contredisent pas */
   const n = A && A.reps || R.reps, need = Math.min(2, Math.max(1, n || 1)); R.out = [];
   R.corrections = R.corrections.filter(x => { if (x.mes) return true; const why = !x.cert ? 'doute' : x.vu < need ? 'vu' : A ? PoseRules.contra(A, x.titre + ' ' + x.constat + ' ' + x.conseil) : ''; if (why) R.out.push(why + ' : ' + x.titre); return !why; });
@@ -1016,23 +1035,25 @@ function formRes(j, dur, hasM, t0) {
 async function coachFormFile(f) {
   const F = cForm; if (!F || F.busy) return; const nm = (($('#cfname') || {}).value || F.name || '').trim(); F.goal = (($('#cfgoal') || {}).value || '').trim().slice(0, 140); if (!nm) { F.err = T('Écris d’abord le nom de l’exercice.', 'Write the exercise name first.'); coachFormDraw(); return; } F.name = nm.slice(0, 60);
   if (!gemHas()) { gemSetup(() => coachFormDraw()); return; }
-  F.err = ''; F.res = null; F.frames = null; F.model = null; F.busy = T('Préparation de la vidéo…', 'Preparing the video…'); coachFormDraw();
+  F.err = ''; F.res = null; F.frames = null; F.model = null; F.busy = true; F.prog = {ph: 0}; coachFormDraw(); formProg(); const tick = setInterval(() => { if (cForm !== F || !F.busy) clearInterval(tick); else formProg(); }, 500);
   try { let media, how, dur = 0;
-    let pose = null, kind = ''; try { const L = exerciseGuideEntry(F.name); kind = PoseRules.kindOf(L && !L.custom ? L.name : '', F.name); const e = $('#cfbusy'); if (e) e.textContent = T('Préparation de l’outil de mesure (plus long la première fois)…', 'Getting the measuring tool ready (longer the first time)…'); pose = await PoseKit.load(); } catch (e) {}
+    let pose = null, kind = ''; try { const L = exerciseGuideEntry(F.name); kind = PoseRules.kindOf(L && !L.custom ? L.name : '', F.name); pose = await PoseKit.load(); } catch (e) {}
     if (cForm !== F) return;
-    try { F.frames = await vidFrames(f, (i, n) => { const e = $('#cfbusy'); if (cForm === F && e) e.textContent = pose ? T(`Mesure de ton mouvement… ${i}/${n}`, `Measuring your movement… ${i}/${n}`) : T(`Lecture de la vidéo… ${i}/${n}`, `Reading the video… ${i}/${n}`); }, pose, kind); media = F.frames.filter(x => x.s).map(x => x.s); dur = F.frames[F.frames.length - 1].t; const nz = F.frames.zooms.length; how = T(`les ${media.length} premières images, tirées d'une même vidéo, dans l'ordre (l'heure en secondes est écrite en haut de chacune), suivies de ${nz} agrandissements marqués ZOOM (les deux bouts du mouvement, chacun en deux moitiés)`, `the first ${media.length} images, taken from one video, in order (the time in seconds is written at the top of each), followed by ${nz} enlargements marked ZOOM (both ends of the movement, each in two halves)`); media = media.concat(F.frames.zooms);
+    try { F.frames = await vidFrames(f, (i, n) => { F.prog = {ph: 1, i, n, pose: !!pose}; if (cForm === F) formProg(); }, pose, kind); media = F.frames.filter(x => x.s).map(x => x.s); dur = F.frames[F.frames.length - 1].t; const nz = F.frames.zooms.length; how = T(`les ${media.length} premières images, tirées d'une même vidéo, dans l'ordre (l'heure en secondes est écrite en haut de chacune), suivies de ${nz} agrandissements marqués ZOOM (les deux bouts du mouvement, chacun en deux moitiés)`, `the first ${media.length} images, taken from one video, in order (the time in seconds is written at the top of each), followed by ${nz} enlargements marked ZOOM (both ends of the movement, each in two halves)`); media = media.concat(F.frames.zooms);
       const A = F.frames.ana; if (A) how += T(`. MESURES faites par l'appli en suivant les articulations du côté visible (plus fiables que l'œil pour les angles et le compte ; ne les contredis pas sans raison claire à l'image, et prends ce nombre de répétitions) : ${A.facts.join(' ; ')}.${A.cands.length ? ` Constats mesurés, à reprendre dans tes corrections s'ils se voient : ${A.cands.map(c => `${c.constat} (à ${c.t.toFixed(1)} s, repère ${c.joint})`).join(' ')}` : ''}`, `. MEASURES taken by the app by tracking the joints on the visible side (more reliable than the eye for angles and counting; don't contradict them without a clear reason in the images, and use this rep count): ${A.facts.join('; ')}.${A.cands.length ? ` Measured findings, to include in your corrections if they show: ${A.cands.map(c => `${c.constat} (at ${c.t.toFixed(1)} s, joint ${c.joint})`).join(' ')}` : ''}`); }
     catch (e) { if (f.size > 12e6) throw e; F.frames = null; media = [await fileUrl(f)]; how = T('la vidéo', 'the video'); if (!/^data:video\//.test(media[0])) media = [media[0].replace(/^data:[^;]*;/, 'data:video/mp4;')]; } /* format que le téléphone ne sait pas lire : la vidéo entière */
-    if (cForm !== F) return; F.busy = T('Le coach regarde ta technique…', 'The coach is checking your form…'); coachFormDraw();
+    if (FORM_NOTORSO.includes(kind)) how += T('. Pour cet exercice, le buste ne travaille pas : aucune correction sur le buste, le dos, la nuque ou la tête, sauf un vrai danger visible', '. For this exercise the torso isn’t working: no correction about the torso, back, neck or head unless there is a real visible danger');
+    if (cForm !== F) return; F.prog = {ph: 2, t2: Date.now()}; coachFormDraw(); formProg();
     const M = F.frames ? formModel(F.name) : null; if (M) try { media = media.concat(await Promise.all(['a', 'b'].map(k => formPic(`rd/pos/${M.s}-${k}.webp`)))); F.model = M; } catch (e) {}
     let steps = ''; try { const L = exerciseGuideEntry(F.name), TX = L && !L.custom ? await loadTxt() : null, i = TX ? EXOS.findIndex(x => x[0] === L.id) : -1; steps = (i >= 0 ? TX[i] : L && L.custom ? (isEN() ? L.en : L.fr) : []).join(' ').slice(0, 900); } catch (e) {}
     const old = ((S.formLog || {})[formKey(F.name)] || []).slice(-1)[0];
     const j = fdJ(await gemAsk(formPrompt(F, how, F.model, steps, old), {imgs: media, schema: FORM_SCH, temp: .1, best: 1, think: 'low'})); if (cForm !== F) return;
+    try { const el = (Date.now() - F.prog.t2) / 1000, o = +localStorage.getItem('rl-formt'); localStorage.setItem('rl-formt', String(Math.round(o > 5 ? o * .6 + el * .4 : el))); } catch (e) {}
     if (!j) throw gemErr('empty');
-    F.res = formPose(formRes(j, dur, !!F.model, F.frames && F.frames.ends[0]), F.frames && F.frames.ana, !!F.model); await formShots(F); if (cForm !== F) return;
+    F.res = formPose(formRes(j, dur, !!F.model, F.frames && F.frames.ends[0]), F.frames && F.frames.ana, !!F.model, kind); await formShots(F); if (cForm !== F) return;
     if (F.res.lisible) { (S.formLog = S.formLog || {})[formKey(F.name)] = ((S.formLog || {})[formKey(F.name)] || []).concat({d: cToday(), n: F.name, l: formLv(F.res), c: F.res.corrections.map(x => x.titre.slice(0, 60))}).slice(-8); save(); coachRew(); } }
   catch (e) { if (cForm !== F) return; F.err = e && e.code ? gemMsg(e) : T('Vidéo illisible sur ce téléphone. Essaie une autre vidéo, plus courte.', 'Couldn’t read this video on this phone. Try another, shorter video.'); }
-  F.busy = false; coachFormDraw();
+  F.busy = false; F.prog = null; coachFormDraw();
 }
 document.addEventListener('change', e => { if (typeof cur !== 'function') return; /* chargé avant index.html */ const t = e.target; if (!t || !t.dataset || !t.dataset.cform || !t.files || !t.files.length) return; const f = t.files[0]; t.value = ''; coachFormFile(f); });
 const coachMealList = fr => FDM().slice(1).map(x => (fr ? x[0] : x[1]).toLowerCase()).join(', ');

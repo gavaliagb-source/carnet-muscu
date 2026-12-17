@@ -62,8 +62,15 @@ const PoseRules = (() => {
     if (PREF && rng[PREF] && rng[PREF][1] - rng[PREF][0] >= lim) { drv = PREF; best = rng[PREF][1] - rng[PREF][0]; }
     const out = {side: left ? 'g' : 'd', dir, view, n: G.length, Lt, I, G, P, kind: kind || '', drv: best >= lim ? drv : '', rng, lean: [Math.round(pct(lean, .04)), Math.round(pct(lean, .96))], reps: 0, flex: [], ext: [], facts: [], cands: []};
     /* répétitions : passages par la zone pliée et la zone tendue de l'articulation qui bouge le plus */
-    if (out.drv) { const V = ser[out.drv], lo = rng[out.drv][0] + .3 * best, hi = rng[out.drv][0] + .7 * best, vs = []; let cur = null;
-      V.forEach((v, n) => { const z = v < lo ? 'f' : v > hi ? 'x' : ''; if (!z) return; if (!cur || cur.z !== z) { cur = {z, n, v}; vs.push(cur); } else if (z === 'f' ? v < cur.v : v > cur.v) { cur.n = n; cur.v = v; } });
+    /* 12.203.0 : sommets et creux qui s'écartent d'au moins 35 % de l'amplitude (au lieu de seuils fixes : l'installation au début, ou moins d'images par seconde sur toute la vidéo, faisaient rater les répétitions) */
+    if (out.drv) { const V = ser[out.drv];
+      const zig = th => { const vs = []; let mode = 0, iMax = 0, iMin = 0;
+        V.forEach((v, n) => { if (v > V[iMax]) iMax = n; if (v < V[iMin]) iMin = n;
+          if (mode !== -1 && V[iMax] - v >= th) { vs.push({z: 'x', n: iMax}); mode = -1; iMin = n; }
+          else if (mode !== 1 && v - V[iMin] >= th) { vs.push({z: 'f', n: iMin}); mode = 1; iMax = n; } });
+        const last = vs[vs.length - 1]; if (last && mode === 1 && V[iMax] - V[last.n] >= th) vs.push({z: 'x', n: iMax}); else if (last && mode === -1 && V[last.n] - V[iMin] >= th) vs.push({z: 'f', n: iMin}); return vs; };
+      /* deuxième passage : un aller-retour plus petit que la moitié d'une répétition normale (à-coup, pause) ne compte pas */
+      let vs = zig(Math.max(8, .35 * best)); const amp = vs.slice(1).map((x, i) => Math.abs(V[x.n] - V[vs[i].n])); if (amp.length >= 3) vs = zig(Math.max(8, .35 * best, .55 * med(amp)));
       out.flex = vs.filter(x => x.z === 'f').map(x => x.n); out.ext = vs.filter(x => x.z === 'x').map(x => x.n); out.reps = vs.length >= 2 ? Math.max(1, Math.min(out.flex.length, out.ext.length)) : 0; /* 12.165.0 : cycles complets (un départ ou un arrêt en bas n'est pas une répétition de plus) */
       const D = {fx: [], xf: []}; for (let i = 1; i < vs.length; i++) D[vs[i - 1].z + vs[i].z].push(G[vs[i].n].t - G[vs[i - 1].n].t);
       const avg = L => L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0; out.tempo = {plier: avg(D.xf), tendre: avg(D.fx)}; }

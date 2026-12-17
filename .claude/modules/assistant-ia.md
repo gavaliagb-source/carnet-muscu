@@ -178,3 +178,11 @@ L'appli n'appelle aucune IA : elle prépare un texte à coller dans l'IA du joue
 - 12.188.0 : en mode cycle, `coachPlanP` liste toutes les routines de `cycRs()` et compte un tour complet ramené à la semaine (× jours d'entraînement / nombre de routines), fréquence par muscle, enchaînements lus sur `cycSeq(14)` (lien avec l'horaire de Musculation). Muscles par `coachMus(nom)` (`libEntry`, épaule → `delts_f|s|r`, noms `cmN`), aussi dans `coachVolP`. `aiMe` (index.html) ne présente plus de muscles « à prioriser » (lombaires, adducteurs, avant-bras, abdos exclus). Carte ROUTINE : `coachRtDiff(body)` = nom, ajouts, retraits, séries changées.
 - 12.189.0 : avant / après d'une routine remplacée : `rtDiff`, `rtDiffHtml`, `rtDiffShort` (index.html, près de `previewPaste`), mêmes règles que `applyPaste` ; carte du coach = `rtDiffShort`. Attente : `coachWaitTxt(k)`.
 - Réponse coupée : `gemLast.fin` (finishReason) → `coachCutOf(t)` → `m.cut` → avertissement et `coach-redo`.
+
+## 12.204.0 : toute la vidéo, plus rapide
+- `poseTimes(d)` : toute la vidéo, 6 images par seconde, 90 au plus (avant : 12 s au milieu, d'où « 4 répétitions » sur une série de 45 s).
+- Répétitions : `zig(th)` dans `PoseRules.analyze` (sommets et creux de l'articulation de l'exercice, écart ≥ 35 % de l'amplitude, puis 2e passage à 55 % de l'aller-retour médian). Les anciens seuils fixes (30 %/70 % de l'amplitude) rataient les répétitions quand l'installation élargissait l'amplitude.
+- Images au coach : 45 candidates, 20 gardées (bouts des répétitions d'abord, puis réparties), plus les zooms.
+- Attente : `formProg` (étape 1 mesure i/n, étape 2 coach avec temps estimé = moyenne des dernières analyses, `localStorage` `rl-formt`), bouton « Analyse en cours » avec `.cdots`.
+- `FORM_NOTORSO` (calf, legcurl, legext) : consigne au coach + `formPose(R, A, hasM, kind)` retire les corrections et vérifications sur le buste, le dos, la nuque ou la tête (sauf constat mesuré ou « mauvais »).
+
