@@ -119,7 +119,7 @@ async function main() {
     await page.locator('.modal [data-act="lofi-pick"][data-i="2"]').click();
     assert.match(await page.locator('#lofit').textContent(), /Windowpane Warmth/);
     assert.deepEqual(await page.evaluate(() => LOFI.map(x => x[0])), ['sunlight_through_curtains', 'measured_reach', 'windowpane_warmth']);
-    assert.match(await page.evaluate(() => document.querySelector('script:not([src])').textContent), /a\.loop = true/, 'la piste joue en boucle');
+    assert.match(await page.evaluate(() => [...document.querySelectorAll('script:not([src])')].map(s => s.textContent).join('\n')), /a\.loop = true/, 'la piste joue en boucle');
 
     /* 8. Répétitions : le gros bouton devient « Fait », -15/+15 désactivés */
     await page.evaluate(() => { const k = stp.steps.findIndex(x => x.k === 2); stGoto(k); stp.end = Date.now() - 1; stTick(); });
