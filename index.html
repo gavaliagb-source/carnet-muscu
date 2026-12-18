@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.216.0">
+<meta name="rl-page" content="12.217.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2221,6 +2221,8 @@ window.rlInstall = function (v) {
 <script src="arena-engine.js"></script>
 <script src="arena-ui.js"></script>
 <script src="rf-engine.js"></script>
+<script src="rf-icons.js"></script>
+<script src="rf-fx.js"></script>
 <script src="rf-ui.js"></script>
 <script src="village.js"></script>
 <script src="gear.js"></script>
@@ -11069,7 +11071,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-18', fr: ['Puits des Runes (mode test) : le téléphone ne vibre plus quand on touche une carte, seulement pendant les gros coups.'], en: ['Rune Well (test mode): the phone no longer vibrates when you tap a card, only on big hits.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-18', fr: ['Puits des Runes (mode test) refait en duel : l’ennemi annonce son coup et riposte après chaque Frappe, ton héros a des PV à la place des Vies, 3 cartes du même élément déclenchent une Résonance (Brûlure, Rempart, Surcharge, Drain) et chaque lieu a une faiblesse qui multiplie tes dégâts. Ton familier pare une attaque par combat, et tes séances de la semaine donnent des PV max.', 'Les cartes et les Runes se glissent pour de bon : les autres leur font place pendant que tu les tiens. La vie de l’ennemi ne baisse qu’à l’impact, le bouton Défausser est à droite, l’album et le paquet défilent, les Parchemins changent les cartes sous tes yeux et le Reflet se range en glissant. Nouveau fond (le puits), butin à encaisser, Feu de camp, 9 Runes de plus.'], en: ['Rune Well (test mode) rebuilt as a duel: the enemy shows its move and strikes back after each Strike, your hero has HP instead of Lives, 3 cards of one element trigger a Resonance (Burn, Bulwark, Overload, Drain) and each place has a weakness that multiplies your damage. Your familiar parries one attack per fight, and this week’s sessions give max HP.', 'Cards and Runes now truly drag: the others make room while you hold them. The enemy’s health only drops on impact, the Discard button is on the right, the collection and the deck scroll, Scrolls change cards before your eyes and Reflection is ordered by dragging. New background (the well), spoils to cash out, Campfire, 9 more Runes.']},
+  {v: '12.216.0', display: 'v12.216-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : le téléphone ne vibre plus quand on touche une carte, seulement pendant les gros coups.'], en: ['Rune Well (test mode): the phone no longer vibrates when you tap a card, only on big hits.']},
   {v: '12.215.0', display: 'v12.215-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : l’écran ne tremble plus à chaque toucher, les fenêtres d’info remontent du bas au lieu de couper l’écran en deux, les cartes et les Runes se glissent au doigt sur le téléphone, les cartes défaussées partent à gauche.'], en: ['Rune Well (test mode): the screen no longer shakes on every tap, info windows slide up from the bottom instead of splitting the screen, cards and Runes can be dragged with a finger on the phone, discarded cards fly to the left.']},
   {v: '12.214.0', display: 'v12.214-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : les Valets, Dames et Rois ont maintenant leur portrait (un peuple par élément), en pixel pour coller au look du jeu, et les paquets de départ ont leur dos de carte.'], en: ['Rune Well (test mode): Jacks, Queens and Kings now have their own portrait (one people per element), in pixel art to match the game, and starting decks have their card back.']},
   {v: '12.213.0', display: 'v12.213-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test), grosse mise à jour : fond animé qui tourbillonne, police pixel, cartes en 3D qui penchent sous le doigt et se rangent en glissant, braises, secousses et vibrations. Avant chaque combat : le jouer ou le sauter pour un Tag (16 Tags). Un Bon permanent à vendre à chaque Profondeur (21 Bons). 11 paquets de départ, dont certains débloqués par tes séances au gym, 6 mises de difficulté, album des Runes, 97 Runes.'], en: ['Rune Well (test mode), big update: swirling animated background, pixel font, 3D cards that tilt under your finger and reorder by dragging, embers, shakes and vibrations. Before each fight: play it or skip it for a Tag (16 Tags). One permanent Voucher for sale each Depth (21 Vouchers). 11 starting decks, some unlocked by your gym sessions, 6 difficulty stakes, Rune collection, 97 Runes.']},

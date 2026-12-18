@@ -46,6 +46,22 @@ const RogueSfx = (() => {
     /* Boss ou Gardien abattu : coup sourd, grondement, puis l'accord de victoire une octave plus bas */
     doom(t) { osc('sine', 110, 28, t, .95, 1, .004); osc('triangle', 170, 40, t, .5, .5, .003); nz(t + .02, .7, 'lowpass', 420, 70, 1, .55, .01); [262, 330, 392, 523].forEach((f, k) => { partial('triangle', f, t + .42 + k * .1, .7, .2); partial('sine', f / 2, t + .42 + k * .1, .6, .12); }); },
     win(t) { [523, 659, 784, 1047].forEach((f, k) => { partial('triangle', f, t + k * .09, .5, .2); partial('sine', f * 2, t + k * .09, .3, .06); }); },
+    /* 12.217.0, le Puits des Runes : sons de cartes (papier, pas de dés) et du duel */
+    /* une carte qui claque : souffle bref et petit toc ; n fait monter un peu la hauteur (cartes distribuées ou choisies à la suite) */
+    card(t, n = 0) { const p = (1 + Math.min(10, n || 0) * .045) * (.95 + Math.random() * .1); nz(t, .028, 'bandpass', 2600 * p, 1500 * p, 1.4, .42, .001); osc('triangle', 420 * p, 250 * p, t, .03, .2, .001); },
+    /* des cartes qui glissent sur la table */
+    slide(t) { nz(t, .13, 'bandpass', 700, 2600, .9, .3, .02); nz(t + .03, .07, 'highpass', 5200, 0, 1, .07, .01); },
+    flip(t) { S_.card(t, 2); S_.card(t + .09, 6); },
+    /* × multi : la note du multi, un coup sourd dessous et un éclat dessus */
+    xmult(t, n = 0) { S_.mult(t, n); osc('sine', 120, 52, t, .2, .7, .003); const f = 392 * Math.pow(2, Math.min(18, n) * 2 / 12); partial('sine', f * 4, t + .03, .3, .09); nz(t, .04, 'highpass', 6000, 0, 1, .2, .001); },
+    /* une pièce : elle monte d'un ton à chaque pièce */
+    coin(t, n = 0) { const f = 1320 * Math.pow(2, Math.min(14, n || 0) / 12); partial('sine', f, t, .11, .19); partial('sine', f * 1.5, t + .045, .2, .15); nz(t, .012, 'highpass', 7000, 0, 1, .1, .0005); },
+    /* le calcul s'enflamme */
+    blaze(t) { nz(t, .5, 'bandpass', 300, 2400, .8, .38, .05); osc('sawtooth', 70, 150, t, .4, .16, .04); },
+    burn(t) { nz(t, .38, 'lowpass', 2200, 320, 1, .42, .01); for (let k = 0; k < 4; k++) nz(t + .04 + k * .06 + Math.random() * .03, .02, 'highpass', 3600, 0, 1, .2, .001); },
+    zap(t) { osc('sawtooth', 1800, 240, t, .1, .22, .001); osc('square', 2600, 600, t + .03, .07, .1, .001); nz(t, .07, 'highpass', 4500, 0, 1, .28, .001); },
+    glass(t) { [2093, 2794, 3520, 4699, 5588].forEach((f, k) => partial('sine', f * (.97 + Math.random() * .06), t + k * .012, .22 + k * .03, .1)); nz(t, .09, 'highpass', 5200, 0, 1, .42, .001); nz(t + .07, .2, 'highpass', 7000, 0, 1, .12, .01); },
+    levelup(t) { [523, 659, 784, 1047, 1319].forEach((f, k) => { partial('triangle', f, t + k * .055, .3, .17); partial('sine', f * 2, t + k * .055, .2, .05); }); nz(t + .26, .2, 'highpass', 6000, 0, 1, .07, .02); },
     lose(t) { [392, 330, 262, 196].forEach((f, k) => partial('triangle', f, t + k * .14, .5, .2)); osc('sine', 98, 49, t + .5, .7, .5, .01); },
     /* 12.76.1 : la voix du familier à la fin d'une run : une syllabe très courte, p = hauteur (chaque personnage a la sienne, et elle bouge un peu à chaque syllabe) */
     /* 12.208.0 : w = timbre propre à chaque familier, même style court : 0 pépiement, 1 métal, 2 souffle, 3 pierre, 4 crépitement (braise, suie), 5 doux, 6 mou */

@@ -1,8 +1,12 @@
-/* Le Puits des Runes (12.213.0) : règles pures, sans écran. Jeu de cartes façon Balatro.
+/* Le Puits des Runes (12.217.0, run v4) : règles pures, sans écran. Un duel aux cartes.
    Paquet de cartes de Runes (4 éléments × 13 valeurs). Chaque combat : on pioche 8 cartes, on joue des mains de poker
-   (paire, suite, couleur…) qui font des points × un multi ; l'ennemi meurt quand ses PV tombent à 0.
+   (paire, suite, couleur…) qui font des points × un multi = les dégâts de la Frappe.
+   Ce qui fait le duel (12.217.0) : le héros a des PV (plus de Vies) ; l'ennemi annonce ce qu'il fera après la prochaine Frappe
+   (attaque, charge puis gros coup, Carapace, Rage) et le fait s'il est encore debout ; à bout de Frappes, il frappe 3 fois plus fort et on fuit.
+   Les 4 éléments comptent : 3 cartes jouées du même élément = une Résonance (Feu : Brûlure, Givre : Rempart, Foudre : Surcharge, Ombre : Drain) ;
+   chaque lieu a son élément (il y résiste) et sa faiblesse (dégâts multipliés). La Parade (familier) bloque une attaque par combat.
    Avant chaque combat : le jouer, ou le sauter (petit et gros seulement) contre un Tag. Entre deux combats : la boutique
-   (Runes = jokers, Grimoires = niveaux de main, Parchemins = cartes changées, Paquets, un Bon permanent par Profondeur).
+   (Runes = jokers, Grimoires = niveaux de main, Parchemins = cartes changées, Paquets, un Bon permanent par Profondeur, le Feu de camp qui soigne).
    Paquets de départ (DECKS) et Mises (STAKES) choisis au départ ; ce qui est débloqué est gardé par l'écran (S.rf).
    Testé en Node (tests/rf.test.js) ; équilibré avec le bot (botRun). */
 const RF = (() => {
@@ -17,6 +21,17 @@ const RF = (() => {
   /* ---------- Cartes ---------- */
   const SUITS = {f: {n: ['Feu', 'Fire'], col: '#f97316'}, g: {n: ['Givre', 'Frost'], col: '#38bdf8'}, e: {n: ['Foudre', 'Storm'], col: '#facc15'}, o: {n: ['Ombre', 'Shadow'], col: '#a78bfa'}};
   const SK = ['f', 'g', 'e', 'o'];
+  /* Le cycle des éléments : le Feu fait fondre le Givre, le Givre fige la Foudre, la Foudre perce l'Ombre, l'Ombre étouffe le Feu */
+  const BEATS = {f: 'g', g: 'e', e: 'o', o: 'f'};
+  const weakOf = el => SK.find(k => BEATS[k] === el);
+  /* Résonance : 3, 4 ou 5 cartes jouées du même élément (v = force de l'effet à chaque palier) */
+  const RESO = {
+    f: {n: ['Brûlure', 'Burn'], v: [15, 30, 50], d: v => [`L’ennemi brûle : ${v} % des dégâts de la Frappe en plus, juste avant son action.`, `The enemy burns: ${v}% of the Strike’s damage again, right before it acts.`]},
+    g: {n: ['Rempart', 'Bulwark'], v: [30, 60, 100], d: v => [`Bloque ${v} % de sa prochaine attaque.`, `Blocks ${v}% of its next attack.`]},
+    e: {n: ['Surcharge', 'Overload'], v: [1, 2, 3], d: v => [`+${v} Défausse${v > 1 ? 's' : ''}, et la Frappe traverse la Carapace.`, `+${v} Discard${v > 1 ? 's' : ''}, and the Strike goes through Carapace.`]},
+    o: {n: ['Drain', 'Drain'], v: [3, 6, 12], d: v => [`Te soigne de ${v} PV.`, `Heals you for ${v} HP.`]}
+  };
+  const WEAKX = [1.3, 1.6, 2];
   const RANKN = {11: ['V', 'J'], 12: ['D', 'Q'], 13: ['R', 'K'], 14: ['A', 'A']};
   const rankTxt = (r, en) => RANKN[r] ? RANKN[r][en ? 1 : 0] : String(r);
   const chipsOf = r => r === 14 ? 11 : r >= 11 ? 10 : r;
@@ -183,7 +198,17 @@ const RF = (() => {
     fusee: {r: 'u', p: 6, n: ['Fusée', 'Rocket'], d: run => [`+${1 + cnt(run, 'fusee')} Or à chaque combat gagné, +2 de plus à chaque Boss.`, `+${1 + cnt(run, 'fusee')} Gold per fight won, +2 more after each Boss.`], win: run => { const g = 1 + cnt(run, 'fusee'); run.gold += g; return g; }, boss: run => add(run, 'fusee', 2)},
     lune: {r: 'u', p: 6, n: ['Lune d’argent', 'Silver moon'], d: () => ['Intérêts en plus : +1 Or par 5 Or que tu as à la fin d’un combat.', 'Extra interest: +1 Gold per 5 Gold you have at the end of a fight.'], win: run => { const g = Math.min(10, Math.floor(Math.max(0, run.gold) / 5)); run.gold += g; return g; }},
     chat: {r: 'u', p: 6, n: ['Chat porte-bonheur', 'Lucky cat'], d: run => [`×0,25 multi de plus à chaque fois qu’une carte Chance gagne (×${r2(1 + .25 * cnt(run, 'chat'))}).`, `Gains ×0.25 mult each time a Lucky card triggers (×${r2(1 + .25 * cnt(run, 'chat'))}).`], end: x => cnt(x.run, 'chat') ? {xm: r2(1 + .25 * cnt(x.run, 'chat'))} : null},
-    os: {r: 'u', p: 5, n: ['Os du héros', 'Hero’s bone'], d: () => ['Si un ennemi survit, tu ne perds pas de Vie. L’Os se brise.', 'If an enemy survives, you lose no Life. The Bone breaks.']},
+    os: {r: 'u', p: 5, n: ['Os du héros', 'Hero’s bone'], d: () => ['Si un coup devait te tuer, tu survis avec 10 PV. L’Os se brise.', 'If a blow would kill you, you survive with 10 HP. The Bone breaks.']},
+    /* --- Le duel (12.217.0) : PV du héros, attaques de l'ennemi, Résonances --- */
+    sangsue: {r: 'c', p: 5, n: ['Sangsue', 'Leech'], d: () => ['Te soigne de 2 PV à chaque Frappe.', 'Heals you for 2 HP on every Strike.'], play: (run, res) => { res.heal = (res.heal || 0) + heal(run, 2); }},
+    souffle: {r: 'c', p: 5, n: ['Second souffle', 'Second wind'], d: () => ['Te soigne de 8 PV après chaque combat gagné.', 'Heals you for 8 HP after each fight won.'], win: (run, f, out) => { out.heal = (out.heal || 0) + heal(run, 8); return 0; }},
+    rancune: {r: 'c', p: 5, n: ['Rancune', 'Grudge'], d: () => ['+8 multi pour chaque attaque encaissée pendant ce combat.', '+8 mult for each attack you took this fight.'], end: x => x.f.hits ? {mu: 8 * x.f.hits} : null},
+    egide: {r: 'u', p: 6, n: ['Égide', 'Aegis'], d: () => ['Les attaques ennemies te font 25 % de dégâts en moins.', 'Enemy attacks deal 25% less damage to you.'], hurt: d => d * .75},
+    epines: {r: 'u', p: 6, n: ['Épines', 'Thorns'], d: () => ['Quand l’ennemi t’attaque, il perd 8 % de sa vie.', 'When the enemy attacks you, it loses 8% of its health.'], struck: (run, f, step) => { const v = Math.round(f.foe.max * .08); f.foe.hp = Math.max(0, f.foe.hp - v); step.thorns = (step.thorns || 0) + v; }},
+    brasier: {r: 'u', p: 6, n: ['Brasier', 'Inferno'], d: () => ['Ta Brûlure fait le double de dégâts.', 'Your Burn deals double damage.']},
+    catalyseur: {r: 'u', p: 7, n: ['Catalyseur', 'Catalyst'], d: () => ['×1,5 multi quand une Résonance se déclenche.', '×1.5 mult when a Resonance triggers.'], end: x => x.reso && !x.reso.immune ? {xm: 1.5} : null},
+    prisme: {r: 'r', p: 8, n: ['Prisme', 'Prism'], d: () => ['Tes Résonances se déclenchent dès 2 cartes et comptent une carte de plus.', 'Your Resonances trigger from 2 cards and count one more card.']},
+    berserker: {r: 'r', p: 8, n: ['Berserker', 'Berserker'], d: run => [`×0,02 multi de plus par PV qui te manque (×${r2(1 + .02 * Math.max(0, (run.hpMax | 0) - (run.hp | 0)))}).`, `Gains ×0.02 mult per HP you are missing (×${r2(1 + .02 * Math.max(0, (run.hpMax | 0) - (run.hp | 0)))}).`], end: x => { const m = Math.max(0, x.run.hpMax - x.run.hp); return m ? {xm: r2(1 + .02 * m)} : null; }},
     cascadeur: {r: 'r', p: 8, n: ['Cascadeur', 'Stuntman'], d: () => ['+250 points, −2 cartes en main.', '+250 chips, −2 cards in hand.'], end: () => ({ch: 250}), size: -2},
     miroir: {r: 'r', p: 10, n: ['Miroir', 'Mirror'], d: () => ['Copie l’effet de la Rune à sa droite.', 'Copies the Rune to its right.']},
     cerveau: {r: 'r', p: 10, n: ['Grand esprit', 'Great mind'], d: () => ['Copie l’effet de la Rune la plus à gauche.', 'Copies the leftmost Rune.']},
@@ -235,7 +260,9 @@ const RF = (() => {
     grim: {n: ['Bibliothèque', 'Library'], d: ['Les Grimoires sont deux fois plus fréquents dans la boutique.', 'Grimoires show up twice as often in the shop.']},
     grim2: {n: ['Observatoire', 'Observatory'], d: ['Chaque Grimoire gardé dans tes places : ×1,5 multi pour sa main.', 'Each Grimoire kept in your slots: ×1.5 mult for its hand.'], req: 'grim'},
     parch: {n: ['Scriptorium', 'Scriptorium'], d: ['Les Parchemins sont deux fois plus fréquents dans la boutique.', 'Scrolls show up twice as often in the shop.']},
-    rare: {n: ['Chasseur de reliques', 'Relic hunter'], d: ['Les Runes Peu communes et Rares sont deux fois plus fréquentes.', 'Uncommon and Rare Runes are twice as common.']}
+    rare: {n: ['Chasseur de reliques', 'Relic hunter'], d: ['Les Runes Peu communes et Rares sont deux fois plus fréquentes.', 'Uncommon and Rare Runes are twice as common.']},
+    coeur: {n: ['Cœur de fer', 'Iron heart'], d: ['+25 PV max, et te soigne de 25 PV.', '+25 max HP, and heals you for 25 HP.']},
+    cuirasse: {n: ['Cuirasse', 'Cuirass'], d: ['Les attaques ennemies te font 15 % de dégâts en moins.', 'Enemy attacks deal 15% less damage to you.']}
   };
   const vo = (run, k) => !!(run.vo && run.vo.includes(k));
 
@@ -258,7 +285,7 @@ const RF = (() => {
     {n: ['Bronze', 'Bronze'], d: ['Le petit ennemi ne paie pas d’Or.', 'The small foe pays no Gold.']},
     {n: ['Argent', 'Silver'], d: ['La vie des ennemis monte plus vite.', 'Enemy health grows faster.']},
     {n: ['Or', 'Gold'], d: ['−1 Défausse à chaque combat.', '−1 Discard every fight.']},
-    {n: ['Rubis', 'Ruby'], d: ['Une Vie de moins.', 'One fewer Life.']},
+    {n: ['Rubis', 'Ruby'], d: ['25 PV max de moins.', '25 fewer max HP.']},
     {n: ['Runique', 'Runic'], d: ['Les ennemis ont 25 % de vie en plus.', 'Enemies have 25% more health.']}
   ];
   /* Ce qui est débloqué : progression gardée par l'écran (meta = {ante, wins, lvl, gym, decksWon}) */
@@ -272,7 +299,7 @@ const RF = (() => {
     p_bonus: ENHP('bonus', 2), p_mult: ENHP('mult', 2), p_verre: ENHP('verre', 1), p_acier: ENHP('acier', 1), p_or: ENHP('or', 1), p_pierre: ENHP('pierre', 1), p_chance: ENHP('chance', 2),
     p_f: SUITP('f'), p_g: SUITP('g'), p_e: SUITP('e'), p_o: SUITP('o'),
     p_force: {kind: 'parch', p: 3, sel: [1, 2], n: ['Parchemin : Force', 'Scroll: Strength'], d: () => ['Jusqu’à 2 cartes choisies montent d’une valeur (le Roi devient As).', 'Up to 2 selected cards go up one rank (King becomes Ace).'], go: (run, cs) => cs.forEach(c => { c.r = c.r >= 14 ? 2 : c.r + 1; })},
-    p_mort: {kind: 'parch', p: 3, sel: [2, 2], n: ['Parchemin : Reflet', 'Scroll: Reflection'], d: () => ['Choisis 2 cartes : celle de gauche devient une copie de celle de droite.', 'Pick 2 cards: the left one becomes a copy of the right one.'], go: (run, cs) => { const [a, b] = cs; ['r', 's', 'en', 'ed', 'sc', 'pc'].forEach(k => { if (b[k] === undefined) delete a[k]; else a[k] = b[k]; }); }},
+    p_mort: {kind: 'parch', p: 3, sel: [2, 2], n: ['Parchemin : Reflet', 'Scroll: Reflection'], d: () => ['Choisis 2 cartes : celle de gauche devient une copie de celle de droite (glisse-les pour changer l’ordre).', 'Pick 2 cards: the left one becomes a copy of the right one (drag them to change the order).'], go: (run, cs) => { const [a, b] = cs; ['r', 's', 'en', 'ed', 'sc', 'pc'].forEach(k => { if (b[k] === undefined) delete a[k]; else a[k] = b[k]; }); }},
     p_pendu: {kind: 'parch', p: 3, sel: [1, 2], n: ['Parchemin : Bûcher', 'Scroll: Pyre'], d: () => ['Détruit jusqu’à 2 cartes choisies (paquet plus petit, mains plus faciles).', 'Destroys up to 2 selected cards (smaller deck, easier hands).'], go: (run, cs) => destroy(run, cs)},
     p_sceau: {kind: 'parch', p: 4, sel: [1, 1], n: ['Parchemin : Sceau rouge', 'Scroll: Red seal'], d: () => ['Une carte choisie reçoit un Sceau rouge : elle compte deux fois.', 'One selected card gets a Red seal: it scores twice.'], go: (run, cs) => cs.forEach(c => { c.sc = 'rouge'; })},
     p_ermite: {kind: 'parch', p: 3, sel: [0, 0], n: ['Parchemin : Ermite', 'Scroll: Hermit'], d: () => ['Double ton Or (20 de plus au maximum).', 'Doubles your Gold (20 more at most).'], go: run => { run.gold += Math.min(20, Math.max(0, run.gold)); }},
@@ -301,7 +328,8 @@ const RF = (() => {
     invest: {n: ['Tag d’investissement', 'Investment tag'], d: ['+25 Or après le prochain Boss vaincu.', '+25 Gold after the next Boss is slain.']},
     bossr: {n: ['Tag du Boss', 'Boss tag'], d: ['Change la règle du Boss de cette Profondeur.', 'Changes this Depth’s Boss rule.']},
     bon: {n: ['Tag de bon', 'Voucher tag'], d: ['Un Bon de plus dans la prochaine boutique.', 'One more Voucher in the next shop.']},
-    double: {n: ['Tag double', 'Double tag'], d: ['Copie le prochain Tag que tu prends.', 'Copies the next Tag you take.']}
+    double: {n: ['Tag double', 'Double tag'], d: ['Copie le prochain Tag que tu prends.', 'Copies the next Tag you take.']},
+    soin: {n: ['Tag de soin', 'Healing tag'], d: ['Te soigne de 35 PV.', 'Heals you for 35 HP.']}
   };
 
   /* ---------- Ennemis et Boss ---------- */
@@ -323,25 +351,35 @@ const RF = (() => {
     plomb: {n: ['Le Plomb', 'The Lead'], d: ['La main jouée perd un niveau à chaque Frappe.', 'The played hand loses a level each Strike.']}
   };
   const BIOMES = [
-    {k: 'catacombes', mob: ['loup', 'araignee', 'spectre', 'rat', 'garde_os', 'nuee'], big: ['chevalier', 'hydre', 'alchimiste', 'fossoyeur'], boss: ['medusa', 'givrefer', 'devoreur', 'colosse']},
-    {k: 'givre', mob: ['revenant', 'stalker', 'harpie', 'esprit_glace', 'yeti'], big: ['sentinelle_glace', 'sorciere'], boss: ['blizzard', 'reine_givre']},
-    {k: 'forge', mob: ['pyromancien', 'golem_laitier', 'diablotin', 'molosse', 'automate'], big: ['forgeron', 'chaines'], boss: ['ignis', 'titan_enclume']},
-    {k: 'neant', mob: ['eclat', 'acolyte', 'oeil', 'ombre', 'creux'], big: ['gardien_astral', 'oracle'], boss: ['leviathan', 'archonte']}
+    {k: 'catacombes', el: 'o', n: ['Catacombes', 'Catacombs'], mob: ['loup', 'araignee', 'spectre', 'rat', 'garde_os', 'nuee'], big: ['chevalier', 'hydre', 'alchimiste', 'fossoyeur'], boss: ['medusa', 'givrefer', 'devoreur', 'colosse']},
+    {k: 'givre', el: 'g', n: ['Cavernes de givre', 'Frost caverns'], mob: ['revenant', 'stalker', 'harpie', 'esprit_glace', 'yeti'], big: ['sentinelle_glace', 'sorciere'], boss: ['blizzard', 'reine_givre']},
+    {k: 'forge', el: 'f', n: ['Forge engloutie', 'Sunken forge'], mob: ['pyromancien', 'golem_laitier', 'diablotin', 'molosse', 'automate'], big: ['forgeron', 'chaines'], boss: ['ignis', 'titan_enclume']},
+    {k: 'neant', el: 'e', n: ['Le Néant', 'The Void'], mob: ['eclat', 'acolyte', 'oeil', 'ombre', 'creux'], big: ['gardien_astral', 'oracle'], boss: ['leviathan', 'archonte']}
   ];
   const biome = ante => BIOMES[Math.floor((ante - 1) / 2) % BIOMES.length];
   /* Réglages : la vie des ennemis suit les mises de Balatro (×1 petit, ×1,5 gros, ×2 Boss) */
-  const TUNE = {antes: 8, hp: [0, 300, 800, 2000, 5000, 11000, 20000, 35000, 50000], loop: 3, kindMul: [1, 1.5, 2], hands: 4, discards: 3, handSize: 8, lives: 3, gold0: 4, pay: [3, 4, 5], interest: 5, slots: 5, cons: 2, reroll: 5, shopN: 2, vouch: 10};
+  /* Le duel : PV du héros, attaque de l'ennemi par Profondeur (× kindAtk), gros coup chargé × big, coup dans le dos (à bout de Frappes) × flee, Carapace = armor × sa vie max */
+  const TUNE = {antes: 8, hp: [0, 300, 800, 2000, 5000, 11000, 20000, 35000, 50000], loop: 3, kindMul: [1, 1.5, 2], hands: 4, discards: 3, handSize: 8, gold0: 4, pay: [3, 4, 5], interest: 5, slots: 5, cons: 2, reroll: 5, shopN: 2, vouch: 10,
+    life: 100, atk: [0, 4, 5, 6, 7, 9, 10, 12, 14], kindAtk: [1, 1.35, 1.75], big: 2.5, flee: 3, armor: .12, rage: 1.3, bossHeal: 25, rest: 30};
   const hpOf = (ante, kind, stake = 0) => {
     const b = ante <= TUNE.antes ? TUNE.hp[ante] : TUNE.hp[TUNE.antes] * Math.pow(TUNE.loop, ante - TUNE.antes);
     return Math.round(b * TUNE.kindMul[kind] * (stake >= 2 ? 1 + .1 * (ante - 1) : 1) * (stake >= 5 ? 1.25 : 1));
   };
+  const atkOf = (ante, kind) => Math.max(1, Math.round((ante <= TUNE.antes ? TUNE.atk[ante] : TUNE.atk[TUNE.antes] * Math.pow(1.2, ante - TUNE.antes)) * TUNE.kindAtk[kind]));
+  /* Ce que fait l'ennemi, tour après tour (un plan tiré au départ du combat, qui tourne en boucle) */
+  const PLANS = [
+    [['atk', 'atk', 'guard'], ['atk', 'guard', 'atk'], ['guard', 'atk', 'atk']],
+    [['atk', 'charge', 'big', 'guard'], ['charge', 'big', 'atk', 'guard'], ['guard', 'atk', 'charge', 'big']],
+    [['atk', 'rage', 'charge', 'big', 'guard'], ['rage', 'atk', 'guard', 'charge', 'big'], ['charge', 'big', 'rage', 'atk', 'guard']]
+  ];
+  function heal(run, n) { const b = run.hp; run.hp = Math.min(run.hpMax, run.hp + Math.max(0, Math.round(n))); return run.hp - b; }
 
   /* ---------- Classes (la classe du héros dans l'appli) ---------- */
   const CLASSES = {
     g: {n: ['Guerrier', 'Warrior'], d: ['+1 Frappe à chaque combat.', '+1 Strike every fight.']},
     r: {n: ['Rôdeur', 'Ranger'], d: ['+1 Défausse à chaque combat.', '+1 Discard every fight.']},
     m: {n: ['Moine', 'Monk'], d: ['+1 carte en main.', '+1 card in hand.']},
-    s: {n: ['Soigneur', 'Healer'], d: ['+1 Vie.', '+1 Life.']},
+    s: {n: ['Soigneur', 'Healer'], d: ['+25 PV max, et +5 PV après chaque combat gagné.', '+25 max HP, and +5 HP after each fight won.']},
     gm: {n: ['Templier', 'Templar'], d: ['Commence avec la Rune Fureur.', 'Starts with the Fury Rune.']},
     gs: {n: ['Paladin', 'Paladin'], d: ['Commence avec 10 Or de plus.', 'Starts with 10 more Gold.']},
     gr: {n: ['Lame du Col', 'Pass Blade'], d: ['Paire et Brelan commencent un niveau plus haut.', 'Pair and Three of a kind start one level higher.']},
@@ -370,13 +408,15 @@ const RF = (() => {
     suits.forEach(s => { for (let r = 2; r <= 14; r++) if (!(k === 'depouille' && r >= 11 && r <= 13)) d.push({id: ++run.uid, r, s}); });
     return d;
   }
-  function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true} = {}) {
+  /* forme = PV max offerts par les séances de la semaine (calculés par l'écran, 15 au plus) */
+  function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true, forme = 0} = {}) {
     if (!DECKS[deck]) deck = 'braise';
-    const run = {v: 3, seed: seed | 0, n: 0, uid: 0, cls: CLASSES[cls] ? cls : 'g', deck0: deck, stake: Math.max(0, Math.min(STAKES.length - 1, stake | 0)),
+    const run = {v: 4, seed: seed | 0, n: 0, uid: 0, cls: CLASSES[cls] ? cls : 'g', deck0: deck, stake: Math.max(0, Math.min(STAKES.length - 1, stake | 0)),
       gold: TUNE.gold0 + (cls === 'gs' ? 10 : 0) + (deck === 'or' ? 10 : 0), ante: 1, kind: 0, runes: [], rv: {}, cons: [], vo: [], tags: [], qt: [], seen: [],
       hl: Object.fromEntries(HK.map(k => [k, {lv: 1, n: 0}])), deck: [], fight: null, shop: null, pack: null, phase: 'select', over: null, endless: false, free: !!free,
       best: 0, kills: 0, hands: 0, skips: 0, last: null, dbl: 0, invest: 0, nextSize: 0};
-    run.livesMax = TUNE.lives + (run.cls === 's') - (run.stake >= 4); run.lives = run.livesMax;
+    run.forme = Math.max(0, Math.min(15, forme | 0));
+    run.hpMax = TUNE.life + (run.cls === 's' ? 25 : 0) - (run.stake >= 4 ? 25 : 0) + run.forme; run.hp = run.hpMax; run.hurt = 0;
     if (run.cls === 'gm') gain(run, 'fureur');
     if (run.cls === 'gr') { run.hl.paire.lv++; run.hl.brelan.lv++; }
     if (deck === 'colosse') ['paire', 'brelan', 'carre'].forEach(k => { run.hl[k].lv = Math.max(run.hl[k].lv, 3); });
@@ -392,13 +432,13 @@ const RF = (() => {
     return run.boss;
   }
   /* Les 3 combats de la Profondeur, pour l'écran de choix */
-  function blinds(run) { const B = run.boss; return [0, 1, 2].map(k => ({kind: k, hp: Math.round(hpOf(run.ante, k, run.stake) * (k === 2 ? (B.mod === 'mur' ? 2 : B.mod === 'aiguille' ? .5 : 1) : 1)), pay: k === 0 && run.stake >= 1 ? 0 : TUNE.pay[k], tag: k < 2 ? run.tags[k] : null, mod: k === 2 ? B.mod : null, foe: k === 2 ? B.foe : null, done: k < run.kind, now: k === run.kind})); }
+  function blinds(run) { const B = run.boss, el = biome(run.ante).el; return [0, 1, 2].map(k => ({el, weak: weakOf(el), atk: atkOf(run.ante, k), kind: k, hp: Math.round(hpOf(run.ante, k, run.stake) * (k === 2 ? (B.mod === 'mur' ? 2 : B.mod === 'aiguille' ? .5 : 1) : 1)), pay: k === 0 && run.stake >= 1 ? 0 : TUNE.pay[k], tag: k < 2 ? run.tags[k] : null, mod: k === 2 ? B.mod : null, foe: k === 2 ? B.foe : null, done: k < run.kind, now: k === run.kind})); }
   function startFight(run) {
     const B = biome(run.ante), kind = run.kind, list = kind === 2 ? B.boss : kind === 1 ? B.big : B.mob;
     if (!run.boss || run.boss.ante !== run.ante) rollBoss(run);
     const mod = kind === 2 ? run.boss.mod : null, st = stats(run);
     let hp = hpOf(run.ante, kind, run.stake); if (mod === 'mur') hp *= 2; if (mod === 'aiguille') hp = Math.round(hp / 2);
-    const f = {foe: {id: kind === 2 ? run.boss.foe : pick(run, list), hp, max: hp}, biome: B.k, mod, hands: mod === 'aiguille' ? 1 : Math.max(1, st.hands), discards: st.discards,
+    const f = {foe: {id: kind === 2 ? run.boss.foe : pick(run, list), hp, max: hp, el: B.el, atk: atkOf(run.ante, kind), armor: 0, burn: 0, plan: pick(run, PLANS[kind]), pi: 0}, biome: B.k, mod, shield: 0, parade: 0, pUsed: 0, hits: 0, hands: mod === 'aiguille' ? 1 : Math.max(1, st.hands), discards: st.discards,
       size: Math.max(3, st.size - (mod === 'poids' ? 1 : 0) + (run.nextSize | 0)), pile: shuffle(run, run.deck.map(c => c.id)), hand: [], sel: [], used: [], over: null, n: 0, sort: run.sort || 'r'};
     f.disc0 = f.discards; run.nextSize = 0;
     run.runes.slice().forEach(id => { const R0 = RUNES[id]; if (R0.fstart) R0.fstart(run, f); });
@@ -428,14 +468,28 @@ const RF = (() => {
   }
 
   /* Le calcul d'une main. Rend les étapes (pour l'animation) et le total ; commit = vraie Frappe (hasard tiré, compteurs qui grandissent). */
+  /* Une carte neutralisée par la règle du Boss : elle ne compte pas et ne nourrit pas de Résonance */
+  const smOf = fl => s => fl.smear ? (s === 'f' || s === 'e' ? 'w' : 'c') : s;
+  function debuffed(run, f, c, fl = flags(run, f)) { const deb = f.mod && MODS[f.mod].deb, sm = smOf(fl); return !!((f.mod === 'masque' && isFace(c)) || (deb && !stone(c) && sm(c.s) === sm(deb))); }
+  /* La Résonance des cartes jouées : l'élément présent 3 fois ou plus (2 avec le Prisme), qu'elles comptent dans la main ou non. Rend null s'il n'y en a pas. */
+  function resoOf(run, f, ids = f.sel, M = ixOf(run)) {
+    const fl = flags(run, f), sm = smOf(fl), pr = active(run, f).some(a => a.id === 'prisme');
+    const live = selCards(run, f, ids, M).filter(c => c && !stone(c) && !debuffed(run, f, c, fl)), by = {};
+    live.forEach(c => { (by[sm(c.s)] = by[sm(c.s)] || []).push(c); });
+    let best = null; Object.values(by).forEach(a => { if (!best || a.length > best.length) best = a; });
+    if (!best || best.length < (pr ? 2 : 3)) return null;
+    const cn = {}; best.forEach(c => { cn[c.s] = (cn[c.s] | 0) + 1; });
+    const el = best.map(c => c.s).reduce((a, s) => cn[s] > cn[a] ? s : a, best[0].s);
+    const n = Math.min(5, best.length + (pr ? 1 : 0)), tier = Math.max(0, Math.min(2, n - 3)), fe = f.foe.el;
+    return {el, n, tier, ids: best.map(c => c.id), immune: el === fe, weak: BEATS[el] === fe, v: RESO[el].v[tier], xw: BEATS[el] === fe ? WEAKX[tier] : 1};
+  }
   function score(run, f, ids = f.sel, commit = false) {
     const M = ixOf(run), played = selCards(run, f, ids, M), fl = flags(run, f), ev0 = evalHand(played, fl), hv = handVal(run, ev0.type);
-    const deb = f.mod && MODS[f.mod].deb, sm = s => fl.smear ? (s === 'f' || s === 'e' ? 'w' : 'c') : s;
-    const dead = c => (f.mod === 'masque' && isFace(c)) || (deb && !stone(c) && sm(c.s) === sm(deb));
+    const sm = smOf(fl), dead = c => debuffed(run, f, c, fl), rs = resoOf(run, f, ids, M);
     const half = f.mod === 'fer', held = f.hand.filter(i => !ids.includes(i)).map(i => M.get(i));
     const st = {ch: half ? Math.ceil(hv.ch / 2) : hv.ch, mu: half ? Math.max(1, Math.ceil(hv.mu / 2)) : hv.mu, go: 0}, ev = [{t: 'hand', type: ev0.type, lv: hv.lv, ch: st.ch, mu: st.mu}];
     const A = active(run, f), broke = [], rv0 = JSON.stringify(run.rv || {});
-    const x = {run, f, played, held, scoring: ev0.scoring, has: ev0.has, type: ev0.type, commit, post: [], suit: (c, s) => !stone(c) && sm(c.s) === sm(s)};
+    const x = {run, f, played, held, scoring: ev0.scoring, has: ev0.has, type: ev0.type, commit, reso: rs, post: [], suit: (c, s) => !stone(c) && sm(c.s) === sm(s)};
     const put = (d, src) => { if (!d) return; let any = false;
       if (d.ch) { st.ch += d.ch; any = true; } if (d.mu) { st.mu = r2(st.mu + d.mu); any = true; } if (d.xm && d.xm !== 1) { st.mu = r2(st.mu * d.xm); any = true; } if (d.go) { st.go += d.go; any = true; }
       if (any) ev.push({...src, d, ch: st.ch, mu: st.mu}); };
@@ -443,7 +497,7 @@ const RF = (() => {
       if (dead(c)) { ev.push({t: 'dead', id: c.id, ch: st.ch, mu: st.mu}); return; }
       let times = 1 + (c.sc === 'rouge' ? 1 : 0); A.forEach(a => { const R0 = RUNES[a.id]; if (R0.re) times += R0.re(x, c, i) || 0; });
       for (let t = 0; t < times; t++) {
-        const src = {t: 'card', id: c.id, re: t > 0};
+        const src = {t: 'card', id: c.id, re: t > 0, pass: t};
         put({ch: cardChips(c)}, src);
         if (c.en === 'mult') put({mu: 4}, src);
         if (c.en === 'chance' && commit) { let hit = 0; if (R(run) < .2) { put({mu: 20}, {...src, luck: 1}); hit = 1; } if (R(run) < 1 / 15) { put({go: 20}, {...src, luck: 1}); hit = 1; } if (hit && run.runes.includes('chat')) add(run, 'chat', 1); }
@@ -462,24 +516,76 @@ const RF = (() => {
     A.forEach(a => { const R0 = RUNES[a.id]; if (R0.end) put(R0.end(x), {t: 'rune', rid: a.id, at: a.at}); });
     /* Observatoire : chaque Grimoire de cette main gardé dans les places */
     if (vo(run, 'grim2')) run.cons.forEach((id, k) => { if (id === 'g_' + ev0.type) put({xm: 1.5}, {t: 'cons', at: k}); });
+    /* Faiblesse : la Résonance de l'élément qui bat celui de l'ennemi multiplie toute la Frappe */
+    if (rs && rs.weak) put({xm: rs.xw}, {t: 'weak', el: rs.el});
     if (!commit) run.rv = JSON.parse(rv0); else x.post.forEach(fn => fn());
     const dmg = Math.floor(st.ch * st.mu);
-    return {ev, type: ev0.type, lv: hv.lv, scoring: ev0.scoring.map(c => c.id), ch: st.ch, mu: st.mu, go: st.go, dmg, broke: broke.map(c => c.id)};
+    return {ev, type: ev0.type, lv: hv.lv, scoring: ev0.scoring.map(c => c.id), ch: st.ch, mu: st.mu, go: st.go, dmg, broke: broke.map(c => c.id), reso: rs};
   }
 
-  /* Jouer la main choisie */
+  /* Ce qu'une attaque de l'ennemi fait vraiment au héros (Égide, Cuirasse) */
+  const mitig = (run, f, d) => { run.runes.forEach(id => { const R0 = RUNES[id]; if (R0 && R0.hurt) d = R0.hurt(d, run, f); }); if (vo(run, 'cuirasse')) d *= .85; return Math.max(0, Math.round(d)); };
+  const rawOf = (foe, it) => Math.round(foe.atk * (it === 'flee' ? TUNE.flee : it === 'big' ? TUNE.big : 1));
+  /* Ce que l'ennemi fera après la prochaine Frappe s'il est encore debout (annoncé à l'écran). Dernière Frappe : le coup dans le dos. */
+  function intent(run, f) {
+    const foe = f.foe, it = f.hands <= 1 ? 'flee' : foe.plan[foe.pi % foe.plan.length];
+    if (it === 'guard') return {t: it, v: Math.round(foe.max * TUNE.armor)};
+    if (it === 'charge') return {t: it, v: mitig(run, f, rawOf(foe, 'big'))};
+    if (it === 'rage') return {t: it, v: Math.round(foe.atk * TUNE.rage)};
+    const raw = rawOf(foe, it); return {t: it, raw, v: f.parade ? 0 : mitig(run, f, raw - Math.round(raw * f.shield / 100))};
+  }
+  /* La Parade (ton familier) : une fois par combat, elle bloque en entier la prochaine attaque. On peut la reprendre tant qu'elle n'a pas servi. */
+  function parade(run, f) { if (!f || f.over) return false; if (f.parade) { f.parade = 0; f.pUsed = 0; return true; } if (f.pUsed) return false; f.parade = 1; f.pUsed = 1; return true; }
+  /* L'action annoncée de l'ennemi. flee = le héros est à bout de Frappes : coup dans le dos. Rend les étapes, pour l'écran. */
+  function foeTurn(run, f, flee) {
+    const foe = f.foe, steps = [];
+    if (foe.burn > 0) { const v = foe.burn; foe.burn = 0; foe.hp = Math.max(0, foe.hp - v); steps.push({t: 'burn', v}); if (foe.hp <= 0) return {steps}; }
+    const it = flee ? 'flee' : foe.plan[foe.pi % foe.plan.length]; if (!flee) foe.pi++;
+    if (it === 'guard') { foe.armor = Math.round(foe.max * TUNE.armor); steps.push({t: it, v: foe.armor}); }
+    else if (it === 'charge') steps.push({t: it});
+    else if (it === 'rage') { foe.atk = Math.round(foe.atk * TUNE.rage); steps.push({t: it, v: foe.atk}); }
+    else {
+      const raw = rawOf(foe, it), step = {t: it, raw}; let d = raw;
+      if (f.parade) { f.parade = 0; step.parade = 1; d = 0; }
+      else { if (f.shield > 0) { step.block = Math.round(raw * f.shield / 100); d -= step.block; f.shield = 0; } d = mitig(run, f, d); }
+      step.v = d; run.hp -= d; run.hurt = (run.hurt | 0) + d; if (d > 0) f.hits++;
+      if (run.hp <= 0 && run.runes.includes('os')) { lose(run, 'os'); run.hp = Math.min(10, run.hpMax); step.os = 1; }
+      run.hp = Math.max(0, run.hp);
+      run.runes.slice().forEach(id => { const R0 = RUNES[id]; if (R0.struck) R0.struck(run, f, step); });
+      steps.push(step);
+    }
+    return {steps};
+  }
+  /* Après la riposte : ennemi mort (Brûlure, Épines), héros mort, ou à bout de Frappes */
+  function after(run, f, res) {
+    if (f.foe.hp <= 0) { res.win = win(run, f); return true; }
+    if (run.hp <= 0) { f.over = 'dead'; run.phase = 'fail'; run.over = 'lose'; run.last = {dead: 1}; res.dead = 1; return true; }
+    if (f.hands <= 0) { res.fail = fail(run, f); return true; }
+    return false;
+  }
+  /* Jouer la main choisie : la Frappe (Carapace, Résonance), puis la riposte de l'ennemi s'il est encore debout */
   function play(run, f) {
     const can = canPlay(run, f); if (!can.ok) return null;
-    const ids = f.sel.slice(), res = score(run, f, ids, true); res.gone = [];
+    const ids = f.sel.slice(), res = score(run, f, ids, true), foe = f.foe; res.gone = []; res.heal = 0; res.armor = 0;
     f.hands--; f.n++; run.hands++; f.used.push(res.type); run.hl[res.type].n++;
-    f.foe.hp = Math.max(0, f.foe.hp - res.dmg); run.gold += res.go; run.best = Math.max(run.best, res.dmg);
+    const rs = res.reso && !res.reso.immune ? res.reso : null; let hit = res.dmg;
+    if (foe.armor > 0 && hit > 0) { if (rs && rs.el === 'e') res.pierce = 1; else { res.armor = Math.min(foe.armor, hit); hit -= res.armor; } foe.armor = 0; }
+    res.hit = hit; foe.hp = Math.max(0, foe.hp - hit); run.gold += res.go; run.best = Math.max(run.best, res.dmg);
+    if (rs) {
+      res.fx = {el: rs.el, tier: rs.tier, n: rs.n, v: rs.v};
+      if (rs.el === 'f') { res.fx.v = Math.round(res.dmg * rs.v / 100 * (run.runes.includes('brasier') ? 2 : 1)); foe.burn += res.fx.v; }
+      else if (rs.el === 'g') f.shield = Math.max(f.shield, rs.v);
+      else if (rs.el === 'e') f.discards += rs.v;
+      else if (rs.el === 'o') res.fx.v = heal(run, rs.v);
+    }
     run.runes.slice().forEach(id => { const R0 = RUNES[id]; if (R0.play) R0.play(run, res, f); });
     res.gone.forEach(id => lose(run, id));
     if (f.mod === 'plomb' && run.hl[res.type].lv > 1) run.hl[res.type].lv--;
     if (res.broke.length) destroy(run, res.broke.map(i => cardOf(run, i)).filter(Boolean));
     f.hand = f.hand.filter(i => !ids.includes(i)); f.sel = [];
-    if (f.foe.hp <= 0) { res.win = win(run, f); return res; }
-    if (f.hands <= 0) { res.fail = fail(run, f); return res; }
+    if (foe.hp <= 0) { res.win = win(run, f); return res; }
+    res.foe = foeTurn(run, f, f.hands <= 0);
+    if (after(run, f, res)) return res;
     drawUp(run, f);
     if (f.mod === 'crochet') { const k = shuffle(run, f.hand.slice()).slice(0, 2); f.hand = f.hand.filter(i => !k.includes(i)); res.hooked = k; drawUp(run, f); }
     return res;
@@ -494,25 +600,30 @@ const RF = (() => {
     f.over = 'win'; run.kills++; run.phase = 'win';
     const st = stats(run), base = run.kind === 0 && run.stake >= 1 ? 0 : TUNE.pay[run.kind];
     const green = run.deck0 === 'seve', left = green ? 2 * f.hands + f.discards : f.hands, interest = green ? 0 : Math.min(st.icap, Math.floor(Math.max(0, run.gold) / 5));
-    let extra = 0; const out = {gone: []};
+    let extra = 0; const out = {gone: [], heal: 0};
     f.hand.map(i => cardOf(run, i)).forEach(c => { if (c && c.en === 'or') { run.gold += 3; extra += 3; } });
     run.runes.slice().forEach(id => { const R0 = RUNES[id]; if (R0.win) extra += R0.win(run, f, out) || 0; if (run.kind === 2 && R0.boss) R0.boss(run); });
     if (run.cls === 'mr') { run.gold += 2; extra += 2; }
     if (run.kind === 2 && run.invest) { run.gold += 25 * run.invest; extra += 25 * run.invest; run.invest = 0; }
     out.gone.forEach(id => lose(run, id));
+    if (run.cls === 's') out.heal += heal(run, 5);
+    if (run.kind === 2) out.heal += heal(run, TUNE.bossHeal);
     run.gold += base + left + interest;
-    run.last = {base, left, interest, extra, win: 1, gone: out.gone, green};
+    run.last = {base, left, interest, extra, win: 1, gone: out.gone, green, heal: out.heal};
     if (run.kind === 2 && run.ante === TUNE.antes && !run.endless) run.over = 'win';
     return run.last;
   }
-  /* L'ennemi survit : une Vie perdue (sauf l'Os du héros), on passe à la suite sans être payé */
+  /* À bout de Frappes, l'ennemi est encore debout : il a frappé dans le dos (foeTurn), on fuit sans être payé */
   function fail(run, f) {
     f.over = 'fail'; run.phase = 'fail'; run.last = {lost: 1};
-    if (run.runes.includes('os')) { lose(run, 'os'); run.last = {saved: 1}; }
-    else run.lives--;
-    if (run.lives <= 0) { run.lives = 0; run.over = 'lose'; }
-    else if (run.kind === 2 && run.ante === TUNE.antes && !run.endless) run.retry = 1; /* le dernier Boss doit être vaincu : on le recommence */
+    if (run.kind === 2 && run.ante === TUNE.antes && !run.endless) run.retry = 1; /* le dernier Boss doit être vaincu : on le recommence */
     return run.last;
+  }
+  /* Aucune main jouable (règle du Boss, paquet vide) : stuck le dit, retreat fait fuir tout de suite (coup dans le dos compris) */
+  function stuck(run, f) { if (!f || f.over || f.hands <= 0) return false; if (f.discards > 0 && f.hand.length && f.pile.length) return false; return !subsets(f.hand.slice(0, 12)).some(s => canPlay(run, f, s).ok); }
+  function retreat(run, f) {
+    if (!f || f.over) return null; const res = {retreat: 1}; f.hands = 0; f.sel = [];
+    res.foe = foeTurn(run, f, true); after(run, f, res); return res;
   }
   /* Après un combat : la boutique, puis le choix du combat suivant */
   function next(run) {
@@ -538,6 +649,7 @@ const RF = (() => {
     else if (tag === 'adresse') run.gold += run.hands;
     else if (tag === 'invest') run.invest++;
     else if (tag === 'bossr') rollBoss(run);
+    else if (tag === 'soin') heal(run, 35);
     else if (['grim', 'parch', 'cartes', 'runes'].includes(tag)) { run.packQ = run.packQ || []; run.packQ.push({grim: 'pg', parch: 'pp', cartes: 'pc', runes: 'pr'}[tag]); }
     else run.qt.push(tag);
   }
@@ -570,7 +682,7 @@ const RF = (() => {
     const pk = Object.keys(PACKS), packs = [pick(run, pk), pick(run, pk)].map(k => ({k, p: price(run, PACKS[k].p)}));
     if (run.vAnte !== run.ante) { run.vAnte = run.ante; run.vOffer = []; const k = nextVouch(run); if (k) run.vOffer.push(k); }
     const base = Math.max(0, TUNE.reroll - 2 * vo(run, 'relance') - 2 * vo(run, 'relance2'));
-    const s = {items, packs, rr, base, cost: base + rr};
+    const s = {items, packs, rr, base, cost: base + rr, rest: {p: price(run, 2 + run.ante), used: 0}};
     if (!rr) { /* Tags gardés pour la prochaine boutique */
       (run.qt || []).forEach(tag => {
         if (tag === 'rare' || tag === 'peu') { const id = rollRune(run, tag === 'rare' ? 'r' : 'u'); if (id) s.items.unshift({t: 'rune', id, p: 0, free: 1}); }
@@ -591,12 +703,16 @@ const RF = (() => {
   function buyVouch(run, i) {
     const k = run.vOffer && run.vOffer[i]; if (!k || vo(run, k)) return 'no'; const p = price(run, TUNE.vouch); if (run.gold < p) return 'gold';
     run.gold -= p; run.vo.push(k); run.vOffer.splice(i, 1);
+    if (k === 'coeur') { run.hpMax += 25; heal(run, 25); }
     const s = run.shop; if (!s) return 'ok';
+    if ((k === 'rabais' || k === 'rabais2') && s.rest && !s.rest.used) s.rest.p = price(run, 2 + run.ante);
     if (k === 'vitrine' || k === 'vitrine2') s.items.push(offer(run));
     if (k === 'relance' || k === 'relance2') { s.base = Math.max(0, s.base - 2); s.cost = s.base + s.rr; }
     if (k === 'rabais' || k === 'rabais2') { s.items.forEach(o => { if (!o.free) o.p = price(run, o.t === 'rune' ? RUNES[o.id].p : CONS[o.id].p); }); s.packs.forEach(o => { o.p = price(run, PACKS[o.k].p); }); }
     return 'ok';
   }
+  /* Le Feu de camp de la boutique : une fois par boutique, soigne contre de l'Or */
+  function rest(run) { const s = run.shop, r = s && s.rest; if (!r || r.used) return 'no'; if (run.hp >= run.hpMax) return 'full'; if (run.gold < r.p) return 'gold'; run.gold -= r.p; r.used = 1; r.v = heal(run, TUNE.rest); return 'ok'; }
   function sell(run, i) { const id = run.runes[i]; if (!id) return 0; const g = sellPrice(run, id); lose(run, id); run.gold += g; return g; }
   function sellCons(run, i) { if (!run.cons[i]) return 0; run.cons.splice(i, 1); run.gold += 1; return 1; }
   function moveRune(run, from, to) { if (from === to || !run.runes[from]) return; const [id] = run.runes.splice(from, 1); run.runes.splice(Math.max(0, Math.min(run.runes.length, to)), 0, id); }
@@ -613,8 +729,12 @@ const RF = (() => {
     if (k === 'pg') shuffle(run, HK.slice(0, 9)).slice(0, P.of).forEach(h => opts.push('g_' + h));
     if (k === 'pp') shuffle(run, Object.keys(PARCH)).slice(0, P.of).forEach(id => opts.push(id));
     if (k === 'pc') for (let j = 0; j < P.of; j++) opts.push(special(run));
-    run.pack = {k, opts, hand: k === 'pp' ? shuffle(run, run.deck.map(c => c.id)).slice(0, 8) : null, sel: []};
+    let hand = null;
+    if (k === 'pp') { const M = ixOf(run), so = SK.indexOf.bind(SK); hand = shuffle(run, run.deck.map(c => c.id)).slice(0, 8).sort((a, b) => { const A = M.get(a), B = M.get(b); return (stone(B) ? 0 : B.r) - (stone(A) ? 0 : A.r) || so(A.s) - so(B.s); }); }
+    run.pack = {k, opts, hand, sel: []};
   }
+  /* Ranger une carte du Paquet de Parchemins (glisser) : l'ordre compte pour le Reflet (gauche = celle qui change) */
+  function packMove(run, id, to) { const P = run.pack; if (!P || !P.hand) return; const i = P.hand.indexOf(id); if (i < 0) return; P.hand.splice(i, 1); P.hand.splice(Math.max(0, Math.min(P.hand.length, to)), 0, id); }
   function openPack(run, i) {
     const s = run.shop, o = s && s.packs[i]; if (!o || o.sold) return 'no'; if (run.gold < o.p) return 'gold';
     run.gold -= o.p; o.sold = 1; fillPack(run, o.k); return 'ok';
@@ -623,7 +743,7 @@ const RF = (() => {
     const P = run.pack; if (!P) return 'no'; const o = P.opts[i]; if (o == null) return 'no';
     if (P.k === 'pr') { if (run.runes.length >= slots(run)) return 'full'; gain(run, o); }
     if (P.k === 'pg') useCons(run, o, []);
-    if (P.k === 'pp') { const r = useCons(run, o, P.sel.map(id => cardOf(run, id)).filter(Boolean)); if (r !== 'ok') return r; }
+    if (P.k === 'pp') { const r = useCons(run, o, P.hand.filter(id => P.sel.includes(id)).map(id => cardOf(run, id)).filter(Boolean)); if (r !== 'ok') return r; }
     if (P.k === 'pc') { run.deck.push(o); if (run.runes.includes('hydre')) add(run, 'hydre', 1); }
     run.pack = null; return 'ok';
   }
@@ -647,6 +767,7 @@ const RF = (() => {
   function botFight(run) {
     const f = run.fight;
     while (!f.over) {
+      if (!f.hand.length) { retreat(run, f); break; }
       const b = botBest(run, f);
       if (b.dmg * f.hands < f.foe.hp && f.discards > 0) {
         const M = ixOf(run), cs = f.hand.map(i => M.get(i)), bs = {}, br = {}; cs.forEach(c => { (bs[c.s] = bs[c.s] || []).push(c.id); (br[c.r] = br[c.r] || []).push(c.id); });
@@ -654,29 +775,32 @@ const RF = (() => {
         const keep = keepS.length >= 4 ? keepS : keepR.length ? keepR : keepS;
         f.sel = f.hand.filter(i => !keep.includes(i)).slice(0, 5); if (f.sel.length) { discard(run, f); continue; }
       }
-      f.sel = b.sel; if (!b.sel.length || !play(run, f)) { f.hands = 0; f.sel = []; fail(run, f); }
+      /* la Parade : contre le gros coup ou le coup dans le dos, ou quand la vie est basse */
+      if (!f.pUsed) { const it = intent(run, f); if (it.t === 'big' || it.t === 'flee' || (it.t === 'atk' && run.hp <= it.v * 3)) parade(run, f); }
+      f.sel = b.sel; if (!b.sel.length || !play(run, f)) retreat(run, f);
     }
   }
   function botShop(run) {
     const s = run.shop, fav = HK.slice().sort((a, b) => run.hl[b].n - run.hl[a].n)[0];
+    if (s.rest && run.hp < run.hpMax * .6 && run.gold >= s.rest.p) rest(run);
     if (run.vOffer && run.vOffer.length && run.gold >= price(run, TUNE.vouch) + 8) buyVouch(run, 0);
     s.items.forEach((o, i) => { if (o.t === 'rune' && run.gold >= o.p + 2) buy(run, i); if (o.t === 'cons' && o.id === 'g_' + fav && run.gold >= o.p) buy(run, i); });
     for (let k = run.cons.length - 1; k >= 0; k--) if (CONS[run.cons[k]].kind === 'grim') { useCons(run, run.cons[k], []); run.cons.splice(k, 1); }
     s.packs.forEach((o, i) => { if (o.k === 'pr' && run.runes.length < slots(run) && run.gold >= o.p + 4 && openPack(run, i) === 'ok') { if (packPick(run, 0) !== 'ok') skipPack(run); } });
   }
   function botRun(seed, cls = 'g', o = {}) {
-    const run = newRun({seed, cls, deck: o.deck, stake: o.stake}), maxAnte = o.maxAnte || TUNE.antes;
+    const run = newRun({seed, cls, deck: o.deck, stake: o.stake, forme: o.forme}), maxAnte = o.maxAnte || TUNE.antes;
     while (!run.over) {
       while (nextFreePack(run)) { if (packPick(run, 0) !== 'ok') skipPack(run); }
       if (o.skip && run.kind === 0) { skip(run); continue; }
       startFight(run); botFight(run); if (run.over) break; if (run.ante >= maxAnte && run.kind === 2) break;
       next(run); botShop(run); leaveShop(run);
     }
-    return {ante: run.ante, kind: run.kind, win: run.over === 'win', lives: run.lives, best: run.best, runes: run.runes.slice(), gold: run.gold, vo: run.vo.slice()};
+    return {ante: run.ante, kind: run.kind, win: run.over === 'win', hp: run.hp, hurt: run.hurt, best: run.best, runes: run.runes.slice(), gold: run.gold, vo: run.vo.slice()};
   }
 
-  return {SUITS, SK, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
-    handVal, evalHand, hpOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, play, discard, next, goEndless, newShop, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, leaveShop,
-    skip, nextFreePack, openPack, packPick, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, cnt, rollRune, botRun, botBest};
+  return {SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
+    handVal, evalHand, hpOf, atkOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, resoOf, debuffed, intent, parade, play, retreat, stuck, discard, next, goEndless, newShop, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, rest, leaveShop,
+    skip, nextFreePack, openPack, packPick, packMove, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, cnt, rollRune, botRun, botBest};
 })();
 if (typeof module !== 'undefined') module.exports = RF;
