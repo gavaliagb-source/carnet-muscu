@@ -100,7 +100,8 @@ const RFUI = (() => {
 .rf-flashv{position:absolute;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none}.rf-flashv.rf-go{animation:rfFlash .38s}@keyframes rfFlash{18%{opacity:.34}}
 .rf:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.5))}
 .rf.rf-crt:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:9900;will-change:transform;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
-.rf-enter>*{animation:rfIn .26s ease-out both}@keyframes rfIn{from{opacity:0}}
+.rf-enter>*,.rf-enter>.rf-colA>*,.rf-enter>.rf-colB>*{animation:rfIn .26s ease-out both}@keyframes rfIn{from{opacity:0}}
+.rf-colA,.rf-colB{display:contents}.rf-t2{display:none}.rf-cols{display:contents}
 .rf-scroll{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .rf-top{display:flex;align-items:center;gap:6px}.rf-tt{flex:1;font-size:15px;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rf-tt small{display:block;font-weight:600;color:#c9c2b4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rf-ib{width:38px;height:38px;border-radius:11px;border:2px solid #000;background:#2a2533;color:#f4f1ea;display:grid;place-items:center;flex:none;padding:0;box-shadow:0 3px 0 #000}
@@ -273,6 +274,51 @@ const RFUI = (() => {
 @media (max-height:740px){.rf-fart{width:60px;height:60px}.rf-ch,.rf-mu,.rf-dm{font-size:22px;padding:4px 3px}.rf-btn{min-height:46px}.rf-mid{min-height:80px}.rf-wrap{gap:5px}.rf-bl img{width:46px;height:46px}.rf-int{width:58px;min-height:56px}.rf-hn{font-size:15px}.rf-title b{font-size:28px}}
 @media (max-height:640px){.rf-fart{width:52px;height:52px}.rf-mid{min-height:52px}.rf-pb{width:34px;height:48px}.rf-hbw .rf-bar{height:20px}.rf-av{width:32px;height:32px}.rf-foe{padding:5px 8px}.rf-score{padding:4px 8px 5px}.rf-tot{min-height:18px}}
 @media (max-height:600px){.rf-ch,.rf-mu,.rf-dm{font-size:19px;padding:3px}.rf-hn{font-size:14px;min-height:16px}.rf-mid{min-height:44px}.rf-btn{min-height:44px;font-size:15px}.rf-int{min-height:50px;width:54px}.rf-int b{font-size:17px;height:17px}.rf-int b.rf-b2{font-size:12.5px}.rf-int b.rf-b3{font-size:10.5px}.rf-wrap{gap:4px}}
+/* ---------- Téléphone tenu de côté (12.225.0) : écran large et bas. Chaque écran passe en deux colonnes (split) : à gauche la barre du haut, le résumé et les boutons ; à droite les Runes et le reste. ---------- */
+@media (orientation:landscape) and (max-height:560px){
+.rf-wrap{max-width:none;flex-direction:row;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 10px)}
+.rf-colA,.rf-colB{display:flex;flex-direction:column;gap:5px;min-width:0;min-height:0}
+.rf-colA{flex:none;width:clamp(236px,31%,310px)}.rf-colB{flex:1}
+.rf-colA>*,.rf-colB>*{order:0!important}
+.rf-colA>.rf-btns{margin-top:auto}
+.rf-s-select .rf-top,.rf-s-win .rf-top,.rf-s-fail .rf-top,.rf-s-shop .rf-top,.rf-s-pack .rf-top,.rf-s-end .rf-top{flex-wrap:wrap;row-gap:5px}
+.rf-s-select .rf-top .rf-tt,.rf-s-win .rf-top .rf-tt,.rf-s-fail .rf-top .rf-tt,.rf-s-shop .rf-top .rf-tt,.rf-s-pack .rf-top .rf-tt,.rf-s-end .rf-top .rf-tt{flex:1 1 calc(100% - 96px);order:1}
+.rf-top .rf-ib[data-rf="info"],.rf-top .rf-ib[data-rf="help"]{order:2}.rf-top .rf-hpill,.rf-top .rf-gold{order:3}
+.rf-colA .rf-title{margin:2px 0}.rf-colA .rf-title b{font-size:22px}.rf-colA .rf-title small{font-size:12.5px}
+.rf-colA .rf-info{justify-content:flex-start}.rf-colA .rf-biome{justify-content:flex-start}
+.rf-s-win .rf-colB,.rf-s-fail .rf-colB,.rf-s-end .rf-colB{overflow-y:auto}
+.rf-s-hall .rf-title{display:none}.rf-s-hall .rf-colA .rf-btns,.rf-s-shop .rf-colA .rf-btns,.rf-s-end .rf-colA .rf-btns{flex-direction:column}
+.rf-s-hall .rf-colA .rf-btn,.rf-s-shop .rf-colA .rf-btn,.rf-s-end .rf-colA .rf-btn{flex:none;min-height:50px}.rf-s-pack .rf-colA .rf-btn{min-height:50px}
+.rf-s-pack .rf-colA .rf-pdet{flex:1;min-height:0;overflow-y:auto;justify-content:flex-start;touch-action:pan-y}.rf-s-pack .rf-colA>.rf-btns{margin-top:0}.rf-s-win .rf-colA .rf-btn,.rf-s-fail .rf-colA .rf-btn{min-height:54px}
+.rf-s-shop .rf-cols{display:block;column-count:2;column-gap:8px}.rf-s-shop .rf-cols>*{break-inside:avoid;margin-bottom:8px}
+.rf-s-select .rf-blinds{align-content:start;align-items:stretch}.rf-s-select .rf-bl.rf-now{transform:none}.rf-s-select .rf-bl img{width:48px;height:48px}.rf-s-select .rf-bl{padding:6px 5px;gap:3px}
+.rf-s-pack .rf-opts .rf-it{padding:6px 5px}.rf-s-pack .rf-ph{margin-top:auto}.rf-s-pack .rf-grow{display:none}
+.rf-s-fight .rf-hero{margin-top:auto}.rf-s-fight .rf-colA>.rf-btns{margin-top:0}
+.rf-s-fight .rf-t1{display:none}.rf-s-fight .rf-t2{display:block}.rf-s-fight .rf-top .rf-gold{order:1}
+.rf-s-fight .rf-fn b{white-space:normal;line-height:1.12;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.rf-s-fight .rf-sortb>span{display:none}.rf-s-fight .rf-sortb div{flex-direction:column;gap:4px}
+.rf-s-fight .rf-mid{min-height:0}
+.rf-s-fight .rf-fart{width:54px;height:54px}.rf-s-fight .rf-foe{padding:5px 8px;gap:7px}.rf-s-fight .rf-fn{font-size:13.5px}.rf-s-fight .rf-fhp{font-size:16px}
+.rf-s-fight .rf-int{width:54px;min-height:50px}.rf-s-fight .rf-int b{font-size:17px;height:17px}.rf-s-fight .rf-int b.rf-b2{font-size:12.5px}.rf-s-fight .rf-int b.rf-b3{font-size:10.5px}
+.rf-s-fight .rf-score{padding:4px 7px 5px}.rf-s-fight .rf-ch,.rf-s-fight .rf-mu,.rf-s-fight .rf-dm{font-size:20px;padding:3px}.rf-s-fight .rf-hn{font-size:14.5px;min-height:17px}.rf-s-fight .rf-tot{min-height:18px}
+.rf-s-fight .rf-btn{min-height:60px;font-size:16px;padding:0 4px}.rf-s-fight .rf-btns{gap:6px}.rf-s-fight .rf-sortb button{padding:0 6px;font-size:11.5px;min-height:28px}
+.rf-s-fight .rf-av{width:34px;height:34px}.rf-s-fight .rf-hbw .rf-bar{height:22px}.rf-s-fight .rf-par{min-height:36px;padding:0 7px}
+.rf-sheet{max-height:94%;max-width:720px}
+}
+/* paysage étroit : la colonne de gauche est à son minimum */
+@media (orientation:landscape) and (max-height:560px) and (max-width:720px){
+.rf-s-shop .rf-cols{column-count:1}.rf-s-fight .rf-fst .rf-wk .rf-en{display:none}
+}
+/* paysage très bas (petits téléphones) : tout le combat doit tenir à gauche */
+@media (orientation:landscape) and (max-height:350px){
+.rf-wrap{padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}.rf-colA,.rf-colB{gap:4px}
+.rf-colA .rf-ib{width:34px;height:34px}
+.rf-s-fight .rf-fart{width:44px;height:44px}.rf-s-fight .rf-foe{padding:4px 7px}.rf-s-fight .rf-fi{gap:2px}.rf-s-fight .rf-fn{font-size:12.5px}
+.rf-s-fight .rf-int{min-height:44px;gap:0;padding:2px}.rf-s-fight .rf-int svg{width:15px;height:15px}
+.rf-s-fight .rf-score{padding:3px 6px 4px;gap:3px 4px}.rf-s-fight .rf-ch,.rf-s-fight .rf-mu,.rf-s-fight .rf-dm{font-size:17px;padding:2px}.rf-s-fight .rf-hn{font-size:13px;min-height:15px}.rf-s-fight .rf-tot{min-height:16px}
+.rf-s-fight .rf-btn{min-height:46px;font-size:14.5px}.rf-s-fight .rf-sortb button{min-height:21px;font-size:10.5px}.rf-s-fight .rf-sortb div{gap:3px}
+.rf-s-fight .rf-av{width:30px;height:30px}.rf-s-fight .rf-hbw .rf-bar{height:20px}.rf-s-fight .rf-par{min-height:32px}
+}
 @media (prefers-reduced-motion:reduce){.rf *,.rf{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
@@ -310,7 +356,7 @@ const RFUI = (() => {
   let HC = {};
   const setH = (id, v) => { const x = q(id); if (x && HC[id] !== v) { HC[id] = v; x.innerHTML = v; } return x; };
   const setT = (id, v) => { const x = q(id); v = String(v); if (x && HC[id] !== v) { HC[id] = v; x.textContent = v; } return x; };
-  const top = (title, sub) => `<div class="rf-top"><button class="rf-ib" data-rf="close" aria-label="${t('Quitter', 'Leave')}">${ico('x', 18)}</button><b class="rf-tt">${title}${sub ? `<small>${sub}</small>` : ''}</b>${run ? `<span class="rf-hpill" aria-label="${t('Points de vie', 'Hit points')}">${ico('heart', 15)}<span id="rf-hpill">${Math.max(0, vv('hp', run.hp))}</span></span><span class="rf-gold">${ico('coins', 15)}<span id="rf-gold">${vv('gold', run.gold)}</span></span>` : ''}${run ? '' : `<button class="rf-ib" data-rf="opts" aria-label="${t('Réglages', 'Settings')}">${ico('settings', 18)}</button>`}<button class="rf-ib" data-rf="${run ? 'info' : 'help'}" aria-label="${run ? t('Ma run', 'My run') : t('Comment jouer', 'How to play')}">${ico(run ? 'list' : 'circle-help', 18)}</button></div>`;
+  const top = (title, sub, alt) => `<div class="rf-top"><button class="rf-ib" data-rf="close" aria-label="${t('Quitter', 'Leave')}">${ico('x', 18)}</button><b class="rf-tt${alt ? ' rf-t1' : ''}">${title}${sub ? `<small>${sub}</small>` : ''}</b>${alt ? `<b class="rf-tt rf-t2">${alt[0]}<small>${alt[1]}</small></b>` : ''}${run ? `<span class="rf-hpill" aria-label="${t('Points de vie', 'Hit points')}">${ico('heart', 15)}<span id="rf-hpill">${Math.max(0, vv('hp', run.hp))}</span></span><span class="rf-gold">${ico('coins', 15)}<span id="rf-gold">${vv('gold', run.gold)}</span></span>` : ''}${run ? '' : `<button class="rf-ib" data-rf="opts" aria-label="${t('Réglages', 'Settings')}">${ico('settings', 18)}</button>`}<button class="rf-ib" data-rf="${run ? 'info' : 'help'}" aria-label="${run ? t('Ma run', 'My run') : t('Comment jouer', 'How to play')}">${ico(run ? 'list' : 'circle-help', 18)}</button></div>`;
   const consHtml = () => { const C = []; for (let k = 0; k < Math.max(RF.consSlots(run), run.cons.length); k++) { const id = run.cons[k]; C.push(id ? `<button class="rf-con${RF.CONS[id].kind === 'grim' ? ' rf-g' : ''}" data-rf="cinfo" data-k="${k}" aria-label="${esc(nm(RF.CONS[id].n))}">${ico(RF.CONS[id].kind === 'grim' ? 'book' : 'scroll', 20)}</button>` : '<span class="rf-con rf-void"></span>'); } return C.join(''); };
   function runesRow() {
     const n = Math.max(RF.slots(run), run.runes.length, anim && anim.runes ? anim.runes.length : 0), L = []; for (let k = 0; k < n; k++) L.push(`<span class="rf-slot" data-slot="${k}"></span>`);
@@ -332,17 +378,17 @@ const RFUI = (() => {
 
   function fightHtml() {
     const f = run.fight, foe = f.foe, F = fam(), H0 = heroArt(run.cls);
-    return `${top(where())}
+    return `${top(where(), '', [depth(), KIND(run.kind)])}
       ${runesRow()}
-      <div class="rf-foe rf-panel" id="rf-foe"><div class="rf-fart" id="rf-fart"><img src="${foeArt(foe.id)}" alt="" onerror="this.style.visibility='hidden'"></div>
+      <div class="rf-foe rf-panel" id="rf-foe" data-col="a"><div class="rf-fart" id="rf-fart"><img src="${foeArt(foe.id)}" alt="" onerror="this.style.visibility='hidden'"></div>
         <div class="rf-fi" data-rf="intent"><div class="rf-fn"><b>${esc(foeName(foe.id))}</b><i style="color:${EC[foe.el]}" aria-label="${esc(elName(foe.el))}">${ico(EI[foe.el], 15)}</i></div>
           <div class="rf-fhp"><div class="rf-bar"><i class="rf-ghost" id="rf-fghost"></i><i class="rf-fill" id="rf-fbar"></i><i class="rf-pend" id="rf-fpend"></i></div><span class="rf-keep"><span id="rf-fhpn"></span><i id="rf-fhpr"></i></span></div>
           <div class="rf-fst" id="rf-fst"></div></div>
         <button class="rf-int" id="rf-int" data-rf="intent"></button></div>
       ${modBox(f.mod)}
-      <div class="rf-score rf-panel" id="rf-score"><div class="rf-hn" id="rf-hn">&nbsp;</div><button class="rf-minib" data-rf="hands" aria-label="${t('Tes mains', 'Your hands')}">${ico('list', 15)}</button><div class="rf-ch" id="rf-ch" aria-label="${t('Points', 'Chips')}">0</div><div class="rf-x">×</div><div class="rf-mu" id="rf-mu" aria-label="${t('Multi', 'Mult')}">0</div><div class="rf-x">=</div><div class="rf-dm" id="rf-dm" aria-label="${t('Dégâts', 'Damage')}">0</div><div class="rf-tot" id="rf-tot"></div></div>
+      <div class="rf-score rf-panel" id="rf-score" data-col="a"><div class="rf-hn" id="rf-hn">&nbsp;</div><button class="rf-minib" data-rf="hands" aria-label="${t('Tes mains', 'Your hands')}">${ico('list', 15)}</button><div class="rf-ch" id="rf-ch" aria-label="${t('Points', 'Chips')}">0</div><div class="rf-x">×</div><div class="rf-mu" id="rf-mu" aria-label="${t('Multi', 'Mult')}">0</div><div class="rf-x">=</div><div class="rf-dm" id="rf-dm" aria-label="${t('Dégâts', 'Damage')}">0</div><div class="rf-tot" id="rf-tot"></div></div>
       <div class="rf-mid"><div class="rf-table" id="rf-table"><div class="rf-hint" id="rf-hint"></div></div><button class="rf-pile" id="rf-pile" data-rf="deck" aria-label="${t('Ton paquet', 'Your deck')}"><span class="rf-pb"></span><small id="rf-pilen"></small></button></div>
-      <div class="rf-hero" id="rf-hero"><button class="rf-av" id="rf-av" data-rf="heroinfo" aria-label="${t('Ton héros', 'Your hero')}">${H0 ? `<img class="rf-hf" src="${H0}" alt="" onerror="this.remove()">` : ico('heart', 18)}</button>
+      <div class="rf-hero" id="rf-hero" data-col="a"><button class="rf-av" id="rf-av" data-rf="heroinfo" aria-label="${t('Ton héros', 'Your hero')}">${H0 ? `<img class="rf-hf" src="${H0}" alt="" onerror="this.remove()">` : ico('heart', 18)}</button>
         <div class="rf-hbw"><div class="rf-bar rf-hb" id="rf-hb"><i class="rf-ghost" id="rf-hghost"></i><i class="rf-fill" id="rf-hbar"></i></div><span class="rf-hpn" id="rf-hpn"></span></div>
         <button class="rf-par" id="rf-par" data-rf="parade">${F ? `<img class="rf-pfam" src="${esc(F.img)}" alt="" onerror="this.remove()">` : ico('shield', 15)}<span class="rf-keep rf-kc"><span id="rf-part">${t('Parade', 'Parry')}</span><i>${t('Parade', 'Parry')}</i><i>${t('Prête', 'Ready')}</i></span></button></div>
       <div class="rf-hand" id="rf-hand"></div>
@@ -405,10 +451,10 @@ const RFUI = (() => {
     const cur = L[run.kind], tg = cur.tag ? RF.TAGS[cur.tag] : null;
     return `${top(`${t('Profondeur', 'Depth')} ${run.ante}${run.ante <= RF.TUNE.antes ? '/' + RF.TUNE.antes : ''}`, esc(nm(B.n)))}
       ${runesRow()}
-      <div class="rf-biome">${elChip(B.el, t('Ennemis :', 'Enemies:'))}${elChip(RF.weakOf(B.el), t('Faiblesse :', 'Weakness:'), 'rf-wk')}</div>
+      <div class="rf-biome" data-col="a">${elChip(B.el, t('Ennemis :', 'Enemies:'))}${elChip(RF.weakOf(B.el), t('Faiblesse :', 'Weakness:'), 'rf-wk')}</div>
       <div class="rf-blinds">${L.map(card3).join('')}</div>
-      ${tg ? `<div class="rf-card2" style="padding:8px 11px"><p style="font-size:13px">${ico('tag', 13)} <b>${esc(nm(tg.n))}</b> · ${esc(nm(tg.d))}</p></div>` : ''}
-      <div class="rf-info"><button data-rf="deck">${ico('layers', 13)} ${t('Paquet', 'Deck')} ${run.deck.length}</button><button data-rf="hands">${ico('list', 13)} ${t('Mains', 'Hands')}</button>${run.dbl ? `<span>${ico('tag', 13)} ×${run.dbl + 1}</span>` : ''}</div>`;
+      ${tg ? `<div class="rf-card2 rf-tagd" data-col="a" style="padding:8px 11px"><p style="font-size:13px">${ico('tag', 13)} <b>${esc(nm(tg.n))}</b> · ${esc(nm(tg.d))}</p></div>` : ''}
+      <div class="rf-info" data-col="a"><button data-rf="deck">${ico('layers', 13)} ${t('Paquet', 'Deck')} ${run.deck.length}</button><button data-rf="hands">${ico('list', 13)} ${t('Mains', 'Hands')}</button>${run.dbl ? `<span>${ico('tag', 13)} ×${run.dbl + 1}</span>` : ''}</div>`;
   }
 
   const payTotal = p => (p.base || 0) + (p.left || 0) + (p.interest || 0) + (p.extra || 0);
@@ -416,7 +462,7 @@ const RFUI = (() => {
     const p = run.last || {}, tot = payTotal(p), row = (a, b, hl) => b ? `<div class="rf-tr${hl ? ' rf-hl' : ''}" data-v="${b}"${hl ? ' data-hl="1"' : ''}><span>${a}</span><b>+${b}${hl ? ' ' + t('PV', 'HP') : ''}</b></div>` : '';
     return `${top(t('Ennemi vaincu', 'Enemy slain'), depth())}
       ${runesRow()}
-      <div class="rf-title"><b>${run.kind === 2 ? t('Boss abattu', 'Boss down') : t('Victoire', 'Victory')}</b><small>${t('Plus gros coup', 'Biggest hit')}${CL()}${fmtB(run.best)}</small></div>
+      <div class="rf-title" data-col="a"><b>${run.kind === 2 ? t('Boss abattu', 'Boss down') : t('Victoire', 'Victory')}</b><small>${t('Plus gros coup', 'Biggest hit')}${CL()}${fmtB(run.best)}</small></div>
       <div class="rf-card2"><h3>${t('Butin', 'Spoils')}</h3><div class="rf-tally" id="rf-tally">${row(KIND(run.kind), p.base)}${row(p.green ? t('Frappes et Défausses gardées', 'Strikes and Discards kept') : t(`Frappes gardées (${p.left})`, `Strikes kept (${p.left})`), p.left)}${row(t('Intérêts', 'Interest'), p.interest)}${row(t('Runes, cartes et classe', 'Runes, cards and class'), p.extra)}${row(t('Tu reprends ton souffle', 'You catch your breath'), p.heal, 1)}${tot || p.heal ? '' : `<p>${t('Pas d’Or pour ce combat.', 'No Gold for this fight.')}</p>`}</div>
       ${(p.gone || []).length ? `<p style="margin-top:8px;color:#fca5a5;font-size:13px">${t('Perdu', 'Lost')}${CL()}${p.gone.map(id => esc(nm(RF.RUNES[id].n))).join(', ')}</p>` : ''}</div>
       <div class="rf-grow"></div>
@@ -426,7 +472,7 @@ const RFUI = (() => {
     const foe = run.fight.foe;
     return `${top(t('À bout de souffle', 'Out of breath'), depth())}
       ${runesRow()}
-      <div class="rf-title"><b>${t('Tu dois fuir', 'You must flee')}</b><small>${esc(foeName(foe.id))} ${t(`garde ${fmtS(foe.hp)} de vie.`, `keeps ${fmtS(foe.hp)} health.`)}</small></div>
+      <div class="rf-title" data-col="a"><b>${t('Tu dois fuir', 'You must flee')}</b><small>${esc(foeName(foe.id))} ${t(`garde ${fmtS(foe.hp)} de vie.`, `keeps ${fmtS(foe.hp)} health.`)}</small></div>
       <div class="rf-card2"><p>${t(`Plus de Frappes : il t’a frappé dans le dos. Il te reste ${run.hp} PV sur ${run.hpMax}, et pas d’Or pour ce combat.`, `No Strikes left: it hit you in the back. You have ${run.hp} of ${run.hpMax} HP left, and no Gold for this fight.`)} ${run.retry ? t('Le dernier Boss doit tomber : tu le recommences après la boutique.', 'The final Boss must fall: you fight it again after the shop.') : t('Soigne-toi au Feu de camp, monte tes mains avec des Grimoires et cherche des Runes qui multiplient.', 'Heal at the Campfire, level up your hands with Grimoires and look for Runes that multiply.')}</p></div>
       <div class="rf-grow"></div>
       <div class="rf-btns"><button class="rf-btn rf-gld" data-rf="toshop">${t('À la boutique', 'To the shop')} ${ico('arrow-right', 18)}</button></div>`;
@@ -449,13 +495,13 @@ const RFUI = (() => {
     const nextTxt = nk === 2 ? `${t('Ensuite : le Boss', 'Next: the Boss')} ${esc(foeName(B.foe))}` : `${t('Ensuite', 'Next')}${CL()}${KIND(nk).toLowerCase()}`;
     return `${top(t('Boutique', 'Shop'), depth())}
       ${runesRow()}
-      <div class="rf-scroll">
+      <div class="rf-scroll"><div class="rf-cols">
         <div class="rf-card2"><h3>${t('À vendre', 'For sale')}</h3><div class="rf-shop">${items}</div>${meta().dg ? '' : `<p class="rf-tip">${ico('hand', 14)} ${t('Tiens un article et glisse-le en haut.', 'Hold an item and drag it to the top.')}</p>`}</div>
         ${rest}
         ${vouch ? `<div class="rf-card2"><h3>${t('Bon de la Profondeur', 'Depth voucher')}</h3><div style="display:flex;flex-direction:column;gap:8px">${vouch}</div></div>` : ''}
         <div class="rf-card2"><h3>${t('Paquets', 'Packs')}</h3><div class="rf-shop">${packs}</div></div>
         <div class="rf-card2"><h3>${nextTxt}</h3><div class="rf-bst" style="justify-content:flex-start;margin-bottom:6px;flex-wrap:wrap">${blindStats(nb)}${elChip(RF.weakOf(bio.el), t('Faible :', 'Weak:'), 'rf-wk')}</div>${nk === 2 ? modBox(B.mod) : `<p style="font-size:12.5px;color:#c9c2b4">${t('Boss de cette Profondeur', 'This Depth’s Boss')}${CL()}${esc(foeName(B.foe))}, ${esc(nm(RF.MODS[B.mod].n))} (${esc(nm(RF.MODS[B.mod].d))})</p>`}</div>
-      </div>
+      </div></div>
       <div class="rf-btns"><button class="rf-btn" data-rf="srr" ${run.gold < s.cost ? 'disabled' : ''}>${ico('refresh-cw', 17)} ${t('Relancer', 'Reroll')} · ${s.cost}</button><button class="rf-btn rf-red" data-rf="go">${t('Continuer', 'Continue')} ${ico('arrow-right', 18)}</button></div>`;
   }
 
@@ -482,7 +528,7 @@ const RFUI = (() => {
     return `${top(esc(nm(PKS[P.k])), run.shop ? t('Paquet · Boutique', 'Pack · Shop') : t('Offert par un Tag', 'A Tag’s gift'))}
       ${runesRow()}
       <div class="rf-opts" id="rf-opts">${opts}</div>
-      <div class="rf-card2 rf-pdet" id="rf-pdet">${I.det}</div>
+      <div class="rf-card2 rf-pdet" id="rf-pdet" data-col="a">${I.det}</div>
       <div class="rf-grow"></div>
       ${P.hand ? '<div class="rf-hand rf-ph" id="rf-phand"></div>' : ''}
       <div class="rf-btns"><button class="rf-btn" data-rf="pskip">${t('Passer', 'Skip')}</button><button class="rf-btn rf-gld" id="rf-pok" data-rf="pok" ${I.ok ? '' : 'disabled'}>${I.cta}</button></div>`;
@@ -525,7 +571,7 @@ const RFUI = (() => {
     const w = run.over === 'win', fresh = unl0 ? unlockedNow().filter(d => !unl0.includes(d)) : [];
     return `${top(w ? t('Victoire', 'Victory') : t('Fin de la run', 'Run over'), where())}
       ${run.runes.length ? runesRow() : ''}
-      <div class="rf-title"><b>${w ? t('Le Puits est vaincu', 'The Well is conquered') : t('Tu es tombé', 'You fell')}</b><small>${w ? t('Les 8 Profondeurs sont à toi.', 'All 8 Depths are yours.') : t(`Profondeur ${run.ante}, ${KIND(run.kind).toLowerCase()}.`, `Depth ${run.ante}, ${KIND(run.kind).toLowerCase()}.`)}</small></div>
+      <div class="rf-title" data-col="a"><b>${w ? t('Le Puits est vaincu', 'The Well is conquered') : t('Tu es tombé', 'You fell')}</b><small>${w ? t('Les 8 Profondeurs sont à toi.', 'All 8 Depths are yours.') : t(`Profondeur ${run.ante}, ${KIND(run.kind).toLowerCase()}.`, `Depth ${run.ante}, ${KIND(run.kind).toLowerCase()}.`)}</small></div>
       <div class="rf-stats"><div><b>${fmtS(run.best)}</b><small>${t('plus gros coup', 'biggest hit')}</small></div><div><b>${run.kills}</b><small>${t('ennemis vaincus', 'enemies slain')}</small></div><div><b>${fmt(run.hurt || 0)}</b><small>${t('dégâts encaissés', 'damage taken')}</small></div></div>
       ${w ? `<div class="rf-card2"><p style="color:#fde68a">${t('Mise suivante débloquée pour ce paquet.', 'Next stake unlocked for this deck.')}</p></div>` : ''}
       ${fresh.length ? `<div class="rf-card2"><h3>${t('Débloqué', 'Unlocked')}</h3>${fresh.map(d => `<p>${ico('layers', 13)} <b>${esc(nm(RF.DECKS[d].n))}</b> · ${esc(nm(RF.DECKS[d].d))}</p>`).join('')}</div>` : ''}
@@ -619,7 +665,11 @@ const RFUI = (() => {
   const SCR = {hall: hallHtml, select: selectHtml, fight: fightHtml, win: winHtml, fail: failHtml, shop: shopHtml, pack: packHtml, end: endHtml};
   const moodOf = () => !run ? 'hall' : screen === 'shop' ? 'shop' : screen === 'end' && run.over !== 'win' ? 'dead' : RF.biome(run.ante).el;
   /* Largeur de base d'une carte : selon la largeur de l'écran, et réduite sur un écran peu haut pour que les boutons restent visibles */
-  const cwBase = () => Math.round(clamp(Math.min(Math.floor(Math.min((el.clientWidth || 390) - 20, 560) / 5.3), Math.floor(((el.clientHeight || 800) - 500) / 1.4)), 40, 86));
+  /* Téléphone tenu de côté : écran large et bas (la même condition que le bloc CSS « paysage ») */
+  const land = () => { const W = el ? el.clientWidth : 0, H = el ? el.clientHeight : 0; return W > H && H > 0 && H <= 560; };
+  const cwBase = () => { const W = el.clientWidth || 390, H = el.clientHeight || 800;
+    if (land()) return Math.round(clamp(Math.min(Math.floor((H - 150) / 3.1), Math.floor((W * .66 - 30) / 5.3)), 40, 86));   /* la table et la main se partagent la hauteur, à droite */
+    return Math.round(clamp(Math.min(Math.floor(Math.min(W - 20, 560) / 5.3), Math.floor((H - 500) / 1.4)), 40, 86)); };
   function setCw() { if (wrap) wrap.style.setProperty('--cw', cwBase() + 'px'); }
   function drawPop() { const pp = el.querySelector('.rf-pop'); if (pp) pp.remove(); if (!pop) return; const d = document.createElement('div'); d.innerHTML = popHtml(); if (d.firstElementChild) el.appendChild(d.firstElementChild); else pop = null; }
   let spawn = null, enterT = 0;
@@ -629,11 +679,18 @@ const RFUI = (() => {
     if (sc === 'fight' && !run.fight) sc = 'select'; if (sc === 'pack' && !run.pack) sc = run.shop ? 'shop' : 'select'; if (sc === 'shop' && !run.shop) sc = 'select'; if ((sc === 'win' || sc === 'fail') && !run.fight) sc = 'select';
     screen = sc; FX.mood(moodOf());
     const old = wrap.querySelector('.rf-scroll'), st = old && lastScreen === sc ? old.scrollTop : 0;
-    wrap.className = 'rf-wrap rf-s-' + sc; HC = {}; setCw(); wrap.innerHTML = SCR[sc]();
+    wrap.className = 'rf-wrap rf-s-' + sc; HC = {}; setCw(); wrap.innerHTML = SCR[sc](); split();
     const ns = wrap.querySelector('.rf-scroll'); if (ns && st) ns.scrollTop = st;
     if (lastScreen !== sc) { FX.fire('score', null); lastScreen = sc; wrap.classList.add('rf-enter'); clearTimeout(enterT); const w0 = wrap; enterT = setTimeout(() => w0.classList.remove('rf-enter'), 320); }
     if (sc === 'fight') fightSync();
     drawPop(); layout(); spawn = null;
+  }
+  /* Deux colonnes pour le téléphone tenu de côté (bloc CSS « paysage ») : A reçoit la barre du haut, les boutons du bas et les blocs marqués data-col="a" ; B reçoit le reste.
+     En portrait les colonnes s'effacent (display:contents) et chaque bloc garde sa place d'origine par « order » : rien ne change. Appelée par draw() après chaque écran. */
+  function split() {
+    const A = document.createElement('div'), B = document.createElement('div'); A.className = 'rf-colA'; B.className = 'rf-colB';
+    [...wrap.children].forEach((k, i) => { k.style.order = i + 1; (k.matches('.rf-top, .rf-btns, [data-col="a"]') ? A : B).appendChild(k); });
+    wrap.append(A, B);
   }
   function layout() { if (!el || !wrap) return; syncRunes(); syncHand(); syncPack(); sig = sigNow(); }
   let sig = '';
@@ -645,7 +702,7 @@ const RFUI = (() => {
   /* Taille des Runes : toute la largeur libre, 54 px au plus ; sous 40 px elles se chevauchent un peu plutôt que de rapetisser */
   function fitRunes() {
     const row = q('#rf-runes'), n = row ? row.children.length : 0; if (!n) return;
-    const W = row.clientWidth, H = el.clientHeight || 800, cap = H < 620 ? 40 : H < 720 ? 46 : 54; let size = Math.min(cap, Math.floor((W - (n - 1) * 4) / n)), g = 4;
+    const W = row.clientWidth, H = el.clientHeight || 800, cap = land() ? (H < 350 ? 40 : 46) : H < 620 ? 40 : H < 720 ? 46 : 54; let size = Math.min(cap, Math.floor((W - (n - 1) * 4) / n)), g = 4;
     if (size < 40) { size = Math.min(cap, 40); g = n > 1 ? Math.min(4, (W - n * size) / (n - 1)) : 0; }
     const key = size + '|' + g.toFixed(2); if (row.dataset.fit === key) return;
     row.dataset.fit = key; row.style.setProperty('--rs', size + 'px'); row.style.setProperty('--rg', g.toFixed(2) + 'px');
@@ -669,7 +726,7 @@ const RFUI = (() => {
   }
   /* Une main en éventail : place, angle et creux selon le nombre de cartes. Les cartes nouvelles arrivent de la pioche (pile) ou montent du bas. */
   function fanSync(o) {
-    const hr = FX.rect(o.anchor), n = o.list.length, Wd = Math.min(hr.w, 560), cw = Math.round(clamp(Math.min(cwBase(), Math.floor(Wd / Math.max(5.3, n * .66))), 36, 86)), ch = cw * 1.4;
+    const hr = FX.rect(o.anchor), n = o.list.length, Wd = Math.min(hr.w, land() ? 720 : 560), cw = Math.round(clamp(Math.min(cwBase(), Math.floor(Wd / Math.max(5.3, n * .66))), 36, 86)), ch = cw * 1.4;
     const step = n > 1 ? Math.min(cw + 5, (Wd - cw) / (n - 1)) : 0, x0 = hr.x + (hr.w - (step * (n - 1) + cw)) / 2 + cw / 2, mid = (n - 1) / 2, by = hr.y + hr.h - 16 - ch / 2;
     /* l'éventail : 12 px de creux et 8 degrés au plus aux deux bouts, quel que soit le nombre de cartes */
     const arc = Math.min(12, 1.2 * mid * mid), rot = Math.min(8, 1.6 * mid); let fresh = 0;
@@ -1138,7 +1195,9 @@ const RFUI = (() => {
     el.addEventListener('click', onClick); el.addEventListener('pointerdown', onDown); el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp); el.addEventListener('contextmenu', ev => ev.preventDefault());
     el.addEventListener('touchmove', ev => { if (drag && drag.shop && drag.on && ev.cancelable) ev.preventDefault(); }, {passive: false});   /* un article tenu ne fait plus défiler la boutique */
     try { document.documentElement.classList.add('dnj-on'); } catch (e) {}
-    el._onclose = () => { try { store(); } catch (e) {} clearInterval(tick); FX.unmount(); el = null; wrap = null; run = null; pop = null; busy = false; anim = null; view = null; drag = null; tallyOn = false; screen = 'hall'; lastScreen = ''; try { document.documentElement.classList.remove('dnj-on'); } catch (e) {} try { RogueMusic.stop(); } catch (e) {} try { render(); } catch (e) {} };
+    /* L'appli installée depuis le navigateur est verrouillée en portrait (manifeste) : on demande la rotation libre le temps du Puits, on la rend à la fermeture. Refusé sans bruit ailleurs (onglet, APK qui tourne déjà). */
+    try { const so = window.screen && screen.orientation; if (so && so.lock) Promise.resolve(so.lock('any')).catch(() => {}); } catch (e) {}
+    el._onclose = () => { try { store(); } catch (e) {} try { const so = window.screen && screen.orientation; if (so && so.unlock) so.unlock(); } catch (e) {} clearInterval(tick); FX.unmount(); el = null; wrap = null; run = null; pop = null; busy = false; anim = null; view = null; drag = null; tallyOn = false; screen = 'hall'; lastScreen = ''; try { document.documentElement.classList.remove('dnj-on'); } catch (e) {} try { RogueMusic.stop(); } catch (e) {} try { render(); } catch (e) {} };
     try { modals.push(el); } catch (e) {}
     /* la page peut bouger toute seule (police chargée, barre du navigateur) : les sprites suivent */
     tick = setInterval(() => { if (el && !drag && !busy && sigNow() !== sig) layout(); }, 400);

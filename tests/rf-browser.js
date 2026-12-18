@@ -6,6 +6,7 @@ const {APP_VERSION} = require('../runelift-config');
    pendant qu'on la tient, les autres lui font place) ; Résonance ; Parade ; une Frappe où la vie de l'ennemi ne baisse qu'à l'impact, puis sa riposte ;
    butin à encaisser ; boutique (Bon, Rune, Grimoire, Feu de camp) ; Paquet de Parchemins (ranger, transformer) ; Runes glissées ; reprise ;
    feuilles qui défilent (paquet, album) ; mort du héros. L'écran ne laisse jamais passer les touchers au Village (12.211.0).
+   Glisser pour acheter et lignes stables (12.224.0), mode paysage en deux colonnes (12.226.0).
    Effet d'écran rétro (12.222.0) : lignes par-dessus tout, allumées au départ, sans prendre les touchers ; interrupteur dans Réglages (accueil) et dans « Ma run ». */
 async function main() {
   const browser = await chromium.launch({headless: true});
@@ -263,6 +264,23 @@ async function main() {
     assert.equal(await page.getAttribute('#rf [data-rf="opts"]', 'aria-label'), 'Réglages');
     await page.click('#rf [data-rf="close"]');
     assert.equal(await st(() => document.documentElement.classList.contains('dnj-on')), false);
+    /* mode paysage (12.226.0) : téléphone tenu de côté, le combat tient en deux colonnes (ennemi, calcul, vie et boutons à gauche ; Runes, table et main à droite)
+       sans rien couper ni chevaucher ; redressé, les blocs reprennent leur ordre de haut en bas */
+    {
+      await page.setViewportSize({width: 844, height: 390});
+      await st(() => { RFUI.open(); const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur', 'couronne', 'savant']; RF.startFight(r); RFUI._set(r, 'fight'); });
+      await page.waitForFunction(() => document.querySelectorAll('#rf .rf-stage .rf-card:not(.rf-down)').length >= 8); await page.waitForTimeout(800);
+      const audit = () => st(() => { const W = innerWidth, H = innerHeight, bad = [], R = s => document.querySelector('#rf ' + s).getBoundingClientRect();
+        ['.rf-top', '#rf-foe', '#rf-score', '#rf-hero', '#rf-bplay', '#rf-bdisc', '.rf-bar1', '#rf-hand', '#rf-pile'].forEach(s => { const r = R(s); if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1 || r.width < 4) bad.push(s); });
+        [['.rf-top', '#rf-foe'], ['#rf-foe', '#rf-score'], ['#rf-score', '#rf-hero'], ['#rf-hero', '#rf-bplay'], ['#rf-bplay', '#rf-hand'], ['#rf-score', '#rf-hand'], ['.rf-bar1', '#rf-hand']].forEach(([a, b]) => { const x = R(a), y = R(b); if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) bad.push(a + ' sur ' + b); });
+        document.querySelectorAll('#rf .rf-stage .rf-card').forEach(c => { const r = c.getBoundingClientRect(); if (r.left < -2 || r.right > W + 2 || r.bottom > H + 2) bad.push('carte ' + c.dataset.cid); });
+        return [bad, getComputedStyle(document.querySelector('#rf .rf-colA')).display, R('.rf-colA').right <= R('.rf-colB').left + 1]; });
+      assert.deepEqual(await audit(), [[], 'flex', true], 'paysage 844 × 390');
+      await page.setViewportSize({width: 568, height: 320}); await page.waitForTimeout(800); assert.deepEqual(await audit(), [[], 'flex', true], 'paysage 568 × 320');
+      await page.setViewportSize({width: 390, height: 844}); await page.waitForTimeout(800);
+      assert.deepEqual(await st(() => [getComputedStyle(document.querySelector('#rf .rf-colA')).display, ['.rf-top', '.rf-bar1', '#rf-foe', '#rf-score', '.rf-mid', '#rf-hero', '#rf-hand', '.rf-btns'].map(s => Math.round(document.querySelector('#rf ' + s).getBoundingClientRect().top)).every((v, i, a) => !i || v > a[i - 1])]), ['contents', true], 'redressé : les blocs dans l’ordre habituel');
+      await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); });
+    }
     assert.deepEqual(errors, []); assert.deepEqual(missing, []);
     console.log('Puits des Runes OK');
   } finally { await browser.close(); }
