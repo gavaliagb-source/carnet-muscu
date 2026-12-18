@@ -6,7 +6,7 @@ const {APP_VERSION} = require('../runelift-config');
 async function main() {
   const browser = await chromium.launch({headless: true});
   try {
-    const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', locale: 'fr-CA', serviceWorkers: 'block', reducedMotion: 'reduce'});
+    const page = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', locale: 'fr-CA', serviceWorkers: 'block'});
     page.setDefaultTimeout(8000);
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     const missing = []; page.on('response', r => { if (r.status() >= 400 && /assets\//.test(r.url())) missing.push(r.url()); });
@@ -38,6 +38,9 @@ async function main() {
     await page.click('#rf [data-rf="play"]');
     await page.waitForFunction(() => RFUI._state().screen === 'pay', null, {timeout: 15000});
     if (shot) await page.screenshot({path: shot + '-pay.png'});
+    /* 12.211.0 : la classe « flash » de l'appli rendait l'écran transparent aux touchers après un gros coup (on tombait dans la Forge du Village) */
+    assert.deepEqual(await page.evaluate(() => { const r = document.getElementById('rf'), c = getComputedStyle(r); return [c.pointerEvents, c.zIndex, r.classList.contains('rf-flash')]; }), ['auto', '9500', true]);
+    assert.equal(await page.evaluate(() => { const r = document.querySelector('#rf [data-rf="toshop"]').getBoundingClientRect(); return document.elementFromPoint(r.left + 5, r.top + 5).closest('#rf') ? 1 : 0; }), 1);
     await page.click('#rf [data-rf="toshop"]');
     const sh = await page.evaluate(() => ({scr: RFUI._state().screen, runes: document.querySelectorAll('#rf [data-rf="buyr"]').length, items: document.querySelectorAll('#rf [data-rf="buyi"]').length, kept: !!localStorage.getItem('runelift-rf')}));
     assert.deepEqual(sh, {scr: 'shop', runes: 2, items: 3, kept: true});

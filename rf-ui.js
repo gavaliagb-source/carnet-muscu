@@ -97,8 +97,8 @@ const RFUI = (() => {
 .rf-hint{text-align:center;color:#b9b3a6;font-size:12.5px;min-height:18px}
 .rf-float{position:fixed;z-index:9600;pointer-events:none;font-weight:900;font-size:22px;text-shadow:0 2px 4px #000;animation:rfFl .8s ease-out forwards}.rf-float.ch{color:#93c5fd}.rf-float.mu{color:#fca5a5}.rf-float.xm{color:#fb7185;font-size:28px}.rf-float.go{color:#fde047}.rf-float.he{color:#86efac}.rf-float.bl{color:#cbd5e1}.rf-float.dmg{color:#fff;font-size:36px}
 @keyframes rfFl{0%{transform:translate(-50%,0) scale(.6);opacity:0}20%{opacity:1;transform:translate(-50%,-14px) scale(1.15)}100%{transform:translate(-50%,-56px) scale(1);opacity:0}}
-.rf.shake{animation:rfShake .45s}@keyframes rfShake{0%,100%{transform:none}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
-.rf.flash:after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:rfFlash .35s;pointer-events:none}@keyframes rfFlash{20%{opacity:.35}}
+.rf.rf-shake{animation:rfShake .45s}@keyframes rfShake{0%,100%{transform:none}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+.rf.rf-flash:after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:rfFlash .35s;pointer-events:none}@keyframes rfFlash{20%{opacity:.35}}
 .rf-card{background:rgba(20,17,26,.88);border:1px solid #352d3d;border-radius:16px;padding:12px}
 .rf-card h3{margin:0 0 8px;font-size:14px;color:#fde68a;letter-spacing:.3px;text-transform:uppercase}
 .rf-title{text-align:center;padding:10px 0}.rf-title b{display:block;font-size:30px;letter-spacing:.5px;text-shadow:0 0 20px rgba(225,29,72,.6)}.rf-title small{color:#b9b3a6}
@@ -260,12 +260,17 @@ const RFUI = (() => {
     if (a) a.firstChild.nodeValue = fmt(ch); if (b) b.firstChild.nodeValue = fmtM(mu);
   }
   async function playTurn() {
-    const c = run.fight; if (busy || !c || !c.sel.length) return; busy = true;
+    if (busy || !run || !run.fight || !run.fight.sel.length) return; const me = el;
+    try { await turn(me); } catch (e) { try { console.error(e); } catch (x) {} }
+    if (el === me && busy) { busy = false; live = null; if (run) draw(); }
+  }
+  async function turn(me) {
+    const c = run.fight; busy = true;
     const plan = RF.score(run, c, c.sel), base = RF.score(run, c, []);
     live = {ch: 0, mu: base.mu, dmg: 0}; draw();
     let n = 0, gap = 300;
     for (const e of plan.ev) {
-      if (!el) return;
+      if (el !== me) return;
       const d = e.d, tgt = e.t === 'rune' ? fire(`[data-rf="rinfo"][data-k="${e.at}"]`, 'fire') : fire(`[data-rf="die"][data-k="${e.i}"]`, 'fire');
       if (d.ch) float(tgt, '+' + fmt(d.ch), 'ch'); if (d.mu) float(tgt, '+' + fmtM(d.mu), 'mu'); if (d.xm && d.xm !== 1) float(tgt, '×' + fmtM(d.xm), 'xm');
       if (d.bl) float(tgt, '+' + d.bl, 'bl'); if (d.he) float(tgt, '+' + d.he, 'he'); if (d.go) float(tgt, '+' + d.go, 'go');
@@ -273,11 +278,11 @@ const RFUI = (() => {
       setLive(e.ch, e.mu, 0); if (d.ch) bump('#rf-ch'); if (d.mu || d.xm) bump('#rf-mu');
       n++; await wait(gap); gap = Math.max(120, gap * .88);
     }
-    if (!el) return;
+    if (el !== me) return;
     /* Total : le chiffre monte, l'écran tremble selon la taille du coup */
     const tot = el.querySelector('#rf-tot'), dmg = plan.dmg, f = c.foe, big = dmg >= f.hp * .5 || dmg >= 1000;
     if (tot) { tot.classList.add('big'); const steps = 12; for (let s = 1; s <= steps; s++) { tot.innerHTML = `= <b>${fmt(dmg * s / steps)}</b>`; await wait(30); } }
-    sfx(dmg >= f.hp ? 'crit' : big ? 'slam' : 'impact', .8, n); if (big && !reduce()) { el.classList.remove('shake', 'flash'); void el.offsetWidth; el.classList.add('shake', 'flash'); }
+    sfx(dmg >= f.hp ? 'crit' : big ? 'slam' : 'impact', .8, n); if (big && !reduce()) { el.classList.remove('rf-shake', 'rf-flash'); void el.offsetWidth; el.classList.add('rf-shake', 'rf-flash'); }
     const res = RF.play(run, c); store();
     const fe = el.querySelector('#rf-foe'); if (fe) { fe.classList.remove('hit'); void fe.offsetWidth; fe.classList.add('hit'); float(fe.querySelector('img'), '−' + fmt(dmg), 'dmg'); }
     const bar = el.querySelector('#rf-fhp'), num = el.querySelector('#rf-fhpn'); if (bar) bar.style.width = (f.hp / f.max * 100) + '%'; if (num) num.textContent = fmt(f.hp);
@@ -285,7 +290,7 @@ const RFUI = (() => {
     if (res && res.hits && res.hits.length) { const h = res.hits[0]; sfx(h.loss > 0 ? 'hurt' : 'shield'); live = null; draw();
       const hp = el && el.querySelector('.rf-hp'); if (hp) float(hp, h.loss > 0 ? '−' + h.loss : t('Bloqué', 'Blocked'), h.loss > 0 ? 'mu' : 'bl');
       if (res.riposte) { const fe2 = el.querySelector('#rf-foe img'); float(fe2, '−' + fmt(res.riposte), 'dmg'); }
-      if (h.loss > 0 && el && !reduce()) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+      if (h.loss > 0 && el && !reduce()) { el.classList.remove('rf-shake'); void el.offsetWidth; el.classList.add('rf-shake'); }
       await wait(650); }
     busy = false; live = null;
     if (c.over === 'win') { saveBest(run); if (run.over === 'win') { const b = best(); b.wins = (b.wins || 0) + 1; try { localStorage.setItem(BEST, JSON.stringify(b)); } catch (e) {} sfx('win'); music('victory'); screen = 'end'; store(); draw(); return; }
