@@ -45,6 +45,9 @@
 ## 12.159.0
 - `mdrFresh()` : avertissements et droits relus à l'ouverture de « Confidentialité et compte » (une lecture par minute au plus), en plus des 12 h.
 
+## Partage d'ami à ami (12.227.0)
+- Message de boîte de réception type `sh` (`inboxPayload` : `id` = document `shares/<id>`, `k` = r, f, t ou s, `n` = titre) ; envoi `shDeliver` / `shSendTo`, réception `fbInboxMsg` → notification `sh`, fenêtre `shInShow` ; détail dans `assistant-ia.md`.
+
 ## Exigences Google Play (12.171.0)
 - `ugcGate()` (index.html) : règles de la communauté (`UGC_RULES`) acceptées une fois (`S.settings.ugcOk`) avant `gcSend` (guild.js), `fr-cm-send`, `h-save`, `xsPublish` (exos-share.js, la publication silencieuse attend l'acceptation), `fbStart` ; refus sans fenêtre si `S.settings.dob` donne moins de 16 ans. Revoir : Réglages → Confidentialité → Règles de la communauté (`ugc-rules`).
 - Chat de guilde : `gc-who` propose « Signaler ses messages » (`usr-rep`, `data-x="chat"`, `gcLastOf(uid)` = 3 derniers messages) et « Masquer ses messages ».
