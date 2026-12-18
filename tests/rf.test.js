@@ -2,57 +2,102 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const RF = require('../rf-engine.js');
 
-/* Le Puits des Runes (12.210.0) : règles pures */
-test('une run commence avec 5 dés, 100 PV, 4 Or et le premier combat', () => {
-  const run = RF.newRun({seed: 7, cls: 'g'}); const c = RF.startFight(run);
-  assert.equal(run.dice.length, 5); assert.equal(run.hp, 100); assert.equal(run.gold, 4);
-  assert.equal(c.foe.hp, RF.TUNE.hp[1]); assert.equal(c.rolls, RF.TUNE.rolls); assert.equal(c.face.length, 5);
+/* Le Puits des Runes (12.212.0) : jeu de cartes, règles pures */
+const C = (r, s, x = {}) => ({id: 1000 + r * 10 + 'fgeo'.indexOf(s), r, s, ...x});
+const ev = (cards, o) => RF.evalHand(cards, o).type;
+/* Combat contrôlé : la main est exactement ces cartes */
+function rig(cards, o = {}) {
+  const run = RF.newRun({seed: 5, cls: o.cls || 'r'}); run.runes = o.runes || []; run.deck = cards.slice(); const f = RF.startFight(run);
+  f.hand = cards.map(c => c.id); f.pile = []; f.sel = (o.sel || cards).map(c => c.id); if (o.mod) f.mod = o.mod; return {run, f};
+}
+
+test('une run : 52 cartes, 8 en main, 4 Frappes, 3 Défausses, 3 Vies', () => {
+  const run = RF.newRun({seed: 7, cls: 'r'}), f = RF.startFight(run);
+  assert.equal(run.deck.length, 52); assert.equal(f.hand.length, 8); assert.equal(f.pile.length, 44);
+  assert.equal(f.hands, 4); assert.equal(f.discards, 4, 'Rôdeur : +1 Défausse'); assert.equal(run.lives, 3); assert.equal(f.foe.hp, 300);
+  assert.equal(new Set(run.deck.map(c => c.s + c.r)).size, 52);
 });
-test('dégâts = points × multi, les Runes × multiplient à la fin', () => {
-  const run = RF.newRun({seed: 1, cls: 's'}), c = RF.startFight(run);
-  run.dice[0] = [{k: 'atk', v: 10}]; run.dice[1] = [{k: 'mul', v: 2}]; c.face = [0, 0, 0, 0, 0];
-  let r = RF.score(run, c, [0, 1]); assert.equal(r.ch, 10); assert.equal(r.mu, 3); assert.equal(r.dmg, 30);
-  run.runes = ['fureur']; r = RF.score(run, c, [0, 1]); assert.equal(r.mu, 7); assert.equal(r.dmg, 70);
-  assert.ok(r.ev.some(e => e.t === 'rune' && e.id === 'fureur'), 'l’étape de la Rune est rendue pour l’écran');
+test('les mains de poker sont reconnues', () => {
+  assert.equal(ev([C(5, 'f'), C(9, 'g')]), 'haute');
+  assert.equal(ev([C(5, 'f'), C(5, 'g'), C(9, 'e')]), 'paire');
+  assert.equal(ev([C(5, 'f'), C(5, 'g'), C(9, 'e'), C(9, 'o')]), 'double');
+  assert.equal(ev([C(5, 'f'), C(5, 'g'), C(5, 'e')]), 'brelan');
+  assert.equal(ev([C(5, 'f'), C(6, 'g'), C(7, 'e'), C(8, 'o'), C(9, 'f')]), 'suite');
+  assert.equal(ev([C(14, 'f'), C(2, 'g'), C(3, 'e'), C(4, 'o'), C(5, 'f')]), 'suite', 'As bas');
+  assert.equal(ev([C(10, 'f'), C(11, 'g'), C(12, 'e'), C(13, 'o'), C(14, 'f')]), 'suite', 'As haut');
+  assert.equal(ev([C(2, 'f'), C(6, 'f'), C(9, 'f'), C(11, 'f'), C(13, 'f')]), 'couleur');
+  assert.equal(ev([C(5, 'f'), C(5, 'g'), C(5, 'e'), C(9, 'o'), C(9, 'f')]), 'full');
+  assert.equal(ev([C(5, 'f'), C(5, 'g'), C(5, 'e'), C(5, 'o')]), 'carre');
+  assert.equal(ev([C(5, 'f'), C(6, 'f'), C(7, 'f'), C(8, 'f'), C(9, 'f')]), 'qflush');
+  assert.equal(ev([C(5, 'f'), C(6, 'g'), C(7, 'e'), C(8, 'o')], {four: true}), 'suite', 'Quatre doigts');
+  assert.equal(ev([C(3, 'f'), C(5, 'g'), C(6, 'e'), C(8, 'o'), C(9, 'f')], {gap: true}), 'suite', 'Raccourci');
+  assert.equal(ev([C(2, 'f'), C(6, 'e'), C(9, 'f'), C(11, 'e'), C(13, 'f')], {smear: true}), 'couleur', 'Alliage');
 });
-test('la classe compte : Guerrier +2 par Épée, Moine commence à 3', () => {
-  const g = RF.newRun({seed: 1, cls: 'g'}), cg = RF.startFight(g); g.dice[0] = [{k: 'atk', v: 10}]; cg.face = [0, 0, 0, 0, 0];
-  assert.equal(RF.score(g, cg, [0]).ch, 12);
-  const m = RF.newRun({seed: 1, cls: 'm'}), cm = RF.startFight(m); m.dice[0] = [{k: 'atk', v: 10}]; cm.face = [0, 0, 0, 0, 0];
-  assert.equal(RF.score(m, cm, [0]).mu, 3);
+test('seules les cartes de la main comptent ; dégâts = points × multi', () => {
+  const a = C(5, 'f'), b = C(5, 'g'), c = C(13, 'e'), {run, f} = rig([a, b, c]);
+  const r = RF.score(run, f); assert.equal(r.type, 'paire'); assert.deepEqual(r.scoring, [a.id, b.id]);
+  assert.equal(r.ch, 10 + 5 + 5); assert.equal(r.mu, 2); assert.equal(r.dmg, 40);
 });
-test('relancer change seulement les dés non choisis, puis s’arrête', () => {
-  const run = RF.newRun({seed: 3}), c = RF.startFight(run); RF.toggle(run, c, 0); const f0 = c.face[0];
-  for (let k = 0; k < 5; k++) RF.reroll(run, c);
-  assert.equal(c.face[0], f0); assert.equal(c.rolls, 0); assert.equal(RF.reroll(run, c), false);
+test('niveaux de main : un Grimoire monte la Paire', () => {
+  const {run, f} = rig([C(14, 'f'), C(14, 'g')]); RF.useCons(run, 'g_paire', []);
+  const r = RF.score(run, f); assert.equal(r.lv, 2); assert.equal(r.ch, 25 + 22); assert.equal(r.mu, 3);
 });
-test('l’ennemi frappe quand son compte à rebours tombe à 0, le Bouclier bloque', () => {
-  const run = RF.newRun({seed: 5}), c = RF.startFight(run); c.foe.hp = c.foe.max = 1e9; c.foe.cd = 1; c.foe.atk = 20;
-  run.dice[0] = [{k: 'def', v: 8}]; c.face[0] = 0; c.sel = [0];
-  const res = RF.play(run, c); assert.equal(res.hits[0].loss, 12); assert.equal(run.hp, 88); assert.equal(c.foe.cd, c.foe.cdMax);
+test('Runes : + multi puis × multi, de gauche à droite', () => {
+  const a = C(14, 'f'), b = C(14, 'g'), {run, f} = rig([a, b], {runes: ['duo', 'fureur']});
+  assert.equal(RF.score(run, f).mu, 2 * 2 + 4, '× avant + : moins fort');
+  run.runes = ['fureur', 'duo']; assert.equal(RF.score(run, f).mu, (2 + 4) * 2, '+ avant × : plus fort');
+  run.runes = ['miroir', 'duo']; assert.equal(RF.score(run, f).mu, 2 * 2 * 2, 'le Miroir copie sa voisine');
 });
-test('une victoire paie l’Or, puis la boutique ; acheter, vendre', () => {
-  const run = RF.newRun({seed: 9}), c = RF.startFight(run); c.foe.hp = 1; run.dice[0] = [{k: 'atk', v: 9}]; c.face[0] = 0; c.sel = [0];
-  const g0 = run.gold, res = RF.play(run, c); assert.equal(c.over, 'win'); assert.ok(run.gold > g0); assert.ok(res.pay.base > 0);
-  const s = RF.next(run); assert.equal(run.kind, 1); assert.ok(s.runes.length && s.items.length);
-  run.gold = 99; assert.equal(RF.buyRune(run, 0), 'ok'); assert.equal(run.runes.length, 1);
-  const g1 = run.gold; RF.sell(run, 0); assert.equal(run.runes.length, 0); assert.ok(run.gold > g1);
-  RF.leaveShop(run); assert.ok(run.fight && !run.shop);
+test('améliorations : Verre ×2, Acier gardé ×1,5, Pierre +50, sceau rouge compte deux fois', () => {
+  const a = C(9, 'f', {en: 'verre'}), b = C(9, 'g', {sc: 'rouge'}), s = C(13, 'o', {en: 'acier'}), p = C(2, 'e', {en: 'pierre'});
+  const {run, f} = rig([a, b, s, p], {sel: [a, b, p]});
+  const r = RF.score(run, f); assert.equal(r.type, 'paire');
+  assert.equal(r.ch, 10 + 9 + 9 + 9 + 50); assert.equal(r.mu, 2 * 2 * 1.5);
 });
-test('le Boss a une règle, et la Profondeur 8 gagnée finit la run', () => {
-  const run = RF.newRun({seed: 11}); run.kind = 2; const c = RF.startFight(run); assert.equal(c.mod.length, 1); assert.ok(RF.MODS[c.mod[0]]);
-  run.ante = RF.TUNE.antes; c.foe.hp = 1; run.dice[0] = [{k: 'atk', v: 9}]; c.face[0] = 0; c.sel = [0]; RF.play(run, c); assert.equal(run.over, 'win');
-  RF.goEndless(run); assert.equal(run.ante, RF.TUNE.antes + 1); assert.equal(run.over, null);
+test('jouer : l’ennemi perd des PV, nouvelles cartes piochées ; victoire = Or', () => {
+  const run = RF.newRun({seed: 11, cls: 'r'}), f = RF.startFight(run); f.sel = f.hand.slice(0, 1);
+  const hp = f.foe.hp, res = RF.play(run, f); assert.ok(res.dmg > 0); assert.equal(f.foe.hp, hp - res.dmg); assert.equal(f.hand.length, 8); assert.equal(f.hands, 3);
+  f.foe.hp = 1; f.sel = f.hand.slice(0, 1); const g = run.gold, r2 = RF.play(run, f); assert.ok(r2.win); assert.equal(run.gold, g + 3 + 2 + 0);
 });
-test('toutes les Runes se calculent sans erreur et les textes sont en deux langues', () => {
+test('défausser : remplace les cartes, une Défausse de moins', () => {
+  const run = RF.newRun({seed: 12}), f = RF.startFight(run), out = f.hand.slice(0, 3); f.sel = out.slice();
+  assert.ok(RF.discard(run, f)); assert.equal(f.discards, 2); assert.equal(f.hand.length, 8); assert.ok(out.every(id => !f.hand.includes(id)));
+});
+test('l’ennemi survit aux 4 Frappes : une Vie perdue ; plus de Vies = fin', () => {
+  const run = RF.newRun({seed: 13, cls: 'r'}), f = RF.startFight(run); f.foe.hp = f.foe.max = 1e9;
+  for (let k = 0; k < 4; k++) { f.sel = f.hand.slice(0, 1); RF.play(run, f); }
+  assert.equal(f.over, 'fail'); assert.equal(run.lives, 2); assert.equal(run.over, null);
+  run.lives = 1; RF.next(run); RF.leaveShop(run); const f2 = run.fight; f2.foe.hp = 1e9; for (let k = 0; k < 4; k++) { f2.sel = f2.hand.slice(0, 1); RF.play(run, f2); }
+  assert.equal(run.over, 'lose');
+});
+test('règles de Boss : la Psyché, l’Œil, un élément neutralisé', () => {
+  const a = C(5, 'f'), b = C(5, 'g'), {run, f} = rig([a, b], {mod: 'psyche'}); assert.equal(RF.canPlay(run, f).ok, false);
+  f.mod = 'oeil'; f.used = ['paire']; assert.equal(RF.canPlay(run, f).why, 'oeil');
+  f.mod = 'mf'; f.used = []; const r = RF.score(run, f); assert.equal(r.ch, 10 + 5); assert.ok(r.ev.some(e => e.t === 'dead'));
+});
+test('le Boss est connu d’avance et change à chaque Profondeur', () => {
+  const run = RF.newRun({seed: 21}), b1 = run.boss; run.kind = 2; const f = RF.startFight(run); assert.equal(f.mod, b1.mod); assert.equal(f.foe.id, b1.foe);
+  RF.next(run); assert.equal(run.ante, 2); assert.equal(run.boss.ante, 2);
+});
+test('boutique : acheter, vendre, paquets, consommables', () => {
+  const run = RF.newRun({seed: 31}); run.gold = 99; RF.next(run); const s = run.shop;
+  assert.equal(s.items.length, 2); assert.equal(s.packs.length, 2);
+  s.items[0] = {t: 'rune', id: 'fureur', p: 2}; assert.equal(RF.buy(run, 0), 'ok'); assert.deepEqual(run.runes, ['fureur']);
+  s.items[1] = {t: 'cons', id: 'p_ermite', p: 3}; assert.equal(RF.buy(run, 1), 'ok'); const g = run.gold; assert.equal(RF.consUse(run, 0), 'ok'); assert.equal(run.gold, g + 20);
+  s.packs[0] = {k: 'pc', p: 4}; assert.equal(RF.openPack(run, 0), 'ok'); assert.equal(run.pack.opts.length, 3); assert.equal(RF.packPick(run, 0), 'ok'); assert.equal(run.deck.length, 53);
+  s.packs[1] = {k: 'pp', p: 4}; RF.openPack(run, 1); run.pack.opts = ['p_verre']; run.pack.sel = [run.pack.hand[0]]; assert.equal(RF.packPick(run, 0), 'ok'); assert.equal(RF.cardOf(run, run.deck.find(c => c.en === 'verre').id).en, 'verre');
+  assert.equal(RF.sell(run, 0), 1); assert.equal(run.runes.length, 0);
+});
+test('toutes les Runes se calculent sans erreur, textes en deux langues', () => {
   for (const id of Object.keys(RF.RUNES)) {
-    const run = RF.newRun({seed: 2, cls: 'gr'}), c = RF.startFight(run); run.runes = [id, 'fureur']; c.sel = [0, 1, 2];
-    const d = RF.RUNES[id].d(run); assert.equal(d.length, 2); assert.ok(d[0] && d[1]);
-    const r = RF.score(run, c); assert.ok(Number.isFinite(r.dmg), id); RF.play(run, c);
+    const run = RF.newRun({seed: 2}), f = RF.startFight(run); run.runes = [id, 'fureur']; f.sel = f.hand.slice(0, 5);
+    const d = RF.RUNES[id].d(run); assert.equal(d.length, 2); assert.ok(d[0] && d[1], id);
+    assert.ok(Number.isFinite(RF.score(run, f).dmg), id); RF.play(run, f);
   }
+  for (const id of Object.keys(RF.CONS)) { const d = RF.CONS[id].d({runes: []}); assert.ok(d[0] && d[1], id); }
 });
-test('équilibrage : le bot gagne rarement, mais passe souvent la Profondeur 3', () => {
-  let win = 0, deep = 0; const N = 80;
-  for (let s = 1; s <= N; s++) { const r = RF.botRun(s * 97); if (r.win) win++; if (r.ante >= 4) deep++; }
-  assert.ok(win / N < .25, 'trop facile : ' + win); assert.ok(deep / N > .4, 'trop dur : ' + deep);
+test('équilibrage : un bot simple passe la Profondeur 3 mais gagne rarement', () => {
+  let win = 0, deep = 0; const N = 24;
+  for (let s = 1; s <= N; s++) { const r = RF.botRun(s * 131); if (r.win) win++; if (r.ante >= 4) deep++; }
+  assert.ok(win / N < .3, 'trop facile : ' + win); assert.ok(deep / N > .5, 'trop dur : ' + deep);
 });

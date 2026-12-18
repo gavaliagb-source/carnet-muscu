@@ -1,106 +1,198 @@
-/* Le Puits des Runes (12.210.0, mode test) : le Donjon refait depuis zéro, sur le modèle de Balatro.
-   Règles pures : rien ne lit S ni le DOM. Chargé avant le script principal (aussi require en Node pour les tests et le joueur simulé).
-   Un tour : 5 dés lancés, 2 Relances (les dés choisis restent), puis les dés choisis sont joués dans l'ordre où on les a touchés.
-   Chaque face donne des points (bleu) ou du multi (rouge) ; les Runes (5 places) ajoutent, multiplient, font grandir ou rejouer.
-   Dégâts du tour = points × multi. L'ennemi frappe quand son compte à rebours tombe à 0 ; le Bouclier tient jusqu'au coup. */
-'use strict';
+/* Le Puits des Runes (12.212.0) : règles pures, sans écran. Jeu de cartes façon Balatro.
+   Paquet de 52 cartes de Runes (4 éléments × 13 valeurs). Chaque combat : on pioche 8 cartes, on joue des mains de poker
+   (paire, suite, couleur…) qui font des points × un multi ; l'ennemi meurt quand ses PV tombent à 0.
+   Les Runes (5 places) sont les jokers ; les Grimoires montent une main de niveau ; les Parchemins changent des cartes.
+   Testé en Node (tests/rf.test.js) ; équilibré avec le bot (botRun). */
 const RF = (() => {
-  const rng = seed => { let s = (seed >>> 0) || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
+  'use strict';
+  /* Hasard reproductible : chaque tirage avance run.n */
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const R = run => { const r = rng(run.seed + run.n * 7919); run.n++; return r(); };
-  const pick = (run, L) => L[Math.floor(R(run) * L.length)];
-  const r1 = x => Math.round(x * 100) / 100;
+  const pick = (run, a) => a[Math.floor(R(run) * a.length)];
+  const shuffle = (run, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R(run) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const r2 = n => Math.round(n * 100) / 100;
 
-  /* Faces : sorte k, valeur v, gravure ed (or = +3 Or jouée, cri = ×1,5 multi jouée, aci = ×1,5 multi gardée) */
-  const KINDS = {
-    atk: {n: ['Épée', 'Sword'], col: '#60a5fa'}, mul: {n: ['Multi', 'Mult'], col: '#f87171'}, def: {n: ['Bouclier', 'Shield'], col: '#94a3b8'},
-    heal: {n: ['Soin', 'Heal'], col: '#4ade80'}, gold: {n: ['Or', 'Gold'], col: '#facc15'}, blank: {n: ['Vide', 'Blank'], col: '#52525b'}, xm: {n: ['×Multi', '×Mult'], col: '#fb7185'}
+  /* ---------- Cartes ---------- */
+  const SUITS = {f: {n: ['Feu', 'Fire'], col: '#f97316'}, g: {n: ['Givre', 'Frost'], col: '#38bdf8'}, e: {n: ['Foudre', 'Storm'], col: '#facc15'}, o: {n: ['Ombre', 'Shadow'], col: '#a78bfa'}};
+  const SK = ['f', 'g', 'e', 'o'];
+  const RANKN = {11: ['V', 'J'], 12: ['D', 'Q'], 13: ['R', 'K'], 14: ['A', 'A']};
+  const rankTxt = (r, en) => RANKN[r] ? RANKN[r][en ? 1 : 0] : String(r);
+  const chipsOf = r => r === 14 ? 11 : r >= 11 ? 10 : r;
+  const isFace = c => c.en !== 'pierre' && c.r >= 11 && c.r <= 13;
+  /* Améliorations, éditions et sceaux (posés par les Parchemins, ou trouvés dans les Paquets) */
+  const ENH = {
+    bonus: {n: ['Bonus', 'Bonus'], d: ['+30 points quand elle compte.', '+30 chips when scored.']},
+    mult: {n: ['Multi', 'Mult'], d: ['+4 multi quand elle compte.', '+4 mult when scored.']},
+    verre: {n: ['Verre', 'Glass'], d: ['×2 multi quand elle compte. 1 chance sur 4 de se briser.', '×2 mult when scored. 1 in 4 chance to shatter.']},
+    acier: {n: ['Acier', 'Steel'], d: ['×1,5 multi si elle reste dans ta main.', '×1.5 mult while held in hand.']},
+    or: {n: ['Or', 'Gold'], d: ['+3 Or si elle est dans ta main à la fin du combat.', '+3 Gold if held in hand at the end of the fight.']},
+    pierre: {n: ['Pierre', 'Stone'], d: ['+50 points. Pas de valeur ni d’élément, compte toujours.', '+50 chips. No rank or element, always scores.']},
+    chance: {n: ['Chance', 'Lucky'], d: ['1 chance sur 5 : +20 multi. 1 sur 15 : +20 Or.', '1 in 5: +20 mult. 1 in 15: +20 Gold.']}
   };
-  const ED = {or: {n: ['Dorée', 'Gilded'], d: ['+3 Or quand elle est jouée', '+3 Gold when played']}, cri: {n: ['Cristal', 'Crystal'], d: ['×1,5 multi quand elle est jouée', '×1.5 mult when played']}, aci: {n: ['Acier', 'Steel'], d: ['×1,5 multi si le dé est gardé sans être joué', '×1.5 mult if the die is kept but not played']}};
-  const F = (k, v, ed) => ed ? {k, v, ed} : {k, v};
-  const DIE0 = {
-    lame: () => [F('atk', 6), F('atk', 5), F('atk', 5), F('atk', 4), F('mul', 2), F('blank', 0)],
-    multi: () => [F('mul', 3), F('mul', 2), F('mul', 2), F('atk', 3), F('gold', 1), F('blank', 0)],
-    garde: () => [F('def', 8), F('def', 6), F('atk', 4), F('heal', 6), F('mul', 1), F('blank', 0)],
-    heros: () => [F('atk', 6), F('atk', 5), F('mul', 2), F('def', 6), F('heal', 5), F('blank', 0)]
+  const EDI = {
+    brill: {n: ['Brillante', 'Foil'], d: ['+50 points.', '+50 chips.']},
+    holo: {n: ['Holo', 'Holo'], d: ['+10 multi.', '+10 mult.']},
+    poly: {n: ['Polychrome', 'Polychrome'], d: ['×1,5 multi.', '×1.5 mult.']}
   };
-  /* Classe : un pouvoir toujours actif (la classe du héros dans l'appli) */
-  const CLASSES = {
-    g: {n: ['Guerrier', 'Warrior'], d: ['Tes Épées font +2 points.', 'Your Swords score +2.']},
-    r: {n: ['Rôdeur', 'Ranger'], d: ['+1 Relance à chaque tour.', '+1 Reroll every turn.']},
-    m: {n: ['Moine', 'Monk'], d: ['Ton multi commence à 3 au lieu de 1.', 'Your mult starts at 3 instead of 1.']},
-    s: {n: ['Soigneur', 'Healer'], d: ['Tu regagnes 4 PV à chaque tour joué.', 'You regain 4 HP every turn played.']},
-    gm: {n: ['Templier', 'Templar'], d: ['Tes Boucliers bloquent +4.', 'Your Shields block +4.']},
-    gs: {n: ['Paladin', 'Paladin'], d: ['+12 PV après chaque combat gagné.', '+12 HP after each fight won.']},
-    gr: {n: ['Lame du Col', 'Blade of the Pass'], d: ['+1 multi par Épée jouée.', '+1 mult per Sword played.']},
-    mr: {n: ['Ombre', 'Shadow'], d: ['+2 Or après chaque combat gagné.', '+2 Gold after each fight won.']},
-    rs: {n: ['Druide', 'Druid'], d: ['Tes Vides donnent +3 multi.', 'Your Blanks give +3 mult.']},
-    ms: {n: ['Sage', 'Sage'], d: ['Une 6e place de Rune.', 'A 6th Rune slot.']}
+  const SEAL = {
+    rouge: {n: ['Sceau rouge', 'Red seal'], d: ['La carte compte deux fois.', 'The card scores twice.']},
+    or: {n: ['Sceau d’or', 'Gold seal'], d: ['+3 Or quand elle compte.', '+3 Gold when scored.']}
   };
+  function deck0(run) { const d = []; SK.forEach(s => { for (let r = 2; r <= 14; r++) d.push({id: ++run.uid, r, s}); }); return d; }
+  const cardOf = (run, id) => run.deck.find(c => c.id === id);
 
-  /* Runes (jokers). r = rareté (c commune, u peu commune, r rare, l légendaire), p = prix.
-     face(x, f) : après chaque face jouée ; end(x) : à la fin du calcul ; held(x, f) : par dé gardé. Renvoient {ch, mu, xm, bl, he, go} (ce qui s'ajoute).
-     kill / hit / turn / win : moments de la run, pour les Runes qui grandissent (compteur run.rv[id]). */
+  /* ---------- Mains de poker ---------- */
+  const HANDS = {
+    haute: {n: ['Carte haute', 'High card'], ch: 5, mu: 1, up: [10, 1]},
+    paire: {n: ['Paire', 'Pair'], ch: 10, mu: 2, up: [15, 1]},
+    double: {n: ['Double paire', 'Two pair'], ch: 20, mu: 2, up: [20, 1]},
+    brelan: {n: ['Brelan', 'Three of a kind'], ch: 30, mu: 3, up: [20, 2]},
+    suite: {n: ['Suite', 'Straight'], ch: 30, mu: 4, up: [30, 3]},
+    couleur: {n: ['Couleur', 'Flush'], ch: 35, mu: 4, up: [15, 2]},
+    full: {n: ['Full', 'Full house'], ch: 40, mu: 4, up: [25, 2]},
+    carre: {n: ['Carré', 'Four of a kind'], ch: 60, mu: 7, up: [30, 3]},
+    qflush: {n: ['Quinte flush', 'Straight flush'], ch: 100, mu: 8, up: [40, 4]},
+    cinq: {n: ['Cinq pareilles', 'Five of a kind'], ch: 120, mu: 12, up: [35, 3]}
+  };
+  const HK = ['haute', 'paire', 'double', 'brelan', 'suite', 'couleur', 'full', 'carre', 'qflush', 'cinq'];
+  const handVal = (run, k) => { const H = HANDS[k], lv = (run.hl[k] || {}).lv || 1; return {ch: H.ch + H.up[0] * (lv - 1), mu: H.mu + H.up[1] * (lv - 1), lv}; };
+
+  /* Trouve la meilleure main dans les cartes jouées. four = Couleur et Suite à 4 cartes ; gap = Suite avec un trou. */
+  function evalHand(cards, {four = false, gap = false, smear = false} = {}) {
+    const real = cards.filter(c => c.en !== 'pierre'), stones = cards.filter(c => c.en === 'pierre');
+    const need = four ? 4 : 5, by = {};
+    real.forEach(c => { (by[c.r] = by[c.r] || []).push(c); });
+    const groups = Object.values(by).sort((a, b) => b.length - a.length || b[0].r - a[0].r);
+    const suitKey = c => smear ? (c.s === 'f' || c.s === 'e' ? 'w' : 'c') : c.s;
+    const bs = {}; real.forEach(c => { (bs[suitKey(c)] = bs[suitKey(c)] || []).push(c); });
+    const flushSet = Object.values(bs).find(a => a.length >= need) || null;
+    /* Suite : valeurs distinctes consécutives (As haut ou bas), un trou d'une valeur permis avec gap */
+    let straightSet = null; {
+      const rs = [...new Set(real.map(c => c.r))]; if (rs.includes(14)) rs.push(1); rs.sort((a, b) => a - b);
+      let best = [];
+      for (let i = 0; i < rs.length; i++) { const run = [rs[i]]; for (let j = i + 1; j < rs.length; j++) { const d = rs[j] - run[run.length - 1]; if (d === 1 || (gap && d === 2)) run.push(rs[j]); else if (d > 2 || !gap) break; } if (run.length > best.length) best = run; }
+      if (best.length >= need) { const want = best.map(r => r === 1 ? 14 : r); straightSet = want.map(r => real.find(c => c.r === r)); }
+    }
+    const n0 = groups[0] ? groups[0].length : 0, n1 = groups[1] ? groups[1].length : 0;
+    const has = {haute: real.length > 0, paire: n0 >= 2, double: n0 >= 2 && n1 >= 2, brelan: n0 >= 3, carre: n0 >= 4, cinq: n0 >= 5, suite: !!straightSet, couleur: !!flushSet, full: n0 >= 3 && n1 >= 2};
+    has.qflush = has.suite && has.couleur && straightSet.every(c => flushSet.includes(c));
+    let type = 'haute', sc = [];
+    if (has.cinq) { type = 'cinq'; sc = groups[0]; }
+    else if (has.qflush) { type = 'qflush'; sc = [...new Set([...straightSet, ...flushSet])]; }
+    else if (has.carre) { type = 'carre'; sc = groups[0]; }
+    else if (has.full) { type = 'full'; sc = [...groups[0], ...groups[1]]; }
+    else if (has.couleur) { type = 'couleur'; sc = flushSet; }
+    else if (has.suite) { type = 'suite'; sc = straightSet; }
+    else if (has.brelan) { type = 'brelan'; sc = groups[0]; }
+    else if (has.double) { type = 'double'; sc = [...groups[0], ...groups[1]]; }
+    else if (has.paire) { type = 'paire'; sc = groups[0]; }
+    else if (real.length) { sc = [real.slice().sort((a, b) => b.r - a.r)[0]]; }
+    if (!real.length && stones.length) type = 'haute';
+    sc = [...sc, ...stones];
+    /* garder l'ordre joué */
+    sc = cards.filter(c => sc.includes(c));
+    return {type, scoring: sc, has};
+  }
+
+  /* ---------- Runes (les jokers) ---------- */
+  const SUITRUNE = (s, n) => ({r: 'c', p: 5, n, d: () => [`+3 multi pour chaque carte de ${SUITS[s].n[0]} qui compte.`, `+3 mult for each ${SUITS[s].n[1]} card scored.`], card: (x, c) => x.suit(c, s) ? {mu: 3} : null});
+  const HASRUNE = (k, mu, ch, xm) => x => x.has[k] ? (xm ? {xm} : ch ? {ch} : {mu}) : null;
   const RUNES = {
-    fureur: {r: 'c', p: 4, n: ['Fureur', 'Fury'], d: () => ['+4 multi.', '+4 mult.'], end: () => ({mu: 4})},
-    lames: {r: 'c', p: 5, n: ['Lames sœurs', 'Sister blades'], d: () => ['+2 multi pour chaque Épée jouée.', '+2 mult for each Sword played.'], face: (x, f) => f.k === 'atk' ? {mu: 2} : null},
-    braise: {r: 'c', p: 4, n: ['Bouclier de braise', 'Ember shield'], d: () => ['Chaque Bouclier joué donne aussi +8 points.', 'Each Shield played also gives +8 chips.'], face: (x, f) => f.k === 'def' ? {ch: 8} : null},
-    vide: {r: 'c', p: 5, n: ['Vide fertile', 'Fertile void'], d: () => ['+5 multi pour chaque Vide joué.', '+5 mult for each Blank played.'], face: (x, f) => f.k === 'blank' ? {mu: 5} : null},
-    petite: {r: 'c', p: 5, n: ['Petite main', 'Small hand'], d: () => ['+10 multi si tu joues 3 dés ou moins.', '+10 mult if you play 3 dice or fewer.'], end: x => x.played.length <= 3 ? {mu: 10} : null},
-    avare: {r: 'c', p: 5, n: ['Avare', 'Miser'], d: () => ['+1 multi pour chaque 4 Or que tu as.', '+1 mult for every 4 Gold you have.'], end: x => { const n = Math.floor(x.run.gold / 4); return n ? {mu: n} : null; }},
-    paire: {r: 'c', p: 5, n: ['Paire', 'Pair'], d: () => ['+8 multi si deux dés joués montrent la même face.', '+8 mult if two played dice show the same face.'], end: x => { const s = x.played.map(f => f.k + f.v); return s.some((a, i) => s.indexOf(a) !== i) ? {mu: 8} : null; }},
-    rage: {r: 'c', p: 4, n: ['Rage', 'Rage'], d: () => ['+1 multi pour chaque 8 PV perdus.', '+1 mult for every 8 HP lost.'], end: x => { const n = Math.floor((x.run.hpMax - x.run.hp) / 8); return n ? {mu: n} : null; }},
-    ornoir: {r: 'c', p: 4, n: ['Or noir', 'Black gold'], d: () => ['Les faces Or donnent aussi +4 multi.', 'Gold faces also give +4 mult.'], face: (x, f) => f.k === 'gold' ? {mu: 4} : null},
-    premier: {r: 'c', p: 4, n: ['Premier sang', 'First blood'], d: () => ['Le premier dé joué donne +20 points.', 'The first die played gives +20 chips.'], face: (x, f, i) => i === 0 && !x.re ? {ch: 20} : null},
-    echo: {r: 'u', p: 6, n: ['Écho', 'Echo'], d: () => ['Le premier dé joué compte deux fois.', 'The first die played counts twice.'], re: (x, f, i) => i === 0 ? 1 : 0},
-    jumelles: {r: 'u', p: 7, n: ['Jumelles', 'Twins'], d: () => ['Les faces Multi comptent deux fois.', 'Mult faces count twice.'], re: (x, f) => f.k === 'mul' ? 1 : 0},
-    crane: {r: 'u', p: 6, n: ['Collier de crânes', 'Skull necklace'], d: x => [`+1 multi par ennemi vaincu (${x ? x.rv.crane || 0 : 0}).`, `+1 mult per enemy slain (${x ? x.rv.crane || 0 : 0}).`], end: x => x.run.rv.crane ? {mu: x.run.rv.crane} : null, kill: run => { run.rv.crane = (run.rv.crane || 0) + 1; }},
-    sablier: {r: 'u', p: 6, n: ['Sablier', 'Hourglass'], d: x => [`Gagne +2 multi pour toujours à chaque tour sans Relance (${x ? x.rv.sablier || 0 : 0}).`, `Gains +2 mult for good each turn with no reroll (${x ? x.rv.sablier || 0 : 0}).`], end: x => x.run.rv.sablier ? {mu: x.run.rv.sablier} : null, turn: (run, c) => { if (!c.rerolled) run.rv.sablier = (run.rv.sablier || 0) + 2; }},
-    ver: {r: 'u', p: 6, n: ['Ver de sang', 'Blood worm'], d: x => [`Gagne +3 points pour toujours à chaque Épée jouée (${x ? x.rv.ver || 0 : 0}).`, `Gains +3 chips for good with each Sword played (${x ? x.rv.ver || 0 : 0}).`], end: x => { const v = x.run.rv.ver || 0; x.run.rv.ver = v + 3 * x.played.filter(f => f.k === 'atk').length; return v ? {ch: v} : null; }},
-    brelan: {r: 'u', p: 7, n: ['Brelan', 'Three of a kind'], d: () => ['×2 multi si 3 dés joués ou plus sont de la même sorte.', '×2 mult if 3 or more played dice are the same kind.'], end: x => { const c = {}; x.played.forEach(f => c[f.k] = (c[f.k] || 0) + 1); return Math.max(0, ...Object.values(c)) >= 3 ? {xm: 2} : null; }},
-    ecaille: {r: 'u', p: 5, n: ['Écailles', 'Scales'], d: () => ['Tes Boucliers bloquent le double.', 'Your Shields block double.'], face: (x, f) => f.k === 'def' ? {bl: x.val(f)} : null},
-    vampire: {r: 'u', p: 7, n: ['Vampire', 'Vampire'], d: () => ['Soigne 10 % des dégâts infligés (15 PV au plus).', 'Heals 10% of damage dealt (15 HP at most).'], after: (x, dmg) => ({he: Math.min(15, Math.floor(dmg * .1))})},
-    bourse: {r: 'u', p: 6, n: ['Bourse', 'Purse'], d: () => ['+3 Or après chaque combat gagné.', '+3 Gold after each fight won.'], win: run => { run.gold += 3; }},
-    contre: {r: 'u', p: 6, n: ['Contre', 'Riposte'], d: () => ['Quand l’ennemi frappe, il prend ton Bouclier × 4 en dégâts.', 'When the enemy strikes, it takes your Shield × 4 as damage.']},
-    couronne: {r: 'r', p: 8, n: ['Couronne', 'Crown'], d: () => ['×2 multi si tu joues les 5 dés.', '×2 mult if you play all 5 dice.'], end: x => x.played.length >= 5 ? {xm: 2} : null},
-    pur: {r: 'r', p: 8, n: ['Lame pure', 'Pure blade'], d: () => ['×2,5 multi si tous les dés joués sont des Épées.', '×2.5 mult if every played die is a Sword.'], end: x => x.played.length && x.played.every(f => f.k === 'atk') ? {xm: 2.5} : null},
-    rituel: {r: 'r', p: 8, n: ['Rituel', 'Ritual'], d: () => ['×1,5 multi pour chaque Vide joué.', '×1.5 mult for each Blank played.'], face: (x, f) => f.k === 'blank' ? {xm: 1.5} : null},
-    phenix: {r: 'r', p: 9, n: ['Phénix', 'Phoenix'], d: x => [`Gagne ×0,2 multi pour toujours chaque fois que tu prends un coup (×${r1(1 + (x ? x.rv.phenix || 0 : 0))}).`, `Gains ×0.2 mult for good each time you take a hit (×${r1(1 + (x ? x.rv.phenix || 0 : 0))}).`], end: x => x.run.rv.phenix ? {xm: 1 + x.run.rv.phenix} : null, hit: run => { run.rv.phenix = r1((run.rv.phenix || 0) + .2); }},
-    berserk: {r: 'r', p: 8, n: ['Berserk', 'Berserk'], d: () => ['×3 multi si ta vie est sous 35 %.', '×3 mult if your health is below 35%.'], end: x => x.run.hp < x.run.hpMax * .35 ? {xm: 3} : null},
-    chaine: {r: 'r', p: 9, n: ['Chaîne', 'Chain'], d: () => ['×1,25 multi pour chaque dé joué de la même sorte que le dé d’avant.', '×1.25 mult for each played die of the same kind as the one before.'], face: (x, f, i) => i > 0 && !x.re && x.played[i - 1] && x.played[i - 1].k === f.k ? {xm: 1.25} : null},
-    avidite: {r: 'r', p: 9, n: ['Avidité', 'Greed'], d: () => ['×1 multi, +0,1 pour chaque 2 Or que tu as.', '×1 mult, +0.1 for every 2 Gold you have.'], end: x => x.run.gold >= 2 ? {xm: r1(1 + Math.floor(x.run.gold / 2) * .1)} : null},
-    hydre: {r: 'l', p: 14, n: ['Hydre', 'Hydra'], d: x => [`Gagne ×0,25 multi pour toujours à chaque ennemi vaincu (×${r1(1 + (x ? x.rv.hydre || 0 : 0))}).`, `Gains ×0.25 mult for good with each enemy slain (×${r1(1 + (x ? x.rv.hydre || 0 : 0))}).`], end: x => x.run.rv.hydre ? {xm: 1 + x.run.rv.hydre} : null, kill: run => { run.rv.hydre = r1((run.rv.hydre || 0) + .25); }},
-    miroir: {r: 'l', p: 14, n: ['Miroir', 'Mirror'], d: () => ['Copie la Rune juste à sa droite.', 'Copies the Rune just to its right.']},
-    neant: {r: 'l', p: 13, n: ['Le Néant', 'The Void'], d: () => ['Chaque Vide joué : ×2 multi.', 'Each Blank played: ×2 mult.'], face: (x, f) => f.k === 'blank' ? {xm: 2} : null},
-    eternel: {r: 'l', p: 13, n: ['Sablier éternel', 'Eternal hourglass'], d: () => ['+2 Relances à chaque tour.', '+2 Rerolls every turn.']},
-    roi: {r: 'l', p: 14, n: ['Roi sans couronne', 'Uncrowned king'], d: () => ['Chaque dé gardé sans être joué : ×1,4 multi.', 'Each die kept but not played: ×1.4 mult.'], held: () => ({xm: 1.4})}
+    /* Communes */
+    fureur: {r: 'c', p: 2, n: ['Fureur', 'Fury'], d: () => ['+4 multi.', '+4 mult.'], end: () => ({mu: 4})},
+    braise: SUITRUNE('f', ['Braise', 'Ember']),
+    glace: SUITRUNE('g', ['Glace', 'Ice']),
+    orage: SUITRUNE('e', ['Orage', 'Thunder']),
+    nuit: SUITRUNE('o', ['Nuit', 'Night']),
+    jumeaux: {r: 'c', p: 3, n: ['Jumeaux', 'Twins'], d: () => ['+8 multi si la main contient une Paire.', '+8 mult if the hand contains a Pair.'], end: HASRUNE('paire', 8)},
+    trio: {r: 'c', p: 4, n: ['Trio', 'Trio'], d: () => ['+12 multi si la main contient un Brelan.', '+12 mult if the hand contains Three of a kind.'], end: HASRUNE('brelan', 12)},
+    serpent: {r: 'c', p: 4, n: ['Serpent', 'Serpent'], d: () => ['+12 multi si la main contient une Suite.', '+12 mult if the hand contains a Straight.'], end: HASRUNE('suite', 12)},
+    maree: {r: 'c', p: 4, n: ['Marée', 'Tide'], d: () => ['+10 multi si la main contient une Couleur.', '+10 mult if the hand contains a Flush.'], end: HASRUNE('couleur', 10)},
+    duelliste: {r: 'c', p: 3, n: ['Duelliste', 'Duelist'], d: () => ['+50 points si la main contient une Paire.', '+50 chips if the hand contains a Pair.'], end: HASRUNE('paire', 0, 50)},
+    sournois: {r: 'c', p: 4, n: ['Sournois', 'Sneak'], d: () => ['+100 points si la main contient un Brelan.', '+100 chips if the hand contains Three of a kind.'], end: HASRUNE('brelan', 0, 100)},
+    petite: {r: 'c', p: 5, n: ['Petite main', 'Small hand'], d: () => ['+20 multi si tu joues 3 cartes ou moins.', '+20 mult if you play 3 cards or fewer.'], end: x => x.played.length <= 3 ? {mu: 20} : null},
+    banniere: {r: 'c', p: 5, n: ['Bannière', 'Banner'], d: () => ['+30 points par Défausse qui te reste.', '+30 chips per Discard left.'], end: x => x.f.discards ? {ch: 30 * x.f.discards} : null},
+    cime: {r: 'c', p: 5, n: ['Cime', 'Summit'], d: () => ['+15 multi quand il ne te reste aucune Défausse.', '+15 mult when you have no Discards left.'], end: x => x.f.discards === 0 ? {mu: 15} : null},
+    pair: {r: 'c', p: 4, n: ['Le Pair', 'Even'], d: () => ['+4 multi pour chaque 10, 8, 6, 4 ou 2 qui compte.', '+4 mult for each 10, 8, 6, 4 or 2 scored.'], card: (x, c) => c.en !== 'pierre' && c.r <= 10 && c.r % 2 === 0 ? {mu: 4} : null},
+    impair: {r: 'c', p: 4, n: ['L’Impair', 'Odd'], d: () => ['+31 points pour chaque As, 9, 7, 5 ou 3 qui compte.', '+31 chips for each Ace, 9, 7, 5 or 3 scored.'], card: (x, c) => c.en !== 'pierre' && (c.r === 14 || (c.r <= 9 && c.r % 2 === 1)) ? {ch: 31} : null},
+    savant: {r: 'c', p: 4, n: ['Savant', 'Scholar'], d: () => ['Chaque As qui compte : +20 points et +4 multi.', 'Each Ace scored: +20 chips and +4 mult.'], card: (x, c) => c.en !== 'pierre' && c.r === 14 ? {ch: 20, mu: 4} : null},
+    masque: {r: 'c', p: 4, n: ['Masque', 'Mask'], d: () => ['+30 points pour chaque figure (V, D, R) qui compte.', '+30 chips for each face card (J, Q, K) scored.'], card: (x, c) => isFace(c) ? {ch: 30} : null},
+    sourire: {r: 'c', p: 4, n: ['Sourire', 'Smile'], d: () => ['+5 multi pour chaque figure (V, D, R) qui compte.', '+5 mult for each face card (J, Q, K) scored.'], card: (x, c) => isFace(c) ? {mu: 5} : null},
+    avare: {r: 'c', p: 5, n: ['Avare', 'Miser'], d: () => ['+2 points pour chaque Or que tu as.', '+2 chips for each Gold you have.'], end: x => x.run.gold > 0 ? {ch: 2 * x.run.gold} : null},
+    bourse: {r: 'c', p: 6, n: ['Bourse', 'Purse'], d: () => ['+4 Or à la fin de chaque combat gagné.', '+4 Gold at the end of each fight won.'], win: run => { run.gold += 4; return 4; }},
+    abstrait: {r: 'c', p: 4, n: ['Abstrait', 'Abstract'], d: run => [`+3 multi par Rune que tu as (${3 * run.runes.length}).`, `+3 mult per Rune you own (${3 * run.runes.length}).`], end: x => ({mu: 3 * x.run.runes.length})},
+    /* Peu communes */
+    bougie: {r: 'u', p: 6, n: ['Bougie verte', 'Green candle'], d: run => [`+1 multi par main jouée, −1 par Défausse (${cnt(run, 'bougie')}).`, `+1 mult per hand played, −1 per Discard (${cnt(run, 'bougie')}).`], play: run => add(run, 'bougie', 1), disc: run => add(run, 'bougie', -1, 0), end: x => cnt(x.run, 'bougie') ? {mu: cnt(x.run, 'bougie')} : null},
+    glacon: {r: 'u', p: 5, n: ['Glaçon', 'Ice cube'], d: run => [`+${100 - 5 * cnt(run, 'glacon')} points, fond de 5 à chaque main jouée.`, `+${100 - 5 * cnt(run, 'glacon')} chips, melts by 5 each hand played.`], play: run => add(run, 'glacon', 1), end: x => ({ch: Math.max(0, 100 - 5 * cnt(x.run, 'glacon'))})},
+    echo: {r: 'u', p: 6, n: ['Écho', 'Echo'], d: () => ['La première carte qui compte compte 2 fois de plus.', 'The first scored card scores 2 more times.'], re: (x, c, i) => i === 0 ? 2 : 0},
+    lance: {r: 'u', p: 6, n: ['Lance', 'Spear'], d: () => ['Les 2, 3, 4 et 5 qui comptent comptent deux fois.', 'Scored 2s, 3s, 4s and 5s score twice.'], re: (x, c) => c.en !== 'pierre' && c.r <= 5 ? 1 : 0},
+    couronne: {r: 'u', p: 6, n: ['Couronne', 'Crown'], d: () => ['Les figures qui comptent comptent deux fois.', 'Scored face cards score twice.'], re: (x, c) => isFace(c) ? 1 : 0},
+    quatre: {r: 'u', p: 7, n: ['Quatre doigts', 'Four fingers'], d: () => ['Couleur et Suite se font avec 4 cartes.', 'Flushes and Straights need only 4 cards.'], flag: 'four'},
+    raccourci: {r: 'u', p: 7, n: ['Raccourci', 'Shortcut'], d: () => ['Tes Suites peuvent sauter une valeur (ex. 3 5 6 8 9).', 'Straights can skip one rank (e.g. 3 5 6 8 9).'], flag: 'gap'},
+    alliage: {r: 'u', p: 7, n: ['Alliage', 'Alloy'], d: () => ['Feu et Foudre comptent comme le même élément, Givre et Ombre aussi.', 'Fire and Storm count as the same element, so do Frost and Shadow.'], flag: 'smear'},
+    baron: {r: 'u', p: 8, n: ['Baron', 'Baron'], d: () => ['Chaque Roi qui reste dans ta main : ×1,5 multi.', 'Each King held in hand: ×1.5 mult.'], held: (x, c) => c.en !== 'pierre' && c.r === 13 ? {xm: 1.5} : null},
+    constellation: {r: 'u', p: 6, n: ['Constellation', 'Constellation'], d: run => [`×0,1 multi par Grimoire utilisé (×${r2(1 + .1 * cnt(run, 'constellation'))}).`, `×0.1 mult per Grimoire used (×${r2(1 + .1 * cnt(run, 'constellation'))}).`], end: x => cnt(x.run, 'constellation') ? {xm: r2(1 + .1 * cnt(x.run, 'constellation'))} : null},
+    forgeron: {r: 'u', p: 7, n: ['Forgeron', 'Smith'], d: run => [`+4 points chaque fois qu’une carte compte, pour toujours (+${4 * cnt(run, 'forgeron')}).`, `+4 chips every time a card is scored, forever (+${4 * cnt(run, 'forgeron')}).`], card: (x, c) => { if (x.commit) add(x.run, 'forgeron', 1); return null; }, end: x => cnt(x.run, 'forgeron') ? {ch: 4 * cnt(x.run, 'forgeron')} : null},
+    tresor: {r: 'u', p: 6, n: ['Trésor', 'Treasure'], d: () => ['Les cartes qui comptent donnent 1 Or si elles sont de Foudre.', 'Scored Storm cards give 1 Gold.'], card: (x, c) => x.suit(c, 'e') ? {go: 1} : null},
+    mystere: {r: 'u', p: 6, n: ['Mystère', 'Mystery'], d: () => ['+0 à +23 multi au hasard.', '+0 to +23 mult at random.'], end: x => x.commit ? {mu: Math.floor(R(x.run) * 24)} : null},
+    acrobate: {r: 'u', p: 6, n: ['Acrobate', 'Acrobat'], d: () => ['×3 multi sur ta dernière Frappe du combat.', '×3 mult on your last Strike of the fight.'], end: x => x.f.hands === 1 ? {xm: 3} : null},
+    miroir: {r: 'r', p: 10, n: ['Miroir', 'Mirror'], d: () => ['Copie l’effet de la Rune à sa droite.', 'Copies the Rune to its right.']},
+    /* Rares : × multi */
+    duo: {r: 'r', p: 8, n: ['Le Duo', 'The Duo'], d: () => ['×2 multi si la main contient une Paire.', '×2 mult if the hand contains a Pair.'], end: HASRUNE('paire', 0, 0, 2)},
+    tribu: {r: 'r', p: 8, n: ['La Tribu', 'The Tribe'], d: () => ['×2 multi si la main contient une Couleur.', '×2 mult if the hand contains a Flush.'], end: HASRUNE('couleur', 0, 0, 2)},
+    ordre: {r: 'r', p: 8, n: ['L’Ordre', 'The Order'], d: () => ['×3 multi si la main contient une Suite.', '×3 mult if the hand contains a Straight.'], end: HASRUNE('suite', 0, 0, 3)},
+    famille: {r: 'r', p: 8, n: ['La Famille', 'The Family'], d: () => ['×4 multi si la main contient un Carré.', '×4 mult if the hand contains Four of a kind.'], end: HASRUNE('carre', 0, 0, 4)},
+    trinite: {r: 'r', p: 8, n: ['La Trinité', 'The Trinity'], d: () => ['×3 multi si la main contient un Brelan.', '×3 mult if the hand contains Three of a kind.'], end: HASRUNE('brelan', 0, 0, 3)},
+    hydre: {r: 'r', p: 9, n: ['Hydre', 'Hydra'], d: run => [`×0,25 multi de plus pour chaque carte ajoutée au paquet (×${r2(1 + .25 * cnt(run, 'hydre'))}).`, `Gains ×0.25 mult for each card added to your deck (×${r2(1 + .25 * cnt(run, 'hydre'))}).`], end: x => cnt(x.run, 'hydre') ? {xm: r2(1 + .25 * cnt(x.run, 'hydre'))} : null},
+    phenix: {r: 'r', p: 9, n: ['Phénix', 'Phoenix'], d: run => [`×0,1 multi de plus à chaque carte de Verre brisée ou détruite (×${r2(1 + .1 * cnt(run, 'phenix'))}).`, `Gains ×0.1 mult each time a card is shattered or destroyed (×${r2(1 + .1 * cnt(run, 'phenix'))}).`], end: x => cnt(x.run, 'phenix') ? {xm: r2(1 + .1 * cnt(x.run, 'phenix'))} : null},
+    rois: {r: 'r', p: 9, n: ['Le Trône', 'The Throne'], d: () => ['Chaque Roi ou Dame qui compte : ×2 multi.', 'Each King or Queen scored: ×2 mult.'], card: (x, c) => c.en !== 'pierre' && (c.r === 12 || c.r === 13) ? {xm: 2} : null},
+    sang: {r: 'r', p: 9, n: ['Soif de sang', 'Bloodthirst'], d: run => [`×0,5 multi de plus à chaque Boss vaincu (×${r2(1 + .5 * cnt(run, 'sang'))}).`, `Gains ×0.5 mult for each Boss slain (×${r2(1 + .5 * cnt(run, 'sang'))}).`], boss: run => add(run, 'sang', 1), end: x => cnt(x.run, 'sang') ? {xm: r2(1 + .5 * cnt(x.run, 'sang'))} : null},
+    /* Légendaires */
+    eclipse: {r: 'l', p: 15, n: ['Éclipse', 'Eclipse'], d: () => ['Chaque carte qui compte : ×1,5 multi.', 'Each scored card: ×1.5 mult.'], card: () => ({xm: 1.5})},
+    ouroboros: {r: 'l', p: 15, n: ['Ouroboros', 'Ouroboros'], d: () => ['Toutes les cartes qui comptent comptent deux fois.', 'All scored cards score twice.'], re: () => 1}
   };
-  const RAR = {c: {n: ['Commune', 'Common'], w: 60, col: '#a1a1aa'}, u: {n: ['Peu commune', 'Uncommon'], w: 28, col: '#4ade80'}, r: {n: ['Rare', 'Rare'], w: 10, col: '#60a5fa'}, l: {n: ['Légendaire', 'Legendary'], w: 2, col: '#f59e0b'}};
+  const cnt = (run, id) => (run.rv && run.rv[id]) | 0;
+  const add = (run, id, n, min = -1e9) => { run.rv = run.rv || {}; run.rv[id] = Math.max(min, cnt(run, id) + n); };
+  const RAR = {c: {n: ['Commune', 'Common'], w: 70, col: '#a1a1aa'}, u: {n: ['Peu commune', 'Uncommon'], w: 25, col: '#4ade80'}, r: {n: ['Rare', 'Rare'], w: 5, col: '#f87171'}, l: {n: ['Légendaire', 'Legendary'], w: 0, col: '#c084fc'}};
+  /* Runes actives de gauche à droite (le Miroir copie sa voisine de droite ; le Voleur du Boss coupe la plus à droite) */
+  function active(run, f) {
+    let L = run.runes.slice(); if (f && f.mod === 'voleur' && L.length) L = L.slice(0, -1);
+    return L.map((id, i) => id === 'miroir' ? (L[i + 1] && L[i + 1] !== 'miroir' ? {id: L[i + 1], at: i} : null) : {id, at: i}).filter(Boolean);
+  }
+  const flags = (run, f) => { const o = {}; active(run, f).forEach(a => { const F = RUNES[a.id].flag; if (F) o[F] = true; }); return o; };
 
-  /* Objets de la boutique : gravures (une face), grimoires (niveau d'une sorte), potion */
-  const ITEMS = {
-    aff: {p: 3, n: ['Affûtage', 'Whetstone'], d: ['Une face Épée gagne +5 points.', 'A Sword face gains +5 chips.'], face: f => f.k === 'atk', go: f => { f.v += 5; }},
-    grm: {p: 4, n: ['Gravure de multi', 'Mult engraving'], d: ['Une face devient Multi +3.', 'A face becomes Mult +3.'], face: () => true, go: f => { f.k = 'mul'; f.v = 3; }},
-    dor: {p: 4, n: ['Dorure', 'Gilding'], d: ['Une face devient Dorée : +3 Or quand elle est jouée.', 'A face becomes Gilded: +3 Gold when played.'], face: f => f.ed !== 'or', go: f => { f.ed = 'or'; }},
-    cri: {p: 5, n: ['Cristal', 'Crystal'], d: ['Une face devient Cristal : ×1,5 multi quand elle est jouée.', 'A face becomes Crystal: ×1.5 mult when played.'], face: f => f.ed !== 'cri', go: f => { f.ed = 'cri'; }},
-    aci: {p: 5, n: ['Acier', 'Steel'], d: ['Une face devient Acier : ×1,5 multi si le dé est gardé sans être joué.', 'A face becomes Steel: ×1.5 mult if the die is kept but not played.'], face: f => f.ed !== 'aci', go: f => { f.ed = 'aci'; }},
-    vid: {p: 2, n: ['Effacement', 'Erasure'], d: ['Une face devient Vide (pour les Runes de Vide).', 'A face becomes Blank (for Blank Runes).'], face: f => f.k !== 'blank', go: f => { f.k = 'blank'; f.v = 0; }},
-    lvA: {p: 4, n: ['Grimoire de l’Épée', 'Sword grimoire'], d: ['Toutes tes Épées : +3 points (niveau +1).', 'All your Swords: +3 chips (level +1).'], lv: 'atk'},
-    lvM: {p: 5, n: ['Grimoire du Multi', 'Mult grimoire'], d: ['Toutes tes faces Multi : +1 (niveau +1).', 'All your Mult faces: +1 (level +1).'], lv: 'mul'},
-    lvD: {p: 3, n: ['Grimoire du Bouclier', 'Shield grimoire'], d: ['Tous tes Boucliers : +4 (niveau +1).', 'All your Shields: +4 (level +1).'], lv: 'def'},
-    pot: {p: 4, n: ['Potion', 'Potion'], d: ['Rends 35 PV.', 'Restore 35 HP.'], pot: 35}
+  /* ---------- Consommables : Grimoires (monter une main) et Parchemins (changer des cartes) ---------- */
+  const GRIM = Object.fromEntries(HK.map(k => ['g_' + k, {kind: 'grim', p: 3, hand: k, n: [`Grimoire : ${HANDS[k].n[0]}`, `Grimoire: ${HANDS[k].n[1]}`], d: () => [`Monte la main « ${HANDS[k].n[0]} » d’un niveau (+${HANDS[k].up[0]} points, +${HANDS[k].up[1]} multi).`, `Levels up “${HANDS[k].n[1]}” (+${HANDS[k].up[0]} chips, +${HANDS[k].up[1]} mult).`]}]));
+  const ENHP = (k, max) => ({kind: 'parch', p: 3, sel: [1, max], n: [`Parchemin : ${ENH[k].n[0]}`, `Scroll: ${ENH[k].n[1]}`], d: () => [`${max > 1 ? `Jusqu’à ${max} cartes choisies deviennent` : 'Une carte choisie devient'} « ${ENH[k].n[0]} » : ${ENH[k].d[0]}`, `${max > 1 ? `Up to ${max} selected cards become` : 'One selected card becomes'} “${ENH[k].n[1]}”: ${ENH[k].d[1]}`], go: (run, cs) => cs.forEach(c => { c.en = k; })});
+  const SUITP = s => ({kind: 'parch', p: 3, sel: [1, 3], n: [`Parchemin : ${SUITS[s].n[0]}`, `Scroll: ${SUITS[s].n[1]}`], d: () => [`Jusqu’à 3 cartes choisies deviennent du ${SUITS[s].n[0]}.`, `Up to 3 selected cards become ${SUITS[s].n[1]}.`], go: (run, cs) => cs.forEach(c => { c.s = s; })});
+  const PARCH = {
+    p_bonus: ENHP('bonus', 2), p_mult: ENHP('mult', 2), p_verre: ENHP('verre', 1), p_acier: ENHP('acier', 1), p_or: ENHP('or', 1), p_pierre: ENHP('pierre', 1), p_chance: ENHP('chance', 2),
+    p_f: SUITP('f'), p_g: SUITP('g'), p_e: SUITP('e'), p_o: SUITP('o'),
+    p_force: {kind: 'parch', p: 3, sel: [1, 2], n: ['Parchemin : Force', 'Scroll: Strength'], d: () => ['Jusqu’à 2 cartes choisies montent d’une valeur (le Roi devient As).', 'Up to 2 selected cards go up one rank (King becomes Ace).'], go: (run, cs) => cs.forEach(c => { c.r = c.r >= 14 ? 2 : c.r + 1; })},
+    p_mort: {kind: 'parch', p: 3, sel: [2, 2], n: ['Parchemin : Reflet', 'Scroll: Reflection'], d: () => ['Choisis 2 cartes : celle de gauche devient une copie de celle de droite.', 'Pick 2 cards: the left one becomes a copy of the right one.'], go: (run, cs) => { const [a, b] = cs; ['r', 's', 'en', 'ed', 'sc'].forEach(k => { if (b[k] === undefined) delete a[k]; else a[k] = b[k]; }); }},
+    p_pendu: {kind: 'parch', p: 3, sel: [1, 2], n: ['Parchemin : Bûcher', 'Scroll: Pyre'], d: () => ['Détruit jusqu’à 2 cartes choisies (paquet plus petit, mains plus faciles).', 'Destroys up to 2 selected cards (smaller deck, easier hands).'], go: (run, cs) => destroy(run, cs)},
+    p_ermite: {kind: 'parch', p: 3, sel: [0, 0], n: ['Parchemin : Ermite', 'Scroll: Hermit'], d: () => ['Double ton Or (20 de plus au maximum).', 'Doubles your Gold (20 more at most).'], go: run => { run.gold += Math.min(20, Math.max(0, run.gold)); }},
+    p_jugement: {kind: 'parch', p: 3, sel: [0, 0], n: ['Parchemin : Jugement', 'Scroll: Judgement'], d: () => ['Crée une Rune au hasard (s’il te reste une place).', 'Creates a random Rune (if you have a free slot).'], ok: run => run.runes.length < slots(run), go: run => { const id = rollRune(run); if (id) run.runes.push(id); }},
+    p_etoile: {kind: 'parch', p: 3, sel: [0, 0], n: ['Parchemin : Étoile', 'Scroll: Star'], d: () => ['Crée 2 Grimoires au hasard (s’il te reste de la place).', 'Creates 2 random Grimoires (if you have room).'], go: run => { for (let k = 0; k < 2 && run.cons.length < consSlots(run); k++) run.cons.push('g_' + pick(run, HK.slice(0, 8))); }}
   };
-  const LV = {atk: 3, mul: 1, def: 4, heal: 4};
+  const CONS = {...GRIM, ...PARCH};
+  function destroy(run, cs) { const ids = cs.map(c => c.id); run.deck = run.deck.filter(c => !ids.includes(c.id)); const f = run.fight; if (f) { f.hand = f.hand.filter(i => !ids.includes(i)); f.pile = f.pile.filter(i => !ids.includes(i)); f.sel = f.sel.filter(i => !ids.includes(i)); } if (run.runes.includes('phenix')) add(run, 'phenix', cs.length); }
 
-  /* Boss : chacun change une règle */
+  /* ---------- Ennemis et Boss ---------- */
   const MODS = {
-    muet: {n: ['Le Muet', 'The Mute'], d: ['Les faces Multi ne comptent pas.', 'Mult faces don’t count.']},
-    chaine: {n: ['La Chaîne', 'The Chain'], d: ['Une seule Relance par tour.', 'Only one Reroll per turn.']},
-    colosse: {n: ['Le Colosse', 'The Colossus'], d: ['Frappe à chaque tour, moins fort.', 'Strikes every turn, but weaker.']},
+    mur: {n: ['Le Mur', 'The Wall'], d: ['Il a deux fois plus de vie.', 'It has twice the health.']},
+    mf: {n: ['L’Éteignoir', 'The Snuffer'], d: ['Les cartes de Feu ne comptent pas.', 'Fire cards don’t score.'], deb: 'f'},
+    mg: {n: ['Le Dégel', 'The Thaw'], d: ['Les cartes de Givre ne comptent pas.', 'Frost cards don’t score.'], deb: 'g'},
+    me: {n: ['La Terre', 'The Ground'], d: ['Les cartes de Foudre ne comptent pas.', 'Storm cards don’t score.'], deb: 'e'},
+    mo: {n: ['L’Aube', 'The Dawn'], d: ['Les cartes d’Ombre ne comptent pas.', 'Shadow cards don’t score.'], deb: 'o'},
+    fer: {n: ['Le Fer', 'The Iron'], d: ['Les points et le multi de base des mains sont divisés par deux.', 'Base chips and mult of hands are halved.']},
+    oeil: {n: ['L’Œil', 'The Eye'], d: ['Chaque sorte de main ne peut être jouée qu’une fois.', 'Each hand type can only be played once.']},
+    bouche: {n: ['La Bouche', 'The Mouth'], d: ['Une seule sorte de main pendant ce combat.', 'Only one hand type this fight.']},
+    poids: {n: ['Le Poids', 'The Weight'], d: ['Une carte de moins en main.', 'One fewer card in hand.']},
+    psyche: {n: ['La Psyché', 'The Psyche'], d: ['Tu dois jouer 5 cartes.', 'You must play 5 cards.']},
+    crochet: {n: ['Le Crochet', 'The Hook'], d: ['Après chaque Frappe, 2 cartes de ta main sont défaussées au hasard.', 'After each Strike, 2 random cards in hand are discarded.']},
     voleur: {n: ['Le Voleur', 'The Thief'], d: ['Ta Rune la plus à droite ne marche pas.', 'Your rightmost Rune doesn’t work.']},
-    avare: {n: ['L’Usurier', 'The Usurer'], d: ['Chaque Relance coûte 1 Or.', 'Each Reroll costs 1 Gold.']},
-    epines: {n: ['Les Épines', 'The Thorns'], d: ['Chaque dé joué te coûte 2 PV.', 'Each die played costs you 2 HP.']},
-    brume: {n: ['La Brume', 'The Mist'], d: ['Tu joues 4 dés au plus.', 'You play 4 dice at most.']},
-    fer: {n: ['Le Fer', 'The Iron'], d: ['Les Épées comptent moitié.', 'Swords count half.']}
+    aiguille: {n: ['L’Aiguille', 'The Needle'], d: ['Une seule Frappe, mais moitié moins de vie.', 'Only one Strike, but half the health.']}
   };
   const BIOMES = [
     {k: 'catacombes', mob: ['loup', 'araignee', 'spectre', 'rat', 'garde_os', 'nuee'], big: ['chevalier', 'hydre', 'alchimiste', 'fossoyeur'], boss: ['medusa', 'givrefer', 'devoreur', 'colosse']},
@@ -108,203 +200,262 @@ const RF = (() => {
     {k: 'forge', mob: ['pyromancien', 'golem_laitier', 'diablotin', 'molosse', 'automate'], big: ['forgeron', 'chaines'], boss: ['ignis', 'titan_enclume']},
     {k: 'neant', mob: ['eclat', 'acolyte', 'oeil', 'ombre', 'creux'], big: ['gardien_astral', 'oracle'], boss: ['leviathan', 'archonte']}
   ];
-  /* Réglages : vie de l'ennemi par Profondeur (exponentielle, comme les mises de Balatro), puis ×2,4 par Profondeur en Mode infini */
-  const TUNE = {antes: 8, hp: [0, 180, 560, 1400, 2800, 4800, 7400, 10500, 14000], loop: 2.4, mult: [1, 1.4, 1.8], atk0: 9, atkUp: 4, atkMul: [1, 1.35, 1.7], cd: [3, 3, 2], hp0: 100, gold0: 4, pay: [3, 4, 5], par: 4, interest: 5, rolls: 2, slots: 5, reroll: 5};
-
-  const hpOf = (ante, kind) => Math.round((ante <= TUNE.antes ? TUNE.hp[ante] : TUNE.hp[TUNE.antes] * Math.pow(TUNE.loop, ante - TUNE.antes)) * TUNE.mult[kind]);
-
-  function newRun({seed = Date.now() % 2147483647, cls = 'g', hpBonus = 0, free = false} = {}) {
-    const run = {v: 1, seed: seed | 0, n: 0, cls: CLASSES[cls] ? cls : 'g', hpMax: Math.round(TUNE.hp0 * (1 + Math.min(.25, hpBonus))), gold: TUNE.gold0, ante: 1, kind: 0, runes: [], rv: {}, lv: {atk: 0, mul: 0, def: 0, heal: 0},
-      dice: [DIE0.lame(), DIE0.lame(), DIE0.multi(), DIE0.garde(), DIE0.heros()], kills: 0, turns: 0, best: 0, over: null, free: !!free, shop: null, endless: false};
-    run.hp = run.hpMax; return run;
-  }
-  const slots = run => TUNE.slots + (run.cls === 'ms' ? 1 : 0);
-  const rollsOf = (run, c) => c && c.mod.includes('chaine') ? 1 : TUNE.rolls + (run.cls === 'r' ? 1 : 0) + (run.runes.includes('eternel') ? 2 : 0);
   const biome = ante => BIOMES[Math.floor((ante - 1) / 2) % BIOMES.length];
+  /* Réglages : la vie des ennemis suit les mises de Balatro (×1 petit, ×1,5 gros, ×2 Boss) */
+  const TUNE = {antes: 8, hp: [0, 300, 800, 2000, 5000, 11000, 20000, 35000, 50000], loop: 3, kindMul: [1, 1.5, 2], hands: 4, discards: 3, handSize: 8, lives: 3, gold0: 4, pay: [3, 4, 5], interest: 5, slots: 5, cons: 2, reroll: 5, shopN: 2};
+  const hpOf = (ante, kind) => { const b = ante <= TUNE.antes ? TUNE.hp[ante] : TUNE.hp[TUNE.antes] * Math.pow(TUNE.loop, ante - TUNE.antes); return Math.round(b * TUNE.kindMul[kind]); };
 
+  /* ---------- Classes (la classe du héros dans l'appli) ---------- */
+  const CLASSES = {
+    g: {n: ['Guerrier', 'Warrior'], d: ['+1 Frappe à chaque combat.', '+1 Strike every fight.']},
+    r: {n: ['Rôdeur', 'Ranger'], d: ['+1 Défausse à chaque combat.', '+1 Discard every fight.']},
+    m: {n: ['Moine', 'Monk'], d: ['+1 carte en main.', '+1 card in hand.']},
+    s: {n: ['Soigneur', 'Healer'], d: ['+1 Vie.', '+1 Life.']},
+    gm: {n: ['Templier', 'Templar'], d: ['Commence avec la Rune Fureur.', 'Starts with the Fury Rune.']},
+    gs: {n: ['Paladin', 'Paladin'], d: ['Commence avec 10 Or de plus.', 'Starts with 10 more Gold.']},
+    gr: {n: ['Lame du Col', 'Pass Blade'], d: ['Paire et Brelan commencent au niveau 2.', 'Pair and Three of a kind start at level 2.']},
+    mr: {n: ['Ombre', 'Shade'], d: ['+2 Or à chaque combat gagné.', '+2 Gold for each fight won.']},
+    rs: {n: ['Druide', 'Druid'], d: ['+1 place de consommable.', '+1 consumable slot.']},
+    ms: {n: ['Sage', 'Sage'], d: ['+1 place de Rune.', '+1 Rune slot.']}
+  };
+  const slots = run => TUNE.slots + (run.cls === 'ms' ? 1 : 0);
+  const consSlots = run => TUNE.cons + (run.cls === 'rs' ? 1 : 0);
+
+  /* ---------- Run ---------- */
+  function newRun({seed = Date.now() % 2147483647, cls = 'g', free = true} = {}) {
+    const run = {v: 2, seed: seed | 0, n: 0, uid: 0, cls: CLASSES[cls] ? cls : 'g', gold: TUNE.gold0 + (cls === 'gs' ? 10 : 0), ante: 1, kind: 0, runes: cls === 'gm' ? ['fureur'] : [], rv: {}, cons: [],
+      hl: Object.fromEntries(HK.map(k => [k, {lv: 1, n: 0}])), deck: [], fight: null, shop: null, pack: null, over: null, endless: false, free: !!free, best: 0, kills: 0, hands: 0, last: null};
+    run.livesMax = TUNE.lives + (run.cls === 's' ? 1 : 0); run.lives = run.livesMax;
+    if (run.cls === 'gr') { run.hl.paire.lv = 2; run.hl.brelan.lv = 2; }
+    run.deck = deck0(run); rollBoss(run); return run;
+  }
   function startFight(run) {
-    const B = biome(run.ante), kind = run.kind, list = kind === 2 ? B.boss : kind === 1 ? B.big : B.mob, id = pick(run, list);
-    const mod = [];
-    if (kind === 2) { const ks = Object.keys(MODS); mod.push(pick(run, ks)); if (run.ante > TUNE.antes) { let m2 = pick(run, ks); if (m2 !== mod[0]) mod.push(m2); } }
-    const hp = hpOf(run.ante, kind), atk = Math.round((TUNE.atk0 + TUNE.atkUp * (run.ante - 1)) * TUNE.atkMul[kind] * (mod.includes('colosse') ? .45 : 1));
-    const cd = mod.includes('colosse') ? 1 : TUNE.cd[kind];
-    const c = {foe: {id, hp, max: hp, atk, cd, cdMax: cd}, biome: B.k, mod, turn: 0, shield: 0, face: [], sel: [], rolls: 0, rerolled: false, over: null, log: []};
-    run.fight = c; newTurn(run, c); return c;
+    const B = biome(run.ante), kind = run.kind, list = kind === 2 ? B.boss : kind === 1 ? B.big : B.mob;
+    if (kind === 2 && (!run.boss || run.boss.ante !== run.ante)) rollBoss(run);
+    const mod = kind === 2 ? run.boss.mod : null;
+    let hp = hpOf(run.ante, kind); if (mod === 'mur') hp *= 2; if (mod === 'aiguille') hp = Math.round(hp / 2);
+    const f = {foe: {id: kind === 2 ? run.boss.foe : pick(run, list), hp, max: hp}, biome: B.k, mod, hands: mod === 'aiguille' ? 1 : TUNE.hands + (run.cls === 'g' ? 1 : 0), discards: TUNE.discards + (run.cls === 'r' ? 1 : 0),
+      size: TUNE.handSize + (run.cls === 'm' ? 1 : 0) - (mod === 'poids' ? 1 : 0), pile: shuffle(run, run.deck.map(c => c.id)), hand: [], sel: [], used: [], over: null, n: 0, sort: run.sort || 'r'};
+    run.fight = f; drawUp(run, f); return f;
   }
-  function newTurn(run, c) { c.turn++; c.sel = []; c.rerolled = false; c.rolls = rollsOf(run, c); c.face = run.dice.map(() => 0); run.dice.forEach((d, i) => c.face[i] = Math.floor(R(run) * d.length)); }
-  const maxPlay = (run, c) => c.mod.includes('brume') ? 4 : 5;
-  function toggle(run, c, i) {
-    const k = c.sel.indexOf(i);
-    if (k >= 0) c.sel.splice(k, 1); else if (c.sel.length < maxPlay(run, c)) c.sel.push(i);
-    return c.sel;
+  /* Le Boss de la Profondeur est connu d'avance (montré à la boutique) */
+  function rollBoss(run) { const B = biome(run.ante); run.boss = {ante: run.ante, mod: pick(run, Object.keys(MODS)), foe: pick(run, B.boss)}; return run.boss; }
+  function drawUp(run, f) { while (f.hand.length < f.size && f.pile.length) f.hand.push(f.pile.shift()); sortHand(run, f); }
+  function sortHand(run, f, by) {
+    if (by) { f.sort = by; run.sort = by; }
+    const so = SK.indexOf.bind(SK);
+    f.hand.sort((a, b) => { const A = cardOf(run, a), B = cardOf(run, b); if (!A || !B) return 0; const ra = A.en === 'pierre' ? 0 : A.r, rb = B.en === 'pierre' ? 0 : B.r; return f.sort === 's' ? (so(A.s) - so(B.s) || rb - ra) : (rb - ra || so(A.s) - so(B.s)); });
   }
-  /* Relance : les dés choisis restent, les autres sont relancés */
-  function reroll(run, c) {
-    if (c.over || c.rolls <= 0) return false;
-    if (c.mod.includes('avare')) { if (run.gold < 1) return false; run.gold--; }
-    c.rolls--; c.rerolled = true;
-    run.dice.forEach((d, i) => { if (!c.sel.includes(i)) c.face[i] = Math.floor(R(run) * d.length); });
-    return true;
+  function toggle(run, f, id) {
+    const i = f.sel.indexOf(id); if (i >= 0) { f.sel.splice(i, 1); return true; }
+    if (f.sel.length >= 5) return false; f.sel.push(id); return true;
   }
-  const faceOf = (run, c, i) => run.dice[i][c.face[i]];
-  /* Valeur d'une face avec le niveau de sa sorte, la classe et le boss */
-  function val(run, c, f) {
-    let v = f.v + (LV[f.k] || 0) * (run.lv[f.k] || 0);
-    if (f.k === 'atk' && run.cls === 'g') v += 2;
-    if (f.k === 'def' && run.cls === 'gm') v += 4;
-    if (f.k === 'atk' && c && c.mod.includes('fer')) v = Math.floor(v / 2);
-    if (f.k === 'mul' && c && c.mod.includes('muet')) v = 0;
-    return v;
-  }
-  /* Runes actives, dans l'ordre (le Miroir prend la Rune à sa droite ; le Voleur coupe la dernière) */
-  function active(run, c) {
-    let L = run.runes.slice(); if (c && c.mod.includes('voleur') && L.length) L = L.slice(0, -1);
-    return L.map((id, i) => id === 'miroir' ? (L[i + 1] && L[i + 1] !== 'miroir' ? {id: L[i + 1], from: 'miroir', at: i} : null) : {id, at: i}).filter(Boolean);
+  const ixOf = run => { const M = new Map(); run.deck.forEach(c => M.set(c.id, c)); return M; };
+  const selCards = (run, f, ids = f.sel, M = ixOf(run)) => f.hand.filter(i => ids.includes(i)).map(i => M.get(i));
+  /* Peut-on jouer ces cartes ? (règles du Boss) */
+  function canPlay(run, f, ids = f.sel) {
+    if (!ids.length || f.hands <= 0 || f.over) return {ok: false};
+    if (f.mod === 'psyche' && ids.length < 5) return {ok: false, why: 'psyche'};
+    const ev = evalHand(selCards(run, f, ids), flags(run, f));
+    if (f.mod === 'oeil' && f.used.includes(ev.type)) return {ok: false, why: 'oeil', type: ev.type};
+    if (f.mod === 'bouche' && f.used.length && f.used[0] !== ev.type) return {ok: false, why: 'bouche', type: ev.type};
+    return {ok: true, type: ev.type};
   }
 
-  /* Le calcul d'un tour : rend les étapes (pour l'écran) et le total. Ne change pas la run (sauf les Runes qui grandissent, au moment de jouer). */
-  function score(run, c, sel = c.sel, commit = false) {
-    const played = sel.map(i => faceOf(run, c, i)), held = run.dice.map((d, i) => i).filter(i => !sel.includes(i));
-    const st = {ch: 0, mu: run.cls === 'm' ? 3 : 1, bl: 0, he: 0, go: 0}, ev = [], A = active(run, c);
-    const x = {run, c, played, held, st, val: f => val(run, c, f), re: false};
-    const add = (d, src) => { if (!d) return; let any = false;
-      if (d.ch) { st.ch += d.ch; any = true; } if (d.mu) { st.mu = r1(st.mu + d.mu); any = true; } if (d.xm && d.xm !== 1) { st.mu = r1(st.mu * d.xm); any = true; }
-      if (d.bl) { st.bl += d.bl; any = true; } if (d.he) { st.he += d.he; any = true; } if (d.go) { st.go += d.go; any = true; }
+  /* Le calcul d'une main. Rend les étapes (pour l'animation) et le total ; commit = vraie Frappe (hasard tiré, compteurs qui grandissent). */
+  function score(run, f, ids = f.sel, commit = false) {
+    const M = ixOf(run), played = selCards(run, f, ids, M), fl = flags(run, f), ev0 = evalHand(played, fl), hv = handVal(run, ev0.type);
+    const deb = f.mod && MODS[f.mod].deb, dead = c => deb && c.en !== 'pierre' && (c.s === deb || (fl.smear && ((deb === 'f' || deb === 'e') ? (c.s === 'f' || c.s === 'e') : (c.s === 'g' || c.s === 'o'))));
+    const half = f.mod === 'fer';
+    const st = {ch: half ? Math.ceil(hv.ch / 2) : hv.ch, mu: half ? Math.max(1, Math.ceil(hv.mu / 2)) : hv.mu, go: 0}, ev = [{t: 'hand', type: ev0.type, lv: hv.lv, ch: st.ch, mu: st.mu}];
+    const A = active(run, f), broke = [];
+    const x = {run, f, played, scoring: ev0.scoring, has: ev0.has, type: ev0.type, commit, suit: (c, s) => c.en !== 'pierre' && (c.s === s || (fl.smear && ((s === 'f' || s === 'e') ? (c.s === 'f' || c.s === 'e') : (c.s === 'g' || c.s === 'o')))) };
+    const put = (d, src) => { if (!d) return; let any = false;
+      if (d.ch) { st.ch += d.ch; any = true; } if (d.mu) { st.mu = r2(st.mu + d.mu); any = true; } if (d.xm && d.xm !== 1) { st.mu = r2(st.mu * d.xm); any = true; } if (d.go) { st.go += d.go; any = true; }
       if (any) ev.push({...src, d, ch: st.ch, mu: st.mu}); };
-    sel.forEach((di, i) => {
-      const f = played[i]; let times = 1;
-      A.forEach(a => { const R0 = RUNES[a.id]; if (R0.re) times += R0.re(x, f, i) || 0; });
+    ev0.scoring.forEach((c, i) => {
+      if (dead(c)) { ev.push({t: 'dead', id: c.id, ch: st.ch, mu: st.mu}); return; }
+      let times = 1 + (c.sc === 'rouge' ? 1 : 0); A.forEach(a => { const R0 = RUNES[a.id]; if (R0.re) times += R0.re(x, c, i) || 0; });
       for (let t = 0; t < times; t++) {
-        x.re = t > 0; const v = val(run, c, f), d = {};
-        if (f.k === 'atk') d.ch = v; else if (f.k === 'mul') d.mu = v; else if (f.k === 'def') d.bl = v; else if (f.k === 'heal') d.he = v; else if (f.k === 'gold') { d.go = v; d.ch = 2; } else if (f.k === 'xm') d.xm = v;
-        if (f.k === 'blank' && run.cls === 'rs') d.mu = 3;
-        if (f.k === 'atk' && run.cls === 'gr') d.mu = (d.mu || 0) + 1;
-        add(d, {t: 'face', i: di, n: i, re: t > 0});
-        if (f.ed === 'or') add({go: 3}, {t: 'ed', i: di, ed: 'or'});
-        if (f.ed === 'cri') add({xm: 1.5}, {t: 'ed', i: di, ed: 'cri'});
-        A.forEach(a => { const R0 = RUNES[a.id]; if (R0.face) add(R0.face(x, f, i), {t: 'rune', id: a.id, at: a.at, from: a.from, i: di}); });
+        const src = {t: 'card', id: c.id, re: t > 0};
+        put({ch: c.en === 'pierre' ? 50 : chipsOf(c.r) + (c.en === 'bonus' ? 30 : 0)}, src);
+        if (c.en === 'mult') put({mu: 4}, src);
+        if (c.en === 'chance') { if (commit) { if (R(run) < .2) put({mu: 20}, {...src, luck: 1}); if (R(run) < 1 / 15) put({go: 20}, {...src, luck: 1}); } }
+        if (c.ed === 'brill') put({ch: 50}, src); if (c.ed === 'holo') put({mu: 10}, src); if (c.ed === 'poly') put({xm: 1.5}, src);
+        if (c.en === 'verre') put({xm: 2}, src);
+        if (c.sc === 'or') put({go: 3}, src);
+        A.forEach(a => { const R0 = RUNES[a.id]; if (R0.card) put(R0.card(x, c, i), {t: 'rune', rid: a.id, at: a.at, id: c.id}); });
       }
+      if (commit && c.en === 'verre' && R(run) < .25) broke.push(c);
     });
-    x.re = false;
-    held.forEach(di => { const f = faceOf(run, c, di); if (f.ed === 'aci') add({xm: 1.5}, {t: 'held', i: di, ed: 'aci'}); A.forEach(a => { const R0 = RUNES[a.id]; if (R0.held) add(R0.held(x, f), {t: 'rune', id: a.id, at: a.at, from: a.from, i: di, held: 1}); }); });
-    const rvBefore = JSON.stringify(run.rv);
-    A.forEach(a => { const R0 = RUNES[a.id]; if (R0.end) add(R0.end(x), {t: 'rune', id: a.id, at: a.at, from: a.from}); });
-    if (!commit) run.rv = JSON.parse(rvBefore);
+    /* Cartes gardées en main */
+    f.hand.filter(i => !ids.includes(i)).map(i => M.get(i)).forEach(c => {
+      if (dead(c)) return;
+      if (c.en === 'acier') put({xm: 1.5}, {t: 'held', id: c.id});
+      A.forEach(a => { const R0 = RUNES[a.id]; if (R0.held) put(R0.held(x, c), {t: 'rune', rid: a.id, at: a.at, id: c.id, held: 1}); });
+    });
+    /* Runes, de gauche à droite */
+    const rv0 = JSON.stringify(run.rv || {});
+    A.forEach(a => { const R0 = RUNES[a.id]; if (R0.end) put(R0.end(x), {t: 'rune', rid: a.id, at: a.at}); });
+    if (!commit) run.rv = JSON.parse(rv0);
     const dmg = Math.floor(st.ch * st.mu);
-    A.forEach(a => { const R0 = RUNES[a.id]; if (R0.after) add(R0.after(x, dmg), {t: 'rune', id: a.id, at: a.at, from: a.from, late: 1}); });
-    if (run.cls === 's' && sel.length) add({he: 4}, {t: 'cls'});
-    return {ev, ch: st.ch, mu: st.mu, dmg, bl: st.bl, he: st.he, go: st.go, played};
+    return {ev, type: ev0.type, lv: hv.lv, scoring: ev0.scoring.map(c => c.id), ch: st.ch, mu: st.mu, go: st.go, dmg, broke: broke.map(c => c.id)};
   }
 
-  /* Jouer les dés choisis : dégâts, Bouclier, Soin, Or, puis le compte à rebours de l'ennemi */
-  function play(run, c) {
-    if (c.over || !c.sel.length) return null;
-    const out = score(run, c, c.sel, true), f = c.foe, res = {...out, hits: []};
-    if (c.mod.includes('epines')) { const l = 2 * c.sel.length; run.hp -= l; res.thorns = l; }
-    f.hp = Math.max(0, f.hp - out.dmg); c.shield += out.bl; run.hp = Math.min(run.hpMax, run.hp + out.he); run.gold += out.go;
-    run.best = Math.max(run.best, out.dmg); run.turns++;
-    RUNESAFE(run).forEach(id => { const R0 = RUNES[id]; if (R0.turn) R0.turn(run, c); });
-    if (f.hp <= 0) return win(run, c, res);
-    if (run.hp <= 0) { run.hp = 0; c.over = 'lose'; run.over = 'lose'; return res; }
-    f.cd--;
-    if (f.cd <= 0) {
-      const blocked = Math.min(c.shield, f.atk), loss = f.atk - blocked; res.hits.push({atk: f.atk, blocked, loss});
-      if (run.runes.includes('contre') && c.shield > 0) { const back = c.shield * 4; f.hp = Math.max(0, f.hp - back); res.riposte = back; }
-      c.shield = 0; run.hp -= loss; f.cd = f.cdMax;
-      if (loss > 0) RUNESAFE(run).forEach(id => { const R0 = RUNES[id]; if (R0.hit) R0.hit(run); });
-      if (f.hp <= 0) return win(run, c, res);
-      if (run.hp <= 0) { run.hp = 0; c.over = 'lose'; run.over = 'lose'; return res; }
-    }
-    newTurn(run, c); return res;
-  }
-  const RUNESAFE = run => run.runes.slice();
-  function win(run, c, res) {
-    c.over = 'win'; run.kills++;
-    RUNESAFE(run).forEach(id => { const R0 = RUNES[id]; if (R0.kill) R0.kill(run); });
-    const base = TUNE.pay[run.kind], fast = Math.max(0, TUNE.par - c.turn), interest = Math.min(TUNE.interest, Math.floor(run.gold / 5));
-    let extra = 0; RUNESAFE(run).forEach(id => { const R0 = RUNES[id]; if (R0.win) { const g = run.gold; R0.win(run); extra += run.gold - g; } });
-    if (run.cls === 'mr') { run.gold += 2; extra += 2; }
-    if (run.cls === 'gs') run.hp = Math.min(run.hpMax, run.hp + 12);
-    if (run.kind === 2) run.hp = Math.min(run.hpMax, run.hp + Math.round(run.hpMax * .3));
-    run.gold += base + fast + interest;
-    res.pay = {base, fast, interest, extra};
-    run.last = res.pay;
-    if (run.kind === 2 && run.ante === TUNE.antes && !run.endless) { run.over = 'win'; }
+  /* Jouer la main choisie */
+  function play(run, f) {
+    const can = canPlay(run, f); if (!can.ok) return null;
+    const ids = f.sel.slice(), res = score(run, f, ids, true);
+    f.hands--; f.n++; run.hands++; f.used.push(res.type); run.hl[res.type].n++;
+    f.foe.hp = Math.max(0, f.foe.hp - res.dmg); run.gold += res.go; run.best = Math.max(run.best, res.dmg);
+    RUNES_OF(run).forEach(id => { const R0 = RUNES[id]; if (R0.play) R0.play(run); });
+    if (res.broke.length) destroy(run, res.broke.map(i => cardOf(run, i)).filter(Boolean));
+    f.hand = f.hand.filter(i => !ids.includes(i)); f.sel = [];
+    if (f.foe.hp <= 0) { res.win = win(run, f); return res; }
+    if (f.hands <= 0) { res.fail = fail(run, f); return res; }
+    drawUp(run, f);
+    if (f.mod === 'crochet') { const k = shuffle(run, f.hand.slice()).slice(0, 2); f.hand = f.hand.filter(i => !k.includes(i)); res.hooked = k; drawUp(run, f); }
     return res;
   }
-  /* Après une victoire : combat suivant (petit → gros → Boss → Profondeur suivante) et boutique */
+  function discard(run, f) {
+    if (!f.sel.length || f.discards <= 0 || f.over) return false;
+    const n = f.sel.length; f.hand = f.hand.filter(i => !f.sel.includes(i)); f.sel = []; f.discards--;
+    RUNES_OF(run).forEach(id => { const R0 = RUNES[id]; if (R0.disc) R0.disc(run, n); });
+    drawUp(run, f); return true;
+  }
+  const RUNES_OF = run => run.runes.slice();
+  function win(run, f) {
+    f.over = 'win'; run.kills++;
+    const base = TUNE.pay[run.kind], left = f.hands, interest = Math.min(TUNE.interest, Math.floor(Math.max(0, run.gold) / 5));
+    let extra = 0;
+    f.hand.map(i => cardOf(run, i)).forEach(c => { if (c && c.en === 'or') { run.gold += 3; extra += 3; } });
+    RUNES_OF(run).forEach(id => { const R0 = RUNES[id]; if (R0.win) extra += R0.win(run) || 0; if (run.kind === 2 && R0.boss) R0.boss(run); });
+    if (run.cls === 'mr') { run.gold += 2; extra += 2; }
+    run.gold += base + left + interest;
+    run.last = {base, left, interest, extra, win: 1};
+    if (run.kind === 2 && run.ante === TUNE.antes && !run.endless) run.over = 'win';
+    return run.last;
+  }
+  /* L'ennemi survit : une Vie perdue, on passe au combat suivant sans être payé */
+  function fail(run, f) {
+    f.over = 'fail'; run.lives--; run.last = {lost: 1};
+    if (run.lives <= 0) { run.lives = 0; run.over = 'lose'; }
+    else if (run.kind === 2 && run.ante === TUNE.antes && !run.endless) run.over = 'win';
+    return run.last;
+  }
+  /* Combat suivant : petit → gros → Boss → Profondeur suivante, avec la boutique entre deux */
   function next(run) {
-    run.kind++; if (run.kind > 2) { run.kind = 0; run.ante++; }
+    run.kind++; if (run.kind > 2) { run.kind = 0; run.ante++; rollBoss(run); }
     run.fight = null; run.shop = newShop(run); return run.shop;
   }
   function goEndless(run) { run.endless = true; run.over = null; return next(run); }
 
-  function runePool(run) { return Object.keys(RUNES).filter(id => !run.runes.includes(id)); }
-  function rollRune(run, pool) {
-    const W = pool.map(id => RAR[RUNES[id].r].w), tot = W.reduce((a, b) => a + b, 0); let x = R(run) * tot;
-    for (let i = 0; i < pool.length; i++) { x -= W[i]; if (x <= 0) return pool[i]; } return pool[pool.length - 1];
+  /* ---------- Boutique ---------- */
+  function rollRune(run, rar) {
+    const pool = Object.keys(RUNES).filter(id => !run.runes.includes(id) && RUNES[id].r !== 'l');
+    if (!pool.length) return null;
+    if (!rar) { const x = R(run) * 100; rar = x < RAR.c.w ? 'c' : x < RAR.c.w + RAR.u.w ? 'u' : 'r'; }
+    const L = pool.filter(id => RUNES[id].r === rar); return pick(run, L.length ? L : pool);
   }
+  /* Une offre : Rune (70 %), Grimoire (15 %) ou Parchemin (15 %) ; prix en Or */
+  function offer(run) {
+    const x = R(run);
+    if (x < .7) { const id = rollRune(run); if (id) return {t: 'rune', id, p: RUNES[id].p}; }
+    if (x < .85) { const k = 'g_' + pick(run, HK.slice(0, 8)); return {t: 'cons', id: k, p: CONS[k].p}; }
+    const k = pick(run, Object.keys(PARCH)); return {t: 'cons', id: k, p: CONS[k].p};
+  }
+  const PACKS = {
+    pr: {n: ['Paquet de Runes', 'Rune pack'], d: ['Choisis 1 Rune parmi 2.', 'Choose 1 of 2 Runes.'], p: 5, of: 2},
+    pg: {n: ['Paquet de Grimoires', 'Grimoire pack'], d: ['Choisis 1 Grimoire parmi 3, utilisé tout de suite.', 'Choose 1 of 3 Grimoires, used right away.'], p: 4, of: 3},
+    pp: {n: ['Paquet de Parchemins', 'Scroll pack'], d: ['Choisis 1 Parchemin parmi 3, utilisé tout de suite sur 8 cartes de ton paquet.', 'Choose 1 of 3 Scrolls, used right away on 8 cards from your deck.'], p: 4, of: 3},
+    pc: {n: ['Paquet de cartes', 'Card pack'], d: ['Choisis 1 carte spéciale parmi 3 à ajouter à ton paquet.', 'Choose 1 of 3 special cards to add to your deck.'], p: 4, of: 3}
+  };
   function newShop(run, rr = 0) {
-    const pool = runePool(run), runes = []; for (let i = 0; i < 2 && pool.length; i++) { const id = rollRune(run, pool); runes.push({id}); pool.splice(pool.indexOf(id), 1); }
-    const ik = Object.keys(ITEMS), items = []; for (let i = 0; i < 3; i++) { const left = ik.filter(k => !items.some(o => o.k === k)); let k = pick(run, left); if (k === 'pot' && R(run) < .5) k = pick(run, left); items.push({k}); }
-    return {runes, items, rr, cost: TUNE.reroll + rr};
+    const items = []; for (let i = 0; i < TUNE.shopN; i++) items.push(offer(run));
+    const pk = Object.keys(PACKS), packs = [pick(run, pk), pick(run, pk)].map(k => ({k, p: PACKS[k].p}));
+    return {items, packs, rr, cost: TUNE.reroll + rr};
   }
-  const runePrice = id => RUNES[id].p;
   const sellPrice = id => Math.max(1, Math.floor(RUNES[id].p / 2));
-  function buyRune(run, k) {
-    const s = run.shop, o = s && s.runes[k]; if (!o || o.sold) return 'none';
-    if (run.gold < runePrice(o.id)) return 'gold'; if (run.runes.length >= slots(run)) return 'full';
-    run.gold -= runePrice(o.id); run.runes.push(o.id); o.sold = 1; return 'ok';
+  function buy(run, i) {
+    const s = run.shop, o = s && s.items[i]; if (!o || o.sold) return 'no'; if (run.gold < o.p) return 'gold';
+    if (o.t === 'rune' && run.runes.length >= slots(run)) return 'full';
+    if (o.t === 'cons' && run.cons.length >= consSlots(run)) return 'cfull';
+    run.gold -= o.p; o.sold = 1; if (o.t === 'rune') run.runes.push(o.id); else run.cons.push(o.id); return 'ok';
   }
   function sell(run, i) { const id = run.runes[i]; if (!id) return 0; run.runes.splice(i, 1); const g = sellPrice(id); run.gold += g; return g; }
-  function move(run, i, d) { const j = i + d; if (j < 0 || j >= run.runes.length) return; const t = run.runes[i]; run.runes[i] = run.runes[j]; run.runes[j] = t; }
-  /* Objet : grimoire et potion tout de suite ; gravure : sur la face (dé, face) choisie */
-  function buyItem(run, k, die, fi) {
-    const s = run.shop, o = s && s.items[k]; if (!o || o.sold) return 'none'; const I = ITEMS[o.k];
-    if (run.gold < I.p) return 'gold';
-    if (I.face) { const f = run.dice[die] && run.dice[die][fi]; if (!f || !I.face(f)) return 'face'; I.go(f); }
-    else if (I.lv) run.lv[I.lv] = (run.lv[I.lv] || 0) + 1;
-    else if (I.pot) { if (run.hp >= run.hpMax) return 'full'; run.hp = Math.min(run.hpMax, run.hp + I.pot); }
-    run.gold -= I.p; o.sold = 1; return 'ok';
+  function sellCons(run, i) { if (!run.cons[i]) return 0; run.cons.splice(i, 1); run.gold += 1; return 1; }
+  function move(run, i, d) { const j = i + d; if (j < 0 || j >= run.runes.length) return; [run.runes[i], run.runes[j]] = [run.runes[j], run.runes[i]]; }
+  function reroll(run) { const s = run.shop; if (!s || run.gold < s.cost) return false; run.gold -= s.cost; const packs = s.packs; run.shop = newShop(run, s.rr + 1); run.shop.packs = packs; return true; }
+  function leaveShop(run) { run.shop = null; run.pack = null; return startFight(run); }
+  /* Ouvrir un paquet : un choix à faire avant de revenir à la boutique */
+  function special(run) {
+    const c = {id: ++run.uid, r: 2 + Math.floor(R(run) * 13), s: pick(run, SK)}, x = R(run);
+    if (x < .55) c.en = pick(run, Object.keys(ENH)); else if (x < .8) c.ed = pick(run, Object.keys(EDI)); else c.sc = pick(run, Object.keys(SEAL));
+    if (R(run) < .15 && !c.ed) c.ed = pick(run, Object.keys(EDI)); return c;
   }
-  function shopReroll(run) { const s = run.shop; if (!s || run.gold < s.cost) return false; run.gold -= s.cost; run.shop = newShop(run, s.rr + 1); return true; }
-  function leaveShop(run) { run.shop = null; return startFight(run); }
+  function openPack(run, i) {
+    const s = run.shop, o = s && s.packs[i]; if (!o || o.sold) return 'no'; if (run.gold < o.p) return 'gold';
+    run.gold -= o.p; o.sold = 1; const P = PACKS[o.k], opts = [];
+    if (o.k === 'pr') { for (let k = 0; k < P.of; k++) { const id = rollRune(run, k === 0 && R(run) < .3 ? 'u' : null); if (id && !opts.includes(id)) opts.push(id); } }
+    if (o.k === 'pg') { const L = shuffle(run, HK.slice(0, 9)); L.slice(0, P.of).forEach(k => opts.push('g_' + k)); }
+    if (o.k === 'pp') { const L = shuffle(run, Object.keys(PARCH)); L.slice(0, P.of).forEach(k => opts.push(k)); }
+    if (o.k === 'pc') { for (let k = 0; k < P.of; k++) opts.push(special(run)); }
+    run.pack = {k: o.k, opts, hand: o.k === 'pp' ? shuffle(run, run.deck.map(c => c.id)).slice(0, 8) : null, sel: []};
+    return 'ok';
+  }
+  function packPick(run, i) {
+    const P = run.pack; if (!P) return 'no'; const o = P.opts[i]; if (o == null) return 'no';
+    if (P.k === 'pr') { if (run.runes.length >= slots(run)) return 'full'; run.runes.push(o); }
+    if (P.k === 'pg') useCons(run, o, []);
+    if (P.k === 'pp') { const r = useCons(run, o, P.sel.map(id => cardOf(run, id)).filter(Boolean)); if (r !== 'ok') return r; }
+    if (P.k === 'pc') { run.deck.push(o); if (run.runes.includes('hydre')) add(run, 'hydre', 1); }
+    run.pack = null; return 'ok';
+  }
+  const skipPack = run => { run.pack = null; };
+  /* Utiliser un consommable (en combat : sur les cartes choisies de la main ; dans un paquet de Parchemins : sur les cartes montrées) */
+  function useCons(run, id, cards) {
+    const C = CONS[id]; if (!C) return 'no';
+    if (C.kind === 'grim') { run.hl[C.hand].lv++; if (run.runes.includes('constellation')) add(run, 'constellation', 1); return 'ok'; }
+    const [lo, hi] = C.sel; if (cards.length < lo || cards.length > hi) return 'sel';
+    if (C.ok && !C.ok(run)) return 'full';
+    C.go(run, cards); if (run.fight) sortHand(run, run.fight); return 'ok';
+  }
+  function consUse(run, i) {
+    const id = run.cons[i]; if (!id) return 'no'; const f = run.fight;
+    const r = useCons(run, id, f && !f.over ? selCards(run, f) : []); if (r === 'ok') { run.cons.splice(i, 1); if (f) f.sel = f.sel.filter(x => f.hand.includes(x)); } return r;
+  }
 
-  /* Joueur simulé (équilibrage) : garde les dés utiles, relance le reste, achète des Runes, monte l'Épée */
-  function botPick(run, c) {
-    const idx = run.dice.map((d, i) => i), scoreOf = sel => score(run, c, sel).dmg;
-    let best = [], bestD = -1;
-    for (let m = 1; m < 32; m++) { const sel = idx.filter(i => m & (1 << i)); if (sel.length > maxPlay(run, c)) continue; const d = scoreOf(sel); if (d > bestD) { bestD = d; best = sel; } }
-    return best;
-  }
+  /* ---------- Bot (équilibrage) ---------- */
+  function subsets(ids) { const out = []; const n = ids.length; for (let m = 1; m < (1 << n); m++) { let c = 0; for (let k = 0; k < n; k++) if (m & (1 << k)) c++; if (c > 5) continue; const s = []; for (let k = 0; k < n; k++) if (m & (1 << k)) s.push(ids[k]); out.push(s); } return out; }
+  function botBest(run, f) { let best = null, bd = -1; for (const s of subsets(f.hand)) { if (!canPlay(run, f, s).ok) continue; const d = score(run, f, s).dmg; if (d > bd) { bd = d; best = s; } } return {sel: best || [], dmg: bd}; }
   function botFight(run) {
-    const c = run.fight || startFight(run);
-    for (let g = 0; g < 60 && !c.over; g++) {
-      while (c.rolls > 0) { c.sel = run.dice.map((d, i) => i).filter(i => { const f = faceOf(run, c, i); return f.k === 'atk' || f.k === 'mul' || f.k === 'xm' || (f.k === 'def' && c.foe.cd <= 1); }); if (c.sel.length >= 5 || !reroll(run, c)) break; }
-      c.sel = botPick(run, c); if (!c.sel.length) c.sel = [0]; play(run, c);
+    const f = run.fight;
+    while (!f.over) {
+      const b = botBest(run, f);
+      if (b.dmg * f.hands < f.foe.hp && f.discards > 0) {
+        /* garder la plus grosse famille de valeur ou d'élément, défausser le reste (5 au plus) */
+        const cs = f.hand.map(i => cardOf(run, i)), bs = {}, br = {}; cs.forEach(c => { (bs[c.s] = bs[c.s] || []).push(c.id); (br[c.r] = br[c.r] || []).push(c.id); });
+        const keepS = Object.values(bs).sort((a, b) => b.length - a.length)[0], keepR = Object.values(br).filter(a => a.length >= 2).flat();
+        const keep = keepS.length >= 4 ? keepS : keepR.length ? keepR : keepS;
+        f.sel = f.hand.filter(i => !keep.includes(i)).slice(0, 5); if (f.sel.length) { discard(run, f); continue; }
+      }
+      f.sel = b.sel; if (!b.sel.length || !play(run, f)) { f.hands = 0; f.sel = []; fail(run, f); }
     }
-    return c.over;
   }
   function botShop(run) {
-    const s = run.shop; if (!s) return;
-    s.runes.forEach((o, k) => { if (run.runes.length < slots(run) && run.gold >= runePrice(o.id) + 2) buyRune(run, k); });
-    s.items.forEach((o, k) => { const I = ITEMS[o.k]; if (run.gold < I.p + 3) return;
-      if (I.lv === 'atk' || I.lv === 'mul') buyItem(run, k);
-      else if (I.pot && run.hp < run.hpMax * .6) buyItem(run, k);
-      else if (o.k === 'aff') { for (let d = 0; d < 5; d++) { const fi = run.dice[d].findIndex(f => f.k === 'atk'); if (fi >= 0) { buyItem(run, k, d, fi); break; } } }
-      else if (o.k === 'grm') { for (let d = 0; d < 5; d++) { const fi = run.dice[d].findIndex(f => f.k === 'blank'); if (fi >= 0) { buyItem(run, k, d, fi); break; } } } });
+    const s = run.shop; const fav = HK.slice().sort((a, b) => run.hl[b].n - run.hl[a].n)[0];
+    s.items.forEach((o, i) => { if (o.t === 'rune' && run.gold >= o.p + 2) buy(run, i); if (o.t === 'cons' && o.id === 'g_' + fav && run.gold >= o.p) { buy(run, i); } });
+    for (let k = run.cons.length - 1; k >= 0; k--) if (CONS[run.cons[k]].kind === 'grim') { useCons(run, run.cons[k], []); run.cons.splice(k, 1); }
+    s.packs.forEach((o, i) => { if (o.k === 'pr' && run.runes.length < slots(run) && run.gold >= o.p + 4 && openPack(run, i) === 'ok') { if (packPick(run, 0) !== 'ok') skipPack(run); } });
   }
   function botRun(seed, cls = 'g', maxAnte = TUNE.antes) {
-    const run = newRun({seed, cls});
-    for (let g = 0; g < 200; g++) {
-      if (!run.fight) startFight(run);
-      const r = botFight(run); if (r === 'lose') break;
-      if (run.over === 'win' || run.ante >= maxAnte && run.kind === 2) { break; }
-      next(run); botShop(run); leaveShop(run);
-    }
-    return {ante: run.ante, kind: run.kind, win: run.over === 'win', best: run.best, runes: run.runes.slice(), gold: run.gold};
+    const run = newRun({seed, cls}); startFight(run);
+    while (!run.over) { botFight(run); if (run.over) break; if (run.ante >= maxAnte && run.kind === 2) break; next(run); botShop(run); leaveShop(run); }
+    return {ante: run.ante, kind: run.kind, win: run.over === 'win', lives: run.lives, best: run.best, runes: run.runes.slice(), gold: run.gold};
   }
 
-  return {KINDS, ED, CLASSES, RUNES, RAR, ITEMS, MODS, BIOMES, TUNE, LV, hpOf, newRun, startFight, newTurn, toggle, reroll, score, play, next, goEndless, newShop, buyRune, buyItem, sell, move, shopReroll, leaveShop, runePrice, sellPrice, slots, rollsOf, maxPlay, faceOf, val, active, botRun, botPick};
+  return {SUITS, SK, RANKN, rankTxt, chipsOf, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE,
+    handVal, evalHand, hpOf, biome, rollBoss, newRun, startFight, toggle, sortHand, selCards, canPlay, score, play, discard, next, goEndless, newShop, buy, sell, sellCons, sellPrice, move, reroll, leaveShop,
+    openPack, packPick, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, cnt, rollRune, botRun, botBest};
 })();
 if (typeof module !== 'undefined') module.exports = RF;
