@@ -1,6 +1,6 @@
 /* Le Puits des Runes (12.217.0, mode test) : l'écran du duel aux cartes. Règles dans rf-engine.js, effets dans rf-fx.js, icônes dans rf-icons.js.
    Ouvert depuis le hall de l'Arène (bouton du mode test). Run en cours gardée sur l'appareil (localStorage runelift-rf) ;
-   progression (paquets, mises, album, records, vitesse) dans S.rf, donc synchronisée. Aucune récompense tant que le propriétaire n'a pas validé le jeu.
+   progression et réglages (paquets, mises, album, records, vitesse, effet d'écran rétro) dans S.rf, donc synchronisés. Aucune récompense tant que le propriétaire n'a pas validé le jeu.
    Comment c'est fait : l'écran (la « page ») est reconstruit seulement quand on change d'étape ; pendant un combat on ne retouche que les valeurs
    (fightSync). Les cartes et les Runes sont des sprites de RFFX : elles glissent vers leur place (syncHand, syncRunes, syncPack), on les range en les glissant.
    Pendant une Frappe, la page montre l'état d'avant (view) et le rattrape coup par coup : la vie de l'ennemi ne baisse qu'à l'impact.
@@ -42,7 +42,7 @@ const RFUI = (() => {
   let el = null, wrap = null, run = null, screen = 'hall', busy = false, pop = null, anim = null, view = null, turbo = 1, geo = null, pgeo = null, lastScreen = '', pick = {deck: 'braise', stake: 0}, unl0 = null, tallyOn = false;
 
   /* ---------- Progression gardée (S.rf, synchronisée) ---------- */
-  const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], spd: 1, tut: 0});
+  const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], spd: 1, tut: 0, crt: 1});
   function meta() { try { S.rf = S.rf && typeof S.rf === 'object' ? S.rf : M0(); const m = S.rf; Object.entries(M0()).forEach(([k, v]) => { if (m[k] == null) m[k] = v; }); return m; } catch (e) { return M0(); } }
   const gym = () => { try { return (S.history || []).length; } catch (e) { return 0; } };
   /* La forme de la semaine : 3 PV max par séance des 7 derniers jours (5 séances au plus) */
@@ -71,6 +71,12 @@ const RFUI = (() => {
   const card = id => RF.cardOf(run, id);
   const vv = (k, real) => view && view[k] != null ? view[k] : real;
   const setSpeed = () => { FX.speed = (meta().spd || 1) * turbo; };
+  /* L'effet d'écran rétro : de fines lignes par-dessus tout (jeu, fenêtres, bandeaux), allumé au départ, coupé par l'interrupteur des réglages (S.rf.crt = 0). */
+  const crtOn = () => meta().crt !== 0;
+  const setCrt = () => { if (el) el.classList.toggle('rf-crt', crtOn()); };
+  const prefs = () => { const sp = meta().spd || 1, on = crtOn();
+    return `<h4>${t('Vitesse du calcul', 'Scoring speed')}</h4><div class="rf-seg">${[1, 2, 4].map(v => `<button class="${sp === v ? 'rf-on' : ''}" data-rf="spd" data-v="${v}">×${v}</button>`).join('')}</div>
+        <h4>${t('Affichage', 'Display')}</h4><button class="rf-sw${on ? ' rf-on' : ''}" data-rf="crt" role="switch" aria-checked="${on}"><span><b>${t('Effet d’écran rétro', 'Retro screen effect')}</b><small>${t('De fines lignes par-dessus tout le jeu, comme sur un vieil écran.', 'Thin lines over the whole game, like an old display.')}</small></span><i></i></button>`; };
 
   function css() {
     if (document.getElementById('rf-css')) return;
@@ -91,6 +97,7 @@ const RFUI = (() => {
 .rf-labs{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
 .rf-flashv{position:absolute;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none}.rf-flashv.rf-go{animation:rfFlash .38s}@keyframes rfFlash{18%{opacity:.34}}
 .rf:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.5))}
+.rf.rf-crt:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:9900;will-change:transform;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
 .rf-enter>*{animation:rfIn .26s ease-out both}@keyframes rfIn{from{opacity:0}}
 .rf-scroll{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .rf-top{display:flex;align-items:center;gap:6px}.rf-tt{flex:1;font-size:15px;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rf-tt small{display:block;font-weight:600;color:#c9c2b4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -235,6 +242,11 @@ const RFUI = (() => {
 .rf-alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}.rf-alb .rf-rune{--rs:100%;width:100%;height:auto;aspect-ratio:1}.rf-alb .rf-rune.rf-on .rf-rt{box-shadow:0 0 0 3px #fde68a}
 .rf-adet{position:sticky;top:-16px;z-index:2;background:#16131b;padding:10px 0 8px;border-bottom:2px solid #000;margin-top:-6px;min-height:84px;display:flex;align-items:center}
 .rf-seg{display:flex;gap:5px}.rf-seg button{flex:1;min-height:38px;border:2px solid #000;border-radius:10px;background:#2a2533;color:#fff;font:700 14px RfPix,var(--bf);box-shadow:0 3px 0 #000}.rf-seg button.rf-on{background:linear-gradient(180deg,#eab308,#a16207)}.rf-seg button:disabled{opacity:.35}.rf-seg3{flex-wrap:wrap}.rf-seg3 button{flex:1 1 30%}
+.rf-sw{display:flex;flex:none;align-items:center;gap:12px;width:100%;min-height:52px;margin-top:4px;padding:8px 11px;border:2px solid #000;border-radius:12px;background:#241f2c;color:#f4f1ea;text-align:left;box-shadow:0 3px 0 #000}
+.rf-sw>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.rf-sw b{font-size:14.5px}.rf-sw small{font-weight:600;font-size:12.5px;line-height:1.3;color:#c9c2b4}
+.rf-sw>i{flex:none;position:relative;width:46px;height:26px;border-radius:13px;border:2px solid #000;background:#4a4356;transition:background .15s}
+.rf-sw>i:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#f4f1ea;box-shadow:0 1px 0 rgba(0,0,0,.55);transition:transform .15s}
+.rf-sw.rf-on>i{background:linear-gradient(180deg,#eab308,#a16207)}.rf-sw.rf-on>i:after{transform:translateX(20px)}
 .rf-blinds{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;flex:1;min-height:0;align-content:center;align-items:start}
 .rf-bl{background:rgba(16,14,22,.88);border:2px solid #000;border-radius:14px;padding:8px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;box-shadow:0 4px 0 #000;opacity:.6;transition:transform .2s;min-width:0}
 .rf-bl.rf-now{opacity:1;border-color:var(--bc,#fde68a);transform:translateY(-6px);box-shadow:0 0 0 2px var(--bc,#fde68a),0 8px 0 #000}.rf-bl.rf-done{opacity:.35;filter:grayscale(1)}
@@ -291,7 +303,7 @@ const RFUI = (() => {
   let HC = {};
   const setH = (id, v) => { const x = q(id); if (x && HC[id] !== v) { HC[id] = v; x.innerHTML = v; } return x; };
   const setT = (id, v) => { const x = q(id); v = String(v); if (x && HC[id] !== v) { HC[id] = v; x.textContent = v; } return x; };
-  const top = (title, sub) => `<div class="rf-top"><button class="rf-ib" data-rf="close" aria-label="${t('Quitter', 'Leave')}">${ico('x', 18)}</button><b class="rf-tt">${title}${sub ? `<small>${sub}</small>` : ''}</b>${run ? `<span class="rf-hpill" aria-label="${t('Points de vie', 'Hit points')}">${ico('heart', 15)}<span id="rf-hpill">${Math.max(0, vv('hp', run.hp))}</span></span><span class="rf-gold">${ico('coins', 15)}<span id="rf-gold">${vv('gold', run.gold)}</span></span>` : ''}<button class="rf-ib" data-rf="${run ? 'info' : 'help'}" aria-label="${run ? t('Ma run', 'My run') : t('Comment jouer', 'How to play')}">${ico(run ? 'list' : 'circle-help', 18)}</button></div>`;
+  const top = (title, sub) => `<div class="rf-top"><button class="rf-ib" data-rf="close" aria-label="${t('Quitter', 'Leave')}">${ico('x', 18)}</button><b class="rf-tt">${title}${sub ? `<small>${sub}</small>` : ''}</b>${run ? `<span class="rf-hpill" aria-label="${t('Points de vie', 'Hit points')}">${ico('heart', 15)}<span id="rf-hpill">${Math.max(0, vv('hp', run.hp))}</span></span><span class="rf-gold">${ico('coins', 15)}<span id="rf-gold">${vv('gold', run.gold)}</span></span>` : ''}${run ? '' : `<button class="rf-ib" data-rf="opts" aria-label="${t('Réglages', 'Settings')}">${ico('settings', 18)}</button>`}<button class="rf-ib" data-rf="${run ? 'info' : 'help'}" aria-label="${run ? t('Ma run', 'My run') : t('Comment jouer', 'How to play')}">${ico(run ? 'list' : 'circle-help', 18)}</button></div>`;
   const consHtml = () => { const C = []; for (let k = 0; k < Math.max(RF.consSlots(run), run.cons.length); k++) { const id = run.cons[k]; C.push(id ? `<button class="rf-con${RF.CONS[id].kind === 'grim' ? ' rf-g' : ''}" data-rf="cinfo" data-k="${k}" aria-label="${esc(nm(RF.CONS[id].n))}">${ico(RF.CONS[id].kind === 'grim' ? 'book' : 'scroll', 20)}</button>` : '<span class="rf-con rf-void"></span>'); } return C.join(''); };
   function runesRow() {
     const n = Math.max(RF.slots(run), run.runes.length, anim && anim.runes ? anim.runes.length : 0), L = []; for (let k = 0; k < n; k++) L.push(`<span class="rf-slot" data-slot="${k}"></span>`);
@@ -554,14 +566,15 @@ const RFUI = (() => {
       const row = (lab, cs) => { if (!cs.length) return ''; const st = cs.length > 1 ? Math.min(cw + 3, (wS - cw) / (cs.length - 1)) : cw; return `<div class="rf-drow">${lab}<div class="rf-dfan" style="--cw:${cw}px;--st:${st.toFixed(1)}px">${cs.map(c => cardHtml(c, {cls: gone(c), style: `--cw:${cw}px`})).join('')}</div></div>`; };
       const left = cs => pile ? `${cs.filter(c => pile.includes(c.id)).length}/${cs.length}` : cs.length, stones = run.deck.filter(c => c.en === 'pierre');
       return sheet(`<h2>${t('Ton paquet', 'Your deck')} · ${run.deck.length}</h2>${pile ? `<p style="font-size:13px">${t(`${pile.length} cartes à piocher ; les cartes pâles sont déjà sorties.`, `${pile.length} cards left to draw; faded cards are already out.`)}</p>` : ''}<div class="rf-deck">${RF.SK.map(s => { const cs = run.deck.filter(c => c.s === s && c.en !== 'pierre').sort((a, b) => b.r - a.r); return row(`<i style="color:${EC[s]}">${ico(EI[s], 17)}<span>${left(cs)}</span></i>`, cs); }).join('')}${row(`<i style="color:#cbd5e1">${ico('gem', 17)}<span>${left(stones)}</span></i>`, stones)}</div>`); }
-    if (pop.t === 'info') { const st = RF.stats(run), sp = meta().spd || 1;
+    if (pop.t === 'info') { const st = RF.stats(run);
       return sheet(`<h2>${t('Ma run', 'My run')}</h2><p><b>${esc(nm(RF.DECKS[run.deck0].n))}</b> · ${esc(nm(RF.DECKS[run.deck0].d))}</p><p>${t('Mise', 'Stake')} <b>${esc(nm(RF.STAKES[run.stake].n))}</b> · ${t('Classe', 'Class')} <b>${esc(nm(RF.CLASSES[run.cls].n))}</b> (${esc(nm(RF.CLASSES[run.cls].d))})</p>
         <p>${t(`${run.hp}/${run.hpMax} PV${run.forme ? ` (dont ${run.forme} grâce à tes séances)` : ''}, ${st.hands} Frappes, ${st.discards} Défausses, ${st.size} cartes en main, ${st.slots} places de Rune, intérêts jusqu’à ${st.icap} Or.`, `${run.hp}/${run.hpMax} HP${run.forme ? ` (${run.forme} from your sessions)` : ''}, ${st.hands} Strikes, ${st.discards} Discards, ${st.size} cards in hand, ${st.slots} Rune slots, interest up to ${st.icap} Gold.`)}</p>
-        <h4>${t('Vitesse du calcul', 'Scoring speed')}</h4><div class="rf-seg">${[1, 2, 4].map(v => `<button class="${sp === v ? 'rf-on' : ''}" data-rf="spd" data-v="${v}">×${v}</button>`).join('')}</div>
+        ${prefs()}
         <h4>${t('Bons', 'Vouchers')}</h4>${run.vo.length ? run.vo.map(k => `<p>${ico('ticket', 13)} <b>${esc(nm(RF.VOUCH[k].n))}</b> · ${esc(nm(RF.VOUCH[k].d))}</p>`).join('') : `<p class="rf-dimt">${t('Aucun pour l’instant : un Bon est en vente à chaque Profondeur.', 'None yet: one Voucher is on sale each Depth.')}</p>`}
         ${(run.qt || []).length || run.invest || run.nextSize ? `<h4>${t('Tags en attente', 'Pending tags')}</h4>${run.qt.map(k => `<p>${ico('tag', 13)} ${esc(nm(RF.TAGS[k].n))}</p>`).join('')}${run.invest ? `<p>${ico('tag', 13)} ${esc(nm(RF.TAGS.invest.n))} ×${run.invest}</p>` : ''}${run.nextSize ? `<p>${ico('tag', 13)} ${esc(nm(RF.TAGS.jongle.n))}</p>` : ''}` : ''}
         <button class="rf-btn rf-sm" style="align-self:flex-start;margin-top:6px" data-rf="quit">${ico('flag', 14)} ${t('Abandonner la run', 'Give up this run')}</button>`,
         `<button class="rf-btn" data-rf="help">${ico('circle-help', 16)} ${t('Comment jouer', 'How to play')}</button>`); }
+    if (pop.t === 'opts') return sheet(`<h2>${t('Réglages', 'Settings')}</h2>${prefs()}`);
     if (pop.t === 'quit') return sheet(`<h2>${t('Abandonner la run ?', 'Give up this run?')}</h2><p>${t('La run s’arrête ici. Tes records et ton album sont gardés.', 'The run ends here. Your records and collection are kept.')}</p>`, `<button class="rf-btn rf-red" data-rf="quit2">${t('Oui, abandonner', 'Yes, give up')}</button>`);
     if (pop.t === 'album') { const m = meta(), ids = Object.keys(RF.RUNES);
       return sheet(`<h2>${t('Album des Runes', 'Rune collection')} · ${m.al.length}/${ids.length}</h2><div class="rf-adet" id="rf-adet">${albumDet(pop.id)}</div>${['c', 'u', 'r', 'l'].map(r => { const L = ids.filter(id => RF.RUNES[id].r === r);
@@ -982,6 +995,9 @@ const RFUI = (() => {
     if (a === 'popx') { show(null); return; }
     if (a === 'help') { show({t: 'help'}); return; }
     if (a === 'album') { show({t: 'album'}); return; }
+    if (a === 'opts') { show({t: 'opts'}); return; }
+    if (a === 'spd') { meta().spd = +b.dataset.v; saveS(); setSpeed(); sfx('tick'); drawPop(); return; }
+    if (a === 'crt') { const on = !crtOn(); meta().crt = on ? 1 : 0; saveS(); setCrt(); sfx('tick'); b.classList.toggle('rf-on', on); b.setAttribute('aria-checked', on); return; }
     if (a === 'alr' && pop) { pop.id = b.dataset.rid; sfx('tick'); const d = q('#rf-adet'); if (d) d.innerHTML = albumDet(pop.id); el.querySelectorAll('.rf-alb .rf-rune').forEach(x => x.classList.toggle('rf-on', x.dataset.rid === pop.id)); return; }
     if (!run) {
       const keep = () => { const dk = q('.rf-decks'), sl = dk ? dk.scrollLeft : 0; draw(); const d2 = q('.rf-decks'); if (d2) d2.scrollLeft = sl; };
@@ -1000,7 +1016,6 @@ const RFUI = (() => {
     if (a === 'heroinfo') { show({t: 'hero'}); return; }
     if (a === 'rinfo') { show({t: 'rune', id: b.dataset.rid}); return; }
     if (a === 'cinfo') { show({t: 'cons', k}); return; }
-    if (a === 'spd') { meta().spd = +b.dataset.v; saveS(); setSpeed(); sfx('tick'); drawPop(); return; }
     if (a === 'quit') { show({t: 'quit'}); return; }
     if (a === 'quit2') { pop = null; view = null; run.over = 'lose'; metaRun(run, false); store(); screen = 'end'; music('calm'); draw(); return; }
     if (a === 'sell' && pop) { const p = spPos('r:' + pop.id), g = RF.sell(run, run.runes.indexOf(pop.id)); pop = null; if (p && g) FX.label(p.x, p.y + p.h / 2 + 14, `+${g} ${t('Or', 'Gold')}`, 'rf-l-go'); sfx('coin', 4); store(); upd(); return; }
@@ -1051,7 +1066,7 @@ const RFUI = (() => {
   let tick = 0;
   function open() {
     if (el) return; css();
-    el = document.createElement('div'); el.className = 'rf'; el.id = 'rf'; document.body.appendChild(el);
+    el = document.createElement('div'); el.className = 'rf'; el.id = 'rf'; document.body.appendChild(el); setCrt();
     wrap = FX.mount(el).wrap;
     el.addEventListener('click', onClick); el.addEventListener('pointerdown', onDown); el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp); el.addEventListener('contextmenu', ev => ev.preventDefault());
     try { document.documentElement.classList.add('dnj-on'); } catch (e) {}

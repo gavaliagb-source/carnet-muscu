@@ -5,7 +5,8 @@ const {APP_VERSION} = require('../runelift-config');
 /* Le Puits des Runes (12.217.0 : le duel). Ouvert depuis le hall de l'Arène ; choix du combat et Tags ; main en sprites (glisser une carte la range
    pendant qu'on la tient, les autres lui font place) ; Résonance ; Parade ; une Frappe où la vie de l'ennemi ne baisse qu'à l'impact, puis sa riposte ;
    butin à encaisser ; boutique (Bon, Rune, Grimoire, Feu de camp) ; Paquet de Parchemins (ranger, transformer) ; Runes glissées ; reprise ;
-   feuilles qui défilent (paquet, album) ; mort du héros. L'écran ne laisse jamais passer les touchers au Village (12.211.0). */
+   feuilles qui défilent (paquet, album) ; mort du héros. L'écran ne laisse jamais passer les touchers au Village (12.211.0).
+   Effet d'écran rétro (12.222.0) : lignes par-dessus tout, allumées au départ, sans prendre les touchers ; interrupteur dans Réglages (accueil) et dans « Ma run ». */
 async function main() {
   const browser = await chromium.launch({headless: true});
   try {
@@ -31,6 +32,21 @@ async function main() {
     await page.waitForSelector('#rf');
     assert.equal(await page.locator('#arena').count(), 0, 'l’Arène se ferme');
     await snap('hall');
+    /* effet d'écran rétro : allumé au départ, au-dessus des fenêtres et des bandeaux, et il ne prend aucun toucher */
+    const crt = () => st(() => { const e = document.querySelector('#rf'), c = getComputedStyle(e, '::before'); return [e.classList.contains('rf-crt'), /repeating-linear-gradient/.test(c.backgroundImage), S.rf.crt]; });
+    assert.deepEqual(await crt(), [true, true, 1]);
+    assert.deepEqual(await st(() => { const c = getComputedStyle(document.querySelector('#rf'), '::before'), z = s => +getComputedStyle(document.querySelector('#rf'), s).zIndex; return [c.pointerEvents, c.position, +c.zIndex > 9800, z('::after') < 10]; }), ['none', 'absolute', true, true]);
+    /* Réglages de l'accueil : vitesse du calcul et interrupteur de l'effet ; le choix est gardé dans S.rf */
+    await page.click('#rf [data-rf="opts"]'); assert.equal(await st(() => RFUI._state().pop.t), 'opts');
+    assert.equal(await page.getAttribute('#rf .rf-sheet [data-rf="crt"]', 'aria-checked'), 'true');
+    await page.click('#rf .rf-sheet [data-rf="spd"][data-v="2"]'); assert.deepEqual(await st(() => [S.rf.spd, document.querySelector('#rf .rf-sheet [data-rf="spd"].rf-on').dataset.v]), [2, '2']);
+    await page.click('#rf .rf-sheet [data-rf="spd"][data-v="1"]'); assert.equal(await st(() => S.rf.spd), 1);
+    await page.click('#rf .rf-sheet [data-rf="crt"]');
+    assert.deepEqual(await crt(), [false, false, 0]); assert.equal(await page.getAttribute('#rf .rf-sheet [data-rf="crt"]', 'aria-checked'), 'false');
+    assert.equal(await st(() => RFUI._state().pop.t), 'opts', 'la fenêtre reste ouverte');
+    await snap('opts');
+    await page.click('#rf .rf-sheet [data-rf="crt"]'); assert.deepEqual(await crt(), [true, true, 1]);
+    await page.click('#rf .rf-sheet [data-rf="popx"]'); assert.equal(await st(() => RFUI._state().pop), null);
     /* hall : paquets de départ (verrouillés selon la progression et les séances), mises, fond WebGL */
     assert.deepEqual(await st(() => ({decks: document.querySelectorAll('#rf [data-rf="dk"]').length, locked: document.querySelectorAll('#rf .rf-dk.rf-lock').length, stakes: document.querySelectorAll('#rf [data-rf="stk"]:not([disabled])').length, gl: RFUI._state().gl})), {decks: 11, locked: 10, stakes: 1, gl: true});
     /* 6 séances cette semaine : Paquet de Givre ouvert, et +15 PV max (3 par séance, 5 au plus) */
@@ -52,6 +68,12 @@ async function main() {
     assert.deepEqual(await st(() => ({scr: RFUI._state().screen, slots: document.querySelectorAll('#rf #rf-runes .rf-slot').length, play: document.querySelector('#rf-bplay').disabled, hp: document.querySelector('#rf-fhpn').textContent, hero: document.querySelector('#rf-hpn').textContent, intent: !!document.querySelector('#rf-int b').textContent})),
       {scr: 'fight', slots: 5, play: true, hp: '300', hero: '115/115', intent: true});
     await page.waitForTimeout(700);
+    /* « Ma run » : les mêmes réglages pendant une partie */
+    await page.click('#rf [data-rf="info"]');
+    assert.deepEqual(await st(() => [RFUI._state().pop.t, document.querySelectorAll('#rf .rf-sheet [data-rf="spd"]').length, document.querySelector('#rf .rf-sheet [data-rf="crt"]').getAttribute('aria-checked'), !!document.querySelector('#rf [data-rf="opts"]')]), ['info', 3, 'true', false]);
+    await page.click('#rf .rf-sheet [data-rf="crt"]'); assert.deepEqual(await crt(), [false, false, 0]);
+    await page.click('#rf .rf-sheet [data-rf="crt"]'); assert.deepEqual(await crt(), [true, true, 1]);
+    await page.click('#rf .rf-sheet .rf-shf [data-rf="popx"]'); assert.equal(await st(() => RFUI._state().pop), null);
     /* le bouton Frapper est à gauche, Défausser à droite ; les cartes ne couvrent pas les boutons */
     assert.ok(await st(() => document.querySelector('#rf-bplay').getBoundingClientRect().left < document.querySelector('#rf-bdisc').getBoundingClientRect().left));
     assert.equal(await st(() => { const r = document.querySelector('#rf-bdisc').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('#rf-bdisc') ? 1 : 0; }), 1);
@@ -192,6 +214,12 @@ async function main() {
     await press('#rf .rf-alb [data-rid="baron"]');
     assert.deepEqual(await st(() => [/Baron/.test(document.querySelector('#rf-adet').textContent), Math.abs(document.querySelector('#rf .rf-shb').scrollTop - 260) < 40]), [true, true]);
     await snap('album'); await page.click('#rf .rf-sheet [data-rf="popx"]');
+    /* l'effet coupé reste coupé quand on rouvre le Puits */
+    await page.click('#rf [data-rf="opts"]'); await page.click('#rf .rf-sheet [data-rf="crt"]'); await page.click('#rf .rf-sheet [data-rf="popx"]');
+    await page.click('#rf [data-rf="close"]');
+    assert.equal(await st(() => document.documentElement.classList.contains('dnj-on')), false);
+    await st(() => RFUI.open()); await page.waitForSelector('#rf'); assert.deepEqual(await crt(), [false, false, 0]);
+    assert.equal(await page.getAttribute('#rf [data-rf="opts"]', 'aria-label'), 'Réglages');
     await page.click('#rf [data-rf="close"]');
     assert.equal(await st(() => document.documentElement.classList.contains('dnj-on')), false);
     assert.deepEqual(errors, []); assert.deepEqual(missing, []);
