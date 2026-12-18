@@ -231,17 +231,16 @@ test('une carte recomptée dit qui la fait recompter ; valeur du moment des Rune
   ({run, f} = rig([C(5, 'f'), C(9, 'g'), C(2, 'o'), C(3, 'e')], {runes: ['glacon'], sel: [C(5, 'f')]})); f.foe.hp = f.foe.max = 1e9; f.hands = 3; run.rv = {glacon: 19};
   const res = RF.play(run, f); assert.deepEqual(res.gone, ['glacon']); assert.deepEqual(run.runes, [], 'fondu : il part au lieu de rester à +0');
 });
-test('images des Runes : chaque Rune de RNEW a son fichier, aucun fichier en trop (12.220.0)', () => {
+test('images des Runes : chaque Rune a son fichier, aucun fichier en trop (12.221.0)', () => {
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
-  const ui = fs.readFileSync(path.join(root, 'rf-ui.js'), 'utf8'), m = ui.match(/RNEW = new Set\('([^']*)'\.split/);
-  assert.ok(m, 'liste RNEW trouvée dans rf-ui.js');
-  const ids = m[1].split(' ').filter(Boolean), files = fs.readdirSync(path.join(root, 'assets', 'rf', 'runes')).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort();
-  assert.deepEqual(ids.slice().sort(), files, 'RNEW et assets/rf/runes disent la même chose');
-  assert.deepEqual(ids.filter(id => !RF.RUNES[id]), [], 'que des Runes qui existent');
-  assert.equal(new Set(ids).size, ids.length);
-  /* une Rune sans image garde une icône choisie pour elle */
-  const ico = ui.match(/const RICO = \{([^\n]*)\};/)[1];
-  assert.deepEqual(Object.keys(RF.RUNES).filter(id => !ids.includes(id) && !new RegExp('\\b' + id + ': \'').test(ico)), []);
+  const ui = fs.readFileSync(path.join(root, 'rf-ui.js'), 'utf8'), m = ui.match(/RNOART = new Set\(([^)]*)\)/);
+  assert.ok(m, 'liste RNOART trouvée dans rf-ui.js');
+  /* RNOART = les Runes ajoutées avant leur image (vide, ou un tableau d'ids) */
+  const none = m[1].trim() ? JSON.parse(m[1].replace(/'/g, '"')) : [];
+  const files = fs.readdirSync(path.join(root, 'assets', 'rf', 'runes')).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort();
+  assert.deepEqual(none.filter(id => !RF.RUNES[id]), [], 'RNOART ne nomme que des Runes qui existent');
+  assert.deepEqual(Object.keys(RF.RUNES).filter(id => !none.includes(id)).sort(), files, 'une image par Rune, pas une de plus');
+  files.forEach(id => assert.ok(fs.statSync(path.join(root, 'assets', 'rf', 'runes', id + '.webp')).size > 1500, id + ' : fichier vide ou abîmé'));
 });
 test('équilibrage : un bot simple passe la Profondeur 3 mais gagne rarement', () => {
   let win = 0, deep = 0; const N = 24;

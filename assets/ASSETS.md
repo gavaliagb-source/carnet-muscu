@@ -62,6 +62,6 @@ Runes `rune_<id>.webp`, faces `face_soin|fauchage|estoc|double.webp`, dés `die_
 ## Équipement (`assets/gear/`, 12.108.0)
 Armes `w_<modèle>.webp`, armures et anneaux `g_<clé>.webp`, Gemmes `gem_<sorte>.webp`. Détail : `.claude/modules/heros-progression.md`.
 
-## Puits des Runes (`assets/rf/`, 12.214.0, Runes en 12.220.0)
+## Puits des Runes (`assets/rf/`, 12.214.0, Runes en 12.221.0)
 Figures `face_<élément>_<11|12|13>.webp` (64 × 85, pixelisées), dos `back.webp`, police `pixelify-sans-*.woff2`.
-**Runes `runes/<id>.webp`** (192 × 192, images Gemini du propriétaire recadrées par `scripts/rf_runes.py`, sans filtre) : **82 faites sur 106**. Les 24 qui manquent gardent une icône : `fusee`, `lune`, `chat`, `sangsue`, `souffle`, `rancune`, `egide`, `brasier`, `catalyseur`, `prisme`, `miroir`, `duo`, `trinite`, `famille`, `ordre`, `tribu`, `hydre`, `phenix`, `rois`, `sang`, `fruitor`, `eclipse`, `ouroboros`, `titan` (second prompt donné le 2026-12-18 ; sujets et marche à suivre : `.claude/rf-runes-art.md`). Toujours regarder chaque image reçue : dans le premier lot, 30 images ne correspondaient pas à leur nom.
+**Runes `runes/<id>.webp`** (192 × 192) : **les 106 sont faites**, depuis les images Gemini du propriétaire recadrées par `scripts/rf_runes.py` (sans filtre, les trop sombres éclaircies). Sujet de chaque Rune et marche à suivre pour une nouvelle : `.claude/rf-runes-art.md`. Une image remplacée : monter `RV` dans `rf-ui.js`.

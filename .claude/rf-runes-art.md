@@ -1,12 +1,12 @@
 # Images des Runes du Puits des Runes
 
 Le propriétaire les fait avec Gemini : une image carrée par Rune (pixel art dark fantasy, sujet centré sur fond de pierre sombre, sans cadre ni texte).
-Mise en place : nommer chaque image `<id>.png`, puis `python3 scripts/rf_runes.py <dossier>` (recadrage sur le sujet, 192 x 192, WebP ; pas de filtre pixel, il ternit les couleurs), ajouter les ids à `RNEW` dans `rf-ui.js`, et monter `RV` si une image existante est remplacée.
+Mise en place : nommer chaque image `<id>.png`, puis `python3 scripts/rf_runes.py <dossier>` (recadrage sur le sujet, éclaircissement des images trop sombres, 192 x 192, WebP ; pas de filtre pixel, il ternit les couleurs). Retirer l'id de `RNOART` (`rf-ui.js`) s'il y était, et monter `RV` si une image existante est remplacée.
 
-## État au 2026-12-18 (12.220.0)
+## État au 2026-12-18 (12.221.0) : les 106 Runes ont leur image
 - **Premier lot** (zip de 106 images numérotées `NNN_nom.png`) : les images 1 à 76 suivent la liste. De 77 à 106, Gemini a quitté la liste (loup-garou, fantôme, phare, ancre, sirène, harpe…). Six de ces images collent à une autre Rune que celle de leur nom et ont été gardées : 102 → `midas`, 081 → `epines`, 079 → `os`, 077 → `berserker`, 078 → `cerveau`, 105 → `cascadeur`.
-- **82 Runes ont leur image**, 24 gardent une icône (`RICO`) en attendant.
-- **Second prompt donné le 2026-12-18 pour les 24 qui manquent**, numérotées dans cet ordre : 1 `fusee`, 2 `lune`, 3 `chat`, 4 `sangsue`, 5 `souffle`, 6 `rancune`, 7 `egide`, 8 `brasier`, 9 `catalyseur`, 10 `prisme`, 11 `miroir`, 12 `duo`, 13 `trinite`, 14 `famille`, 15 `ordre`, 16 `tribu`, 17 `hydre`, 18 `phenix`, 19 `rois`, 20 `sang`, 21 `fruitor`, 22 `eclipse`, 23 `ouroboros`, 24 `titan`. Toujours regarder chaque image avant de la ranger : le nom du fichier ne suffit pas.
+- **Second lot** (zip de 24 images, second prompt) : les 24 sont justes, dans l'ordre `fusee`, `lune`, `chat`, `sangsue`, `souffle`, `rancune`, `egide`, `brasier`, `catalyseur`, `prisme`, `miroir`, `duo`, `trinite`, `famille`, `ordre`, `tribu`, `hydre`, `phenix`, `rois`, `sang`, `fruitor`, `eclipse`, `ouroboros`, `titan`.
+- Les sources (PNG 1024 × 1024) ne sont pas dans le dépôt : le propriétaire a les deux zips. Pour une nouvelle Rune : lui donner un sujet dans le même style (prompt : un seul sujet centré, pixel art dark fantasy, fond de pierre très sombre, sans texte ni cadre), regarder l'image reçue (le nom du fichier ne suffit pas), puis le script. En attendant son image, mettre son id dans `RNOART` (`rf-ui.js`).
 
 | N° | id | Nom | Sujet | État |
 |---|---|---|---|---|
@@ -87,32 +87,32 @@ Mise en place : nommer chaque image `<id>.png`, puis `python3 scripts/rf_runes.p
 | 75 | `elixir` | Élixir | une fiole ronde de potion rose qui bouillonne | image |
 | 76 | `vampire` | Vampire | une chauve-souris aux ailes déployées, yeux rouges | image |
 | 77 | `midas` | Masque de Midas | un masque en or massif aux yeux vides (image du 1er lot, faite sous un autre nom) | image |
-| 78 | `fusee` | Fusée | une fusée de feu d'artifice, mèche allumée | **à faire** |
-| 79 | `lune` | Lune d’argent | une pièce d'argent frappée d'un croissant de lune | **à faire** |
-| 80 | `chat` | Chat porte-bonheur | un chat noir assis, une patte levée, grelot doré au cou | **à faire** |
+| 78 | `fusee` | Fusée | une fusée de feu d'artifice, mèche allumée | image |
+| 79 | `lune` | Lune d’argent | une pièce d'argent frappée d'un croissant de lune | image |
+| 80 | `chat` | Chat porte-bonheur | un chat noir assis, une patte levée, grelot doré au cou | image |
 | 81 | `os` | Os du héros | un crâne et deux os croisés (image du 1er lot, faite sous un autre nom) | image |
-| 82 | `sangsue` | Sangsue | une sangsue noire gonflée, luisante de sang | **à faire** |
-| 83 | `souffle` | Second souffle | un cœur rouge avec deux petites ailes blanches | **à faire** |
-| 84 | `rancune` | Rancune | une poupée de chiffon piquée d'aiguilles | **à faire** |
-| 85 | `egide` | Égide | un grand bouclier rond en bronze, clouté | **à faire** |
+| 82 | `sangsue` | Sangsue | une sangsue noire gonflée, luisante de sang | image |
+| 83 | `souffle` | Second souffle | un cœur rouge avec deux petites ailes blanches | image |
+| 84 | `rancune` | Rancune | une poupée de chiffon piquée d'aiguilles | image |
+| 85 | `egide` | Égide | un grand bouclier rond en bronze, clouté | image |
 | 86 | `epines` | Épines | une ronce aux longues épines, goutte de sang (image du 1er lot, faite sous un autre nom) | image |
-| 87 | `brasier` | Brasier | un brasero de fer aux hautes flammes orange | **à faire** |
-| 88 | `catalyseur` | Catalyseur | un alambic de cuivre au long col recourbé, une goutte lumineuse au bout | **à faire** |
-| 89 | `prisme` | Prisme | une pyramide de verre transparent d'où sortent quatre rayons de couleur : rouge, bleu, jaune, violet | **à faire** |
+| 87 | `brasier` | Brasier | un brasero de fer aux hautes flammes orange | image |
+| 88 | `catalyseur` | Catalyseur | un alambic de cuivre au long col recourbé, une goutte lumineuse au bout | image |
+| 89 | `prisme` | Prisme | une pyramide de verre transparent d'où sortent quatre rayons de couleur : rouge, bleu, jaune, violet | image |
 | 90 | `berserker` | Berserker | une tête de loup-garou qui grogne (image du 1er lot, faite sous un autre nom) | image |
 | 91 | `cascadeur` | Cascadeur | un funambule sur sa corde (image du 1er lot, faite sous un autre nom ; source recadrée à 66 % et éclaircie de 35 % avant le script) | image |
-| 92 | `miroir` | Miroir | un miroir à main ovale au cadre d'argent, reflet brillant | **à faire** |
+| 92 | `miroir` | Miroir | un miroir à main ovale au cadre d'argent, reflet brillant | image |
 | 93 | `cerveau` | Grand esprit | un fantôme bleuté, bras levés (image du 1er lot, faite sous un autre nom ; nom anglais devenu « Great spirit ») | image |
-| 94 | `duo` | Le Duo | deux anneaux entrelacés, un en or et un en argent | **à faire** |
-| 95 | `trinite` | La Trinité | un nœud à trois boucles (triquetra) en or lumineux | **à faire** |
-| 96 | `famille` | La Famille | un blason en forme d'écu divisé en quatre quartiers : rouge, bleu, jaune, violet | **à faire** |
-| 97 | `ordre` | L’Ordre | un escalier de pierre de cinq marches qui monte vers une lumière | **à faire** |
-| 98 | `tribu` | La Tribu | un totem de bois sculpté à trois visages | **à faire** |
-| 99 | `hydre` | Hydre | une hydre à trois têtes, écailles violettes, gueules ouvertes | **à faire** |
-| 100 | `phenix` | Phénix | un phénix de feu, ailes déployées | **à faire** |
-| 101 | `rois` | Le Trône | un trône de pierre vide à haut dossier, coussin rouge | **à faire** |
-| 102 | `sang` | Soif de sang | un calice d'argent qui déborde de sang | **à faire** |
-| 103 | `fruitor` | Fruit d’or | une pomme en or massif, très brillante | **à faire** |
-| 104 | `eclipse` | Éclipse | un soleil noir cerclé d'une couronne de lumière blanche et violette | **à faire** |
-| 105 | `ouroboros` | Ouroboros | un serpent doré qui se mord la queue et forme un anneau | **à faire** |
-| 106 | `titan` | Titan du Puits | un colosse de pierre aux yeux bleus brillants qui sort d'un puits | **à faire** |
+| 94 | `duo` | Le Duo | deux anneaux entrelacés, un en or et un en argent | image |
+| 95 | `trinite` | La Trinité | un nœud à trois boucles (triquetra) en or lumineux | image |
+| 96 | `famille` | La Famille | un blason en forme d'écu divisé en quatre quartiers : rouge, bleu, jaune, violet | image |
+| 97 | `ordre` | L’Ordre | un escalier de pierre de cinq marches qui monte vers une lumière | image |
+| 98 | `tribu` | La Tribu | un totem de bois sculpté à trois visages | image |
+| 99 | `hydre` | Hydre | une hydre à trois têtes, écailles violettes, gueules ouvertes | image |
+| 100 | `phenix` | Phénix | un phénix de feu, ailes déployées | image |
+| 101 | `rois` | Le Trône | un trône de pierre vide à haut dossier, coussin rouge | image |
+| 102 | `sang` | Soif de sang | un calice d'argent qui déborde de sang | image |
+| 103 | `fruitor` | Fruit d’or | une pomme en or massif, très brillante | image |
+| 104 | `eclipse` | Éclipse | un soleil noir cerclé d'une couronne de lumière blanche et violette | image |
+| 105 | `ouroboros` | Ouroboros | un serpent doré qui se mord la queue et forme un anneau | image |
+| 106 | `titan` | Titan du Puits | un colosse de pierre aux yeux bleus brillants qui sort d'un puits | image |
