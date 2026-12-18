@@ -21,6 +21,7 @@ async function main() {
     window.shareText = t => { window.__sent.push(t); };
     window.fbSignIn = async () => window.__user;
     window.shHostOk = async () => false;
+    window.__deliver = shDeliver; window.shDeliver = async o => shareText(o.head + '\n' + await shareLink(o.id)); /* 12.227.0 : l'envoi se fait d'ami à ami ; ici on garde le lien pour vérifier le contenu */
   });
   const ST = {n: ['Séance B : Jambes', 'Session B: Legs'], items: [
     {n: ['Flexion de cheville', 'Ankle flex'], k: 'hold', sec: 60, sides: true, note: 'Pousse le genou au-dessus des orteils, talon collé.', yt: 'https://www.youtube.com/watch?v=vcq7GllDOJI', ts: 42, img: 'https://www.wac.net/x/knee-to-wall-test.png', en: 'Knee-to-Wall Ankle Stretch'},
@@ -125,6 +126,30 @@ async function main() {
   assert.equal(F.link, P.lid, 'l’exercice renommé reste lié à la bibliothèque');
   assert.deepEqual(F.cx, ['lats']); assert.ok(F.guide, 'l’exercice créé par le joueur a sa fiche');
   assert.ok(F.mine, 'l’ami garde sa propre photo'); assert.ok(F.clean, 'rien de technique rangé dans la routine');
+
+  /* 9. 12.227.0 : partage dans l'appli, d'ami à ami : choix de l'ami, message de boîte de réception, puis chez l'ami notification, fenêtre « Voir » et import */
+  await page.evaluate(st => { closeAll(); window.shDeliver = window.__deliver; window.__inb = []; window.inboxAdd = async (to, d) => { window.__inb.push([to, d]); return true; };
+    const fr = FRS(); fr.list = [{c: 'fb:bobuid', n: 'Alissa'}]; S.stretches = [];
+    return shareItem('s', [JSON.parse(JSON.stringify({...st, n: ['Pour Ali', 'For Ali']}))], 'Pour Ali'); }, ST);
+  await page.waitForSelector('#shto [data-act="sh-to"]');
+  assert.match(await page.textContent('#shto'), /Envoyer à un ami[\s\S]*Alissa/);
+  await page.click('#shto [data-act="sh-to"]');
+  await page.waitForFunction(() => window.__inb.length === 1);
+  const inb = await page.evaluate(() => window.__inb[0]);
+  assert.equal(inb[0], 'bobuid'); assert.equal(inb[1].type, 'sh'); assert.equal(inb[1].k, 's'); assert.equal(inb[1].n, 'Pour Ali'); assert.match(inb[1].id, /^[A-Za-z0-9]{8}$/); assert.equal(inb[1].from, 'alice');
+  assert.match(await page.textContent('#shto [data-act="sh-to"]'), /Envoyé/);
+  assert.equal(await page.evaluate(() => window.__sent.length), 5, 'plus de lien envoyé hors de l’appli');
+  await page.evaluate(m => { closeAll(); S.settings.onboarded = true; FRS().list = [{c: 'fb:alice', n: 'Gavalia'}]; fbInboxMsg({...m, from: 'alice'}, 'bobuid'); fbInboxMsg({...m, from: 'inconnu'}, 'bobuid'); }, inb[1]);
+  await page.waitForSelector('#shpop [data-act="sh-in"]');
+  assert.match(await page.textContent('#shpop'), /Gavalia[\s\S]*te partage ses étirements « Pour Ali »/);
+  assert.equal(await page.evaluate(() => NOTIFS().filter(n => n.type === 'sh').length), 1, 'un inconnu ne peut rien m’envoyer');
+  await page.click('#shpop [data-act="sh-in"]');
+  await page.waitForSelector('.modal [data-act="imp-ok"]'); await page.click('.modal [data-act="imp-ok"]');
+  assert.equal(await page.evaluate(() => S.stretches.length && S.stretches[0].items[0].note), ST.items[0].note);
+  /* sans ami : on propose d'en ajouter un */
+  await page.evaluate(st => { closeAll(); FRS().list = []; return shareItem('s', [JSON.parse(JSON.stringify(st))], 'Seul'); }, ST);
+  await page.waitForSelector('#shto [data-act="sh-add"]');
+  await page.evaluate(() => closeAll());
 
   /* 7. lien effacé : message clair */
   await page.evaluate(() => { location.hash = '#p=Zzzzzzzz'; });

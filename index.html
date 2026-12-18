@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.226.0">
+<meta name="rl-page" content="12.227.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11094,14 +11094,14 @@ async function shareItem(kind, items, label, folder) {
   if (typeof mdrBan === 'function' && mdrBan()) { toast(T('Le partage en ligne t’est fermé', 'Online sharing is closed to you')); return; }
   if (!(await ugcGate())) return;
   let u = null; try { u = await fbSignIn(false); } catch (e) {}
-  if (!u) { shPending = [kind, items, label, folder]; modal(`${shHead(T('Partager par lien', 'Share by link'))}<div class="sbd"><p style="margin:0 0 14px">${T('Pour créer le lien, connecte-toi une fois avec Google. Ton ami, lui, n’a pas besoin de compte pour l’ouvrir.', 'To create the link, sign in once with Google. Your friend doesn’t need an account to open it.')}</p></div>
+  if (!u) { shPending = [kind, items, label, folder]; modal(`${shHead(T('Partager', 'Share'))}<div class="sbd"><p style="margin:0 0 14px">${T('Pour envoyer à un ami dans Runelift, connecte-toi une fois avec Google.', 'To send to a friend in Runelift, sign in once with Google.')}</p></div>
     <div class="sft"><button class="btn primary block" data-act="sh-login">${T('Se connecter avec Google', 'Sign in with Google')}</button><button class="btn block ghost" data-act="close">${T('Pas maintenant', 'Not now')}</button></div>`, {id: 'shlog'}); return; }
   const who = (S.settings.name || '').trim();
   const what = (who ? {r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine')} : {r: T('ma routine', 'my routine'), f: T('mon programme', 'my program'), t: T('mon minuteur', 'my timer'), s: T('mes étirements', 'my stretching routine')})[kind];
   const head = T(`${who ? who + ' te partage' : 'Je te partage'} ${what} « ${label} » sur Runelift :`, `${who ? who + ' shared' : 'Here\'s'} ${what} “${label}” on Runelift:`);
   const data = {v: 2, k: kind, from: who.slice(0, 40), items: kind === 'r' || kind === 'f' ? items.map(shMedia) : items};
   if (folder) data.f = folder;
-  toast(T('Création du lien…', 'Creating the link…'));
+  toast(T('Préparation du partage…', 'Preparing the share…'));
   let id = null;
   try {
     await shPhotos(kind, data.items, u.uid);
@@ -11109,8 +11109,34 @@ async function shareItem(kind, items, label, folder) {
     let M = {}; try { M = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
     id = M[h]; /* le même contenu partagé deux fois garde le même lien (une seule écriture) */
     if (!id) { id = shId(); await sharePut(id, {k: kind, from: data.from, z, by: u.uid}); M[h] = id; const ks = Object.keys(M); if (ks.length > 60) delete M[ks[0]]; try { localStorage.setItem(key, JSON.stringify(M)); } catch (e) {} }
-  } catch (e) { toast(T('⚠️ Lien impossible à créer : vérifie ta connexion Internet', '⚠️ Couldn’t create the link: check your Internet connection')); return; }
-  shareText(head + '\n' + await shareLink(id));
+  } catch (e) { toast(T('⚠️ Partage impossible : vérifie ta connexion Internet', '⚠️ Couldn’t share: check your Internet connection')); return; }
+  shDeliver({id, kind, label, head, uid: u.uid});
+}
+/* 12.227.0 (choix du propriétaire) : le partage se fait dans l'appli, d'ami à ami (sur iPhone, un lien s'ouvre dans Safari, jamais dans l'appli de l'écran d'accueil).
+   Le contenu reste dans shares/<id> ; l'ami reçoit un message de boîte de réception « sh » (inboxAdd, en direct) puis une notification et une fenêtre « Voir ». */
+let shOut = null;
+function shDeliver(o) {
+  shOut = o; const L = FRS().list.filter(f => String(f.c).startsWith('fb:') && !isBlk(f.c));
+  const what = {r: T('Routine', 'Routine'), f: T('Programme', 'Program'), t: T('Minuteur', 'Timer'), s: T('Étirements', 'Stretching')}[o.kind];
+  if (!L.length) { modal(`${shHead(T('Partager', 'Share'), esc(what + ' « ' + o.label + ' »'))}<div class="sbd"><p style="margin:0 0 14px">${T('Le partage se fait entre amis, directement dans Runelift. Ajoute d’abord ton ami : il recevra ensuite tout ce que tu lui envoies dans son appli.', 'Sharing happens between friends, right inside Runelift. Add your friend first: they’ll then get everything you send in their app.')}</p></div>
+    <div class="sft"><button class="btn primary block" data-act="sh-add">${T('Ajouter un ami', 'Add a friend')}</button><button class="btn block" data-act="fr-share">${T('Inviter quelqu’un sur Runelift', 'Invite someone to Runelift')}</button></div>`, {id: 'shto'}); return; }
+  modal(`${shHead(T('Envoyer à un ami', 'Send to a friend'), esc(what + ' « ' + o.label + ' »'))}<div class="sbd"><div class="menu">${L.map(f => { const d = (frData[f.c] && frData[f.c].d) || {}, n = d.name || f.n || '…';
+    return `<button class="btn block row" style="gap:10px;justify-content:flex-start" data-act="sh-to" data-c="${esc(f.c)}"><span class="frav sm">${esc(String(n)[0].toUpperCase())}</span><span style="flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(n)}</span><span class="small muted" data-shst>${T('Envoyer', 'Send')}</span></button>`; }).join('')}</div>
+    <p class="small muted" style="margin:12px 0 0">${T('Ton ami le reçoit dans son appli, avec un bouton pour l’ajouter.', 'Your friend gets it in their app, with a button to add it.')}</p></div>
+    <div class="sft"><button class="btn block ghost" data-act="close">${T('Terminé', 'Done')}</button></div>`, {id: 'shto'});
+}
+async function shSendTo(b) {
+  const o = shOut, c = b.dataset.c, st = b.querySelector('[data-shst]'); if (!o || !c || b.disabled) return; b.disabled = true; if (st) st.textContent = '…';
+  try { await inboxAdd(c.slice(3), inboxPayload(o.uid, myNm(), {type: 'sh', id: o.id, k: o.kind, n: String(o.label || '').slice(0, 60)})); if (st) { st.innerHTML = ic('check', 16) + ' ' + T('Envoyé', 'Sent'); st.classList.remove('muted'); } }
+  catch (e) { b.disabled = false; if (st) st.textContent = T('Réessayer', 'Retry'); toast(/inbox-full|permission|insufficient/i.test(String((e && (e.code || e.message)) || '')) ? T('⚠️ Trop d’envois à cet ami aujourd’hui : réessaie demain', '⚠️ Too many sends to this friend today: try again tomorrow') : T('⚠️ Envoi impossible : vérifie ta connexion Internet', '⚠️ Couldn’t send: check your Internet connection')); }
+}
+const SH_KIND = k => ({r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine')})[k] || T('une routine', 'a routine');
+function shInShow(m) {
+  if (document.getElementById('shpop') || !S.settings.onboarded) return;
+  const o = document.createElement('div'); o.id = 'shpop'; o.className = 'reqpop';
+  o.innerHTML = `<div class="row" style="gap:10px"><span class="frav sm">${esc((m.name || '?')[0].toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(m.name || '')}</b><div class="muted small">${T('te partage', 'shared')} ${SH_KIND(m.k)}${m.n ? ' « ' + esc(m.n) + ' »' : ''}</div></div></div>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary sm" style="flex:1" data-act="sh-in" data-id="${esc(m.id)}">${T('Voir', 'View')}</button><button class="btn sm" style="flex:1" data-act="sh-later">${T('Plus tard', 'Later')}</button></div>`;
+  document.body.appendChild(o); if (S.settings.haptic !== false) haptic([40, 30, 40]); setTimeout(() => { if (o.isConnected) o.remove(); }, 20000);
 }
 /* Ouvre un partage reçu par lien (#p=<id>, ou lien collé) : lecture sans compte */
 async function shOpen(id) {
@@ -11173,7 +11199,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-18', fr: ['Puits des Runes (mode test) : le jeu se joue aussi le téléphone tenu de côté. L’ennemi, le calcul, ta vie et les boutons passent à gauche ; les Runes, la table et ta main prennent toute la droite, avec des cartes plus grandes. La boutique, les Paquets et les autres écrans suivent, et tu peux tourner le téléphone en plein combat.'], en: ['Rune Well (test mode): the game now also plays with the phone held sideways. The enemy, the scoring, your health and the buttons move to the left; the Runes, the table and your hand take the whole right side, with bigger cards. The shop, the Packs and the other screens follow, and you can turn the phone in the middle of a fight.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-18', fr: ['Partager : ça se passe maintenant dans l’appli, d’ami à ami. Tu touches Partager, tu choisis ton ami, et il le reçoit dans son Runelift avec un bouton « Voir » pour l’ajouter (routines, programmes, minuteurs, étirements). Plus de lien à ouvrir : sur iPhone, un lien ouvrait Safari au lieu de l’appli.'], en: ['Sharing: it now happens inside the app, friend to friend. Tap Share, pick your friend, and they get it in their Runelift with a “View” button to add it (routines, programs, timers, stretches). No more link to open: on iPhone, a link opened Safari instead of the app.']},
+  {v: '12.226.0', display: 'v12.226-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : le jeu se joue aussi le téléphone tenu de côté. L’ennemi, le calcul, ta vie et les boutons passent à gauche ; les Runes, la table et ta main prennent toute la droite, avec des cartes plus grandes. La boutique, les Paquets et les autres écrans suivent, et tu peux tourner le téléphone en plein combat.'], en: ['Rune Well (test mode): the game now also plays with the phone held sideways. The enemy, the scoring, your health and the buttons move to the left; the Runes, the table and your hand take the whole right side, with bigger cards. The shop, the Packs and the other screens follow, and you can turn the phone in the middle of a fight.']},
   {v: '12.225.0', display: 'v12.225-beta', d: '2026-12-18', fr: ['Partager une routine : c’est maintenant une vraie copie de la tienne, sans tes charges si tu veux. Ton ami reçoit aussi tes notes d’exercice, tes séries d’échauffement, drop sets et répétitions de chaque série, tes exercices renommés ou créés par toi (avec leur fiche) et les photos que tu as prises de la machine ou de l’exercice.', 'Partager des étirements : tes propres photos partent aussi. Si ton ami a déjà sa photo pour un exercice, il la garde.'], en: ['Sharing a routine: it’s now a true copy of yours, without your weights if you like. Your friend also gets your exercise notes, warm-up sets, drop sets and reps for each set, the exercises you renamed or created (with their info) and the photos you took of the machine or the exercise.', 'Sharing stretches: your own photos go too. If your friend already has a photo for an exercise, they keep theirs.']},
   {v: '12.224.0', display: 'v12.224-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : dans la boutique, tiens un article puis glisse-le en haut pour l’acheter ou ouvrir un Paquet (un toucher ouvre toujours sa fenêtre) ; plus rien ne glisse sur les lignes du combat : la barre de vie ne bouge plus quand la Parade devient « Prête », la barre de l’ennemi garde sa longueur quand sa vie perd un chiffre, et la case de son attaque garde sa taille.'], en: ['Rune Well (test mode): in the shop, hold an item then drag it to the top to buy it or open a Pack (a tap still opens its window); nothing slides around on the fight rows any more: the health bar stays put when the Parry turns “Ready”, the enemy’s bar keeps its length when its health loses a digit, and its attack box keeps its size.']},
   {v: '12.223.0', display: 'v12.223-beta', d: '2026-12-18', fr: ['Partager : une routine, un programme, un minuteur ou des étirements part maintenant en petit lien (runelift.web.app/…) au lieu d’un long message avec un code. Ton ami touche le lien et l’appli lui propose de l’ajouter, même sans compte.', 'Partager : tout arrive chez ton ami : consignes, vidéos et leur bon moment, images, répétitions et séries des étirements, vidéo et image de chaque exercice de muscu (avant, seuls le nom et la durée passaient).', 'Partager : la première fois, l’appli te demande de te connecter avec Google pour créer le lien. Les anciens messages avec un code marchent encore.'], en: ['Sharing: a routine, a program, a timer or a stretching routine now goes out as a short link (runelift.web.app/…) instead of a long message with a code. Your friend taps the link and the app offers to add it, even without an account.', 'Sharing: everything reaches your friend: instructions, videos at the right moment, images, stretch reps and sets, plus each lifting exercise’s video and image (before, only the name and time came through).', 'Sharing: the first time, the app asks you to sign in with Google to create the link. Old messages with a code still work.']},
@@ -16392,7 +16419,7 @@ async function inboxAdd(to, data) {
 }
 function inboxPayload(from, name, message, date = new Date()) {
   const fields = {ch: ['id', 'k'], cha: ['id', 'k'], chn: ['id', 'k'], chx: ['id', 'e'], gage: ['id'],
-    gi: ['gid', 'gn'], go: ['rn'], add: [], req: ['h'], acc: ['h'], cheer: ['e'], ty: []};
+    gi: ['gid', 'gn'], go: ['rn'], add: [], req: ['h'], acc: ['h'], cheer: ['e'], ty: [], sh: ['id', 'k', 'n']};
   const {type} = message;
   if (!Object.hasOwn(fields, type)) throw new Error('Unknown inbox message');
   const payload = {from, type, name: String(name || '').slice(0, 60).replace(/[\uD800-\uDBFF]$/, ''), t: date.toISOString()};
@@ -18045,6 +18072,10 @@ function onClickAct0(e) {
       break; }
     case 'st-share': { const rt = stAll().find(x => x.id === b.dataset.id); closeAll(); if (rt) { const c = JSON.parse(JSON.stringify(rt)); delete c.id; shareItem('s', [c], T(rt.n[0], rt.n[1] || rt.n[0])); } break; }
     case 'imp-ok': doImport(); break;
+    case 'sh-to': shSendTo(b); break;
+    case 'sh-add': closeAll(); setRoot('friends'); render(); try { openFrAdd(); } catch (e) {} break;
+    case 'sh-in': { const p = document.getElementById('shpop'); if (p) p.remove(); shOpen(b.dataset.id); break; }
+    case 'sh-later': { const p = document.getElementById('shpop'); if (p) p.remove(); break; }
     case 'sh-login': (async () => { let u = null; try { u = await fbSignIn(true, true); } catch (e) { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('⚠️ ' + (e.message || e)); return; } if (!u) return; const p = shPending; shPending = null; closeAll(); if (p) shareItem(...p); })(); break; /* 12.223.0 */
     case 'avatar': if (S.settings.avatar) { modal(`<h2>${T('Photo de profil', 'Profile photo')}</h2><div class="menu"><button class="btn block" data-act="avatar-new">📷 ${T('Changer la photo', 'Change photo')}</button><button class="btn block" data-act="av-crop">${T('Recadrer la photo', 'Crop the photo')}</button><button class="btn danger block" data-act="avatar-del">${T('Retirer la photo', 'Remove photo')}</button><button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`); break; } // sinon : choisir tout de suite
     case 'avatar-new': closeAll(); pickImage(f => avCrop(f), true); break;
@@ -19614,6 +19645,10 @@ function fbInboxMsg(m, me) {
   const c = 'fb:' + from, isFr = fr.list.some(f => f.c === c);
   if (!isFr && !['req', 'add', 'acc'].includes(m.type)) return; // encouragements et défis : seulement entre amis
   if (m.type === 'gi') { if (m.gid.length !== 6 || (S.guild && S.guild.id === m.gid)) return; if (notifAdd({type: 'gi', key: 'gi:' + from + ':' + m.gid, uid: from, name: m.name, gid: m.gid, gn: m.gn})) { toast(T(`🛡️ ${m.name} t'invite dans la guilde « ${m.gn} »`, `🛡️ ${m.name} invites you to the guild "${m.gn}"`), true, false); const n = NOTIFS().find(x => x.key === 'gi:' + from + ':' + m.gid); if (n) giShow(n); } return; }
+  if (m.type === 'sh') { /* 12.227.0 : un ami me partage une routine, un programme, un minuteur ou des étirements (contenu dans shares/<id>) */
+    const n = sStr(m.n, 60); if (!/^[A-Za-z0-9]{8}$/.test(m.id) || !['r', 'f', 't', 's'].includes(m.k)) return;
+    if (notifAdd({type: 'sh', key: 'sh:' + from + ':' + m.id, uid: from, name: m.name, k: m.k, sid: m.id, txt: n})) { if (S.active) toast(T(`${m.name} te partage ${SH_KIND(m.k)}`, `${m.name} shared ${SH_KIND(m.k)}`), true, false); else shInShow({name: m.name, k: m.k, n, id: m.id}); }
+    return; }
   if (m.type === 'cheer') { const nid = uid(); notifAdd({id: nid, type: 'cheer', name: m.name, e: m.e || '🔥', uid: from}); cheerShow(Object.assign({}, m, {from, nid})); return; }
   if (m.type === 'ty') { if (Date.now() - new Date(m.t || 0) > 7 * 864e5) return; if (notifAdd({type: 'ty', key: 'ty:' + from + ':' + m.t, name: m.name, uid: from, t: m.t})) toast(T(`${m.name} te remercie pour ton encouragement`, `${m.name} thanks you for the cheer`), true, false); return; }
   if (m.type === 'go') { if (Date.now() - new Date(m.t || 0) < 3 * 3600e3 && !S.active) { const rn = sStr(m.rn, 40); toast(rn ? T(`${m.name} commence sa séance : ${rn}`, `${m.name} is starting a workout: ${rn}`) : T(`${m.name} commence sa séance`, `${m.name} is starting a workout`), true, false); } return; }
@@ -19661,6 +19696,7 @@ function notifLine(n) {
     : n.type === 'react' && n.actors?.length > 1 ? T(`${n.actors.length} amis ont réagi à ${n.txt ? 'ton ' + esc(n.txt) : 'ta séance'} · ${n.actors.map(x => esc(x.e)).join(' ')}`, `${n.actors.length} friends reacted to ${n.txt ? 'your ' + esc(n.txt) : 'your workout'} · ${n.actors.map(x => esc(x.e)).join(' ')}`)
     : n.type === 'react' ? T(`${nm} a réagi ${esc(n.e || '')} à ${n.txt ? 'ton ' + esc(n.txt) : 'ta séance'}`, `${nm} reacted ${esc(n.e || '')} to ${n.txt ? 'your ' + esc(n.txt) : 'your workout'}`)
     : n.type === 'cmt' ? T(`${nm} a commenté : « ${esc(n.txt || '')} »`, `${nm} commented: “${esc(n.txt || '')}”`)
+    : n.type === 'sh' ? T(`${nm} te partage ${SH_KIND(n.k)}${n.txt ? ' « ' + esc(n.txt) + ' »' : ''}`, `${nm} shared ${SH_KIND(n.k)}${n.txt ? ' “' + esc(n.txt) + '”' : ''}`)
     : n.type === 'acc' ? T(`${nm} a accepté ta demande d'ami 🤝`, `${nm} accepted your friend request 🤝`)
     : n.type === 'ch' ? (n.done === 'ok' ? T(`Défi accepté contre ${nm}`, `Challenge accepted against ${nm}`) : n.done === 'no' ? T(`Défi de ${nm} refusé`, `Challenge from ${nm} declined`) : T(`${nm} te lance un défi ⚔️`, `${nm} challenges you ⚔️`))
     : n.type === 'gi' ? (n.done === 'ok' ? T(`Tu as rejoint « ${esc(n.gn || '')} »`, `You joined "${esc(n.gn || '')}"`) : n.done === 'no' ? T(`Invitation de ${nm} refusée`, `Invite from ${nm} declined`)
@@ -19715,6 +19751,7 @@ function notifOpen(id) {
   if (!n) return;
   n.read = true;
   saveLocal(true);
+  if (n.type === 'sh') { bellUpd(); if (/^[A-Za-z0-9]{8}$/.test(n.sid || '')) shOpen(n.sid); return; }
   const {view, target, id: entity} = notifDestination(n);
   if (view === 'friends') {
     setRoot('friends');
