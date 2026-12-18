@@ -69,6 +69,16 @@ await t('refus lien : modifier le sien', no(setDoc(SD(B, 'K7f2Qx9a'), SH('bob', 
 await t('refus lien : mauvais type', no(setDoc(SD(D, 'Abcdefg3'), SH('dave', {k: 'x'})))); await t('refus lien : trop gros', no(setDoc(SD(D, 'Abcdefg4'), SH('dave', {z: 'z' + 'A'.repeat(200001)}))));
 await t('refus lien : champ en trop', no(setDoc(SD(D, 'Abcdefg5'), SH('dave', {x: 1})))); await t('refus lien : effacer celui d’un autre', no(deleteDoc(SD(D, 'K7f2Qx9a'))));
 await t('lien : l’auteur l’efface', ok(deleteDoc(SD(B, 'K7f2Qx9a'))));
+/* Photo jointe à un partage (12.225.0) */
+const PI = (by, o = {}) => ({d: 'data:image/jpeg;base64,' + 'A'.repeat(4000), by, ts: serverTimestamp(), ...o}), PD = (db, id) => doc(db, 'shimg', id), PH = 'Abc_def-ghij1234567890';
+await t('photo : la joindre', ok(setDoc(PD(B, PH), PI('bob')))); await t('photo : lire sans compte', ok(getDoc(PD(Z, PH))));
+await t('refus photo : liste', no(getDocs(query(collection(D, 'shimg'), limit(5))))); await t('refus photo : sans compte', no(setDoc(PD(Z, 'Zbc_def-ghij1234567890'), PI('x'))));
+await t('refus photo : écraser', no(setDoc(PD(D, PH), PI('dave')))); await t('refus photo : modifier la sienne', no(setDoc(PD(B, PH), PI('bob', {d: 'data:image/jpeg;base64,' + 'B'.repeat(4000)}))));
+await t('refus photo : pas une image', no(setDoc(PD(D, 'Ybc_def-ghij1234567890'), PI('dave', {d: 'text/html;' + 'A'.repeat(4000)}))));
+await t('refus photo : trop grosse', no(setDoc(PD(D, 'Xbc_def-ghij1234567890'), PI('dave', {d: 'data:image/jpeg;base64,' + 'A'.repeat(400001)}))));
+await t('refus photo : mauvais identifiant', no(setDoc(PD(D, 'court'), PI('dave')))); await t('refus photo : champ en trop', no(setDoc(PD(D, 'Wbc_def-ghij1234567890'), PI('dave', {x: 1}))));
+await t('refus photo : effacer celle d’un autre', no(deleteDoc(PD(D, PH)))); await t('photo : l’auteur l’efface', ok(deleteDoc(PD(B, PH))));
 await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'mod', 'dave'), {ban: true, n: 1, why: 'nude'}));
 await t('refus lien : banni', no(setDoc(SD(D, 'Abcdefg6'), SH('dave'))));
+await t('refus photo : banni', no(setDoc(PD(D, 'Vbc_def-ghij1234567890'), PI('dave'))));
 console.log(n + ' vérifications réussies'); await env.cleanup(); process.exit();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.224.0">
+<meta name="rl-page" content="12.225.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10974,6 +10974,21 @@ function cleanEx(e) {
   if (sl.length) o.sl = sl;
   { const v = shVid(e.vid); if (v) { o.vid = v; const t = Math.round(sNum(e.vt)); if (t > 0 && t < 36000) o.vt = t; } } /* vidéo de la routine (import vidéo) */
   { const v = shVid(e.yt), i = imgOk(sStr(e.img, 500)); if (v) o.yt = v; if (i) o.img = i; } /* 12.223.0 : vidéo et image de l'exercice, rangées chez l'ami à l'import (doImport) */
+  /* 12.225.0 : exercice cardio, lien vers la bibliothèque (exercice renommé), fiche d'un exercice créé par le joueur, photo prise par le joueur (empreinte shimg) */
+  if (e.cardio) o.cardio = true;
+  { const lk = sStr(e.lk, 40); if (/^[A-Za-z0-9_]{1,30}$/.test(lk) && !lk.startsWith('c_')) o.lk = lk; }
+  if (e.cx && typeof e.cx === 'object') { const c = shCx(e.cx); if (c) o.cx = c; }
+  if (SH_PH.test(e.ph || '')) o.ph = e.ph;
+  return o;
+}
+const SH_PH = /^[A-Za-z0-9_-]{22}$/;
+/* Fiche d'un exercice créé par le joueur, venue d'un partage : muscles, matériel et consignes contrôlés comme une fiche de la base commune (xsMap) */
+function shCx(c) {
+  const ML = typeof MUS_LIST !== 'undefined' ? MUS_LIST : [], mus = L => [...new Set((Array.isArray(L) ? L.slice(0, 8) : []).map(m => String(m).toLowerCase().trim()).filter(m => ML.includes(m)))], p = mus(c.p).slice(0, 3); if (!p.length) return null;
+  const o = {p, s: mus(c.s).filter(m => !p.includes(m)).slice(0, 5), eq: typeof XS_EQ !== 'undefined' && XS_EQ.includes(c.eq) ? c.eq : '', df: sStr(c.df, 900), de: sStr(c.de, 900), en: sStr(c.en, 60).trim()};
+  if (c.st) o.st = 1;
+  const li = sStr(c.li, 12); if (/^[a-z0-9_]{1,12}$/.test(li) && LIBMAP[li]) o.li = li;
+  const wg = sStr(c.wg, 300); if (/^https:\/\/wger\.de\/[^\s"'<>]+$/.test(wg)) { o.wg = wg; o.wa = sStr(c.wa, 60); }
   return o;
 }
 function cleanTimer(t) {
@@ -10992,6 +11007,7 @@ function cleanStretch(rt) {
     const v = shVid(it.yt); if (v) { o.yt = v; const t = Math.round(sNum(it.ts)); if (t > 0 && t < 36000) o.ts = t; }
     const i = imgOk(sStr(it.img, 500)); if (i) o.img = i;
     const en = sStr(it.en, 80).trim(); if (en) o.en = en;
+    if (SH_PH.test(it.ph || '')) o.ph = it.ph; /* 12.225.0 : photo prise par le joueur */
     return o; }).filter(it => it.n[0]);
   if (!items.length) return null;
   const o = {n: two(rt.n), items}; if (!o.n[0]) o.n[0] = T('Étirements', 'Stretching'); if (rt.d != null) o.d = two(rt.d); return o;
@@ -11035,8 +11051,45 @@ async function shHostOk() {
   return ok;
 }
 async function shareLink(id) { return (await shHostOk()) ? `${SH_HOST}/p/${id}` : `${APP_URL}#p=${id}`; }
-/* Vidéo et image de chaque exercice d'une routine (lien perso ou trouvé par l'IA) : partent avec le partage ; les photos perso restent sur le téléphone */
-function shMedia(r) { return {...r, exercises: r.exercises.map(e => { const o = {...e}, v = shVid(exYt(e.name)), i = imgOk(exercisePreference(S.exImgUrl, e.name)); if (v) o.yt = v; if (i) o.img = i; return o; })}; }
+/* Vidéo et image de chaque exercice d'une routine (lien perso ou trouvé par l'IA) : partent avec le partage.
+   12.225.0 : aussi la note de l'exercice (exNote, la même que dans la séance), le lien vers la bibliothèque d'un exercice renommé (lk)
+   et la fiche d'un exercice créé par le joueur (cx) ; les photos prises par le joueur partent par shPhotos */
+function shMedia(r) { return {...r, exercises: r.exercises.map(e => { const o = {...e}, v = shVid(exYt(e.name)), i = imgOk(exercisePreference(S.exImgUrl, e.name)); if (v) o.yt = v; if (i) o.img = i;
+  const n = exNote(e.name); if (n) o.note = n;
+  const k = norm(e.name), c = (S.custom || []).find(x => norm(x.name) === k), L = c ? null : exerciseGuideEntry(e.name);
+  if (c) o.cx = {p: c.p, s: c.s, eq: c.eq, en: c.en, df: c.df, de: c.de, st: c.st, li: c.li, wg: c.wg, wa: c.wa};
+  else if (L && L.id && !String(L.id).startsWith('c_') && exerciseId(e.name) !== L.id) o.lk = L.id;
+  return o; })}; }
+/* 12.225.0 : photos prises par le joueur (machine, exercice, étirement) : réduites en JPEG, rangées une seule fois dans Firestore shimg/<empreinte> (lecture sans compte) ;
+   le partage ne garde que l'empreinte (ph). Déjà envoyées : localStorage rl-shimg (pas de lecture en double) */
+async function shOwnPh(name) { const m = S.exerciseMedia || {}, id = m[exerciseKey(name)]; return id ? (phCache[id] || await phSrc(id)) : ''; }
+function shSmall(src, max = 900, q = .74) { return new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height, 1)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', q)); }; im.onerror = () => ko(new Error('img')); im.src = src; }); }
+async function shImgHash(d) { const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(d))); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 22); }
+async function shImgPut(h, d, by) { const ref = fbDb().collection('shimg').doc(h); if ((await ref.get()).exists) return; await ref.set({d, by, ts: firebase.firestore.FieldValue.serverTimestamp()}); }
+async function shImgGet(h) { await fbLoad(); const d = await fbDb().collection('shimg').doc(h).get(); return d.exists ? String(d.data().d || '') : ''; }
+async function shPhotos(kind, items, by) {
+  if (kind !== 'r' && kind !== 'f' && kind !== 's') return;
+  let M = {}; try { M = JSON.parse(localStorage.getItem('rl-shimg') || '{}') || {}; } catch (e) {}
+  const done = {}, one = async name => { const src = await shOwnPh(name); if (!src) return ''; if (done[src]) return done[src];
+    const d = await shSmall(src); if (d.length > 390000) return ''; const h = await shImgHash(d);
+    if (!M[h]) { await shImgPut(h, d, by); M[h] = 1; } return (done[src] = h); };
+  for (const r of items) for (const e of (kind === 's' ? r.items : r.exercises) || []) { try { const h = await one(kind === 's' ? stName(e) : e.name); if (h) e.ph = h; } catch (er) {} }
+  const ks = Object.keys(M); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete M[k]); try { localStorage.setItem('rl-shimg', JSON.stringify(M)); } catch (e) {}
+}
+/* À l'import : exercice d'un ami (sans rien écraser de ce que le joueur a déjà : son lien, sa fiche, sa note, sa photo) */
+function shImpEx(o, phs) {
+  const k = norm(o.name), mine = (S.links && Object.hasOwn(S.links, k)) || (S.custom || []).some(c => norm(c.name) === k) || !!exerciseId(o.name);
+  if (o.cx) { if (!mine && typeof xsPut === 'function') { try { xsPut({name: o.name, ...o.cx}); } catch (e) {} } delete o.cx; }
+  if (o.lk) { if (!mine && LIBMAP[o.lk]) { S.links = S.links || {}; S.links[k] = o.lk; } delete o.lk; }
+  if (o.note) { const N = exNotes(); if (!exercisePreference(N, o.name)) N[exerciseKey(o.name)] = o.note; }
+  if (o.ph) { phs.push([o.name, o.ph]); delete o.ph; }
+}
+async function shImpPh(list) {
+  const got = {};
+  for (const [name, h] of list) { try { if ((S.exerciseMedia || {})[exerciseKey(name)]) continue; /* il garde sa propre photo */
+    const d = got[h] ?? (got[h] = await shImgGet(h)); if (typeof d === 'string' && d.length < 400000 && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(d)) await exmPut(name, d); } catch (e) {} }
+  if (list.length) { try { render(); } catch (e) {} }
+}
 async function shareItem(kind, items, label, folder) {
   if (typeof mdrBan === 'function' && mdrBan()) { toast(T('Le partage en ligne t’est fermé', 'Online sharing is closed to you')); return; }
   if (!(await ugcGate())) return;
@@ -11051,6 +11104,7 @@ async function shareItem(kind, items, label, folder) {
   toast(T('Création du lien…', 'Creating the link…'));
   let id = null;
   try {
+    await shPhotos(kind, data.items, u.uid);
     const z = await packShare(data), key = 'rl-shid', h = z.length + ':' + Array.from(z).reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
     let M = {}; try { M = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
     id = M[h]; /* le même contenu partagé deux fois garde le même lien (une seule écriture) */
@@ -11102,23 +11156,25 @@ async function checkImport() {
   showImport(d);
 }
 function doImport() {
-  const d = window._imp; if (!d) return; let msg = '';
+  const d = window._imp; if (!d) return; let msg = ''; const phs = [];
   if (d.k === 'r' || d.k === 'f') {
     const f = (($('#impf') || {}).value || '').trim() || DEF_FOLDER;
     if (!S.folders.includes(f)) S.folders.push(f);
-    d.items.forEach(r => S.routines.push({id: uid(), name: r.name, folder: f, exercises: r.exercises.map(e => { const o = {...e}; if (o.yt) { o.vidl = o.yt; delete o.yt; } try { exMediaFrom(o); } catch (er) { delete o.img; delete o.vidl; } return o; })})); /* 12.223.0 : vidéo et image de l'exercice, sans écraser les siennes */
+    d.items.forEach(r => S.routines.push({id: uid(), name: r.name, folder: f, exercises: r.exercises.map(e => { const o = {...e}; try { shImpEx(o, phs); } catch (er) { delete o.cx; delete o.lk; delete o.ph; } if (o.yt) { o.vidl = o.yt; delete o.yt; } try { exMediaFrom(o); } catch (er) { delete o.img; delete o.vidl; } return o; })})); /* 12.223.0 : vidéo et image de l'exercice, sans écraser les siennes ; 12.225.0 : note, lien, fiche et photo (shImpEx) */
     msg = T(`✅ ${d.items.length} routine${d.items.length > 1 ? 's' : ''} ajoutée${d.items.length > 1 ? 's' : ''} dans « ${f} »`, `✅ ${d.items.length} routine${d.items.length > 1 ? 's' : ''} added to “${f}”`);
     setRoot('train');
   } else if (d.k === 't') { S.timers = S.timers || []; d.items.forEach(t => S.timers.unshift({...t, id: 'tm' + uid()})); msg = T('✅ Minuteur ajouté', '✅ Timer added'); setRoot('timers'); }
-  else if (d.k === 's') { S.stretches = S.stretches || []; const add = d.items.map(rt => ({...rt, id: 's' + uid()})); add.forEach(rt => S.stretches.push(rt)); setTimeout(() => add.forEach(rt => { try { stWgFill(rt); } catch (e) {} }), 400); /* 12.223.0 : image retrouvée pour un étirement sans image */ msg = T('✅ Routine d\'étirement ajoutée', '✅ Stretching routine added'); setRoot('stretch'); }
+  else if (d.k === 's') { S.stretches = S.stretches || []; const add = d.items.map(rt => ({...rt, id: 's' + uid(), items: rt.items.map(it => { const o = {...it}; if (o.ph) { phs.push([stName(o), o.ph]); delete o.ph; } return o; })})); add.forEach(rt => S.stretches.push(rt)); /* 12.225.0 : photo prise par l'ami (shImpPh) */ setTimeout(() => add.forEach(rt => { try { stWgFill(rt); } catch (e) {} }), 400); /* 12.223.0 : image retrouvée pour un étirement sans image */ msg = T('✅ Routine d\'étirement ajoutée', '✅ Stretching routine added'); setRoot('stretch'); }
   window._imp = null; save(); closeAll(); render(); toast(msg);
+  if (phs.length) shImpPh(phs).then(() => save()).catch(() => {});
 }
 
 
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-18', fr: ['Puits des Runes (mode test) : dans la boutique, tiens un article puis glisse-le en haut pour l’acheter ou ouvrir un Paquet (un toucher ouvre toujours sa fenêtre) ; plus rien ne glisse sur les lignes du combat : la barre de vie ne bouge plus quand la Parade devient « Prête », la barre de l’ennemi garde sa longueur quand sa vie perd un chiffre, et la case de son attaque garde sa taille.'], en: ['Rune Well (test mode): in the shop, hold an item then drag it to the top to buy it or open a Pack (a tap still opens its window); nothing slides around on the fight rows any more: the health bar stays put when the Parry turns “Ready”, the enemy’s bar keeps its length when its health loses a digit, and its attack box keeps its size.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-18', fr: ['Partager une routine : c’est maintenant une vraie copie de la tienne, sans tes charges si tu veux. Ton ami reçoit aussi tes notes d’exercice, tes séries d’échauffement, drop sets et répétitions de chaque série, tes exercices renommés ou créés par toi (avec leur fiche) et les photos que tu as prises de la machine ou de l’exercice.', 'Partager des étirements : tes propres photos partent aussi. Si ton ami a déjà sa photo pour un exercice, il la garde.'], en: ['Sharing a routine: it’s now a true copy of yours, without your weights if you like. Your friend also gets your exercise notes, warm-up sets, drop sets and reps for each set, the exercises you renamed or created (with their info) and the photos you took of the machine or the exercise.', 'Sharing stretches: your own photos go too. If your friend already has a photo for an exercise, they keep theirs.']},
+  {v: '12.224.0', display: 'v12.224-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : dans la boutique, tiens un article puis glisse-le en haut pour l’acheter ou ouvrir un Paquet (un toucher ouvre toujours sa fenêtre) ; plus rien ne glisse sur les lignes du combat : la barre de vie ne bouge plus quand la Parade devient « Prête », la barre de l’ennemi garde sa longueur quand sa vie perd un chiffre, et la case de son attaque garde sa taille.'], en: ['Rune Well (test mode): in the shop, hold an item then drag it to the top to buy it or open a Pack (a tap still opens its window); nothing slides around on the fight rows any more: the health bar stays put when the Parry turns “Ready”, the enemy’s bar keeps its length when its health loses a digit, and its attack box keeps its size.']},
   {v: '12.223.0', display: 'v12.223-beta', d: '2026-12-18', fr: ['Partager : une routine, un programme, un minuteur ou des étirements part maintenant en petit lien (runelift.web.app/…) au lieu d’un long message avec un code. Ton ami touche le lien et l’appli lui propose de l’ajouter, même sans compte.', 'Partager : tout arrive chez ton ami : consignes, vidéos et leur bon moment, images, répétitions et séries des étirements, vidéo et image de chaque exercice de muscu (avant, seuls le nom et la durée passaient).', 'Partager : la première fois, l’appli te demande de te connecter avec Google pour créer le lien. Les anciens messages avec un code marchent encore.'], en: ['Sharing: a routine, a program, a timer or a stretching routine now goes out as a short link (runelift.web.app/…) instead of a long message with a code. Your friend taps the link and the app offers to add it, even without an account.', 'Sharing: everything reaches your friend: instructions, videos at the right moment, images, stretch reps and sets, plus each lifting exercise’s video and image (before, only the name and time came through).', 'Sharing: the first time, the app asks you to sign in with Google to create the link. Old messages with a code still work.']},
   {v: '12.222.0', display: 'v12.222-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : l’effet d’écran rétro est de retour, de fines lignes par-dessus tout le jeu comme sur un vieil écran ; un interrupteur permet de l’enlever, dans les nouveaux Réglages de l’accueil du Puits (roue dentée) ou dans « Ma run » pendant une partie.'], en: ['Rune Well (test mode): the retro screen effect is back, thin lines over the whole game like an old display; a switch turns it off, in the Well’s new Settings on its home screen (gear) or in “My run” during a run.']},
   {v: '12.221.0', display: 'v12.221-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : les 106 Runes ont maintenant leur image, et les plus sombres sont éclaircies pour bien se lire en petit.'], en: ['Rune Well (test mode): all 106 Runes now have their artwork, and the darkest ones are brightened so they read well at small size.']},
@@ -17981,7 +18037,8 @@ function onClickAct0(e) {
         <div class="menu"><button class="btn primary block" data-act="share-go" data-w="0" ${ds}>${T('Sans mes charges (recommandé)', 'Without my weights (recommended)')}</button>
         <button class="btn block" data-act="share-go" data-w="1" ${ds}>${T('Avec mes charges', 'With my weights')}</button></div>`); break; }
     case 'share-go': { closeAll(); const keepW = b.dataset.w === '1';
-      const prep = r => { const c = cleanRoutine(r); if (!keepW) c.exercises = c.exercises.map(e => { const o = {...e}; delete o.sl; if (o.weight !== '' && o.weight != null) { o.weight = ''; o.nw = true; } return o; }); return c; };
+      const prep = r => { const c = cleanRoutine(r); if (!keepW) c.exercises = c.exercises.map(e => { const o = {...e}, sl = Array.isArray(o.sl) ? o.sl : []; /* 12.225.0 : les séries restent (échauffement, drop set, échec, reps de chaque série), seules les charges partent */
+        if ((o.weight !== '' && o.weight != null) || sl.some(x => x && x.w !== '' && x.w != null)) o.nw = true; o.weight = ''; if (sl.length) o.sl = sl.map(x => ({...x, w: ''})); return o; }); return c; };
       if (b.dataset.rid) { const r2 = S.routines.find(x => x.id === b.dataset.rid); if (r2) shareItem('r', [prep(r2)], r2.name, r2.folder && r2.folder !== DEF_FOLDER ? r2.folder : null); }
       else { const f = b.dataset.f, rs = S.routines.filter(x => (x.folder || DEF_FOLDER) === f); if (rs.length) shareItem('f', rs.map(prep), f, f); }
       break; }

@@ -88,6 +88,44 @@ async function main() {
   await page.waitForSelector('.modal [data-act="imp-ok"]'); await page.click('.modal [data-act="imp-ok"]');
   assert.equal(await page.evaluate(() => S.stretches[0].items[0].note), ST.items[0].note);
 
+  /* 8. 12.225.0 : un copier-coller de la routine, sans les charges : note de l'exercice (affichée chez l'ami), séries (échauffement, reps de chaque série)
+     sans les poids, exercice renommé lié à la bibliothèque, exercice créé par le joueur, photo prise par le joueur (sauf si l'ami a déjà la sienne) */
+  const P = await page.evaluate(async () => {
+    closeAll(); window.__img = {}; window.shImgPut = async (h, d) => { window.__img[h] = d; }; window.shImgGet = async h => window.__img[h] || '';
+    const px = col => { const c = document.createElement('canvas'); c.width = c.height = 40; const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, 40, 40); return c.toDataURL('image/png'); };
+    const lid = Object.keys(LIBMAP).find(k => /^\d{4}$/.test(k) && !exerciseId(LIBMAP[k].name));
+    S.links = S.links || {}; S.links[norm('Mon squat')] = lid;
+    S.custom = (S.custom || []).filter(c => norm(c.name) !== norm('Tirage zorglub')); S.custom.push({name: 'Tirage zorglub', p: ['lats'], s: ['biceps'], eq: '', df: 'Tire vers le nombril.', de: 'Pull to the navel.'});
+    exNotes()[exerciseKey('Presse zorglub')] = 'Coudes serrés';
+    await exmPut('Presse zorglub', px('#c00')); await exmPut('Curl zorglub', px('#00c'));
+    S.routines.push({id: 'rcopy', name: 'Copie', folder: 'Mes routines', exercises: [
+      {name: 'Presse zorglub', sets: 3, reps: '8', weight: 80, note: '', rest: 150, sl: [{w: 40, r: '12', t: 'W'}, {w: 80, r: '8'}, {w: 85, r: '6', t: 'D'}]},
+      {name: 'Mon squat', sets: 3, reps: '5', weight: 100, ss: 'A'}, {name: 'Tirage zorglub', sets: 3, reps: '10', weight: 50, ss: 'A'}, {name: 'Curl zorglub', sets: 2, reps: '12', weight: 14}]});
+    const b = document.createElement('button'); b.dataset.act = 'share-go'; b.dataset.w = '0'; b.dataset.rid = 'rcopy'; document.body.appendChild(b); b.click(); b.remove();
+    return {lid};
+  });
+  await page.waitForFunction(() => window.__sent.length === 5);
+  assert.equal(await page.evaluate(() => Object.keys(window.__img).length), 2, 'les deux photos jointes, une fois chacune');
+  msg = await last();
+  await page.evaluate(async () => { /* l'ami : rien de tout ça chez lui, sauf sa propre photo du curl */
+    S.routines = S.routines.filter(r => r.name !== 'Copie'); delete exNotes()[exerciseKey('Presse zorglub')]; delete S.links[norm('Mon squat')];
+    S.custom = S.custom.filter(c => norm(c.name) !== norm('Tirage zorglub')); delete LIBMAP['c_tirage-zorglub']; delete S.links[norm('Tirage zorglub')];
+    S.exerciseMedia = {}; const c = document.createElement('canvas'); c.width = c.height = 20; c.getContext('2d').fillRect(0, 0, 20, 20); await exmPut('Curl zorglub', c.toDataURL('image/png')); window.__mine = exMediaImg('Curl zorglub');
+    openPasteCode('r'); });
+  await page.fill('#pcode', msg.split('\n')[1]); await page.click('[data-act="pcode-ok"]');
+  await page.waitForSelector('.modal [data-act="imp-ok"]'); await page.click('.modal [data-act="imp-ok"]');
+  await page.waitForFunction(() => /^data:image\/jpeg/.test(exMediaImg('Presse zorglub')));
+  const F = await page.evaluate(() => { const r = S.routines.find(x => x.name === 'Copie'), e = r.exercises;
+    return {note: exNote('Presse zorglub'), sl: e[0].sl, w: e[0].weight, nw: e[0].nw, rest: e[0].rest, ss: e[1].ss, link: S.links[norm('Mon squat')],
+      cx: (S.custom.find(c => c.name === 'Tirage zorglub') || {}).p, guide: !!exerciseGuideEntry('Tirage zorglub'), mine: exMediaImg('Curl zorglub') === window.__mine,
+      clean: e.every(x => !('ph' in x) && !('lk' in x) && !('cx' in x))}; });
+  assert.equal(F.note, 'Coudes serrés', 'la note se voit chez l’ami');
+  assert.deepEqual(F.sl, [{w: '', r: '12', t: 'W'}, {w: '', r: '8'}, {w: '', r: '6', t: 'D'}], 'les séries restent, sans les charges');
+  assert.equal(F.w, ''); assert.equal(F.nw, true); assert.equal(F.rest, 150); assert.equal(F.ss, 'A');
+  assert.equal(F.link, P.lid, 'l’exercice renommé reste lié à la bibliothèque');
+  assert.deepEqual(F.cx, ['lats']); assert.ok(F.guide, 'l’exercice créé par le joueur a sa fiche');
+  assert.ok(F.mine, 'l’ami garde sa propre photo'); assert.ok(F.clean, 'rien de technique rangé dans la routine');
+
   /* 7. lien effacé : message clair */
   await page.evaluate(() => { location.hash = '#p=Zzzzzzzz'; });
   await page.waitForFunction(() => [...toastQ, document.getElementById('toast').textContent].some(m => /introuvable/.test(m))); /* file des toasts : il peut attendre son tour */

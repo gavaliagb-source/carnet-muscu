@@ -289,6 +289,17 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if signedIn() && old().by == request.auth.uid;
     }
+    // Photo d'exercice prise par un joueur et jointe à un partage (12.225.0) : JPEG réduit par l'appli, nommé par son empreinte
+    // (la même photo partagée plusieurs fois n'est rangée qu'une fois). Lecture sans compte, comme le partage ; jamais de liste ni de modification.
+    match /shimg/{id} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if free() && id.matches('^[A-Za-z0-9_-]{22}$') && d().keys().hasOnly(['d','by','ts'])
+        && str(d().d, 400000) && d().d.size() > 100 && d().d[0:23] == 'data:image/jpeg;base64,'
+        && d().by == request.auth.uid && d().ts == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && old().by == request.auth.uid;
+    }
 
     match /foods/{code} {
       function foodData(x) {
