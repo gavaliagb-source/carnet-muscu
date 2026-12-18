@@ -512,7 +512,7 @@ const RFUI = (() => {
     store();
     anim = {played: ids, sc: res.scoring, gone, hn: '', ch: 0, mu: 0, k: 0};
     const after = f.hand.slice(); f.hand = hand0.filter(id => !ids.includes(id)); draw(); f.hand = after;
-    sfx('toss'); buzz(8); await wait(380);
+    sfx('toss'); await wait(380);
     for (const e of res.ev) {
       if (el !== me) return;
       if (e.t === 'hand') { anim.hn = `${esc(nm(RF.HANDS[e.type].n))}<small>${t('niv.', 'lvl')} ${e.lv}</small>`; const hn = q('#rf-hn'); if (hn) { hn.innerHTML = anim.hn; kick(hn, 'rf-jig'); } anim.ch = e.ch; anim.mu = e.mu; setNum('#rf-ch', fmt(e.ch)); setNum('#rf-mu', fmtM(e.mu)); sfx('land', 0, 1); await wait(420); continue; }
@@ -555,7 +555,7 @@ const RFUI = (() => {
   }
   async function doDiscard() {
     const f = run.fight; if (busy || !f.sel.length || f.discards <= 0) return; busy = true;
-    f.sel.forEach(id => { const x = q(`.rf-hand [data-cid="${id}"]`); if (x) x.classList.add('rf-out'); }); sfx('drop'); buzz(8); await wait(280);
+    f.sel.forEach(id => { const x = q(`.rf-hand [data-cid="${id}"]`); if (x) x.classList.add('rf-out'); }); sfx('drop'); await wait(280);
     if (!el || run.fight !== f) { busy = false; return; }
     const before = f.hand.slice(); RF.discard(run, f); dealt = f.hand.filter(id => !before.includes(id)); busy = false; store(); sfx('toss'); draw();
   }
@@ -573,7 +573,7 @@ const RFUI = (() => {
   function onMove(ev) {
     const c = ev.target.closest && ev.target.closest('.rf-card'); if (c && !drag) tilt(c, ev);
     if (!drag) return; const dx = ev.clientX - drag.x0; drag.x = ev.clientX;
-    if (!drag.on && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(ev.clientY - drag.y0) * .6) { drag.on = true; drag.c.classList.add('rf-drag'); try { drag.c.setPointerCapture(drag.pid); } catch (e) {} sfx('tick'); buzz(6); }
+    if (!drag.on && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(ev.clientY - drag.y0) * .6) { drag.on = true; drag.c.classList.add('rf-drag'); try { drag.c.setPointerCapture(drag.pid); } catch (e) {} sfx('tick'); }
     if (!drag.on) return;
     if (drag.rune) { drag.c.style.transform = `translateX(${dx}px) scale(1.12)`; return; }
     drag.c.style.left = (drag.left + dx) + 'px'; tilt(drag.c, ev);
@@ -628,7 +628,7 @@ const RFUI = (() => {
     }
     if (screen === 'fight') {
       const f = run.fight;
-      if (a === 'card') { const id = +b.dataset.cid; if (f.hand.includes(id) && RF.toggle(run, f, id)) { sfx('tick'); buzz(5); } draw(); return; }
+      if (a === 'card') { const id = +b.dataset.cid; if (f.hand.includes(id) && RF.toggle(run, f, id)) sfx('tick'); draw(); return; }
       if (a === 'sort') { RF.sortHand(run, f, f.sort === 's' ? 'r' : 's'); sfx('tick'); store(); draw(); return; }
       if (a === 'play') { playTurn(); return; }
       if (a === 'disc') { doDiscard(); return; }
