@@ -272,6 +272,24 @@ service cloud.firestore {
             && request.auth.uid in d().rp && !(request.auth.uid in old().rp)));
     }
 
+    // 12.223.0 : partage par petit lien (routines, programmes, minuteurs, étirements). Le lien runelift.web.app/p/<id> ouvre l'appli
+    // qui lit ce document : lecture permise sans compte (l'ami qui reçoit le lien), jamais de liste ; création seulement par
+    // un joueur connecté et non banni, à son nom ; jamais modifié ; l'auteur peut l'effacer.
+    match /shares/{id} {
+      function shareOk() {
+        return d().keys().hasOnly(['k','from','z','by','ts'])
+          && id.matches('^[A-Za-z0-9]{8}$')
+          && d().k in ['r','f','t','s']
+          && str(d().from, 40) && d().z is string && d().z.size() > 10 && d().z.size() <= 200000
+          && d().by == request.auth.uid && d().ts == request.time;
+      }
+      allow get: if true;
+      allow list: if false;
+      allow create: if free() && shareOk();
+      allow update: if false;
+      allow delete: if signedIn() && old().by == request.auth.uid;
+    }
+
     match /foods/{code} {
       function foodData(x) {
         return str(x.n, 60) && x.n.size() > 0 && str(x.b, 30) && str(x.l, 30)

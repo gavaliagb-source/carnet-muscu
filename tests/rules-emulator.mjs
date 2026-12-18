@@ -59,4 +59,16 @@ await t('refus resto : écraser la fiche d’un autre', no(setDoc(RD(D, 'mcd-pou
 await t('refus resto : sans source', no(setDoc(RD(D, 'mcd-sans-source'), RS('dave', {s: ''})))); await t('refus resto : calories folles', no(setDoc(RD(D, 'mcd-fou'), RS('dave', {per: {k: 99999, p: 0, c: 0, f: 0}}))));
 await t('refus resto : champ en trop', no(setDoc(RD(D, 'mcd-trop'), RS('dave', {z: 1})))); await t('resto : signaler', ok(updateDoc(RD(D, 'mcd-poutine-grand'), {rp: arrayUnion('dave')})));
 await t('refus resto : effacer', no(deleteDoc(RD(B, 'mcd-poutine-grand'))));
+/* Partage par petit lien (12.223.0) */
+const SH = (by, o = {}) => ({k: 's', from: 'Gavalia', z: 'z' + 'A'.repeat(1800), by, ts: serverTimestamp(), ...o}), SD = (db, id) => doc(db, 'shares', id);
+await t('lien : créer un partage', ok(setDoc(SD(B, 'K7f2Qx9a'), SH('bob'))));
+await t('lien : lire sans compte', ok(getDoc(SD(Z, 'K7f2Qx9a')))); await t('lien : lire avec un compte', ok(getDoc(SD(D, 'K7f2Qx9a'))));
+await t('refus lien : liste', no(getDocs(query(collection(D, 'shares'), limit(5))))); await t('refus lien : sans compte', no(setDoc(SD(Z, 'Abcdefgh'), SH('x'))));
+await t('refus lien : au nom d’un autre', no(setDoc(SD(D, 'Abcdefg2'), SH('bob')))); await t('refus lien : écraser', no(setDoc(SD(D, 'K7f2Qx9a'), SH('dave'))));
+await t('refus lien : modifier le sien', no(setDoc(SD(B, 'K7f2Qx9a'), SH('bob', {from: 'Autre'})))); await t('refus lien : mauvais identifiant', no(setDoc(SD(D, 'trop-long-id'), SH('dave'))));
+await t('refus lien : mauvais type', no(setDoc(SD(D, 'Abcdefg3'), SH('dave', {k: 'x'})))); await t('refus lien : trop gros', no(setDoc(SD(D, 'Abcdefg4'), SH('dave', {z: 'z' + 'A'.repeat(200001)}))));
+await t('refus lien : champ en trop', no(setDoc(SD(D, 'Abcdefg5'), SH('dave', {x: 1})))); await t('refus lien : effacer celui d’un autre', no(deleteDoc(SD(D, 'K7f2Qx9a'))));
+await t('lien : l’auteur l’efface', ok(deleteDoc(SD(B, 'K7f2Qx9a'))));
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'mod', 'dave'), {ban: true, n: 1, why: 'nude'}));
+await t('refus lien : banni', no(setDoc(SD(D, 'Abcdefg6'), SH('dave'))));
 console.log(n + ' vérifications réussies'); await env.cleanup(); process.exit();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.222.0">
+<meta name="rl-page" content="12.223.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10961,6 +10961,8 @@ function lbImplausible(x) {
 function safeLb(x) { x = safeIn(x); if (!x || typeof x !== 'object') x = {}; return {id: sStr(x.id, 140), n: wMask(sStr(x.n, 24), true), bad: lbImplausible(x), l: sInt(x.l, 1, 1, 9999), p: sInt(x.p, 0, 0, 999), rk: RKC[x.rk] ? x.rk : 'E', xp: sNum(x.xp), w: sInt(x.w, 0, 0, 99), f: sStr(x.f, 40), e: sStr(x.e, 40)}; }
 function safeHandle(id, v) { v = safeIn(v); if (!v || typeof v !== 'object') return null; const uid = sUid(v.uid), h = sH(id); return uid && h && !wBad(h) ? {h, uid, n: wMask(sStr(v.n, 40).trim(), true), l: sInt(v.l, 0, 0, 9999)} : null; }
 /* Contenu d'un lien ou d'un code de partage (routines, minuteurs, étirements) */
+/* 12.223.0 : lien vidéo venu d'un partage : seulement une vraie adresse de vidéo (YouTube, Vimeo, TikTok, Instagram, fichier mp4) */
+const shVid = u => { const v = sStr(u, 500).trim(); if (!v || !ytOk(v)) return ''; try { const x = new URL(v); return /(^|\.)(youtube\.com|youtu\.be|vimeo\.com|tiktok\.com|instagram\.com)$/i.test(x.hostname) || /\.mp4$/i.test(x.pathname) ? v.replace(/^http:/, 'https:') : ''; } catch (e) { return ''; } };
 function cleanEx(e) {
   const name = sStr(e.name, 100).trim(); if (!name) return null;
   const w = sNum(e.weight, -1), o = {name, sets: sInt(e.sets, 3, 1, 20), reps: sStr(e.reps, 20).trim() || '8-12', weight: w >= 0 && e.weight !== '' ? w : '', note: sStr(e.note, 300)};
@@ -10970,6 +10972,8 @@ function cleanEx(e) {
   if (e.mach && typeof e.mach === 'object' && (e.mach.u === 'kg' || e.mach.u === 'lb')) o.mach = {u: e.mach.u, v: sNum(e.mach.v)};
   const sl = sArr(e.sl, 20).map(x => { const sw = sNum(x.w, -1), y = {w: sw >= 0 && x.w !== '' ? sw : '', r: sStr(x.r, 12)}; if (x.t === 'W' || x.t === 'F' || x.t === 'D') y.t = x.t; return y; });
   if (sl.length) o.sl = sl;
+  { const v = shVid(e.vid); if (v) { o.vid = v; const t = Math.round(sNum(e.vt)); if (t > 0 && t < 36000) o.vt = t; } } /* vidéo de la routine (import vidéo) */
+  { const v = shVid(e.yt), i = imgOk(sStr(e.img, 500)); if (v) o.yt = v; if (i) o.img = i; } /* 12.223.0 : vidéo et image de l'exercice, rangées chez l'ami à l'import (doImport) */
   return o;
 }
 function cleanTimer(t) {
@@ -10980,7 +10984,15 @@ function cleanTimer(t) {
 }
 function cleanStretch(rt) {
   const two = x => Array.isArray(x) ? [sStr(x[0], 80), sStr(x[1], 80)] : [sStr(x, 80), ''];
-  const items = sArr(rt.items, 60).map(it => ({n: two(it.n), lib: sStr(it.lib, 120), sec: sInt(it.sec, 30, 5, 3600), sides: !!it.sides})).filter(it => it.n[0]);
+  /* 12.223.0 : avant, seuls le nom, la durée et les côtés passaient ; maintenant tout passe : type (tenue ou répétitions), séries, consignes, vidéo et son moment, image, nom anglais (image retrouvée par stWgFill) */
+  const items = sArr(rt.items, 60).map(it => { const o = {n: two(it.n), lib: sStr(it.lib, 120), sec: sInt(it.sec, 30, 5, 3600), sides: !!it.sides};
+    if (it.k === 'reps') { o.k = 'reps'; o.reps = sStr(it.reps, 12).trim() || '10'; const h = sInt(it.hold, 0, 0, 60); if (h) o.hold = h; } else o.k = 'hold';
+    const st = sInt(it.sets, 1, 1, 10); if (st > 1) o.sets = st;
+    const note = sStr(it.note, 400).trim(); if (note) o.note = note;
+    const v = shVid(it.yt); if (v) { o.yt = v; const t = Math.round(sNum(it.ts)); if (t > 0 && t < 36000) o.ts = t; }
+    const i = imgOk(sStr(it.img, 500)); if (i) o.img = i;
+    const en = sStr(it.en, 80).trim(); if (en) o.en = en;
+    return o; }).filter(it => it.n[0]);
   if (!items.length) return null;
   const o = {n: two(rt.n), items}; if (!o.n[0]) o.n[0] = T('Étirements', 'Stretching'); if (rt.d != null) o.d = two(rt.d); return o;
 }
@@ -11006,22 +11018,54 @@ async function unpackShare(s) {
   return JSON.parse(new TextDecoder().decode(u));
 }
 const cleanRoutine = r => ({name: r.name, exercises: r.exercises.map(e => { const o = {...e}; delete o.target; return o; })});
+/* 12.223.0 (choix du propriétaire) : partage par petit lien pour tout (routines, programmes, minuteurs, étirements).
+   Le contenu (packShare) est rangé dans Firestore shares/<id> (règle shareOk) ; le message envoyé = titre + lien.
+   Lien : https://runelift.web.app/p/<id> (page du dossier hosting/, publiée par .github/workflows/hosting.yml, qui ouvre l'appli avec #p=<id>) ;
+   tant que cette page ne répond pas (ok.json), lien de secours APP_URL#p=<id>. Créer un lien demande d'être connecté ; l'ouvrir, non. */
+const SH_HOST = 'https://runelift.web.app';
+let shPending = null;
+function shId() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(8)); return Array.from(r, x => a[x % a.length]).join(''); }
+async function sharePut(id, doc) { await fbDb().collection('shares').doc(id).set({...doc, ts: firebase.firestore.FieldValue.serverTimestamp()}); }
+async function shareGet(id) { await fbLoad(); const d = await fbDb().collection('shares').doc(id).get(); return d.exists ? d.data() : null; }
+async function shHostOk() {
+  let c = null; try { c = JSON.parse(localStorage.getItem('rl-shh') || 'null'); } catch (e) {}
+  if (c && Date.now() - c.t < (c.ok ? 7 : 1) * 864e5) return !!c.ok;
+  let ok = false; try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 2500); const r = await fetch(SH_HOST + '/ok.json', {cache: 'no-store', signal: ac.signal}); clearTimeout(tm); ok = r.ok && !!(await r.json()).ok; } catch (e) {}
+  try { localStorage.setItem('rl-shh', JSON.stringify({ok, t: Date.now()})); } catch (e) {}
+  return ok;
+}
+async function shareLink(id) { return (await shHostOk()) ? `${SH_HOST}/p/${id}` : `${APP_URL}#p=${id}`; }
+/* Vidéo et image de chaque exercice d'une routine (lien perso ou trouvé par l'IA) : partent avec le partage ; les photos perso restent sur le téléphone */
+function shMedia(r) { return {...r, exercises: r.exercises.map(e => { const o = {...e}, v = shVid(exYt(e.name)), i = imgOk(exercisePreference(S.exImgUrl, e.name)); if (v) o.yt = v; if (i) o.img = i; return o; })}; }
 async function shareItem(kind, items, label, folder) {
+  if (typeof mdrBan === 'function' && mdrBan()) { toast(T('Le partage en ligne t’est fermé', 'Online sharing is closed to you')); return; }
+  if (!(await ugcGate())) return;
+  let u = null; try { u = await fbSignIn(false); } catch (e) {}
+  if (!u) { shPending = [kind, items, label, folder]; modal(`${shHead(T('Partager par lien', 'Share by link'))}<div class="sbd"><p style="margin:0 0 14px">${T('Pour créer le lien, connecte-toi une fois avec Google. Ton ami, lui, n’a pas besoin de compte pour l’ouvrir.', 'To create the link, sign in once with Google. Your friend doesn’t need an account to open it.')}</p></div>
+    <div class="sft"><button class="btn primary block" data-act="sh-login">${T('Se connecter avec Google', 'Sign in with Google')}</button><button class="btn block ghost" data-act="close">${T('Pas maintenant', 'Not now')}</button></div>`, {id: 'shlog'}); return; }
   const who = (S.settings.name || '').trim();
   const what = (who ? {r: T('sa routine', 'their routine'), f: T('son programme', 'their program'), t: T('son minuteur', 'their timer'), s: T('ses étirements', 'their stretching routine')} : {r: T('ma routine', 'my routine'), f: T('mon programme', 'my program'), t: T('mon minuteur', 'my timer'), s: T('mes étirements', 'my stretching routine')})[kind];
-  const head = T(`💪 ${who ? who + ' te partage' : 'Je te partage'} ${what} « ${label} » (Runelift)`, `💪 ${who ? who + ' shared' : 'Here\'s'} ${what} “${label}” (Runelift)`);
-  let txt;
-  if (kind === 'r' || kind === 'f') {
-    txt = head + '\n\n' + (folder ? T('DOSSIER: ', 'FOLDER: ') + folder + '\n' : '') + items.map(routineToText).join('\n\n') +
-      T(`\n\n📥 Pour l'ajouter : dans Runelift, Programme IA → « Coller un programme », puis colle ce message au complet.\n(Ça marche aussi avec n'importe quelle IA ou appli : c'est juste la liste des exercices.)`,
-        `\n\n📥 To add it: in Runelift, AI program → “Paste a program”, then paste this whole message.\n(It also works with any AI or app: it's just the exercise list.)`);
-  } else {
-    const desc = kind === 't' ? items.map(t => tmText({...t, n: t.n}).replace(/\n— Runelift 💪$/, '')).join('\n') : items.map(rt => `🧘 ${T(rt.n[0], rt.n[1] || rt.n[0])}\n` + rt.items.map(it => `- ${stName(it)} : ${it.sec} s${it.sides ? T(' × 2 côtés', ' × 2 sides') : ''}`).join('\n')).join('\n\n');
-    txt = head + '\n\n' + desc + '\n\n' + T(`📥 Pour l'ajouter : dans Runelift, onglet ${kind === 't' ? 'Intervalles' : 'Étirements'} → « 📥 Coller », puis colle ce message au complet.`, `📥 To add it: in Runelift, ${kind === 't' ? 'Intervals' : 'Stretching'} tab → “📥 Paste”, then paste this whole message.`) +
-      '\nCARNET: ' + await packShare({v: 1, k: kind, from: who, items});
-  }
-  shareText(txt);
+  const head = T(`${who ? who + ' te partage' : 'Je te partage'} ${what} « ${label} » sur Runelift :`, `${who ? who + ' shared' : 'Here\'s'} ${what} “${label}” on Runelift:`);
+  const data = {v: 2, k: kind, from: who.slice(0, 40), items: kind === 'r' || kind === 'f' ? items.map(shMedia) : items};
+  if (folder) data.f = folder;
+  toast(T('Création du lien…', 'Creating the link…'));
+  let id = null;
+  try {
+    const z = await packShare(data), key = 'rl-shid', h = z.length + ':' + Array.from(z).reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+    let M = {}; try { M = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
+    id = M[h]; /* le même contenu partagé deux fois garde le même lien (une seule écriture) */
+    if (!id) { id = shId(); await sharePut(id, {k: kind, from: data.from, z, by: u.uid}); M[h] = id; const ks = Object.keys(M); if (ks.length > 60) delete M[ks[0]]; try { localStorage.setItem(key, JSON.stringify(M)); } catch (e) {} }
+  } catch (e) { toast(T('⚠️ Lien impossible à créer : vérifie ta connexion Internet', '⚠️ Couldn’t create the link: check your Internet connection')); return; }
+  shareText(head + '\n' + await shareLink(id));
 }
+/* Ouvre un partage reçu par lien (#p=<id>, ou lien collé) : lecture sans compte */
+async function shOpen(id) {
+  toast(T('Ouverture du partage…', 'Opening the share…'));
+  let d = null; try { d = await shareGet(id); } catch (e) { toast(T('⚠️ Connexion Internet requise pour ouvrir ce partage', '⚠️ Internet connection required to open this share')); return; }
+  if (!d || typeof d.z !== 'string') { toast(T('⚠️ Partage introuvable (lien effacé ou mal copié)', '⚠️ Share not found (link deleted or miscopied)')); return; }
+  try { showImport(await unpackShare(d.z)); } catch (e) { toast(T('⚠️ Partage abîmé', '⚠️ Damaged share')); }
+}
+const SH_RE = /(?:runelift\.web\.app\/p\/|#p=)([A-Za-z0-9]{8})(?![A-Za-z0-9])/;
 function showImport(d) {
   d = cleanShare(d); if (!d) { toast(T('⚠️ Lien de partage invalide ou incomplet', '⚠️ Invalid or incomplete share link')); return; }
   window._imp = d;
@@ -11038,16 +11082,19 @@ function showImport(d) {
 }
 function openPasteCode(kind) {
   modal(`<div class="row between"><h2>📥 ${T('Coller un partage', 'Paste a share')}</h2><button class="btn sm" data-act="close">✕</button></div>
-    <p class="muted small">${T('Colle le message reçu de ton ami au complet (avec la ligne CARNET:).', 'Paste the whole message from your friend (with the CARNET: line).')}</p>
+    <p class="muted small">${T('Colle le lien reçu de ton ami (ou un ancien message avec la ligne CARNET:).', 'Paste the link from your friend (or an older message with the CARNET: line).')}</p>
     <textarea id="pcode" class="short" style="min-height:140px"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn" data-act="pcode-clip">📋 ${T('Coller', 'Paste')}</button><button class="btn primary" style="flex:1" data-act="pcode-ok" data-k="${kind}">${T('Ajouter', 'Add')}</button></div>`);
 }
 async function pasteCodeOk() {
-  const m = (($('#pcode') || {}).value || '').match(/CARNET:\s*([A-Za-z0-9_-]+)/);
+  const v = ($('#pcode') || {}).value || '', L = v.match(SH_RE); if (L) { closeModal(); shOpen(L[1]); return; } /* 12.223.0 : lien de partage */
+  const m = v.match(/CARNET:\s*([A-Za-z0-9_-]+)/);
   if (!m) { toast(T('⚠️ Code introuvable : colle le message au complet', '⚠️ Code not found: paste the whole message')); return; }
   try { const d = await unpackShare(m[1]); closeModal(); showImport(d); } catch (e) { toast(T('⚠️ Code incomplet ou abîmé', '⚠️ Incomplete or damaged code')); }
 }
 async function checkImport() {
+  const p = location.hash.match(/#p=([A-Za-z0-9]{8})(?![A-Za-z0-9])/);
+  if (p) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} shOpen(p[1]); return; } /* 12.223.0 : petit lien */
   const m = location.hash.match(/#imp=([A-Za-z0-9_-]+)/); if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   let d; try { d = await unpackShare(m[1]); } catch (e) { toast(T('⚠️ Lien de partage invalide ou incomplet', '⚠️ Invalid or incomplete share link')); return; }
@@ -11059,11 +11106,11 @@ function doImport() {
   if (d.k === 'r' || d.k === 'f') {
     const f = (($('#impf') || {}).value || '').trim() || DEF_FOLDER;
     if (!S.folders.includes(f)) S.folders.push(f);
-    d.items.forEach(r => S.routines.push({id: uid(), name: r.name, folder: f, exercises: r.exercises}));
+    d.items.forEach(r => S.routines.push({id: uid(), name: r.name, folder: f, exercises: r.exercises.map(e => { const o = {...e}; if (o.yt) { o.vidl = o.yt; delete o.yt; } try { exMediaFrom(o); } catch (er) { delete o.img; delete o.vidl; } return o; })})); /* 12.223.0 : vidéo et image de l'exercice, sans écraser les siennes */
     msg = T(`✅ ${d.items.length} routine${d.items.length > 1 ? 's' : ''} ajoutée${d.items.length > 1 ? 's' : ''} dans « ${f} »`, `✅ ${d.items.length} routine${d.items.length > 1 ? 's' : ''} added to “${f}”`);
     setRoot('train');
   } else if (d.k === 't') { S.timers = S.timers || []; d.items.forEach(t => S.timers.unshift({...t, id: 'tm' + uid()})); msg = T('✅ Minuteur ajouté', '✅ Timer added'); setRoot('timers'); }
-  else if (d.k === 's') { S.stretches = S.stretches || []; d.items.forEach(rt => S.stretches.push({...rt, id: 's' + uid()})); msg = T('✅ Routine d\'étirement ajoutée', '✅ Stretching routine added'); setRoot('stretch'); }
+  else if (d.k === 's') { S.stretches = S.stretches || []; const add = d.items.map(rt => ({...rt, id: 's' + uid()})); add.forEach(rt => S.stretches.push(rt)); setTimeout(() => add.forEach(rt => { try { stWgFill(rt); } catch (e) {} }), 400); /* 12.223.0 : image retrouvée pour un étirement sans image */ msg = T('✅ Routine d\'étirement ajoutée', '✅ Stretching routine added'); setRoot('stretch'); }
   window._imp = null; save(); closeAll(); render(); toast(msg);
 }
 
@@ -11071,7 +11118,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-18', fr: ['Puits des Runes (mode test) : l’effet d’écran rétro est de retour, de fines lignes par-dessus tout le jeu comme sur un vieil écran ; un interrupteur permet de l’enlever, dans les nouveaux Réglages de l’accueil du Puits (roue dentée) ou dans « Ma run » pendant une partie.'], en: ['Rune Well (test mode): the retro screen effect is back, thin lines over the whole game like an old display; a switch turns it off, in the Well’s new Settings on its home screen (gear) or in “My run” during a run.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-18', fr: ['Partager : une routine, un programme, un minuteur ou des étirements part maintenant en petit lien (runelift.web.app/…) au lieu d’un long message avec un code. Ton ami touche le lien et l’appli lui propose de l’ajouter, même sans compte.', 'Partager : tout arrive chez ton ami : consignes, vidéos et leur bon moment, images, répétitions et séries des étirements, vidéo et image de chaque exercice de muscu (avant, seuls le nom et la durée passaient).', 'Partager : la première fois, l’appli te demande de te connecter avec Google pour créer le lien. Les anciens messages avec un code marchent encore.'], en: ['Sharing: a routine, a program, a timer or a stretching routine now goes out as a short link (runelift.web.app/…) instead of a long message with a code. Your friend taps the link and the app offers to add it, even without an account.', 'Sharing: everything reaches your friend: instructions, videos at the right moment, images, stretch reps and sets, plus each lifting exercise’s video and image (before, only the name and time came through).', 'Sharing: the first time, the app asks you to sign in with Google to create the link. Old messages with a code still work.']},
+  {v: '12.222.0', display: 'v12.222-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : l’effet d’écran rétro est de retour, de fines lignes par-dessus tout le jeu comme sur un vieil écran ; un interrupteur permet de l’enlever, dans les nouveaux Réglages de l’accueil du Puits (roue dentée) ou dans « Ma run » pendant une partie.'], en: ['Rune Well (test mode): the retro screen effect is back, thin lines over the whole game like an old display; a switch turns it off, in the Well’s new Settings on its home screen (gear) or in “My run” during a run.']},
   {v: '12.221.0', display: 'v12.221-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : les 106 Runes ont maintenant leur image, et les plus sombres sont éclaircies pour bien se lire en petit.'], en: ['Rune Well (test mode): all 106 Runes now have their artwork, and the darkest ones are brightened so they read well at small size.']},
   {v: '12.220.0', display: 'v12.220-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : 82 Runes ont maintenant leur vraie image, dessinée pour le jeu (les 24 dernières arrivent) ; elles se voient dans la rangée du haut, la boutique, les Paquets et l’album.'], en: ['Rune Well (test mode): 82 Runes now have their own artwork, drawn for the game (the last 24 are on the way); you can see it in the top row, the shop, the Packs and the album.']},
   {v: '12.219.0', display: 'v12.219-beta', d: '2026-12-18', fr: ['Puits des Runes (mode test) : chaque carte montre un seul symbole d’élément, et plus rien ne dépasse derrière les Rois, les Dames et les Valets ; les Runes du haut sont plus grandes, bien alignées, et affichent ce qu’elles valent en ce moment ; une Rune bloquée par un Boss porte un cadenas, et sa fenêtre dit pourquoi ; plus de flèches dans la fenêtre d’une Rune (on la glisse) ; le même Bon ne revient plus deux Profondeurs de suite, et la boutique n’offre plus deux fois la même chose ; premières Runes redessinées en pixel.'], en: ['Rune Well (test mode): each card shows a single element symbol, and nothing peeks out from behind Kings, Queens and Jacks any more; the Runes at the top are bigger, lined up, and show what they are worth right now; a Rune blocked by a Boss gets a padlock, and its window says why; no more arrows in a Rune’s window (drag it instead); the same Voucher no longer comes back two Depths in a row, and the shop no longer offers the same thing twice; first Runes redrawn in pixel art.']},
@@ -17938,6 +17986,7 @@ function onClickAct0(e) {
       break; }
     case 'st-share': { const rt = stAll().find(x => x.id === b.dataset.id); closeAll(); if (rt) { const c = JSON.parse(JSON.stringify(rt)); delete c.id; shareItem('s', [c], T(rt.n[0], rt.n[1] || rt.n[0])); } break; }
     case 'imp-ok': doImport(); break;
+    case 'sh-login': (async () => { let u = null; try { u = await fbSignIn(true, true); } catch (e) { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('⚠️ ' + (e.message || e)); return; } if (!u) return; const p = shPending; shPending = null; closeAll(); if (p) shareItem(...p); })(); break; /* 12.223.0 */
     case 'avatar': if (S.settings.avatar) { modal(`<h2>${T('Photo de profil', 'Profile photo')}</h2><div class="menu"><button class="btn block" data-act="avatar-new">📷 ${T('Changer la photo', 'Change photo')}</button><button class="btn block" data-act="av-crop">${T('Recadrer la photo', 'Crop the photo')}</button><button class="btn danger block" data-act="avatar-del">${T('Retirer la photo', 'Remove photo')}</button><button class="btn block" data-act="close">${T('Annuler', 'Cancel')}</button></div>`); break; } // sinon : choisir tout de suite
     case 'avatar-new': closeAll(); pickImage(f => avCrop(f), true); break;
     case 'av-crop': { const a = S.settings.avatar; if (!a) break; closeAll(); fetch(a).then(r => r.blob()).then(b => avCrop(new File([b], 'avatar.jpg', {type: b.type || 'image/jpeg'}))).catch(() => {}); break; }

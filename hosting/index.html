@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runelift</title>
+<meta name="description" content="Un partage Runelift t'attend : touche le lien pour l'ajouter dans ton appli.">
+<meta property="og:site_name" content="Runelift">
+<meta property="og:title" content="Runelift : un partage pour toi">
+<meta property="og:description" content="Touche le lien pour l'ajouter dans ton appli Runelift.">
+<meta property="og:image" content="https://runelift.web.app/icon.png">
+<meta name="theme-color" content="#14110c">
+<link rel="icon" href="/icon.png">
+<style>
+  /* 12.223.0 : page des liens de partage (runelift.web.app/p/<id>) : elle ouvre l'appli avec #p=<id>, qui lit le partage dans Firestore */
+  html,body{margin:0;height:100%;background:#14110c;color:#efe6d2;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center}
+  img{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 30px #000a}
+  p{margin:0;max-width:320px;color:#c9bea6}
+  a{display:inline-block;margin-top:6px;padding:12px 22px;border-radius:12px;background:#e0a53a;color:#1a1308;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <img src="/icon.png" alt="Runelift">
+  <p id="t">Ouverture de Runelift…</p>
+  <a id="a" href="https://gavaliagb-source.github.io/carnet-muscu/">Ouvrir Runelift</a>
+</main>
+<script>
+(function () {
+  var APP = 'https://gavaliagb-source.github.io/carnet-muscu/';
+  var m = location.pathname.match(/^\/p\/([A-Za-z0-9]{8})\/?$/), u = APP + (m ? '#p=' + m[1] : '');
+  var en = !/^fr/i.test(navigator.language || '');
+  if (en) { document.documentElement.lang = 'en'; document.getElementById('t').textContent = 'Opening Runelift…'; document.getElementById('a').textContent = 'Open Runelift'; }
+  document.getElementById('a').href = u;
+  location.replace(u);
+})();
+</script>
+</body>
+</html>
