@@ -211,7 +211,7 @@ const RF = (() => {
     berserker: {tag: run => ['×', r2(1 + .02 * Math.max(0, (run.hpMax | 0) - (run.hp | 0)))], r: 'r', p: 8, n: ['Berserker', 'Berserker'], d: run => [`×0,02 multi de plus par PV qui te manque (×${r2(1 + .02 * Math.max(0, (run.hpMax | 0) - (run.hp | 0)))}).`, `Gains ×0.02 mult per HP you are missing (×${r2(1 + .02 * Math.max(0, (run.hpMax | 0) - (run.hp | 0)))}).`], end: x => { const m = Math.max(0, x.run.hpMax - x.run.hp); return m ? {xm: r2(1 + .02 * m)} : null; }},
     cascadeur: {r: 'r', p: 8, n: ['Cascadeur', 'Stuntman'], d: () => ['+250 points, −2 cartes en main.', '+250 chips, −2 cards in hand.'], end: () => ({ch: 250}), size: -2},
     miroir: {r: 'r', p: 10, n: ['Miroir', 'Mirror'], d: () => ['Copie l’effet de la Rune à sa droite.', 'Copies the Rune to its right.']},
-    cerveau: {r: 'r', p: 10, n: ['Grand esprit', 'Great mind'], d: () => ['Copie l’effet de la Rune la plus à gauche.', 'Copies the leftmost Rune.']},
+    cerveau: {r: 'r', p: 10, n: ['Grand esprit', 'Great spirit'], d: () => ['Copie l’effet de la Rune la plus à gauche.', 'Copies the leftmost Rune.']},
     /* --- Rares : × multi --- */
     duo: {r: 'r', p: 8, n: ['Le Duo', 'The Duo'], d: () => ['×2 multi si la main contient une Paire.', '×2 mult if the hand contains a Pair.'], end: HASR('paire', {xm: 2})},
     trinite: {r: 'r', p: 8, n: ['La Trinité', 'The Trinity'], d: () => ['×3 multi si la main contient un Brelan.', '×3 mult if the hand contains Three of a kind.'], end: HASR('brelan', {xm: 3})},
