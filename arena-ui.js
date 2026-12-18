@@ -205,7 +205,7 @@ const ArenaUI = (() => {
       <div class="ar-card"><h3>${t('Ton héros', 'Your hero')}</h3>${heroLines(st)}</div>
       <div class="ar-row2"><button class="ar-btn" data-ar="daily">${i('star', 16)} ${storedDay() ? t('Reprendre le Défi', 'Resume the challenge') : t('Défi du jour', 'Daily challenge')}${dBest ? ` · ${t('combat', 'fight')} ${dBest}` : ''}</button><button class="ar-btn" data-ar="feats">${i('crown', 16)} ${t('Exploits', 'Feats')}</button></div>
       <p class="ar-dim">${i('key', 13)} ${t(`Clés : ${keys}/${KMAX}. Une run coûte 1 Clé ; tes séances, ton cardio, tes étirements et tes méditations en donnent. Le Défi du jour est gratuit et ne paie pas ; aujourd’hui : ${dayTxt()}. Ton meilleur essai est montré à ta guilde.`, `Keys: ${keys}/${KMAX}. A run costs 1 Key; your workouts, cardio, stretching and meditation give them. The Daily challenge is free and pays nothing; today: ${dayTxt()}. Your best attempt is shown to your guild.`)}</p>
-      ${labOn() ? `<button class="ar-btn" data-ar="free">${t('Run d’essai (mode test : sans Clé, sans récompense)', 'Trial run (test mode: no Key, no rewards)')}</button>` : ''}</div>
+      ${labOn() && typeof RFUI !== 'undefined' ? `<button class="ar-btn primary" data-ar="rf">${t('Nouveau : le Puits des Runes (mode test)', 'New: the Rune Well (test mode)')}</button>` : ''}${labOn() ? `<button class="ar-btn" data-ar="free">${t('Run d’essai (mode test : sans Clé, sans récompense)', 'Trial run (test mode: no Key, no rewards)')}</button>` : ''}</div>
       <div class="ar-btns">${keep ? `<button class="ar-btn" data-ar="start" ${keys > 0 ? '' : 'disabled'}>${t('Nouvelle run · 1 Clé', 'New run · 1 Key')}</button><button class="ar-btn primary" data-ar="resume">${keep.run.over ? t('Reprendre (run gagnée)', 'Resume (run won)') : t(`Reprendre (combat ${keep.run.stage + 1})`, `Resume (fight ${keep.run.stage + 1})`)}</button>` : `<button class="ar-btn primary" data-ar="start" ${keys > 0 ? '' : 'disabled'}>${keys > 0 ? t('Commencer · 1 Clé', 'Start · 1 Key') : t('Pas de Clé : fais une séance', 'No Key: do a workout')}</button>`}</div>`;
   }
   /* Ce que le héros apporte dans l'Arène : classe (dé et trait), arme, Gemmes, armure, anneau, maîtrise */
@@ -426,6 +426,7 @@ const ArenaUI = (() => {
     if (busy) return;
     if (a === 'start') { sfx('tick'); const x = stored(); if (x && !x.run.over) { pop = {t: 'newrun'}; draw(); } else begin(); }
     else if (a === 'startnew') { sfx('tick'); pop = null; cashKept(); begin(); }
+    else if (a === 'rf' && labOn() && typeof RFUI !== 'undefined') { sfx('tick'); close(); setTimeout(() => RFUI.open(), 0); }
     else if (a === 'free' && labOn()) { sfx('tick'); begin(null, true); }
     else if (a === 'home') { try { localStorage.removeItem(SK()); } catch (e) {} run = null; c = null; screen = 'intro'; news = []; draw(); }
     else if (a === 'daily') { sfx('tick'); if (storedDay()) resume(storedDay()); else begin(today()); }
