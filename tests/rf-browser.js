@@ -69,9 +69,11 @@ async function main() {
     await page.waitForTimeout(1600); if (shot) await page.screenshot({path: shot + '-anim.png'});
     await page.waitForFunction(() => RFUI._state().screen === 'win', null, {timeout: 20000});
     /* 12.211.0 : la classe « flash » de l'appli rendait l'écran transparent aux touchers après un gros coup (on tombait dans la Forge du Village) */
-    assert.deepEqual(await page.evaluate(() => { const r = document.getElementById('rf'), c = getComputedStyle(r); return [c.pointerEvents, c.zIndex, r.querySelector('.rf-flashv').classList.contains('rf-go') && r.classList.contains('rf-shake')]; }), ['auto', '9500', true]);
+    assert.deepEqual(await page.evaluate(() => { const r = document.getElementById('rf'), c = getComputedStyle(r); return [c.pointerEvents, c.zIndex, r.querySelector('.rf-flashv').classList.contains('rf-go')]; }), ['auto', '9500', true]);
     assert.equal(await page.evaluate(() => { const r = document.querySelector('#rf [data-rf="toshop"]').getBoundingClientRect(); return document.elementFromPoint(r.left + 5, r.top + 5).closest('#rf') ? 1 : 0; }), 1);
     if (shot) await page.screenshot({path: shot + '-win.png'});
+    /* 12.215.0 : la secousse s'efface (sinon chaque nouvel écran tremble), les fenêtres restent en bas de l'écran */
+    await page.waitForTimeout(700); assert.equal(await page.evaluate(() => document.getElementById('rf').classList.contains('rf-shake')), false);
     await page.click('#rf [data-rf="toshop"]');
     const sh = await page.evaluate(() => ({scr: RFUI._state().screen, items: document.querySelectorAll('#rf [data-rf="sitem"]').length, packs: document.querySelectorAll('#rf [data-rf="spack"]').length, vo: document.querySelectorAll('#rf [data-rf="svo"]').length, kept: !!localStorage.getItem('runelift-rf')}));
     assert.deepEqual(sh, {scr: 'shop', items: 2, packs: 2, vo: 1, kept: true});
@@ -92,7 +94,8 @@ async function main() {
     await page.click('#rf [data-rf="pcard"] >> nth=0'); await page.click('#rf [data-rf="popt"] >> nth=0');
     assert.deepEqual(await page.evaluate(() => [RFUI._state().screen, RFUI._state().run.deck.filter(c => c.en === 'verre').length]), ['shop', 1]);
     /* une Rune : détail, vente */
-    await page.evaluate(() => document.querySelector('#rf .rf-runes [data-rf="rinfo"]').click()); await page.click('#rf [data-rf="sell"]');
+    await page.evaluate(() => document.querySelector('#rf .rf-runes [data-rf="rinfo"]').click());
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#rf .rf-pop')).position), 'fixed'); await page.click('#rf [data-rf="sell"]');
     assert.equal(await page.evaluate(() => RFUI._state().run.runes.length), 2);
     /* quitter puis reprendre */
     await page.click('#rf [data-rf="close"]'); assert.equal(await page.locator('#rf').count(), 0);

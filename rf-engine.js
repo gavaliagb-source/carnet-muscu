@@ -599,6 +599,7 @@ const RF = (() => {
   }
   function sell(run, i) { const id = run.runes[i]; if (!id) return 0; const g = sellPrice(run, id); lose(run, id); run.gold += g; return g; }
   function sellCons(run, i) { if (!run.cons[i]) return 0; run.cons.splice(i, 1); run.gold += 1; return 1; }
+  function moveRune(run, from, to) { if (from === to || !run.runes[from]) return; const [id] = run.runes.splice(from, 1); run.runes.splice(Math.max(0, Math.min(run.runes.length, to)), 0, id); }
   function move(run, i, d) { const j = i + d; if (j < 0 || j >= run.runes.length) return; [run.runes[i], run.runes[j]] = [run.runes[j], run.runes[i]]; }
   function reroll(run) { const s = run.shop; if (!s || run.gold < s.cost) return false; run.gold -= s.cost; const ns = newShop(run, s.rr + 1); s.items = ns.items; s.rr++; s.cost = s.base + s.rr; return true; }
   function special(run) {
@@ -675,7 +676,7 @@ const RF = (() => {
   }
 
   return {SUITS, SK, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
-    handVal, evalHand, hpOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, play, discard, next, goEndless, newShop, buy, buyVouch, sell, sellCons, sellPrice, move, reroll, leaveShop,
+    handVal, evalHand, hpOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, play, discard, next, goEndless, newShop, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, leaveShop,
     skip, nextFreePack, openPack, packPick, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, cnt, rollRune, botRun, botBest};
 })();
 if (typeof module !== 'undefined') module.exports = RF;
