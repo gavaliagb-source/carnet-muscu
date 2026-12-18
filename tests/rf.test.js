@@ -181,6 +181,56 @@ test('toutes les Runes se calculent sans erreur, textes en deux langues', () => 
   }
   for (const id of Object.keys(RF.CONS)) { const d = RF.CONS[id].d({runes: []}); assert.ok(d[0] && d[1], id); }
 });
+test('Bons : jamais la même famille deux Profondeurs de suite (12.219.0)', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const run = RF.newRun({seed, cls: 'r'}); let prev = null;
+    for (let a = 1; a <= 8; a++) {
+      run.ante = a; RF.newShop(run); const k = run.vOffer[0]; assert.ok(k, 'un Bon par Profondeur');
+      const fam = k.replace(/2$/, ''); assert.notEqual(fam, prev, `graine ${seed}, Profondeur ${a} : ${k} après ${prev}`);
+      prev = fam; run.gold = 99; run.shop = {items: [], packs: []}; if (seed % 2) RF.buyVouch(run, 0);
+    }
+  }
+  /* l'Autel acheté : le Grand autel n'arrive pas à la Profondeur d'après */
+  const run = RF.newRun({seed: 3, cls: 'r'}); run.vo.push('slot'); run.vAnte = 1; run.vNow = ['slot']; run.ante = 2; RF.newShop(run);
+  assert.notEqual(run.vOffer[0], 'slot2');
+});
+test('boutique : jamais deux fois la même Rune, ni une Rune qu’on a déjà (12.219.0)', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const run = RF.newRun({seed, cls: 'r'}); run.vo.push('vitrine', 'vitrine2'); run.runes = ['fureur', 'glace']; run.qt = ['rare', 'peu'];
+    const s = run.shop = RF.newShop(run), ids = s.items.map(o => o.id);
+    assert.equal(new Set(ids).size, ids.length, 'offres toutes différentes : ' + ids.join()); assert.ok(!ids.some(i => run.runes.includes(i)));
+    s.packs[0] = {k: 'pr', p: 0}; RF.openPack(run, 0);
+    assert.ok(!run.pack.opts.some(i => ids.includes(i) || run.runes.includes(i)), 'le Paquet de Runes n’offre pas ce que la vitrine vend déjà');
+  }
+  const run = RF.newRun({seed: 2, cls: 'r'}); run.runes = ['fureur']; run.gold = 50; run.shop = {items: [{t: 'rune', id: 'fureur', p: 1}], packs: []};
+  assert.equal(RF.buy(run, 0), 'no', 'une vieille boutique ne peut pas donner un double'); assert.deepEqual(run.runes, ['fureur']);
+});
+test('Runes sans effet : le Voleur, une règle de Boss, un Miroir sans voisine (12.219.0)', () => {
+  const cards = [C(13, 'g'), C(12, 'g'), C(9, 'g'), C(6, 'f'), C(3, 'o')];
+  let {run, f} = rig(cards, {runes: ['fureur', 'glace', 'agate'], mod: 'voleur'});
+  assert.deepEqual(RF.runeOff(run, f), {agate: 'voleur'});
+  RF.moveRune(run, 0, 2); assert.deepEqual(RF.runeOff(run, f), {fureur: 'voleur'}, 'on choisit celle qu’il bloque en la mettant à droite');
+  ({run, f} = rig(cards, {runes: ['fureur', 'glace', 'agate', 'couronne', 'miroir'], mod: 'mg'}));
+  assert.deepEqual(RF.runeOff(run, f), {glace: 'deb', agate: 'deb', miroir: 'copy'}, 'le Dégel : les Runes de Givre ; le Miroir n’a rien à sa droite');
+  ({run, f} = rig(cards, {runes: ['cerveau', 'miroir', 'couronne', 'baron'], mod: 'masque'}));
+  assert.deepEqual(RF.runeOff(run, f), {cerveau: 'copy', miroir: 'deb', couronne: 'deb', baron: 'deb'}, 'le Masque : les Runes de figures, et le Miroir qui en copie une');
+  assert.deepEqual(RF.runeOff(run, null), {cerveau: 'copy'}, 'hors combat : seulement ce qui ne copie rien');
+  ({run, f} = rig(cards, {runes: ['alliage', 'braise'], mod: 'me'}));
+  assert.deepEqual(RF.runeOff(run, f), {braise: 'deb'}, 'Alliage : Feu et Foudre ne font qu’un, la Terre éteint aussi la Braise');
+  /* la Rune que le Voleur bloque ne fait plus rien du tout : ni dans le calcul, ni ses soins */
+  ({run, f} = rig([C(5, 'f'), C(9, 'g'), C(2, 'o'), C(3, 'e'), C(7, 'f')], {runes: ['fureur', 'sangsue'], sel: [C(5, 'f')], mod: 'voleur'})); f.foe.hp = f.foe.max = 1e9; run.hp = 50;
+  assert.equal(RF.play(run, f).heal, 0); RF.moveRune(run, 1, 0); f.sel = [C(9, 'g').id]; assert.equal(RF.play(run, f).heal, 2, 'mise à gauche, la Sangsue soigne de nouveau');
+});
+test('une carte recomptée dit qui la fait recompter ; valeur du moment des Runes ; le Glaçon fond (12.219.0)', () => {
+  const cards = [C(13, 'g'), C(13, 'f', {sc: 'rouge'}), C(4, 'o')];
+  let {run, f} = rig(cards, {runes: ['fureur', 'couronne', 'ouroboros'], sel: cards.slice(0, 2)});
+  const by = RF.score(run, f).ev.filter(e => e.t === 'card' && e.re).map(e => e.id + ':' + e.by);
+  assert.deepEqual(by, [cards[0].id + ':1', cards[0].id + ':2', cards[1].id + ':-1', cards[1].id + ':1', cards[1].id + ':2'], 'place de la Rune, -1 pour le Sceau rouge');
+  run.rv = {diligence: 4, glacon: 3, sang: 2}; run.runes = ['diligence', 'glacon', 'sang', 'fureur'];
+  assert.deepEqual(run.runes.map(id => RF.RUNES[id].tag ? RF.RUNES[id].tag(run).join('') : ''), ['+4', '+85', '×2', '']);
+  ({run, f} = rig([C(5, 'f'), C(9, 'g'), C(2, 'o'), C(3, 'e')], {runes: ['glacon'], sel: [C(5, 'f')]})); f.foe.hp = f.foe.max = 1e9; f.hands = 3; run.rv = {glacon: 19};
+  const res = RF.play(run, f); assert.deepEqual(res.gone, ['glacon']); assert.deepEqual(run.runes, [], 'fondu : il part au lieu de rester à +0');
+});
 test('équilibrage : un bot simple passe la Profondeur 3 mais gagne rarement', () => {
   let win = 0, deep = 0; const N = 24;
   for (let s = 1; s <= N; s++) { const r = RF.botRun(s * 131); if (r.win) win++; if (r.ante >= 4) deep++; }

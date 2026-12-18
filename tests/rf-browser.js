@@ -162,8 +162,20 @@ async function main() {
     assert.equal(await st(() => [RFUI._state().screen, RFUI._state().run.kind, RFUI._state().run.fight.hands].join()), 'fight,1,5', 'Bon Glaive : 5 Frappes');
     /* la feuille du paquet : une rangée par élément, les mêmes cartes que dans la main */
     await page.click('#rf [data-rf="deck"]');
-    assert.deepEqual(await st(() => [document.querySelectorAll('#rf .rf-deck .rf-card').length, document.querySelectorAll('#rf .rf-deck .rf-drow').length, document.querySelector('#rf .rf-deck .rf-card .rf-cr svg') && document.querySelector('#rf .rf-stage .rf-card .rf-cr svg') ? 1 : 0]), [52, 4, 1]);
+    assert.deepEqual(await st(() => [document.querySelectorAll('#rf .rf-deck .rf-card').length, document.querySelectorAll('#rf .rf-deck .rf-drow').length]), [52, 4]);
+    /* un seul symbole d'élément par carte, dans le paquet comme dans la main : au milieu d'une carte à chiffre, à côté de la lettre d'une figure (12.219.0) */
+    assert.deepEqual(await st(() => { const all = [...document.querySelectorAll('#rf .rf-deck .rf-card'), ...document.querySelectorAll('#rf .rf-stage .rf-card')], n = (c, s) => c.querySelectorAll(s + ' svg').length;
+      return [all.every(c => n(c, '.rf-cr') + n(c, '.rf-cc') === 1), all.filter(c => c.querySelector('.rf-art')).every(c => n(c, '.rf-cr') === 1 && n(c, '.rf-cc') === 0), all.filter(c => c.querySelector('.rf-art')).length >= 8, document.querySelectorAll('#rf .rf-cr2').length]; }), [true, true, true, 0]);
     await snap('deck'); await page.click('#rf .rf-sheet [data-rf="popx"]');
+    /* Le Voleur : la Rune de droite est bloquée ; sa tuile porte un cadenas et sa fenêtre dit pourquoi. Plus de flèches : les Runes se glissent */
+    await st(() => { const r = RFUI._state().run; r.fight.mod = 'voleur'; RFUI._draw(); });
+    const lastR = await st(() => RFUI._state().run.runes.slice(-1)[0]);
+    assert.deepEqual(await st(id => [...document.querySelectorAll('#rf .rf-stage .rf-rune')].map(x => +x.classList.contains('rf-off') + (x.dataset.rid === id ? 10 : 0)).sort().join(), lastR), '0,0,11');
+    await press(`#rf .rf-stage [data-rid="${lastR}"]`);
+    assert.deepEqual(await st(() => [/Voleur/.test((document.querySelector('#rf .rf-sheet .rf-warn') || {}).textContent || ''), document.querySelectorAll('#rf .rf-sheet [data-rf="mv"]').length, document.querySelectorAll('#rf .rf-sheet [data-rf="sell"]').length]), [true, 0, 1]);
+    await page.click('#rf .rf-sheet [data-rf="popx"]');
+    await st(() => { const r = RFUI._state().run; r.fight.mod = null; RFUI._draw(); });
+    assert.equal(await page.locator('#rf .rf-stage .rf-rune.rf-off').count(), 0);
     /* dernière Frappe, vie basse, ennemi intuable : le héros tombe, fin de la run */
     await st(() => { const r = RFUI._state().run; r.hp = 3; r.fight.hands = 1; r.fight.foe.hp = r.fight.foe.max = 1e9; RFUI._draw(); });
     assert.match(await page.textContent('#rf-int'), /dans le dos/);

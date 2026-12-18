@@ -61,3 +61,7 @@ Runes `rune_<id>.webp`, faces `face_soin|fauchage|estoc|double.webp`, dés `die_
 
 ## Équipement (`assets/gear/`, 12.108.0)
 Armes `w_<modèle>.webp`, armures et anneaux `g_<clé>.webp`, Gemmes `gem_<sorte>.webp`. Détail : `.claude/modules/heros-progression.md`.
+
+## Puits des Runes (`assets/rf/`, 12.214.0, Runes en 12.219.0)
+Figures `face_<élément>_<11|12|13>.webp` (64 × 85, pixelisées), dos `back.webp`, police `pixelify-sans-*.woff2`.
+**Runes `runes/<id>.webp`** (128 × 128 : grille de 64 pixels doublée) : 28 faites depuis les images de l'Arène en attendant ; **les 106 sont demandées au propriétaire** (prompt Gemini du 2026-12-18, un sujet par Rune : `.claude/rf-runes-art.md`). À leur arrivée : les reconnaître par leur sujet, les nommer `<id>.png`, `python3 scripts/rf_runes.py <dossier> --fit`, mettre les ids dans `RNEW` et monter `RV` (`rf-ui.js`). Détail : `.claude/modules/arene.md`.
