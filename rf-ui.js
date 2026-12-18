@@ -63,6 +63,8 @@ const RFUI = (() => {
   const cls = () => { try { const k = (S.attr || {}).cls || 'g'; return RF.CLASSES[k] ? k : 'g'; } catch (e) { return 'g'; } };
   /* Le familier actif de l'appli : c'est lui qui pare (image et nom ; rien si l'appli n'en a pas) */
   const fam = () => { try { if (typeof compOf !== 'function' || (typeof GAME === 'function' && !GAME())) return null; const c = compOf(); return c && c.sp ? {img: c.img, name: c.name} : null; } catch (e) { return null; } };
+  /* Le portrait du héros de l'appli (classe et apparence choisies), s'il est dessiné */
+  const heroArt = k => { try { const a = typeof pclArt === 'function' ? pclArt(k || cls()) : ''; return a ? 'hero/' + a + '.webp' : ''; } catch (e) { return ''; } };
   const KIND = k => [t('Petit ennemi', 'Small foe'), t('Gros ennemi', 'Big foe'), t('Boss', 'Boss')][k];
   const where = () => `${t('Prof.', 'Depth')} ${run.ante}${run.ante <= RF.TUNE.antes ? '/' + RF.TUNE.antes : ''} · ${KIND(run.kind)}`;
   const q = s => el && el.querySelector(s);
@@ -89,6 +91,7 @@ const RFUI = (() => {
 .rf-labs{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
 .rf-flashv{position:absolute;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none}.rf-flashv.rf-go{animation:rfFlash .38s}@keyframes rfFlash{18%{opacity:.34}}
 .rf:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.5))}
+.rf-enter>*{animation:rfIn .26s ease-out both}@keyframes rfIn{from{opacity:0}}
 .rf-scroll{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .rf-top{display:flex;align-items:center;gap:6px}.rf-tt{flex:1;font-size:15px;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rf-tt small{display:block;font-weight:600;color:#c9c2b4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rf-ib{width:38px;height:38px;border-radius:11px;border:2px solid #000;background:#2a2533;color:#f4f1ea;display:grid;place-items:center;flex:none;padding:0;box-shadow:0 3px 0 #000}
@@ -101,7 +104,8 @@ const RFUI = (() => {
 .rf-rune{width:var(--rs,52px);height:var(--rs,52px);padding:0;border:0;background:none;display:block;flex:none;color:inherit}
 .rf-rt{display:block;width:100%;height:100%;border-radius:11px;border:2px solid var(--rc,#555);background:#16131b;overflow:hidden;position:relative;box-shadow:0 3px 0 #000}
 .rf-rt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.rf-rico{display:grid;place-items:center;width:100%;height:100%;color:var(--ic,#4ade80);background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--ic,#4ade80) 34%,transparent),#120f17 78%)}
+.rf-rico{display:grid;place-items:center;width:100%;height:100%;color:var(--ic,#4ade80);background:#1b1722;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--ic,#4ade80) 30%,transparent),transparent 62%),linear-gradient(145deg,#2c2636,#15111c 62%,#0e0b13);box-shadow:inset 0 0 0 2px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.09),inset 0 -6px 10px rgba(0,0,0,.45)}
+.rf-rico svg{width:54%;height:54%;filter:drop-shadow(0 0 4px var(--ic,#4ade80)) drop-shadow(0 1px 0 #000)}
 .rf-rv{position:absolute;bottom:1px;right:3px;font:700 11px RfPix,var(--bf);color:#fff;text-shadow:0 1px 2px #000}
 .rf-sp.rf-rune .rf-rt{animation:rfBob 3.2s ease-in-out infinite;animation-delay:calc(var(--k,0) * -.7s)}@keyframes rfBob{50%{translate:0 -2px}}
 .rf-rune.rf-off .rf-rt{filter:grayscale(1) brightness(.45)}.rf-rune.rf-unk .rf-rt{border-color:#2a2430;color:#4b4255;background:#0e0c12;display:grid;place-items:center}
@@ -134,10 +138,10 @@ const RFUI = (() => {
 .rf-foe{display:flex;gap:9px;align-items:center;padding:7px 9px;position:relative}
 .rf-fart{width:76px;height:76px;flex:none;display:grid;place-items:center}
 .rf-fart img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px #000);animation:rfBreathe 2.6s ease-in-out infinite}@keyframes rfBreathe{50%{transform:scale(1.04) translateY(-1px)}}
+.rf-fart.rf-glow img{animation:rfGlow .5s ease-in-out infinite alternate}@keyframes rfGlow{to{filter:drop-shadow(0 0 12px #fde047) brightness(1.5)}}
 .rf-fart.rf-hit img{animation:rfHit .42s}@keyframes rfHit{0%,100%{transform:none}22%{transform:translateX(-10px) scale(.9);filter:brightness(3.2)}55%{transform:translateX(8px)}}
 .rf-fart.rf-lunge img{animation:rfLunge .5s}@keyframes rfLunge{0%,100%{transform:none}35%{transform:translateY(-8px) scale(1.08)}60%{transform:translateY(18px) scale(1.3)}}
 .rf-fart.rf-die img{animation:rfDie .75s forwards}@keyframes rfDie{0%{transform:none}20%{transform:scale(1.18);filter:brightness(3.5)}100%{transform:scale(.5) translateY(26px) rotate(14deg);opacity:0;filter:brightness(.4) grayscale(1)}}
-.rf-fart.rf-glow img{animation:rfGlow .5s ease-in-out infinite alternate}@keyframes rfGlow{to{filter:drop-shadow(0 0 12px #fde047) brightness(1.5)}}
 .rf-fi{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .rf-fn{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14.5px;min-width:0}.rf-fn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rf-fn i{display:inline-flex;flex:none}
 .rf-fhp{display:flex;align-items:center;gap:7px;font:700 18px RfPix,var(--bf)}
@@ -154,14 +158,13 @@ const RFUI = (() => {
 .rf-int.rf-i-big,.rf-int.rf-i-flee{background:#7f1d1d;color:#fff;animation:rfWarn .7s ease-in-out infinite alternate}@keyframes rfWarn{to{box-shadow:0 3px 0 #000,0 0 16px #ef4444}}
 .rf-int.rf-i-safe{background:#0c2a3a;color:#7dd3fc;animation:none}
 .rf-mod{background:#3a1220;border:2px solid #000;color:#fecaca;border-radius:10px;padding:5px 8px;font-size:12px;line-height:1.3;box-shadow:0 3px 0 rgba(0,0,0,.6)}.rf-mod b{color:#fff}
-.rf-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:5px 6px;padding:6px 8px 7px;position:relative}
+.rf-score{display:grid;grid-template-columns:1fr auto 1fr auto 1.15fr;align-items:center;gap:5px 5px;padding:6px 8px 7px;position:relative}
 .rf-hn{grid-column:1/-1;text-align:center;font:700 17px/1.1 RfPix,var(--bf);min-height:19px;padding:0 34px}.rf-hn small{color:#c9c2b4;font-weight:400;margin-left:6px;font-size:13px}
-.rf-ch,.rf-mu{border-radius:11px;padding:5px 4px;text-align:center;font:700 28px/1 RfPix,var(--bf);border:2px solid #000;text-shadow:0 2px 0 rgba(0,0,0,.45);transition:transform .09s}
+.rf-ch,.rf-mu,.rf-dm{border-radius:11px;padding:5px 3px;text-align:center;font:800 25px/1.12 var(--bf);border:2px solid #000;text-shadow:0 2px 0 rgba(0,0,0,.45);transition:transform .09s;white-space:nowrap;overflow:hidden;min-width:0}
+.rf-dm{background:linear-gradient(180deg,#f59e0b,#b45309);box-shadow:inset 0 -4px 0 #7c2d12,0 3px 0 #000}.rf-dm.rf-charge{animation:rfCharge .34s ease-in forwards}@keyframes rfCharge{to{transform:scale(1.2);box-shadow:inset 0 -4px 0 #7c2d12,0 3px 0 #000,0 0 22px #fde047}}
 .rf-ch{background:#2563eb;box-shadow:inset 0 -4px 0 #1e3a8a,0 3px 0 #000}.rf-mu{background:#e11d48;box-shadow:inset 0 -4px 0 #881337,0 3px 0 #000}
 .rf-x{font:900 22px RfPix,var(--bf);color:#fde68a;text-shadow:0 2px 0 #000}.rf-bump{transform:scale(var(--bs,1.16)) rotate(var(--br,0deg))}
 .rf-tot{grid-column:1/-1;text-align:center;font:700 13px RfPix,var(--bf);color:#e7e2d6;min-height:22px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
-.rf-tot b{font-size:clamp(26px,9vw,40px);color:#fff;text-shadow:0 0 16px #f59e0b,0 3px 0 #000;line-height:1;display:inline-block}
-.rf-tot.rf-boom b{animation:rfBoom .4s ease-out}@keyframes rfBoom{0%{transform:scale(.3)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 .rf-minib{position:absolute;right:6px;top:5px;width:28px;height:28px;border-radius:8px;border:2px solid #000;background:#2a2533;color:#e7e2d6;display:grid;place-items:center;padding:0}
 .rf-reso{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--ec,#fff);color:var(--ec,#fff);background:#111;border-radius:8px;padding:1px 7px;font:700 12.5px RfPix,var(--bf);white-space:nowrap}.rf-reso.rf-no{opacity:.55;border-style:dashed}
 .rf-wkx{background:#fde047;color:#111;border-radius:6px;padding:0 5px;font:700 12.5px RfPix,var(--bf)}
@@ -172,7 +175,9 @@ const RFUI = (() => {
 .rf-pb{width:42px;height:59px;border-radius:6px;border:2px solid #000;background:url(assets/rf/back.webp) center/78% no-repeat,repeating-linear-gradient(45deg,#3b2a55 0 6px,#241a36 6px 12px);box-shadow:3px 3px 0 -1px #2b2040,3px 3px 0 1px #000,6px 6px 0 -1px #2b2040,6px 6px 0 1px #000}
 .rf-pile small{font:700 12px RfPix,var(--bf);padding-left:6px}
 .rf-hero{display:flex;align-items:center;gap:7px}
-.rf-av{width:38px;height:38px;border-radius:50%;border:2px solid #000;background:#1a1621;flex:none;box-shadow:0 2px 0 #000;display:grid;place-items:center;color:#fde68a;overflow:hidden;padding:0}.rf-av img{width:100%;height:100%;object-fit:cover}
+.rf-av{width:38px;height:38px;border-radius:50%;border:2px solid #000;background:#1a1621;flex:none;box-shadow:0 2px 0 #000;display:grid;place-items:center;color:#fde68a;overflow:hidden;padding:0}.rf-av img{width:100%;height:100%;object-fit:cover}.rf-av{position:relative}.rf-av img.rf-hf{position:absolute;left:50%;top:-4%;width:230%;height:auto;max-width:none;transform:translateX(-50%)}
+.rf-pfam{width:24px;height:24px;border-radius:50%;object-fit:cover;border:1.5px solid #000;background:#111;flex:none}
+.rf-heroimg{width:64px;height:96px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 6px #000)}
 .rf-hbw{flex:1;position:relative;min-width:0}.rf-hbw .rf-bar{height:24px;border-radius:9px}
 .rf-hb .rf-fill{background:linear-gradient(180deg,#4ade80,#15803d)}.rf-hb.rf-low .rf-fill{background:linear-gradient(180deg,#f87171,#b91c1c)}.rf-hb .rf-ghost{background:#fca5a5}
 .rf-hpn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5px;font:700 14px RfPix,var(--bf);text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
@@ -238,9 +243,9 @@ const RFUI = (() => {
 .rf-opts{display:flex;gap:7px;justify-content:center;align-items:stretch}.rf-opts .rf-it{flex:1;max-width:150px;padding:8px 5px}.rf-opts .rf-card{--cw:58px}
 .rf-pdet{min-height:74px;display:flex;flex-direction:column;gap:5px;justify-content:center}.rf-pdet b{font-size:14.5px}
 .rf-ph{flex:none;margin-top:26px}.rf-grow{flex:1;min-height:0}
-@media (max-height:740px){.rf-fart{width:60px;height:60px}.rf-ch,.rf-mu{font-size:23px;padding:4px}.rf-btn{min-height:46px}.rf-mid{min-height:80px}.rf-wrap{gap:5px}.rf-bl img{width:46px;height:46px}.rf-int{width:58px;min-height:56px}.rf-hn{font-size:15px}.rf-title b{font-size:28px}}
+@media (max-height:740px){.rf-fart{width:60px;height:60px}.rf-ch,.rf-mu,.rf-dm{font-size:22px;padding:4px 3px}.rf-btn{min-height:46px}.rf-mid{min-height:80px}.rf-wrap{gap:5px}.rf-bl img{width:46px;height:46px}.rf-int{width:58px;min-height:56px}.rf-hn{font-size:15px}.rf-title b{font-size:28px}}
 @media (max-height:640px){.rf-fart{width:52px;height:52px}.rf-mid{min-height:52px}.rf-pb{width:34px;height:48px}.rf-hbw .rf-bar{height:20px}.rf-av{width:32px;height:32px}.rf-foe{padding:5px 8px}.rf-score{padding:4px 8px 5px}.rf-tot{min-height:18px}}
-@media (max-height:600px){.rf-ch,.rf-mu{font-size:20px;padding:3px}.rf-hn{font-size:14px;min-height:16px}.rf-mid{min-height:44px}.rf-btn{min-height:44px;font-size:15px}.rf-int{min-height:50px;width:54px}.rf-int b{font-size:17px}.rf-wrap{gap:4px}}
+@media (max-height:600px){.rf-ch,.rf-mu,.rf-dm{font-size:19px;padding:3px}.rf-hn{font-size:14px;min-height:16px}.rf-mid{min-height:44px}.rf-btn{min-height:44px;font-size:15px}.rf-int{min-height:50px;width:54px}.rf-int b{font-size:17px}.rf-wrap{gap:4px}}
 @media (prefers-reduced-motion:reduce){.rf *,.rf{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
@@ -297,7 +302,7 @@ const RFUI = (() => {
   }
 
   function fightHtml() {
-    const f = run.fight, foe = f.foe, F = fam();
+    const f = run.fight, foe = f.foe, F = fam(), H0 = heroArt(run.cls);
     return `${top(where())}
       ${runesRow()}
       <div class="rf-foe rf-panel" id="rf-foe"><div class="rf-fart" id="rf-fart"><img src="${foeArt(foe.id)}" alt="" onerror="this.style.visibility='hidden'"></div>
@@ -306,11 +311,11 @@ const RFUI = (() => {
           <div class="rf-fst" id="rf-fst"></div></div>
         <button class="rf-int" id="rf-int" data-rf="intent"></button></div>
       ${modBox(f.mod)}
-      <div class="rf-score rf-panel" id="rf-score"><div class="rf-hn" id="rf-hn">&nbsp;</div><button class="rf-minib" data-rf="hands" aria-label="${t('Tes mains', 'Your hands')}">${ico('list', 15)}</button><div class="rf-ch" id="rf-ch">0</div><div class="rf-x">×</div><div class="rf-mu" id="rf-mu">0</div><div class="rf-tot" id="rf-tot"></div></div>
+      <div class="rf-score rf-panel" id="rf-score"><div class="rf-hn" id="rf-hn">&nbsp;</div><button class="rf-minib" data-rf="hands" aria-label="${t('Tes mains', 'Your hands')}">${ico('list', 15)}</button><div class="rf-ch" id="rf-ch" aria-label="${t('Points', 'Chips')}">0</div><div class="rf-x">×</div><div class="rf-mu" id="rf-mu" aria-label="${t('Multi', 'Mult')}">0</div><div class="rf-x">=</div><div class="rf-dm" id="rf-dm" aria-label="${t('Dégâts', 'Damage')}">0</div><div class="rf-tot" id="rf-tot"></div></div>
       <div class="rf-mid"><div class="rf-table" id="rf-table"><div class="rf-hint" id="rf-hint"></div></div><button class="rf-pile" id="rf-pile" data-rf="deck" aria-label="${t('Ton paquet', 'Your deck')}"><span class="rf-pb"></span><small id="rf-pilen"></small></button></div>
-      <div class="rf-hero" id="rf-hero"><button class="rf-av" id="rf-av" data-rf="heroinfo" aria-label="${t('Ton héros', 'Your hero')}">${F ? `<img src="${esc(F.img)}" alt="" onerror="this.remove()">` : ico('paw-print', 18)}</button>
+      <div class="rf-hero" id="rf-hero"><button class="rf-av" id="rf-av" data-rf="heroinfo" aria-label="${t('Ton héros', 'Your hero')}">${H0 ? `<img class="rf-hf" src="${H0}" alt="" onerror="this.remove()">` : ico('heart', 18)}</button>
         <div class="rf-hbw"><div class="rf-bar rf-hb" id="rf-hb"><i class="rf-ghost" id="rf-hghost"></i><i class="rf-fill" id="rf-hbar"></i></div><span class="rf-hpn" id="rf-hpn"></span></div>
-        <button class="rf-par" id="rf-par" data-rf="parade">${ico('shield', 15)}<span id="rf-part">${t('Parade', 'Parry')}</span></button></div>
+        <button class="rf-par" id="rf-par" data-rf="parade">${F ? `<img class="rf-pfam" src="${esc(F.img)}" alt="" onerror="this.remove()">` : ico('shield', 15)}<span id="rf-part">${t('Parade', 'Parry')}</span></button></div>
       <div class="rf-hand" id="rf-hand"></div>
       <div class="rf-btns"><button class="rf-btn rf-pri rf-col" id="rf-bplay" data-rf="play">${t('Frapper', 'Strike')}<small id="rf-nh"></small></button>
         <div class="rf-sortb"><span>${t('Trier', 'Sort')}</span><div><button data-rf="sort" data-by="r">${t('Valeur', 'Rank')}</button><button data-rf="sort" data-by="s">${t('Élément', 'Element')}</button></div></div>
@@ -326,14 +331,15 @@ const RFUI = (() => {
     setT('#rf-fhpn', hp < 1e7 ? fmt(hp) : fmtS(hp));
     const ar = vv('armor', foe.armor), bn = vv('burn', foe.burn);
     setH('#rf-fst', elChip(RF.weakOf(foe.el), t('Faible :', 'Weak:'), 'rf-wk') + (ar > 0 ? `<span class="rf-chip rf-ar">${ico('shield', 12)}${fmtS(ar)}</span>` : '') + (bn > 0 ? `<span class="rf-chip rf-bn">${ico('flame', 12)}${fmtS(bn)}</span>` : ''));
-    const ih = intentHtml(vv('int', null) || RF.intent(run, f)), ib = q('#rf-int'); if (HC.intc !== ih.cls) { HC.intc = ih.cls; ib.className = ih.cls; ib.setAttribute('aria-label', ih.lab); } setH('#rf-int', ih.html);
+    const it = vv('int', null) || RF.intent(run, f), ih = intentHtml(it), ib = q('#rf-int'); q('#rf-fart').classList.toggle('rf-glow', it.t === 'big' && hp > 0); if (HC.intc !== ih.cls) { HC.intc = ih.cls; ib.className = ih.cls; ib.setAttribute('aria-label', ih.lab); } setH('#rf-int', ih.html);
     if (!A) {
-      let hn = '&nbsp;', ch = '0', mu = '0', tot = '';
+      let hn = '&nbsp;', ch = '0', mu = '0', dm = '0', tot = '';
       if (f.sel.length) {
         const ev = RF.evalHand(RF.selCards(run, f), RF.flags(run, f)), hv = RF.handVal(run, ev.type), half = f.mod === 'fer', rs = RF.resoOf(run, f);
-        hn = `${esc(nm(RF.HANDS[ev.type].n))}<small>${t('niv.', 'lvl')} ${hv.lv}</small>`; ch = fmt(half ? Math.ceil(hv.ch / 2) : hv.ch); mu = fmtM(half ? Math.max(1, Math.ceil(hv.mu / 2)) : hv.mu); if (rs) tot = resoChip(rs);
+        const c0 = half ? Math.ceil(hv.ch / 2) : hv.ch, m0 = half ? Math.max(1, Math.ceil(hv.mu / 2)) : hv.mu;
+        hn = `${esc(nm(RF.HANDS[ev.type].n))}<small>${t('niv.', 'lvl')} ${hv.lv}</small>`; ch = fmt(c0); mu = fmtM(m0); dm = fmtS(Math.floor(c0 * m0)); if (rs) tot = resoChip(rs);
       }
-      setH('#rf-hn', hn); setT('#rf-ch', ch); setT('#rf-mu', mu); setH('#rf-tot', tot); q('#rf-tot').classList.remove('rf-boom');
+      [['#rf-ch', ch], ['#rf-mu', mu], ['#rf-dm', dm]].forEach(([id, v]) => { const x = setT(id, v); if (x) fitNum(x, v); }); setH('#rf-hn', hn); setH('#rf-tot', tot);
     }
     const nh = vv('hands', f.hands), nd = vv('disc', f.discards);
     setT('#rf-nh', `${nh} ${t(nh > 1 ? 'restantes' : 'restante', 'left')}`); setT('#rf-nd', `${nd} ${t(nd > 1 ? 'restantes' : 'restante', 'left')}`); setT('#rf-pilen', `${vv('pile', f.pile.length)}/${run.deck.length}`);
@@ -475,11 +481,11 @@ const RFUI = (() => {
       <div class="rf-stats"><div><b>${m.ante || '–'}</b><small>${t('Profondeur record', 'Best depth')}</small></div><div><b>${m.dmg ? fmtS(m.dmg) : '–'}</b><small>${t('plus gros coup', 'biggest hit')}</small></div><div><b>${m.wins}</b><small>${t('runs gagnées', 'runs won')}</small></div></div>
       <div class="rf-card2"><h3>${t('Paquet de départ', 'Starting deck')}</h3><div class="rf-decks">${decks}</div>
         <h3 style="margin-top:4px">${t('Mise', 'Stake')}${CL()}${esc(nm(RF.STAKES[pick.stake].n))}</h3><div class="rf-seg rf-seg3">${stakes}</div><p style="margin-top:7px;color:#c9c2b4;font-size:12.5px">${esc(RF.STAKES.slice(1, pick.stake + 1).map(x => nm(x.d)).join(' ') || nm(RF.STAKES[0].d))} ${pick.stake < RF.STAKES.length - 1 ? t('Gagne avec ce paquet pour ouvrir la mise suivante.', 'Win with this deck to open the next stake.') : ''}</p></div>
-      <div class="rf-card2"><h3>${t('Ton héros', 'Your hero')}</h3>
+      <div class="rf-card2"><h3>${t('Ton héros', 'Your hero')}</h3><div class="rf-line" style="align-items:flex-start">${heroArt() ? `<img class="rf-heroimg" src="${heroArt()}" alt="" onerror="this.remove()">` : ''}<div>
         <p><b>${esc(nm(C.n))}</b> · ${esc(nm(C.d))}</p>
         <p style="margin-top:6px">${ico('dumbbell', 13)} <b>${t('Forme de la semaine', 'This week’s shape')}${CL()}+${wk * 3} ${t('PV max', 'max HP')}</b> · ${t(`${wk} séance${wk > 1 ? 's' : ''} en 7 jours (3 PV chacune, 5 au plus).`, `${wk} session${wk === 1 ? '' : 's'} in 7 days (3 HP each, 5 at most).`)}</p>
         <p style="margin-top:6px">${ico('paw-print', 13)} ${F ? t(`${esc(F.name)} pare une attaque par combat.`, `${esc(F.name)} parries one attack per fight.`) : t('Ta Parade bloque une attaque par combat.', 'Your Parry blocks one attack per fight.')}</p>
-        <p style="margin-top:6px;color:#c9c2b4;font-size:12.5px">${t(`Tes séances au gym débloquent aussi des paquets (${mf.gym} au total).`, `Your gym sessions also unlock decks (${mf.gym} in total).`)}</p></div>
+        <p style="margin-top:6px;color:#c9c2b4;font-size:12.5px">${t(`Tes séances au gym débloquent aussi des paquets (${mf.gym} au total).`, `Your gym sessions also unlock decks (${mf.gym} in total).`)}</p></div></div></div>
       <div class="rf-info"><button data-rf="album">${ico('layout-grid', 13)} ${t('Album', 'Collection')} ${m.al.length}/${Object.keys(RF.RUNES).length}</button><button data-rf="help">${ico('circle-help', 13)} ${t('Comment jouer', 'How to play')}</button></div>
       <p class="rf-why" style="color:#a39d90">${t('Mode test : sans Clé et sans récompense.', 'Test mode: no Key, no rewards.')}</p>
       </div>
@@ -576,7 +582,7 @@ const RFUI = (() => {
   const cwBase = () => Math.round(clamp(Math.min(Math.floor(Math.min((el.clientWidth || 390) - 20, 560) / 5.3), Math.floor(((el.clientHeight || 800) - 500) / 1.4)), 40, 86));
   function setCw() { if (wrap) wrap.style.setProperty('--cw', cwBase() + 'px'); }
   function drawPop() { const pp = el.querySelector('.rf-pop'); if (pp) pp.remove(); if (!pop) return; const d = document.createElement('div'); d.innerHTML = popHtml(); if (d.firstElementChild) el.appendChild(d.firstElementChild); else pop = null; }
-  let spawn = null;
+  let spawn = null, enterT = 0;
   function draw() {
     if (!el) return;
     let sc = run ? screen : 'hall'; if (run && sc === 'hall') sc = run.phase || 'select';
@@ -585,7 +591,7 @@ const RFUI = (() => {
     const old = wrap.querySelector('.rf-scroll'), st = old && lastScreen === sc ? old.scrollTop : 0;
     wrap.className = 'rf-wrap rf-s-' + sc; HC = {}; setCw(); wrap.innerHTML = SCR[sc]();
     const ns = wrap.querySelector('.rf-scroll'); if (ns && st) ns.scrollTop = st;
-    if (lastScreen !== sc) { FX.fire('score', null); lastScreen = sc; }
+    if (lastScreen !== sc) { FX.fire('score', null); lastScreen = sc; wrap.classList.add('rf-enter'); clearTimeout(enterT); const w0 = wrap; enterT = setTimeout(() => w0.classList.remove('rf-enter'), 320); }
     if (sc === 'fight') fightSync();
     drawPop(); layout(); spawn = null;
   }
@@ -660,7 +666,8 @@ const RFUI = (() => {
 
   /* ---------- Petits effets ---------- */
   const spPos = key => { const s = FX.get(key); return s ? {x: s.x, y: s.y, w: s.w * s.s, h: s.h * s.s} : null; };
-  const bump = (id, v, pw = 1) => { const x = setT(id, v); if (!x) return; x.style.setProperty('--bs', 1 + Math.min(.4, .12 * pw)); x.style.setProperty('--br', ((Math.random() - .5) * 6 * pw).toFixed(1) + 'deg'); x.classList.remove('rf-bump'); void x.offsetWidth; x.classList.add('rf-bump'); setTimeout(() => x.classList.remove('rf-bump'), 110); };
+  const fitNum = (x, v) => { const n = String(v).length; x.style.fontSize = n <= 4 ? '' : n <= 6 ? '19px' : n <= 8 ? '15px' : '12px'; };
+  const bump = (id, v, pw = 1) => { const x = setT(id, v); if (!x) return; fitNum(x, v); x.style.setProperty('--bs', 1 + Math.min(.4, .12 * pw)); x.style.setProperty('--br', ((Math.random() - .5) * 6 * pw).toFixed(1) + 'deg'); x.classList.remove('rf-bump'); void x.offsetWidth; x.classList.add('rf-bump'); setTimeout(() => x.classList.remove('rf-bump'), 110); };
   const kickCls = (x, c, ms) => { if (!x) return; x.classList.remove(c); void x.offsetWidth; x.classList.add(c); if (ms) setTimeout(() => x.classList.remove(c), ms); };
   /* Un message au milieu de l'écran, au-dessus de tout (fenêtres comprises) */
   function note(msg, cls = 'rf-l-big', ms = 1500) { if (!el) return; const d = document.createElement('div'); d.className = 'rf-lab rf-note ' + cls; d.textContent = msg; d.style.setProperty('--dy', '-18px'); d.style.animationDuration = ms + 'ms'; el.appendChild(d); setTimeout(() => d.remove(), ms + 60); }
@@ -709,10 +716,10 @@ const RFUI = (() => {
     fightSync(); syncHand(); sfx('slide'); await W8(340); if (!ok()) return;
     let step = 0, lastPass = '', fatal = false; const wall = res.pierce ? 0 : V.armor;
     /* la part de sa vie que la Frappe va lui enlever se dessine sur sa barre ; si elle suffit, le calcul s'enflamme */
-    const pending = e => { V.pend = Math.max(0, Math.floor(e.ch * e.mu) - wall); if (!fatal && V.pend >= V.fhp) { fatal = true; const r = FX.rect(q('#rf-score')); if (r) FX.fire('score', {x: r.x + 10, y: r.y, w: r.w - 20}, 1.2); sfx('blaze'); } fightSync(); };
+    const pending = e => { V.pend = Math.max(0, Math.floor(e.ch * e.mu) - wall); bump('#rf-dm', fmtS(Math.floor(e.ch * e.mu)), .6); if (!fatal && V.pend >= V.fhp) { fatal = true; const r = FX.rect(q('#rf-score')); if (r) FX.fire('score', {x: r.x + 10, y: r.y, w: r.w - 20}, 1.2); sfx('blaze'); } fightSync(); };
     for (const e of res.ev) {
       if (!ok()) return;
-      if (e.t === 'hand') { setH('#rf-hn', `${esc(nm(RF.HANDS[e.type].n))}<small>${t('niv.', 'lvl')} ${e.lv}</small>`); setH('#rf-tot', ''); bump('#rf-ch', fmt(e.ch)); bump('#rf-mu', fmtM(e.mu)); sfx('pop', 0); pending(e); await W8(360); continue; }
+      if (e.t === 'hand') { setH('#rf-hn', `${esc(nm(RF.HANDS[e.type].n))}<small>${t('niv.', 'lvl')} ${e.lv}</small>`); bump('#rf-ch', fmt(e.ch)); bump('#rf-mu', fmtM(e.mu)); sfx('pop', 0); pending(e); await W8(360); continue; }
       const d = e.d || {}, isR = e.t === 'rune', under = isR || e.t === 'cons'; let key = null, pos = null, nl = 0;
       if (isR) { key = 'r:' + runes0[e.at]; const p = spPos(key); pos = p ? {x: p.x, y: p.y + p.h / 2 + 14 + (e.at % 2) * 22} : null; }
       else if (e.t === 'cons') { const r = FX.rect(q(`#rf-cons [data-k="${e.at}"]`)); pos = r ? {x: r.cx, y: r.y + r.h + 14} : null; }
@@ -739,12 +746,13 @@ const RFUI = (() => {
     /* le total monte, puis la Frappe part vers l'ennemi : sa vie ne baisse qu'à l'impact */
     const dmg = res.dmg, ratio = dmg / Math.max(1, V.fhp), kill = !!res.win && !res.foe, big = kill || ratio >= .45;
     FX.kick(Math.min(1.5, .2 + ratio));
-    setH('#rf-tot', '<b id="rf-totn">0</b>'); q('#rf-tot').classList.add('rf-boom'); let tk = -1;
-    await FX.tween(400, k => { setT('#rf-totn', fmtB(dmg * k)); const n = Math.floor(k * 7); if (n !== tk) { tk = n; sfx('tick'); } });
-    await W8(170); if (!ok()) return;
-    const src = FX.rect(q('#rf-totn')) || FX.rect(q('#rf-score')), fa = FX.rect(q('#rf-fart')), fbar = FX.rect(q('#rf-fbar').parentNode) || fa;
+    /* la case des dégâts se charge, puis la Frappe part */
+    const dmb = q('#rf-dm'); bump('#rf-dm', fmtS(dmg), 2); kickCls(dmb, 'rf-charge'); for (let k = 0; k < 3; k++) { sfx('tick'); await W8(105); }
+    if (!ok()) return;
+    const src = FX.rect(dmb) || FX.rect(q('#rf-score')), fa = FX.rect(q('#rf-fart')), fbar = FX.rect(q('#rf-fbar').parentNode) || fa;
     sfx('slide'); await FX.shoot(src.cx, src.cy, fa.cx, fa.cy, ['#fde047', '#fff', '#f59e0b'], 210); if (!ok()) return;
-    FX.fire('score', null); setH('#rf-tot', ''); setH('#rf-hn', '&nbsp;'); setT('#rf-ch', '0'); setT('#rf-mu', '0');
+    dmb.classList.remove('rf-charge');
+    FX.fire('score', null); setH('#rf-tot', ''); setH('#rf-hn', '&nbsp;'); ['#rf-ch', '#rf-mu', '#rf-dm'].forEach(id => { const x = setT(id, '0'); if (x) fitNum(x, '0'); });
     if (res.armor) FX.label(fa.cx, fa.cy - 38, `${t('Carapace', 'Carapace')} −${fmtS(res.armor)}`, 'rf-l-x');
     if (res.pierce) elLab(fa.cx, fa.cy - 38, t('Carapace traversée', 'Carapace pierced'), EC.e);
     V.pend = 0; V.armor = 0; V.fhp = Math.max(0, V.fhp - res.hit); fightSync();

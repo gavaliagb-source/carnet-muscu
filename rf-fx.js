@@ -47,7 +47,7 @@ float rs=step(.88,hash(id+7.3));
 float gx=abs(q.x-.5);float gy=q.y-.5;
 float dm=gx*.8+abs(gy);float glyph=max(step(abs(dm-.26),.045),step(dm,.07));
 float pulse=.55+.45*sin(ph.w+hash(id+3.1)*6.2831853);
-col+=cc*rs*m*(glyph*.75+.10)*pulse*smoothstep(1.4,2.4,z);
+col+=cc*rs*m*(glyph*.75+.10)*pulse*smoothstep(1.9,3.3,z);
 float fog=smoothstep(.06,.5,d);
 col=mix(cb*.35+cc*(.10+.5*k),col,fog);
 col+=cc*.05*(.5+.5*sin(an*18.849556+z*.9+ph.z))*fog;
