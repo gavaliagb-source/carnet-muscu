@@ -168,6 +168,7 @@ const RFUI = (() => {
 .rf-card .rf-cr{position:absolute;top:3px;left:4px;display:flex;flex-direction:column;align-items:center;font-weight:700;font-family:RfPix,inherit;font-size:calc(var(--cw) * .3);line-height:1;gap:1px}
 .rf-card .rf-cr2{top:auto;left:auto;bottom:3px;right:4px;transform:rotate(180deg)}
 .rf-card .rf-cc{position:absolute;inset:0;display:grid;place-items:center}
+.rf-card .rf-art{position:absolute;top:21%;bottom:15%;left:11%;right:11%;border:2px solid currentColor;border-radius:4px;background:#111 center/cover no-repeat;image-rendering:pixelated;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
 .rf-card .rf-fl{font-weight:700;font-family:RfPix,Georgia,serif;font-size:calc(var(--cw) * .44);width:56%;height:48%;display:grid;place-items:center;border:2px solid currentColor;border-radius:6px;background:color-mix(in srgb,var(--sc) 14%,transparent)}
 .rf-card .rf-badge{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);font-size:10px;font-weight:900;padding:0 5px;border-radius:6px;color:#fff;white-space:nowrap;font-family:RfPix,inherit}
 .rf-card .rf-seal{position:absolute;right:3px;top:4px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #fff8}
@@ -232,7 +233,8 @@ const RFUI = (() => {
 .rf-dk{flex:0 0 128px;scroll-snap-align:center;background:#1a1621;border:2px solid #000;border-radius:13px;padding:9px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;color:#f4f1ea;box-shadow:0 4px 0 #000;font-family:inherit}
 .rf-dk.rf-on{border-color:#fde68a;box-shadow:0 0 0 2px #fde68a,0 4px 0 #000}.rf-dk.rf-lock{opacity:.55}
 .rf-dk b{font-size:13px}.rf-dk small{font-size:11px;color:#c9c2b4;line-height:1.3}
-.rf-back{width:52px;height:72px;border-radius:7px;border:2px solid #000;background:repeating-linear-gradient(45deg,var(--b1) 0 6px,var(--b2) 6px 12px);display:grid;place-items:center;color:#fff;box-shadow:0 3px 0 #000}
+.rf-back{width:52px;height:72px;border-radius:7px;border:2px solid #000;background:url(assets/rf/back.webp) center/90% no-repeat,repeating-linear-gradient(45deg,var(--b1) 0 6px,var(--b2) 6px 12px);display:grid;place-items:center;color:#fff;box-shadow:0 3px 0 #000}
+.rf-back{position:relative}.rf-won{position:absolute;right:-6px;top:-6px;width:24px;height:24px;border-radius:50%;background:#16131b;border:2px solid #000;display:grid;place-items:center;color:#fde68a}
 .rf-stk{display:flex;gap:5px;flex-wrap:wrap}.rf-stk button{flex:1;min-width:70px;border:2px solid #000;border-radius:10px;padding:6px 4px;background:#2a2533;color:#fff;font-family:RfPix,inherit;font-size:14px;box-shadow:0 3px 0 #000}.rf-stk button.rf-on{background:linear-gradient(180deg,#eab308,#a16207)}.rf-stk button:disabled{opacity:.35}
 .rf-alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}.rf-alb .rf-rune{max-width:none;animation:none}.rf-alb .rf-unk{border-color:#2a2430;color:#4b4255;background:#0e0c12}
 @media (max-height:740px){.rf-foe img{width:54px;height:54px}.rf-ch,.rf-mu{font-size:24px}.rf-btn{min-height:44px}.rf-table{min-height:76px}.rf-wrap{gap:5px}.rf-bl img{width:48px;height:48px}}
@@ -246,7 +248,7 @@ const RFUI = (() => {
     const stn = c.en === 'pierre', rk = stn ? '' : RF.rankTxt(c.r, en()), face = !stn && c.r >= 11 && c.r <= 13;
     const kl = ['rf-card', c.en ? 'rf-e-' + c.en : '', c.ed ? 'rf-d-' + c.ed : '', cls].filter(Boolean).join(' ');
     const corner = stn ? '' : `<span class="rf-cr">${rk}${i(c.s, small ? 8 : 11)}</span><span class="rf-cr rf-cr2">${rk}${i(c.s, small ? 8 : 11)}</span>`;
-    const mid = stn ? i('gem', small ? 14 : 26) : face ? `<span class="rf-fl">${rk}</span>` : i(c.s, small ? 14 : 28);
+    const mid = stn ? i('gem', small ? 14 : 26) : face ? `<span class="rf-art" style="background-image:url(assets/rf/face_${c.s}_${c.r}.webp)"></span>` : i(c.s, small ? 14 : 28);
     const badge = c.en === 'bonus' ? ['+30', '#2563eb'] : c.en === 'mult' ? ['+4', '#dc2626'] : c.en === 'verre' ? ['×2', '#0e7490'] : c.en === 'acier' ? ['×1,5', '#475569'] : c.en === 'or' ? ['+3', '#a16207'] : c.en === 'chance' ? ['?', '#15803d'] : c.en === 'pierre' ? ['+50', '#111827'] : null;
     const lab = stn ? t('Pierre', 'Stone') : `${rk} ${nm(RF.SUITS[c.s].n)}${c.en ? ', ' + nm(RF.ENH[c.en].n) : ''}${c.ed ? ', ' + nm(RF.EDI[c.ed].n) : ''}`;
     return `<button class="${kl}" data-rf="${act}" data-cid="${c.id}"${k != null ? ` data-k="${k}"` : ''} style="--sc:${stn ? '#f3f4f6' : SC[c.s]};${style}" aria-label="${esc(lab)}"><span class="rf-cf">${corner}<span class="rf-cc">${mid}</span>${badge && !small ? `<span class="rf-badge" style="background:${badge[1]}">${badge[0].replace(',', t(',', '.'))}</span>` : ''}${c.sc ? `<span class="rf-seal" style="background:${c.sc === 'rouge' ? '#dc2626' : '#eab308'}"></span>` : ''}${c.pc && !small ? `<span class="rf-pcv">+${c.pc}</span>` : ''}</span></button>`;
@@ -394,7 +396,7 @@ const RFUI = (() => {
     if (!RF.unlocked(pick.deck, mf)) pick.deck = 'braise';
     const smax = stakeMax(pick.deck); pick.stake = Math.min(pick.stake, smax);
     const decks = Object.keys(RF.DECKS).map(d => { const D = RF.DECKS[d], ok = RF.unlocked(d, mf), c = DKC[d], won = m.st[d];
-      return `<button class="rf-dk${pick.deck === d ? ' rf-on' : ''}${ok ? '' : ' rf-lock'}" data-rf="dk" data-d="${d}"><span class="rf-back" style="--b1:${c[0]};--b2:${c[1]}">${ok ? (won != null ? i('crown', 20) : '') : i('lock', 20)}</span><b>${esc(nm(D.n))}</b><small>${ok ? esc(nm(D.d)) : esc(lockTxt(d))}</small></button>`; }).join('');
+      return `<button class="rf-dk${pick.deck === d ? ' rf-on' : ''}${ok ? '' : ' rf-lock'}" data-rf="dk" data-d="${d}"><span class="rf-back" style="--b1:${c[0]};--b2:${c[1]}">${ok ? (won != null ? `<span class="rf-won">${i('crown', 14)}</span>` : '') : `<span class="rf-won">${i('lock', 16)}</span>`}</span><b>${esc(nm(D.n))}</b><small>${ok ? esc(nm(D.d)) : esc(lockTxt(d))}</small></button>`; }).join('');
     const stakes = RF.STAKES.map((S0, s) => `<button class="${pick.stake === s ? 'rf-on' : ''}" data-rf="stk" data-s="${s}" ${s <= smax ? '' : 'disabled'}>${s > smax ? i('lock', 12) + ' ' : ''}${esc(nm(S0.n))}</button>`).join('');
     return `${top(t('Le Puits des Runes', 'The Rune Well'), t('Mode test', 'Test mode'))}
       <div class="rf-scroll">
