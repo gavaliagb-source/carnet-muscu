@@ -140,3 +140,9 @@ Demandé par le propriétaire : « un vrai jeu digne de Balatro », puis « on d
 - **Équilibrage** : `botRun(seed)` ; `tests/rf.test.js` vérifie qu'un bot simple passe la Profondeur 3 sans gagner souvent.
 - **Écran** `rf-ui.js` (`RFUI`) : main en éventail (`handHtml`), aperçu de la main choisie, calcul animé (`turn`, toucher = ×3), boutique, paquets, fenêtres (Rune, consommable, mains, paquet), fin. Classes d'état toutes en `rf-…`, sans doublon entre elles (12.211.0 : `flash` de l'appli ; 12.212.0 : `rf-pop` = fenêtre, rebond = `rf-boing`). Test `tests/rf-browser.js`.
 - **Images** : Runes reprises d'`assets/arena/rune_*` (`RPIC`), les autres dessinées en code (`RICO`) en attendant les images du propriétaire.
+
+### 12.213.0 : look, toucher, envie de rejouer
+- **Déroulé** : `run.phase` = `select` (choix du combat : `blinds`, `skip` → Tag) → `fight` → `win`/`fail` → `shop` (`next`) → `select` (`leaveShop`). Paquets offerts par un Tag : `run.packQ`, ouverts par `nextFreePack`. Dernier Boss raté : `run.retry`, il se recommence.
+- **Tags** `TAGS` (16, `applyTag`, `run.qt` pour la prochaine boutique, `run.dbl` Tag double), **Bons** `VOUCH` (21, un par Profondeur `run.vOffer`, `buyVouch`, effets lus par `stats()` et `price()`), **paquets de départ** `DECKS` (11, `unlocked(k, meta)`), **mises** `STAKES` (6, `hpOf(ante, kind, stake)`).
+- **Runes** : 97 ; crochets en plus `fstart(run, f)`, `size`/`disc`/`hand` (nombres lus par `stats`), `grim`, `parch`, `win(run, f, out)` (`out.gone` = Rune usée), `x.post` (changer une carte après le calcul).
+- **Écran** : fond WebGL (`bgInit`/`bgFrame`, rendu au quart puis agrandi, couleurs `BGC` par écran, arrêté en arrière-plan), police `assets/rf/pixelify-sans-*.woff2` (OFL), carte = bouton `.rf-card` (position) + `.rf-cf` (visuel, 3D, flottement), glisser (`onDown`/`onMove`/`onUp` → `RF.moveCard`), effets `float`, `embers`, `shake`, `flash`, vibration. Progression `S.rf` via `meta()`/`metaRun()`.
