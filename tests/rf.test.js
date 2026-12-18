@@ -231,6 +231,25 @@ test('une carte recomptée dit qui la fait recompter ; valeur du moment des Rune
   ({run, f} = rig([C(5, 'f'), C(9, 'g'), C(2, 'o'), C(3, 'e')], {runes: ['glacon'], sel: [C(5, 'f')]})); f.foe.hp = f.foe.max = 1e9; f.hands = 3; run.rv = {glacon: 19};
   const res = RF.play(run, f); assert.deepEqual(res.gone, ['glacon']); assert.deepEqual(run.runes, [], 'fondu : il part au lieu de rester à +0');
 });
+test('glisser pour acheter : canBuy annonce le vrai résultat, sans rien changer (12.224.0)', () => {
+  const mk = (gold, o = {}) => { const run = RF.newRun({seed: 31}); RF.next(run); run.gold = gold; run.runes = o.runes || []; run.cons = o.cons || []; run.shop.items = [{t: 'rune', id: 'devin', p: 6}, {t: 'cons', id: 'p_verre', p: 3}]; run.shop.packs = [{k: 'pr', p: 5}]; run.vOffer = ['disc']; return run; };
+  const snap = run => JSON.stringify([run.gold, run.runes, run.cons, run.vo, run.shop.items, run.shop.packs, run.vOffer]);
+  /* tout est possible avec de l'Or et de la place : canBuy ne touche à rien, puis chaque achat rend « ok » */
+  let run = mk(40); const before = snap(run);
+  assert.deepEqual([RF.canBuy(run, 'item', 0), RF.canBuy(run, 'item', 1), RF.canBuy(run, 'pack', 0), RF.canBuy(run, 'vouch', 0)], ['ok', 'ok', 'ok', 'ok']); assert.equal(snap(run), before);
+  assert.equal(RF.buy(run, 0), 'ok'); assert.equal(RF.canBuy(run, 'item', 0), 'no', 'déjà vendu'); assert.equal(RF.buy(run, 1), 'ok'); assert.equal(RF.buyVouch(run, 0), 'ok'); assert.equal(RF.openPack(run, 0), 'ok');
+  assert.deepEqual([run.runes, run.cons, run.vo, run.gold], [['devin'], ['p_verre'], ['disc'], 40 - 6 - 3 - RF.price(run, RF.TUNE.vouch) - 5]);
+  /* pas assez d'Or : le même refus des deux côtés, et rien n'est pris */
+  run = mk(2);
+  for (const [kind, i, fn] of [['item', 0, RF.buy], ['item', 1, RF.buy], ['pack', 0, RF.openPack], ['vouch', 0, RF.buyVouch]]) { assert.equal(RF.canBuy(run, kind, i), 'gold'); assert.equal(fn(run, i), 'gold'); }
+  assert.deepEqual([run.gold, run.runes.length, run.cons.length, run.vo.length], [2, 0, 0, 0]);
+  /* places pleines, Rune déjà possédée, indice inconnu */
+  run = mk(40, {runes: Object.keys(RF.RUNES).filter(id => id !== 'devin').slice(0, RF.slots(mk(40)))}); assert.equal(RF.canBuy(run, 'item', 0), 'full'); assert.equal(RF.buy(run, 0), 'full');
+  run = mk(40); run.cons = Array.from({length: RF.consSlots(run)}, () => 'p_or'); assert.equal(RF.canBuy(run, 'item', 1), 'cfull'); assert.equal(RF.buy(run, 1), 'cfull');
+  run = mk(40, {runes: ['devin']}); assert.equal(RF.canBuy(run, 'item', 0), 'no'); assert.equal(RF.canBuy(run, 'item', 9), 'no'); assert.equal(RF.canBuy(run, 'pack', 9), 'no'); assert.equal(RF.canBuy(run, 'vouch', 9), 'no');
+  delete run.shop; assert.equal(RF.canBuy(run, 'item', 0), 'no');
+});
+
 test('images des Runes : chaque Rune a son fichier, aucun fichier en trop (12.221.0)', () => {
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
   const ui = fs.readFileSync(path.join(root, 'rf-ui.js'), 'utf8'), m = ui.match(/RNOART = new Set\(([^)]*)\)/);

@@ -719,15 +719,22 @@ const RF = (() => {
     }
     return s;
   }
+  /* Ce que donnerait un achat, sans rien changer : 'ok', 'gold' (pas assez d'Or), 'full' (places de Rune pleines), 'cfull' (places de consommable pleines), 'no'.
+     kind : 'item' (Rune, Parchemin ou Grimoire en vente), 'pack' (Paquet), 'vouch' (Bon). Les trois achats passent par ici : l'écran annonce donc toujours le vrai résultat. */
+  function canBuy(run, kind, i) {
+    const s = run.shop; if (!s) return 'no';
+    if (kind === 'pack') { const o = s.packs[i]; return !o || o.sold ? 'no' : run.gold < o.p ? 'gold' : 'ok'; }
+    if (kind === 'vouch') { const k = run.vOffer && run.vOffer[i]; return !k || vo(run, k) ? 'no' : run.gold < price(run, TUNE.vouch) ? 'gold' : 'ok'; }
+    const o = s.items[i]; if (!o || o.sold) return 'no'; if (run.gold < o.p) return 'gold';
+    if (o.t === 'rune') return run.runes.includes(o.id) ? 'no' : run.runes.length >= slots(run) ? 'full' : 'ok';
+    return run.cons.length >= consSlots(run) ? 'cfull' : 'ok';
+  }
   function buy(run, i) {
-    const s = run.shop, o = s && s.items[i]; if (!o || o.sold) return 'no'; if (run.gold < o.p) return 'gold';
-    if (o.t === 'rune' && run.runes.includes(o.id)) return 'no';
-    if (o.t === 'rune' && run.runes.length >= slots(run)) return 'full';
-    if (o.t === 'cons' && run.cons.length >= consSlots(run)) return 'cfull';
+    const c = canBuy(run, 'item', i); if (c !== 'ok') return c; const o = run.shop.items[i];
     run.gold -= o.p; o.sold = 1; if (o.t === 'rune') gain(run, o.id); else run.cons.push(o.id); return 'ok';
   }
   function buyVouch(run, i) {
-    const k = run.vOffer && run.vOffer[i]; if (!k || vo(run, k)) return 'no'; const p = price(run, TUNE.vouch); if (run.gold < p) return 'gold';
+    const c = canBuy(run, 'vouch', i); if (c !== 'ok') return c; const k = run.vOffer[i], p = price(run, TUNE.vouch);
     run.gold -= p; run.vo.push(k); run.vOffer.splice(i, 1);
     if (k === 'coeur') { run.hpMax += 25; heal(run, 25); }
     const s = run.shop; if (!s) return 'ok';
@@ -762,7 +769,7 @@ const RF = (() => {
   /* Ranger une carte du Paquet de Parchemins (glisser) : l'ordre compte pour le Reflet (gauche = celle qui change) */
   function packMove(run, id, to) { const P = run.pack; if (!P || !P.hand) return; const i = P.hand.indexOf(id); if (i < 0) return; P.hand.splice(i, 1); P.hand.splice(Math.max(0, Math.min(P.hand.length, to)), 0, id); }
   function openPack(run, i) {
-    const s = run.shop, o = s && s.packs[i]; if (!o || o.sold) return 'no'; if (run.gold < o.p) return 'gold';
+    const c = canBuy(run, 'pack', i); if (c !== 'ok') return c; const o = run.shop.packs[i];
     run.gold -= o.p; o.sold = 1; fillPack(run, o.k); return 'ok';
   }
   function packPick(run, i) {
@@ -826,7 +833,7 @@ const RF = (() => {
   }
 
   return {SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
-    handVal, evalHand, hpOf, atkOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, resoOf, debuffed, intent, parade, play, retreat, stuck, discard, next, goEndless, newShop, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, rest, leaveShop,
+    handVal, evalHand, hpOf, atkOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, resoOf, debuffed, intent, parade, play, retreat, stuck, discard, next, goEndless, newShop, canBuy, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, rest, leaveShop,
     skip, nextFreePack, openPack, packPick, packMove, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, runeOff, cnt, rollRune, botRun, botBest};
 })();
 if (typeof module !== 'undefined') module.exports = RF;

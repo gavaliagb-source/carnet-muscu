@@ -99,8 +99,24 @@ async function main() {
     await page.waitForTimeout(700);
     /* la Parade : armée, l'attaque annoncée passe à « bloqué » ; on peut la reprendre */
     await st(() => { const f = RFUI._state().run.fight; f.foe.plan = ['atk']; f.foe.pi = 0; RFUI._draw(); });
+    /* rien ne glisse sur les lignes du combat (12.224.0) : ni la barre de vie quand la Parade devient « Prête », ni la barre de l'ennemi quand sa vie perd un chiffre,
+       ni le reste de l'écran quand l'intention change (« +30 % » restait sur deux lignes) ou quand l'armure et la brûlure s'ajoutent à la faiblesse */
+    const boxes = () => st(() => ['#rf-hb', '#rf-par', '#rf-int', '#rf-foe', '#rf-foe .rf-bar', '#rf-score', '#rf-table', '#rf-bplay', '#rf-bdisc'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(v => Math.round(v * 10) / 10).join(' '); }).join(' | '));
+    const still = await boxes();
     await page.click('#rf [data-rf="parade"]'); assert.deepEqual(await st(() => [RFUI._state().run.fight.parade, document.querySelector('#rf-int').classList.contains('rf-i-safe')]), [1, true]);
+    assert.equal(await page.textContent('#rf-part'), 'Prête'); assert.equal(await boxes(), still, 'Parade prête : rien ne bouge');
     await page.click('#rf [data-rf="parade"]'); assert.equal(await st(() => RFUI._state().run.fight.parade), 0);
+    {
+      const keep = await st(() => { const f = RFUI._state().run.fight, o = {hp: f.foe.hp, armor: f.foe.armor, burn: f.foe.burn, hands: f.hands, discards: f.discards, intent: RF.intent}; return [o.hp, o.armor | 0, o.burn | 0, o.hands, o.discards]; });
+      await st(() => { RF._i0 = RF.intent; });
+      for (const [hp, ar, bn, it, v] of [[95, 0, 0, 'rage', 0], [7, 12, 6, 'flee', 123456], [1, 1234, 880, 'big', 2500000000], [keep[0], 0, 0, 'charge', 0]]) {
+        await st(o => { const f = RFUI._state().run.fight; f.foe.hp = o.hp; f.foe.armor = o.ar; f.foe.burn = o.bn; f.hands = 1; f.discards = 1; RF.intent = () => ({t: o.it, v: o.v}); RFUI._draw(); }, {hp, ar, bn, it, v});
+        assert.equal(await boxes(), still, `ennemi à ${hp} PV, intention ${it} ${v} : rien ne bouge`);
+        assert.ok(await st(() => { const b = document.querySelector('#rf-int'), x = b.querySelector('b').getBoundingClientRect(), r = b.getBoundingClientRect(); return x.left >= r.left && x.right <= r.right; }), 'la valeur tient dans la case');
+      }
+      await st(o => { const f = RFUI._state().run.fight; f.foe.hp = o[0]; f.foe.armor = o[1]; f.foe.burn = o[2]; f.hands = o[3]; f.discards = o[4]; RF.intent = RF._i0; RFUI._draw(); }, keep);
+      assert.equal(await boxes(), still);
+    }
     /* une Frappe que l'ennemi encaisse : sa vie affichée ne baisse qu'à l'impact, puis il riposte */
     await st(() => { const r = RFUI._state().run; r.runes = ['fureur', 'duo', 'echo']; r.fight.foe.hp = r.fight.foe.max = 4000; RFUI._draw(); });
     await page.waitForTimeout(500);
@@ -139,6 +155,31 @@ async function main() {
     await snap('shop');
     /* le Feu de camp soigne */
     await page.click('#rf [data-rf="rest"]'); assert.deepEqual(await st(() => [RFUI._state().run.hp, document.querySelector('#rf-hpill').textContent]), [90, '90']);
+    /* glisser pour acheter (12.224.0) : l'article tenu suit le doigt, le plateau des Runes devient la zone « Acheter » ; lâché dessus il est acheté, lâché ailleurs il revient ;
+       sans assez d'Or la zone le dit ; à la souris pas besoin de tenir ; un toucher ou un clic ouvre toujours la fenêtre de l'article */
+    {
+      const keep = await st(() => { const r = RFUI._state().run, k = [r.gold, r.shop.items[0], r.shop.items[1]]; r.gold = 30; r.shop.items[0] = {t: 'rune', id: 'devin', p: 6}; r.shop.items[1] = {t: 'cons', id: 'p_verre', p: 3}; RFUI._draw(); return k; });
+      assert.match(await page.textContent('#rf .rf-tip'), /glisse-le en haut/);
+      const cdp = await page.context().newCDPSession(page), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: pts});
+      const ctr = async sel => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+      const zone = () => st(() => { const z = document.querySelector('#rf .rf-dz'); return z ? [z.textContent.replace(/\s+/g, ' ').trim(), z.classList.contains('rf-no'), z.classList.contains('rf-over'), document.querySelectorAll('#rf .rf-ghostit').length] : null; });
+      const hold = async (sel, x1, y1) => { const [x0, y0] = await ctr(sel); await T('touchStart', [{x: x0, y: y0}]); await page.waitForTimeout(320); const up = await zone(); for (let k = 1; k <= 8; k++) { await T('touchMove', [{x: x0 + (x1 - x0) * k / 8, y: y0 + (y1 - y0) * k / 8}]); await page.waitForTimeout(20); } await page.waitForTimeout(120); const over = await zone(); await T('touchEnd', []); await page.waitForTimeout(400); return [up, over]; };
+      const [bx, by] = await ctr('#rf .rf-bar1');
+      let z = await hold('#rf [data-rf="sitem"][data-k="0"]', 330, 600);
+      assert.deepEqual(z[0], ['Acheter · 6', false, false, 1], 'tenu : la zone et l’article qui suit le doigt'); assert.equal(z[1][2], false);
+      assert.deepEqual(await st(() => [RFUI._state().run.gold, RFUI._state().run.runes.includes('devin'), RFUI._state().pop, document.querySelectorAll('#rf .rf-lifted').length]), [30, false, null, 0], 'lâché ailleurs : rien');
+      z = await hold('#rf [data-rf="sitem"][data-k="0"]', bx, by + 10);
+      assert.deepEqual(z[1], ['Acheter · 6', false, true, 1]);
+      assert.deepEqual(await st(() => [RFUI._state().run.gold, RFUI._state().run.runes.includes('devin'), S.rf.dg, document.querySelectorAll('#rf .rf-tip').length, document.querySelectorAll('#rf .rf-dz, #rf .rf-ghostit').length]), [24, true, 1, 0, 0], 'glissé sur le plateau : acheté');
+      await st(() => { RFUI._state().run.gold = 1; RFUI._draw(); });
+      z = await hold('#rf [data-rf="sitem"][data-k="1"]', bx, by + 10);
+      assert.deepEqual([z[1][1], z[1][2], /Pas assez d’Or/.test(z[1][0])], [true, true, true]); assert.deepEqual(await st(() => [RFUI._state().run.gold, RFUI._state().run.cons.length]), [1, 0]);
+      await st(() => { RFUI._state().run.gold = 30; RFUI._draw(); });
+      const [mx, my] = await ctr('#rf [data-rf="sitem"][data-k="1"]'); await page.mouse.move(mx, my); await page.mouse.down(); await page.mouse.move(mx, my - 30, {steps: 3}); await page.mouse.move(bx, by, {steps: 6}); await page.mouse.up(); await page.waitForTimeout(400);
+      assert.deepEqual(await st(() => [RFUI._state().run.gold, RFUI._state().run.cons.slice(), RFUI._state().pop]), [27, ['p_verre'], null], 'à la souris');
+      await st(k => { const r = RFUI._state().run; r.gold = k[0]; r.shop.items[0] = k[1]; r.shop.items[1] = k[2]; r.cons = []; r.runes = r.runes.filter(x => x !== 'devin'); RFUI._draw(); }, keep);
+      await page.waitForTimeout(300);
+    }
     /* une Rune achetée rejoint sa place ; un Grimoire acheté puis utilisé monte la main */
     await st(() => { const r = RFUI._state().run; r.shop.items[0] = {t: 'rune', id: 'baron', p: 8}; r.shop.items[1] = {t: 'cons', id: 'g_paire', p: 3}; RFUI._draw(); });
     await page.click('#rf [data-rf="sitem"] >> nth=0'); await page.click('#rf [data-rf="buy"]');

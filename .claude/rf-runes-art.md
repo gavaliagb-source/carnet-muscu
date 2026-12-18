@@ -116,3 +116,13 @@ Mise en place : nommer chaque image `<id>.png`, puis `python3 scripts/rf_runes.p
 | 104 | `eclipse` | Éclipse | un soleil noir cerclé d'une couronne de lumière blanche et violette | image |
 | 105 | `ouroboros` | Ouroboros | un serpent doré qui se mord la queue et forme un anneau | image |
 | 106 | `titan` | Titan du Puits | un colosse de pierre aux yeux bleus brillants qui sort d'un puits | image |
+
+## Troisième lot demandé (2026-12-18, 12.224.0) : tout ce qui est encore en icône, 73 images
+Prompt donné au propriétaire : `.claude/rf-icones-prompt.txt` (même style que les Runes ; une forme par famille : parchemin ivoire, grimoire fermé, objet sur coussin violet, médaillon de bronze, colis ficelé). Pas encore reçues. À la réception : regarder chaque image (Gemini peut quitter la liste après 70 images), puis les ranger par famille (proposition : `assets/rf/cons/<id>.webp`, `assets/rf/bons/<id>.webp`, `assets/rf/tags/<id>.webp`, `assets/rf/packs/<clé>.webp`, `assets/rf/feu.webp`) avec `scripts/rf_runes.py`, et remplacer les icônes dans `consTile`, les tuiles `.rf-pk` de la boutique, les Tags et le Feu de camp (`rf-ui.js`).
+Ordre du prompt :
+- 1 à 18, Parchemins (`RF.CONS`) : `p_bonus`, `p_mult`, `p_verre`, `p_acier`, `p_or`, `p_pierre`, `p_chance`, `p_f`, `p_g`, `p_e`, `p_o`, `p_force`, `p_mort` (Reflet), `p_pendu` (Bûcher), `p_sceau`, `p_ermite`, `p_jugement`, `p_etoile`.
+- 19 à 28, Grimoires : `g_haute`, `g_paire`, `g_double`, `g_brelan`, `g_suite`, `g_couleur`, `g_full`, `g_carre`, `g_qflush`, `g_cinq`.
+- 29 à 51, Bons (`RF.VOUCH`) : `frappe`, `frappe2`, `disc`, `disc2`, `slot`, `slot2`, `cons`, `main`, `main2`, `rabais`, `rabais2`, `relance`, `relance2`, `vitrine`, `vitrine2`, `interet`, `interet2`, `grim`, `grim2`, `parch`, `rare`, `coeur`, `cuirasse`.
+- 52 à 68, Tags (`RF.TAGS`) : `econ`, `rare`, `peu`, `coupon`, `relance`, `grim`, `parch`, `cartes`, `runes`, `orbital`, `jongle`, `adresse`, `invest`, `bossr`, `bon`, `double`, `soin`.
+- 69 à 72, Paquets (`RF.PACKS`) : `pc` (cartes), `pr` (Runes), `pp` (Parchemins), `pg` (Grimoires).
+- 73 : Feu de camp.

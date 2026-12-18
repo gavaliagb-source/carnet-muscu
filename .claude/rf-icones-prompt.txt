@@ -1,0 +1,93 @@
+Je fais les 73 dernières images de mon jeu de cartes dark fantasy : des Parchemins, des Grimoires, des Bons, des Tags, des Paquets et un Feu de camp. Elles complètent une collection déjà faite dans ce style, donc elles doivent toutes se ressembler : même style, même fond. Génère UNE IMAGE SÉPARÉE PAR OBJET, dans l'ordre de la liste. Jamais de planche, jamais de grille, jamais plusieurs objets de la liste dans la même image.
+
+Fais-les par groupes de 6 (moins si tu ne peux pas). Avant chaque image, écris seulement son numéro et son nom dans ta réponse, jamais dans l'image. Quand tu t'arrêtes, attends que j'écrive « suite », puis reprends au numéro suivant, sans en sauter et sans en refaire.
+
+Règles pour TOUTES les images (elles forment une seule collection) :
+- Format carré 1:1.
+- Style : pixel art dark fantasy. Gros pixels nets, palette limitée, contour sombre épais, ombres franches. Pas de flou, pas de dégradé lisse, pas de rendu 3D, pas de photo.
+- Un seul sujet, bien centré, qui remplit environ 75 % de l'image. Silhouette simple et forte : on doit le reconnaître même en tout petit (icône de 40 pixels).
+- Fond : pierre très sombre, presque noire, unie, la même pour toutes les images. Une légère lueur colorée derrière le sujet, rien d'autre.
+- Lumière qui vient d'en haut, couleurs vives sur le sujet.
+- Interdit : texte, lettres, chiffres, symboles de cartes à jouer, cadre, bordure, logo, signature.
+
+Chaque famille a sa forme, toujours la même, pour qu'on la reconnaisse d'un coup d'œil :
+- Parchemins (1 à 18) : toujours le même parchemin ivoire déroulé, aux bords roulés, vu de face. Seul l'objet posé dessus change.
+- Grimoires (19 à 28) : toujours le même gros livre ancien fermé, à coins et fermoir de métal, vu de face. Seules la couleur de la couverture et les gemmes serties dessus changent.
+- Bons (29 à 51) : toujours un objet posé sur le même petit coussin de velours violet à pompons dorés.
+- Tags (52 à 68) : toujours le même médaillon rond en bronze, épais, vu de face, avec un motif en relief au centre. Seul le motif change.
+- Paquets (69 à 72) : toujours un colis fermé par une ficelle et un sceau de cire.
+
+Liste (numéro. nom : sujet) :
+1. Parchemin Bonus : sur le parchemin, un saphir bleu taillé qui brille.
+2. Parchemin Multi : sur le parchemin, un rubis rouge taillé qui brille.
+3. Parchemin Verre : sur le parchemin, un grand éclat de verre transparent bleu-vert.
+4. Parchemin Acier : sur le parchemin, un lingot d'acier gris poli.
+5. Parchemin Or : sur le parchemin, un lingot d'or.
+6. Parchemin Pierre : sur le parchemin, un gros galet gris tout rond.
+7. Parchemin Chance : sur le parchemin, un trèfle à quatre feuilles vert vif.
+8. Parchemin Feu : sur le parchemin, une flamme orange qui danse.
+9. Parchemin Givre : sur le parchemin couvert de givre, un gros flocon de neige bleu clair.
+10. Parchemin Foudre : sur le parchemin, un éclair jaune en zigzag.
+11. Parchemin Ombre : sur le parchemin, un croissant de lune violet.
+12. Parchemin Force : sur le parchemin, un poing ganté de fer, levé.
+13. Parchemin Reflet : sur le parchemin, un petit miroir à main ovale au cadre d'argent.
+14. Parchemin Bûcher : le parchemin brûle par un coin, braises rouges et fumée noire.
+15. Parchemin Sceau rouge : le parchemin est roulé et fermé par un gros sceau de cire rouge.
+16. Parchemin Ermite : sur le parchemin, une lanterne de fer allumée, lumière jaune.
+17. Parchemin Jugement : sur le parchemin, une balance dorée à deux plateaux.
+18. Parchemin Étoile : sur le parchemin, une étoile dorée à huit branches.
+19. Grimoire Carte haute : couverture brune, une seule grosse gemme blanche au centre.
+20. Grimoire Paire : couverture bleue, deux gemmes bleu clair identiques côte à côte.
+21. Grimoire Double paire : couverture verte, quatre gemmes : deux rouges en haut, deux jaunes en bas.
+22. Grimoire Brelan : couverture rouge, trois gemmes orange en triangle.
+23. Grimoire Suite : couverture orange, cinq petites gemmes blanches en escalier qui monte de gauche à droite.
+24. Grimoire Couleur : couverture violette, cinq gemmes violettes en cercle.
+25. Grimoire Full : couverture noire à coins dorés, trois gemmes dorées en haut et deux en bas.
+26. Grimoire Carré : couverture gris acier, quatre gemmes bleues aux quatre coins.
+27. Grimoire Quinte flush : couverture blanche et or qui rayonne, cinq gemmes en ligne droite traversées par un éclair.
+28. Grimoire Cinq pareilles : couverture rouge sang, cinq gemmes rouges identiques en étoile.
+29. Bon Glaive : sur le coussin, un glaive court en fer.
+30. Bon Glaive runique : sur le coussin, le même glaive, lame gravée de signes bleus lumineux.
+31. Bon Corbeille : sur le coussin, une petite corbeille en osier vide.
+32. Bon Grande corbeille : sur le coussin, une grande corbeille en osier à deux anses, cerclée d'or.
+33. Bon Autel : sur le coussin, un petit autel de pierre avec une bougie allumée.
+34. Bon Grand autel : sur le coussin, un grand autel de pierre drapé de rouge, deux bougies allumées.
+35. Bon Sacoche : sur le coussin, une sacoche de cuir brun à boucle de laiton.
+36. Bon Main agile : sur le coussin, un gant de cuir aux doigts écartés.
+37. Bon Mains de maître : sur le coussin, une paire de gants blancs brodés d'or.
+38. Bon Rabais : sur le coussin, une paire de ciseaux de fer qui coupe une pièce d'or en deux.
+39. Bon Liquidation : sur le coussin, un petit coffre renversé d'où roulent des pièces d'or.
+40. Bon Relance futée : sur le coussin, une petite roue de bois à manivelle.
+41. Bon Relance de maître : sur le coussin, une grande roue dorée ornée de gemmes.
+42. Bon Grande vitrine : sur le coussin, une petite vitrine de marchand en bois et en verre, vide.
+43. Bon Galerie : sur le coussin, une haute vitrine dorée à trois étagères.
+44. Bon Coffre-fort : sur le coussin, un petit coffre-fort en fer à grosse serrure.
+45. Bon Banque runique : sur le coussin, une porte ronde de chambre forte gravée de signes dorés.
+46. Bon Bibliothèque : sur le coussin, une petite étagère pleine de vieux livres.
+47. Bon Observatoire : sur le coussin, un télescope en laiton sur trépied, pointé vers le haut.
+48. Bon Scriptorium : sur le coussin, un encrier et une grande plume d'oie.
+49. Bon Chasseur de reliques : sur le coussin, une loupe à manche de bois.
+50. Bon Cœur de fer : sur le coussin, un cœur en fer riveté.
+51. Bon Cuirasse : sur le coussin, un plastron d'armure en acier poli.
+52. Tag d'économie : médaillon gravé d'une bourse de pièces.
+53. Tag rare : médaillon serti d'un rubis rouge au centre.
+54. Tag peu commun : médaillon serti d'une émeraude verte au centre.
+55. Tag coupon : médaillon gravé d'un nœud de ruban.
+56. Tag de relance : médaillon gravé d'une roue à rayons.
+57. Tag céleste : médaillon gravé d'un livre fermé sous une étoile.
+58. Tag mystique : médaillon gravé d'un rouleau de parchemin.
+59. Tag des cartes : médaillon gravé de trois cartes en éventail, vues de dos.
+60. Tag de Runes : médaillon gravé d'une pierre dressée qui luit en bleu.
+61. Tag orbital : médaillon gravé d'une planète avec son anneau.
+62. Tag de jonglerie : médaillon gravé de trois balles en arc.
+63. Tag d'adresse : médaillon gravé d'une cible avec une flèche plantée au centre.
+64. Tag d'investissement : médaillon gravé d'une pousse verte qui sort d'une pile de pièces.
+65. Tag du Boss : médaillon gravé d'un crâne cornu.
+66. Tag de bon : médaillon gravé d'un sceau de cire violet.
+67. Tag double : deux médaillons de bronze identiques qui se chevauchent.
+68. Tag de soin : médaillon serti d'un cœur rouge.
+69. Paquet de cartes : un étui de cuir ficelé d'où dépassent des cartes vues de dos, sceau de cire orange.
+70. Paquet de Runes : une bourse de velours violet ficelée d'où sortent des pierres qui luisent, sceau de cire violet.
+71. Paquet de Parchemins : un étui de cuir rond ficelé d'où dépassent trois rouleaux de parchemin, sceau de cire rouge.
+72. Paquet de Grimoires : une pile de trois vieux livres attachés par une ficelle, sceau de cire bleu.
+73. Feu de camp : un feu de camp, bûches croisées, flammes orange vif, cercle de petites pierres.
