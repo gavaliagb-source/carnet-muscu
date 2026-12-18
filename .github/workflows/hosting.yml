@@ -32,5 +32,8 @@ jobs:
         run: |
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx -y firebase-tools@15 deploy --only hosting --project carnet-muscu-d4a6a --non-interactive
+          if ! npx -y firebase-tools@15 deploy --only hosting --project carnet-muscu-d4a6a --non-interactive; then
+            echo "::error::Publication refusée. Compte de service utilisé : $(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).client_email)' "$RUNNER_TEMP/sa.json") ; lui donner le rôle « Administrateur Firebase Hosting » (Google Cloud, IAM), puis relancer cette action."
+            rm -f "$RUNNER_TEMP/sa.json"; exit 1
+          fi
           rm -f "$RUNNER_TEMP/sa.json"
