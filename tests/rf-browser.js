@@ -74,7 +74,7 @@ async function main() {
       {scr: 'fight', slots: 5, play: true, hp: '300', hero: '115/115', intent: true});
     await page.waitForTimeout(700);
     /* « Ma run » : les mêmes réglages pendant une partie */
-    await page.click('#rf [data-rf="info"]');
+    await page.click('#rf [data-rf="info"]'); await page.click('#rf .rf-sheet [data-rf="pg"][data-d="1"]');   /* 12.231.0 : « Ma run » est en pages, les réglages sont à la page 2 */
     assert.deepEqual(await st(() => [RFUI._state().pop.t, document.querySelectorAll('#rf .rf-sheet [data-rf="spd"]').length, document.querySelector('#rf .rf-sheet [data-rf="crt"]').getAttribute('aria-checked'), !!document.querySelector('#rf [data-rf="opts"]')]), ['info', 3, 'true', false]);
     await page.click('#rf .rf-sheet [data-rf="crt"]'); assert.deepEqual(await crt(), [false, false, 0]);
     await page.click('#rf .rf-sheet [data-rf="crt"]'); assert.deepEqual(await crt(), [true, true, 1]);
@@ -241,7 +241,13 @@ async function main() {
     assert.deepEqual(await st(id => [...document.querySelectorAll('#rf .rf-stage .rf-rune')].map(x => +x.classList.contains('rf-off') + (x.dataset.rid === id ? 10 : 0)).sort().join(), lastR), '0,0,11');
     await press(`#rf .rf-stage [data-rid="${lastR}"]`);
     assert.deepEqual(await st(() => [/Voleur/.test((document.querySelector('#rf .rf-sheet .rf-warn') || {}).textContent || ''), document.querySelectorAll('#rf .rf-sheet [data-rf="mv"]').length, document.querySelectorAll('#rf .rf-sheet [data-rf="sell"]').length]), [true, 0, 1]);
-    await page.click('#rf .rf-pop', {position: {x: 4, y: 4}}); await page.waitForFunction(() => !document.querySelector('#rf .rf-pop'));
+    /* 12.231.0 : la bulle ne bloque rien ; un vrai toucher ailleurs la ferme, un toucher sur une autre Rune ouvre l'autre bulle, sur la même il la ferme seulement */
+    { const P = id => st(i => { const r = document.querySelector(`#rf .rf-stage .rf-sp.rf-rune[data-rid="${i}"]`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, id), ids = await st(() => RFUI._state().run.runes.slice()), other = ids.find(i => i !== lastR), now = () => st(() => { const p0 = RFUI._state().pop; return p0 ? p0.id : null; });
+      let q0 = await P(other); await page.mouse.click(q0[0], q0[1]); await page.waitForTimeout(250); assert.equal(await now(), other, 'toucher une autre Rune : sa bulle remplace la première');
+      assert.equal(await st(() => getComputedStyle(document.querySelector('#rf .rf-pop.rf-bub')).pointerEvents), 'none');
+      await page.mouse.click(q0[0], q0[1]); await page.waitForTimeout(250); assert.equal(await now(), null, 'toucher la même Rune : la bulle se ferme');
+      q0 = await P(lastR); await page.mouse.click(q0[0], q0[1]); await page.waitForTimeout(250); assert.equal(await now(), lastR);
+      await page.mouse.click(4, 4); await page.waitForFunction(() => !document.querySelector('#rf .rf-pop')); }
     await st(() => { const r = RFUI._state().run; r.fight.mod = null; RFUI._draw(); });
     assert.equal(await page.locator('#rf .rf-stage .rf-rune.rf-off').count(), 0);
     /* dernière Frappe, vie basse, ennemi intuable : le héros tombe, fin de la run */
@@ -359,7 +365,7 @@ async function main() {
       /* journal de test : il raconte l'ouverture, le toucher ignoré et la fermeture ; on le lit et on le copie depuis « Ma run » */
       const log = await st(() => localStorage.getItem('runelift-rf-log') || '');
       assert.ok(/ouverte « deck »/.test(log) && /sur le fond ignoré : appui parti de « stay »/.test(log) && /fermée « deck » par le fond/.test(log) && /fermée « deck » par « Fermer »/.test(log), log.slice(-600));
-      await press('#rf [data-rf="info"]'); await page.waitForSelector('#rf .rf-sheet [data-rf="dbg"]'); await press('#rf .rf-sheet [data-rf="dbg"]'); await page.waitForSelector('#rf #rf-log');
+      await press('#rf [data-rf="info"]'); await press('#rf .rf-sheet [data-rf="pg"][data-d="1"]'); await page.waitForSelector('#rf .rf-sheet [data-rf="dbg"]'); await press('#rf .rf-sheet [data-rf="dbg"]'); await page.waitForSelector('#rf #rf-log');
       assert.deepEqual(await st(() => [/ouverte « deck »/.test(document.querySelector('#rf-log').textContent), !!document.querySelector('#rf .rf-sheet [data-rf="dbgc"]'), JSON.parse(localStorage.getItem('runelift-rf-log')).length <= 60]), [true, true, true]);
       await press('#rf .rf-sheet .rf-shf [data-rf="popx"]'); await page.waitForFunction(() => !document.querySelector('#rf .rf-pop'));
       /* vendre en glissant : une Rune tirée hors de la barre fait apparaître « Vendre » juste dessous ; lâchée dessus elle est vendue, lâchée ailleurs elle retourne à sa place */
@@ -394,12 +400,23 @@ async function main() {
       await page.waitForSelector('#rf .rf-scroll .rf-stats');
       assert.deepEqual(await st(() => { const v = [...document.querySelectorAll('#rf .rf-stats')].filter(e => getComputedStyle(e).display !== 'none'); return [v.length, v[0].lastElementChild.textContent, getComputedStyle(document.querySelector('#rf .rf-hmini')).display]; }), [1, '1run gagnée', 'none']);
       await st(() => { S.rf.wins = 2; RFUI._draw(); }); assert.equal(await st(() => document.querySelector('#rf .rf-scroll .rf-stats').lastElementChild.textContent), '2runs gagnées');
+      /* 12.231.0 : rien ne défile (sauf l'album) : accueil sur une page, aide en pages, album qui dit comment trouver une Rune (les légendaires gardent le secret) */
+      const fits = q0 => st(q1 => { const e = document.querySelector('#rf ' + q1); return e.scrollHeight <= e.clientHeight + 1; }, q0);
+      assert.equal(await fits('.rf-scroll'), true, 'accueil : tout tient sans défiler');
+      await press('#rf .rf-top [data-rf="help"]'); await page.waitForSelector('#rf .rf-pgr');
+      assert.deepEqual([await st(() => document.querySelector('#rf .rf-pgr b').textContent), await fits('.rf-shb')], ['Page 1/3', true]);
+      await press('#rf .rf-pgr [data-d="1"]'); assert.deepEqual([await st(() => document.querySelector('#rf .rf-pgr b').textContent), await fits('.rf-shb')], ['Page 2/3', true]);
+      await press('#rf .rf-pgr [data-d="-1"]'); await press('#rf .rf-pgr [data-d="-1"]'); assert.equal(await st(() => document.querySelector('#rf .rf-pgr b').textContent), 'Page 3/3'); await press('#rf .rf-shf [data-rf="popx"]');
+      await st(() => { S.rf.al = ['fureur']; RFUI._draw(); }); await press('#rf .rf-top [data-rf="album"]'); await page.waitForSelector('#rf .rf-alb');
+      const hint = async id => { await press(`#rf .rf-alb [data-rid="${id}"]`); return st(() => document.querySelector('#rf-adet').textContent); };
+      assert.match(await hint('eclipse'), /^Bloquée · Légendaire\?\?\?\?\?$/); assert.match(await hint('masque'), /^Bloquée · Commune.*Souvent en Boutique/); assert.match(await hint('rois'), /^Bloquée · Rare.*1 Rune sur 20/); assert.match(await hint('fureur'), /^Fureur/);
+      await press('#rf .rf-shf [data-rf="popx"]');
       await st(() => { const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur']; r.kind = 1; RF.startFight(r); r.fight.over = 'win'; r.gold = 30; RF.next(r); r.shop.packs = [{k: 'pr', p: 6}, {k: 'pp', p: 4}]; RFUI._set(r, 'shop'); });
       await page.waitForSelector('#rf .rf-scroll [data-rf="spack"]'); await page.waitForTimeout(300);
       const shop = await st(() => { const B = s0 => [...document.querySelectorAll('#rf ' + s0)].map(e => e.getBoundingClientRect()), pr = B('.rf-shop .rf-it[data-rf="spack"] .rf-price'), it = B('.rf-it[data-rf="sitem"]'), tip = document.querySelector('#rf .rf-tip').getBoundingClientRect(), R0 = RFUI._state().run;
         return {prix: Math.abs(pr[0].bottom - pr[1].bottom) < 1.5 && Math.abs(pr[0].top - pr[1].top) < 1.5, lignes: [...document.querySelectorAll('#rf .rf-shop .rf-it[data-rf="spack"] b')].map(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) || 1)).join(), astuce: tip.top - Math.max(...it.map(r => r.bottom)) >= 10, ensuite: document.querySelector('#rf .rf-nextc h3').textContent === 'Ensuite : ' + ArenaEngine.FOE_INFO[R0.boss.foe].name[0] + ' · Boss', cache: getComputedStyle(document.querySelector('#rf .rf-card2.rf-la')).display,
-          ordre: [...document.querySelectorAll('#rf .rf-cols > .rf-card2')].filter(e => getComputedStyle(e).display !== 'none').sort((u, v) => u.getBoundingClientRect().top - v.getBoundingClientRect().top).map(e => e.querySelector('h3') ? e.querySelector('h3').textContent.split(' ')[0] : 'Feu').join()}; });
-      assert.deepEqual(shop, {prix: true, lignes: shop.lignes, astuce: true, ensuite: true, cache: 'none', ordre: 'À,Feu,Bon,Paquets,Ensuite'}, JSON.stringify(shop));
+          tient: (e => e.scrollHeight <= e.clientHeight + 1)(document.querySelector('#rf .rf-scroll')), ordre: [...document.querySelectorAll('#rf .rf-sgrid > .rf-card2')].filter(e => getComputedStyle(e).display !== 'none').sort((u, v) => { const a = u.getBoundingClientRect(), b = v.getBoundingClientRect(); return Math.abs(a.top - b.top) > 4 ? a.top - b.top : a.left - b.left; }).map(e => e.querySelector('h3') ? e.querySelector('h3').textContent.split(' ')[0] : 'Feu').join()}; });
+      assert.deepEqual(shop, {prix: true, lignes: shop.lignes, astuce: true, ensuite: true, cache: 'none', tient: true, ordre: 'À,Paquets,Bon,Feu,Ensuite'}, JSON.stringify(shop));
       await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); });
     }
     /* mode paysage (12.226.0) : téléphone tenu de côté, le combat tient en deux colonnes (ennemi, calcul, vie et boutons à gauche ; Runes, table et main à droite)
@@ -435,7 +452,7 @@ async function main() {
       assert.deepEqual(await free(33, 16, 51), [], 'accueil en paysage');
       /* Boutique : « À vendre » et « Paquets » côte à côte en haut, le prochain ennemi dans la colonne de gauche */
       await st(() => { const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur']; RF.startFight(r); r.fight.over = 'win'; r.gold = 30; RF.next(r); RFUI._set(r, 'shop'); }); await page.waitForTimeout(700);
-      assert.deepEqual(await st(() => { const C = [...document.querySelectorAll('#rf .rf-cols > .rf-card2')].filter(e => getComputedStyle(e).display !== 'none'), T0 = k => C.find(e => e.querySelector('h3') && e.querySelector('h3').textContent === k).getBoundingClientRect(), a = T0('À vendre'), b = T0('Paquets'), n = document.querySelector('#rf .rf-card2.rf-la');
+      assert.deepEqual(await st(() => { const C = [...document.querySelectorAll('#rf .rf-sgrid > .rf-card2')].filter(e => getComputedStyle(e).display !== 'none'), T0 = k => C.find(e => e.querySelector('h3') && e.querySelector('h3').textContent === k).getBoundingClientRect(), a = T0('À vendre'), b = T0('Paquets'), n = document.querySelector('#rf .rf-card2.rf-la');
         return [Math.abs(a.top - b.top) < 2 && b.left > a.right - 1, n.parentNode === document.querySelector('#rf .rf-colA') && getComputedStyle(n).display, getComputedStyle(document.querySelector('#rf .rf-nextc')).display]; }), [true, 'block', 'none']);
       assert.deepEqual(await free(33, 16, 51), [], 'Boutique en paysage'); await inset(null, null, null);
       await st(() => { const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur', 'couronne', 'savant']; RF.startFight(r); RFUI._set(r, 'fight'); });
