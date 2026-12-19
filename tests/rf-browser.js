@@ -241,7 +241,7 @@ async function main() {
     assert.deepEqual(await st(id => [...document.querySelectorAll('#rf .rf-stage .rf-rune')].map(x => +x.classList.contains('rf-off') + (x.dataset.rid === id ? 10 : 0)).sort().join(), lastR), '0,0,11');
     await press(`#rf .rf-stage [data-rid="${lastR}"]`);
     assert.deepEqual(await st(() => [/Voleur/.test((document.querySelector('#rf .rf-sheet .rf-warn') || {}).textContent || ''), document.querySelectorAll('#rf .rf-sheet [data-rf="mv"]').length, document.querySelectorAll('#rf .rf-sheet [data-rf="sell"]').length]), [true, 0, 1]);
-    await page.click('#rf .rf-sheet [data-rf="popx"]');
+    await page.click('#rf .rf-pop', {position: {x: 4, y: 4}}); await page.waitForFunction(() => !document.querySelector('#rf .rf-pop'));
     await st(() => { const r = RFUI._state().run; r.fight.mod = null; RFUI._draw(); });
     assert.equal(await page.locator('#rf .rf-stage .rf-rune.rf-off').count(), 0);
     /* dernière Frappe, vie basse, ennemi intuable : le héros tombe, fin de la run */
@@ -283,7 +283,11 @@ async function main() {
       await press('#rf [data-rf="info"]'); await page.waitForSelector('#rf .rf-sheet .rf-pl img'); await loaded();
       assert.deepEqual(await pics('.rf-sheet .rf-pl img'), ['bons/frappe', 'tags/rare'], '« Ma run » : Bons et Tags en attente');
       await press('#rf .rf-sheet .rf-shf [data-rf="popx"]');
-      await press('#rf-cons [data-k="1"]'); await page.waitForSelector('#rf .rf-sheet .rf-pk img'); assert.deepEqual(await pics('.rf-sheet .rf-pk img'), ['cons/g_paire']); await press('#rf .rf-sheet .rf-shf [data-rf="popx"]');
+      /* 12.230.0 : toucher un objet ouvre une bulle collée à lui (nom, texte coloré, pastille, action), dans l'écran et sans le recouvrir ; l'image n'y est pas répétée ; un toucher à côté la ferme */
+      const bub = () => st(() => { const p0 = document.querySelector('#rf .rf-pop.rf-bub'), b = p0 && p0.firstElementChild; if (!b) return null; const r = b.getBoundingClientRect(), a = document.querySelector('#rf ' + p0.dataset.anc).getBoundingClientRect(); return [b.querySelector('h2').textContent, b.querySelector('.rf-rar').textContent, r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, r.bottom <= a.top + 1 || r.top >= a.bottom - 1 || r.left >= a.right - 1 || r.right <= a.left + 1, !!b.querySelector('img')]; });
+      await press('#rf-cons [data-k="1"]'); await page.waitForSelector('#rf .rf-bubble'); await page.waitForTimeout(200); assert.deepEqual(await bub(), ['Grimoire : Paire', 'Grimoire', true, true, false]);
+      assert.ok(await st(() => !!document.querySelector('#rf .rf-bubble .rf-bd .rf-kc, #rf .rf-bubble .rf-bd .rf-km')), 'mots-clés en couleur'); await press('#rf .rf-pop'); await page.waitForFunction(() => !document.querySelector('#rf .rf-pop'));
+      assert.deepEqual(await st(() => [document.querySelector('#rf-rcnt').textContent, document.querySelector('#rf-ccnt').textContent]), ['1/5', '2/2'], 'compteurs des places');
       /* sauter le combat : le message montre la médaille du Tag gagné */
       await press('#rf [data-rf="skip"]'); await page.waitForSelector('#rf .rf-note img'); assert.deepEqual(await pics('.rf-note img'), ['tags/econ']);
       /* boutique : Grimoire, Feu de camp, Bon et Paquets ont leur image, plus aucune icône de secours */
@@ -291,10 +295,11 @@ async function main() {
       await page.waitForSelector('#rf .rf-scroll .rf-pk img'); await loaded();
       assert.deepEqual((await pics('.rf-scroll .rf-pk img')).sort(), ['bons/vitrine', 'cons/g_brelan', 'feu', 'packs/pc', 'packs/pg']);
       assert.equal(await st(() => document.querySelectorAll('#rf .rf-scroll .rf-pk svg').length), 0);
-      await press('#rf .rf-scroll [data-rf="svo"]'); await page.waitForSelector('#rf .rf-sheet .rf-pk img'); assert.deepEqual(await pics('.rf-sheet .rf-pk img'), ['bons/vitrine']);
+      await press('#rf .rf-scroll [data-rf="svo"]'); await page.waitForSelector('#rf .rf-bubble'); await page.waitForTimeout(200); assert.deepEqual((await bub()).slice(1), ['Bon : dure toute la run', true, true, false]);
       await press('#rf .rf-sheet [data-rf="vbuy"]'); await page.waitForSelector('#rf .rf-note img'); assert.deepEqual(await pics('.rf-note img').then(L => L.slice(-1)), ['bons/vitrine'], 'Bon acheté : son image dans le message');
       /* un Paquet s'ouvre sur son image, qui éclate ; ses choix sortent l'un après l'autre et restent touchables */
-      await press('#rf .rf-scroll [data-rf="spack"][data-k="0"]'); await page.waitForSelector('#rf .rf-sheet .rf-pk img'); assert.deepEqual(await pics('.rf-sheet .rf-pk img'), ['packs/pg']);
+      await press('#rf .rf-scroll [data-rf="spack"][data-k="0"]'); await page.waitForSelector('#rf .rf-bubble'); await page.waitForTimeout(200); assert.deepEqual((await bub()).slice(1), ['Paquet', true, true, false]);
+      assert.deepEqual(await st(() => { const P = [...document.querySelectorAll('#rf .rf-shop .rf-it')].map(i => { const a = i.getBoundingClientRect(), b = i.querySelector('.rf-price').getBoundingClientRect(); return b.top < a.top && b.bottom > a.top; }); return [P.length >= 4, P.every(Boolean)]; }), [true, true], 'étiquette de prix à cheval sur le haut de chaque article');
       await press('#rf .rf-sheet [data-rf="open"]');
       assert.deepEqual(await st(() => { const f = document.querySelector('#rf .rf-stage .rf-pkfx'), o = document.querySelector('#rf-opts'); return [!!f && /packs\/pg\.webp/.test(f.querySelector('img').getAttribute('src')), f ? getComputedStyle(f).pointerEvents : '', o.classList.contains('rf-deal'), o.children.length]; }), [true, 'none', true, 3]);
       await page.waitForFunction(() => !document.querySelector('#rf .rf-stage .rf-pkfx') && !document.querySelector('#rf-opts').classList.contains('rf-deal'), null, {timeout: 4000}); await loaded();
@@ -373,7 +378,7 @@ async function main() {
       await dragTo(p0, p0[0] - 6, zy, async () => assert.deepEqual(await st(() => { const z = document.querySelector('#rf .rf-stage .rf-sell'); return [!!z && z.classList.contains('rf-over'), !!document.querySelector('#rf .rf-stage .rf-ghostit'), document.querySelector('#rf-cons [data-k="0"]').classList.contains('rf-lifted')]; }), [true, true, true]));
       assert.deepEqual(await sold(), ['fureur,savant', 'g_paire', g0 + price + 1], 'Parchemin glissé sur « Vendre »');
       p0 = await ctr('#rf-cons [data-k="0"]'); await dragTo(p0, p0[0] - 70, p0[1] + 2); assert.deepEqual(await sold(), ['fureur,savant', 'g_paire', g0 + price + 1], 'Grimoire lâché dans la barre : gardé');
-      await page.mouse.click(p0[0], p0[1]); await page.waitForFunction(() => RFUI._state().pop && RFUI._state().pop.t === 'cons'); assert.ok(await st(() => /Vendre/.test(document.querySelector('#rf .rf-sheet [data-rf="csell"]').textContent))); await press('#rf .rf-sheet .rf-shf [data-rf="popx"]');
+      await page.mouse.click(p0[0], p0[1]); await page.waitForFunction(() => RFUI._state().pop && RFUI._state().pop.t === 'cons'); assert.ok(await st(() => /Vendre/.test(document.querySelector('#rf .rf-bubble [data-rf="csell"]').textContent))); await press('#rf .rf-pop'); await page.waitForFunction(() => !document.querySelector('#rf .rf-pop'));
       /* étiquettes de points : « +N » sort au-dessus de la carte jouée, jamais sur sa valeur */
       const five = await st(() => RFUI._state().run.fight.hand.slice(0, 5)); for (const id of five) await tap(id);
       await press('#rf-bplay');
@@ -443,4 +448,4 @@ async function main() {
     console.log('Puits des Runes OK');
   } finally { await browser.close(); }
 }
-main().catch(e => { console.error(e.message.slice(0, 700), e.stack.split('\n').find(l => /rf-browser/.test(l))); process.exit(1); });
+main().catch(e => { console.error(e.message.slice(0, 700), e.stack.split("\n").filter(l => /rf-browser/.test(l)).join(" | ")); process.exit(1); });

@@ -280,7 +280,21 @@ const RFUI = (() => {
 .rf-log{margin:0;padding:9px;border-radius:9px;background:#0d0b12;border:1px solid #2a2430;color:#cfc8ba;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text;min-height:60px}
 .rf-shb{overflow-y:auto;padding:16px 16px 6px;display:flex;flex-direction:column;gap:10px;min-height:0;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .rf-shf{padding:8px 16px calc(var(--sab) + 14px);display:flex;flex-direction:column;gap:8px;flex:none}
-.rf-sheet h2{margin:0;font:700 21px RfPix,var(--bf)}.rf-sheet h4{margin:4px 0 0;font:700 15px RfPix,var(--bf);color:#fde68a}.rf-sheet p{margin:0;color:#d6cfc1;line-height:1.45;font-size:14px}.rf-sheet p.rf-dimt{color:#a39d90;font-size:12.5px}
+.rf-sheet h2{margin:0;font:700 21px RfPix,var(--bf)}
+.rf-pop.rf-bub{background:rgba(0,0,0,.3);display:block}
+.rf-sheet.rf-bubble{position:absolute;left:8px;top:40%;width:min(296px,calc(100% - 16px));max-width:296px;max-height:none;border:2px solid #000;border-radius:15px;background:#2b2733;box-shadow:0 5px 0 rgba(0,0,0,.65),0 0 0 2px rgba(214,170,98,.4),0 0 26px rgba(0,0,0,.6);animation:rfBub .14s ease-out}
+@keyframes rfBub{from{transform:scale(.88)}}
+.rf-bubble .rf-shb{padding:8px 8px 7px;gap:7px;align-items:center;overflow:visible}.rf-bubble h2{font-size:18px;text-align:center;color:#fff;line-height:1.1}
+.rf-bd{align-self:stretch;background:#efe6d0;color:#2a2430;border-radius:10px;padding:8px 10px;font-size:14.5px;line-height:1.35;text-align:center;font-weight:700;box-shadow:inset 0 -3px 0 rgba(0,0,0,.16)}
+.rf-bd small{display:block;color:#6b6472;margin-top:4px;font-size:12.5px}
+.rf-kc{color:#1d4ed8}.rf-km{color:#dc2626}.rf-kx{background:#dc2626;color:#fff;border-radius:5px;padding:0 4px}.rf-kg{color:#b45309}.rf-kh{color:#15803d}
+.rf-rar{border-radius:8px;padding:2px 13px;font:700 13px RfPix,var(--bf);color:#fff;border:2px solid #000;box-shadow:0 2px 0 #000;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.rf-bubble .rf-shf{padding:0 8px 8px}.rf-bubble .rf-btn{min-height:44px;font-size:15px}.rf-bubble .rf-warn{margin:0;font-size:12.5px}
+.rf-bnote{margin:0;font-size:12px;line-height:1.3;color:#b9b3a6;text-align:center}.rf-bnote.rf-bad{color:#fca5a5;font-weight:700}
+.rf-bar1{position:relative;z-index:1;margin-bottom:9px}.rf-cnt{position:absolute;left:10px;bottom:-16px;z-index:3;font:700 10.5px RfPix,var(--bf);color:#d6cfc1;background:#16131b;border:1.5px solid #000;border-radius:6px;padding:0 5px;line-height:13px;pointer-events:none}.rf-cnt.rf-cntr{left:auto;right:10px}
+.rf-shop{padding-top:11px}.rf-shop .rf-it{position:relative;padding-top:13px}.rf-shop .rf-it>.rf-price{position:absolute;top:-13px;left:50%;transform:translateX(-50%);margin:0;background:#16131b;border:2px solid #000;border-radius:9px;padding:0 9px;line-height:20px;font-size:15px;white-space:nowrap;box-shadow:0 2px 0 #000}
+.rf-dkn{font-size:13px}.rf-drk{display:grid;grid-template-columns:repeat(13,1fr);gap:3px}.rf-drk i{font-style:normal;display:flex;flex-direction:column;align-items:center;background:#1f1b27;border:1.5px solid #000;border-radius:6px;padding:2px 0;font:700 12px RfPix,var(--bf);color:#fde68a;min-width:0}.rf-drk i b{color:#d6cfc1;font-size:10.5px}.rf-drk i.rf-z{opacity:.4}
+.rf-drk.rf-drg{grid-template-columns:repeat(3,1fr)}.rf-drk.rf-drg i{flex-direction:row;justify-content:center;gap:6px;padding:3px 0}.rf-drk.rf-drg i b{font-size:11.5px}.rf-sheet h4{margin:4px 0 0;font:700 15px RfPix,var(--bf);color:#fde68a}.rf-sheet p{margin:0;color:#d6cfc1;line-height:1.45;font-size:14px}.rf-sheet p.rf-dimt{color:#a39d90;font-size:12.5px}
 .rf-row{display:flex;align-items:center;gap:11px}.rf-row>div{flex:1;min-width:0}
 .rf-tbl{width:100%;border-collapse:collapse;font-size:13.5px}.rf-tbl td{padding:6px 4px;border-bottom:1px solid #2a2430}.rf-tbl td:nth-child(2){text-align:center;color:#b9b3a6}.rf-tbl .rf-c{color:#7cb7ff;font-weight:900;text-align:right;font-family:RfPix,var(--bf)}.rf-tbl .rf-m{color:#ff8080;font-weight:900;font-family:RfPix,var(--bf)}
 .rf-deck{display:flex;flex-direction:column;gap:9px}.rf-drow{display:flex;align-items:center;gap:8px}.rf-drow>i{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;gap:1px;font:700 12px RfPix,var(--bf);font-style:normal}
@@ -405,7 +419,7 @@ const RFUI = (() => {
   const consHtml = () => { const C = []; for (let k = 0; k < Math.max(RF.consSlots(run), run.cons.length); k++) { const id = run.cons[k]; C.push(id ? `<button class="rf-con${RF.CONS[id].kind === 'grim' ? ' rf-g' : ''}${pic('cons', id) ? ' rf-pi' : ''}" data-rf="cinfo" data-k="${k}" aria-label="${esc(nm(RF.CONS[id].n))}">${pic('cons', id) || ico(RF.CONS[id].kind === 'grim' ? 'book' : 'scroll', 20)}</button>` : '<span class="rf-con rf-void"></span>'); } return C.join(''); };
   function runesRow() {
     const n = Math.max(RF.slots(run), run.runes.length, anim && anim.runes ? anim.runes.length : 0), L = []; for (let k = 0; k < n; k++) L.push(`<span class="rf-slot" data-slot="${k}"></span>`);
-    return `<div class="rf-bar1"><div class="rf-runes" id="rf-runes">${L.join('')}</div><div class="rf-cons" id="rf-cons">${consHtml()}</div></div>`;
+    return `<div class="rf-bar1"><div class="rf-runes" id="rf-runes">${L.join('')}</div><div class="rf-cons" id="rf-cons">${consHtml()}</div><small class="rf-cnt" id="rf-rcnt">${run.runes.length}/${RF.slots(run)}</small><small class="rf-cnt rf-cntr" id="rf-ccnt">${run.cons.length}/${RF.consSlots(run)}</small></div>`;
   }
   const modBox = mod => mod ? `<div class="rf-mod"><b>${esc(nm(RF.MODS[mod].n))}</b> · ${esc(nm(RF.MODS[mod].d))}</div>` : '';
   const INT = {atk: ['sword', ['attaque', 'attack']], big: ['swords', ['gros coup', 'heavy hit']], flee: ['skull', ['coup dans le dos', 'back strike'], ['dans le dos', 'back strike']], guard: ['shield', ['Carapace', 'Carapace']], charge: ['hourglass', ['il charge', 'charging']], rage: ['trending-up', ['Rage', 'Rage']]};
@@ -645,6 +659,24 @@ const RFUI = (() => {
     return {txt: id === 'miroir' ? t('Rien à copier : place une autre Rune juste à sa droite.', 'Nothing to copy: put another Rune right after it.') : t('Rien à copier : la Rune la plus à gauche doit être une autre Rune.', 'Nothing to copy: the leftmost Rune must be another Rune.')};
   }
   const copyOf = (id, k) => { if (id !== 'miroir' && id !== 'cerveau') return null; if (offNow()[id]) return null; return id === 'miroir' ? run.runes[k + 1] : run.runes[0]; };
+  /* Bulle d'information (12.230.0) : collée à l'objet touché (Rune, consommable, article, Paquet, Bon), nom en haut, texte sur parchemin avec les mots-clés en couleur,
+     pastille de rareté, boutons d'action dessous. Placée par placeBub() ; un toucher à côté la ferme. Les grandes listes (paquet, mains, « Ma run ») restent des feuilles. */
+  const rich = s0 => { let h = esc(s0);
+    h = h.replace(/(×\s?\d+(?:[.,]\d+)?)(\s(?:multi|mult)\b)?/g, '<b class="rf-kx">$1</b><b class="rf-km">$2</b>').replace(/([+−-]\d+(?:[.,]\d+)?)\s(points?|chips?)\b/g, '<b class="rf-kc">$1 $2</b>').replace(/([+−-]\d+(?:[.,]\d+)?)\s(multi|mult)\b/g, '<b class="rf-km">$1 $2</b>').replace(/(\+?\d+)\s(Or|Gold)\b/g, '<b class="rf-kg">$1 $2</b>').replace(/(\+?\d+)\s(PV|HP)\b/g, '<b class="rf-kh">$1 $2</b>');
+    RF.SK.forEach(k => { const n = esc(elName(k)); h = h.replace(new RegExp('(^|[^\\w>])(' + n + ')(?![\\w<])', 'g'), `$1<b style="color:${SC[k]}">$2</b>`); });
+    return h; };
+  const badge = (txt, col) => `<span class="rf-rar" style="background:${col}">${esc(txt)}</span>`;
+  const bubble = (anc, name, body, tag, foot, more = '') => `<div class="rf-pop rf-bub" data-rf="popx" data-anc="${anc}"><div class="rf-sheet rf-bubble" data-rf="stay"><div class="rf-shb"><h2>${name}</h2><div class="rf-bd">${body}</div>${tag}${more}</div>${foot ? `<div class="rf-shf">${foot}</div>` : ''}</div></div>`;
+  function placeBub() {
+    const pp = el && el.querySelector('.rf-pop.rf-bub'); if (!pp) return; const b = pp.firstElementChild, W = el.clientWidth, H = el.clientHeight, z = safe(), bw = b.offsetWidth, bh = b.offsetHeight;
+    let a = null; try { a = pp.dataset.anc ? el.querySelector(pp.dataset.anc) : null; } catch (e) {}
+    let x = (W - bw) / 2, y = (H - bh) / 2; const lo = z.t + 6, hi = Math.max(lo, H - z.b - bh - 6);
+    if (a) { const r = a.getBoundingClientRect(), e = el.getBoundingClientRect(), top = r.top - e.top, bot = top + r.height, lf = r.left - e.left;
+      x = clamp(lf + r.width / 2 - bw / 2, z.l + 8, Math.max(z.l + 8, W - z.r - bw - 8));
+      if (bot + 10 + bh <= H - z.b - 6) y = bot + 10; else if (top - 10 - bh >= lo) y = top - 10 - bh;
+      else { y = clamp(top + r.height / 2 - bh / 2, lo, hi); x = lf + r.width + 10 + bw <= W - z.r - 8 ? lf + r.width + 10 : Math.max(z.l + 8, lf - bw - 10); } }
+    b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(clamp(y, lo, hi)) + 'px';
+  }
   const rarTxt = R0 => `<em style="color:${RF.RAR[R0.r].col};font-style:normal;font-weight:800;font-size:12px">${esc(nm(RF.RAR[R0.r].n))}</em>`;
   const unkTile = (id, sz) => `<span class="rf-rune rf-unk"${sz ? ` style="--rs:${sz}px"` : ''}><span class="rf-rt">${ico('circle-help', 18)}</span></span>`;
   function albumDet(id) {
@@ -655,25 +687,29 @@ const RFUI = (() => {
   function popHtml() {
     if (!pop) return '';
     if (pop.t === 'rune') { const id = pop.id, k = run.runes.indexOf(id); if (k < 0) return ''; const R0 = RF.RUNES[id], why = offTxt(id, k), cp = copyOf(id, k);
-      return sheet(`<div class="rf-row">${runeTile(id, {sz: 72, plain: 1, cls: why && why.lock ? 'rf-off' : ''})}<div><h2>${esc(nm(R0.n))}</h2>${rarTxt(R0)}</div></div><p>${esc(t(...R0.d(run)))}</p>${cp ? `<p style="color:#fde68a;font-size:13px">${t('Elle copie en ce moment', 'Right now it copies')}${CL()}<b>${esc(nm(RF.RUNES[cp].n))}</b>.</p>` : ''}${why ? `<p class="rf-warn">${ico(why.lock ? 'lock' : 'circle-help', 15)}<span>${why.txt}</span></p>` : ''}<p class="rf-dimt">${t('Les Runes jouent de gauche à droite : mets celles qui multiplient (×) à droite. Glisse une Rune pour la déplacer.', 'Runes trigger left to right: put the ones that multiply (×) on the right. Drag a Rune to move it.')} ${t('Glisse-la hors de la barre, vers le bas, pour la vendre.', 'Drag it down out of the bar to sell it.')}</p>`,
-        `<div class="rf-btns"><button class="rf-btn rf-gld" data-rf="sell" ${busy ? 'disabled' : ''}>${t('Vendre', 'Sell')} · ${ico('coins', 15)} +${RF.sellPrice(run, id)}</button><button class="rf-btn" data-rf="popx">${t('Fermer', 'Close')}</button></div>`, 1); }
+      return bubble(`.rf-stage .rf-sp.rf-rune[data-rid='${id}']`, esc(nm(R0.n)), rich(t(...R0.d(run))) + (cp ? `<small>${t('Elle copie en ce moment', 'Right now it copies')}${CL()}${esc(nm(RF.RUNES[cp].n))}</small>` : ''), badge(nm(RF.RAR[R0.r].n), RF.RAR[R0.r].col),
+        `<button class="rf-btn rf-gld" data-rf="sell" ${busy ? 'disabled' : ''}>${t('Vendre', 'Sell')} · ${ico('coins', 15)} +${RF.sellPrice(run, id)}</button>`,
+        (why ? `<p class="rf-warn">${ico(why.lock ? 'lock' : 'circle-help', 15)}<span>${why.txt}</span></p>` : '') + `<p class="rf-bnote">${t('Glisse-la pour la déplacer : elles jouent de gauche à droite. Vers le bas pour la vendre.', 'Drag it to move it: they trigger left to right. Drag down to sell.')}</p>`); }
     if (pop.t === 'cons') { const id = run.cons[pop.k]; if (!id) return ''; const C = RF.CONS[id], f = run.fight, inF = screen === 'fight' && f && !f.over, need = C.kind === 'parch' ? C.sel : [0, 0], n = inF ? f.sel.length : 0, ok = need[1] === 0 || (inF && n >= need[0] && n <= need[1]);
       const hint = need[1] > 0 ? (inF ? t(`Cartes choisies dans ta main : ${n}.`, `Cards selected in your hand: ${n}.`) : t('À utiliser pendant un combat, sur des cartes choisies dans ta main.', 'Use it during a fight, on cards selected in your hand.')) : '';
-      return sheet(`<div class="rf-row">${consTile(id, 64)}<div><h2>${esc(nm(C.n))}</h2></div></div><p>${esc(t(...C.d(run)))}</p>${hint ? `<p style="color:#fde68a;font-size:13px">${hint}</p>` : ''}<p class="rf-dimt">${t('Pour le vendre, tu peux aussi le glisser hors de la barre, vers le bas.', 'To sell it, you can also drag it down out of the bar.')}</p>`,
+      return bubble(`#rf-cons [data-k='${pop.k}']`, esc(nm(C.n)), rich(t(...C.d(run))) + (hint ? `<small>${hint}</small>` : ''), badge(C.kind === 'grim' ? t('Grimoire', 'Grimoire') : t('Parchemin', 'Scroll'), C.kind === 'grim' ? '#0e7490' : '#6d28d9'),
         `<div class="rf-btns"><button class="rf-btn rf-gld" data-rf="csell" ${busy ? 'disabled' : ''}>${t('Vendre', 'Sell')} +1</button><button class="rf-btn rf-pri" data-rf="cuse" ${ok && !busy ? '' : 'disabled'}>${t('Utiliser', 'Use')}</button></div>`); }
-    if (pop.t === 'sitem') { const o = run.shop && run.shop.items[pop.k]; if (!o) return ''; const isR = o.t === 'rune', D = isR ? RF.RUNES[o.id] : RF.CONS[o.id];
-      return sheet(`<div class="rf-row">${isR ? runeTile(o.id, {plain: 1, sz: 64}) : consTile(o.id, 64)}<div><h2>${esc(nm(D.n))}</h2>${isR ? rarTxt(D) : ''}</div></div><p>${esc(t(...D.d(run)))}</p>`,
-        `<button class="rf-btn rf-gld" data-rf="buy" ${run.gold >= o.p && !o.sold ? '' : 'disabled'}>${t('Acheter', 'Buy')} · ${o.p ? ico('coins', 15) + ' ' + o.p : t('gratuit', 'free')}</button>`); }
+    if (pop.t === 'sitem') { const o = run.shop && run.shop.items[pop.k]; if (!o) return ''; const isR = o.t === 'rune', D = isR ? RF.RUNES[o.id] : RF.CONS[o.id], full = isR ? run.runes.length >= RF.slots(run) : run.cons.length >= RF.consSlots(run), poor = run.gold < o.p;
+      return bubble(`.rf-scroll [data-rf='sitem'][data-k='${pop.k}']`, esc(nm(D.n)), rich(t(...D.d(run))), isR ? badge(nm(RF.RAR[D.r].n), RF.RAR[D.r].col) : badge(D.kind === 'grim' ? t('Grimoire', 'Grimoire') : t('Parchemin', 'Scroll'), D.kind === 'grim' ? '#0e7490' : '#6d28d9'),
+        `<button class="rf-btn rf-gld" data-rf="buy" ${!poor && !o.sold ? '' : 'disabled'}>${t('Acheter', 'Buy')} · ${o.p ? ico('coins', 15) + ' ' + o.p : t('gratuit', 'free')}</button>`,
+        poor ? `<p class="rf-bnote rf-bad">${t(`Il te manque ${o.p - run.gold} Or.`, `You are ${o.p - run.gold} Gold short.`)}</p>` : full ? `<p class="rf-bnote rf-bad">${isR ? t('Tes places de Runes sont pleines : vends-en une d’abord.', 'Your Rune slots are full: sell one first.') : t('Tes places sont pleines : utilise ou vends un Parchemin d’abord.', 'Your slots are full: use or sell a Scroll first.')}</p>` : ''); }
     if (pop.t === 'spack') { const o = run.shop && run.shop.packs[pop.k]; if (!o) return ''; const P = RF.PACKS[o.k], c = PKC[o.k];
-      return sheet(`<div class="rf-row">${packTile(o.k, 64)}<div><h2>${esc(nm(P.n))}</h2></div></div><p>${esc(nm(P.d))}</p>`, `<button class="rf-btn rf-gld" data-rf="open" ${run.gold >= o.p && !o.sold ? '' : 'disabled'}>${t('Ouvrir', 'Open')} · ${ico('coins', 15)} ${o.p}</button>`); }
+      return bubble(`.rf-scroll [data-rf='spack'][data-k='${pop.k}']`, esc(nm(P.n)), rich(nm(P.d)), badge(t('Paquet', 'Pack'), c[0]), `<button class="rf-btn rf-gld" data-rf="open" ${run.gold >= o.p && !o.sold ? '' : 'disabled'}>${t('Ouvrir', 'Open')} · ${ico('coins', 15)} ${o.p}</button>`, run.gold < o.p ? `<p class="rf-bnote rf-bad">${t(`Il te manque ${o.p - run.gold} Or.`, `You are ${o.p - run.gold} Gold short.`)}</p>` : ''); }
     if (pop.t === 'svo') { const k = (run.vOffer || [])[pop.k]; if (!k) return ''; const p = RF.price(run, RF.TUNE.vouch);
-      return sheet(`<div class="rf-row">${vouchTile(k, 64)}<div><h2>${esc(nm(RF.VOUCH[k].n))}</h2><em style="color:#f472b6;font-style:normal;font-weight:800;font-size:12px">${t('Bon : dure toute la run', 'Voucher: lasts the whole run')}</em></div></div><p>${esc(nm(RF.VOUCH[k].d))}</p>`,
-        `<button class="rf-btn rf-gld" data-rf="vbuy" ${run.gold >= p ? '' : 'disabled'}>${t('Acheter', 'Buy')} · ${ico('coins', 15)} ${p}</button>`); }
+      return bubble(`.rf-scroll [data-rf='svo'][data-k='${pop.k}']`, esc(nm(RF.VOUCH[k].n)), rich(nm(RF.VOUCH[k].d)), badge(t('Bon : dure toute la run', 'Voucher: lasts the whole run'), '#be185d'),
+        `<button class="rf-btn rf-gld" data-rf="vbuy" ${run.gold >= p ? '' : 'disabled'}>${t('Acheter', 'Buy')} · ${ico('coins', 15)} ${p}</button>`, run.gold < p ? `<p class="rf-bnote rf-bad">${t(`Il te manque ${p - run.gold} Or.`, `You are ${p - run.gold} Gold short.`)}</p>` : ''); }
     if (pop.t === 'hands') return sheet(`<h2>${t('Tes mains', 'Your hands')}</h2><table class="rf-tbl">${RF.HK.slice().reverse().map(k => { const v = RF.handVal(run, k); return `<tr><td><b>${esc(nm(RF.HANDS[k].n))}</b></td><td>${t('niv.', 'lvl')} ${v.lv}</td><td class="rf-c">${v.ch}</td><td class="rf-m">× ${v.mu}</td><td style="text-align:right;color:#a39d90">${run.hl[k].n}×</td></tr>`; }).join('')}</table><p class="rf-dimt">${t('Les Grimoires montent une main d’un niveau. Dernière colonne : combien de fois tu l’as jouée.', 'Grimoires level up a hand. Last column: how many times you played it.')}</p>`);
     if (pop.t === 'deck') { const f = run.fight && !run.fight.over ? run.fight : null, pile = f ? f.pile : null, gone = c => pile && !pile.includes(c.id) ? 'rf-gone' : '', cw = 42, wS = Math.min(el.clientWidth, 640) - 32 - 52;
       const row = (lab, cs) => { if (!cs.length) return ''; const st = cs.length > 1 ? Math.min(cw + 3, (wS - cw) / (cs.length - 1)) : cw; return `<div class="rf-drow">${lab}<div class="rf-dfan" style="--cw:${cw}px;--st:${st.toFixed(1)}px">${cs.map(c => cardHtml(c, {cls: gone(c), style: `--cw:${cw}px`})).join('')}</div></div>`; };
       const left = cs => pile ? `${cs.filter(c => pile.includes(c.id)).length}/${cs.length}` : cs.length, stones = run.deck.filter(c => c.en === 'pierre');
-      return sheet(`<h2>${t('Ton paquet', 'Your deck')} · ${run.deck.length}</h2>${pile ? `<p style="font-size:13px">${t(`${pile.length} cartes à piocher ; les cartes pâles sont déjà sorties.`, `${pile.length} cards left to draw; faded cards are already out.`)}</p>` : ''}<div class="rf-deck">${RF.SK.map(s => { const cs = run.deck.filter(c => c.s === s && c.en !== 'pierre').sort((a, b) => b.r - a.r); return row(`<i style="color:${EC[s]}">${ico(EI[s], 17)}<span>${left(cs)}</span></i>`, cs); }).join('')}${row(`<i style="color:#cbd5e1">${ico('gem', 17)}<span>${left(stones)}</span></i>`, stones)}</div>`); }
+      const live = c => !pile || pile.includes(c.id), num = run.deck.filter(c => c.en !== 'pierre'), cntR = r => num.filter(c => c.r === r && live(c)).length, grp = (lab, fn) => `<i><b>${lab}</b>${num.filter(c => fn(c) && live(c)).length}</i>`;
+      const stat = `<p class="rf-dkn"><b>${esc(nm(RF.DECKS[run.deck0].n))}</b> · ${esc(nm(RF.DECKS[run.deck0].d))}</p><div class="rf-drk">${[14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map(r => { const n = cntR(r); return `<i class="${n ? '' : 'rf-z'}"><b>${RF.rankTxt(r, en())}</b>${n}</i>`; }).join('')}</div><div class="rf-drk rf-drg">${grp(t('As', 'Aces'), c => c.r === 14)}${grp(t('Figures', 'Faces'), c => c.r >= 11 && c.r <= 13)}${grp(t('Nombres', 'Numbers'), c => c.r <= 10)}</div>`;
+      return sheet(`<h2>${t('Ton paquet', 'Your deck')} · ${run.deck.length}</h2>${stat}${pile ? `<p style="font-size:13px">${t(`${pile.length} cartes à piocher : les comptes sont ce qu’il reste, les cartes sombres sont déjà sorties.`, `${pile.length} cards left to draw: counts show what remains, dark cards are already out.`)}</p>` : ''}<div class="rf-deck">${RF.SK.map(s => { const cs = run.deck.filter(c => c.s === s && c.en !== 'pierre').sort((a, b) => b.r - a.r); return row(`<i style="color:${EC[s]}">${ico(EI[s], 17)}<span>${left(cs)}</span></i>`, cs); }).join('')}${row(`<i style="color:#cbd5e1">${ico('gem', 17)}<span>${left(stones)}</span></i>`, stones)}</div>`); }
     if (pop.t === 'info') { const st = RF.stats(run);
       return sheet(`<h2>${t('Ma run', 'My run')}</h2><p><b>${esc(nm(RF.DECKS[run.deck0].n))}</b> · ${esc(nm(RF.DECKS[run.deck0].d))}</p><p>${t('Mise', 'Stake')} <b>${esc(nm(RF.STAKES[run.stake].n))}</b> · ${t('Classe', 'Class')} <b>${esc(nm(RF.CLASSES[run.cls].n))}</b> (${esc(nm(RF.CLASSES[run.cls].d))})</p>
         <p>${t(`${run.hp}/${run.hpMax} PV${run.forme ? ` (dont ${run.forme} grâce à tes séances)` : ''}, ${st.hands} Frappes, ${st.discards} Défausses, ${st.size} cartes en main, ${st.slots} places de Rune, intérêts jusqu’à ${st.icap} Or.`, `${run.hp}/${run.hpMax} HP${run.forme ? ` (${run.forme} from your sessions)` : ''}, ${st.hands} Strikes, ${st.discards} Discards, ${st.size} cards in hand, ${st.slots} Rune slots, interest up to ${st.icap} Gold.`)}</p>
@@ -739,11 +775,11 @@ const RFUI = (() => {
     const pp = el.querySelector('.rf-pop'); let h = '';
     if (pop) { try { h = popHtml(); } catch (e) { dbg(`erreur en dessinant « ${pop.t} » : ${e && e.message}`); if (pp && popKind === pop.t) return; h = ''; } }   /* une erreur en redessinant ne ferme jamais une fenêtre déjà ouverte */
     if (!h) { if (pp) { pp.remove(); dbg(`fermée « ${popKind} »${popWhy ? ' par ' + popWhy : pop ? ' (plus rien à montrer)' : ''}`); } pop = null; popSig = popKind = popWhy = ''; return; }
-    if (pp && h === popSig) return;
+    if (pp && h === popSig) { placeBub(); return; }
     const d = document.createElement('div'); d.innerHTML = h; const nw = d.firstElementChild; if (!nw) { if (pp) pp.remove(); pop = null; popSig = popKind = ''; return; }
     if (pp && popKind === pop.t) { const s0 = pp.querySelector('.rf-shb'), y = s0 ? s0.scrollTop : 0; nw.classList.add('rf-still'); pp.replaceWith(nw); const s1 = nw.querySelector('.rf-shb'); if (s1 && y) s1.scrollTop = y; }
     else { if (pp) pp.remove(); el.appendChild(nw); popAt = performance.now(); dbg(`ouverte « ${pop.t} »`); }
-    popSig = h; popKind = pop.t; popWhy = '';
+    popSig = h; popKind = pop.t; popWhy = ''; placeBub();
   }
   let spawn = null, enterT = 0;
   function draw() {
@@ -765,7 +801,9 @@ const RFUI = (() => {
     [...wrap.children].forEach((k, i) => { k.style.order = i + 1; (k.matches('.rf-top, .rf-btns, [data-col="a"]') ? A : B).appendChild(k); });
     wrap.append(A, B);
   }
-  function layout() { if (!el || !wrap) return; syncRunes(); syncHand(); syncPack(); sig = sigNow(); }
+  function layout() { if (!el || !wrap) return; syncRunes(); syncHand(); syncPack(); sig = sigNow(); placeBub(); cnt(); }
+  /* compteurs des places, comme sur une table de jeu : Runes à gauche, consommables à droite */
+  function cnt() { if (!run) return; setT('#rf-rcnt', `${run.runes.length}/${RF.slots(run)}`); setT('#rf-ccnt', `${run.cons.length}/${RF.consSlots(run)}`); }
   let sig = '';
   const sigNow = () => ['#rf-runes', '#rf-hand', '#rf-phand', '#rf-table'].map(s => { const r = FX.rect(q(s)); return r ? [r.x, r.y, r.w, r.h].map(Math.round).join(',') : '-'; }).join('|');
 
