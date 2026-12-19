@@ -358,14 +358,19 @@ test('les six armes : Lance, Arme lourde, Dagues, Arc, Bâton, Épée et bouclie
   s = armRig('shield', 1, DK()); RF.armPlace(s.run, s.f, s.ws[0], 1140); s.f.foe.plan = ['guard', 'atk']; s.f.sel = [1140, 1141]; RF.play(s.run, s.f);
   assert.ok(s.f.rip, 'pas d’attaque ce tour-ci : la Riposte attend'); assert.equal(RF.intent(s.run, s.f).v, 0); assert.ok(RF.intent(s.run, s.f).rip > 0);
 });
-test('carte d’arme et Parchemin Reflet : la carte normale devient une arme de plus, dans les deux ordres', () => {
-  for (const order of [0, 1]) {
-    const {run, f, ws} = armRig('spear', 1, DK(), {p: 4}); run.cons = ['p_mort', 'p_force'];
-    if (order) { f.hand = f.hand.filter(i => i !== ws[0]).concat(ws); f.sort = 'm'; }
+test('carte d’arme et Parchemin Reflet : la carte de gauche devient celle de droite, comme pour les autres cartes', () => {
+  for (const right of [0, 1]) {
+    const {run, f, ws} = armRig('spear', 1, DK(), {p: 4}); run.cons = ['p_mort', 'p_force']; f.sort = 'm';
+    if (right) f.hand = f.hand.filter(i => i !== ws[0]).concat(ws);
     f.sel = [ws[0], 1140]; assert.equal(RF.consUse(run, 1), 'sel', 'un autre Parchemin ne touche pas une arme'); assert.equal(run.arms.length, 1);
-    assert.equal(RF.consUse(run, 0), 'ok'); assert.equal(run.arms.length, 2); assert.equal(run.arms[1].p, 4); assert.equal(run.deck.length, 11); assert.ok(!f.hand.includes(1140));
-    assert.equal(f.hand.filter(i => RF.armOf(run, i)).length, 2); assert.deepEqual(run.cons, ['p_force']); assert.deepEqual(f.sel, []);
+    assert.equal(RF.consUse(run, 0), 'ok'); assert.deepEqual(run.cons, ['p_force']); assert.deepEqual(f.sel, []);
+    if (right) { assert.equal(run.arms.length, 2, 'arme à droite : une arme de plus'); assert.equal(run.arms[1].p, 4); assert.equal(run.deck.length, 11); assert.ok(!f.hand.includes(1140)); assert.equal(f.hand.filter(i => RF.armOf(run, i)).length, 2); }
+    else { assert.equal(run.arms.length, 0, 'arme à gauche : elle devient la carte'); assert.equal(run.deck.length, 13); assert.equal(run.deck.filter(c => c.r === 14 && c.s === 'f').length, 2); assert.equal(f.hand.length, 8); assert.ok(f.hand.every(i => RF.cardOf(run, i))); }
   }
-  const run = RF.newRun({seed: 9, cls: 'r', arm: {w: 'bow', p: 1}}); run.pack = {k: 'pp', opts: ['p_force', 'p_mort'], hand: [run.arms[0].id, run.deck[0].id, run.deck[1].id], sel: [run.arms[0].id, run.deck[0].id]};
+  /* la main range les cartes d'arme à droite : par défaut c'est l'autre carte qui devient une arme */
+  const h = armRig('bow', 1, DK()); h.f.sort = 'r'; RF.sortHand(h.run, h.f); assert.equal(h.f.hand[h.f.hand.length - 1], h.ws[0]);
+  let run = RF.newRun({seed: 9, cls: 'r', arm: {w: 'bow', p: 1}}); run.pack = {k: 'pp', opts: ['p_force', 'p_mort'], hand: [run.deck[0].id, run.deck[1].id, run.arms[0].id], sel: [run.deck[0].id, run.arms[0].id]};
   assert.equal(RF.packPick(run, 0), 'sel'); assert.equal(RF.packPick(run, 1), 'ok'); assert.equal(run.arms.length, 2); assert.equal(run.deck.length, 51); assert.equal(run.pack, null);
+  run = RF.newRun({seed: 9, cls: 'r', arm: {w: 'bow', p: 1}}); run.pack = {k: 'pp', opts: ['p_mort'], hand: [run.arms[0].id, run.deck[0].id], sel: [run.arms[0].id, run.deck[0].id]};
+  assert.equal(RF.packPick(run, 0), 'ok'); assert.equal(run.arms.length, 0); assert.equal(run.deck.length, 53);
 });

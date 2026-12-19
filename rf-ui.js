@@ -735,7 +735,7 @@ const RFUI = (() => {
         `<button class="rf-btn rf-gld" data-rf="sell" ${busy ? 'disabled' : ''}>${t('Vendre', 'Sell')} · ${ico('coins', 15)} +${RF.sellPrice(run, id)}</button>`,
         (why ? `<p class="rf-warn">${ico(why.lock ? 'lock' : 'circle-help', 15)}<span>${why.txt}</span></p>` : '') + `<p class="rf-bnote">${t('Glisse-la pour la déplacer : elles jouent de gauche à droite. Vers le bas pour la vendre.', 'Drag it to move it: they trigger left to right. Drag down to sell.')}</p>`); }
     if (pop.t === 'cons') { const id = run.cons[pop.k]; if (!id) return ''; const C = RF.CONS[id], f = run.fight, inF = screen === 'fight' && f && !f.over, need = C.kind === 'parch' ? C.sel : [0, 0], n = inF ? f.sel.length + (armSel != null && !f.sel.includes(armSel) ? 1 : 0) : 0, ok = need[1] === 0 || (inF && n >= need[0] && n <= need[1]);
-      const hint = id === 'p_mort' && inF && f.hand.some(x => RF.armOf(run, x)) ? t(`Cartes choisies : ${n}. Pour copier ta carte d’arme : choisis d’abord l’autre carte, puis l’arme.`, `Cards selected: ${n}. To copy your weapon card: pick the other card first, then the weapon.`) : need[1] > 0 ? (inF ? t(`Cartes choisies dans ta main : ${n}.`, `Cards selected in your hand: ${n}.`) : t('À utiliser pendant un combat, sur des cartes choisies dans ta main.', 'Use it during a fight, on cards selected in your hand.')) : '';
+      const hint = id === 'p_mort' && inF && f.hand.some(x => RF.armOf(run, x)) ? t(`Cartes choisies : ${n}. Arme à droite : tu gagnes une arme. Arme à gauche : tu la perds. Choisis l’autre carte d’abord, puis l’arme.`, `Cards selected: ${n}. Weapon on the right: you gain a weapon. Weapon on the left: you lose it. Pick the other card first, then the weapon.`) : need[1] > 0 ? (inF ? t(`Cartes choisies dans ta main : ${n}.`, `Cards selected in your hand: ${n}.`) : t('À utiliser pendant un combat, sur des cartes choisies dans ta main.', 'Use it during a fight, on cards selected in your hand.')) : '';
       return bubble(`#rf-cons [data-k='${pop.k}']`, esc(nm(C.n)), rich(t(...C.d(run))) + (hint ? `<small>${hint}</small>` : ''), badge(C.kind === 'grim' ? t('Grimoire', 'Grimoire') : t('Parchemin', 'Scroll'), C.kind === 'grim' ? '#0e7490' : '#6d28d9'),
         `<div class="rf-btns"><button class="rf-btn rf-gld" data-rf="csell" ${busy ? 'disabled' : ''}>${t('Vendre', 'Sell')} +1</button><button class="rf-btn rf-pri" data-rf="cuse" ${ok && !busy ? '' : 'disabled'}>${t('Utiliser', 'Use')}</button></div>`); }
     if (pop.t === 'sitem') { const o = run.shop && run.shop.items[pop.k]; if (!o) return ''; const isR = o.t === 'rune', D = isR ? RF.RUNES[o.id] : RF.CONS[o.id], full = isR ? run.runes.length >= RF.slots(run) : run.cons.length >= RF.consSlots(run), poor = run.gold < o.p;
@@ -921,7 +921,7 @@ const RFUI = (() => {
     if (screen !== 'pack' || !P || !P.hand || !hz) { FX.each('p:', (s, id) => FX.drop('p:' + id, {y: s.y + 220, a: 0, ms: 220})); pgeo = null; return; }
     const list = P.hand.filter(id => card(id)), fo = P.focus != null ? P.opts[P.focus] : null, order = list.filter(id => P.sel.includes(id));
     pgeo = fanSync({anchor: hz, list, sel: P.sel, prefix: 'p:', zone: 'p', mark: (e, c, id) => {
-      const old = e.querySelector('.rf-tagl'), wI = order.findIndex(x => RF.armOf(run, x)), k0 = fo === 'p_mort' && order.length === 2 ? order.indexOf(id) : -1, k = k0 >= 0 && wI >= 0 ? (k0 === wI ? 1 : 0) : k0, txt = k === 0 ? t('change', 'changes') : k === 1 ? t('modèle', 'model') : '';
+      const old = e.querySelector('.rf-tagl'), k = fo === 'p_mort' && order.length === 2 ? order.indexOf(id) : -1, txt = k === 0 ? t('change', 'changes') : k === 1 ? t('modèle', 'model') : '';
       if (old && old.textContent !== txt) old.remove(); if (txt && (!old || old.textContent !== txt)) { const sp = document.createElement('span'); sp.className = 'rf-tagl'; sp.textContent = txt; e.appendChild(sp); } }});
     FX.each('p:', (s, id) => { if (!list.includes(+id)) FX.drop('p:' + id, {s: .2, a: 0, ms: 240}); });
   }
@@ -1169,10 +1169,10 @@ const RFUI = (() => {
     if (tp) { FX.drop('c:' + wid, {x: tp.x, y: tp.y - tp.h * .2, s: .35, r: 0, a: 0, ms: 230}); FX.burst(tp.x, tp.y, 16, ['#fbbf24', '#fff', '#f97316'], {spread: 110}); FX.label(tp.x, tp.y - tp.h / 2 - 30, `${nm(RF.ARMS[a.w].n)}${CL()}${t('en place', 'set')}`, 'rf-l-ag'); }
     sfx('clang'); FX.juice('c:' + cid, .25, 7); buzz(12); store(); syncHand(); fightSync();
   }
-  /* Le Reflet sur une carte d'arme : la carte normale devient une arme de plus */
-  async function armCopyFx(pre, wid, cid) {
-    const a = spPos(pre + wid), b = spPos(pre + cid), s = FX.get(pre + cid), W = RF.armOf(run, wid); if (a && b) await FX.shoot(a.x, a.y, b.x, b.y, ['#fbbf24', '#fff', '#fde68a'], 230);
-    if (s && W) { sfx('flip'); FX.flip(pre + cid, () => { paint(s.el, W); armMark(s.el, []); }, 330); FX.burst(s.x, s.y, 22, ['#fbbf24', '#fff'], {spread: 130}); FX.label(s.x, s.y - s.h / 2 - 12, t('Arme copiée', 'Weapon copied'), 'rf-l-ag'); }
+  /* Le Reflet avec une carte d'arme : la carte de gauche (to) prend le dessin de celle de droite (from), comme pour les autres cartes */
+  async function armCopyFx(pre, from, to) {
+    const a = spPos(pre + from), b = spPos(pre + to), s = FX.get(pre + to), M = card(from); if (a && b) await FX.shoot(a.x, a.y, b.x, b.y, ['#fbbf24', '#fff', '#fde68a'], 230);
+    if (s && M) { sfx('flip'); FX.flip(pre + to, () => { paint(s.el, M); armMark(s.el, []); }, 330); FX.burst(s.x, s.y, 22, ['#fbbf24', '#fff'], {spread: 130}); FX.label(s.x, s.y - s.h / 2 - 12, M.w ? t('Arme copiée', 'Weapon copied') : t('L’arme devient cette carte', 'The weapon becomes this card'), 'rf-l-ag'); }
     await W8(620);
   }
   function useCons(k) {
@@ -1182,7 +1182,7 @@ const RFUI = (() => {
     if (wS != null) {
       if (r !== 'ok') { f.sel = f.sel.filter(x => x !== wS); note(id === 'p_mort' ? t('Choisis ta carte d’arme et une seule autre carte.', 'Pick your weapon card and just one other card.') : t('Seul le Parchemin Reflet agit sur une carte d’arme.', 'Only the Reflection Scroll works on a weapon card.'), 'rf-l-x'); return; }
       armSel = null; pop = null; drawPop(); metaRun(run, false); store(); busy = true; fightSync();
-      guard(async me => { const cid = ids.find(x => x !== wS); await armCopyFx('c:', wS, cid); if (el !== me) return; FX.kill('c:' + cid); busy = false; upd(); }); return;
+      guard(async me => { await armCopyFx('c:', ids[1], ids[0]); if (el !== me) return; FX.kill('c:' + ids[0]); busy = false; upd(); }); return;
     }
     if (r !== 'ok') { note(r === 'full' ? t('Plus de place.', 'No room left.') : t('Choisis le bon nombre de cartes dans ta main.', 'Select the right number of cards in your hand.'), 'rf-l-x'); return; }
     pop = null; drawPop(); metaRun(run, false); store();
@@ -1199,7 +1199,7 @@ const RFUI = (() => {
     if (r !== 'ok') { note(t('Choisis d’abord le bon nombre de cartes.', 'Pick the right number of cards first.'), 'rf-l-x'); return; }
     metaRun(run, false); store(); busy = true;
     guard(async me => {
-      if (kind === 'pp') { if (wP != null) await armCopyFx('p:', wP, ids.find(x => x !== wP)); else if (ids.length) await morphFx(o, ids, 'p:'); else { sfx('buy'); note(nm(RF.CONS[o].n), 'rf-l-big', 1200, pic('cons', o)); } await W8(380); }
+      if (kind === 'pp') { if (wP != null) await armCopyFx('p:', ids[1], ids[0]); else if (ids.length) await morphFx(o, ids, 'p:'); else { sfx('buy'); note(nm(RF.CONS[o].n), 'rf-l-big', 1200, pic('cons', o)); } await W8(380); }
       else if (kind === 'pg') { lvlFx(RF.CONS[o].hand); await W8(950); }
       else if (kind === 'pc') { if (from) { FX.burst(from.cx, from.cy, 24, ['#fde047', '#f59e0b', '#fff'], {spread: 170}); FX.label(from.cx, from.y - 6, t('Ajoutée au paquet', 'Added to your deck'), 'rf-l-ag'); } sfx('buy'); await W8(520); }
       else { if (from) spawn = {[o]: from}; sfx('buy'); }

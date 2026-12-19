@@ -355,12 +355,14 @@ const RF = (() => {
     while (k-- > 0 && f.pile.length && f.hand.length < f.size + ARMCAP) { const id = f.pile.shift(); f.hand.push(id); drew.push(id); }
     sortHand(run, f); return {ok: true, w: a.w, on: cid, drew};
   }
-  /* Le Parchemin Reflet avec une carte d'arme et une carte normale : l'arme est toujours le modèle, la carte normale devient une arme de plus
-     (dans n'importe quel ordre : personne ne veut perdre son arme par erreur). Rend {gone: carte retirée du paquet, id: nouvelle carte d'arme}. */
+  /* Le Parchemin Reflet avec une carte d'arme : la même règle que pour les autres cartes (choix du propriétaire, 12.235.0),
+     la carte de gauche (a) devient une copie de celle de droite (b). Arme à droite : une arme de plus. Arme à gauche : elle devient une carte normale.
+     Rend {gone: carte ou arme remplacée, id: la nouvelle, arm: vrai si c'est une arme}. */
   function armCopy(run, a, b) {
-    const A = armOf(run, a), B = armOf(run, b); if (!!A === !!B) return null;
-    const W = A || B, gone = A ? b : a; if (!cardOf(run, gone)) return null;
-    run.deck = run.deck.filter(c => c.id !== gone); return {gone, id: armNew(run, W.w, W.p).id};
+    const A = armOf(run, a), B = armOf(run, b); if (!A && !B) return null;
+    if (B) { if (A) run.arms = run.arms.filter(x => x.id !== a); else { if (!cardOf(run, a)) return null; run.deck = run.deck.filter(c => c.id !== a); } return {gone: a, id: armNew(run, B.w, B.p).id, arm: true}; }
+    const src = cardOf(run, b); if (!src) return null;
+    run.arms = run.arms.filter(x => x.id !== a); const c = {...src, id: ++run.uid}; run.deck.push(c); return {gone: a, id: c.id, arm: false};
   }
   function destroy(run, cs) { const ids = cs.map(c => c.id); run.deck = run.deck.filter(c => !ids.includes(c.id)); const f = run.fight; if (f) { f.hand = f.hand.filter(i => !ids.includes(i)); f.pile = f.pile.filter(i => !ids.includes(i)); f.sel = f.sel.filter(i => !ids.includes(i)); } if (run.runes.includes('phenix')) add(run, 'phenix', cs.length); }
   const gain = (run, id) => { if (run.runes.includes(id)) return; run.runes.push(id); run.seen = run.seen || []; if (!run.seen.includes(id)) run.seen.push(id); };
@@ -504,7 +506,7 @@ const RF = (() => {
     if (by) { f.sort = by; run.sort = by; if (by === 'm') return; }
     if (f.sort === 'm') return;
     const so = SK.indexOf.bind(SK), M = ixOf(run);
-    f.hand.sort((a, b) => { const A = M.get(a), B = M.get(b); if (!A || !B) return (A ? 1 : 0) - (B ? 1 : 0); const ra = stone(A) ? 0 : A.r, rb = stone(B) ? 0 : B.r; return f.sort === 's' ? (so(A.s) - so(B.s) || rb - ra) : (rb - ra || so(A.s) - so(B.s)); });
+    f.hand.sort((a, b) => { const A = M.get(a), B = M.get(b); if (!A || !B) return (A ? 0 : 1) - (B ? 0 : 1); const ra = stone(A) ? 0 : A.r, rb = stone(B) ? 0 : B.r; return f.sort === 's' ? (so(A.s) - so(B.s) || rb - ra) : (rb - ra || so(A.s) - so(B.s)); });
   }
   /* Déplacer une carte dans la main (glisser) : l'ordre devient manuel */
   function moveCard(run, f, id, to) { const i = f.hand.indexOf(id); if (i < 0) return; f.hand.splice(i, 1); f.hand.splice(Math.max(0, Math.min(f.hand.length, to)), 0, id); f.sort = 'm'; run.sort = 'm'; }
@@ -838,7 +840,7 @@ const RF = (() => {
     if (k === 'pp') shuffle(run, Object.keys(PARCH)).slice(0, P.of).forEach(id => opts.push(id));
     if (k === 'pc') for (let j = 0; j < P.of; j++) opts.push(special(run));
     let hand = null;
-    if (k === 'pp') { const M = ixOf(run), so = SK.indexOf.bind(SK); hand = shuffle(run, run.deck.map(c => c.id).concat((run.arms || []).map(a => a.id))).slice(0, 8).sort((a, b) => { const A = M.get(a), B = M.get(b); if (!A || !B) return (A ? 1 : 0) - (B ? 1 : 0); return (stone(B) ? 0 : B.r) - (stone(A) ? 0 : A.r) || so(A.s) - so(B.s); }); }
+    if (k === 'pp') { const M = ixOf(run), so = SK.indexOf.bind(SK); hand = shuffle(run, run.deck.map(c => c.id).concat((run.arms || []).map(a => a.id))).slice(0, 8).sort((a, b) => { const A = M.get(a), B = M.get(b); if (!A || !B) return (A ? 0 : 1) - (B ? 0 : 1); return (stone(B) ? 0 : B.r) - (stone(A) ? 0 : A.r) || so(A.s) - so(B.s); }); }
     run.pack = {k, opts, hand, sel: []};
   }
   /* Ranger une carte du Paquet de Parchemins (glisser) : l'ordre compte pour le Reflet (gauche = celle qui change) */
