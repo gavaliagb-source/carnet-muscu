@@ -87,6 +87,11 @@ const RFUI = (() => {
   const depth = () => `${t('Prof.', 'Depth')} ${run.ante}${run.ante <= RF.TUNE.antes ? '/' + RF.TUNE.antes : ''}`;
   const where = () => `${depth()} · ${KIND(run.kind)}`;
   const q = s => el && el.querySelector(s);
+  /* Journal de test (12.229.0) : les 60 derniers événements des fenêtres (ouverte, fermée et par quoi, toucher ignoré, écran qui change de taille), gardés sur l'appareil seulement
+     (localStorage « runelift-rf-log »), lisibles dans Réglages > Journal de test. Sert à comprendre, sur le téléphone du propriétaire, une fenêtre qui se refermerait toute seule. */
+  const LOGK = 'runelift-rf-log'; let LOG = null;
+  const logAll = () => { if (!LOG) { try { LOG = JSON.parse(localStorage.getItem(LOGK) || '[]'); } catch (e) { LOG = []; } if (!Array.isArray(LOG)) LOG = []; } return LOG; };
+  function dbg(m) { try { const L = logAll(), d = new Date(), z = (n, k = 2) => String(n).padStart(k, '0'); L.push(`${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}.${z(d.getMilliseconds(), 3)} ${m}`); if (L.length > 60) L.splice(0, L.length - 60); localStorage.setItem(LOGK, JSON.stringify(L)); } catch (e) {} }
   const card = id => RF.cardOf(run, id);
   const vv = (k, real) => view && view[k] != null ? view[k] : real;
   const setSpeed = () => { FX.speed = (meta().spd || 1) * turbo; };
@@ -95,7 +100,8 @@ const RFUI = (() => {
   const setCrt = () => { if (el) el.classList.toggle('rf-crt', crtOn()); };
   const prefs = () => { const sp = meta().spd || 1, on = crtOn();
     return `<h4>${t('Vitesse du calcul', 'Scoring speed')}</h4><div class="rf-seg">${[1, 2, 4].map(v => `<button class="${sp === v ? 'rf-on' : ''}" data-rf="spd" data-v="${v}">×${v}</button>`).join('')}</div>
-        <h4>${t('Affichage', 'Display')}</h4><button class="rf-sw${on ? ' rf-on' : ''}" data-rf="crt" role="switch" aria-checked="${on}"><span><b>${t('Effet d’écran rétro', 'Retro screen effect')}</b><small>${t('De fines lignes par-dessus tout le jeu, comme sur un vieil écran.', 'Thin lines over the whole game, like an old display.')}</small></span><i></i></button>`; };
+        <h4>${t('Affichage', 'Display')}</h4><button class="rf-sw${on ? ' rf-on' : ''}" data-rf="crt" role="switch" aria-checked="${on}"><span><b>${t('Effet d’écran rétro', 'Retro screen effect')}</b><small>${t('De fines lignes par-dessus tout le jeu, comme sur un vieil écran.', 'Thin lines over the whole game, like an old display.')}</small></span><i></i></button>
+        <button class="rf-lnk" data-rf="dbg">${ico('list', 13)} ${t('Journal de test', 'Test log')}</button>`; };
 
   function css() {
     if (document.getElementById('rf-css')) return;
@@ -104,12 +110,13 @@ const RFUI = (() => {
 @font-face{font-family:RfPix;src:url(assets/rf/pixelify-sans-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+41-5A,U+61-7A,U+C0-FF,U+152-153}
 @font-face{font-family:RfPix;src:url(assets/rf/pixelify-sans-latin-700-normal.woff2) format('woff2');font-weight:700 900;font-display:swap;unicode-range:U+41-5A,U+61-7A,U+C0-FF,U+152-153}
 .rf,.rf *{box-sizing:border-box}
-.rf{--bf:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;position:fixed;inset:0;z-index:9500;font-family:var(--bf);background:#0b0a0f;color:#f4f1ea;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums;touch-action:manipulation;overscroll-behavior:none}
+.rf{--bf:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);position:fixed;inset:0;z-index:9500;font-family:var(--bf);background:#0b0a0f;color:#f4f1ea;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums;touch-action:manipulation;overscroll-behavior:none}
 :where(.rf) button{font-family:inherit;cursor:pointer;-webkit-touch-callout:none}
+.rf-safe{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
 .rf-bg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;background:radial-gradient(circle at 50% 44%,#2a1c33,#0b0a0f 72%)}
 .rf-world{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column}
 .rf-world.rf-shake{animation:rfShake var(--sd,.4s)}@keyframes rfShake{0%,100%{transform:none}20%{transform:translate(calc(var(--sa,7px) * -1),3px)}40%{transform:translate(var(--sa,7px),-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
-.rf-wrap{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 10px);max-width:640px;width:100%;margin:0 auto;min-height:0}
+.rf-wrap{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;gap:6px;padding:calc(var(--sat) + 8px) 10px calc(var(--sab) + 10px);max-width:640px;width:100%;margin:0 auto;min-height:0}
 .rf-stage{position:absolute;inset:0;z-index:2;pointer-events:none}
 .rf-stage>.rf-sp{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;will-change:transform}
 .rf-fxc{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
@@ -118,7 +125,7 @@ const RFUI = (() => {
 .rf:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.5))}
 .rf.rf-crt:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:9900;will-change:transform;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
 .rf-enter>*,.rf-enter>.rf-colA>*,.rf-enter>.rf-colB>*{animation:rfIn .26s ease-out both}@keyframes rfIn{from{opacity:0}}
-.rf-colA,.rf-colB{display:contents}.rf-t2{display:none}.rf-cols{display:contents}
+.rf-la{display:none!important}.rf-colA,.rf-colB{display:contents}.rf-t2{display:none}.rf-cols{display:contents}
 .rf-scroll{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .rf-top{display:flex;align-items:center;gap:6px}.rf-tt{flex:1;font-size:15px;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rf-tt small{display:block;font-weight:600;color:#c9c2b4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rf-ib{width:38px;height:38px;border-radius:11px;border:2px solid #000;background:#2a2533;color:#f4f1ea;display:grid;place-items:center;flex:none;padding:0;box-shadow:0 3px 0 #000}
@@ -130,7 +137,7 @@ const RFUI = (() => {
 .rf-slot,.rf-con.rf-void{border-radius:22%;background:rgba(0,0,0,.44);box-shadow:inset 0 2px 5px rgba(0,0,0,.75),inset 0 0 0 1px rgba(255,255,255,.055)}
 .rf-slot{flex:none;width:var(--rs,46px);height:var(--rs,46px)}.rf-slot+.rf-slot{margin-left:var(--rg)}
 .rf-cons{display:flex;gap:4px;padding-left:6px;border-left:2px solid rgba(255,255,255,.07)}
-.rf-con{width:30px;border-radius:8px;border:2px solid #000;background:linear-gradient(170deg,#4c3493,#1d1438);color:#e3d9ff;display:grid;place-items:center;padding:0;box-shadow:inset 0 0 0 2px #8b6ff0,0 2px 0 rgba(0,0,0,.85)}.rf-con svg{width:17px;height:17px}.rf-con.rf-pi{box-shadow:0 2px 0 rgba(0,0,0,.85)}
+.rf-con{width:30px;border-radius:8px;border:2px solid #000;background:linear-gradient(170deg,#4c3493,#1d1438);color:#e3d9ff;display:grid;place-items:center;padding:0;box-shadow:inset 0 0 0 2px #8b6ff0,0 2px 0 rgba(0,0,0,.85)}.rf-con svg{width:17px;height:17px}.rf-con[data-rf]{touch-action:none}.rf-con.rf-lifted{opacity:.28}.rf-con.rf-pi{box-shadow:0 2px 0 rgba(0,0,0,.85)}
 .rf-con.rf-g{background:linear-gradient(170deg,#0f5a70,#0d1c26);color:#cdf6ff;box-shadow:inset 0 0 0 2px #22b8d6,0 2px 0 rgba(0,0,0,.85)}.rf-con.rf-void{border:0;border-radius:8px}
 .rf-rune{width:var(--rs,52px);height:var(--rs,52px);padding:0;border:0;background:none;display:block;flex:none;color:inherit;position:relative}
 .rf-rt{display:block;width:100%;height:100%;border-radius:22%;border:2px solid #000;background:#16131b;overflow:hidden;position:relative;box-shadow:0 3px 0 rgba(0,0,0,.85)}
@@ -248,10 +255,12 @@ const RFUI = (() => {
 .rf-it:active:not(:disabled){transform:translateY(3px)}.rf-it.rf-lifted{opacity:.28;transform:none}
 .rf-stage>.rf-ghostit,.rf-stage>.rf-dz{pointer-events:none}.rf-ghostit{display:grid;place-items:center;filter:drop-shadow(0 12px 9px rgba(0,0,0,.65))}
 .rf-dz{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:14px;border:2px solid #000;background:rgba(21,128,61,.95);color:#fff;font:700 17px RfPix,var(--bf);box-shadow:0 3px 0 #000,inset 0 0 0 2px rgba(255,255,255,.28);text-shadow:0 2px 0 rgba(0,0,0,.45);padding:0 8px;text-align:center;line-height:1.1}
-.rf-dz.rf-over{background:#16a34a;box-shadow:0 3px 0 #000,inset 0 0 0 3px #fff,0 0 20px #4ade80}.rf-dz.rf-no{background:rgba(127,29,29,.95)}.rf-dz.rf-no.rf-over{background:#b91c1c;box-shadow:0 3px 0 #000,inset 0 0 0 3px #fff,0 0 20px #ef4444}
-.rf-tip{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;color:#b9b3a6;font-size:12px;font-weight:700;text-align:center}.rf-it.rf-on{box-shadow:0 0 0 3px #fde68a,0 4px 0 #000;transform:translateY(-4px)}
+.rf-dz.rf-over{background:#16a34a;box-shadow:0 3px 0 #000,inset 0 0 0 3px #fff,0 0 20px #4ade80}.rf-dz.rf-no{background:rgba(127,29,29,.95)}
+.rf-dz.rf-sell{background:rgba(84,52,8,.94);color:#fde68a;box-shadow:0 3px 0 #000,inset 0 0 0 2px rgba(253,224,71,.3)}.rf-dz.rf-sell b{display:inline-flex;align-items:center;gap:4px;color:#fde047}.rf-dz.rf-sell svg{flex:none}
+.rf-dz.rf-sell.rf-over{background:#b45309;color:#fff;box-shadow:0 3px 0 #000,inset 0 0 0 3px #fde047,0 0 20px #f59e0b}.rf-dz.rf-no.rf-over{background:#b91c1c;box-shadow:0 3px 0 #000,inset 0 0 0 3px #fff,0 0 20px #ef4444}
+.rf-tip,.rf-card2 p.rf-tip{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:13px;color:#b9b3a6;font-size:12px;font-weight:700;text-align:center}.rf-it.rf-on{box-shadow:0 0 0 3px #fde68a,0 4px 0 #000;transform:translateY(-4px)}
 .rf-it b{font-size:13.5px;line-height:1.2}.rf-it em{font-style:normal;font-size:11px;font-weight:800;color:var(--rc)}.rf-it small{color:#cfc8ba;font-size:12px;line-height:1.3}
-.rf-price{display:flex;align-items:center;gap:4px;color:#fde047;font:700 16px RfPix,var(--bf)}.rf-it.rf-sold{opacity:.3}.rf-free{color:#4ade80}
+.rf-price{display:flex;align-items:center;gap:4px;color:#fde047;font:700 16px RfPix,var(--bf)}.rf-shop .rf-it>.rf-price{margin-top:auto}.rf-it.rf-sold{opacity:.3}.rf-free{color:#4ade80}
 .rf-pk{border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(160deg,var(--pa),var(--pb));box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 3px 0 #000;width:56px;height:56px;flex:none;border:2px solid #000}
 .rf-pi{position:relative;overflow:hidden;background:#16131b}.rf-pi>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .rf-tgi{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;display:block;box-shadow:0 2px 0 rgba(0,0,0,.8);pointer-events:none}.rf-tg1{width:18px;height:18px;box-shadow:none}.rf-tg2{width:24px;height:24px}.rf-tg3{width:40px;height:40px}
@@ -264,14 +273,18 @@ const RFUI = (() => {
 .rf-tally{display:flex;flex-direction:column;gap:6px;font-weight:700}.rf-tr{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #3a3442;padding-bottom:5px;opacity:0;transform:translateX(-14px);transition:opacity .2s,transform .2s}.rf-tr.rf-in{opacity:1;transform:none}
 .rf-tr b{color:#fde047;font:700 18px RfPix,var(--bf)}.rf-tr.rf-hl b{color:#4ade80}
 .rf-pop{position:fixed;inset:0;z-index:9700;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}
-.rf-sheet{width:100%;max-width:640px;background:#16131b;border:2px solid #000;border-bottom:0;border-radius:20px 20px 0 0;display:flex;flex-direction:column;max-height:88%;animation:rfSheet .2s ease-out;box-shadow:inset 0 0 0 1px rgba(214,170,98,.16)}@keyframes rfSheet{from{transform:translateY(40px);opacity:0}}
+.rf-sheet{width:100%;max-width:640px;background:#16131b;border:2px solid #000;border-bottom:0;border-radius:20px 20px 0 0;display:flex;flex-direction:column;max-height:min(88%,calc(100% - var(--sat) - 10px));animation:rfSheet .2s ease-out;box-shadow:inset 0 0 0 1px rgba(214,170,98,.16);will-change:transform}@keyframes rfSheet{from{transform:translateY(40px)}}
+.rf-still .rf-sheet{animation:none}
+.rf-sheet .rf-card{perspective:none}.rf-sheet .rf-cf{transform:none;transition:none;box-shadow:0 .4em 0 rgba(0,0,0,.5)}
+.rf-lnk{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 2px;background:none;border:0;color:#a39d90;font:700 12.5px var(--bf);text-decoration:underline}
+.rf-log{margin:0;padding:9px;border-radius:9px;background:#0d0b12;border:1px solid #2a2430;color:#cfc8ba;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text;min-height:60px}
 .rf-shb{overflow-y:auto;padding:16px 16px 6px;display:flex;flex-direction:column;gap:10px;min-height:0;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.rf-shf{padding:8px 16px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:8px;flex:none}
+.rf-shf{padding:8px 16px calc(var(--sab) + 14px);display:flex;flex-direction:column;gap:8px;flex:none}
 .rf-sheet h2{margin:0;font:700 21px RfPix,var(--bf)}.rf-sheet h4{margin:4px 0 0;font:700 15px RfPix,var(--bf);color:#fde68a}.rf-sheet p{margin:0;color:#d6cfc1;line-height:1.45;font-size:14px}.rf-sheet p.rf-dimt{color:#a39d90;font-size:12.5px}
 .rf-row{display:flex;align-items:center;gap:11px}.rf-row>div{flex:1;min-width:0}
 .rf-tbl{width:100%;border-collapse:collapse;font-size:13.5px}.rf-tbl td{padding:6px 4px;border-bottom:1px solid #2a2430}.rf-tbl td:nth-child(2){text-align:center;color:#b9b3a6}.rf-tbl .rf-c{color:#7cb7ff;font-weight:900;text-align:right;font-family:RfPix,var(--bf)}.rf-tbl .rf-m{color:#ff8080;font-weight:900;font-family:RfPix,var(--bf)}
 .rf-deck{display:flex;flex-direction:column;gap:9px}.rf-drow{display:flex;align-items:center;gap:8px}.rf-drow>i{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;gap:1px;font:700 12px RfPix,var(--bf);font-style:normal}
-.rf-dfan{flex:1;display:flex;min-width:0;padding-right:calc(var(--cw) - var(--st))}.rf-dfan .rf-card{margin-right:calc(var(--st) - var(--cw))}.rf-dfan .rf-card.rf-gone .rf-cf{filter:grayscale(1) brightness(.42)}
+.rf-dfan{flex:1;display:flex;min-width:0;padding-right:calc(var(--cw) - var(--st))}.rf-dfan .rf-card{margin-right:calc(var(--st) - var(--cw))}.rf-dfan .rf-card.rf-gone .rf-cf::after{content:"";position:absolute;inset:0;z-index:5;background:rgba(18,16,23,.72)}
 .rf-alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}.rf-alb .rf-rune{--rs:100%;width:100%;height:auto;aspect-ratio:1}.rf-alb .rf-rune.rf-on .rf-rt{box-shadow:0 0 0 3px #fde68a}
 .rf-adet{position:sticky;top:-16px;z-index:2;background:#16131b;padding:10px 0 8px;border-bottom:2px solid #000;margin-top:-6px;min-height:84px;display:flex;align-items:center}
 .rf-seg{display:flex;gap:5px}.rf-seg button{flex:1;min-height:38px;border:2px solid #000;border-radius:10px;background:#2a2533;color:#fff;font:700 14px RfPix,var(--bf);box-shadow:0 3px 0 #000}.rf-seg button.rf-on{background:linear-gradient(180deg,#eab308,#a16207)}.rf-seg button:disabled{opacity:.35}.rf-seg3{flex-wrap:wrap}.rf-seg3 button{flex:1 1 30%}
@@ -301,17 +314,22 @@ const RFUI = (() => {
 @media (max-height:600px){.rf-ch,.rf-mu,.rf-dm{font-size:19px;padding:3px}.rf-hn{font-size:14px;min-height:16px}.rf-mid{min-height:44px}.rf-btn{min-height:44px;font-size:15px}.rf-int{min-height:50px;width:54px}.rf-int b{font-size:17px;height:17px}.rf-int b.rf-b2{font-size:12.5px}.rf-int b.rf-b3{font-size:10.5px}.rf-wrap{gap:4px}}
 /* ---------- Téléphone tenu de côté (12.225.0) : écran large et bas. Chaque écran passe en deux colonnes (split) : à gauche la barre du haut, le résumé et les boutons ; à droite les Runes et le reste. ---------- */
 @media (orientation:landscape) and (max-height:560px){
-.rf-wrap{max-width:none;flex-direction:row;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 10px)}
+.rf-wrap{max-width:none;flex-direction:row;gap:8px;padding:calc(var(--sat) + 6px) calc(var(--sar) + 10px) calc(var(--sab) + 6px) calc(var(--sal) + 10px)}
 .rf-colA,.rf-colB{display:flex;flex-direction:column;gap:5px;min-width:0;min-height:0}
 .rf-colA{flex:none;width:clamp(236px,31%,310px)}.rf-colB{flex:1}
 .rf-colA>*,.rf-colB>*{order:0!important}
 .rf-colA>.rf-btns{margin-top:auto}
+.rf-card2.rf-la{display:block!important}.rf-stats.rf-la{display:grid!important}.rf-s-hall .rf-scroll .rf-stats,.rf-s-hall .rf-hfull,.rf-s-shop .rf-nextc{display:none}
+.rf-stats.rf-la{gap:5px}.rf-stats.rf-la div{padding:5px 2px}.rf-stats.rf-la b{font-size:18px}.rf-stats.rf-la small{font-size:10px;line-height:1.15;display:block}
+.rf-hmini{padding:7px 9px}.rf-hmini .rf-heroimg{width:44px;height:66px}.rf-hmini p{font-size:12px;line-height:1.3}.rf-hmini p+p{margin-top:3px;color:#c9c2b4}
+.rf-colA>.rf-card2.rf-la{flex:0 1 auto;min-height:0;overflow-y:auto;padding:8px 10px}.rf-colA>.rf-card2.rf-la h3{font-size:13px;margin-bottom:5px}
 .rf-s-select .rf-top,.rf-s-win .rf-top,.rf-s-fail .rf-top,.rf-s-shop .rf-top,.rf-s-pack .rf-top,.rf-s-end .rf-top{flex-wrap:wrap;row-gap:5px}
 .rf-s-select .rf-top .rf-tt,.rf-s-win .rf-top .rf-tt,.rf-s-fail .rf-top .rf-tt,.rf-s-shop .rf-top .rf-tt,.rf-s-pack .rf-top .rf-tt,.rf-s-end .rf-top .rf-tt{flex:1 1 calc(100% - 96px);order:1}
 .rf-top .rf-ib[data-rf="info"],.rf-top .rf-ib[data-rf="help"]{order:2}.rf-top .rf-hpill,.rf-top .rf-gold{order:3}
 .rf-colA .rf-title{margin:2px 0}.rf-colA .rf-title b{font-size:22px}.rf-colA .rf-title small{font-size:12.5px}
 .rf-colA .rf-info{justify-content:flex-start}.rf-colA .rf-biome{justify-content:flex-start}
 .rf-s-win .rf-colB,.rf-s-fail .rf-colB,.rf-s-end .rf-colB{overflow-y:auto}
+.rf-s-hall .rf-top{flex-wrap:wrap;row-gap:4px}.rf-s-hall .rf-top .rf-tt{order:3;flex:1 1 100%}.rf-s-hall .rf-top .rf-ib[data-rf="opts"]{margin-left:auto}.rf-s-hall .rf-top .rf-ib[data-rf="help"]{order:0}
 .rf-s-hall .rf-title{display:none}.rf-s-hall .rf-colA .rf-btns,.rf-s-shop .rf-colA .rf-btns,.rf-s-end .rf-colA .rf-btns{flex-direction:column}
 .rf-s-hall .rf-colA .rf-btn,.rf-s-shop .rf-colA .rf-btn,.rf-s-end .rf-colA .rf-btn{flex:none;min-height:50px}.rf-s-pack .rf-colA .rf-btn{min-height:50px}
 .rf-s-pack .rf-colA .rf-pdet{flex:1;min-height:0;overflow-y:auto;justify-content:flex-start;touch-action:pan-y}.rf-s-pack .rf-colA>.rf-btns{margin-top:0}.rf-s-win .rf-colA .rf-btn,.rf-s-fail .rf-colA .rf-btn{min-height:54px}
@@ -324,27 +342,28 @@ const RFUI = (() => {
 .rf-s-fight .rf-sortb>span{display:none}.rf-s-fight .rf-sortb div{flex-direction:column;gap:4px}
 .rf-s-fight .rf-mid{min-height:0}
 .rf-s-fight .rf-fart{width:54px;height:54px}.rf-s-fight .rf-foe{padding:5px 8px;gap:7px}.rf-s-fight .rf-fn{font-size:13.5px}.rf-s-fight .rf-fhp{font-size:16px}
+.rf-s-fight .rf-foe{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 7px;align-items:center}.rf-s-fight .rf-fi{display:contents}
+.rf-s-fight .rf-fart{grid-area:1/1/3/2}.rf-s-fight .rf-fn{grid-area:1/2/2/3;align-self:end}.rf-s-fight .rf-fhp{grid-area:2/2/3/3;align-self:start}.rf-s-fight .rf-int{grid-area:1/3/3/4}.rf-s-fight .rf-fst{grid-area:3/1/4/4}
 .rf-s-fight .rf-int{width:54px;min-height:50px}.rf-s-fight .rf-int b{font-size:17px;height:17px}.rf-s-fight .rf-int b.rf-b2{font-size:12.5px}.rf-s-fight .rf-int b.rf-b3{font-size:10.5px}
 .rf-s-fight .rf-score{padding:4px 7px 5px}.rf-s-fight .rf-ch,.rf-s-fight .rf-mu,.rf-s-fight .rf-dm{font-size:20px;padding:3px}.rf-s-fight .rf-hn{font-size:14.5px;min-height:17px}.rf-s-fight .rf-tot{min-height:18px}
 .rf-s-fight .rf-btn{min-height:60px;font-size:16px;padding:0 4px}.rf-s-fight .rf-btns{gap:6px}.rf-s-fight .rf-sortb button{padding:0 6px;font-size:11.5px;min-height:28px}
 .rf-s-fight .rf-av{width:34px;height:34px}.rf-s-fight .rf-hbw .rf-bar{height:22px}.rf-s-fight .rf-par{min-height:36px;padding:0 7px}
-.rf-sheet{max-height:94%;max-width:720px}
+.rf-sheet{max-height:min(94%,calc(100% - var(--sat) - 6px));max-width:720px}
 }
 /* paysage étroit : la colonne de gauche est à son minimum */
 @media (orientation:landscape) and (max-height:560px) and (max-width:720px){
 .rf-s-shop .rf-cols{column-count:1}.rf-s-fight .rf-fst .rf-wk .rf-en{display:none}
 }
-/* paysage très bas (petits téléphones) : tout le combat doit tenir à gauche */
-@media (orientation:landscape) and (max-height:350px){
-.rf-wrap{padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}.rf-colA,.rf-colB{gap:4px}
-.rf-colA .rf-ib{width:34px;height:34px}
-.rf-s-select .rf-tagc .rf-tgi{width:26px;height:26px}.rf-s-select .rf-tagc .rf-tg2{width:20px;height:20px}
-.rf-s-fight .rf-fart{width:44px;height:44px}.rf-s-fight .rf-foe{padding:4px 7px}.rf-s-fight .rf-fi{gap:2px}.rf-s-fight .rf-fn{font-size:12.5px}
-.rf-s-fight .rf-int{min-height:44px;gap:0;padding:2px}.rf-s-fight .rf-int svg{width:15px;height:15px}
-.rf-s-fight .rf-score{padding:3px 6px 4px;gap:3px 4px}.rf-s-fight .rf-ch,.rf-s-fight .rf-mu,.rf-s-fight .rf-dm{font-size:17px;padding:2px}.rf-s-fight .rf-hn{font-size:13px;min-height:15px}.rf-s-fight .rf-tot{min-height:16px}
-.rf-s-fight .rf-btn{min-height:46px;font-size:14.5px}.rf-s-fight .rf-sortb button{min-height:21px;font-size:10.5px}.rf-s-fight .rf-sortb div{gap:3px}
-.rf-s-fight .rf-av{width:30px;height:30px}.rf-s-fight .rf-hbw .rf-bar{height:20px}.rf-s-fight .rf-par{min-height:32px}
-}
+/* paysage très bas : tout le combat doit tenir à gauche. Classe rf-lh posée par setCw() quand la hauteur vraiment libre (écran moins barre d'état et barre de gestes) passe sous 362 px :
+   une règle @media ne voit pas ces zones, et sur un téléphone où l'appli passe sous la barre d'état les boutons du bas sortaient de l'écran (12.229.0). */
+.rf-lh .rf-wrap{padding-top:calc(var(--sat) + 4px);padding-bottom:calc(var(--sab) + 4px)}.rf-lh .rf-colA,.rf-lh .rf-colB{gap:4px}
+.rf-lh .rf-colA .rf-ib{width:34px;height:34px}
+.rf-lh .rf-s-select .rf-tagc .rf-tgi{width:26px;height:26px}.rf-lh .rf-s-select .rf-tagc .rf-tg2{width:20px;height:20px}
+.rf-lh .rf-s-fight .rf-fart{width:44px;height:44px}.rf-lh .rf-s-fight .rf-foe{padding:4px 7px;gap:2px 7px}.rf-lh .rf-s-fight .rf-fn{font-size:12.5px}
+.rf-lh .rf-s-fight .rf-int{min-height:44px;gap:0;padding:2px}.rf-lh .rf-s-fight .rf-int svg{width:15px;height:15px}
+.rf-lh .rf-s-fight .rf-score{padding:3px 6px 4px;gap:3px 4px}.rf-lh .rf-s-fight .rf-ch,.rf-lh .rf-s-fight .rf-mu,.rf-lh .rf-s-fight .rf-dm{font-size:17px;padding:2px}.rf-lh .rf-s-fight .rf-hn{font-size:13px;min-height:15px}.rf-lh .rf-s-fight .rf-tot{min-height:16px}
+.rf-lh .rf-s-fight .rf-colA>*{flex-shrink:0}.rf-lh .rf-s-fight .rf-colA>.rf-btns{flex:0 1 60px;min-height:46px}.rf-lh .rf-s-fight .rf-btn{min-height:0;font-size:14.5px}.rf-lh .rf-s-fight .rf-sortb button{min-height:21px;font-size:10.5px}.rf-lh .rf-s-fight .rf-sortb div{gap:3px}
+.rf-lh .rf-s-fight .rf-av{width:30px;height:30px}.rf-lh .rf-s-fight .rf-hbw .rf-bar{height:20px}.rf-lh .rf-s-fight .rf-par{min-height:32px}
 @media (prefers-reduced-motion:reduce){.rf *,.rf{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
@@ -522,15 +541,17 @@ const RFUI = (() => {
     const vouch = (run.vOffer || []).map((k, j) => `<button class="rf-it" style="--rc:#f472b6;flex-direction:row;text-align:left" data-rf="svo" data-k="${j}">${vouchTile(k)}<span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><b>${esc(nm(RF.VOUCH[k].n))}</b><small>${esc(nm(RF.VOUCH[k].d))}</small></span>${priceTxt(RF.price(run, RF.TUNE.vouch))}</button>`).join('');
     const r = s.rest, full = run.hp >= run.hpMax;
     const rest = r ? `<div class="rf-card2" id="rf-rest"><div class="rf-line">${pkTile('feu', '', FEUC)}<div><b>${t('Feu de camp', 'Campfire')}</b><p style="font-size:12.5px">${r.used ? t('Tu t’es reposé.', 'You have rested.') : full ? t('Ta vie est pleine.', 'Your health is full.') : t(`Repose-toi : +${RF.TUNE.rest} PV.`, `Rest: +${RF.TUNE.rest} HP.`)}</p></div><button class="rf-btn rf-sm rf-grn" data-rf="rest" ${r.used || full || run.gold < r.p ? 'disabled' : ''}>${ico('coins', 14)} ${r.p}</button></div></div>` : '';
-    const nextTxt = nk === 2 ? `${t('Ensuite : le Boss', 'Next: the Boss')} ${esc(foeName(B.foe))}` : `${t('Ensuite', 'Next')}${CL()}${KIND(nk).toLowerCase()}`;
+    const nextTxt = nk === 2 ? `${t('Ensuite', 'Next')}${CL()}${esc(foeName(B.foe))} · ${t('Boss', 'Boss')}` : `${t('Ensuite', 'Next')}${CL()}${KIND(nk).toLowerCase()}`;
+    const next = cl => `<div class="rf-card2 ${cl}"${cl === 'rf-la' ? ' data-col="a"' : ' style="order:3"'}><h3>${nextTxt}</h3><div class="rf-bst" style="justify-content:flex-start;margin-bottom:6px;flex-wrap:wrap">${blindStats(nb)}${elChip(RF.weakOf(bio.el), t('Faible :', 'Weak:'), 'rf-wk')}</div>${nk === 2 ? modBox(B.mod) : `<p style="font-size:12.5px;color:#c9c2b4">${t('Boss de cette Profondeur', 'This Depth’s Boss')}${CL()}${esc(foeName(B.foe))}, ${esc(nm(RF.MODS[B.mod].n))} (${esc(nm(RF.MODS[B.mod].d))})</p>`}</div>`;
     return `${top(t('Boutique', 'Shop'), depth())}
+      ${next('rf-la')}
       ${runesRow()}
       <div class="rf-scroll"><div class="rf-cols">
         <div class="rf-card2"><h3>${t('À vendre', 'For sale')}</h3><div class="rf-shop">${items}</div>${meta().dg ? '' : `<p class="rf-tip">${ico('hand', 14)} ${t('Tiens un article et glisse-le en haut.', 'Hold an item and drag it to the top.')}</p>`}</div>
         ${rest}
-        ${vouch ? `<div class="rf-card2"><h3>${t('Bon de la Profondeur', 'Depth voucher')}</h3><div style="display:flex;flex-direction:column;gap:8px">${vouch}</div></div>` : ''}
-        <div class="rf-card2"><h3>${t('Paquets', 'Packs')}</h3><div class="rf-shop">${packs}</div></div>
-        <div class="rf-card2"><h3>${nextTxt}</h3><div class="rf-bst" style="justify-content:flex-start;margin-bottom:6px;flex-wrap:wrap">${blindStats(nb)}${elChip(RF.weakOf(bio.el), t('Faible :', 'Weak:'), 'rf-wk')}</div>${nk === 2 ? modBox(B.mod) : `<p style="font-size:12.5px;color:#c9c2b4">${t('Boss de cette Profondeur', 'This Depth’s Boss')}${CL()}${esc(foeName(B.foe))}, ${esc(nm(RF.MODS[B.mod].n))} (${esc(nm(RF.MODS[B.mod].d))})</p>`}</div>
+        <div class="rf-card2" style="order:2"><h3>${t('Paquets', 'Packs')}</h3><div class="rf-shop">${packs}</div></div>
+        ${vouch ? `<div class="rf-card2" style="order:1"><h3>${t('Bon de la Profondeur', 'Depth voucher')}</h3><div style="display:flex;flex-direction:column;gap:8px">${vouch}</div></div>` : ''}
+        ${next('rf-nextc')}
       </div></div>
       <div class="rf-btns"><button class="rf-btn" data-rf="srr" ${run.gold < s.cost ? 'disabled' : ''}>${ico('refresh-cw', 17)} ${t('Relancer', 'Reroll')} · ${s.cost}</button><button class="rf-btn rf-red" data-rf="go">${t('Continuer', 'Continue')} ${ico('arrow-right', 18)}</button></div>`;
   }
@@ -581,13 +602,17 @@ const RFUI = (() => {
     const decks = Object.keys(RF.DECKS).map(d => { const D = RF.DECKS[d], ok = RF.unlocked(d, mf), c = DKC[d], won = m.st[d];
       return `<button class="rf-dk${pick.deck === d ? ' rf-on' : ''}${ok ? '' : ' rf-lock'}" data-rf="dk" data-d="${d}"><span class="rf-back" style="--b1:${c[0]};--b2:${c[1]}">${ok ? (won != null ? `<span class="rf-won">${ico('crown', 14)}</span>` : '') : `<span class="rf-won">${ico('lock', 16)}</span>`}</span><b>${esc(nm(D.n))}</b><small>${ok ? esc(nm(D.d)) : esc(lockTxt(d))}</small></button>`; }).join('');
     const stakes = RF.STAKES.map((S0, s) => `<button class="${pick.stake === s ? 'rf-on' : ''}" data-rf="stk" data-s="${s}" ${s <= smax ? '' : 'disabled'}>${s > smax ? ico('lock', 12) + ' ' : ''}${esc(nm(S0.n))}</button>`).join('');
+    const stats = `<div><b>${m.ante || '–'}</b><small>${t('Profondeur record', 'Best depth')}</small></div><div><b>${m.dmg ? fmtS(m.dmg) : '–'}</b><small>${t('plus gros coup', 'biggest hit')}</small></div><div><b>${m.wins}</b><small>${t(m.wins > 1 ? 'runs gagnées' : 'run gagnée', m.wins === 1 ? 'run won' : 'runs won')}</small></div>`;
+    /* Téléphone tenu de côté : les records et un résumé du héros remplissent la colonne de gauche (blocs « rf-la », cachés en portrait) ; leurs versions de la liste sont alors cachées */
+    const mini = `<div class="rf-card2 rf-la rf-hmini" data-col="a"><div class="rf-line">${heroArt() ? `<img class="rf-heroimg" src="${heroArt()}" alt="" onerror="this.remove()">` : ''}<div><p><b>${esc(nm(C.n))}</b> · ${esc(nm(C.d))}</p><p>${ico('dumbbell', 12)} +${wk * 3} ${t('PV max', 'max HP')} · ${t(`${wk} séance${wk > 1 ? 's' : ''} en 7 jours`, `${wk} session${wk === 1 ? '' : 's'} in 7 days`)}</p><p>${ico('paw-print', 12)} ${F ? t(`${esc(F.name)} pare une attaque par combat.`, `${esc(F.name)} parries one attack per fight.`) : t('Ta Parade bloque une attaque par combat.', 'Your Parry blocks one attack per fight.')}</p></div></div></div>`;
     return `${top(t('Le Puits des Runes', 'The Rune Well'), t('Mode test', 'Test mode'))}
+      <div class="rf-stats rf-la" data-col="a">${stats}</div>${mini}
       <div class="rf-scroll">
       <div class="rf-title"><b>${t('Le Puits des Runes', 'The Rune Well')}</b><small>${t('Un duel aux cartes : tu frappes, l’ennemi riposte.', 'A card duel: you strike, the enemy strikes back.')}</small></div>
-      <div class="rf-stats"><div><b>${m.ante || '–'}</b><small>${t('Profondeur record', 'Best depth')}</small></div><div><b>${m.dmg ? fmtS(m.dmg) : '–'}</b><small>${t('plus gros coup', 'biggest hit')}</small></div><div><b>${m.wins}</b><small>${t('runs gagnées', 'runs won')}</small></div></div>
+      <div class="rf-stats">${stats}</div>
       <div class="rf-card2"><h3>${t('Paquet de départ', 'Starting deck')}</h3><div class="rf-decks">${decks}</div>
         <h3 style="margin-top:4px">${t('Mise', 'Stake')}${CL()}${esc(nm(RF.STAKES[pick.stake].n))}</h3><div class="rf-seg rf-seg3">${stakes}</div><p style="margin-top:7px;color:#c9c2b4;font-size:12.5px">${esc(RF.STAKES.slice(1, pick.stake + 1).map(x => nm(x.d)).join(' ') || nm(RF.STAKES[0].d))} ${pick.stake < RF.STAKES.length - 1 ? t('Gagne avec ce paquet pour ouvrir la mise suivante.', 'Win with this deck to open the next stake.') : ''}</p></div>
-      <div class="rf-card2"><h3>${t('Ton héros', 'Your hero')}</h3><div class="rf-line" style="align-items:flex-start">${heroArt() ? `<img class="rf-heroimg" src="${heroArt()}" alt="" onerror="this.remove()">` : ''}<div>
+      <div class="rf-card2 rf-hfull"><h3>${t('Ton héros', 'Your hero')}</h3><div class="rf-line" style="align-items:flex-start">${heroArt() ? `<img class="rf-heroimg" src="${heroArt()}" alt="" onerror="this.remove()">` : ''}<div>
         <p><b>${esc(nm(C.n))}</b> · ${esc(nm(C.d))}</p>
         <p style="margin-top:6px">${ico('dumbbell', 13)} <b>${t('Forme de la semaine', 'This week’s shape')}${CL()}+${wk * 3} ${t('PV max', 'max HP')}</b> · ${t(`${wk} séance${wk > 1 ? 's' : ''} en 7 jours (3 PV chacune, 5 au plus).`, `${wk} session${wk === 1 ? '' : 's'} in 7 days (3 HP each, 5 at most).`)}</p>
         <p style="margin-top:6px">${ico('paw-print', 13)} ${F ? t(`${esc(F.name)} pare une attaque par combat.`, `${esc(F.name)} parries one attack per fight.`) : t('Ta Parade bloque une attaque par combat.', 'Your Parry blocks one attack per fight.')}</p>
@@ -630,11 +655,11 @@ const RFUI = (() => {
   function popHtml() {
     if (!pop) return '';
     if (pop.t === 'rune') { const id = pop.id, k = run.runes.indexOf(id); if (k < 0) return ''; const R0 = RF.RUNES[id], why = offTxt(id, k), cp = copyOf(id, k);
-      return sheet(`<div class="rf-row">${runeTile(id, {sz: 72, plain: 1, cls: why && why.lock ? 'rf-off' : ''})}<div><h2>${esc(nm(R0.n))}</h2>${rarTxt(R0)}</div></div><p>${esc(t(...R0.d(run)))}</p>${cp ? `<p style="color:#fde68a;font-size:13px">${t('Elle copie en ce moment', 'Right now it copies')}${CL()}<b>${esc(nm(RF.RUNES[cp].n))}</b>.</p>` : ''}${why ? `<p class="rf-warn">${ico(why.lock ? 'lock' : 'circle-help', 15)}<span>${why.txt}</span></p>` : ''}<p class="rf-dimt">${t('Les Runes jouent de gauche à droite : mets celles qui multiplient (×) à droite. Glisse une Rune pour la déplacer.', 'Runes trigger left to right: put the ones that multiply (×) on the right. Drag a Rune to move it.')}</p>`,
+      return sheet(`<div class="rf-row">${runeTile(id, {sz: 72, plain: 1, cls: why && why.lock ? 'rf-off' : ''})}<div><h2>${esc(nm(R0.n))}</h2>${rarTxt(R0)}</div></div><p>${esc(t(...R0.d(run)))}</p>${cp ? `<p style="color:#fde68a;font-size:13px">${t('Elle copie en ce moment', 'Right now it copies')}${CL()}<b>${esc(nm(RF.RUNES[cp].n))}</b>.</p>` : ''}${why ? `<p class="rf-warn">${ico(why.lock ? 'lock' : 'circle-help', 15)}<span>${why.txt}</span></p>` : ''}<p class="rf-dimt">${t('Les Runes jouent de gauche à droite : mets celles qui multiplient (×) à droite. Glisse une Rune pour la déplacer.', 'Runes trigger left to right: put the ones that multiply (×) on the right. Drag a Rune to move it.')} ${t('Glisse-la hors de la barre, vers le bas, pour la vendre.', 'Drag it down out of the bar to sell it.')}</p>`,
         `<div class="rf-btns"><button class="rf-btn rf-gld" data-rf="sell" ${busy ? 'disabled' : ''}>${t('Vendre', 'Sell')} · ${ico('coins', 15)} +${RF.sellPrice(run, id)}</button><button class="rf-btn" data-rf="popx">${t('Fermer', 'Close')}</button></div>`, 1); }
     if (pop.t === 'cons') { const id = run.cons[pop.k]; if (!id) return ''; const C = RF.CONS[id], f = run.fight, inF = screen === 'fight' && f && !f.over, need = C.kind === 'parch' ? C.sel : [0, 0], n = inF ? f.sel.length : 0, ok = need[1] === 0 || (inF && n >= need[0] && n <= need[1]);
       const hint = need[1] > 0 ? (inF ? t(`Cartes choisies dans ta main : ${n}.`, `Cards selected in your hand: ${n}.`) : t('À utiliser pendant un combat, sur des cartes choisies dans ta main.', 'Use it during a fight, on cards selected in your hand.')) : '';
-      return sheet(`<div class="rf-row">${consTile(id, 64)}<div><h2>${esc(nm(C.n))}</h2></div></div><p>${esc(t(...C.d(run)))}</p>${hint ? `<p style="color:#fde68a;font-size:13px">${hint}</p>` : ''}`,
+      return sheet(`<div class="rf-row">${consTile(id, 64)}<div><h2>${esc(nm(C.n))}</h2></div></div><p>${esc(t(...C.d(run)))}</p>${hint ? `<p style="color:#fde68a;font-size:13px">${hint}</p>` : ''}<p class="rf-dimt">${t('Pour le vendre, tu peux aussi le glisser hors de la barre, vers le bas.', 'To sell it, you can also drag it down out of the bar.')}</p>`,
         `<div class="rf-btns"><button class="rf-btn rf-gld" data-rf="csell" ${busy ? 'disabled' : ''}>${t('Vendre', 'Sell')} +1</button><button class="rf-btn rf-pri" data-rf="cuse" ${ok && !busy ? '' : 'disabled'}>${t('Utiliser', 'Use')}</button></div>`); }
     if (pop.t === 'sitem') { const o = run.shop && run.shop.items[pop.k]; if (!o) return ''; const isR = o.t === 'rune', D = isR ? RF.RUNES[o.id] : RF.CONS[o.id];
       return sheet(`<div class="rf-row">${isR ? runeTile(o.id, {plain: 1, sz: 64}) : consTile(o.id, 64)}<div><h2>${esc(nm(D.n))}</h2>${isR ? rarTxt(D) : ''}</div></div><p>${esc(t(...D.d(run)))}</p>`,
@@ -658,6 +683,8 @@ const RFUI = (() => {
         <button class="rf-btn rf-sm" style="align-self:flex-start;margin-top:6px" data-rf="quit">${ico('flag', 14)} ${t('Abandonner la run', 'Give up this run')}</button>`,
         `<button class="rf-btn" data-rf="help">${ico('circle-help', 16)} ${t('Comment jouer', 'How to play')}</button>`); }
     if (pop.t === 'opts') return sheet(`<h2>${t('Réglages', 'Settings')}</h2>${prefs()}`);
+    if (pop.t === 'dbg') { const L = logAll(); return sheet(`<h2>${t('Journal de test', 'Test log')}</h2><p class="rf-dimt">${t('Ce que les fenêtres du Puits ont fait sur ce téléphone (rien n’est envoyé). Si une fenêtre se ferme toute seule, copie ce journal et envoie-le.', 'What the Well’s windows did on this phone (nothing is sent). If a window closes by itself, copy this log and send it.')}</p><pre class="rf-log" id="rf-log">${L.length ? esc(L.join('\n')) : t('Rien pour l’instant.', 'Nothing yet.')}</pre>`,
+      `<div class="rf-btns"><button class="rf-btn rf-gld" data-rf="dbgc">${ico('copy', 15)} ${t('Copier', 'Copy')}</button><button class="rf-btn" data-rf="popx">${t('Fermer', 'Close')}</button></div>`, 1); }
     if (pop.t === 'quit') return sheet(`<h2>${t('Abandonner la run ?', 'Give up this run?')}</h2><p>${t('La run s’arrête ici. Tes records et ton album sont gardés.', 'The run ends here. Your records and collection are kept.')}</p>`, `<button class="rf-btn rf-red" data-rf="quit2">${t('Oui, abandonner', 'Yes, give up')}</button>`);
     if (pop.t === 'album') { const m = meta(), ids = Object.keys(RF.RUNES);
       return sheet(`<h2>${t('Album des Runes', 'Rune collection')} · ${m.al.length}/${ids.length}</h2><div class="rf-adet" id="rf-adet">${albumDet(pop.id)}</div>${['c', 'u', 'r', 'l'].map(r => { const L = ids.filter(id => RF.RUNES[id].r === r);
@@ -697,11 +724,27 @@ const RFUI = (() => {
   /* Largeur de base d'une carte : selon la largeur de l'écran, et réduite sur un écran peu haut pour que les boutons restent visibles */
   /* Téléphone tenu de côté : écran large et bas (la même condition que le bloc CSS « paysage ») */
   const land = () => { const W = el ? el.clientWidth : 0, H = el ? el.clientHeight : 0; return W > H && H > 0 && H <= 560; };
+  /* Zones du système (barre d'état, barre de gestes, encoche) : le CSS les connaît (env), pas le JavaScript ; on les lit dans une sonde invisible (.rf-safe) */
+  const safe = () => { const p0 = q('.rf-safe'); if (!p0) return {t: 0, r: 0, b: 0, l: 0}; const c = getComputedStyle(p0), n = v => parseFloat(v) || 0; return {t: n(c.paddingTop), r: n(c.paddingRight), b: n(c.paddingBottom), l: n(c.paddingLeft)}; };
+  let FH = 0, LOW = false;   /* hauteur vraiment libre, et palier « très bas » du paysage : mis à jour par setCw() */
   const cwBase = () => { const W = el.clientWidth || 390, H = el.clientHeight || 800;
-    if (land()) return Math.round(clamp(Math.min(Math.floor((H - 150) / 3.1), Math.floor((W * .66 - 30) / 5.3)), 40, 86));   /* la table et la main se partagent la hauteur, à droite */
+    if (land()) return Math.round(clamp(Math.min(Math.floor(((FH || H) - 150) / 3.1), Math.floor((W * .66 - 30) / 5.3)), 40, 86));   /* la table et la main se partagent la hauteur, à droite */
     return Math.round(clamp(Math.min(Math.floor(Math.min(W - 20, 560) / 5.3), Math.floor((H - 500) / 1.4)), 40, 86)); };
-  function setCw() { if (wrap) wrap.style.setProperty('--cw', cwBase() + 'px'); }
-  function drawPop() { const pp = el.querySelector('.rf-pop'); if (pp) pp.remove(); if (!pop) return; const d = document.createElement('div'); d.innerHTML = popHtml(); if (d.firstElementChild) el.appendChild(d.firstElementChild); else pop = null; }
+  function setCw() { if (!wrap) return; const z = safe(); FH = (el.clientHeight || 0) - z.t - z.b; LOW = land() && FH < 362; el.classList.toggle('rf-lh', LOW); wrap.style.setProperty('--cw', cwBase() + 'px'); }
+  /* Fenêtres (12.229.0). drawPop ne touche à l'écran que si la fenêtre a changé : un redessin du combat, un écran qui change de taille ou une image qui arrive ne la font plus
+     clignoter (avant, chacun la reconstruisait et rejouait son arrivée). Une fenêtre déjà ouverte qui change de contenu est remplacée sur place, sans animation, au même défilement.
+     Si sa construction échoue, l'ancienne est retirée proprement et l'erreur est notée au journal. */
+  let popSig = '', popKind = '', popAt = 0, popWhy = '';
+  function drawPop() {
+    const pp = el.querySelector('.rf-pop'); let h = '';
+    if (pop) { try { h = popHtml(); } catch (e) { dbg(`erreur en dessinant « ${pop.t} » : ${e && e.message}`); if (pp && popKind === pop.t) return; h = ''; } }   /* une erreur en redessinant ne ferme jamais une fenêtre déjà ouverte */
+    if (!h) { if (pp) { pp.remove(); dbg(`fermée « ${popKind} »${popWhy ? ' par ' + popWhy : pop ? ' (plus rien à montrer)' : ''}`); } pop = null; popSig = popKind = popWhy = ''; return; }
+    if (pp && h === popSig) return;
+    const d = document.createElement('div'); d.innerHTML = h; const nw = d.firstElementChild; if (!nw) { if (pp) pp.remove(); pop = null; popSig = popKind = ''; return; }
+    if (pp && popKind === pop.t) { const s0 = pp.querySelector('.rf-shb'), y = s0 ? s0.scrollTop : 0; nw.classList.add('rf-still'); pp.replaceWith(nw); const s1 = nw.querySelector('.rf-shb'); if (s1 && y) s1.scrollTop = y; }
+    else { if (pp) pp.remove(); el.appendChild(nw); popAt = performance.now(); dbg(`ouverte « ${pop.t} »`); }
+    popSig = h; popKind = pop.t; popWhy = '';
+  }
   let spawn = null, enterT = 0;
   function draw() {
     if (!el) return;
@@ -732,7 +775,7 @@ const RFUI = (() => {
   /* Taille des Runes : toute la largeur libre, 54 px au plus ; sous 40 px elles se chevauchent un peu plutôt que de rapetisser */
   function fitRunes() {
     const row = q('#rf-runes'), n = row ? row.children.length : 0; if (!n) return;
-    const W = row.clientWidth, H = el.clientHeight || 800, cap = land() ? (H < 350 ? 40 : 46) : H < 620 ? 40 : H < 720 ? 46 : 54; let size = Math.min(cap, Math.floor((W - (n - 1) * 4) / n)), g = 4;
+    const W = row.clientWidth, H = el.clientHeight || 800, cap = land() ? (LOW ? 40 : 46) : H < 620 ? 40 : H < 720 ? 46 : 54; let size = Math.min(cap, Math.floor((W - (n - 1) * 4) / n)), g = 4;
     if (size < 40) { size = Math.min(cap, 40); g = n > 1 ? Math.min(4, (W - n * size) / (n - 1)) : 0; }
     const key = size + '|' + g.toFixed(2); if (row.dataset.fit === key) return;
     row.dataset.fit = key; row.style.setProperty('--rs', size + 'px'); row.style.setProperty('--rg', g.toFixed(2) + 'px');
@@ -861,7 +904,7 @@ const RFUI = (() => {
       const d = e.d || {}, isR = e.t === 'rune', under = isR || e.t === 'cons'; let key = null, pos = null, nl = 0;
       if (isR) { key = 'r:' + runes0[e.at]; const p = spPos(key); pos = p ? {x: p.x, y: p.y + p.h / 2 + 14 + (e.at % 2) * 22} : null; }
       else if (e.t === 'cons') { const r = FX.rect(q(`#rf-cons [data-k="${e.at}"]`)); pos = r ? {x: r.cx, y: r.y + r.h + 14} : null; }
-      else if (e.t !== 'weak') { key = 'c:' + e.id; const p = spPos(key); pos = p ? {x: p.x, y: p.y - p.h / 2 - 13} : null; }
+      else if (e.t !== 'weak') { key = 'c:' + e.id; const p = spPos(key); pos = p ? {x: p.x, y: p.y - p.h / 2 - 30} : null; }   /* bien au-dessus de la carte, même quand elle grossit : l'étiquette ne cache plus sa valeur (12.229.0) */
       const lab = (txt, cls) => { if (pos) FX.label(pos.x, pos.y + (under ? 24 : -24) * nl++, txt, cls); };
       if (e.t === 'dead') { FX.juice(key, .06, 12); lab(t('Neutralisée', 'Debuffed'), 'rf-l-x'); sfx('drop'); await W8(240); continue; }
       if (e.t === 'card') { const pk = e.id + ':' + e.pass; if (e.re && lastPass !== pk) { if (pos) FX.label(pos.x, pos.y - 26, t('Encore !', 'Again!'), 'rf-l-ag', {ms: 700}); FX.juice(key, .28, 9); if (e.by >= 0 && runes0[e.by]) FX.juice('r:' + runes0[e.by], .3, 8); sfx('retrigger', step); await W8(230); if (!ok()) return; } lastPass = pk; }
@@ -1121,12 +1164,49 @@ const RFUI = (() => {
     else if (d.shop === 'pack') buyPack(d.k); else buyVouch(d.k);
   }
 
-  let drag = null, noClick = 0, lpT = 0;
+  /* ---------- Glisser pour vendre (12.229.0) ----------
+     Une Rune du plateau, ou un Parchemin / Grimoire gardé, se vend en le glissant hors de la barre : dès qu'on le soulève, la zone « Vendre » apparaît juste sous la barre ;
+     lâché dessus, il est vendu (RF.sell, RF.sellCons). Lâché ailleurs (même plus bas que la zone), il retourne à sa place ; glissée de côté dans la barre, une Rune change de place comme avant.
+     Un toucher simple ouvre toujours la fenêtre de l'objet, avec son bouton « Vendre ». */
+  const SELLH = 56;
+  function sellZoneOn(d, price) {
+    const bar = FX.rect(q('.rf-bar1')); if (!bar) return; d.bar = bar; d.price = price; d.over = false; d.zy = bar.y + bar.h + 8 + SELLH / 2;
+    const z = document.createElement('div'); z.className = 'rf-dz rf-sell'; z.style.width = bar.w + 'px'; z.style.height = SELLH + 'px';
+    d.z = FX.add('sell:zone', z, {x: bar.cx, y: d.zy, w: bar.w, h: SELLH, z: 250, s: .92, a: 0, k: 30}); FX.to(d.z, {s: 1, a: 1}); sellZoneDraw(d);
+  }
+  function sellZoneDraw(d) { if (!d.z) return; const z = d.z.el; z.className = 'rf-dz rf-sp rf-sell' + (d.over ? ' rf-over' : ''); z.innerHTML = `${ico('hand-coins', 19)}<span>${d.over ? t('Lâche pour vendre', 'Drop to sell') : t('Vendre', 'Sell')}</span><b>${ico('coins', 15)} +${d.price}</b>`; }
+  /* Sur la zone : le centre de l'objet est sorti de la barre par le bas, sans dépasser la zone */
+  const sellOver = (d, y) => !!d.z && y > d.zy - SELLH / 2 - 6 && y < d.zy + SELLH / 2 + 14;
+  function sellMove(d) { const over = sellOver(d, d.s.ty); if (over !== d.over) { d.over = over; sellZoneDraw(d); if (over) sfx('tick'); } return over; }
+  function sellFx(d, g, at) { if (!g) return; FX.label(d.bar.cx, d.zy, `+${g} ${t('Or', 'Gold')}`, 'rf-l-go'); FX.burst(at.x, at.y, 14, ['#fde047', '#fff'], {spread: 90}); sfx('coin', 4); }
+  function consDown(ev) {
+    const b = ev.target.closest('#rf-cons .rf-con[data-rf="cinfo"]'); if (!b) return false;
+    const p = FX.point(ev); drag = {cons: 1, k: +b.dataset.k, el: b, x0: p.x, y0: p.y, on: false, pid: ev.pointerId, over: false}; return true;
+  }
+  function consMove(d, p) {
+    if (!d.on) {
+      if (Math.hypot(p.x - d.x0, p.y - d.y0) < 9) return;
+      const r = FX.rect(d.el); if (!r) { drag = null; return; }
+      const g = document.createElement('div'), c = d.el.cloneNode(true); g.className = 'rf-ghostit'; g.style.width = r.w + 'px'; g.style.height = r.h + 'px';
+      c.removeAttribute('data-rf'); c.style.width = r.w + 'px'; c.style.height = r.h + 'px'; g.appendChild(c);
+      d.on = true; d.art = r; d.ox = r.cx - p.x; d.oy = r.cy - p.y; d.s = FX.add('cons:drag', g, {x: r.cx, y: r.cy, w: r.w, h: r.h, z: 400, k: 40}); FX.to(d.s, {s: 1.3});
+      d.el.classList.add('rf-lifted'); try { d.el.setPointerCapture(d.pid); } catch (e) {} sellZoneOn(d, 1); sfx('card', 3);
+    }
+    const w = FX.size; FX.to(d.s, {x: clamp(p.x + d.ox, 16, w.w - 16), y: clamp(p.y + d.oy, 16, w.h - 16)}); sellMove(d);
+  }
+  function consUp(d, cancel) {
+    if (!d.on) return; noClick = Date.now(); d.el.classList.remove('rf-lifted'); FX.kill('sell:zone');
+    if (cancel || !d.over) { FX.drop('cons:drag', {x: d.art.cx, y: d.art.cy, s: 1, a: 0, k: 22, ms: 220}); sfx('card', 1); return; }
+    const at = {x: d.s.x, y: d.s.y}; FX.kill('cons:drag'); sellFx(d, RF.sellCons(run, d.k), at); store(); upd();
+  }
+  let drag = null, noClick = 0, lpT = 0, downRf = '', downAt = 0, rzAt = 0;
+  /* Copie impossible (pas de presse-papiers) : on sélectionne le journal pour que le joueur le copie lui-même */
+  function selLog() { try { const x = q('#rf-log'), r = document.createRange(); r.selectNodeContents(x); const g = getSelection(); g.removeAllRanges(); g.addRange(r); note(t('Sélectionné : copie-le.', 'Selected: copy it.'), 'rf-l-x', 1600); } catch (e) {} }
   function tilt(c, ev) { const r = c.getBoundingClientRect(), cf = c.querySelector('.rf-cf'); if (!cf) return; const px = (ev.clientX - r.left) / r.width - .5, py = (ev.clientY - r.top) / r.height - .5; cf.style.setProperty('--ty', (px * 20).toFixed(1) + 'deg'); cf.style.setProperty('--tx', (-py * 20).toFixed(1) + 'deg'); }
   function untilt() { if (el) el.querySelectorAll('.rf-stage .rf-cf').forEach(cf => { cf.style.removeProperty('--tx'); cf.style.removeProperty('--ty'); }); }
   function onDown(ev) {
     if (!el || busy || pop || !run || (ev.button != null && ev.button > 0)) return;
-    const sp = ev.target.closest('.rf-sp'); if (!sp) { shopDown(ev); return; }
+    const sp = ev.target.closest('.rf-sp'); if (!sp) { if (!consDown(ev)) shopDown(ev); return; }
     const rune = sp.classList.contains('rf-rune'), zone = sp.dataset.zone || '', id = rune ? sp.dataset.rid : +sp.dataset.cid, key = rune ? 'r:' + id : (zone === 'p' ? 'p:' : 'c:') + id, s = FX.get(key); if (!s) return;
     const p = FX.point(ev); drag = {key, s, rune, zone, id, x0: p.x, y0: p.y, ox: s.x - p.x, oy: s.y - p.y, on: false, pid: ev.pointerId, el: sp, tip: false};
     if (!rune) { tilt(sp, ev); clearTimeout(lpT); const d = drag; lpT = setTimeout(() => { if (drag !== d || d.on) return; const c = card(d.id); if (!c) return; d.tip = true; FX.label(s.x, s.y - s.h / 2 - 30, cardDesc(c), 'rf-l-tip', {ms: 2600, dy: -6}); }, 520); }
@@ -1134,12 +1214,15 @@ const RFUI = (() => {
   function onMove(ev) {
     if (!drag || !run) return; const p = FX.point(ev), d = drag;
     if (d.shop) { shopMove(d, p); return; }
+    if (d.cons) { consMove(d, p); return; }
     if (!d.on) {
       if (Math.hypot(p.x - d.x0, p.y - d.y0) < 9) return;
       d.on = true; clearTimeout(lpT); d.s.held = true; d.el.classList.add('rf-held'); untilt(); FX.to(d.s, {z: 300, s: 1.1, r: 0, k: 40}); try { d.el.setPointerCapture(d.pid); } catch (e) {} sfx('card', 3);
+      if (d.rune) sellZoneOn(d, RF.sellPrice(run, d.id));
     }
     const z = FX.size; FX.to(d.s, {x: clamp(p.x + d.ox, 16, z.w - 16), y: clamp(p.y + d.oy, 16, z.h - 16)});
     if (d.rune) {
+      if (sellMove(d)) return;   /* sur la zone « Vendre » : la Rune garde sa place dans la barre */
       const cx = [...el.querySelectorAll('#rf-runes .rf-slot')].slice(0, run.runes.length).map(x => FX.rect(x).cx), from = run.runes.indexOf(d.id); let to = from, best = 1e9;
       cx.forEach((c, j) => { const dd = Math.abs(c - d.s.tx); if (dd < best) { best = dd; to = j; } });
       if (from >= 0 && to !== from) { RF.moveRune(run, from, to); sfx('tick'); syncRunes(); }
@@ -1151,9 +1234,13 @@ const RFUI = (() => {
   }
   function onUp(ev) {
     clearTimeout(lpT); untilt(); if (!drag) return; const d = drag; drag = null;
-    if (d.shop) { shopUp(d, !!ev && ev.type === 'pointercancel'); return; }
+    const cancel = !!ev && ev.type === 'pointercancel';
+    if (d.shop) { shopUp(d, cancel); return; }
+    if (d.cons) { consUp(d, cancel); return; }
     if (d.tip) noClick = Date.now(); if (!d.on) return;
-    noClick = Date.now(); d.s.held = false; d.el.classList.remove('rf-held'); sfx('card', 1);
+    noClick = Date.now(); d.s.held = false; d.el.classList.remove('rf-held');
+    if (d.rune && d.z) { FX.kill('sell:zone'); if (d.over && !cancel) { const i = run.runes.indexOf(d.id), at = {x: d.s.x, y: d.s.y}; sellFx(d, i >= 0 ? RF.sell(run, i) : 0, at); store(); upd(); return; } }
+    sfx('card', 1);
     if (d.rune) syncRunes(); else if (d.zone === 'p') syncPack(); else syncHand();
     store();
   }
@@ -1165,7 +1252,15 @@ const RFUI = (() => {
     if (busy) { if (anim) { turbo = 3; setSpeed(); } return; }
     if (!b || a === 'stay' || Date.now() - noClick < 350) return;
     const k = +b.dataset.k, show = o => { pop = o; drawPop(); };
-    if (a === 'popx') { show(null); return; }
+    /* Une fenêtre se ferme par un vrai appui : le doigt s'est posé sur le fond sombre ou sur « Fermer » après son ouverture, puis s'y est levé. Un clic sans appui (clic fantôme de certains
+       téléphones, fin du toucher qui a ouvert la fenêtre, glissé parti de la fenêtre et fini sur le fond) est ignoré et noté au journal. Clavier et tests (clic sans pointeur) : toujours acceptés. */
+    if (a === 'popx') {
+      const fond = b.classList.contains('rf-pop'), real = ev.isTrusted && ev.detail > 0, okDown = downRf === 'popx' && downAt >= popAt;
+      if (real && !okDown) { dbg(`toucher sur ${fond ? 'le fond' : '« Fermer »'} ignoré : appui parti de « ${downRf || 'rien'} », ${Math.round(downAt - popAt)} ms après l’ouverture (${ev.pointerType || 'clic'})`); return; }
+      popWhy = `${fond ? 'le fond' : '« Fermer »'} (${real ? ev.pointerType || 'pointeur' : 'clavier ou script'}, ${Math.round(performance.now() - popAt)} ms après l’ouverture)`; show(null); return;
+    }
+    if (a === 'dbg') { show({t: 'dbg'}); return; }
+    if (a === 'dbgc') { const txt = logAll().join('\n'); const done = () => note(t('Journal copié', 'Log copied'), 'rf-l-x', 1300); try { navigator.clipboard.writeText(txt).then(done, () => { selLog(); }); } catch (e) { selLog(); } return; }
     if (a === 'help') { show({t: 'help'}); return; }
     if (a === 'album') { show({t: 'album'}); return; }
     if (a === 'opts') { show({t: 'opts'}); return; }
@@ -1234,10 +1329,11 @@ const RFUI = (() => {
   function open() {
     if (el) return; css();
     el = document.createElement('div'); el.className = 'rf'; el.id = 'rf'; document.body.appendChild(el); setCrt();
-    wrap = FX.mount(el).wrap;
+    wrap = FX.mount(el).wrap; el.insertAdjacentHTML('beforeend', '<i class="rf-safe" aria-hidden="true"></i>');
+    el.addEventListener('pointerdown', ev => { const b0 = ev.target.closest ? ev.target.closest('[data-rf]') : null; downRf = b0 ? b0.dataset.rf : ''; downAt = performance.now(); }, true);   /* où le doigt s'est posé : lu par « popx » */
     el.addEventListener('click', onClick); el.addEventListener('pointerdown', onDown); el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp); el.addEventListener('contextmenu', ev => ev.preventDefault());
     ABAD.clear(); warm('packs/pr', 'packs/pg', 'packs/pp', 'packs/pc', 'feu'); el.addEventListener('error', picFail, true); el.addEventListener('load', picLoad, true);   /* « error » et « load » ne remontent pas : on les écoute en capture */
-    el.addEventListener('touchmove', ev => { if (drag && drag.shop && drag.on && ev.cancelable) ev.preventDefault(); }, {passive: false});   /* un article tenu ne fait plus défiler la boutique */
+    el.addEventListener('touchmove', ev => { if (drag && (drag.shop || drag.cons) && drag.on && ev.cancelable) ev.preventDefault(); }, {passive: false});   /* un article tenu ne fait plus défiler la boutique */
     try { document.documentElement.classList.add('dnj-on'); } catch (e) {}
     /* L'appli installée depuis le navigateur est verrouillée en portrait (manifeste) : on demande la rotation libre le temps du Puits, on la rend à la fermeture. Refusé sans bruit ailleurs (onglet, APK qui tourne déjà). */
     try { const so = window.screen && screen.orientation; if (so && so.lock) Promise.resolve(so.lock('any')).catch(() => {}); } catch (e) {}
@@ -1248,7 +1344,7 @@ const RFUI = (() => {
     screen = 'hall'; run = null; pop = null; view = null; anim = null; busy = false; lastScreen = ''; unl0 = unlockedNow(); setSpeed(); music('calm'); draw();
   }
   function close() { if (!el) return; try { if (modals[modals.length - 1] === el) { closeModal(); return; } const k = modals.indexOf(el); if (k >= 0) modals.splice(k, 1); } catch (e) {} const f = el._onclose; el.remove(); f(); }
-  window.addEventListener('resize', () => { if (!el || !wrap) return; setCw(); if (pop && pop.t === 'deck') drawPop(); layout(); });
+  window.addEventListener('resize', () => { if (!el || !wrap) return; if (pop && performance.now() - rzAt > 400) { rzAt = performance.now(); dbg(`écran ${innerWidth}×${innerHeight} pendant « ${pop.t} »`); } setCw(); if (pop && pop.t === 'deck') drawPop(); layout(); });
   /* Pour les tests */
   return {open, close, _state: () => ({screen, run, busy, pop, view, gl: FX.gl, sprites: FX.count}), _set: (r, sc) => { run = r; view = null; anim = null; screen = sc || (r && r.shop ? 'shop' : 'fight'); draw(); }, _draw: () => draw(), _meta: meta};
 })();

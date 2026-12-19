@@ -8,7 +8,10 @@ const {APP_VERSION} = require('../runelift-config');
    feuilles qui défilent (paquet, album) ; mort du héros. L'écran ne laisse jamais passer les touchers au Village (12.211.0).
    Glisser pour acheter et lignes stables (12.224.0), mode paysage en deux colonnes (12.226.0).
    Images des Parchemins, Grimoires, Bons, Tags, Paquets et du Feu de camp (12.228.0) : chargées partout où elles sont montrées ; un Paquet s'ouvre sur son image.
-   Effet d'écran rétro (12.222.0) : lignes par-dessus tout, allumées au départ, sans prendre les touchers ; interrupteur dans Réglages (accueil) et dans « Ma run ». */
+   Effet d'écran rétro (12.222.0) : lignes par-dessus tout, allumées au départ, sans prendre les touchers ; interrupteur dans Réglages (accueil) et dans « Ma run ».
+   12.229.0 : une fenêtre ouverte n'est plus reconstruite par un redessin et ne se ferme que par un vrai appui sur le fond ou sur « Fermer » (journal de test) ;
+   glisser une Rune ou un consommable hors de la barre montre « Vendre » ; en paysage la barre d'état et la barre de gestes comptent (rien dessous) ;
+   pastilles de l'ennemi jamais coupées ; accueil et Boutique en paysage ; prix des Paquets alignés ; étiquettes de points au-dessus des cartes. */
 async function main() {
   const browser = await chromium.launch({headless: true});
   try {
@@ -323,6 +326,77 @@ async function main() {
       }
       await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); });
     }
+    /* 12.229.0 : fenêtres stables, journal de test, vendre en glissant, étiquettes de points */
+    {
+      await st(() => { try { localStorage.removeItem('runelift-rf-log'); } catch (e) {} S.rf = Object.assign(S.rf || {}, {tut: 1, dg: 1}); RFUI.open(); const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur', 'couronne', 'savant']; r.cons = ['p_verre', 'g_paire']; r.gold = 10; RF.startFight(r); r.fight.hand.forEach(id => { r.deck.find(c => c.id === id).s = 'f'; }); RFUI._set(r, 'fight'); });
+      await page.waitForFunction(() => document.querySelectorAll('#rf .rf-stage .rf-card:not(.rf-down)').length >= 8); await idle(); await page.waitForTimeout(500);
+      /* la fenêtre « Ton paquet » : un redessin de l'écran, un « resize » sans changement et l'horloge de mise en page ne la reconstruisent pas (elle clignotait, ou disparaissait sur certains téléphones) */
+      await press('#rf-pile'); await page.waitForSelector('#rf .rf-pop .rf-sheet');
+      await st(() => { document.querySelector('#rf .rf-pop').dataset.t0 = '1'; RFUI._draw(); RFUI._draw(); window.dispatchEvent(new Event('resize')); });
+      /* une rafale de « resize » (barres du système qui bougent) : avant 12.229.0 la feuille était reconstruite à chaque fois et repartait de l'opacité 0, on ne la voyait plus */
+      assert.deepEqual(await st(async () => { const seen = []; for (let i = 0; i < 6; i++) { window.dispatchEvent(new Event('resize')); seen.push(getComputedStyle(document.querySelector('#rf .rf-sheet')).opacity); await new Promise(r => setTimeout(r, 30)); } return [...new Set(seen)]; }), ['1']);
+      await page.waitForTimeout(900);
+      assert.deepEqual(await st(() => { const p0 = document.querySelector('#rf .rf-pop'), s0 = RFUI._state(); return [!!p0 && p0.dataset.t0, s0.pop && s0.pop.t, document.querySelectorAll('#rf .rf-pop').length]; }), ['1', 'deck', 1], 'fenêtre du paquet reconstruite par un simple redessin');
+      /* ses cartes sont à plat (pas de calque 3D ni de filtre par carte) et la feuille garde son propre calque */
+      assert.deepEqual(await st(() => { const c = document.querySelector('#rf .rf-sheet .rf-card'), f = c.querySelector('.rf-cf'), sh = document.querySelector('#rf .rf-sheet'); return [getComputedStyle(c).perspective, getComputedStyle(f).transform, getComputedStyle(f).filter, getComputedStyle(sh).willChange]; }), ['none', 'none', 'none', 'transform']);
+      /* l'écran change vraiment de largeur : elle se redessine sur place, sans animation d'entrée, et reste ouverte */
+      await page.setViewportSize({width: 430, height: 844}); await page.waitForTimeout(700);
+      assert.deepEqual(await st(() => { const p0 = document.querySelector('#rf .rf-pop'); return [!!p0, !!p0 && (p0.dataset.t0 === '1' || p0.classList.contains('rf-still')), !!p0 && getComputedStyle(p0.querySelector('.rf-sheet')).animationName, RFUI._state().pop.t]; }), [true, true, 'none', 'deck']);
+      await page.setViewportSize({width: 390, height: 844}); await page.waitForTimeout(700);
+      /* un appui commencé dans la feuille et relâché sur le fond ne la ferme pas ; un vrai appui sur le fond la ferme */
+      const sh = await st(() => { const r = document.querySelector('#rf .rf-sheet').getBoundingClientRect(); return [r.left + r.width / 2, r.top]; });
+      assert.ok(sh[1] > 60, 'la feuille laisse le fond visible en haut : ' + sh[1]);
+      await page.mouse.move(sh[0], sh[1] + 26); await page.mouse.down(); await page.mouse.move(sh[0], sh[1] - 30, {steps: 4}); await page.mouse.up(); await page.waitForTimeout(250);
+      assert.equal(await st(() => !!document.querySelector('#rf .rf-pop') && RFUI._state().pop.t), 'deck', 'appui parti de la feuille : elle reste ouverte');
+      await page.mouse.click(sh[0], sh[1] - 30); await page.waitForFunction(() => !document.querySelector('#rf .rf-pop') && !RFUI._state().pop);
+      /* le bouton « Fermer » marche toujours, au clavier ou par un script aussi */
+      await press('#rf-pile'); await page.waitForSelector('#rf .rf-pop .rf-sheet'); await page.click('#rf .rf-sheet .rf-shf [data-rf="popx"]'); await page.waitForFunction(() => !document.querySelector('#rf .rf-pop'));
+      /* journal de test : il raconte l'ouverture, le toucher ignoré et la fermeture ; on le lit et on le copie depuis « Ma run » */
+      const log = await st(() => localStorage.getItem('runelift-rf-log') || '');
+      assert.ok(/ouverte « deck »/.test(log) && /sur le fond ignoré : appui parti de « stay »/.test(log) && /fermée « deck » par le fond/.test(log) && /fermée « deck » par « Fermer »/.test(log), log.slice(-600));
+      await press('#rf [data-rf="info"]'); await page.waitForSelector('#rf .rf-sheet [data-rf="dbg"]'); await press('#rf .rf-sheet [data-rf="dbg"]'); await page.waitForSelector('#rf #rf-log');
+      assert.deepEqual(await st(() => [/ouverte « deck »/.test(document.querySelector('#rf-log').textContent), !!document.querySelector('#rf .rf-sheet [data-rf="dbgc"]'), JSON.parse(localStorage.getItem('runelift-rf-log')).length <= 60]), [true, true, true]);
+      await press('#rf .rf-sheet .rf-shf [data-rf="popx"]'); await page.waitForFunction(() => !document.querySelector('#rf .rf-pop'));
+      /* vendre en glissant : une Rune tirée hors de la barre fait apparaître « Vendre » juste dessous ; lâchée dessus elle est vendue, lâchée ailleurs elle retourne à sa place */
+      const ctr = sel => st(q0 => { const r = document.querySelector(q0).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.bottom]; }, sel);
+      const dragTo = async (p0, x, y, mid) => { await page.mouse.move(p0[0], p0[1]); await page.mouse.down(); await page.mouse.move(p0[0] + 3, p0[1] + 22, {steps: 3}); await page.mouse.move(x, y, {steps: 6}); await page.waitForTimeout(150); if (mid) await mid(); await page.mouse.up(); await page.waitForFunction(() => !document.querySelector('#rf .rf-stage .rf-sell') && !document.querySelector('#rf .rf-stage .rf-ghostit')); await page.waitForTimeout(350); };
+      const zy = (await ctr('#rf .rf-bar1'))[2] + 36, g0 = await st(() => RFUI._state().run.gold), price = await st(() => RF.sellPrice(RFUI._state().run, 'couronne'));
+      const sold = () => st(() => { const r = RFUI._state().run; return [r.runes.join(), r.cons.join(), r.gold]; });
+      let p0 = await ctr('#rf .rf-stage .rf-sp.rf-rune[data-rid="couronne"]');
+      await dragTo(p0, p0[0] + 5, zy, async () => assert.deepEqual(await st(() => { const z = document.querySelector('#rf .rf-stage .rf-sell'), b = document.querySelector('#rf .rf-bar1').getBoundingClientRect(), r = z ? z.getBoundingClientRect() : null; return [!!z, !!z && z.classList.contains('rf-over'), !!z && /Lâche pour vendre/.test(z.textContent), !!r && r.top >= b.bottom - 1 && r.width > b.width * .9 && r.height > 40]; }), [true, true, true, true]));
+      assert.ok(price > 0); assert.deepEqual(await sold(), ['fureur,savant', 'p_verre,g_paire', g0 + price], 'Rune glissée sur « Vendre »');
+      p0 = await ctr('#rf .rf-stage .rf-sp.rf-rune[data-rid="fureur"]');
+      await dragTo(p0, p0[0] + 4, zy + 170, async () => assert.deepEqual(await st(() => { const z = document.querySelector('#rf .rf-stage .rf-sell'); return [!!z, !!z && z.classList.contains('rf-over'), !!z && /^Vendre/.test(z.textContent.trim())]; }), [true, false, true]));
+      assert.deepEqual(await sold(), ['fureur,savant', 'p_verre,g_paire', g0 + price], 'Rune lâchée hors de la zone : rien de vendu');
+      /* même geste pour un Parchemin ou un Grimoire gardé : 1 Or */
+      p0 = await ctr('#rf-cons [data-k="0"]');
+      await dragTo(p0, p0[0] - 6, zy, async () => assert.deepEqual(await st(() => { const z = document.querySelector('#rf .rf-stage .rf-sell'); return [!!z && z.classList.contains('rf-over'), !!document.querySelector('#rf .rf-stage .rf-ghostit'), document.querySelector('#rf-cons [data-k="0"]').classList.contains('rf-lifted')]; }), [true, true, true]));
+      assert.deepEqual(await sold(), ['fureur,savant', 'g_paire', g0 + price + 1], 'Parchemin glissé sur « Vendre »');
+      p0 = await ctr('#rf-cons [data-k="0"]'); await dragTo(p0, p0[0] - 70, p0[1] + 2); assert.deepEqual(await sold(), ['fureur,savant', 'g_paire', g0 + price + 1], 'Grimoire lâché dans la barre : gardé');
+      await page.mouse.click(p0[0], p0[1]); await page.waitForFunction(() => RFUI._state().pop && RFUI._state().pop.t === 'cons'); assert.ok(await st(() => /Vendre/.test(document.querySelector('#rf .rf-sheet [data-rf="csell"]').textContent))); await press('#rf .rf-sheet .rf-shf [data-rf="popx"]');
+      /* étiquettes de points : « +N » sort au-dessus de la carte jouée, jamais sur sa valeur */
+      const five = await st(() => RFUI._state().run.fight.hand.slice(0, 5)); for (const id of five) await tap(id);
+      await press('#rf-bplay');
+      const lab = await (await page.waitForFunction(() => { const C = [...document.querySelectorAll('#rf .rf-stage .rf-card')].map(e => e.getBoundingClientRect());
+        for (const l of document.querySelectorAll('#rf .rf-labs .rf-lab')) { if (!/^\+\d/.test(l.textContent.trim())) continue; const a = l.getBoundingClientRect(), x = (a.left + a.right) / 2, c = C.filter(b => Math.abs(x - (b.left + b.right) / 2) < b.width / 2 && b.top < a.bottom + 70 && b.bottom > a.bottom).sort((u, v) => u.top - v.top)[0]; if (c) return [Math.round(a.bottom), Math.round(c.top)]; }
+        return null; }, null, {timeout: 15000})).jsonValue();
+      assert.ok(lab[0] <= lab[1] + 2, `étiquette de points sur la carte : bas ${lab[0]}, haut de la carte ${lab[1]}`);
+      await idle(); await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); });
+    }
+    /* 12.229.0 : Boutique en portrait (prix des Paquets alignés, astuce décollée, « Ensuite »), accueil (« 1 run gagnée ») */
+    {
+      await st(() => { S.rf = Object.assign(S.rf || {}, {tut: 1, dg: 0, wins: 1}); RFUI.open(); });
+      await page.waitForSelector('#rf .rf-scroll .rf-stats');
+      assert.deepEqual(await st(() => { const v = [...document.querySelectorAll('#rf .rf-stats')].filter(e => getComputedStyle(e).display !== 'none'); return [v.length, v[0].lastElementChild.textContent, getComputedStyle(document.querySelector('#rf .rf-hmini')).display]; }), [1, '1run gagnée', 'none']);
+      await st(() => { S.rf.wins = 2; RFUI._draw(); }); assert.equal(await st(() => document.querySelector('#rf .rf-scroll .rf-stats').lastElementChild.textContent), '2runs gagnées');
+      await st(() => { const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur']; r.kind = 1; RF.startFight(r); r.fight.over = 'win'; r.gold = 30; RF.next(r); r.shop.packs = [{k: 'pr', p: 6}, {k: 'pp', p: 4}]; RFUI._set(r, 'shop'); });
+      await page.waitForSelector('#rf .rf-scroll [data-rf="spack"]'); await page.waitForTimeout(300);
+      const shop = await st(() => { const B = s0 => [...document.querySelectorAll('#rf ' + s0)].map(e => e.getBoundingClientRect()), pr = B('.rf-shop .rf-it[data-rf="spack"] .rf-price'), it = B('.rf-it[data-rf="sitem"]'), tip = document.querySelector('#rf .rf-tip').getBoundingClientRect(), R0 = RFUI._state().run;
+        return {prix: Math.abs(pr[0].bottom - pr[1].bottom) < 1.5 && Math.abs(pr[0].top - pr[1].top) < 1.5, lignes: [...document.querySelectorAll('#rf .rf-shop .rf-it[data-rf="spack"] b')].map(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) || 1)).join(), astuce: tip.top - Math.max(...it.map(r => r.bottom)) >= 10, ensuite: document.querySelector('#rf .rf-nextc h3').textContent === 'Ensuite : ' + ArenaEngine.FOE_INFO[R0.boss.foe].name[0] + ' · Boss', cache: getComputedStyle(document.querySelector('#rf .rf-card2.rf-la')).display,
+          ordre: [...document.querySelectorAll('#rf .rf-cols > .rf-card2')].filter(e => getComputedStyle(e).display !== 'none').sort((u, v) => u.getBoundingClientRect().top - v.getBoundingClientRect().top).map(e => e.querySelector('h3') ? e.querySelector('h3').textContent.split(' ')[0] : 'Feu').join()}; });
+      assert.deepEqual(shop, {prix: true, lignes: shop.lignes, astuce: true, ensuite: true, cache: 'none', ordre: 'À,Feu,Bon,Paquets,Ensuite'}, JSON.stringify(shop));
+      await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); });
+    }
     /* mode paysage (12.226.0) : téléphone tenu de côté, le combat tient en deux colonnes (ennemi, calcul, vie et boutons à gauche ; Runes, table et main à droite)
        sans rien couper ni chevaucher ; redressé, les blocs reprennent leur ordre de haut en bas */
     {
@@ -336,6 +410,31 @@ async function main() {
         return [bad, getComputedStyle(document.querySelector('#rf .rf-colA')).display, R('.rf-colA').right <= R('.rf-colB').left + 1]; });
       assert.deepEqual(await audit(), [[], 'flex', true], 'paysage 844 × 390');
       await page.setViewportSize({width: 568, height: 320}); await page.waitForTimeout(800); assert.deepEqual(await audit(), [[], 'flex', true], 'paysage 568 × 320');
+      /* 12.229.0 : la barre d'état et la barre de gestes comptent (variables --sat, --sab, --sal ; ici celles d'un téléphone où l'appli passe sous la barre d'état) :
+         rien ne passe dessous, le palier bas (classe rf-lh) se règle sur la hauteur vraiment libre, et les pastilles de l'ennemi ne sont jamais coupées */
+      const inset = (t0, b0, l0) => st(([t1, b1, l1]) => { const e = document.getElementById('rf'); [['--sat', t1], ['--sab', b1], ['--sal', l1]].forEach(([k, v]) => v == null ? e.style.removeProperty(k) : e.style.setProperty(k, v + 'px')); window.dispatchEvent(new Event('resize')); RFUI._draw(); }, [t0, b0, l0]);
+      const free = (t0, b0, l0) => st(([t1, b1, l1]) => { const bad = [], H = innerHeight - b1; document.querySelectorAll('#rf .rf-wrap *').forEach(e => { if (e.closest('.rf-scroll, .rf-decks, .rf-shb, .rf-pdet, .rf-av') && !e.matches('.rf-scroll, .rf-av')) return; const r = e.getBoundingClientRect(), c0 = getComputedStyle(e); if (!r.width || !r.height || c0.visibility === 'hidden' || c0.display === 'none') return;
+        if (r.bottom > H + 1 || r.top < t1 - 1 || r.left < l1 - 1 || r.right > innerWidth + 1) bad.push(String(e.id || e.className).slice(0, 24) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round).join()); });
+        document.querySelectorAll('#rf .rf-stage .rf-card').forEach(c0 => { const r = c0.getBoundingClientRect(); if (r.bottom > H + 2 || r.left < l1 - 2) bad.push('carte ' + c0.dataset.cid); }); return bad.slice(0, 6); }, [t0, b0, l0]);
+      await page.setViewportSize({width: 916, height: 392}); await page.waitForTimeout(500);
+      await st(() => { const r = RFUI._state().run; r.fight.foe.armor = 120; r.fight.foe.burn = 45; }); await inset(33, 16, 51); await page.waitForTimeout(900);
+      assert.deepEqual(await st(() => { const e = document.querySelector('#rf-fst'), b = document.querySelector('#rf-bplay').getBoundingClientRect(); return [document.getElementById('rf').classList.contains('rf-lh'), e.children.length, e.scrollWidth <= e.clientWidth + 1, b.height >= 46, b.bottom <= innerHeight - 16 + 1]; }), [true, 3, true, true, true], 'paysage, 343 px libres : palier bas, pastilles entières, boutons au-dessus de la barre de gestes');
+      assert.deepEqual(await free(33, 16, 51), [], 'combat sous la barre d’état ou la barre de gestes'); assert.deepEqual((await audit())[0], []);
+      /* les mêmes 392 px sans barre par-dessus : palier normal, pastilles entières aussi */
+      await inset(null, null, null); await page.waitForTimeout(900);
+      assert.deepEqual(await st(() => { const e = document.querySelector('#rf-fst'); return [document.getElementById('rf').classList.contains('rf-lh'), e.scrollWidth <= e.clientWidth + 1]; }), [false, true]); assert.deepEqual(await audit(), [[], 'flex', true], 'paysage 916 × 392');
+      /* accueil : le titre n'est plus coupé, les records et le héros remplissent la colonne de gauche, les paquets de départ sont entiers */
+      await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); S.rf.wins = 1; RFUI.open(); }); await inset(33, 16, 51); await page.waitForTimeout(600);
+      assert.deepEqual(await st(() => { const tt = document.querySelector('#rf .rf-top .rf-tt'), A = document.querySelector('#rf .rf-colA'), la = document.querySelector('#rf .rf-stats.rf-la'), dk = document.querySelector('#rf .rf-dk').getBoundingClientRect(), sc = document.querySelector('#rf .rf-scroll').getBoundingClientRect();
+        return [tt.scrollWidth <= tt.clientWidth, tt.firstChild.textContent, la.parentNode === A && getComputedStyle(la).display, la.lastElementChild.textContent, getComputedStyle(document.querySelector('#rf .rf-scroll .rf-stats')).display, getComputedStyle(document.querySelector('#rf .rf-hmini')).display, dk.bottom <= sc.bottom + 1]; }), [true, 'Le Puits des Runes', 'grid', '1run gagnée', 'none', 'block', true]);
+      assert.deepEqual(await free(33, 16, 51), [], 'accueil en paysage');
+      /* Boutique : « À vendre » et « Paquets » côte à côte en haut, le prochain ennemi dans la colonne de gauche */
+      await st(() => { const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur']; RF.startFight(r); r.fight.over = 'win'; r.gold = 30; RF.next(r); RFUI._set(r, 'shop'); }); await page.waitForTimeout(700);
+      assert.deepEqual(await st(() => { const C = [...document.querySelectorAll('#rf .rf-cols > .rf-card2')].filter(e => getComputedStyle(e).display !== 'none'), T0 = k => C.find(e => e.querySelector('h3') && e.querySelector('h3').textContent === k).getBoundingClientRect(), a = T0('À vendre'), b = T0('Paquets'), n = document.querySelector('#rf .rf-card2.rf-la');
+        return [Math.abs(a.top - b.top) < 2 && b.left > a.right - 1, n.parentNode === document.querySelector('#rf .rf-colA') && getComputedStyle(n).display, getComputedStyle(document.querySelector('#rf .rf-nextc')).display]; }), [true, 'block', 'none']);
+      assert.deepEqual(await free(33, 16, 51), [], 'Boutique en paysage'); await inset(null, null, null);
+      await st(() => { const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur', 'couronne', 'savant']; RF.startFight(r); RFUI._set(r, 'fight'); });
+      await page.waitForFunction(() => document.querySelectorAll('#rf .rf-stage .rf-card:not(.rf-down)').length >= 8); await page.waitForTimeout(600);
       await page.setViewportSize({width: 390, height: 844}); await page.waitForTimeout(800);
       assert.deepEqual(await st(() => [getComputedStyle(document.querySelector('#rf .rf-colA')).display, ['.rf-top', '.rf-bar1', '#rf-foe', '#rf-score', '.rf-mid', '#rf-hero', '#rf-hand', '.rf-btns'].map(s => Math.round(document.querySelector('#rf ' + s).getBoundingClientRect().top)).every((v, i, a) => !i || v > a[i - 1])]), ['contents', true], 'redressé : les blocs dans l’ordre habituel');
       await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); });
