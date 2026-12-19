@@ -140,6 +140,7 @@ const RFUI = (() => {
 .rf-stkd{margin-top:7px;color:#c9c2b4;font-size:12.5px}.rf-hfull.rf-hmini{padding:8px 10px}.rf-hfull .rf-heroimg{width:52px;height:78px}.rf-hfull p{font-size:13px;line-height:1.3}.rf-hfull p+p{margin-top:3px;color:#c9c2b4}
 .rf-albb{position:relative}.rf-albb small{position:absolute;right:-4px;bottom:-5px;font:700 9.5px RfPix,var(--bf);background:#fde68a;color:#111;border-radius:6px;padding:0 3px;line-height:12px;border:1.5px solid #000}
 .rf-s-hall .rf-title{padding:0}.rf-s-hall .rf-title b{font-size:27px}.rf-s-hall .rf-back{width:44px;height:61px}.rf-s-hall .rf-top .rf-tt small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rf-fbig{display:none}
 .rf-la{display:none!important}.rf-colA,.rf-colB{display:contents}.rf-t2{display:none}.rf-cols{display:contents}
 .rf-scroll{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .rf-top{display:flex;align-items:center;gap:6px}.rf-tt{flex:1;font-size:15px;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rf-tt small{display:block;font-weight:600;color:#c9c2b4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -371,6 +372,8 @@ const RFUI = (() => {
 .rf-s-fight .rf-fn b{white-space:normal;line-height:1.12;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .rf-s-fight .rf-sortb>span{display:none}.rf-s-fight .rf-sortb div{flex-direction:column;gap:4px}
 .rf-s-fight .rf-mid{min-height:0}
+.rf-s-fight #rf-fart{display:none}.rf-s-fight #rf-fbig{display:grid;flex:none;align-self:center;width:auto;height:min(100%,150px);aspect-ratio:1;margin-left:4%}.rf-s-fight .rf-hand{height:calc(var(--cw,62px) * 1.4 + 28px)}
+.rf-s-fight .rf-colB>.rf-btns{flex:none;align-self:center;width:min(100%,430px);margin:0}.rf-s-fight .rf-colB>.rf-btns .rf-btn{min-height:46px;font-size:15px}.rf-s-fight .rf-colA>.rf-mod{font-size:11.5px;padding:4px 7px}
 .rf-s-fight .rf-fart{width:54px;height:54px}.rf-s-fight .rf-foe{padding:5px 8px;gap:7px}.rf-s-fight .rf-fn{font-size:13.5px}.rf-s-fight .rf-fhp{font-size:16px}
 .rf-s-fight .rf-foe{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 7px;align-items:center}.rf-s-fight .rf-fi{display:contents}
 .rf-s-fight .rf-fart{grid-area:1/1/3/2}.rf-s-fight .rf-fn{grid-area:1/2/2/3;align-self:end}.rf-s-fight .rf-fhp{grid-area:2/2/3/3;align-self:start}.rf-s-fight .rf-int{grid-area:1/3/3/4}.rf-s-fight .rf-fst{grid-area:3/1/4/4}
@@ -467,14 +470,14 @@ const RFUI = (() => {
           <div class="rf-fhp"><div class="rf-bar"><i class="rf-ghost" id="rf-fghost"></i><i class="rf-fill" id="rf-fbar"></i><i class="rf-pend" id="rf-fpend"></i></div><span class="rf-keep"><span id="rf-fhpn"></span><i id="rf-fhpr"></i></span></div>
           <div class="rf-fst" id="rf-fst"></div></div>
         <button class="rf-int" id="rf-int" data-rf="intent"></button></div>
-      ${modBox(f.mod)}
+      ${modBox(f.mod).replace('class="rf-mod"', 'class="rf-mod" data-col="a"')}
       <div class="rf-score rf-panel" id="rf-score" data-col="a"><div class="rf-hn" id="rf-hn">&nbsp;</div><button class="rf-minib" data-rf="hands" aria-label="${t('Tes mains', 'Your hands')}">${ico('list', 15)}</button><div class="rf-ch" id="rf-ch" aria-label="${t('Points', 'Chips')}">0</div><div class="rf-x">×</div><div class="rf-mu" id="rf-mu" aria-label="${t('Multi', 'Mult')}">0</div><div class="rf-x">=</div><div class="rf-dm" id="rf-dm" aria-label="${t('Dégâts', 'Damage')}">0</div><div class="rf-tot" id="rf-tot"></div></div>
-      <div class="rf-mid"><div class="rf-table" id="rf-table"><div class="rf-hint" id="rf-hint"></div></div><button class="rf-pile" id="rf-pile" data-rf="deck" aria-label="${t('Ton paquet', 'Your deck')}"><span class="rf-pb"></span><small id="rf-pilen"></small></button></div>
+      <div class="rf-mid"><div class="rf-fart rf-fbig" id="rf-fbig" data-rf="intent"><img src="${foeArt(foe.id)}" alt="" onerror="this.style.visibility='hidden'"></div><div class="rf-table" id="rf-table"><div class="rf-hint" id="rf-hint"></div></div><button class="rf-pile" id="rf-pile" data-rf="deck" aria-label="${t('Ton paquet', 'Your deck')}"><span class="rf-pb"></span><small id="rf-pilen"></small></button></div>
       <div class="rf-hero" id="rf-hero" data-col="a"><button class="rf-av" id="rf-av" data-rf="heroinfo" aria-label="${t('Ton héros', 'Your hero')}">${H0 ? `<img class="rf-hf" src="${H0}" alt="" onerror="this.remove()">` : ico('heart', 18)}</button>
         <div class="rf-hbw"><div class="rf-bar rf-hb" id="rf-hb"><i class="rf-ghost" id="rf-hghost"></i><i class="rf-fill" id="rf-hbar"></i></div><span class="rf-hpn" id="rf-hpn"></span></div>
         <button class="rf-par" id="rf-par" data-rf="parade">${F ? `<img class="rf-pfam" src="${esc(F.img)}" alt="" onerror="this.remove()">` : ico('shield', 15)}<span class="rf-keep rf-kc"><span id="rf-part">${t('Parade', 'Parry')}</span><i>${t('Parade', 'Parry')}</i><i>${t('Prête', 'Ready')}</i></span></button></div>
       <div class="rf-hand" id="rf-hand"></div>
-      <div class="rf-btns"><button class="rf-btn rf-pri rf-col" id="rf-bplay" data-rf="play">${t('Frapper', 'Strike')}<small class="rf-keep rf-kc"><span id="rf-nh"></span><i>${t('8 restantes', '8 left')}</i></small></button>
+      <div class="rf-btns" data-col="b"><button class="rf-btn rf-pri rf-col" id="rf-bplay" data-rf="play">${t('Frapper', 'Strike')}<small class="rf-keep rf-kc"><span id="rf-nh"></span><i>${t('8 restantes', '8 left')}</i></small></button>
         <div class="rf-sortb"><span>${t('Trier', 'Sort')}</span><div><button data-rf="sort" data-by="r">${t('Valeur', 'Rank')}</button><button data-rf="sort" data-by="s">${t('Élément', 'Element')}</button></div></div>
         <button class="rf-btn rf-red rf-col" id="rf-bdisc" data-rf="disc">${t('Défausser', 'Discard')}<small class="rf-keep rf-kc"><span id="rf-nd"></span><i>${t('8 restantes', '8 left')}</i></small></button></div>`;
   }
@@ -488,7 +491,7 @@ const RFUI = (() => {
     setT('#rf-fhpn', hp < 1e7 ? fmt(hp) : fmtS(hp)); setT('#rf-fhpr', hpKeep(foe.max));
     const ar = vv('armor', foe.armor), bn = vv('burn', foe.burn);
     setH('#rf-fst', elChip(RF.weakOf(foe.el), t('Faible :', 'Weak:'), 'rf-wk' + (ar > 0 || bn > 0 ? ' rf-short' : '')) + (ar > 0 ? `<span class="rf-chip rf-ar">${ico('shield', 12)}${fmtS(ar)}</span>` : '') + (bn > 0 ? `<span class="rf-chip rf-bn">${ico('flame', 12)}${fmtS(bn)}</span>` : ''));
-    const it = vv('int', null) || RF.intent(run, f), ih = intentHtml(it), ib = q('#rf-int'); q('#rf-fart').classList.toggle('rf-glow', it.t === 'big' && hp > 0); if (HC.intc !== ih.cls) { HC.intc = ih.cls; ib.className = ih.cls; ib.setAttribute('aria-label', ih.lab); } setH('#rf-int', ih.html);
+    const it = vv('int', null) || RF.intent(run, f), ih = intentHtml(it), ib = q('#rf-int'); fartEl().classList.toggle('rf-glow', it.t === 'big' && hp > 0); if (HC.intc !== ih.cls) { HC.intc = ih.cls; ib.className = ih.cls; ib.setAttribute('aria-label', ih.lab); } setH('#rf-int', ih.html);
     if (!A) {
       let hn = '&nbsp;', ch = '0', mu = '0', dm = '0', tot = '';
       if (f.sel.length) {
@@ -776,7 +779,7 @@ const RFUI = (() => {
   const safe = () => { const p0 = q('.rf-safe'); if (!p0) return {t: 0, r: 0, b: 0, l: 0}; const c = getComputedStyle(p0), n = v => parseFloat(v) || 0; return {t: n(c.paddingTop), r: n(c.paddingRight), b: n(c.paddingBottom), l: n(c.paddingLeft)}; };
   let FH = 0, LOW = false;   /* hauteur vraiment libre, et palier « très bas » du paysage : mis à jour par setCw() */
   const cwBase = () => { const W = el.clientWidth || 390, H = el.clientHeight || 800;
-    if (land()) return Math.round(clamp(Math.min(Math.floor(((FH || H) - 150) / 3.1), Math.floor((W * .66 - 30) / 5.3)), 40, 86));   /* la table et la main se partagent la hauteur, à droite */
+    if (land()) return Math.round(clamp(Math.min(Math.floor(((FH || H) - 172) / 3.1), Math.floor((W * .66 - 30) / 5.3)), 40, 86));   /* la table et la main se partagent la hauteur, à droite */
     return Math.round(clamp(Math.min(Math.floor(Math.min(W - 20, 560) / 5.3), Math.floor((H - 500) / 1.4)), 40, 86)); };
   function setCw() { if (!wrap) return; const z = safe(); FH = (el.clientHeight || 0) - z.t - z.b; LOW = land() && FH < 362; el.classList.toggle('rf-lh', LOW); wrap.style.setProperty('--cw', cwBase() + 'px'); }
   /* Fenêtres (12.229.0). drawPop ne touche à l'écran que si la fenêtre a changé : un redessin du combat, un écran qui change de taille ou une image qui arrive ne la font plus
@@ -810,7 +813,7 @@ const RFUI = (() => {
      En portrait les colonnes s'effacent (display:contents) et chaque bloc garde sa place d'origine par « order » : rien ne change. Appelée par draw() après chaque écran. */
   function split() {
     const A = document.createElement('div'), B = document.createElement('div'); A.className = 'rf-colA'; B.className = 'rf-colB';
-    [...wrap.children].forEach((k, i) => { k.style.order = i + 1; (k.matches('.rf-top, .rf-btns, [data-col="a"]') ? A : B).appendChild(k); });
+    [...wrap.children].forEach((k, i) => { k.style.order = i + 1; (k.dataset.col !== 'b' && k.matches('.rf-top, .rf-btns, [data-col="a"]') ? A : B).appendChild(k); });
     wrap.append(A, B);
   }
   function layout() { if (!el || !wrap) return; syncRunes(); syncHand(); syncPack(); sig = sigNow(); placeBub(); cnt(); }
@@ -848,9 +851,11 @@ const RFUI = (() => {
     FX.each('r:', (s, id) => { if (!list.includes(id)) FX.drop('r:' + id, {y: s.y - 30, s: .2, a: 0, ms: 280}); });
   }
   /* Une main en éventail : place, angle et creux selon le nombre de cartes. Les cartes nouvelles arrivent de la pioche (pile) ou montent du bas. */
+  /* le portrait de l'ennemi qu'on voit : le grand sur la table (téléphone de côté) ou le petit de sa carte */
+  const fartEl = () => { const b = q('#rf-fbig'); return b && b.offsetParent !== null ? b : el.querySelector('#rf-fart'); };
   function fanSync(o) {
-    const hr = FX.rect(o.anchor), n = o.list.length, Wd = Math.min(hr.w, land() ? 720 : 560), cw = Math.round(clamp(Math.min(cwBase(), Math.floor(Wd / Math.max(5.3, n * .66))), 36, 86)), ch = cw * 1.4;
-    const step = n > 1 ? Math.min(cw + 5, (Wd - cw) / (n - 1)) : 0, x0 = hr.x + (hr.w - (step * (n - 1) + cw)) / 2 + cw / 2, mid = (n - 1) / 2, by = hr.y + hr.h - 16 - ch / 2;
+    const hr = FX.rect(o.anchor), n = o.list.length, L1 = land(), Wd = Math.min(hr.w, 560), cw = Math.round(clamp(Math.min(cwBase(), Math.floor(Wd / Math.max(5.3, n * .66))), 36, 86)), ch = cw * 1.4;
+    const step = n > 1 ? Math.min(L1 ? cw * .8 : cw + 5, (Wd - cw) / (n - 1)) : 0, x0 = hr.x + (hr.w - (step * (n - 1) + cw)) / 2 + cw / 2, mid = (n - 1) / 2, by = hr.y + hr.h - 16 - ch / 2;
     /* l'éventail : 12 px de creux et 8 degrés au plus aux deux bouts, quel que soit le nombre de cartes */
     const arc = Math.min(12, 1.2 * mid * mid), rot = Math.min(8, 1.6 * mid); let fresh = 0;
     o.list.forEach((id, k) => {
@@ -960,8 +965,8 @@ const RFUI = (() => {
       if (e.t === 'card') { const pk = e.id + ':' + e.pass; if (e.re && lastPass !== pk) { if (pos) FX.label(pos.x, pos.y - 26, t('Encore !', 'Again!'), 'rf-l-ag', {ms: 700}); FX.juice(key, .28, 9); if (e.by >= 0 && runes0[e.by]) FX.juice('r:' + runes0[e.by], .3, 8); sfx('retrigger', step); await W8(230); if (!ok()) return; } lastPass = pk; }
       step++;
       if (e.t === 'weak') {
-        const r = FX.rect(q('#rf-fart')); if (r) { elLab(r.cx + 30, r.cy - 16, `${t('Faiblesse', 'Weakness')} ×${fmtM(d.xm)}`, EC[e.el], {ms: 1200}); FX.burst(r.cx, r.cy, 18, [EC[e.el], '#fff'], {spread: 170}); }
-        kickCls(q('#rf-fart'), 'rf-hit', 430); bump('#rf-mu', fmtM(e.mu), 3); FX.shake(1.6); sfx('xmult', step + 3);
+        const r = FX.rect(fartEl()); if (r) { elLab(r.cx + 30, r.cy - 16, `${t('Faiblesse', 'Weakness')} ×${fmtM(d.xm)}`, EC[e.el], {ms: 1200}); FX.burst(r.cx, r.cy, 18, [EC[e.el], '#fff'], {spread: 170}); }
+        kickCls(fartEl(), 'rf-hit', 430); bump('#rf-mu', fmtM(e.mu), 3); FX.shake(1.6); sfx('xmult', step + 3);
       } else {
         if (key) FX.juice(key, d.xm ? .34 : .22, d.xm ? 9 : 5);
         if (isR && e.id != null) FX.juice('c:' + e.id, .12, 4);
@@ -980,14 +985,14 @@ const RFUI = (() => {
     /* la case des dégâts se charge, puis la Frappe part */
     const dmb = q('#rf-dm'); bump('#rf-dm', fmtS(dmg), 2); kickCls(dmb, 'rf-charge'); for (let k = 0; k < 3; k++) { sfx('tick'); await W8(105); }
     if (!ok()) return;
-    const src = FX.rect(dmb) || FX.rect(q('#rf-score')), fa = FX.rect(q('#rf-fart')), fbar = FX.rect(q('#rf-fbar').parentNode) || fa;
+    const src = FX.rect(dmb) || FX.rect(q('#rf-score')), fa = FX.rect(fartEl()), fbar = FX.rect(q('#rf-fbar').parentNode) || fa;
     sfx('slide'); await FX.shoot(src.cx, src.cy, fa.cx, fa.cy, ['#fde047', '#fff', '#f59e0b'], 210); if (!ok()) return;
     dmb.classList.remove('rf-charge');
     FX.fire('score', null); setH('#rf-tot', ''); setH('#rf-hn', '&nbsp;'); ['#rf-ch', '#rf-mu', '#rf-dm'].forEach(id => { const x = setT(id, '0'); if (x) fitNum(x, '0'); });
     if (res.armor) FX.label(fa.cx, fa.cy - 38, `${t('Carapace', 'Carapace')} −${fmtS(res.armor)}`, 'rf-l-x');
     if (res.pierce) elLab(fa.cx, fa.cy - 38, t('Carapace traversée', 'Carapace pierced'), EC.e);
     V.pend = 0; V.armor = 0; V.fhp = Math.max(0, V.fhp - res.hit); fightSync();
-    kickCls(q('#rf-fart'), 'rf-hit', 430);
+    kickCls(fartEl(), 'rf-hit', 430);
     FX.label(fbar.cx, fbar.cy - 4, res.hit > 0 ? '−' + fmtB(res.hit) : t('Absorbé', 'Absorbed'), 'rf-l-dm', {ms: 1000, dy: -40});
     FX.burst(fa.cx, fa.cy, kill ? 40 : big ? 22 : 10, ['#ef4444', '#fca5a5', '#fde047', '#fff'], {spread: big ? 220 : 140});
     sfx(kill ? (run.kind === 2 ? 'doom' : 'crit') : big ? 'slam' : 'impact', .9, step);
@@ -1015,7 +1020,7 @@ const RFUI = (() => {
   }
   /* Une action de l'ennemi : Brûlure, Carapace, charge, Rage, ou un coup qui part vers ta vie */
   async function foeStep(st, V) {
-    const art = q('#rf-fart'), fa = FX.rect(art), hero = FX.rect(q('#rf-hb')); if (!fa || !hero) return;
+    const art = fartEl(), fa = FX.rect(art), hero = FX.rect(q('#rf-hb')); if (!fa || !hero) return;
     if (st.t === 'burn') { V.burn = 0; V.fhp = Math.max(0, V.fhp - st.v); FX.burst(fa.cx, fa.cy, 26, ['#fb923c', '#fde047', '#ef4444'], {up: 140, g: -80}); { const fb = FX.rect(q('#rf-fbar').parentNode) || fa; FX.label(fb.cx, fb.cy - 4, '−' + fmtB(st.v), 'rf-l-dm', {ms: 950, dy: -40}); } kickCls(art, 'rf-hit', 430); sfx('burn'); fightSync(); await W8(540); return; }
     if (st.t === 'guard') { V.armor = st.v; V.int = null; elLab(fa.cx, fa.cy - 26, `${t('Carapace', 'Carapace')} ${fmtS(st.v)}`, '#cbd5e1'); FX.burst(fa.cx, fa.cy, 14, ['#cbd5e1', '#fff'], {spread: 90}); sfx('shield'); fightSync(); await W8(560); return; }
     if (st.t === 'charge') { V.int = null; elLab(fa.cx, fa.cy - 26, t('Il se prépare…', 'It winds up…'), '#fde047'); sfx('enemy'); fightSync(); await W8(620); return; }
@@ -1048,7 +1053,7 @@ const RFUI = (() => {
     if (res.hooked && res.hooked.length) note(t('Le Crochet défausse 2 cartes', 'The Hook discards 2 cards'), 'rf-l-x', 1300);
   }
   async function slay(me) {
-    const art = q('#rf-fart'), fa = FX.rect(art); if (view) { view.fhp = 0; view.pend = 0; } fightSync();
+    const art = fartEl(), fa = FX.rect(art); if (view) { view.fhp = 0; view.pend = 0; } fightSync();
     kickCls(art, 'rf-die'); FX.dive(1); if (fa) FX.burst(fa.cx, fa.cy, 46, ['#fde047', '#f59e0b', '#fff', EC[run.fight.foe.el]], {spread: 260, life: 1});
     await W8(800); if (el !== me) return;
     endBusy(); metaRun(run, run.over === 'win'); store();
@@ -1402,7 +1407,9 @@ const RFUI = (() => {
     screen = 'hall'; run = null; pop = null; view = null; anim = null; busy = false; lastScreen = ''; unl0 = unlockedNow(); setSpeed(); music('calm'); draw();
   }
   function close() { if (!el) return; try { if (modals[modals.length - 1] === el) { closeModal(); return; } const k = modals.indexOf(el); if (k >= 0) modals.splice(k, 1); } catch (e) {} const f = el._onclose; el.remove(); f(); }
-  window.addEventListener('resize', () => { if (!el || !wrap) return; if (pop && performance.now() - rzAt > 400) { rzAt = performance.now(); dbg(`écran ${innerWidth}×${innerHeight} pendant « ${pop.t} »`); } setCw(); if (pop && pop.t === 'deck') drawPop(); layout(); });
+  let rzSig = '', rzQ = 0;
+  window.addEventListener('resize', () => { if (!el || !wrap || rzQ) return; rzQ = requestAnimationFrame(() => { rzQ = 0; if (!el || !wrap) return; const z = safe(), g = [el.clientWidth, el.clientHeight, z.t, z.b, z.l, z.r].join();
+    if (g === rzSig) return; rzSig = g; if (pop) dbg(`écran ${innerWidth}×${innerHeight} pendant « ${pop.t} »`); setCw(); if (pop && pop.t === 'deck') drawPop(); layout(); }); });
   /* Pour les tests */
   return {open, close, _state: () => ({screen, run, busy, pop, view, gl: FX.gl, sprites: FX.count}), _set: (r, sc) => { run = r; view = null; anim = null; screen = sc || (r && r.shop ? 'shop' : 'fight'); draw(); }, _draw: () => draw(), _meta: meta};
 })();
