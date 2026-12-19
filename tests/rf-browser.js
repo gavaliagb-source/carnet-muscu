@@ -471,6 +471,29 @@ async function main() {
       await page.waitForFunction(() => document.querySelectorAll('#rf .rf-stage .rf-card:not(.rf-down)').length >= 8); await page.waitForTimeout(600);
       await page.setViewportSize({width: 390, height: 844}); await page.waitForTimeout(800);
       assert.deepEqual(await st(() => [getComputedStyle(document.querySelector('#rf .rf-colA')).display, ['.rf-top', '.rf-bar1', '#rf-foe', '#rf-score', '.rf-mid', '#rf-hero', '#rf-hand', '.rf-btns'].map(s => Math.round(document.querySelector('#rf ' + s).getBoundingClientRect().top)).every((v, i, a) => !i || v > a[i - 1])]), ['contents', true], 'redressé : les blocs dans l’ordre habituel');
+      /* 12.234.0 : cartes d'arme (essai). L'arme se pose sur une carte de la main, la bulle n'empêche pas de toucher une carte, la marque suit la carte, la Frappe consomme les armes. */
+      await st(() => { const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15, arm: {w: 'spear', p: 2}}); RF.armNew(r, 'spear', 2); RF.startFight(r); const f = r.fight, ws = r.arms.map(a => a.id), all = f.hand.concat(f.pile).filter(i => !ws.includes(i)); f.foe.max = f.foe.hp = 60000; f.hand = ws.concat(all.slice(0, 6)); f.pile = all.slice(6); RF.sortHand(r, f); RFUI._set(r, 'fight'); });
+      await page.waitForFunction(() => document.querySelectorAll('#rf .rf-stage .rf-card:not(.rf-down)').length >= 8); await page.waitForTimeout(600);
+      const AR = await st(() => { const s = RFUI._state(), f = s.run.fight; return {ws: f.hand.filter(i => RF.armOf(s.run, i)), cs: f.hand.filter(i => !RF.armOf(s.run, i))}; });
+      const mc = async id => { const p = await st(i => { const r = document.querySelector(`#rf .rf-stage [data-cid="${i}"]`).getBoundingClientRect(); return [r.x + 12, r.y + r.height / 2]; }, id); await page.mouse.click(p[0], p[1]); await page.waitForTimeout(380); };
+      const arm = () => st(() => { const s = RFUI._state(), f = s.run.fight; return [f.hand.filter(i => RF.armOf(s.run, i)).length, Object.values(f.arm).reduce((a, l) => a + l.length, 0), document.querySelectorAll('#rf .rf-stage .rf-armb').length, f.hand.length, f.sel.length, s.pop ? s.pop.t : '']; });
+      assert.deepEqual(await st(() => [document.querySelectorAll('#rf .rf-stage .rf-sp.rf-warm').length, document.querySelector('#rf-pilen').textContent, /carte d’arme/.test(document.querySelector('#rf-hint').textContent)]), [2, '46/54', true]);
+      await mc(AR.ws[0]);
+      assert.deepEqual(await st(() => [RFUI._state().pop.t, /Lance/.test(document.querySelector('#rf .rf-bubble').textContent), document.querySelector('#rf-bplay').disabled, document.querySelector('#rf-bdisc').disabled, /définitif/.test(document.querySelector('#rf-hint').textContent)]), ['arm', true, true, false, true]);
+      await mc(AR.cs[2]); assert.deepEqual(await arm(), [1, 1, 1, 8, 0, ''], 'arme posée, une carte piochée à la place');
+      await mc(AR.ws[1]); await mc(AR.cs[2]); assert.deepEqual(await arm(), [0, 2, 1, 8, 0, ''], 'deux armes sur la même carte');
+      await mc(AR.cs[2]);
+      assert.deepEqual(await st(() => { const s = RFUI._state(), f = s.run.fight; return [f.sel.length, document.querySelector('#rf .rf-armc').textContent, document.querySelector('#rf .rf-stage .rf-armb').textContent, +document.querySelector('#rf-mu').textContent === RF.score(s.run, f).mu]; }), [1, 'Lance ×2', '×2', true]);
+      await press('#rf-bplay'); await page.waitForFunction(() => !RFUI._state().busy, null, {timeout: 20000}); await page.waitForTimeout(300);
+      assert.deepEqual(await st(() => { const f = RFUI._state().run.fight; return [Object.keys(f.arm).length, f.foe.hp < 60000, document.querySelectorAll('#rf .rf-stage .rf-armb').length, f.hands]; }), [0, true, 0, 3]);
+      /* défausser la carte d'arme choisie ; l'interrupteur des réglages */
+      await st(() => { const r = RF.newRun({seed: 78, cls: 'r', deck: 'braise', arm: {w: 'bow', p: 0}}); RF.startFight(r); const f = r.fight, w = r.arms[0].id, all = f.hand.concat(f.pile).filter(i => i !== w); f.hand = [w].concat(all.slice(0, 7)); f.pile = all.slice(7); RFUI._set(r, 'fight'); });
+      await page.waitForFunction(() => document.querySelectorAll('#rf .rf-stage .rf-card:not(.rf-down)').length >= 8); await page.waitForTimeout(600);
+      const d0 = await st(() => RFUI._state().run.fight.discards); await mc(await st(() => RFUI._state().run.arms[0].id)); await press('#rf-bdisc'); await page.waitForTimeout(300);
+      assert.deepEqual(await st(() => { const s = RFUI._state(), f = s.run.fight; return [f.hand.some(i => RF.armOf(s.run, i)), f.discards, f.hand.length]; }), [false, d0 - 1, 8]);
+      await press('#rf [data-rf="info"]'); await press('#rf .rf-sheet [data-rf="pg"][data-d="1"]'); await page.waitForSelector('#rf .rf-sheet [data-rf="armsw"]');
+      assert.equal(await st(() => S.rf.arm | 0), 0, 'éteint au départ'); await press('#rf .rf-sheet [data-rf="armsw"]'); assert.equal(await st(() => S.rf.arm), 1); await press('#rf .rf-sheet [data-rf="armsw"]'); assert.equal(await st(() => S.rf.arm), 0);
+      await st(() => document.querySelector('#rf .rf-pop').click()); await page.waitForTimeout(200);
       await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); });
     }
     assert.deepEqual(errors, []); assert.deepEqual(missing, []);

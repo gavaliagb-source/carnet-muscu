@@ -61,7 +61,7 @@ const RFUI = (() => {
   let el = null, wrap = null, run = null, screen = 'hall', busy = false, pop = null, anim = null, view = null, turbo = 1, geo = null, pgeo = null, lastScreen = '', pick = {deck: 'braise', stake: 0}, unl0 = null, tallyOn = false;
 
   /* ---------- Progression gardée (S.rf, synchronisée) ---------- */
-  const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], ul: [], spd: 1, tut: 0, crt: 1, dg: 0});
+  const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], ul: [], spd: 1, tut: 0, crt: 1, dg: 0, arm: 0});
   function meta() { try { S.rf = S.rf && typeof S.rf === 'object' ? S.rf : M0(); const m = S.rf; Object.entries(M0()).forEach(([k, v]) => { if (m[k] == null) m[k] = v; }); return m; } catch (e) { return M0(); } }
   const gym = () => { try { return (S.history || []).length; } catch (e) { return 0; } };
   /* La forme de la semaine : 3 PV max par séance des 7 derniers jours (5 séances au plus) */
@@ -99,16 +99,24 @@ const RFUI = (() => {
   const LOGK = 'runelift-rf-log'; let LOG = null;
   const logAll = () => { if (!LOG) { try { LOG = JSON.parse(localStorage.getItem(LOGK) || '[]'); } catch (e) { LOG = []; } if (!Array.isArray(LOG)) LOG = []; } return LOG; };
   function dbg(m) { try { const L = logAll(), d = new Date(), z = (n, k = 2) => String(n).padStart(k, '0'); L.push(`${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}.${z(d.getMilliseconds(), 3)} ${m}`); if (L.length > 60) L.splice(0, L.length - 60); localStorage.setItem(LOGK, JSON.stringify(L)); } catch (e) {} }
-  const card = id => RF.cardOf(run, id);
+  const card = id => RF.cardOf(run, id) || RF.armOf(run, id);
+  /* Cartes d'arme (essai, 12.234.0) : l'arme portée dans l'appli devient une carte du paquet. p = rareté (0 à 4) + 1 par 5 niveaux d'amélioration. */
+  let armSel = null;
+  const AIC = {spear: 'sword', heavy: 'hammer', daggers: 'swords', bow: 'navigation', staff: 'wand-sparkles', shield: 'shield-half'};
+  const ASH = {spear: ['Lance', 'Spear'], heavy: ['Lourde', 'Heavy'], daggers: ['Dagues', 'Daggers'], bow: ['Arc', 'Bow'], staff: ['Bâton', 'Staff'], shield: ['Bouclier', 'Shield']};
+  const armWorn = () => { try { if (typeof eqCur !== 'function') return null; const e = eqCur(), it = e && e.item; if (!it || !RF.ARMS[it.t]) return null; return {w: it.t, p: Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5)))}; } catch (x) { return null; } };
+  const armPick = () => meta().arm ? armWorn() : null;
+  const armTxt = a => t(...RF.ARMS[a.w].d(a.p));
   const vv = (k, real) => view && view[k] != null ? view[k] : real;
   const setSpeed = () => { FX.speed = (meta().spd || 1) * turbo; };
   /* L'effet d'écran rétro : de fines lignes par-dessus tout (jeu, fenêtres, bandeaux), allumé au départ, coupé par l'interrupteur des réglages (S.rf.crt = 0). */
   const crtOn = () => meta().crt !== 0;
   const setCrt = () => { if (el) el.classList.toggle('rf-crt', crtOn()); };
-  const prefs = () => { const sp = meta().spd || 1, on = crtOn();
-    return `<h4>${t('Vitesse du calcul', 'Scoring speed')}</h4><div class="rf-seg">${[1, 2, 4].map(v => `<button class="${sp === v ? 'rf-on' : ''}" data-rf="spd" data-v="${v}">×${v}</button>`).join('')}</div>
-        <h4>${t('Affichage', 'Display')}</h4><button class="rf-sw${on ? ' rf-on' : ''}" data-rf="crt" role="switch" aria-checked="${on}"><span><b>${t('Effet d’écran rétro', 'Retro screen effect')}</b><small>${t('De fines lignes par-dessus tout le jeu, comme sur un vieil écran.', 'Thin lines over the whole game, like an old display.')}</small></span><i></i></button>
-        <button class="rf-lnk" data-rf="dbg">${ico('list', 13)} ${t('Journal de test', 'Test log')}</button>`; };
+  const prefs = part => { const sp = meta().spd || 1, on = crtOn();
+    const A = `<h4>${t('Vitesse du calcul', 'Scoring speed')}</h4><div class="rf-seg">${[1, 2, 4].map(v => `<button class="${sp === v ? 'rf-on' : ''}" data-rf="spd" data-v="${v}">×${v}</button>`).join('')}</div>
+        <h4>${t('Affichage', 'Display')}</h4><button class="rf-sw${on ? ' rf-on' : ''}" data-rf="crt" role="switch" aria-checked="${on}"><span><b>${t('Effet d’écran rétro', 'Retro screen effect')}</b><small>${t('De fines lignes par-dessus tout le jeu, comme sur un vieil écran.', 'Thin lines over the whole game, like an old display.')}</small></span><i></i></button>`, B = `<button class="rf-sw${meta().arm ? ' rf-on' : ''}" data-rf="armsw" role="switch" aria-checked="${!!meta().arm}"><span><b>${t('Cartes d’arme (essai)', 'Weapon cards (trial)')}</b><small>${(w => w ? t(`Ton arme portée (${nm(RF.ARMS[w.w].n)}) devient une carte de ton paquet. Compte à la prochaine run.`, `Your equipped weapon (${nm(RF.ARMS[w.w].n)}) becomes a card in your deck. Applies from your next run.`) : t('Ton arme portée devient une carte de ton paquet. Aucune arme portée pour l’instant.', 'Your equipped weapon becomes a card in your deck. No weapon equipped right now.'))(armWorn())}</small></span><i></i></button>
+        <button class="rf-lnk" data-rf="dbg">${ico('list', 13)} ${t('Journal de test', 'Test log')}</button>`;
+    return part === 1 ? A : part === 2 ? B : A + B; };
 
   function css() {
     if (document.getElementById('rf-css')) return;
@@ -404,12 +412,16 @@ const RFUI = (() => {
 .rf-lh .rf-s-fight .rf-score{padding:3px 6px 4px;gap:3px 4px}.rf-lh .rf-s-fight .rf-ch,.rf-lh .rf-s-fight .rf-mu,.rf-lh .rf-s-fight .rf-dm{font-size:17px;padding:2px}.rf-lh .rf-s-fight .rf-hn{font-size:13px;min-height:15px}.rf-lh .rf-s-fight .rf-tot{min-height:16px}
 .rf-lh .rf-s-fight .rf-colA>*{flex-shrink:0}.rf-lh .rf-s-fight .rf-colA>.rf-btns{flex:0 1 60px;min-height:46px}.rf-lh .rf-s-fight .rf-btn{min-height:0;font-size:14.5px}.rf-lh .rf-s-fight .rf-sortb button{min-height:21px;font-size:10.5px}.rf-lh .rf-s-fight .rf-sortb div{gap:3px}
 .rf-lh .rf-s-fight .rf-av{width:30px;height:30px}.rf-lh .rf-s-fight .rf-hbw .rf-bar{height:20px}.rf-lh .rf-s-fight .rf-par{min-height:32px}
+.rf-warm .rf-cf{background:linear-gradient(165deg,#4b5563,#1f2937 55%,#111827);color:#fbbf24;border-color:#0b0d12}.rf-warm .rf-wn{font:800 1.75em/1.05 RfPix,var(--bf);letter-spacing:0;color:#fde68a;top:.3em;left:.34em}.rf-warm .rf-cc svg{fill-opacity:.2;translate:0 .3em}
+.rf-armb{position:absolute;left:-.35em;top:-1.35em;z-index:3;display:flex;align-items:center;gap:.12em;font:800 1.75em/1 RfPix,var(--bf);background:#9a3412;color:#fff;border:.14em solid #000;border-radius:.6em;padding:.16em .3em;pointer-events:none;box-shadow:0 .15em 0 rgba(0,0,0,.5)}.rf-armb svg{width:1.15em;height:1.15em}.rf-armb b{font-weight:800}
+.rf-drk .rf-dka b{color:#fbbf24}.rf-drk.rf-drg.rf-drg4{grid-template-columns:repeat(4,1fr)}.rf-drk.rf-drg4 i{gap:4px}@media (orientation:landscape) and (max-height:560px){.rf-drk.rf-drg.rf-drg4{grid-template-columns:1fr 1fr}}.rf-bpass .rf-bubble{pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rf *,.rf{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
   }
 
   /* ---------- Cartes ---------- */
   function faceHtml(c) {
+    if (c.w) return `<span class="rf-cf rf-wf"><span class="rf-cr rf-wn">${esc(nm(ASH[c.w]))}</span><span class="rf-cc">${icoE(AIC[c.w])}</span><span class="rf-ft"><span class="rf-badge" style="background:#9a3412">${t('Arme', 'Weapon')}</span></span><span class="rf-sh"></span><span class="rf-xd">${icoE('x')}</span></span><span class="rf-cbk"></span>`;
     const stn = c.en === 'pierre', rk = stn ? '' : RF.rankTxt(c.r, en()), face = !stn && c.r >= 11 && c.r <= 13;
     /* Un seul symbole d'élément par carte : gros au milieu d'une carte à chiffre, petit à côté de la lettre d'une figure (le portrait prend le milieu). Tout ce qui se lit est à gauche : la carte suivante de la main couvre la droite. */
     const head = stn ? '' : `<span class="rf-cr">${rk}${face ? icoE(EI[c.s]) : ''}</span>`;
@@ -418,12 +430,12 @@ const RFUI = (() => {
     const foot = (B ? `<span class="rf-badge" style="background:${B[1]}">${B[0].replace(',', t(',', '.'))}</span>` : '') + (c.pc ? `<span class="rf-pcv">+${c.pc}</span>` : '');
     return `<span class="rf-cf${stn ? ' rf-st' : ''}">${head}<span class="rf-cc">${mid}</span>${foot ? `<span class="rf-ft">${foot}</span>` : ''}${c.sc ? `<span class="rf-seal" style="background:${c.sc === 'rouge' ? '#dc2626' : '#eab308'}"></span>` : ''}<span class="rf-sh"></span><span class="rf-xd">${icoE('x')}</span></span><span class="rf-cbk"></span>`;
   }
-  const cardCls = c => ['rf-card', c.en ? 'rf-e-' + c.en : '', c.ed ? 'rf-d-' + c.ed : ''].filter(Boolean).join(' ');
-  const cardLab = c => c.en === 'pierre' ? t('Pierre', 'Stone') : `${RF.rankTxt(c.r, en())} ${elName(c.s)}${c.en ? ', ' + nm(RF.ENH[c.en].n) : ''}${c.ed ? ', ' + nm(RF.EDI[c.ed].n) : ''}`;
-  const cardCol = c => c.en === 'pierre' ? '#f3f4f6' : SC[c.s];
+  const cardCls = c => c.w ? 'rf-card rf-warm' : ['rf-card', c.en ? 'rf-e-' + c.en : '', c.ed ? 'rf-d-' + c.ed : ''].filter(Boolean).join(' ');
+  const cardLab = c => c.w ? `${t('Carte d’arme', 'Weapon card')}${CL()}${nm(RF.ARMS[c.w].n)}` : c.en === 'pierre' ? t('Pierre', 'Stone') : `${RF.rankTxt(c.r, en())} ${elName(c.s)}${c.en ? ', ' + nm(RF.ENH[c.en].n) : ''}${c.ed ? ', ' + nm(RF.EDI[c.ed].n) : ''}`;
+  const cardCol = c => c.w ? '#fbbf24' : c.en === 'pierre' ? '#f3f4f6' : SC[c.s];
   /* Une carte posée dans la page (choix d'un Paquet, feuille « Ton paquet ») : le même dessin que dans la main, à n'importe quelle taille */
   function cardHtml(c, {cls = '', style = ''} = {}) { return c ? `<span class="${cardCls(c)} ${cls}" data-cid="${c.id}" style="--sc:${cardCol(c)};${style}" aria-label="${esc(cardLab(c))}">${faceHtml(c)}</span>` : ''; }
-  const cardSig = c => [c.r, c.s, c.en || '', c.ed || '', c.sc || '', c.pc || 0].join('.');
+  const cardSig = c => c.w ? 'w.' + c.w + '.' + c.p : [c.r, c.s, c.en || '', c.ed || '', c.sc || '', c.pc || 0].join('.');
   /* Une carte-sprite (main, table, Paquet de Parchemins) */
   function paint(b, c) {
     const keep = ['rf-sp', 'rf-sel', 'rf-down', 'rf-dim', 'rf-dead', 'rf-held'].filter(k => b.classList.contains(k));
@@ -431,6 +443,7 @@ const RFUI = (() => {
   }
   function cardEl(c, zone) { const b = document.createElement('button'); b.dataset.rf = zone === 'p' ? 'pcard' : 'card'; b.dataset.cid = c.id; b.dataset.zone = zone; paint(b, c); return b; }
   function cardDesc(c) {
+    if (c.w) return `${nm(RF.ARMS[c.w].n)} · ${armTxt(c)}`;
     const L = [c.en === 'pierre' ? nm(RF.ENH.pierre.n) : `${RF.rankTxt(c.r, en())} ${t(c.s === 'o' ? 'd’' : 'de ', 'of ')}${elName(c.s)}`];
     if (c.en) L.push((c.en === 'pierre' ? '' : nm(RF.ENH[c.en].n) + CL()) + nm(RF.ENH[c.en].d));
     if (c.ed) L.push(nm(RF.EDI[c.ed].n) + CL() + nm(RF.EDI[c.ed].d)); if (c.sc) L.push(nm(RF.SEAL[c.sc].n) + CL() + nm(RF.SEAL[c.sc].d)); if (c.pc) L.push(t(`+${c.pc} points gagnés`, `+${c.pc} chips gained`));
@@ -497,24 +510,28 @@ const RFUI = (() => {
       if (f.sel.length) {
         const ev = RF.evalHand(RF.selCards(run, f), RF.flags(run, f)), hv = RF.handVal(run, ev.type), half = f.mod === 'fer', rs = RF.resoOf(run, f);
         const c0 = half ? Math.ceil(hv.ch / 2) : hv.ch, m0 = half ? Math.max(1, Math.ceil(hv.mu / 2)) : hv.mu;
-        hn = `${esc(nm(RF.HANDS[ev.type].n))}<small>${t('niv.', 'lvl')} ${hv.lv}</small>`; ch = fmt(c0); mu = fmtM(m0); dm = fmtS(Math.floor(c0 * m0)); if (rs) tot = resoChip(rs);
+        const W = RF.armsIn(f, f.sel); let ca = c0, ma = m0; Object.keys(W).forEach(w => { const A0 = RF.ARMS[w]; if (A0.sc) W[w].ps.forEach(pw => { const d = A0.sc(pw, W[w].n); ca += d.ch || 0; ma += d.mu || 0; }); });
+        hn = `${esc(nm(RF.HANDS[ev.type].n))}<small>${t('niv.', 'lvl')} ${hv.lv}</small>`; ch = fmt(ca); mu = fmtM(ma); dm = fmtS(Math.floor(ca * ma)); if (rs) tot = resoChip(rs);
+        Object.keys(W).forEach(w => { tot += `<span class="rf-reso rf-armc" style="--ec:#fbbf24">${ico(AIC[w], 13)}${esc(nm(RF.ARMS[w].n))}${W[w].n > 1 ? ' ×' + W[w].n : ''}</span>`; });
       }
       [['#rf-ch', ch], ['#rf-mu', mu], ['#rf-dm', dm]].forEach(([id, v]) => { const x = setT(id, v); if (x) fitNum(x, v); }); setH('#rf-hn', hn); setH('#rf-tot', tot);
     }
     const nh = vv('hands', f.hands), nd = vv('disc', f.discards);
-    setT('#rf-nh', `${nh} ${t(nh > 1 ? 'restantes' : 'restante', 'left')}`); setT('#rf-nd', `${nd} ${t(nd > 1 ? 'restantes' : 'restante', 'left')}`); setT('#rf-pilen', `${vv('pile', f.pile.length)}/${run.deck.length}`);
+    setT('#rf-nh', `${nh} ${t(nh > 1 ? 'restantes' : 'restante', 'left')}`); setT('#rf-nd', `${nd} ${t(nd > 1 ? 'restantes' : 'restante', 'left')}`); setT('#rf-pilen', `${vv('pile', f.pile.length)}/${run.deck.length + (run.arms || []).length}`);
     const hh = Math.max(0, vv('hp', run.hp)), w = clamp(hh / run.hpMax * 100, 0, 100).toFixed(2) + '%', sh = vv('shield', f.shield);
     q('#rf-hbar').style.width = w; q('#rf-hghost').style.width = w; q('#rf-hb').classList.toggle('rf-low', hh <= run.hpMax * .3);
-    setH('#rf-hpn', `${ico('heart', 13)}<span>${hh}/${run.hpMax}</span>${sh > 0 ? `<span class="rf-chip rf-sh2">${ico('snowflake', 11)}${sh} %</span>` : ''}`); setT('#rf-hpill', hh); setT('#rf-gold', vv('gold', run.gold));
+    setH('#rf-hpn', `${ico('heart', 13)}<span>${hh}/${run.hpMax}</span>${sh > 0 ? `<span class="rf-chip rf-sh2">${ico('snowflake', 11)}${sh} %</span>` : ''}${vv('rip', f.rip ? 1 : 0) ? `<span class="rf-chip rf-sh2 rf-ripc">${ico('shield-half', 11)}${t('Riposte', 'Riposte')}</span>` : ''}`); setT('#rf-hpill', hh); setT('#rf-gold', vv('gold', run.gold));
     const on = !!vv('parade', f.parade), pb = q('#rf-par'); pb.classList.toggle('rf-on', on); pb.disabled = (!!vv('pUsed', f.pUsed) && !on) || !!A || busy; setT('#rf-part', on ? t('Prête', 'Ready') : t('Parade', 'Parry'));
-    const can = RF.canPlay(run, f); q('#rf-bplay').disabled = !can.ok || !!A || busy; q('#rf-bdisc').disabled = !(f.sel.length && f.discards > 0) || !!A || busy;
+    const can = RF.canPlay(run, f); q('#rf-bplay').disabled = !can.ok || !!A || busy; q('#rf-bdisc').disabled = !((f.sel.length || armSel != null) && f.discards > 0) || !!A || busy;
     el.querySelectorAll('.rf-sortb button').forEach(b => b.classList.toggle('rf-on', b.dataset.by === f.sort));
     setH('#rf-cons', consHtml());
     let hint = '';
     if (!A && !busy) {
       const why = f.sel.length && !can.ok ? (can.why === 'psyche' ? t('La Psyché : joue 5 cartes.', 'The Psyche: play 5 cards.') : can.why === 'oeil' ? t('L’Œil : cette main a déjà été jouée.', 'The Eye: this hand was already played.') : can.why === 'bouche' ? t('La Bouche : rejoue la même sorte de main.', 'The Mouth: play the same hand type again.') : '') : '';
-      if (why) hint = `<span style="color:#fca5a5;font-weight:700">${why}</span>`;
+      if (armSel != null) hint = `<span style="color:#fde68a;font-weight:700">${t('Touche la carte qui portera ton arme. C’est définitif.', 'Tap the card that will carry your weapon. It is final.')}</span>`;
+      else if (why) hint = `<span style="color:#fca5a5;font-weight:700">${why}</span>`;
       else if (RF.stuck(run, f)) hint = `<span>${t('Aucune main jouable.', 'No playable hand.')}</span><button class="rf-btn rf-sm rf-red" data-rf="retreat">${ico('footprints', 15)} ${t('Fuir le combat', 'Flee the fight')}</button>`;
+      else if (!f.sel.length && f.hand.some(i => RF.armOf(run, i))) hint = `<span>${t('Ta carte d’arme est là : touche-la, puis touche la carte qui la portera.', 'Your weapon card is here: tap it, then tap the card that will carry it.')}</span>`;
       else if (!f.sel.length && f.n === 0 && run.kills === 0) hint = `<span>${t('Touche jusqu’à 5 cartes, puis Frappe. 3 cartes du même élément : une Résonance.', 'Tap up to 5 cards, then Strike. 3 cards of one element: a Resonance.')}</span>`;
     }
     setH('#rf-hint', hint);
@@ -711,12 +728,14 @@ const RFUI = (() => {
   }
   function popHtml() {
     if (!pop) return '';
+    if (pop.t === 'arm') { const a = RF.armOf(run, pop.id); if (!a) return '';
+      return bubble('#rf-hand', esc(nm(RF.ARMS[a.w].n)), rich(armTxt(a)) + `<small>${t('Pose-la sur une carte : c’est définitif, et tu pioches à la place. Elle agit quand cette carte est jouée.', 'Place it on a card: it is final, and you draw a replacement. It acts when that card is played.')}</small>`, badge(t('Carte d’arme', 'Weapon card'), '#9a3412'), '').replace('rf-pop rf-bub', 'rf-pop rf-bub rf-bpass'); }
     if (pop.t === 'rune') { const id = pop.id, k = run.runes.indexOf(id); if (k < 0) return ''; const R0 = RF.RUNES[id], why = offTxt(id, k), cp = copyOf(id, k);
       return bubble(`.rf-stage .rf-sp.rf-rune[data-rid='${id}']`, esc(nm(R0.n)), rich(t(...R0.d(run))) + (cp ? `<small>${t('Elle copie en ce moment', 'Right now it copies')}${CL()}${esc(nm(RF.RUNES[cp].n))}</small>` : ''), badge(nm(RF.RAR[R0.r].n), RF.RAR[R0.r].col),
         `<button class="rf-btn rf-gld" data-rf="sell" ${busy ? 'disabled' : ''}>${t('Vendre', 'Sell')} · ${ico('coins', 15)} +${RF.sellPrice(run, id)}</button>`,
         (why ? `<p class="rf-warn">${ico(why.lock ? 'lock' : 'circle-help', 15)}<span>${why.txt}</span></p>` : '') + `<p class="rf-bnote">${t('Glisse-la pour la déplacer : elles jouent de gauche à droite. Vers le bas pour la vendre.', 'Drag it to move it: they trigger left to right. Drag down to sell.')}</p>`); }
-    if (pop.t === 'cons') { const id = run.cons[pop.k]; if (!id) return ''; const C = RF.CONS[id], f = run.fight, inF = screen === 'fight' && f && !f.over, need = C.kind === 'parch' ? C.sel : [0, 0], n = inF ? f.sel.length : 0, ok = need[1] === 0 || (inF && n >= need[0] && n <= need[1]);
-      const hint = need[1] > 0 ? (inF ? t(`Cartes choisies dans ta main : ${n}.`, `Cards selected in your hand: ${n}.`) : t('À utiliser pendant un combat, sur des cartes choisies dans ta main.', 'Use it during a fight, on cards selected in your hand.')) : '';
+    if (pop.t === 'cons') { const id = run.cons[pop.k]; if (!id) return ''; const C = RF.CONS[id], f = run.fight, inF = screen === 'fight' && f && !f.over, need = C.kind === 'parch' ? C.sel : [0, 0], n = inF ? f.sel.length + (armSel != null && !f.sel.includes(armSel) ? 1 : 0) : 0, ok = need[1] === 0 || (inF && n >= need[0] && n <= need[1]);
+      const hint = id === 'p_mort' && inF && f.hand.some(x => RF.armOf(run, x)) ? t(`Cartes choisies : ${n}. Pour copier ta carte d’arme : choisis d’abord l’autre carte, puis l’arme.`, `Cards selected: ${n}. To copy your weapon card: pick the other card first, then the weapon.`) : need[1] > 0 ? (inF ? t(`Cartes choisies dans ta main : ${n}.`, `Cards selected in your hand: ${n}.`) : t('À utiliser pendant un combat, sur des cartes choisies dans ta main.', 'Use it during a fight, on cards selected in your hand.')) : '';
       return bubble(`#rf-cons [data-k='${pop.k}']`, esc(nm(C.n)), rich(t(...C.d(run))) + (hint ? `<small>${hint}</small>` : ''), badge(C.kind === 'grim' ? t('Grimoire', 'Grimoire') : t('Parchemin', 'Scroll'), C.kind === 'grim' ? '#0e7490' : '#6d28d9'),
         `<div class="rf-btns"><button class="rf-btn rf-gld" data-rf="csell" ${busy ? 'disabled' : ''}>${t('Vendre', 'Sell')} +1</button><button class="rf-btn rf-pri" data-rf="cuse" ${ok && !busy ? '' : 'disabled'}>${t('Utiliser', 'Use')}</button></div>`); }
     if (pop.t === 'sitem') { const o = run.shop && run.shop.items[pop.k]; if (!o) return ''; const isR = o.t === 'rune', D = isR ? RF.RUNES[o.id] : RF.CONS[o.id], full = isR ? run.runes.length >= RF.slots(run) : run.cons.length >= RF.consSlots(run), poor = run.gold < o.p;
@@ -733,17 +752,17 @@ const RFUI = (() => {
       const row = (lab, cs) => { if (!cs.length) return ''; const st = cs.length > 1 ? Math.min(cw + 3, (wS - cw) / (cs.length - 1)) : cw; return `<div class="rf-drow">${lab}<div class="rf-dfan" style="--cw:${cw}px;--st:${st.toFixed(1)}px">${cs.map(c => cardHtml(c, {cls: gone(c), style: `--cw:${cw}px`})).join('')}</div></div>`; };
       const left = cs => pile ? `${cs.filter(c => pile.includes(c.id)).length}/${cs.length}` : cs.length, stones = run.deck.filter(c => c.en === 'pierre');
       const live = c => !pile || pile.includes(c.id), num = run.deck.filter(c => c.en !== 'pierre'), cntR = r => num.filter(c => c.r === r && live(c)).length, grp = (lab, fn) => `<i><b>${lab}</b>${num.filter(c => fn(c) && live(c)).length}</i>`;
-      const stat = `<p class="rf-dkn"><b>${esc(nm(RF.DECKS[run.deck0].n))}</b> · ${esc(nm(RF.DECKS[run.deck0].d))}</p><div class="rf-drk">${[14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map(r => { const n = cntR(r); return `<i class="${n ? '' : 'rf-z'}"><b>${RF.rankTxt(r, en())}</b>${n}</i>`; }).join('')}</div><div class="rf-drk rf-drg">${grp(t('As', 'Aces'), c => c.r === 14)}${grp(t('Figures', 'Faces'), c => c.r >= 11 && c.r <= 13)}${grp(t('Nombres', 'Numbers'), c => c.r <= 10)}</div>`;
-      return sheet(`<div class="rf-dk2"><div class="rf-dkl"><h2>${t('Ton paquet', 'Your deck')} · ${run.deck.length}</h2>${stat}${pile ? `<p style="font-size:13px">${t(`${pile.length} cartes à piocher : les comptes sont ce qu’il reste, les cartes sombres sont déjà sorties.`, `${pile.length} cards left to draw: counts show what remains, dark cards are already out.`)}</p>` : ''}</div><div class="rf-deck">${RF.SK.map(s => { const cs = run.deck.filter(c => c.s === s && c.en !== 'pierre').sort((a, b) => b.r - a.r); return row(`<i style="color:${EC[s]}">${ico(EI[s], 17)}<span>${left(cs)}</span></i>`, cs); }).join('')}${row(`<i style="color:#cbd5e1">${ico('gem', 17)}<span>${left(stones)}</span></i>`, stones)}</div></div>`); }
+      const stat = `<p class="rf-dkn"><b>${esc(nm(RF.DECKS[run.deck0].n))}</b> · ${esc(nm(RF.DECKS[run.deck0].d))}</p><div class="rf-drk">${[14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map(r => { const n = cntR(r); return `<i class="${n ? '' : 'rf-z'}"><b>${RF.rankTxt(r, en())}</b>${n}</i>`; }).join('')}</div><div class="rf-drk rf-drg${(run.arms || []).length ? ' rf-drg4' : ''}">${grp(t('As', 'Aces'), c => c.r === 14)}${grp(t('Figures', 'Faces'), c => c.r >= 11 && c.r <= 13)}${grp(t('Nombres', 'Numbers'), c => c.r <= 10)}${(run.arms || []).length ? `<i class="rf-dka"><b>${esc(nm(ASH[run.arms[0].w]))}</b>${run.arms.filter(a => !pile || pile.includes(a.id)).length}</i>` : ''}</div>`;
+      return sheet(`<div class="rf-dk2"><div class="rf-dkl"><h2>${t('Ton paquet', 'Your deck')} · ${run.deck.length + (run.arms || []).length}</h2>${stat}${pile ? `<p style="font-size:13px">${t(`${pile.length} cartes à piocher : les comptes sont ce qu’il reste, les cartes sombres sont déjà sorties.`, `${pile.length} cards left to draw: counts show what remains, dark cards are already out.`)}</p>` : ''}</div><div class="rf-deck">${RF.SK.map(s => { const cs = run.deck.filter(c => c.s === s && c.en !== 'pierre').sort((a, b) => b.r - a.r); return row(`<i style="color:${EC[s]}">${ico(EI[s], 17)}<span>${left(cs)}</span></i>`, cs); }).join('')}${row(`<i style="color:#cbd5e1">${ico('gem', 17)}<span>${left(stones)}</span></i>`, stones)}</div></div>`); }
     if (pop.t === 'info') { const st = RF.stats(run), vs = run.vo.includes(pop.v) ? pop.v : run.vo[0];
       const p1 = `<p><b>${esc(nm(RF.DECKS[run.deck0].n))}</b> · ${esc(nm(RF.DECKS[run.deck0].d))}</p><p>${t('Mise', 'Stake')} <b>${esc(nm(RF.STAKES[run.stake].n))}</b> · ${t('Classe', 'Class')} <b>${esc(nm(RF.CLASSES[run.cls].n))}</b> (${esc(nm(RF.CLASSES[run.cls].d))})</p>
         <div class="rf-kv"><i><b>${run.hp}/${run.hpMax}</b>${t('PV', 'HP')}</i><i><b>${st.hands}</b>${t('Frappes', 'Strikes')}</i><i><b>${st.discards}</b>${t('Défausses', 'Discards')}</i><i><b>${st.size}</b>${t('cartes en main', 'cards in hand')}</i><i><b>${st.slots}</b>${t('places de Rune', 'Rune slots')}</i><i><b>${st.icap}</b>${t('Or d’intérêts max', 'max interest')}</i></div>
         <h4>${t('Bons', 'Vouchers')}${run.vo.length ? ' · ' + run.vo.length : ''}</h4>${run.vo.length ? `<div class="rf-vts">${run.vo.map(k => `<button class="rf-vt${k === vs ? ' rf-on' : ''}" data-rf="vsel" data-v="${k}" aria-label="${esc(nm(RF.VOUCH[k].n))}">${pic('bons', k) || ico('ticket', 16)}</button>`).join('')}</div><p class="rf-pl">${pic('bons', vs) || ico('ticket', 13)}<span><b>${esc(nm(RF.VOUCH[vs].n))}</b> · ${esc(nm(RF.VOUCH[vs].d))}</span></p>` : `<p class="rf-dimt">${t('Aucun pour l’instant : un Bon est en vente à chaque Profondeur.', 'None yet: one Voucher is on sale each Depth.')}</p>`}
         ${(run.qt || []).length || run.invest || run.nextSize ? `<h4>${t('Tags en attente', 'Pending tags')}</h4>${run.qt.slice(0, 2).map(k => tagLine(k)).join('')}${run.invest ? tagLine('invest', ` ×${run.invest}`) : ''}${run.nextSize ? tagLine('jongle') : ''}` : ''}`;
-      const p2 = `${prefs()}<div class="rf-btns" style="margin-top:8px"><button class="rf-btn rf-sm" data-rf="help">${ico('circle-help', 14)} ${t('Comment jouer', 'How to play')}</button><button class="rf-btn rf-sm" data-rf="quit">${ico('flag', 14)} ${t('Abandonner la run', 'Give up this run')}</button></div>`;
+      const btn2 = `<div class="rf-btns" style="margin-top:8px"><button class="rf-btn rf-sm" data-rf="help">${ico('circle-help', 14)} ${t('Comment jouer', 'How to play')}</button><button class="rf-btn rf-sm" data-rf="quit">${ico('flag', 14)} ${t('Abandonner la run', 'Give up this run')}</button></div>`, p2 = prefs() + btn2;
       const cut = p1.indexOf('<h4>');
-      return pager(t('Ma run', 'My run'), land() ? [p1.slice(0, cut), p1.slice(cut), p2] : [p1, p2]); }
-    if (pop.t === 'opts') return sheet(`<h2>${t('Réglages', 'Settings')}</h2>${prefs()}`);
+      return pager(t('Ma run', 'My run'), land() ? [p1.slice(0, cut), p1.slice(cut), prefs(1), prefs(2) + btn2] : [p1, p2]); }
+    if (pop.t === 'opts') return land() ? pager(t('Réglages', 'Settings'), [prefs(1), prefs(2)]) : sheet(`<h2>${t('Réglages', 'Settings')}</h2>${prefs()}`);
     if (pop.t === 'dbg') { const L = logAll(); return sheet(`<h2>${t('Journal de test', 'Test log')}</h2><p class="rf-dimt">${t('Ce que les fenêtres du Puits ont fait sur ce téléphone (rien n’est envoyé). Si une fenêtre se ferme toute seule, copie ce journal et envoie-le.', 'What the Well’s windows did on this phone (nothing is sent). If a window closes by itself, copy this log and send it.')}</p><pre class="rf-log" id="rf-log">${L.length ? esc(L.join('\n')) : t('Rien pour l’instant.', 'Nothing yet.')}</pre>`,
       `<div class="rf-btns"><button class="rf-btn rf-gld" data-rf="dbgc">${ico('copy', 15)} ${t('Copier', 'Copy')}</button><button class="rf-btn" data-rf="popx">${t('Fermer', 'Close')}</button></div>`, 1); }
     if (pop.t === 'quit') return sheet(`<h2>${t('Abandonner la run ?', 'Give up this run?')}</h2><p>${t('La run s’arrête ici. Tes records et ton album sont gardés.', 'The run ends here. Your records and collection are kept.')}</p>`, `<button class="rf-btn rf-red" data-rf="quit2">${t('Oui, abandonner', 'Yes, give up')}</button>`);
@@ -881,11 +900,18 @@ const RFUI = (() => {
     const cwT = Math.min(geo.cw, 66, Math.floor((tr.w - 6 * (m - 1)) / m)), sc = cwT / geo.cw, st = cwT + 6, x0 = tr.cx - st * (m - 1) / 2;
     anim.ids.forEach((id, k) => { const s = FX.get('c:' + id); if (!s) return; const on = anim.sc.includes(id); s.el.classList.remove('rf-sel'); s.el.classList.toggle('rf-dim', !on); FX.to(s, {x: x0 + k * st, y: tr.cy + (on ? -5 : 9), r: 0, s: sc, z: 60 + k, k: 14}); });
   }
+  /* La marque d'une carte qui porte une ou plusieurs armes (refaite si le dessin de la carte a été repeint) */
+  function armMark(e, L) {
+    const sg = L.map(a => a.w).join(','), old = e.querySelector('.rf-armb'); if ((e.dataset.am || '') === sg && (!sg || old)) return;
+    e.dataset.am = sg; if (old) old.remove(); if (!sg) return;
+    const sp = document.createElement('span'); sp.className = 'rf-armb'; sp.innerHTML = icoE(AIC[L[0].w]) + (L.length > 1 ? `<b>×${L.length}</b>` : ''); e.appendChild(sp);
+  }
   function syncHand() {
     const hz = q('#rf-hand'), f = run && run.fight;
     if (screen !== 'fight' || !f || !hz) { FX.each('c:', (s, id) => FX.drop('c:' + id, {y: s.y + 260, a: 0, ms: 240})); geo = null; return; }
     const list = anim ? anim.hand : f.hand, fl = RF.flags(run, f);
-    geo = fanSync({anchor: hz, list, sel: anim ? [] : f.sel, prefix: 'c:', zone: 'h', pile: FX.rect(q('#rf-pile')), mark: (e, c) => e.classList.toggle('rf-dead', RF.debuffed(run, f, c, fl))});
+    if (armSel != null && (anim || !f.hand.includes(armSel))) armSel = null;
+    geo = fanSync({anchor: hz, list, sel: anim ? [] : armSel != null ? f.sel.concat([armSel]) : f.sel, prefix: 'c:', zone: 'h', pile: FX.rect(q('#rf-pile')), mark: (e, c, id) => { e.classList.toggle('rf-dead', !c.w && RF.debuffed(run, f, c, fl)); armMark(e, c.w ? [] : RF.armsOn(f, id)); }});
     if (anim) tableSync();
     let out = 0; const Wd = FX.size.w;
     FX.each('c:', (s, id) => { id = +id; if (list.includes(id) || (anim && anim.ids.includes(id))) return; s.el.classList.remove('rf-sel'); FX.drop('c:' + id, {x: Wd + 90, y: s.y - 50, r: 40, a: .3, k: 9, ms: 340, delay: out++ * 45, onStart: () => sfx('slide')}); });
@@ -895,7 +921,7 @@ const RFUI = (() => {
     if (screen !== 'pack' || !P || !P.hand || !hz) { FX.each('p:', (s, id) => FX.drop('p:' + id, {y: s.y + 220, a: 0, ms: 220})); pgeo = null; return; }
     const list = P.hand.filter(id => card(id)), fo = P.focus != null ? P.opts[P.focus] : null, order = list.filter(id => P.sel.includes(id));
     pgeo = fanSync({anchor: hz, list, sel: P.sel, prefix: 'p:', zone: 'p', mark: (e, c, id) => {
-      const old = e.querySelector('.rf-tagl'), k = fo === 'p_mort' && order.length === 2 ? order.indexOf(id) : -1, txt = k === 0 ? t('change', 'changes') : k === 1 ? t('modèle', 'model') : '';
+      const old = e.querySelector('.rf-tagl'), wI = order.findIndex(x => RF.armOf(run, x)), k0 = fo === 'p_mort' && order.length === 2 ? order.indexOf(id) : -1, k = k0 >= 0 && wI >= 0 ? (k0 === wI ? 1 : 0) : k0, txt = k === 0 ? t('change', 'changes') : k === 1 ? t('modèle', 'model') : '';
       if (old && old.textContent !== txt) old.remove(); if (txt && (!old || old.textContent !== txt)) { const sp = document.createElement('span'); sp.className = 'rf-tagl'; sp.textContent = txt; e.appendChild(sp); } }});
     FX.each('p:', (s, id) => { if (!list.includes(+id)) FX.drop('p:' + id, {s: .2, a: 0, ms: 240}); });
   }
@@ -942,13 +968,13 @@ const RFUI = (() => {
     try { await fn(me); } catch (e) { try { console.error(e); } catch (x) {} }
     if (el === me && busy) { endBusy(); settle(); }
   }
-  const snapFight = () => { const f = run.fight, foe = f.foe; return {hp: run.hp, fhp: foe.hp, gold: run.gold, armor: foe.armor, burn: foe.burn, shield: f.shield, disc: f.discards, hands: f.hands, parade: f.parade, pUsed: f.pUsed, int: RF.intent(run, f), pend: 0, pile: f.pile.length}; };
-  function strike() { if (busy || pop || !run || !run.fight || screen !== 'fight' || !RF.canPlay(run, run.fight).ok) return; busy = true; guard(turn); }
+  const snapFight = () => { const f = run.fight, foe = f.foe; return {hp: run.hp, fhp: foe.hp, gold: run.gold, armor: foe.armor, burn: foe.burn, shield: f.shield, disc: f.discards, hands: f.hands, parade: f.parade, pUsed: f.pUsed, rip: f.rip ? 1 : 0, int: RF.intent(run, f), pend: 0, pile: f.pile.length}; };
+  function strike() { armSel = null; if (busy || pop || !run || !run.fight || screen !== 'fight' || !RF.canPlay(run, run.fight).ok) return; busy = true; guard(turn); }
   async function turn(me) {
     const f = run.fight, ok = () => el === me, ids = f.hand.filter(id => f.sel.includes(id)), hand0 = f.hand.slice(), runes0 = run.runes.slice(), V = snapFight();
     const res = RF.play(run, f); if (!res) { busy = false; return; }
     store(); turbo = 1; setSpeed();
-    view = V; V.hands = V.hands - 1; anim = {ids, sc: res.scoring, hand: hand0.filter(id => !ids.includes(id)), runes: runes0};
+    view = V; V.hands = V.hands - (res.free ? 0 : 1); anim = {ids, sc: res.scoring, hand: hand0.filter(id => !ids.includes(id)), runes: runes0};
     fightSync(); syncHand(); sfx('slide'); await W8(340); if (!ok()) return;
     let step = 0, lastPass = '', fatal = false; const wall = res.pierce ? 0 : V.armor;
     /* la part de sa vie que la Frappe va lui enlever se dessine sur sa barre ; si elle suffit, le calcul s'enflamme */
@@ -969,6 +995,7 @@ const RFUI = (() => {
         kickCls(fartEl(), 'rf-hit', 430); bump('#rf-mu', fmtM(e.mu), 3); FX.shake(1.6); sfx('xmult', step + 3);
       } else {
         if (key) FX.juice(key, d.xm ? .34 : .22, d.xm ? 9 : 5);
+        if (e.t === 'arm') lab(nm(RF.ARMS[e.w].n), 'rf-l-ag');
         if (isR && e.id != null) FX.juice('c:' + e.id, .12, 4);
         if (d.ch) { lab('+' + fmt(d.ch), 'rf-l-ch'); bump('#rf-ch', fmt(e.ch), 1); }
         if (d.mu) { lab('+' + fmtM(d.mu), 'rf-l-mu'); bump('#rf-mu', fmtM(e.mu), 1.5); }
@@ -990,7 +1017,8 @@ const RFUI = (() => {
     dmb.classList.remove('rf-charge');
     FX.fire('score', null); setH('#rf-tot', ''); setH('#rf-hn', '&nbsp;'); ['#rf-ch', '#rf-mu', '#rf-dm'].forEach(id => { const x = setT(id, '0'); if (x) fitNum(x, '0'); });
     if (res.armor) FX.label(fa.cx, fa.cy - 38, `${t('Carapace', 'Carapace')} −${fmtS(res.armor)}`, 'rf-l-x');
-    if (res.pierce) elLab(fa.cx, fa.cy - 38, t('Carapace traversée', 'Carapace pierced'), EC.e);
+    if (res.smash) elLab(fa.cx, fa.cy - 38, `${t('Carapace brisée', 'Carapace broken')} +${fmtS(res.smash)}`, '#fbbf24');
+    else if (res.pierce) elLab(fa.cx, fa.cy - 38, t('Carapace traversée', 'Carapace pierced'), EC.e);
     V.pend = 0; V.armor = 0; V.fhp = Math.max(0, V.fhp - res.hit); fightSync();
     kickCls(fartEl(), 'rf-hit', 430);
     FX.label(fbar.cx, fbar.cy - 4, res.hit > 0 ? '−' + fmtB(res.hit) : t('Absorbé', 'Absorbed'), 'rf-l-dm', {ms: 1000, dy: -40});
@@ -998,6 +1026,9 @@ const RFUI = (() => {
     sfx(kill ? (run.kind === 2 ? 'doom' : 'crit') : big ? 'slam' : 'impact', .9, step);
     if (big) { FX.shake(kill ? 4.5 : 2.6); FX.flash(); buzz(kill ? [20, 40, 30] : 20); } else FX.shake(.8 + ratio * 2);
     await W8(440); if (!ok()) return;
+    if (res.arrow) { V.fhp = Math.max(0, V.fhp - res.arrow); elLab(fa.cx, fa.cy - 30, t('Flèches', 'Arrows'), '#fbbf24'); FX.label(fbar.cx, fbar.cy - 4, '−' + fmtB(res.arrow), 'rf-l-dm', {ms: 950, dy: -40}); FX.burst(fa.cx, fa.cy, 16, ['#fbbf24', '#fff'], {spread: 150}); kickCls(fartEl(), 'rf-hit', 430); sfx('impact'); fightSync(); await W8(400); if (!ok()) return; }
+    if (res.rip && !kill) { const h = FX.rect(q('#rf-hb')); V.rip = 1; if (h) elLab(h.cx, h.y - 14, t('Riposte prête', 'Riposte ready'), '#fbbf24'); sfx('shield'); fightSync(); await W8(320); if (!ok()) return; }
+    if (res.free && !kill) { const b = FX.rect(q('#rf-bplay')); if (res.dgd) V.disc += res.dgd; if (b) elLab(b.cx, b.y - 14, res.dgd ? `${t('Frappe gratuite', 'Free Strike')} · +${res.dgd} ${t(res.dgd > 1 ? 'Défausses' : 'Défausse', res.dgd > 1 ? 'Discards' : 'Discard')}` : t('Frappe gratuite', 'Free Strike'), '#fbbf24'); sfx('zap'); fightSync(); await W8(320); if (!ok()) return; }
     if (res.reso && res.reso.immune && !kill) { FX.label(fa.cx, fa.cy - 30, `${elName(res.reso.el)}${CL()}${t('il résiste', 'it resists')}`, 'rf-l-x'); await W8(320); }
     if (res.fx && !kill) await resoFx(res.fx, fa, V);
     if (res.heal > 0) { const h = FX.rect(q('#rf-hb')); V.hp = Math.min(run.hpMax, V.hp + res.heal); if (h) FX.label(h.cx, h.y - 14, `+${res.heal} ${t('PV', 'HP')}`, 'rf-l-hl'); sfx('heal'); fightSync(); await W8(260); }
@@ -1028,7 +1059,8 @@ const RFUI = (() => {
     if (st.t === 'flee') { note(t('À bout de souffle : il te frappe dans le dos', 'Out of breath: it hits you in the back'), 'rf-l-x', 1300); await W8(450); }
     kickCls(art, 'rf-lunge', 520); sfx('enemy'); await W8(250);
     await FX.shoot(fa.cx, fa.cy + 22, hero.cx, hero.cy, ['#ef4444', '#fca5a5', '#7f1d1d'], st.t === 'atk' ? 210 : 270); if (!el) return;
-    if (st.parade) { V.parade = 0; V.pUsed = 1; elLab(hero.cx, hero.y - 16, t('Paré !', 'Parried!'), '#7dd3fc'); FX.burst(hero.cx, hero.cy, 24, ['#fff', '#7dd3fc'], {spread: 170}); kickCls(q('#rf-av'), 'rf-bump', 160); sfx('clang'); }
+    if (st.rip) { V.rip = 0; elLab(hero.cx, hero.y - 16, t('Riposte !', 'Riposte!'), '#fbbf24'); FX.burst(hero.cx, hero.cy, 24, ['#fff', '#fbbf24'], {spread: 170}); sfx('clang'); await FX.shoot(hero.cx, hero.cy, fa.cx, fa.cy, ['#fbbf24', '#fff', '#f97316'], 210); if (!el) return; V.fhp = Math.max(0, V.fhp - st.rip); FX.label(fa.cx + 60, fa.cy, '−' + fmtB(st.rip), 'rf-l-dm', {ms: 900, dy: -38}); kickCls(art, 'rf-hit', 430); sfx('impact'); }
+    else if (st.parade) { V.parade = 0; V.pUsed = 1; elLab(hero.cx, hero.y - 16, t('Paré !', 'Parried!'), '#7dd3fc'); FX.burst(hero.cx, hero.cy, 24, ['#fff', '#7dd3fc'], {spread: 170}); kickCls(q('#rf-av'), 'rf-bump', 160); sfx('clang'); }
     else {
       if (st.block) { V.shield = 0; elLab(hero.cx - 50, hero.y - 16, `${t('Rempart', 'Bulwark')} −${st.block}`, '#7dd3fc'); }
       if (st.v > 0) { V.hp = Math.max(0, V.hp - st.v); FX.label(hero.cx + 30, hero.y - 22, '−' + st.v, 'rf-l-hu', {ms: 1000, dy: -34}); FX.flash('#ef4444'); FX.shake(1 + Math.min(4, st.v / 8)); FX.burst(hero.cx, hero.cy, 16, ['#ef4444', '#fca5a5'], {w: hero.w * .5, spread: 110}); sfx('hurt'); buzz(st.t === 'atk' ? 15 : [25, 30, 25]); }
@@ -1113,7 +1145,7 @@ const RFUI = (() => {
     const names = L.map(id => nm(RF.RUNES[id].n)).join(', ');
     note(t(`${nm(RF.MODS[f.mod].n)} : ${names} sans effet`, `${nm(RF.MODS[f.mod].n)}: ${names} disabled`), 'rf-l-x', 2600); sfx('drop');
   }
-  function newRun() { run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: true, forme: week() * 3}); run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
+  function newRun() { run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: true, forme: week() * 3, arm: armPick()}); armSel = null; run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
   function resume() {
     run = stored(); if (!run) { draw(); return; } run.lk = lockedIds(); view = null; anim = null; pop = null; unl0 = unlockedNow();
     if (run.phase === 'shop' && !run.shop) run.shop = RF.newShop(run);
@@ -1130,8 +1162,28 @@ const RFUI = (() => {
     else note(`${nm(T0.n)}${CL()}${nm(T0.d)}${extra}`, 'rf-l-big', 2000, pic('tags', tg, 'rf-tgi'));
   }
   /* Un consommable gardé dans les places : Grimoire (niveau de main) ou Parchemin (sur les cartes choisies de la main) */
+  /* Poser l'arme choisie sur une carte de la main */
+  function placeArm(cid) {
+    const f = run.fight, wid = armSel, a = RF.armOf(run, wid), tp = spPos('c:' + cid); armSel = null;
+    const r = a && RF.armPlace(run, f, wid, cid); if (!r) { syncHand(); fightSync(); return; }
+    if (tp) { FX.drop('c:' + wid, {x: tp.x, y: tp.y - tp.h * .2, s: .35, r: 0, a: 0, ms: 230}); FX.burst(tp.x, tp.y, 16, ['#fbbf24', '#fff', '#f97316'], {spread: 110}); FX.label(tp.x, tp.y - tp.h / 2 - 30, `${nm(RF.ARMS[a.w].n)}${CL()}${t('en place', 'set')}`, 'rf-l-ag'); }
+    sfx('clang'); FX.juice('c:' + cid, .25, 7); buzz(12); store(); syncHand(); fightSync();
+  }
+  /* Le Reflet sur une carte d'arme : la carte normale devient une arme de plus */
+  async function armCopyFx(pre, wid, cid) {
+    const a = spPos(pre + wid), b = spPos(pre + cid), s = FX.get(pre + cid), W = RF.armOf(run, wid); if (a && b) await FX.shoot(a.x, a.y, b.x, b.y, ['#fbbf24', '#fff', '#fde68a'], 230);
+    if (s && W) { sfx('flip'); FX.flip(pre + cid, () => { paint(s.el, W); armMark(s.el, []); }, 330); FX.burst(s.x, s.y, 22, ['#fbbf24', '#fff'], {spread: 130}); FX.label(s.x, s.y - s.h / 2 - 12, t('Arme copiée', 'Weapon copied'), 'rf-l-ag'); }
+    await W8(620);
+  }
   function useCons(k) {
-    const id = run.cons[k], C = RF.CONS[id], f = run.fight, inF = screen === 'fight' && f && !f.over, ids = inF ? f.hand.filter(x => f.sel.includes(x)) : [], r = RF.consUse(run, k);
+    const id = run.cons[k], C = RF.CONS[id], f = run.fight, inF = screen === 'fight' && f && !f.over, wS = inF && armSel != null && f.hand.includes(armSel) ? armSel : null;
+    if (wS != null && !f.sel.includes(wS)) f.sel.push(wS);
+    const ids = inF ? f.hand.filter(x => f.sel.includes(x)) : [], r = RF.consUse(run, k);
+    if (wS != null) {
+      if (r !== 'ok') { f.sel = f.sel.filter(x => x !== wS); note(id === 'p_mort' ? t('Choisis ta carte d’arme et une seule autre carte.', 'Pick your weapon card and just one other card.') : t('Seul le Parchemin Reflet agit sur une carte d’arme.', 'Only the Reflection Scroll works on a weapon card.'), 'rf-l-x'); return; }
+      armSel = null; pop = null; drawPop(); metaRun(run, false); store(); busy = true; fightSync();
+      guard(async me => { const cid = ids.find(x => x !== wS); await armCopyFx('c:', wS, cid); if (el !== me) return; FX.kill('c:' + cid); busy = false; upd(); }); return;
+    }
     if (r !== 'ok') { note(r === 'full' ? t('Plus de place.', 'No room left.') : t('Choisis le bon nombre de cartes dans ta main.', 'Select the right number of cards in your hand.'), 'rf-l-x'); return; }
     pop = null; drawPop(); metaRun(run, false); store();
     if (C.kind === 'grim') { lvlFx(C.hand); upd(); return; }
@@ -1141,12 +1193,13 @@ const RFUI = (() => {
   const packMax = () => { const P = run.pack, o = P && P.focus != null ? P.opts[P.focus] : null, C = typeof o === 'string' ? RF.CONS[o] : null; return C && C.sel ? Math.max(1, C.sel[1]) : 3; };
   function pickPack() {
     const P = run.pack, k = P.focus; if (k == null || busy) return; const o = P.opts[k], kind = P.k, ids = P.hand ? P.hand.filter(id => P.sel.includes(id)) : [];
-    const tile = q(`#rf-opts [data-k="${k}"]`), from = FX.rect(kind === 'pr' ? tile && tile.querySelector('.rf-rune') : tile), r = RF.packPick(run, k);
+    const tile = q(`#rf-opts [data-k="${k}"]`), from = FX.rect(kind === 'pr' ? tile && tile.querySelector('.rf-rune') : tile), wP = kind === 'pp' ? ids.find(x => RF.armOf(run, x)) : null, r = RF.packPick(run, k);
+    if (r !== 'ok' && wP != null) { note(o === 'p_mort' ? t('Choisis ta carte d’arme et une seule autre carte.', 'Pick your weapon card and just one other card.') : t('Seul le Parchemin Reflet agit sur une carte d’arme.', 'Only the Reflection Scroll works on a weapon card.'), 'rf-l-x'); return; }
     if (r === 'full') { note(t('Plus de place : vends une Rune ou passe.', 'No room: sell a Rune or skip.'), 'rf-l-x'); return; }
     if (r !== 'ok') { note(t('Choisis d’abord le bon nombre de cartes.', 'Pick the right number of cards first.'), 'rf-l-x'); return; }
     metaRun(run, false); store(); busy = true;
     guard(async me => {
-      if (kind === 'pp') { if (ids.length) await morphFx(o, ids, 'p:'); else { sfx('buy'); note(nm(RF.CONS[o].n), 'rf-l-big', 1200, pic('cons', o)); } await W8(380); }
+      if (kind === 'pp') { if (wP != null) await armCopyFx('p:', wP, ids.find(x => x !== wP)); else if (ids.length) await morphFx(o, ids, 'p:'); else { sfx('buy'); note(nm(RF.CONS[o].n), 'rf-l-big', 1200, pic('cons', o)); } await W8(380); }
       else if (kind === 'pg') { lvlFx(RF.CONS[o].hand); await W8(950); }
       else if (kind === 'pc') { if (from) { FX.burst(from.cx, from.cy, 24, ['#fde047', '#f59e0b', '#fff'], {spread: 170}); FX.label(from.cx, from.y - 6, t('Ajoutée au paquet', 'Added to your deck'), 'rf-l-ag'); } sfx('buy'); await W8(520); }
       else { if (from) spawn = {[o]: from}; sfx('buy'); }
@@ -1328,6 +1381,7 @@ const RFUI = (() => {
     if (a === 'album') { show({t: 'album'}); return; }
     if (a === 'opts') { show({t: 'opts'}); return; }
     if (a === 'spd') { meta().spd = +b.dataset.v; saveS(); setSpeed(); sfx('tick'); drawPop(); return; }
+    if (a === 'armsw') { const on = !meta().arm; meta().arm = on ? 1 : 0; saveS(); sfx('tick'); b.classList.toggle('rf-on', on); b.setAttribute('aria-checked', on); return; }
     if (a === 'crt') { const on = !crtOn(); meta().crt = on ? 1 : 0; saveS(); setCrt(); sfx('tick'); b.classList.toggle('rf-on', on); b.setAttribute('aria-checked', on); return; }
     if (a === 'alr' && pop) { pop.id = b.dataset.rid; sfx('tick'); const d = q('#rf-adet'); if (d) d.innerHTML = albumDet(pop.id); el.querySelectorAll('.rf-alb .rf-rune').forEach(x => x.classList.toggle('rf-on', x.dataset.rid === pop.id)); return; }
     if (!run) {
@@ -1358,10 +1412,18 @@ const RFUI = (() => {
     }
     if (screen === 'fight' && run.fight) {
       const f = run.fight;
+      if (a === 'card' && f.hand.includes(+b.dataset.cid)) {
+        const id = +b.dataset.cid;
+        if (RF.armOf(run, id)) { armSel = armSel === id ? null : id; sfx('card', 5); FX.juice('c:' + id, .1, 3); syncHand(); fightSync(); if (armSel != null) openPop({t: 'arm', id}); return; }
+        if (armSel != null) { placeArm(id); return; }
+      }
       if (a === 'card') { const id = +b.dataset.cid; if (!f.hand.includes(id)) return; const was = f.sel.includes(id); if (RF.toggle(run, f, id)) { sfx('card', was ? 0 : 4 + f.sel.length); FX.juice('c:' + id, .1, 3); } else { FX.juice('c:' + id, .05, 10); sfx('drop'); } syncHand(); fightSync(); return; }
       if (a === 'sort') { RF.sortHand(run, f, b.dataset.by); sfx('card', 2); store(); syncHand(); fightSync(); return; }
       if (a === 'play') { strike(); return; }
-      if (a === 'disc') { if (f.sel.length && f.discards > 0 && RF.discard(run, f)) { store(); fightSync(); syncHand(); } return; }
+      if (a === 'disc') {
+        if (armSel != null && f.discards > 0 && f.hand.includes(armSel) && !f.sel.includes(armSel)) f.sel.push(armSel); armSel = null;
+        const lost = f.sel.some(i => RF.armsOn(f, i).length);
+        if (f.sel.length && f.discards > 0 && RF.discard(run, f)) { if (lost) note(t('L’arme part avec la carte', 'The weapon goes with the card'), 'rf-l-x', 1300); store(); fightSync(); syncHand(); } return; }
       if (a === 'parade') { if (RF.parade(run, f)) { sfx(f.parade ? 'shield' : 'tick'); const r = FX.rect(q('#rf-av')); if (f.parade && r) FX.burst(r.cx, r.cy, 12, ['#7dd3fc', '#fff'], {spread: 80}); store(); fightSync(); } return; }
       if (a === 'retreat') { doRetreat(); return; }
     }
