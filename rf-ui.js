@@ -61,7 +61,7 @@ const RFUI = (() => {
   let el = null, wrap = null, run = null, screen = 'hall', busy = false, pop = null, anim = null, view = null, turbo = 1, geo = null, pgeo = null, lastScreen = '', pick = {deck: 'braise', stake: 0}, unl0 = null, tallyOn = false;
 
   /* ---------- Progression gardée (S.rf, synchronisée) ---------- */
-  const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], spd: 1, tut: 0, crt: 1, dg: 0});
+  const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], ul: [], spd: 1, tut: 0, crt: 1, dg: 0});
   function meta() { try { S.rf = S.rf && typeof S.rf === 'object' ? S.rf : M0(); const m = S.rf; Object.entries(M0()).forEach(([k, v]) => { if (m[k] == null) m[k] = v; }); return m; } catch (e) { return M0(); } }
   const gym = () => { try { return (S.history || []).length; } catch (e) { return 0; } };
   /* La forme de la semaine : 3 PV max par séance des 7 derniers jours (5 séances au plus) */
@@ -72,11 +72,18 @@ const RFUI = (() => {
     const m = meta(); m.ante = Math.max(m.ante, r.ante); m.dmg = Math.max(m.dmg, r.best | 0); m.lvl = Math.max(m.lvl, ...RF.HK.map(k => r.hl[k].lv));
     (r.seen || []).forEach(id => { if (!m.al.includes(id)) m.al.push(id); });
     if (won && !r.mw) { r.mw = 1; m.wins++; if (!m.dw.includes(r.deck0)) m.dw.push(r.deck0); m.st[r.deck0] = Math.max(m.st[r.deck0] == null ? -1 : m.st[r.deck0], r.stake); }
-    saveS();
+    saveS(); chalCheck();
   }
   const stakeMax = d => { const s = meta().st[d]; return Math.min(RF.STAKES.length - 1, s == null ? 0 : s + 1); };
   const unlockedNow = () => Object.keys(RF.DECKS).filter(d => RF.unlocked(d, metaFor()));
-  const store = () => { try { if (run && !run.over) localStorage.setItem(KEY, JSON.stringify(run)); else localStorage.removeItem(KEY); } catch (e) {} };
+  /* Défis (12.232.0) : Runes encore bloquées = défi pas réussi et Rune jamais obtenue (ce qui était déjà dans l'album reste débloqué) */
+  const lockedIds = () => { const m = meta(); return Object.keys(RF.CHAL).filter(id => !m.ul.includes(id) && !m.al.includes(id)); };
+  function chalCheck() {
+    if (!run || !el) return; const m = meta(), N = RF.chalNew(run, {wins: m.wins, dw: m.dw.length, dmg: m.dmg}, m.ul.concat(m.al)); if (!N.length) return;
+    N.forEach((id, i) => { m.ul.push(id); setTimeout(() => { if (!el) return; note(t(`Rune débloquée : ${nm(RF.RUNES[id].n)}`, `Rune unlocked: ${nm(RF.RUNES[id].n)}`), 'rf-l-big', 2800, runeTile(id, {plain: 1, sz: 52})); sfx('levelup'); }, 500 + i * 900); });
+    run.lk = lockedIds(); saveS();
+  }
+  const store = () => { chalCheck(); try { if (run && !run.over) localStorage.setItem(KEY, JSON.stringify(run)); else localStorage.removeItem(KEY); } catch (e) {} };
   const stored = () => { try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); return r && r.v === 4 ? r : null; } catch (e) { return null; } };
   const cls = () => { try { const k = (S.attr || {}).cls || 'g'; return RF.CLASSES[k] ? k : 'g'; } catch (e) { return 'g'; } };
   /* Le familier actif de l'appli : c'est lui qui pare (image et nom ; rien si l'appli n'en a pas) */
@@ -240,6 +247,7 @@ const RFUI = (() => {
 .rf-btn{flex:1;min-height:52px;border-radius:13px;border:2px solid #000;background:#2a2533;color:#fff;font:700 17px RfPix,var(--bf);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;box-shadow:0 4px 0 #000;transition:transform .06s,box-shadow .06s;text-shadow:0 2px 0 rgba(0,0,0,.4);min-width:0}
 .rf-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #000}
 .rf-btn.rf-col{flex-direction:column;gap:1px;line-height:1.1}.rf-btn small{font:600 12px/1.1 var(--bf);opacity:.92}
+.rf-s-fight .rf-btn.rf-col small{font:800 13px/1.15 var(--bf);opacity:1;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.6)}.rf-s-fight .rf-btn.rf-col:disabled{opacity:1;background:#34303d;color:#8d8799;text-shadow:none;box-shadow:0 4px 0 #000}.rf-s-fight .rf-btn.rf-col:disabled small{color:#e7e2d6}
 .rf-pri{background:linear-gradient(180deg,#3b82f6,#1d4ed8)}.rf-red{background:linear-gradient(180deg,#f43f5e,#be123c)}.rf-gld{background:linear-gradient(180deg,#eab308,#a16207)}.rf-grn{background:linear-gradient(180deg,#22c55e,#15803d)}
 .rf-btn:disabled{opacity:.38}.rf-btn.rf-sm{min-height:36px;font-size:13.5px;flex:0 0 auto;padding:0 10px}.rf-btn.rf-ping{animation:rfPing .7s ease-in-out infinite alternate}@keyframes rfPing{to{box-shadow:0 4px 0 #000,0 0 18px #fde047;transform:scale(1.02)}}
 .rf-sortb{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;color:#c9c2b4;font-weight:800}
@@ -295,7 +303,7 @@ const RFUI = (() => {
 .rf-bubble .rf-shb{padding:8px 8px 7px;gap:7px;align-items:center;overflow:visible}.rf-bubble h2{font-size:18px;text-align:center;color:#fff;line-height:1.1}
 .rf-bd{align-self:stretch;background:#efe6d0;color:#2a2430;border-radius:10px;padding:8px 10px;font-size:14.5px;line-height:1.35;text-align:center;font-weight:700;box-shadow:inset 0 -3px 0 rgba(0,0,0,.16)}
 .rf-bd small{display:block;color:#6b6472;margin-top:4px;font-size:12.5px}
-.rf-kc{color:#1d4ed8}.rf-km{color:#dc2626}.rf-kx{background:#dc2626;color:#fff;border-radius:5px;padding:0 4px}.rf-kg{color:#b45309}.rf-kh{color:#15803d}
+.rf-kwc{color:#1d4ed8}.rf-km{color:#dc2626}.rf-kx{background:#dc2626;color:#fff;border-radius:5px;padding:0 4px}.rf-kg{color:#b45309}.rf-kh{color:#15803d}
 .rf-rar{border-radius:8px;padding:2px 13px;font:700 13px RfPix,var(--bf);color:#fff;border:2px solid #000;box-shadow:0 2px 0 #000;text-shadow:0 1px 0 rgba(0,0,0,.5)}
 .rf-bubble .rf-shf{padding:0 8px 8px}.rf-bubble .rf-btn{min-height:44px;font-size:15px}.rf-bubble .rf-warn{margin:0;font-size:12.5px}
 .rf-bnote{margin:0;font-size:12px;line-height:1.3;color:#b9b3a6;text-align:center}.rf-bnote.rf-bad{color:#fca5a5;font-weight:700}
@@ -671,7 +679,7 @@ const RFUI = (() => {
   /* Bulle d'information (12.230.0) : collée à l'objet touché (Rune, consommable, article, Paquet, Bon), nom en haut, texte sur parchemin avec les mots-clés en couleur,
      pastille de rareté, boutons d'action dessous. Placée par placeBub() ; un toucher à côté la ferme. Les grandes listes (paquet, mains, « Ma run ») restent des feuilles. */
   const rich = s0 => { let h = esc(s0);
-    h = h.replace(/(×\s?\d+(?:[.,]\d+)?)(\s(?:multi|mult)\b)?/g, '<b class="rf-kx">$1</b><b class="rf-km">$2</b>').replace(/([+−-]\d+(?:[.,]\d+)?)\s(points?|chips?)\b/g, '<b class="rf-kc">$1 $2</b>').replace(/([+−-]\d+(?:[.,]\d+)?)\s(multi|mult)\b/g, '<b class="rf-km">$1 $2</b>').replace(/(\+?\d+)\s(Or|Gold)\b/g, '<b class="rf-kg">$1 $2</b>').replace(/(\+?\d+)\s(PV|HP)\b/g, '<b class="rf-kh">$1 $2</b>');
+    h = h.replace(/(×\s?\d+(?:[.,]\d+)?)(\s(?:multi|mult)\b)?/g, '<b class="rf-kx">$1</b><b class="rf-km">$2</b>').replace(/([+−-]\d+(?:[.,]\d+)?)\s(points?|chips?)\b/g, '<b class="rf-kwc">$1 $2</b>').replace(/([+−-]\d+(?:[.,]\d+)?)\s(multi|mult)\b/g, '<b class="rf-km">$1 $2</b>').replace(/(\+?\d+)\s(Or|Gold)\b/g, '<b class="rf-kg">$1 $2</b>').replace(/(\+?\d+)\s(PV|HP)\b/g, '<b class="rf-kh">$1 $2</b>');
     RF.SK.forEach(k => { const n = esc(elName(k)); h = h.replace(new RegExp('(^|[^\\w>])(' + n + ')(?![\\w<])', 'g'), `$1<b style="color:${SC[k]}">$2</b>`); });
     return h; };
   const badge = (txt, col) => `<span class="rf-rar" style="background:${col}">${esc(txt)}</span>`;
@@ -692,11 +700,11 @@ const RFUI = (() => {
   const rarTxt = R0 => `<em style="color:${RF.RAR[R0.r].col};font-style:normal;font-weight:800;font-size:12px">${esc(nm(RF.RAR[R0.r].n))}</em>`;
   const unkTile = (id, sz) => `<span class="rf-rune rf-unk"${sz ? ` style="--rs:${sz}px"` : ''}><span class="rf-rt">${ico('circle-help', 18)}</span></span>`;
   /* Rune pas encore obtenue : les communes et peu communes disent où les trouver, les rares donnent leur chance, les légendaires gardent le secret */
-  const lockHint = R0 => R0.r === 'l' ? '?????' : R0.r === 'r' ? t('Rare : environ 1 Rune sur 20 en Boutique et dans les Paquets de Runes. Prends-la une fois pour la débloquer.', 'Rare: about 1 Rune in 20 in the Shop and in Rune Packs. Take it once to unlock it.') : R0.r === 'u' ? t('Environ 1 Rune sur 4 en Boutique et dans les Paquets de Runes. Prends-la une fois pour la débloquer.', 'About 1 Rune in 4 in the Shop and in Rune Packs. Take it once to unlock it.') : t('Souvent en Boutique et dans les Paquets de Runes. Prends-la une fois pour la débloquer.', 'Often in the Shop and in Rune Packs. Take it once to unlock it.');
+  const lockHint = R0 => R0.r === 'l' ? t('Très rare : seulement dans les Paquets de Runes. Prends-la une fois pour la lire.', 'Very rare: only in Rune Packs. Take it once to read it.') : R0.r === 'r' ? t('Rare : environ 1 Rune sur 20 en Boutique et dans les Paquets de Runes. Prends-la une fois pour la lire.', 'Rare: about 1 Rune in 20 in the Shop and in Rune Packs. Take it once to read it.') : R0.r === 'u' ? t('Environ 1 Rune sur 4 en Boutique et dans les Paquets de Runes. Prends-la une fois pour la lire.', 'About 1 Rune in 4 in the Shop and in Rune Packs. Take it once to read it.') : t('Souvent en Boutique et dans les Paquets de Runes. Prends-la une fois pour la lire.', 'Often in the Shop and in Rune Packs. Take it once to read it.');
   function albumDet(id) {
     if (!id) return `<p class="rf-dimt">${t('Une Rune entre dans l’album la première fois que tu l’obtiens. Touche une case pour la lire.', 'A Rune enters the collection the first time you get it. Tap a tile to read it.')}</p>`;
-    const R0 = RF.RUNES[id], got = meta().al.includes(id);
-    return `<div class="rf-row">${got ? runeTile(id, {plain: 1, sz: 48}) : unkTile(id, 48)}<div><b>${got ? esc(nm(R0.n)) : t('Bloquée', 'Locked')}</b> · ${rarTxt(R0)}<p style="font-size:13px">${got ? esc(t(...R0.d(DUMMY))) : lockHint(R0)}</p></div></div>`;
+    const R0 = RF.RUNES[id], got = meta().al.includes(id), lkd = !got && lockedIds().includes(id);
+    return `<div class="rf-row">${got ? runeTile(id, {plain: 1, sz: 48}) : unkTile(id, 48)}<div><b>${got ? esc(nm(R0.n)) : lkd ? t('Bloquée', 'Locked') : t('À trouver', 'Not found yet')}</b> · ${rarTxt(R0)}<p style="font-size:13px">${got ? esc(t(...R0.d(DUMMY))) : lkd ? (RF.CHAL[id].hid ? '?????' : `<b style="color:#fde68a">${t('Défi', 'Challenge')}${CL()}</b>${esc(nm(RF.CHAL[id].d))}`) : lockHint(R0)}</p></div></div>`;
   }
   function popHtml() {
     if (!pop) return '';
@@ -736,9 +744,9 @@ const RFUI = (() => {
     if (pop.t === 'dbg') { const L = logAll(); return sheet(`<h2>${t('Journal de test', 'Test log')}</h2><p class="rf-dimt">${t('Ce que les fenêtres du Puits ont fait sur ce téléphone (rien n’est envoyé). Si une fenêtre se ferme toute seule, copie ce journal et envoie-le.', 'What the Well’s windows did on this phone (nothing is sent). If a window closes by itself, copy this log and send it.')}</p><pre class="rf-log" id="rf-log">${L.length ? esc(L.join('\n')) : t('Rien pour l’instant.', 'Nothing yet.')}</pre>`,
       `<div class="rf-btns"><button class="rf-btn rf-gld" data-rf="dbgc">${ico('copy', 15)} ${t('Copier', 'Copy')}</button><button class="rf-btn" data-rf="popx">${t('Fermer', 'Close')}</button></div>`, 1); }
     if (pop.t === 'quit') return sheet(`<h2>${t('Abandonner la run ?', 'Give up this run?')}</h2><p>${t('La run s’arrête ici. Tes records et ton album sont gardés.', 'The run ends here. Your records and collection are kept.')}</p>`, `<button class="rf-btn rf-red" data-rf="quit2">${t('Oui, abandonner', 'Yes, give up')}</button>`);
-    if (pop.t === 'album') { const m = meta(), ids = Object.keys(RF.RUNES);
+    if (pop.t === 'album') { const m = meta(), ids = Object.keys(RF.RUNES), LK = lockedIds();
       return sheet(`<h2>${t('Album des Runes', 'Rune collection')} · ${m.al.length}/${ids.length}</h2><div class="rf-adet" id="rf-adet">${albumDet(pop.id)}</div>${['c', 'u', 'r', 'l'].map(r => { const L = ids.filter(id => RF.RUNES[id].r === r);
-        return `<h4 style="color:${RF.RAR[r].col}">${esc(nm(RF.RAR[r].n))} · ${L.filter(id => m.al.includes(id)).length}/${L.length}</h4><div class="rf-alb">${L.map(id => m.al.includes(id) ? runeTile(id, {act: 'alr', plain: 1, cls: pop.id === id ? 'rf-on' : ''}) : `<button class="rf-rune rf-unk${pop.id === id ? ' rf-on' : ''}" data-rf="alr" data-rid="${id}" aria-label="${t('Rune inconnue', 'Unknown Rune')}"><span class="rf-rt">${ico('circle-help', 18)}</span></button>`).join('')}</div>`; }).join('')}`); }
+        return `<h4 style="color:${RF.RAR[r].col}">${esc(nm(RF.RAR[r].n))} · ${L.filter(id => m.al.includes(id)).length}/${L.length}</h4><div class="rf-alb">${L.map(id => m.al.includes(id) ? runeTile(id, {act: 'alr', plain: 1, cls: pop.id === id ? 'rf-on' : ''}) : `<button class="rf-rune rf-unk${pop.id === id ? ' rf-on' : ''}" data-rf="alr" data-rid="${id}" aria-label="${t('Rune inconnue', 'Unknown Rune')}"><span class="rf-rt">${ico(LK.includes(id) ? 'lock' : 'circle-help', 18)}</span></button>`).join('')}</div>`; }).join('')}`); }
     if (pop.t === 'intent') { const li = (k, fr, e2) => `<p>${ico(INT[k][0], 14)} <b>${esc(nm(INT[k][1]))}</b> · ${t(fr, e2)}</p>`;
       const i1 = `<p>${t('La case à droite de sa vie annonce ce qu’il fera après ta prochaine Frappe, s’il est encore debout. Défausser ne le fait pas agir.', 'The box next to its health shows what it will do after your next Strike, if it is still standing. Discarding does not make it act.')}</p>${run && run.fight ? `<p>${elChip(run.fight.foe.el, t('Son élément :', 'Its element:'))} ${t('il résiste à ses Résonances.', 'it resists its Resonances.')} ${elChip(RF.weakOf(run.fight.foe.el), t('Sa faiblesse :', 'Its weakness:'), 'rf-wk')} ${t('sa Résonance multiplie ta Frappe.', 'its Resonance multiplies your Strike.')}</p>` : ''}`, i2 = `${li('atk', 'il te fait ce nombre de dégâts.', 'it deals this much damage to you.')}${li('charge', 'il ne fait rien ce tour-ci, puis frappe 2,5 fois plus fort.', 'it does nothing this turn, then hits 2.5 times harder.')}${li('big', 'le coup chargé : pare-le ou tue-le avant.', 'the charged blow: parry it or kill it first.')}${li('guard', 'ta prochaine Frappe perd ce nombre de dégâts (la Foudre la traverse).', 'your next Strike loses this much damage (Storm goes through).')}${li('rage', 'son attaque monte de 30 % pour le reste du combat.', 'its attack rises by 30% for the rest of the fight.')}${li('flee', 'ta dernière Frappe : s’il survit, il te frappe 3 fois plus fort et tu fuis sans Or.', 'your last Strike: if it survives, it hits you 3 times harder and you flee with no Gold.')}`, i3 = `<p class="rf-dimt">${t('Le Rempart (Givre) et la Parade bloquent ses attaques. La Brûlure (Feu) le blesse juste avant qu’il agisse : s’il en meurt, il ne frappe pas.', 'Bulwark (Frost) and the Parry block its attacks. Burn (Fire) hurts it right before it acts: if that kills it, it does not strike.')}</p>`;
       return land() ? pager(t('Ce que fait l’ennemi', 'What the enemy does'), [i1 + i3, i2]) : sheet(`<h2>${t('Ce que fait l’ennemi', 'What the enemy does')}</h2>${i1}${i2}${i3}`); }
@@ -1100,9 +1108,9 @@ const RFUI = (() => {
     const names = L.map(id => nm(RF.RUNES[id].n)).join(', ');
     note(t(`${nm(RF.MODS[f.mod].n)} : ${names} sans effet`, `${nm(RF.MODS[f.mod].n)}: ${names} disabled`), 'rf-l-x', 2600); sfx('drop');
   }
-  function newRun() { run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: true, forme: week() * 3}); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
+  function newRun() { run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: true, forme: week() * 3}); run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
   function resume() {
-    run = stored(); if (!run) { draw(); return; } view = null; anim = null; pop = null; unl0 = unlockedNow();
+    run = stored(); if (!run) { draw(); return; } run.lk = lockedIds(); view = null; anim = null; pop = null; unl0 = unlockedNow();
     if (run.phase === 'shop' && !run.shop) run.shop = RF.newShop(run);
     settle(); moodFight();
   }

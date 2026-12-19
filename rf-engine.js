@@ -673,9 +673,31 @@ const RF = (() => {
   /* Paquet offert par un Tag : s'ouvre tout de suite (avant de choisir le combat suivant) */
   function nextFreePack(run) { if (run.pack || !run.packQ || !run.packQ.length) return false; fillPack(run, run.packQ.shift()); return true; }
 
+  /* ---------- Défis (12.232.0) : une Rune Rare ou Légendaire de cette liste n'apparaît nulle part tant que son défi n'est pas réussi (run.lk = ids encore bloqués, posé par l'écran).
+     ok(run, m) : m = {wins, dw (paquets gagnants), dmg (plus gros coup)}. hid = défi caché (« ????? » dans l'album). Les Rares absentes de la liste sont libres dès le départ. ---------- */
+  const lvMax = run => Math.max(...HK.map(k => run.hl[k].lv)), wonNow = run => !!(run.fight && run.fight.over === 'win');
+  const CHAL = {
+    prisme: {d: ['Monte une main au niveau 3 dans une run.', 'Level a hand up to 3 in one run.'], ok: r => lvMax(r) >= 3},
+    berserker: {d: ['Gagne un combat avec 10 PV ou moins.', 'Win a fight with 10 HP or less.'], ok: r => wonNow(r) && r.hp > 0 && r.hp <= 10},
+    cascadeur: {d: ['Fais un coup de 3 000 dégâts ou plus.', 'Land a hit of 3,000 damage or more.'], ok: r => (r.best | 0) >= 3000},
+    cerveau: {d: ['Achète 3 Bons dans une même run.', 'Buy 3 Vouchers in one run.'], ok: r => r.vo.length >= 3},
+    trinite: {d: ['Joue 4 Brelans dans une même run.', 'Play 4 Three of a kind in one run.'], ok: r => r.hl.brelan.n >= 4},
+    famille: {d: ['Joue un Carré.', 'Play a Four of a kind.'], ok: r => r.hl.carre.n >= 1},
+    ordre: {d: ['Joue 4 Suites dans une même run.', 'Play 4 Straights in one run.'], ok: r => r.hl.suite.n >= 4},
+    hydre: {d: ['Aie 58 cartes ou plus dans ton paquet.', 'Have 58 cards or more in your deck.'], ok: r => r.deck.length >= 58},
+    phenix: {d: ['Réduis ton paquet à 46 cartes ou moins.', 'Trim your deck down to 46 cards or fewer.'], ok: r => r.deck.length <= 46},
+    rois: {d: ['Monte une main au niveau 5 dans une run.', 'Level a hand up to 5 in one run.'], ok: r => lvMax(r) >= 5},
+    sang: {d: ['Bats 3 Boss dans une même run.', 'Beat 3 Bosses in one run.'], ok: r => r.ante >= 4},
+    fruitor: {d: ['Aie 40 Or en même temps.', 'Hold 40 Gold at once.'], ok: r => r.gold >= 40},
+    eclipse: {hid: 1, d: ['Fais un coup de 30 000 dégâts ou plus.', 'Land a hit of 30,000 damage or more.'], ok: (r, m) => Math.max(r.best | 0, m.dmg | 0) >= 30000},
+    ouroboros: {hid: 1, d: ['Gagne une run avec 2 paquets de départ différents.', 'Win a run with 2 different starting decks.'], ok: (r, m) => (m.dw | 0) >= 2},
+    titan: {hid: 1, d: ['Gagne une run.', 'Win a run.'], ok: (r, m) => (m.wins | 0) >= 1}
+  };
+  const chalNew = (run, m, have = []) => Object.keys(CHAL).filter(id => !have.includes(id) && CHAL[id].ok(run, m || {}));
+  const lk = run => run.lk || [];
   /* ---------- Boutique ---------- */
   function rollRune(run, rar, ex = []) {
-    const pool = Object.keys(RUNES).filter(id => !run.runes.includes(id) && !ex.includes(id) && RUNES[id].r !== 'l');
+    const pool = Object.keys(RUNES).filter(id => !run.runes.includes(id) && !ex.includes(id) && RUNES[id].r !== 'l' && !lk(run).includes(id));
     if (!pool.length) return null;
     if (!rar) { const w = vo(run, 'rare') ? 2 : 1, cu = RAR.c.w, uu = RAR.u.w * w, rr = RAR.r.w * w, x = R(run) * (cu + uu + rr); rar = x < cu ? 'c' : x < cu + uu ? 'u' : 'r'; }
     const L = pool.filter(id => RUNES[id].r === rar); return pick(run, L.length ? L : pool);
@@ -758,7 +780,7 @@ const RF = (() => {
   }
   function fillPack(run, k) {
     const P = PACKS[k], opts = [];
-    if (k === 'pr') { const ex = shopRunes(run), leg = Object.keys(RUNES).filter(i => RUNES[i].r === 'l' && !run.runes.includes(i)); for (let j = 0; j < P.of + 4 && opts.length < P.of; j++) { const id = leg.length && R(run) < .03 ? pick(run, leg) : rollRune(run, j === 0 && R(run) < .3 ? 'u' : null, ex.concat(opts)); if (id && !opts.includes(id)) opts.push(id); } }
+    if (k === 'pr') { const ex = shopRunes(run), leg = Object.keys(RUNES).filter(i => RUNES[i].r === 'l' && !run.runes.includes(i) && !lk(run).includes(i)); for (let j = 0; j < P.of + 4 && opts.length < P.of; j++) { const id = leg.length && R(run) < .03 ? pick(run, leg) : rollRune(run, j === 0 && R(run) < .3 ? 'u' : null, ex.concat(opts)); if (id && !opts.includes(id)) opts.push(id); } }
     if (k === 'pg') shuffle(run, HK.slice(0, 9)).slice(0, P.of).forEach(h => opts.push('g_' + h));
     if (k === 'pp') shuffle(run, Object.keys(PARCH)).slice(0, P.of).forEach(id => opts.push(id));
     if (k === 'pc') for (let j = 0; j < P.of; j++) opts.push(special(run));
@@ -832,7 +854,7 @@ const RF = (() => {
     return {ante: run.ante, kind: run.kind, win: run.over === 'win', hp: run.hp, hurt: run.hurt, best: run.best, runes: run.runes.slice(), gold: run.gold, vo: run.vo.slice()};
   }
 
-  return {SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
+  return {CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
     handVal, evalHand, hpOf, atkOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, resoOf, debuffed, intent, parade, play, retreat, stuck, discard, next, goEndless, newShop, canBuy, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, rest, leaveShop,
     skip, nextFreePack, openPack, packPick, packMove, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, runeOff, cnt, rollRune, botRun, botBest};
 })();

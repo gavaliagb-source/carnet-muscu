@@ -282,3 +282,19 @@ test('équilibrage : un bot simple passe la Profondeur 3 mais gagne rarement', (
   for (let s = 1; s <= N; s++) { const r = RF.botRun(s * 131); if (r.win) win++; if (r.ante >= 4) deep++; }
   assert.ok(win / N < .3, 'trop facile : ' + win); assert.ok(deep / N > .5, 'trop dur : ' + deep);
 });
+
+test('défis : chaque défi vise une Rune Rare ou Légendaire, et une Rune bloquée ne sort ni en Boutique ni dans un Paquet', () => {
+  const ids = Object.keys(RF.CHAL); assert.equal(ids.length, 15);
+  ids.forEach(id => { assert.ok(RF.RUNES[id] && /^[rl]$/.test(RF.RUNES[id].r), id); assert.equal(RF.CHAL[id].d.length, 2); });
+  assert.deepEqual(Object.keys(RF.RUNES).filter(id => RF.RUNES[id].r === 'l').filter(id => !RF.CHAL[id]), [], 'toute Légendaire a son défi');
+  assert.ok(Object.keys(RF.RUNES).filter(id => RF.RUNES[id].r === 'r' && !RF.CHAL[id]).length >= 3, 'des Rares libres dès le départ');
+  const seen = new Set();
+  for (let sd = 1; sd <= 60; sd++) { const r = RF.newRun({seed: sd, cls: 'r', deck: 'braise'}); r.lk = ids.slice(); r.gold = 99; r.vo = ['rare'];
+    RF.startFight(r); r.fight.over = 'win'; RF.next(r); r.shop.items.forEach(o => { if (o.t === 'rune') seen.add(o.id); });
+    for (let k = 0; k < 6; k++) { r.pack = null; r.shop.packs = [{k: 'pr', p: 0}]; RF.openPack(r, 0); r.pack.opts.forEach(o => seen.add(o)); } }
+  assert.ok(seen.size > 30); assert.deepEqual([...seen].filter(id => ids.includes(id)), []);
+  /* un défi réussi : la Rune est rendue par chalNew, une seule fois */
+  const r = RF.newRun({seed: 3, cls: 'r', deck: 'braise'}); assert.deepEqual(RF.chalNew(r, {}), []);
+  r.gold = 40; r.hl.carre.n = 1; assert.deepEqual(RF.chalNew(r, {}).sort(), ['famille', 'fruitor']); assert.deepEqual(RF.chalNew(r, {}, ['famille']), ['fruitor']);
+  assert.deepEqual(RF.chalNew(r, {wins: 1, dw: 2, dmg: 30000}, ['famille', 'fruitor']).sort(), ['eclipse', 'ouroboros', 'titan']);
+});
