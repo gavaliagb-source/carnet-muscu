@@ -117,8 +117,15 @@ Mise en place : nommer chaque image `<id>.png`, puis `python3 scripts/rf_runes.p
 | 105 | `ouroboros` | Ouroboros | un serpent doré qui se mord la queue et forme un anneau | image |
 | 106 | `titan` | Titan du Puits | un colosse de pierre aux yeux bleus brillants qui sort d'un puits | image |
 
-## Troisième lot demandé (2026-12-18, 12.224.0) : tout ce qui est encore en icône, 73 images
-Prompt donné au propriétaire : `.claude/rf-icones-prompt.txt` (même style que les Runes ; une forme par famille : parchemin ivoire, grimoire fermé, objet sur coussin violet, médaillon de bronze, colis ficelé). Pas encore reçues. À la réception : regarder chaque image (Gemini peut quitter la liste après 70 images), puis les ranger par famille (proposition : `assets/rf/cons/<id>.webp`, `assets/rf/bons/<id>.webp`, `assets/rf/tags/<id>.webp`, `assets/rf/packs/<clé>.webp`, `assets/rf/feu.webp`) avec `scripts/rf_runes.py`, et remplacer les icônes dans `consTile`, les tuiles `.rf-pk` de la boutique, les Tags et le Feu de camp (`rf-ui.js`).
+## Troisième lot (2026-12-18) : Parchemins, Grimoires, Bons, Tags, Paquets, Feu de camp, 73 images, **reçues et intégrées en 12.228.0**
+Prompt donné au propriétaire : `.claude/rf-icones-prompt.txt` (même style que les Runes ; une forme par famille : parchemin ivoire, grimoire fermé, objet sur coussin violet, médaillon de bronze, colis ficelé). Les 73 images reçues (`NN_Nom.jpg`, 1024 × 1024) ont été regardées une par une et leur nom comparé au nom de l'objet du jeu : toutes correspondent, aucune à refaire.
+Fichiers : `assets/rf/cons/<id>.webp` (Parchemins et Grimoires), `assets/rf/bons/<id>.webp`, `assets/rf/tags/<id>.webp`, `assets/rf/packs/<clé>.webp`, `assets/rf/feu.webp`. Montrés par `pic(famille, id)` dans `rf-ui.js` (version `AV`).
+**Pour une nouvelle image (ou en remplacer une)** : la nommer `<id>.jpg|png` dans un dossier à part, puis depuis la racine du dépôt :
+- Parchemin ou Grimoire : `python3 scripts/rf_runes.py <dossier> --out assets/rf/cons --fill 0.9 --keep 0.55`
+- Bon : `python3 scripts/rf_runes.py <dossier> --out assets/rf/bons --fill 0.92 --keep 0.55`
+- Tag (médaillon, montré rond) : `python3 scripts/rf_runes.py <dossier> --out assets/rf/tags --fill 0.97 --keep 0.55`
+- Paquet : `python3 scripts/rf_runes.py <dossier> --out assets/rf/packs --fill 0.9 --keep 0.55` ; Feu de camp (`feu.jpg`) : `--out assets/rf`
+Image remplacée : monter `AV` dans `rf-ui.js` (le service worker garde l'ancienne). Objet ajouté au jeu avant son image : l'ajouter à `ANOART` (« famille/id »), il garde son icône ; le test `rf.test.js` vérifie une image par id et aucune en trop.
 Ordre du prompt :
 - 1 à 18, Parchemins (`RF.CONS`) : `p_bonus`, `p_mult`, `p_verre`, `p_acier`, `p_or`, `p_pierre`, `p_chance`, `p_f`, `p_g`, `p_e`, `p_o`, `p_force`, `p_mort` (Reflet), `p_pendu` (Bûcher), `p_sceau`, `p_ermite`, `p_jugement`, `p_etoile`.
 - 19 à 28, Grimoires : `g_haute`, `g_paire`, `g_double`, `g_brelan`, `g_suite`, `g_couleur`, `g_full`, `g_carre`, `g_qflush`, `g_cinq`.

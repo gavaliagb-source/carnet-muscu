@@ -7,6 +7,7 @@ const {APP_VERSION} = require('../runelift-config');
    butin à encaisser ; boutique (Bon, Rune, Grimoire, Feu de camp) ; Paquet de Parchemins (ranger, transformer) ; Runes glissées ; reprise ;
    feuilles qui défilent (paquet, album) ; mort du héros. L'écran ne laisse jamais passer les touchers au Village (12.211.0).
    Glisser pour acheter et lignes stables (12.224.0), mode paysage en deux colonnes (12.226.0).
+   Images des Parchemins, Grimoires, Bons, Tags, Paquets et du Feu de camp (12.228.0) : chargées partout où elles sont montrées ; un Paquet s'ouvre sur son image.
    Effet d'écran rétro (12.222.0) : lignes par-dessus tout, allumées au départ, sans prendre les touchers ; interrupteur dans Réglages (accueil) et dans « Ma run ». */
 async function main() {
   const browser = await chromium.launch({headless: true});
@@ -264,6 +265,64 @@ async function main() {
     assert.equal(await page.getAttribute('#rf [data-rf="opts"]', 'aria-label'), 'Réglages');
     await page.click('#rf [data-rf="close"]');
     assert.equal(await st(() => document.documentElement.classList.contains('dnj-on')), false);
+    /* images des Parchemins, Grimoires, Bons, Tags, Paquets et du Feu de camp (12.228.0) : chacune se charge là où elle est montrée, à la place de l'icône */
+    {
+      const pics = sel => st(q0 => [...document.querySelectorAll('#rf ' + q0)].map(i => (i.complete && i.naturalWidth > 0 ? '' : 'pas chargée : ') + i.getAttribute('src').replace('assets/rf/', '').replace(/\.webp.*/, '')), sel);
+      const loaded = () => page.waitForFunction(() => [...document.querySelectorAll('#rf img')].every(i => i.complete && i.naturalWidth > 0));
+      await st(() => { RFUI.open(); const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.runes = ['fureur']; r.cons = ['p_verre', 'g_paire']; r.tags = ['econ', 'bossr']; r.dbl = 1; r.vo = ['frappe']; r.qt = ['rare']; RFUI._set(r, 'select'); });
+      await page.waitForSelector('#rf .rf-tagc img'); await loaded();
+      assert.deepEqual(await pics('#rf-cons img'), ['cons/p_verre', 'cons/g_paire'], 'places de consommables');
+      assert.deepEqual(await pics('.rf-tagc img'), ['tags/econ', 'tags/bossr'], 'Tag du combat et Tag du suivant');
+      assert.deepEqual(await pics('.rf-tagd img, .rf-info img'), ['tags/econ', 'tags/double']);
+      /* la place garde sa forme (30 px de large, la hauteur des Runes) et l'image la remplit ; la médaille d'un Tag est ronde et ne prend pas la taille du portrait du Boss */
+      assert.deepEqual(await st(() => { const b = document.querySelector('#rf-cons .rf-con').getBoundingClientRect(), i = document.querySelector('#rf-cons img').getBoundingClientRect(), r = document.querySelector('#rf-runes').getBoundingClientRect(), m = document.querySelector('#rf .rf-tagc img');
+        return [Math.round(b.width), Math.abs(b.height - r.height) < 1.5, i.width >= 25 && i.height >= b.height - 5, Math.round(m.getBoundingClientRect().width), getComputedStyle(m).borderRadius, getComputedStyle(m).filter]; }), [30, true, true, 32, '50%', 'none']);
+      await press('#rf [data-rf="info"]'); await page.waitForSelector('#rf .rf-sheet .rf-pl img'); await loaded();
+      assert.deepEqual(await pics('.rf-sheet .rf-pl img'), ['bons/frappe', 'tags/rare'], '« Ma run » : Bons et Tags en attente');
+      await press('#rf .rf-sheet .rf-shf [data-rf="popx"]');
+      await press('#rf-cons [data-k="1"]'); await page.waitForSelector('#rf .rf-sheet .rf-pk img'); assert.deepEqual(await pics('.rf-sheet .rf-pk img'), ['cons/g_paire']); await press('#rf .rf-sheet .rf-shf [data-rf="popx"]');
+      /* sauter le combat : le message montre la médaille du Tag gagné */
+      await press('#rf [data-rf="skip"]'); await page.waitForSelector('#rf .rf-note img'); assert.deepEqual(await pics('.rf-note img'), ['tags/econ']);
+      /* boutique : Grimoire, Feu de camp, Bon et Paquets ont leur image, plus aucune icône de secours */
+      await st(() => { const r = RFUI._state().run; RF.startFight(r); r.fight.over = 'win'; r.kind = 0; r.gold = 40; r.hp = 50; RF.next(r); r.shop.items = [{t: 'cons', id: 'g_brelan', p: 3}, {t: 'rune', id: 'devin', p: 6}]; r.shop.packs = [{k: 'pg', p: 4}, {k: 'pc', p: 4}]; r.vOffer = ['vitrine']; RFUI._set(r, 'shop'); });
+      await page.waitForSelector('#rf .rf-scroll .rf-pk img'); await loaded();
+      assert.deepEqual((await pics('.rf-scroll .rf-pk img')).sort(), ['bons/vitrine', 'cons/g_brelan', 'feu', 'packs/pc', 'packs/pg']);
+      assert.equal(await st(() => document.querySelectorAll('#rf .rf-scroll .rf-pk svg').length), 0);
+      await press('#rf .rf-scroll [data-rf="svo"]'); await page.waitForSelector('#rf .rf-sheet .rf-pk img'); assert.deepEqual(await pics('.rf-sheet .rf-pk img'), ['bons/vitrine']);
+      await press('#rf .rf-sheet [data-rf="vbuy"]'); await page.waitForSelector('#rf .rf-note img'); assert.deepEqual(await pics('.rf-note img').then(L => L.slice(-1)), ['bons/vitrine'], 'Bon acheté : son image dans le message');
+      /* un Paquet s'ouvre sur son image, qui éclate ; ses choix sortent l'un après l'autre et restent touchables */
+      await press('#rf .rf-scroll [data-rf="spack"][data-k="0"]'); await page.waitForSelector('#rf .rf-sheet .rf-pk img'); assert.deepEqual(await pics('.rf-sheet .rf-pk img'), ['packs/pg']);
+      await press('#rf .rf-sheet [data-rf="open"]');
+      assert.deepEqual(await st(() => { const f = document.querySelector('#rf .rf-stage .rf-pkfx'), o = document.querySelector('#rf-opts'); return [!!f && /packs\/pg\.webp/.test(f.querySelector('img').getAttribute('src')), f ? getComputedStyle(f).pointerEvents : '', o.classList.contains('rf-deal'), o.children.length]; }), [true, 'none', true, 3]);
+      await page.waitForFunction(() => !document.querySelector('#rf .rf-stage .rf-pkfx') && !document.querySelector('#rf-opts').classList.contains('rf-deal'), null, {timeout: 4000}); await loaded();
+      const po = await pics('#rf-opts .rf-pk img'); assert.equal(po.length, 3); assert.ok(po.every(x => /^cons\/g_/.test(x)), po.join());
+      assert.deepEqual(await st(() => [...document.querySelectorAll('#rf-opts .rf-it')].map(b => getComputedStyle(b).opacity + '|' + Math.round(b.querySelector('.rf-pk').getBoundingClientRect().width))), ['1|68', '1|68', '1|68']);
+      await page.click('#rf [data-rf="popt"] >> nth=1'); assert.equal(await st(() => RFUI._state().run.pack.focus), 1);
+      /* un Tag de Paquet l'ouvre tout de suite : le Paquet s'ouvre sur son image, le message du Tag est court et passe en dessous ; un long message ne grossit presque pas en arrivant */
+      await st(() => { const r = RF.newRun({seed: 77, cls: 'r', deck: 'braise', forme: 15}); r.tags = ['runes', 'invest']; RFUI._set(r, 'select'); });
+      await press('#rf [data-rf="skip"]');
+      assert.deepEqual(await st(() => { const n = [...document.querySelectorAll('#rf .rf-note')].pop(), f = document.querySelector('#rf .rf-stage .rf-pkfx'); return [RFUI._state().screen, n.style.top, n.textContent, n.querySelector('img').dataset.pic, !!f && f.querySelector('img').dataset.pic, n.style.getPropertyValue('--ov')]; }), ['pack', '64%', 'Tag de Runes', 'tags/runes', 'packs/pr', '']);
+      await page.waitForFunction(() => !document.querySelector('#rf .rf-stage .rf-pkfx')); await press('#rf [data-rf="pskip"]'); await page.waitForFunction(() => RFUI._state().screen === 'select');
+      await st(() => { const r = RFUI._state().run; r.kind = 1; RFUI._draw(); }); await press('#rf [data-rf="skip"]');
+      assert.deepEqual(await st(() => { const n = [...document.querySelectorAll('#rf .rf-note')].pop(); return [RFUI._state().screen, n.style.top, /^Tag d’investissement : /.test(n.textContent), n.style.getPropertyValue('--ov')]; }), ['select', '', true, '1.07']);
+      /* une image qui n'arrive pas (réseau coupé avant qu'elle soit gardée) : son icône revient à sa place, les autres gardent leur image ; un Paquet sans image s'ouvre quand même.
+         Dans une page neuve : ici ces images sont déjà en mémoire. */
+      {
+        const p2 = await browser.newPage({viewport: {width: 390, height: 844}, timezoneId: 'America/Toronto', locale: 'fr-CA', serviceWorkers: 'block', hasTouch: true}); p2.setDefaultTimeout(8000);
+        const e2 = []; p2.on('pageerror', e => e2.push(e.message));
+        await p2.route(/^https:\/\//, route => route.abort()); await p2.route(/assets\/rf\/(packs\/pr|bons\/coeur)\.webp/, route => route.abort());
+        await p2.goto(process.argv[2] || 'http://localhost:8770/');
+        await p2.waitForFunction(() => typeof RFUI === 'object' && typeof RFFX === 'object' && typeof render === 'function');
+        await p2.evaluate(() => { try { obClose(); } catch (e) {} closeAll(); S.settings.onboarded = true; S.settings.game = true; S.settings.lang = 'fr'; S.settings.lab = true; S.attr = S.attr || {}; S.attr.cls = 'r'; S.rf = {tut: 1, dg: 1}; setRoot('village'); render(); RFUI.open();
+          const r = RF.newRun({seed: 78, cls: 'r', deck: 'braise', forme: 15}); RF.startFight(r); r.fight.over = 'win'; r.kind = 0; r.gold = 40; RF.next(r); r.shop.items = [{t: 'cons', id: 'p_or', p: 3}]; r.shop.packs = [{k: 'pr', p: 4}, {k: 'pp', p: 4}]; r.vOffer = ['coeur']; RFUI._set(r, 'shop'); });
+        await p2.waitForFunction(() => document.querySelectorAll('#rf .rf-scroll .rf-pk svg').length === 2 && [...document.querySelectorAll('#rf img')].every(i => i.complete && i.naturalWidth > 0));
+        assert.deepEqual(await p2.evaluate(() => [...document.querySelectorAll('#rf .rf-scroll .rf-pk')].map(x => (x.querySelector('img') ? x.querySelector('img').dataset.pic : 'icône de ' + x.closest('[data-rf]').dataset.rf) + '|' + x.classList.contains('rf-pi')).sort()), ['cons/p_or|true', 'feu|true', 'icône de spack|false', 'icône de svo|false', 'packs/pp|true']);
+        await p2.evaluate(() => document.querySelector('#rf .rf-scroll [data-rf="spack"][data-k="0"]').click()); await p2.waitForSelector('#rf .rf-sheet [data-rf="open"]'); await p2.evaluate(() => document.querySelector('#rf .rf-sheet [data-rf="open"]').click());
+        await p2.waitForFunction(() => RFUI._state().screen === 'pack' && document.querySelectorAll('#rf-opts .rf-rune').length >= 2 && !document.querySelector('#rf .rf-stage .rf-pkfx'));
+        assert.deepEqual(e2, []); await p2.close();
+      }
+      await st(() => { RFUI._state().run.over = 'lose'; RFUI.close(); });
+    }
     /* mode paysage (12.226.0) : téléphone tenu de côté, le combat tient en deux colonnes (ennemi, calcul, vie et boutons à gauche ; Runes, table et main à droite)
        sans rien couper ni chevaucher ; redressé, les blocs reprennent leur ordre de haut en bas */
     {

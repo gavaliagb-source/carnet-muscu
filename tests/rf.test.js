@@ -261,6 +261,22 @@ test('images des Runes : chaque Rune a son fichier, aucun fichier en trop (12.22
   assert.deepEqual(Object.keys(RF.RUNES).filter(id => !none.includes(id)).sort(), files, 'une image par Rune, pas une de plus');
   files.forEach(id => assert.ok(fs.statSync(path.join(root, 'assets', 'rf', 'runes', id + '.webp')).size > 1500, id + ' : fichier vide ou abîmé'));
 });
+test('images des Parchemins, Grimoires, Bons, Tags, Paquets et du Feu de camp : une par id, aucune en trop (12.228.0)', () => {
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  const ui = fs.readFileSync(path.join(root, 'rf-ui.js'), 'utf8'), m = ui.match(/ANOART = new Set\(([^)]*)\)/);
+  assert.ok(m, 'liste ANOART trouvée dans rf-ui.js');
+  /* ANOART = les ids ajoutés avant leur image (vide, ou un tableau de « famille/id ») */
+  const none = m[1].trim() ? JSON.parse(m[1].replace(/'/g, '"')) : [], FAM = {cons: RF.CONS, bons: RF.VOUCH, tags: RF.TAGS, packs: RF.PACKS};
+  assert.deepEqual(none.filter(k => k !== 'feu' && !(FAM[k.split('/')[0]] || {})[k.split('/')[1]]), [], 'ANOART ne nomme que des ids qui existent');
+  Object.keys(FAM).forEach(fam => {
+    const dir = path.join(root, 'assets', 'rf', fam), files = fs.readdirSync(dir).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort();
+    assert.deepEqual(Object.keys(FAM[fam]).filter(id => !none.includes(fam + '/' + id)).sort(), files, fam + ' : une image par id, pas une de plus');
+    files.forEach(id => assert.ok(fs.statSync(path.join(dir, id + '.webp')).size > 1500, fam + '/' + id + ' : fichier vide ou abîmé'));
+  });
+  if (!none.includes('feu')) assert.ok(fs.statSync(path.join(root, 'assets', 'rf', 'feu.webp')).size > 1500, 'feu.webp');
+  /* le service worker garde les images : l'adresse porte la version AV */
+  assert.match(ui, /picUrl = k => `assets\/rf\/\$\{k\}\.webp\?v=\$\{AV\}`/);
+});
 test('équilibrage : un bot simple passe la Profondeur 3 mais gagne rarement', () => {
   let win = 0, deep = 0; const N = 24;
   for (let s = 1; s <= N; s++) { const r = RF.botRun(s * 131); if (r.win) win++; if (r.ante >= 4) deep++; }

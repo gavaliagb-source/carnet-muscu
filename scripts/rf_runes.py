@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Images des Runes du Puits des Runes (12.220.0, éclaircissement en 12.221.0).
+"""Images du Puits des Runes : les Runes (12.220.0, éclaircissement en 12.221.0) et, depuis 12.228.0, les Parchemins,
+les Grimoires, les Bons, les Tags, les Paquets et le Feu de camp.
 
 Usage :
   python3 scripts/rf_runes.py <dossier>      une image carrée par Rune, nommée <id>.png|jpg|jpeg|webp
                                              (ids de RF.RUNES ; sujet de chaque Rune dans .claude/rf-runes-art.md)
 Options : --size 192 (côté du fichier écrit), --q 90 (qualité WebP)
+          --out assets/rf/cons (dossier d'arrivée, depuis la racine du dépôt ; assets/rf/runes sans l'option)
+          --fill 0.82 (part du côté que le sujet occupe au plus), --keep 0.74 (part de l'image gardée au moins)
+Les autres familles (ids de RF.CONS, RF.VOUCH, RF.TAGS, RF.PACKS, et « feu ») n'ont pas d'anneau de rareté sur leur tuile
+et sont des sujets clairs, bien mesurés : --fill 0.9 --keep 0.55 (Tags, ronds : --fill 0.97). Dossiers et commandes
+exactes dans .claude/rf-runes-art.md.
 
 Les images du propriétaire (Gemini) sont déjà du pixel art sur un fond de pierre sombre : on ne les repasse dans
 aucun filtre. Réduire leur palette ternit les couleurs vives, et une grille plus grosse efface les détails.
@@ -67,14 +73,14 @@ def lift(im):
     return min(LIFT_MAX, max(1.0, LIFT / max(1, p97)))
 
 
-def make(src, dst, size, q):
+def make(src, dst, size, q, fill=FILL, keep=KEEP):
     im = Image.open(src).convert('RGB')
     w, h = im.size
     s = min(w, h)
     im = im.crop(((w - s) // 2, (h - s) // 2, (w - s) // 2 + s, (h - s) // 2 + s))
     box = subject(im)
     if box:
-        side = min(1.0, max(KEEP, max(box[1] - box[0], box[3] - box[2]) / FILL)) * s
+        side = min(1.0, max(keep, max(box[1] - box[0], box[3] - box[2]) / fill)) * s
         cx, cy = (box[0] + box[1]) / 2 * s, (box[2] + box[3]) / 2 * s
         x0 = min(max(0, cx - side / 2), s - side)
         y0 = min(max(0, cy - side / 2), s - side)
@@ -87,22 +93,24 @@ def make(src, dst, size, q):
 
 
 def main():
-    size, q = opt('--size', 192), opt('--q', 90)
-    folders = [a for a in sys.argv[1:] if os.path.isdir(a)]
+    size, q, fill, keep = opt('--size', 192), opt('--q', 90), opt('--fill', FILL), opt('--keep', KEEP)
+    out = os.path.join(ROOT, *opt('--out', 'assets/rf/runes').split('/'))
+    skip = [sys.argv[i + 1] for i, a in enumerate(sys.argv[:-1]) if a.startswith('--')]
+    folders = [a for a in sys.argv[1:] if os.path.isdir(a) and a not in skip]
     if not folders:
         print(__doc__)
         sys.exit(1)
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(out, exist_ok=True)
     done, lifted = [], []
     for name in sorted(os.listdir(folders[0])):
         rid, ext = os.path.splitext(name)
         if ext.lower() not in ('.png', '.jpg', '.jpeg', '.webp'):
             continue
-        gain = make(os.path.join(folders[0], name), os.path.join(OUT, rid + '.webp'), size, q)
+        gain = make(os.path.join(folders[0], name), os.path.join(out, rid + '.webp'), size, q, fill, keep)
         done.append(rid)
         if gain > 1.02:
             lifted.append('%s x%.2f' % (rid, gain))
-    total = sum(os.path.getsize(os.path.join(OUT, r + '.webp')) for r in done)
+    total = sum(os.path.getsize(os.path.join(out, r + '.webp')) for r in done)
     print('%d images, %d Ko' % (len(done), total // 1024))
     print(' '.join(done))
     if lifted:
