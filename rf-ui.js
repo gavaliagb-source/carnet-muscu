@@ -24,12 +24,16 @@ const RFUI = (() => {
   const RV = 3, RNOART = new Set();
   const runeArt = id => RNOART.has(id) ? `<span class="rf-rico">${ico('sparkles', 24)}</span>` : `<img class="rf-rpx" src="assets/rf/runes/${id}.webp?v=${RV}" alt="" draggable="false">`;
   /* Parchemins, Grimoires, Bons, Tags, Paquets et Feu de camp (12.228.0) : chacun a son image, assets/rf/<famille>/<id>.webp (familles cons, bons, tags, packs ; le feu : assets/rf/feu.webp), faite par scripts/rf_runes.py depuis les images du propriétaire. AV = version de ces images : la monter quand une image est remplacée (le service worker les garde). Un id ajouté avant son image : le mettre dans ANOART (« famille/id »), il garde son icône en attendant. Une image qui n'arrive pas (réseau coupé avant qu'elle soit gardée par le service worker) est notée dans ABAD par picFail : l'icône revient à sa place jusqu'à la prochaine ouverture du Puits. */
-  const AV = 1, ANOART = new Set(), ABAD = new Set();
+  const AV = 1, ANOART = new Set(), ABAD = new Set(), AOK = new Set(), PRE = new Map();
   const picUrl = k => `assets/rf/${k}.webp?v=${AV}`;
   const pic = (fam, id, cl) => { const k = id ? fam + '/' + id : fam; return ANOART.has(k) || ABAD.has(k) ? '' : `<img${cl ? ` class="${cl}"` : ''} src="${picUrl(k)}" data-pic="${k}" alt="" draggable="false">`; };
-  /* warm : va chercher des images avant qu'on en ait besoin (les Paquets et le Feu de camp, à l'ouverture) ; picReady : l'image est déjà là, on peut l'animer tout de suite */
-  const warm = (...L) => L.forEach(k => { if (!ANOART.has(k) && !ABAD.has(k)) { const i = new Image(); i.onerror = () => ABAD.add(k); i.src = picUrl(k); } });
-  const picReady = k => { if (ANOART.has(k) || ABAD.has(k)) return false; const i = new Image(); i.src = picUrl(k); return i.complete && i.naturalWidth > 0; };
+  /* warm : va chercher des images avant qu'on en ait besoin (les Paquets et le Feu de camp, à l'ouverture) et garde l'élément chargé dans PRE ; picReady : l'image est déjà arrivée une fois (notée dans AOK par warm ou par picLoad), on peut l'animer tout de suite.
+     On ne demande jamais au navigateur si une image neuve est « complete » : selon le navigateur et sa version, une image pourtant déjà vue ne l'est qu'un instant plus tard (test en échec sur Chromium 130, 12.228.0). */
+  const warm = (...L) => L.forEach(k => { if (ANOART.has(k) || ABAD.has(k) || PRE.has(k)) return; const i = new Image(); i.alt = ''; i.draggable = false; i.dataset.pic = k; i.onload = () => AOK.add(k); i.onerror = () => { ABAD.add(k); PRE.delete(k); }; PRE.set(k, i); i.src = picUrl(k); });
+  const picReady = k => AOK.has(k) && !ABAD.has(k);
+  /* L'image d'une clé pour un sprite : l'élément déjà chargé de PRE s'il existe (affiché à l'instant), sinon une image neuve */
+  const picNode = k => { const pre = PRE.get(k); if (pre && pre.complete && pre.naturalWidth > 0) return pre; const i = new Image(); i.alt = ''; i.draggable = false; i.dataset.pic = k; i.src = picUrl(k); return i; };
+  function picLoad(ev) { const i = ev.target, k = i && i.dataset ? i.dataset.pic : ''; if (k && i.naturalWidth > 0) AOK.add(k); }
   let badT = 0;
   function picFail(ev) {
     const i = ev.target, k = i && i.dataset ? i.dataset.pic : ''; if (!k) return;
@@ -994,9 +998,9 @@ const RFUI = (() => {
   const moodFight = () => music(run && run.fight && screen === 'fight' ? (run.kind === 2 ? 'boss' : run.kind === 1 ? 'elite' : 'fight') : 'calm');
   function packOpenFx() {
     const o = q('#rf-opts'), r = FX.rect(o); sfx('buy'); if (!r) return;
-    const im = run && run.pack && picReady('packs/' + run.pack.k) ? pic('packs', run.pack.k) : '';
+    const pk = run && run.pack ? 'packs/' + run.pack.k : '', im = pk && picReady(pk);
     if (im) {
-      const d = document.createElement('div'), w = 96; d.className = 'rf-pk rf-pi rf-pkfx'; d.style.width = d.style.height = w + 'px'; d.innerHTML = im;
+      const d = document.createElement('div'), w = 96; d.className = 'rf-pk rf-pi rf-pkfx'; d.style.width = d.style.height = w + 'px'; d.appendChild(picNode(pk));
       FX.add('pack:open', d, {x: r.cx, y: r.cy, w, h: w, z: 300, s: .55, k: 24}); FX.to('pack:open', {s: 1.12}); FX.juice('pack:open', .2, 9);
       setTimeout(() => FX.drop('pack:open', {s: 1.9, a: 0, k: 14, ms: 300}), 230);
       o.classList.add('rf-deal'); setTimeout(() => o.classList.remove('rf-deal'), 1100);
@@ -1232,7 +1236,7 @@ const RFUI = (() => {
     el = document.createElement('div'); el.className = 'rf'; el.id = 'rf'; document.body.appendChild(el); setCrt();
     wrap = FX.mount(el).wrap;
     el.addEventListener('click', onClick); el.addEventListener('pointerdown', onDown); el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp); el.addEventListener('contextmenu', ev => ev.preventDefault());
-    ABAD.clear(); warm('packs/pr', 'packs/pg', 'packs/pp', 'packs/pc', 'feu'); el.addEventListener('error', picFail, true);   /* « error » ne remonte pas : on l'écoute en capture */
+    ABAD.clear(); warm('packs/pr', 'packs/pg', 'packs/pp', 'packs/pc', 'feu'); el.addEventListener('error', picFail, true); el.addEventListener('load', picLoad, true);   /* « error » et « load » ne remontent pas : on les écoute en capture */
     el.addEventListener('touchmove', ev => { if (drag && drag.shop && drag.on && ev.cancelable) ev.preventDefault(); }, {passive: false});   /* un article tenu ne fait plus défiler la boutique */
     try { document.documentElement.classList.add('dnj-on'); } catch (e) {}
     /* L'appli installée depuis le navigateur est verrouillée en portrait (manifeste) : on demande la rotation libre le temps du Puits, on la rend à la fermeture. Refusé sans bruit ailleurs (onglet, APK qui tourne déjà). */

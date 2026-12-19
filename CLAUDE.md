@@ -112,6 +112,7 @@ node -e "const A=require('./arena-engine.js'); console.log(A.botRun(A.playerStat
 git push origin main                                 # déploiement : GitHub Pages, environ 1 min
 gh run list -R gavaliagb-source/carnet-muscu --limit 2       # attendre « Vérification Runelift » et « pages build and deployment »
 ```
+- La vérification GitHub joue les tests navigateur avec Playwright 1.48.2 (Chromium 130) : un test qui passe ici sur un Chromium plus récent peut y échouer (12.228.0 : image neuve pas encore « complete »). Attendre son résultat avant de conclure.
 - Pas d'étape de build : le site est servi tel quel. Vérifier ensuite `https://gavaliagb-source.github.io/carnet-muscu/version.json`.
 - Côté joueur : fermer et rouvrir l'appli deux fois, version en bas de Réglages. APK à réinstaller seulement si la branche `android` a changé.
 - Notifications planifiées : `.github/workflows/push.yml` (lundi et samedi), secret côté GitHub uniquement.
