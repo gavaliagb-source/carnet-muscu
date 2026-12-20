@@ -82,7 +82,7 @@ class WatchActivity : Activity() {
     private fun pill(text: String, bgc: Int, fg: Int, sp: Float = 14f, padV: Float = 10f, click: (View) -> Unit) = tv(text, sp, fg, true).apply {
         background = bg(bgc, 40f)
         setPadding(dp(14f), dp(padV), dp(14f), dp(padV))
-        isClickable = true; isFocusable = true
+        isClickable = true
         setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); click(v) }
     }
     /* Action qui efface quelque chose : pas de couleur imposée, un contour, une croix et une confirmation. */
@@ -93,7 +93,6 @@ class WatchActivity : Activity() {
             background = RippleDrawable(ColorStateList.valueOf(0x30FFFFFF), bg(color, 40f), null)
             contentDescription = desc
             isClickable = true
-            isFocusable = true
             setOnClickListener {
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 click()
@@ -666,7 +665,6 @@ class WatchActivity : Activity() {
                 background = bg(CARD, 18f, if (selected) ACC else 0)
                 alpha = if (selected) 1f else 0.72f
                 isClickable = true
-                isFocusable = true
                 isSelected = selected
                 setOnClickListener {
                     field = f
