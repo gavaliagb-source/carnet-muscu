@@ -150,6 +150,8 @@ object WS {
         app?.let { try { it.getSharedPreferences("rl_ws", Context.MODE_PRIVATE).edit().putString("phone", j).apply() } catch (e: Exception) {} }
         val now = System.currentTimeMillis()
         lastState = now
+        val pt = o.optLong("pr", 0L)
+        if (pt > 0 && pt != prSeen) { prSeen = pt; if (now - pt in 0L..20000L) prFlash = true }
         if (phone?.optInt("on", 0) != 1) endedId = null
         if (phoneOn()) startWait = null
         if (now - lastFlush > 20000) app?.let { lastFlush = now; flush(it) }
@@ -368,11 +370,32 @@ object WS {
         if (hrl.length() % 12 == 0) saveLocal()
     }
 
-    fun restAdd(ctx: Context) {
+    fun restAdd(ctx: Context, sec: Int = 15) {
         val now = System.currentTimeMillis()
-        if (restEnd > now) { restEnd += 30000; restTot += 30; if (local == null) send(ctx, JSONObject().put("a", "rest").put("add", 30)) }
+        if (restEnd > now) { restEnd += sec * 1000L; restTot += sec; if (local == null) send(ctx, JSONObject().put("a", "rest").put("add", sec)) }
         changed()
     }
+
+    /* « Précédent » touché : la série reprend la charge et les répétitions de la dernière fois (texte « 100 lb × 8 » ou « × 8 »). */
+    fun copyPrev(e: Int, s: Int): Boolean {
+        if (isDone(e, s)) return false
+        val p = set(e, s)?.optString("p") ?: return false
+        val m = Regex("^\\s*(?:([0-9]+(?:[.,][0-9]+)?)\\s*\\S+\\s*)?×\\s*([0-9]+)").find(p) ?: return false
+        val w = m.groupValues[1].replace(',', '.').toDoubleOrNull()
+        val r = m.groupValues[2].toIntOrNull() ?: return false
+        val old = edits["$e:$s"] ?: SetEdit()
+        edits["$e:$s"] = SetEdit(w ?: old.weight, maxOf(1, r))
+        changed()
+        return true
+    }
+
+    /* Record annoncé par le téléphone (champ « pr » = heure) : l'écran le montre une seule fois. */
+    @Volatile var prFlash = false
+    private var prSeen = 0L
+
+    /* Écran allumé pendant la séance (choix gardé sur la montre). */
+    fun awake() = try { prefs().getBoolean("awake", false) } catch (e: Exception) { false }
+    fun awakeTog() { try { prefs().edit().putBoolean("awake", !awake()).apply() } catch (e: Exception) {}; changed() }
 
     fun phoneMode() = local == null
     fun bigTimer(ctx: Context) { send(ctx, JSONObject().put("a", "bigtimer")) }
