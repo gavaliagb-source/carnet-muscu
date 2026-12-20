@@ -170,6 +170,7 @@ gl_FragColor=vec4(col,1.);}`;
   /* ---------- Étiquettes, secousse, éclair, attentes ---------- */
   function label(x, y, text, cls = '', o = {}) {
     if (!labs) return null; const d = document.createElement('div'); d.className = 'rf-lab ' + cls;
+    if (o.slot) { labs.querySelectorAll('.rf-lab').forEach(x => { if (x.dataset.slot === o.slot) x.remove(); }); d.dataset.slot = o.slot; }   /* 12.245.0 : une seule étiquette par place, la nouvelle chasse l'ancienne */
     if (o.html) d.innerHTML = text; else d.textContent = text;
     const ms = (o.ms || 900) / (reduce() ? 1 : speed);
     d.style.top = clamp(y, 18, Math.max(18, H - 18)).toFixed(0) + 'px'; d.style.setProperty('--dy', (o.dy == null ? -30 : o.dy) + 'px'); d.style.animationDuration = ms + 'ms';
