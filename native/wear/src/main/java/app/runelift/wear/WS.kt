@@ -160,6 +160,7 @@ object WS {
         val o = try { JSONObject(j) } catch (e: Exception) { return }
         val old = phone
         phone = o
+        rbChanged(old, o)
         ver++
         app?.let { try { it.getSharedPreferences("rl_ws", Context.MODE_PRIVATE).edit().putString("phone", j).apply() } catch (e: Exception) {} }
         val now = System.currentTimeMillis()
@@ -469,13 +470,52 @@ object WS {
         }
     }
 
+    /* alarm = vibration de minuteur : Android laisse passer celle-là même quand l'appli n'est pas à l'écran (montre éteinte ou sur le cadran). */
     @Suppress("DEPRECATION")
-    fun buzz(ctx: Context, p: LongArray) {
+    fun buzz(ctx: Context, p: LongArray, alarm: Boolean = false) {
         try {
             val v = ctx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-            if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(p, -1)) else v.vibrate(p, -1)
+            if (alarm && Build.VERSION.SDK_INT >= 33) v.vibrate(VibrationEffect.createWaveform(p, -1), android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_ALARM))
+            else if (alarm && Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(p, -1), android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
+            else if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(p, -1)) else v.vibrate(p, -1)
         } catch (e: Exception) {}
     }
+
+    /* ---------- Séance suivie du téléphone : vibrer à chaque étape, appli ouverte ou non ----------
+       Deux voies : le nouvel état reçu du téléphone (rbChanged), et un réveil posé sur la montre à l'heure de fin de l'étape (RbAlarm),
+       pour vibrer à l'heure même si le téléphone tarde. rbdone retient l'étape déjà signalée par le réveil : pas de double vibration. */
+    private fun rbKeyOf(o: JSONObject?): String { if (o == null || o.optInt("on", 0) == 1) return ""; val r = o.optJSONObject("rb") ?: return ""; return r.optString("k") + "|" + r.optString("n") + "|" + r.optString("s") }
+    private fun rbChanged(old: JSONObject?, o: JSONObject) {
+        val ctx = app ?: return
+        try {
+            val ok = rbKeyOf(old); val nk = rbKeyOf(o); val p = prefs()
+            if (ok.isNotEmpty() && nk.isNotEmpty() && ok != nk && local == null) {
+                if (p.getString("rbdone", "") != ok) buzz(ctx, longArrayOf(0, 180, 120, 180), true)
+            }
+            if (ok != nk) p.edit().remove("rbdone").apply()
+            val r = if (nk.isEmpty() || local != null) null else o.optJSONObject("rb")
+            val e = if (r != null && r.optInt("p", 0) == 0) r.optLong("e", 0L) else 0L
+            val am = ctx.getSystemService(android.app.AlarmManager::class.java)
+            val pi = android.app.PendingIntent.getBroadcast(ctx, 9, android.content.Intent(ctx, RbAlarm::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            am.cancel(pi)
+            if (e > System.currentTimeMillis() + 300) {
+                val exact = try { Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms() } catch (x: Exception) { false }
+                try { if (exact) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) }
+                catch (x: SecurityException) { am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, e, pi) }
+            }
+        } catch (x: Exception) {}
+    }
+    /* Appelé par le réveil : l'étape en cours vient de finir. */
+    fun rbAlarm(ctx: Context) {
+        init(ctx)
+        val r = rb() ?: return
+        if (r.optInt("p", 0) == 1 || kotlin.math.abs(r.optLong("e", 0L) - System.currentTimeMillis()) > 20000) return
+        try { prefs().edit().putString("rbdone", rbKeyOf(phone)).apply() } catch (x: Exception) {}
+        buzz(ctx, longArrayOf(0, 180, 120, 180), true)
+    }
+    fun sts(): JSONArray? = phone?.optJSONArray("sts")
+    fun tms(): JSONArray? = phone?.optJSONArray("tms")
+    fun rbStart(ctx: Context, k: String, id: String) { send(ctx, JSONObject().put("a", "rbstart").put("k", k).put("id", id).put("t", System.currentTimeMillis())) }
 
     fun num(v: Any?): String {
         val d = (v as? Number)?.toDouble() ?: v?.toString()?.toDoubleOrNull() ?: return ""

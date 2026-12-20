@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Vibrer à la seconde où une étape finit (étirements, minuteur d'intervalles), montre éteinte comprise. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
@@ -68,6 +71,7 @@
             <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/ic_ongoing" />
         </service>
 
+        <receiver android:name=".RbAlarm" android:exported="false" />
         <service
             android:name=".HrService"
             android:exported="false"

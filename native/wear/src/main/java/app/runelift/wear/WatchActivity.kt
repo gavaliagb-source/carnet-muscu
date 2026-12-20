@@ -165,7 +165,7 @@ class WatchActivity : Activity() {
                 if (!WS.on()) {
                     /* Accueil : trois pages côte à côte. Le balayage du bord ne ferme pas l'appli (windowSwipeToDismiss = false). */
                     if (detail != null) return false
-                    val nh = if (dx < 0) (home + 1).coerceAtMost(2) else (home - 1).coerceAtLeast(0)
+                    val nh = if (dx < 0) (home + 1).coerceAtMost(4) else (home - 1).coerceAtLeast(0)
                     if (nh != home) { home = nh; scroll.scrollTo(0, 0); scroll.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); paint() }
                     return true
                 }
@@ -332,7 +332,7 @@ class WatchActivity : Activity() {
         val now = System.currentTimeMillis()
         if (!WS.on()) {
             if (breathEnd > now) { val t = (now - breathT0) % 10000; halo.pages(0, 0); halo.ring(if (t < 4000) t / 4000f else 1f - (t - 4000) / 6000f, ACC) }
-            else { halo.ring(-1f, ACC); halo.pages(if (detail == null && WS.rb() == null) 3 else 0, home) }
+            else { halo.ring(-1f, ACC); halo.pages(if (detail == null && WS.rb() == null) 5 else 0, home) }
             return
         }
         halo.pages(0, 0)
@@ -482,7 +482,31 @@ class WatchActivity : Activity() {
     }
 
     /* ---------- Hors séance : routines ---------- */
-    private fun idle() { when (home) { 1 -> homeCardio(); 2 -> homeMed(); else -> homeMuscu() } }
+    private fun idle() { when (home) { 1 -> homeCardio(); 2 -> homeMed(); 3 -> homeStretch(); 4 -> homeTimers(); else -> homeMuscu() } }
+
+    /* Pages 4 et 5 de l'accueil : étirements, minuteurs d'intervalles et chronomètre. La séance tourne sur le téléphone, la montre la suit (écran rbView). */
+    private fun rbPill(label: String, k: String, id: String, top: Float) {
+        add(pill(label, CARD, Color.WHITE, 13f, 8f) { v ->
+            v.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            WS.rbStart(this, k, id)
+            (v as TextView).text = WS.t("Démarrage… ouvre Runelift sur le téléphone si rien ne se passe", "Starting… open Runelift on your phone if nothing happens")
+        }, top)
+    }
+    private fun homeStretch() {
+        add(tv(WS.t("Étirements", "Stretching"), 17f, ACC, true), 0f)
+        val l = WS.sts()
+        if (l == null || l.length() == 0) { add(tv(WS.t("Ouvre Runelift sur ton téléphone pour voir tes étirements.", "Open Runelift on your phone to see your stretches."), 13f, MUTED), 8f); return }
+        add(tv(WS.t("La séance se lance sur ton téléphone, ta montre la suit et vibre à chaque étape.", "The session starts on your phone; your watch follows it and buzzes at each step."), 11f, MUTED), 4f)
+        for (i in 0 until l.length()) { val r = l.optJSONObject(i) ?: continue; rbPill(r.optString("n"), "st", r.optString("id"), 6f) }
+    }
+    private fun homeTimers() {
+        add(tv(WS.t("Minuteurs", "Timers"), 17f, ACC, true), 0f)
+        add(pill(WS.t("Chronomètre", "Stopwatch"), ACC, ON_ACC, 14f, 9f) { v ->
+            v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); WS.rbStart(this, "ch", "")
+            (v as TextView).text = WS.t("Démarrage…", "Starting…") }, 8f)
+        val l = WS.tms()
+        for (i in 0 until (l?.length() ?: 0)) { val r = l!!.optJSONObject(i) ?: continue; rbPill(r.optString("n"), "tm", r.optString("id"), 6f) }
+    }
 
     private fun routineBox(r: JSONObject): View {
         val today = r.optInt("td", 0) == 1
@@ -632,7 +656,7 @@ class WatchActivity : Activity() {
         col.gravity = Gravity.CENTER; col.setPadding((sw * 0.07).toInt(), (shh * 0.05).toInt(), (sw * 0.07).toInt(), (shh * 0.05).toInt()); scroll.locked = true
         val k = rb.optString("k"); val paused = rb.optInt("p", 0) == 1
         val key = k + "|" + rb.optString("n") + "|" + rb.optString("s")
-        if (rbKey.isNotEmpty() && rbKey != key) WS.buzz(this, longArrayOf(0, 180, 120, 180))   // nouvelle étape
+        /* La vibration de nouvelle étape est donnée par WS.rbChanged : elle marche aussi quand cet écran n'est pas affiché. */
         rbKey = key
         val title = when (k) { "st" -> WS.t("Étirements", "Stretching"); "tm" -> WS.t("Minuteur", "Timer"); "md" -> WS.t("Méditation", "Meditation"); else -> WS.t("Chronomètre", "Stopwatch") }
         col.addView(tp(title + (if (paused) WS.t(" · en pause", " · paused") else ""), 0.05f, MUTED, true), lp(-2, -2, 0f))
