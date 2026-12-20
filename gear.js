@@ -91,24 +91,24 @@ const Gear = (() => {
   const load = swap => V2.loadOf(S, attr('f'), attr('e'), swap);
   const LOAD_C = {l: '#5eead4', b: '#a3e635', h: '#fbbf24', o: '#f87171'};
   /* 12.131.0 : effets réels de chaque palier de Charge au Donjon et au raid (LOAD_NUM, ajouté par heroFx d'index.html) */
-  const LOAD_NUM = {l: {roll1: 1, parry: -.1}, b: {dmg: .03}, h: {parry: .12}, o: {roll1: -1, parry: -.1}};
+  const LOAD_NUM = {};   /* 12.263.0 : plus de bonus de dés ; la Charge est un malus de run du Puits (RF.LOADS) */
   const LOAD_FX = {
-    l: ['+1 Relance au 1er tour · Boucliers −10 %', '+1 Reroll on turn 1 · Shields −10%'],
-    b: ['Épées et Fauchages +3 %', 'Swords and Cleaves +3%'],
-    h: ['Boucliers +12 %', 'Shields +12%'],
-    o: ['−1 Relance au 1er tour · Boucliers −10 %', '−1 Reroll on turn 1 · Shields −10%']
+    l: ['Aucun malus dans le Puits', 'No drawback in the Well'],
+    b: ['Aucun malus dans le Puits', 'No drawback in the Well'],
+    h: ['Dans le Puits : 1 Défausse de moins par combat', 'In the Well: 1 fewer Discard per fight'],
+    o: ['Dans le Puits : 1 Défausse de moins par combat et 1 carte de moins dans ta main', 'In the Well: 1 fewer Discard per fight and 1 fewer card in your hand']
   };
+
   const loadName = L => T(...L.t.n);
   function loadBox() {
-    return '';   /* 12.256.0 : la Charge agissait sur les dés (Relances, Boucliers, Épées) : plus montrée */
     const L = load();
     return `<div class="grload" style="--lc:${LOAD_C[L.tier]}"><div class="grlt"><b>${T('Charge', 'Load')} : ${esc(loadName(L))}</b><span>${L.w} / ${L.cap} (${L.pct} %)</span></div>
       <div class="grlbar"><i style="width:${Math.min(100, L.pct)}%"></i><s style="left:40%"></s><s style="left:70%"></s></div>
-      <small>${esc(T(...LOAD_FX[L.tier]))}</small><small class="grlhelp">${T('Capacité : Force et Endurance. Léger jusqu’à 40 %, Équilibré jusqu’à 70 %, Lourd jusqu’à 100 %, Surchargé au-delà. Compte au Donjon et au raid.', 'Capacity: Strength and Endurance. Light up to 40%, Balanced up to 70%, Heavy up to 100%, Overloaded beyond. Applies in the Dungeon and the raid.')}</small></div>`;
+      <small>${esc(T(...LOAD_FX[L.tier]))}</small><small class="grlhelp">${T('C’est le poids de ce que tu portes contre ta capacité (Force et Endurance). Léger jusqu’à 40 %, Équilibré jusqu’à 70 %, Lourd jusqu’à 100 %, Surchargé au-delà. Compte au Donjon et au raid.', 'It is the weight of what you wear against your capacity (Strength and Endurance). Light up to 40%, Balanced up to 70%, Heavy up to 100%, Overloaded beyond. Applies in the Dungeon and the raid.')}</small></div>`;
   }
   const WCLASS = {l: ['Légère', 'Light'], m: ['Moyenne', 'Medium'], h: ['Lourde', 'Heavy']};
   const typeLine = it => { const M = V2.modelOf(it), sl = V2.slotOf(it), kind = it.t ? T(...V2.WTYPE[it.t].g) : sl === 'armor' && M && WCLASS[M.wt] ? `${T(...SLOT_N.armor)} ${T(...WCLASS[M.wt]).toLowerCase()}` : T(...SLOT_N[sl]);
-    return `${kind} · ${T(`niv. d’objet ${it.il || 1}`, `item lv. ${it.il || 1}`)}`; };   /* 12.256.0 : le poids (Charge) n'est plus montré */
+    return `${kind} · ${T(`poids ${V2.weightOf(it)}`, `weight ${V2.weightOf(it)}`)} · ${T(`niv. d’objet ${it.il || 1}`, `item lv. ${it.il || 1}`)}`; };   /* 12.263.0 : le poids compte de nouveau (Charge) */
   /* Arme de butin équipée, sous la forme qu'attendent le raid et la fiche du héros (eqCur) */
   function eqLoot(id) {
     const it = I().weapons[id]; if (!it || !V2.WTYPE[it.t]) return null;
@@ -189,7 +189,7 @@ const Gear = (() => {
     const F = V2.fx(S), on = isWorn(id), cur = worn(x.slot), lv = +x.it.lv || 0, cap = Math.min(10, F.forgeCap);
     const up = V2.upCost(lv, F.forgeDisc), canUp = lv < cap && Object.entries(up).every(([k, n]) => (k === 'gold' ? goldN() : matN(k)) >= n);
     const L0 = load(), L1 = on ? L0 : load({[x.slot]: x.it});
-    const lchg = '';   /* 12.256.0 : Charge retirée de l'écran */
+    const lchg = !on ? `<p class="small grp0 grlnext" style="--lc:${LOAD_C[L1.tier]}">${T('Charge avec cet objet', 'Load with this item')} : <b>${esc(loadName(L1))}</b> (${L1.pct} %)${L1.tier !== L0.tier ? ` · ${T(`au lieu de ${loadName(L0)}`, `instead of ${loadName(L0)}`)}` : ''}</p>` : '';
     const cmp = !on && cur ? `<div class="grcmp"><small>${T('À la place de', 'Instead of')} : <b>${esc(fullName(cur.it))}</b> ${tag(cur.it)}</small><small>${esc(fxLines(cur.it).join(' · ') || '—')}</small></div>` : '';
     const rec = F.recycle ? V2.recycleMats(x.it, F.recycle) : null, recTxt = rec ? Object.entries(rec).map(([k, n]) => `${n} ${esc(matName(k, n))}`).join(', ') : '';
     const W = x.it.t ? V2.WTYPE[x.it.t] : null;

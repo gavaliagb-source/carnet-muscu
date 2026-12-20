@@ -315,7 +315,10 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     assert.equal(await page.evaluate(() => S.inv.equipped.weapon), other);
     assert.equal(await page.locator('#gearit').count(), 0, 'la fiche se ferme, l’écran Équipement reste');
     assert.match(await page.locator('#gear').textContent(), /Porté.*Coffre \(\d+\/\d+ cases\)/s);
-    assert.equal(await page.locator('#gear .grload').count(), 0, '12.256.0 : la Charge (bonus de dés) n’est plus montrée');
+    /* 12.263.0 : la Charge est de retour, c'est un malus de run du Puits (Lourd, Surchargé) */
+    assert.equal(await page.locator('#gear .grload').count(), 1);
+    assert.match(await page.locator('#gear .grload').textContent(), /Charge : (Léger|Équilibré|Lourd|Surchargé)/);
+    assert.doesNotMatch(await page.locator('#gear .grload').textContent(), /Relance|Bouclier|Épée/);
     /* 12.256.0 : l'arme portée est une carte du Puits (sa fiche le dit) ; butin de fin de run */
     const dj = await page.evaluate(() => { const id = Object.keys(S.inv.weapons).find(k => S.inv.weapons[k].t); S.inv.weapons[id] = {...S.inv.weapons[id], t: 'staff', s: 0, r: 3, il: 20, lv: 0}; S.inv.equipped.weapon = id; return Gear.fxLines(S.inv.weapons[id]); });
     assert.match(dj.join(' '), /Carte du Puits · puissance 3.*Résonance/);

@@ -59,3 +59,11 @@ test('12.261.0 : malédictions de l’équipement, malus pendant la run', () => 
   Object.keys(V2.CURSE).forEach(k => assert.ok(RF.CURSES[k], k));
   assert.strictEqual(V2.cursable({k: 'jade', r: 2, il: 3, lv: 0}), false);
 });
+
+test('12.263.0 : la Charge donne un malus de run', () => {
+  const a = RF.newRun({seed: 5, cls: 'g'}), h = RF.newRun({seed: 5, cls: 'g', load: 'h'}), o = RF.newRun({seed: 5, cls: 'g', load: 'o'}), x = RF.newRun({seed: 5, cls: 'g', load: 'zz'});
+  const fa = RF.startFight(a), fh = RF.startFight(h), fo = RF.startFight(o);
+  assert.strictEqual(x.load, undefined);
+  assert.strictEqual(fh.discards, fa.discards - 1); assert.strictEqual(fh.size, fa.size);
+  assert.strictEqual(fo.discards, fa.discards - 1); assert.strictEqual(fo.size, fa.size - 1);
+});

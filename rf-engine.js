@@ -377,6 +377,9 @@ const RF = (() => {
     hemo: {n: ['Hémorragie', 'Haemorrhage'], d: ['Les ennemis frappent 10 % plus fort.', 'Enemies hit 10% harder.']},
     avarice: {n: ['Avarice', 'Greed'], d: ['3 Or de moins à chaque combat gagné.', '3 less Gold for each fight won.']}
   };
+  /* 12.263.0, choix du propriétaire : la Charge (poids de l'arme, de l'armure et de l'anneau portés contre la capacité, Force et Endurance)
+     donne un malus de run. Léger et Équilibré : rien. Lourd (h) : 1 Défausse de moins. Surchargé (o) : 1 Défausse et 1 carte en main de moins. */
+  const LOADS = {h: {n: ['Lourd', 'Heavy'], d: ['1 Défausse de moins par combat.', '1 fewer Discard per fight.']}, o: {n: ['Surchargé', 'Overloaded'], d: ['1 Défausse de moins par combat et 1 carte de moins dans ta main.', '1 fewer Discard per fight and 1 fewer card in your hand.']}};
   const cursesOf = c => Array.isArray(c) ? c.filter((k, i) => CURSES[k] && c.indexOf(k) === i).slice(0, 2) : [];
   const cursed = (run, k) => !!(run && Array.isArray(run.curse) && run.curse.includes(k));
   const armNew = (run, w, p, g) => { const a = {id: ++run.uid, w, p: Math.max(0, Math.min(8, p | 0))}; if (gemsOf(g).length) a.g = gemsOf(g);   /* 12.256.0 : jusqu'à 8 avec les Gemmes serties et l'anneau */ (run.arms = run.arms || []).push(a); return a; };
@@ -501,13 +504,13 @@ const RF = (() => {
     return d;
   }
   /* forme = PV max offerts par les séances de la semaine (calculés par l'écran, 15 au plus) */
-  function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true, forme = 0, arm = null, armor = null, hero = null, curse = null} = {}) {
+  function newRun({seed = Date.now() % 2147483647, cls = 'g', deck = 'braise', stake = 0, free = true, forme = 0, arm = null, armor = null, hero = null, curse = null, load = ''} = {}) {
     if (!DECKS[deck]) deck = 'braise';
     const run = {v: 4, seed: seed | 0, n: 0, uid: 0, cls: CLASSES[cls] ? cls : 'g', deck0: deck, stake: Math.max(0, Math.min(STAKES.length - 1, stake | 0)),
       gold: TUNE.gold0 + (cls === 'gs' ? 10 : 0) + (deck === 'or' ? 10 : 0), ante: 1, kind: 0, runes: [], rv: {}, cons: [], vo: [], tags: [], qt: [], seen: [],
       hl: Object.fromEntries(HK.map(k => [k, {lv: 1, n: 0}])), deck: [], fight: null, shop: null, pack: null, phase: 'select', over: null, endless: false, free: !!free,
       best: 0, kills: 0, hands: 0, skips: 0, last: null, dbl: 0, invest: 0, nextSize: 0, arms: []};
-    run.forme = Math.max(0, Math.min(15, forme | 0)); run.curse = cursesOf(curse);
+    run.forme = Math.max(0, Math.min(15, forme | 0)); run.curse = cursesOf(curse); if (LOADS[load]) run.load = load;
     /* 12.256.0 : le héros de l'appli dans le Puits, bornes fixées ici : hp = part de PV max en plus (Endurance, bénédiction de la Garde), ch = points en plus par carte comptée (Force),
        dodge = chance d'esquiver une attaque (Agilité), ph = PV rendus quand la Parade bloque (éveil du familier, Esprit) */
     { const h = hero && typeof hero === 'object' ? hero : {}, b = (v, hi) => Math.max(0, Math.min(hi, +v || 0)); run.hero = {hp: b(h.hp, .3), ch: Math.floor(b(h.ch, 8)), dodge: b(h.dodge, .1), ph: Math.round(b(h.ph, 16)), def: b(h.def, .12), gold: Math.floor(b(h.gold, 4))}; }   /* def = part des coups ennemis en moins, gold = Or par combat gagné (talents de classe) */
@@ -553,6 +556,8 @@ const RF = (() => {
     if (rd) { if (SK.includes(rd.el)) f.foe.el = rd.el; const rl = Array.isArray(rd.relays) ? rd.relays : []; if (rl.includes('mar')) f.hands++; if (rl.includes('poi')) f.foe.burn = RAID.burn; }   /* relais laissés par la guilde : une Frappe de plus, le boss brûle déjà */
     /* malédictions de l'équipement porté */
     if (cursed(run, 'chaines')) f.size = Math.max(3, f.size - 1);
+    if (run.load === 'h' || run.load === 'o') f.discards = Math.max(0, f.discards - 1);
+    if (run.load === 'o') f.size = Math.max(3, f.size - 1);
     if (cursed(run, 'fureur')) f.discards = Math.max(0, f.discards - 1);
     if (cursed(run, 'hemo')) f.foe.atk = Math.round(f.foe.atk * 1.1);
     if (cursed(run, 'fievre')) run.hp = Math.max(1, run.hp - Math.max(1, Math.round(run.hpMax * .04)));
@@ -975,7 +980,7 @@ const RF = (() => {
     s.packs.forEach((o, i) => { if (o.k === 'pr' && run.runes.length < slots(run) && run.gold >= o.p + 4 && openPack(run, i) === 'ok') { if (packPick(run, 0) !== 'ok') skipPack(run); } });
   }
   function botRun(seed, cls = 'g', o = {}) {
-    const run = newRun({seed, cls, deck: o.deck, stake: o.stake, forme: o.forme, arm: o.arm, armor: o.armor, hero: o.hero, curse: o.curse}), maxAnte = o.maxAnte || TUNE.antes;
+    const run = newRun({seed, cls, deck: o.deck, stake: o.stake, forme: o.forme, arm: o.arm, armor: o.armor, hero: o.hero, curse: o.curse, load: o.load}), maxAnte = o.maxAnte || TUNE.antes;
     while (!run.over) {
       while (nextFreePack(run)) { if (packPick(run, 0) !== 'ok') skipPack(run); }
       if (o.skip && run.kind === 0) { skip(run); continue; }
@@ -985,7 +990,7 @@ const RF = (() => {
     return {ante: run.ante, kind: run.kind, win: run.over === 'win', hp: run.hp, hurt: run.hurt, best: run.best, runes: run.runes.slice(), gold: run.gold, vo: run.vo.slice()};
   }
 
-  return {FOES, RAID, raidDmg, raidOn, raidOut, botFight, botShop, ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, GEMS, gemsOf, gemOn, gemPeek, CURSES, cursesOf, cursed, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
+  return {FOES, RAID, raidDmg, raidOn, raidOut, botFight, botShop, ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, GEMS, gemsOf, gemOn, gemPeek, CURSES, cursesOf, cursed, LOADS, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
     handVal, evalHand, hpOf, atkOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, resoOf, debuffed, intent, parade, play, retreat, stuck, discard, next, goEndless, newShop, canBuy, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, rest, leaveShop,
     skip, nextFreePack, openPack, packPick, packMove, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, runeOff, cnt, rollRune, botRun, botBest};
 })();
