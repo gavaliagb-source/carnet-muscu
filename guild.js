@@ -822,7 +822,7 @@ function gldInviteShare() {
 /* ----- Mode développeur : tous les boss et leurs états, pour vérifier les images et les effets ----- */
 const BL_ST = [['', 'Normal', 'Normal'], ['enr', 'Enragé', 'Enraged'], ['ago', 'Agonie', 'Dying'], ['dead', 'Vaincu', 'Defeated'], ['unk', '???', '???']];
 function vBossLab() {
-  const card = (k, i, nm) => `<div class="blc" data-g="${k}${i}"><span class="bart" id="bl-${k}${i}"><img src="boss/${k === 'm' ? 'b' : 'r'}${i}.webp" alt="" draggable="false"></span><b>${esc(T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase()))}</b><small class="muted">boss/${k === 'm' ? 'b' : 'r'}${i}.webp</small>
+  const card = (k, i, nm) => `<div class="blc" data-g="${k}${i}"><span class="bart" id="bl-${k}${i}"><img src="boss/${k === 'm' ? 'bc' : 'rc'}${i}.webp" alt="" draggable="false"></span><b>${esc(T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase()))}</b><small class="muted">boss/${k === 'm' ? 'bc' : 'rc'}${i}.webp</small>
     <div class="blb">${BL_ST.map(([c, f, e]) => `<button class="btn sm" data-act="bl-st" data-g="${k}${i}" data-s="${c}">${T(f, e)}</button>`).join('')}<button class="btn sm" data-act="bl-hit" data-g="${k}${i}">${T('Coup', 'Hit')}</button><button class="btn sm primary" data-act="bl-kill" data-k="${k}" data-i="${i}">${T('Victoire', 'Victory')}</button></div></div>`;
   return `<div class="card"><b>${T('Tout mettre en :', 'Set all to:')}</b><div class="blb" style="margin-top:8px">${BL_ST.map(([c, f, e]) => `<button class="btn sm" data-act="bl-all" data-s="${c}">${T(f, e)}</button>`).join('')}</div>
     <p class="small muted" style="margin:8px 0 0">${T('Aperçu seulement : rien n\'est enregistré et aucune XP n\'est donnée.', 'Preview only: nothing is saved and no XP is given.')}</p></div>
@@ -838,7 +838,7 @@ function blHit(g) {
 }
 function blKill(k, i) {
   const nm = (k === 'm' ? BOSSES : RAID_BOSS)[i] || ['?', '?']; confetti();
-  modal(`<div class="bosskill"><span class="bart kill"><img src="boss/${k === 'm' ? 'b' : 'r'}${i}.webp" alt=""></span><div class="sysh">[ ${k === 'm' ? T('BOSS VAINCU', 'BOSS DEFEATED') : T('RAID RÉUSSI', 'RAID CLEARED')} ]</div><h2 style="margin:6px 0">${esc(T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase()))}</h2>
+  modal(`<div class="bosskill"><span class="bart kill"><img src="boss/${k === 'm' ? 'bc' : 'rc'}${i}.webp" alt=""></span><div class="sysh">[ ${k === 'm' ? T('BOSS VAINCU', 'BOSS DEFEATED') : T('RAID RÉUSSI', 'RAID CLEARED')} ]</div><h2 style="margin:6px 0">${esc(T(nm[0], nm[1]).replace(/^./, c => c.toUpperCase()))}</h2>
     <p class="small muted" style="margin:0 0 14px">${T('Aperçu du mode développeur.', 'Developer mode preview.')}</p><button class="btn primary block" data-act="close">${T('Fermer', 'Close')}</button></div>`);
 }
 

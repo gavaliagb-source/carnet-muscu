@@ -1,5 +1,13 @@
 # Infra, tests, site vitrine
 
+## 12.248.0 : tour complet du 19 décembre
+- **Touchers rapides** (`index.html`, avant `go()`) : `tapKey(cible)` = le bouton sous le doigt, `tapCtx()` = l'écran (pile, vue, fenêtre du dessus par son titre sans chiffres, `#ob`, visite, coffre, écran du Donjon). Un 2e toucher au même endroit (28 px, 350 ms, `e.timeStamp`) est ignoré si l'écran ou le bouton a changé ; même bouton (− / +) et ← / × : jamais bloqués. Coupée sous `navigator.webdriver` sauf `window.rlTapOn` (`tests/taps-browser.js`). Le Puits des Runes garde sa propre garde.
+- Un bouton qu'on touche plusieurs fois de suite ne doit pas bouger : pas de hauteur de fenêtre qui change au 1er toucher (grimoire : boutons Annuler / Graver toujours là, grisés).
+- `norm()` et `exToken()` gardent leur résultat (`NORM_C`, `TOK_C`, 6 000 textes au plus) : ne jamais les rendre dépendants de l'état.
+- `sw.js` : rien d'un autre site demandé par `fetch` n'est gardé, ni une adresse du site avec `?t=`.
+- `tests/tour-browser.js` : toute nouvelle vue de `VIEWS` ou panneau de `SETP` y passe d'office ; un nouvel écran ouvert par une fonction s'ajoute à sa liste.
+- Tests automatisés : `obClose()` retire l'accueil tout de suite (sinon un test rapide arrive pendant le fondu).
+
 ## 12.128.0 : fin de l'audit du 15 décembre
 - `stats.js` ajouté (`<script src>`, `FILES`, `check_syntax.py`). Code mort retiré d'`index.html` et `guild.js` (balayage : aucune mention ailleurs, tests compris).
 - `sw.js` : images de l'appli en cache d'abord sans revérification ; méditation hors ligne (cache `carnet-med` : voix guidées + dernière ambiance).

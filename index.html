@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.247.0">
+<meta name="rl-page" content="12.248.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -160,7 +160,7 @@ body.wob #timer{bottom:calc(140px + var(--nb))}body.wob main{padding-bottom:150p
 #timer .t{font-size:24px;font-variant-numeric:tabular-nums}
 #timer button{background:#0002;border:0;color:inherit;border-radius:8px;padding:8px 10px;font-weight:700;font-size:14px}
 #updbar{position:fixed;left:10px;right:10px;top:calc(8px + var(--sat));z-index:60;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--accent);box-shadow:0 8px 24px #0008;font-weight:700;font-size:14px}#updbar>span{flex:1;min-width:0;line-height:1.2}#updbar>span>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#updbar small{font-weight:600;font-size:12px;color:var(--muted)}#updbar>svg{flex:none;color:var(--accent)}#updbar .btn{flex:none;margin:0}
-#toast .btn{padding:4px 10px}#toast{display:flex;align-items:center;justify-content:center;gap:4px;
+#toast .btn{padding:4px 10px;pointer-events:auto}#toast{pointer-events:none;/* 12.248.0 : un message ne bloque plus les boutons qu'il recouvre ; son bouton Annuler reste touchable */display:flex;align-items:center;justify-content:center;gap:4px;
   position:fixed;left:50%;top:calc(60px + var(--sat));transform:translateX(-50%) translateY(calc(-100% - 40px - var(--sat)));opacity:0;visibility:hidden;
   background:var(--card2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:50;
   transition:transform .25s,opacity .25s,visibility 0s .25s;max-width:90vw;text-align:center}
@@ -2261,7 +2261,10 @@ const instrHtml = (L, lang) => { const a = L[lang]; return a.length ? `<details 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+/* 12.248.0 : résultat gardé par texte. norm() est appelée des centaines de milliers de fois (une fois par série de l'historique à chaque record,
+   bilan ou série cochée) : avec 1 000 séances, la page Bilans prenait plusieurs secondes. Même résultat qu'avant, lu en mémoire. */
+const NORM_C = new Map();
+const norm = s => { s = String(s); let v = NORM_C.get(s); if (v === undefined) { if (NORM_C.size > 6000) NORM_C.clear(); v = s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); NORM_C.set(s, v); } return v; };
 const pad2 = n => String(n).padStart(2, '0');
 const dkey = d => { d = new Date(d); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
 /* ===================== Langue (français / anglais) ===================== */
@@ -2599,7 +2602,8 @@ const EX_EQUIV = {
   '0410': 'x_bss', '0378': '0380', '2292': '0380', '2612': 'x_cj'
 };
 const canonicalExId = id => EX_EQUIV[id] || id;
-const exToken = name => words(name).join(' ');
+const TOK_C = new Map(); /* 12.248.0 : même idée que NORM_C */
+const exToken = name => { const s = String(name); let v = TOK_C.get(s); if (v === undefined) { if (TOK_C.size > 6000) TOK_C.clear(); v = words(s).join(' '); TOK_C.set(s, v); } return v; };
 const EX_IDS = new Map(LIB.map(L => [exToken(L.name), canonicalExId(L.id)]));
 const EX_LABELS = new Map(), EX_TERMS = new Map();
 function addExAlias(id, name) {
@@ -3025,6 +3029,34 @@ let stack = S.active ? [{v: 'train'}, {v: 'workout'}] : [{v: 'day'}]; // 12.92 :
 addEventListener('pagehide', () => { try { if (stack.length === 1) sessionStorage.setItem('cm-scroll', stack[0].v + ':' + Math.round(scrollY)); else sessionStorage.removeItem('cm-scroll'); } catch (e) {} });
 const cur = () => stack[stack.length - 1];
 let woY = 0;
+/* 12.248.0 : touchers rapides. Un 2e toucher au même endroit, moins de 350 ms après le premier, est ignoré si l'écran a changé
+   entre les deux (page, fenêtre, écran du Donjon) ou si ce n'est plus le même bouton sous le doigt : on ne peut pas viser un bouton
+   qu'on n'a pas encore vu. Le même bouton resté en place (− / +, case à cocher) se touche aussi vite qu'on veut ; ← et × aussi.
+   Le Puits des Runes a sa propre garde (rf-ui.js). Un clic lancé par le code (isTrusted faux) passe toujours.
+   Tests automatisés (navigator.webdriver) : ils cliquent en quelques millisecondes, la garde ne sert que si le test pose window.rlTapOn (tests/taps-browser.js). */
+const tapG = {t: -1e9, x: 0, y: 0, k: '', c: ''};
+function tapKey(t) {
+  let c = t && t.closest && t.closest('[data-act],[data-tab],[data-ar],[data-askc],button,a,summary,label,input,select,textarea,[role=button]');
+  if (!c) return t && t.classList && t.classList.contains('modal') ? 'fond' : '';
+  /* toucher le texte d'une étiquette envoie un 2e clic à sa case : les deux comptent pour le même bouton */
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName) && c.labels && c.labels[0]) c = c.labels[0];
+  const d = c.dataset; return c.tagName + '|' + (d.act || d.tab || d.ar || Object.keys(d)[0] || '') + '|' + (c.id || '');
+}
+function tapCtx() {
+  let a = ''; try { if (typeof ArenaUI === 'object' && ArenaUI.isOpen()) { const s = ArenaUI._state(), r = s.run; a = s.screen + ':' + (r ? (r.stage == null ? '' : r.stage) + ':' + ((r.pending || {}).type || '') + ':' + (r.over || '') : ''); } } catch (e) {}
+  /* la fenêtre du dessus, reconnue par son titre (ou son texte) sans les chiffres : une fenêtre qui se redessine à chaque + reste « la même » */
+  const m = modals.length ? modals[modals.length - 1] : null, sh = m && m.firstChild, h = sh && sh.querySelector ? sh.querySelector('h1,h2,h3') : null;
+  const sig = sh ? (sh.id || '') + ':' + String((h ? h.textContent : sh.textContent) || '').replace(/[\d\s]+/g, '').slice(0, 40) : '';
+  let o = ''; try { o = ['pick', 'dpk', 'chesto', 'vidp'].filter(id => document.getElementById(id)).join() + (obSt ? 'ob' + obSt.i : '') + (tourSt ? 'tour' + (tourSt.i == null ? '' : tourSt.i) : ''); } catch (e) {}
+  return stack.length + '|' + (stack.length ? cur().v : '') + '|' + modals.length + '|' + sig + '|' + o + '|' + a;
+}
+document.addEventListener('click', e => {
+  if (!e.isTrusted || !e.target || (navigator.webdriver && !window.rlTapOn) || (e.target.closest && e.target.closest('#rf, .rf'))) return;
+  const now = e.timeStamp || performance.now(), /* l'heure du toucher lui-même : sur un téléphone lent, le 2e toucher attend la fin du 1er avant d'être traité */ k = tapKey(e.target), c = tapCtx(), near = Math.hypot(e.clientX - tapG.x, e.clientY - tapG.y) < 28;
+  /* écran changé : tout toucher au même endroit est ignoré, même hors d'un bouton (le dé d'un coffre qui vient de s'ouvrir se lançait tout seul) */
+  if (near && now - tapG.t < 350 && (c !== tapG.c || (k && k !== tapG.k)) && !(k && k === tapG.k && /\|(back|close)\|/.test(k))) { tapG.t = now; e.stopImmediatePropagation(); e.preventDefault(); return; }
+  if (k || now - tapG.t >= 350) { tapG.t = now; tapG.x = e.clientX; tapG.y = e.clientY; tapG.k = k; tapG.c = c; }
+}, true);
 function go(v, p = {}) { secEdit = null; navAnim = 'fwd'; if (cur().v === 'workout') woY = scrollY; cur().y = Math.round(scrollY); stack.push({v, ...p}); render(); window.scrollTo(0, 0); hSync(); }
 function back() {
   if (stack.length < 2) return; secEdit = null;
@@ -3099,14 +3131,15 @@ function askConfirm(msg, ok, danger) {
 }
 /* ask() garde l'ancien fonctionnement « synchrone » de confirm() dans les actions : la 1re fois, il ouvre la confirmation maison et
    arrête l'action ; si on confirme, l'action est relancée et ask() répond oui. Hors d'une action (cas rares), la boîte du téléphone sert encore. */
-let actCtx = null, askPass = null;
+let actCtx = null, askPass = null; const askOpen = new Set();
 /* Une action peut poser plusieurs questions de suite : chaque relance garde les réponses déjà données (askPass.msgs).
    Avant, la 2e question relançait l'action sans la 1re réponse : les deux confirmations alternaient sans fin. */
 function ask(msg) {
   if (askPass && askPass.msgs.includes(msg) && Date.now() - askPass.t < 4000) return true;
   if (!actCtx) return window.confirm(msg);
   const ctx = actCtx, prev = askPass ? askPass.msgs : [];
-  setTimeout(() => askConfirm(msg).then(ok => { if (!ok) return; askPass = {msgs: [...prev, msg], t: Date.now()}; try { onClickAct({target: ctx.b, preventDefault() {}, stopPropagation() {}, rerun: 1}); } finally { askPass = null; } }), 0);
+  if (askOpen.has(msg)) return false; askOpen.add(msg); /* 12.248.0 : deux touchers rapides n'empilent plus deux confirmations (la 2e relançait l'action une 2e fois) */
+  setTimeout(() => askConfirm(msg).then(ok => { askOpen.delete(msg); if (!ok) return; askPass = {msgs: [...prev, msg], t: Date.now()}; try { onClickAct({target: ctx.b, preventDefault() {}, stopPropagation() {}, rerun: 1}); } finally { askPass = null; } }), 0);
   return false;
 }
 const modals = []; let exoTimer = null;
@@ -5665,7 +5698,7 @@ function openFolderReo() {
   makeSortable(m.querySelector('#foldbox'), m.querySelector('.sheet'), order => { S.folders = order.map(i => fs[i]); save(); render(); closeModal(); openFolderReo(); });
 }
 function renameFolder(f) {
-  const n = (prompt('Nouveau nom du dossier :', f) || '').trim();
+  const n = (prompt(T('Nouveau nom du dossier :', 'New folder name:'), f) || '').trim();
   if (!n || n === f) return;
   if (folders().includes(n)) { toast('Ce dossier existe déjà'); return; }
   S.folders = S.folders.map(x => x === f ? n : x); if (!S.folders.includes(n)) S.folders.push(n);
@@ -6414,7 +6447,7 @@ function aiGuideBody() {
 
 function saveAsRoutine(hid) {
   const h = S.history.find(x => x.id === hid); if (!h) return;
-  const n = (prompt('Nom de la nouvelle routine :', 'Nouvelle routine') || '').trim(); if (!n) return;
+  const n = (prompt(T('Nom de la nouvelle routine :', 'Name of the new routine:'), T('Nouvelle routine', 'New routine')) || '').trim(); if (!n) return;
   const nid = uid();
   S.routines.push({id: nid, name: n, folder: DEF_FOLDER, exercises: h.exercises.map(e => {
     const o = {name: e.name, sets: 0, reps: '', weight: '', note: '', sl: e.sets.map(s => { const x = {w: s.w, r: String(s.r)}; if (s.t === 'W' || s.t === 'D') x.t = s.t; return x; })};
@@ -6431,7 +6464,7 @@ const BW_RE = /traction|\bdips?\b|pull.?up|chin.?up|pompe|push.?up|muscle.?up|in
 const bwMemo = new Map();
 const bwRaw = new Map();
 function isBWEx(name) { const q = bwRaw.get(name); if (q !== undefined) return q; const k = norm(name); if (!bwMemo.has(k)) { const L = libEntry(name); bwMemo.set(k, (L && ['body weight', 'weighted'].includes(L.eq)) || BW_RE.test(name)); } const v = bwMemo.get(k); bwRaw.set(name, v); return v; }
-function bwAt(iso) { if (S.settings.bwVol === false || !S.body.length) return 0; const d = String(iso).slice(0, 10); let v = 0; for (const b of (PC.bodyS || (PC.bodyS = S.body.slice().sort((a, c) => a.d.localeCompare(c.d))))) { if (b.d <= d && +b.w > 0) v = +b.w; } return v || (+S.body.filter(b => +b.w > 0).sort((a, c) => a.d.localeCompare(c.d))[0]?.w || 0); }
+function bwAt(iso) { if (S.settings.bwVol === false || !S.body.length) return 0; const d = dkey(iso); /* 12.248.0 : le jour d'ici, pas celui de Londres : une séance du soir prenait la pesée du lendemain */ let v = 0; for (const b of (PC.bodyS || (PC.bodyS = S.body.slice().sort((a, c) => a.d.localeCompare(c.d))))) { if (b.d <= d && +b.w > 0) v = +b.w; } return v || (+S.body.filter(b => +b.w > 0).sort((a, c) => a.d.localeCompare(c.d))[0]?.w || 0); }
 const sessVol = h => { let bw = null; return h.exercises.reduce((t, e) => { const add = isBWEx(e.name) ? (bw ?? (bw = bwAt(h.date))) : 0; return t + work(e.sets).reduce((a, s) => a + (s.u === 's' ? 0 : ((+s.w || 0) + add) * (+s.r || 0)), 0); }, 0); };
 const sessReps = h => h.exercises.reduce((t, e) => t + work(e.sets).reduce((a, s) => a + (s.u === 's' || s.u === 'c' ? 0 : (+s.r || 0)), 0), 0);
 function routinePoints(r) {
@@ -7761,13 +7794,14 @@ const repPrAt = (cur, prev) => Object.keys(cur.wr || {}).find(k => { const b = b
 const prBeat = (cur, prev) => (cur.v > 0 && prev.v > 0 && cur.v > prev.v + 1e-9) || (cur.b > 0 && prev.b > 0 && cur.b > prev.b) || repPrAt(cur, prev) != null || volPr(cur, prev);
 const prMerge = (o, c) => { o = o || {v: 0, b: 0, wr: {}}; const wr = {...o.wr}; Object.keys(c.wr || {}).forEach(k => { wr[k] = (wr[k] || []).concat([{r: c.wr[k].r, t: c.wr[k].t}]); }); return {v: Math.max(o.v, c.v), b: Math.max(o.b, c.b), vh: (o.vh || []).concat(c.vol ? [c.vol] : []), wr}; };
 function sessPRs(h) {
-  const prs = [];
+  const prs = [], old = S.history.filter(x => x.date < h.date); /* 12.248.0 : calculé une fois par séance, plus une fois par exercice */
   sessionExercises(h.exercises).forEach(e => {
     const ws = work(e.sets).filter(s => s.u !== 's'); if (!ws.length) return;
-    const prev = S.history.filter(x => x.date < h.date).flatMap(x => x.exercises.filter(y => exerciseKey(y.name) === exerciseKey(e.name)).flatMap(y => work(y.sets))).filter(s => s.u !== 's');
+    const ek = exerciseKey(e.name), same = old.map(x => [x, x.exercises.filter(y => exerciseKey(y.name) === ek)]).filter(p => p[1].length);
+    const prev = same.flatMap(p => p[1].flatMap(y => work(y.sets))).filter(s => s.u !== 's');
     if (!prev.length) return;
     const cur = prScore(ws, +new Date(h.date)); let pv = null;
-    S.history.filter(x => x.date < h.date).forEach(x => x.exercises.forEach(y => { if (exerciseKey(y.name) === exerciseKey(e.name)) { const w2 = work(y.sets).filter(s => s.u !== 's'); if (w2.length) pv = prMerge(pv, prScore(w2, +new Date(x.date))); } }));
+    same.forEach(([x, L]) => L.forEach(y => { const w2 = work(y.sets).filter(s => s.u !== 's'); if (w2.length) pv = prMerge(pv, prScore(w2, +new Date(x.date))); }));
     if (pv && prBeat(cur, pv)) { const rk = repPrAt(cur, pv);
       const isBw = cur.b > 0 && pv.b > 0 && cur.b > pv.b;
       if (!(cur.v > pv.v && cur.v > 0) && rk == null && !isBw) { prs.push({name: e.name, set: `${T('volume', 'volume')} ${Math.round(cur.vol.v > 0 ? cur.vol.v : cur.vol.b)}${cur.vol.v > 0 ? ' ' + U() : ' reps'} (${cur.vol.n} ${T('séries', 'sets')})`}); return; }
@@ -7906,7 +7940,7 @@ function medalsEarned0(hist) {
   const st = {n: 0, wk: 0, hr: 0, vol: 0, pr: 0, bp: 0, sq: 0, dl: 0, ohp: 0, b3: 0, day: 0, mon: 0, yr: 0, back: 0, svol: 0, sets: 0, reps: 0, long: 0, night: 0, early: 0, wknd: 0, ex: 0, push: 0, pull: 0, mpr: 0, ssets: 0, dbl: 0, nyd: 0, cmin: 0, ckm: 0, csess: 0};
   const dayN = {};
   const weeks = new Set(), days = new Set(), mons = {}, yrs = {}, exs = new Set(), best = {}, got = {}, defs = medalDefs();
-  let prevT = null;
+  let prevT = null, wkRun = 0;
   H.forEach(h => {
     const d = new Date(h.date), hr = d.getHours(), dk = dkey(d);
     st.n++; st.hr += (+h.duration || 0) / 60;
@@ -7914,8 +7948,9 @@ function medalsEarned0(hist) {
     if ((+h.duration || 0) >= 90) st.long++;
     if (hr >= 21) st.night++; if (hr < 7 && hr >= 3) st.early++; if (d.getDay() === 0 || d.getDay() === 6) st.wknd++;
     if (prevT != null && (d - prevT) >= 14 * 864e5) st.back++; prevT = +d;
-    const wk = weekStart(h.date); weeks.add(dkey(wk));
-    const w2 = new Date(wk); let k = 0; while (weeks.has(dkey(w2))) { k++; w2.setDate(w2.getDate() - 7); } st.wk = Math.max(st.wk, k);
+    const wk = weekStart(h.date), wkk = dkey(wk);
+    /* 12.248.0 : série de semaines comptée au fur et à mesure (les séances sont en ordre de date). Avant : on recomptait toute la série à chaque séance, donc 200 semaines de suite × 1 000 séances */
+    if (!weeks.has(wkk)) { const p7 = new Date(wk); p7.setDate(p7.getDate() - 7); wkRun = weeks.has(dkey(p7)) ? wkRun + 1 : 1; weeks.add(wkk); } st.wk = Math.max(st.wk, wkRun);
     if (!days.has(dk)) { days.add(dk); const d2 = new Date(d); let c = 0; while (days.has(dkey(d2))) { c++; d2.setDate(d2.getDate() - 1); } st.day = Math.max(st.day, c); }
     const mk = d.getFullYear() + '-' + d.getMonth(); mons[mk] = (mons[mk] || 0) + 1; st.mon = Math.max(st.mon, mons[mk]);
     yrs[d.getFullYear()] = (yrs[d.getFullYear()] || 0) + 1; st.yr = Math.max(st.yr, yrs[d.getFullYear()]);
@@ -11030,7 +11065,10 @@ async function packShare(obj) {
 }
 async function unpackShare(s) {
   const u = ub64u(s.slice(1));
-  if (s[0] === 'z') { const ds = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(ds).text()); }
+  if (s[0] === 'z') { /* 12.248.0 : 4 Mo au plus une fois décompressé (un lien piégé ne peut plus remplir la mémoire du téléphone) */
+    const rd = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let n = 0;
+    for (;;) { const {done, value} = await rd.read(); if (done) break; n += value.length; if (n > 4e6) { try { rd.cancel(); } catch (e) {} throw new Error('share-too-big'); } parts.push(value); }
+    return JSON.parse(await new Blob(parts).text()); }
   return JSON.parse(new TextDecoder().decode(u));
 }
 const cleanRoutine = r => ({name: r.name, exercises: r.exercises.map(e => { const o = {...e}; delete o.target; return o; })});
@@ -11199,7 +11237,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-19', fr: ['Puits des Runes, téléphone couché : l’ennemi est de retour dans son cadre, à gauche, avec un portrait plus grand ; il n’est plus posé au milieu de la table.'], en: ['Rune Well, phone on its side: the enemy is back inside its frame on the left, with a larger portrait; it no longer sits in the middle of the table.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-19', fr: ['Touchers rapides : deux touchers de suite au même endroit n’activent plus un bouton de la page ou de la fenêtre qui vient de s’ouvrir. Fini les fenêtres ouvertes en double, les séances abandonnées par erreur et les confirmations empilées.', 'Plus rapide avec un gros historique : la page Bilans s’ouvre environ 8 fois plus vite ; cocher une série et terminer une séance sont plus rapides aussi.', 'Grimoire : le bouton + reste sous ton doigt quand tu places tes points.', 'Un message en haut de l’écran ne bloque plus les boutons qu’il recouvre.', 'Petites corrections : curseur du bip dans le panneau Son, noms de dossier demandés en anglais quand l’appli est en anglais, poids du corps du bon jour pour une séance du soir, mémoire du téléphone qui ne grossit plus à chaque vérification de mise à jour.'], en: ['Fast taps: two quick taps on the same spot no longer hit a button on the page or window that just opened. No more windows opened twice, workouts discarded by mistake or stacked confirmations.', 'Faster with a long history: the Reviews page opens about 8 times faster; checking a set and finishing a workout are quicker too.', 'Grimoire: the + button stays under your finger while you place your points.', 'A message at the top of the screen no longer blocks the buttons it covers.', 'Small fixes: beep slider in the Sound panel, folder names asked in English when the app is in English, body weight taken from the right day for an evening workout, phone storage no longer growing at every update check.']},
+  {v: '12.247.0', display: 'v12.247-beta', d: '2026-12-19', fr: ['Puits des Runes, téléphone couché : l’ennemi est de retour dans son cadre, à gauche, avec un portrait plus grand ; il n’est plus posé au milieu de la table.'], en: ['Rune Well, phone on its side: the enemy is back inside its frame on the left, with a larger portrait; it no longer sits in the middle of the table.']},
   {v: '12.246.0', display: 'v12.246-beta', d: '2026-12-19', fr: ['Puits des Runes : pendant le calcul, une seule étiquette à la fois par zone ; celles des Runes restent collées à leur Rune au lieu de passer sur l’ennemi.', 'Le total montre le nombre exact (15 504, plus « 16 k ») jusqu’au million.', 'Le bouton Encaisser arrive avec un vrai rebond doré après la dernière ligne du butin.'], en: ['Rune Well: while scoring, one tag at a time per area; Rune tags stay on their Rune instead of covering the enemy.', 'The total shows the exact number (15,504 instead of 16 k) up to a million.', 'The Cash out button lands with a real golden bounce after the last loot line.']},
   {v: '12.245.0', display: 'v12.245-beta', d: '2026-12-19', fr: ['Puits des Runes, calcul d’une Frappe : les étiquettes ne s’empilent plus (une seule par carte ou par Rune, la nouvelle chasse l’ancienne).', 'L’ennemi tremble pendant que le total monte, et le vrai choc arrive au moment où le total dépasse sa vie.', 'Le total reste affiché et brille un instant quand le coup tombe, avant de revenir à zéro. La carte qui se déclenche se soulève, encore plus sur un « Encore ! ».'], en: ['Rune Well, scoring a Strike: tags no longer pile up (one per card or Rune, the new one replaces the old).', 'The enemy shakes while the total climbs, and the real impact comes when the total passes its health.', 'The total stays on screen and glows for a moment as the hit lands, before going back to zero. The card that triggers lifts up, even more on an Again!.']},
   {v: '12.244.0', display: 'v12.244-beta', d: '2026-12-19', fr: ['Puits des Runes : le calcul d’une Frappe monte mieux en puissance. Les compteurs roulent jusqu’à leur valeur, la carte ou la Rune qui se déclenche s’allume un instant, les étiquettes et les sauts grossissent quand la chaîne s’allonge, la fin s’accélère et le total se verrouille sur un coup sourd.'], en: ['Rune Well: scoring a Strike builds up better. Counters roll up to their value, the card or Rune that triggers lights up for an instant, tags and bumps grow as the chain gets longer, the end speeds up and the total locks in with a thud.']},
@@ -18830,7 +18869,7 @@ break; }
     case 'ai-menu': closeAll(); setRoot('coach'); render(); break; /* 12.144.0 : une seule porte, le Coach */
     case 'fold': { e.preventDefault(); const f = b.dataset.f; S.settings.folded[f] = !S.settings.folded[f]; save(); render(); break; }
     case 'folder-menu': openFolderMenu(b.dataset.f); break;
-    case 'new-folder': { const nf = (prompt('Nom du nouveau dossier :') || '').trim(); if (nf && !folders().includes(nf)) { S.folders.push(nf); save(); render(); } break; }
+    case 'new-folder': { const nf = (prompt(T('Nom du nouveau dossier :', 'New folder name:')) || '').trim(); if (nf && !folders().includes(nf)) { S.folders.push(nf); save(); render(); } break; }
     case 'rename-folder': renameFolder(b.dataset.f); break;
     case 'del-folder': deleteFolder(b.dataset.f); break;
     case 'save-as-routine': saveAsRoutine(b.dataset.hid); break;
@@ -19279,7 +19318,7 @@ document.addEventListener('input', e => {
   if (t.id === 'pltw') renderPlates();
   if (t.dataset.accent !== undefined) { S.settings.accent = t.value; saveLocal(); applyTheme(); }
   if (t.dataset.bgc !== undefined) { S.settings.bg = t.value; saveLocal(); applyTheme(); }
-  if (t.dataset.bvol !== undefined) { S.settings.beepVol = +t.value; const l = $('#bvl'); if (l) l.textContent = t.value + ' %'; t.style.setProperty('--p', t.value + '%'); save(); }
+  if (t.dataset.bvol !== undefined) { S.settings.beepVol = +t.value; /* 12.248.0 : le panneau Son ouvert par-dessus Réglages > Sons a le même curseur : les deux suivent */ document.querySelectorAll('[id="bvl"]').forEach(l => { l.textContent = t.value + ' %'; }); document.querySelectorAll('[data-bvol]').forEach(x => { if (x !== t) x.value = t.value; x.style.setProperty('--p', t.value + '%'); }); save(); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
@@ -19292,7 +19331,7 @@ document.addEventListener('change', e => {
   if (t.dataset.set === 'stPrep') { S.settings.stPrep = +t.value; save(); render(); }
   if (['unit', 'dist', 'icons', 'weekSun', 'prevMode', 'bwVol'].includes(t.dataset.set)) { bwMemo.clear(); render(); }
   if (t.dataset.rd === 'folder' && rdraft) {
-    if (t.value === '__new') { const nf = (prompt('Nom du nouveau dossier :') || '').trim(); if (nf) { if (!S.folders.includes(nf)) S.folders.push(nf); rdraft.folder = nf; } render(); }
+    if (t.value === '__new') { const nf = (prompt(T('Nom du nouveau dossier :', 'New folder name:')) || '').trim(); if (nf) { if (!S.folders.includes(nf)) S.folders.push(nf); rdraft.folder = nf; } render(); }
     else rdraft.folder = t.value;
     rdirty = true;
   }
@@ -19318,7 +19357,7 @@ document.addEventListener('change', e => {
   if (t.dataset.move !== undefined) {
     const r2 = S.routines.find(x => x.id === t.dataset.move); if (!r2) return;
     let f = t.value;
-    if (f === '__new') { f = (prompt('Nom du nouveau dossier :') || '').trim(); if (!f) { closeAll(); return; } }
+    if (f === '__new') { f = (prompt(T('Nom du nouveau dossier :', 'New folder name:')) || '').trim(); if (!f) { closeAll(); return; } }
     if (!S.folders.includes(f)) S.folders.push(f);
     r2.folder = f; save(); closeAll(); render(); toast('📁 Routine déplacée dans « ' + f + ' »');
   }
@@ -19912,7 +19951,7 @@ function openOnboard(mode = 'new') {
   if (mode === 'new') fbLoad().catch(() => {}); // prêt pour que la fenêtre Google s'ouvre tout de suite au toucher
   obRender();
 }
-function obClose() { const o = document.getElementById('ob'); if (o) { o.classList.add('out'); setTimeout(() => o.remove(), 250); } if (obSt && obSt.mode === 'demo' && S.settings.lang !== obSt.lang0) { S.settings.lang = obSt.lang0; save(); render(); } obSt = null; }
+function obClose() { const o = document.getElementById('ob'); if (o) { if (navigator.webdriver) o.remove(); /* 12.248.0 : tests automatisés : retirée tout de suite. Sur les serveurs plus rapides de GitHub (20 déc.), un test arrivait pendant les 250 ms du fondu : l'accueil encore là bloquait la suite */ else { o.classList.add('out'); setTimeout(() => o.remove(), 250); } } if (obSt && obSt.mode === 'demo' && S.settings.lang !== obSt.lang0) { S.settings.lang = obSt.lang0; save(); render(); } obSt = null; }
 var obSeg = (k, opts) => `<div class="ob-seg">${opts.map(([v, l]) => `<button class="${String(obSt.d[k]) === String(v) ? 'on' : ''}" data-act="ob-seg" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
 /* Accueil : 4 affiches plein écran (glisser ou automatique), boutons par-dessus. Images composées par scripts/onboard_art.py */
 const OB_DAYS = () => isEN() ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['L', 'M', 'M', 'J', 'V', 'S', 'D'];

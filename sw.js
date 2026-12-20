@@ -3,7 +3,9 @@ const FILES = ['./', './index.html', './manifest.json', './manifest-en.json', '.
 self.addEventListener('install', e => { e.waitUntil(/* 12.178.0 : « ?u= » = pris à la source, pas une vieille copie de GitHub */ caches.open(CACHE).then(c => Promise.all(FILES.map(path => fetch(path + '?u=sw' + Date.now(), {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error(path); return c.put(path, r); }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'carnet-remind' && k !== 'carnet-img' && k !== 'carnet-med' && k !== 'carnet-lib').map(k => caches.delete(k))))
-    .then(() => caches.open('carnet-img')).then(c => c.keys().then(rs => Promise.all(rs.map(rq => c.match(rq).then(r => { if (r && r.type === 'opaque') return c.delete(rq); }))))).catch(() => {})); /* 12.127.0 : anciennes réponses opaques retirées */
+    .then(() => caches.open('carnet-img')).then(c => c.keys().then(rs => Promise.all(rs.map(rq => c.match(rq).then(r => { if (r && r.type === 'opaque') return c.delete(rq); })))))
+    /* 12.248.0 : copies gardées par erreur, effacées une fois */
+    .then(() => caches.open(CACHE)).then(c => c.keys().then(rs => Promise.all(rs.map(rq => { const u = new URL(rq.url); if ((u.origin === location.origin && u.searchParams.has('t')) || /^(api\.github\.com|(world|search)\.openfoodfacts\.org)$/.test(u.hostname) || (u.hostname === 'wger.de' && u.pathname.startsWith('/api/'))) return c.delete(rq); })))).catch(() => {})); /* 12.127.0 : anciennes réponses opaques retirées */
   self.clients.claim();
 });
 /* 12.178.0 : version complète installée par rlInstall (index.html) il y a moins de 15 minutes : ses fichiers sont servis du cache, car GitHub peut encore donner les vieux */
@@ -63,7 +65,10 @@ self.addEventListener('fetch', e => {
     if (!r.ok && u.origin === location.origin && e.request.destination === 'script') {
       return caches.match(e.request).then(hit => hit || r);
     }
-    const copy = r.clone(); if (r.ok) caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
+    /* 12.248.0 : ne sont plus gardés : une demande d'appli à un autre site (recherche d'aliments, GitHub : données personnelles ou sans fin)
+       et « version.json?t=… » (une copie de plus à chaque vérification de mise à jour) */
+    const keep = r.ok && (u.origin === location.origin ? !u.searchParams.has('t') : e.request.destination !== '');
+    if (keep) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r;
   }).catch(() => caches.match(e.request).then(r => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
 });
 // Toucher une notification (cell ou montre) ramène à l'appli, sur la séance
