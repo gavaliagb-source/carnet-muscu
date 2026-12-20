@@ -437,7 +437,7 @@ const RFUI = (() => {
 .rf-card.rf-wim .rf-cc>svg,.rf-card.rf-stn .rf-cc>svg{display:none}
 .rf-card.rf-wim .rf-wn{top:.62em;left:.7em;font-size:1.55em;color:#fff3c4;text-shadow:0 .08em 0 #000,0 0 .35em #000,.06em 0 0 #000,-.06em 0 0 #000}.rf-card.rf-wim.rf-war .rf-wn{color:#dbeafe}
 .rf-card.rf-wim .rf-ft,.rf-card.rf-stn .rf-ft{bottom:.75em;left:.6em}
-.rf-card.rf-fc .rf-cr{color:#fff;font-size:2.7em;top:.55em;left:.6em}.rf-card.rf-fc .rf-cr svg{color:var(--rk);filter:drop-shadow(0 .06em 0 #000)}
+.rf-pb{background:#17131c url(assets/rf/cards/back.webp) center/cover no-repeat;box-shadow:3px 3px 0 -1px #2a2230,3px 3px 0 1px #000,6px 6px 0 -1px #2a2230,6px 6px 0 1px #000}
 .rf-cbk{background:#17131c url(assets/rf/cards/back.webp) center/cover no-repeat;border-color:#0b0906;border-width:.14em;border-radius:.55em}
 @media (prefers-reduced-motion:reduce){.rf *,.rf{animation-duration:.01s!important;transition-duration:.01s!important}}`;
     document.head.appendChild(s);
@@ -448,7 +448,7 @@ const RFUI = (() => {
     if (c.w) return `<span class="rf-cf rf-wf"><span class="rf-cr rf-wn">${esc(nm(ASH[c.w]))}</span><span class="rf-cc">${icoE(AIC[c.w])}</span><span class="rf-ft"><span class="rf-badge" style="background:${isAr(c.w) ? '#1e40af' : '#9a3412'}">${isAr(c.w) ? t('Armure', 'Armor') : t('Arme', 'Weapon')}</span></span><span class="rf-sh"></span><span class="rf-xd">${icoE('x')}</span></span><span class="rf-cbk"></span>`;
     const stn = c.en === 'pierre', rk = stn ? '' : RF.rankTxt(c.r, en()), face = !stn && c.r >= 11 && c.r <= 13;
     /* Un seul symbole d'élément par carte : gros au milieu d'une carte à chiffre, petit à côté de la lettre d'une figure (le portrait prend le milieu). Tout ce qui se lit est à gauche : la carte suivante de la main couvre la droite. */
-    const head = stn ? '' : `<span class="rf-cr">${rk}${face ? icoE(EI[c.s]) : ''}</span>`;
+    const head = stn ? '' : `<span class="rf-cr">${rk}</span>`;   /* 12.242.0 : une figure n'a plus le petit symbole à côté de sa lettre, sa carte dessinée dit déjà son élément */
     const mid = stn ? icoE('gem') : face ? '' : icoE(EI[c.s]);
     const B = {bonus: ['+30', '#2563eb'], mult: ['+4', '#dc2626'], verre: ['×2', '#0e7490'], acier: ['×1,5', '#475569'], or: ['+3', '#a16207'], chance: ['?', '#15803d'], pierre: ['+50', '#111827']}[c.en];
     const foot = (B ? `<span class="rf-badge" style="background:${B[1]}">${B[0].replace(',', t(',', '.'))}</span>` : '') + (c.pc ? `<span class="rf-pcv">+${c.pc}</span>` : '');
