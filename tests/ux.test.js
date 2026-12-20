@@ -166,7 +166,7 @@ test('La révision de mise à jour est indépendante du numéro affiché et des 
   const {scope} = load([], {}, ['verCmp']);
   assert.equal(release.v, APP_VERSION);
   assert.equal(release.display, APP_DISPLAY_VERSION);
-  assert.equal(APP_DISPLAY_VERSION, 'v12.256-beta');
+  assert.equal(APP_DISPLAY_VERSION, 'v12.257-beta');
   /* 12.166.0 : la page porte sa version (meta rl-page) : sinon une page en cache plus vieille que les scripts n'est pas vue */
   assert.equal(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8').match(/<meta name="rl-page" content="([^"]+)">/)[1], APP_VERSION);
   assert.equal(CURRENT_RAID_RULES_VERSION, 'v10_2_beta');

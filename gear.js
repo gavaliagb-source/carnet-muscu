@@ -25,7 +25,7 @@ const Gear = (() => {
   const artFile = it => { try { if (it && it.t) { const M = V2.modelOf(it), k = M ? Object.keys(V2.MODELS).find(x => V2.MODELS[x] === M) : ''; return k ? 'w_' + k : ''; } return it && V2.GEAR[it.k] ? 'g_' + it.k : ''; } catch (e) { return ''; } };
   const art = (it, sz = 40) => { css(); const f = artFile(it); return `<span class="grart r${rarOf(it)}${f ? ' pic' : ''}" style="--rc:${rarCol(rarOf(it))};width:${sz}px;height:${sz}px">${f ? `<img src="${GDIR}${f}.webp" alt="" draggable="false" decoding="async">` : ic(icon(it), Math.round(sz * .52))}${+it.lv ? `<b>+${it.lv}</b>` : ''}</span>`; };
   const gemArt = (k, sz = 36, r) => { css(); const ok = !!V2.RUNES[k]; return `<span class="grart pic${r != null ? ' r' + (+r || 0) : ''}" style="--rc:${r != null ? rarCol(+r || 0) : '#6b7280'};width:${sz}px;height:${sz}px">${ok ? `<img src="${GDIR}gem_${k}.webp" alt="" draggable="false" decoding="async">` : ic('gem', Math.round(sz * .52))}</span>`; };
-  const tag = it => { css(); return `<span class="grtag" style="--rc:${rarCol(rarOf(it))}">${esc(rarName(rarOf(it)))}</span>${V2.curseOf(it) ? ` <span class="grtag grcut">${T('Maudit', 'Cursed')}</span>` : ''}`; };
+  const tag = it => { css(); return `<span class="grtag" style="--rc:${rarCol(rarOf(it))}">${esc(rarName(rarOf(it)))}</span>`; };
   /* Signe d'un effet (un enchantement Maudit donne des valeurs négatives) */
   const sg = v => v < 0 ? '−' : '+', pa = v => pc(Math.abs(v));
   const pc = v => { const n = Math.round(v * 1000) / 10; return (Number.isInteger(n) ? String(n) : n.toFixed(1)).replace('.', isEN() ? '.' : ','); };
@@ -140,7 +140,7 @@ const Gear = (() => {
   function dungeon(r) {
     if (!r || r.test || !GAME()) return [];
     const rng = Math.random, lv = heroLv(), out = [], tier = r.tier || 1;
-    const roll = w => { const x = give(V2.rollItem(rng, {il: V2.dropIl(rng, lv), weights: V2.tierShift(w, tier), curse: 1}), ['du Donjon', 'from the Dungeon']); if (x) out.push(x); };
+    const roll = w => { const x = give(V2.rollItem(rng, {il: V2.dropIl(rng, lv), weights: V2.tierShift(w, tier)})   /* 12.257.0 : plus de malédiction tirée (bonus de dés retirés) */, ['du Donjon', 'from the Dungeon']); if (x) out.push(x); };
     if (r.bossDown) { roll(V2.LOOT.dungeonWin); if (rng() < .35) roll(V2.LOOT.dungeonWin); }
     else if (rng() < Math.min(.6, (r.stats && r.stats.wins || 0) * .06)) roll(V2.LOOT.dungeonLoss);
     for (let k = 0; k < Math.min(3, Math.floor((r.infWins || 0) / 3)); k++) roll(V2.LOOT.endless);
