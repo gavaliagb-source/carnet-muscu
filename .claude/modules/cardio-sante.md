@@ -12,6 +12,14 @@
 
 - Historique (12.16.7) : vue commune `ahist` (`vActHist`, `AH_SRC.cardio`), ouverte par la carte « 7 derniers jours » (`ah-open`). Partagée avec Étirements et Méditation.
 
+## Cardio avec tracé (12.249.0, choix du propriétaire : version principale = Play Store, le web sert l'iPhone)
+- `cardio-track.js` (`CardioTrack`, pur, testé par `tests/cardio-track.test.js`) : `make(k)`, `add(tr, lat, lon, t, précision, altitude)` (un point tous les 4 m au moins, sauts et mauvaise précision écartés), `cut(tr)` (pause ou rechargement : nouveau morceau, sans distance fantôme), `hr(tr, t, bpm)`, `summary(tr, {unit, maxHr})`, `pack` / `unpack` / `draw` (dessin du parcours sans fond de carte).
+- Pendant la séance : `clTr` (copie `localStorage` `rl-cltr`, effacée à la fin), `clPoint`, `clRec` (2 s), `clPull` / `clFlush` (positions du service Android), pauses dans `c.pz`. Le chrono ne s'arrête pas seul : l'allure et les temps par kilomètre sont calculés sur le **temps en mouvement** (`legs` : un arrêt de plus de 8 s ne compte pas).
+- Résumé `set.tk` : `m` mètres, `mv` secondes en mouvement, `sp` temps par km ou mille (`u`), `lp` reste, `up` dénivelé, `be` meilleurs 1 / 5 / 10 km (`a`, `b`, `c`), `hr` [moyen, max], `z` secondes par zone, `hc` courbe du pouls, `rt` parcours, `k` activité.
+- Écrans : `cdTkHtml(tk, k)`, `cdSumOpen(id)` (ligne de l'historique Cardio, action `cd-sum`), `cdTkLast()` dans la fenêtre de fin, `cdRecCard()` dans `vCardio`.
+- Android (branche `android`) : `native/RLGpsService.kt` (service de premier plan `location`, notification « Cardio en cours », `LocationManager` GPS 1 s, verrou d'éveil) et `native/RLGpsPlugin.kt` (`RLGps.start({keep})`, `pull({from})`, `stop()`, `status()`) ; manifeste dans `patch_android.py` ; essai `phonetest.py` (positions de l'émulateur, écran éteint). **Play Console : un service de premier plan « location » demande une déclaration (avec vidéo) avant publication.**
+- Pas encore fait (prévu) : annonces vocales par kilomètre, kilomètre en cours à l'écran, programme « 5 km débutant », parcours envoyé à Health Connect, course sans téléphone (montre seule).
+
 ## Points d'entrée
 - Vues : `vCardio`, `vCLive`.
 
