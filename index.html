@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.238.0">
+<meta name="rl-page" content="12.239.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11199,7 +11199,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-19', fr: ['Puits des Runes : la carte d’armure, à l’essai avec les cartes d’arme (même interrupteur). Pose-la sur une carte que tu gardes : tant que cette carte reste dans ta main, les coups de l’ennemi sont réduits. Jouée ou défaussée, l’armure est perdue pour le combat.', 'L’ennemi n’apparaît plus à deux endroits en combat, et ses animations vont de nouveau au bon endroit.', 'Boutique : tire un article vers le haut pour l’acheter, tout de suite, sans appuyer d’abord.', 'Album : une Rune que tu viens d’obtenir porte une pastille rouge, touche-la pour l’enlever.', 'Cartes d’arme : textes raccourcis, et plus de bulle à chaque fois que tu touches l’arme. Son effet est dans la ligne de conseil.'], en: ['Rune Well: the armor card, on trial with weapon cards (same switch). Place it on a card you keep: while that card stays in your hand, enemy hits are reduced. Played or discarded, the armor is lost for the fight.', 'The enemy no longer shows in two places during a fight, and its animations go to the right spot again.', 'Shop: pull an item up to buy it right away, no press first.', 'Collection: a Rune you just obtained has a red dot, tap it to clear it.', 'Weapon cards: shorter texts, and no bubble every time you tap the weapon. Its effect is in the hint line.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-19', fr: ['Méditation : 8 méditations guidées par une vraie voix, en haut de la page : respiration pour débutant, scan du corps, récupération après la séance, concentration avant la séance, relâcher le stress, s’endormir, réveil en douceur et gratitude (3, 5 ou 10 minutes). Ton ambiance joue doucement en dessous.', 'Méditation : la voix de la méditation libre et des respirations guidées est maintenant la même, plus douce et plus naturelle.'], en: ['Meditation: 8 guided meditations with a real voice, at the top of the page: breathing for beginners, body scan, recovery after your workout, focus before your workout, letting go of stress, falling asleep, a gentle wake-up and gratitude (3, 5 or 10 minutes). Your ambience plays softly underneath.', 'Meditation: free meditation and guided breathing now use the same voice, softer and more natural.']},
+  {v: '12.238.0', display: 'v12.238-beta', d: '2026-12-19', fr: ['Puits des Runes : la carte d’armure, à l’essai avec les cartes d’arme (même interrupteur). Pose-la sur une carte que tu gardes : tant que cette carte reste dans ta main, les coups de l’ennemi sont réduits. Jouée ou défaussée, l’armure est perdue pour le combat.', 'L’ennemi n’apparaît plus à deux endroits en combat, et ses animations vont de nouveau au bon endroit.', 'Boutique : tire un article vers le haut pour l’acheter, tout de suite, sans appuyer d’abord.', 'Album : une Rune que tu viens d’obtenir porte une pastille rouge, touche-la pour l’enlever.', 'Cartes d’arme : textes raccourcis, et plus de bulle à chaque fois que tu touches l’arme. Son effet est dans la ligne de conseil.'], en: ['Rune Well: the armor card, on trial with weapon cards (same switch). Place it on a card you keep: while that card stays in your hand, enemy hits are reduced. Played or discarded, the armor is lost for the fight.', 'The enemy no longer shows in two places during a fight, and its animations go to the right spot again.', 'Shop: pull an item up to buy it right away, no press first.', 'Collection: a Rune you just obtained has a red dot, tap it to clear it.', 'Weapon cards: shorter texts, and no bubble every time you tap the weapon. Its effect is in the hint line.']},
   {v: '12.237.0', display: 'v12.237-beta', d: '2026-12-19', fr: ['Puits des Runes, « Ton paquet » : le voile sombre des cartes déjà sorties débordait sur la carte voisine. Chaque carte sortie est maintenant assombrie proprement, elle seule.'], en: ['Rune Well, Your deck: the dark veil on cards already out spilled onto the next card. Each card that is out is now darkened cleanly, on its own.']},
   {v: '12.236.0', display: 'v12.236-beta', d: '2026-12-19', fr: ['Puits des Runes, cartes d’arme (essai) : ta carte d’arme se voit maintenant dans « Ton paquet », sur sa propre rangée, sombre quand elle est déjà sortie.'], en: ['Rune Well, weapon cards (trial): your weapon card now shows in Your deck, on its own row, dark once it is out.']},
   {v: '12.235.0', display: 'v12.235-beta', d: '2026-12-19', fr: ['Puits des Runes, cartes d’arme (essai) : le Parchemin Reflet suit la même règle que pour les autres cartes. La carte de gauche devient celle de droite : arme à droite, tu gagnes une arme ; arme à gauche, ton arme devient l’autre carte.', 'Ta carte d’arme se range à droite de ta main.'], en: ['Rune Well, weapon cards (trial): the Reflection Scroll follows the same rule as for other cards. The left card becomes the right one: weapon on the right, you gain a weapon; weapon on the left, your weapon becomes the other card.', 'Your weapon card sits on the right of your hand.']},
@@ -12562,6 +12563,34 @@ const MedVoice = (() => {
   return {preload, unlock, say, stop, setVol: () => { try { if (gain) gain.gain.value = medPref().vv / 100; } catch (e) {} }, speaking: () => !!(src || utt)};
 })();
 let medVoiceLast = '';
+/* 12.239.0 : méditations guidées (choix du propriétaire). Un seul fichier par méditation et par langue, assets/meditation/<fr|en>/g_<id>.mp3,
+   voix Laomedeia (Gemini TTS), silences déjà allongés jusqu'à la durée prévue (scripts/med/). Le fichier est pris en entier (fetch → blob : gardé hors ligne
+   par sw.js), puis joué par un <audio> ; le temps de la séance est celui du fichier (medEl), la fin est celle du fichier. */
+const MED_GUIDED = [
+  {id: 'souffle', min: 5, ic: 'wind', n: ['Respiration pour débutant', 'Breathing for beginners'], d: ['Suivre son souffle, sans rien forcer', 'Follow your breath, nothing to force']},
+  {id: 'scan', min: 10, ic: 'person', n: ['Scan du corps', 'Body scan'], d: ['Détendre le corps, des pieds à la tête', 'Relax the body, from feet to head']},
+  {id: 'apres', min: 5, ic: 'heart', n: ['Récupération après la séance', 'Recovery after your workout'], d: ['Ralentir le cœur et relâcher les muscles', 'Slow your heart and release your muscles']},
+  {id: 'avant', min: 3, ic: 'target', n: ['Concentration avant la séance', 'Focus before your workout'], d: ['Arriver, respirer, choisir une intention', 'Arrive, breathe, pick an intention']},
+  {id: 'stress', min: 5, ic: 'leaf', n: ['Relâcher le stress', 'Letting go of stress'], d: ['Déposer ce qui pèse, le temps de respirer', 'Set down what weighs on you and breathe']},
+  {id: 'sommeil', min: 10, ic: 'moon', n: ['S’endormir', 'Falling asleep'], d: ['Alourdir le corps et glisser vers le sommeil', 'Let the body grow heavy and drift off']},
+  {id: 'reveil', min: 5, ic: 'sun', n: ['Réveil en douceur', 'A gentle wake-up'], d: ['Réveiller le corps et choisir sa journée', 'Wake the body and set up your day']},
+  {id: 'gratitude', min: 5, ic: 'smile', n: ['Gratitude', 'Gratitude'], d: ['Regarder ce qui va bien', 'Notice what is going well']}];
+const medGuide = k => MED_GUIDED.find(g => 'g_' + g.id === k);
+const MedGuide = (() => {
+  let a = null, url = '', node = null, gain = null, tok = 0;
+  function stop() { tok++; try { if (a) { a.onended = a.onerror = null; a.pause(); a.removeAttribute('src'); a.load(); } } catch (e) {} try { if (node) node.disconnect(); if (gain) gain.disconnect(); } catch (e) {} try { if (url) URL.revokeObjectURL(url); } catch (e) {} a = null; url = ''; node = gain = null; }
+  /* prend le fichier en entier, puis prévient (ok = prêt à jouer) */
+  function load(id, done) {
+    stop(); const my = tok;
+    fetch(MED_VO_DIR + (isEN() ? 'en' : 'fr') + '/g_' + id + '.mp3').then(r => { if (!r.ok) throw new Error('http'); return r.blob(); }).then(b => { if (my !== tok) return;
+      url = URL.createObjectURL(b); a = new Audio(); a.preload = 'auto'; a.src = url;
+      try { if (actx) { node = actx.createMediaElementSource(a); gain = actx.createGain(); gain.gain.value = medPref().vv / 100; node.connect(gain); gain.connect(actx.destination); } else a.volume = medPref().vv / 100; } catch (e) { try { a.volume = medPref().vv / 100; } catch (x) {} }
+      a.onended = () => { if (medp && medp.g && !medp.done) medFinish(true); };
+      done(true); }).catch(() => { if (my === tok) done(false); });
+  }
+  return {load, stop, ready: () => !!a, play: () => { try { const p = a && a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }, pause: () => { try { if (a) a.pause(); } catch (e) {} },
+    ms: () => a ? Math.round((a.currentTime || 0) * 1000) : 0, setVol: () => { try { if (gain) gain.gain.value = medPref().vv / 100; else if (a) a.volume = medPref().vv / 100; } catch (e) {} }};
+})();
 /* Méditation libre : accueil, une phrase selon la journée (après ou avant une séance), détente du corps, rappels doux espacés, phrase de fin */
 function medCues(durMs) {
   const D = durMs / 1000, c = [];
@@ -12577,7 +12606,7 @@ function medCues(durMs) {
   return c.sort((x, y) => x[0] - y[0]).filter(x => !D || x[0] < D);
 }
 let medp = null, medRaf = 0;
-const medEl = () => medp ? medp.acc + (medp.run ? Date.now() - medp.run : 0) : 0;
+const medEl = () => !medp ? 0 : medp.g ? (medp.prep ? 0 : MedGuide.ms()) : medp.acc + (medp.run ? Date.now() - medp.run : 0);
 function medWeek() {
   const log = S.medLog || [], ws = weekStart(new Date()), wk = log.filter(x => new Date(x.date) >= ws);
   const days = Array.from({length: 7}, (_, d) => { const a = new Date(ws); a.setDate(a.getDate() + d); const k = a.toDateString(); return {on: wk.some(x => new Date(x.date).toDateString() === k), today: k === new Date().toDateString(), l: a.toLocaleDateString(isEN() ? 'en' : 'fr', {weekday: 'narrow'})}; });
@@ -12589,7 +12618,11 @@ function vMed() {
   const p = medPref(), bell = MED_BELLS.find(b => b[0] === p.bell), snd = MED_TRACKS.find(t => t.id === p.snd);
   const card = (k, b) => `<div class="card sh-card md-br" data-act="med-br" data-k="${k}" role="button" tabindex="0"><div class="md-bt"><span class="md-bi">${ic(b.ic, 30)}</span><span class="md-min">${b.min} min</span></div>
     <b>${T(...b.n)}</b><span class="sh-sub">${T(...b.d)} · ${T(...b.g)}</span><span class="md-go">${ic('play', 14)} ${T('Démarrer', 'Start')}</span></div>`;
+  const gcard = g => `<div class="card sh-card md-br" data-act="med-g" data-k="${g.id}" role="button" tabindex="0"><div class="md-bt"><span class="md-bi">${ic(g.ic, 30)}</span><span class="md-min">${g.min} min</span></div>
+    <b>${T(...g.n)}</b><span class="sh-sub">${T(...g.d)}</span><span class="md-go">${ic('play', 14)} ${T('Démarrer', 'Start')}</span></div>`;
   return `${cdSeg('med')}<div class="sthome medhome">${medWeek()}
+    <div class="sh-h"><h3>${T('Méditations guidées', 'Guided meditations')}</h3></div>
+    <div class="sh-rail md-rail">${MED_GUIDED.map(gcard).join('')}</div>
     <div class="card sh-card md-free"><div class="cd-h"><b>${T('Méditation libre', 'Free meditation')}</b><span class="sh-sub">${T('Minuteur de pleine conscience', 'Mindfulness timer')}</span></div>
       <div class="md-durs" role="radiogroup" aria-label="${T('Durée', 'Duration')}">${MED_DURS.map(d => `<button class="chip${p.dur === d ? ' on' : ''}" data-act="med-dur" data-v="${d}" role="radio" aria-checked="${p.dur === d}">${d ? d + ' min' : '∞'}</button>`).join('')}</div>
       <div class="md-opts"><button class="md-opt" data-act="med-bell">${ic('bellr', 17)}<span><small>${T('Cloche', 'Bell')}</small><b>${T(bell[1], bell[2])}</b></span></button><button class="md-opt" data-act="med-snd">${ic('music', 17)}<span><small>${T('Ambiance', 'Ambience')}</small><b>${esc(T(...snd.n))}</b></span></button></div>
@@ -12620,7 +12653,7 @@ function medAudDraw() { const b = document.getElementById('medaudb'); if (b) b.i
 document.addEventListener('input', e => {
   const t = e.target, k = t && t.dataset ? t.dataset.medvol : null; if (!k) return;
   const v = +t.value; medSet({[k]: v}); t.style.setProperty('--p', v + '%'); const l = document.querySelector(`[data-medvl="${k}"]`); if (l) l.textContent = v + ' %';
-  if (k === 'av') MedAmb.setVol(); else MedVoice.setVol();
+  if (k === 'av') MedAmb.setVol(); else { MedVoice.setVol(); MedGuide.setVol(); }
 });
 document.addEventListener('change', e => {
   const t = e.target, k = t && t.dataset ? t.dataset.medtg : null; if (!k) return;
@@ -12936,16 +12969,18 @@ function medStart(kind, o = {}) {
   /* 12.185.0 : la méditation continue quand son lecteur est fermé ; en commencer une autre demande d'arrêter la première */
   if (medp && !medp.done) { closeAll(); if (!ask(T('Une méditation est déjà en cours. L’arrêter pour commencer celle-ci?', 'A meditation is already running. Stop it to start this one?'))) { medShow(); return; } medStop(); }
   if (!o.pid) medOv = null;
-  const p = medPref(), br = BREATH[kind];
-  closeAll(); ensureAudio(); MedVoice.stop(); MedVoice.unlock();
+  const p = medPref(), br = BREATH[kind], gd = medGuide(kind);
+  if (gd) o = {...o, dur: gd.min, n: T(...gd.n), pid: kind};
+  closeAll(); ensureAudio(); MedVoice.stop(); MedVoice.unlock(); MedGuide.stop();
   medp = {kind, pid: o.pid || (br ? 'br_' + kind : 'mf'), name: o.n || (br ? T(...br.n) : T('Méditation libre', 'Free meditation')), dur: (o.dur != null ? o.dur : br ? br.min : p.dur) * 60000, t0: Date.now(), acc: 0, run: null, bells: 0, ph: -1, prep: {left: MED_PREP, t: Date.now()}};
-  medp.cues = br ? [] : medCues(medp.dur);
+  medp.cues = br || gd ? [] : medCues(medp.dur);
+  if (gd) { medp.g = gd.id; medp.saidFin = 1; MedGuide.load(gd.id, ok => { if (!medp || medp.g !== gd.id || medp.done) return; if (!ok) { medStop(); closeAll(); toast(T('⚠️ Méditation introuvable : il faut Internet la première fois', '⚠️ Meditation not found: you need Internet the first time')); return; } medp.gok = 1; if (!medp.prep && medp.run) { MedGuide.play(); MedAmb.duck(.6); } }); }
   try { medp.fvp = FamVoice.stillHtml('med_pre'); } catch (e) {} /* 12.208.0 : un mot du familier, déjà écrit et sans son, seulement pendant la préparation */
-  if (p.voice) MedVoice.preload(['intro', ...(br ? [...new Set(br.ph.map(([k, sec]) => brVoKey(k, sec))), 'fin'] : [...new Set(medp.cues.map(x => x[1]).concat('fin'))])]);
+  if (p.voice && !gd) MedVoice.preload(['intro', ...(br ? [...new Set(br.ph.map(([k, sec]) => brVoKey(k, sec))), 'fin'] : [...new Set(medp.cues.map(x => x[1]).concat('fin'))])]);
   medModal();
   tmWakeOn();
   if (MedAmb.has()) MedAmb.play();
-  setTimeout(() => { if (medp && medp.prep && medp.prep.t) MedVoice.say('intro'); }, 700);
+  if (!gd) setTimeout(() => { if (medp && medp.prep && medp.prep.t) MedVoice.say('intro'); }, 700);
   medDraw(true); cancelAnimationFrame(medRaf); medLoop();
 }
 /* 12.18.2 : 10 s pour s'installer avant le départ (l'ambiance monte, la voix dit l'accueil), puis cloche et chrono. Toucher le cercle = commencer tout de suite. */
@@ -12956,6 +12991,7 @@ function medBegin() {
   medp.prep = null; medp.acc = 0; medp.run = Date.now(); medp.t0 = Date.now(); medp.ph = -1;
   if (medPref().bell !== 'none') medBell(BREATH[medp.kind] ? .6 : 1);
   if (!MedAmb.on() && MedAmb.has()) MedAmb.play(); tmWakeOn();
+  if (medp.g && medp.gok) { MedGuide.play(); MedAmb.duck(.6); }
   medDraw(true);
 }
 function medLoop() { if (!medp || medp.done) return; medTick(); medRaf = requestAnimationFrame(medLoop); }
@@ -12964,7 +13000,7 @@ function medModal() { modal(`<div id="medbox"></div>`, {id: 'medplayer', onclose
 function medShow() { if (!medp || medp.done) return; if (!$('#medbox')) medModal(); medDraw(true); }
 function medExitAsk() { if (!medp || medp.done) return; modal(`<div class="stmenu"><h2 style="margin-top:0">${T('Quitter la séance?', 'Leave the session?')}</h2><p class="muted" style="margin:0 0 6px">${T('« Terminer » l’enregistre avec le temps fait. « Abandonner » la supprime sans l’enregistrer.', '“Finish” saves it with the time you did. “Discard” deletes it without saving.')}</p>
   <button class="btn primary block" data-act="med-xfin">${ic('ccheck', 18)} ${T('Terminer et enregistrer', 'Finish and save')}</button><button class="btn block stquit2" data-act="med-quit">${ic('trash', 18)} ${T('Abandonner la séance', 'Discard the session')}</button><button class="btn block" data-act="close">${T('Continuer la séance', 'Keep going')}</button></div>`); }
-function medStop() { medOv = null; cancelAnimationFrame(medRaf); MedAmb.stop(); if (!medp || !medp.done) MedVoice.stop(); tmWakeOff(); medp = null; if (cur().v === 'med') render(); }
+function medStop() { medOv = null; cancelAnimationFrame(medRaf); MedAmb.stop(); MedGuide.stop(); if (!medp || !medp.done) MedVoice.stop(); tmWakeOff(); medp = null; if (cur().v === 'med') render(); }
 function medPauseTog() {
   if (!medp || medp.done) return;
   if (medp.prep) {
@@ -12972,8 +13008,8 @@ function medPauseTog() {
     else { ensureAudio(); medp.prep.t = Date.now(); if (MedAmb.has()) MedAmb.play(); tmWakeOn(); }
     return medDraw(true);
   }
-  if (medp.run) { medp.acc = medEl(); medp.run = null; MedAmb.pause(); MedVoice.stop(); tmWakeOff(); }
-  else { ensureAudio(); medp.run = Date.now(); MedAmb.play(); tmWakeOn(); }
+  if (medp.run) { medp.acc = medEl(); medp.run = null; MedAmb.pause(); MedVoice.stop(); if (medp.g) MedGuide.pause(); tmWakeOff(); }
+  else { ensureAudio(); medp.run = Date.now(); MedAmb.play(); if (medp.g && medp.gok) { MedGuide.play(); MedAmb.duck(.6); } tmWakeOn(); }
   medDraw(true);
 }
 function medDraw(full) {
@@ -13016,17 +13052,18 @@ function medTick() {
     if (ph !== medp.ph) { if (medp.run) { if (medp.ph >= 0 && medPref().vib) haptic(k === 'in' ? 40 : [25, 60, 25]); MedVoice.say(brVoKey(k, sec)); } medp.ph = ph; }
     set('mdph', medp.run ? T(...BR_TXT[k]) : T('En pause', 'Paused')); set('mdcnt', String(Math.max(1, Math.ceil(sec - (pos - t) / 1000))));
   } else {
-    set('mdbig', stMmss((dur ? left : el) / 1000)); set('mdsub', dur ? `${Math.round(dur / 60000)} min` : T('Sans limite', 'No limit'));
+    set('mdbig', stMmss((dur ? left : el) / 1000)); set('mdsub', medp.g && !medp.gok ? T('Chargement…', 'Loading…') : dur ? `${Math.round(dur / 60000)} min` : T('Sans limite', 'No limit'));
     const r = document.getElementById('string'); if (r && $('#medplayer')) r.setAttribute('stroke-dashoffset', dur ? String(552.9 * (el / dur)) : '0');
     if (medp.run && medp.cues) while (medp.cues.length && el / 1000 >= medp.cues[0][0]) { const [t, key] = medp.cues.shift(); if (el / 1000 - t < 8) { if (key === 'fin') medp.saidFin = 1; MedVoice.say(key); } }
-    if (medp.run && medPref().bell === '5') { const b = Math.floor(el / 300000); if (b > medp.bells) { medp.bells = b; if (!dur || el < dur - 2000) medBell(.7); } }
+    if (medp.run && !medp.g && medPref().bell === '5') { const b = Math.floor(el / 300000); if (b > medp.bells) { medp.bells = b; if (!dur || el < dur - 2000) medBell(.7); } }
   }
-  if (dur && el >= dur) medFinish(true);
+  if (dur && el >= dur && !medp.g) medFinish(true); /* guidée : la fin vient du fichier (MedGuide, onended) */
 }
 function medFinish(auto) {
   if (!medp || medp.done) return;
   const sec = Math.round(medEl() / 1000), br = BREATH[medp.kind];
   if (medp.run) { medp.acc = medEl(); medp.run = null; }
+  if (medp.g) { medp.acc = medEl(); MedGuide.stop(); }
   medp.done = true; cancelAnimationFrame(medRaf); MedAmb.stop(); tmWakeOff();
   if (medPref().bell !== 'none') medBell(auto ? 1 : .7);
   if (!medp.saidFin) { medp.saidFin = 1; if (MedVoice.speaking() && medVoiceLast !== 'fin') MedVoice.stop(); if (medVoiceLast !== 'fin' || !MedVoice.speaking()) setTimeout(() => MedVoice.say('fin'), medPref().bell !== 'none' ? 1400 : 200); }
@@ -18409,6 +18446,7 @@ break; }
     case 'day-tog': { const h = S.settings.dayHide = (S.settings.dayHide || []).slice(), k = b.dataset.k, i = h.indexOf(k); if (i >= 0) h.splice(i, 1); else h.push(k); save(); render(); break; }
     case 'pl-mode': case 'pl-day': case 'pl-rm': case 'pl-mv': plAct(act, b); break;
     case 'med-br': medStart(b.dataset.k); break;
+    case 'med-g': medStart('g_' + b.dataset.k); break;
     case 'med-pause': medPauseTog(); break;
     case 'med-now': if (medp && medp.prep) { ensureAudio(); medBegin(); } break;
     case 'med-aud': medAudOpen(); break;

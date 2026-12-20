@@ -42,8 +42,8 @@ async function main() {
       b = await bar(); assert.ok(b.vis, `onglet Méditation visible à ${w}px`); assert.ok(b.page);
       assert.equal(await page.evaluate(() => lastTab()), 'med', 'onglet retenu');
       /* Accueil */
-      const home = await page.evaluate(() => ({week: !!document.querySelector('.sh-week[data-k="med"] .ah-chev'), durs: [...document.querySelectorAll('.md-durs .chip')].map(c => c.textContent.trim()), br: [...document.querySelectorAll('.md-br b')].map(x => x.textContent), on: document.querySelector('.md-durs .chip.on').textContent.trim(),
-        peek: (() => { const r = document.querySelector('.md-rail').getBoundingClientRect(), c = document.querySelectorAll('.md-br'); return c[1].getBoundingClientRect().right > r.right || c[2].getBoundingClientRect().left < r.right; })(),
+      const home = await page.evaluate(() => ({week: !!document.querySelector('.sh-week[data-k="med"] .ah-chev'), durs: [...document.querySelectorAll('.md-durs .chip')].map(c => c.textContent.trim()), br: [...document.querySelectorAll('.md-br[data-act="med-br"] b')].map(x => x.textContent), on: document.querySelector('.md-durs .chip.on').textContent.trim(),
+        peek: (() => { const c = document.querySelectorAll('.md-br[data-act="med-br"]'), r = c[0].closest('.md-rail').getBoundingClientRect(); /* 12.239.0 : le premier rail est celui des méditations guidées */ return c[1].getBoundingClientRect().right > r.right || c[2].getBoundingClientRect().left < r.right; })(),
         clip: [...document.querySelectorAll('.md-opt span, .md-durs .chip')].filter(e => e.getBoundingClientRect().right > innerWidth).length}));
       assert.ok(home.week, 'carte semaine cliquable avec chevron');
       assert.deepEqual(home.durs, ['5 min', '10 min', '15 min', '20 min', '30 min', '∞']);

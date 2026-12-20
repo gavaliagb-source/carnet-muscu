@@ -39,7 +39,7 @@
 - Dépôt public : aucun secret, aucun courriel privé.
 - Poids des images : WebP compressé (limite testée pour `assets/dungeon/`).
 - Piège des tests de synchro (`data-integrity.js`) : ne jamais déduire la fin d'un envoi de `!S.cb.conflict && S.cb.hash === S.cb.rh` (état intermédiaire trompeur pendant `cbSyncBackup`). Attendre `!cbBusy` et une révision nouvelle (helper `keep`), puis vérifier le cloud simulé. Pour reproduire une course de la CI : `Emulation.setCPUThrottlingRate` (×4 à ×8) sur les pages et lancer le scénario en boucle.
-- `.github/workflows/generate-meditation-voices.yml` (12.18.1) : lancement manuel, génère les voix de méditation (edge-tts) et les pousse dans `assets/meditation/`.
+- Voix de méditation (12.239.0) : plus de workflow ; les fichiers viennent de `scripts/med/build_audio.py` (voix Laomedeia enregistrée dans AI Studio par le propriétaire). Ancien `.github/workflows/generate-meditation-voices.yml` (edge-tts) retiré et les pousse dans `assets/meditation/`.
 
 ## 12.166.0 : page en cache plus vieille que les scripts (iPhone)
 - Le service worker sert la page depuis le cache et les scripts frais. Avant, la copie de la page n'était pas attendue (iOS coupait avant l'écriture) et rien ne voyait l'écart : nouveaux écrans avec l'ancien style.
