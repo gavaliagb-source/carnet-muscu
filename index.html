@@ -13672,6 +13672,8 @@ function wearRbTick() {
 }
 setInterval(wearRbTick, 500);
 function wearRbCmd(d) {
+  /* Une commande gardée en attente (appli du téléphone fermée) ne doit pas mettre en pause une séance lancée plus tard. */
+  if (+d.t && Math.abs(Date.now() - +d.t) > 20000) return;
   const k = String(d.k || ''), o = wearRb(); if (!o || o.k !== k) return;
   if (d.c === 'pause') rbAct('pause', k);
   else if (d.c === 'next') {
