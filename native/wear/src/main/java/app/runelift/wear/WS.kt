@@ -20,6 +20,7 @@ object WS {
     private var local: JSONObject? = null
     val st: JSONObject? get() = local ?: phone
     val pending = HashMap<String, Long>()
+    val halfP = HashMap<String, Long>()   // premier côté validé, en attente de la réponse du téléphone
     var restEnd = 0L
     var restTot = 0
     var restBuzzed = 0L
@@ -156,15 +157,19 @@ object WS {
         if (phoneOn()) startWait = null
         if (now - lastFlush > 20000) app?.let { lastFlush = now; flush(it) }
         if (local != null) { changed(); return }   // séance sur la montre seule : on garde la nôtre
-        if (old == null || old.optString("id") != o.optString("id")) { exSel = -1; pending.clear(); edits.clear() }
+        if (old == null || old.optString("id") != o.optString("id")) { exSel = -1; pending.clear(); halfP.clear(); edits.clear() }
         pending.entries.removeIf { (k, t0) ->
             val p = k.split(":"); val e = p[0].toInt(); val s = p[1].toInt()
             set(e, s)?.optInt("d", 0) == 1 || now - t0 > 30000
         }
+        halfP.entries.removeIf { (k, t0) ->
+            val p = k.split(":"); val x = set(p[0].toInt(), p[1].toInt())
+            x == null || x.optInt("h", 0) == 1 || x.optInt("d", 0) == 1 || now - t0 > 30000
+        }
         val re = o.optLong("re", 0)
         if (re > now) { restEnd = re; restTot = o.optInt("rt", restTot) }
-        else if (pending.isEmpty() && restEnd > now) restEnd = 0
-        if (!on()) { restEnd = 0; pending.clear(); exSel = -1; edits.clear() }
+        else if (pending.isEmpty() && halfP.isEmpty() && restEnd > now) restEnd = 0
+        if (!on()) { restEnd = 0; pending.clear(); halfP.clear(); exSel = -1; edits.clear() }
         changed()
     }
 
@@ -267,22 +272,40 @@ object WS {
             val sets = JSONArray()
             if (sl != null && sl.length() > 0) for (k in 0 until sl.length()) { val x = sl.optJSONObject(k) ?: continue; sets.put(JSONObject().put("w", x.opt("w") ?: "").put("r", x.optInt("r", 0)).put("t", x.optString("t")).put("p", x.optString("p")).put("d", 0)) }
             else for (k in 0 until maxOf(1, e.optInt("s", 3))) sets.put(JSONObject().put("w", "").put("r", 10).put("t", "").put("p", "").put("d", 0))
-            ex.put(JSONObject().put("n", e.optString("n")).put("i", e.optString("i")).put("alt", e.optJSONArray("alt") ?: JSONArray()).put("rest", e.optInt("rest", 90)).put("c", e.optInt("c", 0)).put("s", sets))
+            ex.put(JSONObject().put("n", e.optString("n")).put("i", e.optString("i")).put("alt", e.optJSONArray("alt") ?: JSONArray()).put("rest", e.optInt("rest", 90)).put("c", e.optInt("c", 0)).put("ss", e.optString("ss", "")).put("un", e.optInt("un", 0)).put("ur", e.optInt("ur", 30)).put("s", sets))
         }
         local = JSONObject().put("on", 1).put("local", 1).put("id", now).put("st", now).put("rid", rid).put("n", r.optString("n"))
             .put("u", phone?.optString("u", "lb") ?: "lb").put("kg", phone?.optInt("kg", 75) ?: 75)
             .put("lang", phone?.optString("lang", "fr") ?: "fr").put("acc", phone?.optString("acc") ?: "").put("ex", ex)
-        hrl = JSONArray(); exSel = -1; pending.clear(); edits.clear(); restEnd = 0
+        hrl = JSONArray(); exSel = -1; pending.clear(); halfP.clear(); edits.clear(); restEnd = 0
         saveLocal(); changed()
     }
 
     /* ---------- Actions (téléphone ou séance locale) ---------- */
+    /* Exercice fait un côté à la fois (split squat, fentes…) : la série se valide en deux. */
+    fun uni(e: Int) = ex(e)?.let { it.optInt("un", 0) == 1 && it.optInt("c", 0) != 1 } ?: false
+    fun half(e: Int, s: Int) = set(e, s)?.optInt("h", 0) == 1 || halfP.containsKey("$e:$s")
+    fun ssOf(e: Int): String = ex(e)?.optString("ss", "") ?: ""
+    /* Exercices du même superset, dans l'ordre de la séance. */
+    private fun ssGroup(e: Int): List<Int> { val k = ssOf(e); return if (k.isEmpty()) emptyList() else (0 until nEx()).filter { ssOf(it) == k } }
+
     fun done(ctx: Context, e: Int, s: Int) {
         val now = System.currentTimeMillis()
+        if (uni(e) && !half(e, s) && !isDone(e, s)) {
+            /* Premier côté : court repos, la série reste ouverte pour le deuxième côté. */
+            if (local != null) { val x = set(e, s) ?: return; edits["$e:$s"]?.applyTo(x); x.put("h", 1); saveLocal() }
+            else { halfP["$e:$s"] = now; val m = JSONObject().put("a", "done").put("e", e).put("s", s); edits["$e:$s"]?.applyTo(m); send(ctx, m); ver++ }
+            val ur = ex(e)?.optInt("ur", 30) ?: 30
+            if (ur > 0) { restTot = ur; restEnd = now + ur * 1000L } else restEnd = 0
+            exSel = e; selE = e; selS = s
+            changed()
+            return
+        }
+        halfP.remove("$e:$s")
         if (local != null) {
             val x = set(e, s) ?: return
             edits["$e:$s"]?.applyTo(x)
-            x.put("d", 1); edits.remove("$e:$s"); saveLocal()
+            x.put("d", 1); x.remove("h"); edits.remove("$e:$s"); saveLocal()
         } else {
             pending["$e:$s"] = now
             val m = JSONObject().put("a", "done").put("e", e).put("s", s)
@@ -295,8 +318,20 @@ object WS {
         val rw = phone?.optInt("rw", 45)?.takeIf { it > 0 } ?: 45
         val rd = phone?.optInt("rd", 0) ?: 0
         val r = if (tp == "W") rw else if (tp == "D" && rd > 0) rd else (x?.optInt("rest", 90) ?: 90)
-        if (r > 0 && x?.optInt("c", 0) != 1) { restTot = r; restEnd = now + r * 1000L }
-        if (exSel == e && (0 until nSets(e)).all { isDone(e, it) }) exSel = -1
+        /* Superset : on passe à l'exercice suivant du groupe, et le repos suit les mêmes règles que le téléphone
+           (repos partagé à parts égales, sinon le repos « entre exercices d'un superset »). */
+        val grp = ssGroup(e)
+        var nx = -1
+        if (grp.size > 1) { val pos = grp.indexOf(e); for (k in 1..grp.size) { val j = grp[(pos + k) % grp.size]; if ((0 until nSets(j)).any { !isDone(j, it) }) { nx = j; break } } }
+        val smart = (phone?.optInt("ssm", 1) ?: 1) == 1
+        val rss = phone?.optInt("rss", 0) ?: 0
+        val rr = if (x?.optInt("c", 0) == 1) 0
+            else if (grp.size > 1 && nx >= 0 && smart && tp != "W") (Math.round(r.toFloat() / grp.size)).let { if (it >= 5) it else 0 }
+            else if (grp.size > 1 && e != grp[grp.size - 1]) rss
+            else r
+        if (rr > 0) { restTot = rr; restEnd = now + rr * 1000L } else restEnd = 0
+        if (nx >= 0 && nx != e) { exSel = nx; selE = -1 }
+        else if (exSel == e && (0 until nSets(e)).all { isDone(e, it) }) exSel = -1
         changed()
     }
 
@@ -306,7 +341,7 @@ object WS {
             val m = JSONObject().put("a", a); if (e >= 0) m.put("e", e); if (s >= 0) m.put("s", s); if (t != null) m.put("t", t)
             send(ctx, m)
             // Abandon : la montre arrête tout de suite, le téléphone suivra dès qu'il reçoit le message.
-            if (a == "cancel") { endedId = phone?.optString("id"); restEnd = 0; exSel = -1; edits.clear(); pending.clear(); changed() }
+            if (a == "cancel") { endedId = phone?.optString("id"); restEnd = 0; exSel = -1; edits.clear(); pending.clear(); halfP.clear(); changed() }
             return
         }
         val sets = ex(e)?.optJSONArray("s")
@@ -321,7 +356,7 @@ object WS {
 
     fun finish(ctx: Context) {
         val l = local
-        if (l == null) { send(ctx, JSONObject().put("a", "finish")); endedId = phone?.optString("id"); restEnd = 0; exSel = -1; edits.clear(); pending.clear(); changed(); return }
+        if (l == null) { send(ctx, JSONObject().put("a", "finish")); endedId = phone?.optString("id"); restEnd = 0; exSel = -1; edits.clear(); pending.clear(); halfP.clear(); changed(); return }
         val ex = JSONArray()
         val src = l.optJSONArray("ex") ?: JSONArray()
         for (i in 0 until src.length()) {
@@ -336,7 +371,7 @@ object WS {
         val box = try { JSONArray(p.getString("outbox", "[]")) } catch (e: Exception) { JSONArray() }
         box.put(JSONObject().put("a", "import").put("s", payload).toString())
         p.edit().putString("outbox", box.toString()).apply()
-        local = null; hrl = JSONArray(); restEnd = 0; exSel = -1; edits.clear(); pending.clear()
+        local = null; hrl = JSONArray(); restEnd = 0; exSel = -1; edits.clear(); pending.clear(); halfP.clear()
         saveLocal(); changed()
         flush(ctx)
     }

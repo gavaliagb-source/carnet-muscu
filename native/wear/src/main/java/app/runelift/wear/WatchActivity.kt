@@ -372,7 +372,7 @@ class WatchActivity : Activity() {
         if (!on && detail == "#breath" && breathEnd <= 0) detail = null
         if ((on && WS.awake()) || breathEnd > 0) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val ns = listOf(on, page, detail, WS.cl()?.optLong("pat") ?: -1L, WS.cl() != null, if (resting) "|rest|" else "|set|", c, field, WS.ver, WS.pending.keys.sorted(), WS.edits.toMap(), if (armed(arm)) arm else "", WS.exSel, Img.version, WS.isLocal(), askAb, swapFor, home, peek, breathEnd, WS.awake()).joinToString("#")
+        val ns = listOf(on, page, detail, WS.cl()?.optLong("pat") ?: -1L, WS.cl() != null, if (resting) "|rest|" else "|set|", c, field, WS.ver, WS.pending.keys.sorted(), WS.halfP.keys.sorted(), c?.let { WS.half(it.first, it.second) }, WS.edits.toMap(), if (armed(arm)) arm else "", WS.exSel, Img.version, WS.isLocal(), askAb, swapFor, home, peek, breathEnd, WS.awake()).joinToString("#")
         if (ns == sig) { paintLight(); return }
         sig = ns
         col.removeAllViews(); tvClock = null; tvHr = null; tvBig = null; tvCl = null; tvZ = null; tvD = null; tvK = null; restProgress = null; hrPrefix = ""
@@ -552,7 +552,7 @@ class WatchActivity : Activity() {
         for (i in 0 until (ex?.length() ?: 0)) {
             val e = ex!!.optJSONObject(i) ?: continue
             val n = e.optInt("s", 0)
-            add(withImg(e.optString("i"), e.optString("n"), tv(e.optString("n") + if (n > 0) "\n" + WS.t("$n séries", "$n sets") else "", 12f, Color.WHITE).apply { gravity = Gravity.START }), 7f)
+            add(withImg(e.optString("i"), e.optString("n"), tv(e.optString("n") + (if (n > 0) "\n" + WS.t("$n séries", "$n sets") else "") + (e.optString("ss").takeIf { it.isNotEmpty() }?.let { " · Superset $it" } ?: ""), 12f, Color.WHITE).apply { gravity = Gravity.START }), 7f)
         }
         add(pill(WS.t("‹ Retour", "‹ Back"), CARD, Color.WHITE, 13f, 7f) { detail = null; paint() }, 12f, false)
     }
@@ -576,7 +576,7 @@ class WatchActivity : Activity() {
             }
             val txt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL
                 addView(tv(x.optString("n"), 13f, Color.WHITE, true).apply { gravity = Gravity.START; maxLines = 2 })
-                addView(tv(WS.t("$d/$n séries", "$d/$n sets"), 11f, if (d == n && n > 0) ACC else MUTED).apply { gravity = Gravity.START }) }
+                addView(tv(WS.t("$d/$n séries", "$d/$n sets") + (WS.ssOf(e).takeIf { it.isNotEmpty() }?.let { " · Superset $it" } ?: ""), 11f, if (d == n && n > 0) ACC else MUTED).apply { gravity = Gravity.START }) }
             box.addView(withImg(x.optString("i"), x.optString("n"), txt))
             add(box, 7f)
         }
@@ -589,7 +589,7 @@ class WatchActivity : Activity() {
         val remaining = WS.restEnd - System.currentTimeMillis()
         tvBig = tp(clock(remaining + 999), 0.19f, Color.WHITE, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
         tvHr = tp(hrLine(), 0.05f, HEART, true).also { col.addView(it, lp(-2, -2, 0.01f)) }
-        val next = if (c != null) WS.t("Ensuite : ", "Next: ") + (WS.ex(c.first)?.optString("n") ?: "") + (WS.set(c.first, c.second)?.optString("p", "")?.takeIf { it.isNotEmpty() }?.let { WS.t(" · dernière fois : ", " · last time: ") + it } ?: "") else WS.t("Dernière série faite", "Last set done")
+        val next = if (c != null) WS.t("Ensuite : ", "Next: ") + (if (WS.half(c.first, c.second)) WS.t("côté 2 · ", "side 2 · ") else "") + (WS.ex(c.first)?.optString("n") ?: "") + (WS.set(c.first, c.second)?.optString("p", "")?.takeIf { it.isNotEmpty() }?.let { WS.t(" · dernière fois : ", " · last time: ") + it } ?: "") else WS.t("Dernière série faite", "Last set done")
         col.addView(tp(next + if (c != null) "  ›" else "", 0.048f, Color.WHITE, true).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
@@ -635,7 +635,10 @@ class WatchActivity : Activity() {
 
         val kind = if (set.optString("t") == "W") WS.t("Échauffement", "Warm-up") else WS.t("Série", "Set")
         val (doneCount, total) = WS.doneCount()
-        hrPrefix = "$kind ${s + 1}/${WS.nSets(e)} · $doneCount/$total · "
+        val ssK = WS.ssOf(e)
+        val uni = WS.uni(e); val side2 = uni && WS.half(e, s)
+        hrPrefix = (if (ssK.isNotEmpty()) "Superset $ssK · " else "") + "$kind ${s + 1}/${WS.nSets(e)} · " +
+            (if (uni) WS.t(if (side2) "côté 2/2" else "côté 1/2", if (side2) "side 2/2" else "side 1/2") + " · " else if (ssK.isEmpty()) "$doneCount/$total · " else "")
         if (peek) {
             /* Série préparée pendant le repos : le temps restant reste visible, un toucher revient au repos. */
             tvBig = tp(clock(WS.restEnd - System.currentTimeMillis() + 999), 0.05f, ACC, true).apply {
@@ -744,7 +747,9 @@ class WatchActivity : Activity() {
             addView(action("‹", WS.t("Série précédente", "Previous set"), CARD, Color.WHITE, 0.090f) { move(-1) },
                 LinearLayout.LayoutParams(side, height).apply { marginEnd = (W * 0.013f).toInt() })
             val doneLabel = WS.t("Valider", "Log set")
-            addView(action(doneLabel, doneLabel, ACC, ON_ACC, 0.056f) { field = 0; peek = false; WS.buzz(this@WatchActivity, longArrayOf(0, 45)); WS.done(this@WatchActivity, e, s) },
+            /* Un côté à la fois : le bouton dit quel côté on valide. */
+            val doneText = if (uni) WS.t(if (side2) "Côté 2" else "Côté 1", if (side2) "Side 2" else "Side 1") else doneLabel
+            addView(action(doneText, doneLabel, ACC, ON_ACC, 0.056f) { field = 0; peek = false; WS.buzz(this@WatchActivity, longArrayOf(0, 45)); WS.done(this@WatchActivity, e, s) },
                 LinearLayout.LayoutParams((W * 0.29f).toInt(), height))
             addView(action("›", WS.t("Série suivante", "Next set"), CARD, Color.WHITE, 0.090f) { move(1) },
                 LinearLayout.LayoutParams(side, height).apply { marginStart = (W * 0.013f).toInt() })
