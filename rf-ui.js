@@ -54,6 +54,8 @@ const RFUI = (() => {
   const fmtB = n => n < 1e9 ? fmt(n) : n.toExponential(2).replace('e+', 'e').replace('.', t(',', '.'));
   /* Le texte le plus large que la vie d'un ennemi affichera pendant le combat (sa vie de départ ; au-delà de 10 millions, l'écriture courte ou 9 999 999) */
   const hpKeep = mx => { if (mx < 1e7) return fmt(mx); const a = fmtS(mx), b = fmt(9999999); return a.length >= b.length ? a : b; };
+  /* 12.246.0 : la boîte du total montre le nombre exact jusqu'au million (« 15 504 », plus « 16 k » juste avant un coup de 15 504) */
+  const fmtD = n => n < 1e6 ? fmt(n) : fmtS(n);
   const fmtS = n => n < 10000 ? fmt(n) : n < 1e6 ? Math.round(n / 1000) + ' k' : n < 1e9 ? (Math.round(n / 1e5) / 10 + ' M').replace('.', t(',', '.')) : fmtB(n);
   const fmtM = m => { const v = Math.round(m * 100) / 100; return (v >= 1000 ? fmt(v) : String(v)).replace('.', t(',', '.')); };
   const W8 = ms => FX.wait(ms);
@@ -422,7 +424,7 @@ const RFUI = (() => {
 .rf-lab{scale:var(--ls,1)}.rf-stage .rf-sp.rf-trig{filter:brightness(1.5) drop-shadow(0 0 6px #fff);translate:0 -7px}.rf-stage .rf-sp.rf-trig2{filter:brightness(1.7) drop-shadow(0 0 9px #fde047);translate:0 -14px}
 .rf-fart.rf-qk{animation:rfQk .16s linear}.rf-fart.rf-qk2{animation:rfQk .16s linear;filter:brightness(1.5)}@keyframes rfQk{25%{translate:calc(var(--qk,2px) * -1) 0}75%{translate:var(--qk,2px) 0}}
 .rf-fart.rf-doom{animation:rfDoom .5s ease-out}@keyframes rfDoom{0%{filter:brightness(3.4) drop-shadow(0 0 12px #fde047);scale:1.12}100%{filter:none;scale:1}}
-.rf-glowd{box-shadow:0 0 0 3px #fde68a,0 0 22px #fbbf24!important;filter:brightness(1.25)}.rf-lockd{animation:rfLockd .26s cubic-bezier(.2,1.6,.4,1)}@keyframes rfLockd{0%{transform:scale(1.28)}60%{transform:scale(.94)}100%{transform:scale(1)}}
+.rf-glowd{box-shadow:0 0 0 3px #fde68a,0 0 22px #fbbf24!important;filter:brightness(1.25)}.rf-labout{animation:rfLabOut .1s linear forwards!important}@keyframes rfLabOut{to{opacity:0}}.rf-btn.rf-cashp{animation:rfCashP .6s cubic-bezier(.2,1.5,.4,1)}@keyframes rfCashP{0%{transform:scale(1)}22%{transform:scale(1.13);box-shadow:0 4px 0 #000,0 0 0 4px #fde68a,0 0 28px #fbbf24}48%{transform:scale(.97)}72%{transform:scale(1.06);box-shadow:0 4px 0 #000,0 0 20px #fde047}100%{transform:scale(1)}}.rf-lockd{animation:rfLockd .26s cubic-bezier(.2,1.6,.4,1)}@keyframes rfLockd{0%{transform:scale(1.28)}60%{transform:scale(.94)}100%{transform:scale(1)}}
 .rf-armb{position:absolute;left:-.35em;top:-1.35em;z-index:3;display:flex;align-items:center;gap:.12em;font:800 1.75em/1 RfPix,var(--bf);background:#9a3412;color:#fff;border:.14em solid #000;border-radius:.6em;padding:.16em .3em;pointer-events:none;box-shadow:0 .15em 0 rgba(0,0,0,.5)}.rf-armb svg{width:1.15em;height:1.15em}.rf-armb b{font-weight:800}
 .rf-drk .rf-dka b{color:#fbbf24}.rf-drk.rf-drg.rf-drg4{grid-template-columns:repeat(4,1fr)}.rf-drk.rf-drg4 i{gap:4px}@media (orientation:landscape) and (max-height:560px){.rf-drk.rf-drg.rf-drg4{grid-template-columns:1fr 1fr}}.rf-bpass .rf-bubble{pointer-events:none}
 /* 12.240.0 : les cartes dessinées (images du propriétaire, assets/rf/cards/) : le fond porte le cadre et le symbole de l'élément, le jeu n'écrit que la valeur. Une amélioration ou une édition est une teinte par-dessus l'image. */
@@ -540,7 +542,7 @@ const RFUI = (() => {
         const ev = RF.evalHand(RF.selCards(run, f), RF.flags(run, f)), hv = RF.handVal(run, ev.type), half = f.mod === 'fer', rs = RF.resoOf(run, f);
         const c0 = half ? Math.ceil(hv.ch / 2) : hv.ch, m0 = half ? Math.max(1, Math.ceil(hv.mu / 2)) : hv.mu;
         const W = RF.armsIn(f, f.sel); let ca = c0, ma = m0; Object.keys(W).forEach(w => { const A0 = RF.ARMS[w]; if (A0.sc) W[w].ps.forEach(pw => { const d = A0.sc(pw, W[w].n); ca += d.ch || 0; ma += d.mu || 0; }); });
-        hn = `${esc(nm(RF.HANDS[ev.type].n))}<small>${t('niv.', 'lvl')} ${hv.lv}</small>`; ch = fmt(ca); mu = fmtM(ma); dm = fmtS(Math.floor(ca * ma)); if (rs) tot = resoChip(rs);
+        hn = `${esc(nm(RF.HANDS[ev.type].n))}<small>${t('niv.', 'lvl')} ${hv.lv}</small>`; ch = fmt(ca); mu = fmtM(ma); dm = fmtD(Math.floor(ca * ma)); if (rs) tot = resoChip(rs);
         Object.keys(W).forEach(w => { tot += isAr(w) ? `<span class="rf-reso rf-armc rf-arlost" style="--ec:#fca5a5">${ico('shield', 13)}${t('Armure perdue si tu joues', 'Armor lost if you play')}</span>` : `<span class="rf-reso rf-armc" style="--ec:#fbbf24">${ico(AIC[w], 13)}${esc(nm(RF.ARMS[w].n))}${W[w].n > 1 ? ' ×' + W[w].n : ''}</span>`; });
       }
       [['#rf-ch', ch], ['#rf-mu', mu], ['#rf-dm', dm]].forEach(([id, v]) => { const x = setT(id, v); if (x) fitNum(x, v); }); setH('#rf-hn', hn); setH('#rf-tot', tot);
@@ -1019,18 +1021,21 @@ const RFUI = (() => {
     fightSync(); syncHand(); sfx('slide'); await W8(340); if (!ok()) return;
     let step = 0, lastPass = '', fatal = false; const wall = res.pierce ? 0 : V.armor;
     /* la part de sa vie que la Frappe va lui enlever se dessine sur sa barre ; si elle suffit, le calcul s'enflamme */
-    const heat = () => 1 + Math.min(1.6, step * .09), pending = e => { V.pend = Math.max(0, Math.floor(e.ch * e.mu) - wall); rollTo('#rf-dm', Math.floor(e.ch * e.mu), fmtS, .6 * heat()); const fe = fartEl(), pr = Math.min(1, V.pend / Math.max(1, V.fhp));
+    const heat = () => 1 + Math.min(1.6, step * .09), pending = e => { V.pend = Math.max(0, Math.floor(e.ch * e.mu) - wall); rollTo('#rf-dm', Math.floor(e.ch * e.mu), fmtD, .6 * heat()); const fe = fartEl(), pr = Math.min(1, V.pend / Math.max(1, V.fhp));
       if (!fatal && V.pend >= V.fhp) { fatal = true; const r = FX.rect(q('#rf-score')), fr = FX.rect(fe); if (r) FX.fire('score', {x: r.x + 10, y: r.y, w: r.w - 20}, 1.2); sfx('blaze'); sfx('lock'); FX.shake(1.5); FX.flash('#fde68a'); kickCls(fe, 'rf-doom', 520); if (fr) FX.burst(fr.cx, fr.cy, 26, ['#fde047', '#fff', '#f59e0b'], {spread: 190}); }
       else if (fe && step > 0 && V.pend > 0) { fe.style.setProperty('--qk', (1 + pr * 3).toFixed(1) + 'px'); kickCls(fe, fatal ? 'rf-qk2' : 'rf-qk', 170); }
       fightSync(); };
+    const lastKey = {}; el.querySelectorAll('#rf-tot .rf-arlost').forEach(x => { x.style.visibility = 'hidden'; });   /* l'avertissement d'armure n'a plus de sens une fois la main jouée, et les étiquettes passaient dessus */
     for (const e of res.ev) {
       if (!ok()) return;
       if (e.t === 'hand') { setH('#rf-hn', `${esc(nm(RF.HANDS[e.type].n))}<small>${t('niv.', 'lvl')} ${e.lv}</small>`); rollReset(); rollTo('#rf-ch', e.ch, fmt); rollTo('#rf-mu', e.mu, fmtM); sfx('pop', 0); pending(e); await W8(360); continue; }
       const d = e.d || {}, isR = e.t === 'rune', under = isR || e.t === 'cons'; let key = null, pos = null, nl = 0;
-      if (isR) { key = 'r:' + runes0[e.at]; const p = spPos(key); pos = p ? {x: p.x, y: p.y + p.h / 2 + 14 + (e.at % 2) * 22} : null; }
+      if (isR) { key = 'r:' + runes0[e.at]; const p = spPos(key); pos = p ? {x: p.x, y: p.y + p.h / 2 + 4} : null; }   /* 12.246.0 : collée au bas de la Rune, plus sur le nom de l'ennemi */
       else if (e.t === 'cons') { const r = FX.rect(q(`#rf-cons [data-k="${e.at}"]`)); pos = r ? {x: r.cx, y: r.y + r.h + 14} : null; }
       else if (e.t !== 'weak') { key = 'c:' + e.id; const p = spPos(key); pos = p ? {x: p.x, y: p.y - p.h / 2 - 30} : null; }   /* bien au-dessus de la carte, même quand elle grossit : l'étiquette ne cache plus sa valeur (12.229.0) */
-      const slot0 = key || e.t + ':' + (e.at == null ? '' : e.at), lab = (txt, cls) => { if (!pos) return; const k = nl++, d = FX.label(pos.x, pos.y + (under ? 24 : -24) * k, txt, cls, {slot: slot0 + ':' + k, ms: 620}); if (d && d.style) d.style.setProperty('--ls', (1 + Math.min(.2, step * .015)).toFixed(2)); };
+      /* 12.246.0 : file de lecture : quand une autre carte (ou une autre Rune) se déclenche, les étiquettes de la précédente s'effacent tout de suite */
+      if (key && key !== lastKey[key[0]]) { const o = lastKey[key[0]]; lastKey[key[0]] = key; if (o) el.querySelectorAll('.rf-labs .rf-lab').forEach(x => { if ((x.dataset.slot || '').indexOf(o + ':') === 0) { x.classList.add('rf-labout'); setTimeout(() => x.remove(), 110); } }); }
+      const slot0 = key || e.t + ':' + (e.at == null ? '' : e.at), lab = (txt, cls) => { if (!pos) return; const k = nl++, d = FX.label(pos.x, pos.y + (e.t === 'cons' ? 24 : -23) * k, txt, cls, {slot: slot0 + ':' + k, ms: 620}); if (d && d.style) d.style.setProperty('--ls', (1 + Math.min(.2, step * .015)).toFixed(2)); };
       if (e.t === 'dead') { FX.juice(key, .06, 12); lab(t('Neutralisée', 'Debuffed'), 'rf-l-x'); sfx('drop'); await W8(240); continue; }
       if (e.t === 'card') { const pk = e.id + ':' + e.pass; if (e.re && lastPass !== pk) { if (pos) { el.querySelectorAll('.rf-labs .rf-lab').forEach(x => { if ((x.dataset.slot || '').indexOf(key + ':') === 0) x.remove(); }); FX.label(pos.x, pos.y, t('Encore !', 'Again!'), 'rf-l-ag', {ms: 520, slot: key + ':0'}); } FX.juice(key, .42, 12); trig(key, 1); if (e.by >= 0 && runes0[e.by]) { FX.juice('r:' + runes0[e.by], .3, 8); trig('r:' + runes0[e.by]); } sfx('retrigger', step); await W8(230); if (!ok()) return; } lastPass = pk; }
       step++;
@@ -1054,7 +1059,7 @@ const RFUI = (() => {
     const dmg = res.dmg, ratio = dmg / Math.max(1, V.fhp), kill = !!res.win && !res.foe, big = kill || ratio >= .45;
     FX.kick(Math.min(1.5, .2 + ratio));
     /* la case des dégâts se charge, puis la Frappe part */
-    const dmb = q('#rf-dm'); clearInterval(rollT['#rf-dm']); bump('#rf-dm', fmtS(dmg), 2); kickCls(dmb, 'rf-charge'); for (let k = 0; k < 3; k++) { sfx('tick'); await W8(105); }
+    const dmb = q('#rf-dm'); clearInterval(rollT['#rf-dm']); bump('#rf-dm', fmtD(dmg), 2); kickCls(dmb, 'rf-charge'); for (let k = 0; k < 3; k++) { sfx('tick'); await W8(105); }
     if (!ok()) return; sfx('lock'); kickCls(dmb, 'rf-lockd', 260); if (big) FX.shake(1.1); await W8(150);
     if (!ok()) return;
     const src = FX.rect(dmb) || FX.rect(q('#rf-score')), fa = FX.rect(fartEl()), fbar = FX.rect(q('#rf-fbar').parentNode) || fa;
@@ -1156,7 +1161,7 @@ const RFUI = (() => {
       if (r.dataset.hl) { if (view) { view.hp = Math.min(run.hp, view.hp + +r.dataset.v); setT('#rf-hpill', view.hp); } sfx('heal'); } else sfx('coin', n++);
       if (tallyOn) await W8(270);
     }
-    tallyOn = false; const b = q('#rf-cash'); if (b && el === me && screen === 'win') { b.disabled = false; b.classList.add('rf-ping'); sfx('lock'); kickCls(b, 'rf-lockd', 260); }
+    tallyOn = false; const b = q('#rf-cash'); if (b && el === me && screen === 'win') { b.disabled = false; await W8(160); if (el !== me || screen !== 'win') return; b.classList.add('rf-ping'); sfx('lock'); sfx('coin', 8); kickCls(b, 'rf-cashp', 620); const cr = FX.rect(b); if (cr) FX.burst(cr.cx, cr.cy, 18, ['#fde047', '#f59e0b', '#fff'], {spread: 160, w: cr.w * .7}); }
   }
   function cash() {
     if (busy || screen !== 'win') return; busy = true;
