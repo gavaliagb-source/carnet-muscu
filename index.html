@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.258.0">
+<meta name="rl-page" content="12.259.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11264,7 +11264,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Puits des Runes : chaque sorte de Gemme sertie dans ton arme a maintenant son rôle. La carte qui porte ton arme copie, le temps de la Frappe, une chose de la carte jouée juste à sa droite : Gemme de saignement = son sceau, de brûlure = son élément, de vampirisme = son matériau, de critique = son édition.', 'Elle ne perd jamais ce qu’elle porte déjà, et les Gemmes ajoutent toujours de la puissance à la carte d’arme. C’est écrit sur la carte d’arme, sur l’arme et à l’Atelier.'], en: ['Well of Runes: each kind of Gem set in your weapon now has its own role. The card carrying your weapon copies, for that Strike, one thing from the card played just to its right: Bleed Gem = its seal, Burn = its element, Vampirism = its material, Crit = its edition.', 'It never loses what it already has, and Gems still add power to the weapon card. This is written on the weapon card, on the weapon and at the Workshop.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Anneaux : l’anneau que tu portes te donne maintenant plus d’un matériau à chaque gain (séance, cardio, coffre, Donjon, quête) : bois (cuivre, rubis, grenat), herbes (jade, émeraude) ou éclats de forge (argent, onyx, saphir), de +10 % pour un anneau Commun à +50 % pour un Légendaire.', 'En échange, l’anneau ne monte plus la puissance de tes cartes d’arme et d’armure dans le Puits des Runes, pour que le Donjon ne devienne pas trop facile.'], en: ['Rings: the ring you wear now gives you more of one material on every gain (workout, cardio, chest, Dungeon, quest): wood (copper, ruby, garnet), herbs (jade, emerald) or forge shards (silver, onyx, sapphire), from +10% for a Common ring to +50% for a Legendary one.', 'In return, the ring no longer raises the power of your weapon and armor cards in the Well of Runes, so the Dungeon does not get too easy.']},
+  {v: '12.258.0', display: 'v12.258-beta', d: '2026-12-20', fr: ['Puits des Runes : chaque sorte de Gemme sertie dans ton arme a maintenant son rôle. La carte qui porte ton arme copie, le temps de la Frappe, une chose de la carte jouée juste à sa droite : Gemme de saignement = son sceau, de brûlure = son élément, de vampirisme = son matériau, de critique = son édition.', 'Elle ne perd jamais ce qu’elle porte déjà, et les Gemmes ajoutent toujours de la puissance à la carte d’arme. C’est écrit sur la carte d’arme, sur l’arme et à l’Atelier.'], en: ['Well of Runes: each kind of Gem set in your weapon now has its own role. The card carrying your weapon copies, for that Strike, one thing from the card played just to its right: Bleed Gem = its seal, Burn = its element, Vampirism = its material, Crit = its edition.', 'It never loses what it already has, and Gems still add power to the weapon card. This is written on the weapon card, on the weapon and at the Workshop.']},
   {v: '12.257.0', display: 'v12.257-beta', d: '2026-12-20', fr: ['Butin du Donjon et du raid : plus d’objet « Maudit ». Les malédictions étaient des bonus de dés et il n’y avait plus moyen de les retirer.'], en: ['Dungeon and raid loot: no more Cursed items. Curses were dice bonuses and there was no way left to remove them.']},
   {v: '12.256.0', display: 'v12.256-beta', d: '2026-12-20', fr: ['Grand ménage du mode Aventure : tout ce qui servait aux dés a maintenant un rôle dans le Puits des Runes, ou a été retiré de l’écran.', 'Ton héros compte dans le Puits : la Force ajoute des points à chaque carte comptée, l’Endurance de la vie, l’Agilité une chance d’esquiver, l’Esprit fait que la Parade de ton familier te soigne.', 'Ton équipement est décrit par ce qu’il fait dans le Puits : arme et armure sont des cartes, de puissance 0 à 8. Chaque Gemme sertie et ton anneau montent cette puissance.', 'Chaque éveil de ton familier renforce sa Parade : elle te rend plus de PV.', 'Les talents écrits pour les dés ont un nouvel effet dans le Puits. Les bénédictions de la Garde et de Fortune y comptent.', 'Retirés de l’écran : la Charge, les enchantements, les malédictions et le Cercle rituel du Sanctuaire.'], en: ['A big clean-up of Adventure mode: everything that was made for dice now has a role in the Rune Well, or is gone from the screen.', 'Your hero counts in the Well: Strength adds chips to every scored card, Endurance adds health, Agility a chance to dodge, and Spirit makes your familiar’s Parry heal you.', 'Your gear is described by what it does in the Well: weapon and armor are cards, with power 0 to 8. Each set Gem and your ring raise that power.', 'Each awakening of your familiar strengthens its Parry: it restores more HP.', 'Talents written for dice have a new effect in the Well. The Guard and Fortune blessings count there.', 'Gone from the screen: Load, enchantments, curses and the Sanctuary’s Ritual circle.']},
   {v: '12.255.0', display: 'v12.255-beta', d: '2026-12-20', fr: ['Le raid de guilde se joue maintenant dans le Puits des Runes : deux combats avec une boutique après chacun, puis le boss de la guilde. Sa barre de vie est une cible : plus tu la vides, plus ta guilde avance.', 'Ton deck de raid se choisit parmi les Runes de ton album du Puits. Le boss a une faiblesse d’élément chaque semaine.', 'L’Arène aux dés est retirée : il n’y a plus de dés nulle part dans le jeu.', 'Le bouton « Règles du raid » ne faisait plus rien : il ouvre les nouvelles règles.'], en: ['The guild raid is now played in the Rune Well: two fights with a shop after each one, then the guild boss. Its health bar is a target: the more you empty it, the further your guild gets.', 'Your raid deck is picked from the Runes in your Well album. The boss has an element weakness each week.', 'The dice Arena is gone: there are no dice left anywhere in the game.', 'The Raid rules button did nothing: it now opens the new rules.']},
@@ -15444,7 +15445,7 @@ function fragPanel() { // économie v2 : les récompenses de coffre s'achètent 
 function chestRoll(id, exs, nPr) {
   const sets = exs.reduce((a, e) => a + work(e.sets).length, 0);
   try { const hr = new Date().getHours(); const gd = dkey(new Date()); if (GAME() && S.ghost && !S.ghost.done && S.ghost.r !== gd) { S.ghost.r = gd; save(); setTimeout(() => toast(T('« À l’aide!! » La petite méduse de braise est toujours perdue quelque part dans l’appli…', '“Help!!” The little ember jellyfish is still lost somewhere in the app…')), 3200); } if (GAME() && sets >= 3 && hr >= 2 && hr < 5) secretGet('ins', T('Un compagnon fantôme flotte un instant au-dessus de ta barre, te salue… et disparaît. Titre secret : Insomniaque.', 'A ghostly companion floats above your bar for a moment, waves… and vanishes. Secret title: Night prowler.'));
-    if (S.incense && sets >= 3) { const b = Math.round(Math.min(30, sets) * .5 * (S.incense === 3 ? 3 : 1)); /* 3 : Encens royal, +150 % */ matAdd('ore', b); S.incense = 0; setTimeout(() => notice(T(`Encens de la forge : +${b} éclats de forge`, `Forge incense: +${b} forge shards`)), 2400); } } catch (e) {}
+    if (S.incense && sets >= 3) { const b = Math.round(Math.min(30, sets) * .5 * (S.incense === 3 ? 3 : 1)); /* 3 : Encens royal, +150 % */ matGain('ore', b); S.incense = 0; setTimeout(() => notice(T(`Encens de la forge : +${b} éclats de forge`, `Forge incense: +${b} forge shards`)), 2400); } } catch (e) {}
   if (sets < 3) return null;
   S.chests = S.chests || []; const today = dkey(new Date()); if (S.chests.filter(c => !c.shop && dkey(new Date(c.t)) === today).length >= 3) return null;
   const L = Math.min(28, nPr * 3 + sets / 5), /* 12.31.0 : l'Esprit ne rend plus les coffres plus rares (attributs de combat seulement) */ r = Math.random() * 100, leg = 2 + L * .15, epi = leg + 10 + L * .5, rar = r + 28 + L < 100 ? 0 : 1;
@@ -15537,7 +15538,7 @@ function gameQuest(tick) {
 }
 function gqTick(kind, v) {
   try { const q = gameQuest(1); if (!q || q.done || q.id !== kind) return; const G = S.gq; G.n = kind === 'floor' ? Math.max(+G.n || 0, +v || 0) : (+G.n || 0) + (+v || 1);
-    if (G.n >= q.goal) { G.done = 1; giveGold('gq', G.k, GQ_GOLD); ['ore', 'wood', 'herb'].forEach(m => matAdd(m, 2)); notice(T(`Quête de jeu accomplie : +${GQ_GOLD} Or et des matériaux`, `Game quest complete: +${GQ_GOLD} Gold and materials`)); }
+    if (G.n >= q.goal) { G.done = 1; giveGold('gq', G.k, GQ_GOLD); ['ore', 'wood', 'herb'].forEach(m => matGain(m, 2)); notice(T(`Quête de jeu accomplie : +${GQ_GOLD} Or et des matériaux`, `Game quest complete: +${GQ_GOLD} Gold and materials`)); }
     save(); } catch (e) {}
 }
 const GOLD2 = {raid: 50, rkill: 15, story: 25, ch: 20, gage: 10, ref: 25, dgh: 40, med: 20, comp: [5, 10], lgw: [60, 40, 20]}, FR_GOLD = 10; // ce qui donnait de l'XP avant l'économie v2 · 1 ancien fragment = 10 Or
@@ -15852,7 +15853,7 @@ function grantRaidChestLoot(chest) {
   const key = String(chest.id);
   if (Object.hasOwn(log, key)) return;
   log[key] = {week: wkKey(new Date()), day: dkey(new Date()), shards, energy};
-  if (shards) matAdd('ore', shards);
+  if (shards) matGain('ore', shards);
   if (Object.hasOwn(INV, item || '')) grantChestPotion(chest, item);
 }
 function grantChestPotion(chest, item) {
@@ -15955,7 +15956,7 @@ function chestOpen(id, fake) {
   o.querySelector('.chbox').addEventListener('click', () => {
     if (c.open || rolling) return; lockDismiss(); dz.innerHTML = ''; c.open = true; if (!fake) { if (c.pot && Object.hasOwn(POT, c.pot)) grantChestPotion(c, c.pot); if (c.gold) goldAdd('c' + c.id, c.gold);
       if (c.raidLoot && !c.broke) grantRaidChestLoot(c);
-      if (GAME() && !c.broke && !c.shop && !c.mats) { const n = CHEST_MATS[Math.max(0, Math.min(3, c.rar | 0))]; c.mats = n; ['ore', 'wood', 'herb'].forEach(m => matAdd(m, n)); } /* 12.64.0 : chaque coffre gagné donne aussi des matériaux (pas les coffres achetés : les matériaux ne s'achètent pas) */
+      if (GAME() && !c.broke && !c.shop && !c.mats) { const n = CHEST_MATS[Math.max(0, Math.min(3, c.rar | 0))]; c.mats = n; ['ore', 'wood', 'herb'].forEach(m => matGain(m, n)); } /* 12.64.0 : chaque coffre gagné donne aussi des matériaux (pas les coffres achetés : les matériaux ne s'achètent pas) */
       if (c.gi && !c.broke && !c.gear && GAME()) try { const it = RuneliftV2.rollItem(Math.random, {il: Math.max(1, hunter().lvl), weights: RuneliftV2.CHEST_GEAR[Math.max(0, Math.min(3, c.rar | 0))]}), got = Gear.give(it, ['du coffre', 'from the chest']); if (got) c.gear = {it, ...(got.wait ? {wait: 1} : got.sold ? {sold: got.sold} : {id: got.id})}; } catch (e) {}
       if (!c.shop && c.xp > 0) giveXp('chest', c.id, c.xp); /* économie v2 : un coffre acheté ne donne pas d'XP */ RC = {}; DV++; save(); saveLocal(true); try { chestBtnSync(c); } catch (e) {} }
     const bx = o.querySelector('.chbox'); bx.innerHTML = chestSvg(c.rar, 230, true); bx.classList.add('open'); o.querySelector('.chhint').textContent = '';
@@ -16121,6 +16122,11 @@ const fgCap = () => RuneliftV2.fx(S).forgeCap, fgUp = l => RuneliftV2.upCost(l, 
 const matsSt = () => { const M = S.mats = S.mats && typeof S.mats === 'object' ? S.mats : {}; RuneliftV2.MATS.forEach(k => { M[k] = Math.max(0, Math.floor(+M[k] || 0)); }); return M; };
 const matN = k => matsSt()[k];
 function matAdd(k, n) { const M = matsSt(); M[k] = Math.max(0, M[k] + Math.round(+n || 0)); return M[k]; }
+/* 12.259.0 : l'anneau porté donne plus d'un matériau (RuneliftV2.ringMat). Le reste d'un petit gain est gardé (S.ringC) pour que +10 % de 2 finisse par compter.
+   matGain = un vrai gain (activité, coffre, Donjon, quête) ; matAdd reste pour payer, rembourser et recycler. */
+function ringWorn() { try { const I = S.inv, it = I && I.rings && I.rings[I.equipped && I.equipped.ring]; return it ? RuneliftV2.ringMat(it) : null; } catch (e) { return null; } }
+function ringExtra(k, n) { const R = ringWorn(); if (!R || R.k !== k || !(n > 0)) return 0; S.ringC = S.ringC || {}; const x = n * R.p + (+S.ringC[k] || 0), e = Math.floor(x + 1e-9); S.ringC[k] = Math.round((x - e) * 100) / 100; return e; }
+function matGain(k, n) { return matAdd(k, (+n || 0) + ringExtra(k, +n || 0)); }
 const MAT_N = {ore: [['éclat de forge', 'forge shard'], ['éclats de forge', 'forge shards']], wood: [['bois', 'wood'], ['bois', 'wood']], herb: [['herbe', 'herb'], ['herbes', 'herbs']], raidCore: [['cœur de raid', 'raid core'], ['cœurs de raid', 'raid cores']], soulStone: [['Pierre d\'âme', 'Soul stone'], ['Pierres d\'âme', 'Soul stones']], bossEss: [['Essence de boss', 'Boss essence'], ['Essences de boss', 'Boss essences']]};
 const matName = (k, n = 2) => T(...MAT_N[k][n > 1 ? 1 : 0]);
 const matsTxt = m => Object.keys(m || {}).filter(k => m[k] > 0).map(k => `+${m[k]} ${matName(k, m[k])}`).join(' · ');
@@ -16156,6 +16162,7 @@ function actGrant(kind, info, delay = 1200) {
   let matBonus = 0; try { matBonus = ctB('mat'); } catch (e) {}
   const r = RuneliftV2.actReward(S, kind, {day: dkey(new Date()), matBonus, boost: RuneliftV2.actBoost(S), ...info}); if (!r) return null; /* Phase 2 : Refuge et bénédiction du Sanctuaire */
   const id = kind + ':' + info.id;
+  try { Object.keys(r.mats || {}).forEach(k => { const x = ringExtra(k, r.mats[k]); if (x > 0) { matAdd(k, x); r.mats[k] += x; } }); } catch (e) {} /* anneau porté */
   if (r.xp) giveXp('act', id, r.xp);
   if (r.gold) goldAdd('a' + id, r.gold);
   let key = false; if (r.key) try { key = RogueUI.onActivity(id); } catch (e) {}

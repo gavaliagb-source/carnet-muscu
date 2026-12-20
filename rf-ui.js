@@ -87,7 +87,7 @@ const RFUI = (() => {
     if (!run.paid && (run.over || full)) {
       const wins = Math.min(PAY.fights, run.kills | 0), w10 = Math.min(10, Math.round(wins * 10 / PAY.fights)), fort = (tryDo(() => RuneliftV2.blessOn(S) === 'fortune') ? 1.25 : 1) * (1 + Math.min(.3, +tryDo(() => ctB('pay')) || 0)) /* bénédiction de Fortune (+25 %) et talents « Or de fin de run » */, gold = Math.round((Math.min(PAY.winCap, w10 * PAY.win) + (full ? PAY.boss : 0)) * k * fort), mats = Math.min(5, 1 + Math.floor(w10 / 2.5));
       run.paid = {gold, mats, ess: full ? 1 : 0, loot: [], wins};
-      tryDo(() => ['ore', 'wood', 'herb'].forEach(m => matAdd(m, mats))); if (full) tryDo(() => matAdd('bossEss', 1));
+      tryDo(() => ['ore', 'wood', 'herb'].forEach(m => (typeof matGain === 'function' ? matGain : matAdd)(m, mats))); if (full) tryDo(() => matAdd('bossEss', 1));
       tryDo(() => { run.paid.loot = Gear.dungeon({tier: (run.stake || 0) + 1, bossDown: full, stats: {wins: w10}, infWins: 0}).map(x => ({it: x.it, sold: x.sold || 0, wait: x.wait || 0})); });
       tryDo(() => { gqTick('run', 1); gqTick('win', wins); gqTick('floor', wins + (full ? 0 : 1)); }); tryDo(() => pclWin(w10 * 2 + (full ? 20 : 0)));
       tryDo(() => { if (gold) giveGold('rogue', 'rf' + run.rid, gold); else save(); });
@@ -161,8 +161,8 @@ const RFUI = (() => {
   let armSel = null;
   const AIC = {spear: 'sword', heavy: 'hammer', daggers: 'swords', bow: 'navigation', staff: 'wand-sparkles', shield: 'shield-half', armor: 'shield'};
   const ASH = {spear: ['Lance', 'Spear'], heavy: ['Lourde', 'Heavy'], daggers: ['Dagues', 'Daggers'], bow: ['Arc', 'Bow'], staff: ['Bâton', 'Staff'], shield: ['Bouclier', 'Shield'], armor: ['Armure', 'Armor']};
-  /* 12.256.0 : la puissance d'une carte d'équipement = rareté + niveau / 5 (0 à 6), puis l'anneau porté (+1, +2 s'il est Épique ou mieux) et, pour l'arme, ses Gemmes serties (+1 chacune, 3 au plus) ; 8 au plus */
-  const ringUp = () => { try { const I = S.inv, it = I && I.rings && I.rings[I.equipped && I.equipped.ring]; return it ? 1 + ((it.r | 0) >= 3 ? 1 : 0) : 0; } catch (x) { return 0; } };
+  /* 12.256.0 : la puissance d'une carte d'équipement = rareté + niveau / 5 (0 à 6), puis, pour l'arme (l'anneau ne compte plus depuis 12.259.0), ses Gemmes serties (+1 chacune, 3 au plus) ; 8 au plus */
+  const ringUp = () => 0;   /* 12.259.0, choix du propriétaire : l'anneau ne monte plus les cartes (il donne des matériaux, RuneliftV2.ringMat) */
   const gemUp = it => { try { return Math.min(3, (it.runes || []).reduce((n, e) => { const g = e && RuneliftV2.gemParse(e); return n + (g ? (g.r >= 2 ? 2 : 1) : 0); }, 0)); } catch (x) { return 0; } };   /* Commune +1, Rare ou mieux +2 */
   const armWorn = () => { try { if (typeof eqCur !== 'function') return null; const e = eqCur(), it = e && e.item; if (!it || !RF.ARMS[it.t]) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), g = gemUp(it), r = ringUp(), gk = RF.gemsOf((it.runes || []).map(e => { const q = e && RuneliftV2.gemParse(e); return q ? q.k : ''; })); return {w: it.t, p: Math.min(8, b + g + r), b, r, ...(gk.length ? {g: gk} : {})}; } catch (x) { return null; } };
   const armPick = () => meta().arm ? armWorn() : null;

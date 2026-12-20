@@ -323,14 +323,14 @@
     plates: {slot: 'armor', n: ['Armure de plates', 'Plate armour'], hp: .10, gold: 900, ore: 110, forge: 4, w: 15, wt: 'h', imp: {hp: .03}},
     harnois: {slot: 'armor', n: ['Harnois runique', 'Runic harness'], hp: .12, gold: 1400, ore: 160, forge: 5, w: 18, wt: 'h', imp: {shield0: .06}},
     colosse: {slot: 'armor', n: ['Armure du colosse', 'Colossus armour'], w: 17, wt: 'h', imp: {parry: .15}},
-    cuivre: {slot: 'ring', n: ['Anneau de cuivre', 'Copper ring'], crit: .02, gold: 120, ore: 15, forge: 1, w: 0, kind: 'crit', imp: {}},
-    jade: {slot: 'ring', n: ['Anneau de jade', 'Jade ring'], pay: .05, gold: 200, ore: 25, forge: 1, w: 0, kind: 'pay', imp: {}},
-    argent: {slot: 'ring', n: ['Anneau d’argent', 'Silver ring'], crit: .03, gold: 350, ore: 45, forge: 3, w: 1, kind: 'crit', imp: {parry: .05}},
-    onyx: {slot: 'ring', n: ['Anneau d’onyx', 'Onyx ring'], pay: .10, gold: 600, ore: 70, forge: 4, w: 1, kind: 'pay', imp: {shield0: .03}},
-    saphir: {slot: 'ring', n: ['Anneau de saphir', 'Sapphire ring'], crit: .05, gold: 900, ore: 100, forge: 5, w: 1, kind: 'crit', imp: {first: 1}},
-    rubis: {slot: 'ring', n: ['Anneau de rubis', 'Ruby ring'], w: 0, kind: 'dmg', imp: {}},
-    emeraude: {slot: 'ring', n: ['Anneau d’émeraude', 'Emerald ring'], w: 0, kind: 'heal', imp: {}},
-    grenat: {slot: 'ring', n: ['Anneau de grenat', 'Garnet ring'], w: 1, kind: 'bleed', imp: {}}
+    cuivre: {slot: 'ring', mat: 'wood', n: ['Anneau de cuivre', 'Copper ring'], crit: .02, gold: 120, ore: 15, forge: 1, w: 0, kind: 'crit', imp: {}},
+    jade: {slot: 'ring', mat: 'herb', n: ['Anneau de jade', 'Jade ring'], pay: .05, gold: 200, ore: 25, forge: 1, w: 0, kind: 'pay', imp: {}},
+    argent: {slot: 'ring', mat: 'ore', n: ['Anneau d’argent', 'Silver ring'], crit: .03, gold: 350, ore: 45, forge: 3, w: 1, kind: 'crit', imp: {parry: .05}},
+    onyx: {slot: 'ring', mat: 'ore', n: ['Anneau d’onyx', 'Onyx ring'], pay: .10, gold: 600, ore: 70, forge: 4, w: 1, kind: 'pay', imp: {shield0: .03}},
+    saphir: {slot: 'ring', mat: 'ore', n: ['Anneau de saphir', 'Sapphire ring'], crit: .05, gold: 900, ore: 100, forge: 5, w: 1, kind: 'crit', imp: {first: 1}},
+    rubis: {slot: 'ring', mat: 'wood', n: ['Anneau de rubis', 'Ruby ring'], w: 0, kind: 'dmg', imp: {}},
+    emeraude: {slot: 'ring', mat: 'herb', n: ['Anneau d’émeraude', 'Emerald ring'], w: 0, kind: 'heal', imp: {}},
+    grenat: {slot: 'ring', mat: 'wood', n: ['Anneau de grenat', 'Garnet ring'], w: 1, kind: 'bleed', imp: {}}
   };
   const gearMul = lv => 1 + .08 * Math.min(10, int(lv));
   /* Amélioration de +lv à +lv+1 : éclats et Or (Forge niveau 5 : −20 %) */
@@ -500,6 +500,10 @@
   const ARMORS = Object.keys(GEAR).filter(k => GEAR[k].slot === 'armor'), RINGS_ALL = Object.keys(GEAR).filter(k => GEAR[k].slot === 'ring');
   const RINGS = {crit: RINGS_ALL.filter(k => GEAR[k].kind === 'crit'), pay: RINGS_ALL.filter(k => GEAR[k].kind === 'pay')};
   const ringKind = k => (GEAR[k] && GEAR[k].kind) || 'crit';
+  /* 12.259.0, choix du propriétaire : un anneau ne compte plus dans le Puits (sinon le Donjon devient trop facile). L'anneau porté donne
+     plus d'un seul matériau à chaque gain : bois (cuivre, rubis, grenat), herbes (jade, émeraude), éclats de forge (argent, onyx, saphir). */
+  const RING_MAT_P = [.10, .20, .30, .40, .50];
+  const ringMat = it => { const g = obj(it) && GEAR[it.k]; return g && g.slot === 'ring' && g.mat ? {k: g.mat, p: RING_MAT_P[Math.max(0, Math.min(4, int(it.r)))]} : null; };
   const ARMOR_W = {l: .7, m: 1, h: 1.35};
   const RING_BASE = {crit: .02, pay: .05, dmg: .02, heal: .02, bleed: 1.2};
   /* Rareté : nombre d'enchantements et d'emplacements de Gemme (Commun → Légendaire) ; un Légendaire a aussi un effet unique */
@@ -851,7 +855,7 @@
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, CELLAR, cellarOf, cellarCase, cellarSlots, cellarCheck, cellarUp, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue,
     gemSlots, WSCALE, powerOf, CTREE, CT_NODE, ctPoints, ctList, ctCanAdd, ctCanDel, ctValid, ctFx, TITLE_A, TITLE_W, TITLES, domAttr, titleOf, addFx, atelierShop, ATELIER_RINGS, GEM_PRICE, barnabeItem, BARN_W, CHEST_GEAR_P, CHEST_GEAR, LOAD_T, capOf, wornWeight, loadTier, loadOf, CURSE, CURSE_K, CURSE_P, CURSE_COST, purifyCost, cursable, curseOf, rollCurse, RAR, IL_MAX, BAG_MAX, WTYPE, WTYPES, EL_TYPE, ARMORS, RINGS, RINGS_ALL, ringKind, slotOf, itemPow, itemFx, itemParts, atkOf,
-    MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
+    MODELS, MODELS_OF, OLD_MODEL, ARMOR_W, RING_BASE, RING_MAT_P, ringMat, ENCH, ENCH_N, GEM_N, LEGEND, modelOf, weightOf, rollExtras, migrateCatalog, seeded, pickW, LOOT, tierShift, rollItem, dropIl,
     sellValue, POT_SELL, GEM_SELL, recycleMats, craftCost, craftWeights, legendCost, LEGEND_ESS, forgeItems, itemsOf, bagOf, addItem, removeItem, migrateItems, migrateArsenal, RUNES, RUNE_FX, runeCost, GEM_R, GEM_M, GEM_MAX, gemKey, gemParse, nextGem, GEM_BRK, gemNeed, gemReroll, gemRisk, gemRemoveCost, gemShards, GEM_FUSE_LV, GEM_FUSE_N, fuseCost, GEM_RARE_LV, GEM_LOOT, rollGem, gemCount, BLESS, BLESS_MS, blessOn, actBoost, gearFx, RECIPES, MIXES, recipeCost,
     MATS, BUILDINGS, BUILD_MAX, FAM_MAX, ACT, famNeed, famXpAt, famLv, famStage, heartsToXp, famSync, famAdd, famOf, FAM_CAP, EVOLVE_COST, evolveCheck, famEvolve, FAM_POW, FAM_FXM, FAM_SKILL, famStageOf, famSkill, famCombat,
     migrateToV2, actReward, actLeft, activeToday, meditatedToday};

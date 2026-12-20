@@ -782,7 +782,7 @@ function coachEqDraw() {
    analyse de technique en vidéo, récompense dans l'Aventure. Règle du propriétaire : rien ne change sans confirmation. ===================== */
 /* Récompense (mode Aventure seulement) : suivre un conseil du coach = 10 Or + 2 herbes, une fois par jour */
 let coachRsT = 0; const coachRs = () => { clearTimeout(coachRsT); coachRsT = setTimeout(() => { try { remindSync(); } catch (e) {} }, 1500); }; /* rappels (notifications) à jour */
-function coachRew() { try { if (!GAME()) return; if (giveGold('coach', cToday(), 10, T('+10 Or et 2 herbes : conseil du coach suivi', '+10 Gold and 2 herbs: coach’s advice followed'))) { matAdd('herb', 2); save(); } } catch (e) {} }
+function coachRew() { try { if (!GAME()) return; if (giveGold('coach', cToday(), 10, T('+10 Or et 2 herbes : conseil du coach suivi', '+10 Gold and 2 herbs: coach’s advice followed'))) { (typeof matGain === 'function' ? matGain : matAdd)('herb', 2); save(); } } catch (e) {} }
 /* Matériel d'un exercice de la bibliothèque → objet des profils (Gym, Maison, Voyage) */
 const EQ_OF = {barbell: 'bar', 'olympic barbell': 'bar', 'trap bar': 'bar', 'ez barbell': 'bar', dumbbell: 'db', cable: 'cab', 'leverage machine': 'mach', 'smith machine': 'mach', 'sled machine': 'mach', kettlebell: 'kb', band: 'band', 'resistance band': 'band', 'body weight': 'bw'};
 function eqOk(L, name) { const it = eqp().list[eqp().cur].it || [], k = L && EQ_OF[L.eq]; if (/traction|pull.?up|chin.?up/.test(norm(name || (L && L.name) || ''))) return it.includes('pull') || it.includes('bar'); if (!k || k === 'bw') return true; return it.includes(k) || (k === 'bar' && it.includes('mach') && L.eq === 'smith machine'); }

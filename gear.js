@@ -58,7 +58,7 @@ const Gear = (() => {
   const gemsOn = it => Math.min(3, ((it && it.runes) || []).reduce((n, e) => { const g = e && V2.gemParse(e); return n + (g ? (g.r >= 2 ? 2 : 1) : 0); }, 0));   /* Commune +1, Rare ou mieux +2, 3 au plus */
   function fxLines(it) {
     try {
-      const sl = V2.slotOf(it); if (sl === 'ring') { const n = 1 + ((it.r | 0) >= 3 ? 1 : 0); return [T(`Dans le Puits : +${n} à la puissance de tes cartes d’arme et d’armure`, `In the Well: +${n} power to your weapon and armor cards`)]; }
+      const sl = V2.slotOf(it); if (sl === 'ring') { const R = V2.ringMat(it); return R ? [T(`Porté : +${Math.round(R.p * 100)} % ${({wood: 'de bois', herb: 'd’herbes', ore: 'd’éclats de forge'})[R.k]} à chaque gain`, `Worn: +${Math.round(R.p * 100)}% ${({wood: 'wood', herb: 'herbs', ore: 'forge shards'})[R.k]} on every gain`)] : []; }
       const A = RF.ARMS[sl === 'armor' ? 'armor' : it.t]; if (!A) return [];
       const g = sl === 'armor' ? 0 : gemsOn(it), p = Math.min(8, cardP(it) + g);
       const gk = sl === 'armor' ? [] : RF.gemsOf(((it && it.runes) || []).map(e => { const q = e && V2.gemParse(e); return q ? q.k : ''; }));
