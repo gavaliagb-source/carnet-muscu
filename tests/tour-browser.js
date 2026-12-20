@@ -23,7 +23,8 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
         for (let i = 0; i < 20; i++) S.body.push({id: 'b' + i, d: dkey(new Date(Date.now() - i * 3 * D)), w: 180 - i * .3, m: i % 5 ? {} : {waist: 34, chest: 42}});
         FD().log[dkey(new Date())] = [{id: 'f1', m: 0, n: 'Oeufs brouillés', q: 2, ug: 50, u: 'oeuf', per: {k: 155, p: 13, c: 1, f: 11}}, {id: 'f2', m: 1, n: 'Riz blanc cuit', q: 1, ug: 200, u: 'g', per: {k: 130, p: 2.7, c: 28, f: .3, fi: .4}}];
         S.gold = (S.gold || 0) + 3000; saveLocalNow(); }, [lang, game, APP_VERSION]);
-      await p.reload(); await p.waitForFunction(() => typeof render === 'function' && typeof coachAsk === 'function' && document.querySelector('#app').children.length > 0); await p.waitForTimeout(400);
+      try { await p.reload(); } catch (e) { await p.waitForTimeout(500); await p.goto(BASE); } /* 20 déc. : un rechargement coupé (net::ERR_ABORTED) a fait échouer la vérification une fois, sans lien avec l'appli */
+      await p.waitForFunction(() => typeof render === 'function' && typeof coachAsk === 'function' && document.querySelector('#app').children.length > 0); await p.waitForTimeout(400);
       const scenes = await p.evaluate(game => { try { obClose(); } catch (e) {} closeAll(); const L = [];
         for (const v of Object.keys(VIEWS)) { if (['workout', 'redit', 'stplay', 'exdetail', 'setp', 'compare', 'clive', 'routine', 'vint', 'foodm', 'bosslab'].includes(v)) continue; if (!game && (GM_SKIN.includes(v) || ['village', 'guild'].includes(v))) continue; L.push(['vue ' + v, `ROOT_TABS.includes('${v}') ? (setRoot('${v}'), render()) : (setRoot('profile'), render(), go('${v}'))`]); }
         for (const k of Object.keys(SETP)) L.push(['réglages ' + k, `setRoot('profile'); render(); go('settings'); go('setp', {k: '${k}'})`]);
