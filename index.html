@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rl-page" content="12.250.0">
+<meta name="rl-page" content="12.251.0">
 <meta name="theme-color" content="#0f1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11242,7 +11242,8 @@ function doImport() {
 /* ===================== Nouveautés (à mettre à jour à chaque version) ===================== */
 /* Notes de mise à jour : UNE seule entrée par jour. Si une entrée existe déjà pour aujourd'hui, mets-la à jour (v = dernière version, ajoute/réécris les puces) au lieu d'en ajouter une nouvelle. Réserver les détails des contenus cachés au journal de développement. */
 const CHANGELOG = [ // 3 dernières versions seulement : l'historique complet est dans changelog.json, chargé à l'ouverture des Nouveautés
-  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Mon personnage (plaque « Niveau » du Miroir) : les quatre tuiles Arbre, Arme, Potions et Marchand sont retirées, elles répétaient le Grimoire, le Coffre et Barnabé.'], en: ['My character (the Level plate of the Mirror): the four Tree, Weapon, Potions and Merchant tiles are gone; they repeated the Grimoire, the Chest and Barnabé.']},
+  {v: APP_VERSION, display: APP_DISPLAY_VERSION, d: '2026-12-20', fr: ['Montre (appli Android, nouvelle version de l’appli à installer) : l’accueil tient maintenant en trois pages qu’on balaie : Muscu, Cardio et Méditation (respiration guidée par vibration).', 'Montre : un anneau au bord de l’écran montre les séries faites, puis le repos qui se vide. Pendant le repos tu peux déjà régler la série suivante, et « Précédent » reprend la charge et les répétitions de la dernière fois en un toucher.', 'Montre : un record battu s’annonce par un éclair et une double vibration. Le repos s’allonge de 15 s à la fois, et tu peux garder l’écran allumé pendant la séance (Options).'], en: ['Watch (Android app, install the new app version): the home screen now has three pages you swipe between: Strength, Cardio and Meditation (breathing guided by vibration).', 'Watch: a ring around the screen shows your completed sets, then your rest running down. During rest you can already set up the next set, and “Previous” copies last time’s weight and reps in one tap.', 'Watch: a new record is announced by a flash and a double vibration. Rest is extended 15 s at a time, and you can keep the screen on during your workout (Options).']},
+  {v: '12.250.0', display: 'v12.250-beta', d: '2026-12-20', fr: ['Mon personnage (plaque « Niveau » du Miroir) : les quatre tuiles Arbre, Arme, Potions et Marchand sont retirées, elles répétaient le Grimoire, le Coffre et Barnabé.'], en: ['My character (the Level plate of the Mirror): the four Tree, Weapon, Potions and Merchant tiles are gone; they repeated the Grimoire, the Chest and Barnabé.']},
   {v: '12.249.0', display: 'v12.249-beta', d: '2026-12-19', fr: ['Cardio : un vrai bilan à la fin d’une séance avec GPS : le dessin de ton parcours, ton temps pour chaque kilomètre, ton allure, le dénivelé, ton pouls tout au long de la séance et le temps passé dans chaque zone. Il se rouvre depuis l’historique Cardio.', 'Cardio : nouvelle carte « Mes records » : ton meilleur 1 km, 5 km et 10 km, et ta plus longue sortie.', 'Cardio : les arrêts (feu rouge, lacet à refaire) ne comptent plus dans ton allure. Sur l’appli Android, le GPS continue écran éteint, téléphone dans la poche (il faut la nouvelle version de l’appli Android).'], en: ['Cardio: a real summary at the end of a GPS session: a drawing of your route, your time for each kilometre, your pace, elevation gain, your heart rate through the session and the time spent in each zone. You can reopen it from your Cardio history.', 'Cardio: new “My records” card: your best 1 km, 5 km and 10 km, and your longest outing.', 'Cardio: stops (a red light, tying a lace) no longer count in your pace. On the Android app, GPS keeps going with the screen off and the phone in your pocket (you need the new version of the Android app).']},
   {v: '12.248.0', display: 'v12.248-beta', d: '2026-12-19', fr: ['Touchers rapides : deux touchers de suite au même endroit n’activent plus un bouton de la page ou de la fenêtre qui vient de s’ouvrir. Fini les fenêtres ouvertes en double, les séances abandonnées par erreur et les confirmations empilées.', 'Plus rapide avec un gros historique : la page Bilans s’ouvre environ 8 fois plus vite ; cocher une série et terminer une séance sont plus rapides aussi.', 'Grimoire : le bouton + reste sous ton doigt quand tu places tes points.', 'Un message en haut de l’écran ne bloque plus les boutons qu’il recouvre.', 'Petites corrections : curseur du bip dans le panneau Son, noms de dossier demandés en anglais quand l’appli est en anglais, poids du corps du bon jour pour une séance du soir, mémoire du téléphone qui ne grossit plus à chaque vérification de mise à jour.'], en: ['Fast taps: two quick taps on the same spot no longer hit a button on the page or window that just opened. No more windows opened twice, workouts discarded by mistake or stacked confirmations.', 'Faster with a long history: the Reviews page opens about 8 times faster; checking a set and finishing a workout are quicker too.', 'Grimoire: the + button stays under your finger while you place your points.', 'A message at the top of the screen no longer blocks the buttons it covers.', 'Small fixes: beep slider in the Sound panel, folder names asked in English when the app is in English, body weight taken from the right day for an evening workout, phone storage no longer growing at every update check.']},
   {v: '12.247.0', display: 'v12.247-beta', d: '2026-12-19', fr: ['Puits des Runes, téléphone couché : l’ennemi est de retour dans son cadre, à gauche, avec un portrait plus grand ; il n’est plus posé au milieu de la table.'], en: ['Rune Well, phone on its side: the enemy is back inside its frame on the left, with a larger portrait; it no longer sits in the middle of the table.']},
@@ -13559,7 +13560,7 @@ function hrSum(pts) {
 let noWear = false;
 const wearNo = r => { if (r && /API_UNAVAILABLE|^17:|not available/i.test(String(r.err || r.message || r))) { noWear = true; return true; } return false; };
 function WR() { try { return !noWear && isNative() && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.RLWear || null; } catch (e) { return null; } }
-var wearImgs = new Set(), wearLast = '', wearT = 0, wearBpm = 0, wearBpmT = 0, wearSeen = 0, wearSt = null;
+var wearImgs = new Set(), wearLast = '', wearT = 0, wearBpm = 0, wearBpmT = 0, wearSeen = 0, wearSt = null, wearPr = 0;
 const WEAR_IMG = `https://raw.githubusercontent.com/${REPO}/main/images/`;
 function wearImg(n) { return ''; }
 function wearAlt(n, k = 8) { try { return altExercises(n, k).map(L => ({n: exerciseLabel(L.name), l: L.id, i: ''})); } catch (e) { return []; } }
@@ -13578,7 +13579,7 @@ function wearState() {
     return {on: 0, lang, acc, u: U(), kg: Math.round(bodyKg()), rw: +S.settings.restWarm > 0 ? +S.settings.restWarm : 45, rd: +S.settings.restDrop > 0 ? +S.settings.restDrop : 0, mine: wearMine(), rts: L.map(r => ({id: r.id, n: r.name, td: r.id === td ? 1 : 0, ex: (r.exercises || []).map(exOf)}))};
   }
   const clS = A.cl ? (() => { const km = clKm(), min = Math.max(1, Math.round(clMs() / 60000)), cc = cardioCalc(CARDIO_KIND(A.exercises[0].name), min, A.cl.gps || (clStepsOn(A.cl) && A.cl.steps > 30) ? Math.round(km * 100) / 100 : '', '', bodyKg()); return {t0: A.cl.t0, pms: A.cl.pms || 0, pat: A.cl.pat || 0, g: A.cl.gps || clStepsOn(A.cl) ? 1 : 0, k: A.cl.k, st: clStepsOn(A.cl) ? 1 : 0, sp: A.cl.k === 'bike' || clStepsOn(A.cl) ? 1 : 0, km: Math.round(km * 100) / 100, kc: cc ? cc.kcal : 0, mx: clMaxHr()}; })() : null;
-  return {...(clS ? {cl: clS} : {}), on: 1, id: A.start, st: A.start, n: A.routineName || '', u: U(), lang, acc, kg: Math.round(bodyKg()), rw: +S.settings.restWarm > 0 ? +S.settings.restWarm : 45, rd: +S.settings.restDrop > 0 ? +S.settings.restDrop : 0, mine: wearMine(), re: timerEnd > Date.now() ? timerEnd : 0, rt: timerTot || 0,
+  return {...(clS ? {cl: clS} : {}), on: 1, id: A.start, st: A.start, n: A.routineName || '', u: U(), lang, acc, kg: Math.round(bodyKg()), rw: +S.settings.restWarm > 0 ? +S.settings.restWarm : 45, rd: +S.settings.restDrop > 0 ? +S.settings.restDrop : 0, mine: wearMine(), re: timerEnd > Date.now() ? timerEnd : 0, rt: timerTot || 0, ...(wearPr && Date.now() - wearPr < 20000 ? {pr: wearPr} : {}),
     ex: A.exercises.map(e => ({n: e.name, i: wearImg(e.name), alt: wearAlt(e.name), rest: +e.rest === -1 ? 0 : (+e.rest > 0 ? +e.rest : (+S.settings.rest || 150)), c: isCardio(e) || isTimed(e) ? 1 : 0,
       s: e.sets.map((x, si) => ({w: x.w === '' || x.w == null ? '' : +wShow(e.name, x.w), r: x.r !== '' && x.r != null ? +x.r : (+x.ph || 0), d: x.done ? 1 : 0, t: x.t || '', p: wearPrev(e, x, si)}))}))};
 }
@@ -13630,11 +13631,13 @@ function wearCmd(d) {
       if (d.w != null && d.w !== '' && !isNaN(+d.w)) setLiveWeight(x, wSave(e.name, String(+d.w)), sideOf(e.name) ? 'side' : 'total');
       if (d.r != null && +d.r > 0) x.r = String(Math.round(+d.r));
       fakeAct('done', {e: +d.e, s: +d.s});
+      /* Record : la montre le montre (éclair et double vibration) */
+      try { if (x.done && livePR(+d.e, +d.s)) wearPr = Date.now(); } catch (er) {}
     }
   } else if (d.a === 'bigtimer') {
     if (timerEnd > Date.now()) bigTimerOpen();
   } else if (d.a === 'rest') {
-    if (d.skip) stopTimer(); else if (+d.add && timerEnd > Date.now()) fakeAct('timer-add', {});
+    if (d.skip) stopTimer(); else if (+d.add && timerEnd > Date.now()) { const n = Math.max(5, Math.min(120, Math.round(+d.add))); if (n === 30) fakeAct('timer-add', {}); else { timerTot += n; timerEnd += n * 1000; restSave(); wearPush(); lockSync(); scheduleBeeps(Math.max(0, (timerEnd - Date.now()) / 1000)); restSW(timerEnd); tickTimer(); } }
   } else if (d.a === 'dbg') {
     if (A.cl) { A.cl.dbg = String(d.m || '').slice(0, 140); const el = document.getElementById('cl-dbg'); if (el) el.textContent = T('Montre', 'Watch') + ' : ' + A.cl.dbg; } return;
   } else if (d.a === 'st') {

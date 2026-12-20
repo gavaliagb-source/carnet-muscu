@@ -32,3 +32,12 @@
 
 ## Version Play Store (12.171.0)
 - `.github/workflows/android.yml` (branche `android`) : si `ANDROID_KEYSTORE_B64` est là, ajoute `signingConfigs.release` + `buildTypes.release` (pas de débogage, lint non bloquant) et lance `:app:bundleRelease :wear:bundleRelease` → `runelift-play.aab`, `runelift-montre-play.aab`, publiés avec l'APK dans la Release `android-test`. `versionCode` = numéro du build. Dans la Play Console, la clé actuelle sert de clé d'importation (Play App Signing).
+
+## Montre : interface refaite (décembre 2026, demande du propriétaire)
+- L'appli montre est en **vues Android classiques** (`native/wear/…/WatchActivity.kt`, état `WS.kt`), pas en Compose ni avec un `ViewModel` : le propriétaire a choisi de garder cette base.
+- Accueil hors séance : 3 pages balayées (`home` : Muscu = routine du jour + « Mes routines » `#rts`, Cardio, Méditation = respiration 4 s / 6 s guidée par vibration, montre seule, **non enregistrée dans l'appli**). Retour : page Muscu, puis sortie. Le bord ne ferme pas l'appli (`windowSwipeToDismiss` = false).
+- `Halo.kt` : calque sans toucher par-dessus l'écran : anneau (séries faites, repos, souffle), points de page, éclair « Record ».
+- Série : « Précédent » touché = `WS.copyPrev` ; Valider vibre ; repos `+15 s` (`rest.add` en secondes, lu par `wearCmd`) ; pendant le repos, « Ensuite › » ouvre la série suivante (`peek`), le temps restant en haut ramène au repos.
+- Record : `wearCmd` (`done`) appelle `livePR` et met `wearPr` ; `wearState` l'envoie (`pr`, 20 s) ; la montre le montre une fois (`WS.prFlash`). Pas de record en séance « montre seule ».
+- Options : « Écran allumé » (`WS.awake`, gardé sur la montre) ; les actions qui effacent n'ont pas de rouge : contour, croix, confirmation (`danger`).
+- Essai : `native/weartest.py` (`[test-montre]` dans le message de commit), captures sur la branche `captures-montre`. La lunette n'est pas testable sur l'émulateur (`input rotaryencoder` inconnu).
