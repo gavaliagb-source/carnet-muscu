@@ -67,3 +67,16 @@ test('12.263.0 : la Charge donne un malus de run', () => {
   assert.strictEqual(fh.discards, fa.discards - 1); assert.strictEqual(fh.size, fa.size);
   assert.strictEqual(fo.discards, fa.discards - 1); assert.strictEqual(fo.size, fa.size - 1);
 });
+
+test('12.265.0 : six potions, une par run', () => {
+  const mk = o => { const r = RF.newRun({seed: 5, cls: 'g', ...o}); return [r, RF.startFight(r)]; };
+  const [a, fa] = mk({});
+  assert.deepStrictEqual(Object.keys(RF.POTIONS).sort(), ['fortune', 'fureur', 'main', 'pure', 'soin', 'souffle']);
+  assert.strictEqual(mk({potion: 'zz'})[0].potion, undefined);
+  assert.strictEqual(mk({potion: 'souffle'})[1].discards, fa.discards + 1);
+  assert.strictEqual(mk({potion: 'main'})[1].size, fa.size + 1);
+  const [p] = mk({potion: 'pure', curse: ['chaines', 'sang'], load: 'o'}); assert.deepStrictEqual(p.curse, []); assert.strictEqual(p.load, undefined); assert.strictEqual(p.hpMax, a.hpMax); assert.strictEqual(p.fight.size, fa.size);
+  const [u, fu] = mk({potion: 'fureur'}); fu.foe.max = fu.foe.hp = 1e6; fa.foe.max = fa.foe.hp = 1e6; fa.sel = [fa.hand[0]]; fu.sel = [fu.hand[0]];
+  const d0 = RF.play(a, fa).hit, d1 = RF.play(u, fu); assert.strictEqual(d1.hit, d0 * 2); assert.strictEqual(d1.fury, 1);
+  fu.sel = [fu.hand[0]]; assert.ok(!RF.play(u, fu).fury, 'seulement la première Frappe du combat');
+});

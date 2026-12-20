@@ -700,7 +700,7 @@
   /* Revente (Or) et recyclage (matériaux, selon le type ; + part des éclats d'amélioration) */
   const sellValue = it => Math.round(12 * RAR[Math.min(4, int(it.r))].m ** 2 * (1 + int(it.il) / 15) * (1 + .1 * int(it.lv)));
   /* 12.123.0 : revente au Coffre, toujours sous le plus bas prix d'achat (Alchimiste niv. 5, Barnabé en promo, taille, vitrine, fusion) : racheter pour revendre fait perdre de l'Or */
-  const POT_SELL = {dsoin: 8, luck: 10, garde: 20, force: 15, incense: 15, scroll: 18, soil: 25, echo: 25, big: 30, sleeper: 30, gsoin: 25, gardien: 40, rincense: 45}, GEM_SELL = {0: 25, 2: 60, 3: 130, 4: 260};
+  const POT_SELL = {dsoin: 8, luck: 10, garde: 20, fortune: 22, force: 15, incense: 15, scroll: 18, soil: 25, echo: 25, big: 30, sleeper: 30, gsoin: 25, gardien: 40, rincense: 45}, GEM_SELL = {0: 25, 2: 60, 3: 130, 4: 260};
   function recycleMats(it, rate) {
     if (!rate) return {};
     const sl = slotOf(it), m = RAR[Math.min(4, int(it.r))].m, base = 8 * m * (1 + int(it.il) / 30);
@@ -844,13 +844,11 @@
   const RECIPES = [
     {id: 'dsoin', lv: 1, herb: 5, wood: 3}, {id: 'luck', lv: 1, herb: 6, wood: 4},
     {id: 'incense', lv: 2, herb: 10, wood: 6}, {id: 'soil', lv: 2, herb: 14, wood: 9},
-    {id: 'force', lv: 4, herb: 24, wood: 16}, {id: 'echo', lv: 5, herb: 26, wood: 18}
-  ];
+    {id: 'garde', lv: 2, herb: 12, wood: 8}, {id: 'fortune', lv: 3, herb: 16, wood: 10},
+    {id: 'big', lv: 4, herb: 22, wood: 15}, {id: 'gardien', lv: 5, herb: 26, wood: 18}
+  ];   /* 12.265.0 : six potions du Puits (clés gardées : luck = second souffle, garde = main large, big = fureur, gardien = pureté), plus de fusion */
   /* Fusions : 2 potions + du bois. Le résultat vaut environ le triple d'une seule potion (choix du propriétaire), donc plus que les deux bues séparément */
-  const MIXES = [
-    {id: 'big', lv: 1, wood: 5, from: ['luck', 'luck']}, {id: 'gsoin', lv: 2, wood: 6, from: ['dsoin', 'dsoin']},
-    {id: 'gardien', lv: 3, wood: 8, from: ['luck', 'garde']}, {id: 'rincense', lv: 4, wood: 10, from: ['incense', 'incense']}
-  ];
+  const MIXES = [];
   const recipeCost = (r, lvl) => { const d = lvl >= 5 ? .2 : 0, c = {wood: Math.round(r.wood * (1 - d))}; return r.herb ? {herb: Math.round(r.herb * (1 - d)), ...c} : c; };
 
   return {VB, TIERS, buildCost, buildCheck, build, lvOf, CELLAR, cellarOf, cellarCase, cellarSlots, cellarCheck, cellarUp, fx, BEN, FORGE_CAP, forgeFor, GEAR, gearMul, upCost, recycleValue,

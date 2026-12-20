@@ -45,3 +45,10 @@
 - Plus de maximum par potion : la place du Coffre décide (piles de 8, `Gear.fits`, voir `heros-progression.md`). Barnabé : achat bloqué si le Coffre est plein (`shopPotionFull` → « Coffre plein »). Parchemin de raid : demande une guilde (achat et utilisation).
 - Potion de coffre ou de salle quand le Coffre est plein : elle attend dans la fenêtre « Coffre plein » (`chest.potionWait`), plus d'Or à la place.
 - Aide du sac de potions : sources à jour (Alambic, Barnabé, salles du défi, coffres, familier).
+
+## Potions refaites (12.265.0, décision du propriétaire du 20 déc.)
+- Six potions du Puits, une par run : Soin (`S.inv.dsoin`), Second souffle (`S.pots.luck`), Main large (`S.pots.garde`), Fureur (`S.pots.big`), Pureté (`S.pots.gardien`), Fortune (`S.inv.fortune`). Les clés de `S.pots` sont celles des anciennes potions de chance et de garde : elles sont devenues les nouvelles, une pour une (au lieu du remboursement en Or annoncé : personne ne perd rien et rien n'est à migrer).
+- Sources inchangées : coffres épiques et légendaires (`potFor`), salles du défi de la semaine, familier (`compPot`), Barnabé (`shopWeek`, sans Élixir de force), Alchimiste (`RECIPES`).
+- Le dé des coffres ne propose plus de potion (`av = []` dans la fenêtre du coffre) ; le code du bonus au dé reste mais n'est plus atteint.
+- `potMigrate()` une seule fois : `gsoin` → 2 `dsoin`, `rincense` → 2 `incense`, `forceN` → 15 Or chacun, `echo` → 25 Or chacun.
+- Pas mesuré : l'équilibre des six potions ni leurs prix à l'Alambic.

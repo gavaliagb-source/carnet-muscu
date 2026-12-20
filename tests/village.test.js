@@ -120,14 +120,15 @@ test('Refuge et bénédictions augmentent les récompenses d’activité', () =>
 
 test('recettes et bénédictions débloquées par niveau', () => {
   assert.deepEqual([...new Set([...V2.RECIPES, ...V2.MIXES].map(r => r.lv))].sort(), [1, 2, 3, 4, 5]);
-  assert.ok(!V2.RECIPES.some(r => r.id === 'big'), '12.134.0 : le Grand élixir se fait seulement par fusion de 2 Fioles');
+  assert.deepEqual(V2.MIXES, [], '12.265.0 : plus de fusion, six potions simples');
+  assert.deepEqual(V2.RECIPES.map(r => r.id).sort(), ['big', 'dsoin', 'fortune', 'garde', 'gardien', 'incense', 'luck', 'soil']);
   assert.deepEqual(V2.recipeCost(V2.RECIPES[0], 5), {herb: 4, wood: 2});
   /* 12.126.0 : plus d'Or à l'Alambic, recettes de l'ancien raid retirées, fusions à 2 potions */
   for (const r of [...V2.RECIPES, ...V2.MIXES]) { const c = V2.recipeCost(r, 1); assert.ok(!('gold' in c) && c.wood > 0, r.id); }
   assert.ok(!V2.RECIPES.some(r => ['oil', 'breach', 'horn'].includes(r.id))); for (const m of V2.MIXES) assert.equal(m.from.length, 2, m.id);
   assert.deepEqual(Object.values(V2.BLESS).map(b => b.lv), [1, 2, 3, 4, 5]);
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), raid = require('../raid-familiars.js');
-  for (const r of V2.RECIPES) assert.ok(r.id === 'force' || r.id === 'soil' || raid.hasItem(r.id) || new RegExp(`\\b${r.id}: \\{n: \\[`).test(html), r.id);
+  for (const r of V2.RECIPES) assert.ok(r.id === 'soil' || ['luck', 'big', 'garde', 'gardien'].includes(r.id) || raid.hasItem(r.id) || new RegExp(`\\b${r.id}: \\{n: `).test(html), r.id);
 });
 
 test('images du Village : fond et calques plein cadre, illustrations des fiches', () => {

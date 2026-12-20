@@ -226,7 +226,7 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
 
     /* 4. Les 7 intérieurs */
     await page.evaluate(() => { Object.assign(S.village, {house: 2, forge: 4, alchemy: 3, runes: 3, sanctuary: 3, refuge: 3, monument: 3}); closeAll(); render(); });
-    const want = {house: /Équipement actif.*Builds.*Matériaux et objets spéciaux/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Distillation.*Fusion.*Recettes.*Potion de soin du Donjon/s,
+    const want = {house: /Équipement actif.*Builds.*Matériaux et objets spéciaux/s, forge: /Améliorer.*Boutique de la semaine.*Recyclage/s, alchemy: /Recettes.*Potion de soin/s,
       runes: /Gemmes.*Gemme de critique.*Gemme de saignement.*Gemme de brûlure.*Gemme de vampirisme/s, sanctuary: /Pierres d’âme.*Bénédictions.*Bénédiction de la Forge/s,
       refuge: /Tes familiers.*Kiwi.*Niveau \d+\/\d+ · (bébé|jeune|adulte|doré).*Autel d’éveil/s, monument: /Raid de la semaine.*(Partir en expédition|se joue en guilde)/s}; /* 12.55.0 : expédition, guildes seulement */
     for (const [id, re] of Object.entries(want)) {
@@ -364,17 +364,15 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     const brew = async (id, get, want) => { await page.locator(`#vlst [data-act="vl-alsel"][data-id="${id}"]`).click(); await page.locator(`#vlst [data-act="vl-brew"][data-id="${id}"]`).click(); await page.waitForFunction(([g, k, w]) => (g === 'inv' ? invN(k) : potN(k)) === w && !document.querySelector('.albox.go'), [get, id, want]); };
     await brew('dsoin', 'inv', 1); await brew('dsoin', 'inv', 2); await brew('luck', 'pot', 2);
     assert.deepEqual(await page.evaluate(() => [S.mats.herb, S.mats.wood]), [184, 190], 'herbes et bois payés');
-    await page.locator('#vlst [data-act="vl-alsel"][data-id="force"]').click(); assert.equal(await page.locator('#vlst [data-act="vl-brew"]').isDisabled(), true, 'Élixir de force : niveau 4');
-    if (process.env.SHOT3) { await page.locator('#vlst [data-act="vl-alsel"][data-id="luck"]').click(); await page.waitForTimeout(500); await page.screenshot({path: process.env.SHOT3 + 'a.png'}); }
-    await page.locator('#vlst [data-act="vl-almode"][data-m="mix"]').click();
-    if (process.env.SHOT3) { await page.locator('#vlst [data-act="vl-alsel"][data-id="gardien"]').click(); await page.waitForTimeout(500); await page.screenshot({path: process.env.SHOT3 + 'b.png'}); await page.setViewportSize({width: 752, height: 835}); await page.waitForTimeout(400); await page.screenshot({path: process.env.SHOT3 + 'c.png'}); await page.setViewportSize({width: 390, height: 844}); }
-    await brew('gsoin', 'inv', 1); await brew('gardien', 'pot', 1);
-    assert.deepEqual(await page.evaluate(() => [invN('dsoin'), potN('luck'), potN('garde'), S.mats.wood, goldN()]), [0, 1, 0, 176, al0], 'ingrédients pris, Or intact');
-    await page.locator('#vlst [data-act="vl-alsel"][data-id="big"]').click(); assert.equal(await page.locator('#vlst [data-act="vl-brew"]').isDisabled(), true, 'il manque une fiole'); assert.match(await page.locator('.alwhy').textContent(), /Il te manque 1 Fiole de chance/);
-    /* Élixir de force : +15 % au raid ; Encens royal : le triple de l'Encens */
-    const raid = await page.evaluate(() => { const was = JSON.stringify(S.r11 || null), wk = wkKey(new Date()), out = {hit: 400, psn: 0, weak: 'hit', left: []}, go = u => { S.forceU = u; r11S().ex = {wk, n: 1, t: Date.now()}; return r11After(out, true); };
-      const a = go(0), b2 = go(Date.now() + 1e6); S.forceU = 0; S.r11 = JSON.parse(was) || undefined; if (!S.r11) delete S.r11; save(); return [a, b2]; });
-    assert.equal(raid[1], Math.round(raid[0] * 1.15)); assert.ok(raid[0] > 0);
+    /* 12.265.0 : six potions du Puits, plus de fusion ni d'Élixir de force */
+    assert.equal(await page.locator('#vlst [data-act="vl-alsel"][data-id="force"]').count(), 0);
+    assert.equal(await page.locator('#vlst [data-act="vl-almode"]').count(), 0, 'plus d’onglet Fusion');
+    await page.locator('#vlst [data-act="vl-alsel"][data-id="gardien"]').click(); assert.equal(await page.locator('#vlst [data-act="vl-brew"]').isDisabled(), true, 'Potion de pureté : niveau 5');
+    assert.match(await page.locator('#vlst .alinf').textContent(), /Potion de pureté.*malédictions.*Charge/s);
+    await brew('garde', 'pot', 2); await brew('fortune', 'inv', 1);
+    assert.deepEqual(await page.evaluate(() => [invN('dsoin'), potN('luck'), potN('garde'), invN('fortune'), goldN()]), [2, 2, 2, 1, al0], 'potions brassées, Or intact');
+    assert.deepEqual(await page.evaluate(() => puitsPots().map(x => x.z).sort()), ['fortune', 'main', 'soin', 'souffle'], 'elles sont proposées avant une run du Puits');
+    assert.deepEqual(await page.evaluate(() => { const was = JSON.stringify([S.inv, S.pots, S.forceN, S.gold, S.v2]); S.v2.pot264 = 0; Object.assign(S.inv, {gsoin: 1, rincense: 2, echo: 1, incense: 0}); S.forceN = 2; const g = S.gold, d = invN('dsoin'); potMigrate(); const out = [invN('dsoin') - d, invN('incense'), invN('gsoin'), invN('rincense'), invN('echo'), S.forceN, S.gold - g]; [S.inv, S.pots, S.forceN, S.gold, S.v2] = JSON.parse(was); save(); return out; }), [2, 4, 0, 0, 0, 0, 55], 'potions retirées : rendues une seule fois');
     /* Barnabé ne vend rien sans prix */
     assert.ok(await page.evaluate(() => shopWeek().items.every(x => x.p > 0)));
     /* Sanctuaire : bénédiction de 24 h, Pierre d'âme */

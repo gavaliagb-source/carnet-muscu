@@ -23,7 +23,7 @@ const BASE = process.argv[2] || 'http://localhost:8770/';
       const txt = await p.locator('#cfofr .cfnew').first().innerText(); assert.match(txt, lang === 'fr' ? /Carte du Puits[\s\S]*Tu portes[\s\S]*Carte du Puits/ : /Well card[\s\S]*You wear[\s\S]*Well card/); await shot('plein');
       const n0 = await p.evaluate(() => [RuneliftV2.itemsOf(S).length, S.gold || 0]);
       await p.locator('#cfofr [data-act="gr-ofpick"][data-k^="g:"]').first().click(); assert.match(await p.locator('#cfofs').innerText(), lang === 'fr' ? /Carte du Puits/ : /Well card/); assert.deepEqual(await p.evaluate(() => [RuneliftV2.itemsOf(S).length, S.gold || 0]), n0, 'rien de vendu'); await shot('choisi');
-      await p.locator('#cfofr [data-act="gr-ofpick"][data-k="p:luck"]').click(); assert.match(await p.locator('#cfofs').innerText(), lang === 'fr' ? /\+1 au dé/ : /\+1 to the dice/); assert.equal(await p.locator('#cfofr .cfi.on').count(), 1);
+      await p.locator('#cfofr [data-act="gr-ofpick"][data-k="p:luck"]').click(); assert.match(await p.locator('#cfofs').innerText(), lang === 'fr' ? /Défausse de plus/ : /more Discard/); assert.equal(await p.locator('#cfofr .cfi.on').count(), 1);
       assert.equal(await p.evaluate(() => { const e = document.querySelector('#cfofr'); return e.scrollWidth <= e.clientWidth; }), true);
       const s = p.locator('#cfofr [data-act="gr-ofsell"]'); assert.equal(await s.count(), 1); await s.click(); await p.waitForFunction(() => !document.querySelector('#cfofr'));
       assert.deepEqual(await p.evaluate(() => [RuneliftV2.itemsOf(S).length, (S.gold || 0) > 0, S.pots.luck || 0]), [n0[0] + 1, true, 0], 'vendu, et le butin est rangé');

@@ -60,7 +60,7 @@ const RFUI = (() => {
   const fmtM = m => { const v = Math.round(m * 100) / 100; return (v >= 1000 ? fmt(v) : String(v)).replace('.', t(',', '.')); };
   const W8 = ms => FX.wait(ms);
 
-  let el = null, wrap = null, run = null, screen = 'hall', busy = false, pop = null, anim = null, view = null, turbo = 1, geo = null, pgeo = null, lastScreen = '', pick = {deck: 'braise', stake: 0}, unl0 = null, tallyOn = false;
+  let el = null, wrap = null, run = null, screen = 'hall', busy = false, pop = null, anim = null, view = null, turbo = 1, geo = null, pgeo = null, lastScreen = '', pick = {deck: 'braise', stake: 0, pot: null}, unl0 = null, tallyOn = false;
 
   /* ---------- Progression gardée (S.rf, synchronisée) ---------- */
   const M0 = () => ({ante: 0, wins: 0, runs: 0, dmg: 0, lvl: 1, dw: [], st: {}, al: [], ul: [], spd: 1, tut: 0, crt: 1, dg: 0, arm: 1, a2: 1, nw: []});
@@ -92,7 +92,7 @@ const RFUI = (() => {
       tryDo(() => { gqTick('run', 1); gqTick('win', wins); gqTick('floor', wins + (full ? 0 : 1)); }); tryDo(() => pclWin(w10 * 2 + (full ? 20 : 0)));
       tryDo(() => { if (gold) giveGold('rogue', 'rf' + run.rid, gold); else save(); });
     }
-    if (run.paid && run.over && run.potion) tryDo(() => { const pk = run.potion === 2 ? 'gsoin' : 'dsoin'; run.potion = 0; run.paid.back = pk; Gear.take({key: 'p:' + pk, nm: t(INV[pk].n[0], INV[pk].n[1]), pic: invImg(pk, 46), add: () => { S.inv[pk] = (+S.inv[pk] || 0) + 1; save(); }}); });
+    potOld(); if (run.paid && run.over && run.potion === 'soin') tryDo(() => { const pk = 'dsoin'; run.potion = ''; run.paid.back = pk; Gear.take({key: 'p:' + pk, nm: t(INV[pk].n[0], INV[pk].n[1]), pic: invImg(pk, 46), add: () => { S.inv[pk] = (+S.inv[pk] || 0) + 1; save(); }}); });
     if (run.paid && run.endless && run.over === 'lose' && !run.paid.inf) {
       const inf = Math.max(0, (run.ante | 0) - RF.TUNE.antes), gold = Math.max(0, Math.min(Math.round(PAY.cap * k) - run.paid.gold, Math.round(inf * PAY.infinite * k)));
       run.paid.inf = {n: inf, gold, loot: []};
@@ -108,7 +108,11 @@ const RFUI = (() => {
     return `<div class="rf-card2 rf-paid"><h3>${t('Récompenses', 'Rewards')}</h3><p>${ico('coins', 13)} <b>+${gold}</b> ${t('Or', 'Gold')} · <b>+${P.mats}</b> ${t('de chaque matériau', 'of each material')}${P.ess ? ` · <b>+1</b> ${t('Essence de boss', 'Boss Essence')}` : ''}</p>${loot.map(x => `<p>${ico('swords', 13)} ${x}</p>`).join('')}${P.back ? `<p>${ico('heart', 13)} ${t('Ta potion de soin n’a pas servi : elle retourne dans ton Coffre.', 'Your healing potion went unused: it goes back to your Chest.')}</p>` : ''}</div>`;
   }
   /* Potion de soin du Donjon : bue après le premier combat fini sous la moitié de la vie */
-  function potionSip() { if (!run || !run.potion || run.over || !(run.hp > 0) || run.hp >= run.hpMax / 2) return; const big = run.potion === 2, h0 = run.hp; run.hp = Math.min(run.hpMax, run.hp + Math.round(run.hpMax * (big ? 1 : .35))); run.potion = 0; store(); setTimeout(() => { if (el) { note(t(`${big ? 'Grande potion' : 'Potion de soin'} : +${run.hp - h0} PV`, `${big ? 'Great potion' : 'Healing potion'}: +${run.hp - h0} HP`), 'rf-l-big', 1700); sfx('heal'); } }, 500); }
+  /* 12.265.0 : la potion choisie est retirée du Coffre au départ (puitsPotUse) ; seule la Potion de soin revient si elle n'a pas servi */
+  let potKey = '';
+  function potTake() { potKey = ''; try { const x = puitsPots().find(p => p.k === pick.pot); if (x && puitsPotUse(x.k)) { potKey = x.k; pick.pot = null; return x.z; } } catch (e) {} return ''; }
+  const potOld = () => { if (run && (run.potion === 1 || run.potion === 2)) run.potion = 'soin'; };   /* run gardée d'avant 12.265.0 */
+  function potionSip() { potOld(); if (!run || run.potion !== 'soin' || run.over || !(run.hp > 0) || run.hp >= run.hpMax / 2) return; const h0 = run.hp; run.hp = Math.min(run.hpMax, run.hp + Math.round(run.hpMax * .5)); run.potion = ''; store(); setTimeout(() => { if (el) { note(t(`Potion de soin : +${run.hp - h0} PV`, `Healing potion: +${run.hp - h0} HP`), 'rf-l-big', 1700); sfx('heal'); } }, 500); }
   /* ---------- 12.255.0 : Expédition de raid dans le Puits (appelée par guild.js : r11Next). Run courte gardée dans KEYR ; à la fin, raidDone rend les dégâts à la guilde (onDone), une seule fois. ---------- */
   let raidCb = null;
   const raidKept = () => { try { const r = JSON.parse(localStorage.getItem(KEYR) || 'null'); return r && r.v === 4 && r.raid && !r.over ? r.raid.wk + '|' + r.raid.n : ''; } catch (e) { return ''; } };
@@ -181,7 +185,8 @@ const RFUI = (() => {
   const gemTxt = a => { const g = RF.gemsOf(a && a.g); return g.length ? ' ' + t(`Gemmes : la carte qui la porte copie de la carte jouée à sa droite ${g.map(k => RF.GEMS[k].n[0]).join(', ')}, le temps de la Frappe.`, `Gems: the card carrying it copies from the card played to its right ${g.map(k => RF.GEMS[k].n[1]).join(', ')}, for that Strike.`) : ''; };
   const curseTxt = () => { try { const c = RF.cursesOf(run && run.curse); return c.length ? ' ' + t('Malédiction : ', 'Curse: ') + c.map(k => `${nm(RF.CURSES[k].n)} (${t(...RF.CURSES[k].d)})`).join(' ') : ''; } catch (x) { return ''; } };
   const loadTxt = () => { try { const L = run && RF.LOADS[run.load]; return L ? ' ' + t('Charge ', 'Load ') + nm(L.n).toLowerCase() + t(' : ', ': ') + t(...L.d) : ''; } catch (x) { return ''; } };
-  const armTxt = a => t(...RF.ARMS[a.w].d(a.p)) + gemTxt(a) + curseTxt() + loadTxt();
+  const potTxt = () => { try { const P = run && RF.POTIONS[run.potion]; return P ? ' ' + nm(P.n) + t(' : ', ': ') + t(...P.d) : ''; } catch (x) { return ''; } };
+  const armTxt = a => t(...RF.ARMS[a.w].d(a.p)) + gemTxt(a) + curseTxt() + loadTxt() + potTxt();
   const vv = (k, real) => view && view[k] != null ? view[k] : real;
   const setSpeed = () => { FX.speed = (meta().spd || 1) * turbo; };
   /* L'effet d'écran rétro : de fines lignes par-dessus tout (jeu, fenêtres, bandeaux), allumé au départ, coupé par l'interrupteur des réglages (S.rf.crt = 0). */
@@ -402,7 +407,7 @@ const RFUI = (() => {
 .rf-dfan{flex:1;display:flex;min-width:0;padding-right:calc(var(--cw) - var(--st))}.rf-dfan .rf-card{margin-right:calc(var(--st) - var(--cw))}.rf-dfan .rf-card{isolation:isolate}.rf-dfan .rf-card.rf-gone{filter:brightness(.3) saturate(.5)}
 .rf-alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}.rf-alb .rf-rune{--rs:100%;width:100%;height:auto;aspect-ratio:1}.rf-alb .rf-rune.rf-on .rf-rt{box-shadow:0 0 0 3px #fde68a}
 .rf-adet{position:sticky;top:-16px;z-index:2;background:#16131b;padding:10px 0 8px;border-bottom:2px solid #000;margin-top:-6px;min-height:84px;display:flex;align-items:center}
-.rf-seg{display:flex;gap:5px}.rf-seg button{flex:1;min-height:38px;border:2px solid #000;border-radius:10px;background:#2a2533;color:#fff;font:700 14px RfPix,var(--bf);box-shadow:0 3px 0 #000}.rf-seg button.rf-on{background:linear-gradient(180deg,#eab308,#a16207)}.rf-seg button:disabled{opacity:.35}.rf-seg3{flex-wrap:wrap}.rf-seg3 button{flex:1 1 30%}
+.rf-seg.rf-pots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.rf-seg.rf-pots button{min-width:0;font-size:11px;min-height:36px;padding:2px 3px;line-height:1.15;white-space:normal;overflow-wrap:anywhere}.rf-seg{display:flex;gap:5px}.rf-seg button{flex:1;min-height:38px;border:2px solid #000;border-radius:10px;background:#2a2533;color:#fff;font:700 14px RfPix,var(--bf);box-shadow:0 3px 0 #000}.rf-seg button.rf-on{background:linear-gradient(180deg,#eab308,#a16207)}.rf-seg button:disabled{opacity:.35}.rf-seg3{flex-wrap:wrap}.rf-seg3 button{flex:1 1 30%}
 .rf-sw{display:flex;flex:none;align-items:center;gap:12px;width:100%;min-height:52px;margin-top:4px;padding:8px 11px;border:2px solid #000;border-radius:12px;background:#241f2c;color:#f4f1ea;text-align:left;box-shadow:0 3px 0 #000}
 .rf-sw>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.rf-sw b{font-size:14.5px}.rf-sw small{font-weight:600;font-size:12.5px;line-height:1.3;color:#c9c2b4}
 .rf-sw>i{flex:none;position:relative;width:46px;height:26px;border-radius:13px;border:2px solid #000;background:#4a4356;transition:background .15s}
@@ -764,6 +769,9 @@ const RFUI = (() => {
     const stats = `<div><b>${m.ante || '–'}</b><small>${t('Profondeur record', 'Best depth')}</small></div><div><b>${m.dmg ? fmtS(m.dmg) : '–'}</b><small>${t('plus gros coup', 'biggest hit')}</small></div><div><b>${m.wins}</b><small>${t(m.wins > 1 ? 'runs gagnées' : 'run gagnée', m.wins === 1 ? 'run won' : 'runs won')}</small></div>`;
     /* Téléphone tenu de côté : les records et un résumé du héros remplissent la colonne de gauche (blocs « rf-la », cachés en portrait) ; leurs versions de la liste sont alors cachées */
     const mini = `<div class="rf-card2 rf-la rf-hmini" data-col="a"><div class="rf-line">${heroArt() ? `<img class="rf-heroimg" src="${heroArt()}" alt="" onerror="this.remove()">` : ''}<div><p><b>${esc(nm(C.n))}</b> · ${esc(nm(C.d))}</p><p>${ico('dumbbell', 12)} +${wk * 3} ${t('PV max', 'max HP')} · ${t(`${wk} séance${wk > 1 ? 's' : ''} en 7 jours`, `${wk} session${wk === 1 ? '' : 's'} in 7 days`)}</p><p>${ico('paw-print', 12)} ${F ? t(`${esc(F.name)} pare une attaque par combat.`, `${esc(F.name)} parries one attack per fight.`) : t('Ta Parade bloque une attaque par combat.', 'Your Parry blocks one attack per fight.')}</p></div></div></div>`;
+    /* 12.265.0 : une potion par run, choisie ici parmi celles du Coffre */
+    const PL = (() => { try { return puitsPots(); } catch (x) { return []; } })(); if (pick.pot == null) pick.pot = PL.some(x => x.k === 'dsoin') ? 'dsoin' : ''; /* comme avant : la Potion de soin part d'office si on ne choisit rien */ if (pick.pot && !PL.some(x => x.k === pick.pot)) pick.pot = '';
+    const pz = PL.find(x => x.k === pick.pot), potCard = `<div class="rf-card2"><h3>${t('Potion', 'Potion')}${CL()}${pz ? esc(nm(RF.POTIONS[pz.z].n)) : t('aucune', 'none')}</h3>${PL.length ? `<div class="rf-seg rf-pots"><button class="${pick.pot ? '' : 'rf-on'}" data-rf="pot" data-p="">${t('Aucune', 'None')}</button>${PL.map(x => `<button class="${pick.pot === x.k ? 'rf-on' : ''}" data-rf="pot" data-p="${x.k}">${esc(nm(RF.POTIONS[x.z].n).replace(/^Potion d[e’'] ?/i, '').replace(/ potion$/i, '').replace(/^./, c => c.toUpperCase()))} ×${x.n}</button>`).join('')}</div><p class="rf-stkd">${esc(pz ? t(...RF.POTIONS[pz.z].d) : t('Une seule potion par run. Elle est bue au départ.', 'One potion per run. It is drunk at the start.'))}</p>` : `<p class="rf-stkd">${t('Tu n’as pas de potion. L’Alchimiste du Village en brasse, et les coffres en donnent.', 'You have no potion. The Village Alchemist brews them, and chests drop them.')}</p>`}</div>`;
     const kn = keysN(), kTxt = t(`${kn} Clé${kn > 1 ? 's' : ''}`, `${kn} Key${kn === 1 ? '' : 's'}`), trial = labOn() ? `<button class="rf-btn" data-rf="newfree">${t('Essai', 'Trial')}</button>` : '';
     return `${top(t('Le Puits des Runes', 'The Rune Well'), kn ? t(`${kTxt} · 1 Clé par run`, `${kTxt} · 1 Key per run`) : t('Plus de Clé : une séance t’en donne une', 'No Key left: a workout earns you one'))}
       <div class="rf-stats rf-la" data-col="a">${stats}</div>${mini}
@@ -772,6 +780,7 @@ const RFUI = (() => {
       <div class="rf-stats">${stats}</div>
       <div class="rf-card2"><h3>${t('Paquet de départ', 'Starting deck')}</h3><div class="rf-decks">${decks}</div>
         <h3 style="margin-top:4px">${t('Mise', 'Stake')}${CL()}${esc(nm(RF.STAKES[pick.stake].n))}</h3><div class="rf-seg rf-seg3">${stakes}</div><p class="rf-stkd">${esc(RF.STAKES.slice(1, pick.stake + 1).map(x => nm(x.d)).join(' ') || nm(RF.STAKES[0].d))} ${pick.stake < RF.STAKES.length - 1 ? t('Gagne avec ce paquet pour ouvrir la mise suivante.', 'Win with this deck to open the next stake.') : ''}</p></div>
+      ${potCard}
       ${mini.replace('rf-card2 rf-la rf-hmini" data-col="a"', 'rf-card2 rf-hmini rf-hfull"')}
       </div>
       <div class="rf-btns${!k && trial ? ' rf-two' : ''}">${k ? `<button class="rf-btn" data-rf="new"${kn ? '' : ' disabled'}>${t('Nouvelle run', 'New run')} · ${t('1 Clé', '1 Key')}</button><button class="rf-btn rf-red" data-rf="resume">${t('Reprendre', 'Resume')} · ${t('Prof.', 'Depth')} ${k.ante}</button>` : `${trial}<button class="rf-btn rf-red" data-rf="new"${kn ? '' : ' disabled'}>${t('Descendre', 'Descend')} · ${t('1 Clé', '1 Key')}</button>`}</div>`;
@@ -1286,8 +1295,8 @@ const RFUI = (() => {
   }
   function newRun(free) {
     if (!free) { if (keysN() < 1) { note(t('Plus de Clé : une séance t’en donne une.', 'No Key left: a workout earns you one.'), 'rf-l-big', 1900); return; } tryDo(() => { RogueUI._state().keys = keysN() - 1; RogueUI._state().runs = (+RogueUI._state().runs || 0) + 1; }); }
-    run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: !!free, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: heroPick(), curse: cursePick(), load: loadPick()}); run.free = !!free; run.rid = Date.now().toString(36); armSel = null;
-    if (!free) tryDo(() => { const pk = (+S.inv.gsoin || 0) > 0 ? 'gsoin' : (+S.inv.dsoin || 0) > 0 ? 'dsoin' : ''; if (pk) { S.inv[pk]--; run.potion = pk === 'gsoin' ? 2 : 1; } });
+    run = RF.newRun({cls: cls(), deck: pick.deck, stake: pick.stake, free: !!free, forme: week() * 3, arm: armPick(), armor: armorPick(), hero: heroPick(), curse: cursePick(), load: loadPick(), potion: free ? '' : potTake()}); run.free = !!free; run.rid = Date.now().toString(36); armSel = null;
+    if (run.potion) run.potK = potKey;
     run.lk = lockedIds(); const m = meta(), first = !m.tut; m.runs++; m.tut = 1; saveS(); pop = first ? {t: 'tut'} : null; unl0 = unlockedNow(); FX.dive(1.2); sfx('slide'); goSelect(); }
   function resume() {
     run = stored(); if (!run) { draw(); return; } run.lk = lockedIds(); view = null; anim = null; pop = null; unl0 = unlockedNow();
@@ -1532,6 +1541,7 @@ const RFUI = (() => {
       const keep = () => { const dk = q('.rf-decks'), sl = dk ? dk.scrollLeft : 0; draw(); const d2 = q('.rf-decks'); if (d2) d2.scrollLeft = sl; };
       if (a === 'dk') { const d = b.dataset.d; if (RF.unlocked(d, metaFor())) { pick.deck = d; pick.stake = Math.min(pick.stake, stakeMax(d)); sfx('tick'); keep(); } else { note(lockTxt(d), 'rf-l-x'); sfx('drop'); } return; }
       if (a === 'stk') { pick.stake = +b.dataset.s; sfx('tick'); keep(); return; }
+      if (a === 'pot') { pick.pot = b.dataset.p || ''; sfx('tick'); keep(); return; }
       if (a === 'new' || a === 'newfree') { if (a === 'new' && stored() && !stored().over && !stored().free && !stored().paid) { openPop({t: 'drop'}); return; } newRun(a === 'newfree'); return; }
       if (a === 'dropok') { pop = null; const o = stored(); if (o) { run = o; run.over = 'lose'; metaRun(run, false); run = null; try { localStorage.removeItem(KEY); } catch (e) {} } newRun(false); return; }
       if (a === 'resume') { resume(); return; }
@@ -1597,7 +1607,7 @@ const RFUI = (() => {
   }
 
   let tick = 0;
-  function open(raid) {
+  function open(raid) { pick.pot = null;   /* le choix de potion repart du défaut à chaque ouverture */
     if (el) return; css(); KEY = raid === true ? KEYR : KEY0; raidCb = null;
     el = document.createElement('div'); el.className = 'rf'; el.id = 'rf'; document.body.appendChild(el); setCrt();
     wrap = FX.mount(el).wrap; el.insertAdjacentHTML('beforeend', '<i class="rf-safe" aria-hidden="true"></i>');

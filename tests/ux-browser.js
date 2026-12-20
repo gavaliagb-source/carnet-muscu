@@ -62,7 +62,7 @@ async function main() {
     await page.locator('#chesto .chbox').click();
     assert.equal(await dismiss.isVisible(), false);
     assert.equal(await dismiss.isDisabled(), true);
-    await page.getByText('Fiole de chance', {exact: false}).first().waitFor();
+    await page.getByText('second souffle', {exact: false}).first().waitFor();
     /* 12.134.0 : plus de maximum par potion : le Coffre a de la place (piles de 8), tout est rangé, rien n'est changé en Or */
     const overflow = await page.evaluate(() => ({gold: goldN(), scroll: invN('scroll'), luck: potN('luck')}));
     assert.deepEqual(overflow, {gold: goldBefore, scroll: 5, luck: 8});
@@ -89,7 +89,7 @@ async function main() {
     });
     const bag = page.locator('#potm');
     assert.match(await bag.locator('.potrow').filter({hasText: 'Parchemin de raid'}).textContent(), /×5(?!\d)/); /* 12.134.0 : plus de maximum affiché */
-    assert.match(await bag.locator('.potrow').filter({hasText: 'Fiole de chance'}).textContent(), /×8(?!\d)/);
+    assert.match(await bag.locator('.potrow').filter({hasText: 'second souffle'}).textContent(), /×8(?!\d)/);
     /* 5.2 : plus de consommables de raid (ni recette, ni sac, ni marchand) */
     assert.equal(await bag.locator('[data-act="pot-fuse"][data-id="oil"]').count(), 0);
     await page.evaluate(() => { closeAll(); shopOpen(); });

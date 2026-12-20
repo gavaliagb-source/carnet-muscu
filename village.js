@@ -496,7 +496,7 @@ const Village = (() => {
     brew: {a: [19.5, 28.8, 18, 17.8], w: [19.5, 63, 18, 17.6], r: [65, 45.8, 17.9, 17.8], la: [28.6, 22.2], lw: [28.6, 87.1], lr: [74, 38.5], f: [45.7, 78]},
     mix: {a: [15.7, 36.6, 12.6, 12.5], b: [37.1, 36.6, 12.6, 12.5], w: [26.3, 70.5, 12.4, 12.1], r: [65, 45.8, 17.9, 17.8], la: [21.9, 31.5], lb: [43.5, 31.5], lw: [32.4, 87.2], lr: [74, 38.5], f: [44.4, 80.8]}
   };
-  const alList = () => AL.mode === 'mix' ? V2.MIXES : V2.RECIPES;
+  const alList = () => AL.mode === 'mix' && V2.MIXES.length ? V2.MIXES : V2.RECIPES;   /* 12.265.0 : plus de fusion */
   const alCnt = m => { const o = {}; for (const k of m.from || []) o[k] = (o[k] || 0) + 1; return o; };
   /* Une préparation : coût, ouverte, pleine, potions manquantes, possible */
   function alState(m, L) {
@@ -505,6 +505,7 @@ const Village = (() => {
   }
   function alPick() { const Q = alList(), L = lv('alchemy'); return Q.find(m => m.id === AL[AL.mode]) || Q.find(m => alState(m, L).ok) || Q[0]; }
   function alembic() {
+    if (!V2.MIXES.length) AL.mode = 'brew';
     const L = lv('alchemy'), mix = AL.mode === 'mix', m = alPick(), s = alState(m, L), P = AL_P[AL.mode], c = s.cost;
     const at = p => `left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%`, lab = (p, t) => `<span class="all" style="left:${p[0]}%;top:${p[1]}%">${t}</span>`;
     const mat = (p, k) => `<span class="als mat ${k}${have(k) >= c[k] ? '' : ' no'}" style="${at(p)}"><i></i><em>${fmt(have(k))}/${c[k]}</em></span>`;
@@ -517,7 +518,7 @@ const Village = (() => {
     const why = !s.open ? T(`S’ouvre avec l’Alchimiste niveau ${m.lv}.`, `Opens with the Alchemist at level ${m.lv}.`) : s.full ? fullTxt() : s.miss.length ? T('Il te manque ', 'You need ') + s.miss.map(([k, n]) => `${n} ${recName(k)}`).join(', ') + T('.', ' more.') : '';
     const btn = `<button class="btn block${s.ok ? ' primary' : ''}" data-act="vl-brew" data-id="${m.id}" ${s.ok ? '' : 'disabled'}>${ic(s.open ? 'flame' : 'lock', 16)} ${mix ? T('Fusionner', 'Fuse') : T('Brasser', 'Brew')} · ${costTxt(c)}</button>`;
     const tiles = alList().map(x => { const z = alState(x, L); return `<button class="alt2${x.id === m.id ? ' on' : ''}${z.open ? '' : ' off'}" data-act="vl-alsel" data-id="${x.id}" aria-pressed="${x.id === m.id}"><span>${recArt(x.id, 44)}${z.open ? `<em>×${recHave(x.id)}</em>` : `<em>${ic('lock', 10)} ${x.lv}</em>`}${z.ok ? '<i class="vlup"></i>' : ''}</span><small>${esc(recName(x.id))}</small></button>`; }).join('');
-    return `<div class="alw"><div class="altabs" role="tablist">${tab('brew', 'leaf', T('Distillation', 'Distilling'))}${tab('mix', 'flask', T('Fusion', 'Fusion'))}</div>${box}
+    return `<div class="alw"><div class="altabs" role="tablist">${V2.MIXES.length ? tab('brew', 'leaf', T('Distillation', 'Distilling')) + tab('mix', 'flask', T('Fusion', 'Fusion')) : ''}</div>${box}
       <div class="alinf"><b>${esc(recName(m.id))} <small class="muted">×${recHave(m.id)}</small></b><p class="small">${esc(recDesc(m.id))}</p>${why ? `<p class="small alwhy">${esc(why)}</p>` : ''}${btn}</div><h3 class="vlh3 alh">${mix ? T('Mélanges', 'Mixes') : T('Recettes', 'Recipes')}</h3><div class="alg">${tiles}</div></div>`;
   }
   /* Brasse ou fusionne : payé et enregistré tout de suite, puis le feu s'allume et la potion sort */
@@ -749,7 +750,7 @@ const Village = (() => {
         try { sfx('orb'); } catch (e) {} RC = {}; refresh('barnabe'); confetti(60); break;
       }
       case 'vl-brew': alBrew(id); break;
-      case 'vl-almode': if (AL.busy) break; AL.mode = b.dataset.m === 'mix' ? 'mix' : 'brew'; refresh('alchemy'); break;
+      case 'vl-almode': if (AL.busy) break; AL.mode = b.dataset.m === 'mix' && V2.MIXES.length ? 'mix' : 'brew'; refresh('alchemy'); break;
       case 'vl-alsel': if (AL.busy || !alList().some(x => x.id === id)) break; AL[AL.mode] = id; refresh('alchemy'); break;
       case 'vl-rcut': {
         const g = V2.gemParse(k), L = lv('runes'); if (!g || (g.r && (g.r !== 2 || L < V2.GEM_RARE_LV))) break;

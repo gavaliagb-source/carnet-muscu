@@ -528,7 +528,7 @@ async function main() {
       assert.deepEqual(await st(() => [document.querySelectorAll('#rf [data-rf="newfree"]').length, document.querySelector('#rf [data-rf="new"]').disabled, /2 Clés/.test(document.getElementById('rf').textContent), S.rf.arm]), [0, false, true, 1]);
       const g0 = await st(() => [S.gold, S.mats.ore]);
       await page.click('#rf [data-rf="new"]'); await page.waitForTimeout(500);
-      assert.deepEqual(await st(() => { const r = RFUI._state().run; return [S.rogue.keys, !!r.free, typeof r.rid, r.potion, S.inv.dsoin]; }), [1, false, 'string', 1, 0], 'une Clé et la Potion de soin sont prises au départ');
+      assert.deepEqual(await st(() => { const r = RFUI._state().run; return [S.rogue.keys, !!r.free, typeof r.rid, r.potion, S.inv.dsoin]; }), [1, false, 'string', 'soin', 0], 'une Clé et la Potion de soin sont prises au départ');
       assert.deepEqual(await st(() => { const r = RFUI._state().run, h = puitsHero(); return [r.hero.hp === Math.min(.3, h.hp), r.hero.ch === Math.min(8, h.ch), r.hero.ph === Math.min(16, h.ph), r.hpMax === Math.round((100 + r.forme + (r.cls === 's' ? 25 : 0)) * (1 + r.hero.hp))]; }), [true, true, true, true], 'le héros de l’appli compte dans le Puits (Endurance, Force, familier)');
       await st(() => { const p = document.querySelector('#rf .rf-pop'); if (p) p.click(); }); await page.waitForTimeout(200);
       assert.equal(await st(() => RogueUI.status().run), 1, 'le bouton du Village voit la run en cours');
