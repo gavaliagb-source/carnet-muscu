@@ -61,7 +61,8 @@ const Gear = (() => {
       const sl = V2.slotOf(it); if (sl === 'ring') { const n = 1 + ((it.r | 0) >= 3 ? 1 : 0); return [T(`Dans le Puits : +${n} à la puissance de tes cartes d’arme et d’armure`, `In the Well: +${n} power to your weapon and armor cards`)]; }
       const A = RF.ARMS[sl === 'armor' ? 'armor' : it.t]; if (!A) return [];
       const g = sl === 'armor' ? 0 : gemsOn(it), p = Math.min(8, cardP(it) + g);
-      return [T(`Carte du Puits · puissance ${p}${g ? ` (dont ${g} par ses Gemmes)` : ''}`, `Well card · power ${p}${g ? ` (${g} from its Gems)` : ''}`), T(...A.d(p))];
+      const gk = sl === 'armor' ? [] : RF.gemsOf(((it && it.runes) || []).map(e => { const q = e && V2.gemParse(e); return q ? q.k : ''; }));
+      return [T(`Carte du Puits · puissance ${p}${g ? ` (dont ${g} par ses Gemmes)` : ''}`, `Well card · power ${p}${g ? ` (${g} from its Gems)` : ''}`), T(...A.d(p))].concat(gk.length ? [T(`Gemmes : la carte qui porte l’arme copie de la carte jouée à sa droite ${gk.map(k => RF.GEMS[k].n[0]).join(', ')}, le temps de la Frappe`, `Gems: the card carrying the weapon copies from the card played to its right ${gk.map(k => RF.GEMS[k].n[1]).join(', ')}, for that Strike`)] : []);
     } catch (e) { return []; }
   }
   /* 12.190.0 : ce que l'amélioration suivante change (« Dégâts d’arme +8,9 % → +9,6 % ») ; les effets qui ne bougent pas ne sont pas listés */

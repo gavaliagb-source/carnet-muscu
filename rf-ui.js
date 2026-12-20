@@ -164,7 +164,7 @@ const RFUI = (() => {
   /* 12.256.0 : la puissance d'une carte d'équipement = rareté + niveau / 5 (0 à 6), puis l'anneau porté (+1, +2 s'il est Épique ou mieux) et, pour l'arme, ses Gemmes serties (+1 chacune, 3 au plus) ; 8 au plus */
   const ringUp = () => { try { const I = S.inv, it = I && I.rings && I.rings[I.equipped && I.equipped.ring]; return it ? 1 + ((it.r | 0) >= 3 ? 1 : 0) : 0; } catch (x) { return 0; } };
   const gemUp = it => { try { return Math.min(3, (it.runes || []).reduce((n, e) => { const g = e && RuneliftV2.gemParse(e); return n + (g ? (g.r >= 2 ? 2 : 1) : 0); }, 0)); } catch (x) { return 0; } };   /* Commune +1, Rare ou mieux +2 */
-  const armWorn = () => { try { if (typeof eqCur !== 'function') return null; const e = eqCur(), it = e && e.item; if (!it || !RF.ARMS[it.t]) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), g = gemUp(it), r = ringUp(); return {w: it.t, p: Math.min(8, b + g + r), b, g, r}; } catch (x) { return null; } };
+  const armWorn = () => { try { if (typeof eqCur !== 'function') return null; const e = eqCur(), it = e && e.item; if (!it || !RF.ARMS[it.t]) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), g = gemUp(it), r = ringUp(), gk = RF.gemsOf((it.runes || []).map(e => { const q = e && RuneliftV2.gemParse(e); return q ? q.k : ''; })); return {w: it.t, p: Math.min(8, b + g + r), b, r, ...(gk.length ? {g: gk} : {})}; } catch (x) { return null; } };
   const armPick = () => meta().arm ? armWorn() : null;
   const armorWorn = () => { try { const I = S.inv, it = I && I.armors && I.armors[I.equipped && I.equipped.armor]; if (!it) return null; const b = Math.max(0, Math.min(6, (it.r | 0) + Math.floor((it.lv | 0) / 5))), r = ringUp(); return {p: Math.min(8, b + r), b, g: 0, r}; } catch (x) { return null; } };
   /* Ce que le héros de l'appli apporte à cette run, en une ligne (rien si tout est à zéro) */
@@ -172,7 +172,9 @@ const RFUI = (() => {
   const heroPick = () => { try { return typeof puitsHero === 'function' ? puitsHero() : null; } catch (x) { return null; } };
   const armorPick = () => meta().arm ? armorWorn() : null;
   const isAr = w => w === 'armor';
-  const armTxt = a => t(...RF.ARMS[a.w].d(a.p));
+  /* 12.258.0 : ce que les Gemmes de l'arme font copier */
+  const gemTxt = a => { const g = RF.gemsOf(a && a.g); return g.length ? ' ' + t(`Gemmes : la carte qui la porte copie de la carte jouée à sa droite ${g.map(k => RF.GEMS[k].n[0]).join(', ')}, le temps de la Frappe.`, `Gems: the card carrying it copies from the card played to its right ${g.map(k => RF.GEMS[k].n[1]).join(', ')}, for that Strike.`) : ''; };
+  const armTxt = a => t(...RF.ARMS[a.w].d(a.p)) + gemTxt(a);
   const vv = (k, real) => view && view[k] != null ? view[k] : real;
   const setSpeed = () => { FX.speed = (meta().spd || 1) * turbo; };
   /* L'effet d'écran rétro : de fines lignes par-dessus tout (jeu, fenêtres, bandeaux), allumé au départ, coupé par l'interrupteur des réglages (S.rf.crt = 0). */
@@ -601,7 +603,7 @@ const RFUI = (() => {
     if (!A) {
       let hn = '&nbsp;', ch = '0', mu = '0', dm = '0', tot = '';
       if (f.sel.length) {
-        const ev = RF.evalHand(RF.selCards(run, f), RF.flags(run, f)), hv = RF.handVal(run, ev.type), half = f.mod === 'fer', rs = RF.resoOf(run, f);
+        const gOff = RF.gemOn(run, f), ev = RF.evalHand(RF.selCards(run, f), RF.flags(run, f)), hv = RF.handVal(run, ev.type), half = f.mod === 'fer', rs = RF.resoOf(run, f); gOff();
         const c0 = half ? Math.ceil(hv.ch / 2) : hv.ch, m0 = half ? Math.max(1, Math.ceil(hv.mu / 2)) : hv.mu;
         const W = RF.armsIn(f, f.sel); let ca = c0, ma = m0; Object.keys(W).forEach(w => { const A0 = RF.ARMS[w]; if (A0.sc) W[w].ps.forEach(pw => { const d = A0.sc(pw, W[w].n); ca += d.ch || 0; ma += d.mu || 0; }); });
         hn = `${esc(nm(RF.HANDS[ev.type].n))}<small>${t('niv.', 'lvl')} ${hv.lv}</small>`; ch = fmt(ca); mu = fmtM(ma); dm = fmtD(Math.floor(ca * ma)); if (rs) tot = resoChip(rs);

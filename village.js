@@ -538,7 +538,10 @@ const Village = (() => {
   /* Effet d'une Gemme sertie (12.134.0 : ce que le Donjon applique vraiment) : sa Rune au départ de chaque run (ArenaEngine.GEM_RUNE),
      plus un bonus chiffré (RUNE_FX × puissance de l'Atelier × rareté, lu par Gear.fxText) */
   /* 12.256.0 : dans le Puits, une Gemme sertie monte la puissance de la carte d'arme (Commune +1, Rare ou mieux +2, 3 au plus), quelle que soit sa sorte */
-  const runeFxText = () => T('Sertie sur ton arme : +1 à la puissance de ta carte d’arme dans le Puits (+2 si la Gemme est Rare ou mieux, 3 au plus).', 'Set on your weapon: +1 power to your weapon card in the Well (+2 if the Gem is Rare or better, 3 at most).');
+  /* 12.258.0 : chaque sorte de Gemme fait aussi copier une chose (RF.GEMS) */
+  const runeFxText = k => { const G = k && RF.GEMS && RF.GEMS[k];
+    return (G ? T(`Sertie sur ton arme : dans le Puits, la carte qui porte ton arme copie ${G.n[0]} sur la carte jouée à sa droite, le temps de la Frappe. `, `Set on your weapon: in the Well, the card carrying your weapon copies ${G.n[1]} from the card played to its right, for that Strike. `) : '') +
+      T('Elle ajoute aussi 1 à la puissance de ta carte d’arme (2 si la Gemme est Rare ou mieux, 3 au plus).', 'It also adds 1 power to your weapon card (2 if the Gem is Rare or better, 3 at most).'); };
   const runeFxTextOld = (k, p) => { const runeOf = () => null; const R = runeOf(k), nb = (() => { try { return Gear.fxText(V2.RUNE_FX[k](p)).join(', '); } catch (e) { return ''; } })();
     return R ? T(`Rune ${R.n} au départ de chaque run (${R.d.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())})${nb ? ', et ' + nb : ''}.`, `${R.n} Rune at the start of each run (${R.d.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())})${nb ? ', and ' + nb : ''}.`) : nb; };
   /* Gemmes en stock : [{k, r, n}] (Commune d'abord) */

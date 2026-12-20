@@ -350,12 +350,28 @@ const RF = (() => {
   const armOf = (run, id) => (run.arms || []).find(a => a.id === id) || null;
   const armsOn = (f, cid) => (f && f.arm && f.arm[cid]) || [];
   const armsIn = (f, ids) => { const o = {}; ids.forEach(i => armsOn(f, i).forEach(a => { const g = o[a.w] = o[a.w] || {n: 0, ps: [], on: []}; g.n++; g.ps.push(a.p); g.on.push(i); })); return o; };
-  const armNew = (run, w, p) => { const a = {id: ++run.uid, w, p: Math.max(0, Math.min(8, p | 0))};   /* 12.256.0 : jusqu'à 8 avec les Gemmes serties et l'anneau */ (run.arms = run.arms || []).push(a); return a; };
+  /* 12.258.0, choix du propriétaire : chaque sorte de Gemme sertie dans l'arme fait copier une chose. La carte qui porte l'arme prend,
+     le temps de la Frappe, ce que porte la carte jouée juste à sa droite : saignement → sceau, brûlure → élément, vampirisme → matériau, critique → édition.
+     Elle ne perd jamais ce qu'elle a : rien à copier, rien ne change. */
+  const GEMS = {bleed: {f: 'sc', n: ['son sceau', 'its seal']}, burn: {f: 's', n: ['son élément', 'its element']}, vamp: {f: 'en', n: ['son matériau', 'its material']}, crit: {f: 'ed', n: ['son édition', 'its edition']}};
+  const gemsOf = g => Array.isArray(g) ? g.filter((k, i) => GEMS[k] && g.indexOf(k) === i).slice(0, 4) : [];
+  /* Pose les copies sur les cartes choisies et rend la fonction qui les retire (une valeur changée entre-temps par une Rune est gardée). */
+  function gemOn(run, f, ids = f.sel, M = ixOf(run)) {
+    const cs = f.hand.filter(i => ids.includes(i)).map(i => M.get(i)).filter(Boolean), snap = cs.map(c => ({s: c.s, en: c.en, ed: c.ed, sc: c.sc})), undo = [];
+    cs.forEach((c, i) => { const nb = snap[i + 1]; if (!nb) return;
+      const ks = []; armsOn(f, c.id).forEach(a => gemsOf(a.g).forEach(k => { if (!ks.includes(k)) ks.push(k); }));
+      ks.forEach(k => { const fl = GEMS[k].f, v = nb[fl]; if (v == null || v === c[fl] || (fl === 's' && (nb.en === 'pierre' || c.en === 'pierre'))) return; undo.push([c, fl, c[fl], v]); c[fl] = v; }); });
+    return () => undo.reverse().forEach(([c, fl, o, v]) => { if (c[fl] !== v) return; if (o === undefined) delete c[fl]; else c[fl] = o; });
+  }
+  /* Ce que les Gemmes changent pour ce choix : [{id, f, v}] (pour l'écran). */
+  function gemPeek(run, f, ids = f.sel) { const M = ixOf(run), before = new Map(f.hand.map(i => [i, {...(M.get(i) || {})}])), off = gemOn(run, f, ids, M), out = [];
+    f.hand.forEach(i => { const c = M.get(i), b = before.get(i); if (c) ['sc', 's', 'en', 'ed'].forEach(k => { if (c[k] !== b[k]) out.push({id: i, f: k, v: c[k]}); }); }); off(); return out; }
+  const armNew = (run, w, p, g) => { const a = {id: ++run.uid, w, p: Math.max(0, Math.min(8, p | 0))}; if (gemsOf(g).length) a.g = gemsOf(g);   /* 12.256.0 : jusqu'à 8 avec les Gemmes serties et l'anneau */ (run.arms = run.arms || []).push(a); return a; };
   /* Poser l'arme wid sur la carte cid : c'est définitif. La carte d'arme quitte la main et une carte est piochée à sa place (2 pour les Dagues). */
   function armPlace(run, f, wid, cid) {
     if (!f || f.over) return null; const a = armOf(run, wid);
     if (!a || wid === cid || !f.hand.includes(wid) || !f.hand.includes(cid) || !cardOf(run, cid)) return null;
-    f.arm = f.arm || {}; (f.arm[cid] = f.arm[cid] || []).push({id: a.id, w: a.w, p: a.p});
+    f.arm = f.arm || {}; (f.arm[cid] = f.arm[cid] || []).push({id: a.id, w: a.w, p: a.p, ...(a.g ? {g: a.g} : {})});
     f.hand = f.hand.filter(i => i !== wid); f.sel = f.sel.filter(i => i !== wid);
     const drew = []; let k = a.w === 'daggers' ? 2 : 1;
     while (k-- > 0 && f.pile.length && f.hand.length < f.size + ARMCAP) { const id = f.pile.shift(); f.hand.push(id); drew.push(id); }
@@ -366,7 +382,7 @@ const RF = (() => {
      Rend {gone: carte ou arme remplacée, id: la nouvelle, arm: vrai si c'est une arme}. */
   function armCopy(run, a, b) {
     const A = armOf(run, a), B = armOf(run, b); if (!A && !B) return null;
-    if (B) { if (A) run.arms = run.arms.filter(x => x.id !== a); else { if (!cardOf(run, a)) return null; run.deck = run.deck.filter(c => c.id !== a); } return {gone: a, id: armNew(run, B.w, B.p).id, arm: true}; }
+    if (B) { if (A) run.arms = run.arms.filter(x => x.id !== a); else { if (!cardOf(run, a)) return null; run.deck = run.deck.filter(c => c.id !== a); } return {gone: a, id: armNew(run, B.w, B.p, B.g).id, arm: true}; }
     const src = cardOf(run, b); if (!src) return null;
     run.arms = run.arms.filter(x => x.id !== a); const c = {...src, id: ++run.uid}; run.deck.push(c); return {gone: a, id: c.id, arm: false};
   }
@@ -488,7 +504,7 @@ const RF = (() => {
     if (deck === 'colosse') ['paire', 'brelan', 'carre'].forEach(k => { run.hl[k].lv = Math.max(run.hl[k].lv, 3); });
     if (deck === 'mage') { run.vo.push('cons'); run.cons.push(pick(run, Object.keys(PARCH)), pick(run, Object.keys(PARCH))); }
     if (deck === 'astres') run.vo.push('grim', 'grim2');
-    run.deck = deckOf(run, deck); if (arm && ARMS[arm.w]) armNew(run, arm.w, arm.p); if (armor) armNew(run, 'armor', armor.p); rollBoss(run); return run;
+    run.deck = deckOf(run, deck); if (arm && ARMS[arm.w]) armNew(run, arm.w, arm.p, arm.g); if (armor) armNew(run, 'armor', armor.p); rollBoss(run); return run;
   }
   /* Le Boss de la Profondeur et les Tags des combats sautables sont connus d'avance */
   function rollBoss(run) {
@@ -544,7 +560,7 @@ const RF = (() => {
     if (!ids.length || f.hands <= 0 || f.over) return {ok: false};
     if (ids.some(i => armOf(run, i))) return {ok: false, why: 'arm'};
     if (f.mod === 'psyche' && ids.length < 5) return {ok: false, why: 'psyche'};
-    const ev = evalHand(selCards(run, f, ids), flags(run, f));
+    const gOff = gemOn(run, f, ids), ev = evalHand(selCards(run, f, ids), flags(run, f)); gOff();
     if (f.mod === 'oeil' && f.used.includes(ev.type)) return {ok: false, why: 'oeil', type: ev.type};
     if (f.mod === 'bouche' && f.used.length && f.used[0] !== ev.type) return {ok: false, why: 'bouche', type: ev.type};
     return {ok: true, type: ev.type};
@@ -555,7 +571,8 @@ const RF = (() => {
   const smOf = fl => s => fl.smear ? (s === 'f' || s === 'e' ? 'w' : 'c') : s;
   function debuffed(run, f, c, fl = flags(run, f)) { const deb = f.mod && MODS[f.mod].deb, sm = smOf(fl); return !!((f.mod === 'masque' && isFace(c)) || (deb && !stone(c) && sm(c.s) === sm(deb))); }
   /* La Résonance des cartes jouées : l'élément présent 3 fois ou plus (2 avec le Prisme), qu'elles comptent dans la main ou non. Rend null s'il n'y en a pas. */
-  function resoOf(run, f, ids = f.sel, M = ixOf(run)) {
+  function resoOf(run, f, ids = f.sel, M = ixOf(run)) { const gOff = gemOn(run, f, ids, M); try { return resoRaw(run, f, ids, M); } finally { gOff(); } }
+  function resoRaw(run, f, ids, M) {
     const fl = flags(run, f), sm = smOf(fl), pr = active(run, f).some(a => a.id === 'prisme');
     const live = selCards(run, f, ids, M).filter(c => c && !stone(c) && !debuffed(run, f, c, fl)), by = {};
     live.forEach(c => { (by[sm(c.s)] = by[sm(c.s)] || []).push(c); });
@@ -568,7 +585,8 @@ const RF = (() => {
     let v = RESO[el].v[tier]; if (sn) { v = Math.round(v * (1 + stf.ps.reduce((a, p) => a + ARMS.staff.pc(p), 0) / 100)); if (el === 'g') v = Math.min(100, v); }
     return {el, n, tier, ids: best.map(c => c.id), immune: el === fe, weak: BEATS[el] === fe, v, staff: sn, xw: BEATS[el] === fe ? WEAKX[tier] : 1};
   }
-  function score(run, f, ids = f.sel, commit = false) {
+  function score(run, f, ids = f.sel, commit = false) { const gOff = gemOn(run, f, ids); try { return scoreRaw(run, f, ids, commit); } finally { gOff(); } }
+  function scoreRaw(run, f, ids, commit) {
     const M = ixOf(run), played = selCards(run, f, ids, M), fl = flags(run, f), ev0 = evalHand(played, fl), hv = handVal(run, ev0.type);
     const sm = smOf(fl), dead = c => debuffed(run, f, c, fl), rs = resoOf(run, f, ids, M);
     const half = f.mod === 'fer', held = f.hand.filter(i => !ids.includes(i)).map(i => M.get(i)).filter(Boolean);
@@ -948,7 +966,7 @@ const RF = (() => {
     return {ante: run.ante, kind: run.kind, win: run.over === 'win', hp: run.hp, hurt: run.hurt, best: run.best, runes: run.runes.slice(), gold: run.gold, vo: run.vo.slice()};
   }
 
-  return {FOES, RAID, raidDmg, raidOn, raidOut, botFight, botShop, ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
+  return {FOES, RAID, raidDmg, raidOn, raidOut, botFight, botShop, ARMS, ARMORCAP, armorPct, armOf, armsOn, armsIn, armPlace, armNew, armCopy, GEMS, gemsOf, gemOn, gemPeek, CHAL, chalNew, SUITS, SK, BEATS, weakOf, RESO, WEAKX, RANKN, rankTxt, chipsOf, cardChips, isFace, ENH, EDI, SEAL, HANDS, HK, RUNES, RAR, GRIM, PARCH, CONS, MODS, BIOMES, PACKS, CLASSES, TUNE, VOUCH, DECKS, STAKES, TAGS,
     handVal, evalHand, hpOf, atkOf, biome, rollBoss, blinds, stats, price, unlocked, newRun, startFight, toggle, sortHand, moveCard, selCards, canPlay, score, resoOf, debuffed, intent, parade, play, retreat, stuck, discard, next, goEndless, newShop, canBuy, buy, buyVouch, sell, sellCons, sellPrice, move, moveRune, reroll, rest, leaveShop,
     skip, nextFreePack, openPack, packPick, packMove, skipPack, useCons, consUse, cardOf, slots, consSlots, active, flags, runeOff, cnt, rollRune, botRun, botBest};
 })();
