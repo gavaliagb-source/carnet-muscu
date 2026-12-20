@@ -386,9 +386,10 @@ const RFUI = (() => {
 .rf-s-fight .rf-fn b{white-space:normal;line-height:1.12;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .rf-s-fight .rf-sortb>span{display:none}.rf-s-fight .rf-sortb div{flex-direction:column;gap:4px}
 .rf-s-fight .rf-mid{min-height:0}
-.rf-s-fight #rf-fart{display:none}.rf-s-fight #rf-fbig{display:grid;flex:none;align-self:center;width:auto;height:min(100%,150px);aspect-ratio:1;margin-left:4%}.rf-s-fight .rf-hand{height:calc(var(--cw,62px) * 1.4 + 28px)}
+/* 12.247.0 : l'ennemi revient dans son cadre (grand portrait à gauche, nom et vie à côté, intention à droite, pastilles dessous) ; plus de portrait posé au milieu de la table */
+.rf-s-fight .rf-hand{height:calc(var(--cw,62px) * 1.4 + 28px)}
 .rf-s-fight .rf-colB>.rf-btns{flex:none;align-self:center;width:min(100%,430px);margin:0}.rf-s-fight .rf-colB>.rf-btns .rf-btn{min-height:46px;font-size:15px}.rf-s-fight .rf-colA>.rf-mod{font-size:11.5px;padding:4px 7px}
-.rf-s-fight .rf-fart{width:54px;height:54px}.rf-s-fight .rf-foe{padding:5px 8px;gap:7px}.rf-s-fight .rf-fn{font-size:13.5px}.rf-s-fight .rf-fhp{font-size:16px}
+.rf-s-fight .rf-fart{width:80px;height:80px}.rf-s-fight .rf-foe{padding:5px 8px;gap:7px}.rf-s-fight .rf-fn{font-size:13.5px}.rf-s-fight .rf-fhp{font-size:16px}
 .rf-s-fight .rf-foe{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 7px;align-items:center}.rf-s-fight .rf-fi{display:contents}
 .rf-s-fight .rf-fart{grid-area:1/1/3/2}.rf-s-fight .rf-fn{grid-area:1/2/2/3;align-self:end}.rf-s-fight .rf-fhp{grid-area:2/2/3/3;align-self:start}.rf-s-fight .rf-int{grid-area:1/3/3/4}.rf-s-fight .rf-fst{grid-area:3/1/4/4}
 .rf-s-fight .rf-int{width:54px;min-height:50px}.rf-s-fight .rf-int b{font-size:17px;height:17px}.rf-s-fight .rf-int b.rf-b2{font-size:12.5px}.rf-s-fight .rf-int b.rf-b3{font-size:10.5px}
@@ -413,7 +414,7 @@ const RFUI = (() => {
 .rf-lh .rf-wrap{padding-top:calc(var(--sat) + 4px);padding-bottom:calc(var(--sab) + 4px)}.rf-lh .rf-colA,.rf-lh .rf-colB{gap:4px}
 .rf-lh .rf-colA .rf-ib{width:34px;height:34px}
 .rf-lh .rf-s-select .rf-tagc .rf-tgi{width:26px;height:26px}.rf-lh .rf-s-select .rf-tagc .rf-tg2{width:20px;height:20px}
-.rf-lh .rf-s-fight .rf-fart{width:44px;height:44px}.rf-lh .rf-s-fight .rf-foe{padding:4px 7px;gap:2px 7px}.rf-lh .rf-s-fight .rf-fn{font-size:12.5px}
+.rf-lh .rf-s-fight .rf-fart{width:60px;height:60px}.rf-lh .rf-s-fight .rf-foe{padding:4px 7px;gap:2px 7px}.rf-lh .rf-s-fight .rf-fn{font-size:12.5px}
 .rf-lh .rf-s-fight .rf-int{min-height:44px;gap:0;padding:2px}.rf-lh .rf-s-fight .rf-int svg{width:15px;height:15px}
 .rf-lh .rf-s-fight .rf-score{padding:3px 6px 4px;gap:3px 4px}.rf-lh .rf-s-fight .rf-ch,.rf-lh .rf-s-fight .rf-mu,.rf-lh .rf-s-fight .rf-dm{font-size:17px;padding:2px}.rf-lh .rf-s-fight .rf-hn{font-size:13px;min-height:15px}.rf-lh .rf-s-fight .rf-tot{min-height:16px}
 .rf-lh .rf-s-fight .rf-colA>*{flex-shrink:0}.rf-lh .rf-s-fight .rf-colA>.rf-btns{flex:0 1 60px;min-height:46px}.rf-lh .rf-s-fight .rf-btn{min-height:0;font-size:14.5px}.rf-lh .rf-s-fight .rf-sortb button{min-height:21px;font-size:10.5px}.rf-lh .rf-s-fight .rf-sortb div{gap:3px}
