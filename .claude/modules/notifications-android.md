@@ -39,5 +39,6 @@
 - `Halo.kt` : calque sans toucher par-dessus l'écran : anneau (séries faites, repos, souffle), points de page, éclair « Record ».
 - Série : « Précédent » touché = `WS.copyPrev` ; Valider vibre ; repos `+15 s` (`rest.add` en secondes, lu par `wearCmd`) ; pendant le repos, « Ensuite › » ouvre la série suivante (`peek`), le temps restant en haut ramène au repos.
 - Record : `wearCmd` (`done`) appelle `livePR` et met `wearPr` ; `wearState` l'envoie (`pr`, 20 s) ; la montre le montre une fois (`WS.prFlash`). Pas de record en séance « montre seule ».
+- Écran de série sans boutons − et + (choix du propriétaire) : on glisse le doigt sur le chiffre ou on tourne la lunette ; les listes s'effacent en fondu au bord rond ; les boutons ne prennent plus le focus.
 - Options : « Écran allumé » (`WS.awake`, gardé sur la montre) ; les actions qui effacent n'ont pas de rouge : contour, croix, confirmation (`danger`).
 - Essai : `native/weartest.py` (`[test-montre]` dans le message de commit), captures sur la branche `captures-montre`. La lunette n'est pas testable sur l'émulateur (`input rotaryencoder` inconnu).
