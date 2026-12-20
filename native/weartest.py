@@ -83,7 +83,9 @@ def launch(demo=True):
     time.sleep(3); wait_app()
 
 launch(); time.sleep(25)
-shot('accueil_muscu')
+# l'écran a pu se mettre en veille (cadran) pendant l'attente : on le rallume et on remet l'appli devant
+sh('input keyevent KEYCODE_WAKEUP'); sh(f'am start -n {PKG}/app.runelift.wear.WatchActivity'); time.sleep(3); wait_app(20)
+shot('accueil_muscu'); expect_text('Mes routines')
 swipe(W * 0.8, H / 2, W * 0.2, H / 2, 120, 1.5); shot('accueil_cardio'); expect_text('Course dehors')
 swipe(W / 2, H * 0.75, W / 2, H * 0.3, 300); shot('accueil_cardio_bas'); swipe(W / 2, H * 0.3, W / 2, H * 0.8, 300)
 swipe(W * 0.8, H / 2, W * 0.2, H / 2, 120, 1.5); shot('accueil_meditation'); expect_text('3 min')
