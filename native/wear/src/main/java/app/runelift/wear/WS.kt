@@ -449,6 +449,9 @@ object WS {
     fun awakeTog() { try { prefs().edit().putBoolean("awake", !awake()).apply() } catch (e: Exception) {}; changed() }
 
     fun phoneMode() = local == null
+    /* Option : toucher les chiffres du repos ouvre le grand chrono sur le téléphone (allumée au départ). */
+    fun bigTap() = try { prefs().getBoolean("bigtap", true) } catch (e: Exception) { true }
+    fun bigTapTog() { try { prefs().edit().putBoolean("bigtap", !bigTap()).apply() } catch (e: Exception) {}; changed() }
     fun bigTimer(ctx: Context) { send(ctx, JSONObject().put("a", "bigtimer")) }
 
     fun restSkip(ctx: Context) {
