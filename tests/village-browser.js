@@ -379,8 +379,13 @@ const st = async (page, id, k) => { await open(page, id); await page.locator(`#a
     await page.locator('#vlst [data-act="vl-bless"][data-id="forge"]').click();
     assert.equal(await page.evaluate(() => RuneliftV2.blessOn(S)), 'forge');
     assert.match(await page.locator('#vlst').textContent(), /Active · 2\d h|Active · 23 h/);
-    /* 12.256.0 : le Cercle rituel (malédictions, bonus de dés) est retiré du Sanctuaire */
-    assert.equal(await page.evaluate(() => { closeAll(); Village.open('sanctuary'); return document.querySelectorAll('#app [data-k="ritual"]').length; }), 0);
+    /* 12.261.0 : le Cercle rituel est rouvert (les malédictions ont un malus dans le Puits, la purification les retire) */
+    assert.ok(await page.evaluate(() => { closeAll(); Village.open('sanctuary'); return document.querySelectorAll('#app [data-k="ritual"]').length; }) >= 1);
+    assert.equal(await page.evaluate(() => { const id = 'tcu' + Date.now(), A = RuneliftV2.ARMORS || Object.keys(RuneliftV2.GEAR || {}).filter(k => RuneliftV2.GEAR[k].slot === 'armor'); S.inv.armors = S.inv.armors || {}; S.inv.armors[id] = {k: A[0], r: 2, il: 3, lv: 0, cu: ['chaines', 1]}; S.gold = goldN() + 500; matAdd('herb', 50); save(); return Gear.fxLines(S.inv.armors[id]).some(l => /Maudit|Cursed/.test(l)) ? 1 : 0; }), 1);
+    await st(page, 'sanctuary', 'ritual');
+    await page.locator('#vlst [data-act="vl-purify"]').first().click();
+    await page.locator('[data-askc="1"]').click(); await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => Object.values(S.inv.armors).filter(x => x && x.cu).length), 0, 'la purification retire la malédiction');
     /* Refuge : changer de familier */
     await st(page, 'refuge', 'familiars');
     await page.locator('#vlst [data-act="vl-fam"][data-k="panda"]').click();
