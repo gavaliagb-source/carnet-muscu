@@ -70,6 +70,16 @@ else:
       log('extensions :', ev('Object.keys(Capacitor.Plugins).join(", ")'))
       log('Health Connect status :', ev('Capacitor.Plugins.RLHealth.status().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
       log('Montre status :', ev('Capacitor.Plugins.RLWear.status().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
+      # GPS du cardio écran éteint (service RLGps) : départ, positions de l'émulateur, écran éteint, relevé, arrêt
+      log('GPS status :', ev('Capacitor.Plugins.RLGps.status().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
+      log('GPS départ :', ev('Capacitor.Plugins.RLGps.start({keep:false}).then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
+      for i in range(5): adb('emu', 'geo', 'fix', str(-73.7 + i * 0.0003), '45.5'); time.sleep(2)
+      sh('input keyevent 223'); time.sleep(2)
+      for i in range(5, 10): adb('emu', 'geo', 'fix', str(-73.7 + i * 0.0003), '45.5'); time.sleep(2)
+      sh('input keyevent 224'); sh('wm dismiss-keyguard'); time.sleep(3)
+      log('GPS positions (10 envoyées, dont 5 écran éteint) :', ev('Capacitor.Plugins.RLGps.pull({from:0}).then(r=>JSON.stringify({n:r.n,on:r.on,debut:(r.pts||[]).slice(0,1),fin:(r.pts||[]).slice(-1)})).catch(e=>"err "+e.message)'))
+      log('service GPS dans le système :', 'RLGpsService' in sh('dumpsys activity services app.runelift'))
+      log('GPS arrêt :', ev('Capacitor.Plugins.RLGps.stop().then(r=>JSON.stringify(r)).catch(e=>"err "+e.message)'))
       # Accueil passé (pas de compte Google dans l'émulateur), puis tous les écrans
       ev("""(()=>{agLater=Date.now()+1e9; try{obClose()}catch(e){}; S.settings.onboarded=true; S.settings.name='Test'; S.settings.tour=Object.fromEntries(TOUR_LIST.map(x=>[x[0],1])); S.settings.tourPending=false;
         if(!S.routines.length){const sp=starterProgram('muscle',4,'int');S.routines=sp.rs;S.schedule=sp.sched;}
